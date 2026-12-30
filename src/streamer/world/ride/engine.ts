@@ -1,7 +1,9 @@
 import { rememberAct } from '../hero/cue'
+import { stepCarried } from '../isle/pocket'
 import type { Input, State, World } from '../types'
 import { stepUnasked } from '../unasked'
 import { bodiesNear } from './bodies'
+import { blinked, stepBody } from './body'
 import { stepCar } from './car'
 import { stepCast } from './cast'
 import { stepFall } from './fall'
@@ -10,7 +12,7 @@ import { stepLoose } from './loose'
 import { say } from './moments'
 import { stepRail } from './rails'
 import { keepSafe, stepPlace } from './safe'
-import { stepWheel } from './wheel'
+import { edgeOf, stepWheel } from './wheel'
 
 // The rules of the open world: a pure step at 60 ticks a second. The state is plain JSON; the same world, seed and keys give
 // the same run. Who is called when is all that is decided here, and everybody writes only what is his:
@@ -19,6 +21,7 @@ import { stepWheel } from './wheel'
 //   loose       what was knocked about: `s.loose`; it may knock back
 //   the cast    everybody awake: his own part of `s.cast`, and whatever he does to the others
 //   his hats    `s.hats`, `s.sway`, `s.found`
+//   carried     `s.gifts`, `s.carry`: what sticks in his cheese, and what it asks of the ride in the next tick
 //   where he is `s.place`, `s.safe`
 //
 // A game's own rules (`Game.step`) come after all of this.
@@ -28,6 +31,8 @@ export type { Begin } from './state'
 
 export function step(w: World, s: State, input: Input = {}): void {
   if (s.act || s.acting) rememberAct(s)
+  // What the arrow has cut out of the world is not there for anybody.
+  w.solid.heed?.(s.cuts)
   s.tick++
   // A puddle dries wherever he is by then: whoever spilled it may be asleep.
   if (s.slick?.some((p) => s.tick >= p.till)) s.slick = s.slick.filter((p) => s.tick < p.till)
@@ -45,11 +50,20 @@ export function step(w: World, s: State, input: Input = {}): void {
   }
   if (s.unasked) stepUnasked(w, s)
   stepHats(w, s)
+  stepCarried(w, s, squeaked)
   stepPlace(w, s)
   keepSafe(w, s)
 }
 
 function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {
+  const was = s.ride.v
+  moved(w, s, now, near)
+  if (s.ride.kind !== 'wheel' || s.fall) return
+  stepBody(s.ride, now, edgeOf(s, s.ride), was)
+  blinked(s.ride)
+}
+
+function moved(w: World, s: State, now: Required<Input>, near: ReturnType<typeof bodiesNear>): void {
   if (s.fall) stepFall(w, s, near)
   else if (s.rail) stepRail(w, s, now, near)
   else if (s.ride.kind === 'wheel') stepWheel(w, s, s.ride, now, near)

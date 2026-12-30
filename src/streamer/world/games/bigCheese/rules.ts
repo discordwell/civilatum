@@ -1,13 +1,16 @@
-import { switchSound } from '../../../roll/sound'
+import { switchSound } from '../../../roll/hears'
 import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
+import { tells, told, type Told } from '../../isle/story'
+import { darkOf, glide as passes, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
+import { choose } from '../../hats/works'
 import { say, standsStill } from '../../ride'
 import { heightAt } from '../../solid'
 import type { Input, State, V3, Wheel, World } from '../../types'
-import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut } from '../../places/heap/gate'
+import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut, TOP } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
 import { goesUp } from '../../places/heap/way/hands'
 import { onTrack } from '../../places/heap/ball'
@@ -15,12 +18,14 @@ import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
 import { newWheel } from '../../ride/state'
 import { clamp } from '../../ride/tuning'
+import { ends, finaleHands, finaleKeys, finaleOf, inFinale, owns, rises } from '../../isle/finale'
+import { awake, chaseKeys, cursorOf, waits } from '../../isle/cursor'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
 import * as painting from './paint'
-import { set } from './rounds'
+import { ownNight, set } from './rounds'
 
 /** What Big Cheese keeps of its own in State.game: plain JSON. */
 export interface Rules {
@@ -49,6 +54,8 @@ export interface Rules {
   drops?: boolean
   up?: number
   parts?: { from: number; got: number }
+  /** The hour of the day, in 1.0 before the button was ever reached: what comes after that has a light of its own (rounds.ts). */
+  day?: Day | null
   /** Where the act of the way up begins that he is in or has come through, in metres; 0 anywhere else. */
   way?: number
 }
@@ -60,12 +67,18 @@ interface Kept {
   /** The part of the climb he is in: he goes on there. Or how far he has got on the way up to it, in its metres. */
   part?: number
   way?: number
+  /** He was at the top already, and the window stood there. */
+  top?: boolean
   /** Which of the two builds it was, and which places had their colour. */
   beta?: boolean
   painted?: string[]
+  day?: Day
+  story?: Told
 }
 const inColour = (s: State): string[] => Object.entries(s.finish ?? {}).flatMap(([id, u]) => (u >= 1 ? [id] : []))
-export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : r.way ? { way: r.way } : null) })
+export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : r.way ? { way: r.way } : null) })
+/** The last window stands there, or he is on the arrow already. */
+const asks = (s: State): boolean => inFinale(s) && !finaleOf(s)!.own
 /** How often he has got somewhere: each place he comes to in this playtest, and each part of the climb he gets behind him. */
 export const marks = (r: Rules): number => Math.max(0, (r.been?.length ?? 0) - 1) + (r.parts ? r.parts.got - r.parts.from : 0)
 /** After the engine's tick. */
@@ -83,6 +96,23 @@ function gets(r: Rules, s: State): void {
   r.parts.got = Math.max(r.parts.got, part)
 }
 
+/** The places in which one has been somewhere: not the plate he begins on, not the mountain. */
+const FAR = ['trail', 'rally', 'coast', 'flips', 'exit']
+/** What he has done says what hour it is: the first place, the second one, the chase, and then the way up into the next morning. */
+function ages(day: Day, r: Rules, s: State): void {
+  const arrow = s.cast.cursor as { chase?: unknown; won?: number } | undefined, away = s.place !== 'heap' && !climbOf(s)
+  // He has seen the sun rise from up there and is down again: it is another day.
+  if (day.now >= HOURS.next - 0.001 && away) Object.assign(day, { now: HOURS.morning, been: [], from: undefined, won: arrow?.won ?? 0 })
+  if (s.place && FAR.includes(s.place) && !day.been.includes(s.place)) day.been.push(s.place)
+  const n = day.been.length, late = day.now >= HOURS.next - 0.05 && away
+  let goal: number = r.end || late || (r.won && day.now > 0.5) ? HOURS.next : (arrow?.won ?? 0) > (day.won ?? 0) ? HOURS.night : arrow?.chase ? HOURS.red : n > 1 ? HOURS.afternoon : n ? HOURS.noon : HOURS.morning
+  // The higher he is the later it is: at the top he is in the sunrise, whenever he set out.
+  const up = climbOf(s) ? 1 : s.place === 'heap' && !s.fall ? clamp(((locate(s.ride.at, 12)?.d ?? 0) - 20) / (FLAG_AT - 40)) : 0
+  if (away) day.from = undefined
+  else if (up) goal = Math.max(goal, (day.from ??= day.now) + (HOURS.next - 0.02 - day.from) * up)
+  passes(day, goal)
+}
+
 /** So long before an act he begins it again. */
 const BEFORE = 2.4
 /** Midnight had put a newcomer back to the foot of the mountain, 100 s of climbing for nothing (2026-12-29). */
@@ -90,6 +120,13 @@ function onTheWay(s: State, d: number): void {
   const at = beside(d, 0, 0.3), yaw = yawOf(onTrack(ROUTE, d).go)
   s.ride = { ...newWheel({ at, yaw }), radius: (s.ride as Wheel).radius }
   s.safe = { at, yaw }
+}
+
+/** He was at the top when it was over: there he goes on, and the arrow opens its window once more. */
+function comesOut(s: State): void {
+  s.ride = { ...newWheel({ at: TOP, yaw: Math.PI }), radius: (s.ride as Wheel).radius }
+  s.safe = { at: TOP, yaw: Math.PI }
+  rises(s)
 }
 
 /** The playtest began in the sky, and he is still up there. */
@@ -101,26 +138,31 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   const last = (kept ?? {}) as Partial<Kept>
   // What the beta has left is only where he has been.
   const mine = last.beta === undefined || last.beta === beta
-  const { brought: there = [], part, way = 0 } = mine ? last : {}
+  const { brought: there = [], part, way = 0, top } = mine ? last : {}
   const { seen = [] } = last
   if (beta) shut(s)
+  else tells(s, last.story)
   set(s, beta ? 0 : level)
   bringAll(w, s, there)
+  awake(s)
   // Back to where he was in the climb.
-  if (!beta && part !== undefined) climbFrom(s, part)
+  if (!beta && level) owns(s)
+  if (!beta && top && !level) comesOut(s)
+  else if (!beta && part !== undefined) climbFrom(s, part)
   else if (way) onTheWay(s, way)
   const { at } = w.map.start
-  const first = !climbOf(s) && !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
+  const first = !climbOf(s) && !inFinale(s) && !s.auto && Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) < 3
   // The title is for a new build. After that every playtest shows him another place: straight ahead lies the mountain, and most had gone up it each time and never
   // seen the rest (2026-12-29).
   const over = first && last.beta === beta ? ROUND.find((id) => !seen.includes(id) && inColour(s).includes(id)) : undefined
   if (over) fallOnto(s, w.spots[`${over}.land`] ?? w.spots[over]!, 3)
   return { level: beta ? 0 : level, beta, seen: { ...nowhere(), all: [...seen] }, open: first && !over ? opening.begin(s, w, beta) : null, pause: null, tour: null, end: null, won: false, flag: 0,
-    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), ...(over && { been: [over], drops: true }) }
+    paint: painting.unpainted(over && last.painted && !last.painted.includes(over) ? over : undefined, s), odd: odd(), day: beta || level ? null : morning(last.day?.now, last.day?.been), ...(over && { been: [over], drops: true }) }
 }
 
 const STANDS = 4 * 60
-export const input = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
+export const input = (r: Rules, s: State, w: World, i: Input): Input => chaseKeys(cursorOf(s), s, keys(r, s, w, i))
+const keys = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : inFinale(s) ? finaleKeys(s, i) : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {
   if (s.fall || s.held || !justThere(w, s, HALT)) return null
@@ -148,18 +190,34 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.drops && !r.up && s.tick > 60 && !s.held && !s.fall) r.up = s.tick
   arriving(r.seen, s)
   gets(r, s)
+  if (r.day) ages(r.day, r, s)
+  s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))
   painting.step(r.paint, s, w)
+  // While it carries the bucket (paint.ts) the arrow has nothing else on its mind.
+  if (painting.watches(r.paint, s)) waits(s)
   if (r.open) opening.step(r.open, s, i)
   if (r.end) {
     r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won
     if (r.end.phase === 'done') {
+      // And the pointer he keeps, who has taken hold of it.
+      if (finaleOf(s)?.done) owns(s)
       r.end = null
       r.stands = s.tick
     }
     return
   }
-  // On the top of everything, by the climb and not out of the sky.
-  if (!r.beta && !r.won && gateOf(s)?.top === s.tick) r.end = begins(s)
+  // Whoever had reached the button before there was a last window has the pointer as well.
+  if (r.won && !s.auto && !finaleOf(s)?.own) owns(s)
+  // On the top of everything, by the climb and not out of the sky. The first time the arrow is there before him (isle/finale), and the button comes after that; but not for the
+  // autopilot, which would give away how it ends.
+  if (!r.beta && !r.won && gateOf(s)?.top === s.tick) {
+    if (finaleOf(s)?.own || s.auto) r.end = begins(s)
+    else rises(s)
+  }
+  if (finaleOf(s)?.done === s.tick) {
+    ends(s)
+    r.end = begins(s)
+  }
   // Into the paper at the end of the way counts too: a newcomer held W before it for half a minute, one metre beside the flag (2026-12-29).
   if (r.beta && !r.flag && !s.fall && (near(s, FLAG) || gateOf(s)?.drum === s.tick)) {
     r.flag = s.tick
@@ -200,12 +258,18 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (k === 'Enter' || k === 'Escape' || k === PRESS.resume) return resume(r, s)
   if (k === PRESS.sound) return switchSound()
   if (k === PRESS.empty) return empty(r.pause, s)
+  // The hat he has clicked goes on top, and he looks up at it.
+  if (k.startsWith(PRESS.wear)) {
+    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'lookUp', tick: s.tick }
+    return
+  }
   if (!k.startsWith(PRESS.go)) return
   // Out of the sky over the folder he has clicked, a little towards the middle of it.
   const place = w.map.places.find((p) => p.id === k.slice(PRESS.go.length))
   if (!place || !r.seen.all.includes(place.id)) return
   resume(r, s)
   r.open = null
+  ends(s)
   const spot = w.spots[`${place.id}.land`]?.at ?? [place.x, heightAt(w.land, place.x, place.z) || 0, place.z]
   fallIn(s, spot[0], spot[2])
 }
@@ -217,7 +281,7 @@ const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
 function resume(r: Rules, s: State): void {
   if (r.odd.stuck && r.pause) return void (r.pause.windows = Math.min(12, r.pause.windows + 1))
   r.pause = null
-  if (s.act?.kind === 'shrug' || s.act?.kind === 'sign') s.act = null
+  if (s.act && ['shrug', 'sign', 'lookUp'].includes(s.act.kind)) s.act = null
 }
 /** Are you sure? He is not; and pressed again he says so. */
 function empty(p: Paused, s: State): void {
@@ -231,6 +295,7 @@ export function bot(r: Rules, s: State, w: World): Input {
   if (gate && s.fall) return glide(s, gate)
   if (painting.watches(r.paint, s)) return Math.abs(s.ride.v) > 0.5 ? { drive: -1 } : {}
   if (climbOf(s)) return climbKeys(s)
+  if (inFinale(s)) return finaleHands(s)
   const round = (r.tour ??= setOut(s.seed))
   const keys = tour(round, s, w)
   // Up the mountain it takes other hands. He is on his way as long as they have him.

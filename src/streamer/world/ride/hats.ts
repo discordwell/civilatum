@@ -1,6 +1,7 @@
 import { atIn } from '../../deadwatch/ending/mesh'
 import { hatOf } from '../hero/hats'
 import type { HatSpot, State, V3, World } from '../types'
+import { delight } from './body'
 import { say } from './moments'
 import { DT, clamp } from './tuning'
 
@@ -26,6 +27,7 @@ export function take(s: State, hat: string, at: V3): void {
   s.hats.push(hat)
   s.sway.push([0, 0])
   s.swayV.push([0, 0])
+  if (s.ride.kind === 'wheel') delight(s.ride, 1)
   say(s, 'hat', 4, at, 1, hat)
 }
 

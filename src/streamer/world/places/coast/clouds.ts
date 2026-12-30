@@ -59,7 +59,7 @@ const SWITCH = { x: 4.9, z: -282, yaw: -0.4 }
 const DARK = 60
 /** How high a puff throws him. */
 const HIGH = 4.8
-interface Sky { tick: number; /** Ticks since each puff threw him, and how long he has stood on it. */ hit: number[]; stood: number[]; /** Since when it is off, 0 for on. */ off: number; on: number; near: boolean }
+interface Sky { tick: number; /** Ticks since each puff threw him, and how long he has stood on it. */ hit: number[]; stood: number[]; /** Since when it is off, 0 for on. */ off: number; on: number; /** How dark that has made it, 0 to 1 (isle/story/hour.ts). */ dark?: number; near: boolean }
 
 /** The sun comes on again like an old tube: plink, plink-plink, on. */
 const tube = (t: number): number => (t < 0.12 ? 1 : t < 0.18 ? 0.35 : t < 0.7 ? 1 : t < 0.76 ? 0.4 : t < 0.86 ? 1 : t < 0.95 ? 0.3 : t < 1.4 ? 0.85 : 0)
@@ -96,14 +96,14 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
       if (me.off || me.on) {
         const t = (s.tick - me.off) / 60
         if (me.off) {
-          s.night = Math.min(1, t / 0.08)
+          me.dark = Math.min(1, t / 0.08)
           if (t > DARK) turn(me, s)
         } else {
           const u = (s.tick - me.on) / 60
-          s.night = tube(u)
+          me.dark = tube(u)
           if (u > 1.5) {
             me.on = 0
-            s.night = 0
+            me.dark = 0
           }
         }
       }

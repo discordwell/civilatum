@@ -16,6 +16,7 @@ export const acts = {
   'Looks & signs': [
     'look',    // Looks straight at the player.
     'lookUp',  // Follows the car that never came down.
+    'under',   // At what he stands on: down before his feet, and a little to both sides. isle/finale
     'point',   // Points at act.at in world space.
     'sign',    // Raises a board with act.what on it in marker pen. Without it both paws go up under a sign the game draws itself.
     'breath',  // Full cheeks. Redder every second.
@@ -26,6 +27,7 @@ export const acts = {
     'yawn',    // Stretches and covers his mouth.
     'tada',    // Both paws up, over his shoulder to you.
     'where',   // Left, right, you.
+    'flee',    // It is right behind him: over his shoulder, and to whoever looks, again and again.
     'sit',     // Beside Grandma. Takes eighteen ticks to get up.
   ],
   'At the wheel': [
@@ -136,6 +138,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     }
     case 'look': return { ...front, ears: 0.34, wide: 0, mouth: 0, wag: 0, dizzy: 0, shell: 0 }
     case 'lookUp': return { roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 1, mouth: 0.26, ears: 1 }
+    case 'under': return { roll: -0.2, yaw: eye * 0.3, hips: eye * 0.3, turn: eye * 0.12 + 0.3 * Math.sin(2.6 * t), nod: -0.86, cock: 0, dizzy: 0, wide: 0.7, mouth: 0, ears: 0.6, lift: 0.3 }
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])
       const [x, y, z] = relative(foot, target)
@@ -171,6 +174,11 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       ears: 0.6, side: 0, roll: 0 }
     case 'where': return { ...beats(p, [between(t, 0, 0.4), { turn: 1, nod: 0.05, wide: 0.5, ears: 0.7 }],
       [between(t, 0.4, 0.83), { turn: -1, nod: 0.05, wide: 0.5, ears: 0.7 }], [ease((t - 0.83) / 0.1), { ...you, ears: 0.7 }]), off: 0 }
+    case 'flee': {
+      const back = between(t % 1.7, 0.7, 1.25, 0.15), side = Math.floor(t / 1.7) % 2 ? 1 : -1
+      return { roll: -0.2, yaw: eye * 0.3 * (1 - back) + 0.5 * side * back, turn: eye * 0.6 * (1 - back) + 1.25 * side * back, nod: pitch * (1 - back), wide: 1, shut: 0, mouth: 0.85, ears: -1, cheeks: 0, dizzy: 0,
+        hands: [[0.5 + 0.3 * fast, 0.85 + 0.3 * wave, -1.05], [0.5 - 0.3 * fast, 0.85 - 0.3 * wave, 1.05]], lift: 0.5, wag: 1 }
+    }
     case 'sit':
       return { ...free, up: 0.48 + 0.02 * wave, feet: [[0.25 + 0.16 * wave, -0.34, -0.97],
         [0.25 - 0.16 * wave, -0.34, 0.97]], toes: [-0.41, -0.41], hands: pair(0.36, -0.21, 0.59),

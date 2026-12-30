@@ -2,6 +2,7 @@
 // What moves far from him has one of its own to lie in, as wide as the other.
 import { add, dot, FLOATS, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Weather } from '../types'
+import type { Piece } from './cuts'
 import { fromSun, planes, SHARP, WIDE, type View } from './eye'
 import type { GL } from './gpu'
 import { TINY, type Kit } from './kit'
@@ -11,7 +12,8 @@ import type { Counted } from './still'
 const AHEAD = 88, AGAIN = 10
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
-export type Standing = (what: string, vp: Float32Array, near: number, moving: boolean) => void
+/** `piece`: only that one, wherever the arrow has it now. */
+export type Standing = (what: string, vp: Float32Array, near: number, moving: boolean, piece?: Piece) => void
 
 export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live: Sink, hero: number, cost: Counted) {
   const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
@@ -20,16 +22,19 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
   const middle = add([view.at[0], foot[1], view.at[2]], ahead, AHEAD)
   const old = k.shadowed
   // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
-  const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < 0.99999
+  // What has been cut out of the world, or has been put back, throws its shadow anew.
+  const gone = k.cuts.gone(), flat = gone ? k.holed : k.flat
+  const stale = !old || old.gone !== gone || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < 0.99999
   const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
   /** What moves, as far as it can throw a shadow there. */
   const moving = (vp: Float32Array, far: number) => {
-    k.flat.live.use()
-    gl.uniformMatrix4fv(k.flat.live.at('vp'), false, vp)
+    flat.live.use()
+    k.cuts.only(flat.live, 0)
+    gl.uniformMatrix4fv(flat.live.at('vp'), false, vp)
     k.live.seen(planes(vp), view.at, far, cost)
   }
   return {
-    sharp, wide,
+    sharp, wide, flat,
     /** The wide one is drawn again for this picture: whatever else can wait does. */
     wider: stale,
     /** `standing` draws all that stands still with a matrix; `moving` too what moves in crowds. `was` is told what the triangles were for. */
@@ -43,20 +48,24 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
         standing('wide shadow', wide, 0.12, false)
       }
       const some = hero > 0
-      if (some || stale || !old?.empty) {
+      const pieces = k.cuts.pieces(view.at)
+      if (some || stale || pieces.length || !old?.empty) {
         k.moving.begin(1024, 1024)
         gl.clear(gl.DEPTH_BUFFER_BIT)
         moving(wide, TINY.shade)
+        for (const p of pieces) standing('wide shadow', wide, 0.12, false, p)
         was('wide shadow of what moves')
       }
-      if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some }
+      if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some, gone }
       else k.shadowed!.empty = !some
       k.sharp.begin(SHARP.texels, SHARP.texels)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       standing('sharp shadow', sharp, 1, true)
+      for (const p of pieces) standing('sharp shadow', sharp, 1, true, p)
       moving(sharp, Infinity)
       k.live.draw(hero, live.n / FLOATS)
       cost.triangles += live.n / FLOATS / 3 - hero / 3
+      k.skin.shadow(sharp, cost)
       was('sharp shadow of what moves')
       gl.disable(gl.POLYGON_OFFSET_FILL)
     },

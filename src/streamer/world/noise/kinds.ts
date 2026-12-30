@@ -17,6 +17,8 @@ const KINDS: Record<string, readonly Part[]> = {
   ding: [['tonk', 0.9, 2.6], ['bell', 0.9, 0.8, 0.02]], can: [['can', 0.7]], party: [['cork'], ['cheer', 1, 1, 0.1], ['wedding', 0.8, 1, 0.25]], machine: [['insert', 1.2]],
   'lift-on': [['hop', 1], ['yay', 0.55, 1.15, 0.15]], 'lift-back': [['hop', 0.7]], 'lift-wrong': [['uhoh', 0.6, 1.1]], 'lift-right': [['yay', 0.5, 1.2]],
   // ---- the ride
+  brink: [['gasp', 0.55, 1.25], ['creak', 0.7, 1.5, 0.02]], carve: [['whoosh', 0.45, 1.25]], swoop: [['whoosh', 0.9, 1.1], ['whee', 0.4, 1.15, 0.05]], now: [['tk', 0.8, 1.7]],
+  twirl: [['whoosh', 0.8, 1.7], ['whoosh', 0.5, 2.1, 0.16]], twirled: [['tonk', 0.8, 1.6], ['whee', 0.5, 1.25, 0.04]], across: [['creak', 0.9, 0.9], ['oof', 0.6, 1.1, 0.03]],
   ring: [['balloon', 0.6, 1.5], ['plop', 1, 0.7, 0.5]], ringOff: [['cork'], ['hiss', 0.7, 1, 0.1]], ringUp: [['boing', 0.7, 1.3]], shot: [['bang', 1.1]], caught: [['sack', 1.1, 0.8], ['boing', 0.6, 1.2, 0.04]], pump: [['hop', 0.7, 0.6]],
   gone: [['cork', 0.8], ['whoosh', 1, 1.2, 0.05]], sky: [['whoosh', 1.3, 0.7], ['whee', 0.6, 0.9, 0.45]], space: [['whoosh', 1.4, 0.55], ['whee', 0.7, 1, 0.1]], floats: [['whoosh', 0.8, 0.6]], spins: [['whoosh', 1, 1.2]],
   // ---- prairie and river
@@ -39,10 +41,34 @@ const KINDS: Record<string, readonly Part[]> = {
   ending: [], enough: [['tadaa', 0.8, 1.12], ['cheer', 0.7, 1.05, 0.2]], won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [],
   // ---- the plate, and the pointer over it
   big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
+  // ---- the window over the mountain (isle/story)
+  window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
   // ---- the race, and the family
   'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
   shoved: [['boing', 1.1, 0.7], ['whoosh', 1.2, 0.8, 0.02], ['sigh', 0.9, 0.5, 0.9]],
   light: [['cone', 0.9]], spill: [['water', 0.7]], bucket: [['can', 1.1, 0.7]], clunk: [['case', 0.7]], slips: [['creak', 0.9, 0.8]], handbrake: [['creak', 1, 1.8], ['balloon', 0.5, 0.8, 0.05]], 'hendersons.gone': [['gulp', 1, 0.6]],
+  // ---- in the gap of the cheese (isle/pocket/), and at work on top of his head (hats/works/)
+  chomp: [['bite', 0.9], ['plop', 0.8, 0.8, 0.09]], popOut: [['cork', 1], ['boing', 0.4, 1.5, 0.04]], works: [['bell', 0.45, 1.5], ['save', 0.35, 1.3]],
+  sproing: [['spring', 0.55, 1.15]], kadunk: [['brick', 1], ['crump', 0.7, 0.8, 0.02]], rub: [['balloon', 0.16, 1.25]], scribble: [['tape', 0.2, 1.7]], fizz: [], dry: [['tape', 0.4, 0.6]],
+  fuse: [['hiss', 0.9, 1.2]], rocket: [['whoosh', 1.7, 1.25], ['hiss', 0.9, 0.9, 0.05], ['crump', 0.6, 1.4]], rocketLast: [['whoosh', 1.9, 1.1], ['whee', 0.7, 1.2, 0.05], ['crump', 0.9, 1.2]],
+  crackers: [['bang', 0.9, 0.9], ['crack', 0.4, 1.3, 0.12], ['crack', 0.35, 1.6, 0.22], ['crack', 0.3, 1.4, 0.31], ['crack', 0.25, 1.9, 0.42], ['cheer', 0.5, 1, 0.2]], whizz: [['balloon', 1, 1.9], ['whoosh', 0.7, 1.7]],
+  chop: [['flap', 0.28, 1.9]], clang: [['pot', 1.1, 0.5], ['bell', 0.5, 0.45, 0.01], ['crump', 1.1, 0.7]], crumple: [['box', 1.3, 0.8], ['box', 1, 1.1, 0.06], ['relieved', 0.7, 1, 0.3]], unfold: [['box', 0.5, 1.4]], bubble: [['gulp', 0.3, 1.4]],
+  freeze: [['crack', 0.6, 1.2], ['whoosh', 0.7, 1.6, 0.05]], toot: [['balloon', 0.5, 0.75], ['beep', 0.5, 0.5], ['whoosh', 1.2, 1.1, 0.04]], clickOn: [['tk', 1.6, 0.8]], clickOff: [['tk', 1.6, 1.1]], hopBeat: [['tock', 0.4, 0.8]],
+  redLight: [['bell', 0.7, 1.4], ['creak', 1, 1.7, 0.1], ['creak', 0.8, 1.4, 0.22]], greenLight: [['bell', 0.6, 1.9]],
+  // ---- the arrow, and what it does to the world (isle/cursor)
+  arrow: [['whoosh', 0.8, 1.7], ['tk', 0.9, 1, 0.18]], clicked: [['tk', 1.3], ['bang', 0.55, 0.55], ['boing', 0.35, 0.5, 0.04], ['whoosh', 0.9, 0.5, 0.06]], heaved: [['boing', 0.6, 0.85]], cleared: [['save', 0.9]],
+  tick: [['tk', 0.45, 1.5]], marked: [['tk', 1, 1.2], ['plop', 0.7, 0.7, 0.05]], erased: [['tk', 1.2], ['cork', 0.9, 0.55, 0.01], ['whoosh', 1.2, 0.4, 0.05]], nothing: [['aaah', 0.9], ['whoosh', 1.2, 0.35, 0.2]], depths: [['whoosh', 0.8, 0.22]],
+  lifts: [['tk', 1], ['creak', 1, 0.5], ['crump', 0.9, 0.6, 0.05]], setdown: [['sack', 1.5, 0.55], ['crump', 1.1, 0.6, 0.02], ['tk', 1, 1, 0.12]], putback: [['plop', 1, 0.7], ['sack', 0.8, 0.9, 0.04], ['tk', 0.8, 1, 0.1]],
+  letgo: [['tk', 1, 0.8], ['whee', 0.35, 0.7, 0.05]], felled: [['plank', 1.4, 0.6], ['flap', 1.2, 0.7, 0.02], ['sack', 1.3, 0.6, 0.02]], wreck: [['sign', 1.3, 0.6], ['glass', 0.9, 1, 0.03], ['can', 1.2, 0.6, 0.09], ['can', 0.7, 0.8, 0.5]],
+  grand: [['bar', 1.4, 0.3], ['bar', 1.3, 0.318], ['bar', 1.2, 0.424, 0.01], ['bar', 1, 0.6, 0.02], ['plank', 1.4, 0.5], ['bar', 0.6, 0.9, 0.34], ['bar', 0.5, 1.34, 0.6]],
+  menu: [['tk', 1.2, 0.8], ['tape', 0.8, 1.3, 0.02]], slammed: [['plank', 1.6, 0.5], ['sign', 1, 0.6, 0.01], ['sack', 1.2, 0.6, 0.02]], line: [['tk', 1, 1.1], ['bar', 0.7, 0.9]], springs: [['boing', 1.1, 0.9], ['tadaa', 0.6, 1.1, 0.1]],
+  scrolls: [['creak', 1.1, 0.6], ['whoosh', 1.3, 0.6, 0.02], ['tk', 1]], frozen: [['tock', 1.4, 0.7], ['tock', 1.2, 0.7, 0.5], ['tock', 1.1, 0.7, 1], ['tock', 1, 0.7, 1.5], ['tock', 1, 0.7, 2]], thaws: [['gasp', 1], ['tk', 1.1, 1, 0.2]],
+  startled: [['tk', 0.8, 1.6], ['peep', 0.6, 0.6, 0.02]], hunts: [['whoosh', 1.7, 0.4], ['thunder', 0.6, 1.2, 0.3]], bites: [['tk', 1.3], ['bite', 1, 0.7, 0.01], ['cork', 0.5, 0.6, 0.4]], unfolds: [['flap', 1.2, 0.6], ['crump', 1, 0.8, 0.02]],
+  shuts: [['flap', 1.3, 0.5], ['plank', 1.2, 0.6, 0.24]], splat: [['sack', 1.6, 0.5], ['tape', 1, 0.6, 0.01], ['boing', 0.9, 0.55, 0.02], ['boing', 0.5, 0.7, 0.3]], escaped: [['tadaa', 1], ['cheer', 1, 1, 0.2]],
+  // ---- the last window, and what comes of it (isle/finale)
+  lastWindow: [['bar', 1.1, 0.5], ['bar', 1, 0.667, 0.07], ['bar', 1, 0.375, 0], ['bar', 0.8, 0.794, 0.16], ['whoosh', 1.2, 0.4, 0.02], ['crump', 0.9, 0.5, 0.04]], lastFolds: [['flap', 1.4, 0.5], ['whoosh', 1.6, 0.45, 0.05], ['bar', 0.9, 1, 0.2], ['bar', 0.9, 1.26, 0.3], ['bar', 0.9, 1.498, 0.4], ['bar', 1, 2, 0.52]],
+  knob: [['tk', 1.1, 0.8], ['boing', 0.25, 1.5, 0.02]], squeegee: [['balloon', 0.42, 1.5]], cork: [['cork', 1.3, 0.7]], bolts: [['peep', 1.2, 0.45], ['whoosh', 1.8, 0.7, 0.02], ['whee', 0.9, 1, 0.15]], swerves: [['whoosh', 1.3, 0.9]], rolls: [['whoosh', 1.7, 0.6], ['whee', 0.9, 1.1, 0.1]],
+  givesUp: [['balloon', 0.7, 0.55], ['sigh', 0.9, 0.55, 0.2]], phew: [['relieved', 0.8]], canceled: [['tk', 1.6, 0.9], ['bar', 1, 1, 0.02], ['bar', 0.9, 1.335, 0.09]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }
 
@@ -54,6 +80,8 @@ export function kindOf(m: Moment, mem: Memory, take: number): Heard[] | null {
     const i = /^\d+$/.test(m.what ?? '') ? Number(m.what) : (mem.row = m.tick - mem.row.tick < 60 ? { tick: m.tick, n: mem.row.n + 1 } : { tick: m.tick, n: 0 }).n
     return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(NOTES[i % NOTES.length] - 12) / 523.25, weight: 2 }]
   }
+  // One good move after another: each a step up the chord.
+  if (m.kind === 'flow') return [{ w: sound('bar', take)!, kind: 'knock', gain: 0.3 + 0.25 * p, rate: mtof([67, 72, 76, 79, 84][Math.round(p * 4)]!) / 523.25, after: 0.04, weight: 1 }]
   // Somebody stands by the road and wants to come along.
   if (m.kind === 'lift-calls') return m.what?.includes('grandma') ? [{ w: sound('yoohoo', take)!, kind: 'mouth', far: 0.4, weight: 2 }] : m.what?.includes('duckling') ? [{ w: sound('peep', take)!, kind: 'mouth', far: 0.3 }] : []
   if (m.kind === 'flew') return m.power > 12 ? [{ w: sound('cheer', take)!, kind: 'mouth', gain: 0.7, far: 0.5 }] : []

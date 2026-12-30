@@ -119,7 +119,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
       }
       let leaves = 0
       for (let i = near[0] * FLOATS + FLOATS - 1; i < (near[0] + near[1]) * FLOATS; i += FLOATS) leaves += +(mesh.data[i] === STUFF.leaves)
-      const kind: Kind = { airy: !prop.solid, leafy: leaves > near[1] * 0.3, near, far, from, n, r, middle, seen: prop.seen ?? 0, plain: near[1] - far[1] > near[1] * 0.15 ? PLAIN : Infinity }
+      const kind: Kind = { airy: !prop.solid, leafy: leaves > near[1] * 0.3, near, far, from, n, r, middle, seen: prop.seen ?? 0, plain: near[1] - far[1] > near[1] * 0.15 ? (prop.plain && r ? prop.plain / r : PLAIN) : Infinity }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       from += n

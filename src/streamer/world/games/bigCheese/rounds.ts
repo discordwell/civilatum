@@ -75,10 +75,11 @@ export function lightOf(level: number): Partial<Weather> | null {
   return snow ? WINTER : ducks && !night ? EVENING : null
 }
 
+/** How dark a round is by itself, where no hour passes. */
+export const ownNight = (level: number): number => (roundOf(level).night ? 1 : 0)
 export function set(s: State, level: number): void {
-  const { ducks, night } = roundOf(level)
-  s.night = night ? 1 : 0
-  if (ducks) letOut(s)
+  s.night = ownNight(level)
+  if (roundOf(level).ducks) letOut(s)
 }
 
 // ---- to look at
@@ -112,9 +113,9 @@ function falls(sink: Sink, s: State, shot: Shot): void {
 function sticker(sink: Sink, s: State, level: number, shot: Shot): void {
   const words = wordsOf(level)
   const t = s.cast[TITLE] as Title | undefined
-  if (!words || !t || t.fly.length || t.row[4] < 0 || Math.hypot(shot.at[0] - AT.x, shot.at[2] - AT.z) > 90) return
-  const look = NORTH + Math.PI
-  const f = turned([AT.x, TOP, AT.z], look)
+  const { at, look } = t?.stand ?? { at: [AT.x, TOP, AT.z] as V3, look: NORTH + Math.PI }
+  if (!words || !t || t.fly.length || t.row[4] < 0 || Math.hypot(shot.at[0] - at[0], shot.at[2] - at[2]) > 90) return
+  const f = turned(at, look)
   const o = atIn(f, [LETTER.thick / 2 + 0.16, LETTER.high * 0.42, -ROW[4].across + 0.6])
   // The page of it: to the right as one reads, up, and towards whoever reads.
   const [cos, sin] = [Math.cos(0.09), Math.sin(0.09)]

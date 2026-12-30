@@ -37,6 +37,7 @@ uniform float behind; // drawn as if he stood so many metres nearer: for what on
 #endif
 ${WIND}
 out vec3 P,N,C,Q,M;
+flat out vec3 O; // where the foot of a copy stands
 flat out float S,W,own;
 flat out vec4 D;
 out vec4 on; // where on its quad: metres along and across, and how long and wide that is; 0 for what has none (gpu.ts, pack)
@@ -52,6 +53,10 @@ void main(){
   C=tint.rgb;
 #ifdef LIVE
   S=stuff;
+#ifdef DARK
+  // What shines throws no shadow.
+  if(S==${STUFF.glow}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+#endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(p.xz-spots[i].xy)<spots[i].z*.8) D=spots[i];
@@ -61,6 +66,7 @@ void main(){
   if(S==2.) C=C*2.-1.;
 #endif
   W=-1.;
+  O=vec3(1e6);
 #ifdef COPY
   int i=int(which);
   ivec2 t=ivec2((i&255)*4,i>>8);
@@ -95,13 +101,19 @@ void main(){
   }
   n=ax*n.x+ay*n.y+az*n.z;
   if(S!=2.) C*=d.rgb;
-  W=length(o-eye);
+  W=length(whither(o)-eye);
+  O=o;
+  p.y+=swell(o.xz)*1.5;
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
   Q=p; M=n;
+  p.y+=swell(p.xz);
 #endif
-  P=p; N=n;
+  P=p=whither(p); N=turnedBy(n);
   gl_Position=vp*vec4(p,1.);
+#ifdef SHADOW
+  if(S==${STUFF.nothing}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow
+#endif
 #ifdef HERO
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 #endif
@@ -162,6 +174,7 @@ const feel = [...Array(Math.max(...Object.values(STUFF)) + 1).keys()].map((n) =>
 export const FRAGMENT = `
 ${AIR}
 in vec3 P,N,C,Q,M;
+flat in vec3 O;
 flat in float S,W,own;
 flat in vec4 D;
 in vec4 on;
@@ -179,16 +192,33 @@ ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
+  // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
+  bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
+  if(screen_) K=FLAT;
+  if(room) K=GLOSS;
   // It keeps its colour in a plan (kept.ts).
+  bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
+  if(whole) K-=100.;
   bool kept=K>49.5;
   if(kept) K-=50.;
   bool liner=K==LINER, marker=K==MARKER;
   if(liner) K=CARD;
   if(marker) K=FLAT;
+  // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
+#ifdef CUT
+  if(piece>0&&K>36.5&&K<39.5) discard;
+  if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
+#endif
+  bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
+  if(K>36.5&&K<39.5) K=MATT;
+#ifndef HERO
+  if(!own_&&cutaway(P)) discard;
+#endif
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
   vec3 n=N/max(length(N),.00001);
+  if(cutMany.y>.5&&n.y>.6) n=heaved(n,P.xz);
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
@@ -204,8 +234,22 @@ void main(){
   if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.694,.47,.267):-C.b*vec3(1.,.768,.54);
 #endif
   float cover=1.;
+  vec3 at=P;
 #ifndef HERO
-  float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
+  bool leafy=K==LEAVES||K==CLOTH;
+  // Cut through: a tree shows its rings, a wall what it is filled with.
+  bool open=!own_&&K!=CLOTH&&sliced(eye,P,n,at);
+  if(open){
+#ifdef COPY
+    if(coat!=0.) discard;
+#endif
+    float ring=length(at.xz-whither(O).xz), round_=O.x<1e5?sin(ring*21.+sin(at.y*1.7+at.x)*.8)*.5+.5:step(.5,fract((at.x+at.y+at.z)*1.6));
+    c=mix(c,vec3(1.,.9,.72),K==LEAVES?.22:.5)*(1.-(K==LEAVES?0.:O.x<1e5?.16:.07)*smoothstep(.3,.7,round_));
+    K=MATT;
+  }
+#endif
+#ifndef HERO
+  float gone=airy>.5||leafy?thinned(P):0.;
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
     int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
@@ -219,7 +263,7 @@ void main(){
 #endif
   }
 #endif
-  float ahead=storm||kept?99.:finished(P,D);
+  float ahead=storm||kept||arrow_||screen_?99.:finished(P,D);
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;
@@ -392,7 +436,7 @@ void main(){
 #endif
   }
 #endif
-  float sun=storm?1.:sunbeam(P,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
+  float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
   r.a*=stud.z;
   vec3 toEye=-way;
@@ -431,6 +475,24 @@ void main(){
 #endif
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
+  if(screen_){
+    lit=c/film.x*1.08;
+    // Glass: at its upper edge the sky lies in it.
+#if !AS_OLD
+    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=film.y<.5?1.:.75; }
+#endif
+  }
+  if(room&&!raw){
+    // One after the other they go on, and here and there nobody is at home.
+    float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
+    lit=mix(lit,vec3(2.3,1.25,.42)/film.x*(.8+.3*blots(q/3.).r),smoothstep(who*.6+.2,who*.6+.3,discNight.w)*step(who,.84));
+  }
+#ifndef HERO
+  // White as paper in any light.
+  // (But where it lies on the air somebody stands on it, and his shadow with him: isle/finale.)
+  if(arrow_) lit=mix(lit,c*BLANK*(n.y>.55?mix(.5,1.,sun):1.),.8);
+  if(!own_) lit=marked(O.x>1e5&&n.y>.75?rung(lit,at):lit,at);
+#endif
   lit=running(lit,ahead);
 #ifdef HERO
   // What of him is in the water looks like it, with a white line round him where it begins.
@@ -449,7 +511,7 @@ void main(){
   if(pale>0.) lit=mix(mix(lit,vec3(bright(lit)),.35),airAt(vec3(way.x,.08,way.z)),.34);
   float reach=W<0.?far:mix(far,W,.8);
   vec3 air=hazy(lit,storm?reach*.4:reach,way,P.y);
-  lit=K==GLOW?mix(lit,air,.25):air;
+  lit=K==GLOW?mix(lit,air,.25):screen_?mix(lit,air,.16):air;
 #if AS_OLD
   cover=0.;
 #endif

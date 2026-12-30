@@ -1,0 +1,275 @@
+import { clamp, lerp } from '../../../deadwatch/ending/mesh'
+import { say } from '../../ride/moments'
+import { carried } from '../../solid/cuts'
+import type { State, V3, World } from '../../types'
+import { sideOf } from './aloft'
+import { ease } from './arrow'
+import { aboard, boxOf, carry, cutOf, drop, erase, mark, putBack, setDown, HIGH } from './boxes'
+import { go, press } from './hand'
+import { openMenu } from './menu'
+import { click } from './rings'
+import { pulling, PULL, scroll } from './scroll'
+import { beside, DOWN, grounded, secs, type Cursor, type Play } from './state'
+import { feels } from './feels'
+import { gripOf, HANGS, letGo, nearest, take, TREE } from './things'
+
+// What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
+// be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
+
+export type PlayKind = 'click' | 'quick' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll' | 'bow'
+interface Call { me: Cursor; p: Play; s: State; w: World; t: number; cue(sec: number): boolean }
+
+/** From the sign to the blow, in seconds. */
+export const NOTICE = { click: 1.5, box: 1.6, drop: 1.35, menu: 0.75, scroll: 1.55 }
+const DRAWS = 0.5
+/** So far ahead of him the hand takes hold of the ground: when it has pulled, it is still before him. */
+const REACH = 21
+
+/** A click at `at`, `n` times. */
+export const clickAt = (at: V3, n = 1): Omit<Play, 'since'> => ({ kind: 'click', at, yaw: 0, n })
+/** A box round `at` is marked and cut out for `n` seconds. */
+export const deleteAt = (at: V3, yaw: number, half: readonly [number, number], n = 12): Omit<Play, 'since'> => ({ kind: 'delete', at, yaw, n, spots: [[half[0], 0, half[1]]] })
+/** A box round `at` is marked, lifted with all that is on it, and set down round `to`, for `n` seconds. */
+export const dragTo = (at: V3, yaw: number, half: readonly [number, number], to: V3, turn: number, n = 12): Omit<Play, 'since'> => ({ kind: 'drag', at, yaw, n, m: turn, spots: [[half[0], 0, half[1]], to] })
+/** It takes the nearest tree, or something else it has at hand, and lets it fall on `at`. */
+export const dropAt = (at: V3, yaw: number, kind = TREE): Omit<Play, 'since'> => ({ kind: 'drop', at, yaw, n: kind })
+
+/** Its other side clicks at `at`: a menu falls down there, for whoever comes along `yaw`. */
+export const menuAt = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'menu', at, yaw, n: 0 })
+/** It pulls the page away under him. */
+export const scrolls = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'scroll', at, yaw, n: 0 })
+
+/** In passing: the box is there in a moment, and goes `due` seconds later by itself. */
+export const quickAt = (at: V3, yaw: number, half: readonly [number, number], due = 1.6, n = 9): Omit<Play, 'since'> => ({ kind: 'quick', at, yaw, n, m: due, spots: [[half[0], 0, half[1]]] })
+
+/** It comes, bows to him twice, and that is all: he has got away from it. */
+export const bows = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'bow', at, yaw, n: 0 })
+
+export function start(me: Cursor, s: State, p: Omit<Play, 'since'>): void {
+  // From the next tick on.
+  me.play = { ...p, since: s.tick + 1, id: p.id ?? `b${me.n++}` }
+}
+/** False when it is over. */
+export function stepPlay(me: Cursor, s: State, w: World): boolean {
+  const p = me.play
+  if (!p) return false
+  const t = secs(s, p.since)
+  const on = PLAYS[p.kind as PlayKind]({ me, p, s, w, t, cue: (sec) => s.tick === p.since + Math.round(sec * 60) })
+  if (!on) me.play = null
+  return on
+}
+const up = ([x, y, z]: V3, by: number): V3 => [x, y + by, z]
+/** Done: out of the way of whoever comes along, ahead of him and beside the road, where he sees it and it hides nothing. */
+function clear(me: Cursor, s: State, w: World): void {
+  const { at, yaw, v } = s.ride
+  go(me, s, up(beside(w, at, yaw, 21 + Math.max(0, v), 8), 5.4), 0, 0.3)
+}
+/** A corner of the box: -1 or 1 along and across. */
+function corner(p: Play, along: number, across: number): V3 {
+  const [a, , b] = p.spots![0]!, [c, n] = [Math.cos(p.yaw), Math.sin(p.yaw)], [u, v] = [a * along, b * across]
+  return [p.at[0] + u * c + v * n, p.at[1], p.at[2] - u * n + v * c]
+}
+
+/** Blue it grows, from the far left corner to the near right one, and then one has so long. */
+function marks({ me, p, s, w, t, cue }: Call): void {
+  const from = corner(p, 1, -1), to = corner(p, -1, 1)
+  if (cue(0)) go(me, s, up(grounded(w, from), 0.35), DOWN)
+  if (cue(0.35)) press(me, s, true)
+  if (t < 0.35 || t > 0.35 + DRAWS + 0.02) return
+  const u = ease((t - 0.35) / DRAWS)
+  const at: V3 = [lerp(from[0], to[0], u), 0, lerp(from[2], to[2], u)]
+  const [half] = p.spots!, k = Math.max(0.05, u)
+  me.move = null
+  me.at = up(grounded(w, [at[0], p.at[1], at[2]]), 0.35)
+  // Its middle is half way between where it began and where the point is now.
+  const mid: V3 = [(from[0] + at[0]) / 2, p.at[1], (from[2] + at[2]) / 2]
+  if (!mark(me, s, w, p.id!, { at: mid, yaw: p.yaw, half: [half![0] * k, half![2] * k] })) return void (me.play = null)
+  if (s.tick % 5 === 0 && u < 1) say(s, 'tick', 1, me.at, 0.5 + u * 0.5)
+  if (u >= 1) {
+    const b = boxOf(me, p.id!)!
+    if (b.is === 'grows') {
+      Object.assign(b, { is: 'marked', tick: s.tick })
+      me.holds = false
+      say(s, 'marked', 2, p.at)
+    }
+  }
+}
+const MARKED = 0.35 + DRAWS
+
+const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
+  click({ me, p, s, cue, t }) {
+    if (cue(0)) go(me, s, up(p.at, 2.6), DOWN)
+    if (cue(0.75)) go(me, s, up(p.at, 5.2), DOWN, NOTICE.click - 0.82)
+    for (let i = 0; i < p.n; i++) {
+      const at = NOTICE.click + i * 0.62
+      if (cue(at - 0.06)) go(me, s, up(p.at, 0.25), DOWN, 0.06)
+      if (cue(at)) click(me, s, p.at)
+      if (i < p.n - 1 && cue(at + 0.16)) go(me, s, up(p.at, 5), DOWN, 0.36)
+    }
+    // It does not stay in his way, nor before the eye.
+    if (cue(NOTICE.click + (p.n - 1) * 0.62 + 0.35)) go(me, s, up(p.at, 8), DOWN, 0.35)
+    return t < NOTICE.click + (p.n - 1) * 0.62 + 0.9
+  },
+  quick({ me, p, s, w, t, cue }) {
+    const from = corner(p, 1, -1), to = corner(p, -1, 1), [half] = p.spots!
+    if (cue(0)) go(me, s, up(grounded(w, from), 0.35), DOWN, 0.13)
+    if (cue(0.14)) press(me, s, true)
+    if (t < 0.14) return true
+    const u = clamp((t - 0.14) / 0.24)
+    me.move = null
+    me.at = up(grounded(w, [lerp(from[0], to[0], u), p.at[1], lerp(from[2], to[2], u)]), 0.35)
+    const mid: V3 = [(from[0] * (2 - u) + to[0] * u) / 2, p.at[1], (from[2] * (2 - u) + to[2] * u) / 2], k = Math.max(0.05, u)
+    if (!mark(me, s, w, p.id!, { at: mid, yaw: p.yaw, half: [half![0] * k, half![2] * k] })) return false
+    if (u < 1) return true
+    Object.assign(boxOf(me, p.id!)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + Math.round(p.m! * 60), seconds: p.n } })
+    me.holds = false
+    say(s, 'marked', 2, p.at)
+    return false
+  },
+  delete(c) {
+    const { me, p, s, w, t, cue } = c, cut = MARKED + NOTICE.box
+    marks(c)
+    // It has let go; it goes up; it says so.
+    const tap = grounded(w, corner(p, 0.92, 1))
+    if (cue(MARKED + 0.4)) go(me, s, up(tap, 2.6), DOWN, 0.3)
+    if (cue(cut - 0.4)) go(me, s, up(tap, 4.6), DOWN, 0.32)
+    if (cue(cut - 0.08)) go(me, s, up(tap, 0.35), DOWN, 0.07)
+    if (cue(cut)) {
+      press(me, s)
+      erase(me, s, w, p.id!, p.n)
+    }
+    if (cue(cut + 0.5)) clear(me, s, w)
+    return t < cut + 1
+  },
+  drag(c) {
+    const { me, p, s, w, t, cue } = c, [half, to] = p.spots!, id = p.id!
+    marks(c)
+    if (cue(MARKED + 0.4)) go(me, s, up(grounded(w, corner(p, 1, 1)), 0.5), DOWN, 0.3)
+    const from = MARKED + NOTICE.box, [lifts, goes, sets] = [0.9, 1.9, 0.75]
+    if (cue(from)) press(me, s, true)
+    if (t < from) return true
+    const k = t - from, over = 11
+    if (k > lifts + goes + sets + 0.05) {
+      if (cue(from + lifts + goes + sets + 0.1)) {
+        me.holds = false
+        setDown(me, s, w, id, p.n)
+        const hole = boxOf(me, `${id}h`)
+        // The hole under it lasts as long as it does, and goes with it (boxes.ts).
+        if (hole) hole.till = s.tick + 1e6
+        clear(me, s, w)
+      }
+      return k < lifts + goes + sets + 0.8
+    }
+    const [a, b, d] = [ease(k / lifts), ease((k - lifts) / goes), ease((k - lifts - goes) / sets)]
+    const rise = to![1] - p.at[1]
+    const by: V3 = [(to![0] - p.at[0]) * b, over * a + (rise - over) * d, (to![2] - p.at[2]) * b]
+    carry(me, s, w, id, by, p.m! * b)
+    if (cue(from + 0.02)) {
+      say(s, 'lifts', 3, p.at)
+      if (aboard(s, id)) p.seen = sideOf(w, p)
+    }
+    // Left, right, and at whoever has got him into this.
+    if (p.seen && cue(from + 0.35)) feels(me, s, 'where', 1.7)
+    // From here on one looks where he goes again.
+    if (cue(from + lifts + goes + 0.3)) delete p.seen
+    // Where it will be put is marked as soon as it is in the air, and makes room for it when it comes.
+    const cut = cutOf(s, id), there = `${id}h`
+    if (cut && !boxOf(me, there)) mark(me, s, w, there, { at: [to![0], to![1], to![2]], yaw: p.yaw + p.m!, half: [half![0] - 0.03, half![2] - 0.03] })
+    if (cut && k > lifts + goes && boxOf(me, there)?.is === 'grows') erase(me, s, w, there, 1e4)
+    if (cut) me.at = up(carried(cut, up(corner(p, 1, 1), 0)), 0.5)
+    return true
+  },
+  drop({ me, p, s, w, t, cue }) {
+    const ground = p.at
+    const quick = p.kind === 'drop' && p.id!.startsWith('q')
+    if (cue(0)) {
+      const from = p.n === TREE ? nearest(w, s, ground) : null
+      p.spots = [from ? from.at : [ground[0], ground[1] + 40, ground[2]]]
+      p.m = from ? 1 : 0
+      if (from) go(me, s, up(from.at, 4.4 * from.size), 0)
+      else me.here = 1
+    }
+    const [grabs, there] = [p.m ? 0.55 : 0.02, p.m ? 1.25 : 0.5]
+    if (cue(p.m ? 0.4 : 0.01)) press(me, s, true)
+    if (cue(grabs)) {
+      const from = p.n === TREE ? nearest(w, s, p.spots![0]!, 3, 0) : null
+      const d = take(me, s, w, p.n, from)
+      if (!d) return false
+      if (!p.m) me.at = [p.at[0], p.at[1] + 60, p.at[2]]
+      go(me, s, up(ground, HANGS + gripOf(d)), 0, there - grabs - 0.05, p.m ? 3 : 0)
+    }
+    const d = me.things.find((x) => x.is === 'held')
+    if (d) d.at = up(me.at, -gripOf(d))
+    if (d && p.m === 0) d.yaw = p.yaw
+    if (cue(there + NOTICE.drop) && d) {
+      me.holds = false
+      letGo(s, w, d)
+    }
+    if (cue(there + NOTICE.drop + 0.9)) clear(me, s, w)
+    return t < there + NOTICE.drop + (quick ? 0.2 : 1.3)
+  },
+  menu({ me, p, s, w, t, cue }) {
+    if (cue(0)) go(me, s, up(p.at, 3.4), DOWN)
+    if (cue(0.35)) p.m = 1 // it turns its other side out
+    if (cue(NOTICE.menu - 0.07)) go(me, s, up(p.at, 0.4), DOWN, 0.06)
+    if (cue(NOTICE.menu)) {
+      press(me, s)
+      openMenu(me, s, w, p.at, p.yaw)
+    }
+    if (cue(NOTICE.menu + 0.3)) go(me, s, up(beside(w, p.at, p.yaw, 4, 8), 6), 0, 0.3)
+    return t < NOTICE.menu + 3
+  },
+  bow({ me, p, s, t, cue }) {
+    if (cue(0)) go(me, s, up(p.at, 5.2), 0, 0.3)
+    for (const k of [0.8, 1.6]) {
+      if (cue(k)) go(me, s, up(p.at, 2.6), 0.95, 0.24)
+      if (cue(k + 0.4)) go(me, s, up(p.at, 5.2), 0, 0.22)
+    }
+    return t < 2.3
+  },
+  scroll({ me, s, w, t, cue }) {
+    const r = s.ride, from = NOTICE.scroll, all = PULL.every * PULL.n
+    if (cue(0)) go(me, s, up(beside(w, r.at, r.yaw, REACH + 2, 5), 3), DOWN)
+    if (cue(0.35)) go(me, s, beside(w, r.at, r.yaw, REACH, 5), DOWN, 0.1)
+    if (t < from) return true
+    if (cue(from)) scroll(me, s)
+    const k = t - from
+    if (k > all) {
+      if (cue(from + all + 0.25)) clear(me, s, w)
+      return k < all + 0.9
+    }
+    // The ground it holds comes to him with it; then it reaches out for the next piece.
+    const { u } = pulling(k)
+    if (Math.round(k * 60) % Math.round(PULL.every * 60) === Math.round((PULL.long + 0.06) * 60) && k < all - PULL.every) go(me, s, beside(w, r.at, r.yaw, REACH + r.v * (PULL.every - PULL.long), 5), DOWN, 0.26, 1.2)
+    void u
+    return true
+  },
+}
+
+/** Where the hand is that pulls, and how far it is closed: null while it is an arrow. */
+export function handOf(me: Cursor, s: State): { at: V3; closed: number; big: number } | null {
+  const p = me.play
+  if (p?.kind !== 'scroll') return null
+  const t = secs(s, p.since)
+  if (t < 0.4 || t > NOTICE.scroll + PULL.every * PULL.n + 0.25) return null
+  // Twice it opens and closes, as whoever is about to pull hard.
+  const warm = clamp((t - 0.4) / (NOTICE.scroll - 0.55))
+  if (t < NOTICE.scroll) return { at: me.at, closed: t > NOTICE.scroll - 0.12 ? 1 : 0.5 - 0.5 * Math.cos(warm * Math.PI * 4), big: 1 + 0.3 * Math.exp(-(t - 0.4) * 9) }
+  return { at: me.at, closed: pulling(t - NOTICE.scroll).u < 1 ? 1 : 0, big: 1 }
+}
+
+/** Whatever it is about, it stops; nothing is left in its hand. */
+export function stop(me: Cursor, s: State): void {
+  const p = me.play
+  me.play = null
+  me.holds = false
+  if (!p) return
+  const b = p.id ? boxOf(me, p.id) : undefined
+  if (b && (b.is === 'grows' || b.is === 'marked')) drop(me, s, b.id)
+  else if (b?.is === 'carried') {
+    drop(me, s, `${b.id}h`)
+    putBack(me, s, b.id)
+  }
+  for (const d of me.things) if (d.is === 'held') Object.assign(d, { is: 'falls', tick: s.tick, v: 0, y: d.at[1] - 1 })
+}
+export { clamp, HIGH }

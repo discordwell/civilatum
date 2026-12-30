@@ -1,4 +1,6 @@
 import { add, clamp, mix3, turned, type V3 } from '../../../deadwatch/ending/mesh'
+import { storyOf } from '../../isle/story/story'
+import { cursorOf } from '../../isle/cursor/state'
 import { say } from '../../ride/moments'
 import { heart } from '../../ride/fall'
 import { normal } from '../../ride/turns'
@@ -55,9 +57,12 @@ function next(s: State, w: World, c: Care, me: Arrow): Job | null {
   const he = s.ride.at
   const t = s.cast[TITLE] as Title | undefined
   // The title: when he has gone, or when nobody has touched it and it lies there all the same.
-  if (t && !t.fly.length && !t.big && t.row.includes(-1) && (near(he, c.title.at) > 34 || s.tick - t.hit > 60 * 14 && near(he, c.title.at) > 16 || t.self && s.tick - t.hit > 60 * 4)) {
+  const there = t?.stand ?? c.title
+  if (t && !t.fly.length && !t.big && t.row.includes(-1) && (near(he, there.at) > 34 || s.tick - t.hit > 60 * 14 && near(he, there.at) > 16 || t.self && s.tick - t.hit > 60 * 4)) {
     const row = SPELLED[t.self ? 3 : t.again % 4]
     const lying = new Set(row.filter((l) => !t.row.includes(l)))
+    // Wherever it stood, it goes home.
+    if (lying.size === row.length) t.stand = undefined
     // What stands wrong already stays; the rest fills up the places in the order it shall be read.
     for (let k = 0; k < ROW.length; k++) if (t.row[k] < 0) {
       const want = lying.has(row[k]) ? row[k] : [...lying][0]
@@ -86,6 +91,8 @@ export const arrow = (c: Care): Actor<Arrow> => ({
   id: ARROW, at: c.middle, wakes: 150, seen: 260,
   begin: () => ({ at: HOME, v: [0, 0, 0], does: 'floats', since: 0, tk: -99, job: null, from: HOME, fromQ: [0, 0, 0, 1], fuss: 0, drop: HOME, was: HOME }),
   step(me, s, w) {
+    // It has been called to the mountain, and goes on here when it is back (isle/story). There is only one of it.
+    if (storyOf(s)?.show) return void me.since++
     const t = (s.tick - me.since) / 60
     const go = (does: Arrow['does']): void => { Object.assign(me, { does, since: s.tick, was: me.at }) }
     const tk = (): void => {
@@ -203,11 +210,13 @@ export const arrow = (c: Care): Actor<Arrow> => ({
   },
   where: (me) => me.at,
   heard(me, s) {
-    if (['marks', 'lifts', 'moves', 'sets', 'glass', 'carries', 'stops'].includes(me.does)) return
+    if (storyOf(s)?.show || ['marks', 'lifts', 'moves', 'sets', 'glass', 'carries', 'stops'].includes(me.does)) return
     Object.assign(me, { does: 'glass', since: s.tick, was: me.at, job: null })
     say(s, 'tock', 2, me.at, 1)
   },
   draw(me, sink, s, shot) {
+    // There is only one. Where it goes about the island, or stands at its window, it is not here.
+    if (storyOf(s)?.show || cursorOf(s)?.here) return
     const t = (s.tick - me.since) / 60
     if (me.does === 'glass') return hourglass(sink, me.at, shot, t / T.glass)
     const press = Math.exp(-(s.tick - me.tk) * 0.28)

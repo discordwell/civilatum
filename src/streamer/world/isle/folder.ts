@@ -45,7 +45,7 @@ function sheet(s: Sink, f: Frame, high: number, t: number, c: RGB, tab = false):
   s.quad(p(1.3, high, t), p(1.3, high, -t), p(0.6, high + TAB, -t), p(0.6, high + TAB, t), f.x, edge, STUFF.edge)
 }
 
-function folderGate(s: Sink, f: Frame): void {
+export function folderGate(s: Sink, f: Frame): void {
   // Its sheets stand across the way: the way out is their z.
   const g = within(f, turned([0, 0, 0], Math.PI / 2))
   sheet(s, within(g, turned([0, 0, -0.62], 0, -0.02)), H, 0.1, amber, true)
@@ -140,6 +140,19 @@ function worn(s: Sink, f: Frame) {
     clip(b.at([5.01, H + TAB, 0], 0, 0, -0.13))
   }
 }
+
+/** What shuts it: a flap that hangs from the top of the way through, `down` 0 straight out over whoever comes, 1 shut. */
+export function flap(s: Sink, f: Frame, down: number): void {
+  const a = (1 - down) * 1.35, [c, n] = [Math.cos(a), Math.sin(a)]
+  const y: V3 = add(mul(f.y, c), f.x, n), x: V3 = add(mul(f.x, c), f.y, -n)
+  const g: Frame = { o: atIn(f, [-0.95, OPEN, 0]), x, y, z: f.z }
+  const p = (u: number, v: number, w: number): V3 => atIn(g, [w, -v, u])
+  for (const k of [-1, 1]) s.quad(p(-DOOR, 0, k * 0.09), p(DOOR, 0, k * 0.09), p(DOOR, OPEN, k * 0.09), p(-DOOR, OPEN, k * 0.09), mul(x, k), amber, STUFF.paper)
+  for (const k of [-1, 1]) s.quad(p(k * DOOR, 0, -0.09), p(k * DOOR, 0, 0.09), p(k * DOOR, OPEN, 0.09), p(k * DOOR, OPEN, -0.09), mul(f.z, k), mul(amber, 0.8), 0)
+  s.quad(p(-DOOR, OPEN, -0.09), p(DOOR, OPEN, -0.09), p(DOOR, OPEN, 0.09), p(-DOOR, OPEN, 0.09), mul(y, -1), mul(amber, 0.8), 0)
+}
+/** Its two sides, for whoever bumps into it. */
+export const jambs = (f: Frame): { f: Frame; half: V3 }[] => [-1, 1].map((k) => ({ f: { ...f, o: atIn(f, [0, H / 2, k * (W + DOOR) / 2]) }, half: [0.85, H / 2, (W - DOOR) / 2] }))
 
 /** Its name in ink on white paper, and round that its own colour: dark on dark nobody could read it. */
 function label(s: Sink, f: Frame, name: string, tint: RGB): void {

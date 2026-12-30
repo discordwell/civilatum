@@ -57,16 +57,22 @@ export function track(points: readonly Point[]): Track {
       return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, yaw: Math.atan2(-(q.z - p.z), q.x - p.x) }
     },
     near(x, z) {
-      let best = { d: Infinity, s: 0, off: 0 }
+      let best = Infinity, s = 0, off = 0
+      // Asked for each point of the beach: most pieces are farther than the nearest so far, and that is seen without a root.
       for (let i = 1; i < fine.length; i++) {
-        const [a, b] = [fine[i - 1]!, fine[i]!]
-        const [dx, dz] = [b.x - a.x, b.z - a.z]
+        const a = fine[i - 1]!, b = fine[i]!
+        const dx = b.x - a.x, dz = b.z - a.z
         const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)))
-        const [px, pz] = [x - a.x - dx * u, z - a.z - dz * u]
+        const px = x - a.x - dx * u, pz = z - a.z - dz * u
+        if (px * px + pz * pz > best * best * 1.000001) continue
         const d = Math.hypot(px, pz)
-        if (d < best.d) best = { d, s: a.s + (b.s - a.s) * u, off: Math.sign(dx * pz - dz * px) * d }
+        if (d < best) {
+          best = d
+          s = a.s + (b.s - a.s) * u
+          off = Math.sign(dx * pz - dz * px) * d
+        }
       }
-      return { s: best.s, off: best.off }
+      return { s, off }
     },
   }
 }

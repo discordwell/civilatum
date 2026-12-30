@@ -21,7 +21,7 @@ export function dummies(site: Site): void {
   site.spot('carton', home.x, home.z, home.yaw)
   const from = along(860, 1.5)
   site.actor(lift({
-    id: 'dummy', at: [from.x, from.z, from.yaw + Math.PI / 2], to: [f.o[0], f.o[1], f.o[2]], near: 9.5, tall: 2.5, weight: 1, size: 0.94, bubble: 3,
+    id: 'dummy', awake: true, at: [from.x, from.z, from.yaw + Math.PI / 2], to: [f.o[0], f.o[1], f.o[2]], near: 9.5, tall: 2.5, weight: 1, size: 0.94, bubble: 3,
     stays: [atIn(f, [0.15, 0, 0])[0], atIn(f, [0.15, 0, 0])[2], along(BOX).yaw + Math.PI * 1.5],
     want: package_,
     step(me, s, w) {

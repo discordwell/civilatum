@@ -5,6 +5,9 @@ import type { Actor, Shot, State } from '../types'
 
 /** Pixels of a picture 1080 high that somebody may be behind, and the most ticks he keeps a drawing. */
 const BEHIND = 0.8, LONGEST = 12
+/** So close one sees a lid open or a head turn that nobody can foresee from how he moved: metres, and the most ticks there. Whoever is `sudden` (a note jumps out of the
+ * road, just as it sounds) never waits longer than two. */
+const CLOSE = [[26, 4], [60, 7]] as const, SUDDEN = 2
 /** Milliseconds in one picture after which whoever can wait waits for the next, and how many times as long as he should. */
 const ENOUGH = 1.2, PATIENT = 2.5
 /** Metres behind the eye where nobody sees how he moves: only his shadow might reach into the picture. */
@@ -21,11 +24,11 @@ let spent = 0
 /** A new picture begins. */
 export function begins(): void { spent = 0 }
 
-/** Pixels a tick by which what stands in the sink from `from` on differs from what was drawn before. */
-function speed(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, aim }: Shot): number {
+/** For how many ticks what stands in the sink from `from` on may stay as it is, by how it differs from what was drawn before. */
+function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
   const n = sink.n - from, d = sink.data, o = was.data
   // Something came or went.
-  if (n !== was.n) return Infinity
+  if (n !== was.n) return 1
   const step = Math.max(1, Math.floor(n / FLOATS / LOOKED)) * FLOATS
   const [ax, ay, az] = [aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]]
   const long = Math.hypot(ax, ay, az) || 1
@@ -36,7 +39,9 @@ function speed(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, a
     near = Math.min(near, Math.abs(x - eye[0]) + Math.abs(y - eye[1]) + Math.abs(z - eye[2]))
     before = Math.max(before, ((x - eye[0]) * ax + (y - eye[1]) * ay + (z - eye[2]) * az) / long)
   }
-  return before < -BACK ? 0 : (most / Math.max(near, 1) / ticks) * SHARP
+  if (before < -BACK) return LONGEST
+  const longest = sudden && near < CLOSE[1][0] ? SUDDEN : CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST
+  return Math.min(longest, Math.max(1, Math.floor(BEHIND / ((most / Math.max(near, 1) / ticks) * SHARP))))
 }
 
 /** Draws him, or puts there again what was drawn of him a few ticks ago. */
@@ -45,7 +50,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot): v
   if (!all) drawn.set(s, (all = new Map()))
   const was = all.get(a.id)
   const age = was ? s.tick - was.tick : -1
-  if (was && age >= 0 && (age < was.every || (was.every > 1 && spent > ENOUGH && age < was.every * PATIENT))) {
+  if (was && age >= 0 && (age < was.every || (was.every > 2 && spent > ENOUGH && age < was.every * PATIENT))) {
     sink.room(was.n / FLOATS)
     sink.data.set(was.data.subarray(0, was.n), sink.n)
     sink.n += was.n
@@ -55,8 +60,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot): v
   a.draw(me, sink, s, shot)
   const n = sink.n - from
   const now = was ?? { data: new Float32Array(n), n: -1, tick: 0, every: 1 }
-  const fast = was && age > 0 && age <= LONGEST * PATIENT ? speed(sink, from, was, age, shot) : Infinity
-  now.every = Math.min(LONGEST, Math.max(1, Math.floor(BEHIND / fast)))
+  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(sink, from, was, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(sink.data.subarray(from, sink.n))
   now.n = n
