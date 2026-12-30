@@ -5,7 +5,7 @@ import { write } from '../../signs'
 import type { LooseKind, Prop, Site } from '../../types'
 import { STUFF } from '../../types'
 import { by, END, gone, HIGH, HOUSE, onRoad, SAND, SPIT, toBay, YAW } from './ground'
-import { pulled, rounded, soft as softly } from './forms'
+import { blot, pulled, rounded, soft as softly } from './forms'
 import { barrier, cactus, cactusSolid, caravan, caravanSolid, GANTRY, gantry, gantrySolid, rock, rockSolid, skull, tumbleweed } from './roadside'
 import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, nozzle, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid, HOT, WARM } from './station'
 import { hang, pole, poleSolid, sideWire, wire } from './wires'
@@ -66,6 +66,21 @@ function* station(site: Site): Generator<void, void, void> {
   const f = canopyFrame
   site.draw((s) => canopy(s, f, 1, true), { seen: 500 })
   site.draw((s) => canopySolid(s, f), { solid: 'only', floor: 'metal' })
+  // Up there: seams of tar, a square that has been mended, the chalk of a game somebody played while it was closed, and what pigeons leave.
+  site.draw((s) => {
+    const top = at(f, [0, 7.012, 0]), high = (): number => top.o[1]
+    for (const x of [-4.4, 0.2, 4.7]) box(s, at(top, [x, 0, 0], 0.004 * x), [0.09, 0.004, 5.55], hex(0x4a3d4c), STUFF.gloss)
+    box(s, at(top, [0, 0, 5.3]), [8.4, 0.003, 0.06], hex(0x4a3d4c), STUFF.gloss)
+    box(s, at(top, [-6.4, 0.004, 3.1], 0.08), [1.1, 0.004, 0.9], hex(0x8d7a80), STUFF.road)
+    for (let i = 0; i < 6; i++) for (const k of i % 3 === 2 ? sides : [0]) {
+      const g = at(top, [-2.9 + i * 0.95, 0.006, -3.4 + k * 0.48], 0.05)
+      for (const [u, v, w, d] of [[0, 0.44, 0.45, 0.025], [0, -0.44, 0.45, 0.025], [0.45, 0, 0.025, 0.45], [-0.45, 0, 0.025, 0.45]] as const) box(s, at(g, [u, 0, v]), [w, 0.003, d], white, STUFF.paper)
+    }
+    for (let i = 0; i < 16; i++) {
+      const [x, , z] = atIn(top, [5.6 + 2.6 * hash(i, 2, 8), 0, 0.2 + 2.4 * hash(i, 3, 8)])
+      blot(s, x, z, 0.05 + 0.1 * hash(i, 4, 8), white, () => high() + 0.008, { seed: i, n: 8, stuff: STUFF.paper })
+    }
+  }, { seen: 90, flat: true })
   site.draw((s) => {
     pump(s, PUMP_AT, 1)
     // The nozzle hangs right over whoever sits there with his beak open.

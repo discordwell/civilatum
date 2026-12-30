@@ -111,7 +111,7 @@ const LOST: readonly (readonly [along: number, right: number, what: readonly Lyi
   [27, -6.4, [['crayon', 0, 0, 0.4], ['buttonRed', 1.2, 0.4], ['cracker', -0.8, 1], ['cheeseCrumb', 0.6, 1.4]]],
   // At the pump something has been mended, with one screw too many. Behind it lunch.
   [43.6, 9.2, [['nut', 0, 0], ['screw', 0.8, 0.5], ['screw', -0.7, 0.8]]],
-  [54.2, 21.5, [['crushedCan', 0, 0], ['ringPull', 1.4, 0.5], ['cerealRing', -0.9, 0.9], ['cerealRing', -1.3, 0.2]]],
+  [57.5, 24.5, [['crushedCan', 0, 0], ['ringPull', 1.4, 0.5], ['cerealRing', -0.9, 0.9], ['cerealRing', -1.3, 0.2]]],
   [62.5, 7.2, [['match', 0, 0], ['burntMatch', 0.8, 0.6], ['burntMatch', -0.6, 0.8]]],
   // Under the wires: pegs. Beside the soft place: what fell out of a pocket on the way down.
   [73, 8.2, [['clothesPeg', 0, 0], ['clothesPeg', 1.6, 0.8], ['buttonBlue', -1.1, 0.9]]],
