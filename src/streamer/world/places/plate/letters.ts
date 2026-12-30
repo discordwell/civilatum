@@ -1,4 +1,4 @@
-import { add, atIn, box, clamp, dice, hex, mix3, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, clamp, dice, hex, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { sway } from '../../../roll/menu'
 import { canShove, shoves } from '../../isle/first/near'
 import { firstOf } from '../../isle/first/state'
@@ -224,7 +224,7 @@ function through(me: Title, s: State, w: World, stand: Stand): void {
 }
 
 const cheeses: readonly RGB[] = [hex(0xffd433), hex(0xffb924), hex(0xe0341f), hex(0xfffbe3)]
-/** What flies about when one comes down: bits of cheese, and a ring of dust. */
+/** What flies about when one comes down: bits of cheese. The dust is the ride's (fx/gives.ts). */
 function crumbs(s: Sink, o: Flight, t: number): void {
   if (t < 0 || t > 0.7) return
   const low = o.to[1] - LETTER.thick / 2
@@ -234,16 +234,6 @@ function crumbs(s: Sink, o: Flight, t: number): void {
     if (y < 0) continue
     const size = (0.1 + 0.16 * dice(k * 3 + o.i)) * clamp((0.7 - t) * 5)
     box(s, turned([o.to[0] + Math.cos(a) * (2.2 + v * t), low + y, o.to[2] + Math.sin(a) * (2.2 + v * t)], a + t * 9, t * 11), [size, size * 0.7, size], cheeses[k % 4], STUFF.gloss)
-  }
-  const u = clamp(t / 0.38)
-  if (u >= 1) return
-  const [r0, r1] = [2.4 + 2.6 * u, 2.9 + 3 * u - 0.45 * u]
-  const pale = mix3([1, 1, 1], [0.86, 0.9, 0.95], u)
-  s.room(24 * 6)
-  for (let k = 0; k < 24; k++) {
-    if (k % 4 === 3) continue
-    const p = (r: number, i: number): V3 => [o.to[0] + Math.cos(i * 0.2618) * r, low + 0.05, o.to[2] + Math.sin(i * 0.2618) * r]
-    s.quad(p(r0, k), p(r0, k + 1), p(r1, k + 1), p(r1, k), [0, 1, 0], pale, STUFF.flat)
   }
 }
 
