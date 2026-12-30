@@ -2,7 +2,7 @@ import { dice, hex, turned, type Sink, type V3 } from '../../deadwatch/ending/me
 import { floor } from '../course'
 import { point, spotAt } from '../model'
 import { face, puff } from '../props/kit'
-import { PALE, STUFF, type Course } from '../types'
+import { STUFF, type Course } from '../types'
 
 /** The water stands this far under the way. The ox and the wagon stand in it. */
 const DEEP = 3.19
@@ -45,9 +45,9 @@ export function river(m: Sink, c: Course) {
     face(m, a.wet, a.brim, b.brim, b.wet, sand)
     face(m, a.brim, a.top, b.top, b.brim, sand)
     // Layers of earth, each a step further in.
-    face(m, a.top, a.seam, b.seam, b.top, earth[0], PALE)
-    face(m, a.seam, a.foot, b.foot, b.seam, earth[1], PALE)
-    face(m, a.foot, a.bed, b.bed, b.foot, earth[2], PALE)
+    face(m, a.top, a.seam, b.seam, b.top, earth[0])
+    face(m, a.seam, a.foot, b.foot, b.seam, earth[1])
+    face(m, a.foot, a.bed, b.bed, b.foot, earth[2])
   }
   falls(m, c, at, edge([LIP, 1], -1), edge([LIP, 1], 1))
 }

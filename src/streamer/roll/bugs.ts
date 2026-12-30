@@ -1,12 +1,13 @@
-import { camera, inPicture } from './camera'
+import { inPicture } from './camera'
 import { COURSES, courseOf, floor, gapAt } from './course'
 import { holds } from './faults'
 import { inside, rolled } from './glitcheye'
+import { lens } from './lens'
 import { locked } from './menu'
 import type { Bug, Shot, State } from './types'
 
 /** The last picture. A bot looks at none: it gets what the whole stream would show. */
-const picture = (s: State, shot?: Shot) => shot ?? camera()(s, 1054, 593)
+const picture = (s: State, shot?: Shot) => shot ?? lens()(s, 1054, 593)
 /** The loose car is in it, from its bumper on: it comes down from above. */
 function carShows(s: State, shot?: Shot) {
   const { car } = s
