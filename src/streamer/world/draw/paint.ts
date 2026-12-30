@@ -67,7 +67,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for, `near` less than 1 draws more of it plain. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void, plain = false) {
     const map = k.map!
     const see = planes(vp)
     const begin = (p: Pass) => {
@@ -84,7 +84,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     for (const c of [map.copies, map.loose]) {
       frames(c.frames())
-      c.draw(set.copy, see, eye, near, cost)
+      c.draw(set.copy, see, eye, near, cost, Infinity, plain ? 1 : undefined)
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, near, cost, frames)
     was(what)
@@ -135,7 +135,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     // What goes thin before him is there in some of a pixel's samples and not in others.
     if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-    standing('what stands', k, set, view.vp, view.at, 1, true, dress)
+    standing('what stands', k, set, view.vp, view.at, 1, true, dress, fine < 2 || old)
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const { ground } = k.map!
     begin(set.water)

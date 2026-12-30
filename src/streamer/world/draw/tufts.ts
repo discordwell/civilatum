@@ -26,7 +26,7 @@ const RINGS: readonly Ring[] = [
   { apart: 0.36, from: 0, to: 14, blades: 5, bent: 1, broad: 1.7, tall: 1.05, least: 0 },
   { apart: 0.75, from: 12, to: 36, blades: 5, bent: 1, broad: 3.4, tall: 1.1, least: 1 },
 ]
-const FLOWERS: Ring = { apart: 0.8, from: 0, to: 46, blades: 1, bent: 1, broad: 1, tall: 1, least: 1 }
+const FLOWERS: Ring = { apart: 1, from: 0, to: 38, blades: 1, bent: 1, broad: 1, tall: 1, least: 1 }
 /** Metres before the eye round which the ground is asked whether anything grows there, and how far. */
 const REACH = 26
 
@@ -74,7 +74,7 @@ void main(){
 #ifdef FLOWER
   // They keep to themselves: a patch of one kind here, another there, and wide green between.
   float patch_=smoothstep(.56,.72,big.g*.5+mid.b*.5);
-  if(r.z>.04+.75*patch_) return;
+  if(r.z>.06+.9*patch_) return;
   float size=.8+.6*r.w;
 #else
   if(r.z>.55+.45*thick) return;

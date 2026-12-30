@@ -92,7 +92,7 @@ vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, f
     c=mix(c,mix(air,dim,.5),(1.-up)*.3);
     // Where they are thin the light is in them.
     c=mix(lit*.92,c,smoothstep(.1,.95,here));
-    all_=vec4(mix(all_.rgb,c,here),max(all_.a,here));
+    all_=vec4(all_.a>0.?mix(all_.rgb,c,here):c,max(all_.a,here));
   }
   return all_;
 }

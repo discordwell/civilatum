@@ -145,8 +145,8 @@ vec3 get(vec2 o){
   vec3 c=texture(layer,uv+o/size).rgb;
   if(first.x<.5) return c;
   c=min(unpacked(c),vec3(24.))*first.y;
-  float b=max(c.r,max(c.g,c.b));
-  return c*(smoothstep(1.15,3.6,b)*.98+.02);
+  float b=mix(max(c.r,max(c.g,c.b)),bright(c),.75);
+  return c*(smoothstep(1.,3.2,b)*.985+.015);
 }
 void main(){
   vec3 c=get(vec2(0.))*.25+(get(vec2(-1.,-1.))+get(vec2(1.,-1.))+get(vec2(-1.,1.))+get(vec2(1.)))*.125;

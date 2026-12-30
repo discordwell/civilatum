@@ -183,7 +183,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
      * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain and fewer at all, which
      * does for a shadow far away.
      */
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity) {
+    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity, coated = COATS) {
       if (!all) return
       finish()
       runs.length = airy.length = coats.length = 0
@@ -200,7 +200,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
             const size = k.r ? r / k.r : 1
             if (far > (k.seen ? seen : seen * size) + r || (far > k.plain * r * near) !== plain || !sees(see, x, y, z, r)) continue
             chosen[n++] = i
-            if (k.leafy && near === 1 && far < r * LEAFY) thick = COATS
+            if (k.leafy && near === 1 && far < r * LEAFY) thick = coated
           }
           if (n > first) {
             runs.push(...(plain ? k.far : k.near), first, n - first)

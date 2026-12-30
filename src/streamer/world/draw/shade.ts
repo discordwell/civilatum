@@ -33,7 +33,7 @@ vec3 airAt(vec3 d){
   // Towards the sun it glows, and more so near the ground.
   float s4=s*s*s*s, day=1.-.85*discNight.w;
   vec3 gold=low*vec3(.7,.6,.45)+glow*vec3(.42,.33,.24);
-  c=mix(c,gold,clamp((.16*s*s+.34*s4)*exp(-up*2.)+.5*pow(s,10.),0.,.85)*day);
+  c=mix(c,gold,clamp((.1*s*s+.3*s4)*exp(-up*3.2)+.45*pow(s,18.),0.,.8)*day);
   c+=glow*vec3(.42,.28,.12)*pow(s,40.)*.6*day;
 #endif
   return c;
@@ -212,7 +212,7 @@ float dropped(vec3 p, float left){
 }
 const vec3 SHEET=vec3(.93,.88,.77);
 /** What colour a lawn is where it is asked for this one: lush here, sunburnt there. */
-vec3 lawn(vec3 c, float tone){ return c*mix(vec3(.74,.84,.72),vec3(1.02,.96,.7),tone); }
+vec3 lawn(vec3 c, float tone){ return mix(vec3(dot(c,GREY3)),c,.86)*mix(vec3(.8,.83,.66),vec3(1.1,.95,.62),tone); }
 /** The lawn of a toy race track. */
 float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);

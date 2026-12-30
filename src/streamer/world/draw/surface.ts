@@ -70,7 +70,7 @@ void main(){
   M=n;
   if(coat>0.){
     if(S!=${STUFF.leaves}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-    p+=n*coat*.095/size;
+    p+=n*coat*.085/size;
   }
   p=o+ax*p.x+ay*p.y+az*p.z;
   if(S==${STUFF.leaves}.){
@@ -234,7 +234,7 @@ void main(){
     leaf=texture(marks,vec3(q/2.1,${FOLIAGE}.)).rgb;
 #ifdef COPY
     if(coat>0.){
-      float k=leaf.r-(.18+.2*coat), w=max(fwidth(leaf.r)*.7,.02);
+      float k=leaf.r-(.1+.2*coat), w=max(fwidth(leaf.r)*.7,.02);
       cover*=film.y<.5?step(0.,k):clamp(k/w*.5+.5,0.,1.);
       if(cover<.1) discard;
       outer=coat/3.;
@@ -320,6 +320,8 @@ void main(){
   float own=dot(c,GREY3)-.5;
   if(raw) { c=plan(P,n,own); how=vec4(0.,8.,.1,0.); K=MATT; }
   c=lin(c);
+  // No paint is quite black, and none quite pure.
+  if(!raw) c=mix(c,vec3(bright(c)),.05)+.008;
 #if !AS_OLD
   if(K==LEAVES&&!raw){
     // Each leaf leans its own way and has a green of its own; the deeper it sits the darker it is.
