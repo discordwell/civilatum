@@ -1,6 +1,8 @@
 import { along, atIn, box, clamp, hex, mix3, smooth, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { at, blue, gold, green, honey, ink, lathe, line, metal, oak, orange, pink, puff, red, sides, tau,
   tri, violet, white } from '../../roll/props/kit'
+import { duck as rubber } from '../cast'
+import { sized } from '../cast/paint'
 import { cherry, hat, lemon, mint, navy, pos, star } from './millinery'
 
 export const spinner = hat('propeller', 0.995, 0.56, s => {
@@ -45,26 +47,14 @@ export const wind = hat('windsock', 1.249, 0.73, s => {
 })
 
 const yellow = hex(0xffcc19)
+/** One of the race's, half as large (cast/figures/duck.ts): it squeaks when he does, and is squashed by its own squeak. */
 export const duck = hat('duck', 1.138, 0.49, s => {
   lathe(s, WORLD, [[0, 0.251], [0.084, 0.262]], gold, 10)
-  puff(s, pos(-0.162, 0.321, 0), [0.653, 0.321, 0.469], yellow, 10, 1)
-  puff(s, turned([-0.672, 0.456, 0], 0, 0, -0.47), [0.286, 0.123, 0.231], yellow, 7, 1)
-  const head = pos(0, 0.728, 0)
-  puff(s, head, [0.416, 0.41, 0.399], yellow, 10, 1)
-  for (const k of sides) {
-    const eye = at(head, [0.281, 0.085, 0.272 * k], -0.73 * k)
-    puff(s, eye, [0.052, 0.084, 0.067], ink, 8)
-    puff(s, at(eye, [0.041, 0.029, 0.007]), [0.021, 0.026, 0.022], white, 5, 3, 2)
-  }
-}, (s, _t, { squeak = 0 }) => {
+}, (s, t, { squeak = 0, thunk = 0 }) => {
   const q = clamp(squeak)
-  for (const k of sides) {
-    const wing = turned([-0.261, 0.342 + q * 0.103, k * (0.389 + q * 0.092)], 0, k * q * 0.81, -q * 0.63)
-    puff(s, wing, [0.342, 0.159, 0.119], gold, 7, 0, 3)
-    const bill = turned([0.441, 0.626 + k * (0.042 + q * 0.075), 0], 0, 0, k * q * 0.417)
-    puff(s, bill, [0.287, 0.074, 0.242], k > 0 ? orange : red, 7, 1, 3)
-  }
+  rubber(s, sized(pos(-0.08, 0.06, 0), 0.57), { quack: q, flap: q * 0.5, squash: 0.2 * q + 0.16 * clamp(thunk) * Math.cos(thunk * 14), live: { now: t, seed: 8, him: null, me: ON_HIS_HEAD } })
 })
+const ON_HIS_HEAD = {}
 
 // The round of the cheese does one round of the clock. Its missing wedge is at the bottom on a whole turn.
 const house = turned([0, 0, 0], 0.938)

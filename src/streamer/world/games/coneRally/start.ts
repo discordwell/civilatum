@@ -2,6 +2,7 @@ import { add, atIn, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { cone } from '../../../roll/props/road'
 import { duck } from '../../cast'
+import { lives } from '../../cast/craft/alive'
 import { say } from '../../ride/moments'
 import type { Input, Sink, State, V3, World } from '../../types'
 import { BEAM, BEAM_HIGH, throwCone } from './cones'
@@ -88,7 +89,7 @@ export function drawStart(sink: Sink, r: Rally, s: State, w: World) {
   // It faces the grid, and walks sideways like somebody on a ledge.
   const f = turned(add(at, ahead, 0.95 - push * 0.45), yaw + Math.PI, Math.sin(r.t * 0.5) * 0.12 * turn, -push * 0.42)
   const looks = r.go ? clamp((s.tick - r.go) / 30) : 0
-  duck(sink, f, { style: 0, nod: -0.32 - push * 0.5 + looks * 0.3, look: looks * Math.sin(r.t * 0.03) * 0.9, flap: push * 0.5, quack: push })
+  duck(sink, f, { style: 0, nod: -0.32 - push * 0.5 + looks * 0.3, look: looks * Math.sin(r.t * 0.03) * 0.9, flap: push * 0.5, quack: push, live: lives(s, r, 0) })
   // The third cone on its way from the beam to his head.
   const one = fieldOf(s).ducks[0]
   if (!one.hat) return

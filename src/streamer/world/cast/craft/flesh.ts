@@ -20,19 +20,17 @@ export function found(d: Float32Array, at: number, into?: Float32Array): Found |
   const n = Math.ceil(-v / MARK) - 1, it = FIGURES[n]
   if (!it) return null
   const bones = into ?? new Float32Array(it.names.length * 12), k = armOf(it) * 2
-  it.names.forEach((name, b) => {
-    const from = at + b * CORNERS * FLOATS, rest = it.bones[name]!
-    for (let a = 0; a < 3; a++) {
-      const o = (d[from + a]! + d[from + FLOATS + a]!) / 2
-      let t = o
-      for (let c = 0; c < 3; c++) {
-        const v = (d[from + c * 3 * FLOATS + a]! - d[from + (c * 3 + 1) * FLOATS + a]!) / k
-        bones[b * 12 + a * 4 + c] = v
-        t -= v * rest[c]!
-      }
-      bones[b * 12 + a * 4 + 3] = t
+  for (let b = 0, from = at, m = 0; b < it.names.length; b++, from += CORNERS * FLOATS) {
+    const rest = it.bones[it.names[b]!]!
+    for (let a = 0; a < 3; a++, m += 4) {
+      const x0 = d[from + a]!, x1 = d[from + FLOATS + a]!
+      const x = (x0 - x1) / k, y = (d[from + 3 * FLOATS + a]! - d[from + 4 * FLOATS + a]!) / k, z = (d[from + 6 * FLOATS + a]! - d[from + 7 * FLOATS + a]!) / k
+      bones[m] = x
+      bones[m + 1] = y
+      bones[m + 2] = z
+      bones[m + 3] = (x0 + x1) / 2 - x * rest[0] - y * rest[1] - z * rest[2]
     }
-  })
+  }
   const says = Array.from({ length: SAID + it.colours.length }, (_, i): RGB => [d[at + i * FLOATS + 6]!, d[at + i * FLOATS + 7]!, d[at + i * FLOATS + 8]!])
   return { it, also: v + MARK * (n + 1), bones, says }
 }

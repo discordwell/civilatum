@@ -5,7 +5,7 @@
 //
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
-import { add, cross, dot, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { bead, fold, Heap, limb, melt, Shape, sweep, turn, type Coat, type Lump, type Mesh } from './clay'
 
 /**
@@ -208,20 +208,24 @@ export function show<B extends string, P extends string>(s: Sink, it: Figure<B, 
   // Every corner has a colour to say it with.
   const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, 0], ...all]
   s.room(it.names.length * CORNERS)
-  const root = bones[it.names[0]!]!.o
-  it.names.forEach((name, i) => {
-    const f = bones[name], at = f?.o ?? root
-    const c = (j: number): RGB => says[i * CORNERS + j] ?? none
-    const put = (axis: V3 | undefined, j: number): void => {
-      const [x, y, z] = axis ? mul(axis, k) : none
-      s.corner(at[0] + x, at[1] + y, at[2] + z, 0, 1, 0, c(j), i || j ? 0 : -MARK * (it.n + 1))
-      s.corner(at[0] - x, at[1] - y, at[2] - z, 0, 1, 0, c(j + 1), 0)
-      s.corner(at[0] - x, at[1] - y, at[2] - z, 0, 1, 0, c(j + 2), 0)
+  const root = bones[it.names[0]!]!.o, d = s.data
+  let i = s.n, said = 0
+  for (const name of it.names) {
+    const f = bones[name], o = f?.o ?? root
+    for (let a = 0; a < 3; a++) {
+      const axis = f ? (a ? (a > 1 ? f.z : f.y) : f.x) : none, x = axis[0] * k, y = axis[1] * k, z = axis[2] * k
+      // One end of the axis, and twice the other: a triangle without a surface.
+      for (let c = 0; c < 3; c++, i += FLOATS) {
+        const w = c ? -1 : 1, say = says[said++] ?? none
+        d[i] = o[0] + x * w; d[i + 1] = o[1] + y * w; d[i + 2] = o[2] + z * w
+        d[i + 3] = 0; d[i + 4] = 1; d[i + 5] = 0
+        d[i + 6] = say[0]; d[i + 7] = say[1]; d[i + 8] = say[2]
+        d[i + 9] = 0
+      }
     }
-    put(f?.x, 0)
-    put(f?.y, 3)
-    put(f?.z, 6)
-  })
+  }
+  d[s.n + FLOATS - 1] = -MARK * (it.n + 1)
+  s.n = i
 }
 
 /**

@@ -1,6 +1,7 @@
 import { atIn, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Live } from '../../cast/craft/alive'
 import { daisy, oxen, scarf, straw, type Leg } from '../../cast/figures/ox'
+import { daisySide, yawn } from '../../cast/habits'
 import { at, sized } from './bake'
 
 // The oxen of Trail West. They stand, walk, sit like a loaf of bread, lie flat with all four legs out, and look at things. On the
@@ -87,7 +88,9 @@ export function ox(s: Sink, f: Frame = WORLD, p: OxPose = {}): void {
   const high = mix(1.5, 0.8 - flat * 0.24, sit) + Math.abs(Math.sin(step)) * 0.09 * stride + (fat - 1) * 0.3 * (1 - sit) + (fat - 1) * 0.72 * sit
   const mid = at(f, [-0.2, high, 0], 0, Math.sin(step) * 0.05 * stride)
   const body = sized(mid, [mix(1, 1.02, sit), mix(1, 0.72 - flat * 0.2, sit) * mix(1, 1.05, fat - 1) * (fat > 1 ? mix(1, 1.5, fat - 1) : 1), mix(1, 1.14 + flat * 0.12, sit) * mix(1, 1.6, fat - 1)])
-  const rump = at(f, [-1.98, mix(1.95, 1.02 - flat * 0.4, sit), 0], p.tail ?? 0, 0, sit * 0.35), chew = p.chew ?? 0, shut = p.lids ?? 0.42
+  const rump = at(f, [-1.98, mix(1.95, 1.02 - flat * 0.4, sit), 0], p.tail ?? 0, 0, sit * 0.35)
+  // Now and then one of the others yawns.
+  const wide = p.live && !p.daisy ? yawn(p.live) : 0, chew = Math.max((p.chew ?? 0) * (1 - wide), wide * 2.6), shut = Math.max(p.lids ?? 0.42, wide)
   const { jaw } = oxen(s, {
     body, head: headOf(f, p), coat: p.coat ?? 0, chew, ears: p.ears ?? 0, live: p.live,
     legs: [legOf(f, p, true, 1), legOf(f, p, true, -1), legOf(f, p, false, 1), legOf(f, p, false, -1)],
@@ -96,6 +99,8 @@ export function ox(s: Sink, f: Frame = WORLD, p: OxPose = {}): void {
   })
   const graze = p.graze ?? 0
   if (p.scarf) scarf(s, at(f, [mix(0.92, 1.12, sit), mix(1.95, 1.12, sit) - graze * 0.42, 0], (p.look ?? 0) * 0.55, 0, -0.27 + ((p.nod ?? 0) - graze) * 0.6), [Math.sin(step * 2) * 0.3 * stride, Math.sin(step) * 0.3 * stride])
-  if (p.daisy) daisy(s, at(jaw, [0.24, 0.14, 0.4], -0.72, 0, 0.26 - 0.49 * chew))
+  // From one corner of his mouth to the other: that is Greg.
+  const side = p.live ? daisySide(p.live) : 1
+  if (p.daisy) daisy(s, at(jaw, [0.24 + 0.2 * (1 - side * side), 0.14, 0.4 * side], -0.72 * side, 0, 0.26 - 0.49 * chew))
   else if (p.straw) straw(s, at(jaw, [0.22, 0.14, -0.42], 0.66, 0, 0.2 - 0.49 * chew))
 }

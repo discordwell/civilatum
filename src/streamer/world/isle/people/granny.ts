@@ -1,5 +1,6 @@
 import { atIn, hex, sub, turned, unit, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, face, gold, line, oak, puff, red, tau, teal, wheat, white } from '../../../roll/props/kit'
+import { wink } from '../../cast/habits'
 import { knitted } from '../../cast/figures/granny'
 import { sunglasses, swimRing, wool } from '../../cast/figures/seaside'
 import { STUFF } from '../../types'
@@ -120,12 +121,21 @@ export function granny(s: Sink, p: LiftPose): void {
       shut: lies ? 0 : p.asleep ? 1 : cross ? 0.35 : 0, wide: flies ? 1 : Math.min(1, worry * 2), open: flies ? 1 : p.high > 0.4 ? 0.8 : p.wave ? 0.45 + 0.35 * Math.sin(now * 11) : worry * 1.5,
       smile: cross ? -1 : p.wrong > 0.5 ? -0.6 : flies || worry > 0.3 ? -0.2 : 0.9, brow: cross || p.wrong > 0.5 ? -1 : flies || worry > 0.12 ? 1 : 0.25,
     },
+    // Whom she likes the look of gets a wink, as soon as he is there.
+    wink: p.does === 'waits' && p.wave ? wink({ now, seed: 5, him: p.him ?? null, me: HER }, since(p, now)) : 0,
     live: { now, seed: 5, him: look || p.asleep || lies ? null : p.him ?? null, me: p.me ?? HER },
   })
   if (lies) sunglasses(s, seen)
   else swimRing(s, at(body, [0, sits ? -0.1 : 0.02, 0], 0.5))
 }
 const HER = {}
+/** Seconds since he has come near enough to be waved at. */
+const came = new WeakMap<object, number>()
+function since({ me = HER }: LiftPose, now: number): number {
+  const last = came.get(me)
+  if (last === undefined || now < last || now - last > 60) came.set(me, now)
+  return now - (came.get(me) ?? now)
+}
 
 /** Sun, sea, a parasol: what she has in her head. */
 export function beach(s: Sink): void {

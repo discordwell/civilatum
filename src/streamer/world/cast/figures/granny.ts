@@ -115,6 +115,8 @@ export interface Knitted {
   thick?: number
   mien?: Mien
   live?: Live
+  /** Her left eye by itself, 0 to 1. */
+  wink?: number
 }
 export function knitted(s: Sink, p: Knitted): Frame {
   const { body, live, thick = 1, mien = {} } = p, k = Math.hypot(...body.y)
@@ -130,7 +132,8 @@ export function knitted(s: Sink, p: Knitted): Frame {
     // To her left is towards -z.
     bones[`eye${e}`] = sized(eye(0, 0, -left * 0.055, up * 0.05), 1 + 0.16 * wide)
     // Open they lie behind the button.
-    if (shut > 0.02) bones[`lid${e}`] = eye(0, 1.25 - 2.15 * shut)
+    const lid = i ? Math.max(shut, p.wink ?? 0) : shut
+    if (lid > 0.02) bones[`lid${e}`] = eye(0, 1.25 - 2.15 * lid)
     // Crochet is never the same on both sides.
     bones[`brow${e}`] = at(head, [0, 0.05 * wide + (dice(i + 4) - 0.5) * 0.02 - 0.02 * shut, 0], 0, -q * 0.32 * brow, 0)
     const shoulder = atIn(body, [0.02, 0.655, q * 0.36]), hand = p.hands[i]!

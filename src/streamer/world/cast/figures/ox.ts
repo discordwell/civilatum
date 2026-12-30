@@ -174,9 +174,9 @@ export function oxen(s: Sink, p: Oxen): { head: Frame; jaw: Frame } {
     bow(hip, knee, [hoof.o[0] + hoof.y[0] * 0.14, hoof.o[1] + hoof.y[1] * 0.14, hoof.o[2] + hoof.y[2] * 0.14], p.body.z).forEach((f, j) => { bones[`${name}${e}${(j + 1) as 1 | 2 | 3}`] = sized(f, top) })
     bones[`${name}Hoof${e}`] = hoof
   })
-  const tail = bow(...p.tail, p.body.z)
+  const tail = bow(...p.tail, p.body.z).map((f) => sized(f, Math.hypot(...p.head.y)))
   tail.forEach((f, j) => { bones[`tail${(j + 1) as 1 | 2 | 3}`] = f })
-  bones.tuft = tail[2]
+  bones.tuft = tail[2]!
   show(s, OX, bones, { seed: live?.seed ?? coat, paints: dressed[coat % dressed.length], ...mien, gaze: mien.gaze ?? sees?.gaze, shut: Math.max(mien.shut ?? 0, live ? blink(live.now * 0.8, live.seed) : 0) })
   return { head, jaw }
 }

@@ -29,21 +29,32 @@ const CAP = figure({
     { stuff: 'felt', paint: 'white', bone: 'head', cell: 0.7, lumps: [{ at: [0, 0.865, 0], r: [0.085, 0.05, 0.085] }] },
   ],
 })
-/** Number 1's helmet: he takes it seriously. */
+/** Number 1's helmet: a bowl, cut off aslant from his brow to his neck. */
+const BOWL = { at: [-0.05, 0.12, 0] as const, r: [0.755, 0.705, 0.745] as const }, SLANT = 0.42, BROW = 0.02
+/** Where the bowl has been cut, once round: that far from the axis it is still in the plane of the cut. */
+const rim = (t: number): V3 => {
+  const a = t * Math.PI * 2
+  let [lo, hi] = [0.2, 1]
+  const p = (r: number): V3 => [BOWL.at[0] + r * Math.cos(a), BROW + SLANT * r * Math.cos(a), r * Math.sin(a)]
+  for (let i = 0; i < 24; i++) {
+    const r = (lo + hi) / 2, q = p(r)
+    if (((q[0] - BOWL.at[0]) / BOWL.r[0]) ** 2 + ((q[1] - BOWL.at[1]) / BOWL.r[1]) ** 2 + (q[2] / BOWL.r[2]) ** 2 < 1) lo = r
+    else hi = r
+  }
+  return p(lo)
+}
 const HELMET = figure({
-  id: 'helmet', cell: 0.055, reach: 1.3, bones: { head: [0, 0, 0] }, paints: { shell: 0x12a3a0, white: 0xfff3dc, dark: 0x2b2438, pad: 0xf6c33c },
+  id: 'helmet', cell: 0.07, reach: 1.3, bones: { head: [0, 0, 0] }, paints: { shell: 0x12a3a0, white: 0xfff3dc, dark: 0x2b2438, pad: 0xf6c33c },
   skins: [
     {
-      stuff: 'hard', paint: ['shell', 'white'], bone: 'head', soft: 0.05, patch: (p) => Math.abs(Math.abs(p[2]) - 0.05) - 0.075, worn: (p) => 0.3 * Math.max(0, 1 - Math.abs(p[0] - 0.42) / 0.12),
-      lumps: [
-        { at: [-0.07, 0.13, 0], r: [0.76, 0.7, 0.745] },
-        { at: [0.46, 0.5, 0], r: [0.34, 0.07, 0.5], turn: [0, 0, -0.1], soft: 0.09 },
-        { at: [0.86, -0.2, 0], r: [0.72, 0.62, 1.2], cut: true, soft: 0.1 },
-        { at: [0, -1.05, 0], r: [2, 0.72, 2], box: 0.01, cut: true, soft: 0.1 },
-      ],
+      stuff: 'hard', paint: ['shell', 'white'], bone: 'head', soft: 0.01, patch: (p) => Math.abs(p[2]) - 0.125, worn: (p) => 0.3 * Math.max(0, 1 - Math.abs(p[1] - 0.8) / 0.08),
+      // Turned, a box has its upper side where the cut is.
+      lumps: [BOWL, { at: [BOWL.at[0] + 2 * Math.sin(Math.atan(SLANT)), BROW - 2 * Math.cos(Math.atan(SLANT)), 0], r: [4, 2, 4], box: 0, turn: [0, 0, Math.atan(SLANT)], cut: true }],
     },
-    { stuff: 'felt', paint: 'dark', bone: 'head', pair: true, lathe: { at: [-0.05, 0.02, 0.62], axis: [0, 0, 1], rows: [[0, 0.27], [0.09, 0.29], [0.17, 0.27], [0.2, 0.2], [0.2, 0.001]], sides: 20 } },
-    { stuff: 'hard', paint: 'pad', bone: 'head', pair: true, near: 1, lathe: { at: [-0.05, 0.02, 0.81], axis: [0, 0, 1], rows: [[0, 0.13], [0.035, 0.12], [0.045, 0.09], [0.045, 0.001]], sides: 16 } },
+    { stuff: 'rubber', paint: 'dark', bone: 'head', line: { path: rim, r: 0.032, steps: 56, closed: true, sides: 8 } },
+    { stuff: 'hard', paint: 'white', bone: 'head', cell: 0.55, soft: 0.03, lumps: [{ at: [0.72, 0.39, 0], r: [0.24, 0.04, 0.4], turn: [0, 0, -0.06] }, { at: [0.1, 0.1, 0], r: [0.62, 0.8, 0.8], cut: true, soft: 0.02 }] },
+    { stuff: 'felt', paint: 'dark', bone: 'head', pair: true, lathe: { at: [-0.07, -0.02, 0.62], axis: [0, 0, 1], rows: [[0, 0.27], [0.09, 0.29], [0.17, 0.27], [0.2, 0.2], [0.2, 0.001]], sides: 20 } },
+    { stuff: 'hard', paint: 'pad', bone: 'head', pair: true, near: 1, lathe: { at: [-0.07, -0.02, 0.81], axis: [0, 0, 1], rows: [[0, 0.13], [0.035, 0.12], [0.045, 0.09], [0.045, 0.001]], sides: 16 } },
   ],
 })
 /** Foam from the bath. */

@@ -24,11 +24,12 @@ export function protest(site: Site): void {
 /** He has got out of his car: it goes round alone. */
 export const outOfHisCar = (s: State): boolean => s.found.includes('cone')
 
+const OUT = {}
 function number1(s: Sink, p: LiftPose): void {
   const flap = p.does === 'hops' || p.does === 'flies' || p.high > 0 ? Math.abs(Math.sin(p.now * 26)) : p.wave * 0.25 * Math.abs(Math.sin(p.now * 7))
   // In bends he leans the wrong way. He knows better.
   const f = turned([0, 0, 0], 0, p.lean * -1.3, 0)
-  duck(s, f, { style: 5, look: p.does === 'rides' ? 0.25 * Math.sin(p.now * 0.8) : 0, flap: flap * 0.5, quack: p.wave * Math.max(0, Math.sin(p.now * 5)), nod: -0.12, far: p.far > 45 ? 1 : 0 })
+  duck(s, f, { style: 5, look: p.does === 'rides' ? 0.25 * Math.sin(p.now * 0.8) : 0, flap: flap * 0.5, quack: p.wave * Math.max(0, Math.sin(p.now * 5)), nod: -0.12, live: { now: p.now, seed: 1, him: p.him ?? null, me: p.me ?? OUT }, mien: { brow: p.does === 'cross' ? -1 : -0.75 } })
   const g = at(f, [0.5, 0.72, 0.78], -0.35, 0, 0.2)
   board(s, g)
 }
