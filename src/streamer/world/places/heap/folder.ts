@@ -1,5 +1,5 @@
 import { manila as inside, straw as yellow } from '../../things/packing'
-import { add, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { write } from '../../signs'
 import { STUFF, type Frame, type RGB, type Road, type Site, type V3 } from '../../types'
 
@@ -64,6 +64,8 @@ export function folder(site: Site): void {
     box(s, { ...label, o: add(label.o, front.z, 0.08) }, [8.3, 2.4, 0.1], white, STUFF.paper)
     write(s, { ...label, o: add(label.o, front.z, 0.2) }, 'misc', { high: 3, seed: 5, fat: 0.62 })
   }, { seen: 900 })
+  site.draw(used, { seen: 420 })
+  site.draw(stuffed, { seen: 700 })
   // What is in it: paper, up to its two eyes and back to the mountain, so that nobody drops into the crack between the two.
   site.draw((s) => {
     for (const [x0, x1, top, z0] of [[-27, -19, SILL, 73.6], [-19, -2, SILL, 69.6], [-2, 4, SILL + 0.24, 68.4], [4, 15.7, SILL + 0.48, 67.6]] as const) {
@@ -75,6 +77,73 @@ export function folder(site: Site): void {
       box(s, turned([x, top - 0.62, (z0 + 80.4) / 2], 0.012), [half + 0.1, 0.16, (80.3 - z0) / 2], white, STUFF.paper)
     }
   }, { solid: true, floor: 'paper', seen: 300 })
+}
+
+const coffee = hex(0x8d5f33), stamped = hex(0xb8323a), masking = hex(0xd9c793), crease = hex(0xb08d3d), pinkish = hex(0xe58ea6), duckish = hex(0xf2c230), cream = hex(0xefe8d4), dark = hex(0x2f2a45)
+/** Years on somebody's desk. It has got a stamp on its forehead, a mug has stood on its cheek, and its nose is a note. */
+function used(s: Sink): void {
+  /** A flat piece on the cover: its corners, so far out from it. */
+  const piece = (pts: readonly (readonly [u: number, v: number])[], w: number, c: RGB, stuff: number): void => {
+    s.room((pts.length - 2) * 3)
+    for (let i = 2; i < pts.length; i++) for (const q of [pts[0]!, pts[i - 1]!, pts[i]!]) { const p = on(q[0], q[1], w); s.corner(p[0], p[1], p[2], front.z[0], front.z[1], front.z[2], c, stuff) }
+  }
+  const strip = (u: number, v: number, a: number, long: number, wide: number, w: number, c: RGB, stuff: number): void => {
+    const [x, y] = [Math.cos(a), Math.sin(a)], q = (i: number, j: number): readonly [number, number] => [u + x * long * i - y * wide * j, v + y * long * i + x * wide * j]
+    piece([q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)], w, c, stuff)
+  }
+  const disc = (u: number, v: number, r: number, w: number, c: RGB, n = 24): void => piece(Array.from({ length: n }, (_, i) => [u + r * Math.cos((i / n) * 2 * Math.PI), v + r * Math.sin((i / n) * 2 * Math.PI)] as const), w, c, STUFF.gloss)
+  // Where it was bent, and where the bend was bent back.
+  for (const [u, v, a, l] of [[3, 25, -0.9, 4.2], [39.5, 2.6, 0.8, 3.4], [21, 27, 1.5, 1.8], [17.4, 21.4, 0.25, 2.8], [40, 14, 1.35, 5], [1.6, 9, 1.75, 5]] as const) {
+    strip(u, v, a, l, 0.09, THICK / 2 + 0.03, crease, STUFF.folder)
+    strip(u + 0.1, v + 0.16, a + 0.05, l * 0.8, 0.05, THICK / 2 + 0.03, inside, STUFF.folder)
+  }
+  // The mug, twice: once it was too full.
+  for (const [u, v, r, wide, from, to] of [[36.6, 6.1, 3.9, 0.34, 0.06, 0.93], [34.9, 4.6, 3.8, 0.13, 0.4, 1.12]] as const) for (let i = 0; i < 30; i++) {
+    const at = (k: number, q: number): readonly [number, number] => { const a = (from + ((to - from) * k) / 30) * 2 * Math.PI, k2 = q + wide * 0.4 * Math.sin(k * 1.7); return [u + k2 * Math.cos(a), v + k2 * Math.sin(a)] }
+    piece([at(i, r - wide), at(i, r + wide), at(i + 1, r + wide), at(i + 1, r - wide)], THICK / 2 + 0.04, coffee, STUFF.folder)
+  }
+  piece([[31.4, 1.7], [32, 1.5], [32.3, 2.1], [31.8, 2.5]], THICK / 2 + 0.04, coffee, STUFF.folder)
+  for (const [u, v, a, l] of [[1.6, 26.4, 0.78, 2.7], [40.6, 26.2, -0.7, 2.5], [40.9, 1.5, 0.8, 2.2], [24.6, 26.2, 0.06, 2.6]] as const) strip(u, v, a, l, 0.62, THICK / 2 + 0.05, masking, STUFF.tape)
+  // The stamp, a little askew, and not everywhere on the paper.
+  const a = -0.07, [c, n] = [Math.cos(a), Math.sin(a)], x = add(mul(front.x, c), front.y, n), y = add(mul(front.y, c), front.x, -n)
+  const o = on(20.6, 24.6, THICK / 2 + 0.06)
+  write(s, { o, x, y, z: front.z }, 'DELETED', { high: 1.75, wide: 9.6, seed: 9, fat: 0.95, wobble: 0.2, colour: stamped, stuff: STUFF.folder })
+  for (const [u, v, w, h] of [[0, 1.5, 5.9, 0.14], [0, -1.5, 5.9, 0.14], [-5.8, 0, 0.14, 1.6], [5.8, 0, 0.14, 1.6]] as const) box(s, { o: add(add(o, x, u), y, v), x, y, z: front.z }, [w, h, 0.02], stamped, STUFF.folder)
+  // Between its eyes: somebody meant to look at it once more.
+  const nose: Frame = { ...front, o: on(20.4, 15.2, THICK / 2 + 0.09), x: add(mul(front.x, 0.995), front.y, 0.1), y: add(mul(front.y, 0.995), front.x, -0.1) }
+  for (let i = 0; i < 4; i++) {
+    const p = (u: number, k: number): V3 => atIn(nose, [u * 2.2, 2.2 - k * 1.1, 0.05 + 0.09 * Math.max(0, k - 1.4) ** 2])
+    s.quad(p(-1, i + 1), p(1, i + 1), p(1, i), p(-1, i), front.z, mul(pinkish, 1 - i * 0.02), STUFF.paper)
+  }
+  write(s, { ...nose, o: atIn(nose, [0, 0.35, 0.09]) }, 'look at later', { high: 0.72, wide: 3.7, lines: 3, seed: 4, colour: dark, stuff: STUFF.paper })
+  // Stickers out of a packet of something.
+  disc(3.9, 4.4, 2.5, THICK / 2 + 0.05, cream)
+  disc(3.9, 4.4, 2.25, THICK / 2 + 0.07, hex(0x3b8fc4))
+  disc(3.6, 3.9, 1.15, THICK / 2 + 0.09, duckish)
+  disc(4.4, 5.1, 0.78, THICK / 2 + 0.1, duckish)
+  piece([[5, 5.3], [6, 4.95], [5, 4.7]], THICK / 2 + 0.11, hex(0xe07a28), STUFF.gloss)
+  disc(4.6, 5.3, 0.13, THICK / 2 + 0.12, dark, 8)
+  piece([[10.6, 1], [14, 1.35], [12.05, 5]], THICK / 2 + 0.05, cream, STUFF.gloss)
+  piece([[11.05, 1.3], [13.45, 1.55], [12.1, 4.5]], THICK / 2 + 0.07, hex(0xe8622a), STUFF.gloss)
+  piece([[11.42, 2.3], [13.1, 2.42], [12.75, 3.1], [11.75, 3.05]], THICK / 2 + 0.09, cream, STUFF.gloss)
+}
+/** It does not shut any more. */
+function stuffed(s: Sink): void {
+  const sheet = (u: number, tilt: number, high: number, back: number, w: number, h: number, c: RGB, stuff: number): Frame => {
+    const x = add(mul(front.x, Math.cos(tilt)), front.y, Math.sin(tilt)), y = add(mul(front.y, Math.cos(tilt)), front.x, -Math.sin(tilt)), f: Frame = { o: on(u, TALL - h + high, -back), x, y, z: front.z }
+    box(s, f, [w, h, 0.07], c, stuff)
+    return f
+  }
+  const face = (f: Frame, u: number, v: number, w: number, h: number, c: RGB, stuff: number): void => { const p = (i: number, j: number): V3 => atIn(f, [u + i * w, v + j * h, 0.1]); s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, c, stuff) }
+  const chart = sheet(15.6, -0.13, 5.4, 0.9, 4, 4.4, cream, STUFF.paper)
+  // It went well for a while.
+  for (const [i, k] of [0.5, 0.9, 1.5, 2.1, 0.25].entries()) face(chart, -2.6 + i * 1.3, -0.4 + k, 0.42, k, i === 4 ? stamped : hex(0x4f8fc4), STUFF.paper)
+  const photo = sheet(36.6, 0.2, 4.6, 1.2, 3.1, 3.5, hex(0xe9e4d8), STUFF.gloss)
+  face(photo, 0, 0.55, 2.7, 2.4, hex(0x6fb4dc), STUFF.gloss)
+  face(photo, 0, -1.2, 2.7, 0.65, hex(0x74a85a), STUFF.gloss)
+  sheet(26.3, 0.07, 3.9, 2.1, 4.4, 4, hex(0xb9a37e), STUFF.card)
+  sheet(3.4, -0.1, 2.6, 2.4, 3, 4, hex(0xc7d6de), STUFF.paper)
+  sheet(31.8, -0.16, 3.1, 1.9, 2.6, 4, hex(0xe7c9cf), STUFF.paper)
 }
 
 /** The front with its two holes: round each of them a square of pieces, and strips between. */

@@ -24,6 +24,7 @@ export const LAYERS = [
   { id: 'coast', y: 24, tint: [0.98, 0.74, 0.7] }, { id: 'flips', y: 29, tint: [0.36, 0.56, 0.9] }, { id: 'exit', y: 35, tint: [0.72, 0.6, 0.86] },
 ] as const satisfies readonly { id: string; y: number; tint: RGB }[]
 export type Layer = (typeof LAYERS)[number]
+export type LayerId = Layer['id']
 export const layerAt = (y: number): Layer => LAYERS.find((l, i) => y < (LAYERS[i + 1]?.y ?? Infinity)) ?? LAYERS[0]
 
 /** The wide way: from the plate's spoke up to the terrace, by its points. */

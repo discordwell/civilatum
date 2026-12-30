@@ -1,0 +1,158 @@
+import { add, cross, dice, mul, unit, type Frame, type V3 } from '../../../../deadwatch/ending/mesh'
+import { clamp } from '../../../../roll/math'
+import { river } from '../../../land/river'
+import { say } from '../../../ride'
+import type { Actor, Many, Prop, Site, State } from '../../../types'
+import { bear, bearing, FOOT, hollow, layerAt, outAt, TERRACE } from '../shape'
+import { behind, clear, onPaper } from '../rubble'
+import { beside, locate } from '../way/route'
+import { DRAWN, LAST, type Drawing } from './drawn'
+import { HALF, leaf } from './leaf'
+
+// The mountain is what missed the basket: crumpled paper, and on every sheet something he wanted once. Whoever rides past has it open: page after page unrolls before him, turns to him so that he
+// can read it, and crumples up again when he has gone. And on the terrace all of them open at once, from the top down.
+
+/** One of them: where it lies, which way it looks when nobody is there, how steeply it leans back, and what is on it. */
+interface Page { at: V3; out: number; lean: number; seed: number; what: Drawing | null; size: number }
+/** Awake: number, the tick it begins to open and the one it begins to close (0: not yet), and until when it stays open at least. */
+type Awake = [i: number, from: number, shut: number, stays: number]
+export interface Pages { awake: Awake[]; now: number; him: V3; /** The tick of the last wave over the whole mountain; how many have opened since he came. */ wave: number; opened: number }
+
+/** Metres from him at which one opens and at which it closes; ticks that takes; metres a second the wave runs down the mountain, and ticks they stay open then. */
+const OPENS = 21, SHUTS = 25, UNROLLS = 34, CRUMPLES = 20, RUNS = 24, STAYS = 60 * 9
+/** So long after one wave there is no other. */
+const REST = 60 * 40
+/** The steps of the scale it plays, going up: whoever rides past them plays it. */
+const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] as const
+
+/** How far open, 0 to 1; it goes a little too far and comes back. */
+export function openness([, from, shut]: Awake, tick: number): number {
+  const u = clamp((tick - from) / UNROLLS), v = shut ? 1 - clamp((tick - shut) / CRUMPLES) : 1
+  return Math.max(0, (1 - (1 - u) ** 3 * Math.cos(u * 5.5)) * v * v * (3 - 2 * v))
+}
+/** Where its middle is, and which way it looks: at him, as far as it can turn. */
+function frameOf(p: Page, him: V3, open: number): Frame {
+  const to = Math.atan2(p.at[2] - him[2], him[0] - p.at[0]), turn = clamp(Math.atan2(Math.sin(to - p.out), Math.cos(to - p.out)), -1.15, 1.15) * Math.min(1, open)
+  const yaw = p.out + turn, up = p.lean + (1 - Math.min(1, open)) * (Math.PI / 2 - p.lean)
+  const z: V3 = [Math.cos(yaw) * Math.cos(up), Math.sin(up), -Math.sin(yaw) * Math.cos(up)], x = up > 1.5 ? ([Math.sin(yaw), 0, Math.cos(yaw)] as V3) : unit(cross([0, 1, 0], z)), y = cross(z, x)
+  // As a ball it lies on its back, open it stands on its lower edge.
+  return { o: add(p.at, [0, 1, 0], (HALF[1] * y[1] * 0.94 * Math.min(1.1, open) + 0.1) * p.size), x, y, z }
+}
+
+/** Along the road, on the mountain's side of it and now and then on the other, where there is room; and all over the slopes. */
+function lay(site: Site, taken: readonly (readonly [number, number, number])[]): Page[] {
+  const pages: Page[] = [], free = (x: number, z: number, r: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > q * 0.45 + r) && pages.every(({ at }) => Math.hypot(at[0] - x, at[2] - z) > r * 1.7)
+  const drawn = new Map<string, number>()
+  const next = (y: number): Drawing => {
+    const { id } = layerAt(y), n = drawn.get(id) ?? 0, list = DRAWN[id]
+    drawn.set(id, n + 1)
+    return list[n % list.length]!
+  }
+  // Three rows, one above the other as in a theatre, and a loose one on the side where there is nothing.
+  for (const [row, first, apart] of [[0, 5.7, 3.4], [1, 9, 3.9], [2, 12.4, 4.6], [3, 6.8, 5.2]] as const) for (let d = 34 + row, k = 0; d < 262; d += apart, k++) for (const more of [0, 0.8, 1.6, 2.4]) {
+    const right = row === 3, [x, , z] = beside(d, right ? first + more : -first - more), y = site.land(x, z), road = beside(d)
+    if (site.road(x, z) < 1.4 || (right ? !clear(bearing(x, z), y) : behind(bearing(x, z), y) || onPaper(x, z, 2.2, y + 3.4)) || !free(x, z, 1.75) || (hollow(x, z) && road[1] - y > 2.5) || outAt(x, z) < TERRACE.r - 3) continue
+    // It looks down the road, at whoever comes up. Up in the third row are empty ones too.
+    pages.push({ at: [x, y, z], out: locate(road)!.yaw + Math.PI + (right ? 0.5 : -0.6), lean: right ? 0.75 : 0.4 + row * 0.08, seed: k + row * 60, what: row === 2 && k % 2 ? null : next(road[1]), size: right ? 0.9 : 1 })
+    break
+  }
+  for (const [i, [b, r]] of ([[238, 28], [226, 30.4], [203, 30]] as const).entries()) {
+    const [x, , z] = bear(b, r, 0)
+    pages.push({ at: [x, site.land(x, z), z], out: ((b - 90) * Math.PI) / 180 + 1.9, lean: 0.4, seed: 90 + i, what: LAST[i]!, size: 1 })
+  }
+  for (let i = 0; i < 1200 && pages.length < 330; i++) {
+    const b = dice(i * 3 + 9000) * 360, r = Math.sqrt(TERRACE.r ** 2 + dice(i * 3 + 9001) * (FOOT.r ** 2 - TERRACE.r ** 2)), [x, , z] = bear(b, r + 1, 0), y = site.land(x, z)
+    if (site.road(x, z) < 6 || !clear(b, y) || river(x, z).d < 16 || hollow(x, z) || outAt(x, z) < TERRACE.r + 1.5 || !free(x, z, 2.4)) continue
+    pages.push({ at: [x, y, z], out: ((b - 90) * Math.PI) / 180, lean: 0.75, seed: 100 + i, what: null, size: 0.9 + 0.5 * dice(i * 3 + 9002) })
+  }
+  return pages
+}
+
+const twelve = (f: Frame, k: number): number[] => [...f.o, ...mul(f.x, k), ...mul(f.y, k), ...mul(f.z, k)]
+const lies: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
+
+export function pages(site: Site, taken: readonly (readonly [number, number, number])[]): void {
+  const all = lay(site, taken)
+  // Those that look alike are copies of one: four balls, four empty sheets, and each drawing once.
+  const seen = 210, balls = [0, 1, 2, 3].map((n): Prop => ({ id: `heap.page.ball.${n}`, draw: (s) => leaf(s, lies, n, 0), seen }))
+  const sheets = new Map<string, Prop>(), sheetOf = ({ what, seed }: Page): Prop => {
+    const key = what ? `${JSON.stringify(what)}` : `${seed % 4}`
+    let prop = sheets.get(key)
+    if (!prop) sheets.set(key, (prop = { id: `heap.page.${sheets.size}`, draw: (s) => leaf(s, lies, what ? seed : seed % 4, 1, what ?? undefined), seen: 260 }))
+    return prop
+  }
+  const kinds = [...balls, ...new Set(all.map(sheetOf))], ballOf = (p: Page): Prop => balls[p.seed % 4]!
+  /** Where they are as balls: that never changes. */
+  const still = all.map((p) => twelve(frameOf(p, p.at, 0), p.size))
+  const many = kinds.map((prop) => ({ prop, at: new Float32Array(all.filter((p) => ballOf(p) === prop || sheetOf(p) === prop).length * 12), n: 0 }))
+  const manyOf = new Map(many.map((m) => [m.prop, m]))
+
+  const actor: Actor<Pages> = {
+    id: 'heap.pages', at: [0, 20, 0], wakes: 125, seen: 260, sudden: true,
+    begin: () => ({ awake: [], now: 0, him: [0, 7, 160], wave: -REST, opened: 0 }),
+    step(me, s) {
+      const him = (me.him = s.fall?.him.at ?? s.ride.at)
+      me.now = s.tick
+      if (due(me, s)) {
+        me.wave = s.tick
+        say(s, 'bloom', 4, him)
+        // From where he is over the whole mountain.
+        all.forEach(({ at }, i) => {
+          const from = s.tick + 20 + Math.round((Math.hypot(at[0] - him[0], at[1] - him[1], at[2] - him[2]) / RUNS) * 60), a = me.awake.find(([k]) => k === i)
+          if (a) [a[2], a[3]] = [0, from + STAYS]
+          else me.awake.push([i, from, 0, from + STAYS])
+        })
+      }
+      // A third of them each tick: nobody sees that.
+      for (let i = s.tick % 3; i < all.length; i += 3) {
+        const { at } = all[i]!, far = Math.hypot(at[0] - him[0], (at[1] - him[1]) * 1.6, at[2] - him[2])
+        if (far > OPENS || me.awake.some(([k]) => k === i)) continue
+        me.awake.push([i, s.tick, 0, 0])
+        // One plays the next step up; not all of them at once.
+        if (all[i]!.what) {
+          say(s, 'leaf', 1, at, 0.5)
+          say(s, 'note', 1, at, 0.34, `bar:${SCALE[Math.min(SCALE.length - 1, Math.floor((at[1] - 8) / 3.1)) - (me.opened % 2 ? 2 : 0)] ?? SCALE[0]}`)
+          me.opened++
+        }
+      }
+      let gone = false
+      for (const a of me.awake) {
+        const { at } = all[a[0]]!
+        if (!a[2] && s.tick > Math.max(a[3], a[1] + UNROLLS) && Math.hypot(at[0] - him[0], (at[1] - him[1]) * 1.6, at[2] - him[2]) > SHUTS) {
+          a[2] = s.tick + Math.floor(dice(a[0]) * 14)
+          if (all[a[0]]!.what || a[0] % 9 === 0) say(s, 'crrk', 1, at, 0.4)
+        }
+        gone ||= !!a[2] && s.tick > a[2] + CRUMPLES
+      }
+      if (gone) me.awake = me.awake.filter(([, , shut]) => !shut || s.tick <= shut + CRUMPLES)
+    },
+    draw(me, sink, s) {
+      for (const a of me.awake) {
+        const u = openness(a, s.tick), p = all[a[0]]!
+        if (!moves(a, s.tick)) continue
+        leaf(sink, frameOf(p, me.him, u), p.what ? p.seed : p.seed % 4, u, p.what ?? undefined, p.size)
+      }
+    },
+    copies(me): readonly Many[] {
+      for (const m of many) m.n = 0
+      const put = (prop: Prop, at: readonly number[]): void => { const m = manyOf.get(prop)!; m.at.set(at, m.n++ * 12) }
+      const awake = new Map(me.awake.map((a) => [a[0], a]))
+      all.forEach((p, i) => {
+        const a = awake.get(i)
+        // Until it stirs it is a ball, and once it is open a sheet; in between it is drawn as it is.
+        if (!a || me.now < a[1]) put(ballOf(p), still[i]!)
+        else if (!moves(a, me.now)) put(sheetOf(p), twelve(frameOf(p, me.him, 1), p.size))
+      })
+      return many
+    },
+  }
+  site.actor(actor)
+}
+/** It opens or closes just now. */
+const moves = ([, from, shut]: Awake, tick: number): boolean => tick >= from && (tick < from + UNROLLS || (shut > 0 && tick >= shut))
+/** He is up: for the first time in a while, or he squeaks up there. */
+function due(me: Pages, s: State): boolean {
+  if (s.ride.at[1] < TERRACE.y - 0.6 || outAt(s.ride.at[0], s.ride.at[2]) > TERRACE.r + 2 || s.fall || s.held) return false
+  const since = s.tick - me.wave
+  return since > REST || (since > STAYS + 120 && s.moments.some((m) => m.kind === 'squeak' && m.tick === s.tick))
+}

@@ -28,9 +28,15 @@ function lies(up: V3, turn: number): Pick<Put, 'yaw' | 'tilt'> {
  * bottle lies on it. */
 const FULL = [[340, 14, 0, 24], [100, 121, 23, 29], [160, 200, 0, 34], [252, 266, 0, 41]] as const, LOW = [[14, 40, 18, 41], [54, 72, 0, 26], [88, 112, 27, 42], [272, 300, 0, 21]] as const
 const among = (list: readonly (readonly [number, number, number, number])[], b: number, y: number): boolean => list.some(([a, c, low, high]) => y > low && y < high && (a < c ? b > a && b < c : b > a || b < c))
+/** Something may stand there. */
+export const clear = (b: number, y: number): boolean => !among(FULL, b, y) && !among(LOW, b, y)
 /** What lies there reaches so high: does he, on his way up or down, go through it? */
 const inTheWay = (x: number, z: number, room: number, top: number): boolean =>
-  UP.some((p) => p[1] < top + 1.7 && Math.hypot(p[0] - x, p[2] - z) < room + 4.4) || WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < room + 3 && p[1] < top + 0.6)
+  UP.some((p) => p[1] < top + 1.7 && Math.hypot(p[0] - x, p[2] - z) < room + 4.4) || onPaper(x, z, room, top)
+/** The receipt he comes down on. */
+export const onPaper = (x: number, z: number, room: number, top: number): boolean => WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < room + 3 && p[1] < top + 0.6)
+/** Behind the folder and the screen there is no room for anything. */
+export const behind = (b: number, y: number): boolean => among([FULL[0], FULL[2]], b, y)
 
 interface Sort {
   seed: number
