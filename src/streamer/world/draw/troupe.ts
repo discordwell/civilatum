@@ -149,7 +149,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       gl.uniform1i(dark.at('piece'), 0)
       gl.uniform1i(dark.at('rig'), RIG)
       bindTexture(gl, RIG, picture)
-      for (const b of bands) if (wide || b.near) draw(dark, b, wide ? 0 : Math.max(0, b.level - 1), cost)
+      for (const b of bands) if (!b.it.clear && (wide || b.near)) draw(dark, b, wide ? 0 : Math.max(0, b.level - 1), cost)
     },
     /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries. */
     show(p: Pass, begin: (p: Pass) => void, his: boolean, cost: Counted, { ghost = 0, behind = 0, everybody = false } = {}): void {

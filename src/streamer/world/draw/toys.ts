@@ -148,6 +148,7 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
 void main(){
   bool cut_=also>99.5, kept_=mod(also,100.)>49.5;
   if(his<.5&&!cut_&&cutaway(P)) discard;
+  if(K==Soap&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble
   vec3 n=N/max(length(N),1e-6), way=P-eye;
   float far=length(way);
   way/=max(far,.001);
@@ -376,7 +377,7 @@ void main(){
     float rim_=pow(1.-e,2.4);
     lit=mix(lit,(glow*.5+shade)*(.75+.35*cos(vec3(0.,2.1,4.2)+e*9.+W.y*4.)),.55*rim_+.2);
     lit=max(lit,(glow*.3+shade*.6)*.6); // never darker than the day
-    cover=sat(.06+.95*rim_+.9*pow(max(dot(n,normalize(key+toEye+vec3(0.,1e-4,0.))),0.),90.));
+    cover=sat(.3+.9*rim_+.9*pow(max(dot(n,normalize(key+toEye+vec3(0.,1e-4,0.))),0.),90.));
     if(film.y<.5){ if(cover<grainy()) discard; cover=1.; }
     else { cover=floor(cover*4.+grainy())*.25; if(cover<=0.) discard; }
   }

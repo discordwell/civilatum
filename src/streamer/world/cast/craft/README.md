@@ -16,7 +16,7 @@ export const FROG = figure({
     { stuff: 'rubber', paint: 'skin', bone: 'legR', pair: true, lumps: [{ at: [0, 0.3, 0.45], to: [0.4, 0.05, 0.6], r: 0.12, thin: 0.08 }] },
   ],
 })
-export const frog = (s: Sink, f: Frame, turn: number, live?: Live) => show(s, FROG, { body: f, head: at(f, [0.4, 0.9, 0], turn), legR: at(f, [0, 0.3, 0.4]) }, { shut: live ? blink(live.now, live.seed) : 0 })
+export const frog = (s: Sink, f: Frame, turn: number, live?: Live) => show(s, FROG, { body: f, head: at(f, [0.4, 0.9, 0], turn), legR: at(f, [0, 0.3, 0.4]), legL: at(f, [0, 0.3, -0.4]) }, { shut: live ? blink(live.now, live.seed) : 0 })
 ```
 
 **He looks along +x, y is up, his right is +z**, in metres, as all of `cast/`. `show(sink, FROG, bones, mien)` puts him into any picture; `bones` are whole frames in the space of whoever draws him, longer axes make him larger, unequal ones squash him. A bone that is left out is not there, nor is anything on it. It goes through the sink like everything
@@ -41,7 +41,7 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 | `yarn` | thread as a `line`; in lumps it is hair combed along `up`, or `wound` a ball of wool | |
 | `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
 | `wire` | metal | |
-| `eye`, `dark`, `soap` | a `bead` with lids of its paint; a hole; a bubble | |
+| `eye`, `dark`, `soap` | a `bead` with lids of its paint; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
 
 `seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.

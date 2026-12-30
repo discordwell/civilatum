@@ -28,7 +28,7 @@ const WOOL = figure({
   id: 'wool', cell: 0.05, reach: 0.4, bones: { ball: [0, 0, 0] }, paints: { wool: 0x0a9b9a },
   skins: [round([0.2, 1, 0.3], [0.23, 0.2, 0.23]), round([1, 0.2, 0.3], [0.19, 0.225, 0.235]), round([-0.3, 0.4, 1], [0.235, 0.225, 0.185])],
 })
-const BUBBLE = figure({ id: 'bubble', cell: 0.2, reach: 1.1, bones: { ball: [0, 0, 0] }, paints: { soap: 0xe6f6ff }, skins: [{ stuff: 'soap', paint: 'soap', bone: 'ball', bead: { at: [0, 0, 0], r: 1, out: [1, 0, 0] } }] })
+const BUBBLE = figure({ id: 'bubble', cell: 0.2, reach: 1.1, clear: true, bones: { ball: [0, 0, 0] }, paints: { soap: 0xe6f6ff }, skins: [{ stuff: 'soap', paint: 'soap', bone: 'ball', bead: { at: [0, 0, 0], r: 1, out: [1, 0, 0] } }] })
 
 /** Her bag: crocheted by herself, with a clasp that has seen better days. It hangs from the origin. */
 const BAG = figure({

@@ -81,6 +81,8 @@ export interface Plan<B extends string, P extends string> {
   cell: number
   /** Half its size round its first bone, as far as anything of it can reach: what is out of sight is not drawn. */
   reach: number
+  /** One sees through it: it throws no shadow. */
+  clear?: boolean
 }
 export interface Figure<B extends string = string, P extends string = string> extends Plan<B, P> {
   n: number
