@@ -34,14 +34,13 @@ const frame = (f: Float32Array, i: number): { o: V3; x: V3; y: V3; z: V3 } => {
   return { o: v(0), x: v(3), y: v(6), z: v(9) }
 }
 
+/** The houses alone, all there are. */
+export const wholes = (w: World): Chunk[] => w.blocks.map(({ low, high, data }) => (
+  { data, from: 0, to: data.length, o: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2 }))
 const one = new Sink()
 /** All that stands still within so many metres of a point: the houses, and everything there are copies of. `made`: those one had before. */
 export function stands(w: World, at: V3, far: number, made: Map<string, Chunk>): Chunk[] {
-  const out: Chunk[] = []
-  for (const { low, high, data } of w.blocks) {
-    const c: Chunk = { data, from: 0, to: data.length, o: [0, 1, 2].map((k) => (low[k]! + high[k]!) / 2) as unknown as V3, r: Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2 }
-    if (Math.hypot(c.o[0] - at[0], c.o[2] - at[2]) - c.r < far) out.push(c)
-  }
+  const out = wholes(w).filter(({ o, r }) => Math.hypot(o[0] - at[0], o[2] - at[2]) - r < far)
   for (const [j, { prop, at: f, n }] of w.copies.entries()) for (let i = 0; i < n * 15; i += 15) {
     if (Math.hypot(f[i]! - at[0], f[i + 2]! - at[2]) > far) continue
     const key = `${j} ${i}`
@@ -210,7 +209,18 @@ export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 
   }
   return { hid: all ? hid / all : 1, near: near / world.length, full: over ? full / over : 0 }
 }
-/** How much of a picture is filled, and with what is behind the first so many rows only. */
+/** Who of those who move is in a picture, in so much of it from the top down. */
+export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number): string[] {
+  const sink = new Sink(), shot = lens(eye, 1080 * shape, 1080)
+  return w.actors.filter((a) => {
+    const me = s.cast[a.id]
+    if (me === undefined) return false
+    sink.clear()
+    a.draw(me, sink, s, shot)
+    return sink.n > 0 && filled(eye, [chunk(sink.data, 0, sink.n)], shape, rows) > 0.0005
+  }).map((a) => a.id)
+}
+/** How much of so much of a picture, from the top down, is filled with these. */
 export function filled(eye: Eye, chunks: readonly Chunk[], shape: number, rows = 1): number {
   fill(world, eye, shape, chunks)
   const to = Math.round(rows * ROWS) * COLS

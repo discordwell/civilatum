@@ -35,6 +35,8 @@ function wears(s: State, other: State): void {
 export function reel(film: Film): Reel {
   const { tape: { w, game }, ticks, track } = film
   const sink = new Sink()
+  /** The island for the card: without whoever would be behind the letters. */
+  const bare = { ...w, actors: w.actors.filter((a) => !film.card.without.includes(a.id)) }
   let r: Replay | null = null
   /** A copy of the state one tick before the replay's, while it is slow. */
   let before: State | null = null
@@ -69,13 +71,13 @@ export function reel(film: Film): Reel {
         const shown: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), ...look, face: null, inset: null }
         // The letters are pale and stand far off: no haze before them, and more of the sky's own colour behind them.
         if (end >= 0) {
-          const air = weather(w, eye.at, shown)
+          const air = weather(w, eye.at, shown, s.night)
           shown.weather = { ...shown.weather, haze: [air.haze[0] + 90, air.haze[1] + 300], low: mix3(air.low, air.top, 0.42) }
         }
         // Whoever was out of the last picture and is in this one (land/stage.ts looks for those only now and then): at a cut everybody is drawn.
         const cut = n !== last + 1 || film.cuts.includes(n) || !end
         last = n
-        const hero = live(sink, w, s, lens(eye, width, height), (sk, st, shot) => {
+        const hero = live(sink, end >= 0 ? bare : w, s, lens(eye, width, height), (sk, st, shot) => {
           game?.draw?.(st.game, sk, st, w, shot)
           if (end >= 0) drawCard(film.card, sk, st, end, width / height)
           more?.(sk, st, shot)

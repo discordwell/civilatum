@@ -110,12 +110,12 @@ function slots(g: Great, a: number, b: number): Slot[] {
         { a: at + s(1.5), b, wants: [['wide', 1.1], ['beside', 1], ['chase', 0.8]] },
       ]
     case 'thing':
-      // Rolled over, and as flat as paper on the road until he pops up again: one stays with him.
+      // Rolled over, and as flat as paper on the road until he pops up again (60 ticks before `to`): one stays with him.
       if (g.name === 'flat') return [
         { a, b: from - s(0.2), wants: go },
         { a: from - s(0.2), b: at + s(1.05), wants: [['stand', 1.1], ['arc', 1], ['beside', 1]] },
-        { a: at + s(1.05), b: to - s(0.85), wants: [['over', 1.4], ['face', 0.8]] },
-        { a: to - s(0.85), b, wants: [['stand', 1.2], ['face', 1.2], ['beside', 1.1], ['wide', 0.5]] },
+        { a: at + s(1.05), b: to - 62, wants: [['over', 1.4], ['face', 0.8]] },
+        { a: to - 62, b, wants: [['stand', 1.2], ['face', 1.2], ['beside', 1.1], ['wide', 0.5]] },
       ]
       return [
         { a, b: from - s(0.4), wants: go },

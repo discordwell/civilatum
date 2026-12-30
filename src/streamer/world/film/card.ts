@@ -1,6 +1,5 @@
 import { add, atIn, box, clamp, cross, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import { CARS } from '../ride/cars'
-import { weather } from '../draw/light'
 import { confetti } from '../isle/finds'
 import { KINDS, LETTER, ROW } from '../places/plate/title'
 import { towerHigh } from '../ride/hats'
@@ -9,7 +8,8 @@ import { INK, letter, measure, RED, write } from '../signs'
 import { heightAt } from '../solid'
 import { STUFF, type CarModel, type Eye, type Frame, type Game, type Moment, type RGB, type State, type V3, type World } from '../types'
 import type { Great } from './best'
-import { filled, highOf, moves } from './coarse'
+import { filled, highOf, whoIn, wholes } from './coarse'
+import { sunOf } from './track'
 
 // The end of a film: a shelf of cardboard up in the sky over the place where it happened. The letters of the game's title fall onto it, each with its note, he comes
 // down on top of them, and on the edge of the shelf stands what it was, and where one can play.
@@ -28,6 +28,8 @@ export interface Card {
   broad: number
   /** What was funny about it. */
   line: string
+  /** Whom of the island's one does not see on it: they would be behind the letters. */
+  without: string[]
 }
 /** All of it in metres. He is as large as he is: the letters are cut to him. */
 interface Setting {
@@ -122,15 +124,16 @@ function setting(game: Game<any> | null, tall: number, upright: boolean, line: s
   return { ...t, front: -y + 0.45 * u, lines }
 }
 
+/** Lying and upright: one place is good for both. */
+const SHAPES = [16 / 9, 9 / 16] as const
 /** Between the sun, more or less, and the sky: as high up as it needs to have nothing behind it, and in the background the sea rather than the mountain. */
-function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at'>): Generator<void, Frame, void> {
+function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' | 'without'>): Generator<void, Frame, void> {
   const near = s.ride.at
-  const { sun } = weather(w, near, {}), noon = Math.atan2(sun[2], sun[0])
+  const sun = sunOf(w, game, s, near), noon = Math.atan2(sun[2], sun[0])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
   const title = w.loose.find((l) => l.kind === KINDS[2])?.at
   const all: { at: Frame; score: number }[] = []
   const out = Math.hypot(near[0], near[2]) || 1, mid = c.lies.high / 2
-  const shapes = [16 / 9, 9 / 16] as const
   let i = 0
   for (const away of [0, 45]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) for (const up of [30, 45, 62, 85, 120]) {
     const o: V3 = [near[0] * (1 + away / out), 0, near[2] * (1 + away / out)]
@@ -138,23 +141,22 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at'>)
     const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
     if (w.solid.touch(add(at.o, [0, 1, 0], mid), Math.max(mid, c.lies.wide / 2)).length) continue
     let [behind, words] = [0, 0]
-    for (const shape of shapes) {
+    for (const shape of SHAPES) {
       const e = cardEye({ ...c, at }, 60, shape)
       if (e.at[1] < land(e.at[0], e.at[2]) + 6) behind += 1
-      behind += behindIt(w, e, shape) / shapes.length
+      behind += behindIt(w, e, shape) / SHAPES.length
       // The island has the same title on it, larger.
       if (title && inPicture(e, title, shape)) words = 0.25
     }
-    all.push({ at, score: -behind * 6 - words - Math.abs(turn) * 0.18 - Math.abs(up - 45) * 0.004 - away * 0.002 })
+    all.push({ at, score: -behind * 6 - words - (1 - Math.cos(turn)) * 0.8 - Math.abs(up - 45) * 0.004 - away * 0.002 })
     if (++i % 4 === 0) yield
   }
   all.sort((a, b) => b.score - a.score)
-  // Nor behind a flamingo of thirty metres, which no rule calls solid.
-  const sink = new Sink()
+  // Nor before what stands there and no rule calls solid.
+  const still = wholes(w)
   let [best, least] = [all[0]?.at, Infinity]
-  for (const { at, score } of all.slice(0, 6)) {
-    const here = { ...s, ride: { ...s.ride, at: at.o } } as State, e = cardEye({ ...c, at }, 60, shapes[0])
-    const cost = -score + 3 * filled(e, moves(w, game, here, e, sink), shapes[0], 0.7)
+  for (const { at, score } of all.slice(0, 8)) {
+    const cost = -score + SHAPES.reduce((sum, shape) => sum + 3 * filled(cardEye({ ...c, at }, 60, shape), still, shape, ABOVE), 0)
     if (cost < least) [best, least] = [at, cost]
     yield
   }
@@ -182,19 +184,29 @@ const inPicture = (e: Eye, p: V3, shape: number): boolean => {
   return deep > 0 && deep < 260 && on(x) < shape * 1.2 && on(y) < 1.2
 }
 
+/** So much of the picture, from its top down, is sky. */
+const ABOVE = 0.67
+
 export function* carded(w: World, game: Game<any> | null, s: State, g: Great): Generator<void, Card, void> {
   const wheel = s.ride.kind === 'wheel', line = lineOf(g, s), where = game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE
   // His arms are up, and he has just jumped onto it.
   const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
   const c = { tall, broad, line, lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }
-  return { ...c, at: yield* stage(w, game, s, c) }
+  const card = { ...c, at: yield* stage(w, game, s, c) }
+  // Whoever flies about there, an arrow, a window, a flamingo of thirty metres: the title is not the place for them.
+  const without: string[] = []
+  for (const shape of SHAPES) {
+    yield
+    without.push(...whoIn(w, s, cardEye(card, 60, shape), shape, ABOVE))
+  }
+  return { ...card, without }
 }
 export const settingOf = (c: Pick<Card, 'lies' | 'stands'>, shape: number): Setting => (shape < 1 ? c.stands : c.lies)
 
 const DEEP = 1.7, ANGLE = 0.5
 /** One looks up at it a little: then there is nothing behind it but the sky. And from the side at first. */
 const LOW = 0.11, SIDE = [0.2, 0.05] as const
-export function cardEye(card: Card, n: number, shape: number): Eye {
+export function cardEye(card: Omit<Card, 'without'>, n: number, shape: number): Eye {
   const { at, tall, broad } = card, c = settingOf(card, shape)
   // All of it fits, he with all his hats too; and it comes a little nearer while one reads.
   const [top, foot] = [Math.max(c.high, c.his[1] + tall) + 0.3, -c.front - 0.3]

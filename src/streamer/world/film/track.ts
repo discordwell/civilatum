@@ -1,11 +1,12 @@
 import { Sink, WORLD, type Frame } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
+import { weather } from '../draw/light'
 import { ground } from '../hero/frame'
 import { frameOf } from '../ride/cars'
 import { towerHigh } from '../ride/hats'
 import { eyeOf } from '../ride/eye'
 import { sightOf, type Sight } from '../ride/sight'
-import type { CarModel, Eye, Moment, State, V3 } from '../types'
+import type { CarModel, Eye, Game, Moment, State, V3, World } from '../types'
 import { highOf } from './coarse'
 import { replay } from './replay'
 import type { Tape } from './memory'
@@ -49,6 +50,8 @@ export interface Track {
   true: boolean
 }
 export const SIGHTS = 5, STANDS = 20
+/** Where the light comes from there and then: the hour of the day has a say in it, and that a game knows (Game.look). */
+export const sunOf = (w: World, game: Game<any> | null, s: State, at: V3): V3 => weather(w, at, game?.look?.(s.game, s, w, 1920) ?? {}, s.night).sun
 /** How high a picture has to be for each of his cars: they are longer than they are high. */
 const CARS: Readonly<Record<CarModel, number>> = { wagon: 7.4, card: 5.2, racer: 4.6, stunt: 5.4, family: 6.6 }
 

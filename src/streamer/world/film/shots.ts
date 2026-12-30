@@ -1,11 +1,10 @@
 import { add, clamp, cross, dot, len, mix3, mul, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
-import { weather } from '../draw/light'
 import { past } from '../ride/sight'
 import { heightAt } from '../solid'
 import type { Eye, V3, World } from '../types'
 import { moves, seen, stands, type Chunk, type Slab } from './coarse'
 import { crownsNear, through, type Crown } from './crowns'
-import { at3, SIGHTS, STANDS, type Track } from './track'
+import { at3, SIGHTS, STANDS, sunOf, type Track } from './track'
 
 // Where a camera can stand, and how good it is there. A shot is a pure function of the tick, so a picture between two ticks has its own eye too.
 //
@@ -210,7 +209,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       for (const [far, off, up] of [[3.4, 3.6, 2], [4, 3, 2.8], [2.6, 4.4, 1.2], [4.4, 2.2, 2.2]] as const) yield {
         kind, side, base: 1.05,
         at: (t) => by(add(s(t), unit(sub(it(t), h(t))), -far), wayAt(k, t), 0, side * off, up),
-        aim: (t) => mix3(h(t), add(h(t), unit(sub(it(t), h(t))), 6), 0.55), wide: () => angle(1.9, Math.hypot(far, off, up), 0.36),
+        aim: (t) => add(mix3(h(t), add(h(t), unit(sub(it(t), h(t))), 6), 0.36), [0, 1, 0], -0.2), wide: () => angle(1.9, Math.hypot(far, off, up), 0.36),
       }
       break
     }
@@ -355,7 +354,7 @@ function slabOf(k: Track, t: number, cheese: boolean): Slab {
  * The best of these kinds between two ticks: how much each is wished for, and what came before it. Another `taste` is another choice. It yields as it goes.
  */
 export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, number])[], a: number, b: number, mark: number, before: readonly Shot[], taste: (n: string) => number): Generator<void, Shot, void> {
-  const sun = flat(weather(w, at3(k.soft, (a + b) / 2), {}).sun)
+  const sun = flat(sunOf(w, k.tape.game, k.stands[Math.min(k.stands.length - 1, Math.round((a + b) / 2 / STANDS))]!, at3(k.soft, (a + b) / 2)))
   const last = before.at(-1)
   const crowns = crownsNear(w, at3(k.soft, (a + b) / 2), 70)
   const all: { score: number; p: Plan }[] = []
