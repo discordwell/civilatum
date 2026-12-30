@@ -173,32 +173,11 @@ uniform float coat;
 #if defined(CUT) && defined(LIVE)
 uniform float panes; // 1: only what is of glass, over all that is there already; 0: all but that
 #endif
-#if defined(CUT) && !defined(HERO)
-uniform vec4 hung[4]; // what hangs over the picture (Look.over), for the programs that can leave something out: the sheet's middle, how much of it there is, 0 to 1; to its right, up, and half its sides; the ball's middle, and how large
-#endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
 const vec4 FEEL[37]=vec4[37](${feel.join()});
 ${COMMON}
-#if defined(CUT) && !defined(HERO)
-/** That is nearer than the sheet, and lies before it. */
-bool hides(vec3 p){
-  if(hung[0].w<=0.) return false;
-  vec3 a=hung[0].xyz-eye, q=p-eye, n=cross(hung[1].xyz,hung[2].xyz);
-  float b=dot(q,n), t=dot(a,n)/min(b,-1e-4);
-  if(b>-1e-4||t<1.) return false;
-  a=q*t-a;
-  return abs(dot(a,hung[1].xyz))<hung[1].w&&abs(dot(a,hung[2].xyz))<hung[2].w;
-}
-/** How much of it is left out before the ball. */
-float dodges(vec3 p){
-  if(hung[3].w<=0.) return 0.;
-  vec3 a=hung[3].xyz-eye, q=p-eye;
-  float l=max(length(a),.01), t=dot(q,a)/l;
-  return t<.2||t>l-.4?0.:1.-smoothstep(.72,1.,length(q-a*(t/l))*l/(t*hung[3].w));
-}
-#endif
 ${CHEESE}
 ${CARDBOARD}
 void main(){

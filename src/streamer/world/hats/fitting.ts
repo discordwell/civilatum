@@ -1,3 +1,4 @@
+import { fleshed } from '../cast/craft/flesh'
 import { add, atIn, clamp, dot, FLOATS, Sink, stamp, sub, turned, unit, type Frame,
   type V3 } from '../../deadwatch/ending/mesh'
 import { cheese } from '../../roll/cheese'
@@ -15,7 +16,7 @@ import { scale } from './millinery'
 export function stickers(canvas: HTMLCanvasElement, icons: HTMLCanvasElement[]) {
   const room = studio(canvas, true)
   const lens = turned([0, 0, 0], 0, -0.24)
-  const part = new Sink()
+  let part = new Sink()
   const bounds = (axis: V3) => {
     let lo = Infinity, hi = -Infinity
     for (let i = 0; i < part.n; i += FLOATS) {
@@ -32,6 +33,7 @@ export function stickers(canvas: HTMLCanvasElement, icons: HTMLCanvasElement[]) 
   hats.forEach((h, i) => {
     part.clear()
     h.draw(part, 0.42, { speed: 6, turn: 0.43, thunk: 1, squeak: 0.85 })
+    part = fleshed(part, 2)
     const yaw = angles[h.id] ?? 0.64
     const view = turned([0, 0, 0], yaw, -0.24)
     const x = bounds(view.x), y = bounds(view.y)
@@ -90,7 +92,7 @@ function balance(model: Sink, part: Sink, base: Frame, top: Frame, hat: Hat, sca
 export function fitting(canvas: HTMLCanvasElement) {
   const room = studio(canvas)
   const state = create()
-  const part = new Sink()
+  let part = new Sink()
   const view = { yaw: 0.09, pitch: 0.265, turn: 1.28, t: 0, squeaked: -10 }
   function draw(stack: Hat[], speed: number) {
     const { t, turn, yaw, pitch } = view
@@ -143,6 +145,7 @@ export function fitting(canvas: HTMLCanvasElement) {
     for (const h of stack) {
       part.clear()
       h.draw(part, t, { speed, lean, turn, thunk, squeak })
+      part = fleshed(part, 2)
       risen += h.tall
       const top = tilt(stack.length === 1 ? 0 : risen / height)
       base = balance(model, part, base, top, h, size, width)

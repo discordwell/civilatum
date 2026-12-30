@@ -1,7 +1,8 @@
-import { FLOATS, Sink, stamp, turned, WORLD } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, stamp, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { at, gold, ink, lathe, teal, white } from './paint'
 import { cast, type Item, type Pose } from './catalogue'
-import { studio } from '../../roll/props/studio'
+import { studio } from '../hero/studio'
+import { example } from '../hero/demo'
 
 function bounds(model: Sink, pitch = 0) {
   let top = -Infinity, bottom = Infinity, lo = Infinity, hi = -Infinity, radius = 0
@@ -16,6 +17,9 @@ function bounds(model: Sink, pitch = 0) {
   }
   return { top, bottom, lo, hi, radius: Math.sqrt(radius) }
 }
+
+/** One of the cast, where he stands in a photograph. */
+export interface Placed { id: string; at?: V3; turn?: number; size?: number; pose?: Pose }
 
 export function preset(item: Item): Pose {
   return Object.fromEntries(item.knobs.map(([k, , v]) => [k, v ?? 0]))
@@ -64,8 +68,13 @@ function place(model: Sink, s: Sink, w: number, h: number, small: boolean, far: 
 }
 
 export function stand(canvas: HTMLCanvasElement) {
+  // The light of the island (draw/), on an empty one.
   const room = studio(canvas), { model } = room
-  const temp = new Sink()
+  const temp = new Sink(), day = example('Trot', 0, 0, 0)
+  const paint = (yaw: number, pitch: number, center: V3, height: number, time = 0) => {
+    day.tick = Math.round(time * 60)
+    return room.draw(day, yaw, pitch, center, height, model.n / FLOATS)
+  }
   let previous: Item | undefined, radius = 0, high = 0
   let sheet = '', row: ReturnType<typeof place>
   return {
@@ -86,7 +95,8 @@ export function stand(canvas: HTMLCanvasElement) {
       item.draw(model, WORLD, p)
       const count = model.n / FLOATS / 3
       if (small) {
-        room.draw(yaw, pitch, 60, true, [])
+        const b = bounds(model, pitch)
+        paint(yaw, pitch, [0, (b.top + b.bottom) / 2 / Math.cos(pitch), 0], (b.top - b.bottom) * h / 60)
         return count
       }
       const r = radius * 1.065
@@ -100,8 +110,21 @@ export function stand(canvas: HTMLCanvasElement) {
       const span = Math.max(r, b.radius / 1.076)
       const y = top * Math.cos(pitch), edge = span * Math.sin(pitch)
       const size = Math.max(y + edge * 1.56 + base, 2 * span * h / w, edge * 2 + base)
-      room.draw(yaw, pitch, 0, true, [], { center: [0, (top - base) * 0.5, 0], height: size * 1.15, floor: -base })
+      paint(yaw, pitch, [0, (top - base) * 0.5, 0], size * 1.15)
       return count
+    },
+    /** Several at once, each where it is put: for a photograph (part.tsx, `castroom`). */
+    group(all: readonly Placed[], yaw: number, pitch: number, center: V3, height: number, time = 0) {
+      sheet = ''
+      previous = undefined
+      model.clear()
+      for (const { id, at: o = WORLD.o, turn = 0, size = 1, pose = {} } of all) {
+        const item = cast.find((c) => c.id === id)!
+        temp.clear()
+        item.draw(temp, WORLD, { ...preset(item), ...pose })
+        stamp(model, temp, turned(o, turn), size)
+      }
+      paint(yaw, pitch, center, height, time)
     },
     lineup(small: boolean, far: number) {
       const w = canvas.clientWidth, h = canvas.clientHeight
@@ -112,7 +135,7 @@ export function stand(canvas: HTMLCanvasElement) {
         sheet = key
       }
       const { pitch, pixels, positions } = row
-      room.draw(0, pitch, 0, true, [], { center: [0, 1 / Math.cos(pitch), 0], height: h / pixels, floor: 0 })
+      paint(0, pitch, [0, 1 / Math.cos(pitch), 0], h / pixels)
       return positions
     },
   }

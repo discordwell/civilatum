@@ -20,7 +20,6 @@ export const trailthings: MapDef = {
     build(site) {
       poses.forEach(([name, pose], i) => site.actor(still(name, i * 6 - 18, 0, (s, t) => {
         T.ox(s, turned([i * 6 - 18, 0, 0], -0.9), { ...pose, step: t * 9, chew: 0.5 - 0.5 * Math.cos(t * 5 + i) })
-        T.ox(s, turned([i * 6 - 18, 0, -8], -0.9), { ...pose, step: t * 9 }, true)
       })))
       site.actor(still('tower', -26, 0, (s, t) => {
         for (let i = 0; i < 7; i++) T.ox(s, turned([-26, i * T.OX.on, 0], -0.7 + Math.sin(i * 2.4) * 0.16), { coat: i, sit: 1, chew: 0.5 - 0.5 * Math.cos(t * 5 + i * 0.7), daisy: !i, scarf: !i })
