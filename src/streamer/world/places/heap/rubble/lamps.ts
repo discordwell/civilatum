@@ -1,13 +1,13 @@
 import { add, cross, dice, dot, len, mul, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import { STUFF, type Actor, type RGB, type Site } from '../../../types'
 import { bear, bearing, FOOT, hollow, TERRACE } from '../shape'
-import { clear } from './index'
+import { behind } from './index'
 
 // Nobody has pulled a plug: chargers, routers, things on stand-by. By day one does not see them. At night the mountain is a town.
 
 /** As light: over 1 it shines past its edge. */
 const COLOURS: readonly RGB[] = [[2.6, 1.7, 0.6], [0.3, 2.4, 0.7], [2.9, 0.5, 0.25], [2.4, 1.9, 1.1], [0.5, 1.1, 2.9]]
-const MANY = 260
+const MANY = 380
 /** Half as large as one is near by; and half as large as it stays, for each metre it is away: some points of a large picture. */
 const HALF = 0.15, STAYS = 0.0019
 
@@ -15,7 +15,7 @@ function where(site: Site, seed: number, n: number): V3[] {
   const out: V3[] = []
   for (let i = 0; i < n * 6 && out.length < n; i++) {
     const [x, , z] = bear(dice(seed + i * 2) * 360, Math.sqrt(TERRACE.r ** 2 + dice(seed + i * 2 + 1) * (FOOT.r ** 2 - TERRACE.r ** 2)), 0), y = site.land(x, z)
-    if (site.road(x, z) > 1.5 && clear(bearing(x, z), y) && !hollow(x, z)) out.push([x, y + 1.3 + 0.8 * dice(seed + i * 2 + 7), z])
+    if (site.road(x, z) > 1.5 && !behind(bearing(x, z), y) && !hollow(x, z)) out.push([x, y + 1.3 + 0.8 * dice(seed + i * 2 + 7), z])
   }
   return out
 }
