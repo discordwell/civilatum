@@ -173,7 +173,7 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
 }
 
 /** Its lean for one tick on the ground. True when it lies on its side. */
-function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number): boolean {
+export function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number): boolean {
   const f = feel(s)
   const edge = edgeOf(s, r)
   // A log one runs on without ever steadying it rolls faster and faster.

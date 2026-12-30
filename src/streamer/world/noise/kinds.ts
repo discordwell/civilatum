@@ -63,6 +63,10 @@ const KINDS: Record<string, readonly Part[]> = {
   scrolls: [['creak', 1.1, 0.6], ['whoosh', 1.3, 0.6, 0.02], ['tk', 1]], frozen: [['tock', 1.4, 0.7], ['tock', 1.2, 0.7, 0.5], ['tock', 1.1, 0.7, 1], ['tock', 1, 0.7, 1.5], ['tock', 1, 0.7, 2]], thaws: [['gasp', 1], ['tk', 1.1, 1, 0.2]],
   startled: [['tk', 0.8, 1.6], ['peep', 0.6, 0.6, 0.02]], hunts: [['whoosh', 1.7, 0.4], ['thunder', 0.6, 1.2, 0.3]], bites: [['tk', 1.3], ['bite', 1, 0.7, 0.01], ['cork', 0.5, 0.6, 0.4]], unfolds: [['flap', 1.2, 0.6], ['crump', 1, 0.8, 0.02]],
   shuts: [['flap', 1.3, 0.5], ['plank', 1.2, 0.6, 0.24]], splat: [['sack', 1.6, 0.5], ['tape', 1, 0.6, 0.01], ['boing', 0.9, 0.55, 0.02], ['boing', 0.5, 0.7, 0.3]], escaped: [['tadaa', 1], ['cheer', 1, 1, 0.2]],
+  // ---- the last window, and what comes of it (isle/finale)
+  lastWindow: [['bar', 1.1, 0.5], ['bar', 1, 0.667, 0.07], ['bar', 1, 0.375, 0], ['bar', 0.8, 0.794, 0.16], ['whoosh', 1.2, 0.4, 0.02], ['crump', 0.9, 0.5, 0.04]], lastFolds: [['flap', 1.4, 0.5], ['whoosh', 1.6, 0.45, 0.05], ['bar', 0.9, 1, 0.2], ['bar', 0.9, 1.26, 0.3], ['bar', 0.9, 1.498, 0.4], ['bar', 1, 2, 0.52]],
+  knob: [['tk', 1.1, 0.8], ['boing', 0.25, 1.5, 0.02]], squeegee: [['balloon', 0.42, 1.5]], cork: [['cork', 1.3, 0.7]], bolts: [['peep', 1.2, 0.45], ['whoosh', 1.8, 0.7, 0.02], ['whee', 0.9, 1, 0.15]], swerves: [['whoosh', 1.3, 0.9]], rolls: [['whoosh', 1.7, 0.6], ['whee', 0.9, 1.1, 0.1]],
+  givesUp: [['balloon', 0.7, 0.55], ['sigh', 0.9, 0.55, 0.2]], phew: [['relieved', 0.8]], canceled: [['tk', 1.6, 0.9], ['bar', 1, 1, 0.02], ['bar', 0.9, 1.335, 0.09]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }
 

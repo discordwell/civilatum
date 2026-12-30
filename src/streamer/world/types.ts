@@ -836,6 +836,8 @@ export interface Look {
   style?: Style
   /** For each place 0, a grey plan of itself, to 1, all of it. Left out: 1. */
   finish?: Readonly<Record<string, number>>
+  /** All of the map is a grey plan but for what lies within so many metres of a point: the colours run back from there. By isle/finale, read by draw/light.ts. */
+  tide?: { x: number; z: number; r: number } | null
   /** What lies over a corner of the picture, in CSS pixels. */
   face?: { x: number; y: number; w: number; h: number } | null
   /** Where he belongs while others share the picture with him, in CSS pixels: his middle, the ground under him, and how high the highest

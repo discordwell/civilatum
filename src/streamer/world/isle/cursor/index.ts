@@ -24,6 +24,7 @@ import { stepMind } from './mind'
 //   glass.ts    too much at once                     mind.ts    when it comes, and what it thinks of
 //   chase.ts    it is after him, half way round the ring road (ringroad.ts)
 //   feels.ts    what he makes of it                  eye.ts aloft.ts  from where one sees it
+//   deck.ts    it lies on the air, and somebody stands on it (isle/finale has it in `hand` then)
 //   arrow.ts grip.ts rim.ts draw.ts                  how all of that looks; the boxes themselves are the painter's (draw/cuts.ts)
 //
 // Whoever wants to have it do something calls `start(me, s, clickAt(at))` and its like from plays.ts.
@@ -41,7 +42,7 @@ const worlds = new WeakMap<object, World>()
 const load = (me: Cursor, s: State): number => Number(!!me.play) + Number(me.boxes.some((b) => b.is === 'gone' || b.is === 'carried')) + me.pokes.filter((t) => s.tick - t < 180).length
 const THREE = 3
 function poked(me: Cursor, s: State, w: World): void {
-  if (me.glass || me.here < 1) return
+  if (me.glass || me.here < 1 || me.hand) return
   me.pokes = [...me.pokes.filter((t) => s.tick - t < 180), s.tick]
   me.shy = s.tick
   if (load(me, s) >= THREE) return freeze(me, s, w)
@@ -60,8 +61,10 @@ export const cursor: Actor<Cursor> = {
     else {
       stepHand(me, s)
       stepPlay(me, s, w)
-      stepMind(me, s, w)
-      bumped(me, s, w)
+      if (!me.hand) {
+        stepMind(me, s, w)
+        bumped(me, s, w)
+      }
     }
     stepRings(me, s, w)
     stepScroll(me, s, w)
