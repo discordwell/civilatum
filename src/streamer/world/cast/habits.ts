@@ -49,3 +49,9 @@ export const daisySide = ({ now }: Live): number => { const t = now / 9, u = t -
 export const yawn = (l: Live, every = 23): number => bump(turnOf(l, every, 2.4), 0.4, 0.7)
 /** One eye, once, when he has just come near. */
 export const wink = (l: Live, since: number): number => clamp(1.4 - Math.abs(since - 0.9) / 0.16) * Number(l.him !== null)
+/** The dog shakes himself, and all his pins rattle: -1 to 1. */
+export const rattles = (l: Live): number => { const u = turnOf(l, 8, 0.9); return u < 0 ? 0 : bump(u, 0.2, 0.5) * Math.sin(u * 46) }
+/** A peg snaps his legs, twice: 0 shut, 1 as far apart as they go. */
+export const snaps = (l: Live): number => { const u = turnOf(l, 7.5, 0.7); return u < 0 ? 0 : Math.abs(Math.sin(u * Math.PI * 2)) }
+/** A cone bows with its soft top to a tune of its own, four beats and a rest: -1 to 1. */
+export const nods = (l: Live): number => { const u = turnOf(l, 9, 2.6); return u < 0 ? 0 : bump(u, 0.1, 0.8) * Math.sin(u * Math.PI * 8) }

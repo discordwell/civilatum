@@ -6,10 +6,12 @@ import { at, gold, lathe, orange, puff, red, tau } from '../../../roll/props/kit
 import { pair, standing, type Pose } from '../../../roll/pose'
 import { dog, grandma, kid, mom } from '../../cast'
 import { mouse } from '../../hero/mouse'
+import { awake, type Who } from './folk'
 import { good, setDown } from './goods'
 import { say } from '../../ride'
 import { frameOf } from '../../ride/cars'
 import { doll } from '../../cast/doll'
+import { MOM } from '../../cast/figures'
 import { deckChair, tent } from '../../things'
 import { STUFF, type Car, type Eye, type State } from '../../types'
 import { goOf, setGo } from './drive'
@@ -128,7 +130,7 @@ export function wedding(s: Sink, st: State, t: number) {
     deckChair.pose(s, { ...g, y: mul(g.y, 0.05 + 0.95 * up) })
   }
   const bride = stage(20, 7, Math.PI + 0.5), silk = hex(0xfffaf0)
-  const { head } = doll(s, bride, { look: Math.sin(tick / 60) * 0.5, wave: 0.3, point: 0.42 }, silk, hex(0xe9c46a))
+  const { head } = doll(s, bride, { look: Math.sin(tick / 60) * 0.5, wave: 0.3, point: 0.42, live: awake(tick, 'bride') }, MOM, { plain: true, paints: [silk, undefined, hex(0xe9c46a)] })
   lathe(s, bride, [[0.02, 1.15], [0.5, 0.72], [0.8, 0.44]], silk, 14, STUFF.cloth, 'none')
   puff(s, at(head, [-0.5, -0.35, 0]), [0.24, 1, 0.62], silk, 9, STUFF.cloth)
   puff(s, at(head, [-0.1, 0.62, 0]), [0.4, 0.14, 0.5], silk, 8)
@@ -167,7 +169,7 @@ export function row(s: Sink, r: Trip, st: State, t: number, talks: (who: string)
     if (!is) return
     // Mom looks at the kid, the kid at Mom, and then all at the TV.
     const look = t > END.says && t < END.says + 3 ? { mom: -0.7, kid: 0.6, grandma: 0.5, dog: 0.3 }[who]! * Math.max(0, Math.sin((t - END.says) * 1.4)) : Math.sin(tick / 60 + i) * 0.06
-    draw(s, is.f, { run: is.runs ? 1 : 0, step: t * 2.9, sit: is.sits, look, talk: talks(who), wave: 0, point: 0, ...(who === 'kid' ? { spin: t * 0.6 } : null) } as never)
+    draw(s, is.f, { run: is.runs ? 1 : 0, step: t * 2.9, sit: is.sits, look, talk: talks(who), wave: 0, point: 0, live: awake(tick, who as Who), ...(who === 'kid' ? { spin: t * 0.6 } : null) } as never)
   })
   // Dad, a head shorter.
   const dad = t > END.boot ? null : comes(c, 'dad', 4, t)

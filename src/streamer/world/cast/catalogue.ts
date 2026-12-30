@@ -1,8 +1,11 @@
-import { stamp, type Frame, type Sink } from './paint'
+import { at, stamp, type Frame, type Sink } from './paint'
 import { Sink as Buffer } from '../../deadwatch/ending/mesh'
 import * as C from './index'
 import { roadTrip, team, river, mirror } from './trip'
 import { hatOf } from '../hero/hats'
+import { hamster } from './figures/hamster'
+import { peg, PEG_HATS } from './figures/peg'
+import { NECK, twin } from './figures/twin'
 import { granny } from '../isle/people'
 import { alone } from '../isle/pocket/draw'
 import type { Does } from '../isle/pose'
@@ -23,7 +26,14 @@ const alive = (s: Sink, f: Frame, p: Record<string, number>): unknown => C.duck(
 const gap = (s: Sink, f: Frame): void => { const one = new Buffer(); alone(one, 'duck'); stamp(s, one, f) }
 const hat = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); hatOf('duck').draw(one, p.now ?? 0, { squeak: p.squeak ?? 0, thunk: p.thunk ?? 0 }); stamp(s, one, f, 2) }
 const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], live: p.now ? { now: p.now, seed: p.coat ?? 0, him: [p.x ?? 9, 3, p.z ?? 0], me: SAME } : undefined })
-const models = { ...C, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
+const viewer = (s: Sink, f: Frame, p: Record<string, number>): void => peg(s, f, { colour: p.colour, hat: PEG_HATS[p.hat ?? 8], squash: p.squash, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], lids: p.lids, moustache: !!p.moustache, plaster: !!p.plaster, suitcase: !!p.suitcase, bubbles: !!p.bubbles, live: watched(p, p.colour) })
+const watched = (p: Record<string, number>, seed = 0) => (p.now ? { now: p.now, seed, him: [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME } as const : undefined)
+const runner = (s: Sink, f: Frame, p: Record<string, number>): void => {
+  const t = (p.step ?? 0) * Math.PI * 2, run = p.speed ?? 0, foot = (x: number, ph: number, k: number) => [x + Math.cos(t + ph + (k > 0 ? 0.5 : 0)) * 0.32 * run, 0.13 + Math.max(0, Math.sin(t + ph + (k > 0 ? 0.5 : 0))) * 0.22 * run, 0.36 * k] as const
+  hamster(s, { body: f, head: at(f, [0.62, 1.12, 0], p.look ?? 0), fore: [foot(0.42, 0, 1), foot(0.42, 0, -1)], hind: [foot(-0.5, Math.PI, 1), foot(-0.5, Math.PI, -1)], speed: run, wide: p.wide, shut: p.sleep, live: { now: p.now ?? 0, seed: 0, him: null, me: SAME } })
+}
+const beachMouse = (s: Sink, f: Frame, p: Record<string, number>): void => twin(s, f, at(f, NECK, p.look ?? 0), { now: p.now ?? 0, seed: 0, him: p.now ? [p.x ?? 6, p.y ?? 2.4, p.z ?? 0] : null, me: SAME })
+const models = { ...C, viewer, runner, beachMouse, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
   chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
@@ -107,6 +117,10 @@ export const cast = [
       refuse: Math.max(0, Math.sin(2 * t)), toss: Math.max(0, Math.cos(t * 3)) * 0.68 }), 0.819, 0.22),
   item('Trail West', 'greg', 'Greg and his herd', [['coat', 'Which', 0, 0, 6, 1], ['sit', 'Loaf'], ['flat', 'Flat', 0, 0, 1, 1], ['stride', 'Stride'], ['step', 'Step', 0, 0, 6.28], look, ['nod', 'Nod', 0, -1, 1],
     ['graze', 'Graze'], ['lids', 'Lids', 0.42], ['ears', 'Ears', 0, -1, 1], ['chew', 'Chew'], ['fat', 'Fat', 1, 1, 2], ['tail', 'Tail', 0, -1, 1]], t => ({ step: t * 8, chew: 0.5 - 0.5 * Math.cos(t * 5), tail: 0.5 * Math.sin(t * 2) }), 0.8),
+  item('Trail West', 'viewer', 'Clothes peg', [['colour', 'Colour', 0, 0, 7, 1], ['hat', 'Hat', 0, 0, 8, 1], ['squash', 'Squash', 0, -0.4, 0.7], ['left', 'Left', 0, -1, 1], ['up', 'Up', 0, -1, 1], ['lids', 'Lids'], ['now', 'Time', 0, 0, 20],
+    ['moustache', 'Moustache', 0, 0, 1, 1], ['plaster', 'Plaster', 0, 0, 1, 1], ['suitcase', 'Suitcase', 0, 0, 1, 1], ['bubbles', 'Bubbles', 0, 0, 1, 1]], t => ({ now: t })),
+  item('Island', 'runner', 'Must not stop', [['speed', 'Speed', 1, 0, 2], ['step', 'Step'], look, ['wide', 'Wide'], ['sleep', 'Sleep'], ['now', 'Time', 0, 0, 20]], t => ({ now: t, step: t * 3.3 }), 0.9),
+  item('Coast', 'beachMouse', 'The other way round', [look, ['now', 'Time', 0, 0, 20]], t => ({ now: t }), 0.9),
   item('Coast', 'chair', 'Off duty', [['chair', 'Chair', 1, 0, 1, 1], ['kick', 'Foot'], ['sleep', 'Sleep', 1]],
     t => ({ kick: Math.max(0, Math.cos(2 * t)) ** 6 }), 0.783),
   item('Coast', 'hammer', 'No flamingos', [['hammer', 'Hammer', 0.35]], t => ({ hammer: 0.5 - 0.5 * Math.cos(t * 6) })),
