@@ -142,7 +142,7 @@ export const brush = hat('brush', 1.48, 0.68, 0.55, {
     { stuff: 'hard', paint: 'teal', seam: (p) => p[2], lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 18, rows: [[0.2, 0.09], [0.32, 0.082], [0.36, 0.105], [0.4, 0.082], [0.6, 0.068], [0.8, 0.07], [1.3, 0.066]] } },
     { stuff: 'hard', paint: 'core', worn: -0.7, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 16, rows: [[0.8, 0.07], [0.86, 0.15], [1, 0.2], [1.2, 0.2], [1.32, 0.13]] } },
     // Each tuft is a bundle of hairs, cut off straight.
-    ...each(tufts, ({ a, y, r, up, row }, i) => ({ stuff: 'yarn', paint: row === 0 ? 'mint' : i % 3 ? 'white' : 'pale', worn: 9.03, lathe: { at: spot(a, 0.06, y - up * 0.2), axis: [Math.cos(a), (up * 1.2) / r, Math.sin(a)], sides: 14, rows: [[0, 0.018], [r - 0.06, 0.046], [r - 0.055, 0]] } } as const)),
+    ...each(tufts, ({ a, y, r, up, row }, i) => ({ stuff: 'yarn', paint: row === 0 ? 'mint' : i % 3 ? 'white' : 'pale', worn: 17.02, lathe: { at: spot(a, 0.06, y - up * 0.2), axis: [Math.cos(a), (up * 1.2) / r, Math.sin(a)], sides: 14, rows: [[0, 0.018], [r - 0.06, 0.046], [r - 0.055, 0]] } } as const)),
     // Single ones, that have gone their own way.
     ...each(Array.from({ length: 70 }, (_, i) => i), (i) => { const a = i * 2.4, y = 0.86 + 0.37 * ((i * 0.618) % 1), r = 0.42 + 0.05 * Math.sin(i * 9); return { stuff: 'hard', paint: i % 4 ? 'white' : 'mint', near: 2, worn: -0.5, line: { path: straight(spot(a, 0.2, y), spot(a + 0.1 * Math.sin(i), r, y + (y - 1.02) * 0.45)), r: 0.007, steps: 1, sides: 4 } } as const }),
     {
@@ -181,6 +181,8 @@ export const lamp = hat('lamp', 1.341, 0.89, 0.3, {
 const HIT: V3 = [-0.24, 0.5, 0.53]
 const dented = (p: V3): V3 => { const d = Math.hypot(p[0] - HIT[0], p[1] - HIT[1], p[2] - HIT[2]), k = 0.18 * Math.exp(-((d / 0.23) ** 2)) + 0.02 * Math.exp(-(((d - 0.3) / 0.07) ** 2)) * -1, l = Math.hypot(...HIT); return [p[0] - (HIT[0] / l) * k, p[1] - 0.25 * k, p[2] - (HIT[2] / l) * k] }
 const chips = (p: V3): number => 0.66 * Math.exp(-((Math.hypot(p[0] - HIT[0], p[1] - HIT[1] - 0.06, p[2] - HIT[2]) / 0.12) ** 2)) + 0.5 * bump(p[1] - 0.02, 0.03)
+/** A place on its belly and the way out there: so far along, so high, on that side. */
+const onPot = (x: number, y: number, k: number, by = 0): { at: V3; out: V3 } => { const r = 0.602 - 0.62 * (y - 0.4) ** 2 / 0.32 + by, z = Math.sqrt(r * r - x * x); return { at: [x, y, z * k], out: [x, (y - 0.4) * 1.2, z * k] } }
 export const teapot = hat('teapot', 1.02, 1.17, 0.08, {
   reach: 1.45, paints: { red: 0xe3202f, dark: 0xb01230, white: PAPER, gold: GOLD, leaf: 0x2aa56a },
   skins: [
@@ -192,9 +194,9 @@ export const teapot = hat('teapot', 1.02, 1.17, 0.08, {
     { stuff: 'tin', paint: 'dark', worn: (p) => 0.42 * bump(p[0] + 0.88, 0.05), line: { path: through([-0.38, 0.62, 0], [-0.64, 0.72, 0], [-0.86, 0.66, 0], [-0.91, 0.46, 0], [-0.8, 0.27, 0], [-0.5, 0.19, 0]), r: 0.062, steps: 34, sides: 14 } },
     // Painted on by hand, both sides: a daisy and two leaves.
     ...sides.flatMap((k) => [
-      ...each(round(6), (a) => ({ stuff: 'tin', paint: 'white', worn: 0.05, sheet: { at: [0.04 + 0.1 * Math.cos(a), 0.43 + 0.1 * Math.sin(a), 0.592 * k], out: [0.05, 0, k], outline: disc(0.054, 7, 0.05), thick: 0.02 } } as const)),
-      { stuff: 'tin', paint: 'gold', sheet: { at: [0.04, 0.43, 0.6 * k], out: [0, 0, k], outline: disc(0.058, 14), thick: 0.02, bulge: 0.01 } } as const,
-      ...each(sides, (u) => ({ stuff: 'tin', paint: 'leaf', sheet: { at: [0.04 + 0.2 * u, 0.32, 0.565 * k], out: [0.22 * u, -0.15, k], up: [u, 0.5, 0], outline: [[0, -0.1], [0.045, 0], [0, 0.1], [-0.045, 0]], thick: 0.018 } } as const)),
+      ...each(round(6), (a) => ({ stuff: 'tin', paint: 'white', worn: 0.05, sheet: { ...onPot(0.04 + 0.1 * Math.cos(a), 0.43 + 0.1 * Math.sin(a), k), outline: disc(0.054, 7, 0.05), thick: 0.016 } } as const)),
+      { stuff: 'tin', paint: 'gold', sheet: { ...onPot(0.04, 0.43, k, 0.008), outline: disc(0.058, 14), thick: 0.016, bulge: 0.01 } } as const,
+      ...each(sides, (u) => ({ stuff: 'tin', paint: 'leaf', sheet: { ...onPot(0.04 + 0.2 * u, 0.32, k), up: [u, 0.5, 0], outline: [[0, -0.1], [0.045, 0], [0, 0.1], [-0.045, 0]], thick: 0.014 } } as const)),
     ]),
   ],
 })

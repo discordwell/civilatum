@@ -41,7 +41,7 @@ export const crown = hat('crown', 0.84, 1.4, 0.35, {
     { stuff: 'foil', paint: 'gold', worn: 0.8, sheet: { at: spot(JOIN, 0.672, 0.14), out: spot(JOIN, 1, 0.06), outline: oblong(0.12, 0.13, 0.02), thick: 0.016 } },
     ...each([0.055, 0.13, 0.205], (y) => ({ stuff: 'wire', paint: 'steel', line: { path: through(spot(JOIN + 0.11, 0.66, y), spot(JOIN + 0.1, 0.694, y), spot(JOIN, 0.697, y + 0.01), spot(JOIN - 0.1, 0.694, y + 0.02), spot(JOIN - 0.11, 0.66, y + 0.02)), r: 0.012, steps: 10, sides: 6 } } as const)),
     ...each(tips, (a) => ({ stuff: 'wire', paint: 'gold', bead: { at: spot(a, 0.742, 0.755), r: 0.078, out: spot(a, 1, 0) } } as const)),
-    ...each(tips, (a, i) => ({ stuff: 'gel', paint: i % 2 ? 'green' : 'red', worn: 0.35, cell: 0.7, lumps: [{ at: spot(a, 0.678, 0.3), r: [0.052, 0.112, 0.105], turn: [-a, 0] }] } as const)),
+    ...each(tips, (a, i) => ({ stuff: 'gel', paint: i % 2 ? 'green' : 'red', worn: 0.35, bead: { at: spot(a, 0.672, 0.3), r: [0.1, 0.108, 0.062], out: spot(a, 1, 0.08) } } as const)),
     {
       stuff: 'plush', paint: 'velvet', worn: (p) => 0.35 * bump(Math.hypot(p[0], p[2]) - 0.3, 0.12), warp: ([x, y, z]) => { const k = 1 + 0.035 * Math.cos(Math.atan2(z, x) * 7) * smooth((y - 0.2) / 0.3); return [x * k, y, z * k] },
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0, 0], [0, 0.58], [0.04, 0.63], [0.25, 0.625], [0.45, 0.575], [0.59, 0.47], [0.67, 0.34], [0.695, 0.2], [0.67, 0.1], [0.66, 0]] },
@@ -118,7 +118,7 @@ export const bowler = hat('bowler', 0.738, 0.52, 0.75, {
     { stuff: 'silk', paint: 'silk', worn: 0.018, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0.09, 0.56], [0.09, 0.588], [0.18, 0.586], [0.29, 0.577], [0.29, 0.55]] } },
     // The bow, a little to one side.
     {
-      stuff: 'silk', paint: 'bow', worn: 0.018, soft: 0.035, cell: 0.7, rough: ([x, y]) => 0.014 * Math.sin(y * 46) * smooth(Math.abs(x - 0.12) / 0.12),
+      stuff: 'silk', paint: 'bow', worn: 0.018, soft: 0.035, cell: 0.7, rough: ([x, y]) => 0.008 * Math.sin((y - 0.235) * 40) * smooth(Math.abs(x - 0.12) / 0.12),
       lumps: [{ at: [0.27, 0.235, 0.59], r: [0.17, 0.115, 0.06], turn: [0.35, 0, 0.2] }, { at: [-0.03, 0.235, 0.63], r: [0.17, 0.115, 0.06], turn: [-0.05, 0, -0.2] }],
     },
     { stuff: 'silk', paint: 'brass', cell: 0.7, lumps: [{ at: [0.12, 0.235, 0.645], r: [0.066, 0.082, 0.05] }] },

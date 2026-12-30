@@ -160,9 +160,9 @@ void main(){
   { vec3 a=cross(py_,n), b=cross(n,px_); float det=dot(px_,a); turn_=1./(abs(det)<1e-12?1e-12:det); px_=a; py_=b; }
   float px=max(length(fwidth(Q)),1e-5), fine=1.-smoothstep(.006,.03,px);
   vec4 f0=texelFetch(rig,ivec2(0,row_),0), f1=texelFetch(rig,ivec2(1,row_),0);
-  vec4 nap=fleece(W*1.9,M), tuft=fleece(W*.43+f1.w*.137,M);
   // A pattern lies on it as it was made; a limb was made nowhere, and has its own measures.
-  vec3 lies_=Q.y==0.?W:Q;
+  vec3 lies_=Q.y==0.||K<Cloth?W:Q;
+  vec4 nap=fleece(lies_*1.9,M), tuft=fleece(lies_*.43+f1.w*.137,M);
   vec3 paint=A;
   float aa=max(fwidth(marks_.x),1e-4);
   // A patch is cut out by hand.

@@ -73,9 +73,9 @@ export const STUFFING = `
       fold_+=(vec3(hash(one+half_*.31),hash(one.yx+half_*.7+3.),hash(one+half_*.53+9.))-.5)*(i==0?1.:.6);
       line_=max(line_,(1.-smoothstep(.0,.05,d))*(i==0?1.:.5));
     }
-    n=normalize(n+(fold_-n*dot(fold_,n))*.42*k);
+    n=normalize(n+(fold_-n*dot(fold_,n))*.55*k);
     c*=.9+.2*tuft.r;
-    c=mix(c,vec3(bright(c))*1.4+.06,.3*line_*k*clear(.05,px));
+    c=mix(c,vec3(bright(c))*1.4+.06,.16*line_*k*clear(.05,px));
     relief+=.004*exp(-sq(seam/.012));
   }else if(K==Wood){
     // Cut out of a trunk that stood a little beside it: its rings are flames along it and circles across it.
