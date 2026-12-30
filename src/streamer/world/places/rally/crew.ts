@@ -98,10 +98,10 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   const text = does ? (Math.floor(t / 6) / 10).toFixed(1) : timeOf(me.n), says = does ? '' : me.n < 2 ? 'too slow' : me.n < 3 ? 'still slow' : me.n < 5 ? 'we can do better' : 'nobody claps'
   if (!boards.has(text)) boards.set(text, partOf((k) => {
     // The point as somebody makes it who means it.
-    const [whole, rest] = text.split('.') as [string, string], look = { high: 1.05, fat: 0.6, seed: 4, wobble: 0.6 }, right = rest.length > 1 ? -0.28 : 0.05
-    write(k, { o: [0, 0.12, 0.78], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, whole, look)
+    const [whole, rest] = text.split('.') as [string, string], look = { high: 1.05, fat: 0.6, seed: 4, wobble: 0.6 }, right = rest.length > 1 ? -0.4 : 0
+    write(k, { o: [0, 0.12, 0.92], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, whole, look)
     write(k, { o: [0, 0.12, right], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, rest, look)
-    block(k, turned([0.012, -0.36, 0.43], 0, 0.3), [0.014, 0.115, 0.115], INK, 0.01, STUFF.flat)
+    block(k, turned([0.012, -0.34, 0.48], 0, 0.3), [0.014, 0.115, 0.115], INK, 0.01, STUFF.flat)
     if (says) write(k, { o: [0, -0.72, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, says, { high: 0.3, seed: 5, colour: STOP })
   }))
   stamp(sink, boards.get(text)!, within(f, NOTE))

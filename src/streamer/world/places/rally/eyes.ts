@@ -48,7 +48,7 @@ export const onTheGrid: Lens = {
   eye(s, _shape, own): Eye | null {
     const is = racersOf(s)?.race.is
     if ((is !== 'gather' && is !== 'count') || s.fall || s.ride.kind !== 'wheel') return null
-    return { ...own, at: [own.at[0], own.at[1] - 1.1, own.at[2]], aim: [own.aim[0], own.aim[1] + 2.3, own.aim[2]], wide: Math.max(own.wide, 0.98) }
+    return { ...own, at: [own.at[0], own.at[1] - 0.6, own.at[2]], aim: [own.aim[0], own.aim[1] + 1.5, own.aim[2]], wide: Math.max(own.wide, 1.02) }
   },
 }
 

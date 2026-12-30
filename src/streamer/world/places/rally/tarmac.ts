@@ -51,8 +51,9 @@ export function wearRoad(site: Site): void {
       if (i % 2) stripe(s, site, GRID[i]![0] + 1 + LAP, GRID[i]![0] + LAP + 9 + a, (u) => GRID[i]![1] + k + Math.sin(u * 5 + i) * 0.3, 0.12, TAR, 0.04)
     }
     // Mended: a square of new road with tar poured round it.
-    for (let i = 0; i < 34; i++) {
-      const at = dice(i * 3.1 + 5) * LAP, long = 1.6 + dice(i + 60) * 4.6, w = wideAt(at) / 2 - 0.9, half = 0.7 + dice(i + 80) * 1.5, side = (dice(i + 100) * 2 - 1) * (w - half)
+    for (let i = 0; i < 26; i++) {
+      // One in every so many metres, so that no two lie on each other.
+      const at = ((i + dice(i * 3.1 + 5) * 0.7) / 26) * LAP, long = 1.6 + dice(i + 60) * 4.6, w = wideAt(at) / 2 - 0.9, half = 0.7 + dice(i + 80) * 1.5, side = (dice(i + 100) * 2 - 1) * (w - half)
       if (bridged(at) || bridged(at + long) || (at < 24) || (at > UNDER.from - 4 && at < UNDER.from + 8)) continue
       patch(s, site, at, at + long, side - half, side + half, i % 4 === 1 ? OLD : NEW, 0.026)
       for (const k of [-1, 1]) {
