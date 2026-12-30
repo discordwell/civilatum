@@ -62,6 +62,10 @@ style makes of them, as a film would (a lower and warmer sun, how much dust, how
 from `above.ts`: the world as it looks from above), `painted` and `hazy` (`shade.ts`). How a material answers the light is one line in `FEEL` (`surface.ts`). No ink; he alone has a thin line in a dark shade of his own colours, cream when the picture is as small as a tile.
 Four qualities (`pace.ts`), found by itself in the first two seconds; `&quality=0` to `3` holds one: 0 all of it, 1 no soft distance, leaves, motes or soft shadows, 2 fewer points, 3 no shade of corners and no glow either.
 
+**The climb in the wastebasket** (`places/heap/inside.ts`) is what a place can ask of the picture at most. `Place.takes(w, s, own, look, wide, high)` gives another eye, another light, him and everybody round him for as long as he is somewhere in it; the last `own` is the eye he
+would have had, to come from and go back to. `Eye.soft` opens the lens (1.7: soft behind him and close to the eye), `Eye.open` takes the wires (`STUFF.wire`) out of the way between him and the eye, but not their shadows. `Look.weather` with `turned` goes over to another hour,
+`Look.lamp` is one lamp that throws light, `Look.well` a basket round (0, 0) in which it is dark below and the sun falls in shafts, `Look.gone` names still shapes (`Still.name`) that somebody else draws now. Grandma, the jury and the ox in there are those of `cast/`, in the poses of the climb (`roll/heap/folk.ts`).
+
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
 at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.

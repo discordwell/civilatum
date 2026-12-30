@@ -44,7 +44,11 @@ export function shell(dents: number, ball = round) {
     const mid = atIn(badge, [0.056, 0, 0])
     m.quad(mid, B(i), B(i + 1), mid, badge.x, milk, 3)
   }
-  // One plaster, two plasters, and then a bandage right round it.
+  plasters(m, dents)
+  return m
+}
+/** One plaster, two plasters, and then a bandage right round it: on any helmet, with its lid in the origin. */
+export function plasters(m: Sink, dents: number) {
   const plaster = (x: number, y: number, z: number, yaw: number) => {
     for (const a of [-0.75, 0.75]) box(m, turned([x, y, z], yaw, -0.52, a), [0.19, 0.05, 0.035], vanilla)
   }
@@ -58,7 +62,6 @@ export function shell(dents: number, ball = round) {
     const n = at(i + 0.5, 0.2)
     m.quad(at(i, 0.05), at(i + 1, 0.05), at(i + 1, 0.17), at(i, 0.17), [n[0], 0, n[2]], vanilla, 0)
   }
-  return m
 }
 const helmets = [0, 1, 2, 3].map(n => shell(n))
 

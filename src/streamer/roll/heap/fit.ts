@@ -23,19 +23,22 @@ export function put(m: Sink, a: Float32Array, b?: Float32Array, k = 0) {
   m.n += a.length
 }
 
-/** A local model translated, turned and scaled. */
+/** A local model translated, turned and scaled. Written out: every picture has thousands of these corners. */
 export function toy(m: Sink, mesh: Float32Array, f: Frame, size: number | V3 = 1) {
   const [w, h, l] = typeof size === 'number' ? [size, size, size] : size
-  const { o, x, y, z } = f
+  const [ox, oy, oz] = f.o, [xx, xy, xz] = f.x, [yx, yy, yz] = f.y, [zx, zy, zz] = f.z
   m.room(mesh.length / FLOATS)
   const d = m.data
+  d.set(mesh, m.n)
   for (let i = 0, j = m.n; i < mesh.length; i += FLOATS, j += FLOATS) {
     const a = mesh[i] * w, b = mesh[i + 1] * h, c = mesh[i + 2] * l
-    for (let k = 0; k < 3; k++) {
-      d[j + k] = o[k] + x[k] * a + y[k] * b + z[k] * c
-      d[j + 3 + k] = x[k] * mesh[i + 3] + y[k] * mesh[i + 4] + z[k] * mesh[i + 5]
-    }
-    for (let k = 6; k < FLOATS; k++) d[j + k] = mesh[i + k]
+    const p = mesh[i + 3], q = mesh[i + 4], r = mesh[i + 5]
+    d[j] = ox + xx * a + yx * b + zx * c
+    d[j + 1] = oy + xy * a + yy * b + zy * c
+    d[j + 2] = oz + xz * a + yz * b + zz * c
+    d[j + 3] = xx * p + yx * q + zx * r
+    d[j + 4] = xy * p + yy * q + zy * r
+    d[j + 5] = xz * p + yz * q + zz * r
   }
   m.n += mesh.length
 }

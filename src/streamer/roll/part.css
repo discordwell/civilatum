@@ -88,3 +88,8 @@
   .roll .roll-keys { left: 12px; bottom: 12px; gap: 6px }
   .roll .roll-keys li, .roll-top { padding: 4px 8px 6px; font-size: 13px }
 }
+
+.roll-wait {
+  padding: 24px;
+  color: #f2ecdf;
+}
