@@ -28,6 +28,8 @@ export function pane(m: Sink, s: State, me: MeetsMe, f: Fall, shot: Shot): void 
   for (const side of [-1, 1]) {
     const falls = met ? -14 * u * u : 0
     box(m, turned(from(o, a, 0, b, side * HALF.wide, 0), yaw), [HALF.long + 0.1, 0.09, 0.1], gold)
+    // At his feet is the eye: nothing sweeps past right before it.
+    if (side < 0 && u > 0.1) continue
     box(m, turned(from(o, a, side * HALF.long, b, 0, falls), yaw, met ? u * 3 * side : 0), [0.1, 0.09, HALF.wide], gold)
   }
   const flat = (p: V3, q: V3, r: V3, c: RGB): void => tri(m, p, q, r, [0, 1, 0], c, STUFF.flat)
