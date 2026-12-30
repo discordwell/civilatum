@@ -4,6 +4,7 @@ import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
 import { room, ROOM } from '../ride/careye'
 import { STUFF, type Block, type Copies, type Quat, type State, type World } from '../types'
+import { fleshed } from '../cast/craft/flesh'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
 import { MOST_PLACES } from './light'
@@ -87,13 +88,23 @@ export function copies(gl: GL, list: readonly Copies[]) {
 
   function* load(): Generator<void> {
     let from = 0
+    const one = new Sink()
+    const add = (s: Sink): void => {
+      mesh.room(s.n / FLOATS)
+      mesh.data.set(s.data.subarray(0, s.n), mesh.n)
+      mesh.n += s.n
+    }
     const run = (draw: () => void): [number, number] => {
       const first = mesh.n / FLOATS
       draw()
       return [first, mesh.n / FLOATS - first]
     }
     for (const { prop, at, n, place } of list) {
-      const near = run(() => prop.draw(mesh))
+      const near = run(() => {
+        one.clear()
+        prop.draw(one)
+        add(fleshed(one, 2))
+      })
       let [reach, low, high] = [0, Infinity, -Infinity]
       for (let i = near[0] * FLOATS; i < mesh.n; i += FLOATS) {
         const [x, y, z] = [mesh.data[i]!, mesh.data[i + 1]!, mesh.data[i + 2]!]
@@ -106,9 +117,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
       const far = run(() => {
         const s = new Distant()
         ;(prop.far ?? prop.draw)(s)
-        mesh.room(s.n / FLOATS)
-        mesh.data.set(s.data.subarray(0, s.n), mesh.n)
-        mesh.n += s.n
+        add(fleshed(s, 0))
       })
       for (let i = 0; i < n; i++) {
         const f = (from + i) * 16

@@ -28,7 +28,7 @@ export const acts = {
     'tada',    // Both paws up, over his shoulder to you.
     'where',   // Left, right, you.
     'flee',    // It is right behind him: over his shoulder, and to whoever looks, again and again.
-    'sit',     // Beside Grandma. Takes eighteen ticks to get up.
+    'sit',     // Beside Grandma, and at the long table: there he looks at act.at, and with what 'chews' has his mouth full. Takes eighteen ticks to get up.
   ],
   'At the wheel': [
     'nothing', // Goes on steering, looks down, looks at you.
@@ -179,10 +179,15 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       return { roll: -0.2, yaw: eye * 0.3 * (1 - back) + 0.5 * side * back, turn: eye * 0.6 * (1 - back) + 1.25 * side * back, nod: pitch * (1 - back), wide: 1, shut: 0, mouth: 0.85, ears: -1, cheeks: 0, dizzy: 0,
         hands: [[0.5 + 0.3 * fast, 0.85 + 0.3 * wave, -1.05], [0.5 - 0.3 * fast, 0.85 - 0.3 * wave, 1.05]], lift: 0.5, wag: 1 }
     }
-    case 'sit':
+    case 'sit': {
+      // He turns to `at`, if he is told where to look; and what he is given he chews.
+      const [x, , z] = a.at ? relative(foot, a.at) : [1, 0, 0]
+      const to = clamp(Math.atan2(-z, x), -2.2, 2.2), chews = a.what === 'chews' ? 1 : 0
       return { ...free, up: 0.48 + 0.02 * wave, feet: [[0.25 + 0.16 * wave, -0.34, -0.97],
-        [0.25 - 0.16 * wave, -0.34, 0.97]], toes: [-0.41, -0.41], hands: pair(0.36, -0.21, 0.59),
+        [0.25 - 0.16 * wave, -0.34, 0.97]], toes: [-0.41, -0.41], hands: chews ? pair(0.62, 0.42, 0.2) : pair(0.36, -0.21, 0.59),
+        yaw: to * 0.4, turn: to * 0.6, cheeks: chews * (1.1 + 0.3 * fast), shut: chews * 0.6,
         lift: -0.37, curl: 0.62, nod: 0.16, wag: 0.12 }
+    }
     case 'nothing': {
       const down = between(t, 0.25, 0.75, 0.16), us = ease((t - 0.56) / 0.17)
       const steer = (s.ride.kind === 'car' ? s.ride.steer : 0) * 0.32 + wave * 0.12

@@ -1,5 +1,6 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { ox } from '../../cast'
+import { lives } from '../../cast/craft/alive'
 import { say, throwHim } from '../../ride'
 import type { Actor, Body, Site, V3 } from '../../types'
 import { along } from './road'
@@ -42,8 +43,8 @@ export function lazy(site: Site): void {
       m.look = -m.look || 0.9
       say(s, 'moo', 1, o, 0.4, 'ox')
     },
-    draw(m, sink, _s, shot) {
-      ox(sink, f, { graze: 0, chew: Math.sin(m.chew * 5) * 0.5 + 0.5, toss: Math.sin(m.toss * Math.PI), look: m.look, refuse: 1, far: Number(Math.hypot(x - shot.at[0], z - shot.at[2]) > 60) })
+    draw(m, sink, s) {
+      ox(sink, f, { graze: 0, chew: Math.sin(m.chew * 5) * 0.5 + 0.5, toss: Math.sin(m.toss * Math.PI), look: m.look, refuse: 1, live: lives(s, m, 30) })
     },
   }
   site.actor(me)
