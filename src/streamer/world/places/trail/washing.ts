@@ -24,7 +24,7 @@ export function washing(site: Site, u: number, v: number): void {
   for (const k of [0, LONG]) {
     const o = atIn(f, [k, 1.5, 0])
     // The pencil stands on its point.
-    site.draw((s) => put(s, part('pencil', (q) => smalls.pencil!.draw(q)), turned(o, p.yaw, 0, Math.PI / 2 + (k ? 0.05 : -0.04))), { seen: 160 })
+    site.draw((s) => put(s, part('pencil far', (q) => smalls.pencil!.far!(q)), turned(o, p.yaw, 0, Math.PI / 2 + (k ? 0.05 : -0.04))), { seen: 160 })
   }
   const actor: Actor<0> = {
     id: 'trail.washing', at: atIn(f, [LONG / 2, 1.5, 0]), wakes: 30, seen: 120,

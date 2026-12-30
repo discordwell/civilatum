@@ -11,7 +11,7 @@ interface Cam { tick: number; yaw: number; o: V3; aim: V3 }
 const cams = new WeakMap<State, Cam>()
 
 /** How far from the middle of the street a shed's lane is, and how far an eye may go to a side in it, and in the open street. */
-const LANE = 5.1, IN = 1.7, NORTH = 7.4, SOUTH = -6.2
+const LANE = 5.1, IN = 0.6, NORTH = 7.4, SOUTH = -6.2
 const END = SHED.long + 0.9
 /** From so far before the middle of the sheds to so far behind it: there the fort's gate stands. */
 const FROM = -13, TO = 12.5

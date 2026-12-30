@@ -20,16 +20,26 @@ const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = STUFF.mat
 
 // ---- the gate, the sheds, the porch
 
+/** A trunk with its bark off and cracks along it, sharpened: where the axe has been, the wood is lighter. */
+function log(s: Sink, f: Frame, high: number, foot: number, top: number, c: RGB, seed: number): void {
+  const fresh = hex(0xf0c890), n = 11
+  lathe(s, f, [[0, foot * 1.05, tinted(c, 0.72)], [0.9, foot, tinted(c, 0.9)], [2.2, foot * 0.97, c], [high * 0.62, (foot + top) / 2 + 0.02, c], [high, top, fresh], [high + 0.86, 0.05, fresh], [high + 0.9, 0.02]], c, n)
+  for (let i = 0; i < 6; i++) {
+    const a = seed * 1.7 + i * 1.15, y = high * (0.14 + ((i * 7 + seed * 3 + 20) % 9) * 0.085), long = 0.45 + ((i * 5 + 3) % 4) * 0.28
+    const r = foot + (top - foot) * (y / high)
+    box(s, at(at(f, [0, y, 0], a), [r * 0.965, 0, 0]), [0.012, long, 0.022], tinted(c, 0.55))
+  }
+}
 /** FORT SUNDOWN. The fort is this gate. 10 m wide, 11 m high; one goes through it along x. `wings`: how many posts its wall has on the left and on the right. */
 export function gate(s: Sink, f: Frame = WORLD, wings: readonly [number, number] = [4, 4]): void {
   for (const side of sides) {
-    lathe(s, at(f, [0, -0.5, side * 5]), [[0, 0.62], [10.4, 0.5], [11.3, 0.04]], raw, 8, WOOD)
+    log(s, at(f, [0, -0.5, side * 5]), 10.4, 0.62, 0.5, raw, side)
     for (const y of [1.1, 5.2, 8.6]) lathe(s, at(f, [0, y, side * 5]), [[0, 0.62], [0.3, 0.61]], red, 8)
     // Shorter ones beside it, that is the wall. They stand aslant, and lead whoever comes along it through the gate.
     const n = wings[side < 0 ? 0 : 1]
     for (let i = 1; i <= n; i++) {
       const high = 5.6 - (3.4 * i) / n
-      lathe(s, at(f, [i * 0.8, -0.5, side * (5 + i * 0.42)]), [[0, 0.5], [high, 0.46], [high + 0.9, 0.03]], tinted(raw, 0.9 + (i % 2) * 0.1), 7, WOOD)
+      log(s, at(f, [i * 0.8, -0.5, side * (5 + i * 0.42)]), high, 0.5, 0.46, tinted(raw, 0.86 + ((i * 3) % 4) * 0.07), i * side)
     }
   }
   beam(s, f, [0, 9.2, -5.6], [0, 9.2, 5.6], 0.34, raw)

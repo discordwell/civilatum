@@ -48,7 +48,7 @@ const hue = (h: number): RGB => {
 interface FanMe { turn: number; fast: number; now: number }
 export function windWheel(site: Site, x: number, z: number, yaw: number): void {
   const y = site.land(x, z), f = turned([x, y, z], yaw), top = at(f, [0, HIGH + R + 0.1, 0])
-  const pencil = part('pencil', (q) => smalls.pencil!.draw(q))
+  const pencil = part('pencil far', (q) => smalls.pencil!.far!(q))
   site.draw((s) => {
     // Two storeys of four, leaning in; matches across; and a rubber band where they meet.
     for (const [low, foot, tight] of [[0, FOOT, 0.72], [2.86, 0.72, 0.42]] as const) for (const a of sides) for (const b of sides) {

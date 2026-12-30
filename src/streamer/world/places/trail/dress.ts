@@ -1,15 +1,17 @@
-import { add, cross, dice, hex, Sink, turned, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, cross, dice, hex, turned, unit, type Sink, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { block, sides } from '../../../roll/props/kit'
 import { heap, type Lying } from '../../isle/bits'
 import { smalls } from '../../things/small'
-import { STUFF, type Site } from '../../types'
+import { STUFF, type Prop, type Site } from '../../types'
 import { at, tinted } from './bake'
 import { down } from './ground'
 import { barrel } from './river'
 
 // What a street has on it when somebody has lived there: ruts, hooves, straw, and what people leave standing.
 
-const mud = hex(0x9a6238), dry = hex(0xe7ad72), damp = hex(0x7a4b2f), straw = [0xffd467, 0xf2b545, 0xffe08a].map(hex)
+const edgeOf = hex(0xd9975b), mud = hex(0xc58450), damp = hex(0xad7044), straw = [0xffd467, 0xf2b545, 0xffe08a].map(hex)
+
+const plainly = new Map<string, Prop>()
 
 /** Something flat on the ground: its corners round a middle, a hair above the land. */
 type Lay = (x: number, z: number, up?: number) => V3
@@ -24,7 +26,7 @@ function blot(s: Sink, on: Lay, x: number, z: number, r: number, c: RGB, seed: n
   s.room(n * 3)
   for (let i = 0; i < n; i++) for (const p of [mid, P(i + 1), P(i)]) s.corner(p[0], p[1], p[2], 0, 1, 0, c, STUFF.dirt)
 }
-/** A rut: `wide` across, along points of the street; its edge is pressed up on both sides. */
+/** A rut: `wide` across, along points of the street. */
 function rut(s: Sink, on: Lay, line: readonly (readonly [u: number, v: number])[], wide: number, seed: number): void {
   const all: { x: number; z: number; yaw: number; w: number }[] = []
   for (let i = 1; i < line.length; i++) for (let k = 0; k < 10; k++) {
@@ -33,16 +35,13 @@ function rut(s: Sink, on: Lay, line: readonly (readonly [u: number, v: number])[
     all.push({ ...p, w: wide * (0.7 + 0.5 * dice(seed * 3 + i * 10 + k)) * (k + i === 1 ? 0.1 : 1) })
   }
   const edge = (i: number, k: number, up: number): V3 => { const p = all[i]!, n = Math.sin(p.yaw), c = Math.cos(p.yaw); return on(p.x + n * p.w * k, p.z + c * p.w * k, up) }
-  for (let i = 1; i < all.length; i++) {
-    // Now and then it runs out, where the ground was hard.
-    if (dice(seed * 5 + Math.floor(i / 4)) > 0.86) continue
-    s.quad(edge(i - 1, -1, 0.02), edge(i - 1, 1, 0.02), edge(i, 1, 0.02), edge(i, -1, 0.02), [0, 1, 0], i % 3 ? mud : tinted(mud, 0.9), STUFF.dirt)
-    for (const k of sides) s.quad(edge(i - 1, k, 0.02), edge(i - 1, k * 1.7, 0.012), edge(i, k * 1.7, 0.012), edge(i, k, 0.02), unit([Math.sin(all[i]!.yaw) * -k * 0.5, 1, Math.cos(all[i]!.yaw) * -k * 0.5]), dry, STUFF.dirt)
-  }
+  // Where the ground is hard it is only a mark, where it is soft a groove.
+  for (let i = 1; i < all.length; i++) for (const [k, up, c] of [[1.5, 0.014, edgeOf], [0.8, 0.022, mud]] as const)
+    s.quad(edge(i - 1, -k, up), edge(i - 1, k, up), edge(i, k, up), edge(i, -k, up), [0, 1, 0], tinted(c, 0.96 + dice(seed + i * 0.5) * 0.07), STUFF.dirt)
 }
 /** Half a moon, as an ox leaves it, two halves to a foot. */
 function hoof(s: Sink, on: Lay, x: number, z: number, yaw: number, seed: number): void {
-  for (const k of sides) blot(s, on, x + Math.sin(yaw) * k * 0.13, z + Math.cos(yaw) * k * 0.13, 0.12, damp, seed + k, 1.7, yaw + k * 0.16, 7, 0.024)
+  for (const k of sides) blot(s, on, x + Math.sin(yaw) * k * 0.11, z + Math.cos(yaw) * k * 0.11, 0.095, damp, seed + k, 1.7, yaw + k * 0.16, 7, 0.024)
 }
 
 export function* dress(site: Site): Generator<void, void, void> {
@@ -50,11 +49,12 @@ export function* dress(site: Site): Generator<void, void, void> {
   site.draw((s) => {
     // The wagons came in by the folder and went out by both sheds.
     for (const side of [-1.15, 1.15]) {
-      rut(s, on, [[2, 1.2 + side], [12, 2 + side], [22, 0.5 + side], [30, -3.8 + side], [35, -5.1 + side]], 0.17, side + 3)
-      rut(s, on, [[4, -1 + side], [14, 0.4 + side], [25, 2.6 + side], [35, 5.1 + side]], 0.15, side + 9)
-      rut(s, on, [[9, 7 + side * 0.9], [15, 4.6 + side * 0.9], [23, 3.4 + side * 0.9]], 0.12, side + 17)
+      rut(s, on, [[2, 1.2 + side], [12, 2 + side], [22, 0.5 + side], [30, -3.8 + side], [35, -5.1 + side]], 0.2, side + 3)
+      rut(s, on, [[4, -1 + side], [14, 0.4 + side], [25, 2.6 + side], [35, 5.1 + side]], 0.17, side + 9)
+      rut(s, on, [[9, 7 + side * 0.9], [15, 4.6 + side * 0.9], [23, 3.4 + side * 0.9]], 0.14, side + 17)
     }
     for (let i = 0; i < 46; i++) {
+      if (dice(i * 1.7) > 0.72) continue
       const p = down(3 + i * 0.7, -1.2 + Math.sin(i * 0.35) * 1.4 + (i % 2) * 0.62 + dice(i) * 0.2)
       hoof(s, on, p.x, p.z, p.yaw, i)
     }
@@ -74,17 +74,19 @@ export function* dress(site: Site): Generator<void, void, void> {
   }, { flat: true, seen: 70 })
 
   yield
+  /** What stands about for ever and is not looked at from near is as plain as it may be. */
+  const plain = (name: string): Prop => plainly.get(name) ?? (plainly.set(name, { ...smalls[name]!, id: `plain ${name}`, draw: smalls[name]!.far! }), plainly.get(name)!)
   // A rail to tie an ox to: a pencil on two batteries.
   const rail = (u: number, v: number): void => {
     const p = down(u, v), y = site.land(p.x, p.z), [c, n] = [Math.cos(p.yaw), -Math.sin(p.yaw)]
-    for (const k of [-1.15, 1.1]) site.put(smalls.battery!, p.x + c * k, p.z + n * k, { yaw: k })
-    site.put(smalls.pencil!, p.x, p.z, { yaw: p.yaw + 0.03, y: y + 0.83, abs: true })
+    for (const k of [-1.15, 1.1]) site.put(plain('battery'), p.x + c * k, p.z + n * k, { yaw: k })
+    site.put(plain('pencil'), p.x, p.z, { yaw: p.yaw + 0.03, y: y + 0.83, abs: true })
   }
   rail(18.6, 6.1)
   rail(9.4, -8.4)
   // Rain, for days when there is some; and a drink that has bees in it.
   const cans: readonly (readonly [string, number, number, number])[] = [['can', 24.4, 8.5, 2.2], ['crushedCan', 32.9, -8.7, 0.7]]
-  for (const [name, u, v, yaw] of cans) { const p = down(u, v); site.put(smalls[name]!, p.x, p.z, { yaw }) }
+  for (const [name, u, v, yaw] of cans) { const p = down(u, v); site.put(plain(name), p.x, p.z, { yaw }) }
   // Barrels by the porch and before the bank, and a crate nobody has come for.
   site.draw((s) => {
     for (const [u, v] of [[33.6, 9.2], [34.4, 10.6], [1.9, 8.8]] as const) { const p = down(u, v); barrel(s, turned([p.x, site.land(p.x, p.z), p.z], u)) }

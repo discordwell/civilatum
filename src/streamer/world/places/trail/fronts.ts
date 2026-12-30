@@ -19,8 +19,12 @@ const lamplit: RGB = [1.5, 0.92, 0.36]
 /** Seven tenths of a thing's edges are worn round. */
 const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = PAINTED, bevel = 0.045): void => block(s, at(f, o), r, c, bevel, stuff)
 const beam = (s: Sink, f: Frame, a: V3, b: V3, r: number, c: RGB): void => line(s, f, a, b, r, c, 5)
-/** The head of a nail, on a face that looks along +x. */
-const nail = (s: Sink, f: Frame, x: number, y: number, z: number): void => lathe(s, at(f, [x - 0.01, y, z], 0, 0, -Math.PI / 2), [[0, 0.055], [0.022, 0.05], [0.034, 0.02]], rust, 6, STUFF.metal, 'top')
+/** The head of a nail, on a face that looks along +x: five corners do. */
+function nail(s: Sink, f: Frame, x: number, y: number, z: number): void {
+  const P = (i: number): V3 => atIn(f, [x + 0.012, y + Math.sin(i * 1.2566) * 0.055, z + Math.cos(i * 1.2566) * 0.055])
+  s.room(9)
+  for (let i = 1; i < 4; i++) for (const p of [P(0), P(i), P(i + 1)]) s.corner(p[0], p[1], p[2], f.x[0], f.x[1], f.x[2], rust, STUFF.metal)
+}
 /** A flake where the paint is gone: what it was before. */
 function flake(s: Sink, f: Frame, x: number, y: number, z: number, long: number, high: number, n: number): void {
   const ring: P2[] = Array.from({ length: 7 }, (_, i) => {
@@ -145,7 +149,7 @@ function bank(s: Sink, f: Frame = WORLD): void {
   // Four columns a bank has to have: rolls that something was wound on. One has a dent.
   for (const side of sides) for (const z of [2.25, 3.55]) {
     const g = at(f, [0.42, 0, side * z], z)
-    lathe(s, g, [[0, 0.46], [0.24, 0.46], [0.3, 0.3], [5.45, 0.27], [5.5, 0.4], [5.8, 0.46]], pale, 14, STUFF.card)
+    lathe(s, g, [[0, 0.46], [0.24, 0.46], [0.3, 0.3], [5.45, 0.27], [5.5, 0.4], [5.8, 0.46]], pale, 11, STUFF.card, 'none')
     // Its seam goes round it.
     for (let i = 0; i < 4; i++) slab(s, at(g, [0, 1 + i * 1.25, 0], i * 0.4, 0, 0.4), [0.29, 0, 0], [0.012, 0.05, 0.2], tinted(pale, 0.7), STUFF.card, 0.004)
   }
@@ -192,13 +196,13 @@ function saloon(s: Sink, f: Frame = WORLD): void {
   const wall = hex(0xe39a38), trim = canvas
   boards(s, f, 0, 7.7, -4, 4, wall, 70)
   // The top is one big round.
-  const arc = (k: number, n = 24): P2[] => Array.from({ length: n + 1 }, (_, i) => [Math.cos((i / n) * Math.PI) * 3.92 * k, Math.sin((i / n) * Math.PI) * 1.75 * k])
+  const arc = (k: number, n = 18): P2[] => Array.from({ length: n + 1 }, (_, i) => [Math.cos((i / n) * Math.PI) * 3.92 * k, Math.sin((i / n) * Math.PI) * 1.75 * k])
   cutout(s, at(f, [0, 7.7, 0]), arc(1), { thick: 0.36, front: wall, back: raw, edge: raw, bevel: 0.05 })
-  tube(s, along(arc(1).map(([a, b]) => atIn(f, [0.06, 7.7 + b, -a])), () => 0.21, f.x), { c: trim, segs: 8 })
+  tube(s, along(arc(1).map(([a, b]) => atIn(f, [0.06, 7.7 + b, -a])), () => 0.21, f.x), { c: trim, segs: 6 })
   slab(s, f, [0.14, 7.7, 0], [0.36, 0.15, 4.14], trim)
   words(s, faceOf(f, [0.24, 8.45, 0]), 'SALOON', { high: 1, colour: hex(0x5a1d22), wide: 5.2 })
   // Bulbs round the name, as in a big town. Two are out.
-  for (let i = 1; i < 14; i++) { const [a, b] = arc(0.86, 14)[i]!; puff(s, at(f, [0.24, 7.7 + b, -a]), [0.09, 0.09, 0.09], i === 4 || i === 11 ? hex(0x8a7a6a) : [2.1, 1.5, 0.75], 7, i === 4 || i === 11 ? STUFF.gloss : STUFF.glow) }
+  for (let i = 1; i < 14; i++) { const [a, b] = arc(0.86, 14)[i]!; puff(s, at(f, [0.24, 7.7 + b, -a]), [0.09, 0.09, 0.09], i === 4 || i === 11 ? hex(0x8a7a6a) : [2.1, 1.5, 0.75], 5, i === 4 || i === 11 ? STUFF.gloss : STUFF.glow) }
   // A striped roof of cloth on four posts. It hangs through between them, and its edge is cut in rounds.
   const n = 8, wide = 8.2 / n
   for (let i = 0; i < n; i++) {
@@ -213,7 +217,7 @@ function saloon(s: Sink, f: Frame = WORLD): void {
     cutout(s, { ...f, o: g }, edge, { thick: 0.03, front: c, edge: c, stuff: STUFF.cloth })
   }
   for (const z of [-3.8, -1.75, 1.75, 3.8]) {
-    lathe(s, at(f, [2.35, 0, z]), [[0, 0.19], [0.3, 0.19], [0.36, 0.12], [1.9, 0.1], [2, 0.15], [2.1, 0.1], [5.1, 0.1], [5.2, 0.16], [5.36, 0.16]], trim, 9)
+    lathe(s, at(f, [2.35, 0, z]), [[0, 0.19], [0.3, 0.19], [0.36, 0.12], [2, 0.15], [2.1, 0.1], [5.15, 0.1], [5.25, 0.16], [5.36, 0.16]], trim, 7, 0, 'none')
     beam(s, f, [2.35, 4.6, z], [2.35, 5.25, z + (z > 0 ? -0.55 : 0.55)], 0.06, trim)
   }
   // Two little doors that swing, over the light of the room.
@@ -254,7 +258,6 @@ export function walk(s: Sink, f: Frame, wide = 4, seed = 1): void {
     const k = seed * 9 + i, long = WALK.out / 2 + (dice(k) - 0.5) * 0.12
     const g = at(f, [WALK.out / 2 + 0.2 + (dice(k + 2) - 0.5) * 0.06, WALK.high / 2 - 0.1 - dice(k + 3) * 0.02, -wide + (i + 0.5) * (wide * 2 / n)], (dice(k + 4) - 0.5) * 0.015)
     block(s, g, [long, WALK.high / 2 + 0.1, wide / n - 0.018], tinted(mix3(honey, bare, 0.45), 0.84 + dice(k + 5) * 0.26), 0.05, PAINTED)
-    for (const side of sides) lathe(s, at(g, [side * (long - 0.18), WALK.high / 2 + 0.1, 0]), [[0, 0.05], [0.02, 0.045]], rust, 6, STUFF.metal, 'top')
   }
 }
 /** A strut, one metre long along +x from its hinge. It is stretched to its length. */

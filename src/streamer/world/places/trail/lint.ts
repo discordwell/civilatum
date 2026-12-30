@@ -21,7 +21,7 @@ const BUNNY: Prop = {
       const x: V3 = [Math.cos(a), 0, Math.sin(a)], y: V3 = [-Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]
       const from = dice(i + 0.8) * 6.28, long = 2.6 + dice(i + 0.9) * 2.4
       const all = Array.from({ length: 9 }, (_, k): V3 => { const t = from + (k / 8) * long, w = r * (1 + 0.1 * Math.sin(k * 2.1 + i)); return [0, 1, 2].map((q) => (x[q]! * Math.cos(t) + y[q]! * Math.sin(t)) * w) as unknown as V3 })
-      tube(s, along(all, () => 0.012 + dice(i + 0.2) * 0.012, [0.3, 1, 0.2]), { c: lint[i % 4]!, segs: 3 })
+      tube(s, along(all, () => 0.008 + dice(i + 0.2) * 0.01, [0.3, 1, 0.2]), { c: lint[i % 4]!, segs: 3 })
     }
     body(s, 12)
     put(s, part('clip', (q) => smalls.paperClip!.draw(q)), at(WORLD, [0.1, R * 0.86, 0.12], 0.8, 0.5, 0.3))

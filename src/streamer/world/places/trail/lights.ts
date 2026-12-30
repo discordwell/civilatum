@@ -37,8 +37,8 @@ export function fairyLights(site: Site, houses: Readonly<Record<House | 'hats' |
           const y = a[1] + (b[1] - a[1]) * u - deep * 4 * u * (1 - u)
           return [a[0] + (b[0] - a[0]) * u + swing, Math.max(low, y), a[2] + (b[2] - a[2]) * u + swing * 0.6]
         }
-        const m = near ? 12 : 6
-        tube(sink, along(Array.from({ length: m + 1 }, (_, i) => P(i / m)), () => 0.03, [0, 1, 0]), { c: wire, segs: 4 })
+        const m = near ? 10 : 5
+        tube(sink, along(Array.from({ length: m + 1 }, (_, i) => P(i / m)), () => 0.03, [0, 1, 0]), { c: wire, segs: 3 })
         for (let i = 0; i < n; i++, k++) {
           const o = P((i + 0.7) / (n + 0.4)), bad = k === 9
           const on = since > k * 1.6 && !(bad && dice(Math.floor(s.tick / 5)) > 0.45)
@@ -51,7 +51,7 @@ export function fairyLights(site: Site, houses: Readonly<Record<House | 'hats' |
 }
 /** Two and a half centimetres long, as they are: 0.4 of ours. */
 function bulb(s: Sink, f: Frame, c: RGB, on: boolean, near: boolean): void {
-  const n = near ? 8 : 5
-  if (near) lathe(s, at(f, [0, -0.13, 0]), [[0, 0.07], [0.14, 0.055]], socket, 6)
-  lathe(s, { ...f, o: add(f.o, [0, -0.44, 0]) }, [[0, 0.02], [0.1, 0.075], [0.21, 0.1], [0.31, 0.06]], c, n, on ? STUFF.glow : STUFF.gloss)
+  const n = near ? 6 : 4
+  if (near) lathe(s, at(f, [0, -0.13, 0]), [[0, 0.07], [0.14, 0.055]], socket, 5, 0, 'none')
+  lathe(s, { ...f, o: add(f.o, [0, -0.44, 0]) }, [[0, 0.02], [0.1, 0.075], [0.21, 0.1], [0.31, 0.06]], c, n, on ? STUFF.glow : STUFF.gloss, 'none')
 }

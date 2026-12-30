@@ -57,6 +57,7 @@ export function* town(site: Site): Generator<void, void, void> {
   still((s) => porch(s, porchF), (s) => porchSolid(s, porchF))
   // Out of a shed the eye comes behind him, and not through its side.
   for (const { x, z } of [spotOf('hats'), spotOf('pianos')]) narrow({ x, z, yaw: along, wide: 2 * SHED.wide, long: 2 * SHED.long, low: 4.3 })
+  narrow({ x: g.o[0], z: g.o[2], yaw: spotOf('gate').yaw + Math.PI, wide: 8, long: 1.6, low: 5.4 })
   // Whoever comes in without looking is led round the porch, into the shed with the hats.
   const [from, to, n] = [LEAD.from, LEAD.to, 4]
   const fence = (k: number): Frame => at(porchF, [from[0] + (to[0] - from[0]) * k, 0, from[1] + (to[1] - from[1]) * k], Math.atan2(from[1] - to[1], to[0] - from[0]))
