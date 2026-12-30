@@ -1,4 +1,4 @@
-import { clamp, cross, hex, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, cross, dot, hex, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { FLOORS, heightAt } from '../../solid'
 import { STUFF, type Shot, type State, type World } from '../../types'
 import { flap, folderGate } from '../folder'
@@ -73,11 +73,12 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
     // It has come at full speed, and is stuck in it: its point looks out on this side.
     stuck = !!shut && !open
     if (stuck && k > 0.2) {
-      const far = hit ? 3.7 - 0.5 * clamp((hit - 1.4) / 0.5) + 0.12 * Math.sin(hit * 31) * Math.exp(-hit * 2) : -26 + 29.7 * clamp((k - 0.2) / (FOLDS.hits - 0.2)) ** 2
-      // Its face to whoever looks.
-      const roll = -0.95 + (hit ? 0.35 * Math.sin(hit * 24) * Math.exp(-hit * 2.2) + (hit > 1.3 ? 0.12 * Math.sin(hit * 40) : 0) : 0)
-      const [c, n] = [Math.cos(roll), Math.sin(roll)], face: V3 = [f.y[0] * c + f.z[0] * n, f.y[1] * c + f.z[1] * n, f.y[2] * c + f.z[2] * n]
-      arrowIn(sink, { o: [at[0] + f.x[0] * (far - 0.95), at[1] + 3.5, at[2] + f.x[2] * (far - 0.95)], x: face, y: f.x, z: cross(face, f.x) }, { press: 0 })
+      // Askew, so that one sees its face and not its edge; most of it is still behind the flap.
+      const far = hit ? 2.5 - 0.5 * clamp((hit - 1.4) / 0.4) + 0.16 * Math.sin(hit * 31) * Math.exp(-hit * 2) : -26 + 28.5 * clamp((k - 0.2) / (FOLDS.hits - 0.2)) ** 2
+      const wag = hit ? 0.2 * Math.sin(hit * 24) * Math.exp(-hit * 2.2) + (hit > 1.3 ? 0.07 * Math.sin(hit * 40) : 0) : 0
+      const y = unit(add(add(mul(f.x, 0.62), f.z, -0.55 + wag), f.y, -0.3 + wag)), tip = add(add(add(at, f.x, far - 0.95), f.z, -0.9), f.y, 2.7)
+      const eye = sub(shot.at, tip), face = unit(add(eye, y, -dot(eye, y)))
+      arrowIn(sink, { o: tip, x: face, y, z: cross(face, y) }, { press: 0 })
     }
   }
   if (me.menu) drawMenu(sink, s, me.menu)
