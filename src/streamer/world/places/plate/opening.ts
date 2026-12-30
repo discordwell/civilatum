@@ -25,8 +25,6 @@ export interface Opening {
 const DROPS = 26
 /** Seconds: the glide behind him; who waits so long sees BIG go by itself; the look round at the folder. */
 const GLIDE = 1.35, IDLE = 12, WIDE = 2.4, KEYS = 14
-/** Metres by which the eye looks higher than it would, at the mountain. */
-const UP = 2
 
 const stand: Stand = { at: [AT.x, TOP, AT.z], look: NORTH + Math.PI }
 
@@ -62,7 +60,7 @@ export function step(o: Opening, s: State, input: Input): void {
     bring(s, t, stand, [AT.x + 6, TOP, AT.z], [0, 0, 1], 6, (k) => !!ROW[k].up)
     t.self = true
   }
-  // The eye is thirteen metres behind him: it has to be through the folder too.
+  // The eye is eight metres behind him: it has to be through the folder too.
   if (!o.out && o.woke && s.ride.at[2] < 165 && s.ride.at[2] > 120 && Math.abs(s.ride.at[0]) < 14) o.out = s.tick
   if (o.beta !== null && t?.hit && !t.self) {
     o.betaV += (0.3 + Math.sin(o.beta) * 5) / 60
@@ -93,16 +91,11 @@ export function eye(o: Opening, s: State, own: Eye, shape: number): Eye | null {
     }
     return { at: mix3(a.at, own.at, k), aim: mix3(far(a), far(own), k), up: own.up, wide: a.wide + (own.wide - a.wide) * k }
   }
-  // On his first way over the plate the mountain stays in the picture, up to the light on its top.
-  if (!o.out && s.ride.at[2] > 172) {
-    const k = ease(clamp(u - 1)) * ease(clamp((s.ride.at[2] - 172) / 16)) * ease(clamp(Math.sin(s.ride.yaw) * 1.6 - 0.2))
-    return { ...own, aim: add(own.aim, [0, 1, 0], UP * k) }
-  }
   // Through the folder, and there it all lies.
   const t = o.out ? (s.tick - o.out) / 60 : -1
   if (t < 0 || t > WIDE + 1.2) return null
   const k = ease(clamp(t / 0.7)) * (1 - ease(clamp((t - WIDE) / 1.2)))
-  return { at: add(own.at, [0, 1, 0], 3 * k), aim: add(own.aim, [0, 1, 0], 2.2 * k), up: own.up, wide: own.wide + (1.05 - own.wide) * k }
+  return { at: add(own.at, [0, 1, 0], 3 * k), aim: add(own.aim, [0, 1, 0], 1 * k), up: own.up, wide: own.wide + (1.05 - own.wide) * k }
 }
 
 let part: Sink | null = null
