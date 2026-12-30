@@ -11,8 +11,8 @@ import { next, pm, puff, rut, throwPiece, type Fx } from './memory'
 const clamp = (x: number, lo = 0, hi = 1): number => (x < lo ? lo : x > hi ? hi : x)
 const add = (a: V3, b: V3, k: number): [number, number, number] => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 const WHITE: RGB = [1, 1, 1]
-/** What a rut leaves of the light: in earth and sand, in grass, and where rubbed cheese has gone over something hard. */
-const PRESSED: RGB = [0.62, 0.55, 0.52], BENT: RGB = [0.62, 0.72, 0.5], SMEAR: RGB = [0.36, 0.31, 0.36]
+/** What a rut leaves of the light: in earth, sand and torn grass, and where rubbed cheese has gone over something hard. */
+const PRESSED: RGB = [0.62, 0.55, 0.52], SMEAR: RGB = [0.36, 0.31, 0.36]
 /** Half the width of what it presses down. */
 const HALF = 0.36
 /** Metres from one point of the rut to the next. */
@@ -140,8 +140,8 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
 
 /** What stays behind him on the ground: a rut in what is soft, a dark smear where he has slipped over what is hard. */
 function tread(fx: Fx, s: State, r: Wheel, f: Foot, skid: number): void {
-  const soft = f.floor.track > 0
-  const deep = soft ? Math.min(1, f.floor.track * (0.8 + 0.5 * clamp(Math.abs(r.v) / 9)) + skid * 0.45) : clamp((skid - 0.22) * 0.9)
+  const soft = f.floor.track > 0 || ['blade', 'grain'].includes(f.floor.bit)
+  const deep = soft ? Math.min(1, f.floor.track * (0.8 + 0.5 * clamp(Math.abs(r.v) / 9)) + clamp(skid - 0.15) * 0.6) : clamp((skid - 0.22) * 0.9)
   const last = fx.ruts.at(-1)
   if (deep <= 0.02 && !(last && !last.cut && s.tick - last.tick < 3)) return
   const far = last ? Math.hypot(last.at[0] - r.at[0], last.at[2] - r.at[2]) : Infinity
@@ -149,7 +149,7 @@ function tread(fx: Fx, s: State, r: Wheel, f: Foot, skid: number): void {
   const lean = clamp(Math.abs(r.lean) / 0.9)
   // Leaning it stands on one edge of itself.
   const half = HALF * (1 - 0.55 * lean)
-  rut(fx, { tick: s.tick, at: add(add(r.at, f.right, Math.sin(r.lean) * 0.3), f.up, 0.012), side: mul(f.right, half), deep, tint: !soft ? SMEAR : f.floor.bit === 'blade' ? BENT : PRESSED, stays: f.floor.stays, cut: far > 1.6 })
+  rut(fx, { tick: s.tick, at: add(add(r.at, f.right, Math.sin(r.lean) * 0.3), f.up, 0.012), side: mul(f.right, half), deep, tint: !soft ? SMEAR : PRESSED, stays: f.floor.stays, cut: far > 1.6 })
 }
 
 /**

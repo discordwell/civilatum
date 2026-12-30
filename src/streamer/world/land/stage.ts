@@ -12,7 +12,7 @@ import type { Shot, State, Style, V3, World } from '../types'
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 type Draws = (sink: Sink, s: State, shot: Shot) => void
-/** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, paper edge and all. */
+/** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, the line round him and all. */
 export function himself(sink: Sink, w: World, s: State, shot: Shot, style?: Style): void {
   const frames: HeroFrames = {}
   const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)

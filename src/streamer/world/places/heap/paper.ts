@@ -6,6 +6,7 @@ import { BALL, crumpled, flat, meets, onTrack, rolled, trackOf, type Pressed, ty
 import { knocked, ready, summit } from './beetle'
 import { gateOf } from './gate'
 import { bear } from './shape'
+import { bed } from './way/bed'
 
 // Somebody up in the sky throws paper at the basket, and nearly always misses. The mountain is what missed.
 
@@ -113,7 +114,10 @@ const actor: Actor<Thrown> = {
     }
     if (me.pressed) {
       if (flat(me.pressed, s, w, now.o, now.go, (t - (me.pressed.tick - me.ball.tick) * DT) * now.v)) me.pressed = null
-    } else me.pressed = meets(s, now.o, now.go, now.v, THROW)
+      return
+    }
+    const hit = meets(s, now.o, now.go, now.v, THROW)
+    if (hit) me.pressed = { ...hit, bed: bed(w, hit.from, now.go, 0) }
   },
   draw(me, sink: Sink, s) {
     const w = worlds.get(s)

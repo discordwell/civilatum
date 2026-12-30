@@ -1,0 +1,73 @@
+import { add, type V3 } from '../../deadwatch/ending/mesh'
+import type { View } from './eye'
+import type { GL, Pass } from './gpu'
+import { AIR } from './light'
+import { COMMON } from './shade'
+import type { Counted } from './still'
+import { WIND } from './wind'
+
+// Pollen and dust that hang in the light round the eye. Nobody keeps a list: a box of them goes with him, and whichever leaves it on one side comes in on the other.
+
+const MANY = 420, BOX = 26
+
+export const MOTE_VERTEX = `
+${AIR}
+uniform mat4 vp;
+uniform vec3 right, up, mid;
+out vec2 U;
+out vec4 C;
+${COMMON}
+${WIND}
+vec3 roll(float n){ return fract(sin(vec3(n*12.9898,n*78.233,n*37.719))*43758.5453); }
+void main(){
+  float id=float(gl_InstanceID);
+  vec3 r=roll(id+1.), s=roll(id+901.);
+  float t=time*keyWind.w;
+  // It drifts with the wind, and each has a dance of its own.
+  vec3 p=r*${BOX}.+vec3(.55,.0,.35)*t*(.5+s.x)+vec3(sin(t*.7*s.y+r.x*6.),sin(t*.5+r.y*9.)*.7,cos(t*.6*s.z+r.z*6.))*.7;
+  p=mod(p-mid+${BOX / 2}.,${BOX}.)+mid-${BOX / 2}.;
+  vec2 blown=windHere(p.xz);
+  float far=length(p-eye), edge=length((p-mid)/${BOX / 2}.);
+  float lit=0.;
+  vec3 a=(sunNear*vec4(p,1.)).xyz;
+  if(max(max(abs(a.x),abs(a.y)),abs(a.z))<.98) lit=texture(nearShade,a*.5+.5);
+  else { vec3 b=(sunFar*vec4(p,1.)).xyz; lit=texture(wideShade,b*.5+.5); }
+  vec3 way=(p-eye)/max(far,.1);
+  float to=max(dot(way,key),0.);
+  // Big soft ones by the lens, small ones where he is.
+  float size=(.012+.022*s.x*s.x)*(1.+smoothstep(4.,1.2,far)*.8);
+  float seen=lit*(.10+1.5*to*to*to)*smoothstep(.7,1.8,far)*(1.-smoothstep(.75,1.,edge))*(.4+.6*s.z)*(1.-.8*discNight.w)*film.z;
+  // At night some of them are glow-worms.
+  float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
+  C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,vec3(2.2,3.6,.7)*2.,step(.01,worm)),clamp(seen+worm,0.,1.));
+  size*=1.+worm*1.6;
+  U=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;
+  gl_Position=C.a<.01?vec4(2.,2.,2.,1.):vp*vec4(p+(right*U.x+up*U.y)*size*vec3(1.),1.);
+}`
+export const MOTE_FRAGMENT = `
+${AIR}
+in vec2 U;
+in vec4 C;
+out vec4 color;
+${COMMON}
+void main(){
+  float r=dot(U,U), a=C.a*exp(-r*3.2);
+  if(a<.01) discard;
+  color=vec4(packed(C.rgb),a);
+}`
+
+export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted): void {
+  const mid: V3 = add(view.at, view.ahead, BOX * 0.42)
+  gl.uniform3f(p.at('right'), ...view.right)
+  gl.uniform3f(p.at('up'), ...view.up)
+  gl.uniform3f(p.at('mid'), ...mid)
+  gl.bindVertexArray(null)
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+  gl.depthMask(false)
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, MANY)
+  gl.depthMask(true)
+  gl.disable(gl.BLEND)
+  cost.triangles += MANY
+  cost.calls++
+}

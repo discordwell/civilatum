@@ -7,7 +7,7 @@ import { pennant } from '../../../roll/toys'
 import { add, mul, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
 import { cheer } from '../../isle/finds'
-import type { Game, Shot, State } from '../../types'
+import type { Eye, Game, Shot, State, V3 } from '../../types'
 import * as last from './endview'
 import { inShaft } from './end'
 import * as oddly from './oddview'
@@ -17,10 +17,22 @@ import * as painting from './paint'
 import * as rounds from './rounds'
 import { mountain } from '../../places/plate/green'
 import { bubble, toEye } from '../../isle/bubble'
-import { begin, BLOWS, bot, esc, FLAG, input, keep, key, marks, showing, step, type Rules } from './rules'
+import { fit } from '../../ride/lent'
+import { clamp } from '../../ride/tuning'
+import { onTrack } from '../../places/heap/ball'
+import { ROUTE } from '../../places/heap/way/route'
+import { begin, BLOWS, bot, esc, FLAG, FLAG_AT, input, keep, key, marks, showing, step, type Rules } from './rules'
 
 // Big Cheese: the whole island at once. Nobody has to do anything; the button is on top of the mountain in the middle.
 
+/** How far the little flag goes up: so far that it flies over him and is still in the picture with him. */
+const RISES = 0.55
+/** At the goal of the beta he, the flag over him and what stands on the paper behind him are in one picture: from behind him one saw only its pole. */
+function flagEye(s: State, shape: number): Eye {
+  const { go } = onTrack(ROUTE, FLAG_AT), l = Math.hypot(go[0], go[2])
+  const at = (ahead: number, right: number, up: number): V3 => add(s.ride.at, [(go[0] * ahead - go[2] * right) / l, up, (go[2] * ahead + go[0] * right) / l])
+  return { at: at(-12.5, 4.6, 4.4), aim: at(0, 2.6 * clamp((shape - 0.8) / 0.7), 4.3), up: [0, 1, 0], wide: fit(0.86, shape) }
+}
 const lit = (r: Rules): ReturnType<NonNullable<Game['look']>> => {
   const weather = rounds.lightOf(r.level)
   return weather && { weather }
@@ -33,7 +45,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   eye(r, s, w, own, shape = 16 / 9) {
     const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
     // In the pause he looks at whoever has stopped him, before the title too. Else the title first, and from there over to whatever eye it is then.
-    return (r.end ? last.eye(r.end, s) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
+    return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },
   look(r, s) {
     const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
@@ -51,7 +63,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     // Large and in colour, whatever the mountain still is.
     const f = turned(FLAG, BLOWS), k = 2.3
     kept(sink, () => {
-      pennant(sink, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, true, s.tick / 20, Math.min(1, t * 2.4))
+      pennant(sink, { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, true, s.tick / 20, Math.min(RISES, t * 2.4))
       if (r.flag) cheer(sink, s, shot, t / 2.6, r.flag, 6, 60)
     })
   },
