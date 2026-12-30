@@ -122,7 +122,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (px < SPECK) continue
         row.it = it
         // How many pixels one mesh of a net is wide there.
-        const mesh = (it.cell * COARSER[1] * px) / it.reach / 2
+        const mesh = (it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)
         row.level = mesh > FAIR && !slow ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0
         row.seen = sees(see, ...foot, size)
         if (row.seen && !nets[it.n]?.[row.level]) missed.set(`${it.id} ${row.level}`, [it, row.level])

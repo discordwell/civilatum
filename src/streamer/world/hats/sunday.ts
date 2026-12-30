@@ -132,7 +132,7 @@ export const party = hat('party', 1.28, 0.36, 0.45, {
   skins: [
     { stuff: 'foil', paint: 'card', worn: 0.12, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0, 0], [0, 0.44], [0.02, 0.475], [0.14, 0.452], [0.4, cone(0.4)], [0.7, cone(0.7)], [1, cone(1)], [1.12, 0.036]] } },
     // Crepe paper, gathered.
-    { stuff: 'cloth', paint: 'mint', worn: 0.03, warp: ([x, y, z]) => { const a = Math.atan2(z, x), k = 1 + (0.05 * Math.sin(a * 26) + 0.02 * Math.sin(a * 11)) * smooth((Math.hypot(x, z) - 0.44) / 0.1); return [x * k, y + 0.012 * Math.sin(a * 13) * smooth(y / 0.05), z * k] }, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 156, every: 52, rows: [[0.02, 0.45], [0.014, 0.56], [0.03, 0.585], [0.09, 0.56], [0.13, 0.5], [0.16, 0.51], [0.205, 0.5], [0.17, 0.43]] } },
+    { stuff: 'cloth', paint: 'mint', worn: 0.03, warp: ([x, y, z]) => { const a = Math.atan2(z, x), k = 1 + (0.05 * Math.sin(a * 26) + 0.02 * Math.sin(a * 11)) * smooth((Math.hypot(x, z) - 0.44) / 0.1); return [x * k, y + 0.012 * Math.sin(a * 13) * smooth(y / 0.05), z * k] }, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 104, every: 26, rows: [[0.02, 0.45], [0.014, 0.56], [0.03, 0.585], [0.09, 0.56], [0.13, 0.5], [0.16, 0.51], [0.205, 0.5], [0.17, 0.43]] } },
     // Confetti stuck on it.
     ...each(Array.from({ length: 18 }, (_, i) => i), (i) => {
       const a = i * 2.4, y = 0.26 + 0.75 * (1 - Math.sqrt(1 - (i + 0.5) / 20)), r = cone(y) + 0.009

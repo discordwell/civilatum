@@ -69,7 +69,7 @@ export const light = hat('light', 1.46, 1.7, 0.05, {
 const BOWL: readonly [number, number][] = [[0.088, 0.38], [0.11, 0.43], [0.17, 0.5], [0.26, 0.565], [0.4, 0.625], [0.55, 0.65], [0.7, 0.648], [0.83, 0.61], [0.93, 0.545], [1, 0.47], [1.03, 0.45]]
 const LEVEL = 0.86, DEEP: V3 = [0, 0.58, 0]
 const WATER = figure({
-  id: 'hat water', cell: 0.05, reach: 0.95, clear: true, bones: { water: DEEP, glass: [0, 0, 0], fishR: [0, 0, 0], tailR: [-0.2, 0, 0], fishL: [0, 0, 0], tailL: [-0.2, 0, 0] },
+  id: 'hat water', cell: 0.05, reach: 0.95, easy: 1.7, clear: true, bones: { water: DEEP, glass: [0, 0, 0], fishR: [0, 0, 0], tailR: [-0.2, 0, 0], fishL: [0, 0, 0], tailL: [-0.2, 0, 0] },
   paints: { water: 0x59d5e6, glass: 0xd6fff4, fish: 0xff6416, fin: 0xff9a2e, belly: 0xffd27a },
   skins: [
     // The ball of water turns in the bowl when it slops: so nothing of it comes through the glass.
@@ -142,7 +142,7 @@ export const brush = hat('brush', 1.48, 0.68, 0.55, {
     { stuff: 'hard', paint: 'teal', seam: (p) => p[2], lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 18, rows: [[0.2, 0.09], [0.32, 0.082], [0.36, 0.105], [0.4, 0.082], [0.6, 0.068], [0.8, 0.07], [1.3, 0.066]] } },
     { stuff: 'hard', paint: 'core', worn: -0.7, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 16, rows: [[0.8, 0.07], [0.86, 0.15], [1, 0.2], [1.2, 0.2], [1.32, 0.13]] } },
     // Each tuft is a bundle of hairs, cut off straight.
-    ...each(tufts, ({ a, y, r, up, row }, i) => ({ stuff: 'yarn', paint: row === 0 ? 'mint' : i % 3 ? 'white' : 'pale', worn: 9.03, lathe: { at: spot(a, 0.06, y - up * 0.2), axis: [Math.cos(a), (up * 1.2) / r, Math.sin(a)], sides: 14, rows: [[0, 0.018], [(r - 0.06) * 0.6, 0.03], [r - 0.06, 0.046], [r - 0.055, 0.04], [r - 0.055, 0]] } } as const)),
+    ...each(tufts, ({ a, y, r, up, row }, i) => ({ stuff: 'yarn', paint: row === 0 ? 'mint' : i % 3 ? 'white' : 'pale', worn: 9.03, lathe: { at: spot(a, 0.06, y - up * 0.2), axis: [Math.cos(a), (up * 1.2) / r, Math.sin(a)], sides: 14, rows: [[0, 0.018], [r - 0.06, 0.046], [r - 0.055, 0]] } } as const)),
     // Single ones, that have gone their own way.
     ...each(Array.from({ length: 70 }, (_, i) => i), (i) => { const a = i * 2.4, y = 0.86 + 0.37 * ((i * 0.618) % 1), r = 0.42 + 0.05 * Math.sin(i * 9); return { stuff: 'hard', paint: i % 4 ? 'white' : 'mint', near: 2, worn: -0.5, line: { path: straight(spot(a, 0.2, y), spot(a + 0.1 * Math.sin(i), r, y + (y - 1.02) * 0.45)), r: 0.007, steps: 1, sides: 4 } } as const }),
     {

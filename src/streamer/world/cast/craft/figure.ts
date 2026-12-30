@@ -90,6 +90,8 @@ export interface Plan<B extends string, P extends string> {
   reach: number
   /** One sees through it: it throws no shadow. */
   clear?: boolean
+  /** So many times wider than others' its meshes may be in the picture before it gets its finer net: what is turned and cut out is round in a coarse one too. */
+  easy?: number
   /** Whatever is on its first bone goes over to its second between those two heights: something soft that bends. */
   bends?: readonly [from: number, to: number]
 }
@@ -174,7 +176,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
       const { at, axis, rows, every = 1, arc } = one.lathe
       turn(heap, at, axis, rows, Math.max(1, Math.round(sides(one.lathe.sides ?? 20) / every)) * every, boneOf(own), coat, arc)
     }
-    if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat)
+    if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp ? 0 : level < 2 ? 2 : 1)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
     if (one.warp) warp(heap.data, from, heap.n, one.warp)
     made.push({ table, from, to: heap.n })

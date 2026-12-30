@@ -26,7 +26,7 @@ type Sewn<B extends string, P extends string> = Omit<Plan<B, P>, 'id' | 'bones' 
 export function hat<const B extends string = never, const P extends string = string>(id: string, height: number, weight: number, soft: number, sewn: Sewn<B, P>,
   pose?: (w: Worn) => Pose<B, P>, more?: (s: Sink, w: Worn) => void): Hat {
   const { yaw = 0, ...plan } = sewn, own = sewn.bones ?? ({} as Record<B, V3>), others = Object.keys(own) as B[]
-  const it = figure({ cell: 0.05, reach: 1.3, ...plan, id: `hat ${id}`, bones: { hat: WORLD.o, top: WORLD.o, ...own } } as unknown as Plan<B | 'hat' | 'top', P>) as unknown as Figure
+  const it = figure({ cell: 0.05, reach: 1.3, easy: 1.7, ...plan, id: `hat ${id}`, bones: { hat: WORLD.o, top: WORLD.o, ...own } } as unknown as Plan<B | 'hat' | 'top', P>) as unknown as Figure
   return {
     id, weight, soft, tall: height * scale,
     draw(s, t = 0, move = {}) {

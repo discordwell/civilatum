@@ -245,11 +245,13 @@ export function turn(into: Heap, at: V3, axis: V3, rows: readonly (readonly [hig
 
 /** Something cut out of a sheet: a lens, a petal, a strap. `outline` goes round its middle, x to the right as one looks at its front and y along `up`; no point of it may hide behind another. */
 export interface Sheet { at: V3; out: V3; up?: V3; outline: readonly (readonly [x: number, y: number])[]; thick: number; /** How far its middle stands out. */ bulge?: number }
-export function slab(into: Heap, { at, out, up = [0, 1, 0], outline, thick, bulge = 0 }: Sheet, bone: number, coat: Coat): void {
+export function slab(into: Heap, { at, out, up = [0, 1, 0], outline, thick, bulge = 0 }: Sheet, bone: number, coat: Coat, flat: 0 | 1 | 2 = 0): void {
   const z = unit(out), x = unit(cross(up, z)), y = cross(z, x), first = into.next, n = outline.length
   const large = Math.max(...outline.map(([u, v]) => Math.hypot(u, v))), edge = Math.min(thick * 0.5, large * 0.2)
+  // `flat`: it has neither a belly nor a bend, 1 near by and 2 from further away: then its middle needs no corners, and its rim fewer.
   // From the middle of its front over the rim to the middle of its back: how much of the outline, how high, and how far the normal looks to the side.
-  const rows = [[0, 1, 0], [0.5, 1, 0], [1 - edge / large, 1, 0.35], [1, 0.4, 1], [1, -0.4, 1], [1 - edge / large, -1, 0.35], [0.5, -1, 0], [0, -1, 0]] as const
+  const rows = flat > 1 ? [[0, 1, 0], [1, 1, 0.3], [1, -1, 0.3], [0, -1, 0]] as const
+    : ([[0, 1, 0], [0.5, 1, 0], [1 - edge / large, 1, 0.35], [1, 0.4, 1], [1, -0.4, 1], [1 - edge / large, -1, 0.35], [0.5, -1, 0], [0, -1, 0]] as const).filter(([k]) => !flat || k !== 0.5)
   for (const [k, side, tilt] of rows) for (let j = 0; j <= n; j++) {
     const [u, v] = outline[j % n]!, l = Math.hypot(u, v) || 1, face = Math.sign(side), hump = bulge * (1 - (k * l / large) ** 2)
     const p = add(add(add(at, x, u * k), y, v * k), z, side * thick * 0.5 + hump), to = add(mul(x, u / l), y, v / l)

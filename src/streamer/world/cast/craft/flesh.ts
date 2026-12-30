@@ -11,6 +11,8 @@ const PLAIN: Readonly<Record<Stuff, number>> = {
   cheese: STUFF.matt, mache: STUFF.matt, clay: STUFF.matt, stone: STUFF.stone, cotton: STUFF.matt, mirror: STUFF.metal, glass: STUFF.glass, water: STUFF.glass,
 }
 const INK: RGB = hex(0x241a2a)
+/** What little mirrors show where nobody draws what they mirror. */
+const SHOWN = [0x7fd8ff, 0xffffff, 0xff9ad0, 0x8f8cf0, 0xb9ffe0, 0x5a6bd0, 0xffe08a].map(hex)
 
 /** One figure as it stands in a sink. */
 export interface Found { it: Figure; /** Kept, uncut or both (draw/kept.ts). */ also: number; /** For each bone twelve numbers: three rows of a matrix. */ bones: Float32Array; says: readonly RGB[] }
@@ -55,13 +57,14 @@ function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void
     }
   }
   out.room(ix.length)
-  for (const i of ix) {
+  for (const [k, i] of ix.entries()) {
     const at = i * NUMBERS, q = i * 6, stuff = STUFFS[d[at + AT.stuff]!]!, code = d[at + AT.paints]!
     const which = d[at + AT.marks + 2]! < 0 ? code >> 8 : d[at + AT.marks]! < 0 ? (code >> 4) & 15 : code & 15
     const n: V3 = [p[q + 3]!, p[q + 4]!, p[q + 5]!], l = Math.sqrt(dot(n, n)) || 1
+    const shows = stuff === 'mirror' ? SHOWN[Math.floor(k / 6) * 5 % SHOWN.length] : says[SAID + which]
     // A bead looks ahead.
     const pupil = stuff === 'eye' && d[at + AT.wrap + 2]! > 0.78
-    out.corner(p[q]!, p[q + 1]!, p[q + 2]!, n[0] / l, n[1] / l, n[2] / l, pupil || stuff === 'dark' ? INK : says[SAID + which] ?? INK, PLAIN[stuff] + also)
+    out.corner(p[q]!, p[q + 1]!, p[q + 2]!, n[0] / l, n[1] / l, n[2] / l, pupil || stuff === 'dark' ? INK : shows ?? INK, PLAIN[stuff] + also)
   }
 }
 
