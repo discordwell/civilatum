@@ -263,7 +263,7 @@ export function tour(t: Tour, s: State, w: World): Input {
     const { way } = lost ? (t.aside = looks(w, s, points[t.k])) : t.aside
     // Nearer than he turns he would go round and round its end.
     const to = way.find((p) => flat(p, r.at) > 2.6)
-    if (to) return steer(s, to, 4, true)
+    if (to) return steer(s, to, 4)
     t.aside = null
   }
   // On the ring he slows down in good time for the turn into the next folder.

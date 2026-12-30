@@ -106,6 +106,8 @@ describe('the ride', () => {
     let [falls, heaves, hid] = [0, 0, 0]
     for (let seed = 1; seed <= 6; seed++) {
       const s = create(w, { seed, ride: 'wheel', at: w.spots['park.kerbs']! })
+      // Nobody helps this one (ride/flow.ts `gentle`): he is to fall.
+      s.saves = 99
       const who = person('beginner', seed, route)
       let last: V3 | null = null
       for (let i = 0; i < 3600; i++) {

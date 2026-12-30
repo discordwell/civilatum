@@ -17,6 +17,8 @@ const KINDS: Record<string, readonly Part[]> = {
   ding: [['tonk', 0.9, 2.6], ['bell', 0.9, 0.8, 0.02]], can: [['can', 0.7]], party: [['cork'], ['cheer', 1, 1, 0.1], ['wedding', 0.8, 1, 0.25]], machine: [['insert', 1.2]],
   'lift-on': [['hop', 1], ['yay', 0.55, 1.15, 0.15]], 'lift-back': [['hop', 0.7]], 'lift-wrong': [['uhoh', 0.6, 1.1]], 'lift-right': [['yay', 0.5, 1.2]],
   // ---- the ride
+  brink: [['gasp', 0.55, 1.25], ['creak', 0.7, 1.5, 0.02]], carve: [['whoosh', 0.45, 1.25]], swoop: [['whoosh', 0.9, 1.1], ['whee', 0.4, 1.15, 0.05]], now: [['tk', 0.8, 1.7]],
+  twirl: [['whoosh', 0.8, 1.7], ['whoosh', 0.5, 2.1, 0.16]], twirled: [['tonk', 0.8, 1.6], ['whee', 0.5, 1.25, 0.04]], across: [['creak', 0.9, 0.9], ['oof', 0.6, 1.1, 0.03]],
   ring: [['balloon', 0.6, 1.5], ['plop', 1, 0.7, 0.5]], ringOff: [['cork'], ['hiss', 0.7, 1, 0.1]], ringUp: [['boing', 0.7, 1.3]], shot: [['bang', 1.1]], caught: [['sack', 1.1, 0.8], ['boing', 0.6, 1.2, 0.04]], pump: [['hop', 0.7, 0.6]],
   gone: [['cork', 0.8], ['whoosh', 1, 1.2, 0.05]], sky: [['whoosh', 1.3, 0.7], ['whee', 0.6, 0.9, 0.45]], space: [['whoosh', 1.4, 0.55], ['whee', 0.7, 1, 0.1]], floats: [['whoosh', 0.8, 0.6]], spins: [['whoosh', 1, 1.2]],
   // ---- prairie and river
@@ -74,6 +76,8 @@ export function kindOf(m: Moment, mem: Memory, take: number): Heard[] | null {
     const i = /^\d+$/.test(m.what ?? '') ? Number(m.what) : (mem.row = m.tick - mem.row.tick < 60 ? { tick: m.tick, n: mem.row.n + 1 } : { tick: m.tick, n: 0 }).n
     return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(NOTES[i % NOTES.length] - 12) / 523.25, weight: 2 }]
   }
+  // One good move after another: each a step up the chord.
+  if (m.kind === 'flow') return [{ w: sound('bar', take)!, kind: 'knock', gain: 0.3 + 0.25 * p, rate: mtof([67, 72, 76, 79, 84][Math.round(p * 4)]!) / 523.25, after: 0.04, weight: 1 }]
   // Somebody stands by the road and wants to come along.
   if (m.kind === 'lift-calls') return m.what?.includes('grandma') ? [{ w: sound('yoohoo', take)!, kind: 'mouth', far: 0.4, weight: 2 }] : m.what?.includes('duckling') ? [{ w: sound('peep', take)!, kind: 'mouth', far: 0.3 }] : []
   if (m.kind === 'flew') return m.power > 12 ? [{ w: sound('cheer', take)!, kind: 'mouth', gain: 0.7, far: 0.5 }] : []
