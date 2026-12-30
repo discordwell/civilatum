@@ -35,6 +35,8 @@ export interface FindHow {
   also?: boolean
   /** It does not lie there: it is given to him, from that point, in the tick in which this says one. `draws` shows it until then. */
   given?(s: State): V3 | null
+  /** Somebody lives in it and moves as it lies there: drawn anew in every picture, in a space of its own that is `f` in the world. */
+  lies?(part: Sink, s: State, f: Frame): void
   draws?(sink: Sink, s: State, shot: Shot): void
 }
 
@@ -68,7 +70,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
     draw(m, sink, s, shot) {
       if (m.took) return s.tick - m.took < GLORY && m.took <= s.tick ? glory(sink, s, m, hat, shot, how.large) : undefined
       if (how.given) how.draws?.(sink, s, shot)
-      else if (m.at) lie(sink, s, m, hat, m.at, shot, how.large)
+      else if (m.at) lie(sink, s, m, hat, m.at, shot, how.large, how.lies)
     },
   }
   site.actor(me)
@@ -85,7 +87,7 @@ function partOf(hat: string): Sink {
   return p
 }
 
-function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, large = LARGE): void {
+function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, large = LARGE, lies?: FindHow['lies']): void {
   const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
   if (far > 190 * Math.max(1, large / 2.5)) return
   const t = st.tick / 60 + o[0]
@@ -98,11 +100,17 @@ function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, larg
   // From far away it is drawn larger, so that one sees there is something.
   const k = large * Math.max(1, Math.min(large > 3 ? 1 : 1.7, far / 45))
   const f = turned(add(o, [0, 1, 0], 0.12 + up), m.yaw, 0, 0.1 * Math.sin(t * 1.7) + 0.16 * m.glad * Math.sin(t * 6.4))
-  sticker(s, partOf(hat), { ...f, y: mul(f.y, flat) }, k, shot, far)
+  const g = { ...f, y: mul(f.y, flat) }
+  if (lies) {
+    live.clear()
+    cuts.delete(live)
+    lies(live, st, g)
+  }
+  sticker(s, lies ? live : partOf(hat), g, k, shot, far)
 }
 
 /** What the white edge is cut along: the coarse net of whatever is a figure, made once. */
-const cuts = new WeakMap<Sink, Sink>()
+const cuts = new WeakMap<Sink, Sink>(), live = new Sink()
 function cutOf(part: Sink): Sink {
   let cut = cuts.get(part)
   if (!cut) cuts.set(part, (cut = fleshed(part, 0)))

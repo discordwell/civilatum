@@ -7,8 +7,9 @@ import { armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type 
 /** What each stuff is to the painter of plain triangles. */
 const PLAIN: Readonly<Record<Stuff, number>> = {
   rubber: STUFF.gloss, hard: STUFF.gloss, knit: STUFF.matt, plush: STUFF.matt, felt: STUFF.matt, yarn: STUFF.matt, wire: STUFF.metal, eye: STUFF.gloss, dark: STUFF.matt, soap: STUFF.glass, beech: STUFF.matt, blown: STUFF.gloss, sheen: STUFF.matt,
+  cotton: STUFF.matt, glaze: STUFF.gloss, jelly: STUFF.gloss, tinplate: STUFF.gloss, ply: STUFF.wood, paper: STUFF.paper,
   cloth: STUFF.cloth, silk: STUFF.gloss, leather: STUFF.matt, card: STUFF.card, foil: STUFF.metal, wood: STUFF.wood, tin: STUFF.gloss, iron: STUFF.metal, straw: STUFF.matt, cake: STUFF.matt, gel: STUFF.gloss,
-  cheese: STUFF.matt, mache: STUFF.matt, clay: STUFF.matt, stone: STUFF.stone, cotton: STUFF.matt, mirror: STUFF.metal, glass: STUFF.glass, water: STUFF.glass,
+  cheese: STUFF.matt, mache: STUFF.matt, clay: STUFF.matt, stone: STUFF.stone, mirror: STUFF.metal, glass: STUFF.glass, water: STUFF.glass,
 }
 const INK: RGB = hex(0x241a2a)
 /** What little mirrors show where nobody draws what they mirror. */

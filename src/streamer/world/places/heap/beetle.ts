@@ -249,9 +249,9 @@ const actor: Actor<Beetle> = {
   heard(me) {
     me.feelers = 70
   },
-  draw(me, sink, s, shot, w) {
+  draw(me, sink, s, _shot, w) {
     const t = road(w)
-    paint(sink, me, ballAt(me, t, s.tick), heAt(me, t), s, shot.at)
+    paint(sink, me, ballAt(me, t, s.tick), heAt(me, t), s)
   },
 }
 /** He and the ball: it rolls over him, or he leans on it and pushes, or he is in its way. */

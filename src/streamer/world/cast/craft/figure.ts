@@ -6,23 +6,26 @@
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { bead, bend, fold, Heap, limb, melt, Shape, shared, slab, sweep, turn, warp, type Coat, type Lump, type Mesh, type Sheet } from './clay'
+import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, turn, warp, type Coat, type Flat, type Folds, type Lump, type Mesh, type Sheet } from './clay'
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
  * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble; `beech` wood off a lathe, painted, and
  * bare where `worn` is less than nothing; `blown` garden plastic, hollow and so thin that the sun comes through; `sheen` felt with a piece of changeable silk let in where its band is,
- * from its second paint to its third as one walks round it. From `cloth` on they are the hats' (draw/stuffs.ts says what each does with its marks).
+ * from its second paint to its third as one walks round it.
+ * The second row came with the odd ones (draw/oddstuff.ts): `cotton` wool that light goes through, `glaze` fired clay, `jelly` out of a mould, `tinplate` what toys are printed on, `ply` a
+ * painted board, `paper` that has been crumpled. From `cloth` on they came with the hats (draw/stuffs.ts), and their pattern lies on them as the figure stands.
  */
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
-  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'cotton', 'mirror', 'glass', 'water'] as const
+  'cotton', 'glaze', 'jelly', 'tinplate', 'ply', 'paper',
+  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water'] as const
 export type Stuff = typeof STUFFS[number]
 
 /** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */
 export const FLAMINGO_EYE = 0.135
 
 type Of<T> = T | ((p: V3) => number)
-/** One skin. One of `lumps`, `limb`, `line`, `lathe`, `sheet` and `bead` says what shape it has. */
+/** One skin. One of `lumps`, `limb`, `line`, `lathe`, `sheet`, `bead` and `folds` says what shape it has. */
 export interface Skin<B extends string = string, P extends string = string> {
   stuff: Stuff
   /** Its colour; where `patch` is less than nothing the second one, and where `band` is the third. */
@@ -40,23 +43,27 @@ export interface Skin<B extends string = string, P extends string = string> {
   rough?: (p: V3) => number
   /** Of its lumps only that is left where this is less than nothing: metres to a cut, for what no lump can cut. */
   carve?: (p: V3) => number
+  /** For what has no lumps and bends all the same (a board, a strip), between more than two bones: the two that hold a point of it, and how much of it the second one has. */
+  hold?: (p: V3) => readonly [B, B, number]
   /** From the first bone past the second to the third, `long` when it is straight (`bow`). */
   limb?: { bones: readonly [B, B, B]; long: number; r: (t: number) => number; /** It goes on where another one ends, or it is a tube one looks into. */ flush?: boolean }
-  /** `wide`: so many times as wide as high, for a line in the plane of x and y. */
-  line?: { path: (t: number) => V3; r: number | ((t: number) => number); wide?: (t: number) => number; steps: number; closed?: boolean; sides?: number }
+  /** `wide`: so many times as wide as high, for a line in the plane of x and y. `flat`: a strip and no wire: the way its width goes, half of it as long as that. */
+  line?: Flat & { path: (t: number) => V3; r: number | ((t: number) => number); steps: number; closed?: boolean; sides?: number }
   /** `every`: its sides are a multiple of that in each net, for whatever has so many corners. `arc`: only from there to there, in radians: a gore of a cap. */
   lathe?: { at: V3; axis: V3; rows: readonly (readonly [high: number, r: number])[]; sides?: number; every?: number; arc?: readonly [from: number, to: number] }
   /** Cut out, with clean edges however coarse the net is: whatever is thin. */
   sheet?: Sheet
   /** An `eye` has lids of its first paint, and is white, or of its second. */
   bead?: { at: V3; r: V3 | number; out: V3 }
+  /** Little faces with sharp edges between them, for paper: its seam is the nearest fold, and `worn` a number of its own for each face. */
+  folds?: Folds
   /** Bent after it was made: a brim turned up, a dent, folds. Its marks and its pattern go with it. */
   warp?: (p: V3) => V3
   /** Metres to a line on it: a seam, the ridge of a mould, a groove. On one side of it more than nothing, on the other less. */
   seam?: (p: V3) => number
   patch?: (p: V3) => number
   band?: (p: V3) => number
-  /** How worn it is there, 0 to 1; less than nothing: `hard` does not shine, `wood` was never painted, along `rubber` tyres have been. */
+  /** How worn it is there, 0 to 1; less than nothing: `hard` does not shine, `wood` was never painted, along `rubber` tyres have been. `cotton`: how near the light in it is. */
   worn?: Of<number>
   /** What its stitches or the grain of its wood run round: a point of the axis, upright. Left out: the middle of its first lump. */
   round?: V3
@@ -90,7 +97,7 @@ export interface Face {
 
 export interface Plan<B extends string, P extends string> {
   id: string
-  /** Where each joint is as it was made. The first bone is the one the figure stands on. */
+  /** Where each joint is as it was made. The first bone is the one the figure stands on: by its axes the painter knows how large it is, so it is always there, and with all its length. */
   bones: Readonly<Record<B, V3>>
   /** Colours as one mixes them: at most ten, and six for a figure of one bone. */
   paints: Readonly<Record<P, number>>
@@ -137,9 +144,10 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
   const at = (f?: (p: V3) => number) => f && ((p: V3) => f(flip(p)))
   return {
     ...s, pair: false, bone: bone(s.bone), seam: at(s.seam), patch: at(s.patch), band: at(s.band), rough: at(s.rough), carve: at(s.carve), worn: typeof s.worn === 'function' ? at(s.worn) : s.worn, round: s.round && flip(s.round),
+    hold: s.hold && ((p) => { const [a, b, w] = s.hold!(flip(p)); return [bone(a), bone(b), w] }),
     lumps: s.lumps?.map((l) => ({ ...l, at: flip(l.at), to: l.to && flip(l.to), bone: bone(l.bone), turn: l.turn && [-l.turn[0], -(l.turn[1] ?? 0), l.turn[2] ?? 0] as const })),
     limb: s.limb && { ...s.limb, bones: s.limb.bones.map(bone) as unknown as readonly [B, B, B] },
-    line: s.line && { ...s.line, path: (t) => flip(s.line!.path(t)) },
+    line: s.line && { ...s.line, path: (t) => flip(s.line!.path(t)), flat: s.line.flat && ((t) => flip(s.line!.flat!(t))) },
     lathe: s.lathe && { ...s.lathe, at: flip(s.lathe.at), axis: flip(s.lathe.axis) },
     sheet: s.sheet && { ...s.sheet, at: flip(s.sheet.at), out: flip(s.sheet.out), up: s.sheet.up && flip(s.sheet.up), outline: s.sheet.outline.map(([x, y]) => [-x, y] as const).reverse() },
     bead: s.bead && { ...s.bead, at: flip(s.bead.at), out: flip(s.bead.out) },
@@ -186,15 +194,17 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18, 4][level]!, sides(18), coat, one.limb.flush)
     if (one.line) {
       const { path, r, steps, closed } = one.line
-      sweep(heap, path, typeof r === 'number' ? () => r : r, level === AFAR ? steps : Math.max(2, Math.round(steps * [0.4, 0.7, 1][level]!)), sides(one.line.sides ?? 7), boneOf(own), coat, closed, one.line.wide)
+      sweep(heap, path, typeof r === 'number' ? () => r : r, level === AFAR ? steps : Math.max(2, Math.round(steps * [0.4, 0.7, 1][level]!)), sides(one.line.sides ?? 7), boneOf(own), coat, closed, one.line)
     }
     if (one.lathe) {
       const { at, axis, rows, every = 1, arc } = one.lathe
       turn(heap, at, axis, rows, Math.max(1, Math.round(sides(one.lathe.sides ?? 20) / every)) * every, boneOf(own), coat, arc)
     }
-    if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp ? 0 : level < 2 ? 2 : 1)
+    if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp || one.hold ? 0 : level < 2 ? 2 : 1)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
-    if (one.also) shared(heap.data, from, heap.n, boneOf(one.also.bone), one.also.by)
+    if (one.folds) creased(heap, one.folds, boneOf(own), coat)
+    const { also } = one, held = one.hold ?? (also && ((p: V3) => [own, also.bone, also.by(p)] as const))
+    if (held) hold(heap, from, (p) => { const [a, b, w] = held(p); return [boneOf(a), boneOf(b), w] })
     if (one.warp) warp(heap.data, from, heap.n, one.warp)
     made.push({ table, from, to: heap.n, stiff: one.stiff })
     yield
@@ -221,7 +231,9 @@ export interface Mien {
   brow?: number
   /** A number of its own: which one of many it is. */
   seed?: number
-  /** Its eyes are lamps, 0 to 1 (`blown`). */
+  /** How bright the light in it is, 0 to 1 and beyond: `cotton` lets it through where it is `worn`. */
+  lit?: number
+  /** The same of whoever has lamps for eyes, 0 to 1 (`blown`). */
   lamp?: number
   /** Other colours than its own. */
   paints?: readonly (RGB | undefined)[]
@@ -248,7 +260,7 @@ export function show<B extends string, P extends string>(s: Sink, it: Figure<B, 
   const own = it as unknown as Figure, k = armOf(own), all = coloursOf(own, mien.paints)
   const [left, up] = mien.gaze ?? [0, 0]
   // Every corner has a colour to say it with.
-  const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, mien.lamp ?? 0], ...all]
+  const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, mien.lamp ?? mien.lit ?? 0], ...all]
   s.room(it.names.length * CORNERS)
   const root = bones[it.names[0]!]!.o, d = s.data
   let i = s.n, said = 0

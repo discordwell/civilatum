@@ -9,7 +9,7 @@ import { sees, SHARP, type Planes, type View } from './eye'
 import { bindTexture, pass, type GL, type Pass } from './gpu'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
-import { BONES, EYES, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
+import { BONES, EYES, LIT, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
@@ -38,8 +38,8 @@ interface Placed { one: One; level: number; his: boolean; seen: boolean; near: b
 /** Where one looks from, and what for: `him` who is in the middle of the sharp shadow, `sun` the way to it. */
 export interface Looked { view: View; see: Planes; height: number; him: V3; sun: V3; /** The machine cannot keep up: nothing in its finest net. */ slow: boolean }
 
-/** In the fourth number of this colour of a row stands how much its eyes are lamps; in that of the others whether it is kept or uncut (figure.ts `MARK`). */
-const LAMP = 1
+/** In the fourth number of this colour of a row stands how bright the lamp in it is, or its eyes are (`Mien`); in that of the others whether it is kept or uncut (figure.ts `MARK`). */
+const LAMP = LIT - PAINTS
 /** Math.hypot is ten times as slow, and there are hundreds of them. */
 const long = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z)
 /** Where its eyes and its mouth are, and whose ground it stands on. */
@@ -171,7 +171,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
           r[0] = own[k * 4 + 3]!; r[1] = mien.wide ?? 0; r[2] = mien.open ?? 0; r[3] = mien.smile ?? 0
           r[4] = own[k * 4 + 1]!; r[5] = own[k * 4 + 2]!; r[6] = mien.brow ?? 9; r[7] = own[k * 4]!
           faceOf(r, it, x, z)
-          for (let c = 0, i = PAINTS * 4; c < paints.length; c++, i += 4) { const p = paints[c]!; r[i] = p[0]; r[i + 1] = p[1]; r[i + 2] = p[2]; r[i + 3] = c === LAMP ? mien.lamp ?? 0 : 0 }
+          for (let c = 0, i = PAINTS * 4; c < paints.length; c++, i += 4) { const p = paints[c]!; r[i] = p[0]; r[i + 1] = p[1]; r[i + 2] = p[2]; r[i + 3] = c === LAMP ? mien.lamp ?? mien.lit ?? 0 : 0 }
           for (let b = 0, f = from, m = BONES * 4; b < bones; b++, f += 12) {
             const [u, v, w] = rests[b]!
             for (let a = 0; a < 3; a++, m += 4) {
