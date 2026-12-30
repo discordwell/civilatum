@@ -7,10 +7,10 @@ import { STUFF, type Prop } from '../../types'
 
 const STEM = hex(0x4f9a3f), DEEP = hex(0x2e7440), CREAM = hex(0xfff3dc), YOLK = hex(0xffb81c), RED = hex(0xf23a24), COAL = hex(0x2a1c2c), BLUE = hex(0x3f62e8), VIOLET = hex(0x7a4fd6),
   PINK = hex(0xf787ae), ROSE = hex(0xd94f86), BUTTER = hex(0xffd21f), DOWN = hex(0xf6efe2)
-const { cloth, gloss, fur, paper } = STUFF
+const { cloth, fur, paper } = STUFF
 
 /** A leaf or a petal of felt: from its root along x, `long` and `wide`, its middle raised by `cup` and its tip by `lift`; the root darker than the tip. */
-function lobe(s: Sink, f: Frame, long: number, wide: number, cup: number, lift: number, root: RGB, tip: RGB, blunt = 0.75, stuff: number = cloth): void {
+function lobe(s: Sink, f: Frame, long: number, wide: number, cup: number, lift: number, root: RGB, tip: RGB, blunt = 0.75): void {
   const rows = [[0, 0.24], [0.42, 0.9], [0.8, 1], [1, blunt * 0.55]] as const
   const at = (i: number, k: number): V3 => {
     const [u, w] = rows[i]!
@@ -24,7 +24,7 @@ function lobe(s: Sink, f: Frame, long: number, wide: number, cup: number, lift: 
   for (let i = 0; i < 3; i++) for (const [a, b] of [[-1, 0], [0, 1]] as const) {
     const put = (r: number, k: number): void => {
       const p = at(r, k), n = up(r, k), c = mix3(root, tip, Math.min(1, rows[r]![0] * 1.5))
-      s.corner(p[0], p[1], p[2], n[0], n[1], n[2], c, stuff)
+      s.corner(p[0], p[1], p[2], n[0], n[1], n[2], c, cloth)
     }
     put(i, a); put(i + 1, a); put(i + 1, b); put(i, a); put(i + 1, b); put(i, b)
   }
@@ -85,7 +85,7 @@ export const cornflower = kind('cornflower', (s) => {
 export const buttercup = kind('buttercup', (s) => {
   const head = stem(s, 2.1, 0.22, 0.8, 0.05)
   leaves(s, [[0.15, 0.9, 0.9], [0.2, 3.9, 0.9], [0.6, 2.4, 0.6]], 0.24)
-  for (let i = 0; i < 5; i++) lobe(s, spoke(head, i, 5, 0.2), 0.5, 0.3, 0.1, 0.24, YOLK, BUTTER, 1.5, gloss)
+  for (let i = 0; i < 5; i++) lobe(s, spoke(head, i, 5, 0.2), 0.56, 0.25, 0.04, 0.14, YOLK, BUTTER, 1.3)
   puff(s, within(head, turned([0.08, 0, 0], 0)), [0.14, 0.13, 0.13], YOLK, 7, fur)
 }, (s) => plain(s, 2.1, 0.22, 0.8, 0.56, BUTTER, YOLK, 0.14, 5, 0.46, 0.2))
 

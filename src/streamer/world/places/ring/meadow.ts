@@ -2,6 +2,8 @@ import { clamp } from '../../../deadwatch/ending/mesh'
 import { diceOf } from '../../land/noise'
 import { mown } from '../runner/clear'
 import type { Actor, Many, Prop, Site, State } from '../../types'
+import { BONSAI } from './bonsai'
+import { trodden } from './country'
 import { buttercup, clock, clover, cornflower, daisy, poppy, straw, tall } from './flowers'
 import { along } from './road'
 
@@ -32,6 +34,7 @@ const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
   [138, 111, 6], [97, 158, 6], [62, 150, 8], [38, 186, 12],
   // Both feet of the rainbow, its note, and the sprinkler.
   [-14, 139, 5.5], [-20, 137, 4], [-86, 137.5, 5], [-94, 139, 4], [-15, 147, 2.5], [-49, 131.5, 4],
+  [BONSAI.x, BONSAI.z, 5.5],
 ]
 /** Drifts: metres along the ring, how far to the right of its middle, how long and how deep, how many. Beside the road, and a gap to look through before the next one. */
 const DRIFTS: readonly (readonly [s: number, side: number, long: number, deep: number, n: number])[] = [
@@ -62,7 +65,7 @@ function sown(site: Site): Plant[][] {
     const [most, some] = [sorts[Math.floor(dice() * sorts.length)]!, sorts[Math.floor(dice() * sorts.length)]!]
     for (let i = 0, tries = 0; i < n && tries < n * 6; tries++) {
       const p = where(), roll = dice(), k = roll < 0.4 ? most : roll < 0.62 ? some : sorts[Math.floor(dice() * sorts.length)]!, blade = k >= TALL
-      if (site.road(p.x, p.z) < 1 || FREE.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r) || mown(p.x, p.z, 1) || all.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < (blade || o.blade ? 0.55 : 0.95))) continue
+      if (site.road(p.x, p.z) < 1 || FREE.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r) || mown(p.x, p.z, 1) || trodden(p.x, p.z) || all.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < (blade || o.blade ? 0.55 : 0.95))) continue
       const plant: Plant = { x: p.x, y: site.land(p.x, p.z) - 0.04, z: p.z, yaw: p.yaw + (dice() - 0.5) * 1.6, size: (blade ? 0.75 : 0.72) + dice() * 0.45, own: dice(), blade }
       all.push(plant)
       out[k]!.push(plant)

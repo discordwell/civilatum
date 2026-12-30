@@ -19,9 +19,11 @@ import { finale } from '../../isle/finale'
 import { soon } from '../../soon'
 import type { Place } from '../../types'
 import { bell } from './bell'
+import { bonsai } from './bonsai'
 import { cakes } from './cake'
 import { car } from './car'
 import { cartons } from './cartons'
+import { country } from './country'
 import { dummies } from './dummy'
 import { gates } from './gates'
 import { lazy } from './ox'
@@ -66,6 +68,9 @@ export const ring: Place = {
     meadow(site)
     rainbow(site)
     sprinkler(site)
+    yield
+    country(site)
+    bonsai(site)
     yield
     gifts(site)
     strewn(site)

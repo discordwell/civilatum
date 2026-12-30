@@ -48,7 +48,9 @@ const WOODS: readonly (readonly [x: number, z: number, wide: number, n: number])
 /** Trees somebody's eye would stand in, where one stops to look, cuts across from BUS to the ring, or rolls along the ring's inner side: middle and radius. The dice fall for them all the same, or all the others
  * would stand somewhere else. */
 const FELLED: readonly (readonly [x: number, z: number, r: number])[] = [[-144.2, 65.8, 3.4], [-14.7, 156.3, 2], [126.6, 85.1, 2], [-147.9, -46.6, 2],
-  [-89.6, 137.7, 2], [41.3, 150.1, 2]]
+  [-89.6, 137.7, 2], [41.3, 150.1, 2],
+  // Where the rainbow comes down (places/ring/rainbow.ts).
+  [-86, 129, 2], [-85, 132, 2]]
 
 export function* grow(site: Site): Generator<void, void, void> {
   strokes(site)
