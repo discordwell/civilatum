@@ -27,11 +27,11 @@ const straw = hex(0xf2c45a), clay = hex(0xc8643c), wine = hex(0x7d2146), cream =
 
 function plate(s: Sink, x: number, z: number, r = 0.34, c: RGB = white): Frame {
   const f = turned([x, TABLE.high, z], 0)
-  lathe(s, f, [[0, r * 0.55], [0.025, r * 0.62], [0.055, r], [0.04, r * 0.86, c], [0.03, r * 0.5]], c, 14, STUFF.gloss, 'top')
+  lathe(s, f, [[0, r * 0.6], [0.055, r], [0.035, r * 0.8]], c, r > 0.2 ? 12 : 8, STUFF.gloss, 'top')
   return at(f, [0, 0.04, 0])
 }
 function daisy(s: Sink, f: Frame, k = 1): void {
-  for (let i = 0; i < 3; i++) puff(s, at(f, [0, 0, 0], (i * tau) / 6), [0.17 * k, 0.025 * k, 0.055 * k], white, 6)
+  for (let i = 0; i < 3; i++) puff(s, at(f, [0, 0, 0], (i * tau) / 6), [0.17 * k, 0.025 * k, 0.055 * k], white, 5)
   puff(s, at(f, [0, 0.02 * k, 0]), [0.06 * k, 0.045 * k, 0.06 * k], gold, 6)
 }
 
@@ -111,10 +111,13 @@ const PLACES: Readonly<Record<Guest, Draws>> = {
   },
   ox(s, f, { sits }) {
     // His rug, and a washing-up bowl of the best.
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) box(s, at(f, [-1.75 + i * 0.7, 0.07, -1.05 + j * 0.7]), [0.35, 0.012, 0.35], (i + j) % 2 ? red : cream, CLOTH)
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+      const p = (u: number, v: number): V3 => atIn(f, [-2.1 + (i + u) * 0.7, 0.08, -1.4 + (j + v) * 0.7])
+      s.quad(p(0, 1), p(1, 1), p(1, 0), p(0, 0), [0, 1, 0], (i + j) % 2 ? red : cream, CLOTH)
+    }
     const bowl = turned([4.9, TABLE.high, -0.25], 0)
     lathe(s, bowl, [[0, 0.4], [0.3, 0.56, white], [0.32, 0.6], [0.3, 0.5], [0.22, 0.45]], red, 14, 1, 'top')
-    for (let i = 0; i < 9; i++) daisy(s, at(bowl, [Math.cos(i * 2.4) * 0.12 * Math.sqrt(i), 0.3 + 0.05 * (3 - Math.sqrt(i)), Math.sin(i * 2.4) * 0.12 * Math.sqrt(i)], i, 0.3 * Math.sin(i * 5), 0.3 * Math.cos(i * 3)), 1.1)
+    for (let i = 0; i < 6; i++) daisy(s, at(bowl, [Math.cos(i * 2.4) * 0.15 * Math.sqrt(i), 0.3 + 0.05 * (2.5 - Math.sqrt(i)), Math.sin(i * 2.4) * 0.15 * Math.sqrt(i)], i, 0.3 * Math.sin(i * 5), 0.3 * Math.cos(i * 3)), 1.35)
     if (sits) return
     const g = at(f, [0.9, 0.08, 0.2])
     lathe(s, g, [[0, 0.3], [0.09, 0.3], [0.4, 0.17], [0.44, 0.08]], gold, 10, 1)
@@ -142,7 +145,7 @@ const PLACES: Readonly<Record<Guest, Draws>> = {
     for (let i = 0; i < 8; i++) puff(s, at(bowl, [Math.cos(i * 2.4) * 0.055 * (i % 4), 0.16 + (i % 2) * 0.05, Math.sin(i * 2.4) * 0.055 * (i % 4)], i), [0.075, 0.04, 0.045], cream, 5, CLOTH)
     if (sits) return
     // His label.
-    const g = at(f, [0.05, 0.19, 0], Math.PI / 2, -Math.PI / 2 + 0.06)
+    const g = at(f, [0.05, 0.19, 0.1], 0, -Math.PI / 2 + 0.06)
     box(s, g, [0.52, 0.2, 0.01], hex(0xcb8850), STUFF.card)
     write(s, at(g, [0, 0, 0.012]), '1x HUMAN', { high: 0.2, wide: 0.92, fat: 0.7 })
   },

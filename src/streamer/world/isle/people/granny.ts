@@ -160,8 +160,19 @@ export function grannySits(s: Sink, o: Frame, { look, nod, hands, joy, now }: Se
   put(s, part('granny chest', chest), body)
   put(s, part('granny head', (k) => grandmaHead(k, WORLD)), at(body, [0, 1.55 + shakes, 0.03], look * 0.82, -nod - joy * 0.25, 0.05 * Math.sin(now * 1.7)))
   put(s, part('granny legs', (k) => legs(k, WORLD, 1, [0, 0])), g)
-  arm(s, body, -1, hands[0], 0.16)
-  arm(s, body, 1, hands[1], 0.16)
+  for (const [i, side] of sides.entries()) {
+    const from: V3 = [side * 0.4, 0.66, 0.02], hand = hands[i]!, mid: V3 = [(from[0] + hand[0]) / 2 + side * 0.16, (from[1] + hand[1]) / 2 - 0.1, (from[2] + hand[2]) / 2]
+    limb(s, body, from, mid, 'granny sleeve', (k) => { lathe(k, WORLD, [[0, 0.19], [1, 0.17]], violet, 8, 0, 'none') })
+    limb(s, body, mid, hand, 'granny arm', (k) => { lathe(k, WORLD, [[0, 0.125], [1, 0.12]], skin, 7, 0, 'none') })
+    put(s, part('granny shoulder', (k) => puff(k, WORLD, [0.24, 0.24, 0.24], violet, 8)), at(body, from))
+    put(s, part('granny elbow', (k) => puff(k, WORLD, [0.17, 0.17, 0.17], violet, 7)), at(body, mid))
+    put(s, part('granny hand', (k) => puff(k, WORLD, [0.19, 0.19, 0.17], skin, 8)), at(body, hand))
+  }
+}
+/** Something a metre long, stretched from one point to the other. */
+function limb(s: Sink, f: Frame, a: V3, b: V3, name: string, draw: (s: Sink) => void): void {
+  const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, g = at(f, a, Math.atan2(d[0], d[2]), Math.atan2(Math.hypot(d[0], d[2]), d[1]))
+  put(s, part(name, draw), { ...g, y: [g.y[0] * l, g.y[1] * l, g.y[2] * l] })
 }
 
 /** Sun, sea, a parasol: what she has in her head. */

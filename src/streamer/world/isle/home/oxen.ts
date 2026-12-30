@@ -49,10 +49,10 @@ export function lies(id: string): (me: LiftMe, s: State, w: World) => boolean {
 }
 const rests = (me: LiftMe): boolean => Math.hypot(me.v[0], me.v[2]) < 0.05
 
-/** One rolls over him from side to side; and he is as round as he looks. */
+/** One rolls over him from side to side; and the dip between two of them is no deeper than the cheese likes it. */
 export function backs(me: LiftMe): readonly Body[] {
   if (!rests(me)) return []
-  const f = turned(me.at, me.yaw), r = 1.35, y = OX.loaf - r - own(me).sink
+  const f = turned(me.at, me.yaw), r = 1.7, y = OX.loaf - r - own(me).sink
   return [-0.95, 0.35].map((x): Body => ({ shape: 'ball', f: { ...f, o: [f.o[0] + f.x[0] * x, f.o[1] + y, f.o[2] + f.x[2] * x] }, half: [r, r, r], floor: 'cloth' }))
 }
 

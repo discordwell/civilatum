@@ -30,15 +30,15 @@ function lamps(s: Sink, lit: boolean): void {
     if (lit) {
       // Brightest in its middle, as paper is round a flame.
       const warm: RGB = [c[0] * 1.5, c[1] * 1.3, c[2] * 1.1]
-      puff(s, f, [r, r * 0.86, r], warm, 10, STUFF.glow)
-    } else puff(s, f, [r, r * 0.86, r], c, 10, STUFF.paper)
-    for (const k of sides) lathe(s, at(f, [0, k * r * 0.8, 0]), [[-0.03, r * 0.42], [0.03, r * 0.42]], ink, 8)
+      puff(s, f, [r, r * 0.86, r], warm, r > 0.35 ? 12 : 9, STUFF.glow, 6)
+    } else puff(s, f, [r, r * 0.86, r], c, r > 0.35 ? 12 : 9, STUFF.paper, 6)
+    for (const k of sides) lathe(s, at(f, [0, k * r * 0.8, 0]), [[-0.03, r * 0.42], [0.03, r * 0.42]], ink, 7, 0, k > 0 ? 'top' : 'none')
   })
   for (const w of STRINGS) {
     tube(s, along(Array.from({ length: 9 }, (_, i) => hung(w, i / 8)), () => 0.018, [0, 1, 0]), { c: ink, segs: 3, caps: false })
     for (let i = 0; i < w[3]; i++) {
       const o = hung(w, (i + 0.7) / (w[3] + 0.4))
-      puff(s, turned([o[0], o[1] - 0.12, o[2]], 0), [0.075, 0.1, 0.075], lit ? [1.7, 1.25, 0.6] : white, 5, lit ? STUFF.glow : STUFF.gloss, 4)
+      puff(s, turned([o[0], o[1] - 0.12, o[2]], 0), [0.08, 0.105, 0.08], lit ? [1.7, 1.25, 0.6] : white, 4, lit ? STUFF.glow : STUFF.gloss, 3)
     }
   }
 }
@@ -71,7 +71,7 @@ export function place(site: Site): Frame {
   site.draw((s) => {
     const [cx, cz, k] = [19, 10, 1.06]
     for (let i = 0; i < cx; i++) for (let j = 0; j < cz; j++) {
-      const [x, z] = [(i - cx / 2) * k, (j - cz / 2 + 0.35) * k], c = mul(quilt[(i * 3 + j * 5 + ((i * j) % 3)) % quilt.length]!, 0.9 + 0.2 * (((i * 7 + j * 11) % 5) / 4))
+      const [x, z] = [(i - cx / 2) * k, (j - cz / 2 + 0.35) * k], c = mul(quilt[(i * 3 + j * 5 + ((i * j) % 3)) % quilt.length]!, 0.78 + 0.18 * (((i * 7 + j * 11) % 5) / 4))
       const p = (u: number, v: number, up = 0.045): V3 => ground(x + u * k, z + v * k, up)
       s.quad(p(0, 1), p(1, 1), p(1, 0), p(0, 0), [0, 1, 0], c, STUFF.cloth)
       // Its seam.

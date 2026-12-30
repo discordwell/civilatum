@@ -143,7 +143,7 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
       const hop = joy ? Math.abs(Math.sin(now * 9 + i)) * 0.2 * joy : Math.max(0, Math.sin(t * 1.3) - 0.93) * 2.4
       const g = turned(at(f, [z - SEATS.ducks.z, y + hop, -(x - SEATS.ducks.x)]).o, SEATS.ducks.yaw + look * 0.9 + 0.35 * Math.sin(t * 0.9))
       const open = joy > 0.3 || Math.sin(t * 2.1) > 0.8 ? 1 : 0
-      stamp(s, bake(`home chick ${i} ${open}`, (k) => chick(k, { ...STILL, wave: open, now: 0.17 + i, nth: i })), g, 1.12)
+      stamp(s, bake(`home chick ${i} ${open}`, (k) => chick(k, { ...STILL, wave: open, now: 0.17 + i, nth: i }), true), g, 1.12)
     })
   },
   ox(s, f, { look, up, joy, now, takes, plain, me }) {
@@ -154,8 +154,8 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
       ears: joy * 0.8, tail: Math.sin(now * 1.7) * 0.5, fat: 1 + joy * 0.05 * Math.abs(Math.sin(now * 9)) }, plain)
   },
   green(s, f, { joy, now, talks }) {
-    const k = 0.62, g = at(f, [0, HIGH.green + joy * 0.24 * Math.abs(Math.sin(now * 9)), 0], 0.06 * Math.sin(now * 0.7), 0, 0.03 * Math.sin(now * 1.3))
-    cube(s, { o: g.o, x: scaled(g.x, k), y: scaled(g.y, k), z: scaled(g.z, k) }, 0.03 * Math.sin(now * 2.2) + joy * 0.16 * Math.sin(now * 18) + talks * 0.05)
+    const k = 0.62, flat = 0.03 * Math.sin(now * 2.2) + joy * 0.16 * Math.sin(now * 18) + talks * 0.05, g = at(f, [0, HIGH.green + joy * 0.24 * Math.abs(Math.sin(now * 9)), 0], 0.06 * Math.sin(now * 0.7), 0, 0.03 * Math.sin(now * 1.3))
+    stamp(s, bake('home cube', (b) => cube(b, WORLD)), g, [k * (1 + flat * 0.45), k * (1 - flat), k * (1 + flat * 0.45)])
   },
   pigeon(s, f, { look, joy, now, takes }) {
     // It looks in jerks, as they all do, and pecks.

@@ -22,7 +22,7 @@ export const youngOf = (s: State): Young | undefined => s.cast[YOUNG] as Young |
 
 const [AT, SIDE] = GRID[HIS]!
 /** Beside the road, on the side of it where his place is; and the card they lean on. */
-const EDGE = Math.sign(SIDE) * -8.2
+const EDGE = Math.sign(SIDE) * 8.2
 const stands = (i: number, n: number): V3 => { const { at: [x, , z] } = trackAt(LAP + AT + 0.6 + (i - (n - 1) / 2) * 1.15 + (i > (n - 1) / 2 ? 0.7 : -0.7), EDGE + 0.2 * (i % 2)); return [x, 0, z] }
 const COMES = 46, GOES = 74, POINT = 0.6, FIRST = 3.2, NEXT = 1.25
 const round = (v: number): number => Math.round(v * 100) / 100
