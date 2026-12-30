@@ -107,7 +107,7 @@ export const family: Actor<FamilyMe> = {
     if (atPump) want = Math.min(want, PACE.pump)
     // Whoever does not touch the ground needs them somewhere (line.ts).
     const call = calls(me, s, t)
-    if (call) want = Math.min(call.want, Math.max(PACE.bend, Math.sqrt((me.on ? 4 : 12) / Math.max(0.01, Math.abs(me.ahead)))))
+    if (call) want = Math.min(call.want, Math.max(PACE.bend, Math.sqrt((me.on ? 5.2 : 12) / Math.max(0.01, Math.abs(me.ahead)))))
     if (call && call.want < 0 && s.tick % 34 === 0) say(s, 'backs', 1, me.at)
     me.stood = call?.there && me.on ? me.stood + 1 : call?.what === 'tree' && me.stood > 720 && me.stood < 1000 ? me.stood + 1 : 0
     if (call?.there && call.what === 'tree' && me.stood === 1) begins(me, s, TREE_HOUSE)
@@ -182,7 +182,7 @@ export const family: Actor<FamilyMe> = {
 }
 
 /** While they drive with him one suitcase after the other slides over the mattress: he hops, or it trips him up. */
-const LOOSE = [150, 330]
+const LOOSE = [120, 330]
 function loses(me: FamilyMe, s: State): void {
   const lost = me.lost ??= []
   if (lost.length < LOOSE.length && me.on >= LOOSE[lost.length]!) {
