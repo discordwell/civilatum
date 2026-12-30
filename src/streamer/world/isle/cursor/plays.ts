@@ -20,6 +20,8 @@ interface Call { me: Cursor; p: Play; s: State; w: World; t: number; cue(sec: nu
 /** From the sign to the blow, in seconds. */
 export const NOTICE = { click: 1.5, box: 1.6, drop: 1.35, menu: 0.75, scroll: 1.55 }
 const DRAWS = 0.5
+/** So far ahead of him the hand takes hold of the ground: when it has pulled, it is still before him. */
+const REACH = 21
 
 /** A click at `at`, `n` times. */
 export const clickAt = (at: V3, n = 1): Omit<Play, 'since'> => ({ kind: 'click', at, yaw: 0, n })
@@ -55,6 +57,11 @@ export function stepPlay(me: Cursor, s: State, w: World): boolean {
   return on
 }
 const up = ([x, y, z]: V3, by: number): V3 => [x, y + by, z]
+/** Done: out of the way of whoever comes along, ahead of him and beside the road, where he sees it and it hides nothing. */
+function clear(me: Cursor, s: State, w: World): void {
+  const { at, yaw, v } = s.ride
+  go(me, s, up(beside(w, at, yaw, 21 + Math.max(0, v), 8), 5.4), 0, 0.3)
+}
 /** A corner of the box: -1 or 1 along and across. */
 function corner(p: Play, along: number, across: number): V3 {
   const [a, , b] = p.spots![0]!, [c, n] = [Math.cos(p.yaw), Math.sin(p.yaw)], [u, v] = [a * along, b * across]
@@ -129,7 +136,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       press(me, s)
       erase(me, s, w, p.id!, p.n)
     }
-    if (cue(cut + 0.5)) go(me, s, up(me.at, 6), 0, 0.3)
+    if (cue(cut + 0.5)) clear(me, s, w)
     return t < cut + 1
   },
   drag(c) {
@@ -147,7 +154,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
         const hole = boxOf(me, `${id}h`)
         // The hole under it lasts as long as it does, and goes with it (boxes.ts).
         if (hole) hole.till = s.tick + 1e6
-        go(me, s, up(me.at, 5), 0, 0.3)
+        clear(me, s, w)
       }
       return k < lifts + goes + sets + 0.8
     }
@@ -189,7 +196,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       me.holds = false
       letGo(s, w, d)
     }
-    if (cue(there + NOTICE.drop + 0.9)) go(me, s, up(me.at, 6), 0, 0.3)
+    if (cue(there + NOTICE.drop + 0.9)) clear(me, s, w)
     return t < there + NOTICE.drop + (quick ? 0.2 : 1.3)
   },
   menu({ me, p, s, w, t, cue }) {
@@ -213,18 +220,18 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
   },
   scroll({ me, s, w, t, cue }) {
     const r = s.ride, from = NOTICE.scroll, all = PULL.every * PULL.n
-    if (cue(0)) go(me, s, up(beside(w, r.at, r.yaw, 19, 2.5), 3), DOWN)
-    if (cue(0.35)) go(me, s, beside(w, r.at, r.yaw, 17, 2.5), DOWN, 0.1)
+    if (cue(0)) go(me, s, up(beside(w, r.at, r.yaw, REACH + 2, 5), 3), DOWN)
+    if (cue(0.35)) go(me, s, beside(w, r.at, r.yaw, REACH, 5), DOWN, 0.1)
     if (t < from) return true
     if (cue(from)) scroll(me, s)
     const k = t - from
     if (k > all) {
-      if (cue(from + all + 0.25)) go(me, s, up(me.at, 7), 0, 0.3)
+      if (cue(from + all + 0.25)) clear(me, s, w)
       return k < all + 0.9
     }
     // The ground it holds comes to him with it; then it reaches out for the next piece.
     const { u } = pulling(k)
-    if (Math.round(k * 60) % Math.round(PULL.every * 60) === Math.round((PULL.long + 0.06) * 60) && k < all - PULL.every) go(me, s, beside(w, r.at, r.yaw, 17 + (r.v * (PULL.every - PULL.long)), 2.5), DOWN, 0.26, 1.2)
+    if (Math.round(k * 60) % Math.round(PULL.every * 60) === Math.round((PULL.long + 0.06) * 60) && k < all - PULL.every) go(me, s, beside(w, r.at, r.yaw, REACH + r.v * (PULL.every - PULL.long), 5), DOWN, 0.26, 1.2)
     void u
     return true
   },
