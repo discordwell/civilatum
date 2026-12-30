@@ -66,7 +66,7 @@ export function setFlood(site: Site): void {
         for (let i = 0; i < 5; i++) strut(s, leg(k, i / 5), leg(k + 1, (i + 1) / 5), 0.06, C.red)
       }
       block(s, f, [2.65, 1.62, 0.1], C.dark, 0.05, STUFF.metal)
-      for (const l of LAMPS) lathe(s, { o: atIn(f, [l[0], l[1], 0]), x: f.x, y: f.z, z: f.y }, [[0, 0.42], [0.28, 0.73], [0.28, 0.62], [0.15, 0.01]], C.steel, 10, STUFF.metal, 'none')
+      for (const l of LAMPS) lathe(s, { o: atIn(f, [l[0], l[1], 0]), x: f.x, y: f.z, z: f.y }, [[0, 0.42], [0.28, 0.74]], C.steel, 8, STUFF.metal, 'none')
     }
   }, { seen: 480 })
 }

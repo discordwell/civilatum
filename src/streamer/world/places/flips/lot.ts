@@ -1,7 +1,7 @@
 import { add, box, cross, mix3, rod, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF, type Actor, type Rail, type Site } from '../../types'
 import { DECK, DOWN, F, GATE, kick, LOOP, LOT, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, RIM, slide, UP } from './plan'
-import { arrows, C, fittings, lattice, patch, slab, stops, strut, way, type Stop } from './shapes'
+import { arrows, C, closeBy, fittings, lattice, patch, slab, stops, strut, way, type Stop } from './shapes'
 
 // What stands still in the park and carries one: the rim, the deck, two slides, the ramp, the loop, the half pipe.
 
@@ -251,7 +251,7 @@ export function pipe(site: Site): void {
     for (const k of [-1, 1]) lattice(s, [x0, z + k * (wide + 0.12)], [x1, z + k * (wide + 0.12)], F, F + PIPE_HIGH, 12, 1)
   })
   // Steel along both lips; what wheels have left on the way from one to the other; and scrapes below the steel, where somebody nearly had it.
-  site.draw((s) => {
+  closeBy(site, 'used pipe', [(x0 + x1) / 2, F + 2, z], 38, (s) => {
     for (const k of [-1, 1]) rod(s, [x0, F + PIPE_HIGH + 0.05, z + k * PIPE_LIP], [x1, F + PIPE_HIGH + 0.05, z + k * PIPE_LIP], 0.085, C.steel, STUFF.metal)
     const on = (x: number, u: number): { p: V3; n: V3 } => {
       const i = Math.min(across.length - 2, Math.floor(u)), t = u - i, [a, b] = [across[i], across[i + 1]]
@@ -275,5 +275,5 @@ export function pipe(site: Site): void {
       const top = i % 2 ? last - 0.5 - (i % 5) * 0.22 : 0.4 + (i % 7) * 0.17, x = x0 + 1 + ((i * 17.3) % (x1 - x0 - 2)), a = on(x, top), b = on(x + 0.5 + (i % 4) * 0.4, top + 0.12), h = 0.03 + (i % 3) * 0.02
       patch(s, [a.p, b.p, [b.p[0], b.p[1] + h, b.p[2]], [a.p[0], a.p[1] + h, a.p[2]]], [a.n, b.n, b.n, a.n], C.white, STUFF.wood)
     }
-  }, { seen: 110, flat: true })
+  })
 }

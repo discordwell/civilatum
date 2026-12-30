@@ -62,7 +62,7 @@ export function setMarks(site: Site): void {
     // Round the cannon, as on a clock, and a dashed line into the loop.
     for (let i = 0; i < 24; i++) ring(s, CANNON.x, CANNON.z, CANNON.turn + 1.7, i % 2 ? 0.5 : 0.9, i % 2 ? white : C.yellow, (i / 24) * Math.PI * 2, ((i + 0.42) / 24) * Math.PI * 2)
     for (let x = 160; x < LOOP.x - 12; x += 4) stripe(s, x, LOOP.z0, x + 2.2, LOOP.z0, 0.3)
-  }, { seen: 260 })
+  }, { seen: 220, flat: true })
 }
 
 // A slotted iron drain, a few windblown leaves and a torn parking stub.

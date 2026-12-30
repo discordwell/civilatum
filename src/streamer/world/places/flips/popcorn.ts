@@ -21,18 +21,26 @@ const PAINTED: readonly (readonly [x: number, z: number, far: number])[] = [[164
 const NEAR = 0.95
 
 const cream: RGB = [1, 0.94, 0.78], butter: RGB = [1, 0.82, 0.42], hull: RGB = [0.62, 0.3, 0.12]
+/** Ten triangles that take the light as a ball does. */
+function lump(s: Sink, [x, y, z]: V3, [a, b, c]: V3, tint: RGB): void {
+  const n = 5, on = (i: number): V3 => [Math.cos((i / n) * Math.PI * 2), 0, Math.sin((i / n) * Math.PI * 2)]
+  for (let i = 0; i < n; i++) for (const k of [-1, 1]) {
+    s.room(3)
+    for (const v of [on(i), on(i + 1), [0, k, 0] as V3]) s.corner(x + v[0] * a, y + v[1] * b, z + v[2] * c, v[0], v[1] || k * 0.35, v[2], tint, STUFF.paper)
+  }
+}
 const blown = (seed: number): Prop => ({
-  id: `popcorn-${seed}`, seen: 130, plain: 11,
+  id: `popcorn-${seed}`, seen: 130, plain: 9,
   draw(s: Sink) {
     const lobes: readonly (readonly [V3, number, RGB])[] = seed % 2 ? [[[0, 0.02, 0], 0.13, butter], [[0.12, 0.04, 0.03], 0.12, cream], [[-0.09, 0.06, 0.08], 0.115, cream], [[-0.03, 0.05, -0.12], 0.12, cream], [[0.02, 0.14, 0.01], 0.1, cream]]
       : [[[0, 0, 0], 0.14, cream], [[0.13, 0.03, -0.06], 0.1, cream], [[-0.1, 0.02, -0.08], 0.13, cream], [[0.02, 0.1, 0.1], 0.12, butter]]
     if (s instanceof Distant) {
       // From afar it is two soft lumps.
-      puff(s, turned([0.05, 0.03, 0], 0.4), [0.2, 0.17, 0.17], cream, 5, STUFF.paper, 3)
-      return puff(s, turned([-0.12, 0.06, 0.05], 1.3), [0.13, 0.13, 0.14], seed % 2 ? butter : cream, 5, STUFF.paper, 3)
+      lump(s, [0.05, 0.03, 0], [0.21, 0.18, 0.18], cream)
+      return lump(s, [-0.13, 0.06, 0.05], [0.14, 0.14, 0.15], seed % 2 ? butter : cream)
     }
-    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 9, STUFF.paper)
-    puff(s, turned([0.02, -0.07, 0.02], 0), [0.09, 0.05, 0.08], hull, 6, STUFF.gloss)
+    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 8, STUFF.paper, 4)
+    puff(s, turned([0.02, -0.07, 0.02], 0), [0.09, 0.05, 0.08], hull, 5, STUFF.gloss, 3)
   },
 })
 const KINDS = [blown(1), blown(2)] as const
@@ -92,17 +100,18 @@ export const popcorn: Actor<Popcorn> = {
 
 /** The carton it was in: on its side, and empty but for the last ones. */
 const CARTON: Prop = {
-  id: 'flips.carton', solid: true, floor: 'card',
+  id: 'flips.carton', solid: true, floor: 'card', seen: 120, plain: 34,
   draw(s) {
-    const f = turned([0, 0.92, 0], 0, 0, Math.PI / 2 - 0.1), red: RGB = [0.92, 0.16, 0.2], pale: RGB = [1, 0.95, 0.84], n = 32
+    const f = turned([0, 0.92, 0], 0, 0, Math.PI / 2 - 0.1), red: RGB = [0.92, 0.16, 0.2], pale: RGB = [1, 0.95, 0.84], n = s instanceof Distant ? 16 : 32
     // Striped, wider at its mouth, with waves cut into its rim.
     const way = (i: number): V3 => { const a = (i / n) * Math.PI * 2; return [0, 1, 2].map((q) => f.x[q]! * Math.cos(a) + f.z[q]! * Math.sin(a)) as unknown as V3 }
     const p = (i: number, h: number, inner = 0): V3 => { const a = (i / n) * Math.PI * 2, r = 0.72 + 0.3 * h - inner, up = h * 2.5 + (h === 1 ? 0.13 * Math.cos(a * 8) : 0); return atIn(f, [Math.cos(a) * r, up - 1.25, Math.sin(a) * r]) }
     for (let i = 0; i < n; i++) {
-      const [a, b] = [way(i), way(i + 1)], c = Math.floor(i / 2) % 2 ? red : pale
+      const [a, b] = [way(i), way(i + 1)], c = Math.floor((i * 16) / n) % 2 ? red : pale
       patch(s, [p(i, 0), p(i + 1, 0), p(i + 1, 1), p(i, 1)], [a, b, b, a], c, STUFF.paper)
       patch(s, [p(i, 0.02, 0.03), p(i + 1, 0.02, 0.03), p(i + 1, 1, 0.03), p(i, 1, 0.03)], [mul(a, -1), mul(b, -1), mul(b, -1), mul(a, -1)], mul(c, 0.62), STUFF.paper)
     }
+    if (s instanceof Distant) return
     // Its bottom has a rim and a star; on either side and on top a label.
     lathe(s, f, [[-1.27, 0.72], [-1.27, 0.64], [-1.2, 0.62], [-1.2, 0.01]], pale, n, STUFF.paper, 'none')
     const label = (g: Frame, r: number, text: string | null): void => {

@@ -1,5 +1,5 @@
-import { add, atIn, box, cross, dice, hex, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { STUFF } from '../../types'
+import { add, atIn, box, cross, dice, FLOATS, hex, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { STUFF, type Site } from '../../types'
 
 // Everything in the park that carries one is made of the same: a blue way with red and white edges. What throws one has an
 // orange lip.
@@ -159,6 +159,15 @@ export function lattice(s: Sink, [ax, az]: readonly [number, number], [bx, bz]: 
 const within = (f: Frame, x: number, y: number, roll: number): Frame => {
   const [c, n] = [Math.cos(roll), Math.sin(roll)]
   return { o: atIn(f, [x, y, 0]), x: add(mul(f.x, c), f.y, n), y: add(mul(f.y, c), f.x, -n), z: f.z }
+}
+
+/** Something small that is seen only from `seen` metres on: a still shape is seen from 120 at the least (land/blocks.ts), a copy from wherever it says. `draw` in the axes of the map, round a point. */
+export function closeBy(site: Site, id: string, [x, y, z]: V3, seen: number, draw: (s: Sink) => void): void {
+  site.put({ id, seen, draw(s) {
+    const from = s.n
+    draw(s)
+    for (let i = from; i < s.n; i += FLOATS) (s.data[i] -= x), (s.data[i + 1] -= y), (s.data[i + 2] -= z)
+  } }, x, z, { abs: true, y })
 }
 
 /** A pole one never comes near: three sides are enough. */

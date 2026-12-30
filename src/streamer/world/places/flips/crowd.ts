@@ -50,18 +50,19 @@ const viewer = (kind: number): Prop => ({
   id: `viewer-${kind}`, seen: 330, plain: 24,
   draw(s: Sink) {
     const c = PEGS[kind]!, far = s instanceof Distant, n = far ? 6 : 12, f = turned([0, 0, 0], 0), wood: RGB = [0.95, 0.74, 0.54]
-    if (far) lathe(s, f, [[0, 0.22], [0.5, 0.25], [0.62, 0.18], [0.82, 0.33], [1.02, 0.22], [1.08, 0.02]], c, n, STUFF.gloss)
+    if (far) lathe(s, f, [[0, 0.2], [0.6, 0.17], [0.84, 0.35], [1.07, 0.04]], c, n, STUFF.gloss, 'none')
     else {
       for (const z of [-1, 1]) lathe(s, turned([0, 0, z * 0.13], 0, z * -0.12), [[0, 0.1], [0.16, 0.12, wood], [0.17, 0.12], [0.5, 0.15]], c, 8, STUFF.gloss)
       lathe(s, f, [[0.42, 0.25], [0.6, 0.2], [0.66, 0.22], [0.76, 0.32], [0.88, 0.335], [1, 0.26], [1.07, 0.12], [1.08, 0.01]], c, n, STUFF.gloss)
       for (const z of [-1, 1]) puff(s, turned([0.31, 0.87, z * 0.13], 0), [0.03, 0.065, 0.045], C.ink, 6)
     }
     const hat: RGB = PEGS[(kind + 3) % PEGS.length]!
-    if (kind === 0) lathe(s, turned([0, 1.02, 0], 0, 0, 0.1), [[-0.06, 0.34], [0.12, 0.33], [0.24, 0.2], [0.28, 0.02]], hat, n, STUFF.cloth)
+    if (kind === 0) lathe(s, turned([0, 1.02, 0], 0, 0, 0.1), far ? [[-0.06, 0.36], [0.27, 0.05]] : [[-0.06, 0.34], [0.12, 0.33], [0.24, 0.2], [0.28, 0.02]], hat, n, STUFF.cloth)
     if (kind === 1) lathe(s, turned([0, 1.03, 0], 0, 0, 0.12), [[0, 0.24], [0.56, 0.02]], [1, 0.95, 0.85], n, STUFF.paper)
-    if (kind === 4) lathe(s, turned([0, 1, 0], 0, 0, 0.05), [[0, 0.52], [0.04, 0.52], [0.05, 0.27], [0.26, 0.24], [0.27, 0.01]], hat, n, STUFF.cloth)
+    if (kind === 4) lathe(s, turned([0, 1, 0], 0, 0, 0.05), far ? [[0, 0.52], [0.05, 0.26], [0.27, 0.2]] : [[0, 0.52], [0.04, 0.52], [0.05, 0.27], [0.26, 0.24], [0.27, 0.01]], hat, n, STUFF.cloth)
     // One in six has a hand of foam: it points up, where else.
-    if (kind === 3) block(s, turned([0.08, 1.2, 0.42], 0, 0.16), [0.07, 0.28, 0.17], C.orange, 0.05, STUFF.cloth), block(s, turned([0.08, 1.6, 0.36], 0, 0.16), [0.06, 0.2, 0.055], C.orange, 0.04, STUFF.cloth)
+    if (kind === 3 && far) box(s, turned([0.08, 1.35, 0.4], 0, 0.16), [0.07, 0.42, 0.13], C.orange, STUFF.cloth)
+    else if (kind === 3) block(s, turned([0.08, 1.2, 0.42], 0, 0.16), [0.07, 0.28, 0.17], C.orange, 0.05, STUFF.cloth), block(s, turned([0.08, 1.6, 0.36], 0, 0.16), [0.06, 0.2, 0.055], C.orange, 0.04, STUFF.cloth)
   },
 })
 const VIEWERS = Array.from({ length: KINDS }, (_, i) => viewer(i))
