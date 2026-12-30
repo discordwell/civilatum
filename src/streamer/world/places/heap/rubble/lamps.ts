@@ -3,12 +3,12 @@ import { STUFF, type Actor, type RGB, type Site } from '../../../types'
 import { bear, bearing, FOOT, hollow, TERRACE } from '../shape'
 import { clear } from './index'
 
-// Nobody has pulled a plug: chargers, routers, things on stand-by. By day one hardly sees them. At night the mountain is a town.
+// Nobody has pulled a plug: chargers, routers, things on stand-by. By day one does not see them. At night the mountain is a town.
 
 /** As light: over 1 it shines past its edge. */
 const COLOURS: readonly RGB[] = [[2.6, 1.7, 0.6], [0.3, 2.4, 0.7], [2.9, 0.5, 0.25], [2.4, 1.9, 1.1], [0.5, 1.1, 2.9]]
 const MANY = 260
-/** Half as large as one is near by; and half as large as it stays, for each metre it is away: some points of a large picture, at night half as many again. */
+/** Half as large as one is near by; and half as large as it stays, for each metre it is away: some points of a large picture. */
 const HALF = 0.15, STAYS = 0.0019
 
 function where(site: Site, seed: number, n: number): V3[] {
@@ -24,6 +24,8 @@ export function lamps(site: Site): void {
   const actor: Actor<0> = {
     id: 'heap.lamps', at: [0, 20, 0], wakes: 340, seen: 400, begin: () => 0, step() {},
     draw(_me, sink, s, { at: eye }) {
+      const dark = s.night ?? 0
+      if (dark < 0.1) return
       sink.room(all.length * 6)
       all.forEach(({ o, c, big }, i) => {
         const to = sub(eye, o), far = len(to), out = unit([o[0], 0, o[2]])
@@ -31,7 +33,7 @@ export function lamps(site: Site): void {
         if (dot(to, out) < -0.35 * far) return
         // Most of them only shine; of the others some go once a second, and some as if a great deal came in over the line.
         const on = i % 5 ? true : i % 2 ? (s.tick + i * 17) % 72 < 40 : dice((s.tick >> 2) * 7 + i) > 0.45
-        const z = mul(to, 1 / (far || 1)), k = Math.max(HALF, far * STAYS) * big * (0.8 + (s.night ?? 0)), x = mul(unit(cross([0, 1, 0], z)), k), y = mul(cross(z, unit(x)), k)
+        const z = mul(to, 1 / (far || 1)), k = Math.max(HALF, far * STAYS) * big * 1.7 * dark, x = mul(unit(cross([0, 1, 0], z)), k), y = mul(cross(z, unit(x)), k)
         const p = (u: number, v: number): V3 => add(add(o, x, u), y, v)
         sink.quad(p(-1, 0), p(0, -1), p(1, 0), p(0, 1), z, on ? c : mul(c, 0.12), STUFF.glow)
       })

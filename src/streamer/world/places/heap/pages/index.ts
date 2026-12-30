@@ -11,7 +11,7 @@ import { DRAWN, LAST, type Drawing } from './drawn'
 import { HALF, leaf } from './leaf'
 
 // The mountain is what missed the basket: crumpled paper, and on every sheet something he wanted once. Whoever rides past has it open: page after page unrolls before him, turns to him so that he
-// can read it, and crumples up again when he has gone. And on the terrace all of them open at once, from the top down.
+// can read it, and crumples up again when he has gone. And when he goes down on the paper all of them open at once, from the top of the mountain to its foot.
 
 /** One of them: where it lies, which way it looks when nobody is there, how steeply it leans back, and what is on it. */
 interface Page { at: V3; out: number; lean: number; seed: number; what: Drawing | null; size: number }
@@ -29,7 +29,7 @@ const REST = 60 * 40
 const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] as const
 
 /** How far open, 0 to 1; it goes a little too far and comes back. */
-export function openness([, from, shut]: Awake, tick: number): number {
+function openness([, from, shut]: Awake, tick: number): number {
   const u = clamp((tick - from) / UNROLLS), v = shut ? 1 - clamp((tick - shut) / CRUMPLES) : 1
   return Math.max(0, (1 - (1 - u) ** 3 * Math.cos(u * 5.5)) * v * v * (3 - 2 * v))
 }
@@ -44,40 +44,50 @@ function frameOf(p: Page, him: V3, open: number): Frame {
 
 /** Row, metres from the middle of the road at which it begins, and metres between two of them. */
 const ROWS = [[0, 5.5, 3.6], [1, 9.6, 3.6], [2, 13.8, 4], [3, 6.8, 5.4]] as const
+/** Something stands on it; what, is dealt out when all of them lie there. */
+const SOMETHING: Drawing = {}
 type Room = readonly (readonly [x: number, z: number, room: number])[]
 /** Along the road, on the mountain's side of it and now and then on the other, where there is room; and all over the slopes. `taken`: by something large, it may lean against it; `alive`: by somebody
  * who has to be seen. */
-function lay(site: Site, taken: Room, alive: Room): Page[] {
+function* lay(site: Site, taken: Room, alive: Room): Generator<void, Page[], void> {
   const pages: Page[] = [], free = (x: number, z: number, r: number, apart: number): boolean => taken.every(([a, c, q]) => Math.hypot(a - x, c - z) > q * 0.42 + r) && alive.every(([a, c, q]) => Math.hypot(a - x, c - z) > q + 1.6) && pages.every(({ at }) => Math.hypot(at[0] - x, at[2] - z) > apart)
   // Three rows, one above the other as in a theatre, and a loose one on the side where there is nothing: wherever there is a gap between the large things.
-  for (const [row, first, apart] of ROWS) for (let d = 34; d < 262; d += 1.3) for (const more of [0, 0.7, 1.4, 2.1, 2.8, 3.5]) {
-    const right = row === 3, [x, , z] = beside(d, right ? first + more : -first - more), y = site.land(x, z), road = beside(d)
-    if (site.road(x, z) < 1.4 || (right ? !clear(bearing(x, z), y) : behind(bearing(x, z), y) || onPaper(x, z, 2.2, y + 3.4)) || !free(x, z, 1.35, apart) || (hollow(x, z) && road[1] - y > 2.5) || outAt(x, z) < TERRACE.r - 3) continue
-    // It looks down the road, at whoever comes up. Up in the third row are empty ones too.
-    pages.push({ at: [x, y, z], out: locate(road)!.yaw + Math.PI + (right ? 0.5 : -0.6), lean: right ? 0.75 : 0.4 + row * 0.08, seed: pages.length, what: row === 2 && pages.length % 2 ? null : LAST[0]!, size: right ? 0.72 : 0.8 })
-    break
+  for (const [row, first, apart] of ROWS) for (let d = 34, k = 0; d < 262; d += 1.3, k++) {
+    if (k % 40 === 39) yield
+    const right = row === 3, road = beside(d)
+    for (const more of [0, 0.7, 1.4, 2.1, 2.8, 3.5]) {
+      const [x, , z] = beside(d, right ? first + more : -first - more), y = site.land(x, z)
+      if (site.road(x, z) < 1.4 || (right ? !clear(bearing(x, z), y) : behind(bearing(x, z), y) || onPaper(x, z, 2.2, y + 3.4)) || !free(x, z, 1.35, apart) || (hollow(x, z) && road[1] - y > 2.5) || outAt(x, z) < TERRACE.r - 3) continue
+      // It looks down the road, at whoever comes up. Up in the third row are empty ones too.
+      pages.push({ at: [x, y, z], out: locate(road)!.yaw + Math.PI + (right ? 0.5 : -0.6), lean: right ? 0.75 : 0.4 + row * 0.08, seed: pages.length, what: row === 2 && pages.length % 2 ? null : SOMETHING, size: right ? 0.72 : 0.8 })
+      break
+    }
   }
   const road = pages.length
   // And on both sides of the paper he comes down on, turned to whoever comes from above.
   for (let i = 4; i < 9; i++) for (let k = 0; k < 4; k++) for (const side of [-1, 1]) for (const off of [5.6, 9.6]) {
-    const [p, q] = [WAY[i]!, WAY[i + 1]!], u = k / 4, l = Math.hypot(q[0] - p[0], q[2] - p[2]), [gx, gz] = [(q[0] - p[0]) / l, (q[2] - p[2]) / l]
-    const [x, z] = [p[0] + (q[0] - p[0]) * u - gz * side * off, p[2] + (q[2] - p[2]) * u + gx * side * off], y = site.land(x, z)
+    const some = dice(i * 41 + k * 7 + side + off), [p, q] = [WAY[i]!, WAY[i + 1]!], u = (k + some * 0.7) / 4, l = Math.hypot(q[0] - p[0], q[2] - p[2]), [gx, gz] = [(q[0] - p[0]) / l, (q[2] - p[2]) / l]
+    const [x, z] = [p[0] + (q[0] - p[0]) * u - gz * side * (off + some * 2.2), p[2] + (q[2] - p[2]) * u + gx * side * (off + some * 2.2)], y = site.land(x, z)
     if (site.road(x, z) < 1.6 || behind(bearing(x, z), y) || onPaper(x, z, 2.1, y + 3) || !free(x, z, 1.2, 3.3) || y > 38) continue
-    pages.push({ at: [x, y, z], out: Math.atan2(gz, -gx) - side * 0.35, lean: 0.55, seed: pages.length, what: LAST[0]!, size: 0.85 })
+    pages.push({ at: [x, y, z], out: Math.atan2(gz, -gx) - side * (0.1 + 0.5 * some), lean: 0.4 + 0.35 * some, seed: pages.length, what: SOMETHING, size: 0.85 })
   }
   // What stands on them is dealt out up the road, over all rows, so that as many others as can be lie between two that are the same.
   // Beside the paper it goes by the layer they lie in, and so back in time.
-  const dealt = new Map<string, number>()
+  const dealt = new Map<string, number>(), seeds = new Map<Drawing, number>()
   for (const { q, d } of pages.map((q, i) => ({ q, d: i < road ? locate(q.at, 40)?.d ?? 0 : 1e3 + i })).sort((a, b) => a.d - b.d)) if (q.what) {
     const { id } = layerAt(d < 1e3 ? beside(d)[1] : q.at[1]), n = dealt.get(id) ?? 0, list = DRAWN[id]
     dealt.set(id, n + 1)
     q.what = list[n % list.length]!
+    // The same drawing is the same sheet, creases and all: opening it is drawn by itself, and open it is a copy.
+    q.seed = seeds.get(q.what) ?? q.seed
+    seeds.set(q.what, q.seed)
   }
   for (const [i, [b, r]] of ([[238, 28], [226, 30.4], [203, 30]] as const).entries()) {
     const [x, , z] = bear(b, r, 0)
     pages.push({ at: [x, site.land(x, z), z], out: ((b - 90) * Math.PI) / 180 + 1.9, lean: 0.4, seed: 90 + i, what: LAST[i]!, size: 1 })
   }
   for (let i = 0; i < 2600 && pages.length < 380; i++) {
+    if (i % 300 === 299) yield
     const b = dice(i * 3 + 9000) * 360, r = Math.sqrt(TERRACE.r ** 2 + dice(i * 3 + 9001) * (FOOT.r ** 2 - TERRACE.r ** 2)), [x, , z] = bear(b, r + 1, 0), y = site.land(x, z)
     if (site.road(x, z) < 6 || !clear(b, y) || river(x, z).d < 16 || hollow(x, z) || outAt(x, z) < TERRACE.r + 5.5 || !free(x, z, 1.4, 4.2)) continue
     pages.push({ at: [x, y, z], out: ((b - 90) * Math.PI) / 180, lean: 0.75, seed: 100 + i, what: null, size: 1.05 + 0.5 * dice(i * 3 + 9002) })
@@ -88,12 +98,13 @@ function lay(site: Site, taken: Room, alive: Room): Page[] {
 const twelve = (f: Frame, k: number): number[] => [...f.o, ...mul(f.x, k), ...mul(f.y, k), ...mul(f.z, k)]
 const lies: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
 
-export function pages(site: Site, taken: Room, alive: Room): void {
-  const all = lay(site, taken, alive)
+export function* pages(site: Site, taken: Room, alive: Room): Generator<void, void, void> {
+  const all = yield* lay(site, taken, alive)
+  yield
   // Those that look alike are copies of one: four balls, four empty sheets, and each drawing once.
   const seen = 210, balls = [0, 1, 2, 3].map((n): Prop => ({ id: `heap.page.ball.${n}`, draw: (s) => leaf(s, lies, n, 0), seen }))
   const sheets = new Map<string, Prop>(), sheetOf = ({ what, seed }: Page): Prop => {
-    const key = what ? `${JSON.stringify(what)}` : `${seed % 4}`
+    const key = what ? JSON.stringify(what) : `${seed % 4}`
     let prop = sheets.get(key)
     if (!prop) sheets.set(key, (prop = { id: `heap.page.${sheets.size}`, draw: (s) => leaf(s, lies, what ? seed : seed % 4, 1, what ?? undefined), seen: 260, plain: PLAIN }))
     return prop
@@ -116,16 +127,18 @@ export function pages(site: Site, taken: Room, alive: Room): void {
         me.wave = s.tick
         say(s, 'bloom', 4, him)
         // From where he is over the whole mountain.
+        const up = new Map(me.awake.map((a) => [a[0], a]))
         all.forEach(({ at }, i) => {
-          const from = s.tick + 20 + Math.round((Math.hypot(at[0] - him[0], at[1] - him[1], at[2] - him[2]) / RUNS) * 60), a = me.awake.find(([k]) => k === i)
+          const from = s.tick + 20 + Math.round((Math.hypot(at[0] - him[0], at[1] - him[1], at[2] - him[2]) / RUNS) * 60), a = up.get(i)
           if (a) [a[2], a[3]] = [0, from + STAYS]
           else me.awake.push([i, from, 0, from + STAYS])
         })
       }
       // A third of them each tick: nobody sees that.
+      const up = new Set(me.awake.map(([k]) => k))
       for (let i = s.tick % 3; i < all.length; i += 3) {
         const { at } = all[i]!, far = Math.hypot(at[0] - him[0], (at[1] - him[1]) * 1.6, at[2] - him[2])
-        if (far > OPENS || me.awake.some(([k]) => k === i)) continue
+        if (far > OPENS || up.has(i)) continue
         me.awake.push([i, s.tick, 0, 0])
         // One plays the next step up; not all of them at once.
         if (all[i]!.what) {

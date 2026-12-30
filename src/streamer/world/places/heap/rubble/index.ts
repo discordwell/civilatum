@@ -49,7 +49,7 @@ interface Sort {
   lifts: number
   uneven: number
   sunk: number
-  of(b: number, y: number, k: number): readonly Junk[]
+  of(b: number, y: number): readonly Junk[]
   /** Only so far from the road. */
   near?: number
   /** It stands out so high, for each metre of its size. */
@@ -92,7 +92,7 @@ export function* rubble(site: Site, alive: readonly (readonly [number, number, n
       const r = Math.sqrt(from ** 2 + d(0) * (to ** 2 - from ** 2)), [x, , z] = bear(d(1) * 360, r, 0)
       if ((pit && !hollow(x, z)) || (court && !(z < 0 && Math.abs(x) > 13.8 && Math.abs(x) < 17.5))) continue
       const b = bearing(x, z), y = site.land(x, z)
-      const list = of(b, y, d(2)), it = list[Math.floor(d(3) * list.length)]!, k = size[0] + d(4) ** 2 * (size[1] - size[0]), room = it.r * k
+      const list = of(b, y), it = list[Math.floor(d(3) * list.length)]!, k = size[0] + d(4) ** 2 * (size[1] - size[0]), room = it.r * k
       const road = site.road(x, z)
       if (road < room * 0.92 + 0.5 || (near && road > near + room) || river(x, z).d < 14.5 + room || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
       if ((!court && among(FULL, b, y)) || (high > 0.5 && among(LOW, b, y))) continue

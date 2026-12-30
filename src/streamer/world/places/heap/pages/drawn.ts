@@ -9,7 +9,7 @@ import type { LayerId } from '../shape'
 const ink = hex(0x2f2a45), red = hex(0xc4303a), blue = hex(0x2c5fae)
 type Line = readonly number[]
 /** x, y, x, y ... ; a line that ends where it began is closed. */
-const round = (x: number, y: number, rx: number, ry = rx, from = 0, to = 1, n = 14): Line => Array.from({ length: n + 1 }, (_, i) => { const a = (from + ((to - from) * i) / n) * 2 * Math.PI; return [x + rx * Math.cos(a), y + ry * Math.sin(a)] }).flat()
+const round = (x: number, y: number, rx: number, ry = rx, from = 0, to = 1, n = Math.max(8, Math.round(12 + 10 * Math.max(rx, ry)))): Line => Array.from({ length: n + 1 }, (_, i) => { const a = (from + ((to - from) * i) / n) * 2 * Math.PI; return [x + rx * Math.cos(a), y + ry * Math.sin(a)] }).flat()
 
 const stroke = (s: Sink, line: Line, c: RGB, wide: number): void => {
   const at = (i: number): V3 => [line[i * 2]!, line[i * 2 + 1]!, 0], n = line.length / 2
@@ -18,6 +18,11 @@ const stroke = (s: Sink, line: Line, c: RGB, wide: number): void => {
   for (let i = 0; i + 1 < n; i++) {
     const [p, q, u, v] = [at(i), at(i + 1), side(i), side(i + 1)], [a, b] = [wide * (1 + 0.25 * Math.sin(i * 2.3)), wide * (1 + 0.25 * Math.sin(i * 2.3 + 2.3))]
     s.quad(add(p, u, -a), add(q, v, -b), add(q, v, b), add(p, u, a), [0, 0, 1], c, STUFF.paper)
+  }
+  // Round where the pen came down and where it left.
+  for (const i of [0, n - 1]) {
+    const o = at(i), p = (k: number): V3 => [o[0] + wide * Math.cos(k), o[1] + wide * Math.sin(k), 0]
+    s.quad(p(0.4), p(1.97), p(3.54), p(5.11), [0, 0, 1], c, STUFF.paper)
   }
 }
 /** Lines of the pen, some of them red (after a null). */
@@ -65,5 +70,5 @@ export function draw(s: Sink, { text, doodle, no }: Drawing, seed: number): void
     if (text) for (let i = from; i < s.n; i += 10) [s.data[i], s.data[i + 1]] = [s.data[i]! * 0.8 - 0.85, s.data[i + 1]! * 0.8]
     if (no) for (const line of DOODLES.cross) stroke(s, line, red, 0.1)
   }
-  if (text) write(s, { o: [doodle ? 1.25 : 0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, text, { high: doodle ? 0.75 : 1, wide: doodle ? 1.6 : 3.9, tall: 2.7, lines: 3, seed, far: 1, fat: 0.62, colour: doodle ? blue : ink, stuff: STUFF.paper })
+  if (text) write(s, { o: [doodle ? 1.25 : 0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, text, { high: doodle ? 0.75 : 1, wide: doodle ? 1.6 : 3.9, tall: 2.7, lines: 3, seed, fat: 0.62, colour: doodle ? blue : ink, stuff: STUFF.paper })
 }

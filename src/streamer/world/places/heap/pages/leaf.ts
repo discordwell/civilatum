@@ -15,8 +15,8 @@ const rule = hex(0x9db1c6), margin = hex(0xd99aa0), scrawl = hex(0x4a4560)
 
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 /** Point (u, v) of it in metres, x to the right and y up it, z to whoever reads. */
-function points(seed: number, open: number): V3[] {
-  const bend = mix(BENT[0], BENT[1], open), rough = mix(CREASED[0], CREASED[1], open), out: V3[] = []
+function points(seed: number, open: number, smooth: boolean): V3[] {
+  const bend = mix(BENT[0], BENT[1], open), rough = smooth ? 0 : mix(CREASED[0], CREASED[1], open), out: V3[] = []
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
     const u = (i / NX) * 2 * HALF[0] - HALF[0], v = (j / NY) * 2 * HALF[1] - HALF[1], far = Math.hypot(u, v) || 1e-6
     const k = Math.sin(far * bend) / bend / far, n = (a: number): number => (dice(seed * 57 + i * 11 + j * 131 + a) - 0.5) * 2 * rough
@@ -40,7 +40,7 @@ function drawingOf(what: Drawing, seed: number): Sink {
 
 /** The sheet in the frame of its middle; `open` 0 crumpled to 1. `far`: as it is from far away. */
 export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawing, size = 1, far = s instanceof Distant): void {
-  const p = points(seed, open), c = papers[seed % papers.length]!
+  const p = points(seed, open, far && open > 0.9), c = papers[seed % papers.length]!
   const { o, x, y, z } = f
   const corner = (q: V3, n: V3, tint: RGB): void => s.corner(o[0] + (x[0] * q[0] + y[0] * q[1] + z[0] * q[2]) * size, o[1] + (x[1] * q[0] + y[1] * q[1] + z[1] * q[2]) * size, o[2] + (x[2] * q[0] + y[2] * q[1] + z[2] * q[2]) * size,
     x[0] * n[0] + y[0] * n[1] + z[0] * n[2], x[1] * n[0] + y[1] * n[1] + z[1] * n[2], x[2] * n[0] + y[2] * n[1] + z[2] * n[2], tint, STUFF.paper)
@@ -64,7 +64,7 @@ export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawi
   if (far) {
     // Somebody has written something: two strokes will do.
     if (what) for (const v of [0.4, -0.4]) {
-      const [a, b, e, d] = [on(-1.4, v - 0.14, 0.04), on(1.4, v - 0.14, 0.04), on(1.4, v + 0.14, 0.04), on(-1.4, v + 0.14, 0.04)]
+      const [a, b, e, d] = [on(-1.5 + v * 0.4, v - 0.16, 0.2), on(1.2 + v, v - 0.16, 0.2), on(1.2 + v, v + 0.16, 0.2), on(-1.5 + v * 0.4, v + 0.16, 0.2)]
       s.room(6)
       for (const [q, n] of [a, b, e, a, e, d]) corner(q, n, scrawl)
     }
