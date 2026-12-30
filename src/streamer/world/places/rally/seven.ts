@@ -17,6 +17,8 @@ export interface Seven {
   yaw: number
   /** Knocked over: the tick, 0 for upright; and which way it lies. */
   down: number
+  /** Where it stood when it was. */
+  from?: V3
   /** It has stood behind him: from now on it comes along. */
   comes: boolean
   /** Ticks he has stood still, and ticks nobody has seen it. */
@@ -44,6 +46,17 @@ function stands(w: World, x: number, from: number, z: number): V3 | null {
 }
 
 const first = trackAt(...GRID[6])
+/** Whoever rolls into it knocks it over, and it slides out of his way: it was a wall that lay down when it had stopped him, and then he rolled through it (2026-12-30). */
+function bowled(me: Seven, s: State): void {
+  const r = s.ride, [dx, dz] = [me.at[0] - r.at[0], me.at[2] - r.at[2]], [fx, fz] = [Math.cos(r.yaw) * Math.sign(r.v), -Math.sin(r.yaw) * Math.sign(r.v)]
+  if (me.down || s.fall || s.held || Math.abs(r.v) < 2.5 || Math.abs(me.at[1] - r.at[1]) > 1.8 || Math.hypot(dx, dz) > 2.1 + Math.abs(r.v) / 40 || dx * fx + dz * fz < 0) return
+  // To the side on which it stands, a little on.
+  const side = dz * fx - dx * fz > 0 ? 1 : -1
+  Object.assign(me, { down: s.tick, from: me.at, at: [me.at[0] + fx * 1.6 - fz * side * 2.3, me.at[1], me.at[2] + fz * 1.6 + fx * side * 2.3], yaw: Math.atan2(-(fx * side), -(fz * side)) })
+  r.v -= Math.sign(r.v)
+  say(s, 'cone', 2, me.at, 0.8)
+}
+
 export const seven: Actor<Seven> = {
   id: SEVEN, at: first.at, wakes: 1e4, seen: 1e4,
   begin: () => ({ at: [first.at[0], highAt(GRID[6][0]), first.at[2]], yaw: first.yaw + Math.PI, down: 0, comes: false, still: 0, hidden: 0 }),
@@ -51,6 +64,7 @@ export const seven: Actor<Seven> = {
     const r = s.ride, crash = !!s.fall || !!s.held || !!s.rail
     me.still = Math.abs(r.v) < 0.35 && !r.air && !crash ? me.still + 1 : 0
     me.hidden = unseen(s, w, me.at) && !crash ? me.hidden + 1 : 0
+    bowled(me, s)
     if (me.hidden < 20) return
     const far = Math.hypot(me.at[0] - r.at[0], me.at[2] - r.at[2])
     const here = s.place === 'rally'
@@ -88,7 +102,8 @@ export const seven: Actor<Seven> = {
     if (far > 200) return
     if (!part.n) paint(part)
     const t = me.down ? Math.min(1, (s.tick - me.down) / 16) : 0
-    const f = turned([me.at[0], me.at[1] + 0.8 * t, me.at[2]], me.yaw, 0, 1.45 * t * t)
+    const k = 1 - (1 - t) ** 2, o = me.down && me.from ? me.from.map((v, i) => v + (me.at[i] - v) * k) as unknown as V3 : me.at
+    const f = turned([o[0], o[1] + 0.8 * t, o[2]], me.yaw, 0, 1.45 * t * t)
     blank(sink, sized(f, K))
     stamp(sink, part, f)
   },

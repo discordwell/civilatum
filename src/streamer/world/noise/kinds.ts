@@ -55,7 +55,7 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- the window over the mountain (isle/story)
   window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
   // ---- the race, and the family
-  'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
+  pitstop: [['whoosh', 0.9, 1.25], ['creak', 0.6, 1.9, 0.02], ['cheer', 0.9, 1.1, 0.12]], 'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
   shoved: [['boing', 1.1, 0.7], ['whoosh', 1.2, 0.8, 0.02], ['sigh', 0.9, 0.5, 0.9]],
   light: [['cone', 0.9]], spill: [['water', 0.7]], bucket: [['can', 1.1, 0.7]], clunk: [['case', 0.7]], slips: [['creak', 0.9, 0.8]], handbrake: [['creak', 1, 1.8], ['balloon', 0.5, 0.8, 0.05]], 'hendersons.gone': [['gulp', 1, 0.6]],
   // ---- in the gap of the cheese (isle/pocket/), and at work on top of his head (hats/works/)
