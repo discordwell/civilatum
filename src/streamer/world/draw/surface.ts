@@ -41,6 +41,10 @@ void main(){
   C=tint.rgb;
 #ifdef LIVE
   S=stuff;
+#ifdef DARK
+  // What shines throws no shadow.
+  if(S==${STUFF.glow}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+#endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(p.xz-spots[i].xy)<spots[i].z*.8) D=spots[i];
@@ -94,7 +98,7 @@ void main(){
 #endif
   P=p=whither(p); N=turnedBy(n);
   gl_Position=vp*vec4(p,1.);
-#ifdef SHADOW
+#ifdef DARK
   if(S==${STUFF.nothing}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow
 #endif
 #ifdef HERO
@@ -180,6 +184,10 @@ void main(){
   if(whole) K-=100.;
   bool kept=K>49.5;
   if(kept) K-=50.;
+  // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
+  bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
+  if(screen_) K=FLAT;
+  if(room) K=GLOSS;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
   if(piece>0&&K>36.5) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
@@ -229,7 +237,7 @@ void main(){
 #endif
   }
 #endif
-  float ahead=storm||kept||arrow_?99.:finished(P,D);
+  float ahead=storm||kept||arrow_||screen_?99.:finished(P,D);
 #if AS_GREY
   // The pen, and what is drawn with one of the pale materials (ten more), are there already: that one keeps its colour.
   bool there=pale>.5||K==FLAT;
@@ -415,6 +423,18 @@ void main(){
 #endif
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
+  if(screen_){
+    lit=c/film.x*1.08;
+    // Glass: at its upper edge the sky lies in it.
+#if !AS_OLD
+    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=film.y<.5?1.:.75; }
+#endif
+  }
+  if(room&&!raw){
+    // One after the other they go on, and here and there nobody is at home.
+    float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
+    lit=mix(lit,vec3(2.3,1.25,.42)/film.x*(.8+.3*blots(q/3.).r),smoothstep(who*.6+.2,who*.6+.3,discNight.w)*step(who,.84));
+  }
 #ifndef HERO
   // White as paper in any light.
   if(arrow_) lit=mix(lit,c*BLANK,.8);
@@ -438,7 +458,7 @@ void main(){
   if(pale>0.) lit=mix(mix(lit,vec3(bright(lit)),.35),airAt(vec3(way.x,.08,way.z)),.34);
   float reach=W<0.?far:mix(far,W,.8);
   vec3 air=hazy(lit,storm?reach*.4:reach,way,P.y);
-  lit=K==GLOW?mix(lit,air,.25):air;
+  lit=K==GLOW?mix(lit,air,.25):screen_?mix(lit,air,.16):air;
 #if AS_OLD
   cover=0.;
 #endif

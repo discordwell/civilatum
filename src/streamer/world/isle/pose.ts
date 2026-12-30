@@ -31,6 +31,8 @@ export interface LiftPose {
   /** How often he has fallen on this ride, and whatever his own `step` keeps in `me.own`. */
   falls: number
   own?: unknown
+  /** It is night, and he sleeps where he stands: 0 to 1. */
+  asleep?: number
   /** Metres to the eye. Farther than 45 he may be drawn plain. */
   far: number
 }

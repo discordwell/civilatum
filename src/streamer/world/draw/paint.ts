@@ -147,11 +147,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     if (hero > 0) {
       begin(set.live)
+      if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
       k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
       was('what moves')
     }
-    // What goes thin before him is there in some of a pixel's samples and not in others.
+    // What goes thin before him is there in some of a pixel's samples and not in others; and so is the glass of a window.
     if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     standing('what stands', k, set, view.vp, view.at, 1, true, dress)
     // And every piece the arrow has in its hand, with whatever lives on it.
@@ -313,7 +314,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
-    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(look, s.night))
+    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky))
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {
       k.done.begin(width, height)

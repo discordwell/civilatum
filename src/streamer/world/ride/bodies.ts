@@ -20,9 +20,10 @@ export function bodiesNear(w: World, s: State): readonly Near[] {
   for (const actor of w.actors) {
     const me = s.cast[actor.id]
     if (me === undefined || !actor.body || Math.hypot(actor.at[0] - x, actor.at[2] - z) > (actor.wakes ?? 120)) continue
+    const stands = actor.traffic && (s.halt ?? 0) > s.tick
     actor.body(me).forEach((b, i) => {
       const body = s.cuts ? bodyNow(s.cuts, b) : b
-      if (body) out.push({ actor, i, body })
+      if (body) out.push({ actor, i, body: stands ? { ...body, v: undefined, turn: undefined } : body })
     })
   }
   return out
@@ -205,14 +206,15 @@ function carShoves(c: Car): Shover[] {
   return [{ shape: 'box', f: { ...f, o: atIn(f, mid) }, half, v: speedOf(c), turn: c.spin[1], mass: CARS[c.model].mass, pushed }, ...oxShoves(c, pushed)]
 }
 
-function wheelShoves(r: Wheel): Shover[] {
+function wheelShoves(r: Wheel, through = false): Shover[] {
   const ahead: V3 = [Math.cos(r.yaw), 0, -Math.sin(r.yaw)], right: V3 = [-ahead[2], 0, ahead[0]]
   const v = add(add([0, r.vy, 0], ahead, r.v), right, r.side)
   const f = turned([0, 0, 0], r.yaw, r.lean)
   const mid = add(r.at, f.y, r.radius)
   return [
-    { shape: 'box', f: { ...f, o: mid }, half: [r.radius * 0.95, r.radius * 0.95, 0.42], v, turn: 0, mass: 1,
+    { shape: 'box', f: { ...f, o: mid }, half: [r.radius * 0.95, r.radius * 0.95, 0.42], v, turn: 0, mass: through ? 9 : 1,
       pushed(by) {
+        if (through) return
         r.v += (by[0] * ahead[0] + by[2] * ahead[2]) * 0.8
         r.leanV += (by[0] * right[0] + by[2] * right[2]) * 0.4
       } },
@@ -231,7 +233,12 @@ export function shovers(s: State, near: readonly Near[]): Shover[] {
     if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
     else out.push({ shape: 'ball', f: turned(thing.at, 0), half: [0.9, 0.9, 0.9], v: thing.v, turn: 0, mass: 0.8 })
   } else if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
-  else out.push(...wheelShoves(s.ride))
+  else out.push(...wheelShoves(s.ride, s.carry?.through))
+  // An ox who comes along goes through whatever he goes through (isle/pocket/flock.ts).
+  for (const { at, yaw, v } of s.gifts?.herd?.all ?? []) if (v > 1) {
+    const f = turned(add(at, [0, 1.3, 0]), yaw)
+    out.push({ shape: 'box', f, half: [1.8, 1.2, 0.8], v: [f.x[0] * v, 0, f.x[2] * v], turn: 0, mass: 5 })
+  }
   for (const { body } of near) {
     if (!body.v || Math.hypot(...body.v) < 0.3) continue
     const [x, y] = body.half

@@ -10,6 +10,7 @@ import { buildWorld } from './land/build'
 import { cursorOf, hunt, tries } from './isle/cursor'
 import { HANDS, rides, type Skill } from './isle/cursor/riders'
 import { typeInside } from './isle/machine'
+import { open as opens, tells, type How } from './isle/story'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { climbs } from './places/heap/way/hands'
@@ -171,6 +172,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       hunt: () => hunt(cursorOf(run.current)!, run.current),
       arrow: (kind: Parameters<typeof tries>[3]) => tries(cursorOf(run.current)!, run.current, world, kind),
       cost: () => ({ ...lever.current?.cost(), built }),
+      /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
+      tell: (how?: How) => opens(tells(run.current), run.current, world, how),
       world,
     }
     Object.assign(window, { world: door })

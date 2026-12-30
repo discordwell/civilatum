@@ -29,8 +29,10 @@ function loose(f: Frame, s: State, i: number, k: number) {
   const fly = clamp((gone - (1 - order) * up * 0.12) / Math.max(1, up * 0.85))
   const hop = back ? clamp(((gone - up) / Math.max(1, on - up) - 0.68 * order) / 0.32) : 0
   if (hop === 1 || fly === 0) return f
-  const angle = i * 2.4 + 0.3
-  const reach = 1.29 + 0.38 * Math.sin(7 * i)
+  // Which of them it was when they flew off: there it lies.
+  const was = fall.lay?.[i] ?? i
+  const angle = was * 2.4 + 0.3
+  const reach = 1.29 + 0.38 * Math.sin(7 * was)
   const scatter = ease(fly)
   const off = ease(fly * 6) * (1 - ease(hop))
   const place = add(fall.him.at, [Math.cos(angle) * reach * scatter,
@@ -69,7 +71,7 @@ export function tower(m: Sink, s: State, lid: Frame) {
   for (let i = 0; i < n; i++) {
     const hat = hatOf(s.hats[i])
     work.clear()
-    hat.draw(work, s.tick / 60, move)
+    hat.draw(work, s.tick / 60, i === s.hats.length - 1 && s.top ? { ...move, works: s.top.on } : move)
     const [x, z] = s.sway[i] ?? [0, 0]
     const k = 1 / (1 + 0.052 * i)
     const r = s.ride

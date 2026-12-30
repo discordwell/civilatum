@@ -44,14 +44,14 @@ export function skinAt(w: World, s: State, x: number, z: number): number | null 
 
 /** Lifts it as water does. True while it swims: it is off the ground. */
 export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
-  const level = waterAt(w, r.at[0], r.at[2])
+  const level = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2])
   if (level === null) {
     r.wet = Math.max(0, r.wet - 0.1)
     return !!(r.ring = undefined)
   }
   const bed = Math.max(ground, bedAt(w, r.at[0], level, r.at[2]))
   const y = level === w.map.sea ? level + sea(s.tick * DT, r.at[0], r.at[2], level - bed).y : level
-  const draft = (r.ring ? SEA.draft + (SEA.ring - SEA.draft) * r.ring : SEA.draft) * r.radius
+  const draft = (s.carry?.swims ? SEA.duck : r.ring ? SEA.draft + (SEA.ring - SEA.draft) * r.ring : SEA.draft) * r.radius
   const dry = r.wet < 0.25
   r.wet += (clamp((y - r.at[1]) / draft) - r.wet) * 0.2
   if (dry && r.wet >= 0.25 && Math.abs(r.v) > 1.2) say(s, 'splash', 1, r.at, clamp(Math.abs(r.v) / 9))

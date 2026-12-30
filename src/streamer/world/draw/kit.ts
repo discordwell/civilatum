@@ -138,12 +138,12 @@ export const METRES = 11
 export function kit(gl: GL) {
   const styles = new Map<Style, Programs>()
   const flat = {
-    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'SHADOW']),
+    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'DARK']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
   /** The same of a world out of which something has been cut; made with the others, so that the first hole does not wait for them. */
   const holed: typeof flat = {
-    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE', 'SHADOW']),
+    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE', 'DARK']),
     land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND),
   }
   // The near shadow is read twice over: as an answer, and as metres.
