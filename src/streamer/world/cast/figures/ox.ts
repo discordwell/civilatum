@@ -93,7 +93,7 @@ const rests: Record<Bone, V3> = {
   ...(Object.fromEntries([...joints, ...ends].map((n) => [n, none])) as Record<typeof joints[number] | typeof ends[number], V3>),
 }
 export const OX = figure({
-  id: 'ox', cell: 0.135, reach: 3.4, bones: rests,
+  id: 'ox', cell: 0.155, reach: 3.4, bones: rests,
   paints: { hide: 0xa64827, belly: 0xffdca4, dark: 0x5b2a38, nose: 0xff9c88, blaze: 0xffdca4, belt: 0xa64827, horn: 0xf7e8c6, brass: 0xd9a23a, wool: 0x3f86d8, white: 0xfff5d7 },
   skins,
 })

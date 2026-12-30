@@ -117,7 +117,7 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
 }
 
 /** Metres between two corners of a net, near by, further away and far away. */
-const COARSER = [3.4, 1.75, 1] as const
+export const COARSER = [3.4, 1.75, 1] as const
 
 /** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest. */
 export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {

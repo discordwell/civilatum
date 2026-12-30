@@ -292,7 +292,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(live, hero)
-    k.troupe.fill(live, hero, view, planes(view.vp), height, pace.level() >= 2)
+    k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 })
     const always = '__play' in window
     k.cuts.set(s, height)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)

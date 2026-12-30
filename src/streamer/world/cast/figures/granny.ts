@@ -93,7 +93,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
 ]
 const pairs = (at_: V3, name: string) => ({ [`${name}R`]: at_, [`${name}L`]: [at_[0], at_[1], -at_[2]] })
 export const GRANNY = figure({
-  id: 'granny', cell: 0.088, reach: 2.5,
+  id: 'granny', cell: 0.098, reach: 2.5,
   bones: { body: none, head: none, ...pairs(EYE, 'eye'), ...pairs(EYE, 'lid'), ...pairs(none, 'brow'), ...pairs(none, 'hand'), ...pairs(none, 'foot'), ...Object.fromEntries(limbs.map((l) => [l, none])) } as Record<Bone, V3>,
   paints: { dress: 0x8a4fc0, skin: 0xffc79c, hair: 0xd9dcef, red: 0xe8344a, white: 0xfff3dc, dark: 0x2c1a30 },
   face: { at: EYE, out: OUT, size: 0.2, tall: 0.3, real: true, mouth: { at: [0.6, -0.36, 0], wide: 0.2 } },

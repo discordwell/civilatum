@@ -121,11 +121,11 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
   float odd=side*.05+.04*sin(seed*7.+side*3.);
   q=mat2(cos(odd),sin(odd),-sin(odd),cos(odd))*q;
   if(drawn){ q.x*=1.+.045*side; q+=.03*vec2(sin(q.y*5.+seed),sin(q.x*6.+seed*2.)); }
-  vec2 look=more.xy*vec2(.30,.24);
+  vec2 look=more.xy*(drawn?vec2(.38,.26):vec2(.32,.25));
   float r=length(q), in_=1.-smoothstep(1.-px,1.+px,r);
   if(in_<=0.) return vec4(0.);
   vec3 white_=vec3(1.,.965,.88), ink_=vec3(.028,.018,.035);
-  float pupil=length((q-look)/vec2(1.,1.)), big=drawn?.80-.16*wide:.60-.1*wide;
+  float pupil=length((q-look)/vec2(1.,1.)), big=drawn?.75-.16*wide:.60-.1*wide;
   vec3 c=mix(ink_,white_,smoothstep(big-px,big+px,pupil));
   vec2 g=(q-look*1.06-vec2(-.26,.34))/vec2(.23,.27);
   c=mix(c,white_,1.-smoothstep(1.-px*4.,1.+px*4.,length(g)));
