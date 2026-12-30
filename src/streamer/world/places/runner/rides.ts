@@ -139,11 +139,18 @@ function hopped(r: Wheel, s: number, thunk: boolean): void {
   r.leapt = undefined
 }
 
+/** Up on the belt the wind comes over the hill, from the sea on his right: his hats lean away from it, the upper ones the most. */
+function blown(s: State): void {
+  const t = s.tick / 60, gust = 13 + 8 * Math.sin(t * 1.9) + 5 * Math.sin(t * 4.7 + 1)
+  s.swayV.forEach((v, i) => { v[1] -= gust * (0.6 + Math.min(i, 5) * 0.12) * DT })
+}
+
 export const rides: Actor<Rides> = {
   id: 'runner', at: [-120, 12, 190], wakes: 120, seen: 1,
   begin: () => ({ tick: -1e6, s: 0, u: 0, tips: 0, pace: 0 }),
   step(me, s: State) {
     const r = s.ride
+    if (s.rail?.id === 'runner.belt') blown(s)
     if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.odd?.sure) return void (me.pace = 0)
     me.pace = Math.max(0, me.pace - DT / LASTS)
     for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick === s.tick; i--) if (s.moments[i]!.kind !== 'thunk' || s.moments[i]!.weight > 3) me.pace = Math.min(1, me.pace + (PACE[s.moments[i]!.kind] ?? 0))
