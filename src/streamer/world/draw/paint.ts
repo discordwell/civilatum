@@ -307,6 +307,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old)
+    // Dust, spray, wind, smears: into the light, before the lens looks at it.
+    if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look))
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {

@@ -16,6 +16,7 @@ import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
+import { puffs } from './puffs'
 import { skin } from './skin'
 import { FIT } from './fit'
 import { FELT } from './felt'
@@ -78,14 +79,23 @@ function stream(gl: GL) {
       gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
       moving = hero
       for (let k = 0, i = 0; i < hero; k++) {
-        const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }
-        low[0] = low[1] = low[2] = Infinity
-        high[0] = high[1] = high[2] = -Infinity
-        for (const end = Math.min(hero, i + BIT); i < end; i++) for (let a = 0; a < 3; a++) {
-          const v = m.data[i * FLOATS + a]!
-          if (v < low[a]!) low[a] = v
-          if (v > high[a]!) high[a] = v
+        const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }, d = m.data
+        let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
+        for (const end = Math.min(hero, i + BIT); i < end; i++) {
+          const x = d[i * FLOATS]!, y = d[i * FLOATS + 1]!, z = d[i * FLOATS + 2]!
+          if (x < x0) x0 = x
+          if (x > x1) x1 = x
+          if (y < y0) y0 = y
+          if (y > y1) y1 = y
+          if (z < z0) z0 = z
+          if (z > z1) z1 = z
         }
+        low[0] = x0
+        low[1] = y0
+        low[2] = z0
+        high[0] = x1
+        high[1] = y1
+        high[2] = z1
       }
     },
     draw(from: number, to: number) {
@@ -157,7 +167,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl),
+    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -169,6 +179,7 @@ export function kit(gl: GL) {
     ...parts, flat, holed,
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
+      parts.puffs.ready()
       yield* parts.skin.load()
       while (!tiles) {
         const next = drawing.next()

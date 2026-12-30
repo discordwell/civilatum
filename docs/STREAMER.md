@@ -450,6 +450,10 @@ Nobody has to do anything on the island:
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.
+- **On the island** a key moves him in the next picture: he throws himself to that side, then the cheese leans, then the eye. Swinging from bend to bend makes him faster than he can trot, a save in the last moment slows time and then throws him on,
+  a landing on a slope down carries him on and a flat one costs a little. While he crouches a bright strip on the ground shows where the thunk will be. Space once more in the air kicks the cheese all the way round under his feet: back on it he is faster, too late it lands across.
+  One good move after another makes it roll better, up to four of them, and nobody says so; from 11 m/s on the cheese runs and leaves a smear of itself. After whatever goes well he looks at you. Until your first five saves it goes over more slowly and walls forgive more, except up the Heap; the second fall in twenty seconds is over sooner.
+  The eye is close and low and opens with speed. Crumbs, dust, grass and smears answer whatever he does (`world/ride/{body,flow,twirl}.ts`, `world/fx/`).
 - **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
   a duck throws over his shoulder and that lean on him as they roll by, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, hung crooked,
   so that each throws him over to the side on which it hangs low, a small storm that is glad to see you, rains the road to ice and sneezes, and a plank without an edge, with wind from

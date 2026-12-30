@@ -1,0 +1,294 @@
+// The soft things: dust, spray, wind, the smear a skid leaves, and the bright strip where the gap comes round. All of it out of fx/, laid into the light of the
+// picture after the world and he are in it, and before the lens looks at it (paint.ts): thin where it touches something, never before his face.
+import type { V3 } from '../../deadwatch/ending/mesh'
+import { fxOf, type Fx } from '../fx/memory'
+import type { State } from '../types'
+import { NEAR, type View } from './eye'
+import { bindTexture, pass, type GL, type Target } from './gpu'
+import { AIR } from './light'
+import { BLOTS } from './marks'
+import { MELT, MELTS, MELT_VERTEX, smear } from './melt'
+import { LIGHT } from './shade'
+
+const VERTEX = `
+${AIR}
+layout(location=0) in vec4 where;  // its middle, and how large
+layout(location=1) in vec4 paint;  // its colour, and how thick
+layout(location=2) in vec4 way;    // the way it rushes, and its own number
+layout(location=3) in float nth;   // which of its four corners
+uniform mat4 vp;
+uniform vec3 right, up;
+uniform highp sampler2DShadow nearShade;
+out vec2 q;
+out vec4 tint;
+out float deep, sun, odd, big, rushes;
+void main(){
+  int corner=int(nth+.5);
+  q=vec2(corner&1,corner>>1)*2.-1.;
+  vec3 a=right, b=up;
+  rushes=dot(way.xyz,way.xyz)>0.?1.:0.;
+  if(rushes>0.){
+    a=way.xyz/where.w;
+    vec3 side=cross(way.xyz,where.xyz-eye);
+    b=side/max(length(side),1e-5);
+  }
+  gl_Position=vp*vec4(where.xyz+(a*q.x+b*q.y)*where.w,1.);
+  vec3 s=(sunNear*vec4(where.xyz+vec3(0.,.2,0.),1.)).xyz;
+  // It hangs over the shadow it is in: half of it is in the light all the same.
+  sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?.45+.55*texture(nearShade,s*.5+.5):1.;
+  tint=paint; deep=gl_Position.w; odd=way.w; big=where.w;
+}`
+
+const FRAGMENT = `
+${AIR}
+in vec2 q;
+in vec4 tint;
+in float deep, sun, odd, big, rushes;
+uniform highp sampler2D depth;
+uniform sampler2DArray marks;
+uniform vec3 right, up, ahead;
+uniform vec2 size;
+out vec4 color;
+${LIGHT}
+void main(){
+  float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
+  if(rushes>0.){
+    // Whoever wants no sweeps (calm) gets none of it.
+    color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*(1.-smoothstep(.2,1.,abs(q.x)))*step(deep,world));
+    return;
+  }
+  float r=dot(q,q);
+  if(r>=1.) discard;
+  // Lumps of it, and never the same one twice.
+  vec3 n=texture(marks,vec3(q*.17+vec2(odd*5.7,odd*3.3),${BLOTS}.)).rgb;
+  float body=1.-smoothstep(.12,.98,sqrt(r)+(n.r-.5)*.62+(n.g-.5)*.2);
+  // Thin where it touches something, and right before the eye.
+  float a=body*tint.a*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
+  if(a<.004) discard;
+  vec3 m=right*q.x+up*q.y-ahead*sqrt(1.-r)*.8+(n.b-.5)*.9*up;
+  float l=clamp(dot(m,key)/max(length(m),.01)*.55+.5,0.,1.);
+  // The sun comes through its edge from behind.
+  float through=max(dot(ahead,key),0.);
+  vec3 light=glow*sun*(.34+.6*l*l+through*through*(.45+.6*(1.-body)))+shade*(.8+.28*m.y);
+  color=vec4(packed(lin(tint.rgb)*light),a);
+}`
+
+const GROUND_VERTEX = `
+layout(location=0) in vec4 where;  // a point, and how far across, -1 to 1
+layout(location=1) in vec4 paint;  // what it does, and how much
+layout(location=2) in float along;
+uniform mat4 vp;
+out vec4 tint;
+out vec2 q;
+out float deep;
+void main(){
+  gl_Position=vp*vec4(where.xyz,1.);
+  tint=paint; q=vec2(along,where.w); deep=gl_Position.w;
+}`
+const GROUND = `
+in vec4 tint;
+in vec2 q;
+in float deep;
+uniform highp sampler2D depth;
+uniform sampler2DArray marks;
+uniform vec2 size;
+uniform vec3 now;    // where in the strip it is best; how hot it is; 1 for the strip, 0 for a rut
+out vec4 color;
+${LIGHT}
+void main(){
+  float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
+  // Only on the ground itself: over it stand blades, and whatever has been rolled there since.
+  float a=tint.a*(1.-smoothstep(.25+.03*deep,.6+.07*deep,abs(world-deep)));
+  float x=abs(q.y);
+  if(now.z>0.){
+    float edge=(1.-smoothstep(.86,1.,x))*smoothstep(0.,.05,q.x)*(1.-smoothstep(.95,1.,q.x));
+    float rim=smoothstep(.72,.84,x)+(1.-smoothstep(.0,.07,abs(q.x-now.x)))*.9;
+    a*=edge*clamp(.24+.42*now.y+rim*(.5+.5*now.y),0.,1.);
+    color=vec4(packed(lin(mix(tint.rgb,vec3(1.,1.,.92),.55*now.y+.2*rim))*(1.1+1.2*now.y)),a);
+    return;
+  }
+  float grain=texture(marks,vec3(q*vec2(1.7,.21),${BLOTS}.)).r-.5;
+  float inside=1.-smoothstep(.55,.86,x+grain*.35), rim=smoothstep(.5,.8,x)*(1.-smoothstep(.84,1.,x));
+  // Half is as it was; less is darker, and the edge that was pushed up catches the light.
+  color=vec4(mix(vec3(.5),tint.rgb*.5,inside*a*(.85+grain*.5))+rim*a*.05,1.);
+}`
+
+/** How many numbers one of each takes. */
+const SOFT = 12, FLOOR = 9
+/** Wind: so many specks round him, in a box so wide, from which speed on one sees them and at which they are all there. */
+const WIND = { n: 60, box: 15, from: 9, to: 16 }
+
+export interface Shades { sharp: Target; tiles(): WebGLTexture | null }
+/** How high over his foot it may be before him: over that is he himself. */
+const FACE = 1.1
+
+export function puffs(gl: GL) {
+  let made: ReturnType<typeof make> | null = null
+  const make = () => {
+    const [air, floor, melt] = [pass(gl, VERTEX, FRAGMENT), pass(gl, GROUND_VERTEX, GROUND), pass(gl, MELT_VERTEX, MELT)]
+    const four = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, four)
+    gl.bufferData(gl.ARRAY_BUFFER, Float32Array.of(0, 1, 2, 3), gl.STATIC_DRAW)
+    const lay = (each: number, parts: readonly (readonly [size: number, at: number])[], every: number) => {
+      const vao = gl.createVertexArray(), vbo = gl.createBuffer()
+      gl.bindVertexArray(vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+      parts.forEach(([size, at], i) => {
+        gl.enableVertexAttribArray(i)
+        gl.vertexAttribPointer(i, size, gl.FLOAT, false, each * 4, at * 4)
+        if (every) gl.vertexAttribDivisor(i, every)
+      })
+      if (every) {
+        // The corners by their number, as a list: from gl_VertexID alone Firefox makes one up for every picture (gpu.ts).
+        gl.bindBuffer(gl.ARRAY_BUFFER, four)
+        gl.enableVertexAttribArray(3)
+        gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0)
+      }
+      gl.bindVertexArray(null)
+      return { vao, vbo }
+    }
+    return { frame: gl.createFramebuffer(), four, air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
+      run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [1, 12]], 0) }
+  }
+  const d = new Float32Array(SOFT * 200), g = new Float32Array(MELTS * 6 * 170)
+
+  /** All that is in the air, the farthest first. */
+  function gather(fx: Fx, s: State, view: View): number {
+    const far = (p: readonly number[]): number => (p[0]! - view.at[0]) * view.ahead[0] + (p[1]! - view.at[1]) * view.ahead[1] + (p[2]! - view.at[2]) * view.ahead[2]
+    const his = far(s.ride.at)
+    let n = 0
+    const put = (at: readonly number[], size: number, c: readonly number[], thick: number, way: readonly number[], odd: number) => {
+      if (n >= 200) return
+      d.set([at[0]!, at[1]!, at[2]!, size, c[0]!, c[1]!, c[2]!, thick, way[0]!, way[1]!, way[2]!, odd], n++ * SOFT)
+    }
+    const list = fx.puffs.map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
+    for (const [k, p] of list) {
+      const u = (s.tick - p.born) / p.life
+      const hides = k < his ? Math.min(1, Math.max(0, (p.at[1] + p.size * 0.6 - s.ride.at[1] - FACE) * 2)) : 0
+      put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd)
+    }
+    const r = s.ride
+    const much = s.fall || r.kind !== 'wheel' ? 0 : Math.min(1, Math.max(0, (Math.hypot(r.v, r.vy) - WIND.from) / (WIND.to - WIND.from)))
+    if (much > 0) {
+      const l = 0.035 + 0.03 * much
+      const way: V3 = [Math.cos(r.yaw) * r.v * l, r.vy * l, -Math.sin(r.yaw) * r.v * l]
+      for (let i = 0; i < WIND.n; i++) {
+        // They stand still in the world; whoever falls behind is there again before him.
+        const at = [0, 1, 2].map((a) => {
+          const own = ((i * [0.618, 0.755, 0.57][a]! + 0.13 * a) % 1) * WIND.box, from = view.at[a]! + view.ahead[a]! * WIND.box * 0.42
+          return own + Math.round((from - own) / WIND.box) * WIND.box
+        })
+        if (at[1]! < r.at[1] + 0.3) continue
+        const k = far(at)
+        put(at, 0.014 + 0.007 * k ** 0.5, [1, 1, 0.96], much * 0.72 * Math.min(1, Math.max(0, (k - 1.5) / 3)), way, 0)
+      }
+    }
+    return n
+  }
+
+  function floors(fx: Fx, tick: number): number {
+    let n = 0
+    const corner = (p: V3, side: V3, x: number, tint: readonly number[], a: number, along: number) => {
+      g.set([p[0] + side[0] * x, p[1] + side[1] * x, p[2] + side[2] * x, x, tint[0]!, tint[1]!, tint[2]!, a, along], n++ * FLOOR)
+    }
+    const old = (r: Fx['ruts'][number]): number => Math.min(1, 3 * (1 - (tick - r.tick) / (r.stays * 60))) * r.deep
+    for (let i = 1; i < fx.ruts.length; i++) {
+      const [a, b] = [fx.ruts[i - 1]!, fx.ruts[i]!]
+      if (b.cut) continue
+      const [u, v] = [old(a), old(b)], k = (r: typeof a) => (r.tick * 0.013) % 64
+      for (const [r, x, w] of [[a, -1, u], [a, 1, u], [b, 1, v], [a, -1, u], [b, 1, v], [b, -1, v]] as const) corner(r.at, r.side, x, r.tint, w, k(r))
+    }
+    return n
+  }
+  function strip({ line, side, much }: NonNullable<Fx['now']>): number {
+    let n = 0
+    const c = [1, 0.8, 0.22]
+    for (let i = 1; i < line.length; i++) {
+      const [a, b, u, v] = [line[i - 1]!, line[i]!, (i - 1) / (line.length - 1), i / (line.length - 1)]
+      for (const [p, x, w] of [[a, -1, u], [a, 1, u], [b, 1, v], [a, -1, u], [b, 1, v], [b, -1, v]] as const)
+        g.set([p[0] + side[0] * x, p[1] + side[1] * x, p[2] + side[2] * x, x, ...c, much, w], n++ * FLOOR)
+    }
+    return n
+  }
+
+  return {
+    draw(from: Shades, s: State, view: View, screen: Target) {
+      const fx = fxOf(s)
+      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
+      const k = (made ??= make())
+      const strokes = from.tiles()
+      // The same picture without its depth: that is read here.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, k.frame)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, screen.color, 0)
+      gl.viewport(0, 0, screen.w, screen.h)
+      gl.disable(gl.DEPTH_TEST)
+      gl.enable(gl.BLEND)
+      gl.colorMask(true, true, true, false)
+      bindTexture(gl, 0, strokes, gl.TEXTURE_2D_ARRAY)
+      bindTexture(gl, 2, screen.depth)
+      const begin = (p: typeof k.air) => {
+        p.use()
+        gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
+        gl.uniform1i(p.at('marks'), 0)
+        gl.uniform1i(p.at('depth'), 2)
+        gl.uniform2f(p.at('size'), screen.w, screen.h)
+      }
+      const send = ({ vao, vbo }: typeof k.soft, data: Float32Array, n: number) => {
+        gl.bindVertexArray(vao)
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW, 0, n)
+      }
+      const ruts = floors(fx, s.tick)
+      if (ruts || fx.now) begin(k.floor)
+      if (ruts) {
+        gl.uniform3f(k.floor.at('now'), 0, 0, 0)
+        send(k.flat, g, ruts * FLOOR)
+        gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR)
+        gl.drawArrays(gl.TRIANGLES, 0, ruts)
+      }
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      const runs = smear(g, fx, s.tick)
+      if (runs) {
+        begin(k.melt)
+        bindTexture(gl, 3, from.sharp.depth)
+        gl.uniform1i(k.melt.at('nearShade'), 3)
+        send(k.run, g, runs * MELTS)
+        gl.drawArrays(gl.TRIANGLES, 0, runs)
+        if (fx.now) begin(k.floor)
+      }
+      if (fx.now) {
+        gl.uniform3f(k.floor.at('now'), fx.now.best, fx.now.hot, 1)
+        const n = strip(fx.now)
+        send(k.flat, g, n * FLOOR)
+        gl.drawArrays(gl.TRIANGLES, 0, n)
+      }
+      const n = gather(fx, s, view)
+      if (n) {
+        begin(k.air)
+        bindTexture(gl, 3, from.sharp.depth)
+        gl.uniform1i(k.air.at('nearShade'), 3)
+        for (const what of ['right', 'up', 'ahead'] as const) gl.uniform3fv(k.air.at(what), view[what])
+        send(k.soft, d, n * SOFT)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
+      }
+      gl.bindVertexArray(null)
+      gl.disable(gl.BLEND)
+      gl.colorMask(true, true, true, true)
+    },
+    /** Compiled before he raises the first dust. */
+    ready() { made ??= make() },
+    dispose() {
+      if (!made) return
+      for (const { vao, vbo } of [made.soft, made.flat, made.run]) {
+        gl.deleteVertexArray(vao)
+        gl.deleteBuffer(vbo)
+      }
+      gl.deleteFramebuffer(made.frame)
+      gl.deleteBuffer(made.four)
+      made.air.dispose()
+      made.floor.dispose()
+      made.melt.dispose()
+      made = null
+    },
+  }
+}

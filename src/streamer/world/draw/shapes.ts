@@ -20,7 +20,7 @@ export interface Shaped {
 /** Where leaves begin in the mesh, and how far along its leaf each of those corners lies. */
 export type Tips = [at: number, tip: Float32Array][]
 
-export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'needles'>, tips: Tips): Generator<void, Shaped> {
+export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'needles' | 'plain'>, tips: Tips): Generator<void, Shaped> {
   const lay = (data: Float32Array): void => {
     mesh.room(data.length / FLOATS)
     mesh.data.set(data, mesh.n)
@@ -48,7 +48,7 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'needles'>
   })
   const shape = ([first, n]: readonly [number, number], upto = Infinity, and?: Shape['and']): Shape => ({ first, n, upto, and })
   const wood = boughs(mesh.data, ...near)
-  if (!grows(wood)) return { r, middle, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, PLAIN), shape(far)] : [shape(near)] }
+  if (!grows(wood)) return { r, middle, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(far)] : [shape(near)] }
   yield
   const { needles } = prop
   const body = run(() => lay(under(mesh.data, ...near, 0.07 + r * 0.012)))

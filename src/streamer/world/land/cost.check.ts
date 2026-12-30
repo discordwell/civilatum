@@ -17,7 +17,7 @@ const names = (process.argv[2] || 'start,plate.view,trail.gate,trail.view,exit.g
 const rows = Number(process.argv[3] ?? 6)
 
 interface Kind extends Shaped { id: string; seen: number; at: ArrayLike<number>; n: number; place: ArrayLike<number> }
-const weigh = (prop: Pick<Prop, 'id' | 'draw' | 'far' | 'seen' | 'needles'>, at: ArrayLike<number>, n: number, place: ArrayLike<number>): Kind => {
+const weigh = (prop: Pick<Prop, 'id' | 'draw' | 'far' | 'seen' | 'needles' | 'plain'>, at: ArrayLike<number>, n: number, place: ArrayLike<number>): Kind => {
   const making = shaped(new Sink(), prop, [])
   for (;;) {
     const { done, value } = making.next()

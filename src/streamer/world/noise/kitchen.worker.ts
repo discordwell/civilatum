@@ -1,5 +1,7 @@
 import type { Sounds } from '../types'
+import { AIRS } from './air'
 import { ALWAYS } from './always'
+import { pantry } from './combo'
 import { CREATURES, creature } from './cast'
 import { loopOf, skid } from './engines'
 import { FLOOR_IDS, stripOf, THUNKS, thunkOn } from './floors'
@@ -9,6 +11,7 @@ import { bob, brr, doo } from './lips'
 import { chord, note, skin, type PlayerId, type Skin } from './players'
 import { otherStation } from './radio'
 import { taken } from './shelf'
+import { treads } from './treads'
 import { sound, SPECIAL_IDS } from './sounds'
 import { minor, PARTS } from './tune'
 import { MOOD_IDS, squeak, word, WORD_IDS } from './words'
@@ -23,14 +26,10 @@ const scale = (who: PlayerId, down: number, keys: readonly number[] = KEYS, take
 type BandId = NonNullable<Sounds['band']>
 /** Who plays what in each game. */
 const BANDS: Partial<Record<BandId, readonly (() => void)[]>> = {
-  organ: [
-    scale('pipe', 0), scale('drone', 0, ROOTS), () => { for (const b of BARS) chord('pipe', b.chord, 0.5) }, scale('kazoo', 12), scale('harmonica', 12), scale('trumpet', 12), scale('tuba', 12, ROOTS), scale('pan', 0), scale('surf', 24, KEYS, 3), scale('vibes', 0), scale('box', 0), scale('bell', -12),
-    () => { for (const b of BARS) for (const m of b.chord) (note('banjo', m), note('harmonica', m), note('pan', m)) }, drums('clap', 'snare', 'roll', 'drum', 'boom', 'tss', 'tock'),
-  ],
   march: [scale('trumpet', 12), scale('tuba', 12, ROOTS), drums('snare', 'roll', 'drum', 'cymbal', 'gasp', 'pant'), scale('tired', 12), scale('cracked', 12)],
-  surf: [() => { for (const m of KEYS) for (let k = 0; k < 3; k++) note('surf', minor(m) - 24, k) }, () => { for (const r of ROOTS) note('low', minor(r) - 12) }, drums('kick', 'snare', 'hat', 'cymbal')],
+  surf: [() => { for (const m of KEYS) for (let k = 0; k < 3; k++) note('surf', minor(m) - 24, k) }, () => { for (const r of ROOTS) note('low', minor(r) - 12) }, drums('kick', 'stick', 'hat', 'zing')],
   radio: [scale('vibes', 0), () => { for (const b of BARS) (note('strings', b.chord[0]), note('strings', b.chord[2])) }, scale('bass', 0, ROOTS), drums('brush'), () => void otherStation()],
-  thunk: [scale('pipe', 12)],
+  thunk: [scale('pipes', 12)],
 }
 function drums(...ids: readonly Skin[]) {
   return () => { for (const id of ids) for (let n = 0; n < 4; n++) skin(id, n) }
@@ -49,9 +48,13 @@ function* jobs(band: BandId): Generator<() => void> {
     yield () => void loopOf(m as 'racer')
     yield skid
   }
-  if (band === 'organ' || band === 'thunk') for (const f of FLOOR_IDS) yield () => { for (let n = 0; n < THUNKS; n++) thunkOn(f, n) }
-  yield* BANDS[band] ?? []
+  // What he rolls on first, then the band, then every other floor.
+  const under = (f: (typeof FLOOR_IDS)[number]) => () => { treads(f); for (let n = 0; n < THUNKS; n++) thunkOn(f, n) }
+  if (band === 'organ' || band === 'thunk') for (const f of ['plate', 'road'] as const) yield under(f)
+  yield* band === 'organ' ? pantry() : BANDS[band] ?? []
   for (const f of ALWAYS) yield f
+  if (band === 'organ' || band === 'thunk') for (const f of FLOOR_IDS) yield under(f)
+  if (band === 'organ') yield* AIRS
   for (const id of MOOD_IDS) yield () => void squeak(id)
   for (const f of FLOOR_IDS) yield () => void stripOf(f)
   for (const h of [[77, 81], [60, 64, 67], [65, 68]]) yield () => void honk(h)
