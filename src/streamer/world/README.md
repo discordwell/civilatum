@@ -46,7 +46,12 @@ export const yard: Place = {
 
 **What the paint does by itself** (`draw/`, page `only=world-draw`): the last number of a corner is a material of `STUFF`. `grass`, `dirt`, `sand`, `road`, `stone`, `wood` (planks), `card`, `paper`, `cloth`, `metal`, `studs`, `leaves` and `fur` have drawn
 strokes over your colour, measured in metres on still shapes and in the prop's own frame on copies; on an `actor` they stay plain, or they would swim. `glow` shines through the haze, `flat` takes no light, ten more than one of the first five is pale scenery. Grass grows by
-itself wherever the floor is `grass` and nothing lies on it. A prop without `solid`, and everything of `leaves` or `cloth`, goes thin where it would hide him. A map's `weather` and a place's `light` are painted as given; `LIGHTS` has one that suits each style.
+itself wherever the floor is `grass` and nothing lies on it, with flowers. A prop without `solid`, and everything of `leaves` or `cloth`, goes thin where it would hide him. The colours of a map's `weather` and a place's `light` are mixed as on a palette; what each
+style makes of them, as a film would (a lower and warmer sun, how much dust, how much light), stands in `MOODS` (`draw/light.ts`). The sun that is drawn stands lower than `sun` says.
+
+**How it is painted.** Light is counted as light: `lin` makes it of a colour, `packed` puts it into the picture, `film.ts` makes a picture of it at the end. A new kind of surface calls `sunbeam`, `about` (how open the sky is there, and what the ground and the neighbours throw back,
+from `above.ts`: the world as it looks from above), `painted` and `hazy` (`shade.ts`). How a material answers the light is one line in `FEEL` (`surface.ts`). No ink; he alone has a thin line in a dark shade of his own colours, cream when the picture is as small as a tile.
+Four qualities (`pace.ts`), found by itself in the first two seconds; `&quality=0` to `3` holds one: 0 all of it, 1 no soft distance, leaves, motes or soft shadows, 2 fewer points, 3 no shade of corners and no glow either.
 
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape

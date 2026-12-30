@@ -63,7 +63,8 @@ const SMALL: Record<Layer['id'], readonly (readonly [Make, number[], number])[]>
   plate: [[P.brick, [0], 1.1], [P.brick, [1], 1.1], [P.brick, [2], 1.1], [P.carton, [], 1.2]],
   trail: [[P.barrel, [], 1.2], [P.plank, [], 1.5], [P.wagonWheel, [], 1.1]],
   rally: [[P.cone, [], 1.5], [P.tyre, [], 1.3], [P.roadSign, [1], 1]],
-  coast: [[P.deckChair, [1], 1.1], [P.surfboard, [], 0.9], [P.flamingo, [], 1.2]],
+  // No flamingos: two dozen that are alive stand there (life.ts), and these stood in the middle of them.
+  coast: [[P.deckChair, [1], 1.1], [P.surfboard, [], 0.9], [parasol, [], 0.62]],
   flips: [[P.strut, [], 1.1], [P.bunting, [], 1.1], [P.cone, [], 1.1]],
   exit: [[P.suitcase, [0], 1.3], [P.suitcase, [1], 1.2], [P.suitcase, [2], 1.4]],
 }

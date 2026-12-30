@@ -61,7 +61,8 @@ export const waitsForLine = (s: GameState): boolean => s.clock.phase === 'live' 
 
 /**
  * It is midnight, and he is in the middle of one of his own games: he plays it to its end, or for as long as he has his hands on it. It had cut off a ride, a race and a
- * climb, on every evening of three newcomers of three (2026-12-29). As with a sentence nothing is earned or built meanwhile.
+ * climb, on every evening of three newcomers of three (2026-12-29). As with a sentence nothing is earned or built meanwhile: (user, 2026-12-14) "completing your game
+ * does not grant you time bonuses".
  */
 export function overtime(s: GameState): number | null {
   const left = CLOCK.liveSec + CLOCK.rideSec - s.clock.sec
