@@ -191,9 +191,9 @@ void main(){
 #ifndef HERO
   float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
   if(K==WIRE){
-    // Between him and the eye the basket is open.
+    // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.
     float l=max(length(heart.xyz-eye),.01);
-    gone=heart.w>1.?(heart.w-1.)*smoothstep(.1,.8,l-dot(P-eye,heart.xyz-eye)/l):0.;
+    gone=max(thinned(P),heart.w>1.?(heart.w-1.)*smoothstep(.1,.8,l-dot(P-eye,heart.xyz-eye)/l):0.);
     K=METAL;
   }
   if(gone>0.){
