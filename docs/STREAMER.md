@@ -61,7 +61,9 @@ existed you can still brute-force it." Each day has three phases.
    from then on there is a terminal. From day 3 the night's **Go live** goes straight into the next stream.
 2. **The stream.** It runs from 12 PM to 12 AM on the top bar's clock: six real minutes, at two clock minutes a second.
    Midnight waits up to ten seconds for a wave being fought in Deadwatch or a big scene under a light, and for a line you are
-   typing until you have said it and chat has answered, or have not touched it for a minute. Meanwhile nothing is earned and
+   typing until you have said it and chat has answered, or have not touched it for a minute. And it waits for a game of your
+   own that you have your hands on: you play it to its end, 90 seconds at most, and the clock says "Finish it."
+   (`overtime()` in `sim/systems/clock`). While it waits for a line or a ride nothing is earned or built and
    nobody comes. From 11 PM on the clock says that the stream ends, and runs empty.
    Reaching a new build gives no extra time (user, 2026-12-14: "completing your game does not grant you time bonuses").
    Esc pauses. The pause card can end the stream early, which only costs you the rest of the day, set how prompts are

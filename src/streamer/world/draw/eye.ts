@@ -5,6 +5,10 @@ import type { Eye, Shot } from '../types'
 /** Nearer than this nothing is drawn. There is no farthest: 1 less the depth is NEAR over the distance. */
 export const NEAR = 0.22
 
+/** The two shadows of the sun: metres to each side of its middle, metres towards the sun and away, and points across. */
+export const SHARP = { half: 21, deep: 90, texels: 2048 } as const
+export const WIDE = { half: 128, deep: 280, texels: 2048 } as const
+
 export interface View {
   at: V3
   right: V3

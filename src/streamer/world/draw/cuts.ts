@@ -4,12 +4,12 @@
 //   vertex      p.y += swell(p.xz);      after it is where it stands (a copy: of its foot)
 //               P = p = whither(p);      what is carried is drawn where it is now; norm the same with turnedBy
 //   fragment    if (cutaway(P)) discard;         the ground, its grass and the water: cutaway(P, true)
-//               c = marked(c, P);        lit, before the haze
-//   the picture c = glassy(c, eye, way, metres);     once, where the depth is known: the boxes are of blue glass
+//               lit = marked(rung(lit, P), P);      light, before the haze
+//   the picture c = glassy(c, eye, way, metres);     once, where the depth is known and before the film gets its light: the boxes are of blue glass
 import type { V3 } from '../../deadwatch/ending/mesh'
 import { RING, ringAt } from '../isle/cursor/rings'
 import { MOST_CUTS, type Cut, type State } from '../types'
-import type { Planes } from './eye'
+import type { Planes, View } from './eye'
 import type { GL, Pass } from './gpu'
 
 const MOST_RINGS = 4
@@ -21,7 +21,9 @@ layout(std140) uniform Cuts {
   vec4 cutMany;   // how many boxes and rings, how many pixels wide a square of nothing is, seconds
 };
 uniform int piece; // 0: the world as it is, and what is gone is left out; n: only what was in box n, where it is now
-const vec3 CHOSEN=vec3(.075,.36,1.);
+const vec3 CHOSEN=vec3(.006,.1,1.); // as light: what a film makes of it is the blue of a selection
+/** White on the film, whatever light it gets. */
+#define BLANK (vec3(1.5)/film.x)
 vec2 spin(vec2 v, vec2 t){ return vec2(v.x*t.x+v.y*t.y,v.y*t.x-v.x*t.y); }
 /** Where in box i that is, from its middle, along its sides. */
 vec3 inBox(vec3 p, int i){ vec3 d=p-cuts[i*4].xyz; return vec3(spin(d.xz,vec2(1.,-1.)*cuts[i*4+2].xy),d.y).xzy; }
@@ -55,7 +57,6 @@ vec3 heaved(vec3 n, vec2 p){
   }
   return n/max(length(n),.01);
 }
-#ifdef FRAGMENT
 /** \`ground\`: the ground itself, which stays where only what stands on it has been taken. */
 bool cutaway(vec3 p, bool ground){
   if(cutMany.x<.5) return false;
@@ -64,6 +65,7 @@ bool cutaway(vec3 p, bool ground){
   return false;
 }
 bool cutaway(vec3 p){ return cutaway(p,false); }
+#ifdef FRAGMENT
 /** Selected: as blue as nothing else, and where the box cuts it runs the dashed line. */
 vec3 marked(vec3 c, vec3 p){
   for(int i=0;i<int(cutMany.x);i++){
@@ -72,13 +74,13 @@ vec3 marked(vec3 c, vec3 p){
     vec3 q=inBox(whence(p),i), h=cuts[i*4+1].xyz, d=h-abs(q);
     if(min(d.x,min(d.y,d.z))<-.12) continue;
     float in_=smoothstep(-.02,.02,min(d.x,min(d.y,d.z)));
-    float bright=dot(c,vec3(.3,.59,.11));
-    c=mix(c,mix(c*vec3(.3,.55,1.15),CHOSEN*(.5+.75*bright),.72),.86*k*in_);
+    float much=min(dot(c,vec3(.25,.65,.1))*film.x,2.);
+    c=mix(c,CHOSEN*(.42+1.1*much)/film.x+c*vec3(.05,.12,.3),.9*k*in_);
     float side=min(d.x,d.z), px=max(fwidth(side),.001), wide=max(.1,px*1.4);
     float line=1.-smoothstep(wide,wide+px,abs(side-.02));
     float along=d.x<d.z?q.z*sign(q.x):-q.x*sign(q.z);
     float dash=smoothstep(-.12,.12,sin((along-cutMany.w*2.6)*4.2));
-    c=mix(c,mix(vec3(.02,.09,.34),vec3(1.),dash),line*k);
+    c=mix(c,mix(CHOSEN*.16/film.x,BLANK,dash),line*k);
   }
   return c;
 }
@@ -86,7 +88,7 @@ vec3 marked(vec3 c, vec3 p){
 vec3 rung(vec3 c, vec3 p){
   for(int i=0;i<int(cutMany.y);i++){
     float d=length(p.xz-rings[i].xy)-rings[i].z, k=clamp(rings[i].w/${RING.high.toFixed(2)},0.,1.);
-    c=mix(c,vec3(1.),(1.-smoothstep(.1,.5,abs(d-.7)))*.85*min(k*2.,1.));
+    c=mix(c,BLANK,(1.-smoothstep(.1,.5,abs(d-.7)))*.85*min(k*2.,1.));
     c*=1.+.3*k*(1.-smoothstep(0.,2.2,abs(d)))-.22*k*(1.-smoothstep(0.,2.4,abs(d+2.6)));
   }
   return c;
@@ -94,7 +96,7 @@ vec3 rung(vec3 c, vec3 p){
 /** The checks of nothing: they lie on the picture and not in the world, so there is no telling how deep it is. */
 vec3 nothing(){
   vec2 q=floor(gl_FragCoord.xy/cutMany.z);
-  return mod(q.x+q.y,2.)<.5?vec3(1.):vec3(.8,.805,.82);
+  return (mod(q.x+q.y,2.)<.5?vec3(1.5):vec3(.5,.51,.54))/film.x;
 }
 /**
  * Something solid that has been cut through shows us its back. Then one looks at where it was cut: that point, and which way the cut faces, in \`n\`.
@@ -136,7 +138,7 @@ vec3 glassy(vec3 c, vec3 from, vec3 way, float far){
     float t0=max(max(lo.x,lo.z),max(lo.y,0.)), t1=min(min(hi.x,hi.z),min(hi.y,far));
     if(t1<=t0) continue;
     float deep=1.-exp(-(t1-t0)*.05);
-    c=mix(c,CHOSEN*1.05,k*(.1+.22*deep));
+    c=mix(c,CHOSEN*.95/film.x,k*(.05+.2*deep));
   }
   return c;
 }
@@ -194,6 +196,11 @@ export function cutter(gl: GL) {
         const q = [0, 1, 2].map((a) => eye[a]! - by[a]! - c.at[a]!)
         return [{ n: i + 1, see: boxed(c), eye: [c.at[0] + q[0]! * k - q[2]! * n, c.at[1] + q[1]!, c.at[2] + q[0]! * n + q[2]! * k] }]
       })
+    },
+    /** The same view, carried along with a piece. */
+    carried(view: View, { n, eye }: Piece): View {
+      const turn = all[n - 1]?.moved?.turn ?? 0, [k, s] = [Math.cos(turn), Math.sin(turn)], to = ([x, y, z]: V3): V3 => [x * k - z * s, y, x * s + z * k]
+      return { ...view, at: eye, right: to(view.right), up: to(view.up), ahead: to(view.ahead) }
     },
     /** Which of them the pass in use draws; 0 the world. */
     only: (p: Pass, n: number) => gl.uniform1i(p.at('piece'), n),
