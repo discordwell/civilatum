@@ -102,7 +102,11 @@ const inside = (v: number, half: number, all: number): number => Math.max(half +
 export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, tint: RGB = INK, side = 1): void {
   if (!l || !says(l, st)) return
   const far = Math.hypot(his[0] - shot.at[0], his[1] - shot.at[1], his[2] - shot.at[2])
-  if (far > 75) return
+  if (far > (shot.talk ?? 75)) return
+  if (shot.talk !== undefined) {
+    const p = shot.see(his)
+    if (!p || p.x < 0 || p.x > shot.w || p.y < 0 || p.y > shot.h) return
+  }
   // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says.
   const near = Math.min(1, 3.4 / far)
   const mouth = mix3(shot.at, his, near)

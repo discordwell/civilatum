@@ -2,12 +2,14 @@ import { skyEye } from '../isle/sky'
 import { heightAt } from '../solid'
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
+import { outOfLeaves } from './crowns'
 import { heart } from './fall'
 import { deep, facing, going, plus } from './going'
 import { towerHigh } from './hats'
 import { fit, lent } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
+import { shown } from './show'
 import { past, sightOf, type Sight } from './sight'
 import { DT, FEEL, FLOOR, clamp, wrap } from './tuning'
 import { upright } from './turns'
@@ -178,7 +180,7 @@ function himself(s: State, see: Sight): V3 {
  */
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
-    const own = behind(w, s, shape, calm)
+    const own = shown(w, s, behind(w, s, shape, calm), shape, calm)
     return lent(w, s, own, shape, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
@@ -272,7 +274,10 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   }
   let out: V3 = [0, 0, 0]
   for (const { n, deep } of w.solid.touch(stands(c), 0.45).slice(0, 2)) out = [out[0] + n[0] * deep, out[1] + n[1] * deep, out[2] + n[2] * deep]
-  c.push = [ease(c.push[0], out[0], 16), ease(c.push[1], out[1], 16), ease(c.push[2], out[2], 16)]
+  // It goes round the crown of a tree and not through it; softly, for that is a few metres.
+  const leaves = outOfLeaves(w, stands(c)), quick = leaves || Math.hypot(...c.push) > 0.6 ? 5 : 16
+  if (leaves) out = [out[0] + leaves[0], out[1], out[2] + leaves[2]]
+  c.push = [ease(c.push[0], out[0], quick), ease(c.push[1], out[1], quick), ease(c.push[2], out[2], quick)]
   if (s.tick % 3 < dt * 60) c.clear = c.out > 0.05 || loop || c.narrow > 0.5 ? [0, 0, 0] : dodges(c, w, s)
   c.dodge = [ease(c.dodge[0], c.clear[0], 9), 0, ease(c.dodge[2], c.clear[2], 9)]
   for (const e of s.moments) if (e.tick > c.seen) {

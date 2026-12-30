@@ -1,4 +1,4 @@
-import { atIn, cross, dot, len, mul, Sink, sub, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { atIn, cross, dot, FLOATS, len, mul, Sink, sub, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import type { Frame, Shot, Tumbler, V3 } from '../types'
 
 export const size = 0.65
@@ -44,4 +44,15 @@ export function relative(f: Frame, point: V3): V3 {
   const d = sub(point, f.o)
   const k = dot(f.x, f.x)
   return [dot(d, f.x) / k, dot(d, f.y) / k, dot(d, f.z) / k]
+}
+
+/** All that was written since `from` becomes longer, higher and wider by these, along the axes of a frame: he and his car in the tip of the giant cone. */
+export function squash(sink: Sink, from: number, { o, x, y, z }: Frame, [long, high, wide]: V3): void {
+  const d = sink.data
+  for (let i = from; i < sink.n; i += FLOATS) {
+    const [a, b, c] = [d[i]! - o[0], d[i + 1]! - o[1], d[i + 2]! - o[2]]
+    const u = (a * x[0] + b * x[1] + c * x[2]) * (long - 1), v = (a * y[0] + b * y[1] + c * y[2]) * (high - 1)
+    const w = (a * z[0] + b * z[1] + c * z[2]) * (wide - 1)
+    for (let k = 0; k < 3; k++) d[i + k]! += x[k]! * u + y[k]! * v + z[k]! * w
+  }
 }

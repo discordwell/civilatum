@@ -23,7 +23,7 @@ for (const [name, map] of Object.entries(MAPS)) {
     const drawn = (tick: number): Sink => {
       const sink = new Sink()
       const eye: Eye = { at: [a.at[0] + 60, a.at[1] + 20, a.at[2]], aim: a.at, up: [0, 1, 0], wide: 0.9 }
-      if (s.cast[a.id] !== undefined) a.draw(s.cast[a.id], sink, { ...s, tick }, lens(eye, 1054, 593))
+      if (s.cast[a.id] !== undefined) a.draw(s.cast[a.id], sink, { ...s, tick }, lens(eye, 1054, 593), w)
       return sink
     }
     const points = (sink: Sink): V3[] => Array.from({ length: sink.n / FLOATS }, (_, i) => [sink.data[i * FLOATS]!, sink.data[i * FLOATS + 1]!, sink.data[i * FLOATS + 2]!])

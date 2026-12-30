@@ -7,6 +7,7 @@ import { standing, type Pose } from '../../roll/pose'
 import type { Frame, Shot, State, V3 } from '../types'
 import { bird } from './bird'
 import { follow } from './springs'
+import { grown } from './splat'
 import { dressed, portrait } from './rig'
 import { gear, goldenCone, headgear } from './gear'
 import { act } from './act'
@@ -30,11 +31,9 @@ export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, s
 }
 
 const work = new Sink()
-/** The cheese is his stage: there he has room to act, while in cars and on foot he keeps to their size. */
-export const onCheese = size * 1.25
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
 export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
-  frames: HeroFrames = {}, reins?: (body: Frame) => void) {
+  frames: HeroFrames = {}, reins?: (body: Frame) => void, cap?: (lid: Frame) => Frame) {
   // In a fall and on foot he is one too, and lies as he would lie.
   if (s.gear?.flamingo) return bird(out, local(sole, [0, 0, 0], 0, 0, p.roll), {
     turn: p.yaw * 0.6 + p.turn, nod: -0.3 * p.nod, wobble: 0,
@@ -50,13 +49,14 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const stretch: V3 = [1 + fx.tip * 0.56, 1 - fx.flat * 0.958 - fx.tip * 0.39, 1 - fx.tip * 0.49]
   const m = fx.flat || fx.tip || fx.ears ? work : out
   if (m === work) m.clear()
-  const heroSize = s.ride.kind === 'wheel' && !s.foot && !s.fall ? onCheese : size
+  const heroSize = s.foot ? size : size * grown(s)
   const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
   const head = headOf(foot, p)
   frames.body = body
   const motion = follow(out, s, sole, p)
-  const lid = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
+  const sits = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
+  const lid = cap && m === out ? cap(sits) : sits
   if (fx.ears) {
     portrait(out, within(base, head), within(base, lid), p, s.tick, 'ears', motion, s)
     bounds(out, within(base, head), 0.62, 0.94, 1.24)

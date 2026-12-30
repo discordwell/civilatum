@@ -21,7 +21,7 @@ export function tells(me: Whirl, s: State, w: World, may: boolean): void {
     me.done = true
     if (me.at) r.blink = null
   }
-  const left = me.done || !may || s.fall || s.held || !r.air || !r.leapt || r.carried || s.top?.id === 'propeller' ? 0 : untilDown(w, r)
+  const left = me.done || !may || s.fall || s.held || s.hang || !r.air || !r.leapt || r.carried || s.top?.id === 'propeller' ? 0 : untilDown(w, r)
   if (me.at) {
     const t = s.tick - me.at
     if (left < TWIRL.sure || t > HANGS.ticks) me.at = 0

@@ -435,8 +435,15 @@ Big Cheese opens on its title, in letters as tall as a house, until you press an
 lies there. That is each build's first playtest. Every later one begins in the sky, over a place that has its colour and that you have not been
 to: six seconds of falling, and the keys steer. If it got the colour since you last played, it is still grey, and the bucket comes as you land.
 1.0's rounds have their sticker there. When you have seen them all, or left with Esc before the goal, you begin at the title or where you were.
+**The first minutes** of somebody new in 1.0 are a little play, on this plate and on Big Cheese's own page: he goes through his title, a letter comes down beside him and shoves him over to just past the edge (time slows, he looks at you, and whatever you
+press or do not press, he comes back and is thrown on), then he has his first hat, then the window comes, a rubber duck overtakes him and is bitten, Grandma sails down under her parasol, and the arrow does something. One thing at a time; whoever goes somewhere else has the same a
+little later, there. And whenever nothing has answered him for five seconds something comes to him: a ball of paper with a note in it, a duckling, a toy car that wants to race, a coin, a kite made of a newspaper. Who rolls into the sea without steering, or is thrown off the mountain
+three times, is set back on the road by the scruff, by the arrow. After five minutes they come more rarely (`world/isle/first/`).
+
 Nobody has to do anything on the island:
 
+- **One road is only there to be ridden.** Behind the singing road the belt of a till takes you up a hill, and down you go on an old rug, round in tractor tyres, over two crests and out over the sea, half a minute, with a rubber duck on a soap dish always a little ahead.
+  Let go of Space where a hollow rises and it pushes you on. Holding only W gets you down; leaning with it is a good deal faster. At its end you are on the ring again, or to the right of it on the belt once more. Whoever steers past it, or carries somebody, stays on the ring.
 - **Hats**, thirty of them, four in each place, and one that only the arrow has. They stay on your head for the run, and at the end each one is weight: the button on
   the Heap goes down 2.5 m for every hat, and throws you back out.
 - **The hat on top works**, and the others are only high: whatever sits uppermost does what it looks like. Nobody says so; he tries a new one himself. Propeller: hold Space in the air and he sinks slowly, and goes where he leans. Goldfish bowl: he rolls along
@@ -452,6 +459,9 @@ Nobody has to do anything on the island:
   himself and stays for good. Three falls in a minute and he walks home.
 - **On the island** a key moves him in the next picture: he throws himself to that side, then the cheese leans, then the eye. Swinging from bend to bend makes him faster than he can trot, a save in the last moment slows time and then throws him on,
   a landing on a slope down carries him on and a flat one costs a little. While he crouches a bright strip on the ground shows where the thunk will be. Space once more in the air kicks the cheese all the way round under his feet: back on it he is faster, too late it lands across. In Big Cheese time all but stands in his first big jumps, the cheese itches and the key is there, until he has done it once, at most three times.
+  If he goes over an edge slowly, or tips beside one, then sometimes (the first time surely, later about one time in three, never twice in half a minute) the cheese stays lying across it and he hangs from it by his paws. Any key you press pulls him up,
+  and nothing is lost; press none for a second and a half and one paw slips, then finger after finger. How high he fell from is seen in how he lands: a puff, the shape of a mouse in the sand, flat as paper on what is hard, through cardboard with all
+  his hats. From very high he meets somebody on the way down, one of six. And a gull has seen it.
   One good move after another makes it roll better, up to four of them, and nobody says so; from 11 m/s on the cheese runs and leaves a smear of itself. After whatever goes well he looks at you. Until your first five saves it goes over more slowly and walls forgive more, except up the Heap; the second fall in twenty seconds is over sooner.
   The eye is close and low and opens with speed. Crumbs, dust, grass and smears answer whatever he does (`world/ride/{body,flow,twirl}.ts`, `world/fx/`).
 - **Whoever is home has changed something, for good** (`world/isle/home/`), and nobody says so. Grandma has flamingos in rows behind her chair, and a double line of them that bows into a slide down the hill. The oxen lie
@@ -475,6 +485,9 @@ Nobody has to do anything on the island:
   Coming down it rolls the mouse flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
   A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
+- **Small things** lie about beside the roads and on the plate, at the size they have for a mouse, and each does something when he runs into it, and something else the third time: a die shows a number and as many crumbs jump, a can has an echo in it and then three bees, a match
+  burns, a key says its letter, a clip is a note, a pencil rolls under him like a log, a rubber band shoots him on. The key Z sets up again what lies about. A mug rings, spectacles burn a hole into a note, headphones are still playing, and there is one computer mouse, on its back:
+  he stops, looks at it and looks at you. Nothing is counted (`world/isle/bits/`).
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
@@ -483,7 +496,7 @@ Nobody has to do anything on the island:
   turns round and looks at you. Every hat and everybody you bring home comes on that list, and the window comes back, at most every two and a half minutes, with an arrow that has less patience each time.
 - **The hour goes with what you have done** (1.0, until the button is pressed for the first time): early sun at the start, noon at the first place, afternoon at the second, a red evening while the
   arrow hunts you, then night, with lamps in the windows and everybody asleep beside a lantern; up the Heap you climb into the next morning. The stunt lot and the storm keep their own light.
-- **The arrow.** From his second hat on a white arrow as big as a house comes by where he is, every two or three minutes, does one thing, looks at him and goes; never in his first minute, on the plate, on the mountain, at a machine or while somebody gets off, and never the same twice in a
+- **The arrow.** From his second hat on a white arrow as big as a house comes by where he is, every two or three minutes, does one thing, looks at him and goes; never in his first minute (but for its place in the play above), on the plate, on the mountain, at a machine or while somebody gets off, and never the same twice in a
   row. It clicks (a wave runs through the ground: jump it, or be carried), selects a piece of the road and deletes it down to the checks of nothing (whoever is on it falls through and out of the sky), drags one with him on it to where he was going, lets a tree, a piano or an ox fall in his way,
   opens a menu that falls down as six steps, each of which does what it says, or pulls the page away under him. Squeak at it and it starts; give it three things to think of and it is an hourglass that can be pushed over. All of it is back within half a minute.
   With five hats on the ring road it is after him: seventy to a hundred seconds, half way round, the road goes behind him, and a folder saves him. Prize: a white glove. After that it bows. The scroll bar of the world stands in the sea and shows how high he is; whoever squeaks at its foot, or has
@@ -497,6 +510,8 @@ Nobody has to do anything on the island:
   the next tap sets it down, in the sea too, and the last three stay there. It points at what its tip covers in the picture. In the sea in the south-west stands a folder: what falls into that is gone for a minute. Whoever leans too long falls off it, from fifty metres. A long squeak sets you down. The first time it comes by itself. In those rounds the climb ends on the button, as before.
 - **P is a window called Trash**, with what is still in use in its bar: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
   of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
+- **C is a clip:** the last forty seconds as a short film with other eyes, wide or upright, to save as an MP4, and a photograph (`world/film/`). After something rare a ribbon asks "clip that?".
+  It works in every game of the open world; the test stands still meanwhile, and chat likes it. The climb and the arcade machines cannot be told: then it is what came before.
 - **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
 
 While you code the autopilot rolls round the island. It shows the hats it passes and takes none. A feature tested drops it out of the

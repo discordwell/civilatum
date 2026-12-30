@@ -7,7 +7,7 @@ export const TOP = 4
 export const TILE = 8
 /** The plate on the island. */
 export const PLATE = { x0: -64, x1: 64, z0: 191, z1: 279 } as const
-const DEEP = 1
+export const DEEP = 1
 const grey: RGB = hex(0xaebfd6)
 
 /** One tile: its top with the studs, and an edge that is taken off, so that one sees where it ends. */
