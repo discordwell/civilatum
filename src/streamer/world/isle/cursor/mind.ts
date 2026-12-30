@@ -1,5 +1,7 @@
 import { brought, justThere, liftsOf } from '../lift'
 import { HALT } from '../eyes'
+import { turnOf, waitsFor } from '../first/state'
+import { clearAhead } from '../first/toys'
 import { climbOf } from '../../places/heap/gate'
 import { finaleOf } from '../finale/state'
 import { storyOf } from '../story/story'
@@ -35,7 +37,7 @@ export function atEase(s: State, w: World): boolean {
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || r.air || r.wet > 0.05) return false
   // There is only one of it: as long as its window is up there it is there (isle/story). Both begin in the tick in which nobody wants him, and it can be the same one.
   if (storyOf(s)?.show) return false
-  if (['heap', 'under', 'plate'].includes(s.place ?? '') || climbOf(s) || justThere(w, s, HALT) || r.at[1] < 1 || r.at[1] > 60) return false
+  if (['heap', 'under', 'plate', 'runner'].includes(s.place ?? '') || climbOf(s) || justThere(w, s, HALT) || r.at[1] < 1 || r.at[1] > 60) return false
   return !Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)
 }
 
@@ -105,7 +107,11 @@ export function stepMind(me: Cursor, s: State, w: World): void {
   if (!his && stepRamp(me, s, w)) return void (me.rest = s.tick)
   if (me.play) return void (me.rest = s.tick)
   if (me.here === 1) return lingers(me, s, w)
-  if (s.found.length < HATS.comes || s.tick < FIRST || (his && !me.again)) return
+  // Somebody new sees it once before that, when his turn has come for it (isle/first).
+  if (waitsFor(s, 'arrow')) {
+    if (s.tick % 6 || !turnOf(s, 'arrow') || !clearAhead(s, 6)) return
+    me.next = Math.min(me.next || s.tick, s.tick)
+  } else if (s.found.length < HATS.comes || s.tick < FIRST || (his && !me.again)) return
   if (!me.next) me.next = s.tick + 60 * 8
   // Every few ticks is often enough to look whether this is the moment.
   if (s.tick < me.next || s.tick % 12 || me.boxes.length || me.things.length || me.menu || !atEase(s, w)) return

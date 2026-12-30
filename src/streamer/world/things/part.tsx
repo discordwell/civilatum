@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FLOATS, Sink, WORLD, clamp, stamp, turned } from '../../deadwatch/ending/mesh'
 import { gold, ink, lathe, teal, white } from '../../roll/props/kit'
 import { studio } from '../../roll/props/studio'
+import { fleshed } from '../cast/craft/flesh'
 import { things, type Thing } from './index'
 import './part.css'
 
@@ -54,6 +55,14 @@ function bounds(model: Sink, pitch: number) {
   return { top, bottom, left, right, radius: Math.sqrt(radius) }
 }
 
+/** This page's painter does not look for figures (cast/craft): they are plain triangles here. */
+function plain(model: Sink): void {
+  const all = fleshed(model, 2)
+  if (all === model) return
+  model.clear()
+  stamp(model, all, WORLD)
+}
+
 // The ink width depends on the height of the canvas. Keep it to one window even on a long, narrow shelf.
 const pitchOfShelf = 0.32, pixels = 40
 function shelf(far: boolean) {
@@ -63,6 +72,7 @@ function shelf(far: boolean) {
     rotated.clear()
     if (far) item.far(raw)
     else item.draw(raw)
+    plain(raw)
     stamp(rotated, raw, turned([0, 0, 0], -yawOf(item)))
     return { data: rotated.data.slice(0, rotated.n), ...bounds(rotated, pitchOfShelf) }
   })
@@ -148,6 +158,7 @@ export default function Things() {
     const arrange = all ? shelf(far) : null
     model.clear()
     item.draw(model)
+    plain(model)
     const rest = bounds(model, 0)
     const radius = rest.radius, top = rest.top + (item === things.greenThing ? 0.82 : 0)
     const r = radius * 1.07, base = r * 0.102
@@ -181,6 +192,7 @@ export default function Things() {
         item.pose(model, WORLD, { time: time.current, lean: 0.158 * Math.sin(beat * 1.963), hop: up * 0.68,
           squash: down * 0.26 - 0.09 * up, wave: Math.max(0, Math.sin(beat * 1.963 - 2)), open: up })
       }
+      plain(model)
       setCount(model.n / FLOATS / 3)
       if (small) return view.draw(yaw, pitch, 60, true, [])
       lathe(model, WORLD, [[-base, r * 0.98], [-base * 0.69, r, teal], [-base * 0.36, r, gold],

@@ -70,7 +70,7 @@ export const islandJury: Actor<IslandJury> = {
     lead(me, s)
     jury.step(me, s, w)
   },
-  draw: (me, sink, s, shot) => jury.draw(me, sink, s, shot),
+  draw: (me, sink, s, shot, w) => jury.draw(me, sink, s, shot, w),
 }
 
 function lead(me: IslandJury, s: State): void {

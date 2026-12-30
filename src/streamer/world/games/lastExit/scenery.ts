@@ -10,6 +10,7 @@ import { write } from '../../signs'
 import { hobbs } from '../../things'
 import type { Car, State } from '../../types'
 import { LOO, poleAt, POLES } from './desert'
+import { awake } from './folk'
 import { roundOf } from './goods'
 import { hobbsAt } from './gossip'
 import { runt } from './home'
@@ -37,13 +38,13 @@ export function scenery(s: Sink, r: Trip, st: State) {
       const out = atIn(frameOf(c), [-0.7, 0, 2.2]), p = kidAt(t, out), q = kidAt(t + 0.05, out)
       const f = turned(p, Math.atan2(p[2] - q[2], q[0] - p[0]), 0, 0)
       const { goes } = roundOf(r.level)
-      if (goes === 'dog') dog(s, f, { talk: 0.7, lean: Math.sin(t * 24) * 0.12, wave: 0.4 + 0.4 * Math.sin(t * 24), point: 0.4 - 0.4 * Math.sin(t * 24) })
-      else if (goes === 'kid') kid(s, f, { run: 1, step: t * 3.1, talk: 0.5, spin: t * 2 })
+      if (goes === 'dog') dog(s, f, { talk: 0.7, lean: Math.sin(t * 24) * 0.12, wave: 0.4 + 0.4 * Math.sin(t * 24), point: 0.4 - 0.4 * Math.sin(t * 24), live: awake(tick, 'dog') })
+      else if (goes === 'kid') kid(s, f, { run: 1, step: t * 3.1, talk: 0.5, spin: t * 2, live: awake(tick, 'kid') })
     }
   }
   if (r.phase === 'wait' && r.stopped) {
     const t = (tick - r.since) / 60, side: V3 = [Math.sin(c.yaw), 0, Math.cos(c.yaw)]
-    if (t > 0.9) kid(s, turned(bushAt(c.at, side, t), c.yaw + (t < 1.9 ? -1 : 1) * tau / 4), { run: 1, step: t * 3.1, spin: t * 2 })
+    if (t > 0.9) kid(s, turned(bushAt(c.at, side, t), c.yaw + (t < 1.9 ? -1 : 1) * tau / 4), { run: 1, step: t * 3.1, spin: t * 2, live: awake(tick, 'kid') })
   }
   if (r.way > FROM.bridge - 60 && r.way < FROM.nothing + 80) wires(s, r, c.at, tick)
 }

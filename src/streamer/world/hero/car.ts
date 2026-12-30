@@ -119,7 +119,7 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
     if (wagon) {
       if (s.fall) continue
       p.hands[i] = [0.78, 0.01 + d * 0.13 * Math.sin(t * 9), d * 0.54]
-    } else p.hands[i] = relative(body, atIn(steering, [0, -0.058, 0.709 * d]))
+    } else p.hands[i] = relative(body, atIn(steering, [-0.34, -0.058, 0.61 * d]))
   }
   const { swing, nod } = pole(r), shafts = shaftsOf(f, swing, nod)
   const reins = (body: Frame) => {

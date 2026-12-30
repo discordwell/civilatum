@@ -3,7 +3,7 @@ import { beginFall } from '../../ride'
 import { say } from '../../ride/moments'
 import { knock } from '../../ride/wheel'
 import type { Actor, Site, State, V3, World } from '../../types'
-import { TALL } from './bird'
+import { TALL, type Mould } from '../../cast/figures/flamingo'
 import type { Bird } from './flock'
 import { MACHINE } from './mice'
 import { PALM, WAY, shoreZ } from './plan'
@@ -15,6 +15,8 @@ const ID = 'coast.wild'
 const MOST = 40
 const T = { fly: 1.25, up: 9, gone: 12, pop: 0.45 }
 const LARGE = 2.6
+/** So far to the side one flies at least, in radians: straight ahead his helmet is in the way. */
+const ASIDE = 0.3
 /** Nothing round it for twelve metres. It does not move either. */
 export const STUBBORN = { x: -37, z: -248, size: 0.11 } as const
 
@@ -22,8 +24,11 @@ interface Hit { b: number; tick: number; yaw: number; v: number }
 interface Group { g: number; /** Of these there are 1, 2, 4, and then one large one. */ gen: number; pop: number; hits: Hit[] }
 interface Wild { groups: Group[]; tick: number; hop: number }
 
-interface Home { at: V3; yaw: number; size: number }
+interface Home { at: V3; yaw: number; size: number; mould?: Mould; seed?: number }
 const inHotel = (x: number, z: number): boolean => x > 18 && x < 76 && z > -259 && z < -214
+
+/** Half of them look ahead; of the others some have lost something, and some are asleep. */
+const MOULDS: readonly Mould[] = ['up', 'up', 'stoops', 'sleeps', 'up', 'stoops', 'sleeps']
 
 /** Where the AI has put them: anywhere, but not in each other's way. */
 export function* homes(site: Pick<Site, 'land' | 'road'>): Generator<void, readonly Home[], void> {
@@ -33,7 +38,7 @@ export function* homes(site: Pick<Site, 'land' | 'road'>): Generator<void, reado
     const [x, z] = [-84 + hash(k, 1, 71) * 172, -272 + hash(k, 2, 71) * 58]
     if (z < shoreZ(x) + 4 || inHotel(x, z) || Math.hypot(x - PALM.x, z - PALM.z) < 12 || Math.hypot(x - MACHINE.x + 4, z - MACHINE.z - 4) < 9 || site.road(x, z) < 4) continue
     if (Math.hypot(x - STUBBORN.x, z - STUBBORN.z) < 12 || out.some((h) => Math.hypot(h.at[0] - x, h.at[2] - z) < 7.5) || Math.abs(WAY.near(x, z).off) < 5.5) continue
-    out.push({ at: [x, site.land(x, z), z], yaw: hash(k, 3, 71) * Math.PI * 2, size: 0.5 + hash(k, 4, 71) * 0.7 })
+    out.push({ at: [x, site.land(x, z), z], yaw: hash(k, 3, 71) * Math.PI * 2, size: 0.5 + hash(k, 4, 71) * 0.7, mould: MOULDS[Math.floor(hash(k, 5, 71) * MOULDS.length)]!, seed: k })
   }
   return out
 }
@@ -45,11 +50,13 @@ function stood(h: Home, gen: number, b: number, land: Site['land']): Home {
   const n = gen === 1 ? 2 : 4
   const a = h.yaw + Math.PI / 2 + (b / n) * Math.PI * 2
   const [x, z] = [h.at[0] + Math.cos(a) * 1.7, h.at[2] - Math.sin(a) * 1.7]
-  return { at: [x, land(x, z), z], yaw: h.yaw + (b - 1) * 0.3, size: h.size }
+  return { ...h, at: [x, land(x, z), z], yaw: h.yaw + (b - 1) * 0.3, seed: (h.seed ?? 0) + b }
 }
 const manyOf = (gen: number): number => [1, 2, 4, 1][gen]!
 
 const UPSIDE = (150 * Math.PI) / 180
+/** How high over the sand the middle of each is then, at size 1: one has its beak in it, one its back, one the bend of its neck. */
+const STICKS: Readonly<Record<Mould, number>> = { up: 1.14, stoops: 0.3, sleeps: 0.5 }
 /** One that is on its way through the air, or sticks in the sand by its beak. */
 function flying(h: Home, hit: Hit, tick: number, land: Site['land']): Bird {
   const t = (tick - hit.tick) / 60, u = Math.min(1, t / T.fly)
@@ -60,10 +67,10 @@ function flying(h: Home, hit: Hit, tick: number, land: Site['land']): Bird {
   const end = land(h.at[0] + c * hit.v * T.fly, h.at[2] + n * hit.v * T.fly)
   const wobble = u < 1 ? 0 : Math.sin((t - T.fly) * 21) * 0.3 * Math.exp(-(t - T.fly) * 4)
   const tip = u * (UPSIDE + Math.PI * 2) + wobble
-  const from = h.at[1] + mid, to = end + 1.14 * k
+  const from = h.at[1] + mid, to = end + STICKS[h.mould ?? 'up'] * k
   const y = from + (to - from) * u + T.up * T.fly * 0.86 * u * (1 - u)
   // It turns about its middle.
-  return { at: [x - c * Math.sin(tip) * mid, y - Math.cos(tip) * mid, z - n * Math.sin(tip) * mid], yaw: hit.yaw, size: k, tip }
+  return { at: [x - c * Math.sin(tip) * mid, y - Math.cos(tip) * mid, z - n * Math.sin(tip) * mid], yaw: hit.yaw, size: k, tip, mould: h.mould, seed: h.seed }
 }
 
 export function wild(site: Site, places: readonly Home[]): { actor: Actor<Wild>; birds: (s: State, out: Bird[]) => void } {
@@ -136,7 +143,7 @@ export function wild(site: Site, places: readonly Home[]): { actor: Actor<Wild>;
           if (Math.hypot(dx, dz) > wide + 0.28 * one.size) continue
           if (!q) me.groups.push((q = { g, gen: 0, pop: -999, hits: [] }))
           const side = dx * Math.sin(way) + dz * Math.cos(way)
-          q.hits.push({ b, tick: s.tick, yaw: way - side * 0.55, v: going * 1.35 + 2.5 })
+          q.hits.push({ b, tick: s.tick, yaw: way - side * 0.55 - Math.sign(side) * ASIDE, v: going * 1.35 + 2.5 })
           say(s, 'squeak', 3, one.at, one.size, 'flamingo')
           if (r.kind === 'wheel') knock(s, r, side > 0 ? -0.55 : 0.55, 0.95)
         }

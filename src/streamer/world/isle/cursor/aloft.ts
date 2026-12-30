@@ -3,7 +3,8 @@ import type { Eye, State, V3, World } from '../../types'
 import { cutOf } from './boxes'
 import { there } from './rim'
 import type { Play } from './state'
-import { crowns, inCrown } from './view'
+import { crownsOf } from '../../ride/crowns'
+import { inCrown } from './view'
 
 /** What it carries he is on: from behind him and from one side, so far off that one sees all of it hang there, what it is made of, and the hole where it was. */
 const OFF = { back: 14.5, side: 13, up: 4.4, part: 0.78 }
@@ -18,7 +19,7 @@ export function aloft(s: State, own: Eye, { id, seen }: Play): Eye | null {
 }
 /** From which side: from the right, where its hand is not before him, if nothing stands there, nor a tree. */
 export function sideOf(w: World, { at, yaw, m = 0, spots }: Play): 1 | -1 {
-  const to = spots![1]!, trees = crowns(w)
+  const to = spots![1]!, trees = crownsOf(w)
   const stands = (side: number): number => [0, 0.25, 0.5, 0.75, 1].filter((u) => {
     const a = yaw + m * u, [cs, n] = [Math.cos(a), Math.sin(a)]
     const o: V3 = [lerp(at[0], to[0], u), lerp(at[1], to[1], u) + 11, lerp(at[2], to[2], u)]

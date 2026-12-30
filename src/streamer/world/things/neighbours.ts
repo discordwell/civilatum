@@ -1,3 +1,4 @@
+import { pigeon as felt } from '../cast/pigeon'
 import { deckChair as sling } from '../../roll/props/family'
 import { blue, cream, cuboid, dark, gold, green, hex, ink, lemon, metal, oak, orange, peach, pink, quarter, red,
   sides, sky, steel, tau, teal, thing, tyreBlack, wheat, white, wine, type Brush } from './kit'
@@ -135,38 +136,14 @@ function holiday(lady: boolean) {
 export const mrHenderson = holiday(false)
 export const mrsHenderson = holiday(true)
 
-function bird(b: Brush, flap: number, sleep: number) {
-  const grey = hex(0x9391b0)
-  for (const j of sides) b.box([0.089, 0.052, j * 0.102], [0.099, 0.052, 0.041], orange)
-  b.at([-0.332, 0.266, 0], 0, 0, -0.211).box([0, 0, 0], [0.234, 0.047, 0.142], dark)
-  b.ball([0, 0.348, 0], [0.405, 0.325, 0.308], grey, 8, 4)
-  b.ball([0.194, 0.577, 0], [0.218, 0.208, 0.204], teal)
-  b.ball([0.182, 0.746, 0], [0.221, 0.219, 0.219], steel, 8, 4)
-  b.cut([[0.373, 0.795], [0.563, 0.69], [0.332, 0.673]], 0, gold, 0.117)
-  for (const j of sides) {
-    const g = b.at([0.263, 0.779, j * 0.181], j === 1 ? 0.378 : Math.PI - 0.378)
-    if (sleep) g.patch([0, 0, 0.024], 0.065, 0.012, ink)
-    else {
-      g.dot([0, 0, 0.01], 0.077, 0.077, gold, 9)
-      g.dot([0, 0, 0.015], 0.046, 0.046, ink, 8)
-      g.dot([0.015, 0.022, 0.019], 0.014, 0.014, white, 5)
-    }
-    const wing = b.at([-0.108, 0.464, j * 0.183], 0, -j * 2.45 * flap, 0.241)
-    wing.ball([0, -0.118, j * 0.072], [0.321, 0.177, 0.09], steel, 7)
-    for (const x of [-0.159, -0.064]) wing.at([x, -0.125, j * 0.161], 0, 0, -0.422)
-      .patch([0, 0, 0], 0.026, 0.071, dark)
-  }
-}
 const little = (b: Brush) => {
   b.ball([0, 0.387, 0], [0.447, 0.371, 0.318], metal, 5)
   b.ball([0.164, 0.75, 0], [0.223, 0.226, 0.213], steel, 5)
 }
-export const pigeon = thing('pigeon', [1.172, 0.966, 0.7], (b, { flap = 0, sleep = 0 }) => bird(b, flap, sleep),
-  little, { side: true })
+export const pigeon = thing('pigeon', [1.172, 0.966, 0.7], (b, { flap = 0, sleep = 0 }) => felt(b.s, b.f, { flap, shut: sleep }), little, { side: true })
 export const pigeons = thing('pigeons', [5.6, 1.163, 1.17], (b, { time = 0 }) => {
   b.pipe([[-2.78, 0.197, 0], [0, 0.035, 0], [2.78, 0.197, 0]], 0.043, ink)
-  for (const j of [-1, 0, 1]) bird(b.at([1.473 * j, 0.071 + 0.083 * Math.abs(j), 0],
-    j === 1 ? -2.416 : -0.58 + j * 0.311 + Math.sin(time * 3) * 0.207), 0, j === 0 ? 1 : 0)
+  for (const j of [-1, 0, 1]) felt(b.s, b.at([1.473 * j, 0.071 + 0.083 * Math.abs(j), 0], j === 1 ? -2.416 : -0.58 + j * 0.311 + Math.sin(time * 3) * 0.207).f, { shut: j === 0 ? 1 : 0, seed: j + 2 })
 }, b => {
   b.box([0, 0.047, 0], [2.78, 0.047, 0.047], ink)
   for (const j of [-1, 0, 1]) little(b.at([1.47 * j, 0.079, 0]))

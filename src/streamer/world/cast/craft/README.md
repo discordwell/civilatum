@@ -1,6 +1,6 @@
 # The workshop: how to make a figure
 
-Everybody the mouse meets is made here: a file of thirty to a hundred lines says what lumps he is of, what he is made of and where his joints are, and the rest is done. The ducks (`cast/figures/duck.ts`), Grandma (`granny.ts`) and the oxen (`ox.ts`) are the examples; begin with `duck.ts`. The mouse himself is
+Everybody the mouse meets is made here: a file of thirty to a hundred lines says what lumps he is of, what he is made of and where his joints are, and the rest is done. The ducks (`cast/figures/duck.ts`), Grandma (`granny.ts`) and the oxen (`ox.ts`) are the examples; begin with `duck.ts`. For hundreds of one see `flamingo.ts`. The mouse himself is
 made in `draw/` and stays there.
 
 ```ts
@@ -25,26 +25,43 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 ## Shapes (`clay.ts`): one to a skin
 
 - `lumps`: eggs (`at`, `r`, `turn`), sausages (`to`, `thin`), boxes (`box`: how round its corners are). Each melts into those before it by `soft` metres; `cut: true` takes it away. A lump on another `bone` bends the skin between the two, as a neck does. `rough` adds dents and folds.
-- `limb`: an arm or a leg as soft as a stocking, through three bones: `bow(from, elbow, to)` gives their frames, `elbowOf` an elbow. Give those three bones and the hand `[0, 0, 0]` as their joint.
-- `line`: wire, thread, a brim, along any path. `lathe`: buttons, discs, bells. `bead`: a ball that is an eye, a nostril, a bubble.
+- `limb`: an arm or a leg as soft as a stocking, through three bones: `bow(from, elbow, to)` gives their frames, `elbowOf` an elbow. Give those three bones and the hand `[0, 0, 0]` as their joint. Several, each `flush` with the one before, are a neck that bends anywhere (`giant.ts`).
+- `line`: wire, thread, a brim, along any path (`through` some points), `wide` where it is flat: a beak, a tail. `lathe`: buttons, discs, bells. `bead`: a ball that is an eye, a nostril, a bubble.
 - `sheet`: cut out by an `outline`, `thick`, with a `bulge`: a lens, a petal, a strip of cloth. Its edge is clean in the coarsest net too. **Whatever is thin is a `sheet` or a `line`, never a lump.** Its second colour is another sheet, for it has corners only at its rim.
 - `pair: true` makes it once more on the other side, for bones whose names end in L instead of R (`armR2`, `armL2`).
+- `carve` cuts lumps with a function (a knife, the round of a wheel), `warp` bends whatever was made (a brim turned up, a dent, pleats; its pattern goes with it), `arc` leaves a lathe open (the gore of a cap), `every` keeps its corners where the points of a crown are, `limb.open` is a tube one looks into.
+- `bends: [from, to]`: what is on the first bone goes over to the second between those heights: something soft that leans. `easy` for whatever is mostly turned and cut out: it gets its finer net later.
+- `also: { bone, by }`: a second bone that holds it from place to place: so a lathe bends (`cone.ts`).
 - `cell` below 1 for a lump with a sharp edge (a visor): one thinner than two cells falls to pieces. Cover a cut edge with a `line`. `near: 1` is left out from afar, `near: 2` in all but the finest net. `aside: true` for what is not always there, `table: 'hand'` for whatever is made at the origin beside the body: else they lie in each other's shade.
 
 ## Stuffs (`draw/toys.ts`): one program for all of them
 
 | `stuff` | what it is | what it does with the marks |
 |---|---|---|
-| `rubber` | vinyl from a mould, soft shine, cloudy | `seam` is the ridge of the mould, `worn` is rubbed pale; the painted face |
+| `rubber` | vinyl from a mould, soft shine, cloudy | `seam` is the ridge of the mould, `worn` is rubbed pale, below 0 black from tyres; the painted face |
 | `hard` | plastic, porcelain, enamel | the same; `worn` below 0 is dull (a button that is an eye) |
 | `knit` | stitches, `gauge` metres wide, round `round` along `up` | `seam` is a join; a sewn mouth (`face.mouth`) |
 | `yarn` | thread as a `line`; in lumps it is hair combed along `up`, or `wound` a ball of wool | |
 | `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
+| `beech` | wood off a lathe, painted by hand; its grain runs along `up`, round `round` | `worn` is chipped down to the wood, below 0 it was never painted; `seam` is a groove; the painted face |
 | `wire` | metal | |
-| `eye`, `dark`, `soap` | a `bead` with lids of its paint; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
+| `blown` | garden plastic, hollow and thin: the sun comes through it, from above it is bleached to its second paint, no two alike (`seed`) | `seam` is the ridge of the mould, `patch` was sprayed on; where `band` is below 0 feathers are pressed into it; `face.size` says how large all of it is, so the giant is as coarse as he is large; `mien.lamp`: its eyes shine; whoever is of it goes thin where it hides him |
+| `sheen` | felt with a piece of changeable silk let in | the silk lies where `band` is below 0, from the second paint to the third |
+| `eye`, `dark`, `soap` | a `bead` with lids of its paint, (its second paint, if it has one, is the white of it), or with `face.dots` half a table tennis ball with a dot of marker on it; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
+
+The hats brought more of them (`draw/stuffs.ts`: what each does with `worn` is in its first lines): `cloth`, `silk`, `leather` (sewn along `seam` and `patch`), `card`, `foil` (gold paper), `wood` (grown along `up`), `tin` (paint on metal, chipped by `worn`), `iron`, `straw` (plaits `worn` metres wide, round `round`),
+`cake`, `gel` (syrup, wine gum, a lens), `cheese`, `mache` (newspaper where the paint is thin), `clay`, `stone`, `cotton`, `mirror` (tiles, `worn` of them round it), `glass` and `water`. One sees through `glass`: only its edge and a window in it are drawn; of `water` its far side and its top, so whatever swims in it goes between the two; both belong into a figure of
+their own that is `clear`. A paint brighter than white shines by itself, in any stuff: `paints: [[2, 1.6, 0.8]]`.
 
 `seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.
+
+`face.dots`: eyes that are two dots of ink and go where he looks (Mom, the pegs). `face.mouth` on beech is painted and on rubber drawn with a marker; `Mien.open` and `smile` move it. With `real` only the mouth is drawn, for his eyes are beads.
+## Hundreds of one
+
+- `herds(me)` of an actor hands the painter all of them at once: the figure, the frames of its bones one after the other, and for each its seed, where its eyes go and how far they are shut (`Herd` in `types.ts`, `places/coast/flock.ts`). No corner of them goes through the sink, so four hundred cost a quarter of a millisecond. Fill the same arrays again in every picture.
+- `afar`: the same figure once more in some 150 triangles, of lines and lathes only. It is what one sees of those far away, and what throws all the shadows.
+- What makes many out of one: a few moulds with the same bones (`BUILDS`), and the seed.
 
 ## Alive (`alive.ts`)
 

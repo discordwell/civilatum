@@ -12,6 +12,8 @@ import { ACTS } from './chase'
 import { liftsOf, type LiftMe } from '../lift'
 import { onRing } from './ringroad'
 import { stop } from './plays'
+import { crownsOf } from '../../ride/crowns'
+import { standing } from './things'
 import { cutOf, erase, mark, carry } from './boxes'
 
 const w = buildNow(bigCheese.map)
@@ -118,6 +120,15 @@ describe('the arrow', () => {
     }
     expect(back, 'he is on the road again').toBe(true)
     expect(it.chase, 'and it is still after him').toBeTruthy()
+  })
+
+  // The eye of the ride, the window over the mountain and the chase all ask where the crowns are, and the numbers of a tree are written in land/build.ts: read in steps of 12 and not of 15, four of
+  // five crowns were where no tree stands, and the eye went through the real ones (2026-12-30).
+  it('there is a crown over every tree, and nowhere else', () => {
+    const trees = standing(w).filter(({ copy }) => w.copies[copy]!.prop.id.startsWith('things.')), crowns = crownsOf(w)
+    expect(trees.length).toBeGreaterThan(100)
+    for (const { at } of trees) expect(crowns.some((c) => Math.hypot(c.x - at[0], c.z - at[2]) < 0.1 && c.low > at[1] && c.high < at[1] + 20), `a tree at ${at}`).toBe(true)
+    expect(crowns.length).toBe(trees.length)
   })
 
   it('the ground stands still while somebody gets off', () => {

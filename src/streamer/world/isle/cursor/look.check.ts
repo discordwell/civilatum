@@ -8,6 +8,7 @@ import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { eyeOf } from '../../ride'
+import { crownsOf } from '../../ride/crowns'
 import { towerHigh } from '../../ride/hats'
 import type { Shot, State, V3 } from '../../types'
 import { actOf } from './chase'
@@ -15,7 +16,7 @@ import { chased } from './chase.check'
 import { outline } from './draw'
 import { HANDS, type Skill } from './riders'
 import { cursorOf } from './state'
-import { crowns, inCrown } from './view'
+import { inCrown } from './view'
 
 const W = 1920, H = 1080
 type P = readonly [number, number]
@@ -31,7 +32,7 @@ function covers(q: readonly P[]): number {
 }
 const [seeds = '6', only, one] = process.argv.slice(2)
 if (process.argv[1]?.includes('look.check')) {
-  const w = buildNow(bigCheese.map), trees = crowns(w)
+  const w = buildNow(bigCheese.map), trees = crownsOf(w)
   for (const skill of (only ? [only] : Object.keys(HANDS)) as Skill[]) {
     const sum = new Map<string, { n: number; big: number; most: number; hid: number; out: number; tree: number; jump: number; top: number }>()
     for (let k = one ? Number(one) : 0; k < (one ? Number(one) + 1 : Number(seeds)); k++) {

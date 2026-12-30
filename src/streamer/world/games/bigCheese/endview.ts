@@ -3,10 +3,10 @@ import { brick } from '../../../roll/props/plate'
 import { barrel, plank, wagonWheel } from '../../../roll/props/trail'
 import { cone, tyre } from '../../../roll/props/road'
 import { deckChair, suitcase } from '../../../roll/props/family'
-import { flamingo } from '../../../roll/props/bugs'
 import { strut } from '../../../roll/props/ramps'
 import { publishButton } from '../../../roll/props/summit'
 import { metal, tau } from '../../../roll/props/kit'
+import { flamingo } from '../../cast'
 import { hats } from '../../hats'
 import { hatOf } from '../../hero/hats'
 import { confetti, rays } from '../../isle/finds'
@@ -23,7 +23,7 @@ const R = 7.6
 const LAYERS: readonly { paint: RGB; things: readonly ((s: Sink, f: Frame, i: number) => void)[] }[] = [
   { paint: hex(0x8e6fc4), things: [(s, f, i) => suitcase(s, f, i % 3), (s, f) => deckChair(s, f)] },
   { paint: hex(0x2f6fd6), things: [(s, f) => strut(s, f), (s, f) => tyre(s, f)] },
-  { paint: hex(0xf0a7b8), things: [(s, f) => flamingo(s, f), (s, f, i) => deckChair(s, f, i % 2)] },
+  { paint: hex(0xf0a7b8), things: [(s, f, i) => flamingo(s, f, { seed: i }), (s, f, i) => deckChair(s, f, i % 2)] },
   { paint: hex(0x4c5168), things: [(s, f) => cone(s, f, 1.3), (s, f) => tyre(s, f)] },
   { paint: hex(0xc98a3c), things: [(s, f) => plank(s, f), (s, f) => barrel(s, f), (s, f) => wagonWheel(s, f)] },
   { paint: hex(0x7f98b8), things: [(s, f, i) => brick(s, f, i % 5)] },

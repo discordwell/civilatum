@@ -48,7 +48,9 @@ function throws(p: Pose, s: State, r: Wheel, eye: number) {
   const arm = (i: 0 | 1): V3 => {
     const d = i * 2 - 1, away = Math.max(0, -over * d) * arms, along = Math.max(0, over * d) * arms
     const [x, y, z] = p.hands[i]
-    return [x - fore * 0.3, y + away * 0.72 - along * 0.12, z + d * (away * 0.5 - along * 0.16)]
+    // Out to a place within reach, not on top of where balancePose has them already: his body leans too, and that lifts them again.
+    const out = clamp(away * 1.4)
+    return [x - fore * 0.3, mix(y, 0.6, out) - along * 0.12, mix(z, d * 1.5, out) - d * along * 0.16]
   }
   p.hands = [arm(0), arm(1)]
   p.lift += Math.abs(over) * 0.3
@@ -167,11 +169,15 @@ function idle(p: Pose, t: number, eye: number) {
     hands: [[0, 1.02, -1.14], [0.98, 0.78, 0.26]], roll: 0.14, ears: -0.52, curl: 0.86 })
 }
 
+/** About the lean at which the wheel begins to go over by itself, at a middle speed (ride/tuning.ts LEAN.edge). */
+export const EDGE = 0.7
+
 /** His body answers the key before the wheel has had time to move. The feet stay on their marks below. */
 function balancePose(p: Pose, r: Wheel, t: number) {
   const shift = clamp(r.shift, -1, 1)
   const lean = clamp(r.lean, -1.2, 1.2)
-  const danger = clamp(r.danger, 0, 1)
+  // How far he is on the way to where the wheel goes over by itself. `danger` only begins just before that.
+  const far = clamp(Math.abs(lean) / EDGE)
   const side = Math.sign(lean || shift) || 1
   const high = -side
   const highIndex = high > 0 ? 1 : 0
@@ -182,7 +188,7 @@ function balancePose(p: Pose, r: Wheel, t: number) {
   p.cock -= shift * 0.18
   p.turn += shift * 0.25
   p.hips -= shift * 0.29
-  if (danger < 0.35) {
+  if (far < 0.3) {
     // Stride has already placed the paws. Keep its swing and add only a living correction.
     const fidget = Math.sin(t * 8.7) * 0.045 + Math.sin(t * 17.1) * 0.018
     for (const i of [0, 1] as const) {
@@ -192,15 +198,17 @@ function balancePose(p: Pose, r: Wheel, t: number) {
     p.arms = Math.max(p.arms, 0.86)
     return
   }
-  const brace = ease((danger - 0.35) / 0.35)
-  const highHand: V3 = [0.12 + 0.1 * brace, 0.46 + 0.3 * brace, high * (0.78 + 0.26 * brace)]
-  const lowHand: V3 = [0.16, -0.08 - 0.18 * brace, -high * (0.68 + 0.12 * brace)]
+  const brace = ease((far - 0.3) / 0.35)
+  p.arms = mix(p.arms, 1.1, brace)
+  p.side = mix(p.side, high * 0.2, brace)
+  const highHand: V3 = [0, 0.95, high * (1.35 + 0.35 * brace)]
+  const lowHand: V3 = [0, -0.25, -high * (1.35 + 0.08 * brace)]
   p.hands[highIndex] = mix3(p.hands[highIndex], highHand, brace)
   p.hands[lowIndex] = mix3(p.hands[lowIndex], lowHand, brace)
-  p.hips -= side * 0.31 * brace
+  p.hips -= side * 0.2 * brace
   p.lift += high * 0.16 * brace
   p.nod -= 0.32 * brace
-  p.shut = Math.max(p.shut, 0.52 * brace)
+  p.shut = Math.max(p.shut, 0.3 * brace)
   p.feet[highIndex] = mix3(p.feet[highIndex], [p.feet[highIndex][0] - side * 0.12, .2 + .2 * brace, high * .34], brace)
   p.toes[highIndex] = mix(p.toes[highIndex], -side * 0.42, brace)
 }
@@ -221,9 +229,11 @@ function watchOut(p: Pose, r: Wheel, eye: number, t: number) {
   toward(p, u, {
     yaw: eye * 0.48, turn: eye * 0.52, roll: 0, nod: 0.48, cock: 0.15 * over,
     side: -r.lean * 0.87 + 0.07 * rock, fore: 0, up: 0.71,
-    hands: [[-1.17 * near, 0.27 + mill, -1.15], [1.3 * near, 0.59 - mill, 1.02]],
+    // Arms thrown wide, the one on the high side up: from behind that is all one sees of his fear.
+    hands: over > 0 ? [[0, 0.95 + mill, -1.45], [0, -0.1 - mill, 1.4]] : [[0, -0.1 + mill, -1.4], [0, 0.95 - mill, 1.45]],
     wide: 1, shut: 0, ears: 1, mouth: 0.77 - hold * 0.23, shell: 0.09 + 0.05 * rock, slip: 0.08,
-    curl: 0.14, lift: 0.45 + rudder, wag: 0.75 - 0.68 * hold, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
+    // Seen from behind it hangs down: up it would stand right before his face.
+    curl: 0.14, lift: mix(0.45, -0.95, clamp((Math.abs(eye) - 1) / 0.6)) + rudder, wag: 0.75 - 0.68 * hold, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
   })
   p.feet[kick] = mix3(p.feet[kick], [-0.32, 0.44 + 0.11 * rock, -over * 0.82], u)
   p.toes[kick] = mix(p.toes[kick], -0.69, u)
@@ -263,6 +273,13 @@ function saved(p: Pose, s: State, eye: number) {
     p.shell += 0.12 * u
     p.mouth = Math.max(p.mouth, 0.42 * u)
   }
+}
+
+/** On it again after he has come down from high up: did anybody see that? To one side, to the other; and then he looks at you (ride/fall.ts). */
+function asks(p: Pose, s: State) {
+  const t = age(s, 'up')
+  if (t > 44 || Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) > 320) return
+  toward(p, between(t, 1, 44, 6), { turn: 1.05 * Math.sin(t * 0.17), nod: 0.2, ears: 0.5, wide: 0.45, shut: 0, mouth: 0 })
 }
 
 function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
@@ -309,8 +326,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   if (r.air) {
     const big = age(s, 'thunk') <= r.air + 6 || age(s, 'boost') <= r.air + 1
     const kick = Math.sin(t * 22)
-    const takeoff = ease(r.air / 5), top = ease((r.air - 5) / 14), down = ease((r.air - 19) / 14)
-    // Four readable silhouettes. The top is a star, and the landing reaches down for its cheese.
+    const takeoff = ease(r.air / 5), top = ease((r.air - 5) / 9), down = ease((-r.vy - 3.5) / 4)
+    // Four readable silhouettes. The top is a star for as long as he hangs there, and only a fall reaches down for its cheese.
     toward(p, takeoff, {
       roll: 0.04, up: big ? 1.34 : 1.12, nod: 0.38,
       hands: [[-0.68 * near, 1.28, -1.11], [0.76 * near, 1.28, 1.11]],
@@ -345,6 +362,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     }
   }
   if (!r.air && !s.fall) saved(p, s, eye)
+  if (!r.danger) asks(p, s)
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
@@ -373,8 +391,9 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const foot = has('mouseWalks') ? afoot(s, r, w) : seat
   if (r.ring) buoy(m, road, r, s.tick)
   const eye = bearing(foot, shot)
-  if (s.gear?.flamingo) return bird(m, foot, {
-    turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6), wobble: r.lean * -0.46,
+  // Stiff as it is, it stands on two wires: they bend whichever way he throws himself, and in the air it looks up.
+  if (s.gear?.flamingo) return bird(m, r.body ? local(foot, [0, 0, 0], 0, r.body.over * 0.36, -r.body.fore * 0.3) : foot, {
+    turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6) + 0.05 * Math.min(8, r.air), wobble: r.lean * -0.46 + 0.05 * Math.sin(s.tick / 3.1) * Math.min(1, Math.abs(r.v) / 8),
   })
   const p = standing()
   action(p, s, r, w, eye)
