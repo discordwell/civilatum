@@ -1,9 +1,10 @@
 import { add, mul, Sink, stamp, turned } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
+import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
 import type { Actor, Frame, Quat, Shot, State, V3, World } from '../types'
-import { bubble } from './bubble'
+import { bubble, bubbleAt } from './bubble'
 import { nightLight, sleeps } from './story/asleep'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
@@ -385,6 +386,22 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): voi
   }
 }
 
+/** Once more, when he has got on, he shows what he wants: so far it has popped up, 0 to 1. */
+const shows = (me: LiftMe, s: State): number => {
+  const t = (s.tick - me.since) * DT
+  return me.does === 'rides' ? clamp(Math.min(t * 5, (2.2 - t) * 4)) : 0
+}
+const overHim = (l: Lift, at: V3): V3 => add(at, [0, 1, 0], l.bubble ?? l.tall + 0.5)
+/** Where the one on top of his hats has his bubble now: nothing that is written over the picture lies on it. */
+export function wishAt(w: World, s: State, shot: Shot): { at: V3; r: number } | null {
+  if (!s.rider || s.fall) return null
+  for (const { lift: l, id } of liftsOf(w)) {
+    const me = meOf(s, id)
+    if (l.want && me && shows(me, s) > 0) return bubbleAt(overHim(l, me.at), shot)
+  }
+  return null
+}
+
 function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): void {
   const far = Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2])
   if (far > 260 || at[1] < -900) return
@@ -426,6 +443,6 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
   }
   if (!l.want || far > 75 || asleep > 0.5) return
   // What he wants shows while he waits, and once more when he has got on.
-  const popped = me.does === 'waits' ? Math.min(1, Math.max(0, (75 - far) / 12)) : me.does === 'rides' ? Math.max(0, Math.min(1, t * 5, (2.2 - t) * 4)) : 0
-  if (popped > 0.02) bubble(sink, add(at, [0, 1, 0], l.bubble ?? l.tall + 0.5), shot, l.want, popped, s.tick * DT)
+  const popped = me.does === 'waits' ? clamp((75 - far) / 12) : shows(me, s)
+  if (popped > 0.02) bubble(sink, overHim(l, at), shot, l.want, popped, s.tick * DT)
 }

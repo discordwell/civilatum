@@ -1,5 +1,6 @@
 // What the arrow does to the world (isle/cursor/), for every shader that draws something solid: boxes of it that turn blue, are cut out of it, and are somewhere else;
-// and rings that run through the ground from where it has clicked. The numbers are a block of their own beside `Air`, and nobody needs more than these to join in:
+// and rings that run through the ground from where it has clicked. The numbers are a block of their own beside `Air`, and nobody needs more than these to join in.
+// All of it is there only in programs made with CUT (kit.ts `style(id, true)`), and those only draw while the arrow has something done to the world.
 //
 //   vertex      p.y += swell(p.xz);      after it is where it stands (a copy: of its foot)
 //               P = p = whither(p);      what is carried is drawn where it is now; norm the same with turnedBy
@@ -15,6 +16,27 @@ import type { GL, Pass } from './gpu'
 const MOST_RINGS = 4
 
 export const CUTS = `
+#ifndef CUT
+// The world is whole, and nobody pays for what could be done to it: a \`discard\` that never happens costs as much as one that does (the chip then draws what is hidden
+// too), up to half of a picture's time when every program had it.
+#define cutMany vec4(0.)
+#define piece 0
+#define BLANK (vec3(1.5)/film.x)
+vec3 whither(vec3 p){ return p; }
+vec3 whence(vec3 p){ return p; }
+vec3 turnedBy(vec3 n){ return n; }
+float swell(vec2 p){ return 0.; }
+vec3 heaved(vec3 n, vec2 p){ return n; }
+bool cutaway(vec3 p, bool ground){ return false; }
+bool cutaway(vec3 p){ return false; }
+#ifdef FRAGMENT
+vec3 marked(vec3 c, vec3 p){ return c; }
+vec3 rung(vec3 c, vec3 p){ return c; }
+bool sliced(vec3 from, vec3 p, inout vec3 n, out vec3 at){ at=p; return false; }
+bool hollow(vec3 p){ return false; }
+vec3 glassy(vec3 c, vec3 from, vec3 way, float far){ return c; }
+#endif
+#else
 layout(std140) uniform Cuts {
   vec4 cuts[${MOST_CUTS * 4}];   // for each box: its middle, how blue; half its sides, 1 if what was in it is gone; the way it lies, how far it has been turned (cos, sin each); how far it has been moved, how far under its middle the ground is
   vec4 rings[${MOST_RINGS}];  // from where, how far it has got, how high it is
@@ -151,6 +173,7 @@ vec3 glassy(vec3 c, vec3 from, vec3 way, float far){
   return c;
 }
 #endif
+#endif
 `
 
 /** After AIR: leaves out what is cut away, and paints nothing. For a shadow of the world as it is now. */
@@ -174,7 +197,7 @@ export function cutter(gl: GL) {
   const d = new Float32Array(FLOATS)
   gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
-  let gone = ''
+  let gone = '', busy = false
   let all: readonly Cut[] = []
   return {
     /** Once a picture, before anything is drawn. `high`: how many pixels high it is. */
@@ -189,11 +212,15 @@ export function cutter(gl: GL) {
         const { r, high } = ringAt((s.tick - tick) / 60)
         d.set([at[0], at[2], r, high], MOST_CUTS * 16 + i * 4)
       })
+      // And whoever has fallen through is still in the nothing below it.
+      busy = all.length + rings.length > 0 || s.held === 'cursor' || !!(s.cast.cursor as { sunk?: unknown } | undefined)?.sunk
       d.set([all.length, rings.length, Math.max(4, Math.round(high / 34)), s.tick / 60], FLOATS - 4)
       gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
       gone = all.filter((c) => c.gone).map((c) => c.id + c.at.map(Math.round)).join()
     },
+    /** Something is marked, cut out or heaving: this picture takes the programs that can do that. */
+    busy: () => busy,
     /** What is gone now, in a word: a shadow that was drawn when it was another one is an old one. */
     gone: () => gone,
     /** Every piece that is somewhere else, and where the eye would be if it had been carried along. */
