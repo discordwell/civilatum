@@ -234,7 +234,7 @@ const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 
 const lineOf3 = () => railLine(RAILING)
 
 /** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much more of it there is beyond the pole. */
-const BLOWS = { out: 2.2, in: 1.15, far: 1.15 }
+const BLOWS = { out: 2.6, in: 1.35, far: 1.1 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
