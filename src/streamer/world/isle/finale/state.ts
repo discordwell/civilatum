@@ -44,8 +44,8 @@ export interface Finale {
   thrown: number
   /** On his way somewhere through the air or down the glass: from where, to where, for how many seconds. */
   way: { from: V3; to: V3; long: number } | null
-  /** On its back: seconds of the rodeo behind him, and what throws him about just now, to his right. */
-  rode: number
+  /** On its back: seconds until it gives up, and what throws him about just now, to his right. */
+  left: number
   tug: number
   /** The hats that fly behind him, from the bottom up: they are not on his head as long as they do. */
   hats: string[]
@@ -90,7 +90,7 @@ export interface Finale {
   clicks: number
 }
 export const begins = (): Finale => ({
-  phase: null, tick: 0, open: 0, near: [0, 0, 0], cut: null, down: [0, 0, 0], swats: 0, swat: null, waves: [], stuck: 0, ups: 0, slid: 0, thrown: 0, way: null, rode: 0, tug: 0, hats: [], kept: 0,
+  phase: null, tick: 0, open: 0, near: [0, 0, 0], cut: null, down: [0, 0, 0], swats: 0, swat: null, waves: [], stuck: 0, ups: 0, slid: 0, thrown: 0, way: null, left: 0, tug: 0, hats: [], kept: 0,
   aim: [0, 0], aimV: [0, 0], press: -999, held: false, hold: 0, on: null, since: 0, moved: false, asked: 0, says: '', shut: 0, ran: 0, fly: { at: [0, 0, 0], yaw: 0, v: 0, vy: 0 }, has: null, set: [], n: 0, fed: -999, own: false, calls: 0, off: false, done: 0, clicks: 0,
 })
 export const finaleOf = (s: State): Finale | undefined => s.cast[FINALE] as Finale | undefined

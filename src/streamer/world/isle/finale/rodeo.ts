@@ -112,7 +112,6 @@ export function boards(me: Finale, s: State): void {
   Object.assign(s.ride, { lean: (s.ride as Wheel).lean * 0.4, leanV: 0, trouble: 0, danger: 0, help: 60 })
   me.way = { from: s.ride.at, to: s.ride.at, long: 0.5 }
   me.waves = []
-  me.rode = 0
   me.moved = false
   to(me, s, 'rodeo')
   say(s, 'tk', 2, s.ride.at)
@@ -144,7 +143,7 @@ export function stepRodeo(me: Finale, c: Cursor, s: State, w: World): void {
   const pull = thrownBy(left), rolls = left < OVER.from + 0.2 && left > OVER.to - 0.3
   me.tug = pull
   me.moved ||= s.input.lean !== 0
-  me.rode = t - begins
+  me.left = left
   if (JERKS.some((j) => Math.round(j.from * 60) === Math.round(left * 60))) say(s, 'swerves', 2, d.at, 1)
   if (Math.round(OVER.from * 60) === Math.round(left * 60) && long > OVER.from) say(s, 'rolls', 3, d.at, 1)
   // As on the ground at eight metres a second, on a slope that falls away to the side on which it throws him.

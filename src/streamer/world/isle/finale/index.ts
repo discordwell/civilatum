@@ -1,5 +1,5 @@
 import { say } from '../../ride/moments'
-import type { Actor, Body, Input, State, World } from '../../types'
+import type { Actor, Body, Input, Sounds, State, World } from '../../types'
 import { AWAY, begins as fresh, CURSOR, type Cursor } from '../cursor/state'
 import { bodies, bodyOnEnd, LEDGE, uvw } from './plan'
 import { clears, isOpen, SIZE, stepClimb } from './climb'
@@ -46,6 +46,11 @@ export function owns(s: State): void {
 export function finaleKeys(s: State, i: Input): Input {
   const me = finaleOf(s)
   return me?.phase === 'climb' && !isOpen(me, s) ? {} : i
+}
+/** While he finds out whose it is one hears nothing but the wind: the music leaves as it gives up. */
+export function finaleHears(s: State): Sounds | null {
+  const me = finaleOf(s)
+  return me?.phase === 'gives' || (me?.phase === 'rodeo' && me.left < 1.6 && me.left > 0) ? { hush: true } : null
 }
 /** It has the picture: nothing else is to be said or shown now. */
 export const inFinale = (s: State): boolean => !!finaleOf(s)?.phase
