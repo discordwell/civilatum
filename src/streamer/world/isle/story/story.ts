@@ -73,6 +73,15 @@ function mood({ n, how, use }: Story): How {
 
 /** Metres from him to where the window stands, at the mountain's foot; and so near he is right before it. */
 const reach = (s: State): number => Math.max(20, Math.min(170, Math.hypot(s.ride.at[0], s.ride.at[2]) - 100)), BEFORE = 108
+/** Half of a tree's crown; so much farther from the eye than from him everything is; and nearer than this it never hangs, in metres. */
+const CROWN = 5, EYE = 12, NEAREST = 8
+const trees = new WeakMap<World, readonly (readonly [x: number, z: number])[]>()
+/** Where on the map a tree stands. */
+export function treesOf(w: World): readonly (readonly [x: number, z: number])[] {
+  let all = trees.get(w)
+  if (!all) trees.set(w, all = w.copies.filter((c) => /tree|poplar/i.test(c.prop.id)).flatMap((c) => Array.from({ length: c.n }, (_, i) => [c.at[i * 12]!, c.at[i * 12 + 2]!] as const)))
+  return all
+}
 /** The same, or nearer: clear of whatever stands between it and him. */
 export function clear(s: State, w: World): number {
   const [x, y, z] = s.ride.at, d = Math.hypot(x, z), [ux, uz] = [-x / d, -z / d]
@@ -87,7 +96,12 @@ export function clear(s: State, w: World): number {
     const [a, b] = [(gx - x) * ux + (gz - z) * uz, (gx - x) * uz - (gz - z) * ux]
     if (a > -4 && Math.abs(b) < 6 + a * 0.36) most = Math.min(most, a - 4)
   }
-  return Math.max(20, most)
+  // One goes through the crown of a tree, but one does not read through it.
+  for (const [gx, gz] of treesOf(w)) {
+    const a = (gx - x) * ux + (gz - z) * uz
+    if (a > 2 && a < most + CROWN && Math.abs((gx - x) * uz - (gz - z) * ux) < CROWN + a * 0.42) most = a - CROWN - EYE
+  }
+  return Math.max(NEAREST, most)
 }
 
 export function open(me: Story, s: State, w: World, how: How = mood(me)): void {
