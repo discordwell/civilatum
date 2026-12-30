@@ -1,0 +1,314 @@
+// From light to a picture. Between the two: the small dark where things meet (shade of corners), the light that hangs in the dusty air, the glow round what is
+// very bright, a lens that is sharp where he is, rain, and at the end the film: a curve that never burns out, and the colours somebody chose.
+import { AIR, RAYS } from './light'
+import { HEAVEN, LIGHT } from './shade'
+
+const DEEP = `
+uniform highp sampler2D depth;
+uniform mat3 rays;    // to the right edge, to the upper edge, ahead
+uniform float near;   // the nearest there is
+float metres(vec2 q){ return near/max(1.-texture(depth,q).r,2e-6); }
+`
+
+/**
+ * At half the size: r the shade of corners, g how much of the air on the way there is in the sun, b how far it is, a what lamps light up of it. Eight looks round a point, eight along the way; what is
+ * uneven about it goes in the next pass.
+ */
+export const CORNERS = `
+${AIR}
+in vec2 uv;
+out vec4 color;
+uniform vec2 size;    // of this picture
+uniform highp sampler2DShadow wideShade;
+${DEEP}
+${RAYS}
+const vec2 RING[8]=vec2[8](vec2(.35,.1),vec2(-.2,.45),vec2(-.6,-.15),vec2(.1,-.68),vec2(.74,-.3),vec2(.5,.66),vec2(-.62,.68),vec2(-.7,-.7));
+vec3 there(vec2 q){ return rays*vec3(q*2.-1.,1.)*metres(q); }
+void main(){
+  vec2 e=1./size;
+  float far=metres(uv);
+  vec3 p=rays*vec3(uv*2.-1.,1.)*far;
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  float shut=0.;
+  if(far<130.){
+    // The face it lies on: from the neighbours that are nearer to it in depth.
+    vec3 a=there(uv+vec2(e.x,0.))-p, b=p-there(uv-vec2(e.x,0.)), c=there(uv+vec2(0.,e.y))-p, d=p-there(uv-vec2(0.,e.y));
+    vec3 u=dot(a,a)<dot(b,b)?a:b, v=dot(c,c)<dot(d,d)?c:d, n=cross(u,v);
+    n/=max(length(n),1e-9);
+    if(dot(n,p)>0.) n=-n;
+    float turn=dither*6.2832, reach=clamp(.62*size.y/(2.*length(rays[1])*far),3.,size.y*.075);
+    vec2 cs=vec2(cos(turn),sin(turn));
+    mat2 spin=mat2(cs.x,cs.y,-cs.y,cs.x);
+    float wide=reach*2.*length(rays[1])*far/size.y;
+    for(int i=0;i<8;i++){
+      vec3 q=there(uv+spin*RING[i]*reach*e)-p;
+      float dd=dot(q,q);
+      shut+=max(dot(q,n)-.012-.0025*far,0.)/(dd+.02*wide)*wide*max(1.-dd/(wide*wide*2.2),0.);
+    }
+    shut=min(shut*.21,1.)*(1.-smoothstep(70.,130.,far));
+  }
+  float open_=1., lamps=0.;
+  if(tide.w>0.||beams[0].w>0.){
+    vec3 way=rays*vec3(uv*2.-1.,1.);
+    float l=length(way), end=min(far*l,34.);
+    way/=l;
+    for(int i=0;i<12;i++){
+      float t=(float(i)+dither)/12.;
+      lamps+=inAir(eye+way*end*t*t).r*t*2.;
+    }
+    lamps*=end/12.*.011;
+  }
+  if(film.z>0.){
+    vec3 way=rays*vec3(uv*2.-1.,1.);
+    float l=length(way), end=min(far*l,75.);
+    way/=l;
+    float sum=0.;
+    for(int i=0;i<10;i++){
+      vec3 q=eye+way*end*(float(i)+dither)*.1;
+      vec3 s=(sunFar*vec4(q,1.)).xyz;
+      sum+=max(max(abs(s.x),abs(s.y)),abs(s.z))>.98?1.:texture(wideShade,s*.5+.5);
+    }
+    open_=sum*.1;
+  }
+  color=vec4(1.-shut,open_,min(far,9000.),lamps);
+}`
+
+/** Takes the grain out of it: four by four, only what is about as far away. */
+export const EVEN = `
+in vec2 uv;
+out vec4 color;
+uniform sampler2D layer;
+uniform vec2 size;
+void main(){
+  vec4 me=texture(layer,uv);
+  vec4 sum=vec4(me.rga,1.)*.2;
+  for(int j=0;j<4;j++) for(int i=0;i<4;i++){
+    vec4 q=texture(layer,uv+(vec2(i,j)-1.5)/size);
+    sum+=vec4(q.rga,1.)*max(1.-abs(q.b-me.b)/(.06*me.b+.05),0.);
+  }
+  color=vec4(sum.rg/sum.a,me.b,sum.b/sum.a);
+}`
+
+/** What the lens does not hold sharp, at half the size: light times how soft it is, and that. */
+export const SOFT = `
+in vec2 uv;
+out vec4 color;
+uniform sampler2D layer;
+uniform vec2 size;      // of the whole picture
+uniform vec3 lens;      // metres to what is sharp, how wide it is open, the most it blurs, in pixels of the whole picture
+${LIGHT}
+${DEEP}
+void main(){
+  vec4 sum=vec4(0.);
+  for(int i=0;i<4;i++){
+    vec2 q=uv+(vec2(i&1,i>>1)-.5)/size;
+    float far=metres(q), k=clamp(lens.y*max(far-lens.x*1.15-.4,0.)/(far*lens.x),0.,lens.z);
+    k=smoothstep(.4,2.,k)*max(k,.01);
+    // Light that is far above white would make balls of single dots.
+    vec3 c=min(unpacked(texture(layer,q).rgb),vec3(6.));
+    sum+=vec4(c*k,k);
+  }
+  color=sum*.25;
+}`
+
+/** Spreads it over a disc. */
+export const BLUR = `
+in vec2 uv;
+out vec4 color;
+uniform sampler2D layer;
+uniform vec2 size;
+uniform float most;
+const vec2 DISC[14]=vec2[14](vec2(.27,.05),vec2(-.18,.26),vec2(-.1,-.3),vec2(.42,.46),vec2(-.5,.36),vec2(-.55,-.35),vec2(.3,-.6),vec2(.72,-.12),vec2(.06,.78),vec2(-.84,.02),vec2(-.24,-.86),vec2(.78,-.6),vec2(.86,.46),vec2(-.5,.86));
+void main(){
+  vec4 me=texture(layer,uv);
+  float r=max(me.a,.0)*.5;
+  vec4 sum=me;
+  for(int i=0;i<14;i++){
+    vec2 o=DISC[i]*max(r,most*.16);
+    vec4 q=texture(layer,uv+o/size);
+    // It reaches as far as it is soft itself: what is sharp does not run over its edge.
+    float k=smoothstep(length(o)-1.,length(o)+1.,q.a*.5+.5);
+    sum+=q*k;
+  }
+  color=sum/15.;
+}`
+
+/** The glow, down: what is brighter than paper, and of all the rest a little. */
+export const DOWN = `
+in vec2 uv;
+out vec4 color;
+uniform sampler2D layer;
+uniform vec2 size;     // of what is read
+uniform vec2 first;    // 1 if that is the picture itself; how much light the film gets
+${LIGHT}
+vec3 get(vec2 o){
+  vec3 c=texture(layer,uv+o/size).rgb;
+  if(first.x<.5) return c;
+  c=min(unpacked(c),vec3(24.))*first.y;
+  float b=mix(max(c.r,max(c.g,c.b)),bright(c),.75);
+  return c*(smoothstep(1.,3.2,b)*.985+.015);
+}
+void main(){
+  vec3 c=get(vec2(0.))*.25+(get(vec2(-1.,-1.))+get(vec2(1.,-1.))+get(vec2(-1.,1.))+get(vec2(1.)))*.125;
+  c+=(get(vec2(-2.,0.))+get(vec2(2.,0.))+get(vec2(0.,-2.))+get(vec2(0.,2.)))*.0625;
+  color=vec4(c,1.);
+}`
+/** And up again, each softer one laid over the finer. */
+export const UP = `
+in vec2 uv;
+out vec4 color;
+uniform sampler2D layer;
+uniform vec2 size;
+uniform float much;
+void main(){
+  vec2 e=1./size;
+  vec3 c=texture(layer,uv).rgb*.25;
+  c+=(texture(layer,uv+vec2(e.x,0.)).rgb+texture(layer,uv-vec2(e.x,0.)).rgb+texture(layer,uv+vec2(0.,e.y)).rgb+texture(layer,uv-vec2(0.,e.y)).rgb)*.125;
+  c+=(texture(layer,uv+e).rgb+texture(layer,uv-e).rgb+texture(layer,uv+vec2(e.x,-e.y)).rgb+texture(layer,uv+vec2(-e.x,e.y)).rgb)*.0625;
+  color=vec4(c*much,1.);
+}`
+
+/** The whole picture, once. */
+export const FILM = `
+${AIR}
+in vec2 uv;
+uniform sampler2D layer, corners, soft, halo;
+uniform vec2 size;
+uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow; how thick his line is
+uniform vec3 lens;
+uniform vec3 him;        // where he is in the picture, and how large
+out vec4 color;
+${LIGHT}
+${HEAVEN}
+${DEEP}
+float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
+/** The curve of the film: a foot, a straight middle, and a long shoulder. */
+vec3 curve(vec3 x){
+  const float a=1., m=.2, l=.42, c=1.32, b=0.;
+  const float l0=(1.-m)*l/a, S0=m+l0, S1=m+a*l0, C2=a/(1.-S1), CP=-C2;
+  vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x), w2=step(vec3(m+l0),x), w1=1.-w0-w2;
+  vec3 T=m*pow(max(x/m,0.),vec3(c))+b, L=m+a*(x-m), S=1.-(1.-S1)*exp(CP*(x-S0));
+  return T*w0+L*w1+S*w2;
+}
+void main(){
+  vec4 base=texture(layer,uv);
+  vec3 c=unpacked(base.rgb);
+#if AS_OLD
+  // One black pixel round what stands near by.
+  c=dis(c);
+  float dark=0., here=1.-texture(depth,uv).r;
+  for(int i=0;i<4;i++){
+    vec2 r=vec2(i<2?float(i)*2.-1.:0.,i<2?0.:float(i)*2.-5.)/size;
+    float p=1.-texture(depth,uv+r).r, q=1.-texture(depth,uv-r).r, top_=max(p,max(q,here));
+    if(top_<=0.) continue;
+    dark=max(dark,smoothstep(.05,.11,(p+q-2.*here)/top_-1.4*min(abs(p-here),abs(q-here))/top_)*(1.-smoothstep(22.,55.,near/top_)));
+  }
+  c=mix(c,vec3(.09,.07,.12),dark);
+  // He is a sprite: black round him, and white round that.
+  if(base.a<.5){
+    float one=0., two=0.;
+    for(int i=0;i<8;i++){
+      vec2 r=vec2(i<3?-1.:i<5?0.:1.,i==0||i==3||i==5?-1.:i==1||i==6?0.:1.);
+      one=max(one,texture(layer,uv+r*vec2(abs(r.x*r.y)>.5?0.:1.)/size).a);
+      two=max(two,texture(layer,uv+r*(abs(r.x*r.y)>.5?1.:2.)/size).a);
+    }
+    if(one>.5) c=vec3(.09,.07,.12);
+    else if(two>.5) c=vec3(1.,.97,.88);
+  }
+  // How much of him is here goes along, for the sixteen colours (old.ts).
+  color=vec4(c,base.a);
+#else
+  float far=metres(uv);
+  vec3 way=rays*vec3(uv*2.-1.,1.);
+  if(has.x>.5){
+    // Of the four next to it those that are as far away as it is.
+    vec2 s=vec2(textureSize(corners,0)), g=uv*s-.5, f=fract(g);
+    vec4 sum=vec4(0.);
+    for(int i=0;i<4;i++){
+      vec2 o=vec2(i&1,i>>1);
+      vec4 q=texelFetch(corners,clamp(ivec2(floor(g)+o),ivec2(0),ivec2(s)-1),0);
+      float w=mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)*(1./(.02+abs(q.b-min(far,9000.))/far))+1e-5;
+      sum+=vec4(q.rga,1.)*w;
+    }
+    vec2 k=sum.rg/sum.a;
+    // The sun shines into corners too; the sky does not.
+    float lit=smoothstep(.35,1.5,bright(c)*film.x);
+    float ao=mix(k.r*k.r*.35+k.r*.65,1.,lit*.45);
+    c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
+    vec3 d=way/length(way);
+    float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);
+    c+=film.z*glow*thick*k.g*k.g*(.007+.17*pow(facing,4.)+.25*pow(facing,24.))*(1.-.6*discNight.w);
+    c*=1.-film.z*.07*thick*(1.-k.g);
+    c+=vec3(1.,.7,.35)*sum.b/sum.a;
+  }
+  if(has.y>.5){
+    vec4 s=texture(soft,uv);
+    float k=clamp(lens.y*max(far-lens.x*1.15-.4,0.)/(far*lens.x),0.,lens.z);
+    if(s.a>.01) c=mix(c,s.rgb/s.a,smoothstep(.6,2.2,k));
+  }
+  c*=film.x;
+  // A thin line round him in a dark shade of his own colours, and inside it a thread of light: one sees him on anything, however small the picture.
+  if(him.z>0.&&length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*2.6+.06){
+    float stamp=smoothstep(700.,470.,size.y);
+    vec2 pen=vec2(max(1.1,size.y*.00165))*(1.+1.3*stamp)/size;
+    float me=1.-clamp(base.a*3.,0.,1.), most=0., least=1.;
+    vec4 his=vec4(0.);
+    for(int i=0;i<8;i++){
+      float a=float(i)*.7854;
+      vec4 q=texture(layer,uv+vec2(cos(a),sin(a))*pen);
+      float m=1.-clamp(q.a*3.,0.,1.);
+      most=max(most,m); least=min(least,m);
+      his+=vec4(unpacked(q.rgb),1.)*m;
+    }
+    float line=(1.-smoothstep(0.,.5,me))*most;
+    // In a tile the size of a stamp it is cream, as round something cut out of paper: there nothing else is large enough to be seen.
+    if(line>0.) c=mix(c,mix(his.rgb/max(his.a,.01)*film.x*.2+vec3(.012,.006,.004),vec3(.95,.8,.58),stamp),line*.85);
+    c+=(c*.55+vec3(.05,.035,.02))*me*(1.-least)*.8;
+  }
+  // Whoever lights a film puts a little more light where one shall look, and a little less elsewhere.
+  if(him.z>0.){
+    vec2 v=(uv-him.xy)*vec2(size.x/size.y,1.)/him.z;
+    float k=exp(-dot(v,v)*.5);
+    c=mix(vec3(bright(c)),c,.93+.12*k)*(.95+.15*k);
+  }
+  if(has.z>.5) c+=texture(halo,uv).rgb*.17;
+  // Rain, in three depths. Less than nothing: it falls upwards.
+  if(lowRain.w!=0.){
+    vec2 s=vec2(uv.x*size.x/size.y,uv.y);
+    float wet=0.;
+    for(int i=0;i<3;i++){
+      float f=float(i), k=9.+f*8.;
+      vec2 q=vec2((s.x+s.y*.22)*k*2.2,s.y*k*.23+time*sign(lowRain.w)*(3.4+f*.8)*keyWind.w+f*.37);
+      float col=floor(q.x);
+      q.y+=hash(col+f*57.);
+      float h=hash(col*1.7+floor(q.y)*3.1+f*11.);
+      vec2 e=fract(q)-.5;
+      wet+=(1.-smoothstep(.02,.09,abs(e.x+(h-.5)*.7)))*smoothstep(.5,.1,abs(e.y))*step(h,abs(lowRain.w))*(.24-.06*f);
+    }
+    c=mix(c,low*1.1+.12,min(wet,.5));
+  }
+  // The edge of the picture falls away a little.
+  vec2 v=(uv-.5)*vec2(1.05,1.);
+  c*=1.-.3*smoothstep(.14,.66,dot(v,v)*1.15);
+#if AS_GREY
+  // Too bright grows no other colour: his yellow stays yellow.
+  float most=max(max(c.r,c.g),max(c.b,1e-4));
+  c=dis(c*(curve(vec3(most)).r/most));
+#else
+  // The film. Very bright light loses its colour, as it does on one.
+  // And no colour on it is quite pure.
+  float b=bright(c);
+  c=mix(c,vec3(b),.14+smoothstep(1.,9.,b)*.55);
+  // Each colour runs out by itself, as on a film, but only half: else cheese turns into lemon.
+  float most=max(max(c.r,c.g),max(c.b,1e-4));
+  c=mix(curve(c),c*(curve(vec3(most)).r/most),.45);
+  // Shadows a little towards blue, light a little towards gold; and the colours full, where they are neither dark nor bright.
+  float g=bright(c);
+  c+=(vec3(-.006,.0,.014)*(1.-smoothstep(0.,.32,g))+vec3(.014,.005,-.018)*smoothstep(.3,.9,g))*(1.-.7*discNight.w);
+  c=max(mix(vec3(bright(c)),c,1.+.17*(1.-smoothstep(.5,1.,g))),0.);
+  c=dis(min(c,1.));
+#endif
+  float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;
+  color=vec4(c+grain*.012,1.);
+#endif
+}`
