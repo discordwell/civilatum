@@ -108,8 +108,11 @@ describe('he', () => {
 
   // The cheese stood in the air over the grass (2026-12-30).
   it('does not roll over the back of an ox who is at the table', () => {
-    const s = begun(true, { at: [-240, 9, 112], yaw: 0 })
+    const s = begun(true)
+    go(s, 60, { lean: 0.001 })
+    s.ride.at = [-240, 9.4, 112]
     go(s, 60)
+    expect(everybody.filter((id) => /^ox/.test(id) && outNow(s, id))).toHaveLength(1)
     for (const a of w.actors.filter((q) => /^ox\d/.test(q.id))) {
       const me = s.cast[a.id] as LiftMe, solid = (a.body!(me) as readonly { half: V3 }[]).some((b) => b.half[0] > 0.1)
       expect(solid, a.id).toBe(!outNow(s, a.id))
