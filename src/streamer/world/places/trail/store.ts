@@ -139,8 +139,7 @@ export function store(site: Site, where: Where, along: number): void {
           const hop = Math.abs(Math.sin(t * 9)) * 0.12
           peg(sink, at(g, [1.15, hop, Math.sin(t * 2.3) * 0.5], Math.PI), { colour: 5, hat: 'bowler', squash: hop > 0.05 ? -0.06 : 0.06, lids: 0.5 })
         }
-        const u = (s.tick - b.since) / 60 - FALLS
-        if (u > 0 && u < 0.6) dust(sink, [b.at[0] - b.v[0] * u, ground, b.at[2] - b.v[2] * u], u / 0.6, 3.2)
+        dust(s, 'sold', b.since + Math.round(FALLS * 60), turned([b.at[0], ground, b.at[2]], b.yaw), 1.4, 1.4, 10)
       }
       if (d > 170) return
       const rings = (s.tick - me.bell) / 60

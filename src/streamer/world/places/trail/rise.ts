@@ -233,8 +233,8 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
       const winces = me.feels?.what === 'fall' && s.tick - me.feels.tick < 50
       me.pegs.forEach((p, n) => drawPeg(sink, p, shot, me.abed[n] ? { lids: 1 } : { ...(winces && !p.down && { lids: 0.9 }), live: p.down ? undefined : lives(s, me, n) }))
       for (const id of all) {
-        const l = me.leaves[id]!, u = (s.tick - l.struck) / 46
-        if (u > 0 && u < 1) dust(sink, at(houses[id], [l.b < 0.5 ? 0.6 : -5, 0, 0]).o, u, l.b < 0.5 ? 4.6 : 6.5, 12)
+        const l = me.leaves[id]!, stands = l.b < 0.5
+        dust(s, id, l.struck, at(houses[id], [stands ? 0.5 : -5, 0, 0]), stands ? 4.4 : 5, stands ? 0.5 : 5, stands ? 18 : 24)
       }
     },
   }

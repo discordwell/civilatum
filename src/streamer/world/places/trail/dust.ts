@@ -1,15 +1,27 @@
-import { hex, WORLD, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { puff } from '../../../roll/props/kit'
-import { part, put } from './bake'
+import { atIn, dice, dirIn, hex, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { fxOf } from '../../fx'
+import { puff } from '../../fx/memory'
+import type { State } from '../../types'
 
-/** A cloud of dust, `u` from 0 to 1. */
-export function dust(s: Sink, o: V3, u: number, wide: number, n = 9): void {
-  if (u <= 0 || u >= 1) return
-  const one = part('dust', (k) => puff(k, WORLD, [1, 1, 1], hex(0xffe6b0), 7))
+const PALE = hex(0xe9bd8a)
+/** Which cloud each run has seen last: like all that flies because of somebody (fx/) it lives beside the state. */
+const seen = new WeakMap<State, Map<string, number>>()
+
+/**
+ * Soft dust, once, where something large has struck the ground at `tick`: from a strip in this frame, `long` metres to each side along its z and `deep` along its x, out to
+ * all sides. Called while it is drawn, as often as one likes.
+ */
+export function dust(s: State, id: string, tick: number, f: Frame, long: number, deep = 0.3, n = 16): void {
+  const age = s.tick - tick, fx = fxOf(s)
+  if (age < 0 || age > 14 || !fx) return
+  let all = seen.get(s)
+  if (!all) seen.set(s, (all = new Map()))
+  if (all.get(id) === tick) return
+  all.set(id, tick)
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.283 + (i % 2) * 0.3
-    const r = wide * (0.35 + 0.65 * Math.sqrt(u)) * (0.8 + ((i * 5) % 4) * 0.1)
-    const k = (0.5 + ((i * 3) % 4) * 0.17) * Math.sin(Math.min(1, u * 1.5 + 0.12) * Math.PI) * (0.5 + wide * 0.12)
-    if (k > 0.02) put(s, one, { o: [o[0] + Math.cos(a) * r, o[1] + 0.3 + u * 1.1, o[2] + Math.sin(a) * r], x: [k, 0, 0], y: [0, k, 0], z: [0, 0, k] })
+    const [a, b, c] = [dice(i * 3.7 + tick), dice(i * 1.9 + tick + 0.3), dice(i * 2.3 + tick + 0.6)], side = (i + 0.5) / n * 2 - 1
+    const at = atIn(f, [(a - 0.5) * 2 * deep, 0.12, side * long]), out: V3 = [(a - 0.35) * 5.5, 0.5 + b * 1.3, side * 2.6 + (c - 0.5) * 2]
+    const v = dirIn(f, out)
+    puff(fx, { life: 52 + 46 * b, at: [at[0], at[1], at[2]], v: [v[0], v[1], v[2]], size: 0.5 + 0.5 * c, grows: 1.5 + a, tint: PALE, thick: 0.5 })
   }
 }

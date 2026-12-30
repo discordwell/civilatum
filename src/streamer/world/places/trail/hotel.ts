@@ -103,7 +103,7 @@ export function hotelFront(site: Site, f: Frame): void {
     },
     draw(me, sink, s, shot) {
       const a = angle(me, s.tick)
-      if (me.does === 'lies') dust(sink, at(f, [5, 0, 0]).o, (s.tick - me.since) / 34, 7.5, 14)
+      if (me.does === 'lies') dust(s, HOTEL, me.since, at(f, [5, 0, 0]), 4.5, 5.4, 26)
       if (Math.hypot(f.o[0] - shot.at[0], f.o[2] - shot.at[2]) > 120) return
       // The guest looks out at whoever did that, and goes on with his bath.
       const shows = a > 0.5
