@@ -1,13 +1,14 @@
-import { add, mul, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { dot, FLOATS, sub, unit, add, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { rise } from '../../land/noise'
-import { STUFF, type Actor, type State } from '../../types'
-import { CREAM, GIANT, LONG, ORANGE, radiusAt, RUBBER, warm } from './giant'
+import { model, put } from '../../../roll/heap/fit'
+import type { Actor, State } from '../../types'
+import { GIANT, LONG, radiusAt, sleeve } from './giant'
 import { trackAt, trackNear, TUNNEL } from './line'
 
 // The thin half of the giant cone is rubber: whoever goes through it can be seen from outside as a bulge, as in a snake that
 // has eaten. It hangs on to him, longer and longer, and then: plop. After that it wobbles.
 
-/** From so many metres along the cone it is drawn anew each frame. */
+/** From so many metres along the cone it can swell and stretch. */
 export const SOFT = 20
 
 /** What goes through it: how far along, and how thick it makes it. */
@@ -38,14 +39,43 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[], l
   },
   draw(me, sink, s, shot) {
     const far = Math.hypot(shot.at[0] - GIANT.o[0], shot.at[2] - GIANT.o[2])
-    rubber(sink, me, (s.tick - me.out) / 60, far > 90 ? 22 : 44, far > 90 ? 1.6 : 0.8, loaded)
+    const index = (loaded ? 2 : 0) + Number(far > 68)
+    const part = patterns[index] ??= pattern(far > 68, loaded)
+    rubber(sink, me, (s.tick - me.out) / 60, part)
   },
 })
 
-const STRIPES = [[27, 33]] as const
-/** How low the edges of the road lie in it, as part of its radius. */
-const ROAD = -0.4
-function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: number, loaded: boolean): void {
+// Keep the rings, seam, scuffs and both skins together. Only the radius and pull of each cross
+// section change. At rest even the normals are a straight copy.
+function pattern(far: boolean, loaded: boolean) {
+  const mesh = model(s => sleeve(s, SOFT, far))
+  const n = mesh.length / FLOATS
+  const row = new Uint16Array(n), weight = new Float32Array(n * 4), way = new Int8Array(n)
+  const rows = new Map<number, number>()
+  for (let i = 0; i < n; i++) {
+    const j = i * FLOATS
+    const v = sub([mesh[j], mesh[j + 1], mesh[j + 2]], GIANT.o)
+    const along = dot(v, GIANT.x), key = Math.round(along * 1000)
+    if (!rows.has(key)) rows.set(key, rows.size)
+    row[i] = rows.get(key)!
+    const d = unit(add(v, GIANT.x, -along)), up = dot(d, GIANT.y)
+    const gives = rise(-0.4, 0.15, up) * (loaded ? 1 - rise(0.45, 0.93, up) : 1)
+    weight[4 * i] = gives
+    for (let k = 0; k < 3; k++) weight[4 * i + k + 1] = d[k] * gives
+    const face = dot(d, [mesh[j + 3], mesh[j + 4], mesh[j + 5]])
+    if (Math.abs(face) > 0.9) way[i] = Math.sign(face)
+  }
+  const along = Array.from(rows.keys(), k => k / 1000)
+  return { mesh, row, weight, way, along, offsets: new Float32Array(rows.size * 3) }
+}
+type Pattern = ReturnType<typeof pattern>
+const patterns: Pattern[] = []
+
+function rubber(s: Sink, { bulges }: Tip, since: number, part: Pattern): void {
+  const { mesh, weight, way, row, along, offsets } = part
+  const start = s.n
+  put(s, mesh)
+  if (!bulges.length && since >= 1.6) return
   // After the plop it swings, wide and narrow, for a second.
   const swing = since < 1.6 ? Math.sin(since * 27) * Math.exp(-since * 3.4) : 0
   const pull = bulges.reduce((m, b) => Math.max(m, b.big * Math.exp(-(((b.along - LONG) / 2.2) ** 2))), 0)
@@ -54,42 +84,20 @@ function rubber(s: Sink, { bulges }: Tip, since: number, around: number, step: n
     for (const b of bulges) r = Math.max(r, b.big * 1.05 * Math.exp(-(((u - b.along) / 2.1) ** 2)) * Math.min(1, Math.max(0, (6.9 - radiusAt(u)) / 2.2)))
     return r + swing * 0.75 * ((u - SOFT) / (LONG - SOFT)) ** 3
   }
-  const thick = (u: number) => radiusAt(u) + swells(u)
-  // The end is drawn out while somebody sticks in it.
-  const stretch = (u: number) => u + (pull * 1.3 - swing * 0.8) * Math.max(0, (u - SOFT) / (LONG - SOFT)) ** 6
-  const cuts: number[] = []
-  // A hand's width of it lies under the part that never moves, so that no light comes through between them.
-  cuts.push(SOFT - 0.12)
-  for (let u = SOFT; u < LONG - 0.01; u += step) cuts.push(u)
-  for (const [a, b] of STRIPES) for (const c of [a, b]) if (!cuts.some((v) => Math.abs(v - c) < 0.05)) cuts.push(c)
-  cuts.push(LONG)
-  cuts.sort((a, b) => a - b)
-  const dirs = Array.from({ length: around + 1 }, (_, i) => {
-    const a = (i / around) * Math.PI * 2
-    return add(mul(GIANT.y, Math.cos(a)), GIANT.z, Math.sin(a))
-  })
-  // Where it lies against the road it keeps still, or the road's edge would come through; and under the platform, for the same reason.
-  const at = (u: number, d: V3, more: number): V3 => {
-    const up = d[0] * GIANT.y[0] + d[1] * GIANT.y[1] + d[2] * GIANT.y[2]
-    const gives = rise(ROAD, ROAD + 0.55, up) * (loaded ? 1 - rise(0.45, 0.93, up) : 1)
-    return add(add(GIANT.o, GIANT.x, u + (stretch(u) - u) * gives), d, radiusAt(u) + swells(u) * gives + more)
+  for (let i = 0; i < along.length; i++) {
+    const u = along[i], t = Math.max(0, (u - SOFT) / (LONG - SOFT))
+    offsets[i * 3] = swells(u)
+    offsets[i * 3 + 1] = (pull * 1.3 - swing * 0.8) * t ** 6
+    offsets[i * 3 + 2] = (swells(u - 0.3) - swells(Math.min(LONG, u + 0.3))) / 0.6
   }
-  for (const [more, way] of [[RUBBER, 1], [0, -1]] as const) for (let i = 1; i < cuts.length; i++) {
-    const [a, b] = [cuts[i - 1], cuts[i]], mid = (a + b) / 2
-    const white = way > 0 ? STRIPES.some(([p, q]) => mid > p && mid < q) : Math.floor(mid / 6) * 6 + 1.4 > mid
-    const [na, nb] = [a, b].map((u) => (thick(u - 0.3) - thick(Math.min(LONG, u + 0.3))) / 0.6)
-    // Inside, one shade for each step round: it is lit from above.
-    const c = (k: number): RGB => (way > 0 ? (white ? CREAM : ORANGE) : warm(mid, Math.cos((k / around) * Math.PI * 2), white))
-    const stuff = way > 0 ? STUFF.gloss : STUFF.glow
-    s.room(around * 6)
-    for (let k = 0; k < around; k++) {
-      const [d, e] = [dirs[k], dirs[k + 1]]
-      const [l, m0] = [c(k), c(k + 1)]
-      for (const [u, q, n, paint] of [[a, d, na, l], [a, e, na, m0], [b, e, nb, m0], [a, d, na, l], [b, e, nb, m0], [b, d, nb, l]] as const) {
-        const p = at(u, q, more), m = unit(add(q, GIANT.x, n))
-        s.corner(p[0], p[1], p[2], m[0] * way, m[1] * way, m[2] * way, paint, stuff)
-      }
+  const dst = s.data, axis = GIANT.x
+  for (let i = 0, j = start; i < row.length; i++, j += FLOATS) {
+    const r = row[i] * 3, w = i * 4
+    if (!weight[w]) continue
+    const out = offsets[r], stretch = offsets[r + 1] * weight[w], tilt = way[i] * offsets[r + 2] * weight[w]
+    for (let k = 0; k < 3; k++) {
+      dst[j + k] += weight[w + 1 + k] * out + axis[k] * stretch
+      dst[j + k + 3] += axis[k] * tilt
     }
   }
-  for (let k = 0; k < around; k++) s.quad(at(LONG, dirs[k], 0), at(LONG, dirs[k], RUBBER), at(LONG, dirs[k + 1], RUBBER), at(LONG, dirs[k + 1], 0), GIANT.x, [0.8, 0.27, 0.06], STUFF.matt)
 }

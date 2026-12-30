@@ -1,13 +1,14 @@
-// The strokes of the brush: grass, planks, specks in the asphalt. Drawn once at the start, by hand so to speak, as
+// The strokes of the brush: grass, dirt, leaves. Drawn once at the start, by hand so to speak, as
 // a stack of tiles; the graphics card then blurs them as they get smaller, so that nothing glitters far away.
+import { scraps } from './scraps'
 import { STUFF } from '../types'
 import { breath, type GL } from './gpu'
 
 /** Points on a side of a tile. */
 const SIZE = 512
 type Ctx = CanvasRenderingContext2D
-/** Three pictures in one: dark strokes in red, light ones in green, pen lines in blue. */
-const DARK = '#f00', LIGHT = '#0f0', LINE = '#00f'
+/** Three pictures in one: dark strokes in red, light ones in green. */
+const DARK = '#f00', LIGHT = '#0f0'
 type Dice = () => number
 
 const rolling = (seed: number): Dice => () => {
@@ -77,12 +78,12 @@ function across(c: Ctx, y: number, wave: number, turns: number, wide: number, pa
   }
 }
 
-interface Mark { id: string; draw(c: Ctx, dice: Dice): void | Generator<void> }
+interface Mark { id: string; seed: number; draw(c: Ctx, dice: Dice): void | Generator<void> }
 const TAU = Math.PI * 2
 
 /** In the order of the stack; what a surface is made of picks one (LAYER). */
 const MARKS: readonly Mark[] = [
-  { id: 'grass', draw(c, dice) {
+  { id: 'grass', seed: 0, draw(c, dice) {
     for (const [x, y, i] of spread(9, dice)) {
       const paint = i % 5 < 3 ? DARK : LIGHT
       const way = dice() * TAU
@@ -91,7 +92,7 @@ const MARKS: readonly Mark[] = [
         dab(c, x + (k - n / 2) * 7, y + dice() * 6, way + (k - (n - 1) / 2) * 0.32, 20 + dice() * 17, 4.6 + dice() * 1.7, paint, 3)
     }
   } },
-  { id: 'dirt', draw(c, dice) {
+  { id: 'dirt', seed: 1, draw(c, dice) {
     for (const [x, y] of spread(8, dice)) dab(c, x, y, dice() * 0.8 - 0.4, 24 + dice() * 38, 3.5 + dice() * 3, dice() < 0.6 ? DARK : LIGHT)
     for (const [x, y] of spread(5, dice, 1)) {
       const r = 4 + dice() * 9, way = dice() * 3
@@ -99,32 +100,7 @@ const MARKS: readonly Mark[] = [
       blob(c, x, y, r * 0.86, 0.66, way, LIGHT, dice)
     }
   } },
-  { id: 'sand', draw(c, dice) {
-    for (let i = 0; i < 9; i++) {
-      const y = (i + 0.5 + (dice() - 0.5) * 0.4) * (SIZE / 9)
-      across(c, y, 7, 2, 4, DARK, dice)
-      across(c, y + 5, 7, 2, 3, LIGHT, dice)
-    }
-    for (const [x, y] of spread(7, dice, 1)) blob(c, x, y, 1.6 + dice() * 1.7, 0.8, 0, dice() < 0.5 ? DARK : LIGHT, dice)
-  } },
-  { id: 'road', draw(c, dice) {
-    for (const [x, y] of spread(17, dice, 1)) blob(c, x, y, 1.6 + dice() * 2.9, 0.8, dice() * 3, dice() < 0.55 ? DARK : LIGHT, dice, 5)
-    for (const [x, y, i] of spread(3, dice, 1)) if (i % 2) dab(c, x, y, dice() * 0.3, 60 + dice() * 60, 3.4, LIGHT)
-    for (const [x, y, i] of spread(2, dice, 0.8)) if (i % 3 === 0) {
-      const steps = Array.from({ length: 6 }, () => [18 + dice() * 18, dice() * 34 - 17] as const)
-      wrapped(c, x, y, 220, () => {
-        c.strokeStyle = DARK
-        c.lineWidth = 3
-        c.lineJoin = 'round'
-        c.beginPath()
-        let [px, py] = [-90, 0]
-        c.moveTo(px, py)
-        for (const [dx, dy] of steps) c.lineTo((px += dx), (py += dy))
-        c.stroke()
-      })
-    }
-  } },
-  { id: 'stone', draw(c, dice) {
+  { id: 'stone', seed: 4, draw(c, dice) {
     for (const [x, y] of spread(3, dice)) blob(c, x, y, 58 + dice() * 30, 0.7, dice() * 3, 'rgb(70,0,0)', dice, 6)
     for (const [x, y] of spread(3, dice)) blob(c, x, y, 44 + dice() * 34, 0.6, dice() * 3, 'rgb(0,86,0)', dice, 5)
     for (const [x, y] of spread(5, dice, 1)) {
@@ -133,45 +109,11 @@ const MARKS: readonly Mark[] = [
       if (dice() < 0.6) dab(c, x + 3, y + 5, way, 26 + dice() * 30, 3.4, LIGHT)
     }
   } },
-  { id: 'wood', draw(c, dice) {
-    const boards = 4, h = SIZE / boards
-    for (let b = 0; b < boards; b++) {
-      c.fillStyle = `rgb(${[52, 0, 88, 14][b]},${[0, 70, 0, 26][b]},0)`
-      c.fillRect(0, b * h, SIZE, h)
-      for (let i = 0; i < 9; i++)
-        dab(c, dice() * SIZE, (b + 0.16 + dice() * 0.68) * h, (dice() - 0.5) * 0.05, 50 + dice() * 120, 3 + dice() * 3, dice() < 0.65 ? DARK : LIGHT, 2)
-      const seam = dice() * SIZE
-      c.fillStyle = LINE
-      c.fillRect(0, b * h - 2.6, SIZE, 5.2)
-      if (b === 0) c.fillRect(0, SIZE - 2.6, SIZE, 5.2)
-      c.fillRect(seam - 2.2, b * h, 4.4, h)
-      for (const side of [-15, 15]) for (const k of [0.24, 0.76]) blob(c, seam + side, (b + k) * h, 4.4, 1, 0, LINE, dice)
-    }
-  } },
-  { id: 'card', draw(c, dice) {
-    // The flutes under the paper, and what a box goes through.
-    for (let y = 0; y < SIZE; y += 16) {
-      c.fillStyle = 'rgb(56,0,0)'
-      c.fillRect(0, y, SIZE, 5)
-      c.fillStyle = 'rgb(0,44,0)'
-      c.fillRect(0, y + 8, SIZE, 4)
-    }
+  { id: 'card', seed: 6, draw(c, dice) {
     for (const [x, y] of spread(6, dice, 1)) dab(c, x, y, dice() * TAU, 10 + dice() * 22, 2.4, dice() < 0.5 ? 'rgb(150,0,0)' : 'rgb(0,170,0)', 2)
     for (const [x, y, i] of spread(2, dice)) if (i % 2) dab(c, x, y, 0.4 + dice(), 130, 3, 'rgb(0,200,0)', 5)
   } },
-  { id: 'paper', draw(c, dice) {
-    for (const [x, y, i] of spread(2, dice)) {
-      const r = 120 + dice() * 60, way = dice() * 3
-      blob(c, x, y, r, 0.7, way, i % 2 ? 'rgb(46,0,0)' : 'rgb(0,70,0)', dice, 4)
-    }
-    for (const [x, y] of spread(3, dice)) dab(c, x, y, dice() * TAU, 90 + dice() * 90, 3, dice() < 0.5 ? 'rgb(150,0,0)' : LIGHT, 4)
-  } },
-  { id: 'cloth', draw(c, dice) {
-    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++)
-      dab(c, (i + (j % 2) / 2) * 32 + 8, j * 32 + 8, 0.72, 20 + dice() * 5, 2.8, (i + j) % 3 ? 'rgb(120,0,0)' : 'rgb(0,130,0)')
-    for (const y of [128, 384]) for (let i = 0; i < 12; i++) dab(c, (i + 0.5) * (SIZE / 12), y, 0, 27, 4.6, LINE)
-  } },
-  { id: 'metal', draw(c, dice) {
+  { id: 'metal', seed: 9, draw(c, dice) {
     for (const [at, wide] of [[70, 34], [122, 12], [330, 58], [404, 9]] as const) for (const dx of [-SIZE, 0, SIZE]) {
       c.fillStyle = 'rgb(0,150,0)'
       c.beginPath()
@@ -180,27 +122,10 @@ const MARKS: readonly Mark[] = [
     }
     for (const [x, y] of spread(4, dice, 1)) dab(c, x, y, dice() * 0.5 - 0.25, 30 + dice() * 60, 2, 'rgb(170,0,0)')
   } },
-  { id: 'studs', draw(c, dice) {
-    // Two by two to a tile. The light comes from the upper left, as in every manual.
-    for (const x of [128, 384]) for (const y of [128, 384]) {
-      const r = 76
-      blob(c, x + 13, y + 15, r + 3, 1, 0, 'rgb(150,0,0)', dice)
-      c.globalCompositeOperation = 'source-over'
-      blob(c, x, y, r, 1, 0, 'rgb(0,60,0)', dice)
-      c.globalCompositeOperation = 'lighter'
-      c.lineWidth = 7
-      c.strokeStyle = LIGHT
-      c.beginPath(), c.arc(x, y, r - 9, 2.7, 5), c.stroke()
-      c.lineWidth = 5
-      c.strokeStyle = 'rgb(0,0,150)'
-      c.beginPath(), c.arc(x, y, r, 0, 7), c.stroke()
-    }
-    for (const [x, y] of spread(3, dice, 1)) dab(c, x, y, dice() * TAU, 26 + dice() * 30, 2, 'rgb(0,110,0)')
-  } },
-  { id: 'fur', draw(c, dice) {
+  { id: 'fur', seed: 11, draw(c, dice) {
     for (const [x, y] of spread(11, dice)) dab(c, x, y, 1.57 + (dice() - 0.5) * 0.7, 22 + dice() * 18, 3.6, dice() < 0.62 ? DARK : LIGHT, 3)
   } },
-  { id: 'hatch', draw(c, dice) {
+  { id: 'hatch', seed: 12, draw(c, dice) {
     // A marker pen that is running out, from side to side.
     for (let i = 0; i < 15; i++) {
       const y = (i + 0.5) * (SIZE / 15)
@@ -208,7 +133,7 @@ const MARKS: readonly Mark[] = [
       across(c, y + 12, 3, 2, 4, LIGHT, dice)
     }
   } },
-  { id: 'blots', *draw(c) {
+  { id: 'blots', seed: 13, *draw(c) {
     // Smooth hills and valleys in each colour, for everything that must not look even.
     const rows = c.createImageData(SIZE, SIZE)
     const layers = [4, 9, 23]
@@ -233,7 +158,7 @@ const MARKS: readonly Mark[] = [
     }
     c.putImageData(rows, 0, 0)
   } },
-  { id: 'foliage', draw(c, dice) {
+  { id: 'foliage', seed: 14, draw(c, dice) {
     // Leaves over leaves: how far out each lies in red, a shade of its own in green, its rib in blue.
     c.globalCompositeOperation = 'source-over'
     c.fillStyle = 'rgb(26,120,100)'
@@ -253,25 +178,77 @@ const MARKS: readonly Mark[] = [
       })
     }
   } },
+  { id: 'scraps', seed: 52, draw: scraps },
+  { id: 'plies', seed: 53, *draw(c, dice) {
+    // Short crushed bundles of different thicknesses. Folded ends, corrugated cuts and shadows.
+    c.globalCompositeOperation = 'source-over'
+    c.fillStyle = '#8a7871'
+    c.fillRect(0, 0, SIZE, SIZE)
+    const stock = ['#a58b76', '#b29a80', '#c4bfb1', '#958c89', '#c3b395', '#998677', '#b8b2ab']
+    const wrappers = ['#a25e55', '#698c94', '#c59859', '#768092', '#c4c6cd']
+    for (let i = 0; i < 228; i++) {
+      if (i % 76 === 75) yield
+      const bits = i % 11 === 0
+      const palette = bits ? wrappers : stock
+      const ink = palette[Math.floor(dice() * palette.length)]!
+      const w = bits ? 11 + 22 * dice() : 23 + 55 * dice()
+      const h = 7 + 26 * dice() ** 1.4, k = dice() * 0.23 - 0.115, turn = dice() * 18 - 9
+      const bend = 0.28 + 0.68 * dice()
+      wrapped(c, dice() * SIZE, dice() * SIZE, w + 42, () => {
+        c.rotate(k)
+        c.beginPath()
+        c.moveTo(-w, 0)
+        c.lineTo(-w * 0.71, 1)
+        c.lineTo(0, turn)
+        c.lineTo(w, turn - 1)
+        c.lineTo(w - 4, turn + h * 0.32)
+        c.lineTo(w - 1, turn + h * 0.63)
+        c.lineTo(w - 12, turn + h)
+        c.lineTo(0, turn + h * bend + 1)
+        c.lineTo(-w * 0.72, h)
+        c.lineTo(-w * 0.64, h * 0.58)
+        c.closePath()
+        c.strokeStyle = '#473a38bd'
+        c.lineWidth = 4.5
+        c.stroke()
+        c.fillStyle = ink
+        c.fill()
+        c.clip()
+        c.lineWidth = 1.7
+        c.strokeStyle = '#fff8df88'
+        c.stroke()
+        if (i % 4 === 1 && h > 11) {
+          const r = Math.min(h * 0.22, 4)
+          c.strokeStyle = '#695341'
+          c.lineWidth = 1.6
+          c.beginPath()
+          for (let x = 0; x < w; x++) c.lineTo(x, turn + r * (1.48 + Math.sin(x * 0.62)))
+          c.stroke()
+          c.fillStyle = '#59423387'
+          c.fillRect(0, turn + r * 2.52, w, 2)
+        } else if (i % 5 === 0) {
+          c.fillStyle = '#423c487d'
+          for (let x = 3; x < w; x += 4) c.fillRect(x, turn + 1, 1 + x % 3, h * 0.58)
+        } else {
+          c.fillStyle = '#ede1c55c'
+          c.fillRect(-w, 0, w * bend, h * 0.25)
+        }
+      })
+    }
+  } },
 ]
 const layerOf = (id: string) => MARKS.findIndex((m) => m.id === id)
+export const SCRAPS = layerOf('scraps'), PLIES = layerOf('plies')
 export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots'), FOLIAGE = layerOf('foliage')
 
-/** For each number of STUFF from 20 on: its tile, how many metres that covers, and how strong dark, light and lines are. */
-export const TILES: Readonly<Record<number, readonly [layer: number, metres: number, dark: number, light: number, line: number]>> = {
-  [STUFF.grass]: [layerOf('grass'), 5.2, 0.55, 0.6, 0],
-  [STUFF.dirt]: [layerOf('dirt'), 6, 0.5, 0.42, 0],
-  [STUFF.sand]: [layerOf('sand'), 7, 0.26, 0.5, 0],
-  [STUFF.road]: [layerOf('road'), 5, 0.6, 0.45, 0],
-  [STUFF.stone]: [layerOf('stone'), 5, 0.6, 0.5, 0],
-  [STUFF.wood]: [layerOf('wood'), 2.6, 0.55, 0.5, 0.85],
-  [STUFF.card]: [layerOf('card'), 1.9, 0.5, 0.5, 0],
-  [STUFF.paper]: [layerOf('paper'), 4, 0.4, 0.5, 0],
-  [STUFF.cloth]: [layerOf('cloth'), 2.4, 0.4, 0.4, 0.5],
-  [STUFF.metal]: [layerOf('metal'), 3, 0.5, 0.5, 0],
-  [STUFF.glass]: [layerOf('metal'), 5, 0, 0.8, 0],
-  [STUFF.studs]: [layerOf('studs'), 2, 0.55, 0.6, 0.5],
-  [STUFF.fur]: [layerOf('fur'), 1.5, 0.5, 0.45, 0],
+/** For each number of STUFF from 20 on: its tile, how many metres that covers, and how strong dark and light are. */
+export const TILES: Readonly<Record<number, readonly [layer: number, metres: number, dark: number, light: number]>> = {
+  [STUFF.grass]: [layerOf('grass'), 5.2, 0.55, 0.6],
+  [STUFF.dirt]: [layerOf('dirt'), 6, 0.5, 0.42],
+  [STUFF.stone]: [layerOf('stone'), 5, 0, 0],
+  [STUFF.card]: [layerOf('card'), 1.9, 0, 0],
+  [STUFF.glass]: [layerOf('metal'), 5, 0, 0.8],
+  [STUFF.fur]: [layerOf('fur'), 1.5, 0.5, 0.45],
 }
 
 /** Paints one tile after the other into the stack; the slicer may go on in the next frame. */
@@ -293,7 +270,7 @@ export function* marks(gl: GL): Generator<void, WebGLTexture, void> {
     c.fillStyle = '#000'
     c.fillRect(0, 0, SIZE, SIZE)
     c.globalCompositeOperation = 'lighter'
-    const work = mark.draw(c, rolling(i * 131 + 7))
+    const work = mark.draw(c, rolling(mark.seed * 131 + 7))
     if (work) yield* work
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(t, tex)

@@ -1,7 +1,6 @@
-import { GATES } from '../../places/ring/gates'
+import { along, whereOn } from '../../places/ring/road'
 import { lastSaid, say } from '../../ride/moments'
-import { crownsOf } from '../../ride/crowns'
-import { wrap } from '../../ride/tuning'
+import { clamp, wrap } from '../../ride/tuning'
 import type { State, V3, World } from '../../types'
 import { HALT } from '../eyes'
 import { finaleOf } from '../finale/state'
@@ -16,7 +15,7 @@ import { inUse, many, sentence } from './words'
 
 export const STORY = 'story'
 /** The window that is open now: since which tick, what the arrow does with it, what is in it, and from where the arrow came. */
-export interface Show { since: number; how: How; text: string; from: V3; far: number }
+export interface Show { since: number; how: How; text: string; from: V3 }
 export interface Story {
   on: boolean
   /** How often it has come, and when it was last there. */
@@ -30,13 +29,16 @@ export interface Story {
   news: number
   /** Since when it waits for a good moment; 0: it does not. */
   due: number
+  /** For how many ticks somebody has rolled about in this run. */
+  rode: number
   show: Show | null
 }
-export const begins = (): Story => ({ on: false, n: 0, last: 0, how: null, order: [], use: {}, news: 0, due: 0, show: null })
+export const begins = (): Story => ({ on: false, n: 0, last: 0, how: null, order: [], use: {}, news: 0, due: 0, rode: 0, show: null })
 export const storyOf = (s: State): Story | undefined => s.cast[STORY] as Story | undefined
 
-/** Ticks. */
-const EARLY = 60 * 6, LATEST = 60 * 80, REST = 60 * 150, MOMENT = 150
+/** Ticks. The first `EARLY` he rolls about belong to him: he learns to steer and to jump, and the keys for that stand in the picture (cheese/Hints.tsx). `QUIET`: so long after
+ * something that is a show of its own. `STRAIGHT`: whoever steers straight for the mountain has learnt it sooner. */
+const EARLY = 60 * 24, STRAIGHT = 60 * 9, LATEST = 60 * 70, REST = 60 * 150, MOMENT = 150, QUIET = 150
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 /** What another arrow is doing (isle/cursor): there is only one. */
@@ -44,15 +46,15 @@ const busy = (s: State): boolean => {
   const c = s.cast.cursor as { here?: number; chase?: unknown; play?: unknown; glass?: unknown } | undefined
   return !!c && (!!c.here || !!c.chase || !!c.play || !!c.glass)
 }
-/** Nobody has him in his hands, he talks to nobody, and he stands well. */
-export function atEase(s: State, w: World): boolean {
+/** Nobody has him in his hands, he talks to nobody, and he stands well. `hidden`: so much of what he will see of it may be behind something. */
+export function atEase(s: State, w: World, hidden = 0): boolean {
   const r = s.ride
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || s.foot || s.act || s.frozen || r.air || r.wet > 0.05 || r.danger > 0.25 || r.trouble || r.lip) return false
   // The name of a place lies over the picture as he comes there.
-  if (s.tick - (lastSaid(s, 'place')?.tick ?? -999) < 210) return false
+  if (s.tick - (lastSaid(s, 'place')?.tick ?? -999) < 210 || s.moments.some((m) => m.weight > 3 && s.tick - m.tick < QUIET && flat(m.at, r.at) < 40)) return false
   if (s.place === 'under' || s.place === 'runner' || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < 118 || justThere(w, s, HALT + 60) || busy(s)) return false
   if (Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)) return false
-  return !nearDrop(s, w)
+  return !nearDrop(s, w) && open_(s, w, hidden)
 }
 /** Four metres to either side of him, and where he will be in a second, the ground is about as high as he is. */
 function nearDrop(s: State, w: World): boolean {
@@ -62,48 +64,43 @@ function nearDrop(s: State, w: World): boolean {
     return !g || g.y < at[1] - 2.2 || g.y < 0.2
   })
 }
+/** Nothing solid is between him and an eye there, and it has room: a folder it is in the middle of is all one sees. */
+export const seesHim = (w: World, him: V3, eye: V3): boolean => !w.solid.ray(him, eye, false, true) && !w.solid.touch(eye, 1.4).length
+/** Nothing solid is over him, nor between him and the eye that looks past him to the mountain: now, and wherever he will be while the window is there. On the ring road one knows
+ * where that is; elsewhere he goes straight on for some seconds. */
+function open_(s: State, w: World, hidden: number): boolean {
+  const { at: [x, y, z], yaw, v } = s.ride, on = whereOn(x, z), ring = Math.abs(on.side) < 4, way = Math.cos(along(on.s).yaw - yaw) < 0 ? -1 : 1
+  const looks = (ring ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [0, 1.5, 3]).flatMap((t) => {
+    const p = ring ? along(on.s + way * v * t, on.side) : { x: x + Math.cos(yaw) * v * t, z: z - Math.sin(yaw) * v * t, yaw }
+    const ahead = ring && way < 0 ? p.yaw + Math.PI : p.yaw, foot = t ? w.solid.under(p.x, y + 6, p.z)?.y ?? y : y, from: V3 = [p.x, foot + 2.5, p.z]
+    const a = ahead + clamp(wrap(Math.atan2(p.z, -p.x) - ahead), -1.12, 1.12)
+    return [[0, 0, 14], [0, 13, 3.1], [0.25, 13, 3.1], [-0.25, 13, 3.1]].map(([by, far, up]) => seesHim(w, from, [p.x - Math.cos(a + by!) * far!, from[1] + up!, p.z + Math.sin(a + by!) * far!]))
+  })
+  return looks.filter((sees) => !sees).length <= looks.length * hidden
+}
 /** How far to his left the mountain is, in radians. */
 export const offView = (s: State): number => wrap(Math.atan2(s.ride.at[2], -s.ride.at[0]) - s.ride.yaw)
 /** The eye is behind him and to his right: then he sees it by himself. And so far to either side it can be shown to him, without his losing the road. */
-const SEES = { mid: 0.4, half: 0.5 }, SHOWN = 1.6
+const SEES = { mid: 0.4, half: 0.5 }, SHOWN = 1.75
+/** The longer it waits the less it asks for: after so many seconds a third of what it wants to see may be hidden (the eye goes round what stands there), and the mountain a little behind him. The first time that
+ * may be so at once: it had missed its moment on the road that most take, and come after more than a minute (2026-12-30). */
+const PATIENT = 10
 
 const MOODS: readonly How[] = ['first', 'twice', 'waits', 'cross', 'three']
-/** What it does this time: each once, and then never the same twice in a row. With nine hats and nearly everybody home the line is longer than the window. */
+/** What it does this time: each once, and then never the same twice in a row. With nine hats and some of them home it names every one, and the line is longer than the window. */
 function mood({ n, how, use }: Story): How {
-  if (n && how !== 'end' && (use.hat ?? 0) >= 9 && many(use) >= 16) return 'end'
+  if (n && how !== 'end' && (use.hat ?? 0) >= 9 && many(use) >= 12) return 'end'
   return MOODS[n] ?? MOODS.filter((m) => m !== 'first' && m !== how)[(n * 5) % 3]!
 }
 
-/** Metres from him to where the window stands, at the mountain's foot; and so near he is right before it. */
-const reach = (s: State): number => Math.max(20, Math.min(170, Math.hypot(s.ride.at[0], s.ride.at[2]) - 100)), BEFORE = 108
-/** Half of a tree's crown; so much farther from the eye than from him everything is; and nearer than this it never hangs, in metres. */
-const CROWN = 5, EYE = 12, NEAREST = 8
-/** The same, or nearer: clear of whatever stands between it and him. */
-export function clear(s: State, w: World, leaves = true): number {
-  const [x, y, z] = s.ride.at, d = Math.hypot(x, z), [ux, uz] = [-x / d, -z / d]
-  let most = reach(s)
-  for (const [side, up] of [[0, 0.16], [0.3, 0.12], [-0.3, 0.12], [0.36, 0.34], [-0.36, 0.34], [0, 0.36]] as const) {
-    const to: V3 = [x + (ux - uz * side) * most, y + 5 + up * most, z + (uz + ux * side) * most]
-    const hit = w.solid.ray([x, y + 5, z], to)
-    if (hit) most = Math.min(most, Math.hypot(hit.at[0] - x, hit.at[2] - z) - 3)
-  }
-  // A folder is higher than what of it is solid.
-  for (const [, , gx, gz] of GATES) {
-    const [a, b] = [(gx - x) * ux + (gz - z) * uz, (gx - x) * uz - (gz - z) * ux]
-    if (a > -4 && Math.abs(b) < 6 + a * 0.36) most = Math.min(most, a - 4)
-  }
-  // One goes through the crown of a tree, but one does not read through it: it hangs before that, and need not wait for a place without trees.
-  if (leaves) for (const { x: gx, z: gz } of crownsOf(w)) {
-    const a = (gx - x) * ux + (gz - z) * uz
-    if (a > 2 && a < most + CROWN && Math.abs((gx - x) * uz - (gz - z) * ux) < CROWN + a * 0.42) most = a - CROWN - EYE
-  }
-  return Math.max(NEAREST, most)
-}
+/** So near the mountain's middle he is right before it. */
+const BEFORE = 108
 
-export function open(me: Story, s: State, w: World, how: How = mood(me)): void {
+export function open(me: Story, s: State, how: How = mood(me)): void {
   const home = s.cast['plate.arrow'] as { at: V3 } | undefined
   const from: V3 = home && flat(home.at, s.ride.at) < 120 ? home.at : [s.ride.at[0], s.ride.at[1] + 90, s.ride.at[2]]
-  me.show = { since: s.tick + 1, how, text: sentence(me.use, me.order, how === 'end'), from, far: clear(s, w) }
+  // The first time it is about him, and about nobody else.
+  me.show = { since: s.tick + 1, how, text: how === 'first' ? sentence({}) : sentence(me.use, me.order, s.found, how === 'end'), from }
 }
 
 export function stepStory(me: Story, s: State, w: World): void {
@@ -117,9 +114,8 @@ export function stepStory(me: Story, s: State, w: World): void {
     const t = s.tick - show.since
     for (const [at, kind] of cues(script)) if (Math.round(at * 60) === t) say(s, kind, kind === 'window' ? 3 : 1, heardFrom(s), 1)
     // It means him? He looks left, he looks right, he looks at you.
-    if (show.how === 'first' && t === Math.round(4.1 * 60) && !s.act && !s.fall && !s.held && s.ride.kind === 'wheel' && !s.ride.air) s.act = { kind: 'where', tick: s.tick }
+    if (script.he && t === Math.round(script.he * 60) && !s.act && !s.fall && !s.held && s.ride.kind === 'wheel' && !s.ride.air) s.act = { kind: 'where', tick: s.tick }
     if (s.act?.kind === 'where' && s.tick - s.act.tick > 130) s.act = null
-    if (t % 15 === 0) show.far += (clear(s, w) - show.far) * 0.5
     // As long as it is up there it does nothing down here (isle/cursor/mind.ts).
     const c = s.cast.cursor as { next?: number } | undefined
     if (c?.next !== undefined) c.next = Math.max(c.next, s.tick + 1200)
@@ -132,19 +128,24 @@ export function stepStory(me: Story, s: State, w: World): void {
   }
   // It has asked for the last time (isle/finale): the pointer is his.
   if (finaleOf(s)?.phase || finaleOf(s)?.own) return void (me.due = 0)
+  if (Math.abs(s.ride.v) > 2 && !s.held) me.rode++
   // To somebody new it comes when the first hat has had its moment, and wherever he is by then (isle/first).
-  const due = waitsFor(s, 'window') ? turnOf(s, 'window') && clearAhead(s, 8.4) : me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : s.tick > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || s.tick > LATEST)
+  const anew = waitsFor(s, 'window')
+  const due = anew ? turnOf(s, 'window') : me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : me.due > 0 || (me.rode > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || me.rode > LATEST)) || (me.rode > STRAIGHT && toIt(s))
   if (!due) return void (me.due = 0)
   me.due ||= s.tick
-  if (s.tick % 6 || !atEase(s, w)) return
+  const waits = (s.tick - me.due) / 60, tired = clamp(waits / PATIENT)
+  if (s.tick % 6 || !atEase(s, w, (me.n ? tired : 1) * 0.34) || (anew && !clearAhead(s, 8.4 - 3 * tired))) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
-  const waits = (s.tick - me.due) / 60, off = offView(s), patient = me.n ? 12 : 1.2
-  if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN) || clear(s, w, false) < Math.min(reach(s) - 0.5, Math.max(30, 60 - waits * 0.5))) return
+  const off = offView(s), patient = me.n ? 12 : anew ? 0 : 1.2
+  if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN + tired * 0.4)) return
   me.news = me.due = 0
-  open(me, s, w)
+  open(me, s)
 }
 /** He has come out of a folder: there it lies before him, and he has not turned yet. */
 const onRing = (s: State): boolean => s.place !== 'plate' && Math.abs(Math.hypot(s.ride.at[0], s.ride.at[2]) - 168) < 14
+/** He makes straight for the mountain, and will soon be too near to see it. */
+const toIt = (s: State): boolean => { const far = Math.hypot(s.ride.at[0], s.ride.at[2]); return s.place !== 'plate' && far > 150 && far < 185 && Math.abs(offView(s)) < 0.6 }
 /** The mountain is far away: what happens there is heard as if it were half way. */
 const heardFrom = ({ ride: { at } }: State): V3 => [at[0] * 0.8, at[1] + 6, at[2] * 0.8]
 

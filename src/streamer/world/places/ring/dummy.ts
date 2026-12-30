@@ -1,3 +1,4 @@
+import { kraft as card } from '../../things/packing'
 import { atIn, box, hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, puff, sides } from '../../../roll/props/kit'
 import { dummy } from '../../cast'
@@ -75,7 +76,7 @@ export function dummies(site: Site): void {
   })
 }
 
-const card = hex(0xcb8850), foam = hex(0xf7f3e6)
+const foam = hex(0xf7f3e6)
 /** 3.4 m high, open to +x. */
 function carton(s: Sink, f: Frame): void {
   box(s, at(f, [-0.5, 1.7, 0]), [0.06, 1.7, 1.75], card, STUFF.card)

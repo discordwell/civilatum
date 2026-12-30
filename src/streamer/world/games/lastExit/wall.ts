@@ -4,7 +4,7 @@ import { atIn, FLOATS, mul, turned, type Frame, type Sink, type V3 } from '../..
 import { clamp, ease, mix } from '../../../roll/math'
 import { puff } from '../../../roll/props/kit'
 import { stormWall, type Storm as Pose } from '../../cast'
-import { CLOUD } from '../../places/exit/storm'
+import { CLOUD } from '../../cast/figures/storm'
 import { hang, pole, wire } from '../../places/exit/wires'
 import { STUFF } from '../../types'
 import { setDown } from './goods'

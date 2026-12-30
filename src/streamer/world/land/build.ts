@@ -4,7 +4,7 @@ import { heightAt, Shell, solidIn } from '../solid'
 import { toQuat } from '../ride/turns'
 import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
   Water, Way, World } from '../types'
-import { Blocks } from './blocks'
+import { BEVEL, Blocks } from './blocks'
 import { deck } from './bridge'
 import { diceOf, mix, rise } from './noise'
 import { dig, Laid, lay, paintAt } from './roads'
@@ -130,6 +130,8 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     for (const { who, shape, how } of shapes.splice(0)) {
       const some = 1500 * 3 * FLOATS
       drawn.clear()
+      // What one bumps into is made of the same triangles, and keeps its corners.
+      drawn.bevel = how.solid ? 0 : BEVEL
       shape(drawn)
       const temp = fleshed(drawn)
       yield* rest(at)

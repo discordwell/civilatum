@@ -1,5 +1,5 @@
-import { along, ball, box, hex, rod, tube, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { gold, honey, ink, lathe, line, oak, puff, sides, white } from '../../../roll/props/kit'
+import { along, atIn, ball, box, dice, hex, rod, tube, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { Distant, gold, honey, ink, lathe, line, oak, puff, sides, tri, white } from '../../../roll/props/kit'
 import { barrel, coveredWagon, wagonWheel } from '../../../roll/props/trail'
 import { STUFF } from '../../types'
 import { at, part, put, tinted } from './bake'
@@ -24,9 +24,9 @@ export function wagon(s: Sink, f: Frame = WORLD, sag = 0, simple = false, turn =
   for (const x of [-2.88, 2.88]) for (const z of sides) put(s, wheel, at(f, [x, 1.2, z * 2.12], 0, 0, -turn))
 }
 function plainWagon(s: Sink): void {
-  box(s, at(WORLD, [0, 1.9, 0]), [4.3, 0.76, 1.9], oak)
-  for (const x of [-2.88, 2.88]) for (const z of sides) rod(s, [x, 1.2, z * 2], [x, 1.2, z * 2.2], 1.2, honey, 0, 8)
-  const cloth = hex(0xffebb7)
+  box(s, at(WORLD, [0, 1.9, 0]), [4.3, 0.76, 1.9], oak, STUFF.wood)
+  for (const x of [-2.88, 2.88]) for (const z of sides) rod(s, [x, 1.2, z * 2], [x, 1.2, z * 2.2], 1.2, honey, STUFF.wood, 8)
+  const cloth = hex(0xe4d9b7)
   for (let i = 0; i < 6; i++) {
     const [a, b] = [(i / 6 - 0.5) * Math.PI, ((i + 1) / 6 - 0.5) * Math.PI]
     const P = (x: number, t: number): V3 => [x, 2.66 + 2.39 * Math.cos(t), 2.05 * Math.sin(t)]
@@ -164,13 +164,32 @@ export function trough(s: Sink, f: Frame = WORLD, long: number = TROUGH.long): v
 
 /** 10 m wide, 3 m high, soft. */
 export function haystack(s: Sink, f: Frame = WORLD): void {
+  const hay = hex(0xd7ac47)
+  ball(s, at(f, [0, -0.6, 0]), [5, 3.6, 4.6], hay, STUFF.grass, 14, 0, 0.56)
+  if (s instanceof Distant) return
+  for (let i = 0; i < 360; i++) {
+    const [a, u] = [i * 2.4, 0.07 + dice(i) * 0.93]
+    const [y, r] = [Math.cos(u * 1.4), Math.sin(u * 1.4)]
+    const g = at(f, [Math.cos(a) * r * 5, -0.6 + y * 3.6, Math.sin(a) * r * 4.6], -a, 0, 0.9 - u)
+    for (let j = 0; j < 3; j++) {
+      const twist = (dice(79 * i + j) - 0.5) * 0.75
+      const stalk = at(g, [0, 0, j * 0.055], twist, 0, -0.8 + twist * 0.5)
+      const tip = 0.43 + 0.48 * dice(3 * i + j)
+      const c = tinted(hay, 0.72 + 0.55 * dice(i + j * 112))
+      tri(s, atIn(stalk, [-0.3, 0, -0.03]), atIn(stalk, [-0.3, 0, 0.03]), atIn(stalk, [tip, 0.08, 0]),
+        stalk.y, c, STUFF.cloth)
+    }
+  }
+}
+
+export function haySolid(s: Sink, f: Frame): void {
   const hay = hex(0xf2b942)
   ball(s, at(f, [0, -0.6, 0]), [5, 3.6, 4.6], hay, STUFF.grass, 14, 0, 0.56)
   for (let i = 0; i < 34; i++) {
     const [a, u] = [i * 2.4, 0.15 + ((i * 7) % 34) / 34 * 0.8]
     const [y, r] = [Math.cos(u * 1.4), Math.sin(u * 1.4)]
     const g = at(f, [Math.cos(a) * r * 5, -0.6 + y * 3.6, Math.sin(a) * r * 4.6], -a, 0, 0.9 - u)
-    box(s, g, [0.7, 0.045, 0.09], tinted(hay, i % 3 ? 1.14 : 0.8))
+    box(s, g, [0.7, 0.045, 0.09], hay)
   }
 }
 

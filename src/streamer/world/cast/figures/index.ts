@@ -16,6 +16,7 @@ export { GULL } from './gull'
 export { PIGEON } from './pigeon'
 export * from './rides'
 export * from './seaside'
+export * from './storm'
 export { TWIN } from './twin'
 // And what he wears (hats/): each of them is a figure too.
 import '../../hats'

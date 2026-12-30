@@ -1,6 +1,7 @@
-import { atIn, box, hex, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, hex, mix3, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, face, gold, ink, lathe, line, oak, orange, pink, puff, red, sides, violet, wheat, white } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
+import { streak } from './forms'
 import { LAMP } from './luggage'
 import { gable } from './roadside'
 
@@ -37,9 +38,13 @@ export function house(s: Sink, f = WORLD, paint: Paintwork = PAINTWORK[0]!, lit 
     block(s, at(f, [0, 2.75, 0]), [5.2, 2.75, 6.2], wall, 0.05)
     block(s, at(f, [0, 0.3, 0]), [5.28, 0.3, 6.28], violet, 0.05)
   }
+  boarded(s, f, wall, half)
   // The ridge runs along z; over the door is a small gable of its own.
   const front = (g: typeof WORLD) => gable(s, g, 6.95, 6, 3.4, roof, wall)
-  if (half) halfRoof(s, f, roof, wall)
+  if (half) {
+    halfRoof(s, f, roof, wall)
+    tiled(s, f, [6, 5.5], [0.2, 8.79], (z) => (6 - (0.2 + ((Math.floor(((z + 6.95) / 13.9) * 14) * 5) % 7) * 0.22)) / 5.8, 6.9, roof)
+  }
   else front(at(f, [0, 5.5, 0], Math.PI / 2))
   gable(s, at(f, [4.1, 5.45, 0]), 2.3, 2.2, 1.7, roof, wall)
   box(s, at(f, [5.95, 6, 0]), [0.14, 0.42, 0.5], white)
@@ -72,6 +77,36 @@ export function house(s: Sink, f = WORLD, paint: Paintwork = PAINTWORK[0]!, lit 
     box(s, at(g, [0.05, 0, 0]), [0.03, 0.78, 0.95], glass, shine)
   }
 }
+/** Boards all round, one over the other, white ones at the corners, a gutter with its pipe, and what the rain has drawn on it. */
+function boarded(s: Sink, f: typeof WORLD, wall: RGB, half: boolean) {
+  const seam = mix3(wall, [0.42, 0.3, 0.42], 0.42), [back, front] = half ? [0.25, 5.2] : [-5.2, 5.2], m = (back + front) / 2, l = (front - back) / 2
+  for (let i = 0; i < 9; i++) {
+    const y = 0.95 + i * 0.5
+    box(s, at(f, [front + 0.006, y, 0]), [0.012, 0.018, 6.15], seam)
+    for (const z of sides) box(s, at(f, [m, y, 6.206 * z]), [l, 0.018, 0.012], seam)
+  }
+  for (const z of sides) {
+    block(s, at(f, [front + 0.02, 3, 6.12 * z]), [0.1, 2.5, 0.16], white, 0.03)
+    line(s, f, [front + 0.16, 0.7, 5.85 * z], [front + 0.16, 5.25, 5.85 * z], 0.07, mix3(white, violet, 0.25), 7)
+    streak(s, at(f, [front + 0.024, 5.2, 4.9 * z], Math.PI / 2), 0, 0, 0.7, 1.5, wall, hex(0x6d5a5c), 0.35)
+    streak(s, at(f, [front + 0.024, 1.62, 3.95 * z], Math.PI / 2), -0.5, 0, 0.3, 0.8, wall, hex(0x8a4a30), 0.4)
+  }
+  line(s, f, [6.06, 5.36, -6.95], [6.06, 5.36, 6.95], 0.11, mix3(white, violet, 0.25), 7)
+}
+/** Tiles on the side of a roof that looks at the street: from its eaves (x, y at u 0) to its ridge, row over row, each a little different. */
+function tiled(s: Sink, f: typeof WORLD, from: readonly [number, number], to: readonly [number, number], reach: (z: number) => number, wide: number, roof: RGB) {
+  const rows = 9, many = 22, [dx, dy] = [to[0] - from[0], to[1] - from[1]], l = Math.hypot(dx, dy), n: V3 = [dy / l, -dx / l, 0], up = n[1] < 0 ? -1 : 1
+  for (let i = 0; i < rows; i++) for (let k = 0; k < many; k++) {
+    const z = -wide + ((k + (i % 2 ? 0.5 : 0)) / many) * 2 * wide, w = wide / many
+    const u0 = i / rows, u1 = (i + 1.12) / rows, odd = Math.sin(i * 12.9 + k * 78.2) * 0.5 + 0.5
+    if (u1 > reach(z) || z > wide - w * 0.9) continue
+    const p = (u: number, v: number, lift: number): V3 => atIn(f, [from[0] + dx * u + n[0] * up * lift, from[1] + dy * u + n[1] * up * lift, z + v * w * 0.94])
+    const c = mix3(roof, odd > 0.5 ? [1, 0.7, 0.5] : [0.3, 0.12, 0.25], 0.16 * Math.abs(odd - 0.5) * 2), normal: V3 = [f.x[0] * n[0] * up + f.y[0] * n[1] * up, f.x[1] * n[0] * up + f.y[1] * n[1] * up, f.x[2] * n[0] * up + f.y[2] * n[1] * up]
+    s.quad(p(u0, -1, 0.09), p(u0, 1, 0.09), p(u1, 1, 0.025), p(u1, -1, 0.025), normal, c, 0)
+    s.quad(p(u0, -1, 0), p(u0, 1, 0), p(u0, 1, 0.09), p(u0, -1, 0.09), f.x, mix3(c, [0.3, 0.12, 0.25], 0.35), 0)
+  }
+}
+
 /** The side of the roof that looks at the street, and where it is torn off. */
 function halfRoof(s: Sink, f: typeof WORLD, roof: RGB, wall: RGB) {
   const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])

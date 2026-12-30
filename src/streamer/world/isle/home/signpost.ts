@@ -1,3 +1,4 @@
+import { kraft } from '../../things/packing'
 import { atIn, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, gold, lathe, line, metal, oak, sides, tri } from '../../../roll/props/kit'
 import { along, LONG, whereOn } from '../../places/ring/road'
@@ -65,7 +66,7 @@ export function points(me: LiftMe, s: State, w: World): boolean {
 /** He is out: nobody has to see him in his carton. */
 export const isOut = (s: State): boolean => (((s.cast.dummy as LiftMe | undefined)?.own as Points | undefined)?.at ?? -1) >= 0
 
-const card = hex(0xcb8850), pale = hex(0xe0a468)
+const card = kraft, pale = hex(0xe0a468)
 /** The post under him, and on each arm a board like an arrow, written on both sides. */
 export function drawBoards(s: Sink, f: Frame, o: Partial<Points>, now: number): void {
   if ((o.at ?? -1) < 0) return

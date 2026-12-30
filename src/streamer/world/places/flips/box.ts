@@ -6,7 +6,7 @@ import { duckling } from '../../isle/duckling'
 import type { LiftMe } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { INK, RED, write } from '../../signs'
-import type { Actor, Body, Site, State } from '../../types'
+import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { canvas, givesAt, type CanvasState } from './canvas'
 import { BOX, F } from './plan'
 import { C } from './shapes'
@@ -45,9 +45,9 @@ function cupboard(): Sink {
   if (wood) return wood
   const s = (wood = new Sink())
   const f = turned([0, 0, 0], 0)
-  block(s, at(f, [0, 2, 0]), [1.46, 1.86, 0.94], honey, 0.08)
-  for (const y of [0.16, 3.92]) block(s, at(f, [0, y, 0]), [1.56, 0.12, 1.04], oak, 0.05)
-  for (const x of [-1.42, 1.42]) block(s, at(f, [x, 2, 0.94]), [0.1, 1.8, 0.05], oak, 0.02)
+  block(s, at(f, [0, 2, 0]), [1.46, 1.86, 0.94], honey, 0.08, STUFF.wood)
+  for (const y of [0.16, 3.92]) block(s, at(f, [0, y, 0]), [1.56, 0.12, 1.04], oak, 0.05, STUFF.wood)
+  for (const x of [-1.42, 1.42]) block(s, at(f, [x, 2, 0.94]), [0.1, 1.8, 0.05], oak, 0.02, STUFF.wood)
   // The dial: a white plate, and black figures as a factory prints them.
   lathe(s, at(f, [-0.22, 1.62, 0.95], 0, Math.PI / 2), [[0, 1], [0.05, 1], [0.05, 0.01]], C.white, 24, 0, 'none')
   for (let n = 1; n <= 5; n++) {

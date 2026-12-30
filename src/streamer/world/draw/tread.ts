@@ -16,12 +16,14 @@ export const TREAD = `
 uniform highp sampler2D tread;
 /** 1 where he has just been, down to 0. */
 float trodden(vec2 p, float lasts){
-  vec2 g=p/${STEP}-.5, i=floor(g), f=g-i;
+  // Nine points and not four: a track that runs aslant over them had a saw's edge.
+  vec2 g=p/${STEP}, i=floor(g), f=g-i;
+  vec2 w[3]=vec2[3](.5*(1.-f)*(1.-f),.5+f*(1.-f),.5*f*f);
   float sum=0.;
-  for(int k=0;k<4;k++){
-    vec2 o=vec2(k&1,k>>1);
-    float t=time-texelFetch(tread,ivec2(mod(i+o,${DOTS}.)),0).r;
-    sum+=(t<0.?0.:max(1.-t/lasts,0.))*mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y);
+  for(int k=0;k<9;k++){
+    ivec2 o=ivec2(k%3,k/3);
+    float t=time-texelFetch(tread,ivec2(mod(i+vec2(o)-1.,${DOTS}.)),0).r;
+    sum+=(t<0.?0.:max(1.-t/lasts,0.))*w[o.x].x*w[o.y].y;
   }
   return sum;
 }
@@ -80,9 +82,12 @@ export function tread(gl: GL) {
         const u = steps ? n / steps : 1
         for (const side of car ? [-1.3, 1.3] : [0]) {
           const [px, pz] = [last.x + (x - last.x) * u + sx * side, last.z + (z - last.z) * u + sz * side]
-          for (let j = Math.floor((pz - wide) / STEP); j <= (pz + wide) / STEP; j++) for (let i = Math.floor((px - wide) / STEP); i <= (px + wide) / STEP; i++) {
-            if (Math.hypot((i + 0.5) * STEP - px, (j + 0.5) * STEP - pz) > wide) continue
-            data[wrap(j) * DOTS + wrap(i)] = tick / 60
+          const out = wide + STEP / 2
+          for (let j = Math.floor((pz - out) / STEP); j <= (pz + out) / STEP; j++) for (let i = Math.floor((px - out) / STEP); i <= (px + out) / STEP; i++) {
+            // A point at its rim is only pressed as far as it is covered, as if that had been a while ago: all or nothing makes a saw's edge of a track that runs aslant.
+            const much = Math.min(1, (out - Math.hypot((i + 0.5) * STEP - px, (j + 0.5) * STEP - pz)) / STEP), k = wrap(j) * DOTS + wrap(i), then = tick / 60 - (1 - much) * LASTS.sand
+            if (much <= 0 || data[k]! > then) continue
+            data[k] = then
             rows.add(wrap(j))
           }
         }

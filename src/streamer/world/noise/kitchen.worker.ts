@@ -7,6 +7,7 @@ import { loopOf, skid } from './engines'
 import { FLOOR_IDS, stripOf, THUNKS, thunkOn } from './floors'
 import { honk } from './horn'
 import { knock, THING_IDS } from './knocks'
+import { pantry as linePantry } from './line'
 import { bob, brr, doo } from './lips'
 import { chord, note, skin, type PlayerId, type Skin } from './players'
 import { otherStation } from './radio'
@@ -36,6 +37,7 @@ function drums(...ids: readonly Skin[]) {
 }
 
 function* jobs(band: BandId): Generator<() => void> {
+  if (band === 'line') return yield* linePantry()
   // What is under him, and what he says.
   for (const f of ['plate', 'road', 'grass'] as const) yield () => void stripOf(f)
   if (band === 'mouth') {
