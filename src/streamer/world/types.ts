@@ -716,7 +716,7 @@ export interface Fall {
   slipped?: { goes: number; by: number; out: readonly [x: number, z: number] }
   /** He has come down for the first time: when, from how high, and what became of it. `puff`: he bounces on; `flat`: as flat as paper; `shape`: he leaves one of himself
    * in something soft; `hole`: he is through it, hats and all. `n` is the way out of the ground there. ride/splat.ts */
-  hit?: { tick: number; high: number; how: 'puff' | 'flat' | 'shape' | 'hole'; at: V3; n: V3; hats?: number }
+  hit?: { tick: number; high: number; how: 'puff' | 'flat' | 'shape' | 'hole'; at: V3; n: V3 }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
 }

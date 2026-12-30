@@ -60,7 +60,7 @@ export function splats(w: World, s: State, f: Fall, c: Contact, into: number): b
   // The ground itself, not the edge of something on it.
   const g = w.solid.under(c.at[0], c.at[1] + 0.6, c.at[2])
   const n: V3 = g && Math.abs(g.y - c.at[1]) < 0.5 ? g.n : c.n
-  f.hit = { tick: s.tick, high, how, at: c.at, n, hats: s.hats.length }
+  f.hit = { tick: s.tick, high, how, at: c.at, n }
   if (how === 'puff') return false
   const u = clamp((high - HIGH.shape) / (HIGH.all - HIGH.shape)), [least, most] = LIES[how]
   const at: V3 = [c.at[0] + n[0] * 0.6, c.at[1] + n[1] * 0.6, c.at[2] + n[2] * 0.6]
