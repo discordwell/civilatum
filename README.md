@@ -2,7 +2,8 @@
 
 Two parody browser games about vibe coding, in one repository. Each is a game of its own, on its own page at its own
 address, built by its own command: Civilatum at `discordwell.com/civilatum/` (`pnpm build`), Streamer Mode at
-`discordwell.com/streamer/` (`pnpm build:streamer`).
+`discordwell.com/streamer/` (`pnpm build:streamer`). Big Cheese, the last game one makes in Streamer Mode, has a page of its
+own too, at `discordwell.com/streamer/cheese/` (`pnpm build:cheese`).
 
 - **Civilatum.** You are a bureaucrat with a big title, working from home between two laptops. On the work laptop your
   bureau is being hacked. On the home laptop a fleet of Claude agents is building your hex strategy game. Ship
@@ -94,12 +95,13 @@ everything on Streamer Mode's live screen fits, from 1000x600 to 2560x1080. Each
 pnpm build                                    # Civilatum into dist/: scripts/deploy.sh runs this
 pnpm build:civilatum                          # the same
 pnpm build:streamer                           # Streamer Mode into dist/
+pnpm build:cheese                             # Big Cheese alone into dist/
 node scripts/smoke-page.mjs dist streamer     # serve dist at /streamer/ and open it in headless Chrome
 ```
 
-Each game is its own page: Civilatum's is `index.html`, Streamer Mode's `streamer.html`. A build takes one of them,
+Each game is its own page: Civilatum's is `index.html`, Streamer Mode's `streamer.html`, Big Cheese's `cheese.html`. A build takes one of them,
 writes it out as `dist/index.html` with only that game's code, and copies only that game's static files,
-`public/civilatum/` or `public/streamer/`. `scripts/smoke-page.mjs` fails on any failed request, console error or page
+`public/civilatum/`, `public/streamer/` or `public/cheese/`. `scripts/smoke-page.mjs` fails on any failed request, console error or page
 error; for Streamer Mode it also goes live and opens two dev pages. The build uses relative asset paths (`base: './'`),
 so `dist/` works from any folder of a site: copy the contents of Civilatum's into `discordwell.com/civilatum/` and
 Streamer Mode's into `discordwell.com/streamer/`. Nothing else is needed: there is no server side. Streamer Mode's face
@@ -119,7 +121,8 @@ file of its own (see `deploy/Caddyfile.example`), after Caddy validates the whol
 `index.html` carries Civilatum's link-preview tags, which point at `https://discordwell.com/civilatum/`, and
 `streamer.html` Streamer Mode's, which point at `https://discordwell.com/streamer/`. Change them if a game is published
 somewhere else. Civilatum's image, `public/civilatum/og.png`, is its title screen at 1200x630. Streamer Mode's,
-`public/streamer/og.png`, is drawn from the game's own look by `npx tsx scripts/og-streamer.tsx`.
+`public/streamer/og.png`, is drawn from the game's own look by `npx tsx scripts/og-streamer.tsx`. Big Cheese's,
+`public/cheese/og.jpg`, is a picture of the game that `scripts/og-cheese.mjs` takes of a build.
 
 ## Where things are
 
@@ -130,6 +133,7 @@ somewhere else. Civilatum's image, `public/civilatum/og.png`, is its title scree
 | `docs/BALANCE.md` | Balance targets and bot results for both games, and Civilatum's exploit hunt. |
 | `index.html`, `src/main.tsx` | Civilatum's page and its entry. |
 | `streamer.html`, `src/streamer/main.tsx` | Streamer Mode's page and its entry. |
+| `cheese.html`, `src/streamer/cheese/` | Big Cheese's own page: the same world, and what a page round it needs. |
 | `vite.config.ts` | Which page a build is, and the dev server that serves both. |
 | `public/civilatum/`, `public/streamer/` | Each game's static files, copied into that game's build alone. |
 | `src/sim/` | Civilatum as a pure, deterministic simulation: one `GameState`, actions in, events out. No DOM. |
