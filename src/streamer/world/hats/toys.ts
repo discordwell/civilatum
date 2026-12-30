@@ -45,12 +45,14 @@ export const wind = hat('windsock', 1.249, 0.73, 0.4, {
     { stuff: 'wire', paint: 'pole', bone: 'ring', line: { path: (t) => [-0.244, 0.96 + 0.226 * Math.sin(t * tau), 0.226 * Math.cos(t * tau)], r: 0.016, steps: 40, sides: 7, closed: true } },
     { stuff: 'cloth', paint: ['orange', 'white'], worn: 0.022, patch: (p) => Math.sin((p[1] / 1.5) * Math.PI * 5) * 0.09, seam: (p) => Math.abs(p[2]) + (p[0] < 0 ? 0.004 : 9), limb: { bones: ['mouth', 'belly', 'tail'], long: 1.5, r: (t) => 0.228 - 0.115 * t, flush: true } },
   ],
-}, ({ hat: f, t, m: { speed = 0, lean = 0, works = 0 } }) => {
+}, ({ hat, t, m: { speed = 0, lean = 0, works = 0 } }) => {
+  // At work the wind comes from behind him: round it goes on its pole, and points ahead.
+  const f = at(hat, WORLD.o, Math.PI * smooth(works * 1.4))
   const out = clamp(Math.abs(speed) / 7 + works), flaps = (u: number) => Math.sin(t * (5 + 4 * out) - u * 6)
   const p = (u: number): V3 => [-0.244 - (0.84 + 0.64 * out) * u, 0.96 - (0.678 - 0.626 * out) * u * u + 0.1 * u * flaps(u), -lean * 0.55 * u + 0.06 * flaps(u + 0.3) * u]
   // Its middle is where the two ends point to.
-  const [mouth, belly, tail] = bow(p(0), p(0.5), p(1)).map((g) => within(f, g))
-  return { bones: { mouth, belly, tail } }
+  const [mouth, belly, tail] = bow(p(0), p(0.5), p(1)).map((g) => within(f, g)), ring = at(f, [-0.244, 0.96, 0])
+  return { bones: { mouth, belly, tail, ring, ...({ hat: f } as object) } }
 })
 
 /** One of the race's, half as large (cast/figures/duck.ts): it squeaks when he does, and its own squeak blows it up. Its head stays where it is, for the next hat stands on it: on
