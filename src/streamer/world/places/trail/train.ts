@@ -207,13 +207,13 @@ const actor: Actor<TrainMe> = {
   },
 }
 /** On the line, between two roofs: whoever has jumped off in the right place at about the right speed gets there, and to the middle of it. */
-const HELPS = { from: 2.2, most: 6.4, on: 1.3 }
+const HELPS = { from: 1.8, most: 7, on: 1.2, far: 7.6 }
 function reaches(s: State, me: TrainMe): void {
   const r = s.ride, f = me.f[nextRoof(s) + 1]
   if (!f) return
   const [dx, dy, dz] = [r.at[0] - f.o[0], r.at[1] - f.o[1] - roofOf(0), r.at[2] - f.o[2]]
   const ahead = dx * f.x[0] + dz * f.x[2] - (WAGON.long - HELPS.on), fast = -speedOf(s, f.x)
-  if (dy < -0.3 || ahead > 6 || ahead < -WAGON.long || fast < HELPS.from) return
+  if (dy < -0.3 || ahead > HELPS.far || ahead < -WAGON.long || fast < HELPS.from) return
   const left = (r.vy + Math.sqrt(Math.max(0, r.vy * r.vy + 2 * G * Math.max(0, dy)))) / G
   const need = ahead / Math.max(0.12, left)
   if (need > fast && need < HELPS.most) push(s, f.x, -(need - fast))

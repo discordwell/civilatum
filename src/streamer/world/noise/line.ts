@@ -100,7 +100,7 @@ export function line(mx: Mixer): Band {
         const n = Math.floor(((STOPS * 60) / each) * (u - (u * u) / 2))
         for (; done < n; done++) {
           const k = was + done + 1, p = (((h.got - 1) * BAR + k) % (h.got * BAR))
-          joins(h, at(BARS[Math.floor(p / BAR)]!, p % BAR, t, sec / (1 - u * 0.9), k, 1200 * Math.log2(1 - 0.86 * u), 1 - 0.55 * u), Math.min(h.got, 4))
+          joins(h, at(BARS[Math.floor(p / BAR)]!, p % BAR, t, sec / (1 - u * 0.9), k, 1200 * Math.log2(1 - 0.86 * u), 1.4 - 0.75 * u), Math.min(h.got, 4))
         }
         return
       }
@@ -118,7 +118,7 @@ export function line(mx: Mixer): Band {
         const p = ((h.got - 1) * BAR + done) % (h.got * BAR)
         // It has gone round often enough: they play more softly, and some of them only listen.
         const waits = done > Math.max(6, h.got * 3) * BAR
-        joins(h, at(BARS[Math.floor(p / BAR)]!, p % BAR, Math.max(t - 0.02, t - (tick - h.came - done * each) / 60), sec, done, 0, waits ? 0.62 : 0.8 + 0.035 * h.got), waits ? Math.min(3, h.got) : h.got)
+        joins(h, at(BARS[Math.floor(p / BAR)]!, p % BAR, Math.max(t - 0.02, t - (tick - h.came - done * each) / 60), sec, done, 0, waits ? 0.9 : 1.2 + 0.05 * h.got), waits ? Math.min(3, h.got) : h.got)
       }
     },
     fall() {},
@@ -140,7 +140,7 @@ export function line(mx: Mixer): Band {
       done++
       const sec = (when(done + 1) - when(done)) / 60
       if (done < BAR) {
-        const a = at(LAST, done, t, sec, done, 0, 1.05)
+        const a = at(LAST, done, t, sec, done, 0, 1.5)
         joins(h, a, 9)
         low('tuba', -12, 0.7)(mx, a)
         if (done >= 12) beat(mx, 'snare', t, 0.3 + 0.12 * (done - 12), { pan: -0.1 })

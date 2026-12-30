@@ -455,6 +455,11 @@ Nobody has to do anything on the island:
   Coming down it rolls the mouse flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
   A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
+- **Do not touch the ground**, two so far (`isle/lines/`). A strip of red rind lies on the fallen billboard of `last exit` and on the platform over the wagon train of `trail_west_OLD`, and nothing says more. Roll onto it, and the band of
+  the island stops and one instrument begins a tune; each thing you get to from there is a bar and an instrument more, and the next strip unrolls. The wheel on the land or in the water pulls the plug. It goes on from any piece but the last one
+  you had, and right before each hard one something throws you back up. The first: billboard, filling station, the mattress on the family's roof (they come for you), the kid's tree house, a telephone wire across which the storm breathes, the ridge of
+  the house. The second: three wagon roofs under way, hay, the backs of eight oxen of whom the last one gets up, a raft, three logs, the water tower. On the last piece everybody plays the last bar, and he bows. For good: a string of bulbs over the
+  first, the wind wheel of the second turns. Your best run rolls along, pale, and the window called Trash shows how far you have come.
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
