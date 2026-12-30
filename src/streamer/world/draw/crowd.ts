@@ -1,4 +1,4 @@
-// Very many of one thing that move by themselves (Actor.copies): a beach full of flamingos. New frames in every picture.
+// Very many of one thing that move by themselves (Actor.copies): boats, mice where the flamingos were. New frames in every picture.
 import type { Herd, Many, Prop, State, V3, World } from '../types'
 import type { Planes } from './eye'
 import type { GL, Pass } from './gpu'
