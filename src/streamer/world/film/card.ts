@@ -12,8 +12,8 @@ import { between, cast, still } from './crowns'
 // The end of a film: a shelf of cardboard up in the sky over the place where it happened. The letters of the game's title fall onto it, each with its note, he comes
 // down on top of them, and on the edge of the shelf stands what it was, and where one can play.
 
-/** Where one can play. */
-export const WHERE = 'discordwell.com/streamer/cheese'
+/** Where one can play it: Big Cheese has a page of its own, the others live in Streamer Mode. */
+const SITE = 'discordwell.com/streamer'
 
 export interface Card {
   /** Its foot, in the middle of the shelf: x to the right in the picture, z to whoever looks. */
@@ -24,6 +24,7 @@ export interface Card {
   wide: number
   high: number
   line: string
+  where: string
 }
 interface Stands { draw(s: Sink): void; k: number; at: V3; turn: number; id: string }
 
@@ -106,7 +107,7 @@ function stage(w: World, s: State, high: number): Frame {
 
 export function carded(w: World, game: Game<any> | null, s: State, g: Great): Card {
   const t = titled(game)
-  return { ...t, at: stage(w, s, t.high + 4), line: lineOf(g, s) }
+  return { ...t, at: stage(w, s, t.high + 4), line: lineOf(g, s), where: game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE }
 }
 
 /** Metres of the shelf's front. */
@@ -161,7 +162,7 @@ const BROWN = hex(0xd8a066), DARK = hex(0xb97f49)
 
 /** The letters, the shelf and what is written on it. */
 export function drawCard(card: Card, sink: Sink, s: State, n: number): void {
-  const { at, title, line, wide } = card
+  const { at, title, line, where, wide } = card
   // The letters look along their own x.
   title.forEach((t, i) => {
     const left = landed(i) - n
@@ -188,6 +189,6 @@ export function drawCard(card: Card, sink: Sink, s: State, n: number): void {
     write(sink, { ...down, o }, now, { high: high * k, colour, middle: false, seed: 4, wobble: 0.7, fat: 0.62 })
   }
   if (line) says(line, 0.95, -0.42, TELLS, RED)
-  says(WHERE, line ? 0.88 : 1.1, line ? -1.92 : -1.1, line ? TELLS + 18 : TELLS)
+  says(where, line ? 0.88 : 1.1, line ? -1.92 : -1.1, line ? TELLS + 18 : TELLS)
   confetti(sink, add(s.ride.at, [0, 1, 0], 4.2), clamp((n - HIS) / 110), 11, 34)
 }

@@ -1,7 +1,7 @@
 import { towerHigh } from '../ride/hats'
 import { eyeOf } from '../ride/eye'
 import { sightOf, type Sight } from '../ride/sight'
-import type { Eye, Moment, State, V3 } from '../types'
+import type { CarModel, Eye, Moment, State, V3 } from '../types'
 import { replay } from './replay'
 import type { Tape } from './memory'
 
@@ -41,6 +41,8 @@ export interface Track {
   true: boolean
 }
 export const SIGHTS = 5, STANDS = 40
+/** How high a picture has to be for each of his cars: they are longer than they are high. */
+const CARS: Readonly<Record<CarModel, number>> = { wagon: 7.4, card: 5.2, racer: 4.6, stunt: 5.4, family: 6.6 }
 
 export const at3 = (a: Float64Array, i: number): V3 => {
   const n = a.length / 3 - 1
@@ -83,7 +85,7 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     const { s } = r
     const { ride, fall } = s
     const [x, y, z] = ride.at
-    const tall = ride.kind === 'wheel' ? 3.3 + towerHigh(s) : ride.model === 'family' ? 4.6 : 3.8
+    const tall = ride.kind === 'wheel' ? 3.3 + towerHigh(s) : CARS[ride.model]
     const up: V3 = ride.kind === 'wheel' && s.rail ? ride.up : [0, 1, 0]
     const on = (h: number): V3 => (fall ? [fall.him.at[0], fall.him.at[1] + h, fall.him.at[2]] : [x + up[0] * h, y + up[1] * h, z + up[2] * h])
     him.set(fall ? on(0) : on(Math.min(tall / 2, 2.4) + 0.1), i * 3)
