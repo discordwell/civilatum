@@ -31,9 +31,9 @@ import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 /** A hobby room, a plan and a home computer have no grass. */
 const BARE: readonly Style[] = ['grey', 'card', '1985']
 
-/** All programs of one style. */
-function programs(gl: GL, style: Style) {
-  const s = styled(style)
+/** All programs of one style; `cut`: those that know what the arrow does to the world (cuts.ts). */
+function programs(gl: GL, style: Style, cut: boolean) {
+  const s = cut ? [...styled(style), 'CUT'] : styled(style)
   return {
     still: pass(gl, VERTEX, FRAGMENT, s),
     copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
@@ -136,15 +136,15 @@ export function mapped(gl: GL, w: World) {
 export const METRES = 11
 
 export function kit(gl: GL) {
-  const styles = new Map<Style, Programs>()
+  const styles = new Map<string, Programs>()
   const flat = {
     still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'DARK', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
   /** The same of a world out of which something has been cut; made with the others, so that the first hole does not wait for them. */
   const holed: typeof flat = {
-    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE', 'DARK', 'SHADOW']),
-    land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND),
+    still: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT']), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'LIVE', 'DARK', 'SHADOW']),
+    land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND, ['CUT']),
   }
   // The near shadow is read twice over: as an answer, and as metres.
   const plain = gl.createSampler()!
@@ -179,9 +179,10 @@ export function kit(gl: GL) {
       for (const _ of this.load());
       return tiles
     },
-    style(id: Style): Programs {
-      if (!styles.has(id)) styles.set(id, programs(gl, id))
-      return styles.get(id)!
+    style(id: Style, cut = false): Programs {
+      const key = cut ? `${id} cut` : id
+      if (!styles.has(key)) styles.set(key, programs(gl, id, cut))
+      return styles.get(key)!
     },
     map: null as ReturnType<typeof mapped> | null,
     /** Of what the wide shadow was drawn. */

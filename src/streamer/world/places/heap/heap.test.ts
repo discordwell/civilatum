@@ -9,14 +9,15 @@ import { create, eyeOf, step } from '../../ride'
 import { lineOf, onLine } from '../../ride/rails'
 import { heightAt } from '../../solid'
 import type { Input, State, V3 } from '../../types'
-import { BALL, flat, meets } from './ball'
-import { BEETLE, beetleOf } from './beetle'
+import { BALL, flat, meets, trackOf } from './ball'
+import { ballAt, BEETLE, beetleOf } from './beetle'
 import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
 import { TAPE } from './tape'
 import { ACTS, refereeOf } from './way/acts'
 import { climbs } from './way/hands'
 import { centre } from './way/bounce'
+import { HOLES } from './way/over'
 import { ends } from './way/planks'
 import { tyresOf } from './way/tyres'
 import { beside, locate } from './way/route'
@@ -218,6 +219,59 @@ describe('the Heap', () => {
         expect(refereeOf(s)!.off, name).toBeFalsy()
         expect(s.tick, name).toBeLessThan(30 * 60)
       }
+    }
+  })
+
+  /** Up past the tyres and the birds with the beetle before him, whose ball he pushes as long as `pushes`. */
+  const behindHim = (pushes: (s: State) => boolean): { s: State; ups: number; up: number } => {
+    const p = beside(110, 0, 0.6)
+    const s = create(w, { seed: 3, ride: 'wheel', at: { at: p, yaw: locate(p)!.yaw } })
+    s.ride.v = 6
+    step(w, s, { drive: 1 })
+    const me = beetleOf(s)!
+    Object.assign(me, { does: 'pushes', since: s.tick, at: 115, ball: 118.1, v: 4.2, aside: 1, mine: 1 })
+    let [ups, up, was] = [0, 0, 0]
+    while (locate(s.ride.at)!.d < 176) {
+      step(w, s, climbs(s, pushes(s)) ?? { drive: 1 })
+      if (me.up === 1 && was < 1) ups++
+      up += was = me.up!
+      expect(s.tick).toBeLessThan(30 * 60)
+    }
+    return { s, ups, up }
+  }
+  // Regression (2026-12-30): he promised his hat for 60 m of pushing, and only the ticks of contact counted: nobody could get more than 57.
+  it('has the beetle give his hat to whoever goes with him from the tyres to the birds, and none to whoever only runs into him', () => {
+    expect(behindHim(() => true).s.hats).toEqual(['top'])
+    const bumps = behindHim((s) => beetleOf(s)!.helped < 3)
+    expect(beetleOf(bumps.s)!.helped).toBeGreaterThan(3)
+    expect(bumps.s.hats).toEqual([])
+  })
+  // Regression (2026-12-30): each push knocks whoever pushes off the ball a little, and at each the beetle climbed down and up again, 16 times on one way up.
+  it('has the beetle stay on top of his ball as long as somebody is close behind it', () => {
+    const { s, ups, up } = behindHim(() => true)
+    expect(ups).toBe(1)
+    expect(up / s.tick).toBeGreaterThan(0.8)
+  })
+
+  // Regression (2026-12-30): while the tyres threw somebody back the planks counted as free. He kicked, and the ball came down on whoever was just getting up there.
+  it('never has the beetle\'s ball come down on whoever has just been thrown back to the start of the tyres', () => {
+    const { from, half } = ACTS.find((a) => a.id === 'tyres')!
+    const p = beside(from + 9, half + 2)
+    for (const does of ['waits', 'kicks'] as const) {
+      const s = create(w, { seed: 3, ride: 'wheel', at: { at: beside(from + 8, 0, 0.6), yaw: locate(p)!.yaw } })
+      run(s, { drive: 1 }, () => false, 0.2)
+      const me = beetleOf(s)!
+      Object.assign(me, { does, since: s.tick - 20, at: HOLES[0]!.from - 3.1, ball: HOLES[0]!.from, v: 0, aside: 3.3, mine: 3.3 })
+      Object.assign(s.ride, { at: p, lean: 0.9, leanV: 2 })
+      expect(run(s, { drive: 1 }, (q) => !!refereeOf(q)!.off, 1), does).toBeLessThan(0.5)
+      let [near, up] = [Infinity, 0]
+      run(s, { drive: 1 }, (q) => {
+        near = Math.min(near, Math.hypot(...sub(ballAt(me, trackOf(w.ways['heap.wide']!), q.tick).at, q.fall ? q.fall.him.at : q.ride.at)))
+        if (!q.fall) up++
+        return up > 30
+      }, 6)
+      expect(up, does).toBeGreaterThan(30)
+      expect(near, does).toBeGreaterThan(8)
     }
   })
 
