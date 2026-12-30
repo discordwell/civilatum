@@ -70,10 +70,12 @@ function mood({ n, how, use }: Story): How {
   return MOODS[n] ?? MOODS.filter((m) => m !== 'first' && m !== how)[(n * 5) % 3]!
 }
 
-/** Metres from him at which the window is clear of whatever stands between it and him: the mountain's foot, or nearer. */
+/** Metres from him to where the window stands, at the mountain's foot; and so near he is right before it. */
+const reach = (s: State): number => Math.max(20, Math.min(170, Math.hypot(s.ride.at[0], s.ride.at[2]) - 100)), BEFORE = 108
+/** The same, or nearer: clear of whatever stands between it and him. */
 export function clear(s: State, w: World): number {
   const [x, y, z] = s.ride.at, d = Math.hypot(x, z), [ux, uz] = [-x / d, -z / d]
-  let most = Math.max(50, Math.min(170, d - 106))
+  let most = reach(s)
   for (const [side, up] of [[0, 0.16], [0.3, 0.12], [-0.3, 0.12], [0.36, 0.34], [-0.36, 0.34], [0, 0.36]] as const) {
     const to: V3 = [x + (ux - uz * side) * most, y + 5 + up * most, z + (uz + ux * side) * most]
     const hit = w.solid.ray([x, y + 5, z], to)
@@ -84,7 +86,7 @@ export function clear(s: State, w: World): number {
     const [a, b] = [(gx - x) * ux + (gz - z) * uz, (gx - x) * uz - (gz - z) * ux]
     if (a > -4 && Math.abs(b) < 6 + a * 0.36) most = Math.min(most, a - 4)
   }
-  return Math.max(26, most)
+  return Math.max(20, most)
 }
 
 export function open(me: Story, s: State, w: World, how: How = mood(me)): void {
@@ -98,7 +100,10 @@ export function stepStory(me: Story, s: State, w: World): void {
   if (s.tick % 10 === 0 || !me.n) looks(me, s, w)
   const { show } = me
   if (show) {
-    const t = s.tick - show.since, script = SCRIPTS[show.how]
+    const script = SCRIPTS[show.how]
+    // He is up against the mountain: it makes an end of it.
+    if (Math.hypot(s.ride.at[0], s.ride.at[2]) < BEFORE) show.since = Math.min(show.since, s.tick - Math.round(script.ends * 60))
+    const t = s.tick - show.since
     for (const [at, kind] of cues(script)) if (Math.round(at * 60) === t) say(s, kind, kind === 'window' ? 3 : 1, heardFrom(s), 1)
     // It means him? He looks left, he looks right, he looks at you.
     if (show.how === 'first' && t === Math.round(4.1 * 60) && !s.act && !s.fall && !s.held && s.ride.kind === 'wheel' && !s.ride.air) s.act = { kind: 'where', tick: s.tick }
@@ -120,7 +125,7 @@ export function stepStory(me: Story, s: State, w: World): void {
   if (s.tick % 6 || !atEase(s, w)) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
   const waits = (s.tick - me.due) / 60, off = offView(s), patient = me.n ? 12 : 1.2
-  if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN) || clear(s, w) < Math.max(34, 60 - waits * 0.5)) return
+  if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN) || clear(s, w) < Math.min(reach(s) - 0.5, Math.max(30, 60 - waits * 0.5))) return
   me.news = me.due = 0
   open(me, s, w)
 }

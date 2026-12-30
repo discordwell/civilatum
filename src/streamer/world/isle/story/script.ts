@@ -20,7 +20,8 @@ export interface Key {
 }
 /** A window: from when to when, and how far beside the first one it stands, in parts of its height. */
 export interface Pane { opens: number; shuts: number; du?: number; dv?: number; /** By which of its buttons. */ by?: 'OK' | 'x' }
-export interface Script { keys: readonly Key[]; panes: readonly Pane[]; long: number }
+/** `ends`: from there on it brings it to an end, for whoever has come too near. */
+export interface Script { keys: readonly Key[]; panes: readonly Pane[]; long: number; ends: number }
 
 export type How = 'first' | 'twice' | 'waits' | 'cross' | 'three' | 'end'
 export const OPENS = 0.24, FOLDS = 0.3
@@ -31,7 +32,7 @@ const first: Script = {
     { t: 0, at: 'heap', long: 0.5, press: 0.72 }, { t: 1.05, at: 'words', long: 0.32 }, { t: 2.35, at: 'name', long: 0.4 },
     { t: 3.1, at: 'name', looks: 1, turns: 1.15 }, { t: 6.15, at: 'name', looks: 0, turns: 0.45 }, { t: 6.7, at: 'OK', long: 0.3, press: 0.45 }, { t: 7.75, at: 'home', long: 0.5 },
   ],
-  panes: [{ opens: 0.8, shuts: 7.3, by: 'OK' }], long: 8.4,
+  panes: [{ opens: 0.8, shuts: 7.3, by: 'OK' }], long: 8.4, ends: 6.7,
 }
 /** It presses OK. The window is there again. */
 const twice: Script = {
@@ -39,7 +40,7 @@ const twice: Script = {
     { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 2.3, at: 'OK', long: 0.3, press: 0.4 },
     { t: 4.1, at: 'OK', looks: 1, turns: 0.7 }, { t: 5.9, at: 'OK', looks: 0, turns: 0.3, press: 0.45 }, { t: 6.85, at: 'home', long: 0.45 },
   ],
-  panes: [{ opens: 0.68, shuts: 2.82, by: 'OK' }, { opens: 3.35, shuts: 6.45, by: 'OK' }], long: 7.4,
+  panes: [{ opens: 0.68, shuts: 2.82, by: 'OK' }, { opens: 3.35, shuts: 6.45, by: 'OK' }], long: 7.4, ends: 5.9,
 }
 /** It is on the button, and does not press it. It goes, and leaves the window standing. */
 const waits: Script = {
@@ -47,7 +48,7 @@ const waits: Script = {
     { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 1.9, at: 'OK', long: 0.3 },
     { t: 2.7, at: 'OK', looks: 1, turns: 0.9 }, { t: 6.3, at: 'home', long: 0.5 },
   ],
-  panes: [{ opens: 0.68, shuts: 8.4 }], long: 8.9,
+  panes: [{ opens: 0.68, shuts: 8.4 }], long: 8.9, ends: 8.2,
 }
 /** It knows what is written there. */
 const cross: Script = {
@@ -55,7 +56,7 @@ const cross: Script = {
     { t: 0, at: 'heap', long: 0.4, press: 0.5 }, { t: 0.8, at: 'x', long: 0.22 }, { t: 2.1, at: 'x', long: 0.1, press: 0.12 },
     { t: 2.75, at: 'x', looks: 1, turns: 0.35 }, { t: 4.6, at: 'home', long: 0.4 },
   ],
-  panes: [{ opens: 0.58, shuts: 2.36, by: 'x' }], long: 5.2,
+  panes: [{ opens: 0.58, shuts: 2.36, by: 'x' }], long: 5.2, ends: 2.1,
 }
 /** Three clicks, three windows. Then it has to shut each of them. */
 const three: Script = {
@@ -64,7 +65,7 @@ const three: Script = {
     { t: 1.6, at: 'words', long: 0.3 }, { t: 2.9, at: 'words', looks: 1, turns: 0.6 }, { t: 4.7, at: 'OK', looks: 0, turns: 0.3, long: 0.25, press: 0.4, pane: 2 },
     { t: 5.35, at: 'OK', long: 0.16, press: 0.22, pane: 1 }, { t: 5.8, at: 'OK', long: 0.16, press: 0.22, pane: 0 }, { t: 6.5, at: 'home', long: 0.45 },
   ],
-  panes: [{ opens: 0.56, shuts: 6.1, by: 'OK' }, { opens: 0.9, shuts: 5.65, du: 0.14, dv: -0.13, by: 'OK' }, { opens: 1.2, shuts: 5.2, du: 0.28, dv: -0.26, by: 'OK' }], long: 7.1,
+  panes: [{ opens: 0.56, shuts: 6.1, by: 'OK' }, { opens: 0.9, shuts: 5.65, du: 0.14, dv: -0.13, by: 'OK' }, { opens: 1.2, shuts: 5.2, du: 0.28, dv: -0.26, by: 'OK' }], long: 7.1, ends: 4.7,
 }
 /** The line goes on where the window ends. It follows it, out of the picture; after a while it comes back. */
 const end: Script = {
@@ -72,7 +73,7 @@ const end: Script = {
     { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'name', long: 0.3 }, { t: 1.7, at: 'end', long: 2.1 },
     { t: 4.9, at: 'words', long: 0.35 }, { t: 5.5, at: 'words', looks: 1, turns: 1 }, { t: 8, at: 'home', long: 0.5 },
   ],
-  panes: [{ opens: 0.68, shuts: 9.6 }], long: 10.2,
+  panes: [{ opens: 0.68, shuts: 9.6 }], long: 10.2, ends: 9.4,
 }
 export const SCRIPTS: Readonly<Record<How, Script>> = { first, twice, waits, cross, three, end }
 
