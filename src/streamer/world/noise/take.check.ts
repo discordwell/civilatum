@@ -54,11 +54,12 @@ function tell(s: State, i: number): void {
 }
 let island: World | null = null
 const isle = (): World => (island ??= buildNow(MAPS.island!))
-interface Trip { from?: string; sec: number; seed?: number; hats?: string[]; night?: number; keys?: (w: World, s: State) => Input; each?: (s: State, w: World, i: number) => void }
-function trip(o: Out, { from, sec, seed = 5, hats = [], night, keys = player(seed), each }: Trip): Told {
+interface Trip { /** Seconds that go by before anybody listens. */ skip?: number; from?: string; sec: number; seed?: number; hats?: string[]; night?: number; keys?: (w: World, s: State) => Input; each?: (s: State, w: World, i: number) => void }
+function trip(o: Out, { skip = 0, from, sec, seed = 5, hats = [], night, keys = player(seed), each }: Trip): Told {
   const w = isle()
   const s = create(w, { ride: 'wheel', seed, found: hats, ...(from ? { at: w.spots[from]! } : null) })
   if (night) s.night = night
+  for (let i = 0; i < skip * 60; i++) step(w, s, keys(w, s))
   return run(o, w, s, 0.05, (i) => {
     if (i / 60 > sec) return null
     each?.(s, w, i)
@@ -110,7 +111,8 @@ const TAKES: readonly Take[] = [
   { name: 'night', sec: 60, draw: (o) => trip(o, { from: FROM.trail, sec: 58, night: 1 }) },
   { name: 'storm', sec: 60, draw: (o) => played(o, 'lastExit', 58) },
   { name: 'drop', sec: 12, draw: (o) => trip(o, { sec: 11, keys: () => ({ drive: 1 }), each: (s, w, i) => void (i === 6 && fallOnto(s, w.spots['rally.land']!, 3)) }) },
-  { name: 'long', sec: 1200, draw: (o) => trip(o, { from: FROM.ring, sec: 1198, seed: 11, hats: ['box', 'duck', 'teapot'] }) },
+  // Twenty minutes of one ride of the autopilot, two at a time: whatever sticks or rings on is still there in the two seconds after each.
+  ...Array.from({ length: 10 }, (_, k): Take => ({ name: `long.${k}`, sec: 122, draw: (o) => trip(o, { from: FROM.ring, skip: 120 * k, sec: 119.9, seed: 11, hats: ['box', 'duck', 'teapot'], keys: pilot() }) })),
   ...Object.keys(GAMES).map((id): Take => ({ name: `game.${id}`, sec: 47, draw: (o) => played(o, id, 45) })),
   ...FLOOR_IDS.map((f): Take => ({ name: `floor.${f}`, sec: 6, draw: (o) => scene(o, 'wheel', (t) => (t < 5.6 ? { v: 3 + 1.4 * t, lean: 0, floor: f } : null), { band: 'none' }) })),
   ...FLOOR_IDS.map((f): Take => ({ name: `under.${f}`, sec: 16, draw: (o) => scene(o, 'wheel', (t) => (t < 15 ? { v: 7.6, lean: 0, floor: f } : null), {}) })),

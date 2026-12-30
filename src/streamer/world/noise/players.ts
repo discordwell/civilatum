@@ -51,15 +51,6 @@ function blown(sec: number, hz: number, bright: (t: number) => number, cents: (t
 const bow = (from: number, sec: number) => (t: number) => from * Math.exp((-4 * t) / sec)
 
 const NOTE = {
-  /** The crank organ: a stopped pipe, a thinner one a hair beside it, and the breath before the tone. */
-  pipe: (hz, dice) => {
-    const w = stack(0.95, hz, [[1, 1], [2, 0.06], [3, 0.3], [5, 0.1], [2.004, 0.34], [1.0045, 0.5], [4.01, 0.16], [6.02, 0.06]])
-    const chiff = shape(pass(hiss(0.06, dice), 'band', hz * 3, 4), (t) => Math.min(1, t * 400) * Math.exp(-t * 70))
-    return add(shape(w, env(0.014, 0.82, 0.11)), chiff, 0, 2.2)
-  },
-  bell: (hz, dice) => add(shape(stack(1.1, hz, [[1, 1], [2.76, 0.42], [5.4, 0.16]]), (t) => Math.min(1, t * 1500) * Math.exp(-t * 5.5)), ring(push(0.25, dice), [[hz * 5.4, 0.12, 0.4], [hz * 8.9, 0.05, 0.3]], 0.1), 0, 0.6),
-  /** What the climb has. */
-  box: (hz) => shape(stack(1, hz, [[1, 1], [2, 0.24], [3.98, 0.32], [6.3, 0.1]]), (t) => Math.min(1, t * 900) * (0.75 * Math.exp(-t * 5) + 0.25 * Math.exp(-t * 22))),
   banjo: (hz, dice) => {
     const s = pluck(hz, 0.55, dice, { t: 0.7, at: 0.09, hard: 0.95, dull: 0.32, sharp: 14 })
     return add(s, ring(s, [[320, 0.03, 0.05], [760, 0.025, 0.05], [1450, 0.02, 0.03]]), 0, 1)
@@ -100,10 +91,6 @@ const NOTE = {
   bass: van.upright,
   /** The same, with a pick, and in a hurry. */
   low: (hz, dice) => shape(drive(pass(pluck(hz, 0.42, dice, { t: 0.8, at: 0.12, hard: 0.7, dull: 0.5, sharp: 20 }), 'low', 1500), 1.4), env(0.002, 0.26, 0.15)),
-  /** The organ's own lowest pipe. */
-  drone: (hz, dice) => shape(add(stack(0.55, hz, [[1, 1], [2, 0.4], [3, 0.34], [5, 0.12]]), pass(hiss(0.55, dice), 'band', hz * 3, 3), 0, 0.12), env(0.02, 0.3, 0.2)),
-  /** Nothing at all: what one puts there until somebody has made it. */
-  test: (hz) => shape(stack(0.5, hz, [[1, 1]]), env(0.004, 0.4, 0.08)),
   /** One key down the whole time in the air. */
   whistle: (hz) => stack(1, Math.round(hz), [[1, 1], [2, 0.12]], (t) => 28 * Math.sin(TAU * 6 * t)),
   // ---- the band on the island (instruments.ts)
@@ -115,12 +102,12 @@ export const PLAYER_IDS = Object.keys(NOTE) as PlayerId[]
 
 /** How loud a note of each is to an ear when it is played at 1. */
 const LOUD: Record<PlayerId, number> = {
-  pipe: -31, bell: -34, box: -32, banjo: -33, harmonica: -33, pan: -32, surf: -32, tuba: -30, trumpet: -31, cracked: -31, tired: -34, kazoo: -33, vibes: -34, strings: -38,
-  bass: -32, low: -31, drone: -33, test: -36, whistle: -38,
+  banjo: -33, harmonica: -33, pan: -32, surf: -32, tuba: -30, trumpet: -31, cracked: -31, tired: -34, kazoo: -33, vibes: -34, strings: -38,
+  bass: -32, low: -31, whistle: -38,
   nylon: -31, upright: -29, pizz: -33, marimba: -30, glock: -36, celesta: -34, clarinet: -32, whistler: -34, pipes: -32, accordion: -33, trombone: -32, bows: -35, hum: -34,
 }
 /** Every how many half tones one is made: the others are stretched. */
-const EACH: Partial<Record<PlayerId, number>> = { strings: 3, whistle: 12, trumpet: 2, harmonica: 2, kazoo: 2, tired: 3, cracked: 3, vibes: 3, box: 2, bell: 3, test: 12, nylon: 2, upright: 2, pizz: 3, marimba: 2, glock: 3, celesta: 3, clarinet: 2, whistler: 3, pipes: 2, accordion: 2, trombone: 2, tuba: 2, bows: 4, hum: 3 }
+const EACH: Partial<Record<PlayerId, number>> = { strings: 3, whistle: 12, trumpet: 2, harmonica: 2, kazoo: 2, tired: 3, cracked: 3, vibes: 3, nylon: 2, upright: 2, pizz: 3, marimba: 2, glock: 3, celesta: 3, clarinet: 2, whistler: 3, pipes: 2, accordion: 2, trombone: 2, tuba: 2, bows: 4, hum: 3 }
 
 export interface Note { w: Wave; rate: number }
 export function note(who: PlayerId, m: number, take = 0): Note {
@@ -171,7 +158,6 @@ const SKINS = {
   drum: (dice) => ring(push(6, dice), [[62, 0.34, 1], [98, 0.24, 0.6], [171, 0.12, 0.3], [260, 0.06, 0.12]], 0.4),
   cymbal: (dice) => KIT.crash(dice),
   hat: (dice) => KIT.chick(dice, 0.4),
-  tick: (dice) => ring(push(0.3, dice), [[2900, 0.03, 0.5], [4700, 0.02, 0.4]], 0.04),
   brush: (dice) => shape(pass(hiss(0.16, dice), 'band', 3300, 0.6), (t) => Math.min(1, t * 60) * Math.exp(-t * 26)),
   clap: (dice) => KIT.hands(dice, 0.6),
   /** The rhythm key of a cheap keyboard: a box that says boom, a box that says tss, and two that say tock. */
@@ -183,7 +169,7 @@ const SKINS = {
 } satisfies Record<string, (dice: () => number) => Wave>
 export type Skin = keyof typeof SKINS
 export const SKIN_IDS = Object.keys(SKINS) as Skin[]
-const SKIN_LOUD: Partial<Record<Skin, number>> = { hat: -46, tick: -46, tss: -46, tock: -42, brush: -42, cymbal: -36, zing: -36, gasp: -38, pant: -42, roll: -38, boom: -38, clap: -37 }
+const SKIN_LOUD: Partial<Record<Skin, number>> = { hat: -46, tss: -46, tock: -42, brush: -42, cymbal: -36, zing: -36, gasp: -38, pant: -42, roll: -38, boom: -38, clap: -37 }
 export function skin(id: Skin, take = 0): Wave {
   const n = ((take % 4) + 4) % 4
   return kept(`skin.${id}.${n}`, () => ends(trimmed(level(SKINS[id](rng(SKIN_IDS.indexOf(id) * 7 + n)), SKIN_LOUD[id] ?? -35, 0.5)), 0.0004, 0.008))

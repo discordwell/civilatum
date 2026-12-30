@@ -35,7 +35,7 @@ const FRONT: Partial<Record<PlayerId, readonly [gain: number, pan: number]>> = {
   pipes: [0.95, -0.1], whistler: [0.9, 0.12], clarinet: [1.05, -0.15], nylon: [1.15, 0.16], marimba: [1.25, 0.2], accordion: [1, -0.2], kazoo: [0.8, -0.2], celesta: [1.1, 0.2], harmonica: [1, -0.25], banjo: [1.1, 0.25],
   pizz: [1.2, 0.1], trumpet: [0.8, 0.2], pan: [1.1, 0.2], surf: [0.8, 0.22], vibes: [1.15, -0.2],
 }
-const plucks = (id: PlayerId): boolean => ['nylon', 'marimba', 'celesta', 'glock', 'banjo', 'pan', 'vibes', 'pizz', 'box', 'bell'].includes(id)
+const plucks = (id: PlayerId): boolean => ['nylon', 'marimba', 'celesta', 'glock', 'banjo', 'pan', 'vibes', 'pizz'].includes(id)
 /** Swing: where the second half of a beat begins. */
 const SWING: Record<Feel, number> = { road: 0.575, plate: 0.55, trail: 0.63, rally: 0.53, coast: 0.51, flips: 0.52, exit: 0.6 }
 
