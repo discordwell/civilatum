@@ -11,8 +11,8 @@ export interface Rules extends Big { film?: film.Film | null }
 
 /** The eye he had in the last picture, and how much wider than high that was: whoever takes him over does so from there. */
 const eyes = new WeakMap<State, { own: Eye; shape: number }>()
-/** Before there is a picture. */
-export const shapeOf = (): number => innerWidth / Math.max(1, innerHeight)
+/** Before there is a picture; in Node there is no window. */
+export const shapeOf = (): number => (globalThis.innerWidth ?? 16) / Math.max(1, globalThis.innerHeight ?? 9)
 const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 
 function wake(r: Rules, s: State): void {

@@ -4,15 +4,15 @@ import { buildWorld } from '../world/land/build'
 import { Breaks } from '../world/breaks'
 import { TrashFoot } from '../world/isle/Trash'
 import { PRESS } from '../world/isle/trashkeys'
-import { create, eyeOf, step } from '../world/ride'
-import type { Input, State, World } from '../world/types'
+import { eyeOf } from '../world/ride'
+import type { State, World } from '../world/types'
 import { WorldView } from '../world/view'
 import { pauseFoot } from './PauseFoot'
 import { clip, fetchClip, type Tape } from './clip'
-import { start } from './film'
-import { cheese, shapeOf, type Rules } from './game'
+import { cheese } from './game'
 import { handsOn } from './hands'
 import { Buttons, Hints } from './Hints'
+import { begun, rulesOf, tick } from './run'
 import { keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
 import './page.css'
@@ -48,20 +48,6 @@ const islandOf = (level: number): Promise<World> => {
   const same = cheese.maps!(level).id === cheese.maps!(island.level).id
   island = { level, w: same ? island.w : built(level) }
   return island.w
-}
-
-const rulesOf = (s: State): Rules => s.game as Rules
-function begun(w: World, level: number, from?: State): State {
-  const s = create(w, { seed: 2 + 2 * level, ride: 'wheel', at: from?.safe ?? start(w, shapeOf()), found: from?.found })
-  s.game = cheese.begin(s, w, level, from && {})
-  s.lit = true
-  return s
-}
-function tick(w: World, s: State, i: Input): void {
-  const r = rulesOf(s)
-  const keys = cheese.input!(r, s, w, i)
-  if (!cheese.holds!(r, s)) step(w, s, keys)
-  cheese.step(r, s, w, keys)
 }
 
 export function Cheese() {
