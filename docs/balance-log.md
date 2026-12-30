@@ -86,6 +86,25 @@ all is reported, a fix takes seconds, and features pass on the way up. By hand t
 Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
 
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+## 2026-12-30, the way up a third time: tyres, canvases and the ramp want an answer too
+
+- **What** (`world/places/heap/way/`): a tyre leans on him for 0.7 s as it rolls by (`T.presses` 0.6 in `tyres.ts`). The four canvases hang crooked, 11 degrees to one side and then to the other: each throws him over to that
+  side (`kick` 4.6), the other key brings him back a little past upright and no farther, and whoever comes down more than 0.9 over is thrown off. On the ramp the wind pushes twice as hard (0.52 -> 1), for 0.85 s, from one side
+  and then from the other. The storm sneezes a little softer (4.5 -> 4.2, 2.6 -> 2.4). The beetle's ball leaves him where he was wherever the road is gone.
+- **Why**: a check of it: with paws off the keys 24 of 24 got through each of these three, on the canvases even head down. And in 15 of 160 climbs the ball took back an act he had done.
+- **Expect**: nobody gets through any act without a key. Whoever answers has a save on every canvas and hardly ever falls there; it was the wheel's own balance that had thrown slow hands off them before, by answering too much.
+- **Measured** (`way.check.ts`, 24 seeds, foot to ring; falls off an edge):
+
+  | | the beta | 1.0 |
+  |---|---|---|
+  | average hands | 48 s (42 to 58), 0.3 | 49 s (42 to 62), 0.4 |
+  | slow hands | 89 s (57 to 121), 5.1: plate 0.9, planks 0.7, tyres 0.1, gusts 0.3, canvases 0.1, storm 2.0, ramp 1.0 | 98 s (76 to 130), 6.3: plate 1.3, storm 2.0, ramp 1.3 |
+  | slow hands that look away | 148 s, 11.2; 1 of them not in 4 minutes | 174 s, 13.6; 4 not |
+  | paws off right after a touch of the keys | 0 of 24 through each act | 0 of 24 |
+  | rolled flat by the ball and then thrown off as well (40 climbs each) | 0 | 0 |
+
+- **What happened**:
+
 ## 2026-12-29, the way up again: the storm sneezes, the plate throws, and 1.0 is harder than the beta
 
 - **What** (`world/places/heap/way/`): the storm's ice holds a tenth of what a dry road does (0.35), and 0.95 s after it has begun to swell it sneezes him aside at 5.4 m/s, in 1.0 no harder than in the beta; it swells
