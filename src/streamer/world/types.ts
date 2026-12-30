@@ -658,8 +658,9 @@ export interface Loose {
   quiet: number
   /** Somebody carries it, or it flies by his hand: nothing touches it, and it stays where he puts it. By places/plate. */
   held?: boolean
-  /** Times as large as its kind, to look at. Left out, 1. */
+  /** Times as large as its kind, to look at, left out 1; and what multiplies its colours. */
   size?: number
+  tint?: RGB
 }
 /** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
 export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }

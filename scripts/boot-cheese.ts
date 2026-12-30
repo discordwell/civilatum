@@ -71,19 +71,19 @@ ${oval(48, -142, 19, 14, '#0b0a12')}${oval(42, -147, 7, 3.4, '#c9d3e2')}
 
 // ---- where: what lies behind him in the first picture, as far out of focus as it is there. 1080 high; x 960 is the middle of any window, however wide
 
-const tree = (x: number, y: number, r: number, gold = false): string => `<path d="M${x - r * 0.12} ${y + r}h${r * 0.24}v${r * 0.8}h${-r * 0.24}z" fill="#c4561f"/>` + oval(x + r * 0.16, y + r * 0.56, r * 0.86, r * 0.66, '#3c8c2c') + oval(x - r * 0.08, y - r * 0.2, r * 0.82, r * 0.76, gold ? '#dda625' : '#97b42c')
+const tree = (x: number, y: number, r: number, gold = false): string => `<path d="M${x - r * 0.12} ${y + r}h${r * 0.24}v${r * 0.8}h${-r * 0.24}z" fill="#c4561f"/>` + oval(x + r * 0.16, y + r * 0.56, r * 0.86, r * 0.66, '#3f7d33') + oval(x - r * 0.08, y - r * 0.2, r * 0.82, r * 0.76, gold ? '#f7c62c' : '#c3cc40')
 const cloud = (list: readonly (readonly [x: number, y: number, a: number, b: number])[], light: string, dark: string): string => list.map(([x, y, a, b]) => oval(x + 8, y + b * 0.28, a, b * 0.9, dark) + oval(x, y, a * 0.94, b * 0.86, light)).join('')
 const place = `<svg class="place" viewBox="-340 0 2600 1080" preserveAspectRatio="xMidYMax slice"><defs>
-${down('sky', [0, '#3a86cb'], [0.45, '#86bce6'], [0.85, '#cfe4ea'], [1, '#ece9c4'])}
-${down('road', [0, '#827c86'], [0.13, '#6a6673'], [0.17, '#34364f'], [1, '#22243a'])}${down('bank', [0, '#a5c93a'], [0.45, '#6d9d2b'], [1, '#3a6415'])}
+${down('sky', [0, '#6496d8'], [0.3, '#a3b6dc'], [0.62, '#c4c6d6'], [0.86, '#ecdcc8'], [1, '#f3e0b4'])}
+${down('road', [0, '#4d425e'], [0.25, '#6e5a6b'], [1, '#735a66'])}${down('bank', [0, '#a9ad36'], [0.4, '#7f8a2c'], [1, '#6f7a26'])}
 <filter id="far" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="14"/></filter><filter id="near" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="5"/></filter></defs>
 <path d="M-340 0H2260V660H-340Z" fill="url(#sky)"/>
-<g filter="url(#far)">${oval(1240, 150, 420, 60, '#a5cbea', 'transform="rotate(-9 1240 150)"')}${oval(1900, 120, 500, 80, '#b4d3ec', 'transform="rotate(-6 1900 120)"')}
-${cloud([[190, 90, 210, 130], [330, 210, 130, 80], [-160, 120, 240, 150]], '#d9dfea', '#b9c2d6')}${cloud([[850, 260, 120, 90], [740, 340, 130, 70], [930, 350, 110, 60], [800, 430, 190, 50]], '#f3f2ee', '#d3dbe4')}
-<path d="M-340 560Q300 520 900 575T2260 500V700H-340Z" fill="#c3c651"/><path d="M60 466h290v150h-290z" fill="#d98d52"/>
+<g filter="url(#far)">${oval(1240, 150, 420, 60, '#c9c9de', 'transform="rotate(-9 1240 150)"')}${oval(1900, 120, 500, 80, '#cfcbdc', 'transform="rotate(-6 1900 120)"')}
+${cloud([[190, 90, 210, 130], [330, 210, 130, 80], [-160, 120, 240, 150]], '#e6d5d2', '#cfc3cd')}${cloud([[850, 260, 120, 90], [740, 340, 130, 70], [930, 350, 110, 60], [800, 430, 190, 50]], '#fdebdc', '#ecd9d3')}
+<path d="M-340 560Q300 520 900 575T2260 500V700H-340Z" fill="#d8b84a"/><path d="M60 466h290v150h-290z" fill="#f8a556"/>
 ${tree(556, 400, 118, true)}${tree(1120, 520, 46)}${tree(1474, 420, 62, true)}${tree(1660, 440, 108)}${tree(1800, 480, 60, true)}${tree(2020, 420, 120)}${tree(-120, 420, 130)}</g>
 <path d="M-340 700L700 632H1080L2260 780V1080H-340Z" fill="url(#road)"/>
-<g filter="url(#near)"><path d="M1090 850L1500 800 2300 770V1100H1500L1330 980Z" fill="#746e79"/><path d="M1290 780L1820 1100H1560L1180 830Z" fill="#2c2e47"/>
+<g filter="url(#near)"><path d="M1060 690L300 1010 300 1100H500L1090 740Z" fill="#453f62"/>
 <path d="M-360 660Q200 600 780 632 560 680 360 742T-360 880Z" fill="url(#bank)"/><path d="M1066 634Q1450 600 2300 520V760Q1600 830 1330 826 1150 780 1066 634Z" fill="url(#bank)"/></g></svg>`
 
 const file = fileURLToPath(new URL('../cheese.html', import.meta.url))

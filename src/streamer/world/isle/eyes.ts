@@ -25,6 +25,8 @@ function apart(eye: Eye, far: number): Eye {
 
 /** What he takes up in the pause, in metres: his cheese and the sign beside him; from the ground to over the sign; and how far to the right of him its middle is. */
 const TAKES = { wide: 4.1, tall: 5, right: 0.7 }
+/** From the ground to over his helmet: where not all of him fits, one sees his face and not the foot of his cheese. */
+const CROWN = 4.5
 /** The picture is at least so many metres high there, so that he does not fill it; and of its height the eye is so far away, for from nearer whatever
  * stands at the edge of it is drawn out. */
 const HIGH = 9.4, FAR = 1.4
@@ -39,7 +41,7 @@ function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room,
   // At the edge he takes up more room than in the middle.
   const high = Math.min(Math.max(wants, ((TAKES.wide + Math.abs(leans)) * (1 + (beside * shape * (wants / l)) ** 2)) / (room.w * shape)), l * 1.3)
   const right0 = (room.bare ? 0 : TAKES.right) + leans / 2
-  const mid: V3 = [him[0] - z * right0, him[1] + Math.min(tall, high * room.h) / 2, him[2] + x * right0]
+  const mid: V3 = [him[0] - z * right0, him[1] + Math.max(Math.min(tall, high * room.h) / 2, CROWN - (high * room.h) / 2), him[2] + x * right0]
   // How far beside the middle of the picture and above it, a metre before the eye.
   const [right, up] = [beside * shape * (high / l), (0.5 - room.y - room.h / 2) * (high / l)]
   const far = Math.hypot(mid[0] - o[0], mid[2] - o[2])

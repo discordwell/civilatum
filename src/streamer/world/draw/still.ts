@@ -1,6 +1,6 @@
 // What stands still: blocks of the map, each uploaded once, and the copies of props, of which only a short list of who
 // is in the picture goes to the graphics card each frame.
-import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
 import { room, ROOM } from '../ride/careye'
 import { STUFF, type Block, type Copies, type Quat, type State, type World } from '../types'
@@ -63,6 +63,7 @@ const ROW = 256
 interface Kind { airy: boolean; leafy: boolean; near: [first: number, n: number]; far: [first: number, n: number]; from: number; n: number; r: number; middle: number; seen: number; plain: number }
 /** Times its size up to which a tree has leaves that stand out from it, and how many coats of them one sees near by. */
 const LEAFY = 26, COATS = 4
+const PLAINLY: RGB = [1, 1, 1]
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -170,10 +171,11 @@ export function copies(gl: GL, list: readonly Copies[]) {
         encircle(kinds[0]!, first + i)
       }
     },
-    /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. */
-    move(i: number, at: ArrayLike<number>) {
+    /** Copy number `i` lies elsewhere now, and is so much darker or of another colour; `sent` when all of them have been said. */
+    move(i: number, at: ArrayLike<number>, tint: RGB = PLAINLY) {
       finish()
       for (let k = 0; k < 12; k++) frames[i * 16 + k] = at[k]!
+      for (let k = 0; k < 3; k++) frames[i * 16 + 12 + k] = tint[k]!
       encircle(kinds.find((k) => i < k.from + k.n)!, i)
     },
     sent(upto = all) {
@@ -277,13 +279,13 @@ export function loose(gl: GL, w: World) {
      */
     follow(s: State, eye: V3) {
       const lies = new Set<number>(), now = new Set<number>()
-      const put = (i: number, at: V3, q: Quat, k: number) => {
+      const put = (i: number, at: V3, q: Quat, k: number, tint?: RGB) => {
         now.add(i)
-        all.move(slot[i]!, small(standing(at, q), k))
+        all.move(slot[i]!, small(standing(at, q), k), tint)
       }
-      for (const { i, at, q, size = 1 } of s.loose) {
+      for (const { i, at, q, size = 1, tint } of s.loose) {
         lies.add(i)
-        put(i, at, q, size * room(eye, s, at, w.loose[i]!.kind.half))
+        put(i, at, q, size * room(eye, s, at, w.loose[i]!.kind.half), tint)
       }
       w.loose.forEach(({ kind, at, q }, i) => {
         if (Math.abs(at[0] - eye[0]) > ROOM || Math.abs(at[2] - eye[2]) > ROOM || lies.has(i)) return

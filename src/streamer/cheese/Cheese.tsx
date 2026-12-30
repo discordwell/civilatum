@@ -47,7 +47,8 @@ export function Cheese() {
   const grown = useCallback(() => {
     const now = is.current
     if (!now?.next) return
-    whole(now.s, now.next, now.level)
+    // Whoever has begun again meanwhile has them already.
+    if (!here(rulesOf(now.s))) whole(now.s, now.next, now.level)
     setOn((is.current = { ...now, w: now.next, next: null }))
   }, [])
   const again = useMemo(() => () => {

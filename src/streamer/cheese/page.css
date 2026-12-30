@@ -57,10 +57,10 @@
 .thumb[data-asks=go]:not([data-on=true]) i { animation: thumb-go 1.5s ease-in-out infinite }
 .thumb[data-asks=lean]:not([data-on=true]) i { animation: thumb-lean 2.4s ease-in-out infinite }
 .thumb-jump[data-asks=jump]:not([data-on=true]) i { animation: thumb-hold 1.7s ease-in infinite }
-/* Lying down he rolls where a left thumb lies: there it shows it beside him. */
+/* Lying down he comes rolling where a left thumb lies: there it shows it beside him. */
 @container (min-aspect-ratio: 1/1) {
-  .cheese .thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]) { left: max(32cqw, var(--l) + 20px) }
-  .cheese[data-left=true] .thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]) { left: auto; right: max(32cqw, var(--r) + 20px) }
+  .cheese .thumb[data-asks=go]:not(.thumb-jump, [data-on=true]) { left: max(32cqw, var(--l) + 20px) }
+  .cheese[data-left=true] .thumb[data-asks=go]:not(.thumb-jump, [data-on=true]) { left: auto; right: max(32cqw, var(--r) + 20px) }
 }
 @keyframes thumb-in { from { opacity: 0; scale: 0.6 } }
 @keyframes thumb-go { 0%, 12%, 100% { transform: none } 45%, 80% { transform: translateY(-38px) } }
@@ -113,8 +113,10 @@
   .cheese .trash-hat[data-top] { scale: 1; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3.5px #ffc93a }
   .cheese .trash-win header:has(span) b { display: none }
   .cheese .trash-win header span { margin: 0 0.4em 0 0; font-size: 0.88em; opacity: 1 }
-  .cheese .trash-item[data-picked] { z-index: 1 }
-  .cheese .trash-him { width: 2.1em; height: 2.1em; z-index: 2 }
+  /* What lies about on the map lies under the tags. */
+  .cheese .trash-item { z-index: 1 }
+  .cheese .trash-item[data-picked] { z-index: 2 }
+  .cheese .trash-him { width: 2.1em; height: 2.1em; z-index: 3 }
 }
 /* A phone on its side: the island on the left, and what one can press in a column beside it. */
 @container (max-height: 460px) and (min-aspect-ratio: 1/1) {
