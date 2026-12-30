@@ -109,9 +109,10 @@ const frame = turned(STORM.at, STORM.yaw)
 
 function awake(s: Sink, st: State): void {
   const me = st.cast.storm as SleeperMe | undefined
+  if (!me) return
   const him = st.fall?.him.at ?? st.ride.at
   // They take turns: when it looks up here, it sleeps down there.
-  const sees = me?.eye ?? 0, blink = Math.max(0, 1 - Math.abs((st.tick % 260) - 6) / 6)
+  const sees = me.eye, blink = Math.max(0, 1 - Math.abs((st.tick % 260) - 6) / 6)
   const open = Math.max(0, 1 - Math.max(sees * 1.6, blink))
   for (const k of [-1, 1]) {
     const f = at(frame, [EYES.x, EYES.y, EYES.z * k], k * -0.2)

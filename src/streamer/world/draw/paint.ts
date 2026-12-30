@@ -176,7 +176,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     ground.bind(set.water, 4)
     ground.flood(cost)
     heaven(set, begin, view)
-    if (screen === k.screen) k.pools.draw(style, begin, view, width, height, s, cost)
+    if (screen === k.screen) k.pools.draw(style, k.cuts.busy(), begin, view, width, height, s, cost)
     if (meadow) for (const part of [null, ...pieces]) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
       begin(p, part?.n)
       const from = part ? k.cuts.carried(view, part) : view

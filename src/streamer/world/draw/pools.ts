@@ -36,7 +36,7 @@ ${AIR}
 in vec3 P;
 in vec2 U;
 uniform sampler2D deep, other;
-uniform vec4 rings[${RINGS}];   // where it began, seconds since, how strong
+uniform vec4 ripples[${RINGS}];   // where it began, seconds since, how strong
 uniform vec2 size;
 uniform vec3 right;
 uniform int whose;
@@ -56,7 +56,7 @@ void main(){
   vec2 lean=((blots(P.xz/4.3+vec2(time*.017,-time*.011)).rg-.5)*.019+(blots(P.zx/1.9-vec2(time*.026,time*.017)).gb-.5)*.007*(1.-smoothstep(4.,22.,far)))*(.3+.7*keyWind.w)*(1.-.5*smoothstep(12.,45.,far));
   float lit_=0.;
   for(int i=0;i<${RINGS};i++){
-    vec4 r=rings[i];
+    vec4 r=ripples[i];
     if(r.w<=0.) continue;
     vec2 d=P.xz-r.xy;
     float l=max(length(d),.05), at_=l-.35-r.z*2.1, k=r.w*exp(-r.z*1.5)*exp(-at_*at_*mix(5.,1.6,min(r.z,1.)))*(1.-smoothstep(.12,.5,px));
@@ -122,7 +122,7 @@ export function cropped(vp: Float32Array, [x0, y0, x1, y1]: readonly number[]): 
 /** `stands`, `lives`: room for what is only down there, that which never changes and that which does. */
 export function pools(gl: GL, stands: Corners, lives: Corners) {
   const picture = target(gl, 'picture')
-  const programs = new Map<Style, Pass>()
+  const programs = new Map<string, Pass>()
   const sink = new Sink()
   let many = 0
   let of: { w: World; it: Pools; whose: number; deep: WebGLTexture; box: readonly [V3, V3] } | null = null
@@ -202,11 +202,12 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
         cost.calls++
       }
     },
-    /** The water itself, over the ground that is there already. */
-    draw(style: Style, begin: (p: Pass) => void, view: View, width: number, height: number, s: State, cost: Counted) {
+    /** The water itself, over the ground that is there already. `cut`: the arrow has something in its hand (cuts.ts). */
+    draw(style: Style, cut: boolean, begin: (p: Pass) => void, view: View, width: number, height: number, s: State, cost: Counted) {
       if (!of || !me.on) return
-      let p = programs.get(style)
-      if (!p) programs.set(style, (p = pass(gl, VERTEX, FRAGMENT, styled(style))))
+      const key = `${style}${cut ? ' cut' : ''}`
+      let p = programs.get(key)
+      if (!p) programs.set(key, (p = pass(gl, VERTEX, FRAGMENT, cut ? [...styled(style), 'CUT'] : styled(style))))
       begin(p)
       const { at: [x, y, z], yaw, long, wide } = of.it
       bindTexture(gl, 9, of.deep)
@@ -220,7 +221,7 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       gl.uniform1i(p.at('whose'), of.whose)
       const rings = of.it.rings?.(s) ?? [], all = new Float32Array(RINGS * 4)
       rings.slice(-RINGS).forEach((r, i) => all.set(r, i * 4))
-      gl.uniform4fv(p.at('rings'), all)
+      gl.uniform4fv(p.at('ripples'), all)
       gl.bindVertexArray(empty)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
