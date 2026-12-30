@@ -76,7 +76,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for, `near` less than 1 draws more of it plain. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void, plain = false) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void) {
     const map = k.map!
     const see = planes(vp)
     const begin = (p: Pass) => {
@@ -93,7 +93,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     for (const c of [map.copies, map.loose]) {
       frames(c.frames())
-      c.draw(set.copy, see, eye, near, cost, Infinity, plain ? 1 : undefined)
+      c.draw(set.copy, see, eye, near, cost)
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, near, cost, frames)
     was(what)
@@ -144,7 +144,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     // What goes thin before him is there in some of a pixel's samples and not in others.
     if (samples && !old) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-    standing('what stands', k, set, view.vp, view.at, 1, true, dress, fine < 2 || old)
+    standing('what stands', k, set, view.vp, view.at, 1, true, dress)
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const { ground } = k.map!
     begin(set.water)
@@ -167,6 +167,19 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       else k.grass.flowers(p, view, cost)
     }
     was('grass and water')
+    if (fine > 1 && !old) {
+      begin(set.copy)
+      const { copies } = k.map!
+      bindTexture(gl, 9, copies.frames())
+      gl.uniform1i(set.copy.at('frames'), 9)
+      gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+      copies.coats(set.copy, true, cost)
+      gl.depthMask(false)
+      copies.coats(set.copy, false, cost)
+      gl.depthMask(true)
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+      was('leaves')
+    }
     // He comes last: then the picture knows where one sees him, and where not.
     const corners = live.n / FLOATS
     if (corners > hero) {
@@ -179,7 +192,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     if (set.motes && fine > 1) {
       begin(set.motes)
+      gl.colorMask(true, true, true, false)
       drawMotes(gl, set.motes, view, cost)
+      gl.colorMask(true, true, true, true)
     }
     was('he')
     screen.settle()
@@ -199,11 +214,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.enable(gl.CULL_FACE)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      gl.colorMask(true, true, true, false)
     }
     k.live.draw(hero, corners)
     cost.triangles += (corners - hero) / 3
     cost.calls++
     if (!ghost) return
+    gl.colorMask(true, true, true, true)
     gl.disable(gl.CULL_FACE)
     gl.disable(gl.BLEND)
     gl.depthFunc(gl.LESS)

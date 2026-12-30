@@ -149,7 +149,9 @@ export function copies(gl: GL, list: readonly Copies[]) {
     loading = null
   }
   const runs: number[] = []
-  const airy: boolean[] = [], coats: number[] = []
+  const airy: boolean[] = []
+  /** Which of the runs have leaves that stand out from them (`coats`). */
+  const leafy: number[] = []
   return {
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
@@ -183,16 +185,17 @@ export function copies(gl: GL, list: readonly Copies[]) {
      * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain and fewer at all, which
      * does for a shadow far away.
      */
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity, coated = COATS) {
+    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity) {
       if (!all) return
       finish()
-      runs.length = airy.length = coats.length = 0
+      runs.length = airy.length = 0
+      if (near === 1) leafy.length = 0
       let n = 0
       for (const k of kinds) {
         const seen = (k.seen || k.r * SEEN) * (near < 1 ? SHADE : 1)
         for (const plain of [false, true]) {
           const first = n
-          let thick = 1
+          let thick = false
           for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
             const j = i * 4, x = round[j]!, y = round[j + 1]!, z = round[j + 2]!, r = round[j + 3]!
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
@@ -200,12 +203,12 @@ export function copies(gl: GL, list: readonly Copies[]) {
             const size = k.r ? r / k.r : 1
             if (far > (k.seen ? seen : seen * size) + r || (far > k.plain * r * near) !== plain || !sees(see, x, y, z, r)) continue
             chosen[n++] = i
-            if (k.leafy && near === 1 && far < r * LEAFY) thick = coated
+            if (k.leafy && near === 1 && far < r * LEAFY) thick = true
           }
           if (n > first) {
             runs.push(...(plain ? k.far : k.near), first, n - first)
             airy.push(k.airy)
-            coats.push(thick)
+            if (thick) leafy.push(airy.length - 1)
           }
         }
       }
@@ -214,13 +217,31 @@ export function copies(gl: GL, list: readonly Copies[]) {
       gl.bindBuffer(gl.ARRAY_BUFFER, list_)
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
-      const thin = p.at('airy'), coat = p.at('coat')
+      const thin = p.at('airy')
+      if (p.at('coat')) gl.uniform1f(p.at('coat'), 0)
       for (let i = 0; i < runs.length; i += 4) {
         if (thin) gl.uniform1f(thin, +airy[i / 4]!)
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
         gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
-        for (let n = 0; n < (coat ? coats[i / 4]! : 1); n++) {
-          if (coat) gl.uniform1f(coat, n)
+        gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
+        cost.triangles += (count / 3) * many
+        cost.calls++
+      }
+    },
+    /**
+     * The leaves of the trees that were drawn last, coat over coat, after everything else. Twice: the `rim` of a crown, which keeps its depth, for there is only sky behind
+     * it; and all that lies on the crown itself, which has the depth of that one, or every gap between two leaves would be a corner and dark.
+     */
+    coats(p: Pass, rim: boolean, cost: Counted) {
+      if (!leafy.length) return
+      gl.bindVertexArray(vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, list_)
+      gl.uniform1f(p.at('airy'), 1)
+      for (let n = 1; n < COATS; n++) {
+        gl.uniform1f(p.at('coat'), rim ? -n : n)
+        for (const k of leafy) {
+          const [first, count, from, many] = [runs[k * 4]!, runs[k * 4 + 1]!, runs[k * 4 + 2]!, runs[k * 4 + 3]!]
+          gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
           gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
           cost.triangles += (count / 3) * many
           cost.calls++

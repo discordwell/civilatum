@@ -235,6 +235,24 @@ void main(){
     if(s.a>.01) c=mix(c,s.rgb/s.a,smoothstep(.6,2.2,k));
   }
   c*=film.x;
+  // A thin line round him in a dark shade of his own colours, and inside it a thread of light: one sees him on anything, however small the picture.
+  if(him.z>0.&&length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*2.6+.06){
+    float stamp=smoothstep(700.,470.,size.y);
+    vec2 pen=vec2(max(1.1,size.y*.00165))*(1.+1.3*stamp)/size;
+    float me=1.-clamp(base.a*3.,0.,1.), most=0., least=1.;
+    vec4 his=vec4(0.);
+    for(int i=0;i<8;i++){
+      float a=float(i)*.7854;
+      vec4 q=texture(layer,uv+vec2(cos(a),sin(a))*pen);
+      float m=1.-clamp(q.a*3.,0.,1.);
+      most=max(most,m); least=min(least,m);
+      his+=vec4(unpacked(q.rgb),1.)*m;
+    }
+    float line=(1.-me)*most;
+    // In a tile the size of a stamp it is cream, as round something cut out of paper: there nothing else is large enough to be seen.
+    if(line>0.) c=mix(c,mix(his.rgb/max(his.a,.01)*film.x*.2+vec3(.012,.006,.004),vec3(.95,.8,.58),stamp),line*.85);
+    c+=(c*.55+vec3(.05,.035,.02))*me*(1.-least)*.8;
+  }
   // Whoever lights a film puts a little more light where one shall look, and a little less elsewhere.
   if(him.z>0.){
     vec2 v=(uv-him.xy)*vec2(size.x/size.y,1.)/him.z;
