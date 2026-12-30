@@ -8,10 +8,13 @@ import { pup } from '../../cast/figures/pup'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Shot, type Site, type State, type World } from '../../types'
+import { calls, offThem, onLine, triumphs } from './line'
+import { hollow } from '../../isle/lines/soft'
 import { filmed, films, glories, glory, GLORY, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
-import { frameOf, inCar, leant, load, MATTRESS, PILES, tilted, TOP, type Pile } from './tower'
+import { meets } from '../../isle/lines/hop'
+import { frameOf, inCar, leant, load, MATTRESS, onTop, PILES, slidAt, SLIDES_HIGH, tilted, TOP, unpacked, type Pile } from './tower'
 
 // The family is still looking for the exit. Their wagon goes round and round past the filling station, the tower on its roof.
 // The dog drives, Mom has the map, the kid waves. Whoever jumps from the canopy lands on the mattress. Whoever stands in their
@@ -66,6 +69,10 @@ export interface FamilyMe {
   /** The tick at which he found the glasses, and from where one looks at that (film.ts). */
   glad: number
   view: number
+  /** For how many ticks they have stood where somebody wants to get off. */
+  stood: number
+  /** The ticks at which a suitcase came loose (tower.ts). */
+  lost: number[]
   /** The tick at which the kid squeaks back; and for how long nobody has been near. */
   echo: number
   alone: number
@@ -81,24 +88,37 @@ const DAD: (typeof TALKS)[number] = ['kid', 'Are we there yet?', 'Ask your fathe
 /** And in the middle of the road he is too. */
 const LOOK: (typeof TALKS)[number] = ['kid', "Look, it's Dad.", "He'll catch up, dear."]
 const FOUND: (typeof TALKS)[number] = ['kid', 'Hi, Dad.', 'Eyes on the road, dear.']
+/** Something has come off the roof. */
+const LOST: (typeof TALKS)[number] = ['kid', 'Was that Dad?', 'Dad has glasses, dear.']
+/** They are right before it, and do not know it either. */
+const TREE_HOUSE: (typeof TALKS)[number] = ['kid', "That's my tree house!", 'They all look like that, dear.']
 
 export const family: Actor<FamilyMe> = {
   id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330, traffic: true,
   begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, ahead: 0, off: 0, offV: 0, held: 0, round: 0, backs: 0, film: null, up: 0,
-    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, view: -1, echo: 0, alone: 0 }),
+    heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, view: -1, stood: 0, lost: [], echo: 0, alone: 0 }),
   step(me, s, w) {
     const t = trackOf(w)
     const i = Math.floor(me.along / t.step) % t.n
-    const ahead = (m: number): number => t.bend[Math.floor((me.along + m) / t.step) % t.n]!
+    const ahead = (m: number): number => t.bend[(Math.floor((me.along + m) / t.step) + t.n) % t.n]!
     // How fast: slow in bends, slower at the pump, which the dog has to look at.
     let want = PACE.road
     for (const m of [0, 3, 6, 9]) want = Math.min(want, Math.max(PACE.bend, Math.sqrt(3.2 / Math.max(0.01, Math.abs(ahead(m))))))
     me.ahead = ahead(9)
     const atPump = me.along > 3 && me.along < 24
     if (atPump) want = Math.min(want, PACE.pump)
+    // Whoever does not touch the ground needs them somewhere (line.ts).
+    const call = calls(me, s, t)
+    if (call) {
+      const most = Math.max(PACE.bend, Math.sqrt((me.on ? 5.2 : 12) / Math.max(0.01, Math.abs(call.want < 0 ? ahead(-6) : me.ahead))))
+      want = clamp(call.want, -most, most)
+    }
+    if (call && call.want < 0 && s.tick % 34 === 0) say(s, 'backs', 1, me.at)
+    me.stood = call?.there && me.on ? me.stood + 1 : call?.what === 'tree' && me.stood > 720 && me.stood < 1000 ? me.stood + 1 : 0
+    if (call?.there && call.what === 'tree' && me.stood === 1) begins(me, s, TREE_HOUSE)
     want = passes(me, s, w, t, want)
     if (s.tick - me.bumped < 50 && me.bumped) want = Math.min(want, 1.2)
-    const more = clamp((want - me.v) * 2.4, -PACE.brakes, PACE.gains)
+    const more = clamp((want - me.v) * 2.4, -PACE.brakes, PACE.gains * (call ? 1.5 : 1))
     const was = me.v
     me.v = want < 0 || me.v < 0 ? me.v + more * DT : Math.max(0, me.v + more * DT)
     me.along = (me.along + me.v * DT + t.long) % t.long
@@ -109,9 +129,9 @@ export const family: Actor<FamilyMe> = {
     const line = t.yaw[j]! + Math.atan2(Math.sin(t.yaw[k]! - t.yaw[j]!), Math.cos(t.yaw[k]! - t.yaw[j]!)) * q
     // Somebody squeaks, the dog looks, and the car goes where the dog looks.
     const looks = me.heard && s.tick - me.heard < 80 ? sideOf(me, s) * 1.5 : 0
-    const most = Math.max(0, me.v) * 0.72
+    const most = Math.max(call ? 1.6 : 0, me.v) * 0.72
     const offWas = me.offV
-    me.offV += (clamp(((me.backs > 0 ? me.off : me.round) + looks - me.off) * 1.9, -most, most) - me.offV) * 0.13
+    me.offV += (clamp(((me.backs > 0 ? me.off : me.round || (call?.off ?? 0)) + looks - me.off) * (call && me.on ? 0.9 : 1.9), -most, most) - me.offV) * 0.13
     me.off += me.offV * DT
     const yaw = line + Math.atan2(me.offV, Math.max(1.6, Math.abs(me.v)))
     me.turn = clamp(Math.atan2(Math.sin(yaw - me.yaw), Math.cos(yaw - me.yaw)) / DT, -2, 2)
@@ -129,6 +149,8 @@ export const family: Actor<FamilyMe> = {
     me.lean += me.leanV * DT
     me.roll += (pull * 0.018 + me.lean * 0.12 - me.roll) * 0.12
     rider(me, s)
+    if (call?.what === 'tree' && me.on && me.v > 3) loses(me, s)
+    else if (me.away > 900 && me.lost?.length) me.lost = []
     chatter(me, s, w)
   },
   // On top of it he sees out over it, but not through what is piled up there; and that goes along with him.
@@ -164,6 +186,19 @@ export const family: Actor<FamilyMe> = {
   },
 }
 
+/** While they drive with him one suitcase after the other slides over the mattress: he hops, or it trips him up. */
+const LOOSE = [120, 330]
+function loses(me: FamilyMe, s: State): void {
+  const lost = me.lost ??= []
+  if (lost.length < LOOSE.length && me.on >= LOOSE[lost.length]!) {
+    lost.push(s.tick)
+    say(s, 'clunk', 1, me.at)
+    if (lost.length === 1 && !s.found.includes('dad')) begins(me, s, LOST)
+  }
+  const k = lost.length - 1, t = s.tick - (lost[k] ?? -1e6), now = slidAt(k, t), was = slidAt(k, t - 1), [x, y, z] = onTop(frameOf(me), s.ride.at)
+  if (now && was && was.at[0] > x + 0.6 && now.at[0] <= x + 0.6 && Math.abs(z - now.at[2]) < 1.2 && y > MATTRESS.top - 0.6) meets(s, me.at[1] + MATTRESS.top + SLIDES_HIGH, goesAt(me, s.ride.at))
+}
+
 function chatter(me: FamilyMe, s: State, w: World) {
   if (me.echo && s.tick >= me.echo) {
     me.echo = 0
@@ -195,7 +230,7 @@ function chatter(me: FamilyMe, s: State, w: World) {
   }
   if (me.held === 24) return begins(me, s, LOOK)
   if (me.due) return answers(me, s)
-  if (near >= 24 || me.held || me.film || s.tick % 30 || says(me.mom, s) || says(me.kid, s) || s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) < 540) return
+  if (near >= 24 || me.held || me.film || onLine(s) || s.tick % 30 || says(me.mom, s) || says(me.kid, s) || s.tick - Math.max(me.mom?.tick ?? -1e6, me.kid?.tick ?? -1e6) < 540) return
   begins(me, s, s.hats.includes('dad') && me.talk % 2 === 0 ? DAD : TALKS[me.talk % TALKS.length]!)
   me.talk++
 }
@@ -259,8 +294,9 @@ function passes(me: FamilyMe, s: State, w: World, t: Track, want: number): numbe
   return clamp(his + (Math.min(x, ahead) - WAY.stops) * 1.1, 0, want)
 }
 function rider(me: FamilyMe, s: State): void {
+  unpacked(me, s)
   const [x, y, z] = inCar(me, s.ride.at)
-  const on = !s.fall && y > 5.5 && y < 14 && Math.abs(x) < 5 && Math.abs(z) < 3.4 && s.ride.air < 60
+  const on = !s.fall && y > 5.5 && y < 14 && Math.abs(x) < 5 && Math.abs(z) < 3.4 && s.ride.air < 60 && !offThem(s)
   if (on) {
     if (!me.on) {
       if (me.away < 7200) me.mom = tell('mom', me.mom, s, me.at, 'There you are. Left.', true)
@@ -268,30 +304,49 @@ function rider(me: FamilyMe, s: State): void {
     }
     me.on++
     me.away = 0
+    // When he hops it stays under him, round a bend too.
+    if (s.ride.air && s.ride.kind === 'wheel' && onLine(s)) s.ride.carried = goesAt(me, s.ride.at)
+    // It takes the run out of whoever comes onto it, and he lies in it as in a boat; the deeper while they drive.
+    const drives = me.v > 0.8 && onLine(s), f = frameOf(me), [bx, by, bz] = onTop(f, s.ride.at)
+    if ((s.ride.air === 0 ? Math.abs(by - MATTRESS.top) < 0.6 : drives) && Math.abs(bx - MATTRESS.x) < 3.1 && Math.abs(bz - MATTRESS.z) < 2.3) {
+      if (me.on < 30 && Math.abs(s.ride.v) > 1.2) s.ride.v *= 0.86
+      hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), me.v > 0.8 && !s.input.jump ? 2.2 : 0.9, drives)
+    }
     // Up here one falls off an edge, not over on the spot: that it sways is enough.
     if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
   } else {
     me.on = s.ride.air && me.on ? me.on : 0
     me.away++
   }
+  // Whoever comes flying over to them on the line comes down on it, and not beside it.
+  if (!on && !s.fall && s.ride.air && onLine(s) && me.v < 0.5 && y > MATTRESS.top - 0.5 && Math.abs(x - MATTRESS.x) < 4.2 && Math.abs(z - MATTRESS.z) < 3) {
+    const f = frameOf(me)
+    hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), 0.8)
+  }
   glory(me, s)
 }
 
+/** How fast a point of it goes, east and south: more on the outside of a bend, so that whoever stands on the last of them is not left behind. */
+const goesAt = (me: FamilyMe, o: V3): [number, number] => {
+  const [vx, , vz] = speedOf(me)
+  return [vx + me.turn * (o[2] - me.at[2]), vz - me.turn * (o[0] - me.at[0])]
+}
 function bodies(me: FamilyMe): Body[] {
   const f = frameOf(me)
-  // Each of them goes as fast as it is far from the middle of a bend: whoever stands on the last one is not left behind.
-  const [vx, , vz] = speedOf(me)
-  const goes = (o: V3): V3 => [vx + me.turn * (o[2] - me.at[2]), 0, vz - me.turn * (o[0] - me.at[0])]
+  const goes = (o: V3): V3 => {
+    const [x, z] = goesAt(me, o)
+    return [x, 0, z]
+  }
   const body = (f: Frame, half: V3, floor: Body['floor'], bounce?: number): Body => ({ shape: 'box', f, half, floor, v: goes(f.o), turn: me.turn, ...(bounce === undefined ? null : { bounce }) })
-  const pile = (p: Pile): Body => {
-    const high = p.top - p.from
-    const g = leant(f, me, p.x, p.top, p.z)
+  const pile = (p: Pile, low = 0): Body => {
+    const high = p.top - low - p.from
+    const g = leant(f, me, p.x, p.top - low, p.z)
     return body({ ...g, o: atIn(g, [0, -high / 2, 0]) }, [p.half[0], high / 2, p.half[1]], 'wood')
   }
   return [
     pile(TOP),
     body(tilted(f, [MATTRESS.x, MATTRESS.top - 0.51, MATTRESS.z], 0, me.lean * 0.35), [2.15, 0.51, 1.45], 'cloth', 0),
-    pile(PILES[0]!), pile(PILES[1]!),
+    pile(PILES[0]!, me.lost?.length > 1 ? 0.73 : 0), pile(PILES[1]!),
     body(at(f, [0, 0.98, 0]), [3.95, 0.62, 1.78], 'metal'),
     // The roof, and the side of the cabin that is not open.
     body(at(f, [-1, 5.95, -0.45]), [3, 0.28, 1.46], 'metal'),
@@ -320,7 +375,9 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   stamp(s, made('steering', steering), seat)
   const pumpAt = me.along > 3 && me.along < 26
   const toHim = Math.atan2(-p[2], p[0])
-  const look = st.tick - me.heard < 80 && me.heard ? Math.max(-1.7, Math.min(1.7, toHim)) : pumpAt ? -1.35 : -0.1 + 0.2 * Math.sin(t * 0.9)
+  // He is up there: all of them look up at him, and the kid claps.
+  const won = triumphs(st)
+  const look = won || (st.tick - me.heard < 80 && me.heard) ? Math.max(-1.7, Math.min(1.7, toHim)) : pumpAt ? -1.35 : -0.1 + 0.2 * Math.sin(t * 0.9)
   const nose = at(seat, [0.1, 1.4 + 0.03 * Math.sin(t * 6), 0], look, 0.05 * Math.sin(t * 2.2)), sees = lives(st, me, 3), [left, up] = bearing(nose, sees.him!), eyes = near < 30 && Math.abs(left) < 1.9
   const paw = (k: number) => { const from: V3 = [0.21, 0.66, 0.36 * k], to: V3 = [1.02, 0.72 - me.turn * 0.12 * k, 0.423 * k], way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]] as const; return { f: at(seat, from, Math.atan2(-way[2], way[0]), 0, Math.atan2(way[1], Math.hypot(way[0], way[2]))), long: Math.hypot(...way) } }
   // His eyes go to whoever is about; his head has to stay on the road.
@@ -329,10 +386,10 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   const m = at(f, [0.95, 1.83, 0.62])
   // Mom behind her map. Now and then she turns it round.
   const flip = (st.tick % 900) < 40 ? ((st.tick % 900) / 40) * Math.PI : Math.floor(st.tick / 900) % 2 ? Math.PI : 0
-  mom(s, m, { sit: 1, look: me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: says(me.mom, st) || shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: 0.42, live: lives(st, me, 1) })
+  mom(s, m, { sit: 1, look: won ? clamp(toHim, -1.3, 1.3) : me.on ? 0.1 : 0.25 * Math.sin(t * 0.5), talk: says(me.mom, st) || shout > 0.3 ? 0.5 + 0.5 * Math.sin(t * 21) : 0, lean: me.roll * -0.8, out: out > 0 ? out * 0.9 : 0, point: 0.75, wave: won ? 0.75 + 0.25 * Math.sin(t * 11) : 0.42, live: lives(st, me, 1) })
   map(s, at(m, [0.86, 0.98, 0.02], 0, 0, 0.12 + 0.05 * Math.sin(t * 7)), flip)
   // The kid waves at everybody.
-  const claps = me.glad > 0 && st.tick - me.glad < GLORY
+  const claps = won || (me.glad > 0 && st.tick - me.glad < GLORY)
   const wave = near < 45 ? 0.75 + 0.25 * Math.sin(t * (claps ? 24 : 13)) : 0.2
   const k = at(f, [-0.95, 1.83, 0.86])
   kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, point: claps ? 0.75 - 0.25 * Math.sin(t * 24) : 0, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: says(me.kid, st) || shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.3 : 0,

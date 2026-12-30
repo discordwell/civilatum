@@ -144,7 +144,7 @@ export interface Place {
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {
   /** Who plays. Left out, the style of the game says it; near a place the organ gets that place's instrument by itself. */
-  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'none'
+  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'line' | 'none'
   /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
   hush?: boolean
   /** Inside something, or under water. */
@@ -157,6 +157,8 @@ export interface Sounds {
   lost?: number
   /** What his mouth does, in the game in which it does everything (games/carGame/mouth.ts): the word one hears is the word one sees. */
   mouth?: { kind: string; tick: number; till: number; loud: number; many: number; gear?: number } | null
+  /** `band: 'line'`: so many of its bars and voices, and when the newest came, the plug was pulled, the last chord was played (ticks, 0 for not). isle/lines */
+  line?: { voice: 'exit' | 'trail'; got: number; of: number; came: number; off: number; won: number; seed: number }
   /** Others who drive: the two nearest are heard. */
   motors?: readonly { id: string; motor: 'racer' | 'stunt' | 'family'; at: V3; v: number }[]
 }

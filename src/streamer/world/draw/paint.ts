@@ -218,6 +218,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
       he(k, set, begin, s, view, height, hero, corners, 0)
       if (!old) he(k, set, begin, s, view, height, hero, corners, GHOST)
+      gl.stencilFunc(gl.EQUAL, 0, 1)
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP)
+      k.skin.pale(set.skin, begin, view, height, cost)
       gl.disable(gl.STENCIL_TEST)
     }
     if (set.motes && fine > 1) {

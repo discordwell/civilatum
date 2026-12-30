@@ -8,6 +8,7 @@ import type { Prop, Site, V3 } from '../../types'
 import { STUFF } from '../../types'
 import { at, tinted } from './bake'
 import { HILL, prairie } from './ground'
+import { BLANKET } from './line'
 import { BRIDGE, low } from './low'
 import { barrel, daisy, gangway, gangwaySolid, haySolid, haystack, plainDaisy } from './river'
 
@@ -81,7 +82,8 @@ export function* scenery(site: Site): Generator<void, void, void> {
     if (site.dice() > crest * crest * 0.9 + 0.03 || !prairie(x, z) || high(x, z) < 2.8 || road(x, z) < 1.4) continue
     if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 4 || Math.hypot(x + 178, z - 91) < 24 || (x > -214 && x < -190 && z > 105 && z < 118)) continue
     const how = { yaw: site.dice() * 6.3, size: 0.8 + site.dice() * 0.6 }
-    if (!mown(x, z, 0.8)) site.put(grass, x, z, how)
+    // Where the four stand with their blanket it is trodden down.
+    if (!mown(x, z, 0.8) && Math.hypot(x - BLANKET.at[0], z - BLANKET.at[2]) > 5) site.put(grass, x, z, how)
     if (++n % 40 === 0) yield
   }
   for (let i = 0; i < 260; i++) {

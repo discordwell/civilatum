@@ -12,6 +12,7 @@ import { engine } from './engines'
 import { thunkOn } from './floors'
 import { hatsOn } from './hats'
 import { honk } from './horn'
+import { line } from './line'
 import { lips } from './lips'
 import { march } from './march'
 import { LEVELS } from './mixer'
@@ -175,7 +176,7 @@ export function ears() {
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
       for (const k of ['ground', 'knock', 'mouth'] as const) it.mx.buses[k].gain.setTargetAtTime(LEVELS[k] * wishes.noises, t, 0.05)
-      it.mx.buses.band.gain.setTargetAtTime(wishes.music * (look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
+      it.mx.buses.band.gain.setTargetAtTime(wishes.music * (look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' && it.band.id !== 'line' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
       it.gain.gain.setTargetAtTime(talk ? ROOM.talkRest : 1, t, talk ? 0.12 : 0.5)
       it.dull.frequency.setTargetAtTime(20000 * 0.03 ** clamp(look.dull ?? 0), t, 0.05)
 
@@ -379,9 +380,11 @@ export function ears() {
     const { mx } = it
     if (it.band.id !== id) {
       cook(id)
+      // Two places on the island have a tune of their own (isle/lines), and it begins at once.
+      if (id === 'organ') cook('line')
       it.band.it?.hush(t)
       const made: Record<BandId, () => Band | null> = {
-        organ: () => combo(mx, s.seed), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => sunk) : null), thunk: () => null, mouth: () => null, none: () => null,
+        organ: () => combo(mx, s.seed), line: () => line(mx), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => sunk) : null), thunk: () => null, mouth: () => null, none: () => null,
       }
       it.band = { id, it: made[id]() }
       wheels.stop()
@@ -402,7 +405,7 @@ export function ears() {
       fell = now
       turned = null
       wheels.stop()
-      if (id === 'organ') return
+      if (id === 'organ' || id === 'line') return
     }
     band.look?.(t, m)
     // Who cranks it: the wheel; the ox, an eighth a step; or a clock.
@@ -451,7 +454,7 @@ export function ears() {
     up = ride.air ? Math.max(0, ride.at[1] - leftAt) : 0
     return {
       speed: Math.abs(ride.v), danger: ride.kind === 'wheel' ? ride.danger : 0, lean: ride.kind === 'wheel' ? ride.lean : clamp((ride.steer * Math.abs(ride.v)) / 14, -1, 1), air, high: up,
-      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, drop: beside(s, w, ride), sung, stood: (stood = Math.abs(ride.v) < 0.5 && !air ? stood + dt : 0),
+      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, tick: s.tick, drop: beside(s, w, ride), sung, stood: (stood = Math.abs(ride.v) < 0.5 && !air ? stood + dt : 0),
     }
   }
 }

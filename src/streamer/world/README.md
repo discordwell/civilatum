@@ -94,6 +94,32 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
+## Do not touch the ground (`isle/lines/`)
+
+A line over things that stand there already, 45 to 90 seconds: on the first piece one instrument begins a tune, each piece is a bar and a voice more, the wheel on the ground pulls the plug, and it goes on from any piece but the last he had.
+`places/exit/line.ts` and `places/trail/line.ts` are two. In a place's `build`, and `withLine({ ... })` round the place, so that one hears it:
+
+```ts
+line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: whereTheyAre, faces: whereOneLooksFrom, pieces: [
+  { rooms: [{ f: standFrame, half: [6, 1, 3] }], rind: () => onTop(standFrame, [[-5, 0], [5, 0]], 0.02), on: () => coneTop },   // a box he stands in: his foot counts
+  { who: 'race', of: (body) => body === 2, rind: (s) => ..., eye: (s, own, shape) => null },                                    // the top of somebody who moves (Actor.body)
+  { rail: { id: 'rally.wire', from: 0, to: 12 } },                                                                              // a part of a rail
+] })
+```
+
+- **Only the land and the water are ground.** What stands on it is not, piece or not: it neither counts nor kills, and the tune plays on wherever he goes up there (the old telephone wires of `exit`). Only whoever sits for 8 seconds on something lower than 3 m and gets nowhere has come off too.
+- **W alone goes along the strip.** Where another way begins beside it lead him to it (`leads` in `exit/line.ts`); where he has to wait for somebody the rest of the strip lies there rolled up and stops him (`roll`, and a body with `gives`).
+- **Where somebody else carries him, something comes his way** every three seconds: `meets(s, high)` (`hop.ts`) when it is where he is. Space, and he is over it; or it trips him up, and nothing is lost. Ropes over the train (`trail/ropes.ts`), suitcases on the car (`loses` in `exit/family.ts`).
+- **`rind`** is where its strip of red rind lies, in the direction in which one goes. The first one's is always there, and it is the only sign; each other one unrolls when he is on the piece before.
+- **`on`**: hands off he turns to this point by himself, so that W alone goes on. Give it wherever one stands and waits.
+- **`eye`** is lent like any lens, one for each piece: from one to the next it goes over softly. **`step`** pushes him (a gust over a wire). On the last piece he turns to `crowd` and bows, 2 s, and then to `faces` and cheers: have all of them in the picture (the storm brings its face round, `sleeper.ts`;
+  the family drives up), and look past him at them first where they are behind the eye (`EYES.top` in `trail/line.ts`). **`won`** is called from the last chord on, **`after`** draws what is different for good, **`shines`** is its light. `lineOf(s, id)` and `playing(...)` tell an actor of yours to wait for him, to hurry, to breathe.
+- **A way back up right before each hard piece**, from the ground, or one falls out of the game with it: something that throws him (`exit.spring`), a board. It has to lie at least one piece before the one he fell from, or that piece says
+  `again: true` (the raft: nothing before it is near). A second after a fall the strips come out again wherever it goes on, and `back` leads him up a plank then (`plank`, `soft.ts`).
+  Try every way back with beginner's hands, ten seeds each: averages hide a place from which nobody returns.
+- **Something soft** he comes to lie in (`hollow`, `soft.ts`): a mattress, hay, for whatever drives with him on it.
+- **His best run** is in `LineMe.best`, about 300 letters for 45 s (`track.ts`: `pack`, `unpack`, `seenAt`), and rolls along pale the next time: drawn after him and only where he is not (`pale` in `draw/skin.ts`), and gone where it would be close to him or between him and the eye. The window called Trash shows how far he has come.
+- **How hard is it:** say in `goals.ts` where hands want to go on it, then `lines.check.ts exit 20`: three pairs of hands, how many tries, how long, where they come off. `trace.check.ts exit good 1 0 3000 60` is one run line by line. A new voice is a list of who joins, in `noise/line.ts`.
 ## How it feels (`ride/`, `fx/`)
 
 - **What his body does** is in the ride, for whoever draws him: `Wheel.body` (`over` to the side a key throws him, `fore`, `squash`, `dent` of the cheese, `glee`, and `look`: how much he looks at you), springs that answer in the very next tick (`ride/body.ts`). Nothing in the rules reads them. Something of yours goes wonderfully well for him: `delight(r, 1)`, and he is glad and looks at you.

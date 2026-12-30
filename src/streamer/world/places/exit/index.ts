@@ -1,6 +1,7 @@
 import { atIn } from '../../../deadwatch/ending/mesh'
 import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
+import { withLine } from '../../isle/lines'
 import { machine } from '../../isle/machine'
 import type { Place, Site, V3 } from '../../types'
 import { theBeach } from './beach'
@@ -12,13 +13,14 @@ import { folk } from './folk'
 import { by, HIGH, land, paint, roads, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
+import { theLine } from './line'
 import { LINE } from './loop'
 import { nothing } from './nothing'
 import { theStorm } from './sleeper'
 import { GLASSES } from './tower'
 
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
-export const exit: Place = {
+export const exit: Place = withLine({
   id: 'exit', file: 'last exit DO NOT DELETE', x: -196, z: -150, rx: 94, rz: 78, roads, land, paint,
   timeless: true, light: {
     top: [0.34, 0.24, 0.54], low: [1, 0.54, 0.29], glow: [1.12, 0.94, 0.78], shade: [0.6, 0.44, 0.76], haze: [90, 300], clouds: 0.5,
@@ -44,9 +46,11 @@ export const exit: Place = {
     const mast = atIn(canopyFrame, MAST)
     find(site, 'windsock', mast[0], mast[2], { y: mast[1] + 1.35, abs: true })
     find(site, 'dad', 0, 0, { on: 'family', at: GLASSES, climb: true })
+    yield
+    theLine(site)
     spots(site)
   },
-}
+})
 
 function spots(site: Site) {
   site.spot('exit', ...by(-2, 1.5), YAW)
