@@ -27,7 +27,7 @@ export type Floor =
   | 'wet' | 'cloud'
 export interface Paint { floor: Floor; tint?: RGB }
 
-/** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
+/** The tenth number of a Sink's corner: how the painter lights a surface. 7 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
  * the place is still a plan (draw/kept.ts). */
 export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
@@ -51,7 +51,14 @@ export const STUFF = {
   tape: 43, folder: 44, crumple: 45, edge: 46,
   /** The broad face of a torn sheet, even when cut into narrow triangles; and the stroke of a marker pen, which keeps in the blue of its paint how far across the stroke one is. */
   liner: 47, marker: 48, rubber: 49,
+  /** A sheet of ice on the ground (hats/works/voice.ts), only for what moves: the length of the normal is how far from its edge one is, 0 to 1. */
+  ice: 6,
 } as const
+type Stuffs = typeof STUFF
+/** Two that have the same number: there must be none (2026-12-30: two builders each took 43, the merge was clean, and the ice was as white as paper). */
+type Twins = { [K in keyof Stuffs]: { [J in Exclude<keyof Stuffs, K>]: Stuffs[J] extends Stuffs[K] ? J : never }[Exclude<keyof Stuffs, K>] }[keyof Stuffs]
+const noTwins: [Twins] extends [never] ? true : Twins = true
+void noTwins
 
 /** So many boxes at most has the arrow in its hand at a time. */
 export const MOST_CUTS = 8
@@ -390,6 +397,8 @@ export interface HatSpot {
   /** It lies on top of something he has to climb: only standing up there does he get it, not from below and not in flight. Written by
    * isle/finds.ts, read by ride/hats.ts. */
   climb?: boolean
+  /** One more of a kind that has its own place somewhere else: whichever of the two he takes, he has it. */
+  also?: boolean
   /** Whose it is: the place that set it down. The builder writes it. */
   place?: string
 }
@@ -505,8 +514,9 @@ export interface Contact {
   n: V3
   deep: number
   floor: Floor
-  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. solid/near.ts */
-  wall?: { n: readonly [number, number]; far: number; low: number; high: number }
+  /** Of something steeper than 53 degrees, seen from above: the level way out of it, how far it is, and from where to where it goes up there. `back`: from behind, so whoever
+   * touches it is inside of what it belongs to. solid/near.ts */
+  wall?: { n: readonly [number, number]; far: number; low: number; high: number; back: boolean }
 }
 /** What one can stand on and bump into, land and shapes alike. */
 export interface Solid {
@@ -836,9 +846,14 @@ export interface Gifts {
   /** Until this tick a duckling goes along that nobody has called. By isle/first. */
   lone?: number
   /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
-  bangs?: { at: V3; tick: number; seed: number; way?: V3 }[]
+  bangs?: { at: V3; tick: number; seed: number; way?: V3; from?: V3 }[]
+  /** Who is slipping on his ice; and how many have, the last of them when (hats/works/slip.ts). */
+  slip?: Slip | null
+  slipped?: { n: number; tick: number }
 }
-export interface Flock { /** Who says something next, at which tick, and how many answer him; and who has spoken last. */ says?: { tick: number; who: number; answers: number; last: number; since: number }; path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number }[] }
+export interface Flock { /** Who says something next, at which tick, and how many answer him; and who has spoken last. */ says?: { tick: number; who: number; answers: number; last: number; since: number }; path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number; /** Ticks he has been in the air; the tick at which he came down flat. */ up?: number; flat?: number }[] }
+/** Somebody in a hurry behind him: he comes, slides past him, lies there. `yaw`: how he stands; `way`: where he goes; `spin` in radians a second; `seen`: he has looked; `hit`: it has run into something. */
+export interface Slip { who: 'ox' | 'car' | 'ducks'; does: 'comes' | 'slides' | 'lies'; side: 1 | -1; at: V3; yaw: number; way: number; v: number; spin: number; hop: number; tick: number; since: number; seen?: boolean; hit?: boolean }
 /** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */
 export interface Carry {
   /** It leans him over, to the right, in radians a second a second: a held key is 4. */
@@ -883,7 +898,11 @@ export interface Top {
   /** He has found it just now; and he squeaks by himself, once, to see what it does. */
   fresh?: boolean
   tries?: boolean
+  /** The traffic light: whoever has to stop for it. */
+  stops?: Stop[]
 }
+/** Somebody at a red light: the ground under his middle, the way he looks, half his size; where he has been since he began to brake, and how fast he was. */
+export interface Stop { id: string; at: V3; x: V3; half: V3; marks: V3[]; v: number }
 
 /** Where he stands, where he was hit last, and the tick of that. */
 export interface Unasked { at: V3; from: V3; since: number }

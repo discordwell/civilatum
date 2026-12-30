@@ -6,6 +6,7 @@ import { buildNow } from '../land/build'
 import { lens } from '../land/lens'
 import { create, eyeOf, step } from '../ride'
 import type { Actor, Frame, Game, Input, Spot, State, World } from '../types'
+import { aparts, type Rect } from './aparts'
 import type { MachineMe } from './machine'
 import { stepRound } from './round'
 import { onTheWay } from './route'
@@ -159,4 +160,14 @@ test('who cannot fall is down once he has landed out of the sky', () => {
   go(60 * 8, { drive: 1 })
   expect(s.held).toBe(null)
   expect(s.ride.at[1]).toBeLessThan(20)
+})
+
+test('a gift lies on no name of a folder in the pause, and on no other gift, but as near as it can to where he finds it', () => {
+  const name = { left: 100, right: 210, top: 40, bottom: 62 }
+  // The rubber duck behind the first gate, the brick and the pen beside it.
+  const mine = [{ x: 155, y: 52, half: 10 }, { x: 158, y: 66, half: 10 }, { x: 156, y: 90, half: 10 }]
+  const boxes = aparts(mine, [name]).map(([dx, dy], i) => ({ left: mine[i]!.x + dx - 10, right: mine[i]!.x + dx + 10, top: mine[i]!.y + dy - 10, bottom: mine[i]!.y + dy + 10 }))
+  const on = (a: Rect, b: Rect): boolean => a.left < b.right - 0.01 && b.left < a.right - 0.01 && a.top < b.bottom - 0.01 && b.top < a.bottom - 0.01
+  boxes.forEach((a, i) => [name, ...boxes.slice(0, i)].forEach((b) => expect(on(a, b), `gift ${i}`).toBe(false)))
+  expect(Math.abs((boxes[0]!.top + boxes[0]!.bottom) / 2 - 52)).toBeLessThan(40)
 })

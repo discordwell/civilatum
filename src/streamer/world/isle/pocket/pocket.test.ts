@@ -10,11 +10,11 @@ import { call } from './flock'
 import { gift } from './home'
 import { stick } from './rules'
 
-const field = (build?: MapDef['build']): World => buildNow({
-  id: 'field', half: 60, land: () => 0, paint: () => ({ floor: 'plate' }), sea: null, places: [], build, start: { at: [-30, 0, 0], yaw: 0 },
+const field = (build?: MapDef['build'], high = 0): World => buildNow({
+  id: 'field', half: 60, land: () => high, paint: () => ({ floor: 'plate' }), sea: null, places: [], build, start: { at: [-30, 0, 0], yaw: 0 },
   weather: { top: [0, 0, 1], low: [1, 1, 1], sun: [0, 1, 0], glow: [1, 1, 1], shade: [0.5, 0.5, 0.5], haze: [90, 500], clouds: 0, rain: 0 },
 })
-const on = (w: World, hats: string[] = []): State => create(w, { seed: 5, ride: 'wheel', at: { at: [-30, 0, 0], yaw: 0 }, found: hats })
+const on = (w: World, hats: string[] = [], high = 0): State => create(w, { seed: 5, ride: 'wheel', at: { at: [-30, high, 0], yaw: 0 }, found: hats })
 const run = (w: World, s: State, ticks: number, key: Input = { drive: 1 }): void => { for (let i = 0; i < ticks; i++) step(w, s, key) }
 const has = (s: State, w: World, kind: GiftKind): void => stick(s, w, s.ride as Wheel, { kind, home: 'here', n: 0, tick: s.tick })
 
@@ -80,5 +80,19 @@ describe('the hat on top', () => {
     expect(choose(s, 'anvil')).toBe(true)
     run(w, s, 5)
     expect([s.hats, s.carry?.firm, s.sway.length, s.swayV.length]).toEqual([['crown', 'anvil'], true, 2, 2])
+  })
+
+  // His ice lies behind him, where nobody looks (a check, 2026-12-30: one hardly ever saw anybody slip).
+  it('that freezes the road has somebody slip on it who goes by him, before the eye', () => {
+    const w = field(undefined, 2)
+    const s = on(w, ['storm'], 2)
+    let ahead = -Infinity
+    for (let i = 0; i < 420; i++) {
+      run(w, s, 1, { drive: 1, squeak: true })
+      const q = s.gifts?.slip
+      if (q?.does === 'slides') ahead = Math.max(ahead, q.at[0] - s.ride.at[0])
+    }
+    expect(s.fall, 'he himself does not slip on it').toBeNull()
+    expect(ahead, 'metres he gets before him, sliding').toBeGreaterThan(4)
   })
 })
