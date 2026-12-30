@@ -1,5 +1,5 @@
 import { smooth } from '../../deadwatch/ending/mesh'
-import { at, bump, disc, each, edge, hat, oblong, PAPER, RED, round, sides, spot, straight, tau, through, WORLD, type V3 } from './millinery'
+import { at, bump, disc, each, edge, hat, oblong, PAPER, RED, round, sides, sparkle, spot, straight, tau, through, WORLD, type V3 } from './millinery'
 
 // What is left of the deleted games: a carton, a prize, a wheel, Dad's suitcase, a jury's ten, a wagon, a cube, and the piece of cheese that was missing.
 
@@ -56,6 +56,9 @@ export const golden = hat('cone', 1.2006, 1, 0.6, {
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.165, 0.42], [0.18, 0.39], [0.22, 0.365], [0.48, 0.295], [0.482, 0.3], [0.65, 0.255], [0.652, 0.248], [0.835, 0.199], [0.837, 0.204], [1.005, 0.158], [1.007, 0.152], [1.15, 0.114], [1.19, 0.1], [1.2006, 0.085], [1.2006, 0]] },
     },
   ],
+}, undefined, (s, { hat: f, t }) => {
+  // What everybody sees in a prize.
+  for (const [i, [y, r, a]] of ([[0.394, 0.33, 0.1], [0.765, 0.225, 1.45]] as const).entries()) sparkle(s, at(at(f, [0, y, 0], a), [0, 0, r], 0, -0.26), 0.05 + 0.085 * Math.max(0, Math.sin(t * 2.1 + i * 2.4)))
 })
 
 /** The stunt car's fourth wheel: it hit the edge of a ramp. The goggles are still miraculously intact. */
@@ -64,16 +67,16 @@ const bitten = ([x, y, z]: V3): V3 => {
   return [x * (1 - 0.24 * by), y * (1 - 0.2 * by), z * (1 - 0.24 * by)]
 }
 export const goggles = hat('goggles', 0.636, 1.29, 0.45, {
-  reach: 1.05, paints: { tyre: 0x2b2b38, rim: 0xb4bccb, white: 0xf2ead8, strap: 0xe0283a, frame: 0x2a2433, glass: 0x26b0ff, glare: 0xeaffff },
+  reach: 1.05, paints: { tyre: 0x34343f, rim: 0xb4bccb, white: 0xf2ead8, strap: 0xe0283a, frame: 0x2a2433, glass: 0x26b0ff, glare: 0xeaffff },
   skins: [
     // It lies on its side, and he looks over it.
-    { stuff: 'rubber', paint: ['tyre', 'white'], worn: 0.55, warp: bitten, patch: (p) => (p[1] > 0.5 ? Math.abs(Math.hypot(p[0], p[2]) - 0.555) - 0.02 : 1), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0, 0], [0, 0.42], [0.02, 0.55], [0.075, 0.655], [0.15, 0.69], [0.4, 0.69], [0.475, 0.655], [0.53, 0.58], [0.545, 0.5], [0.52, 0.42], [0.45, 0.4]] } },
-    ...each(round(26), (a) => ({ stuff: 'rubber', paint: 'tyre', worn: 0.4, near: 1, warp: bitten, cell: 0.8, sheet: { at: spot(a, 0.693, 0.275), out: spot(a, 1, 0), up: spot(a + tau / 4, 0.42, 1), outline: oblong(0.045, 0.17, 0.015), thick: 0.045 } } as const)),
+    { stuff: 'rubber', paint: ['tyre', 'white'], worn: 0.55, warp: bitten, patch: (p) => (p[1] > 0.5 ? Math.abs(Math.hypot(p[0], p[2]) - 0.545) - 0.034 : p[1] < 0.05 ? Math.abs(Math.hypot(p[0], p[2]) - 0.5) - 0.034 : 1), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0, 0], [0, 0.42], [0.02, 0.55], [0.075, 0.655], [0.15, 0.69], [0.4, 0.69], [0.475, 0.655], [0.53, 0.58], [0.545, 0.5], [0.52, 0.42], [0.45, 0.4]] } },
+    ...round(20).flatMap((a) => each([0.12, 0.45], (y, i) => ({ stuff: 'rubber', paint: 'tyre', worn: 0.5, warp: bitten, sheet: { at: spot(a + i * 0.157, 0.7, y), out: spot(a + i * 0.157, 1, (y - 0.285) * 1.1), up: spot(a + i * 0.157 + tau / 4, i ? 0.45 : -0.45, 1), outline: oblong(0.062, 0.1), thick: 0.075 } } as const))),
     { stuff: 'tin', paint: 'rim', worn: 0.12, warp: bitten, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.46, 0.44], [0.545, 0.425], [0.55, 0.395], [0.5, 0.37], [0.47, 0.3], [0.5, 0.2], [0.55, 0.15], ...edge(0.6, 0.145), [0.61, 0.1], [0.636, 0.07], [0.636, 0]] } },
     ...each(round(5, 0.3), (a) => ({ stuff: 'wire', paint: 'rim', near: 1, lathe: { at: spot(a, 0.245, 0.47), axis: [0, 1, 0], sides: 6, rows: [[0, 0.04], [0.05, 0.04], [0.055, 0.03], [0.055, 0]] } } as const)),
     // Its strap runs once round the tyre.
-    { stuff: 'cloth', paint: 'strap', worn: 0.03, warp: bitten, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0.2, 0.69], [0.2, 0.735], [0.29, 0.738], [0.38, 0.735], [0.38, 0.69]] } },
-    { stuff: 'wire', paint: 'rim', near: 1, warp: bitten, line: { path: (t) => { const a = t * tau + tau / 8, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return spot(2.75 + 0.1 * Math.cos(a) * k, 0.75, 0.29 + 0.12 * Math.sin(a) * k) }, r: 0.018, steps: 24, sides: 6, closed: true } },
+    { stuff: 'cloth', paint: 'strap', worn: 0.03, warp: bitten, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0.225, 0.69], [0.225, 0.748], [0.285, 0.752], [0.345, 0.748], [0.345, 0.69]] } },
+    { stuff: 'wire', paint: 'rim', near: 1, warp: bitten, line: { path: (t) => { const a = t * tau + tau / 8, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return spot(2.75 + 0.09 * Math.cos(a) * k, 0.765, 0.285 + 0.1 * Math.sin(a) * k) }, r: 0.018, steps: 24, sides: 6, closed: true } },
     ...sides.flatMap((k) => {
       const out: V3 = [0.89, 0, 0.45 * k], o = (d: number): V3 => [0.62 + out[0] * d, 0.315, 0.315 * k + out[2] * d]
       return [
@@ -157,10 +160,11 @@ export const wagon = hat('wagon', 1.045, 1.32, 0.25, {
     ...each(HOOPS, (x) => ({ stuff: 'cloth', paint: 'hoop', worn: 0.03, line: { path: (t: number): V3 => { const [, y, z] = canvas(x, (t - 0.5) * Math.PI); return [x, y + 0.006, z * 1.012] }, r: 0.02, steps: 24, sides: 6 } } as const)),
     // Its ends are drawn together with a cord, but for a hole.
     ...each(sides, (k) => ({
-      stuff: 'cloth', paint: 'sheet', worn: 0.024, lathe: { at: [0.77 * k, 0.7, 0], axis: [k, 0, 0], sides: 72, every: 24, rows: [[0, 0.4], [0.035, 0.33], [0.06, 0.26], [0.055, 0.2], [0.02, 0.19]] },
-      warp: ([x, y, z]: V3): V3 => { const a = Math.atan2(z, y - 0.7), r = Math.hypot(z, y - 0.7), low = Math.cos(a) < -0.3 ? 0.62 : 1, rim = smooth((r - 0.2) / 0.2); return [x + k * 0.016 * Math.cos(a * 12) * (1 - rim), Math.max(0.475, 0.7 + (y - 0.7) * (0.8 + (low - 0.8 + (Math.cos(a) > 0 ? -0.12 : 0)) * rim)), z * (1 - 0.06 * rim)] },
+      stuff: 'cloth', paint: 'sheet', worn: 0.024, lathe: { at: [0.77 * k, 0.7, 0], axis: [k, 0, 0], sides: 72, every: 24, rows: [[0, 0.4], [0.035, 0.33], [0.06, 0.26], [0.06, 0.205]] },
+      warp: ([x, y, z]: V3): V3 => { const a = Math.atan2(z, y - 0.7), r = Math.hypot(z, y - 0.7), low = Math.cos(a) < -0.3 ? 0.62 : 1, rim = smooth((r - 0.2) / 0.2); return [x + k * 0.016 * Math.cos(a * 8) * (1 - rim), Math.max(0.475, 0.7 + (y - 0.7) * (0.8 + (low - 0.8 + (Math.cos(a) > 0 ? -0.12 : 0)) * rim)), z * (1 - 0.06 * rim)] },
     } as const)),
-    ...each(sides, (k) => ({ stuff: 'dark', paint: 'dark', sheet: { at: [0.785 * k, 0.7, 0], out: [k, 0, 0], outline: disc(0.2, 20, 0.165), thick: 0.01 } } as const)),
+    ...each(sides, (k) => ({ stuff: 'yarn', paint: 'hoop', line: { path: (t: number): V3 => { const a = t * tau; return [0.832 * k, 0.7 + 0.168 * Math.sin(a), 0.205 * Math.cos(a)] }, r: 0.017, steps: 36, sides: 6, closed: true } } as const)),
+    ...each(sides, (k) => ({ stuff: 'dark', paint: 'dark', sheet: { at: [0.815 * k, 0.7, 0], out: [k, 0, 0], outline: disc(0.205, 20, 0.168), thick: 0.01 } } as const)),
     // The next one stands on a peg.
     { stuff: 'wood', paint: 'oak', worn: 0.4, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 14, rows: [[1, 0.09], [1.03, 0.085], [1.045, 0.06], [1.045, 0]] } },
     // Four wheels: iron round wood.

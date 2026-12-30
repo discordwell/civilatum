@@ -64,6 +64,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   table?: string
   /** It is not always there: it throws no shade on the others. */
   aside?: boolean
+  /** It does not bend with the others (`Plan.bends`): a brim that is turned up as high as the crown begins. */
+  stiff?: boolean
   /** Only near by: `1` not in the coarsest, `2` only in the finest. */
   near?: 1 | 2
 }
@@ -139,7 +141,7 @@ export const COARSER = [3.4, 1.75, 1] as const
 /** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest. */
 export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
   if (it.meshes[level]) return it.meshes[level]!
-  const heap = new Heap(), shapes = new Map<string, Shape[]>(), made: { table: string; from: number; to: number }[] = []
+  const heap = new Heap(), shapes = new Map<string, Shape[]>(), made: { table: string; from: number; to: number; stiff?: boolean }[] = []
   const boneOf = (name: string): number => {
     const n = it.names.indexOf(name)
     if (n < 0) throw new Error(`${it.id} has no bone ${name}`)
@@ -179,12 +181,12 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp ? 0 : level < 2 ? 2 : 1)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
     if (one.warp) warp(heap.data, from, heap.n, one.warp)
-    made.push({ table, from, to: heap.n })
+    made.push({ table, from, to: heap.n, stiff: one.stiff })
     yield
   }
   const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: Uint32Array.from(heap.ix) }
   for (const { table, from, to } of made) yield* fold(mesh.data, from, to, shapes.get(table)!)
-  if (it.bends) bend(mesh.data, ...it.bends)
+  if (it.bends) for (const { from, to, stiff } of made) if (!stiff) bend(mesh.data, from, to, ...it.bends)
   return (it.meshes[level] = mesh)
 }
 

@@ -2,7 +2,7 @@ import { clamp, dirIn, mix3, mul, smooth, sub, within } from '../../deadwatch/en
 import { duck as rubber } from '../cast/duck'
 import { sized } from '../cast/paint'
 import { bow } from '../cast/craft/figure'
-import { at, bump, disc, each, GOLD, hat, INK, oblong, PAPER, ring, round, scale, sides, spot, star, straight, tau, through, WORLD, type V3 } from './millinery'
+import { at, bump, disc, each, GOLD, hat, INK, oblong, PAPER, ring, round, scale, sides, sparkle, spot, star, straight, tau, through, WORLD, type V3 } from './millinery'
 
 // What moves by itself.
 
@@ -116,7 +116,9 @@ export const disco = hat('disco', 1.237, 1, 0.05, {
     { stuff: 'tin', paint: 'navy', worn: 0.15, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 24, rows: [[1.13, 0.17], [1.16, 0.175], [1.21, 0.155], [1.232, 0.12], [1.237, 0.08], [1.237, 0]] } },
     { stuff: 'wire', paint: 'metal', near: 1, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 24, rows: [[1.165, 0.17], [1.17, 0.182], [1.19, 0.18], [1.195, 0.165]] } },
   ],
-}, ({ hat: f, t }) => ({ bones: { ball: at(f, [0, 0.636, 0], t * 1.1) } }))
+}, ({ hat: f, t }) => ({ bones: { ball: at(f, [0, 0.636, 0], t * 1.1) } }), (s, { hat: f, t }) => {
+  for (let i = 0; i < 4; i++) sparkle(s, at(at(f, [0, 0.636, 0], (i * tau) / 4 + 0.18, i % 2 ? 0.465 : -0.473), [0, 0, 0.56]), Math.max(0.01, 0.1 + 0.09 * Math.sin(t * 5 + 2.3 * i)))
+})
 
 /** A tin box with paper stars on it, a spring, and a little man with a wooden head and wool behind his ears, who has been in there for years. */
 export const jack = hat('jack', 1.47, 0.99, 0.15, {
@@ -126,7 +128,7 @@ export const jack = hat('jack', 1.47, 0.99, 0.15, {
     { stuff: 'tin', paint: 'blue', soft: 0.01, worn: (p) => 0.42 * bump(Math.abs(p[0]) - 0.44, 0.03) * bump(Math.abs(p[2]) - 0.48, 0.03) + 0.06, lumps: [{ at: [0, 0.33, 0], r: [0.44, 0.27, 0.48], box: 0.02 }] },
     { stuff: 'tin', paint: 'red', soft: 0.01, worn: 0.18, lumps: [{ at: [0, 0.063, 0], r: [0.488, 0.063, 0.524], box: 0.025 }] },
     { stuff: 'tin', paint: 'gold', worn: 0.16, line: { path: (t) => { const a = t * tau + tau / 8, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [0.435 * Math.cos(a) * k, 0.607, 0.48 * Math.sin(a) * k] }, r: 0.046, steps: 56, sides: 10, closed: true } },
-    { stuff: 'dark', paint: 'dark', sheet: { at: [0, 0.62, 0], out: [0, 1, 0], outline: oblong(0.44, 0.395), thick: 0.01 } },
+    { stuff: 'dark', paint: 'dark', sheet: { at: [0, 0.62, 0], out: [0, 1, 0], up: [1, 0, 0], outline: oblong(0.44, 0.395), thick: 0.01 } },
     // The lid leans forward over the spring: the next one stands on its edge.
     { stuff: 'tin', paint: 'red', worn: (p) => 0.3 * bump(p[1] - 1.4, 0.06) + 0.08, sheet: { at: [-0.209, 1.032, 0], out: [0.89, -0.45, 0], up: [0.45, 0.89, 0], outline: oblong(0.488, 0.44, 0.03), thick: 0.07 } },
     { stuff: 'tin', paint: 'gold', worn: 0.2, lathe: { at: [0, 1.429, -0.498], axis: [0, 0, 1], sides: 14, rows: [[0, 0], [0, 0.034], [0.006, 0.041], [0.99, 0.041], [0.996, 0.034], [0.996, 0]] } },

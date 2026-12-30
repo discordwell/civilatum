@@ -1,4 +1,4 @@
-import { add, atIn, dot, mix3, Sink, stamp, turned, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, atIn, dot, mix3, Sink, stamp, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU } from '../../roll/math'
 import { squashed, wobble } from '../cast/craft/alive'
 import { hats } from '../hats'
@@ -63,7 +63,7 @@ function moveOf(s: State): HatMove {
 /** How flat the hat is pressed whose place in the tower is `i`: he lands, and it goes through them from the bottom up; and on every thunk a little. */
 function pressed(s: State, i: number, soft: number, thunk = 0): number {
   const hit = lastSaid(s, 'land'), n = s.hats.length
-  const lands = hit && !s.fall ? wobble((s.tick - hit.tick) / 60 - i * 0.022, clamp(hit.power * 1.6)) * (0.34 + 0.03 * (n - i)) : 0
+  const lands = hit && !s.fall ? wobble((s.tick - hit.tick) / 60 - i * 0.022, clamp(hit.power * 1.6)) * (0.5 + 0.03 * (n - i)) : 0
   return clamp(soft * (lands + 0.04 * thunk * Math.cos((1 - thunk) * 13 - i * 0.55)), -0.25, 0.3)
 }
 
@@ -88,17 +88,18 @@ export function tower(m: Sink, s: State, lid: Frame) {
     next = leans(i + 1)
     // What is soft bends to where the next one leans; the uppermost lags behind itself.
     const [vx, vz] = s.swayV[i] ?? [0, 0]
-    const bend = i < n - 1 ? [dot(next.y, axis.x), dot(next.y, axis.z)] as const : [clamp(-vx * 0.09, -0.4, 0.4), clamp(-vz * 0.09, -0.4, 0.4)] as const
+    const gives = (v: number) => clamp(v, -0.45, 0.45), bend = i < n - 1 ? [gives(dot(next.y, axis.x)), gives(dot(next.y, axis.z))] as const : [gives(-vx * 0.09), gives(-vz * 0.09)] as const
+    const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk)), lies = s.fall ? loose(here, s, i, k) : here
+    const up = unit([lies.x[1], lies.y[1], lies.z[1]])
     work.clear()
-    hat.draw(work, s.tick / 60, { ...move, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
+    hat.draw(work, s.tick / 60, { ...move, up, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
     if (swims && r.kind === 'wheel') {
       const width = 1.42 * k
       stamp(m, work, swimming(s, r, i, k, hat.tall, trail + width / 2), k)
       trail += width
       continue
     }
-    const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk))
-    stamp(m, work, s.fall ? loose(here, s, i, k) : here)
+    stamp(m, work, lies)
     o = atIn(here, [0, hat.tall - 0.02, 0])
   }
   return o

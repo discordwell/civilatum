@@ -49,9 +49,9 @@ export const STUFFING = `
     soft=.18; napped=.16; shine=.025; tight=7.;
     vec2 q=flatten(lies_,M);
     vec4 fibre=brushed(q*vec2(.5,2.9)+.3,px*2.9);
-    float wave=q.x/.062, s=clear(.062,px);
-    relief=.0024*sin(wave*6.2832)*s; rough_=.1; wavy=.07;
-    c*=(.8+.3*fibre.r)*(.93+.14*tuft.r)*(1.+.055*sin(wave*6.2832+1.)*s);
+    float wave=q.x/.05, s=clear(.05,px);
+    relief=.0009*sin(wave*6.2832)*s; rough_=.1; wavy=.07;
+    c*=(.8+.3*fibre.r)*(.93+.14*tuft.r)*(1.+.075*sin(wave*6.2832+1.)*s);
     c=mix(c,c*.45,smoothstep(.76,.92,nap.r)*.5*fine);
     float scuff=sat(worn*1.5-.5+.9*(tuft.g-.45)+.5*(nap.r-.5));
     c=mix(c,vec3(bright(c))*vec3(1.25,1.08,.86)+.05,scuff*.7);
@@ -62,20 +62,17 @@ export const STUFFING = `
   }else if(K==Foil){
     // Gold paper: a thin mirror that somebody has had in his hands. Each crease is a line of light.
     metal_=.92; soft=0.; shine=.95; tight=24.; mirror_=.95; napped=.1;
-    // Three-cornered faces, large and small, each tilted its own way.
+    // Three-cornered faces, each tilted its own way.
     vec2 q=flatten(lies_,M);
     q+=.05*sin(q.yx*vec2(11.,9.)+vec2(1.,2.))+.02*sin(q.yx*27.);
-    float k=.3+worn, line_=0.;
-    vec3 fold_=vec3(0.);
-    for(int i=0;i<2;i++){
-      vec2 p=(i==0?q:mat2(.8,.6,-.6,.8)*q*2.1+.37)/.27, one=floor(p), f=fract(p);
-      float half_=step(f.x+f.y,1.), d=min(min(min(f.x,1.-f.x),min(f.y,1.-f.y)),abs(f.x+f.y-1.)*.7);
-      fold_+=(vec3(hash(one+half_*.31),hash(one.yx+half_*.7+3.),hash(one+half_*.53+9.))-.5)*(i==0?1.:.6);
-      line_=max(line_,(1.-smoothstep(.0,.05,d))*(i==0?1.:.5));
-    }
-    n=normalize(n+(fold_-n*dot(fold_,n))*.55*k);
-    c*=.9+.2*tuft.r;
-    c=mix(c,vec3(bright(c))*1.4+.06,.16*line_*k*clear(.05,px));
+    float k=.3+worn;
+    vec2 p=mat2(.88,.47,-.47,.88)*q/.34, one=floor(p), f=fract(p);
+    float half_=step(f.x+f.y,1.);
+    vec3 fold_=vec3(hash(one+half_*.31),hash(one.yx+half_*.7+3.),hash(one+half_*.53+9.))-.5;
+    // Each face runs into the next: only its middle is quite flat.
+    fold_*=smoothstep(0.,.22,min(min(f.x,1.-f.x),min(f.y,1.-f.y)))*smoothstep(0.,.16,abs(f.x+f.y-1.));
+    n=normalize(n+(fold_-n*dot(fold_,n))*.5*k);
+    wavy=.1+.1*k;
     relief+=.004*exp(-sq(seam/.012));
   }else if(K==Wood){
     // Cut out of a trunk that stood a little beside it: its rings are flames along it and circles across it.
@@ -89,21 +86,21 @@ export const STUFFING = `
     relief=-.0014*late*s; rough_=.09*(.5+sat(worn)); wavy=.05;
   }else if(K==Tin){
     // Paint baked onto sheet metal. Where it was hit it has chipped off in a dark bite, and in the middle of that the metal shows.
-    shine=1.; tight=64.; mirror_=1.; soft=0.;
-    wavy=.085;
+    shine=.55; tight=46.; mirror_=.72; soft=0.;
+    wavy=.07;
     c*=.95+.09*tuft.r;
     float bite=worn*1.2+.55*(.53-tuft.g)+.4*(tuft.r-.5)+.16*(nap.r-.5), aa_=max(fwidth(bite)*.8,.018), chip=smoothstep(.5-aa_,.5+aa_,bite), metal=smoothstep(.6-aa_,.6+aa_,bite);
     c=mix(c,vec3(.035,.03,.04),chip*.9);
     c=mix(c,vec3(.3,.29,.3)*(.6+.7*nap.r),metal);
     float scratch=smoothstep(.8,.95,nap.r)*smoothstep(.45,.75,tuft.r)*fine;
-    c=mix(c,vec3(bright(c))+.16,.4*scratch*(1.-chip));
+    c=mix(c,vec3(bright(c))+.12,.22*scratch*(1.-chip));
     metal_=metal; glint=1.-.75*chip+.55*metal;
     relief=.0045*exp(-sq(seam/.014));
   }else if(K==Iron){
     // Poured into sand and never painted: pitted and nearly black, brown where water stood on it, and bright where a hammer has been for a hundred years.
     float p=sat(worn+.5*(tuft.r-.5)*step(.02,worn));
     soft=0.; metal_=mix(.45,1.,p); shine=mix(.55,1.15,p); tight=mix(9.,30.,p); mirror_=mix(.22,.85,p);
-    rough_=.62*(1.-.72*p); wavy=.3*(1.-.6*p);
+    rough_=.34*(1.-.72*p); wavy=.15*(1.-.6*p);
     c*=.62+.5*nap.g;
     float rust=smoothstep(.58,.82,.62*tuft.r+.42*tuft.b+.25*nap.r+.22*(1.-open))*(1.-p);
     c=mix(c,vec3(.2,.066,.02)*(.6+.8*nap.r),rust*.72);
@@ -152,28 +149,31 @@ export const STUFFING = `
     c=mix(c,c*vec3(1.04,.84,.5),smoothstep(.8,.25,open)*.7);
   }else if(K==Mache){
     // Strips of newspaper in paste, five layers of them, and one coat of paint that was not enough.
-    soft=.12; napped=.12; shine=.07; tight=10.;
+    soft=.12; napped=.2; shine=.02; tight=8.;
     vec2 q=flatten(lies_,M);
     float high=0., tone=.5, print_=0., torn=0.;
     for(int i=0;i<3;i++){
       float a=float(i)*1.15+.35, ca=cos(a), sa=sin(a);
-      vec2 k=(mat2(ca,sa,-sa,ca)*q+float(i)*vec2(.37,.71))/vec2(.62,.24);
+      vec2 k=(mat2(ca,sa,-sa,ca)*q+float(i)*vec2(.37,.71))/vec2(.74,.29);
       float row=floor(k.y);
       k.x+=hash(vec2(row,float(i)))*7.;
       vec2 one=vec2(floor(k.x),row), f=fract(k);
-      float in_=min(min(f.x,1.-f.x)*.5,min(f.y,1.-f.y)*.24)-.012*nap.r, on=step(.3,hash(one+float(i)*17.));
+      float in_=min(min(f.x,1.-f.x)*.74,min(f.y,1.-f.y)*.29)-.014*nap.r, on=step(.3,hash(one+float(i)*17.));
       float lies=smoothstep(0.,max(.007,px),in_)*on;
       high=mix(high,.005+float(i)*.003,lies);
       tone=mix(tone,hash(one*1.7+3.),lies);
       torn=max(torn*(1.-lies),on*(1.-smoothstep(.004,.02,abs(in_-.006))));
       // Lines of words, as grey dashes.
-      print_=mix(print_,step(.42,fract(f.y*5.))*step(.28,hash(vec2(floor(f.x*22.),floor(f.y*5.)+one.y*7.))),lies);
+      // A headline, or lines of words.
+      float head_=step(.55,hash(one+31.)), rows_=mix(6.,2.,head_), l=floor(f.y*rows_), w=floor(f.x*mix(26.,11.,head_));
+      print_=mix(print_,step(.4,fract(f.y*rows_))*step(.3,hash(vec2(w,l+one.y*7.)))*mix(1.,step(.18,fract(f.x*11.)),head_)*step(.05,f.x)*step(f.x,.95),lies);
     }
     relief=high*clear(.05,px); rough_=.14; wavy=.1;
-    c*=.84+.28*tone+.14*(tuft.r-.5);
-    float thin=smoothstep(.62,.8,worn*.5+.42*tone+.5*tuft.r+.12*(nap.r-.5));
-    vec3 news=vec3(.6,.56,.46)*(1.-.7*print_*clear(.05,px));
-    c=mix(c,news,thin*.92);
+    c*=.8+.34*fract(tone*7.)+.14*(tuft.r-.5);
+    // Whole strips of it have been forgotten.
+    float thin=smoothstep(.0,.02,tone-1.+.55*worn);
+    vec3 news=vec3(.66,.62,.52)*(.92+.12*nap.r)*(1.-.8*print_*clear(.05,px));
+    c=mix(c,news,thin*(.9-.5*smoothstep(.62,.8,tuft.r)));
     c=mix(c,c*1.35+.05,torn*.4*clear(.05,px));
   }else if(K==Clay){
     // Rolled between two hands and dried on a radiator: thumbs, their lines, and dust.
@@ -193,11 +193,15 @@ export const STUFFING = `
     c=mix(c,c*1.35+.04,sat(worn));
   }else if(K==Cotton){
     // Pulled out of a bag of cotton wool: nothing but light in it, and wisps.
-    soft=1.; napped=2.2;
-    rough_=.7; wavy=.42;
-    c*=.9+.16*tuft.r+.2*(nap.r-.5);
-    c=mix(c,vec3(bright(c))*1.25+.1,smoothstep(.56,.8,nap.r)*.45*fine);
-    open=mix(open,1.,.35);
+    soft=1.; napped=2.6;
+    // Strands that have been pulled apart: long, pale, and lying across each other.
+    vec2 q=flatten(lies_,M);
+    float a=brushed(mat2(.86,.5,-.5,.86)*q*vec2(.5,1.9)+.2,px*1.9).r, b=brushed(mat2(.64,-.77,.77,.64)*q*vec2(.45,1.7)+.6,px*1.7).r;
+    float strand=smoothstep(.5,.72,max(a,b));
+    rough_=.75; wavy=.1;
+    c*=.86+.2*tuft.r;
+    c=mix(c,mix(vec3(bright(c)),c,.5)*1.7+.12,strand*.75);
+    open=mix(open,1.,.25);
   }else if(K==Mirror){
     // Little squares of glass, set by hand, none quite as its neighbour.
     vec3 d=W/max(length(W),1e-4);
@@ -209,9 +213,13 @@ export const STUFFING = `
     float size_=length(dFdx(P))/max(length(dFdx(W)),1e-6);
     n=normalize(n+(to_.x*slope(dFdx(W.x),dFdy(W.x))+to_.y*slope(dFdx(W.y),dFdy(W.y))+to_.z*slope(dFdx(W.z),dFdy(W.z)))*size_*1.0);
     float gap=1.-smoothstep(.44,.47,max(f.x,f.y));
-    vec3 tint=.5+.5*cos(6.2832*(hash(vec2(col*3.+1.,row*5.))+vec3(0.,.36,.68)));
-    c=mix(vec3(.62,.66,.74),lin(tint)*1.2,.62)*(.3+.9*hash(vec2(row+2.,col)))*mix(.12,1.,gap);
-    metal_=1.; shine=5.*gap; tight=60.; mirror_=1.5*gap; soft=0.;
+    // What each of them shows jumps from its neighbour's, and from one moment to the next as the ball turns: a dark corner, a lamp, somebody's shirt.
+    vec3 sees_=reflect(way,n)*3.1+vec3(col,row,0.)*1.7;
+    float one_=hash(floor(sees_.xy)+floor(sees_.z)*3.7);
+    vec3 shirt=.5+.5*cos(6.2832*(hash(floor(sees_.yz)+5.)+vec3(0.,.36,.68)));
+    c=mix(vec3(.8,.85,.95),lin(shirt)*1.5,step(.45,one_)*.75)*mix(.16,1.15,smoothstep(.12,.5,one_))*mix(.1,1.,gap);
+    own_=vec3(.9,.95,1.)*step(.9,one_)*gap*.55;
+    metal_=1.; shine=5.*gap; tight=60.; mirror_=1.35*gap; soft=0.;
   }else if(K==Glass){
     // Of a bowl one sees its edge, a window that stands in it, and what is behind it.
     shine=2.4; tight=220.; mirror_=1.6; soft=0.;

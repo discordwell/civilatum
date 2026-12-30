@@ -302,8 +302,8 @@ export function warp(d: Float32Array, from: number, till: number, to: (p: V3) =>
   }
 }
 /** What lies on the first bone alone is held by the second one more and more from one height to another. */
-export function bend(d: Float32Array, low: number, high: number): void {
-  for (let i = 0; i < d.length; i += NUMBERS) {
+export function bend(d: Float32Array, from: number, till: number, low: number, high: number): void {
+  for (let i = from; i < till; i += NUMBERS) {
     if (d[i + AT.bones] !== 0 || d[i + AT.weights] !== 1) continue
     const u = Math.max(0, Math.min(1, (d[i + 1]! - low) / (high - low))), w = u * u * (3 - 2 * u)
     d[i + AT.bones + 1] = 1

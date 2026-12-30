@@ -316,7 +316,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   if(K==Plush||K==Felt||K==Cloth||K==Silk||K==Leather){
     // Two pieces of it are sewn together, a patch as well: the edges sink in, and stitches go across from one to the other.
     if(abs(marks_.x)<abs(seam)){ seam=marks_.x; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
-    float w=K==Plush?.034:K==Felt?.02:.026, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
+    float w=K==Plush?.034:K==Felt?.02:.015, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
     if(pinch>.002){
       n=normalize(n+across_*sign(seam)*pinch*.75*clear_);
       c*=1.-.5*exp(-sq(seam/(w*.5)))*(1.-.5*smoothstep(.006,.03,px));
@@ -325,7 +325,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
       float on=(1.-smoothstep(.8,1.05,o))*clear_*(K==Plush?1.:.7);
       // Thread as thick as string: it lies on the cloth, throws a small shade and is twisted.
       c*=1.-.45*(1.-smoothstep(1.,1.7,o))*clear_;
-      vec3 thread_=mix(vec3(.86,.68,.42),c*2.2+.04,.22)*(.62+.5*sqrt(max(1.-o,0.)))*(1.+.13*sin((u*5.+seam/w*1.6)*6.2831853));
+      vec3 thread_=mix(vec3(.86,.68,.42),c*2.2+.04,K<Cloth?.22:.5)*(.62+.5*sqrt(max(1.-o,0.)))*(1.+.13*sin((u*5.+seam/w*1.6)*6.2831853));
       c=mix(c,thread_,on*.94);
       n=normalize(n+across_*seam/w*.8*on);
     }
@@ -344,7 +344,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   if(his>.5){ c=vec3(bright(c))*.6+.25; }
 #endif
 #if AS_CARD
-  c=lin(cardboard(dis(c),flatten(Q,n),0.)); shine=0.; mirror_=0.;
+  c=lin(cardboard(K<Cloth?dis(c):paint,flatten(Q,n),0.)); shine=0.; mirror_=0.;
 #endif
   if(lowRain.w>0.){ shine=max(shine,lowRain.w*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
   float sun=sunbeam(P,n);
@@ -380,6 +380,8 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
     lit=M.y>.5?mix(through,lit,.25)+glow*.12:through+c*(glow*.22+shade*.12);
     lit+=glow*vec3(.9,1.,.85)*pow(max(dot(aside,-key),0.),18.)*1.1;
   }
+  // Cotton wool ends nowhere: at its edge there are only a few pale fibres, with the light in them.
+  if(K==Cotton) lit=mix(lit,(c*.35+.42)*(shade*(.6+.5*r.a)+glow*(.2+.5*sun*smoothstep(-.6,.7,l)+.35*back*back)),sat(1.5*pow(1.-e,1.35)*(.25+1.1*nap.r)));
   lit+=own_*own_*.9+own_*.7;
   if(his<.5) lit=beamed(lit,c,P,n);
   else lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.6;
@@ -404,9 +406,14 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
     if(K==Glass){
       cover=sat(1.15*rim_+.62*window_+hot*3.+.03);
       lit=mix(lit*.5+c*(shade*.55+glow*.25),(shade*1.15+glow*.55),sat(window_+hot*2.));
-    }else cover=.3+.5*rim_+hot;
-    if(his>.5||film.y<.5){ if(smoothstep(.3,.62,cover)<.02+.96*grainy()) discard; cover=1.; }
-    else { cover=floor(cover*4.+grainy())*.25; if(cover<=0.) discard; }
+    }else{
+      // Of its top one sees where it climbs up the glass, and what glitters.
+      cover=.9*smoothstep(.88,.93,length(W.xz)/.578)+hot*3.;
+      lit=mix(lit,shade*1.1+glow*.5,.6);
+    }
+    // No dots: it is there or it is not, softer by as much as the picture has samples.
+    if(his>.5||film.y<.5){ if(cover<.5) discard; cover=1.; }
+    else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
   }
   if(K==Soap&&his<.5){
     // One looks through a bubble: only its rim and what is mirrored in it are there, in all colours.

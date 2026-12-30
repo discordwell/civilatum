@@ -1,41 +1,37 @@
-import { clamp, dice, mix3, smooth } from '../../deadwatch/ending/mesh'
+import { clamp, cross, dice, mix3, smooth, unit, within } from '../../deadwatch/ending/mesh'
 import { figure, show } from '../cast/craft/figure'
-import { at, bump, disc, each, edge, GOLD, hat, INK, lit, oblong, PAPER, rgb, ring, round, sides, spot, straight, tau, through, type V3 } from './millinery'
+import { sized } from '../cast/paint'
+import { at, bump, disc, each, edge, GOLD, hat, INK, lit, oblong, PAPER, rgb, ring, round, sides, spot, straight, tau, through, WORLD, type V3 } from './millinery'
 
 // What nobody would call a hat: a cloud, a bowl with fish in it, a breakfast, a lamp, a teapot, an anvil.
 
 /** Cotton wool round a torch battery, on a bolt cut out of gold card; its rain is glass. It means it. */
-const BOLT: readonly [number, number][] = [[0, 0], [0.226, 0.317], [0.13, 0.321], [0.225, 0.6], [-0.05, 0.62], [-0.249, 0.221], [-0.03, 0.241]]
+const WOOL = 0x7c76a4
+const BOLT: readonly [number, number][] = [[0, 0], [0.235, 0.33], [0.1, 0.31], [0.25, 0.62], [-0.06, 0.62], [-0.22, 0.2], [-0.075, 0.235]]
 const drops = [[-0.568, 0.1], [-0.311, 0.22], [0.393, -0.02], [0.636, 0.12]] as const
+/** Tufts, as they come out of the bag: all over it, but not before its eyes. */
+const puffs = Array.from({ length: 64 }, (_, i) => {
+  const y = 1 - (2 * (i + 0.5)) / 64, r = Math.sqrt(1 - y * y), a = i * 2.39996, k = 0.09 + 0.12 * dice(i * 3 + 1) ** 1.5
+  return { at: [0.4 * r * Math.cos(a), 0.7 + 0.25 * y, 0.73 * r * Math.sin(a)] as V3, r: Math.min(k, 1.075 - (0.7 + 0.25 * y)) }
+}).filter(({ at: [x, y, z] }) => !(x > 0.2 && Math.abs(z) < 0.42 && y < 0.88))
 export const storm = hat('storm', 1.09, 0.36, 0.9, {
-  yaw: -1.2, bends: [0.45, 1.09], cell: 0.055, reach: 1.15, bones: { drop1: [0, 0, 0], drop2: [0, 0, 0], drop3: [0, 0, 0], drop4: [0, 0, 0] },
-  paints: { wool: 0x9a92cc, bolt: 0xffc21c, brow: 0x241f38, eye: 0x8079b4, rain: 0x2fb6ee, copper: 0xd8854a, black: 0x23212b, thread: 0x4b4670 },
+  yaw: -1.2, bends: [0.45, 1.09], cell: 0.05, reach: 1.15, easy: 1.2, bones: { drop1: [0, 0, 0], drop2: [0, 0, 0], drop3: [0, 0, 0], drop4: [0, 0, 0] },
+  paints: { wool: WOOL, bolt: 0xffc21c, brow: 0x241f38, eye: WOOL, rain: 0x2fb6ee, copper: 0xd8854a, black: 0x23212b },
   skins: [
-    {
-      stuff: 'cotton', paint: 'wool', soft: 0.055, rough: ([x, y, z]) => 0.02 * Math.sin(x * 13 + 2 * Math.sin(z * 9)) * Math.sin(y * 14 + z * 5) + 0.012 * Math.sin(z * 27 + x * 11) * Math.sin(y * 23),
-      lumps: [{ at: [-0.02, 0.73, 0], r: [0.5, 0.345, 0.5] }, { at: [0, 0.67, 0.5], r: [0.36, 0.27, 0.37] }, { at: [0, 0.68, -0.5], r: [0.35, 0.29, 0.36] }, { at: [0.2, 0.6, 0.24], r: 0.24 }, { at: [0.18, 0.6, -0.26], r: 0.24 }, { at: [-0.36, 0.66, 0.24], r: 0.25 },
-        { at: [-0.34, 0.68, -0.28], r: 0.24 }, { at: [0.02, 0.89, 0.3], r: 0.17 }, { at: [-0.1, 0.9, -0.3], r: 0.17 }, { at: [0, 0.6, 0.8], r: 0.14 }, { at: [0.04, 0.63, -0.79], r: 0.13 }, { at: [0, 0.98, 0], r: [0.24, 0.115, 0.24] }],
-    },
-    // Wisps that have come loose, each its own way.
-    ...each(Array.from({ length: 22 }, (_, i) => i), (i) => {
-      const [a, b, c] = [dice(i * 3 + 1) * tau, dice(i * 5 + 2), dice(i * 7 + 3) - 0.5], y = 0.56 + 0.42 * b, r = Math.sqrt(Math.max(0.06, 1 - ((y - 0.72) / 0.36) ** 2))
-      const p = (u: number, turn: number, up: number): V3 => [0.5 * r * u * Math.cos(a + turn), y + up, 0.78 * r * u * Math.sin(a + turn)]
-      return { stuff: 'cotton', paint: 'wool', near: 1, line: { path: through(p(0.8, 0, 0), p(1.04, c * 0.25, 0.02 + 0.05 * b), p(1.12, c * 0.6, 0.05), p(1.08, c, 0.03 - 0.04 * b)), r: (t: number) => 0.03 * (1 - t) ** 1.5 + 0.003, steps: 7, sides: 5 } } as const
-    }),
-    { stuff: 'foil', paint: 'bolt', worn: 0.1, sheet: { at: [0, 0, 0], out: [1, 0, 0], outline: BOLT.map(([x, y]) => [-x, y] as const), thick: 0.075 } },
-    ...each(sides, (k) => ({ stuff: 'eye', paint: 'eye', bead: { at: [0.415, 0.7, 0.18 * k], r: [0.085, 0.135, 0.125], out: [1, 0.02, 0.22 * k] } } as const)),
+    { stuff: 'cotton', paint: 'wool', soft: 0.03, cell: 0.85, lumps: [{ at: [0, 0.71, 0], r: [0.42, 0.3, 0.7] }, { at: [0.12, 0.72, 0], r: [0.38, 0.27, 0.46] }, ...puffs, { at: [0, 0.975, 0], r: [0.24, 0.115, 0.24] }] },
+    { stuff: 'foil', paint: 'bolt', worn: 0.1, stiff: true, sheet: { at: [0.02, 0, 0], out: [1, 0, 0], outline: BOLT.map(([x, y]) => [-x, y] as const), thick: 0.075 } },
+    ...each(sides, (k) => ({ stuff: 'eye', paint: 'eye', bead: { at: [0.45, 0.68, 0.18 * k], r: [0.085, 0.14, 0.128], out: [1, 0.02, 0.22 * k] } } as const)),
     // Pipe cleaners.
-    ...each(sides, (k) => ({ stuff: 'plush', paint: 'brow', line: { path: through([0.55, 0.755, 0.04 * k], [0.535, 0.83, 0.19 * k], [0.44, 0.93, 0.36 * k]), r: 0.046, steps: 10, sides: 9 } } as const)),
+    ...each(sides, (k) => ({ stuff: 'plush', paint: 'brow', line: { path: through([0.565, 0.765, 0.05 * k], [0.55, 0.845, 0.19 * k], [0.46, 0.95, 0.35 * k]), r: 0.036, steps: 10, sides: 9 } } as const)),
     // The battery sticks out behind.
-    { stuff: 'tin', paint: ['black', 'copper'], patch: (p) => -0.66 - p[0], worn: 0.2, lathe: { at: [-0.3, 0.72, 0.06], axis: [-1, 0.12, 0.1], sides: 24, rows: [[0, 0.115], [0.29, 0.115], [0.3, 0.117], [0.36, 0.117], ...edge(0.42, 0.115), [0.42, 0.045], ...edge(0.455, 0.042), [0.455, 0]] } },
-    ...each([1, 2, 3, 4] as const, (i) => ({ stuff: 'gel', paint: 'rain', bone: `drop${i}`, aside: true, cell: 0.5, soft: 0.06, lumps: [{ at: [0, 0, 0], r: 0.056 }, { at: [0, 0.03, 0], to: [0, 0.115, 0], r: 0.034, thin: 0.006 }] } as const)),
-    ...each(drops, ([z, x]) => ({ stuff: 'yarn', paint: 'thread', near: 1, line: { path: straight([x, 0.5, z], [x, 0.03, z]), r: 0.008, steps: 2, sides: 5 } } as const)),
+    { stuff: 'tin', paint: ['black', 'copper'], patch: (p) => -0.7 - p[0], worn: 0.2, lathe: { at: [-0.34, 0.74, 0.1], axis: [-1, 0.12, 0.1], sides: 24, rows: [[0, 0.115], [0.33, 0.115], [0.34, 0.117], [0.4, 0.117], ...edge(0.46, 0.115), [0.46, 0.045], ...edge(0.495, 0.042), [0.495, 0]] } },
+    ...each([1, 2, 3, 4] as const, (i) => ({ stuff: 'gel', paint: 'rain', bone: `drop${i}`, aside: true, worn: 0.1, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 14, rows: [[-0.056, 0], [-0.045, 0.034], [-0.01, 0.055], [0.025, 0.048], [0.075, 0.022], [0.125, 0]] } } as const)),
   ],
 }, ({ hat: f, t }) => {
   const falls = (i: number) => { const [z, x] = drops[i]!, d = (t * 1.1 + i * 0.37) % 1; return at(f, [x, 0.44 - 0.38 * d * d, z]) }
   // Now and then the battery makes contact.
-  const n = Math.floor(t * 9), flash = Math.sin(n * 12.9898) * 43758.5 % 1 > 0.86 && t % 4.3 < 1 ? 1.45 : 1, c = rgb(0x9a92cc)
-  return { bones: { drop1: falls(0), drop2: falls(1), drop3: falls(2), drop4: falls(3) }, mien: { shut: 0.3, seed: 2, gaze: [Math.sin(t * 0.9) * 0.5, -0.35] }, paint: flash > 1 ? { wool: [c[0] * 1.9, c[1] * 1.95, c[2] * 1.75], bolt: lit(0xffc21c, 1.5) } : undefined }
+  const flash = dice(Math.floor(t * 9)) > 0.6 && t % 4.3 < 0.8, c = rgb(WOOL)
+  return { bones: { drop1: falls(0), drop2: falls(1), drop3: falls(2), drop4: falls(3) }, mien: { shut: 0.3, seed: 2, gaze: [Math.sin(t * 0.9) * 0.5, -0.35] }, paint: flash ? { wool: [c[0] * 2.3, c[1] * 2.3, c[2] * 1.9], bolt: lit(0xffc21c, 1.6) } : undefined }
 })
 
 /** Off a crossing, both faces of it: sheet metal under yellow paint, glass lenses with a lamp behind each. */
@@ -52,7 +48,7 @@ export const light = hat('light', 1.46, 1.7, 0.05, {
     ...sides.flatMap((k) => each([0, 1, 2], (i) => ({ stuff: 'gel', paint: (['green', 'amber', 'red'] as const)[i]!, worn: 0.1, lathe: { at: [0.18 * k, 0.365 + 0.404 * i, 0], axis: [k, 0, 0], sides: 24, rows: [[0, 0.158], [0.02, 0.156], [0.05, 0.12], [0.066, 0.06], [0.07, 0]] } } as const))),
     // A visor over each: a tube, cut off aslant below.
     ...sides.flatMap((k) => each([0, 1, 2], (i) => ({
-      stuff: 'tin', paint: 'black', worn: (p: V3) => 0.42 * smooth((Math.abs(p[0]) - 0.36) / 0.05), lathe: { at: [0, 0.365 + 0.404 * i, 0], axis: [k, 0, 0], sides: 24, rows: [[0.17, 0.176], [0.3, 0.18], [0.42, 0.184], [0.425, 0.176], [0.42, 0.168], [0.17, 0.164]] },
+      stuff: 'tin', paint: 'black', worn: (p: V3) => 0.42 * smooth((Math.abs(p[0]) - 0.36) / 0.05), lathe: { at: [0, 0.365 + 0.404 * i, 0], axis: [k, 0, 0], sides: 40, rows: [[0.17, 0.176], [0.3, 0.18], [0.42, 0.184], [0.425, 0.176], [0.42, 0.168], [0.17, 0.164]] },
       warp: ([x, y, z]: V3): V3 => { const low = smooth((0.365 + 0.404 * i + 0.1 - y) / 0.2), far = Math.abs(x) - 0.17; return [k * (0.17 + far * (1 - 0.93 * low)), y, z] },
     } as const))),
     ...each([-0.2, 0.2], (z) => ({ stuff: 'wire', paint: 'iron', near: 1, bead: { at: [0, 1.452, z * 0.8], r: [0.03, 0.008, 0.03], out: [1, 0, 0] } } as const)),
@@ -96,15 +92,16 @@ export const bowl = hat('fish', 1.148, 1.23, 0.1, {
     // Gravel.
     ...each(['sand', 'pink', 'blue'] as const, (paint, i) => ({ stuff: 'stone', paint, cell: 0.75, soft: 0.01, lumps: Array.from({ length: 9 }, (_, j) => ({ at: spot((j * 3 + i) * 2.4, 0.06 + 0.075 * Math.sqrt(j * 3 + i), 0.15), r: [0.07, 0.045, 0.06] as const, turn: [j] as const })) } as const)),
   ],
-}, undefined, (s, { hat: f, t, m: { lean = 0, speed = 0, thunk = 0 } }) => {
-  // It lies level when he does not, and is late.
+}, undefined, (s, { hat: f, t, m: { up = WORLD.y, lean = 0, speed = 0, thunk = 0 } }) => {
+  // It lies level however the bowl is held, and slops about that.
   const slops = 0.05 * Math.sin(t * 5.2) * clamp(speed / 6) + 0.12 * thunk * Math.sin(thunk * 16)
   const fish = (k: number) => {
     const a = t * 0.55 * (k > 0 ? 1 : 1.3) + (k > 0 ? 0 : 2.6) - lean * 1.2, o: V3 = [0.32 * Math.cos(a), 0.5 + 0.12 * k + 0.05 * Math.sin(t * 1.3 + k), 0.32 * Math.sin(a)]
     return at(f, o, -a - tau / 4, 0, 0.1 * Math.sin(t * 2 + k))
   }
   const [a, b] = [fish(1), fish(-1)], wags = (g: typeof a, k: number) => at(g, [-0.2, 0, 0], 0.5 * Math.sin(t * 8 + k))
-  show(s, WATER, { water: at(f, DEEP, 0, -lean * 0.55 + slops, slops * 0.6), glass: f, fishR: a, tailR: wags(a, 0), fishL: b, tailL: wags(b, 2) }, { gaze: [0.3, 0], seed: 4 })
+  const x = unit(cross(up, WORLD.z)), level = within(f, { o: DEEP, x, y: up, z: cross(x, up) })
+  show(s, WATER, { water: sized(at(level, WORLD.o, 0, slops, slops * 0.6), 0.97), glass: f, fishR: a, tailR: wags(a, 0), fishL: b, tailL: wags(b, 2) }, { gaze: [0.3, 0], seed: 4 })
 })
 
 /** Three of them, out of a pan with butter, on somebody's good plate. The syrup is still running, and the butter does not like it there. */
@@ -134,22 +131,25 @@ export const pancakes = hat('pancakes', 0.894, 1.13, 0.85, {
 })
 
 /** Nylon and plastic, and it has been used: that is foam. Its pot is enamel. */
-const tufts = Array.from({ length: 5 * 17 }, (_, i) => { const row = Math.floor(i / 17), a = ((i % 17) / 17 + (row % 2) / 34) * tau; return { a: a + 0.12 * Math.sin(i * 7.1), y: 0.86 + row * 0.092, r: [0.33, 0.385, 0.39, 0.36, 0.28][row]! * (1 + 0.08 * Math.sin(i * 5.3)), up: (row - 1.4) * 0.075, row } })
+const tufts = Array.from({ length: 6 * 18 }, (_, i) => {
+  const row = Math.floor(i / 18), a = ((i % 18) / 18 + (row % 2) / 36) * tau
+  return { a: a + 0.1 * Math.sin(i * 7.1), y: 0.8 + row * 0.092, r: [0.3, 0.37, 0.4, 0.4, 0.37, 0.3][row]! * (1 + 0.09 * Math.sin(i * 5.3)), up: (row - 2) * 0.05, row }
+})
 export const brush = hat('brush', 1.48, 0.68, 0.55, {
-  bends: [0.3, 1.48], reach: 1.4, paints: { blue: 0x2a72d8, mint: 0x3fdcc4, teal: 0x129c9a, white: 0xf4fbff, pale: 0x9fe8ee, foam: 0xfffaf2, core: 0x6fc9cf },
+  bends: [0.3, 1.48], reach: 1.4, paints: { blue: 0x2a72d8, mint: 0x3fdcc4, teal: 0x129c9a, white: 0xf4fbff, pale: 0x9fe8ee, foam: 0xfffaf2, core: 0x2f9fa6 },
   skins: [
     { stuff: 'tin', paint: ['mint', 'blue'], patch: (p) => 0.085 - Math.abs(p[1] - 0.17), worn: (p) => 0.25 + 0.4 * bump(p[1] - 0.285, 0.03), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0, 0], [0, 0.31], [0.015, 0.335], [0.08, 0.36], [0.2, 0.385], [0.265, 0.402], [0.285, 0.405], [0.296, 0.39], [0.285, 0.365], [0.24, 0.34], [0.235, 0]] } },
     { stuff: 'hard', paint: 'teal', seam: (p) => p[2], lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 18, rows: [[0.2, 0.09], [0.32, 0.082], [0.36, 0.105], [0.4, 0.082], [0.6, 0.068], [0.8, 0.07], [1.3, 0.066]] } },
-    { stuff: 'hard', paint: 'core', worn: -0.7, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 16, rows: [[0.8, 0.07], [0.86, 0.15], [1, 0.2], [1.2, 0.2], [1.32, 0.13]] } },
+    { stuff: 'hard', paint: 'core', worn: -0.7, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 16, rows: [[0.74, 0.07], [0.76, 0.1], [1.3, 0.1], [1.32, 0.07]] } },
     // Each tuft is a bundle of hairs, cut off straight.
-    ...each(tufts, ({ a, y, r, up, row }, i) => ({ stuff: 'yarn', paint: row === 0 ? 'mint' : i % 3 ? 'white' : 'pale', worn: 17.02, lathe: { at: spot(a, 0.06, y - up * 0.2), axis: [Math.cos(a), (up * 1.2) / r, Math.sin(a)], sides: 14, rows: [[0, 0.018], [r - 0.06, 0.046], [r - 0.055, 0]] } } as const)),
+    ...each(tufts, ({ a, y, r, up, row }, i) => ({ stuff: 'yarn', paint: row === 0 ? 'mint' : i % 3 ? 'white' : 'pale', worn: 17.02, lathe: { at: spot(a, 0.06, y - up * 0.2), axis: [Math.cos(a), (up * 1.2) / r, Math.sin(a)], sides: 10, rows: [[0, 0.01], [r - 0.06, 0.03], [r - 0.056, 0]] } } as const)),
     // Single ones, that have gone their own way.
     ...each(Array.from({ length: 70 }, (_, i) => i), (i) => { const a = i * 2.4, y = 0.86 + 0.37 * ((i * 0.618) % 1), r = 0.42 + 0.05 * Math.sin(i * 9); return { stuff: 'hard', paint: i % 4 ? 'white' : 'mint', near: 2, worn: -0.5, line: { path: straight(spot(a, 0.2, y), spot(a + 0.1 * Math.sin(i), r, y + (y - 1.02) * 0.45)), r: 0.007, steps: 1, sides: 4 } } as const }),
     {
       stuff: 'rubber', paint: 'foam', soft: 0.05, cell: 0.75,
-      lumps: [{ at: [0, 1.335, 0], r: [0.21, 0.145, 0.21] }, { at: [0.15, 1.27, 0.09], r: 0.12 }, { at: [-0.14, 1.28, 0.1], r: 0.105 }, { at: [0.02, 1.27, -0.18], r: 0.115 }, { at: [-0.17, 1.22, -0.1], r: 0.08 }, { at: [0.24, 1.17, -0.06], r: 0.07 }],
+      lumps: [{ at: [0, 1.36, 0], r: [0.17, 0.12, 0.17] }, { at: [0.13, 1.33, 0.07], r: 0.085 }, { at: [-0.12, 1.34, 0.08], r: 0.08 }, { at: [0.02, 1.33, -0.15], r: 0.085 }],
     },
-    { stuff: 'rubber', paint: 'foam', soft: 0.04, cell: 0.75, lumps: [{ at: [0.09, 0.52, 0.09], r: 0.1 }, { at: [0.02, 0.48, 0.13], r: 0.08 }, { at: [0.13, 0.44, 0.02], r: 0.07 }, { at: [0.1, 0.36, 0.07], r: 0.05 }] },
+    ...each(sides, (k) => ({ stuff: 'rubber', paint: 'foam', soft: 0.04, cell: 0.75, lumps: [{ at: [0.05 * k, 0.55, 0.11 * k], r: 0.1 }, { at: [-0.03 * k, 0.5, 0.12 * k], r: 0.075 }, { at: [0.09 * k, 0.46, 0.07 * k], r: 0.06 }] } as const)),
   ],
 })
 
@@ -203,22 +203,26 @@ export const teapot = hat('teapot', 1.02, 1.17, 0.08, {
 
 /** Iron. It has never been anything else. */
 export const anvil = hat('anvil', 0.857, 6, 0, {
-  cell: 0.045, reach: 1.6, paints: { iron: 0x5a5d70, dark: 0x2a2933 },
+  cell: 0.045, reach: 1.6, paints: { iron: 0x5a5d70, dark: 0x1c1a22 },
   skins: [
     {
-      stuff: 'iron', paint: 'iron', soft: 0.1, rough: ([x, y, z]) => 0.006 * Math.sin(x * 19 + z * 13) * Math.sin(y * 23 + x * 7),
-      worn: (p) => 0.85 * smooth((p[1] - 0.835) / 0.015) + 0.5 * smooth((p[0] - 0.95) / 0.4) * smooth((p[1] - 0.6) / 0.1) + 0.35 * smooth((0.02 - Math.abs(p[1] - 0.84)) / 0.02),
+      stuff: 'iron', paint: 'iron', soft: 0.1, rough: ([x, y, z]) => 0.005 * Math.sin(x * 19 + z * 13) * Math.sin(y * 23 + x * 7),
       lumps: [
-        { at: [-0.05, 0.085, 0], r: [0.58, 0.085, 0.38], box: 0.03 }, { at: [-0.03, 0.19, 0], r: [0.42, 0.06, 0.28], box: 0.05, soft: 0.08 }, { at: [0, 0.36, 0], r: [0.27, 0.26, 0.2], box: 0.08, soft: 0.16 },
-        { at: [-0.1, 0.71, 0], r: [0.67, 0.147, 0.34], box: 0.022, soft: 0.17 }, { at: [0.5, 0.655, 0], to: [1.36, 0.79, 0], r: 0.195, thin: 0.03, soft: 0.05 },
-        // The hole for the chisel, and arches between its feet.
-        { at: [-0.55, 0.86, 0.12], r: [0.065, 0.12, 0.065], box: 0.01, cut: true, soft: 0.01 }, { at: [-0.05, 0, 0.42], r: [0.28, 0.09, 0.1], cut: true, soft: 0.04 }, { at: [-0.05, 0, -0.42], r: [0.28, 0.09, 0.1], cut: true, soft: 0.04 },
+        { at: [-0.05, 0.085, 0], r: [0.58, 0.085, 0.38], box: 0.025 }, { at: [-0.03, 0.19, 0], r: [0.42, 0.06, 0.28], box: 0.05, soft: 0.08 }, { at: [0, 0.38, 0], r: [0.27, 0.3, 0.2], box: 0.08, soft: 0.16 }, { at: [-0.05, 0.6, 0], r: [0.52, 0.06, 0.3], box: 0.05, soft: 0.17 },
+        // Arches between its feet.
+        { at: [-0.05, 0, 0.42], r: [0.28, 0.09, 0.1], cut: true, soft: 0.04 }, { at: [-0.05, 0, -0.42], r: [0.28, 0.09, 0.1], cut: true, soft: 0.04 },
       ],
     },
+    // Its face is planed, and has been hammered bright; so is the horn, on top.
+    { stuff: 'iron', paint: 'iron', worn: (p) => 0.85 * smooth((p[1] - 0.84) / 0.012), sheet: { at: [-0.1, 0.727, 0], out: [0, 1, 0], up: [1, 0, 0], outline: oblong(0.345, 0.67, 0.012), thick: 0.26 } },
+    { stuff: 'iron', paint: 'iron', worn: (p) => 0.62 * smooth((p[1] - 0.72) / 0.09) + 0.3 * smooth((p[0] - 1.05) / 0.25), line: { path: through([0.5, 0.65, 0], [0.8, 0.675, 0], [1.1, 0.735, 0], [1.38, 0.815, 0]), r: (t) => 0.195 * (1 - t ** 1.6) + 0.02 * t, steps: 22, sides: 22 } },
+    { stuff: 'iron', paint: 'iron', worn: 0.7, bead: { at: [1.38, 0.815, 0], r: 0.021, out: [1, 0, 0] } },
+    // The hole for the chisel.
+    { stuff: 'dark', paint: 'dark', sheet: { at: [-0.55, 0.855, 0.12], out: [0, 1, 0], up: [1, 0, 0], outline: oblong(0.062, 0.062), thick: 0.006 } },
     // What it weighs, cast on both sides.
     ...sides.flatMap((k) => [
-      { stuff: 'iron', paint: 'iron', worn: 0.45, near: 1, line: { path: through([-0.42 * k, 0.75, 0.338 * k], [-0.36 * k, 0.785, 0.34 * k], [-0.355 * k, 0.7, 0.34 * k], [-0.355 * k, 0.615, 0.338 * k]), r: 0.02, steps: 14, sides: 6 } } as const,
-      ...each([-0.18, 0.05], (x) => ({ stuff: 'iron', paint: 'iron', worn: 0.45, near: 1, line: { path: (t: number): V3 => [x * k + 0.075 * Math.cos(t * tau), 0.7 + 0.085 * Math.sin(t * tau), 0.338 * k], r: 0.02, steps: 18, sides: 6, closed: true } } as const)),
+      { stuff: 'iron', paint: 'iron', worn: 0.45, near: 1, line: { path: through([-0.42 * k, 0.75, 0.347 * k], [-0.36 * k, 0.785, 0.349 * k], [-0.355 * k, 0.72, 0.349 * k], [-0.355 * k, 0.635, 0.347 * k]), r: 0.02, steps: 14, sides: 6 } } as const,
+      ...each([-0.18, 0.05], (x) => ({ stuff: 'iron', paint: 'iron', worn: 0.45, near: 1, line: { path: (t: number): V3 => [x * k + 0.07 * Math.cos(t * tau), 0.71 + 0.075 * Math.sin(t * tau), 0.347 * k], r: 0.02, steps: 18, sides: 6, closed: true } } as const)),
     ]),
   ],
 })

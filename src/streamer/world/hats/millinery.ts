@@ -1,7 +1,7 @@
-import { hex, mul, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { atIn, hex, mul, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { at } from '../../roll/props/kit'
 import { figure, show, type Figure, type Mien, type Plan, type Skin } from '../cast/craft/figure'
-import type { Hat, HatMove } from '../types'
+import { STUFF, type Hat, type HatMove } from '../types'
 
 // How a hat is made: as everybody in the workshop is (cast/craft/README.md), of its own stuff (draw/stuffs.ts). It is drawn at roll/mouse scale; the island mouse is 1.3 m tall.
 // Its foot stands at y = 0 and the next one on `height`, both on the axis, even with the moving parts out, so the rider can just walk up by 'tall'.
@@ -77,6 +77,12 @@ export const each = <T, const S extends Skin<string, string>>(all: readonly T[],
 export const round = (n: number, from = 0): number[] => Array.from({ length: n }, (_, i) => from + (i / n) * tau)
 /** On a circle: so far along the angle `a`, which goes from ahead to his right. */
 export const spot = (a: number, r: number, y: number): V3 => [r * Math.cos(a), y, r * Math.sin(a)]
+/** A sparkle with four points, on the z of its frame: it is drawn as it is, whatever the light. */
+export function sparkle(s: Sink, f: Frame, r: number): void {
+  const p = (i: number): V3 => { const a = (i * tau) / 8, d = i % 2 ? r * 0.2 : r; return atIn(f, [Math.sin(a) * d, Math.cos(a) * d, 0]) }
+  s.room(24)
+  for (let i = 0; i < 8; i++) for (const q of [f.o, p(i), p(i + 1)]) s.corner(q[0], q[1], q[2], f.z[0], f.z[1], f.z[2], [1, 1, 0.94], STUFF.flat)
+}
 export const bump = (x: number, wide: number): number => Math.exp(-((x / wide) ** 2))
 export { at, WORLD }
 export type { Frame, Sink, V3 }
