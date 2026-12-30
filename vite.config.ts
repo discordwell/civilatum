@@ -100,7 +100,7 @@ function earsLater(game: Game | null): Plugin {
 
 /**
  * And he does not wait for the places he cannot see yet, which are more than half of the game: the island's map there has only their ground (world/places/first.ts), and
- * cheese/island.ts fetches the rest. No module of the game does anything by merely being there, so what only those places take from a common index.ts comes with them too.
+ * cheese/island.ts fetches the rest. Nor for the rules of the game, which nobody needs in the first seconds (cheese/bigLater.ts). No module of the game does anything by merely being there, so what only those places take from a common index.ts comes with them too.
  */
 function placesLater(game: Game | null): Plugin {
   return {
@@ -108,7 +108,7 @@ function placesLater(game: Game | null): Plugin {
     enforce: 'pre',
     resolveId(source, importer) {
       if (game === 'cheese' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
-      if (game === 'cheese' && source === './Over' && importer?.endsWith('/src/streamer/world/games/bigCheese/index.ts')) return resolve(root, 'src/streamer/cheese/over.ts')
+      if (game === 'cheese' && source === './big' && /\/src\/streamer\/cheese\/(game|island|Hints|Cheese)\.tsx?$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/bigLater.ts')
     },
     transform: (_, id) => (game === 'cheese' && /\/src\/streamer\/.*\.tsx?$/.test(id) && !id.endsWith('/cheese/main.tsx') ? { moduleSideEffects: false } : null),
   }

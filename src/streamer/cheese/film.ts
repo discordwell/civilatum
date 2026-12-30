@@ -78,6 +78,11 @@ const alongIt = (x: number, z: number): number => {
   return s > LONG - 60 ? s - LONG : s
 }
 
+/** On along the ring road. */
+export function onward(s: State): Input {
+  const to = along(alongIt(s.ride.at[0], s.ride.at[2]) + 9)
+  return steer(s, [to.x, 0, to.z], SPEED + 0.6)
+}
 /** What he does by himself: the ring road, as far as it sings. Null: from here on anybody who knows the island. */
 export function hands(s: State): Input | null {
   const [x, , z] = s.ride.at, d = alongIt(x, z), it = titleOf(s)?.stand?.at
@@ -85,8 +90,7 @@ export function hands(s: State): Input | null {
   const late = !!hit(s) || !it || d > alongIt(it[0], it[2]) - LATE
   if (!late && s.tick > LOOKS * 60 && !s.act) s.act = { kind: 'look', tick: s.tick, what: 'hi' }
   if (late && s.act?.kind === 'look') s.act = null
-  const to = along(d + 9)
-  return steer(s, [to.x, 0, to.z], SPEED + 0.6)
+  return onward(s)
 }
 
 const ease = (u: number): number => u * u * (3 - 2 * u)

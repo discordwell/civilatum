@@ -219,14 +219,22 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const nature = map.build?.(siteOf({ id: map.id, x: 0, z: 0, rx: 0, rz: 0 }, Math.max(0, between)))
   if (nature) for (const _ of nature) yield* rest('nature')
   yield* takeOver('nature')
-  const setDown = function* (places: readonly Place[], now: (p: Place) => boolean): Generator<string, void, void> {
+  const sites = new Map<string, Site>()
+  const setDown = function* (p: Place, i: number, what: 'build' | 'more'): Generator<string, void, void> {
+    if (p.rx && what === 'build') spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
+    // One for both: its dice go on.
+    let site = sites.get(p.id)
+    if (!site) sites.set(p.id, (site = siteOf(p, i)))
+    const work = p[what]?.(site)
+    if (work) for (const _ of work) yield* rest(p.id)
+    yield* rest(p.id)
+    yield* takeOver(`${p.id}, taken over`)
+  }
+  /** All that comes after those that are built `first`: the others, and what those had left for later. */
+  const theRest = function* (places: readonly Place[]): Generator<string, void, void> {
     for (const [i, p] of places.entries()) {
-      if (!now(p)) continue
-      if (p.rx) spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
-      const work = p.build(siteOf(p, i))
-      if (work) for (const _ of work) yield* rest(p.id)
-      yield* rest(p.id)
-      yield* takeOver(`${p.id}, taken over`)
+      if (!first.includes(p.id)) yield* setDown(p, i, 'build')
+      yield* setDown(p, i, 'more')
     }
   }
   const finish = function* (places: readonly Place[]): Generator<string, World, void> {
@@ -248,17 +256,16 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     const w: World = { map: { ...map, places, start: lying.start! }, land, solid: solid.value, blocks: blocks.value, loose: [...loose], actors: [...actors], rails: [...rails], airs: [...airs], waters: [...waters],
       hats: [...hats], lenses: [...lenses], spots: lying, ways: { ...ways },
       copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
-    const late = new Set(places.flatMap((p) => (p.later ? [p.id] : [])))
-    if (late.size) unfinished.set(w, function* (all) {
+    if (places.some((p) => p.later)) unfinished.set(w, function* (all) {
       began = performance.now()
-      yield* setDown(all, (p) => late.has(p.id))
+      yield* theRest(all)
       return yield* finish(all)
     })
     return w
   }
   const { places, first = [] } = map
-  yield* setDown(places, (p) => first.includes(p.id))
-  yield* setDown(places, (p) => !p.later && !first.includes(p.id))
+  for (const [i, p] of places.entries()) if (first.includes(p.id)) yield* setDown(p, i, 'build')
+  if (!places.some((p) => p.later)) yield* theRest(places)
   return yield* finish(places)
 }
 

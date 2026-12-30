@@ -122,6 +122,8 @@ export interface Place {
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
+  /** What of it may come later than the rest: right after it, or on Big Cheese's own page while he is already rolling (places/first.ts). */
+  more?(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
    * By places/heap, whose top is the climb of roll/. */
   Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }>
@@ -136,7 +138,7 @@ export interface Place {
   later?: boolean
 }
 /** Of a place all that is known without what stands on it, and who lives there. */
-export type Bare = Omit<Place, 'build' | 'Over' | 'covers' | 'hear' | 'leads' | 'later'>
+export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'hear' | 'leads' | 'later'>
 
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {

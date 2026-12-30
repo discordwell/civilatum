@@ -7,9 +7,9 @@ import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
 import type { State, World } from '../world/types'
 import { WorldView } from '../world/view'
-import { pauseFoot } from './PauseFoot'
+import { here, pauseFoot } from './big'
 import { clip, fetchClip, type Tape } from './clip'
-import { cheese } from './game'
+import { cheese, whole } from './game'
 import { handsOn } from './hands'
 import { asks, Buttons, Hints } from './Hints'
 import { islandOf, restOf } from './island'
@@ -42,7 +42,14 @@ export function Cheese() {
   useEffect(() => {
     if (w) void shown.then(() => restOf(w)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
   }, [w])
-  const grown = useCallback(() => setOn((is) => (is?.next ? { ...is, w: is.next, next: null } : is)), [])
+  const is = useRef(on)
+  is.current = on
+  const grown = useCallback(() => {
+    const now = is.current
+    if (!now?.next) return
+    whole(now.s, now.next, now.level)
+    setOn((is.current = { ...now, w: now.next, next: null }))
+  }, [])
   const again = useMemo(() => () => {
     // The button on the top was down: the next round is another one, and he keeps what he has on his head.
     const won = on && rulesOf(on.s).won
@@ -64,10 +71,10 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
   const [loud] = useState(speakers)
   const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
   // While he plays it becomes another one, and no key he holds may be let go for that.
-  const here = useRef(w)
-  here.current = w
+  const on = useRef(w)
+  on.current = w
   const press = useCallback((key: string): void => {
-    cheese.key!(rulesOf(s), key, s, here.current)
+    cheese.key!(rulesOf(s), key, s, on.current)
     clip()?.touched()
   }, [s])
   // While he shows what has just happened, everything waits.
@@ -127,7 +134,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     }
     return s
   }
-  const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
+  const Foot = useMemo(() => (here() ? pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }) : null), [again, s, level, film, w])
   const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>

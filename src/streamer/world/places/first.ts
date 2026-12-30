@@ -5,7 +5,7 @@ import { bareFlips } from './flips/bare'
 import { bareHeap } from './heap/bare'
 import { plate } from './plate'
 import { bareRally } from './rally/bare'
-import { ring } from './ring'
+import { ringFirst } from './ring/first'
 import { bareTrail } from './trail/bare'
 import { under } from './under'
 
@@ -14,5 +14,5 @@ import { under } from './under'
 
 const later = (p: Bare): Place => ({ ...p, later: true, build() {} })
 /** The same places in the same order as in index.ts, which says why it is this one. */
-export const PLACES: readonly Place[] = [later(bareHeap), plate, later(bareTrail), later(bareExit), later(bareCoast), later(bareFlips), later(bareRally), under, ring]
+export const PLACES: readonly Place[] = [later(bareHeap), plate, later(bareTrail), later(bareExit), later(bareCoast), later(bareFlips), later(bareRally), under, ringFirst]
 export const FIRST: readonly string[] = PLACES.filter((p) => !p.later).map((p) => p.id)
