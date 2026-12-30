@@ -5,7 +5,7 @@ import { wrap } from '../../ride/tuning'
 import { STUFF, type Eye, type Hung, type Shot, type State, type World } from '../../types'
 import { menu, ROWS, rowAt } from './menu'
 import { looksPast, sideOf, standsAt, turned, type Stands, type Turn } from './place'
-import { handAt, menuAt, paneAt, SCRIPTS, type Key, type Script } from './script'
+import { handAt, menuAt, paneAt, SCRIPTS, type Key, type Pane, type Script } from './script'
 import { seesHim, storyOf, type Show } from './story'
 import { partsOf, window, wordIn, type WindowLook } from './window'
 
@@ -21,6 +21,8 @@ function sceneOf(s: State, eye: Eye, shape: number): Scene | null {
   const side = sideNow(s), stands = standsAt(s, eye, shape, side)
   return { ...stands, left: (1 - side) / 2, show, script: SCRIPTS[show.how], t: (s.tick - show.since) / 60, look: { title: TITLE, text: [SAYS, show.text], buttons: ['OK'], wide: stands.wide, high: stands.high, runs: show.how === 'end' } }
 }
+/** How far beside the first one another window stands, in metres; to his left there is less room for that. */
+const beside = ({ left, high }: Scene, { du = 0 }: Pane): number => du * (1 - 0.62 * left) * high
 /** So far to the right of its middle, up, and out of it to whoever looks, in metres. */
 const on = ({ f }: Stands, u: number, v: number, w: number): V3 => add(add(add(f.o, f.x, u), f.y, v), f.z, w)
 
@@ -55,7 +57,7 @@ const MENU: P2 = [-0.3, 0.36]
 function goal(key: Key, scene: Scene): { p: V3; far: boolean } {
   const { look, show, script: { panes } } = scene, { high } = look
   const n = key.pane ?? panes.length - 1, pane = panes[n]!
-  const at = (u: number, v: number): { p: V3; far: boolean } => ({ p: on(scene, u + (pane.du ?? 0) * high, v + (pane.dv ?? 0) * high, high * 0.12 + n * high * 0.09), far: false })
+  const at = (u: number, v: number): { p: V3; far: boolean } => ({ p: on(scene, u + beside(scene, pane), v + (pane.dv ?? 0) * high, high * 0.12 + n * high * 0.09), far: false })
   if (key.at === 'home') return { p: show.from, far: true }
   if (key.at === 'heap') return at(0, -high * 0.12)
   if (key.at === 'menu') return at(MENU[0] * high, MENU[1] * high)
@@ -111,7 +113,7 @@ export function drawStory(sink: Sink, s: State, shot: Shot): void {
     const { open, pressed } = paneAt(p, t)
     if (open <= 0.01) return
     // It unfolds from a line, and folds back into one.
-    const o = on(scene, (p.du ?? 0) * high, (p.dv ?? 0) * high, n * high * 0.09)
+    const o = on(scene, beside(scene, p), (p.dv ?? 0) * high, n * high * 0.09)
     window(sink, { o, x: mul(f.x, 0.7 + 0.3 * Math.min(1, open)), y: mul(f.y, Math.max(0.02, open)), z: f.z }, { ...look, pressed, thick: script.panes.some((q, i) => i < n && paneAt(q, t).open > 0.01) })
   })
   const list = menuAt(script, t)
@@ -132,7 +134,7 @@ export function hungOf(s: State, eye: Eye, shape: number): Hung | null {
     open = Math.max(open, now)
     low = Math.min(low, p.dv ?? 0)
     up = Math.max(up, p.dv ?? 0)
-    left = Math.min(left, p.du ?? 0)
+    left = Math.min(left, beside(scene, p) / high)
   }
   const hand = handOf(scene, s, eye)
   const right = look.runs ? 3 : 0
