@@ -236,6 +236,8 @@ void main(){
   }
   lit=lin(lit)/film.x;
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
+  // One finds him by his eyes, and black glass one looks through is a bubble.
+  if(ghost>0.&&(K==Glass||K==Nose)) here=max(here,.92);
 #if AS_OLD
   here=his;
 #else

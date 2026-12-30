@@ -11,8 +11,8 @@ import { FAR, NEARBY, type Counted, type Much } from './still'
 
 /** How far before the eye the wide one lies, and how far that may move before it is drawn again; on a weak machine. */
 const AHEAD = 88, AGAIN = 10, SELDOM = 22
-/** There what moves far from him keeps his for so many pictures. */
-const WAITS = 2
+/** What moves throws its far shadow anew in every picture, on a weak machine in every other: whoever is fast would leave it behind. */
+const WAITS = (fine: number): number => (fine ? 0 : 1)
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
 /** `piece`: only that one, wherever the arrow has it now. */
@@ -53,7 +53,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
       }
       const some = k.live.some()
       const pieces = k.cuts.pieces(view.at)
-      const now = stale || pieces.length > 0 || ((some || !old.empty) && (fine > 0 || old.waits <= 0))
+      const now = stale || pieces.length > 0 || ((some || !old.empty) && old.waits <= 0)
       if (now) {
         k.moving.begin(1024, 1024)
         gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -61,8 +61,8 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, fine
         for (const p of pieces) standing('wide shadow', wide, FAR, false, p)
         was('wide shadow of what moves')
       }
-      if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some, gone, waits: WAITS }
-      else if (now) Object.assign(old, { empty: !some, waits: WAITS })
+      if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some, gone, waits: WAITS(fine) }
+      else if (now) Object.assign(old, { empty: !some, waits: WAITS(fine) })
       else old.waits--
       k.sharp.begin(SHARP.texels, SHARP.texels)
       gl.clear(gl.DEPTH_BUFFER_BIT)
