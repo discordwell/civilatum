@@ -1,4 +1,4 @@
-import { add, atIn, cross, dot, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
 import { clamp, ease, mix } from '../../roll/math'
 import type { Pose } from '../../roll/pose'

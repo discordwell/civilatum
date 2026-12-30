@@ -4,7 +4,7 @@ import { grown } from './splat'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { T } from '../../roll/tuning'
-import type { State, V3, Wheel } from '../types'
+import type { State, Wheel } from '../types'
 
 export const spread = 1.16, squash = 0.45
 
