@@ -54,7 +54,9 @@ export function turnOf(s: State, beat: Beat): boolean {
       if (!me.due || s.tick - me.due < GIVES_UP * 60) return false
     } else last = Math.max(last, at)
   }
-  return s.tick - last >= AFTER[beat] * 60 && s.tick - me.woke >= (EARLIEST[beat] ?? 0) * 60
+  // Straight on from the plate lies the mountain, and once he is there one cannot see what hangs over it.
+  const { at, yaw, v } = s.ride, soon = beat === 'window' && v > 3 && (at[0] * Math.cos(yaw) - at[2] * Math.sin(yaw)) / Math.hypot(at[0], at[2]) < -0.6 && Math.hypot(at[0], at[2]) < 190
+  return s.tick - last >= (soon ? 2.5 : AFTER[beat]) * 60 && (soon || s.tick - me.woke >= (EARLIEST[beat] ?? 0) * 60)
 }
 /** The play is on, and this has not been yet. */
 export const waitsFor = (s: State, beat: Beat): boolean => {
