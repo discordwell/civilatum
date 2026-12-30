@@ -122,11 +122,13 @@ void main(){
   if(left<0.) ahead=-99.;
   bool raw=ahead<0.;
   vec3 stud=vec3(1.);
+  vec2 q=P.xz;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
-  float gloss=0.;
+  float gloss=0., polish=1.;
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
   float line=(1.-smoothstep(wide*.4,wide*2.6+px,edge))*(1.-smoothstep(45.,150.,far));
+  vec2 mx=dFdx(P.xz), my=dFdy(P.xz);
   if(raw){
     c=plan(P,vec3(0.,1.,0.),dot(c,GREY3)-.6);
     if(by) c=mix(c,c*vec3(.44,.33,.44),line*.8);
@@ -145,21 +147,17 @@ void main(){
 #else
     int i=int(K)-20;
     vec4 T=TILE[i];
-    vec3 t=texture(marks,vec3(P.xz/T.y,T.x)).rgb;
-    if(K==STUDS){
-      float body=1.-smoothstep(16.,40.,far);
-      if(body>0.){
-        vec3 m;
-        stud=studs(P*2.,way,px*2.,.2*body+.01,m);
-        n=normalize(n+vec3(m.x,0.,m.z)*body);
-        T.zw*=1.-body;
-        c*=scuffed(P.xz,stud.x);
-      }
-      afar(stud,body);
-    }
+    vec3 t=vec3(0.);
+#if !AS_GREY
+    if(K==STUDS) stud=plate(P,way,far,sizes.z*far/max(-way.y,.15),n,c,polish,q);
+#endif
     // The same strokes once more and larger, so that further off one still sees a brush.
-    vec3 u=texture(marks,vec3(P.zx/(T.y*3.7)+.31,T.x)).rgb;
-    if(id==0.||id==7.) u*=0.;
+    vec3 u=vec3(0.);
+    if(T.z+T.w>0.){
+      t=textureGrad(marks,vec3(P.xz/T.y,T.x),mx/T.y,my/T.y).rgb;
+      float span=T.y*3.7;
+      u=textureGrad(marks,vec3(P.zx/span+.31,T.x),mx.yx/span,my.yx/span).rgb;
+    }
     t=max(t*(1.-smoothstep(30.,80.,far)),u*.75*smoothstep(9.,40.,far));
     float tone=id==1.?smoothstep(.38,.62,big.r+.16*(mid.r-.5)):smoothstep(.44,.56,big.r+.16*(mid.r-.5));
 #if AS_TOY
@@ -180,7 +178,6 @@ void main(){
     float ink=id==5.?.55:.8;
     c*=1.-ink*T.z*t.r*vec3(.42,.46,.36);
     c=mix(c,vec3(1.,.97,.78),ink*T.w*t.g*.42);
-    c=mix(c,c*vec3(.38,.3,.4),LINES[i]*t.b);
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
@@ -218,9 +215,11 @@ void main(){
 #if AS_STORM
   gloss=max(gloss,id==5.?.8:.35);
 #endif
-  vec4 how=vec4(1.,30.,0.,0.);
-#if !AS_OLD && !AS_GREY && !AS_CARD
-  matter(raw?FLAT:K,P.xz,vec4(0.),0.,P,far,n,c,how);
+  vec4 how=vec4(polish,74.,0.,0.);
+#if AS_CARD
+  matter(raw||id==1.?FLAT:CARD,q,vec4(0.),0.,P,far,n,c,how);
+#elif !AS_OLD && !AS_GREY
+  matter(raw||(K==STUDS&&n.y<.55)?FLAT:K,q,vec4(0.),0.,P,far,n,c,how);
 #endif
   c=lin(c);
   float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
@@ -237,7 +236,9 @@ void main(){
     lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
   }
 #endif
-  if(K==STUDS&&!raw&&far<60.) lit+=plastic(n,way,sun,r)*stud.z*how.x;
+#if !AS_OLD && !AS_GREY
+  if(K==STUDS&&!raw) lit+=plastic(n,way,sun,r,how.xy)*stud.z;
+#endif
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=pow(max(1.-max(-way.y,0.),0.),3.);

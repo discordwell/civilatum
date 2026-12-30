@@ -219,9 +219,10 @@ export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
   const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.matt : STUFF.flat)
   const lift = 0.008 + l.unit * 0.05
   const [nx, ny, nz] = f.z
-  const put = ([x, y]: P) => {
+  const put = ([x, y]: P, across = 0.5) => {
     const u = x * l.unit, v = y * l.unit * long
-    sink.corner(f.o[0] + f.x[0] * u + f.y[0] * v + nx * lift, f.o[1] + f.x[1] * u + f.y[1] * v + ny * lift, f.o[2] + f.x[2] * u + f.y[2] * v + nz * lift, nx, ny, nz, colour, stuff)
+    sink.corner(f.o[0] + f.x[0] * u + f.y[0] * v + nx * lift, f.o[1] + f.x[1] * u + f.y[1] * v + ny * lift, f.o[2] + f.x[2] * u + f.y[2] * v + nz * lift, nx, ny, nz,
+      stuff === STUFF.marker ? [colour[0], colour[1], across] : colour, stuff)
   }
   const tri = (a: P, b: P, c: P) => {
     sink.room(3)
@@ -230,8 +231,13 @@ export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
     put(c)
   }
   const band = (a: P, b: P, c: P, d: P) => {
-    tri(b, d, c)
-    tri(b, c, a)
+    sink.room(6)
+    put(b, 1)
+    put(d, 1)
+    put(c, 0)
+    put(b, 1)
+    put(c, 0)
+    put(a, 0)
   }
   drawn(l, hand, ({ runs: pieces, half }) => {
     const count = pieces.reduce((a, p) => a + p.length - 1, 0)

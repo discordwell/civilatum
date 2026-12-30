@@ -22,8 +22,17 @@ let made: Sink | null = null
 export function crumpled(s: Sink, f: Frame, size = 1): void {
   if (!made) {
     const part = new Sink()
-    paperBall(part, undefined, 3)
-    for (let i = 9; i < part.n; i += FLOATS) if (part.data[i] === 0) part.data[i] = STUFF.crumple
+    paperBall(part, undefined, 3, 10)
+    // Only the unprinted facets are white. Keep the ruled corner and its dog-ear.
+    // Store the position on each facet once, in the two spare colour channels of white paper.
+    const d = part.data
+    for (let i = 0; i < part.n; i += FLOATS) {
+      if (d[i + 9] !== 0 || d[i + 7] < 0.95) continue
+      const [x, y, z] = [Math.abs(d[i + 3]), Math.abs(d[i + 4]), Math.abs(d[i + 5])]
+      d[i + 6] = d[i + (x > Math.max(y, z) ? 2 : 0)] * BALL
+      d[i + 7] = d[i + (y >= Math.max(x, z) ? 2 : 1)] * BALL
+      d[i + 9] = STUFF.crumple
+    }
     stamp(made = new Sink(), part, turned([0, -0.87 * BALL * 1.08, 0], 0), BALL * 1.08)
   }
   stamp(s, made, f, size)

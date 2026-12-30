@@ -4,7 +4,7 @@
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
-import { FOLIAGE, HATCH, TILES } from './marks'
+import { FOLIAGE, HATCH } from './marks'
 import { STEP } from './gpu'
 import { MATTER } from './matter'
 import { COMMON } from './shade'
@@ -135,9 +135,7 @@ vec3 cheddar(vec2 p) {
 /** Everything in the style of cardboard: brown, and what colour it should have had put on with a marker pen. */
 export const CARDBOARD = `
 vec3 cardboard(vec3 c, vec2 q, float bare){
-  vec3 t=texture(marks,vec3(q/1.9,${TILES[STUFF.card]![0]}.)).rgb;
-  vec3 kraft=vec3(.82,.63,.43)*(.93+.14*blots(q/7.).g);
-  kraft=kraft*(1.-.16*t.r)+vec3(.12,.1,.07)*t.g;
+  vec3 kraft=vec3(.74,.57,.40)*(.93+.14*blots(q/7.).g);
   float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b));
   float loud=smoothstep(.16,.42,hi-lo);
   // Brown is brown already.
@@ -156,7 +154,7 @@ const FEEL: Readonly<Partial<Record<keyof typeof STUFF, readonly [shine: number,
   matt: [0.12, 14, 0.3, 0.1], gloss: [0.85, 70, 0.2, 0.2], cheese: [0.4, 26, 0.35, 0.75], water: [0.9, 90, 0, 0],
   grass: [0, 8, 0.4, 0.4], dirt: [0.03, 8, 0.1, 0], sand: [0.05, 10, 0.15, 0.1], road: [0.1, 9, 0.05, 0], stone: [0.08, 10, 0.1, 0], wood: [0.16, 16, 0.2, 0.05],
   card: [0.05, 7, 0.25, 0.1], paper: [0.04, 7, 0.25, 0.45], cloth: [0.02, 6, 0.9, 0.6], metal: [1.2, 46, 0.1, 0], glass: [1.5, 110, 0.1, 0.2],
-  studs: [0.6, 44, 0.15, 0.1], tape: [0.55, 40, 0.1, 0.3], folder: [0.1, 12, 0.3, 0.2], crumple: [0.04, 7, 0.25, 0.45], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
+  studs: [1, 74, 0.15, 0.1], tape: [0.55, 40, 0.1, 0.3], folder: [0.1, 12, 0.3, 0.2], crumple: [0.04, 7, 0.25, 0.45], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
 }
 const feel = [...Array(Math.max(...Object.values(STUFF)) + 1).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
@@ -184,6 +182,9 @@ void main(){
   // It keeps its colour in a plan (kept.ts).
   bool kept=K>49.5;
   if(kept) K-=50.;
+  bool liner=K==LINER, marker=K==MARKER;
+  if(liner) K=CARD;
+  if(marker) K=FLAT;
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
@@ -194,6 +195,14 @@ void main(){
   // A flag has a back.
   if(dot(n,way)>0. && K==CLOTH) n=-n;
   vec3 c=K==CHEESE?cheddar(C.xy):C;
+  if(marker) c=vec3(C.rg,C.r*1.14);
+#if defined(LIVE) && !defined(HERO)
+  if(K==CRUMPLE) c=vec3(.965,.968,.93);
+  // The face, cut edges and packing tape of a folding house. See flatPart.
+  bool house=(K==CARD||K==TAPE)&&C.b<0.;
+  bool cut=house&&K==CARD&&!liner;
+  if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.694,.47,.267):-C.b*vec3(1.,.768,.54);
+#endif
   float cover=1.;
 #ifndef HERO
   float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
@@ -273,6 +282,7 @@ void main(){
 #endif
 #endif
 #if !AS_OLD
+  vec2 mx=dFdx(q), my=dFdy(q);
   if(drawn&&K!=LEAVES){
     int i=int(K)-20;
     vec4 T=TILE[i];
@@ -281,50 +291,71 @@ void main(){
     T.zw*=0.;
 #endif
 #endif
-    vec3 t=texture(marks,vec3(q/T.y,T.x)).rgb;
+    vec3 t=vec3(0.);
+    if(T.z+T.w>0.) t=textureGrad(marks,vec3(q/T.y,T.x),mx/T.y,my/T.y).rgb;
 #if AS_TOY
     t*=.5;
 #endif
-#if !defined(LIVE) && !defined(COPY)
-    if(K==STUDS&&n.y>.96){
-      float body=1.-smoothstep(16.,40.,far);
-      if(body>0.){
-        vec3 m;
-        stud=studs(P*2.,way,sizes.z*2.*far/max(-way.y,.15),.2*body+.01,m);
-        n=normalize(vec3(m.x*body,m.y,m.z*body));
-        t*=1.-body;
-        c*=scuffed(P.xz,stud.x);
-      }
-      afar(stud,body);
-    }
+#if !AS_GREY && !defined(LIVE) && !defined(COPY)
+    if(K==STUDS&&n.y>.96) stud=plate(P,way,far,sizes.z*far/max(-way.y,.15),n,c,how.x,q);
 #endif
     c*=1.-T.z*t.r*vec3(.4,.42,.34);
     c=mix(c,vec3(1.,.97,.86),T.w*t.g*.3);
-    c=mix(c,c*vec3(.42,.32,.36),LINES[i]*t.b*.85);
     how.x*=1.-.6*t.r;
   }
 #ifndef LIVE
   // No big face is one colour: whoever painted it mixed anew now and then, and one sees the brush close by.
-  if(!raw&&K!=FLAT&&K!=GLOW&&K!=CHEESE){
+  if(!raw&&(K==LEAVES||K==FUR||K==DIRT||K==GRASS||K==GLASS||K==WATER)){
     vec3 a=blots(q/23.+S*.13), b=blots(q.yx/2.7), brush=texture(marks,vec3((q+q.yx*vec2(.31,-.31))/3.7,${HATCH}.)).rgb;
-    float k=K==STUDS||K==GLASS||K==METAL?.45:K==GLOSS?.75:1.;
+    float k=K==GLASS?.45:1.;
     c*=1.+k*(.16*(a.r-.5)+.09*(a.g-.5)+.05*(b.g-.5)*close_-.018*(brush.r-.35)*close_);
     c*=mix(vec3(1.),mix(vec3(.95,.99,1.05),vec3(1.05,1.01,.93),smoothstep(.25,.75,a.g)),k);
     how.x*=.7+.6*b.b;
   }
 #endif
 #endif
-  // What moves has no place of its own on which a pattern could lie still.
-#if !AS_OLD && !AS_GREY && !AS_CARD && !defined(LIVE)
-  matter(raw?FLAT:K,q,on,own,P,far,n,c,how);
+#if !AS_OLD && !AS_GREY && !defined(HERO)
+  // Across the nib the centre runs a little dry. Fade the fine streaks when the stroke is small.
+  float across=C.b, blur=fwidth(across);
+  if(marker&&!raw){
+    float dry=1.-smoothstep(.02,.18,blur);
+    float edge=smoothstep(.31,.5,abs(across-.5));
+    c*=1.+dry*(.07-.21*edge+.065*sin(48.*across)+.04*sin(89.*across));
+  }
+#ifdef LIVE
+  // Take the drawing with the sheet when it turns. All this fits the ordinary moving vertex.
+  float kind=house||K==CRUMPLE?K:FLAT;
+  vec2 page=C.xy;
+  vec4 face=cut?vec4(page,1.,-C.b):vec4(0.);
+#if AS_CARD
+  if(!raw&&!itself){
+    c=cardboard(c,kind==FLAT?q:page,0.);
+    how=FEEL[26];
+    if(kind!=FLAT) kind=CARD;
+  }
+#endif
+  matter(raw?FLAT:kind,page,face,0.,P,far,n,c,how);
+#else
+  float kind=K;
+#if AS_CARD
+  if(!raw&&!itself) { c=cardboard(c,q,0.); how=FEEL[26]; kind=CARD; }
+#endif
+  bool plain=raw||(K==STUDS&&n.y<.55);
+  vec4 face=K==STUDS||liner||kind!=K?vec4(0.):on;
+  matter(plain?FLAT:kind,q,face,own,P,far,n,c,how);
+  // A little of each stud presses through the tape on the plate.
+  if(!plain&&kind==TAPE&&n.y>.95&&abs(P.y-4.01)<.003){
+    vec2 from=mod(P.xz,.5)-.25;
+    float r=length(from);
+    float dent=smoothstep(.105,.15,r)*(1.-smoothstep(.15,.23,r))*(1.-smoothstep(8.,24.,far));
+    n=normalize(n+vec3(from.x,0.,from.y)*dent*.52);
+    c*=1.-dent*.055;
+  }
+#endif
+  if(!raw&&kind==CRUMPLE) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
 #endif
   // Rain makes everything that lies open shine.
   if(lowRain.w>0.) { how.x=max(how.x,1.1*lowRain.w*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
-#if AS_CARD
-#ifndef HERO
-  if(!raw && !itself) { c=cardboard(c,q,0.); how=FEEL[26]; }
-#endif
-#endif
 #if AS_TOY
   if(K==MATT) how=vec4(.5,40.,.2,.1);
 #endif
@@ -381,7 +412,8 @@ void main(){
   // The nap at the edge of things holds the light: of the sun when it stands behind them, else of the sky.
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
-  if(how.x>0.){
+  if(K==STUDS||K==TAPE) lit+=plastic(n,way,sun,r,how.xy)*stud.z;
+  else if(how.x>0.){
     vec3 half_=normalize(key+toEye+vec3(0.,1e-4,0.));
     float shine=pow(max(dot(n,half_),0.),how.y)*(how.y*.045+.25);
     float fresnel=.04+.96*pow(1.-e,5.);

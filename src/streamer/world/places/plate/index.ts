@@ -14,6 +14,7 @@ import { title } from './letters'
 import { HOUSES_AT, NORTH, PAD, SEA, STAIRS, TITLE, WALL } from './plan'
 import { roundTown, TALL, tallFalls } from './round'
 import { scenery } from './scenery'
+import { scraps } from './scraps'
 import { SHARK, sharkActor } from './shark'
 import { arrow } from './tidy'
 import { todo } from './todo'
@@ -28,6 +29,7 @@ export const plate: Place = {
   light: { sun: [0.45, 0.75, 0.5] },
   *build(site) {
     slab(site, PLATE)
+    site.draw(scraps, { seen: 64 })
     yield
     const stand = title(site, TITLE.x, TITLE.z, NORTH)
     slope(site, 'z', LANE.x, LANE.wide, [LANE.from, TOP], [LANE.edge, TOP + LANE.high], TOP)

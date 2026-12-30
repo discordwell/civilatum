@@ -7,7 +7,7 @@ export function brick(s: Sink, f = WORLD, colour = 0) {
   const c = paints[colour]
   block(s, at(f, [0, 0.49, 0]), [1.5, 0.49, 0.75], c, 0.075, 1)
   for (const x of [-0.75, 0.75])
-    lathe(s, at(f, [x, 0.98, 0]), [[0, 0.435], [0.22, 0.435], [0.26, 0.39]], c, 9, 1, 'top')
+    lathe(s, at(f, [x, 0.98, 0]), [[0, 0.435], [0.22, 0.435], [0.26, 0.39]], c, s.bevel ? 16 : 9, 1, 'top')
   box(s, at(f, [0, 0.025, 0]), [1.44, 0.025, 0.69], mul(c, 0.7))
 }
 
@@ -17,7 +17,7 @@ export function brickBar(s: Sink, f = WORLD) {
     const g = at(f, [0, 0, z])
     block(s, at(g, [0, 0.3, 0]), [0.55, 0.3, 1.09], red, 0.05, 1)
     for (const side of sides) {
-      lathe(s, at(g, [0, 0.6, side * 0.55]), [[0, 0.32], [0.14, 0.32]], red, 12, 1, 'top')
+      lathe(s, at(g, [0, 0.6, side * 0.55]), [[0, 0.32], [0.14, 0.32]], red, s.bevel ? 16 : 12, 1, 'top')
       box(s, at(g, [-0.552, 0.31, 0.18 * side], 0, side * 0.54), [0.008, 0.067, 0.245], white)
     }
   }

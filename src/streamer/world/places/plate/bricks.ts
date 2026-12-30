@@ -42,13 +42,13 @@ function courses(s: Sink, low: V3, high: V3, c: RGB, long: number): void {
 export function studs(s: Sink, [x, y, z]: V3, w: number, d: number, c: RGB): void {
   const [nx, nz] = [Math.max(1, Math.round(w)), Math.max(1, Math.round(d))]
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++)
-    lathe(s, turned([x + ((i + 0.5) * w) / nx, y, z + ((j + 0.5) * d) / nz], 0), [[0, 0.3], [0.07, 0.28]], c, 8, STUFF.gloss, 'top')
+    lathe(s, turned([x + ((i + 0.5) * w) / nx, y, z + ((j + 0.5) * d) / nz], 0), [[0, 0.3], [0.07, 0.28]], c, 16, STUFF.gloss, 'top')
 }
 
 /** Bricks one can stand on: drawn as laid(), solid as a plain box. */
 export function bricks(site: Site, low: V3, high: V3, c: RGB = red, long = 3): void {
   site.draw((s) => courses(s, low, high, c, long), { seen: 500 })
-  site.draw((s) => studs(s, [low[0], high[1], low[2]], high[0] - low[0], high[2] - low[2], c), { seen: 120 })
+  site.draw((s) => studs(s, [low[0], high[1], low[2]], high[0] - low[0], high[2] - low[2], c), { seen: 65 })
   site.draw((s) => box(s, turned([(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], 0),
     [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2], c), { solid: 'only', floor: 'rubber' })
 }
@@ -69,13 +69,13 @@ export function slope(site: Site, along: 'x' | 'z', mid: number, wide: number, [
     for (let i = 0; i < n; i++) {
       const [u0, u1] = [a + ((b - a) * i) / n, a + ((b - a) * (i + 1)) / n]
       const tint = mul(c, i % 2 ? 0.95 : 1)
-      s.quad(p(u0, at(u0), l), p(u0, at(u0), r), p(u1, at(u1), r), p(u1, at(u1), l), up, tint, STUFF.matt)
+      s.quad(p(u0, at(u0), l), p(u0, at(u0), r), p(u1, at(u1), r), p(u1, at(u1), l), up, tint, STUFF.gloss)
       // The groove, and a rim of studs along both edges.
       if (i) s.quad(p(u0 - 0.05 * way, at(u0) + 0.012, l), p(u0 - 0.05 * way, at(u0) + 0.012, r), p(u0 + 0.05 * way, at(u0) + 0.016, r), p(u0 + 0.05 * way, at(u0) + 0.016, l), up, mul(c, 0.68), STUFF.matt)
       for (let k = 0; k < 3; k++) for (const v of [l + 0.42, r - 0.42]) {
         const u = u0 + ((u1 - u0) * (k + 0.5)) / 3
         const tilt = Math.atan2((y1 - y0) * way, run)
-        lathe(s, along === 'x' ? turned(p(u, at(u), v), 0, 0, tilt * way) : turned(p(u, at(u), v), 0, tilt * -way * -1, 0), [[0, 0.24], [0.06, 0.24], [0.08, 0.21]], tint, 8, STUFF.gloss, 'top')
+        lathe(s, along === 'x' ? turned(p(u, at(u), v), 0, 0, tilt * way) : turned(p(u, at(u), v), 0, tilt * -way * -1, 0), [[0, 0.24], [0.06, 0.24], [0.08, 0.21]], tint, 16, STUFF.gloss, 'top')
       }
     }
     // Its sides, laid in courses that end where the slope cuts them.

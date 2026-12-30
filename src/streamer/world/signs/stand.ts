@@ -1,3 +1,4 @@
+import { kraft as brown, seal } from '../things/packing'
 import { box, dice, hex, mix3, shade, tube, turned, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { STUFF, type LooseKind } from '../types'
 import { dots } from './bits'
@@ -18,7 +19,7 @@ const face = (x: number, y = 0, z = 0): Frame => ({ o: [x, y, z], x: [0, 0, -1],
 const rear = (x: number, y = 0, z = 0): Frame => ({ o: [x, y, z], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] })
 const at = (x: number, y: number, z: number): Frame => turned([x, y, z], 0)
 
-const brown = hex(0xcb824d), pale = hex(0xedbd86), tape = hex(0xf6e3ab)
+const pale = hex(0xedbd86)
 const wax = hex(0xc8232c), waxDark = hex(0x8f1526), rust = hex(0xe07a12), deep = hex(0xb9500c)
 const leather = hex(0x8a5332), brass = hex(0xffbd17)
 /** From the foot of a letter to its top. */
@@ -66,14 +67,10 @@ function carton(s: Sink, char: string, high: number, deep_: number, seed: number
   for (const f of [face(x), rear(-x)]) {
     // Pale edges where it has been cut, and an old print that nobody has looked at for years.
     for (const k of [-1, 1]) slab(s, { ...f, o: [f.o[0], k * (y - 0.05), 0] }, rect(high - 0.02, 0.09), { thick: 0.012, front: pale, stuff: STUFF.matt })
-    write(s, f, char, { high: high * 0.68, seed, wobble: 1.3, fat: 0.62 })
+    write(s, f, char, { high: high * 0.68, seed, wobble: 1.3, fat: 0.62, stuff: STUFF.marker })
     write(s, { ...f, o: [f.o[0], 0.4 - y, f.x[2] * y * 0.72] }, '↑↑', { high: 0.26, seed: seed + 5, colour: shade(brown, 0.72), fat: 0.6 })
   }
-  // Taped shut above and below, the tape hanging over.
-  for (const k of [-1, 1]) {
-    box(s, at(0, k * y, 0), [x + 0.012, 0.012, 0.17], tape, STUFF.tape)
-    for (const u of [-1, 1]) box(s, at(u * x, k * (y - 0.17), 0), [0.014, 0.17, 0.17], tape, STUFF.tape)
-  }
+  seal(s, at(0, 0, 0), [x - 0.01, y - 0.01, y - 0.01])
 }
 
 /** The first and the last column of it that has a dot. */

@@ -1,19 +1,31 @@
 import { box, hex, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line } from '../../../roll/props/kit'
+import { Brush, quarter } from '../../things/kit'
 import { STUFF, type Prop, type Site } from '../../types'
 import { DOCK, HOLES, ON, WAY, dockY, wideAt } from './plan'
 
 // The boards through the sand and the pier at their end: faded wood, and here and there some of it is missing.
 
-const WOOD = hex(0xcf9f78), OLD = hex(0xb98a69), PALE = hex(0xe6c39c), DARK = hex(0x8a5f4e), NAIL = hex(0x5b4148)
+const WOOD = hex(0xcf9f78), OLD = hex(0xb98a69), PALE = hex(0xe6c39c), DARK = hex(0x8a5f4e), NAIL = hex(0x695358)
 const FLAT = turned([0, 0, 0], 0)
+
+/** A steel head sunk a little into the board, rust following the grain away from it. */
+function nail(s: Sink, f: Frame, x: number, y: number, z: number, stain: number) {
+  const b = new Brush(s, at(f, [x, y, z], 0, -quarter))
+  const rust = hex(0xb47750)
+  if (stain) b.cut([[-0.041, 0], [0.026, 0], [0.009, stain], [-0.018, stain * 0.44]],
+    0.003, rust, 0, rust, STUFF.wood)
+  b.dot([0, 0, 0.005], 0.056, 0.054, hex(0x9f715a), 10, STUFF.wood)
+  b.dot([0, 0, 0.009], 0.042, 0.042, hex(0x827273), 10, STUFF.metal)
+  b.dot([0.009, -0.006, 0.011], 0.026, 0.025, NAIL, 8, STUFF.metal)
+}
 
 /** One board, 3 m across the way, its foot 4 cm in the sand. */
 const BOARD: Prop = {
   id: 'coast-board', solid: (s) => box(s, { ...FLAT, o: [0, 0, 0] }, [0.41, 0.1, 1.5], WOOD), floor: 'wood', seen: 260,
   draw(s) {
     block(s, FLAT, [0.41, 0.1, 1.5], WOOD, 0.035, STUFF.wood)
-    for (const z of [-1.22, 1.22]) for (const x of [-0.2, 0.2]) box(s, { ...FLAT, o: [x, 0.1, z] }, [0.035, 0.012, 0.035], NAIL)
+    for (const z of [-1.22, 1.22]) for (const x of [-0.2, 0.2]) nail(s, FLAT, x, 0.1, z, x > 0 ? 0.15 : 0)
   },
   far: (s) => box(s, FLAT, [0.41, 0.1, 1.5], WOOD, STUFF.wood),
 }
@@ -68,9 +80,12 @@ export function pier(site: Site): void {
   const slope = Math.atan((DOCK.y - DOCK.low) / (DOCK.foot - DOCK.top))
   /** Lying across the way at this z: its x goes up the pier, its z across it. */
   const lies = (x: number, z: number, y: number, twist = 0): Frame => turned([x, y, z], Math.PI / 2 + twist, 0, z > DOCK.top ? slope : 0)
+  const ends: [Frame, number][] = []
   const plank = (s: Sink, x: number, z: number, y: number, half: number, k: number): void => {
     const tint = mul([WOOD, PALE, OLD, WOOD][k % 4]!, 0.96 + 0.08 * ((k * 7) % 5) / 4)
-    block(s, lies(x, z, y - 0.09, (((k * 5) % 7) - 3) * 0.004), [0.39, 0.09, half], tint, 0.035, STUFF.wood)
+    const f = lies(x, z, y - 0.09, (((k * 5) % 7) - 3) * 0.004)
+    block(s, f, [0.39, 0.09, half], tint, 0.035, STUFF.wood)
+    ends.push([f, half])
   }
   site.draw((s) => {
     let k = 0
@@ -83,6 +98,14 @@ export function pier(site: Site): void {
     const [from, to] = HOLES[2]!
     block(s, turned([DOCK.x - DOCK.half + 0.45, DOCK.y - 0.08, (from + to) / 2], Math.PI / 2), [(from - to) / 2 + 0.5, 0.08, 0.45], PALE, 0.035, STUFF.wood)
   }, { seen: 600 })
+  site.draw(s => {
+    ends.forEach(([f, half], i) => {
+      for (const k of [-1, 1]) {
+        const x = ((i * 5) % 7 - 3) * 0.022
+        nail(s, f, x, 0.09, k * (half - 0.29 - (i % 3) * 0.027), i % 3 ? k * (0.18 + x) : 0)
+      }
+    })
+  }, { seen: 48 })
   site.draw(shell, { solid: 'only', floor: 'wood' })
   // The rail, to the east: flat on top, because somebody has set flamingos on it.
   site.draw((s) => {

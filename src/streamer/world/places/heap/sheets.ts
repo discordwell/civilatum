@@ -4,7 +4,7 @@ import { carton } from '../../../roll/props'
 import { find } from '../../isle/finds'
 import { say } from '../../ride'
 import { RED, write } from '../../signs'
-import type { Actor, Frame, Site, V3 } from '../../types'
+import { STUFF, type Actor, type Frame, type Site, type V3 } from '../../types'
 import { crumpled } from './ball'
 import { bear } from './shape'
 import { beds } from './tape'
@@ -79,8 +79,8 @@ export function sheets(site: Site): [number, number, number][] {
       const [a, b] = [-3 + i, -2 + i]
       const [ya, yb] = [Math.max(0, i - 3) ** 2 * 0.09, Math.max(0, i - 2) ** 2 * 0.09]
       const n = unit([0, 1, 0])
-      s.quad(p(-3, a, ya + 0.03), p(-3, b, yb + 0.03), p(3, b, yb + 0.03), p(3, a, ya + 0.03), n, i ? yellow : folded, 0)
-      s.quad(p(-3, a, ya), p(3, a, ya), p(3, b, yb), p(-3, b, yb), mul(n, -1), folded, 0)
+      s.quad(p(-3, a, ya + 0.03), p(-3, b, yb + 0.03), p(3, b, yb + 0.03), p(3, a, ya + 0.03), n, i ? yellow : folded, STUFF.paper)
+      s.quad(p(-3, a, ya), p(3, a, ya), p(3, b, yb), p(-3, b, yb), mul(n, -1), folded, STUFF.paper)
     }
     write(s, { o: p(0, -0.6, 0.06), x: f.x, y: mul(f.z, -1), z: f.y }, 'aim better', { high: 1.5, wide: 5.2, lines: 2, seed: 6, colour: RED })
   }, { seen: 200 })
@@ -110,7 +110,7 @@ function draw(s: Sink, text: string, seed: number): void {
     let n = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]))
     if (n[1] < 0) n = mul(n, -1)
     s.room(3)
-    for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], (n[1] > 0.985 ? white : shade), 0)
+    for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], (n[1] > 0.985 ? white : shade), STUFF.paper)
   }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const [a, b, c, d] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]

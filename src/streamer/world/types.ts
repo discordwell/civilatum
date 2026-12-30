@@ -35,6 +35,8 @@ export const STUFF = {
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
   tape: 37, folder: 38, crumple: 39, edge: 40,
+  /** The broad face of a torn sheet, even when cut into narrow triangles. */
+  liner: 41, marker: 42,
 } as const
 
 /** The light and the air of a place. */

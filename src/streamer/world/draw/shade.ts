@@ -7,10 +7,8 @@ import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
 
 const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
-/** Where the short crossed scratches are. */
-const STROKES = TILES[STUFF.card]![0]
 const stuffs = Object.entries(STUFF).map(([name, n]) => `const float ${name.toUpperCase()}=${n}.;`).join('\n')
-const numbers = [...Array(Math.max(...Object.values(STUFF)) - 19).keys()].map((i) => TILES[i + 20] ?? [0, 1, 0, 0, 0])
+const numbers = [...Array(Math.max(...Object.values(STUFF)) - 19).keys()].map((i) => TILES[i + 20] ?? [0, 1, 0, 0])
 
 /** Paint to light and back, and how light is packed into the picture: ten bits a colour, with room above white. */
 export const LIGHT = `
@@ -43,8 +41,7 @@ vec3 airAt(vec3 d){
 /** What all of them share: names for the materials, the tiles of strokes, light and shadow, haze, and the grey plan of a place. */
 export const COMMON = `
 ${stuffs}
-const vec4 TILE[${numbers.length}]=vec4[${numbers.length}](${numbers.map((t) => `vec4(${t.slice(0, 4).map(float).join()})`).join()});
-const float LINES[${numbers.length}]=float[${numbers.length}](${numbers.map((t) => float(t[4]!)).join()});
+const vec4 TILE[${numbers.length}]=vec4[${numbers.length}](${numbers.map((t) => `vec4(${t.map(float).join()})`).join()});
 uniform sampler2DArray marks;
 uniform highp sampler2DShadow nearShade, wideShade, liveShade;
 uniform highp sampler2D nearDeep; // the first of them again, as metres and not as an answer
@@ -244,10 +241,10 @@ float gridline(vec2 p, float wide){
   return max(l.x,l.y);
 }
 /**
- * The studs of a toy plate, a metre apart, with a body: their tops lie where the ground is and the plate a hand below, and one looks down between them. What is hit: how
+ * The studs of a toy plate, half a metre apart (the points here are in pitches), with a body: their tops lie where the ground is and the plate a hand below, and one looks down between them. What is hit: how
  * much of a top (x), how much of the sun gets there past the others (y), how open it is (z); and which way it looks.
  */
-vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n){
+vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n, out vec2 hit, out float bed){
   const float R=.3;
   vec2 w=way.xz/max(-way.y,.09);
   float t=deep;
@@ -258,12 +255,16 @@ vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n){
     vec2 c=floor(p.xz+w*deep*float(i)*.333)+.5, o=p.xz-c;
     float a=dot(w,w)+1e-5, b=dot(o,w), d=b*b-a*(dot(o,o)-R*R);
     if(d<0.) continue;
-    float s=(-b-sqrt(d))/a;
+    float s=(-b-sqrt(max(d,0.)))/a;
     if(s>0.&&s<t){ t=s; mid=c; side=true; }
   }
   vec2 own=floor(p.xz)+.5;
   float r=length(p.xz-own), top_=1.-smoothstep(R-px*.7,R+px*.7,r);
+  // At the near lip the ray goes straight on into the stud. Keep the bed out of the transition.
+  if(r<R&&dot(p.xz-own,w)<0.){ side=true; mid=own; t=0.; }
   vec2 q=p.xz+w*t;
+  hit=top_>.5?p.xz:q;
+  bed=side?0.:1.-top_;
   // Towards the sun: by how much it misses the next stud.
   vec2 s=key.xz/max(key.y,.2);
   float free=9.;
@@ -277,17 +278,67 @@ vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n){
   vec3 out_=vec3(0.,smoothstep(-.012-px,.03+px,free),side?.55+.45*(1.-t/deep):.62+.38*smoothstep(0.,.2,near_));
   if(side) n=normalize(vec3((q-mid)/R,.12).xzy);
   // Its rim is round.
-  float rim=smoothstep(R-.045,R,r);
+  float ring=clamp((r-.18)/.016,-1.,1.);
+  float lip=.24*ring*(1.-abs(ring))*(1.-smoothstep(.004,.026,px));
+  float rim=smoothstep(R-.045,R,r)+lip;
   n=normalize(mix(n,normalize(vec3((p.xz-own)/max(r,.01)*rim*.8,1.).xzy),top_));
   return mix(out_,vec3(1.,1.,1.),top_);
 }
-/** Many have walked here: scuffed on top, and dust between. */
-vec3 scuffed(vec2 p, float top_){ return mix(vec3(.88,.85,.8),vec3(1.)+.05*(blots(p/9.).b-.5)-.07*texture(marks,vec3(p/1.7,${STROKES}.)).r*(1.-smoothstep(4.,22.,length(p-eye.xz))),top_); }
-/** Studs too far away to see are still there: what they shade makes the plate darker. */
-void afar(inout vec3 stud, float body){ stud.yz*=mix(vec2(.7,.86),vec2(1.),body); }
-/** Moulded plastic: a soft long shine, and the sky at a flat angle. */
-vec3 plastic(vec3 n, vec3 way, float sun, vec4 r){
-  return glow*pow(max(dot(n,normalize(key-way)),0.),38.)*.55*sun+mirrored(reflect(way,n),r,.25)*(.03+.5*pow(1.-max(dot(n,-way),0.),5.));
+/** Every four metres choose a direction. Each metre-wide row is one long brick or two short ones. */
+vec3 mould(vec2 p){
+  vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
+  a+=dot(a,a.yzx+33.33);
+  return fract((a.xxy+a.yxx)*a.zyx);
+}
+// The seam lies on the plate below the studs. Look for it where the ray hit, never at the top of the ray.
+vec3 plate(vec3 p, vec3 way, float far, float px, inout vec3 n, inout vec3 c, inout float polish, out vec2 q){
+  float body=1.-smoothstep(16.,40.,far);
+  vec3 stud=vec3(1.);
+  q=p.xz;
+  float bed=1.;
+  if(body>0.){
+    vec3 m;
+    vec2 hit;
+    stud=studs(p*2.,way,px*2.,max(.2*body,.0001),m,hit,bed);
+    q=hit*.5;
+    n=normalize(vec3(m.x*body,m.y,m.z*body)+vec3(n.x,0.,n.z));
+  }
+  stud.yz*=mix(vec2(.7,.86),vec2(1.),body);
+  vec2 cell=floor(q*.25);
+  vec3 code=mould(cell);
+  bool turn=code.x>.5;
+  vec2 uv=turn?q.yx:q;
+  float row=floor(uv.y);
+  float span=mould(vec2(floor(uv.x*.25),row)+.38).y>.5?2.:4.;
+  vec2 size=vec2(span,1.), id=floor(uv/size)*size;
+  vec3 r=mould(id+vec2(.13,.47));
+  vec2 f=uv-id-size*.5, dist=size*.5-abs(f);
+  float seam=min(dist.x,dist.y);
+  vec2 out_=dist.x<dist.y?vec2(sign(f.x),0.):vec2(0.,sign(f.y));
+  float edge=1.-smoothstep(.006,.046,seam);
+  float w=max(.002,px*.65);
+  float gap=(1.-smoothstep(.0075-w,.0075+w,seam))*min(1.,.012/w);
+  float dirt=(1.-smoothstep(.0,.068,seam))*.1;
+  vec2 tilt=(r.xy-.5)*.037;
+  tilt+=(turn?out_.yx:out_)*edge*edge*bed*.68*(1.-smoothstep(.008,.05,px));
+  n=normalize(n+vec3(tilt.x,0.,tilt.y));
+  vec3 tint=vec3(.928+.042*floor(4.*r.z));
+  if(r.z<.03333){
+    tint=r.y<.25?vec3(1.24,.64,.63):r.y<.5?vec3(1.31,1.,.52):
+         r.y<.75?vec3(.64,1.1,.92):vec3(.57,.85,1.17);
+  }
+  float foot_=1.-smoothstep(.15,.195,length(mod(q,.5)-.25));
+  float dust=(gap*.42+dirt+.145*foot_*body)*bed;
+  c*=tint*(1.-dust-.045*bed*body);
+  polish*=mix(.38,1.08,fract(31.67*r.x))*(1.-dust)*mix(.52,1.,smoothstep(.2,.85,n.y));
+  return stud;
+}
+/** Moulded plastic holds the sky between the studs. The sun has a soft skirt round a much sharper centre. */
+vec3 plastic(vec3 n, vec3 way, float sun, vec4 r, vec2 how){
+  vec3 h=key-way;
+  float l=max(dot(n,h)/max(length(h),.0001),0.), slip=clamp(1.+dot(n,way),0.,1.);
+  float flash=pow(max(l,0.),max(12.,how.y))*1.1+.16*pow(max(l,0.),14.);
+  return how.x*(glow*flash*sun+mirrored(reflect(way,n),r,.16)*(.074+.49*slip*slip*slip));
 }
 /** Nobody has painted it yet: grey by which way it faces, and a line at every metre. */
 vec3 plan(vec3 p, vec3 n, float own){

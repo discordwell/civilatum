@@ -37,10 +37,12 @@ export function carton(s: Sink, f = WORLD) {
   }
 }
 
-export function paperBall(s: Sink, f = WORLD, seed = 0) {
+export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7) {
+  const around = Math.round(1.4 * high), fine = high > 7
   const point = (i: number, j: number): V3 => {
-    const a = (i + 0.5 * (j % 2)) * tau / 10, b = Math.PI * j / 7
-    const r = j === 0 || j === 7 ? 0.85 : 0.49 + 0.59 * dice((i % 10) * 7 + j + seed * 113)
+    const a = (i + 0.5 * (j % 2)) * tau / around, b = Math.PI * j / high
+    const push = dice((i % around) * high + j + seed * 113)
+    const r = j === 0 || j === high ? 0.85 : fine ? 0.65 + 0.38 * push : 0.49 + 0.59 * push
     return atIn(f, [Math.cos(a) * Math.sin(b) * r, Math.max(0, 0.855 + Math.cos(b) * r), Math.sin(a) * Math.sin(b) * r])
   }
   // One lined corner didn't get balled up. Leave the margin and a dog-ear on it.
@@ -56,9 +58,9 @@ export function paperBall(s: Sink, f = WORLD, seed = 0) {
     const n = unit(cross(sub(b, a), sub(c, a)))
     tri(s, a, b, c, dot(n, sub(a, middle)) > 0 ? n : mul(n, -1), white)
   }
-  for (let j = 0; j < 7; j++) for (let i = 0; i < 10; i++) {
+  for (let j = 0; j < high; j++) for (let i = 0; i < around; i++) {
     if (j) fold(point(i, j), point(i + 1, j), point(i, j + 1))
-    if (j < 6) fold(point(i, j + 1), point(i + 1, j), point(i + 1, j + 1))
+    if (j < high - 1) fold(point(i, j + 1), point(i + 1, j), point(i + 1, j + 1))
   }
 }
 

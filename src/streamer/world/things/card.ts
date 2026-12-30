@@ -2,33 +2,36 @@ import { atIn, dirIn, unit, type V3 } from '../../deadwatch/ending/mesh'
 import { blue, cream, cuboid, gold, green, hex, ink, lemon, orange, paper, quarter, sides, sky, tau, thing, turned,
   wheat, white, type Brush, type XY } from './kit'
 
-const kraft = hex(0xcb824d), torn = hex(0xf4ca8c), fold = hex(0xaa6233), tape = hex(0xffe3a6)
+import { STUFF } from '../types'
+import { kraft, packing as tape } from './packing'
+
+const torn = hex(0xf4ca8c), fold = hex(0xaa6233)
 
 function carton(id: string, w: number, h: number, d: number) {
   const x = w / 2, z = d / 2
   return thing(id, [w, h, d], b => {
     const flap = h * 0.034
-    b.soft([0, h * 0.476, 0], [x, h * 0.476, z], kraft, 0.032)
+    b.soft([0, h * 0.476, 0], [x, h * 0.476, z], kraft, 0.032, STUFF.card)
     for (const j of sides) {
       b.at([0, h - flap * 1.32, z * j * 0.503], 0, j * 0.014)
-        .box([0, 0, 0], [x * 0.995, flap, z * 0.489], j === 1 ? hex(0xdc9556) : kraft)
+        .box([0, 0, 0], [x * 0.995, flap, z * 0.489], j === 1 ? hex(0xc89970) : kraft, STUFF.card)
       const f = b.at([0, 0, 0], j * quarter)
-      f.patch([0, 0.861 * h, x + 0.004], 0.174 * z, 0.135 * h, tape)
+      f.patch([0, 0.861 * h, x + 0.004], 0.174 * z, 0.135 * h, tape, STUFF.tape)
       f.patch([0, 0.883 * h, x + 0.006], 0.01 * z, 0.111 * h, torn)
       f.cut([[-z, h * 0.1], [-z, 0.01], [-z * 0.68, 0.01], [-z * 0.924, h * 0.039]], x + 0.002, torn)
       const face = b.at([0, 0, 0], j < 0 ? Math.PI : 0)
       face.at([0.768 * x, 0.151 * h, z + 0.002], 0, 0, -0.28)
         .patch([0, 0, 0], 0.067 * x, 0.014 * h, torn)
       face.patch([0, 0.939 * h, z + 0.001], x * 0.987, h * 0.009, fold)
-      face.at([-0.751 * x, h * 0.935, z + 0.003], 0, 0, -0.22).patch([0, 0, 0], x * 0.132, h * 0.041, tape)
+      face.at([-0.751 * x, h * 0.935, z + 0.003], 0, 0, -0.22).patch([0, 0, 0], x * 0.132, h * 0.041, tape, STUFF.tape)
       face.cut([[x, 0], [x, h * 0.18], [x * 0.951, h * 0.048], [x * 0.714, 0]], z + 0.002, torn)
     }
     const top = b.at([0, h - flap * 0.04, 0], 0, -quarter)
-    top.patch([0, 0, 0], x, z * 0.173, tape)
+    top.patch([0, 0, 0], x, z * 0.173, tape, STUFF.tape)
     top.patch([0, 0, 0.001], x, z * 0.014, torn)
   }, b => {
-    b.box([0, h / 2, 0], [x, h / 2, z], kraft)
-    b.at([0, h + 0.003, 0], 0, -quarter).patch([0, 0, 0], x, z * 0.17, tape)
+    b.box([0, h / 2, 0], [x, h / 2, z], kraft, STUFF.card)
+    b.at([0, h + 0.003, 0], 0, -quarter).patch([0, 0, 0], x, z * 0.17, tape, STUFF.tape)
   }, { floor: 'card', solid: cuboid(w, h, d, kraft), label: turned([0, h * 0.477, z + 0.01], 0) })
 }
 
@@ -42,8 +45,8 @@ export const cardTree = thing('cardTree', [4.2, 6.2, 4.2], b => {
   b.spin([0, 0, 0], [[0, 0.427], [1.57, 0.412]], kraft, 9)
   b.spin([0, 0, 0], [[1.137, 2.1, torn], [1.224, 2.076], [6.2, 0.034]], hex(0x60a545), 14)
   const f = b.at([0, 2.456, 1.608], 0, -0.391)
-  f.box([0, 0, 0], [1.398, 0.483, 0.03], kraft)
-  for (const i of sides) f.at([i * 1.169, 0.338, 0.034], 0, 0, i * 0.41).patch([0, 0, 0], 0.155, 0.306, tape)
+  f.box([0, 0, 0], [1.398, 0.483, 0.03], kraft, STUFF.card)
+  for (const i of sides) f.at([i * 1.169, 0.338, 0.034], 0, 0, i * 0.41).patch([0, 0, 0], 0.155, 0.306, tape, STUFF.tape)
 }, b => {
   b.spin([0, 0, 0], [[0, 0.44], [1.22, 0.42]], kraft, 4, 0, 'none')
   b.spin([0, 0, 0], [[1.137, 2.1], [6.2, 0.043]], hex(0x60a545), 7)
@@ -69,7 +72,7 @@ const labelSun = turned([0, 4.5, 0.136], 0)
 export const sun = thing('sun', [9, 11.6, 0.37], b => {
   disc(b.at([0, 4.5, 0]), false)
   b.box([0, 9.506, 0.114], [0.052, 2.094, 0.043], ink)
-  b.at([0, 7.516, 0.164], 0, 0, -0.12).patch([0, 0, 0], 0.423, 0.136, tape)
+  b.at([0, 7.516, 0.164], 0, 0, -0.12).patch([0, 0, 0], 0.423, 0.136, tape, STUFF.tape)
 }, b => {
   farSun(b)
   b.patch([0, 9.508, 0.13], 0.07, 2.092, ink)
@@ -129,8 +132,8 @@ export const cardHouse = thing('cardHouse', [7, 8, 0.354], b => {
     const g = b.at([2.374 * j, 2.129, 0.132], 0, 0, 0.032 * j)
     g.patch([0, 0, 0], 0.81, 0.91, fold)
     for (const i of sides) for (const k of sides) g.patch([0.374 * i, 0.428 * k, 0.004], 0.316, 0.369, cream)
-    b.at([j * 2.724, 0.233, 0.13], 0, 0, j * 0.09).patch([0, 0, 0], 0.478, 0.163, tape)
-    b.at([j * 1.204, 3.283, 0.131], 0, 0, -j * 0.51).patch([0, 0, 0], 0.41, 0.122, tape)
+    b.at([j * 2.724, 0.233, 0.13], 0, 0, j * 0.09).patch([0, 0, 0], 0.478, 0.163, tape, STUFF.tape)
+    b.at([j * 1.204, 3.283, 0.131], 0, 0, -j * 0.51).patch([0, 0, 0], 0.41, 0.122, tape, STUFF.tape)
     b.box([2.831 * j, 2.705, -0.13], [0.106, 2.705, 0.047], fold)
   }
   b.dot([0, 6.52, 0.131], 0.513, 0.512, fold)

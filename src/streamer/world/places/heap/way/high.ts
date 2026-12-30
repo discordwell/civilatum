@@ -1,6 +1,6 @@
 import { add, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
 import { say } from '../../../ride'
-import type { Actor, Site, State, V3 } from '../../../types'
+import { STUFF, type Actor, type Site, type State, type V3 } from '../../../types'
 import { ACTS, hard, pace, rampHalf, refereeOf, shove } from './acts'
 import { locate, ROUTE, yawOf } from './route'
 import { onTrack } from '../ball'
@@ -22,14 +22,14 @@ function board(s: Sink, i: number, up = 0, tips = 0): void {
   const mid = BOARDS[i]!
   if (HOLES.some(([a, b]) => mid > a && mid < b)) return
   const { at, go } = onTrack(ROUTE, mid)
-  box(s, turned([at[0], at[1] - 0.03 + up, at[2]], yawOf(go), 0, Math.asin(go[1]) + tips), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
+  box(s, turned([at[0], at[1] - 0.03 + up, at[2]], yawOf(go), 0, Math.asin(go[1]) + tips), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!, STUFF.wood)
 }
 /** Its boards, one every 45 cm, to roll on; and what they stand on. */
 export const boards = (s: Sink): void => BOARDS.forEach((_, i) => board(s, i))
 export function posts(s: Sink): void {
   BOARDS.forEach((mid, i) => {
     const { at } = onTrack(ROUTE, mid)
-    if (i % 9 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, 0, 6)
+    if (i % 9 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, STUFF.wood, 6)
   })
 }
 
@@ -102,7 +102,7 @@ const breeze: Actor<object> = {
     for (let i = 0; i < 9; i++) {
       const u = ((i * 0.618 + g.t * 1.1) % 1) * 2 - 1
       const p = add(add(add(at, ahead, ((i * 5.3) % 13) + 1), right, u * 8 * g.side), [0, 0.6 + ((i * 1.7) % 3) + Math.sin(g.t * 5 + i) * 0.4, 0])
-      box(sink, turned(p, g.t * 6 + i, g.t * 8 + i, g.t * 5), [0.22, 0.01, 0.16], hex(0xfffdf2))
+      box(sink, turned(p, g.t * 6 + i, g.t * 8 + i, g.t * 5), [0.22, 0.01, 0.16], hex(0xfffdf2), STUFF.paper)
     }
   },
 }

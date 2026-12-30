@@ -30,7 +30,7 @@ float rough(vec2 p, ivec2 n, int seed){
   return sum;
 }
 /** Cells: x how far to the middle of the nearest, y how far to the border with its neighbour, z and w two numbers of that cell; in cells. */
-vec4 cells(vec2 p, ivec2 n, int seed){
+vec4 cells(vec2 p, ivec2 n, int seed, out vec2 middle){
   vec2 q=p*vec2(n);
   ivec2 c=ivec2(floor(q));
   vec2 f=fract(q), best=vec2(0.);
@@ -46,7 +46,29 @@ vec4 cells(vec2 p, ivec2 n, int seed){
     vec2 o=vec2(i,j)+rnd(c+ivec2(i,j),n,seed).xy-f, w=o-best;
     if(dot(w,w)>1e-4) edge=min(edge,dot(.5*(best+o),w/length(w)));
   }
-  return vec4(sqrt(d),edge,fract(who.z*7.3),who.z);
+  middle=best;
+  return vec4(sqrt(max(d,0.)),edge,fract(who.z*7.3),who.z);
+}
+vec4 cells(vec2 p, ivec2 n, int seed){
+  vec2 middle;
+  return cells(p,n,seed,middle);
+}
+float soft(float d, float width){ return 1.-smoothstep(0.,width,abs(d)); }
+float taper(float t){ return smoothstep(0.,.13,min(t,1.-t)); }
+// Metres above the centre of the face, a bleached ridge and its shadow, and the face's number.
+vec3 facet(vec2 p, int n, int seed){
+  vec2 to;
+  vec4 f=cells(p,ivec2(n),seed,to);
+  float turn=f.w*6.283185, d=f.y*4./float(n);
+  float ridge=soft(d,.014)-.24*soft(d-.025,.026);
+  // Let adjacent planes meet at the ridge instead of leaving a cliff a single texel wide.
+  float height=dot(to,vec2(cos(turn),sin(turn)))*4./float(n);
+  return vec3(clamp(height,-1.4*d,1.4*d),ridge,f.z);
+}
+float finger(vec2 p){
+  vec2 q=vec2(p.x+.33*p.y,.73*p.y);
+  float r=length(q), whorl=length(q+vec2(.02*cos(28.*q.y),-.016));
+  return soft(r,.14)*smoothstep(-.48,.62,cos(whorl*254.));
 }
 /** The nearest of \`count\` straight strokes strewn over the tile: x metres from it, y how far along it (0 to 1), z a number of its own. \`way\` is where they point, \`wild\` how much they differ. */
 vec3 strokes(vec2 p, float size, int count, float from, float to, float way, float wild, int seed){
@@ -64,7 +86,157 @@ vec3 strokes(vec2 p, float size, int count, float from, float to, float way, flo
 `
 
 /** Each gives its height in metres, how light it is (.5 leaves the paint as it is) and how much it shines (.5 as the material says). */
-const PAINTED: Partial<Record<Relief, string>> = {
+const PAINTED: Record<Relief, string> = {
+  plastic: `
+  float peel=rough(p,ivec2(18),1)-.5;
+  float rubbed=smoothstep(.55,.75,rough(p,ivec2(5),9));
+  vec3 line=strokes(p,size,30,.2,1.4,0.,6.2832,13);
+  float scratch=soft(line.x,.0035)*taper(line.y);
+  float r=min(length(p-vec2(.24,.31)),length(p-vec2(.74,.31)))*size;
+  float mark=soft(r,.058), lip=soft(abs(r-.046),.008);
+  return vec3(.0026*peel-.0008*scratch-.002*mark+.0005*lip,
+              .5+.05*scratch-.02*rubbed-.014*mark+.01*lip,.6-.25*scratch-.3*rubbed); `,
+
+  card: `
+  float fibre=hills(p,ivec2(72,310),2)+hills(p,ivec2(280,115),3)-1.;
+  vec4 dot_=cells(p,ivec2(80),4);
+  float fleck=soft(dot_.x,.19)*step(.85,dot_.w)*(dot_.z-.5);
+  // 44 flutes in four metres, maximum slope .028. No stripe in the colour.
+  float h=.0004*sin(276.46015*p.y)*smoothstep(.35,.7,hills(p,ivec2(3),5));
+  vec3 fold=strokes(p+.002*fibre,size,5,.8,2.5,.4,5.6,9);
+  float strength=taper(fold.y)*(.6+.4*fold.z), dent=soft(fold.x,.033)*strength;
+  float lip=soft(abs(fold.x-.028),.014)*strength;
+  vec2 o=(p-vec2(.24,.32))*vec2(16.,25.);
+  float crush=soft(length(o)+.16*fibre,1.);
+  float water=hills(p,ivec2(32),13);
+  float ring=soft(abs(length(p-vec2(.68,.79))*size-.25+.018*(water-.5)),.014)*smoothstep(.2,.58,water);
+  return vec3(h-.005*dent+.00065*lip-.012*crush,
+              .5+.021*fibre+.25*fleck+.041*lip-.019*dent-.034*crush-.048*ring,.48-.09*crush); `,
+
+  flute: `
+  float fuzz=hills(p,ivec2(255,29),15)-.5;
+  float a=69.11504*p.x+.14*(hills(p,ivec2(12,1),7)-.5);
+  // The cross section is about .09 m thick. Measure across the wave, not vertically.
+  float t=p.y-.5+.033*fuzz;
+  float wave=(t-.32*sin(a))/length(vec2(1.,1.99*cos(a)));
+  float d=min(abs(wave)-.066,.37-abs(t));
+  float skin=1.-smoothstep(-.012,.012,d);
+  float dark=.12-.065*soft(d,.09)+.025*t;
+  return vec3(-.05*smoothstep(-.018,.035,d),mix(dark,.62+.07*fuzz,skin),.3); `,
+
+  folder: `
+  float tooth=hills(p,ivec2(80,390),13)+hills(p,ivec2(370,95),43)
+             +hills(vec2(p.x+p.y,p.x-p.y),ivec2(60,205),7)-1.5;
+  float bow=hills(p,ivec2(4),12)-.5;
+  float dirt=smoothstep(.64,.84,rough(p,ivec2(7),5));
+  vec3 crease=strokes(p,size,5,.4,2.7,.1,3.8,44);
+  float cut=soft(crease.x,.019)*taper(crease.y);
+  return vec3(.006*bow-.0016*cut,.503+.018*tooth-.036*dirt+.024*cut,.5-.1*dirt); `,
+
+  crumple: `
+  vec3 a=facet(p,4,12), b=facet(p,9,7), c=facet(p,19,9);
+  float h=.21*a.x+.125*b.x+.06*c.x;
+  float line=soft(abs(fract(8.*p.y+a.z+.22*b.z+.34*a.x)-.5),.035);
+  return vec3(h,.498+.048*a.y+.019*b.y+.01*c.y-.056*line,.5-.36*line); `,
+
+  wood: `
+  float w=p.y+.03*hills(p,ivec2(2,3),1)+.01*hills(p,ivec2(5,9),2);
+  vec2 a=(p-vec2(.25,.42))*vec2(80.,133.), b=(p-vec2(.74,.72))*vec2(80.,133.);
+  float d=min(length(a),length(b));
+  w+=.034*(exp(-dot(a,a)*.035)-exp(-dot(b,b)*.035));
+  float r=fract(w*14.), ring=r*r*(1.-smoothstep(.93,1.,r));
+  float pore=smoothstep(.72,.98,hills(vec2(p.x,w),ivec2(18,420),3));
+  float knot=soft(d,1.4)+.35*soft(abs(d-1.65),.28);
+  return vec3(.001*ring-.0009*pore-.004*knot,
+              .535-.105*ring-.068*pore-.18*knot,.46+.14*ring-.14*pore); `,
+
+  end: `
+  // One family of shallow arcs. The heart lies beyond the short side of a board.
+  vec2 o=fract(p)-.5;
+  float d=p.y+.13*cos(6.2832*p.x)+.013*sin(12.5664*p.x), wav=hills(p,ivec2(5),9)-.5;
+  float ring=soft(abs(fract(12.*d+.23*wav)-.5),.24);
+  float cut=min(abs(o.x-.15+.34*o.y),abs(o.x+.26-.32*o.y));
+  float split=soft(cut+.005*wav,.008)*smoothstep(.01,.18,abs(o.y))*soft(abs(o.y),.48);
+  float saw=soft(abs(fract(p.x*120.+p.y*32.)-.5),.18);
+  return vec3(.0009*ring-.008*split-.00035*saw,.50-.082*ring-.27*split-.018*saw,.35); `,
+
+  tape: `
+  float film=hills(p,ivec2(3,70),1)-.5;
+  vec4 air=cells(p,ivec2(8),33);
+  float r=air.x/(.065+.12*air.z), bubble=step(.88,air.w)*soft(r,1.25);
+  float rim=step(.88,air.w)*soft(abs(r-.93),.26);
+  vec3 fold=strokes(p,size,2,.7,1.4,1.57,.52,55);
+  float wrinkle=soft(fold.x,.029)*taper(fold.y);
+  return vec3(.0008*film+.002*bubble+.0009*rim+.006*wrinkle,
+              .5+.017*film+.065*bubble+.03*rim+.02*wrinkle,.73-.23*rim-.17*bubble); `,
+
+  sand: `
+  float a=hills(p,ivec2(3),21), b=hills(p,ivec2(7),44);
+  float phase=6.283185*(13.*p.y+a+.55*b);
+  float ripple=(sin(phase)+.27*sin(2.*phase))*.008;
+  float wind=smoothstep(.25,.7,hills(p,ivec2(4),71));
+  float grain=hills(p,ivec2(512),3)-.5;
+  vec4 grit=cells(p,ivec2(110),2);
+  float chip=step(.92,grit.w)*soft(grit.x,.1+.28*grit.z);
+  return vec3(ripple*wind+.003*chip,.5+.06*grain+chip*(.28*grit.z-.16),.5+.16*chip); `,
+
+  road: `
+  vec4 a=cells(p,ivec2(64),1), b=cells(p,ivec2(28),31);
+  vec4 gravel=b.w>.89?b:a;
+  float dome=smoothstep(.01,.23,gravel.y)*soft(gravel.x,.99);
+  float tar=soft(gravel.y,.075);
+  vec2 warp=vec2(hills(p,ivec2(17),9),hills(p,ivec2(37),22))-.5;
+  float d=cells(p+.032*warp,ivec2(2),7).y*2.;
+  float crack=soft(d,.014)*smoothstep(.47,.62,hills(p,ivec2(4),3));
+  return vec3(.0026*dome-.008*crack,.51+.124*(gravel.z-.5)-.047*tar-.17*crack,.58-.17*dome); `,
+
+  metal: `
+  float brush=hills(p,ivec2(3,400),1)-.5;
+  vec2 v;
+  vec4 spots=cells(p,ivec2(10),62,v);
+  float d=spots.x+.09*(hills(p,ivec2(170),4)-.5)-.13;
+  float chip=step(.945,spots.w)*(1.-smoothstep(-.025,.025,d)), rim=step(.945,spots.w)*soft(d,.052);
+  float streak=step(.945,spots.w)*soft(abs(v.x+.02*brush),.074)*smoothstep(.0,.15,v.y)*soft(v.y,.7);
+  float dent=step(spots.w,.08)*soft(spots.x,.37);
+  return vec3(.00012*brush-.002*chip+.0008*rim-.006*dent,
+              .5+.018*brush-.16*chip+.07*rim-.08*streak,.5+.18*chip-.22*streak+.06*brush); `,
+
+  cloth: `
+  vec2 a=p*157.079633;
+  float warp=sin(a.x), weft=sin(a.y), over=warp*weft;
+  float thread=mix(weft*weft,warp*warp,smoothstep(-.36,.36,over));
+  return vec3(.003*thread,.47+.052*thread,.46+.06*over); `,
+
+  stone: `
+  float grit=rough(p,ivec2(13),52)-.5;
+  vec3 face=facet(p+.016*grit,6,8);
+  float moss=smoothstep(.65,.71,rough(p,ivec2(12),11)+.25*grit);
+  return vec3(.034*grit+.16*face.x+.004*moss,
+              .485+.17*grit+.08*(face.z-.5)+.055*moss+.029*face.y,.48-.12*moss); `,
+
+  paper: `
+  float dirt=smoothstep(.61,.78,rough(p,ivec2(6),13));
+  vec2 d=abs(fract(p)-.5)*size;
+  float x=soft(d.x,.052), y=soft(d.y,.042);
+  return vec3(.009*hills(p,ivec2(4),23)+.008*(x-y),.502+.025*x-.024*y-.041*dirt,.48+.09*x); `,
+
+  wear: `
+  float grain=hills(p,ivec2(180),7)-.5;
+  vec2 hand=(p-vec2(.72,.34))*vec2(8.,12.);
+  float rubbed=soft(length(hand)+.12*grain,1.);
+  float r=length((p-vec2(.24,.28))*vec2(12.,17.))+.18*(hills(p,ivec2(19),43)-.5)+.032*grain;
+  float spill=.32*soft(r,1.5)+soft(abs(r-1.),.045);
+  vec2 label=(p-vec2(.52,.72))*size;
+  label=mat2(.98,.2,-.2,.98)*label;
+  float edge=length(max(abs(label)-vec2(.39,.24),0.))-.06+.007*grain;
+  float glue=soft(abs(edge),.024), ghost=1.-smoothstep(-.01,.01,edge);
+  float torn=ghost*smoothstep(.45,.48,label.x-.56*label.y+.08*grain);
+  float print_=finger((p-vec2(.41,.12))*size)+finger((vec2(p.y,1.-p.x)-vec2(.69,.19))*size);
+  vec3 cut=strokes(p,size,6,1.1,3.3,1.,5.,15);
+  float scratch=soft(cut.x,.007)*taper(cut.y);
+  return vec3(.0015*torn-.0009*scratch,
+              .5+.04*rubbed-.042*spill+.023*ghost-.045*glue+.12*torn-.02*print_+.042*scratch,
+              .5+.16*rubbed-.075*spill-.09*glue-.2*print_-.19*scratch); `,
 }
 
 const FRAGMENT = `
@@ -73,7 +245,7 @@ uniform int layer;
 out vec4 color;
 const vec2 KIND[${NAMES.length}]=vec2[${NAMES.length}](${NAMES.map((n) => `vec2(${RELIEFS[n].map((v) => v.toFixed(3)).join()})`).join()});
 ${TOOLS}
-${NAMES.map((n) => `vec3 ${n}_(vec2 p, float size){ ${PAINTED[n] ?? 'return vec3(0.,.5,.5);'} }`).join('\n')}
+${NAMES.map((n) => `vec3 ${n}_(vec2 p, float size){ ${PAINTED[n]} }`).join('\n')}
 vec3 stuff(vec2 p){
   float size=KIND[layer].x;
 ${NAMES.map((n, i) => `  if(layer==${i}) return ${n}_(p,size);`).join('\n')}

@@ -1,3 +1,4 @@
+import { kraft as card } from '../../things/packing'
 import { hex, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { hash, hills } from '../../land/noise'
 import { block, puff, white } from '../../../roll/props/kit'
@@ -72,7 +73,6 @@ export function clouds(site: Site): (s: State, out: Bird[]) => void {
   // What they came in.
   site.draw((s) => {
     const f = turned([first.x + 7, first.y + 0.9, first.z - 3], 2.5)
-    const card = hex(0xd79a5f)
     block(s, f, [1.3, 0.85, 1.05], card, 0.05, STUFF.card)
     const g = { o: [f.o[0] + f.x[0] * 1.32, f.o[1] + 0.1, f.o[2] + f.x[2] * 1.32] as V3, x: [-f.z[0], 0, -f.z[2]] as V3, y: [0, 1, 0] as V3, z: f.x }
     write(s, g, 'CLOUDS x3', { high: 0.34, wide: 1.8, middle: true })

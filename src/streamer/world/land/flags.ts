@@ -1,6 +1,6 @@
 import { add, ball, box, hex, mul, tube, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { cone } from '../../roll/props'
-import type { Actor, Prop, Site } from '../types'
+import { STUFF, type Actor, type Prop, type Site } from '../types'
 
 // The third invitation. From the first picture on one sees the mountain in the middle and the gold of the prairie to its left; to
 // its right, over the trees, race flags fly, and somebody has put three cones on top of each other until it was a tower.
@@ -20,8 +20,8 @@ const mast: Prop = {
   id: 'land.mast', floor: 'metal', seen: 420,
   draw(s) {
     const at = (y: number, r: number) => ({ o: [0, y, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: r, rz: r })
-    for (let i = 0; i < 5; i++) tube(s, [at(i * 0.9, 0.26), at((i + 1) * 0.9, 0.26)], { c: i % 2 ? white : red, segs: 7, caps: false })
-    tube(s, [at(4.5, 0.21), at(25, 0.12)], { c: steel, segs: 6, caps: false })
+    for (let i = 0; i < 5; i++) tube(s, [at(i * 0.9, 0.26), at((i + 1) * 0.9, 0.26)], { c: i % 2 ? white : red, segs: 14, caps: false, stuff: STUFF.metal })
+    tube(s, [at(4.5, 0.21), at(25, 0.12)], { c: steel, segs: 12, caps: false, stuff: STUFF.metal })
     ball(s, { o: [0, 25.1, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.42, 0.42, 0.42], gold, 1, 8)
   },
   solid: (s) => box(s, { o: [0, 6, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.22, 6, 0.22], steel),
@@ -47,8 +47,8 @@ function flags(foot: readonly V3[]): Actor<0> {
           const n = add(SIDE, WAY, slope)
           // Its two sides a hand apart: in one plane they would fight for every pixel.
           const [f, g] = [1, -1].map((side) => (q: V3): V3 => add(q, n, side * 0.05)) as [(q: V3) => V3, (q: V3) => V3]
-          sink.quad(f(a), f(b), f(c), f(d), n, tint, 0)
-          sink.quad(g(d), g(c), g(b), g(a), mul(n, -1), mul(tint, 0.9), 0)
+          sink.quad(f(a), f(b), f(c), f(d), n, tint, STUFF.cloth)
+          sink.quad(g(d), g(c), g(b), g(a), mul(n, -1), mul(tint, 0.9), STUFF.cloth)
         }
       })
     },
