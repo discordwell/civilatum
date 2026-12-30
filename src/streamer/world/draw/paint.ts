@@ -3,7 +3,7 @@
 import { add, dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
-import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
+import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
 import { kit, mapped, METRES, RELIEF, TINY, type Kit, type Programs } from './kit'
@@ -143,20 +143,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
   }
 
-  /** What hangs over the picture, for what stands on the map. */
-  const none = new Float32Array(16)
-  const hangs = (it: Hung | null) => {
-    const all = it ? new Float32Array([...it.at, it.much, ...it.x, it.half[0], ...it.y, it.half[1], ...(it.hand ? [...it.hand.at, it.hand.r] : [0, 0, 0, 0])]) : none
-    return (p: Pass) => { if (p.at('hung[0]')) gl.uniform4fv(p.at('hung[0]'), all) }
-  }
-
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean, soft = false, over: Hung | null = null) {
-    const plain = dressed(k), hang = hangs(over)
-    const dress = (p: Pass) => {
-      plain(p)
-      hang(p)
-    }
+  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean, soft = false) {
+    const dress = dressed(k)
     const begin = (p: Pass, piece = 0) => {
       p.use()
       k.cuts.only(p, piece)
@@ -239,6 +228,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // He comes last: then the picture knows where one sees him, and where not.
     const corners = live.n / FLOATS
     if (corners > hero) {
+      if (screen === k.screen) k.over.clear(view, old ? 0 : 1)
       gl.enable(gl.STENCIL_TEST)
       gl.stencilFunc(gl.ALWAYS, 1, 1)
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
@@ -379,10 +369,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.live.fill(live, hero)
     k.skin.fill(live, hero)
     k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 }, herdsOf(w, s))
-    const over = look.over?.(eye, width / height) ?? null
-    // Something hangs over the picture (Look.over), or there is glass: only what stands about makes room for that. The ground, the grass and the water stay as cheap as they are.
-    const cuts = k.cuts.busy(), whole = k.style(style, cuts), room = !cuts && (over || k.live.glass.to > 0) ? k.style(style, true) : null
-    const set = room ? { ...whole, still: room.still, copy: room.copy, live: room.live, toy: room.toy } : whole
+    k.over.fill(look.over, shotOf(eye, view, width, height), view)
+    // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
+    const cuts = k.cuts.busy(), whole = k.style(style, cuts), set = !cuts && k.live.glass.to > 0 ? { ...whole, live: k.style(style, true).live } : whole
     // Made while nobody waits for them: the arrow shows what it is about to do for a second and a half.
     if (s.cast.cursor && s.tick > READY) k.style(style, true)
     const always = '__play' in window
@@ -417,7 +406,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       mirrored(k, set, w, s, down, shotOf(eye, view, width, height), live, hero, pw, ph, fine)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
-    scene(k, style, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old, (eye.soft ?? 0) > 1, over)
+    scene(k, style, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old, (eye.soft ?? 0) > 1)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky), eye.soft)
@@ -442,6 +431,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
     }
+    k.over.lay(view, old ? 0 : 1, k.screen.color, canvas.width, canvas.height)
     const css = canvas.clientWidth || canvas.width
     if (look.inset) mirror(k, set, w, s, look, sky, live, hero, dark, canvas.width / css)
     cost.ms = performance.now() - begun

@@ -37,8 +37,9 @@ export const begins = (): Story => ({ on: false, n: 0, last: 0, how: null, order
 export const storyOf = (s: State): Story | undefined => s.cast[STORY] as Story | undefined
 
 /** Ticks. The first `EARLY` he rolls about belong to him: he learns to steer and to jump, and the keys for that stand in the picture (cheese/Hints.tsx). `QUIET`: so long after
- * something that is a show of its own. `STRAIGHT`: whoever steers straight for the mountain has learnt it sooner. */
-const EARLY = 60 * 24, STRAIGHT = 60 * 9, LATEST = 60 * 70, REST = 60 * 150, MOMENT = 150, QUIET = 150
+ * something that is a show of its own. `STRAIGHT`: whoever steers straight for the mountain has learnt it sooner. `REST`: at least so long from one window to the next, after the first
+ * one and after that; and `AGAIN`: then it tries once more although nothing is new, for it does not give up. */
+const EARLY = 60 * 24, STRAIGHT = 60 * 9, LATEST = 60 * 70, REST = [60 * 120, 60 * 150] as const, AGAIN = 60 * 240, MOMENT = 150, QUIET = 150
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 /** What another arrow is doing (isle/cursor): there is only one. */
@@ -131,7 +132,7 @@ export function stepStory(me: Story, s: State, w: World): void {
   if (Math.abs(s.ride.v) > 2 && !s.held) me.rode++
   // To somebody new it comes when the first hat has had its moment, and wherever he is by then (isle/first).
   const anew = waitsFor(s, 'window')
-  const due = anew ? turnOf(s, 'window') : me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : me.due > 0 || (me.rode > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || me.rode > LATEST)) || (me.rode > STRAIGHT && toIt(s))
+  const due = anew ? turnOf(s, 'window') : me.n ? s.tick > (me.news ? Math.max(me.news + MOMENT, me.last + REST[me.n > 1 ? 1 : 0]) : me.last + AGAIN) : me.due > 0 || (me.rode > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || me.rode > LATEST)) || (me.rode > STRAIGHT && toIt(s))
   if (!due) return void (me.due = 0)
   me.due ||= s.tick
   const waits = (s.tick - me.due) / 60, tired = clamp(waits / PATIENT)
@@ -139,7 +140,9 @@ export function stepStory(me: Story, s: State, w: World): void {
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
   const off = offView(s), patient = me.n ? 12 : anew ? 0 : 1.2
   if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN + tired * 0.4)) return
-  me.news = me.due = 0
+  // The first time it speaks only of him: what he has on his head by then it has still to say.
+  me.news = !me.n && many(me.use) ? s.tick : 0
+  me.due = 0
   open(me, s)
 }
 /** He has come out of a folder: there it lies before him, and he has not turned yet. */

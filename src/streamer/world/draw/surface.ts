@@ -225,7 +225,6 @@ void main(){
 #ifdef LIVE
   if(pane!=(panes>.5)) discard;
 #endif
-  if(!screen_&&!arrow_&&hides(P)) discard;
 #endif
 #endif
   bool storm=K==CLOUD||K==CLOUDLIT;
@@ -278,15 +277,6 @@ void main(){
   // Where the eye stops looking through a loose toy, taper the cut. An angled face across
   // this plane (the H in CHEESE) would otherwise have a straight dark slash across it.
   if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
-#endif
-#ifdef CUT
-  if(hung[0].w>0.&&!screen_&&!arrow_){
-    gone=max(gone,dodges(P));
-#ifdef COPY
-    // The eye goes round him for it, off the road and through whatever stands there: a tree or a post that is nearer than he is makes room.
-    if(airy<.5||leafy) gone=max(gone,hung[0].w*(1.-smoothstep(.63,.7,length(O.xz-eye.xz)/max(length(foot.xz-eye.xz),1.))));
-#endif
-  }
 #endif
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
