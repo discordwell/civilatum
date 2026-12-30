@@ -30,7 +30,7 @@ function lump(s: Sink, [x, y, z]: V3, [a, b, c]: V3, tint: RGB): void {
   }
 }
 const blown = (seed: number): Prop => ({
-  id: `popcorn-${seed}`, seen: 130, plain: 9,
+  id: `popcorn-${seed}`, seen: 130, plain: 15,
   draw(s: Sink) {
     const lobes: readonly (readonly [V3, number, RGB])[] = seed % 2 ? [[[0, 0.02, 0], 0.13, butter], [[0.12, 0.04, 0.03], 0.12, cream], [[-0.09, 0.06, 0.08], 0.115, cream], [[-0.03, 0.05, -0.12], 0.12, cream], [[0.02, 0.14, 0.01], 0.1, cream]]
       : [[[0, 0, 0], 0.14, cream], [[0.13, 0.03, -0.06], 0.1, cream], [[-0.1, 0.02, -0.08], 0.13, cream], [[0.02, 0.1, 0.1], 0.12, butter]]
