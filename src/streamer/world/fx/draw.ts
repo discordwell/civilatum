@@ -68,7 +68,7 @@ function threads(m: Sink, s: State, r: Wheel, warm: number): void {
   for (let i = first; i > first - 15; i--) {
     const back = r.turn * way - i * EVERY, most = (GIVES_AT + 0.6 * dice(i * 3 + 1)) * (0.55 + 0.45 * warm)
     if (back < 0.03 || back > most || (!r.whole && Math.abs(wrap(i * EVERY)) < T.wedge)) continue
-    const u = back / most, odd = (dice(i * 3 + 2) - 0.5) * 0.76, lat = odd + (side - odd) * low * 0.85
+    const u = back / most, odd = (dice(i * 3 + 2) - 0.5) * 0.6, lat = odd + (side - odd) * low * 0.85
     const [c, n, out] = [Math.cos(back) * R, Math.sin(back) * R * way, back * R * way]
     const from = [0, 1, 2].map((k) => r.at[k]! + up[k]! * hub - y[k]! * c - ahead[k]! * n + z[k]! * lat) as unknown as V3
     const across = line + odd * (0.8 - 0.5 * low)
