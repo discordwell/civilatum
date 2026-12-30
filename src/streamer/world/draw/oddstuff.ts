@@ -77,7 +77,8 @@ export const ODD_STUFFS = `
     // The light goes through it: a hollow is not black but full of its own colour. Whoever comes as near as his nose sees the single hairs.
     float deep=1.-open, near_=smoothstep(.006,.002,px), hair=near_>0.?strands(Q*6.7,M,fineness+2.7).r:.5;
     c=mix(c,pow(max(c,vec3(.002)),vec3(1.24,1.34,1.05)),deep);
-    c*=(.85+.30*thick+.30*(hair-.5)*near_)*(1.+.20*heap_);
+    // White wool with nothing in it must stay under the white from which on the film glows.
+    c*=((worn>0.?.85:.70)+.30*thick+.30*(hair-.5)*near_)*(1.+.20*heap_);
     c=mix(c,vec3(bright(c))*.45+c*.8+.05,.20*stray+.07*smoothstep(.52,.70,wisp.r));
     open=mix(open,1.,.22);
     // The bulb of a torch, somewhere in there: how near stands in what is worn.
