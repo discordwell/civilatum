@@ -81,10 +81,11 @@ export function greats(m: Lately, from: number, to: number): Great[] {
       for (let t = Math.max(from, k.tick - 110); t < k.tick; t++) if (m.at(t)[DANGER]! > m.at(at)[DANGER]!) at = t
       const v = Math.abs(m.at(at)[V]!)
       out.push({ what: 'save', at, from: Math.max(from, at - 45), to: k.tick, worth: 1.7 + 1.5 * k.power + Math.min(1, v / 14) + 0.12 * m.at(at)[HATS]! })
-    } else if (k.kind === 'hat') out.push({ what: 'hat', at: k.tick + LANDS, from: k.tick, to: k.tick + 70, worth: 4.4, name: k.what })
+    // Each is found once, and a jump there is every minute.
+    } else if (k.kind === 'hat') out.push({ what: 'hat', at: k.tick + LANDS, from: k.tick, to: k.tick + 70, worth: 5.6, name: k.what })
     // What the engine itself says with a high number one sees as a flight or a fall.
     else if (k.weight >= 3 && !/^(fall|thunk|jump|land|shot|up|splash|place|letter|caught|act|ring|edge|thrown|flew)$/.test(k.kind))
-      out.push({ what: 'thing', at: k.tick, from: k.tick - 20, to: (m.moments.find((o) => o.kind === UNTIL[k.kind] && o.tick > k.tick && o.tick < k.tick + 5 * SEC)?.tick ?? k.tick) + 60, worth: k.weight === 5 ? 4.2 : k.weight === 4 ? 3 : 1.6, name: k.kind })
+      out.push({ what: 'thing', at: k.tick, from: k.tick - 20, to: (m.moments.find((o) => o.kind === UNTIL[k.kind] && o.tick > k.tick && o.tick < k.tick + 5 * SEC)?.tick ?? k.tick) + 60, worth: k.weight === 5 || k.kind in UNTIL ? 4.2 : k.weight === 4 ? 3 : 1.6, name: k.kind })
   }
   // Two at once are one, and a better one: a jump over a row of flamingos, a hat found in flight.
   out.sort((a, b) => a.at - b.at)

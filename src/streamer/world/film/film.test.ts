@@ -118,5 +118,7 @@ describe('what one sees of him', () => {
     const jump = { what: 'jump', at: 0, from: 0, to: 60, worth: 3, metres: 53 } as const
     for (const model of ['wagon', 'card', 'racer', 'stunt', 'family'] as const) expect(lineOf(jump, create(w, { ride: model, seed: 1 }))).not.toMatch(/cheese|^$/)
     expect(lineOf(jump, create(w, { ride: 'wheel', seed: 1 }))).toBe('53 m. on a cheese.')
+    // And whoever is thrown off his cheese has no car.
+    expect(lineOf({ ...jump, what: 'fall', name: 'thrown' }, create(w, { ride: 'wheel', seed: 1 }))).toBe('fell 53 m. helmet: ok.')
   })
 })

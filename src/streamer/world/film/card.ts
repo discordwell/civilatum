@@ -57,7 +57,7 @@ const RIDES: Readonly<Record<CarModel, string>> = { wagon: 'in a wagon', card: '
 /** What was funny about it, in a tired person's words. Nothing, if it was not. */
 export function lineOf(g: Great, s: State): string {
   const m = Math.round(g.metres ?? 0), hats = s.hats.length
-  if (g.name === 'thrown') return m < 2 ? 'the car stopped. he did not.' : `flew ${m} m. the car did not.`
+  if (g.name === 'thrown' && s.ride.kind === 'car') return m < 2 ? 'the car stopped. he did not.' : `flew ${m} m. the car did not.`
   const lost = `${hats ? `${hats} ${hats === 1 ? 'hat' : 'hats'}, 0 lost` : 'helmet: ok'}.`
   switch (g.what) {
     case 'fall': return `fell ${m} m. ${lost}`
