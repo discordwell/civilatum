@@ -48,7 +48,8 @@ function laid(w: World, points: readonly V3[]): V3[] {
   out.push(all.at(-1)!)
   // Nothing stands in its way.
   const low = out.map(([x, y, z], i) => (i > 14 && i < out.length - 14 ? Math.max(y, ...[-7, 0, 7].flatMap((a) => [-7, 0, 7].map((b) => (w.solid.under(x + a, 300, z + b)?.y ?? 0) + 6))) : y))
-  return out.map(([x, , z], i) => [x, [-3, -2, -1, 0, 1, 2, 3].reduce((sum, k) => sum + Math.max(low[clamp(i + k, 0, low.length - 1)]!, 0), 0) / 7, z])
+  // It ends exactly where it hangs then.
+  return out.map(([x, y, z], i) => i < 3 || i > out.length - 4 ? [x, y, z] : [x, [-3, -2, -1, 0, 1, 2, 3].reduce((sum, k) => sum + Math.max(low[clamp(i + k, 0, low.length - 1)]!, 0), 0) / 7, z])
 }
 const along = (p: readonly V3[], u: number): V3 => {
   const k = clamp(u) * (p.length - 1), i = Math.min(p.length - 2, Math.floor(k))

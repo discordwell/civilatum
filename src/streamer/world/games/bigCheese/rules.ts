@@ -199,8 +199,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.end) {
     r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won
     if (r.end.phase === 'done') {
-      // And the pointer he keeps.
-      if (!s.auto) owns(s)
+      // And the pointer he keeps, who has taken hold of it.
+      if (finaleOf(s)?.done) owns(s)
       r.end = null
       r.stands = s.tick
     }
