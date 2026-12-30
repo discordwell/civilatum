@@ -151,8 +151,9 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       bindTexture(gl, RIG, picture)
       for (const b of bands) if (!b.it.clear && (wide || b.near)) draw(dark, b, wide ? 0 : Math.max(0, b.level - 1), cost)
     },
-    /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries. */
-    show(p: Pass, begin: (p: Pass) => void, his: boolean, cost: Counted, { ghost = 0, behind = 0, everybody = false } = {}): void {
+    /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries.
+     * `plain`: with the coarsest nets, for a small picture. */
+    show(p: Pass, begin: (p: Pass) => void, his: boolean, cost: Counted, { ghost = 0, behind = 0, everybody = false, plain = false } = {}): void {
       const mine = bands.filter((b) => b.his === his && (b.seen || everybody))
       if (!mine.length) return
       begin(p)
@@ -163,7 +164,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       gl.uniform1f(p.at('ghost'), ghost)
       gl.uniform1f(p.at('behind'), behind)
       gl.uniform1f(p.at('his'), his ? 1 : 0)
-      for (const b of mine) draw(p, b, b.level, cost)
+      for (const b of mine) draw(p, b, plain ? 0 : b.level, cost)
     },
     dispose(): void {
       for (const own of nets) own?.forEach((n) => n?.drop())

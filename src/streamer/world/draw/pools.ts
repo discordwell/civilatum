@@ -3,7 +3,7 @@
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { hills } from '../land/noise'
 import type { Pools, Shot, State, Style, World } from '../types'
-import { seesBox, type Planes, type View } from './eye'
+import { planes, seesBox, type View } from './eye'
 import { bindTexture, breath, grid, pass, target, type GL, type Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
 import { COMMON } from './shade'
@@ -109,6 +109,16 @@ export function below(view: View, y: number): View {
 /** Corners that are sent, and drawn as whatever moves is (kit.ts `stream`). */
 interface Corners { fill(m: Sink, hero: number): void; draw(from: number, to: number): void; dispose(): void }
 
+/** A part of the picture as a picture of its own: for whoever asks what is to be seen in it. */
+export function cropped(vp: Float32Array, [x0, y0, x1, y1]: readonly number[]): Float32Array {
+  const out = new Float32Array(vp), [w, h] = [x1! - x0!, y1! - y0!]
+  for (let c = 0; c < 16; c += 4) {
+    out[c] = (vp[c]! * 2 - vp[c + 3]! * (x0! + x1!)) / w
+    out[c + 1] = (vp[c + 1]! * 2 - vp[c + 3]! * (y0! + y1!)) / h
+  }
+  return out
+}
+
 /** `stands`, `lives`: room for what is only down there, that which never changes and that which does. */
 export function pools(gl: GL, stands: Corners, lives: Corners) {
   const picture = target(gl, 'picture')
@@ -122,6 +132,8 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
     picture,
     /** The water of this picture, if there is any in it. */
     on: null as Pools | null,
+    /** Where in the picture it can be: from left and below to right and above, -1 to 1. */
+    part: [-1, -1, 1, 1] as [number, number, number, number],
     /** How deep it is everywhere, as a picture; and what there is in it that is not up here. */
     *load(w: World): Generator<void> {
       if (had === w) return
@@ -150,10 +162,33 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       } else many = 0
       of = { w, it, whose, deep, box: [[x - ex, y - 0.1, z - ez], [x + ex, y + 0.1, z + ez]] }
     },
-    /** Is any of it in sight? Then the world is wanted from below. */
-    look(w: World, see: Planes, eye: V3): Pools | null {
+    /** Is any of it in sight? Then the world is wanted from below; and where in the picture. */
+    look(w: World, view: View): Pools | null {
       for (const _ of me.load(w));
-      return (me.on = of && eye[1] > of.it.at[1] + 0.3 && seesBox(see, ...of.box) ? of.it : null)
+      me.on = null
+      if (!of || view.at[1] < of.it.at[1] + 0.3 || !seesBox(planes(view.vp), ...of.box)) return null
+      const { at: [x, y, z], yaw, long, wide } = of.it, [c, s] = wayOf(yaw), { vp } = view
+      let [x0, y0, x1, y1] = [1, 1, -1, -1]
+      // Along its edges and through its middle; what is behind the eye goes out of the picture below and to both sides.
+      for (let i = 0; i <= 16; i++) for (const k of [-1, 0, 1]) {
+        const [a, b] = [(i / 8 - 1) * long, k * wide], [px, pz] = [x + c * a - s * b, z + s * a + c * b]
+        const row = (r: number): number => vp[r]! * px + vp[4 + r]! * y + vp[8 + r]! * pz + vp[12 + r]!
+        const deep = row(3)
+        if (deep < 0.4) {
+          y0 = -1
+          continue
+        }
+        const [u, v] = [row(0) / deep, row(1) / deep]
+        x0 = Math.min(x0, u)
+        x1 = Math.max(x1, u)
+        y0 = Math.min(y0, v)
+        y1 = Math.max(y1, v)
+      }
+      if (y0 <= -1) [x0, x1] = [-1, 1]
+      const by = 0.12
+      me.part = [Math.max(-1, x0 - by), Math.max(-1, y0 - by), Math.min(1, x1 + by), Math.min(1, y1 + by)]
+      if (me.part[2] <= me.part[0] || me.part[3] <= me.part[1]) return null
+      return (me.on = of.it)
     },
     /** What is only down there. */
     more(cost: Counted, s: State, shot: Shot, w: World) {

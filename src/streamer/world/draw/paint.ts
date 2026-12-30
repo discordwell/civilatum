@@ -11,7 +11,7 @@ import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
 import { ROWS } from './old'
 import { BEST, easing } from './pace'
-import { below } from './pools'
+import { below, cropped } from './pools'
 import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
 import { grows, middle } from './tufts'
@@ -86,9 +86,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for, `near` less than 1 draws more of it plain. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void, piece?: Piece) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void, piece?: Piece, see = piece?.see ?? planes(vp)) {
     const map = k.map!
-    const see = piece?.see ?? planes(vp)
     if (piece) eye = piece.eye
     const begin = (p: Pass) => {
       p.use()
@@ -234,7 +233,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   /** The world as the puddles see it (pools.ts): from under the water, plainer and smaller than it is, and with what is only down there. */
   function mirrored(k: Kit, set: Programs, w: World, s: State, view: View, shot: Shot, live: Sink, hero: number, width: number, height: number, fine: number) {
-    const dress = dressed(k), see = planes(view.vp), corners = live.n / FLOATS
+    // Only so much of the picture is wanted as there is water in it.
+    const [x0, y0, x1, y1] = k.pools.part, see = planes(cropped(view.vp, k.pools.part)), dress = dressed(k), corners = live.n / FLOATS
     const begin = (p: Pass) => {
       p.use()
       k.cuts.only(p, 0)
@@ -242,21 +242,24 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     k.pools.picture.begin(width, height, fine > 1 ? 4 : 0)
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(Math.floor((x0 * 0.5 + 0.5) * width), Math.floor((y0 * 0.5 + 0.5) * height), Math.ceil(((x1 - x0) / 2) * width) + 1, Math.ceil(((y1 - y0) / 2) * height) + 1)
     gl.enable(gl.DEPTH_TEST)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     begin(set.live)
     k.pools.more(cost, s, shot, w)
     if (hero > 0) {
-      k.live.seen(see, view.at, TINY.seen / 2, cost)
+      k.live.seen(see, view.at, TINY.seen / 9, cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
-      k.troupe.show(set.toy, begin, false, cost)
+      if (fine) k.troupe.show(set.toy, begin, false, cost, { plain: true })
     }
     was('puddles: what moves')
-    standing('puddles', k, set, view.vp, view.at, fine > 1 ? 0.4 : 0.2, false, dress)
+    standing('puddles', k, set, view.vp, view.at, 0.2, false, dress, undefined, see)
     heaven(set, begin, view)
     if (corners > hero) he(k, set, begin, s, view, height, hero, corners, 0)
     was('puddles: he')
+    gl.disable(gl.SCISSOR_TEST)
     k.pools.picture.settle()
   }
 
@@ -359,7 +362,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    const pool = old || style === 'grey' || style === 'card' ? null : k.pools.look(w, planes(view.vp), eye.at)
+    const pool = old || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
     if (pool) {
       const down = below(view, pool.at[1]), part = PUDDLE[fine]!
       const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]
