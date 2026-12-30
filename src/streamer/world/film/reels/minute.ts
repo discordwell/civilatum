@@ -7,7 +7,7 @@ import { cardboard } from './cardboard'
 import { goes, through, upright, type Key } from './eyes'
 import { flamingos } from './flamingos'
 import { leaps } from './hands'
-import { pointer } from './pointer'
+import { home, pointer } from './pointer'
 import { road } from './road'
 import { table } from './table'
 import type { Directed, Run, Take } from './told'
@@ -70,6 +70,6 @@ export const minute: Directed = {
     out(pointer, 'opens', 96, 146),
     out(pointer, 'top', 2203, 2278),
     out(pointer, 'top', 3300, 3350),
-    out(pointer, 'top', 3352, 3477),
+    { run: 'top', from: 3492, to: 3617, eye: home },
   ],
 }

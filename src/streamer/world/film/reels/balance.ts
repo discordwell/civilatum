@@ -43,7 +43,7 @@ export const balance: Directed = {
     },
   },
   // One breath: from the storm that sleeps behind him round to his face. When he is gone it looks at where he was.
-  takes: [{ run: 'wire', from: 40, to: GONE + 104, eye(t, k, shape) {
+  takes: [{ run: 'wire', from: 40, to: GONE + 120, eye(t, k, shape) {
     // It goes along the wire, and not with him who sways on it.
     const last = GONE - 44, at = Math.min(t, last), [a, b] = [at3(k.foot, 0), at3(k.foot, last)], o = mix3(a, b, at / last), l = Math.hypot(b[0] - a[0], b[2] - a[2])
     const way: V3 = [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l], { round, far, up, over, wide } = through(ROUND, 40 + at), turn = (round * Math.PI) / 180
