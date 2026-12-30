@@ -100,7 +100,7 @@ function bunting(s: Sink, a: V3, b: V3, sag: number, seed: number): void {
 
 /** Six in a row, one on top of the other where there are more. */
 const TRACES: readonly (readonly [s: number, side: number, what: readonly Lying[]])[] = [
-  [36, -10, [['crushedCan', 0, 0], ['ringPull', 1.3, 0.6], ['cracker', -0.8, 1.2]]], [100, 9.4, [['battery', 0, 0], ['screw', 1, 0.6]]],
+  [45, -11, [['crushedCan', 0, 0], ['ringPull', 1.3, 0.6], ['cracker', -0.8, 1.2]]], [100, 9.4, [['battery', 0, 0], ['screw', 1, 0.6]]],
   [262, 9, [['coin', 0, 0], ['coin', 0.7, 0.4], ['die', -0.8, 0.5]]], [300, -8.8, [['cerealRing', 0, 0], ['cerealRing', 0.7, 0.4], ['cerealRing', -0.5, 0.7]]], [356, 8.6, [['match', 0, 0], ['match', 0.9, 0.5], ['burntMatch', -0.6, 0.8]]],
   [428, 7.6, [['clothesPeg', 0, 0], ['buttonRed', 1.1, 0.7]]], [512, -7.6, [['pencilStub', 0, 0], ['noteEggs', 1.8, 0.9]]], [548, 7.8, [['drawingPin', 0, 0], ['elasticBand', 1, 0.8]]], [590, 9.2, [['can', 0, 0], ['ringPull', 1.4, 0.5]]],
   [630, 9.2, [['crushedCan', 0, 0], ['cheeseCrumb', 1.7, 0.8], ['cheeseCrumb', -1.2, 1]]], [682, 8.8, [['penLid', 0, 0], ['noteWhy', 1.7, 0.8]]],

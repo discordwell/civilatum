@@ -55,7 +55,12 @@ export function buildPit(site: Site): void {
         say(s, 'handbrake', 2, r.at, 0.5)
         return
       }
-      if (r.kind !== 'wheel' || s.held !== PIT) return void (me.does = 'waits')
+      if (r.kind !== 'wheel' || s.held !== PIT) {
+        // Somebody else has him now.
+        if (s.act?.kind === 'fly') s.foot = s.act = null
+        Object.assign(me, { does: 'waits', left: s.tick })
+        return
+      }
       // He slides the last metre, and stands on the line.
       const u = 1 - (1 - clamp(t / T.stands)) ** 2, yaw = Math.atan2(-box.x[2], box.x[0]), by = Math.atan2(Math.sin(yaw - me.yaw), Math.cos(yaw - me.yaw))
       r.at = me.from.map((v, k) => v + (box.o[k]! - v) * u) as unknown as V3
