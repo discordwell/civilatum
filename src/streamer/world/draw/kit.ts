@@ -17,6 +17,7 @@ import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
 import { reliefs } from './relief'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
+import { pools } from './pools'
 import { puffs } from './puffs'
 import { skin } from './skin'
 import { TOY_FRAGMENT, TOY_VERTEX } from './toys'
@@ -180,7 +181,7 @@ export function kit(gl: GL) {
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.

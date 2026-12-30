@@ -34,10 +34,12 @@ function meadow(g: Gives, own: RGB): Gives {
   return { ...g, dust: g.dust + 0.7 * dry, colours: [1.75, 1.45, 1.2, 0.95].map((k): RGB => [Math.min(1, own[0] * k), Math.min(1, own[1] * k), Math.min(1, own[2] * k)]) }
 }
 
+/** In a puddle (Place.pools) it is wet, whatever is under it. The world he is looked at in alone (hero/) has no places. */
+const splashes = (w: World, [x, y, z]: V3): boolean => !!w.map.places?.some(({ pools: p }) => p && Math.abs(y - p.at[1]) < 0.4 && p.deep(x, z) > 0.5)
 /** Where he touches the ground, and which ways lead from there. */
 interface Foot { at: V3; ahead: V3; right: V3; up: V3; floor: Gives; dust: RGB; ground: RGB }
 function footOf(w: World, r: Wheel): Foot {
-  const gives = GIVES[r.wet > 0.05 ? 'wet' : r.floor]
+  const gives = GIVES[r.wet > 0.05 || splashes(w, r.at) ? 'wet' : r.floor]
   const c = Math.cos(r.yaw), n = Math.sin(r.yaw), [ux, uy, uz] = r.up
   const ahead = unit([c, (-ux * c + uz * n) / Math.max(0.3, uy), -n]), right = unit([n, (-ux * n - uz * c) / Math.max(0.3, uy), c])
   const own = earth(w, r.at)

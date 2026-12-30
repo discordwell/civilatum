@@ -86,6 +86,8 @@ export interface Weather {
   haze: readonly [from: number, to: number]
   clouds: number
   rain: number
+  /** How wet the ground and what lies open are, 0 to 1, where it does not rain any more. By places/exit. */
+  wet?: number
   /** Towards the sun one sees, where that is not where the light comes from: one that sinks, or bounces. */
   disc?: V3
   /** How flat that sun is pressed, 0 to 1, and below 0 how long and thin. Written by games/flipLot, drawn in the style `sunset`. */
@@ -103,6 +105,25 @@ export interface Hour {
   night: number
   /** What the film makes of it, over what the style says: how strong the sun is, how much light the film gets, how golden the foot of the sky is, how much dust hangs in the air. */
   mood?: { sun?: number; film?: number; gold?: number; dust?: number }
+}
+
+/**
+ * Flat water that lies about after rain, all of it at one height, and shows what is over it. By places/exit, read by draw/pools.ts; one place of a map may have it. It is a
+ * picture and no floor: what rolls through it is on the road.
+ */
+export interface Pools {
+  /** The rectangle it lies in: its middle, which way it runs, and half of it along that and across. */
+  at: V3
+  yaw: number
+  long: number
+  wide: number
+  /** How much there is at a point: from 0.5 on it is a pool, below that the ground is only wet, 0 is dry. */
+  deep(x: number, z: number): number
+  /** Rings that run over it now: where they began, how many seconds ago, and how strong, 0 to 1. The last ten. */
+  rings?(s: State): readonly (readonly [x: number, z: number, age: number, power: number])[]
+  /** What is seen in it and nowhere else: what stands there, made once, and what moves. It hides whatever is behind it, so eyes that are open go before those that are shut. */
+  still?(sink: Sink): void
+  live?(sink: Sink, s: State, shot: Shot, w: World): void
 }
 
 export interface Place {
@@ -131,6 +152,8 @@ export interface Place {
   timeless?: boolean
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
+  /** Puddles that mirror the world, and what of it is only in them. */
+  pools?: Pools
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.

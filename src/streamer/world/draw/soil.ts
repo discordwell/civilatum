@@ -208,7 +208,7 @@ void main(){
       c*=1.-.36*damp;
       gloss=max(gloss,damp*.75);
     }
-    if(lowRain.w>0.&&id!=1.){ gloss=max(gloss,lowRain.w); c*=1.-.3*lowRain.w; }
+    if(WET>0.&&id!=1.){ gloss=max(gloss,WET); c*=1.-.3*WET; }
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
     bool roadside=(id==5.&&other==1.)||(id==1.&&other==5.);

@@ -259,7 +259,7 @@ export function theStorm(site: Site): void {
     const c = at(f0, [-7.6, -0.1, 5.4], -0.5, 0.1, 0.05)
     const small = { ...c, x: mul(c.x, 0.42), y: mul(c.y, 0.42), z: mul(c.z, 0.42) }
     church(s, small, 0.4)
-    for (const [x, z2, r] of [[0.5, 6.8, 0.4], [3.6, 5.9, -0.5]] as const) line(s, f0, [x, 0, z2], [x + r, 5.4, z2 - 0.6], 0.15, oak, 7)
+    for (const [x, z2, r] of [[0.5, -6.6, 0.4], [3.4, -5.9, -0.5]] as const) line(s, f0, [x, 0, z2], [x + r, 5.4, z2 + 0.6], 0.15, oak, 9)
   }, { solid: true, floor: 'wood', seen: 120 })
   site.actor(sleeper)
   // In there the eye goes in behind him, through its mouth, and stays under its roof.
