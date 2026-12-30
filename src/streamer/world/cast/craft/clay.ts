@@ -314,8 +314,9 @@ export function bend(d: Float32Array, low: number, high: number): void {
 
 /** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made. */
 export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[]): Generator<void> {
+  const some = Math.min(700, Math.ceil(4000 / Math.max(1, all.length)))
   for (let i = from, n = 0; i < to; i += NUMBERS, n++) {
-    if (n % 700 === 699) yield
+    if (n % some === some - 1) yield
     if (d[i + AT.open] !== 1) continue
     let open = 1
     for (const h of [0.05, 0.13, 0.28]) {
