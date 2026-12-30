@@ -10,9 +10,9 @@ import { wishes } from '../wishes'
  */
 const STEPS = [
   { samples: 4, scale: 1, fine: 2, much: { plain: 1, seen: 1 } },
-  { samples: 2, scale: 1, fine: 1, much: { plain: 0.8, seen: 1 } },
-  { samples: 2, scale: 0.8, fine: 1, much: { plain: 0.7, seen: 0.8 } },
-  { samples: 0, scale: 0.66, fine: 0, much: { plain: 0.6, seen: 0.5 } },
+  { samples: 2, scale: 1, fine: 1, much: { plain: 0.9, seen: 1 } },
+  { samples: 2, scale: 0.8, fine: 1, much: { plain: 0.85, seen: 0.8 } },
+  { samples: 0, scale: 0.66, fine: 0, much: { plain: 0.8, seen: 0.5 } },
 ] as const
 const LAST = STEPS.length - 1
 /** Milliseconds a picture may take, how many are looked at together, and how long it leaves things alone after a try. */
