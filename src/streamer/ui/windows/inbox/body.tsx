@@ -1,13 +1,12 @@
 // The inbox on the stream: all of it is an open envelope, and everybody reads the letter that stands in it. Behind the
 // letter the next ones stick out, with who wrote them; what you write back is on the envelope.
 import type { CSSProperties } from 'react'
-import { INBOX_TEXT } from '../../../content/mail'
 import { useGrid } from '../../desk/grid'
 import { slots } from '../../desk/stream'
 import { fmtMoney } from '../../format'
 import { camCover } from '../camCover'
 import type { BodyProps } from '../types'
-import { defOf } from './mailText'
+import { defOf, emptyLine } from './mailText'
 import { Foot, Sheet } from './Sheet'
 import { Stamp, groundOf } from './signs'
 import { useInbox } from './useInbox'
@@ -42,7 +41,7 @@ export default function InboxBody({ pane, form }: BodyProps) {
           ))
           .reverse()}
         <div className="top">
-          {open ? <Sheet key={open.id} s={s} m={open} cover={round} /> : <p className="none">{INBOX_TEXT.empty}</p>}
+          {open ? <Sheet key={open.id} s={s} m={open} cover={round} /> : <p className="none">{emptyLine(s)}</p>}
           {gone && <Sheet key={`gone ${gone.m.id}`} s={s} m={gone.m} cover={round} gone={gone.how} onGone={forget} />}
         </div>
       </div>

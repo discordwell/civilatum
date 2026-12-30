@@ -17,6 +17,8 @@ export function Over({ r, s, shot }: { r: Rules; s: State; w: World; shot: Shot;
   return <div className="plate-keys" data-hold={keys[0] === 'Space' || undefined} style={{ left: p.x, top: `min(${p.y}px, 100% - var(--floor, 0px) - 2.8em)` }}>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</div>
 }
 
+const KEYS: Record<string, string | undefined> = { copy: 'Ctrl+C', paste: 'Ctrl+V' }
+
 const CSS = `
 .mg-pointer { position: absolute; left: 50%; top: 4%; width: clamp(34px, 7cqw, 74px); transform: translateX(-50%); pointer-events: none }
 .mg-pointer svg { display: block; width: 100%; aspect-ratio: 1; overflow: visible; filter: drop-shadow(2px 4px 0 rgb(0 0 0 / 0.28)) }
@@ -30,7 +32,9 @@ const CSS = `
  */
 function Pointer({ r, s, shot }: { r: Rules; s: State; shot: Shot }) {
   const to = s.auto ? null : nextGreen(r, s)
-  if (!to || to.far < 11) return null
+  // He has caught one, and the big arrow makes two of it.
+  const did = r.kind === 'paste' ? KEYS[[...s.moments].reverse().find((m) => m.kind === 'tk' && s.tick - m.tick < 75)?.what ?? ''] : undefined
+  if (!to || (to.far < 11 && !did)) return null
   const [fx, fz] = [shot.aim[0] - shot.at[0], shot.aim[2] - shot.at[2]]
   const turn = (Math.atan2(to.z * fx - to.x * fz, to.x * fx + to.z * fz) * 180) / Math.PI
   const { have, need } = goalOf(r)
@@ -42,6 +46,6 @@ function Pointer({ r, s, shot }: { r: Rules; s: State; shot: Shot }) {
         <path d="M0 0V17L3.9 13.300L6.500 19.600L9.300 18.400L6.700 12.300H12Z" fill="#fff" stroke="#111" strokeWidth="1.5" />
       </g>
     </svg>
-    <span>{need > 1 ? `green thing ${Math.min(need, have + 1)} of ${need}` : 'the green thing'}</span>
+    <span>{did ?? (need > 1 ? `green thing ${Math.min(need, have + 1)} of ${need}` : 'the green thing')}</span>
   </div>
 }

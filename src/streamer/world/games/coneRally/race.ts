@@ -8,7 +8,7 @@ import type { Car, Input, State, World } from '../../types'
 import { stepBugs } from './bugs'
 import { stepCare } from './care'
 import { along, gap } from './course'
-import { CUPS, LAPS, pinned, SHORT, trackFor, type Track } from './cups'
+import { CUPS, pinned, SHORT, trackFor, type Track } from './cups'
 import { lineAt, planOf, steer, type Plan } from './driver'
 import { WHO, type Who } from './ducks'
 import { END, since, stepEnd } from './end'
@@ -94,9 +94,9 @@ export function step(r: Rally, s: State, w: World): void {
   if (r.gate === t.gates.length && over(was, r.gone, (r.laps + 1) * t.long)) {
     r.laps++
     r.gate = 0
-    if (r.laps === LAPS && !r.done) r.done = s.tick
+    if (r.laps === t.laps && !r.done) r.done = s.tick
   }
-  for (const d of ducks) if (!d.done && d.gone >= LAPS * t.long) d.done = s.tick
+  for (const d of ducks) if (!d.done && d.gone >= t.laps * t.long) d.done = s.tick
   if (r.done) stepEnd(r, s, w)
   // In the first cup number 7 is always last.
   const all: { done: number; gone: number }[] = r.cup ? [...ducks, r.seven] : ducks

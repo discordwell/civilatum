@@ -1,11 +1,10 @@
 // The mail, open in the work row: one letter, out of its envelope, and behind it the ones that wait, by their stamps.
 import { useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { INBOX_TEXT } from '../../../content/mail'
 import type { GameState } from '../../../sim/types'
 import { Num } from '../../desk/AltKeys'
 import { lowRow, useGrid } from '../../desk/grid'
-import { defOf } from './mailText'
+import { defOf, emptyLine } from './mailText'
 import { Foot, Sheet } from './Sheet'
 import { Stamp, groundOf } from './signs'
 import { useInbox } from './useInbox'
@@ -37,7 +36,7 @@ export function Letter({ s }: { s: GameState }) {
           <Foot s={s} m={open} take={take} />
         </Sheet>
       ) : (
-        <p className="none">{INBOX_TEXT.empty}</p>
+        <p className="none">{emptyLine(s)}</p>
       )}
       {gone && (
         <Sheet key={`gone ${gone.m.id}`} s={s} m={gone.m} gone={gone.how} onGone={forget}>

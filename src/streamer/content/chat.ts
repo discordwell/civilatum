@@ -1707,7 +1707,7 @@ export const PLAYTEST_CHAT: Readonly<Record<BuildId, BuildChat>> = {
       'so many cones',
     ],
     goal: [
-      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'three laps done', 'do another', 'AGAIN',
+      'NEW RECORD', 'EZ', 'WW', 'lap time OOOO', 'speedrunner {ch}', 'all laps done', 'do another', 'AGAIN',
       'photo finish with a bathtub', 'that was a shoe', 'a cone finished too',
     ],
     hyped: [
@@ -2447,6 +2447,9 @@ export const BURSTS: readonly Burst[] = [
   },
   { id: 'sleep', tokens: ['zzz', 'Wokege', 'Bedge', 'ResidentSleeper'], repeat: [1, 2], cues: ['bored', 'leaving'] },
   { id: 'what', tokens: ['??', '???', 'HUH'], repeat: [1, 1], cues: ['deadAir', 'bored'] },
+  // "???" had been half of what chat wrote to a silent man, fifteen times in half a minute (a newcomer, 2026-12-29).
+  { id: 'mic', tokens: ['MIC', 'UNMUTE', 'hello?', 'MIC??'], repeat: [1, 1], cues: ['deadAir'] },
+  { id: 'poke', tokens: ['blink', 'he froze', 'F5'], repeat: [1, 1], cues: ['deadAir'] },
   { id: 'salute', tokens: ['o7'], repeat: [1, 2], cues: ['leaving', 'death', 'streamEnd'] },
   { id: 'gambaDemand', tokens: ['GAMBA', 'SPIN'], repeat: [1, 2], cues: ['bored'] },
 
@@ -4291,7 +4294,7 @@ export const DAY_ONE: {
     'look at that aim', 'oh hes good', 'ok hes GOOD', 'hes warming up', 'this is why i follow him',
     'my cousin showed me this guy', 'is this a new game', 'its an old game', 'its free i have it',
     'im so bad at this one', 'they come in through the walls', 'left window', 'behind the tram',
-    'round two gets harder', 'watch the doors', 'what is a tram', 'a sad bus', 'who are we playing as',
+    'the next ones are faster', 'watch the doors', 'what is a tram', 'a sad bus', 'who are we playing as',
     'nobody knows', 'the hands look old', 'save the shotgun', 'aim for the head', 'he always aims for the head',
     'my dad plays this',
   ],
