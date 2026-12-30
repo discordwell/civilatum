@@ -184,8 +184,8 @@ void main(){
   float rim=ends-max(abs(P.x),abs(P.z))-lean.x*20.;
   vec3 bare=lin(mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6))*light_;
 #ifdef BAY
-  // In a bay only the last eight: whoever slides off the giant's tail comes down in water, and not on what is not there yet.
-  float later=mix(8.,20.,smoothstep(84.,111.,abs(P.x)));
+  // In a bay only the last three: whoever slides off the giant's tail comes down in water, and not on what is not there yet.
+  float later=mix(3.,20.,smoothstep(84.,111.,abs(P.x)));
 #else
   float later=20.;
 #endif
