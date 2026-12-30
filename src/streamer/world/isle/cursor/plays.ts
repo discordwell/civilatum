@@ -145,8 +145,8 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
         me.holds = false
         setDown(me, s, w, id, p.n)
         const hole = boxOf(me, `${id}h`)
-        // The hole under it lasts as long as it does.
-        if (hole) hole.till = s.tick + p.n * 60 + 20
+        // The hole under it lasts as long as it does, and goes with it (boxes.ts).
+        if (hole) hole.till = s.tick + 1e6
         go(me, s, up(me.at, 5), 0, 0.3)
       }
       return k < lifts + goes + sets + 0.8

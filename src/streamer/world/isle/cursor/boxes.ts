@@ -152,9 +152,18 @@ export function stepBoxes(me: Cursor, s: State, w: World): void {
     }
     if (b.is === 'marked' && b.due && s.tick >= b.due.tick) erase(me, s, w, b.id, b.due.seconds)
     if ((b.is === 'gone' || b.is === 'set') && s.tick >= b.till) {
-      // Nobody is put back into the ground: as long as he is over it, it waits.
       const { him } = s.fall ?? {}
-      if (over({ at: c.at, half: [c.half[0] + 1.6, 0, c.half[2] + 1.6], c: Math.cos(c.yaw), s: Math.sin(c.yaw) }, ...((p: V3): [number, number] => [p[0], p[2]])(him?.at ?? s.ride.at)) || (c.moved && on(c, him?.at ?? s.ride.at))) continue
+      if (b.is === 'set') {
+        // Whoever stands on it stands on what was there before, in the same tick.
+        drop(me, s, `${b.id}h`)
+        w.solid.heed?.(s.cuts?.filter((k) => k !== c))
+        const [x, y, z] = s.ride.at, ground = w.solid.under(x, y + 2.5, z)?.y
+        if (!s.fall && !s.held && ground !== undefined && y < ground && on(c, s.ride.at)) s.ride.at = [x, ground, z]
+        putBack(me, s, b.id)
+        continue
+      }
+      // Nobody is put back into the ground: as long as he is over it, it waits.
+      if (over({ at: c.at, half: [c.half[0] + 1.6, 0, c.half[2] + 1.6], c: Math.cos(c.yaw), s: Math.sin(c.yaw) }, ...((p: V3): [number, number] => [p[0], p[2]])(him?.at ?? s.ride.at))) continue
       putBack(me, s, b.id)
     }
     if (b.is === 'back') {

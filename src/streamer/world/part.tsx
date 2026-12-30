@@ -12,6 +12,7 @@ import { HANDS, rides, type Skill } from './isle/cursor/riders'
 import { typeInside } from './isle/machine'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
+import { climbs } from './places/heap/way/hands'
 import { ownOut } from './noise/own'
 import { along, LONG } from './places/ring/road'
 import { create, eyeOf, step } from './ride'
@@ -148,7 +149,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       run(ticks: number, keys?: string | Input) {
         setStill(true)
         if (seen.current === 'map') watch('behind')
-        for (let i = 0; i < ticks; i++) go(keys === 'bot' ? hands() : typeof keys === 'string' && keys in HANDS ? rides(run.current, keys as Skill) : typed(keys))
+        for (let i = 0; i < ticks; i++) go(keys === 'bot' ? hands() : keys === 'climb' ? climbs(run.current) ?? { drive: 1 } : typeof keys === 'string' && keys in HANDS ? rides(run.current, keys as Skill) : typed(keys))
         draw()
         return run.current.ride.at.map((v) => Math.round(v * 10) / 10)
       },
