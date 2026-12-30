@@ -72,9 +72,10 @@ function sheet(b: Brush) {
 
 export function scraps(s: Sink) {
   const flat = (x: number, z: number, yaw: number) => turned([x, TOP + 0.01, z], yaw, -quarter)
-  strip(s, flat(-5.8, 261.3, 0.38), 5, 0.8)
-  strip(s, flat(5.6, 256, 1.38), 7.4, 0.8)
-  strip(s, flat(-7.3, 250.4, -0.94), 5.9, 0.8)
+  const film = [0.62, 0.43, 0.26] as const
+  strip(s, flat(-5.8, 261.3, 0.38), 5, 0.8, 'both', film)
+  strip(s, flat(5.6, 256, 1.38), 7.4, 0.8, 'both', film)
+  strip(s, flat(-7.3, 250.4, -0.94), 5.9, 0.8, 'both', film)
   sheet(new Brush(s, flat(5.15, 262.3, 0.19)))
   const b = new Brush(s, flat(3.6, 264.4, 0))
   for (let i = 0; i < 14; i++) {

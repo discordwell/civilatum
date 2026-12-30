@@ -1,4 +1,5 @@
-import { along, atIn, hex, tube, turned, type Frame, type Ring, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, hex, tube, turned, type Frame, type Ring, type Sink, type V3 }
+  from '../../../deadwatch/ending/mesh'
 import { face, ink, orange, puff, sides, tri, white } from '../../../roll/props/kit'
 import { STUFF, type Prop } from '../../types'
 
@@ -10,6 +11,7 @@ export const PINK = hex(0xff4594)
 /** What the mould pressed into it. */
 const SEAM = hex(0xe41f76)
 const GLOSS = STUFF.gloss
+const BLEACHED = hex(0xff77ae)
 
 /** Where the head's piece sits on the body, at size 1. */
 export const JOINT: V3 = [0.43, 2.04, 0]
@@ -29,21 +31,36 @@ const legs = (s: Sink, segs: number): void => {
 }
 
 export function trunk(s: Sink): void {
-  tube(s, TRUNK, { c: PINK, stuff: GLOSS, segs: 7, caps: false })
+  tube(s, TRUNK, { c: PINK, stuff: GLOSS, segs: 8, caps: false })
+  // The flash where the two sides of the blow mould met. Ring.z points along the back.
+  const seam = (r: Ring, z: number) => add(add(r.o, r.z, r.rz + 0.003), r.x, z)
+  for (let i = 0; i < TRUNK.length - 1; i++) {
+    const a = TRUNK[i], b = TRUNK[i + 1]
+    s.quad(seam(a, -0.011), seam(b, -0.011), seam(b, 0), seam(a, 0), a.z, SEAM, GLOSS)
+    s.quad(seam(a, 0), seam(b, 0), seam(b, 0.011), seam(a, 0.011), b.z, BLEACHED, GLOSS)
+  }
   legs(s, 4)
   // A wing, moulded on: three feathers on each side.
   for (const z of sides) for (const [x, y, long] of [[-0.02, 1.36, 0.62], [-0.1, 1.2, 0.56], [-0.2, 1.05, 0.42]] as const) {
-    const out = (px: number, py: number): V3 => [px, py, z * (0.485 - 0.36 * (py - 1.17) ** 2 - 0.42 * Math.max(0, -px - 0.12) ** 1.7)]
+    const out = (px: number, py: number): V3 =>
+      [px, py, z * (0.504 - 0.53 * (py - 1.17) ** 2 - 0.35 * Math.max(0, -px - 0.12) ** 1.7)]
     const [a, b, c] = [out(x, y + 0.03), out(x - long, y + 0.13), out(x - 0.05, y - 0.05)]
-    tri(s, a, z > 0 ? b : c, z > 0 ? c : b, [0, 0, z], SEAM, GLOSS)
+    const ridge = add(out(x - long * 0.37, y + 0.032), [0, 0, z], 0.027)
+    tri(s, a, b, ridge, [0, 0.62, z], BLEACHED, GLOSS)
+    tri(s, ridge, b, c, [0, -0.52, z], SEAM, GLOSS)
+    tri(s, c, a, ridge, [0.7, 0, z], PINK, GLOSS)
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+      const inner = (p: V3): V3 => add(p, [0, 0, z], -0.2)
+      s.quad(u, v, inner(v), inner(u), [0, -0.5, z], PINK, GLOSS)
+    }
   }
 }
-const CROOK = skin([[0, 0, 0.112], [-0.02, 0.24, 0.106], [0.08, 0.43, 0.12], [0.3, 0.53, 0.17]])
+const CROOK = skin([[0, -0.065, 0.112], [-0.02, 0.24, 0.106], [0.08, 0.43, 0.12], [0.3, 0.53, 0.17]])
 
 /** The head's piece, with its own foot at the joint; it turns about its y. `eyes`: what is in them. */
 export function crook(s: Sink, eyes: 'day' | 'night' = 'day'): void {
   tube(s, CROOK, { c: PINK, stuff: GLOSS, segs: 6, caps: false })
-  puff(s, { ...FLAT, o: [0.43, 0.46, 0] }, [0.37, 0.335, 0.31], PINK, 7, GLOSS, 4)
+  puff(s, { ...FLAT, o: [0.43, 0.46, 0] }, [0.37, 0.335, 0.31], BLEACHED, 7, GLOSS, 4)
   const beak = along([[0.62, 0.42, 0], [0.97, 0.37, 0], [1.03, 0.02, 0]], (u) => 0.2 - u * u * 0.185, [0, 0, 1])
   beak[1]!.c = ink
   tube(s, beak, { c: orange, segs: 5, caps: false })

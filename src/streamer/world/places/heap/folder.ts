@@ -1,6 +1,6 @@
 import { add, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { write } from '../../signs'
-import type { Frame, RGB, Road, Site, V3 } from '../../types'
+import { STUFF, type Frame, type RGB, type Road, type Site, type V3 } from '../../types'
 
 // The yellow file that stands at the mountain's foot in the south, two punched holes for eyes and a label for a mouth. The slide
 // comes out of its one eye. Whoever comes in from behind can look out of the other, where somebody left his tea.
@@ -41,7 +41,8 @@ export function folder(site: Site): void {
       const n1 = out[0] > 0 ? out : mul(out, -1)
       for (const [way, c] of [[n1, i % 2 ? yellow : inside], [mul(n1, -1), inside]] as const) {
         s.room(3)
-        for (const v of [o, p, q]) s.corner(v[0] + way[0] * 0.03, v[1] + way[1] * 0.03, v[2] + way[2] * 0.03, way[0], way[1], way[2], c, 0)
+        for (const v of [o, p, q]) s.corner(v[0] + way[0] * 0.03,
+          v[1] + way[1] * 0.03, v[2] + way[2] * 0.03, way[0], way[1], way[2], c, STUFF.paper)
       }
     }
   }, { solid: true, floor: 'card', seen: 900 })
@@ -51,14 +52,15 @@ export function folder(site: Site): void {
       const c = on(u, TALL - 3.2 + high, -back)
       const [x, y]: V3[] = [add(mul(front.x, Math.cos(tilt)), front.y, Math.sin(tilt)), add(mul(front.y, Math.cos(tilt)), front.x, -Math.sin(tilt))]
       const f: Frame = { o: c, x, y, z: front.z }
-      box(s, f, [6.5, 3.2, 0.06], white)
-      for (let i = 0; i < 4; i++) box(s, { ...f, o: add(add(c, y, 2.4 - i * 1.1), front.z, 0.08) }, [5.2 - (i % 3) * 0.9, 0.16, 0.02], hex(0x9ab0c9))
+      box(s, f, [6.5, 3.2, 0.06], white, STUFF.paper)
+      for (let i = 0; i < 4; i++) box(s, { ...f, o: add(add(c, y, 2.4 - i * 1.1), front.z, 0.08) },
+        [5.2 - (i % 3) * 0.9, 0.16, 0.02], hex(0x9ab0c9), STUFF.paper)
     }
   }, { seen: 700 })
   site.draw((s) => {
     const label: Frame = { ...front, o: on(20.6, 5, 0.32) }
-    box(s, label, [8.6, 2.7, 0.1], edge)
-    box(s, { ...label, o: add(label.o, front.z, 0.08) }, [8.3, 2.4, 0.1], white)
+    box(s, label, [8.6, 2.7, 0.1], edge, STUFF.folder)
+    box(s, { ...label, o: add(label.o, front.z, 0.08) }, [8.3, 2.4, 0.1], white, STUFF.paper)
     write(s, { ...label, o: add(label.o, front.z, 0.2) }, 'misc', { high: 3, seed: 5, fat: 0.62 })
   }, { seen: 900 })
   // What is in it: paper, up to its two eyes and back to the mountain, so that nobody drops into the crack between the two.
@@ -66,9 +68,10 @@ export function folder(site: Site): void {
     for (const [x0, x1, top, z0] of [[-27, -19, SILL, 73.6], [-19, -2, SILL, 69.6], [-2, 4, SILL + 0.24, 68.4], [4, 15.7, SILL + 0.48, 67.6]] as const) {
       const [x, half] = [(x0 + x1) / 2, (x1 - x0) / 2]
       // The stack, and the two sheets on it that lie a little askew.
-      box(s, turned([x, (top + 7.2) / 2, (z0 + 80.3) / 2], 0), [half, (top - 8) / 2, (80.3 - z0) / 2], hex(0xd9d6ea))
-      box(s, turned([x, top - 0.2, (z0 + 80.6) / 2], 0), [half, 0.2, (80.6 - z0) / 2], white)
-      box(s, turned([x, top - 0.62, (z0 + 80.4) / 2], 0.012), [half + 0.1, 0.16, (80.3 - z0) / 2], white)
+      box(s, turned([x, (top + 7.2) / 2, (z0 + 80.3) / 2], 0),
+        [half, (top - 8) / 2, (80.3 - z0) / 2], hex(0xd9d6ea), STUFF.paper)
+      box(s, turned([x, top - 0.2, (z0 + 80.6) / 2], 0), [half, 0.2, (80.6 - z0) / 2], white, STUFF.paper)
+      box(s, turned([x, top - 0.62, (z0 + 80.4) / 2], 0.012), [half + 0.1, 0.16, (80.3 - z0) / 2], white, STUFF.paper)
     }
   }, { solid: true, floor: 'paper', seen: 300 })
 }
@@ -76,7 +79,7 @@ export function folder(site: Site): void {
 /** The front with its two holes: round each of them a square of pieces, and strips between. */
 function cover(s: Sink): void {
   const S = 7.6
-  const quad = (a: V3, b: V3, c: V3, d: V3, n: V3, tint: RGB): void => s.quad(a, b, c, d, n, tint, 0)
+  const quad = (a: V3, b: V3, c: V3, d: V3, n: V3, tint: RGB): void => s.quad(a, b, c, d, n, tint, STUFF.folder)
   for (const [w, n, tint] of [[THICK / 2, front.z, yellow], [-THICK / 2, mul(front.z, -1), inside]] as const) {
     const sheet = (u0: number, v0: number, u1: number, v1: number): void => {
       // In pieces of a few metres, so that nobody meets a triangle of 40.

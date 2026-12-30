@@ -44,7 +44,9 @@ function fat(s: Sink, char: string, high: number, thick: number, paint: (u: numb
     }
     const round = dug.map((d) => disc(d.r, 10, ...d.at))
     const f = face(thick / 2)
-    slab(s, f, big(edge), { thick, front: (y) => paint(y / high + 0.5), back, side, stuff: STUFF.gloss, holes: [...holes, ...round].map(big), bevel: soft * high })
+    slab(s, f, big(edge), { thick, front: (y) =>
+      paint(y / high + 0.5), back, side, stuff: STUFF.gloss, holes: [...holes, ...round].map(big),
+      bevel: soft * high, mould: paint === hot ? hex(0xff6790) : undefined })
     for (const d of dug) {
       // A hole in cheese is a bowl: bright where the light falls in below, dark above.
       const ring = big(disc(d.r, 10, ...d.at)), low = big(disc(d.r * 0.62, 10, d.at[0], d.at[1] - d.r * 0.08))

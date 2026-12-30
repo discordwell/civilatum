@@ -1,7 +1,7 @@
 import { atIn, box, FLOATS, hex, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
-import type { Floor, Prop, Put, RGB, Site, V3 } from '../../types'
+import { STUFF, type Floor, type Prop, type Put, type RGB, type Site, type V3 } from '../../types'
 import { WAY } from './down'
 import { snow } from './snow'
 import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
@@ -11,25 +11,39 @@ import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './sh
 
 type Make = (s: Sink, f?: ReturnType<typeof turned>, ...args: number[]) => void
 /** `size` is how many times as large as in the climb, `r` how much room it takes, `sunk` how much of it is in the mountain. */
-interface Large { make: Make; plain?: Make; args?: number[]; n: number; size: number; r: number; sunk: number; lean: readonly [number, number]; floor: Floor; front?: 'z' }
+interface Large {
+  make: Make
+  solid?: (s: Sink) => void
+  plain?: Make
+  args?: number[]
+  n: number
+  size: number
+  r: number
+  sunk: number
+  lean: readonly [number, number]
+  floor: Floor
+  front?: 'z'
+}
 
 /** An umbrella and a surfboard from far away, where eight sides and one plank do. */
 const parasol: Make = (s, f = turned([0, 0, 0], 0)) => {
-  box(s, { ...f, o: atIn(f, [0, 1.6, 0]) }, [0.09, 1.6, 0.09], hex(0x302035))
+  box(s, { ...f, o: atIn(f, [0, 1.6, 0]) }, [0.09, 1.6, 0.09], hex(0x302035), STUFF.metal)
   const rim = (i: number): V3 => atIn(f, [2.4 * Math.cos((i * Math.PI) / 4), 2.0, 2.4 * Math.sin((i * Math.PI) / 4)])
   s.room(48)
   for (let i = 0; i < 8; i++) for (const [a, b, up] of [[i + 1, i, 1], [i, i + 1, -1]] as const) for (const p of [atIn(f, [0, 3.41, 0]), rim(a), rim(b)])
-    s.corner(p[0], p[1], p[2], f.y[0] * up, f.y[1] * up, f.y[2] * up, i % 2 ? hex(0xffbd17) : hex(0xef273a), 0)
+    s.corner(p[0], p[1], p[2], f.y[0] * up, f.y[1] * up, f.y[2] * up,
+      i % 2 ? hex(0xffbd17) : hex(0xef273a), STUFF.cloth)
 }
 const board: Make = (s, f = turned([0, 0, 0], 0)) => {
-  box(s, { ...f, o: atIn(f, [0, 0.14, 0]) }, [2.55, 0.13, 1], hex(0xfff5d7))
-  box(s, { ...f, o: atIn(f, [0, 0.28, 0]) }, [2.55, 0.01, 0.25], hex(0xef273a))
+  box(s, { ...f, o: atIn(f, [0, 0.14, 0]) }, [2.55, 0.13, 1], hex(0xfff5d7), STUFF.gloss)
+  box(s, { ...f, o: atIn(f, [0, 0.28, 0]) }, [2.55, 0.01, 0.25], hex(0xef273a), STUFF.gloss)
 }
 
 // An umbrella is in it down to its rim: nobody gets under one, where no eye finds him.
 const LARGE: Record<Layer['id'], readonly Large[]> = {
   plate: [
-    { make: P.carton, n: 14, size: 4.2, r: 5.4, sunk: 0.45, lean: [0.1, 0.5], floor: 'card', front: 'z' },
+    { make: P.carton, solid: P.cartonSolid, n: 14, size: 4.2, r: 5.4,
+      sunk: 0.45, lean: [0.1, 0.5], floor: 'card', front: 'z' },
     ...[0, 1, 2, 3, 4].map((c): Large => ({ make: P.brick, args: [c], n: 4, size: 3.4, r: 5, sunk: 0.35, lean: [-0.2, 0.5], floor: 'plate' })),
   ],
   trail: [
@@ -39,7 +53,8 @@ const LARGE: Record<Layer['id'], readonly Large[]> = {
   ],
   rally: [
     { make: P.tyre, n: 20, size: 3.2, r: 3.4, sunk: 0.3, lean: [0.2, 1.3], floor: 'rubber' },
-    { make: P.cone, n: 13, size: 4, r: 2.6, sunk: 0.3, lean: [0.15, 0.7], floor: 'rubber' },
+    { make: P.roadside, solid: P.cone, plain: P.cone, n: 13, size: 4, r: 2.6,
+      sunk: 0.3, lean: [0.15, 0.7], floor: 'rubber' },
     ...[0, 1, 2].map((c): Large => ({ make: P.roadSign, args: [c], n: 3, size: 2.3, r: 2.6, sunk: 0.38, lean: [0.1, 0.5], floor: 'metal', front: 'z' })),
     { make: P.boxCar, n: 1, size: 1.5, r: 5, sunk: 0.25, lean: [0.5, 0.7], floor: 'metal' },
   ],
@@ -49,13 +64,16 @@ const LARGE: Record<Layer['id'], readonly Large[]> = {
     ...[0, 1].map((c): Large => ({ make: P.deckChair, args: [c], n: 5, size: 2.2, r: 2.6, sunk: 0.35, lean: [0.1, 0.5], floor: 'cloth' })),
   ],
   flips: [
-    { make: P.strut, n: 16, size: 3, r: 3.6, sunk: 0.38, lean: [0.1, 0.6], floor: 'metal', front: 'z' },
+    { make: P.strut, solid: P.strutSolid, n: 16, size: 3, r: 3.6, sunk: 0.38,
+      lean: [0.1, 0.6], floor: 'metal', front: 'z' },
     { make: P.kicker, n: 5, size: 2.6, r: 5, sunk: 0.35, lean: [0.2, 0.7], floor: 'rubber' },
   ],
   exit: [
-    ...[0, 1, 2].map((c): Large => ({ make: P.suitcase, args: [c], n: 5, size: 3.4, r: 3, sunk: 0.42, lean: [0.1, 0.6], floor: 'cloth', front: 'z' })),
+    ...[0, 1, 2].map((c): Large => ({ make: P.suitcase, solid: s =>
+      P.suitcaseSolid(s, c), args: [c], n: 5, size: 3.4, r: 3, sunk: 0.42,
+        lean: [0.1, 0.6], floor: 'cloth', front: 'z' })),
     { make: P.tent, n: 4, size: 2.4, r: 4.6, sunk: 0.4, lean: [0.1, 0.4], floor: 'cloth' },
-    { make: P.mattress, n: 5, size: 2.1, r: 4, sunk: 0.3, lean: [0.2, 0.8], floor: 'cloth' },
+    { make: P.mattress, solid: P.mattressSolid, n: 5, size: 2.1, r: 4, sunk: 0.3, lean: [0.2, 0.8], floor: 'cloth' },
   ],
 }
 /** The small ones, along both edges of the road. */
@@ -102,10 +120,12 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
   let i = 0
   for (const [k, layer] of LAYERS.entries()) {
     const [low, high] = [layer.y, LAYERS[k + 1]?.y ?? TERRACE.y]
-    for (const { make, plain, args = [], n, size, r, sunk, lean, floor, front } of LARGE[layer.id]) {
+    for (const { make, solid, plain, args = [], n, size, r, sunk, lean, floor, front } of LARGE[layer.id]) {
       const draw = dyed(make, args, layer.tint)
-      const tall = tallOf(draw) * size
-      const prop: Prop = { id: `heap.large.${i++}`, draw, far: plain && dyed(plain, args, layer.tint), solid: true, floor, seen: 420 }
+      // Little fittings on the outside must not lift a prop or catch his wheel.
+      const tall = tallOf(solid ?? draw) * size
+      const prop: Prop = { id: `heap.large.${i++}`, draw,
+        far: plain && dyed(plain, args, layer.tint), solid: solid ?? true, floor, seen: 420 }
       for (let put = 0, tries = 0; put < n && tries < 90; tries++) {
         const [b, y] = [site.dice() * 360, low + 0.6 + site.dice() * (high - low - 1)]
         const [x, , z] = bear(b, slopeAt(y), 0)

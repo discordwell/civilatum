@@ -1,3 +1,5 @@
+import { PALE, STAGE } from './types'
+
 // Surface materials follow STUFF (types.ts). Guard every pow, sqrt and log with max(x,0.)
 // and never normalize what can be zero.
 export const vertex = `
@@ -65,10 +67,10 @@ float sunbeam(vec3 n) {
     +texture(shade,uv+vec3(o.xx,0.))+texture(shade,uv-vec3(o.xx,0.)));
 }
 void main(){
-  // Ten more is what he cannot touch: paler, and towards the sky.
-  float stage=floor(S/20.);
-  float material=S-20.*stage;
-  float pale=step(9.5,material), K=material-10.*pale;
+  // PALE is what he cannot touch: paler, and towards the sky.
+  float stage=floor(S/${STAGE}.);
+  float material=S-${STAGE}.*stage;
+  float pale=step(${PALE - 0.5},material), K=material-${PALE}.*pale;
   vec3 n=N/max(length(N),.00001);
   if(test>.5){
     vec3 paint=K==2.|| (hero>.5 && C.r>.9 && C.g<.45 && C.b<.3)?vec3(1.,.76,.09):C;

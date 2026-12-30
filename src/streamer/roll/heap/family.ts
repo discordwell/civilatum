@@ -6,7 +6,7 @@ import { stand } from '../model'
 import { dogHead, driver, grandma, stationWagon, suitcase } from '../props/family'
 import { Distant } from '../props/kit'
 import { at } from '../toys'
-import type { Shot, State } from '../types'
+import { STUFF, type Shot, type State } from '../types'
 import { lying, profile, slab, streak, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
 
@@ -24,11 +24,11 @@ export const family: Part = {
   id: 'family',
   way(m, c, a, b, i) {
     if (a >= 205) return
-    slab(m, c, a, b, -2.2, 2.2, 0, 0.52, 0xf2c88b, 0xb46a44)
+    slab(m, c, a, b, -2.2, 2.2, 0, 0.52, 0xf2c88b, 0xb46a44, STUFF.wood)
     for (const side of [-1, 1]) {
       const z = side * 2.04
       const k = 0.18 + dice(i + side) * 0.16
-      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x90c84f : 0xa8d45d, 0x548451)
+      slab(m, c, a, b, z - k, z + k, 0.019, 0.24, i % 4 ? 0x90c84f : 0xa8d45d, 0x548451, STUFF.grass)
       streak(m, c, a, side * (0.35 + dice(i + 31)), 0.61, 0.084, 0xd79b66)
       if (i % 3) streak(m, c, a, z, 0.7, 0.08, 0xd8eb76, 0.03)
     }
@@ -53,13 +53,15 @@ export const family: Part = {
         const bonnet = i >= 10
         const seat = i === 4 || i === 8
         // A little wider than the seats, whose sides go down into it.
-        slab(m, c, a, b, -2.21, 2.21, -0.01, 0.97, 0x098285, 0x099292, 0, -0.01, closed)
-        slab(m, c, a, b, 2.21, 2.23, -0.17, 0.45, 0xe8a045, 0x8d422d, 0, -0.17, closed)
-        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.19, 0.043, 0xffd490, 0xffd490, 0, -0.19, closed)
-        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.56, 0.043, 0xffd490, 0xffd490, 0, -0.56, closed)
+        slab(m, c, a, b, -2.21, 2.21, -0.01, 0.97, 0x098285, 0x099292, STUFF.cloth, -0.01, closed)
+        slab(m, c, a, b, 2.21, 2.23, -0.17, 0.45, 0xe8a045, 0x8d422d, STUFF.cloth, -0.17, closed)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.19,
+          0.043, 0xffd490, 0xffd490, STUFF.cloth, -0.19, closed)
+        if (!(m instanceof Distant)) slab(m, c, a, b, 2.23, 2.25, -0.56,
+          0.043, 0xffd490, 0xffd490, STUFF.cloth, -0.56, closed)
         slab(m, c, a, b, -2.2, 2.2, h, Math.max(h, end) + 0.04,
           bonnet ? 0x21b7ad : seat ? 0xffbd43 : 0xf27331,
-          bonnet ? 0x097f87 : 0xc2382f, 0, end, closed)
+          bonnet ? 0x097f87 : 0xc2382f, seat ? STUFF.cloth : STUFF.metal, end, closed)
       })
     } },
     grandma: { draw(m, _f, _t, _l, s) {

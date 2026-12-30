@@ -5,6 +5,7 @@ import { FULL, pass, type GL } from './gpu'
 /** Each tile: metres it covers, and the steepest slope it can keep (1 is 45 degrees; the less, the finer the steps). In the order of the stack. */
 export const RELIEFS = {
   wear: [9, 0.12], plastic: [4, 0.1], card: [4, 0.12], flute: [1, 1], folder: [6, 0.12], crumple: [4, 0.8], wood: [4, 0.25], end: [1, 0.4], tape: [3.2, 0.2],
+  rubber: [2, 0.14],
   sand: [6, 0.4], road: [4, 0.5], metal: [4, 0.12], cloth: [1, 0.6], stone: [5, 0.8], paper: [5, 0.15],
 } as const satisfies Record<string, readonly [metres: number, steep: number]>
 export type Relief = keyof typeof RELIEFS
@@ -170,6 +171,15 @@ const PAINTED: Record<Relief, string> = {
   return vec3(.0008*film+.002*bubble+.0009*rim+.006*wrinkle,
               .5+.017*film+.065*bubble+.03*rim+.02*wrinkle,.73-.23*rim-.17*bubble); `,
 
+  rubber: `
+  float grain=hills(p,ivec2(336),9)-.5;
+  float bloom=smoothstep(.37,.73,rough(p,ivec2(6),12));
+  vec3 scrape=strokes(p,size,24,.08,.56,.31,1.65,23);
+  float nick=soft(scrape.x,.008)*taper(scrape.y);
+  float dust=smoothstep(.65,.84,hills(p,ivec2(174),41))*bloom;
+  return vec3(.0005*grain-.0014*nick+.0007*dust,
+              .456+.115*bloom+.077*grain+.094*dust+.073*nick,.61-.29*bloom-.19*nick); `,
+
   sand: `
   float a=hills(p,ivec2(3),21), b=hills(p,ivec2(7),44);
   float phase=6.283185*(13.*p.y+a+.55*b);
@@ -181,14 +191,14 @@ const PAINTED: Record<Relief, string> = {
   return vec3(ripple*wind+.003*chip,.5+.06*grain+chip*(.28*grit.z-.16),.5+.16*chip); `,
 
   road: `
-  vec4 a=cells(p,ivec2(64),1), b=cells(p,ivec2(28),31);
-  vec4 gravel=b.w>.89?b:a;
-  float dome=smoothstep(.01,.23,gravel.y)*soft(gravel.x,.99);
-  float tar=soft(gravel.y,.075);
+  vec4 a=cells(p,ivec2(128),1), b=cells(p,ivec2(56),31);
+  vec4 gravel=b.w>.949?b:a;
+  float dome=smoothstep(.044,.29,gravel.y)*soft(gravel.x,.81);
+  float tar=soft(gravel.y,.13);
   vec2 warp=vec2(hills(p,ivec2(17),9),hills(p,ivec2(37),22))-.5;
   float d=cells(p+.032*warp,ivec2(2),7).y*2.;
-  float crack=soft(d,.014)*smoothstep(.47,.62,hills(p,ivec2(4),3));
-  return vec3(.0026*dome-.008*crack,.51+.124*(gravel.z-.5)-.047*tar-.17*crack,.58-.17*dome); `,
+  float crack=soft(d,.014)*smoothstep(.53,.7,hills(p,ivec2(4),3));
+  return vec3(.00086*dome-.006*crack,.511+.096*(gravel.z-.5)-.029*tar-.15*crack,.56-.095*dome); `,
 
   metal: `
   float brush=hills(p,ivec2(3,400),1)-.5;
@@ -205,7 +215,9 @@ const PAINTED: Record<Relief, string> = {
   vec2 a=p*157.079633;
   float warp=sin(a.x), weft=sin(a.y), over=warp*weft;
   float thread=mix(weft*weft,warp*warp,smoothstep(-.36,.36,over));
-  return vec3(.003*thread,.47+.052*thread,.46+.06*over); `,
+  vec4 grain=cells(p,ivec2(28,35),28);
+  float pit=1.-smoothstep(0.,.21,grain.y);
+  return vec3(.0026*thread-.0012*pit,.479+.051*thread-.028*pit,.48+.06*over-.14*pit); `,
 
   stone: `
   float grit=rough(p,ivec2(13),52)-.5;

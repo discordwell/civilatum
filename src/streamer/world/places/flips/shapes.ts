@@ -1,4 +1,5 @@
 import { add, atIn, box, cross, hex, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { STUFF } from '../../types'
 
 // Everything in the park that carries one is made of the same: a blue way with red and white edges. What throws one has an
 // orange lip.
@@ -48,22 +49,57 @@ export function way(s: Sink, st: readonly Stop[], { half, edge = 0.34, down, thi
     const [a, b] = [st[i], st[i + 1]]
     const last = lip && i === st.length - 2
     const band = (from: number, to: number, tint: RGB) =>
-      patch(s, [at(a, from), at(b, from), at(b, to), at(a, to)], [a.up, b.up, b.up, a.up], tint)
+      patch(s, [at(a, from), at(b, from), at(b, to), at(a, to)], [a.up, b.up, b.up, a.up], tint, STUFF.wood)
     band(-half + edge, half - edge, last ? C.orange : i % (8 * step) < 4 * step ? c : mul(c, 1.09) as RGB)
     for (const k of [-1, 1]) band(k * half, k * (half - edge), last ? C.orange : Math.floor(i / step) % 2 ? C.red : C.white)
     for (const k of [-1, 1]) {
       const [p, q] = [at(a, k * half), at(b, k * half)]
       const n = mul(a.right, k)
-      if (down === undefined) s.quad(p, q, at(b, k * half, -thick), at(a, k * half, -thick), n, C.deep, 0)
-      else s.quad(p, q, low(q), low(p), n, C.deep, 0)
+      if (down === undefined) s.quad(p, q, at(b, k * half, -thick), at(a, k * half, -thick), n, C.deep, STUFF.wood)
+      else s.quad(p, q, low(q), low(p), n, C.deep, STUFF.wood)
     }
     if (down === undefined) patch(s, [at(a, -half, -thick), at(b, -half, -thick), at(b, half, -thick), at(a, half, -thick)],
-      [mul(a.up, -1), mul(b.up, -1), mul(b.up, -1), mul(a.up, -1)], under, 0)
+      [mul(a.up, -1), mul(b.up, -1), mul(b.up, -1), mul(a.up, -1)], under, STUFF.wood)
   }
   for (const [e, k] of [[st[0], -1], [st[st.length - 1], 1]] as const) {
     const n = mul(cross(e.up, e.right), k)
     const [p, q] = [at(e, -half), at(e, half)]
-    s.quad(p, q, down === undefined ? at(e, half, -thick) : low(q), down === undefined ? at(e, -half, -thick) : low(p), n, k > 0 && lip ? C.orange : C.deep, 0)
+    s.quad(p, q, down === undefined ? at(e, half, -thick) : low(q),
+      down === undefined ? at(e, -half, -thick) : low(p), n, k > 0 && lip ? C.orange : C.deep, STUFF.wood)
+  }
+}
+
+// Just the skin, kept out of the collision mesh. The dark layers run along the cut of the plywood.
+export function fittings(s: Sink, st: readonly Stop[], half: number) {
+  const pale = hex(0xd6aa7f), ply = hex(0x955e46)
+  for (let i = 1; i < st.length; i++) {
+    const a = st[i - 1], b = st[i]
+    for (const k of [-1, 1]) {
+      const edge = k * (half + 0.012)
+      for (let j = 0; j < 4; j++) {
+        const h = -0.035 - j * 0.038
+        s.quad(at(a, edge, h), at(b, edge, h), at(b, edge, h - 0.038), at(a, edge, h - 0.038),
+          mul(a.right, k), j % 2 ? ply : pale, STUFF.wood)
+      }
+      // A steel screw head, catching light on the underside of its slot.
+      if (i % 2) {
+        const centre = at(a, k * (half - 0.495), 0.013), along = cross(a.up, a.right)
+        const point = (x: number, z: number) => add(add(centre, along, x), a.right, z)
+        const rim = (j: number) => point(0.071 * Math.cos(j * Math.PI / 4), 0.071 * Math.sin(j * Math.PI / 4))
+        s.room(24)
+        for (let j = 0; j < 8; j++) for (const q of [centre, rim(j), rim(j + 1)])
+          s.corner(...q, ...a.up, j < 4 ? C.steel : C.deep, STUFF.metal)
+      }
+      // Two broken trails, fading as the tyres leave the curve.
+      const rub = (j: number) => 0.32 * Math.sin(j * 0.29) + k * 1.32
+      if (i % 11 === 3 || i < 2 || i >= st.length - 1) continue
+      for (const d of [0, 0.16]) {
+        const u = rub(i - 1) + d, v = rub(i) + d
+        const w = (d ? 0.04 : 0.112) * (0.8 + 0.2 * Math.sin(i * 14))
+        patch(s, [at(a, u, 0.012), at(b, v, 0.012), at(b, v + w, 0.012), at(a, u + w, 0.012)],
+          [a.up, b.up, b.up, a.up], mul(C.blue, 0.82 + 0.07 * Math.sin(i)), STUFF.wood)
+      }
+    }
   }
 }
 
@@ -84,7 +120,7 @@ export function lattice(s: Sink, [ax, az]: readonly [number, number], [bx, bz]: 
   const yaw = Math.atan2(-(bz - az), bx - ax)
   const f = turned([ax, y0, az], yaw)
   const [w, h] = [long / across, (y1 - y0) / up]
-  const bar = (x: number, y: number, r: V3, c: RGB, roll = 0) => box(s, within(f, x, y, roll), r, c)
+  const bar = (x: number, y: number, r: V3, c: RGB, roll = 0) => box(s, within(f, x, y, roll), r, c, STUFF.metal)
   for (let i = 0; i <= across; i++) bar(i * w, (y1 - y0) / 2, [thick, (y1 - y0) / 2, thick], C.blue)
   for (let j = 0; j <= up; j++) bar(long / 2, j * h, [long / 2, thick * 0.8, thick * 0.9], C.blue)
   const slope = Math.atan2(h, w)
@@ -97,6 +133,7 @@ const within = (f: Frame, x: number, y: number, roll: number): Frame => {
 }
 
 /** A block with its foot at y0. */
-export function slab(s: Sink, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: RGB, stuff = 0): void {
+export function slab(s: Sink, x0: number, x1: number, y0: number, y1: number,
+  z0: number, z1: number, c: RGB, stuff: number = STUFF.wood): void {
   box(s, turned([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], 0), [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], c, stuff)
 }

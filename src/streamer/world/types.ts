@@ -45,7 +45,7 @@ export const STUFF = {
   /** Packing tape, a manila folder, crumpled paper, the rim of a sheet of card. */
   tape: 43, folder: 44, crumple: 45, edge: 46,
   /** The broad face of a torn sheet, even when cut into narrow triangles; and the stroke of a marker pen, which keeps in the blue of its paint how far across the stroke one is. */
-  liner: 47, marker: 48,
+  liner: 47, marker: 48, rubber: 49,
 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */

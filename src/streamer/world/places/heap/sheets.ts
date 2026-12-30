@@ -1,6 +1,6 @@
 import { add, box, cross, hex, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
-import { carton } from '../../../roll/props'
+import { carton, cartonSolid } from '../../../roll/props'
 import { find } from '../../isle/finds'
 import { say } from '../../ride'
 import { RED, write } from '../../signs'
@@ -86,7 +86,9 @@ export function sheets(site: Site): [number, number, number][] {
   }, { seen: 200 })
 
   // Behind the folder's left eye: a carton, and on it somebody's tea.
-  site.draw((s) => carton(s, turned([-15, 16.9, 78], 0.2)), { solid: true, floor: 'card', seen: 160 })
+  const boxAt = turned([-15, 16.9, 78], 0.2)
+  site.draw(s => cartonSolid(s, boxAt), { solid: 'only', floor: 'card' })
+  site.draw(s => carton(s, boxAt), { seen: 160 })
   find(site, 'teapot', -15, 78, { y: 16.9 + 1.9, abs: true })
 
   // The shelf beside the wide way: whoever is shot up here from the lot comes down on nine mattresses.
@@ -123,7 +125,8 @@ function draw(s: Sink, text: string, seed: number): void {
     }
   }
   const flat: Frame = { o: [0, 0.62, 0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }
-  for (let j = 0; j < 8; j++) box(s, turned([0, 0.5, -LONG + 0.9 + j * 0.8], 0), [WIDE - 0.25, 0.012, 0.022], blue)
-  box(s, turned([-WIDE + 1, 0.5, 0], 0), [0.022, 0.012, LONG - 0.2], red)
+  for (let j = 0; j < 8; j++) box(s, turned([0, 0.5, -LONG + 0.9 + j * 0.8], 0),
+    [WIDE - 0.25, 0.012, 0.022], blue, STUFF.paper)
+  box(s, turned([-WIDE + 1, 0.5, 0], 0), [0.022, 0.012, LONG - 0.2], red, STUFF.paper)
   write(s, { ...flat, o: [0.35, 0.56, 0] }, text, { high: 1.9, wide: 6.9, tall: 5, lines: 3, seed: seed + 2, fat: 0.6 })
 }

@@ -1,6 +1,6 @@
 import { atIn, ball, hex, rod, turned } from '../../../../deadwatch/ending/mesh'
 import { block } from '../../../../roll/props/kit'
-import type { Actor, Site, V3 } from '../../../types'
+import { STUFF, type Actor, type Site, type V3 } from '../../../types'
 import { onTrack } from '../ball'
 import { knock, say } from '../../../ride'
 import { ACTS, hard, shove } from './acts'
@@ -49,7 +49,8 @@ const crooked: Actor<Me> = {
     })
   },
   draw(me, sink) {
-    MARBLES.forEach(([, , r, c], i) => ball(sink, turned(marble(i, me.t, me.hit?.[i] ?? -1e4).at, 0, 0, 0), [r, r, r], hex(c), 1, 14))
+    MARBLES.forEach(([, , r, c], i) => ball(sink,
+      turned(marble(i, me.t, me.hit?.[i] ?? -1e4).at, 0, 0, 0), [r, r, r], hex(c), STUFF.gloss, 14))
   },
 }
 /** What it is: a toy brick, half as high as he is, under the inner edge of the plate; and the edge of the plate that lies on it. */
@@ -58,16 +59,17 @@ export function brick(site: Site): void {
   site.draw((s) => {
     for (const [d, yaw, up, c] of [[51, 0.1, 0, 0xef273a]] as const) {
       const f = turned(beside(d, -5, 0.75 + up), yawOf(onTrack(ROUTE, d).go) + yaw)
-      block(s, f, [2.3, 0.95, 1.35], hex(c), 0.1, 1)
-      for (const x of [-1.15, 1.15]) for (const z of [-0.65, 0.65]) rod(s, atIn(f, [x, 0.9, z]), atIn(f, [x, 1.25, z]), 0.42, hex(c), 1, 14)
+      block(s, f, [2.3, 0.95, 1.35], hex(c), 0.1, STUFF.gloss)
+      for (const x of [-1.15, 1.15]) for (const z of [-0.65, 0.65])
+        rod(s, atIn(f, [x, 0.9, z]), atIn(f, [x, 1.25, z]), 0.42, hex(c), STUFF.gloss, 14)
     }
     // The plate is as thick as a hand, and there one sees it.
     const n = 13
     const at = (i: number, aside: number, up: number): V3 => beside(42 + (i / n) * 19, aside, up + 3.75 * Math.tan((14 * Math.PI) / 180) * tilt(42 + (i / n) * 19) * 0.98)
     for (let i = 0; i < n; i++) {
       const [a, b, c, e] = [at(i, -3.75, 0.05), at(i + 1, -3.75, 0.05), at(i + 1, -3.95, -0.5), at(i, -3.95, -0.5)]
-      s.quad(b, a, e, c, [0, 0.3, 0], hex(0x8c96aa), 0)
-      s.quad(at(i, -3.2, 0.06), at(i + 1, -3.2, 0.06), b, a, [0, 1, 0], hex(0xe3e8f0), 1)
+      s.quad(b, a, e, c, [0, 0.3, 0], hex(0x8c96aa), STUFF.metal)
+      s.quad(at(i, -3.2, 0.06), at(i + 1, -3.2, 0.06), b, a, [0, 1, 0], hex(0xe3e8f0), STUFF.metal)
     }
   }, { seen: 260 })
 }

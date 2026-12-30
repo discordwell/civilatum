@@ -1,6 +1,6 @@
 import { hex, mix3, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { lathe, red, tyreBlack, white } from '../../../roll/props/kit'
-import type { Prop, Site } from '../../types'
+import { STUFF, type Prop, type Site } from '../../types'
 import { trackAt } from './line'
 
 // Walls of old tyres where a bend ends in something hard or in the sea. They turn a car round and give it back to the road.
@@ -9,12 +9,14 @@ const [R, H] = [1.32, 0.74]
 const stack = (s: Sink, colour: readonly [number, number, number]) => {
   for (const [i, [dx, dz]] of [[0.05, -0.04], [-0.06, 0.05], [0.03, 0.06]].entries())
     lathe(s, turned([dx, i * H, dz], i), [[0.03, R * 0.9, i === 1 ? colour : undefined], [H * 0.24, R], [H * 0.76, R, i === 1 ? colour : undefined],
-      [H * 0.97, R * 0.88], [H * 0.97, R * 0.55], [0.03, R * 0.55]], i === 1 ? colour : i ? hex(0x33374e) : tyreBlack, 13, 0, 'loop')
+      [H * 0.97, R * 0.88], [H * 0.97, R * 0.55], [0.03, R * 0.55]],
+        i === 1 ? colour : i ? hex(0x33374e) : tyreBlack, 13, STUFF.rubber, 'loop')
 }
 const stackOf = (id: string, colour: readonly [number, number, number]): Prop => ({
   id: `rally.tyres.${id}`, draw: (s) => stack(s, colour),
   far(s) {
-    lathe(s, turned([0, 0, 0], 0), [[0, R * 0.92], [H * 0.3, R], [H * 0.95, R * 0.94, colour], [H * 1.3, R], [H * 1.95, R * 0.94], [H * 2.4, R], [H * 3, R * 0.88]], tyreBlack, 10, 0, 'top')
+    lathe(s, turned([0, 0, 0], 0), [[0, R * 0.92], [H * 0.3, R], [H * 0.95, R * 0.94, colour],
+      [H * 1.3, R], [H * 1.95, R * 0.94], [H * 2.4, R], [H * 3, R * 0.88]], tyreBlack, 10, STUFF.rubber, 'top')
   },
   seen: 420,
 })

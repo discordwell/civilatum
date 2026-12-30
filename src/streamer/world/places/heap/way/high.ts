@@ -1,4 +1,5 @@
-import { add, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
+import { add, box, FLOATS, hex, rod, turned, WORLD, type Sink } from '../../../../deadwatch/ending/mesh'
+import { model, put, toy } from '../../../../roll/heap/fit'
 import { say } from '../../../ride'
 import { STUFF, type Actor, type Site, type State, type V3 } from '../../../types'
 import { ACTS, hard, pace, rampHalf, refereeOf, shove } from './acts'
@@ -17,15 +18,43 @@ export const HOLES = [[277.6, 278.5], [282.6, 283.5]] as const
 const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex), post = hex(0x8f4a34)
 
 const BOARDS = Array.from({ length: Math.ceil((ROUTE.long - FROM) / STEP) }, (_, i) => FROM + (i + 0.5) * STEP)
-/** Board `i`, 0 where one is missing: jumped so high, and so far tipped along the way. */
-function board(s: Sink, i: number, up = 0, tips = 0): void {
-  const mid = BOARDS[i]!
+// Build the grain in the board's frame. For the moving buffer the first two channels hold metres along
+// and across the grain, the third holds the stain, plus one on sawn ends.
+const cutBoards = BOARDS.map((mid, i) => {
+  if (HOLES.some(([a, b]) => mid > a && mid < b)) return null
+  const { at, go } = onTrack(ROUTE, mid)
+  const o: V3 = [at[0], at[1] - 0.03, at[2]]
+  const yaw = yawOf(go), angle = Math.asin(go[1])
+  const width = rampHalf(mid) + ((i % 3) - 1) * 0.05
+  const plank = model(s => {
+    const bevel = s.bevel
+    s.bevel = 0.024
+    box(s, WORLD, [STEP / 2 - 0.004, 0.12, width], planks[i % 3]!, STUFF.wood)
+    const d = s.data
+    for (let j = 0; j < s.n; j += FLOATS) {
+      const first = j - j % (3 * FLOATS)
+      const end = Math.abs(d[first + 5]! + d[first + FLOATS + 5]! + d[first + 2 * FLOATS + 5]!) > 2.9
+      d[j + 6] = d[j + (end ? 0 : 2)]! + (i * 1.38) % 4
+      d[j + 7] = d[j + (end || Math.abs(d[first + 3]!) > 0.95 ? 1 : 0)]! + (i * 0.73) % 4
+      d[j + 8] = -(0.79 + (i % 3) * 0.058 + +end)
+    }
+    for (const k of [-1, 1]) {
+      const z = k * (width - 0.17)
+      rod(s, [0, 0.118, z], [0, 0.127, z], 0.033, hex(0x665453), STUFF.metal, 5)
+    }
+    s.bevel = bevel
+  })
+  const rest = model(s => toy(s, plank, turned(o, yaw, 0, angle)))
+  return { plank, rest, o, yaw, angle }
+})
+
+/** Its boards, one every 45 cm, to roll on; and what they stand on. */
+export const boards = (s: Sink): void => BOARDS.forEach((mid, i) => {
   if (HOLES.some(([a, b]) => mid > a && mid < b)) return
   const { at, go } = onTrack(ROUTE, mid)
-  box(s, turned([at[0], at[1] - 0.03 + up, at[2]], yawOf(go), 0, Math.asin(go[1]) + tips), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!, STUFF.wood)
-}
-/** Its boards, one every 45 cm, to roll on; and what they stand on. */
-export const boards = (s: Sink): void => BOARDS.forEach((_, i) => board(s, i))
+  box(s, turned([at[0], at[1] - 0.03, at[2]], yawOf(go), 0, Math.asin(go[1])),
+    [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!, STUFF.wood)
+})
 export function posts(s: Sink): void {
   BOARDS.forEach((mid, i) => {
     const { at } = onTrack(ROUTE, mid)
@@ -56,10 +85,14 @@ const keys: Actor<Keys> = {
     if (me.rang.length) me.rang = me.rang.filter(([, tick]) => s.tick - tick < RINGS.lasts * 60)
   },
   draw(me, sink, s) {
-    BOARDS.forEach((_, i) => {
+    cutBoards.forEach((board, i) => {
+      if (!board) return
+      const { plank, rest, o, yaw, angle } = board
       const rang = me.rang.find(([k]) => k === i)
-      const u = rang ? Math.min(1, (s.tick - rang[1]) / 60 / RINGS.lasts) : 1
-      board(sink, i, RINGS.high * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) ** 1.4, 1.1 * Math.sin(u * 9) * (1 - u) * +(u < 1))
+      if (!rang) return put(sink, rest)
+      const u = Math.min(1, (s.tick - rang[1]) / 60 / RINGS.lasts)
+      const up = RINGS.high * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) ** 1.4
+      toy(sink, plank, turned([o[0], o[1] + up, o[2]], yaw, 0, angle + 1.1 * Math.sin(u * 9) * (1 - u)))
     })
   },
 }

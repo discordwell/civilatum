@@ -8,6 +8,7 @@ import { spotAt } from './model'
 import { between } from './pose'
 import { deckChair, grandma, mattress, ox, tyreStack, umbrella } from './props'
 import { at, peg } from './toys'
+import { STAGE } from './types'
 import type { Catcher, Course, Fall, Spot, State, ThingKind } from './types'
 
 // The silly thing that throws him back in a slip. It comes up from outside and below while he still hangs there, so that one
@@ -59,7 +60,7 @@ function seated(m: Sink, f: Frame, open: number, toss: number, reach = 0, clap =
   if (open > 0) deckChair(m, scaled(at(f, [0, 0, -0.1], -Math.PI / 2), open), 1)
   const start = m.n
   grandma(m, f, wave, 0.25 * (1 - open), mix(toss, 0.42, reach))
-  if (open < 0.5) for (let i = start + 9; i < m.n; i += FLOATS) m.data[i] += 20
+  if (open < 0.5) for (let i = start + 9; i < m.n; i += FLOATS) m.data[i] += STAGE
   if (reach <= 0) return
   // Sideways her arms lie between her lap and her hair: they swing round her shoulders.
   const swing = mix(0.35, 1.95, clap) * reach

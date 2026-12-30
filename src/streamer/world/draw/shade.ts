@@ -313,14 +313,14 @@ vec3 plate(vec3 p, vec3 way, float far, float px, inout vec3 n, inout vec3 c, in
   vec2 size=vec2(span,1.), id=floor(uv/size)*size;
   vec3 r=mould(id+vec2(.13,.47));
   vec2 f=uv-id-size*.5, dist=size*.5-abs(f);
-  float seam=min(dist.x,dist.y);
+  float seam=min(dist.x,dist.y), joined=1.-smoothstep(24.,45.,far);
   vec2 out_=dist.x<dist.y?vec2(sign(f.x),0.):vec2(0.,sign(f.y));
   float edge=1.-smoothstep(.006,.046,seam);
   float w=max(.002,px*.65);
   float gap=(1.-smoothstep(.0075-w,.0075+w,seam))*min(1.,.012/w);
   float dirt=(1.-smoothstep(.0,.068,seam))*.1;
   vec2 tilt=(r.xy-.5)*.037;
-  tilt+=(turn?out_.yx:out_)*edge*edge*bed*.68*(1.-smoothstep(.008,.05,px));
+  tilt+=(turn?out_.yx:out_)*joined*edge*edge*bed*.68*(1.-smoothstep(.008,.05,px));
   n=normalize(n+vec3(tilt.x,0.,tilt.y));
   vec3 tint=vec3(.928+.042*floor(4.*r.z));
   if(r.z<.03333){
@@ -328,7 +328,7 @@ vec3 plate(vec3 p, vec3 way, float far, float px, inout vec3 n, inout vec3 c, in
          r.y<.75?vec3(.64,1.1,.92):vec3(.57,.85,1.17);
   }
   float foot_=1.-smoothstep(.15,.195,length(mod(q,.5)-.25));
-  float dust=(gap*.42+dirt+.145*foot_*body)*bed;
+  float dust=((gap*.42+dirt)*joined+.145*foot_*body)*bed;
   c*=tint*(1.-dust-.045*bed*body);
   polish*=mix(.38,1.08,fract(31.67*r.x))*(1.-dust)*mix(.52,1.,smoothstep(.2,.85,n.y));
   return stud;

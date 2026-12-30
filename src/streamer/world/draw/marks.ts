@@ -1,5 +1,6 @@
 // The strokes of the brush: grass, dirt, leaves. Drawn once at the start, by hand so to speak, as
 // a stack of tiles; the graphics card then blurs them as they get smaller, so that nothing glitters far away.
+import { scraps } from './scraps'
 import { STUFF } from '../types'
 import { breath, type GL } from './gpu'
 
@@ -177,8 +178,51 @@ const MARKS: readonly Mark[] = [
       })
     }
   } },
+  { id: 'scraps', seed: 52, draw: scraps },
+  { id: 'plies', seed: 53, *draw(c, dice) {
+    // A bank cut through the pile. Narrow turned edges, printed strips and shadow in the gaps.
+    c.globalCompositeOperation = 'source-over'
+    c.fillStyle = '#8a7871'
+    c.fillRect(0, 0, SIZE, SIZE)
+    const stock = ['#a58b76', '#b29a80', '#c4bfb1', '#958c89', '#c3b395', '#998677', '#b8b2ab']
+    const wrappers = ['#a25e55', '#698c94', '#c59859', '#768092', '#c4c6cd']
+    for (let i = 0; i < 710; i++) {
+      if (i % 100 === 99) yield
+      const bits = i % 13 === 0
+      const palette = bits ? wrappers : stock
+      const ink = palette[Math.floor(dice() * palette.length)]!
+      const w = bits ? 7 + 19 * dice() : 26 + 68 * dice()
+      const h = 1.7 + 6 * dice(), k = dice() * 0.3 - 0.15, turn = dice() * 14 - 7
+      wrapped(c, dice() * SIZE, dice() * SIZE, w + 20, () => {
+        c.rotate(k)
+        c.beginPath()
+        c.moveTo(-w, 0)
+        c.lineTo(-w * 0.71, 1)
+        c.lineTo(0, turn)
+        c.lineTo(w, turn - 1)
+        c.lineTo(w - h, turn + h)
+        c.lineTo(0, turn + h + 1)
+        c.lineTo(-w * 0.6, h)
+        c.closePath()
+        c.strokeStyle = '#483d38a8'
+        c.lineWidth = 2.6
+        c.stroke()
+        c.fillStyle = ink
+        c.fill()
+        c.clip()
+        c.lineWidth = 1.7
+        c.strokeStyle = '#fff8df88'
+        c.stroke()
+        if (i % 7 === 0) {
+          c.fillStyle = '#423c487d'
+          for (let x = 3; x < w; x += 4) c.fillRect(x, turn + 1, 1 + x % 3, h * 0.58)
+        }
+      })
+    }
+  } },
 ]
 const layerOf = (id: string) => MARKS.findIndex((m) => m.id === id)
+export const SCRAPS = layerOf('scraps'), PLIES = layerOf('plies')
 export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots'), FOLIAGE = layerOf('foliage')
 
 /** For each number of STUFF from 20 on: its tile, how many metres that covers, and how strong dark and light are. */

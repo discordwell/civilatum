@@ -1,8 +1,9 @@
 import { FLOATS, hex, Sink, tube, type Ring } from '../../../deadwatch/ending/mesh'
 import { COURSES } from '../../../roll/course'
 import { raised } from '../../../roll/heap'
+import { PALE } from '../../../roll/types'
 import { create } from '../../../roll/state'
-import type { Site, V3 } from '../../types'
+import { STUFF, type Site, type V3 } from '../../types'
 import { CLIMB } from './shape'
 
 // The wastebasket on the top with the climb in it, from outside: the very shapes of roll/heap, the coarse ones. The largest of
@@ -28,12 +29,14 @@ function take(s: Sink, { data, from, to }: Run, large: boolean, o: V3): void {
   s.room((to - from) / FLOATS)
   for (let i = from; i < to; i += three) {
     const size = area(data, i)
-    if (size < TINY || size >= LARGE !== large) continue
+    const k = data[i + 9]! % PALE
+    const small = data[i + 1]! < 0 && (k === STUFF.metal || k === STUFF.paper || k === STUFF.tape)
+    if (size < (small ? 0.002 : TINY) || size >= LARGE !== large) continue
     s.data.set(data.subarray(i, i + three), s.n)
     for (let k = s.n; k < s.n + three; k += FLOATS) {
       for (let a = 0; a < 3; a++) s.data[k + a]! -= o[a]!
       // In full colour, and without the climb's own marks for how far away it is seen (roll/heap/index.ts depth).
-      s.data[k + 9]! %= 10
+      s.data[k + 9]! %= PALE
     }
     s.n += three
   }

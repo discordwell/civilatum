@@ -2,8 +2,9 @@
 // sand) is known at the points of the grid only, so where two meet the edge is worked out for each pixel: a drawn line.
 import { STUFF } from '../types'
 import { AIR, MOST_PLACES } from './light'
-import { HATCH, TILES } from './marks'
+import { HATCH, PLIES, SCRAPS, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
+import { layerOf } from './relief'
 import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
@@ -130,6 +131,9 @@ void main(){
   vec2 q=G.xz;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
   float gloss=0., polish=1.;
+  // Keep the white gully, the receipt and the exit's paper clear.
+  bool pile=K==CARD||(K==PAPER&&c.r<.77&&dot(G.xz,G.xz)<9409.);
+  float foil=0.;
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
   float line=(1.-smoothstep(wide*.4,wide*2.6+px,edge))*(1.-smoothstep(45.,150.,far));
@@ -207,6 +211,26 @@ void main(){
     if(lowRain.w>0.&&id!=1.){ gloss=max(gloss,lowRain.w); c*=1.-.3*lowRain.w; }
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
+    bool roadside=(id==5.&&other==1.)||(id==1.&&other==5.);
+#if !AS_OLD && !AS_CARD && !AS_GREY
+    // Individual grains instead of an outline. Gravel ends before the much smaller grains of sand.
+    if(roadside&&edge<.4&&far<23.){
+      float loose=1.-smoothstep(.015,.4,edge);
+      for(int i=0;i<2;i++){
+        float freq=i==0?13.:51.;
+        vec2 pos=G.xz*freq;
+        vec3 seed=mould(floor(pos));
+        vec2 v=fract(pos)-.5-.42*(seed.xy-.5);
+        float r=(.12+.16*seed.x)*loose;
+        float d=length(v*vec2(1.,.81+seed.y*.48));
+        float aa=max(.01,px*freq);
+        float speck=(1.-smoothstep(r-aa,r+aa,d))*step(seed.z,loose*.86);
+        vec3 tint=mix(vec3(.24,.22,.26),vec3(.69,.6,.47),seed.y);
+        c=mix(c,tint*(1.-.51*v.y),speck*(1.-smoothstep(.2,.69,aa)));
+      }
+    }
+    if(!roadside)
+#endif
     c=mix(c,c*vec3(.62,.52,.52),line*.7);
     // The groove he has left in what is soft.
     if(id==3.||id==2.||id==4.||id==15.){
@@ -214,7 +238,7 @@ void main(){
       c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
     }
     // And what is lower lies in the shade of what it cuts through.
-    if(id!=1.&&other==1.) c*=1.-.16*(1.-smoothstep(.1,.75,edge));
+    if(id!=1.&&other==1.&&!roadside) c*=1.-.16*(1.-smoothstep(.1,.75,edge));
   }
   c*=1.-.2*clamp(b.a*.6,-.35,1.);
 #if AS_STORM
@@ -224,7 +248,31 @@ void main(){
 #if AS_CARD
   matter(raw||id==1.?FLAT:CARD,q,vec4(0.),0.,P,far,n,c,how);
 #elif !AS_OLD && !AS_GREY
-  matter(raw||(K==STUDS&&n.y<.55)?FLAT:K,q,vec4(0.),0.,P,far,n,c,how);
+  vec3 dx=dFdx(G), dy=dFdy(G), px_=dFdx(P), py_=dFdy(P);
+  matter(raw||pile||(K==STUDS&&n.y<.55)?FLAT:K,q,vec4(0.),0.,P,far,n,c,how);
+  if(pile&&!raw){
+    // Look down on the last few pages. At the cut bank the edges of many years show at once.
+    vec2 sheet=G.xz*.11+.009*(mid.gb-.5), sx=mx*.11, sy=my*.11;
+    if(K==CARD){
+      // Thirty sheets round a full turn. The height follows the bank, not the plan of the island.
+      float radius=max(length(G.xz),1.);
+      vec2 radial=G.xz/radius, side=vec2(radial.y,-radial.x)*4.774648/radius;
+      sheet=vec2(atan(G.x,G.z)*4.774648,G.y*.167-radius*.044+.051*mid.g+.09*big.b);
+      sx=vec2(dot(mx,side),dx.y*.167-dot(mx,radial)*.044);
+      sy=vec2(dot(my,side),dy.y*.167-dot(my,radial)*.044);
+      c=mix(vec3(.52,.48,.44),c,.34);
+    }
+    float paper=K==CARD?${PLIES}.:${SCRAPS}.;
+    vec3 scraps=textureGrad(marks,vec3(sheet,paper),sx,sy).rgb;
+    c=mix(c,scraps,.68-.29*mid.r)*(1.+.17*(big.r-.5));
+    if(film.y>.5&&far<70.){
+      vec4 crush=textureGrad(relief,vec3(G.xz*.23,${layerOf('crumple')}.),mx*.23,my*.23);
+      float press=1.-smoothstep(41.,70.,far);
+      c*=1.+.56*(crush.b-.5)*press;
+      n=tilted(n,(crush.rg-.5)*.51*press,mx,my,px_,py_);
+    }
+    foil=smoothstep(.67,.79,scraps.b);
+  }
 #endif
   c=lin(c);
   float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
@@ -242,6 +290,7 @@ void main(){
   }
 #endif
 #if !AS_OLD && !AS_GREY
+  if(foil>0.) lit+=glow*sun*foil*.6*pow(max(dot(reflect(way,n),key),0.),14.);
   if(K==STUDS&&!raw) lit+=plastic(n,way,sun,r,how.xy)*stud.z;
 #endif
   if(gloss>0.){

@@ -163,6 +163,7 @@ vec3 cardboard(vec3 c, vec2 q, float bare){
  * What is not here is like the first.
  */
 const FEEL: Readonly<Partial<Record<keyof typeof STUFF, readonly [shine: number, tight: number, nap: number, soft: number]>>> = {
+  rubber: [0.092, 13, 0.12, 0.01],
   matt: [0.12, 14, 0.3, 0.1], gloss: [0.85, 70, 0.2, 0.2], cheese: [0.4, 26, 0.35, 0.75], water: [0.9, 90, 0, 0],
   grass: [0, 8, 0.4, 0.4], dirt: [0.03, 8, 0.1, 0], sand: [0.05, 10, 0.15, 0.1], road: [0.1, 9, 0.05, 0], stone: [0.08, 10, 0.1, 0], wood: [0.16, 16, 0.2, 0.05],
   card: [0.05, 7, 0.25, 0.1], paper: [0.04, 7, 0.25, 0.45], cloth: [0.02, 6, 0.9, 0.6], metal: [1.2, 46, 0.1, 0], glass: [1.5, 110, 0.1, 0.2],
@@ -227,7 +228,12 @@ void main(){
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   if(marker) c=vec3(C.rg,C.r*1.14);
 #if defined(LIVE) && !defined(HERO)
-  if(K==CRUMPLE) c=vec3(.965,.968,.93);
+  bool flag=K==CLOTH&&C.b<0.;
+  if(flag) c.b=-C.b;
+  bool rolling=K==CRUMPLE&&C.b<0.;
+  bool plank=K==WOOD&&C.b<0., sawn=plank&&C.b<-1.;
+  if(plank) c=(-C.b-float(sawn))*vec3(1.,.686,.389);
+  if(rolling) c=vec3(.82,.82,.795);
   // The face, cut edges and packing tape of a folding house. See flatPart.
   bool house=(K==CARD||K==TAPE)&&C.b<0.;
   bool cut=house&&K==CARD&&!liner;
@@ -294,7 +300,7 @@ void main(){
   bool drawn=!raw && K>19.5 && K!=GLOW;
   float close_=1.-smoothstep(12.,46.,far);
   vec3 stud=vec3(1.);
-  float outer=0.;
+  float outer=0., stretch=0.;
 #if !AS_OLD && !AS_GREY && !AS_CARD
   vec3 leaf=vec3(.5);
   if(K==LEAVES&&!raw){
@@ -318,6 +324,13 @@ void main(){
   }
 #endif
   vec4 how=FEEL[int(K+.5)];
+#ifdef COPY
+  // Thin, hot pink plastic on the neck and embossed feathers lets the light through.
+  if(K==GLOSS&&C.b>.4&&C.b<.61){
+    vec3 pink=abs(C*255.-vec3(255.,69.,148.)), seam=abs(C*255.-vec3(228.,31.,118.));
+    if(min(dot(pink,pink),dot(seam,seam))<.5) how.w=.82;
+  }
+#endif
 #if AS_CARD
   // Its floor is plastic, its sea a cloth; paper and what the pen has written are what they are. All the rest is cardboard.
   bool itself=K==FLAT||K==STUDS||K==CLOTH||K==PAPER||K==GLOW;
@@ -368,9 +381,15 @@ void main(){
   }
 #ifdef LIVE
   // Take the drawing with the sheet when it turns. All this fits the ordinary moving vertex.
-  float kind=house||K==CRUMPLE?K:FLAT;
-  vec2 page=C.xy;
-  vec4 face=cut?vec4(page,1.,-C.b):vec4(0.);
+  float kind=house||K==WOOD||K==CLOTH||K==RUBBER||K==CRUMPLE?K:FLAT;
+  if(K==CLOTH&&C.r>.85&&C.b<.28&&abs(M.y)>.5) how=vec4(.34,32.,.1,.1);
+  vec2 page=house||plank||rolling?C.xy:q;
+  // The rally flags move across the wind. Measure along it so the weave travels with them.
+  if(flag){
+    page=vec2(dot(Q.xz,vec2(.8,.6)),Q.y);
+    how.w=.92;
+  }
+  vec4 face=cut?vec4(page,1.,-C.b):sawn?vec4(page,.45,.24):vec4(0.);
 #if AS_CARD
   if(!raw&&!itself){
     c=cardboard(c,kind==FLAT?q:page,0.);
@@ -391,12 +410,22 @@ void main(){
   if(!plain&&kind==TAPE&&n.y>.95&&abs(P.y-4.01)<.003){
     vec2 from=mod(P.xz,.5)-.25;
     float r=length(from);
-    float dent=smoothstep(.105,.15,r)*(1.-smoothstep(.15,.23,r))*(1.-smoothstep(8.,24.,far));
-    n=normalize(n+vec3(from.x,0.,from.y)*dent*.52);
-    c*=1.-dent*.055;
+    float top_=1.-smoothstep(.125,.153,r), rim=smoothstep(.118,.15,r)*(1.-smoothstep(.15,.21,r));
+    float near_=1.-smoothstep(8.,24.,far);
+    n=normalize(n+vec3(from.x,0.,from.y)*rim*.8*near_);
+    c*=1.-(.15*top_+.075*rim)*near_;
+    how.xy=vec2(.49,86.);
+    // A narrow reflection in the stretched film follows the eye. It breaks over a stud.
+    if(on.w>.5){
+      float band=on.y-.46*on.w+.14*way.x+.006*sin(on.x*6.)+.014*rim;
+      float flash=1.-smoothstep(.006,.014,abs(band));
+      float fine=1.-smoothstep(.001,.006,abs(band-.036));
+      stretch=(flash+.63*fine+.19*(1.-smoothstep(0.,.078,abs(band))))*(1.-.86*top_)*near_;
+      stretch*=smoothstep(0.,.14,min(on.x,on.z-on.x));
+    }
   }
 #endif
-  if(!raw&&kind==CRUMPLE) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
+  if(!raw&&kind==CRUMPLE&&c.r>c.g*.82) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
 #endif
   // Rain makes everything that lies open shine.
   if(lowRain.w>0.) { how.x=max(how.x,1.1*lowRain.w*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
@@ -423,7 +452,13 @@ void main(){
   if(raw) { c=plan(P,n,dot(c,GREY3)-.5); how=vec4(0.,8.,.1,0.); K=MATT; }
   c=lin(c);
   // No paint is quite black, and none quite pure.
-  if(!raw) c=mix(c,vec3(bright(c)),.05)+.008;
+  if(!raw) {
+#if !AS_OLD && !AS_GREY && !AS_CARD && !defined(HERO)
+    if(K==GLOSS) c+=.003;
+    else
+#endif
+    c=mix(c,vec3(bright(c)),.05)+.008;
+  }
 #if !AS_OLD
   if(K==LEAVES&&!raw){
     // Each leaf leans its own way and has a green of its own; the deeper it sits the darker it is.
@@ -456,11 +491,16 @@ void main(){
   // The nap at the edge of things holds the light: of the sun when it stands behind them, else of the sky.
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
+  lit+=stretch*(glow*sun*.25+shade*.32);
   if(K==STUDS||K==TAPE) lit+=plastic(n,way,sun,r,how.xy)*stud.z;
   else if(how.x>0.){
     vec3 half_=normalize(key+toEye+vec3(0.,1e-4,0.));
     float shine=pow(max(dot(n,half_),0.),how.y)*(how.y*.045+.25);
     float fresnel=.04+.96*pow(1.-e,5.);
+#if !AS_GREY && !AS_CARD && !defined(HERO)
+    // The colour of the resin shows straight through. Only a grazing view picks up the sky.
+    if(K==GLOSS) fresnel=.24*pow(max(1.-e,0.),7.);
+#endif
     vec3 tone_=K==METAL?c*1.6:vec3(1.);
     lit+=glow*tone_*shine*how.x*sun*(K==METAL?.55:.3);
     lit+=mirrored(reflect(way,n),r,.5/how.y*10.)*tone_*how.x*(K==METAL?.45:fresnel*.8);

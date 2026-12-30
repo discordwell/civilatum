@@ -1,46 +1,47 @@
 import { along, atIn, box, cross, hex, mul, sub, tube, unit, WORLD, type Sink, type V3,
   type Frame } from '../../deadwatch/ending/mesh'
+import { STUFF } from '../types'
 import { at, block, gold, honey, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, tri,
   wheat, white } from './kit'
 
 export function plank(s: Sink, f = WORLD) {
-  block(s, at(f, [0, 0.12, 0]), [1.5, 0.12, 0.45], honey, 0.04)
+  block(s, at(f, [0, 0.12, 0]), [1.5, 0.12, 0.45], honey, 0.04, STUFF.wood)
   for (const sign of sides) {
-    lathe(s, at(f, [1.24 * sign, 0.24, 0]), [[0, 0.074], [0.03, 0.074]], ink, 6, 0, 'top')
+    lathe(s, at(f, [1.24 * sign, 0.24, 0]), [[0, 0.074], [0.03, 0.074]], ink, 6, STUFF.metal, 'top')
     for (const i of [0, 1]) {
       const p = (x: number, z: number) => atIn(f, [sign * x, 0.242, sign * (0.22 + z - i * 0.32)])
-      tri(s, p(-0.56 + i * 0.72, 0.09), p(1.46, -0.04), p(1.46, 0.035), f.y, i ? oak : wheat)
+      tri(s, p(-0.56 + i * 0.72, 0.09), p(1.46, -0.04), p(1.46, 0.035), f.y, i ? oak : wheat, STUFF.wood)
     }
   }
 }
 
 export function barrel(s: Sink, f = WORLD) {
-  lathe(s, f, [[0, 0.71], [0.17, 0.78, ink], [0.36, 0.85], [0.96, 0.93], [1.56, 0.85, ink],
-    [1.75, 0.78], [1.92, 0.71, oak]], honey, 10)
-  lathe(s, at(f, [0.33, 1.92, 0]), [[0, 0.125], [0.08, 0.13]], wheat, 5, 0, 'top')
+  lathe(s, f, [[0, 0.71], [0.17, 0.78, ink, STUFF.metal], [0.36, 0.85], [0.96, 0.93],
+    [1.56, 0.85, ink, STUFF.metal], [1.75, 0.78], [1.92, 0.71, oak]], honey, 10, STUFF.wood)
+  lathe(s, at(f, [0.33, 1.92, 0]), [[0, 0.125], [0.08, 0.13]], wheat, 5, STUFF.wood, 'top')
 }
 
 export function wagonWheel(s: Sink, f = WORLD) {
   const hub = at(f, [0, 1.2, 0])
   const ax = at(hub, [0, 0, 0], 0, tau / 4)
-  lathe(s, ax, [[-0.12, 1.2], [0.12, 1.2, honey], [0.12, 0.98], [-0.12, 0.98, honey]], oak, 12, 0, 'loop')
+  lathe(s, ax, [[-0.12, 1.2], [0.12, 1.2, honey], [0.12, 0.98], [-0.12, 0.98, honey]], oak, 12, STUFF.wood, 'loop')
   for (let i = 0; i < 3; i++)
-    box(s, at(hub, [0, 0, 0], 0, 0, Math.PI * i / 3), [1.05, 0.075, 0.07], wheat)
-  lathe(s, ax, [[-0.18, 0.26], [0.18, 0.26, gold]], red, 5)
+    box(s, at(hub, [0, 0, 0], 0, 0, Math.PI * i / 3), [1.05, 0.075, 0.07], wheat, STUFF.wood)
+  lathe(s, ax, [[-0.18, 0.26], [0.18, 0.26, gold]], red, 5, STUFF.metal)
 }
 
 // Four stretched bays, with the target painted on the fabric. Apex 5.05 - 1.35 * sag.
 // `hitched`: 1 without its wheels, the canvas shorter, with room for a driver ahead of it; -1 only without its wheels.
 export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, hitched = 0) {
-  block(s, at(f, [0, 1.9, 0]), [4.27, 0.76, 1.83], oak, 0.13)
-  for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.19, oak)
+  block(s, at(f, [0, 1.9, 0]), [4.27, 0.76, 1.83], oak, 0.13, STUFF.wood)
+  for (const x of [-2.88, 2.88]) line(s, f, [x, 1.2, -2.1], [x, 1.2, 2.1], 0.19, oak, 6, STUFF.metal)
   for (const side of sides) {
     if (!hitched) for (const x of [-2.88, 2.88]) wagonWheel(s, at(f, [x, 0, side * 2.12]))
     for (const i of [0, 1, 2])
-      box(s, at(f, [0, 1.62 + i * 0.46, side * 1.84]), [4.35, 0.208, 0.061], i === 1 ? honey : wheat)
+      box(s, at(f, [0, 1.62 + i * 0.46, side * 1.84]), [4.35, 0.208, 0.061], i === 1 ? honey : wheat, STUFF.wood)
     for (const x of [-4.14, -2.05, 0, 2.05, 4.14]) {
-      box(s, at(f, [x, 2.05, side * 1.91]), [0.126, 0.824, 0.115], oak)
-      for (const y of [1.58, 2.58]) box(s, at(f, [x, y, side * 2.03]), [0.063, 0.064, 0.02], gold)
+      box(s, at(f, [x, 2.05, side * 1.91]), [0.126, 0.824, 0.115], oak, STUFF.wood)
+      for (const y of [1.58, 2.58]) box(s, at(f, [x, y, side * 2.03]), [0.063, 0.064, 0.02], gold, STUFF.metal)
     }
   }
   if (hitched > 0) f = { ...at(f, [-1.21, 0, 0]), x: mul(f.x, 0.71) }
@@ -72,10 +73,10 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, hitched =
       return atIn(f, [4.4 * sign, 2.66 + 2.38 * r * Math.cos(a), 2.01 * r * Math.sin(a)])
     }
     for (let j = 0; j < 14; j++) {
-      s.quad(edge(j, 1), edge(j + 1, 1), edge(j + 1, 0.66), edge(j, 0.66), mul(f.x, sign), cloth, 0)
-      tri(s, edge(j, 0.66), edge(j + 1, 0.66), center, mul(f.x, sign), ink)
+      s.quad(edge(j, 1), edge(j + 1, 1), edge(j + 1, 0.66), edge(j, 0.66), mul(f.x, sign), cloth, STUFF.cloth)
+      tri(s, edge(j, 0.66), edge(j + 1, 0.66), center, mul(f.x, sign), ink, STUFF.cloth)
     }
-    line(s, f, [4.4 * sign, 4, -1.12], [4.4 * sign, 4, 1.12], 0.17, wheat, 9)
+    line(s, f, [4.4 * sign, 4, -1.12], [4.4 * sign, 4, 1.12], 0.17, wheat, 9, STUFF.cloth)
   }
   const xs = [-1, -0.96, -0.75, -0.54, -0.5, -0.25, -0.1, 0, 0.1, 0.25, 0.5, 0.54, 0.75, 0.96, 1]
   for (let i = 1; i < xs.length; i++) for (let j = 0; j < 14; j++) {
@@ -84,7 +85,7 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, hitched =
     const p = point(u, a), q = point(v, a), r = point(v, b), h = point(u, b)
     const n = unit(cross(sub(h, p), sub(q, p)))
     const c = v - u < 0.05 ? honey : j === 0 || j === 13 ? rolling ? hex(0xffdb97) : teal : cloth
-    s.quad(p, q, r, h, n, c, 0)
+    s.quad(p, q, r, h, n, c, STUFF.cloth)
   }
   const target = (i: number, r: number): V3 => {
     if (rolling) {
@@ -95,8 +96,8 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, hitched =
     return [p[0] + f.y[0] * 0.055, p[1] + f.y[1] * 0.055, p[2] + f.y[2] * 0.055]
   }
   for (let i = 0; i < 24; i++) {
-    tri(s, target(i, 0.4), target(i + 1, 0.4), target(0, 0), f.y, red)
-    s.quad(target(i, 0.73), target(i, 1.04), target(i + 1, 1.04), target(i + 1, 0.73), f.y, red, 0)
+    tri(s, target(i, 0.4), target(i + 1, 0.4), target(0, 0), f.y, red, STUFF.cloth)
+    s.quad(target(i, 0.73), target(i, 1.04), target(i + 1, 1.04), target(i + 1, 0.73), f.y, red, STUFF.cloth)
   }
 }
 

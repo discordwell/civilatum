@@ -80,26 +80,30 @@ export function pier(site: Site): void {
   const slope = Math.atan((DOCK.y - DOCK.low) / (DOCK.foot - DOCK.top))
   /** Lying across the way at this z: its x goes up the pier, its z across it. */
   const lies = (x: number, z: number, y: number, twist = 0): Frame => turned([x, y, z], Math.PI / 2 + twist, 0, z > DOCK.top ? slope : 0)
-  const ends: [Frame, number][] = []
-  const plank = (s: Sink, x: number, z: number, y: number, half: number, k: number): void => {
+  const boards: [Frame, number, RGB][] = []
+  const plank = (x: number, z: number, y: number, half: number, k: number): void => {
     const tint = mul([WOOD, PALE, OLD, WOOD][k % 4]!, 0.96 + 0.08 * ((k * 7) % 5) / 4)
     const f = lies(x, z, y - 0.09, (((k * 5) % 7) - 3) * 0.004)
-    block(s, f, [0.39, 0.09, half], tint, 0.035, STUFF.wood)
-    ends.push([f, half])
+    boards.push([f, half, tint])
   }
-  site.draw((s) => {
+  {
     let k = 0
     for (let z = DOCK.foot - 0.4; z > DOCK.deck + 0.2; z -= 0.82, k++) {
       const y = dockY(z)!
-      if (!inHole(z - 0.3) && !inHole(z + 0.3)) plank(s, DOCK.x + (((k * 3) % 5) - 2) * 0.05, z, y, wideAt(z) + ((k * 7) % 4) * 0.05, k)
+      if (!inHole(z - 0.3) && !inHole(z + 0.3))
+        plank(DOCK.x + (((k * 3) % 5) - 2) * 0.05, z, y, wideAt(z) + ((k * 7) % 4) * 0.05, k)
     }
-    for (let z = DOCK.deck - 0.35; z > DOCK.end; z -= 0.82, k++) plank(s, DOCK.x + (((k * 3) % 5) - 2) * 0.06, z, DOCK.y, DOCK.wide + ((k * 7) % 4) * 0.08, k)
+    for (let z = DOCK.deck - 0.35; z > DOCK.end; z -= 0.82, k++)
+      plank(DOCK.x + (((k * 3) % 5) - 2) * 0.06, z, DOCK.y, DOCK.wide + ((k * 7) % 4) * 0.08, k)
+  }
+  site.draw((s) => {
+    for (const [f, half, tint] of boards) block(s, f, [0.39, 0.09, half], tint, 0.035, STUFF.wood)
     // Over the last hole one plank is left, along its left edge.
     const [from, to] = HOLES[2]!
     block(s, turned([DOCK.x - DOCK.half + 0.45, DOCK.y - 0.08, (from + to) / 2], Math.PI / 2), [(from - to) / 2 + 0.5, 0.08, 0.45], PALE, 0.035, STUFF.wood)
   }, { seen: 600 })
   site.draw(s => {
-    ends.forEach(([f, half], i) => {
+    boards.forEach(([f, half], i) => {
       for (const k of [-1, 1]) {
         const x = ((i * 5) % 7 - 3) * 0.022
         nail(s, f, x, 0.09, k * (half - 0.29 - (i % 3) * 0.027), i % 3 ? k * (0.18 + x) : 0)

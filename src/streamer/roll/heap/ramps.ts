@@ -5,6 +5,7 @@ import { stand } from '../model'
 import { duckBody, duckHead, paddle } from '../props/ramps'
 import { write } from '../strokes'
 import { at, pennant } from '../toys'
+import { STUFF } from '../types'
 import { lip, lying, slab, streak, type Part } from './draw'
 import { model, toy } from './fit'
 
@@ -12,10 +13,10 @@ const heads: Float32Array[][] = [[], []], bodies: Float32Array[] = [], signs: Fl
 export const ramps: Part = {
   id: 'ramps',
   way(m, c, a, b, i) {
-    slab(m, c, a, b, -1.9, 1.9, 0, 0.39, 0x297cdb, 0x194590)
+    slab(m, c, a, b, -1.9, 1.9, 0, 0.39, 0x297cdb, 0x194590, STUFF.wood)
     for (const k of [-1, 1]) {
       const z = k * 1.756
-      slab(m, c, a, b, z - 0.15, z + 0.15, 0.024, 0.32, 0xff384c, 0xd81b3e)
+      slab(m, c, a, b, z - 0.15, z + 0.15, 0.024, 0.32, 0xff384c, 0xd81b3e, STUFF.wood)
       streak(m, c, a, k * (0.21 + dice(i) * 1.19), (b - a) * 0.87, 0.067, 0x71b7ed)
     }
     if (gapAt(c, b + 0.005) || floor(c, b) - floor(c, b + 0.02) > 0.5) {

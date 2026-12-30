@@ -322,8 +322,9 @@ export interface State {
 // ---- the picture ----
 
 /** What a surface is made of: the last number of a corner. Add PALE to any for what he cannot touch. */
-export const STUFF = { matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4 } as const
-export const PALE = 10
+export { STUFF } from '../world/types'
+export const PALE = 50
+export const STAGE = PALE * 2
 
 /** What the page tells the picture. */
 export interface Look {

@@ -27,6 +27,14 @@ const mast: Prop = {
   solid: (s) => box(s, { o: [0, 6, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.22, 6, 0.22], steel),
 }
 
+// Store the weave direction with a negative blue channel. The reverse side is a little duller.
+const cloth = AT.map((_, i) => Array.from({ length: PARTS * 2 }, (_, h) => {
+  const k = h >> 1, j = h & 1
+  const [r, g, b] = i % 2 ? ((k + j) % 2 ? black : white) : k === 2 || k === 3 ? white : COLOURS[i / 2]!
+  const tint: RGB = [r, g, -b]
+  return [tint, mul(tint, 0.9)] as const
+}))
+
 function flags(foot: readonly V3[]): Actor<0> {
   return {
     id: 'land.flags', at: [140, 8, 70], wakes: 420, seen: 420, begin: () => 0, step() {},
@@ -42,13 +50,13 @@ function flags(foot: readonly V3[]): Actor<0> {
         for (let k = 0; k < PARTS; k++) for (let j = 0; j < 2; j++) {
           const [a, b, c, d] = [p(k / PARTS, j / 2), p((k + 1) / PARTS, j / 2), p((k + 1) / PARTS, (j + 1) / 2), p(k / PARTS, (j + 1) / 2)]
           // Every other one is chequered.
-          const tint = i % 2 ? ((k + j) % 2 ? black : white) : k === 2 || k === 3 ? white : COLOURS[(i / 2) % 3]!
+          const [tint, reverse] = cloth[i][2 * k + j]
           const slope = Math.cos(t * 5.2 - ((k + 0.5) / PARTS) * 5.4 + i * 1.9) * 0.45 * ((k + 0.5) / PARTS)
           const n = add(SIDE, WAY, slope)
           // Its two sides a hand apart: in one plane they would fight for every pixel.
           const [f, g] = [1, -1].map((side) => (q: V3): V3 => add(q, n, side * 0.05)) as [(q: V3) => V3, (q: V3) => V3]
           sink.quad(f(a), f(b), f(c), f(d), n, tint, STUFF.cloth)
-          sink.quad(g(d), g(c), g(b), g(a), mul(n, -1), mul(tint, 0.9), STUFF.cloth)
+          sink.quad(g(d), g(c), g(b), g(a), mul(n, -1), reverse, STUFF.cloth)
         }
       })
     },

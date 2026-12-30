@@ -4,7 +4,7 @@ import { STUFF, type Site } from '../../types'
 
 // Toy bricks as big as houses.
 
-export const red: RGB = hex(0xef273a)
+export const red: RGB = hex(0xe61d21)
 export const gold: RGB = hex(0xffbd17)
 export const blue: RGB = hex(0x2374de)
 /** One course is so high. */

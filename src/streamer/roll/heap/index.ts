@@ -4,7 +4,7 @@ import { COURSES, gapAt, sectionAt } from '../course'
 import { stand } from '../model'
 import { Distant } from '../props/kit'
 import { create } from '../state'
-import type { Course, Look, SectionId, Shot, State, ThingKind } from '../types'
+import { STAGE, type Course, type Look, type SectionId, type Shot, type State, type ThingKind } from '../types'
 import { lying, type Draw, type Part } from './draw'
 import { family } from './family'
 import { basket, fill, flank, lining } from './flank'
@@ -41,7 +41,7 @@ const distant = ({ size, aim, eye }: Shot, [x, y, z]: V3) => size > DISTANT
 
 // Mark the wagon and the tower: seen from the other turn they are paler than close by (shaders.ts).
 function depth(m: Sink, first: number, x: number) {
-  const offset = x >= 236 ? 40 : x >= 205 && x < 214 ? 20 : 0
+  const offset = x >= 236 ? STAGE * 2 : x >= 205 && x < 214 ? STAGE : 0
   if (offset) for (let i = first + 9; i < m.n; i += FLOATS) m.data[i] += offset
 }
 

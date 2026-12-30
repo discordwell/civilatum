@@ -1,8 +1,10 @@
-import { add, box, FLOATS, hex, mul, rod, Sink, stamp, turned } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, box, FLOATS, hex, mul, rod, Sink, stamp, turned, unit } from '../../../../deadwatch/ending/mesh'
 import * as P from '../../../../roll/props'
+import { Distant, partOf } from '../../../../roll/props/kit'
 import { clamp } from '../../../ride/tuning'
-import type { Floor, Frame, Prop, Site, State, V3 } from '../../../types'
-import { crumpled } from '../ball'
+import { write } from '../../../signs/hand'
+import { STUFF, type Floor, type Frame, type Prop, type Site, type State, type V3 } from '../../../types'
+import { BALL } from '../ball'
 import { CASE } from '../screen'
 import { NEXT } from '../sheets'
 import { ACTS, type ActId, refereeOf } from './acts'
@@ -12,12 +14,44 @@ import type { Off } from './thrown'
 // What lies under the edge of each act and has him: out of the same layer as the act. One every eleven metres or so, and he lands in the next one.
 
 const O = turned([0, 0, 0], 0)
-const YELLOW = [1.02, 0.83, 0.3]
 const gold = hex(0xffbd17), red = hex(0xef273a), ink = hex(0x302035), blue = hex(0x2f7be0), white = hex(0xfff5d7)
+
+// Unlike the white rolling ball these go through the packed copy buffer. Keep real colours on every fold.
+const wads: Sink[] = []
+function pad(far: boolean): Sink {
+  const level = +far
+  if (wads[level]) return wads[level]
+  const part = new Sink(), k = BALL * 1.08
+  P.paperBall(part, undefined, 5, far ? 6 : 10, 4, 0)
+  const f = turned([0.22, 1.47, 0.52], -0.14, 0.13, -0.38)
+  const yellow = hex(0xffdc40), gum = hex(0xffe664)
+  const text = new Sink()
+  if (!far) write(text, O, 'to do', { high: 0.126, wide: 0.55, seed: 8, colour: ink, stuff: STUFF.paper })
+  for (const side of [-1, 1]) {
+    const p = (x: number, y: number, lift = 0): V3 =>
+      atIn(f, [x, y, 1.65 * Math.max(0, y - 0.18) ** 2 + (lift + 0.002) * side])
+    for (let j = -3; j < 6; j++) {
+      const a = j * 0.1, b = a + 0.1
+      const n = mul(unit(add(f.z, f.y, -3.3 * Math.max(0, a - 0.13))), side)
+      part.quad(p(-0.37, a), p(0.37, a), p(0.37, b), p(-0.37, b), n, side > 0 ? yellow : gum, STUFF.paper)
+    }
+    if (far) continue
+    // Bend the handwriting about the very same crease as the little sheet.
+    const d = text.data
+    part.room(text.n / FLOATS)
+    for (let i = 0; i < text.n; i += FLOATS) {
+      const y = 0.281 + d[i + 1]
+      const a = p(d[i] * side, y, 0.009)
+      const n = mul(unit(add(f.z, f.y, -3.3 * Math.max(0, y - 0.18))), side)
+      part.corner(a[0], a[1], a[2], n[0], n[1], n[2], ink, STUFF.paper)
+    }
+  }
+  return wads[level] = partOf(s => stamp(s, part, turned([0, -0.87 * k, 0], 0), k))
+}
 
 /** A parasol the wind has turned inside out: it is a bowl now. */
 function bowl(s: Sink, squash: number): void {
-  rod(s, [0, 0, 0], [0, 2.3 - squash, 0], 0.1, ink, 0, 8)
+  rod(s, [0, 0, 0], [0, 2.3 - squash, 0], 0.1, ink, STUFF.metal, 8)
   const rim = (i: number): V3 => {
     const a = (i * Math.PI) / 8, dip = i % 2 ? 0 : 0.32
     return [Math.cos(a) * (2.75 - squash * 0.5), 3.5 - dip + squash * 0.5, Math.sin(a) * (2.75 - squash * 0.5)]
@@ -30,7 +64,7 @@ function bowl(s: Sink, squash: number): void {
     s.room(9)
     for (const [p, q, r] of [[foot, half(a), half(b)], [half(a), rim(a), rim(b)], [half(a), rim(b), half(b)]] as const) for (const v of [p, q, r]) {
       const l = Math.hypot(v[0], v[2]) || 1
-      s.corner(v[0], v[1] + up * 0.03, v[2], (-v[0] / l) * 0.6 * up, 0.8 * up, (-v[2] / l) * 0.6 * up, c, 0)
+      s.corner(v[0], v[1] + up * 0.03, v[2], (-v[0] / l) * 0.6 * up, 0.8 * up, (-v[2] / l) * 0.6 * up, c, STUFF.cloth)
     }
   }
 }
@@ -39,14 +73,14 @@ function canvas(s: Sink, squash: number): void {
   const n = 18, R = 2.5
   const ring = (i: number, r: number, y: number): V3 => [Math.cos((i * 2 * Math.PI) / n) * r, y, Math.sin((i * 2 * Math.PI) / n) * r]
   for (let i = 0; i < n; i++) {
-    rod(s, ring(i, R, 1.5), ring(i + 1, R, 1.5), 0.17, i % 2 ? red : white, 0, 6)
-    if (i % 3 === 0) rod(s, ring(i, R, 1.5), ring(i, R + 0.25, 0), 0.09, ink, 0, 6)
+    rod(s, ring(i, R, 1.5), ring(i + 1, R, 1.5), 0.17, i % 2 ? red : white, STUFF.cloth, 6)
+    if (i % 3 === 0) rod(s, ring(i, R, 1.5), ring(i, R + 0.25, 0), 0.09, ink, STUFF.metal, 6)
     for (const up of [1, -1]) {
       const [a, b] = up > 0 ? [i + 1, i] : [i, i + 1]
       const [y0, y1] = [1.45 - squash * 1.15, 1.48 - squash * 0.62]
       s.room(9)
       for (const v of [[0, y0, 0], ring(a, R * 0.5, y1), ring(b, R * 0.5, y1), ring(a, R * 0.5, y1), ring(a, R, 1.5), ring(b, R, 1.5), ring(a, R * 0.5, y1), ring(b, R, 1.5), ring(b, R * 0.5, y1)] as V3[])
-        s.corner(v[0], v[1] + up * 0.03, v[2], 0, up, 0, blue, 0)
+        s.corner(v[0], v[1] + up * 0.03, v[2], 0, up, 0, blue, STUFF.cloth)
     }
   }
 }
@@ -72,10 +106,7 @@ const KINDS = {
   bed: { gives: 0.7, high: 1.08, sunk: 0, out: 0, down: 0, size: 1.25, room: [2.1, 0.54, 1.4], floor: 'cloth', draw: (s, squash) => P.mattress(s, O, squash) },
   paper: { gives: 1.6, high: 4, sunk: 0.9, out: 7, down: 4.5, size: 1, room: [1.4, 1.6, 1.4], floor: 'paper', draw: (s, squash) => {
     const f = turned([0, 2.1 * (1 - squash * 0.5), 0], 0.7)
-    const from = s.n
-    crumpled(s, { ...f, y: mul(f.y, 1 - squash * 0.5), x: mul(f.x, 1 + squash * 0.2), z: mul(f.z, 1 + squash * 0.2) })
-    // Off a yellow pad: on all that white one would not see it.
-    for (let i = from; i < s.n; i += FLOATS) for (const k of [0, 1, 2]) s.data[i + 6 + k]! *= YELLOW[k]!
+    stamp(s, pad(s instanceof Distant), f, [1 + squash * 0.2, 1 - squash * 0.5, 1 + squash * 0.2])
   } },
 } satisfies Record<string, { gives: number; high: number; sunk: number; out: number; down: number; size: number; room: V3 | null; floor: Floor; draw(s: Sink, squash: number): void }>
 type Kind = keyof typeof KINDS

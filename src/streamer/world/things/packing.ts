@@ -1,4 +1,4 @@
-import { atIn, dice, hex, mul, rod, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { atIn, dice, hex, mul, rod, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { tri } from '../../roll/props/kit'
 import { STUFF } from '../types'
 
@@ -6,9 +6,10 @@ export const kraft = hex(0xbd9166)
 export const packing = hex(0xb17844)
 
 /** Across the page. The dispenser leaves little teeth on the end, sometimes on both ends. */
-export function strip(s: Sink, f: Frame, long: number, wide: number, ends: 'left' | 'right' | 'both' | 'none' = 'both') {
+export function strip(s: Sink, f: Frame, long: number, wide: number,
+  ends: 'left' | 'right' | 'both' | 'none' = 'both', colour: RGB = packing) {
   const p = (x: number, y: number) => atIn(f, [long * x / 2, wide * y / 2, 0])
-  s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, packing, STUFF.tape)
+  s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.z, colour, STUFF.tape)
   if (ends === 'none') return
   for (const k of [-1, 1]) {
     if (ends === (k < 0 ? 'right' : 'left')) continue
@@ -16,7 +17,7 @@ export function strip(s: Sink, f: Frame, long: number, wide: number, ends: 'left
     for (let i = 0; i < count; i++) {
       const v = (j: number) => k * (2 * (i + j) / count - 1)
       const end = k * (1 + (0.05 + 0.12 * dice(i + k * 43)) * wide / long)
-      tri(s, p(k, v(0)), p(end, v(0.44)), p(k, v(1)), f.z, packing, STUFF.tape)
+      tri(s, p(k, v(0)), p(end, v(0.44)), p(k, v(1)), f.z, colour, STUFF.tape)
     }
   }
 }

@@ -1,4 +1,5 @@
-import { atIn, mix3, mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, dice, mix3, mul, unit, type Frame, type RGB, type Sink, type V3 }
+  from '../../../deadwatch/ending/mesh'
 import { STUFF } from '../../types'
 
 // Things cut out of a sheet: letters, a house front, a shark, a pointer. An outline is points across and up, seen from the front.
@@ -95,6 +96,8 @@ export interface Cut {
   /** The front's edge is taken off by so much. */
   bevel?: number
   lip?: Tint
+  /** Rounded lip and parting line on moulded lettering. */
+  mould?: boolean
   /** What the faces and the edges are made of. */
   stuff?: number
   side?: number
@@ -123,10 +126,51 @@ export function cutout(s: Sink, f: Frame, outline: readonly P2[], o: Cut): void 
     if (l < 1e-6) continue
     // To the right of the way round is out.
     const out: V3 = atIn({ ...f, o: [0, 0, 0] }, [0, -dx / l, -dy / l])
-    s.quad(p(a, -h), p(b, -h), p(b, h - bevel), p(a, h - bevel), out, tintAt(o.edge, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), side)
-    if (!bevel) continue
+    const edge = tintAt(o.edge, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
     const [c, d] = [inner[k][i], inner[k][(i + 1) % ring.length]]
-    s.quad(p(a, h - bevel), p(b, h - bevel), p(d, h), p(c, h), mix3(out, f.x, 0.5), tintAt(o.lip ?? o.edge, a[0], a[1]), side)
+    const lip = tintAt(o.lip ?? o.edge, a[0], a[1])
+    if (!o.mould || !bevel) {
+      s.quad(p(a, -h), p(b, -h), p(b, h - bevel), p(a, h - bevel), out, edge, side)
+      if (bevel) s.quad(p(a, h - bevel), p(b, h - bevel), p(d, h), p(c, h), mix3(out, f.x, 0.5), lip, side)
+      continue
+    }
+    // Follow the bisectors of the corners, so adjacent strips meet even at a tight turn.
+    const near = h - bevel
+    const row = (x: number, t: number) => [mix3(p(a, x), p(c, x), t), mix3(p(b, x), p(d, x), t)]
+    const [u, v] = row(0, -0.082)
+    s.quad(p(a, -h), p(b, -h), p(b, -0.025), p(a, -0.025), out, edge, side)
+    s.quad(p(a, -0.025), p(b, -0.025), v, u, unit(add(out, f.x, -0.41)), mul(edge, 0.73), side)
+    s.quad(u, v, p(b, 0.016), p(a, 0.016), unit(add(out, f.x, 0.58)), mix3(edge, lip, 0.33), side)
+    s.quad(p(a, 0.016), p(b, 0.016), p(b, near), p(a, near), out, edge, side)
+    const front = row(h, 1), middle = row(near + bevel * Math.SQRT1_2, 1 - Math.SQRT1_2)
+    const start = row(near, 0)
+    const inset = row(near, 1)
+    const across = start.map((v, j) => unit(add(v, inset[j], -1)))
+    const round = (lo: V3[], hi: V3[], ns: V3[], ms: V3[], colour: RGB) => {
+      s.room(6)
+      for (const j of [0, 1, 3, 0, 3, 2]) {
+        const t = j % 2
+        s.corner(...(j < 2 ? lo : hi)[t], ...(j < 2 ? ns : ms)[t], colour, side)
+      }
+    }
+    const normal = across.map(n => unit(add(n, f.x)))
+    round(start, middle, across, normal, mix3(lip, edge, 0.34))
+    round(middle, front, normal, [f.x, f.x], lip)
+    // Pinholes exposed by the cutter. A dark hollow with a lit lower rim.
+    if (k && l > 0.035 && dice(i + 4 * k) > 0.24) {
+      const r = Math.min(l * 0.28, 0.01 + 0.025 * dice(i + 7))
+      const x = 0.08 + (near - 0.14) * dice(i * 37 + k)
+      const centre = add(mix3(p(a, x), p(b, x), 0.5), out, 0.004)
+      const dot = (j: number) => {
+        const t = j * Math.PI / 3
+        return add(add(centre, f.x, r * Math.cos(t)), add(p(b, x), p(a, x), -1), r * Math.sin(t) / l)
+      }
+      s.room(18)
+      for (let j = 0; j < 6; j++) {
+        const col = j < 2 ? mix3(edge, lip, 0.52) : mul(edge, 0.56)
+        for (const point of [dot(j), dot(j + 1), centre]) s.corner(...point, ...out, col, side)
+      }
+    }
   }
 }
 
