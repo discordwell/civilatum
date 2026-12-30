@@ -239,12 +239,12 @@ function saved(p: Pose, s: State, eye: number) {
   if (latest < 0) return
   const event = s.moments[latest]!
   const since = (s.tick - event.tick) / 60
-  if (since < 0 || since > 0.7) return
+  if (since < 0 || since > 0.5) return
   if (since < 0.15) {
     toward(p, 1, { wide: 1, shut: 0, mouth: 0.42, ears: 1 })
     return
   }
-  const u = between(since, 0.15, 0.7, 0.13)
+  const u = between(since, 0.15, 0.5, 0.1)
   toward(p, u, { yaw: eye * 0.4, turn: eye * 0.45, nod: 0.3, cock: 0.16, shut: 1, mouth: 0.16, ears: -0.3, wide: 0 })
   if (variant === 0) p.hands[1] = mix3(p.hands[1], [0.92, 0.84, 0.54], u)
   else if (variant === 1) p.hands = [mix3(p.hands[0], [0.18, 1.03, -0.67], u), mix3(p.hands[1], [0.18, 1.03, 0.67], u)]

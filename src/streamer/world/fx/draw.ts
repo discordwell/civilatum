@@ -19,8 +19,9 @@ function lump(m: Sink, p: Piece, size: number, tint: RGB): void {
     const flat = unit(cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]))
     // Out of it, whichever way round its corners go.
     const out = flat[0] * (A[0] - p.at[0]) + flat[1] * (A[1] - p.at[1]) + flat[2] * (A[2] - p.at[2]) < 0 ? -1 : 1
-    const n = [flat[0] * out, flat[1] * out, flat[2] * out]
-    for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0]!, n[1]!, n[2]!, tint, STUFF.matt)
+    // So small it lets some of the light through: none of its sides is black.
+    const n = unit([flat[0] * out, flat[1] * out + 0.55, flat[2] * out])
+    for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.matt)
   }
 }
 /** A leaf of grass, bent. */
@@ -71,7 +72,7 @@ function threads(m: Sink, s: State, r: Wheel, warm: number): void {
     const thick = 0.075 * (0.55 + 0.9 * dice(i * 3)) * (0.4 + 0.6 * warm)
     // Thick where it hangs on, thin in the middle, and it sags.
     const at = PARTS.map((t): V3 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - 0.7 * u * t * (1 - t) * Math.min(1, back), from[2] + (to[2] - from[2]) * t])
-    const wide = PARTS.map((t) => thick * (0.95 - 0.75 * u + (2 * t - 1) ** 4 * 1.1))
+    const wide = PARTS.map((t) => thick * (0.95 - 0.75 * u + (2 * t - 1) ** 4 * 0.6))
     for (let k = 0; k < PARTS.length - 1; k++) for (let j = 0; j < 3; j++) {
       const on = (a: number, b: number): readonly [V3, V3] => {
         const angle = (b * Math.PI * 2) / 3, d = mixed(right, Math.cos(angle), ahead, Math.sin(angle))

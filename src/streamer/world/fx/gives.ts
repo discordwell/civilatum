@@ -30,7 +30,7 @@ function earth(w: World, [x, y, z]: V3): RGB | null {
 /** Grass flies in the colour it has there; and dry as the prairie is, it stands in dust. */
 function meadow(g: Gives, own: RGB): Gives {
   const dry = clamp((own[0] - own[1]) * 5 + 0.6)
-  return { ...g, dust: g.dust + 0.7 * dry, colours: [mix3(own, WHITE, 0.4), mix3(own, WHITE, 0.18), own, mul(own, 0.75)] }
+  return { ...g, dust: g.dust + 0.7 * dry, colours: [1.75, 1.45, 1.2, 0.95].map((k): RGB => [Math.min(1, own[0] * k), Math.min(1, own[1] * k), Math.min(1, own[2] * k)]) }
 }
 
 /** Where he touches the ground, and which ways lead from there. */
@@ -49,7 +49,7 @@ const level = ({ at, up }: Foot, x: number, z: number): number => at[1] - (up[0]
 
 /** One solid piece from a point, thrown so. */
 function bit(fx: Fx, f: Foot, kind: Bit, colours: readonly RGB[], at: V3, v: V3, big = 1): void {
-  const [size, life] = { crumb: [0.1, 110], stone: [0.09, 100], blade: [0.18, 75], grain: [0.055, 45], chip: [0.11, 90], spark: [0.06, 26], drop: [0.05, 60], melt: [0.075, 60] }[kind] as [number, number]
+  const [size, life] = { crumb: [0.08, 110], stone: [0.06, 100], blade: [0.17, 46], grain: [0.05, 45], chip: [0.085, 90], spark: [0.06, 26], drop: [0.05, 60], melt: [0.075, 60] }[kind] as [number, number]
   throwPiece(fx, { kind, life: life * (0.7 + 0.6 * next(fx)), at: [...at], v: [...v], size: size * big * (0.6 + 0.9 * next(fx)), tint: colours[Math.floor(next(fx) * colours.length)]!, floor: level(f, at[0] + v[0] * 0.3, at[2] + v[2] * 0.3) })
 }
 const dust = (fx: Fx, at: V3, v: V3, tint: RGB, size: number, thick: number, life = 34): void =>

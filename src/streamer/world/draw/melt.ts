@@ -3,7 +3,6 @@
 import { COLD, type Fx } from '../fx/memory'
 import { NEAR } from './eye'
 import { AIR } from './light'
-import { BLOTS } from './marks'
 import { LIGHT } from './shade'
 
 export const MELT_VERTEX = `
@@ -28,15 +27,20 @@ in vec2 q;
 in float deep, much, old;
 uniform highp sampler2D depth;
 uniform highp sampler2DShadow nearShade;
-uniform sampler2DArray marks;
 uniform vec2 size;
 out vec4 color;
 ${LIGHT}
-/** How thick it is there, along and across; below 0 there is none. It thins to the sides, in tongues, and what is left at the end are drops. The strokes are taken blurred: it is smooth. */
+float die(vec2 i){ return fract(sin(dot(mod(i,289.),vec2(12.99,78.23)))*4375.85); }
+/** Soft lumps, 0 to 1. */
+float lumps(vec2 q){
+  vec2 i=floor(q), f=fract(q); f=f*f*f*(f*(f*6.-15.)+10.);
+  return mix(mix(die(i),die(i+vec2(1.,0.)),f.x),mix(die(i+vec2(0.,1.)),die(i+1.),f.x),f.y);
+}
+/** How thick it is there, along and across; below 0 there is none. It thins to the sides, in tongues, and what is left at the end are drops. */
 float thick(vec2 q){
-  float a=textureLod(marks,vec3(q.x*.17,q.y*.1,${BLOTS}.),4.5).r-.5, b=textureLod(marks,vec3(q.x*.43+.37,q.y*.3,${BLOTS}.),3.5).g-.5;
+  float a=lumps(vec2(q.x*1.7,q.y*1.6+7.))-.5, b=lumps(vec2(q.x*5.3+3.,q.y*2.7))-.5;
   float x=abs(q.y), late=old*old;
-  return much*(1.12-1.45*x*x)-1.25*late+a*(.3+2.2*x)+b*(.1+1.3*x*x+2.2*late)-.9*smoothstep(.8,1.,x);
+  return much*(1.1-1.4*x*x)-1.25*late+a*(.35+1.5*x)+b*(.12+.55*x+1.9*late)-.9*smoothstep(.82,1.,x);
 }
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
@@ -48,7 +52,7 @@ void main(){
   // It stands up round like a drop: steep at its edge, nearly flat in the middle.
   float e=.045+.004*deep;
   float r=sqrt(clamp(h,.002,1.)), rx=sqrt(clamp(thick(q+vec2(e,0.)),.002,1.)), ry=sqrt(clamp(thick(q+vec2(0.,e*2.)),.002,1.));
-  vec3 n=normalize(up+(ahead*(r-rx)+right*(r-ry))*.15/e);
+  vec3 n=normalize(up+(ahead*(r-rx)+right*(r-ry))*.34/e);
   vec3 s=(sunNear*vec4(p+up*.1,1.)).xyz;
   // What flies over it hardly darkens it: it lets the light through.
   float sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?1.-.6*(1.-texture(nearShade,s*.5+.5)):1.;

@@ -40,10 +40,12 @@ function px(e: Eye, p: V3): [number, number] {
   const d = sub(p, e.at), k = H / 2 / Math.tan(e.wide / 2) / dot(d, ahead)
   return [W / 2 + dot(d, right) * k, H / 2 - dot(d, up) * k]
 }
+/** From his soles to the top of his helmet (hero/mouse.ts). */
+const HIS = 1.63
 /** The top of his helmet: the cheese's lean, and what his own body adds to it. */
 function topOf(r: Wheel): V3 {
   const [a, b] = [r.lean, r.lean + (r.body?.over ?? 0) * 0.62]
-  const high = 1.3 * (1 - 0.42 * (r.body?.squash ?? 0))
+  const high = HIS * (1 - 0.42 * (r.body?.squash ?? 0))
   const [side, up] = [2 * Math.sin(a) + high * Math.sin(b), 2 * Math.cos(a) + high * Math.cos(b)]
   return [r.at[0] + Math.sin(r.yaw) * side, r.at[1] + up, r.at[2] + Math.cos(r.yaw) * side]
 }
@@ -236,7 +238,7 @@ if (what === 'hand') {
   for (const [v, asked, before] of [[0, '45', '32'], [8, '38', '25'], [18, '30', '17']] as const) {
     const a = run(flat, v)
     a.go(200, { drive: v ? 1 : 0 }, v)
-    const e = a.eye(), foot = px(e, a.r.at), top = px(e, [a.r.at[0], a.r.at[1] + 3.3, a.r.at[2]])
+    const e = a.eye(), foot = px(e, a.r.at), top = px(e, [a.r.at[0], a.r.at[1] + 2 + HIS, a.r.at[2]])
     row(`${v} m/s`, `${f(((foot[1] - top[1]) / H) * 100, 0)}% high, foot at ${f(foot[0] / W, 2)} ${f(foot[1] / H, 2)}, horizon at ${f(px(e, farOff(a.r))[1] / H, 2)}`, `${before}%`, `${asked}%`)
     row('', `${f(Math.hypot(e.at[0] - a.r.at[0], e.at[2] - a.r.at[2]))} m behind, ${f(e.at[1] - a.r.at[1])} m up, lens ${f(e.wide * 57.3, 0)} degrees`)
   }
