@@ -220,6 +220,8 @@ const from = (off: V3, aim: V3, wide = 0.9) => (s: State): Eye => {
 }
 /** In the axes of the canopy: along the road, away from it, and up. */
 const across = (x: number, z: number, y: number): V3 => sub(atIn(canopyFrame, [x, y, z]), canopyFrame.o)
+/** From before the house: all of it behind him. */
+const FRONT = atIn(houseFrame, [8.6, 12.6, 13.5])
 const EYES = {
   /** Over the filling station's roof to the road, on which they come. */
   canopy: from(across(-6.4, 8.6, 4.9), across(2.6, -4, 0.9)),
@@ -229,7 +231,7 @@ const EYES = {
   wire: from([5.4, 3.1, -8.4], [-0.9, 0.9, 6.4]),
   ridge: from([4.6, 4.2, -8.4], [0.6, 0.6, 5]),
   /** All of it behind him: the lights, the tree, the storm that looks. */
-  top: (s: State): Eye => ({ at: atIn(houseFrame, [8.6, 12.6, 13.5]), aim: atIn(houseFrame, [0.6, 10, 0.5]), up: [0, 1, 0], wide: 0.86, on: add(s.ride.at, [0, 1.8, 0]) }),
+  top: (s: State): Eye => ({ at: FRONT, aim: atIn(houseFrame, [0.6, 10, 0.5]), up: [0, 1, 0], wide: 0.86, on: add(s.ride.at, [0, 1.8, 0]) }),
 }
 
 // ---- all of it
@@ -275,7 +277,7 @@ export function theLine(site: Site): void {
   sign(site, 'NO GROWN-UPS', 'card', ...xz(atIn(deck, [-0.7, 0, -3.1])), { yaw: 0, y: TREE.top + 1.55, abs: true, high: 0.2, wide: 1.5, post: 0 })
   const canopy = canopyFrame
   line(site, {
-    id: 'exit', voice: 'exit', at: [-203, HIGH, -132], reach: 62,
+    id: 'exit', voice: 'exit', at: [-203, HIGH, -132], reach: 62, faces: FRONT,
     pieces: [
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02),
         on: () => atIn(canopy, [0, 7, -2]) },

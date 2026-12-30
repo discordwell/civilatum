@@ -90,7 +90,13 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
   if (me.won) {
     def.won?.(s, w, t - me.won)
     // He stands there and takes it in.
-    if (t - me.won < T.stands && s.ride.kind === 'wheel' && !s.fall && !s.rail) Object.assign(s.ride, { v: s.ride.v * 0.84, side: s.ride.side * 0.84, help: 6, lean: s.ride.lean * 0.9 })
+    const r = s.ride
+    if (t - me.won < T.stands && r.kind === 'wheel' && !s.fall && !s.rail) {
+      Object.assign(r, { v: r.v * 0.84, side: r.side * 0.84, help: 6, lean: r.lean * 0.9 })
+      // Nearly: so one sees his face and the cheese's too.
+      const off = wrap(Math.atan2(r.at[2] - def.faces[2], def.faces[0] - r.at[0]) + 0.45 - r.yaw)
+      r.yaw = wrap(r.yaw + clamp(off, -0.8, 0.8) * 0.11)
+    }
     if (t - me.won > T.plays || (now === 'ground' && t - me.won > 240) || (now === 0 && t - me.won > 240)) asleep(me)
     return
   }

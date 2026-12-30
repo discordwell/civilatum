@@ -85,7 +85,7 @@ A line over things that stand there already, 45 to 90 seconds: on the first piec
 `places/exit/line.ts` and `places/trail/line.ts` are two. In a place's `build`, and `withLine({ ... })` round the place, so that one hears it:
 
 ```ts
-line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, pieces: [
+line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, faces: whereOneLooksFrom, pieces: [
   { rooms: [{ f: standFrame, half: [6, 1, 3] }], rind: () => onTop(standFrame, [[-5, 0], [5, 0]], 0.02), on: () => coneTop },   // a box he stands in: his foot counts
   { who: 'race', of: (body) => body === 2, rind: (s) => ..., eye: (s, own, shape) => null },                                    // the top of somebody who moves (Actor.body)
   { rail: { id: 'rally.wire', from: 0, to: 12 } },                                                                              // a part of a rail

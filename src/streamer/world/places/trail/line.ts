@@ -136,6 +136,7 @@ const OUT = 7
 // ---- where one looks from
 
 const from = (off: V3, aim: V3, wide = 0.9) => (s: State): Eye => ({ at: add(s.ride.at, off), aim: add(s.ride.at, aim), up: [0, 1, 0], wide, on: add(s.ride.at, [0, 1.8, 0]) })
+const FRONT = atIn(towerFrame, [-9.4, TOWER.top + 4.2, -7.4])
 const EYES = {
   /** All of it: the train that comes, the oxen, the town, and the tower at the end. */
   start: from([-12.5, 4.6, 9.5], [6.5, -0.4, -4.6], 0.92),
@@ -146,7 +147,7 @@ const EYES = {
   logs: from([-8.4, 4.1, -4.8], [5, 0.7, 1.2]),
   lift: from([-10.5, 5.5, -8.5], [1.5, 1.8, 1], 0.95),
   /** He, the wheel over him, the town, and the mountain behind all of it. */
-  top: (s: State): Eye => ({ at: atIn(towerFrame, [-9.4, TOWER.top + 4.2, -7.4]), aim: atIn(towerFrame, [0.7, TOWER.top + 2, 0.4]), up: [0, 1, 0], wide: 0.9, on: add(s.ride.at, [0, 1.8, 0]) }),
+  top: (s: State): Eye => ({ at: FRONT, aim: atIn(towerFrame, [0.7, TOWER.top + 2, 0.4]), up: [0, 1, 0], wide: 0.9, on: add(s.ride.at, [0, 1.8, 0]) }),
 }
 
 // ---- all of it
@@ -185,7 +186,7 @@ export function theLine(site: Site): void {
   site.rail(LIFT)
   const top = Y0 + OX.back
   line(site, {
-    id: 'trail', voice: 'trail', at: [-212, 6, 98], reach: 70,
+    id: 'trail', voice: 'trail', at: [-212, 6, 98], reach: 70, faces: FRONT,
     pieces: [
       { rooms: [room(at(plank, [(long + OUT) / 2, 0.5, 0]), [(long - OUT) / 2 + 0.4, 1, 1.9])], wide: 0.42, rind: () => onTop(plank, [[OUT + 0.3, 0.5], [OUT + 5, 0.35], [long - 5, 0.55], [long - 0.9, 0.4]], 0.02), on: () => atIn(plank, [long + 4, 0, 0]), eye: EYES.start },
       ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, wide: 0.3, rind: (s) => roof(s, k), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),

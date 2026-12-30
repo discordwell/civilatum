@@ -31,6 +31,8 @@ export interface LineDef {
   /** Its middle, and how far from there he can be and it still waits for him. */
   at: V3
   reach: number
+  /** Where whoever looks at him then stands: he turns there before he bows. */
+  faces: V3
   /** Everything here turns to him: each tick from the last chord on, `t` ticks after it. */
   won?: (s: State, w: World, t: number) => void
   /** What is different here once somebody has done it: `t` seconds since then. */

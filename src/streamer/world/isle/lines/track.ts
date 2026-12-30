@@ -14,7 +14,9 @@ export const MOST = 5 * 150
 
 export function note(now: number[], at: V3, lean: number, lies: boolean): void {
   if (now.length >= MOST * WIDTH) return
-  now.push(Math.round(at[0] / STEP), Math.round(at[1] / STEP), Math.round(at[2] / STEP), Math.round(Math.max(-1.3, Math.min(1.3, lean)) / TILT), lies ? 1 : 0)
+  // `+ 0`: there is a zero below nothing, and it does not come back as one.
+  const whole = (v: number): number => Math.round(v) + 0
+  now.push(whole(at[0] / STEP), whole(at[1] / STEP), whole(at[2] / STEP), whole(Math.max(-1.3, Math.min(1.3, lean)) / TILT), lies ? 1 : 0)
 }
 
 export interface Seen { at: V3; lean: number; lies: boolean; yaw: number; gone: number }
