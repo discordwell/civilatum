@@ -1,13 +1,13 @@
 import { add, atIn, dirIn, hex, stamp, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { spin } from '../../../roll/cheese'
-import { block, line, partOf, tri, white } from '../../../roll/props/kit'
+import { block, lathe, line, partOf, tri, white } from '../../../roll/props/kit'
 import { duck, type Bird } from '../../cast'
 import { lives, wobble } from '../../cast/craft/alive'
 import { blank } from '../../cast/figures/cone'
 import { sized } from '../../cast/paint'
 import { drawWheel } from '../../hero/wheel'
 import { clamp, mix, rise } from '../../land/noise'
-import { write } from '../../signs'
+import { INK, write } from '../../signs'
 import { STUFF, type Shot, type State } from '../../types'
 import { smalls } from '../../things/small'
 import { footAt, T, timeOf, type Pit } from './plan'
@@ -95,13 +95,17 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   if (!me.n || far > 60) return
   const text = timeOf(me.n)
   if (!boards.has(text)) boards.set(text, partOf((k) => {
-    write(k, { o: [0, 0.12, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, text, { high: 1.05, fat: 0.6, seed: me.n, wobble: 0.6 })
+    // The point as somebody makes it who means it.
+    const [whole, rest] = text.split('.') as [string, string], look = { high: 1.05, fat: 0.6, seed: me.n, wobble: 0.6 }
+    write(k, { o: [0, 0.12, 0.78], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, whole, look)
+    write(k, { o: [0, 0.12, -0.28], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, rest, look)
+    lathe(k, turned([0, -0.34, 0.43], 0, 0, -Math.PI / 2), [[0, 0.13], [0.012, 0.12]], INK, 10, STUFF.marker, 'top')
     write(k, { o: [0, -0.72, 0], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, me.n < 2 ? 'too slow' : me.n < 3 ? 'still slow' : me.n < 5 ? 'we can do better' : 'nobody claps', { high: 0.3, seed: 5, colour: STOP })
   }))
   stamp(sink, boards.get(text)!, within(f, NOTE))
 }
 /** The pad of notes on its stand (garage.ts): the face of the topmost one. */
-export const NOTE: Frame = turned([8, 2.6, 6.2], 2.25, 0, 0.12)
+export const NOTE: Frame = turned([-5.4, 2.7, 7.3], 1.5, 0, 0.12)
 
 const turnedDown = (g: Frame): Frame => ({ ...g, o: add(g.o, g.y, -0.1) })
 

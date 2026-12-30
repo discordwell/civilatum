@@ -76,7 +76,7 @@ export function buildPit(site: Site): void {
       s.ride = off
       Object.assign(me, { does: 'waits', left: s.tick, n: me.n + 1, ready: 1 })
       delight(off, 1)
-      say(s, 'race-go', 4, box.o, 1)
+      say(s, 'pitstop', 4, box.o, 1)
     },
     // Those who stand beside the lane are there to bump into; in it they get out of the way.
     body: (me) => (me.does === 'stop' ? [] : CREW.map(({ waits: [x, z] }) => ({ shape: 'post' as const, f: turned(atIn(box, [x, 0.95, z]), 0), half: [0.75, 0.95, 0.75] as V3, floor: 'cloth' as const, bounce: 0.4 }))),

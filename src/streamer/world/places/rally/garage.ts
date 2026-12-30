@@ -12,14 +12,14 @@ import { JIB, NOTE } from './crew'
 
 const CARD: RGB = [0.8, 0.58, 0.36], RULER: RGB = [0.95, 0.76, 0.36], YELLOW: RGB = [0.98, 0.78, 0.14], PENCIL: RGB = [0.16, 0.46, 0.78]
 /** The shoe box: its middle on the ground, ahead and to the right; half its width, its height, half its depth. Its open side looks at the lane. */
-const SHOES = { x: -5.6, z: 11.4, wide: 4.3, high: 4.4, deep: 2.5 } as const
+const SHOES = { x: 13.4, z: 11, wide: 4.3, high: 4.4, deep: 2.5 } as const
 
 export function garage(site: Site, f: Frame): void {
   const on = (x: number, z: number, up = 0): V3 => { const [a, , b] = atIn(f, [x, 0, z]); return [a, site.land(a, b) + up, b] }
   paintBox(site, f)
   site.draw((s) => {
     const { x, z, wide, high, deep } = SHOES, floor = on(x, z)[1] - f.o[1] - 0.25
-    const g = within(f, turned([x, floor, z], Math.PI / 2 - 0.1))
+    const g = within(f, turned([x, floor, z], Math.PI / 2 + 0.55))
     // Three walls, a floor and a lid that has come open: it stands on its side, so the lid is a roof over the box. The frame's x looks at the lane.
     const wall = (o: V3, r: V3, c = CARD): void => block(s, within(g, turned(o, 0)), r, c, 0.03, STUFF.card)
     wall([-deep, high / 2, 0], [0.09, high / 2, wide], [0.72, 0.5, 0.3])
@@ -53,9 +53,9 @@ export function garage(site: Site, f: Frame): void {
   label(10.2, -5.6, 2.4, 'USED', hex(0xd8202f))
   crane(site, f, on)
   // Something to drink, stacked.
-  for (const [x, z, up, yaw] of [[2.7, 9.4, 0, 0.4], [3.9, 9.8, 0, 1.9], [3.3, 9.6, 2.16, 1.1]] as const) { const [a, y, b] = on(x, z); site.put(smalls.can!, a, b, { y: y + up, abs: true, yaw }) }
+  for (const [x, z, up, yaw] of [[5.2, 8.6, 0, 0.4], [6.4, 9, 0, 1.9], [5.8, 8.8, 2.16, 1.1]] as const) { const [a, y, b] = on(x, z); site.put(smalls.can!, a, b, { y: y + up, abs: true, yaw }) }
   // The pad on which they write how long it took.
-  const [a, y, b] = on(8, 6.2)
+  const [a, y, b] = on(-5.4, 7.3)
   site.draw((s) => {
     const n = within(f, NOTE)
     for (let i = 0; i < 5; i++) block(s, within(n, turned([-0.09 - i * 0.05, dice(i) * 0.04, dice(i + 3) * 0.05], 0)), [0.022, 1.25, 1.35], i ? [0.97, 0.83, 0.25] : [1, 0.9, 0.36], 0.01, STUFF.paper)

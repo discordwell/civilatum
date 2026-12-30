@@ -50,7 +50,7 @@ const FALLS = 15, NEXT = 4, HIS = 58, TELLS = 66
 /** The same for what the places say (ride/moments.ts `say`), by the word they use for it. */
 const THINGS: Readonly<Record<string, string>> = {
   flat: 'flat for two seconds.', tock: 'met a flamingo.', toss: 'thrown by an ox.', twang: 'launched by a ruler.', strike: 'all ten.', burst: 'straight through.', sits: 'the ox rides too.', whirl: 'taken by the wind.', howdy: 'the town got up for him.', zip: 'wound in by a tape measure.', space: 'gone to space.',
-  yeet: 'the roof is empty now.', 'race-won': 'beat five ducks.', 'race-lost': 'lost to a duck.',
+  yeet: 'the roof is empty now.', 'race-won': 'beat five ducks.', pitstop: 'new wheel. same cheese.', 'race-lost': 'lost to a duck.',
 }
 /** What he flew so far on. */
 const RIDES: Readonly<Record<CarModel, string>> = { wagon: 'in a wagon', card: 'in a cardboard box', racer: 'in a race car', stunt: 'on purpose', family: 'in a family car' }

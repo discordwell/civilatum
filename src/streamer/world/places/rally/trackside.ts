@@ -10,7 +10,7 @@ import { LAP, trackAt } from './line'
 
 // What stands beside the track. Whoever paid for the boards has never been here.
 
-const STRAW: RGB = [0.93, 0.74, 0.33], BAND: RGB = [0.85, 0.22, 0.2], ORANGE: RGB = [1, 0.376, 0.094], WOOD: RGB = [0.72, 0.5, 0.3]
+const STRAW: readonly RGB[] = [[0.76, 0.52, 0.2], [0.9, 0.69, 0.3], [0.7, 0.46, 0.17], [0.86, 0.64, 0.26]], BAND: RGB = [0.85, 0.22, 0.2], ORANGE: RGB = [1, 0.376, 0.094], WOOD: RGB = [0.72, 0.5, 0.3]
 
 /** A bale: breakfast, pressed, with a thread round it. */
 const [BX, BY, BZ] = [1.25, 0.55, 0.62]
@@ -18,9 +18,13 @@ export const BALE: LooseKind = {
   id: 'rally.bale', shape: 'box', half: [BX, BY, BZ], mass: 0.5, bounce: 0.1, noise: 'sack', back: 120, seen: 300,
   draw(s) {
     const f = turned([0, 0, 0], 0)
-    block(s, f, [BX, BY, BZ], STRAW, 0.13, STUFF.cloth)
+    // Pressed in layers, each a little darker or paler and not quite as long as the next.
+    for (let i = 0; i < 4; i++) {
+      const w = 0.05 * (i % 2)
+      block(s, turned([0.03 * (i % 2 ? 1 : -1), -BY + (i + 0.5) * (BY / 2), 0], 0), [BX - w, BY / 4 + 0.012, BZ - w * 0.8], STRAW[i]!, 0.05, STUFF.cloth)
+    }
+    for (const k of sides) box(s, turned([k * 0.55, 0, 0], 0), [0.045, BY + 0.02, BZ + 0.02], BAND, STUFF.cloth)
     if (s instanceof Distant) return
-    for (const k of sides) box(s, turned([k * 0.55, 0, 0], 0), [0.035, BY + 0.012, BZ + 0.012], BAND, STUFF.cloth)
     // What sticks out of it.
     for (let i = 0; i < 34; i++) {
       const [a, b, c] = [dice(i) * 2 - 1, dice(i + 50) * 2 - 1, dice(i + 90) * 2 - 1], end = i % 3 === 0
@@ -38,17 +42,17 @@ const BALES: readonly (readonly [s: number, side: number, turn: number, up?: num
 
 /** Boards: a sheet of card between two sticks. [s, side, wide, words, colour, ink]; they look at whoever comes. */
 const BOARDS: readonly (readonly [s: number, side: number, wide: number, text: string, c: RGB, ink: RGB, slant?: number])[] = [
-  [122, -11.4, 3.1, 'DUCK TAPE', hex(0xffc21a), INK], [130, -11.6, 3, 'BREAD. feed a driver', white, hex(0xd8202f)], [246, -10.4, 2.9, 'your ad here (cone)', white, INK], [280, 9.4, 2.8, 'SOAP', hex(0x35a9f0), white],
-  [318, 9.4, 2.9, 'BUZZ. it buzzes', hex(0xffc21a), INK], [366, 9.6, 2.9, 'WET SEA', hex(0x2374de), white], [414, 9.2, 2.7, 'NO FEET', hex(0xef273a), white], [532, -10.4, 2.8, 'QUACK oil', hex(0x1d9a58), white],
-  [566, -11.2, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -10.6, 3, 'more cones', ORANGE, white],
+  [122, -13.4, 3.1, 'DUCK TAPE', hex(0xffc21a), INK], [131, -13.6, 3, 'BREAD. feed a driver', white, hex(0xd8202f)], [246, -10.4, 2.9, 'your ad here (cone)', white, INK], [280, 13, 2.8, 'SOAP', hex(0x35a9f0), white],
+  [318, 13, 2.9, 'BUZZ. it buzzes', hex(0xffc21a), INK], [366, 9.6, 2.9, 'WET SEA', hex(0x2374de), white], [414, 12.6, 2.7, 'NO FEET', hex(0xef273a), white], [532, -10.4, 2.8, 'QUACK oil', hex(0x1d9a58), white],
+  [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -10.6, 3, 'more cones', ORANGE, white],
 ]
 const boardOf = (text: string, wide: number, c: RGB, ink: RGB): Prop => ({
   id: `rally.board.${text}`, seen: 240, plain: 60,
   draw(s) {
-    const f = turned([0, 1.55, 0], 0, 0, 0.09)
+    const f = turned([0, 2.95, 0], 0, 0, 0.09)
     block(s, f, [0.055, 0.92, wide], c, 0.03, STUFF.card)
     for (const k of sides) {
-      box(s, turned([-0.15, 1.05, k * (wide - 0.5)], 0), [0.06, 1.25, 0.085], WOOD, STUFF.wood)
+      box(s, turned([-0.17, 1.7, k * (wide - 0.5)], 0), [0.07, 1.95, 0.095], WOOD, STUFF.wood)
       if (!(s instanceof Distant)) box(s, within(f, turned([0.06, 0.45, k * (wide - 0.5)], 0, k * 0.15)), [0.012, 0.13, 0.4], hex(0xe9cf9a), STUFF.tape)
     }
     write(s, { o: atIn(f, [0.075, 0, 0]), x: [-f.z[0], -f.z[1], -f.z[2]], y: f.y, z: f.x }, text, { high: text.length > 14 ? 0.62 : 0.95, wide: wide * 1.8, colour: ink, wobble: 0.8, seed: text.length, fat: 0.6, far: s instanceof Distant ? 1 : 0 })

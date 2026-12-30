@@ -237,6 +237,16 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **Mountains of card** (`buttes.ts`): an outline and bands of paint; they stand in the sea, so nobody ever bumps into one.
 
 
+## The race track (`places/rally/`)
+
+- **`line.ts` is the track**, `trackAt(s, side)` a point of it: `s` metres from the gate, `side` to its right. Whatever stands or is painted there is a list of such pairs (`tarmac.ts`, `trackside.ts`, `marshals.ts`, `cones.ts`).
+- **The cone is a lantern.** It is morning here at every hour, and `SUN` (`giant.ts`) stands behind the giant cone for whoever comes in. Its outside is painted as that sun shines through it, and whoever drives in there throws his shadow on its western wall (`lantern.ts`: an outline for
+  each, seen from the left). In the game Cone Rally, which has a light of its own for each cup, it is an ordinary cone: `rallyPlace({ race: true })` leaves out all that belongs to the island only.
+- **It is a party popper too** (`popper.ts`): each time somebody has popped out of its tip (`Tip.out`) paper flies over the gap for six seconds.
+- **The pit stop** (`plan.ts` says what happens at which tick, `crew.ts` who does it, `pit.ts` what becomes of him): `lane.ts` waves whoever does not steer from the zebra into the box; there he is `held` for 1.8 s, and thrown out at 13 m/s. Not again within 14 s, nor in a race, nor with
+  somebody on his head who wants to go somewhere. `showtime(s)`: seconds until then. A duck hurries so that it goes through the cone just while he hangs on the hook.
+- **With W alone** one comes from the folder over the zebra through the pit, up the hill, through the cone and over the gap, in 35 s (`rally.test.ts`): look at that after each change of the lane, the stands or the land.
+
 **A ride one can send** (`places/runner/rival/`, its `index.ts` says which file is whose). How long it took him from the first thread of the rug to the last hangs behind it on a washing line, a sock for each figure; on Big Cheese's own page one key (`cheese/Post.tsx`) makes one line and an address of that ride, and who opens it stands at the top beside the one who sent it, as a piece of cardboard on a stick.
 
 - **All of it is in the address:** so far along the road, so far beside its middle, so high over it, ten times a second, and only by how much each differs from what one would guess (`link.ts`, `bits.ts`): about eight letters a second, 620 at most. It says where he was and not which keys he pressed, so any change of the ride or the road leaves it as it is.

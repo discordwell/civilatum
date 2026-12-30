@@ -74,6 +74,8 @@ export const crowd = (seats: readonly V3[]): Actor<Crowd> => {
       // It is over, and all of them jump, again and again; for him three times as long.
       const race = racersOf(s)?.race
       if (race?.is === 'after' && s.tick - race.since < (race.won ? 210 : 70) && s.tick - me.hop >= 34) me.hop = s.tick
+      // Out of the pit behind them they send him off with a jump.
+      if (lastSaid(s, 'pitstop')?.tick === s.tick) me.hop = s.tick
       const boo = lastSaid(s, 'fall')
       if (boo && boo.tick === s.tick && d < 60) say(s, 'ooh', 2, mid, 1)
     },
