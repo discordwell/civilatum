@@ -8,7 +8,7 @@ import { crownOf } from '../isle/tower'
 import { heightAt } from '../solid'
 import type { Eye, Look, State, V3 } from '../types'
 import { Do, download, share } from './Film'
-import type { Easel } from './make'
+import { fileName, type Easel } from './make'
 import type { Tape } from './memory'
 import { softener, type Soft } from './soft'
 
@@ -26,7 +26,7 @@ const SOFT = 0.03, WIDE = 0.62
 
 interface Turn { yaw: number; up: number; far: number }
 
-export default function Photo({ tape: { w, game }, state, easel, upright, turn: turned, close, back }: {
+export default function Photo({ tape, state, easel, upright, turn: turned, close, back }: {
   tape: Tape
   /** The run as it stands in the picture. */
   state: State
@@ -37,6 +37,7 @@ export default function Photo({ tape: { w, game }, state, easel, upright, turn: 
   /** To the film; left out, there is none. */
   back?(): void
 }) {
+  const { w, game } = tape
   const stage = useRef<HTMLDivElement>(null)
   const [face, setFace] = useState(() => (state.fall || state.act ? 0 : 1))
   const [soft, setSoft] = useState(true)
@@ -154,7 +155,7 @@ export default function Photo({ tape: { w, game }, state, easel, upright, turn: 
       })
       dirty.current = true
       if (!blob || blob.size < 2000) continue
-      const name = `big-cheese-${FACES[face]!.name.replace(/\s+/g, '-')}.png`, file = new File([blob], name, { type: blob.type })
+      const name = fileName(tape, FACES[face]!.name, 'png'), file = new File([blob], name, { type: blob.type })
       if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) return share(file)
       return download(blob, name)
     }

@@ -1,6 +1,7 @@
 import type { Painter } from '../types'
 import { FPS, type Film } from './cut'
 import { mp4, type PictureTrack, type Sample, type SoundTrack } from './mp4'
+import type { Tape } from './memory'
 import { reel } from './reel'
 import { soundtrack } from './sound'
 
@@ -27,10 +28,9 @@ export const rest = (): Promise<void> => new Promise((go) => {
   c.port2.postMessage(0)
 })
 
-const fileName = (film: Film, ending: string): string => {
-  const what = film.card.line.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  return `big-cheese${what ? `-${what}` : ''}.${ending}`
-}
+const slug = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+/** What a file is called: the game, and what happened. */
+export const fileName = ({ game }: Tape, what: string, ending: string): string => `${[(game?.title ?? 'Big Cheese').replace(/ (\(.*\)|[\d.]+)$/, ''), what].map(slug).filter(Boolean).join('-')}.${ending}`
 
 export interface MakeHow {
   size: readonly [w: number, h: number]
@@ -119,7 +119,7 @@ async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], d
     const sound = buffer && (await tones(buffer, tone))
     if (gone()) throw new Stopped()
     picture.samples = pictures
-    return { blob: mp4(picture, sound), name: fileName(film, 'mp4'), how: `${config.codec} ${tone.codec}` }
+    return { blob: mp4(picture, sound), name: fileName(film.tape, film.card.line, 'mp4'), how: `${config.codec} ${tone.codec}` }
   } finally {
     if (encoder.state !== 'closed') encoder.close()
   }
@@ -201,5 +201,5 @@ async function recorded(film: Film, { canvas, painter }: Easel, { size: [w, h], 
     void ctx.close()
   }
   const type = mimeType.split(';')[0]!
-  return { blob: new Blob(parts, { type }), name: fileName(film, type.endsWith('mp4') ? 'mp4' : 'webm'), how: `recorded ${mimeType}` }
+  return { blob: new Blob(parts, { type }), name: fileName(film.tape, film.card.line, type.endsWith('mp4') ? 'mp4' : 'webm'), how: `recorded ${mimeType}` }
 }

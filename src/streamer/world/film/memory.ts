@@ -11,11 +11,11 @@ const ROOM = BACK + 2 * EVERY
 export const X = 0, Y = 1, Z = 2, DICE = 3
 /** Metres a second along, and up; how near he is to going over; ticks in the air; the tower on his head. */
 export const V = 4, VY = 5, DANGER = 6, AIR = 7, HATS = 8
-/** Which of FALLS, 0 for none; where he is: 1 on the picture of the island, 0 where a place or a machine has laid its own over it. */
-export const FALL = 9, SHOWN = 10
+/** Which of FALLS, 0 for none. */
+export const FALL = 9
 /** The keys. */
-export const DRIVE = 11, LEAN = 12, HANDS = 13
-export const WIDE = 14
+export const DRIVE = 10, LEAN = 11, HANDS = 12
+export const WIDE = 13
 export const FALLS = ['tip', 'bonk', 'drop', 'splash', 'squash', 'thrown']
 
 /** What somebody outside of the rules writes into the state: the stream, the page. */
@@ -37,17 +37,23 @@ export interface Tape {
   taken: readonly Taken[]
   outside: ReadonlyMap<number, Outside>
   moments: readonly Told[]
+  /** It is not of just now, but of what was before a place that cannot be told. */
+  old?: true
 }
 
 const memory = {
   w: null as World | null, game: null as Game<any> | null, s: null as State | null, first: 0, last: -1,
   rows: new Float64Array(0), taken: [] as Taken[], outside: new Map<number, Outside>(), moments: [] as Told[], was: {} as Outside, stale: true,
+  /** What was before the climb, or before he sat down at a machine: those have a picture of their own, and nothing of it can be told. */
+  before: null as Tape | null,
 }
+/** So long he has to be out again before it is about what was since: four seconds. */
+const AGAIN = 4 * 60
 const row = (tick: number): Float64Array => memory.rows.subarray((tick % ROOM) * WIDE, (tick % ROOM) * WIDE + WIDE)
 
 /** Everything is forgotten: somebody else plays, or nobody. */
 export function forget(): void {
-  Object.assign(memory, { w: null, game: null, s: null, taken: [], outside: new Map(), moments: [], was: {}, stale: true, first: 0, last: -1, rows: new Float64Array(0) })
+  Object.assign(memory, { w: null, game: null, s: null, taken: [], outside: new Map(), moments: [], was: {}, stale: true, before: null, first: 0, last: -1, rows: new Float64Array(0) })
 }
 /** Somebody has written into the state who is not one of its rules: a key of the game's own (Game.key), a hand on the page. It is copied at the next tick. */
 export function touched(): void {
@@ -56,9 +62,16 @@ export function touched(): void {
 
 export function remember(w: World, game: Game<any> | null, s: State, keys: Input): void {
   const m = memory
-  if (m.s !== s || m.w !== w || s.tick < m.last || s.tick > m.last + 1) {
+  const same = m.s === s && m.w === w && s.tick >= m.last
+  // Under a picture that is not the island's nothing can be told: he remembers what was before it, however long it lasts.
+  if (s.inside || w.map.places.some((p) => p.covers?.(s))) {
+    if (!same) forget()
+    else if (m.taken.length) (m.before = told(tape())), (m.taken = [])
+    return
+  }
+  if (!same || s.tick > m.last + 1) {
     const rows = m.rows.length ? m.rows : new Float64Array(ROOM * WIDE)
-    Object.assign(m, { w, game, s, rows, taken: [], outside: new Map(), moments: [], was: outsideOf(s), stale: true, first: s.tick, last: s.tick - 1 })
+    Object.assign(m, { w, game, s, rows, before: same ? m.before : null, taken: [], outside: new Map(), moments: [], was: outsideOf(s), stale: true, first: s.tick, last: s.tick - 1 })
   }
   // The world stood still: the rules of a pause have run, and nobody has written down what they did.
   if (s.tick === m.last) return void (m.stale = true)
@@ -75,7 +88,6 @@ export function remember(w: World, game: Game<any> | null, s: State, keys: Input
   r[AIR] = fall ? 0 : ride.air
   r[HATS] = s.hats.length
   r[FALL] = fall ? 1 + FALLS.indexOf(fall.kind) : 0
-  r[SHOWN] = Number(!s.inside && !w.map.places.some((p) => p.covers?.(s)))
   r[DRIVE] = keys.drive ?? 0
   r[LEAN] = keys.lean ?? 0
   r[HANDS] = Number(!!keys.jump) + 2 * Number(!!keys.squeak)
@@ -87,8 +99,7 @@ export function remember(w: World, game: Game<any> | null, s: State, keys: Input
     Object.assign(m.was, news)
     m.outside.set(s.tick, structuredClone(news))
   }
-  // Under a picture that is not the island's nothing can be told, and its climb is half of all there is to copy.
-  if (r[SHOWN] && (m.stale || s.tick - (m.taken.at(-1)?.tick ?? -EVERY) >= EVERY)) {
+  if (m.stale || s.tick - (m.taken.at(-1)?.tick ?? -EVERY) >= EVERY) {
     m.stale = false
     m.taken.push({ tick: s.tick, s: structuredClone(s) })
     // One before the beginning has to stay, or nobody could tell the beginning.
@@ -96,18 +107,18 @@ export function remember(w: World, game: Game<any> | null, s: State, keys: Input
     for (const t of m.outside.keys()) if (t < m.taken[0]!.tick) m.outside.delete(t)
   }
 }
+const told = (t: Tape | null): Tape | null => t && { ...t, old: true }
 const outsideOf = (s: State): Outside => Object.fromEntries(OUTSIDE.map((k) => [k, s[k]]))
 
 /** What he remembers now. */
 export function tape(): Tape | null {
-  const { w, game, last, rows, outside, moments } = memory
-  // In the climb no more of them are made: the last ones are older then than what is written down.
-  const taken = memory.taken.filter((t) => t.tick > last - ROOM)
+  const { w, game, first, last, rows, outside, moments, taken, before } = memory
+  if (before && (!taken.length || last - first < AGAIN)) return before
   if (!w || !taken.length) return null
   const kept = rows.slice()
   return {
     w, game, from: Math.max(taken[0]!.tick, last - BACK), to: last, at: (tick) => kept.subarray((tick % ROOM) * WIDE, (tick % ROOM) * WIDE + WIDE),
-    taken, outside: new Map(outside), moments: [...moments],
+    taken: [...taken], outside: new Map(outside), moments: [...moments],
   }
 }
 /** The same, still being written: for whoever only looks at the last ticks. */

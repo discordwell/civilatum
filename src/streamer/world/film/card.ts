@@ -1,13 +1,15 @@
-import { add, atIn, box, clamp, cross, dot, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, atIn, box, clamp, cross, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { CARS } from '../ride/cars'
 import { weather } from '../draw/light'
 import { confetti } from '../isle/finds'
 import { KINDS, LETTER, ROW } from '../places/plate/title'
+import { towerHigh } from '../ride/hats'
 import { newWheel } from '../ride/state'
 import { INK, letter, measure, RED, write } from '../signs'
 import { heightAt } from '../solid'
-import { STUFF, type Eye, type Frame, type Game, type Moment, type State, type V3, type World } from '../types'
+import { STUFF, type CarModel, type Eye, type Frame, type Game, type Moment, type RGB, type State, type V3, type World } from '../types'
 import type { Great } from './best'
-import { between, cast, still } from './crowns'
+import { filled, moves } from './coarse'
 
 // The end of a film: a shelf of cardboard up in the sky over the place where it happened. The letters of the game's title fall onto it, each with its note, he comes
 // down on top of them, and on the edge of the shelf stands what it was, and where one can play.
@@ -18,13 +20,25 @@ const SITE = 'discordwell.com/streamer'
 export interface Card {
   /** Its foot, in the middle of the shelf: x to the right in the picture, z to whoever looks. */
   at: Frame
+  /** How it is set in a picture that lies, and in one that stands. */
+  lies: Setting
+  stands: Setting
+  /** How high he is, with all he has on his head, and how far to each side of him he reaches. */
+  tall: number
+  broad: number
+  /** What was funny about it. */
+  line: string
+}
+/** All of it in metres. He is as large as he is: the letters are cut to him. */
+interface Setting {
   title: Stands[]
-  /** Where he comes down, and how wide and high all of it is. */
+  /** Where he comes down, how wide and high the letters are, and the front of the shelf. */
   his: V3
   wide: number
   high: number
-  line: string
-  where: string
+  front: number
+  /** What is written on that: how high a line is, where its top is, and from which picture on. */
+  lines: { text: string; high: number; top: number; from: number; colour: RGB }[]
 }
 interface Stands { draw(s: Sink): void; k: number; at: V3; turn: number; id: string }
 
@@ -34,17 +48,20 @@ const FALLS = 15, NEXT = 4, HIS = 58, TELLS = 66
 /** The same for what the places say (ride/moments.ts `say`), by the word they use for it. */
 const THINGS: Readonly<Record<string, string>> = {
   flat: 'flat for two seconds.', tock: 'met a flamingo.', toss: 'thrown by an ox.', twang: 'launched by a ruler.', strike: 'all ten.', burst: 'straight through.', whirl: 'taken by the wind.', zip: 'wound in by a tape measure.', space: 'gone to space.',
-  'race-won': 'beat five ducks.', 'race-lost': 'lost to a duck.',
+  yeet: 'the roof is empty now.', 'race-won': 'beat five ducks.', 'race-lost': 'lost to a duck.',
 }
+/** What he flew so far on. */
+const RIDES: Readonly<Record<CarModel, string>> = { wagon: 'in a wagon', card: 'in a cardboard box', racer: 'in a race car', stunt: 'on purpose', family: 'in a family car' }
 /** What was funny about it, in a tired person's words. Nothing, if it was not. */
 export function lineOf(g: Great, s: State): string {
   const m = Math.round(g.metres ?? 0), hats = s.hats.length
+  if (g.name === 'thrown') return m < 2 ? 'the car stopped. he did not.' : `flew ${m} m. the car did not.`
   const lost = `${hats ? `${hats} ${hats === 1 ? 'hat' : 'hats'}, 0 lost` : 'helmet: ok'}.`
   switch (g.what) {
     case 'fall': return `fell ${m} m. ${lost}`
     case 'tip': return g.name === 'bonk' ? 'the cheese stopped. he did not.' : m < 1 ? 'fell off. no reason.' : `fell ${m} m. ${lost}`
     case 'splash': return m > 3 ? `fell ${m} m. the cheese floats.` : 'the cheese floats.'
-    case 'jump': return m > 7 ? `${m} m. on a cheese.` : ''
+    case 'jump': return m > 7 ? `${m} m. ${s.ride.kind === 'car' ? RIDES[s.ride.model] : 'on a cheese'}.` : ''
     case 'cannon': return `${m} m by cannon. ${lost}`
     case 'save': return 'did not fall.'
     case 'hat': return hats > 1 ? `hats: ${hats}. at once.` : 'found a hat.'
@@ -53,73 +70,140 @@ export function lineOf(g: Great, s: State): string {
   }
 }
 
-/** The title in the letters of its world, on a shelf whose middle is the origin; and where on it he has room. */
-function titled(game: Game<any> | null): { title: Stands[]; his: V3; wide: number; high: number } {
+type Titled = Pick<Setting, 'title' | 'his' | 'wide' | 'high'>
+/** The title in the letters of its world, on a shelf whose middle is the origin, and where on it he has room: `u` times as large as it was drawn. */
+function titled(game: Game<any> | null, upright: boolean, u: number): Titled {
   if (!game || game.ride === 'wheel') {
-    // The logo's own nine, a little closer together; BIG stands to the left, and he beside it, on CHEESE.
-    const k = 3.5 / LETTER.high
+    // The logo's own nine, a little closer together. In a picture that lies BIG stands to the left, and he beside it, on CHEESE; in one that stands it is as wide
+    // as CHEESE, and he on top of all of it.
+    const k = (3.5 / LETTER.high) * u, big = upright ? k * 1.85 : k
     const title = ROW.map(({ across, up, turn }, i): Stands => ({
-      draw: KINDS[i]!.draw, k, id: KINDS[i]!.id, turn: turn * 1.6, at: [(up ? across - 6.3 : across) * k, (up + LETTER.high / 2) * k, 0],
+      draw: KINDS[i]!.draw, k: up ? big : k, id: KINDS[i]!.id, turn: turn * 1.6,
+      at: !up ? [across * k, (LETTER.high / 2) * k, 0] : upright ? [(across - 0.15) * big, LETTER.high * (k + big / 2), 0] : [(across - 6.3) * k, LETTER.high * 1.5 * k, 0],
     }))
-    return { title, his: [6.4 * k, LETTER.high * k, 0], wide: 26 * k, high: 2 * LETTER.high * k }
+    return upright ? { title, his: [-0.05 * big, LETTER.high * (k + big), 0], wide: 26 * k, high: LETTER.high * (k + big) }
+      : { title, his: [6.4 * k, LETTER.high * k, 0], wide: 26 * k, high: 2 * LETTER.high * k }
   }
   const rows = game.title.replace(/ \(\d+\)$/, '').toUpperCase().split(' ')
-  const high = 3
+  const high = 3 * u
   const title = rows.flatMap((row, r) => {
-    const kinds = [...row].map((c, i) => letter(c, 'card', high, i + r * 20))
+    const kinds = [...row].map((c, i) => letter(c, 'card', 3, i + r * 20))
     const all = kinds.reduce((w, l) => w + l.half[2] * 2 + 0.1, 0)
     let x = -all / 2
     return kinds.map((l): Stands => {
       x += l.half[2] * 2 + 0.1
-      return { draw: l.draw, k: 1, id: l.id, turn: 0, at: [x - l.half[2] - 0.05, (rows.length - 1 - r) * high + high / 2, 0] }
+      return { draw: l.draw, k: u, id: l.id, turn: 0, at: [(x - l.half[2] - 0.05) * u, (rows.length - 1 - r) * high + high / 2, 0] }
     })
   })
   const wide = Math.max(...title.map((t) => t.at[0])) - Math.min(...title.map((t) => t.at[0])) + high
-  return { title, his: [0, rows.length * high, 0], wide, high: rows.length * high + 1 }
+  return { title, his: [0, rows.length * high, 0], wide, high: rows.length * high }
 }
 
-/** Somewhere up in the air over him with nothing in between: the sun behind whoever looks. */
-function stage(w: World, s: State, high: number): Frame {
+/** The shelf is a little wider than the letters, on each side. */
+const OVER = 0.7
+const half = (c: Setting): number => c.wide / 2 + OVER
+
+/** All of it for one shape of picture. The smaller he is, the smaller are the letters: one is to know him on a telephone. */
+function setting(game: Game<any> | null, tall: number, upright: boolean, line: string, where: string): Setting {
+  const t = titled(game, upright, clamp(upright ? tall / 13 : tall / 7, upright ? 0.5 : 0.7, 1))
+  const w = (t.wide / 2 + OVER) * 2, u = w / 22
+  // On a telephone it is two short lines for one long one.
+  const says = upright ? [[line, 1.55, RED], ...where.split(/(?=\/)/).reduce<string[]>((all, p, i) => (i < 2 ? [...all, p] : [...all.slice(0, -1), all.at(-1)! + p]), []).map((p) => [p, 2, INK])] : [[line, 0.95, RED], [where, line ? 0.88 : 1.1, INK]]
+  const lines: Setting['lines'] = []
+  let [y, from] = [-0.42 * u - (upright ? 0.2 * u : 0), TELLS]
+  for (const [text, high, colour] of says as [string, number, RGB][]) {
+    if (!text) continue
+    // What is too long for the shelf is written smaller.
+    const h = high * u * Math.min(1, (w - 1.4 * u) / measure(text, { high: high * u }).w)
+    lines.push({ text, high: h, top: y, from, colour })
+    y -= h * 1.5 + 0.1 * u
+    from += colour === RED ? 18 : Math.ceil(text.length / 1.6)
+  }
+  return { ...t, front: -y + 0.45 * u, lines }
+}
+
+/** Between the sun, more or less, and the sky: as high up as it needs to have nothing behind it, and in the background the sea rather than the mountain. */
+function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at'>): Generator<void, Frame, void> {
   const near = s.ride.at
   const { sun } = weather(w, near, {}), noon = Math.atan2(sun[2], sun[0])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
-  const all: { f: Frame; score: number; eye: V3; points: V3[] }[] = []
-  const out = Math.hypot(near[0], near[2]) || 1
-  for (const up of [15, 24, 36, 60, 100]) for (const away of [0, 45]) for (const turn of [0, 0.45, -0.45, 0.9, -0.9]) {
+  const title = w.loose.find((l) => l.kind === KINDS[2])?.at
+  const all: { at: Frame; score: number }[] = []
+  const out = Math.hypot(near[0], near[2]) || 1, mid = c.lies.high / 2
+  const shapes = [16 / 9, 9 / 16] as const
+  let i = 0
+  for (const away of [0, 45]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) for (const up of [30, 45, 62, 85, 120]) {
     const o: V3 = [near[0] * (1 + away / out), 0, near[2] * (1 + away / out)]
-    const foot: V3 = [o[0], land(o[0], o[2]) + up, o[2]]
-    const z: V3 = [Math.cos(noon + turn), 0, Math.sin(noon + turn)], x = cross([0, 1, 0], z)
-    const eye = add(add(foot, z, 30), [0, 1, 0], high * 0.6)
-    if (eye[1] < land(eye[0], eye[2]) + 8) continue
-    const points = [[-0.8, 0.1], [0.8, 0.1], [0, 0.5], [-0.8, 1.4], [0.8, 1.4], [-0.4, -0.2], [0.4, -0.2]].map(([a, b]) => add(add(foot, x, a! * high), [0, 1, 0], b! * high))
-    if (points.some((p) => w.solid.ray(eye, add(p, sub(p, eye), 0.35), false, true)) || w.solid.touch(add(foot, [0, 1, 0], high / 2), high * 0.8).length) continue
-    // The mountain behind the letters is as yellow as they are: rather the sea and the sky.
-    const heap = Math.max(0, dot(mul(z, -1), unit([-foot[0], 0, -foot[2]])))
-    const dark = points.filter((p) => w.solid.ray(add(p, z, 2), add(p, unit(sun), 160))).length
-    const score = -heap * 0.35 - Math.abs(turn) * 0.5 - Math.abs(up - 24) * 0.012 - away * 0.006 - dark * 0.2
-    all.push({ f: { o: foot, x, y: [0, 1, 0], z }, score, eye, points })
+    const z: V3 = [Math.cos(noon + turn), 0, Math.sin(noon + turn)]
+    const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
+    if (w.solid.touch(add(at.o, [0, 1, 0], mid), Math.max(mid, c.lies.wide / 2)).length) continue
+    let [behind, words] = [0, 0]
+    for (const shape of shapes) {
+      const e = cardEye({ ...c, at }, 60, shape)
+      if (e.at[1] < land(e.at[0], e.at[2]) + 6) behind += 1
+      behind += behindIt(w, e, shape) / shapes.length
+      // The island has the same title on it, larger.
+      if (title && inPicture(e, title, shape)) words = 0.25
+    }
+    all.push({ at, score: -behind * 2.5 - words - Math.abs(turn) * 0.18 - Math.abs(up - 45) * 0.004 - away * 0.002 })
+    if (++i % 4 === 0) yield
   }
-  // Nor behind a flamingo of thirty metres.
   all.sort((a, b) => b.score - a.score)
-  const sink = all[0] && cast(w, s, { at: all[0].eye, aim: all[0].f.o, up: [0, 1, 0], wide: 0.5 })
-  const best = all.find(({ eye, points }) => !points.some((p) => between(sink!, eye, p) || still(w, eye, p)))
-  return (best ?? all[0])?.f ?? { o: [near[0], 140, near[2]], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
+  // Nor behind a flamingo of thirty metres, which no rule calls solid.
+  const sink = new Sink()
+  let [best, least] = [all[0]?.at, Infinity]
+  for (const { at, score } of all.slice(0, 6)) {
+    const here = { ...s, ride: { ...s.ride, at: at.o } } as State, e = cardEye({ ...c, at }, 60, shapes[0])
+    const cost = -score + 3 * filled(e, moves(w, game, here, e, sink), shapes[0], 0.7)
+    if (cost < least) [best, least] = [at, cost]
+    yield
+  }
+  return best ?? { o: [near[0], 140, near[2]], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
+}
+const across = (e: Eye): { z: V3; x: V3; y: V3; tan: number } => {
+  const z = unit(sub(e.aim, e.at)), x = unit(cross(z, e.up))
+  return { z, x, y: cross(x, z), tan: Math.tan(e.wide / 2) }
+}
+/** How much of the sky over the shelf is none: there the letters stand, and he. */
+function behindIt(w: World, e: Eye, shape: number): number {
+  const { x, y, z, tan } = across(e)
+  let [n, hits] = [0, 0]
+  for (const v of [-0.15, 0.1, 0.35, 0.6, 0.85]) for (const u of [-0.95, -0.65, -0.35, 0, 0.35, 0.65, 0.95]) {
+    n++
+    if (w.solid.ray(e.at, add(e.at, unit(add(add(z, x, u * tan * shape), y, v * tan)), 420), false, true)) hits++
+  }
+  return hits / n
+}
+const inPicture = (e: Eye, p: V3, shape: number): boolean => {
+  const { x, y, z, tan } = across(e), d = sub(p, e.at), deep = d[0] * z[0] + d[1] * z[1] + d[2] * z[2]
+  const on = (a: V3): number => Math.abs(d[0] * a[0] + d[1] * a[1] + d[2] * a[2]) / deep / tan
+  return deep > 0 && deep < 260 && on(x) < shape * 1.2 && on(y) < 1.2
 }
 
-export function carded(w: World, game: Game<any> | null, s: State, g: Great): Card {
-  const t = titled(game)
-  return { ...t, at: stage(w, s, t.high + 4), line: lineOf(g, s), where: game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE }
-}
+/** How high each of his cars is, with what may be on its roof, and how far it reaches to the side as it stands there. */
+const HIGH: Readonly<Record<CarModel, number>> = { wagon: 6.6, card: 4.6, racer: 5.6, stunt: 4.8, family: 6 }
 
-/** Metres of the shelf's front. */
-const FRONT = 3.3, DEEP = 1.7
-export function cardEye({ at, wide, high }: Card, n: number, shape: number): Eye {
-  const tall = high + FRONT + 4.2, side = wide + 2.4
-  const angle = 0.5
-  // All of it fits, upright and lying; and it comes a little nearer while one reads.
-  const far = Math.max(tall, side / shape) / 2 / Math.tan(angle / 2) * (1.04 - 0.05 * smooth(n / 200))
-  const mid = (high + 1.4 - FRONT) / 2
-  return { at: add(add(at.o, at.z, far), [0, 1, 0], mid + far * 0.1), aim: add(at.o, [0, 1, 0], mid), up: [0, 1, 0], wide: angle, on: add(at.o, [0, 1, 0], high) }
+export function* carded(w: World, game: Game<any> | null, s: State, g: Great): Generator<void, Card, void> {
+  const wheel = s.ride.kind === 'wheel', line = lineOf(g, s), where = game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE
+  // His arms are up, and he has just jumped onto it.
+  const tall = s.ride.kind === 'wheel' ? 3.9 + towerHigh(s) : HIGH[s.ride.model], broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
+  const c = { tall, broad, line, lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }
+  return { ...c, at: yield* stage(w, game, s, c) }
+}
+export const settingOf = (c: Pick<Card, 'lies' | 'stands'>, shape: number): Setting => (shape < 1 ? c.stands : c.lies)
+
+const DEEP = 1.7, ANGLE = 0.5
+/** One looks up at it a little: then there is nothing behind it but the sky. And from the side at first. */
+const LOW = 0.11, SIDE = [0.2, 0.05] as const
+export function cardEye(card: Card, n: number, shape: number): Eye {
+  const { at, tall, broad } = card, c = settingOf(card, shape)
+  // All of it fits, he with all his hats too; and it comes a little nearer while one reads.
+  const [top, foot] = [Math.max(c.high, c.his[1] + tall) + 0.3, -c.front - 0.3]
+  const side = Math.max(half(c) + 0.3, Math.abs(c.his[0]) + broad)
+  const far = Math.max((top - foot) / 2 / 0.93, side / shape / 0.95) / Math.tan(ANGLE / 2) * (1.05 - 0.05 * smooth(n / 200))
+  const mid = (top + foot) / 2, turn = SIDE[0] + (SIDE[1] - SIDE[0]) * smooth(n / 220)
+  const eye = add(add(add(at.o, at.z, far * Math.cos(turn)), at.x, far * Math.sin(turn)), [0, 1, 0], mid - far * LOW)
+  return { at: eye, aim: add(at.o, [0, 1, 0], mid), up: [0, 1, 0], wide: ANGLE, on: add(at.o, [0, 1, 0], c.high), talk: 0 }
 }
 
 const G = 60
@@ -132,8 +216,8 @@ function drop(left: number): number {
 const landed = (i: number): number => 3 + FALLS + i * NEXT
 
 /** He, on the card's picture `n`: what of the state is another one for it. The rest is the last of the film. */
-export function cardState(card: Card, s: State, n: number): State {
-  const { at, his } = card
+export function cardState(card: Card, s: State, n: number, shape = 16 / 9): State {
+  const { at } = card, { his, title } = settingOf(card, shape)
   const left = HIS - n
   const flat = add(mul(at.x, -0.72), at.z, 0.69)
   const yaw = Math.atan2(-flat[2], flat[0])
@@ -145,7 +229,7 @@ export function cardState(card: Card, s: State, n: number): State {
   const tick = s.tick + n + 1
   const say = (when: number, kind: string, power: number, what?: string): Moment => ({ tick: s.tick + 1 + when, kind, weight: 3, at: spot, power, ...(what === undefined ? null : { what }) })
   const moments = [
-    ...card.title.map((_, i) => say(landed(i), 'letter', 0.55, String(i))), say(HIS, 'land', 0.9), say(HIS + 5, 'enough', 0.8), say(TELLS, 'box', 0.5),
+    ...title.map((_, i) => say(landed(i), 'letter', 0.55, String(i))), say(HIS, 'land', 0.9), say(HIS + 5, 'enough', 0.8), say(TELLS, 'box', 0.5),
   ].filter((m) => m.tick <= tick)
   return {
     ...s, tick, ride, moments, fall: null, rail: null, held: null, foot: null, rider: null, load: null, acting: undefined, act: left > 0 ? null : { kind: 'cheer', tick: s.tick + 1 + HIS },
@@ -162,34 +246,29 @@ const partOf = ({ id, draw }: Stands): Sink => {
 const BROWN = hex(0xd8a066), DARK = hex(0xb97f49)
 
 /** The letters, the shelf and what is written on it. */
-export function drawCard(card: Card, sink: Sink, s: State, n: number): void {
-  const { at, title, line, where, wide } = card
+export function drawCard(card: Card, sink: Sink, s: State, n: number, shape: number): void {
+  const { at } = card, c = settingOf(card, shape), { title, front, lines } = c
   // The letters look along their own x.
   title.forEach((t, i) => {
     const left = landed(i) - n
     if (left > FALLS + 6) return
-    const [c, d] = [Math.cos(t.turn), Math.sin(t.turn)]
-    const f: Frame = { o: add(atIn(at, t.at), [0, 1, 0], drop(left)), x: add(mul(at.z, c), at.x, d), y: at.y, z: add(mul(at.x, -c), at.z, d) }
+    const [a, b] = [Math.cos(t.turn), Math.sin(t.turn)]
+    const f: Frame = { o: add(atIn(at, t.at), [0, 1, 0], drop(left)), x: add(mul(at.z, a), at.x, b), y: at.y, z: add(mul(at.x, -a), at.z, b) }
     const flat = left <= 0 ? 1 - 0.13 * Math.exp(left / 4) * Math.cos(left / 2.2) : 1.05
     stamp(sink, partOf(t), { ...f, y: mul(f.y, flat) }, t.k)
   })
-  const half = wide / 2 + 0.7
+  const long = half(c)
   // Two boxes, one put over the other's end, and the front folded down.
-  box(sink, { ...at, o: atIn(at, [0, -0.12, 0]) }, [half, 0.12, DEEP], BROWN, STUFF.card)
+  box(sink, { ...at, o: atIn(at, [0, -0.12, 0]) }, [long, 0.12, DEEP], BROWN, STUFF.card)
   const swing = 1 - smooth(clamp((n - 6) / 16)) * (1 + 0.12 * Math.sin(clamp((n - 6) / 30) * Math.PI * 3) * (1 - clamp((n - 6) / 30)))
   const a = swing * 1.45
   const down: Frame = { o: atIn(at, [0, -0.2, DEEP]), x: at.x, y: add(mul(at.y, Math.cos(a)), at.z, -Math.sin(a)), z: add(mul(at.z, Math.cos(a)), at.y, Math.sin(a)) }
-  box(sink, { ...down, o: atIn(down, [0, -FRONT / 2, 0]) }, [half, FRONT / 2, 0.09], BROWN, STUFF.card)
-  box(sink, { ...down, o: atIn(down, [0, -FRONT + 0.12, 0.02]) }, [half - 0.1, 0.1, 0.09], DARK, STUFF.card)
+  box(sink, { ...down, o: atIn(down, [0, -front / 2, 0]) }, [long, front / 2, 0.09], BROWN, STUFF.card)
+  box(sink, { ...down, o: atIn(down, [0, -front + 0.12, 0.02]) }, [long - 0.1, 0.1, 0.09], DARK, STUFF.card)
   // Written letter by letter, as he does it.
-  const says = (text: string, high: number, y: number, from: number, colour = INK): void => {
+  for (const { text, high, top, from, colour } of lines) {
     const now = text.slice(0, Math.max(0, Math.ceil((n - from) * 1.6)))
-    if (!now.trim()) return
-    const { w } = measure(text, { high }), k = Math.min(1, (half * 2 - 1.4) / w)
-    const o = atIn(down, [(-w * k) / 2, y, 0.1])
-    write(sink, { ...down, o }, now, { high: high * k, colour, middle: false, seed: 4, wobble: 0.7, fat: 0.62 })
+    if (now.trim()) write(sink, { ...down, o: atIn(down, [-measure(text, { high }).w / 2, top, 0.1]) }, now, { high, colour, middle: false, seed: 4, wobble: 0.7, fat: 0.62 })
   }
-  if (line) says(line, 0.95, -0.42, TELLS, RED)
-  says(where, line ? 0.88 : 1.1, line ? -1.92 : -1.1, line ? TELLS + 18 : TELLS)
   confetti(sink, add(s.ride.at, [0, 1, 0], 4.2), clamp((n - HIS) / 110), 11, 34)
 }

@@ -3,7 +3,8 @@ import { weather } from '../draw/light'
 import { past } from '../ride/sight'
 import { heightAt } from '../solid'
 import type { Eye, V3, World } from '../types'
-import { between, cast, crownsNear, hangs, still, through, type Crown } from './crowns'
+import { moves, seen, stands, type Chunk, type Slab } from './coarse'
+import { crownsNear, through, type Crown } from './crowns'
 import { at3, SIGHTS, STANDS, type Track } from './track'
 
 // Where a camera can stand, and how good it is there. A shot is a pure function of the tick, so a picture between two ticks has its own eye too.
@@ -27,6 +28,12 @@ export type Kind =
   | 'wide'
   /** After the cheese that rolls away without him. */
   | 'cheese'
+  /** Right before his face, a little below it, as he hangs in the air and knows. */
+  | 'look'
+  /** Him and his cheese, each for himself, on the way to the same place. */
+  | 'pair'
+  /** Down on him who lies there. */
+  | 'over'
   /** Round him, once he has something to be proud of. */
   | 'round'
   /** What he saw himself. */
@@ -149,32 +156,66 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       }
       break
     }
-    case 'wide':
-      for (const far of [44, 64, 30]) for (const up of [9, 20, 4]) for (let i = 0; i < 7; i++) {
+    case 'wide': {
+      // Whoever goes far in it is looked at from farther away, with a longer lens: it does not swing round after him.
+      const goes = len(sub(s(b - 1), s(a))) * 0.75
+      for (const near of [44, 64, 30]) for (const up of [9, 20, 4]) for (let i = 0; i < 7; i++) {
+        const far = Math.max(near, goes)
         const o = s(mid), a0 = (i / 7) * Math.PI + (side > 0 ? 0 : Math.PI), g: V3 = [Math.cos(a0), 0, Math.sin(a0)]
         const at: V3 = [o[0] + g[0] * far, o[1] + up, o[2] + g[2] * far]
         // The mountain behind him, or the sea.
         const to = flat(sub(o, at)), heap = flat([-o[0], 0, -o[2]])
         const looks = Math.hypot(o[0], o[2]) > 70 ? dot(to, heap) : 0.2
+        const fills = far === 30 ? 0.18 : 0.14
         yield {
           kind, side, base: 0.9 + 0.22 * looks - (far === 30 ? 0.1 : 0) - (up === 4 ? 0.06 : 0),
           at: (t) => add(at, rightOf(to), ((t - mid) / 60) * 0.35),
           // He is in the lower third, and wanders about in the picture before it goes after him.
-          aim: (t) => add(mix3(o, s(t), 0.72), [0, 1, 0], far * 0.09), wide: () => angle(3.4, far, far === 30 ? 0.17 : 0.125),
+          aim: (t) => add(mix3(o, s(t), 0.72), [0, 1, 0], far * 0.09), wide: (t) => angle(Math.max(3.4, tall * 0.8), len(sub(s(t), at)), fills),
         }
       }
       break
+    }
     case 'cheese': {
       const it = (t: number): V3 => at3(k.thing, t)
       const [p, q] = [it(a), it(b - 1)]
       const f = Math.hypot(q[0] - p[0], q[2] - p[2]) > 1 ? flat(sub(q, p)) : wayAt(k, a)
-      for (const [ahead, off, up] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6]] as const) {
+      // Whoever has gone under is not to be seen from up here: then it is alone.
+      const under = w.map.sea !== null && h(b - 1)[1] < w.map.sea
+      for (const [ahead, off, up] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6], [4, 2.6, 0.75]] as const) {
         const at = by(q, f, ahead, side * off, up)
         // Whoever is left behind is seen behind it.
-        yield { kind, side, base: 1, at: () => at, aim: (t) => add(mix3(it(t), h(t), 0.28), [0, 1, 0], 0.4), wide: (t) => clamp(angle(2.6, len(sub(it(t), at)), 0.3), 0.45, 0.95) }
+        yield { kind, side, base: 1, at: () => at, aim: (t) => add(mix3(it(t), h(t), under ? 0 : 0.28), [0, 1, 0], 0.4), wide: (t) => clamp(angle(2.6, len(sub(it(t), at)), 0.3), 0.45, 0.95) }
       }
       break
     }
+    case 'look':
+      for (const [far, off, up] of [[3.6, 0.3, -0.55], [3.6, 0.8, -0.4], [3.8, 1.3, -0.5], [4.4, 0.5, 0.1], [4.4, 1.7, -0.3]] as const) yield {
+        kind, side, base: 1,
+        at: (t) => by(h(t), wayAt(k, mark), Math.cos(off) * far * (1.05 - 0.12 * ((t - a) / (b - a))), side * Math.sin(off) * far, up),
+        aim: (t) => add(h(t), [0, 1, 0], 0.3), wide: () => angle(2.1, far, 0.62),
+      }
+      break
+    case 'pair': {
+      const it = (t: number): V3 => at3(k.thing, t)
+      const f = wayAt(k, mid)
+      for (const [far, ahead, up] of [[1, 0.2, 0.05], [1.2, 0.55, 0.2], [1, -0.5, 0.25]] as const) {
+        const apart = (t: number): number => Math.max(3, len(sub(h(t), it(t))))
+        const d = Math.max(9, apart(mid) * 1.1) * far
+        yield {
+          kind, side, base: 1.05,
+          at: (t) => by(mix3(s(t), it(t), 0.5), f, ahead * d, side * d, up * d), aim: (t) => mix3(h(t), it(t), 0.45),
+          wide: (t) => clamp(angle(Math.max(3.4, (apart(t) + 3.5) / 1.78), d * Math.hypot(1, ahead, up), 0.72), 0.3, 1),
+        }
+      }
+      break
+    }
+    case 'over':
+      for (const [far, turn, up] of [[4.6, 0.4, 3.4], [4.2, 1.2, 3.8], [5.4, 2, 3], [4.4, 2.8, 3.6]] as const) {
+        const o = s(mid), f = wayAt(k, a), at = by(o, f, Math.cos(turn) * far, side * Math.sin(turn) * far, up)
+        yield { kind, side, base: 1, at: () => at, aim: (t) => mix3(s(t), h(t), 0.7), wide: () => angle(3.6, Math.hypot(far, up), 0.62) }
+      }
+      break
     case 'round':
       for (const [far, from, turn, up] of [[6.2, 0.15, 1.1, -0.7], [6.2, 0.9, -1.2, -0.4], [7, 0.3, 0.8, 0.9]] as const) {
         const d = far * big
@@ -203,7 +244,7 @@ const eyeIn = (k: Track, p: Plan, t: number, shape: number): Eye => {
   const wide = p.wide(t) * (shape < 1 ? 1.18 : 1)
   const [at, him] = [p.at(t), at3(k.him, t)]
   const aim = shape < 1 ? mix3(p.aim(t), [him[0], p.aim(t)[1], him[2]], 0.75) : p.aim(t)
-  return { at, aim, up: [0, 1, 0], wide, on: him }
+  return { at, aim, up: [0, 1, 0], wide, on: him, talk: 40 }
 }
 
 /** How far the ground and the sea are below a point; below 0 it is in one of them. */
@@ -221,8 +262,8 @@ const GRASS = 0.6
 function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crowns: readonly Crown[]): number {
   const { kind } = p
   const every = kind === 'wide' || b - a > 260 ? SIGHTS * 3 : SIGHTS * 2
-  let [n, hid, run, worst, low, off, lit] = [0, 0, 0, 0, Infinity, 0, 0]
-  let last: V3 | null = null
+  let [n, hid, run, worst, low, off, lit, swings] = [0, 0, 0, 0, Infinity, 0, 0, 0]
+  let last: V3 | null = null, was: V3 | null = null
   for (let t = a; ; t = Math.min(b - 1, t + every)) {
     const e = eyeIn(k, p, t, 1.78), see = k.see[Math.min(k.see.length - 1, Math.round(t / SIGHTS))]!
     const head = at3(k.head, t), him = at3(k.him, t)
@@ -241,16 +282,29 @@ function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crow
     worst = Math.max(worst, run)
     if (!free) hid++
     // Where he is in the picture, from its middle (0) to its edge (1).
-    const z = unit(sub(e.aim, e.at)), x = unit(cross(z, e.up)), y = cross(x, z), d = sub(kind === 'cheese' ? mix3(target, him, 0.3) : him, e.at)
-    const deep = dot(d, z), tan = Math.tan(e.wide / 2)
-    if (deep < 1.2) return -1
-    const [u, v] = [Math.abs(dot(d, x) / deep / tan / 1.78), Math.abs(dot(d, y) / deep / tan)]
+    const [u, v] = placed(e, kind === 'cheese' ? target : him)
     if (u > 0.82 || v > 0.86) return -1
     off += Math.max(0, u - 0.45) + Math.max(0, v - 0.45)
+    const way = unit(sub(e.aim, e.at))
+    // A picture of the island that swings round is one in which nobody finds him.
+    if (kind === 'wide' && was) swings = Math.max(swings, Math.acos(Math.min(1, dot(was, way))) / every)
+    was = way
     lit += dot(flat(sub(e.at, him)), sun)
     if (t >= b - 1) break
   }
-  if (worst > (kind === 'own' ? 1e9 : 14) || hid / n > (kind === 'own' ? 1 : 0.14)) return -1
+  if (kind !== 'own' && kind !== 'cheese') {
+    // All of him, and not only when one looks now and then: something throws him right round in a third of a second.
+    let out = 0
+    for (let t = a; t < b; t += 3) {
+      const e = eyeIn(k, p, t, 1.78), [[u, v], [q, r], [, c]] = [placed(e, at3(k.top, t)), placed(e, at3(k.foot, t)), placed(e, at3(k.him, t))]
+      if (c > 0.95) return -1
+      if (Math.max(u, v, q, r) > 1) out++
+    }
+    off += (out / Math.ceil((b - a) / 3)) * n
+  }
+  if (kind !== 'own' && hid / n > 0.5) return -1
+  // Something goes past, or he is behind it a while: rather that than no picture of him at all.
+  const hides = kind !== 'own' && (worst > 14 || hid / n > 0.14) ? 0.6 : 0
   // Nothing large right before a camera that stands far off.
   if (kind === 'wide') {
     const e = eyeIn(k, p, (a + b) / 2, 1.78), z = sub(e.aim, e.at)
@@ -261,12 +315,28 @@ function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crow
       if (hit && len(sub(hit.at, e.at)) < 13) return -1
     }
   }
-  return p.base - (hid / n) * 1.5 - (off / n) * 1.2 + (lit / n) * (kind === 'face' || kind === 'round' ? 0.16 : 0.08) - (low < GRASS + 0.3 ? 0.05 : 0)
+  return p.base - hides - (hid / n) * 1.5 - (off / n) * 1.2 + (lit / n) * (kind === 'face' || kind === 'round' ? 0.16 : 0.08) - (low < GRASS + 0.3 ? 0.05 : 0) - Math.max(0, swings - 0.004) * 60
+}
+/** Where a point is in a picture, to its side and up or down: from its middle, 0, to its edge, 1. Behind one's back it is far out. */
+function placed(e: Eye, p: V3): [number, number] {
+  const z = unit(sub(e.aim, e.at)), x = unit(cross(z, e.up)), y = cross(x, z), d = sub(p, e.at), deep = dot(d, z), tan = Math.tan(e.wide / 2)
+  return deep < 1.2 ? [9, 9] : [Math.abs(dot(d, x) / deep / tan / 1.78), Math.abs(dot(d, y) / deep / tan)]
 }
 
-let room4 = new Sink()
+/** In so many moments of a shot one looks at the picture, and at most at so many pictures. */
+const MOMENTS = 7, MOST = 70
+let rooms: Sink[] = [], still: Map<string, Chunk> | null = null
 /** What was looked at is let go of: it is some megabytes. */
-export const letGo = (): void => void (room4 = new Sink())
+export const letGo = (): void => void ((rooms = []), (still = null))
+/** What of him, or of his cheese alone, has to be seen. */
+function slabOf(k: Track, t: number, cheese: boolean): Slab {
+  if (cheese) {
+    const o = at3(k.thing, t)
+    return { foot: add(o, [0, 1, 0], -0.7), top: add(o, [0, 1, 0], 0.7), half: 0.9, under: 0 }
+  }
+  const i = Math.min(k.fell.length - 1, Math.round(t))
+  return { foot: at3(k.foot, t), top: at3(k.top, t), half: k.tape.game && k.tape.game.ride !== 'wheel' && !k.fell[i] ? 1.6 : 0.7, under: k.fell[i] ? 0 : 1.9 }
+}
 /**
  * The best of these kinds between two ticks: how much each is wished for, and what came before it. Another `taste` is another choice. It yields as it goes.
  */
@@ -288,31 +358,31 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
     }
   }
   all.sort((x, y) => y.score - x.score)
-  // The best few are looked at once more, with everybody who stands about there.
-  const eyes = all.slice(0, 14)
-  const hid = eyes.map(() => 0)
-  let looks = 0
-  for (let t = Math.ceil(a / STANDS) * STANDS; t < b || !looks; t += b - a > 200 ? STANDS * 2 : STANDS) {
-    const s = k.stands[Math.min(k.stands.length - 1, Math.round(t / STANDS))]!
-    const sink = cast(w, s, k.own[Math.min(k.own.length - 1, t)]!, room4)
-    yield
-    looks++
-    for (const [i, { p }] of eyes.entries()) {
-      const at = p.at(t), him = at3(p.kind === 'cheese' ? k.thing : k.him, t), head = at3(p.kind === 'cheese' ? k.thing : k.head, t)
-      if ((between(sink, at, him) || still(w, at, him)) && (between(sink, at, head) || still(w, at, head))) hid[i]!++
-    }
-    yield
-  }
-  // A cone one can walk through is no wall either, but a camera that stands in it sees nothing else.
-  for (const [i, { p }] of eyes.entries()) {
-    const at = p.at(a), him = at3(k.him, a), end = at3(k.him, b - 1)
-    for (const s of hangs(w, at)) if (between(s, at, him) || between(s, at, end) || between(s, at, mix3(him, end, 0.5))) {
-      hid[i]! += looks
-      break
-    }
-  }
+  // The best are looked at once more, as pictures, with all that stands, drives and lies about there: until none that is left can be better than the best so far.
+  still ??= new Map()
+  const about = stands(w, at3(k.soft, (a + b) / 2), 40 + len(sub(at3(k.soft, b - 1), at3(k.soft, a))) / 2, still)
   yield
-  const best = eyes.map((e, i) => ({ ...e, score: e.score - (hid[i]! / looks) * 1.6 })).sort((x, y) => y.score - x.score)[0]!
+  const moments: { at: number; all: Chunk[] }[] = [], step = Math.max(STANDS, Math.ceil((b - a) / MOMENTS / STANDS) * STANDS)
+  for (let t = Math.ceil(a / STANDS) * STANDS; t < b || !moments.length; t += step) {
+    const at = Math.min(t, b - 1), s = k.stands[Math.min(k.stands.length - 1, Math.round(at / STANDS))]!
+    moments.push({ at, all: [...about, ...moves(w, k.tape.game, s, k.own[Math.min(k.own.length - 1, at)]!, (rooms[moments.length] ??= new Sink()))] })
+    yield
+  }
+  let best = { p: all[0]!.p, score: -Infinity }
+  for (const [i, { p, score }] of all.slice(0, MOST).entries()) {
+    if (score <= best.score) break
+    // What stands right before the lens of a picture of the island is all one sees of it.
+    const [free, much] = p.kind === 'wide' ? [0.02, 4] : [0.05, 2]
+    let [bad, worst] = [0, 0]
+    for (const { at, all } of moments) {
+      const { hid, near, full } = seen(eyeIn(k, p, at, 1.78), all, slabOf(k, at, p.kind === 'cheese'))
+      bad += (hid * 1.6 + Math.max(0, near - free) * much + Math.max(0, full - 0.3) * 0.7) / moments.length
+      worst = Math.max(worst, hid)
+      if (score - bad <= best.score) break
+    }
+    if (score - bad - worst * 0.5 > best.score) best = { p, score: score - bad - worst * 0.5 }
+    if (i % 2) yield
+  }
   const { p, score } = best
   return { kind: p.kind, a, b, side: p.side, score, eye: (t, shape) => eyeIn(k, p, clamp(t, 0, k.speed.length - 1), shape) }
 }

@@ -1,3 +1,7 @@
+import { WORLD, type Frame } from '../../deadwatch/ending/mesh'
+import { local } from '../../roll/head'
+import { ground } from '../hero/frame'
+import { frameOf } from '../ride/cars'
 import { towerHigh } from '../ride/hats'
 import { eyeOf } from '../ride/eye'
 import { sightOf, type Sight } from '../ride/sight'
@@ -16,6 +20,9 @@ export interface Track {
   him: Float64Array
   head: Float64Array
   thing: Float64Array
+  /** The top of all he has on his head, and his soles or what he rides: between them he has to be in the picture. */
+  top: Float64Array
+  foot: Float64Array
   /** The same, evened out: a camera that goes along with him goes along with these. */
   soft: Float64Array
   /** Which way he goes, level, evened out: x and z. */
@@ -40,7 +47,7 @@ export interface Track {
   /** All of it went as it had gone. */
   true: boolean
 }
-export const SIGHTS = 5, STANDS = 40
+export const SIGHTS = 5, STANDS = 20
 /** How high a picture has to be for each of his cars: they are longer than they are high. */
 const CARS: Readonly<Record<CarModel, number>> = { wagon: 7.4, card: 5.2, racer: 4.6, stunt: 5.4, family: 6.6 }
 
@@ -50,6 +57,14 @@ export const at3 = (a: Float64Array, i: number): V3 => {
   if (n < 1) return [a[0]!, a[1]!, a[2]!]
   const j = k * 3
   return [a[j]! + (a[j + 3]! - a[j]!) * u, a[j + 1]! + (a[j + 4]! - a[j + 1]!) * u, a[j + 2]! + (a[j + 5]! - a[j + 2]!) * u]
+}
+
+/** Where he is from his soles up, as hero/ draws him: a flamingo's neck throws him right round his cheese, and a ball of paper takes him with it. */
+function stood({ ride, fall }: State): (h: number) => V3 {
+  const f: Frame = fall ? { ...WORLD, o: fall.him.at } : ride.kind === 'car' ? frameOf(ride) : ground(ride.at, ride.yaw, ride.up)
+  if (fall || ride.kind === 'car') return (h) => [f.o[0] + f.y[0] * h, f.o[1] + f.y[1] * h, f.o[2] + f.y[2] * h]
+  const hub = local(f, [0, ride.radius, 0], 0, ride.lean)
+  return (h) => [0, 1, 2].map((k) => hub.o[k]! + hub.y[k]! * (h - ride.radius)) as unknown as V3
 }
 
 /** Evened out over so many ticks to each side, but never over a jump. */
@@ -78,19 +93,20 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
   const r = replay(tape, from)
   const first = structuredClone(r.s)
   const him = new Float64Array(n * 3), head = new Float64Array(n * 3), thing = new Float64Array(n * 3), feet = new Float64Array(n * 3)
+  const top = new Float64Array(n * 3), foot = new Float64Array(n * 3)
   const high = new Float32Array(n), speed = new Float32Array(n), fell = new Uint8Array(n)
   const see: Sight[] = [], stands: State[] = [], own: Eye[] = [], jumps: number[] = [], moments: Moment[] = []
   const face = new Float64Array(n * 2)
   for (let i = 0; i < n; i++) {
     const { s } = r
     const { ride, fall } = s
-    const [x, y, z] = ride.at
     const tall = ride.kind === 'wheel' ? 3.3 + towerHigh(s) : CARS[ride.model]
-    const up: V3 = ride.kind === 'wheel' && s.rail ? ride.up : [0, 1, 0]
-    const on = (h: number): V3 => (fall ? [fall.him.at[0], fall.him.at[1] + h, fall.him.at[2]] : [x + up[0] * h, y + up[1] * h, z + up[2] * h])
+    const on = stood(s)
     him.set(fall ? on(0) : on(Math.min(tall / 2, 2.4) + 0.1), i * 3)
     head.set(fall ? on(0.35) : on(ride.kind === 'wheel' ? 2.75 : 2.5), i * 3)
     thing.set(fall ? fall.thing.at : on(1), i * 3)
+    top.set(on(fall ? 0.9 : tall), i * 3)
+    foot.set(on(fall ? -0.6 : 0), i * 3)
     feet.set(ride.at, i * 3)
     high[i] = fall ? 1.6 : tall
     speed[i] = fall ? Math.hypot(...fall.him.v) : Math.hypot(ride.v, ride.vy)
@@ -116,5 +132,5 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     way[i * 2] = (l ? dx / l : 0) * u + face[i * 2]! * (1 - u)
     way[i * 2 + 1] = (l ? dz / l : 0) * u + face[i * 2 + 1]! * (1 - u)
   }
-  return { tape, from, to, him: even(him, 2, 3, jumps, 2), head, thing, soft, way: even(way, 22, 2, jumps), high, speed, fell, see, stands, own, jumps, moments, first, last: r.s, true: r.true }
+  return { tape, from, to, him: even(him, 2, 3, jumps, 2), head, thing: even(thing, 4, 3, jumps), top, foot, soft, way: even(way, 22, 2, jumps), high, speed, fell, see, stands, own, jumps, moments, first, last: r.s, true: r.true }
 }

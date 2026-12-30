@@ -1,17 +1,17 @@
 // ?game=streamer&only=world-film: ten things that happen on the island, and the film that is made of each.
-//   &clip=fall (scenes.ts)  &cut=0 which cut  &play=bigCheese  &strip=1 twenty-four pictures of it on a sheet, in place of the film  &upright=1 for a phone  &n=24
+//   &clip=fall (scenes.ts), or `bot` whatever the game's own hands do  &cut=0 which cut  &play=bigCheese  &hats=box,party  &strip=1 twenty-four pictures of it on a sheet, in place of the film  &upright=1 for a phone  &n=24
 // From a script: film.strip('fall', 0) , film.big('fall', 0, 0.5) one picture in full size, film.times() what it costs.
 import { useEffect, useRef, useState } from 'react'
 import { GAMES } from '../games'
 import { buildNow } from '../land/build'
 import { painter as paint } from '../draw'
 import { create, step } from '../ride'
-import type { Game, World } from '../types'
+import type { Game, State, World } from '../types'
 import { cutFilm, type Film as Cut } from './cut'
 import { forget, remember, tape, type Tape } from './memory'
 import { make } from './make'
 import { reel } from './reel'
-import { SCENES, spotOf } from './scenes'
+import { SCENES, spotOf, type Scene } from './scenes'
 
 const query = new URLSearchParams(location.search)
 const upright = query.get('upright') === '1'
@@ -25,9 +25,9 @@ async function island(): Promise<{ w: World; game: Game }> {
 /** He plays it, at once. */
 async function played(id: string): Promise<Tape> {
   const { w, game } = await island()
-  const scene = SCENES.find((x) => x.id === id) ?? SCENES[0]!
+  const scene: Scene = SCENES.find((x) => x.id === id) ?? { id, at: 'start', long: Number(query.get('long') ?? 30), keys: () => (s: State) => game.bot(s.game, s, w) }
   forget()
-  const s = create(w, { ride: game.ride, seed: 3, at: spotOf(w, scene), found: scene.hats })
+  const s = create(w, { ride: game.ride, seed: 3, at: spotOf(w, scene), found: query.get('hats')?.split(',') ?? scene.hats })
   s.game = game.begin(s, w, 0)
   const keys = scene.keys()
   for (let i = 0; i < scene.long * 60; i++) {

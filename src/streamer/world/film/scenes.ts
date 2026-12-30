@@ -51,7 +51,7 @@ export const SCENES: readonly Scene[] = [
   // He stands on the place that is free on the grid, and the ducks come.
   { id: 'ducks', at: [161.56, 116.51, 67.9], hats: ['light'], long: 24, keys: along('rally.lap', (s) => ((s.cast['rally.ducks'] as { race: { is: string } } | undefined)?.race.is === 'on' ? null : {})) },
   // Off the edge of the plate, into the sea.
-  { id: 'splash', at: [-14, 256, -90], hats: ['top'], long: 12, keys: () => () => W },
+  { id: 'splash', at: [-14, 256, -90], hats: ['top'], long: 15, keys: () => () => W },
   { id: 'beetle', at: 'heap.foot', long: 30, keys: along('heap.wide') },
   { id: 'thunk', at: 'ring.gate-rally', hats: ['viking'], long: 12, keys: along('ring', (s, w, i, k) => (thunk(s, 300) ? { ...follow(s, w.ways.ring!, k).input, jump: true } : null)) },
   { id: 'nothing', at: 'ring.bell', long: 14, keys: along('ring') },

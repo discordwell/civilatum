@@ -64,7 +64,7 @@ export function reel(film: Film): Reel {
       const s = to(n)
       const end = n - ticks.length
       const own = (before || end >= 0) && { ...s }
-      if (own) wears(s, end >= 0 ? cardState(film.card, own, end) : part ? { ...between(before!, own, part), tick: before!.tick + part } : before!)
+      if (own) wears(s, end >= 0 ? cardState(film.card, own, end, width / height) : part ? { ...between(before!, own, part), tick: before!.tick + part } : before!)
       try {
         const shown: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), ...look, face: null, inset: null }
         // The letters are pale and stand far off: no haze before them, and more of the sky's own colour behind them.
@@ -74,7 +74,7 @@ export function reel(film: Film): Reel {
         }
         const hero = live(sink, w, s, lens(eye, width, height), (sk, st, shot) => {
           game?.draw?.(st.game, sk, st, w, shot)
-          if (end >= 0) drawCard(film.card, sk, st, end)
+          if (end >= 0) drawCard(film.card, sk, st, end, width / height)
           more?.(sk, st, shot)
         }, game?.hero && ((sk, st, shot) => game.hero!(st.game, sk, st, w, shot)), shown.style)
         return painter.draw(w, s, eye, sink, hero, shown)

@@ -4,8 +4,10 @@
 //   remember(w, game, s, keys)   after every tick, with the keys as the hands gave them (before Game.input). `game` null: the island without rules. It costs 0.005 ms.
 //   touched()                    after Game.key, or whatever else of yours has written into the state. (Forgotten, up to five seconds after it cannot be told.)
 //   <Ribbon press={...} />       says "clip that?" for four seconds after something rare, at most once in three minutes, and is nothing else the rest of the time. Put it where it belongs.
-//   worth()                      the same for whoever draws a ribbon of his own: null, or { words, what }. Ask a few times a second.
-//   open()                       key C, the ribbon, the button in the pause, a button of the gamepad: what he remembers, or null while that is less than a second and a half.
+//                                It also says why, when open() had nothing to give.
+//   worth()                      the same for whoever draws a ribbon of his own: null, or { words, what }, without `what` for a no. Ask a few times a second.
+//   open()                       key C, the ribbon, the button in the pause, a button of the gamepad: what he remembers, or null while that is less than a second and a half (the ribbon says so).
+//                                In the climb and at a machine, which have pictures of their own, it is what was before them.
 //                                Hand it to <Film tape={...} close={...} sound={...} />, over everything, position: fixed. While it is there do not step your run and do not
 //                                listen to it; the picture of a WorldView on the same world is borrowed meanwhile (view.tsx `borrow`), and is back when it closes.
 //   forget()                     somebody else plays now, or nobody.
@@ -14,6 +16,7 @@
 import { lazy } from 'react'
 import type { Out } from '../../../ui/audio/synth'
 import { tape, type Tape } from './memory'
+import { refuse } from './worth'
 
 export { forget, remember, touched } from './memory'
 export { worth, type Worth } from './worth'
@@ -24,7 +27,9 @@ export type { Tape } from './memory'
 const LEAST = 90
 export function open(): Tape | null {
   const t = tape()
-  return t && t.to - t.from >= LEAST ? t : null
+  if (t && t.to - t.from >= LEAST) return t
+  refuse()
+  return null
 }
 
 export interface FilmProps {

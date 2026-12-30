@@ -13,7 +13,7 @@ import { replay } from './replay'
 // throws dice of his own, breaks that, and sees nothing of it where he works.
 const w = buildNow(bigCheese.map)
 describe('what he remembers', () => {
-  it('of the climb nothing can be told: the film is about what was before it', () => {
+  it('of the climb nothing can be told: the film is about what was before it, for as long as he climbs', () => {
     const s = create(w, { ride: 'wheel', seed: 4, at: w.spots['ring.bell'] })
     const game = (s.game = bigCheese.begin(s, w, 0)) as Rules
     const play = (ticks: number): void => {
@@ -32,9 +32,10 @@ describe('what he remembers', () => {
     expect(x.value.track.true).toBe(true)
     expect(x.value.track.to).toBeLessThanOrEqual(501)
     expect(x.value.track.to - x.value.track.from).toBeGreaterThan(240)
-    // Longer in there than he remembers.
+    // However long he is in there: it is still what was before it.
     play(2600)
-    expect(tape()).toBe(null)
+    expect(tape()?.to).toBe(x.value.tape.to)
+    expect(tape()?.old).toBe(true)
   }, 30_000)
 
   it('is told again tick for tick, over a fall, a pause and a bug that is reported', () => {

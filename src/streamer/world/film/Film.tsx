@@ -160,6 +160,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     <div className="film-stage" ref={stage}>
       {!film && !broken && <p className="film-wait" role="status">cutting</p>}
       {broken && <p className="film-wait" role="status">The film tore.</p>}
+      {film && !broken && tape.old && <p className="film-hint" role="status">no cameras in there. this was before.</p>}
     </div>
     <div className="film-bar">
       <Do act={acts.save} main hint="Enter" off={!film || broken || u !== null} fill={u}>{says}</Do>

@@ -1,7 +1,7 @@
 import { clamp, dice, smooth } from '../../deadwatch/ending/mesh'
 import type { Eye } from '../types'
 import { greats, type Great, type What } from './best'
-import { AIR, SHOWN, type Tape } from './memory'
+import { AIR, type Tape } from './memory'
 import { cardEye, carded, type Card } from './card'
 import { choose, letGo, type Kind, type Shot } from './shots'
 import { tracked, type Track } from './track'
@@ -33,7 +33,8 @@ export interface Film {
   eye(n: number, shape: number): Eye
 }
 
-interface Slot { a: number; b: number; wants: readonly (readonly [Kind, number])[] }
+/** `brief`: it is meant to be as short as it is, for it is slow, or the joke. */
+interface Slot { a: number; b: number; wants: readonly (readonly [Kind, number])[]; brief?: true }
 const s = (sec: number): number => Math.round(sec * 60)
 
 /** How much there has to be before it and after it. */
@@ -48,12 +49,13 @@ function slots(g: Great, a: number, b: number): Slot[] {
   const hold: Slot['wants'] = [['wide', 1.25], ['cheese', 1]]
   switch (g.what) {
     case 'fall': {
-      const deep = to - from > 110
+      const down = to - from > 110 ? from + Math.min(s(3), (to - from) * 0.6) : to - 20
       return [
-        { a, b: from - s(0.7), wants: go },
-        { a: from - s(0.7), b: from + s(0.42), wants: [['face', 1.25], ['beside', 0.9], ['stand', 0.8]] },
-        { a: from + s(0.42), b: deep ? from + Math.min(s(3), (to - from) * 0.6) : to - 20, wants: [['below', 1.2], ['arc', 1], ['wide', 0.9]] },
-        { a: deep ? from + Math.min(s(3), (to - from) * 0.6) : to - 20, b, wants: hold },
+        { a, b: from + 3, wants: go },
+        // He hangs there and knows it.
+        { a: from + 3, b: from + 28, wants: [['look', 1.4], ['face', 0.8]], brief: true },
+        { a: from + 28, b: down, wants: [['below', 1.2], ['arc', 1], ['wide', 0.9]] },
+        { a: down, b, wants: hold },
       ]
     }
     case 'tip':
@@ -66,7 +68,8 @@ function slots(g: Great, a: number, b: number): Slot[] {
       return [
         { a, b: from - s(0.9), wants: go },
         { a: from - s(0.9), b: at + s(0.9), wants: [['stand', 1.1], ['arc', 1.1], ['below', 0.9], ['beside', 0.9]] },
-        { a: at + s(0.9), b, wants: [['wide', 1.3]] },
+        // It floats, and he does not.
+        { a: at + s(0.9), b, wants: [['cheese', 1.4], ['wide', 0.9]] },
       ]
     case 'jump':
       return [
@@ -76,12 +79,14 @@ function slots(g: Great, a: number, b: number): Slot[] {
       ]
     case 'cannon': {
       // Up there as long as it lasts, and down here in time to see him come.
-      const down = Math.max(s(1), Math.min(s(2.6), to - at - s(1.4)))
+      const down = Math.max(s(1), Math.min(s(2.6), to - at - s(1.4))), up = Math.max(from + s(1.2), at - s(0.7))
       return [
         // Loaded, a second of nothing, and off: that second is the joke, and one sees it from outside.
         { a, b: from - s(0.95), wants: [['stand', 1.1], ['face', 1], ['beside', 0.8]] },
-        { a: from - s(0.95), b: Math.max(from + s(1.2), at - s(0.7)), wants: [['wide', 1.3], ['arc', 1]] },
-        { a: Math.max(from + s(1.2), at - s(0.7)), b: at + down, wants: [['face', 1.2], ['round', 1.1], ['beside', 1]] },
+        { a: from - s(0.95), b: from + 1, wants: [['wide', 1.3], ['arc', 1]] },
+        // From one end of the barrel to the other he goes in no time. The cheese first, then he, for a moment, in the mouth of it; and after it.
+        { a: from + 1, b: up, wants: [['pair', 1.35], ['chase', 1], ['arc', 0.9]] },
+        { a: up, b: at + down, wants: [['face', 1.2], ['round', 1.1], ['beside', 1]] },
         { a: at + down, b, wants: [['below', 1.15], ['stand', 1], ['wide', 1]] },
       ]
     }
@@ -98,6 +103,13 @@ function slots(g: Great, a: number, b: number): Slot[] {
         { a: at + s(1.5), b, wants: [['wide', 1.1], ['beside', 1], ['chase', 0.8]] },
       ]
     case 'thing':
+      // Rolled over, and as flat as paper on the road until he pops up again: one stays with him.
+      if (g.name === 'flat') return [
+        { a, b: from - s(0.2), wants: go },
+        { a: from - s(0.2), b: at + s(1.05), wants: [['stand', 1.1], ['arc', 1], ['beside', 1]] },
+        { a: at + s(1.05), b: to - s(0.6), wants: [['over', 1.4], ['face', 0.8]] },
+        { a: to - s(0.6), b, wants: [['face', 1.1], ['beside', 1], ['wide', 0.9]] },
+      ]
       return [
         { a, b: from - s(0.4), wants: go },
         { a: from - s(0.4), b: at + s(1.2), wants: [['stand', 1.1], ['arc', 0.95], ['beside', 0.95], ['face', 0.9]] },
@@ -125,7 +137,7 @@ function tidied(list: Slot[], a: number, b: number, jumps: readonly number[]): S
   })
   for (let i = 0; i < out.length; i++) {
     const x = out[i]!
-    if (x.b - x.a >= LEAST || out.length === 1 || jumps.includes(x.a) || (jumps.includes(x.b) && !i)) continue
+    if (x.b - x.a >= LEAST || x.brief || out.length === 1 || jumps.includes(x.a) || (jumps.includes(x.b) && !i)) continue
     if (i) out[i - 1]!.b = x.b
     else out[1]!.a = x.a
     out.splice(i--, 1)
@@ -144,12 +156,8 @@ function pick(tape: Tape, skip: number): { great: Great; all: Great[] } {
   const best = [...all].sort((x, y) => how(y) - how(x))
   const great = best[skip % Math.max(1, Math.min(best.length, 3))]
   if (great && great.worth > 1.9) return { great, all }
-  // Nothing much: the last ten seconds of it that one can see, for he looks good in them.
-  let to = tape.to
-  while (to > tape.from && !tape.at(to)[SHOWN]) to--
-  let from = to
-  while (from > tape.from && from > to - s(5) && tape.at(from - 1)[SHOWN]) from--
-  const at = from
+  // Nothing much: the last ten seconds, for he looks good in them.
+  const at = Math.max(tape.from, tape.to - s(5))
   return { great: { what: 'ride', at, from: at, to: at, worth: 0.5 }, all }
 }
 
@@ -163,10 +171,6 @@ export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {
   if (b - a < s(8)) a = Math.max(tape.from, b - s(8))
   if (b - a < s(8)) b = Math.min(tape.to, a + s(8))
   if (b - a > s(15)) b = a + s(15)
-  // Only what one has seen of the island: not into the climb, nor through a machine.
-  const on = (t: number): boolean => !!tape.at(t)[SHOWN]
-  for (let t = great.at; t > a; t--) if (!on(t - 1)) a = t
-  for (let t = great.at; t < b; t++) if (!on(t + 1)) b = t
   // It ends with him on the ground, if that is near.
   for (let t = b; t > Math.max(great.to + s(0.5), b - s(1)); t--) if (!tape.at(t)[AIR]) {
     b = t
@@ -185,11 +189,11 @@ export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {
   const list = slots(great, a, b).map((x) => (n % 2 ? { ...x, wants: x.wants.map(([kind, wish], i) => [kind, i ? wish : wish - 0.5] as const) } : x))
   for (const x of tidied(list, a, b, jumps)) shots.push(yield* choose(track, tape.w, x.wants, x.a - a, x.b - a, great.at - a, shots, taste))
   letGo()
-  return timed({ tape: own, track, great, all: all.filter((g) => g.at >= a && g.at <= b), shots }, a, b)
+  return yield* timed({ tape: own, track, great, all: all.filter((g) => g.at >= a && g.at <= b), shots }, a, b)
 }
 
 /** From ticks to pictures: slow at the best instant, and at its end it comes to rest. */
-function timed(f: Pick<Film, 'tape' | 'track' | 'great' | 'all' | 'shots'>, a: number, b: number): Film {
+function* timed(f: Pick<Film, 'tape' | 'track' | 'great' | 'all' | 'shots'>, a: number, b: number): Generator<void, Film, void> {
   const { great, shots } = f
   const ticks: number[] = []
   // So many ticks fit into LONG seconds of film, a little more of them after it than before.
@@ -213,7 +217,7 @@ function timed(f: Pick<Film, 'tape' | 'track' | 'great' | 'all' | 'shots'>, a: n
     return shots[i]!
   }
   const all = Float64Array.from(ticks)
-  const card = carded(f.tape.w, f.tape.game, f.track.last, great)
+  const card = yield* carded(f.tape.w, f.tape.game, f.track.last, great)
   return {
     ...f, card, ticks: all, cuts, length: all.length + Math.round(CARD * FPS), shotAt,
     eye(n, shape) {

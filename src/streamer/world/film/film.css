@@ -24,7 +24,8 @@
 .film .film-do:not(:disabled):active { translate: 0 3px }
 .film .film-do:focus-visible { outline: 3px solid #4db4ff; outline-offset: 3px }
 .film .film-do:disabled { cursor: default }
-.film .film-do:disabled:not([data-main='true']) { opacity: 0.5 }
+/* What fills up while it is being made is not waiting for anybody. */
+.film .film-do:disabled:not(:has(> i)) { opacity: 0.5 }
 @media (pointer: coarse) { .film .film-do kbd { display: none } }
 /* A phone upright: the first is as wide as all of it, the others share a row. */
 @container (max-width: 520px) {
@@ -65,4 +66,10 @@
   .film .film-do { min-height: 2.3em; justify-content: center }
   .film-photo .film-stage { width: min(100cqw - 14em, 100cqh * var(--w) / var(--h)) }
   .film-faces { flex-direction: column; max-height: 100%; overflow: auto; order: -1 }
+}
+@media (max-height: 460px) and (max-width: 560px) and (orientation: landscape) {
+  .film { font-size: 12px }
+  .film .film-do { padding: 0.3em 0.6em }
+  .film .film-do kbd { display: none }
+  .film-stage { width: min(100cqw - 9em, 100cqh * var(--w) / var(--h)) }
 }
