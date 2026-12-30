@@ -1,5 +1,6 @@
 import { box, hex, turned, WORLD, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { lathe, white } from '../../../roll/props/kit'
+import { lives } from '../../cast/craft/alive'
 import { toEye } from '../../isle/bubble'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Prop, type Shot, type Site, type State } from '../../types'
@@ -96,7 +97,7 @@ export function west(site: Site): void {
       })
     },
     draw(me, sink, s, shot) {
-      for (const p of me.all) drawPeg(sink, p, shot)
+      me.all.forEach((p, i) => drawPeg(sink, p, shot, { live: lives(s, me, i) }))
       // The nearest three say who they are, one over the other: the one furthest from the eye on top.
       const far = (p: One, o: V3 = s.ride.at): number => Math.hypot(p.at[0] - o[0], p.at[2] - o[2])
       me.all.filter((p) => !p.down && far(p) < 12).sort((p, q) => far(p) - far(q)).slice(0, 3).sort((p, q) => far(p, shot.at) - far(q, shot.at))
