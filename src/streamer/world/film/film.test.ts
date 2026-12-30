@@ -4,7 +4,7 @@ import { buildNow } from '../land/build'
 import { climbFrom } from '../places/heap/gate'
 import { create, step } from '../ride/engine'
 import type { Rules } from '../games/bigCheese/rules'
-import type { Input } from '../types'
+import type { Actor, Input, State } from '../types'
 import { lens } from '../land/lens'
 import { hero } from '../hero'
 import { Sink } from '../../deadwatch/ending/mesh'
@@ -13,7 +13,7 @@ import { cutFilm, type Film } from './cut'
 import { forget, remember, tape, touched } from './memory'
 import { replay } from './replay'
 import { SCENES, spotOf } from './scenes'
-import { at3 } from './track'
+import { at3, STANDS } from './track'
 
 // The film tells the run again from a copy and the keys. Whoever keeps something of the rules outside of the State (in a module, in a closure of an actor), or
 // throws dice of his own, breaks that, and sees nothing of it where he works.
@@ -112,6 +112,21 @@ describe('what one sees of him', () => {
       if (!p || p.x < 0 || p.x > 1600 || p.y < 0 || p.y > 900) out.push(t)
     }
     expect(out).toEqual([])
+  }, 60_000)
+
+  // The film looks at copies of the run: to find where a camera can stand, and in slow motion. The beetle, the paper and the arrow knew their world by the State itself and were in none
+  // of them, so the ball that had just rolled over him stood right before the lens.
+  it('whoever moves is drawn from a copy as from the run itself', () => {
+    const { track, tape: { w: at, to }, shots } = filmed('beetle'), r = replay(tape()!, track.from), sink = new Sink()
+    expect(to).toBeGreaterThan(track.to - 1)
+    const lacks = new Set<string>()
+    for (const [i, copy] of track.stands.entries()) {
+      while (r.s.tick < track.from + i * STANDS && r.next());
+      const shot = lens(shots[0]!.eye(0, 16 / 9), 1600, 900)
+      const drawn = (a: Actor, s: State): number => (sink.clear(), a.draw(s.cast[a.id], sink, s, shot, at), sink.n)
+      for (const a of at.actors) if (r.s.cast[a.id] !== undefined && drawn(a, r.s) !== drawn(a, copy)) lacks.add(a.id)
+    }
+    expect([...lacks]).toEqual([])
   }, 60_000)
 
   it('nobody in a car has done it on a cheese', () => {

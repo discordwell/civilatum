@@ -76,13 +76,13 @@ export function greenThing(site: Site, x: number, z: number): void {
     top ??= w.spots['heap.top']?.at ?? null
     stepped(me, s, w)
   }
-  actor.draw = (me, sink, s, shot) => {
+  actor.draw = (me, sink, s, shot, w) => {
     // Brought to the gate it goes on by itself, and sits up there beside the button for good.
     if (me.does === 'there' && top && s.tick - me.since > 70) {
       const f = turned([top[0] - 2.1, top[1] + 0.12, top[2] - 2], 0.25)
       return cube(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40))
     }
-    if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot)
+    if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot, w)
     const o = own(me)
     const u = clamp((s.tick - o.left) / Math.max(1, o.long))
     // Drawn out as it leaves, flat as it lands, and a shiver when somebody is near.

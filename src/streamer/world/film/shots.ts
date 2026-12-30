@@ -108,10 +108,11 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       }
       break
     case 'chase':
-      for (const [far, off, up] of [[7, 0.3, -0.7], [8.5, 0.55, 0.3], [9.5, 0.15, 2.2]] as const) {
+      // The last two are close behind him, for where somebody drives after him: in a tunnel there is no other place.
+      for (const [far, off, up] of [[7, 0.3, -0.7], [8.5, 0.55, 0.3], [9.5, 0.15, 2.2], [4.6, 0.25, 0.9], [3.6, 0.5, 1.5]] as const) {
         const d = far * big
         yield {
-          kind, side, base: 0.9,
+          kind, side, base: far < 5 ? 0.78 : 0.9,
           at: (t) => by(s(t), wayAt(k, t), -Math.cos(off) * d, side * Math.sin(off) * d, up),
           aim: (t) => add(add(live(t), wayAt(k, t), 3.2), [0, 1, 0], up > 1 ? -0.2 : 0.7), wide: () => angle(tall, d, 0.42),
         }
@@ -336,7 +337,7 @@ function placed(e: Eye, p: V3): [number, number] {
   return deep < 1.2 ? [9, 9] : [Math.abs(dot(d, x) / deep / tan / 1.78), Math.abs(dot(d, y) / deep / tan)]
 }
 
-/** In so many moments of a shot one looks at the picture, and at most at so many pictures. */
+/** In so many moments after its first one looks at the picture of a shot, and at most at so many pictures. */
 const MOMENTS = 7, MOST = 70
 let rooms: Sink[] = [], still: Map<string, Chunk> | null = null
 /** What was looked at is let go of: it is some megabytes. */
@@ -375,10 +376,11 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
   still ??= new Map()
   const about = stands(w, at3(k.soft, (a + b) / 2), 40 + len(sub(at3(k.soft, b - 1), at3(k.soft, a))) / 2, still)
   yield
-  const moments: { at: number; all: Chunk[] }[] = [], step = Math.max(STANDS, Math.ceil((b - a) / MOMENTS / STANDS) * STANDS)
-  for (let t = Math.ceil(a / STANDS) * STANDS; t < b + STANDS / 2 || !moments.length; t += step) {
-    const at = Math.min(t, b - 1), s = k.stands[Math.min(k.stands.length - 1, Math.round(at / STANDS))]!
-    moments.push({ at, all: [...about, ...moves(w, k.tape.game, s, k.own[Math.min(k.own.length - 1, at)]!, (rooms[moments.length] ??= new Sink()))] })
+  // Its first and its last instant too: what goes past right after a cut is what one sees of it.
+  const away = new Set<string>(), moments: { at: number; all: Chunk[] }[] = [], parts = clamp(Math.round((b - a) / STANDS), 1, MOMENTS)
+  for (let i = 0; i <= parts; i++) {
+    const at = Math.round(a + ((b - 1 - a) * i) / parts), s = k.stands[Math.min(k.stands.length - 1, Math.round(at / STANDS))]!
+    moments.push({ at, all: [...about, ...moves(w, k.tape.game, s, k.own[Math.min(k.own.length - 1, at)]!, (rooms[i] ??= new Sink()), away)] })
     yield
   }
   let best = { p: all[0]!.p, score: -Infinity }

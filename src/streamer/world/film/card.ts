@@ -126,8 +126,10 @@ function setting(game: Game<any> | null, tall: number, upright: boolean, line: s
 
 /** How squarely the light falls on the letters, 1 is right into their face: then they are white, and at 0 they are dark. */
 const LIT = 0.6
-/** Lying and upright: one place is good for both. */
-const SHAPES = [16 / 9, 9 / 16] as const
+/** What a mountain that fills all of the sky would cost: a hundredth of it, at the edge, is as bad as light that falls a good deal worse. */
+const BESIDE = 12
+/** Lying and upright, when he is down on it and at its very end: the eye goes a good way round it, and one place is good for all of it. */
+const SEEN = ([16 / 9, 9 / 16] as const).flatMap((shape) => [HIS, 222].map((n) => ({ n, shape })))
 /** Where the light comes from the side and from before, and only the sky is behind it: as high up as it needs to have nothing behind it, and in the background the sea rather than the mountain. */
 function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' | 'without'>): Generator<void, Frame, void> {
   const near = s.ride.at
@@ -143,10 +145,10 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
     const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
     if (w.solid.touch(add(at.o, [0, 1, 0], mid), Math.max(mid, c.lies.wide / 2)).length) continue
     let [behind, words] = [0, 0]
-    for (const shape of SHAPES) {
-      const e = cardEye({ ...c, at }, 60, shape)
+    for (const { n, shape } of SEEN) {
+      const e = cardEye({ ...c, at }, n, shape)
       if (e.at[1] < land(e.at[0], e.at[2]) + 6) behind += 1
-      behind += behindIt(w, e, shape) / SHAPES.length
+      behind += behindIt(w, e, shape) / SEEN.length
       // The island has the same title on it, larger.
       if (title && inPicture(e, title, shape)) words = 0.25
     }
@@ -154,11 +156,12 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
     if (++i % 4 === 0) yield
   }
   all.sort((a, b) => b.score - a.score)
-  // Nor before what stands there and no rule calls solid.
+  // Nor before what stands there and no rule calls solid, nor beside it: until none that is left can be better.
   const still = wholes(w)
   let [best, least] = [all[0]?.at, Infinity]
-  for (const { at, score } of all.slice(0, 8)) {
-    const cost = -score + SHAPES.reduce((sum, shape) => sum + 3 * filled(cardEye({ ...c, at }, 60, shape), still, shape, ABOVE), 0)
+  for (const { at, score } of all) {
+    if (-score >= least) break
+    const cost = -score + SEEN.reduce((sum, { n, shape }) => sum + (BESIDE / 2) * filled(cardEye({ ...c, at }, n, shape), still, shape, ABOVE), 0)
     if (cost < least) [best, least] = [at, cost]
     yield
   }
@@ -197,9 +200,9 @@ export function* carded(w: World, game: Game<any> | null, s: State, g: Great): G
   const card = { ...c, at: yield* stage(w, game, s, c) }
   // Whoever flies about there, an arrow, a window, a flamingo of thirty metres: the title is not the place for them.
   const without: string[] = []
-  for (const shape of SHAPES) {
+  for (const { n, shape } of SEEN) {
     yield
-    without.push(...whoIn(w, s, cardEye(card, 60, shape), shape, ABOVE))
+    without.push(...whoIn(w, s, cardEye(card, n, shape), shape, ABOVE))
   }
   return { ...card, without }
 }

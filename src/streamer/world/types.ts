@@ -367,7 +367,7 @@ export interface Actor<S = unknown> {
   begin(dice: () => number): S
   step(me: S, s: State, w: World): void
   /** One sees it up to 60 m farther than `seen`, and there it may be asleep while the clock goes on: whatever grows or flies by the clock has to come to an end here too. */
-  draw(me: S, sink: Sink, s: State, shot: Shot): void
+  draw(me: S, sink: Sink, s: State, shot: Shot, w: World): void
   /** What one can bump into and stand on, now. */
   body?(me: S): readonly Body[]
   /** What the eye cannot look through and never drives into, although it moves: a wagon with a tower on it. Nobody bumps into these. Written by

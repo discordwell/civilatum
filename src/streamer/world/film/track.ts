@@ -49,7 +49,7 @@ export interface Track {
   /** All of it went as it had gone. */
   true: boolean
 }
-export const SIGHTS = 5, STANDS = 20
+export const SIGHTS = 5, STANDS = 10
 /** Where the light comes from there and then: the hour of the day has a say in it, and that a game knows (Game.look). */
 export const sunOf = (w: World, game: Game<any> | null, s: State, at: V3): V3 => weather(w, at, game?.look?.(s.game, s, w, 1920) ?? {}, s.night).sun
 /** How high a picture has to be for each of his cars: they are longer than they are high. */

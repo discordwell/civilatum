@@ -166,7 +166,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
       <Do act={acts.save} main hint="Enter" off={!film || broken || u !== null} fill={u}>{says}</Do>
       <Do act={acts.next} hint="N" off={!film || broken}>Another cut</Do>
       <Do act={acts.turn} hint="U" off={broken}><Shape upright={!upright} />{upright ? 'Wide' : 'Upright'}</Do>
-      <Do act={acts.photo} hint="P" off={broken}>Photo</Do>
+      <Do act={acts.photo} hint="P" off={!film || broken}>Photo</Do>
       <Do act={close} hint="Esc">Close</Do>
     </div>
   </div>, document.body)

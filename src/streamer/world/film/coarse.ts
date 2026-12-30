@@ -59,23 +59,32 @@ export function stands(w: World, at: V3, far: number, made: Map<string, Chunk>):
 const NEAR = 32
 /** And who else: nobody farther away stands before the lens. */
 const FAR = 75
-/** And all that moves or lies about, as it is in this state. The triangles are the sink's: they are there until it is written into again. */
-export function moves(w: World, game: Game<any> | null, s: State, eye: Eye, sink: Sink): Chunk[] {
+/** And all that moves or lies about, as it is in this state. The triangles are the sink's: they are there until it is written into again. `away`: who was so far from him a moment
+ * ago that he need not be asked again; whoever is found to be so far is added. */
+export function moves(w: World, game: Game<any> | null, s: State, eye: Eye, sink: Sink, away: Set<string>): Chunk[] {
   sink.clear()
   const shot = lens(eye, 1920, 1080), ends = [0], done = (): void => void (sink.n > ends.at(-1)! && ends.push(sink.n))
+  const him = s.fall?.him.at ?? s.ride.at, gap = ({ o, r }: Chunk): number => Math.hypot(o[0] - him[0], o[2] - him[2]) - r
   for (const a of w.actors) {
     const me = s.cast[a.id]
-    if (me === undefined || Math.hypot(a.at[0] - s.ride.at[0], a.at[2] - s.ride.at[2]) > Math.min(FAR, a.seen ?? a.wakes ?? 120)) continue
-    a.draw(me, sink, s, shot)
+    // As the painter asks it (land/stage.ts). `at` is only his home: a beetle and his ball go right round the mountain.
+    if (me === undefined || away.has(a.id) || Math.hypot(a.at[0] - him[0], a.at[2] - him[2]) > (a.seen ?? a.wakes ?? 120) + 60) continue
+    const from = sink.n
+    a.draw(me, sink, s, shot, w)
+    if (sink.n > from) {
+      const far = gap(chunk(sink.data, from, sink.n))
+      if (far > FAR) sink.n = from
+      if (far > FAR * 2) away.add(a.id)
+    }
     done()
     for (const { prop, at, n } of a.copies?.(me) ?? []) for (let i = 0; i < n * 12; i += 12) {
-      if (Math.hypot(at[i]! - s.ride.at[0], at[i + 1]! - s.ride.at[1], at[i + 2]! - s.ride.at[2]) > NEAR) continue
+      if (Math.hypot(at[i]! - him[0], at[i + 1]! - him[1], at[i + 2]! - him[2]) > NEAR) continue
       stamp(sink, partOf(prop), frame(at, i))
       done()
     }
   }
   eachLoose(w, s, (kind, f) => {
-    if (Math.max(...kind.half) < 0.3 || Math.hypot(f.o[0] - s.ride.at[0], f.o[1] - s.ride.at[1], f.o[2] - s.ride.at[2]) > NEAR) return
+    if (Math.max(...kind.half) < 0.3 || Math.hypot(f.o[0] - him[0], f.o[1] - him[1], f.o[2] - him[2]) > NEAR) return
     stamp(sink, partOf(kind), f)
     done()
   })
@@ -216,7 +225,7 @@ export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number)
     const me = s.cast[a.id]
     if (me === undefined) return false
     sink.clear()
-    a.draw(me, sink, s, shot)
+    a.draw(me, sink, s, shot, w)
     return sink.n > 0 && filled(eye, [chunk(sink.data, 0, sink.n)], shape, rows) > 0.0005
   }).map((a) => a.id)
 }
