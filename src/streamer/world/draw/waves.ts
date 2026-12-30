@@ -33,6 +33,7 @@ vec2 leaning(vec2 p, vec2 run, float px){
   return a*.09+b*.16*(1.-smoothstep(.2,1.2,px))+c*.17*(1.-smoothstep(.03,.2,px));
 }
 void main(){
+  if(cutaway(P,true)) discard;
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
