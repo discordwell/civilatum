@@ -4,7 +4,7 @@ import type { Actor, Input, Shot, State, World } from '../../types'
 import { cursorOf } from '../cursor/state'
 import { storyOf } from '../story/story'
 import { answers } from './answers'
-import { choose, COMERS, comes } from './comers'
+import { choose, COMERS, comes, type ComerId } from './comers'
 import { lostAt } from './comers/scruff'
 import { drawDuck, hides, stepDuck } from './duck'
 import { isFree } from './feet'
@@ -60,6 +60,12 @@ export function wakes(s: State): void {
   if (me && !me.woke) me.woke = me.quiet = Math.max(1, s.tick)
 }
 export const keys = (s: State, i: Input): Input => nearKeys(s, i)
+
+/** For whoever tries it out: that one, now. */
+export function send(s: State, w: World, kind: ComerId): void {
+  const me = s.cast[FIRST] as Me | undefined
+  if (me) me.comer = comes(kind, me.came, s, w)
+}
 
 /** What he has had by now, however he came by it. */
 function looks(me: Me, s: State): void {

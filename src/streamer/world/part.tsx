@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { buildWorld } from './land/build'
 import { cursorOf, hunt, tries } from './isle/cursor'
 import { HANDS, rides, type Skill } from './isle/cursor/riders'
+import { send } from './isle/first'
 import { typeInside } from './isle/machine'
 import { open as opens, tells, type How } from './isle/story'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
@@ -172,6 +173,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       ring: (s: number, way: 1 | -1) => { const p = along(s % LONG); return { ...p, yaw: way > 0 ? p.yaw : p.yaw + Math.PI } },
       hunt: () => hunt(cursorOf(run.current)!, run.current),
       arrow: (kind: Parameters<typeof tries>[3]) => tries(cursorOf(run.current)!, run.current, world, kind),
+      /** Something comes to him, now (isle/first): 'ball', 'car', 'chick', 'coin', 'kite', 'scruff'. */
+      comes: (kind: Parameters<typeof send>[2]) => send(run.current, world, kind),
       cost: () => ({ ...lever.current?.cost(), built }),
       /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
       tell: (how?: How) => opens(tells(run.current), run.current, world, how),

@@ -1,6 +1,7 @@
 import { add, atIn, box, clamp, dice, hex, mix3, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { sway } from '../../../roll/menu'
 import { canShove, shoves } from '../../isle/first/near'
+import { firstOf } from '../../isle/first/state'
 import { say } from '../../ride/moments'
 import { toFrame, toQuat } from '../../ride/turns'
 import { STUFF, type Actor, type Loose, type Quat, type Site, type State, type World } from '../../types'
@@ -165,6 +166,8 @@ export const titleActor = (home: Stand): Actor<Title> => ({
       if (t > STILL) me.big = 0
     }
     through(me, s, w, stand)
+    // While he hangs over the edge he brushes those that lie beside him, and one in five had dragged him down (2026-12-30): until he is up again they are out of his reach.
+    const hangs = !!firstOf(s)?.near
     for (const o of me.fly) {
       const i = all[o.i]
       if (s.tick < o.leaves) {
@@ -187,10 +190,10 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         if (!t) say(s, 'letter', 3, o.to, 1, `${o.note}`)
         if (!t && o.shoves) shoves(s, o.shoves, me.stand ? 9.5 : 11)
         const rock = 0.16 * Math.exp(-t * 6) * Math.sin(t * 26)
-        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))))
+        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))), hangs)
       }
     }
-    me.fly = me.fly.filter((o) => s.tick < o.lands + 45)
+    me.fly = me.fly.filter((o) => hangs || s.tick < o.lands + 45)
   },
   draw(me, sink, s) { for (const o of me.fly) crumbs(sink, o, (s.tick - o.lands) / 60) },
 })
