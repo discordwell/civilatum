@@ -1,6 +1,6 @@
 import { add, clamp, mix3, turned, type V3 } from '../../../deadwatch/ending/mesh'
-import { cursorOf } from '../../isle/cursor/state'
 import { storyOf } from '../../isle/story/story'
+import { cursorOf } from '../../isle/cursor/state'
 import { say } from '../../ride/moments'
 import { heart } from '../../ride/fall'
 import { normal } from '../../ride/turns'
@@ -215,8 +215,8 @@ export const arrow = (c: Care): Actor<Arrow> => ({
     say(s, 'tock', 2, me.at, 1)
   },
   draw(me, sink, s, shot) {
-    // There is only one. Where it goes about the island it is not here.
-    if (cursorOf(s)?.here || storyOf(s)?.show) return
+    // There is only one. Where it goes about the island, or stands at its window, it is not here.
+    if (storyOf(s)?.show || cursorOf(s)?.here) return
     const t = (s.tick - me.since) / 60
     if (me.does === 'glass') return hourglass(sink, me.at, shot, t / T.glass)
     const press = Math.exp(-(s.tick - me.tk) * 0.28)

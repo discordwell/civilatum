@@ -34,14 +34,14 @@ export const STUFF = {
   studs: 31, leaves: 32, glow: 33, fur: 34,
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
-  /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
-   * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
-  nothing: 37, cutting: 38, arrow: 39,
   /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
    * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
   /** A window with somebody behind it: as it is painted by day, and at night most of them have a light on. */
   window: 42,
+  /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
+   * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
+  nothing: 37, cutting: 38, arrow: 39,
 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */

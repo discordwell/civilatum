@@ -6,10 +6,10 @@ import { played } from '../../isle/machine'
 import { lampLight } from '../../hats/works'
 import { gifts } from '../../isle/pocket'
 import { sky } from '../../isle/sky'
+import { story } from '../../isle/story'
 import { cursor } from '../../isle/cursor'
 import { scrollBar } from '../../isle/cursor/bar'
 import { prize } from '../../isle/cursor/prize'
-import { story } from '../../isle/story'
 import type { Place } from '../../types'
 import { bell } from './bell'
 import { cakes } from './cake'
@@ -32,9 +32,9 @@ export const ring: Place = {
   Over: later(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
   *build(site) {
     site.actor(sky)
-    site.actor(cursor)
     site.actor(story)
     site.actor(lampLight)
+    site.actor(cursor)
     gates(site)
     yield
     song(site)

@@ -98,7 +98,7 @@ void main(){
 #endif
   P=p=whither(p); N=turnedBy(n);
   gl_Position=vp*vec4(p,1.);
-#ifdef DARK
+#ifdef SHADOW
   if(S==${STUFF.nothing}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow
 #endif
 #ifdef HERO
@@ -179,15 +179,15 @@ ${CHEESE}
 ${CARDBOARD}
 void main(){
   float K=S, pale=0.;
+  // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
+  bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
+  if(screen_) K=FLAT;
+  if(room) K=GLOSS;
   // It keeps its colour in a plan (kept.ts).
   bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
   if(whole) K-=100.;
   bool kept=K>49.5;
   if(kept) K-=50.;
-  // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
-  bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
-  if(screen_) K=FLAT;
-  if(room) K=GLOSS;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
   if(piece>0&&K>36.5) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }

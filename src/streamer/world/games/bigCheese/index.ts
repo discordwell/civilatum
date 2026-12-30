@@ -47,7 +47,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
   input, keep, marks, step, key, esc,
   // Under water everything is far away.
-  hear: (_r, s) => chaseHears(cursorOf(s), s) ?? (sunk(s) > 2 ? { dull: 0.7 } : null),
+  hear: (_r, s) => (sunk(s) > 2 ? { ...chaseHears(cursorOf(s), s), dull: 0.7 } : chaseHears(cursorOf(s), s)),
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
     const now = cursorEye(s, own) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w)) ?? storyEye(s, w, own, shape)
