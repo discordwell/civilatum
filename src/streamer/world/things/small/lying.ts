@@ -34,7 +34,7 @@ function feetOf(t: Thing): readonly (readonly [x: number, z: number])[] {
 }
 /**
  * On the toy plate, `top` its height: near x and z, turned about so, but where it rests on both its ends. What is no larger than a stud lies in the middle of one, what is longer across two or four.
- * Paper, string and an elastic band are limp and do not belong here: they would lie across the gaps like a board.
+ * String and an elastic band are limp and do not belong here, and what has crumbs or a cap beside it (crayon, rubber, memoryStick, crumbs) neither: that would hang over the gaps.
  */
 export function onStuds(t: Thing, x: number, z: number, yaw = 0, top = 4): Lie {
   const foot = feetOf(t), long = t.half[0] >= t.half[2]

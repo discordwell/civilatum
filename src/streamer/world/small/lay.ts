@@ -24,12 +24,12 @@ export interface Scene {
 }
 export const MIDDLE = { plate: { of: 'plate', x: 20.5, z: 262.5 }, grass: { of: 'ring', x: 72, z: 146 }, road: { of: 'ring', x: 74, z: 158 } } as const
 
-/** They hang down where nothing is under them: they lie on the road, not across the studs of the plate. */
-const LIMP = new Set(['elasticBand', 'priceTag', 'noteFix', 'noteClaude', 'noteEggs', 'noteWhy'])
+/** They hang down where nothing is under them, or something small lies beside them: they lie on the road, not across the studs of the plate. */
+const FLAT = new Set(['elasticBand', 'priceTag', 'noteFix', 'noteClaude', 'noteEggs', 'noteWhy', 'crayon', 'rubber', 'crumbs', 'memoryStick'])
 /** How high he is on his cheese, with his helmet on. */
 const HIGH = 3.6
 /** Each beside him: it lies two metres before the eye, more if it is large, and he stands behind it, all of him in the picture. */
-export function alone(name: string, on: keyof typeof MIDDLE = LIMP.has(name) ? 'road' : 'plate', round = 0.3, back = 0): Scene {
+export function alone(name: string, on: keyof typeof MIDDLE = FLAT.has(name) ? 'road' : 'plate', round = 0.3, back = 0): Scene {
   const { half } = smalls[name]!, big = Math.max(...half), far = back || 1.9 + big * 1.5, high = half[1] > 0.5 ? half[1] * 2 + 0.5 : 0.75 + big * 0.5, behind = 1.9 + half[2]
   // On the plate it lies where the studs hold it, and there everybody looks.
   const { x: mx, z: mz } = MIDDLE[on], [x, z] = on === 'plate' ? onStuds(smalls[name]!, mx, mz, 0.45, TOP) : [mx, mz]

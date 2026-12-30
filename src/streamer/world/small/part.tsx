@@ -1,6 +1,6 @@
 // ?game=streamer&only=world-small: things everybody knows, at their true size, on the real island. Without more: all of them on stands, and one rolls past (W A S D).
 //   &thing=mug one of them beside him; &on=plate|grass|road, &round=(radians round it), &back=(metres from it), &far=1 as it is drawn from far away
-//   &scene=plate|grass|road a drawer that was emptied there (scenes.ts)  &small=1 all of them, 60 pixels each  &still=1 nothing moves
+//   &scene=plate|grass|road a drawer that was emptied there (scenes.ts), &empty=1 the same picture without it, to see what it costs  &small=1 all of them, 60 pixels each  &still=1 nothing moves
 import { useEffect, useMemo, useRef } from 'react'
 import { buildNow } from '../land/build'
 import { create, eyeOf as behind, step } from '../ride'
@@ -18,7 +18,7 @@ const scene = smalls[thing] ? alone(thing, on in MIDDLE ? on as keyof typeof MID
 const sheet = query.has('small'), far = query.has('far'), still = query.get('still') === '1' || !!scene || sheet
 
 export default function SmallPart() {
-  const world = useMemo(() => buildNow(laidOut({ scenes: scene ? [scene] : [], row: !scene && !sheet, sheet, far })), [])
+  const world = useMemo(() => buildNow(laidOut({ scenes: scene && !query.has('empty') ? [scene] : [], row: !scene && !sheet, sheet, far })), [])
   const land = (x: number, z: number): number => (scene?.of === 'plate' ? 4 : heightAt(world.land, x, z))
   const run = useRef<State>()
   run.current ??= create(world, { ride: 'wheel', seed: 1, bugs: [], at: scene ? spotOf(scene, land) : world.spots.start })

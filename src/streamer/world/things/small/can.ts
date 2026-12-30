@@ -48,7 +48,8 @@ function drawCan(s: Sink, far: boolean, crushed: boolean): void {
   paint(s, moved(turnedOut(turnedOn([[1.75, 0], [1.75, 0.41], [2.075, 0.41]], far ? 6 : 12)), to), hex(0x2c2621))
   const o = to([0, 2.094, 0]), y = unit(sub(to([0, 2.2, 0]), o)), x = unit(sub(to(atIn(at, [0.2, 0.006, 0])), o)), z = unit(cross(x, y))
   pull(s, { o, x: cross(y, z), y, z }, far)
-  const lift = crushed || far ? 0.014 : 0.005
+  // From far away its folds are coarser than its letters, which would sink into them.
+  const lift = crushed && far ? 0.034 : crushed || far ? 0.014 : 0.005
   // Two of a bee's stripes, and they buzz.
   for (const foot of [0.27, 0.58]) {
     const stripe = net(far ? 20 : crushed ? 50 : 40, crushed && !far ? 2 : 1, (u, v) => {
