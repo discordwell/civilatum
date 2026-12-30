@@ -7,7 +7,7 @@ import { lens } from './land/lens'
 import { live } from './land/stage'
 import { ears } from './noise'
 import type { Out } from '../../ui/audio/synth'
-import type { Eye, Look, Shot, Sounds, State, World } from './types'
+import type { Eye, Look, Shot, Sounds, State, Take, World } from './types'
 import './games/lastExit/over.css'
 import './games/coneRally/over.css'
 import './over.css'
@@ -164,19 +164,28 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       if (canvas.height !== height) canvas.height = height
       const { frame, eye, more, him } = now.current
       const s = frame(time)
-      const look = lookOf(now.current.look, s, w)
+      const plain = lookOf(now.current.look, s, w)
+      const calms = plain.calm ?? calm.matches
       // A place has laid its own picture over all of it (places/heap: the climb).
       if (over && world.map.places.some((p) => p.covers?.(s))) {
         hears(s, world, null)
         show({ s, shot: over })
         return over
       }
-      const from = beside(eye(world, s, w / h), s, look, w, h)
+      let take: Take | null = null
+      const own = () => beside(eye(world, s, w / h), s, plain, w, h)
+      for (const p of world.map.places) take ??= p.takes?.(world, s, own, { ...plain, calm: calms }, w, h) ?? null
+      const look = { ...plain, ...take?.look }
+      const from = take?.eye ?? own()
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
-      hears(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
-      const hero = live(sink, world, s, lens(from, w, h), more, him, look.style, !!look.inset)
-      const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
+      hears(s, world, take?.alone ? null : sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
+      const others: typeof more = take ? (m, s, shot) => {
+        more?.(m, s, shot)
+        take!.others?.(m)
+      } : more
+      const hero = live(sink, world, s, lens(from, w, h), others, take ? (m, _, shot) => take!.him(m, shot) : him, look.style, !!look.inset)
+      const shot = painter.draw(world, take?.s ?? s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: calms })
       if (shot) now.current.drawn?.(canvas)
       if (shot) show({ s, shot: (over = shot) })
       return shot

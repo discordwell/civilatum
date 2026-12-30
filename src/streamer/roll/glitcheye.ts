@@ -6,8 +6,8 @@ import { below } from './shape'
 import { has } from './state'
 import type { Look, Shot, State } from './types'
 
-// What the bugs do to the eye: camera.ts asks `wished` where to look, paint.ts asks `through` what becomes of the finished shot,
-// and the last pass over the picture (ink.ts) has GLITCH in it.
+// What the bugs do to the eye: camera.ts asks `wished` where to look, and lens.ts asks `through` what becomes of the finished shot. The cheese that swells over the
+// picture lies over it (over.tsx), and the night up there is the island's own.
 
 const since = (s: State, tick: number) => (s.tick - tick) / 60
 
@@ -92,66 +92,3 @@ export function through(s: State, shot: Shot, aspect: number, look: Look): Shot 
   }
   return { ...shot, roll, inside: inside(s, look.calm), night: night(s), hub }
 }
-
-/**
- * For ink.ts. `turnedBack`: the same place of the sky while the picture is rolled over. `moonlit`: the sky by night, with stars
- * and a moon of the obvious stuff. `within`: the picture through the holes of the cheese, which swells from the wheel's own
- * place until it is all there is; whoever is outside throws his shadow on it.
- */
-export const GLITCH = `
-uniform float roll,inside,night;
-uniform vec3 hub;
-mat2 spun(float a){ return mat2(cos(a),sin(a),-sin(a),cos(a)); }
-vec2 turnedBack(vec2 v){
-  if(roll==0.) return v;
-  vec2 k=vec2(size.x/size.y,1.);
-  return spun(-roll)*((v-.5)*k)/k+.5;
-}
-vec3 moonlit(vec3 c, vec2 v){
-  if(night<=0.) return c;
-  vec2 p=vec2(v.x*size.x/size.y,v.y);
-  vec3 dark=mix(vec3(.16,.13,.38),vec3(.035,.03,.13),smoothstep(.1,.9,v.y));
-  for(int i=0;i<2;i++){
-    vec2 q=p*(7.+float(i)*4.)+float(i)*3.7;
-    vec2 id=floor(q);
-    float k=hash(id*7.3+2.1);
-    vec2 d=abs(fract(q)-.5-(vec2(hash(id+4.4),hash(id+9.2))-.5)*.6);
-    float star=max(0.,.055+.05*k-d.x-d.y-7.*d.x*d.y);
-    dark+=step(.55,k)*smoothstep(0.,.03,star)*vec3(1.,.97,.8);
-  }
-  vec2 m=(p-vec2(size.x/size.y*.74,.74))/.15;
-  float r=length(m);
-  vec3 cheese=mix(vec3(1.,.9,.46),vec3(.98,.75,.2),smoothstep(-.6,.9,dot(m,vec2(.6,-.6))));
-  float pits=min(min(length(m-vec2(-.35,.3))-.24,length(m-vec2(.32,.42))-.13),min(length(m-vec2(.25,-.28))-.27,length(m-vec2(-.42,-.4))-.12));
-  cheese=mix(vec3(.86,.55,.12),cheese,smoothstep(-.02,.02,pits));
-  dark=mix(dark,cheese,1.-smoothstep(.97,1.,r));
-  dark+=vec3(1.,.8,.4)*.16*exp(-3.*max(r-1.,0.))*step(1.,r);
-  return mix(c,dark,night);
-}
-vec3 within(vec3 c, vec2 v, float hero){
-  if(inside<=0.) return c;
-  float k=inside*inside;
-  vec2 mid=mix(hub.xy,vec2(.5,.52),k);
-  vec2 p=(v-mid)*vec2(size.x/size.y,1.)*2.;
-  vec2 q=spun(hub.z)*p/mix(.2,2.35,k);
-  float r=length(q);
-  if(r>1.) return c;
-  float open=9.;
-  vec3 holes[11]=vec3[11](vec3(-.49,.34,.215),vec3(.115,.615,.17),vec3(.2,.085,.235),vec3(.631,.29,.13),vec3(.492,-.37,.17),
-    vec3(-.281,-.064,.12),vec3(-.53,-.37,.165),vec3(-.119,.362,.07),vec3(.348,-.608,.08),vec3(-.76,.02,.09),vec3(.77,-.06,.075));
-  for(int i=0;i<11;i++) open=min(open,length(q-holes[i].xy)-holes[i].z);
-  // The missing wedge: once a turn one sees out.
-  vec2 w=vec2(abs(q.x),-q.y);
-  open=min(open,dot(w,vec2(.828,-.561)));
-  if(open<-.012) return c;
-  float glow=.5+.5*dot(normalize(q+vec2(1e-4)),vec2(-.5,.86));
-  vec3 y=mix(vec3(1.,.70,.13),vec3(1.,.86,.34),glow*r+.25*(1.-r));
-  float grainy=hash(floor(q*90.));
-  y+=(grainy-.5)*.03;
-  // Light comes in round every hole; behind the cheese goes his shadow.
-  y=mix(vec3(.80,.40,.05),y,smoothstep(-.012,.05,open));
-  y+=vec3(.16,.13,.05)*exp(-9.*max(open,0.));
-  y*=1.-.30*hero-.12*(1.-dot(c,vec3(.3,.59,.11)));
-  y=mix(y,vec3(.72,.12,.1),smoothstep(.93,.96,r));
-  return y;
-}`

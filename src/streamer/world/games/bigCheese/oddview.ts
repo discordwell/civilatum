@@ -23,7 +23,7 @@ export function draw(o: Odd, sink: Sink, s: State, shot: Shot): void {
     const u = Math.min(1, (s.tick - since) / T.pops)
     const f = turned(p, own)
     const k = 0.05 + 0.95 * u + 0.35 * Math.sin(u * Math.PI)
-    flamingo(sink, u < 1 ? { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) } : f, { turn: Math.max(-2.4, Math.min(2.4, off)), nod: 0.05 * Math.sin(s.tick * 0.05 + seed), far: Number(far > 30) })
+    flamingo(sink, u < 1 ? { o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) } : f, { turn: Math.max(-2.4, Math.min(2.4, off)), nod: 0.05 * Math.sin(s.tick * 0.05 + seed), seed: seed % 97 })
   }
   if (o.moon) moon(sink, s, o)
   const held = Math.min(1, (s.tick - o.sign) / 8, (T.sign - s.tick + o.sign) / 8)

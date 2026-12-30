@@ -1,6 +1,7 @@
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
+import type { Figure, Mien } from './cast/craft/figure'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
 // while one plays is in a State: plain JSON, stepped 60 times a second, the same for the same seed and keys.
@@ -34,6 +35,8 @@ export const STUFF = {
   studs: 31, leaves: 32, glow: 33, fur: 34,
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
+  /** Of the wastebasket: metal, but where Eye.open says so it is not in the picture between him and whoever looks. Its shadow stays. By roll/heap/cage.ts. */
+  wire: 43,
   /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
    * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
@@ -128,6 +131,8 @@ export interface Place {
    * By places/heap, whose top is the climb of roll/. */
   Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }>
   covers?(s: State): boolean
+  /** It takes the picture over while he is somewhere in it: another eye, another light, and he as he is there. By places/heap: the climb of roll/. */
+  takes?(w: World, s: State, own: () => Eye, look: Look, wide: number, high: number): Take | null
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
 }
@@ -184,6 +189,8 @@ export interface Road {
   bridge?: false
 }
 
+/** See Place.takes. `s`: the state as the painter shall have it. */
+export interface Take { eye: Eye; look: Partial<Look>; s: State; /** It has sounds and music of its own: nothing else is heard. */ alone?: boolean; /** Everybody else in there. */ others?(sink: Sink): void; him(sink: Sink, shot: Shot): void }
 export interface MapDef {
   id: string
   /** It lies in a square of twice this, round (0, 0). */
@@ -237,7 +244,11 @@ export interface Put {
 }
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
  * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
-export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number; /** It lies flat on the ground: nobody would miss its shadow, and it is not drawn for one. By places/plate, read by draw/still.ts. */ flat?: boolean }
+export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number
+  /** Look.gone may name it, and then it is not there: somebody else draws it now. By places/heap. */
+  name?: string
+  /** It lies flat on the ground: nobody would miss its shadow, and it is not drawn for one. By places/plate, read by draw/still.ts. */
+  flat?: boolean }
 
 /** With this a place sets its things down. */
 export interface Site {
@@ -279,8 +290,9 @@ export interface LooseKind {
   noise: string
   /** Seconds after which it stands where it stood, once nobody looks. 0: never. */
   back: number
-  /** Metres beyond which it is not drawn. Left out, its size decides. */
+  /** Metres beyond which it is not drawn, and from which on it is drawn as `far`. Left out, its size decides. */
   seen?: number
+  plain?: number
 }
 
 /** A line one is led along once one is on it: a slide, a loop, a pipe, a wire, a cannon. */
@@ -383,6 +395,8 @@ export interface Actor<S = unknown> {
   shines?(me: S, s: State): readonly Beam[]
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
   copies?(me: S): readonly Many[]
+  /** Very many of one figure of the workshop (cast/craft) that move: the painter takes their bones as they are, and no corner of them goes through the sink. By places/coast, read by draw/troupe.ts. */
+  herds?(me: S): readonly Herd[]
   /** He squeaked or honked within `hears` metres (default 25) of where it is now: of `where`, or else of the nearest of its bodies, or else of `at`. */
   heard?(me: S, s: State, w: World): void
   hears?: number
@@ -413,7 +427,7 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; flat?: boolean }
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; name?: string; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -747,6 +761,8 @@ export interface Gear {
   /** Defaults to his car's kit or the crash helmet. The game sets coneTick on impact. */
   head?: 'helmet' | 'box' | 'cowboy' | 'glasses' | 'goggles' | 'cone' | 'golden' | /** Nothing on it, just once: launch/island. */ 'bare'
   coneTick?: number
+  /** How often it has come down on his helmet, 0 to 3. The climb: places/heap/inside.ts. */
+  dents?: number
   goldPaws?: boolean
   /** CAR GAME (1) sets these from his voice, 0 to 1. */
   mouth?: number
@@ -903,6 +919,8 @@ export interface State {
   unasked?: { n: number; stand?: Unasked[] }
   /** 0 is day, 1 night, for the whole map. */
   night?: number
+  /** How much larger he is drawn, for one picture and never saved: places/heap/inside.ts, for the climb. */
+  tall?: number
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
@@ -946,10 +964,14 @@ export interface Look {
   spot?: { x: number; foot: number; top: number } | null
   /** No sweeps and no shaking. */
   calm?: boolean
+  /** Something over the picture was pressed: the key that does the same. Written by roll/view.tsx, for the climb's title and pause. */
+  press?: (key: string) => void
+  /** Another light than the map's, now; and how far it has come over, 0 to 1. Whoever says that says where his sun stands: no style lets it sink, and no hour of the island counts. */
   /** As good as it can, however long it takes: a film, a photograph. Written by film/, read by draw/paint.ts. */
   fine?: boolean
   /** Another light than the map's, now. */
   weather?: Partial<Weather>
+  turned?: number
   /** The hour of the day: the map's own light is noon. */
   hour?: Hour | null
   /** A second, small picture in CSS pixels: a mirror. */
@@ -962,10 +984,19 @@ export interface Look {
   beams?: readonly Beam[]
   /** Very many of one thing, as `Actor.copies` has them, that belong to nobody on the map. Written by launch/island. */
   many?: readonly Many[]
+  /** One lamp that is lit: where, in which colour (as light, 1 is bright), and how many metres it reaches. Written by places/heap, read by draw/. */
+  lamp?: { at: V3; hue: RGB; reach: number } | null
+  /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.
+   * `much` 0 to 1. Written by places/heap, read by draw/. */
+  well?: { wide: number; dark: number; light: number; much: number }
+  /** What stands still (Still.name) and is not there now. Written by places/heap, read by draw/. */
+  gone?: string
 }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }
+/** `n` of one figure. `at`: for each of them, bone after bone, the 12 numbers of a frame, sized. `own`: for each its seed, where its eyes go to its left and up, and how far they are shut; `mien` is what all their faces do. */
+export interface Herd { it: Figure; at: Float32Array; own: Float32Array; n: number; mien?: Mien }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */
 export interface Eye {
   at: V3
@@ -976,6 +1007,10 @@ export interface Eye {
   shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
+  /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts */
+  open?: number
+  /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
+  soft?: number
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
    * anything, it is a title. Left out, all that is said within 75 m is moved into the picture. Read by places/exit/speak.ts, isle/bubble.ts and isle/story/view.ts. */
   talk?: number

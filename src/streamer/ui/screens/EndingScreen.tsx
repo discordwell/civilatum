@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { BUILDS, PIVOT, TIERS } from '../../builds'
 import type { Cover, PlaytestReport } from '../../builds'
 import { BuildView } from '../../builds/BuildView'
-import { drawsGl } from '../../builds/MouseView'
+import { drawsGl } from '../../builds/drawsGl'
 import { Logo } from '../../builds/titles/Logo'
 import { ENDINGS } from '../../content/screens'
 import type { EndingText, EndingWhen } from '../../content/screens'

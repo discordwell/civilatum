@@ -1,6 +1,6 @@
 import { bounds } from './bones'
 import { add, along, atIn, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
-import { lidOf, local, pink } from '../../roll/head'
+import { crumb, lidOf, local, pink } from '../../roll/head'
 import { bodyOf, headOf } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import { standing, type Pose } from '../../roll/pose'
@@ -31,6 +31,9 @@ export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, s
 }
 
 const work = new Sink()
+/** The cheese is his stage. Give the hero room to act there while cars and on-foot scenes keep their fit. In the climb one looks at him from so near that
+ * he is larger still (State.tall). */
+export const ON_CHEESE = size * 1.25
 /** The climb's poses use his own units. Scale about his soles, including the reach of his legs. */
 export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: number, shot?: Shot,
   frames: HeroFrames = {}, reins?: (body: Frame) => void, cap?: (lid: Frame) => Frame) {
@@ -49,7 +52,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const stretch: V3 = [1 + fx.tip * 0.56, 1 - fx.flat * 0.958 - fx.tip * 0.39, 1 - fx.tip * 0.49]
   const m = fx.flat || fx.tip || fx.ears ? work : out
   if (m === work) m.clear()
-  const heroSize = s.foot ? size : size * grown(s)
+  const heroSize = (s.foot ? size : size * grown(s)) * (s.tall ?? 1)
   const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
   const head = headOf(foot, p)
@@ -74,6 +77,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   }
   portrait(m, head, lid, p, s.tick, 'mouse', motion, s, fx.red, !!fx.ears, 0, fx.bite)
   dressed(m, s, foot, body, head, p, tailSide, motion, fx.sign)
+  if (p.crumb > 0.05) crumb(m, atIn(body, p.hands[0]), atIn(body, p.hands[1]), p.crumb, body.x)
   if (fx.sign) {
     frames.sign = signFrame(m, body, p, fx.sign)
     frames.what = fx.what

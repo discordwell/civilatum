@@ -14,7 +14,7 @@ export interface Hit { b: Bits; l: Loose; s: State; w: World; /** How often this
 export interface BitKind { kind: LooseKind; answers(h: Hit): void }
 
 type Physics = Pick<LooseKind, 'mass' | 'bounce' | 'noise'> & Partial<Pick<LooseKind, 'drag' | 'shape'>>
-/** A small thing as a loose one: its middle in the origin, and never thinner than the ride can feel. */
+/** A small thing as a loose one: its middle in the origin, and never thinner than the ride can feel. One sees it as far as the thing itself says (things/small/made.ts): sooner cut off, a can appears 28 pixels high out of nothing. */
 function looseOf(name: string, how: Physics): LooseKind {
   const t = smalls[name]!, part = (draw: (s: Sink) => void): Sink => {
     const s = new Sink()
@@ -25,7 +25,7 @@ function looseOf(name: string, how: Physics): LooseKind {
   let near: Sink | undefined, far: Sink | undefined
   const low = turned([0, -Math.max(t.half[1], THIN), 0], 0)
   return {
-    shape: 'box', back: 30, ...how, id: `bit ${name}`, half: [Math.max(t.half[0], THIN), Math.max(t.half[1], THIN), Math.max(t.half[2], THIN)], seen: 26 + Math.max(...t.half) * 55,
+    shape: 'box', back: 30, ...how, id: `bit ${name}`, half: [Math.max(t.half[0], THIN), Math.max(t.half[1], THIN), Math.max(t.half[2], THIN)], seen: t.seen, plain: t.plain,
     draw: (s) => stamp(s, (near ??= part(t.draw)), low), far: (s) => stamp(s, (far ??= part(t.far!)), low),
   }
 }
