@@ -4,7 +4,7 @@ import { hero } from '../../hero'
 import { frameOf, HUGE } from '../../ride/cars'
 import type { Game } from '../../types'
 import { drawClouds, showing } from './bugs'
-import { CUPS, LAPS } from './cups'
+import { CUPS, lapsOf } from './cups'
 import { drawEnd, drawUnder } from './end'
 import { Over } from './Over'
 import { eye } from './eye'
@@ -19,7 +19,7 @@ import type { Rally } from './state'
 export const coneRally: Game<Rally> = {
   id: 'coneRally', title: 'Cone Rally', map: MAPS[0], maps: (level) => MAPS[level % MAPS.length], ride: 'racer', style: 'toy',
   begin, step, bot, eye, input: keys,
-  goal: (r) => ({ have: r.laps, need: LAPS, done: r.done > 0, unit: 'laps' }),
+  goal: (r) => ({ have: r.laps, need: lapsOf(r.cup), done: r.done > 0, unit: 'laps' }),
   linger: 9,
   // Only a storm has rain in it.
   look: (r, s) => ({ style: CUPS[r.cup].wet ? 'storm' : 'trash', weather: { ...SKIES[r.cup], rain: r.roof ? 0 : SKIES[r.cup].rain }, beams: beamsOf(r, s) }),

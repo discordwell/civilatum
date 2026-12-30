@@ -11,6 +11,14 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: midnight waits for a ride, and the first race is two laps
+
+- **What**: whoever has his hands on a game of his own at midnight plays it to its end, 90 s at most (`CLOCK.rideSec`, `handsOffSec` 5); no money, no viewers and no work meanwhile. The first cup of Cone Rally is two laps (`Cup.laps`, three before), the other
+  cups three. Balls that are on their way down at midnight land.
+- **Why**: midnight cut off a ride, a race or a climb on every evening of three newcomers; one loved a lap and had no wish for two more of the same bends.
+- **Expect**: nothing for a run's length. A first race of 73 s for the autopilot and a beginner (112 before), 90 s for W alone, who comes in fourth or fifth.
+- **What happened**:
+
 ## 2026-12-29, night: what else the newcomers ran into
 
 - **What**: a match of Deadwatch stands still for up to 20 s while he reads a letter or writes to a Claude (`deadWait()`), as it did while he typed a line. T, Alt+S and the button shout a name out at once; until now that cost

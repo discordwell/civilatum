@@ -1,5 +1,5 @@
 import type { Sounds, State } from '../../types'
-import { LAPS } from './cups'
+import { lapsOf } from './cups'
 import { fieldOf } from './field'
 import type { Rally } from './state'
 
@@ -9,7 +9,7 @@ import type { Rally } from './state'
 const MOTOR = { one: 'racer', tub: 'family', shoe: 'stunt', trolley: 'stunt', cabinet: 'family' } as const
 export function hear(r: Rally, s: State): Sounds {
   return {
-    band: 'march', dull: r.roof ? 0.85 : 0, rush: r.done ? 0 : r.laps === LAPS - 1 ? 1 : r.laps * 0.3, hush: r.paused,
+    band: 'march', dull: r.roof ? 0.85 : 0, rush: r.done ? 0 : r.laps === lapsOf(r.cup) - 1 ? 1 : r.laps * 0.3, hush: r.paused,
     motors: r.done || r.paused ? [] : fieldOf(s).ducks.filter((d) => d.near && !d.held).map((d) => ({ id: d.who, motor: MOTOR[d.who], at: d.car.at, v: d.car.v })),
   }
 }

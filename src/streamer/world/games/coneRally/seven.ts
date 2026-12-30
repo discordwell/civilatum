@@ -5,7 +5,7 @@ import { cone } from '../../../roll/props/road'
 import { trackAt, UNDER } from '../../places/rally/line'
 import { GRID } from '../../places/rally/marks'
 import { INK, write } from '../../signs'
-import { LAPS, trackFor, type Track } from './cups'
+import { trackFor, type Track } from './cups'
 import { along, gap, pointAt, yawAt } from './course'
 import { CONE } from '../../ride/things'
 import type { LooseKind, Site, Sink, State, V3, World } from '../../types'
@@ -77,14 +77,14 @@ export function stepSeven(r: Rally, s: State, w: World): void {
   let to: V3 | null = null, yaw = 0, id = ''
   if (!secs) {
     // Only on the last lap. It is four metres further on; then it stands below while they all fly over it; then at the line.
-    if (r.laps < LAPS - 1) return
+    if (r.laps < t.laps - 1) return
     if (r.s > t.land + 40) [to, yaw, id] = [pointAt(t, 2.5, -8.2), yawAt(t, 0) + Math.PI, 'line']
     else if (r.s > t.mouth + 6) [to, yaw, id] = [underneath(), 1, 'under']
     else if (r.s > 30) return
     else [to, yaw, id] = [pointAt(t, HOME[0] + 4, HOME[1]), yawAt(t, 0) + Math.PI, 'on']
   } else {
     // As far as its time allows; in the last cup always round the next bend.
-    const gone = clamp(Math.max((r.time / (secs * 60)) * LAPS * t.long, r.cup === 3 ? r.gone + 62 : 0), me.gone, LAPS * t.long + 2)
+    const gone = clamp(Math.max((r.time / (secs * 60)) * t.laps * t.long, r.cup === 3 ? r.gone + 62 : 0), me.gone, t.laps * t.long + 2)
     if (gone < me.gone + 12 || Math.abs(gap(t, t.lip + 9, gone)) < 24) return
     const side = Math.floor(gone / 40) % 2 ? 1 : -1
     ;[to, yaw, id] = [pointAt(t, gone, side * (along(t, t.half, gone) - 2.1)), yawAt(t, gone) + Math.PI, String(gone)]

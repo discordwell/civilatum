@@ -4,7 +4,7 @@ import { duckling, mother } from '../../cast'
 import { say } from '../../ride/moments'
 import type { Actor, State, V3 } from '../../types'
 import { along, pointAt, yawAt } from './course'
-import { LAPS, type Track } from './cups'
+import type { Track } from './cups'
 import { fieldOf } from './field'
 import type { Rally } from './state'
 
@@ -57,7 +57,7 @@ export const family = (t: Track, land: (x: number, z: number) => number): Actor<
       if (!r?.go) return
       const him = s.ride
       if (!m.went) {
-        const at = (LAPS - 1) * t.long + (t.zebra > t.long / 2 ? t.zebra - t.long : t.zebra)
+        const at = (t.laps - 1) * t.long + (t.zebra > t.long / 2 ? t.zebra - t.long : t.zebra)
         if (![{ gone: r.done ? 0 : r.gone, car: him }, ...fieldOf(s).ducks].some(({ gone, car }) => gone > at - (Math.max(8, car.v) + ROW.faster) * ROW.calls)) return
         m.went = s.tick
         say(s, 'mother', 3, spotOf(0), 1, 'quack')
