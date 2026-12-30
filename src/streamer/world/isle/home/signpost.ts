@@ -1,5 +1,5 @@
 import { atIn, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, line, metal, sides, tri } from '../../../roll/props/kit'
+import { at, gold, lathe, line, metal, oak, sides, tri } from '../../../roll/props/kit'
 import { along, LONG, whereOn } from '../../places/ring/road'
 import { unseen } from '../../places/rally/seven'
 import { say } from '../../ride/moments'
@@ -8,8 +8,8 @@ import { STUFF, type RGB, type State, type World } from '../../types'
 import type { LiftMe } from '../lift'
 import { wrap } from './sums'
 
-// The dummy has been out of his carton once, and has found out what his arms are for: they point both ways. From now on he stands at every crossing of the ring road before one gets there, a board
-// on each arm, and he is right. Whoever runs into him turns him round a few times; then he is right again.
+// The dummy has been out of his carton once, and has found out what his arms are for: they point both ways. From now on he stands at every crossing of the ring road before one gets there, up on a
+// post, a board on each arm, and he is right. Whoever runs into the post turns him round a few times; then he is right again.
 
 /** The six crossings, clockwise on the map; what lies there by the name it has in the trash. */
 const CROSSINGS: readonly { x: number; z: number; name: string }[] = [
@@ -19,7 +19,9 @@ const CROSSINGS: readonly { x: number; z: number; name: string }[] = [
 let marks: number[] | null = null
 const crossings = (): number[] => (marks ??= CROSSINGS.map(({ x, z }) => whereOn(x, z).s))
 /** Metres before the crossing, and beside the middle of the road, on its outer side. */
-const BEFORE = 10.5, BESIDE = -6.4
+const BEFORE = 10.5, BESIDE = -5.9
+/** So high he stands: a mouse on his cheese reads what is at the height of his eyes, and sees him from the last bend. */
+const POST = 2.3
 const n = CROSSINGS.length, ring = (v: number): number => ((v % LONG) + LONG) % LONG
 
 export interface Points { spin: number; at: number; /** The boards: what is written on each, and how far that is. */ left: string; right: string }
@@ -34,7 +36,7 @@ function next(s: State): number {
 }
 const stands = (w: World, i: number): { at: V3; yaw: number } => {
   const p = along(crossings()[i]! - BEFORE, BESIDE)
-  return { at: [p.x, w.solid.under(p.x, 60, p.z)?.y ?? 0, p.z], yaw: p.yaw - Math.PI / 2 }
+  return { at: [p.x, (w.solid.under(p.x, 60, p.z)?.y ?? 0) + POST, p.z], yaw: p.yaw - Math.PI / 2 }
 }
 
 export function points(me: LiftMe, s: State, w: World): boolean {
@@ -52,7 +54,7 @@ export function points(me: LiftMe, s: State, w: World): boolean {
   }
   if (o.at < 0) return false
   const [dx, dz] = [me.at[0] - him[0], me.at[2] - him[2]]
-  if (Math.hypot(dx, dz) < 1.9 && Math.abs(him[1] - me.at[1]) < 2 && Math.abs(s.ride.v) > 1.5 && Math.abs(o.spin) < 4) {
+  if (Math.hypot(dx, dz) < 1.9 && Math.abs(him[1] + POST - me.at[1]) < 2 && Math.abs(s.ride.v) > 1.5 && Math.abs(o.spin) < 4) {
     o.spin = Math.min(16, 7 + Math.abs(s.ride.v)) * (Math.cos(s.ride.yaw) * dz + Math.sin(s.ride.yaw) * dx > 0 ? -1 : 1)
     say(s, 'knock', 2, me.at, 0.7, 'pin')
   }
@@ -64,24 +66,25 @@ export function points(me: LiftMe, s: State, w: World): boolean {
 export const isOut = (s: State): boolean => (((s.cast.dummy as LiftMe | undefined)?.own as Points | undefined)?.at ?? -1) >= 0
 
 const card = hex(0xcb8850), pale = hex(0xe0a468)
-/** On each arm hangs a board like an arrow, written on both sides. */
+/** The post under him, and on each arm a board like an arrow, written on both sides. */
 export function drawBoards(s: Sink, f: Frame, o: Partial<Points>, now: number): void {
   if ((o.at ?? -1) < 0) return
+  lathe(s, at(f, [0, -POST - 0.1, 0]), [[0, 0.42], [0.22, 0.36], [0.24, 0.11, oak], [POST + 0.06, 0.09], [POST + 0.08, 0.34, gold], [POST + 0.13, 0.34]], metal, 9)
   for (const k of sides) {
     const [name = '', far = ''] = (k > 0 ? o.right : o.left)?.split('|') ?? []
-    const g = at(f, [0, 1.36, k * 1.02], 0, 0, 0.05 * Math.sin(now * 1.6 + k) + (o.spin ?? 0) * 0.03)
+    const g = at(f, [0, 1.36, k * 1.12], 0, 0, 0.05 * Math.sin(now * 1.6 + k) + (o.spin ?? 0) * 0.03)
     for (const z of [-0.42, 0.42]) line(s, g, [0, 0.12, z], [0, -0.08, z], 0.018, metal, 3)
-    arrow(s, at(g, [0, -0.42, k * 0.12], 0), k)
+    arrow(s, at(g, [0, -0.5, k * 0.12], 0), k)
     for (const front of sides) {
       // Whoever stands before him reads it, and whoever comes from behind does too.
-      const face = at(g, [front * 0.045, -0.42, k * 0.06], front > 0 ? Math.PI / 2 : -Math.PI / 2)
-      write(s, at(face, [0, 0.13, 0]), name, { high: 0.19, wide: 1.45, lines: 1, fat: 0.8, seed: 5 + k })
-      write(s, at(face, [0, -0.15, 0]), far, { high: 0.24, wide: 1.2, lines: 1, fat: 0.9, seed: 9 })
+      const face = at(g, [front * 0.045, -0.5, k * 0.04], front > 0 ? Math.PI / 2 : -Math.PI / 2)
+      write(s, at(face, [0, 0.17, 0]), name, { high: 0.24, wide: 1.75, lines: 1, fat: 0.85, seed: 5 + k })
+      write(s, at(face, [0, -0.17, 0]), far, { high: 0.3, wide: 1.4, lines: 1, fat: 0.95, seed: 9 })
     }
   }
 }
 function arrow(s: Sink, f: Frame, k: number): void {
-  const [a, b, tip, h] = [-0.86 * k, 0.62 * k, 1.08 * k, 0.33]
+  const [a, b, tip, h] = [-0.98 * k, 0.78 * k, 1.36 * k, 0.42]
   const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
   const put = (q: readonly V3[], normal: V3, c: RGB): void => { for (let i = 2; i < q.length; i++) tri(s, q[0]!, q[i - 1]!, q[i]!, normal, c, STUFF.card) }
   const edge: readonly (readonly [y: number, z: number])[] = [[-h, a], [-h, b], [0, tip], [h, b], [h, a]]
