@@ -1,6 +1,9 @@
 import { clamp } from '../../../deadwatch/ending/mesh'
+import { climbOf } from '../../places/heap/gate'
 import { say } from '../../ride/moments'
 import type { Input, Sounds, State, World } from '../../types'
+import { HALT } from '../eyes'
+import { justThere } from '../lift'
 import { drop as unmark, mark, putBack } from './boxes'
 import { feels } from './feels'
 import { go, press } from './hand'
@@ -91,7 +94,8 @@ function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   const at = n * BITE - c.got
   if (shutAt(c, at - 8, at + 8)) return
   // It strikes beside him and in the picture, wherever one sees him from.
-  const p = onRing(w, c, at, 0), id = `e${n}`, last = actOf(c) === 'folder', out = last ? 5.8 : 3.6, tap = onRing(w, c, at + (last ? BITE / 2 + 1.5 : 1), n % 2 ? out : -out)
+  const [ahead, right, left] = actOf(c) === 'folder' ? [BITE / 2 + 1.5, 7.6, -5.8] : [1, 3.6, -3.6]
+  const p = onRing(w, c, at, 0), id = `e${n}`, tap = onRing(w, c, at + ahead, n % 2 ? right : left)
   if (!mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [BITE / 2 + 0.24, 6.6] })) return
   Object.assign(me.boxes.find((b) => b.id === id)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + 26, seconds: 30 } })
   go(me, s, [tap.at[0], tap.at[1] + 0.3, tap.at[2]], DOWN, 0.1, 2.2)
@@ -191,6 +195,8 @@ export function hunt(me: Cursor, s: State): boolean {
 /** False when it is over. */
 export function stepChase(me: Cursor, s: State, w: World): boolean {
   const c = me.chase!
+  // At a machine and on the way up he is somewhere else.
+  if (s.inside || climbOf(s)) return ends(me, s)
   const on = isOn(s, 26)
   if (on) {
     // On he has come, and never back.
@@ -200,7 +206,8 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
       c.s = on.s
     }
   }
-  const free = !s.fall && !s.held && !!on
+  // Nor while somebody gets off.
+  const free = !s.fall && !s.held && !!on && !justThere(w, s, HALT)
   if (s.moments.some((m) => m.tick === s.tick && m.kind === 'fall')) c.fell++
   // From before him only as long as he rides along the road: else nobody would know where he goes.
   const along = free && actOf(c) === 'eaten' && s.tick >= c.tick && Math.abs(on!.side) < 4.8 && on!.way === c.way && Math.cos(onRing(w, c, 0, 0).yaw - s.ride.yaw) > 0.5

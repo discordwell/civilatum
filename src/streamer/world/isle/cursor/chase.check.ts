@@ -29,7 +29,8 @@ if (process.argv[1]?.includes('chase.check')) {
         bigCheese.step(r, s, w, input)
       }
       for (let i = 0; i < 90; i++) go({ drive: 1 })
-      hunt(cursorOf(s)!, s)
+      // Where there is no room it does not begin.
+      for (let i = 0; i < 1200 && !hunt(cursorOf(s)!, s); i++) go({ drive: 1 })
       const c = cursorOf(s)!.chase!
       const keys: string[] = [], took = new Map<string, number>()
       let [t, caught, fell] = [0, 0, 0]

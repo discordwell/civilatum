@@ -233,7 +233,7 @@ void main(){
     vec2 k=sum.rg/sum.a;
     // The sun shines into corners too; the sky does not.
     float lit=smoothstep(.35,1.5,bright(c)*film.x);
-    float ao=mix(k.r*k.r*.35+k.r*.65,1.,lit*.45);
+    float ao=mix(k.r*k.r*.35+k.r*.65,1.,hollow(eye+way*far)?1.:lit*.45);
     c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
     vec3 d=way/length(way);
     float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);

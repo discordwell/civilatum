@@ -6,7 +6,7 @@ import { flap, folderGate } from '../folder'
 import { SKY } from '../sky'
 import { topOf } from '../tower'
 import { arrow, arrowIn, ease, shadowOn } from './arrow'
-import { cutOf } from './boxes'
+import { aboard, cutOf } from './boxes'
 import { actOf, FOLDS } from './chase'
 import { drawGlass } from './glass'
 import { grip } from './grip'
@@ -52,7 +52,7 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
     if (!c || Math.hypot(c.at[0] - shot.at[0], c.at[2] - shot.at[2]) > 260) continue
     if (c.gone && !b.thing) drawRim(sink, w, c, false, holes)
     if (c.moved && !b.thing) drawRim(sink, w, c, true)
-    if (c.blue > 0 && (!b.thing || b.slim)) ants(sink, w, c, t, shot.at, b.slim ? 0.05 : 0.075, !!me.play?.seen && me.play.id === b.id)
+    if (c.blue > 0 && (!b.thing || b.slim)) ants(sink, w, c, t, shot.at, b.slim ? 0.05 : 0.075, b.is === 'carried' && aboard(s, b.id))
   }
   for (const d of me.things) {
     if (d.is === 'held' || d.is === 'falls') patch(sink, w, d.at, shadowOf(me, s, d.is === 'falls' ? 1 : clamp((t - d.tick / 60 - 0.4) / NOTICE.drop), KINDS[d.kind]!.half, d.size))

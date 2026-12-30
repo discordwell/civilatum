@@ -68,7 +68,7 @@ export function drawRim(s: Sink, w: World, c: Cut, outside: boolean, beside: rea
     const off = outside ? -0.02 : 0.02
     // And a hair longer than the side, or one looks out between two of them.
     const long = (q: Point): number => (outside ? 0 : q === points[0] ? -0.03 : q === points.at(-1) ? 0.03 : 0)
-    const p = (q: Point, down: number): V3 => at(q.x + out[0] * off - out[2] * long(q), q.y - down, q.z + out[2] * off + out[0] * long(q))
+    const p = (q: Point, down: number, by = off): V3 => at(q.x + out[0] * by - out[2] * long(q), q.y - down, q.z + out[2] * by + out[0] * long(q))
     const band = (a: Point, b: Point, u0: number, v0: number, u1: number, v1: number, tint: RGB, stuff: number = STUFF.cutting): void => s.quad(p(a, u0), p(b, v0), p(b, v1), p(a, u1), way, tint, stuff)
     for (let i = 0; i + 1 < points.length; i++) {
       const [a, b] = [points[i]!, points[i + 1]!]
@@ -80,10 +80,9 @@ export function drawRim(s: Sink, w: World, c: Cut, outside: boolean, beside: rea
       const [e0, e1, m0, m1] = [wavy(a, EARTH), wavy(b, EARTH), wavy(b, 0.95), wavy(a, 0.95)]
       band(a, b, sod[0]!, sod[1]!, m1, m0, earth)
       band(a, b, m1, m0, e0, e1, dark)
-      band(a, b, e0, e1, PLAN, PLAN, plan)
+      band(a, b, e0, e1, outside ? PLAN : PLAN + 1, outside ? PLAN : PLAN + 1, plan)
       // The lines of the plan, and here and there a stone.
-      band(a, b, 2.35, 2.35, 2.39, 2.39, lines)
-      band(a, b, PLAN - 0.05, PLAN - 0.05, PLAN, PLAN, lines)
+      for (const y of [2.35, PLAN - 0.05]) s.quad(p(a, y, off / 2), p(b, y, off / 2), p(b, y + 0.05, off / 2), p(a, y + 0.05, off / 2), way, lines, STUFF.cutting)
       if (dice(i + a.z * 3.1) > 0.62) {
         const [d, r] = [0.7 + dice(i * 3 + a.x) * 0.75, 0.12 + dice(i * 5 + a.z) * 0.13], m = mix3([a.x, 0, a.z], [b.x, 0, b.z], 0.5)
         const o: Point = { ...a, x: m[0], z: m[2], y: (a.y + b.y) / 2 }
@@ -91,13 +90,16 @@ export function drawRim(s: Sink, w: World, c: Cut, outside: boolean, beside: rea
         const q = (u: number, v: number): V3 => at(o.x + (along[0] / l) * u + out[0] * off * (outside ? -2 : -2), o.y - d + v, o.z + (along[2] / l) * u + out[2] * off * -2)
         s.quad(q(-r, -r * 0.6), q(r * 0.8, -r * 0.7), q(r, r * 0.5), q(-r * 0.7, r * 0.7), way, stone, STUFF.cutting)
       }
-      if (!outside) band(a, b, PLAN, PLAN, DEEP, DEEP, plan, STUFF.nothing)
+      // The checks a hair before the cut: the sea ends right at it.
+      if (outside) continue
+      const near = (q: Point, down: number): V3 => [q.x - out[0] * 0.03, q.y - down, q.z - out[2] * 0.03]
+      s.quad(near(a, PLAN), near(b, PLAN), near(b, DEEP), near(a, DEEP), way, plan, STUFF.nothing)
     }
   }
   // What it stands on.
   const [p0, p1, p2, p3] = sides.map(({ points: [q] }) => q!)
   const low = (q: Point, down: number, more = 0): V3 => at(q.x + (q.x - c.at[0]) * more, q.y - down, q.z + (q.z - c.at[2]) * more)
-  if (outside) s.quad(low(p0!, PLAN), low(p1!, PLAN), low(p2!, PLAN), low(p3!, PLAN), [0, -1, 0], under, STUFF.cutting)
+  if (outside) s.quad(low(p0!, PLAN, -0.02), low(p1!, PLAN, -0.02), low(p2!, PLAN, -0.02), low(p3!, PLAN, -0.02), [0, -1, 0], under, STUFF.cutting)
   else s.quad(low(p0!, DEEP - 1, 0.05), low(p1!, DEEP - 1, 0.05), low(p2!, DEEP - 1, 0.05), low(p3!, DEEP - 1, 0.05), [0, 1, 0], plan, STUFF.nothing)
 }
 

@@ -126,6 +126,14 @@ bool sliced(vec3 from, vec3 p, inout vec3 n, out vec3 at){
   at=from+way*best;
   return true;
 }
+/** Deep in a hole, where nothing is: it has no corners either. */
+bool hollow(vec3 p){
+  for(int i=0;i<int(cutMany.x);i++){
+    float w=cuts[i*4+1].w;
+    if(w>.5&&w<1.5&&p.y<cuts[i*4].y-cuts[i*4+3].w-5.&&all(lessThan(abs(inBox(p,i)).xz,cuts[i*4+1].xz+.3))) return true;
+  }
+  return false;
+}
 /** Each box is a piece of blue glass, clear, a little brighter where one looks along its sides. */
 vec3 glassy(vec3 c, vec3 from, vec3 way, float far){
   for(int i=0;i<int(cutMany.x);i++){
