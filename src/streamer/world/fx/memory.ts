@@ -38,6 +38,14 @@ export interface Fx {
 /** Seconds what has run off the cheese lies there. */
 export const COLD = 3.4
 
+/** Something soft that is there for one picture only: whoever knows anew each time where it is says it while the picture is being gathered (isle/pocket/smoke.ts). `way`: it is a streak, and this is half of it. */
+export interface Soft { at: V3; size: number; tint: RGB; thick: number; odd: number; way?: V3 }
+const softs: Soft[] = []
+export const soft = (p: Soft): void => void softs.push(p)
+export const softNow = (): readonly Soft[] => softs
+/** The next picture begins. */
+export const softOver = (): void => void (softs.length = 0)
+
 const MOST = { pieces: 260, puffs: 110, ruts: 150, melt: 170 }
 const kept = new WeakMap<State, Fx>()
 export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })

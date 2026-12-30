@@ -3,6 +3,7 @@ import { white } from '../../../roll/props/kit'
 import { blow, gust, hop } from '../../isle/pocket/hop'
 import { ways } from '../../isle/pocket/kind'
 import { wisp } from '../../isle/pocket/smoke'
+import { refereeOf } from '../../places/heap/way/acts'
 import { say } from '../../ride/moments'
 import { DT, clamp } from '../../ride/tuning'
 import { STUFF, type V3 } from '../../types'
@@ -94,7 +95,9 @@ export const windsock: Work = {
     const goes = r.v > 1 && s.input.drive > 0
     eases(me, goes, 0.05, 0.05)
     if (!goes || r.wet) return
-    r.v += 6 * clamp((15 - r.v) / 6) * DT
+    // On the balancing road up the mountain (places/heap/way) it blows no harder than he can pedal.
+    const most = refereeOf(s)?.on === s.tick || refereeOf(s)?.on === s.tick - 1 ? 9 : 15
+    r.v += 6 * clamp((most - r.v) / 6) * DT
     const { ahead } = ways(r)
     if (me.n % GUSTS === 0) {
       say(s, 'gust', 1, r.at, 0.7)
@@ -103,19 +106,19 @@ export const windsock: Work = {
     }
     if (me.n++ % GUSTS < TAKES) gust(s, r.at, ahead, 17, 13)
   },
-  draws(sink, me, s, shot) {
+  draws(sink, me, s) {
     if (me.on < 0.05) return
     const { ahead, right } = ways(s.ride as Parameters<typeof ways>[0])
     // Broad soft bands of it overtake him, each with a curl at its end, and a whole autumn of leaves. That the lawn lies down before it is draw/wind.ts.
     for (let i = 0; i < 9; i++) {
       const u = (s.tick / 46 + i * 0.31) % 1, side = i % 2 ? 1 : -1, far = 1.6 + (i % 3) * 1.4
       const o: V3 = add(add(add(s.ride.at, ahead, 19 * u - 9), right, side * far), [0, 1, 0], 0.9 + ((i * 0.618) % 1) * 3.1)
-      const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 1.5), n = 30, long = 6.4 * k
+      const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 1.5), n = 22, long = 6.4 * k
       const line = Array.from({ length: n + 1 }, (_, j): V3 => {
         const v = j / n, curl = Math.max(0, v - 0.62) / 0.38, a = curl * 6.4, big = 0.95 * k * (1 - 0.55 * curl)
         return add(add(o, ahead, long * Math.min(v, 0.62) / 0.62 * 0.8 + big * Math.sin(a)), [0, 1, 0], 0.95 * k - big * Math.cos(a) + 0.2 * Math.sin(v * 5 + i + s.tick * 0.08))
       })
-      wisp(sink, line, (v) => 0.34 * k * (1 - 0.55 * v), (v) => Math.min(1, v * 3.5) * (1 - 0.35 * v) * k, WIND, shot)
+      wisp(line, (v) => 0.36 * k * (1 - 0.5 * v), (v) => Math.min(1, v * 3.5) * (1 - 0.35 * v) * k, WIND)
     }
     for (let i = 0; i < 22; i++) {
       const u = (s.tick / (40 + (i % 5) * 6) + i * 0.137) % 1, a = i * 2.4, far = 1.2 + (i % 4) * 1.1, t = s.tick * 0.16 + i
@@ -125,7 +128,7 @@ export const windsock: Work = {
     }
   },
 }
-const WIND: V3 = [1.25, 1.28, 1.3], LEAVES = [hex(0xf2a22c), hex(0xe0602a), hex(0x7cbf3a), hex(0xffd23a)]
+const WIND: V3 = [1, 1, 1], LEAVES = [hex(0xf2a22c), hex(0xe0602a), hex(0x7cbf3a), hex(0xffd23a)]
 
 /** He comes down, and it throws him up once more. */
 export const jack: Work = {

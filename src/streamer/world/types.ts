@@ -42,9 +42,8 @@ export const STUFF = {
   /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
    * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
   nothing: 37, cutting: 38, arrow: 39,
-  /** Two that only what moves is made of (isle/pocket/, hats/works/). `smoke`: a ball of it has no edge; the length of its normal is how thick it is, 0 to 1 (pocket/smoke.ts). `ice`: a sheet of
-   * it on the ground, where the length of the normal is how far from its edge one is, 0 to 1. */
-  smoke: 43, ice: 44,
+  /** A sheet of ice on the ground (hats/works/voice.ts), only for what moves: the length of the normal is how far from its edge one is, 0 to 1. */
+  ice: 43,
 } as const
 
 /** So many boxes at most has the arrow in its hand at a time. */

@@ -1,7 +1,7 @@
 // The soft things: dust, spray, wind, the smear a skid leaves, and the bright strip where the gap comes round. All of it out of fx/, laid into the light of the
 // picture after the world and he are in it, and before the lens looks at it (paint.ts): thin where it touches something, never before his face.
 import type { V3 } from '../../deadwatch/ending/mesh'
-import { fxOf, type Fx } from '../fx/memory'
+import { fxOf, softNow, type Fx } from '../fx/memory'
 import type { State } from '../types'
 import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
@@ -61,7 +61,7 @@ void main(){
   vec3 n=texture(marks,vec3(q*.17+vec2(odd*5.7,odd*3.3),${BLOTS}.)).rgb;
   float body=1.-smoothstep(.12,.98,sqrt(r)+(n.r-.5)*.62+(n.g-.5)*.2);
   // Thin where it touches something, and right before the eye.
-  float a=body*tint.a*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
+  float a=min(body*tint.a,1.)*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
   if(a<.004) discard;
   vec3 m=right*q.x+up*q.y-ahead*sqrt(1.-r)*.8+(n.b-.5)*.9*up;
   float l=clamp(dot(m,key)/max(length(m),.01)*.55+.5,0.,1.);
@@ -113,6 +113,8 @@ void main(){
 
 /** How many numbers one of each takes. */
 const SOFT = 12, FLOOR = 9
+/** So many at most in a picture. */
+const MOST = 480
 /** Wind: so many specks round him, in a box so wide, from which speed on one sees them and at which they are all there. */
 const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
@@ -139,19 +141,26 @@ export function puffs(gl: GL) {
     return { frame: gl.createFramebuffer(), air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
       run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [1, 12]], 0) }
   }
-  const d = new Float32Array(SOFT * 200), g = new Float32Array(MELTS * 6 * 170)
+  const d = new Float32Array(SOFT * MOST), g = new Float32Array(MELTS * 6 * 170)
 
   /** All that is in the air, the farthest first. */
   function gather(fx: Fx, s: State, view: View): number {
     const far = (p: readonly number[]): number => (p[0]! - view.at[0]) * view.ahead[0] + (p[1]! - view.at[1]) * view.ahead[1] + (p[2]! - view.at[2]) * view.ahead[2]
-    const his = far(s.ride.at)
+    const his = far(s.ride.at), face = [s.ride.at[0], s.ride.at[1] + 2.7, s.ride.at[2]]
+    /** Metres from the line on which one sees his face, at its own distance. */
+    const beside = (p: readonly number[], k: number): number => Math.hypot(...[0, 1, 2].map((a) => p[a]! - view.at[a]! - ((face[a]! - view.at[a]!) * k) / Math.max(his, 0.1)))
     let n = 0
     const put = (at: readonly number[], size: number, c: readonly number[], thick: number, way: readonly number[], odd: number) => {
-      if (n >= 200) return
+      if (n >= MOST) return
       d.set([at[0]!, at[1]!, at[2]!, size, c[0]!, c[1]!, c[2]!, thick, way[0]!, way[1]!, way[2]!, odd], n++ * SOFT)
     }
-    const list = fx.puffs.map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
+    const list = [...fx.puffs, ...softNow()].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
+      if (!('born' in p)) {
+        // Large and thick, and so it gives way only where it would lie on his face.
+        put(p.at, p.size, p.tint, k < his ? p.thick * Math.min(1, Math.max(0.12, beside(p.at, k) - p.size * 0.6)) : p.thick, p.way ?? [0, 0, 0], p.odd)
+        continue
+      }
       const u = (s.tick - p.born) / p.life
       const hides = k < his ? Math.min(1, Math.max(0, (p.at[1] + p.size * 0.6 - s.ride.at[1] - FACE) * 2)) : 0
       put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd)
@@ -203,7 +212,7 @@ export function puffs(gl: GL) {
   return {
     draw(from: Shades, s: State, view: View, screen: Target) {
       const fx = fxOf(s)
-      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
+      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
       const k = (made ??= make())
       const strokes = from.tiles()
       // The same picture without its depth: that is read here.

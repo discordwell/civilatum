@@ -14,11 +14,11 @@ import { smoke } from './smoke'
 // each has his own place, so far behind him and so far to the right, and where it is narrow they all come into the middle.
 
 type Row = readonly (readonly [behind: number, aside: number])[]
-const DUCKS: Row = [[1, -2], [1.2, 2.1], [2.5, -3.2], [2.7, 3.3], [3, -1.2], [3.4, 1.3], [4.3, -2.6], [4.5, 2.7], [5.2, 0.1], [5.8, -1.7], [6.1, 1.8], [7, 0.3]]
-/** The last of them runs before him, to his left: there one sees him, and the road too. */
-const OXEN: Row = [[0.2, 4.4], [0.9, -4.6], [1.6, 9], [2.2, -8.6], [-5.5, -5.2]]
-/** High up in the air they come closer, over each other, so that one sees all five: to the right of him, and up. */
-const ALOFT = [[4.6, 0.2], [-4.2, -1.5], [7.4, 3], [-4.6, 3.7], [2.2, -4]] as const
+const DUCKS: Row = [[0.4, -2], [0.6, 2.1], [1.4, -3.2], [1.6, 3.3], [2, -1.3], [2.3, 1.4], [-1.9, -3], [-1.7, 3.1], [3, -2.6], [3.2, 2.7], [3.9, -0.4], [4.4, 1]]
+/** The oxen run before him, on both sides of the road and one in the middle of it, far ahead: behind him they would run through whoever looks on. */
+const OXEN: Row = [[-2.6, 4.7], [-1.9, -4.8], [-8.4, 5.7], [-7.6, -5.9], [-13, 1.7]]
+/** High up in the air they come closer, over each other, so that one sees all five: ahead of him, to his right, and up. */
+const ALOFT = [[2.6, 5, 0.3], [2, -4.4, -1.4], [7, 6, 3.2], [6.4, -4.8, 3.5], [3.6, 1.6, -4.4]] as const
 /** The ducklings and the oxen: who is called by a duck, and who by a cowboy. */
 export type Kin = 'flock' | 'herd'
 const ROWS: Record<Kin, Row> = { flock: DUCKS, herd: OXEN }
@@ -26,7 +26,9 @@ const ROWS: Record<Kin, Row> = { flock: DUCKS, herd: OXEN }
 const POINT = 0.4
 const LONG = Math.ceil(28 / POINT)
 /** Metres behind him to the first in single file, and to each next one. */
-const FILE: Record<Kin, readonly [number, number]> = { flock: [3, 1.4], herd: [5, 4.6] }
+const FILE: Record<Kin, readonly [number, number]> = { flock: [3, 1.4], herd: [10, 4.4] }
+/** Of how far to the side of him, and how far ahead, he tries it one after the other. */
+const BESIDE = [[1, 0], [0.55, 0]] as const, TRIES = [[1, 1], [1, 0.4], [0.55, 0.4], [1, 0], [0.55, 0]] as const
 /** Ticks one is there for once nobody quacks any more. */
 const LEAVES = 330
 
@@ -59,15 +61,15 @@ function placeOf(f: Flock, i: number, w: World, row: Row, tick: number): number[
   if (flies && tick - b[3]! > 100) return [b[0]!, w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]!, b[2]!]
   if (flies) {
     const under = w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]! - 20
-    const u = row === OXEN ? clamp((b[1]! - under - 3) / 5) : 0, [to, up] = ALOFT[i % ALOFT.length]!
-    const side = aside + (to - aside) * u
-    return [b[0]! - ((b[2]! - a[2]!) / l) * side, b[1]! + up * u, b[2]! + ((b[0]! - a[0]!) / l) * side]
+    const u = row === OXEN ? clamp((b[1]! - under - 3) / 5) : 0, [fore, to, up] = ALOFT[i % ALOFT.length]!
+    const side = aside + (to - aside) * u, far = before + (fore - before) * u, [x, z] = [(b[0]! - a[0]!) / l, (b[2]! - a[2]!) / l]
+    return [b[0]! + x * far - z * side, b[1]! + up * u, b[2]! + z * far + x * side]
   }
   // Beside the road or a plank there may be nothing, or a wall: then nearer to the middle.
-  for (const u of [1, 0.55]) {
-    const x = b[0]! + on * u - ((b[2]! - a[2]!) / l) * aside * u, z = b[2]! + off * u + ((b[0]! - a[0]!) / l) * aside * u
-    const y = w.solid.under(x, b[1]! + 1.6 + before * 0.4, z)?.y
-    if (y !== undefined && Math.abs(y - b[1]!) < 1.1 + before * 0.3) return [x, y, z]
+  for (const [u, v] of before ? TRIES : BESIDE) {
+    const x = b[0]! + on * v - ((b[2]! - a[2]!) / l) * aside * u, z = b[2]! + off * v + ((b[0]! - a[0]!) / l) * aside * u
+    const y = w.solid.under(x, b[1]! + 1.6 + before * v * 0.35, z)?.y
+    if (y !== undefined && Math.abs(y - b[1]!) < 1.1 + before * v * 0.3) return [x, y, z]
   }
   // No room beside him: in single file, and none of them between him and whoever looks.
   const [first, next] = FILE[row === OXEN ? 'herd' : 'flock']
@@ -177,7 +179,7 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     // Down from a great height: flat, and then a little of a jump up again.
     const down = d.flat === undefined ? 99 : s.tick - d.flat
     const flat = down < FLAT ? Math.min(4, Math.max(1, Math.round((FLAT - down) / 5))) : 0
-    if (down < 60) dust(sink, d.at, down / 60, i)
+    if (down < 60) dust(d.at, down / 60, i)
     // Up there he paddles, each in his own time, rolls a little, and looks about.
     const swims = kin === 'herd' && (d.up ?? 0) > 24
     if (swims) {
@@ -189,10 +191,10 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
   })
 }
 /** What he raises where he comes down: a ring of dust that runs out over the ground. */
-function dust(s: Sink, at: V3, u: number, seed: number): void {
+function dust(at: V3, u: number, seed: number): void {
   for (let i = 0; i < 12; i++) {
     const a = i * 0.5236 + seed, r = 1.4 + 4.4 * Math.sqrt(u) * (0.8 + 0.2 * Math.sin(i * 5 + seed))
-    smoke(s, [at[0] + Math.cos(a) * r, at[1] + 0.3 + 0.9 * u, at[2] + Math.sin(a) * r], 0.5 + 1.1 * u, DUST, 0.8 * (1 - u) ** 1.5, 0.75)
+    smoke([at[0] + Math.cos(a) * r, at[1] + 0.3 + 0.9 * u, at[2] + Math.sin(a) * r], 0.55 + 1.2 * u, DUST, 0.85 * (1 - u) ** 1.5, i + seed * 12)
   }
 }
 const DUST = hex(0xcdb896)

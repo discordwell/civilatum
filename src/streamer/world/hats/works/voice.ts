@@ -94,7 +94,7 @@ function brakes(sink: Sink, q: Stop, t: number, i: number, s: State, shot: Shot)
     }
     if (t < 1.1 && q.v > 2) for (let n = 0; n < 4; n++) {
       const u = t / 1.1 - n * 0.09
-      if (u > 0) smoke(sink, add(add(add(q.at, right, k * (hz * 0.8 + 0.5 * u)), q.x, -hx * 0.7 - n * 0.5 - 0.6 * u), [0, 0.25 + 1.1 * u, 0]), 0.35 + 0.8 * u, SCREECH, 0.75 * (1 - u))
+      if (u > 0) smoke(add(add(add(q.at, right, k * (hz * 0.8 + 0.5 * u)), q.x, -hx * 0.7 - n * 0.5 - 0.6 * u), [0, 0.25 + 1.1 * u, 0]), 0.35 + 0.8 * u, SCREECH, 0.75 * (1 - u), i * 8 + n * 2 + k)
     }
   }
   // Steam, and lines that jump off his head.
@@ -121,7 +121,7 @@ export const cowboy: Work = {
 }
 
 /** Ticks after which it freezes behind him, as long as he squeaks; metres between two patches, how wide each is and how long it stays. */
-const COLD = { after: 14, every: 1, wide: 1.75, stays: 20 * 60, grip: 0.04 }
+const COLD = { after: 14, every: 1, wide: 2, stays: 20 * 60, grip: 0.04 }
 export const storm: Work = {
   id: 'storm',
   // Not at once: as long as he squeaks (`rides`).
@@ -134,7 +134,7 @@ export const storm: Work = {
     s.slick ??= []
     if (on) {
       const { ahead } = ways(r)
-      const at = add(r.at, ahead, -2.4 * Math.sign(r.v || 1))
+      const at = add(r.at, ahead, -1.2 * Math.sign(r.v || 1))
       const last = s.slick.filter((p) => p.ice !== undefined).at(-1)
       if (!last || Math.hypot(last.at[0] - at[0], last.at[2] - at[2]) > COLD.every) {
         const on = w.solid.under(at[0], r.at[1] + 1.2, at[2])
@@ -220,7 +220,7 @@ export const party: Work = {
     eases(me, s.tick - me.tick < 14 && me.tick > 0, 0.6, 0.12)
     // One blow, and it goes on until nothing stands there any more.
     const t = s.tick - me.tick
-    if (me.tick && t > 1 && t < BLOWS && me.at?.[0]) gust(s, r.at, me.at[0], REACH, 21 * (1 - 0.5 * (t / BLOWS)))
+    if (me.tick && t > 1 && t < BLOWS && me.at?.[0]) gust(s, r.at, me.at[0], REACH, 27 * (1 - 0.5 * (t / BLOWS)), 1)
   },
   squeaks(me, s, w, r) {
     const { ahead } = ways(r)

@@ -43,7 +43,7 @@ void main(){
   S=stuff;
 #ifdef DARK
   // What shines throws no shadow.
-  if(S==${STUFF.glow}.||S==${STUFF.smoke}.||S==${STUFF.ice}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  if(S==${STUFF.glow}.||S==${STUFF.ice}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
@@ -194,7 +194,7 @@ void main(){
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
 #endif
   bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
-  bool smoke=K==SMOKE, ice=K==ICE;
+  bool ice=K==ICE;
   if(K>36.5) K=MATT;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
@@ -212,24 +212,16 @@ void main(){
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   float cover=1.;
 #if defined(LIVE) && !defined(HERO)
-  if(smoke||ice){
-    float much=min(length(N),1.), body;
-    if(smoke){
-      // Thin at its edge, and in lumps: one never sees that it is a ball.
-      vec3 a=blots(P.xz/3.7+P.y*.31), b=blots(P.zy/1.6+P.x*.23+time*.02);
-      n=normalize(n+vec3(b.g-.5,a.b-.4,a.g-.5)*1.3);
-      body=smoothstep(.08,.95,max(dot(N,-way),0.)/max(much,.01)+(a.r+b.b-1.)*.5)*much*(1.-thinned(P));
-      K=MATT;
-    } else {
-      vec3 a=blots(P.xz/2.7), b=blots(P.xz/.83);
-      body=smoothstep(.02,.16,much+(b.g-.5)*.16);
-      // Clear and dark in its middle, white with frost to its edge, and white threads where it has cracked.
-      float frost=1.-smoothstep(.12,.8,much+(a.g-.5)*.5+(b.r-.5)*.3);
-      float crack=(1.-smoothstep(0.,.022,abs(blots(P.xz/5.3+(b.gb-.5)*.03).g-.5)))*.7+(1.-smoothstep(0.,.02,abs(blots(P.zx/3.9).r-.52)))*.5;
-      c=mix(mix(vec3(.2,.47,.62),vec3(.42,.72,.84),a.r),vec3(.93,.98,1.),clamp(max(frost,crack),0.,1.));
-      n=normalize(n+vec3(a.r-.5,0.,a.b-.5)*.12+vec3(b.r-.5,0.,b.b-.5)*.07);
-      K=GLOSS;
-    }
+  if(ice){
+    float much=min(length(N),1.);
+    vec3 a=blots(P.xz/2.7), b=blots(P.xz/.83);
+    float body=smoothstep(.02,.16,much+(b.g-.5)*.16);
+    // Clear and dark in its middle, white with frost to its edge, and white threads where it has cracked.
+    float frost=1.-smoothstep(.08,.5,much+(a.g-.5)*.3+(b.r-.5)*.3);
+    float crack=(1.-smoothstep(0.,.016,abs(blots(P.xz/5.3+(b.gb-.5)*.03).g-.5)))*.75+(1.-smoothstep(0.,.013,abs(blots(P.zx/3.9).r-.52)))*.5;
+    c=mix(mix(vec3(.16,.45,.63),vec3(.38,.72,.86),a.r),vec3(.93,.98,1.),clamp(max(frost,crack),0.,1.));
+    n=normalize(n+vec3(a.r-.5,0.,a.b-.5)*.12+vec3(b.r-.5,0.,b.b-.5)*.07);
+    K=GLOSS;
     if(film.y<.5){
       ivec2 g=ivec2(gl_FragCoord.xy);
       int m=((g.x&1)<<1|((g.x^g.y)&1))*4+(((g.x>>1)&1)<<1|(((g.x>>1)^(g.y>>1))&1));
@@ -322,7 +314,6 @@ void main(){
 #endif
   vec4 how=FEEL[int(K+.5)];
 #if defined(LIVE) && !defined(HERO)
-  if(smoke) how=vec4(0.,8.,.8,.85);
   if(ice) how=vec4(1.5,140.,.1,.2);
 #endif
 #if AS_CARD

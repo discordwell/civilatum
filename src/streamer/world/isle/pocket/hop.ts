@@ -33,7 +33,8 @@ export function blow(w: World, s: State, at: V3, way: V3, far: number, hard: num
   })
 }
 /** As long as it blows, whatever has been moved before him goes with it, `hard` metres a second near him: cardboard by itself the air stops at once. */
-export function gust(s: State, at: V3, way: V3, far: number, hard: number): void {
+/** `wild`: they go to all sides and up, and not only along with it, 0 to 1. */
+export function gust(s: State, at: V3, way: V3, far: number, hard: number, wild = 0): void {
   for (const l of s.loose) {
     const [x, z] = [l.at[0] - at[0], l.at[2] - at[2]]
     const ahead = x * way[0] + z * way[2], aside = x * way[2] - z * way[0]
@@ -41,9 +42,9 @@ export function gust(s: State, at: V3, way: V3, far: number, hard: number): void
     // Each its own way: a wall that goes off all together is still a wall.
     const [a, b, c] = [1, 2, 3].map((n) => { const v = Math.sin(l.i * 12.9898 + n * 78.233) * 43758.5; return v - Math.floor(v) }) as [number, number, number]
     const k = hard * (1 - 0.45 * (ahead / far)) * (0.45 + 0.95 * a)
-    const fan = (aside / (ahead + 2)) * 0.9 + (b - 0.5) * 0.7
+    const fan = (aside / (ahead + 2)) * (0.9 + 0.9 * wild) + (b - 0.5) * (0.7 + 1.9 * wild)
     const want = [(way[0] + way[2] * fan) * k, 0, (way[2] - way[0] * fan) * k]
-    l.v = [l.v[0] + (want[0]! - l.v[0]) * 0.5, Math.max(l.v[1], k * (0.08 + 0.5 * c)), l.v[2] + (want[2]! - l.v[2]) * 0.5]
+    l.v = [l.v[0] + (want[0]! - l.v[0]) * 0.5, Math.max(l.v[1], k * (0.08 + 0.5 * c + 0.12 * wild)), l.v[2] + (want[2]! - l.v[2]) * 0.5]
     const spin = hard * 0.62
     l.w = [l.w[0] + ((b - 0.5) * 2 * spin - l.w[0]) * 0.3, l.w[1] + ((c - 0.5) * spin - l.w[1]) * 0.3, l.w[2] + ((a - 0.5) * 2 * spin - l.w[2]) * 0.3]
     l.quiet = 0

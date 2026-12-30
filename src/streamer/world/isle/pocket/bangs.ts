@@ -77,7 +77,7 @@ export function drawBangs(sink: Sink, s: State, shot: Shot): void {
         const u = (i + 1) * 0.12, e = 1 - (1 - u) ** 1.7
         if (u * CLIMBS > age) break
         const left = 1 - (age - u * CLIMBS) / (CLIMBS * 1.2)
-        smoke(sink, add(mix3(b.from ?? add(b.at, [0, -13, 0]), mid, e) as V3, [0, Math.sin(u * Math.PI) * 2, 0]), 0.35 + 0.5 * (1 - left), SMOKE, 0.5 * left)
+        smoke(add(mix3(b.from ?? add(b.at, [0, -13, 0]), mid, e) as V3, [0, Math.sin(u * Math.PI) * 2, 0]), 0.35 + 0.5 * (1 - left), SMOKE, 0.5 * left, i)
       }
       continue
     }
@@ -145,7 +145,7 @@ function jets(s: Sink, b: Bang, way: V3, t: number, r: (i: number, k: number) =>
     const p = add(add(add(b.at, way, 0.3 + (0.6 + i * 0.36) * e * 1.7), side, (r(i, 7) - 0.5) * 2.2 * e), [0, 1, 0], 0.3 + 1.5 * v * (0.35 + r(i, 8)))
     // As long as the flame is there it is lit from within.
     const hot = Math.max(0, 1 - v / 0.13)
-    smoke(s, p, (0.3 + 0.4 * r(i, 9)) * (0.55 + 1.5 * e + 0.5 * u), mix3(mix3(SMOKE, DARK, 0.75 * r(i, 10) * (1 - u)), [2.2, 1.05, 0.3], hot), Math.min(1, v * 14) * 0.95 * (1 - u) ** 1.2)
+    smoke(p, (0.3 + 0.4 * r(i, 9)) * (0.55 + 1.5 * e + 0.5 * u), mix3(mix3(SMOKE, DARK, 0.75 * r(i, 10) * (1 - u)), [2.2, 1.05, 0.3], hot), Math.min(1, v * 14) * 0.95 * (1 - u) ** 1.2, i + b.seed * 13)
   }
 }
 const SMOKE = hex(0xe9e2da), DARK = hex(0x9a8f92)

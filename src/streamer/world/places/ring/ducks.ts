@@ -70,7 +70,7 @@ export function ducks(site: Site): void {
       if (hit && s.tick - hit.tick < 80) {
         const u = (s.tick - hit.tick) / 80, top: V3 = [hit.at[0], hit.at[1] + 2.5, hit.at[2]]
         confetti(sink, top, u, hit.tick, 60)
-        rays(sink, top, shot, Math.min(1, u * 1.6), s.tick / 60, 7)
+        rays(sink, top, shot, Math.min(1, u * 2.4), s.tick / 60, 4)
       }
       me.all.forEach((d, i) => {
         const f = frame(d)

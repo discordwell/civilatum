@@ -114,7 +114,8 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
 /** What lies there: a puddle takes the grip. */
 function wetAt(s: State, at: V3): number {
   let grip = 1
-  for (const p of s.slick ?? []) if (s.tick < p.till && p.grip < grip && Math.hypot(p.at[0] - at[0], p.at[2] - at[2]) < p.r && Math.abs(p.at[1] - at[1]) < 1.5) grip = p.grip
+  // What freezes behind him begins under his own heels: he is off it before it is slippery.
+  for (const p of s.slick ?? []) if (s.tick < p.till && (p.ice === undefined || s.tick - p.ice > 45) && p.grip < grip && Math.hypot(p.at[0] - at[0], p.at[2] - at[2]) < p.r && Math.abs(p.at[1] - at[1]) < 1.5) grip = p.grip
   return grip
 }
 

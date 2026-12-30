@@ -37,6 +37,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **Expect**: who is good at it is a quarter faster on open roads and a tenth in the stunt lot, whose corners are close together. Nobody falls more often, everybody is back sooner. The two cheese games are over a little sooner; their rows in
   `builds/likely.ts` were measured before this.
+## 2026-12-30: what he carries, after the check
+
+- **What**: a rubber duck at 99 m of the ring road (where the singing road ends) and a second cowboy hat at 150 m: on Big Cheese's own page whoever holds W has his first gift after 12 s, a hat after 18 and an ox after 19 (before: 75 s without anything). The windsock blows no harder than 9 m/s on the balancing
+  road (15 elsewhere). The party horn clears 24 m (13 before), and racing ducks fly. The red light brakes over 34 ticks instead of at once. A beam holds nobody in whose head has come up into it (`ride/walls.ts`): the hole beside the start took 10 to 13 s, now 2 to 4.
+- **Expect**: three hands for twenty minutes: 2.6, 1.2 and 1.3 falls a minute, without gifts 2.4, 1.2 and 1.4; longest on one spot 7.3, 6.7 and 8.9 s, and 4.5, 8.0 and 9.6 without. The road up with the windsock 67, 45 and 38 s (beginner, average, good), without anything 61, 48 and 42.
+
 ## 2026-12-30: what he carries can do something
 
 - **What**: new. In the gap of the cheese: spring (thunk jump x 1.5, 62 percent of a landing back), firework (five pushes of up to 4.2 m/s, top speed 26 m/s while it burns), balloon (60 percent of his weight in the air, 2.3 m/s down at most), pen, duck, brick

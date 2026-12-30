@@ -62,22 +62,14 @@ export const duck: Work = {
     if (much < 0.05) return
     const fore = Math.sign(r.v), { ahead, right } = ways(r), way = mul(ahead, fore), y = r.at[1] + Math.max(0, r.radius * 0.5) - 0.42
     const o: V3 = [r.at[0], y, r.at[2]], t = s.tick / 60
-    // A wave to each side of him that stands up, breaks and runs out behind, like a speedboat's.
-    for (const k of [-1, 1]) {
-      const n = 14
-      const at = (i: number, up: number, out: number): V3 => {
-        const u = i / n, back = 1.3 - 11 * u, side = 0.55 + 5.4 * u ** 0.85 + out
-        const high = (1.35 * Math.sin(Math.min(1, u * 5 + 0.12) * Math.PI * 0.5) * (1 - u) ** 1.6 + 0.1 * Math.sin(t * 17 + i * 1.7)) * much
-        return add(add(add(o, way, back), right, k * side), [0, 1, 0], Math.max(0.02, up * high))
-      }
-      for (let i = 0; i < n; i++) {
-        const face: V3 = add(mul(right, -k * 0.6), [0, 1, 0], 0.8)
-        sink.quad(at(i, 0, 0.85), at(i + 1, 0, 0.85), at(i + 1, 1, 0.3), at(i, 1, 0.3), add(mul(right, k * 0.7), [0, 1, 0], 0.7), SEA, STUFF.flat)
-        sink.quad(at(i, 1, 0.3), at(i + 1, 1, 0.3), at(i + 1, 0, -0.35), at(i, 0, -0.35), face, WHITE, STUFF.flat)
-        // Spray off its crest.
-        const life = (t * 1.9 + i * 0.37) % 1, c = at(i, 1, 0.3)
-        smoke(sink, add(add(add(c, right, k * 0.9 * life), way, -1.6 * life), [0, 1, 0], 0.7 * life - 0.9 * life * life), (0.25 + 0.6 * life) * (1 - i / n) * much, FOAM, 0.8 * (1 - life))
-      }
+    // A wave to each side of him that breaks and runs out behind, like a speedboat's.
+    for (const k of [-1, 1]) for (let i = 0; i < 17; i++) {
+      const u = i / 16, side = 0.6 + 5.6 * u ** 0.85, high = Math.sin(Math.min(1, u * 4 + 0.2) * Math.PI * 0.5) * (1 - u) ** 1.4
+      const p = add(add(add(o, way, 1.25 - 10.5 * u), right, k * side), [0, 1, 0], 0.12 + (0.75 + 0.18 * Math.sin(t * 15 + i * 2.1)) * high * much)
+      smoke(p, (0.42 + 0.75 * u) * (0.6 + 0.4 * much), FOAM, (0.95 - 0.75 * u) * much, i + 20 * k)
+      // And what flies off its crest.
+      const life = (t * 1.7 + i * 0.37) % 1
+      if (i < 9) smoke(add(add(add(p, right, k * 0.9 * life), way, -1.4 * life), [0, 1, 0], 0.9 * life - 1.1 * life * life), 0.2 + 0.5 * life, FOAM, 0.6 * (1 - life) * much, i * 3 + k)
     }
     // And up behind the wheel, higher than he is.
     for (let i = 0; i < 34; i++) {
@@ -85,9 +77,9 @@ export const duck: Work = {
       const [a, b, c] = [dice(q), dice(q + 1), dice(q + 2)], v = u * life
       const p = add(add(add(o, way, -0.7 - (3 + 5 * a) * v), right, (b - 0.5) * (0.6 + 4 * v)), [0, 1, 0], (6.4 + 3.4 * c) * v * much - 11 * v * v)
       if (p[1] < y - 0.1) continue
-      if (i % 3) ball(sink, { o: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.07 + 0.08 * a, 0.09 + 0.1 * a, 0.07 + 0.08 * a], i % 2 ? FOAM : SEA, STUFF.gloss, 6)
-      else smoke(sink, p, 0.35 + 0.9 * u, FOAM, 0.7 * (1 - u))
+      if (i % 3) smoke(p, 0.24 + 0.75 * u, FOAM, 0.85 * (1 - u), q % 97)
+      else ball(sink, { o: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.045 + 0.04 * a, 0.06 + 0.05 * a, 0.045 + 0.04 * a], FOAM, STUFF.gloss, 6)
     }
   },
 }
-const FOAM = hex(0xf7fdff), SEA = hex(0x86d6dc), WHITE = hex(0xeaf8f8)
+const FOAM = hex(0xf7fdff)
