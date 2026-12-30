@@ -1,24 +1,36 @@
 import type { Place } from '../../types'
+import { belt } from './belt'
+import { beside } from './beside'
+import { duck } from './duck'
 import { land } from './land'
-import { LONG, POINTS, TOP } from './line'
+import { POINTS, TOP } from './line'
 import { rides } from './rides'
 import { rug } from './rug'
-import { belt, FOOT, ROADS } from './ways'
+import { tyres, words } from './tyre'
+import { FOOT, railOf, ROADS } from './ways'
 
 /** One road made for the hand: up on the belt of a till, down on a rug that somebody has thrown away, and again. */
 export const runner: Place = {
   id: 'runner', file: 'just the road', x: -124, z: 224, rx: 62, rz: 58, land, roads: ROADS,
   *build(site) {
-    site.draw(rug, { solid: true, floor: 'cloth', seen: 600 })
+    // One rides on a plainer one than one sees.
+    site.draw((s) => rug(s, false), { solid: 'only', floor: 'cloth' })
+    site.draw((s) => rug(s, true), { seen: 600 })
     yield
-    const rail = belt(site.land(FOOT.x, FOOT.z) + 0.2)
+    site.draw(tyres, { solid: true, floor: 'rubber', seen: 420 })
+    site.draw(words, { seen: 130 })
+    yield
+    const rail = railOf(site.land(FOOT.x, FOOT.z) + 0.24)
     site.rail(rail)
+    belt(site, rail)
+    yield
+    beside(site)
     site.actor(rides)
+    site.actor(duck)
     site.way({ id: 'road', points: POINTS.filter((_, i) => i % 4 === 0).map((p) => [p.x, p.y, p.z]), speed: 11 })
-    site.spot('top', TOP.x, TOP.z, TOP.yaw, TOP.y + 0.1)
-    site.spot('foot', FOOT.x, FOOT.z, FOOT.yaw)
     const end = POINTS.at(-1)!
+    site.spot('top', TOP.x, TOP.z, TOP.yaw, TOP.y + 0.1)
+    site.spot('foot', FOOT.x - Math.cos(FOOT.yaw) * 8, FOOT.z + Math.sin(FOOT.yaw) * 8, FOOT.yaw)
     site.spot('end', end.x, end.z, end.yaw, end.y + 0.1)
-    void LONG
   },
 }

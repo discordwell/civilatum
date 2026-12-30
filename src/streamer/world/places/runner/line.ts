@@ -24,7 +24,9 @@ export const FROM = [0, ...ENDS.slice(0, -1)] as const
 const LEG = FROM[4]!
 
 /** How steep it is, metres up for a metre along, straight in between; two for one point are an edge: from there he flies. */
-export const LIPS = [4 * BEAT, LEG + 13] as const
+export const LIPS = [4 * BEAT, 27 * BEAT] as const
+/** Where the ground begins to rise again in each hollow: Space let go there pushes him on. */
+export const HOLLOWS = [9.7, 21.6, LEG + 8.6] as const
 const STEEP: readonly (readonly [s: number, up: number])[] = [
   // A hollow, a hollow, and a crest with a slope down behind it.
   [0, -0.04], [3, -0.14], [5, -0.38], [6.6, -0.38], [11, 0.2], [12.6, 0.2], [17, -0.4], [18.4, -0.4], [23.4, 0.3], [LIPS[0], 0.3], [LIPS[0], -0.24], [LIPS[0] + 4, -0.32], [LIPS[0] + 14, -0.3], [FROM[1]! + 3, -0.05],

@@ -1,9 +1,9 @@
-import { whereOn, along } from '../ring/road'
-import { gentle } from '../../ride/flow'
+import { cursorOf } from '../../isle/cursor'
+import { flowing, gentle } from '../../ride/flow'
 import { G, DT, clamp, wrap } from '../../ride/tuning'
 import type { Actor, State, Wheel } from '../../types'
-import { BEAT, find, HALF, LIPS, LONG, on } from './line'
-import { FOOT, LEAVES } from './ways'
+import { find, HALF, LIPS, LONG, on } from './line'
+import { AGAIN, IN } from './ways'
 
 // What the road does for him: its banks carry him round, it leads whoever only holds W, and before each crest it eases the wheel so that the thunk falls on the lip of it, for whoever has
 // kept his speed. All of it beside the ride's own rules, which know nothing of it.
@@ -12,6 +12,8 @@ import { FOOT, LEAVES } from './ways'
 const BANK = 0.95, HOLDS = 9
 /** With no key held it turns him along itself, at most so fast: radians a second. */
 const LEADS = 0.9, FIRM = 2.1, FLIES = 0.8
+/** One good move after another, and it glides: so many m/s more a second for four of them, and next to nothing for one. */
+const GLIDES = 1.5
 /** From so fast on the thunk meets the lip. */
 export const KEEPS = 9.6
 /** From a lip he flies the way the ground sent him, and whoever jumps there higher by so many metres a second, but never so high that he comes down too hard: he lands on the slope behind it. */
@@ -51,6 +53,28 @@ function leads(r: Wheel, yaw: number, u: number, bend: number): void {
   const side = -Math.atan2(u, 8)
   const off = wrap(yaw - side - r.yaw)
   r.yaw = wrap(r.yaw + (clamp(off * FIRM, -LEADS, LEADS) + bend * r.v * 0.25) * DT)
+}
+
+/** On the way to the belt: off the ring where the singing road ends, or from the end of the road back to it. That one only takes whoever has turned to it. */
+const WAYS = [{ line: IN, from: 0, wide: 3.6, turned: 0.9 }, { line: AGAIN, from: 3, wide: 2.6, turned: 0.45 }] as const
+/** Nobody has him in hand, nobody is after him, and nobody sits on his hats who wants to be somewhere else. */
+const free = (s: State): boolean => !s.auto && !s.rider && !cursorOf(s)?.chase
+function led(r: Wheel, { line, from, wide, turned }: (typeof WAYS)[number]): boolean {
+  let [best, at, u]: [number, number, number] = [wide, -1, 0]
+  for (let i = from + 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1]!, line[i]!], [dx, dz] = [b.x - a.x, b.z - a.z], l = Math.hypot(dx, dz)
+    const k = ((r.at[0] - a.x) * dx + (r.at[2] - a.z) * dz) / (l * l)
+    if (k < 0 || k > 1) continue
+    const side = ((r.at[2] - a.z) * dx - (r.at[0] - a.x) * dz) / l
+    if (Math.abs(side) < best) [best, at, u] = [Math.abs(side), i, side]
+  }
+  if (at < 0) return false
+  const [a, b] = [line[at - 1]!, line[at]!], bend = wrap(b.yaw - a.yaw) / Math.hypot(b.x - a.x, b.z - a.z)
+  const off = wrap(b.yaw + Math.atan2(u, 7) - r.yaw)
+  if (Math.abs(off) > turned) return false
+  // Firmly: the ring's own middle pulls him the other way.
+  r.yaw = wrap(r.yaw + clamp(off * 3.4 + bend * r.v * 0.8, -1.9, 1.9) * DT)
+  return true
 }
 
 function eased(r: Wheel, s: number): void {
@@ -99,14 +123,17 @@ export const rides: Actor<Rides> = {
       if (down && thrown(r, was, here.s)) return
       const off = wrap(r.yaw - p.yaw)
       carried(r, down ? off : 0)
-      if (down) kept(s, r, off)
+      if (down) {
+        kept(s, r, off)
+        r.v += GLIDES * flowing(r) ** 3 * clamp((16 - r.v) / 3) * DT
+      }
       const out = here.u * Math.sign(p.wall)
       if (Math.abs(p.wall) > 0.3 && out > RIM) r.yaw = wrap(r.yaw + clamp(wrap(p.yaw + (down ? 0 : Math.PI) + (down ? 1 : -1) * Math.sign(p.wall) * 0.35 - r.yaw), -1, 1) * BACK * (out - RIM + 0.3) * 2 * DT)
       if (hands && down && Math.abs(r.lean) < 0.6) leads(r, p.yaw, here.u - p.wall * clamp((r.v * r.v * Math.abs(p.bend)) / (G * 0.22) - 1.2, -1, 2.8), p.bend)
       if (down) eased(r, here.s)
       return
     }
-    void BEAT; void along; void whereOn; void FOOT; void LEAVES
+    if (hands && !r.air && r.v > 2 && free(s)) for (const line of WAYS) if (led(r, line)) return
   },
   draw() {},
 }

@@ -1,9 +1,11 @@
 import { PLACES } from '../places'
+import { landBefore, mown, roadBefore } from '../places/runner/clear'
 import { along, LONG } from '../places/ring/road'
 import { basalt, berryBush, bush, chalk, fir, flowers, granite, oakTree, pebble, poplar, sandstone, shale } from '../things/grove'
 import type { Prop, RGB, Site } from '../types'
 import { CONES, invite } from './flags'
 import { hills } from './noise'
+import { land as island } from './island'
 import { strokes } from './strokes'
 
 // What grows on the land and belongs to no place: big soft trees by the road, close together and then a gap to look through,
@@ -34,7 +36,7 @@ const FREE: readonly (readonly [x: number, z: number, r: number])[] = [
 const free = (x: number, z: number): boolean => {
   if (x > -13 && x < 35 && z > 86 && z < 208) return false
   if (FREE.some(([p, q, r]) => Math.hypot(x - p, z - q) < r)) return false
-  return Math.hypot(x, z) < 183 || !PLACES.some((p) => !p.y && p.rx > 0 && Math.abs(x - p.x) < p.rx + 2 && Math.abs(z - p.z) < p.rz + 2)
+  return Math.hypot(x, z) < 183 || !PLACES.some((p) => !p.y && p.rx > 0 && p.id !== 'runner' && Math.abs(x - p.x) < p.rx + 2 && Math.abs(z - p.z) < p.rz + 2)
 }
 
 /** Woods, away from the ring road: middle, how wide, how many trees. */
@@ -53,21 +55,26 @@ export function* grow(site: Site): Generator<void, void, void> {
   invite(site)
   yield
   const dice = site.dice
+  // The road that is only there to be ridden came later (2026-12-30). In the books nothing has changed, or every tree behind it in the row would stand somewhere else: what would grow on it is
+  // only not set.
+  const road = roadBefore(site.road), high = landBefore(site.land, island)
   const trees: [x: number, z: number, r: number][] = []
   const room = (x: number, z: number, r: number): boolean =>
-    free(x, z) && site.road(x, z) > r + 0.6 && site.land(x, z) > 2.4 && !trees.some(([p, q, o]) => Math.hypot(p - x, q - z) < (o + r) * 0.72)
+    free(x, z) && road(x, z) > r + 0.6 && high(x, z) > 2.4 && !trees.some(([p, q, o]) => Math.hypot(p - x, q - z) < (o + r) * 0.72)
   const plant = ([prop, tint]: Tree, x: number, z: number, size: number): boolean => {
     const r = (prop === oakTree ? 3.2 : prop === fir ? 2.6 : prop === poplar ? 1.9 : 1.6) * size
     if (!room(x, z, r)) return false
     trees.push([x, z, r])
     const k = 0.93 + dice() * 0.12
     const yaw = dice() * 6.28
-    if (!FELLED.some(([p, q, o]) => Math.hypot(x - p, z - q) < o)) site.put(prop, x, z, { yaw, size, y: -0.12, tint: [(tint?.[0] ?? 1) * k, (tint?.[1] ?? 1) * k, (tint?.[2] ?? 1) * k] })
+    if (!mown(x, z, 7 + r) && !FELLED.some(([p, q, o]) => Math.hypot(x - p, z - q) < o)) site.put(prop, x, z, { yaw, size, y: -0.12, tint: [(tint?.[0] ?? 1) * k, (tint?.[1] ?? 1) * k, (tint?.[2] ?? 1) * k] })
     return true
   }
   const some = <T>(list: readonly T[]): T => list[Math.floor(dice() * list.length)]
   const tuft = (x: number, z: number): void => {
-    if (free(x, z) && site.road(x, z) > 0.9 && site.land(x, z) > 1.8) site.put(blooms, x, z, { yaw: dice() * 6.28, size: 0.55 + dice() * 0.35 })
+    if (!free(x, z) || road(x, z) <= 0.9 || high(x, z) <= 1.8) return
+    const how = { yaw: dice() * 6.28, size: 0.55 + dice() * 0.35 }
+    if (!mown(x, z, 0.8)) site.put(blooms, x, z, how)
   }
 
   // By the ring road: a group, a gap, a group on the other side.
@@ -105,7 +112,7 @@ export function* grow(site: Site): Generator<void, void, void> {
   for (let i = 0, tries = 0; i < 230 && tries < 9000; tries++) {
     const [a, r] = [dice() * 6.283, 96 + dice() * 86]
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]
-    const d = site.road(x, z)
+    const d = road(x, z)
     if (d < 1 || (d > 3.2 && hills(x / 15, z / 15, 61) < 0.62)) continue
     tuft(x, z)
     i++
@@ -113,16 +120,18 @@ export function* grow(site: Site): Generator<void, void, void> {
   }
   yield
   for (let i = 0; i < 1500; i++) {
+    if (i % 300 === 299) yield
     const [a, r] = [dice() * 6.283, 250 + dice() * 110]
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]
-    const [y, size, yaw] = [site.land(x, z), dice() ** 2, dice() * 6]
+    const [y, size, yaw] = [high(x, z), dice() ** 2, dice() * 6]
     if (y < -2.4 || y > 2 || !free(x, z)) continue
-    const fall = Math.abs(site.land(x + 3, z) - site.land(x - 3, z)) + Math.abs(site.land(x, z + 3) - site.land(x, z - 3))
+    const fall = Math.abs(high(x + 3, z) - high(x - 3, z)) + Math.abs(high(x, z + 3) - high(x, z - 3))
     // At the foot of a cliff lies what has come down from it; on a beach a stone now and then.
-    if (fall > 5) site.put(some([granite, basalt, granite, shale]), x, z, { yaw, size: 0.7 + size * 1.4, y: -0.4 })
-    else if (y > -0.6 && i % 5 === 0) site.put(some([pebble, shale, chalk]), x, z, { yaw, size: 0.6 + size, y: -0.12 })
-    if (i % 300 === 0) yield
+    const stone = fall > 5 ? some([granite, basalt, granite, shale]) : y > -0.6 && i % 5 === 0 ? some([pebble, shale, chalk]) : null
+    if (!stone || mown(x, z, 3)) continue
+    if (fall > 5) site.put(stone, x, z, { yaw, size: 0.7 + size * 1.4, y: -0.4 })
+    else site.put(stone, x, z, { yaw, size: 0.6 + size, y: -0.12 })
   }
   for (const [prop, x, z, size] of [[granite, -104, -84, 1.5], [granite, -99, -81, 0.9], [sandstone, -118, 116, 1.4], [sandstone, -113, 119, 0.8], [chalk, 108, 22, 1.3], [granite, 92, -96, 1.4],
-    [chalk, 146, 4, 1.1], [pebble, 143, 0, 1.4], [sandstone, -132, 70, 1.1]] as const) if (free(x, z) && site.road(x, z) > 3) site.put(prop, x, z, { yaw: x, size, y: -0.15 })
+    [chalk, 146, 4, 1.1], [pebble, 143, 0, 1.4], [sandstone, -132, 70, 1.1]] as const) if (free(x, z) && road(x, z) > 3 && !mown(x, z, 2)) site.put(prop, x, z, { yaw: x, size, y: -0.15 })
 }

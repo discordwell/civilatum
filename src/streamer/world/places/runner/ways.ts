@@ -1,5 +1,6 @@
 import { along } from '../ring/road'
 import type { Rail, Road, V3 } from '../../types'
+import { SPEED } from './belt'
 import { LONG, on, TOP } from './line'
 
 // How one gets there and away: off the ring where the singing road ends, round onto the belt of a till that runs up the hill, and from the end of the road back onto the ring before the
@@ -25,9 +26,9 @@ function drawn(from: { x: number; z: number; yaw: number }, pieces: readonly (re
   return out
 }
 
-const round = drawn(along(LEAVES), [[33, 158], [2]], 3)
+export const IN = drawn(along(LEAVES), [[33, 158], [2]], 3)
 /** The foot of the belt. */
-export const FOOT = round.at(-1)!
+export const FOOT = IN.at(-1)!
 /** Its lower half is steeper: up there it is level where it lets him go, right at the beginning of the road, looking down it. */
 const up = drawn(FOOT, [[62]], 6)
 const last = up.at(-1)!
@@ -45,7 +46,7 @@ const bow = (from: { x: number; z: number; yaw: number }): V3[] => {
 const BELT: readonly V3[] = [...up.map((p): V3 => [p.x, 0, p.z]), ...bow(last)]
 const soft = (u: number): number => u * u * (3 - 2 * u)
 /** `foot`: how high the ground is where it begins. */
-export function belt(foot: number): Rail {
+export function railOf(foot: number): Rail {
   let long = 0
   const far = BELT.map((p, i) => (long += i ? Math.hypot(p[0] - BELT[i - 1]![0], p[2] - BELT[i - 1]![2]) : 0))
   const top = far[up.length + 2]!
@@ -53,17 +54,20 @@ export function belt(foot: number): Rail {
     const u = Math.min(1, far[i]! / top)
     return [x, foot + (TOP.y + 0.12 - foot) * (0.55 * u + 0.45 * soft(u)), z]
   })
-  return { id: 'runner.belt', kind: 'lift', points, reach: 3.4, speed: 1, push: 10.5, wide: 1.4 }
+  return { id: 'runner.belt', kind: 'lift', points, reach: 3.4, speed: 1, push: SPEED, wide: 1.4 }
 }
 
 const end = on(LONG), late = on(LONG - 9)
 const flat = (p: { x: number; z: number; y: number }, less: number): V3 => [p.x, p.y - less, p.z]
 const home = along(BACK), near = along(BACK - 7)
 const off = drawn({ x: end.x, z: end.z, yaw: end.yaw }, [[38]], 12)
-const again = drawn({ x: end.x + Math.cos(end.yaw) * 5, z: end.z - Math.sin(end.yaw) * 5, yaw: end.yaw }, [[14, -58], [26], [13, -52]], 5)
+export const AGAIN = drawn({ x: end.x + Math.cos(end.yaw) * 5, z: end.z - Math.sin(end.yaw) * 5, yaw: end.yaw }, [[14, -58], [26], [13, -52]], 5)
 const earth = { floor: 'dirt', tint: [0.79, 0.62, 0.41] } as const
+const OUTWARD: readonly (readonly [number, number] | V3)[] = [flat(late, 0.4), flat(end, 0.3), ...off.slice(1).map((p): readonly [number, number] => [p.x, p.z]), [near.x - 3, near.z + 5], [home.x, home.z]]
+/** From the end of the road to the ring. */
+export const OUT = OUTWARD.map((p) => ({ x: p[0], z: p.length === 3 ? p[2] : p[1] }))
 export const ROADS: readonly Road[] = [
-  { id: 'runner.in', wide: 6.6, points: round.map((p): readonly [number, number] => [p.x, p.z]), banks: round.map((_, i) => (i > 2 && i < round.length - 1 ? -15 : 0)), paint: earth, dish: 0.25 },
-  { id: 'runner.out', wide: 6.4, points: [flat(late, 0.4), flat(end, 0.3), ...off.slice(1).map((p): readonly [number, number] => [p.x, p.z]), [near.x - 3, near.z + 5], [home.x, home.z]], paint: earth },
-  { id: 'runner.again', wide: 5, points: [...again.map((p): readonly [number, number] => [p.x, p.z]), [FOOT.x - Math.cos(FOOT.yaw) * 2, FOOT.z + Math.sin(FOOT.yaw) * 2]], paint: earth },
+  { id: 'runner.in', wide: 6.6, points: IN.map((p): readonly [number, number] => [p.x, p.z]), banks: IN.map((_, i) => (i > 2 && i < IN.length - 1 ? -15 : 0)), paint: earth, dish: 0.25 },
+  { id: 'runner.out', wide: 6.4, points: OUTWARD, paint: earth },
+  { id: 'runner.again', wide: 5, points: [...AGAIN.map((p): readonly [number, number] => [p.x, p.z]), [FOOT.x - Math.cos(FOOT.yaw) * 2, FOOT.z + Math.sin(FOOT.yaw) * 2]], paint: earth },
 ]

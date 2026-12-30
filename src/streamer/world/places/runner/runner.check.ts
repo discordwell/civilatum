@@ -5,7 +5,7 @@ import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
 import { person, type Who } from '../../ride/people'
 import type { Input, State, Wheel, World } from '../../types'
-import { find, LIPS, LONG, on } from './line'
+import { find, HOLLOWS, LIPS, LONG, on } from './line'
 import { FOOT } from './ways'
 
 const [seeds = '20', only = ''] = process.argv.slice(2)
@@ -59,10 +59,26 @@ const W: Input = { drive: 1 }
 const out = w.ways['runner.out']!.points
 const route = { points: [...Array.from({ length: Math.floor(LONG / 5) }, (_, i): readonly [number, number] => { const p = on(3 + i * 5); return [p.x, p.z] }), ...out.filter((_, i) => i > 6 && i % 3 === 0).map((p): readonly [number, number] => [p[0], p[2]]), [out.at(-1)![0], out.at(-1)![2]] as const],
   leaps: LIPS.map((l) => ({ from: [on(l).x, on(l).z] as const, to: [on(l + 12).x, on(l + 12).z] as const, need: 'held' as const })), loop: false }
+export /** Somebody good, once he knows this road: he crouches into each hollow and lets go where it rises, and off each lip he kicks the cheese round. A little early or late, as people are. */
+function knows(seed: number): (s: State) => Input {
+  const p = person('good', seed, route), late = Array.from({ length: 6 }, (_, i) => Math.sin(seed * 7.3 + i * 2.1) * 0.55)
+  let [tap, tapped] = [0, -1]
+  return (s) => {
+    const k = p(s), r = s.ride as Wheel, here = s.rail ? null : find(r.at[0], r.at[2])
+    if (!here) return s.rail || p.at === 0 ? W : k
+    const i = HOLLOWS.findIndex((h) => here.s > h - 5 && here.s < h + 2)
+    if (i >= 0 && !r.air) return { ...k, jump: here.s < HOLLOWS[i]! + 0.5 + late[i]! }
+    const lip = LIPS.findIndex((l) => here.s > l && here.s < l + 8)
+    if (r.air > 3 && lip >= 0 && tapped !== lip) [tap, tapped] = [4, lip]
+    if (r.air && tap > 0) return { ...k, jump: tap-- > 1 }
+    return r.air ? { ...k, jump: false } : k
+  }
+}
 export const HANDS: Record<string, (seed: number) => (s: State) => Input> = {
   'W alone': () => () => W,
   ...Object.fromEntries((['beginner', 'average', 'good'] as Who[]).map((who) => [who, (seed: number) => {
     const p = person(who, seed, route)
+    if (who === 'good') return knows(seed)
     return (s: State): Input => (s.rail || s.ride.at[1] < 8 && !find(s.ride.at[0], s.ride.at[2]) && p.at === 0 ? W : p(s))
   }])),
 }
