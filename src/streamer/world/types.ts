@@ -87,13 +87,15 @@ export interface Place {
   covers?(s: State): boolean
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
+  /** The autopilot's hands where one needs others than on a road; null: not now. */
+  leads?(s: State): Input | null
   /** Ponds of its own. Unlike those of the map, no road makes room for them. */
   waters?: readonly Water[]
   /** Only its ground is here yet: what stands on it is fetched later, and `grown` (land/build.ts) sets it down. */
   later?: boolean
 }
 /** Of a place all that is known without what stands on it, and who lives there. */
-export type Bare = Omit<Place, 'build' | 'Over' | 'covers' | 'hear' | 'later'>
+export type Bare = Omit<Place, 'build' | 'Over' | 'covers' | 'hear' | 'leads' | 'later'>
 
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {

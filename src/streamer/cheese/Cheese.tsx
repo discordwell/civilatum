@@ -1,7 +1,7 @@
 // Big Cheese on a page of its own: the world of Streamer Mode's last game over the whole window, and nothing of the desk it was made at.
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Breaks } from '../world/breaks'
-import { TrashFoot } from '../world/isle/Trash'
+import { TrashFoot } from '../world/isle/trashfoot'
 import { PRESS } from '../world/isle/trashkeys'
 import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
@@ -135,7 +135,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
-          {Over && <Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} />}
+          {Over && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}
           <Hints r={rulesOf(now)} s={now} />
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}

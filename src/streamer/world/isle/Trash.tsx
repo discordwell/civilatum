@@ -1,7 +1,8 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
 import { hatPicture, islandPicture, SHOWN } from './pictures'
+import { TrashFoot } from './trashfoot'
 import { PRESS, type Paused, type Room } from './trashkeys'
 
 // The pause: a window called Trash. In it the island from above, painted as far as it is, the folders where they stand, under each
@@ -52,9 +53,6 @@ function aside(me: HTMLElement): void {
   }
   me.style.setProperty('--aside', `${Math.round(to - x)}px`)
 }
-
-/** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */
-export const TrashFoot = createContext<FC<{ p: Paused; s: State; press(key: string): void }> | null>(null)
 
 export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World; look: Look; press(key: string): void }> = ({ p, been, s, w, look, press }) => {
   const ears = useEars(), Foot = useContext(TrashFoot)

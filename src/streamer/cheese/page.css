@@ -57,6 +57,11 @@
 .thumb[data-asks=go]:not([data-on=true]) i { animation: thumb-go 1.5s ease-in-out infinite }
 .thumb[data-asks=lean]:not([data-on=true]) i { animation: thumb-lean 2.4s ease-in-out infinite }
 .thumb-jump[data-asks=jump]:not([data-on=true]) i { animation: thumb-hold 1.7s ease-in infinite }
+/* Lying down he rolls where a left thumb lies: there it shows it beside him. */
+@container (min-aspect-ratio: 1/1) {
+  .cheese .thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]) { left: max(28cqw, var(--l) + 20px) }
+  .cheese[data-left=true] .thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]) { left: auto; right: max(28cqw, var(--r) + 20px) }
+}
 @keyframes thumb-in { from { opacity: 0; scale: 0.6 } }
 @keyframes thumb-go { 0%, 12%, 100% { transform: none } 45%, 80% { transform: translateY(-38px) } }
 @keyframes thumb-lean { 0%, 6%, 50%, 56%, 100% { transform: none } 20%, 36% { transform: translateX(-38px) } 70%, 86% { transform: translateX(38px) } }

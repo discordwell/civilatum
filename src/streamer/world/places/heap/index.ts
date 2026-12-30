@@ -24,6 +24,7 @@ import { tape } from './tape'
 import { trestles } from './trestles'
 import { acts, aloft, lying } from './way'
 import { coloured } from './way/coloured'
+import { goesUp } from './way/hands'
 
 const deg = Math.PI / 180
 
@@ -31,6 +32,8 @@ const deg = Math.PI / 180
 export const heap: Place = {
   ...bareHeap,
   Over: lazy(() => import('./gateview')), covers,
+  // Up the mountain he needs other hands than on a road.
+  leads: goesUp,
   // Out on the ramp there is only the wind.
   hear: (s) => (aloft(s) ? { hush: true } : null),
   *build(site: Site) {

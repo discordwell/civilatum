@@ -100,7 +100,7 @@ function earsLater(game: Game | null): Plugin {
 
 /**
  * And he does not wait for the places he cannot see yet, which are more than half of the game: the island's map there has only their ground (world/places/first.ts), and
- * cheese/island.ts fetches the rest.
+ * cheese/island.ts fetches the rest. No module of the game does anything by merely being there, so what only those places take from a common index.ts comes with them too.
  */
 function placesLater(game: Game | null): Plugin {
   return {
@@ -108,7 +108,18 @@ function placesLater(game: Game | null): Plugin {
     enforce: 'pre',
     resolveId(source, importer) {
       if (game === 'cheese' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
+      if (game === 'cheese' && source === './Over' && importer?.endsWith('/src/streamer/world/games/bigCheese/index.ts')) return resolve(root, 'src/streamer/cheese/over.ts')
     },
+    transform: (_, id) => (game === 'cheese' && /\/src\/streamer\/.*\.tsx?$/.test(id) && !id.endsWith('/cheese/main.tsx') ? { moduleSideEffects: false } : null),
+  }
+}
+
+/** What the shaders say to whoever reads them stays at home. It runs after esbuild, which has taken the other comments out: then a grave accent begins a text and nothing else. */
+function bareShaders(game: Game | null): Plugin {
+  const bare = (glsl: string): string => glsl.replace(/\/\/[^\n`]*/g, '').replace(/[ \t]*\n\s*/g, '\n')
+  return {
+    name: 'cheese-bare-shaders',
+    transform: (code, id) => (game === 'cheese' && /\/src\/streamer\/world\/draw\/[^/]+\.ts$/.test(id) ? { code: code.replace(/`[^`]*`/g, (text) => (/\b(vec[234]|float|uniform)\b/.test(text) ? bare(text) : text)), map: null } : null),
   }
 }
 
@@ -121,7 +132,7 @@ export default defineConfig(({ command }) => {
     // its camera fetches a file of them while playing (Civilatum's og.png is read by link previews alone).
     publicDir: `public/${game ?? 'streamer'}`,
     ...(game && { build: { rollupOptions: { input: { index: resolve(root, PAGES[game]) } } } }),
-    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game)],
+    plugins: [react(), onePage(game), faceTrackerWasm(game), earsLater(game), placesLater(game), bareShaders(game)],
     // A git worktree reaches node_modules through a symlink; the dev server must be allowed to serve files from there.
     server: { fs: { strict: false } },
   }

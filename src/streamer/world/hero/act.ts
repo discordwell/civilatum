@@ -137,8 +137,9 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     case 'look': {
       const look = { ...front, ears: 0.34, wide: 0, mouth: 0, wag: 0, dizzy: 0, shell: 0 }
       if (a.what !== 'hi') return look
-      const wags = Math.sin(13 * t)
-      return { ...look, ...chest, ears: 0.6, mouth: 0.45, cock: 0.1 * wags, hands: [[0.12, 1.12 + 0.05 * wags, -1.2 - 0.24 * wags], [0.12, 0.02, 1.16]] }
+      // The paw that is nearer to us, beside his ear and not before it.
+      const wags = Math.sin(13 * t), left = Math.sin(eye) > 0, up: V3 = [0.2, 0.86 + 0.2 * wags, 1.42 - 0.1 * wags], out: V3 = [0.12, 0.02, 1.16]
+      return { ...look, ...chest, ears: 0.6, mouth: 0.45, cock: 0.1 * wags, hands: left ? [[up[0], up[1], -up[2]], out] : [[out[0], out[1], -out[2]], up] }
     }
     case 'lookUp': return { roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 1, mouth: 0.26, ears: 1 }
     case 'point': {

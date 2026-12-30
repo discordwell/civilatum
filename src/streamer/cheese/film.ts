@@ -15,7 +15,7 @@ const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 /** Metres along the ring from the plate's crossing: where he is in the first picture, and where the title stands. The planks begin at 40. All of it has to be
  * in the picture until one has read it: upright it is smaller, and farther away. */
 const from = (shape: number): number => mix(-22, 3, lying(shape)), stands = (shape: number): number => mix(21, 31, lying(shape))
-const large = (shape: number): number => mix(0.7, 1, lying(shape))
+const large = (shape: number): number => mix(0.7, 0.92, lying(shape))
 /** Metres to the right of the road's middle: past his cheek one reads all of it. Upright it stands over his head. */
 const aside = (shape: number): number => mix(0.3, 5.4, lying(shape))
 /** So far it stands out of the grass, where that comes up to it: else the last E is an F. */
@@ -93,9 +93,9 @@ const ease = (u: number): number => u * u * (3 - 2 * u)
 const blend = (a: Pose, b: Pose, u: number): Pose => Object.fromEntries((Object.keys(a) as (keyof Pose)[]).map((k) => [k, k === 'aside' ? a[k] + wrap(b[k] - a[k]) * u : mix(a[k], b[k], u)])) as unknown as Pose
 
 /** Near behind him and low: his face when he looks round, and what he should have looked at. */
-const TITLE_SHOT: Pose = { aside: 0.5, back: 6.4, up: 2.2, right: 2.6, high: 2.6, ahead: 4, wide: 0.84 }
+const TITLE_SHOT: Pose = { aside: 0.5, back: 6.4, up: 2.2, right: 2.6, high: 2.3, ahead: 4, wide: 0.84 }
 /** Upright he is on the right: on the left the stick shows what the thumb is to do. */
-const UP_TITLE: Pose = { aside: -0.2, back: 8.6, up: 4.3, right: -1.1, high: 4, ahead: 4, wide: 1.12 }
+const UP_TITLE: Pose = { aside: -0.2, back: 8.6, up: 5, right: -1.1, high: 3.9, ahead: 4, wide: 1.12 }
 /** Beside him, while the road sings: on his left, where the sun is behind us and the mountain behind him. */
 const SONG: Pose = { aside: -1.15, back: 9.5, up: 2.2, right: 0, high: 3.2, ahead: 2.6, wide: 0.84 }
 const UP_SONG: Pose = { aside: -1, back: 11, up: 3.6, right: 0.4, high: 3, ahead: 0.6, wide: 1 }
