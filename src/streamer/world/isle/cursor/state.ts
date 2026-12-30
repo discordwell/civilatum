@@ -1,5 +1,6 @@
 import type { State, V3, World } from '../../types'
 import { DOWN } from './arrow'
+import type { Deck } from './deck'
 
 // What the arrow remembers: plain JSON in State.cast.cursor. The boxes themselves are in State.cuts, for the painter and for whatever is solid.
 
@@ -71,6 +72,8 @@ export interface Cursor {
   /** The tick at which he was last at the edge of nothing. */
   brink: number
   n: number
+  /** Somebody else has it in hand (isle/finale): it does nothing by itself then. So large it is, and with a `deck` it lies on the air like that. */
+  hand?: { size: number; deck?: Deck | null } | null
 }
 export interface Glass { tick: number; at: V3; yaw: number; tilt: number; tiltV: number; v: number; till: number }
 export interface Menu { tick: number; at: V3; yaw: number; is: 'opens' | 'lies' | 'shuts'; on: number; done: string[]; what: MenuThing | null }
