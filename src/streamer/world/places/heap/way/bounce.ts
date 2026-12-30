@@ -15,7 +15,7 @@ export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 9.4, mor
 export const N = 4
 const HIGH = 0.12
 /** How crooked each hangs: its right side low, in radians. */
-const HANGS = [0.07, -0.2, 0.2, -0.2]
+const HANGS = [-0.07, 0.2, -0.2, 0.2]
 export const centre = (i: number): number => T.first + i * T.apart
 const PADS: readonly Frame[] = Array.from({ length: N }, (_, i) => turned(beside(centre(i), 0, HIGH), yawOf(onTrack(ROUTE, centre(i)).go), HANGS[i]))
 /** On the canvas next to this, for whoever lies in it. */
@@ -87,8 +87,9 @@ const bounce: Actor<Me> = {
         r.yaw += (r.shift * TURN.air * (1 - T.bends)) / 60
       }
       me.far = Math.max(me.far, Math.abs(r.lean))
-      // Farther than flat he does not go: head down he hung through the canvas.
-      if (Math.abs(r.lean) > T.flat) [r.lean, r.leanV] = [Math.sign(r.lean) * T.flat, 0]
+      // Farther than flat he does not go: head down he hung through the canvas. And whoever cannot fall (games/bigCheese/odd.ts) not so far.
+      const most = s.odd?.sure ? 0.6 : T.flat
+      if (Math.abs(r.lean) > most) [r.lean, r.leanV] = [Math.sign(r.lean) * most, 0]
     }
     if (s.fall || s.held || r.vy > 1.5) return
     const i = PADS.findIndex((f, j) => {
@@ -102,7 +103,7 @@ const bounce: Actor<Me> = {
     me.let &&= !!r.late && s.tick - r.late.tick < 14
     Object.assign(r, { vy: 0, air: 0, side: 0, crouch: 0, wait: null, late: null })
     s.held = ID
-    say(s, 'trampoline', 2, r.at, 0.7)
+    say(s, me.flops ? 'canvas' : 'trampoline', 2, r.at, 0.7)
   },
   draw(me, sink, s) { PADS.forEach((f, i) => pad(sink, f, i === me.i ? sag(s.tick - me.tick) : 0, me.x, me.z, i)) },
 }

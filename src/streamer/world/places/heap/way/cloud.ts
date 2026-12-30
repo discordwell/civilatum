@@ -13,7 +13,7 @@ const K = ACTS.findIndex((a) => a.id === 'cloud')
 const HOME = beside(ACTS[K]!.from + 9, -4.6, 1.6)
 const T = { ahead: 3, aside: 1.9, high: 6.3, grip: 0.1, slides: 7, carries: 0.13, wet: 1.7, every: 12 }
 /** Its sneeze, in seconds: from when he comes into the act; how long it swells; how long until it does so again. What it does to him: aside, and over. */
-const COLD = { first: 0.1, swells: 0.95, calm: 1, blows: 4.5, tips: 2.6 }
+const COLD = { first: 0.1, swells: 0.95, calm: 1, blows: 4.2, tips: 2.4 }
 interface Me { at: V3; v: V3; yaw: number; glad: number; since: number; flash: number }
 /** How far it has swollen, 0 to 1, and how long ago it sneezed. */
 function cold(s: State): { ah: number; since: number } {

@@ -75,14 +75,16 @@ const referee: Actor<Me> = {
     // Up the mountain beside the road there is nothing, until the terrace: it turns him round again.
     if (here.d > ACTS[0]!.from && here.d < ACTS.at(-2)!.to && !s.fall && here.aside < -half - 0.6 && Math.abs(high) < 7 && !ACTS[k]?.both && !down) s.ride.yaw += (wrap(here.yaw - 0.55 - s.ride.yaw) * 2.6) / 60
     // Nobody is left down in a hole, however he got into it: past the side of the first board he had not been on the planks at all.
-    const hole = !!ACTS[k]?.hole && high < -DEEP && Math.abs(here.aside) < WIDE
+    // A canvas that hangs crooked has let him down as deep, and is just throwing him up again.
+    const up = !s.fall && s.ride.air > 0 && s.ride.vy > 2
+    const hole = !!ACTS[k]?.hole && !up && high < -DEEP && Math.abs(here.aside) < WIDE
     if (hole && me.act !== k) Object.assign(me, { act: k, since: s.tick })
     const inward = here.aside < 0
     const both = !!ACTS[me.act]?.both && k === me.act
     // Down in the hole he is past it as well.
-    const deep = both && high < -DEEP
+    const deep = both && !up && high < -DEEP
     // Still high in the air he may yet come down on something.
-    const flies = both && !s.fall && s.ride.air > 0 && high > 0.25
+    const flies = both && !s.fall && s.ride.air > 0 && (up || high > 0.25)
     if (!lost && !hole && (s.tick - me.on > ON || here.d > LAST || down || flies || (inward && !both) || (!deep && Math.abs(here.aside) < (both ? half + 0.4 : edge)) || me.act < 0 || here.d < ACTS[0]!.from)) return void (down && (me.on = -1e4))
     // Behind an act he is through it: he goes on from there.
     if (k < 0 && here.d > ACTS[me.act]!.to) return over(me, s, me.act, here, ACTS[me.act]!.to + BEHIND)

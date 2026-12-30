@@ -1919,15 +1919,15 @@ export const WAY_CHAT: Readonly<Record<ActId | 'spawn' | 'sneeze', { readonly co
     falls: ['he left with the flamingo', 'straight to bed', '24 birds stood there and watched', 'hat weather', 'the birds TOLD him'],
   },
   bounce: {
-    comes: ['BOING', 'BOING BOING', 'FOUR OF THEM', 'who leaves these on a mountain', 'LAND ON THE BLUE', 'he is so happy up there'],
-    falls: ['he missed the trampoline and hit a trampoline', 'BOING but the other way', 'that was not one of the four', 'gravity was on his side for a second there', 'WRONG BLUE'],
+    comes: ['BOING', 'BOING BOING', 'FOUR OF THEM', 'WHO HUNG THOSE', 'left. right. left', 'LAND ON THE BLUE', 'he is so happy up there'],
+    falls: ['he missed the trampoline and hit a trampoline', 'BELLY FLOP', 'BOING but the other way', 'he landed like a slice', 'that was not one of the four', 'WRONG BLUE'],
   },
   cloud: {
     comes: ['PUPPY', 'ITS SO HAPPY TO SEE HIM', 'can we keep it', 'THE TAIL IS A LIGHTNING BOLT', 'it is raining on him because it LIKES him', 'somebody gave the storm a name i hope'],
     falls: ['IT DIDNT MEAN TO', 'look at its FACE', 'wet floor sign when', 'it is still wagging', 'down, storm. DOWN', 'he got sneezed off a mountain', 'cause of fall: achoo'],
   },
   ramp: {
-    comes: ['NO RAILS', 'who signed off on this plank', 'why did the music stop', 'nobody breathe', 'there is a PIECE MISSING', 'i can see the beach from here'],
+    comes: ['NO RAILS', 'who signed off on this plank', 'IS THE BRIDGE A XYLOPHONE', 'the planks are singing', 'nobody breathe', 'there is a PIECE MISSING', 'i can see the beach from here'],
     falls: ['HE WAS RIGHT THERE', 'filed under paper', 'aim better', 'ONE PLANK AWAY', 'that ball has my homework on it'],
   },
 }

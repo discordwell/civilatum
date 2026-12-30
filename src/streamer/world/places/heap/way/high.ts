@@ -1,12 +1,14 @@
 import { add, box, hex, rod, type Sink, turned } from '../../../../deadwatch/ending/mesh'
+import { say } from '../../../ride'
 import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, pace, rampHalf, refereeOf, shove } from './acts'
 import { locate, ROUTE, yawOf } from './route'
 import { onTrack } from '../ball'
 import { gateOf } from '../gate'
 
-// The ramp: a plank without an edge, two places where a piece of it is missing, and the whole island under him. A breeze comes and goes; the scraps of
-// paper that fly over the plank say from where, a moment before.
+// The ramp: a plank without an edge, two places where a piece of it is missing, and the whole island under him. The wind comes from one side and then from the
+// other; the scraps of paper that fly over the plank say from where, a moment before. There is no music out there: each board he has rolled over jumps and rings, one higher than
+// the last, all the way up to the ring.
 
 const K = ACTS.findIndex((a) => a.id === 'ramp')
 const FROM = 260.5, STEP = 0.45
@@ -14,19 +16,55 @@ const FROM = 260.5, STEP = 0.45
 export const HOLES = [[277.6, 278.5], [282.6, 283.5]] as const
 const planks = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex), post = hex(0x8f4a34)
 
-/** Its boards, one every 45 cm; under them a post here and there. */
-export function boards(s: Sink): void {
-  for (let i = 0, d = FROM; d < ROUTE.long; d = FROM + ++i * STEP) {
-    const mid = d + STEP / 2
-    if (HOLES.some(([a, b]) => mid > a && mid < b)) continue
-    const { at, go } = onTrack(ROUTE, mid)
-    const [yaw, nose] = [yawOf(go), Math.asin(go[1])]
-    box(s, turned([at[0], at[1] - 0.03, at[2]], yaw, 0, nose), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
+const BOARDS = Array.from({ length: Math.ceil((ROUTE.long - FROM) / STEP) }, (_, i) => FROM + (i + 0.5) * STEP)
+/** Board `i`, 0 where one is missing: jumped so high, and so far tipped along the way. */
+function board(s: Sink, i: number, up = 0, tips = 0): void {
+  const mid = BOARDS[i]!
+  if (HOLES.some(([a, b]) => mid > a && mid < b)) return
+  const { at, go } = onTrack(ROUTE, mid)
+  box(s, turned([at[0], at[1] - 0.03 + up, at[2]], yawOf(go), 0, Math.asin(go[1]) + tips), [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!)
+}
+/** Its boards, one every 45 cm, to roll on; and what they stand on. */
+export const boards = (s: Sink): void => BOARDS.forEach((_, i) => board(s, i))
+export function posts(s: Sink): void {
+  BOARDS.forEach((mid, i) => {
+    const { at } = onTrack(ROUTE, mid)
     if (i % 9 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, 0, 6)
-  }
+  })
 }
 
-export const T = { every: 3.1, warns: 0.7, blows: 1.5, most: 0.9 }
+/** Two boards a note, from here to where the ring stands, in broken thirds up the scale. */
+const RINGS = { from: 262, to: 291, low: 60, lasts: 0.62, high: 1 }
+const SCALE = [0, 2, 4, 5, 7, 9, 11]
+const noteOf = (n: number): number => {
+  const step = Math.floor(n / 2) + (n % 2) * 2
+  return RINGS.low + 12 * Math.floor(step / 7) + SCALE[step % 7]!
+}
+interface Keys { /** The board he is on, and those that have jumped, each with its tick. */ on: number; rang: [i: number, tick: number][] }
+const keys: Actor<Keys> = {
+  id: 'heap.way.boards', at: [-29, 43, -4], wakes: 50, seen: 320, begin: () => ({ on: -1, rang: [] }),
+  step(me, s) {
+    const r = s.ride
+    const here = r.kind === 'wheel' && !r.air && !s.fall && !s.held ? locate(r.at, 5) : null
+    const on = here && Math.abs(r.at[1] - here.at[1]) < 0.6 && Math.abs(here.aside) < rampHalf(here.d) + 0.4 ? Math.floor((here.d - FROM) / STEP) : -1
+    if (on !== me.on && on >= 0 && me.on >= 0) {
+      me.rang.push([me.on, s.tick])
+      const n = Math.floor((BOARDS[on]! - RINGS.from) / (2 * STEP))
+      if (on % 2 && BOARDS[on]! > RINGS.from && BOARDS[on]! < RINGS.to) say(s, 'note', 1, r.at, 0.8, `bar:${noteOf(n)}`)
+    }
+    me.on = on
+    if (me.rang.length) me.rang = me.rang.filter(([, tick]) => s.tick - tick < RINGS.lasts * 60)
+  },
+  draw(me, sink, s) {
+    BOARDS.forEach((_, i) => {
+      const rang = me.rang.find(([k]) => k === i)
+      const u = rang ? Math.min(1, (s.tick - rang[1]) / 60 / RINGS.lasts) : 1
+      board(sink, i, RINGS.high * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) ** 1.4, 1.1 * Math.sin(u * 9) * (1 - u) * +(u < 1))
+    })
+  },
+}
+
+export const T = { every: 1.6, warns: 0.5, blows: 0.85, most: 1 }
 const WAYS = [1, -1, -1, 1, -1, 1, 1, -1]
 interface Breeze { side: number; blows: number; scraps: number; t: number }
 const ease = (u: number): number => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }
@@ -65,4 +103,7 @@ const breeze: Actor<object> = {
     }
   },
 }
-export const breezy = (site: Site): void => site.actor(breeze)
+export function breezy(site: Site): void {
+  site.actor(breeze)
+  site.actor(keys)
+}

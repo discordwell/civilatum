@@ -10,7 +10,7 @@ import type { Shot, State, V3, World } from '../../types'
 import type { Rules } from './rules'
 
 /** So near he sees it for himself, metres; and where on the way up it leads whoever is not on that yet: at the foot, or before the ramp whoever is on the terrace already. */
-const THERE = 16, FOOT = 14, WAY = 288, BEND = 34, RAMP = 262
+const THERE = 20, FOOT = 14, WAY = 288, BEND = 34, RAMP = 262
 /** So far beside the way he still counts as on it; and as long as something throws him, for then he is out over the edge. */
 const NEAR = 10, THROWN = 45
 /** How much of the picture it keeps clear at each side; and under it stands his face. */
