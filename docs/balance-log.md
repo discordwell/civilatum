@@ -19,9 +19,9 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
     later, the arrow 12 s after her. Whoever finds no good moment for 14 s lets the next one go first, and nobody comes where the ox, the car wash, ROAD CLOSED, the pins or the bell is next (`toys.ts`). The arrow does one thing for him before his second hat.
   - When nothing has answered him for 4.6 s something comes (11 s after five minutes, 26 s after ten; `PATIENT`). The arrow sets him back on the ring road by the scruff, for ten minutes and at most every 20 s: whoever is in the sea for 2.5 s without steering, or about to roll into it, or has been
     thrown off the mountain three times without a key to the side.
-  - 290 small things that do something lie about (`isle/bits/`); a pencil and a rubber band push 2.4 to 4.5 m/s, a battery the third time 5.
+  - 323 small things that do something lie about (`isle/bits/`); a pencil and a rubber band push 2.4 to 4.5 m/s, a battery the third time 5.
 - **Why**: on the page of its own nobody had a hat in the first minute, and whoever held W was in the sea at second 50.
-- **Measured** (`isle/quiet.check.ts 5 20`: twenty beginners from each beginning, five minutes, before and now): MEASURED
+- **Measured** (`isle/quiet.check.ts 5 20`: twenty beginners from each beginning, five minutes, before and now): a hat within a minute, page 0 and 20 of 20, plate 8 and 20; a gift 2 and 20, 8 and 19; nearly fallen and caught himself within 25 s, 14 and 20, 9 and 20; all falls of the twenty, 216 and 86, 147 and 85; quiet stretches over eight seconds, 151 of 573 and 7 of 1017, 103 of 708 and 2 of 1017 (before, a duckling's peep still counted as an answer); whoever holds only W from the plate falls 2 times in five minutes (7 to 10).
 - **Expect**: people stay past the first minute. W alone sees all of the play on the page; from the plate it still ends on the mountain.
 
 ## 2026-12-30: the cheese answers a key at once, deep bends push, a late save throws, good moves add up

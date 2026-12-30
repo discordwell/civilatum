@@ -55,7 +55,7 @@ export const car: ComerKind = {
           flow(s, r)
           say(s, 'honk', 2, c.at, 0.6, 'toy')
         }
-        return t < 9 && flat(c.at, r.at) < 70
+        return t < 5.5 && flat(c.at, r.at) < 70
     }
   },
   draw(c, sink, s, shot) {

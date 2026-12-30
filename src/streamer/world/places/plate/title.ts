@@ -8,7 +8,7 @@ import { cutout, round, traced, type P2 } from './shape'
 const wax: RGB = hex(0xe0341f)
 const milk: RGB = hex(0xfffbe3)
 const crumb: readonly RGB[] = [0xf98a10, 0xffa616, 0xffc022, 0xffd640].map(hex)
-const cream: readonly RGB[] = [0xffb648, 0xffcb66, 0xffdc8c, 0xffe9b2].map(hex)
+const cream: readonly RGB[] = [0xffa733, 0xffbd4e, 0xffd072, 0xffe098].map(hex)
 const wash = (of: readonly RGB[], u: number): RGB => {
   const k = Math.min(of.length - 1.001, Math.max(0, u * (of.length - 1)))
   const i = Math.floor(k)

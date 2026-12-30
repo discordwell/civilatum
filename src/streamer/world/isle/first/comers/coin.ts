@@ -31,7 +31,7 @@ export const coin: ComerKind = {
   },
   step(c, s, w) {
     const r = s.ride, t = secs(c, s), { ahead } = seenBy(s, c.at)
-    if (c.does === 'lies') return t < 9 && flat(c.at, r.at) < 60
+    if (c.does === 'lies') return t < 5 && flat(c.at, r.at) < 60
     if (c.does === 'falls') {
       // Round and round, nearer and nearer to the ground.
       c.v = Math.max(0, 2.2 * (1 - t / FALLS))
