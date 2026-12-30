@@ -64,5 +64,5 @@ export const BUTTES: readonly Butte[] = [
   // And low hills behind them all: between their feet one saw the sky.
   { id: 'butte3', x: -358, y: -1, z: 98, yaw: 0.12, prop: make('3', 88, 13, hex(0xb88aa0), [low(-70, 9, 8, 7), low(-43, 11, 11.5, 8), low(-12, 14, 9, 6), low(20, 9, 13, 9), low(48, 12, 9.5, 7), low(74, 6, 7.5, 6)], [[0.4, 0.94], [0.75, 1.04]]) },
 ]
-/** From here on west nobody has built anything yet: there they lie down again. */
-export const NOTHING = -272
+/** Whoever comes nearer to them than this (it is an x) finds out that nobody has built anything there yet: they lie down before him, and he has the sea and the sun. */
+export const NOTHING = -249.5

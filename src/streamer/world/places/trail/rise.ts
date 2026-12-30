@@ -17,7 +17,7 @@ import { BUTTES, NOTHING, type Butte } from './buttes'
 
 /** How far each leans back from upright, in radians, and how fast it goes; lying it is a quarter turn. */
 interface Leaf { b: number; v: number; /** The tick at which it goes up or down, and the one at which it last struck something. */ from: number; struck: number }
-export interface TownMe { /** Nobody has looked yet. */ fresh: boolean; up: boolean; since: number; /** The tick since which all of it is on its way up: the bank is before that. */ all: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** He is not in the street: from where he is one sees what is behind it. */ behind: boolean; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
+export interface TownMe { /** Nobody has looked yet. */ fresh: boolean; up: boolean; since: number; /** The tick since which all of it is on its way up: the bank is before that. */ all: number; /** The mountains stand: not for whoever has come near them. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** He is not in the street: from where he is one sees what is behind it. */ behind: boolean; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
 
 const LYING = Math.PI / 2
 /** The bank stands so many ticks after the bell: one hears it from outside. The others wait until he is so many metres down the street and his eye is through the
@@ -138,8 +138,9 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         // Whoever begins in the middle of it (a run that was saved, a spot) finds it standing, as he left it.
         const { u, v } = onStreet(s.ride.at[0], s.ride.at[2])
         if (comes(s) && (u > 4 || Math.abs(v) > 9)) {
-          Object.assign(me, { up: true, far: true, since: t, all: t })
-          for (const l of Object.values(me.leaves)) Object.assign(l, { b: 0, v: 0, from: t })
+          const far = s.ride.at[0] > NOTHING
+          Object.assign(me, { up: true, far, since: t, all: t })
+          for (const [id, l] of Object.entries(me.leaves)) if (far || id in HIGH) Object.assign(l, { b: 0, v: 0, from: t })
           me.pegs.forEach((p, n) => { const { at: o, yaw } = post(n); me.abed[n] = false; Object.assign(p, { at: o, from: o, to: o, yaw, tip: 0 }) })
         }
       }
@@ -173,8 +174,7 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         }
         else if (struck === 'lies') say(s, 'knock', 2, at(f, [-5, 0, 0]).o, 0.8, 'plank')
       }
-      const [x, , z] = s.ride.at
-      const far = me.all < NEVER && (me.far ? x > NOTHING - 6 || z > 50 : x > NOTHING || z > 56)
+      const far = me.all < NEVER && s.ride.at[0] > (me.far ? NOTHING : NOTHING + 5)
       if (far !== me.far) {
         me.far = far
         BUTTES.forEach((b, i) => { me.leaves[b.id]!.from = t + (far ? UP.buttes + i * UP.between : i * 22) })

@@ -94,10 +94,10 @@ it('no house gets up under whoever stands on it, and through the door of the ban
 })
 
 // The street is a part of a circle, and on the hill the angle began again at nothing: it lay down behind whoever went up there (2026-12-30).
-it('the town and the mountains stand for whoever is on the hill, at the bridge or on the shore', () => {
-  for (const [x, y, z] of [[-246, 9, 112], [-236, 5, 80], [-275, 5, 120], [-210, 7, 140]] as const) {
+it('the town stands for whoever is on the hill, at the bridge or on the shore; the mountains lie down before whoever comes near them', () => {
+  for (const [x, y, z, far] of [[-246, 9, 112, 0], [-236, 5, 80, 0], [-275, 5, 120, LIES], [-210, 7, 140, 0]] as const) {
     const s = start(x, y, z, 0)
     for (let t = 0; t < 60; t++) step(w, s, {})
-    expect([x, z, (s.cast[TOWN] as TownMe).up, ...Object.values((s.cast[TOWN] as TownMe).leaves).map((l) => l.b)]).toEqual([x, z, true, 0, 0, 0, 0, 0, 0, 0, 0])
+    expect([x, z, (s.cast[TOWN] as TownMe).up, ...Object.values((s.cast[TOWN] as TownMe).leaves).map((l) => l.b)]).toEqual([x, z, true, 0, 0, 0, 0, far, far, far, far])
   }
 })
