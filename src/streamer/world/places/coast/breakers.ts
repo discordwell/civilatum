@@ -1,6 +1,6 @@
 import { hash, mix, rise } from '../../land/noise'
 import { TALL } from '../../cast/figures/flamingo'
-import type { Bay, State, V3 } from '../../types'
+import type { Bay, State } from '../../types'
 import type { Bird } from './flock'
 import { shoreZ } from './plan'
 
@@ -137,6 +137,20 @@ vec2 rolled(vec2 p, float ground, out vec4 how){
 const RIDERS = 13, SIZE = 0.98
 /** How far behind the crest they stand in it, and how far their heads look out. */
 const BEHIND = 0.7, OUT = 0.62
+/** Where one of them comes in, and where it stays: metres off the sand, less than nothing up the beach. */
+interface Seat { x: number; rests: number; size: number; yaw: number; seed: number }
+function seatOf(n: number, k: number): Seat | null {
+  // West of that he rolls along the edge himself.
+  const x = -31.5 + k * 3 + (hash(k, n, 87) - 0.5) * 1.5
+  // The duckling is there, and whoever wants to take it along.
+  if (x > -23.5 && x < -16.5) return null
+  return { x, rests: -(1.8 + (x < -24 ? 1.6 : 3.8) * hash(k, n, 90)), size: SIZE * (0.8 + 0.4 * hash(k, n, 88)), yaw: -Math.PI / 2 + (hash(k, n, 89) - 0.5) * 0.7, seed: 40 + k + n * 13 }
+}
+/** Seconds since it has come to rest there; less than nothing: until then. */
+function stuckFor({ x, rests }: Seat, n: number, t: number): number {
+  const far = WAVE.far * (0.86 + 0.14 * Math.sin(x * 0.09 + n * 1.7))
+  return -until(n, t, x) - WAVE.up * (1 - Math.sqrt(Math.max(0, 1 - (0.6 - rests) / far)))
+}
 /** Who comes with the great one: standing in it with their heads out, and then where it has left them. */
 export function riders(land: (x: number, z: number) => number): (s: State, out: Bird[]) => void {
   return (s, out) => {
@@ -144,44 +158,33 @@ export function riders(land: (x: number, z: number) => number): (s: State, out: 
     if (!me) return
     const t = s.tick / 60
     for (const n of me.left === me.great ? [me.great] : [me.left, me.great]) {
-      if (n < 0) continue
       // Those of the last time are taken along by the next.
-      if (n !== me.great && until(me.great, t, -15) < 0.4) continue
+      if (n < 0 || (n !== me.great && until(me.great, t, -15) < 0.4)) continue
       for (let k = 0; k < RIDERS; k++) {
-        // West of that he rolls along the edge himself.
-        const x = -31.5 + k * 3 + (hash(k, n, 87) - 0.5) * 1.5
-        // The duckling is there, and whoever wants to take it along.
-        if (x > -23.5 && x < -16.5) continue
-        const b = rider(n, k, x, t, me, land)
+        const seat = seatOf(n, k), b = seat && rider(seat, n, k, t, me, land)
         if (b) out.push(b)
       }
     }
   }
 }
-function rider(n: number, k: number, x: number, t: number, me: Great, land: (x: number, z: number) => number): Bird | null {
-  const tau = until(n, t, x), size = SIZE * (0.8 + 0.4 * hash(k, n, 88)), yaw = -Math.PI / 2 + (hash(k, n, 89) - 0.5) * 0.7
+/** Those who have come to rest in this tick. */
+export function settled(me: Great, t: number): number[] {
+  const out: number[] = []
+  for (let k = 0; k < RIDERS; k++) {
+    const seat = seatOf(me.great, k), since = seat ? stuckFor(seat, me.great, t) : -1
+    if (seat && since >= 0 && since < 1 / 60) out.push(seat.x)
+  }
+  return out
+}
+function rider(seat: Seat, n: number, k: number, t: number, me: Great, land: (x: number, z: number) => number): Bird | null {
+  const { x, rests, size, yaw, seed } = seat, tau = until(n, t, x)
   // Out there it is not high enough yet for anybody.
   const there = rise(9, 6, tau) * (n === me.great ? grown(me) : 1)
   if (there <= 0) return null
-  const rests = -(1.8 + (x < -24 ? 1.6 : 3.8) * hash(k, n, 90))
-  const d = tau > 0 ? offAt(tau, x, n) + BEHIND * rise(0.2, 2, tau) : Math.max(rests, -runs(t, x) + 0.6)
-  const at = (off: number): V3 => {
-    const z = shoreZ(x) - off
-    return [x, land(x, z), z]
-  }
-  if (d <= rests) {
-    // Stuck. It shivers.
-    const since = -tau - stop(rests, x, n)
-    const p = at(rests), shiver = Math.exp(-Math.max(0, since) * 3.4) * Math.sin(since * 19) * 0.34
-    return { at: [p[0], p[1] - 0.05, p[2]], yaw, size, tip: shiver, seed: 40 + k + n * 13, id: `came-${k}` }
-  }
-  const p = at(d), up = swellAt(me, t, x, p[2])
-  const swims = rise(1.1, 2.6, tau), tall = TALL * size
-  const y = mix(p[1] + 0.1, up + OUT * size - tall - (1 - there) * 2.4, swims)
-  return { at: [p[0], Math.max(p[1], y), p[2]], yaw, size, tip: 0.1 * Math.sin(t * 2.1 + k) + (1 - swims) * 0.45 * Math.sin(t * 7 + k * 2), roll: 0.12 * Math.sin(t * 1.7 + k * 3), seed: 40 + k + n * 13 }
-}
-/** Seconds after its wave has come to the sand at which it is where it stays. */
-function stop(rests: number, x: number, n: number): number {
-  const far = WAVE.far * (0.86 + 0.14 * Math.sin(x * 0.09 + n * 1.7))
-  return WAVE.up * (1 - Math.sqrt(Math.max(0, 1 - (0.6 - rests) / far)))
+  const since = stuckFor(seat, n, t), d = since >= 0 ? rests : tau > 0 ? offAt(tau, x, n) + BEHIND * rise(0.2, 2, tau) : Math.max(rests, 0.6 - runs(t, x))
+  const z = shoreZ(x) - d, ground = land(x, z)
+  // Stuck. It shivers.
+  if (since >= 0) return { at: [x, ground - 0.05, z], yaw, size, tip: Math.exp(-since * 3.4) * Math.sin(since * 19) * 0.34, seed, id: `came-${k}` }
+  const swims = rise(1.1, 2.6, tau), y = mix(ground + 0.1, swellAt(me, t, x, z) + OUT * size - TALL * size - (1 - there) * 2.4, swims)
+  return { at: [x, Math.max(ground, y), z], yaw, size, tip: 0.1 * Math.sin(t * 2.1 + k) + (1 - swims) * 0.45 * Math.sin(t * 7 + k * 2), roll: 0.12 * Math.sin(t * 1.7 + k * 3), seed }
 }

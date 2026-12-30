@@ -1,6 +1,6 @@
 import { say } from '../../ride/moments'
 import type { Actor } from '../../types'
-import { SURF, WAVE, large, runs, until, type Great } from './breakers'
+import { SURF, WAVE, large, runs, settled, until, type Great } from './breakers'
 import { clack, flockOf } from './flock'
 import { DOCK, ON, WAY, shoreZ } from './plan'
 
@@ -20,15 +20,20 @@ const next = (t: number, lead: number): number => Math.ceil((t + lead) / WAVE.ev
 /** One great one in so many. */
 const SELDOM = 3
 
-interface Surf extends Great { near: boolean; /** He was on the beach a moment ago; and by the water. */ here: boolean; wet: boolean }
+interface Surf extends Great { near: boolean; /** He was on the beach a moment ago; and by the water. */ here: boolean; wet: boolean; /** One is owed to him, as soon as the last one is over. */ due: boolean }
 /** Which wave is the great one: one as he comes, one as he comes to the water, and else every third. */
 function chooses(me: Surf, s: { tick: number; ride: { at: readonly number[] } }): void {
   const t = s.tick / 60, [x, , z] = s.ride.at as [number, number, number]
   const here = Math.abs(x) < 118 && z < -176 && z > -384, wet = here && x < -40 && z < shoreZ(x) + 26 && WAY.near(x, z).s > ON.sand - 16
   const tau = me.great < 0 ? -99 : until(me.great, t, -20)
   const take = (n: number): void => { if (n !== me.great) [me.great, me.since] = [n, s.tick] }
+  if (wet && !me.wet) me.due = tau > 12 || tau < 2
   if (here && !me.here) take(next(t, 6))
-  else if (wet && !me.wet && tau > 11) take(next(t, 6.5))
+  // He is along the water for ten seconds: the one that breaks in that time.
+  else if (me.due && (tau > 12 || tau < 0)) {
+    me.due = false
+    take(next(t, 4))
+  }
   else if (here && tau < -4.6) take(Math.max(me.great + SELDOM, next(t, 15)))
   me.here = here
   me.wet = wet
@@ -37,7 +42,7 @@ function chooses(me: Surf, s: { tick: number; ride: { at: readonly number[] } })
 export function surf(): Actor<Surf> {
   return {
     id: SURF, at: [18, 0, -266], wakes: 130, seen: 1,
-    begin: () => ({ tick: 0, near: false, big: -9999, great: -99, since: 0, left: -99, here: false, wet: false }),
+    begin: () => ({ tick: 0, near: false, big: -9999, great: -99, since: 0, left: -99, here: false, wet: false, due: false }),
     step(me, s) {
       me.tick = s.tick
       chooses(me, s)
@@ -46,6 +51,8 @@ export function surf(): Actor<Surf> {
       const r = s.ride
       const tau = until(me.great, t, -15)
       if (me.great >= 0 && me.left !== me.great && tau < 0.4) me.left = me.great
+      if (me.great >= 0 && Math.abs(tau - 2.5) < 1 / 120) say(s, 'wave', 2, [-20, 1, shoreZ(-20) - 14], 2.6, 'great')
+      if (me.left === me.great && tau < 0.5 && tau > -2.4) for (const x_ of settled(me, t)) say(s, 'pop', 1, [x_, 0.5, shoreZ(x_) + 3], 0.7)
       // It has set them down. They shiver, and then all of them, the whole beach, look at him.
       const flock = flockOf(s)
       if (me.left === me.great && flock && Math.abs(tau + 2.1) < 1 / 120) clack(s, flock)

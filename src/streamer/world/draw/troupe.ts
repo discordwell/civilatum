@@ -13,7 +13,8 @@ import { BONES, EYES, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
-/** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high. */
+/** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high (58 until 2026-12-30:
+ * then 117 birds of the beach, thirty and fifty metres off, had four times the triangles and looked the same). */
 const MODEST = 0.5, TINY = 58
 /** Smaller than this nobody misses him. */
 const SPECK = 2.2
