@@ -36,12 +36,12 @@ const SHOW = { up: 0.44, aside: 0.42, large: 0.56 }
 /** Where each one is seen, and how large a metre of it is there. Beside the state: whoever looks on from somewhere else sees it there, and the rules know nothing of it. */
 const seen = new WeakMap<Bang, { at: V3; k: number }>()
 /** As far as one can see a flower of light hangs in the sky and goes along with whoever drives: so it stays where he who looks will see it, also when the eye turns in a loop or because he falls. It is
- * no further off than he is, and so no wall and no roof hides it. */
+ * drawn half way to him, and so no wall and no roof hides it. */
 function shown(s: State, b: Bang, shot: Shot): { at: V3; k: number } {
   const him = s.fall?.him.at ?? s.ride.at
   const d: V3 = [shot.aim[0] - shot.at[0], shot.aim[1] - shot.at[1], shot.aim[2] - shot.at[2]]
   const level = unit([d[0], 0, d[2]]), right: V3 = [-level[2], 0, level[0]]
-  const far = Math.max(6, 0.95 * Math.hypot(him[0] - shot.at[0], him[1] + 2 - shot.at[1], him[2] - shot.at[2]))
+  const far = Math.max(5, 0.5 * Math.hypot(him[0] - shot.at[0], him[1] + 2 - shot.at[1], him[2] - shot.at[2]))
   const beside = (him[0] - shot.at[0]) * right[0] + (him[2] - shot.at[2]) * right[2]
   // So many metres are half of the picture there; and it looks down a little.
   const high = far * Math.tan(shot.wide / 2), tilt = d[1] / (Math.hypot(d[0], d[2]) || 1)

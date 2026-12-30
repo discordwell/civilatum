@@ -142,10 +142,10 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     case 'lookUp': return { roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 1, mouth: 0.26, ears: 1 }
     case 'hat': {
       const us = hatIsHis(t)
-      const hands = pair(0.16, 0.12, 0.86)
-      // The hand nearer to us goes up to the brim.
-      hands[Math.sin(eye) > 0 ? 0 : 1] = [0.42, 1.02 + 0.05 * fast * (1 - us), Math.sin(eye) > 0 ? -0.72 : 0.72]
-      return { ...front, nod: mix(0.2, pitch, us), cock: 0.1 * (1 - us), ears: 1, wide: 1 - 0.55 * us, mouth: mix(0.3, 0.85, us), hands, dizzy: 0 }
+      // His chest to us, and one hand up beside the brim: never before his face.
+      const hands = pair(0.12, 0.05, 0.92)
+      hands[1] = [-0.04, 1.02 + 0.05 * fast * (1 - us), 1.2]
+      return { ...front, ...chest, hips: eye * 0.5, nod: mix(0.2, pitch, us), cock: 0.1 * (1 - us), ears: 1, wide: 1 - 0.55 * us, mouth: mix(0.3, 0.85, us), hands, dizzy: 0 }
     }
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])

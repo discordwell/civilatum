@@ -2,7 +2,7 @@ import { along, atIn, box, clamp, hex, mix3, mul, tube, turned, WORLD, type V3 }
 import { at, block, blue, gold, honey, ink, lathe, line, metal, orange, puff, red, sides, tau, teal,
   tri, tyreBlack, wheat, white } from '../../roll/props/kit'
 import { STUFF } from '../types'
-import { cherry, hat, lemon, mint, navy, pos, star } from './millinery'
+import { cherry, flare, hat, lemon, mint, navy, pos, star } from './millinery'
 
 const lamps = [hex(0x28ff60), hex(0xffdc00), hex(0xff3034)]
 /** One face looks ahead and one back, a little to the side: from behind too one sees what it says. */
@@ -27,6 +27,8 @@ export const light = hat('light', 1.46, 1.7, s => {
     const c = i === on ? lamps[i] : mix3(navy, lamps[i], works === undefined ? 0.31 : 0.14)
     lathe(s, f, [[0, 0.164], [0.057, 0.14]], lit ? mul(mul3(c), 3.4) : c, 10, lit ? STUFF.glow : 3, 'top')
     if (i === on) star(s, at(f, [-0.05, 0.06, -0.05], 0, -tau / 4), 0.065)
+    // Red, one sees it from afar: a glare that turns a little.
+    if (lit && i === 2) flare(s, at(signal(k, i), [0, 0, 0.36], 0, 0, 0.3 * Math.sin(t * 2.2)), 0.72 + 0.07 * Math.sin(t * 11), [3.2, 0.2, 0.12])
   }
 })
 

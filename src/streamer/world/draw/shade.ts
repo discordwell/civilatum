@@ -194,8 +194,8 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
   float h=fract(sin(mod(cell,many)*12.9898+row*78.233)*43758.5453), s=length(o)/(.07+.035*fract(h*7.));
   float k=(1.-smoothstep(.45,1.,s))+.16*exp(-s*s*.7);
   vec3 tint=clamp(abs(fract(h*3.+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);
-  tint=mix(tint,vec3(1.,.95,.8),.12);
-  return (c*.75+.07)*tint*k*step(.12,fract(h*13.))*(.35+.65*max(dot(n,-d),0.))*(1.-smoothstep(12.,34.,r))*7.5*overhead.w;
+  tint=mix(tint*tint,vec3(1.,.95,.8),.05);
+  return (c*.55+vec3(.12))*tint*k*step(.12,fract(h*13.))*(.35+.65*max(dot(n,-d),0.))*(1.-smoothstep(12.,34.,r))*9.*overhead.w;
 }
 /** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
 vec3 lamplight(vec3 c, vec3 p, vec3 n){

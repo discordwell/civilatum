@@ -58,17 +58,17 @@ function aside(back: HTMLElement): void {
   me.style.setProperty('--aside', `${Math.round(to - x)}px`)
 }
 
-/** Each gift lies where he finds it, or as near to that as there is room: on no name, no hat, no folder, not on him and not on another. */
+/** Each gift, and each hat that belongs to no folder, lies where he finds it, or as near to that as there is room: on no name, no hat, no folder, not on him and not on another. */
 function besides(back: HTMLElement): void {
   const isle = back.querySelector<HTMLElement>('.trash-isle')
   if (!isle) return
-  const mine = [...isle.querySelectorAll<HTMLElement>('.trash-gift')]
+  const mine = [...isle.querySelectorAll<HTMLElement>('.trash-lone, .trash-gift')]
   if (!mine.length) return
   const all = isle.getBoundingClientRect()
-  const taken = [...isle.querySelectorAll<HTMLElement>('.trash-item > span, .trash-hat, .trash-folder, .trash-him')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
+  const taken = [...isle.querySelectorAll<HTMLElement>('.trash-item > span, .trash-hat:not(.trash-lone), .trash-folder, .trash-him')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
   // Its picture does not fill its corners.
   const by = aparts(mine.map((e) => ({ x: all.left + (parseFloat(e.style.left) / 100) * all.width, y: all.top + (parseFloat(e.style.top) / 100) * all.height, half: e.offsetWidth * 0.42 })), taken)
-  mine.forEach((e, i) => e.style.setProperty('--by', `${Math.round(by[i]![0])}px ${Math.round(by[i]![1])}px`))
+  mine.forEach((e, i) => { [e.style.marginLeft, e.style.marginTop] = by[i]!.map((v) => `${Math.round(v)}px`) as [string, string] })
 }
 
 /** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */

@@ -747,8 +747,8 @@ export interface Top {
   /** The traffic light: whoever has to stop for it. */
   stops?: Stop[]
 }
-/** Somebody at a red light: the ground under his middle, the way he looks, half his size; where he began to brake, and how fast he was. */
-export interface Stop { id: string; at: V3; x: V3; half: V3; from?: V3; v: number }
+/** Somebody at a red light: the ground under his middle, the way he looks, half his size; where he has been since he began to brake, and how fast he was. */
+export interface Stop { id: string; at: V3; x: V3; half: V3; marks: V3[]; v: number }
 
 /** Where he stands, where he was hit last, and the tick of that. */
 export interface Unasked { at: V3; from: V3; since: number }

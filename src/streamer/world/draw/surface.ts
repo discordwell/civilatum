@@ -192,6 +192,7 @@ void main(){
   if(piece>0&&K>36.5) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
   bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
+  bool smoke=K==SMOKE, ice=K==ICE;
   if(K>36.5) K=MATT;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
@@ -209,7 +210,6 @@ void main(){
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   float cover=1.;
 #if defined(LIVE) && !defined(HERO)
-  bool smoke=K==SMOKE, ice=K==ICE;
   if(smoke||ice){
     float much=min(length(N),1.), body;
     if(smoke){

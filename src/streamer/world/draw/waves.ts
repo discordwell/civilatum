@@ -14,8 +14,8 @@ out vec2 F;
 void main(){
   P=pos; F=flow;
   gl_Position=vp*vec4(pos,1.);
-  // Seen from below it is drawn as if it lay some metres further off: what stands in the water and sticks out of it near by, he with his hats, stays in one piece.
-  if(eye.y<pos.y) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w+9.,.3));
+  // Seen from below it is drawn as if each point of it lay four and a half times as far off: what sticks out of the water no higher than he with his hats stays in one piece.
+  if(eye.y<pos.y) gl_Position.z+=${(2 * NEAR * 0.78).toFixed(4)};
 }`
 
 export const WATER_FRAGMENT = `

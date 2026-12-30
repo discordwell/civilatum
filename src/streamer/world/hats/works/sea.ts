@@ -72,8 +72,8 @@ export const duck: Work = {
       }
       for (let i = 0; i < n; i++) {
         const face: V3 = add(mul(right, -k * 0.6), [0, 1, 0], 0.8)
-        sink.quad(at(i, 0, 0.85), at(i + 1, 0, 0.85), at(i + 1, 1, 0.3), at(i, 1, 0.3), add(mul(right, k * 0.7), [0, 1, 0], 0.7), SEA, STUFF.gloss)
-        sink.quad(at(i, 1, 0.3), at(i + 1, 1, 0.3), at(i + 1, 0, -0.35), at(i, 0, -0.35), face, FOAM, STUFF.matt)
+        sink.quad(at(i, 0, 0.85), at(i + 1, 0, 0.85), at(i + 1, 1, 0.3), at(i, 1, 0.3), add(mul(right, k * 0.7), [0, 1, 0], 0.7), SEA, STUFF.flat)
+        sink.quad(at(i, 1, 0.3), at(i + 1, 1, 0.3), at(i + 1, 0, -0.35), at(i, 0, -0.35), face, WHITE, STUFF.flat)
         // Spray off its crest.
         const life = (t * 1.9 + i * 0.37) % 1, c = at(i, 1, 0.3)
         smoke(sink, add(add(add(c, right, k * 0.9 * life), way, -1.6 * life), [0, 1, 0], 0.7 * life - 0.9 * life * life), (0.25 + 0.6 * life) * (1 - i / n) * much, FOAM, 0.8 * (1 - life))
@@ -90,4 +90,4 @@ export const duck: Work = {
     }
   },
 }
-const FOAM = hex(0xf7fdff), SEA = hex(0x8fdde6)
+const FOAM = hex(0xf7fdff), SEA = hex(0x86d6dc), WHITE = hex(0xeaf8f8)

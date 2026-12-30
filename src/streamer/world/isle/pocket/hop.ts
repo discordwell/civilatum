@@ -38,10 +38,14 @@ export function gust(s: State, at: V3, way: V3, far: number, hard: number): void
     const [x, z] = [l.at[0] - at[0], l.at[2] - at[2]]
     const ahead = x * way[0] + z * way[2], aside = x * way[2] - z * way[0]
     if (l.held || ahead < 0.5 || ahead > far || Math.abs(aside) > 2.5 + ahead * 0.6 || Math.abs(l.at[1] - at[1]) > 12) continue
-    const k = hard * (1 - 0.5 * (ahead / far)) * (0.75 + 0.25 * Math.sin(l.i * 7.3))
-    const fan = (aside / (ahead + 2)) * 0.8
+    // Each its own way: a wall that goes off all together is still a wall.
+    const [a, b, c] = [1, 2, 3].map((n) => { const v = Math.sin(l.i * 12.9898 + n * 78.233) * 43758.5; return v - Math.floor(v) }) as [number, number, number]
+    const k = hard * (1 - 0.45 * (ahead / far)) * (0.45 + 0.95 * a)
+    const fan = (aside / (ahead + 2)) * 0.9 + (b - 0.5) * 0.7
     const want = [(way[0] + way[2] * fan) * k, 0, (way[2] - way[0] * fan) * k]
-    l.v = [l.v[0] + (want[0]! - l.v[0]) * 0.5, Math.max(l.v[1], k * 0.16 * (1 + Math.sin(l.i * 3.1))), l.v[2] + (want[2]! - l.v[2]) * 0.5]
+    l.v = [l.v[0] + (want[0]! - l.v[0]) * 0.5, Math.max(l.v[1], k * (0.08 + 0.5 * c)), l.v[2] + (want[2]! - l.v[2]) * 0.5]
+    const spin = hard * 0.62
+    l.w = [l.w[0] + ((b - 0.5) * 2 * spin - l.w[0]) * 0.3, l.w[1] + ((c - 0.5) * spin - l.w[1]) * 0.3, l.w[2] + ((a - 0.5) * 2 * spin - l.w[2]) * 0.3]
     l.quiet = 0
   }
 }

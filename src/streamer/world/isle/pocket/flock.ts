@@ -15,9 +15,10 @@ import { smoke } from './smoke'
 
 type Row = readonly (readonly [behind: number, aside: number])[]
 const DUCKS: Row = [[1, -2], [1.2, 2.1], [2.5, -3.2], [2.7, 3.3], [3, -1.2], [3.4, 1.3], [4.3, -2.6], [4.5, 2.7], [5.2, 0.1], [5.8, -1.7], [6.1, 1.8], [7, 0.3]]
-const OXEN: Row = [[0.2, 4.4], [0.9, -4.6], [1.6, 9], [2.2, -9.2], [0.6, 13.4]]
-/** High up in the air they come closer, over each other, so that one sees all five: behind him, to the right, and up. */
-const ALOFT = [[0.1, 4.6, 0.2], [0.4, -4.8, -0.9], [0, 7, 2.9], [0, -6.8, 3.3], [0, 2.2, -4]] as const
+/** The last of them runs before him, to his left: there one sees him, and the road too. */
+const OXEN: Row = [[0.2, 4.4], [0.9, -4.6], [1.6, 9], [2.2, -8.6], [-5.5, -5.2]]
+/** High up in the air they come closer, over each other, so that one sees all five: to the right of him, and up. */
+const ALOFT = [[4.6, 0.2], [-4.2, -1.5], [7.4, 3], [-4.6, 3.7], [2.2, -4]] as const
 /** The ducklings and the oxen: who is called by a duck, and who by a cowboy. */
 export type Kin = 'flock' | 'herd'
 const ROWS: Record<Kin, Row> = { flock: DUCKS, herd: OXEN }
@@ -48,25 +49,25 @@ export function call(s: State, r: Wheel, kin: Kin = 'flock'): void {
 
 /** Where he belongs now: null as long as he who leads them has not gone that far. */
 function placeOf(f: Flock, i: number, w: World, row: Row, tick: number): number[] | null {
-  const [behind, aside] = row[i]!
-  const k = Math.max(1, f.path.length - 1 - Math.round(behind / POINT))
+  const [behind, aside] = row[i]!, before = Math.max(0, -behind)
+  const k = Math.max(1, f.path.length - 1 - Math.round((behind + before) / POINT))
   const [a, b] = [f.path[k - 1], f.path[k]]
   if (!a || !b) return null
-  const l = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!) || 1
+  const l = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!) || 1, [on, off] = [((b[0]! - a[0]!) / l) * before, ((b[2]! - a[2]!) / l) * before]
   const flies = b[1]! - (w.solid.under(b[0]!, b[1]! + 0.5, b[2]!)?.y ?? -Infinity) > 0.5
   // He came by here in the air. Where he has long been down again, or lies somewhere, nobody hangs up there and waits for him.
   if (flies && tick - b[3]! > 100) return [b[0]!, w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]!, b[2]!]
   if (flies) {
     const under = w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]! - 20
-    const u = row === OXEN ? clamp((b[1]! - under - 3) / 5) : 0, [, to, up] = ALOFT[i % ALOFT.length]!
+    const u = row === OXEN ? clamp((b[1]! - under - 3) / 5) : 0, [to, up] = ALOFT[i % ALOFT.length]!
     const side = aside + (to - aside) * u
     return [b[0]! - ((b[2]! - a[2]!) / l) * side, b[1]! + up * u, b[2]! + ((b[0]! - a[0]!) / l) * side]
   }
   // Beside the road or a plank there may be nothing, or a wall: then nearer to the middle.
   for (const u of [1, 0.55]) {
-    const x = b[0]! - ((b[2]! - a[2]!) / l) * aside * u, z = b[2]! + ((b[0]! - a[0]!) / l) * aside * u
-    const y = w.solid.under(x, b[1]! + 1.6, z)?.y
-    if (y !== undefined && Math.abs(y - b[1]!) < 1.1) return [x, y, z]
+    const x = b[0]! + on * u - ((b[2]! - a[2]!) / l) * aside * u, z = b[2]! + off * u + ((b[0]! - a[0]!) / l) * aside * u
+    const y = w.solid.under(x, b[1]! + 1.6 + before * 0.4, z)?.y
+    if (y !== undefined && Math.abs(y - b[1]!) < 1.1 + before * 0.3) return [x, y, z]
   }
   // No room beside him: in single file, and none of them between him and whoever looks.
   const [first, next] = FILE[row === OXEN ? 'herd' : 'flock']

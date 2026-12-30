@@ -19,7 +19,7 @@ import { eases, type Work } from './work'
 /** Ticks after which the first of them has had enough, and then one after the other. */
 const PATIENCE = 70, NEXT = 34
 /** Everybody who drives near him, for the brakes: where he is, how he stands and how fast he was. */
-const driving = (s: State, w: World): Stop[] => w.actors.filter((a) => a.traffic && a.body && s.cast[a.id] !== undefined).flatMap((a) => a.body!(s.cast[a.id]).map((b) => ({ b, id: a.id })))
+const driving = (s: State, w: World): Omit<Stop, 'marks'>[] => w.actors.filter((a) => a.traffic && a.body && s.cast[a.id] !== undefined).flatMap((a) => a.body!(s.cast[a.id]).map((b) => ({ b, id: a.id })))
   .filter(({ b }) => Math.hypot(b.f.o[0] - s.ride.at[0], b.f.o[2] - s.ride.at[2]) < 110)
   .map(({ b: { f, half, v }, id }) => ({ id, at: add(f.o, f.y, -half[1]), x: f.x, half, v: v ? Math.hypot(v[0], v[2]) : 0 }))
 export const light: Work = {
@@ -29,8 +29,12 @@ export const light: Work = {
     eases(me, red, 1, 1)
     if (red) {
       const age = s.tick - me.tick, all = driving(s, w)
-      // Where each began to brake he has left his tyres on the road.
-      me.stops = all.map((a, i) => ({ ...a, from: me.stops?.[i]?.from ?? a.at, v: me.stops?.[i]?.v ?? a.v }))
+      // From where each began to brake his tyres have left their black on the road.
+      me.stops = all.map((a, i) => {
+        const was = me.stops?.[i], marks = was?.marks ?? [], last = marks.at(-1)
+        const y = w.solid.under(a.at[0], a.at[1] + 1.2, a.at[2])?.y ?? a.at[1]
+        return { ...a, v: was?.v ?? a.v, marks: last && Math.hypot(last[0] - a.at[0], last[2] - a.at[2]) < 0.3 ? marks : [...marks, [a.at[0], y, a.at[2]] as V3].slice(-24) }
+      })
       const angry = (age - PATIENCE) / NEXT, who = all[angry % all.length]
       if (angry >= 0 && who) {
         say(s, 'waits', 2, add(who.at, [0, 1.5, 0]), 0.7, who.id)
@@ -53,13 +57,11 @@ export const light: Work = {
   goes(_me, s) {
     s.halt = 0
   },
-  draws(sink, me, s, shot, top) {
+  draws(sink, me, s, shot) {
     if (!me.on) return
     const t = (s.tick - me.tick) / 60
     // Red, all round him.
     if (t < 0.9) ring(sink, add(s.ride.at, [0, 0.1, 0]), 2 + 46 * t, 0.9 * (1 - t / 0.9), [5, 0.5, 0.4])
-    // One sees from afar that it is red: a glare round the lamp.
-    glare(sink, add(top.o, top.y, 0.76), 0.9 + 0.12 * Math.sin(s.tick * 0.25), RED_LIGHT, shot)
     me.stops?.forEach((q, i) => brakes(sink, q, t, i, s, shot))
   },
 }
@@ -84,10 +86,11 @@ function brakes(sink: Sink, q: Stop, t: number, i: number, s: State, shot: Shot)
     const lamp = add(add(add(q.at, q.x, -hx - 0.03), right, k * hz * 0.72), [0, 1, 0], Math.min(0.75, hy * 0.75))
     ball(sink, { o: lamp, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.15, 0.13, 0.15], mul([4.5, 0.25, 0.14], bright), STUFF.glow, 7)
     glare(sink, lamp, 0.55 * bright, RED_LIGHT, shot)
-    const wide = 0.13, from = q.from ?? q.at, up: V3 = [0, 0.05, 0]
-    if (Math.hypot(from[0] - q.at[0], from[2] - q.at[2]) > 0.3) {
-      const [a, b] = [add(add(add(from, right, k * hz * 0.7), q.x, -hx * 0.6), up), add(add(add(q.at, right, k * hz * 0.7), q.x, -hx * 0.6), up)]
-      sink.quad(add(a, right, -wide), add(b, right, -wide), add(b, right, wide), add(a, right, wide), [0, 1, 0], TYRE, STUFF.flat)
+    // Black where they were locked, thin at its beginning.
+    const wide = 0.14, on = (p: V3): V3 => add(add(add(p, right, k * hz * 0.7), q.x, -hx * 0.6), [0, 0.05, 0])
+    for (let n = 1; n < q.marks.length; n++) {
+      const [a, b, u, v] = [on(q.marks[n - 1]!), on(q.marks[n]!), wide * Math.min(1, (n - 1) / 3), wide * Math.min(1, n / 3)]
+      sink.quad(add(a, right, -u), add(b, right, -v), add(b, right, v), add(a, right, u), [0, 1, 0], TYRE, STUFF.flat)
     }
     if (t < 1.1 && q.v > 2) for (let n = 0; n < 4; n++) {
       const u = t / 1.1 - n * 0.09
@@ -194,7 +197,8 @@ function sheet(sink: Sink, s: State, row: readonly NonNullable<State['slick']>[n
     return { p: ACROSS.map(([x]) => add(mid, side, x * q.r * 1.16 * wide * k * (1 + 0.13 * Math.sin(n + x * 2) + 0.09 * Math.sin(n * 2.3 - x)))), in: ACROSS.map(([, v]) => v * inside * Math.max(0, k)) }
   }
   const last = row.length - 1
-  const ribs = [rib(0, -1.5, 0.35, 0), rib(0, -0.75, 0.86, 0.8), ...row.map((_, i) => rib(i, 0, 1, 1)), rib(last, 0.75, 0.86, 0.8), rib(last, 1.5, 0.35, 0)]
+  const ends = [[1.72, 0.12, 0], [1.6, 0.4, 0.12], [1.3, 0.68, 0.5], [0.8, 0.9, 1]] as const
+  const ribs = [...ends.map(([on, wide, inside]) => rib(0, -on, wide, inside)), ...row.map((_, i) => rib(i, 0, 1, 1)), ...[...ends].reverse().map(([on, wide, inside]) => rib(last, on, wide, inside))]
   sink.room(ribs.length * 24)
   for (let i = 1; i < ribs.length; i++) for (let k = 1; k < ACROSS.length; k++) {
     const [a, b] = [ribs[i - 1]!, ribs[i]!]

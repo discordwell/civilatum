@@ -1,6 +1,6 @@
 import { atIn, FLOATS, hex, Sink, stamp, WORLD, type Frame, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { at, tau, tri, white } from '../../roll/props/kit'
-import type { Hat, HatMove } from '../types'
+import { STUFF, type Hat, type HatMove } from '../types'
 
 // Work at roll/mouse scale. The island mouse is 1.3 m tall. Both ends of a hat touch the axis
 // at fixed heights, even with the moving parts out, so the rider can just walk up by 'tall'.
@@ -46,4 +46,12 @@ export function star(s: Sink, f: Frame, r: number, tint: RGB = white, points = 4
     return atIn(f, [Math.sin(a) * d, Math.cos(a) * d, 0])
   }
   for (let i = 0; i < 2 * points; i++) tri(s, f.o, p(i), p(i + 1), f.z, tint, 3)
+}
+/** Eight thin rays of light over whatever shines, on its +z face: every other one is short. */
+export function flare(s: Sink, f: Frame, r: number, c: RGB): void {
+  for (let i = 0; i < 8; i++) {
+    const a = i * tau / 8, l = i % 2 ? r * 0.5 : r
+    const p = (b: number, k: number): V3 => atIn(f, [Math.sin(b) * k, Math.cos(b) * k, 0])
+    tri(s, p(a - 1.4, 0.045), p(a, l), p(a + 1.4, 0.045), f.z, c, STUFF.glow)
+  }
 }

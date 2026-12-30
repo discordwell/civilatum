@@ -90,7 +90,9 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   sets one down; where they lie is `gifts` in `home.ts`. He shoves it along until the gap comes round and bites; a hard fall or a long squeak has it out, and it is back after half a minute.
 - **The uppermost hat works**, the others are only high: `hats/works/index.ts` has the list. A `Work` is a rule every tick, what a squeak does, and what is to be seen of it.
 - **What they ask of the ride** is `State.carry` (`Carry`, types.ts), a dozen numbers written anew every tick and read by `ride/`: how he is tugged, how heavy, how he falls, how high the thunk takes him. A new one needs no new rule in `ride/`.
-- **Something that drives on a road** says `traffic: true`: the traffic light on his head stops it. **Whoever has a `hit`** is hit by ice under him, by the brick and by the party horn too.
+- **Something that drives on a road** says `traffic: true`: the traffic light on his head stops it (over half a second, `ride/cast.ts`), and its brake lamps, skid marks and smoke are drawn from its `body`. **Whoever has a `hit`** is hit by ice under him, by the brick and by the party horn too.
+- **Soft things** out of the sink: `smoke(sink, at, r, colour, thick)` and `wisp(sink, line, wide, thick, colour, shot)` (`isle/pocket/smoke.ts`): no edge, lit by the sun, thin before him, no shadow. Coloured light on everything round him is `mirrorball` in `draw/shade.ts`.
+- **A second one of a hat:** `find(site, 'cowboy', x, z, { also: true })`: whichever he takes, he has it.
 - `State.gifts.flock` and `.herd`: ducklings and oxen who go exactly where he went (`flock.ts`). What shines (`STUFF.glow`) may be brighter than 1, throws light over its edge, and no shadow.
 - **To try them:** `.../pocket.check.ts ride 20` (three hands for twenty minutes with something new every half minute), `pairs 30`, `up 8` (the road up with each of them). On the page:
   `js const s = world.state();; s.gifts = { in: { kind: 'duck', home: 'x', n: 0, tick: s.tick }, shoved: null, out: [], away: {} }`, and `&hats=lamp`: the last one named is on top.

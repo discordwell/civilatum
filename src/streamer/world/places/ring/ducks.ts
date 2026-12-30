@@ -1,11 +1,13 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { drawRacer, WHO } from '../rally/racerdraw'
 import { SIZES } from '../rally/racers'
+import { confetti, rays } from '../../isle/finds'
 import { say } from '../../ride'
+import { lastSaid } from '../../ride/moments'
 import { uncut } from '../../draw/kept'
 import { heightAt } from '../../solid'
 import { holds } from '../../solid/cuts'
-import type { Actor, Body, Site, State, World } from '../../types'
+import type { Actor, Body, Site, State, V3, World } from '../../types'
 import { AT as WALL, breakThrough } from './cartons'
 import { along, LONG, whereOn } from './road'
 
@@ -19,13 +21,13 @@ const ID = 'ring.ducks'
 /** A lap in a minute and a half. They start half way round, and not all at once. */
 const FAST = 12, FROM = 520, APART = 17, HIT = 55
 /** From so hard on it flies: ticks, how high, how far beside the road; and whoever it comes past within so many metres in its first ticks flies too. */
-const FLY = { hard: 13, long: 84, high: 5.2, wide: 4.6, near: 6.5, next: 5 }
+const FLY = { hard: 13, long: 104, high: 7.4, wide: 6.4, near: 6.5, next: 5 }
 
 const frame = (d: Duck): Frame => {
   const u = d.fly ? d.fly.t / FLY.long : 0, arc = Math.sin(Math.min(1, u) * Math.PI)
   const p = along(d.s, d.side + (d.fly ? d.fly.side * FLY.wide * arc : 0))
   // Head over tail, and round, and down on all four again.
-  if (d.fly) return turned([p.x, d.y + 4 * FLY.high * u * (1 - u), p.z], p.yaw + 6.283 * d.fly.side * u, d.fly.side * 0.7 * arc, 12.566 * u)
+  if (d.fly) return turned([p.x, d.y + 4 * FLY.high * u * (1 - u), p.z], p.yaw + 6.283 * Math.sign(d.fly.side) * u, d.fly.side * 0.7 * arc, 12.566 * u)
   return turned([p.x, d.y, p.z], p.yaw + (d.hit ? d.spin * (d.hit / HIT) ** 2 : 0))
 }
 /** Up it goes, and is quicker than whoever hit it. */
@@ -63,6 +65,13 @@ export function ducks(site: Site): void {
     },
     draw(me, sink, s, shot) {
       if (!me.out) return
+      // Where the first of them was hit it flashes, and paper flies for whoever has them all.
+      const hit = lastSaid(s, 'strike', 'ducks')
+      if (hit && s.tick - hit.tick < 80) {
+        const u = (s.tick - hit.tick) / 80, top: V3 = [hit.at[0], hit.at[1] + 2.5, hit.at[2]]
+        confetti(sink, top, u, hit.tick, 60)
+        rays(sink, top, shot, Math.min(1, u * 1.6), s.tick / 60, 7)
+      }
       me.all.forEach((d, i) => {
         const f = frame(d)
         const far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
