@@ -42,13 +42,19 @@ function* ears(m: Sculpt, n: number) {
   m.part('ears', 0)
 }
 
-function smile(m: Sculpt, n: number) {
-  // The lips, lining and tooth share a pattern in mouth coordinates.
+function mouth(m: Sculpt, n: number) {
+  // The lips and lining share a pattern in mouth coordinates.
   m.patch(0, c.Mouth, n * 2, 6, (u, v) => [0, sin(tau * u) * v, cos(tau * u) * v],
     undefined, false, () => WORLD.x)
-  m.line(0, c.Thread, 6, n * 2, t => [0, sin(t * tau), cos(t * tau)], () => 0.012)
-  m.ball(0, c.Tooth, n, [0, 0, 0], [1, 1, 1], ([x, y, z]) => [round(x), round(y), round(z)])
+  m.line(0, c.Thread, 7, n * 2, t => [0, sin(t * tau), cos(t * tau)], () => 0.0075)
   m.ball(0, c.Tongue, n, [0, 0, 0], [1, 1, 1])
+}
+
+function tooth(m: Sculpt, n: number) {
+  m.ball(0, c.Tooth, n, [0, 0, 0], [1, 1, 1], ([x, y, z]) => [round(x), round(y), round(z)])
+}
+
+function nose(m: Sculpt, n: number) {
   m.ball(0, c.Nose, n * 2, [0.858, -0.114, 0], [0.099, 0.087, 0.136],
     ([x, y, z]) => [x + y * 0.065, y + 0.84 * z * z, z * (1 + 1.8 * (y + 0.114))])
 }
@@ -80,16 +86,24 @@ function helmet(m: Sculpt, n: number) {
 
 export function* portrait(m: Sculpt) {
   const n = [7, 13, 26][m.level]!
-  yield* ears(m, n)
+  // The through-object pass has no self depth buffer. Put the visible layers first
+  // so the stencil keeps the helmet and features instead of a later body triangle.
+  helmet(m, n)
   yield
-  m.ball(0, c.Face, [28, 50, 128][m.level]!, [0, -0.045, 0], [0.626, 0.536, 0.666], cheeks)
-  yield
-  smile(m, n)
   for (const d of sides) {
     // The eyes are the first thing a distant viewer reads. Keep them bead-like, with room for an iris in the glass.
     m.ball(0, c.Glass, n * 2, [0.508, 0.004, d * 0.367], [0.179, 0.19, 0.179])
-    m.line(0, c.Brow, 10, n, v => [0.578 - 0.127 * v, 0.195 + 0.042 * sin(v * Math.PI),
-      d * (0.227 + 0.206 * v)], v => 0.037 * Math.max(0, sin(v * Math.PI)) ** 0.48)
+    yield
+  }
+  nose(m, n)
+  yield
+  mouth(m, n)
+  yield
+  tooth(m, n)
+  yield
+  for (const d of sides) {
+    m.line(0, c.Brow, 10, n, v => [0.586 - 0.116 * v, 0.254 + 0.042 * sin(v * Math.PI),
+      d * (0.245 + 0.198 * v)], v => 0.021 * Math.max(0, sin(v * Math.PI)) ** 0.48)
     for (let j = -1; j < 2; j++) {
       m.line(0, c.Whisker, m.level ? 5 : 3, n, v => [
         0.681 - (0.19 + j * 0.16) * v - 0.18 * v * v,
@@ -99,7 +113,10 @@ export function* portrait(m: Sculpt) {
     }
     yield
   }
+  m.ball(0, c.Face, [28, 50, 128][m.level]!, [0, -0.045, 0], [0.626, 0.536, 0.666], cheeks)
   yield
-  helmet(m, n)
+  const earStart = m.count
+  yield* ears(m, n)
+  m.part('ears', earStart)
   m.part('portrait', 0)
 }

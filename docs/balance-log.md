@@ -19,6 +19,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for how long a run takes, no goal needs it. Three hands for twenty minutes over the ring and through every place, something new every 25 s: 1.9, 0.9 and 1.6 falls a minute (beginner, average, beginner who looks away), without 2.3, 0.8 and 1.9.
   The road up the Heap from its foot to the ring (`pocket.check.ts up`): beginner 84 s with nothing, average 47 s. With a rocket 60 and 33, with the cardboard box 63 and 49, with the balloon 81 and 50 (45 before: there it only drags at him), with a spring 100 and 86, with the propeller
   119 and 82. Nobody gets past an act by any of it.
+## 2026-12-30: the arrow comes by, and is after him
+
+- **What** (`src/streamer/world/isle/cursor/`): from the second hat on it comes about every two minutes (`mind.ts` `EVERY`), never in the first; from the fifth on, on the ring road, it is after him (`chase.ts` `ACTS`). Each sign is there 1.35 to 1.6 s before the blow (`NOTICE`),
+  0.75 s for the menu. In the chase the hole across the whole road is 12.4 m wide (14 at first) and comes after 1.6 s; whoever takes longer than 48 s to the second round of holes is spared it (`LATE`).
+- **Why**: everybody gets through, thrown about or not; one of thirty needed 106 s.
+- **Expect**: seconds, holes and falls of three hands, 12 chases each (`chase.check.ts 12`): beginner 79, 0.8, 1.5; average 81, 0.5, 0.9; good 74, 0.3, 0.5. All 36 get away, none needs more than 100 s. The autopilot meets it seven or eight times in twenty minutes.
 - **What happened**:
 
 ## 2026-12-30: midnight waits for a ride, and the first race is two laps
@@ -104,6 +110,26 @@ all is reported, a fix takes seconds, and features pass on the way up. By hand t
 Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
 
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+## 2026-12-30, the way up a fifth time: the beetle keeps his word
+
+- **What** (`world/places/heap/beetle.ts`): his hat is earned with 20 m that somebody goes with him (`EARNED`, 60), and he gives it there and then, not at the top. Going with him is having pushed his ball, and being less than 9 m
+  behind it and 3 m beside it since (`WITH`); only the ticks of contact had counted. As long as somebody is with him he stays on top, and between two pushes the ball rolls 5 m/s (`V.along`; 4.2 alone, 6.5 pushed).
+- **Why**: a check of it: whoever did nothing but push got 46 to 57 m at the very most and about 30 in the ordinary course, so nobody ever had the hat. And he climbed up and down 13 to 16 times on one way up.
+- **Expect**: whoever helps him once from the foot to the planks, or past the tyres, has it; whoever runs into him and goes on past him has not. The road is as hard as before.
+- **Measured** (`way.check.ts`, foot to ring, old beetle and new on the same 24 seeds, slow hands 96; the hat: 48 climbs each, set down right behind him):
+
+  | | average | slow | slow, looks away |
+  |---|---|---|---|
+  | hats for whoever helps him, from the foot | 48; 1.0: 48 | 19; 1.0: 32 | 19; 1.0: 33 |
+  | from the tyres | 48; 1.0: 48 | 47; 1.0: 6 | 34; 1.0: 4 |
+  | for whoever goes on past him, from the foot | 1; 1.0: 0 | 5; 1.0: 3 | 4; 1.0: 1 |
+  | from the tyres | 0; 1.0: 2 | 0; 1.0: 7 | 0; 1.0: 1 |
+  | foot to ring, before | 48 s, 0.4; 1.0: 51 s, 0.5 | 89 s, 5.7; 1.0: 112 s, 8.2 | 145 s, 11.2; 1.0: 160 s, 12.5 |
+  | now | the same | 89 s, 5.8; 1.0: 112 s, 8.4 | 148 s, 11.2; 1.0: 161 s, 12.4 |
+
+  In 192 whole climbs of people who do not mind him, one had the hat. In 1.0 the gusts take slow hands off the road before 20 m are full, if they join him only at the tyres.
+- **What happened**:
+
 ## 2026-12-30, the way up a fourth time: the beetle takes nobody's act away
 
 - **What** (`world/places/heap/beetle.ts`, `way/over.ts`, `way/tyres.ts`): on his way up he keeps 2.6 m to the outer side of the road (1.7), stops before the planks and before the canvases, and

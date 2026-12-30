@@ -41,7 +41,7 @@ export function* body(m: Sculpt) {
     return [x * swell + 0.033 * cos(y * 7), y + 0.023, z * swell]
   })
   // The upper body rolls into the head instead of ending at a shirt-like rim.
-  m.ball(4, c.Coat, 2 * n, [0, 0.36, 0], [0.43, 0.29, 0.414], ([x, y, z]) => {
+  m.ball(4, c.Coat, 2 * n, [0, 0.315, 0], [0.47, 0.355, 0.43], ([x, y, z]) => {
     const swell = 1 - 0.16 * y
     return [x * swell, y + 0.01, z * swell]
   })
@@ -61,9 +61,9 @@ export function* body(m: Sculpt) {
       const size = r * twist * Math.sqrt(taper)
       return [0, cos(tau * u) * size, sin(tau * u) * size]
     }, (u, v) => [v * steps, u], false, u => [0, cos(tau * u), sin(tau * u)])
-    if (tail) m.ball(b, c.Coat, n, [0, 0, 0], [0.15, 0.12, 0.15], undefined, () => [0, 0])
+    if (tail) m.ball(b, c.Coat, n, [0, -0.15, 0], [0.19, 0.16, 0.19], undefined, () => [0, 0])
   }
   // A small repair seam gives the back a hand-made detail when the camera comes round.
-  if (m.level) m.line(4, c.Seam, 4, 10, v => [-0.446, -0.31 + v * 0.62, 0], () => 0.0048, WORLD.y)
+  if (m.level) m.line(4, c.Seam, 4, 10, v => [-0.474, -0.31 + v * 0.62, 0], () => 0.009, WORLD.y)
   m.part('mouse', 0)
 }

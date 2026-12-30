@@ -18,6 +18,7 @@ import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
 import { newWheel } from '../../ride/state'
 import { clamp } from '../../ride/tuning'
+import { awake, chaseKeys, cursorOf, waits } from '../../isle/cursor'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
@@ -131,6 +132,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   else tells(s, last.story)
   set(s, beta ? 0 : level)
   bringAll(w, s, there)
+  awake(s)
   // Back to where he was in the climb.
   if (!beta && part !== undefined) climbFrom(s, part)
   else if (way) onTheWay(s, way)
@@ -145,7 +147,8 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
 }
 
 const STANDS = 4 * 60
-export const input = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
+export const input = (r: Rules, s: State, w: World, i: Input): Input => chaseKeys(cursorOf(s), s, keys(r, s, w, i))
+const keys = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {
   if (s.fall || s.held || !justThere(w, s, HALT)) return null
@@ -176,6 +179,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (r.day) ages(r.day, r, s)
   s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))
   painting.step(r.paint, s, w)
+  // While it carries the bucket (paint.ts) the arrow has nothing else on its mind.
+  if (painting.watches(r.paint, s)) waits(s)
   if (r.open) opening.step(r.open, s, i)
   if (r.end) {
     r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won

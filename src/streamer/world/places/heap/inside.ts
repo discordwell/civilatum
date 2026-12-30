@@ -80,7 +80,9 @@ function between(a: Eye, p: V3, b: Eye, q: V3, u: number): Eye {
     up: mix3(a.up, b.up, u), wide: mix(a.wide, b.wide, u), on: [p[0], p[1] + 1.7, p[2]], open: (b.open ?? 0) * u, soft: 0.3 + ((b.soft ?? 0.3) - 0.3) * u,
   }
 }
-const some = ({ weather, well }: Partial<Look>, u: number): Partial<Look> => ({ weather, turned: u, well: well && { ...well, much: well.much * u } })
+const some = ({ weather, well, lamp }: Partial<Look>, u: number): Partial<Look> => ({
+  weather, turned: u, well: well && { ...well, much: well.much * u }, lamp: lamp && { ...lamp, hue: [lamp.hue[0] * u, lamp.hue[1] * u, lamp.hue[2] * u] },
+})
 
 export function takes(w: World, s: State, own: () => Eye, look: Look, wide: number, high: number): Take | null {
   const me = gateOf(s)
