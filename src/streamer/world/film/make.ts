@@ -157,6 +157,8 @@ async function tones(buffer: AudioBuffer, config: AudioEncoderConfig): Promise<S
   return { codec: 'aac', channels: 2, rate: RATE, samples, about, early: /Mac|iPhone|iPad/.test(navigator.userAgent) ? EARLY.apple : EARLY.other }
 }
 
+/** A recorder takes about twice what it is told. */
+const THRIFTY = 0.5
 /** What a browser without encoders can record, the best first. */
 const KINDS = ['video/mp4;codecs=avc1.64002a,mp4a.40.2', 'video/mp4;codecs=avc1.42e02a,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
 
@@ -173,7 +175,7 @@ async function recorded(film: Film, { canvas, painter }: Easel, { size: [w, h], 
   first()
   const stream = canvas.captureStream(FPS)
   for (const t of to.stream.getAudioTracks()) stream.addTrack(t)
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: Math.min(RICH, MOST / (film.length / FPS) - SOUND), audioBitsPerSecond: SOUND })
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: Math.min(RICH, MOST / (film.length / FPS) - SOUND) * THRIFTY, audioBitsPerSecond: SOUND })
   const parts: Blob[] = []
   recorder.ondataavailable = (e) => parts.push(e.data)
   const ended = new Promise<void>((go, no) => ((recorder.onstop = () => go()), (recorder.onerror = () => no(new Error('The recorder broke off.')))))

@@ -102,6 +102,30 @@ export default function FilmPart() {
     }
     const test = {
       ...door,
+      /** Where the time goes when a file is made: milliseconds a picture, drawn alone, and with it handed over to the encoder. */
+      async times(id: string): Promise<object> {
+        const f = await film(id, 0), r = reel(f), n = Math.min(240, f.length)
+        Object.assign(canvas, { width: 1920, height: 1080 })
+        const gl = canvas.getContext('webgl2')!, one = new Uint8Array(4)
+        const run = async (each: (i: number) => void, end = (): unknown => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one)): Promise<number> => {
+          const from = performance.now()
+          for (let i = 0; i < n; i++) each(i)
+          await end()
+          return Math.round(((performance.now() - from) / n) * 100) / 100
+        }
+        const out: Record<string, unknown> = { rules: await run((i) => r.to(i)), drawn: await run((i) => r.draw(painter, i, 1920, 1080, { look: { fine: true } })) }
+        for (const hardwareAcceleration of ['prefer-hardware', 'prefer-software', 'no-preference'] as const) {
+          const config: VideoEncoderConfig = { codec: 'avc1.64002a', width: 1920, height: 1080, bitrate: 8e6, framerate: 60, hardwareAcceleration, avc: { format: 'avc' } }
+          if (!(await VideoEncoder.isConfigSupported(config)).supported) { out[hardwareAcceleration] = 'no'; continue }
+          let size = 0
+          const e = new VideoEncoder({ output: (c) => void (size += c.byteLength), error: console.error })
+          e.configure(config)
+          out[hardwareAcceleration] = await run((i) => { r.draw(painter, i, 1920, 1080, { look: { fine: true } }); const v = new VideoFrame(canvas, { timestamp: i * 16667 }); e.encode(v); v.close() }, () => e.flush())
+          out[`${hardwareAcceleration} kB`] = Math.round(size / 1000)
+          e.close()
+        }
+        return out
+      },
       /** The file, and how long it took; `keep`: it is put on the page as something to save. */
       async file(id: string, n = 0, up = upright): Promise<object> {
         const f = await film(id, n)
