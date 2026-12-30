@@ -69,9 +69,9 @@ export function drawnAlong(line: readonly V3[], section: readonly P2[], { loop =
 
 /** Sections. */
 export const ring = (r: number, n: number, flat = 1): P2[] => Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * r, Math.sin(i / n * TAU) * r * flat] as const)
-/** A rectangle with round corners, `w` and `h` half its sides, `n` steps to a corner. */
+/** A rectangle with round corners, `w` and `h` half its sides, `n` steps to a corner, 0 for none. */
 export const rounded = (w: number, h: number, r: number, n = 3): P2[] => [0, 1, 2, 3].flatMap((k) => Array.from({ length: n + 1 }, (_, i) => {
-  const a = (k + i / n) * TAU / 4, [sx, sy] = [[1, 1], [-1, 1], [-1, -1], [1, -1]][k]!
+  const a = (k + (n ? i / n : 0.5)) * TAU / 4, [sx, sy] = [[1, 1], [-1, 1], [-1, -1], [1, -1]][k]!
   return [sx! * (w - r) + Math.cos(a) * r, sy! * (h - r) + Math.sin(a) * r] as const
 }))
 

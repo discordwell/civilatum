@@ -7,13 +7,10 @@ import { boxes, laid, small } from './made'
 
 const wire = worn(hex(0x767e84), { under: hex(0xa9adab), dirt: hex(0x4d3a2c), dirty: 0.8, blots: 0.16, size: 0.1, dust: 0.06 })
 /** One arch of wire after another, as a machine bends it: out, round, back inside itself. */
-const clipLine = (open: number): V3[] => {
+const clipLine = (open: number, n: number): V3[] => {
   const out: V3[] = []
   const bow = (x: number, z: number, r: number, side: number) => {
-    // Straight up to where it bends, and straight on from there.
-    out.push([x - side * 0.03, 0, z + r])
-    for (let i = 0; i <= 6; i++) out.push([x + side * Math.sin(i / 6 * Math.PI) * Math.abs(r), 0, z + Math.cos(i / 6 * Math.PI) * r])
-    out.push([x - side * 0.03, 0, z - r])
+    for (let i = 0; i <= n; i++) out.push([x + side * Math.sin(i / n * Math.PI) * Math.abs(r), 0, z + Math.cos(i / n * Math.PI) * r])
   }
   out.push([-0.12, 0, 0.066])
   bow(0.205, 0, 0.066, 1)
@@ -22,12 +19,12 @@ const clipLine = (open: number): V3[] => {
   out.push([-0.1, 0, -0.014])
   // Bent open: the inner arch comes up, and everything after it goes along.
   return out.map(([x, , z], i) => {
-    const u = smooth((i - 11) / 11) * open
-    return [x * Math.cos(u) - u * 0.03, 0.013 + Math.abs(Math.sin(u)) * (x + 0.24) * 0.9 + (i > 19 ? 0.006 : 0), z + u * 0.05 * (x + 0.2)] as const
+    const u = smooth((i / (n + 1) - 1.1) / 1.6) * open
+    return [x * Math.cos(u) - u * 0.03, 0.013 + Math.abs(Math.sin(u)) * (x + 0.24) * 0.9 + (i > n * 2 + 3 ? 0.006 : 0), z + u * 0.05 * (x + 0.2)] as const
   })
 }
 const clip = (open: number) => (s: Sink, far: boolean) =>
-  paint(s, drawnAlong(smoothLine(clipLine(open), far ? 20 : 84), ring(0.0125, far ? 3 : 7)), wire, { stuff: STUFF.metal, soft: 80 })
+  paint(s, drawnAlong(clipLine(open, far ? 4 : 14), ring(0.0125, far ? 3 : 7)), wire, { stuff: STUFF.metal, soft: 80 })
 export const paperClip = small('paperClip', [0.55, 0.03, 0.17], clip(0), { floor: 'metal' })
 export const bentClip = small('bentClip', [0.55, 0.3, 0.2], clip(0.75), { floor: 'metal' })
 
