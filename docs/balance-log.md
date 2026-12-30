@@ -96,13 +96,22 @@ Who does little: with nobody at the desk three Claudes build 290 of the 10,000 p
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
 ## 2026-12-30, the way up a fifth time: the beetle keeps his word
 
-- **What** (`world/places/heap/beetle.ts`): his hat is earned with 25 m that somebody goes with him (`EARNED`, 60), and he gives it there and then, not at the top. Going with him is: having pushed the ball, and being less than 9 m
-  behind it since (`WITH`); only the ticks of contact had counted. As long as somebody is with him he stays on top, and the ball rolls 5 m/s between two pushes (`V.along`; 4.2 alone, 6.5 pushed).
+- **What** (`world/places/heap/beetle.ts`): his hat is earned with 20 m that somebody goes with him (`EARNED`, 60), and he gives it there and then, not at the top. Going with him is having pushed his ball, and being less than 9 m
+  behind it and 3 m beside it since (`WITH`); only the ticks of contact had counted. As long as somebody is with him he stays on top, and between two pushes the ball rolls 5 m/s (`V.along`; 4.2 alone, 6.5 pushed).
 - **Why**: a check of it: whoever did nothing but push got 46 to 57 m at the very most and about 30 in the ordinary course, so nobody ever had the hat. And he climbed up and down 13 to 16 times on one way up.
-- **Expect**: whoever helps him from the tyres to the birds once has it, whoever runs into him and goes on past him has not. The road is as hard as before.
-- **Measured** (`way.check.ts`, 24 seeds, foot to ring; the hat: 48 climbs each, set down 4 to 17 m behind him at the tyres):
+- **Expect**: whoever helps him once from the foot to the planks, or past the tyres, has it; whoever runs into him and goes on past him has not. The road is as hard as before.
+- **Measured** (`way.check.ts`, foot to ring, old beetle and new on the same 24 seeds, slow hands 96; the hat: 48 climbs each, set down right behind him):
 
-MEASURED
+  | | average | slow | slow, looks away |
+  |---|---|---|---|
+  | hats for whoever helps him, from the foot | 48; 1.0: 48 | 19; 1.0: 32 | 19; 1.0: 33 |
+  | from the tyres | 48; 1.0: 48 | 47; 1.0: 6 | 34; 1.0: 4 |
+  | for whoever goes on past him, from the foot | 1; 1.0: 0 | 5; 1.0: 3 | 4; 1.0: 1 |
+  | from the tyres | 0; 1.0: 2 | 0; 1.0: 7 | 0; 1.0: 1 |
+  | foot to ring, before | 48 s, 0.4; 1.0: 51 s, 0.5 | 89 s, 5.7; 1.0: 112 s, 8.2 | 145 s, 11.2; 1.0: 160 s, 12.5 |
+  | now | the same | 89 s, 5.8; 1.0: 112 s, 8.4 | 148 s, 11.2; 1.0: 161 s, 12.4 |
+
+  In 192 whole climbs of people who do not mind him, one had the hat. In 1.0 the gusts take slow hands off the road before 20 m are full, if they join him only at the tyres.
 - **What happened**:
 
 ## 2026-12-30, the way up a fourth time: the beetle takes nobody's act away
