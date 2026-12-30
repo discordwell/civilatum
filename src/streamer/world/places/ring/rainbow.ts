@@ -198,7 +198,7 @@ export function rainbow(site: Site): void {
           const [a, b, c] = [hash(i, k, 71), hash(i, k, 72), hash(i, k, 73)], t = (age - a * 26) / 60, stripe = Math.floor(k / 3), z = -HALF + (stripe + 0.15 + b * 0.7) * WIDE, u = Math.max(0, t)
           const o = add(add(f.o, f.x, (c - 0.5) * PIECE), f.z, z), y = t < 0 ? o[1] : o[1] + 1.2 * b * t - 11 * t * t
           if (y < floor + 0.1) continue
-          drop(sink, [o[0] + (a - 0.5) * 1.8 * u, y, o[2] + (c - 0.5) * 1.8 * u], [0, 1, 0], 0.19 - Math.min(0.07, u * 0.07), 0.26 + Math.min(0.6, u * 0.8), BOW[stripe]!)
+          drop(sink, [o[0] + (a - 0.5) * 1.8 * u, y, o[2] + (c - 0.5) * 1.8 * u], [0, 1, 0], 0.1 - Math.min(0.035, u * 0.04), 0.36 + Math.min(0.7, u * 0.9), BOW[stripe]!)
         }
       }
       for (const u of m.up) rises(sink, { x: u.at[0], y: u.at[1] + 0.6, z: u.at[2] - 1.6 }, BOW[u.stripe]!, (s.tick - u.tick) / 60, u.tick % 7, shot)
