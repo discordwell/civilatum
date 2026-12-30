@@ -2,6 +2,7 @@ import { skyEye } from '../isle/sky'
 import { heightAt } from '../solid'
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
+import { outOfLeaves } from './crowns'
 import { heart } from './fall'
 import { deep, facing, going, plus } from './going'
 import { towerHigh } from './hats'
@@ -265,7 +266,10 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   }
   let out: V3 = [0, 0, 0]
   for (const { n, deep } of w.solid.touch(stands(c), 0.45).slice(0, 2)) out = [out[0] + n[0] * deep, out[1] + n[1] * deep, out[2] + n[2] * deep]
-  c.push = [ease(c.push[0], out[0], 16), ease(c.push[1], out[1], 16), ease(c.push[2], out[2], 16)]
+  // It goes round the crown of a tree and not through it; softly, for that is a few metres.
+  const leaves = outOfLeaves(w, stands(c)), quick = leaves || Math.hypot(...c.push) > 0.6 ? 5 : 16
+  if (leaves) out = [out[0] + leaves[0], out[1], out[2] + leaves[2]]
+  c.push = [ease(c.push[0], out[0], quick), ease(c.push[1], out[1], quick), ease(c.push[2], out[2], quick)]
   for (const e of s.moments) if (e.tick > c.seen) {
     const own = e.what === undefined
     const k = e.kind === 'land' ? (own ? 0.75 : e.what === 'him' ? 0.6 : 0.3) : e.kind === 'bump' ? 0.7 : e.kind === 'fall' ? 0.65 : 0

@@ -22,7 +22,7 @@ function rim(c: Comer, lean: number, far: number): Frame {
   return { o: [c.at[0] + up[0] * R, c.at[1] + up[1] * R + 0.01, c.at[2] + up[2] * R], x, y, z: [-z[0], -z[1], -z[2]] }
 }
 export const coin: ComerKind = {
-  can: (s, w) => s.ride.v > 2 && s.ride.v < 13 && roomFor(s, w, 9, 1.9),
+  can: (s, w) => s.ride.v < 13 && roomFor(s, w, 9, 1.9),
   begin(c, s, w) {
     c.side = sideFor(s, w, 9, 1.9) || c.side
     behind(c, s, w, 11, 1.9)

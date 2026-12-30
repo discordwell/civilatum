@@ -1,10 +1,11 @@
 import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, stamp, sub, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { fill, inset, type P2 } from '../../places/plate/shape'
 import { pointer } from '../../places/plate/pointer'
+import { crownsOf } from '../../ride/crowns'
 import { wrap } from '../../ride/tuning'
 import { STUFF, type Eye, type Shot, type State, type World } from '../../types'
 import { handAt, paneAt, SCRIPTS, type Key, type Pane } from './script'
-import { storyOf, treesOf, type Show } from './story'
+import { storyOf, type Show } from './story'
 import { partsOf, window, wordIn, type WindowLook } from './window'
 
 // Where the window and the arrow are. It stands over the mountain, as wide as that is, and is turned to him wherever he goes: so it is measured by what one sees of it, in angles
@@ -139,7 +140,7 @@ const MOST = 1.12
 /** And the first time, when it has to be read. */
 const FIRST = 1.3
 /** Is the eye in the crown of a tree there, or right behind one? */
-const inLeaves = (w: World, at: V3, on: V3): boolean => treesOf(w).some(([x, z]) => {
+const inLeaves = (w: World, at: V3, on: V3): boolean => crownsOf(w).some(({ x, z }) => {
   const [dx, dz] = [on[0] - at[0], on[2] - at[2]], u = clamp(((x - at[0]) * dx + (z - at[2]) * dz) / (dx * dx + dz * dz || 1), 0, 0.55)
   return Math.hypot(at[0] + dx * u - x, at[2] + dz * u - z) < 5
 })

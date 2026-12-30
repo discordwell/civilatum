@@ -4,6 +4,7 @@ import type { Shot, State, World } from '../../types'
 import { KINDS } from '../pocket/all'
 import { giftsOf, GONE, near, shove } from '../pocket/rules'
 import { byHim, flat, floorAt, isFree, runs } from './feet'
+import { clearAhead } from './toys'
 import { lying, turnOf, waitsFor, type First } from './state'
 
 // The first gift: a rubber duck overtakes him, quacking, and hops along before him until he has bitten it. Then the ducklings hear it.
@@ -17,10 +18,10 @@ const TRIES = 60 * 14
 export function hides(s: State): void { giftsOf(s).away[HOME] = GONE }
 
 export function stepDuck(me: First, s: State, w: World): void {
-  if (!waitsFor(s, 'gift')) return void (me.duck = null)
+  if (!waitsFor(s, 'gift') || !turnOf(s, 'gift')) return void (me.duck = null)
   const r = s.ride
   if (!me.duck) {
-    if (!turnOf(s, 'gift') || !isFree(s) || r.air || r.v < 1.5) return
+    if (s.tick % 6 || !isFree(s) || r.air || !clearAhead(s, 5)) return
     const p = byHim(s, -FROM, -2.4), y = floorAt(w, p, 5)
     if (y === null) return
     me.duck = { ...lying([p[0], y, p[2]], r.yaw), does: 'runs', v: r.v + 5, since: s.tick }
@@ -39,8 +40,9 @@ export function stepDuck(me: First, s: State, w: World): void {
   if (d.does === 'runs') runs(d, byHim(s, 13, -2.4), Math.max(5, r.v + 6.5), w, 0.4)
   else {
     // The longer he looks at it the nearer it lets him come.
-    const lead = Math.max(0.6, 8 - (t - 80) / 40)
-    runs(d, byHim(s, lead + 1, 0), Math.max(ahead < lead ? r.v + 1.5 : r.v * 0.8, 0), w, 0.4)
+    // And before whoever stands still it waits, just out of reach.
+    const lead = r.v < 1 ? 4 : Math.max(0.6, 8 - (t - 80) / 40)
+    runs(d, byHim(s, lead + 1, 0), Math.max(ahead < lead ? r.v + 1.5 : r.v * 0.8, r.v < 1 && ahead > lead + 1.2 ? 2.5 : 0), w, 0.4)
     if (t % 95 === 0) say(s, 'quack', 1, d.at, 0.8, 'rubber')
   }
   if (r.kind === 'wheel' && near(s, r, d.at)) {

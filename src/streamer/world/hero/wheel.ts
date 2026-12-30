@@ -223,7 +223,8 @@ function watchOut(p: Pose, r: Wheel, eye: number, t: number) {
     side: -r.lean * 0.87 + 0.07 * rock, fore: 0, up: 0.71,
     hands: [[-1.17 * near, 0.27 + mill, -1.15], [1.3 * near, 0.59 - mill, 1.02]],
     wide: 1, shut: 0, ears: 1, mouth: 0.77 - hold * 0.23, shell: 0.09 + 0.05 * rock, slip: 0.08,
-    curl: 0.14, lift: 0.45 + rudder, wag: 0.75 - 0.68 * hold, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
+    // Seen from behind it hangs down: up it would stand right before his face.
+    curl: 0.14, lift: mix(0.45, -0.95, clamp((Math.abs(eye) - 1) / 0.6)) + rudder, wag: 0.75 - 0.68 * hold, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
   })
   p.feet[kick] = mix3(p.feet[kick], [-0.32, 0.44 + 0.11 * rock, -over * 0.82], u)
   p.toes[kick] = mix(p.toes[kick], -0.69, u)

@@ -1,4 +1,3 @@
-import { say } from '../../ride/moments'
 import type { State, V3 } from '../../types'
 import type { Comer } from './comers'
 
@@ -18,7 +17,8 @@ export interface First {
   woke: number
   /** The ticks at which each was his. */
   had: Partial<Record<Beat, number>>
-  /** Since when the next one is due, 0: it is not. */
+  /** Whose turn it is, since when: one at a time has the stage, and nobody else comes. */
+  stage: Beat | null
   due: number
   near: Near | null
   /** The duck that overtakes him: duck.ts. */
@@ -35,30 +35,18 @@ export const lying = (at: V3, yaw = 0): Runner => ({ does: 'lies', at, yaw, v: 0
 
 export const firstOf = (s: State): First | undefined => s.cast[FIRST] as First | undefined
 
-/** Seconds: so long after the one before it, at the latest so long after his first key; and how long whoever is next waits for one that is due and finds no good moment. */
-const AFTER: Record<Beat, number> = { title: 0, near: 0, hat: 2.5, window: 8, gift: 3.5, waves: 8, arrow: 14 }
-const EARLIEST: Partial<Record<Beat, number>> = { window: 24 }
-const GIVES_UP = 14
+/** Seconds from the one before it to each; and none of these before so many after his first key. */
+const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, hat: 2.5, window: 5, gift: 3.5, waves: 8, arrow: 12 }
+const EARLIEST: Partial<Record<Beat, number>> = { window: 14 }
+/** So long whoever has the stage may wait for a good moment before the next one is let on; and that long when he is already on his way. */
+const GIVES_UP = 14, ON_HIS_WAY = 26
 
 /** It is on from the first key: the autopilot is nobody new, and neither is a run that was saved before there was a play, which has one that never begins (saved.ts). */
 const goesOn = (me?: First): me is First => !!me?.on && !!me.woke
 /** Is it its turn? With no play on it is everybody's. */
 export function turnOf(s: State, beat: Beat): boolean {
   const me = firstOf(s)
-  if (!goesOn(me)) return true
-  if (me.had[beat] !== undefined) return false
-  let last = me.woke
-  for (const b of BEATS) {
-    if (b === beat) break
-    const at = me.had[b]
-    if (at === undefined) {
-      // The one before it is due and cannot come here: then this one first.
-      if (!me.due || s.tick - me.due < GIVES_UP * 60) return false
-    } else last = Math.max(last, at)
-  }
-  // Straight on from the plate lies the mountain, and once he is there one cannot see what hangs over it.
-  const { at, yaw, v } = s.ride, soon = beat === 'window' && v > 3 && (at[0] * Math.cos(yaw) - at[2] * Math.sin(yaw)) / Math.hypot(at[0], at[2]) < -0.6 && Math.hypot(at[0], at[2]) < 190
-  return s.tick - last >= (soon ? 2.5 : AFTER[beat]) * 60 && (soon || s.tick - me.woke >= (EARLIEST[beat] ?? 0) * 60)
+  return !goesOn(me) || me.stage === beat
 }
 /** The play is on, and this has not been yet. */
 export const waitsFor = (s: State, beat: Beat): boolean => {
@@ -69,6 +57,21 @@ export function had(s: State, beat: Beat): void {
   const me = firstOf(s)
   if (!me || me.had[beat] !== undefined) return
   me.had[beat] = s.tick
-  me.due = 0
-  if (BEATS.every((b) => me.had[b] !== undefined)) say(s, 'first-over', 1, s.ride.at)
+  if (me.stage === beat) me.stage = null
+}
+/** Who has the stage from now on. The title and the shove see to themselves; all others wait until he has had both. */
+export function cues(me: First, s: State): void {
+  const left = BEATS.slice(2).filter((b) => me.had[b] === undefined)
+  if (me.stage) {
+    if (s.tick - me.due < (me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || left.length < 2) return
+    // He finds no good moment here: the next one first, and he again after that.
+    Object.assign(me, { stage: left[(left.indexOf(me.stage) + 1) % left.length], due: s.tick, duck: null })
+    return
+  }
+  const next = left[0]
+  if (!next || me.had.near === undefined) return
+  const last = Math.max(...BEATS.map((b) => me.had[b] ?? 0))
+  // Straight on from the plate lies the mountain, and once he is there one cannot see what hangs over it.
+  const { at, yaw, v } = s.ride, soon = next === 'window' && v > 3 && (at[0] * Math.cos(yaw) - at[2] * Math.sin(yaw)) / Math.hypot(at[0], at[2]) < -0.6 && Math.hypot(at[0], at[2]) < 190
+  if (s.tick - last >= (soon ? 2.5 : AFTER[next]) * 60 && (soon || s.tick - me.woke >= (EARLIEST[next] ?? 0) * 60)) Object.assign(me, { stage: next, due: s.tick })
 }

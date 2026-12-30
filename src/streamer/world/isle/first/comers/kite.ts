@@ -23,7 +23,7 @@ function goal(c: Comer, s: State): V3 {
   return byHim(s, 9.5 + Math.sin(t * 1.3) * 1.4, Math.cos(t * 0.95) * 3.6 * k, 5.1 + Math.sin(t * 2.3) * 0.8)
 }
 export const kite: ComerKind = {
-  can: (s, w) => s.ride.v > 2 && s.ride.at[1] < 40 && !w.solid.ray([s.ride.at[0], s.ride.at[1] + 3, s.ride.at[2]], byHim(s, 12, 0, 14)),
+  can: (s, w) => s.ride.at[1] < 40 && !w.solid.ray([s.ride.at[0], s.ride.at[1] + 3, s.ride.at[2]], byHim(s, 12, 0, 14)),
   begin(c, s) {
     c.side = 1
     Object.assign(c, { does: 'comes', at: byHim(s, 16, 11 * c.side, 17) })

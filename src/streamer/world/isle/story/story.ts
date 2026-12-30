@@ -1,9 +1,11 @@
 import { GATES } from '../../places/ring/gates'
 import { lastSaid, say } from '../../ride/moments'
+import { crownsOf } from '../../ride/crowns'
 import { wrap } from '../../ride/tuning'
 import type { State, V3, World } from '../../types'
 import { HALT } from '../eyes'
 import { turnOf, waitsFor } from '../first/state'
+import { clearAhead } from '../first/toys'
 import { justThere } from '../lift'
 import { cues, SCRIPTS, type How } from './script'
 import { inUse, many, sentence } from './words'
@@ -75,15 +77,8 @@ function mood({ n, how, use }: Story): How {
 const reach = (s: State): number => Math.max(20, Math.min(170, Math.hypot(s.ride.at[0], s.ride.at[2]) - 100)), BEFORE = 108
 /** Half of a tree's crown; so much farther from the eye than from him everything is; and nearer than this it never hangs, in metres. */
 const CROWN = 5, EYE = 12, NEAREST = 8
-const trees = new WeakMap<World, readonly (readonly [x: number, z: number])[]>()
-/** Where on the map a tree stands. */
-export function treesOf(w: World): readonly (readonly [x: number, z: number])[] {
-  let all = trees.get(w)
-  if (!all) trees.set(w, all = w.copies.filter((c) => /tree|poplar/i.test(c.prop.id)).flatMap((c) => Array.from({ length: c.n }, (_, i) => [c.at[i * 12]!, c.at[i * 12 + 2]!] as const)))
-  return all
-}
 /** The same, or nearer: clear of whatever stands between it and him. */
-export function clear(s: State, w: World): number {
+export function clear(s: State, w: World, leaves = true): number {
   const [x, y, z] = s.ride.at, d = Math.hypot(x, z), [ux, uz] = [-x / d, -z / d]
   let most = reach(s)
   for (const [side, up] of [[0, 0.16], [0.3, 0.12], [-0.3, 0.12], [0.36, 0.34], [-0.36, 0.34], [0, 0.36]] as const) {
@@ -96,8 +91,8 @@ export function clear(s: State, w: World): number {
     const [a, b] = [(gx - x) * ux + (gz - z) * uz, (gx - x) * uz - (gz - z) * ux]
     if (a > -4 && Math.abs(b) < 6 + a * 0.36) most = Math.min(most, a - 4)
   }
-  // One goes through the crown of a tree, but one does not read through it.
-  for (const [gx, gz] of treesOf(w)) {
+  // One goes through the crown of a tree, but one does not read through it: it hangs before that, and need not wait for a place without trees.
+  if (leaves) for (const { x: gx, z: gz } of crownsOf(w)) {
     const a = (gx - x) * ux + (gz - z) * uz
     if (a > 2 && a < most + CROWN && Math.abs((gx - x) * uz - (gz - z) * ux) < CROWN + a * 0.42) most = a - CROWN - EYE
   }
@@ -135,13 +130,13 @@ export function stepStory(me: Story, s: State, w: World): void {
     return
   }
   // To somebody new it comes when the first hat has had its moment, and wherever he is by then (isle/first).
-  const due = waitsFor(s, 'window') ? turnOf(s, 'window') : me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : s.tick > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || s.tick > LATEST)
+  const due = waitsFor(s, 'window') ? turnOf(s, 'window') && clearAhead(s, 8.4) : me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : s.tick > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || s.tick > LATEST)
   if (!due) return void (me.due = 0)
   me.due ||= s.tick
   if (s.tick % 6 || !atEase(s, w)) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
   const waits = (s.tick - me.due) / 60, off = offView(s), patient = me.n ? 12 : 1.2
-  if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN) || clear(s, w) < Math.min(reach(s) - 0.5, Math.max(30, 60 - waits * 0.5))) return
+  if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN) || clear(s, w, false) < Math.min(reach(s) - 0.5, Math.max(30, 60 - waits * 0.5))) return
   me.news = me.due = 0
   open(me, s, w)
 }

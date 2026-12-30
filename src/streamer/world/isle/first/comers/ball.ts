@@ -16,7 +16,7 @@ const SIZE = 0.38, R = 2.2 * SIZE
 const READS = 1.7
 const NOTES = ['noteWhy', 'noteFix', 'noteEggs', 'noteClaude'] as const
 export const ball: ComerKind = {
-  can: (s, w) => s.ride.v > 2.5 && roomFor(s, w, 14, 2.6),
+  can: (s, w) => roomFor(s, w, 14, 2.6),
   begin(c, s, w) {
     c.side = sideFor(s, w, 14, 2.6) || c.side
     behind(c, s, w, 15, 2.6)
@@ -71,6 +71,6 @@ export const ball: ComerKind = {
     const o: V3 = [c.at[0] + Math.sin(u * 7) * (1 - u) * 0.8, c.at[1] + 0.05 + 2.3 * Math.min(1, t * 4) * (1 - u) ** 1.4, c.at[2]]
     const flat = turned(o, c.yaw - Math.PI / 2), y = unit(mix3(unit(sub(shot.at, o)), [0, 1, 0], u) as V3), x = unit(cross(mix3([0, 1, 0], mul(flat.z, -1), u) as V3, y))
     const f = { o, x, y, z: cross(x, y) }
-    smalls[NOTES[c.n % NOTES.length]!]!.pose(sink, { o: f.o, x: mul(f.x, big), y: mul(f.y, big), z: mul(f.z, big) }, {})
+    smalls[NOTES[(c.n + s.seed + Math.floor(c.tick / 97)) % NOTES.length]!]!.pose(sink, { o: f.o, x: mul(f.x, big), y: mul(f.y, big), z: mul(f.z, big) }, {})
   },
 }

@@ -40,13 +40,14 @@ const MEADOWS: readonly (readonly [x: number, z: number, what: Heap])[] = [
   [-88, 196, WASHING], [-104, 214, MENDING], [-92, 238, HOMEWORK], [-112, 180, BREAKFAST], [-78, 262, DRAWER],
   [82, 196, BREAK], [96, 212, CAN], [84, 232, HOMEWORK], [104, 190, LIGHTS], [92, 252, BET], [76, 182, DRAWER],
 ]
-/** Beside the ring road, `s` metres along it and so far to the right of its middle. Behind the road that sings another one begins. */
+/** Beside the ring road, `s` metres along it and so far to the right of its middle. */
 const ROADSIDE: readonly (readonly [s: number, right: number, what: Heap])[] = [
+  [126, 6.4, BREAK], [139, -6.6, BET], [161, 6.6, CAN], [174, -6.4, WASHING],
   [14, -6.4, BREAKFAST], [27, 6.6, HOMEWORK], [52, -6.8, BREAK], [71, 7, MENDING], [88, -6.6, LIGHTS],
   [-16, 6.4, BET], [-34, -6.6, DRAWER], [-55, 6.8, CAN], [-78, -6.4, WASHING], [-102, 6.6, KEYBOARD], [-131, -6.6, BREAK], [-160, 6.4, HOMEWORK],
 ]
 /** And on it, one after the other, where he only has to go straight on: a row of clips is a scale. On an upright phone the page begins before the first one. */
-const ROWS: readonly (readonly [s: number, right: number, name: BitName, n: number, apart: number])[] = [[-19, 0, 'paperClip', 6, 1.9], [-118, -1.2, 'coin', 5, 2.1], [-68, 1.3, 'elasticBand', 1, 0], [-145, 1, 'clothesPeg', 3, 2.8]]
+const ROWS: readonly (readonly [s: number, right: number, name: BitName, n: number, apart: number])[] = [[-19, 0, 'paperClip', 6, 1.9], [112, 0.4, 'coin', 5, 2], [150, 0.6, 'clothesPeg', 2, 2.6], [182, 0.5, 'elasticBand', 1, 0], [-118, -1.2, 'coin', 5, 2.1], [-68, 1.3, 'elasticBand', 1, 0], [-145, 1, 'clothesPeg', 3, 2.8]]
 
 /** Out of the plate's gate and straight on to the mountain: six clips on the road, up the scale; and beside it what one sees from the gate. */
 const OUT: readonly (readonly [x: number, z: number])[] = [[-0.5, 163.8], [-1.1, 161.6], [-1.8, 159.4], [-2.5, 157.2], [-3.3, 155], [-4.1, 152.8]]

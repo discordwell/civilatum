@@ -10,7 +10,7 @@ import { roomFor } from './move'
 /** Ticks it goes along. */
 const STAYS = 60 * 13
 export const chick: ComerKind = {
-  can: (s, w) => s.ride.kind === 'wheel' && s.ride.v > 1.5 && !s.gifts?.flock && roomFor(s, w, 3, 2.6),
+  can: (s, w) => s.ride.kind === 'wheel' && !s.gifts?.flock && roomFor(s, w, 3, 2.6),
   begin(_c, s) {
     if (s.ride.kind !== 'wheel') return
     const g = giftsOf(s)
