@@ -42,8 +42,9 @@ export function follow(out: Sink, s: State, sole: Frame, p: Pose) {
     x[part] = clamp(x[part] + v[part], -stop, stop)
   }
   for (let i = 0; i < dt; i++) {
-    spring('earL', pitch * 0.46 - kick * 1.1 - push * 0.048, 0.14, 0.78, 0.42)
-    spring('earR', pitch * 0.46 - kick * 1.1 - push * 0.048, 0.125, 0.79, 0.42)
+    // Soft, and never both at once.
+    spring('earL', pitch * 0.7 + kick * 1.9 + push * 0.09, 0.105, 0.83, 0.8)
+    spring('earR', pitch * 0.7 + kick * 1.7 + push * 0.09, 0.083, 0.845, 0.8)
     spring('tail', pitch * 0.19 - kick * 0.56 + push * 0.056, 0.063, 0.82, 0.24)
     spring('tailSide', p.side * 0.68, 0.095, 0.8, 1)
     spring('whisker', -pitch * 0.56 - kick * 0.65, 0.32, 0.77, 0.132)

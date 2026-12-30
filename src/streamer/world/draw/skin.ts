@@ -27,7 +27,7 @@ function* cut(gl: GL, m: Sculpt) {
   }
   gl.bindVertexArray(null)
   return {
-    parts: m.parts, vao, fibres,
+    parts: m.parts, fronts: m.fronts, vao, fibres,
     dispose() {
       fibres?.dispose()
       gl.deleteVertexArray(vao)
@@ -44,15 +44,24 @@ export function skin(gl: GL) {
   let drawn = 0
   let yarn: WebGLTexture | null = null
 
-  function draw(p: Pass, f: Figure, level: number, cost: Counted, fluffy = false) {
+  function draw(p: Pass, f: Figure, level: number, cost: Counted, fluffy = false, through = false) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
     gl.uniform4fv(p.at('mien[0]'), f.mien)
     gl.bindVertexArray(model.vao)
-    gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 4 * start)
-    cost.triangles += n / 3
-    cost.calls++
+    const some = (r: { start: number; n: number }) => {
+      gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 4 * r.start)
+      cost.triangles += r.n / 3
+      cost.calls++
+    }
+    if (through && f.kind === 'mouse') {
+      // Through a thing each point of him is drawn once, by whatever comes first: so what is on this side of him comes first.
+      gl.uniform1i(p.at('nearest'), 1)
+      model.fronts.forEach(some)
+      gl.uniform1i(p.at('nearest'), 0)
+    }
+    some({ start, n })
     const { fibres } = model
     if (fibres && fluffy && counts[f.kind] > 1) {
       gl.uniform1i(p.at('down'), f.kind === 'ears' ? -4 : counts[f.kind])
@@ -148,7 +157,7 @@ export function skin(gl: GL) {
         }
         const close = counts[f.kind] === 1 ? 550 : 390
         // On a slow machine he goes without his down, but close by his outline stays round.
-        draw(p, f, px < 92 || (cost.level >= 2 && px < 240) ? 0 : px > close ? 2 : 1, cost, !ghost && cost.level < 2)
+        draw(p, f, px < 92 || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, !ghost && cost.level < 2, !!ghost)
       }
     },
     dispose() {

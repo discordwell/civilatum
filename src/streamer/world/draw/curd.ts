@@ -70,17 +70,21 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
   float damp=(nap.g-.5)*.08+(fleck.b-.5)*.09;
   vec3 lit;
   if(K==Wax||(K==Crumb&&(r>.975||(side>.471&&r>.875)))){
-    // Broad thumb marks under the polish. The inner edge is almost translucent.
-    vec3 dents=sin(Q*27.+Q.yzx*9.)*sin(Q.zxy*19.-Q*7.);
-    vec3 w=safe(n+safe(B*(dents+.001))*.052+safe(B*(fleck.rgb-.5))*.022);
+    // Broad thumb marks under the polish, and small dents from all he has been over. They turn with it: so what shines breaks up and wanders.
+    vec3 thumbs=sin(Q*13.+Q.yzx*5.)*sin(Q.zxy*9.-Q*4.), dents=sin(Q*31.+Q.yzx*11.)*sin(Q.zxy*23.-Q*8.);
+    vec3 w=safe(n+safe(B*(thumbs+.001))*.1+safe(B*(dents+.001))*.085+safe(B*(fleck.rgb-.5))*.024);
     float thin=1.-smoothstep(.0,.105,min(detail.y,1.-detail.y)+damp*.18);
     float scratch=smoothstep(.8,.99,nap.r)*smoothstep(.52,.81,fleck.r)*fine;
-    vec3 red=mix(vec3(.364,.008,.01),vec3(.56,.015,.014),.5+dents.x*.28+damp);
+    vec3 red=mix(vec3(.364,.008,.01),vec3(.56,.015,.014),.5+dents.x*.2+thumbs.y*.24+damp);
     red=mix(red,vec3(1.,.25,.045),.39*thin+.59*scratch);
+    float l=sat(dot(w,key))*sun;
     lit=painted(red,w,sun,around,.85);
+    // In shade it stays red wax, and does not turn to plum.
+    lit=mix(red*dot(lit/max(red,vec3(.004)),vec3(.5,.35,.15))*vec3(1.12,1.,.9)+red*shade*.16,lit,smoothstep(0.,.4,l));
     lit+=glow*vec3(.086,.003,.002)*(1.-sat(dot(key,w)));
-    lit+=mirrored(reflect(-V,w),around,.34)*(.013+.13*edge);
-    lit+=glow*sun*vec3(.35,.28,.24)*shine(dot(w,hv),32.);
+    vec3 r_=reflect(-V,w);
+    lit+=vec3(1.,.86,.74)*bright(mirrored(r_,around,.2))*(.015+.13*edge)+vec3(1.,.9,.78)*bright(top)*around.a*(.05*smoothstep(.35,.8,r_.y)+.3*smoothstep(.8,.96,r_.y));
+    lit+=glow*sun*(vec3(.3,.23,.19)*shine(dot(w,hv),26.)+vec3(.62,.54,.46)*shine(dot(w,hv),150.));
   }else{
     int surface=K==Crumb?2:abs(m.z)>.7?0:1;
     float rim;

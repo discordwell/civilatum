@@ -21,6 +21,10 @@ export const FACES = {
   /** Breathing out. */
   phew: face({ shut: 0.72, low: 0.2, brow: 0.75, arch: 0.3, mouth: 0.26, pucker: 1, smile: -0.4 }),
   strain: face({ shut: 0.24, low: 0.5, brow: -1, grit: 0.9, smile: -0.5 }),
+  sad: face({ brow: 1, arch: 0.2, low: 0.12, smile: -1.45 }),
+  /** Well, how should he know. */
+  unsure: face({ brow: 0.75, arch: 0.5, wry: 0.45, smile: -1.1 }),
+  whistles: face({ arch: 0.45, mouth: 0.22, pucker: 0.9, smile: -0.6 }),
   /** Fast: narrow eyes, and the wind in his cheeks. */
   wind: face({ shut: 0.34, low: 0.36, brow: -0.4, smile: 0.4, cheeks: 0.3 }),
 }

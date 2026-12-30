@@ -1,4 +1,4 @@
-import { add, along, atIn, bend, box, mix3, stamp, tube, turned, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, along, atIn, bend, box, dirIn, mix3, stamp, tube, turned, within, WORLD } from '../../deadwatch/ending/mesh'
 import { clamp, ease } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { pair, standing, toward, type Pose } from '../../roll/pose'
@@ -9,8 +9,10 @@ import { shaftsOf } from '../cast/wagon'
 import { CARS } from '../ride/cars'
 import { oxAt } from '../ride/ox'
 import { castPose } from '../ride/stance'
-import { bearing, part, relative, rimOf, scale, size, tumbling, zero } from './frame'
+import { bearing, gripOf, part, relative, rimOf, scale, size, tumbling, zero } from './frame'
 import { cues } from './cue'
+import { FACES } from './faces'
+import { HELD } from './rig'
 
 const books = part(m => {
   for (const [i, cover] of [red, teal, blue, gold].entries()) {
@@ -106,20 +108,27 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   Object.assign(p, {
     yaw: eye * 0.084, turn: eye * 0.17 - r.steer * 0.43, side: 0.42 * r.steer, cock: -0.26 * r.steer,
     roll: 0.1 - 0.41 * pedal, nod: 0.07 + 0.1 * bounce, up: 0.51, feet: pair(0.62, 0.14, 0.31),
-    toes: [0.87, 0.87], ears: -pace * (0.75 + 0.21 * Math.sin(t * 27)), shell: shock * 0.16, arms: 1,
-    curl: 0.73, lift: 0.64, wag: 0.82,
+    toes: [0.87, 0.87], ears: -pace * (0.75 + 0.21 * Math.sin(t * 27)), shell: shock * 0.16, arms: 1.16,
+    curl: 0.73, lift: 0.64, wag: 0.82, gaze: [8, 0.8, r.steer * 6],
   })
+  toward(p, 1, FACES.calm)
+  toward(p, clamp(Math.abs(r.steer) * 1.6 - 0.4), FACES.works)
+  toward(p, 0.8 * pace * (1 - clamp(Math.abs(r.steer) * 2)), FACES.wind)
   p.feet[1] = mix3(p.feet[1], [0.51, -0.62, 0.24], pedal)
   p.toes[1] *= 1 - pedal
   const look = Math.max(ease((Math.abs(r.side) - 1.1) / 2.8), ease(-s.input.drive), ease(Math.abs(r.spin[2])))
-  toward(p, look, { yaw: eye * 0.36, turn: eye * 0.64, wide: 1, mouth: 0.35, nod: 0.24, ears: 1 })
+  toward(p, look, { ...FACES.scream, mouth: 0.6, yaw: eye * 0.36, turn: eye * 0.64, nod: 0.24, ears: 1, you: 1 })
   const body = bodyOf(scale(foot, size), p)
   for (const i of [0, 1] as const) {
     const d = 2 * i - 1
     if (wagon) {
       if (s.fall) continue
       p.hands[i] = [0.78, 0.01 + d * 0.13 * Math.sin(t * 9), d * 0.54]
-    } else p.hands[i] = relative(body, atIn(steering, [-0.34, -0.058, 0.61 * d]))
+    } else {
+      // The rim goes through his hand, wherever that is on it.
+      const grip = within(foot, gripOf(r.steer, d)), rim = add(steering.o, dirIn(foot, gripOf(r.steer, d).o), 0.59 * 0.85)
+      p.hands[i] = relative(body, add(add(rim, grip.x, -HELD[0] * size), grip.y, -HELD[1] * size))
+    }
   }
   const { swing, nod } = pole(r), shafts = shaftsOf(f, swing, nod)
   const reins = (body: Frame) => {

@@ -122,13 +122,13 @@ export function* portrait(m: Sculpt) {
   // so the stencil keeps the helmet and features instead of a later body triangle.
   helmet(m, n)
   yield
+  nose(m, n)
+  yield
   for (const d of sides) {
     // The eyes are the first thing a distant viewer reads. Keep them bead-like, with room for an iris in the glass.
     m.ball(0, c.Glass, n * 2, [0.508, 0.004, d * 0.367], [0.179, 0.19, 0.179])
     yield
   }
-  nose(m, n)
-  yield
   mouth(m, n)
   yield
   tooth(m, n)
@@ -152,5 +152,6 @@ export function* portrait(m: Sculpt) {
   const earStart = m.count
   yield* ears(m, n)
   m.part('ears', earStart)
+  m.front(earStart)
   m.part('portrait', 0)
 }

@@ -21,6 +21,8 @@ export class Sculpt {
   count = 0
   used = 0
   parts = {} as Record<Model, Range>
+  /** What lies before the rest of him, if it is on this side: ears and paws. For what one sees of him through things (skin.ts). */
+  fronts: Range[] = []
   constructor(readonly level: number) {
     const room = [14000, 36000, 100000][level]!
     this.p = new Float32Array(room * 12)
@@ -29,6 +31,10 @@ export class Sculpt {
 
   part(which: Model, start: number) {
     this.parts[which] = { start, n: this.count - start }
+  }
+
+  front(start: number) {
+    this.fronts.push({ start, n: this.count - start })
   }
 
   patch(b: number, k: number, w: number, h: number, point: Point, attr?: Attr, flip = false, normal?: Point) {

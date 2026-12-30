@@ -78,7 +78,8 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   p.roll = -pace * (0.21 + push * 0.11)
   p.fore = 0.1 * pace
   p.nod = 0.1 - p.roll
-  p.ears = -0.11 * pace
+  // They flap in his run, once for every two steps; the faster, the flatter the wind has them.
+  p.ears = pace * (0.28 * Math.sin((weight + u) * Math.PI + 0.8) * clamp((13 - Math.abs(r.v)) / 5) - 0.05)
   p.curl = 0.77 - 0.21 * pace
   p.wag = 0.4 + 0.26 * pace
 }

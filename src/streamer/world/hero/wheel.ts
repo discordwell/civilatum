@@ -1,14 +1,15 @@
-import { add, atIn, hex, mix3, mul, stamp, sub, turned, within } from '../../deadwatch/ending/mesh'
+import { add, atIn, hex, len, mix3, mul, stamp, sub, turned, within } from '../../deadwatch/ending/mesh'
 import { cheese, spin } from '../../roll/cheese'
 import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
-import { clamp, ease, wrap } from '../../roll/math'
+import { clamp, ease, mix, wrap } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise } from '../ride/body'
+import { SAID } from '../ride/moments'
 import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
 import { clears, holds, trails } from './arms'
 import { balances, LOW, saved } from './balance'
@@ -56,6 +57,18 @@ function glances(p: Pose, s: State, r: Wheel, eye: number) {
   toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.32 })
 }
 
+/** Something rings, honks or quacks near him: his ears go up before the rest of him knows, and his eyes go there. What he does himself he does not hear. */
+function hears(p: Pose, s: State, foot: Frame) {
+  for (let i = s.moments.length - 1; i >= 0 && s.tick - s.moments[i]!.tick < 44; i--) {
+    const e = s.moments[i]!
+    if (e.kind in SAID || len(sub(e.at, foot.o)) > 22) continue
+    const u = between(s.tick - e.tick, 0, 44, 5)
+    p.ears = Math.max(p.ears, mix(p.ears, 1, u))
+    if (!p.wide) toward(p, 0.8 * u, { gaze: relative(foot, e.at), arch: 0.5, you: 0 })
+    return
+  }
+}
+
 /** On it again after he has come down from high up: did anybody see that? To one side, to the other; and then he looks at you (ride/fall.ts). */
 function asks(p: Pose, s: State) {
   const t = age(s, 'up')
@@ -64,7 +77,7 @@ function asks(p: Pose, s: State) {
 }
 
 /** How he holds himself on top of the cheese, one thing over the other. What comes back: paws that have to be where they are. */
-function action(p: Pose, s: State, r: Wheel, w: World, eye: number): Planted | null {
+function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame): Planted | null {
   const t = s.tick / 60, v = Math.abs(r.v)
   const { drive } = s.input
   const near = eye < 0 ? 1 : -1
@@ -119,6 +132,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number): Planted | n
     if (!r.danger) asks(p, s)
     lands(p, s)
   }
+  if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
   return planted
 }
@@ -155,7 +169,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6), wobble: r.lean * -0.46,
   })
   const p = standing()
-  const planted = action(p, s, r, w, eye)
+  const planted = action(p, s, r, w, eye, foot)
   if (has('mouseMissing')) return sign(m, s, foot)
   levels(p, upright, foot)
   const his = scale(foot, size * grown(s))

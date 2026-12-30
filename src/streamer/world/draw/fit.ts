@@ -16,6 +16,7 @@ export const FIT = `
 ${AIR}
 ${names}
 uniform int down;
+uniform int nearest; // only what of him is on this side, before the rest of him
 uniform float behind; // drawn as if he stood so many metres nearer: for what one sees of him through things
 uniform mat4 vp, pose[40];
 layout(location=0) in vec3 point;
@@ -145,7 +146,7 @@ void main(){
       q=mix(q,relative(f,(pose[1]*vec4(pin,1.)).xyz),up);
     }else if(K==Brow){
       float d=sign(q.z), lift=.034*face.y-.04*face.x+.01*sin(tick*.082+d)+.075*ARCH+.05*WRY*d;
-      lift+=(max(act(3).x,BROW)+face.y*.6+min(BROW,0.))*(.5-data.y)*.13+.03*min(BROW,0.);
+      lift+=(BROW+max(BROW,0.)*.2+face.y*.6)*(.5-data.y)*.13+.03*min(BROW,0.);
       q.z-=.03*d*max(0.,-BROW);
       q.y+=lift;
       q.x-=lift*.55;
@@ -162,8 +163,11 @@ void main(){
     if(K==Whisker||K==Nose||K==Mouth||K==Tongue||K==Tooth||K==Thread) q=vec3(0.);
   }
   if((b==1||K==Tape)&&extra.x>.5) q*=0.;
-  if(K==Ear||K==Stitch){
+  if(K==Ear||K==Stitch&&b<4){
     float inside=sign(float(b)-2.5)*q.z;
+    // Its tip comes last.
+    float tip=clamp((q.y+.42)/.86,0.,1.), bend=(b==2?BENDS.x:BENDS.y)*tip*tip;
+    q.x-=.34*bend; n.y+=.7*bend*tip;
     q.y-=.163*smoothstep(.084,.416,-inside);
     // The soft ear folds round the hard shell. Leave the root under the brim.
     if(extra.x<.5){
@@ -176,6 +180,15 @@ void main(){
     }
   }
   if(b==1) q.z*=1.-.11*smoothstep(.036,.26,-q.x+.057);
+  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
+    // Seen through a thing he is flat, and whole: nothing of what is inside him, and nothing of his other side.
+    float far=distance(f[3].xyz,eye), his_=distance(pose[b<4?0:4][3].xyz,eye);
+    if(nearest!=0&&far>his_) q*=0.;
+    if(K==Mouth||K==Tongue||K==Tape||K==Hem&&b==0||K==Whisker) q*=0.;
+    vec3 to=normalize(relative(pose[0],eye));
+    if(K==Glass&&dot(to,normalize(vec3(.807,0.,.59*sign(point.z))))<.12) q*=0.;
+    if((K==Nose||K==Thread||K==Tooth||K==Brow)&&to.x<-.05) q*=0.;
+  }
   Q=q; D=n;
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
   fluff=0.;
@@ -210,7 +223,6 @@ void main(){
     float width=max(.0001,length(chest[2].xyz));
     float blend=1.-smoothstep(.44,.63,length(delta)/width);
     detail.z=blend;
-    detail.w=dot(delta,chest[1].xyz)/max(.00001,width*width);
     N=mix(N,delta*width*2.15,blend*.89);
   }
   gl_Position=vp*vec4(P,1.);

@@ -52,10 +52,12 @@ export function* body(m: Sculpt) {
     return [(0.41 + swell) * cos(a), 0.16 + 0.23 * v + 0.014 * sin(3 * a + v), (0.43 + swell) * sin(a)]
   }, undefined, false)
   yield
+  const from = m.count
   for (const b of [5, 6]) {
     paws(m, n, b)
     yield
   }
+  m.front(from)
   for (const b of [9, 12, 15, 18, 21]) {
     const tail = b === 21, leg = b > 14
     const steps = tail ? 18 : 2

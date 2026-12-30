@@ -66,17 +66,22 @@ vec3 bead(vec3 n,vec3 V,vec3 R,vec3 d,float h){
     if(ahead<0.) iris=safe(vec3(iris,0.)).xy*(2.-length(iris));
     // Afraid it is small, with white all round.
     iris*=1.+.42*face.y;
-    if(extra.y>0.) iris+=extra.y*vec2(cos(extra.z*.18),sin(extra.z*.18))*side*.54;
     float r=length(iris);
     // Amber round a wide black middle, dark at the top where the brow shades it.
     float ring=smoothstep(.5,.57,r)*(1.-smoothstep(.8,.89,r));
     ring*=.94+.06*sin(64.*atan(iris.y,abs(iris.x)+.0001));
     glass=mix(glass,mix(vec3(.21,.09,.035),vec3(.67,.35,.1),sat(.42-.8*iris.y)),ring);
     glass=mix(glass,cream,smoothstep(.93,.98,r)*face.y*.87);
+    // Stars before them: round and round it goes.
+    if(extra.y>0.){
+      float wind=sin(atan(iris.y,iris.x+1e-5)*side+r*13.-extra.z*.21), e_=max(fwidth(r)*13.,.12);
+      glass=mix(glass,mix(cream,vec3(.12,.05,.06),smoothstep(-e_,e_,wind)),sat(extra.y*1.6)*(1.-smoothstep(1.05,1.2,r)));
+    }
   }else glass=vec3(.059,.033,.046)+.047*sat(-n.y);
   float fres=shine(1.-sat(dot(n,V)),3.);
   glass+=mix(vec3(.04,.024,.034),top*(K==Nose?.23:.12)+.02,smoothstep(-.24,.08,R.y))*(.62+fres);
-  glass+=fres*vec3(.25,.214,.153)+vec3(.183,.124,.083)*spot(vec2((R.y+.66)*5.,.52));
+  float day=.25+.75*smoothstep(.35,.9,glow.g);
+  glass+=day*(fres*vec3(.25,.214,.153)+vec3(.183,.124,.083)*spot(vec2((R.y+.66)*5.,.52)));
   // The window stands where the sun is, on the upper half of the ball, and a small one opposite.
   vec3 right=safe(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), H=safe(V+key);
   vec2 p=vec2(dot(n,right),dot(n,up_)), sun_=vec2(dot(H,right),dot(H,up_));
@@ -147,7 +152,7 @@ void main(){
     c=mix(c,cream,smoothstep(.277,.367,Q.x+grain-Q.y*.15));
   }else if(K==Paw||K==Finger) c=rose;
   else if(K==Cord) c=mix(brown,rose,smoothstep(.8,1.8,detail.x));
-  else if(K==Wool) ao=mix(.78+.22*smoothstep(.05,.73,detail.x),1.-.47*smoothstep(-.2,.24,detail.w),detail.z);
+  else if(K==Wool) ao=mix(.84+.16*smoothstep(.05,.73,detail.x),1.,detail.z); // where it runs into the chest it is lit as the chest is
   else if(K==Whisker||K==Thread) c=thread;
   else if(K==Brow){ c=vec3(.255,.105,.061); fuzz=.72; }
   else if(K==Stitch||K==Seam) c=vec3(1.,.75,.482);
@@ -167,9 +172,23 @@ void main(){
     float twist=18.84956*(detail.y+detail.x*.30556);
     c*=.887+.127*cos(twist)+.038*cos(twist*4.);
   }
-  if(K==Finger) ao=.66+.34*smoothstep(.25,.82,detail.y);
+  if(K==Finger) ao=.78+.22*smoothstep(.1,.7,detail.y);
   if(K==Paw) ao=.77+.23*smoothstep(-.074,.03,Q.y);
   if(K==Hat||K==Badge||K==Nose||K==Tooth||K==Whisker||K==Cheese||K==Wax||K==Crumb) fuzz=0.;
+  if(ghost>0.&&K!=Wax&&K!=Cheese&&K!=Crumb){
+    if(K==Nose) c=vec3(.07,.045,.055);
+    if(K==Glass){
+      vec3 x=safe(cross(vec3(0.,1.,0.),gaze)), axis=safe(vec3(.807,0.,.59*sign(Q.z)));
+      float r=length(vec2(dot(d,x),dot(d,cross(gaze,x))));
+      c=mix(vec3(.05,.03,.045),vec3(.62,.33,.1),smoothstep(.5,.56,r)*(1.-smoothstep(.8,.88,r)));
+      c=mix(c,flash,1.-smoothstep(.14,.19,length(vec2(dot(n,safe(cross(vec3(0.,1.,0.),V)))+.25,n.y-V.y-.34))));
+      // Under his lid or in his head: there comes something else.
+      if(dot(d,brim)>0.||dot(d,axis)<.36) discard;
+    }
+    vec3 flat_=c*(.9+.16*n.y)*(bright(glow)*.62+bright(shade)*.4);
+    color=vec4(packed(lin(flat_)/film.x),ghost);
+    return;
+  }
   vec3 cloth=painted(c,n,sun);
   vec3 ambient=mix(shade,glow,.47+.29*n.y);
   vec3 lit=mix(cloth,c*ambient*(.935+.23*l+.138*n.y),.63);
@@ -178,6 +197,12 @@ void main(){
   lit+=edge*mix(low,glow,.64)*(.134+.21*fuzz)*(.67+1.05*sat(-dot(V,key)));
   if(K==Wool) lit+=vec3(.042,.025,.003)*sat(-n.y);
   if(K==Paw||K==Finger) lit+=vec3(.079,.04,.004)*sat(-n.y);
+  if(fuzz>0.){
+    // In shade he is the friendliest thing there is: his wool keeps its own colour, however green the lawn and however blue the sky.
+    vec3 tone=lit/max(c,vec3(.02));
+    float dim=1.-sun*smoothstep(-.1,.45,l);
+    lit=mix(lit,c*dot(tone,vec3(.34,.53,.13))*vec3(1.11,1.02,.91),.85*dim);
+  }
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
   if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x);
   if(K==Hat||K==Badge){
@@ -220,8 +245,8 @@ void main(){
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,h);
   if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese||K==Crumb){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
   // The lamp on his helmet; and where somebody else's light falls it falls on him too, but for his eyes and his nose: they are glass, and stay dark.
-  vec3 lamp=lamplight(lin(c),P,n);
-  if(K!=Glass&&K!=Nose) lamp=beamed(lamp,lin(c),P,n);
+  vec3 lamp=vec3(0.);
+  if(K!=Glass&&K!=Nose) lamp=beamed(lamplight(lin(c),P,n),lin(c),P,n);
   lit+=dis(min(lamp*film.x,1.));
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);
