@@ -78,7 +78,7 @@ function titled(game: Game<any> | null): { title: Stands[]; his: V3; wide: numbe
   return { title, his: [0, rows.length * high, 0], wide, high: rows.length * high + 1 }
 }
 
-/** Somewhere up in the air over him with nothing in between: the sun behind whoever looks, and the mountain behind the letters if that goes. */
+/** Somewhere up in the air over him with nothing in between: the sun behind whoever looks. */
 function stage(w: World, s: State, high: number): Frame {
   const near = s.ride.at
   const { sun } = weather(w, near, {}), noon = Math.atan2(sun[2], sun[0])
@@ -93,9 +93,10 @@ function stage(w: World, s: State, high: number): Frame {
     if (eye[1] < land(eye[0], eye[2]) + 8) continue
     const points = [[-0.8, 0.1], [0.8, 0.1], [0, 0.5], [-0.8, 1.4], [0.8, 1.4], [-0.4, -0.2], [0.4, -0.2]].map(([a, b]) => add(add(foot, x, a! * high), [0, 1, 0], b! * high))
     if (points.some((p) => w.solid.ray(eye, add(p, sub(p, eye), 0.35), false, true)) || w.solid.touch(add(foot, [0, 1, 0], high / 2), high * 0.8).length) continue
-    const heap = dot(mul(z, -1), unit([-foot[0], 0, -foot[2]]))
+    // The mountain behind the letters is as yellow as they are: rather the sea and the sky.
+    const heap = Math.max(0, dot(mul(z, -1), unit([-foot[0], 0, -foot[2]])))
     const dark = points.filter((p) => w.solid.ray(add(p, z, 2), add(p, unit(sun), 160))).length
-    const score = heap * 0.4 - Math.abs(turn) * 0.5 - Math.abs(up - 24) * 0.012 - away * 0.006 - dark * 0.2
+    const score = -heap * 0.35 - Math.abs(turn) * 0.5 - Math.abs(up - 24) * 0.012 - away * 0.006 - dark * 0.2
     all.push({ f: { o: foot, x, y: [0, 1, 0], z }, score, eye, points })
   }
   // Nor behind a flamingo of thirty metres.
