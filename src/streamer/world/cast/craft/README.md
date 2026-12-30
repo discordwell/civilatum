@@ -41,7 +41,7 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 | `yarn` | thread as a `line`; in lumps it is hair combed along `up`, or `wound` a ball of wool | |
 | `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
 | `wire` | metal | |
-| `blown` | garden plastic, hollow and thin: the sun comes through it, from above it is bleached to its second paint, no two alike (`seed`) | `seam` is the ridge of the mould, `patch` was sprayed on; where `band` is below 0 feathers are pressed into it; `face.size` says how large all of it is, so the giant is as coarse as he is large; `mien.lamp`: its eyes shine |
+| `blown` | garden plastic, hollow and thin: the sun comes through it, from above it is bleached to its second paint, no two alike (`seed`) | `seam` is the ridge of the mould, `patch` was sprayed on; where `band` is below 0 feathers are pressed into it; `face.size` says how large all of it is, so the giant is as coarse as he is large; `mien.lamp`: its eyes shine; whoever is of it goes thin where it hides him |
 | `silk` | felt with a piece of changeable silk let in | the silk lies where `band` is below 0, from the second paint to the third |
 | `eye`, `dark`, `soap` | a `bead` with lids of its paint (its second paint, if it has one, is the white of it); a hole; a bubble (say `clear: true` for its figure: no shadow) | |
 
