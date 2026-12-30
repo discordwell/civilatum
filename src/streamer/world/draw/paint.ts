@@ -1,6 +1,7 @@
 // Puts the world on a canvas: two shadow maps, everything that stands and moves, he in a picture of his own, and the
 // last passes that ink it and lay him on top.
 import { dot, FLOATS, mul, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import type { Piece } from './cuts'
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
@@ -85,11 +86,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for, `near` less than 1 draws more of it plain. */
-  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void) {
+  function standing(what: string, k: Kit, set: { still: Pass; copy: Pass; land?: Pass }, vp: Float32Array, eye: V3, near: number, crowds: boolean, dress: (p: Pass) => void, piece?: Piece) {
     const map = k.map!
-    const see = planes(vp)
+    const see = piece?.see ?? planes(vp)
+    if (piece) eye = piece.eye
     const begin = (p: Pass) => {
       p.use()
+      k.cuts.only(p, piece?.n ?? 0)
       gl.uniformMatrix4fv(p.at('vp'), false, vp)
       dress(p)
     }
@@ -126,6 +129,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     const begin = (p: Pass) => {
       p.use()
+      k.cuts.only(p, 0)
       gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       dress(p)
     }
@@ -139,6 +143,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       was('what moves')
     }
     standing('what stands', k, set, view.vp, view.at, 1, true, dress)
+    // And every piece the arrow has in its hand, with whatever lives on it.
+    for (const p of k.cuts.pieces(view.at)) {
+      standing('what is carried', k, set, view.vp, view.at, 1, true, dress, p)
+      if (hero <= 0) continue
+      begin(set.live)
+      k.cuts.only(set.live, p.n)
+      k.live.seen(p.see, p.eye, TINY.seen, cost)
+    }
     const { ground } = k.map!
     begin(set.water)
     gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
@@ -235,9 +247,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.live.fill(live, hero)
+    k.cuts.set(s, height)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)
-    dark.draw((what, vp, near, moving) => standing(what, k, k.flat, vp, eye.at, near, moving, k.wind.calm), was)
+    dark.draw((what, vp, near, moving, piece) => standing(what, k, dark.flat, vp, eye.at, near, moving, k.wind.calm, piece), was)
     const [x, z] = middle(eye.at, view.ahead)
     const meadow = !!set.grass && grows(w.land, x, z)
     if (meadow) {

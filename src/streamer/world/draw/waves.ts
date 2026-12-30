@@ -39,6 +39,7 @@ float bows(vec2 p, float size, float px, vec2 way, float fast){
   return life*(1.-smoothstep(wide,wide+px,bow))*(1.-smoothstep(size*.01,size*.04,px));
 }
 void main(){
+  if(cutaway(P)) discard;
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
@@ -101,6 +102,7 @@ void main(){
   float left=before(P);
   if(left<0.) c=mix(vec3(.8,.84,.9),vec3(.66,.72,.82),gridline(P.xz,.012)*.6);
   if(left<0.&&dropped(vec3(P.x,0.,P.z),left)>0.) { color=vec4(SHEET,0.); return; }
+  c=marked(rung(c,P),P);
   float reach=min(far,mix(far,shadeTo.w*.8,.5));
   c=mix(c,hazy(c,reach,way,P.y),.75);
   c=mix(c,low,smoothstep(700.,5000.,far)*.55);

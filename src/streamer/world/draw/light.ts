@@ -2,6 +2,7 @@
 import { hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, State, Style, Weather, World } from '../types'
 import { waterAt } from '../ride/water'
+import { CUTS } from './cuts'
 import type { GL } from './gpu'
 
 const toSun = (round: number, high: number): V3 =>
@@ -86,7 +87,7 @@ layout(std140) uniform Air {
 #define low lowRain.xyz
 #define glow glowFrom.xyz
 #define shade shadeTo.xyz
-`
+${CUTS}`
 /** Before the places come so many vec4s. */
 const HEAD = 13 + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4

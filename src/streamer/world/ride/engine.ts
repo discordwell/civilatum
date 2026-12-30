@@ -28,6 +28,8 @@ export type { Begin } from './state'
 
 export function step(w: World, s: State, input: Input = {}): void {
   if (s.act || s.acting) rememberAct(s)
+  // What the arrow has cut out of the world is not there for anybody.
+  w.solid.heed?.(s.cuts)
   s.tick++
   // A puddle dries wherever he is by then: whoever spilled it may be asleep.
   if (s.slick?.some((p) => s.tick >= p.till)) s.slick = s.slick.filter((p) => s.tick < p.till)

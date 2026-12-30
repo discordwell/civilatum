@@ -93,6 +93,7 @@ void main(){
   vec2 from=at-foot.xz;
   float press=(1.-smoothstep(.45,1.5,length(from)/lay.w))*foot.w;
   over+=from/max(length(from),.2)*press*tall*.8*blade.y;
+  y+=swell(at);
   P=vec3(at.x+over.x,y-.03+tall*blade.y*(1.-.75*max(press,flat_*.8))-dot(over,N.xz)/N.y,at.y+over.y);
   C=vec4(mix(c*vec3(.93,.95,.9),c*vec3(1.12,1.1,.9)+vec3(.05,.05,.0),blade.y*(.55+.45*r.z)),blade.y);
   gl_Position=vp*vec4(P,1.);
@@ -106,6 +107,7 @@ flat in vec3 N;
 out vec4 color;
 ${COMMON}
 void main(){
+  if(cutaway(P)) discard;
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
@@ -116,7 +118,7 @@ void main(){
   float d=length(P.xz-foot.xz)/lay.w, down=foot.y-P.y;
   lit*=1.-(.26*exp(-1.6*d*d)+.3*exp(-9.*d*d))*foot.w*(1.-smoothstep(.45,1.4,down));
   lit=beamed(lit,C.rgb,P,vec3(0.,1.,0.));
-  color=vec4(hazy(lit,far,way,P.y),.4);
+  color=vec4(hazy(marked(rung(lit,P),P),far,way,P.y),.4);
 }`
 
 /** They stand round a point some way before the eye. */

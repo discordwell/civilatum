@@ -3,12 +3,13 @@
 import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { cover } from './cover'
+import { CUT_SHADOW, cutter } from './cuts'
 import { crowd } from './crowd'
 import { seesBox, type Planes } from './eye'
 import { FULL, pass, target, type GL } from './gpu'
 import { ground } from './ground'
 import { INK, STICKER } from './ink'
-import { air } from './light'
+import { AIR, air } from './light'
 import { marks } from './marks'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
 import { SKY, SKY_VERTEX } from './sky'
@@ -124,10 +125,16 @@ export function kit(gl: GL) {
     still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
+  /** The same of a world out of which something has been cut. */
+  let cut: typeof flat | null = null
+  const holed = (): typeof flat => (cut ??= {
+    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE']),
+    land: pass(gl, LAND_VERTEX, AIR + CUT_SHADOW),
+  })
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl),
+    air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'), him: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -136,7 +143,7 @@ export function kit(gl: GL) {
     done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
   return {
-    ...parts, flat,
+    ...parts, flat, holed,
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
       while (!tiles) {
@@ -155,12 +162,12 @@ export function kit(gl: GL) {
     },
     map: null as ReturnType<typeof mapped> | null,
     /** Of what the wide shadow was drawn. */
-    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean } | null,
+    shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string } | null,
     dispose() {
       this.map?.dispose()
       gl.deleteTexture(tiles)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap((s) => Object.values(s))]) p?.dispose()
+      for (const p of [...Object.values(flat), ...Object.values(cut ?? {}), ...[...styles.values()].flatMap((s) => Object.values(s))]) p?.dispose()
     },
   }
 }

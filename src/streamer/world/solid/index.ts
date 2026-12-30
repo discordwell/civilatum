@@ -1,4 +1,5 @@
 import type { Contact, Ground, Land, Piece, Solid, V3 } from '../types'
+import { withCuts } from './cuts'
 import { FLOORS } from './floors'
 import { landCut, landRay, landTouch, landUnder } from './land'
 import { closest, slice } from './near'
@@ -217,5 +218,5 @@ function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): 
     return out
   }
 
-  return { under, touch, ray, cut }
+  return withCuts({ under, touch, ray, cut })
 }

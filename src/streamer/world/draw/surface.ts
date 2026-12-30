@@ -176,6 +176,7 @@ uniform mat4 vp;
 uniform float place;
 ${WIND}
 out vec3 P,N,C,Q,M;
+flat out vec3 O; // where the foot of a copy stands
 flat out float S,W;
 flat out vec4 D;
 void main(){
@@ -192,6 +193,7 @@ void main(){
   if(S==2.) C=C*2.-1.;
 #endif
   W=-1.;
+  O=vec3(1e6);
 #ifdef COPY
   int i=int(which);
   ivec2 t=ivec2((i&255)*4,i>>8);
@@ -221,12 +223,15 @@ void main(){
   }
   n=ax*n.x+ay*n.y+az*n.z;
   if(S!=2.) C*=d.rgb;
-  W=length(o-eye);
+  W=length(whither(o)-eye);
+  O=o;
+  p.y+=swell(o.xz)*1.5;
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
   Q=p; M=n;
+  p.y+=swell(p.xz);
 #endif
-  P=p; N=n;
+  P=p=whither(p); N=turnedBy(n);
   gl_Position=vp*vec4(p,1.);
 }`
 
@@ -274,6 +279,7 @@ vec3 cardboard(vec3 c, vec2 q, float bare){
 export const FRAGMENT = `
 ${AIR}
 in vec3 P,N,C,Q,M;
+flat in vec3 O;
 flat in float S,W;
 flat in vec4 D;
 uniform float airy; // one goes through it: it must not hide him
@@ -287,16 +293,34 @@ void main(){
   // It keeps its colour in a plan (kept.ts).
   bool kept=K>49.5;
   if(kept) K-=50.;
+  // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
+  if(piece>0&&(K==NOTHING||K==CUTTING)) discard;
+  if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(nothing(),0.); return; }
+  bool own_=K==CUTTING;
+#ifndef HERO
+  if(!own_&&cutaway(P)) discard;
+#endif
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
   if(K>9.5 && K<19.5){ K-=10.; pale=1.; }
   vec3 n=N/max(length(N),.00001);
+  if(cutMany.y>.5&&n.y>.6) n=heaved(n,P.xz);
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
   // A flag has a back.
   if(dot(n,way)>0. && K==CLOTH) n=-n;
   vec3 c=K==CHEESE?cheddar(C.xy):C;
+  vec3 at=P;
+#ifndef HERO
+  // Cut through: a tree shows its rings, a wall what it is filled with.
+  bool open=!own_&&K!=CLOTH&&sliced(eye,P,n,at);
+  if(open){
+    float ring=length(at.xz-whither(O).xz), round_=O.x<1e5?sin(ring*21.+sin(at.y*1.7+at.x)*.8)*.5+.5:step(.5,fract((at.x+at.y+at.z)*1.6));
+    c=mix(c,vec3(1.,.9,.72),K==LEAVES?.22:.5)*(1.-(O.x<1e5?.16:.07)*smoothstep(.3,.7,round_));
+    K=MATT;
+  }
+#endif
 #ifndef HERO
   float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
   if(gone>0.){
@@ -379,7 +403,7 @@ void main(){
   }
   float own=dot(c,GREY3)-.5;
   if(raw) { c=plan(P,n,own); gloss=0.; K=MATT; }
-  float sun=storm?1.:sunbeam(P,n);
+  float sun=storm?1.:sunbeam(at,n);
   float l=dot(n,key);
   vec3 lit=painted(c,n,sun)+lamplight(c,P,n);
   vec3 toEye=-way;
@@ -412,6 +436,9 @@ void main(){
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c;
   if(K==GLOW) lit*=1.12;
+#ifndef HERO
+  if(!own_) lit=marked(rung(lit,at),at);
+#endif
   // A wet bright rim where the colour is just running over it.
   if(ahead>-.0 && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
   if(ahead>-1.3 && ahead<0.) lit*=.8;

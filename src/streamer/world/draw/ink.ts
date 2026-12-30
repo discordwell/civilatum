@@ -23,6 +23,7 @@ void main(){
   vec4 base=texture(layer,uv);
   float here=near_(uv);
   vec3 c=base.rgb;
+  if(cutMany.x>.5) c=glassy(c,eye,rays*vec3(uv*2.-1.,1.),pen.y/max(here,1e-6));
 #if AS_OLD
   // One black pixel round what stands near by.
   float dark=0.;

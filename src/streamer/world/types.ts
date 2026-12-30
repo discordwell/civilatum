@@ -34,7 +34,26 @@ export const STUFF = {
   studs: 31, leaves: 32, glow: 33, fur: 34,
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
+  /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
+   * never cut away. By isle/cursor, read by draw/. */
+  nothing: 37, cutting: 38,
 } as const
+
+/** So many boxes at most has the arrow in its hand at a time. */
+export const MOST_CUTS = 8
+/** A box of the world that the arrow has marked: upright, `half` along its x, up, and along its z, as `yaw` turns it. The painter turns it blue and cuts it out (draw/cuts.ts), and for
+ * everybody who asks `World.solid` it is out (solid/cuts.ts). By isle/cursor. */
+export interface Cut {
+  id: string
+  at: V3
+  half: V3
+  yaw: number
+  /** How blue it is, 0 to 1. */
+  blue: number
+  /** What was in it is not there; and with `moved` it is somewhere else: so far from there, and turned to the left about its middle. */
+  gone?: boolean
+  moved?: { by: V3; turn: number } | null
+}
 
 /** The light and the air of a place. */
 export interface Weather {
@@ -417,6 +436,8 @@ export interface Solid {
   ray(a: V3, b: V3, into?: boolean, eye?: boolean): Contact | null
   /** What a wheel rolls over: the ground, cut by the upright plane through `at` along [fx, 0, fz]. Job `ride` writes it. */
   cut(at: V3, fx: number, fz: number, reach: number, high: number): readonly Piece[]
+  /** What of it is not there now, or somewhere else: State.cuts. The engine says it once a tick (solid/cuts.ts). */
+  heed?(cuts: readonly Cut[] | undefined): void
 }
 /** A straight piece of ground on such a cut: from `d0` to `d1` metres along, and how high it lies at both. */
 export interface Piece { d0: number; y0: number; d1: number; y1: number; floor: Floor }
@@ -633,6 +654,9 @@ export interface State {
   safe: Spot & { sure?: boolean; /** Where he stood well after that: the next one, once he is three metres on. ride/safe.ts */ next?: Spot }
   /** The tick at which he was last put back there. */
   lost?: number
+  /** What the arrow has marked, cut out and carried off, at most MOST_CUTS; and where it has clicked the ground: a ring runs from there (draw/cuts.ts `ringAt`). By isle/cursor. */
+  cuts?: Cut[]
+  rings?: { at: V3; tick: number }[]
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
   /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
