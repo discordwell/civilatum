@@ -121,5 +121,9 @@ export function loose(item: Thing, physics: Omit<LooseKind, 'draw' | 'id' | 'hal
   item.draw(part)
   part.data = part.data.slice(0, part.n)
   const middle = turned([0, -item.half[1], 0], 0)
-  return { ...physics, id: item.id, half: item.half, draw: s => stamp(s, part, middle) }
+  const plain = new Sink()
+  return { ...physics, id: item.id, half: item.half, seen: item.seen, plain: item.plain, draw: s => stamp(s, part, middle), far: s => {
+    if (!plain.n) item.far(plain)
+    stamp(s, plain, middle)
+  } }
 }

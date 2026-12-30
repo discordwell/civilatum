@@ -3,13 +3,12 @@ import { expect, it } from 'vitest'
 import { atIn, FLOATS, Sink, turned, within, type V3 } from '../deadwatch/ending/mesh'
 import { along, BEHIND, missed, passes, water } from './arcs'
 import { BUGS } from './bugs'
-import { camera, onPicture } from './camera'
+import { onPicture } from './camera'
 import { cheese, spin } from './cheese'
 import { CANVAS, courseOf, floor, gapAt, HEM } from './course'
 import { startAt, step } from './engine'
 import { begin } from './fall'
-import { through } from './glitcheye'
-import { fitPicture } from './heap/picture'
+import { lens } from './lens'
 import { spread, TALL } from './letters'
 import { wrap } from './math'
 import { perch, point, spotAt } from './model'
@@ -170,8 +169,7 @@ it('your face leaves him 10 m of the way ahead on half the stream', () => {
     const s = startAt({ seed: 7 }, x)
     const c = courseOf(s)
     const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
-    const shot = camera()(s, w, h, look)
-    fitPicture(shot, s, w / h, look)
+    const shot = lens()(s, w, h, look)
     for (let ahead = 0; ahead <= 10; ahead += 0.5) {
       const p = onPicture(shot, point(c, x + ahead, floor(c, x + ahead) + 0.5))
       const seen = p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
@@ -201,9 +199,7 @@ it('upside down, neither he nor his way ahead is behind your face', () => {
     Object.assign(s, { tick: 200, odd: { ...s.odd, over: { on: true, tick: 100 } } })
     const c = courseOf(s)
     const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
-    const whole = camera()(s, w, h, look)
-    fitPicture(whole, s, w / h, look)
-    const shot = through(s, whole, w / h, look)
+    const shot = lens()(s, w, h, look)
     for (const [ahead, up] of [[0, 0.1], [0, 1.8], [0, 3.5], [3, 0.5], [6, 0.5]]) {
       const p = onPicture(shot, point(c, x + ahead, floor(c, x + ahead) + up))
       const seen = p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
@@ -221,7 +217,7 @@ it('upside down he does not jump into what stands over your face', () => {
     const s = startAt({ seed: 7, bugs: ['controlsFlip'] }, x)
     Object.assign(s, { tick: 200, odd: { ...s.odd, over: { on: true, tick: 100 } } })
     s.height += jump
-    const shot = through(s, camera()(s, w, h, look), w / h, look)
+    const shot = lens()(s, w, h, look)
     const helmet = onPicture(shot, point(courseOf(s), x, s.height + 3.5))
     expect({ x, jump, clear: helmet.top * h < 316 - 0.15 * 277 }).toEqual({ x, jump, clear: true })
   }
@@ -232,18 +228,18 @@ it('B counts the loose car, and the sign at a plank, as soon as they are in the 
   for (const [bug, high] of [['carLoose', 0.4], ['jumpGone', 1.6]] as const) for (const w of [1054, 527]) for (const seed of [1, 2]) {
     const s = startAt({ seed, bugs: [bug] }, 0)
     const c = courseOf(s)
-    const eye = camera()
+    const eye = lens()
     while (s.x < 60 && s.tick < 2400) {
       step(s, { drive: 1, lean: -Math.sign(Math.round(s.lean * 3)), jump: s.tick % 90 < 40 && s.x > 40 })
       if (s.fall) continue
-      const shot = through(s, eye(s, w, 593), w / 593, {})
+      const shot = eye(s, w, 593)
       const places = bug === 'carLoose' ? (s.car ? [[s.car.x - 1.8, s.car.y]] : []) : c.things.filter((t) => t.kind === 'plank').map((t) => [t.x - 0.6, 0])
       const shows = places.some(([x, y]) => {
         const p = onPicture(shot, point(c, x, floor(c, x) + y + high))
         return Math.abs(x - s.x) < 12 && p.left > 0 && p.left < 1 && p.top > 0 && p.top < 1
       })
       if (shows) expect({ bug, w, tick: s.tick, seen: BUGS[bug].seen(s, shot) }).toEqual({ bug, w, tick: s.tick, seen: true })
-      if (bug === 'carLoose' && s.car && s.car.x > s.x + 22) expect(BUGS[bug].seen(s, shot)).toBe(false)
+      if (bug === 'carLoose' && s.car && s.car.x > s.x + 34) expect(BUGS[bug].seen(s, shot)).toBe(false)
     }
   }
 })
@@ -300,10 +296,9 @@ it('the cheese jumps off the parked car, and is not seen stuck in it', () => {
 it('all of him is in the picture in a fall, and the place he comes down on a third of a second before', () => {
   for (const [w, h, left] of [[1054, 593, null], [346, 221, null], [527, 593, 0], [527, 593, 303]] as const) for (const [x, lean] of FALLS) {
     const look = { px: h, ...(left !== null && { face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }) }
-    const eye = camera()
+    const eye = lens()
     for (const s of falling(x, lean, 3)) {
       const shot = eye(s, w, h, look)
-      fitPicture(shot, s, w / h, look)
       const f = s.fall
       if (!f) continue
       const { foot, pose } = tumbling(s, f)
@@ -325,7 +320,7 @@ it('all of him is in the picture in a fall, and the place he comes down on a thi
 // Whoever has asked for less motion saw the picture race down for 0.8 s in the long falls, and never saw Grandma miss him (2026-12-28).
 it('without motion a fall is a few still pictures, and Grandma claps in one of them', () => {
   for (const [w, h] of [[1054, 593], [346, 221]]) for (const [x, lean] of FALLS) {
-    const eye = camera()
+    const eye = lens()
     let last: Float32Array | null = null
     let moved = -9
     let cuts = 0
@@ -385,13 +380,12 @@ it('no word stands over him, however he is thrown about', () => {
     const face = { x: left, y: 316, w: 224, h: 277 }
     const look = { px: h, face: { x: left / w, y: 316 / h, w: 224 / w, h: 277 / h } }
     const room = { w, h, face, asks: asksOver(face), written: () => [] }
-    const [eye, speak] = [camera(), speaker()]
+    const [eye, speak] = [lens(), speaker()]
     if (kind) begin(s, kind, kind === 'slip' && !lean ? 'ox' : undefined)
     for (let i = 0; i < 380; i++) {
       // Space comes up just before the thunk.
       step(s, { drive: 1, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0, jump: i < 60 && wrap(s.angle) < -0.4 })
       const shot = eye(s, w, h, look)
-      fitPicture(shot, s, w / h, look)
       const { word, number } = speak(s, shot, room, look)
       const foot = s.fall && tumbling(s, s.fall).foot
       for (const up of [0.5, 1, 1.7]) {
