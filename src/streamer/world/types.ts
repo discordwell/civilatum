@@ -35,7 +35,7 @@ export const STUFF = {
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
   /** Of the wastebasket: metal, but where Eye.open says so it is not in the picture between him and whoever looks. Its shadow stays. By roll/heap/cage.ts. */
-  wire: 37,
+  wire: 43,
   /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
    * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,

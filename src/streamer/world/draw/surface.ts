@@ -183,6 +183,8 @@ void main(){
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
   if(screen_) K=FLAT;
   if(room) K=GLOSS;
+  bool wire=K==WIRE;
+  if(wire) K=METAL;
   // It keeps its colour in a plan (kept.ts).
   bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
   if(whole) K-=100.;
@@ -226,11 +228,10 @@ void main(){
 #endif
 #ifndef HERO
   float gone=airy>.5||leafy?thinned(P):0.;
-  if(K==WIRE){
+  if(wire){
     // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.
     float l=max(length(heart.xyz-eye),.01);
     gone=max(thinned(P),heart.w>1.?(heart.w-1.)*smoothstep(.1,.8,l-dot(P-eye,heart.xyz-eye)/l):0.);
-    K=METAL;
   }
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
