@@ -4,7 +4,7 @@ import { NOTES } from '../../noise/tune'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
 import { frameOf, rests, smalls } from '../../things/small'
-import { STUFF, type Shot, type Site } from '../../types'
+import { STUFF, type Prop, type Shot, type Site } from '../../types'
 import { flat } from '../first/feet'
 
 // Four things that are too large to fly off, or do something by themselves: a mug, spectacles in the sun, headphones that somebody has not switched off, and the one computer mouse.
@@ -25,6 +25,13 @@ function stands(sink: Sink, name: string, f: Frame, shot: Shot): void {
 /** Where one of them stands: `plate` is the height of the toy plate, if it is on that. */
 type Where = readonly [x: number, z: number, yaw: number, plate?: number]
 const stood = (site: Site, name: string, [x, z, yaw, plate]: Where): Frame => frameOf(rests(site, smalls[name]!, x, z, yaw, plate))
+const lain = new Map<string, Prop>()
+/** What never moves belongs to the map, not to its actor: then the grass keeps away from it (draw/cover.ts). One rolls over it. */
+function lies(site: Site, name: string, [x, z, yaw, plate]: Where): Frame {
+  const t = smalls[name]!
+  if (!lain.has(name)) lain.set(name, { ...t, solid: undefined })
+  return site.put(lain.get(name)!, ...rests(site, t, x, z, yaw, plate))
+}
 /** He runs into it: it rings like a bell, a note higher each time, and what is left in it slops over. */
 export function mug(site: Site, ...where: Where): void {
   const f = stood(site, 'mug', where), { o } = f, [x, y, z] = o
@@ -60,9 +67,9 @@ const tea = hex(0x8a4d22), paper = hex(0xe3bf3f), burnt = hex(0x2a201c), smoke =
 
 /** The sun goes through them, and behind them it has been burning a hole into somebody's note for a while. When he is in the light it stops. */
 export function spectacles(site: Site, ...where: Where): void {
-  const f = stood(site, 'spectacles', where), { o } = f, [x, , z] = o
+  const f = lies(site, 'spectacles', where), { o } = f, [x, , z] = o
   // Morning light comes from the east: the note lies to the west of them.
-  const [nx, , nz] = atIn(f, [-2.5, 0, 0.35]), note = stood(site, 'noteFix', [nx, nz, where[2] + 0.4, where[3]]), spot = note.o
+  const [nx, , nz] = atIn(f, [-2.5, 0, 0.35]), note = lies(site, 'noteFix', [nx, nz, where[2] + 0.4, where[3]]), spot = note.o
   site.actor<{ burns: number; told: number }>({
     id: `bit-specs-${Math.round(x)}-${Math.round(z)}`, at: o, wakes: 45, seen: 60,
     begin: () => ({ burns: 0.25, told: 0 }),
@@ -79,9 +86,7 @@ export function spectacles(site: Site, ...where: Where): void {
     },
     draw(me, sink, s, shot) {
       if (flat(spot, shot.at) > 55) return
-      stands(sink, 'spectacles', f, shot)
       const k = clamp(me.burns * 4), r = 0.09 + 0.4 * clamp(me.burns), n = 14, lit = (s.night ?? 0) < 0.4 && flat(s.ride.at, spot) > 2.6
-      stands(sink, 'noteFix', note, shot)
       const ringed = (q: number, h: number, c: typeof tea, stuff: number): void => {
         sink.room(n * 3)
         for (let i = 0; i < n; i++) for (const p of [[0, 0], [Math.cos(((i + 1) / n) * 6.2832) * q, Math.sin(((i + 1) / n) * 6.2832) * q], [Math.cos((i / n) * 6.2832) * q, Math.sin((i / n) * 6.2832) * q]] as const)
@@ -118,7 +123,7 @@ export function headphones(site: Site, ...where: Where): void {
 
 /** There is only one on the island. It lies on its back. He stops beside it, looks at it, and looks at you. */
 export function deadMouse(site: Site, ...where: Where): void {
-  const f = stood(site, 'computerMouse', where), { o } = f
+  const f = lies(site, 'computerMouse', where), { o } = f
   site.actor<{ seen: number; lit: number }>({
     id: 'bit-mouse', at: o, wakes: 40, seen: 110,
     begin: () => ({ seen: 0, lit: -1e6 }),
@@ -136,8 +141,7 @@ export function deadMouse(site: Site, ...where: Where): void {
       if (s.tick === me.lit) say(s, 'beep', 1, o, 0.3)
     },
     heard(me, s) { me.lit = s.tick + 20 },
-    draw(me, sink, s, shot) {
-      stands(sink, 'computerMouse', f, shot)
+    draw(me, sink, s) {
       const a = s.tick - me.lit, on = a >= 0 && a < 34 ? 1 - a / 34 : 0
       if (on) puff(sink, { ...WORLD, o: add(o, f.y, 0.6) }, [0.16, 0.05, 0.16], mul(hex(0xff3a2a), 0.6 + 1.6 * on), 12, STUFF.glow)
     },

@@ -72,5 +72,5 @@ export function strewn(site: Site): void {
   headphones(site, -96, 126, 0.7)
   headphones(site, 72, 112, 2.2)
   mug(site, 74, 146, 0.9)
-  mug(site, -41, 147, 2.4)
+  mug(site, -41, 147, 0.5)
 }
