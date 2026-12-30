@@ -208,8 +208,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bindTexture(gl, 9, k.cover.depth)
       gl.uniform1i(p.at('cover'), 9)
       gl.uniform4f(p.at('covered'), ...k.cover.at)
-      if (p === set.grass) k.grass.draw(p, from, fine, cost)
-      else k.grass.flowers(p, from, cost)
+      if (p === set.grass) k.grass.draw(p, from, fine, cost, k.map!.w.land)
+      else k.grass.flowers(p, from, cost, k.map!.w.land)
     }
     was('grass and water')
     // Out of the lens nobody sees a single leaf.

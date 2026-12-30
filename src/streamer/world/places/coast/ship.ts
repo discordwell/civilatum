@@ -14,11 +14,11 @@ import type { Bird } from './flock'
 
 const AT = { x: -44, z: -353, yaw: 0.1 } as const
 const LONG = 33, WIDE = 6.4, DECK = 6.2
-const NAVY = hex(0x2b4a74), LINE = hex(0xd9483b), DECKS = hex(0xcf9f78), LETTERS = hex(0xfff3d6), PANE = hex(0x3a4d66)
+const NAVY = hex(0x1e3a63), LINE = hex(0xd9483b), DECKS = hex(0xcf9f78), LETTERS = hex(0xfff3d6), PANE = hex(0x3a4d66)
 /** A carton: the one on the beach (decor.ts), a little plainer. Half its sides. */
 const BOX: V3 = [2.6, 1.5, 2]
 /** How many stand on each other, from the stern to the bow, in the row one sees. */
-const HEAPS = [3, 4, 5, 5, 4, 5, 4, 3, 4, 2] as const
+const HEAPS = [3, 4, 5, 5, 4, 5, 4, 3, 2] as const
 const placeOf = (i: number): number => -19.6 + i * 5.4
 const FLAT = turned([0, 0, 0], 0)
 
@@ -130,7 +130,7 @@ export const ship: Actor<Ship> = {
 /** Some of them look out: they stand on the cartons and by the rail. */
 export function crew(s: State, out: Bird[]): void {
   const f = lies(s.tick)
-  for (const [i, k] of [[1, 0], [3, 1], [5, 2], [8, 3], [9, 4]] as const)
+  for (const [i, k] of [[1, 0], [3, 1], [5, 2], [7, 3], [8, 4]] as const)
     out.push({ at: on(f, placeOf(i) + (k % 2 ? 0.9 : -0.7), DECK + HEAPS[i]! * BOX[1] * 2, 2.2), yaw: -Math.PI / 2 + (hash(k, 1, 98) - 0.5) * 1.2, size: 1.5, seed: 80 + k })
   out.push({ at: on(f, 29, railAt(0.94) - 0.6, 0), yaw: AT.yaw, size: 1.9, seed: 86 })
 }

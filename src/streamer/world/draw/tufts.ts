@@ -221,6 +221,27 @@ export function grows({ half, side, cell, floor }: Land, x: number, z: number): 
   return false
 }
 
+/** Metres of a square of the land of which is known whether any grass is in it. */
+const PATCH = 8
+const patches = new WeakMap<Land, { many: number; some: Uint8Array }>()
+function patched(land: Land): { many: number; some: Uint8Array } {
+  const had = patches.get(land)
+  if (had) return had
+  const { half, side, cell, floor } = land, many = Math.ceil((2 * half) / PATCH) + 1, some = new Uint8Array(many * many)
+  // Its paint wanders by less than a step of the land.
+  for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) if (floor[j * side + i] === GRASS)
+    for (const a of [-cell, cell]) for (const b of [-cell, cell]) some[Math.floor(Math.max(0, Math.min(2 * half, j * cell + a)) / PATCH) * many + Math.floor(Math.max(0, Math.min(2 * half, i * cell + b)) / PATCH)] = 1
+  const out = { many, some }
+  patches.set(land, out)
+  return out
+}
+/** Whether there is any in this piece of the land. */
+function grassy(land: Land, x0: number, z0: number, x1: number, z1: number): boolean {
+  const { many, some } = patched(land), on = (v: number): number => Math.max(0, Math.min(many - 1, Math.floor((v + land.half) / PATCH)))
+  for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) if (some[j * many + i]) return true
+  return false
+}
+
 export function tufts(gl: GL) {
   /** Corners of four numbers each, as one shape that is drawn many times. */
   const shape = (corners: readonly number[]) => {
@@ -244,23 +265,36 @@ export function tufts(gl: GL) {
   }).flat()
   const heart = [0, 1, 2, 3].flatMap((k) => [[0, 0], round(k * 1.25, 0.33), round((k + 1) * 1.25, 0.33)].flatMap(([x, z]) => [x!, 1, z!, 2]))
   const flower = shape([-1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, ...petals, ...heart])
-  const draw = (p: Pass, view: View, ring: Ring, what: typeof flower, cost: Counted) => {
-    const { x0, z0, wide, deep } = field(view, ring)
-    gl.uniform2f(p.at('corner'), x0, z0)
-    gl.uniform1i(p.at('across'), wide)
-    gl.uniform4f(p.at('ring'), ring.apart, ring.from, ring.to, 0)
+  const draw = (p: Pass, view: View, ring: Ring, what: typeof flower, cost: Counted, land: Land) => {
+    const { x0, z0, wide, deep } = field(view, ring), { apart, from, to } = ring, [ex, , ez] = view.at
+    gl.uniform4f(p.at('ring'), apart, from, to, 0)
     gl.uniform2f(p.at('shape'), ring.broad, ring.tall)
     gl.bindVertexArray(what.vao)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, wide * deep)
-    cost.triangles += (what.n / 3) * wide * deep
-    cost.calls++
+    // In pieces: what lies outside the ring, or where nothing grows, is not sent at all. Those beside each other go together.
+    const piece = Math.max(12, Math.round(to / 3.2 / apart))
+    for (let j = 0; j < deep; j += piece) {
+      const down = Math.min(piece, deep - j), za = (z0 + j) * apart, zb = za + down * apart, dz = Math.max(za - ez, 0, ez - zb)
+      for (let i = 0, first = -1; i <= wide; i += piece) {
+        const xa = (x0 + i) * apart, xb = xa + Math.min(piece, wide - i) * apart, dx = Math.max(xa - ex, 0, ex - xb)
+        const on = i < wide && dx * dx + dz * dz < to * to && grassy(land, xa, za, xb, zb)
+        if (on && first < 0) first = i
+        if (first < 0 || (on && i + piece < wide)) continue
+        const n = (on ? wide : Math.min(i, wide)) - first
+        gl.uniform2f(p.at('corner'), x0 + first, z0 + j)
+        gl.uniform1i(p.at('across'), n)
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, n * down)
+        cost.triangles += (what.n / 3) * n * down
+        cost.calls++
+        first = -1
+      }
+    }
   }
   return {
     /** Before the eye. The pass is in use, with what it asks of the land bound. */
-    draw(p: Pass, view: View, fine: number, cost: Counted) {
-      for (const r of RINGS) if (fine > 1 ? r.least === 2 : r.least <= fine) draw(p, view, r, fans[r.bent], cost)
+    draw(p: Pass, view: View, fine: number, cost: Counted, land: Land) {
+      for (const r of RINGS) if (fine > 1 ? r.least === 2 : r.least <= fine) draw(p, view, r, fans[r.bent], cost, land)
     },
-    flowers(p: Pass, view: View, cost: Counted) { draw(p, view, FLOWERS, flower, cost) },
+    flowers(p: Pass, view: View, cost: Counted, land: Land) { draw(p, view, FLOWERS, flower, cost, land) },
     dispose() {
       for (const { vao, vbo } of [fans[1], fans[2], flower]) {
         gl.deleteVertexArray(vao)

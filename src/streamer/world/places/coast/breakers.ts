@@ -53,7 +53,7 @@ export function swellAt(me: Great | undefined, t: number, x: number, z: number):
 }
 function heightOf(tau: number, x: number, n: number, big: number, q: number): number {
   const steep = rise(9, 2.6, tau)
-  const a = mix(LOW * (0.85 + 0.15 * Math.sin(n * 2.4)) * rise(-106, -90, x) * rise(26, 8, x), HIGH * rise(-74, -52, x) * rise(20, 2, x), big)
+  const a = mix(LOW * (0.85 + 0.15 * Math.sin(n * 2.4)) * rise(-106, -90, x) * rise(26, 8, x), HIGH * rise(-74, -50, x) * rise(27, -8, x), big)
     * mix(0.35, 1, rise(11, 3.5, tau)) * rise(17, 14, tau) * mix(0.14, 1, rise(0.15, 1.9, tau))
   const wide = q > 0 ? mix(9, 6, steep) : mix(8, 1.7, steep)
   return a * (Math.exp(-(q * q) / (wide * wide)) - 0.16 * Math.exp(-(((q + wide * 2.1) / (wide * 1.9)) ** 2)))
@@ -102,7 +102,7 @@ vec2 rolled(vec2 p, float ground, out vec4 how){
   for(int j=1;j<3;j++){
     float id=n+float(j), tau=8.*float(j)-u, big=abs(id-bayNow.x)<.5?bayNow.y:0.;
     float off=tau*(5.2+.11*tau)+sin(p.x*.07+id*1.9)*.16*min(tau,9.), q=d-off, steep=smoothstep(9.,2.6,tau), left=smoothstep(.15,1.9,tau);
-    float a=mix(${LOW}*(.85+.15*sin(id*2.4))*smoothstep(-106.,-90.,p.x)*smoothstep(26.,8.,p.x),${HIGH}*smoothstep(-74.,-52.,p.x)*smoothstep(20.,2.,p.x),big)
+    float a=mix(${LOW}*(.85+.15*sin(id*2.4))*smoothstep(-106.,-90.,p.x)*smoothstep(26.,8.,p.x),${HIGH}*smoothstep(-74.,-50.,p.x)*smoothstep(27.,-8.,p.x),big)
       *mix(.35,1.,smoothstep(11.,3.5,tau))*smoothstep(17.,14.,tau)*mix(.14,1.,left);
     float wide=q>0.?mix(9.,6.,steep):mix(8.,1.7,steep), f=exp(-q*q/(wide*wide)), g=(q+wide*2.1)/(wide*1.9);
     up.x+=a*(f-.16*exp(-g*g));

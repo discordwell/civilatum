@@ -28,7 +28,7 @@ import { homes, wild } from './wild'
 /** flamingos (made by ai): a beach that somebody asked an AI to make nice. */
 export const coast: Place = {
   id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint, roads: [UP], bay,
-  timeless: true, light: { top: [0.12, 0.6, 0.84], low: [0.86, 0.95, 0.94], sun: [-0.36, 0.56, -0.93], glow: [1.12, 1.04, 0.95], shade: [0.62, 0.64, 0.9], haze: [120, 660], clouds: 0.45, rain: 0 },
+  timeless: true, light: { top: [0.12, 0.6, 0.84], low: [0.86, 0.95, 0.94], sun: [-0.36, 0.56, -0.93], disc: [-0.36, 0.215, -0.93], glow: [1.08, 1.07, 1], shade: [0.62, 0.64, 0.9], haze: [120, 660], clouds: 0.45, rain: 0 },
   *build(site) {
     boards(site)
     pier(site)

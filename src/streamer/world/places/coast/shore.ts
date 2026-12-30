@@ -9,22 +9,25 @@ import { WAY, shoreZ } from './plan'
 // What lies on the sand: the line of what the sea has brought, the grass on the dunes, and the castle.
 
 const FLAT = turned([0, 0, 0], 0)
-const SAND = hex(0xe9cc92), DAMP = hex(0xc9a76e), CREAM = hex(0xfaeeda), WEED = hex(0x5b5a32), RIBBON = hex(0x7a6a35)
+const SAND = hex(0xf0d7a2), DAMP = hex(0xc9a76e), CREAM = hex(0xfaeeda), WEED = hex(0x7d7340), RIBBON = hex(0x9a8347)
 
-/** Long grass that bends over the edge of a dune: the sun is behind it. */
-const MARRAM: Prop = { id: 'coast-marram', seen: 150, plain: 34,
-  draw: (s) => blades(s, 17, 2), far: (s) => blades(s, 8, 1) }
-function blades(s: Sink, many: number, bent: 1 | 2): void {
+/** Long grass that bends over the edge of a dune, thin enough for the sun to be in it. */
+const MARRAM: Prop = { id: 'coast-marram', seen: 150, plain: 30, draw: (s) => blades(s, 26, 3, 0.026), far: (s) => blades(s, 9, 1, 0.055) }
+function blades(s: Sink, many: number, parts: number, wide: number): void {
   for (let k = 0; k < many; k++) {
-    const a = (k / many) * Math.PI * 2 + hash(k, 1, 61), r = 0.1 + 0.32 * hash(k, 2, 61), high = 1.15 + 0.95 * hash(k, 3, 61), over = 0.35 + 0.75 * hash(k, 4, 61), wide = 0.045 + (17 - many) * 0.006
-    const [c, n] = [Math.cos(a), Math.sin(a)], foot: V3 = [c * r, -0.12, n * r], side: V3 = [-n * wide, 0, c * wide]
-    const mid: V3 = [c * (r + over * 0.3), high * 0.66, n * (r + over * 0.3)], tip: V3 = [c * (r + over), high, n * (r + over)]
-    const dark = mix3(hex(0x7d8a4a), hex(0xa8a45e), hash(k, 5, 61)), light = mix3(hex(0xc9c27a), hex(0xe6d69a), hash(k, 6, 61))
-    const [l, m] = [(p: V3): V3 => [p[0] - side[0], p[1], p[2] - side[2]], (p: V3): V3 => [p[0] + side[0], p[1], p[2] + side[2]]]
-    if (bent === 2) {
-      s.quad(l(foot), m(foot), m(mid), l(mid), [c, 0.5, n], dark, STUFF.leaves)
-      tri(s, l(mid), m(mid), tip, [c, 0.8, n], light, STUFF.leaves)
-    } else tri(s, l(foot), m(foot), tip, [c, 0.7, n], mix3(dark, light, 0.5), STUFF.leaves)
+    const a = k * 2.39996, r = 0.05 + 0.34 * Math.sqrt((k + 0.5) / many), high = 1.1 + 1.05 * hash(k, 3, 61), over = 0.25 + 0.85 * hash(k, 4, 61)
+    const [c, n] = [Math.cos(a), Math.sin(a)]
+    const foot = mix3(hex(0x8c8a4e), hex(0xa59a58), hash(k, 5, 61)), tip = mix3(hex(0xd8c878), hex(0xeedda6), hash(k, 6, 61))
+    // It stands up and then falls over, the more the longer it is.
+    const at = (u: number, side: number): V3 => {
+      const out = r + over * u * u, w = wide * (1 - u * u) * side
+      return [c * out - n * w, high * (u - 0.22 * over * u * u) - 0.1 * (1 - u), n * out + c * w]
+    }
+    for (let j = 0; j < parts; j++) {
+      const [u, v] = [j / parts, (j + 1) / parts], colour = mix3(foot, tip, (u + v) / 2), up: V3 = [c * 0.4, 0.8, n * 0.4]
+      if (j === parts - 1) tri(s, at(u, -1), at(u, 1), at(1, 0), up, colour, STUFF.paper)
+      else s.quad(at(u, -1), at(u, 1), at(v, 1), at(v, -1), up, colour, STUFF.paper)
+    }
   }
 }
 
@@ -43,31 +46,35 @@ function shell(s: Sink, ribs: number): void {
   }
 }
 /** A starfish that has gone to sleep. */
-const STAR: Prop = { id: 'coast-star', seen: 80, plain: 30, draw(s) {
-  const orange = hex(0xe8833a), pale = hex(0xf6b46a)
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2, b = a + Math.PI / 5, z = a - Math.PI / 5, bend = 0.12 * Math.sin(k * 2.3)
-    const p = (q: number, r: number, y: number): V3 => [Math.cos(q) * r, y, Math.sin(q) * r]
-    const tip = p(a + bend, 0.95, 0.03), top: V3 = [0, 0.2, 0], ridge = p(a + bend * 0.5, 0.45, 0.16)
-    for (const [e, side] of [[b, 1], [z, -1]] as const) {
-      const n: V3 = [Math.cos(a) * 0.2 - Math.sin(a) * side * 0.5, 0.8, Math.sin(a) * 0.2 + Math.cos(a) * side * 0.5]
-      tri(s, top, ridge, p(e, 0.28, 0.02), n, pale, STUFF.rubber)
-      tri(s, ridge, tip, p(e, 0.28, 0.02), n, orange, STUFF.rubber)
-    }
+const STAR: Prop = { id: 'coast-star', seen: 80, plain: 22, draw: (s) => star(s, 40, 3), far: (s) => star(s, 10, 1) }
+function star(s: Sink, round: number, rings: number): void {
+  const at = (i: number, j: number): V3 => {
+    const a = (i / round) * Math.PI * 2, arm = Math.abs(Math.cos(a * 2.5)) ** 1.7, r = (j / rings) * (0.24 + 0.62 * arm), u = j / rings
+    return [Math.cos(a + 0.16 * u * arm) * r, 0.02 + 0.17 * (1 - u * u) * (0.6 + 0.4 * arm), Math.sin(a + 0.16 * u * arm) * r]
   }
-} }
-/** What the last high water has left: weed, bits of reed, a crumb of foam. */
-const WRACK: Prop = { id: 'coast-wrack', seen: 90, plain: 26, draw: (s) => wrack(s, 15), far: (s) => wrack(s, 6) }
-function wrack(s: Sink, many: number): void {
+  for (let i = 0; i < round; i++) for (let j = 0; j < rings; j++) {
+    const [p, q] = [at(i, j), at(i + 1, j + 1)], u = (j + 0.5) / rings, x = (p[0] + q[0]) / 2, z = (p[2] + q[2]) / 2, l = Math.hypot(x, 0.42, z)
+    s.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), [x / l, 0.42 / l, z / l], mix3(hex(0xf2a95c), hex(0xd9702c), u), STUFF.rubber)
+  }
+}
+/** What the last high water has left: threads of weed, bits of reed. */
+const WRACK: Prop = { id: 'coast-wrack', seen: 80, plain: 22, draw: (s) => wrack(s, 26, 3), far: (s) => wrack(s, 9, 1) }
+function wrack(s: Sink, many: number, parts: number): void {
   for (let k = 0; k < many; k++) {
-    const x = (k / many - 0.5) * 2.9 + (hash(k, 1, 62) - 0.5) * 0.5, z = (hash(k, 2, 62) - 0.5) * 0.55, a = (hash(k, 3, 62) - 0.5) * 1.7, long = 0.2 + 0.42 * hash(k, 4, 62), wide = 0.03 + 0.05 * hash(k, 5, 62)
-    const [c, n] = [Math.cos(a) * long, Math.sin(a) * long], [u, v] = [-Math.sin(a) * wide, Math.cos(a) * wide], y = 0.03 + 0.05 * hash(k, 6, 62)
-    s.quad([x - c - u, 0.015, z - n - v], [x - c + u, 0.015, z - n + v], [x + c + u, y, z + n + v], [x + c - u, y, z + n - v], [0, 1, 0], k % 4 === 0 ? RIBBON : k % 7 === 3 ? CREAM : WEED, STUFF.leaves)
+    const x = (hash(k, 1, 62) - 0.5) * 3.1, z = (hash(k, 2, 62) + hash(k, 7, 62) - 1) * 0.5, long = 0.25 + 0.75 * hash(k, 4, 62), wide = 0.008 + 0.012 * hash(k, 5, 62), bow = (hash(k, 3, 62) - 0.5) * 1.6
+    let a = (hash(k, 6, 62) - 0.5) * 1.1, [px, pz] = [x, z]
+    const colour = k % 5 === 0 ? RIBBON : k % 9 === 4 ? hex(0xb99b62) : WEED
+    for (let j = 0; j < parts; j++) {
+      const [qx, qz] = [px + (Math.cos(a) * long) / parts, pz + (Math.sin(a) * long) / parts], [u, v] = [-Math.sin(a) * wide, Math.cos(a) * wide], y = 0.022 + 0.006 * (k % 3)
+      s.quad([px - u, y, pz - v], [px + u, y, pz + v], [qx + u, y, qz + v], [qx - u, y, qz - v], [0, 1, 0], colour, STUFF.matt)
+      a += bow / parts
+      ;[px, pz] = [qx, qz]
+    }
   }
 }
 
-/** "a sandcastle": it was asked for, and here it is. Beside it stand a bucket nobody has needed for it, and a spade. */
-const CASTLE = { x: -20.5, z: -238.6, half: 1.5 } as const
+/** "a sandcastle": it was asked for, and here it is. Beside it stand a bucket nobody has needed for it, and a spade: far enough from every bird of the row, for one rolls into that from both sides. */
+const CASTLE = { x: -27, z: -241, half: 1.5 } as const
 function castle(s: Sink, site: Site): void {
   const y = site.land(CASTLE.x, CASTLE.z), h = CASTLE.half
   const f = turned([CASTLE.x, y + h - 0.12, CASTLE.z], 0.42)
@@ -127,16 +134,16 @@ const free = (x: number, z: number, wide: number): boolean => Math.abs(WAY.near(
 export function* shore(site: Site): Generator<void, void, void> {
   site.draw((s) => castle(s, site), { seen: 260 })
   site.draw((s) => block(s, turned([CASTLE.x, site.land(CASTLE.x, CASTLE.z) + CASTLE.half - 0.12, CASTLE.z], 0.42), [CASTLE.half, CASTLE.half, CASTLE.half], SAND, 0), { solid: 'only', floor: 'sand' })
-  site.put(BUCKET, CASTLE.x + 3.4, CASTLE.z + 0.9, { yaw: 0.9, tilt: [0.05, -0.07] })
-  site.put(SPADE, CASTLE.x - 2.9, CASTLE.z + 1.5, { yaw: 2.4 })
+  site.put(BUCKET, CASTLE.x + 2.6, CASTLE.z + 1.9, { yaw: 0.9, tilt: [0.05, -0.07] })
+  site.put(SPADE, CASTLE.x - 2.4, CASTLE.z + 1.8, { yaw: 2.4 })
   yield
   // The dunes on both sides of the way in, and the brow of those behind the beach.
-  for (let k = 0, n = 0; k < 700 && n < 84; k++) {
+  for (let k = 0, n = 0; k < 700 && n < 110; k++) {
     const near = k % 3 === 0, x = near ? (hash(k, 1, 64) - 0.5) * 50 : -92 + hash(k, 1, 64) * 184, z = -214 + hash(k, 2, 64) * 25, y = site.land(x, z)
     if (y < 3.4 || site.road(x, z) < 1.6 || !free(x, z, 5) || Math.hypot(x + 9.6, z + 200.5) < 5) continue
     n++
     site.put(MARRAM, x, z, { yaw: hash(k, 3, 64) * 6.3, size: 0.75 + 0.6 * hash(k, 4, 64) })
-    if (n % 28 === 0) yield
+    if (n % 36 === 0) yield
   }
   for (let k = 0; k < 62; k++) {
     // As high as the highest wave of last night.
