@@ -1,6 +1,7 @@
 import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, stamp, sub, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { fill, inset, type P2 } from '../../places/plate/shape'
 import { pointer } from '../../places/plate/pointer'
+import { crownsOf } from '../../ride/crowns'
 import { wrap } from '../../ride/tuning'
 import { STUFF, type Eye, type Shot, type State, type World } from '../../types'
 import { handAt, paneAt, SCRIPTS, type Key, type Pane } from './script'
@@ -136,6 +137,13 @@ interface Glance { tick: number; round: number; up: number }
 const glances = new WeakMap<State, Glance>()
 /** So far round him it goes, to either side of straight behind him. */
 const MOST = 1.12
+/** And the first time, when it has to be read. */
+const FIRST = 1.3
+/** Is the eye in the crown of a tree there, or right behind one? */
+const inLeaves = (w: World, at: V3, on: V3): boolean => crownsOf(w).some(({ x, z }) => {
+  const [dx, dz] = [on[0] - at[0], on[2] - at[2]], u = clamp(((x - at[0]) * dx + (z - at[2]) * dz) / (dx * dx + dz * dz || 1), 0, 0.55)
+  return Math.hypot(at[0] + dx * u - x, at[2] + dz * u - z) < 5
+})
 export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | null {
   const show = storyOf(s)?.show ?? null
   let g = glances.get(s)
@@ -143,13 +151,16 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   const dt = (s.tick - g.tick) / 60
   g.tick = s.tick
   const t = show ? (s.tick - show.since) / 60 : 99
-  const wants = show && !s.fall && !s.held && !s.rail && t < SCRIPTS[show.how].long - 0.9 ? turned(own, shape, s.ride.yaw) : { round: 0, up: 0 }
+  const wants = show && !s.fall && !s.held && !s.rail && t < SCRIPTS[show.how].long - 0.9 ? turned(own, shape, s.ride.yaw, show.how === 'first' ? FIRST : MOST) : { round: 0, up: 0 }
   // In a second it is there; and somebody who is about to go over has his own eye.
   const calm = s.ride.kind === 'wheel' ? 1 - clamp((s.ride.danger - 0.35) * 3) : 1, k = 1 - Math.exp(-dt * 3.2)
-  g.round += (wants.round * calm - g.round) * k
+  const on = own.on ?? s.ride.at
+  // Where it would come into a tree it stays before it, until he is past.
+  const { yaw, v } = s.ride, next = round(own, on, g.round + clamp(wants.round - g.round, -0.3, 0.3), g.up).at
+  const goal = wants.round && [0, 0.5, 1].some((sec) => { const by: V3 = [Math.cos(yaw) * v * sec, 0, -Math.sin(yaw) * v * sec]; return inLeaves(w, add(next, by), add(on, by)) }) ? g.round * 0.2 : wants.round
+  g.round += (goal * calm - g.round) * k
   g.up += (wants.up * calm - g.up) * k
   if (!show && Math.abs(g.round) < 0.004 && Math.abs(g.up) < 0.004) return null
-  const on = own.on ?? s.ride.at
   for (const part of [1, 0.6, 0.3]) {
     const eye = round(own, on, g.round * part, g.up)
     if (part < 0.5 || !w.solid.ray([on[0], on[1] + 0.6, on[2]], eye.at, false, true)) return eye
@@ -157,13 +168,13 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   return own
 }
 /** How far round and up it has to look. */
-function turned(own: Eye, shape: number, yaw: number): { round: number; up: number } {
+function turned(own: Eye, shape: number, yaw: number, most: number): { round: number; up: number } {
   const [ax, ay, az] = sub(own.aim, own.at), flat = Math.hypot(ax, az) || 1
   const off = offOf(own), room = roomOf(own, shape), slides = Math.asin(Math.min(1, FOOT / Math.hypot(own.at[0], own.at[2]))) * 0.4
   const top = LOW + (2 * half(own, shape)) / SHAPE, up = Math.atan(top) - (Math.atan2(ay, flat) + own.wide * 0.47)
   const by = off - clamp(off, -room - slides, room * 0.5 + slides), now = wrap(Math.atan2(-az, ax) - yaw)
   // Not over his left shoulder and not over his right one: he has to see where he goes.
-  return { round: Math.abs(by) < 0.01 ? 0 : clamp(now + by, Math.min(now, -MOST), Math.max(now, MOST)) - now, up: clamp(up, 0, 0.13) }
+  return { round: Math.abs(by) < 0.01 ? 0 : clamp(now + by, Math.min(now, -most), Math.max(now, most)) - now, up: clamp(up, 0, 0.13) }
 }
 function round(own: Eye, on: V3, by: number, up: number): Eye {
   const [c, n] = [Math.cos(by), Math.sin(by)]

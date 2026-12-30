@@ -93,5 +93,5 @@ export const island: MapDef = {
     return p && Math.min(p.rx - Math.abs(x - p.x), p.rz - Math.abs(z - p.z)) > 5 + 7 * blots(x / 13, z / 13, 13) ? p.id : 'ring'
   },
   weather: { top: [0.24, 0.68, 0.96], low: [0.86, 0.95, 0.98], sun, glow: [1.08, 1.02, 0.92], shade: [0.6, 0.62, 0.86], haze: [90, 560], clouds: 0.4, rain: 0 },
-  start: { at: [0, 4, 268], yaw: Math.PI / 2 },
+  start: { at: [0, 4, 261], yaw: Math.PI / 2 },
 }

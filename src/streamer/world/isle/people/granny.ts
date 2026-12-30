@@ -5,6 +5,7 @@ import { knitted } from '../../cast/figures/granny'
 import { folded, sunglasses, swimRing, wool } from '../../cast/figures/seaside'
 import { STUFF } from '../../types'
 import type { LiftPose } from '../pose'
+import { parasolOf } from '../first/gran'
 
 // Grandma. She wants to the beach, today, and she is dressed for it: a rubber ring round her waist, a folded deck chair under
 // her arm. On top of fourteen hats she sits as in a bus and knits.
@@ -66,12 +67,18 @@ export function granny(s: Sink, p: LiftPose): void {
   const head = at(body, [0.03, 1.55, 0], look, 0.06 * Math.sin(now * 2.1) + (sits ? p.lean * 0.5 : 0), -nod)
 
   // ---- her arms say what she wants: where her right hand is and where her left one, in the axes of her body, and how far the elbows stick out
+  const sail = p.does === 'waits' ? parasolOf(p.own, now * 60) : 0
   let right: V3, left: V3, out: readonly [number, number] = [0.1, 0.1]
   // For what she holds: x to her left, y up, z ahead.
   const hold = (x: number, y: number, z: number, yaw = 0, pitch = 0, roll = 0): Frame => at(at(body, [0, 0, 0], Math.PI / 2), [x, y, z], yaw, pitch, roll)
   const flail = (k: number): V3 => [0.3, 1.25 + 0.4 * Math.sin(now * 15 - k * 2), k * (0.95 + 0.15 * Math.sin(now * 17 - k))]
   if (flies || p.high > 0.4) [right, left] = [flail(1), flail(-1)]
-  else if (p.does === 'waits' || walks) {
+  else if (sail > 0) {
+    // Out of the sky, both hands on it, the chair hung over her back.
+    folded(s, hold(-0.1, 0.5, -1.02, 0, 0.1, 0.5))
+    ;[right, left, out] = [[0.5, 1.75, 0.1], [0.5, 1.75, -0.1], [0.16, 0.16]]
+    parasol(s, hold(0, 1.72, 0.5, 0, 0, 0.1 * Math.sin(now * 3)), sail)
+  } else if (p.does === 'waits' || walks) {
     // Outside the ring, under her arm.
     folded(s, hold(-1.2, 0.3, 0.1, 1.35, 0, 0.13))
     right = [0.3, 0.2, 1.06]
@@ -110,7 +117,7 @@ export function granny(s: Sink, p: LiftPose): void {
   const swing = p.does === 'rides' ? Math.min(1, Math.abs(p.v) / 8) * 0.2 * Math.sin(now * 5) : 0
   const step = Math.sin(now * 9) * 0.6, lies = p.does === 'there'
   const kick = sits ? [-worry * 1.4 + swing - (lies ? 0.7 : 0), -worry * 1.2 - swing - (lies ? 0.55 : 0)]
-    : flies ? [Math.sin(now * 16), -Math.sin(now * 16)] : walks ? [step, -step] : cross ? [0, -Math.max(0, Math.sin(t * 14)) * 0.5] : [0, 0]
+    : sail >= 1 ? [0.35 + Math.sin(now * 5) * 0.3, 0.2 - Math.sin(now * 5) * 0.3] : flies ? [Math.sin(now * 16), -Math.sin(now * 16)] : walks ? [step, -step] : cross ? [0, -Math.max(0, Math.sin(t * 14)) * 0.5] : [0, 0]
   const bent = sits ? 1 : 0
   const shins = [1, -1].map((k, i) => at(g, [bent * 0.52, 0.08, k * 0.25], k * -0.1, 0, bent * 0.35 - kick[i]!))
   const elbow = (hand: V3, k: number, by: number): V3 => atIn(body, [hand[0] / 2, (0.66 + hand[1]) / 2 - by * 0.7, (k * 0.36 + hand[2]) / 2 + k * by])

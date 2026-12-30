@@ -35,6 +35,7 @@ export const yard: Place = {
 - **Whoever hears him squeak:** `heard(me, s, w)` is called within `hears` metres (25) of the nearest of its bodies, wherever that is by now. Without a body say `where(me, w)`, or it hears him only where it set out (`at`).
   Light over the ground, as headlights throw it: `shines(me, s)` (`places/exit/sleeper.ts`); with the game's own at most six at once.
 - **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
+- **Trees:** the eye goes round their crowns (`ride/crowns.ts` finds them by the name of the prop: `tree`, `poplar`), and the window over the mountain hangs before them.
 - **How small he is:** `smalls.mug`, `.coin`, `.pencil` ... (`things/small/`): 47 things everybody has held in a hand, at their true size (a metre is six centimetres), each a `Prop` that rests on its foot. All of them: `only=world-small`, `&thing=mug`, `&scene=plate`. On the plate a small one lies in the middle of a stud (x and z at .5), in high grass it
   needs `y: 0.1` to be seen. A few near the road beat many. `computerMouse` is there once on the whole island. How to make one more: `things/small/form.ts`.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
@@ -105,6 +106,20 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   where he lives: whoever draws him himself asks it. Who has no goal (the stowaways) says in `again` where he stands in the next playtest.
 - **All that stands on the table** is one `Prop` for each state of it, made the first time and handed to the painter as a copy (`setOf`): so it costs nothing of our own time. Whoever moves there is stamped out of ready parts (`bake`).
 - **To try it:** `&kept={"beta":false,"brought":["grandma","ox6"],"day":{"now":0.84,"been":[]}}` begins with these home, at night; `world.goto('ring.table')`, and let go. `isle/home/home.check.ts ride 20|ways|cost`.
+## The first minutes (`isle/first/`, `isle/bits/`)
+
+- **A play with a fixed order** for somebody new: `BEATS` in `state.ts`. Whoever has a part in it asks `turnOf(s, 'window')` before he comes, and `waitsFor(s, 'window')` whether it is still to come; without a play it is everybody's turn. What he has found by himself counts (`had`).
+  One at a time has the stage (`cues`); whoever finds no good moment for 14 s lets the next one go first. On the ring road nobody comes where something of its own is next: `clearAhead(s, seconds)`, `toys.ts`; a new toy on the road belongs into its list.
+  Something new for the first minute gets a place in that list and not a clock of its own. `world.state().cast.first.had` says what he has had, and when.
+- **Whoever comes to him** when nothing has answered him for a while is one file in `first/comers/`: `can` (is there room here?), `begin`, `step` (false: it is over), `draw`. `feet.ts` and `comers/move.ts` have what one needs to come up beside him. On the page: `world.comes('kite')`, now.
+- **The arrow fetches him** (`comers/scruff.ts`, `State.held` is `scruff`): out of the sea, before it, and off the mountain after three throws, if he has not steered. Your place has water where one is meant to roll in without steering? Say so in `lostAt`.
+- **What counts as an answer** is `answers.ts`: any moment that is not the ride's own, near enough for its weight. A thing of yours that does something for him says so with `say(...)`, or he is taken for lonely.
+- **How lonely is it?** `isle/quiet.check.ts [minutes] [beginners] [map.svg]`: beginners wander about from the plate and from the page; what each had after how many seconds, how long nothing answered, and where (red). Five minutes with ten beginners take a minute.
+- **A small answer:** `bit(site, 'die', x, z)`, or a `heap` of a few with a story; what each does is one entry in `BITS` (`bits/kinds.ts`), `n` says how often it has been hit: the third time it does something else. They are loose things, so they fly and lie about by themselves. The plate's are in
+  `places/plate/desk.ts`, everybody else's in `bits/where.ts`.
+- **Painted onto the plate:** the studs belong to the floor's material. A shape in `STUFF.studs` a hair above it lies on the studs and between them: `patch`, `pen` and `tape` in `places/plate/floor.ts`. Whatever lies flat on the ground says `flat: true` to `site.draw`: then it is not drawn for a shadow.
+- **The link's first minute on the test page:** `?game=streamer&only=world&play=cheese`.
+
 ## What he carries (`isle/pocket/`, `hats/works/`)
 
 - **In the gap of the cheese** sticks one of six: spring, firework, balloon, pen, duck, brick; one file each (`Kind`, `kind.ts`: its rule and its shape, in the frame of the gap: the axle in the origin, y out of it). `gift(site, 'spring', x, z)`

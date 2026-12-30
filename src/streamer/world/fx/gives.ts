@@ -75,6 +75,14 @@ function ring(fx: Fx, f: Foot, hard: number): void {
   if (hard > 0.3) many('crumb', Math.round(9 * hard), CRUMBS, 2 + 2 * hard)
 }
 
+/** A letter as tall as a house comes down flat, its middle at `at`: from under it dust is pressed out to all sides. */
+function thud(fx: Fx, f: Foot, at: V3): void {
+  for (let i = 0; i < 20; i++) {
+    const a = ((i + next(fx) * 0.8) / 20) * 6.283, way: V3 = [Math.cos(a), 0, Math.sin(a)]
+    dust(fx, add([at[0], at[1] - 0.35, at[2]], way, 1.9 + 0.5 * next(fx)), [way[0] * (2.2 + 3 * next(fx)), 0.5 + 1.1 * next(fx), way[2] * (2.2 + 3 * next(fx))], f.dust, 0.55 + 0.35 * next(fx), 0.95, 52)
+  }
+}
+
 /** It bursts: crumbs of cheese everywhere, on the tick it happens. */
 function burst(fx: Fx, f: Foot, at: V3, v: V3, n: number, wild: number): void {
   for (let i = 0; i < n; i++) bit(fx, f, 'crumb', CRUMBS, add(at, [pm(fx), pm(fx) * 0.6, pm(fx)], 0.45), [v[0] * 0.5 + pm(fx) * wild, v[1] * 0.3 + (0.6 + next(fx)) * wild, v[2] * 0.5 + pm(fx) * wild], 1.25)
@@ -85,6 +93,7 @@ function heard(fx: Fx, f: Foot, s: State, m: Moment): void {
   const own = m.what === undefined
   if (m.kind === 'land' && own) ring(fx, f, p)
   else if (m.kind === 'land') ring(fx, { ...f, at: [m.at[0], m.at[1] - (m.what === 'him' ? 0.45 : 0.9), m.at[2]] }, p * 0.5)
+  else if (m.kind === 'letter') thud(fx, f, m.at)
   else if (m.kind === 'jump') ring(fx, f, 0.12 + 0.2 * p)
   else if (m.kind === 'twirl') for (let i = 0; i < 9; i++) {
     // What it flings off as it whirls goes round with it.

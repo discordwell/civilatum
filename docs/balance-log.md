@@ -20,6 +20,18 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Measured** (`runner.check.ts`, 20 seeds each, from the belt to the ring): W alone 34.3 s, all there, thrown up twice, saved once; a beginner 34.5 s, average 29.0, good 23.6. One fall on it in 60 rides with somebody at the keys. The thunk on a lip: average 0.7 of 2, good 1.4. With Space pressed at any time 20 of 20 get down too, before the thread 17 of 24.
 - **Expect**: everybody's second minute is the best one. The first place behind it comes 35 s later for whoever only holds W, and as soon as ever for whoever steers.
 - **What happened**:
+## 2026-12-30: the first minutes of Big Cheese are a play, and nobody is alone for long
+
+- **What**, for somebody new in 1.0 (`streamer/world/isle/first/`):
+  - He sets off at 6 m/s with the first key (0), 14 m before the title (22). The fourth letter shoves him past the edge, time runs at a third for 0.8 s, he always comes back and goes on at 11 m/s (9.5 on the page of its own, where the road sings).
+  - One thing at a time (`AFTER`, `EARLIEST`, `GIVES_UP`, `state.ts`): the box hat follows whoever leaves it lying; the window over the mountain comes 5 s after it and not before second 14 (it was second 6, or the first hat); then the rubber duck, Grandma 8 s
+    later, the arrow 12 s after her. Whoever finds no good moment for 14 s lets the next one go first, and nobody comes where the ox, the car wash, ROAD CLOSED, the pins or the bell is next (`toys.ts`). The arrow does one thing for him before his second hat.
+  - When nothing has answered him for 4.6 s something comes (11 s after five minutes, 26 s after ten; `PATIENT`). The arrow sets him back on the ring road by the scruff, for ten minutes and at most every 20 s: whoever is in the sea for 2.5 s without steering, or about to roll into it, or has been
+    thrown off the mountain three times without a key to the side.
+  - 323 small things that do something lie about (`isle/bits/`); a pencil and a rubber band push 2.4 to 4.5 m/s, a battery the third time 5.
+- **Why**: on the page of its own nobody had a hat in the first minute, and whoever held W was in the sea at second 50.
+- **Measured** (`isle/quiet.check.ts 5 20`: twenty beginners from each beginning, five minutes, before and now): a hat within a minute, page 0 and 20 of 20, plate 8 and 20; a gift 2 and 20, 8 and 19; nearly fallen and caught himself within 25 s, 14 and 20, 9 and 20; all falls of the twenty, 216 and 86, 147 and 85; quiet stretches over eight seconds, 151 of 573 and 7 of 1017, 103 of 708 and 2 of 1017 (before, a duckling's peep still counted as an answer); whoever holds only W from the plate falls 2 times in five minutes (7 to 10).
+- **Expect**: people stay past the first minute. W alone sees all of the play on the page; from the plate it still ends on the mountain.
 
 ## 2026-12-30: the cheese answers a key at once, deep bends push, a late save throws, good moves add up
 
