@@ -26,10 +26,10 @@ const PLANKS: readonly Frame[] = [0, 1, 2].map((i) => {
 })
 /** Where one ends and the next begins, in metres along the way. */
 export const ends = (): number[] => [0, 1, 2, 3].map((i) => FROM + i * (LONG + 0.3) - 0.15)
-/** The top of the plank next to this, for whoever lies on it: he does not hang over its edge. */
+/** The top of the plank next to this, for whoever lies on it: near its middle, where it is still. He gets up from there without a run. */
 export function onPlank(d: number, aside: number): V3 {
   const i = clamp(Math.floor((d - FROM) / (LONG + 0.3)), 0, PLANKS.length - 1), f = PLANKS[i]!
-  return add(add(f.o, f.x, clamp(d - FROM - i * (LONG + 0.3) - LONG / 2, -LONG / 2 + 1, LONG / 2 - 1)), f.z, clamp(aside, -0.9, 0.9))
+  return add(add(f.o, f.x, clamp(d - FROM - i * (LONG + 0.3) - LONG / 2, -LONG / 2 + 1, LONG / 2 - 1)), f.z, clamp(aside, -0.2, 0.2))
 }
 /** It turns over the barrel: `roll` its right side down, `nose` its far end down. */
 function lies(f: Frame, { roll, nose }: Tip): Frame {

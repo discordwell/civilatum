@@ -21,7 +21,7 @@ const PADS: readonly Frame[] = Array.from({ length: N }, (_, i) => turned(beside
 /** On the canvas next to this, for whoever lies in it. */
 export const onCanvas = (d: number, aside: number): V3 => {
   const i = clamp(Math.round((d - T.first) / T.apart), 0, N - 1), f = PADS[i]!
-  return add(add(f.o, f.x, clamp(d - centre(i), -1, 1)), f.z, clamp(aside, -1, 1))
+  return add(add(f.o, f.x, clamp(d - centre(i), -1, 1)), f.z, clamp(aside, -0.4, 0.4))
 }
 /** Half as wide as it is: the first is broad, so that one gets onto it. */
 const wideOf = (i: number): number => (i ? T.half : T.broad)
