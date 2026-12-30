@@ -51,7 +51,7 @@ function poked(me: Cursor, s: State, w: World): void {
 }
 
 export const cursor: Actor<Cursor> = {
-  id: CURSOR, at: [0, 0, 0], wakes: 1e5, seen: 1e5,
+  id: CURSOR, at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
   begin: begins,
   step(me, s, w) {
     if (!me.on) return

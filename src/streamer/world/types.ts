@@ -337,6 +337,8 @@ export interface Actor<S = unknown> {
   /** It wakes within so many metres (default 120), and is drawn within so many (default the same). */
   wakes?: number
   seen?: number
+  /** From one picture to the next it is somewhere else, and nobody can foresee where: it is drawn anew in every one (land/stage.ts). By isle/cursor. */
+  roams?: boolean
   /** How it begins: plain JSON. */
   begin(dice: () => number): S
   step(me: S, s: State, w: World): void

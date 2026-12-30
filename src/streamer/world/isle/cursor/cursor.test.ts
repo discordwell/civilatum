@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { bigCheese } from '../../games/bigCheese'
+import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
 import { buildNow } from '../../land/build'
+import { lens } from '../../land/lens'
+import { live } from '../../land/stage'
 import { create, step } from '../../ride'
-import type { Input, State, V3 } from '../../types'
+import { eyeOf } from '../../ride/eye'
+import { STUFF, type Input, type State, type V3 } from '../../types'
 import { cursorOf, hunt, tries } from './index'
 import { onRing } from './ringroad'
 import { stop } from './plays'
@@ -42,6 +46,27 @@ describe('the arrow', () => {
       expect(x.loose.filter((l) => l.held), 'held').toEqual([])
       expect(cursorOf(x)!.menu).toBe(null)
     }
+  })
+
+  // Whoever draws the actors leaves out for some pictures whom one did not see in the last one. The arrow is there from one to the next, and the painter cuts a hole at once: for ten pictures
+  // there was no arrow, and the hole had no walls (2026-12-30).
+  it('is drawn in every picture, and so are the walls of its holes', () => {
+    const s = rolls(120), sink = new Sink()
+    expect(tries(cursorOf(s)!, s, w, 'delete')).toBe(true)
+    let holes = 0
+    for (let k = 0; k < 180; k++) {
+      run(s, 1, { drive: 1 })
+      live(sink, w, s, lens(eyeOf(w, s), 1600, 900))
+      const has = (stuff: number): boolean => {
+        for (let i = FLOATS - 1; i < sink.n; i += FLOATS) if (sink.data[i] === stuff) return true
+        return false
+      }
+      if (cursorOf(s)!.here) expect(has(STUFF.arrow), `the arrow in picture ${k}`).toBe(true)
+      if (!s.cuts?.some((c) => c.gone)) continue
+      holes++
+      expect(has(STUFF.nothing), `the hole in picture ${k}`).toBe(true)
+    }
+    expect(holes).toBeGreaterThan(20)
   })
 
   it('the chase goes on out of a save', () => {
