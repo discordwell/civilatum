@@ -37,8 +37,6 @@ export const river: Actor<RiverMe> = {
   step(me, s) {
     me.t = s.tick
     const r = s.ride, on = !s.fall && !r.air
-    // The jetty is worn in the middle, by everybody who has gone back for another try.
-    if (on && s.input.drive && r.at[1] > 0.3 && Math.abs(r.at[0] - JETTY[0][0]) < JETTY_WIDE / 2 + 0.2 && r.at[2] < JETTY[0][2] && r.at[2] > JETTY[1][2]) groove(s, [1, 0, 0], r.at[0] - JETTY[0][0])
     for (let i = 0; i < 4; i++) {
       const f = i < 3 ? logAt(me, i).f : raftAt(me)
       const [dx, dz] = [r.at[0] - f.o[0], r.at[2] - f.o[2]]

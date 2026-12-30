@@ -268,10 +268,10 @@ export function theLine(site: Site): void {
   site.actor(trampoline)
   site.rail(RAILING)
   // W alone goes along the plank.
-  site.way({ id: 'exit.ridge', pull: 1.6, points: [INTO, atIn(ridge, [0, 0, 0]), atIn(top, [-0.4, 0, -1.2]), atIn(top, [-0.2, 0, 1])] })
+  site.way({ id: 'exit.ridge', pull: 2, points: [INTO, atIn(ridge, [0, 0, 0]), atIn(top, [-0.4, 0, -1.2]), atIn(top, [-0.2, 0, 1])] })
   site.air({ id: 'exit.ridge', at: ridge.o, half: [9, 5, 9], blow: (t) => {
     const { flow } = breathAt(t)
-    const k = flow > 0 ? 6 * flow : 3 * flow
+    const k = flow > 0 ? 5 * flow : 2.5 * flow
     return [AWAY[0] * k, 0, AWAY[2] * k]
   } })
   sign(site, 'NO GROWN-UPS', 'card', ...xz(atIn(deck, [-0.7, 0, -3.1])), { yaw: 0, y: TREE.top + 1.55, abs: true, high: 0.2, wide: 1.5, post: 0 })

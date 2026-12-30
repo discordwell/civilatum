@@ -43,6 +43,8 @@ export interface LineDef {
   draw?: (sink: Sink, s: State, me: LineMe) => void
   /** Whatever pushes him on it and is not of the still world: a gust across a wire. */
   step?: (s: State, w: World, me: LineMe) => void
+  /** The same while the plug is pulled: whatever helps him on the way back up. */
+  back?: (s: State) => void
 }
 
 export interface LineMe {

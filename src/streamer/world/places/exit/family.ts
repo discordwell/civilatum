@@ -11,7 +11,7 @@ import { hollow } from '../../isle/lines/soft'
 import { filmed, films, glories, glory, GLORY, type Film } from './film'
 import { onLoop, roomy, trackOf, type Track } from './loop'
 import { lasts, says, speech, tell, type Line } from './speak'
-import { frameOf, inCar, leant, load, MATTRESS, PILES, tilted, TOP, type Pile } from './tower'
+import { frameOf, inCar, leant, load, MATTRESS, PILES, tilted, TOP, unpacked, type Pile } from './tower'
 
 // The family is still looking for the exit. Their wagon goes round and round past the filling station, the tower on its roof.
 // The dog drives, Mom has the map, the kid waves. Whoever jumps from the canopy lands on the mattress. Whoever stands in their
@@ -269,6 +269,7 @@ function passes(me: FamilyMe, s: State, w: World, t: Track, want: number): numbe
   return clamp(his + (Math.min(x, ahead) - WAY.stops) * 1.1, 0, want)
 }
 function rider(me: FamilyMe, s: State): void {
+  unpacked(me, s)
   const [x, y, z] = inCar(me, s.ride.at)
   const on = !s.fall && y > 5.5 && y < 14 && Math.abs(x) < 5 && Math.abs(z) < 3.4 && s.ride.air < 60 && !offThem(s)
   if (on) {

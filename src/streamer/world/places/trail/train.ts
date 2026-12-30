@@ -223,12 +223,12 @@ const actor: Actor<TrainMe> = {
 /** On the line: it takes the run out of whoever has just come over, and on the last roof he lies in the middle of it while they drive. */
 function settles(s: State, me: TrainMe): void {
   // Where it stands beside the hay he gets off over its side.
-  if (me.on < 2 || Math.abs(me.v) > 0.6) groove(s, me.f[me.on + 1]!.z, asideFrom(s, me.f[me.on + 1]!), 0.9)
+  if (me.on < 2 || Math.abs(me.v) > 0.6) groove(s, me.f[me.on + 1]!.z, asideFrom(s, me.f[me.on + 1]!), 1.15)
   if (me.on === 2) return hollow(s, me.f[3]!, me.f[3]!.o, me.v > 0.8 ? 1.7 : 0.6)
   if (justCame(s) && Math.abs(s.ride.v) > 1.5) s.ride.v *= 0.9
 }
 /** On the line, between two roofs: whoever has jumped off in the right place at about the right speed gets there, and to the middle of it. */
-const HELPS = { from: 1.1, most: 7.6, on: 1.2, far: 8.6 }
+const HELPS = { from: 0.8, most: 8.6, on: 1.2, far: 9.4 }
 function reaches(s: State, me: TrainMe): void {
   const r = s.ride, f = me.f[nextRoof(s) + 1]
   if (!f) return
@@ -238,7 +238,7 @@ function reaches(s: State, me: TrainMe): void {
   const left = (r.vy + Math.sqrt(Math.max(0, r.vy * r.vy + 2 * G * Math.max(0, dy)))) / G
   const need = ahead / Math.max(0.12, left)
   if (need > fast && need < HELPS.most) push(s, f.x, -(need - fast))
-  push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.6, 0.6))
+  push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.8, 0.8))
 }
 /** The canvas hangs down under him: hands off he lies in the middle of it, and whoever wants to gets out. */
 function hammock(s: State, f: Frame): void {

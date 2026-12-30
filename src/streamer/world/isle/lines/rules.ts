@@ -125,6 +125,7 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     note(me.now, f ? [f.thing.at[0], f.thing.at[1] - 0.5, f.thing.at[2]] : s.ride.at, s.ride.kind === 'wheel' ? s.ride.lean : 0, !!f)
   }
   me.most = Math.max(me.most, me.got)
+  if (me.off) def.back?.(s)
   if (playing(me)) {
     if (now === last && !s.fall) return wins(me, s, def)
     def.step?.(s, w, me)

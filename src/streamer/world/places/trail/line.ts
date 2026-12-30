@@ -1,7 +1,7 @@
 import { add, along, atIn, box, hex, mix3, turned, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { line as rod, oak, sides, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type LineMe, type Piece, type Room } from '../../isle/lines'
-import { groove, hollow } from '../../isle/lines/soft'
+import { groove, hollow, plank as worn } from '../../isle/lines/soft'
 import { flies, quiet, spring, throwTo, type Thrown } from '../../isle/lines/spring'
 import { say } from '../../ride'
 import { STUFF, type Eye, type Site, type State, type World } from '../../types'
@@ -121,7 +121,7 @@ function bales(s: Sink): void {
 }
 let Y0 = 6.2
 /** A board up to the bales from either side, for whoever has slipped off an ox: so far from their middle it begins, and there it ends. */
-export const BOARD = { x: HAY.x + 0.1, from: HAY.half[2] + 6.3, to: HAY.half[2] - 0.2, wide: 2.4 }
+export const BOARD = { x: HAY.x + 0.1, from: HAY.half[2] + 6.3, to: HAY.half[2] - 0.2, wide: 3.4 }
 function boardUp(s: Sink, solid = false): void {
   const flat = BOARD.from - BOARD.to, long = Math.hypot(flat, HAY.top + 0.04)
   for (const k of sides) {
@@ -214,6 +214,11 @@ export function theLine(site: Site): void {
       else if (r.at[0] > HAY.x - 0.4) groove(s, [0, 0, 1], r.at[2] - HAY.z, 0.7)
     },
     won,
+    // Off the raft or a log by the jetty, off an ox by one of the boards to the hay.
+    back(s) {
+      worn(s, ...JETTY, JETTY_WIDE)
+      for (const k of sides) worn(s, [BOARD.x, Y0, HAY.z + k * BOARD.from], [BOARD.x, Y0 + HAY.top, HAY.z + k * BOARD.to], BOARD.wide)
+    },
   })
 }
 const riverOf = (s: State): RiverMe | undefined => s.cast['trail.logs'] as RiverMe | undefined

@@ -21,6 +21,13 @@ export function hollow(s: State, f: Frame, mid: V3, deep = 1): void {
     push(s, way, clamp((go ? -3 * far - 1.1 * v : -6 * far - 3.4 * v) * deep, -14, 14) * DT)
   }
 }
+/** A plank from `a` to `b`, worn in its middle by everybody who has gone up it for another try: it leads him while he is on it. Neither end counts. */
+export function plank(s: State, a: V3, b: V3, wide: number): void {
+  const [dx, dz] = [b[0] - a[0], b[2] - a[2]], flat = Math.hypot(dx, dz), way: V3 = [-dz / flat, 0, dx / flat]
+  const [x, z] = [s.ride.at[0] - a[0], s.ride.at[2] - a[2]], u = (x * dx + z * dz) / flat / flat, far = x * way[0] + z * way[2]
+  if (s.fall || s.ride.air || !s.input.drive || u < 0.04 || u > 1 || Math.abs(far) > wide / 2 + 0.2 || s.ride.at[1] < a[1] + (b[1] - a[1]) * u - 0.5) return
+  groove(s, way, far)
+}
 /** A groove he rolls along: it keeps him in its middle, leads his wheel, and leaves him his speed. `way` across it, `far` how far that way he is beside it. */
 export function groove(s: State, way: V3, far: number, deep = 1): void {
   push(s, way, clamp((-5.2 * far - 2.4 * speedOf(s, way)) * deep, -14, 14) * DT)

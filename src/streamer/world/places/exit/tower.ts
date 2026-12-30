@@ -1,5 +1,6 @@
 import { atIn, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, line } from '../../../roll/props/kit'
+import { say } from '../../ride'
 import type { State } from '../../types'
 import { THINGS, thing, type ThingId } from './luggage'
 
@@ -77,3 +78,14 @@ export function load(s: Sink, f: Frame, me: Leans, st: State): void {
   }
 }
 const stampThing = (s: Sink, id: ThingId, f: Frame, on?: number): void => stamp(s, thing(id, on), f)
+
+/** Whoever has got in among the suitcases of a pile (they lean, they brake) is thrown out at the top, towards the mattress: nothing there pushes him to a side. */
+export function unpacked(me: Parameters<typeof frameOf>[0], s: State): void {
+  const [x, y, z] = inCar(me, s.ride.at)
+  const p = !s.fall && PILES.find(({ x: a, z: b, from, top, half }) => Math.abs(x - a) < half[0] - 0.3 && Math.abs(z - b) < half[1] - 0.25 && y > from - 0.4 && y < top - 0.6)
+  if (!p) return
+  const r = s.ride, f = frameOf(me)
+  const to = (MATTRESS.x - p.x) > 0 ? 1 : -1, [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
+  Object.assign(r, { at: atIn(f, [p.x, p.top + 0.2, p.z]), vy: 5.5, air: 1, v: (f.x[0] * c - f.x[2] * n) * to * 2.4, side: (f.x[0] * n + f.x[2] * c) * to * 2.4 })
+  say(s, 'pop', 2, r.at)
+}
