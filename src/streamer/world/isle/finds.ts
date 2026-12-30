@@ -1,5 +1,6 @@
 import { add, cross, hex, mul, Sink, sub, turned, unit, within } from '../../deadwatch/ending/mesh'
 import { gold, pink, red, teal, white } from '../../roll/props/kit'
+import { fleshed } from '../cast/craft/flesh'
 import { hatAt, take } from '../ride/hats'
 import { lastSaid } from '../ride/moments'
 import type { Actor, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
@@ -96,7 +97,14 @@ function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, larg
   sticker(s, partOf(hat), { ...f, y: mul(f.y, flat) }, k, shot, far)
 }
 
-/** The thing, and behind it the same in white, a little to all sides: a paper edge of one width at any distance. */
+/** What the white edge is cut along: the coarse net of whatever is a figure, made once. */
+const cuts = new WeakMap<Sink, Sink>()
+function cutOf(part: Sink): Sink {
+  let cut = cuts.get(part)
+  if (!cut) cuts.set(part, (cut = fleshed(part, 0)))
+  return cut
+}
+/** The thing, and behind it the same in white, a little to all sides: a paper edge of one width at any distance. `part` stays the same from picture to picture. */
 export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, far: number, edge: RGB = white): void {
   put(s, part, f, k)
   if (far > 120) return
@@ -105,14 +113,14 @@ export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, fa
   const y = cross(x, back)
   const wide = 0.0062 * far * Math.max(0.6, Math.min(1, 40 / far))
   const deep = k * 1.1
-  const n = far < 45 ? 8 : 5
+  const n = far < 45 ? 8 : 5, cut = cutOf(part)
   // Pushed away from the eye along its own rays it stays the same size in the picture, and is behind everything of the hat.
   const grow = (far + deep) / far
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.2832
     const by = add(mul(x, Math.cos(a) * wide), y, Math.sin(a) * wide)
     const o = add(shot.at, sub(add(f.o, by), shot.at), grow)
-    put(s, part, { ...f, o }, k * grow, edge)
+    put(s, cut, { ...f, o }, k * grow, edge)
   }
 }
 const TEN = 10

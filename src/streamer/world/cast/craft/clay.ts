@@ -221,8 +221,8 @@ export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => num
     if (i) long += len(sub(p, path((i - 1) / steps)))
     for (let j = 0; j <= sides; j++) {
       const a = (j / sides) * Math.PI * 2, n = add(mul(x, Math.cos(a)), y, Math.sin(a))
-      const q = add(p, n, r(t))
-      into.corner(q, n, [bone], [1], coat, [Math.cos(a), long, Math.sin(a)], coat.marks(q))
+      const thick = r(t), q = add(p, n, thick)
+      into.corner(q, n, [bone], [1], coat, [Math.cos(a) * thick, long, Math.sin(a) * thick], coat.marks(q))
     }
   }
   into.net(first, sides, steps)

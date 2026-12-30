@@ -53,10 +53,8 @@ export const golden = hat('cone', 1.2006, 1, 0.6, {
     { stuff: 'foil', paint: ['gold', 'orange'], worn: -0.2, soft: 0.03, patch: (p) => { const e = Math.max(Math.abs(p[0]), Math.abs(p[2])); return (0.452 - e) + 0.03 * Math.sin(p[0] * 17 + p[2] * 9) - 0.05 * smooth((0.1 - p[1]) / 0.05) }, lumps: [{ at: [0, 0.128, 0], r: [0.445, 0.05, 0.445], box: 0.045 }] },
     {
       stuff: 'foil', paint: ['gold', 'pale', 'orange'], worn: -0.2, patch: (p) => Math.min(Math.abs(p[1] - 0.565), Math.abs(p[1] - 0.92)) - 0.085, band: (p) => 1.155 + 0.02 * Math.sin(Math.atan2(p[2], p[0]) * 5) - p[1],
-      lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.165, 0.42], [0.18, 0.39], [0.22, 0.365], [0.48, 0.295], [0.482, 0.3], [0.65, 0.255], [0.652, 0.248], [0.835, 0.199], [0.837, 0.204], [1.005, 0.158], [1.007, 0.152], [1.15, 0.114], [1.19, 0.1], [1.2006, 0.085], [1.2006, 0.001]] },
+      lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.165, 0.42], [0.18, 0.39], [0.22, 0.365], [0.48, 0.295], [0.482, 0.3], [0.65, 0.255], [0.652, 0.248], [0.835, 0.199], [0.837, 0.204], [1.005, 0.158], [1.007, 0.152], [1.15, 0.114], [1.19, 0.1], [1.2006, 0.085], [1.2006, 0]] },
     },
-    // Where a thumb was.
-    ...each([[2.3, 0.34, 0.07], [2.62, 0.42, 0.055], [-0.5, 0.75, 0.05]] as const, ([a, y, r]) => ({ stuff: 'rubber', paint: 'orange', worn: 0.1, sheet: { at: spot(a, 0.424 - y * 0.27, y), out: [Math.cos(a), 0.27, Math.sin(a)], outline: disc(r, 12, r * 1.4), thick: 0.008, bulge: 0.006 } } as const)),
   ],
 })
 
@@ -69,10 +67,10 @@ export const goggles = hat('goggles', 0.636, 1.29, 0.45, {
   reach: 1.05, paints: { tyre: 0x2b2b38, rim: 0xb4bccb, white: 0xf2ead8, strap: 0xe0283a, frame: 0x2a2433, glass: 0x26b0ff, glare: 0xeaffff },
   skins: [
     // It lies on its side, and he looks over it.
-    { stuff: 'rubber', paint: ['tyre', 'white'], worn: 0.05, warp: bitten, patch: (p) => (p[1] > 0.5 ? Math.abs(Math.hypot(p[0], p[2]) - 0.555) - 0.02 : 1), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0, 0.001], [0, 0.42], [0.02, 0.55], [0.075, 0.655], [0.15, 0.69], [0.4, 0.69], [0.475, 0.655], [0.53, 0.58], [0.545, 0.5], [0.52, 0.42], [0.45, 0.4]] } },
-    ...each(round(26), (a) => ({ stuff: 'rubber', paint: 'tyre', near: 1, warp: bitten, cell: 0.8, sheet: { at: spot(a, 0.693, 0.275), out: spot(a, 1, 0), up: spot(a + tau / 4, 0.42, 1), outline: oblong(0.045, 0.17, 0.015), thick: 0.045 } } as const)),
-    { stuff: 'tin', paint: 'rim', worn: 0.12, warp: bitten, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.46, 0.44], [0.545, 0.425], [0.55, 0.395], [0.5, 0.37], [0.47, 0.3], [0.5, 0.2], [0.55, 0.15], ...edge(0.6, 0.145), [0.61, 0.1], [0.636, 0.07], [0.636, 0.001]] } },
-    ...each(round(5, 0.3), (a) => ({ stuff: 'wire', paint: 'rim', near: 1, lathe: { at: spot(a, 0.245, 0.47), axis: [0, 1, 0], sides: 6, rows: [[0, 0.04], [0.05, 0.04], [0.055, 0.03], [0.055, 0.001]] } } as const)),
+    { stuff: 'rubber', paint: ['tyre', 'white'], worn: 0.55, warp: bitten, patch: (p) => (p[1] > 0.5 ? Math.abs(Math.hypot(p[0], p[2]) - 0.555) - 0.02 : 1), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0, 0], [0, 0.42], [0.02, 0.55], [0.075, 0.655], [0.15, 0.69], [0.4, 0.69], [0.475, 0.655], [0.53, 0.58], [0.545, 0.5], [0.52, 0.42], [0.45, 0.4]] } },
+    ...each(round(26), (a) => ({ stuff: 'rubber', paint: 'tyre', worn: 0.4, near: 1, warp: bitten, cell: 0.8, sheet: { at: spot(a, 0.693, 0.275), out: spot(a, 1, 0), up: spot(a + tau / 4, 0.42, 1), outline: oblong(0.045, 0.17, 0.015), thick: 0.045 } } as const)),
+    { stuff: 'tin', paint: 'rim', worn: 0.12, warp: bitten, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.46, 0.44], [0.545, 0.425], [0.55, 0.395], [0.5, 0.37], [0.47, 0.3], [0.5, 0.2], [0.55, 0.15], ...edge(0.6, 0.145), [0.61, 0.1], [0.636, 0.07], [0.636, 0]] } },
+    ...each(round(5, 0.3), (a) => ({ stuff: 'wire', paint: 'rim', near: 1, lathe: { at: spot(a, 0.245, 0.47), axis: [0, 1, 0], sides: 6, rows: [[0, 0.04], [0.05, 0.04], [0.055, 0.03], [0.055, 0]] } } as const)),
     // Its strap runs once round the tyre.
     { stuff: 'cloth', paint: 'strap', worn: 0.03, warp: bitten, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0.2, 0.69], [0.2, 0.735], [0.29, 0.738], [0.38, 0.735], [0.38, 0.69]] } },
     { stuff: 'wire', paint: 'rim', near: 1, warp: bitten, line: { path: (t) => { const a = t * tau + tau / 8, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return spot(2.75 + 0.1 * Math.cos(a) * k, 0.75, 0.29 + 0.12 * Math.sin(a) * k) }, r: 0.018, steps: 24, sides: 6, closed: true } },
@@ -81,7 +79,7 @@ export const goggles = hat('goggles', 0.636, 1.29, 0.45, {
       return [
         { stuff: 'rubber', paint: 'strap', lathe: { at: o(-0.08), axis: out, sides: 36, rows: [[0, 0.3], [0.08, 0.305], [0.13, 0.29], [0.14, 0.25]] } } as const,
         { stuff: 'rubber', paint: 'frame', lathe: { at: o(0.03), axis: out, sides: 36, rows: [[0, 0.27], [0.05, 0.272], [0.085, 0.25], [0.09, 0.215], [0.06, 0.2]] } } as const,
-        { stuff: 'gel', paint: 'glass', worn: 0, lathe: { at: o(0.075), axis: out, sides: 30, rows: [[0, 0.215], [0.03, 0.19], [0.05, 0.12], [0.056, 0.001]] } } as const,
+        { stuff: 'gel', paint: 'glass', worn: 0, lathe: { at: o(0.075), axis: out, sides: 30, rows: [[0, 0.215], [0.03, 0.19], [0.05, 0.12], [0.056, 0]] } } as const,
         { stuff: 'hard', paint: 'glare', near: 1, sheet: { at: [o(0.128)[0] + 0.045 * k * 0.45, 0.35, o(0.128)[2] - 0.045], out, up: [-0.25, 1, 0.5], outline: oblong(0.018, 0.085, 0.012), thick: 0.006 } } as const,
       ]
     }),
@@ -121,7 +119,7 @@ export const dad = hat('dad', 1.362, 1.63, 0.15, {
 
 /** What a program shows when there is nothing yet: a cube. Somebody has cast it in concrete, and scratched its corners in with a nail. */
 export const cube = hat('cube', 0.89, 1, 0, {
-  cell: 0.05, reach: 0.85, paints: { grey: 0xb0aeab, mark: 0x4e4c50 },
+  cell: 0.05, reach: 0.85, paints: { grey: 0x9da1a9, mark: 0x4e4c50 },
   skins: [
     {
       stuff: 'stone', paint: 'grey', soft: 0.02, rough: ([x, y, z]) => 0.004 * Math.sin(x * 23 + y * 17) * Math.sin(z * 21),
@@ -153,18 +151,18 @@ export const wagon = hat('wagon', 1.045, 1.32, 0.25, {
     ...each(sides, (k) => ({ stuff: 'wood', paint: 'oak', up: [1, 0, 0], worn: 0.3, line: { path: straight([-0.79, 0.462, 0.375 * k], [0.79, 0.462, 0.375 * k]), r: 0.036, steps: 4, sides: 8 } } as const)),
     // The sheet, tied down.
     {
-      stuff: 'cloth', paint: 'sheet', worn: 0.024, lathe: { at: [0, 0, 0], axis: [1, 0, 0], sides: 26, arc: [-1.62, 1.62], rows: Array.from({ length: 17 }, (_, i) => [-0.8 + i * 0.1, 0.5] as const) },
+      stuff: 'cloth', paint: 'sheet', worn: 0.024, lathe: { at: [0, 0, 0], axis: [1, 0, 0], sides: 26, arc: [-tau / 4 - 1.62, 1.62 - tau / 4], rows: Array.from({ length: 17 }, (_, i) => [-0.8 + i * 0.1, 0.5] as const) },
       warp: ([x, y, z]: V3): V3 => { const a = Math.atan2(y, z) - tau / 4; return canvas(x * 0.99, -a) },
     },
     ...each(HOOPS, (x) => ({ stuff: 'cloth', paint: 'hoop', worn: 0.03, line: { path: (t: number): V3 => { const [, y, z] = canvas(x, (t - 0.5) * Math.PI); return [x, y + 0.006, z * 1.012] }, r: 0.02, steps: 24, sides: 6 } } as const)),
     // Its ends are drawn together with a cord, but for a hole.
     ...each(sides, (k) => ({
       stuff: 'cloth', paint: 'sheet', worn: 0.024, lathe: { at: [0.77 * k, 0.7, 0], axis: [k, 0, 0], sides: 72, every: 24, rows: [[0, 0.4], [0.035, 0.33], [0.06, 0.26], [0.055, 0.2], [0.02, 0.19]] },
-      warp: ([x, y, z]: V3): V3 => { const a = Math.atan2(z, y - 0.7), r = Math.hypot(z, y - 0.7), low = Math.cos(a) < -0.3 ? 0.62 : 1, rim = smooth((r - 0.2) / 0.2); return [x + k * 0.016 * Math.cos(a * 12) * (1 - rim), 0.7 + (y - 0.7) * (0.8 + (low - 0.8 + (Math.cos(a) > 0 ? -0.12 : 0)) * rim), z * (1 - 0.06 * rim)] },
+      warp: ([x, y, z]: V3): V3 => { const a = Math.atan2(z, y - 0.7), r = Math.hypot(z, y - 0.7), low = Math.cos(a) < -0.3 ? 0.62 : 1, rim = smooth((r - 0.2) / 0.2); return [x + k * 0.016 * Math.cos(a * 12) * (1 - rim), Math.max(0.475, 0.7 + (y - 0.7) * (0.8 + (low - 0.8 + (Math.cos(a) > 0 ? -0.12 : 0)) * rim)), z * (1 - 0.06 * rim)] },
     } as const)),
     ...each(sides, (k) => ({ stuff: 'dark', paint: 'dark', sheet: { at: [0.785 * k, 0.7, 0], out: [k, 0, 0], outline: disc(0.2, 20, 0.165), thick: 0.01 } } as const)),
     // The next one stands on a peg.
-    { stuff: 'wood', paint: 'oak', worn: 0.4, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 14, rows: [[1, 0.09], [1.03, 0.085], [1.045, 0.06], [1.045, 0.001]] } },
+    { stuff: 'wood', paint: 'oak', worn: 0.4, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 14, rows: [[1, 0.09], [1.03, 0.085], [1.045, 0.06], [1.045, 0]] } },
     // Four wheels: iron round wood.
     ...sides.flatMap((u) => sides.flatMap((k) => {
       const x = 0.51 * u, o = (z: number): V3 => [x, 0.225, z * k], bone = u > 0 ? 'front' as const : 'back' as const
@@ -172,7 +170,7 @@ export const wagon = hat('wagon', 1.045, 1.32, 0.25, {
         { stuff: 'iron', paint: 'iron', bone, worn: 0.35, lathe: { at: o(0.445), axis: [0, 0, 1], sides: 30, rows: [[-0.032, 0.195], [-0.032, 0.222], [0.032, 0.222], [0.032, 0.195]] } } as const,
         { stuff: 'wood', paint: 'red', bone, worn: 0.45, lathe: { at: o(0.445), axis: [0, 0, 1], sides: 30, rows: [[-0.028, 0.15], [-0.03, 0.198], [0.03, 0.198], [0.028, 0.15], [-0.028, 0.15]] } } as const,
         ...each(round(4), (a) => ({ stuff: 'wood', paint: 'red', bone, worn: 0.45, up: [Math.cos(a / 2), Math.sin(a / 2), 0], line: { path: straight([x - 0.17 * Math.cos(a / 2), 0.225 - 0.17 * Math.sin(a / 2), 0.445 * k], [x + 0.17 * Math.cos(a / 2), 0.225 + 0.17 * Math.sin(a / 2), 0.445 * k]), r: 0.02, steps: 2, sides: 6 } } as const)),
-        { stuff: 'wood', paint: 'oak', bone, worn: 0.3, lathe: { at: o(0.38), axis: [0, 0, k], sides: 14, rows: [[0, 0.05], [0.1, 0.05], [0.12, 0.035], [0.12, 0.001]] } } as const,
+        { stuff: 'wood', paint: 'oak', bone, worn: 0.3, lathe: { at: o(0.38), axis: [0, 0, k], sides: 14, rows: [[0, 0.05], [0.1, 0.05], [0.12, 0.035], [0.12, 0]] } } as const,
       ]
     })),
   ],
@@ -182,7 +180,7 @@ export const wagon = hat('wagon', 1.045, 1.32, 0.25, {
 export const ten = hat('ten', 1.42, 0.48, 0.5, {
   yaw: 0.43 - tau / 4, bends: [0.2, 1.42], reach: 1.45, paints: { ply: 0xe2b277, paper: 0xfff6dc, ink: 0x211a2c, pole: 0xc98b4a, rubber: 0x34303f, tape: RED },
   skins: [
-    { stuff: 'rubber', paint: 'rubber', worn: 0.12, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 28, rows: [[0, 0.001], [0, 0.2], [0.03, 0.215], [0.08, 0.205], [0.12, 0.14], [0.16, 0.075], [0.2, 0.066], [0.2, 0.05]] } },
+    { stuff: 'rubber', paint: 'rubber', worn: 0.12, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 28, rows: [[0, 0], [0, 0.2], [0.03, 0.215], [0.08, 0.205], [0.12, 0.14], [0.16, 0.075], [0.2, 0.066], [0.2, 0.05]] } },
     { stuff: 'wood', paint: 'pole', worn: 0.55, line: { path: straight([0, 0.12, 0], [0, 0.86, 0]), r: 0.044, steps: 4, sides: 12 } },
     { stuff: 'cloth', paint: 'tape', worn: 0.02, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 16, rows: [[0.66, 0.045], [0.66, 0.055], [0.79, 0.056], [0.79, 0.045]] } },
     { stuff: 'wood', paint: 'ply', up: [0, 0, 1], worn: 0.7, soft: 0.01, cell: 0.7, lumps: [{ at: [0, 1.09, 0], r: [0.036, 0.33, 0.345], box: 0.02 }] },
@@ -205,7 +203,7 @@ const HOLES = [onCut(1, 0.45, 0.24, 0.1), onCut(1, 0.74, 0.42, 0.085), onCut(1, 
 const knives = (x: number, z: number, r: number): number => Math.max(Math.abs(z) * Math.cos(HALF) - (x + 0.5) * Math.sin(HALF), Math.hypot(x + 0.5, z) - r)
 /** The same cheese as his: paste with real holes, and a rind of red wax that is thicker than one thinks. */
 export const wedge = hat('wedge', HIGH, 0.7, 0.55, {
-  cell: 0.045, reach: 1, paints: { paste: 0xffc62c, deep: 0xf2a21c, wax: 0xe8202c },
+  cell: 0.038, reach: 1, paints: { paste: 0xffc62c, deep: 0xf2a21c, wax: 0xe8202c },
   skins: [
     { stuff: 'cheese', paint: 'paste', soft: 0.02, carve: ([x, y, z]) => Math.max(knives(x, z, LONG - 0.06), ...HOLES.map(([a, b, c, r]) => r - Math.hypot(x - a, y - b, z - c))), lumps: [{ at: [0.1, HIGH / 2, 0], r: [0.66, HIGH / 2, 0.6], box: 0.025 }] },
     { stuff: 'rubber', paint: 'wax', worn: 0.05, soft: 0.02, cell: 0.9, carve: ([x, , z]) => Math.max(knives(x, z, LONG) - 0.006, LONG - 0.115 - Math.hypot(x + 0.5, z)), lumps: [{ at: [0.5, HIGH / 2, 0], r: [0.3, HIGH / 2, 0.6], box: 0.03 }] },

@@ -161,6 +161,8 @@ void main(){
   float px=max(length(fwidth(Q)),1e-5), fine=1.-smoothstep(.006,.03,px);
   vec4 f0=texelFetch(rig,ivec2(0,row_),0), f1=texelFetch(rig,ivec2(1,row_),0);
   vec4 nap=fleece(W*1.9,M), tuft=fleece(W*.43+f1.w*.137,M);
+  // A pattern lies on it as it was made; a limb was made nowhere, and has its own measures.
+  vec3 lies_=Q.y==0.?W:Q;
   vec3 paint=A;
   float aa=max(fwidth(marks_.x),1e-4);
   // A patch is cut out by hand.
@@ -402,7 +404,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
       cover=sat(1.15*rim_+.62*window_+hot*3.+.03);
       lit=mix(lit*.5+c*(shade*.55+glow*.25),(shade*1.15+glow*.55),sat(window_+hot*2.));
     }else cover=.3+.5*rim_+hot;
-    if(his>.5||film.y<.5){ if(cover<grainy()) discard; cover=1.; }
+    if(his>.5||film.y<.5){ if(smoothstep(.3,.62,cover)<.02+.96*grainy()) discard; cover=1.; }
     else { cover=floor(cover*4.+grainy())*.25; if(cover<=0.) discard; }
   }
   if(K==Soap&&his<.5){
