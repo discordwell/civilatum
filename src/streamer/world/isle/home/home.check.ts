@@ -97,7 +97,7 @@ if (what === 'cost') for (const [name, night, sits] of [['at night, everybody th
     sink.clear()
     begins()
     const from = performance.now()
-    for (const q of ours) if (s.cast[q.id] !== undefined) keep(q, s.cast[q.id], sink, s, shot)
+    for (const q of ours) if (s.cast[q.id] !== undefined) keep(q, s.cast[q.id], sink, s, shot, w)
     ms += performance.now() - from
     pictures++
     corners = Math.max(corners, sink.n / FLOATS)
