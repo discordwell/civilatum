@@ -270,10 +270,9 @@ export function bead(into: Heap, at: V3, r: V3, out: V3, sides: number, bone: nu
   into.net(first, sides, rows, false)
 }
 
-/** How open each corner lies: in a fold it is dark. `all` is every shape of the figure, as it stands when it is made. */
-export function* fold(mesh: { data: Float32Array }, all: readonly Shape[]): Generator<void> {
-  const d = mesh.data
-  for (let i = 0, n = 0; i < d.length; i += NUMBERS, n++) {
+/** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made. */
+export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[]): Generator<void> {
+  for (let i = from, n = 0; i < to; i += NUMBERS, n++) {
     if (n % 700 === 699) yield
     if (d[i + AT.open] !== 1) continue
     let open = 1

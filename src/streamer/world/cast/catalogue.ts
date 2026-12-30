@@ -1,9 +1,20 @@
-import { type Frame, type Sink } from './paint'
+import { stamp, type Frame, type Sink } from './paint'
+import { Sink as Buffer } from '../../deadwatch/ending/mesh'
 import * as C from './index'
 import { roadTrip, team, river, mirror } from './trip'
+import { granny } from '../isle/people'
+import type { Does } from '../isle/pose'
 
+const DOES: readonly Does[] = ['waits', 'rides', 'hops', 'flies', 'sits', 'runs', 'cross', 'there', 'leaves', 'walks']
+/** She who waits by the road (isle/people): `him` is where he stands whom she looks at, before her. */
+function passenger(s: Sink, f: Frame, p: Record<string, number>): void {
+  const one = new Buffer()
+  granny(one, { does: DOES[p.does ?? 0]!, t: p.now ?? 0, now: p.now ?? 0, wave: p.wave ?? 0, point: p.does === 1 && !p.wrong ? 0 : null, wrong: p.wrong ?? 0, danger: p.danger ?? 0, v: 6, lean: 0, high: p.high ?? 0, squash: 0, nth: 0, falls: 0,
+    asleep: p.asleep, far: 5, him: [p.x ?? 6, p.y ?? 2.4, p.z ?? 0] })
+  stamp(s, one, f)
+}
 const models = { ...C, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror }
+  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
 export type Pose = Record<string, number>
@@ -85,6 +96,8 @@ export const cast = [
     t => ({ kick: Math.max(0, Math.cos(2 * t)) ** 6 }), 0.783),
   item('Coast', 'hammer', 'No flamingos', [['hammer', 'Hammer', 0.35]], t => ({ hammer: 0.5 - 0.5 * Math.cos(t * 6) })),
   item('Coast', 'atSea', 'Wrong turn', [['sea', 'At sea', 1, 0, 1, 1], ['drive', 'Wake']], t => ({ drive: t })),
+  item('Island', 'passenger', 'Grandma wants a lift', [['does', 'Does', 0, 0, 9, 1], ['now', 'Time', 0, 0, 20], ['wave', 'Wave'], ['danger', 'Danger'], ['wrong', 'Wrong', 0, 0, 1, 1], ['high', 'High'], ['asleep', 'Sleep']],
+    t => ({ now: t }), 0.5),
   item('Island', 'knit', 'Passenger', [['knit', 'Knit'], ['backwards', 'Backwards', 1, 0, 1, 1], look],
     t => ({ knit: t * 2, look: Math.sin(t) * 0.5 }), -2.173),
   item('Island', 'ring', 'At the bus stop', [['ring', 'Ring', 1], ['wave', 'Wave'], look],

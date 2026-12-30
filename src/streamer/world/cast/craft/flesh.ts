@@ -2,7 +2,7 @@
 import { dot, FLOATS, hex, Sink, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF } from '../../types'
 import { AT, NUMBERS } from './clay'
-import { armOf, CORNERS, FIGURES, MARK, MOST_PAINTS, sculpt, STUFFS, type Figure, type Stuff } from './figure'
+import { armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type Stuff } from './figure'
 
 /** What each stuff is to the painter of plain triangles. */
 const PLAIN: Readonly<Record<Stuff, number>> = {
@@ -33,7 +33,7 @@ export function found(d: Float32Array, at: number, into?: Float32Array): Found |
       bones[b * 12 + a * 4 + 3] = t
     }
   })
-  const says = Array.from({ length: 3 + MOST_PAINTS }, (_, i): RGB => [d[at + i * FLOATS + 6]!, d[at + i * FLOATS + 7]!, d[at + i * FLOATS + 8]!])
+  const says = Array.from({ length: SAID + it.colours.length }, (_, i): RGB => [d[at + i * FLOATS + 6]!, d[at + i * FLOATS + 7]!, d[at + i * FLOATS + 8]!])
   return { it, also: v + MARK * (n + 1), bones, says }
 }
 export const lengthOf = (it: Figure): number => it.names.length * CORNERS * FLOATS
@@ -57,11 +57,11 @@ function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void
   out.room(ix.length)
   for (const i of ix) {
     const at = i * NUMBERS, q = i * 6, stuff = STUFFS[d[at + AT.stuff]!]!, code = d[at + AT.paints]!
-    const which = d[at + AT.marks + 2]! < 0 ? code >> 6 : d[at + AT.marks]! < 0 ? (code >> 3) & 7 : code & 7
+    const which = d[at + AT.marks + 2]! < 0 ? code >> 8 : d[at + AT.marks]! < 0 ? (code >> 4) & 15 : code & 15
     const n: V3 = [p[q + 3]!, p[q + 4]!, p[q + 5]!], l = Math.sqrt(dot(n, n)) || 1
     // A bead looks ahead.
     const pupil = stuff === 'eye' && d[at + AT.wrap + 2]! > 0.78
-    out.corner(p[q]!, p[q + 1]!, p[q + 2]!, n[0] / l, n[1] / l, n[2] / l, pupil || stuff === 'dark' ? INK : says[3 + which] ?? INK, PLAIN[stuff] + also)
+    out.corner(p[q]!, p[q + 1]!, p[q + 2]!, n[0] / l, n[1] / l, n[2] / l, pupil || stuff === 'dark' ? INK : says[SAID + which] ?? INK, PLAIN[stuff] + also)
   }
 }
 

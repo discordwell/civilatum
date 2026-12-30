@@ -20,14 +20,6 @@ export const chair = piece((s, f) => {
   for (const y of [0.066, 1.874]) line(s, sling, [0, y, -0.657], [0, y, 0.657], 0.076, honey)
 })
 
-export const ring = piece((s, f) => {
-  for (let i = 0; i < 24; i++) {
-    const a = i * tau / 24
-    const g = at(f, [0, 0, 0], a)
-    puff(s, at(g, [0.743, 0, 0]), [0.293, 0.248, 0.347], i % 6 < 3 ? white : red, 7, 1)
-  }
-})
-
 export const sign = piece((s, f) => {
   box(s, at(f, [0, 0.699, 0]), [0.074, 0.714, 0.067], oak)
   const front = at(f, [0.072, 0.944, 0], halfPi, 0, -0.116)

@@ -7,9 +7,9 @@ import { AIR, MOST_PLACES } from './light'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 
-/** A row of the picture of bones: what the face does (2), where its eyes are (2), its colours, and then three texels a bone. */
-export const EYES = 2, PAINTS = 4, BONES = PAINTS + MOST_PAINTS
-/** How many of them there are in a row: room for thirty-nine bones. */
+/** A row of the picture of bones: what the face does (2), where its eyes and its mouth are (3), its colours, and then three texels a bone. */
+export const EYES = 2, PAINTS = 5, BONES = PAINTS + MOST_PAINTS
+/** How many of them there are in a row: room for thirty-seven bones. */
 export const ROW = 128
 
 /** Where the numbers of a corner are read: slot, how many, the first of them. */
@@ -62,10 +62,10 @@ void main(){
   Q=point; M=normal.xyz; W=wrap_; marks_=lines; open_=normal.w; row_=row;
   K=int(made.x+.5);
   int code=int(made.y+.5);
-  vec4 pa=texelFetch(rig,ivec2(${PAINTS}+(code&7),row),0);
+  vec4 pa=texelFetch(rig,ivec2(${PAINTS}+(code&15),row),0);
   A=pa.rgb;
-  B=texelFetch(rig,ivec2(${PAINTS}+((code>>3)&7),row),0).rgb;
-  C=texelFetch(rig,ivec2(${PAINTS}+(code>>6),row),0).rgb;
+  B=texelFetch(rig,ivec2(${PAINTS}+((code>>4)&15),row),0).rgb;
+  C=texelFetch(rig,ivec2(${PAINTS}+(code>>8),row),0).rgb;
   also=texelFetch(rig,ivec2(${PAINTS},row),0).a;
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
   D=vec4(0.,0.,0.,1.);
@@ -159,7 +159,7 @@ void main(){
   paint=mix(paint,B,1.-smoothstep(-aa,aa,patch_));
   aa=max(fwidth(marks_.z),1e-4);
   paint=mix(paint,C,1.-smoothstep(-aa,aa,marks_.z));
-  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3, relief=0.;
+  float worn=marks_.w, open=open_, shine=0., tight=20., mirror_=0., napped=0., soft=.3;
   vec3 c=lin(paint);
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
@@ -179,7 +179,7 @@ void main(){
     vec3 g=nap.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.018*fine);
     vec4 e0=texelFetch(rig,ivec2(${EYES},row_),0), e1=texelFetch(rig,ivec2(${EYES + 1},row_),0);
-    if(e1.x>0.&&marks_.w>=0.){
+    if(e1.x>0.){
       float side=sign(Q.z), out_=e1.z;
       vec3 o=Q-vec3(e0.x,e0.y,e0.z*side), ahead=vec3(cos(out_),0.,sin(out_)*side), right_=vec3(ahead.z,0.,-ahead.x);
       if(dot(o,ahead)>-e1.x){
@@ -204,6 +204,7 @@ void main(){
     soft=.35; shine=.9; tight=60.; mirror_=.95;
     c*=.97+.05*tuft.r;
     float rub=sat(worn+.2*smoothstep(.6,.9,tuft.g)*worn);
+    shine*=sat(1.+worn); mirror_*=sat(1.+.5*min(worn,0.));
     c=mix(c,mix(vec3(bright(c)),vec3(1.,.8,.5),.35)*1.05+.07,rub*.72);
     glint=mix(1.-.35*smoothstep(.4,.8,tuft.b),.35,rub);
     float scratch=smoothstep(.72,.95,nap.r)*smoothstep(.5,.8,tuft.r)*fine;
@@ -225,13 +226,39 @@ void main(){
       float seen=1.-smoothstep(.25,.75,max(length(dx),length(dy)));
       vec3 up_=slope(hx*dx.x+hy*dx.y,hx*dy.x+hy*dy.y);
       n=normalize(n-up_*wide*.34*seen);
-      relief=seen;
       float deep=smoothstep(-.3,.75,h);
-      c*=mix(.86,mix(.36,1.12,deep),seen);
-      open*=mix(1.,.55+.45*deep,seen);
+      c*=mix(.9,mix(.46,1.12,deep),seen);
+      open*=mix(1.,.62+.38*deep,seen);
       // The thread is twisted out of thinner ones.
       float ply=sin((q.y*2.1+abs(fract(q.x)-.5)*5.2)*6.2831853);
       c*=1.+.09*ply*seen*fine;
+      vec4 e0=texelFetch(rig,ivec2(${EYES},row_),0), e1=texelFetch(rig,ivec2(${EYES + 1},row_),0), e2=texelFetch(rig,ivec2(${EYES + 2},row_),0);
+      if(e2.w!=0.&&Q.x>e2.x-.35&&abs(Q.y-e2.y)<.6){
+        float side=sign(Q.z), w=abs(e2.w);
+        // Rouge under her eyes, and a mouth: a pocket, and a thread sewn round it.
+        vec2 b=(vec2(abs(Q.z)-e0.z*1.12,Q.y-e0.y)+vec2(0.,e1.y))/(e1.x*vec2(1.,.7));
+        c=mix(c,c*vec3(1.05,.42,.45),.85*exp(-dot(b,b)*1.1));
+        vec2 m=vec2(Q.z,Q.y-e2.y)/w;
+        float gape=f0.z, smile=f0.w, bow_=smile*.42*(m.x*m.x-.5), half_=(.05+.62*gape)*sqrt(max(1.-m.x*m.x,0.));
+        float y=m.y-bow_+.18*gape, edge_=abs(y)-half_, on=1.-smoothstep(.96,1.02,abs(m.x));
+        float p_=max(px/w,.01);
+        c=mix(c,mix(vec3(.05,.008,.014),vec3(.62,.09,.1),smoothstep(-.1,-.5,y/max(half_,.1))*.8),on*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.02,.1,gape));
+        // Her teeth are one piece of felt.
+        c=mix(c,vec3(.9,.82,.68),on*step(abs(m.x),.62)*smoothstep(-p_,p_,y-half_*.35)*(1.-smoothstep(-p_,p_,edge_))*smoothstep(.15,.3,gape));
+        float lip=(1.-smoothstep(.06-p_,.06+p_,abs(edge_)))*on, dash=smoothstep(-.9,-.6,sin(m.x*17.));
+        c=mix(c,vec3(.33,.02,.035)*(.75+.5*dash),lip*mix(.55,1.,dash));
+      }
+    }else if(marks_.w!=0.){
+      // Hair of it, combed along its axis, or a ball that has been wound.
+      bool wound=marks_.w<0.;
+      float many=floor(marks_.w), wide=wound?-marks_.w:marks_.w-many;
+      float s=wound?W.y/wide+.35*sin(a*2.):a*many/6.2831853+.6*sin(W.y*5.+a*3.)*.5, l=wound?a*r/wide:W.y/wide;
+      vec2 g=wound?vec2(dFdx(W.y),dFdy(W.y))/wide:vec2(W.x*dFdx(W.z)-W.z*dFdx(W.x),W.x*dFdy(W.z)-W.z*dFdy(W.x))/(r*r)*many/6.2831853;
+      float u=fract(s)-.5, seen=1.-smoothstep(.3,.8,length(g));
+      n=normalize(n+slope(g.x,g.y)*u*2.*wide*.85*seen);
+      c*=mix(.9,.48+.62*(1.-4.*u*u),seen)*(1.+.14*sin((l*.9+u*1.3)*6.2831853)*seen*fine);
+      c*=.94+.12*fract(sin(floor(s)*12.9)*437.5);
+      open*=mix(1.,1.-1.6*u*u,seen);
     }else{
       float ply=sin(W.y*190.+a*2.);
       c*=.86+.16*ply*smoothstep(.012,.004,px);
@@ -256,10 +283,18 @@ void main(){
     vec3 bare=mix(vec3(bright(c)),c,.55)*1.5+.035;
     c=mix(c,bare*(1.-.3*cloth_*smoothstep(.02,.005,px)),thin*.8);
     napped*=1.-.6*thin;
-    // Two pieces of it are sewn together: the edge sinks in, and small stitches hold it.
-    float w=.02, pinch=exp(-sq(seam/w));
-    n=normalize(n+across_*sign(seam)*pinch*.75*smoothstep(.03,.006,px));
-    c*=1.-.5*exp(-sq(seam/(w*.55)))*(1.-.5*smoothstep(.006,.03,px));
+    // Two pieces of it are sewn together, a patch as well: the edges sink in, and stitches go across from one to the other.
+    if(abs(marks_.x)<abs(seam)){ seam=marks_.x; sx=dFdx(seam); sy=dFdy(seam); across_=slope(sx,sy); }
+    float w=K==Plush?.034:.02, pinch=exp(-sq(seam/w)), clear_=smoothstep(.03,.008,px);
+    if(pinch>.002){
+      n=normalize(n+across_*sign(seam)*pinch*.75*clear_);
+      c*=1.-.5*exp(-sq(seam/(w*.5)))*(1.-.5*smoothstep(.006,.03,px));
+      vec3 run=dFdy(Q)*sx-dFdx(Q)*sy, ax=abs(run);
+      float l=(ax.x>ax.y&&ax.x>ax.z?Q.x:ax.y>ax.z?Q.y:Q.z)/(w*2.9), u=fract(l)-.5, o=sq(u/.27)+sq((seam+.012*sin(floor(l)*7.))/(w*1.25));
+      float on=(1.-smoothstep(.75,1.05,o))*clear_*(K==Plush?1.:.7);
+      c=mix(c,mix(c*1.9+.05,vec3(.75,.55,.33),.35)*(.75+.35*(1.-o)),on);
+      n=normalize(n+across_*seam/w*.5*on);
+    }
   }else if(K==Wire){
     soft=0.; shine=1.3; tight=40.; mirror_=1.;
     c*=.9+.2*tuft.r;

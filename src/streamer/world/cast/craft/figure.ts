@@ -5,7 +5,7 @@
 //
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
-import { add, cross, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, cross, dot, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { bead, fold, Heap, limb, melt, Shape, sweep, turn, type Coat, type Lump, type Mesh } from './clay'
 
 /**
@@ -39,27 +39,39 @@ export interface Skin<B extends string = string, P extends string = string> {
   seam?: (p: V3) => number
   patch?: (p: V3) => number
   band?: (p: V3) => number
-  /** How worn it is there, 0 to 1. */
+  /** How worn it is there, 0 to 1; `hard` that is less than nothing does not shine. */
   worn?: Of<number>
   /** What its stitches run round: a point of the axis, upright. Left out: the middle of its first lump. */
   round?: V3
-  /** How wide a stitch of `knit` is where it is widest, in metres. */
+  /** And which way that axis goes, when not upright. */
+  up?: V3
+  /** How wide a stitch of `knit` is where it is widest, or a thread of `yarn`, in metres. */
   gauge?: number
+  /** `yarn` in lumps is combed along that axis; wound round it with this. */
+  wound?: boolean
   /** Its net is so many times as wide as the figure's. */
   cell?: number
+  /** Made by itself, in a space of its own where others would be in its way: only what was made on the same table lies in its shade. */
+  table?: string
   /** It is not always there: it throws no shade on the others. */
   aside?: boolean
   /** Only near by: `1` not in the coarsest, `2` only in the finest. */
   near?: 1 | 2
 }
 /** Where its eyes are, if they are painted on a skin of rubber: on both sides of `at`, `out` the way they look (radians round), `size` metres across. */
-export interface Face { at: V3; out: number; size: number; tall: number }
+export interface Face {
+  at: V3; out: number; size: number; tall: number
+  /** Its eyes are not painted on: they are there (beads, buttons), and only the rouge under them is. */
+  real?: boolean
+  /** A mouth sewn onto a knitted skin: its middle, and half its width. */
+  mouth?: { at: V3; wide: number }
+}
 
 export interface Plan<B extends string, P extends string> {
   id: string
   /** Where each joint is as it was made. The first bone is the one the figure stands on. */
   bones: Readonly<Record<B, V3>>
-  /** Colours as one mixes them: at most six. */
+  /** Colours as one mixes them: at most ten, and six for a figure of one bone. */
   paints: Readonly<Record<P, number>>
   skins: readonly Skin<NoInfer<B>, NoInfer<P>>[]
   face?: Face
@@ -78,11 +90,12 @@ export interface Figure<B extends string = string, P extends string = string> ex
 
 /** Every figure there is, by its number. */
 export const FIGURES: Figure[] = []
-export const MOST_PAINTS = 6
+export const MOST_PAINTS = 10
 
 export function figure<const B extends string, const P extends string>(plan: Plan<B, P>): Figure<B, P> {
   const names = Object.keys(plan.bones) as B[], colours = Object.keys(plan.paints) as P[]
-  if (colours.length > MOST_PAINTS) throw new Error(`${plan.id} has more than ${MOST_PAINTS} colours`)
+  const room = Math.min(MOST_PAINTS, names.length * CORNERS - SAID)
+  if (colours.length > room) throw new Error(`${plan.id} has more than ${room} colours`)
   const it: Figure<B, P> = { ...plan, n: FIGURES.length, names, colours, meshes: [] }
   FIGURES.push(it as unknown as Figure)
   return it
@@ -109,7 +122,7 @@ const COARSER = [3.4, 1.75, 1] as const
 /** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest. */
 export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
   if (it.meshes[level]) return it.meshes[level]!
-  const heap = new Heap(), shapes: Shape[] = []
+  const heap = new Heap(), shapes = new Map<string, Shape[]>(), made: { table: string; from: number; to: number }[] = []
   const boneOf = (name: string): number => {
     const n = it.names.indexOf(name)
     if (n < 0) throw new Error(`${it.id} has no bone ${name}`)
@@ -120,18 +133,21 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     const own = one.bone ?? it.names[0]!
     const shape = one.lumps && new Shape(one.lumps, one.soft ?? 0.1, (b) => boneOf(b ?? own), one.rough)
     // What is too small to be made still throws its shade.
-    if (shape && !one.aside && one.stuff !== 'yarn') shapes.push(shape)
+    const { table = '' } = one, from = heap.n
+    if (!shapes.has(table)) shapes.set(table, [])
+    if (shape && !one.aside && one.stuff !== 'yarn') shapes.get(table)!.push(shape)
     if (one.near && level < one.near) continue
     const paints = (typeof one.paint === 'string' ? [one.paint] : one.paint).map((p) => (p ? it.colours.indexOf(p) : 0))
-    const [cx, , cz] = one.round ?? one.lumps?.[0]?.at ?? [0, 0, 0]
-    const { worn = 0, gauge = 0.075 } = one
+    const middle = one.round ?? one.lumps?.[0]?.at ?? [0, 0, 0]
+    const { worn = 0, gauge = one.stuff === 'yarn' ? 0.05 : 0.075 } = one
+    const y = unit(one.up ?? [0, 1, 0]), x = unit(cross(y, Math.abs(y[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1])), z = cross(x, y)
     // As many stitches as go round it where it is widest.
-    const widest = one.limb ? Math.max(...[0, 0.3, 0.6, 1].map(one.limb.r)) : shape ? Math.max(...shape.room().map((p) => Math.max(Math.abs(p[0] - cx), Math.abs(p[2] - cz)))) : 1
-    const stitches = Math.max(8, Math.round((Math.PI * 2 * widest) / gauge)) + gauge
+    const widest = one.limb ? Math.max(...[0, 0.3, 0.6, 1].map(one.limb.r)) : shape ? Math.max(...shape.room().map((p) => Math.max(Math.abs(p[0] - middle[0]), Math.abs(p[2] - middle[2])))) : 1
+    const stitches = one.wound ? -gauge : Math.max(8, Math.round((Math.PI * 2 * widest) / gauge)) + gauge
     const coat: Coat = {
-      stuff: STUFFS.indexOf(one.stuff), paints: paints[0]! + 8 * (paints[1] ?? paints[0]!) + 64 * (paints[2] ?? paints[0]!),
-      wrap: (p) => [p[0] - cx, p[1], p[2] - cz],
-      marks: (p) => [one.patch?.(p) ?? 9, one.seam?.(p) ?? 9, one.band?.(p) ?? 9, one.stuff === 'knit' ? stitches : typeof worn === 'function' ? worn(p) : worn],
+      stuff: STUFFS.indexOf(one.stuff), paints: paints[0]! + 16 * (paints[1] ?? paints[0]!) + 256 * (paints[2] ?? paints[0]!),
+      wrap: (p) => (one.up ? [dot(sub(p, middle), x), dot(sub(p, middle), y), dot(sub(p, middle), z)] : [p[0] - middle[0], p[1], p[2] - middle[2]]),
+      marks: (p) => [one.patch?.(p) ?? 9, one.seam?.(p) ?? 9, one.band?.(p) ?? 9, one.stuff === 'knit' || (one.stuff === 'yarn' && shape) ? stitches : typeof worn === 'function' ? worn(p) : worn],
     }
     if (shape) yield* melt(heap, shape, it.cell * (one.cell ?? 1) * COARSER[level]!, coat)
     if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18][level]!, sides(18), coat)
@@ -141,10 +157,11 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     }
     if (one.lathe) turn(heap, one.lathe.at, one.lathe.axis, one.lathe.rows, sides(one.lathe.sides ?? 20), boneOf(own), coat)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
+    made.push({ table, from, to: heap.n })
     yield
   }
   const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: Uint32Array.from(heap.ix) }
-  yield* fold(mesh, shapes)
+  for (const { table, from, to } of made) yield* fold(mesh.data, from, to, shapes.get(table)!)
   return (it.meshes[level] = mesh)
 }
 
@@ -170,8 +187,8 @@ export interface Mien {
 
 /** The first corner of a figure says in its stuff which one it is; what is kept or falls through a hole adds 50 and 100 (draw/kept.ts). */
 export const MARK = 1000
-/** Corners a bone takes. */
-export const CORNERS = 9
+/** Corners a bone takes; and how many of them say what the face does, before the colours come. */
+export const CORNERS = 9, SAID = 3
 /** So long are the arms of the cross that stands for a bone: as long as the figure is large, so that whoever measures the corners knows how much room it takes. */
 export const armOf = (it: Figure): number => it.reach * 0.6
 
@@ -188,13 +205,13 @@ export function coloursOf(it: Figure, other?: Mien['paints']): readonly RGB[] {
 export function show<B extends string, P extends string>(s: Sink, it: Figure<B, P>, bones: Partial<Readonly<Record<B, Frame>>>, mien: Mien = {}): void {
   const own = it as unknown as Figure, k = armOf(own), all = coloursOf(own, mien.paints)
   const [left, up] = mien.gaze ?? [0, 0]
-  // Nine corners have nine colours to say it with.
+  // Every corner has a colour to say it with.
   const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, 0], ...all]
   s.room(it.names.length * CORNERS)
   const root = bones[it.names[0]!]!.o
   it.names.forEach((name, i) => {
     const f = bones[name], at = f?.o ?? root
-    const c = (j: number): RGB => (i ? none : says[j] ?? none)
+    const c = (j: number): RGB => says[i * CORNERS + j] ?? none
     const put = (axis: V3 | undefined, j: number): void => {
       const [x, y, z] = axis ? mul(axis, k) : none
       s.corner(at[0] + x, at[1] + y, at[2] + z, 0, 1, 0, c(j), i || j ? 0 : -MARK * (it.n + 1))
