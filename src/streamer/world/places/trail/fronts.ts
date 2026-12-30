@@ -60,9 +60,19 @@ function boards(s: Sink, f: Frame, y0: number, y1: number, z0: number, z1: numbe
   }
 }
 
+/** The light of a room: a lamp hangs in it, and down in the corners it is dark. */
+function lamp(s: Sink, f: Frame, y: number, z: number, w: number, h: number, x = 0.215): void {
+  const [n, m] = [4, 5]
+  const put = (i: number, j: number): void => {
+    const [a, b] = [(i / n) * 2 - 1, (j / m) * 2 - 1], k = Math.max(0, 1 - Math.hypot(a - 0.2, (b - 0.45) * 1.1) * 0.62), p = atIn(f, [x, y + b * h, z + a * w])
+    s.corner(p[0], p[1], p[2], f.x[0], f.x[1], f.x[2], [0.2 + lamplit[0] * k * k, 0.07 + lamplit[1] * k * k * 0.9, 0.05 + lamplit[2] * k * k * k], STUFF.glow)
+  }
+  s.room(n * m * 6)
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) put(i + a, j + b)
+}
 /** A window with a lamp behind it, half a curtain, and a sill. */
 function pane(s: Sink, f: Frame, y: number, z: number, w: number, h: number, trim: RGB, curtain: RGB, n = 0): void {
-  slab(s, f, [0.2, y, z], [0.03, h, w], lamplit, STUFF.glow, 0.001)
+  lamp(s, f, y, z, w, h)
   // The curtain hangs in folds.
   for (let i = 0; i < 5; i++) slab(s, f, [0.25 + (i % 2) * 0.03, y + h * 0.32, z - w + (i + 0.5) * w * 0.19], [0.03, h * 0.66, w * 0.11], tinted(curtain, i % 2 ? 0.85 : 1.05), STUFF.cloth, 0.03)
   // Somebody stands behind it.
@@ -80,10 +90,10 @@ function thing(s: Sink, f: Frame, name: string): void {
   stamp(s, one, f)
 }
 /** What a crate says on its other side, for whoever looks behind it; and two battens that hold it together. */
-function back(s: Sink, f: Frame, high: number, text: string, under: string): void {
-  for (const side of sides) slab(s, f, [-0.32, high * 0.46, side * 2.9], [0.12, high * 0.46, 0.2], raw, WOOD)
-  for (const y of [high * 0.16, high * 0.8]) slab(s, f, [-0.32, y, 0], [0.1, 0.18, 2.7], tinted(raw, 0.9), WOOD)
-  const g = at(f, [-0.23, high * 0.5, 0], -Math.PI / 2)
+function back(s: Sink, f: Frame, high: number, text: string, under: string, y = high * 0.5): void {
+  for (const side of sides) slab(s, f, [-0.32, high * 0.46, side * 2.9], [0.12, high * 0.46, 0.2], raw)
+  for (const y of [high * 0.16, high * 0.8]) slab(s, f, [-0.32, y, 0], [0.1, 0.18, 2.7], tinted(raw, 0.9))
+  const g = at(f, [-0.23, y, 0], -Math.PI / 2)
   // It was set up the wrong way round.
   words(s, at(g, [0, 0.4, 0], 0, 0, Math.PI), text, { high: 1.15, colour: ink, wide: 5.2 })
   words(s, at(g, [0, 1.7, 0], 0, 0, Math.PI), under, { high: 0.5, colour: ink, wide: 5 })
@@ -125,7 +135,7 @@ function hotel(s: Sink, f: Frame = WORLD): void {
   thing(s, at(f, [0.42, low + 0.06, 1.25], 0.6), 'nut')
   puff(s, at(f, [0.42, low + 0.52, 1.25]), [0.2, 0.17, 0.2], hex(0x5aa552), 8, STUFF.leaves)
   words(s, faceOf(f, [0.235, 0.55, 0]), 'rooms with view', { high: 0.42, colour: canvas, wide: 5 })
-  back(s, f, 7, 'PEACHES', 'THIS SIDE UP')
+  back(s, f, 9, 'PEACHES', 'THIS SIDE UP', 6.3)
 }
 
 function bank(s: Sink, f: Frame = WORLD): void {
@@ -186,7 +196,7 @@ function saloon(s: Sink, f: Frame = WORLD): void {
   cutout(s, at(f, [0, 7.7, 0]), arc(1), { thick: 0.36, front: wall, back: raw, edge: raw, bevel: 0.05 })
   tube(s, along(arc(1).map(([a, b]) => atIn(f, [0.06, 7.7 + b, -a])), () => 0.21, f.x), { c: trim, segs: 8 })
   slab(s, f, [0.14, 7.7, 0], [0.36, 0.15, 4.14], trim)
-  words(s, faceOf(f, [0.24, 8.45, 0]), 'SALOON', { high: 0.95, colour: red, wide: 5 })
+  words(s, faceOf(f, [0.24, 8.45, 0]), 'SALOON', { high: 1, colour: hex(0x5a1d22), wide: 5.2 })
   // Bulbs round the name, as in a big town. Two are out.
   for (let i = 1; i < 14; i++) { const [a, b] = arc(0.86, 14)[i]!; puff(s, at(f, [0.24, 7.7 + b, -a]), [0.09, 0.09, 0.09], i === 4 || i === 11 ? hex(0x8a7a6a) : [2.1, 1.5, 0.75], 7, i === 4 || i === 11 ? STUFF.gloss : STUFF.glow) }
   // A striped roof of cloth on four posts. It hangs through between them, and its edge is cut in rounds.
@@ -207,8 +217,9 @@ function saloon(s: Sink, f: Frame = WORLD): void {
     beam(s, f, [2.35, 4.6, z], [2.35, 5.25, z + (z > 0 ? -0.55 : 0.55)], 0.06, trim)
   }
   // Two little doors that swing, over the light of the room.
-  slab(s, f, [0.2, 2.35, 0], [0.03, 2.05, 1.3], [1.15, 0.6, 0.2], STUFF.glow, 0.001)
-  slab(s, f, [0.22, 0.95, 0], [0.03, 0.65, 1.3], dark, PAINTED, 0.001)
+  lamp(s, f, 2.35, 0, 1.3, 2.05)
+  // Somebody at the bar, and a bottle.
+  lathe(s, at(f, [0.23, 0.35, 0.45]), [[0, 0.24], [0.9, 0.24], [1.08, 0.15], [1.22, 0.25], [1.5, 0.21], [1.56, 0.4], [1.6, 0.2], [1.85, 0.16]], dark, 9)
   for (const side of sides) {
     slab(s, f, [0.3, 2.35, side * 1.4], [0.16, 2.1, 0.13], trim)
     const wing = at(side < 0 ? flip(f) : f, [0.36, 2.05, 1.26], 0.35)
@@ -238,11 +249,11 @@ export const HOUSES = Object.fromEntries(Object.entries(DRAWS).map(([id, [draw, 
 /** The walk before a house, and a step down to the street: it lies there whether the house stands or not. */
 export const WALK = { out: 2.6, high: 0.3 } as const
 export function walk(s: Sink, f: Frame, wide = 4, seed = 1): void {
-  const n = 11
+  const n = 12
   for (let i = 0; i < n; i++) {
     const k = seed * 9 + i, long = WALK.out / 2 + (dice(k) - 0.5) * 0.12
     const g = at(f, [WALK.out / 2 + 0.2 + (dice(k + 2) - 0.5) * 0.06, WALK.high / 2 - 0.1 - dice(k + 3) * 0.02, -wide + (i + 0.5) * (wide * 2 / n)], (dice(k + 4) - 0.5) * 0.015)
-    block(s, g, [long, WALK.high / 2 + 0.1, wide / n - 0.018], tinted(mix3(honey, bare, 0.45), 0.84 + dice(k + 5) * 0.26), 0.04, WOOD)
+    block(s, g, [long, WALK.high / 2 + 0.1, wide / n - 0.018], tinted(mix3(honey, bare, 0.45), 0.84 + dice(k + 5) * 0.26), 0.05, PAINTED)
     for (const side of sides) lathe(s, at(g, [side * (long - 0.18), WALK.high / 2 + 0.1, 0]), [[0, 0.05], [0.02, 0.045]], rust, 6, STUFF.metal, 'top')
   }
 }

@@ -9,6 +9,7 @@ import { STUFF } from '../../types'
 import { at, tinted } from './bake'
 import { HILL, prairie } from './ground'
 import { BRIDGE, low } from './low'
+import { gustAt } from './wind'
 import { barrel, daisy, gangway, gangwaySolid, haystack, plainDaisy } from './river'
 
 // What only stands there: tall grass, daisies, the footbridge, the board into the river, rocks, signs. And the wind.
@@ -140,12 +141,6 @@ export function* scenery(site: Site): Generator<void, void, void> {
 
   // Every nine seconds a gust from the west: a front 12 m/s fast.
   site.air({ id: 'gust', at: [-238, 12, 112], half: [96, 14, 70], blow: (t, seed, p) => gustAt(t, seed, p[0]) })
-}
-
-/** The wind at x: it comes from the west, and one sees it come. */
-export function gustAt(t: number, seed: number, x: number): V3 {
-  const late = (((t + (seed % 9) - (x + 334) / 12) % 9) + 9) % 9
-  return late < 0.8 ? [7 * Math.sin((late / 0.8) * Math.PI), 0, 0] : [0, 0, 0]
 }
 
 function plank(site: Site, a: V3, b: V3, wide: number): void {

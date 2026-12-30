@@ -6,13 +6,18 @@ import { STUFF, type Site } from '../../types'
 import { arrives } from './arrive'
 import { at } from './bake'
 import { bankDoor } from './bank'
+import { dress } from './dress'
+import { windWheel } from './fan'
 import { WALK, walk } from './fronts'
 import { down, GATE, type Along } from './ground'
 import { hotelFront } from './hotel'
+import { fairyLights } from './lights'
+import { lints } from './lint'
 import { townRises } from './rise'
 import { store } from './store'
 import { canvas, gate, gateSolid, porch, porchSolid, red, river, shed, SHED, shedSolid, wheat } from './town'
 import { townEye } from './townEye'
+import { washing } from './washing'
 
 // Where the town stands: one street, and everything in it looks at it.
 
@@ -69,6 +74,12 @@ export function* town(site: Site): Generator<void, void, void> {
   bankDoor(site, houses.bank)
   for (const [i, id] of (['undertaker', 'saloon'] as const).entries()) still((s) => walk(s, houses[id], 4, i + 1), (s) => box(s, at(houses[id], [WALK.out / 2 + 0.2, 0, 0]), [WALK.out / 2, WALK.high, 4], canvas))
   yield
+  fairyLights(site, { ...houses, hats: h, pianos: p })
+  washing(site, 4.5, -10.4)
+  windWheel(site, -214.6, 106.4, 0.25)
+  lints(site)
+  yield
+  yield* dress(site)
   store(site, { hats: h, pianos: p, porch: porchF }, along)
 
   townEye(site, PLAN.porch[0])
