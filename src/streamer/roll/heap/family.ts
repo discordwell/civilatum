@@ -3,16 +3,16 @@ import { STUFF } from '../../world/types'
 import { courseOf } from '../course'
 import { ease } from '../math'
 import { stand } from '../model'
-import { dogHead, driver, stationWagon, suitcase } from '../props/family'
+import { stationWagon, steers, suitcase } from '../props/family'
 import { Distant, lathe } from '../props/kit'
 import { at } from '../toys'
 import type { Course } from '../types'
 import { lying, profile, slab, type Part } from './draw'
 import { fit, model, put, toy } from './fit'
-import { grandma, sees } from './folk'
+import { dog, grandma, sees } from './folk'
 
 const bags: Float32Array[] = []
-let paws: Float32Array, face: Float32Array
+let steering: Float32Array
 /** Where Grandma sits: along the way, over it, across it, and how far she has turned to us. */
 export const ROOF = { x: 208.15, up: 5.15, z: 0.91, yaw: -0.69 }
 
@@ -85,8 +85,8 @@ export const family: Part = {
     dog: { draw(m, _f, t, _l, s) {
       const f = stand(courseOf(s), 210.32, 0.76, t.z)
       const look = 1 - ease((s.x - 207) / 6)
-      toy(m, paws ??= model(driver), f)
-      toy(m, face ??= model(dogHead), at(f, [0.1, 1.4, 0], -0.47 - 2.03 * look, 0.32 * look))
+      toy(m, steering ??= model(steers), f)
+      dog(m, f, look, sees(s, 2))
     } },
   },
 }

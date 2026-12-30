@@ -1,6 +1,7 @@
 import { atIn, dot, sub, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { blink, breath, regard, squashed, type Live } from '../../world/cast/craft/alive'
 import { knitted } from '../../world/cast/figures/granny'
+import { pup } from '../../world/cast/figures/pup'
 import { referee } from '../../world/cast/jury'
 import { ox as plush } from '../../world/cast/ox'
 import { sized } from '../../world/cast/paint'
@@ -20,6 +21,16 @@ export function sees(s: State, seed: number): Live {
 
 export function ox(m: Sink, f: Frame, chew: number, live: Live, toss = 0): void {
   plush(m, f, { chew, toss, live })
+}
+
+/** At the wheel, both paws on it. `back`: how far round he looks at who comes over his seats. */
+export function dog(m: Sink, f: Frame, back: number, live: Live): void {
+  const body = at(f, [0, 0.05, 0])
+  const fore = (k: number) => ({ f: at(f, [0.24, 0.65, 0.3 * k], -0.14 * k, 0, 0.05), long: 0.83 })
+  pup(m, {
+    body, head: at(f, [0.1, 1.4, 0], -0.47 - 1.3 * back, 0.2 * back), fore: [fore(1), fore(-1)], feet: [[0.133, 0.076, 0.259], [0.133, 0.076, -0.259]],
+    tail: at(body, [-0.485, 0.411, 0.219], -0.74 + 0.4 * Math.sin(live.now * 9), 0, -0.641), talk: 0.3 + 0.12 * Math.sin(live.now * 11), live,
+  })
 }
 
 /** One of the jury in his seat, a little smaller than on the island. `up`: how far his paddle is. */
