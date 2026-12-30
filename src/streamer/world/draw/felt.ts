@@ -1,5 +1,5 @@
 import { AIR } from './light'
-import { COMMON } from './surface'
+import { COMMON } from './shade'
 import { names } from './sculpt'
 import { vary } from './fit'
 
@@ -10,6 +10,24 @@ ${names}
 #define PORT in
 ${vary}
 uniform sampler2D yarn;
+uniform float ghost, his; // how much of him one sees through what hides him; 0: he himself
+// These shades were mixed as they stand on a screen. Until every one of them is light, the light comes here as it looks.
+vec3 sunny,dusky,above_,foot_;
+vec4 round_;
+vec3 painted(vec3 c,vec3 n,float sun){return dis(painted(lin(c),n,sun,round_,.35)*film.x);}
+void develop(vec3 n){
+  round_=about(P,n);
+  sunny=dis(min(glow*film.x,1.)); dusky=dis(min(shade*film.x*1.6,1.)); above_=dis(min(top*film.x,1.)); foot_=dis(min(low*film.x,1.));
+}
+#undef glow
+#undef shade
+#undef top
+#undef low
+#define glow sunny
+#define shade dusky
+#define top above_
+#define low foot_
+
 out vec4 color;
 vec3 safe(vec3 n){return n/max(.000001,length(n));}
 float sq(float x){return x*x;}
@@ -110,6 +128,7 @@ void main(){
   vec3 n=safe(N),d=safe(D),V=safe(eye-P),R=reflect(-V,n);
   float e=sat(dot(n,V)),l=dot(n,key),h=sat(dot(n,safe(V+key)));
   float sun=sunbeam(P,n);
+  develop(n);
   float scale_=length(fwidth(Q));
   float fine=1.-smoothstep(.003,.012,scale_);
   vec4 nap=fleece(Q*2.65,d);
@@ -208,7 +227,7 @@ void main(){
   }
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,lit,h);
   if(K==Wax||K==Cheese||K==Crumb) lit=dairy(n,R,h,sun,nap,tufts);
-  lit=beamed(lit,c,P,n)+lamplight(c,P,n);
+  lit+=dis(min(lamplight(lin(c),P,n)*film.x,1.));
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);
 #elif AS_CARD
@@ -224,5 +243,13 @@ void main(){
     lit+=glow*(.08+.49*sat(-dot(V,key))+.17*edge);
     alpha=fluff*(.32+.68*edge);
   }
-  color=vec4(hazy(lit,length(P-eye),-V,P.y)*alpha,alpha);
+  lit=lin(lit)/film.x;
+  float here=ghost>0.?ghost:1.-SOLID;
+#if AS_OLD
+  here=his;
+#else
+  if(his<.5) { lit=hazy(lit,length(P-eye),-V,P.y); here=1.; }
+#endif
+  // The picture knows him by its fourth number. A fibre covers it as far as it is there.
+  color=fluff>0.?vec4(packed(lit)*alpha,alpha):vec4(packed(lit),here);
 }`

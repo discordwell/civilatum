@@ -2,14 +2,11 @@
 // What moves far from him has one of its own to lie in, as wide as the other.
 import { add, dot, FLOATS, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Weather } from '../types'
-import { fromSun, planes, type View } from './eye'
+import { fromSun, planes, SHARP, WIDE, type View } from './eye'
 import type { GL } from './gpu'
 import { TINY, type Kit } from './kit'
 import type { Counted } from './still'
 
-/** Metres to each side of its middle, metres towards the sun and away, and points across. */
-const SHARP = { half: 21, deep: 90, texels: 2048 }
-const WIDE = { half: 128, deep: 280, texels: 2048 }
 /** How far before the eye the wide one lies, and how far that may move before it is drawn again. */
 const AHEAD = 88, AGAIN = 10
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]

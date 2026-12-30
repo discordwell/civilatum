@@ -7,11 +7,12 @@ import { spray } from '../ride/spray'
 import { write } from '../signs/hand'
 import { drawUnasked } from '../unasked'
 import type { Shot, State, Style, V3, World } from '../types'
+import { begins, keep } from './kept'
 
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 type Draws = (sink: Sink, s: State, shot: Shot) => void
-/** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, paper edge and all. */
+/** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, the line round him and all. */
 export function himself(sink: Sink, w: World, s: State, shot: Shot, style?: Style): void {
   const frames: HeroFrames = {}
   const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)
@@ -21,9 +22,10 @@ export function himself(sink: Sink, w: World, s: State, shot: Shot, style?: Styl
 /** Writes all that moves into the sink, and says at which corner he begins. `more` and `him` are a game's own (Game.draw, Game.hero). */
 export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws, style?: Style): number {
   sink.clear()
+  begins()
   for (const a of w.actors) {
     const me = s.cast[a.id]
-    if (me !== undefined && far(a.at, shot.at) < (a.seen ?? a.wakes ?? 120) + 60) a.draw(me, sink, s, shot)
+    if (me !== undefined && far(a.at, shot.at) < (a.seen ?? a.wakes ?? 120) + 60) keep(a, me, sink, s, shot)
   }
   more?.(sink, s, shot)
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)

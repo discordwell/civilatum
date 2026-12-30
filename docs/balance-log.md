@@ -94,6 +94,47 @@ all is reported, a fix takes seconds, and features pass on the way up. By hand t
 Who does little: with nobody at the desk three Claudes build 290 of the 10,000 points a day on what the stream earns, and the channel falls from 52,000 to 19,000 fans in three days (`streamer-hold.ts`). Two minutes a day at the desk from day 4 on: day 14.4; one minute: 16.1. Claude at the lever, a prompt a day for the others, T now and then and the tests: 12.0.
 
 Who gets stuck: only somebody who says nothing, answers nobody, shows no face and reads no mail (`gunOnly`, `lazyMute`). Silence takes 5,000 to 9,000 fans a day from him, he earns about $4,000 and builds 80 points a day. One key ends it: whoever never talks and presses a key at each question publishes on day 9.4, and whoever does not even that, but plays, makes faces and reads his mail, on 12.4.
+## 2026-12-30, the way up a fourth time: the beetle takes nobody's act away
+
+- **What** (`world/places/heap/beetle.ts`, `way/over.ts`, `way/tyres.ts`): on his way up he keeps 2.6 m to the outer side of the road (1.7), stops before the planks and before the canvases, and
+  once nobody is on there kicks his ball over the whole hole, 2.3 s in the air; it had hopped from plank to plank beside whoever was on them. He has a body, and whoever runs into him from below
+  pushes the ball with him on top. Tyres bounce off the ball and off him. His hat is earned with 60 m of pushing (90): where the road is gone nobody can push.
+- **Why**: a check of it: the ball coming down beside him threw hands that did everything right off the planks 9 times in 24 (1.0: 10), and off the canvases 6 times. 17 of 60 climbs had him inside the beetle for more than half
+  a second, and 12 of 170 tyres hit him out of the ball.
+- **Expect**: with him ahead nobody falls more often than without him.
+- **Measured** (falls off an edge; `way.check.ts` with 24 seeds, the slow ones that look away with 96):
+
+  | | before | now |
+  |---|---|---|
+  | hands that do everything right, the beetle 4 to 17 m ahead: thrown off the planks, the canvases | 9 and 6 of 24 (1.0: 10 and 6) | 0 and 0 of 24, in both games |
+  | climbs with him inside the beetle for more than half a second (average, slow) | 17 and 7 of 60 | 0 and 0 |
+  | tyres that hit him out of the ball or the beetle | 12 of 170 | 0 of 189 |
+  | average hands, foot to ring | 48 s, 0.4; 1.0: 51 s, 0.5 | the same |
+  | slow hands | 84 s, 4.7; 1.0: 103 s, 6.8 | 80 s, 4.4; 1.0: 104 s, 7.0 |
+  | slow hands that look away | 148 s, 11.7; 4 of 96 not in 4 minutes | 145 s, 11.2; 5 of 96; 1.0: 160 s, 12.5, 7 of 96 |
+- **What happened**:
+
+## 2026-12-30, the way up a third time: tyres, canvases and the ramp want an answer too
+
+- **What** (`world/places/heap/way/`): a tyre rolls for where he is until it is 14 m off, and leans on him for 0.7 s as it goes by (`T.keeps`, `T.presses` in `tyres.ts`), and more of them come on the side of the mountain and push him outward. The four canvases hang crooked, 11 degrees to one side and then to the other: each throws him over to that
+  side (`kick` 4.6), the other key brings him back a little past upright and no farther, and whoever comes down more than 0.9 over is thrown off. On the ramp the wind pushes twice as hard (0.52 -> 1), for 0.85 s, from one side
+  and then from the other. The storm sneezes a little softer (4.5 -> 4.2, 2.6 -> 2.4). The beetle's ball leaves him where he was wherever the road is gone.
+  Whoever comes off the ramp right before the ring is thrown back too: 1 climb in 40 had gone two minutes round the mountain from there.
+- **Why**: a check of it: with paws off the keys 24 of 24 got through each of these three, on the canvases even head down. And in 15 of 160 climbs the ball took back an act he had done.
+- **Expect**: nobody gets through any act without a key. Whoever answers has a save on every canvas and hardly ever falls there; it was the wheel's own balance that had thrown slow hands off them before, by answering too much.
+- **Measured** (`way.check.ts`, 24 seeds, foot to ring; falls off an edge):
+
+  | | the beta | 1.0 |
+  |---|---|---|
+  | average hands | 48 s (45 to 59), 0.4 | 51 s (42 to 60), 0.5 |
+  | slow hands | 84 s (61 to 112), 4.7: plate 0.9, planks 0.6, tyres 0.3, gusts 0.2, canvases 0, storm 1.9, ramp 0.8 | 103 s (71 to 148), 6.8: plate 1.3, tyres 0.6, storm 2.0, ramp 1.5 |
+  | slow hands that look away | 151 s, 11.5; 2 of them not in 4 minutes | 171 s, 13.0; 4 not |
+  | paws off right after a touch of the keys | 0 of 24 through each act | 0 of 24 |
+  | W alone (4 minutes) | never; 37: plate 3.0, planks 3.0, tyres 1.8, gusts 3.1, canvases 14, storm 12 | never |
+  | rolled flat by the ball and then thrown off as well (80 climbs each) | 0 of 37 | 0 of 49 |
+
+- **What happened**:
+
 ## 2026-12-29, the way up again: the storm sneezes, the plate throws, and 1.0 is harder than the beta
 
 - **What** (`world/places/heap/way/`): the storm's ice holds a tenth of what a dry road does (0.35), and 0.95 s after it has begun to swell it sneezes him aside at 5.4 m/s, in 1.0 no harder than in the beta; it swells

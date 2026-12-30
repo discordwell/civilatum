@@ -44,7 +44,7 @@ export function skin(gl: GL) {
   let drawn = 0
   let yarn: WebGLTexture | null = null
 
-  function draw(p: Pass, f: Figure, level: number, cost: Counted) {
+  function draw(p: Pass, f: Figure, level: number, cost: Counted, ghost = 0) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
@@ -53,10 +53,11 @@ export function skin(gl: GL) {
     cost.triangles += n / 3
     cost.calls++
     const { fibres } = model
-    if (fibres && counts[f.kind] > 1) {
+    if (fibres && counts[f.kind] > 1 && !ghost) {
       gl.uniform1i(p.at('down'), f.kind === 'ears' ? -4 : counts[f.kind])
       gl.enable(gl.BLEND)
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+      // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
+      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
       gl.depthMask(false)
       gl.bindVertexArray(fibres.vao)
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, fibres.count)
@@ -111,7 +112,7 @@ export function skin(gl: GL) {
       for (let i = 0; i < drawn; i++) draw(dark, figures[i]!, 0, cost)
     },
     show(p: Pass, begin: (p: Pass) => void, his: boolean, view: View, height: number,
-      cost: Counted & { level: number }) {
+      cost: Counted & { level: number }, ghost = 0, behind = 0) {
       let begun = false
       for (let i = 0; i < drawn; i++) {
         const f = figures[i]!
@@ -120,6 +121,9 @@ export function skin(gl: GL) {
           begin(p)
           bindTexture(gl, 8, yarn)
           gl.uniform1i(p.at('yarn'), 8)
+          gl.uniform1f(p.at('ghost'), ghost)
+          gl.uniform1f(p.at('behind'), ghost ? behind : 0)
+          gl.uniform1f(p.at('his'), his ? 1 : 0)
         }
         begun = true
         const a = f.frames
@@ -139,7 +143,7 @@ export function skin(gl: GL) {
           }
         }
         const close = counts[f.kind] === 1 ? 550 : 390
-        draw(p, f, px < 92 || cost.level >= 2 ? 0 : px > close && cost.level < 2 ? 2 : 1, cost)
+        draw(p, f, px < 92 || cost.level >= 2 ? 0 : px > close && cost.level < 2 ? 2 : 1, cost, ghost)
       }
     },
     dispose() {

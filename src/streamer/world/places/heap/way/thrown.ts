@@ -2,7 +2,7 @@ import { add, mix3, mul } from '../../../../deadwatch/ending/mesh'
 import { LATER, roll, say } from '../../../ride'
 import { newWheel } from '../../../ride/state'
 import { DT, clamp } from '../../../ride/tuning'
-import { about, between, leaning, spun, times, toQuat } from '../../../ride/turns'
+import { about, between, leaning, spun, times, toQuat, wheelFrame } from '../../../ride/turns'
 import type { State, V3, Wheel } from '../../../types'
 import { ACTS } from './acts'
 
@@ -48,8 +48,10 @@ export function along(arcs: readonly Arc[], t: number): V3 {
 export function begin(s: State, act: number, catcher: number, soft: V3, gives: number, seat: V3, yaw: number, out: V3): Off {
   const r = s.ride as Wheel
   const f = s.fall
-  const him: V3 = f ? f.him.at : add(r.at, [0, 1, 0], 2 * r.radius + T.middle)
-  const thing: V3 = f ? f.thing.at : add(r.at, [0, 1, 0], r.radius)
+  // Where he is as he goes, however far over he hangs.
+  const wheel = wheelFrame(s, r)
+  const him: V3 = f ? f.him.at : add(wheel.o, wheel.y, r.radius + T.middle)
+  const thing: V3 = f ? f.thing.at : wheel.o
   const ahead: V3 = [Math.cos(r.yaw), 0, -Math.sin(r.yaw)]
   const hangs = add(add(him, out, 0.9), [0, 1, 0], f ? 0 : 0.7)
   const down = hangs[1] - soft[1]

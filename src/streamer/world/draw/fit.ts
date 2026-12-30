@@ -1,3 +1,4 @@
+import { NEAR } from './eye'
 import { AIR } from './light'
 import { names } from './sculpt'
 
@@ -13,6 +14,7 @@ export const FIT = `
 ${AIR}
 ${names}
 uniform int down;
+uniform float behind; // drawn as if he stood so many metres nearer: for what one sees of him through things
 uniform mat4 vp, pose[40];
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
@@ -219,4 +221,5 @@ void main(){
     N=mix(N,delta*width*2.15,blend*.89);
   }
   gl_Position=vp*vec4(P,1.);
+  if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 }`

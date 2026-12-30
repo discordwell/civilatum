@@ -14,6 +14,7 @@ import { onTrack } from '../../places/heap/ball'
 import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
 import { newWheel } from '../../ride/state'
+import { clamp } from '../../ride/tuning'
 import { HALT } from '../../isle/eyes'
 import { bringAll, brought, justThere } from '../../isle/lift'
 import { begins, ending, type End } from './end'
@@ -165,13 +166,30 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     s.act = { kind: 'cheer', tick: s.tick }
     say(s, 'won', 5, s.ride.at)
   }
+  if (r.flag) rests(r, s, w)
   after(r.odd, s, w)
 }
 
+/** Under the flag he stands and cheers, whatever is still held down: the wind had blown him off the ramp in the middle of it. */
+const FLAGGED = 'flag'
+function rests(r: Rules, s: State, w: World): void {
+  const [on, me] = [s.tick - r.flag < STANDS, s.ride]
+  if (s.held === FLAGGED && (!on || s.fall)) s.held = null
+  if (!on || s.fall || me.kind !== 'wheel' || (s.held && s.held !== FLAGGED)) return
+  const here = locate(me.at)
+  if (!here) return
+  s.held = FLAGGED
+  const [x, y, z] = beside(here.d + me.v / 60, here.aside + (clamp(here.aside, -0.7, 0.7) - here.aside) * 0.1)
+  const ground = w.solid.under(x, y + 1.5, z)?.y ?? y
+  me.turn += me.v / 60 / me.radius
+  Object.assign(me, { at: [x, me.at[1] + (ground - me.at[1]) * 0.25, z], v: me.v * 0.92, side: 0, vy: 0, air: 0, lean: me.lean * 0.88, leanV: 0, crouch: me.crouch * 0.8, wait: null, danger: 0, trouble: 0 })
+}
+
 /** The beta's goal: a little flag at the end of the ramp, before the tape that is not open yet. */
-export const FLAG: V3 = beside(288.6, 1.75)
+export const FLAG_AT = 288.6
+export const FLAG: V3 = beside(FLAG_AT, 1.75)
 /** It blows out to his right, over nothing: on the other side of its pole is what stands on the paper. */
-export const BLOWS = yawOf(onTrack(ROUTE, 288.6).go) - Math.PI / 2 + 0.3
+export const BLOWS = yawOf(onTrack(ROUTE, FLAG_AT).go) - Math.PI / 2 + 0.3
 const near = (s: State, p: V3): boolean => Math.abs(s.ride.at[1] - p[1]) < 5 && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 3
 
 export function key(r: Rules, k: string, s: State, w: World): void {
