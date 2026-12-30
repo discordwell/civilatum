@@ -69,18 +69,22 @@ ${oval(48, -142, 19, 14, '#0b0a12')}${oval(42, -147, 7, 3.4, '#c9d3e2')}
 <path d="M-44-250Q-31-274-8-283" stroke="#fffde2" stroke-width="9" stroke-linecap="round" fill="none" opacity=".8"/>
 <g transform="translate(42 -248) rotate(8) scale(.92 1)"><circle r="25" fill="#e32015" stroke="#fff6e4" stroke-width="3.500"/><path d="M4-17L-11 3H-2L-6 17 11-4H2L9-17Z" fill="#fffaf0"/></g></g></svg>`
 
-// ---- where: what lies behind him in the first picture, as far out of focus as it is there. 1920 by 1080, and of an upright one the middle
+// ---- where: what lies behind him in the first picture, as far out of focus as it is there. 1080 high; x 960 is the middle of any window, however wide
 
-const tree = (x: number, y: number, r: number, gold = false): string => oval(x, y + r * 0.55, r * 1.05, r * 0.75, '#4c8a26') + oval(x + r * 0.1, y - r * 0.15, r * 0.95, r * 0.85, gold ? '#dcae2a' : '#93b531')
-const place = `<svg class="place" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice"><defs>
-${down('sky', [0, '#3b86c4'], [0.5, '#8dc0e4'], [0.78, '#dbe6dd'], [1, '#e9e3b8'])}
-${down('road', [0, '#6c6873'], [0.35, '#474659'], [1, '#2a2b42'])}${down('bank', [0, '#b9cf45'], [0.4, '#74a02a'], [1, '#33570f'])}
-<filter id="far" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="16"/></filter><filter id="near" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="5"/></filter></defs>
-<path d="M0 0H1920V760H0Z" fill="url(#sky)"/>
-<g filter="url(#far)"><g fill="#eef0ee" opacity=".9">${oval(120, 190, 260, 150, '#dfe4ea')}${oval(330, 320, 170, 90, '#dfe4ea')}${oval(900, 470, 230, 130, '#f1efe9')}${oval(740, 560, 200, 90, '#e6e8ea')}${oval(1090, 580, 160, 70, '#f1efe9')}${oval(1450, 130, 420, 40, '#a9cde8')}</g>
-<path d="M0 690Q500 660 960 700T1920 640V800H0Z" fill="#b9bd46"/>${tree(420, 520, 190, true)}${tree(610, 640, 80)}${tree(1290, 640, 80, true)}${tree(1480, 590, 110, true)}${tree(1740, 520, 150)}${tree(1890, 610, 90, true)}</g>
-<path d="M0 730Q420 716 800 738L1090 736 1500 1080H0Z" fill="url(#road)"/>
-<g filter="url(#near)"><path d="M-20 716Q300 704 700 738 420 770 180 830T-20 890Z" fill="url(#bank)"/><path d="M1084 736Q1400 690 1940 600V1100H1500Q1330 960 1160 850 1090 800 1084 736Z" fill="url(#bank)"/></g></svg>`
+const tree = (x: number, y: number, r: number, gold = false): string => `<path d="M${x - r * 0.12} ${y + r}h${r * 0.24}v${r * 0.8}h${-r * 0.24}z" fill="#c4561f"/>` + oval(x + r * 0.16, y + r * 0.56, r * 0.86, r * 0.66, '#3c8c2c') + oval(x - r * 0.08, y - r * 0.2, r * 0.82, r * 0.76, gold ? '#dda625' : '#97b42c')
+const cloud = (list: readonly (readonly [x: number, y: number, a: number, b: number])[], light: string, dark: string): string => list.map(([x, y, a, b]) => oval(x + 8, y + b * 0.28, a, b * 0.9, dark) + oval(x, y, a * 0.94, b * 0.86, light)).join('')
+const place = `<svg class="place" viewBox="-340 0 2600 1080" preserveAspectRatio="xMidYMax slice"><defs>
+${down('sky', [0, '#3a86cb'], [0.45, '#86bce6'], [0.85, '#cfe4ea'], [1, '#ece9c4'])}
+${down('road', [0, '#827c86'], [0.13, '#6a6673'], [0.17, '#34364f'], [1, '#22243a'])}${down('bank', [0, '#a5c93a'], [0.45, '#6d9d2b'], [1, '#3a6415'])}
+<filter id="far" x="-.2" y="-.2" width="1.4" height="1.4"><feGaussianBlur stdDeviation="14"/></filter><filter id="near" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<path d="M-340 0H2260V660H-340Z" fill="url(#sky)"/>
+<g filter="url(#far)">${oval(1240, 150, 420, 60, '#a5cbea', 'transform="rotate(-9 1240 150)"')}${oval(1900, 120, 500, 80, '#b4d3ec', 'transform="rotate(-6 1900 120)"')}
+${cloud([[190, 90, 210, 130], [330, 210, 130, 80], [-160, 120, 240, 150]], '#d9dfea', '#b9c2d6')}${cloud([[850, 260, 120, 90], [740, 340, 130, 70], [930, 350, 110, 60], [800, 430, 190, 50]], '#f3f2ee', '#d3dbe4')}
+<path d="M-340 560Q300 520 900 575T2260 500V700H-340Z" fill="#c3c651"/><path d="M60 466h290v150h-290z" fill="#d98d52"/>
+${tree(556, 400, 118, true)}${tree(1120, 520, 46)}${tree(1474, 420, 62, true)}${tree(1660, 440, 108)}${tree(1800, 480, 60, true)}${tree(2020, 420, 120)}${tree(-120, 420, 130)}</g>
+<path d="M-340 700L700 632H1080L2260 780V1080H-340Z" fill="url(#road)"/>
+<g filter="url(#near)"><path d="M1090 850L1500 800 2300 770V1100H1500L1330 980Z" fill="#746e79"/><path d="M1290 780L1820 1100H1560L1180 830Z" fill="#2c2e47"/>
+<path d="M-360 660Q200 600 780 632 560 680 360 742T-360 880Z" fill="url(#bank)"/><path d="M1066 634Q1450 600 2300 520V760Q1600 830 1330 826 1150 780 1066 634Z" fill="url(#bank)"/></g></svg>`
 
 const file = fileURLToPath(new URL('../cheese.html', import.meta.url))
 const page = readFileSync(file, 'utf8')
