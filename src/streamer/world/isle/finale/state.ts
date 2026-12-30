@@ -60,12 +60,17 @@ export interface Finale {
   /** Since when Space is down. */
   hold: number
   on: string | null
+  /** Since when it points at that; and he has moved it by himself. */
+  since: number
+  moved: boolean
   /** Since when a small window stands before the large one: "mouse" is still in use. */
   asked: number
   /** What it says. */
   says: string
   /** Since when the window is folding up. */
   shut: number
+  /** So far from the mountain the colours have run by now, and whoever lives there has said something. */
+  ran: number
   /** Over the island: where the middle of its back is, the way it goes and how fast, and how fast it goes up. */
   fly: { at: V3; yaw: number; v: number; vy: number }
   /** What it has in its hand there: the box it draws or carries, from where it was drawn, and how far its middle is from the tip. */
@@ -86,7 +91,7 @@ export interface Finale {
 }
 export const begins = (): Finale => ({
   phase: null, tick: 0, open: 0, near: [0, 0, 0], cut: null, down: [0, 0, 0], swats: 0, swat: null, waves: [], stuck: 0, ups: 0, slid: 0, thrown: 0, way: null, rode: 0, tug: 0, hats: [], kept: 0,
-  aim: [0, 0], aimV: [0, 0], press: -999, held: false, hold: 0, on: null, asked: 0, says: '', shut: 0, fly: { at: [0, 0, 0], yaw: 0, v: 0, vy: 0 }, has: null, set: [], n: 0, fed: -999, own: false, calls: 0, off: false, done: 0, clicks: 0,
+  aim: [0, 0], aimV: [0, 0], press: -999, held: false, hold: 0, on: null, since: 0, moved: false, asked: 0, says: '', shut: 0, ran: 0, fly: { at: [0, 0, 0], yaw: 0, v: 0, vy: 0 }, has: null, set: [], n: 0, fed: -999, own: false, calls: 0, off: false, done: 0, clicks: 0,
 })
 export const finaleOf = (s: State): Finale | undefined => s.cast[FINALE] as Finale | undefined
 /** On to the next of it. */

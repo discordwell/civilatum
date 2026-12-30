@@ -25,8 +25,8 @@ const nth = <T>(list: readonly T[], i: number): T => list[Math.min(i, list.lengt
 /** Past these points it flies, once it is out: x, metres over whatever is there, z. The first time round over the ring road, after that close about the mountain. */
 const FAR: readonly V3[] = [[96, 60, 26], [146, 30, 72], [128, 13, 128], [36, 12, 168], [-66, 11, 154], [-140, 13, 92], [-158, 26, 4], [-116, 52, -76], [-44, 60, -96]]
 const NEAR: readonly V3[] = [[108, 56, -34], [96, 40, -104], [22, 38, -146], [-66, 40, -124], [-104, 52, -58], [-52, 60, -88]]
-/** There it hangs in the end: before the window, a little to the right of its middle, and points into it. */
-export const HANGS = { u: 12, v: -3, w: 21, yaw: -Math.PI / 2 + 0.42, pitch: 0.2 } as const
+/** There it hangs in the end: before the window, where nothing is written on the glass, and points into it. */
+export const HANGS = { u: -36, v: -9, w: 22, yaw: -Math.PI / 2 + 0.42, pitch: 0.2 } as const
 export const hangs = (): Deck => ({ at: at(HANGS.u, HANGS.v, HANGS.w), yaw: HANGS.yaw, pitch: HANGS.pitch, roll: 0, size: SIZE, press: 0 })
 
 const paths = new WeakMap<World, [V3[], V3[]]>()
@@ -113,6 +113,7 @@ export function boards(me: Finale, s: State): void {
   me.way = { from: s.ride.at, to: s.ride.at, long: 0.5 }
   me.waves = []
   me.rode = 0
+  me.moved = false
   to(me, s, 'rodeo')
   say(s, 'tk', 2, s.ride.at)
 }
@@ -142,6 +143,7 @@ export function stepRodeo(me: Finale, c: Cursor, s: State, w: World): void {
   if (t < begins) return
   const pull = thrownBy(left), rolls = left < OVER.from + 0.2 && left > OVER.to - 0.3
   me.tug = pull
+  me.moved ||= s.input.lean !== 0
   me.rode = t - begins
   if (JERKS.some((j) => Math.round(j.from * 60) === Math.round(left * 60))) say(s, 'swerves', 2, d.at, 1)
   if (Math.round(OVER.from * 60) === Math.round(left * 60) && long > OVER.from) say(s, 'rolls', 3, d.at, 1)
@@ -162,6 +164,7 @@ export function stepRodeo(me: Finale, c: Cursor, s: State, w: World): void {
   if (left > 0) return
   Object.assign(r, { danger: 0, trouble: 0 })
   me.tug = 0
+  me.moved = false
   to(me, s, 'gives')
   say(s, 'givesUp', 3, d.at, 1)
 }

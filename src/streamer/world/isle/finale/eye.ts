@@ -10,7 +10,7 @@ import { OPENS } from './climb'
 import { at, HOME, LEDGE, LIFT, SILL } from './plan'
 import { HANGS } from './rodeo'
 import { finaleOf, type Finale } from './state'
-import { beats } from './turn'
+import { beats, FOLD } from './turn'
 
 // From where one sees it. On the window from the front, as the climb is seen: so he, what is written there and the island behind the glass are in one picture. On the arrow from
 // behind it. And while he finds out that it is his nothing in the picture moves but he and the arrow.
@@ -48,21 +48,26 @@ function wish(me: Finale, s: State): Wish | null {
       // Behind it and to its right, as he is behind his wheel on the ground.
       const [c, n] = [Math.cos(d.yaw), Math.sin(d.yaw)], to = (a: number, r: number, y: number): V3 => [him[0] + c * a + n * r, him[1] + y, him[2] - n * a + c * r]
       const k = deckFrame(d).y
-      return { at: to(-15, 5.5, 6.4), aim: to(7, 0.5, 1.2), wide: 1.05, soon: 5, along: 1, up: [k[0] * 0.16, 1, k[2] * 0.16] }
+      return { at: to(-12, 4.4, 5.6), aim: to(7, 0.4, 1.3), wide: 1.05, soon: 5, along: 1, up: [k[0] * 0.16, 1, k[2] * 0.16] }
     }
     case 'thrown': {
       const u = smooth(t / (me.way?.long ?? 1))
       return { at: add(him, [lerp(-9, 2.5, u), lerp(5, 6.5, u), -17]), aim: add(him, [lerp(2, 5, u), -0.4, 0]), wide: 0.98, soon: 5, along: 1 }
     }
     case 'gives': {
-      const b = beats(me), k = smooth((t - b.you) / 1.2)
-      return { at: at(HANGS.u - 1.5 - 1.4 * k, HANGS.v + 9.5 - 1.6 * k, HANGS.w + 17.5 - 4.5 * k), aim: at(HANGS.u - 4 - 2.4 * k, HANGS.v + 1.5 + 0.5 * k, HANGS.w - 1.5), wide: 0.92, soon: t < b.you ? 3.4 : 2.6, along: 0 }
+      const b = beats(me), [u, v] = me.aim
+      // He looks at you: then one is there, as high as his eyes are, and there is nothing else to see.
+      if (t > b.you - 0.12) return { at: at(u + 1.2, v + 3.1, HANGS.w + 8.2), aim: at(u - 0.9, v + 2.5, HANGS.w), wide: 0.8, soon: 7, along: 0 }
+      return { at: at(HANGS.u + 1.5, HANGS.v + 8.4, HANGS.w + 17), aim: at(HANGS.u - 3.4, HANGS.v + 1.7, HANGS.w - 1), wide: 0.9, soon: t < 1.2 ? 3.4 : 5, along: 0 }
     }
     case 'his': {
       const [u, v] = me.aim
       return { at: at(clamp(u, -36, 40) * 0.92, v + 10, HANGS.w + 25), aim: at(clamp(u, -40, 44) * 0.96 - 2, clamp(v, -24, 24) - 0.5, 4), wide: 1, soon: 2.8, along: 0 }
     }
     case 'folds':
+      // First one sees the window go.
+      if (t < FOLD.stays) return { at: at(me.aim[0] * 0.7, me.aim[1] + 13, HANGS.w + 38), aim: at(me.aim[0] * 0.6, -7, 0), wide: 1.12, soon: 3.6, along: 0 }
+    // falls through
     case 'flies':
     case 'hops': {
       if (!d) return null
@@ -91,9 +96,11 @@ export function finaleEye(s: State, own: Eye, shape: number): Eye | null {
   if (!c || s.tick < c.tick || s.tick - c.tick > 60) cams.set(s, (c = { tick: s.tick, phase: me.phase!, at: me.own ? own.at : to.at, aim: me.own ? own.aim : to.aim, up, wide: me.own ? own.wide : wide, him }))
   for (let left = s.tick - c.tick; left > 0; left--) {
     const k = 1 - Math.exp(-to.soon / 60), by: V3 = to.along ? mix3([0, 0, 0], sub(him, c.him), 1 / left) : [0, 0, 0]
+    // Where it wanted to be when he was there.
     c.him = to.along ? add(c.him, by) : him
-    c.at = mix3(add(c.at, by), to.at, k)
-    c.aim = mix3(add(c.aim, by), to.aim, Math.min(1, k * 1.25))
+    const back = sub(c.him, him)
+    c.at = mix3(add(c.at, by), add(to.at, back), k)
+    c.aim = mix3(add(c.aim, by), add(to.aim, back), Math.min(1, k * 1.25))
     c.up = mix3(c.up, up, k)
     c.wide = lerp(c.wide, wide, k)
   }

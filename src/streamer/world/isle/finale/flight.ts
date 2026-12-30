@@ -44,8 +44,10 @@ export function pointed(w: World, d: Deck): V3 {
 /** The button on the top is what it points at now; for whoever is on his way to it. */
 export const atButton = (me: Finale, d: Deck): boolean => !me.own && flat(tipOf(d), TOP) < NEAR
 
-export function begins(me: Finale): void {
+export function begins(me: Finale, s: State): void {
   const { at, yaw } = east()
+  // The Space with which he has pressed Cancel is none of its business any more.
+  Object.assign(me, { on: null, held: s.input.jump, hold: -999, press: -999, moved: false })
   me.fly = { at, yaw, v: 0, vy: 0 }
 }
 /** How it lies on the air now: into the bend, nose down when it gets going, and when it clicks all the way. */
@@ -54,9 +56,9 @@ function lies(me: Finale, s: State, w: World): Deck {
   const in_ = t < DIP.down ? smooth(t / DIP.down) : Math.max(0, 1 - smooth((t - DIP.down) / (DIP.up - DIP.down)))
   const d: Deck = { at, yaw, pitch: clamp(vy * 0.012, -0.22, 0.22) - 0.05 * (v / GOES.most) + 0.012 * Math.sin(s.tick / 40), roll: r.lean * 0.75, size: SIZE, press: 0 }
   if (!in_) return d
-  // Its tip strikes the ground, however high that is under it; the rest of it follows.
-  const deep = Math.min(26, at[1] - pointed(w, d)[1] - 1)
-  return { ...d, at: [at[0], at[1] - deep * 0.55 * in_, at[2]], pitch: d.pitch - Math.asin(clamp((deep * 0.45) / 8.4, 0, 0.8)) * in_, press: in_ * 0.4 }
+  // All of it goes down until its tip strikes the ground, and up again; from high up it only makes as if. (Tipped over its point it stood on its head, and he was behind it.)
+  const deep = clamp(at[1] - pointed(w, d)[1] - 4.5, 0, 11)
+  return { ...d, at: [at[0], at[1] - deep * in_, at[2]], pitch: d.pitch - 0.3 * in_, press: in_ * 0.4 }
 }
 
 export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
@@ -79,7 +81,9 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const rim = w.map.half - 26, on: V3 = [Math.cos(f.yaw) * f.v, 0, -Math.sin(f.yaw) * f.v]
   const x = clamp(f.at[0] + on[0] / 60, -rim, rim), z = clamp(f.at[2] + on[2] / 60, -rim, rim)
   const high = lerp(HIGH.low, HIGH.fast, smooth((Math.abs(f.v) - 12) / 34)), least = me.has?.is === 'carries' ? HIGH.holds : 0
-  const y = groundOf(w, { ...lies(me, s, w), at: f.at }, f.v) + Math.max(high, least), up = clamp((y - f.at[1]) * (y > f.at[1] ? 3.2 : 1.5), -26, 40)
+  // On the way to the button it stays over that: one looks down at it.
+  const over_top = me.own ? 0 : (TOP[1] + 15) * smooth((190 - flat(f.at, TOP)) / 60)
+  const y = Math.max(over_top, groundOf(w, { ...lies(me, s, w), at: f.at }, f.v) + Math.max(high, least)), up = clamp((y - f.at[1]) * (y > f.at[1] ? 3.2 : 1.5), -26, 40)
   f.vy += (up - f.vy) * 0.1
   f.at = [x, f.at[1] + f.vy / 60, z]
   const d = lies(me, s, w)

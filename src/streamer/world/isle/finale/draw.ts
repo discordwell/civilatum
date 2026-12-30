@@ -1,4 +1,5 @@
 import { add, atIn, box, clamp, hex, lerp, mul, smooth, Sink, stamp, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { kept } from '../../draw/kept'
 import { hatOf } from '../../hero/hats'
 import { INK } from '../../signs'
 import { STUFF, type State, type World } from '../../types'
@@ -12,6 +13,7 @@ import { F, HOME, KNOBS, LEDGE, LIFT, LOOK, SILL } from './plan'
 import { finaleOf, type Finale } from './state'
 import { FOLDER } from './toys'
 import { folded, STRIKES } from './turn'
+import { crest } from './wave'
 
 // The last window, what one rolls on of it, and what goes on there. The arrow is drawn where it always is (isle/cursor/draw.ts), and the light is the game's (light.ts).
 
@@ -126,21 +128,25 @@ function hat(id: string): Sink {
   }
   return p
 }
-/** Where he has been in the last seconds: beside the state, as an eye is. */
+/** Where he has been in the last seconds: beside the state, as an eye is. Once a tick (index.ts). */
 const trails = new WeakMap<State, { tick: number; at: V3 }[]>()
-function kite(me: Finale, sink: Sink, s: State): void {
-  const line = trails.get(s) ?? []
-  const p = s.ride.at
-  if (line.at(-1)?.tick !== s.tick) line.push({ tick: s.tick, at: [p[0], p[1] + 3.6, p[2]] })
-  if (line.length > 90) line.shift()
+export function trailing(me: Finale, s: State): void {
+  if (!me.hats.length) return void trails.delete(s)
+  const line = trails.get(s) ?? [], p = s.ride.at
+  line.push({ tick: s.tick, at: [p[0], p[1] + 3.4, p[2]] })
+  if (line.length > 150) line.shift()
   trails.set(s, line)
-  if (!me.hats.length || !['rodeo', 'thrown', 'gives'].includes(me.phase ?? '')) return
+}
+function kite(me: Finale, sink: Sink, s: State): void {
+  const line = trails.get(s)
+  if (!me.hats.length || !line) return
   // One behind the other, a string of them, each later than the one before it.
-  me.hats.forEach((id, i) => {
-    const late = 5 + i * 3.2, q = [...line].reverse().find((k) => k.tick <= s.tick - late) ?? line[0]!
+  // They are his, and in colour whatever the island is.
+  kept(sink, () => me.hats.forEach((id, i) => {
+    const late = 4 + i * 3.4, q = [...line].reverse().find((k) => k.tick <= s.tick - late) ?? line[0]!
     const t = s.tick / 60, o: V3 = [q.at[0] + Math.sin(t * 7 + i) * 0.4, q.at[1] + 0.5 + Math.sin(t * 9 + i * 1.7) * 0.5, q.at[2] + Math.cos(t * 6 + i) * 0.4]
     stamp(sink, hat(id), turned(o, t * 5 + i, Math.sin(t * 6 + i) * 0.5, 0.4 * Math.sin(t * 8 + i * 2)), 1)
-  })
+  }))
 }
 
 // ---- over the island
@@ -172,6 +178,7 @@ export function drawFinale(me: Finale, sink: Sink, s: State, w: World): void {
   if (me.open) pane(me, sink, s)
   if (me.phase) kite(me, sink, s)
   if (me.own) folder(sink, me, s)
+  if (me.shut) crest(sink, s, w)
   const d = cursorOf(s)?.hand?.deck
   if (me.phase === 'flies' && d && me.has?.is !== 'carries') target(sink, me, s, d, (x, z) => Math.max(0, w.solid.under(x, d.at[1], z)?.y ?? 0))
 }

@@ -8,6 +8,7 @@ import { click } from '../cursor/rings'
 import { flat, type Cursor } from '../cursor/state'
 import { atButton, DIP, hopsOff, pointed } from './flight'
 import type { Finale } from './state'
+import { points } from './turn'
 
 // What he does with the pointer once it is his. A tap of Space clicks: the ground heaves, and whoever stands there answers. Held, it draws a box from there to where he goes; let
 // go, and all that is in it goes with him. The next tap sets it down, wherever that is, in the sea too; or lets it fall into the folder out there, and it is gone for a while.
@@ -26,7 +27,7 @@ export const FOLDER = { at: [-262, 0, 262] as V3, yaw: Math.PI / 4, near: 17, ba
 export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck): void {
   const { jump } = s.input, down = jump && !me.held, up = !jump && me.held, at = pointed(w, d), has = me.has
   me.held = jump
-  me.on = atButton(me, d) ? 'button' : null
+  points(me, s, atButton(me, d) ? 'button' : null)
   if (has?.is === 'carries') {
     carries(me, c, s, w, at)
     if (down) puts(me, c, s, w)

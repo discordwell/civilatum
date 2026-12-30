@@ -88,6 +88,8 @@ export interface Hour {
   light: Partial<Weather>
   /** How much of a place's own colours is left in it, 0 to 1: at noon all of it. A place that is `timeless` keeps its own light whatever the hour. */
   own: number
+  /** So much of it holds even where the hour is always the same one, 0 to 1. By isle/finale: behind its window everything is grey. */
+  over?: number
   /** How much of a night it is, 0 to 1: so much of State.night comes from the hour. */
   night: number
   /** What the film makes of it, over what the style says: how strong the sun is, how much light the film gets, how golden the foot of the sky is, how much dust hangs in the air. */

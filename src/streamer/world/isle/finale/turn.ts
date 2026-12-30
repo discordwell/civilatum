@@ -84,6 +84,12 @@ export function under([u, v]: readonly [number, number]): string | null {
   return KNOBS.find((k) => k.name === 'x' && Math.hypot(x - k.u, y - k.v) < k.a + 1.4)?.name ?? null
 }
 
+/** That is what it points at now. */
+export function points(me: Finale, s: State, on: string | null): void {
+  if (on !== me.on) me.since = s.tick
+  me.on = on
+}
+
 /** He rolls on it, whichever way the keys say; and that way it goes. */
 export function rolls(s: State, i: Pick<Input, 'drive' | 'lean'>, v: number, d: Deck, front: number): void {
   const r = s.ride as Wheel, [drive, lean] = [i.drive ?? 0, i.lean ?? 0]
@@ -100,7 +106,8 @@ export function stepHis(me: Finale, c: Cursor, s: State, w: World): void {
   me.aim = [clamp(me.aim[0] + me.aimV[0] / 60, -EDGE.u, EDGE.u), clamp(me.aim[1] + me.aimV[1] / 60, EDGE.low, EDGE.high)]
   const on = under(me.aim)
   if (on !== me.on && on && !asks) say(s, 'tick', 1, s.ride.at, 1)
-  me.on = asks ? null : on
+  points(me, s, asks ? null : on)
+  me.moved ||= !!(lean || drive)
   // It goes in as far as the glass, and comes back.
   const t = secs(s, me.press), in_ = t < STRIKES ? smooth(t / STRIKES) : 1 - smooth((t - STRIKES) / (BACK - STRIKES))
   const d = lies(me.aim, s, -0.16 * in_)
@@ -129,21 +136,21 @@ export function stepHis(me: Finale, c: Cursor, s: State, w: World): void {
   to(me, s, 'folds')
 }
 
-/** Seconds: the button goes down, and the window folds; it turns round, to where the sun comes up. */
-export const FOLD = { waits: 0.35, long: 0.4, turns: 1.4 }
+/** Seconds: the button goes down, and the window folds; a moment he looks at where it was; then it turns round with him, to where the sun comes up. */
+export const FOLD = { waits: 0.35, long: 0.45, stays: 1.05, turns: 1.5 }
 /** How much of the window is there, 1 to 0. */
 export const folded = (me: Finale, s: State): number => (me.shut ? 1 - clamp((secs(s, me.shut) - FOLD.waits) / FOLD.long) ** 2 : 1)
 
 /** True when the island is his. */
 export function stepFolds(me: Finale, c: Cursor, s: State): boolean {
-  const t = secs(s, me.tick), r = s.ride as Wheel, k = smooth((t - 0.3) / FOLD.turns), from = lies(me.aim, s), end = east()
+  const t = secs(s, me.tick), r = s.ride as Wheel, k = smooth((t - FOLD.stays) / FOLD.turns), from = lies(me.aim, s), end = east()
   const out = t < BACK - STRIKES ? 1 - smooth(t / (BACK - STRIKES)) : 0
   const d: Deck = { ...from, at: add(mix3(from.at, end.at, k), [0, 0, 1], 9.5 * out), yaw: wrap(from.yaw + wrap(end.yaw - from.yaw) * k), pitch: lerp(from.pitch - 0.16 * out, end.pitch, k) }
   c.hand!.deck = d
   rides(s, d, turn(r.yaw, d.yaw, 5), 0)
   me.near = uvw(r.at)
   if (Math.round(FOLD.waits * 60) === s.tick - me.tick) say(s, 'lastFolds', 4, at(0, 0, 0), 1)
-  return t > FOLD.turns + 0.3
+  return t > FOLD.stays + FOLD.turns
 }
 /** From there he goes on: high beside the mountain, his face to the sun, and between the two is the button. */
 export const east = (): Deck => ({ at: at(63, 1, 41), yaw: -0.72, pitch: 0, roll: 0, size: SIZE, press: 0 })

@@ -3,19 +3,21 @@ import type { Actor, Body, Input, State, World } from '../../types'
 import { AWAY, begins as fresh, CURSOR, type Cursor } from '../cursor/state'
 import { bodies, bodyOnEnd, LEDGE, uvw } from './plan'
 import { clears, isOpen, SIZE, stepClimb } from './climb'
-import { drawFinale } from './draw'
+import { drawFinale, trailing } from './draw'
 import { begins as flies, goes, stepCalls, stepFlies, stepHops, stepLies } from './flight'
 import { boards, stepRodeo, stepThrown } from './rodeo'
 import { begins, FINALE, finaleOf, to, type Finale } from './state'
 import { stepFolds, stepGives, stepHis } from './turn'
+import { wakes } from './wave'
 
 // The last line of the joke: a mouse moves the pointer. Nobody says it.
 //
 //   plan.ts     the last window, and where one rolls on it         state.ts   what it remembers
 //   climb.ts    up the window, and what the arrow does about it    rodeo.ts   on the arrow, which does not want him
 //   turn.ts     it gives up; he rolls one turn; it is his          flight.ts  over the island with it, now and ever after
-//   toys.ts     what he does with it there                         hands.ts   three people who play it, and the autopilot
-//   eye.ts light.ts draw.ts                                        how all of that looks
+//   toys.ts     what he does with it there                         wave.ts    the colours come back, and everybody down there says something
+//   hands.ts    three people who play it, and the autopilot        FinaleKeys.tsx  which keys, for whoever has not found them
+//   eye.ts light.ts draw.ts                                         how all of that looks
 //
 // The rules call `rises(s)` when he comes out at the top. `finaleOf(s).done` is the tick at which he stands on the button; what comes then is games/bigCheese/end.ts. `owns(s)`: the
 // pointer is his, and comes when he squeaks for it.
@@ -63,6 +65,8 @@ export const finale: Actor<Finale> = {
   begin: begins,
   step(me, s, w) {
     worlds.set(me, w)
+    trailing(me, s)
+    wakes(me, s, w)
     const c = cursorIn(s)
     switch (me.phase) {
       case null: return me.own ? stepCalls(me, c, s, w) : undefined
@@ -79,7 +83,7 @@ export const finale: Actor<Finale> = {
       case 'his': return stepHis(me, c, s, w)
       case 'folds':
         if (!stepFolds(me, c, s)) return
-        flies(me)
+        flies(me, s)
         return to(me, s, 'flies')
       case 'flies': return stepFlies(me, c, s, w)
       case 'hops':
