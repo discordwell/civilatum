@@ -79,21 +79,23 @@ export const goggles: Work = {
       if (p) me.at.push(p)
     }
   },
-  draws(sink, me, s) {
+  draws(sink, me, s, shot) {
     const r = s.ride as Wheel
     const { ahead, right } = ways(r)
     me.at?.forEach((p, i) => {
-      const near = i || r.air ? 0.45 : 1
-      const beat = 0.75 + 0.25 * Math.sin(s.tick * 0.5)
-      // A bar across, as long as the window is that counts, with corners round it: a sight.
-      const c: RGB = mul([0.04, 1.25, 0.2], near * beat)
-      const [l, wide] = [r.air ? 1.5 : 0.85, 1.5]
-      const q = (a: number, b: number): V3 => add(add(p, ahead, a), right, b)
-      if (!i && !r.air) sink.quad(q(-l * 0.4, -wide * 0.7), q(l * 0.4, -wide * 0.7), q(l * 0.4, wide * 0.7), q(-l * 0.4, wide * 0.7), [0, 1, 0], mul(c, 0.8), STUFF.glow)
-      for (const a of [-1, 1]) for (const b of [-1, 1]) {
-        sink.quad(q(a * l, b * wide), q(a * l, b * wide * 0.55), q(a * (l - 0.2), b * wide * 0.55), q(a * (l - 0.2), b * wide), [0, 1, 0], c, STUFF.glow)
-        sink.quad(q(a * l, b * wide), q(a * l * 0.4, b * wide), q(a * l * 0.4, b * (wide - 0.2)), q(a * l, b * (wide - 0.2)), [0, 1, 0], c, STUFF.glow)
-      }
+      // A sight hangs over each, its point down, and comes down to it the nearer he is; the next one is the brightest.
+      const far = Math.hypot(p[0] - r.at[0], p[2] - r.at[2]), near = Math.max(0, 1 - far / (2 * Math.PI * r.radius))
+      const k = r.air ? 1.35 : i ? 0.8 : 1 + 0.35 * near
+      const c: RGB = i ? [0.03, 0.75, 0.14] : [0.05 + 1.6 * near ** 6, 1.3 + near ** 6, 0.22 + 1.2 * near ** 6]
+      const [dx, dz] = [shot.at[0] - p[0], shot.at[2] - p[2]], l = Math.hypot(dx, dz) || 1
+      const x: V3 = [dz / l, 0, -dx / l], n: V3 = [dx / l, 0, dz / l]
+      const high = 0.35 + (r.air ? 0.9 : 1.5 * (1 - near)) + 0.12 * Math.sin(s.tick * 0.3 + i)
+      const q = (u: number, v: number): V3 => add(add(p, x, u * k), [0, 1, 0], high + v * k)
+      for (const v of i ? [0] : [0, 0.62]) for (const side of [-1, 1]) sink.quad(q(0, v), q(side * 0.62, v + 0.62), q(side * 0.62, v + 1.02), q(0, v + 0.4), n, c, STUFF.glow)
+      // And on the ground a bar across, as long as the moment is.
+      const g = (a: number, b: number): V3 => add(add(p, ahead, a), right, b)
+      if (r.air) blot(sink, p, 1.5, mul(c, 0.5), 20)
+      else for (const e of [-1, 1]) sink.quad(g(-0.42, e * 1.5), g(0.42, e * 1.5), g(0.42, e * 0.55), g(-0.42, e * 0.55), [0, 1, 0], c, STUFF.glow)
     })
   },
 }

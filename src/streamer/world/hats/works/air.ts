@@ -88,20 +88,39 @@ export const windsock: Work = {
   id: 'windsock',
   rides(me, s, _w, r, c) {
     c.tail = true
-    const goes = r.v > 2 && s.input.drive > 0
-    eases(me, goes && r.v > 8.6, 0.05, 0.05)
-    if (goes && !r.wet) r.v += 3.4 * clamp((13.5 - r.v) / 4) * DT
+    const goes = r.v > 1 && s.input.drive > 0
+    eases(me, goes, 0.05, 0.05)
+    if (!goes || r.wet) return
+    r.v += 6 * clamp((15 - r.v) / 6) * DT
+    if (me.n++ % 90 === 0) say(s, 'gust', 1, r.at, 0.5)
   },
   draws(sink, me, s) {
     if (me.on < 0.05) return
     const { ahead, right } = ways(s.ride as Parameters<typeof ways>[0])
-    for (let i = 0; i < 10; i++) {
-      const u = (s.tick / 34 + i * 0.31) % 1, a = i * 2.4, far = 1.7 + (i % 3) * 0.9
-      const o: V3 = add(add(add(s.ride.at, ahead, 9 * u - 5), right, Math.cos(a) * far), [0, 1, 0], 1.6 + Math.abs(Math.sin(a)) * far)
-      ball(sink, { o, x: ahead, y: [0, 1, 0], z: right }, [0.9 * me.on * Math.sin(u * Math.PI), 0.022, 0.022], white, STUFF.flat, 5)
+    // Long white strokes that overtake him, each with a curl at its end, and leaves among them.
+    for (let i = 0; i < 16; i++) {
+      const u = (s.tick / 38 + i * 0.31) % 1, a = i * 2.4, far = 1.5 + (i % 4) * 0.8
+      const o: V3 = add(add(add(s.ride.at, ahead, 17 * u - 8), right, Math.cos(a) * far), [0, 1, 0], 0.7 + Math.abs(Math.sin(a)) * far * 1.1)
+      const k = me.on * Math.sin(u * Math.PI)
+      if (i % 4 === 3) {
+        const t = s.tick * 0.2 + i, f = turned(o, t, t * 1.3, t * 0.7)
+        cube(sink, f, [0.2 * k, 0.015, 0.11 * k], i % 8 === 3 ? hex(0xf2a22c) : hex(0x5cae3a), STUFF.leaves)
+        continue
+      }
+      const n = 9, long = 3.2 * k
+      const p = (j: number): V3 => {
+        const v = j / n, curl = Math.max(0, v - 0.72) / 0.28
+        return add(add(o, ahead, long * Math.min(v, 0.72) + 0.42 * k * Math.sin(curl * 4.4)), [0, 1, 0], 0.42 * k * (1 - Math.cos(curl * 4.4)) + 0.1 * Math.sin(v * 5 + i))
+      }
+      for (let j = 0; j < n; j++) {
+        const w = 0.045 * k * (0.4 + (j / n) * 0.9)
+        const [c, d] = [p(j), p(j + 1)]
+        sink.quad(add(c, [0, 1, 0], -w), add(d, [0, 1, 0], -w), add(d, [0, 1, 0], w), add(c, [0, 1, 0], w), right, WIND, STUFF.glow)
+      }
     }
   },
 }
+const WIND: V3 = [1, 1.05, 1.1]
 
 /** He comes down, and it throws him up once more. */
 export const jack: Work = {
