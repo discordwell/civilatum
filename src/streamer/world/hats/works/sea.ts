@@ -35,11 +35,11 @@ export const fish: Work = {
     }
   },
 }
-/** So deep he is when the eye goes under after him (isle/eyes.ts). */
-const EYE_UNDER = 2.7
+/** Whether the eye has gone under after him: isle/eyes.ts says it with every picture. */
+export const eyeUnder = new WeakMap<State, boolean>()
 /** Down there the light is green, and one does not see far. */
 export function sunkLook(s: State): Look | null {
-  if (sunk(s) < EYE_UNDER) return null
+  if (!sunk(s) || !eyeUnder.get(s)) return null
   return { weather: { top: [0.05, 0.42, 0.55], low: [0.07, 0.5, 0.58], sun: [0.2, 1, 0.15], glow: [0.62, 0.95, 0.9], shade: [0.2, 0.5, 0.62], haze: [4, 58], clouds: -0.25, rain: 0 } }
 }
 

@@ -1,4 +1,4 @@
-import { sunk } from '../hats/works/sea'
+import { eyeUnder, sunk } from '../hats/works/sea'
 import type { Eye, State, V3, World } from '../types'
 import { between, stand } from './antics'
 import { justThere } from './lift'
@@ -91,8 +91,11 @@ export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
   if (deep > 1.8) {
     const under = s.ride.at[1] + deep - 0.9, u = Math.min(1, (deep - 1.8) / 1.4)
     const y = Math.min(own.at[1], Math.max(s.ride.at[1] + 1, under))
-    return { ...own, at: [own.at[0], own.at[1] + (y - own.at[1]) * u, own.at[2]], aim: [own.aim[0], own.aim[1] + (s.ride.at[1] + 2.4 - own.aim[1]) * u * 0.7, own.aim[2]] }
+    const high = own.at[1] + (y - own.at[1]) * u
+    eyeUnder.set(s, high < s.ride.at[1] + deep - 0.1)
+    return { ...own, at: [own.at[0], high, own.at[2]], aim: [own.aim[0], own.aim[1] + (s.ride.at[1] + 2.4 - own.aim[1]) * u * 0.7, own.aim[2]] }
   }
+  if (deep) eyeUnder.set(s, false)
   // Under the map nothing stands in its way: what it would keep clear of cannot be seen.
   return s.ride.at[1] > 1200 ? apart(own, 12.5) : null
 }
