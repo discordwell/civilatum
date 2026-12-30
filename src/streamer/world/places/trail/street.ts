@@ -13,6 +13,7 @@ import { WALK, walk } from './fronts'
 import { wornFolder } from './folder'
 import { down, GATE, type Along } from './ground'
 import { hotelFront } from './hotel'
+import { quay } from './quay'
 import { fairyLights } from './lights'
 import { lints } from './lint'
 import { townRises } from './rise'
@@ -85,6 +86,8 @@ export function* town(site: Site): Generator<void, void, void> {
   yield
   yield* dress(site)
   wornFolder(site)
+  yield
+  quay(site)
   store(site, { hats: h, pianos: p, porch: porchF }, along)
 
   townEye(site, PLAN.porch[0])

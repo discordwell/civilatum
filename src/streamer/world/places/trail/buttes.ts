@@ -59,6 +59,8 @@ export const BUTTES: readonly Butte[] = [
   { id: 'butte0', x: -328, y: -1, z: 93, yaw: 0.05, prop: make('0', 36, 50, hex(0xb84a26), [table(-14, 11, 50, 10), table(16, 4.5, 36, 8)]) },
   { id: 'butte1', x: -347, y: -1, z: 30, yaw: -0.28, prop: make('1', 24, 40, hex(0xb5566a), [table(-9, 3, 40, 6), table(9, 4.5, 26, 7)]) },
   { id: 'butte2', x: -330, y: -1, z: 156, yaw: 0.4, prop: make('2', 50, 46, hex(0xa65a78), [table(-30, 8, 32, 10), table(-4, 3.4, 46, 6), table(24, 13, 38, 11)]) },
+  // And low hills behind them all: between their feet one saw the sky.
+  { id: 'butte3', x: -358, y: -1, z: 98, yaw: 0.12, prop: make('3', 88, 13, hex(0xb88aa0), [table(-70, 9, 8, 7), table(-43, 11, 11.5, 8), table(-12, 14, 9, 6), table(20, 9, 13, 9), table(48, 12, 9.5, 7), table(74, 6, 7.5, 6)]) },
 ]
 /** From here on west nobody has built anything yet: there they lie down again. */
 export const NOTHING = -272

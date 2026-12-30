@@ -140,9 +140,9 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
       }
       for (const id of all) {
         const l = me.leaves[id]!, f = houses[id]
-        // Not from under his feet, and not onto his head.
-        const [x, y, z] = into(f, s.ride.at)
-        if (l.from < NEVER && Math.abs(z) < 5 && x < 0.8 && x > -HIGH[id] - 1.5 && y < HIGH[id] && (me.up ? l.b > LYING - 0.05 : l.b < 0.05)) l.from = Math.max(l.from, t + 20)
+        // Not from under his feet, not onto his head, and not through his eye, which is behind him.
+        const [x, y, z] = into(f, s.ride.at), lies = l.b > LYING - 0.05, room = lies ? 5 : 0
+        if (l.from < NEVER && Math.abs(z) < 5 + room && x < 0.8 && x > -HIGH[id] - 1.5 - room && y < HIGH[id] && (me.up ? lies : l.b < 0.05)) l.from = Math.max(l.from, t + 20)
         // Whoever lies on his face gets up first.
         if (id === 'hotel' && (s.cast['trail.hotel'] as { does?: string } | undefined)?.does !== 'stands' && l.from < NEVER) l.from = Math.max(l.from, t + 20)
         if (t === l.from && (me.up ? l.b > 0 : l.b < LYING)) say(s, 'creak', 1, f.o, 0.7, 'plank')

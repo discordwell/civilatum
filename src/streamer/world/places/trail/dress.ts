@@ -144,5 +144,5 @@ export function* dress(site: Site): Generator<void, void, void> {
   // A wagon has lost something at the bend, and nobody has gone back for it.
   heap(site, -229.6, 94.6, [['nut', 0, 0], ['screw', 0.7, 0.4], ['elasticBand', -0.9, 0.7], ['noteFix', 1.3, -0.8]])
   // Beyond the gate one throws away what one does not need in the west: homework, and the keys nobody uses.
-  lies(56, -5.6, [['keyEsc', 0, 0], ['pencilStub', 1.2, 0.9], ['rubber', -1, 0.6], ['noteWhy', -0.2, -1.3], ['paperClip', 1.7, -0.5]])
+  heap(site, -206.6, 104.6, [['keyEsc', 0, 0], ['pencilStub', 1.2, 0.9], ['rubber', -1, 0.6], ['noteWhy', -0.2, -1.3], ['paperClip', 1.7, -0.5]])
 }

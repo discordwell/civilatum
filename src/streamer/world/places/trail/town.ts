@@ -95,7 +95,7 @@ export function porch(s: Sink, f: Frame = WORLD): void {
     const g = at(f, [x * (long + 0.05), 0, 0], x > 0 ? 0 : Math.PI)
     // Above the two roofs, where everybody reads it.
     slab(s, g, [0, 6.95, 0], [0.08, 1, 1.8], wheat)
-    for (const z of [-0.5, 0.5]) slab(s, g, [-0.12, 5.4, z], [0.06, 1.1, 0.08], raw)
+    for (const z of [-0.5, 0.5]) slab(s, g, [-0.12, 5.52, z], [0.06, 1, 0.08], raw)
     words(s, faceOf(g, [0.1, 6.95, 0]), 'EVERYTHING MUST GO WEST', { high: 0.5, colour: ink, wide: 3.3, lines: 3 })
   }
   // His counter, a till on it, and a bell.
