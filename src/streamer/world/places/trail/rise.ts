@@ -17,17 +17,21 @@ import { BUTTES, NOTHING, type Butte } from './buttes'
 
 /** How far each leans back from upright, in radians, and how fast it goes; lying it is a quarter turn. */
 interface Leaf { b: number; v: number; /** The tick at which it goes up or down, and the one at which it last struck something. */ from: number; struck: number }
-export interface TownMe { up: boolean; since: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
+export interface TownMe { up: boolean; since: number; /** The tick since which all of it is on its way up: the bank is before that. */ all: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
 
 const LYING = Math.PI / 2
-/** Ticks from the bell to the first house, from each to the next, and to the first mountain; and when they lie down again. */
-const UP = { first: 14, next: 17, buttes: 74, between: 24 } as const, DOWN = { first: 20, next: 26 } as const
+/** The bank stands so many ticks after the bell: one hears it from outside. The others wait until he is so many metres down the street and his eye is through the
+ * folder's door, or for so many ticks. Then one after the other, `next` ticks apart; and after them the mountains. */
+const UP = { bank: 12, sees: 5.5, waits: 170, next: 17, buttes: 66, between: 24 } as const
+/** When they lie down again: from the bell to the first, and from each to the next. */
+const DOWN = { first: 20, next: 26 } as const
+const NEVER = 1e9
 /** Radians a second faster each second: a house, and a mountain. */
 const PUSH = { house: 6.2, butte: 1.5 } as const
 /** Somebody is here from this many metres before the folder on; and gone when he is so far out again, or so far beside the place. */
 const COMES = 7.5, GOES = 15
 const HERE = { x: -238, z: 90, rx: 100, rz: 92 } as const
-const ORDER: readonly House[] = ['bank', 'undertaker', 'saloon', 'hotel']
+const ORDER: readonly House[] = ['bank', 'saloon', 'undertaker', 'hotel']
 /** Where somebody sleeps on a house: along it from its foot, and across; and where he stands when it does. */
 const BEDS = [[3.1, -2.6], [5.9, 1.9]] as const, POSTS = [[1.5, -2.9], [1.6, 2.6]] as const
 /** Each strikes a note of its own when it stands: after four of them the town has said good evening. */
@@ -113,7 +117,7 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
 
   const actor: Actor<TownMe> = {
     id: TOWN, at: mid, wakes: 240, seen: 520,
-    begin: () => ({ up: false, far: false, since: -1e6, now: 0,
+    begin: () => ({ up: false, far: false, since: -1e6, all: NEVER, now: 0,
       leaves: Object.fromEntries([...all, ...BUTTES.map((b) => b.id)].map((id) => [id, { b: LYING, v: 0, from: 0, struck: -1e6 }])),
       pegs: beds.map(({ id, i }, n) => newPeg(at0(id, i), n * 1.7, n + 2, { tip: LYING, way: n * 2.4 })), abed: beds.map(() => true), feels: null }),
     step(me, s) {
@@ -121,18 +125,22 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
       if (me.up ? gone(s) : comes(s)) {
         me.up = !me.up
         me.since = t
-        const { first, next } = me.up ? UP : DOWN
-        const row = me.up ? all : [...all].reverse()
-        row.forEach((id, i) => { me.leaves[id]!.from = t + first + i * next })
+        me.all = NEVER
+        ;[...all].reverse().forEach((id, i) => { me.leaves[id]!.from = me.up ? (id === 'bank' ? t + UP.bank : NEVER) : t + DOWN.first + i * DOWN.next })
         if (me.up) say(s, 'bell', 2, mid, 1, 'town')
+      }
+      const his = onStreet(s.ride.at[0], s.ride.at[2])
+      if (me.up && me.all === NEVER && (his.u > UP.sees || t - me.since > UP.waits)) {
+        me.all = t
+        all.forEach((id, i) => { if (id !== 'bank') me.leaves[id]!.from = t + (i - 1) * UP.next })
       }
       for (const id of all) {
         const l = me.leaves[id]!, f = houses[id]
         // Not from under his feet, and not onto his head.
         const [x, y, z] = into(f, s.ride.at)
-        if (Math.abs(z) < 5 && x < 0.8 && x > -HIGH[id] - 1.5 && y < HIGH[id] && (me.up ? l.b > LYING - 0.05 : l.b < 0.05)) l.from = Math.max(l.from, t + 20)
+        if (l.from < NEVER && Math.abs(z) < 5 && x < 0.8 && x > -HIGH[id] - 1.5 && y < HIGH[id] && (me.up ? l.b > LYING - 0.05 : l.b < 0.05)) l.from = Math.max(l.from, t + 20)
         // Whoever lies on his face gets up first.
-        if (id === 'hotel' && (s.cast['trail.hotel'] as { does?: string } | undefined)?.does !== 'stands') l.from = Math.max(l.from, t + 20)
+        if (id === 'hotel' && (s.cast['trail.hotel'] as { does?: string } | undefined)?.does !== 'stands' && l.from < NEVER) l.from = Math.max(l.from, t + 20)
         if (t === l.from && (me.up ? l.b > 0 : l.b < LYING)) say(s, 'creak', 1, f.o, 0.7, 'plank')
         const struck = swing(l, me.up, PUSH.house, t)
         if (struck === 'stands') {
@@ -142,7 +150,7 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         else if (struck === 'lies') say(s, 'knock', 2, at(f, [-5, 0, 0]).o, 0.8, 'plank')
       }
       const [x, , z] = s.ride.at
-      const far = me.up && (me.far ? x > NOTHING - 6 || z > 50 : x > NOTHING || z > 56)
+      const far = me.all < NEVER && (me.far ? x > NOTHING - 6 || z > 50 : x > NOTHING || z > 56)
       if (far !== me.far) {
         me.far = far
         BUTTES.forEach((b, i) => { me.leaves[b.id]!.from = t + (far ? UP.buttes + i * UP.between : i * 22) })

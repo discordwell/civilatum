@@ -49,8 +49,8 @@ export function* dress(site: Site): Generator<void, void, void> {
   site.draw((s) => {
     // The wagons came in by the folder and went out by both sheds.
     for (const side of [-1.15, 1.15]) {
-      rut(s, on, [[2, 1.2 + side], [12, 2 + side], [22, 0.5 + side], [30, -3.8 + side], [35, -5.1 + side]], 0.2, side + 3)
-      rut(s, on, [[4, -1 + side], [14, 0.4 + side], [25, 2.6 + side], [35, 5.1 + side]], 0.17, side + 9)
+      rut(s, on, [[8, 1.6 + side], [14, 1.9 + side], [22, 0.5 + side], [30, -3.8 + side], [35, -5.1 + side]], 0.2, side + 3)
+      rut(s, on, [[7, -0.6 + side], [14, 0.4 + side], [25, 2.6 + side], [35, 5.1 + side]], 0.17, side + 9)
       rut(s, on, [[9, 7 + side * 0.9], [15, 4.6 + side * 0.9], [23, 3.4 + side * 0.9]], 0.14, side + 17)
     }
     for (let i = 0; i < 46; i++) {

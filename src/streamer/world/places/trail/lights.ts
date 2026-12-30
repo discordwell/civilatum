@@ -25,7 +25,7 @@ export function fairyLights(site: Site, houses: Readonly<Record<House | 'hats' |
     draw(_me, sink, s, shot) {
       const town = s.cast[TOWN] as TownMe | undefined, t = s.tick / 60
       const end = ([id, y, z]: End): V3 => id === 'hats' || id === 'pianos' ? atIn(houses[id], [4.4, y, z]) : atIn(leant(houses[id], leanOf(s, id)), [0.35, y, z])
-      const since = town?.up ? s.tick - town.since - 84 : -1
+      const last = town?.leaves.hotel, since = town?.up && last && last.b < 0.05 ? s.tick - last.struck - 12 : -1
       const near = Math.hypot(mid[0] - shot.at[0], mid[2] - shot.at[2]) < 75
       let k = 0
       for (const [from, to, sag, n] of CHAINS) {
