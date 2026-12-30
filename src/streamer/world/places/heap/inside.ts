@@ -41,7 +41,7 @@ export function takes(s: State, look: Look, w: number, h: number): Take | null {
   const [x, y, z, dark] = tread(c)
   const him: V3 = c.fall ? lift(shot.aim) : [x, y + CLIMB, z]
   return {
-    eye: { at: lift(at), aim: lift(aim), up: over, wide, on: lift(shot.aim) },
+    eye: { at: lift(at), aim: lift(aim), up: over, wide, on: lift(shot.aim), open: 1 - shot.far },
     look: { weather: { ...look.weather, ...hourAt(c) }, gone: ASLEEP },
     s: { ...s, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
     others: (m) => up(m, () => company(m, c, mine, shot)),

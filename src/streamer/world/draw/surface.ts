@@ -145,7 +145,7 @@ const FEEL: Readonly<Partial<Record<keyof typeof STUFF, readonly [shine: number,
   card: [0.05, 7, 0.25, 0.1], paper: [0.04, 7, 0.25, 0.45], cloth: [0.02, 6, 0.9, 0.6], metal: [1.2, 46, 0.1, 0], glass: [1.5, 110, 0.1, 0.2],
   studs: [0.6, 44, 0.15, 0.1], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
 }
-const feel = [...Array(37).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
+const feel = [...Array(38).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
 
 export const FRAGMENT = `
@@ -160,7 +160,7 @@ uniform float coat;
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
-const vec4 FEEL[37]=vec4[37](${feel.join()});
+const vec4 FEEL[38]=vec4[38](${feel.join()});
 ${COMMON}
 ${CHEESE}
 ${CARDBOARD}
@@ -182,6 +182,12 @@ void main(){
   float cover=1.;
 #ifndef HERO
   float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
+  if(K==WIRE){
+    // Between him and the eye the basket is open.
+    float l=max(length(heart.xyz-eye),.01);
+    gone=heart.w>1.?(heart.w-1.)*smoothstep(-.4,1.6,l-dot(P-eye,heart.xyz-eye)/l):0.;
+    K=METAL;
+  }
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
     int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));

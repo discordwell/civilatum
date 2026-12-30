@@ -34,6 +34,8 @@ export const STUFF = {
   studs: 31, leaves: 32, glow: 33, fur: 34,
   /** The storm that eats the world: nothing of it is ever eaten, and it does not pale. `cloudlit`: the same without light on it (its eyes). */
   cloud: 35, cloudlit: 36,
+  /** Of the wastebasket: metal, but where Eye.open says so it is not in the picture between him and whoever looks. Its shadow stays. By roll/heap/cage.ts. */
+  wire: 37,
 } as const
 
 /** The light and the air of a place. */
@@ -741,6 +743,8 @@ export interface Eye {
   shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
+  /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts */
+  open?: number
 }
 export interface Shot extends Eye {
   w: number

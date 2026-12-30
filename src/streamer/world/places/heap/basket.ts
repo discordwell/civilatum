@@ -1,6 +1,7 @@
 import { FLOATS, hex, Sink, tube, type Ring } from '../../../deadwatch/ending/mesh'
 import { COURSES } from '../../../roll/course'
 import { raised } from '../../../roll/heap'
+import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
 import type { Site, V3 } from '../../types'
 import { CLIMB } from './shape'
@@ -55,7 +56,15 @@ export function* basket(site: Site): Generator<void, void, void> {
     site.put({ id: `heap.climb ${key}`, draw: (s) => { for (const r of near) take(s, r, 0, o) }, far: (s) => { for (const r of far) take(s, r, LARGE, o) }, seen: 900 },
       o[0], o[2], { y: CLIMB + o[1], abs: true })
   }
-  yield
+  for (let i = 0; i < SIDES; i++) {
+    const s = new Sink()
+    cage(s, i)
+    const t = ((i + 0.5) / SIDES) * 2 * Math.PI
+    const o: V3 = [Math.sin(t) * 24, 10, Math.cos(t) * 24]
+    const all = { data: s.data, from: 0, to: s.n }
+    site.put({ id: `heap.cage ${i}`, draw: (m) => take(m, all, 0, o), seen: 900 }, o[0], o[2], { y: CLIMB + o[1], abs: true })
+    yield
+  }
   // Everybody in it, as they stand when nobody is there. An eye without size sees all of them, from far away.
   const rest = new Sink()
   const all = { vp: new Float32Array(16), size: 99, aim: [0, 0, 0], eye: [0, 0, 0] } as unknown as Parameters<typeof made.live>[4]
