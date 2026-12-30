@@ -1,8 +1,8 @@
 // Where no painter looks for figures (a prop that is set down once and for all, a small picture drawn by hand) they are turned into plain triangles.
 import { dot, FLOATS, hex, Sink, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { STUFF } from '../../types'
-import { AT, NUMBERS } from './clay'
-import { armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type Stuff } from './figure'
+import { STUFF, type Herd } from '../../types'
+import { AT, NUMBERS, type Mesh } from './clay'
+import { AFAR, armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type Stuff } from './figure'
 
 /** What each stuff is to the painter of plain triangles. */
 const PLAIN: Readonly<Record<Stuff, number>> = {
@@ -40,12 +40,35 @@ export function found(d: Float32Array, at: number, into?: Float32Array): Found |
 }
 export const lengthOf = (it: Figure): number => it.names.length * CORNERS * FLOATS
 
-/** Its corners as plain triangles. `level` as in `sculpt`. */
-function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void {
+function netOf(it: Figure, level: number): Mesh {
   const work = sculpt(it, level)
   let mesh = work.next()
   while (!mesh.done) mesh = work.next()
-  const { data: d, ix } = mesh.value, all = d.length / NUMBERS, p = new Float32Array(all * 6)
+  return mesh.value
+}
+const isGone = ({ it, bones }: Pick<Found, 'it' | 'bones'>): boolean[] => it.names.map((_, b) => bones.subarray(b * 12, b * 12 + 12).every((v) => v === 0))
+
+/** Only where its corners are, and nothing else of them: for whoever wants to know what it hides (film/coarse.ts). A quarter of the work. */
+function outline(out: Sink, { it, bones }: Pick<Found, 'it' | 'bones'>): void {
+  const { data: d, ix } = netOf(it, it.afar ? AFAR : 0), all = d.length / NUMBERS, p = new Float32Array(all * 3), gone = isGone({ it, bones })
+  for (let i = 0; i < all; i++) {
+    const at = i * NUMBERS, [x, y, z] = [d[at]!, d[at + 1]!, d[at + 2]!], [u, v] = [d[at + AT.weights]!, d[at + AT.weights + 1]!]
+    for (let k = 0; k < 3; k++) {
+      const w = k ? (k > 1 ? 1 - u - v : v) : u, m = d[at + AT.bones + k]! * 12
+      if (w) for (let a = 0; a < 3; a++) p[i * 3 + a]! += w * (bones[m + a * 4]! * x + bones[m + a * 4 + 1]! * y + bones[m + a * 4 + 2]! * z + bones[m + a * 4 + 3]!)
+    }
+  }
+  out.room(ix.length)
+  for (let k = 0; k < ix.length; k++) {
+    if (gone[d[ix[k - (k % 3)]! * NUMBERS + AT.bones]!]) continue
+    for (let a = 0; a < 3; a++) out.data[out.n + a] = p[ix[k]! * 3 + a]!
+    out.n += FLOATS
+  }
+}
+
+/** Its corners as plain triangles. `level` as in `sculpt`. */
+function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void {
+  const { data: d, ix } = netOf(it, level), all = d.length / NUMBERS, p = new Float32Array(all * 6)
   for (let i = 0; i < all; i++) {
     const at = i * NUMBERS, w = [d[at + AT.weights]!, d[at + AT.weights + 1]!]
     w.push(1 - w[0]! - w[1]!)
@@ -57,7 +80,7 @@ function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void
     }
   }
   out.room(ix.length)
-  const gone = it.names.map((_, b) => bones.subarray(b * 12, b * 12 + 12).every((v) => v === 0))
+  const gone = isGone({ it, bones })
   for (const [k, i] of ix.entries()) {
     // Nothing of a bone that is not there.
     if (gone[d[ix[k - (k % 3)]! * NUMBERS + AT.bones]!]) continue
@@ -71,6 +94,19 @@ function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void
   }
 }
 
+/** The outline of one of a herd (Actor.herds). */
+export function outlineOf(out: Sink, { it, at }: Herd, k: number): void {
+  const bones = new Float32Array(it.names.length * 12)
+  for (let b = 0, m = 0, f = k * bones.length; b < it.names.length; b++, f += 12) {
+    const [u, v, w] = it.bones[it.names[b]!]!
+    for (let a = 0; a < 3; a++, m += 4) {
+      const [x, y, z] = [at[f + 3 + a]!, at[f + 6 + a]!, at[f + 9 + a]!]
+      bones.set([x, y, z, at[f + a]! - x * u - y * v - z * w], m)
+    }
+  }
+  outline(out, { it, bones })
+}
+
 /** Who stands in a sink: for whoever wants to have their nets made bit by bit (`sculpt`) before he asks for triangles. */
 export function figuresIn(s: Sink): Figure[] {
   const all: Figure[] = []
@@ -82,8 +118,8 @@ export function figuresIn(s: Sink): Figure[] {
   return all
 }
 
-/** A sink without figures in it: they are plain triangles now. The same one, when there were none. */
-export function fleshed(s: Sink, level = 1): Sink {
+/** A sink without figures in it: they are plain triangles now, or only their outlines. The same one, when there were none. */
+export function fleshed(s: Sink, level: number | 'outline' = 1): Sink {
   let out: Sink | null = null
   for (let i = 0; i < s.n;) {
     const f = s.data[i + FLOATS - 1]! < -500 ? found(s.data, i) : null
@@ -94,7 +130,8 @@ export function fleshed(s: Sink, level = 1): Sink {
         out.data.set(s.data.subarray(0, i))
         out.n = i
       }
-      flesh(out, f, level)
+      if (level === 'outline') outline(out, f)
+      else flesh(out, f, level)
       i += lengthOf(f.it)
       continue
     }

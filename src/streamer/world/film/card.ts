@@ -157,6 +157,8 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
   const sun = sunOf(w, game, s, near), noon = Math.atan2(sun[2], sun[0]), low = Math.hypot(sun[0], sun[2])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
   const title = w.loose.find((l) => l.kind === KINDS[2])?.at
+  // The basket on the mountain: thin wire, and so hardly any of a picture, but one looks there and not at the letters.
+  const heap = w.map.places.find((p) => p.id === 'heap'), basket = heap ? [[-24, 0], [24, 0], [0, -24], [0, 24]].map(([x, z]): V3 => [heap.x + x!, 58, heap.z + z!]) : []
   const all: { at: Frame; score: number }[] = []
   const out = Math.hypot(near[0], near[2]) || 1, mid = c.lies.high / 2
   let i = 0
@@ -165,15 +167,16 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
     const z: V3 = [Math.cos(noon + turn), 0, Math.sin(noon + turn)]
     const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
     if (w.solid.touch(add(at.o, [0, 1, 0], mid), Math.max(mid, c.lies.wide / 2)).length) continue
-    let [behind, words] = [0, 0]
+    let [behind, words, wire] = [0, 0, 0]
     for (const { n, shape } of SEEN) {
       const e = cardEye({ ...c, at }, n, shape)
       if (e.at[1] < land(e.at[0], e.at[2]) + 6) behind += 1
       behind += behindIt(w, e, shape) / SEEN.length
       // The island has the same title on it, larger.
       if (title && inPicture(e, title, shape)) words = 0.25
+      if (basket.some((p) => inPicture(e, p, shape, 500))) wire = 0.7
     }
-    all.push({ at, score: -behind * 6 - words - Math.abs(Math.cos(turn) * low - LIT) * 1.2 - Math.abs(up - 45) * 0.004 - away * 0.002 })
+    all.push({ at, score: -behind * 6 - words - wire - Math.abs(Math.cos(turn) * low - LIT) * 1.2 - Math.abs(up - 45) * 0.004 - away * 0.002 })
     if (++i % 4 === 0) yield
   }
   all.sort((a, b) => b.score - a.score)
@@ -204,10 +207,10 @@ function behindIt(w: World, e: Eye, shape: number): number {
   }
   return hits / n
 }
-const inPicture = (e: Eye, p: V3, shape: number): boolean => {
+const inPicture = (e: Eye, p: V3, shape: number, most = 260): boolean => {
   const { x, y, z, tan } = across(e), d = sub(p, e.at), deep = d[0] * z[0] + d[1] * z[1] + d[2] * z[2]
   const on = (a: V3): number => Math.abs(d[0] * a[0] + d[1] * a[1] + d[2] * a[2]) / deep / tan
-  return deep > 0 && deep < 260 && on(x) < shape * 1.2 && on(y) < 1.2
+  return deep > 0 && deep < most && on(x) < shape * 1.2 && on(y) < 1.2
 }
 
 /** So much of the picture, from its top down, is sky. */
