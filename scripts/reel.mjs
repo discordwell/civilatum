@@ -22,6 +22,18 @@ const args = process.argv.slice(2), plain = args.filter((a) => !a.startsWith('--
 const [dist, name, way] = plain, only = Number(options.try) || undefined
 const stop = (why) => { console.error(`reel.mjs: ${why}`); process.exit(1) }
 if (!dist || !name) stop('node scripts/reel.mjs <built page> <film | all> [upright] [--out=folder] [--strip=24] [--big=2.5] [--sound] [--rough] [--try=2]')
+// A word it does not know would else begin to make a whole film.
+const KNOWN = { out: 'text', strip: 'number', from: 'number', to: 'number', big: 'number', try: 'number', sound: 'word', rough: 'word' }
+for (const [key, value] of Object.entries(options)) {
+  if (!KNOWN[key]) stop(`--${key}: there is --${Object.keys(KNOWN).join(', --')}.`)
+  if (KNOWN[key] === 'number' && !(value === undefined && key === 'strip') && !(value !== '' && Number(value) >= 0)) stop(`--${key}=${value ?? ''}: that has to be a number.`)
+  if (KNOWN[key] === 'word' && value !== undefined) stop(`--${key} is a word of its own, without =.`)
+}
+if (plain.length > 3) stop(`${plain.slice(3).join(' ')}: what is that?`)
+const many = options.strip === undefined ? 24 : Number(options.strip)
+if ('strip' in options && (!Number.isInteger(many) || many < 1 || many > 60)) stop(`--strip=${options.strip}: one picture to sixty.`)
+if (options.to !== undefined && Number(options.to) <= Number(options.from ?? 0)) stop(`from ${options.from ?? 0} to ${options.to}: there is nothing in between.`)
+if (options.try !== undefined && !(Number(options.try) > 0)) stop('--try=0: that is nothing.')
 if (!existsSync(join(dist, 'index.html'))) stop(`there is no built page in ${dist}.`)
 if (way && way !== 'upright') stop(`${way}: it is upright or nothing.`)
 const out = resolve(options.out ?? join(dirname(resolve(dist)), 'reels'))
@@ -62,12 +74,12 @@ try {
     const base = join(out, `${film}${upright ? '-upright' : ''}`)
     try {
       if ('strip' in options) {
-        const how = { many: Number(options.strip) || 24, from: Number(options.from ?? 0), ...(options.to && { to: Number(options.to) }), upright }
+        const how = { many, from: Number(options.from ?? 0), ...(options.to && { to: Number(options.to) }), upright }
         console.log(film, await page.evaluate(([n, h]) => reels.strip(n, h), [film, how]))
-        await picture(`${base}-strip.jpg`)
+        await picture(`${base}-strip${options.from || options.to ? `-${options.from ?? 0}${options.to ? `-${options.to}` : ''}` : ''}.jpg`)
       } else if ('big' in options) {
-        await page.evaluate(([n, s, u]) => reels.big(n, s, u), [film, Number(options.big) || 0, upright])
-        await picture(`${base}-${options.big || 0}.jpg`)
+        await page.evaluate(([n, s, u]) => reels.big(n, s, u), [film, Number(options.big), upright])
+        await picture(`${base}-${options.big}.jpg`)
       } else if ('sound' in options) {
         writeFileSync(`${base}.wav`, Buffer.from(await page.evaluate((n) => reels.sound(n), film), 'base64'))
         console.log(`${base}.wav`)

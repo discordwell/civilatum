@@ -61,7 +61,8 @@ export const minute: Directed = {
       return upright(shape) ? eye(add(e.at, sub(e.at, h), 0.5), [mix(h[0], e.aim[0], 0.5), e.aim[1] + 1, mix(h[2], e.aim[2], 0.42)], e.wide * 1.2) : { ...e, talk: 0 }
     } },
     with_('page', 262, 362, [{ t: 262, round: 72, far: 6.6, up: 0.3, over: 0.2 }, { t: 362, round: 50, far: 6, up: 0.3, over: 0.2 }], 1),
-    with_('page', 675, 775, [{ t: 675, round: 100, far: 9, up: -0.8 }, { t: 775, round: 50, far: 7, up: -0.4, over: 0.4 }]),
+    // His first hat comes on feet of its own.
+    with_('page', 728, 828, [{ t: 728, round: 78, far: 8.6, up: 1.3, over: 0.4 }, { t: 828, round: 42, far: 7.4, up: 1.2, over: 0.8 }]),
     out(road, 'down', 906, 1106),
     out(flamingos, 'beach', 80, 205),
     out(cardboard, 'off', 183, 258),

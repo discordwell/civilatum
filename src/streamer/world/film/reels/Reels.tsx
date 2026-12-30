@@ -96,8 +96,9 @@ export default function Reels() {
       },
       async big(name: string, second: number, upright = up): Promise<string> {
         const f = await film(name), [w, h] = sizeOf(upright)
+        if (second * FPS >= f.length) throw new Error(`${name} is ${(f.length / FPS).toFixed(1)} s long: there is no second ${second}.`)
         Object.assign(canvas, { width: w, height: h })
-        reel(f).draw(painter, Math.min(f.length - 1, Math.round(second * FPS)), w, h, { look: { fine: true } })
+        reel(f).draw(painter, Math.round(second * FPS), w, h, { look: { fine: true } })
         out(w, h).drawImage(canvas, 0, 0)
         return about(f)
       },
