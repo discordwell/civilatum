@@ -20,7 +20,7 @@ export interface CarMe {
 export function car(site: Site): void {
   const first = along(120)
   const me: Actor<CarMe> = {
-    id: CAR, at: [0, 5, 0], wakes: 1e4, seen: 1e4,
+    id: CAR, at: [0, 5, 0], wakes: 1e4, seen: 1e4, traffic: true,
     begin: () => ({ free: null, s: 120, side: 2, yaw: first.yaw, v: 0, way: 1, stop: 0, why: '', honk: 0, hit: 0, turn: 0, blink: 0, served: 0, y: site.land(first.x, first.z) }),
     step(m, s, w) {
       if (s.bugs.includes('carLoose')) return hunt(m, s, w)

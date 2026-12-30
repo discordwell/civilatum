@@ -99,8 +99,7 @@ export function hourAt(s: State, far = 0) {
   const n = (k: 'ahead' | 'high' | 'clouds') => mix(a[k], b[k], u)
   const v = (k: 'glow' | 'shade' | 'top' | 'low'): RGB => [0, 1, 2].map((j) => mix(a[k][j], b[k][j], u)) as unknown as RGB
   const round = turn + (mix(n('ahead'), 38, far) * Math.PI) / 180
-  // The painter lets every sun sink to 0.46 of its height (draw/light.ts).
-  const sun: V3 = [Math.sin(round), Math.tan((n('high') * Math.PI) / 180) / 0.46, Math.cos(round)]
+  const sun: V3 = [Math.sin(round), Math.tan((n('high') * Math.PI) / 180), Math.cos(round)]
   const bolt = flash(s)
   return { sun, glow: v('glow'), shade: v('shade').map((k, i) => k * (1 + bolt * (0.5 + 0.12 * i))) as unknown as RGB, top: v('top'), low: v('low'), clouds: n('clouds'),
     haze: [mix(a.haze[0], b.haze[0], u), mix(a.haze[1], b.haze[1], u)] as const, rain: mix(a.rain ?? 0, b.rain ?? 0, u) }

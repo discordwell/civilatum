@@ -60,7 +60,7 @@ function seen(c: Climb, s: State, look: Look, w: number, h: number): { eye: Eye;
   return {
     shot, mine,
     eye: { at: lift(at), aim: lift(aim), up: over, wide, on: lift(shot.aim), open: 1 - 0.45 * shot.far, soft: 1.7 },
-    look: { weather: { ...look.weather, ...hourAt(c, shot.far) }, lamp: lamp && { ...lamp, at: lift(lamp.at) }, well: { wide: 29, dark: CLIMB - 9, light: CLIMB + 17, much: 1 - 0.6 * shot.far } },
+    look: { weather: { ...look.weather, ...hourAt(c, shot.far) }, turned: 1, lamp: lamp && { ...lamp, at: lift(lamp.at) }, well: { wide: 29, dark: CLIMB - 9, light: CLIMB + 17, much: 1 - 0.6 * shot.far } },
   }
 }
 
@@ -112,7 +112,7 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
   }
   return {
     eye, alone: true, look: { ...light, gone: ASLEEP },
-    s: { ...s, night: Math.max(s.night ?? 0, shot.night), ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
+    s: { ...s, night: (s.night ?? 0) + shot.night, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
     others: (m) => up(m, () => company(m, c, mine, shot)),
     him: (m) => up(m, () => drawnBy(hand, () => himself(m, c, mine))),
   }
