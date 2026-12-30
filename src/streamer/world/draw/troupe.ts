@@ -35,6 +35,8 @@ export interface Looked { view: View; see: Planes; height: number; him: V3; sun:
 
 /** In the fourth number of this colour of a row stands how much its eyes are lamps; in that of the others whether it is kept or uncut (figure.ts `MARK`). */
 const LAMP = 1
+/** Math.hypot is ten times as slow, and there are hundreds of them. */
+const long = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z)
 /** Where its eyes and its mouth are, and whose ground it stands on. */
 function faceOf(r: Float32Array, { face }: Figure, x: number, z: number): void {
   const at = face?.at, mouth = face?.mouth
@@ -125,7 +127,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       /** Its bones and its face are in the row: is it large enough to be seen, in which net, and by whom? */
       const takes = (row: One, it: Figure, fx: number, fy: number, fz: number, larger: number): void => {
         const size = it.reach * larger
-        const far = Math.hypot(fx - view.at[0], fy - view.at[1], fz - view.at[2])
+        const far = long(fx - view.at[0], fy - view.at[1], fz - view.at[2])
         const px = (size * height) / (view.high * Math.max(far - size * 0.5, 0.05))
         if (px < SPECK) return
         row.it = it
@@ -135,7 +137,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         row.seen = sees(see, fx, fy, fz, size)
         if (row.seen && !nets[it.n]?.[row.level]) missed.set(`${it.id} ${row.level}`, [it, row.level])
         const dx = fx - him[0], dy = fy - him[1], dz = fz - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
-        row.near = Math.hypot(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
+        row.near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
         n++
       }
       for (let i = 0; i < m.n;) {
@@ -159,7 +161,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         for (let k = 0; k < many; k++) {
           const from = k * bones * 12, x = at[from]!, y = at[from + 1]!, z = at[from + 2]!
           // Out of sight and so far away not even its shadow is missed.
-          if (Math.hypot(x - view.at[0], y - view.at[1], z - view.at[2]) > SHADE && !sees(see, x, y, z, it.reach * 3)) continue
+          if (long(x - view.at[0], y - view.at[1], z - view.at[2]) > SHADE && !sees(see, x, y, z, it.reach * 3)) continue
           const one = next_(), r = one.row
           one.his = false
           r[0] = own[k * 4 + 3]!; r[1] = mien.wide ?? 0; r[2] = mien.open ?? 0; r[3] = mien.smile ?? 0
@@ -174,7 +176,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
               r[m + 3] = at[f + a]! - xa * u - ya * v - za * w
             }
           }
-          takes(one, it, x, y, z, Math.max(Math.hypot(at[from + 3]!, at[from + 4]!, at[from + 5]!), Math.hypot(at[from + 6]!, at[from + 7]!, at[from + 8]!)))
+          takes(one, it, x, y, z, Math.max(long(at[from + 3]!, at[from + 4]!, at[from + 5]!), long(at[from + 6]!, at[from + 7]!, at[from + 8]!)))
         }
       }
       const now = all.slice(0, n).sort((a, b) => +a.his - +b.his || a.it.n - b.it.n || a.level - b.level || +b.seen - +a.seen || +b.near - +a.near)

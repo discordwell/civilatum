@@ -133,11 +133,11 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     const hx = (pen.build.head[0] - joint[0]) * k, hy = (pen.build.head[1] - joint[1]) * h, qx = ox + ax * hx + ux * hy, qy = oy + ay * hx + uy * hy, qz = oz + az * hx + uz * hy
     set(pen.at, i + 24, qx, qy, qz, ax * k, ay * k, az * k, ux * h, uy * h, uz * h, rx * k, ry * k, rz * k)
     // Where its eyes would have to go to see him: they go there as soon as he is near, and nothing else of it moves.
-    const dx = him[0] - qx, dy = him[1] + EYE_HIGH - qy, dz = him[2] - qz, far = Math.hypot(dx, dy, dz), on = mould === 'sleeps' ? awake : clamp((SEES - far) / FROM), o = n * 4
+    const dx = him[0] - qx, dy = him[1] + EYE_HIGH - qy, dz = him[2] - qz, far = Math.sqrt(dx * dx + dy * dy + dz * dz), on = mould === 'sleeps' ? awake : clamp((SEES - far) / FROM), o = n * 4
     const back = mould === 'sleeps' ? -1 : 1, ahead = (dx * ax + dy * ay + dz * az) * back, left = Math.atan2(-(dx * rx + dy * ry + dz * rz) * back, ahead)
     pen.own[o] = seed
     pen.own[o + 1] = on * clamp(left / 0.6, -1, 1) * clamp((2.7 - Math.abs(left)) / 0.4)
-    pen.own[o + 2] = on * clamp(Math.atan2(dx * ux + dy * uy + dz * uz, Math.hypot(ahead, dx * rx + dy * ry + dz * rz)) / 0.5, -1, 1)
+    pen.own[o + 2] = on * clamp(Math.atan2(dx * ux + dy * uy + dz * uz, Math.sqrt(ahead * ahead + (dx * rx + dy * ry + dz * rz) ** 2)) / 0.5, -1, 1)
     pen.own[o + 3] = mould === 'sleeps' ? 1 - 0.75 * awake : 0
   }
 
