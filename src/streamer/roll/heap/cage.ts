@@ -30,8 +30,9 @@ export function cage(m: Sink, side: number) {
     const p = (u: number) => at(u, (j / WIRES) * TAU + way * u * TURN)
     for (let k = 1; k < JOINTS.length; k++) {
       const [from, to] = [JOINTS[k - 1], JOINTS[k]], half = (from + to) / 2
-      if (!mine((j / WIRES) * TAU + way * half * TURN) || Math.min(...[from, half, to].map((u) => len(sub(p(u), GATE.at)))) < GATE.r) continue
-      tube(m, along([p(from), p(to)], () => 0.155, [0, 1, 0]), { c: way > 0 ? steel : dark, segs: far ? 3 : 6, caps: false, stuff: STUFF.wire })
+      const a = (j / WIRES) * TAU + way * half * TURN
+      if (!mine(a) || Math.min(...[from, half, to].map((u) => len(sub(p(u), GATE.at)))) < GATE.r) continue
+      tube(m, along([p(from), p(to)], () => 0.155, [Math.sin(a), 0, Math.cos(a)]), { c: way > 0 ? steel : dark, segs: far ? 3 : 6, caps: false, stuff: STUFF.wire })
     }
   }
   // The rim is a tube one could lie in, and half way up a hoop holds them together.

@@ -41,8 +41,8 @@ const HOURS: Hour[] = [
   { x: 190, ahead: 96, high: 27, glow: [1.2, 0.88, 0.72], shade: [0.5, 0.54, 0.94], top: hex(0x2f4796), low: hex(0xffd0aa), haze: [70, 460], clouds: 0.6 },
   { x: 208, ahead: 96, high: 27, glow: [1.1, 0.84, 0.74], shade: [0.48, 0.52, 0.88], top: hex(0x31407e), low: hex(0xeebdaa), haze: [70, 440], clouds: 0.8 },
   // The storm.
-  { x: 219, ahead: 110, high: 34, glow: [0.7, 0.66, 0.9], shade: [0.38, 0.4, 0.72], top: hex(0x1d1c44), low: hex(0x7f80ae), haze: [40, 300], clouds: 1, rain: 0.16 },
-  { x: 233, ahead: 110, high: 30, glow: [0.78, 0.7, 0.86], shade: [0.4, 0.42, 0.74], top: hex(0x1f2050), low: hex(0xa08eb0), haze: [40, 320], clouds: 1, rain: 0.16 },
+  { x: 219, ahead: 110, high: 34, glow: [0.7, 0.66, 0.9], shade: [0.38, 0.4, 0.72], top: hex(0x1d1c44), low: hex(0x7f80ae), haze: [40, 300], clouds: 1, rain: 0.11 },
+  { x: 233, ahead: 110, high: 30, glow: [0.78, 0.7, 0.86], shade: [0.4, 0.42, 0.74], top: hex(0x1f2050), low: hex(0xa08eb0), haze: [40, 320], clouds: 1, rain: 0.11 },
   // The boards: it has cleared, the sun is all but gone, and what is lit now is the button.
   { x: 243, ahead: 122, high: 14, glow: [1.12, 0.72, 0.52], shade: [0.42, 0.46, 0.88], top: hex(0x101a58), low: hex(0xf7ae8c), haze: [80, 540], clouds: 0.7 },
   { x: 258, ahead: 124, high: 10, glow: [0.94, 0.58, 0.46], shade: [0.38, 0.42, 0.86], top: hex(0x0a1248), low: hex(0xe89482), haze: [80, 540], clouds: 0.7 },
@@ -64,7 +64,9 @@ function now(s: State): { x: number; turn: number } {
   if (!f) return { x: s.x, turn: c.shape.bearing(s.x) }
   const p = along(f.mouse, f.time)
   const end = ease((f.time - f.seat + 0.5) / 0.5)
-  return { x: mix(mix(f.from, levelAt(c, p.up), ease(f.time / 0.4)), f.to, end), turn: mix(c.shape.bearing(f.from), p.turn, ease(f.time / 0.3)) }
+  // First he flies up a little: that is no later.
+  const level = levelAt(c, p.up)
+  return { x: mix(mix(f.from, f.kind === 'up' ? level : Math.min(f.from, level), ease(f.time / 0.4)), f.to, end), turn: mix(c.shape.bearing(f.from), p.turn, ease(f.time / 0.3)) }
 }
 
 /** How bright the lightning is now: with the blow of a gust (heap/storm.ts). */

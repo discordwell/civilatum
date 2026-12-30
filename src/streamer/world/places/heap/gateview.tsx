@@ -3,6 +3,7 @@ import type { Out } from '../../../../ui/audio/synth'
 import { KeyHints, tried } from '../../../roll/hints'
 import { live } from '../../../roll/sound'
 import { ClimbOver } from '../../../roll/over'
+import { useHands } from '../../hands'
 import type { Look, Shot, State } from '../../types'
 import { gateOf } from './gate'
 import { seenOf } from './inside'
@@ -15,7 +16,7 @@ const SMALL = 420
 interface Props { s: State; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }
 
 export default function GateView({ s, shot, look, sound, talking = false }: Props) {
-  const me = gateOf(s)
+  const me = gateOf(s), held = useHands() !== 'keys'
   useEar(s, sound, talking)
   // Which key he has used, whoever comes in with one held down too: it counts before the first hint shows.
   useEffect(() => { if (me?.climb && !s.auto) tried(me.climb, s.input) })
@@ -23,7 +24,7 @@ export default function GateView({ s, shot, look, sound, talking = false }: Prop
   const seen = seenOf(me.climb)
   return <>
     {seen && <div className="gate-climb"><ClimbOver s={me.climb} {...seen} w={shot.w} h={shot.h} face={look.face} press={look.press} /></div>}
-    <KeyHints s={me.climb} on={!s.auto && !me.climb.menu && shot.w > SMALL} className="gate-keys" />
+    <KeyHints s={me.climb} on={!s.auto && !me.climb.menu && (held || shot.w > SMALL)} className="gate-keys" />
   </>
 }
 

@@ -29,6 +29,8 @@ export interface Title {
   big: number
   /** Which way he went through it. */
   way: V3
+  /** Somewhere else than on the plate: Big Cheese's own page puts it across the ring road (cheese/film.ts), and the arrow brings it home. */
+  stand?: Stand
 }
 
 /** Where the title stands: its middle on the ground, and the way its front looks. */
@@ -66,7 +68,7 @@ const about = (axis: V3, a: number, f: Pick<Frame, 'x' | 'y' | 'z'>): Pick<Frame
 }
 
 /** Down it comes: all of it that stands, from where he goes through it at `v` along `way`. */
-export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: number, only?: (k: number) => boolean): void {
+export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: number, only?: (k: number) => boolean, w?: World): void {
   const f = turned(stand.at, stand.look)
   const right: V3 = [-way[2], 0, way[0]]
   const mine = -((p[0] - f.o[0]) * f.z[0] + (p[2] - f.o[2]) * f.z[2])
@@ -87,8 +89,9 @@ export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: numb
     const lat = only ? n * 6 : [5, 5.4, 9.8, 10.2][n % 4]
     const ahead = only ? 5 + n : 2.5 + Math.min(11.5, lands * v * 0.62)
     const to = add(add(front, way, ahead), right, side * lat)
+    const ground = me.stand && w && w.solid.under(to[0], to[1] + 6, to[2])
     me.fly.push({ i, from: at, q, note: n, leaves: s.tick + Math.round((lands - long) * 60), lands: s.tick + Math.round(lands * 60),
-      to: [clamp(to[0], PLATE.x0 + 3, PLATE.x1 - 3), TOP + LETTER.thick / 2, clamp(to[2], PLATE.z0 + 3, PLATE.z1 - 3)],
+      to: ground ? [to[0], ground.y + LETTER.thick / 2, to[2]] : [clamp(to[0], PLATE.x0 + 3, PLATE.x1 - 3), TOP + LETTER.thick / 2, clamp(to[2], PLATE.z0 + 3, PLATE.z1 - 3)],
       spin: ROW[k].up && n % 2 ? 2 : 1, twist: (dice(s.tick + n) - 0.5) * 0.7 })
     me.row[k] = -1
   })
@@ -132,11 +135,11 @@ function bigFrame(stand: Stand, t: number): Frame {
 /** Seconds after its drop at which it is quite still. */
 const STILL = 7
 
-export const titleActor = (stand: Stand): Actor<Title> => ({
-  id: TITLE, at: stand.at, wakes: 110, seen: 200,
+export const titleActor = (home: Stand): Actor<Title> => ({
+  id: TITLE, at: home.at, wakes: 110, seen: 200,
   begin: () => ({ row: ROW.map((_, k) => k), fly: [], hit: 0, again: 0, self: false, big: 0, way: [0, 0, -1] }),
   step(me, s, w) {
-    const all = lettersOf(w)
+    const all = lettersOf(w), stand = me.stand ?? home
     if (me.big) {
       // Before its time it is still up in the sky.
       const t = Math.max(-0.2, (s.tick - me.big) / 60)
@@ -156,7 +159,7 @@ export const titleActor = (stand: Stand): Actor<Title> => ({
       if (s.tick - me.big === Math.round(DROP * 60)) say(s, 'slam', 4, add(stand.at, [0, 1, 0], LETTER.high), 1)
       if (t > STILL) me.big = 0
     }
-    through(me, s, stand)
+    through(me, s, w, stand)
     for (const o of me.fly) {
       const i = all[o.i]
       if (s.tick < o.leaves) {
@@ -182,7 +185,7 @@ export const titleActor = (stand: Stand): Actor<Title> => ({
 })
 
 /** He is at it: with any speed at all, and from either side. */
-function through(me: Title, s: State, stand: Stand): void {
+function through(me: Title, s: State, w: World, stand: Stand): void {
   if (s.held || !me.row.some((i, k) => i >= 0 && !ROW[k].up) || s.tick - me.hit < 60 && me.hit) return
   const r = s.ride
   const f = turned(stand.at, stand.look)
@@ -196,7 +199,7 @@ function through(me: Title, s: State, stand: Stand): void {
   // Nothing stands where he goes through: it was there and is not any more.
   if (!me.row.some((i, k) => i >= 0 && Math.abs(ROW[k].across - across) < 3.4)) return
   const way = mul(f.x, Math.sign(come))
-  bring(s, me, stand, p, way, Math.abs(r.v))
+  bring(s, me, stand, p, way, Math.abs(r.v), undefined, w)
   r.v = Math.sign(r.v) * Math.max(Math.min(Math.abs(r.v), 4.5), Math.abs(r.v) - 2.5)
   if (r.kind === 'wheel') {
     r.help = Math.max(r.help, 45)
@@ -208,12 +211,13 @@ const cheeses: readonly RGB[] = [hex(0xffd433), hex(0xffb924), hex(0xe0341f), he
 /** What flies about when one comes down: bits of cheese, and a ring of dust. */
 function crumbs(s: Sink, o: Flight, t: number): void {
   if (t < 0 || t > 0.7) return
+  const low = o.to[1] - LETTER.thick / 2
   for (let k = 0; k < 12; k++) {
     const [a, v] = [k * 0.5236 + dice(o.i * 9 + k) * 0.5, 4 + dice(o.i * 5 + k) * 5]
     const y = 0.3 + (3 + dice(k + o.i) * 5) * t - 14 * t * t
     if (y < 0) continue
     const size = (0.1 + 0.16 * dice(k * 3 + o.i)) * clamp((0.7 - t) * 5)
-    box(s, turned([o.to[0] + Math.cos(a) * (2.2 + v * t), TOP + y, o.to[2] + Math.sin(a) * (2.2 + v * t)], a + t * 9, t * 11), [size, size * 0.7, size], cheeses[k % 4], STUFF.gloss)
+    box(s, turned([o.to[0] + Math.cos(a) * (2.2 + v * t), low + y, o.to[2] + Math.sin(a) * (2.2 + v * t)], a + t * 9, t * 11), [size, size * 0.7, size], cheeses[k % 4], STUFF.gloss)
   }
   const u = clamp(t / 0.38)
   if (u >= 1) return
@@ -222,7 +226,7 @@ function crumbs(s: Sink, o: Flight, t: number): void {
   s.room(24 * 6)
   for (let k = 0; k < 24; k++) {
     if (k % 4 === 3) continue
-    const p = (r: number, i: number): V3 => [o.to[0] + Math.cos(i * 0.2618) * r, TOP + 0.05, o.to[2] + Math.sin(i * 0.2618) * r]
+    const p = (r: number, i: number): V3 => [o.to[0] + Math.cos(i * 0.2618) * r, low + 0.05, o.to[2] + Math.sin(i * 0.2618) * r]
     s.quad(p(r0, k), p(r0, k + 1), p(r1, k + 1), p(r1, k), [0, 1, 0], pale, STUFF.flat)
   }
 }

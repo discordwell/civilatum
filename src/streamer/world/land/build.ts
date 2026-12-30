@@ -50,9 +50,13 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const land: Land = { half: map.half, side, cell, y: new Float32Array(side * side), floor: new Uint8Array(side * side),
     tint: new Float32Array(side * side * 3), place: new Uint8Array(side * side), road, seam }
 
-  for (let j = 0; j < side; j++) {
+  // Row by row, each by itself: a loop within a generator is never made fast.
+  const raise = (j: number): void => {
     const z = j * cell - map.half
     for (let i = 0; i < side; i++) land.y[j * side + i] = raw(map, i * cell - map.half, z)
+  }
+  for (let j = 0; j < side; j++) {
+    raise(j)
     yield* rest('land')
   }
 
@@ -72,7 +76,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
 
   // What lies in no place belongs to the one without a size.
   const between = map.places.findIndex((p) => !p.rx)
-  for (let j = 0; j < side; j++) {
+  const coat = (j: number): void => {
     const z = j * cell - map.half
     for (let i = 0; i < side; i++) {
       const [x, at] = [i * cell - map.half, j * side + i]
@@ -84,6 +88,9 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       const steep = Math.hypot(land.y[e] - land.y[w], land.y[s] - land.y[n]) / (2 * cell)
       paintAt(land, at, groundAt(map, x, z, land.y[at], steep, who))
     }
+  }
+  for (let j = 0; j < side; j++) {
+    coat(j)
     yield* rest('paint')
   }
   const dry = new Float32Array(side * side).fill(9)

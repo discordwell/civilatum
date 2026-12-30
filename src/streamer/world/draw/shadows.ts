@@ -59,6 +59,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
       moving(sharp, Infinity)
       k.live.draw(hero, live.n / FLOATS)
       cost.triangles += live.n / FLOATS / 3 - hero / 3
+      k.skin.shadow(sharp, cost)
       was('sharp shadow of what moves')
       gl.disable(gl.POLYGON_OFFSET_FILL)
     },

@@ -1,0 +1,53 @@
+// A view can show the very same tick through three cameras. Only the first gives
+// the loose parts a push. Seeking, changing scenes and respawning start at rest.
+import { len, sub } from '../../deadwatch/ending/mesh'
+import { clamp } from '../../roll/math'
+import type { Pose } from '../../roll/pose'
+import type { Frame, Sink, State, V3 } from '../types'
+
+export const still = { ear: 0, tail: 0, whisker: 0, belly: 0, lid: 0 }
+type Motion = typeof still
+interface Last {
+  tick: number
+  map: string
+  at: V3
+  height: number
+  rise: number
+  bow: number
+  speed: number
+  x: Motion
+  v: Motion
+}
+const views = new WeakMap<Sink, Last>()
+
+export function follow(out: Sink, s: State, sole: Frame, p: Pose) {
+  const last = views.get(out)
+  const bow = p.roll + p.nod, height = sole.o[1] + p.up * 0.65, speed = s.foot ? 0 : s.ride.v
+  const { tick, map } = s
+  if (!last || map !== last.map || tick < last.tick || tick - last.tick > 10 || len(sub(last.at, sole.o)) > 3) {
+    const x = { ...still }
+    views.set(out, { tick, map, at: sole.o, height, rise: 0, bow, speed, x, v: { ...still } })
+    return x
+  }
+  const { x, v } = last
+  const dt = tick - last.tick
+  if (!dt) return x
+  const rise = (height - last.height) / dt
+  const kick = clamp(rise - last.rise, -0.22, 0.22)
+  const pitch = clamp((bow - last.bow) / dt, -0.16, 0.16)
+  const push = clamp((speed - last.speed) / dt, -0.66, 0.66)
+  const spring = (part: keyof Motion, drive: number, stiffness: number, drag: number, stop: number) => {
+    v[part] += drive / dt - x[part] * stiffness
+    v[part] *= drag
+    x[part] = clamp(x[part] + v[part], -stop, stop)
+  }
+  for (let i = 0; i < dt; i++) {
+    spring('ear', pitch * 0.46 - kick * 1.1 - push * 0.048, 0.14, 0.78, 0.42)
+    spring('tail', pitch * 0.19 - kick * 0.56 + push * 0.056, 0.063, 0.82, 0.24)
+    spring('whisker', -pitch * 0.56 - kick * 0.65, 0.32, 0.77, 0.132)
+    spring('belly', kick * 0.28 - pitch * 0.19, 0.21, 0.71, 0.072)
+    spring('lid', -kick * 0.37 - pitch * 0.13, 0.27, 0.68, 0.047)
+  }
+  Object.assign(last, { tick, height, rise, bow, speed, at: sole.o })
+  return x
+}
