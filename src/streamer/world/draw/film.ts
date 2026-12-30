@@ -225,7 +225,7 @@ void main(){
     c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
     vec3 d=way/length(way);
     float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);
-    c+=film.z*glow*thick*k.g*k.g*(.008+.24*pow(facing,4.)+.25*pow(facing,24.))*(1.-.6*discNight.w);
+    c+=film.z*glow*thick*k.g*k.g*(.007+.17*pow(facing,4.)+.25*pow(facing,24.))*(1.-.6*discNight.w);
     c*=1.-film.z*.07*thick*(1.-k.g);
     c+=vec3(1.,.7,.35)*sum.b/sum.a;
   }
@@ -291,7 +291,7 @@ void main(){
   // Shadows a little towards blue, light a little towards gold; and the colours full, where they are neither dark nor bright.
   float g=bright(c);
   c+=(vec3(-.006,.0,.014)*(1.-smoothstep(0.,.32,g))+vec3(.014,.005,-.018)*smoothstep(.3,.9,g))*(1.-.7*discNight.w);
-  c=max(mix(vec3(bright(c)),c,1.+.1*(1.-smoothstep(.45,1.,g))),0.);
+  c=max(mix(vec3(bright(c)),c,1.+.17*(1.-smoothstep(.5,1.,g))),0.);
   c=dis(min(c,1.));
 #endif
   float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;

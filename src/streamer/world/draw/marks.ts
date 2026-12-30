@@ -197,21 +197,6 @@ const MARKS: readonly Mark[] = [
     }
     for (const [x, y] of spread(3, dice, 1)) dab(c, x, y, dice() * TAU, 26 + dice() * 30, 2, 'rgb(0,110,0)')
   } },
-  { id: 'leaves', draw(c, dice) {
-    for (const [x, y] of spread(7, dice, 0.7)) {
-      const way = dice() * 1.2 - 0.6, r = 24 + dice() * 13
-      wrapped(c, x, y, r * 1.5, () => {
-        c.rotate(way)
-        c.lineCap = 'round'
-        c.lineWidth = 8
-        c.strokeStyle = DARK
-        c.beginPath(), c.arc(0, 0, r, 0.35, 2.75), c.stroke()
-        c.lineWidth = 6
-        c.strokeStyle = LIGHT
-        c.beginPath(), c.arc(0, -3, r * 0.72, 3.7, 5.3), c.stroke()
-      })
-    }
-  } },
   { id: 'fur', draw(c, dice) {
     for (const [x, y] of spread(11, dice)) dab(c, x, y, 1.57 + (dice() - 0.5) * 0.7, 22 + dice() * 18, 3.6, dice() < 0.62 ? DARK : LIGHT, 3)
   } },
@@ -286,7 +271,6 @@ export const TILES: Readonly<Record<number, readonly [layer: number, metres: num
   [STUFF.metal]: [layerOf('metal'), 3, 0.5, 0.5, 0],
   [STUFF.glass]: [layerOf('metal'), 5, 0, 0.8, 0],
   [STUFF.studs]: [layerOf('studs'), 2, 0.55, 0.6, 0.5],
-  [STUFF.leaves]: [layerOf('leaves'), 2.8, 0.62, 0.6, 0],
   [STUFF.fur]: [layerOf('fur'), 1.5, 0.5, 0.45, 0],
 }
 

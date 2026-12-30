@@ -165,7 +165,9 @@ vec3 heaven(vec3 d, float px){
 #endif
 #if !AS_OLD
   // The air round it glows, and not in rings.
-  c+=glow*mix(vec3(.6,.42,.22),vec3(.12,.16,.26),night)*(disc*disc*.5)/(near_*near_+disc*disc*.6);
+  float aired=min(bright(low)*5.,1.);
+  ball*=aired;
+  c+=aired*glow*mix(vec3(.6,.42,.22),vec3(.12,.16,.26),night)*(disc*disc*.5)/(near_*near_+disc*disc*.6);
 #endif
 #if AS_SUNSET
   // The nearer to the sea, the more stripes are missing.
@@ -219,7 +221,7 @@ vec3 heaven(vec3 d, float px){
   // High up, thin and torn.
   vec2 v=d.xz/(d.y+.22);
   vec3 torn=blots(v*.13+drift);
-  float thin=smoothstep(.5,.92,blots(v*vec2(.13,.24)+torn.gb*.22+drift).r*.55+blots(v*vec2(.45,.8)+torn.bg*.3+drift*2.).g*.3+torn.r*.2)*smoothstep(.1,.4,d.y);
+  float thin=smoothstep(.5,.92,blots(v*vec2(.13,.24)+torn.gb*.22+drift).r*.55+blots(v*vec2(.45,.8)+torn.bg*.3+drift*2.).g*.3+torn.r*.2)*smoothstep(.1,.4,d.y)*clamp(part*3.,0.,1.);
   c=mix(c,mix(c,lit,.6),thin*.5*(1.-night));
   vec4 a=heaps(p+vec2(drift*.5,0.),19.,1.,.0,.05,.1,part,l,lit,dim,air);
   c=mix(c,mix(a.rgb,air,.5),a.a*.9);

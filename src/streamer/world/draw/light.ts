@@ -28,7 +28,7 @@ export const LIGHTS: Readonly<Record<Style, Weather>> = {
  * how golden at its foot. The numbers of a `Weather` are colours as one mixes them; from here on they are light.
  */
 interface Mood { high: number; sun: number; warm: RGB; dome: number; cool: RGB; film: number; dust: number; air: number; gold: number }
-const film: Mood = { high: 0.46, sun: 1.9, warm: [1.2, 0.96, 0.64], dome: 0.95, cool: [1.06, 1.02, 0.9], film: 0.6, dust: 1, air: 1.55, gold: 0.12 }
+const film: Mood = { high: 0.46, sun: 1.9, warm: [1.2, 0.96, 0.64], dome: 1, cool: [1.05, 1.02, 0.92], film: 0.56, dust: 1, air: 1.55, gold: 0.12 }
 const MOODS: Readonly<Record<Style, Mood>> = {
   trash: film,
   grey: { high: 0.7, sun: 0.95, warm: [1.04, 1, 0.94], dome: 0.62, cool: [1, 1, 1], film: 0.8, dust: 0, air: 1.1, gold: 0 },
@@ -199,7 +199,7 @@ export function air(gl: GL): Air {
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? s.night ?? 0 : 0
       put(12, [waterAt(w, wet[0], wet[2]) ?? NO_SEA, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, 0)
-      put(14, [exposure(look, s.night), fine, mood.dust * (1 - 0.6 * night)], from.wide)
+      put(14, [exposure(look, s.night), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
         const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}

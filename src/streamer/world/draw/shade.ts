@@ -31,7 +31,7 @@ vec3 airAt(vec3 d){
 #if !AS_GREY && !AS_CARD
   c*=mix(vec3(1.),vec3(1.16,1.02,.82),foot_*foot_*foot_*(1.-discNight.w));
   // Towards the sun it glows, and more so near the ground.
-  float s4=s*s*s*s, day=1.-.85*discNight.w;
+  float s4=s*s*s*s, day=(1.-.85*discNight.w)*min(bright(low)*5.,1.); // where the sky is black there is no air to glow
   vec3 gold=low*vec3(.66,.5,.3)+glow*vec3(.5,.35,.17);
   c=mix(c,gold,clamp((.1*s*s+.3*s4)*exp(-up*3.2)+.45*pow(s,18.),0.,.8)*day);
   c+=glow*vec3(.42,.28,.12)*pow(s,40.)*.6*day;

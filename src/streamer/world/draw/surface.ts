@@ -351,8 +351,8 @@ void main(){
   vec3 lit=painted(c,n,sun,r,how.w);
 #ifdef HERO
   // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
-  lit*=1.06;
-  lit+=c*(glow*.3+shade*.55)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
+  lit*=1.1;
+  lit+=c*(glow*.42+shade*.65)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
 #else
   lit*=underHim(P);
 #endif
