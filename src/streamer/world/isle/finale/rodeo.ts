@@ -19,7 +19,8 @@ import { FINALE, to, type Finale } from './state'
 const BEGINS = { still: 0.75, tears: 0.5 }
 /** How long it lasts the first time, and after each time he has been thrown off; and how hard it throws him then. */
 const LONG = [15, 10, 8, 7] as const, HARD = [9.2, 7.2, 5.4, 3.6] as const
-const PAST = 0.3
+/** So much of it goes on pulling past the point at which he goes over; and so often he is thrown off at most. */
+const PAST = 0.3, GIVEN = 4
 const nth = <T>(list: readonly T[], i: number): T => list[Math.min(i, list.length - 1)]!
 
 /** Past these points it flies, once it is out: x, metres over whatever is there, z. The first time round over the ring road, after that close about the mountain. */
@@ -159,7 +160,8 @@ export function stepRodeo(me: Finale, c: Cursor, s: State, w: World): void {
   if (!rolls) r.leanV += (pull * nth(HARD, me.thrown) * PAST) / 60
   else Object.assign(r, { lean: r.lean * 0.9, leanV: 0 })
   r.v = 0.6
-  if (r.help > 0) r.help--
+  // Whoever has been thrown off that often stays on, whatever he holds down.
+  r.help = me.thrown >= GIVEN ? 2 : Math.max(0, r.help - 1)
   if (lost) return loses(me, s, d)
   if (left > 0) return
   Object.assign(r, { danger: 0, trouble: 0 })

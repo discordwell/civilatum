@@ -1,8 +1,8 @@
 import { add, clamp, lerp, mix3, smooth } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
-import type { Input, State, Wheel, World } from '../../types'
-import type { Deck } from '../cursor/deck'
+import type { Input, State, V3, Wheel, World } from '../../types'
+import { tipOf, type Deck } from '../cursor/deck'
 import { secs, type Cursor } from '../cursor/state'
 import { inUse, sentence } from '../story/words'
 import { storyOf } from '../story'
@@ -15,8 +15,8 @@ import { to, type Finale } from './state'
 // goes wherever he rolls.
 
 /** Seconds: it hangs; he breathes; one turn; nothing; he looks at it; he looks at you. And in how many all his hats are back. */
-const T = { sags: 0.9, breathes: 1.5, turns: 1.25, still: 0.7, down: 1.15, you: 1.5 }
-const HATS = { from: 0.5, all: 1.7 }
+const T = { sags: 0.7, breathes: 1, turns: 1.25, still: 0.7, down: 1, you: 1.4 }
+const HATS = { from: 0.4, all: 1.1 }
 /** So many metres it goes for one that he rolls. */
 const GAIN = 1.25
 /** From when to when each of these is, once his hats are back at `on`. */
@@ -70,22 +70,36 @@ export const turn = (yaw: number, to: number, most: number): number => wrap(yaw 
 
 /** Metres a second; how soon it is as fast as that, and how soon it stands. */
 const GOES = { most: 23, soon: 5, stops: 11 }
-/** The point of it is so far before its middle on the window, and up; and seconds until it strikes, and until it is back. */
-export const TIP = { u: -3.4, v: 1.8 }, STRIKES = 0.11, BACK = 0.34
+/** Seconds until it strikes, and until it is back. */
+export const STRIKES = 0.11, BACK = 0.34
 const EDGE = { u: 50, low: -29, high: 28 }
 
-/** Where the small window stands: over him, wherever he is before the large one. */
-export const answerAt = ([u, v]: readonly [number, number]): readonly [number, number, number] => [clamp(u - 5, -30, 30), clamp(v + 18, -6, 18), 15]
+/** Where the small window stands: over where he was when he pressed. */
+const answerAt = ([u, v]: readonly [number, number]): V3 => [clamp(u - 5, -30, 30), clamp(v + 18, -6, 18), 15]
+/** From where one sees him before the window. */
+export const seenFrom = ([u, v]: readonly [number, number]): V3 => [clamp(u, -36, 40) * 0.92, v + 9.4, HANGS.w + 23]
+/** The faces of the buttons are so far before the glass. */
+const FACE = 3.7
+/** Where the tip is on the window for whoever looks from there: what it covers is what it points at. (It hangs far before the glass: straight ahead of it was something else.) */
+export function covers(aim: readonly [number, number]): V3 {
+  const o = seenFrom(aim), tip = uvw(tipOf({ ...hangs(), at: at(aim[0], aim[1], HANGS.w) })), k = (o[2] - FACE) / (o[2] - tip[2])
+  return [o[0] + (tip[0] - o[0]) * k, o[1] + (tip[1] - o[1]) * k, FACE]
+}
 /** What its tip points at. */
-export function under([u, v]: readonly [number, number]): string | null {
-  const [x, y] = [u + TIP.u, v + TIP.v]
+export function under(aim: readonly [number, number]): string | null {
+  const [x, y] = covers(aim)
   for (const name of ['Empty', 'Cancel'] as const) {
     const b = BUTTONS[name]
-    if (Math.abs(x - b.u) < b.a + 1.4 && Math.abs(y - b.v) < b.b + 1.4) return name
+    if (Math.abs(x - b.u) < b.a + 0.8 && Math.abs(y - b.v) < b.b + 0.8) return name
   }
-  return KNOBS.find((k) => k.name === 'x' && Math.hypot(x - k.u, y - k.v) < k.a + 1.4)?.name ?? null
+  return KNOBS.find((k) => k.name === 'x' && Math.hypot(x - k.u, y - k.v) < k.a + 0.8)?.name ?? null
 }
 
+/** From where it hangs to where its tip is on that. */
+function dart(aim: readonly [number, number]): V3 {
+  const [u, v] = covers(aim), tip = tipOf({ ...hangs(), at: at(aim[0], aim[1], HANGS.w) }), to = at(u, v, FACE + 0.5)
+  return [to[0] - tip[0], to[1] - tip[1], to[2] - tip[2]]
+}
 /** That is what it points at now. */
 export function points(me: Finale, s: State, on: string | null): void {
   if (on !== me.on) me.since = s.tick
@@ -113,7 +127,7 @@ export function stepHis(me: Finale, c: Cursor, s: State, w: World): void {
   // It goes in as far as the glass, and comes back.
   const t = secs(s, me.press), in_ = t < STRIKES ? smooth(t / STRIKES) : 1 - smooth((t - STRIKES) / (BACK - STRIKES))
   const d = lies(me.aim, s, -0.16 * in_)
-  c.hand!.deck = { ...d, at: add(d.at, [0, 0, 1], 9.5 * Math.max(0, in_)), press: 0.5 * Math.max(0, in_) }
+  c.hand!.deck = { ...d, at: add(d.at, dart(me.aim), Math.max(0, in_)), press: 0.5 * Math.max(0, in_) }
   rolls(s, { drive, lean }, Math.hypot(...me.aimV), c.hand!.deck, -Math.PI / 2)
   me.near = uvw(s.ride.at)
   if (jump && !me.held && t > BACK) {
@@ -129,6 +143,7 @@ export function stepHis(me: Finale, c: Cursor, s: State, w: World): void {
   if (me.on === 'Empty') {
     // The answer it has had all the time.
     me.asked = s.tick
+    me.answer = answerAt(me.aim)
     me.says = sentence(inUse(w, s), storyOf(s)?.order)
     return say(s, 'window', 3, s.ride.at)
   }
@@ -139,7 +154,7 @@ export function stepHis(me: Finale, c: Cursor, s: State, w: World): void {
 }
 
 /** Seconds: the button goes down, and the window folds; a moment he looks at where it was; then it turns round with him, to where the sun comes up. */
-export const FOLD = { waits: 0.35, long: 0.45, stays: 1.05, turns: 1.5 }
+export const FOLD = { waits: 0.35, long: 0.45, stays: 1.05, turns: 1.8 }
 /** How much of the window is there, 1 to 0. */
 export const folded = (me: Finale, s: State): number => (me.shut ? 1 - clamp((secs(s, me.shut) - FOLD.waits) / FOLD.long) ** 2 : 1)
 
@@ -147,7 +162,7 @@ export const folded = (me: Finale, s: State): number => (me.shut ? 1 - clamp((se
 export function stepFolds(me: Finale, c: Cursor, s: State): boolean {
   const t = secs(s, me.tick), r = s.ride as Wheel, k = smooth((t - FOLD.stays) / FOLD.turns), from = lies(me.aim, s), end = east()
   const out = t < BACK - STRIKES ? 1 - smooth(t / (BACK - STRIKES)) : 0
-  const d: Deck = { ...from, at: add(mix3(from.at, end.at, k), [0, 0, 1], 9.5 * out), yaw: wrap(from.yaw + wrap(end.yaw - from.yaw) * k), pitch: lerp(from.pitch - 0.16 * out, end.pitch, k) }
+  const d: Deck = { ...from, at: add(mix3(from.at, end.at, k), dart(me.aim), out), yaw: wrap(from.yaw + wrap(end.yaw - from.yaw) * k), pitch: lerp(from.pitch - 0.16 * out, end.pitch, k) }
   c.hand!.deck = d
   rides(s, d, turn(r.yaw, d.yaw, 5), 0)
   me.near = uvw(r.at)
@@ -155,4 +170,4 @@ export function stepFolds(me: Finale, c: Cursor, s: State): boolean {
   return t > FOLD.stays + FOLD.turns
 }
 /** From there he goes on: high beside the mountain, his face to the sun, and between the two is the button. */
-export const east = (): Deck => ({ at: at(63, 1, 41), yaw: -0.72, pitch: 0, roll: 0, size: SIZE, press: 0 })
+export const east = (): Deck => ({ at: at(80, 3, 62), yaw: -0.74, pitch: 0, roll: 0, size: SIZE, press: 0 })

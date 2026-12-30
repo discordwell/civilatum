@@ -8,12 +8,12 @@ import { flap, folderGate } from '../folder'
 import { cursorOf, secs } from '../cursor/state'
 import { window } from '../story/window'
 import { OPENS as UNFOLDS } from '../story/script'
-import { crooked, isOpen, OPENS, plate, RING } from './climb'
+import { crooked, isOpen, OPENS, plate, RING, ROPES } from './climb'
 import { F, HOME, KNOBS, LEDGE, LIFT, LOOK, SILL } from './plan'
 import type { Finale } from './state'
 import { FOLDER } from './toys'
 import { pointed } from './flight'
-import { answerAt, folded, STRIKES } from './turn'
+import { folded, STRIKES } from './turn'
 import { crest } from './wave'
 
 // The last window, what one rolls on of it, and what goes on there. The arrow is drawn where it always is (isle/cursor/draw.ts), and the light is the game's (light.ts).
@@ -62,6 +62,15 @@ function handle(s: Sink, f: Frame, me: Finale, st: State): void {
   slab(s, f, [LIFT.u - 2.15, y - 0.35, 1.4], [LIFT.u + 2.15, y + 5.85, 1.7], on ? hex(0xffdf7c) : grip)
   for (const k of [2, 2.8, 3.6]) slab(s, f, [LIFT.u - 1.2, y + k - 0.13, 1.7], [LIFT.u + 1.2, y + k + 0.13, 1.8], INK)
 }
+/** Red and white along both edges, on small posts. */
+function ropes(s: Sink, f: Frame): void {
+  const red: RGB = hex(0xff6b5e)
+  for (const k of [-1, 1]) {
+    const w = LEDGE.w + k * (LEDGE.half + 0.05)
+    for (let u = LEDGE.to; u < LEDGE.from; u += 2) slab(s, f, [u, B + 0.72, w - 0.09], [u + 2, B + 0.92, w + 0.09], (u / 2) & 1 ? red : white)
+    for (let u = LEDGE.to; u <= LEDGE.from; u += 8) slab(s, f, [u - 0.13, B, w - 0.13], [u + 0.13, B + 0.95, w + 0.13], INK)
+  }
+}
 /** A wave along the frame: a hoop round it, as high as his knees. */
 function wave(s: Sink, f: Frame, u: number, v: number, w0: number, w1: number, high: number): void {
   if (Math.abs(u) > A - 0.5 || high < 0.02) return
@@ -101,6 +110,7 @@ function pane(me: Finale, sink: Sink, s: State): void {
   window(sink, f, { ...LOOK, pressed, over: me.phase === 'his' && !me.asked ? me.on : null })
   stamp(sink, ledges(), f)
   handle(sink, f, me, s)
+  if (me.slid >= ROPES) ropes(sink, f)
   for (const k of me.waves) {
     const r = 1.2 + secs(s, k.tick) * RING.fast, low = me.near[1] < 0
     for (const side of [-1, 1]) wave(sink, f, k.u + side * r, low ? SILL.v : LEDGE.v, low ? 1.4 : LEDGE.w - LEDGE.half - 0.1, low ? SILL.w : LEDGE.w + LEDGE.half + 0.1, 0.85 * Math.max(0, 1 - (r / RING.far) ** 2))
@@ -113,7 +123,7 @@ function pane(me: Finale, sink: Sink, s: State): void {
   if (me.asked) {
     // The one of the beginning, before the one of the end.
     const u = clamp(secs(s, me.asked) / UNFOLDS), k = u < 1 ? 1 - (1 - u) ** 3 + 0.12 * Math.sin(u * Math.PI) : 1
-    window(sink, { o: atIn(F, answerAt(me.aim)), x: F.x, y: mul(F.y, Math.max(0.02, k)), z: F.z }, { title: 'Trash', text: ['The trash cannot be emptied.', me.says], buttons: ['OK'], wide: 47, high: 19, thick: true })
+    window(sink, { o: atIn(F, me.answer), x: F.x, y: mul(F.y, Math.max(0.02, k)), z: F.z }, { title: 'Trash', text: ['The trash cannot be emptied.', me.says], buttons: ['OK'], wide: 47, high: 19, thick: true })
   }
 }
 

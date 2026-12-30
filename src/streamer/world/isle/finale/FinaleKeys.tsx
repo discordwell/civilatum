@@ -6,7 +6,7 @@ import { secs } from '../cursor/state'
 import { finaleOf } from './state'
 
 /** Seconds somebody does nothing until he is shown a key. */
-const WAITS = { his: 3.5, click: 2.2 }
+const WAITS = { goes: 6, his: 3.5, click: 2.2 }
 
 /** Keys under him, and no word: on its back, for whoever does nothing or has been thrown off, the one that would keep him on now; and once it is his, for whoever has not tried yet, those that move it. */
 export function FinaleKeys({ s, shot }: { s: State; shot: Shot }) {
@@ -17,6 +17,8 @@ export function FinaleKeys({ s, shot }: { s: State; shot: Shot }) {
   const caps = ((): ReactNode => {
     if (calls) return <Cap k="E" />
     if (!me.phase) return null
+    // Before the window, whoever stands there and does not know that he may go.
+    if (me.phase === 'climb') return !me.moved && !me.ups && secs(s, me.open) > WAITS.goes ? <Cap k="W" /> : null
     // It throws him to his right: A holds him.
     if (me.phase === 'rodeo') return (me.thrown ? me.thrown < 3 : !me.moved) && secs(s, me.tick) > 1.4 ? <><Cap k="A" data-now={me.tug > 0.25} /><Cap k="D" data-now={me.tug < -0.25} /></> : null
     if (me.phase !== 'his' && (me.phase !== 'flies' || me.own)) return null

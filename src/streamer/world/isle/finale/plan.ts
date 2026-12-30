@@ -11,7 +11,7 @@ import { partsOf, trackOf, type WindowLook } from '../story/window'
 //   the top        back to the left, over the bar with its name: 100 m long, 4 m wide, and three round knobs to roll over
 //   the end        there the arrow sticks in it, by its own fault, and is a plank out over nothing
 
-export const LOOK: WindowLook = { title: 'Trash', text: ['Empty the trash?', 'This cannot be undone.'], buttons: ['Empty', 'Cancel'], wide: 112, high: 64, knobs: true, track: true }
+export const LOOK: WindowLook = { title: 'Trash', text: ['Empty the trash?', 'This cannot be undone.'], buttons: ['Empty', 'Cancel'], wide: 112, high: 64, knobs: true, track: true, single: true }
 const A = LOOK.wide / 2, B = LOOK.high / 2
 /** Its frame is so thick; from so far behind the glass to so far before it. */
 const THICK = 1.66, BACK = -2.6, FRONT = 1.34
@@ -44,6 +44,8 @@ const slab = (u: number, v: number, w: number, a: number, b: number, c: number, 
   return { shape: 'box', f: { o: at(u, v, w), x: mix(k, n), y: mix(-n, k), z }, half: [a, b, c], floor }
 }
 const FACETS = 5
+/** Half as high as they are, the ropes for whoever has fallen off too often. */
+export const KERB = 0.6
 /** The part of a knob that looks out over the top, as flat pieces round it; pressed down by so much. */
 const bump = (k: (typeof KNOBS)[number], down: number): Body[] => {
   const rise = k.v + k.a - LEDGE.v, half = Math.acos(1 - rise / k.a) * 1.02
@@ -53,8 +55,8 @@ const bump = (k: (typeof KNOBS)[number], down: number): Body[] => {
   })
 }
 /** Everything one can stand on and bump into there. `cut`: the piece of the top that is marked is a body of its own, for it goes and comes back by itself (solid/cuts.ts bodyNow);
- * `down`: how far each knob is pressed. */
-export function bodies(near: V3, cut: { from: number; to: number } | null, down: readonly number[]): Body[] {
+ * `down`: how far each knob is pressed; `kerbs`: along both its edges runs something soft that throws one back. */
+export function bodies(near: V3, cut: { from: number; to: number } | null, down: readonly number[], kerbs = false): Body[] {
   const [u, v] = near, out: Body[] = []
   if (v < 0) {
     // The sill, round the button, and its outer edge; and both ends.
@@ -69,6 +71,7 @@ export function bodies(near: V3, cut: { from: number; to: number } | null, down:
   piece(LEDGE.to, a)
   piece(a, b)
   piece(b, LEDGE.from)
+  if (kerbs) for (const k of [-1, 1]) out.push({ ...slab((LEDGE.from + LEDGE.to) / 2, LEDGE.v + KERB, LEDGE.w + k * (LEDGE.half + 0.1), (LEDGE.from - LEDGE.to) / 2, KERB, 0.25, 'cloth'), gives: true })
   KNOBS.forEach((k, i) => { if (Math.abs(k.u - u) < 14) out.push(...bump(k, down[i] ?? 0)) })
   return out
 }

@@ -7,7 +7,7 @@ import { cursorOf, flat, secs } from '../cursor/state'
 import { BOX, RING } from './climb'
 import { BUTTONS, LEDGE, LEFT, RIGHT, SILL } from './plan'
 import { finaleOf, type Finale } from './state'
-import { TIP, under } from './turn'
+import { covers, under } from './turn'
 
 // Three people who play it, and the autopilot, who is the second of them. None of them knows more than one sees.
 
@@ -49,14 +49,14 @@ export function finaleHands(s: State, skill: Skill = 'average'): Input {
     }
     case 'his': {
       if (me.asked) return { jump: pulses(m, s, 40) }
-      const on = under(me.aim), b = BUTTONS.Cancel, [u, v] = [me.aim[0] + TIP.u, me.aim[1] + TIP.v]
+      const on = under(me.aim), b = BUTTONS.Cancel, [u, v] = covers(me.aim)
       if (on === 'Cancel' && Math.hypot(...me.aimV) < 4) return { jump: pulses(m, s, 30) }
       return { lean: Math.abs(b.u - u) > 3 ? Math.sign(b.u - u) : 0, drive: Math.abs(b.v - v) > 2 ? Math.sign(b.v - v) : 0 }
     }
     case 'flies': {
       const d = cursorOf(s)?.hand?.deck
       if (!d) return {}
-      const far = flat(me.fly.at, TOP) - 34, off = wrap(Math.atan2(-(TOP[2] - d.at[2]), TOP[0] - d.at[0]) - me.fly.yaw)
+      const far = flat(me.fly.at, TOP) - 48, off = wrap(Math.atan2(-(TOP[2] - d.at[2]), TOP[0] - d.at[0]) - me.fly.yaw)
       if (me.on) return { drive: me.fly.v > 1.5 ? -1 : me.fly.v < -1.5 ? 1 : 0, jump: Math.abs(me.fly.v) < 3 && pulses(m, s, 26) }
       const turn = Math.abs(off) > 0.12 ? -Math.sign(off) : 0
       // Too near to turn into it: away from it once more.

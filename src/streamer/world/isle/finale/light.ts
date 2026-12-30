@@ -36,7 +36,7 @@ function greyed(h: Hour, k: number): Hour {
   const mood = h.mood ?? {}
   return {
     ...h, own: h.own * (1 - k), over: k,
-    light: { ...light, ...(top && { top: dull(top, k, 0.8) }), ...(low && { low: dull(low, k, 0.74) }), ...(glow && { glow: dull(glow, k, 0.72) }), ...(shade && { shade: dull(shade, k, 1.02) }) },
+    light: { ...light, ...(top && { top: dull(top, k, 0.8) }), ...(low && { low: dull(low, k, 0.74) }), ...(glow && { glow: dull(glow, k, 1.02) }), ...(shade && { shade: dull(shade, k, 0.74) }) },
     mood: { ...mood, gold: (mood.gold ?? 0) * (1 - k), dust: (mood.dust ?? 1) * (1 - 0.7 * k) },
   }
 }

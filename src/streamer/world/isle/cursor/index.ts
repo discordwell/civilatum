@@ -42,7 +42,13 @@ const worlds = new WeakMap<object, World>()
 const load = (me: Cursor, s: State): number => Number(!!me.play) + Number(me.boxes.some((b) => b.is === 'gone' || b.is === 'carried')) + me.pokes.filter((t) => s.tick - t < 180).length
 const THREE = 3
 function poked(me: Cursor, s: State, w: World): void {
-  if (me.glass || me.here < 1 || me.hand) return
+  if (me.glass || me.here < 1) return
+  // In somebody else's hand it only starts (isle/finale).
+  if (me.hand) {
+    if (me.hand.deck || s.tick - me.shy < 50) return
+    me.shy = s.tick
+    return say(s, 'startled', 2, me.at)
+  }
   me.pokes = [...me.pokes.filter((t) => s.tick - t < 180), s.tick]
   me.shy = s.tick
   if (load(me, s) >= THREE) return freeze(me, s, w)

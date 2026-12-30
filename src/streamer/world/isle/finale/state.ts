@@ -16,9 +16,9 @@ export const FINALE = 'finale'
  * flies   over the island, wherever he rolls
  * hops    off it, and onto the button
  * comes, lies   later: he has squeaked for it; it lies at his feet
- * falls   off it, from up there
+ * lands   it goes down with him, and out from under him
  */
-export type Phase = 'climb' | 'lifts' | 'slides' | 'rodeo' | 'thrown' | 'gives' | 'his' | 'folds' | 'flies' | 'hops' | 'comes' | 'lies' | 'falls'
+export type Phase = 'climb' | 'lifts' | 'slides' | 'rodeo' | 'thrown' | 'gives' | 'his' | 'folds' | 'flies' | 'hops' | 'comes' | 'lies' | 'lands'
 
 /** What it does to him on the window, and where: `ring` a click whose wave runs along the frame, `box` a piece of the frame is marked and cut out, `end` it comes from outside and sticks. */
 export interface Swat { kind: 'ring' | 'box' | 'end'; u: number; tick: number }
@@ -65,8 +65,9 @@ export interface Finale {
   moved: boolean
   /** Since when a small window stands before the large one: "mouse" is still in use. */
   asked: number
-  /** What it says. */
+  /** What it says, and where it stands: to the right, up, and before the large one. */
   says: string
+  answer: V3
   /** Since when the window is folding up. */
   shut: number
   /** So far from the mountain the colours have run by now, and whoever lives there has said something. */
@@ -94,7 +95,7 @@ export interface Finale {
 }
 export const begins = (): Finale => ({
   phase: null, tick: 0, open: 0, near: [0, 0, 0], cut: null, down: [0, 0, 0], swats: 0, swat: null, waves: [], stuck: 0, ups: 0, slid: 0, thrown: 0, way: null, left: 0, tug: 0, hats: [], kept: 0,
-  aim: [0, 0], aimV: [0, 0], press: -999, held: false, hold: 0, on: null, since: 0, moved: false, asked: 0, says: '', shut: 0, ran: 0, fly: { at: [0, 0, 0], yaw: 0, v: 0, vy: 0 }, has: null, set: [], n: 0, fed: -999, own: false, calls: 0, shown: false, knows: false, off: false, done: 0, clicks: 0,
+  aim: [0, 0], aimV: [0, 0], press: -999, held: false, hold: 0, on: null, since: 0, moved: false, asked: 0, says: '', answer: [0, 0, 0], shut: 0, ran: 0, fly: { at: [0, 0, 0], yaw: 0, v: 0, vy: 0 }, has: null, set: [], n: 0, fed: -999, own: false, calls: 0, shown: false, knows: false, off: false, done: 0, clicks: 0,
 })
 export const finaleOf = (s: State): Finale | undefined => s.cast[FINALE] as Finale | undefined
 /** On to the next of it. */

@@ -1,10 +1,11 @@
 import { say } from '../../ride/moments'
 import type { Actor, Body, Input, Sounds, State, World } from '../../types'
+import { TOP } from '../../places/heap/gate'
 import { AWAY, begins as fresh, CURSOR, type Cursor } from '../cursor/state'
 import { bodies, bodyOnEnd, LEDGE, uvw } from './plan'
-import { clears, isOpen, SIZE, stepClimb } from './climb'
+import { clears, isOpen, ROPES, SIZE, stepClimb } from './climb'
 import { drawFinale, trailing } from './draw'
-import { begins as flies, goes, stepCalls, stepFlies, stepHops, stepLies } from './flight'
+import { begins as flies, goes, stepCalls, stepFlies, stepHops, stepLands, stepLies } from './flight'
 import { boards, puts, stepRodeo, stepThrown } from './rodeo'
 import { begins, FINALE, finaleOf, to, type Finale } from './state'
 import { stepFolds, stepGives, stepHis } from './turn'
@@ -54,6 +55,11 @@ export function finaleHears(s: State): Sounds | null {
 }
 /** It has the picture: nothing else is to be said or shown now. */
 export const inFinale = (s: State): boolean => !!finaleOf(s)?.phase
+/** He flies about, and the button on the mountain is far behind him: then he is told where it is. */
+export const calledBack = (s: State): boolean => {
+  const me = finaleOf(s)
+  return me?.phase === 'flies' && !me.own && Math.hypot(me.fly.at[0] - TOP[0], me.fly.at[2] - TOP[2]) > 130
+}
 /** It is over: whatever it had in its hand is put back, and it goes. Whoever leaves in the middle of it finds everything in colour, and the window again when he comes back. */
 export function ends(s: State): void {
   const me = finaleOf(s)
@@ -101,6 +107,7 @@ export const finale: Actor<Finale> = {
         return say(s, 'land', 2, s.ride.at, 0.6)
       case 'comes':
       case 'lies': return stepLies(me, c, s, w)
+      case 'lands': return stepLands(me, c, s, w)
     }
   },
   draw(me, sink, s) {
@@ -109,6 +116,6 @@ export const finale: Actor<Finale> = {
   },
   body(me): readonly Body[] {
     if (!['climb', 'lifts', 'slides'].includes(me.phase ?? '')) return []
-    return [...bodies(me.near, me.cut, me.down), ...(me.stuck ? [bodyOnEnd] : [])]
+    return [...bodies(me.near, me.cut, me.down, me.slid >= ROPES), ...(me.stuck ? [bodyOnEnd] : [])]
   },
 }

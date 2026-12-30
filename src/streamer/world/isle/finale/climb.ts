@@ -65,7 +65,7 @@ const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 // ---- what it does to him
 
 /** From the sign to the blow, in seconds; how fast a wave runs along the frame, and how far; how long a piece is missing, and half of how long that is. */
-export const RING = { notice: 1.35, fast: 13, far: 62 }, BOX = { draws: 0.4, marked: 0.75, notice: 1.5, gone: 2.8, half: 2.3 }, END = { waits: 0.55, comes: 0.24 }
+export const RING = { notice: 1.35, fast: 13, far: 62 }, BOX = { draws: 0.4, marked: 0.75, notice: 1.5, gone: 2.8, half: 3 }, END = { waits: 0.55, comes: 0.24 }
 const CUT = 'finale'
 /** On the sill it only shows what it can do. On the top it does one thing after the other as he comes along, each so far before him; whoever has come down the glass is spared some of it. */
 const PLAN: readonly { kind: Swat['kind']; at: number; ahead: number; top: boolean; most: number }[] = [
@@ -169,6 +169,8 @@ function runs(me: Finale, s: State): void {
 
 // ---- he
 
+/** Whoever has come down the glass so often finds ropes along the top: everybody gets there. */
+export const ROPES = 3
 /** Seconds: onto the middle of the handle; up, the first time and later; and in over the top. */
 const UP = { on: 0.45, first: 3.9, later: 2.6, over: 0.7 }
 const FALLS = { long: 2.7, by: 46 }
@@ -206,10 +208,17 @@ export function stepClimb(me: Finale, c: Cursor, s: State, w: World): void {
   if (me.phase === 'lifts') return lifts(me, s)
   if (me.phase === 'slides') return slides(me, s)
   if (s.held) return
+  if (Math.abs(u - HOME) > 3) me.moved = true
   leads(s, u, v, n)
   if (v > 0) {
+    // Between the ropes he does not go over either, whatever he holds down.
+    if (me.slid >= ROPES) wheel(s).help = Math.max(wheel(s).help, 2)
     // Off the top, he or his cheese with him on it.
-    if (v < LEDGE.v - (s.fall ? 1.3 : 1.7)) return begin(me, s)
+    if (v >= LEDGE.v - (s.fall ? 1.3 : 1.7)) return
+    if (me.slid < ROPES) return begin(me, s)
+    // Over the rope he has jumped: it has him, and throws him back.
+    sets(s, at(clamp(u, LEDGE.to + 3, LEDGE.from - 3), LEDGE.v + 2, LEDGE.w), LEFT, 2)
+    say(s, 'boing', 3, s.ride.at, 0.7)
     return
   }
   // Nobody falls out of it down here: whoever has got over its edge all the same is on it again.

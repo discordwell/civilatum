@@ -34,6 +34,8 @@ export interface WindowLook {
   track?: boolean
   /** The button somebody points at, by its name. */
   over?: string | null
+  /** Each of its lines stays one, and is as much smaller. */
+  single?: boolean
 }
 /** Where something is in a window, from its middle to the right and up, and half its sides. In metres. */
 export interface Part { u: number; v: number; a: number; b: number }
@@ -173,7 +175,9 @@ function made(look: WindowLook): Sink {
   else cross(s, all.x!, look.pressed === 'x')
   look.buttons.forEach((name, i) => {
     const p = all[name]!, down = look.pressed === name
-    button(s, p, look.over === name ? white : i ? foot : yellow, down)
+    const over = look.over === name, tint = i ? foot : yellow
+    // Whoever is pointed at comes towards one.
+    button(s, over ? { ...p, a: p.a + 0.13, b: p.b + 0.1 } : p, over ? mix3(tint, white, 0.45) : tint, down)
     write(s, on(p.u, p.v - (down ? 0.13 : 0), down ? 0.45 : 0.54), name, label)
   })
   if (!look.plain) warning(s, -a + EDGE + 2.35, high - 2.35, 1.6)
@@ -181,7 +185,7 @@ function made(look: WindowLook): Sink {
   let v = page.v
   look.text.forEach((line, i) => {
     const runs = look.runs && i === look.text.length - 1, size = i ? page.more : page.first
-    const hand = { high: size, wobble: 0.35, fat: i ? 0.6 : 0.76, colour: INK, stuff: screen, middle: false, seed: 3 + i, ...(runs ? null : { wide: page.wide, lines: i ? 2 : 1 }) }
+    const hand = { high: size, wobble: 0.35, fat: i ? 0.6 : 0.76, colour: INK, stuff: screen, middle: false, seed: 3 + i, ...(runs ? null : { wide: page.wide, lines: i && !look.single ? 2 : 1 }) }
     const done = write(s, on(page.u, v, 0.1), line, hand)
     v -= done.h + GAP
   })
@@ -194,7 +198,7 @@ function bar(s: Sink, f: Frame, a: number, b: number, c: RGB): void {
 
 const kept = new Map<string, Sink>()
 export function window(sink: Sink, f: Frame, look: WindowLook): void {
-  const key = JSON.stringify([look.title, look.text, look.buttons, (look.wide / look.high).toFixed(3), look.pressed, look.runs, look.plain, look.thick, look.knobs, look.track, look.over])
+  const key = JSON.stringify([look.title, look.text, look.buttons, (look.wide / look.high).toFixed(3), look.pressed, look.runs, look.plain, look.thick, look.knobs, look.track, look.over, look.single])
   let part = kept.get(key)
   if (!part) {
     if (kept.size > 16) kept.clear()

@@ -1,4 +1,4 @@
-import { add, clamp, lerp, smooth } from '../../../deadwatch/ending/mesh'
+import { add, clamp, lerp, mix3, smooth } from '../../../deadwatch/ending/mesh'
 import { climbOf, TOP } from '../../places/heap/gate'
 import { say } from '../../ride/moments'
 import { byV, LEAN, wrap } from '../../ride/tuning'
@@ -42,12 +42,22 @@ function groundOf(me: Finale, s: State, w: World, d: Deck, v: number): number {
 }
 /** What its tip points at, on the ground: as on a desk that is what the tip covers for whoever looks, and one looks from behind and above. Straight under it the arrow itself was
  * before everything one pointed at. */
-const AHEAD = { much: 2.1, most: 27 }
+const SEEN = { falls: 0.36, most: 56, step: 4 }
 export function pointed(w: World, d: Deck): V3 {
   const level = { ...d, pitch: 0, roll: 0 }, [x, y, z] = tipOf(level), f = deckFrame(level).x
-  const ground = (a: number, b: number): number => Math.max(0.05, w.solid.under(a, y + 1, b)?.y ?? 0)
-  const far = Math.min(AHEAD.most, (y - ground(x, z)) * AHEAD.much), [a, b] = [x + f[0] * far, z + f[2] * far]
-  return [a, ground(a, b), b]
+  const ground = (far: number): number => Math.max(0.05, w.solid.under(x + f[0] * far, y + 1, z + f[2] * far)?.y ?? 0)
+  // Along the line from the eye past the tip, down to where it meets something.
+  let far = 0, y0 = y - ground(0)
+  while (far < SEEN.most) {
+    const y1 = y - (far + SEEN.step) * SEEN.falls - ground(far + SEEN.step)
+    if (y1 <= 0) {
+      far += (SEEN.step * Math.max(0, y0)) / (Math.max(0, y0) - y1 || 1)
+      break
+    }
+    far += SEEN.step
+    y0 = y1
+  }
+  return [x + f[0] * far, ground(far), z + f[2] * far]
 }
 /** The button on the top is what it points at now; for whoever is on his way to it. */
 export const atButton = (me: Finale, w: World, d: Deck): boolean => !me.own && flat(pointed(w, d), TOP) < NEAR
@@ -71,8 +81,11 @@ function lies(me: Finale, s: State, w: World): Deck {
 
 export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const f = me.fly, r = s.ride as Wheel, { drive, lean, squeak } = s.input
-  // As he rides on the ground at a fifth of that.
-  const want = drive > 0 ? GOES.most * drive : GOES.back * drive, slow = drive === 0 || want * f.v < 0
+  // As he rides on the ground at a fifth of that. On the way to the button it takes its time where that is: it was over it and past it in half a second.
+  const near = me.own ? 1e9 : flat(pointed(w, { at: f.at, yaw: f.yaw, pitch: 0, roll: 0, size: SIZE, press: 0 }), TOP), ahead = Math.cos(f.yaw) * (TOP[0] - f.at[0]) - Math.sin(f.yaw) * (TOP[2] - f.at[2]) > 40
+  const most = me.on ? 5 : ahead ? Math.min(GOES.most, 7 + near * 0.6) : GOES.most
+  if (drive || lean) me.moved = true
+  const want = drive > 0 ? most * drive : GOES.back * drive, slow = drive === 0 || want * f.v < 0 || Math.abs(want) < Math.abs(f.v)
   f.v += clamp(want - f.v, -GOES.most / (slow ? GOES.stops : GOES.soon) / 60, GOES.most / (slow ? GOES.stops : GOES.soon) / 60)
   r.v = (Math.abs(f.v) / GOES.most) * 10
   shifts(r, lean)
@@ -111,7 +124,7 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   me.calls = squeak ? me.calls + 1 : 0
   if (me.calls === CALLS && !me.has) {
     me.knows = true
-    lands(me, c, s, w)
+    lands(me, w, s)
   }
 }
 
@@ -176,8 +189,12 @@ const busy = (c: Cursor): boolean => !!(c.here || c.chase || c.play || c.glass |
 /** It lies down before him, its tail to him. */
 function lays(me: Finale, c: Cursor, s: State, w: World, comes: boolean): void {
   const { at, yaw, v } = s.ride, fore = FORE + Math.max(0, v) * (COMES + 0.2), o: V3 = [at[0] + Math.cos(yaw) * fore, at[1], at[2] - Math.sin(yaw) * fore]
-  const y = Math.max(0, ...[0, -6, 6].map((a) => w.solid.under(o[0] + Math.cos(yaw) * a, at[1] + 5, o[2] - Math.sin(yaw) * a)?.y ?? 0))
-  me.fly = { at: [o[0], y + 0.38 * SIZE, o[2]], yaw, v: 0, vy: 0 }
+  // Never lower than his feet: on a slope, or on top of something, it lies on the air.
+  const y = Math.max(0, at[1] - 0.8, ...[0, -6, 6].map((a) => w.solid.under(o[0] + Math.cos(yaw) * a, at[1] + 5, o[2] - Math.sin(yaw) * a)?.y ?? 0))
+  const spot: V3 = [o[0], y + 0.38 * SIZE, o[2]]
+  // Out of the sky, or out from under him.
+  me.way = { from: comes ? [spot[0] - Math.cos(yaw) * 30, spot[1] + 46, spot[2] + Math.sin(yaw) * 30] : me.fly.at, to: spot, long: COMES }
+  me.fly = { at: spot, yaw, v: 0, vy: 0 }
   me.off = false
   Object.assign(c, { here: 1, play: null, move: null, at: me.fly.at })
   if (comes) say(s, 'arrow', 3, o, 1)
@@ -185,8 +202,8 @@ function lays(me: Finale, c: Cursor, s: State, w: World, comes: boolean): void {
 }
 const COMES = 0.4
 export function stepLies(me: Finale, c: Cursor, s: State, w: World): void {
-  const t = secs(s, me.tick), k = me.phase === 'comes' ? smooth(t / COMES) : 1, { at, yaw } = me.fly
-  c.hand = { size: SIZE, deck: { at: [at[0] - Math.cos(yaw) * 30 * (1 - k), at[1] + 46 * (1 - k), at[2] + Math.sin(yaw) * 30 * (1 - k)], yaw, pitch: -0.7 * (1 - k), roll: 0, size: SIZE, press: 0 } }
+  const t = secs(s, me.tick), k = me.phase === 'comes' ? smooth(t / COMES) : 1, { at, yaw } = me.fly, from = me.way?.from ?? at
+  c.hand = { size: SIZE, deck: { at: mix3(from, at, k), yaw, pitch: from[1] > at[1] + 20 ? -0.7 * (1 - k) : 0, roll: 0, size: SIZE, press: 0 } }
   if (me.phase === 'comes') {
     if (t < COMES) return
     say(s, 'setdown', 2, at)
@@ -209,12 +226,25 @@ function gets(me: Finale, s: State): void {
   to(me, s, 'flies')
   say(s, 'lifts', 2, s.ride.at)
 }
-/** It sets him down where he is, and stays lying there. */
-function lands(me: Finale, c: Cursor, s: State, w: World): void {
-  const d = c.hand!.deck!, { yaw } = me.fly
-  const x = d.at[0] - Math.cos(yaw) * 9, z = d.at[2] + Math.sin(yaw) * 9, y = Math.max(0, w.solid.under(x, d.at[1] + 2, z)?.y ?? 0)
-  sets(s, [x, y + Math.min(3, d.at[1] - y), z], yaw, 0)
-  Object.assign(s.ride, { soft: true, air: 14 })
+/** It goes down with him where he is, and then out from under him, and stays lying there. */
+const LANDS = 0.75
+function lands(me: Finale, w: World, s: State): void {
+  const { at } = me.fly, y = Math.max(0, w.solid.under(at[0], at[1] + 1, at[2])?.y ?? 0)
+  me.way = { from: at, to: [at[0], y + 0.38 * SIZE, at[2]], long: clamp((at[1] - y) / 26, LANDS, 1.8) }
+  me.fly = { ...me.fly, v: 0, vy: 0 }
+  to(me, s, 'lands')
+}
+export function stepLands(me: Finale, c: Cursor, s: State, w: World): void {
+  const t = secs(s, me.tick), { from, to: end, long } = me.way!, k = smooth(t / long), { yaw } = me.fly, r = s.ride as Wheel
+  const d: Deck = { at: mix3(from, end, k), yaw, pitch: -0.1 * Math.sin(k * Math.PI), roll: r.lean * 0.75 * (1 - k), size: SIZE, press: 0 }
+  c.hand = { size: SIZE, deck: d }
+  const { lean } = r
+  rides(s, d, yaw, 0)
+  Object.assign(r, { lean: lean * 0.9, leanV: 0, danger: 0, trouble: 0 })
+  if (t < long) return
+  me.fly.at = end
+  sets(s, [end[0], Math.max(0, end[1] - 0.38 * SIZE), end[2]], yaw, 0)
+  say(s, 'setdown', 2, end)
   lays(me, c, s, w, false)
   me.off = true
 }
