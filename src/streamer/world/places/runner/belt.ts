@@ -3,6 +3,7 @@ import { block } from '../../../roll/props/kit'
 import { lineOf, onLine, type Line } from '../../ride/rails'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Frame, type Rail, type RGB, type Sink, type Site, type V3 } from '../../types'
+import { meOf } from './rival/state'
 import { patch } from './skin'
 
 // The belt of a till, forty centimetres wide as they all are, and still running. It takes him up the hill as if he were the shopping.
@@ -73,7 +74,8 @@ export function belt(site: Site, rail: Rail): void {
     id: 'runner.belt', at: mid, wakes: 130, seen: 170,
     begin: () => 0, step() {},
     draw(_me, sink, s, shot) {
-      const run = (s.tick / 60) * SPEED, near = Math.hypot(mid[0] - shot.at[0], mid[2] - shot.at[2]) < 90
+      // It waits for whoever stands on it beside somebody of cardboard.
+      const run = meOf(s)?.other?.does === 'meets' ? 0 : (s.tick / 60) * SPEED, near = Math.hypot(mid[0] - shot.at[0], mid[2] - shot.at[2]) < 90
       for (let d = run % CLEATS; d < l.long - 0.3; d += CLEATS) {
         const g = frameAt(l, d, -0.05)
         box(sink, g, [0.13, 0.05, HALF - 0.04], SEAM, STUFF.matt)

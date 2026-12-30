@@ -1,4 +1,5 @@
 import type { FC } from 'react'
+import { meOf } from '../places/runner/rival/state'
 import type { RGB, State, World } from '../types'
 
 // Where one has come to: the file card of the place, the first time one is there. A game keeps `seen` (plain JSON) in its
@@ -6,8 +7,8 @@ import type { RGB, State, World } from '../types'
 
 export interface Seen { all: string[]; card: { place: string; tick: number } | null }
 export const nowhere = (): Seen => ({ all: [], card: null })
-/** Ticks the card is there. */
-const STAYS = 190
+/** Ticks the card is there; and so many it waits where his time is just about to hang on the line, for it would lie right over it. */
+const STAYS = 190, WAITS = 270
 
 export function arriving(seen: Seen, s: State): void {
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i].tick === s.tick; i--) {
@@ -15,7 +16,8 @@ export function arriving(seen: Seen, s: State): void {
     if (kind !== 'place' || !what || seen.all.includes(what)) continue
     seen.all.push(what)
     // The first one is where he begins: he knows that.
-    if (s.tick > 30) seen.card = { place: what, tick: s.tick }
+    const road = meOf(s), timed = !!road && (road.from >= 0 || (!!road.last && s.tick - road.last.tick < WAITS))
+    if (s.tick > 30) seen.card = { place: what, tick: s.tick + (timed ? WAITS : 0) }
   }
   if (seen.card && s.tick - seen.card.tick > STAYS) seen.card = null
 }
@@ -24,7 +26,7 @@ const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 
 
 export const Arrive: FC<{ seen: Seen; s: State; w: World; tint?: Record<string, RGB> }> = ({ seen, s, w, tint }) => {
   const place = seen.card && w.map.places.find((p) => p.id === seen.card!.place)
-  if (!place) return null
+  if (!place || s.tick < seen.card!.tick) return null
   const t = s.tick - seen.card!.tick
   const u = Math.min(1, t / 14, (STAYS - t) / 12)
   // In with a small swing, out without one.

@@ -18,6 +18,7 @@ import { climbs } from './places/heap/way/hands'
 import { ownOut } from './noise/own'
 import { start as pageStart } from '../cheese/film'
 import { along, LONG } from './places/ring/road'
+import { fetchRivals } from './places/runner/rival'
 import { create, eyeOf, step } from './ride'
 import { CarPanel } from './ride/carfeel'
 import { FeelPanel, readFeel } from './ride/feel'
@@ -179,6 +180,12 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       arrow: (kind: Parameters<typeof tries>[3]) => tries(cursorOf(run.current)!, run.current, world, kind),
       /** Something comes to him, now (isle/first): 'ball', 'car', 'chick', 'coin', 'kite', 'scruff'. */
       comes: (kind: Parameters<typeof send>[2]) => send(run.current, world, kind),
+      /** Somebody's ride out of an address (places/runner/rival): he stands at the top of the road, and beside him the one who has sent it. And without one: all there is to that. */
+      sent: async (code?: string) => {
+        const all = await fetchRivals()
+        if (code) all?.meets(run.current, code)
+        return code ? !!all : all
+      },
       cost: () => ({ ...lever.current?.cost(), built }),
       /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
       tell: (how?: How) => opens(tells(run.current), run.current, world, how),
