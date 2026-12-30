@@ -187,8 +187,9 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
   // Under water it is the sun that comes through the waves: a net of it, on all that looks up.
   if(overhead.w<0.){
     vec2 q=p.xz-key.xz*p.y/max(key.y,.2);
-    float a=blots(q/7.3+time*vec2(.021,.013)).b, b=blots(q.yx/6.1-time*vec2(.017,.024)).b, k=max(0.,1.-abs(a+b-1.)*5.);
-    return c*glow*(k*k*1.5*smoothstep(-.2,.7,n.y)*step(p.y,foot.y+6.));
+    vec3 a=blots(q/9.7+time*vec2(.016,.01)), b=blots(q.yx/8.3-time*vec2(.013,.018));
+    float k=max(0.,1.-abs(a.b+b.b-1.)*3.6);
+    return c*glow*(k*k*(.35+1.5*smoothstep(.35,.75,a.r*.5+b.g*.5))*smoothstep(.15,.8,n.y)*step(p.y,foot.y+6.)*(1.-smoothstep(14.,40.,length(p.xz-foot.xz))));
   }
   vec3 d=p-foot.xyz-vec3(0.,4.7,0.);
   float r=max(length(d),.4);

@@ -1,11 +1,12 @@
-import { add, ball, dice, mul, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, dice, mul, type V3 } from '../../../deadwatch/ending/mesh'
+import { bubble } from '../../cast/figures/seaside'
 import { ways } from '../../isle/pocket/kind'
 import { splash } from '../../isle/pocket/smoke'
 import { say } from '../../ride/moments'
 import { drop } from '../../ride/spray'
 import { clamp } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
-import { STUFF, type Look, type State, type Wheel } from '../../types'
+import type { Look, State, Wheel } from '../../types'
 import { visitors } from './deep'
 import { eases, type Work } from './work'
 
@@ -37,11 +38,11 @@ export const fish: Work = {
     if (me.on < 0.3) return
     for (let i = 0; i < 12; i++) {
       const u = (s.tick / 90 + i * 0.283) % 1, a = i * 2.4
-      const k = (0.05 + 0.09 * ((i * 0.37) % 1)) * Math.min(1, u * 5) * (u > 0.94 ? 0.3 : 1)
+      const k = (0.06 + 0.1 * ((i * 0.37) % 1)) * Math.min(1, u * 5) * (u > 0.94 ? 0.3 : 1)
       if (4.5 * u > me.n) continue
-      ball(sink, { o: add(top.o, [Math.cos(a + u * 3) * (0.2 + 0.4 * u), 4.5 * u, Math.sin(a + u * 3) * (0.2 + 0.4 * u)]), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [k, k, k], [0.72, 0.97, 1], STUFF.flat, 9)
+      bubble(sink, { o: add(top.o, [Math.cos(a + u * 3) * (0.2 + 0.4 * u), 4.5 * u, Math.sin(a + u * 3) * (0.2 + 0.4 * u)]), x: [k, 0, 0], y: [0, k, 0], z: [0, 0, k] })
     }
-    visitors(sink, top.o, s.tick / 60, clamp((s.tick - me.tick) / 260))
+    visitors(sink, top.o, s.ride.at[1] + me.n, s.tick / 60, clamp((s.tick - me.tick) / 260))
   },
 }
 /** Whether the eye has gone under after him: isle/eyes.ts says it with every picture. */
@@ -84,7 +85,7 @@ export const duck: Work = {
         rag: 0.13 + 0.12 * d(4) + 0.3 * u, much: (0.8 - 0.25 * d(1)) * (1 - u) ** 0.8 * much }))
     }
     // And a tail of it stands up behind the wheel, higher than he is.
-    for (let i = 0; i < 30; i++) thrown(i + 50, 0.66 + 0.03 * (i % 7), (d, u) => ({ bow: -0.8, side: (d(0) - 0.5) * 0.5, v: add(mul(right, (d(1) - 0.5) * 2.2), up, (4.6 + 3 * d(2)) * much), drags: 0.25 + 0.4 * d(3),
+    for (let i = 0; i < 30; i++) thrown(i + 50, 0.66 + 0.03 * (i % 7), (d, u) => ({ bow: -0.8, side: (d(0) - 0.5) * 0.5, v: add(mul(right, (d(1) - 0.5) * 2.2), up, (6.2 + 3.4 * d(2)) * (0.35 + 0.65 * much)), drags: 0.25 + 0.4 * d(3),
       rag: 0.15 + 0.1 * d(4) + 0.42 * u, much: 0.92 * (1 - u) ** 0.8 * much }))
     for (let i = 0; i < 26; i++) thrown(i + 90, 0.75, (d) => ({ bow: -0.6, side: (d(0) - 0.5) * 0.8, v: add(mul(right, (d(1) - 0.5) * 5), up, (3 + 5 * d(2)) * much), drags: 0.3 + 0.5 * d(3), drop: 0.018 + 0.03 * d(4) ** 2 }))
   },

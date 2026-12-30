@@ -33,7 +33,7 @@ float foamed(vec2 p, float lace){
     float open=.55+(1.1+1.1*much)*old, left=1.-old/${LASTS};
     float arm=1.-smoothstep(.15,1.,abs(d-open)/(.2+.24*old));
     float churned=(1.-smoothstep(.35,1.,d/open))*exp(-old*1.7);
-    most=max(most,max(arm*left,churned*.95)*min(much,1.));
+    most=max(most,max(arm*(.82*left+.1),churned*.95)*min(much,1.));
   }
   return smoothstep(.34,.6,most*.85+(lace-.5)*1.1)*smoothstep(.04,.3,most);
 }`

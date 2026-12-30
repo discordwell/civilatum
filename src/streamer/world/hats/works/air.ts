@@ -115,7 +115,7 @@ export const windsock: Work = {
       const o: V3 = add(add(add(s.ride.at, ahead, 24 * u - 9), right, Math.cos(a) * far), [0, 1, 0], 0.4 + Math.abs(Math.sin(a)) * far + 0.5 * Math.sin(t))
       // Not right before the lens.
       const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 2) * clamp((Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]) - 3) / 3)
-      if (k > 0.05) leaf(sink, turned(o, t, t * 1.3, t * 0.7), k * (0.8 + 0.4 * ((i * 0.618) % 1)), LEAVES[i % LEAVES.length]!)
+      if (k > 0.05) leaf(sink, turned(o, t, t * 1.3, t * 0.7), k * (1 + 0.55 * ((i * 0.618) % 1)), LEAVES[i % LEAVES.length]!)
     }
     for (let i = 0; i < 40; i++) {
       const u = (s.tick / (52 + (i % 7) * 7) + i * 0.271) % 1, a = i * 1.7, far = 1 + ((i * 0.618) % 1) * 5
@@ -128,9 +128,11 @@ const DOWN: V3 = [1, 0.99, 0.95], LEAVES = [hex(0xf2a22c), hex(0xe0602a), hex(0x
 /** Pointed at both ends, folded a little along its middle. */
 const EDGE = [[0.36, 0], [0.2, 0.11], [0, 0.155], [-0.18, 0.1], [-0.33, 0]] as const
 function leaf(s: Sink, f: Frame, k: number, c: V3): void {
+  // The light comes through it: from below it is as bright as from above.
+  const up = mul(f.y, f.y[1] < 0 ? -0.94 : 0.94)
   for (const m of [1, -1]) for (let i = 1; i < EDGE.length; i++) {
     const p = ([x, z]: readonly [number, number], out: number): V3 => atIn(f, [x * k, z * out * 0.35 * k, z * out * m * k]), [a, b] = [EDGE[i - 1]!, EDGE[i]!]
-    s.quad(p(a, 0), p(a, 1), p(b, 1), p(b, 0), add(mul(f.y, 0.94), f.z, -0.34 * m), m > 0 ? c : mul(c, 0.8), STUFF.matt)
+    s.quad(p(a, 0), p(a, 1), p(b, 1), p(b, 0), add(up, f.z, -0.34 * m), m > 0 ? c : mul(c, 0.8), STUFF.matt)
   }
 }
 

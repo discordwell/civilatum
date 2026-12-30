@@ -58,7 +58,7 @@ const star = (c: RGB, dark: RGB) => made((s) => {
 const stones = made((s) => {
   for (const [x, z, r, c] of [[0, 0, 0.5, 0x8b8a96], [0.62, 0.3, 0.3, 0xa79f9a], [-0.2, 0.62, 0.22, 0x6f7383], [0.3, -0.52, 0.16, 0xb9b0a4]] as const) puff(s, turned([x, r * 0.35, z], x * 7), [r, r * 0.62, r * 0.82], hex(c), 12, STUFF.stone)
 })
-const LIES = [sponge(yellow, scour), shell, star(hex(0xff7a3d), hex(0xe85a2c)), stones, sponge(hex(0xff8fb0), hex(0x6a4bc4)), shell, star(hex(0xe94f86), hex(0xc93a72))]
+const LIES = [shell, star(hex(0xff7a3d), hex(0xe85a2c)), stones, sponge(yellow, scour), shell, star(hex(0xe94f86), hex(0xc93a72)), stones, shell, sponge(hex(0xff8fb0), hex(0x6a4bc4)), stones, star(hex(0xffb52e), hex(0xe8932a))]
 const DROPPED = ['coin', 'paperClip', 'buttonRed', 'keyOnBack', 'die', 'cerealRing', 'penLid', 'battery'].map((n) => made((s) => smalls[n]?.draw(s)))
 
 const WEEDS: readonly (readonly [RGB, RGB])[] = [[hex(0x1f7d4f), hex(0x57b45e)], [hex(0x3c8a34), hex(0x9ac94a)], [hex(0x8a3560), hex(0xd8678f)]]
@@ -121,11 +121,13 @@ export const deep: Actor<0> = {
 }
 
 /** Fish have seen that one of them has gone up in the world, and come to look: they swim round the bowl. `many`: 0 to 1, how many are there by now. */
-export function visitors(s: Sink, bowl: V3, t: number, many: number): void {
+export function visitors(s: Sink, bowl: V3, level: number, t: number, many: number): void {
   for (let i = 0; i < 9; i++) {
     const here = Math.min(1, Math.max(0, many * 1.6 - i * 0.07))
     if (!here) continue
-    const pace = (i % 3 ? 0.75 : -0.6) * (0.8 + 0.4 * dice(i)), a = t * pace + i * 2.4, r = 1.2 + 0.85 * dice(i + 9) + (1 - here) * 9, up = (dice(i + 20) - 0.35) * 1.5 + 0.18 * Math.sin(t * 1.7 + i)
+    const pace = (i % 3 ? 0.75 : -0.6) * (0.8 + 0.4 * dice(i)), a = t * pace + i * 2.4, r = 1.2 + 0.85 * dice(i + 9) + (1 - here) * 9, up = dice(i + 20) * 1.1 + 0.16 * Math.sin(t * 1.7 + i)
+    // None of them can fly.
+    if (bowl[1] + 0.5 + up > level - 0.35) continue
     const f = sized(turned(add(bowl, [Math.cos(a) * r, 0.5 + up, Math.sin(a) * r]), -a - Math.sign(pace) * (Math.PI / 2 - 0.35), 0.12 * Math.sin(t * 5 + i), 0), 1.05 + 0.5 * dice(i + 5))
     show(s, FISH, { fish: f, tail: at(f, [-0.2, 0, 0], 0.55 * Math.sin(t * 9 + i * 2)) }, { gaze: [pace > 0 ? 0.6 : -0.6, 0], seed: i })
   }

@@ -8,7 +8,7 @@ import { giftsOf } from '../../isle/pocket/rules'
 import { smoke } from '../../isle/pocket/smoke'
 import { delight } from '../../ride/body'
 import { say } from '../../ride/moments'
-import { DT, clamp } from '../../ride/tuning'
+import { DT, clamp, wrap } from '../../ride/tuning'
 import type { Shot, Slip, State, Wheel, World } from '../../types'
 
 // Whoever makes ice behind him never sees who slips on it. So somebody comes who is in a hurry, on his own road, right behind him: he gets onto the ice, and from there on he goes by
@@ -18,10 +18,12 @@ import type { Shot, Slip, State, Wheel, World } from '../../types'
 const WHO: readonly Slip['who'][] = ['ox', 'car', 'ducks']
 /** How far beside him they go by, how much room each of them wants to turn round in. */
 const BESIDE: Record<Slip['who'], number> = { ox: 4, car: 3.2, ducks: 2.7 }
+/** Half of each, to whatever it runs into. */
+const WIDE: Record<Slip['who'], number> = { ox: 1.3, car: 0.9, ducks: 0.5 }
 /** Metres behind him: where he comes from, and where he slips. */
 const FROM = 17, SLIPS = 6.2
 /** Metres a second faster than he is. How fast the ground stops whoever is off the ice. */
-const HURRY = 7.5, STOPS = 5.4
+const HURRY = 7.5, STOPS = 7
 /** Ticks he lies there; and after which nobody waits for any more of it. */
 const LIES = 190, OVER = 60 * 9
 
@@ -65,8 +67,10 @@ export function stepSlip(s: State, w: World): void {
       q.seen = true
       delight(r, 1)
     }
-    if (ahead > 3) {
+    if (ahead > 2.5) {
       q.v = Math.max(0, q.v - STOPS * DT)
+      // On, and not away: one wants to see where it ends.
+      q.way += wrap(r.yaw - q.side * 0.06 - q.way) * 0.03
       q.spin *= 0.985
     } else q.v = Math.max(q.v, r.v + HURRY)
     if (q.v < 1.2) {
@@ -76,6 +80,12 @@ export function stepSlip(s: State, w: World): void {
   } else if (age > LIES) return void (g.slip = null)
   else [q.v, q.spin] = [q.v * 0.9, q.spin * 0.86]
   if (q.does === 'lies') q.yaw += q.spin * DT
+  // What stands in its way does not make way.
+  const d: V3 = [Math.cos(q.way), 0, -Math.sin(q.way)], low = add(q.at, [0, 0.7, 0])
+  if (q.does === 'slides' && q.v > 2 && w.solid.ray(low, add(low, d, WIDE[q.who] + q.v * DT))) {
+    Object.assign(q, { way: q.way + Math.PI + 0.7 * q.side, v: q.v * 0.3, spin: -q.spin * 0.6 })
+    say(s, 'knock', 3, q.at, 0.9, 'wood')
+  }
   q.hop += q.v * DT
   const p: V3 = [q.at[0] + Math.cos(q.way) * q.v * DT, q.at[1], q.at[2] - Math.sin(q.way) * q.v * DT], y = floorAt(w, p, 6)
   q.at = [p[0], q.at[1] + (y === null ? 0 : clamp(y - q.at[1], -0.3, 0.3)), p[2]]
