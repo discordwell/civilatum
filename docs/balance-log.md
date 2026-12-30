@@ -128,6 +128,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for how long a run takes, no goal needs it. Three hands for twenty minutes over the ring and through every place, something new every 25 s: 1.9, 0.9 and 1.6 falls a minute (beginner, average, beginner who looks away), without 2.3, 0.8 and 1.9.
   The road up the Heap from its foot to the ring (`pocket.check.ts up`): beginner 84 s with nothing, average 47 s. With a rocket 60 and 33, with the cardboard box 63 and 49, with the balloon 81 and 50 (45 before: there it only drags at him), with a spring 100 and 86, with the propeller
   119 and 82. Nobody gets past an act by any of it.
+## 2026-12-30: the arrow looks for him, and sets nobody down in the river
+
+- **What** (`streamer/world/isle/cursor/`): in the chase whoever is more than 13 m from the middle of the road, stands, or has not got on for 9 s is looked for after 1.7 s, and once set back on the road (`chase.ts` `GRASS`, `MISSES`, `STUCK`); before, it was over after nine seconds without a sign. The second time it gives up after 7 s.
+  Nothing is cut out, dropped, set down or put up on the bridge over the river (`ringroad.ts` `firmAt`). Scrolling: two little pulls of 0.7 m before the five of 9.5 (`scroll.ts` `PULLS`). Whoever rides past the folder finds it again further on, twice at most. The road no longer goes behind him within 62 m of somebody who lies on it (40).
+- **Why**: a check found that whoever leaves the road loses the chase and does not know why; and an average rider had been set down in the river under the bridge, piece of road and all, and needed 134 s.
+- **Expect**: seconds on the average, the longest, and holes gone through, 39 chases each: beginner 76, 90, 25 holes; average 76, 84, 12; good 75, 86, 1. All get away. Whoever only holds W and never steers now mostly gets away as well, and before nobody did.
+- **What happened**:
+
 ## 2026-12-30: the arrow comes by, and is after him
 
 - **What** (`src/streamer/world/isle/cursor/`): from the second hat on it comes about every two minutes (`mind.ts` `EVERY`), never in the first; from the fifth on, on the ring road, it is after him (`chase.ts` `ACTS`). Each sign is there 1.35 to 1.6 s before the blow (`NOTICE`),
