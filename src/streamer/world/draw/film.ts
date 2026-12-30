@@ -246,7 +246,8 @@ void main(){
     float k=clamp(lens.y*max(far-lens.x*1.15-.4,0.)/(far*lens.x),0.,lens.z);
     if(s.a>.01) c=mix(c,s.rgb/s.a,smoothstep(.6,2.2,k));
   }
-  if(cutMany.x>.5) c=glassy(c,eye,way,far);
+  // Blue glass, but not over him: he keeps his colours in it.
+  if(cutMany.x>.5) c=mix(c,glassy(c,eye,way,far),clamp(base.a*3.,0.,1.));
   c*=film.x;
   // A thin line round him in a dark shade of his own colours, and inside it a thread of light: one sees him on anything, however small the picture.
   if(him.z>0.&&length((uv-him.xy)*vec2(size.x/size.y,1.))<him.z*2.6+.06){

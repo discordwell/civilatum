@@ -3,11 +3,11 @@ import { HALT } from '../eyes'
 import { climbOf } from '../../places/heap/gate'
 import type { State, V3, World } from '../../types'
 import { hunt, stepChase } from './chase'
-import { go } from './hand'
+import { go, press } from './hand'
 import { bows, clickAt, deleteAt, dragTo, dropAt, menuAt, scrolls, start } from './plays'
 import { stepRamp } from './ramp'
 import { isOn, onRing } from './ringroad'
-import { AWAY, begins, beside, CURSOR, flat, secs, type Cursor } from './state'
+import { AWAY, begins, beside, CURSOR, DOWN, flat, secs, type Cursor } from './state'
 import { CARAVAN, OX, PIANO, TREE } from './things'
 
 // When it comes, and what it thinks of. From his second hat on it comes by where he is, does one thing, looks at him, and goes. From his fifth on it is after him.
@@ -122,6 +122,19 @@ function askedAgain(me: Cursor, s: State, w: World): void {
   me.home = home
 }
 const SIX = 6
+const LOOKS = 1, EACH = 0.42
+/** Ticks of lying still after which a thing sleeps (ride/loose.ts). */
+const RESTS = 16
+/** Where something belongs that lies about near him, and not under him: the nearest. */
+function fallen(s: State, w: World): V3 | null {
+  let [best, far]: [V3 | null, number] = [null, 30]
+  for (const l of s.loose) {
+    const home = w.loose[l.i]!.at, d = flat(home, s.ride.at)
+    if (l.held || l.quiet < RESTS || d < 6 || d >= far || flat(l.at, home) + Math.abs(l.at[1] - home[1]) < 0.2 || Math.abs(home[1] - s.ride.at[1]) > 6) continue
+    ;[best, far] = [home, d]
+  }
+  return best
+}
 /** It stands about for a moment, where he sees it, and looks; and then it is gone. */
 function lingers(me: Cursor, s: State, w: World): void {
   const t = secs(s, me.rest)
@@ -129,7 +142,20 @@ function lingers(me: Cursor, s: State, w: World): void {
     const p = beside(w, s.ride.at, s.ride.yaw, 19 + s.ride.v, 7)
     go(me, s, [p[0], p[1] + 5.4, p[2]], 0, 0.28)
   }
-  if (t > 1.9 && !me.move) {
+  // What lies about it cannot leave alone: three things at most it sets where they belong, one after the other.
+  const n = Math.floor((t - LOOKS) / EACH)
+  if (n >= 0 && n < 3 && !me.move && s.tick - me.press > 14) {
+    const l = fallen(s, w)
+    if (l) {
+      if (flat(me.at, l) > 0.5) go(me, s, [l[0], l[1] + 0.5, l[2]], DOWN, 0.18)
+      else {
+        s.loose = s.loose.filter((x) => !(x.quiet >= RESTS && flat(w.loose[x.i]!.at, l) < 0.1))
+        press(me, s)
+      }
+      return
+    }
+  }
+  if (t > (n < 3 && fallen(s, w) ? LOOKS + 3 * EACH : 1.9) && !me.move) {
     if (me.at[1] > 100) {
       me.here = 0
       me.at = AWAY

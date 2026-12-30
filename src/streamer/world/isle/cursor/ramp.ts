@@ -17,7 +17,7 @@ const name = (n: number): string => `r${n}`
 
 /** True while it is at it. */
 export function stepRamp(me: Cursor, s: State, w: World): boolean {
-  const r = s.ride, here = r.kind === 'wheel' && !s.held && !gateOf(s)?.shut ? locate(r.at, 5) : null
+  const r = s.ride, here = r.kind === 'wheel' && r.at[1] > 30 && !s.held && !gateOf(s)?.shut ? locate(r.at, 5) : null
   const on = !!here && !s.fall && here.d > RAMP.from + 1 && here.d < RAMP.to + 6
   if (!on) {
     if (!me.boxes.some((b) => b.id[0] === 'r')) return false

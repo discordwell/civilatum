@@ -195,6 +195,9 @@ function sinks(me: Cursor, s: State, w: World): void {
     if (!c.gone || boxOf(me, c.id)?.thing) continue
     const ground = heightAt(w.land, him[0], him[2])
     if (!holds(c, him) || !(him[1] < (ground || 0) - (s.fall ? 0.3 : 0.9))) continue
+    // A piece of somewhere else that has been put in there may lie lower than what was there before: he stands on it.
+    const floor = w.solid.under(him[0], him[1] + 1, him[2])?.y ?? -Infinity
+    if (floor > him[1] - 3) continue
     const r = s.ride, yaw = r.yaw
     const q = toQuat(leaning(yaw, 0))
     const from = s.fall?.him ?? { at: [r.at[0], r.at[1] + 2 * r.radius + 0.6, r.at[2]] as V3, q, v: [0, 0, 0] as V3, w: [0, 0, 0] as V3 }
@@ -245,6 +248,10 @@ function deeper(me: Cursor, s: State): void {
   s.ride = { ...newWheel({ at: m.out, yaw: s.ride.yaw }), radius }
   s.safe = { at: m.out, yaw: s.ride.yaw }
   // While it is after him there is no time for the view.
-  if (me.chase) fallIn(s, m.out[0], m.out[2], m.out[1] + 62, 2.3)
+  if (me.chase) {
+    fallIn(s, m.out[0], m.out[2], m.out[1] + 62, 2.3)
+    // And whatever keys are down, he comes down on the road.
+    ;(s.cast[SKY] as { most?: number }).most = 3
+  }
   else fallIn(s, m.out[0], m.out[2], m.out[1] + 120)
 }
