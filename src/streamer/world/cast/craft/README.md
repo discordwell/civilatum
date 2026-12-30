@@ -20,7 +20,7 @@ export const frog = (s: Sink, f: Frame, turn: number, live?: Live) => show(s, FR
 ```
 
 **He looks along +x, y is up, his right is +z**, in metres, as all of `cast/`. `show(sink, FROG, bones, mien)` puts him into any picture; `bones` are whole frames in the space of whoever draws him, longer axes make him larger, unequal ones squash him. A bone that is left out is not there, nor is anything on it. It goes through the sink like everything
-else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant car) is done to him too. Return the same frames as before (`headOf`, `crown`): hats and passengers sit on them.
+else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant car) is done to him too. Whoever writes over the stuff of corners leaves the number that says who he is: `clouded` and `KEPT` in `draw/kept.ts`. Return the same frames as before (`headOf`, `crown`): hats and passengers sit on them.
 
 ## Shapes (`clay.ts`): one to a skin
 
