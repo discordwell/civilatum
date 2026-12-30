@@ -251,7 +251,11 @@ float squares(vec2 p){
 float underHim(vec3 p, float sun){
   float d=length(p.xz-foot.xz)/lay.w, down=foot.y-p.y;
   vec3 to=p-foot.xyz;
-  return (1.-(.2*exp(-1.8*d*d)+.42*exp(-14.*d*d))*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w)*(1.+.75*(1.-sun)*exp(-dot(to,to)*.045));
+  float dark=1.-(.2*exp(-1.8*d*d)+.42*exp(-14.*d*d))*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
+  float lamp=.65*(1.-sun)*exp(-dot(to,to)*.04);
+  // Only where he is in the shade himself, and not in the shadow he throws.
+  if(lamp>.01) lamp*=1.-texture(nearShade,(sunNear*vec4(foot.xyz+vec3(0.,2.,0.)+key*4.,1.)).xyz*.5+.5);
+  return dark*(1.+lamp);
 }
 #ifdef FRAGMENT
 /** How much of it is left out, so that one sees him behind it. */

@@ -214,7 +214,7 @@ void main(){
   bool open=!own_&&K!=CLOTH&&sliced(eye,P,n,at);
   if(open){
 #ifdef COPY
-    if(coat!=0.) discard;
+    if(L>-.5) discard; // a leaf has no inside
 #endif
     float ring=length(at.xz-whither(O).xz), round_=O.x<1e5?sin(ring*21.+sin(at.y*1.7+at.x)*.8)*.5+.5:step(.5,fract((at.x+at.y+at.z)*1.6));
     c=mix(c,vec3(1.,.9,.72),K==LEAVES?.22:.5)*(1.-(K==LEAVES?0.:O.x<1e5?.16:.07)*smoothstep(.3,.7,round_));
