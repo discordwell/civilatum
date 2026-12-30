@@ -22,10 +22,10 @@ export interface Scene {
   to: V3
   wide?: number
 }
-export const MIDDLE = { plate: { of: 'plate', x: 20.5, z: 262.5 }, grass: { of: 'ring', x: 72, z: 146 }, road: { of: 'ring', x: 74, z: 158 } } as const
+export const MIDDLE = { plate: { of: 'plate', x: 26, z: 264 }, grass: { of: 'ring', x: 72, z: 146 }, road: { of: 'ring', x: 74, z: 158 } } as const
 
-/** They hang down where nothing is under them, or something small lies beside them: they lie on the road, not across the studs of the plate. */
-const FLAT = new Set(['elasticBand', 'priceTag', 'noteFix', 'noteClaude', 'noteEggs', 'noteWhy', 'crayon', 'rubber', 'crumbs', 'memoryStick'])
+/** Limp as they are, they lie on the road and not across the studs of the plate. */
+const FLAT = new Set(['elasticBand', 'priceTag', 'noteFix', 'noteClaude', 'noteEggs', 'noteWhy'])
 /** How high he is on his cheese, with his helmet on. */
 const HIGH = 3.6
 /** Each beside him: it lies two metres before the eye, more if it is large, and he stands behind it, all of him in the picture. */
@@ -45,14 +45,14 @@ export function alone(name: string, on: keyof typeof MIDDLE = FLAT.has(name) ? '
 const card = hex(0xc49a68)
 function put(site: Site, { of, x, z, things }: Scene, far: boolean): void {
   for (const [name, dx, dz, yaw = 0, how = {}] of things) {
-    const t = smalls[name]!, [px, pz, lies] = of === 'plate' ? onStuds(t, x + dx, z + dz, yaw, TOP) : lying(site, t, x + dx, z + dz, yaw, how)
-    site.put(far ? { ...t, draw: t.far } : t, px, pz, lies)
+    const t = smalls[name]!
+    site.put(far ? { ...t, draw: t.far } : t, ...(of === 'plate' ? onStuds(t, x + dx, z + dz, yaw, TOP) : lying(site, t, x + dx, z + dz, yaw, how)))
   }
 }
 /** All of them on low stands of card with their names, three rows across the plate. */
 function row(site: Site): void {
   Object.entries(smalls).forEach(([name, t], i) => {
-    const x = 5 + Math.floor(i / 3) * 2.75, z = 269 + (i % 3) * 3.6, w = Math.max(0.7, Math.max(...t.half) + 0.25), high = 0.28
+    const x = 18.9 + Math.floor(i / 3) * 2.75, z = 270 + (i % 3) * 3.5, w = Math.max(0.7, Math.max(...t.half) + 0.25), high = 0.28
     site.draw((s) => {
       box(s, { ...WORLD, o: [x, TOP + high / 2, z] }, [w, high / 2, w], card, STUFF.card)
       write(s, { o: [x, TOP + high / 2, z + w], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, name, { high: 0.13, wide: w * 1.8, lines: 1, middle: true })
@@ -62,7 +62,7 @@ function row(site: Site): void {
   })
 }
 /** Every one of them a metre large, on a sheet of card. */
-const SHEET = { x: 22, z: 263, cols: 10, gap: 1.6 }
+const SHEET = { x: 27, z: 263, cols: 10, gap: 1.6 }
 function sheet(site: Site, far: boolean): void {
   const all = Object.values(smalls), rows = Math.ceil(all.length / SHEET.cols), y = TOP + 0.1
   site.draw((s) => box(s, { ...WORLD, o: [SHEET.x, TOP, SHEET.z] }, [SHEET.cols * SHEET.gap / 2 + 0.4, 0.1, rows * SHEET.gap / 2 + 0.6], hex(0xb9a586), STUFF.paper), { solid: true })
@@ -82,7 +82,7 @@ export function laidOut({ scenes = [], row: stands = false, sheet: all = false, 
     if (of === 'plate' && stands) row(site)
     if (of === 'plate' && all) sheet(site, far)
   }
-  return { ...island, id: 'small', ...(stands ? { start: { at: [1, TOP, 270.8], yaw: 0 } } : {}), places: island.places.map((p) => (p.id === 'plate' || p.id === 'ring' ? more(p, things(p.id)) : p)) }
+  return { ...island, id: 'small', ...(stands ? { start: { at: [15, TOP, 271.75], yaw: 0 } } : {}), places: island.places.map((p) => (p.id === 'plate' || p.id === 'ring' ? more(p, things(p.id)) : p)) }
 }
 export const spotOf = (s: Scene, land: (x: number, z: number) => number): Spot => ({ at: [s.x + s.him[0], land(s.x + s.him[0], s.z + s.him[1]), s.z + s.him[1]], yaw: s.him[2] })
 export const eyeOf = ({ x, z, from, to, wide = 0.8 }: Scene, land: (x: number, z: number) => number): Eye => {

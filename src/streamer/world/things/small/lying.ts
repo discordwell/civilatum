@@ -1,19 +1,25 @@
-import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
+import { FLOATS, Sink, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import type { Put, Site } from '../../types'
 import type { Thing } from '../kit'
 
-// How a small thing comes to lie, so that it touches what it lies on: `site.put(smalls.battery, ...lying(site, smalls.battery, x, z, yaw))`, and `onStuds` for the toy plate.
+// How a small thing comes to lie, so that it touches what it lies on: `site.put(smalls.battery, ...lying(site, smalls.battery, x, z, yaw))` on the land, `onStuds` on the toy plate, and
+// `rests` for whoever does not know which of the two it will be. Whatever sets one down asks here, or it floats.
 
-export type Lie = readonly [x: number, z: number, how: Put]
+export interface Lies extends Put { abs: true; y: number }
+export type Lie = readonly [x: number, z: number, how: Lies]
 /** On the land: along its slope, on the highest of what is under it. Grass keeps away from it by itself; it needs no height of its own. */
 export function lying(site: Pick<Site, 'land'>, { half: [hx, hy, hz] }: Thing, x: number, z: number, yaw = 0, how: Put = {}): Lie {
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)], a = hx * 0.8, b = hz * 0.8
-  const y = (u: number, v: number): number => site.land(x + u * c + v * s, z - u * s + v * c)
+  const y = (u: number, v: number): number => site.land(x + u * c + v * s, z - u * s + v * c) || 0
   const [up, down, near, far, mid] = [y(a, 0), y(-a, 0), y(0, b), y(0, -b), y(0, 0)], along = (up - down) / (2 * a), over = (near - far) / (2 * b)
   // The land is not flat under it either. In a hollow it lies on its ends; on a hump it has pressed itself into the turf, half as deep as its ends would stand off.
   const ends = [up - along * a, near - over * b].map((v) => v - mid), high = Math.max(0, ...ends), low = Math.min(0, ...ends)
-  return [x, z, { ...how, yaw, tilt: [-Math.atan(over), Math.atan(along)], y: high * 0.8 + Math.max(low * 0.5, -hy * 0.8) - 0.006 + (how.y ?? 0) }]
+  return [x, z, { ...how, abs: true, yaw, tilt: [-Math.atan(over), Math.atan(along)], y: mid + high * 0.8 + Math.max(low * 0.5, -hy * 0.8) - 0.006 + (how.y ?? 0) }]
 }
+/** On the toy plate, if `plate` says how high that is, and otherwise on the land. */
+export const rests = (site: Pick<Site, 'land'>, t: Thing, x: number, z: number, yaw = 0, plate?: number): Lie => (plate === undefined ? lying(site, t, x, z, yaw) : onStuds(t, x, z, yaw, plate))
+/** The frame `site.put` makes of it, for whoever draws it himself. */
+export const frameOf = ([x, z, { y, yaw, tilt }]: Lie): Frame => turned([x, y, z], yaw ?? 0, tilt?.[0], tilt?.[1])
 
 /** A stud's radius: they stand a metre apart, each in the middle of its square (draw/shade.ts). Between them there is only a painted depth: whatever lies on the plate lies on their tops. */
 const STUD = 0.3
@@ -38,7 +44,7 @@ function feetOf(t: Thing): readonly (readonly [x: number, z: number])[] {
  */
 export function onStuds(t: Thing, x: number, z: number, yaw = 0, top = 4): Lie {
   const foot = feetOf(t), long = t.half[0] >= t.half[2]
-  let best: Lie = [x, z, {}], least = Infinity
+  let best: Lie = [x, z, { abs: true, y: top, yaw }], least = Infinity
   for (const u of [0, 0.5]) for (const v of [0, 0.5]) for (let k = -6; k <= 6; k++) {
     const turn = yaw + k * 0.13, [c, s] = [Math.cos(turn), Math.sin(turn)], mx = Math.round(x - u) + u, mz = Math.round(z - v) + v
     let [low, high, first, last, held] = [Infinity, -Infinity, Infinity, -Infinity, 0]

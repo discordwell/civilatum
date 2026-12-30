@@ -288,9 +288,9 @@ export const roundIt = (r: (y: number) => number, foot: number, yaw = 0): Page =
   const out: V3 = [Math.sin(a) / l, -slope / l, Math.cos(a) / l], across: V3 = [Math.cos(a), 0, -Math.sin(a)]
   return { o: [Math.sin(a) * k, foot + y, Math.cos(a) * k], x: across, y: cross(out, across), z: out }
 }
-export interface Print extends Hand { /** Metres above the surface. */ lift?: number; /** Cut into pieces no longer than this, so that it can wash off or follow a tight bend. */ fine?: number; /** What is gone of it: true where nothing is left. */ gone?: (p: V3) => boolean; shade?: Paint }
+export interface Print extends Hand { /** Metres above the surface. */ lift?: number; /** Cut into pieces no longer than this, so that it can fade or follow a tight bend. */ fine?: number; /** Its colour from point to point. What has worn off fades here to the colour below it: with pieces cut out of a letter it is splinters, or another letter. */ shade?: Paint }
 /** Writing on anything, in the hand that has written everything on the island. */
-export function printed(s: Sink, page: Page, text: string, { lift = 0.004, fine = 0, gone, shade, ...hand }: Print): void {
+export function printed(s: Sink, page: Page, text: string, { lift = 0.004, fine = 0, shade, ...hand }: Print): void {
   const part = new Sink(), flat: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
   write(part, flat, text, { middle: true, ...hand })
   const c: RGB = [part.data[6]!, part.data[7]!, part.data[8]!], stuff = part.data[9]!, at: V3[] = []
@@ -300,7 +300,6 @@ export function printed(s: Sink, page: Page, text: string, { lift = 0.004, fine 
   s.room(tris.length)
   for (let i = 0; i < tris.length; i += 3) {
     const three = [on[tris[i]!]!, on[tris[i + 1]!]!, on[tris[i + 2]!]!]
-    if (gone?.(mix3(mix3(three[0]!.o, three[1]!.o, 0.5), three[2]!.o, 0.33))) continue
     for (const f of three) s.corner(...add(f.o, f.z, lift), ...f.z, typeof shade === 'function' ? shade(f.o, f.z, 0) : shade ?? c, stuff)
   }
 }

@@ -2,7 +2,9 @@ import { hex, turned } from '../../../deadwatch/ending/mesh'
 import { puff } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import { toFrame } from '../../ride/turns'
-import type { Actor, Shot, Sink, Site, State, V3, World } from '../../types'
+import { PLATE, TOP } from '../../places/plate/ground'
+import { frameOf, rests, smalls } from '../../things/small'
+import type { Actor, Loose, LooseKind, Shot, Sink, Site, State, V3, World } from '../../types'
 import { STUFF } from '../../types'
 import { byHim } from '../first/feet'
 import { BITS, THIN, type BitKind, type BitName } from './kinds'
@@ -28,6 +30,8 @@ export interface Bits {
 }
 /** Ticks after which the same one counts as hit again; ticks the bees are after him. */
 const AGAIN = 50, BEES = 60 * 7
+/** Metres a second at which something slides on to a stud; and what is longer than that, from its middle, always finds two. */
+const SLIDES = 0.9, LONG = 0.66
 const numbers = new WeakMap<World, Map<number, BitKind>>()
 const known = new Map(Object.values(BITS).map((b) => [b.kind.id, b as BitKind]))
 function bitsOf(w: World): Map<number, BitKind> {
@@ -43,15 +47,27 @@ function upOf(s: State, i: number): number {
   return ([[1, 6], [5, 2], [3, 4]] as const)[k]![y[k]! > 0 ? 0 : 1]
 }
 
+/** Between the studs of the toy plate there is nothing to lie on. What is coming to rest there with its middle over a gap slides on to the nearest stud: true while it does. */
+function ontoStud(l: Loose, { half }: LooseKind): boolean {
+  const [x, y, z] = l.at
+  if (x < PLATE.x0 || x > PLATE.x1 || z < PLATE.z0 || z > PLATE.z1 || y > TOP + Math.hypot(...half) + 0.05 || Math.max(half[0], half[2]) > LONG || Math.hypot(...l.v) > SLIDES) return false
+  const dx = Math.floor(x) + 0.5 - x, dz = Math.floor(z) + 0.5 - z, far = Math.hypot(dx, dz)
+  if (far < 0.2) return false
+  l.v = [(dx / far) * SLIDES, l.v[1], (dz / far) * SLIDES]
+  return true
+}
+
 export const bits: Actor<Bits> = {
   id: 'bits', at: [0, 0, 0], wakes: 1e5, seen: 1e5, sudden: true,
   begin: () => ({ hits: {}, pops: [], later: [], rolls: [], hops: [], bees: null, row: null }),
   step(b, s, w) {
     const mine = bitsOf(w)
     for (const l of s.loose) {
-      const kind = l.quiet === 0 && !l.held ? mine.get(l.i) : undefined
+      const kind = l.held ? undefined : mine.get(l.i), last = b.hits[l.i]
       if (!kind) continue
-      const last = b.hits[l.i], fast = Math.hypot(...l.v)
+      if (last && l.quiet < 6 && ontoStud(l, kind.kind)) last[1] = Math.max(last[1], s.tick - AGAIN + 12)
+      if (l.quiet) continue
+      const fast = Math.hypot(...l.v)
       if (last && s.tick - last[1] < AGAIN) {
         if (fast > 0.5) last[1] = Math.max(last[1], s.tick - AGAIN + 12)
         continue
@@ -103,11 +119,11 @@ function bee(s: Sink, o: V3, t: number, i: number, k: number): void {
   for (const side of [-1, 1]) puff(s, g(-0.01, (0.12 + flap) * k, side * 0.1 * k), [0.06 * k, 0.012, 0.11 * k], wing, 7, STUFF.glass)
 }
 
-export interface Lies { yaw?: number; /** The height it lies at, if not on the land. */ y?: number }
-export function bit(site: Site, name: BitName, x: number, z: number, { yaw = (x * 7 + z * 3) % 6.28, y }: Lies = {}): void {
-  const { kind } = BITS[name], land = y ?? (site.land(x, z) || 0)
-  // In the grass it lies on the blades.
-  site.loose(kind, x, z, { abs: true, y: land + Math.max(kind.half[1], THIN) + (y === undefined ? 0.07 : 0.005), yaw })
+export interface Lies { yaw?: number; /** The height of the toy plate, if it lies on that. */ plate?: number }
+/** It touches what it lies on: along the slope of the land, where the grass keeps away from it, or on the studs near there that hold it (things/small/lying.ts). */
+export function bit(site: Site, name: BitName, x: number, z: number, { yaw = (x * 7 + z * 3) % 6.28, plate }: Lies = {}): void {
+  const { kind } = BITS[name], lie = rests(site, smalls[name]!, x, z, yaw, plate), f = frameOf(lie), up = Math.max(kind.half[1], THIN)
+  site.loose(kind, f.o[0] + f.y[0] * up, f.o[2] + f.y[2] * up, { ...lie[2], y: f.o[1] + f.y[1] * up })
 }
 export type Lying = readonly [name: BitName, dx: number, dz: number, yaw?: number]
-export const heap = (site: Site, x: number, z: number, all: readonly Lying[], y?: number): void => all.forEach(([name, dx, dz, yaw]) => bit(site, name, x + dx, z + dz, { yaw, y }))
+export const heap = (site: Site, x: number, z: number, all: readonly Lying[], plate?: number): void => all.forEach(([name, dx, dz, yaw]) => bit(site, name, x + dx, z + dz, { yaw, plate }))

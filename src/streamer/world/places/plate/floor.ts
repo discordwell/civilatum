@@ -228,7 +228,7 @@ function loner(s: Sink, x: number, z: number, yaw: number, n: number, m: number,
 /** Bricks nobody has put away, near his way but not in it. */
 const LONERS: readonly (readonly [x: number, z: number, yaw: number, n: number, m: number, c: number, y?: number])[] = [
   [8.9, 262.9, 0.36, 4, 2, 0xc8452f], [-9.8, 266, 0.9, 4, 2, 0xcf9f38], [-10.6, 263.2, -0.3, 2, 2, 0x4f7cae], [17.4, 266.4, 1.2, 6, 2, 0x7fb29a], [18.2, 266, 0.2, 2, 2, 0xc9c2b0, 1.2],
-  [-27, 262.6, 0.5, 4, 2, 0xb8453b], [28.6, 257.4, 0.1, 4, 2, 0x9c988f], [-12, 239.4, 1.1, 4, 2, 0x7fb29a], [38, 246, 2.1, 4, 2, 0xcf9f38], [9.6, 206.4, 0.8, 4, 2, 0x4f7cae], [-9.4, 207.4, 0.2, 2, 2, 0xcf9f38],
+  [-27, 262.6, 0.5, 4, 2, 0xb8453b], [43.6, 262.4, 0.1, 4, 2, 0x9c988f], [-12, 239.4, 1.1, 4, 2, 0x7fb29a], [38, 246, 2.1, 4, 2, 0xcf9f38], [9.6, 206.4, 0.8, 4, 2, 0x4f7cae], [-9.4, 207.4, 0.2, 2, 2, 0xcf9f38],
 ]
 export function loners(site: Site): void {
   // On the one before the lens somebody has stuck a note.

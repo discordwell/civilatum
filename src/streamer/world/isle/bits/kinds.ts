@@ -159,7 +159,8 @@ export const BITS = {
   }),
   screw: plain('screw', { mass: 0.05, bounce: 0.3, noise: 'bell' }), nut: plain('nut', { mass: 0.04, bounce: 0.35, noise: 'bell' }),
   buttonRed: plain('buttonRed', { mass: 0.02, bounce: 0.4, noise: 'plank' }), buttonBlue: plain('buttonBlue', { mass: 0.02, bounce: 0.4, noise: 'plank' }),
-  penLid: plain('penLid', { mass: 0.03, bounce: 0.35, noise: 'plank' }), crayon: plain('crayon', { mass: 0.05, bounce: 0.2, noise: 'plank' }), rubber: plain('rubber', { mass: 0.06, bounce: 0.72, noise: 'ball' }),
+  penLid: plain('penLid', { mass: 0.03, bounce: 0.35, noise: 'plank' }), crayon: plain('crayon', { mass: 0.03, bounce: 0.2, noise: 'plank' }), crayonEnd: plain('crayonEnd', { mass: 0.03, bounce: 0.2, noise: 'plank' }),
+  stickCap: plain('stickCap', { mass: 0.015, bounce: 0.3, noise: 'plank' }), rubber: plain('rubber', { mass: 0.06, bounce: 0.72, noise: 'ball' }),
   memoryStick: plain('memoryStick', { mass: 0.05, bounce: 0.25, noise: 'plank' }, (h) => third(h.n) && pop(h, { what: 'word', text: 'final_FINAL(3)' })),
   cheeseCrumb: plain('cheeseCrumb', { mass: 0.03, bounce: 0.3, noise: 'sack' }, (h) => {
     const r = wheel(h)

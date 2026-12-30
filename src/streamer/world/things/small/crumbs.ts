@@ -64,12 +64,13 @@ function cracker(s: Sink, far: boolean): void {
 }
 export const crackerCorner = small('cracker', [0.84, 0.08, 0.72], cracker, { floor: 'dirt' })
 
-/** A dozen of all sizes, as they fall from a chin. */
-export const crumbs = small('crumbs', [0.9, 0.11, 0.7], (s, far) => {
-  for (let i = 0; i < 14; i++) {
-    const r = (k: number) => blot([i * 3.9, k * 5.7, 8.1], 0.8, k), a = i * 2.4, d = 0.05 + 0.4 * Math.sqrt(i / 14), k = 0.022 + 0.062 * r(2) ** 2 * (i < 5 ? 1.3 : 0.7), cheese = i % 5 === 2
+/** A handful of all sizes, as they fall from a chin: no further apart than a stud of the toy plate is wide, or those outside would hang in the air there. */
+export const crumbs = small('crumbs', [0.54, 0.07, 0.5], (s, far) => {
+  const MANY = 10
+  for (let i = 0; i < MANY; i++) {
+    const r = (k: number) => blot([i * 3.9, k * 5.7, 8.1], 0.8, k), a = i * 2.4, d = 0.03 + 0.2 * Math.sqrt(i / MANY), k = 0.022 + 0.058 * r(2) ** 2 * (i < 4 ? 1.2 : 0.7), cheese = i % 5 === 2
     const form = lump(i + 2, [k * (0.8 + r(3)), k * (0.6 + 0.5 * r(4)), k * (0.8 + r(5))], 0.5, far ? 4 : i < 5 ? 9 : 7, far ? 2 : i < 5 ? 6 : 4)
-    paint(s, placed(form, turned([Math.cos(a) * d * 1.05, 0, Math.sin(a) * d * 0.8], a)), cheese ? yellow : crumbly(i), { soft: 28 })
+    paint(s, placed(form, turned([Math.cos(a) * d, 0, Math.sin(a) * d], a)), cheese ? yellow : crumbly(i), { soft: 28 })
   }
 }, { floor: 'dirt' })
 

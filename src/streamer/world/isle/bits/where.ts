@@ -24,7 +24,7 @@ const LIGHTS: Heap = [['match', 0, 0], ['match', 1.2, 0.8], ['burntMatch', -0.7,
 /** Breakfast. */
 const BREAKFAST: Heap = [['cerealRing', 0, 0], ['cerealRing', 0.7, 0.5], ['cerealRing', -0.6, 0.8], ['cerealRing', 0.3, -0.9], ['cerealRing', 1.5, -0.4], ['cracker', -1.6, -0.6]]
 /** And this has fallen off somebody's desk. */
-const DRAWER: Heap = [['elasticBand', 0, 0], ['memoryStick', 1.7, 0.8], ['crayon', -1.4, 0.9], ['drawingPin', 0.7, -1], ['penLid', -0.9, -1.2]]
+const DRAWER: Heap = [['elasticBand', 0, 0], ['memoryStick', 1.7, 0.8], ['stickCap', 1.5, 1.6], ['crayon', -1.4, 0.9, 0.3], ['crayonEnd', -1.8, 1.2, 1.9], ['drawingPin', 0.7, -1], ['penLid', -0.9, -1.2], ['noteFix', 2.3, -0.9]]
 const KEYBOARD: Heap = [['keyZ', 0, 0], ['keyEsc', -1.6, -1], ['keyW', 1.3, 0.8]]
 const CAN: Heap = [['can', 0, 0], ['ringPull', 1.4, 0.4], ['noteClaude', -1.9, 1.1]]
 
@@ -33,10 +33,10 @@ const laid = (site: Site, x: number, z: number, all: Heap): void => {
   const a = (x * 0.7 + z * 1.3) % 6.283, [c, n] = [Math.cos(a), Math.sin(a)]
   heap(site, x, z, all.map(([name, u, v, yaw]): Lying => [name, u * c - v * n, u * n + v * c, yaw]).filter(([, u, v]) => !mown(x + u, z + v, 8)))
 }
-/** The two meadows between the plate and the mountain, the shore behind the plate, and the fields on either side of it. */
+/** The two meadows between the plate and the mountain, the shore behind the plate, and the fields on either side of it. Where the morning sun comes to: in the shade of a tree nobody sees them. */
 const MEADOWS: readonly (readonly [x: number, z: number, what: Heap])[] = [
-  [-26, 148, BET], [-46, 132, HOMEWORK], [-67, 143, BREAKFAST], [-33, 116, CAN], [-79, 122, DRAWER], [-58, 108, LIGHTS],
-  [27, 151, MENDING], [48, 138, WASHING], [36, 119, DRAWER], [66, 124, BET], [84, 134, CAN], [57, 153, KEYBOARD], [96, 118, HOMEWORK], [88, 106, BREAK],
+  [-26, 148, BET], [-46, 132, HOMEWORK], [-67, 143, BREAKFAST], [-33, 116, CAN], [-80, 118, DRAWER], [-57, 114, LIGHTS],
+  [23, 146, MENDING], [48, 138, WASHING], [37, 124, DRAWER], [66, 124, BET], [84, 134, CAN], [57, 153, KEYBOARD], [96, 118, HOMEWORK], [87, 115, BREAK],
   [-62, 284, BREAK], [-34, 285, CAN], [-8, 284, BET], [20, 285, WASHING], [46, 284, LIGHTS],
   [-88, 196, WASHING], [-104, 214, MENDING], [-92, 238, HOMEWORK], [-112, 180, BREAKFAST], [-78, 262, DRAWER],
   [82, 196, BREAK], [96, 212, CAN], [84, 232, HOMEWORK], [104, 190, LIGHTS], [92, 252, BET], [76, 182, DRAWER],
