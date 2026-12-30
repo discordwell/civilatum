@@ -57,7 +57,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
   ...[0.45, -0.5].map((k): Skin<Bone, Paint> => ({ stuff: 'wire', paint: 'white', bone: 'head', table: 'head', line: { path: (t) => [-0.3 + (t - 0.5) * 0.5, 0.86 + (t - 0.4) * 1.05 * Math.abs(k), (t - 0.5) * 2.3 * k], r: 0.022, steps: 2, sides: 8 } })),
   ...[0.45, -0.5].map((k): Skin<Bone, Paint> => ({ stuff: 'hard', paint: 'red', bone: 'head', table: 'head', cell: 0.5, near: 1, lumps: [{ at: [-0.05, 0.86 + 0.63 * Math.abs(k), 1.15 * k], r: 0.055 }] })),
   // Her eyes: two buttons off a coat, sewn on with black; the light in them is a knot of white thread, on the same side of both.
-  { stuff: 'hard', paint: 'dark', bone: 'eyeR', table: 'head', pair: true, worn: -0.8, lathe: { at: button(0, 0, -0.03), axis: [Math.cos(OUT), 0, Math.sin(OUT)], rows: [[0, 0.142], [0.035, 0.16], [0.06, 0.152], [0.07, 0.132], [0.05, 0.106], [0.047, 0.001]], sides: 28 } },
+  { stuff: 'hard', paint: 'dark', bone: 'eyeR', table: 'head', pair: true, worn: -0.93, lathe: { at: button(0, 0, -0.03), axis: [Math.cos(OUT), 0, Math.sin(OUT)], rows: [[0, 0.142], [0.035, 0.16], [0.06, 0.152], [0.07, 0.132], [0.05, 0.106], [0.047, 0.001]], sides: 28 } },
   ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]): Skin<Bone, Paint> => ({ stuff: 'dark', paint: 'dark', bone: 'eyeR', table: 'head', pair: true, near: 2, lathe: { at: button(0.03 * a!, 0.03 * b!, 0.0185), axis: [Math.cos(OUT), 0, Math.sin(OUT)], rows: [[0, 0.017], [0.0005, 0.0001]], sides: 9 } })),
   ...[1, -1].map((k): Skin<Bone, Paint> => {
     const [a, b, c] = button(0.052 * k, 0.058, 0.03)
@@ -70,7 +70,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
   { stuff: 'wire', paint: 'dark', bone: 'head', table: 'head', pair: true, line: { path: (t) => [0.6 - 0.62 * t, 0.06 - 0.1 * t ** 5, 0.545 + 0.17 * Math.sin(t * 1.75)], r: 0.021, steps: 10 } },
   { stuff: 'yarn', paint: 'hair', bone: 'browR', table: 'head', pair: true, near: 1, line: { path: (t) => [0.6 - 0.16 * t * t, 0.325 + 0.05 * Math.sin(t * Math.PI), 0.14 + 0.32 * t], r: (t) => 0.034 * Math.sin((0.12 + 0.76 * t) * Math.PI), steps: 8 } },
   // Pearls.
-  { stuff: 'hard', paint: 'white', bone: 'body', near: 1, soft: 0.004, cell: 0.42, lumps: [-3, -2, -1, 0, 1, 2, 3].map((j) => ({ at: [0.475 - j * j * 0.03, 0.62 + j * j * 0.027, j * 0.125] as const, r: 0.072 })) },
+  { stuff: 'hard', paint: 'white', bone: 'body', near: 1, soft: 0.004, cell: 0.3, lumps: [-3, -2, -1, 0, 1, 2, 3].map((j) => ({ at: [0.475 - j * j * 0.03, 0.62 + j * j * 0.027, j * 0.125] as const, r: 0.072 })) },
   {
     stuff: 'knit', paint: ['dress', 'skin'], pair: true, bone: 'armR1', gauge: 0.062, patch: (p) => ARM * 0.52 - p[1], seam: (p) => ARM * 0.52 - p[1],
     limb: { bones: ['armR1', 'armR2', 'armR3'], long: ARM, r: (t) => (t < 0.52 ? 0.215 - 0.09 * t : 0.13 - 0.02 * (t - 0.52)) },
@@ -95,7 +95,7 @@ const pairs = (at_: V3, name: string) => ({ [`${name}R`]: at_, [`${name}L`]: [at
 export const GRANNY = figure({
   id: 'granny', cell: 0.098, reach: 2.5,
   bones: { body: none, head: none, ...pairs(EYE, 'eye'), ...pairs(EYE, 'lid'), ...pairs(none, 'brow'), ...pairs(none, 'hand'), ...pairs(none, 'foot'), ...Object.fromEntries(limbs.map((l) => [l, none])) } as Record<Bone, V3>,
-  paints: { dress: 0x8a4fc0, skin: 0xffc79c, hair: 0xd9dcef, red: 0xe8344a, white: 0xfff3dc, dark: 0x2c1a30 },
+  paints: { dress: 0x8a4fc0, skin: 0xffcda6, hair: 0xd9dcef, red: 0xe8344a, white: 0xfff3dc, dark: 0x1a0f1e },
   face: { at: EYE, out: OUT, size: 0.2, tall: 0.3, real: true, mouth: { at: [0.6, -0.36, 0], wide: 0.2 } },
   skins,
 })

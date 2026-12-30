@@ -227,11 +227,12 @@ void main(){
       vec2 dx=vec2((W.x*dFdx(W.z)-W.z*dFdx(W.x))/(r*r)*many/6.2831853,dFdx(W.y)/(wide*.86));
       vec2 dy=vec2((W.x*dFdy(W.z)-W.z*dFdy(W.x))/(r*r)*many/6.2831853,dFdy(W.y)/(wide*.86));
       float e=.05, h=stitch(q), hx=(stitch(q+vec2(e,0.))-h)/e, hy=(stitch(q+vec2(0.,e))-h)/e;
-      float seen=1.-smoothstep(.25,.75,max(length(dx),length(dy)));
+      float seen=1.-smoothstep(.16,.5,max(length(dx),length(dy)));
       vec3 up_=slope(hx*dx.x+hy*dx.y,hx*dy.x+hy*dy.y);
       n=normalize(n-up_*wide*.34*seen);
       float deep=smoothstep(-.3,.75,h);
-      c*=mix(.9,mix(.46,1.12,deep),seen);
+      // Between them it is dark, but in the colour of the wool: a face must not look dirty.
+      c*=mix(vec3(.94),mix(pow(max(c,vec3(.01)),vec3(.5))*.72+.1,vec3(1.1),deep),seen);
       open*=mix(1.,.62+.38*deep,seen);
       // The thread is twisted out of thinner ones.
       float ply=sin((q.y*2.1+abs(fract(q.x)-.5)*5.2)*6.2831853);
