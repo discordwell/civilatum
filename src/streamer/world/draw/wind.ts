@@ -27,10 +27,13 @@ export function wind(gl: WebGL2RenderingContext) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, SIDE, SIDE, 0, gl.RG, gl.FLOAT, data)
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
     gl.texParameteri(gl.TEXTURE_2D, k!, v!)
-  let at: [number, number, number] = [0, 0, 0]
+  let at: [number, number, number] = [0, 0, 0], then = -1
   return {
     follow(w: World, s: State, eye: V3) {
       const [mx, mz] = [Math.round(eye[0] / STEP) * STEP, Math.round(eye[2] / STEP) * STEP]
+      // It blows on for two ticks as it did.
+      if (then >= 0 && s.tick - then < 2 && s.tick >= then && at[0] === mx && at[1] === mz) return
+      then = s.tick
       const from = [mx - (SIDE * STEP) / 2 + STEP / 2, mz - (SIDE * STEP) / 2 + STEP / 2]
       let any = false
       for (const a of w.airs) {

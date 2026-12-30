@@ -183,16 +183,26 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
         encircle(kinds[0]!, first + i)
       }
     },
-    /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. */
-    move(i: number, at: ArrayLike<number>) {
+    /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. False if it lies there already. */
+    move(i: number, at: ArrayLike<number>): boolean {
       finish()
-      for (let k = 0; k < 12; k++) frames[i * 16 + k] = at[k]!
-      encircle(kinds.find((k) => i < k.from + k.n)!, i)
+      const f = i * 16
+      let other = false
+      for (let k = 0; k < 12; k++) {
+        const v = Math.fround(at[k]!)
+        if (frames[f + k] === v) continue
+        frames[f + k] = v
+        other = true
+      }
+      if (other) encircle(kinds.find((k) => i < k.from + k.n)!, i)
+      return other
     },
-    sent(upto = all) {
+    /** Sends the rows of copies `from` to `upto`. */
+    sent(upto = all, from = 0) {
+      const first = Math.floor(from / ROW), end = Math.max(first + 1, Math.ceil(upto / ROW))
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, Math.max(1, Math.ceil(upto / ROW)), gl.RGBA, gl.FLOAT, frames)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
     draw(p: Pass, see: Planes, eye: V3, { plain, seen }: Much, cost: Counted, most = Infinity) {
@@ -272,9 +282,16 @@ export function loose(gl: GL, w: World) {
      */
     follow(s: State, eye: V3) {
       const lies = new Set<number>(), now = new Set<number>()
+      let [first, last] = [Infinity, -1]
+      const move = (i: number, at: number[]) => {
+        const k = slot[i]!
+        if (!all.move(k, at)) return
+        first = Math.min(first, k)
+        last = Math.max(last, k)
+      }
       const put = (i: number, at: V3, q: Quat, k: number) => {
         now.add(i)
-        all.move(slot[i]!, small(standing(at, q), k))
+        move(i, small(standing(at, q), k))
       }
       for (const { i, at, q } of s.loose) {
         lies.add(i)
@@ -285,8 +302,8 @@ export function loose(gl: GL, w: World) {
         const k = room(eye, s, at, kind.half)
         if (k < 1) put(i, at, q, k)
       })
-      for (const i of moved) if (!now.has(i)) all.move(slot[i]!, standing(w.loose[i]!.at, w.loose[i]!.q))
-      if (now.size || moved.size) all.sent()
+      for (const i of moved) if (!now.has(i)) move(i, standing(w.loose[i]!.at, w.loose[i]!.q))
+      if (last >= 0) all.sent(last + 1, first)
       moved = now
     },
   }
