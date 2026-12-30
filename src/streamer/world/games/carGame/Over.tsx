@@ -1,3 +1,4 @@
+import { Cap } from '../../hands'
 import type { Car, Shot, State, World } from '../../types'
 import { add } from '../../../deadwatch/ending/mesh'
 import { him } from './huge'
@@ -49,8 +50,8 @@ export function Over({ r, s, shot }: { r: Rules; s: State; w: World; shot: Shot;
     {head && <Said m={r.mouth} tick={s.tick} x={head.x} y={head.y} far={head.far} shot={shot} />}
     {mirrored(r, s, shot.w) && <Mirror {...mirrorAt(shot.w)} />}
     <Arrow r={r} s={s} shot={shot} />
-    {r.scene === 'ready' && <kbd className="cg-key">W</kbd>}
-    {((!r.steers && r.greens > 0) || r.lost > 0) && r.scene !== 'won' && <><kbd className="cg-key cg-left">A</kbd><kbd className="cg-key cg-right">D</kbd></>}
+    {r.scene === 'ready' && <Cap k="W" className="cg-key" />}
+    {((!r.steers && r.greens > 0) || r.lost > 0) && r.scene !== 'won' && <><Cap k="A" className="cg-key cg-left" /><Cap k="D" className="cg-key cg-right" /></>}
   </div>
 }
 
