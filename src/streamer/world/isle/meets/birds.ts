@@ -42,9 +42,9 @@ export function flock(m: Sink, s: State, me: MeetsMe, f: Fall): void {
   for (let i = 0; i < MANY; i++) {
     const k = i - (MANY - 1) / 2, off = Math.abs(k)
     if (met && i === 7) {
-      // On his belly, where one sees both their faces. He has not noticed yet where he sits.
+      // On his feet, where one sees both their faces. He has not noticed yet where he sits.
       const up = ramp(t, 40, 60)
-      seagull(m, scale(turned(from(f.him.at, a, -0.5, b, 0, 0.62 + 5 * up), Math.atan2(-a[2], a[0]) + Math.PI, 0.1 * Math.sin(t * 0.4)), 0.5), { flap: up ? 0.5 + 0.5 * Math.sin(t) : 0, look: Math.sin(t * 0.16) * 1.2 })
+      seagull(m, scale(turned(from(f.him.at, a, -0.95, b, 0, 0.42 + 5 * up), Math.atan2(-a[2], a[0]) + Math.PI, 0.1 * Math.sin(t * 0.4)), 0.42), { flap: up ? 0.5 + 0.5 * Math.sin(t) : 0, look: Math.sin(t * 0.16) * 1.2 })
       continue
     }
     const u = t / 60, wild = 7 + 5 * Math.abs(Math.sin(i * 5.1)), way = i * 2.39
