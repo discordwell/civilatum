@@ -75,9 +75,14 @@ const lift: Act = ({ me, c, s, w, cue }) => {
 }
 /** Not into the ox who sleeps on the road, nor into the one who stands there with his arms out. */
 const pull: Act = ({ me, c, s, cue }) => {
-  if (busyAt(c, 4, 75)) return true
-  if (cue(0)) start(me, s, scrolls(s))
-  return !me.play && !cue(0)
+  if (cue(0)) {
+    if (busyAt(c, 4, 75)) return true
+    start(me, s, scrolls(s))
+    return false
+  }
+  // It lets go in time; what comes next begins when its hands are free.
+  if (busyAt(c, 0, 22)) me.scroll = null
+  return !me.play
 }
 
 /** Metres of road it takes in one bite, how many it can have open, and how far behind him it stays if he only rides. */

@@ -57,7 +57,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What** (`streamer/world/isle/cursor/`): in the chase whoever is more than 13 m from the middle of the road, stands, or has not got on for 9 s is looked for after 1.7 s, and once set back on the road (`chase.ts` `GRASS`, `MISSES`, `STUCK`); before, it was over after nine seconds without a sign. The second time it gives up after 7 s.
   Nothing is cut out, set down or put up on the bridge over the river (`ringroad.ts` `firmAt`). Scrolling: two little pulls of 0.7 m before the five of 9.5 (`scroll.ts` `PULLS`). Whoever rides past the folder finds it again further on, twice at most. The road no longer goes behind him within 62 m of somebody who lies on it (40).
 - **Why**: a check found that whoever leaves the road loses the chase and does not know why; and an average rider had been set down in the river under the bridge, piece of road and all, and needed 134 s.
-- **Expect**: seconds in the middle, the longest, and how many go through a hole, 40 chases each: beginner 74, 90, 25 holes; average 73, 89, 13; good 72, 83, none. Whoever only holds W and never steers now mostly gets away as well, and before nobody did.
+- **Expect**: seconds on the average, the longest, and holes gone through, 39 chases each: beginner 77, 86, 25 holes; average 77, 89, 13; good 77, 84, none. All get away. Whoever only holds W and never steers now mostly gets away as well, and before nobody did.
 - **What happened**:
 
 ## 2026-12-30: the arrow comes by, and is after him
