@@ -13,9 +13,9 @@ function push(s: State, way: V3, v: number): void {
   r.v += (way[0] * c - way[2] * n) * v
   r.side += (way[0] * n + way[2] * c) * v
 }
-/** For one tick: `mid` its middle, `deep` how much of a hollow it is (1: a mattress that stands still). */
-export function hollow(s: State, f: Frame, mid: V3, deep = 1): void {
-  const go = Math.abs(s.input.drive) > 0.1
+/** For one tick: `mid` its middle, `deep` how much of a hollow it is (1: a mattress that stands still); `keeps`: he treads in it and does not get out, for whoever is driven somewhere. */
+export function hollow(s: State, f: Frame, mid: V3, deep = 1, keeps = false): void {
+  const go = !keeps && Math.abs(s.input.drive) > 0.1
   for (const way of [f.x, f.z]) {
     const far = (s.ride.at[0] - mid[0]) * way[0] + (s.ride.at[2] - mid[2]) * way[2], v = speedOf(s, way)
     push(s, way, clamp((go ? -3 * far - 1.1 * v : -6 * far - 3.4 * v) * deep, -14, 14) * DT)

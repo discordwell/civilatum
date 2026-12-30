@@ -107,7 +107,7 @@ export const family: Actor<FamilyMe> = {
     if (atPump) want = Math.min(want, PACE.pump)
     // Whoever does not touch the ground needs them somewhere (line.ts).
     const call = calls(me, s, t)
-    if (call) want = Math.min(call.want, Math.max(PACE.bend, Math.sqrt((me.on ? 5.6 : 9) / Math.max(0.01, Math.abs(me.ahead)))))
+    if (call) want = Math.min(call.want, Math.max(PACE.bend, Math.sqrt((me.on ? 4 : 12) / Math.max(0.01, Math.abs(me.ahead)))))
     if (call && call.want < 0 && s.tick % 34 === 0) say(s, 'backs', 1, me.at)
     me.stood = call?.there && me.on ? me.stood + 1 : call?.what === 'tree' && me.stood > 720 && me.stood < 1000 ? me.stood + 1 : 0
     if (call?.there && call.what === 'tree' && me.stood === 1) begins(me, s, TREE_HOUSE)
@@ -126,7 +126,7 @@ export const family: Actor<FamilyMe> = {
     const looks = me.heard && s.tick - me.heard < 80 ? sideOf(me, s) * 1.5 : 0
     const most = Math.max(call ? 1.6 : 0, me.v) * 0.72
     const offWas = me.offV
-    me.offV += (clamp(((me.backs > 0 ? me.off : me.round || (call?.off ?? 0)) + looks - me.off) * 1.9, -most, most) - me.offV) * 0.13
+    me.offV += (clamp(((me.backs > 0 ? me.off : me.round || (call?.off ?? 0)) + looks - me.off) * (call && me.on ? 0.9 : 1.9), -most, most) - me.offV) * 0.13
     me.off += me.offV * DT
     const yaw = line + Math.atan2(me.offV, Math.max(1.6, Math.abs(me.v)))
     me.turn = clamp(Math.atan2(Math.sin(yaw - me.yaw), Math.cos(yaw - me.yaw)) / DT, -2, 2)
@@ -191,7 +191,7 @@ function loses(me: FamilyMe, s: State): void {
     if (lost.length === 1 && !s.found.includes('dad')) begins(me, s, LOST)
   }
   const k = lost.length - 1, t = s.tick - (lost[k] ?? -1e6), now = slidAt(k, t), was = slidAt(k, t - 1), [x, y, z] = inCar(me, s.ride.at)
-  if (now && was && was.at[0] > x + 0.6 && now.at[0] <= x + 0.6 && Math.abs(z - now.at[2]) < 1.2 && y > MATTRESS.top - 0.6) meets(s, me.at[1] + MATTRESS.top + SLIDES_HIGH)
+  if (now && was && was.at[0] > x + 0.6 && now.at[0] <= x + 0.6 && Math.abs(z - now.at[2]) < 1.2 && y > MATTRESS.top - 0.6) meets(s, me.at[1] + MATTRESS.top + SLIDES_HIGH, goesAt(me, s.ride.at))
 }
 
 function chatter(me: FamilyMe, s: State, w: World) {
@@ -299,11 +299,13 @@ function rider(me: FamilyMe, s: State): void {
     }
     me.on++
     me.away = 0
+    // When he hops it stays under him, round a bend too.
+    if (s.ride.air && s.ride.kind === 'wheel' && onLine(s)) s.ride.carried = goesAt(me, s.ride.at)
     // It takes the run out of whoever comes onto it, and he lies in it as in a boat; the deeper while they drive.
     if (s.ride.air === 0 && Math.abs(y - MATTRESS.top) < 0.5 && Math.abs(x - MATTRESS.x) < 3.1 && Math.abs(z - MATTRESS.z) < 2.3) {
       const f = frameOf(me)
       if (me.on < 30 && Math.abs(s.ride.v) > 1.2) s.ride.v *= 0.86
-      hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), me.v > 0.8 && !s.input.jump ? 2.2 : 0.9)
+      hollow(s, f, atIn(f, [MATTRESS.x, MATTRESS.top, MATTRESS.z]), me.v > 0.8 && !s.input.jump ? 2.2 : 0.9, me.v > 0.8 && onLine(s))
     }
     // Up here one falls off an edge, not over on the spot: that it sways is enough.
     if (s.ride.kind === 'wheel' && s.ride.air === 0) s.ride.help = Math.max(s.ride.help, 4)
@@ -319,11 +321,17 @@ function rider(me: FamilyMe, s: State): void {
   glory(me, s)
 }
 
+/** How fast a point of it goes, east and south: more on the outside of a bend, so that whoever stands on the last of them is not left behind. */
+const goesAt = (me: FamilyMe, o: V3): [number, number] => {
+  const [vx, , vz] = speedOf(me)
+  return [vx + me.turn * (o[2] - me.at[2]), vz - me.turn * (o[0] - me.at[0])]
+}
 function bodies(me: FamilyMe): Body[] {
   const f = frameOf(me)
-  // Each of them goes as fast as it is far from the middle of a bend: whoever stands on the last one is not left behind.
-  const [vx, , vz] = speedOf(me)
-  const goes = (o: V3): V3 => [vx + me.turn * (o[2] - me.at[2]), 0, vz - me.turn * (o[0] - me.at[0])]
+  const goes = (o: V3): V3 => {
+    const [x, z] = goesAt(me, o)
+    return [x, 0, z]
+  }
   const body = (f: Frame, half: V3, floor: Body['floor'], bounce?: number): Body => ({ shape: 'box', f, half, floor, v: goes(f.o), turn: me.turn, ...(bounce === undefined ? null : { bounce }) })
   const pile = (p: Pile, low = 0): Body => {
     const high = p.top - low - p.from

@@ -1,7 +1,7 @@
-import { add, hex, mix3, turned, WORLD, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, hex, mix3, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { line as rod, oak, puff, white } from '../../../roll/props/kit'
 import { meets } from '../../isle/lines/hop'
-import { STUFF, type Actor, type Site } from '../../types'
+import { STUFF, type Actor, type Site, type State } from '../../types'
 import { HILL, TRACK } from './ground'
 import { roofOf } from './river'
 import { wrap } from './sums'
@@ -15,6 +15,11 @@ const ASIDE = 4
 const HIGH = 0.42
 const FLAGS = 9, SAG = 0.35
 const COLOURS = [hex(0xd8302a), hex(0xffc34a), hex(0x2f9aa0), white]
+/** How fast the train goes where he is. */
+const goes = (s: State): [number, number] => {
+  const t = s.cast['trail.train'] as { v: number; f: Frame[]; on: number } | undefined, f = t?.f[t.on + 1]
+  return t && f && t.on >= 0 ? [f.x[0] * t.v, f.x[2] * t.v] : [0, 0]
+}
 interface RopesMe { was: number; tick: number[]; much: number[] }
 const spot = (a: number, off: number): readonly [x: number, z: number] => [HILL.x + Math.cos(a) * (TRACK.rx + off), HILL.z + Math.sin(a) * (TRACK.rz + off)]
 
@@ -40,7 +45,7 @@ export function ropes(site: Site): void {
         const [before, after] = [wrap(was - a), wrap(now - a)]
         if (Math.abs(after) > 0.2 || (before < 0) === (after < 0)) return
         me.tick[i] = s.tick
-        me.much[i] = meets(s, ground[i]! + roofOf(0) + HIGH) ? 0.35 : 1
+        me.much[i] = meets(s, ground[i]! + roofOf(0) + HIGH, goes(s)) ? 0.35 : 1
       })
     },
     draw(me, s, st) {

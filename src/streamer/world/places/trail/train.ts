@@ -4,7 +4,7 @@ import { honey, ink, lathe, line, oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import { G } from '../../ride/tuning'
 import { sign as board } from '../../signs'
-import type { Actor, Body, Lens, Site, State, World } from '../../types'
+import type { Actor, Body, Lens, Site, State, Wheel, World } from '../../types'
 import { at, part, put } from './bake'
 import { HILL, TRACK } from './ground'
 import { groove, hollow } from '../../isle/lines/soft'
@@ -167,7 +167,7 @@ const actor: Actor<TrainMe> = {
       }
       reaches(s, me)
     }
-    if (me.on < 0 && r.air && !s.fall && me.along && me.v > 0.8 && hopsOn(s)) returns(s, me.f[3]!)
+    if (me.on < 0 && r.air && !s.fall && me.along && me.v > 0.8 && hopsOn(s)) returns(s, me.f[3]!, me.v)
     for (let k = 0; k < 3; k++) {
       // Slowly, or it would fall away under him.
       me.sagV[k] = me.sagV[k]! + (((me.on === k ? 0.26 : 0) - me.sag[k]!) * 42 - me.sagV[k]! * 7) / 60
@@ -244,8 +244,9 @@ function reaches(s: State, me: TrainMe): void {
   push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.8, 0.8))
 }
 /** In the air over a wagon that drives round a bend: it stays under him. */
-function returns(s: State, f: Frame): void {
-  const r = s.ride, high = r.at[1] - f.o[1] - roofOf(0), left = Math.max(0.15, (r.vy + Math.sqrt(Math.max(0, r.vy * r.vy + 2 * G * Math.max(0, high)))) / G)
+function returns(s: State, f: Frame, v: number): void {
+  const r = s.ride as Wheel, high = r.at[1] - f.o[1] - roofOf(0), left = Math.max(0.15, (r.vy + Math.sqrt(Math.max(0, r.vy * r.vy + 2 * G * Math.max(0, high)))) / G)
+  r.carried = [f.x[0] * v, f.x[2] * v]
   const along = (r.at[0] - f.o[0]) * f.x[0] + (r.at[2] - f.o[2]) * f.x[2]
   push(s, f.x, clamp(-along / left - speedOf(s, f.x), -0.6, 0.6))
   push(s, f.z, clamp(-asideFrom(s, f) / left - speedOf(s, f.z), -0.6, 0.6))

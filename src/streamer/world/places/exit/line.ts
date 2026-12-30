@@ -58,7 +58,7 @@ const AWAY = unit([1, 0, 0.1])
 
 /** Where they wait for him: beside the canopy, beside the tree house, before the house, where he sees all of them from its roof; and how much nearer they come to what he has to get over to. */
 export const STOPS = { canopy: by(49, 5.45), tree: [-230.2, TREE.z - 0.5] as const, house: [-223, -121.4] as const }
-const HASTE = 12, WITH_HIM = 10, BACKS = { most: 62, fast: 8 }
+const HASTE = 15, WITH_HIM = 8.5, BACKS = { most: 70, fast: 10 }
 interface Call { want: number; off: number; there: boolean; what: keyof typeof STOPS }
 const stops = new WeakMap<Track, Record<keyof typeof STOPS, { along: number; off: number }>>()
 function stopsOf(t: Track): Record<keyof typeof STOPS, { along: number; off: number }> {
@@ -97,7 +97,7 @@ export function calls(me: { along: number; v: number; on: number; stood: number 
   const there = gap < 0.5 || gap > t.long - 2.5
   // They have only just gone past: then backwards, all of them looking over their shoulders.
   if (!there && what === 'canopy' && t.long - gap < BACKS.most) return { want: -Math.min(BACKS.fast, 0.4 + Math.sqrt(4.4 * (t.long - gap))), off: t.long - gap < 9 ? off : 0, there, what }
-  return { want: there ? 0 : Math.min(me.on ? WITH_HIM : HASTE, 0.4 + Math.sqrt(4.4 * gap)), off: gap < 15 || gap > t.long - 9 ? off : 0, there, what }
+  return { want: there ? 0 : Math.min(me.on ? WITH_HIM : HASTE, 0.4 + Math.sqrt(4.4 * gap)), off: gap < (me.on ? 24 : 15) || gap > t.long - 9 ? off : 0, there, what }
 }
 
 // ---- the roof of the filling station
@@ -330,7 +330,7 @@ const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 
 const lineOf3 = () => railLine(RAILING)
 
 /** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much of it there is beyond the pole. */
-const BLOWS = { out: 1.9, in: 1, far: 0.8 }
+const BLOWS = { out: 2.4, in: 1.25, far: 0.85 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
