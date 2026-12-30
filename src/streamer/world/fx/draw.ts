@@ -3,7 +3,11 @@ import { T } from '../../roll/tuning'
 import { wrap } from '../ride/tuning'
 import { STUFF, type State, type Style, type Wheel, type World } from '../types'
 import { edgeAt, gives } from './gives'
-import { stepFx, type Piece } from './memory'
+import { PRINTS, stepFx, type Piece } from './memory'
+import { print } from './print'
+
+/** On the plan, what he leaves in the ground. */
+const GREY: readonly [RGB, RGB] = [[0.4, 0.4, 0.43], [0.8, 0.8, 0.82]]
 
 // The solid pieces, as small as they are: a few triangles each, through the sink like everything else that moves. The soft ones are painted
 // by draw/puffs.ts.
@@ -92,6 +96,10 @@ export function fx(m: Sink, s: State, w: World, style?: Style): void {
   if (style === '1985' || s.style === '1985') return
   const grey = style === 'grey' || s.style === 'grey'
   if (all.warm > 0.12 && !s.fall && !s.held && !s.rail && !s.ride.air && !s.bugs.includes('cubeWheel')) threads(m, s, s.ride, all.warm)
+  for (const p of all.prints) {
+    const age = s.tick - p.tick
+    print(m, p.at, p.n, p.yaw, Math.min(1, (age + 2) / 5) * Math.min(1, (PRINTS * 60 - age) / 60), { hats: p.hats, deep: grey ? GREY[0] : p.deep, rim: grey ? GREY[1] : p.rim })
+  }
   m.room(all.pieces.length * 24)
   for (const p of all.pieces) {
     const left = p.life - (s.tick - p.born)

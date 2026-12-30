@@ -1,0 +1,80 @@
+import type { Contact, Fall, Floor, Quat, State, V3, World } from '../types'
+import { say } from './moments'
+import { clamp } from './tuning'
+import { along, cross, toQuat, unit } from './turns'
+
+// How a fall ends says from how high it was, and nobody needs a number for that. From a metre or two there is a puff and he bounces on. From higher up he leaves the
+// shape of a mouse in what is soft, goes through cardboard, hats and all, and on what is hard he is as flat as paper and has to peel himself off.
+
+const SOFT: ReadonlySet<Floor> = new Set(['sand', 'wet', 'grass', 'dirt', 'mud', 'cloud'])
+const THIN: ReadonlySet<Floor> = new Set(['card', 'paper'])
+/** Metres: from here on there is more than a puff, and through cardboard only from here on. */
+export const HIGH = { shape: 3, hole: 5, all: 12 } as const
+
+/** Ticks for which he lies there, by what became of him: from low down, and from very high. */
+const LIES = { flat: [24, 44], shape: [18, 32], hole: [38, 46], puff: [0, 0] } as const
+/** At the end of them he peels himself off, or comes up out of the hole. */
+export const PEELS = { flat: 18, shape: 0, hole: 22, puff: 0 } as const
+
+/** Ticks his helmet flies before it comes down beside him, rings, and rocks. */
+export const CAP = 24
+/** The tick at which it leaves him: a moment after he has gone over, or, from high up, when he hits the ground; far in the future as long as it sits on him. */
+export function capOff(f: Fall): number {
+  if (f.wet || f.caught || f.shot || f.hit?.how === 'hole') return 1e9
+  return f.kind === 'drop' || f.kind === 'squash' || (f.hit && f.hit.how !== 'puff') ? f.hit?.tick ?? 1e9 : f.tick + 4
+}
+/** What one hears of all that. */
+export function rings(s: State, f: Fall): void {
+  if (s.tick === capOff(f) + CAP && s.tick < f.up + 4) say(s, 'lid', 1, f.hit?.at ?? f.him.at)
+  if (!f.hit || f.hit.how === 'puff') return
+  if (f.hit.how === 'flat' && s.tick === f.up - PEELS.flat) say(s, 'peel', 1, f.hit.at)
+  if (f.hit.how !== 'shape' && s.tick === f.up - 5) say(s, 'rounds', 1, f.hit.at)
+}
+
+const SAYS = { flat: 'pancake', shape: 'imprint', hole: 'through' } as const
+
+/** Which way his head lies when he comes down: the way he was going; or, slipped off an edge, to the wall, for he is seen from out there. */
+export const headway = (f: Fall): number => (f.slipped ? Math.atan2(f.slipped.out[1], -f.slipped.out[0]) : f.from.yaw)
+/** On his back, his head the way `yaw` says. */
+export function onBack(yaw: number, n: V3 = [0, 1, 0]): Quat {
+  const a = along(yaw)
+  const z = unit(cross(n, a))
+  return toQuat({ x: n, y: cross(z, n), z })
+}
+
+/** What he turns to while he falls: from high up, on his back. Null as long as the ground is near and he has only just begun. */
+export function lies(w: World, f: Fall, at: V3, v: V3): Quat | null {
+  if (f.wet || f.still < 1e8 || v[1] > -6) return null
+  const deep = at[1] - (w.solid.under(at[0], at[1], at[2])?.y ?? -99)
+  // Once on his back he stays there until he is down.
+  if (deep < 3.5 && f.from.at[1] - at[1] < 3) return null
+  return onBack(headway(f))
+}
+
+/** He touches down for the first time. True when that was it, and he does not bounce. */
+export function splats(w: World, s: State, f: Fall, c: Contact, into: number): boolean {
+  // Off a cliff he had fallen two metres already when it was a fall (ride/leap.ts).
+  const high = Math.max(f.from.at[1] - c.at[1] + (f.kind === 'drop' && !f.slipped ? 2.2 : 0), (into * into) / 54)
+  const floor = c.floor
+  const how = high < HIGH.shape || f.kind === 'squash' || f.kind === 'thrown' || f.kind === 'bonk' ? 'puff' : SOFT.has(floor) ? 'shape' : THIN.has(floor) && high > HIGH.hole ? 'hole' : 'flat'
+  // The ground itself, not the edge of something on it.
+  const g = w.solid.under(c.at[0], c.at[1] + 0.6, c.at[2])
+  const n: V3 = g && Math.abs(g.y - c.at[1]) < 0.5 ? g.n : c.n
+  f.hit = { tick: s.tick, high, how, at: c.at, n, hats: s.hats.length }
+  if (how === 'puff') return false
+  const u = clamp((high - HIGH.shape) / (HIGH.all - HIGH.shape)), [least, most] = LIES[how]
+  const at: V3 = [c.at[0] + n[0] * 0.6, c.at[1] + n[1] * 0.6, c.at[2] + n[2] * 0.6]
+  f.him = { at, q: onBack(headway(f), n), v: [0, 0, 0], w: [0, 0, 0] }
+  f.still = s.tick
+  f.up = s.tick + Math.round(least + (most - least) * u)
+  say(s, 'land', 3, at, clamp(0.45 + high / 24), 'him')
+  say(s, SAYS[how], high > HIGH.all - 1 ? 4 : 3, c.at, clamp(high / 20))
+  return true
+}
+
+/** Seconds until he is down, if nothing stops him; `floor` is the height of what is under him. */
+export function untilDown(at: V3, v: V3, floor: number, g = 27, most = 27): number {
+  const h = Math.max(0, at[1] - 0.6 - floor), fast = Math.max(0, -v[1])
+  const t = (most - fast) / g, falls = fast * t + (g * t * t) / 2
+  return fast < most && falls > h ? (-fast + Math.sqrt(fast * fast + 2 * g * h)) / g : Math.max(0, t) + (h - Math.max(0, falls)) / most
+}

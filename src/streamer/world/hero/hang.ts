@@ -2,7 +2,7 @@ import { add, cross, mix3, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { pair, standing, toward, type Pose } from '../../roll/pose'
-import { HANG, facing, held } from '../ride/hang'
+import { BODY, HANG, facing, held } from '../ride/hang'
 import type { Frame, Hang, Shot, Sink, State, V3, Wheel } from '../types'
 import { bearing, relative, scale, size, tumbling } from './frame'
 import { mouse } from './mouse'
@@ -13,8 +13,6 @@ import { drawWheel } from './wheel'
 
 /** As large as he is on top of it (hero/mouse.ts). */
 const big = size * 1.25
-/** From his paws to his middle: down, and out from the rind. */
-const DOWN = 0.9, OFF = 0.5
 /** Seconds after he has caught himself: he looks down, at you, down again, at you. */
 const DOWNWARDS = [[0, 0.36], [0.98, 1.2]] as const
 
@@ -26,9 +24,9 @@ function hanging(p: Pose, s: State, h: Hang, eye: number) {
   const slips = clamp((ticks - HANG.holds) / HANG.finger, 0, HANG.fingers), last = ease((slips - HANG.fingers + 1.2) / 0.5)
   // They run and get nowhere; with one paw left they have given up.
   const run = s.tick * 0.44, wild = (1 - 0.8 * last) * (h.phase === 'over' ? 0.6 : 1)
-  const foot = (i: 0 | 1): V3 => [0.52 * Math.sin(run + i * Math.PI) * wild, -0.08 + 0.34 * Math.max(0, Math.cos(run + i * Math.PI)) * wild, (i * 2 - 1) * 0.24]
+  const foot = (i: 0 | 1): V3 => [0.52 * Math.sin(run + i * Math.PI) * wild, -0.08 + 0.34 * Math.max(0, Math.cos(run + i * Math.PI)) * wild, (i * 2 - 1) * 0.3]
   Object.assign(p, { up: 0.86, fore: 0, yaw: 0, hips: 0, side: 0.05 * Math.sin(run), roll: 0.06, coil: 0, feet: [foot(0), foot(1)], toes: [0.5 * Math.cos(run), -0.5 * Math.cos(run)],
-    arms: 1.05, wide: 1, shut: 0, ears: 0.9, mouth: 0.45, curl: 0.2, lift: -1.7 + 0.25 * Math.sin(run), wag: 1, cock: 0, shell: 0.05, slip: 0.05 })
+    arms: 1.1, wide: 1, shut: 0, ears: 0.9, mouth: 0.45, curl: 0.2, lift: -1.7 + 0.25 * Math.sin(run), wag: 1, cock: 0, shell: 0.05, slip: 0.34 })
   const down = h.phase === 'hangs' ? looksDown(t) * (1 - ease(slips * 3)) : 1
   toward(p, 1 - down, { yaw: eye * 0.3, turn: eye * 0.62, nod: 0.24, mouth: 0.3, ears: 0.35, cock: 0.12 * Math.sign(eye) })
   toward(p, down, { turn: eye * 0.35, nod: -0.75, mouth: 0.75, ears: 1 })
@@ -58,7 +56,7 @@ export function hang(m: Sink, s: State, r: Wheel, h: Hang, shot: Shot, frames?: 
   const z = unit(cross(ahead, y)), x = cross(y, z)
   const one = it.paws[0] < 0.5 ? it.grips[1] : null
   const from = one ? mix3(it.rim, one, 0.6) : it.rim
-  const middle = add(add(add(from, y, -DOWN - it.low), out, OFF), [0, 1, 0], 0)
+  const middle = add(add(from, y, -BODY.down - it.low), out, BODY.off)
   const p = standing()
   let foot: Frame = { o: middle, x, y, z }
   const eye = bearing({ ...foot, o: add(middle, y, -0.5) }, shot)

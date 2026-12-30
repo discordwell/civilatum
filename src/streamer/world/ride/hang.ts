@@ -46,7 +46,8 @@ const T = {
   lies: -0.08,
   dips: 0.24,
   rim: 0.9,
-  apart: 0.3,
+  /** One paw to either side of the point furthest out, the second on the side from which one looks. */
+  apart: [-0.2, 0.72],
   /** Rolling on: as fast as he was, but within these. */
   on: [3.2, 6.5],
 } as const
@@ -84,7 +85,7 @@ function chance(s: State): number {
 }
 
 /** Whether he may hang now, at all. */
-const may = (s: State, r: Wheel): boolean => !s.held && !s.rail && !s.hang && !s.inside && !s.frozen && !s.odd?.g && !s.odd?.sure && !r.wet && !r.ring && r.radius > 0.8 && r.radius < 1.3
+const may = (s: State, r: Wheel): boolean => !s.held && !s.rail && !s.hang && !s.inside && !(s.carry?.saves && !s.carry.saved) && !s.frozen && !s.odd?.g && !s.odd?.sure && !r.wet && !r.ring && r.radius > 0.8 && r.radius < 1.3
   && Math.abs(r.v) < T.fast && Math.abs(r.side) < 4 && s.tick - (s.hung ?? -HANG.rests) >= HANG.rests
 
 /** He lies down on his side: with nothing under it, he hangs from it instead. True when he does. */
@@ -164,7 +165,7 @@ function begins(w: World, s: State, r: Wheel, found: Ledge): boolean {
   s.held = 'hang'
   Object.assign(r, { at: l.edge, v: 0, side: 0, vy: 0, lean: 0, leanV: 0, crouch: 0, wait: null, late: null, trouble: 0, danger: 0, brink: 0, air: 0, up: [0, 1, 0], leapt: undefined,
     twirl: undefined, twirls: undefined, deep: undefined, stood: undefined, blink: null, skid: 0 })
-  say(s, 'over', 2, at, 1)
+  say(s, 'topples', 2, at, 1)
   return true
 }
 
@@ -203,7 +204,8 @@ export function held(h: Hang, tick: number, radius = 1): Held {
   const rim = add(face, it.to, T.rim * radius)
   const by = along(edgeways(h.out))
   const grip = (a: number): V3 => add(add(face, it.to, Math.cos(a) * T.rim * radius), by, Math.sin(a) * T.rim * radius)
-  const [grips, on]: [[V3, V3], V3] = [[grip(-T.apart), grip(T.apart)], add(face, it.to, 0.35 * radius)]
+  const near = Math.sign(turn)
+  const [grips, on]: [[V3, V3], V3] = [[grip(T.apart[0] * near), grip(T.apart[1] * near)], add(face, it.to, 0.35 * radius)]
   const swing = 0.75 * Math.exp(-2.4 * hangs) * Math.cos(7.5 * hangs) + 0.05 * Math.sin(tick * 0.23)
   if (h.phase === 'over') {
     const u = clamp((tick - h.since) / HANG.over)
@@ -222,10 +224,12 @@ export function held(h: Hang, tick: number, radius = 1): Held {
   const at: V3 = [0, 1, 2].map((i) => it.at[i]! + (foot[i]! - it.at[i]!) * k) as unknown as V3
   return { thing: { at, q: times(toQuat(f), about([0, 0, 1], -turn)) }, rim, grips, on, swing: swing * (1 - u), paws: [1, 1], low: 0, up: u }
 }
+/** From his paws to his middle, in metres: down, and out from the rind. */
+export const BODY = { down: 1.36, off: 0.72 } as const
 /** The middle of him while he hangs. */
 export const middleOf = (h: Hang, tick: number): V3 => {
   const { rim, low, up } = held(h, tick)
-  const hangs: V3 = [rim[0] + h.out[0] * 0.28, rim[1] - 1 - low, rim[2] + h.out[1] * 0.28]
+  const hangs: V3 = [rim[0] + h.out[0] * BODY.off, rim[1] - BODY.down - low, rim[2] + h.out[1] * BODY.off]
   const top: V3 = [h.edge[0] - h.out[0] * h.in, h.edge[1] + 2.6, h.edge[2] - h.out[1] * h.in]
   const u = h.phase === 'over' ? smooth((tick - h.since) / HANG.over) : 1
   return [0, 1, 2].map((i) => { const x = h.from.him[i]! + (hangs[i]! - h.from.him[i]!) * u; return x + (top[i]! - x) * smooth(up) }) as unknown as V3
@@ -291,11 +295,14 @@ function falls(s: State, r: Wheel, h: Hang): void {
     kind: 'drop', tick: s.tick, him: { at: him, q: toQuat(leaning(facing(h), 0)), v: [h.out[0] * 0.5, -0.4, h.out[1] * 0.5], w: [0, 0, 0] },
     thing: { at: thing.at, q: thing.q, v: [0, 0, 0], w: [0, 0, 0] }, still: LATER, up: LATER, heave: LATER, on: LATER,
     alone: { yaw, lean: Math.PI / 2 + T.dips, turn: turned(h), v: 0, coin: LATER }, from: { at: h.edge, yaw: h.yaw }, wet: false,
-    slipped: { goes: s.tick + 22, by: 2, out: h.out },
+    slipped: { goes: s.tick + Math.round(8 + Math.min(12, h.deep)), by: beyond(h.deep), out: h.out },
   }
   Object.assign(r, { fell: s.tick, flow: undefined })
   say(s, 'fall', 3, him, 0.6, 'slip')
 }
+
+/** How fast it slides off, so that it comes down two metres beside him and not on his head. */
+const beyond = (deep: number): number => clamp(2.7 / Math.max(0.4, Math.sqrt((2 * Math.min(deep, 40)) / 27)) + 0.5, 1, 5)
 
 /** What the cheese does when he is gone: it rocks back, lies there, and then it dips again and slides off after him. True as long as it is on the edge. */
 export function stays(s: State, f: Fall, radius: number): boolean {

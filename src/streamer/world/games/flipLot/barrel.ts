@@ -1,5 +1,6 @@
 import { FLOATS, Sink, sub, dot, type V3 } from '../../../deadwatch/ending/mesh'
-import { himself, squash } from '../../land/stage'
+import { squash } from '../../hero/frame'
+import { himself } from '../../land/stage'
 import { BARREL, barrelOf, cannon, type CannonState } from '../../places/flips/cannon'
 import { frameOf } from '../../ride/cars'
 import type { Car, Shot, State, World } from '../../types'

@@ -5,6 +5,7 @@ import { beach, granny, GRANNY } from '../../isle/people'
 import { played } from '../../isle/machine'
 import { lampLight } from '../../hats/works'
 import { gifts } from '../../isle/pocket'
+import { meets } from '../../isle/meets'
 import { sky } from '../../isle/sky'
 import { story } from '../../isle/story'
 import { cursor } from '../../isle/cursor'
@@ -32,6 +33,7 @@ export const ring: Place = {
   Over: later(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
   *build(site) {
     site.actor(sky)
+    site.actor(meets)
     site.actor(story)
     site.actor(lampLight)
     site.actor(cursor)

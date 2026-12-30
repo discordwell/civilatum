@@ -1,6 +1,7 @@
 import { mix3, mul, unit, type RGB } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import { flowing } from '../ride/flow'
+import { headway } from '../ride/splat'
 import { fromThunk, nearThunk } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
 import { CRUMBS, GIVES, RUNS, type Bit, type Gives } from './floors'
@@ -80,7 +81,22 @@ function burst(fx: Fx, f: Foot, at: V3, v: V3, n: number, wild: number): void {
   for (let i = 0; i < n; i++) bit(fx, f, 'crumb', CRUMBS, add(at, [pm(fx), pm(fx) * 0.6, pm(fx)], 0.45), [v[0] * 0.5 + pm(fx) * wild, v[1] * 0.3 + (0.6 + next(fx)) * wild, v[2] * 0.5 + pm(fx) * wild], 1.25)
 }
 
-function heard(fx: Fx, f: Foot, s: State, m: Moment): void {
+/** The shape of him: in the ground's own colour, darker in it and lighter round it; through cardboard it is dark down there. */
+function lands(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
+  const h = s.fall?.hit
+  if (!h) return
+  const own = earth(w, h.at), p = clamp(m.power)
+  const hole = m.kind === 'through'
+  fx.prints.push({ tick: m.tick, at: h.at, n: h.n, yaw: headway(s.fall!), hats: hole ? [...s.hats] : [], deep: hole ? [0.1, 0.07, 0.1] : mul(own ?? [0.7, 0.6, 0.45], 0.42), rim: hole ? [0.86, 0.68, 0.46] : mul(own ?? [0.7, 0.6, 0.45], 1.22) })
+  ring(fx, { ...f, at: h.at }, 0.55 + 0.45 * p)
+  const { bit: kind, colours } = f.floor
+  for (let i = 0; i < 10 + 16 * p; i++) {
+    const a = next(fx) * 6.283, out = 1.4 + 2.6 * next(fx)
+    bit(fx, f, hole ? 'chip' : kind, colours, add(h.at, [Math.cos(a), 0.3, Math.sin(a)], 0.8), [Math.cos(a) * out, 2.6 + 3 * p * next(fx), Math.sin(a) * out], 1.3)
+  }
+}
+
+function heard(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
   const p = clamp(m.power)
   const own = m.what === undefined
   if (m.kind === 'land' && own) ring(fx, f, p)
@@ -98,6 +114,12 @@ function heard(fx: Fx, f: Foot, s: State, m: Moment): void {
     ring(fx, f, 0.75)
     burst(fx, f, f.at, [0, 0, 0], 8, 2.6)
   } else if (m.kind === 'fall') burst(fx, f, [m.at[0], m.at[1] + 0.3, m.at[2]], mul(s.fall?.thing.v ?? [0, 0, 0], 1), 26, 3.4)
+  else if (m.kind === 'imprint' || m.kind === 'through') lands(fx, w, f, s, m)
+  else if (m.kind === 'pancake') {
+    ring(fx, { ...f, at: m.at }, 0.5 + 0.5 * p)
+    burst(fx, f, m.at, [0, 0, 0], 10, 3)
+  } else if (m.kind === 'hang') burst(fx, f, m.at, [0, 0, 0], 16, 2.2)
+  else if (m.kind === 'slip') burst(fx, f, m.at, [0, -1, 0], 5, 1.1)
   else if (m.kind === 'coin') ring(fx, { ...f, at: [m.at[0], f.at[1], m.at[2]] }, 0.2)
   else if (m.kind === 'bump') burst(fx, f, m.at, [0, 0, 0], Math.round(4 + 10 * p), 1.4 + 2.2 * p)
   else if (m.kind === 'save' || m.kind === 'swoop' || m.kind === 'pump' || m.kind === 'up') {
@@ -112,7 +134,7 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   const r = s.ride
   if (r.kind !== 'wheel') return
   const f = footOf(w, r)
-  for (const m of s.moments) if (m.tick > fx.seen) heard(fx, f, s, m)
+  for (const m of s.moments) if (m.tick > fx.seen) heard(fx, w, f, s, m)
   fx.seen = s.tick
   mark(fx, w, s, r, ticks)
   const v = Math.abs(r.v), way = Math.sign(r.v) || 1, skid = r.skid ?? 0

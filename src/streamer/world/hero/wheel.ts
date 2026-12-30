@@ -265,6 +265,13 @@ function saved(p: Pose, s: State, eye: number) {
   }
 }
 
+/** On it again after he has come down from high up: did anybody see that? To one side, to the other; and then he looks at you (ride/fall.ts). */
+function asks(p: Pose, s: State) {
+  const t = age(s, 'up')
+  if (t > 44 || Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) > 320) return
+  toward(p, between(t, 1, 44, 6), { turn: 1.05 * Math.sin(t * 0.17), nod: 0.2, ears: 0.5, wide: 0.45, shut: 0, mouth: 0 })
+}
+
 function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
   const t = s.tick / 60
   const { drive } = s.input
@@ -345,6 +352,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     }
   }
   if (!r.air && !s.fall) saved(p, s, eye)
+  if (!r.danger) asks(p, s)
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {

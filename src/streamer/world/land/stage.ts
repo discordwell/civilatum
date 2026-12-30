@@ -1,5 +1,6 @@
-import { cross, FLOATS, unit, type Sink, type Frame } from '../../deadwatch/ending/mesh'
+import { cross, FLOATS, unit, type Sink } from '../../deadwatch/ending/mesh'
 import { hero as draw, landing, type HeroFrames } from '../hero'
+import { squash } from '../hero/frame'
 import { riders } from '../isle/lift'
 import { fx } from '../fx'
 import { drawCarried } from '../isle/pocket'
@@ -109,16 +110,5 @@ export function press(sink: Sink, from: number, s: State): void {
       d[i + k] = stands + (lies - stands) * u
       d[i + 3 + k] += (n[k] * (b > 0 ? -1 : 1) * 0.4 + n[k] - d[i + 3 + k]) * u * 0.8
     }
-  }
-}
-
-/** All that was written since `from` becomes longer, higher and wider by these, along the axes of a frame: he and his car in the tip of the giant cone. */
-export function squash(sink: Sink, from: number, { o, x, y, z }: Frame, [long, high, wide]: V3): void {
-  const d = sink.data
-  for (let i = from; i < sink.n; i += FLOATS) {
-    const [a, b, c] = [d[i]! - o[0], d[i + 1]! - o[1], d[i + 2]! - o[2]]
-    const u = (a * x[0] + b * x[1] + c * x[2]) * (long - 1), v = (a * y[0] + b * y[1] + c * y[2]) * (high - 1)
-    const w = (a * z[0] + b * z[1] + c * z[2]) * (wide - 1)
-    for (let k = 0; k < 3; k++) d[i + k]! += x[k]! * u + y[k]! * v + z[k]! * w
   }
 }

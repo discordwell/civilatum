@@ -21,6 +21,11 @@ const KINDS: Record<string, readonly Part[]> = {
   twirl: [['whoosh', 0.8, 1.7], ['whoosh', 0.5, 2.1, 0.16]], twirled: [['tonk', 0.8, 1.6], ['whee', 0.5, 1.25, 0.04]], across: [['creak', 0.9, 0.9], ['oof', 0.6, 1.1, 0.03]],
   ring: [['balloon', 0.6, 1.5], ['plop', 1, 0.7, 0.5]], ringOff: [['cork'], ['hiss', 0.7, 1, 0.1]], ringUp: [['boing', 0.7, 1.3]], shot: [['bang', 1.1]], caught: [['sack', 1.1, 0.8], ['boing', 0.6, 1.2, 0.04]], pump: [['hop', 0.7, 0.6]],
   gone: [['cork', 0.8], ['whoosh', 1, 1.2, 0.05]], sky: [['whoosh', 1.3, 0.7], ['whee', 0.6, 0.9, 0.45]], space: [['whoosh', 1.4, 0.55], ['whee', 0.7, 1, 0.1]], floats: [['whoosh', 0.8, 0.6]], spins: [['whoosh', 1, 1.2]],
+  meets: [], flutter: [['flap', 1.1, 1.3], ['flap', 0.9, 1.5, 0.06], ['peep', 0.7, 1.2, 0.09], ['peep', 0.6, 1.4, 0.2]], bursts: [['bang', 0.6, 1.5], ['gasp', 0.6, 1.2, 0.05]],
+  topples: [['gasp', 0.7, 1.1], ['whoosh', 0.6, 1.3]], hang: [['sack', 1.1, 0.8], ['creak', 1, 0.8, 0.05], ['uhoh', 0.7, 1.15, 0.35], ['creak', 0.6, 1.2, 0.7]], haul: [['hup', 0.9, 1.05], ['sack', 0.6, 1.1, 0.25], ['tonk', 0.7, 1.2, 0.62]],
+  slip: [['peep', 0.7, 1.3], ['creak', 0.6, 1.4, 0.03]], lid: [['pot', 0.9, 1.35], ['tonk', 0.7, 1.9, 0.02], ['tonk', 0.4, 2, 0.16], ['tonk', 0.25, 2.1, 0.29], ['tonk', 0.15, 2.15, 0.39]],
+  pancake: [['sack', 1.5, 0.7], ['flap', 1, 0.7, 0.01], ['plank', 0.8, 0.6, 0.01]], peel: [['flap', 0.7, 1.4], ['creak', 0.5, 1.7, 0.08]], rounds: [['cork', 0.9, 1.1]],
+  imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
   bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
