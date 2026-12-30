@@ -1,6 +1,5 @@
 import { bit, heap, type Lying } from '../../isle/bits'
 import type { Site } from '../../types'
-import { F } from './plan'
 
 // What people have left lying about on the lot, each heap for a reason: a mouse is eight centimetres high, and all of it is as large as it is.
 
@@ -25,6 +24,6 @@ const HEAPS: readonly (readonly [x: number, z: number, what: Heap])[] = [
   [171.6, -197.4, [['pencil', 0, 0, 0.4], ['buttonBlue', 1.6, 1], ['memoryStick', -1.6, 1]]],
 ]
 export function setLeft(site: Site): void {
-  for (const [x, z, what] of HEAPS) heap(site, x, z, what, F)
-  bit(site, 'clothesPeg', 229.6, -203.4, { yaw: 1.2, y: F })
+  for (const [x, z, what] of HEAPS) heap(site, x, z, what)
+  bit(site, 'clothesPeg', 229.6, -203.4, { yaw: 1.2 })
 }
