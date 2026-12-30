@@ -7,7 +7,7 @@ import { armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type 
 /** What each stuff is to the painter of plain triangles. */
 const PLAIN: Readonly<Record<Stuff, number>> = {
   rubber: STUFF.gloss, hard: STUFF.gloss, knit: STUFF.matt, plush: STUFF.matt, felt: STUFF.matt, yarn: STUFF.matt, wire: STUFF.metal, eye: STUFF.gloss, dark: STUFF.matt, soap: STUFF.glass,
-  blown: STUFF.gloss, silk: STUFF.gloss,
+  blown: STUFF.gloss, silk: STUFF.matt,
 }
 const INK: RGB = hex(0x241a2a)
 
