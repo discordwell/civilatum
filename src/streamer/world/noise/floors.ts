@@ -49,12 +49,11 @@ export const FLOORS: Record<Floor, FloorSound> = {
     long: 16,
     strip(k) {
       const each = 0.05
-      for (let i = 0; i < k.long / each; i++) k.put(i * each, push(2.6, k.dice, 0.1), 0.8 + 0.4 * k.dice())
-      for (let m = 0; m < k.long; m += 4) for (const [d, g] of [[0, 9], [0.32, 5]]) k.put(m + d, push(5, k.dice), g)
-      k.noise(300, 1600, 0.004)
+      for (let i = 0; i < k.long / each; i++) k.put(i * each, push(3.4, k.dice, 0.1), 0.8 + 0.4 * k.dice())
+      k.noise(160, 900, 0.006)
     },
     body: [[235, 5, 1.5], [470, 6, 0.8], [1080, 5, 0.35]],
-    bare: 0.4, open: [900, 3200], loud: -35, hard: 0.6,
+    bare: 0.4, open: [900, 3200], loud: -39, hard: 0.6,
     struck: [[235, 0.16, 0.5], [470, 0.1, 0.35], [1080, 0.05, 0.2]],
   },
   grass: {
@@ -72,7 +71,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 0.7, () => ({ w: push(16, k.dice), gain: 6 }))
     },
     body: [[130, 1.2, 0.9], [3400, 0.8, 0.5]],
-    bare: 0.7, open: [3800, 9000], loud: -41, hard: 0.15, dust: 'high',
+    bare: 0.7, open: [3800, 9000], loud: -46, hard: 0.15, dust: 'high',
     struck: [[92, 0.09, 0.5]],
   },
   dirt: {
@@ -83,7 +82,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 34, () => ({ w: push(0.5 + 1.4 * k.dice(), k.dice, 0.6), gain: 2.4 * loose(k.dice, 5) }))
     },
     body: [[175, 1.4, 1.2], [720, 1.3, 0.8], [2300, 1.4, 0.5]],
-    bare: 0.35, open: [2200, 6200], loud: -38, hard: 0.35, dust: 'low',
+    bare: 0.35, open: [2200, 6200], loud: -44, hard: 0.35, dust: 'low',
     struck: [[110, 0.1, 0.5], [230, 0.05, 0.25]],
   },
   // One long hush, with a swell in it like breath.
@@ -96,7 +95,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 90, () => ({ w: push(0.35, k.dice, 0.8), gain: 0.35 * loose(k.dice, 4) }))
     },
     body: [[1500, 0.7, 0.9], [3600, 0.9, 0.5]],
-    bare: 0.2, open: [2600, 6500], loud: -39, hard: 0.05, dust: 'high',
+    bare: 0.2, open: [2600, 6500], loud: -45, hard: 0.05, dust: 'high',
     struck: [[74, 0.08, 0.35]],
   },
   // It does not want to let go, and it says so.
@@ -116,7 +115,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 1.3, () => ({ w: ends(pass(hiss(0.035, k.dice), 'band', 900 + 900 * k.dice(), 2.5), 0.02, 0.004), gain: 0.16 }))
     },
     body: [[210, 2, 1], [480, 2.5, 0.8], [1150, 2.2, 0.5]],
-    bare: 0.5, open: [1100, 2600], loud: -36, hard: 0.02, dust: 'low',
+    bare: 0.5, open: [1100, 2600], loud: -41, hard: 0.02, dust: 'low',
     struck: [[86, 0.12, 0.5]],
   },
   // Smooth, and every six metres a seam.
@@ -128,50 +127,37 @@ export const FLOORS: Record<Floor, FloorSound> = {
       for (let m = 0; m < k.long; m += 6.25) k.put(m, push(3.4, k.dice), 9)
     },
     body: [[110, 1.6, 0.8], [820, 1, 0.8]],
-    bare: 0.35, open: [1200, 3200], loud: -43, hard: 0.75,
+    bare: 0.35, open: [1200, 3200], loud: -46, hard: 0.75,
     struck: [[150, 0.05, 0.3], [900, 0.02, 0.2]],
   },
   // Cobbles: each a little higher or lower than the last.
   stone: {
     long: 21,
     strip(k) {
-      for (let m = 0; m < k.long - 0.2; m += 0.34 + 0.16 * k.dice()) {
-        k.put(m, push(1.1 + k.dice(), k.dice), 2 + 6 * loose(k.dice, 1.6))
-        k.put(m + 0.12, push(3, k.dice), 1.6)
-      }
-      k.noise(700, 2600, 0.012)
+      k.noise(90, 520, 0.05, lumps(k, 0.8))
+      k.noise(900, 2200, 0.004, lumps(k, 0.5))
     },
     body: [[310, 4, 1.3], [870, 5, 1], [1900, 5, 0.6]],
-    bare: 0.22, open: [2600, 7000], loud: -33, hard: 0.95,
+    bare: 0.22, open: [2600, 7000], loud: -41, hard: 0.95,
     struck: [[620, 0.05, 0.45], [1480, 0.035, 0.35], [2950, 0.02, 0.2]],
   },
   // Planks: a tick each, and one of them is loose.
   wood: {
     long: 22,
-    strip(k) {
-      const n = Math.round(k.long / 0.55)
-      for (let i = 0; i < n; i++) {
-        const [at, slack] = [(i + 0.12 * k.dice()) * (k.long / n), i % 17 === 5]
-        k.put(at, push(1.6, k.dice), 5 + 4 * k.dice())
-        k.put(at + 0.07, push(3.2, k.dice), 3)
-        if (slack) for (const [d, g] of [[0.14, 13], [0.42, 6], [0.6, 3]]) k.put(at + d, push(2, k.dice), g)
-      }
-      k.noise(150, 900, 0.012)
-    },
+    // The planks themselves are treads.ts; here is only the hollow under them.
+    strip: (k) => k.noise(70, 520, 0.05, lumps(k, 1.3)),
     body: [[172, 5, 1.6], [410, 7, 1.2], [905, 7, 0.7]],
-    bare: 0.15, open: [1900, 5200], loud: -33, hard: 0.7,
+    bare: 0.15, open: [1900, 5200], loud: -41, hard: 0.7,
     struck: [[172, 0.12, 0.55], [410, 0.09, 0.45], [905, 0.05, 0.3], [1660, 0.03, 0.15]],
   },
   metal: {
     long: 18,
     strip(k) {
-      for (let m = 0; m < k.long; m += 0.25) k.put(m, push(0.9, k.dice), 1.2 + 1.2 * k.dice())
-      k.strew(k.long * 2.6, () => ({ w: push(0.4, k.dice, 0.6), gain: 3 * loose(k.dice) }))
-      for (let m = 1; m < k.long; m += 6) k.put(m, push(7, k.dice), 22)
-      k.noise(900, 4200, 0.006)
+      k.noise(110, 700, 0.03, lumps(k, 1.6))
+      k.strew(k.long * 0.9, () => ({ w: push(0.7, k.dice, 0.3), gain: 0.8 * loose(k.dice) }))
     },
     body: [[128, 8, 1.6], [617, 32, 2.6], [1493, 46, 2.4]],
-    bare: 0.12, open: [3200, 8200], loud: -34, hard: 0.95,
+    bare: 0.12, open: [3200, 8200], loud: -42, hard: 0.95,
     struck: [[128, 0.5, 0.4], [617, 0.9, 0.3], [1493, 0.7, 0.2], [2711, 0.5, 0.12]],
   },
   // The flutes in it buzz, and the box under it drums.
@@ -184,7 +170,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.noise(500, 2400, 0.012)
     },
     body: [[118, 3, 0.8], [224, 4, 1.2], [690, 1.6, 0.8]],
-    bare: 0.25, open: [1500, 3600], loud: -34, hard: 0.35,
+    bare: 0.25, open: [1500, 3600], loud: -40, hard: 0.35,
     struck: [[96, 0.16, 0.8], [188, 0.1, 0.5], [520, 0.03, 0.2]],
   },
   // It crackles, by the thousand and never evenly.
@@ -196,7 +182,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 80, (i) => ({ w: push(0.18 + 0.3 * k.dice(), k.dice, 0.9), gain: 1.6 * loose(k.dice, 6) * (0.3 + swell(i)) }))
     },
     body: [[1250, 1.6, 0.5], [2900, 1.5, 0.9], [5600, 1.5, 0.8]],
-    bare: 0.4, open: [6000, 11000], loud: -39, hard: 0.2,
+    bare: 0.4, open: [6000, 11000], loud: -47, hard: 0.2,
     struck: [[340, 0.03, 0.25], [2300, 0.02, 0.2]],
   },
   cloth: {
@@ -206,7 +192,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       for (let m = 0; m < k.long; m += 1.25) k.put(m + 0.3 * k.dice(), ends(pass(hiss(0.06, k.dice), 'band', 480, 1), 0.02, 0.035), 0.4)
     },
     body: [[140, 1.4, 0.6], [330, 1.2, 1]],
-    bare: 0.35, open: [700, 1700], loud: -42, hard: 0.05,
+    bare: 0.35, open: [700, 1700], loud: -46, hard: 0.05,
     struck: [[70, 0.09, 0.5]],
   },
   // It holds on to the rind for a moment, and squeaks when it lets go.
@@ -225,7 +211,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       })
     },
     body: [[145, 4, 1.4], [700, 2, 0.8], [1500, 3, 0.7]],
-    bare: 0.2, open: [1200, 3000], loud: -39, hard: 0.3,
+    bare: 0.2, open: [1200, 3000], loud: -43, hard: 0.3,
     struck: [[118, 0.14, 0.8], [240, 0.08, 0.35]],
   },
   // Thin and high, like a skate.
@@ -237,7 +223,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 3, () => ({ w: push(0.25, k.dice, 0.5), gain: 2.2 * loose(k.dice, 4) }))
     },
     body: [[1240, 14, 0.9], [3350, 9, 1.4], [5150, 10, 1]],
-    bare: 0.12, open: [5500, 9500], loud: -41, hard: 1,
+    bare: 0.12, open: [5500, 9500], loud: -47, hard: 1,
     struck: [[1240, 0.12, 0.3], [2380, 0.1, 0.25], [4120, 0.06, 0.15]],
   },
   // As a wet finger on a glass.
@@ -249,7 +235,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.noise(2500, 6000, 0.004)
     },
     body: [[698, 60, 2.2], [1862, 60, 1.3], [3520, 60, 0.8]],
-    bare: 0.1, open: [4200, 9000], loud: -39, hard: 1,
+    bare: 0.1, open: [4200, 9000], loud: -44, hard: 1,
     struck: [[1318, 0.5, 0.25], [2960, 0.4, 0.2], [4990, 0.25, 0.12]],
   },
   // Firm, with a film of water on it: it sizzles.
@@ -261,7 +247,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
       k.strew(k.long * 0.5, () => ({ w: ends(pass(hiss(0.05, k.dice), 'band', 1300, 2), 0.02, 0.01), gain: 0.2 }))
     },
     body: [[170, 1.5, 0.8], [4200, 1, 0.6]],
-    bare: 0.45, open: [4200, 9500], loud: -39, hard: 0.4, dust: 'high',
+    bare: 0.45, open: [4200, 9500], loud: -46, hard: 0.4, dust: 'high',
     struck: [[120, 0.07, 0.45], [1500, 0.02, 0.15]],
   },
   // Next to nothing: air that gives way.
@@ -269,7 +255,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
     long: 24,
     strip: (k) => k.noise(120, 520, 0.03, lumps(k, 4)),
     body: [[210, 0.8, 0.8]],
-    bare: 0.4, open: [420, 900], loud: -47, hard: 0,
+    bare: 0.4, open: [420, 900], loud: -49, hard: 0,
     struck: [[60, 0.06, 0.25]],
   },
 }

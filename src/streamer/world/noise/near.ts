@@ -3,7 +3,7 @@ import type { Eye, State, V3, Wheel, World } from '../types'
 import { GUESTS, type Guest } from './band'
 import type { Hearing } from './ear'
 
-/** How near each place that lends the organ somebody is: from 90 m before its edge. On the Heap one layer after the other. */
+/** How near each place is that has the band play its own way: from 90 m before its edge. On the Heap one layer after the other. */
 export function nearTo(s: State, w: World, at: V3, look: Hearing): Partial<Record<Guest, number>> {
   const near: Partial<Record<Guest, number>> = {}
   const done = (id: string) => (look.finish?.[id] ?? 1) >= 0.5

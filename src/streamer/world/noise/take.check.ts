@@ -109,6 +109,7 @@ const TAKES: readonly Take[] = [
   { name: 'long', sec: 1200, draw: (o) => trip(o, { from: FROM.ring, sec: 1198, seed: 11, hats: ['box', 'duck', 'teapot'] }) },
   ...Object.keys(GAMES).map((id): Take => ({ name: `game.${id}`, sec: 47, draw: (o) => played(o, id, 45) })),
   ...FLOOR_IDS.map((f): Take => ({ name: `floor.${f}`, sec: 6, draw: (o) => scene(o, 'wheel', (t) => (t < 5.6 ? { v: 3 + 1.4 * t, lean: 0, floor: f } : null), { band: 'none' }) })),
+  ...FLOOR_IDS.map((f): Take => ({ name: `under.${f}`, sec: 16, draw: (o) => scene(o, 'wheel', (t) => (t < 15 ? { v: 7.6, lean: 0, floor: f } : null), {}) })),
   ...SOUND_IDS.map(({ id, group }): Take => ({ name: `one.${id}`, sec: 2.5, draw: ({ ctx, dest }) => {
     const src = ctx.createBufferSource()
     src.buffer = bufferOf(sound(`${group}.${id}`)!)

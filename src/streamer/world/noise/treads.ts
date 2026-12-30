@@ -110,7 +110,7 @@ const TREADS: Record<Floor, Tread | null> = {
 const TAKES = 6
 const treadOf = (floor: Floor, take: number): Wave => kept(`tread.${floor}.${take}`, () => {
   const x = TREADS[floor]!
-  return ends(trimmed(level(pass(x.make(rng(take * 59 + floor.length * 7 + floor.charCodeAt(0))), 'low', 5200), x.loud - 5, 0.5)), 0.0006, 0.012)
+  return ends(trimmed(level(pass(x.make(rng(take * 59 + floor.length * 7 + floor.charCodeAt(0))), 'low', 5200), x.loud - 4, 0.5)), 0.0006, 0.012)
 })
 export interface Trod { w: Wave; gain: number; rate: number }
 /** The `i`th sixteenth he rolls over a floor; `chord` is what the band plays at the moment, if it plays. */

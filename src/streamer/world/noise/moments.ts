@@ -122,7 +122,7 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       const n = Number(note)
       return w && Number.isFinite(n) ? [{ w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(n < 24 ? NOTES[n % NOTES.length] - 12 : n) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }] : []
     }
-    case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: what ? mtof(Number(what) - 12) / 523.25 : 1.3 - 0.4 * p, weight: 1 }]
+    case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: mtof(what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!) / 523.25, weight: 1 }]
     // ---- the cars
     case 'crash': return [{ w: knock('sign', 1, take), kind: 'knock', weight: 3 }, { w: knock('door', 1, take), kind: 'knock', weight: 3 }, { w: knock('glass', 1, take), kind: 'knock', gain: 0.8, after: 0.04 }]
     case 'flip': return [...named('whoosh', take, 1, 1.2), ...(m.weight > 3 ? [him(sound('whee', take)!, 0.7)] : [])]

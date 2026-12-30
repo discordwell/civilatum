@@ -190,9 +190,10 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       }
       const song = SONGS[plan.song ?? 'A']
       const chords = song.chords[n]!
-      const c = CHORD[chords[i < 8 ? 0 : 1]]
+      // Whoever else has the tune is somewhere else in it: one chord goes with all of it.
+      const c = m.sung ? CHORD.C : CHORD[chords[i < 8 ? 0 : 1]]
       on = c
-      const next = CHORD[i < 8 ? chords[1] : song.chords[(n + 1) % 8]![0]]
+      const next = m.sung ? CHORD.C : CHORD[i < 8 ? chords[1] : song.chords[(n + 1) % 8]![0]]
       // Whoever stands about hears them, but only just.
       const calm = (1 - 0.55 * m.night) * (m.speed < 1.5 ? 0.7 : 1)
 
@@ -218,8 +219,8 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       }
       // ---- and everybody else
       if (much > 0.12) {
-        if (full > 0.9 && !m.sung) comp(c, i, t, sec, k, much * calm * (thin ? 0.8 : 1))
-        if (!floats && !m.sung) bass(c, next, i, t, sec, k, much)
+        if (full > 0.9) comp(c, i, t, sec, k, (m.sung ? 0.7 : 1) * much * calm * (thin ? 0.8 : 1))
+        if (!floats) bass(c, next, i, t, sec, k, much)
         if (m.night < 0.7 && !floats) for (const [d, at, hard, gain, from, pan] of DRUMS[feel]) if (full >= from && at.includes(i) && !(plan.song === 'C' && d !== 'thud' && d !== 'rim' && d !== 'seeds' && d !== 'block')) hit(d, t, hard, gain * much, k + at.length * 7, pan)
         // Round the corner into the next eight.
         if (n === 7 && i >= 12 && full > 1.8 && m.night < 0.7) hit(i % 2 ? 'swat' : 'tom', t, 0.3 + 0.12 * (i - 12), 0.5 * much, k + 5, 0.1)

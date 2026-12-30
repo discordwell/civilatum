@@ -58,7 +58,7 @@ const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
  * both together are as loud as it is outside. */
 const HALL = { send: 0.5, dry: 0.42 }
 /** What brings the whole island to -16 LUFS on the desk's bus. */
-const LOUD = 1.5
+const LOUD = 1.25
 /** After which moments everybody plays, because it went well. */
 const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-right', 'party', 'strike', 'flag'])
 /** After which the music steps back for a moment, and how far. */
@@ -68,6 +68,17 @@ const REST = 5
 /** Seconds a sound is worked out ahead of the moment it is heard. */
 const LEAD = 0.035
 const DT = 1 / 60
+
+/** Straight up to a half, and never over three quarters: after the desk's own limiter that is 1 dB under full. */
+function ceiling(): Float32Array<ArrayBuffer> {
+  const c = new Float32Array(new ArrayBuffer(4096 * 4))
+  for (let i = 0; i < c.length; i++) {
+    const x = (i / (c.length - 1)) * 2 - 1
+    const a = Math.abs(x)
+    c[i] = a <= 0.5 ? x : Math.sign(x) * (0.5 + 0.22 * Math.tanh((a - 0.5) / 0.22))
+  }
+  return c
+}
 
 /** Everything that hangs on one place where sound goes in. */
 interface Rig {
@@ -100,7 +111,10 @@ function rig({ ctx, dest }: Out): Rig {
   glue.release.value = 0.2
   const loud = ctx.createGain()
   loud.gain.value = LOUD
-  dull.connect(gain).connect(glue).connect(loud).connect(dest)
+  const top = ctx.createWaveShaper()
+  top.curve = ceiling()
+  top.oversample = '2x'
+  dull.connect(gain).connect(glue).connect(loud).connect(top).connect(dest)
   const mx = mixer({ ctx, dest: dull })
   return {
     dest, mx, gain, dull, roll: rolling(mx), tyre: rolling(mx, 1500), skids: tyres(mx), walk: hooves(mx), always: always(mx), air: air(mx), mouth: null, beeper: null, engine: null,

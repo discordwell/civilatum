@@ -32,7 +32,7 @@ const BEDS = {
       const one = chirp(hz, 0.13 + 0.05 * dice(), 24 + 7 * dice())
       for (let at = dice() * each; at < sec - 0.01; at += each) if (dice() < 0.86) add(out, one, at + 0.02 * dice(), far * (0.8 + 0.3 * dice()), true)
     }
-    return level(out, -45)
+    return level(out, -47)
   },
   /** A stadium full of cones, on the other side of the hill. */
   crowd: () => {
@@ -44,7 +44,7 @@ const BEDS = {
       add(out, shape(pass(hiss(long, dice), 'band', f, 5), (t) => hump(t / long)), dice() * sec, g, true)
       add(out, shape(pass(hiss(long, dice), 'band', f * 2.6 + 300, 6), (t) => hump(t / long)), dice() * sec, g * 0.35, true)
     }
-    return level(pass(out, 'low', 1500), -43)
+    return level(pass(out, 'low', 1500), -45)
   },
   /** Up there. */
   wind: () => {
@@ -53,7 +53,7 @@ const BEDS = {
     const w = pass(hiss(sec + 1, dice), 'band', (t) => 260 + 300 * gust(t), 1.3)
     const high = pass(hiss(sec + 1, dice), 'band', (t) => 900 + 500 * gust(t + 0.3), 2.4)
     for (let i = 0; i < w.length; i++) { const g = gust(i / RATE); w[i] = w[i]! * g ** 1.5 + high[i]! * 0.22 * g ** 3 }
-    return level(round(w, 1), -41)
+    return level(round(w, 1), -46)
   },
   /** Miles of wire over sand, and they all sing the same two notes. */
   wires: () => {
@@ -61,7 +61,7 @@ const BEDS = {
     const w = make(sec, (t) => { let v = 0; for (const [k, hz] of [110, 164.875, 220.25, 329.75].entries()) v += (Math.sin(TAU * hz * t) + 0.5 * Math.sin(TAU * (hz + 0.25) * t)) * [1, 0.7, 0.35, 0.2][k]!; return v * (0.7 + 0.3 * Math.sin((TAU * t) / sec)) })
     const sand = pass(hiss(sec + 1, dice), 'band', (t) => 700 + 250 * Math.sin((TAU * 2 * t) / sec), 0.8)
     const all = round(sand, 1)
-    return level(add(all.map((v) => v * 1.6), w, 0, 0.12), -43)
+    return level(add(all.map((v) => v * 0.8), w, 0, 0.12), -47)
   },
 } satisfies Record<string, () => Wave>
 export type Bed = keyof typeof BEDS

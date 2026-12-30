@@ -2,7 +2,7 @@ import { rng } from '../../../ui/audio/synth'
 import type { How, Mixer, Voice } from './mixer'
 import { note, skin, thin, type PlayerId, type Skin } from './players'
 
-/** Places that lend the organ an instrument, in the order in which the Heap has them, bottom to top. */
+/** Places where the band plays as people play there, in the order in which the Heap has them, bottom to top. */
 export const GUESTS = ['plate', 'trail', 'rally', 'coast', 'flips', 'exit'] as const
 export type Guest = (typeof GUESTS)[number]
 
