@@ -16,14 +16,20 @@ import { story } from '../../isle/story'
 import type { Place } from '../../types'
 import { CHAIR } from '../coast/plan'
 import { bell } from './bell'
+import { bonsai } from './bonsai'
 import { cakes } from './cake'
 import { cartons } from './cartons'
+import { country } from './country'
 import { ducks } from './ducks'
 import { dummies } from './dummy'
 import { ringFirst } from './first'
+import { garden } from './garden'
 import { lazy } from './ox'
+import { meadow } from './meadow'
 import { pins } from './pins'
+import { rainbow } from './rainbow'
 import { speed } from './speed'
+import { sprinkler } from './sprinkler'
 import { wash } from './wash'
 
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
@@ -49,6 +55,16 @@ export const ring: Place = {
     site.actor(cursor)
     site.actor(finale)
     home(site)
+    yield* meadow(site)
+    rainbow(site)
+    yield
+    sprinkler(site)
+    yield
+    yield* country(site)
+    garden(site)
+    yield
+    bonsai(site)
+    yield
     gifts(site)
     yield
     strewn(site)

@@ -500,6 +500,8 @@ Nobody has to do anything on the island:
   once.
 - **The stunt lot** has a car that has never come down. It lands every five and a half seconds, first of all just after you come in at the gate, and then the whole lot is one drum: a wave runs out, and popcorn, pins, letters, bucket, the crowd on the rim and you hop as it
   comes by, and last the sun, off the sea. It is a sight and changes nothing about the ride. The dial of BOUNCE makes it higher. The crowd of clothes pegs follows the car with their heads, and looks at you when you do something.
+- **The meadow** between the places watches him: its flowers are taller than he is and turn their faces after him. A sprinkler has been left on in it, and a note says that the rainbow is no longer solid. It is: he rolls over it, a note
+  a stripe, Space hops on it, and behind him it falls as drops. On the hill by the bell stands somebody's bonsai, with a kite in it and a swing.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
   goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
 - **"mouse" is still in use** (1.0). Soon after the first hat a white arrow opens the Heap's menu and chooses `Empty Trash`, and over it a window opens as wide as the mountain: "The trash cannot be emptied. "mouse" is still in use." The arrow

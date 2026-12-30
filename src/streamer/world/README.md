@@ -262,6 +262,12 @@ The car that never came down lands on the canvas every 5.5 s (`sky-car.ts`), and
 - **The sun stands in the loop** for whoever comes in at the gate, for some four seconds: keep the line from there to (196, -188) free, and whatever hangs in the air there. The game FLIP LOT has its own evening (`EVENING`), with the sun before the deck.
 - **The floor** is colour (`asphalt`) and paint a hair above it (`floor.ts`); `free(x, z)` says whether nothing stands there. What only came later is in `SINCE` (`index.ts`): the game has none of it.
 - **The crowd** (`crowd.ts`) looks at the car or at him, and jumps for any moment of weight 3 near him.
+## The meadow between everything (`places/ring/`)
+
+- **It watches him** (`meadow.ts`): what grows there is as large as it is to somebody of eight centimetres, sewn of felt (`flowers.ts`), and turns its face after him, each a little late; it ducks when he falls, hops when he has saved himself, lies down where he rolls, hangs its head at night. It is one actor with `copies`,
+  so two and a half thousand plants cost 0.1 to 0.3 ms. More of them: a line in `DRIFTS` (metres along the ring, how far beside it) or `FIELDS` (anywhere). They keep off roads, `FREE` and the trodden paths by themselves.
+- **The rainbow is solid** (`rainbow.ts`, `ring.rainbow` is where one gets on): a rail over the west meadow with an eye of its own from the south. It has whoever touches it where it lies low, from any side, and whoever comes down on it (`caught`): Space hops, S goes slowly. Each stripe is a note, the higher he is the higher it sounds; behind him it falls as drops, and grows again before whoever is on it. Its foot begins beside the road, so that W alone goes past it to the mountain (`ring.test.ts`).
+- **What makes a country of it** (`country.ts`): `PATHS` trodden into the grass, toadstools, a fence of lolly sticks he can knock over, mole hills, small heaps on the far side. What a very large gardener has left lying is `garden.ts`, the bonsai with the swing `bonsai.ts`, the sprinkler and its hose `sprinkler.ts`.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

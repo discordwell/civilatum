@@ -133,11 +133,11 @@ function besides(o: V3, him: V3, shot: Shot): V3 {
 }
 
 /** An eighth note as tall as he is goes up into the air. */
-function note(s: Sink, p: { x: number; y: number; z: number; yaw: number }, c: RGB, t: number, i: number, shot: Shot, him: V3): void {
+export function note(s: Sink, p: { x: number; y: number; z: number; yaw?: number }, c: RGB, t: number, i: number, shot: Shot, him?: V3): void {
   const u = (t * 60) / RISES
-  // From the ends of the planks, left and right by turns: in the middle he rolls.
-  const end = (i % 2 ? 1 : -1) * (3.1 + 0.5 * Math.sin(i * 2.4))
-  const o = besides([p.x + Math.sin(p.yaw) * end, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + Math.cos(p.yaw) * end], him, shot)
+  // From the ends of the planks, left and right by turns: in the middle he rolls. On the rainbow it goes up behind him, where it is told to.
+  const end = (i % 2 ? 1 : -1) * (3.1 + 0.5 * Math.sin(i * 2.4)), [dx, dz] = p.yaw === undefined ? [Math.sin(i * 2.4) * 0.8, Math.cos(i * 2.4) * 0.8] : [Math.sin(p.yaw) * end, Math.cos(p.yaw) * end]
+  const up: V3 = [p.x + dx, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + dz], o = him ? besides(up, him, shot) : up
   const z = unit(sub(shot.at, o))
   const x0 = unit(cross(shot.up, z)), y0 = cross(z, x0)
   const a = 0.18 * Math.sin(t * 6 + i)
