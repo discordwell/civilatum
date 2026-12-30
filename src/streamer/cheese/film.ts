@@ -16,10 +16,10 @@ const mix = (a: number, b: number, u: number): number => a + (b - a) * u
  * in the first picture: upright, from farther away. */
 const from = (shape: number): number => mix(-9, 3, lying(shape)), STANDS = 31
 /** Metres to the right of the road's middle: past his cheek one reads all of it. Upright it stands over his head. */
-const aside = (shape: number): number => mix(-0.5, 4.4, lying(shape))
+const aside = (shape: number): number => mix(-0.5, 5.4, lying(shape))
 const SPEED = 8
 /** Seconds until he looks round at you; metres before the title at which he looks ahead again, and it is too late; seconds in which the eye goes over to him. */
-const LOOKS = 1.1, LATE = 5.5, OVER = 1.15
+const LOOKS = 0.95, LATE = 5.5, OVER = 1.15
 
 /** How the eye stood to him when he was woken. Beside the state and not in it: the run is the same whoever looks on. */
 const stood = new WeakMap<Film, Pose>()
