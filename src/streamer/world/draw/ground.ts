@@ -171,7 +171,6 @@ export function ground(gl: GL, w: World) {
     loading = null
   }
   const least = w.waters.length ? -Infinity : (w.map.sea ?? -Infinity) - SUNK
-  let maps: [string, WebGLTexture | null][] | undefined
   return {
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
@@ -180,14 +179,13 @@ export function ground(gl: GL, w: World) {
     finish,
     /** For the shaders that ask how high the land is, or what grows there. */
     bind(p: Pass, slot: number) {
-      maps ??= Object.entries({ heights, bed, floors, shares, places })
-      for (let i = 0; i < maps.length; i++) {
-        const [name, tex] = maps[i]!
+      const all = { heights, bed, floors, shares, places }
+      Object.entries(all).forEach(([name, tex], i) => {
         const where = p.at(name)
-        if (!where) continue
+        if (!where) return
         bindTexture(gl, slot + i, tex)
         gl.uniform1i(where, slot + i)
-      }
+      })
       const where = p.at('holes')
       if (where) gl.uniform1i(where, +holes)
     },

@@ -87,7 +87,7 @@ export function surf(site: Site): Actor<Surf> {
     const parts = Math.abs(a.c.x - DOCK.x) < 10 ? 5 : 1
     const band = (d0: (p: typeof a) => number, d1: (p: typeof a) => number, lift: number, c: typeof FILM): void => {
       const at = (p: typeof a, k: number): [number, number, number] => line(p, d0(p) + ((d1(p) - d0(p)) * k) / parts, lift)
-      for (let k = 0; k < parts; k++) s.quad(at(a, k + 1), at(b, k + 1), at(b, k), at(a, k), [0, 1, 0], c, STUFF.water)
+      for (let k = 0; k < parts; k++) s.quad(at(a, k + 1), at(b, k + 1), at(b, k), at(a, k), [0, 1, 0], c, c === FOAM ? STUFF.matt : STUFF.water)
     }
     band(() => -1.4, (p) => p.r * 0.45, 0.05, DEEP)
     band((p) => p.r * 0.45, (p) => p.r, 0.05, FILM)

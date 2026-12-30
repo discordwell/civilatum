@@ -1,11 +1,13 @@
 // The land: a grid drawn many times over, fine near by and coarse far off, and its paint. What lies on it (grass, road,
-// sand) is known at the points of the grid only, so where two meet the edge is worked out for each pixel.
+// sand) is known at the points of the grid only, so where two meet the edge is worked out for each pixel: a drawn line.
 import { STUFF } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
-import { CARDBOARD, COMMON } from './surface'
-import { MATTER } from './matter'
+import { COMMON } from './shade'
+import { CARDBOARD } from './surface'
+import { TREAD } from './tread'
+import { BREEZE } from './tufts'
 import { WIND } from './wind'
 
 export const LAND_VERTEX = `
@@ -34,14 +36,17 @@ void main(){
 export const LAND_FRAGMENT = `
 ${AIR}
 in vec3 P;
+uniform sampler2D bed;    // the slope towards x and z, the height, how hollow it is
+uniform sampler2D floors; // colour, and floor with 16 times its neighbour, FINER times as fine as the land
 uniform sampler2D shares; // how much of a point is its own floor, and which has the rest
 uniform sampler2D places;
 const float STUFFS[${FLOORS.length}]=float[${FLOORS.length}](${FLOORS.map((f) => `${SOIL[f][0]}.`).join()});
 out vec4 color;
 uniform bool holes;
 ${COMMON}
-${MATTER}
 ${WIND}
+${BREEZE}
+${TREAD}
 ${CARDBOARD}
 void main(){
   vec3 way=P-eye;
@@ -89,13 +94,13 @@ void main(){
       }
     }
     // Grass hangs over the edge of whatever it borders on.
-    float blades=(blots(P.xz/3.7).b-.5)*.34+nap(P.xz/3.3).b*.23;
+    float blades=(blots(P.xz/3.7).b-.5)*.42;
     say+=vec3(equal(who,vec3(1.)))*blades;
     int one=say.x>=say.y&&say.x>=say.z?0:say.y>=say.z?1:2;
     int two=one==0?(say.y>=say.z?1:2):one==1?(say.x>=say.z?0:2):(say.x>=say.y?0:1);
     id=who[one];
     other=who[two]<0.?id:who[two];
-    c=sum[one].a>0.?sum[one].rgb/max(sum[one].a,.00001):f.rgb;
+    c=sum[one].a>0.?sum[one].rgb/sum[one].a:f.rgb;
     edge=other==id?9.:(say[one]-say[two])*lay.y/1.5/${FINER}.;
   }
   // A road that has its colour before the rest of its place (Road.kept).
@@ -114,11 +119,12 @@ void main(){
   float left=before(P);
   if(left<0.) ahead=-99.;
   bool raw=ahead<0.;
+  vec3 stud=vec3(1.);
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
   float gloss=0.;
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
-  float line=(1.-smoothstep(wide,wide+max(px,.035),edge))*(1.-smoothstep(45.,150.,far));
+  float line=(1.-smoothstep(wide*.4,wide*2.6+px,edge))*(1.-smoothstep(45.,150.,far));
   if(raw){
     c=plan(P,vec3(0.,1.,0.),dot(c,GREY3)-.6);
     if(by) c=mix(c,c*vec3(.44,.33,.44),line*.8);
@@ -135,28 +141,43 @@ void main(){
 #elif AS_OLD
     if(id==1.) c*=big.r>.5?1.06:.9;
 #else
-    int i=max(int(K)-20,0);
+    int i=int(K)-20;
     vec4 T=TILE[i];
-    if(K==MATT||K==GRASS) T.zw=vec2(0.);
     vec3 t=texture(marks,vec3(P.xz/T.y,T.x)).rgb;
+    if(K==STUDS){
+      float body=1.-smoothstep(24.,58.,far);
+      if(body>0.){
+        vec3 m;
+        stud=studs(P,way,px,.15*body+.01,m);
+        n=normalize(n+vec3(m.x,0.,m.z)*body);
+        T.zw*=1.-body;
+        c*=scuffed(P.xz,stud.x);
+      }
+      afar(stud,body);
+    }
     // The same strokes once more and larger, so that further off one still sees a brush.
     vec3 u=texture(marks,vec3(P.zx/(T.y*3.7)+.31,T.x)).rgb;
     if(id==0.||id==7.) u*=0.;
     t=max(t*(1.-smoothstep(30.,80.,far)),u*.75*smoothstep(9.,40.,far));
-    float tone=smoothstep(.47,.535,big.r+.16*(mid.r-.5));
+    float tone=id==1.?smoothstep(.38,.62,big.r+.16*(mid.r-.5)):smoothstep(.44,.56,big.r+.16*(mid.r-.5));
 #if AS_TOY
     // Mown in squares, as for a race on the television.
     if(id==1.) { tone=squares(P.xz); t*=.25; }
     else t*=.4;
 #endif
     // Where a gust runs over it one sees the pale side of the grass.
-    if(id==1.) c=mix(c,c*1.18+vec3(.06,.06,.03),min(length(windHere(P.xz))*.14,1.));
-    if(id==1.) c*=vec3(.76,.83,.94)*(.955+.09*mid.g);
-    if(id==3.) c=mix(c,vec3(1.,.94,.8),.42);
-    if(wild) c*=mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
+    if(id==1.) {
+      // Near by it is the dark between the blades; further off one looks at their tips.
+      float tips=smoothstep(5.,42.,far), gust=min(length(breeze(P.xz)+windHere(P.xz)*.14),1.);
+      vec3 nap=blots(P.xz/2.3), nap2=blots(P.zx/.83);
+      c=lawn(c,tone)*mix(.72,1.03,tips)*(1.+.24*gust*tips)*(1.+(.34*(nap.b-.5)+.3*(nap2.b-.5)*(1.-smoothstep(20.,70.,far)))*(.5+.5*tips));
+      t*=.35;
+    }
+    else if(wild) c*=mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
     else c*=mix(.955,1.03,tone);
-    c*=1.-T.z*t.r*vec3(.27,.28,.24);
-    c=mix(c,vec3(1.,.97,.78),T.w*t.g*.23);
+    float ink=id==5.?.55:.8;
+    c*=1.-ink*T.z*t.r*vec3(.42,.46,.36);
+    c=mix(c,vec3(1.,.97,.78),ink*T.w*t.g*.42);
     c=mix(c,c*vec3(.38,.3,.4),LINES[i]*t.b);
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
@@ -171,9 +192,23 @@ void main(){
         c=mix(c,rock,steep);
       }
     }
+    // Asphalt: grit, patches where it was mended, paler where most have rolled; and gravel before the grass begins.
+    if(id==5.) c=mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12)*(1.+.2*(blots(P.xz/.41).b-.5)*(1.-smoothstep(5.,22.,far))+.14*(blots(P.xz/2.9).g-.5)+.22*(big.b-.5))*(1.+.1*smoothstep(.6,2.4,edge));
+    // Where the sea has just been the sand is dark and holds the sky.
+    if(id==3.&&sizes.w>-1e3){
+      float damp=1.-smoothstep(.1,.5,P.y-sizes.w+.18*(mid.b-.5)+.06*sin(time*.5+big.r*20.));
+      c*=1.-.36*damp;
+      gloss=max(gloss,damp*.75);
+    }
+    if(lowRain.w>0.&&id!=1.){ gloss=max(gloss,lowRain.w); c*=1.-.3*lowRain.w; }
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
-
+    c=mix(c,c*vec3(.62,.52,.52),line*.7);
+    // The groove he has left in what is soft.
+    if(id==3.||id==2.||id==4.||id==15.){
+      float t_=trodden(P.xz,SAND_UP);
+      c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
+    }
     // And what is lower lies in the shade of what it cuts through.
     if(id!=1.&&other==1.) c*=1.-.16*(1.-smoothstep(.1,.75,edge));
   }
@@ -181,33 +216,44 @@ void main(){
 #if AS_STORM
   gloss=max(gloss,id==5.?.8:.35);
 #endif
-  float sun=sunbeam(P,n);
-  float shine=0.;
+  c=lin(c);
+  float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
+  vec4 r=about(P,n);
+  r.a*=stud.z;
+  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05)*underHim(P)+lamplight(c,P,n);
+  lit=beamed(lit,c,P,n);
 #if !AS_OLD
-  if(!raw) textureOf(K,P.xz,P,1.,vec3(0.),far*sizes.z,c,n,shine);
+  // A road that lies towards the sun shines.
+  if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),normalize(key-way)),0.),18.)*.24*sun;
+  if(!raw&&id==1.) {
+    // A lawn is no wall: against the sun its blades shine, and at a flat angle one sees their tips.
+    float s=max(dot(way,key),0.), slip=pow(1.-max(-way.y,0.),4.);
+    lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
+  }
 #endif
-  vec3 lit=lightOf(c,P,n,sun)+lamplight(c,P,n)+polish(K,c,n,way,shine,sun);
-  lit=beamed(lit,c,P,n)*contact(P);
-  if(!raw&&K==ROAD&&lowRain.w!=0.) gloss=max(gloss,abs(lowRain.w));
+  if(K==STUDS&&!raw&&far<60.) lit+=plastic(n,way,sun,r)*stud.z;
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=pow(max(1.-max(-way.y,0.),0.),3.);
     float pool=smoothstep(.44,.6,mid.r*.6+big.g*.4);
-    vec3 r=reflect(way,unit(n+vec3(mid.x-.5,1.2,mid.y-.5)*.12));
-    vec3 sky=linear(mix(low,top,smoothstep(0.,.7,r.y)));
-    float reflected=smoothstep(.38,.7,blots(r.xz*1.8).g);
-    sky=mix(sky,linear(low)*1.67,reflected*.45);
-    lit*=1.-gloss*(.19+.24*pool);
-    lit=mix(lit,sky,gloss*(.045+.84*slip)*(.31+.69*pool));
+    vec3 m=normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12)), d=reflect(way,m);
+    lit=mix(lit*(1.-.45*gloss*pool),mirrored(d,r,.1)+glow*pow(max(dot(d,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
   }
-  if(ahead>0. && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);
-  if(ahead>-1.3 && ahead<0.) lit*=.8;
+#if !AS_OLD
+  if(id==3.&&!raw&&far<26.){
+    // Here and there a grain turns its face to the sun.
+    vec2 cell=floor(P.xz*17.);
+    vec3 h=fract(sin(vec3(dot(cell,vec2(12.99,78.23)),dot(cell,vec2(39.35,11.13)),dot(cell,vec2(73.16,52.24))))*43758.55);
+    float spark=pow(max(dot(normalize(vec3(h.x-.5,.55,h.y-.5)),normalize(key-way)),0.),90.)*smoothstep(.22,.05,length(fract(P.xz*17.)-.5));
+    lit+=glow*spark*2.6*sun*(1.-smoothstep(9.,26.,far));
+  }
+#endif
+  lit=running(lit,ahead);
   float gone=left<0.?dropped(vec3(P.x,0.,P.z),left):-1.;
   if(gone>0.){
     // Paper, and on it the shadow of the square that has just gone.
-    color=expose(linear(SHEET*(1.-.35*exp(-gone*1.4))),2.);
+    color=vec4(packed(SHEET*(1.-.35*exp(-gone*1.4))/film.x),SOLID);
     return;
   }
-  lit=hazy(lit,far,way,P.y);
-  color=expose(lit,0.);
+  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`

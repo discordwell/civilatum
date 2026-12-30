@@ -1,0 +1,111 @@
+// The passes between the light and the picture (film.ts has what they do): which there are, in what size, and at which quality each is left out.
+import { mul, smooth } from '../../deadwatch/ending/mesh'
+import { NEAR, type View } from './eye'
+import { BLUR, CORNERS, DOWN, EVEN, SOFT, UP } from './film'
+import { bindTexture, floats, FULL, pass, target, type GL, type Pass, type Target } from './gpu'
+
+/** How often the glow is halved. */
+const HALVES = 6
+/** How wide the lens is open: pixels a far light is blurred by, of 1080 rows, for a thing one metre away that is sharp, at a usual angle; and the most. While he rides it
+ * is nearly closed, for one reads what stands on the boards; only close to him it opens. */
+const OPEN = 34, MOST = 15
+
+export interface Lens {
+  /** Metres to what is sharp, how wide it is open, the most it blurs. */
+  at: [number, number, number]
+  /** 1 each: shade of corners, a soft distance, a glow. */
+  has: [number, number, number]
+}
+
+export const rays = ({ right, up, ahead, wide, high }: View): number[] => [...mul(right, wide), ...mul(up, high), ...ahead]
+
+export function lens(gl: GL) {
+  const rich = floats(gl)
+  const p = rich ? {
+    corners: pass(gl, FULL, CORNERS), even: pass(gl, FULL, EVEN), soft: pass(gl, FULL, SOFT), blur: pass(gl, FULL, BLUR), down: pass(gl, FULL, DOWN), up: pass(gl, FULL, UP),
+  } : null
+  const pics = rich ? { corners: target(gl, 'soft'), even: target(gl, 'soft'), soft: target(gl, 'soft'), blurred: target(gl, 'soft'), again: target(gl, 'soft') } : null
+  const halo: Target[] = rich ? Array.from({ length: HALVES }, () => target(gl, 'light')) : []
+  const one = () => gl.drawArrays(gl.TRIANGLES, 0, 3)
+  const read = (to: Pass, name: string, slot: number, tex: WebGLTexture | null) => {
+    bindTexture(gl, slot, tex)
+    gl.uniform1i(to.at(name), slot)
+  }
+  return {
+    corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,
+    /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. */
+    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number): Lens {
+      const { w, h } = screen
+      const at: Lens['at'] = [sharp, ((OPEN * h) / 1080) * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (0.3 + 0.7 * smooth((9 - sharp) / 4.5)), (MOST * h) / 1080]
+      if (!p || !pics || !fine) return { at, has: [0, 0, 0] }
+      gl.disable(gl.DEPTH_TEST)
+      gl.disable(gl.BLEND)
+      gl.bindVertexArray(null)
+      const deep = (to: Pass) => {
+        read(to, 'depth', 2, screen.depth)
+        gl.uniformMatrix3fv(to.at('rays'), false, rays(view))
+        gl.uniform1f(to.at('near'), NEAR)
+      }
+      const [w2, h2] = [Math.ceil(w / 2), Math.ceil(h / 2)]
+      const part = fine > 1 ? 1 : 2
+      const [cw, ch] = [Math.ceil(w2 / part), Math.ceil(h2 / part)]
+      pics.corners.begin(cw, ch)
+      p.corners.use()
+      deep(p.corners)
+      read(p.corners, 'wideShade', 3, wideShade)
+      gl.uniform2f(p.corners.at('size'), cw, ch)
+      one()
+      pics.even.begin(cw, ch)
+      p.even.use()
+      read(p.even, 'layer', 1, pics.corners.color)
+      gl.uniform2f(p.even.at('size'), cw, ch)
+      one()
+      if (fine > 1) {
+        pics.soft.begin(w2, h2)
+        p.soft.use()
+        deep(p.soft)
+        read(p.soft, 'layer', 1, screen.color)
+        gl.uniform2f(p.soft.at('size'), w, h)
+        gl.uniform3f(p.soft.at('lens'), ...at)
+        one()
+        p.blur.use()
+        for (const [from, to, most] of [[pics.soft, pics.blurred, at[2]], [pics.blurred, pics.again, at[2] * 0.5]] as const) {
+          to.begin(w2, h2)
+          p.blur.use()
+          read(p.blur, 'layer', 1, from.color)
+          gl.uniform2f(p.blur.at('size'), w2, h2)
+          gl.uniform1f(p.blur.at('most'), most)
+          one()
+        }
+      }
+      p.down.use()
+      let from: Target = screen
+      halo.forEach((to, i) => {
+        const cut = (i ? 1 : part) * 2
+        to.begin(Math.max(2, Math.ceil(from.w / cut)), Math.max(2, Math.ceil(from.h / cut)))
+        read(p.down, 'layer', 1, from.color)
+        gl.uniform2f(p.down.at('size'), from.w, from.h)
+        gl.uniform2f(p.down.at('first'), +!i, exposure)
+        one()
+        from = to
+      })
+      p.up.use()
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE)
+      for (let i = HALVES - 1; i > 0; i--) {
+        const to = halo[i - 1]!
+        to.begin(to.w, to.h)
+        read(p.up, 'layer', 1, halo[i]!.color)
+        gl.uniform2f(p.up.at('size'), halo[i]!.w, halo[i]!.h)
+        gl.uniform1f(p.up.at('much'), 0.85)
+        one()
+      }
+      gl.disable(gl.BLEND)
+      return { at, has: [1, +(fine > 1), 1] }
+    },
+    dispose() {
+      if (p) for (const x of Object.values(p)) x.dispose()
+      for (const t of [...Object.values(pics ?? {}), ...halo]) t.dispose()
+    },
+  }
+}

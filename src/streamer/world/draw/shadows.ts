@@ -2,14 +2,11 @@
 // What moves far from him has one of its own to lie in, as wide as the other.
 import { add, dot, FLOATS, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Weather } from '../types'
-import { fromSun, planes, type View } from './eye'
+import { fromSun, planes, SHARP, WIDE, type View } from './eye'
 import type { GL } from './gpu'
 import { TINY, type Kit } from './kit'
 import type { Counted } from './still'
 
-/** Metres to each side of its middle, metres towards the sun and away, and points across. */
-const SHARP = { half: 21, deep: 90, texels: 2048 }
-const WIDE = { half: 128, deep: 280, texels: 2048 }
 /** How far before the eye the wide one lies, and how far that may move before it is drawn again. */
 const AHEAD = 88, AGAIN = 10
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
@@ -23,8 +20,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
   const middle = add([view.at[0], foot[1], view.at[2]], ahead, AHEAD)
   const old = k.shadowed
   // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
-  const stale = !old || k.pace.still || Math.hypot(...sub(old.middle, middle)) > AGAIN
-    || dot(old.sun, sky.sun) < 0.99999
+  const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < 0.99999
   const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
   /** What moves, as far as it can throw a shadow there. */
   const moving = (vp: Float32Array, far: number) => {
@@ -40,7 +36,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
     draw(standing: Standing, was: (what: string) => void) {
       gl.enable(gl.DEPTH_TEST)
       gl.enable(gl.POLYGON_OFFSET_FILL)
-      gl.polygonOffset(0.85, 2)
+      gl.polygonOffset(1.2, 2)
       if (stale) {
         k.wide.begin(WIDE.texels, WIDE.texels)
         gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -55,8 +51,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
       }
       if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some }
       else k.shadowed!.empty = !some
-      const dots = k.pace.level() === 2 ? 1024 : SHARP.texels
-      k.sharp.begin(dots, dots)
+      k.sharp.begin(SHARP.texels, SHARP.texels)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       standing('sharp shadow', sharp, 1, true)
       moving(sharp, Infinity)

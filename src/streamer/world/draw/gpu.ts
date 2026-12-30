@@ -76,15 +76,27 @@ export interface Target {
   dispose(): void
 }
 
-/** A picture with its depth, both to be read afterwards. With `samples` its edges are smooth. A shadow is a depth one compares with. */
-export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'cover'): Target {
+/**
+ * What a picture is kept in. `picture`: light, packed (shade.ts `packed`), with its depth, both to be read afterwards; with `samples` its edges are smooth.
+ * `colour`: finished colours. `light`: light as it is, without an end above. `soft`: the same with a fourth number, and `high` with a depth and all its smaller copies.
+ * A shadow is a depth one compares with.
+ */
+type Kept = 'picture' | 'colour' | 'light' | 'soft' | 'high' | 'shadow' | 'depth'
+const DEEP: readonly Kept[] = ['picture', 'high', 'shadow', 'depth']
+/** Whether the card can draw into numbers beyond 1. Without it there is no glow and no soft shade, and all else is the same. */
+export const floats = (gl: GL): boolean => !!gl.getExtension('EXT_color_buffer_float')
+
+export function target(gl: GL, what: Kept): Target {
   const plain = gl.createFramebuffer()
-  const blind = what === 'shadow'
-  // Square-root HDR in four bytes, with MSAA even without a float extension.
-  const hdr = what === 'picture'
-  const format = hdr ? gl.RGB10_A2 : gl.RGBA8
+  const blind = what === 'shadow' || what === 'depth'
   const color = blind ? null : gl.createTexture()
-  const depth = what === 'colour' ? null : gl.createTexture()
+  const depth = DEEP.includes(what) ? gl.createTexture() : null
+  const [inner, outer, type] = ({
+    picture: [gl.RGB10_A2, gl.RGBA, gl.UNSIGNED_INT_2_10_10_10_REV], colour: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+    light: [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT], soft: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], high: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
+  } as Record<Kept, [number, number, number]>)[what] ?? [0, 0, 0]
+  // He is marked in the picture's depth (paint.ts), so there it has room for a mark.
+  const marked = what === 'picture'
   let many: { fb: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer } | null = null
   let had = 0
   const drop = () => {
@@ -109,15 +121,16 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'cover'):
           gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
           gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
           const filter = tex === color || what === 'shadow' ? gl.LINEAR : gl.NEAREST
-          gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, filter)
+          gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, what === 'high' && tex === color ? gl.LINEAR_MIPMAP_LINEAR : filter)
           gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, filter)
           if (tex === depth) {
-            gl.texImage2D(t, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
-            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, t, tex, 0)
+            if (marked) gl.texImage2D(t, 0, gl.DEPTH24_STENCIL8, w, h, 0, gl.DEPTH_STENCIL, gl.UNSIGNED_INT_24_8, null)
+            else gl.texImage2D(t, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT, t, tex, 0)
             if (what === 'shadow') gl.texParameteri(t, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
           } else {
-            const type = hdr ? gl.UNSIGNED_INT_2_10_10_10_REV : gl.UNSIGNED_BYTE
-            gl.texImage2D(t, 0, format, w, h, 0, gl.RGBA, type, null)
+            gl.texImage2D(t, 0, inner, w, h, 0, outer, type, null)
+            if (what === 'high') gl.generateMipmap(t)
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, tex, 0)
           }
         }
@@ -132,11 +145,9 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'cover'):
         if (samples) {
           many = { fb: gl.createFramebuffer()!, color: gl.createRenderbuffer()!, depth: gl.createRenderbuffer()! }
           gl.bindFramebuffer(gl.FRAMEBUFFER, many.fb)
-          for (const [rb, inner, spot] of [
-            [many.color, format, gl.COLOR_ATTACHMENT0], [many.depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT],
-          ] as const) {
+          for (const [rb, format, spot] of [[many.color, inner, gl.COLOR_ATTACHMENT0], [many.depth, marked ? gl.DEPTH24_STENCIL8 : gl.DEPTH_COMPONENT24, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT]] as const) {
             gl.bindRenderbuffer(gl.RENDERBUFFER, rb)
-            gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, inner, w, h)
+            gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h)
             gl.framebufferRenderbuffer(gl.FRAMEBUFFER, spot, gl.RENDERBUFFER, rb)
           }
         }
@@ -151,7 +162,7 @@ export function target(gl: GL, what: 'picture' | 'colour' | 'shadow' | 'cover'):
       const { w, h } = me
       gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | (depth ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, many.fb)
-      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT])
+      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, marked ? gl.DEPTH_STENCIL_ATTACHMENT : gl.DEPTH_ATTACHMENT])
     },
     dispose() {
       drop()
@@ -189,8 +200,8 @@ export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rg8' | 'rgba8'
   return tex
 }
 
-/** Bytes to a packed corner: place 12, normal 4, paint 3 and stuff 1, distances on a box face 4. */
-export const PACKED = 24
+/** Bytes to a packed corner: place 12, normal 4, paint 3 and stuff 1. */
+export const PACKED = 20
 
 /** A Sink's corners in half the room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. */
 export function pack(data: Float32Array, floats: number): Uint8Array {
@@ -214,39 +225,15 @@ export function pack(data: Float32Array, floats: number): Uint8Array {
     }
     u[q + 19] = stuff
   }
-  // Sink.quad puts a rectangle down as ABC ACD. Measure its sides once, so the shader can round
-  // the last few millimetres of each, even on a box turned any which way.
-  const short = new Int16Array(out)
-  const same = (i: number, j: number) =>
-    data[i] === data[j] && data[i + 1] === data[j + 1] && data[i + 2] === data[j + 2]
-  const t = FLOATS
-  for (let i = 0; i <= corners - 6; i += 3) {
-    const p = i * t
-    if (!same(p, p + 3 * t) || !same(p + 2 * t, p + 4 * t) || !same(p + 3, p + 3 + t)) continue
-    const edge = (j: number, a: number) => data[p + j * t + a]! - data[p + a]!
-    const x = edge(1, 0), y = edge(1, 1), z = edge(1, 2)
-    const r = edge(5, 0), s = edge(5, 1), v = edge(5, 2)
-    if (Math.abs(edge(2, 0) - x - r) + Math.abs(edge(2, 1) - y - s) + Math.abs(edge(2, 2) - z - v) > 0.01) continue
-    const w = Math.min(32767, Math.round(Math.sqrt(x*x + y*y + z*z) * 500))
-    const h = Math.min(32767, Math.round(Math.sqrt(r*r + s*s + v*v) * 500))
-    for (let j = 0; j < 6; j++) {
-      const a = (i + j) * (PACKED / 2) + 10
-      short[a] = j === 1 || j === 2 || j === 4 ? w : -w
-      short[a + 1] = j === 2 || j >= 4 ? h : -h
-    }
-    i += 3
-  }
   return u
 }
 
-/** The packed corners of the bound buffer as attributes 0 to 3. */
+/** The packed corners of the bound buffer as attributes 0 to 2. */
 export function corners(gl: GL): void {
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, PACKED, 0)
   gl.enableVertexAttribArray(1)
   gl.vertexAttribPointer(1, 3, gl.BYTE, true, PACKED, 12)
-  gl.enableVertexAttribArray(3)
-  gl.vertexAttribPointer(3, 2, gl.SHORT, false, PACKED, 20)
   gl.enableVertexAttribArray(2)
   gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, PACKED, 16)
 }

@@ -97,13 +97,13 @@ function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, larg
 }
 
 /** The thing, and behind it the same in white, a little to all sides: a paper edge of one width at any distance. */
-export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, far: number, edge: RGB = gold): void {
+export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, far: number, edge: RGB = white): void {
   put(s, part, f, k)
   if (far > 120) return
   const back = unit(sub(f.o, shot.at))
   const x = unit(cross(back, shot.up))
   const y = cross(x, back)
-  const wide = 0.0038 * far * Math.max(0.6, Math.min(1, 40 / far))
+  const wide = 0.0062 * far * Math.max(0.6, Math.min(1, 40 / far))
   const deep = k * 1.1
   const n = far < 45 ? 8 : 5
   // Pushed away from the eye along its own rays it stays the same size in the picture, and is behind everything of the hat.

@@ -233,46 +233,29 @@ const MARKS: readonly Mark[] = [
     }
     c.putImageData(rows, 0, 0)
   } },
-  { id: 'nap', *draw(c, dice) {
-    // Close up: the slopes and depth of the flecks of foam in a tree or the grit in a road.
-    const h = new Float32Array(SIZE * SIZE)
-    const at = (x: number, y: number) => (y & (SIZE - 1)) * SIZE + (x & (SIZE - 1))
-    const due = breath()
-    for (let i = 0; i < 23500; i++) {
-      const x = Math.floor(dice() * SIZE), y = Math.floor(dice() * SIZE)
-      const r = 1 + dice() ** 3 * 8, top = (0.35 + dice() * 0.65) * Math.sqrt(r)
-      for (let j = -Math.floor(r); j <= r; j++) for (let k = -Math.floor(r); k <= r; k++) {
-        const t = 1 - (j * j + k * k) / (r * r)
-        if (t <= 0) continue
-        const a = at(x + j, y + k)
-        h[a] = Math.max(h[a]!, top * Math.sqrt(t))
-      }
-      if (!(i % 512) && due()) yield
-    }
-    const rows = c.createImageData(SIZE, SIZE)
-    for (let y = 0, i = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++, i += 4) {
-        rows.data[i] = 128 + 112 * (h[at(x - 1, y)]! - h[at(x + 1, y)]!)
-        rows.data[i + 1] = 128 + 112 * (h[at(x, y - 1)]! - h[at(x, y + 1)]!)
-        rows.data[i + 2] = 34 + 78 * h[at(x, y)]! + dice() * 42
-        rows.data[i + 3] = 255
-      }
-      if (due()) yield
-    }
-    c.putImageData(rows, 0, 0)
-  } },
-  { id: 'fibre', draw(c, dice) {
-    for (const [x, y] of spread(72, dice, 1)) {
-      dab(c, x, y, dice() * TAU, 2 + dice() * 11, 1 + dice() * 1.3, dice() < 0.5 ? DARK : LIGHT, 1)
-    }
-    for (const [x, y] of spread(7, dice, 1)) {
-      dab(c, x, y, dice() * TAU, 12 + dice() ** 2 * 94, 0.7 + dice() * 1.3, LINE, dice() * 4 - 2)
+  { id: 'foliage', draw(c, dice) {
+    // Leaves over leaves: how far out each lies in red, a shade of its own in green, its rib in blue.
+    c.globalCompositeOperation = 'source-over'
+    c.fillStyle = 'rgb(26,120,100)'
+    c.fillRect(0, 0, SIZE, SIZE)
+    const rows = 5, high = 210 / rows
+    for (let layer = 0; layer < rows; layer++) for (const [x, y] of spread(9, dice, 1)) {
+      const long = 62 + dice() * 26, way = Math.PI / 2 + (dice() - 0.5) * 2.6, out = Math.round(40 + layer * high + dice() * high * 0.9), tone = Math.round(60 + dice() * 180)
+      wrapped(c, x, y, long, () => {
+        c.rotate(way)
+        for (const [side, less] of [[1, 0], [-1, 26]] as const) {
+          c.fillStyle = `rgb(${out},${Math.max(0, tone - less)},${less ? 90 : 160})`
+          c.beginPath()
+          c.moveTo(-long / 2, 0)
+          c.quadraticCurveTo(-long * 0.08, side * long * 0.46, long / 2, 0)
+          c.fill()
+        }
+      })
     }
   } },
 ]
 const layerOf = (id: string) => MARKS.findIndex((m) => m.id === id)
-export const NAP = layerOf('nap'), FIBRE = layerOf('fibre')
-export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots')
+export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots'), FOLIAGE = layerOf('foliage')
 
 /** For each number of STUFF from 20 on: its tile, how many metres that covers, and how strong dark, light and lines are. */
 export const TILES: Readonly<Record<number, readonly [layer: number, metres: number, dark: number, light: number, line: number]>> = {
@@ -288,7 +271,6 @@ export const TILES: Readonly<Record<number, readonly [layer: number, metres: num
   [STUFF.metal]: [layerOf('metal'), 3, 0.5, 0.5, 0],
   [STUFF.glass]: [layerOf('metal'), 5, 0, 0.8, 0],
   [STUFF.studs]: [layerOf('studs'), 2, 0.55, 0.6, 0.5],
-  [STUFF.leaves]: [NAP, 2.8, 0, 0, 0],
   [STUFF.fur]: [layerOf('fur'), 1.5, 0.5, 0.45, 0],
 }
 
@@ -302,8 +284,7 @@ export function* marks(gl: GL): Generator<void, WebGLTexture, void> {
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   const slanted = gl.getExtension('EXT_texture_filter_anisotropic')
-  if (slanted) gl.texParameterf(t, slanted.TEXTURE_MAX_ANISOTROPY_EXT,
-    Math.min(2, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  if (slanted) gl.texParameterf(t, slanted.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   const sheet = document.createElement('canvas')
   sheet.width = sheet.height = SIZE
   const c = sheet.getContext('2d', { willReadFrequently: true })!

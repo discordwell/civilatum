@@ -3,10 +3,9 @@
 import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
 import { room, ROOM } from '../ride/careye'
-import type { Block, Copies, Quat, State, World } from '../types'
+import { STUFF, type Block, type Copies, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
-import { flock } from './flock'
 import { MOST_PLACES } from './light'
 
 /** Metres a thing is still drawn at for each metre of its size, and from where on its plain version will do. */
@@ -61,18 +60,9 @@ export function blocks(gl: GL, list: readonly Block[]) {
 /** Texels a copy takes in the picture of frames, and copies in a row of it. */
 const ROW = 256
 
-interface Kind {
-  extra: number
-  airy: boolean
-  near: [first: number, n: number]
-  far: [first: number, n: number]
-  from: number
-  n: number
-  r: number
-  middle: number
-  seen: number
-  plain: number
-}
+interface Kind { airy: boolean; leafy: boolean; near: [first: number, n: number]; far: [first: number, n: number]; from: number; n: number; r: number; middle: number; seen: number; plain: number }
+/** Times its size up to which a tree has leaves that stand out from it, and how many coats of them one sees near by. */
+const LEAFY = 26, COATS = 4
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -88,7 +78,7 @@ export function copies(gl: GL, list: readonly Copies[]) {
   let texture: WebGLTexture | null = null
   const mesh = new Sink()
   const chosen = new Uint32Array(Math.max(1, all * 2))
-  let room = 0, changed = 0
+  let room = 0
   const encircle = ({ r, middle }: Kind, i: number) => {
     const f = i * 16
     for (let k = 0; k < 3; k++) round[i * 4 + k] = frames[f + k]! + frames[f + 6 + k]! * middle
@@ -113,7 +103,6 @@ export function copies(gl: GL, list: readonly Copies[]) {
       }
       const middle = near[1] ? (low + high) / 2 : 0
       const r = near[1] ? Math.sqrt(reach + ((high - low) / 2) ** 2) : 0
-      const extra = flock(mesh, near[0])
       const far = run(() => {
         const s = new Distant()
         ;(prop.far ?? prop.draw)(s)
@@ -126,10 +115,9 @@ export function copies(gl: GL, list: readonly Copies[]) {
         frames.set(at.subarray(i * 15, i * 15 + 15), f)
         frames[f + 15] = whose(place[i]!)
       }
-      const kind: Kind = {
-        extra, airy: !prop.solid, near, far, from, n, r, middle, seen: prop.seen ?? 0,
-        plain: near[1] - far[1] > near[1] * 0.15 ? PLAIN : Infinity,
-      }
+      let leaves = 0
+      for (let i = near[0] * FLOATS + FLOATS - 1; i < (near[0] + near[1]) * FLOATS; i += FLOATS) leaves += +(mesh.data[i] === STUFF.leaves)
+      const kind: Kind = { airy: !prop.solid, leafy: leaves > near[1] * 0.3, near, far, from, n, r, middle, seen: prop.seen ?? 0, plain: near[1] - far[1] > near[1] * 0.15 ? PLAIN : Infinity }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       from += n
@@ -162,6 +150,8 @@ export function copies(gl: GL, list: readonly Copies[]) {
   }
   const runs: number[] = []
   const airy: boolean[] = []
+  /** Which of the runs have leaves that stand out from them (`coats`). */
+  const leafy: number[] = []
   return {
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
@@ -174,76 +164,88 @@ export function copies(gl: GL, list: readonly Copies[]) {
     /** From number `first` on so many copies of the only kind lie elsewhere now, for each 12 numbers. */
     lay(first: number, at: Float32Array, n: number) {
       finish()
-      changed = first + n
       for (let i = 0; i < n; i++) {
         const f = (first + i) * 16
         for (let k = 0; k < 12; k++) frames[f + k] = at[i * 12 + k]!
         encircle(kinds[0]!, first + i)
       }
     },
-    /** Copy number `i` lies elsewhere now. */
+    /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. */
     move(i: number, at: ArrayLike<number>) {
       finish()
-      changed = all
       for (let k = 0; k < 12; k++) frames[i * 16 + k] = at[k]!
       encircle(kinds.find((k) => i < k.from + k.n)!, i)
+    },
+    sent(upto = all) {
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW * 4, Math.max(1, Math.ceil(upto / ROW)), gl.RGBA, gl.FLOAT, frames)
     },
     /**
      * Whoever is in the picture. `near` 1 is as the eye sees it; less, and more of them are drawn plain and fewer at all, which
      * does for a shadow far away.
      */
-    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity, foliage = true) {
+    draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, most = Infinity) {
       if (!all) return
       finish()
       runs.length = airy.length = 0
+      if (near === 1) leafy.length = 0
       let n = 0
-      const thin = p.at('airy')
-      const plush = foliage && thin && near === 1
       for (const k of kinds) {
         const seen = (k.seen || k.r * SEEN) * (near < 1 ? SHADE : 1)
-        const first = n, end = k.from + Math.min(k.n, most)
-        // Classify once. Set the distant ones aside in the second half of the same buffer.
-        let distant = 0
-        for (let i = k.from; i < end; i++) {
-          const j = i * 4, x = round[j]!, y = round[j + 1]!, z = round[j + 2]!, r = round[j + 3]!
-          const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
-          const d = dx * dx + dy * dy + dz * dz
-          const reach = (k.seen || !k.r ? seen : seen * (r / k.r)) + r
-          if (d > reach * reach || !sees(see, x, y, z, r)) continue
-          if (r && d > (k.plain * r * near) ** 2) chosen[all + distant++] = i
-          else chosen[n++] = i
-        }
-        if (n > first) {
-          runs.push(k.near[0], k.near[1] + (plush ? k.extra : 0), first, n - first)
-          airy.push(k.airy)
-        }
-        if (distant) {
-          chosen.copyWithin(n, all, all + distant)
-          runs.push(k.far[0], k.far[1], n, distant)
-          airy.push(k.airy)
-          n += distant
+        for (const plain of [false, true]) {
+          const first = n
+          let thick = false
+          for (let i = k.from; i < k.from + Math.min(k.n, most); i++) {
+            const j = i * 4, x = round[j]!, y = round[j + 1]!, z = round[j + 2]!, r = round[j + 3]!
+            const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
+            const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
+            const size = k.r ? r / k.r : 1
+            if (far > (k.seen ? seen : seen * size) + r || (far > k.plain * r * near) !== plain || !sees(see, x, y, z, r)) continue
+            chosen[n++] = i
+            if (k.leafy && near === 1 && far < r * LEAFY) thick = true
+          }
+          if (n > first) {
+            runs.push(...(plain ? k.far : k.near), first, n - first)
+            airy.push(k.airy)
+            if (thick) leafy.push(airy.length - 1)
+          }
         }
       }
       if (!n) return
-      // Only send the new frames if someone sees them. Many crowds are a single moving prop.
-      if (changed) {
-        const width = Math.min(ROW, changed) * 4
-        gl.activeTexture(gl.TEXTURE0)
-        gl.bindTexture(gl.TEXTURE_2D, texture)
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, Math.ceil(changed / ROW), gl.RGBA, gl.FLOAT, frames)
-        changed = 0
-      }
       gl.bindVertexArray(vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, list_)
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
+      const thin = p.at('airy')
+      if (p.at('coat')) gl.uniform1f(p.at('coat'), 0)
       for (let i = 0; i < runs.length; i += 4) {
         if (thin) gl.uniform1f(thin, +airy[i / 4]!)
-        const first = runs[i]!, count = runs[i + 1]!, from = runs[i + 2]!, many = runs[i + 3]!
+        const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
         gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
         gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
         cost.triangles += (count / 3) * many
         cost.calls++
+      }
+    },
+    /**
+     * The leaves of the trees that were drawn last, coat over coat, after everything else. Twice: the `rim` of a crown, which keeps its depth, for there is only sky behind
+     * it; and all that lies on the crown itself, which has the depth of that one, or every gap between two leaves would be a corner and dark.
+     */
+    coats(p: Pass, rim: boolean, cost: Counted) {
+      if (!leafy.length) return
+      gl.bindVertexArray(vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, list_)
+      gl.uniform1f(p.at('airy'), 1)
+      for (let n = 1; n < COATS; n++) {
+        gl.uniform1f(p.at('coat'), rim ? -n : n)
+        for (const k of leafy) {
+          const [first, count, from, many] = [runs[k * 4]!, runs[k * 4 + 1]!, runs[k * 4 + 2]!, runs[k * 4 + 3]!]
+          gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
+          gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
+          cost.triangles += (count / 3) * many
+          cost.calls++
+        }
       }
     },
     dispose() {
@@ -289,6 +291,7 @@ export function loose(gl: GL, w: World) {
         if (k < 1) put(i, at, q, k)
       })
       for (const i of moved) if (!now.has(i)) all.move(slot[i]!, standing(w.loose[i]!.at, w.loose[i]!.q))
+      if (now.size || moved.size) all.sent()
       moved = now
     },
   }

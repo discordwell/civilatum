@@ -2,24 +2,30 @@
 // of one map.
 import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
+import { above, fromAbove } from './above'
 import { cover } from './cover'
 import { crowd } from './crowd'
-import { MOTES, POLLEN } from './dust'
 import { seesBox, type Planes } from './eye'
+import { FILM } from './film'
 import { FULL, pass, target, type GL } from './gpu'
 import { ground } from './ground'
-import { BOKEH, CORNERS, PRINT, SCATTER } from './ink'
+import { lens } from './lens'
 import { air } from './light'
 import { marks } from './marks'
+import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
+import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
-import type { Pace } from './pace'
 import { SKY, SKY_VERTEX } from './sky'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose, type Counted } from './still'
 import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
+import { tread } from './tread'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
+
+/** A hobby room, a plan and a home computer have no grass. */
+const BARE: readonly Style[] = ['grey', 'card', '1985']
 
 /** All programs of one style. */
 function programs(gl: GL, style: Style) {
@@ -31,10 +37,12 @@ function programs(gl: GL, style: Style) {
     him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
-    // A hobby room, a plan and a home computer have no grass.
-    grass: ['grey', 'card', '1985'].includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
+    grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
+    flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
     sky: pass(gl, SKY_VERTEX, SKY, s),
-    print: pass(gl, FULL, PRINT, s),
+    motes: ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
+    film: pass(gl, FULL, FILM, s),
+    above: fromAbove(gl, s, FINER),
     colours: style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
     tube: style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
   }
@@ -64,46 +72,30 @@ function stream(gl: GL) {
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
       gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
       moving = hero
-      const v = m.data, until = hero * FLOATS
-      for (let k = 0, j = 0; j < until; k++) {
+      for (let k = 0, i = 0; i < hero; k++) {
         const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }
-        const end = Math.min(until, j + BIT * FLOATS)
-        let x0 = Infinity, y0 = Infinity, z0 = Infinity
-        let x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
-        for (; j < end; j += FLOATS) {
-          const x = v[j]!, y = v[j + 1]!, z = v[j + 2]!
-          x0 = Math.min(x0, x)
-          y0 = Math.min(y0, y)
-          z0 = Math.min(z0, z)
-          x1 = Math.max(x1, x)
-          y1 = Math.max(y1, y)
-          z1 = Math.max(z1, z)
+        low[0] = low[1] = low[2] = Infinity
+        high[0] = high[1] = high[2] = -Infinity
+        for (const end = Math.min(hero, i + BIT); i < end; i++) for (let a = 0; a < 3; a++) {
+          const v = m.data[i * FLOATS + a]!
+          if (v < low[a]!) low[a] = v
+          if (v > high[a]!) high[a] = v
         }
-        low[0] = x0
-        low[1] = y0
-        low[2] = z0
-        high[0] = x1
-        high[1] = y1
-        high[2] = z1
       }
     },
-    draw(from: number, to: number, coats = 0) {
+    draw(from: number, to: number) {
       if (to <= from) return
       gl.bindVertexArray(vao)
-      if (coats) gl.drawArraysInstanced(gl.TRIANGLES, from, to - from, coats + 1)
-      else gl.drawArrays(gl.TRIANGLES, from, to - from)
+      gl.drawArrays(gl.TRIANGLES, from, to - from)
     },
     /** All that moves and is in sight. A bit further from the eye than `far` times its size is too small to be missed. */
     seen(see: Planes, eye: V3, far: number, cost: Counted) {
       gl.bindVertexArray(vao)
       for (let k = 0, first = -1; k * BIT < moving; k++) {
         const { low, high } = boxes[k]!
-        const dx = low[0] + high[0] - 2 * eye[0]
-        const dy = low[1] + high[1] - 2 * eye[1]
-        const dz = low[2] + high[2] - 2 * eye[2]
-        const span = (high[0] - low[0]) ** 2 + (high[1] - low[1]) ** 2 + (high[2] - low[2]) ** 2
-        const near = far === Infinity || dx * dx + dy * dy + dz * dz < span * (far + 1) ** 2
-        const on = near && seesBox(see, low, high)
+        const [dx, dy, dz] = [(low[0] + high[0]) / 2 - eye[0], (low[1] + high[1]) / 2 - eye[1], (low[2] + high[2]) / 2 - eye[2]]
+        const size = Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]) / 2
+        const on = dx * dx + dy * dy + dz * dz < (size * (far + 1)) ** 2 && seesBox(see, low, high)
         const end = Math.min(moving, (k + 1) * BIT)
         if (on && first < 0) first = k * BIT
         if (first < 0 || (on && end < moving)) continue
@@ -135,31 +127,35 @@ export function mapped(gl: GL, w: World) {
   }
 }
 
-export function kit(gl: GL, pace: Pace) {
+/** The slot at which a shadow is read as metres. */
+export const METRES = 11
+
+export function kit(gl: GL) {
   const styles = new Map<Style, Programs>()
   const flat = {
     still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
-  const plain = gl.createSampler()
+  // The near shadow is read twice over: as an answer, and as metres.
+  const plain = gl.createSampler()!
   gl.samplerParameteri(plain, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
   gl.samplerParameteri(plain, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+  gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.bindSampler(METRES, plain)
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl),
-    dust: pass(gl, POLLEN, MOTES),
+    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
-    screen: target(gl, 'picture'), corners: target(gl, 'colour'), ao: pass(gl, FULL, CORNERS),
-    soft: target(gl, 'colour'), blur: pass(gl, FULL, BOKEH),
-    scatter: target(gl, 'colour'), scatterLight: pass(gl, FULL, SCATTER),
+    screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
     small: target(gl, 'picture'),
-    // For what is not finished when he is on it.
+    // For 1985, which makes something of the finished picture.
     done: target(gl, 'colour'), few: target(gl, 'colour'),
   }
   return {
-    ...parts, flat, pace, plain,
+    ...parts, flat,
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
       while (!tiles) {
@@ -181,10 +177,10 @@ export function kit(gl: GL, pace: Pace) {
     shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean } | null,
     dispose() {
       this.map?.dispose()
-      gl.deleteSampler(plain)
       gl.deleteTexture(tiles)
+      gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
-      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap((s) => Object.values(s))]) p?.dispose()
+      for (const p of [...Object.values(flat), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()
     },
   }
 }

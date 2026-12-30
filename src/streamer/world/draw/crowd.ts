@@ -28,6 +28,7 @@ export function crowd(gl: GL) {
         if (me !== undefined) a.copies?.(me).forEach(follows)
       }
       more.forEach(follows)
+      for (const k of kinds.values()) if (k.n) k.all.sent(k.n)
     },
     draw(p: Pass, see: Planes, eye: V3, near: number, cost: Counted, bind: (frames: WebGLTexture | null) => void) {
       for (const { all, n } of kinds.values()) if (n) {
