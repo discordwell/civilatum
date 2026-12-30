@@ -89,6 +89,8 @@ function openAir(rate: number): AudioBuffer {
   return air
 }
 
+/** How loud everything that is no music stands beside the band, before anybody has moved a slider (ear.ts). */
+export const LEVELS = { ground: 0.65, knock: 0.7, mouth: 0.85 } as const
 /** How much of the band comes back from its walls. */
 const HALL = 0.18
 const halls = new Map<number, AudioBuffer>()
@@ -162,7 +164,7 @@ export function mixer({ ctx, dest }: Out) {
   const all = bus(1, dest)
   /** What makes room in the band for whatever happens. */
   const duck = bus(1, all)
-  const buses = { ground: bus(0.65, all), knock: bus(0.7, all), mouth: bus(0.85, all), band: bus(1, duck) }
+  const buses = { ground: bus(LEVELS.ground, all), knock: bus(LEVELS.knock, all), mouth: bus(LEVELS.mouth, all), band: bus(1, duck) }
   const room = ctx.createConvolver()
   room.normalize = false
   room.buffer = openAir(ctx.sampleRate)

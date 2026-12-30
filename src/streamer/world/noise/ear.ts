@@ -14,6 +14,7 @@ import { hatsOn } from './hats'
 import { honk } from './horn'
 import { lips } from './lips'
 import { march } from './march'
+import { LEVELS } from './mixer'
 import { heardOf, memory, type Memory } from './moments'
 import { dropAt, hearer, nearTo, shoreAt } from './near'
 import { cook } from './kitchen'
@@ -28,6 +29,7 @@ import { spoken } from './spoken'
 import { NOTES, TURN } from './tune'
 import { tread } from './treads'
 import { squeak } from './words'
+import { wishes } from '../wishes'
 
 // The ear: once a frame it looks at the state of the world and says what that sounds like. It keeps nothing the rules would
 // have to know, so a run sounds the same whoever looks on, and one can stop listening and begin again at any time.
@@ -172,7 +174,8 @@ export function ears() {
       // Silence comes by itself within three seconds; where everything stands still, at once.
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
-      it.mx.buses.band.gain.setTargetAtTime((look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
+      for (const k of ['ground', 'knock', 'mouth'] as const) it.mx.buses[k].gain.setTargetAtTime(LEVELS[k] * wishes.noises, t, 0.05)
+      it.mx.buses.band.gain.setTargetAtTime(wishes.music * (look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
       it.gain.gain.setTargetAtTime(talk ? ROOM.talkRest : 1, t, talk ? 0.12 : 0.5)
       it.dull.frequency.setTargetAtTime(20000 * 0.03 ** clamp(look.dull ?? 0), t, 0.05)
 
