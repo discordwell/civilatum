@@ -30,6 +30,11 @@ interface Stands { draw(s: Sink): void; k: number; at: V3; turn: number; id: str
 /** Pictures: each letter falls so long, one after the other; then he; then the shelf turns its front to us. */
 const FALLS = 15, NEXT = 4, HIS = 58, TELLS = 66
 
+/** The same for what the places say (ride/moments.ts `say`), by the word they use for it. */
+const THINGS: Readonly<Record<string, string>> = {
+  flat: 'flat for two seconds.', tock: 'met a flamingo.', toss: 'thrown by an ox.', twang: 'launched by a ruler.', strike: 'all ten.', burst: 'straight through.', whirl: 'taken by the wind.', zip: 'wound in by a tape measure.', space: 'gone to space.',
+  'race-won': 'beat five ducks.', 'race-lost': 'lost to a duck.',
+}
 /** What was funny about it, in a tired person's words. Nothing, if it was not. */
 export function lineOf(g: Great, s: State): string {
   const m = Math.round(g.metres ?? 0), hats = s.hats.length
@@ -42,7 +47,7 @@ export function lineOf(g: Great, s: State): string {
     case 'cannon': return `${m} m by cannon. ${lost}`
     case 'save': return 'did not fall.'
     case 'hat': return hats > 1 ? `hats: ${hats}. at once.` : 'found a hat.'
-    case 'thing': return g.name === 'flat' ? 'flat for two seconds.' : ''
+    case 'thing': return THINGS[g.name ?? ''] ?? ''
     case 'ride': return ''
   }
 }
