@@ -21,7 +21,7 @@ export function bay(site: Site, x: number, z: number, yaw: number): void {
     }
   }, { solid: true, floor: 'card', seen: 200 })
   site.actor<Bay>({
-    id: 'rally.bay', at: atIn(f, [0, 1, 0]), wakes: 80, seen: 130,
+    id: 'rally.bay', at: atIn(f, [0, 1, 0]), wakes: 80, seen: 90,
     begin: () => ({ out: 0, look: 0, taps: 0 }),
     step(me, s) {
       const d = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z), near = d < 17
@@ -32,8 +32,8 @@ export function bay(site: Site, x: number, z: number, yaw: number): void {
     body: () => [{ shape: 'box', f: within(f, turned([0, 1.6, 0], 0)), half: [2.6, 1, 1.4], floor: 'metal', bounce: 0.2 }],
     draw(me, sink, s, shot) {
       const far = Math.hypot(shot.at[0] - x, shot.at[2] - z), t = s.tick / 60
-      racer(sink, within(f, turned([0, 0.64, 0], 0)), { far: far > 42 ? 1 : 0, fl: 0, fr: 0, bl: 0, br: 0 })
-      if (far > 80) return
+      racer(sink, within(f, turned([0, 0.64, 0], 0)), { far: far > 30 ? 1 : 0, fl: 0, fr: 0, bl: 0, br: 0 })
+      if (far > 55) return
       // On a sticking plaster with four beads for wheels, on his back, his feet to us.
       const out = me.out * me.out * (3 - 2 * me.out), g = within(f, turned([0.35, 0.2, 1.5 + out * 1.7], -Math.PI / 2))
       block(sink, within(g, turned([-0.1, -0.06, 0], 0)), [1.05, 0.035, 0.5], hex(0xf0b98c), 0.02, STUFF.cloth)

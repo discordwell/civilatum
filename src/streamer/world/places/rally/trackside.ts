@@ -47,7 +47,7 @@ const BOARDS: readonly (readonly [s: number, side: number, wide: number, text: s
   [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -10.6, 3, 'more cones', ORANGE, white],
 ]
 const boardOf = (text: string, wide: number, c: RGB, ink: RGB): Prop => ({
-  id: `rally.board.${text}`, seen: 240, plain: 60,
+  id: `rally.board.${text}`, seen: 150, plain: 40,
   draw(s) {
     const f = turned([0, 2.95, 0], 0, 0, 0.09)
     block(s, f, [0.055, 0.92, wide], c, 0.03, STUFF.card)
@@ -61,7 +61,7 @@ const boardOf = (text: string, wide: number, c: RGB, ink: RGB): Prop => ({
 
 /** A pocket calculator: it has counted the laps, until its battery was somebody's lunch. */
 const calculator: Prop = {
-  id: 'rally.calculator', solid: (s) => block(s, turned([0, 1.75, 0], 0, 0, 0.16), [0.2, 1.8, 1.1], white, 0.05), floor: 'metal', seen: 220, plain: 45,
+  id: 'rally.calculator', solid: (s) => block(s, turned([0, 1.75, 0], 0, 0, 0.16), [0.2, 1.8, 1.1], white, 0.05), floor: 'metal', seen: 160, plain: 34,
   draw(s) {
     const f = turned([0, 1.78, 0], 0, 0, 0.16), far = s instanceof Distant
     block(s, f, [0.17, 1.8, 1.1], hex(0x3d4460), 0.1, STUFF.gloss)

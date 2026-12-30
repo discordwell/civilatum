@@ -41,7 +41,7 @@ export function wornFolder(site: Site): void {
     write(s, within(back(-5.7, 5.4, 0.05), turned([0, 0, 0.02], 0)), 'you were 5th', { high: 0.5, colour: INK, wide: 2.6, seed: 9 })
     write(s, within(back(5.7, 4.7, -0.06), turned([0, 0, 0.02], 0)), 'no refunds for cones', { high: 0.42, colour: RED, wide: 2.6, seed: 10 })
     for (const [x, y, turn, l] of [[6.3, 7.4, 0.8, 1.1], [-6.6, 7.9, -0.7, 1], [-4.9, 1.5, 0.3, 0.9]] as const) flat(s, page(x, y, turn), 0, 0, l, 0.2, TAPE, 0.016, STUFF.tape)
-  }, { seen: 130 })
+  }, { seen: 75 })
   site.draw((s) => {
     cone(s, within(f, turned([0.05, HIGH - 0.75, -5.2], 0.4, 0.16)), 1.5)
     cone(s, within(f, turned([-0.1, HIGH - 0.9, 5.3], 1, -0.22)), 1.9)

@@ -14,7 +14,7 @@ const PAPER: readonly RGB[] = [hex(0xff6018), hex(0xfff5d7), hex(0xffc21a), hex(
 
 /** A stripe along the road: how far to the right it is at `s`, half as wide as `half`. */
 function stripe(s: Sink, site: Site, s0: number, s1: number, side: (u: number) => number, half: number, c: RGB, over: number): void {
-  const n = Math.max(1, Math.round((s1 - s0) / 2.2))
+  const n = Math.max(1, Math.round((s1 - s0) / 3))
   const p = (i: number, k: number): V3 => { const u = i / n, [x, , z] = trackAt(s0 + (s1 - s0) * u, side(u) + k * half).at; return [x, site.land(x, z) + over, z] }
   for (let i = 0; i < n; i++) s.quad(p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1), [0, 1, 0], c, STUFF.matt)
 }
@@ -35,7 +35,7 @@ export function wearRoad(site: Site): void {
       stripe(s, site, at, e, () => k * (wideAt(at) / 2 - 0.62), 0.085, LINE, 0.045)
     }
     // Rubber.
-    for (const [b, [s0, s1, way]] of BENDS.entries()) for (let i = 0; i < 11; i++) {
+    for (const [b, [s0, s1, way]] of BENDS.entries()) for (let i = 0; i < 9; i++) {
       const d = (k: number): number => dice(b * 31 + i * 7.7 + k), long = s1 - s0, from = s0 + long * d(0) * 0.42, till = Math.min(s1, from + long * (0.3 + 0.45 * d(1)))
       if (bridged(from) || bridged(till)) continue
       const wide = wideAt((s0 + s1) / 2) / 2 - 1.1, off = (d(2) - 0.5) * 2.4, hits = 0.72 + 0.35 * d(5)
@@ -69,13 +69,13 @@ export function wearRoad(site: Site): void {
       disc(s, [x, y, z], r, SOAP)
     }
     // And paper, wherever the wind has laid it: it goes plop up there all day long.
-    for (let i = 0; i < 210; i++) {
+    for (let i = 0; i < 180; i++) {
       const low = i % 3 === 0, at = low ? UNDER.from + dice(i) * 46 : GAP.to + 26 + dice(i) * 34, w = 6.2, side = (dice(i + 300) * 2 - 1) * (low ? 5 : w)
       const [x, , z] = trackAt(at, side).at, a = dice(i + 600) * 6.28, r = 0.08 + 0.07 * dice(i + 900), y = site.land(x, z) + 0.05
       const p = (u: number, v: number): V3 => [x + (Math.cos(a) * u * 1.5 - Math.sin(a) * v) * r, y + 0.02 * u * v, z + (Math.sin(a) * u * 1.5 + Math.cos(a) * v) * r]
       s.quad(p(-1, -1), p(-1, 1), p(1, 1), p(1, -1), [0, 1, 0], PAPER[i % 6]!, STUFF.matt)
     }
-  }, { seen: 210, flat: true })
+  }, { seen: 125, flat: true })
 }
 /** Read by whoever drives over it. */
 function ground(s: Sink, site: Site, at: number, side: number, text: string, high: number, colour: RGB): void {

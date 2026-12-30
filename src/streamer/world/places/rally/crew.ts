@@ -64,6 +64,8 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   const now = s.tick / 60, does = t < T.off, glad = rise(T.back + 4, T.back + 12, t) * (1 - rise(T.off + 70, T.off + 95, t))
   const his: V3 = [0, does && t > T.hooked ? footAt(t) : 1.96, 0]
   for (const [i, { waits, works, from, till }] of CREW.entries()) {
+    // From afar three of them are six.
+    if (far > 48 && i % 2) continue
     const there = rise(from, from + 14, t) * (1 - rise(till, till + 13, t)), u = t < till ? there : 1 - there
     let [x, y, z] = t < till ? hop(waits, works, u, 0.5) : hop(works, waits, u, 0.7)
     // The one with the old wheel runs off with it and comes back; the one with the new one runs behind it.
@@ -85,7 +87,7 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
     if (i === 4 && far < 60) mop(sink, bill, does && there > 0.9 ? atIn(f, add(his, [0.12 + 0.16 * Math.sin(t * 0.8), 1.36 + 0.05 * Math.cos(t * 1.6), 0.3])) : null)
     if (i === 5 && far < 60) drink(sink, f, g, does && there > 0.9 && t < T.back - 6 ? atIn(f, add(his, [0.42, 0.86, -0.08])) : null)
   }
-  wheels(sink, f, me, s, t)
+  wheels(sink, f, me, s, t, far)
   crane(sink, f, t, does, now)
   // The lolly: STOP across the lane; up with it, GO, and it swings back.
   const go = t >= T.go && t < T.off + 60, up = rise(T.go + 2, T.go + 9, t) * (1 - rise(T.off + 60, T.off + 90, t))
@@ -115,7 +117,7 @@ function wheelAt(t: number, fresh: boolean): V3 {
   const u = clamp((t - T.out) / (T.gone - T.out))
   return [mix(0, USED[0], u ** 1.3), 1 + Math.sin(Math.min(1, u * 1.3) * Math.PI) * 0.15, mix(0, USED[2], u)]
 }
-function wheels(sink: Sink, f: Frame, me: Pit, s: State, t: number): void {
+function wheels(sink: Sink, f: Frame, me: Pit, s: State, t: number, far: number): void {
   const r = s.ride
   if (r.kind !== 'wheel') return
   const put = (p: V3, yaw: number, turn: number, lean = 0) => drawWheel(sink, s, within(within(f, turned(p, yaw, lean)), spin(turn)), 1)
@@ -126,9 +128,9 @@ function wheels(sink: Sink, f: Frame, me: Pit, s: State, t: number): void {
     if (t >= T.out && t < T.sits) { const u = rise(T.comes, T.there, t); put(wheelAt(t, true), mix(-1.35, 0, rise(0.45, 1, u)), (1 - u) * -5.2) }
   }
   // The next one stands ready again as soon as he has gone.
-  if (t >= T.off + 70) put([FRESH[0], 1, FRESH[1]], -1.35, 5.2)
+  if (t >= T.off + 70 && far < 60) put([FRESH[0], 1, FRESH[1]], -1.35, 5.2)
   // The used one falls over and lies there, until somebody takes it away.
-  if ((t >= T.gone && t < T.off + 60 * 30) || (me.n && t < T.gone && t < T.off)) {
+  if (far < 60 && (t >= T.gone && t < T.off + 60 * 30) || (me.n && t < T.gone && t < T.off)) {
     const u = clamp((t - T.gone) / 22), lies = t < T.gone ? 1 : u * u * (3 - 2 * u)
     put([USED[0], mix(1, 0.49, lies), USED[2]], 0.75, 8, 1.571 * lies)
   }

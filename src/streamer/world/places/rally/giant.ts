@@ -195,8 +195,8 @@ function mould(s: Sink, from: number, to: number, around: number) {
 }
 
 export function mouthpiece(s: Sink, end: number, lit: boolean) {
-  const far = s instanceof Distant, n = far ? 44 : 80
-  giantFoot(s, far ? 48 : 80)
+  const far = s instanceof Distant, n = far ? 30 : 56
+  giantFoot(s, far ? 32 : 56)
   giantOutside(s, end, n, lit)
   giantInside(s, end, n)
   if (!far) mould(s, 0, end, n)
@@ -206,7 +206,7 @@ export function mouthpiece(s: Sink, end: number, lit: boolean) {
 
 /** The flexible half in its resting shape. The sole overlap is a hand's width under the rigid mouth. */
 export function sleeve(s: Sink, from: number, far: boolean, lit: boolean) {
-  const around = far ? 22 : 80, step = far ? 1.6 : 0.8
+  const around = far ? 22 : 56, step = far ? 1.8 : 1.05
   const cuts = [from - 0.12, 27, 33, LONG]
   for (let d = from; d < LONG - 0.01; d += step) cuts.push(d)
   for (let edge = 24; edge < LONG; edge += 6) cuts.push(edge, edge + 1.4)

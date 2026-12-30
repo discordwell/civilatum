@@ -19,7 +19,7 @@ export function marshals(site: Site): void {
   for (const [i, [s0, side, coat]] of POSTS.entries()) {
     const yaw = trackAt(s0).yaw + (side > 0 ? 1 : -1) * Math.PI / 2, o = at[i]!
     const one: Actor<Marshal> = {
-      id: `rally.marshal.${i}`, at: o, wakes: 90, seen: 110,
+      id: `rally.marshal.${i}`, at: o, wakes: 75, seen: 64,
       begin: () => ({ wave: 0, bad: 0, hop: 0 }),
       step(me, s) {
         const near = Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]), fell = lastSaid(s, 'fall')
@@ -33,7 +33,7 @@ export function marshals(site: Site): void {
         const far = Math.hypot(shot.at[0] - o[0], shot.at[2] - o[2]), t = s.tick / 60 + i * 1.3, up = Math.abs(Math.sin(t * 7)) * 0.32 * clamp(me.hop)
         const f = turned([o[0], o[1] + up, o[2]], yaw, 0.09 * Math.sin(t * 6) * me.wave)
         peg(sink, f, { colour: hex(coat), hat: i % 3 ? 'none' : 'beanie', live: lives(s, me, i + 40) })
-        if (far < 90) flag(sink, f, me.wave, t, me.bad ? hex(0xffd21a) : null)
+        if (far < 70) flag(sink, f, me.wave, t, me.bad ? hex(0xffd21a) : null)
       },
     }
     site.actor(one)

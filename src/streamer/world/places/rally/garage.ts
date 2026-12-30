@@ -5,7 +5,7 @@ import { bit, type Lying } from '../../isle/bits'
 import { INK, write } from '../../signs'
 import { smalls } from '../../things/small'
 import { screw } from '../../things/wear'
-import { STUFF, type Site } from '../../types'
+import { STUFF, type Prop, type Site } from '../../types'
 import { JIB, NOTE } from './crew'
 
 // What stands round the box: a shoe box for a garage, a ruler for a crane, two heaps of wheels that nobody but the crew can tell apart, and what is painted on the ground.
@@ -13,6 +13,23 @@ import { JIB, NOTE } from './crew'
 const CARD: RGB = [0.8, 0.58, 0.36], RULER: RGB = [0.95, 0.76, 0.36], YELLOW: RGB = [0.98, 0.78, 0.14], PENCIL: RGB = [0.16, 0.46, 0.78]
 /** The shoe box: its middle on the ground, ahead and to the right; half its width, its height, half its depth. Its open side looks at the lane. */
 const SHOES = { x: 13.4, z: 11, wide: 4.3, high: 4.4, deep: 2.5 } as const
+
+/** A wheel nobody has rolled on yet. It has the same piece missing. */
+const spare: Prop = {
+  id: 'rally.spare', seen: 150, plain: 33,
+  draw: (s) => cheese(s, spin(1.1)),
+  far(s) {
+    const n = 14, p = (i: number, r: number, z: number): V3 => { const a = 0.55 + (i / n) * 5.2; return [Math.cos(a) * r, Math.sin(a) * r, z] }
+    for (let i = 0; i < n; i++) {
+      const m = 0.55 + ((i + 0.5) / n) * 5.2, out: V3 = [Math.cos(m), Math.sin(m), 0]
+      for (const z of [-0.48, 0.48]) {
+        s.quad(p(i, 0.9, z), p(i + 1, 0.9, z), [0, 0, z], [0, 0, z], [0, 0, Math.sign(z)], [1, 0.72, 0.12], STUFF.matt)
+        s.quad(p(i, 1, z), p(i + 1, 1, z), p(i + 1, 0.9, z), p(i, 0.9, z), [0, 0, Math.sign(z)], [0.82, 0.1, 0.1], STUFF.gloss)
+      }
+      s.quad(p(i, 1, -0.48), p(i + 1, 1, -0.48), p(i + 1, 1, 0.48), p(i, 1, 0.48), out, [1, 0.72, 0.12], STUFF.matt)
+    }
+  },
+}
 
 export function garage(site: Site, f: Frame): void {
   const on = (x: number, z: number, up = 0): V3 => { const [a, , b] = atIn(f, [x, 0, z]); return [a, site.land(a, b) + up, b] }
@@ -37,9 +54,14 @@ export function garage(site: Site, f: Frame): void {
     // A shelf at the back with what one needs: tins, a roll, a box.
     wall([-deep + 0.75, 2.1, 0], [0.7, 0.07, wide - 0.2], [0.87, 0.6, 0.32])
     for (const [i, k] of [-3.2, -2.2, 1.6, 2.7].entries()) lathe(s, within(g, turned([-deep + 0.8, 2.18, k], 0)), [[0, 0.42], [0.9 + i * 0.07, 0.42], [0.95 + i * 0.07, 0.36]], [hex(0x2374de), hex(0xef273a), hex(0x1dc471), hex(0xffbd17)][i]!, 14, STUFF.metal, 'top')
-    // The wheels: these are new.
-    for (const [k, lean, y] of [[-1.5, 0.2, 1.0], [-0.55, 0.24, 1.0], [0.4, 0.28, 1.0], [-1, 0.22, 2.75]] as const) if (y < 2) cheese(s, within(within(g, turned([-0.3, 0.2 + y, k], -Math.PI / 2 + 0.25, lean)), spin(k * 3)))
   }, { solid: true, floor: 'card', seen: 300 })
+  {
+    const { x, z } = SHOES, foot = on(x, z)[1] - f.o[1] - 0.25, g = within(f, turned([x, foot, z], Math.PI / 2 + 0.55))
+    for (const [k, lean] of [[-1.5, 0.2], [-0.55, 0.24], [0.4, 0.28]] as const) {
+      const w = within(g, turned([-0.3, 1.2, k], -Math.PI / 2 + 0.25, lean))
+      site.put(spare, w.o[0], w.o[2], { y: w.o[1], abs: true, yaw: Math.atan2(-w.x[2], w.x[0]) })
+    }
+  }
   const label = (x: number, z: number, yaw: number, text: string, c: RGB): void => {
     const [a, y, b] = on(x, z)
     const g = within({ ...f, o: [a, y, b] }, turned([0, 0, 0], yaw))
