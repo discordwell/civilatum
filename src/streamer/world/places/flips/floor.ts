@@ -2,7 +2,7 @@ import { add, atIn, dice, hex, mix3, mul, rod, turned, type Frame, type RGB, typ
 import { mix } from '../../land/noise'
 import { write } from '../../signs'
 import { STUFF, type Site } from '../../types'
-import { asphalt, night, soot } from './asphalt'
+import { asphalt, night, plum, soot } from './asphalt'
 import { stripe } from './marks'
 import { CANNON, CANVAS, DOWN, edge, F, LIP, LOOP, PINS, PIPE, RAMP } from './plan'
 import { C } from './shapes'
