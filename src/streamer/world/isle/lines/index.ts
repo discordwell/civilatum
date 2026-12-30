@@ -1,15 +1,18 @@
+import { turned } from '../../../deadwatch/ending/mesh'
 import type { Actor, Eye, Place, Site, Sounds, State, V3, World } from '../../types'
 import { drawLine } from './draw'
-import { begun, lineOf, playing, stepLine } from './rules'
+import { begun, known, lineOf, playing, stepLine } from './rules'
 import type { LineDef, LineMe } from './types'
 
 // `line(site, { id, voice, pieces, at, reach })`, called in a place's `build`: how to is in world/README.md.
 
 export { onTop, rind } from './draw'
-export { lineOf, playing } from './rules'
+export { lineOf, onALine, playing } from './rules'
 export { pack, seenAt, unpack } from './track'
 export type { LineDef, LineMe, Piece, Room } from './types'
 
+/** Half as wide as this is a roll for whoever runs into it. */
+const WIDE = 1.1
 const all = new WeakMap<World, LineDef[]>()
 const defs = new Map<string, LineDef>()
 /** Every line of this map, in the order in which the places set them down. */
@@ -21,11 +24,14 @@ export function linesOf(w: World): readonly LineDef[] {
 
 export function line(site: Site, def: LineDef): void {
   defs.set(def.id, def)
+  known(def.id)
   const actor: Actor<LineMe> = {
     id: `line.${def.id}`, at: def.at, wakes: def.reach + 90, seen: def.reach + 170,
-    begin: begun,
+    begin: () => begun(def),
     step: (me, s, w) => stepLine(def, me, s, w),
     draw: (me, sink, s, shot, w) => drawLine(def, me, sink, s, w, shot),
+    // Whoever steers into what is still rolled up does not get past it either.
+    body: ({ roll }) => (roll ? [{ shape: 'box', f: turned(roll.at, roll.yaw), half: [roll.r, roll.r, WIDE], floor: 'cloth', gives: true }] : []),
     ...(def.shines && { shines: (me: LineMe) => (me.done ? def.shines!() : []) }),
     where: () => def.at,
   }

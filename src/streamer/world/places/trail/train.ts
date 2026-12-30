@@ -162,7 +162,7 @@ const actor: Actor<TrainMe> = {
     if (me.on < 0 && r.air && !s.fall && me.along && springs(s)) {
       // The last hoop of a roof is a spring: whoever rolls off its end the right way is thrown over to the next.
       if (was >= 0 && r.vy < 2.4 && -speedOf(s, me.f[was + 1]!.x) > HELPS.from && Math.abs(asideFrom(s, me.f[was + 1]!)) < 1.7) {
-        r.vy = 5.8
+        r.vy = Math.max(5.8, throws(s, me))
         say(s, 'boing', 1, r.at, 0.4)
       }
       reaches(s, me)
@@ -244,6 +244,13 @@ function reaches(s: State, me: TrainMe): void {
   const need = ahead / Math.max(0.12, left)
   if (need > fast && need < HELPS.most) push(s, f.x, -(need - fast))
   push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.8, 0.8))
+}
+/** So hard it has to throw him, m/s, that he gets there however slowly he rolled off: some do, and had come down between the two. */
+function throws(s: State, me: TrainMe): number {
+  const r = s.ride, f = me.f[nextRoof(s) + 1]
+  if (!f) return 0
+  const ahead = (r.at[0] - f.o[0]) * f.x[0] + (r.at[2] - f.o[2]) * f.x[2] - (WAGON.long - HELPS.on), t = Math.max(0.1, ahead) / clamp(-1.6 * speedOf(s, f.x), 6.2, 8)
+  return Math.min(10, (G * t) / 2 - (r.at[1] - f.o[1] - roofOf(0)) / t)
 }
 /** In the air over a wagon that drives round a bend: it stays under him. */
 function returns(s: State, f: Frame, v: number): void {

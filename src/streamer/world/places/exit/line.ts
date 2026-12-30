@@ -1,4 +1,4 @@
-import { add, along, atIn, box, hex, len, mix3, sub, tube, turned, unit, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, box, dot, hex, len, mix3, sub, tube, turned, unit, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, ink, lathe, line as rod, metal, oak, puff, sides, violet, wheat, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type Room } from '../../isle/lines'
 import { groove, push } from '../../isle/lines/soft'
@@ -13,7 +13,7 @@ import { BILLBOARD, beside, canopyFrame } from './desert'
 import type { FamilyMe } from './family'
 import { by, HIGH } from './ground'
 import type { Track } from './loop'
-import { leads, overRoof, rest, ROLL, roll, ROOF_PIECE } from './roof'
+import { GRAVEL, overRoof, ROLL, waits } from './roof'
 import { hang, pole, poleSolid, wire } from './wires'
 import { tell } from './speak'
 import { breathAt } from './storm'
@@ -232,11 +232,11 @@ function lineOn(from: number, to: number): V3[] {
   for (let d = from; d <= to; d += 1) out.push(add(onRail(l, d).at, [0, 0.03, 0]))
   return out
 }
-const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.56, both: true, speed: 0.3 }
+const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.62, both: true, speed: 0.3 }
 const lineOf3 = () => railLine(RAILING)
 
-/** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much of it there is beyond the pole. */
-const BLOWS = { out: 2.6, in: 1.35, far: 1 }
+/** How hard the breath of the storm leans on whoever is on the wire: out, and in; how much of it there is beyond the pole; and so much of it is left each time he has fallen, for whoever needs a few tries. */
+const BLOWS = { out: 3.1, in: 1.7, far: 1, eases: 0.75 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
@@ -254,13 +254,12 @@ export function theLine(site: Site): void {
   const chair = atIn(top, [1.35, 0, -1.2])
   site.put({ ...things.armchair, id: 'chair on the roof', solid: undefined }, chair[0], chair[2], { y: chair[1], abs: true, yaw: Math.atan2(chair[2] + 148, -260 - chair[0]) })
   site.actor(trampoline)
-  site.actor(roll)
   site.rail(RAILING)
   // W alone goes along the plank.
   site.way({ id: 'exit.ridge', pull: 2, points: [INTO, atIn(ridge, [0, 0, 0]), atIn(top, [-0.4, 0, -1.2]), atIn(top, [-0.2, 0, 1])] })
   site.air({ id: 'exit.ridge', at: ridge.o, half: [9, 5, 9], blow: (t) => {
     const { flow } = breathAt(t)
-    const k = flow > 0 ? 5 * flow : 2.5 * flow
+    const k = flow > 0 ? 8 * flow : 4 * flow
     return [AWAY[0] * k, 0, AWAY[2] * k]
   } })
   sign(site, 'NO GROWN-UPS', 'card', ...xz(atIn(deck, [-0.7, 0, -3.1])), { yaw: 0, y: TREE.top + 1.55, abs: true, high: 0.2, wide: 1.5, post: 0 })
@@ -270,9 +269,9 @@ export function theLine(site: Site): void {
     pieces: [
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02),
         on: () => atIn(canopy, [0, 7, -2]) },
-      { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: overRoof, roll: rest, on: (s) => mattress(s) ?? atIn(canopy, [ROLL.x, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
-      { who: 'family', of: (i) => i < 4 || i === 5, wide: 0.3, rind: (s) => soft(s), on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s, 25) ? EYES.tree(s) : null) },
-      { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.tree },
+      { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: (s, _w, out) => overRoof(s, out), leads: GRAVEL, comes: waits, rest: ROLL.rest, on: (s) => mattress(s) ?? atIn(canopy, [ROLL.x, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
+      { who: 'family', of: (i) => i < 4 || i === 5, carries: (s) => { const f = them(s); return f ? frameOf(f) : null }, wide: 0.3, rind: (s, _w, out) => soft(s, out), leads: SOFTLY, comes: atTree, on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s, 25) ? EYES.tree(s) : null) },
+      { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), leads: SOFTLY, on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.tree },
       { rail: { id: RAIL, to: HALF }, wide: 0.12, rind: WIRE_RIND(0.4, HALF - 0.6), eye: EYES.wire },
       { rail: { id: RAIL, from: HALF }, wide: 0.12, rind: WIRE_RIND(HALF + 0.6, HALF + 13), eye: EYES.wire },
       { rooms: [room(at(ridge, [0, 0.6, -0.4]), [RIDGE.wide + 0.4, 0.9, (RIDGE.to - RIDGE.from) / 2])], wide: 0.24, rind: () => onTop(ridge, [[0, -4.2], [0, 0], [0, 4.2]], 0.01), on: () => atIn(top, [-0.4, 0, 0]), eye: EYES.ridge },
@@ -281,21 +280,22 @@ export function theLine(site: Site): void {
     step(s, _w, me) {
       const r = s.ride
       const stands = !r.air && !s.fall && !s.rail
-      if (me.on === ROOF_PIECE && !me.away) leads(s)
       // Beside the plank there is only the roof, and it is steep: he has come off, and it lets him go down it instead of holding him under the deck.
       if (me.on >= RIDGE_PIECE && stands && me.away > 20) push(s, houseFrame.x, SLOPE * DT)
       // Somebody has carried a chair along the plank, and has worn a groove into it.
-      if (me.on === RIDGE_PIECE && stands && !me.away && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 1.1)
+      if (me.on === RIDGE_PIECE && stands && !me.away && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 0.8)
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return
       const { flow } = breathAt(s.tick * DT)
       // To his right is where the storm lies on the way to the house, to his left on the way back.
-      const far = s.rail.along > HALF ? BLOWS.far : 1
+      const far = (s.rail.along > HALF ? BLOWS.far : 1) * BLOWS.eases ** Math.min(4, me.downs)
       r.leanV -= (flow > 0 ? BLOWS.out : BLOWS.in) * far * flow * DT * (s.rail.back ? -1 : 1)
     },
     draw: (sink, s) => breath(sink, s),
     won,
     after: (s, _st, t) => LIGHT.lit(s, t),
     shines: () => LIGHT.shine,
+    // On the post to the left of whoever looks at him then.
+    time: at(top, [-2.05, 1.75, 2.2], 0.5),
   })
 }
 const xz = (p: V3): [number, number] => [p[0], p[2]]
@@ -304,10 +304,18 @@ const mattress = (s: State): V3 | null => {
   const f = them(s)
   return f && f.v < 0.6 ? atIn(frameOf(f), [MATTRESS.x, MATTRESS.top, MATTRESS.z]) : null
 }
-const soft = (s: State): V3[] | null => {
+/** Along the mattress; and where they stand beside the tree house, over its side onto the deck. */
+function soft(s: State, out: number): V3[] | null {
   const f = them(s)
-  return f ? onTop(frameOf(f), [[MATTRESS.x - 1.7, -0.5], [MATTRESS.x - 0.4, -0.15], [MATTRESS.x + 1.5, -0.3]], MATTRESS.top + 0.02) : null
+  if (!f) return null
+  const c = frameOf(f), y = MATTRESS.top + 0.02, lies = onTop(c, [[MATTRESS.x - 1.7, -0.5], [MATTRESS.x - 0.4, -0.15], [MATTRESS.x + 0.9, -0.1]], y)
+  if (out < 0.02) return lies
+  const over = atIn(deck, [2, 0.04, -0.5]), edge = atIn(c, [MATTRESS.x + 0.9, y, MATTRESS.z + 1.4 * Math.sign(dot(sub(over, c.o), c.z))])
+  return out < 0.5 ? [...lies, mix3(lies.at(-1)!, edge, out * 2)] : [...lies, edge, mix3(edge, over, out * 2 - 1)]
 }
+/** Nobody is in a hurry on a mattress, or on a deck in a tree. */
+const SOFTLY = 4.2
+const atTree = (s: State): boolean => near(s, 1.6) && Math.abs(them(s)!.v) < 0.5
 /** They are at the tree house, or nearly: round the bend before it the eye behind him would go through the leaves. */
 const near = (s: State, by = 6): boolean => {
   const f = them(s)

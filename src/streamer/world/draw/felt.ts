@@ -252,7 +252,7 @@ void main(){
   if(K!=Glass&&K!=Nose) lamp=beamed(lamplight(lin(c),P,n),lin(c),P,n);
   lit+=dis(min(lamp*film.x,1.));
   // Like a soap bubble: his edge is there, and through the middle of him one sees where he was.
-  float film_=pow(1.-e,1.4);
+  float film_=pow(1.-e,1.4)*(pale>0.&&K==Tape?.3:1.); // but the strap of his helmet is nothing but edge
   if(pale>0.) lit=mix(painted(vec3(.93,.9,1.),n,1.)*ao,vec3(1.,.98,.93),.25+.65*film_);
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);

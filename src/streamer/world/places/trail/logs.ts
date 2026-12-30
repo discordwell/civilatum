@@ -1,9 +1,9 @@
-import { along, box, hex, mix3, tube, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { honey, lathe, line as rod, sides } from '../../../roll/props/kit'
+import { box, hex, mix3, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { raftOf, riverLog } from '../../cast/figures/log'
 import { playing, lineOf } from '../../isle/lines'
 import { groove } from '../../isle/lines/soft'
 import { say } from '../../ride'
-import { STUFF, type Actor, type Body } from '../../types'
+import type { Actor, Body } from '../../types'
 import { at, part, put } from './bake'
 import { canvas } from './town'
 
@@ -46,7 +46,8 @@ export const river: Actor<RiverMe> = {
       if (mine && i < 3 && playing(lineOf(s, 'trail'))) groove(s, f.z, dx * f.z[0] + dz * f.z[2], 1.2)
       if (mine && me.load[i]! < 0.15) say(s, 'splash', 1, [r.at[0], 0.3, r.at[2]], 0.25)
       me.load[i]! += ((mine ? 1 : 0) - me.load[i]!) * 0.12
-      if (i < 3) me.turn[i]! += (mine ? 0.6 * Math.sin(me.t * 0.05) : 0.25 * Math.sin(me.t * 0.012 + i)) * DT
+      // It is flat on top: it only rocks.
+      if (i < 3) me.turn[i]! += ((mine ? 0.07 * Math.sin(me.t * 0.05) : 0.035 * Math.sin(me.t * 0.012 + i)) - me.turn[i]!) * 0.05
     }
   },
   body(me) {
@@ -59,30 +60,17 @@ export const river: Actor<RiverMe> = {
   draw(me, s) {
     LOGS.forEach(({ long }, i) => {
       const { f } = logAt(me, i)
-      put(s, part(`river log ${i}`, (k) => log(k, long)), at(at(f, [0, -1.08, 0]), [0, 0, 0], 0, me.turn[i]!))
+      riverLog(s, at(f, [0, 0.05, 0], 0, me.turn[i]!), long)
     })
-    put(s, part('raft', raft), raftAt(me))
+    const f = at(raftAt(me), [0, RAFT.half[1], 0])
+    raftOf(s, f)
+    put(s, part('raft straw', straw), f)
   },
 }
-const bark = hex(0x8a4f33), cut = hex(0xf0c07c)
-/** Along x, round, with rings at both ends and the stubs of two branches. */
-function log(s: Sink, long: number): void {
-  const n = 9
-  tube(s, along(Array.from({ length: n }, (_, i): V3 => [-long + (2 * long * i) / (n - 1), 0.03 * Math.sin(i * 2.4), 0]), (u) => 1.13 + 0.03 * Math.sin(u * 17), [0, 0, 1]), { c: bark, segs: 11, stuff: STUFF.matt, caps: false })
-  for (const x of sides) for (const [r, c, d] of [[1.13, cut, 0], [0.8, mix3(cut, bark, 0.35), 0.006], [0.68, cut, 0.012], [0.22, mix3(cut, bark, 0.4), 0.018]] as const) lathe(s, at(WORLD, [x * long, 0, 0], 0, 0, x * -Math.PI / 2), [[d, r], [d + 0.004, r]], c, 12, 0, 'top')
-  rod(s, WORLD, [long * 0.4, 0.2, 0.95], [long * 0.46, 0.3, 1.45], 0.13, bark, 6)
-  rod(s, WORLD, [-long * 0.5, 0.1, -0.95], [-long * 0.54, 0.12, -1.4], 0.1, bark, 6)
-  // Where it has lost its bark it is pale.
-  for (const [x, a] of [[-1.4, 0.4], [1.9, 2.6], [0.2, 4.4]] as const) box(s, at(at(WORLD, [x, 0, 0], 0, a), [0, 1.145, 0]), [0.7, 0.012, 0.18], cut, 0)
-}
-function raft(s: Sink): void {
-  const { half } = RAFT, n = 6
-  for (let i = 0; i < n; i++) {
-    const z = -half[2] + ((i + 0.5) * 2 * half[2]) / n, long = half[0] + 0.18 * Math.sin(i * 7)
-    tube(s, along([[-long, -0.12, z], [0, -0.1 + 0.02 * Math.sin(i * 3), z], [long, -0.12, z]], () => 0.42, [0, 0, 1]), { c: i % 2 ? bark : mix3(bark, honey, 0.25), segs: 9, caps: true })
-    for (const x of sides) lathe(s, at(WORLD, [x * long, -0.12, z], 0, 0, x * -Math.PI / 2), [[0.01, 0.36], [0.014, 0.36]], cut, 10, 0, 'top')
+/** Straw, for soft landings. */
+function straw(s: Sink): void {
+  for (let i = 0; i < 90; i++) {
+    const far = Math.sqrt((i + 1) / 90)
+    box(s, at(WORLD, [2.4 * Math.sin(i * 2.4) * far, 0.03 + 0.03 * (i % 4), 2 * Math.cos(i * 2.4) * far], i * 1.3, 0.12 * Math.sin(i), 0.1 * Math.cos(i * 1.7)), [0.5, 0.014, 0.035], mix3(hex(0xf0b63e), canvas, ((i * 7) % 10) / 22), 0)
   }
-  // Straw, for soft landings.
-  for (let i = 0; i < 46; i++) box(s, at(WORLD, [2.3 * Math.sin(i * 2.4) * Math.sqrt((i + 1) / 46), 0.29 + 0.03 * (i % 3), 1.9 * Math.cos(i * 2.4) * Math.sqrt((i + 1) / 46)], i * 1.3, 0.1 * Math.sin(i)), [0.62, 0.03, 0.12], mix3(hex(0xf0b63e), canvas, (i * 7) % 10 / 22), 0)
-  for (const x of [-2.9, 2.9]) box(s, at(WORLD, [x, 0.27, 0], 0.03 * x), [0.16, 0.06, half[2] - 0.1], honey, STUFF.wood)
 }

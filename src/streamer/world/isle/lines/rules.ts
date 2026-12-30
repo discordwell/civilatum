@@ -2,6 +2,7 @@ import { heightAt } from '../../solid'
 import { say } from '../../ride/moments'
 import { clamp, wrap } from '../../ride/tuning'
 import type { Body, Frame, State, V3, World } from '../../types'
+import { carpet, rollAt } from './carpet'
 import { EVERY, note, pack, WIDTH } from './track'
 import type { LineDef, LineMe, Piece } from './types'
 
@@ -24,12 +25,20 @@ const T = {
   stands: 220, bows: 130,
   /** Hands off for so long he looks where it goes on, and turns there. */
   idle: 24, turns: 0.045,
+  /** So many ticks a strip takes to roll out to what has come, and to roll up again. */
+  out: 40, in: 20,
 }
 
 export const lineOf = (s: State, id: string): LineMe | undefined => s.cast[`line.${id}`] as LineMe | undefined
-export const begun = (): LineMe => ({ on: -1, got: 0, came: 0, off: 0, won: 0, since: 0, downs: 0, tries: 0, idle: 0, away: 0, sat: 0, first: 0, now: [], best: '', most: 0, took: 0, done: 0 })
+export const begun = (def: LineDef): LineMe => ({ on: -1, got: 0, came: 0, off: 0, won: 0, since: 0, downs: 0, tries: 0, idle: 0, away: 0, sat: 0, first: 0, out: def.pieces.map((q) => (q.comes ? 0 : 1)), roll: null, now: [], best: '',
+  most: 0, last: 0, took: 0, done: 0 })
 /** It plays now: he is on it, or in the air between two pieces. */
 export const playing = (me: LineMe | undefined): boolean => !!me && me.got > 0 && !me.off && !me.won
+
+/** Every line there is; and whether one of them plays: then nobody else has anything to do with him, no arrow, no window, no ball of paper. */
+const ids = new Set<string>()
+export const known = (id: string): void => void ids.add(id)
+export const onALine = (s: State): boolean => [...ids].some((id) => playing(lineOf(s, id)))
 
 const into = (f: Frame, p: V3): V3 => {
   const [x, y, z] = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]
@@ -95,6 +104,8 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
   const was = me.on
   if (typeof now === 'number') me.on = now
   else if (now === 'ground') me.on = -1
+  def.pieces.forEach((q, i) => { if (q.comes) me.out[i] = clamp(me.out[i]! + (q.comes(s) ? 1 / T.out : -1 / T.in)) })
+  me.roll = null
   if (me.won) {
     const u = t - me.won, r = s.ride
     def.won?.(s, w, u)
@@ -133,13 +144,14 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     say(s, 'line', 3, s.ride.at, 0, `${def.id}:off`)
   }
   if (me.since && (t - me.since) % EVERY === 0) {
-    const f = s.fall
-    note(me.now, f ? [f.thing.at[0], f.thing.at[1] - 0.5, f.thing.at[2]] : s.ride.at, s.ride.kind === 'wheel' ? s.ride.lean : 0, !!f)
+    const f = s.fall, at: V3 = f ? [f.thing.at[0], f.thing.at[1] - 0.5, f.thing.at[2]] : s.ride.at, on = me.off ? null : def.pieces[me.on]?.carries?.(s)
+    note(me.now, on ? into(on, at) : at, s.ride.kind === 'wheel' ? s.ride.lean : 0, !!f, on ? me.on + 1 : 0)
   }
   me.most = Math.max(me.most, me.got)
   if (me.off) def.back?.(s)
   if (playing(me)) {
     if (now === last && !s.fall) return wins(me, s, def)
+    leads(me, s, w, def)
     def.step?.(s, w, me)
     looks(me, s, w, def, was)
   }
@@ -164,6 +176,7 @@ function comes(me: LineMe, s: State, def: LineDef, i: number): void {
 function wins(me: LineMe, s: State, def: LineDef): void {
   const took = s.tick - me.since
   me.won = s.tick
+  me.last = took
   me.got = me.most = def.pieces.length
   me.done ||= s.tick
   if (!me.took || took < me.took) {
@@ -171,6 +184,17 @@ function wins(me: LineMe, s: State, def: LineDef): void {
     if (me.now.length >= WIDTH * 2) me.best = pack(me.now)
   }
   say(s, 'line', 5, s.ride.at, 1, `${def.id}:won`)
+}
+
+/** Along the strip of the piece he is on; and where that waits for somebody he does not get past its roll. */
+function leads(me: LineMe, s: State, w: World, def: LineDef): void {
+  const q = def.pieces[me.on], out = me.out[me.on]!
+  // It lies there for whoever comes over the last gap in his way, too.
+  const p = q && (q.leads || q.comes) ? q.rind?.(s, w, out) : null
+  if (!p || p.length < 2) return
+  const waits = out < 0.5 && me.got === me.on + 1
+  if (waits) me.roll = rollAt(p, (q!.rest ?? 0) * (1 - out))
+  if (q!.leads && !me.away) carpet(s, p, q!.leads, waits)
 }
 
 /** Standing with his hands off he turns to where it goes on, slowly, as one turns one's head. */
