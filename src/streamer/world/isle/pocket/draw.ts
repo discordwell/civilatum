@@ -1,11 +1,19 @@
 import { add, mul, type Frame } from '../../../deadwatch/ending/mesh'
 import { toFrame } from '../../ride/turns'
-import type { Shot, Sink, State, Strewn, Wheel } from '../../types'
+import type { GiftKind, Shot, Sink, State, Strewn, Wheel } from '../../types'
 import { KINDS } from './all'
 import { drawBangs } from './bangs'
 import { drawFlock } from './flock'
 import { axle, bottom, gapIn, type Kind } from './kind'
 import { drawInk } from './pen'
+
+/** One by itself, as it lies there, for a picture. */
+export function alone(sink: Sink, kind: GiftKind): void {
+  const k = KINDS[kind], f = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] } as Frame
+  const m = { t: 0, s: { tick: 0 } as State, g: { kind, home: '', n: 0, tick: -1e6 }, stuck: null, glad: 0 }
+  if (k.lies && kind !== 'firework') k.lies(sink, f, m)
+  else k.draw(sink, f, m)
+}
 
 /** What sticks in the gap now. */
 export const stuck = (s: State): Kind | null => (s.gifts?.in ? KINDS[s.gifts.in.kind] : null)

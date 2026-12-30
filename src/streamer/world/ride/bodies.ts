@@ -19,7 +19,8 @@ export function bodiesNear(w: World, s: State): readonly Near[] {
   for (const actor of w.actors) {
     const me = s.cast[actor.id]
     if (me === undefined || !actor.body || Math.hypot(actor.at[0] - x, actor.at[2] - z) > (actor.wakes ?? 120)) continue
-    actor.body(me).forEach((body, i) => out.push({ actor, i, body }))
+    const stands = actor.traffic && (s.halt ?? 0) > s.tick
+    actor.body(me).forEach((body, i) => out.push({ actor, i, body: stands ? { ...body, v: undefined, turn: undefined } : body }))
   }
   return out
 }

@@ -6,6 +6,7 @@ import { underLook } from '../../places/under'
 import { pennant } from '../../../roll/toys'
 import { add, mul, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
+import { sunkLook } from '../../hats/works'
 import { cheer } from '../../isle/finds'
 import type { Eye, Game, Shot, State, V3 } from '../../types'
 import * as last from './endview'
@@ -48,7 +49,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },
   look(r, s) {
-    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
+    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? sunkLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
     return r.paint.shown ? { ...light, finish: { ...r.paint.shown } } : light
   },
   draw(r, sink, s, w, shot) {

@@ -1,13 +1,12 @@
 import { hex, type Frame } from '../../../deadwatch/ending/mesh'
 import { at, block, lathe } from '../../../roll/props/kit'
 import { clamp } from '../../ride/tuning'
-import type { Sink, State, V3, World } from '../../types'
-import { loosen } from '../../ride/loose'
+import type { Sink } from '../../types'
+import { hop } from './hop'
 import type { Kind } from './kind'
 
 // A toy brick. Heavy: whoever comes his way flies aside, a wall of boxes is no wall, and slow he goes round to the right whether he wants to or not.
 
-const HOPS = 5
 export const brick: Kind = {
   id: 'brick', says: 'kadunk', foot: 0.5, mid: 0.84,
   rim: [[-0.4, 1.1], [0.4, 1.1], [-0.33, 1.2], [0.33, 1.2]],
@@ -20,20 +19,9 @@ export const brick: Kind = {
   },
   round(_g, s, w, r) {
     if (r.air || Math.abs(r.v) < 2) return
-    hop(w, s, r.at, clamp(Math.abs(r.v) / 9))
+    hop(w, s, r.at, 5, 3.2 * clamp(Math.abs(r.v) / 9))
   },
   draw: (sink, f) => toy(sink, f),
-}
-
-/** Everything loose round there jumps. */
-function hop(w: World, s: State, at: V3, hard: number): void {
-  const about = new Map(s.loose.map((l) => [l.i, l]))
-  w.loose.forEach((k, i) => {
-    const l = about.get(i), p = l?.at ?? k.at
-    const far = Math.hypot(p[0] - at[0], p[2] - at[2])
-    if (l?.held || far > HOPS || far < 1.5 || Math.abs(p[1] - at[1]) > 2.5 || (l && l.quiet < 16)) return
-    loosen(w, s, i, { at: p, q: l?.q ?? k.q, v: [0, 3.2 * hard * (1 - far / (HOPS * 1.3)), 0], w: [(i % 3) - 1, 0, (i % 2) - 0.5] })
-  })
 }
 
 const green = hex(0x18a04a), dark = hex(0x118240)

@@ -8,8 +8,8 @@ import { STUFF, type Shot, type Sink, type State } from '../../types'
 /** Ticks it climbs, and burns. */
 const CLIMBS = 34, BURNS = 130, JET = 80
 /** As the rockets of the bundle (firework.ts), and brighter than paper: they shine. */
-const COLOURS: readonly (readonly [RGB, RGB])[] = [[[4.5, 0.5, 0.8], [5, 3.2, 0.9]], [[0.4, 1.6, 5], [3.4, 4.2, 5]], [[5, 3, 0.4], [5, 1.4, 0.3]], [[0.7, 4.4, 1.2], [4.6, 4.4, 1]], [[3, 1, 5], [5, 1.6, 3.4]]]
-const HOT: RGB = [6, 5.6, 4.6]
+const COLOURS: readonly (readonly [RGB, RGB])[] = [[[2.3, 0.06, 0.2], [2.4, 1.25, 0.12]], [[0.05, 0.55, 2.6], [0.9, 1.7, 2.4]], [[2.5, 1.2, 0.05], [2.3, 0.42, 0.04]], [[0.1, 2, 0.3], [2, 1.9, 0.15]], [[1.2, 0.14, 2.5], [2.4, 0.35, 1.4]]]
+const HOT: RGB = [3.4, 3, 2.2]
 
 type Bang = NonNullable<NonNullable<State['gifts']>['bangs']>[number]
 const over = (b: Bang): number => (b.way ? JET : CLIMBS + BURNS)
@@ -30,7 +30,7 @@ export function stepBangs(s: State): void {
   if (g.bangs.every((b) => s.tick - b.tick > over(b))) g.bangs = undefined
 }
 
-const N = 74
+const N = 96
 export function drawBangs(sink: Sink, s: State, shot: Shot): void {
   for (const b of s.gifts?.bangs ?? []) {
     const age = s.tick - b.tick
@@ -45,7 +45,7 @@ export function drawBangs(sink: Sink, s: State, shot: Shot): void {
       for (let i = 0; i < 16; i++) {
         const u = Math.max(0, (age - i * 0.8) / CLIMBS)
         const p = add(b.at, [Math.sin(u * 17 + i) * 0.12, -13 * (1 - u) ** 1.7, Math.cos(u * 14 + i) * 0.12])
-        dot(sink, p, 0.2 * (1 - i / 17), mix3(HOT, [4, 1.6, 0.3], i / 16), shot)
+        dot(sink, p, 0.2 * (1 - i / 17), mix3(HOT, [2.3, 0.7, 0.08], i / 16), shot)
       }
       continue
     }
@@ -56,19 +56,19 @@ export function drawBangs(sink: Sink, s: State, shot: Shot): void {
     for (let i = 0; i < N; i++) {
       // Evenly to all sides, in two shells.
       const y = 1 - (2 * (i + 0.5)) / N, l = Math.sqrt(1 - y * y), g = i * 2.39996
-      const far = (i % 3 ? 7.4 : 4.4) * (0.92 + 0.16 * r(i, 1))
+      const far = (i % 3 ? 8.6 : 5) * (0.92 + 0.16 * r(i, 1))
       const way: V3 = [Math.cos(g) * l, y, Math.sin(g) * l]
       const at = (v: number): V3 => {
         const w = 1 - Math.exp(-v * 4.2)
         return add(add(b.at, way, far * w), [0, -1, 0], 1.5 * v * v)
       }
-      const p = at(t), q = at(Math.max(0, t - 0.1 - 0.1 * open))
+      const p = at(t), q = at(Math.max(0, t - 0.16 - 0.16 * open))
       const dies = Math.max(0, 1 - Math.max(0, u - 0.3 - 0.4 * r(i, 2)) * 3.2)
       if (!dies) continue
       const wink = u > 0.45 ? 0.55 + 0.45 * Math.sin(s.tick * 0.9 + i) : 1
       const tint = mix3(i % 3 ? a : c, HOT, t < 0.18 ? 0.8 : 0.2 * wink)
-      dot(sink, p, 0.17 * dies * wink, tint, shot)
-      streak(sink, q, p, 0.075 * dies, tint, shot)
+      dot(sink, p, 0.2 * dies * wink, tint, shot)
+      streak(sink, q, p, 0.11 * dies, tint, shot)
     }
   }
 }

@@ -124,8 +124,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     p.cock += Math.sin(t * 5) * 0.12
     p.nod -= 0.24
   }
-  const wet = (w.map.sea !== null && r.at[1] < w.map.sea) ||
-    w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2]))
+  const wet = !s.carry?.deep && !(s.carry?.swims) && ((w.map.sea !== null && r.at[1] < w.map.sea) ||
+    w.waters.some(a => a.y > r.at[1] && a.inside(r.at[0], r.at[2])))
   if (wet && !r.ring) {
     const paddle = t * 7 + 1.28
     toward(p, 1, { coil: 0.45, roll: -0.43, nod: 0.47, side: 0.12 * Math.sin(paddle),

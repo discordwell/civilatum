@@ -1,17 +1,22 @@
 import { turned, type V3 } from '../../../deadwatch/ending/mesh'
-import { duckling } from '../../cast'
+import { duckling, ox } from '../../cast'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { waterAt } from '../../ride/water'
 import { DT, clamp, wrap } from '../../ride/tuning'
 import type { Flock, Shot, Sink, State, Wheel, World } from '../../types'
 import { ways } from './kind'
+import { giftsOf } from './rules'
 
 // They have heard a duck, and come. On both sides of him and behind him they go exactly where he went, over everything and off every edge, a moment later:
 // each has his own place, so far behind him and so far to the right, and where it is narrow they all come into the middle.
 
-const PLACES: readonly (readonly [behind: number, aside: number])[] = [[1, -2], [1.2, 2.1], [2.5, -3.2], [2.7, 3.3], [3, -1.2], [3.4, 1.3], [4.3, -2.6], [4.5, 2.7], [5.2, 0.1], [5.8, -1.7], [6.1, 1.8], [7, 0.3]]
-const MOST = PLACES.length
+type Row = readonly (readonly [behind: number, aside: number])[]
+const DUCKS: Row = [[1, -2], [1.2, 2.1], [2.5, -3.2], [2.7, 3.3], [3, -1.2], [3.4, 1.3], [4.3, -2.6], [4.5, 2.7], [5.2, 0.1], [5.8, -1.7], [6.1, 1.8], [7, 0.3]]
+const OXEN: Row = [[0.2, 4.4], [0.9, -4.6], [1.6, 9], [2.2, -9.2], [0.6, 13.4]]
+/** The ducklings and the oxen: who is called by a duck, and who by a cowboy. */
+export type Kin = 'flock' | 'herd'
+const ROWS: Record<Kin, Row> = { flock: DUCKS, herd: OXEN }
 /** A point of his way every so many metres. */
 const POINT = 0.4
 const LONG = Math.ceil(10 / POINT)
@@ -21,25 +26,29 @@ const LEAVES = 330
 type Me = Flock['all'][number]
 
 /** One more, from beside the road a little ahead of him. */
-export function call(s: State, r: Wheel): void {
-  const g = s.gifts!
-  const f = (g.flock ??= { path: [], all: [] })
+export function call(s: State, r: Wheel, kin: Kin = 'flock'): void {
+  const g = giftsOf(s)
+  const f = (g[kin] ??= { path: [], all: [] })
   for (const d of f.all) d.leaves = 0
-  if (f.all.length >= MOST || Math.abs(r.v) < 1) return
-  const d = diceOf(s.seed + s.tick, 'flock')
+  if (f.all.length >= ROWS[kin].length) return
+  const d = diceOf(s.seed + s.tick, kin)
   const { ahead, right } = ways(r)
-  const side = f.all.length % 2 ? 1 : -1
-  const [a, b] = [7 + 5 * d() + Math.abs(r.v) * 0.5, side * (3.6 + 2.6 * d())]
+  // On the side on which its place is.
+  const side = Math.sign(ROWS[kin][f.all.length]![1]) || 1
+  const [a, b] = [7 + 5 * d() + Math.abs(r.v) * 0.5, side * (kin === 'herd' ? 7 + 4 * d() : 3.6 + 2.6 * d())]
+  say(s, kin === 'herd' ? 'moo' : 'peep', 2, r.at, 0.8, kin === 'herd' ? 'ox' : 'duckling')
   f.all.push({ at: [r.at[0] + ahead[0] * a + right[0] * b, r.at[1], r.at[2] + ahead[2] * a + right[2] * b], yaw: r.yaw + side * 1.6, hop: 0, vy: 6, tick: s.tick, leaves: 0 })
 }
 
 /** Where he belongs now: null as long as he who leads them has not gone that far. */
-function placeOf(f: Flock, i: number, w: World): number[] | null {
-  const [behind, aside] = PLACES[i]!
+function placeOf(f: Flock, i: number, w: World, row: Row): number[] | null {
+  const [behind, aside] = row[i]!
   const k = Math.max(1, f.path.length - 1 - Math.round(behind / POINT))
   const [a, b] = [f.path[k - 1], f.path[k]]
   if (!a || !b) return null
   const l = Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!) || 1
+  const flies = b[1]! - (w.solid.under(b[0]!, b[1]! + 0.5, b[2]!)?.y ?? -Infinity) > 0.5
+  if (flies) return [b[0]! - ((b[2]! - a[2]!) / l) * aside, b[1]!, b[2]! + ((b[0]! - a[0]!) / l) * aside]
   // Beside the road or a plank there may be nothing, or a wall: then nearer to the middle.
   for (const u of [1, 0.55]) {
     const x = b[0]! - ((b[2]! - a[2]!) / l) * aside * u, z = b[2]! + ((b[0]! - a[0]!) / l) * aside * u
@@ -49,9 +58,10 @@ function placeOf(f: Flock, i: number, w: World): number[] | null {
   return [b[0]!, b[1]!, b[2]!]
 }
 
-export function stepFlock(s: State, w: World): void {
-  const g = s.gifts!, f = g.flock
-  if (!f) return
+export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
+  const g = s.gifts!, f = g[kin]
+  // A red light stops them too.
+  if (!f || (s.halt ?? 0) > s.tick) return
   const him = s.fall?.him.at ?? s.ride.at
   const last = f.path.at(-1)
   const y = s.fall ? him[1] - 0.6 : him[1]
@@ -61,11 +71,11 @@ export function stepFlock(s: State, w: World): void {
     f.path.push([him[0], y, him[2]].map((v) => Math.round(v * 100) / 100))
     if (f.path.length > LONG) f.path.shift()
   }
-  const calls = g.in?.kind === 'duck'
+  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck'
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
-    const to = d.leaves || age < 26 ? null : placeOf(f, i, w)
+    const to = d.leaves || age < 26 ? null : placeOf(f, i, w, ROWS[kin])
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)
@@ -74,7 +84,7 @@ export function stepFlock(s: State, w: World): void {
         const u = Math.min(1, fast / far)
         d.at = [x + dx * u, d.at[1], z + dz * u]
         if (far > 0.15) d.yaw = wrap(d.yaw + wrap(Math.atan2(-dz, dx) - d.yaw) * 0.25)
-        d.hop += fast * 0.42
+        d.hop += Math.min(fast, far) * (kin === 'herd' ? 0.19 : 0.42)
       }
       // In the air where he was in the air.
       const ground = w.solid.under(d.at[0], Math.max(to[1]!, d.at[1]) + 1.2, d.at[2])?.y ?? -Infinity
@@ -92,28 +102,27 @@ export function stepFlock(s: State, w: World): void {
     const floor = Math.max(ground, water === null ? -Infinity : water - 0.12)
     if (ny <= floor) [ny, d.vy] = [floor, 0]
     d.at = [d.at[0], ny, d.at[2]]
-    if (d.vy === 0 && !d.leaves && to && (s.tick + i * 7) % 41 === 0 && i % 3 === 0) say(s, 'peep', 1, d.at, 0.5, 'duckling')
+    if (d.vy === 0 && !d.leaves && to && (s.tick + i * 7) % 41 === 0 && i % 3 === 0) say(s, kin === 'herd' ? 'moo' : 'peep', 1, d.at, 0.5, kin === 'herd' ? 'ox' : 'duckling')
   })
   f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && d.at[1] > -60)
-  if (!f.all.length && !calls) g.flock = null
+  if (!f.all.length && !calls) g[kin] = null
 }
 
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
-  const f = s.gifts?.flock
-  if (!f) return
   const him = s.fall?.him.at ?? s.ride.at
-  f.all.forEach((d: Me, i) => {
+  for (const kin of ['flock', 'herd'] as const) s.gifts?.[kin]?.all.forEach((d: Me, i) => {
     const far = Math.hypot(d.at[0] - shot.at[0], d.at[1] - shot.at[1], d.at[2] - shot.at[2])
-    if (far > 110) return
+    if (far > 130) return
     const age = s.tick - d.tick, left = d.leaves ? d.leaves - s.tick : 1e9
     const k = Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
     if (k <= 0.02) return
     const g = turned(d.at, d.yaw)
-    const size = 1.28 * k
-    const scaled = { o: g.o, x: mul(g.x, size), y: mul(g.y, size), z: mul(g.z, size) }
-    const moves = Math.abs(d.vy) > 1.5
-    const up = Math.sin(s.tick / 9 + i * 1.7) > 0.72
-    duckling(sink, scaled, { step: d.hop, jump: moves ? 0.55 + 0.4 * Math.abs(Math.sin(s.tick / 2.6 + i)) : 0, call: up || d.leaves ? 1 : 0, target: [him[0], him[1] + 2, him[2]], far: far > 40 ? 1 : 0 })
+    const size = (kin === 'herd' ? 0.92 : 1.28) * k
+    const f = { o: g.o, x: mul(g.x, size), y: mul(g.y, size), z: mul(g.z, size) }
+    const flies = Math.abs(d.vy) > 1.5 ? 0.55 + 0.4 * Math.abs(Math.sin(s.tick / 2.6 + i)) : 0
+    const calls = d.leaves || Math.sin(s.tick / 9 + i * 1.7) > 0.72 ? 1 : 0
+    if (kin === 'herd') ox(sink, f, { step: d.hop, run: 1, leap: flies, ears: flies, toss: calls ? 0.4 : 0, far: far > 45 ? 1 : 0 })
+    else duckling(sink, f, { step: d.hop, jump: flies, call: calls, target: [him[0], him[1] + 2, him[2]], far: far > 40 ? 1 : 0 })
   })
 }
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k]

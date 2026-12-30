@@ -150,7 +150,7 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
   const up = DRIVE.up + (DRIVE.steep - DRIVE.up) * clamp((Math.abs(grade) - 0.48) / 0.2)
   const pull = -gravity(s) * grade * (grade * way > 0 ? up : DRIVE.down + (DRIVE.steep - DRIVE.down) * clamp((Math.abs(grade) - 0.48) / 0.2))
   const dry = DRIVE.top * f.speed * (1 - drag) * (s.odd?.speed ?? 1) * (1 - 0.13 * heavy(s))
-  const top = dry + ((r.ring ? SEA.boat : SEA.log) - dry) * clamp(r.wet * 1.2 - 0.2)
+  const top = dry + ((s.carry?.swims || (r.ring ? SEA.boat : SEA.log)) - dry) * clamp(r.wet * 1.2 - 0.2)
   const push = (r.crouch > 0.05 ? DRIVE.crouched : 1) / f.weight
   let a = pull
   if (key.drive > 0) a += r.v < 0 ? DRIVE.brake + 2 : DRIVE.push * f.speed * push * Math.max(0, 1 - r.v / top)
@@ -178,7 +178,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
   const out = Math.sign(r.lean) || 1
   const far = Math.abs(r.lean)
   const alone = Math.abs(key.lean) < 0.1
-  const sure = !!s.odd?.sure || !!r.ring
+  const sure = !!s.odd?.sure || !!r.ring || (!!s.carry?.swims && r.wet > 0.4)
   if (far > edge && r.help === 0 && !sure) {
     // It goes over. The other key brings it back; letting go does, if it has only just begun.
     const other = -r.shift * out
@@ -210,9 +210,10 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
 
 export function wind(w: World, s: State, r: Wheel): void {
   if (!w.airs.length || s.carry?.wind === 0) return
-  const [x, y, z] = windAt(w, s, [r.at[0], r.at[1] + 1.5, r.at[2]]).map((v) => v * (s.carry?.wind ?? 1)) as unknown as V3
+  let [x, y, z] = windAt(w, s, [r.at[0], r.at[1] + 1.5, r.at[2]]).map((v) => v * (s.carry?.wind ?? 1)) as unknown as V3
   if (!x && !y && !z) return
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
+  if (s.carry?.tail) [x, z] = [Math.hypot(x, z) * c * 3, -Math.hypot(x, z) * n * 3]
   const across = x * n + z * c
   // It leans him over, but never so far that he falls with his hands off; what is harder than that shoves him aside, cheese and all.
   r.leanV += clamp(across, -WIND.leans, WIND.leans) * 0.32 * DT

@@ -25,7 +25,7 @@ const LIES = 40 * 60, BACK = 25 * 60, SHY = 75
 
 export const GONE = 1e9
 export const giftsOf = (s: State): Gifts => (s.gifts ??= { in: null, shoved: null, out: [], away: {} })
-export const plain = (): Carry => ({ tug: 0, heavy: 0, light: 1, falls: 60, wind: 1, thunk: 1, fast: 1, through: false, deep: false, says: null })
+export const plain = (): Carry => ({ tug: 0, heavy: 0, light: 1, falls: 60, wind: 1, thunk: 1, fast: 1, through: false, deep: false, says: null, firm: false, swims: 0, tail: false, saves: false })
 
 /** It is his now, or nearly. */
 export function shove(s: State, gift: Gift, at: V3): void {
@@ -41,6 +41,7 @@ export function stick(s: State, w: World, r: Wheel, gift: Gift): void {
   if (g.in) out(s, w, r)
   g.in = { kind: gift.kind, home: gift.home, n: gift.n, tick: s.tick }
   g.away[gift.home] = GONE
+  if (!g.known?.includes(gift.home)) (g.known ??= []).push(gift.home)
   say(s, 'chomp', 3, r.at, 1, gift.kind)
   KINDS[gift.kind].comes?.(g.in, s, w, r)
 }
@@ -66,13 +67,14 @@ export function stepPocket(w: World, s: State, c: Carry): void {
   stepBangs(s)
   fades(s)
   stepFlock(s, w)
+  stepFlock(s, w, 'herd')
   strewn(w, s, g)
   if (r.kind !== 'wheel') return
   if (g.shoved) dribbled(w, s, r, g, g.shoved)
   if (!g.in) return
   // A hard fall, and a squeak that goes on and on.
   const fell = s.fall && s.fall.tick === s.tick && (s.fall.kind !== 'tip' || (lastSaid(s, 'fall')?.power ?? 0) > HARD)
-  const cries = (g.squeaks = s.input.squeak && !s.fall ? (g.squeaks ?? 0) + 1 : 0) > SQUEAKS
+  const cries = (g.squeaks = s.input.squeak && !s.fall && s.top?.id !== 'storm' ? (g.squeaks ?? 0) + 1 : 0) > SQUEAKS
   if (fell || cries || r.whole || s.held === 'gate') {
     g.squeaks = 0
     return out(s, w, r)

@@ -47,7 +47,7 @@ export function step(w: World, s: State, input: Input = {}): void {
   }
   if (s.unasked) stepUnasked(w, s)
   stepHats(w, s)
-  stepCarried(w, s)
+  stepCarried(w, s, squeaked)
   stepPlace(w, s)
   keepSafe(w, s)
 }

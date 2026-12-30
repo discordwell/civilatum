@@ -1,0 +1,147 @@
+import { add, hex } from '../../../deadwatch/ending/mesh'
+import { puff, white } from '../../../roll/props/kit'
+import { hop } from '../../isle/pocket/hop'
+import { ways } from '../../isle/pocket/kind'
+import { say } from '../../ride/moments'
+import { DT, clamp } from '../../ride/tuning'
+import { STUFF, type V3 } from '../../types'
+import { eases, now, type Work } from './work'
+
+/** Space held in the air: it turns, he hangs from it, and goes where he leans. */
+export const propeller: Work = {
+  id: 'propeller',
+  rides(me, s, _w, r, c) {
+    const on = r.air > 8 && s.input.jump
+    eases(me, on, 0.3, 0.08)
+    if (!on) return void (me.n = 0)
+    if (me.n++ % 14 === 0) say(s, 'chop', 1, r.at, 0.6)
+    c.falls = 1.5
+    if (r.vy < 1) c.light = 0.4
+    // A or D: over there.
+    r.side += (s.input.lean * 5 - r.side) * 1.8 * DT
+    if (s.input.drive > 0) r.v += (9.5 - r.v) * clamp(9.5 - r.v) * 0.9 * DT
+  },
+  draws(sink, me, s, _shot, top) {
+    if (me.on < 0.1) return
+    // The air it presses down: short strokes round him that fall faster than he does.
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, u = (s.tick / 26 + i * 0.37) % 1, r = 1 + 0.5 * u
+      const o = add(top.o, [Math.cos(a) * r, -0.3 - 3.6 * u, Math.sin(a) * r])
+      const long = 0.42 * me.on * Math.sin(u * Math.PI)
+      puff(sink, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.025, long, 0.025], white, 5, STUFF.flat)
+    }
+  },
+}
+
+/** He is as heavy as it is. */
+export const anvil: Work = {
+  id: 'anvil',
+  rides(me, s, w, r, c) {
+    c.wind = 0
+    c.firm = true
+    c.heavy += 0.25
+    // Up as ever, and down like an anvil.
+    if (r.air && r.vy < 1) c.light = 2.4
+    const land = now(s, 'land')
+    const hard = land && !land.what ? land.power * 12 : 0
+    eases(me, hard > 3, 1, 0.06)
+    if (hard < 3) return
+    me.tick = s.tick
+    me.n = clamp(hard / 10)
+    me.at = [[r.at[0], r.at[1] + 0.05, r.at[2]]]
+    say(s, 'clang', 3, r.at, me.n)
+    hop(w, s, r.at, 12, 7.5 * me.n)
+  },
+  draws(sink, me, s) {
+    if (!me.tick || !me.at?.[0]) return
+    // Dust that runs out over the ground from where he came down, and cracks that stay a while.
+    const t = (s.tick - me.tick) / 60, [o] = me.at
+    if (t < 0.8) for (let i = 0; i < 46; i++) {
+      const r = (k: number): number => { const v = Math.sin(i * 91.7 + k * 47.3 + me.tick) * 43758.5; return v - Math.floor(v) }
+      const a = (i / 46) * 6.2832 + r(1) * 0.3, far = 0.8 + (1 - Math.exp(-t * (4 + 2 * r(2)))) * (4 + 5 * r(3)) * (0.4 + 0.6 * me.n)
+      const k = (0.2 + 0.5 * r(4)) * me.n * Math.min(1, t * 14) * Math.min(1, (0.8 - t) * 2.4) * (0.7 + t)
+      if (k > 0.02) puff(sink, { o: [o![0] + Math.cos(a) * far, o![1] + k * 0.5 + r(5) * 0.7 * t, o![2] + Math.sin(a) * far], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [k, k * 0.75, k], dust, 7, STUFF.cloth)
+    }
+    if (t > 4) return
+    const wide = 0.13 * me.n * Math.min(1, (4 - t) * 1.5)
+    for (let i = 0; i < 8; i++) {
+      let [a, far] = [i * 0.785 + Math.sin(i * 9.1 + me.tick) * 0.3, 0.2]
+      let p: V3 = [o![0] + Math.cos(a) * far, o![1], o![2] + Math.sin(a) * far]
+      for (let k = 0; k < 4; k++) {
+        a += Math.sin(i * 5.3 + k * 7.7 + me.tick) * 0.45
+        far = 0.55 * me.n * Math.min(1, t * 9)
+        const q: V3 = [p[0] + Math.cos(a) * far, o![1], p[2] + Math.sin(a) * far]
+        const [w0, w1] = [wide * (1 - k / 4), wide * (1 - (k + 1) / 4)], n: V3 = [-Math.sin(a), 0, Math.cos(a)]
+        sink.quad(add(p, n, w0), add(q, n, w1), add(q, n, -w1), add(p, n, -w0), [0, 1, 0], crack, STUFF.flat)
+        p = q
+      }
+    }
+  },
+}
+const crack = hex(0x2c2430)
+const dust = hex(0xe9dcc4)
+
+/** Whatever wind there is blows from behind him, and a little of it always does. */
+export const windsock: Work = {
+  id: 'windsock',
+  rides(me, s, _w, r, c) {
+    c.tail = true
+    const goes = r.v > 2 && s.input.drive > 0
+    eases(me, goes && r.v > 8.6, 0.05, 0.05)
+    if (goes && !r.wet) r.v += 3.4 * clamp((13.5 - r.v) / 4) * DT
+  },
+  draws(sink, me, s) {
+    if (me.on < 0.05) return
+    const { ahead, right } = ways(s.ride as Parameters<typeof ways>[0])
+    for (let i = 0; i < 10; i++) {
+      const u = (s.tick / 34 + i * 0.31) % 1, a = i * 2.4, far = 1.7 + (i % 3) * 0.9
+      const o: V3 = add(add(add(s.ride.at, ahead, 9 * u - 5), right, Math.cos(a) * far), [0, 1, 0], 1.6 + Math.abs(Math.sin(a)) * far)
+      puff(sink, { o, x: ahead, y: [0, 1, 0], z: right }, [0.9 * me.on * Math.sin(u * Math.PI), 0.022, 0.022], white, 5, STUFF.flat)
+    }
+  },
+}
+
+/** He comes down, and it throws him up once more. */
+export const jack: Work = {
+  id: 'jack',
+  rides(me, s, _w, r) {
+    const land = now(s, 'land')
+    eases(me, r.air > 0 && me.n > 0, 0.4, 0.05)
+    if (land && !land.what && land.power > 0.22 && !me.n && !r.air && !s.fall) {
+      me.n = 1
+      r.vy = 6.6 + 3.4 * clamp(land.power)
+      r.air = 14
+      say(s, 'boing', 3, r.at, 0.8, 'jack')
+    } else if (!r.air && me.n && !land) me.n = 0
+  },
+}
+
+/** A cardboard box with him in it: the first knock is for the box. */
+const MENDS = 14 * 60
+export const box: Work = {
+  id: 'box',
+  rides(me, s, _w, r, c) {
+    if (s.carry?.saved) {
+      me.n = me.tick = s.tick
+      say(s, 'crumple', 4, r.at, 1)
+    }
+    c.saves = !me.n || s.tick - me.n > MENDS
+    if (c.saves && me.n) {
+      me.n = 0
+      say(s, 'unfold', 1, r.at)
+    }
+    eases(me, !c.saves, 1, 0.1)
+  },
+  draws(sink, me, s, _shot, top) {
+    const t = (s.tick - me.tick) / 60
+    if (!me.tick || t > 1.1) return
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4, v = 3 + (i % 5) * 0.9
+      const o = add(top.o, [Math.cos(a) * v * t, 2 * t + (i % 4) * t - 6 * t * t, Math.sin(a) * v * t])
+      const k = 0.16 * Math.min(1, (1.1 - t) * 3)
+      const [c, n] = [Math.cos(t * 9 + i), Math.sin(t * 9 + i)]
+      sink.quad(add(o, [c * k, n * k, 0]), add(o, [0, k * n, k]), add(o, [-c * k, -n * k, 0]), add(o, [0, -k * n, -k]), [0, 1, 0], card, STUFF.card)
+    }
+  },
+}
+const card = hex(0xd79a5f)

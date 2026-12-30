@@ -77,7 +77,7 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel): Bump | null
   return found
 }
 
-/** Whoever moves flies aside, twice as hard as he is hit, and is not in the way: it is he who has the toy brick (Carry.through). */
+/** Whoever moves flies aside, twice as hard as he is hit, and is not in the way: it is he who has the toy brick, or the anvil (Carry). */
 function ploughed(w: World, s: State, r: Wheel, near: readonly Near[]): readonly Near[] {
   return near.filter((n) => {
     if (!n.body.v) return true
@@ -89,7 +89,7 @@ function ploughed(w: World, s: State, r: Wheel, near: readonly Near[]): readonly
 /** What stands in the way: along it, back from it, or right over it. True when something does. `with_`: how what he stands on drives, or drove when he left it. */
 export function against(w: World, s: State, r: Wheel, near: readonly Near[], with_: readonly [number, number] | null | undefined = null): boolean {
   const through = !!s.carry?.through
-  const hit = outOf(w, s, through ? ploughed(w, s, r, near) : near, r)
+  const hit = outOf(w, s, through || s.carry?.firm ? ploughed(w, s, r, near) : near, r)
   if (!hit) return false
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   const [ahead, right] = [c * hit.n[0] - n * hit.n[1], n * hit.n[0] + c * hit.n[1]]

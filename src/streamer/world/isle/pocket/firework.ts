@@ -86,7 +86,7 @@ function strap(s: Sink, f: Frame): void {
 }
 
 /** Brighter than paper: what is above 1 shines over its edge (draw/film.ts). */
-const CORE: RGB = [6, 5.2, 3.6], FIRE: RGB = [4.2, 2, 0.4], EDGE: RGB = [2.6, 0.7, 0.1]
+const CORE: RGB = [3.4, 2.7, 1.3], FIRE: RGB = [2.5, 1.05, 0.08], EDGE: RGB = [2, 0.36, 0.03]
 /** Fire out of it along y: tongues, each as long as it likes, new ones all the time. */
 export function flame(s: Sink, f: Frame, u: number, t: number): void {
   const beat = Math.floor(t * 30)
@@ -108,8 +108,8 @@ function sparks(s: Sink, o: V3, m: { t: number; s: State; glad: number }): void 
     const l = (0.35 + 0.5 * r(4)) / (Math.hypot(...d) || 1)
     const a = add(o, d, l * 0.25), b = add(o, d, l)
     const side: V3 = [d[1] * 0.06, -d[0] * 0.06, d[2] * 0.06]
-    tri(s, add(a, side), add(a, side, -1), b, [0, 1, 0], mix3([5, 3, 0.8], [6, 6, 5], r(5)), STUFF.glow)
-    tri(s, add(a, [0, 0.02, 0.02]), add(a, [0, -0.02, -0.02]), b, [0, 1, 0], [6, 6, 5], STUFF.glow)
+    tri(s, add(a, side), add(a, side, -1), b, [0, 1, 0], mix3([2.4, 1.3, 0.2], [3, 2.8, 2.2], r(5)), STUFF.glow)
+    tri(s, add(a, [0, 0.02, 0.02]), add(a, [0, -0.02, -0.02]), b, [0, 1, 0], [3, 2.8, 2.2], STUFF.glow)
   }
-  puff(s, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.07, 0.07, 0.07], [6, 6, 5], 6, STUFF.glow)
+  puff(s, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.07, 0.07, 0.07], [3, 2.8, 2.2], 6, STUFF.glow)
 }
