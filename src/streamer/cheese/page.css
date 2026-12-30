@@ -68,18 +68,20 @@
 @keyframes thumb-hold { 0%, 10% { transform: scale(0.2) } 60%, 78% { transform: scale(1) } 84%, 100% { transform: scale(0.2) } }
 @keyframes thumb-says { 0%, 45%, 100% { opacity: 0.3; scale: 1 } 20% { opacity: 1; scale: 1.25 } }
 
-.cheese-buttons { position: absolute; right: calc(max(12px, var(--r)) + 2px); top: calc(max(12px, var(--t)) + 2px); z-index: 4; display: flex; flex-direction: column; gap: 10px }
+.cheese-buttons { position: absolute; right: calc(max(12px, var(--r)) + 2px); top: calc(max(12px, var(--t)) + 2px); z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 10px }
 .cheese-buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgb(48 32 53 / 0.4); opacity: 0.86; cursor: pointer }
 .cheese-buttons button:hover { opacity: 1 }
 .cheese-buttons button:active { translate: 0 2px; box-shadow: 0 1px 0 rgb(48 32 53 / 0.4) }
-.cheese-buttons svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
+/* "clip that?" is as wide as its words. */
+.cheese-buttons .film-ribbon { width: auto; height: auto; opacity: 1 }
+.cheese-buttons > button:not(.film-ribbon) svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
 .cheese-buttons path { fill: none }
 /* Beside the thumb that jumps, where it does not lie on it. */
 .cheese-buttons .cheese-squeak { position: fixed; right: calc(max(14px, var(--r)) + 2px); bottom: calc(max(12px, var(--b)) + 2px); width: 60px; height: 60px; background: none; border: 0; box-shadow: none }
 .cheese-squeak .cap-eek { width: 60px; height: 60px; filter: drop-shadow(0 3px 0 rgb(48 32 53 / 0.4)) }
 .cap-eek path { fill: var(--paper); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round }
 .cap-eek text { fill: var(--ink); stroke: none; font: 900 13.5px 'Archivo Variable', system-ui, sans-serif; letter-spacing: -0.02em }
-.cheese[data-left=true] .cheese-buttons { right: auto; left: calc(max(12px, var(--l)) + 2px) }
+.cheese[data-left=true] .cheese-buttons { align-items: flex-start; right: auto; left: calc(max(12px, var(--l)) + 2px) }
 .cheese[data-left=true] .cheese-squeak { right: auto; left: calc(max(14px, var(--l)) + 2px) }
 /* The tail of the bubble points to him, and he is in the middle. */
 .cheese[data-left=true] .cheese-squeak path { transform: scaleX(-1); transform-origin: 50% }
