@@ -234,7 +234,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** The world as the puddles see it (pools.ts): from under the water, plainer and smaller than it is, and with what is only down there. */
   function mirrored(k: Kit, set: Programs, w: World, s: State, view: View, shot: Shot, live: Sink, hero: number, width: number, height: number, fine: number) {
     // Only so much of the picture is wanted as there is water in it.
-    const [x0, y0, x1, y1] = k.pools.part, see = planes(cropped(view.vp, k.pools.part)), dress = dressed(k), corners = live.n / FLOATS
+    const [x0, y0, x1, y1] = k.pools.part, dress = dressed(k), corners = live.n / FLOATS
+    // And only so far: what is farther off is a hand's breadth high in there.
+    const far = fine ? 125 : 75, { ahead: [ax, ay, az], at } = view, see = new Float64Array([...planes(cropped(view.vp, k.pools.part)), -ax, -ay, -az, dot(view.ahead, at) + far])
     const begin = (p: Pass) => {
       p.use()
       k.cuts.only(p, 0)
@@ -250,7 +252,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     begin(set.live)
     k.pools.more(cost, s, shot, w)
     if (hero > 0) {
-      k.live.seen(see, view.at, TINY.seen / 9, cost)
+      k.live.seen(see, view.at, TINY.seen / (fine ? 9 : 24), cost)
       k.skin.show(set.skin, begin, false, view, height, cost)
       if (fine) k.troupe.show(set.toy, begin, false, cost, { plain: true })
     }

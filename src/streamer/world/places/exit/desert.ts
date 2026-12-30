@@ -224,6 +224,17 @@ function billboard(site: Site) {
     line(s, WORLD, atIn(f, [0.5 * long, -0.2, 2]), add(atIn(f, [0.75 * long, -0.2, -2]), [0, -4.6, 0]), 0.09, oak, 5)
   }, { seen: 260 })
   site.draw((s) => box(s, at(f, [long / 2, -0.12, 0]), [long / 2, 0.12, wide / 2], wheat), { solid: 'only', floor: 'wood' })
+  // It does not lie on the ground, it ends over it; the wind has filled that up.
+  site.draw((s) => {
+    const n = 14, foot = beside(along, right), p = (u: number, v: number): V3 => {
+      const [x, , z] = atIn(foot, [0.75 - u * (2.1 + 0.5 * Math.sin(v * 5)), 0, (v - 0.5) * (wide + 1.7)]), y = site.land(x, z), high = Math.max(0, HIGH + 0.02 - y) + 0.03
+      return [x, y + high * Math.max(0, 1 - Math.max(0, u - 0.33) / 0.67) ** 1.4 * Math.min(1, Math.sin(Math.min(1, Math.max(0, v)) * Math.PI) * 3) + 0.015, z]
+    }
+    for (let i = 0; i < 6; i++) for (let k = 0; k < n; k++) {
+      const [a, b, c, d] = [p(i / 6, k / n), p((i + 1) / 6, k / n), p((i + 1) / 6, (k + 1) / n), p(i / 6, (k + 1) / n)]
+      s.quad(a, b, c, d, [0, 1, 0], [0.99, 0.68, 0.42], STUFF.sand)
+    }
+  }, { seen: 160, flat: true })
 }
 
 function end(site: Site) {
@@ -262,17 +273,21 @@ function soft(site: Site) {
   const { x, z, r } = SOFT
   const y = site.land(x, z) + 0.06
   const ring = (s: Sink, r0: number, r1: number, h0: number, h1: number, c: typeof gold) => {
-    const n = 26
+    const n = 52
     for (let i = 0; i < n; i++) {
       const p = (k: number, q: number, h: number): V3 => {
-        const w = q + (q === r ? 0.35 * Math.sin(k * 2.1) : 0)
+        const w = q + (q === r ? 0.35 * Math.sin(k * 1.05) + 0.2 * Math.sin(k * 0.48) : 0)
         return [x + Math.cos((k / n) * 6.2832) * w, y + h, z + Math.sin((k / n) * 6.2832) * w]
       }
       s.quad(p(i, r0, h0), p(i + 1, r0, h0), p(i + 1, r1, h1), p(i, r1, h1), [0, 1, 0], c, STUFF.sand)
     }
   }
   site.draw((s) => {
-    for (let i = 0; i < 7; i++) ring(s, i, i + 1, 0.12 - i * 0.02, 0.1 - i * 0.02, i % 2 ? [1, 0.8, 0.56] : [0.98, 0.72, 0.47])
+    // Raked in rings, a ridge and a furrow each; the outermost is the sand it lies in.
+    for (let i = 0; i < 14; i++) {
+      const u = i / 14, c = i % 2 ? [1, 0.76, 0.5] as const : [0.9, 0.6, 0.38] as const, k = Math.max(0, (u - 0.6) / 0.4)
+      ring(s, i / 2, (i + 1) / 2, 0.12 - i * 0.01 + (i % 2 ? 0.02 : 0), 0.11 - i * 0.01 + (i % 2 ? 0 : 0.02), [c[0] + (SAND[0] - c[0]) * k, c[1] + (SAND[1] * 0.94 - c[1]) * k, c[2] + (SAND[2] - c[2]) * k])
+    }
   }, { solid: true, floor: 'cloud', seen: 260 })
   // The rake.
   site.draw((s) => {

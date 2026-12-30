@@ -1,3 +1,4 @@
+import { mix3 } from '../../../deadwatch/ending/mesh'
 import { blots, hash, hills, mix, rise } from '../../land/noise'
 import { beyond, patch } from '../../land/patch'
 import { shore } from '../../land/shore'
@@ -99,7 +100,7 @@ export function land(x: number, z: number, y: number): number {
 }
 
 export const SAND: RGB = [1, 0.66, 0.4]
-const LIGHT: RGB = [1, 0.75, 0.5]
+const LIGHT: RGB = [1, 0.77, 0.53], DAMP: RGB = [0.72, 0.42, 0.29]
 /** The cliffs in their layers, from the sea up. */
 const LAYERS: readonly RGB[] = [[0.62, 0.3, 0.34], [0.86, 0.4, 0.28], [0.98, 0.58, 0.36], [0.9, 0.44, 0.3], [1, 0.66, 0.42]]
 export const PAPER: RGB = [0.93, 0.91, 0.95]
@@ -115,7 +116,10 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   if (forecourt(a, r) + hills(x / 1.6, z / 1.6, 68) * 0.5 > 0) return { floor: 'road', tint: YARD }
   // Dry grass, where the rain runs off the road and nobody goes: in tufts, with the sand between them.
   if (straw(x, z, a, r)) return { floor: 'grass', tint: hills(x / 5, z / 5, 70) > 0 ? [0.86, 0.66, 0.34] : [0.78, 0.6, 0.36] }
-  return { floor: 'sand', tint: hills(x / 23, z / 23, 65) + hills(x / 9, z / 9, 66) * 0.4 > 0.25 ? LIGHT : SAND }
+  // Pale where the wind has been, dark where the rain still stands in it.
+  const wind = hills(x / 23, z / 23, 65) + hills(x / 9, z / 9, 66) * 0.4, rain = blots(x / 11, z / 11, 72) * 0.8 + hills(x / 3.1, z / 3.1, 73) * 0.35
+  const pale = mix3(SAND, LIGHT, Math.max(0, Math.min(1, wind * 1.6 + 0.2)))
+  return { floor: 'sand', tint: mix3(pale, DAMP, Math.max(0, Math.min(0.85, (rain - 0.12) * 1.7))) }
 }
 
 const YARD: RGB = [0.56, 0.47, 0.5]
@@ -123,9 +127,11 @@ const YARD: RGB = [0.56, 0.47, 0.5]
 const forecourt = (a: number, r: number): number => Math.min(a - 36, 63 - a, r - 4.5, 29.5 - r)
 function straw(x: number, z: number, a: number, r: number): boolean {
   const side = Math.abs(r)
+  // Not under the storm: it came up through the floor of its mouth.
+  if (Math.hypot(x + 256, z + 150) < 27 || Math.hypot(x + 213, z + 153) < 9) return false
   // Not where one rides beside it, lands or is shot to.
   const free = a > 2 && a < 132 && side > 5.6 && side < 13 && !(r < 0 && a > 58 && a < 104) && !(r > 0 && a > 14 && a < 66)
-  const thick = free ? 0.34 - Math.abs(side - 7.4) * 0.07 : side < 60 ? -0.12 : -1
+  const thick = free ? 0.34 - Math.abs(side - 7.4) * 0.07 : side < 60 ? -0.03 : -1
   return !(r > 0 && a > 80 && r < 40) && blots(x / 4.2, z / 4.2, 69) * 0.8 + hills(x / 1.4, z / 1.4, 71) * 0.35 + thick > 0.42
 }
 

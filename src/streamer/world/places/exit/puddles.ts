@@ -16,9 +16,9 @@ import { pole } from './wires'
 // the road is still as it was before it was deleted, and the storm that sleeps up here is awake.
 
 /** Each: its middle along and to the right of the road, half its length and half its width; `turn` to the left. The first two are the pictures: the sign in one,
- * the storm in the other. Its eyes lie in the water five metres to the left for whoever rides in the middle, from 45 m on until he is past them. */
+ * the storm in the other. Its eyes lie in the water five metres to the left for whoever rides in the middle, from 30 m on until he is past them. */
 const LIE: readonly (readonly [along: number, right: number, long: number, wide: number, turn?: number])[] = [
-  [41, 0.4, 12.5, 3.9], [77, -3, 21, 7], [107.5, 0.6, 8, 3.4, 0.05], [120.5, -1.2, 4.6, 2.8, -0.15],
+  [41.5, -1.5, 13.5, 5.8], [77, -3, 21, 7], [107.5, 0.6, 8, 3.4, 0.05], [120.5, -1.2, 4.6, 2.8, -0.15],
   // On the forecourt: where it drips from the roof, before the kiosk's door, behind the pump.
   [58.6, 11.5, 1.7, 4.6], [47, 20.6, 5.2, 1.3, 0.05], [38.6, 7.2, 1.5, 2.3], [61, 19.5, 2.6, 1.7, 0.5],
 ]
@@ -101,9 +101,10 @@ function fan(s: Sink, { x, z, tick, power, yaw = 0, v = 0 }: Ring, now: number):
 
 // ---- what is only down there
 
-const lid = hex(0x8f6cc0), white = hex(0xfff6e4)
+/** The white of an eye that is awake shines a little in the dusk: a stranger who rode past had not seen that it is open. */
+const lid = hex(0x8f6cc0), white: RGB = [0.97, 0.9, 0.8]
 /** Its eyes in its own frame, over those that are shut up here, and larger: one has to see them in a puddle sixty metres away. */
-const EYES = { x: 14.7, y: 13.9, z: 5.5, r: [3.6, 4.1, 4.5] as V3 }
+const EYES = { x: 14.7, y: 13.6, z: 6, r: [4.3, 4.9, 5.3] as V3 }
 const frame = turned(STORM.at, STORM.yaw)
 
 function awake(s: Sink, st: State): void {
@@ -124,14 +125,14 @@ function awake(s: Sink, st: State): void {
       continue
     }
     const g = at(f, [0.42, -0.1, 0])
-    puff(s, g, [rx, ry * 0.9 * open, rz * 0.9], white, 18, STUFF.gloss)
+    puff(s, g, [rx, ry * 0.9 * open, rz * 0.9], white, 22, STUFF.glow)
     // It looks at him.
     const d = [him[0] - f.o[0], him[1] + 1.6 - f.o[1], him[2] - f.o[2]] as const, l = Math.hypot(...d) || 1
     const [a, b, c] = [f.x, f.y, f.z].map((v) => (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l) as [number, number, number]
     const [side, up] = [Math.max(-0.75, Math.min(0.75, Math.atan2(c, Math.max(a, 0.2)))), Math.max(-0.7, Math.min(0.5, b * 1.4))]
     const on = (r: number, u: number, v: number): V3 => atIn(g, [Math.cos(v) * Math.cos(u) * rx * r, Math.sin(v) * ry * 0.9 * open * r, Math.cos(v) * Math.sin(u) * rz * 0.9 * r])
-    puff(s, { ...g, o: on(0.82, side, up) }, [0.75, 1.45 * open, 1.45], ink, 14, STUFF.gloss)
-    puff(s, { ...g, o: on(1.06, side - 0.2, up + 0.26) }, [0.3, 0.42 * open, 0.42], [1, 1, 1], 8, STUFF.glow)
+    puff(s, { ...g, o: on(0.82, side, up) }, [0.8, 1.95 * open, 1.95], ink, 16, STUFF.gloss)
+    puff(s, { ...g, o: on(1.06, side - 0.2, up + 0.26) }, [0.3, 0.6 * open, 0.6], [1, 1, 1], 10, STUFF.glow)
   }
 }
 

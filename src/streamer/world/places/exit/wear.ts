@@ -154,6 +154,28 @@ function strewn(site: Site): void {
     if (site.road(x, z) > 2.2 || toBay(x, z) < 2 || wetAt(x, z) > 0.4) continue
     site.put(rubble, x, z, { yaw: site.dice() * 6.28, size: 0.55 + site.dice() * 0.55 })
   }
+  // On the plain between the road and the house: stones by twos and threes, and what the wind has combed.
+  for (let i = 0; i < 60; i++) {
+    const [x, z] = by(38 + site.dice() * 66, -8 - site.dice() * 44)
+    if (site.road(x, z) < 1.5 || gone(x, z) > -4 || Math.hypot(x + 256, z + 153) < 27 || Math.hypot(x + 213, z + 153) < 9.5) continue
+    site.put(rubble, x, z, { yaw: site.dice() * 6.28, size: 0.5 + site.dice() * 0.9 })
+  }
+  site.draw((s) => {
+    for (let i = 0; i < 26; i++) {
+      const [a, r] = [40 + hash(i, 61, 1) * 60, -9 - hash(i, 61, 2) * 40], turn = 0.9 + 0.5 * hash(i, 61, 3), many = 4 + Math.floor(4 * hash(i, 61, 4))
+      for (let k = 0; k < many; k++) {
+        const long = 2.2 + 2.6 * hash(i, k, 62), off = k * 0.52
+        const line_ = Array.from({ length: 8 }, (_, j): Spot => {
+          const u = (j / 7 - 0.5) * long, w = off + 0.2 * Math.sin(j * 0.9 + i) + 0.1 * hash(k, i, 63)
+          return [a + Math.cos(turn) * u - Math.sin(turn) * w, r + Math.sin(turn) * u + Math.cos(turn) * w]
+        })
+        const [mx, mz] = by(...line_[4]!)
+        if (site.road(mx, mz) < 2.5 || gone(mx, mz) > -4 || Math.hypot(mx + 256, mz + 153) < 28 || Math.hypot(mx + 213, mz + 153) < 10) continue
+        band(s, site, line_, 0.085, [1, 0.7, 0.45], 0.03, STUFF.sand, true)
+        band(s, site, line_.map(([p, q]): Spot => [p + 0.13, q - 0.1]), 0.07, [0.78, 0.46, 0.31], 0.026, STUFF.sand, true)
+      }
+    }
+  }, { seen: 100, flat: true })
   for (let i = 0; i < 90; i++) {
     const [x, z] = [-285 + site.dice() * 165, -222 + site.dice() * 136], far = site.road(x, z)
     if (far < 1.6 || far > 30 || gone(x, z) > -4 || toBay(x, z) < 3 || !(site.land(x, z) > HIGH - 1) || Math.hypot(x + 256, z + 153) < 27 || Math.hypot(x + 213, z + 153) < 9 || Math.hypot(x, z) < 190) continue
@@ -166,7 +188,9 @@ function sand(site: Site): void {
   site.draw((s) => {
     for (let x = -284; x <= -120; x += 2) for (let z = -222; z <= -84; z += 2) {
       const y = site.land(x, z)
-      if (!(y > 0) || site.road(x, z) < 0 || !dressed(x, z, y)) continue
+      // Where it is steep the rock shows, and nothing is dressed.
+      const steep = Math.hypot(site.land(x + 2, z) - site.land(x - 2, z), site.land(x, z + 2) - site.land(x, z - 2)) / 4
+      if (!(y > 0) || steep > 0.68 || site.road(x, z) < 0 || !dressed(x, z, y)) continue
       const p = (a: number, b: number): V3 => [x + a, (site.land(x + a, z + b) || HIGH) + 0.012, z + b]
       // In four, for the point itself may be a crest.
       for (const a of [-1, 0]) for (const b of [-1, 0]) s.quad(p(a, b), p(a + 1, b), p(a + 1, b + 1), p(a, b + 1), [0, 1, 0], [1, 0.66, 0.4], 0)
