@@ -11,7 +11,7 @@ import { setFlood } from './flood'
 import { setLeft } from './left'
 import { deck, loop, pipe, ramp, rim } from './lot'
 import { BOX, CANVAS, DECK, edge, F, LIP, LOOP, MACHINE, PIPE, RAMP } from './plan'
-import { asphalt, setFloor } from './floor'
+import { asphalt, setChalk, setFloor } from './floor'
 import { setMarks } from './marks'
 import { setPins } from './pins'
 import { setPopcorn } from './popcorn'
@@ -30,11 +30,11 @@ const EVENING: Partial<Weather> = { top: [0.42, 0.36, 0.78], low: [1, 0.62, 0.36
   // The disc stands lower than its light: over the sea, a little to the left of straight ahead from the deck.
   disc: [0.973, 0.156, -0.171] }
 /** Years later it has got stuck farther to the north: whoever comes in at the gate sees it through the loop, all the way to the canvas, and every shadow of the lot comes to meet him. */
-const STUCK: Partial<Weather> = { ...EVENING, sun: [0.44, 0.503, -0.744], disc: [0.509, 0.062, -0.858] }
+const STUCK: Partial<Weather> = { ...EVENING, shade: [0.56, 0.46, 0.75], sun: [0.471, 0.503, -0.725], disc: [0.545, 0.062, -0.839] }
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
 const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery, setFloor, setMarks, setSponsors, setFlood]
-const SINCE = [setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setLeft]
+const SINCE = [setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft]
 
 const lot = (later: boolean): Place => ({
   id: 'flips', file: 'fliplot final FINAL 2', x: 194, z: -152, rx: 72, rz: 64,

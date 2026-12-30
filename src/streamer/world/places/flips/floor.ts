@@ -47,7 +47,7 @@ function mended(s: Sink, x: number, z: number, wide: number, deep: number, yaw: 
     const [u, v] = [[-1, -1], [1, -1], [1, 1], [-1, 1]][k % 4]!
     return add(atIn(f, [u! * (wide / 2 + by) + 0.34 * (dice(seed + k % 4) - 0.5), v! * (deep / 2 + by) + 0.34 * (dice(seed + 9 + k % 4) - 0.5), 0]), UP, high)
   }
-  const fresh = mix3(night, soot, 0.1 + 0.35 * dice(seed + 20))
+  const fresh = mix3(asphalt(x, z), soot, 0.24 + 0.3 * dice(seed + 20))
   s.quad(p(0, 0, 0), p(1, 0, 0), p(2, 0, 0), p(3, 0, 0), UP, fresh, STUFF.road)
   for (let k = 0; k < 4; k++) s.quad(p(k, 0.07, 0.008), p(k + 1, 0.07, 0.008), p(k + 1, -0.08, 0.008), p(k, -0.08, 0.008), UP, soot, STUFF.gloss)
 }
@@ -179,7 +179,6 @@ export function setFloor(site: Site): void {
     words(s, 212, -152.2, 0, 'land here', 1.15, faded)
     crossed(s, 212, -152, 0, 2.6, chalk)
     words(s, 220.4, -146, 0, 'or here', 0.9, faded)
-    outline(s, 185, -164.5, 0.62)
     for (const [x, z, a, c] of [[171, -143.4, 0.3, C.orange], [208.8, -142.2, 0.1, C.yellow], [203, -170, 0.7, C.orange], [190, -181, 0.2, C.white], [224, -177.6, 0.5, C.yellow], [166, -158, 0.9, C.white], [240, -146, 0.4, C.orange], [154, -140, 0, C.yellow]] as const) cross(s, x, z, a, c)
     for (const [x, z, t] of [[171, -141.9, 'car?'], [203, -168.6, 'too far'], [240, -144.6, 'who?'], [190, -179.6, '9.2 m']] as const) write(s, flat(x, z, 0.4, 0.03), t, { high: 0.6, colour: chalk, middle: true })
     duck(s, 176.4, -139.8, 0.62, 1.7)
@@ -206,6 +205,8 @@ export function setFloor(site: Site): void {
     }
   }, { seen: 130, flat: true })
 }
+/** Years later: where it was to come down. */
+export const setChalk = (site: Site): void => site.draw((s) => outline(s, 185, -164.5, 0.62), { seen: 150, flat: true })
 /** For whoever lays something down: is there nothing on the floor there? */
 export function free(x: number, z: number, room = 0.6): boolean {
   if (edge(x, z) > -room) return false

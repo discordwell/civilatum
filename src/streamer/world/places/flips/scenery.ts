@@ -9,6 +9,7 @@ import { hopping } from '../../signs/hop'
 import type { Actor, Prop, Site, State } from '../../types'
 import { battered } from './letters'
 import { BOARD, CANVAS, F, LETTERS, LOOP, MACHINE, PIPE, PIPE_HIGH, PIPE_LIP, UP } from './plan'
+import { beatOf, hopAt } from './quake'
 import { C, lattice, slab } from './shapes'
 import { AERIAL } from './sky-car'
 
@@ -91,9 +92,9 @@ export function best(s: State, name: string, points: number): void {
 /** What is only there years later, on the island: the letters where they came down, the machine, the hats. */
 export function setLater(site: Site): void {
   const kinds = LETTERS.map(([c], i) => battered(c, i + 1))
-  // The F has been carried out of the way: whoever comes in at the gate shall see the lot.
-  const stand = LETTERS.map(([c, ...at], i) => { const [x, z] = c === 'F' ? [168, -103.5] : at; return { c, kind: kinds[i], at: [x, F + kinds[i].half[1], z] as const, yaw: Math.PI + ((i * 2.7) % 1.6) - 0.8 } })
-  site.actor(hopping('flips.letters', stand.filter((l) => l.c !== 'O')))
+  // Two of them have been carried out of the way: whoever comes in at the gate shall see the lot, and the sun in the loop.
+  const stand = LETTERS.map(([c, ...at], i) => { const [x, z] = i === 0 ? [168, -103.5] : i === 1 ? [157, -173.5] : at; return { c, kind: kinds[i], at: [x, F + kinds[i].half[1], z] as const, yaw: Math.PI + ((i * 2.7) % 1.6) - 0.8 } })
+  site.actor(hopping('flips.letters', stand.filter((l) => l.c !== 'O'), (s, [x, , z]) => hopAt(beatOf(s), x, z, 0.8).up))
   // The O stands, sunk in a little: one rolls through it.
   const o = stand.find((l) => l.c === 'O')!
   site.put({ id: 'flips.O', draw: o.kind.draw, solid: true, floor: 'rubber' }, o.at[0], o.at[2], { abs: true, y: o.at[1] - 1.12, yaw: Math.PI / 2 })

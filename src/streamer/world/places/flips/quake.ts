@@ -14,9 +14,9 @@ import { SPOT, type SkyCarState } from './sky-car'
 
 export const WAVE = {
   /** Seconds after the car has touched the canvas, when that throws it up again; how fast the wave runs, m/s; how high something light hops beside the canvas, and how things fall. */
-  begins: 0.13, fast: 26, high: 1.15, falls: 15,
+  begins: 0.13, fast: 26, high: 1.6, falls: 15,
   /** Metres at which nothing would be left of it, if the lot were that large; and the least that is left everywhere. */
-  dies: 120, least: 0.45,
+  dies: 130, least: 0.55,
 }
 /** The sun: seconds until the wave is there, how high it goes (of the sky, 1 is overhead) and how it comes to rest. */
 const SUN = { late: 2.75, hops: [[0.05, 1.05], [0.021, 0.68], [0.007, 0.4]] as const, squash: 0.55 }

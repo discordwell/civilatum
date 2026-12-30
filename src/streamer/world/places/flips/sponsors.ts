@@ -47,7 +47,7 @@ const ADS = {
   dave: { w: 2.8, h: 1.8, back: pink, text: 'Dave', colour: ink, look: 'card' },
   crumbs: { w: 6.4, h: 2.1, back: C.red, text: 'CRUMB & SONS', colour: paper, sign: 'crumb' },
   ouch: { w: 4.6, h: 1.9, back: paper, text: 'OUCH', colour: teal, below: 'insurance (expired)', sign: 'star' },
-  yours: { w: 4.2, h: 1.7, back: paper, text: 'YOUR AD HERE', colour: ink, below: 'please' },
+  yours: { w: 4.6, h: 1.7, back: paper, text: 'YOUR AD HERE', colour: ink, below: 'please' },
 } as const satisfies Record<string, Advert>
 
 /** The side of a ramp: joints with a batten over each, screws, and scars of what was glued there. `high` metres at `x` along it. */
@@ -85,6 +85,11 @@ export function setSponsors(site: Site): void {
     advert(s, slope, 3.1, 2.4, 0.04, ADS.knees, 3)
     advert(s, up, 9.4, 1.5, 0.06, ADS.tape, 5)
     advert(s, back, 2.9, 1.9, -0.03, ADS.ouch, 6)
+    // Its back is what one sees who has gone round it.
+    const behind = turned([RAMP.x1, F, RAMP.z], Math.PI / 2)
+    for (const u of [-2.6, 0, 2.6]) block(s, at(behind, [u, RAMP.high / 2 - 0.1, 0.05]), [0.13, RAMP.high / 2 - 0.2, 0.06], mul(C.orange, 0.72), 0.02, STUFF.wood)
+    block(s, at(behind, [0, 2.9, 0.12], 0, 0, 0.03), [3, 0.62, 0.05], paper, 0.02, STUFF.card)
+    write(s, at(behind, [0, 2.9, 0.18], 0, 0, 0.03), 'OTHER SIDE', { high: 0.86, wide: 5.6, middle: true, colour: ink, fat: 1.2 })
     // Beside the way up, right where one comes in.
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 21.5, 2.9, 0.03, ADS.gravity, 4)
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 14.2, 1.7, -0.04, ADS.dave, 13)

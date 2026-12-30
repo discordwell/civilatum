@@ -25,7 +25,7 @@ const blown = (seed: number): Prop => ({
       : [[[0, 0, 0], 0.14, cream], [[0.13, 0.03, -0.06], 0.1, cream], [[-0.1, 0.02, -0.08], 0.13, cream], [[0.02, 0.1, 0.1], 0.12, butter]]
     if (s instanceof Distant) {
       // From afar it is a crumb with six sides.
-      const [a, h] = [0.21, 0.19], ring = [[a, 0, 0], [0, 0, a], [-a, 0, 0], [0, 0, -a]] as const
+      const [a, h] = [0.23, 0.17], ring = [[a, 0, 0.06], [0.05, 0, a * 0.8], [-a * 0.75, 0, 0.05], [-0.04, 0, -a]] as const
       for (let i = 0; i < 4; i++) for (const k of [-1, 1]) {
         const [p, q] = [ring[i]!, ring[(i + 1) % 4]!], n: V3 = [(p[0] + q[0]) * 2.4, k * 0.7, (p[2] + q[2]) * 2.4]
         s.room(3)
@@ -39,7 +39,7 @@ const blown = (seed: number): Prop => ({
 })
 const KINDS = [blown(1), blown(2)] as const
 
-interface Piece { x: number; z: number; yaw: number; size: number; light: number; late: number; spin: number }
+interface Piece { x: number; z: number; yaw: number; size: number; light: number; late: number; spin: number; tilt: number }
 let lie: readonly (readonly Piece[])[] | null = null
 /** Each has found its place long ago. */
 function pieces(): readonly (readonly Piece[])[] {
@@ -49,7 +49,7 @@ function pieces(): readonly (readonly Piece[])[] {
     const a = ((i + roll()) / n) * Math.PI * 2, thick = (roll() + roll() - 1) * 0.9, out = r + 1.5 * Math.cos(a * leaves) + thick
     const [x, z] = [SPOT[0] + Math.cos(a) * out, SPOT[1] + Math.sin(a) * out]
     if (!free(x, z, 0.5) || roll() < 0.12) continue
-    all.push({ x, z, yaw: roll() * 6.28, size: 1.05 + 0.75 * roll(), light: 0.75 + 0.75 * roll(), late: roll() * 0.07, spin: 0.6 + roll() * 1.6 })
+    all.push({ x, z, yaw: roll() * 6.28, size: 1.05 + 0.75 * roll(), light: 0.75 + 0.75 * roll(), late: roll() * 0.07, spin: 0.6 + roll() * 1.6, tilt: (roll() - 0.5) * 1.9 })
   }
   return (lie = [all.filter((_, i) => i % 2), all.filter((_, i) => !(i % 2))])
 }
@@ -78,7 +78,7 @@ export const popcorn: Actor<Popcorn> = {
         else moved.delete(i)
         const d = Math.sqrt(d2) || 1, by = near ? NEAR / d - 1 : 0
         const tip = hop.u > 0 && hop.u < 1 ? hop.u * Math.PI * 2 * Math.round(p.spin) : near ? (NEAR - d) * 2 : 0
-        const f = turned([p.x + dx * by, F + 0.12 * p.size + hop.up + (near ? (NEAR - d) * 0.22 : 0), p.z + dz * by], p.yaw, tip, tip * 0.4)
+        const f = turned([p.x + dx * by, F + 0.12 * p.size + hop.up + (near ? (NEAR - d) * 0.22 : 0), p.z + dz * by], p.yaw, p.tilt + tip, p.tilt * 0.6 + tip * 0.4)
         const o = i * 12
         for (let a = 0; a < 3; a++) {
           out[o + a] = f.o[a]!

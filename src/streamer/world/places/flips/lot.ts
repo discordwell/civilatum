@@ -1,7 +1,7 @@
-import type { RGB, V3 } from '../../../deadwatch/ending/mesh'
+import { add, box, cross, mix3, rod, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF, type Actor, type Rail, type Site } from '../../types'
 import { DECK, DOWN, F, GATE, kick, LOOP, LOT, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, RIM, slide, UP } from './plan'
-import { arrows, C, fittings, lattice, patch, slab, stops, way, type Stop } from './shapes'
+import { arrows, C, fittings, lattice, patch, slab, stops, strut, way, type Stop } from './shapes'
 
 // What stands still in the park and carries one: the rim, the deck, two slides, the ramp, the loop, the half pipe.
 
@@ -110,7 +110,13 @@ export function loop(site: Site): void {
   site.actor(tooSlow)
   const st = stops(round.points, round.ups)
   site.draw((s) => {
-    way(s, st, { half: LOOP.wide / 2, thick: 0.35, under: C.ink })
+    way(s, st, { half: LOOP.wide / 2, thick: 0.35, under: C.dark })
+    // Ribs run across its back, and two beams along it.
+    for (let i = 4; i < st.length - 4; i += 2) {
+      const { o, up, right } = st[i], f = { o: add(o, up, -0.44), x: right, y: up, z: cross(right, up) }
+      box(s, f, [LOOP.wide / 2 - 0.1, 0.1, 0.09], i % 4 ? C.deep : C.blue, STUFF.wood)
+    }
+    for (const k of [-1.35, 1.35]) for (let i = 3; i < st.length - 4; i++) strut(s, add(add(st[i].o, st[i].right, k), st[i].up, -0.5), add(add(st[i + 1].o, st[i + 1].right, k), st[i + 1].up, -0.5), 0.13, C.red, STUFF.wood)
     fittings(s, st, LOOP.wide / 2)
     arrows(s, st, [2, 6, 36], 1.2, 0.9)
   })
@@ -244,4 +250,23 @@ export function pipe(site: Site): void {
   site.draw((s) => {
     for (const k of [-1, 1]) lattice(s, [x0, z + k * (wide + 0.12)], [x1, z + k * (wide + 0.12)], F, F + PIPE_HIGH, 12, 1)
   })
+  // Steel along both lips; what wheels have left on the way from one to the other; and scrapes below the steel, where somebody nearly had it.
+  site.draw((s) => {
+    for (const k of [-1, 1]) rod(s, [x0, F + PIPE_HIGH + 0.05, z + k * PIPE_LIP], [x1, F + PIPE_HIGH + 0.05, z + k * PIPE_LIP], 0.085, C.steel, STUFF.metal)
+    const on = (x: number, u: number): { p: V3; n: V3 } => {
+      const i = Math.min(across.length - 2, Math.floor(u)), t = u - i, [a, b] = [across[i], across[i + 1]]
+      return { p: [x, F + 0.045 + a.y + (b.y - a.y) * t, z + a.d + (b.d - a.d) * t], n: [0, a.n[1], a.n[0]] }
+    }
+    const last = across.length - 1
+    for (const [t, [from, to, x, drift]] of ([[1, 19, 181, 4], [18.4, 3, 189, 3], [2, 18, 196, -5], [0.6, 17, 203, 6], [18.8, 1.2, 214, -4], [3, 18.6, 219, 2.4]] as const).entries()) for (const side of [-0.13, 0.13]) for (let i = 0, n = 26; i < n; i++) {
+      if ((i * 7 + t * 3) % 11 === 0) continue
+      const at = (q: number) => { const u = q / n; return on(x + drift * u * u + side, Math.min(last - 0.01, from + (to - from) * u)) }
+      const [a, b] = [at(i), at(i + 1)], w = 0.045 + 0.04 * Math.sin(i + t)
+      patch(s, [[a.p[0] - w, a.p[1], a.p[2]], [a.p[0] + w, a.p[1], a.p[2]], [b.p[0] + w, b.p[1], b.p[2]], [b.p[0] - w, b.p[1], b.p[2]]], [a.n, a.n, b.n, b.n], mix3(C.ink, C.blue, 0.3 + 0.25 * Math.abs(i / n - 0.5)), STUFF.rubber)
+    }
+    for (let i = 0; i < 46; i++) {
+      const top = i % 2 ? last - 0.5 - (i % 5) * 0.22 : 0.4 + (i % 7) * 0.17, x = x0 + 1 + ((i * 17.3) % (x1 - x0 - 2)), a = on(x, top), b = on(x + 0.5 + (i % 4) * 0.4, top + 0.12), h = 0.03 + (i % 3) * 0.02
+      patch(s, [a.p, b.p, [b.p[0], b.p[1] + h, b.p[2]], [a.p[0], a.p[1] + h, a.p[2]]], [a.n, b.n, b.n, a.n], C.white, STUFF.wood)
+    }
+  }, { seen: 110 })
 }
