@@ -6,7 +6,7 @@ import { say } from '../../ride/moments'
 import type { Site, State } from '../../types'
 import { confetti } from '../finds'
 import type { Guest, HomeMe } from './out'
-import { SEATS } from './set'
+import { SEATS } from './seats'
 import { bake, clamp, smooth } from './sums'
 import { TABLE } from './who'
 

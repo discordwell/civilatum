@@ -10,15 +10,17 @@ import { clamp } from './sums'
 
 // Number 1 has seen the jury about it, and they have let him sit with them, on a crate of his own. Whatever anybody does, it is a 1.
 
-const CRATE = { x: 205, z: -166.5, yaw: -Math.PI / 2, high: 1.3 } as const
+/** Beside the far end of the canvas, as high as his eyes: whoever comes down on it has him before him. */
+const CRATE = { x: 212.5, z: -157.4, yaw: -2.74, high: 2.25 } as const
 interface Own { up: number; till: number; /** Where he got off, and since when. */ from?: V3; hops?: number }
 const HOPS = 46
 
 export function crate(site: Site): void {
   const f = turned([CRATE.x, site.land(CRATE.x, CRATE.z), CRATE.z], CRATE.yaw)
   site.draw((s) => {
-    for (let i = 0; i < 4; i++) for (const x of [-0.78, 0.78]) block(s, at(f, [x, 0.17 + i * 0.32, 0]), [0.05, 0.14, 0.86], i % 2 ? honey : oak, 0.02, STUFF.wood)
-    for (let i = 0; i < 4; i++) for (const z of [-0.82, 0.82]) block(s, at(f, [0, 0.17 + i * 0.32, z]), [0.8, 0.14, 0.05], i % 2 ? oak : honey, 0.02, STUFF.wood)
+    const n = Math.round((CRATE.high - 0.02) / 0.32)
+    for (let i = 0; i < n; i++) for (const x of [-0.78, 0.78]) block(s, at(f, [x, 0.17 + i * 0.32, 0]), [0.05, 0.14, 0.86], i % 2 ? honey : oak, 0.02, STUFF.wood)
+    for (let i = 0; i < n; i++) for (const z of [-0.82, 0.82]) block(s, at(f, [0, 0.17 + i * 0.32, z]), [0.8, 0.14, 0.05], i % 2 ? oak : honey, 0.02, STUFF.wood)
     block(s, at(f, [0, CRATE.high - 0.04, 0]), [0.86, 0.05, 0.92], honey, 0.02, STUFF.wood)
   }, { solid: true, floor: 'wood' })
 }

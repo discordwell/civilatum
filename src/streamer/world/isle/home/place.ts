@@ -14,7 +14,7 @@ const linen = hex(0xe8d6b4)
 const LAMPS = [0xffb53a, 0xff6a4a, 0xffd65a, 0xff8fa0, 0xffb53a, 0x8fe0b0, 0xffd65a].map(hex)
 /** Paper lanterns: where each hangs from the tree, measured from the middle of the table, and how large it is. */
 const HANGS: readonly (readonly [x: number, y: number, z: number, r: number])[] = [
-  [-2.9, 4.1, -2.4, 0.4], [-1.1, 3.6, -1.6, 0.3], [0.6, 4.2, -1.4, 0.46], [2.5, 3.6, -1.9, 0.34], [4.3, 4.2, -2.3, 0.42], [1.6, 3.2, -2.4, 0.26], [-1.9, 4.9, -2.9, 0.34],
+  [-3.1, 4.8, -2.2, 0.4], [-1.2, 4.3, -1.3, 0.3], [0.6, 4.9, -1.1, 0.46], [2.5, 4.3, -1.6, 0.34], [4.4, 4.9, -2.1, 0.42], [1.6, 3.95, -2.1, 0.26], [-2.1, 5.5, -2.8, 0.34],
 ]
 /** From the tree to each pole a string of bulbs: from, to, how deep it hangs, how many. */
 const STRINGS: readonly (readonly [from: V3, to: V3, deep: number, n: number])[] = [
@@ -26,7 +26,7 @@ const hung = ([a, b, deep]: (typeof STRINGS)[number], u: number): V3 => [a[0] + 
 function lamps(s: Sink, lit: boolean): void {
   HANGS.forEach(([x, y, z, r], i) => {
     const f = turned([x, y, z], i), c = LAMPS[i]!
-    line(s, f, [0, r * 0.8, 0], [0, 1.5 + (i % 3) * 0.4, 0], 0.015, ink, 3)
+    line(s, f, [0, r * 0.8, 0], [0, 1.1 + (i % 3) * 0.3, 0], 0.015, ink, 3)
     if (lit) {
       // Brightest in its middle, as paper is round a flame.
       const warm: RGB = [c[0] * 1.5, c[1] * 1.3, c[2] * 1.1]
@@ -43,7 +43,8 @@ function lamps(s: Sink, lit: boolean): void {
   }
 }
 export const LIGHTS: Readonly<Record<'on' | 'off', Prop>> = {
-  on: { id: 'home lamps lit', draw: (s) => lamps(s, true), seen: 420 }, off: { id: 'home lamps', draw: (s) => lamps(s, false), seen: 190 },
+  // `solid`: nothing of them goes thin before him.
+  on: { id: 'home lamps lit', draw: (s) => lamps(s, true), solid: () => {}, seen: 420 }, off: { id: 'home lamps', draw: (s) => lamps(s, false), solid: () => {}, seen: 190 },
 }
 /** Where the light comes from that lies on the table and on their faces: high up at both ends, and over the road's side of it (Actor.shines). None of them so near that something white in it is only white. */
 export const SHINES = [{ at: [-11, 5.5, -0.3], way: [1, 0], reach: 15 }, { at: [11.6, 5.5, -0.3], way: [-1, 0], reach: 15 }, { at: [-3, 5.4, 8], way: [0, -1], reach: 13 }, { at: [2.6, 5.4, 8], way: [0, -1], reach: 13 }] as const

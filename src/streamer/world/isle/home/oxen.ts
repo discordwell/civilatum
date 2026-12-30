@@ -12,27 +12,25 @@ import { clamp, smooth, wrap } from './sums'
 
 const Z = 112, FROM = -234, PITCH = 2.22, SOUTH = -Math.PI / 2
 /** The heap: three, two and one, those above across those below. */
-const HEAP: readonly (readonly [x: number, up: number, z: number, yaw: number])[] = [[-228, 0, 122.4, 0.1], [-228.3, 0, 124.7, -0.06], [-227.8, 0, 127, 0.16], [-229, 1.42, 124.6, 1.7], [-226.8, 1.42, 124.9, 1.42], [-227.9, 2.86, 124.8, 0.5]]
+const HEAP: readonly (readonly [x: number, up: number, z: number, yaw: number])[] = [[-225.6, 0, 121.4, 0.1], [-225.9, 0, 123.7, -0.06], [-225.4, 0, 126, 0.16], [-226.6, 1.42, 123.6, 1.7], [-224.4, 1.42, 123.9, 1.42], [-225.5, 2.86, 123.8, 0.5]]
 const WALKS = 3 / 60
 
-interface Own { /** How deep it has pressed him in, and how fast. */ sink: number; sinkV: number; hill?: number }
+interface Own { /** How deep it has pressed him in, and how fast. */ sink: number; sinkV: number; /** He is at the table: here lies nobody. */ out?: boolean }
 const own = (me: LiftMe): Own => (me.own ??= { sink: 0, sinkV: 0 } satisfies Own) as Own
 
-/** The how-manieth of them he is who are home: by day in the row, and at night in the heap, where the one who is at the table is missing. */
-function placeOf(s: State, id: string): number {
-  return homeOf(s)?.who.filter((o) => /^ox\d/.test(o)).indexOf(id) ?? -1
-}
+/** Those of them who are home and not at the table, the first one first: by day in the row, and at night in the heap. */
+const here = (s: State): string[] => homeOf(s)?.who.filter((id) => /^ox\d/.test(id) && !outNow(s, id)) ?? []
 
 export function lies(id: string): (me: LiftMe, s: State, w: World) => boolean {
   return (me, s, w) => {
-    const all = homeOf(s)?.who.filter((o) => /^ox\d/.test(o)) ?? [], k = all.indexOf(id), o = own(me)
+    const all = here(s), k = all.indexOf(id), o = own(me)
+    o.out = outNow(s, id)
     if (k < 0) return true
-    const night = (s.night ?? 0) > 0.5, heaped = night && all.length > 2
-    const inHeap = all.filter((q) => !outNow(s, q)).indexOf(id)
-    const [x, up, z, yaw] = heaped && inHeap >= 0 && inHeap < HEAP.length ? HEAP[inHeap]! : [FROM + k * PITCH, 0, Z, SOUTH]
+    // Who is missing leaves no gap: the others move up.
+    const heaped = (s.night ?? 0) > 0.5 && all.length > 1 && k < HEAP.length, [x, up, z, yaw] = heaped ? HEAP[k]! : [FROM + k * PITCH, 0, Z, SOUTH]
     const [dx, dz] = [x - me.at[0], z - me.at[2]], d = Math.hypot(dx, dz), far = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z)
     const ground = w.solid.under(x, 14, z)?.y ?? me.at[1]
-    me.dark = heaped && inHeap > 0
+    me.dark = heaped && k > 0
     if (d > 0.02 && (far > 85 || s.tick < 40)) Object.assign(me, { at: [x, ground + up, z], yaw, v: [0, 0, 0] })
     else if (d > 0.05) {
       // He gets up for it, and walks there.
@@ -51,7 +49,7 @@ const rests = (me: LiftMe): boolean => Math.hypot(me.v[0], me.v[2]) < 0.05
 
 /** One rolls over him from side to side; and the dip between two of them is no deeper than the cheese likes it. */
 export function backs(me: LiftMe): readonly Body[] {
-  if (!rests(me)) return []
+  if (!rests(me) || own(me).out) return []
   const f = turned(me.at, me.yaw), r = 1.7, y = OX.loaf - r - own(me).sink
   const on = (x: number, up: number): Frame => ({ ...f, o: [f.o[0] + f.x[0] * x, f.o[1] + up, f.o[2] + f.x[2] * x] })
   // From his tail to his ears one can trust him; only over his ribs he is round.
@@ -77,7 +75,7 @@ export function board(site: Site): void {
     id: 'trail.board', at: from, wakes: 120, seen: 190, begin: () => ({ up: 0 }),
     step(me, s) {
       // It is only there while somebody lies at the end of it.
-      const there = placeOf(s, homeOf(s)?.who.find((o) => /^ox\d/.test(o)) ?? '') === 0 && (s.night ?? 0) < 0.5
+      const there = here(s).length > 0 && (s.night ?? 0) < 0.5
       me.up = clamp(me.up + (there ? 1 : -1) / 30)
     },
     body: (me) => (me.up > 0.95 ? [mid] : []),

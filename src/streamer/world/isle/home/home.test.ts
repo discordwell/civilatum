@@ -9,7 +9,9 @@ import { create, eyeOf, step } from '../../ride'
 import type { Input, State, V3 } from '../../types'
 import { liftsOf, type LiftMe } from '../lift'
 import { homeOf, outNow } from './out'
+import { SEATS } from './seats'
 import type { Points } from './signpost'
+import { TABLE } from './who'
 
 const w = buildNow(bigCheese.map)
 const everybody = liftsOf(w).map((l) => l.id)
@@ -89,6 +91,42 @@ describe('whoever is home', () => {
 })
 
 describe('he', () => {
+  // A stranger parked there at dusk, and the ox was round him: a minute of W, S, A and D did not get him out (2026-12-30).
+  it('is never sat down on: whoever stands where the ox or the green thing sits has the place until he has gone', () => {
+    for (const g of ['ox', 'green'] as const) {
+      const at: V3 = [TABLE.x + SEATS[g].x, table.at[1] + 0.3, TABLE.z + SEATS[g].z], s = begun(false, { at, yaw: 1 })
+      go(s, 30)
+      ;(s.game as Rules).day!.now = 0.84
+      go(s, 300, { lean: 0.001 })
+      expect(homeOf(s)!.there).toContain('grandma')
+      expect(homeOf(s)!.there, g).not.toContain(g)
+      s.ride.at = [TABLE.x, table.at[1] + 0.2, TABLE.z + 9]
+      go(s, 30, { lean: 0.001 })
+      expect(homeOf(s)!.there, g).toContain(g)
+    }
+  }, 30000)
+
+  // The cheese stood in the air over the grass (2026-12-30).
+  it('does not roll over the back of an ox who is at the table', () => {
+    const s = begun(true, { at: [-240, 9, 112], yaw: 0 })
+    go(s, 60)
+    for (const a of w.actors.filter((q) => /^ox\d/.test(q.id))) {
+      const me = s.cast[a.id] as LiftMe, solid = (a.body!(me) as readonly { half: V3 }[]).some((b) => b.half[0] > 0.1)
+      expect(solid, a.id).toBe(!outNow(s, a.id))
+    }
+  }, 30000)
+
+  // W pressed while he got down did nothing for more than a second, and a short tap was lost (2026-12-30).
+  it('is on his way back at once when a key is pressed while he gets down', () => {
+    const s = begun(true)
+    go(s, 60, { lean: 0.001 })
+    for (let i = 0; i < 300 && !homeOf(s)!.sits; i++) go(s, 1)
+    go(s, 10)
+    go(s, 1, { drive: 1 })
+    go(s, 12)
+    expect([homeOf(s)!.sits, s.held ?? null]).toEqual([null, null])
+  }, 30000)
+
   it('sits down at the table when nothing is pressed there, and is on his cheese where he was with the first key', () => {
     const s = begun(true)
     go(s, 60, { lean: 0.001 })

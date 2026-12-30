@@ -1,6 +1,7 @@
 import { liftsOf, type LiftMe } from '../lift'
 import type { State, V3, World } from '../../types'
 import type { Guest, HomeMe } from './out'
+import { SEATS } from './seats'
 
 // Who is home, and who of them is together at the long table now. Whoever is brought home stays: at night, and for a while after somebody new has come, they sit at the table; the rest of the
 // time each is where he lives. Nobody is ever seen to go from one to the other: he is there when one comes.
@@ -32,6 +33,11 @@ function livesAt(g: Guest, me: HomeMe, s: State, w: World): V3 {
   return (s.cast[id ?? ''] as LiftMe | undefined)?.at ?? table
 }
 const him = (s: State): V3 => s.fall?.him.at ?? s.ride.at
+/** He stands where somebody else sits, or will stand there when he gets up: nobody sits down on him. (The ox lies along x.) */
+function inTheWay(g: Guest, me: HomeMe, s: State): boolean {
+  const seat = SEATS[g], long = g === 'ox' ? 2.2 : 0
+  return [him(s), ...(me.sits ? [me.sits.from.at] : [])].some(([x, , z]) => Math.hypot(Math.max(0, Math.abs(x - TABLE.x - seat.x) - long), z - TABLE.z - seat.z) < 2.9)
+}
 
 /** Every quarter of a second is often enough. */
 export function gather(me: HomeMe, s: State, w: World): void {
@@ -50,7 +56,7 @@ export function gather(me: HomeMe, s: State, w: World): void {
       if (!is) me.there.push(g)
       continue
     }
-    if (is === on || flat(him(s), livesAt(g, me, s, w)) < HERE || (is && (far < COMES || me.sits))) continue
+    if (is === on || flat(him(s), livesAt(g, me, s, w)) < HERE || (!is && inTheWay(g, me, s)) || (is && (far < COMES || me.sits))) continue
     if (is) me.there = me.there.filter((o) => o !== g)
     else {
       me.there.push(g)

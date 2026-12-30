@@ -11,7 +11,8 @@ import { STUFF, type State } from '../../types'
 import { chick } from '../duckling'
 import { GRANNY, grannySits } from '../people'
 import type { Guest, HomeMe } from './out'
-import { CHAIR, HIGH, perch, SEATS, seatOf } from './set'
+import { SEATS } from './seats'
+import { CHAIR, HIGH, perch, seatOf } from './set'
 import { ducklings, headOx, TABLE } from './who'
 
 // Those who sit at the long table. They talk, one at a time, and the others look at him who talks; a bowl goes round; whoever comes by is looked at; whoever falls off his cheese close by is
@@ -36,7 +37,7 @@ const RIND: V3 = [CHEESE.x, 1, CHEESE.z - 0.3]
 
 export const joyOf = (me: HomeMe, tick: number): number => { const t = tick - me.laughs; return t < 0 ? 0 : Math.min(1, t / 12) * clamp((LAUGHS - t) / 50) }
 /** While he sits there: all look at the cheese, until he looks up. Ticks since he sat down. */
-export const temptation = (t: number): 'cheese' | 'caught' | null => { const u = (t - 760) % 1500; return t < 760 ? null : u < 260 ? 'cheese' : u < 330 ? 'caught' : null }
+export const temptation = (t: number): 'cheese' | 'caught' | null => { const u = (t - 1000) % 1500; return t < 1000 ? null : u < 260 ? 'cheese' : u < 330 ? 'caught' : null }
 
 const talker = (me: HomeMe, tick: number): Guest | undefined => {
   const all = me.there.filter((g) => g !== 'cake' && g !== 'green')
@@ -63,7 +64,7 @@ export function minds(me: HomeMe, s: State, him: V3): void {
     if (wants === 'cheese') to = RIND
     // He has looked up: nobody has looked at anything.
     else if (wants === 'caught') to = [hx + (g.length % 2 ? 6 : -6), 7, hz + 5]
-    else if (joy > 0.1 || (sat >= 0 && (sat < 330 || Math.floor(t / TALKS) % 3 === 0)) || (sat < 0 && me.met && t - me.met < STARES)) to = sees
+    else if (joy > 0.1 || (sat >= 0 && (sat < 330 || (sat > 560 && sat < 900) || Math.floor(t / TALKS) % 3 === 0)) || (sat < 0 && me.met && t - me.met < STARES)) to = sees
     const eye = (me.eyes[g] ??= [0, 0])
     const left = clamp(wrap(Math.atan2(hz - to[2], to[0] - hx) - SEATS[g].yaw), -1.35, 1.35), up = clamp(Math.atan2(to[1] - hy, Math.hypot(to[0] - hx, to[2] - hz)), -0.5, 0.5)
     const k = wants === 'caught' ? 0.3 : 0.085
@@ -145,7 +146,7 @@ const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood
       const hop = joy ? Math.abs(Math.sin(now * 9 + i)) * 0.2 * joy : Math.max(0, Math.sin(t * 1.3) - 0.93) * 2.4
       const g = turned(at(f, [z - SEATS.ducks.z, y + hop, -(x - SEATS.ducks.x)]).o, SEATS.ducks.yaw + look * 0.9 + 0.35 * Math.sin(t * 0.9))
       const open = joy > 0.3 || Math.sin(t * 2.1) > 0.8 ? 1 : 0
-      stamp(s, bake(`home chick ${i} ${open}`, (k) => chick(k, { ...STILL, wave: open, now: 0.17 + i, nth: i }), true), g, 1.12)
+      stamp(s, bake(`home chick ${i} ${open}`, (k) => chick(k, { ...STILL, wave: open, now: 0.17 + i, nth: i })), g, 1.12)
     })
   },
   ox(s, f, { look, up, joy, now, takes, plain, me }) {

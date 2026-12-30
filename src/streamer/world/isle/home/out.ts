@@ -30,8 +30,8 @@ export interface HomeMe {
   /** Which way each turns his head: to his left, and up. guests.ts */
   eyes: Partial<Record<Guest, [left: number, up: number]>>
 }
-/** Ticks from here on: he hops down, sits, and hops up again. */
-export interface Sits { since: number; up: number; from: { at: [number, number, number]; yaw: number; turn: number } }
+/** Since when; how far he has got down, 0 to 1; whether he gets up again; and where he stood. */
+export interface Sits { since: number; down: number; up: boolean; from: { at: [number, number, number]; yaw: number; turn: number } }
 
 export const homeOf = (s: State): HomeMe | undefined => s.cast[HOME] as HomeMe | undefined
 /** He is home, but at the table now. */

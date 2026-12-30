@@ -3,18 +3,14 @@ import { at, blue, block, gold, green, honey, ink, lathe, line, metal, oak, oran
 import { INK, write } from '../../signs'
 import { STUFF, type Prop } from '../../types'
 import type { Guest } from './out'
+import { SEATS } from './seats'
 import { TABLE } from './who'
 
 // What stands and lies at each place of the long table: his own chair, his own plate and what he eats; and by day, while he is where he lives, what he has left there. Everything is measured
 // from the middle of the table on the ground: x along it to the east, z towards the road. The far side looks at the road, and the near one stays low, so that one sees all of them from there.
 
 const [CLOTH, WOOD] = [STUFF.cloth, STUFF.wood]
-const SOUTH = -Math.PI / 2, NORTH = Math.PI / 2
-/** Where each sits, and which way he looks. */
-export const SEATS: Readonly<Record<Guest, { x: number; z: number; yaw: number }>> = {
-  flamingo: { x: -4.75, z: -2, yaw: SOUTH }, one: { x: -3.15, z: -2.05, yaw: SOUTH }, grandma: { x: -1.3, z: -2.05, yaw: SOUTH }, cake: { x: 0.35, z: 0, yaw: SOUTH },
-  ducks: { x: 1.75, z: -2.05, yaw: SOUTH }, ox: { x: 8.35, z: -0.25, yaw: Math.PI }, green: { x: 4.05, z: 2, yaw: NORTH }, pigeon: { x: -3.35, z: 1.75, yaw: NORTH }, dummy: { x: -6.75, z: 0, yaw: 0 },
-}
+const NORTH = Math.PI / 2, SOUTH = -NORTH
 export const seatOf = (g: Guest): Frame => { const { x, z, yaw } = SEATS[g]; return turned([x, 0, z], yaw) }
 /** Heights at which they sit. */
 export const HIGH = { one: 0.62, grandma: 0.78, mother: 0.6, bench: 0.92, pigeon: 0.95, green: 0.2, dummy: 0.18 } as const
@@ -186,12 +182,15 @@ export function hisChair(s: Sink): void {
 }
 /** A very small yellow one. */
 export function helmet(s: Sink, f: Frame): void {
-  puff(s, at(f, [0, 0.02, 0]), [0.2, 0.17, 0.18], hex(0xffcf1c), 12, 1)
-  puff(s, at(f, [0.13, 0.02, 0]), [0.13, 0.02, 0.14], hex(0xffcf1c), 8, 1)
-  const g = at(f, [-0.02, 0.185, 0], 0, -Math.PI / 2)
-  lathe(s, at(f, [-0.02, 0.165, 0]), [[0, 0.1], [0.035, 0.07]], red, 10, 1, 'top')
+  const shell = hex(0xffcf1c), k = 1.45
+  puff(s, at(f, [0, 0.02, 0]), [0.2 * k, 0.18 * k, 0.185 * k], shell, 14, 1)
+  lathe(s, at(f, [0.02, 0, 0]), [[0, 0.21 * k], [0.03, 0.225 * k], [0.05, 0.2 * k]], shell, 14, 1, 'none')
+  // The peak, and over it the badge, as on his own.
+  puff(s, at(f, [0.19 * k, 0.02 * k, 0], 0, 0, -0.15), [0.12 * k, 0.018 * k, 0.13 * k], shell, 8, 1)
+  const g = at(f, [0.135 * k, 0.125 * k, 0], Math.PI / 2, -0.72)
+  lathe(s, at(g, [0, 0, 0], 0, Math.PI / 2), [[-0.01, 0.085 * k], [0.02, 0.075 * k]], red, 12, 1, 'top')
   s.room(6)
-  for (const [x, y] of [[0.02, 0.06], [-0.035, -0.012], [0.004, -0.008], [-0.02, -0.06], [0.035, 0.012], [-0.004, 0.008]] as const) s.corner(...atIn(g, [x, y, 0.022]), ...g.z, white, STUFF.flat)
+  for (const [x, y] of [[0.02, 0.055], [-0.035, -0.012], [0.004, -0.008], [-0.02, -0.055], [0.035, 0.012], [-0.004, 0.008]] as const) s.corner(...atIn(g, [x * k, y * k, 0.036]), ...g.z, white, STUFF.flat)
 }
 
 const made = new Map<string, Prop>()
@@ -206,8 +205,8 @@ export function setOf(home: readonly Guest[], there: readonly Guest[], young: nu
       for (const g of Object.keys(SEATS) as Guest[]) if (!home.includes(g) && g !== 'cake') plate(s, g === 'ox' ? 4.9 : g === 'dummy' ? -4.95 : SEATS[g].x, SEATS[g].z < -1 ? -0.68 : SEATS[g].z > 1 ? 0.7 : 0)
       hisChair(s)
       const f = turned([CHAIR.x, 0, CHAIR.z], NORTH)
-      // It lies on the seat, and beside his plate once he sits there.
-      helmet(s, his ? turned([CHAIR.x - 0.5, TABLE.high + 0.02, 0.86], 0.4) : at(f, [0.02, CHAIR.high + 0.02, 0.02], 0.5))
+      // It hangs on the back of the chair, its badge to the road; and lies beside his plate once he sits there.
+      helmet(s, his ? turned([CHAIR.x - 0.55, TABLE.high + 0.02, 0.84], 0.4) : at(f, [-0.29, CHAIR.high + 0.66, 0.02], Math.PI + 0.35, 0, 0.35))
       plate(s, CHAIR.x, 0.84, 0.2)
     }
     made.set(id, (p = { id, draw, seen: 210 }))
