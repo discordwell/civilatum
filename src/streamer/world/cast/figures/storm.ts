@@ -17,6 +17,8 @@ export const LUMPS: readonly Lump[] = [
   ...both([1.5, 8.6, 15.8, 8, 7.6, 6.2, 'light']), [7, 3.4, 15.4, 6.6, 4.2, 5.4, 'base'], [7.6, 3, -15.8, 6.4, 3.8, 5, 'base'],
   [8.8, 15.2, 0, 6.6, 7, 9.4, 'light'],
 ]
+/** The last of them is its forehead, and goes where its face goes (places/exit/storm.ts `comesRound`). */
+const FOREHEAD = LUMPS.at(-1)!
 /** So many metres of it are one of the figure's: the wisps are as long as on the small one, and it is the wool that is monstrous. */
 export const EIGHT = 8
 const m = (x: number, y: number, z: number): V3 => [x / EIGHT, y / EIGHT, z / EIGHT]
@@ -24,7 +26,7 @@ const lamp = bulb(m(-1, 11, 4), 1.05)
 const paints = { base: BASE, light: LIGHT, rim: RIM, deep: DEEP, blush: 0xb7588f, lid: 0x8f6cc0, ink: 0x302035 }
 /** Behind and above its throat, where one looked through between two heaps; nobody gets there, so whoever bumps into it knows nothing of them. */
 const FILL: readonly Lump[] = [...both([-10, 11.4, 9, 5, 5, 5, 'base']), [-10.5, 13, 0, 5, 5.4, 7, 'base']]
-const heaps = shaded<'body' | 'top'>([...LUMPS, ...FILL].map(([x, y, z, rx, ry, rz, c]) => ({ lump: { at: m(x, y, z), r: m(rx, ry, rz), bone: y > 14 ? 'top' : 'body' }, shade: c === 'base' ? 0 : c === 'light' ? 1 : 2 })))
+const heaps = shaded<'body' | 'top'>([...LUMPS.filter((l) => l !== FOREHEAD), ...FILL].map(([x, y, z, rx, ry, rz, c]) => ({ lump: { at: m(x, y, z), r: m(rx, ry, rz), bone: y > 14 ? 'top' : 'body' }, shade: c === 'base' ? 0 : c === 'light' ? 1 : 2 })))
 const HEAP = figure({
   id: 'stormheap', cell: 0.14, reach: 3.8, bones: { body: [0, 0, 0], top: m(-1, 14, 0) }, paints: { base: BASE, light: LIGHT, rim: RIM, deep: DEEP },
   skins: loose<'body' | 'top', 'base' | 'light' | 'rim' | 'deep'>({
@@ -49,6 +51,7 @@ const FACE = figure({
   id: 'stormface', cell: 0.105, reach: 3, paints,
   bones: { face: [0, 0, 0], cheekR: CHEEK, cheekL: left(CHEEK), muzzle: m(13, 7.9, 0), lip: m(16.7, 0, 0), nose: NOSE, browR: BROW, browL: left(BROW) },
   skins: [
+    ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'face', worn: lamp, rough: fluff(1.15, 0.085), lumps: [{ at: m(FOREHEAD[0], FOREHEAD[1], FOREHEAD[2]), r: m(FOREHEAD[3], FOREHEAD[4], FOREHEAD[5]) }] }, 0.13, FEW),
     ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'cheekR', pair: true, lumps: [{ at: CHEEK, r: m(6.2, 5.4, 5.3) }, ...CAVE] }, 0.1, FEW),
     ...loose<Face, keyof typeof paints>({ ...wool, paint: 'light', bone: 'muzzle', soft: 0.2, lumps: [{ at: m(13, 7.9, 3), r: m(4.5, 3.1, 4) }, { at: m(13, 7.9, -3), r: m(4.5, 3.1, 4) }, ...CAVE] }, 0.09, FEW),
     { stuff: 'felt', paint: 'blush', bone: 'cheekR', pair: true, near: 1, sheet: { at: m(16.35, 5.7, 10.2), out: [0.97, 0.05, 0.12], outline: Array.from({ length: 16 }, (_, i) => [0.18 * Math.cos((i / 16) * 6.283), 0.14 * Math.sin((i / 16) * 6.283)] as const), thick: 0.05, bulge: 0.05 } },
