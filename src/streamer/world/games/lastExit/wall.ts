@@ -3,11 +3,7 @@
 import { atIn, FLOATS, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
 import { stormWall, type Storm as Pose } from '../../cast'
-<<<<<<< HEAD
-import { CLOUD } from '../../cast/figures/storm'
-=======
 import { CLOUD, tuft } from '../../cast/figures'
->>>>>>> boat/beat-odd~1
 import { hang, pole, wire } from '../../places/exit/wires'
 import { clouded } from '../../draw/kept'
 import { STUFF } from '../../types'

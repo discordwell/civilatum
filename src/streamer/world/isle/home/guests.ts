@@ -1,13 +1,8 @@
 import { add, atIn, hex, Sink, stamp, turned, within, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, lathe, line, oak, puff, red, sides, wheat } from '../../../roll/props/kit'
-<<<<<<< HEAD
 import { duck, dummy, mother, pigeon } from '../../cast'
-import { flamingoOf } from '../../cast/figures/flamingo'
-=======
-import { duck, dummy, mother } from '../../cast'
-import { crook, JOINT, trunk } from '../../places/coast/bird'
 import { jelly } from '../../cast/figures'
->>>>>>> boat/beat-odd~1
+import { flamingoOf } from '../../cast/figures/flamingo'
 import { sized } from '../../cast/paint'
 import { bake, clamp, wrap } from './sums'
 import { ox } from '../../places/trail/oxen'

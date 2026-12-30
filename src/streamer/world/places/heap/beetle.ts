@@ -249,13 +249,7 @@ const actor: Actor<Beetle> = {
   heard(me) {
     me.feelers = 70
   },
-<<<<<<< HEAD
-  draw(me, sink, s, shot, w) {
-=======
-  draw(me, sink, s) {
-    const w = worlds.get(s)
-    if (!w) return
->>>>>>> boat/beat-odd~1
+  draw(me, sink, s, _shot, w) {
     const t = road(w)
     paint(sink, me, ballAt(me, t, s.tick), heAt(me, t), s)
   },

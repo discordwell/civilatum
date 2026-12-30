@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-import { add, cross, FLOATS, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
-import { paperBall } from '../../../roll/props'
-=======
 import { add, cross, mix3, mul, type Sink, unit } from '../../../deadwatch/ending/mesh'
 import { paper } from '../../cast/figures'
->>>>>>> boat/beat-odd~1
 import { say } from '../../ride'
 import { STUFF, type Frame, type State, type V3, type Way, type Wheel, type World } from '../../types'
 
@@ -22,28 +17,7 @@ const FRONT = Math.PI * 0.62, UNDER = (Math.PI - FRONT) * BALL
 const SAILS = 34
 
 /** With its middle in the frame's origin; `size` 1 is as it is thrown. */
-<<<<<<< HEAD
-export function crumpled(s: Sink, f: Frame, size = 1): void {
-  if (!made) {
-    const part = new Sink()
-    paperBall(part, undefined, 3, 10)
-    // Only the unprinted facets are white. Keep the ruled corner and its dog-ear.
-    // Store the position on each facet once, in the two spare colour channels of white paper.
-    const d = part.data
-    for (let i = 0; i < part.n; i += FLOATS) {
-      if (d[i + 9] !== STUFF.crumple) continue
-      const [x, y, z] = [Math.abs(d[i + 3]), Math.abs(d[i + 4]), Math.abs(d[i + 5])]
-      d[i + 6] = d[i + (x > Math.max(y, z) ? 2 : 0)] * BALL
-      d[i + 7] = d[i + (y >= Math.max(x, z) ? 2 : 1)] * BALL
-      d[i + 8] = -1
-    }
-    stamp(made = new Sink(), part, turned([0, -0.87 * BALL * 1.08, 0], 0), BALL * 1.08)
-  }
-  stamp(s, made, f, size)
-}
-=======
 export const crumpled = (s: Sink, f: Frame, size = 1): void => paper(s, f, BALL * 1.1 * size)
->>>>>>> boat/beat-odd~1
 /** Rolled so far along `go`, about its middle at `o`. */
 export function rolled(o: V3, go: V3, far: number): Frame {
   const ahead = unit([go[0], 0, go[2]])

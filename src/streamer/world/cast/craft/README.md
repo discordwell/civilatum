@@ -46,23 +46,19 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 | `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
 | `beech` | wood off a lathe, painted by hand; its grain runs along `up`, round `round` | `worn` is chipped down to the wood, below 0 it was never painted; `seam` is a groove; the painted face |
 | `wire` | metal | |
-<<<<<<< HEAD
 | `blown` | garden plastic, hollow and thin: the sun comes through it, from above it is bleached to its second paint, no two alike (`seed`) | `seam` is the ridge of the mould, `patch` was sprayed on; where `band` is below 0 feathers are pressed into it; `face.size` says how large all of it is, so the giant is as coarse as he is large; `mien.lamp`: its eyes shine; whoever is of it goes thin where it hides him |
 | `sheen` | felt with a piece of changeable silk let in | the silk lies where `band` is below 0, from the second paint to the third |
-| `eye`, `dark`, `soap` | a `bead` with lids of its paint, (its second paint, if it has one, is the white of it), or with `face.dots` half a table tennis ball with a dot of marker on it; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
-
-The hats brought more of them (`draw/stuffs.ts`: what each does with `worn` is in its first lines): `cloth`, `silk`, `leather` (sewn along `seam` and `patch`), `card`, `foil` (gold paper), `wood` (grown along `up`), `tin` (paint on metal, chipped by `worn`), `iron`, `straw` (plaits `worn` metres wide, round `round`),
-`cake`, `gel` (syrup, wine gum, a lens), `cheese`, `mache` (newspaper where the paint is thin), `clay`, `stone`, `cotton`, `mirror` (tiles, `worn` of them round it), `glass` and `water`. One sees through `glass`: only its edge and a window in it are drawn; of `water` its far side and its top, so whatever swims in it goes between the two; both belong into a figure of
-their own that is `clear`. A paint brighter than white shines by itself, in any stuff: `paints: [[2, 1.6, 0.8]]`.
-=======
 | `cotton` | wool that light goes through; its three paints run into one another (`shaded`), and `loose` puts loose ends round it | `worn` is how near the lamp in it is, `Mien.lit` how bright it burns |
 | `glaze` | fired clay, crackled all over | `worn` is bare clay; `seam: () => 0.8` broke it into pieces that wide, mended with gold, round its `up` |
 | `tin` | printed sheet metal | `seam` is pressed in; `worn` is off down to the metal (`edges` in `jack.ts`: the edges of a box) |
 | `ply` | a sawn board, its face along z, its grain along x | `patch` and `band` are thin paint; one counts the layers where it was cut |
 | `paper` | lined, and crumpled | with a `patch` there are no lines |
 | `jelly` | two metres of it on y 0: one looks into it | |
-| `eye`, `dark`, `soap` | a `bead` with lids of its paint; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
->>>>>>> boat/beat-odd~1
+| `eye`, `dark`, `soap` | a `bead` with lids of its paint, (its second paint, if it has one, is the white of it), or with `face.dots` half a table tennis ball with a dot of marker on it; a hole; a bubble (say `clear: true` for its figure: no shadow) | |
+
+The hats brought more of them (`draw/stuffs.ts`: what each does with `worn` is in its first lines): `cloth`, `silk`, `leather` (sewn along `seam` and `patch`), `card`, `foil` (gold paper), `wood` (grown along `up`), `tin` (paint on metal, chipped by `worn`), `iron`, `straw` (plaits `worn` metres wide, round `round`),
+`cake`, `gel` (syrup, wine gum, a lens), `cheese`, `mache` (newspaper where the paint is thin), `clay`, `stone`, `cotton`, `mirror` (tiles, `worn` of them round it), `glass` and `water`. One sees through `glass`: only its edge and a window in it are drawn; of `water` its far side and its top, so whatever swims in it goes between the two; both belong into a figure of
+their own that is `clear`. A paint brighter than white shines by itself, in any stuff: `paints: [[2, 1.6, 0.8]]`.
 
 `seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 Those from `cotton` on are in `draw/oddstuff.ts`. A stripe narrower than a mesh is lost, for marks are read at the corners: let one run right across (`whirl.ts`).

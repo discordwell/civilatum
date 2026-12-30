@@ -1,7 +1,7 @@
 import { clamp, mul, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { blink, regard, type Live } from '../craft/alive'
 import { figure, show, type Skin } from '../craft/figure'
-import { at } from '../paint'
+import { at, sized } from '../paint'
 import { edges } from './jack'
 import { both } from './ox'
 
@@ -90,17 +90,21 @@ export interface TinCar {
   turn?: number; steer?: number; honk?: number; hit?: number
   /** How far its lids are down when nothing is the matter: it has seen it all. */
   tired?: number
+  /** How far its key has gone round, if not as its wheels say, and how large it is. */
+  key?: readonly [turned: number, size: number]
+  /** Its roof is so much further ahead than it was made, and so many times as long: for whoever rolls over it (roll/heap/road.ts). */
+  roof?: readonly [ahead: number, long: number]
   live?: Live
 }
-export function tinCar(s: Sink, f: Frame, { turn = 0, steer = 0, honk = 0, hit = 0, tired = 0.3, live }: TinCar = {}): void {
+export function tinCar(s: Sink, f: Frame, { turn = 0, steer = 0, honk = 0, hit = 0, tired = 0.3, key: [wound, large] = [turn * 0.35, 1], roof: [ahead, long] = [0, 1], live }: TinCar = {}): void {
   // Its engine runs, a little unevenly, as clockwork does: nobody else rattles like that.
   const run = live ? 0.012 * Math.sin(live.now * 38) * (0.6 + 0.4 * Math.sin(live.now * 2.3)) : 0
   const g = at(f, [0, -hit * 0.19 + run, 0], 0, run * 0.4), sees = live && regard(live, at(g, [2.9, 1.2, 0]), 0.0001, 26)
   const lamp = (k: number): Frame => { const l = at(g, [LAMP[0] + 0.16 * honk, LAMP[1], LAMP[2] * k]); return { ...l, x: mul(l.x, 1 + honk * 1.1), y: mul(l.y, 1 + 0.1 * honk), z: mul(l.z, 1 + 0.1 * honk) } }
   const mouth = at(g, [MOUTH[0], MOUTH[1] - 0.03 * honk, 0]), bulb = at(g, HORN, 0, 0, 0.22 + 0.32 * honk)
   show(s, CAR, {
-    body: g, roof: at(g, [-0.34, ROOF - 0.56 * hit, 0], 0, 0.04 * hit), lampR: lamp(1), lampL: lamp(-1), mouth: { ...mouth, y: mul(mouth.y, 0.7 + 2 * honk), z: mul(mouth.z, 1 - 0.18 * honk) },
-    bulb: { ...bulb, x: mul(bulb.x, 1 - 0.5 * honk) }, horn: { ...bulb, x: mul(bulb.x, 1 + 0.45 * honk) }, key: at(g, KEY, 0, turn * 0.35),
+    body: g, roof: sized(at(g, [ahead - 0.34, ROOF - 0.56 * hit, 0], 0, 0.04 * hit), [long, 1, 1]), lampR: lamp(1), lampL: lamp(-1), mouth: { ...mouth, y: mul(mouth.y, 0.7 + 2 * honk), z: mul(mouth.z, 1 - 0.18 * honk) },
+    bulb: { ...bulb, x: mul(bulb.x, 1 - 0.5 * honk) }, horn: { ...bulb, x: mul(bulb.x, 1 + 0.45 * honk) }, key: sized(at(g, KEY, 0, wound), large),
   }, { shut: Math.max(tired * (1 - honk) * (1 - hit), hit > 0.6 ? 1 : 0, live ? blink(live.now, live.seed + 7) : 0), wide: honk, gaze: sees?.gaze ?? [0, -0.1], seed: 2 })
   for (const x of [1.83, -1.83]) for (const k of [1, -1]) {
     const w = at(f, [x, 0.67, 1.4 * k], (x > 0 ? steer : 0) + (k < 0 ? Math.PI : 0), 0, -turn * k)

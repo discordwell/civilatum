@@ -9,7 +9,7 @@ import { sees, SHARP, type Planes, type View } from './eye'
 import { bindTexture, pass, type GL, type Pass } from './gpu'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
-import { BONES, EYES, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
+import { BONES, EYES, LIT, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
@@ -33,8 +33,8 @@ interface One { it: Figure; level: number; his: boolean; seen: boolean; near: bo
 /** Where one looks from, and what for: `him` who is in the middle of the sharp shadow, `sun` the way to it. */
 export interface Looked { view: View; see: Planes; height: number; him: V3; sun: V3; /** The machine cannot keep up: nothing in its finest net. */ slow: boolean }
 
-/** In the fourth number of this colour of a row stands how much its eyes are lamps; in that of the others whether it is kept or uncut (figure.ts `MARK`). */
-const LAMP = 1
+/** In the fourth number of this colour of a row stands how bright the lamp in it is, or its eyes are (`Mien`); in that of the others whether it is kept or uncut (figure.ts `MARK`). */
+const LAMP = LIT - PAINTS
 /** Math.hypot is ten times as slow, and there are hundreds of them. */
 const long = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z)
 /** Where its eyes and its mouth are, and whose ground it stands on. */
@@ -151,16 +151,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const { it, says, also, bones } = f, r = row.row, face = it.face, rest = it.bones[it.names[0]!]!
         const foot = [0, 1, 2].map((a) => bones[a * 4]! * rest[0] + bones[a * 4 + 1]! * rest[1] + bones[a * 4 + 2]! * rest[2] + bones[a * 4 + 3]!) as [number, number, number]
         r.set([...says[0]!, says[1]![2], says[1]![0], says[1]![1], says[2]![0], says[2]![1]], 0)
-<<<<<<< HEAD
         faceOf(r, it, foot[0], foot[2])
         for (let c = 0; c < MOST_PAINTS; c++) r.set([...(says[SAID + c] ?? [0, 0, 0]), c === LAMP ? says[2]![2] : also], (PAINTS + c) * 4)
-=======
-        r.set([...(face?.at ?? [0, 0, 0]), foot[0], face?.size ?? 0, face?.tall ?? 0, face?.out ?? 0, foot[2], ...(face?.mouth?.at ?? [0, 0, 0]), (face?.mouth?.wide ?? 0) * (face?.real ? -1 : 1)], EYES * 4)
-        for (let c = 0; c < MOST_PAINTS; c++) r.set([...(says[SAID + c] ?? [0, 0, 0]), c === 1 ? says[2]![2] : also], (PAINTS + c) * 4)
-        const size = it.reach * Math.max(Math.hypot(bones[0]!, bones[4]!, bones[8]!), Math.hypot(bones[1]!, bones[5]!, bones[9]!), Math.hypot(bones[2]!, bones[6]!, bones[10]!))
-        const far = Math.hypot(foot[0] - view.at[0], foot[1] - view.at[1], foot[2] - view.at[2])
-        const px = (size * height) / (view.high * Math.max(far - size * 0.5, 0.05))
->>>>>>> boat/beat-odd~1
         i += lengthOf(it)
         takes(row, it, ...foot, Math.max(Math.hypot(bones[0]!, bones[4]!, bones[8]!), Math.hypot(bones[1]!, bones[5]!, bones[9]!), Math.hypot(bones[2]!, bones[6]!, bones[10]!)))
       }
@@ -175,7 +167,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
           r[0] = own[k * 4 + 3]!; r[1] = mien.wide ?? 0; r[2] = mien.open ?? 0; r[3] = mien.smile ?? 0
           r[4] = own[k * 4 + 1]!; r[5] = own[k * 4 + 2]!; r[6] = mien.brow ?? 9; r[7] = own[k * 4]!
           faceOf(r, it, x, z)
-          for (let c = 0, i = PAINTS * 4; c < paints.length; c++, i += 4) { const p = paints[c]!; r[i] = p[0]; r[i + 1] = p[1]; r[i + 2] = p[2]; r[i + 3] = c === LAMP ? mien.lamp ?? 0 : 0 }
+          for (let c = 0, i = PAINTS * 4; c < paints.length; c++, i += 4) { const p = paints[c]!; r[i] = p[0]; r[i + 1] = p[1]; r[i + 2] = p[2]; r[i + 3] = c === LAMP ? mien.lamp ?? mien.lit ?? 0 : 0 }
           for (let b = 0, f = from, m = BONES * 4; b < bones; b++, f += 12) {
             const [u, v, w] = rests[b]!
             for (let a = 0; a < 3; a++, m += 4) {

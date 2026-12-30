@@ -1,6 +1,6 @@
 import { dice, mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { figure, show, type Mien, type Skin } from '../craft/figure'
-import { bulb, FEW, fluff, loose, shaded } from './pup'
+import { bulb, FEW, fluff, loose, shaded } from './smallstorm'
 
 // The storm that eats the road: a wall of the same cotton wool, 90 m high, bank beside bank, and in its middle a face that is cross. One metre of the figures is ten of it.
 

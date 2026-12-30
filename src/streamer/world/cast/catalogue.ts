@@ -27,7 +27,6 @@ function passenger(s: Sink, f: Frame, p: Record<string, number>): void {
 const alive = (s: Sink, f: Frame, p: Record<string, number>): unknown => C.duck(s, f, { ...p, mien: p.shut === undefined ? undefined : { shut: p.shut }, live: { now: p.now ?? 0, seed: p.seed ?? p.style ?? 0, him: p.far ? null : [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME } })
 const gap = (s: Sink, f: Frame): void => { const one = new Buffer(); alone(one, 'duck'); stamp(s, one, f) }
 const hat = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); hatOf('duck').draw(one, p.now ?? 0, { squeak: p.squeak ?? 0, thunk: p.thunk ?? 0 }); stamp(s, one, f, 2) }
-<<<<<<< HEAD
 /** Any of them, by its number in the list (hats/index.ts); one more is the beetle's. */
 const lid = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); (hats[p.which ?? 0] ?? hatOf('top')).draw(one, p.now ?? 0, { speed: p.speed, lean: p.lean, turn: p.turn, thunk: p.thunk, squeak: p.squeak, works: p.works || undefined }); stamp(s, one, f, 2) }
 const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], live: p.now ? { now: p.now, seed: p.coat ?? 0, him: [p.x ?? 9, 3, p.z ?? 0], me: SAME } : undefined })
@@ -40,15 +39,10 @@ const runner = (s: Sink, f: Frame, p: Record<string, number>): void => {
 const beachMouse = (s: Sink, f: Frame, p: Record<string, number>): void => twin(s, f, at(f, NECK, p.look ?? 0), { now: p.now ?? 0, seed: 0, him: p.now ? [p.x ?? 6, p.y ?? 2.4, p.z ?? 0] : null, me: SAME })
 /** Those of Last Exit and of the road, alive when there is a time. */
 const seen = <P extends object>(draw: (s: Sink, f: Frame, p: P) => unknown, seed: number) => (s: Sink, f: Frame, p: Record<string, number>): unknown => draw(s, f, { ...p, live: watched(p, seed) } as unknown as P)
-const models = { ...C, mom: seen(C.mom, 0), kid: seen(C.kid, 0), dog: seen(C.dog, 0), cone: seen(C.cone, 0), dummy: seen(C.dummy, 0), viewer, runner, beachMouse, junior: C.duckling, sleeper: C.stormWall, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, lid }
-=======
 /** The old car, awake: it looks after somebody at (x, y, z). */
 const oldCar = (s: Sink, f: Frame, p: Record<string, number>): void => C.oldCar(s, f, { ...p, live: p.now ? { now: p.now, seed: 0, him: [p.x ?? 9, p.y ?? 2.4, p.z ?? 0], me: SAME } : undefined })
-const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], live: p.now ? { now: p.now, seed: p.coat ?? 0, him: [p.x ?? 9, 3, p.z ?? 0], me: SAME } : undefined })
-const models = { ...C, ...O, junior: C.duckling, pet: C.stormWall,
-  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, oldCar }
->>>>>>> boat/beat-odd~1
+const models = { ...C, ...O, mom: seen(C.mom, 0), kid: seen(C.kid, 0), dog: seen(C.dog, 0), cone: seen(C.cone, 0), dummy: seen(C.dummy, 0), viewer, runner, beachMouse, junior: C.duckling, pet: C.stormWall,
+  chair: C.grandma, hammer: C.grandma, knit: C.grandma, ring: C.grandma, atSea: C.bathDuck, roadTrip, team, river, mirror, passenger, greg, alive, gap, hat, lid, oldCar }
 type Model = Exclude<keyof typeof models, 'carPose' | 'headOf'>
 
 export type Pose = Record<string, number>
@@ -157,7 +151,7 @@ export const cast = [
   item('Odd ones', 'paper', 'His ball', [], () => ({})),
   item('Odd ones', 'smallStorm', 'Small storm', [['now', 'Time', 0, 0, 20], ['glad', 'Glad', 1], ['flash', 'Lightning'], ['sleeps', 'Sleep'], ['ah', 'Ah'], ['choo', 'Choo']], t => ({ now: t }), 0.7),
   item('Odd ones', 'scowl', 'Over him alone', [['now', 'Time', 0, 0, 20], ['flash', 'Lightning']], t => ({ now: t, flash: Math.max(0, Math.cos(4 * t)) ** 8 }), 1.4),
-  item('Odd ones', 'bigStorm', 'The big one, asleep', [['now', 'Time', 0, 0, 20], ['full', 'Breath'], ['open', 'Eye'], ['brow', 'Brow', 0, -1], ['bubble', 'Bubble', 0, 0, 2.7]], t => ({ now: t, full: 0.5 + 0.5 * Math.sin(t) }), 0.5),
+  item('Odd ones', 'bigStorm', 'The big one, asleep', [['now', 'Time', 0, 0, 20], ['full', 'Breath'], ['open', 'Eye'], ['brow', 'Brow', 0, -1], ['bubble', 'Bubble', 0, 0, 2.7], ['turns', 'Comes round']], t => ({ now: t, full: 0.5 + 0.5 * Math.sin(t) }), 0.5),
   item('Odd ones', 'painted', 'Shark', [['mouth', 'Mouth'], ['bend', 'Bend', 0, -1]], t => ({ mouth: 0.5 + 0.5 * Math.sin(t * 5) }), 0.6),
   item('Odd ones', 'green', 'Afraid of heights', [['squash', 'Squash', 0, -0.4, 0.4]], t => ({ squash: 0.2 * Math.sin(t * 6) }), 0.6),
   item('Odd ones', 'whirl', 'Dust devil', [['now', 'Time', 0, 0, 20]], t => ({ now: t }), 0.6, 0.12),
@@ -165,13 +159,8 @@ export const cast = [
   birds('flamingo', 'Flamingo', 0.5), birds('flock', 'Lawn ornaments', 1.268),
   item('Last Exit', 'pet', 'Storm (1)', [['small', 'Small', 1, 0, 1, 1], ['shut', 'Shut'], ['belch', 'Belch']],
     t => ({ shut: Math.max(0, Math.cos(t * 2)) ** 22 }), 1.314, 0.212),
-<<<<<<< HEAD
-  storm('stormCloud', 'Personal storm'), storm('stormWall', 'Storm wall'),
-  item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk'], ['now', 'Time', 0, 0, 20]],
-=======
   storm('stormWall', 'Storm wall'),
-  item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk']],
->>>>>>> boat/beat-odd~1
+  item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk'], ['now', 'Time', 0, 0, 20]],
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
   item('Last Exit', 'pigeon', 'Pigeon', [['step', 'Walk', 0, 0, 6.28], ['flap', 'Flap'], ['scared', 'Fear'], ['shut', 'Lids'], look, ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ step: t * 9 }), 0.7),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],

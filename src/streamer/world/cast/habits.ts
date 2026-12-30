@@ -49,7 +49,6 @@ export const daisySide = ({ now }: Live): number => { const t = now / 9, u = t -
 export const yawn = (l: Live, every = 23): number => bump(turnOf(l, every, 2.4), 0.4, 0.7)
 /** One eye, once, when he has just come near. */
 export const wink = (l: Live, since: number): number => clamp(1.4 - Math.abs(since - 0.9) / 0.16) * Number(l.him !== null)
-<<<<<<< HEAD
 /** The dog shakes himself, and all his pins rattle: -1 to 1. */
 export const rattles = (l: Live): number => { const u = turnOf(l, 8, 0.9); return u < 0 ? 0 : bump(u, 0.2, 0.5) * Math.sin(u * 46) }
 /** A peg snaps his legs, twice: 0 shut, 1 as far apart as they go. */
@@ -60,7 +59,5 @@ export const nods = (l: Live): number => { const u = turnOf(l, 9, 2.6); return u
 export const sighs = (l: Live): { much: number; gaze: readonly [number, number] } | null => { const u = turnOf(l, 10, 2.4); return u < 0 ? null : { much: bump(u, 0.2, 0.85), gaze: [Math.cos(u * Math.PI) * 0.9, 0.25 + 0.75 * Math.sin(u * Math.PI)] } }
 /** The kid blows at his propeller until it goes round: whole turns so far, and how round his mouth is. */
 export const blows = (l: Live): { turns: number; much: number } | null => { const u = turnOf(l, 8.5, 2.6); return u < 0 ? null : { turns: 6 * (1 - (1 - u) ** 2.2), much: bump(u, 0.12, 0.6) } }
-=======
 /** The beetle airs his wings, as one does with the tails of a coat: twice, and they clack shut. 0 to 1. */
 export const airs = (l: Live): number => { const u = turnOf(l, 7, 1.7); return u < 0 ? 0 : u < 0.6 ? bump(u / 0.6, 0.35, 0.7) : 0.6 * bump((u - 0.6) / 0.4, 0.3, 0.75) }
->>>>>>> boat/beat-odd~1

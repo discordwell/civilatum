@@ -2,7 +2,7 @@ import { mix3, hex, mul, type Frame, type Sink, type V3 } from '../../../deadwat
 import { blink, regard, type Live } from '../craft/alive'
 import { figure, show, type Skin } from '../craft/figure'
 import { at } from '../paint'
-import { bulb, fluff, loose } from './pup'
+import { bulb, fluff, loose } from './smallstorm'
 
 // The cloud that hangs over him alone and is cross about it: the same cotton wool as the other storms, the battery in it, and two bolts of yellow felt that it only shows when it
 // means it. Its front is along +z, its foot on y 0, as roll/props/storm.ts `cloud` has it, whose place it takes.

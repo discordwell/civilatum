@@ -1,10 +1,6 @@
-<<<<<<< HEAD
-import { atIn, box, dice, FLOATS, hex, mul, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
-=======
 import { oldCar } from '../../cast'
 import { fleshed } from '../../cast/craft/flesh'
-import { atIn, box, FLOATS, hex, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
->>>>>>> boat/beat-odd~1
+import { atIn, box, dice, FLOATS, hex, mul, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
 import { STUFF, type Floor, type Prop, type Put, type RGB, type Site, type V3 } from '../../types'

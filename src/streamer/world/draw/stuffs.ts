@@ -2,11 +2,11 @@
 // stands out there (`relief`, metres, for what is drawn in lines; `rough_` and `wavy`, how much the wool's own small and large lumps tilt it) and how it shines. No program of its own, and no texture but the wool's. Of the marks (cast/craft/figure.ts) `worn` is:
 //
 //   cloth    how wide a thread is, in metres      silk     the same                    leather  how rubbed, 0 to 1        card   how scuffed, 0 to 1
-//   foil     how crumpled, 0 to 1                 wood     how much varnish is gone    tin      how chipped, 0 to 1       iron   how polished, 0 to 1
+//   foil     how crumpled, 0 to 1                 wood     how much varnish is gone    iron     how polished, 0 to 1
 //   straw    how wide a braid is, in metres       cake     its radius                  gel      how deep, 0 to 1          mache  how thin the paint is, 0 to 1
-//   clay     how grubby, 0 to 1                   stone    how chipped, 0 to 1         mirror   how many round it         cheese, cotton, glass, water: nothing
+//   clay     how grubby, 0 to 1                   stone    how chipped, 0 to 1         mirror   how many round it         cheese, glass, water: nothing
 //
-// `seam` sews cloth, silk and leather with thread; in card it is a fold, in tin, foil and stone a ridge. Wood grows along `up`, straw is braided and mirrors are set round it.
+// `seam` sews cloth, silk and leather with thread; in card it is a fold, in foil and stone a ridge. Wood grows along `up`, straw is braided and mirrors are set round it.
 
 /** Before `main`. */
 export const STUFFED = `
@@ -61,7 +61,7 @@ export const STUFFING = `
     relief-=.006*fold_;
   }else if(K==Foil){
     // Gold paper: a thin mirror that somebody has had in his hands. Each crease is a line of light.
-    metal_=.92; soft=0.; shine=.95; tight=24.; mirror_=.95; napped=.1;
+    metal_=.92; dull=.42; soft=0.; shine=.95; tight=24.; mirror_=.95; napped=.1;
     // Three-cornered faces, each tilted its own way.
     vec2 q=flatten(lies_,M);
     q+=.05*sin(q.yx*vec2(11.,9.)+vec2(1.,2.))+.02*sin(q.yx*27.);
@@ -84,18 +84,6 @@ export const STUFFING = `
     c*=mix(.86,1.12-.5*late,s)*(.76+.46*fibre.r);
     c=mix(c,c*vec3(1.04,.8,.62),.5*late*s);
     relief=-.0014*late*s; rough_=.09*(.5+sat(worn)); wavy=.05;
-  }else if(K==Tin){
-    // Paint baked onto sheet metal. Where it was hit it has chipped off in a dark bite, and in the middle of that the metal shows.
-    shine=.55; tight=46.; mirror_=.72; soft=0.;
-    wavy=.07;
-    c*=.95+.09*tuft.r;
-    float bite=worn*1.2+.55*(.53-tuft.g)+.4*(tuft.r-.5)+.16*(nap.r-.5), aa_=max(fwidth(bite)*.8,.018), chip=smoothstep(.5-aa_,.5+aa_,bite), metal=smoothstep(.6-aa_,.6+aa_,bite);
-    c=mix(c,vec3(.035,.03,.04),chip*.9);
-    c=mix(c,vec3(.3,.29,.3)*(.6+.7*nap.r),metal);
-    float scratch=smoothstep(.8,.95,nap.r)*smoothstep(.45,.75,tuft.r)*fine;
-    c=mix(c,vec3(bright(c))+.12,.22*scratch*(1.-chip));
-    metal_=metal; glint=1.-.75*chip+.55*metal;
-    relief=.0045*exp(-sq(seam/.014));
   }else if(K==Iron){
     // Poured into sand and never painted: pitted and nearly black, brown where water stood on it, and bright where a hammer has been for a hundred years.
     float p=sat(worn+.5*(tuft.r-.5)*step(.02,worn));
@@ -191,17 +179,6 @@ export const STUFFING = `
     c*=(.8+.36*tuft.r)*(.93+.14*nap.a)*(1.-.32*hole)*(1.-.3*small);
     c*=1.-.2*smoothstep(.35,.7,brushed(flatten(lies_,M)*.21+.4,px*.3).b);
     c=mix(c,c*1.35+.04,sat(worn));
-  }else if(K==Cotton){
-    // Pulled out of a bag of cotton wool: nothing but light in it, and wisps.
-    soft=1.; napped=2.6;
-    // Strands that have been pulled apart: long, pale, and lying across each other.
-    vec2 q=flatten(lies_,M);
-    float a=brushed(mat2(.86,.5,-.5,.86)*q*vec2(.5,1.9)+.2,px*1.9).r, b=brushed(mat2(.64,-.77,.77,.64)*q*vec2(.45,1.7)+.6,px*1.7).r;
-    float strand=smoothstep(.5,.72,max(a,b));
-    rough_=.75; wavy=.1;
-    c*=.86+.2*tuft.r;
-    c=mix(c,mix(vec3(bright(c)),c,.5)*1.7+.12,strand*.75);
-    open=mix(open,1.,.25);
   }else if(K==Mirror){
     // Little squares of glass, set by hand, none quite as its neighbour.
     vec3 d=W/max(length(W),1e-4);
@@ -210,7 +187,6 @@ export const STUFFING = `
     vec2 f=abs(vec2(fract(lon),fract(lat))-.5);
     vec3 to_=vec3(cos(mid)*cos(b),sin(mid),cos(mid)*sin(b))+.42*(vec3(hash(vec2(col,row)),hash(vec2(row,col+7.)),hash(vec2(col+3.,row)))-.5)-d;
     // Which way that is out here: how each of the three numbers grows over the picture.
-    float size_=length(dFdx(P))/max(length(dFdx(W)),1e-6);
     n=normalize(n+(to_.x*slope(dFdx(W.x),dFdy(W.x))+to_.y*slope(dFdx(W.y),dFdy(W.y))+to_.z*slope(dFdx(W.z),dFdy(W.z)))*size_*1.0);
     float gap=1.-smoothstep(.44,.47,max(f.x,f.y));
     // What each of them shows jumps from its neighbour's, and from one moment to the next as the ball turns: a dark corner, a lamp, somebody's shirt.
@@ -218,8 +194,8 @@ export const STUFFING = `
     float one_=hash(floor(sees_.xy)+floor(sees_.z)*3.7);
     vec3 shirt=.5+.5*cos(6.2832*(hash(floor(sees_.yz)+5.)+vec3(0.,.36,.68)));
     c=mix(vec3(.8,.85,.95),lin(shirt)*1.5,step(.45,one_)*.75)*mix(.16,1.15,smoothstep(.12,.5,one_))*mix(.1,1.,gap);
-    own_=vec3(.9,.95,1.)*step(.9,one_)*gap*.55;
-    metal_=1.; shine=5.*gap; tight=60.; mirror_=1.35*gap; soft=0.;
+    own_=vec3(.57,.61,.66)*step(.9,one_)*gap;
+    metal_=1.; dull=.42; shine=5.*gap; tight=60.; mirror_=1.35*gap; soft=0.;
   }else if(K==Glass){
     // Of a bowl one sees its edge, a window that stands in it, and what is behind it.
     shine=2.4; tight=220.; mirror_=1.6; soft=0.;

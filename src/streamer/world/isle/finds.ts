@@ -113,7 +113,7 @@ function cutOf(part: Sink): Sink {
 /** The thing, and behind it the same in white, a little to all sides: a paper edge of one width at any distance. `part` stays the same from picture to picture. */
 export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, far: number, edge: RGB = white): void {
   put(s, part, f, k)
-  behind(f, k, shot, far, (g, by) => put(s, part, g, by, edge))
+  behind(f, k, shot, far, (g, by) => put(s, cutOf(part), g, by, edge, shot.at))
 }
 /** Where its white copies stand, and how large each is. */
 function behind(f: Frame, k: number, shot: Shot, far: number, copy: (f: Frame, k: number) => void): void {
@@ -123,18 +123,14 @@ function behind(f: Frame, k: number, shot: Shot, far: number, copy: (f: Frame, k
   const y = cross(x, back)
   const wide = 0.0062 * far * Math.max(0.6, Math.min(1, 40 / far))
   const deep = k * 1.1
-  const n = far < 45 ? 8 : 5, cut = cutOf(part)
+  const n = far < 45 ? 8 : 5
   // Pushed away from the eye along its own rays it stays the same size in the picture, and is behind everything of the hat.
   const grow = (far + deep) / far
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.2832
     const by = add(mul(x, Math.cos(a) * wide), y, Math.sin(a) * wide)
     const o = add(shot.at, sub(add(f.o, by), shot.at), grow)
-<<<<<<< HEAD
-    put(s, cut, { ...f, o }, k * grow, edge, shot.at)
-=======
     copy({ ...f, o }, k * grow)
->>>>>>> boat/beat-odd~1
   }
 }
 const TEN = 10
