@@ -64,12 +64,14 @@ const flat = (p: { x: number; z: number; y: number }, less: number): V3 => [p.x,
 const home = along(BACK), near = along(BACK - 7)
 const off = drawn({ x: end.x, z: end.z, yaw: end.yaw }, [[38]], 12)
 export const AGAIN = drawn({ x: end.x + Math.cos(end.yaw) * 5, z: end.z - Math.sin(end.yaw) * 5, yaw: end.yaw }, [[14, -58], [26], [13, -52]], 5)
+/** Who is taken that way, and who is not, rides.ts says. */
+const pull = (): number => 0
 const earth = { floor: 'dirt', tint: [0.79, 0.62, 0.41] } as const
 const OUTWARD: readonly (readonly [number, number] | V3)[] = [flat(late, 0.4), flat(end, 0.3), ...off.slice(1).map((p): readonly [number, number] => [p.x, p.z]), [near.x - 3, near.z + 5], [home.x, home.z]]
 /** From the end of the road to the ring. */
 export const OUT = OUTWARD.map((p) => ({ x: p[0], z: p.length === 3 ? p[2] : p[1] }))
 export const ROADS: readonly Road[] = [
-  { id: 'runner.in', wide: 6.6, points: IN.map((p, i): readonly [number, number] | V3 => (i > IN.length - 4 ? [p.x, LOW, p.z] : [p.x, p.z])), banks: IN.map((_, i) => (i > 2 && i < IN.length - 1 ? -15 : 0)), paint: earth, dish: 0.25 },
+  { id: 'runner.in', wide: 6.6, points: IN.map((p, i): readonly [number, number] | V3 => (i > IN.length - 4 ? [p.x, LOW, p.z] : [p.x, p.z])), banks: IN.map((_, i) => (i > 2 && i < IN.length - 1 ? -15 : 0)), paint: earth, dish: 0.25, pull },
   { id: 'runner.out', wide: 6.4, points: OUTWARD, paint: earth },
-  { id: 'runner.again', wide: 5, points: [...AGAIN.map((p): readonly [number, number] => [p.x, p.z]), [FOOT.x - Math.cos(FOOT.yaw) * 2, FOOT.z + Math.sin(FOOT.yaw) * 2]], paint: earth },
+  { id: 'runner.again', wide: 5, pull, points: [...AGAIN.map((p): readonly [number, number] => [p.x, p.z]), [FOOT.x - Math.cos(FOOT.yaw) * 2, FOOT.z + Math.sin(FOOT.yaw) * 2]], paint: earth },
 ]

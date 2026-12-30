@@ -17,8 +17,8 @@ const LEADS = 0.9, FIRM = 2.1, FLIES = 0.8
  * As long as he has it the rug does not brake him, as cloth does (FLOOR in ride/tuning.ts), and on a clean line it carries him on: m/s more a second. */
 const PACE: Readonly<Record<string, number>> = { pump: 0.55, thunk: 0.45, twirled: 0.45, carve: 0.1, save: 0.1 }, LASTS = 7
 const SMOOTH = 0.26, GLIDES = 1.7
-/** From so fast on the thunk meets the lip. */
-export const KEEPS = 9.6
+/** From so fast on the thunk meets each lip: whoever has kept his speed. Slower than that it falls where it falls. */
+const KEEPS = [11.3, 11.7] as const
 /** From a lip he flies the way the ground sent him, and whoever jumps there higher by so many metres a second, but never so high that he comes down too hard: he lands on the slope behind it. */
 const HOPS = 1.6, THUNK = 3.2
 /** How firmly he is brought back who points off it; and how firmly a rim does it, at most so many radians a second, by where he will be in so many seconds. */
@@ -88,8 +88,8 @@ function led(r: Wheel, { line, from, wide, turned }: (typeof WAYS)[number]): boo
 }
 
 function eased(r: Wheel, s: number): void {
-  const lip = LIPS.find((l) => l > s && l - s < 9)
-  if (lip === undefined || r.v < KEEPS) return
+  const i = LIPS.findIndex((l) => l > s && l - s < 9), lip = LIPS[i]
+  if (lip === undefined || r.v < KEEPS[i]!) return
   const beat = lip - s
   const off = Math.atan2(Math.sin(r.turn + beat), Math.cos(r.turn + beat))
   r.turn -= off * 0.08

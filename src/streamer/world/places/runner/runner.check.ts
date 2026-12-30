@@ -1,4 +1,4 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/places/runner/runner.check.ts [seeds] [who]
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/places/runner/runner.check.ts [seeds] [who] [first seed]
 // Four hands down the road, from the foot of the belt to the ring: W alone, a beginner, somebody average, somebody good. How long, how often they fall, what they get out of it.
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
@@ -8,7 +8,7 @@ import type { Input, State, Wheel, World } from '../../types'
 import { find, HOLLOWS, LIPS, LONG, on } from './line'
 import { FOOT } from './ways'
 
-const [seeds = '20', only = ''] = process.argv.slice(2)
+const [seeds = '20', only = '', first = '1'] = process.argv.slice(2)
 const f = (x: number, n = 1): string => x.toFixed(n)
 export const w = buildNow(MAPS.island!)
 const mean = (l: readonly number[]): number => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : NaN)
@@ -84,8 +84,9 @@ export const HANDS: Record<string, (seed: number) => (s: State) => Input> = {
 }
 if (process.argv[1]?.endsWith('runner.check.ts')) for (const [name, hand] of Object.entries(HANDS)) {
   if (only && !name.startsWith(only)) continue
-  const all = Array.from({ length: Number(seeds) }, (_, i) => goes(w, i + 1, hand(i + 1)))
-  const falls = all.map((a) => a.falls.length)
-  console.log(`${name.padEnd(9)} ${f(mean(all.filter((a) => a.there).map((a) => a.time)))} s to the ring (road ${f(mean(all.map((a) => a.down).filter((x) => x === x)))}), ${all.filter((a) => a.there).length} of ${all.length} there; falls ${falls.reduce((a, b) => a + b, 0)}, most ${Math.max(...falls)}: ${all.flatMap((a) => a.falls).join(' ')}`)
+  const all = Array.from({ length: Number(seeds) }, (_, i) => goes(w, i + Number(first), hand(i + Number(first))))
+  // On the road itself; what happens to him behind it, on the ring, is the ring's.
+  const falls = all.map((a) => a.falls.filter((f) => !f.endsWith('@-1')).length)
+  console.log(`${name.padEnd(9)} ${f(mean(all.filter((a) => a.there).map((a) => a.time)))} s to the ring (road ${f(mean(all.map((a) => a.down).filter((x) => x === x)))}), ${all.filter((a) => a.there).length} of ${all.length} there; falls on it ${falls.reduce((a, b) => a + b, 0)}, most ${Math.max(...falls)}: ${all.flatMap((a) => a.falls).join(' ')}`)
   console.log(`${''.padEnd(9)} thrown ${f(mean(all.map((a) => a.thrown)))}, saves ${f(mean(all.map((a) => a.saves)))}, thunk on a lip ${f(mean(all.map((a) => a.thunks)))} of ${LIPS.length}, good moves ${f(mean(all.map((a) => a.flows)))}, top ${f(mean(all.map((a) => a.tops)))} m/s, longest without an answer ${f(Math.max(...all.map((a) => a.quiet)))} s`)
 }
