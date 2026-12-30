@@ -81,7 +81,6 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [loud] = useState(speakers)
   const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
-  const r = rulesOf(s)
   const press = useCallback((key: string): void => {
     cheese.key!(rulesOf(s), key, s, w)
     clip()?.touched()
@@ -117,6 +116,10 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
   // For a script that plays it, and for the tools.
   useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
 
+  const mark = (name: 'film' | 'left', on: boolean): void => {
+    const it = box.current!.dataset
+    if (it[name] !== String(on)) it[name] = String(on)
+  }
   const frame = (now: number): State => {
     const m = me.current, i = m.hands?.read() ?? {}
     // The first one a quarter of a tick ahead: then one comes in each picture on a screen of 60 or of 120.
@@ -128,6 +131,10 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
       clip()?.remember(w, cheese, s, i)
     }
     m.hands?.shake(s)
+    // With each picture: this component is drawn once a run, and page.css goes by these.
+    const { film } = rulesOf(s)
+    mark('film', !!film && !film.woke)
+    mark('left', set.left)
     if (now - m.saved > SAVES) {
       m.saved = now
       save()
@@ -136,7 +143,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
   }
   const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
   const { Over } = cheese, Film = clip()?.Film
-  return <div className="cheese" ref={box} data-left={set.left} data-film={!!r.film && !r.film.woke}>
+  return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry

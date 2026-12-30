@@ -32,12 +32,12 @@
 .cheese-hint kbd:not([data-hands]) { display: grid; place-items: center; min-width: 2em; height: 1.9em; padding: 0 0.55em; box-sizing: border-box; font: inherit; color: #342d3d; background: #f6efdc; border: 2px solid var(--ink); border-radius: 0.42em; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink); animation: cheese-key 1.2s ease-in-out infinite }
 .cheese-hint kbd:not([data-hands]) + kbd { animation-delay: 0.6s }
 .cheese-hint[data-does=jump] kbd:not([data-hands]) { min-width: 6em; animation: cheese-hold 1.5s ease-in-out infinite }
-.cheese-hint[data-hands=fingers] { left: calc(19% + var(--l) / 2); bottom: calc(15% + var(--b)); font-size: 26px; gap: 0.4em }
-.cheese-hint[data-hands=fingers][data-does=jump], .cheese[data-left=true] .cheese-hint[data-hands=fingers] { left: calc(81% - var(--r) / 2) }
+/* Beside the thumb that steers and not under it; the jump where the other one is to come down. */
+.cheese-hint[data-hands=fingers] { left: 36%; bottom: calc(9% + var(--b)); font-size: 26px; gap: 0.4em }
+.cheese[data-left=true] .cheese-hint[data-hands=fingers] { left: 64% }
+@container (max-aspect-ratio: 1/1) { .cheese .cheese-hint[data-hands=fingers] { left: 50%; bottom: calc(5% + var(--b)); font-size: 30px } }
+.cheese .cheese-hint[data-hands=fingers][data-does=jump] { left: calc(81% - var(--r) / 2); bottom: calc(18% + var(--b)) }
 .cheese[data-left=true] .cheese-hint[data-hands=fingers][data-does=jump] { left: calc(19% + var(--l) / 2) }
-/* He rolls where the thumb will be, as long as he rolls by himself. */
-.cheese[data-film=true] .cheese-hint[data-hands=fingers] { left: 36%; bottom: calc(9% + var(--b)) }
-@container (max-aspect-ratio: 1/1) { .cheese[data-film=true] .cheese-hint[data-hands=fingers] { left: 52%; bottom: calc(5% + var(--b)); font-size: 30px } }
 @keyframes cheese-in { from { opacity: 0; transform: translateX(-50%) scale(0.6) } }
 @keyframes cheese-key { 0%, 55%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 72% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
 @keyframes cheese-hold { 0%, 15%, 88%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 28%, 76% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
