@@ -1,0 +1,178 @@
+import { clamp, lerp } from '../../../deadwatch/ending/mesh'
+import { say } from '../../ride/moments'
+import { carried } from '../../solid/cuts'
+import type { State, V3, World } from '../../types'
+import { ease } from './arrow'
+import { boxOf, carry, cutOf, drop, erase, mark, putBack, setDown, HIGH } from './boxes'
+import { go, press } from './hand'
+import { click } from './rings'
+import { DOWN, grounded, secs, type Cursor, type Play } from './state'
+import { HANGS, letGo, nearest, take, TREE } from './things'
+
+// What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
+// be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
+
+export type PlayKind = 'click' | 'delete' | 'drag' | 'drop'
+interface Call { me: Cursor; p: Play; s: State; w: World; t: number; cue(sec: number): boolean }
+
+/** From the sign to the blow, in seconds. */
+export const NOTICE = { click: 1.5, box: 1.6, drop: 1.35 }
+const DRAWS = 0.5
+
+/** A click at `at`, `n` times. */
+export const clickAt = (at: V3, n = 1): Omit<Play, 'since'> => ({ kind: 'click', at, yaw: 0, n })
+/** A box round `at` is marked and cut out for `n` seconds. */
+export const deleteAt = (at: V3, yaw: number, half: readonly [number, number], n = 12): Omit<Play, 'since'> => ({ kind: 'delete', at, yaw, n, spots: [[half[0], 0, half[1]]] })
+/** A box round `at` is marked, lifted with all that is on it, and set down round `to`, for `n` seconds. */
+export const dragTo = (at: V3, yaw: number, half: readonly [number, number], to: V3, turn: number, n = 12): Omit<Play, 'since'> => ({ kind: 'drag', at, yaw, n, m: turn, spots: [[half[0], 0, half[1]], to] })
+/** It takes the nearest tree, or something else it has at hand, and lets it fall on `at`. */
+export const dropAt = (at: V3, yaw: number, kind = TREE): Omit<Play, 'since'> => ({ kind: 'drop', at, yaw, n: kind })
+
+export function start(me: Cursor, s: State, p: Omit<Play, 'since'>): void {
+  me.play = { ...p, since: s.tick, id: p.id ?? `b${me.n++}` }
+}
+/** False when it is over. */
+export function stepPlay(me: Cursor, s: State, w: World): boolean {
+  const p = me.play
+  if (!p) return false
+  const t = secs(s, p.since)
+  const on = PLAYS[p.kind as PlayKind]({ me, p, s, w, t, cue: (sec) => s.tick === p.since + Math.round(sec * 60) })
+  if (!on) me.play = null
+  return on
+}
+const up = ([x, y, z]: V3, by: number): V3 => [x, y + by, z]
+/** A corner of the box: -1 or 1 along and across. */
+function corner(p: Play, along: number, across: number): V3 {
+  const [a, , b] = p.spots![0]!, [c, n] = [Math.cos(p.yaw), Math.sin(p.yaw)], [u, v] = [a * along, b * across]
+  return [p.at[0] + u * c + v * n, p.at[1], p.at[2] - u * n + v * c]
+}
+
+/** Blue it grows, from the far left corner to the near right one, and then one has so long. */
+function marks({ me, p, s, w, t, cue }: Call): void {
+  const from = corner(p, 1, -1), to = corner(p, -1, 1)
+  if (cue(0)) go(me, s, up(grounded(w, from), 0.35), DOWN)
+  if (cue(0.35)) press(me, s, true)
+  if (t < 0.35 || t > 0.35 + DRAWS + 0.02) return
+  const u = ease((t - 0.35) / DRAWS)
+  const at: V3 = [lerp(from[0], to[0], u), 0, lerp(from[2], to[2], u)]
+  const [half] = p.spots!, k = Math.max(0.05, u)
+  me.move = null
+  me.at = up(grounded(w, [at[0], p.at[1], at[2]]), 0.35)
+  // Its middle is half way between where it began and where the point is now.
+  const mid: V3 = [(from[0] + at[0]) / 2, p.at[1], (from[2] + at[2]) / 2]
+  if (!mark(me, s, w, p.id!, { at: mid, yaw: p.yaw, half: [half![0] * k, half![2] * k] })) return void (me.play = null)
+  if (s.tick % 5 === 0 && u < 1) say(s, 'tick', 1, me.at, 0.5 + u * 0.5)
+  if (u >= 1) {
+    const b = boxOf(me, p.id!)!
+    if (b.is === 'grows') {
+      Object.assign(b, { is: 'marked', tick: s.tick })
+      me.holds = false
+      say(s, 'marked', 2, p.at)
+    }
+  }
+}
+const MARKED = 0.35 + DRAWS
+
+const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
+  click({ me, p, s, cue, t }) {
+    if (cue(0)) go(me, s, up(p.at, 2.6), DOWN)
+    if (cue(0.75)) go(me, s, up(p.at, 5.2), DOWN, NOTICE.click - 0.82)
+    for (let i = 0; i < p.n; i++) {
+      const at = NOTICE.click + i * 0.62
+      if (cue(at - 0.06)) go(me, s, up(p.at, 0.25), DOWN, 0.06)
+      if (cue(at)) click(me, s, p.at)
+      if (i < p.n - 1 && cue(at + 0.16)) go(me, s, up(p.at, 5), DOWN, 0.36)
+    }
+    // It does not stay in his way, nor before the eye.
+    if (cue(NOTICE.click + (p.n - 1) * 0.62 + 0.35)) go(me, s, up(p.at, 8), DOWN, 0.35)
+    return t < NOTICE.click + (p.n - 1) * 0.62 + 0.9
+  },
+  delete(c) {
+    const { me, p, s, w, t, cue } = c, cut = MARKED + NOTICE.box
+    marks(c)
+    // It has let go; it goes up; it says so.
+    const tap = grounded(w, corner(p, 0.92, 1))
+    if (cue(MARKED + 0.4)) go(me, s, up(tap, 2.6), DOWN, 0.3)
+    if (cue(cut - 0.4)) go(me, s, up(tap, 4.6), DOWN, 0.32)
+    if (cue(cut - 0.08)) go(me, s, up(tap, 0.35), DOWN, 0.07)
+    if (cue(cut)) {
+      press(me, s)
+      erase(me, s, w, p.id!, p.n)
+    }
+    if (cue(cut + 0.5)) go(me, s, up(me.at, 6), 0, 0.3)
+    return t < cut + 1
+  },
+  drag(c) {
+    const { me, p, s, w, t, cue } = c, [half, to] = p.spots!, id = p.id!
+    marks(c)
+    if (cue(MARKED + 0.4)) go(me, s, up(grounded(w, corner(p, 1, 1)), 0.5), DOWN, 0.3)
+    const from = MARKED + NOTICE.box, [lifts, goes, sets] = [0.9, 1.9, 0.75]
+    if (cue(from)) press(me, s, true)
+    if (t < from) return true
+    const k = t - from, over = 11
+    if (k > lifts + goes + sets + 0.05) {
+      if (cue(from + lifts + goes + sets + 0.1)) {
+        me.holds = false
+        setDown(me, s, w, id, p.n)
+        const hole = boxOf(me, `${id}h`)
+        // The hole under it lasts as long as it does.
+        if (hole) hole.till = s.tick + p.n * 60 + 20
+        go(me, s, up(me.at, 5), 0, 0.3)
+      }
+      return k < lifts + goes + sets + 0.8
+    }
+    const [a, b, d] = [ease(k / lifts), ease((k - lifts) / goes), ease((k - lifts - goes) / sets)]
+    const rise = to![1] - p.at[1]
+    const by: V3 = [(to![0] - p.at[0]) * b, over * a + (rise - over) * d, (to![2] - p.at[2]) * b]
+    carry(me, s, w, id, by, p.m! * b)
+    if (cue(from + 0.02)) say(s, 'lifts', 3, p.at)
+    // What it is put on makes room for it.
+    const cut = cutOf(s, id)
+    if (cut && k > lifts + goes && !boxOf(me, `${id}h`)) {
+      if (mark(me, s, w, `${id}h`, { at: [to![0], to![1], to![2]], yaw: p.yaw + p.m!, half: [half![0] - 0.03, half![2] - 0.03] })) erase(me, s, w, `${id}h`, 40)
+    }
+    if (cut) me.at = up(carried(cut, up(corner(p, 1, 1), 0)), 0.5)
+    return true
+  },
+  drop({ me, p, s, w, t, cue }) {
+    const ground = p.at
+    if (cue(0)) {
+      const from = p.n === TREE ? nearest(w, s, ground) : null
+      p.spots = [from ? from.at : [ground[0], ground[1] + 40, ground[2]]]
+      p.m = from ? 1 : 0
+      if (from) go(me, s, up(from.at, 5), DOWN)
+      else me.here = 1
+    }
+    const [grabs, there] = [p.m ? 0.55 : 0.02, p.m ? 1.25 : 0.5]
+    if (cue(p.m ? 0.4 : 0.01)) press(me, s, true)
+    if (cue(grabs)) {
+      const from = p.n === TREE ? nearest(w, s, p.spots![0]!, 3, 0) : null
+      const d = take(me, s, w, p.n, from)
+      if (!d) return false
+      if (!p.m) me.at = [p.at[0], p.at[1] + 60, p.at[2]]
+      go(me, s, up(ground, HANGS + 5), DOWN, there - grabs - 0.05, p.m ? 3 : 0)
+    }
+    const d = me.things.find((x) => x.is === 'held')
+    if (d) d.at = up(me.at, -5 - (p.m ? 0.4 : 0))
+    if (d && p.m === 0) d.yaw = p.yaw
+    if (cue(there + NOTICE.drop) && d) {
+      me.holds = false
+      letGo(s, w, d)
+    }
+    if (cue(there + NOTICE.drop + 0.9)) go(me, s, up(me.at, 6), 0, 0.3)
+    return t < there + NOTICE.drop + 1.3
+  },
+}
+
+/** Whatever it is about, it stops; nothing is left in its hand. */
+export function stop(me: Cursor, s: State): void {
+  const p = me.play
+  me.play = null
+  me.holds = false
+  if (!p) return
+  const b = p.id ? boxOf(me, p.id) : undefined
+  if (b && (b.is === 'grows' || b.is === 'marked')) drop(me, s, b.id)
+  else if (b?.is === 'carried') putBack(me, s, b.id)
+  for (const d of me.things) if (d.is === 'held') Object.assign(d, { is: 'falls', tick: s.tick, v: 0, y: d.at[1] - 1 })
+}
+export { clamp, HIGH }

@@ -1,6 +1,5 @@
-import { dice, hex, mix3, mul, rod, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { clamp, dice, hex, mix3, mul, rod, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { FLOORS, heightAt } from '../../solid'
-import { fetched } from '../../solid/cuts'
 import { STUFF, type Cut, type World } from '../../types'
 
 // What one sees where a box has been cut out of the world: clean sides, and in them what the ground is made of. Grass, brown earth, under it the grey plan it was once drawn on,
@@ -100,11 +99,14 @@ export function drawRim(s: Sink, w: World, c: Cut, outside: boolean): void {
 
 const white: RGB = [1, 1, 1], blue: RGB = hex(0x1b5cff)
 /** The dashed line round a box, over the ground: it runs, as it does on a desk. */
-export function ants(s: Sink, w: World, c: Cut, t: number, fat = 0.075): void {
+export function ants(s: Sink, w: World, c: Cut, t: number, eye: V3, fat = 0.075): void {
   const { sides } = rimOf(w, c)
   const top = c.at[1] + c.half[1]
   const edge = (a: V3, b: V3, from: number): void => {
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1
+    // Not right before the eye.
+    const u = clamp(((eye[0] - a[0]) * (b[0] - a[0]) + (eye[1] - a[1]) * (b[1] - a[1]) + (eye[2] - a[2]) * (b[2] - a[2])) / long ** 2), q = mix3(a, b, u)
+    if (Math.hypot(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2]) < 6) return
     const DASH = 1.5, run = (((t * 2.6 + from) % DASH) + DASH) % DASH
     rod(s, a, b, fat * 0.7, white, STUFF.cutting, 4)
     for (let d = run - DASH; d < long; d += DASH) {
@@ -125,5 +127,3 @@ export function there(c: Cut, p: V3): V3 {
   const [k, n] = [Math.cos(c.moved.turn), Math.sin(c.moved.turn)], [u, v] = [p[0] - c.at[0], p[2] - c.at[2]]
   return [c.at[0] + u * k + v * n + c.moved.by[0], p[1] + c.moved.by[1], c.at[2] - u * n + v * k + c.moved.by[2]]
 }
-void fetched
-export type { Frame }

@@ -1,0 +1,88 @@
+import type { State, V3, World } from '../../types'
+import { DOWN } from './arrow'
+
+// What the arrow remembers: plain JSON in State.cast.cursor. The boxes themselves are in State.cuts, for the painter and for whatever is solid.
+
+export const CURSOR = 'cursor'
+
+/** A box it has drawn. `tick` is when it came to what it is now. */
+export interface Box {
+  id: string
+  is: 'grows' | 'marked' | 'gone' | 'carried' | 'set' | 'back'
+  tick: number
+  /** Gone or somewhere else: when it is put back. */
+  till: number
+  /** On its way back: from where. */
+  from?: { by: V3; turn: number }
+  /** What lay loose in it, by its numbers. */
+  loose: number[]
+  /** Only what stands on the ground is in it, and not the ground. */
+  thing?: boolean
+}
+/** Where it goes, and how: it is there after `long` seconds. */
+export interface Move { from: V3; to: V3; over: number; turned: number; since: number; long: number; bow: number }
+/** Something it has let fall in his way. */
+export interface Dropped { kind: number; copy: number; at: V3; yaw: number; size: number; tick: number; is: 'held' | 'falls' | 'lies' | 'home'; v: number; y: number; box: string }
+/** What it is doing: which of its plays, since when, and what that needs to know. */
+export interface Play { kind: string; since: number; at: V3; yaw: number; n: number; m?: number; spots?: V3[]; id?: string }
+
+export interface Cursor {
+  /** It is only awake where a game wants it (games/bigCheese). */
+  on: boolean
+  at: V3
+  /** How far it has turned over its point, and how far it leans back. */
+  over: number
+  /** 0 away, 1 here. */
+  here: number
+  move: Move | null
+  /** The tick of its last press, and whether it still holds. */
+  press: number
+  holds: boolean
+  play: Play | null
+  boxes: Box[]
+  things: Dropped[]
+  /** The tick of each ring that has thrown him already. */
+  rang: number[]
+  /** He has gone through a hole: since when, through which, and how the hole lies. */
+  sunk: { tick: number; at: V3; yaw: number; high: number; out: V3; seen: V3 } | null
+  /** A squeak or a bump has startled it: when, and how often of late. */
+  shy: number
+  pokes: number[]
+  glass: Glass | null
+  menu: Menu | null
+  scroll: { since: number; yaw: number; n: number } | null
+  /** When it last came by, what it did then, and all it has ever done. */
+  last: number
+  did: string[]
+  chase: Chase | null
+  /** How often he has got away. */
+  won: number
+  /** What is written over him for a while. */
+  tag: { text: string; tick: number } | null
+  n: number
+}
+export interface Glass { tick: number; at: V3; yaw: number; tilt: number; tiltV: number; v: number; till: number }
+export interface Menu { tick: number; at: V3; yaw: number; is: 'opens' | 'lies' | 'shuts'; on: number; done: string[]; what: MenuThing | null }
+export interface MenuThing { kind: number; copy: number; at: V3; yaw: number; size: number; is: 'whole' | 'cut' | 'open' | 'gone'; more: { at: V3; tick: number }[]; tick: number; name?: string }
+export interface Chase { since: number; s: number; way: 1 | -1; got: number; best: number; next: number; plan: Beat[]; caught: number; is: 'runs' | 'folder' | 'out'; tick: number; folder: number; lit: number }
+/** One thing it does in the chase, once he has come so far. */
+export interface Beat { d: number; do: string; side?: number; n?: number }
+
+export const AWAY: V3 = [0, 260, 0]
+export const begins = (): Cursor => ({
+  on: false, at: AWAY, over: 0, here: 0, move: null, press: -999, holds: false, play: null, boxes: [], things: [], rang: [], sunk: null, shy: -999, pokes: [], glass: null, menu: null,
+  scroll: null, last: 0, did: [], chase: null, won: 0, tag: null, n: 0,
+})
+export const cursorOf = (s: State): Cursor | undefined => s.cast[CURSOR] as Cursor | undefined
+
+export const secs = (s: State, since: number): number => (s.tick - since) / 60
+export const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
+/** So far ahead of him, and so far to his right, on the ground that is there. */
+export function beside(w: World, at: V3, yaw: number, ahead: number, right: number): V3 {
+  const [c, n] = [Math.cos(yaw), Math.sin(yaw)]
+  return grounded(w, [at[0] + c * ahead + n * right, at[1], at[2] - n * ahead + c * right])
+}
+export function grounded(w: World, [x, y, z]: V3): V3 {
+  return [x, w.solid.under(x, y + 9, z)?.y ?? y, z]
+}
+export { DOWN }

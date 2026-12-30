@@ -52,7 +52,7 @@ void main(){
   vec3 G=whence(P); // where that was before somebody carried it off
   vec2 g=(G.xz+lay.x)/lay.y;
   if(holes&&texelFetch(places,ivec2(floor(g)),0).g>.5) discard;
-  if(cutaway(P)) discard;
+  if(cutaway(P,true)) discard;
   vec4 b=texture(bed,(g+.5)/lay.z);
   vec3 n=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
   n=heaved(turnedBy(n),P.xz);

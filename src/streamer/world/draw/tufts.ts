@@ -107,7 +107,7 @@ flat in vec3 N;
 out vec4 color;
 ${COMMON}
 void main(){
-  if(cutaway(P)) discard;
+  if(cutaway(P,true)) discard;
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);

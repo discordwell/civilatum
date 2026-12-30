@@ -3,7 +3,7 @@
 import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { cover } from './cover'
-import { CUT_SHADOW, cutter } from './cuts'
+import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { crowd } from './crowd'
 import { seesBox, type Planes } from './eye'
 import { FULL, pass, target, type GL } from './gpu'
@@ -122,14 +122,14 @@ export function mapped(gl: GL, w: World) {
 export function kit(gl: GL) {
   const styles = new Map<Style, Programs>()
   const flat = {
-    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE']),
+    still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
   /** The same of a world out of which something has been cut. */
   let cut: typeof flat | null = null
   const holed = (): typeof flat => (cut ??= {
-    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE']),
-    land: pass(gl, LAND_VERTEX, AIR + CUT_SHADOW),
+    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE', 'SHADOW']),
+    land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND),
   })
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null

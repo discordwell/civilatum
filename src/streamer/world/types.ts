@@ -50,6 +50,10 @@ export interface Cut {
   yaw: number
   /** How blue it is, 0 to 1. */
   blue: number
+  /** The height of the ground in it: above that it is of blue glass. */
+  floor: number
+  /** Only what stands on the ground is in it: the ground stays. */
+  thing?: boolean
   /** What was in it is not there; and with `moved` it is somewhere else: so far from there, and turned to the left about its middle. */
   gone?: boolean
   moved?: { by: V3; turn: number } | null

@@ -1,16 +1,16 @@
-import type { Contact, Cut, Ground, Piece, Solid, V3 } from '../types'
+import type { Body, Contact, Cut, Ground, Piece, Solid, V3 } from '../types'
 
 // The still world with holes in it. What the arrow has cut out (State.cuts) is not there for anybody: not under his wheel, not for a duck, a cone or the eye. And what it
 // carries is there where it is now, to stand on. Whoever asks need not know: the engine says once a tick what the state has (`heed`).
 
 /** An upright box, and the way there and back. */
-interface Box { at: V3; half: V3; c: number; s: number }
+export interface Box { at: V3; half: V3; c: number; s: number; thing?: boolean }
 interface Moved extends Box { by: V3; k: number; n: number }
 
-const boxOf = ({ at, half, yaw }: Cut): Box => ({ at, half, c: Math.cos(yaw), s: Math.sin(yaw) })
+const boxOf = ({ at, half, yaw, thing }: Cut): Box => ({ at, half, c: Math.cos(yaw), s: Math.sin(yaw), thing })
 const along = (b: Box, x: number, z: number): number => (x - b.at[0]) * b.c - (z - b.at[2]) * b.s
 const across = (b: Box, x: number, z: number): number => (x - b.at[0]) * b.s + (z - b.at[2]) * b.c
-const over = (b: Box, x: number, z: number): boolean => Math.abs(along(b, x, z)) < b.half[0] && Math.abs(across(b, x, z)) < b.half[2]
+export const over = (b: Box, x: number, z: number): boolean => Math.abs(along(b, x, z)) < b.half[0] && Math.abs(across(b, x, z)) < b.half[2]
 /** Whether a point is in a box. */
 export const inCut = (b: Box, p: V3): boolean => Math.abs(p[1] - b.at[1]) < b.half[1] && over(b, p[0], p[2])
 export const holds = (c: Cut, p: V3): boolean => inCut(boxOf(c), p)
@@ -30,6 +30,15 @@ const movedOf = (c: Cut): Moved => ({ ...boxOf(c), by: c.moved!.by, k: Math.cos(
 export const carried = (c: Cut, p: V3): V3 => (c.moved ? there(movedOf(c), p) : p)
 export const fetched = (c: Cut, p: V3): V3 => (c.moved ? back(movedOf(c), p) : p)
 
+/** A body where it is now: null if it has been cut out, and moved if it is in a piece that is carried. */
+export function bodyNow(cuts: readonly Cut[], b: Body): Body | null {
+  const c = cuts.find((k) => k.gone && holds(k, b.f.o))
+  if (!c) return b
+  if (!c.moved) return null
+  const m = movedOf(c), { o, x, y, z } = b.f, to = (v: V3): V3 => turn(v, m.k, m.n)
+  return { ...b, f: { o: there(m, o), x: to(x), y: to(y), z: to(z) } }
+}
+
 /** From where to where along a -> b it goes through the box, as parts of the way; null if it does not. */
 function through(b: Box, p: V3, q: V3): [number, number] | null {
   let [t0, t1] = [0, 1]
@@ -48,10 +57,12 @@ function through(b: Box, p: V3, q: V3): [number, number] | null {
 }
 const lerp = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 
-export function withCuts(base: Omit<Solid, 'heed'>): Solid {
+export function withCuts(base: Omit<Solid, 'heed'>, land: (x: number, z: number) => number): Solid {
   let out: Box[] = []
   let moved: Moved[] = []
   const none = (): boolean => !out.length
+  /** Whether that point has gone with it: of a thing that was taken only what is above the ground. */
+  const lost = (b: Box, p: V3): boolean => inCut(b, p) && (!b.thing || p[1] > land(p[0], p[2]) + 0.03)
 
   function under(x: number, from: number, z: number): Ground | null {
     if (none()) return base.under(x, from, z)
@@ -59,9 +70,9 @@ export function withCuts(base: Omit<Solid, 'heed'>): Solid {
     let best = base.under(x, from, z)
     // Down through each hole to what is below it.
     for (let i = 0; best && i < 6; i++) {
-      const y = best.y, b = holes.find((b) => Math.abs(y - b.at[1]) < b.half[1])
+      const y = best.y, b = holes.find((b) => lost(b, [x, y, z]))
       if (!b) break
-      best = base.under(x, b.at[1] - b.half[1] - 1e-3, z)
+      best = base.under(x, b.thing ? land(x, z) + 1e-3 : b.at[1] - b.half[1] - 1e-3, z)
     }
     for (const m of moved) {
       const [qx, qy, qz] = back(m, [x, from, z])
@@ -77,7 +88,7 @@ export function withCuts(base: Omit<Solid, 'heed'>): Solid {
   function touch(at: V3, r: number): readonly Contact[] {
     const all = base.touch(at, r)
     if (none()) return all
-    const left = all.filter((c) => !out.some((b) => inCut(b, c.at)))
+    const left = all.filter((c) => !out.some((b) => lost(b, c.at)))
     for (const m of moved) for (const c of base.touch(back(m, at), r)) {
       if (!inCut(m, c.at)) continue
       const w = c.wall && turn([c.wall.n[0], 0, c.wall.n[1]], m.k, m.n)
@@ -92,13 +103,13 @@ export function withCuts(base: Omit<Solid, 'heed'>): Solid {
     let best: Contact | null = null
     for (let from = a, i = 0; i < 8; i++) {
       const c = base.ray(from, b, into, eye)
-      const hole = c && out.find((h) => inCut(h, c.at))
+      const hole = c && out.find((h) => lost(h, c.at))
       if (!hole) {
         best = c
         break
       }
       // It goes on where the hole ends.
-      const u = through(hole, a, b)?.[1] ?? 1
+      const u = hole.thing ? Math.hypot(c.at[0] - a[0], c.at[1] - a[1], c.at[2] - a[2]) / long : through(hole, a, b)?.[1] ?? 1
       const on = u + 0.01 / long
       if (on >= 1) break
       from = lerp(a, b, on)
@@ -125,6 +136,8 @@ export function withCuts(base: Omit<Solid, 'heed'>): Solid {
       const [d0, d1] = [(u[0] * 2 - 1) * reach, (u[1] * 2 - 1) * reach]
       left = left.flatMap((q) => {
         if (q.d1 <= d0 || q.d0 >= d1 || Math.abs((q.y0 + q.y1) / 2 - b.at[1]) > b.half[1]) return [q]
+        const m = (q.d0 + q.d1) / 2
+        if (b.thing && !lost(b, [p[0] + fx * m, (q.y0 + q.y1) / 2, p[2] + fz * m])) return [q]
         return [piece(q, q.d0, d0), piece(q, d1, q.d1)].filter((r) => r.d1 - r.d0 > 1e-4)
       })
     }

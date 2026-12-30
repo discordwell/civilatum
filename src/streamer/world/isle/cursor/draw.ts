@@ -1,0 +1,84 @@
+import { clamp, hex, mul, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { FLOORS, heightAt } from '../../solid'
+import { STUFF, type Shot, type State, type World } from '../../types'
+import { SKY } from '../sky'
+import { arrow, ease } from './arrow'
+import { cutOf } from './boxes'
+import { pressed } from './hand'
+import { NOTICE } from './plays'
+import { ants, drawRim } from './rim'
+import { secs, type Cursor } from './state'
+import { drawThing, KINDS } from './things'
+
+// All of it that one sees, but what the painter does with the boxes themselves (draw/cuts.ts).
+
+const blue: RGB = hex(0x1b5cff), white: RGB = [1, 1, 1]
+
+/** The height of the ground under a mark, bridges and all. */
+const heights = (w: World, near: number) => (x: number, z: number): number => w.solid.under(x, near + 3, z)?.y ?? heightAt(w.land, x, z)
+
+/** A flat ring that lies on the ground. */
+export function onGround(s: Sink, w: World, o: V3, r: number, wide: number, c: RGB, n = 40, up = 0.07): void {
+  if (r <= 0) return
+  const y = heights(w, o[1])
+  const inner = Math.max(0, r - wide)
+  const p = (i: number, k: number): V3 => {
+    const a = (i / n) * Math.PI * 2, x = o[0] + Math.cos(a) * k, z = o[2] + Math.sin(a) * k
+    return [x, y(x, z) + up, z]
+  }
+  for (let i = 0; i < n; i++) s.quad(p(i, inner), p(i, r), p(i + 1, r), p(i + 1, inner), [0, 1, 0], c, STUFF.cutting)
+}
+/** A dark patch: the shadow of what hangs over it, straight under it, where it will come down. */
+function patch(s: Sink, w: World, o: V3, r: number): void {
+  if (r < 0.05) return
+  const { land } = w
+  const g = Math.round((o[2] + land.half) / land.cell) * land.side + Math.round((o[0] + land.half) / land.cell)
+  const tint: RGB = FLOORS[land.floor[g]!] === 'road' ? hex(0x23222e) : mul([land.tint[g * 3]!, land.tint[g * 3 + 1]!, land.tint[g * 3 + 2]!], 0.42)
+  for (let i = 0; i < 4; i++) onGround(s, w, o, (r * (4 - i)) / 4, r / 4 + 0.01, tint, 28, 0.05)
+}
+
+export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Shot): void {
+  const t = s.tick / 60
+  for (const b of me.boxes) {
+    const c = cutOf(s, b.id)
+    if (!c || Math.hypot(c.at[0] - shot.at[0], c.at[2] - shot.at[2]) > 260) continue
+    if (c.gone && !b.thing) drawRim(sink, w, c, false)
+    if (c.moved && !b.thing) drawRim(sink, w, c, true)
+    if (c.blue > 0 && !b.thing) ants(sink, w, c, t, shot.at)
+  }
+  for (const d of me.things) {
+    if (d.is === 'held' || d.is === 'falls') patch(sink, w, d.at, shadowOf(me, s, d.is === 'falls' ? 1 : clamp((t - d.tick / 60 - 0.4) / NOTICE.drop), KINDS[d.kind]!.half, d.size))
+    drawThing(sink, s, w, d)
+  }
+  const { play } = me
+  if (play?.kind === 'click') circles(sink, w, play.at, secs(s, play.since))
+  if (s.held === SKY && me.sunk) sheet(sink, s, me)
+  if (me.here > 0) arrow(sink, me.at, shot, { over: me.over, press: pressed(me, s) })
+}
+const shadowOf = (_me: Cursor, _s: State, u: number, half: V3, size: number): number => ease(u) * Math.max(half[0], half[2], 1.6) * size * 1.15
+
+/** Where is the pointer? Every desk has these circles that close in on it. */
+function circles(sink: Sink, w: World, o: V3, t: number): void {
+  const all = NOTICE.click
+  if (t < 0.15 || t > all) return
+  const u = (t - 0.15) / (all - 0.15)
+  // Three times, faster each time.
+  const k = u < 0.45 ? u / 0.45 : u < 0.78 ? (u - 0.45) / 0.33 : (u - 0.78) / 0.22
+  for (const [i, c] of [[0, white], [1, blue]] as const) {
+    const r = 7.5 * (1 - ease(k)) + i * 0.42
+    onGround(sink, w, o, r + 0.42, 0.42, c, 48, 0.09)
+  }
+  onGround(sink, w, o, 0.55, 0.55, blue, 16, 0.08)
+}
+
+/** Out of nothing into the sky: a sheet of checks lies over it, with a square hole in it, and he falls through that. */
+function sheet(sink: Sink, s: State, me: Cursor): void {
+  const y = me.sunk!.out[1] + 110, [x, , z] = s.fall?.him.at ?? me.sunk!.out
+  const far = 420, r = 9
+  const quad = (x0: number, z0: number, x1: number, z1: number): void =>
+    sink.quad([x + x0, y, z + z0], [x + x0, y, z + z1], [x + x1, y, z + z1], [x + x1, y, z + z0], [0, 1, 0], white, STUFF.nothing)
+  quad(-far, -far, far, -r)
+  quad(-far, r, far, far)
+  quad(-far, -r, -r, r)
+  quad(r, -r, far, r)
+}

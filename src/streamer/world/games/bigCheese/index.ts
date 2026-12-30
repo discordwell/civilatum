@@ -1,4 +1,5 @@
 import { gazeEye } from '../../isle/antics'
+import { cursorEye } from '../../isle/cursor'
 import { islandEye, pauseEye } from '../../isle/eyes'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
@@ -43,7 +44,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   input, keep, marks, step, key, esc,
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
-    const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
+    const now = cursorEye(s, own) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
     // In the pause he looks at whoever has stopped him, before the title too. Else the title first, and from there over to whatever eye it is then.
     return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },

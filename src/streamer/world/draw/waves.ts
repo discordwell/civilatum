@@ -39,7 +39,7 @@ float bows(vec2 p, float size, float px, vec2 way, float fast){
   return life*(1.-smoothstep(wide,wide+px,bow))*(1.-smoothstep(size*.01,size*.04,px));
 }
 void main(){
-  if(cutaway(P)) discard;
+  if(cutaway(P,true)) discard;
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);

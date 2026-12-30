@@ -1,5 +1,6 @@
 import { add, atIn, clamp, turned } from '../../deadwatch/ending/mesh'
 import type { Actor, Body, Car, CarModel, Contact, Ground, State, V3, Wheel, World } from '../types'
+import { bodyNow } from '../solid/cuts'
 import { CARS, frameOf, speedOf } from './cars'
 import { oxShoves } from './ox'
 
@@ -19,7 +20,10 @@ export function bodiesNear(w: World, s: State): readonly Near[] {
   for (const actor of w.actors) {
     const me = s.cast[actor.id]
     if (me === undefined || !actor.body || Math.hypot(actor.at[0] - x, actor.at[2] - z) > (actor.wakes ?? 120)) continue
-    actor.body(me).forEach((body, i) => out.push({ actor, i, body }))
+    actor.body(me).forEach((b, i) => {
+      const body = s.cuts ? bodyNow(s.cuts, b) : b
+      if (body) out.push({ actor, i, body })
+    })
   }
   return out
 }

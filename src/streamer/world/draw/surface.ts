@@ -233,6 +233,9 @@ void main(){
 #endif
   P=p=whither(p); N=turnedBy(n);
   gl_Position=vp*vec4(p,1.);
+#ifdef SHADOW
+  if(S==${STUFF.nothing}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow
+#endif
 }`
 
 const CHEESE = `
@@ -437,7 +440,7 @@ void main(){
   if(K==FLAT||K==5.||K==GLOW) lit=c;
   if(K==GLOW) lit*=1.12;
 #ifndef HERO
-  if(!own_) lit=marked(rung(lit,at),at);
+  if(!own_) lit=marked(O.x>1e5&&n.y>.75?rung(lit,at):lit,at);
 #endif
   // A wet bright rim where the colour is just running over it.
   if(ahead>-.0 && ahead<2.6) lit=mix(lit,mix(vec3(1.,.93,.55),vec3(1.),smoothstep(.0,.5,ahead)),(1.-smoothstep(.2,2.6,ahead))*.85);

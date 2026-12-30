@@ -3,25 +3,20 @@
 //
 //   vertex      p.y += swell(p.xz);      after it is where it stands (a copy: of its foot)
 //               P = p = whither(p);      what is carried is drawn where it is now; norm the same with turnedBy
-//   fragment    if (cutaway(P)) discard;
+//   fragment    if (cutaway(P)) discard;         the ground, its grass and the water: cutaway(P, true)
 //               c = marked(c, P);        lit, before the haze
 //   the picture c = glassy(c, eye, way, metres);     once, where the depth is known: the boxes are of blue glass
 import type { V3 } from '../../deadwatch/ending/mesh'
+import { RING, ringAt } from '../isle/cursor/rings'
 import { MOST_CUTS, type Cut, type State } from '../types'
 import type { Planes } from './eye'
 import type { GL, Pass } from './gpu'
 
-export const MOST_RINGS = 4
-/** How far a click runs, how fast, how wide its wave is, and how high at first: isle/cursor/ throws him by the same numbers. */
-export const RING = { fast: 15, far: 34, wide: 5.4, high: 0.75 }
-export const ringAt = (age: number): { r: number; high: number } => {
-  const r = 1.5 + age * RING.fast
-  return { r, high: RING.high * Math.max(0, 1 - (r / RING.far) ** 2) * Math.min(1, age / 0.08) }
-}
+const MOST_RINGS = 4
 
 export const CUTS = `
 layout(std140) uniform Cuts {
-  vec4 cuts[${MOST_CUTS * 4}];   // for each box: its middle, how blue; half its sides, 1 if what was in it is gone; the way it lies, how far it has been turned (cos, sin each); how far it has been moved
+  vec4 cuts[${MOST_CUTS * 4}];   // for each box: its middle, how blue; half its sides, 1 if what was in it is gone; the way it lies, how far it has been turned (cos, sin each); how far it has been moved, how far under its middle the ground is
   vec4 rings[${MOST_RINGS}];  // from where, how far it has got, how high it is
   vec4 cutMany;   // how many boxes and rings, how many pixels wide a square of nothing is, seconds
 };
@@ -61,12 +56,14 @@ vec3 heaved(vec3 n, vec2 p){
   return n/max(length(n),.01);
 }
 #ifdef FRAGMENT
-bool cutaway(vec3 p){
+/** \`ground\`: the ground itself, which stays where only what stands on it has been taken. */
+bool cutaway(vec3 p, bool ground){
   if(cutMany.x<.5) return false;
   if(piece>0) return any(greaterThan(abs(inBox(whence(p),piece-1)),cuts[piece*4-3].xyz));
-  for(int i=0;i<int(cutMany.x);i++) if(cuts[i*4+1].w>.5&&all(lessThan(abs(inBox(p,i)),cuts[i*4+1].xyz))) return true;
+  for(int i=0;i<int(cutMany.x);i++) if(cuts[i*4+1].w>.5&&!(ground&&cuts[i*4+1].w>1.5)&&all(lessThan(abs(inBox(p,i)),cuts[i*4+1].xyz))) return true;
   return false;
 }
+bool cutaway(vec3 p){ return cutaway(p,false); }
 /** Selected: as blue as nothing else, and where the box cuts it runs the dashed line. */
 vec3 marked(vec3 c, vec3 p){
   for(int i=0;i<int(cutMany.x);i++){
@@ -132,12 +129,10 @@ vec3 glassy(vec3 c, vec3 from, vec3 way, float far){
   for(int i=0;i<int(cutMany.x);i++){
     float k=cuts[i*4].w;
     if(k<=0.) continue;
-    vec3 o=cuts[i*4].xyz;
-    vec3 a=from, b=way;
-    vec3 a_=inBox(a-cuts[i*4+3].xyz,i), d=inBox(o+b,i), h=cuts[i*4+1].xyz;
-    // It has no lid: up there it only fades.
+    vec3 a=inBox(from-cuts[i*4+3].xyz,i), d=inBox(cuts[i*4].xyz+way,i), h=cuts[i*4+1].xyz, g=h;
+    g.y=cuts[i*4+3].w;
     d=mix(d,vec3(1e-5),lessThan(abs(d),vec3(1e-5)));
-    vec3 u=(-h-a_)/d, v=(h-a_)/d, lo=min(u,v), hi=max(u,v);
+    vec3 u=(-g-a)/d, v=(h-a)/d, lo=min(u,v), hi=max(u,v);
     float t0=max(max(lo.x,lo.z),max(lo.y,0.)), t1=min(min(hi.x,hi.z),min(hi.y,far));
     if(t1<=t0) continue;
     float deep=1.-exp(-(t1-t0)*.05);
@@ -149,9 +144,10 @@ vec3 glassy(vec3 c, vec3 from, vec3 way, float far){
 `
 
 /** After AIR: leaves out what is cut away, and paints nothing. For a shadow of the world as it is now. */
-export const CUT_SHADOW = `
+const shadowed = (ground: boolean): string => `
 in vec3 P;
-void main(){ if(cutaway(P)) discard; }`
+void main(){ if(cutaway(P,${ground})) discard; }`
+export const CUT_SHADOW = shadowed(false), CUT_GROUND = shadowed(true)
 
 const FLOATS = MOST_CUTS * 16 + MOST_RINGS * 4 + 4
 
@@ -176,7 +172,7 @@ export function cutter(gl: GL) {
       all = (s.cuts ?? []).slice(0, MOST_CUTS)
       all.forEach((c, i) => {
         const [by, turn] = [c.moved?.by ?? [0, 0, 0], c.moved?.turn ?? 0]
-        d.set([...c.at, c.blue, ...c.half, +!!c.gone, Math.cos(c.yaw), Math.sin(c.yaw), Math.cos(turn), Math.sin(turn), ...by, 0], i * 16)
+        d.set([...c.at, c.blue, ...c.half, c.gone ? (c.thing ? 2 : 1) : 0, Math.cos(c.yaw), Math.sin(c.yaw), Math.cos(turn), Math.sin(turn), ...by, c.at[1] - c.floor + 0.4], i * 16)
       })
       const rings = (s.rings ?? []).slice(-MOST_RINGS)
       rings.forEach(({ at, tick }, i) => {
