@@ -41,15 +41,15 @@ type DoodleId = keyof typeof DOODLES
 
 /** Words, a doodle, or one beside the other. `no`: he has crossed it out. */
 export interface Drawing { text?: string; doodle?: DoodleId; no?: true }
-const d = (doodle: DoodleId, text?: string): Drawing => ({ doodle, text }), t = (text: string): Drawing => ({ text })
+const d = (doodle: DoodleId, text?: string): Drawing => ({ doodle, text }), t = (text: string): Drawing => ({ text }), no = (doodle: DoodleId): Drawing => ({ doodle, no: true })
 /** In the order in which one rides past them; where there are more pages than drawings they begin again. */
 export const DRAWN: Record<LayerId, readonly Drawing[]> = {
-  plate: [t('make me a car game'), d('car'), { ...d('car'), no: true }, t('why is it grey')],
-  trail: [d('ox'), t('go west'), d('sun'), t('more oxen'), { ...d('ox'), no: true }],
-  rally: [d('cone'), t('make it fun'), d('duck'), t('the ducks drive'), d('cone', 'x 400')],
-  coast: [d('bird'), t('one flamingo'), d('bird', 'x 376'), t('not that many'), { ...d('bird'), no: true }],
-  flips: [d('loop'), t('make it more fun'), t('10 10 10'), { ...d('loop'), no: true }],
-  exit: [d('storm'), t('undo undo'), d('house'), t('ok good. now delete it'), d('cheese')],
+  plate: [t('make me a car game'), d('car'), t('why is it grey'), no('car'), t('make the car red'), d('car', 'v2'), t('wheels go UNDER the car'), t('it has no brakes'), d('car', 'v3 final')],
+  trail: [d('ox'), t('go west'), d('sun'), t('more oxen'), no('ox'), t('what does the ox do'), t('too much river'), d('ox', 'x 40'), t('is that a horse?')],
+  rally: [d('cone'), t('make it fun'), d('duck'), t('the ducks drive'), d('cone', 'x 400'), t('who won'), no('duck'), t('no more cones'), d('car', 'fast'), t('why is the crowd cones')],
+  coast: [d('bird'), t('one flamingo'), d('bird', 'x 376'), t('not that many'), t('I said ONE'), no('bird'), t('less pink'), t('where is the sea')],
+  flips: [d('loop'), t('make it more fun'), t('10 10 10'), t('bounce: 100%'), no('loop'), t('bounce: 900%'), t('he flies off. keep it'), d('loop', '??')],
+  exit: [d('storm'), t('undo undo'), d('house'), t('it ate the road'), no('storm'), t('are we there yet'), d('cheese'), t('ok good. now delete it'), t('start over')],
 }
 /** On the terrace, before he goes in. */
 export const LAST: readonly Drawing[] = [t('new idea'), d('mouse', '?'), d('him')]

@@ -14,7 +14,7 @@ function normalAt(site: Site, x: number, z: number): V3 {
   return unit([site.land(x - e, z) - site.land(x + e, z), 2 * e, site.land(x, z - e) - site.land(x, z + e)])
 }
 /** Yaw and tilt of a thing whose way up is `up` and that is turned by `turn` about it. */
-function lies(up: V3, turn: number): Pick<Put, 'yaw' | 'tilt'> {
+export function lies(up: V3, turn: number): Pick<Put, 'yaw' | 'tilt'> {
   const [c, s] = [Math.cos(turn), Math.sin(turn)]
   // Any level line across it, turned about its own way up.
   const a = unit([up[1], -up[0], 0]), b: V3 = [a[1] * up[2] - a[2] * up[1], a[2] * up[0] - a[0] * up[2], a[0] * up[1] - a[1] * up[0]]
@@ -102,8 +102,9 @@ export function* rubble(site: Site): Generator<void, void, void> {
       if (there) there.push([x, z, room])
       else grid.set(key, [[x, z, room]])
       const up = unit(add(add(normalAt(site, x, z), [0, 1, 0], lifts * (0.3 + 0.7 * d(5))), [d(6) - 0.5, 0, d(8) - 0.5], uneven * 2))
-      const dull = 0.72 + 0.3 * d(9)
-      site.put(it.prop, x, z, { ...lies(up, d(10) * 6.283), size: k, y: 0.05 - sunk * k, of: layerAt(y).id as PlaceId, tint: mix3([dull, dull, dull], [dull * 0.86, dull * 0.8, dull * 0.95], d(11)) })
+      // Dark, so that from afar it is one shape, and white is what opens (pages/).
+      const dull = (top ? 0.72 : 0.5) + 0.3 * d(9) ** 1.4
+      site.put(it.prop, x, z, { ...lies(up, d(10) * 6.283), size: k, y: 0.05 - sunk * k, of: layerAt(y).id as PlaceId, tint: mix3([dull, dull, dull], [dull * 0.84, dull * 0.78, dull * 0.96], d(11)) })
     }
   }
 }

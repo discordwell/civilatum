@@ -11,7 +11,7 @@ const SIZE = 2.5
 /** Half of the glass, and how far before the case it is. */
 const [W, H, OUT] = [0.955, 0.665, 1.052]
 /** Bearing, metres from the axis, which way it is turned from straight out, how it leans, and what is on it. */
-const SETS = [[31, 72.5, 0.55, 0.12, 'car'], [63, 57, 0.7, -0.14, 'over'], [83, 52.5, 0.8, 0.1, 'west'], [96, 51.5, 0.7, -0.08, 'eyes'], [122, 44, 0.6, 0.1, 'bars'], [150, 36.5, 0.5, 0, 'snow'], [193, 35.5, 0.6, -0.12, 'glass'],
+const SETS = [[31, 72.5, 0.55, 0.12, 'car'], [63, 57, 0.7, -0.14, 'over'], [83, 52.5, 0.8, 0.1, 'west'], [96, 51.5, 0.7, -0.08, 'eyes'], [122, 44, 0.6, 0.1, 'bars'], [150, 36.5, 0.5, 0, 'snow'], [178, 35, 0.6, -0.12, 'glass'],
   [226, 58, 0, 0.16, 'eyes'], [306, 52, 0, -0.1, 'logo'], [333, 47, 0.1, 0.12, 'snow'], [352, 46, 0, -0.06, 'blue'], [128, 71, -0.1, 0.14, 'logo']] as const
 type Shows = (typeof SETS)[number][4]
 
@@ -90,12 +90,12 @@ export function screens(site: Site): [number, number, number][] {
     return { f, shows, glass: atIn(f, [0, 1.32 * SIZE, OUT * SIZE]) }
   })
   const actor: Actor<0> = {
-    id: 'heap.screens', at: [0, 24, 0], wakes: 150, seen: 190, begin: () => 0, step() {},
+    id: 'heap.screens', at: [0, 24, 0], wakes: 340, seen: 280, roams: true, begin: () => 0, step() {},
     draw(_me, sink, s, shot) {
       all.forEach(({ f, shows, glass }, k) => {
         const to: V3 = [shot.at[0] - glass[0], shot.at[1] - glass[1], shot.at[2] - glass[2]]
         // Nobody sees it from behind.
-        if (to[0] * f.z[0] + to[1] * f.z[1] + to[2] * f.z[2] < 0 || Math.hypot(...to) > 170) return
+        if (to[0] * f.z[0] + to[1] * f.z[1] + to[2] * f.z[2] < 0 || Math.hypot(...to) > 300) return
         picture(sink, f, glass, shows, s, k)
       })
     },

@@ -123,7 +123,7 @@ const page = (seed: number): Junk => junk(`page.${seed}`, 2.4, (s) => {
   const p = (i: number, j: number): V3 => [(i / nx) * 4 - 2, 0.05 + (far(s) ? 0 : 0.42 * dice(seed * 31 + i * 7 + j) * (i % nx && j % nz ? 0.45 : 1)), (j / nz) * 3 - 1.5]
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const [a, b, c, d] = [p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), p(i, j)]
-    const c1 = seed === 2 ? hex(0xb9c6cf) : seed === 1 ? hex(0xcdbd98) : hex(0xcfcabd)
+    const c1 = seed === 2 ? hex(0x9fb0bd) : seed === 1 ? hex(0xb59f74) : hex(0xb3a892)
     tri(s, a, b, c, unit(cross(sub(b, a), sub(c, a))), c1, STUFF.liner)
     tri(s, a, c, d, unit(cross(sub(c, a), sub(d, a))), mul(c1, 0.95), STUFF.liner)
   }

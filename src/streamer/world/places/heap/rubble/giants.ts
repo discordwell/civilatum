@@ -5,6 +5,7 @@ import { write } from '../../../signs'
 import { smalls } from '../../../things/small'
 import { STUFF, type Actor, type Prop, type Site } from '../../../types'
 import { bear, slopeAt } from '../shape'
+import { lies } from './index'
 
 // Three things one sees from the other end of the island, one for each side that had no face: a keyboard in the south-west whose lights still run, a can somebody closed his hand round in the
 // north-east, and beside the pad before the screen the mouse that belonged to it. It lies on its back. And the cables of all of it.
@@ -68,20 +69,22 @@ const lights = (f: Frame): Actor<0> => ({
 
 // ---- the mouse on its back
 
-const MOUSE = { b: 192.8, r: 82.5, size: 3.5, yaw: 1.75 }
+const MOUSE = { b: 193.4, r: 80.5, size: 3.7 }
+/** It leans against the mountain, so that whoever comes up to the pad sees its belly. */
+const LEANS = unit([-0.12, 0.72, -0.69])
 interface Dead { squeaked: number }
 /** The red lamp in its belly is not quite out. Whoever squeaks gets an answer. */
-const lamp = (at: V3): Actor<Dead> => ({
-  id: 'heap.mouse', at, wakes: 90, seen: 160, begin: () => ({ squeaked: -999 }), step() {}, hears: 24,
+const lamp = (f: Frame): Actor<Dead> => ({
+  id: 'heap.mouse', at: f.o, wakes: 90, seen: 160, begin: () => ({ squeaked: -999 }), step() {}, hears: 24,
   heard(me, s) {
     me.squeaked = s.tick
-    say(s, 'answers', 2, at, 0.7)
+    say(s, 'answers', 2, f.o, 0.7)
   },
   draw(me, sink, s) {
     const since = s.tick - me.squeaked, blinks = since < 95 && since % 32 < 18 ? 1 : 0, faint = 0.16 + 0.1 * Math.max(0, Math.sin(s.tick * 0.021)) * (dice(s.tick >> 3) > 0.25 ? 1 : 0.3)
-    const c = mul([1.6, 0.22, 0.12], Math.max(blinks * 1.5, faint)), n = 10, p = (i: number, r: number): V3 => [at[0] + Math.cos((i * Math.PI) / 5) * r, at[1], at[2] + Math.sin((i * Math.PI) / 5) * r]
+    const c = mul([1.6, 0.22, 0.12], Math.max(blinks * 1.5, faint)), n = 10, p = (i: number, r: number): V3 => atIn(f, [Math.cos((i * Math.PI) / 5) * r, 0, Math.sin((i * Math.PI) / 5) * r])
     sink.room(n * 3)
-    for (let i = 0; i < n; i++) for (const q of [at, p(i + 1, 0.42), p(i, 0.42)]) sink.corner(q[0], q[1], q[2], 0, 1, 0, c, STUFF.glow)
+    for (let i = 0; i < n; i++) for (const q of [f.o, p(i + 1, 0.42), p(i, 0.42)]) sink.corner(q[0], q[1], q[2], f.y[0], f.y[1], f.y[2], c, STUFF.glow)
   },
 })
 
@@ -120,8 +123,7 @@ export function giants(site: Site): void {
   const can = smalls.crushedCan!, [cx, , cz] = bear(143, 80.5, 0)
   site.put({ id: 'heap.giant.can', draw: can.draw, far: can.far, solid: can.solid, floor: 'metal', seen: 900, plain: 75 }, cx, cz, { size: 5.2, yaw: 2.5, tilt: [0.1, -0.16], y: -1.4 })
   const it = smalls.computerMouse!, [mx, , mz] = bear(MOUSE.b, MOUSE.r, 0), size = MOUSE.size
-  const f = site.put({ id: 'heap.giant.mouse', draw: it.draw, far: it.far, solid: it.solid, floor: 'metal', seen: 420, plain: 60 }, mx, mz, { size, yaw: MOUSE.yaw, tilt: [0.05, 0.08], y: -0.5 })
-  const lens = add(atIn(f, [0.1 * size, 0, 0]), f.y, it.half[1] * 2 * size * 0.94)
-  site.actor(lamp(lens))
+  const f = site.put({ id: 'heap.giant.mouse', draw: it.draw, far: it.far, solid: it.solid, floor: 'metal', seen: 420, plain: 60 }, mx, mz, { size, ...lies(LEANS, 0.35), y: 1.1 })
+  site.actor(lamp({ ...f, o: add(atIn(f, [0.1 * size, 0, 0]), f.y, it.half[1] * 2 * size * 0.97) }))
   for (const [c, thick, points] of CABLES) site.draw((s) => cable(s, site, points, thick, hex(c)), { seen: 420 })
 }
