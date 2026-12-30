@@ -102,9 +102,16 @@ Who gets stuck: only somebody who says nothing, answers nobody, shows no face an
 - **Why**: a check of it: the ball coming down beside him threw hands that did everything right off the planks 9 times in 24 (1.0: 10), and off the canvases 6 times. 17 of 60 climbs had him inside the beetle for more than half
   a second, and 12 of 170 tyres hit him out of the ball.
 - **Expect**: with him ahead nobody falls more often than without him.
-- **Measured** (`way.check.ts`, 24 seeds; the beetle 4 to 17 m ahead; 60 climbs each):
+- **Measured** (falls off an edge; `way.check.ts` with 24 seeds, the slow ones that look away with 96):
 
-  MEASURED
+  | | before | now |
+  |---|---|---|
+  | hands that do everything right, the beetle 4 to 17 m ahead: thrown off the planks, the canvases | 9 and 6 of 24 (1.0: 10 and 6) | 0 and 0 of 24, in both games |
+  | climbs with him inside the beetle for more than half a second (average, slow) | 17 and 7 of 60 | 0 and 0 |
+  | tyres that hit him out of the ball or the beetle | 12 of 170 | 0 of 189 |
+  | average hands, foot to ring | 48 s, 0.4; 1.0: 51 s, 0.5 | the same |
+  | slow hands | 84 s, 4.7; 1.0: 103 s, 6.8 | 80 s, 4.4; 1.0: 104 s, 7.0 |
+  | slow hands that look away | 148 s, 11.7; 4 of 96 not in 4 minutes | 145 s, 11.2; 5 of 96; 1.0: 160 s, 12.5, 7 of 96 |
 - **What happened**:
 
 ## 2026-12-30, the way up a third time: tyres, canvases and the ramp want an answer too
