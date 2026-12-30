@@ -26,7 +26,7 @@ export function lies(up: V3, turn: number): Pick<Put, 'yaw' | 'tilt'> {
 
 /** Bearings and heights where something else is and nothing may lie: the folder, the shelf, the screen, the paper's track. And where only what is flat may: the tape and the ruler go over it, the
  * bottle lies on it. */
-const FULL = [[340, 14, 0, 24], [100, 121, 23, 29], [160, 200, 0, 34], [252, 266, 0, 41]] as const, LOW = [[14, 40, 18, 41], [54, 72, 0, 26], [88, 112, 27, 42], [272, 300, 0, 21]] as const
+const FULL = [[344.5, 11.5, 0, 24], [100, 121, 23, 29], [160, 200, 0, 34], [252, 266, 0, 41]] as const, LOW = [[14, 40, 18, 41], [54, 72, 0, 26], [88, 112, 27, 42], [272, 300, 0, 21]] as const
 const among = (list: readonly (readonly [number, number, number, number])[], b: number, y: number): boolean => list.some(([a, c, low, high]) => y > low && y < high && (a < c ? b > a && b < c : b > a || b < c))
 /** Something may stand there. */
 export const clear = (b: number, y: number): boolean => !among(FULL, b, y) && !among(LOW, b, y)
@@ -37,6 +37,9 @@ const inTheWay = (x: number, z: number, room: number, top: number): boolean =>
 export const onPaper = (x: number, z: number, room: number, top: number): boolean => WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < room + 3 && p[1] < top + 0.6)
 /** Behind the folder and the screen there is no room for anything. */
 export const behind = (b: number, y: number): boolean => among([FULL[0], FULL[2]], b, y)
+
+/** On the ground before the folder, which leans back. */
+const beforeIt = (x: number, y: number, z: number, room: number): boolean => Math.abs(x + 4) < 26 && z > 86.4 - (y - 8) * 0.584 + room * 0.7
 
 interface Sort {
   seed: number
@@ -70,7 +73,8 @@ const SORTS: readonly Sort[] = [
   // Beside the road, where one sees each of them.
   { seed: 71, tries: 1600, size: [0.85, 1.1], apart: 1, lifts: 0.7, uneven: 0.3, sunk: 0, high: 0.4, near: 9, out: [33, 95], of: () => KNOWN },
   // The bank between the road and the foot, and the terrace: he rolls over what lies there, so it is trodden flat.
-  { seed: 89, tries: 1500, size: [0.8, 1.2], apart: 0.72, lifts: 0.3, uneven: 0.12, sunk: 0, high: 0.2, near: 8, out: [70, 95], of: () => COVERS },
+  { seed: 89, tries: 1500, size: [0.8, 1.2], apart: 0.72, lifts: 0.3, uneven: 0.12, sunk: 0, high: 0.2, near: 9, out: [70, 96], of: () => COVERS },
+  { seed: 113, tries: 900, size: [0.8, 1.2], apart: 0.9, lifts: 0.4, uneven: 0.2, sunk: 0, high: 0.4, near: 9, out: [80, 96], of: () => KNOWN },
   { seed: 101, tries: 500, size: [0.7, 1], apart: 0.8, lifts: 0, uneven: 0.012, sunk: 0.035, high: 0, out: [70, 92], court: true, of: () => TRODDEN },
   { seed: 97, tries: 700, size: [0.7, 1.1], apart: 0.74, lifts: 0, uneven: 0.012, sunk: 0.035, high: 0, out: [24, 34], of: () => TRODDEN },
 ]
@@ -95,7 +99,7 @@ export function* rubble(site: Site, alive: readonly (readonly [number, number, n
       const list = of(b, y), it = list[Math.floor(d(3) * list.length)]!, k = size[0] + d(4) ** 2 * (size[1] - size[0]), room = it.r * k
       const road = site.road(x, z)
       if (road < room * 0.92 + 0.5 || (near && road > near + room) || river(x, z).d < 14.5 + room || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
-      if ((!court && among(FULL, b, y)) || (high > 0.5 && among(LOW, b, y))) continue
+      if ((!court && among(FULL, b, y) && !beforeIt(x, y, z, room)) || (high > 0.5 && among(LOW, b, y))) continue
       // Where the road has slid away there is none to keep off: planks and canvases go over it.
       if ((hollow(x, z) || among(LOW, b, y)) && inTheWay(x, z, room, y + room * high)) continue
       if (alive.some(([a, c, q]) => Math.hypot(a - x, c - z) < q * 0.75 + room)) continue

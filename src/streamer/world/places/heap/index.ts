@@ -51,7 +51,8 @@ export const heap: Place = {
     return { floor: 'card', tint: [cr * 0.68, cg * 0.62, cb * 0.7] }
   },
   // One sees far from up here.
-  light: { haze: [170, 760] },
+  // And in the dust over all of it the light is that of the end of an afternoon.
+  light: { low: [1, 0.89, 0.71], glow: [1.17, 1.01, 0.83], shade: [0.62, 0.56, 0.84], haze: [160, 740] },
   layer: (x, z, y) => (outAt(x, z) > 92 || y > TERRACE.y - 0.4 ? null : layerAt(y).id),
   roads: [wide, gully, tea],
   Over: soon(() => import('./gateview')), takes,
