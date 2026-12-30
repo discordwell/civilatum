@@ -58,6 +58,10 @@ style makes of them, as a film would (a lower and warmer sun, how much dust, how
 from `above.ts`: the world as it looks from above), `painted` and `hazy` (`shade.ts`). How a material answers the light is one line in `FEEL` (`surface.ts`). No ink; he alone has a thin line in a dark shade of his own colours, cream when the picture is as small as a tile.
 Four qualities (`pace.ts`), found by itself in the first two seconds; `&quality=0` to `3` holds one: 0 all of it, 1 no soft distance, leaves, motes or soft shadows, 2 fewer points, 3 no shade of corners and no glow either.
 
+**After rain** (`Place.pools`, `draw/pools.ts`; example `places/exit/puddles.ts`): flat water at one height that mirrors whatever is over it, and as much more as you like: `still` is made once and `live` in every picture, and both are seen in the water and nowhere else.
+`deep(x, z)` says where it lies (0.5 is its shore, below that the ground is only wet), `rings` what runs over it. It is a picture and no floor: nobody rolls differently for it, only `fx/` throws drops there. One place of a map may have it. The world is drawn once more for it, half as fine and only
+where there is water in the picture: 60,000 to 100,000 triangles, and nothing where none is in sight. Whatever stands lower than 14 cm over the water is not in it. `light.wet` makes a whole place wet without rain falling.
+
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
 at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.
