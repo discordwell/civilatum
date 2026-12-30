@@ -2,7 +2,7 @@ import { rng, type Out } from '../../../ui/audio/synth'
 import { clamp } from '../../deadwatch/ending/mesh'
 import type { Mouth } from '../games/carGame/mouth'
 import type { Car, Eye, Look, Moment, Sounds, State, Style, V3, Wheel, World } from '../types'
-import { air, roofOver } from './air'
+import { air as breaths, roofOver } from './air'
 import { always } from './always'
 import type { Band, Mood } from './band'
 import { beeper, beeps, blipOf, type Beeper } from './beeps'
@@ -86,12 +86,14 @@ interface Rig {
   mx: Mixer
   gain: GainNode
   dull: BiquadFilterNode
+  /** The hand on all of it, and its top: less of both in a car. */
+  hand(car: boolean, t: number): void
   roll: ReturnType<typeof rolling>
   tyre: ReturnType<typeof rolling>
   skids: ReturnType<typeof tyres>
   walk: ReturnType<typeof hooves>
   always: ReturnType<typeof always>
-  air: ReturnType<typeof air>
+  air: ReturnType<typeof breaths>
   mouth: Lips | null
   beeper: Beeper | null
   engine: { model: string; it: Engine } | null
@@ -114,10 +116,19 @@ function rig({ ctx, dest }: Out): Rig {
   const top = ctx.createWaveShaper()
   top.curve = ceiling()
   top.oversample = '2x'
-  dull.connect(gain).connect(glue).connect(loud).connect(top).connect(dest)
+  // Two thousand little hisses of a tyre are not to be lifted out of the quiet: a car has less of that hand on it (see `car`), and a softer top.
+  const air = ctx.createBiquadFilter()
+  air.type = 'highshelf'
+  air.frequency.value = 2600
+  dull.connect(gain).connect(air).connect(glue).connect(loud).connect(top).connect(dest)
   const mx = mixer({ ctx, dest: dull })
   return {
-    dest, mx, gain, dull, roll: rolling(mx), tyre: rolling(mx, 1500), skids: tyres(mx), walk: hooves(mx), always: always(mx), air: air(mx), mouth: null, beeper: null, engine: null,
+    dest, mx, gain, dull,
+    hand(car, t) {
+      glue.ratio.setTargetAtTime(car ? 1.6 : 2.2, t, 0.1)
+      air.gain.setTargetAtTime(car ? -2 : 0, t, 0.1)
+    },
+    roll: rolling(mx), tyre: rolling(mx, 1500), skids: tyres(mx), walk: hooves(mx), always: always(mx), air: breaths(mx), mouth: null, beeper: null, engine: null,
     others: new Map(), band: { id: 'none', it: null },
   }
 }
@@ -258,6 +269,7 @@ export function ears() {
         it.always.hush(t)
         it.engine?.it.hush(t)
         it.mouth?.hush(t)
+        it.hand(ride.kind === 'car', t)
         rode = rides
       }
       if (style === '1985') old(it, s, happened, t, dt, look)

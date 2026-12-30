@@ -154,6 +154,13 @@ export const stretched = ({ w, rate }: Note): Wave => (rate === 1 ? w : make(w.l
 const SKINS = {
   kick: (dice) => KIT.thud(dice, 0.8),
   snare: (dice) => KIT.swat(dice, 0.8),
+  /** Two for whoever plays surf: a stick and not a brush, and a cymbal that has somewhere else to be. */
+  stick: (dice) => add(ring(push(1, dice), [[188, 0.07, 0.6], [334, 0.05, 0.4]], 0.12), shape(pass(hiss(0.17, dice), 'high', 1500), (t) => 0.3 * Math.exp(-t * 26)), 0, 1),
+  zing: (dice) => {
+    const w = wave(1.1)
+    for (let i = 0; i < 22; i++) add(w, make(1.1, (t) => Math.sin(TAU * (2100 + 8300 * ((i * 0.618) % 1)) * t + i) * Math.exp(-t * (4 + 7 * dice())) * 0.05))
+    return add(w, shape(pass(hiss(1.1, dice), 'high', 5200), (t) => 0.22 * Math.exp(-t * 7)))
+  },
   /** Six strokes that run together. */
   roll: (dice) => {
     const w = wave(0.34)
@@ -176,7 +183,7 @@ const SKINS = {
 } satisfies Record<string, (dice: () => number) => Wave>
 export type Skin = keyof typeof SKINS
 export const SKIN_IDS = Object.keys(SKINS) as Skin[]
-const SKIN_LOUD: Partial<Record<Skin, number>> = { hat: -46, tick: -46, tss: -46, tock: -42, brush: -42, cymbal: -36, gasp: -38, pant: -42, roll: -38, boom: -38, clap: -37 }
+const SKIN_LOUD: Partial<Record<Skin, number>> = { hat: -46, tick: -46, tss: -46, tock: -42, brush: -42, cymbal: -36, zing: -36, gasp: -38, pant: -42, roll: -38, boom: -38, clap: -37 }
 export function skin(id: Skin, take = 0): Wave {
   const n = ((take % 4) + 4) % 4
   return kept(`skin.${id}.${n}`, () => ends(trimmed(level(SKINS[id](rng(SKIN_IDS.indexOf(id) * 7 + n)), SKIN_LOUD[id] ?? -35, 0.5)), 0.0004, 0.008))

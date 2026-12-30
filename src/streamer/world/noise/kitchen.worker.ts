@@ -27,7 +27,7 @@ type BandId = NonNullable<Sounds['band']>
 /** Who plays what in each game. */
 const BANDS: Partial<Record<BandId, readonly (() => void)[]>> = {
   march: [scale('trumpet', 12), scale('tuba', 12, ROOTS), drums('snare', 'roll', 'drum', 'cymbal', 'gasp', 'pant'), scale('tired', 12), scale('cracked', 12)],
-  surf: [() => { for (const m of KEYS) for (let k = 0; k < 3; k++) note('surf', minor(m) - 24, k) }, () => { for (const r of ROOTS) note('low', minor(r) - 12) }, drums('kick', 'snare', 'hat', 'cymbal')],
+  surf: [() => { for (const m of KEYS) for (let k = 0; k < 3; k++) note('surf', minor(m) - 24, k) }, () => { for (const r of ROOTS) note('low', minor(r) - 12) }, drums('kick', 'stick', 'hat', 'zing')],
   radio: [scale('vibes', 0), () => { for (const b of BARS) (note('strings', b.chord[0]), note('strings', b.chord[2])) }, scale('bass', 0, ROOTS), drums('brush'), () => void otherStation()],
   thunk: [scale('pipes', 12)],
 }

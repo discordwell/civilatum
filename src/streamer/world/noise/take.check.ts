@@ -43,12 +43,13 @@ function player(seed: number): (w: World, s: State) => Input {
 /** What happened, in pieces of four seconds, to lay beside what the ear says of them (`ear --windows`). */
 let diary: string[] = []
 let [fast, seen] = [0, new Set<string>()]
+const EVERY = 60 * Number(process.env.TELL || 4)
 function tell(s: State, i: number): void {
-  fast += Math.abs(s.ride.v) / 240
+  fast += Math.abs(s.ride.v) / EVERY
   for (const m of s.moments) if (m.tick === s.tick && m.kind !== 'thunk') seen.add(m.what && m.kind !== 'say' ? `${m.kind}:${m.what}` : m.kind)
   if (s.ride.air > 20) seen.add('AIR')
-  if (i % 240 !== 239) return
-  diary.push(`${Math.round(i / 60) - 4}: ${fast.toFixed(1)} m/s ${s.ride.floor} ${s.place ?? '-'} ${[...seen].join(' ')}`)
+  if (i % EVERY !== EVERY - 1) return
+  diary.push(`${Math.round((i - EVERY) / 60)}: ${fast.toFixed(1)} m/s ${s.ride.floor} ${s.place ?? '-'} ${[...seen].join(' ')}`)
   ;[fast, seen] = [0, new Set()]
 }
 let island: World | null = null
@@ -78,6 +79,7 @@ async function played(o: Out, id: string, sec: number, level = 0): Promise<Told>
     const input = g.input?.(s.game, s, w, keys) ?? keys
     if (!g.holds?.(s.game, s)) step(w, s, input)
     g.step(s.game, s, w, input)
+    tell(s, i)
     return { style: s.style ?? g.style, eye: eyeOf(w, s, 1.78), ...w.map.places.find((p) => p.id === s.place)?.hear?.(s), ...g.hear?.(s.game, s, w) }
   })
 }
