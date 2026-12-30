@@ -50,8 +50,10 @@ export function minds(me: HomeMe, s: State, him: V3): void {
   else if (!me.met && far < SEES) me.met = t
   if (me.there.length > 1 && far < 40 && s.moments.some((m) => m.tick === t && m.kind === 'fall')) {
     me.laughs = t + 14
-    const [x, y, z] = [TABLE.x, 0, TABLE.z]
-    me.there.forEach((g, i) => { const sound = LAUGH[g]; if (sound && i < 5) say(s, sound[0], 2, [x + SEATS[g].x, s.ride.at[1] + y + 1.6, z + SEATS[g].z], 0.8, sound[1]) })
+    for (const g of me.there) {
+      const [kind, what] = LAUGH[g] ?? []
+      if (kind) say(s, kind, 2, [TABLE.x + SEATS[g].x, s.ride.at[1] + 1.6, TABLE.z + SEATS[g].z], 0.8, what)
+    }
   }
   const joy = joyOf(me, t), sat = me.sits ? t - me.sits.since : -1, sees = me.sits ? HIS : him
   const wants = sat >= 0 ? temptation(sat) : null, says = talker(me, t)
@@ -61,7 +63,7 @@ export function minds(me: HomeMe, s: State, him: V3): void {
     if (wants === 'cheese') to = RIND
     // He has looked up: nobody has looked at anything.
     else if (wants === 'caught') to = [hx + (g.length % 2 ? 6 : -6), 7, hz + 5]
-    else if (joy > 0.1 || (sat >= 0 && (sat < 330 || (sat > 330 && Math.floor(t / TALKS) % 3 === 0))) || (sat < 0 && me.met && t - me.met < STARES)) to = sees
+    else if (joy > 0.1 || (sat >= 0 && (sat < 330 || Math.floor(t / TALKS) % 3 === 0)) || (sat < 0 && me.met && t - me.met < STARES)) to = sees
     const eye = (me.eyes[g] ??= [0, 0])
     const left = clamp(wrap(Math.atan2(hz - to[2], to[0] - hx) - SEATS[g].yaw), -1.35, 1.35), up = clamp(Math.atan2(to[1] - hy, Math.hypot(to[0] - hx, to[2] - hz)), -0.5, 0.5)
     const k = wants === 'caught' ? 0.3 : 0.085
