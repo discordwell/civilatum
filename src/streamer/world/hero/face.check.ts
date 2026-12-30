@@ -2,35 +2,18 @@
 // How much of his face whoever plays gets to see, as numbers: does an arm, a paw or his tail lie before an eye, his nose or his mouth, and in how many pictures, one a
 // second, are an eye and his nose or mouth to be seen at all. Three people on the ring road (ride/people.ts), and clumsy keys on a bare field; from the eye one plays with,
 // and from the same place on his other side. What is drawn is asked, not the pose: the frames hero() hands to the painter.
-import { add, atIn, cross, dot, FLOATS, len, mix3, mul, Sink, sub, unit, type Frame } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, dot, len, mix3, mul, Sink, sub, unit, type Frame } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { lens } from '../land/lens'
 import { MAPS } from '../maps'
 import { create, eyeOf, step } from '../ride'
 import { PEOPLE, person, type Who } from '../ride/people'
 import type { Eye, Input, State, V3, World } from '../types'
-import { MARK, STEP } from './bones'
+import { framesOf } from './bones'
 import { hero } from './index'
 
 const [seconds = '60', seed = '1'] = process.argv.slice(2)
 const TICKS = Number(seconds) * 60
-
-// ---- what the painter is handed (draw/skin.ts), read back
-
-/** His forty frames: 0 head, 1 helmet, 2 3 ears, 4 chest, 5 6 paws, 7 8 soles, then arms, legs and tail, three frames a limb. */
-function framesOf(m: Sink): Frame[] | null {
-  const d = m.data
-  for (let i = 0; i < m.n; i += 3 * FLOATS) {
-    if (d[i + 9] !== MARK) continue
-    return Array.from({ length: 40 }, (_, b) => {
-      const at = i + b * 6 * FLOATS
-      const p = (k: number): V3 => [d[at + k * FLOATS]!, d[at + k * FLOATS + 1]!, d[at + k * FLOATS + 2]!]
-      const o = p(0), axis = (k: number): V3 => mul(sub(p(k), o), 1 / STEP)
-      return { o, x: axis(1), y: axis(3), z: axis(4) }
-    })
-  }
-  return null
-}
 
 // ---- what is in the way: round things in frames, and arms as strings of balls
 
@@ -79,11 +62,13 @@ export function faceOf(f: Frame[], at: V3): Face {
   const [arm, cord] = [before(balls), before(tail)]
   let tails = false
   const hidden: string[] = []
+  // From behind his head there is no face to hide: more than 127 degrees round, only a sliver of a cheek is left of it.
+  const to = dot(unit(head.x), unit(sub(at, head.o))), turned = to > -0.6
   const part = (name: string, points: V3[], own: ((p: V3) => number)[]): number => {
     const free = points.filter((p) => own.every((t) => t(p) > 1))
     const seen = free.filter((p) => !arm(p))
-    if (seen.length < free.length) hidden.push(name)
-    if (free.some(cord)) tails = true
+    if (turned && seen.length < free.length) hidden.push(name)
+    if (turned && free.some(cord)) tails = true
     return seen.length / points.length
   }
   const facing = (c: V3): [V3, V3, V3] => {
@@ -97,7 +82,7 @@ export function faceOf(f: Frame[], at: V3): Face {
   }) as [number, number]
   const nose = part('nose', [[0.96, -0.1, 0], [0.9, -0.06, 0.09], [0.9, -0.06, -0.09]].map((p) => atIn(head, p as unknown as V3)), [skull, helmet, ears, chest])
   const mouth = part('mouth', [-0.12, 0, 0.12].map((z) => atIn(head, [muzzle(-0.3, z) + 0.06, -0.3, z])), [skull, snout, helmet, ears, chest])
-  return { eyes, nose, mouth, arm: [...new Set(hidden)].join(' '), tail: tails, to: dot(unit(head.x), unit(sub(at, head.o))) }
+  return { eyes, nose, mouth, arm: [...new Set(hidden)].join(' '), tail: tails, to }
 }
 /** One sees his face: most of an eye, his nose or his mouth, and he has turned them to this side. */
 export const shows = ({ eyes, nose, mouth, to }: Face): boolean => to > 0.05 && Math.max(...eyes) > 0.6 && nose + mouth > 0.3

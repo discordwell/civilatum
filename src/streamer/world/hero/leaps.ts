@@ -41,9 +41,8 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number) {
     yaw: eye * 0.16, turn: eye * 0.42, nod: 0.06, up: 1.08 + 0.3 * big, hands: pair(0.05, 0.12 + 0.05 * kick, 1.06), feet: [[-0.16, 0.34 * (0.4 + big), -0.3], [0.2, 0.3 * (0.4 + big), 0.3]],
     toes: [-0.4, 0.3], ears: 0.5, curl: 0.5, lift: -0.2, splay: 0.6,
   })
-  const joy = grand > 0 && (big >= 1 || since < 40)
   toward(p, top * grand, {
-    ...(joy && big >= 1 ? FACES.joy : FACES.glad), yaw: eye * 0.97, hips: eye * 0.8, turn: 0, nod: 0.08, cock: 0.08 * Math.sign(eye), roll: 0.1, up: 1.42,
+    ...(big >= 1 ? FACES.joy : FACES.glad), yaw: eye * 0.97, hips: eye * 0.8, turn: 0, nod: 0.08, cock: 0.08 * Math.sign(eye), roll: 0.1, up: 1.42,
     hands: pair(-0.08, 0.98 + 0.06 * kick, 1.42), arms: 1.3, feet: [[0.05, 0.5 + 0.1 * kick, -0.66], [0.05, 0.5 - 0.1 * kick, 0.66]], toes: [0.2, 0.2],
     ears: 0.8, splay: 1, curl: 0.6, lift: 0.15, you: 1,
   })

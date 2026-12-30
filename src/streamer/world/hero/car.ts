@@ -13,6 +13,7 @@ import { bearing, gripOf, part, relative, rimOf, scale, size, tumbling, zero } f
 import { cues } from './cue'
 import { FACES } from './faces'
 import { HELD } from './rig'
+import { turnsSlowly } from './springs'
 
 const books = part(m => {
   for (const [i, cover] of [red, teal, blue, gold].entries()) {
@@ -118,6 +119,7 @@ export function car(m: Sink, s: State, r: Car, shot: Shot): Driver {
   p.toes[1] *= 1 - pedal
   const look = Math.max(ease((Math.abs(r.side) - 1.1) / 2.8), ease(-s.input.drive), ease(Math.abs(r.spin[2])))
   toward(p, look, { ...FACES.scream, mouth: 0.6, yaw: eye * 0.36, turn: eye * 0.64, nod: 0.24, ears: 1, you: 1 })
+  turnsSlowly(m, s, p)
   const body = bodyOf(scale(foot, size), p)
   for (const i of [0, 1] as const) {
     const d = 2 * i - 1

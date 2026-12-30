@@ -10,7 +10,7 @@ import { T } from '../../roll/tuning'
 import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise } from '../ride/body'
 import { SAID } from '../ride/moments'
-import type { Frame, Shot, Sink, State, Wheel, World } from '../types'
+import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { clears, holds, trails } from './arms'
 import { balances, LOW, saved } from './balance'
 import { bird } from './bird'
@@ -24,6 +24,7 @@ import { mouse } from './mouse'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { grown } from './splat'
+import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
 
@@ -59,14 +60,17 @@ function glances(p: Pose, s: State, r: Wheel, eye: number) {
 
 /** Something rings, honks or quacks near him: his ears go up before the rest of him knows, and his eyes go there. What he does himself he does not hear. */
 function hears(p: Pose, s: State, foot: Frame) {
+  let [u, at]: [number, V3 | null] = [0, null]
   for (let i = s.moments.length - 1; i >= 0 && s.tick - s.moments[i]!.tick < 44; i--) {
     const e = s.moments[i]!
     if (e.kind in SAID || len(sub(e.at, foot.o)) > 22) continue
-    const u = between(s.tick - e.tick, 0, 44, 5)
-    p.ears = Math.max(p.ears, mix(p.ears, 1, u))
-    if (!p.wide) toward(p, 0.8 * u, { gaze: relative(foot, e.at), arch: 0.5, you: 0 })
-    return
+    // One noise after the other: the ears stay up.
+    const k = between(s.tick - e.tick, 0, 44, 5)
+    if (k > u) [u, at] = [k, e.at]
   }
+  if (!at) return
+  p.ears = Math.max(p.ears, mix(p.ears, 1, u))
+  if (!p.wide) toward(p, 0.8 * u, { gaze: relative(foot, at), arch: 0.5, you: 0 })
 }
 
 /** On it again after he has come down from high up: did anybody see that? To one side, to the other; and then he looks at you (ride/fall.ts). */
@@ -137,12 +141,14 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   return planted
 }
 
-/** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean. */
-function over(w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
-  const floor = w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity
-  const k = ease((r.air - 1) / 8) * (r.vy < 0 ? ease((r.at[1] - floor) / 0.8) : 1), up = Math.hypot(...sub(seat.o, hub.o))
+/** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
+ * where nobody can know that he is about to land, a moment after. */
+function over(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
+  const high = r.vy < 0 ? r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity) : 9
+  const k = slowly(m, s, 'over', r.air ? ease((r.air - 1) / 8) * ease(high / 0.8) : 0, 0.24)
+  if (!k) return seat
   const f = local(road, WORLD.o, 0, r.lean * (1 - k))
-  return { ...f, o: mix3(seat.o, add(hub.o, road.y, up), k) }
+  return { ...f, o: mix3(seat.o, add(hub.o, road.y, Math.hypot(...sub(seat.o, hub.o))), k) }
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
@@ -168,7 +174,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     const [x, y, z] = sub(seat.o, r.at)
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
   }
-  const foot = has('mouseWalks') ? afoot(s, r, w) : r.air ? over(w, r, road, hub, seat) : seat
+  const foot = has('mouseWalks') ? afoot(s, r, w) : over(m, s, w, r, road, hub, seat)
   if (r.ring) buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }
@@ -179,6 +185,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const p = standing()
   const planted = action(p, s, r, w, eye, foot)
   if (has('mouseMissing')) return sign(m, s, foot)
+  turnsSlowly(m, s, p)
   levels(p, upright, foot)
   const his = scale(foot, size * grown(s))
   if (planted) p.hands = [0, 1].map((i) => mix3(p.hands[i]!, relative(bodyOf(his, p), atIn(his, planted.paws[i]!)), planted.u)) as Pose['hands']

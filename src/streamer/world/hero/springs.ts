@@ -54,3 +54,27 @@ export function follow(out: Sink, s: State, sole: Frame, p: Pose) {
   Object.assign(last, { tick, height, rise, bow, speed, at: sole.o })
   return x
 }
+
+interface Slow { tick: number; map: string; at: Map<string, number> }
+const slow = new WeakMap<Sink, Slow>()
+/** A number that goes no faster than `most` a tick to where it should be. Remembered beside the state, by its name. */
+export function slowly(out: Sink, s: State, name: string, to: number, most: number): number {
+  let it = slow.get(out)
+  if (!it || it.map !== s.map || s.tick < it.tick || s.tick - it.tick > 10) slow.set(out, (it = { tick: s.tick, map: s.map, at: new Map() }))
+  // Whoever asks first in a picture brings all of them to its tick.
+  if (s.tick !== it.tick) {
+    it.at.set('gone', s.tick - it.tick)
+    it.tick = s.tick
+  }
+  const was = it.at.get(name) ?? to, far = most * (it.at.get('gone') ?? 1), now = was + clamp(to - was, -far, far)
+  it.at.set(name, now)
+  return now
+}
+
+/** So far a part of him turns or moves in one tick at the most, in radians and in his measure. */
+const MOST = { yaw: 0.22, turn: 0.24, hips: 0.26, side: 0.16, roll: 0.16, cock: 0.16, nod: 0.18, fore: 0.12 } as const
+/** Nobody snaps round. The eye passes right behind him and he looks over his other shoulder, S goes down, a fall is over: he gets there, but he turns. How low he is pressed is not
+ * among them: a landing shows in the very same picture. */
+export function turnsSlowly(out: Sink, s: State, p: Pose) {
+  for (const k in MOST) p[k as keyof typeof MOST] = slowly(out, s, k, p[k as keyof typeof MOST], MOST[k as keyof typeof MOST])
+}

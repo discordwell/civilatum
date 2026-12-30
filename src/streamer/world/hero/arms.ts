@@ -96,13 +96,15 @@ function lies(l: Look, d: number, arm: number, x: number, y: number, z: number):
   return way.most
 }
 
-/** Whatever he does with them: an arm or a paw that would lie before eyes, nose or mouth goes out past them, from where whoever plays looks; and if there is no way out, down to
- * his hips. `foot` in his measure. */
+/** From his shoulder: at his hip, behind his back, before his belly, and across it. */
+const RESTS = [[-0.2, -0.62, 0.52], [-0.78, -0.4, 0.24], [0.5, -0.62, 0.1], [0.46, -0.5, -0.5]] as const
+/** Whatever he does with them: an arm or a paw that would lie before eyes, nose or mouth goes out past them, from where whoever plays looks; and if there is no way out, to
+ * where it rests. `foot` in his measure. */
 export function clears(p: Pose, foot: Frame, at: V3) {
   const body = bodyOf(foot, p), head = headOn(foot, p), size = len(body.x), eye = relative(body, at), face = relative(body, atIn(head, FACE))
   const to = sub(face, eye), deep = len(to), along = mul(to, 1 / deep), seen = [head.x, head.z].map((v) => dot(v, sub(atIn(head, FACE), at)) / (len(v) * deep * size)) as [number, number]
   // Turned away there is nothing to hide.
-  const much = ease((0.45 - seen[0]) / 0.5)
+  const much = ease((0.86 - seen[0]) / 0.34)
   if (much <= 0) return
   const l: Look = { eye, along, deep, room: mix(ROOM.front, ROOM.side, Math.abs(seen[1])) * mix(0.8, 1, much) }
   for (const i of [0, 1] as const) {
@@ -114,14 +116,14 @@ export function clears(p: Pose, foot: Frame, at: V3) {
       const reach = sub(hand, from), long = len(reach)
       if (long > 1.45) hand = add(from, reach, 1.45 / long)
     }
-    // No way out: as far as it has to towards his hip, or behind his back, whichever is less in the way.
+    // No way out: as far as it has to towards a place where it rests, whichever takes it out of the way soonest.
     let least = lies(l, d, p.arms, ...hand)
-    if (least > 0.05) {
+    if (least > 0.03) {
       const stuck = hand
-      for (const rest of [[-0.2, -0.62, d * 0.52], [-0.78, -0.4, d * 0.24]] as const) for (let k = 1; k <= 6; k++) {
-        const to = mix3(stuck, add(from, rest), k / 6), most = lies(l, d, p.arms, ...to)
+      for (const rest of RESTS) for (let k = 1; k <= 6; k++) {
+        const to = mix3(stuck, add(from, [rest[0], rest[1], d * rest[2]]), k / 6), most = lies(l, d, p.arms, ...to)
         if (most < least - 0.02) [hand, least] = [to, most]
-        if (most < 0.05) break
+        if (most < 0.03) break
       }
     }
     p.hands[i] = hand
