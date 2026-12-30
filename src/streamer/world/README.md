@@ -124,7 +124,9 @@ A white arrow as big as a house tidies up here, and he is what is left lying abo
 
 ## How it sounds (`noise/`)
 
-- You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band, the instrument your place lends the crank organ, and whatever `ride/` says.
+- You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band and how it plays at your place, the air of a place, the echo under a roof, and whatever `ride/` says.
+- **The wheel conducts.** A turn of the cheese is two beats of the tune (`noise/crank.ts`), so the thunk is always on one, and what the road says eight times a turn is on the beat too (`noise/treads.ts`). The tune and its chords are data (`noise/songs.ts`), who plays them how is `noise/combo.ts`.
+- **Nobody of us hears, so ask:** `node node_modules/tsx/dist/cli.mjs src/streamer/world/noise/take.check.ts <folder> 'ride.ring|falls'` renders a minute of play in ten seconds without a browser (`WA=<where node-web-audio-api lies>`), and `.drafts/streamer/tools/ear <wav>` says how people would like it, what it sounds like, how loud it is, whether it clicks.
 - Everything else is a moment: `say(s, 'tonk', 1, at)`. If the word is one of the names on `?game=streamer&only=world-noise` ("Every sound by its name"), it is heard, from where it happens, as loud as `power` says. A word of your own: one line in `noise/kinds.ts`.
 - `say(s, 'knock', 1, at, hard, 'pin')`: a thing is hit (cone pin box barrel tyre sign glass duck door brick ball can plank case pot fence sack spring wire bell stone water). Loose things do it by themselves, by `LooseKind.noise`.
 - `say(s, 'note', 1, at, 1, 'bird:76')`: a thing plays a note, midi. `TUNE`, `UP`, `NOTES`, `PARTS` come from `noise/`. While somebody else plays the tune the band only keeps the time.

@@ -7,7 +7,7 @@ import { measure, SOLO_PEAK_MAX, type Stats } from '../../ui/audio/check'
 import { buildGraph, type Graph } from '../../ui/audio/engine'
 import { GAMES } from '../games'
 import { FLOOR_IDS, thunkOn } from './floors'
-import { mixer } from './mixer'
+import { mixer, VOICES } from './mixer'
 import { scene } from './scenes'
 import { weight } from './shelf'
 import { SOUND_IDS, sound } from './sounds'
@@ -67,7 +67,7 @@ export async function render(job: Job): Promise<{ buf: AudioBuffer; row: Row }> 
     if (Math.abs(l[Math.floor(0.05 * RATE)] ?? 0) > 0.02) problems.push('begins with a click')
     if (whole ? m.loudDb > LOUD : m.peak > SOLO_PEAK_MAX) problems.push('too loud')
     if (!whole && m.loudDb < QUIET) problems.push('hardly heard')
-    if ((voices ?? 0) > 24) problems.push(`${voices} voices`)
+    if ((voices ?? 0) > VOICES) problems.push(`${voices} voices`)
   }
   return { buf, row: { ...m, name: job.name, group: job.group, voices, problems } }
 }
