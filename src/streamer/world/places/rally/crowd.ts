@@ -1,6 +1,7 @@
 import { dice, turned, type Sink } from '../../../deadwatch/ending/mesh'
-import { cone as small } from '../../../roll/props/road'
 import { cone } from '../../cast'
+import { blank } from '../../cast/figures/cone'
+import { sized } from '../../cast/paint'
 import { clamp } from '../../land/noise'
 import { lastSaid, say } from '../../ride/moments'
 import type { Actor, Shot, Site, State, V3 } from '../../types'
@@ -39,8 +40,8 @@ export function drawCrowd(sink: Sink, seats: readonly V3[], c: Cheers, shot: Sho
     // Nobody stands quite still.
     const sway = Math.sin(c.t * (1.4 + slow) + i) * 0.035 + (c.lean ?? 0) * 0.42
     const yaw = Math.atan2(o[2] - c.look[2], c.look[0] - o[0]) + (own - 0.5) * 0.12
-    if (c.wet) small(sink, turned([o[0], o[1] + 1.02 + jump * 0.91, o[2]], yaw, sway, jump * 0.27 + 0.1), 0.42)
-    cone(sink, turned([o[0], o[1], o[2]], yaw), { jump, roll: jump ? c.t * 0.7 + own : (own - 0.5) * 0.12, lean: sway, far: far > 23 ? 1 : 0 })
+    if (c.wet) blank(sink, sized(turned([o[0], o[1] + 1.02 + jump * 0.91, o[2]], yaw, sway, jump * 0.27 + 0.1), 0.42))
+    cone(sink, turned([o[0], o[1], o[2]], yaw), { jump, roll: jump ? c.t * 0.7 + own : (own - 0.5) * 0.12, lean: sway, live: { now: c.t, seed: i, him: null, me: SEATS } })
   }
 }
 

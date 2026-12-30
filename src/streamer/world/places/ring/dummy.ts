@@ -12,6 +12,7 @@ import { along, whereOn } from './road'
 // foam a hole in the shape of somebody with his arms out. His arms point both ways, as always. In the carton he fits: clack.
 
 const BOX = 985
+const DUMMY_ = {}
 interface DummyMe { way: number; spin: number; v: number }
 
 export function dummies(site: Site): void {
@@ -51,7 +52,7 @@ export function dummies(site: Site): void {
       const own = p.own as DummyMe | undefined
       if (p.does === 'there') drawBoards(s, turned([0, 0, 0], 0), (p.own ?? {}) as Partial<Points>, p.now)
       const stiff = p.does === 'flies' || p.does === 'hops' ? p.now * 1.2 : 0
-      dummy(s, turned([0, 0, 0], p.does === 'rides' ? Math.sin(p.now * 0.7) * 0.25 : 0), { spin: stiff + (own?.spin ?? 0) * 0.02, bonk: p.does === 'cross' || p.does === 'sits' ? 1 : 0, far: Number(p.far > 50) })
+      dummy(s, turned([0, 0, 0], p.does === 'rides' ? Math.sin(p.now * 0.7) * 0.25 : 0), { spin: stiff + (own?.spin ?? 0) * 0.02, bonk: p.does === 'cross' || p.does === 'sits' ? 1 : 0, live: { now: p.now, seed: 0, him: p.does === 'rides' ? null : p.him ?? null, me: p.me ?? DUMMY_ } })
     },
   }))
   site.actor({

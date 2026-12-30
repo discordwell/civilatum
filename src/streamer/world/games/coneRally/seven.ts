@@ -1,7 +1,8 @@
 import { hex, turned, within, type Frame } from '../../../deadwatch/ending/mesh'
 import { box } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
-import { cone } from '../../../roll/props/road'
+import { blank } from '../../cast/figures/cone'
+import { sized } from '../../cast/paint'
 import { trackAt, UNDER } from '../../places/rally/line'
 import { GRID } from '../../places/rally/marks'
 import { INK, write } from '../../signs'
@@ -21,7 +22,7 @@ const SIZE = 1.25
 const tape = hex(0xffe9ad)
 /** With its foot at the origin of the frame, its number to x. */
 export function drawSeven(s: Sink, f: Frame, k = SIZE) {
-  cone(s, f, k)
+  blank(s, sized(f, k))
   for (const a of [0, Math.PI]) {
     const g = within(f, turned([0, 0, 0], a))
     const band = within(g, turned([0.36 * k, 0.665 * k, 0], Math.PI / 2, -0.27))

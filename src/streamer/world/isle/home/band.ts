@@ -2,6 +2,8 @@ import { atIn, stamp, turned, within, WORLD, type Frame, type Sink, type V3 } fr
 import { at, block, gold, honey, lathe, line, metal, oak, pink, puff, red, teal, violet, white } from '../../../roll/props/kit'
 import { TUNE } from '../../../roll/music'
 import { cone } from '../../cast'
+import { paperHat } from '../../cast/figures/peg'
+import { sized } from '../../cast/paint'
 import { say } from '../../ride/moments'
 import type { Site, State } from '../../types'
 import { confetti } from '../finds'
@@ -51,9 +53,9 @@ export function plays(b: BandMe, s: State, far: number): void {
   if (b.beat % 4 === 0) say(s, 'plays', 1, at, 0.6, `tuba:${BASS[Math.floor(b.beat / 16) % 4]!}`)
 }
 
-export function drawBand(s: Sink, { f, me, b, tick, him, carries, far }: { f: Frame; me: HomeMe; b: BandMe; tick: number; him: V3; carries: boolean; far: number }): void {
+export function drawBand(s: Sink, { f, me, b, tick, him, carries }: { f: Frame; me: HomeMe; b: BandMe; tick: number; him: V3; carries: boolean }): void {
   const t = tick / 60, near = Math.hypot(him[0], him[2]) < 26, gone = b.fed ? tick - b.fed : -1, joy = clamp(1 - gone / 420) * +(gone >= 0)
-  const beat = (tick % (EIGHTH * 2)) / (EIGHTH * 2), plain = far > 40
+  const beat = (tick % (EIGHTH * 2)) / (EIGHTH * 2)
   PLACES.forEach((p, i) => {
     // He gets up as soon as somebody has his place, and all of them do once they have seen the cake.
     const up = gone >= 0 ? clamp((gone - 300 - i * 11) / 70) : p.for && me.home.includes(p.for) ? clamp((tick - (me.came[p.for] ?? -1e6) + 20) / 60) : 0
@@ -64,9 +66,8 @@ export function drawBand(s: Sink, { f, me, b, tick, him, carries, far }: { f: Fr
     const hop = joy ? Math.max(0, Math.sin(t * 7 + i * 0.9)) * (0.25 + joy) : carries && near ? Math.max(0, Math.sin(t * 9 + i)) * 0.5 : 0
     const sway = plays ? Math.sin((t / (EIGHTH * 4)) * 60 * Math.PI + i * 0.2) * 0.11 : 0, bob = plays ? Math.abs(Math.sin(beat * Math.PI)) * 0.1 : 0
     const g = at(within(f, { ...WORLD, o }), [0, bob, 0], look, sway)
-    cone(s, g, { jump: hop, roll: near && gone < 0 ? 0 : Math.sin(t * 0.7 + i) * 0.05, far: +(plain || up >= 1) })
-    const hat = HATS[i % 4]!
-    stamp(s, bake(`home paper hat ${i % 4}`, (k) => lathe(k, WORLD, [[0, 0.24], [0.16, 0.17, white], [0.3, 0.1], [0.52, 0.01]], hat, 7, 0, 'none')), at(g, [0, 1.3 + hop * 0.91, 0], 0, 0, 0.12 * ((i % 3) - 1)))
+    const { crown } = cone(s, g, { jump: hop, roll: near && gone < 0 ? 0 : Math.sin(t * 0.7 + i) * 0.05, shout: joy ? clamp(hop) : 0, live: { now: t, seed: i, him: null, me } })
+    paperHat(s, sized(at(crown, [0, -0.05, 0], 0, 0, 0.12 * ((i % 3) - 1)), 0.86), HATS[i % 4]!)
     if (gone >= 0 && up > 0.9) instrument(s, at(g, [0.42, 0.62, 0], 0, 0, plays ? 0.12 * Math.sin((beat + i * 0.13) * Math.PI * 2) : -0.5), PLAYS[i]!, plays ? beat : 0)
   })
   if (gone >= 0 && gone < 160) confetti(s, atIn(f, [0, 2.6, 0]), gone / 160, b.fed, 90)
