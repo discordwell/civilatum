@@ -216,6 +216,8 @@ export interface Prop {
   /** True: solid as drawn. A function: plainer shapes to stand on and bump into. Left out, one goes through it. */
   solid?: true | ((s: Sink) => void)
   floor?: Floor
+  /** Metres from which on it is drawn as `far`. Left out, its size decides (13 times that). */
+  plain?: number
   /** Metres beyond which it is not drawn at all. Left out, its size decides. */
   seen?: number
 }
