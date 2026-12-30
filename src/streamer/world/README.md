@@ -36,7 +36,7 @@ export const yard: Place = {
   Light over the ground, as headlights throw it: `shines(me, s)` (`places/exit/sleeper.ts`); with the game's own at most six at once.
 - **A thing of another place:** `site.put(prop, x, z, { of: 'trail' })` and `Place.layer(x, z, y)` stay a grey plan as long as that place is one. The Heap is built of them.
 - **Setting down:** `site.put(prop, x, z, { yaw, size, tint, y })` for what is there many times (give it `far`, a tenth of the triangles), `site.draw(sink => ..., { solid, floor })` for what is there once, in the axes of the map. `solid: true` is solid as drawn, a function gives
-  plainer shapes, left out one goes through it. Something narrow he goes under (a footbridge) is a Prop without `solid`, which goes thin before him, and its shape `{ solid: 'only', airy: true }`, which the eye looks through. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor`, what is knocked about is `loose`.
+  plainer shapes, left out one goes through it. Something narrow he goes under (a footbridge) is a Prop without `solid`, which goes thin before him, and its shape `{ solid: 'only', airy: true }`, which the eye looks through. `site.land(x, z)` is the height, `site.road(x, z)` the metres to the nearest road's edge, `site.dice()` the place's own dice. What moves is an `actor` (`roams: true` if it jumps from one place to another: whoever was out of sight is left out of the next few pictures), what is knocked about is `loose`.
 - **Things to knock over:** `site.loose(CONE, x, z)` with `CONE CARTON PIN BARREL TYRE BALL` of `ride/things.ts`; they stack, and a wall of them stands for ever and bursts. `loosen(w, s, i, { at, v, w })` (`ride/loose.ts`) sets one anywhere, `home(s, i)` puts it back.
 - **Somebody else in a car:** `rival({ id, way, model, skill, from, draw })`, `ride/rival.ts`: he follows a `Way`, is bumped off it and comes back. `addCar(name, spec)` (`ride/cars.ts`) makes a car of your own, `castPose(car)` (`ride/stance.ts`) stands a vehicle of `cast/` on its wheels.
 - **Names:** `site.spot('view', ...)` is called `<id>.view`. Every place has `gate`, `view`, `land`, `duckling`, `machine`, and the way `tour`.
@@ -101,6 +101,31 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, faces: wh
 - **Something soft** he comes to lie in (`hollow`, `soft.ts`): a mattress, hay, for whatever drives with him on it.
 - **His best run** is in `LineMe.best`, about 300 letters for 45 s (`track.ts`: `pack`, `unpack`, `seenAt`), and rolls along pale the next time. The window called Trash shows how far he has come.
 - **How hard is it:** say in `goals.ts` where hands want to go on it, then `lines.check.ts exit 20`: three pairs of hands, how many tries, how long, where they come off. `trace.check.ts exit good 1 0 3000 60` is one run line by line. A new voice is a list of who joins, in `noise/line.ts`.
+- **"mouse" is still in use** (`isle/story/`): when the window comes `story.ts`, what the arrow does then `script.ts`, the words `words.ts`: a new passenger needs his name there. Only one arrow is about at a time: while `storyOf(s)?.show` it is
+  that one's. `world.tell('three')` opens it now, `story.check.ts [minutes] [seed]` is a table of when and why it comes.
+- **A window of your own:** `window(sink, frame, { title, text, buttons, wide, high })`, `isle/story/window.ts`: the frame's middle is its middle, z to whoever reads. `pressed: 'OK'` pushes a button in, `partsOf(look)` says where they are, `bodiesOf(frame, look)` makes it solid.
+  `STUFF.screen` is painted as it is, day and night, and hardly pales; `STUFF.pane` is the same as glass; `STUFF.window` is a window of a house that is lit at night.
+- **The hour of the day** (`isle/story/hour.ts`): one number, 0 to 1, in `Rules.day`; `Look.hour` brings it to the painter. A place's `light` tints it, one that is `timeless` keeps its own. How dark it is, `s.night`, is settled in one place, `darkOf`, for the hour, the lamp (`s.gifts.dark`) and the switch on the cloud (its own `dark`): nobody else on the island writes it. At night it is 1: whoever waits for a lift sleeps (`LiftPose.asleep`) beside a lantern, unless he is `awake`.
+## What he carries (`isle/pocket/`, `hats/works/`)
+
+- **In the gap of the cheese** sticks one of six: spring, firework, balloon, pen, duck, brick; one file each (`Kind`, `kind.ts`: its rule and its shape, in the frame of the gap: the axle in the origin, y out of it). `gift(site, 'spring', x, z)`
+  sets one down; where they lie is `gifts` in `home.ts`. He shoves it along until the gap comes round and bites; a hard fall or a long squeak has it out, and it is back after half a minute.
+- **The uppermost hat works**, the others are only high: `hats/works/index.ts` has the list. A `Work` is a rule every tick, what a squeak does, and what is to be seen of it.
+- **What they ask of the ride** is `State.carry` (`Carry`, types.ts), a dozen numbers written anew every tick and read by `ride/`: how he is tugged, how heavy, how he falls, how high the thunk takes him. A new one needs no new rule in `ride/`.
+- **Something that drives on a road** says `traffic: true`: the traffic light on his head stops it. **Whoever has a `hit`** is hit by ice under him, by the brick and by the party horn too.
+- `State.gifts.flock` and `.herd`: ducklings and oxen who go exactly where he went (`flock.ts`). What shines (`STUFF.glow`) may be brighter than 1, throws light over its edge, and no shadow.
+- **To try them:** `.../pocket.check.ts ride 20` (three hands for twenty minutes with something new every half minute), `pairs 30`, `up 8` (the road up with each of them). On the page:
+  `js const s = world.state();; s.gifts = { in: { kind: 'duck', home: 'x', n: 0, tick: s.tick }, shoved: null, out: [], away: {} }`, and `&hats=lamp`: the last one named is on top.
+## The arrow (`isle/cursor/`)
+
+A white arrow as big as a house tidies up here, and he is what is left lying about. It is awake in Big Cheese only (`awake(s)`). Its `index.ts` says which file has what.
+
+- **Have it do something:** `start(me, s, clickAt(at))`, and `deleteAt dragTo dropAt menuAt scrolls quickAt bows` of `plays.ts`, `me` from `cursorOf(s)`; or a single thing at once: `click`, `mark`, `erase`, `carry`, `setDown`, `putBack`, `openMenu`, `scroll`, `freeze`.
+  Whoever steers it: it does the rest by itself, each with a sign a second and a half before.
+- **What is cut out** is in `State.cuts`, boxes at most eight: `World.solid` leaves it out for everybody who asks (`solid/cuts.ts`; `bodiesNear` too), and a piece that is carried is there to stand on where it is now. The painter does the same with its own few lines (`draw/cuts.ts`,
+  which says how a shader joins in). A program knows of it only when it is made with `CUT`: `kit.style(style, true)` is the set that can cut, and it draws only while something is marked, cut out or heaving (`cuts.busy()`). In every other picture the plain set draws: a `discard` that never happens had cost a third to a half of it (2026-12-30). `kept.ts` `uncut(sink, draw)` for what falls through a hole and is not cut by it.
+- **On the page:** `world.arrow('click')`, `delete drop menu drag scroll`, before him, now; `world.hunt()`, he on the ring road: the chase; `world.run(600, 'good')`, `average`, `beginner`: somebody rides it. In Node: `isle/cursor/chase.check.ts [seeds] [skill] [seed]` (time, holes, falls),
+  `isle/cursor/cursor.check.ts [minutes] [seed] [hats]` (when it comes, whether all is back, what it costs).
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

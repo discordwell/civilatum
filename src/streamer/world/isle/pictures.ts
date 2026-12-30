@@ -1,6 +1,7 @@
 import { FLOATS, Sink, turned, stamp, type Frame } from '../../deadwatch/ending/mesh'
 import { hatOf } from '../hero/hats'
-import type { RGB, World } from '../types'
+import type { GiftKind, RGB, World } from '../types'
+import { alone } from './pocket/draw'
 
 // Small pictures for what lies over the world, made once and kept: the island from above, and each hat by itself. Drawn here
 // by hand, triangle by triangle, for a second picture on the graphics card would cost more than all of this.
@@ -81,6 +82,17 @@ export function hatPicture(id: string): string {
     const one = new Sink()
     hatOf(id).draw(one)
     hats.set(id, (url = sticker(one, 72)))
+  }
+  return url
+}
+
+/** One of the six that stick in the gap (isle/pocket/). */
+export function giftPicture(kind: GiftKind): string {
+  let url = hats.get(`gift ${kind}`)
+  if (!url) {
+    const one = new Sink()
+    alone(one, kind)
+    hats.set(`gift ${kind}`, (url = sticker(one, 72)))
   }
   return url
 }

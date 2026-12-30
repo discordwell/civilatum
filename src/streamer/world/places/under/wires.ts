@@ -70,8 +70,8 @@ export function wires(s: Sink, st: State, touches: readonly Touch[], squeak: { a
     const c: RGB = [Math.min(1, green[0] * k + Math.max(0, k - 1)), Math.min(1, green[1] * k), Math.min(1, green[2] * k + Math.max(0, k - 1))]
     s.quad(add(p.a, wide, -1), add(p.b, wide, -1), add(p.b, wide), add(p.a, wide), unit(sub(shot.at, p.m)), c, STUFF.glow)
   }
-  // The names somebody gave them, over each box, only while a squeak shows it.
-  if (!on) return
+  // The names somebody gave them, over each box, only while a squeak shows it; or a lamp.
+  if (!on && st.top?.id !== 'lamp') return
   for (const b of BOXES) {
     if (!b.name || lost.includes(b)) continue
     const top: V3 = [b.at[0], b.at[1] + b.half[1] + 0.9, b.at[2]]

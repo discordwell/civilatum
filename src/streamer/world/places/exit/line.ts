@@ -1,6 +1,7 @@
 import { add, along, atIn, box, hex, len, mix3, sub, tube, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, ink, lathe, line as rod, metal, oak, puff, sides, violet, wheat, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type Room } from '../../isle/lines'
+import { groove } from '../../isle/lines/soft'
 import { spring } from '../../isle/lines/spring'
 import { say } from '../../ride'
 import { sign } from '../../signs'
@@ -32,6 +33,8 @@ export const deck: Frame = turned([TREE.x, TREE.top, TREE.z], 0)
 /** What throws him up there from the ground, and where he comes down. */
 export const SPRING = { at: [-234.3, HIGH, -153] as V3, r: 2.1, high: 0.34, to: [TREE.x + 0.5, TREE.top + 0.1, TREE.z - 2] as V3, over: 2 }
 /** The ridge of half a house, in the house's own frame: a plank along it, and a deck at its far end. */
+/** The seventh of its pieces. */
+const RIDGE_PIECE = 6
 const RIDGE = { x: 1.5, y: 8.74, from: -6.7, to: 2.2, wide: 0.72 }
 const TOP = { x: 1.9, y: 8.74, z: 4.4, half: [2.3, 0.1, 2.3] as V3 }
 export const ridge: Frame = at(houseFrame, [RIDGE.x, RIDGE.y, (RIDGE.from + RIDGE.to) / 2])
@@ -289,8 +292,10 @@ export function theLine(site: Site): void {
       { rooms: [room(at(ridge, [0, 0.6, -0.4]), [RIDGE.wide + 0.4, 0.9, (RIDGE.to - RIDGE.from) / 2])], wide: 0.24, rind: () => onTop(ridge, [[0, -4.2], [0, 0], [0, 4.2]], 0.01), on: () => atIn(top, [-0.4, 0, 0]), eye: EYES.ridge },
       { rooms: [room(at(top, [0, 0.6, 0.4]), [TOP.half[0] + 0.3, 0.9, TOP.half[2] - 0.1])], wide: 0.42, rind: () => onTop(top, [[-0.4, -2.2], [-0.3, -0.4], [0.2, 0.6]], 0.01), eye: EYES.top },
     ],
-    step(s) {
+    step(s, _w, me) {
       const r = s.ride
+      // Somebody has carried a chair along the plank, and has worn a groove into it.
+      if (me.on === RIDGE_PIECE && !r.air && !s.fall && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 0.6)
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return
       const { flow } = breathAt(s.tick * DT)
       // To his right is where the storm lies on the way to the house, to his left on the way back.

@@ -1,5 +1,6 @@
 import { useRef, type FC } from 'react'
 import { cross, dot, mix3, sub } from '../../../deadwatch/ending/mesh'
+import { wishAt } from '../../isle/lift'
 import { headAt } from '../../places/heap/beetle'
 import { climbOf, CLIMBS } from '../../places/heap/gate'
 import { RING, TERRACE } from '../../places/heap/shape'
@@ -8,6 +9,7 @@ import { faceOf } from '../../places/heap/way/cloud'
 import { beside, locate, type Here } from '../../places/heap/way/route'
 import { clamp } from '../../ride/tuning'
 import type { Shot, State, V3, World } from '../../types'
+import { storyOf } from '../../isle/story'
 import type { Rules } from './rules'
 
 /** So near he sees it for himself, metres; and where on the way up it leads whoever is not on that yet: at the foot, or before the ramp whoever is on the terrace already. */
@@ -31,7 +33,7 @@ function ahead(on: Here): V3 {
 /** Half as wide as it is and half as high, how far over its point its middle is, and how far its upper edge without its border, in its own letters. */
 const TAG = { x: 2.9, y: 0.95, up: 1.6, high: 2.3 }
 const emOf = (shot: Shot): number => clamp(shot.w * 0.018, 12, 19)
-/** Beside the face of the small storm, or of the beetle on top of his ball, and not on it: that is where the joke is. */
+/** Beside the face of the small storm, or of the beetle on top of his ball, or what his passenger thinks of, and not on it: that is where the joke is. */
 function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: Shot): number {
   const p = face && shot.see(face.at)
   if (!p) return x
@@ -40,7 +42,7 @@ function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: S
   const off = (y - TAG.up * em - p.y) / (r + TAG.y * em)
   if (Math.abs(off) >= 1) return x
   // To its right, where the sky is; else it hopped from one side of it to the other as the road winds.
-  const by = (r + TAG.x * em) * Math.sqrt(1 - off * off)
+  const by = (r + TAG.x * em) * (1 - off ** 4) ** 0.25
   return x > p.x + by || x < p.x - 1.7 * by ? x : p.x + by
 }
 
@@ -48,7 +50,7 @@ function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: S
  * asked what the goal is (2026-12-29). */
 export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
   const was = useRef({ on: false, side: 0 }).current
-  if (s.auto || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out)) return null
+  if (s.auto || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out) || storyOf(s)?.show) return null
   // Straight at it leads round the wrong side of the mountain: first to where the way up begins, and then a bend ahead of him along that.
   const p = s.ride.at
   const falls = s.fall || refereeOf(s)?.off
@@ -68,7 +70,7 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   if (at) was.side = 0
   else if (!was.side || was.side * aside < -TURNS) was.side = Math.sign(aside) || 1
   const y = at ? clamp(at.y, Math.max(EDGE.top * shot.h, TAG.high * emOf(shot) + 7), EDGE.low * shot.h) : EDGE.low * 0.7 * shot.h
-  const x = at ? clamp([faceOf(s), headAt(s, w)].reduce((x, face) => clear(x, y, face, shot), clamp(at.x, low, high)), low, high) : was.side < 0 ? low : high
+  const x = at ? clamp([faceOf(s), headAt(s, w), wishAt(w, s, shot)].reduce((x, face) => clear(x, y, face, shot), clamp(at.x, low, high)), low, high) : was.side < 0 ? low : high
   const points = !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
   // In 1.0 the climb is still to come behind it.
   const far = left + (r.beta ? 0 : CLIMBS)

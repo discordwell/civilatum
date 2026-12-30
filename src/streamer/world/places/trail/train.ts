@@ -104,7 +104,7 @@ const framesAt = (w: World, d: number): Frame[] => {
 }
 
 const actor: Actor<TrainMe> = {
-  id: 'trail.train', at: [HILL.x, 8, HILL.z], wakes: 170, seen: 330,
+  id: 'trail.train', at: [HILL.x, 8, HILL.z], wakes: 170, seen: 330, traffic: true,
   begin: () => ({ d: 0, v: SPEED, sag: [0, 0, 0], sagV: [0, 0, 0], on: -1, wakes: -1e6, waits: 0, halts: 0, passes: 0, stays: -1, f: [], along: false }),
   step(me, s, w) {
     // The ox stops for whoever stands before him. Not for long.

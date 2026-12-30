@@ -1,12 +1,14 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
-import type { Look, State, World } from '../types'
+import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
 import { lineOf, linesOf } from './lines'
-import { hatPicture, islandPicture, SHOWN } from './pictures'
+import { giftPicture, hatPicture, islandPicture, SHOWN } from './pictures'
+import { storyOf } from './story'
+import { inUse, sentence } from './story/words'
 import { PRESS, type Paused, type Room } from './trashkeys'
 
 // The pause: a window called Trash. In it the island from above, painted as far as it is, the folders where they stand, under each
-// one the hats of that place, grey while they are missing. There are no numbers and no list. The window has a scroll bar although
+// one the hats of that place, grey while they are missing; a click, and it is on top of the others. There are no numbers and no list. The window has a scroll bar although
 // everything fits; whoever scrolls finds what lies below.
 
 /** Where the window has a folder, and which way its label hangs. The Heap is the bin in the middle. */
@@ -71,12 +73,15 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
   const many = Math.max(1, p.windows)
+  // What stands in the window over the mountain, as it is now (isle/story).
+  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order) : null
   return <div className="trash-back" ref={back}>
     {Array.from({ length: many - 1 }, (_, i) => <div key={i} className="trash-win trash-ghost" style={{ ['--i' as string]: i }}><Bar /></div>)}
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
-      <Bar close={() => press(PRESS.resume)} />
+      <Bar says={says} close={() => press(PRESS.resume)} />
       <div className="trash-scroll">
         <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle" style={{ backgroundImage: `url(${islandPicture(w, look.finish, !!Foot)})` }}>
+          <Ink s={s} />
           {FOLDERS.map((id) => {
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
@@ -85,17 +90,18 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
               style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}>
               <Folder />
               <span>{halves(place.file)}</span>
-              <Hats w={w} s={s} place={id} />
+              <Hats w={w} s={s} place={id} press={press} />
               <Rind w={w} s={s} place={id} />
             </button>
           })}
-          <div className="trash-item trash-bin" style={{ left: '50%', top: '49%' }}><Hats w={w} s={s} place="heap" /></div>
-          <Hats w={w} s={s} place="ring" loose />
+          <div className="trash-item trash-bin" style={{ left: '50%', top: '49%' }}><Hats w={w} s={s} place="heap" press={press} /></div>
+          <Hats w={w} s={s} place="ring" loose press={press} />
+          <Gifts w={w} s={s} />
           {!down && <i className="trash-him" style={{ left: at(him[0]), top: at(him[2]) }}><Face /></i>}
         </div></div>
         <div className="trash-under">
           <Wires />
-          <div className="trash-item" style={{ left: '24%', top: '20%' }}><Folder /><span>New Folder</span><Hats w={w} s={s} place="under" /></div>
+          <div className="trash-item" style={{ left: '24%', top: '20%' }}><Folder /><span>New Folder</span><Hats w={w} s={s} place="under" press={press} /></div>
           {down && <i className="trash-him" style={{ left: '52%', top: '50%' }}><Face /></i>}
         </div>
       </div>
@@ -114,15 +120,31 @@ function halves(file: string): ReactNode {
   return two ? <><b>{two[1]}</b> <b>{two[2]}</b></> : <b>{file}</b>
 }
 
-const Bar: FC<{ close?(): void }> = ({ close }) => <header><b>Trash</b>
+const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <header><b>Trash</b>{says && <span>{says}</span>}
   <button type="button" aria-label="Close" tabIndex={-1} onClick={close}><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button></header>
 
-const Hats: FC<{ w: World; s: State; place: string; loose?: boolean }> = ({ w, s, place, loose }) => {
-  const mine = [...new Set(w.hats.filter((h) => h.place === place).map((h) => h.hat))]
+/** Those he has are there to be clicked: that one is on top then. */
+const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; press(key: string): void }> = ({ w, s, place, loose, press }) => {
+  const mine = w.hats.filter((h, i) => h.place === place && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
   if (!mine.length) return null
-  if (loose) return <>{w.hats.filter((h) => h.place === place).map((h) => <i key={h.hat} className="trash-hat trash-lone" data-found={s.found.includes(h.hat) || undefined}
-    data-hat={h.hat} style={{ left: at(h.at[0]), top: at(h.at[2]) }}><img src={hatPicture(h.hat)} alt="" /></i>)}</>
-  return <div className="trash-hats">{mine.map((h) => <i key={h} className="trash-hat" data-found={s.found.includes(h) || undefined} data-hat={h}><img src={hatPicture(h)} alt="" /></i>)}</div>
+  const all = mine.map(({ hat, at: [x, , z] }) => <i key={hat} className={loose ? 'trash-hat trash-lone' : 'trash-hat'} data-hat={hat} data-found={s.found.includes(hat) || undefined}
+    data-top={s.hats.at(-1) === hat || undefined} style={loose ? { left: at(x), top: at(z) } : undefined}
+    onPointerDown={s.hats.includes(hat) ? (e) => { e.stopPropagation(); press(PRESS.wear + hat) } : undefined}><img src={hatPicture(hat)} alt="" /></i>)
+  return loose ? <>{all}</> : <div className="trash-hats">{all}</div>
+}
+
+/** What he has had in the gap of his cheese, where each lies; pale while it is not there. */
+const Gifts: FC<{ w: World; s: State }> = ({ w, s }) => <>{w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id, at: [x, , z] }) =>
+  <i key={id} className="trash-gift" data-away={(s.gifts?.away[id] ?? 0) > s.tick || undefined} style={{ left: at(x), top: at(z) }}><img src={giftPicture(id.split('-')[1] as GiftKind)} alt="" /></i>)}</>
+
+/** The dashes of his marker: what he has drawn on the island one sees from here. */
+const Ink: FC<{ s: State }> = ({ s }) => {
+  const d = (s.gifts?.ink ?? []).map(([, ...p]) => {
+    const out: string[] = []
+    for (let i = 0; i + 2 < p.length; i += 3) out.push(`${p[i]!.toFixed(1)} ${p[i + 2]!.toFixed(1)}`)
+    return out.length > 1 ? `M${out.join('L')}` : ''
+  }).join('')
+  return d ? <svg className="trash-ink" viewBox={`${-SHOWN} ${-SHOWN} ${2 * SHOWN} ${2 * SHOWN}`} aria-hidden><path d={d} /></svg> : null
 }
 
 /** The strip of rind of a line (isle/lines): as many bites of it are red as he ever had bars, once he has tried; whole, it has its light on. */

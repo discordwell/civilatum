@@ -437,8 +437,16 @@ to: six seconds of falling, and the keys steer. If it got the colour since you l
 1.0's rounds have their sticker there. When you have seen them all, or left with Esc before the goal, you begin at the title or where you were.
 Nobody has to do anything on the island:
 
-- **Hats**, thirty of them, four in each place. They stay on your head for the run, and at the end each one is weight: the button on
+- **Hats**, thirty of them, four in each place, and one that only the arrow has. They stay on your head for the run, and at the end each one is weight: the button on
   the Heap goes down 2.5 m for every hat, and throws you back out.
+- **The hat on top works**, and the others are only high: whatever sits uppermost does what it looks like. Nobody says so; he tries a new one himself. Propeller: hold Space in the air and he sinks slowly, and goes where he leans. Goldfish bowl: he rolls along
+  the bottom of the sea. Lamp: a squeak pulls its cord, and it is night on the whole island. Traffic light: a squeak, and whatever drives stands still. Cowboy hat: every squeak brings an ox, up to five, who go exactly where he goes. Storm cloud: squeak on and
+  the road freezes behind you. Party hat: a squeak blows over what stands before you. Anvil: no wind and no duck moves him, and where he comes down things jump. Jack in the box: a landing throws him up once more. Windsock: the wind is always behind him.
+  Duck: he swims fast and upright. Goggles: the next thunks are marked on the ground. Disco ball: things hop on every thunk. Cardboard box: it takes a fall for him, once in 14 s. A click on a hat in the pause puts it on top. A fall changes the top one too, but
+  not within 100 s of finding or choosing it.
+- **The gap in the cheese is a pocket.** Six things lie about, each in three or four places. Roll at one and the gap comes round and bites it; from then on it comes round once a turn, and each is another way to balance. A spring makes the jump on the thunk half
+  as high again and bounces you off a landing. A bundle of five rockets pushes once a turn, and with the fifth goes off over you. A balloon lets you down slowly and the wind take you. A marker draws a dashed line for about a kilometre; it stays five minutes, and the
+  pause shows it on the map. A rubber duck calls ducklings, up to twelve. A toy brick goes through walls of boxes and whoever drives, and pulls to the right when you are slow. A hard fall or a long squeak has it out.
 - **Lifts.** Whoever wants to go somewhere waves from the side of the road. Pass him closer than 4 m and slower than 10 m/s and he sits
   on top of your hats and points, along the road and in time before a crossing; the wrong way he sits backwards. There he gets off by
   himself and stays for good. Three falls in a minute and he walks home.
@@ -450,8 +458,9 @@ Nobody has to do anything on the island:
   you off twice pushes less, for whoever steers. Whoever holds only W is thrown on past an act the third time, so he sees six of them, and never gets up. Hats and Grandma make it
   push harder; in 1.0 everything pushes a quarter harder than in the beta and comes sooner. The way and all that pushes him have their colour while the mountain is still a grey
   plan. The other ways up, the pad, the tape and the cannon, are as they were.
-  The beetle pushes his ball of paper up the outer side of it, and the middle is free. Where the road is gone he takes his hat off to whoever wants past, waits until nobody is on there, kicks the ball over
-  the whole hole and runs after it (`beetle.ts`, `way/over.ts`). Whoever comes up behind him pushes too: then he gets on top of the ball, and after 60 m of that he gives his hat away. Tyres bounce off the ball.
+  The beetle pushes his ball of paper up the outer side of it, and the middle is free. Where the road is gone he takes his hat off to whoever wants past, waits until nobody is on there or being thrown back,
+  kicks the ball over the whole hole and runs after it (`beetle.ts`, `way/over.ts`). Whoever comes up behind him pushes too: then he gets on top of the ball, stays there as long as that one is close behind,
+  and after 20 m of it gives him his hat. Tyres bounce off the ball.
   Coming down it rolls the mouse flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
   A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
@@ -464,7 +473,16 @@ Nobody has to do anything on the island:
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
   goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
-- **P is a window called Trash**: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
+- **"mouse" is still in use** (1.0). Early on a white arrow clicks on the Heap, and over it a window opens as wide as the mountain: "The trash cannot be emptied. "mouse" is still in use." The arrow
+  turns round and looks at you. Every hat and everybody you bring home comes on that list, and the window comes back, at most every two and a half minutes, with an arrow that has less patience each time.
+- **The hour goes with what you have done** (1.0, until the button is pressed for the first time): early sun at the start, noon at the first place, afternoon at the second, a red evening while the
+  arrow hunts you, then night, with lamps in the windows and everybody asleep beside a lantern; up the Heap you climb into the next morning. The stunt lot and the storm keep their own light.
+- **The arrow.** From his second hat on a white arrow as big as a house comes by where he is, every two or three minutes, does one thing, looks at him and goes; never in his first minute, on the plate, on the mountain, at a machine or while somebody gets off, and never the same twice in a
+  row. It clicks (a wave runs through the ground: jump it, or be carried), selects a piece of the road and deletes it down to the checks of nothing (whoever is on it falls through and out of the sky), drags one with him on it to where he was going, lets a tree, a piano or an ox fall in his way,
+  opens a menu that falls down as six steps, each of which does what it says, or pulls the page away under him. Squeak at it and it starts; give it three things to think of and it is an hourglass that can be pushed over. All of it is back within half a minute.
+  With five hats on the ring road it is after him: seventy to a hundred seconds, half way round, the road goes behind him, and a folder saves him. Prize: a white glove. After that it bows. The scroll bar of the world stands in the sea and shows how high he is; whoever squeaks at its foot, or has
+  brought six passengers home, is chased again. In 1.0 the last planks of the way up go behind him; that makes it no harder.
+- **P is a window called Trash**, with what is still in use in its bar: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
   of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
 - **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
 
