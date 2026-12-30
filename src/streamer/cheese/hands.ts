@@ -155,7 +155,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     if (wants.open()) return {}
     const pull = (g.buttons[7]?.value ?? 0) - (g.buttons[6]?.value ?? 0)
     if (Math.abs(pull) > 0.1) triggers = true
-    else if (y > 0.6) triggers = false
+    else if (y > 0.3 && y > Math.abs(x)) triggers = false
     const s = stick(x, y, triggers)
     const cross = { drive: Number(now[12] ?? 0) - Number(now[13] ?? 0), lean: Number(now[15] ?? 0) - Number(now[14] ?? 0) }
     return { drive: cross.drive || pull || s.drive, lean: cross.lean || s.lean, jump: now[0] || now[5], squeak: now[2] || now[4] }
