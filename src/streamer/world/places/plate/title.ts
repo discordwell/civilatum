@@ -17,7 +17,7 @@ const wash = (of: readonly RGB[], u: number): RGB => {
 
 export const LETTER = { wide: 4, high: 4.4, thick: 1.2 } as const
 /** Into so many straight pieces each curve of the logo goes: at the very first look nobody sees a corner. */
-const FINE = 11
+const FINE = 8
 type Glyph = keyof typeof LOGO
 /** Where the cheese has holes right through, in parts of a letter: across from its left, up from its foot, radius in metres. With its
  * bevel (0.13 m more) a hole has to stay inside the bevel of the edge, or the front tears. */

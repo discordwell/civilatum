@@ -93,7 +93,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, near, cost)
+    map.blocks.draw(set.still, see, eye, near, cost, what.includes('shadow'))
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)

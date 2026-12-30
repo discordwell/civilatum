@@ -66,6 +66,7 @@ for (const asked of names) {
     const see: Planes = planes(vp)
     const k = near < 1 ? SHADE : 1
     for (const b of w.blocks) {
+      if (b.flat && pass) continue
       const dx = Math.max(b.low[0] - eye.at[0], 0, eye.at[0] - b.high[0]), dz = Math.max(b.low[2] - eye.at[2], 0, eye.at[2] - b.high[2])
       if (dx * dx + dz * dz <= (b.seen * k) ** 2 && seesBox(see, b.low, b.high)) put(`${placeOf(b.place)}: still`, pass, b.data.length / FLOATS / 3)
     }

@@ -235,7 +235,7 @@ export interface Put {
 }
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
  * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
-export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number }
+export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number; /** It lies flat on the ground: nobody would miss its shadow, and it is not drawn for one. By places/plate, read by draw/still.ts. */ flat?: boolean }
 
 /** With this a place sets its things down. */
 export interface Site {
@@ -405,7 +405,7 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number }
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**

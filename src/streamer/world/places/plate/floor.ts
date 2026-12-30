@@ -11,10 +11,10 @@ import { fill, type P2 } from './shape'
 // between them.
 
 const { x0, x1, z0, z1 } = PLATE
-const greys: readonly RGB[] = [0xd3cdc0, 0xc2bdb1, 0xe0d9ca, 0xb5b1a8].map(hex)
-const wrong: readonly RGB[] = [0xb8453b, 0xcf9f38, 0x7fb29a, 0x4f7cae, 0xc9c2b0].map(hex)
+const greys: readonly RGB[] = [0xd6cfc0, 0xb3aea3, 0xebe3d2, 0x9c988f].map(hex)
+const wrong: readonly RGB[] = [0xc8402f, 0xe0a52c, 0x74bd9c, 0x3f78b8, 0xe0a52c].map(hex)
 /** One in so many bricks is of another colour; and how wide the joint is, and how deep its edge goes down. */
-const ODD = 0.035, JOINT = 0.05, EDGE = 0.07
+const ODD = 0.05, JOINT = 0.05, EDGE = 0.07
 
 export interface Brick { x0: number; x1: number; z0: number; z1: number; c: RGB }
 /** Tiles of eight metres, each in rows of two, along or across, with the joints shifted. */
@@ -54,12 +54,12 @@ const dust = hex(0x5a5148)
 
 export function floor(site: Site): void {
   const all = [...laid()]
-  site.draw((s) => s.quad([x0, TOP - 0.12, z0], [x0, TOP - 0.12, z1], [x1, TOP - 0.12, z1], [x1, TOP - 0.12, z0], up, dust, STUFF.matt), { seen: 900 })
+  site.draw((s) => s.quad([x0, TOP - 0.12, z0], [x0, TOP - 0.12, z1], [x1, TOP - 0.12, z1], [x1, TOP - 0.12, z0], up, dust, STUFF.matt), { seen: 900, flat: true })
   // In pieces, so that what is behind one's back is not drawn; far away nobody sees the joints.
   for (let x = x0; x < x1; x += 32) for (let z = z0; z < z1; z += 44) {
     const here = all.filter((b) => b.x0 >= x && b.x0 < x + 32 && b.z0 >= z && b.z0 < z + 44)
-    site.draw((s) => tops(s, here), { seen: 900 })
-    site.draw((s) => edges(s, here), { seen: 110 })
+    site.draw((s) => tops(s, here), { seen: 900, flat: true })
+    site.draw((s) => edges(s, here), { seen: 110, flat: true })
   }
   const side = (s: Sink): void => {
     const low = TOP - DEEP
@@ -117,7 +117,7 @@ function pen(s: Sink, points: readonly (readonly [x: number, z: number])[], wide
     last = e
   })
 }
-const ink = hex(0x2f2a38), tea = hex(0x8a6038), blue = hex(0x2c67b4), brown = hex(0xb1804a), oil = hex(0x6f6a62)
+const ink = hex(0x2f2a38), tea = hex(0x774a22), blue = hex(0x2c67b4), brown = hex(0xb1804a), oil = hex(0x6f6a62)
 
 /** The road somebody has drawn straight onto the studs, from where one begins to the title, and from the ramp's far end out of the gate. */
 function road(s: Sink): void {
@@ -155,8 +155,8 @@ function ring(s: Sink, x: number, z: number, r: number, gap: number): void {
   for (let i = 0; i < n; i++) {
     const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2], k = Math.abs(Math.atan2(Math.sin(a - gap), Math.cos(a - gap)))
     if (k < 0.34) continue
-    const half = 0.1 + 0.07 * Math.sin(a * 2 + 1) ** 2, p = (t: number, q: number): V3 => [x + Math.cos(t) * q, TOP + 0.012, z + Math.sin(t) * q]
-    s.quad(p(a, r - half), p(b, r - half), p(b, r + half), p(a, r + half), up, mix3(tea, greys[1]!, 0.18 + 0.2 * Math.sin(a * 3) ** 2), STUFF.studs)
+    const half = 0.14 + 0.1 * Math.sin(a * 2 + 1) ** 2, p = (t: number, q: number): V3 => [x + Math.cos(t) * q, TOP + 0.012, z + Math.sin(t) * q]
+    s.quad(p(a, r - half), p(b, r - half), p(b, r + half), p(a, r + half), up, mix3(tea, greys[1]!, 0.05 + 0.15 * Math.sin(a * 3) ** 2), STUFF.studs)
   }
 }
 /** Three toes and a heel, once left, once right: somebody has been in the paint. */
@@ -178,7 +178,7 @@ export function marks(site: Site): void {
     road(s)
     write(s, flat(5.4, 264.2, 0.09), 'ROAD', { high: 1.5, colour: ink, stuff: STUFF.studs, seed: 4 })
     pen(s, [[3.7, 265], [4.4, 265.8], [3.6, 266]], 0.16, ink, 4)
-  }, { seen: 150 })
+  }, { seen: 120, flat: true })
   site.draw((s) => {
     // Something heavy stood here, and was pushed away.
     for (const [x, z, r, k, c] of [[-21, 262, 3.4, 2, 0.88], [31, 251, 4.2, 5, 0.9], [-9, 204, 2.6, 7, 0.86], [17, 209, 3, 3, 0.9], [45, 232, 3.8, 1, 0.88], [-52, 258, 4, 4, 0.88]] as const) patch(s, blot(x, z, r, k, 0.3, 1.25), mul(greys[1]!, c), 0.5)
@@ -187,7 +187,7 @@ export function marks(site: Site): void {
     ring(s, 10.5, 259.5, 2.05, 2.2)
     ring(s, 12.6, 257.4, 2.05, 5.2)
     prints(s, [-10.6, 256], [-3.4, 249.6], 10)
-  }, { seen: 110 })
+  }, { seen: 110, flat: true })
   site.draw((s) => {
     // Blue paint: thick in the middle, thin where it has run.
     patch(s, blot(-13, 257.8, 2.7, 2, 0.32, 1.2), mix3(blue, greys[1]!, 0.35), 1)
@@ -198,7 +198,7 @@ export function marks(site: Site): void {
     tape(s, -24, 251, Math.PI / 2 + 0.08, 7)
     tape(s, 24, 239.6, 0.7, 5)
     tape(s, -5.8, 194.6, 0.1, 5.2)
-  }, { seen: 170 })
+  }, { seen: 120, flat: true })
 }
 
 /** A brick of the box it all came out of, `n` studs long and `m` wide, worn round. It stands on the floor at (x, z). */
@@ -224,7 +224,7 @@ export function loner(s: Sink, x: number, z: number, yaw: number, n: number, m: 
   }
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
     const at = (a: number, b: number, h: number): V3 => [f.o[0] + f.x[0] * a + f.y[0] * h + f.z[0] * b, f.o[1] + f.x[1] * a + f.y[1] * h + f.z[1] * b, f.o[2] + f.x[2] * a + f.y[2] * h + f.z[2] * b]
-    lathe(s, { ...f, o: at(i + 0.5 - n / 2, j + 0.5 - m / 2, high / 2) }, [[0, 0.31], [0.16, 0.31], [0.2, 0.27]], c, 18, STUFF.gloss, 'top')
+    lathe(s, { ...f, o: at(i + 0.5 - n / 2, j + 0.5 - m / 2, high / 2) }, [[0, 0.31], [0.16, 0.31], [0.2, 0.27]], c, 13, STUFF.gloss, 'top')
   }
 }
 /** Bricks nobody has put away, near his way but not in it. */
@@ -234,7 +234,7 @@ const LONERS: readonly (readonly [x: number, z: number, yaw: number, n: number, 
 ]
 export function loners(site: Site): void {
   for (const [x, z, yaw, n, m, c, y = 0] of LONERS) {
-    site.draw((s) => loner(s, x, z, yaw, n, m, 1.2, mul(hex(c), 0.95), [0, 0], TOP + y), { seen: 200 })
+    site.draw((s) => loner(s, x, z, yaw, n, m, 1.2, mul(hex(c), 0.95), [0, 0], TOP + y), { seen: 120 })
     site.draw((s) => box(s, turned([x, TOP + y + 0.68, z], yaw), [n / 2, 0.68, m / 2], hex(c)), { solid: 'only', floor: 'rubber' })
   }
 }
