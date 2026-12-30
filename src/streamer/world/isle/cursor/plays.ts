@@ -1,4 +1,5 @@
 import { clamp, lerp } from '../../../deadwatch/ending/mesh'
+import { towerHigh } from '../../ride/hats'
 import { say } from '../../ride/moments'
 import { carried } from '../../solid/cuts'
 import type { State, V3, World } from '../../types'
@@ -11,14 +12,14 @@ import { click } from './rings'
 import { freeze } from './glass'
 import { isOn } from './ringroad'
 import { RUNS, scroll } from './scroll'
-import { beside, DOWN, grounded, secs, type Cursor, type Play } from './state'
+import { beside, CURSOR, DOWN, grounded, secs, type Cursor, type Play } from './state'
 import { feels } from './feels'
 import { gripOf, HANGS, letGo, nearest, take, TREE } from './things'
 
 // What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
 // be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
 
-export type PlayKind = 'click' | 'quick' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll' | 'bow' | 'seek' | 'sulk'
+export type PlayKind = 'click' | 'quick' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll' | 'bow' | 'seek' | 'fetch' | 'sulk'
 interface Call { me: Cursor; p: Play; s: State; w: World; t: number; cue(sec: number): boolean }
 
 /** From the sign to the blow, in seconds. */
@@ -50,6 +51,8 @@ export const bows = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'bow'
 
 /** Where is he? It looks up the road, it looks down the road; there he is. */
 export const seeks = (at: V3): Omit<Play, 'since'> => ({ kind: 'seek', at, yaw: 0, n: 0 })
+/** He is marked, he alone, and lifted, and set down there, his nose along `yaw`: as somebody sets a cup back that was left standing. */
+export const fetches = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'fetch', at, yaw, n: 0 })
 /** Then not. It shrugs, and is an hourglass, and wants to be left alone (glass.ts). */
 export const sulks = (at: V3): Omit<Play, 'since'> => ({ kind: 'sulk', at, yaw: 0, n: 0 })
 
@@ -271,6 +274,39 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
     if (cue(2.05) || cue(2.25)) press(me, s)
     return t < 2.5
   },
+  fetch({ me, p, s, t, cue }) {
+    const r = s.ride, [takes, lifts, long, sets] = [0.25, 0.3, 0.5, 0.45]
+    // At its side, as one drags something: so all of it is in the picture, and he too.
+    const holds = (): V3 => [r.at[0] + Math.sin(r.yaw) * 1.5, r.at[1] + 2.6, r.at[2] + Math.cos(r.yaw) * 1.5]
+    if (cue(0)) go(me, s, holds(), 0, takes)
+    if (t < takes) return true
+    if (!p.spots) {
+      if (r.kind !== 'wheel' || s.fall || s.held || s.rail) return false
+      p.spots = [r.at]
+      p.m = r.yaw
+      s.held = CURSOR
+      press(me, s, true)
+      say(s, 'marked', 2, r.at)
+    }
+    const from = p.spots![0]!, goes = clamp(Math.hypot(p.at[0] - from[0], p.at[2] - from[2]) / 42, 0.8, 1.6), high = Math.max(from[1], p.at[1]) + 9
+    const k = t - takes - lifts, [a, b, d] = [ease(k / long), ease((k - long) / goes), ease((k - long - goes) / sets)]
+    if (cue(takes + lifts)) {
+      say(s, 'lifts', 2, r.at)
+      feels(me, s, 'where', 1.6)
+    }
+    r.at = [lerp(from[0], p.at[0], b), lerp(lerp(from[1], high, a), p.at[1], d), lerp(from[2], p.at[2], b)]
+    Object.assign(r, { v: 0, side: 0, vy: 0, air: 0, yaw: p.m! + (p.yaw - p.m!) * b, lean: Math.sin(s.tick / 9) * 0.12 * (1 - d), leanV: 0, crouch: 0, wait: null, trouble: 0 })
+    me.move = null
+    me.at = holds()
+    if (k < long + goes + sets) return true
+    // And off with him: a push, so that he does not stand about there.
+    s.held = null
+    me.holds = false
+    Object.assign(r, { v: 3.2, help: 60 })
+    s.safe = { at: p.at, yaw: p.yaw }
+    say(s, 'tk', 1, r.at)
+    return false
+  },
   sulk({ me, p, s, w, t, cue }) {
     if (cue(0)) go(me, s, up(p.at, 5.4), 0, 0.26)
     if (cue(0.45)) go(me, s, me.at, 0.5, 0.2)
@@ -283,12 +319,16 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
   },
 }
 
+/** From his feet to over his hats, when he alone is marked. */
+export const aloneHigh = (s: State): number => 3.7 + towerHigh(s)
+
 /** Whatever it is about, it stops; nothing is left in its hand. */
 export function stop(me: Cursor, s: State): void {
   const p = me.play
   me.play = null
   me.holds = false
   if (!p) return
+  if (p.kind === 'fetch' && s.held === CURSOR) s.held = null
   const b = p.id ? boxOf(me, p.id) : undefined
   if (b && (b.is === 'grows' || b.is === 'marked')) drop(me, s, b.id)
   else if (b?.is === 'carried') {

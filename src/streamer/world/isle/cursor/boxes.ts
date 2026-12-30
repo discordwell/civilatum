@@ -185,8 +185,17 @@ export function stepBoxes(me: Cursor, s: State, w: World): void {
       drop(me, s, b.id)
     }
   }
+  kerb(s, w)
   brink(me, s)
   sinks(me, s, w)
+}
+/** A piece that has been set down is never quite as high as what lies round it. Whoever rolls off it rolls up onto that, and not under it. */
+function kerb(s: State, w: World): void {
+  const r = s.ride, [x, y, z] = r.at
+  if (s.fall || s.held || s.rail || r.kind !== 'wheel' || r.air) return
+  const c = s.cuts?.find((k) => k.gone && k.moved && !on(k, r.at) && Math.hypot(k.at[0] + k.moved.by[0] - x, k.at[2] + k.moved.by[2] - z) < Math.hypot(k.half[0], k.half[2]) + 2.5)
+  const ground = c && heightAt(w.land, x, z)
+  if (ground !== undefined && y < ground - 0.2 && y > ground - 3.5 && Math.abs((w.solid.under(x, ground + 0.5, z)?.y ?? -99) - ground) < 0.1) r.at = [x, ground, z]
 }
 /** How near the edge he has to be to hear it. */
 const HEARS = 5

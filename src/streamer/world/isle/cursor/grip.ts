@@ -44,7 +44,8 @@ export function pageBar(s: Sink, shot: Shot, t: number): Held {
   face(WIDE, y - HANDLE - line, y + HANDLE + line, 0.02, rim)
   face(WIDE - line * 0.4, y - HANDLE, y + HANDLE, 0.03, holds ? blue : hex(0x8c96ab))
   for (const k of [-1, 0, 1]) face(WIDE * 0.5, y + k * 0.032 - 0.006, y + k * 0.032 + 0.006, 0.04, holds ? white : rim)
-  return { tip: p(-0.004, y - HANDLE * 0.45, CLEAR), long: (ARROW * 2 * h * (DEEP - CLEAR)) / DEEP }
+  // In a narrow picture it leaves him his room.
+  return { tip: p(-0.004, y - HANDLE * 0.45, CLEAR), long: (Math.min(ARROW, (0.3 * shot.w) / shot.h) * 2 * h * (DEEP - CLEAR)) / DEEP }
 }
 /** From where it was over to the handle, and back into the world when it has done. */
 export const holding = (t: number): number => dart((t - 0.08) / 0.24) - ease((t - RUNS - 0.12) / 0.3)

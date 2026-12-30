@@ -8,9 +8,9 @@ import { justThere } from '../lift'
 import { drop as unmark, mark, putBack } from './boxes'
 import { feels } from './feels'
 import { go, press } from './hand'
-import { clickAt, dragTo, dropAt, quickAt, scrolls, seeks, start, stop, sulks } from './plays'
+import { clickAt, dragTo, dropAt, fetches, quickAt, scrolls, seeks, start, stop, sulks } from './plays'
 import { busyAt, gap, isOn, onRing, shutAt } from './ringroad'
-import { beside, DOWN, secs, type Chase, type Cursor } from './state'
+import { beside, DOWN, flat, secs, type Chase, type Cursor } from './state'
 import { CAR, PIANO, TREE } from './things'
 import { sideOf, SWINGS } from './view'
 
@@ -231,7 +231,8 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   const free = !s.fall && !s.held && !!on && !justThere(w, s, HALT)
   if (s.moments.some((m) => m.tick === s.tick && m.kind === 'fall')) c.fell++
   // From before him only as long as he rides along the road: else nobody would know where he goes.
-  const along = free && actOf(c) === 'eaten' && s.tick >= c.tick && Math.abs(on!.side) < 4.8 && on!.way === c.way && Math.cos(onRing(w, c, 0, 0).yaw - s.ride.yaw) > 0.5
+  // Once it is there it bears with more, or it would go to and fro with him.
+  const along = free && actOf(c) === 'eaten' && s.tick >= c.tick && Math.abs(on!.side) < (c.turned ? 6.2 : 4.4) && on!.way === c.way && Math.cos(onRing(w, c, 0, 0).yaw - s.ride.yaw) > (c.turned ? 0.3 : 0.6)
   c.turned = along ? c.turned || s.tick : 0
   if (c.turned) feels(me, s, 'flee', 0.2)
   // The eye goes round him, and back again; while he lies there it waits, and looks him in the face. In the sky it has other things to see.
@@ -241,16 +242,17 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
     c.round = clamp(c.round + (along ? 1 : -1) / (60 * SWINGS))
   }
   // He has left the road, or stands and will not. It looks for him; it sets him back on it as one sets a cup back on its shelf, once; and then it has had enough of him.
-  c.off = !on || Math.abs(on.side) > GRASS || (free && Math.abs(s.ride.v) < 1) ? c.off + 1 : Math.max(0, Math.min(c.off, MISSES) - 4)
+  // Behind the folder he may stand and look at it.
+  c.off = c.folder?.in ? 0 : !on || Math.abs(on.side) > GRASS || (free && Math.abs(s.ride.v) < 1) ? c.off + 1 : Math.max(0, Math.min(c.off, MISSES) - 4)
   if (c.off > MISSES && !me.play && !s.fall && !s.held) {
     if (c.sought === c.fetched) {
       c.sought++
       start(me, s, seeks(shown(s, w, 23 + Math.max(0, s.ride.v) * 1.3)))
-    } else if (!c.fetched && fetches(me, c, s, w)) c.fetched++
+    } else if (!c.fetched && setsBack(me, c, s, w)) c.fetched++
     else if (c.off > ENOUGH) return ends(me, s, w)
   }
   // Until he is there again it does nothing else.
-  if (me.play?.kind === 'seek' || (c.off > MISSES && !s.fall && !s.held)) {
+  if (me.play?.kind === 'seek' || me.play?.kind === 'fetch' || (c.off > MISSES && !s.fall && !s.held)) {
     c.tick++
     return true
   }
@@ -287,16 +289,14 @@ function shown(s: State, w: World, far: number): V3 {
   const all = ([[1, 5], [0.7, 5], [1, -6], [0.6, -5], [0.6, 8]] as const).map(([k, side]) => beside(w, at, yaw, far * k, side))
   return all.find((p) => Math.abs(p[1] - at[1]) < 2.2) ?? all.sort((a, b) => Math.abs(a[1] - at[1]) - Math.abs(b[1] - at[1]))[0]!
 }
-/** A box round him, and back with him onto the road, his nose the way it goes. False where there is no room for that: he stands on the road already, or in the water. */
-function fetches(me: Cursor, c: Chase, s: State, w: World): boolean {
-  const r = s.ride, { at, yaw, v } = r
-  if (isOn(s, 8) || r.kind !== 'wheel' || r.wet > 0.05) return false
-  // In front of the folder, not on it.
-  let far = c.folder ? clamp(c.folder.got - c.got - 14, 0, 16) : 16
-  while (far < 60 && !c.folder && (busyAt(c, far - 8, far + 14) || shutAt(c, far - 9, far + 9))) far += 4
-  const from: V3 = beside(w, at, yaw, Math.max(0, v) * 2.4, 0), to = onRing(w, c, far, 0)
-  if (from[1] < 0.9 || Math.abs(from[1] - at[1]) > 6) return false
-  start(me, s, dragTo(from, yaw, [6, 6], to.at, wrap(to.yaw - yaw), 7))
+/** Back with him onto the road, his nose the way it goes. False where that makes no sense: he stands on the road already. */
+function setsBack(me: Cursor, c: Chase, s: State, w: World): boolean {
+  if (isOn(s, 8) || s.ride.kind !== 'wheel' || s.rail) return false
+  // Before the folder, and not on it, nor on somebody, nor where there is no road just now.
+  let far = c.folder ? clamp(c.folder.got - c.got - 14, 0, 12) : 12
+  while (far < 60 && (busyAt(c, far - 5, far + 14) || s.cuts?.some((k) => k.gone && flat(k.at, onRing(w, c, far, 0).at) < 9))) far += 4
+  const to = onRing(w, c, far, 0)
+  start(me, s, fetches(to.at, s.ride.yaw + wrap(to.yaw - s.ride.yaw)))
   return true
 }
 /** `w`: it is he who was not to be had, and it takes that badly. */
@@ -310,21 +310,22 @@ function ends(me: Cursor, s: State, w: World | null): boolean {
   return false
 }
 
-/** Seen from before him, right on the screen is left to him: the keys go by the screen, but for one that was down when the picture turned. */
-const held = new WeakMap<State, number>()
+/** Whether one sees him from before. */
+export const facing = (c: Chase | null | undefined): boolean => !!c && c.round > 0.5
+/** Seen from before him, right on the screen is left to him: the keys go by the screen, but for one that was down as the picture turned. */
+const keys = new WeakMap<State, { front: boolean; was: number; old: number; since: number }>()
 /** How long such a key still means what it did, and how far from the middle of the road the keys take him there: he has other things to think of. */
 const HOLDS = 0.7, ROAD = 2.4
 export function chaseKeys(me: Cursor | undefined, s: State, i: Input): Input {
-  const c = me?.chase
-  if (!c?.turned) {
-    held.set(s, Math.sign(i.lean ?? 0))
-    return i
-  }
-  const was = held.get(s) ?? 0, now = Math.sign(i.lean ?? 0)
-  const old = was !== 0 && was === now && secs(s, c.turned) < HOLDS
-  if (!old) held.set(s, 0)
-  const lean = (old ? 1 : -1) * (i.lean ?? 0), on = isOn(s, 26)
-  return { ...i, lean: on && on.way === c.way && on.side * lean > 0 && Math.abs(on.side) > ROAD ? 0 : lean * 0.8 }
+  const front = facing(me?.chase), now = Math.sign(i.lean ?? 0)
+  let k = keys.get(s)
+  if (!k) keys.set(s, (k = { front, was: now, old: 0, since: s.tick }))
+  if (k.front !== front) Object.assign(k, { front, old: k.was, since: s.tick })
+  k.was = now
+  if (now !== k.old || secs(s, k.since) > HOLDS) k.old = 0
+  if (!front && !k.old) return i
+  const lean = (front === !k.old ? -1 : 1) * (i.lean ?? 0), on = isOn(s, 26)
+  return front && on && on.way === me!.chase!.way && on.side * lean > 0 && Math.abs(on.side) > ROAD ? { ...i, lean: 0 } : { ...i, lean: lean * (front ? 0.8 : 1) }
 }
 /** Another band plays, and it is in a hurry; and at the edge of nothing none does. */
 export function chaseHears(me: Cursor | undefined, s: State): Sounds | null {

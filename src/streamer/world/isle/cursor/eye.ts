@@ -18,6 +18,7 @@ export function cursorEye(s: State, own: Eye): Eye | null {
   const c = me.chase
   const mine = c?.round ? round(s, own, before(s, own, c), c.round, c.side) : null
   if (me.sunk && s.held === CURSOR) return into(s, mine ?? own)
+  if (me.play?.kind === 'fetch' && s.held === CURSOR) return carriedAlong(s, own)
   const piece = me.play?.seen && !s.held ? aloft(s, own, me.play) : null
   if (piece) return piece
   if (!c || s.held) return null
@@ -44,6 +45,12 @@ function round(s: State, own: Eye, to: Eye, part: number, side: 1 | -1): Eye {
 
 /** With a tower on his head it goes back, until the top of that is in the picture: so much. */
 const more = (s: State): number => clamp((towerHigh(s) - 2.2) / 3.4, 0, 2)
+/** It carries him over the trees, faster than his own could turn after him: right behind him all the way. */
+function carriedAlong(s: State, own: Eye): Eye {
+  const { at, yaw } = s.ride, [c, n] = [Math.cos(yaw), Math.sin(yaw)], k = more(s)
+  const to = (ahead: number, right: number, up: number): V3 => [at[0] + c * ahead + n * right, at[1] + up, at[2] - n * ahead + c * right]
+  return { ...own, at: to(-9.6 - 2.4 * k, 3.4, 5 + k), aim: to(4, 1.6, 2.2 + 0.7 * k), up: [0, 1, 0], wide: 0.95, on: to(0, 0, 2.3) }
+}
 /** He runs towards it, and behind him the road goes. It looks down the road and not where his nose points, or it would swing with every wobble. */
 function before(s: State, own: Eye, chase: Chase): Eye {
   const { at, v } = s.ride, yaw = along(chase.s).yaw + (chase.way > 0 ? 0 : Math.PI), [c, n] = [Math.cos(yaw), Math.sin(yaw)]

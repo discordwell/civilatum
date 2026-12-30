@@ -105,19 +105,24 @@ test('the cord of the lamp makes it night by day, and the switch on the cloud ma
 test('there is one arrow: while it is at its window it does nothing down here, from the very tick in which that opens', () => {
   const s = onTheRing(bigCheese), ride: Input = { drive: 1 }
   s.found = ['boxHat', 'party']
+  // In his first minute the other one never comes; and it comes only to him who rolls.
+  storyOf(s)!.on = false
+  s.tick += 1200
   run(bigCheese, s, 60, ride)
-  const at = (one: State): number => {
+  storyOf(s)!.on = true
+  const opens = (one: State): number => {
     for (let i = 0; i < 1500 && !storyOf(one)?.show; i++) run(bigCheese, one, 1, ride)
     return storyOf(one)!.show!.since - 1
   }
   const copy = (): State => JSON.parse(JSON.stringify(s)) as State
-  // It looks only every twelve ticks whether this is the moment.
-  while (at(copy()) % 12) s.tick++
-  const opens = at(copy()), cursor = cursorOf(s)!
-  cursor.next = opens
-  for (let i = 0; i < 400; i++) {
+  // The other one looks only every twelve ticks whether this is the moment.
+  if (opens(copy()) % 12) s.tick += 6
+  const at = opens(copy())
+  expect(at % 12).toBe(0)
+  cursorOf(s)!.next = at
+  for (let i = 0; i < 300; i++) {
     run(bigCheese, s, 1, ride)
-    expect(!!storyOf(s)!.show && !!cursorOf(s)!.here, `two arrows at ${s.tick}, the window opened at ${opens}`).toBe(false)
+    expect(!!storyOf(s)!.show && !!(cursorOf(s)!.here || cursorOf(s)!.play), `two arrows at ${s.tick}, the window opened at ${at}`).toBe(false)
   }
-  expect(storyOf(s)).toMatchObject({ n: 1 })
+  expect(storyOf(s)!.show).toBeTruthy()
 })

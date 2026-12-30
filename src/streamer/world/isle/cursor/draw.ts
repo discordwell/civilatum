@@ -2,6 +2,7 @@ import { add, clamp, cross, dot, hex, mix3, mul, sub, turned, unit, type RGB, ty
 import { kept, uncut } from '../../draw/kept'
 import { FLOORS, heightAt } from '../../solid'
 import { STUFF, type Shot, type State, type World } from '../../types'
+import { marked } from '../../places/plate/pointer'
 import { flap, folderGate } from '../folder'
 import { SKY } from '../sky'
 import { topOf } from '../tower'
@@ -13,9 +14,9 @@ import { drawGlass } from './glass'
 import { holding, pageBar, runway } from './grip'
 import { pressed } from './hand'
 import { drawMenu, drawTag } from './menu'
-import { NOTICE } from './plays'
+import { aloneHigh, NOTICE } from './plays'
 import { ants, drawRim } from './rim'
-import { flat, secs, type Cursor, type Play } from './state'
+import { CURSOR, flat, secs, type Cursor, type Play } from './state'
 import { beforeIt, drawThing, KINDS } from './things'
 
 // All of it that one sees, but what the painter does with the boxes themselves (draw/cuts.ts).
@@ -84,6 +85,11 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
     }
   }
   if (me.menu) drawMenu(sink, s, me.menu)
+  // He alone is marked, his hats and all: it grows down from its hand.
+  if (play?.kind === 'fetch' && s.held === CURSOR) {
+    const { at, yaw } = s.ride, u = ease((secs(s, play.since) - 0.24) / 0.26), high = aloneHigh(s) / 2
+    marked(sink, turned([at[0], at[1] + high * (2 - u), at[2]], yaw), [1.5 * u, high * u, 1.3 * u], t, blue)
+  }
   if (me.tag && !s.fall) {
     const [x, , z] = s.ride.at
     drawTag(sink, [x, topOf(s).o[1] + 0.9 + (s.load?.tall ?? 0), z], shot.at, me.tag.text, secs(s, me.tag.tick), TAG)

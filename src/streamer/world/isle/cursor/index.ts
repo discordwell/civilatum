@@ -23,9 +23,9 @@ import { stepMind } from './mind'
 //   menu.ts     the menu that falls down             scroll.ts  the page is pulled away under him
 //   glass.ts    too much at once                     mind.ts    when it comes, and what it thinks of
 //   chase.ts    it is after him, half way round the ring road (ringroad.ts)
-//   feels.ts    what he makes of it                  eye.ts aloft.ts  from where one sees it
+//   feels.ts    what he makes of it                  eye.ts aloft.ts  from where one sees it (view.ts: what stands in the eye's way)
 //   deck.ts    it lies on the air, and somebody stands on it (isle/finale has it in `hand` then)
-//   arrow.ts grip.ts rim.ts draw.ts                  how all of that looks; the boxes themselves are the painter's (draw/cuts.ts)
+//   arrow.ts grip.ts rim.ts draw.ts                  how all of that looks (grip.ts: the scroll bar); the boxes themselves are the painter's (draw/cuts.ts)
 //
 // Whoever wants to have it do something calls `start(me, s, clickAt(at))` and its like from plays.ts.
 
