@@ -48,7 +48,7 @@ export function lineOf(g: Great, s: State): string {
 }
 
 /** The title in the letters of its world, on a shelf whose middle is the origin; and where on it he has room. */
-function titled(game: Game | null): { title: Stands[]; his: V3; wide: number; high: number } {
+function titled(game: Game<any> | null): { title: Stands[]; his: V3; wide: number; high: number } {
   if (!game || game.ride === 'wheel') {
     // The logo's own nine, a little closer together; BIG stands to the left, and he beside it, on CHEESE.
     const k = 3.5 / LETTER.high
@@ -99,7 +99,7 @@ function stage(w: World, s: State, high: number): Frame {
   return (best ?? all[0])?.f ?? { o: [near[0], 140, near[2]], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }
 }
 
-export function carded(w: World, game: Game | null, s: State, g: Great): Card {
+export function carded(w: World, game: Game<any> | null, s: State, g: Great): Card {
   const t = titled(game)
   return { ...t, at: stage(w, s, t.high + 4), line: lineOf(g, s) }
 }

@@ -175,9 +175,11 @@ export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {
   const taste = (what: string): number => {
     let h = 7 + n * 101
     for (const c of what) h = (h * 31 + c.charCodeAt(0)) % 100003
-    return n ? dice(h) : dice(h) * 0.25
+    return n ? dice(h) * 1.5 : dice(h) * 0.25
   }
-  for (const x of tidied(slots(great, a, b), a, b, jumps)) shots.push(yield* choose(track, tape.w, x.wants, x.a - a, x.b - a, great.at - a, shots, taste))
+  // Every other cut takes what the one before it would rather not have taken.
+  const list = slots(great, a, b).map((x) => (n % 2 ? { ...x, wants: x.wants.map(([kind, wish], i) => [kind, i ? wish : wish - 0.5] as const) } : x))
+  for (const x of tidied(list, a, b, jumps)) shots.push(yield* choose(track, tape.w, x.wants, x.a - a, x.b - a, great.at - a, shots, taste))
   return timed({ tape: own, track, great, all: all.filter((g) => g.at >= a && g.at <= b), shots }, a, b)
 }
 

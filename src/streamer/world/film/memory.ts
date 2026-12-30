@@ -27,7 +27,8 @@ export interface Told extends Moment { hats: number }
 /** Forty seconds, to be told again: nobody writes into it any more. */
 export interface Tape {
   w: World
-  game: Game | null
+  /** Each has rules of its own, and nobody here looks into them. */
+  game: Game<any> | null
   /** The first tick one can begin at, and the last there is. */
   from: number
   to: number
@@ -39,7 +40,7 @@ export interface Tape {
 }
 
 const memory = {
-  w: null as World | null, game: null as Game | null, s: null as State | null, first: 0, last: -1,
+  w: null as World | null, game: null as Game<any> | null, s: null as State | null, first: 0, last: -1,
   rows: new Float64Array(0), taken: [] as Taken[], outside: new Map<number, Outside>(), moments: [] as Told[], was: {} as Outside, stale: true,
 }
 const row = (tick: number): Float64Array => memory.rows.subarray((tick % ROOM) * WIDE, (tick % ROOM) * WIDE + WIDE)
@@ -53,7 +54,7 @@ export function touched(): void {
   memory.stale = true
 }
 
-export function remember(w: World, game: Game | null, s: State, keys: Input): void {
+export function remember(w: World, game: Game<any> | null, s: State, keys: Input): void {
   const m = memory
   if (m.s !== s || m.w !== w || s.tick < m.last || s.tick > m.last + 1) {
     const rows = m.rows.length ? m.rows : new Float64Array(ROOM * WIDE)
