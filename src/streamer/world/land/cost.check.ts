@@ -48,7 +48,7 @@ for (const asked of names) {
   const l = Math.hypot(view.ahead[0], view.ahead[2]) || 1
   const ahead: V3 = [view.ahead[0] / l, 0, view.ahead[2] / l]
   const sun = w.map.weather.sun
-  // Crowds: a beach full of flamingos.
+  // Crowds. Whoever comes out of the workshop (Actor.draw, Actor.herds) is not in this list: `world.cost()` on the page counts them.
   const crowds = w.actors.flatMap((a) => (s.cast[a.id] === undefined ? [] : (a.copies?.(s.cast[a.id]) ?? []).map((c) => {
     const at = Array.from({ length: c.n }, (_, i) => [...c.at.subarray(i * 12, i * 12 + 12), 1, 1, 1]).flat()
     return { ...weigh(c.prop, at, c.n, new Array(c.n).fill(255)), id: `${a.id} ${c.prop.id}` }

@@ -1,8 +1,11 @@
-// Very many of one thing that move by themselves (Actor.copies): a beach full of flamingos. New frames in every picture.
-import type { Many, Prop, State, V3, World } from '../types'
+// Very many of one thing that move by themselves (Actor.copies): boats, mice where the flamingos were. New frames in every picture.
+import type { Herd, Many, Prop, State, V3, World } from '../types'
 import type { Planes } from './eye'
 import type { GL, Pass } from './gpu'
 import { copies, type Counted, type Much } from './still'
+
+/** Everybody who comes in a herd (Actor.herds): the troupe draws them (troupe.ts). */
+export const herdsOf = (w: World, s: State): readonly Herd[] => w.actors.flatMap((a) => (a.herds && s.cast[a.id] !== undefined ? a.herds(s.cast[a.id]) : []))
 
 export function crowd(gl: GL) {
   const kinds = new Map<Prop, { all: ReturnType<typeof copies>; room: number; n: number }>()
