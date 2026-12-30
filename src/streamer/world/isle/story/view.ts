@@ -86,7 +86,8 @@ function goal(key: Key, panes: readonly Pane[], { f, look }: Stands, show: Show)
 
 export function drawStory(sink: Sink, s: State, shot: Shot): void {
   const show = storyOf(s)?.show
-  if (!show || s.tick < show.since) return
+  // Nor behind the title at the end of a film (film/card.ts), where nobody says anything.
+  if (!show || s.tick < show.since || shot.talk === 0) return
   const script = SCRIPTS[show.how], t = (s.tick - show.since) / 60, shape = shot.w / shot.h
   const stands = standsAt(show, shot, shape), { f, look } = stands
   script.panes.forEach((p, n) => {

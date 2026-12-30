@@ -96,7 +96,7 @@ for (const asked of names) {
     const me = s.cast[a.id]
     if (me === undefined || Math.hypot(a.at[0] - eye.at[0], a.at[2] - eye.at[2]) > (a.seen ?? a.wakes ?? 120) + 60) continue
     const q = new Sink()
-    a.draw(me, q, s, shot)
+    a.draw(me, q, s, shot, w)
     bits(q, 0, q.n, (pass, n) => put(`actor ${a.id}`, pass, n))
   }
   const sink = new Sink()

@@ -72,6 +72,10 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
     feet: [[0.11 + kick * 0.55, -0.45, -0.49], [0.11 - kick * 0.55, -0.45, 0.49]],
     lift: 1.44, curl: 0.15, wag: 1,
   })
+  // But first he looks at whoever looks at him: eyes wide, clear of the brim. That is the third of a second everybody waits for.
+  toward(p, 1 - ease((since(f.tick) - 20) / 8), {
+    yaw: eye * 0.48, turn: eye * 0.52, nod: 0.1, shut: 0, wide: 1, mouth: 0.37, slip: 0.06, shell: 0.1, ears: 1, cheeks: 0,
+  })
   // The flop is in the pose, so the tail can still curl up.
   toward(p, down, {
     roll: -1.48, fore: -0.34, up: 0.38, nod: 0.49, yaw: 0, coil: 0.21, turn: 0.1,

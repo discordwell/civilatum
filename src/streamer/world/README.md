@@ -194,6 +194,17 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **Over the picture,** in a game's `Over` (its `look` is how the picture under it was drawn: `face` where the streamer's face lies, `finish`): `<Shouts s shot />` (`signs/words.tsx`: THUNK, HONK, SPLASH where it happened; `words` for a game's own), `<Bubbles s shot talk />` (`signs/bubbles.tsx`: up to four who talk at once, `mumble` for a voice without words; whoever is not in the picture is heard from its edge), both with `card={cardOf(seen, w, shot)}` (`signs/room.ts`) where the arrival card may be up, `<Ink text high />`
   (`signs/ink.tsx`: the marker hand in HTML).
 
+## "Clip that" (`film/`)
+
+`C` on `?game=streamer&only=world&play=bigCheese` shows the last forty seconds as a film, and saves it as an MP4. `film/index.ts` says in its first lines what whoever holds a run has to do.
+
+- **You do nothing for it, but one thing can break it:** nothing is filmed. Every five seconds the state is copied, and from there it is played again with the same keys and other eyes. So whatever a rule remembers has to be in the State. A `let` beside an actor, a `Math.random()`, a clock,
+  and the film shows something else than what happened. And what is drawn is often a copy of the State: whoever draws knows nothing but what `draw` is handed, the world too. `film/film.test.ts` plays Big Cheese and tells it again; `film/film.check.ts 90 coneRally,flipLot` does it with any game and says which field differs.
+- **It knows what was great** from your moments: weight 5 is a film of its own, 4 is worth one, 3 only if nothing else happened (`film/best.ts`). What was funny about it stands on the last card in a few words: a line in `lineOf` (`film/card.ts`).
+- **The cameraman** (`film/shots.ts`) stands nowhere where a wall, a tree, a sheet of paper or somebody large is between him and the mouse, or fills his picture: he looks at a rough one of each place first (`film/coarse.ts`). `?game=streamer&only=world-film&clip=beetle&cut=1` shows twenty-four pictures of a film on one sheet; ten things to make one of are in `film/scenes.ts`,
+  `film/scenes.check.ts` says which shots it takes and how quietly the eye moves.
+- `Look.fine`: as good as the painter can, however long it takes. `borrow(world)` (`view.tsx`) lends you the canvas of the view that is there.
+
 ## From the plate (`places/plate/`), for whoever needs it
 
 - **Cut out of a sheet:** `cutout(sink, frame, outline, { thick, front, edge, holes, bevel })` in `shape.ts`: any outline, with holes; `traced(path, k)` makes outlines of an SVG path. `board`, `sheet`, `word` in `card.ts`.

@@ -68,11 +68,11 @@ export function boxed(site: Site, x: number, z: number): void {
     },
   })
   const drawn = a.draw.bind(a)
-  a.draw = (me, sink, s, shot) => {
+  a.draw = (me, sink, s, shot, w) => {
     const o = own(me)
     if (!o.out && me.does === 'waits') return
     const t = s.tick - o.peep
-    if (me.does !== 'waits' || t > 24) return drawn(me, sink, s, shot)
+    if (me.does !== 'waits' || t > 24) return drawn(me, sink, s, shot, w)
     // Up he pops, and looks round.
     part.clear()
     chick(part, { does: 'waits', t: t / 60, now: s.tick / 60, wave: 1, point: null, wrong: 0, danger: 0, v: 0, lean: 0, high: 0, squash: 0, nth: 0, falls: 0, far: 10 })

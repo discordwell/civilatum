@@ -65,8 +65,8 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
     if (away && now - last.at < AGAIN + (i % 5)) continue
     const from = sink.n
     // Out of sight he is drawn as he is now, not as he was: only so one knows where he has got to.
-    if (away || a.roams) a.draw(me, sink, s, shot)
-    else keep(a, me, sink, s, shot)
+    if (away || a.roams) a.draw(me, sink, s, shot, w)
+    else keep(a, me, sink, s, shot, w)
     // Whoever has nothing to show now may have in the next picture.
     if (sink.n === from) seen.of.delete(a.id)
     else if (!last || now - last.at > 3) seen.of.set(a.id, measured(sink, from, now))

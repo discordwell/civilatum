@@ -1,7 +1,7 @@
 // Whoever has hardly changed on the screen keeps what was drawn of him. A hundred people, machines and hats move a little all the time, most of them far
 // away: drawing each anew in every picture took 6 to 14 ms of our own time. Now each is drawn again when he would be about a pixel behind.
 import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
-import type { Actor, Shot, State } from '../types'
+import type { Actor, Shot, State, World } from '../types'
 
 /** Pixels of a picture 1080 high that somebody may be behind, and the most ticks he keeps a drawing. */
 const BEHIND = 0.8, LONGEST = 12
@@ -45,7 +45,7 @@ function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, a
 }
 
 /** Draws him, or puts there again what was drawn of him a few ticks ago. */
-export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot): void {
+export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w: World): void {
   let all = drawn.get(s)
   if (!all) drawn.set(s, (all = new Map()))
   const was = all.get(a.id)
@@ -57,7 +57,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot): v
     return
   }
   const from = sink.n, begun = performance.now()
-  a.draw(me, sink, s, shot)
+  a.draw(me, sink, s, shot, w)
   const n = sink.n - from
   const now = was ?? { data: new Float32Array(n), n: -1, tick: 0, every: 1 }
   now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(sink, from, was, age, shot, a.sudden) : 1
