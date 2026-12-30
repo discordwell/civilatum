@@ -13,22 +13,23 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 ## 2026-12-30: two lines over things, and whoever rides them gets there
 
-- **What**: new. "Do not touch the ground" (`isle/lines/`), one in `last exit` (8 pieces), one in `trail_west_OLD` (9). Three pairs of scripted hands, seeds 401 to 480 (a beginner 80 runs, the others 20), which nothing was tuned on:
+- **What**: new. "Do not touch the ground" (`isle/lines/`), one in `last exit` (8 pieces), one in `trail_west_OLD` (9). Three pairs of scripted hands with the new ride, seeds 801 to 880 (a beginner 80 runs, the others 20), which nothing was tuned on:
 
-  | | gets there | time, median (longest) | times on the ground | begins from the first piece |
+  | | gets there | time, median (longest) | times on the ground, mean (most) | begins from the first piece |
   | --- | --- | --- | --- | --- |
-  | exit, beginner | 80/80 | 52 s (172) | 0.5, at most 3 | 1.2 |
-  | exit, average | 20/20 | 49 s (90) | 0.1 | 1.1 |
-  | exit, good | 20/20 | 46 s (83) | 0.05 | 1.1 |
-  | trail, beginner | 80/80 | 72 s (211) | 0.4, at most 4 | 1.2 |
-  | trail, average | 20/20 | 67 s (89) | 0.2 | 1.0 |
-  | trail, good | 20/20 | 70 s (128) | 0.3 | 1.1 |
+  | exit, beginner | 80/80 | 57 s (318) | 0.8 (9) | 1.4 |
+  | exit, average | 20/20 | 44 s (54) | 0 | 1.0 |
+  | exit, good | 20/20 | 42 s (79) | 0.05 (1) | 1.05 |
+  | trail, beginner | 80/80 | 74 s (184) | 0.6 (3) | 1.3 |
+  | trail, average | 20/20 | 69 s (88) | 0.1 (1) | 1.1 |
+  | trail, good | 20/20 | 70 s (128) | 0.3 (3) | 1.25 |
 
-  Where they come off, exit (42 falls): mattress 33 %, wire 29, canopy 17, second wire 14, billboard 5, ridge 2. Trail (44): oxen 30 %, logs 23, first wagon 20, second 16, last 7, raft 5.
-- **What helps, and only while a line plays**: hollow roofs, backs, logs and planks keep him in their middle and lead his wheel (`groove`), mattress, hay and raft are soft (`hollow`), the last hoop of a wagon roof is a spring (`HELPS` in `train.ts`), the ox
-  throws exactly. The gust over the wire is `BLOWS` in `exit/line.ts`. The family's wagon drives 12 m/s when it is called (7 with him on it), the train 13.
+  Where they come off, all runs of these numbers together. Exit (182 falls in 360 runs): canopy 34 %, mattress 25, ridge 19, billboard 12, wire 10. Trail (124 in 240): logs 32 %, first wagon 26, second 22, oxen 15, the rest 6.
+  From one eighty to the next the shares move by ten points either way: do not tune to them.
+- **What helps, and only while a line plays**: roofs, backs, logs and planks are worn in their middle and lead his wheel (`groove`), mattress, hay and raft are soft (`hollow`), the last hoop of a wagon roof is a spring (`HELPS` in `train.ts`), the ox throws exactly.
+  The gust over the wire is `BLOWS` in `exit/line.ts`: with the new ride it was too much (half of all falls), 2.35 -> 1.9, and the wire's own `keen` 0.62 -> 0.56. The family's wagon drives 12 m/s when it is called (7 with him on it), the train 13.
 - **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
-- **Expect**: a beginner sees the end of it within a few minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
+- **Expect**: a beginner sees the end of it within two minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
 - **Not known**: whether a person falls where these hands fall. They steer to points and never look around.
 - **What happened**:
 
