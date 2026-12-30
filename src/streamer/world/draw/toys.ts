@@ -225,7 +225,7 @@ void main(){
     if(in_>0.){
       vec2 o=q.xy-vec2(-.1,1.17);
       float u=-o.x*.984+o.y*.179+.62, h=o.x*.179+o.y*.984, U=u*(5.6-.95*u), V=atan(abs(q.z),h)*1.75;
-      float du=max(fwidth(U),fwidth(V)), seen=(1.-smoothstep(.22,.7,du))*smoothstep(0.,.07,in_);
+      float du=max(fwidth(U),fwidth(V)), seen=(1.-smoothstep(.22,.7,du))*smoothstep(0.,.07,in_)*smoothstep(.12,.26,length(vec2(h,q.z))); // they go round an axis: where that comes out of it there are none
       float i=floor(U), f=U-i, x1=fract(V+.5*mod(i+1.,2.))-.5, end_=.62*sqrt(max(1.-3.6*x1*x1,0.));
       bool over=f<end_;
       float x=over?x1:fract(V+.5*mod(i,2.))-.5, e=over?end_-f:f-end_;
