@@ -1,0 +1,45 @@
+import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import type { Prop, V3, World } from '../types'
+
+// Where the crowns of the trees are. One rolls through one, and the painter makes it thin before him; but an eye that is in it sees nothing but leaves.
+
+export interface Crown { x: number; z: number; low: number; high: number; r: number }
+/** How wide a tree is, and from which height on, as it is drawn: from far away it is drawn plain, and just as wide. */
+function shapeOf(prop: Prop): { r: number; low: number; high: number } {
+  const s = new Sink()
+  ;(prop.far ?? prop.draw)(s)
+  let [r, low, high] = [0, Infinity, 0]
+  for (let i = 0; i < s.n; i += FLOATS) {
+    const far = Math.hypot(s.data[i]!, s.data[i + 2]!)
+    r = Math.max(r, far)
+    high = Math.max(high, s.data[i + 1]!)
+    if (far > 0.9) low = Math.min(low, s.data[i + 1]!)
+  }
+  return { r, low, high }
+}
+const all = new WeakMap<World, readonly Crown[]>()
+export function crownsOf(w: World): readonly Crown[] {
+  let list = all.get(w)
+  if (!list) all.set(w, list = w.copies.filter((c) => /tree|poplar/i.test(c.prop.id)).flatMap((c) => {
+    const { r, low, high } = shapeOf(c.prop)
+    return Array.from({ length: c.n }, (_, i): Crown => {
+      const at = i * 12, size = Math.hypot(c.at[at + 6]!, c.at[at + 7]!, c.at[at + 8]!), y = c.at[at + 1]!
+      return { x: c.at[at]!, z: c.at[at + 2]!, low: y + low * size, high: y + high * size, r: r * size }
+    })
+  }))
+  return list
+}
+/** So much room it wants to the leaves, in metres. */
+const ROOM = 0.7
+/** From where an eye at `at` has to go to be out of the leaves, level; null where it is in none. */
+export function outOfLeaves(w: World, at: V3): V3 | null {
+  let out: V3 | null = null
+  for (const { x, z, low, high, r } of crownsOf(w)) {
+    const dx = at[0] - x, dz = at[2] - z, far = Math.hypot(dx, dz), deep = r + ROOM - far
+    if (deep <= 0 || at[1] < low - ROOM || at[1] > high + ROOM) continue
+    // Under its lower edge it is nearer than through its side.
+    const l = far || 1
+    out = [(out?.[0] ?? 0) + (dx / l) * deep, 0, (out?.[2] ?? 0) + (dz / l) * deep]
+  }
+  return out
+}

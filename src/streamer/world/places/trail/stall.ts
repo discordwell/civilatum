@@ -27,7 +27,6 @@ export const trailthings: MapDef = {
       site.actor(still('pegs', 0, 10, (s, t) => T.HATS.forEach((hat, i) => {
         const y = Math.max(0, Math.sin(t * 6 + i)) * 0.4
         T.peg(s, turned([i * 1.7 - 7, y, 10], -1.4), { colour: i, hat, squash: y > 0.02 ? -0.12 : 0.1, suitcase: i % 3 === 0, plaster: i === 1, moustache: i === 7 })
-        T.peg(s, turned([i * 1.7 - 7, 0, 7], -1.4), { colour: i, hat }, true)
       })))
       const face = -Math.PI / 2
       site.draw((s) => {

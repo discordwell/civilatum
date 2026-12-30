@@ -17,7 +17,8 @@ const TITLE = 'Trash', SAYS = 'The trash cannot be emptied.'
 interface Scene extends Stands { show: Show; script: Script; t: number; look: WindowLook; /** How much of it is to his left: then his hats are where the arrow would hang from its right end. */ left: number }
 function sceneOf(s: State, eye: Eye, shape: number): Scene | null {
   const show = storyOf(s)?.show
-  if (!show || s.tick < show.since) return null
+  // Nor behind the title at the end of a film (film/card.ts), where nobody says anything.
+  if (!show || s.tick < show.since || eye.talk === 0) return null
   const side = sideNow(s), stands = standsAt(s, eye, shape, side)
   return { ...stands, left: (1 - side) / 2, show, script: SCRIPTS[show.how], t: (s.tick - show.since) / 60, look: { title: TITLE, text: [SAYS, show.text], buttons: ['OK'], wide: stands.wide, high: stands.high, runs: show.how === 'end' } }
 }

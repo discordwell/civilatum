@@ -1,7 +1,7 @@
 import { Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
-import { cone } from '../../../roll/props/road'
 import { INK, write } from '../../signs'
-import { box } from '../../cast/paint'
+import { blank } from '../../cast/figures/cone'
+import { box, sized } from '../../cast/paint'
 import { roll } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import type { Actor, State, V3, World } from '../../types'
@@ -89,14 +89,15 @@ export const seven: Actor<Seven> = {
     if (!part.n) paint(part)
     const t = me.down ? Math.min(1, (s.tick - me.down) / 16) : 0
     const f = turned([me.at[0], me.at[1] + 0.8 * t, me.at[2]], me.yaw, 0, 1.45 * t * t)
+    blank(sink, sized(f, K))
     stamp(sink, part, f)
   },
 }
 const part = new Sink()
 /** Twice as large as the others: whoever turns round has to see at once who stands there. */
 const K = 1.95
+/** What is stuck on it. */
 function paint(s: Sink): void {
-  cone(s, turned([0, 0, 0], 0), K)
   write(s, slant(0.7 * K, 0.315 * K), '7', { high: 0.98, seed: 7, colour: INK, fat: 0.72 })
   // The strip of tape round its foot.
   const g = slant(0.3 * K, 0.435 * K)

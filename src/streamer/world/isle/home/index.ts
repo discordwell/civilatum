@@ -1,5 +1,6 @@
 import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { puff, wheat } from '../../../roll/props/kit'
+import { headAt } from '../../cast/craft/alive'
 import { brought, lately } from '../lift'
 import { say } from '../../ride/moments'
 import type { Actor, Beam, Body, Many, Prop, Site } from '../../types'
@@ -47,7 +48,7 @@ export function home(site: Site): void {
     shines: (me, s): readonly Beam[] => (me.lit && flat(s.ride.at, of) < 150 ? lights(f) : []),
     copies: (me): readonly Many[] => [one(setOf(me.home, me.there, ducklings(me).length, !!me.sits), f), one(LIGHTS[me.lit ? 'on' : 'off'], f)],
     draw(me, sink, s, shot) {
-      drawGuests(sink, { f, me, tick: s.tick, night: me.lit, far: flat(of, shot.at) })
+      drawGuests(sink, { f, me, tick: s.tick, night: me.lit })
       if (!me.sits) return
       drawCheese(sink, s, shot)
       // Somebody gives him a crumb.
@@ -68,7 +69,7 @@ export function home(site: Site): void {
     },
     draw(b, sink, s, shot) {
       const me = homeOf(s), him = s.fall?.him.at ?? s.ride.at
-      if (me) drawBand(sink, { f, me, b, tick: s.tick, him: [him[0] - of[0], 0, him[2] - of[2]], carries: s.rider === 'cake', far: flat(of, shot.at) })
+      if (me) drawBand(sink, { f, me, b, tick: s.tick, him: [him[0] - of[0], 0, him[2] - of[2]], head: headAt(s), carries: s.rider === 'cake' })
     },
   } satisfies Actor<BandMe>)
 }

@@ -10,7 +10,7 @@ import { rays, type Lens } from './lens'
 import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
 import { ROWS } from './old'
-import { easing } from './pace'
+import { BEST, easing } from './pace'
 import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
 import { grows, middle } from './tufts'
@@ -93,7 +93,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, near, cost)
+    map.blocks.draw(set.still, see, eye, near, cost, what.includes('shadow'))
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
@@ -301,7 +301,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
     const begun = performance.now()
-    const { samples, scale, fine } = pace.now(begun)
+    const { samples, scale, fine } = look.fine ? BEST : pace.now(begun)
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
@@ -322,7 +322,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.skin.fill(live, hero)
     k.troupe.fill(live, hero, { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 })
     const over = look.over?.(eye, width / height) ?? null
-    const set = k.style(style, k.cuts.busy() || !!over || k.live.glass.to > 0)
+    // Something hangs over the picture (Look.over), or there is glass: only what stands about makes room for that. The ground, the grass and the water stay as cheap as they are.
+    const cuts = k.cuts.busy(), whole = k.style(style, cuts), room = !cuts && (over || k.live.glass.to > 0) ? k.style(style, true) : null
+    const set = room ? { ...whole, still: room.still, copy: room.copy, live: room.live, toy: room.toy } : whole
     // Made while nobody waits for them: the arrow shows what it is about to do for a second and a half.
     if (s.cast.cursor && s.tick > READY) k.style(style, true)
     const always = '__play' in window

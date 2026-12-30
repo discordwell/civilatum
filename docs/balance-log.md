@@ -16,8 +16,36 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What** (`src/streamer/world/isle/story/story.ts`): the first one after 24 s in which he has rolled about (`EARLY`; 6 s of the run before, whether he had moved or not), at the latest after 70 s of that (80 s of the run). Not within 2.5 s of anything that is a show of its own (`QUIET`). Whoever steers straight for the mountain has it after 9 s (`STRAIGHT`), and the longer it waits the less it asks for
   (`PATIENT`, 14 s). The line that runs out of the window: from 9 hats and 12 things on (16 before).
 - **Why**: on Big Cheese's own page it came 4 to 10 s after the first key, together with the keys for steering and the burst at the end of the road that sings.
-- **Expect**: second 28 to 54 of a run, whichever way he goes. It changes nothing for how long a run takes.
+- **Expect**: for somebody new second 11 to 32, when the play of the first minutes gives it its turn (`isle/first`: 14 s after his first key at the earliest, after the shove and the first hat); for the autopilot and older runs second 28 to 54. It changes nothing for how long a run takes.
 - **What happened**:
+## 2026-12-30: a road that is only there to be ridden
+
+- **What** (`streamer/world/places/runner/`, new; the ride's own numbers are as they were): 245 m down a hill of its own, 25 m high, and a belt up it in 8 s. On it alone: a bank turns him as a bank does (`BANK` 0.95), its rim turns back whoever would be over it within 0.32 s (`CATCHES`), whoever points more than 24 degrees off the way at speed is brought back,
+  a newcomer twice as firmly (`KIND`). Space let go where a hollow rises gives up to 2.5 m/s (`PUSH`; the ride's own window for that is a twentieth of a second here). A push, the thunk on a lip and a whirl are his pace: for 7 s cloth does not brake him and a clean line carries him on by up to 1.7 m/s a second (`PACE`, `GLIDES`). The first bend tips
+  whoever holds nothing but W to where he saves himself. Crossing it, or being turned back by a rim, costs up to 17 m/s a second (`COSTS`). In the air the flags' thread holds him, and he never comes down harder than 13 m/s (`DOWN`).
+- **Why**: the rules pay for hollows, crests and bends, and the roads were flat.
+- **Measured** (`runner.check.ts`, 20 seeds each, from the belt to the ring): W alone 34.3 s, all there, thrown up twice, saved once; a beginner 34.5 s, average 29.0, good 23.6. One fall on it in 60 rides with somebody at the keys. The thunk on a lip: average 0.7 of 2, good 1.4. With Space pressed at any time 20 of 20 get down too, before the thread 17 of 24.
+- **Expect**: everybody's second minute is the best one. The first place behind it comes 35 s later for whoever only holds W, and as soon as ever for whoever steers.
+- **What happened**:
+## 2026-12-30: the first minutes of Big Cheese are a play, and nobody is alone for long
+
+- **What**, for somebody new in 1.0 (`streamer/world/isle/first/`):
+  - He sets off at 6 m/s with the first key (0), 14 m before the title (22). The fourth letter shoves him past the edge, time runs at a third for 0.8 s, he always comes back and goes on at 11 m/s (9.5 on the page of its own, where the road sings).
+  - One thing at a time (`AFTER`, `EARLIEST`, `GIVES_UP`, `state.ts`): the box hat follows whoever leaves it lying; the window over the mountain comes 5 s after it and not before second 14 (it was second 6, or the first hat); then the rubber duck, Grandma 8 s
+    later, the arrow 12 s after her. Whoever finds no good moment for 14 s lets the next one go first, and nobody comes where the ox, the car wash, ROAD CLOSED, the pins or the bell is next (`toys.ts`). The arrow does one thing for him before his second hat.
+  - When nothing has answered him for 4.6 s something comes (11 s after five minutes, 26 s after ten; `PATIENT`). The arrow sets him back on the ring road by the scruff, for ten minutes and at most every 20 s: whoever is in the sea for 2.5 s without steering, or about to roll into it, or has been
+    thrown off the mountain three times without a key to the side.
+  - 323 small things that do something lie about (`isle/bits/`); a pencil and a rubber band push 2.4 to 4.5 m/s, a battery the third time 5.
+- **Why**: on the page of its own nobody had a hat in the first minute, and whoever held W was in the sea at second 50.
+- **Measured** (`isle/quiet.check.ts 5 20`: twenty beginners from each beginning, five minutes, before and now): a hat within a minute, page 0 and 20 of 20, plate 8 and 20; a gift 2 and 20, 8 and 19; nearly fallen and caught himself within 25 s, 14 and 20, 9 and 20; all falls of the twenty, 216 and 86, 147 and 85; quiet stretches over eight seconds, 151 of 573 and 7 of 1017, 103 of 708 and 2 of 1017 (before, a duckling's peep still counted as an answer); whoever holds only W from the plate falls 2 times in five minutes (7 to 10).
+- **Expect**: people stay past the first minute. W alone sees all of the play on the page; from the plate it still ends on the mountain.
+## 2026-12-30: he holds on by his paws, and falls no faster than 27 m/s
+
+- **What** (`streamer/world/ride/hang.ts`): off an edge with 3.1 m under it (8.8 m where he would have landed well, unless he brakes or steers away from it), slower than 8.7 m/s, he hangs from his cheese: the first time surely, then one time in three, never twice in 30 s. Any key within 2.2 s
+  pulls him up, back at 3.2 to 6.5 m/s. In a long fall he and the cheese reach 27 m/s and no more (`T.most` in `fall.ts`): 60 m take 3 s, before 2.1.
+- **Why**: the fall is what people send each other, and the best moment is the one just before it.
+- **Expect**: nothing for how hard the island is. The road up the Heap, same seeds before and after, is in `way.check.ts`: only its ramp and its planks have an edge, and there somebody who falls much hangs about once in two climbs. Plain falls take as long as they did
+  (`feel.check.ts hand`, not a digit different).
 
 ## 2026-12-30: the cheese answers a key at once, deep bends push, a late save throws, good moves add up
 

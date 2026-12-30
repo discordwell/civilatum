@@ -4,6 +4,8 @@ import { clamp, wrap } from '../../ride/tuning'
 import type { State, V3, World } from '../../types'
 import { HALT } from '../eyes'
 import { finaleOf } from '../finale/state'
+import { turnOf, waitsFor } from '../first/state'
+import { clearAhead } from '../first/toys'
 import { justThere } from '../lift'
 import { cues, SCRIPTS, type How } from './script'
 import { inUse, many, sentence } from './words'
@@ -50,7 +52,7 @@ export function atEase(s: State, w: World, hidden = 0): boolean {
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || s.foot || s.act || s.frozen || r.air || r.wet > 0.05 || r.danger > 0.25 || r.trouble || r.lip) return false
   // The name of a place lies over the picture as he comes there.
   if (s.tick - (lastSaid(s, 'place')?.tick ?? -999) < 210 || s.moments.some((m) => m.weight > 3 && s.tick - m.tick < QUIET && flat(m.at, r.at) < 40)) return false
-  if (s.place === 'under' || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < 118 || justThere(w, s, HALT + 60) || busy(s)) return false
+  if (s.place === 'under' || s.place === 'runner' || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < 118 || justThere(w, s, HALT + 60) || busy(s)) return false
   if (Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)) return false
   return !nearDrop(s, w) && open_(s, w, hidden)
 }
@@ -79,9 +81,10 @@ function open_(s: State, w: World, hidden: number): boolean {
 /** How far to his left the mountain is, in radians. */
 export const offView = (s: State): number => wrap(Math.atan2(s.ride.at[2], -s.ride.at[0]) - s.ride.yaw)
 /** The eye is behind him and to his right: then he sees it by himself. And so far to either side it can be shown to him, without his losing the road. */
-const SEES = { mid: 0.4, half: 0.5 }, SHOWN = 1.6
-/** The longer it waits the less it asks for: after so many seconds a third of what it wants to see may be hidden (the eye goes round what stands there), and the mountain a little behind him. */
-const PATIENT = 14
+const SEES = { mid: 0.4, half: 0.5 }, SHOWN = 1.75
+/** The longer it waits the less it asks for: after so many seconds a third of what it wants to see may be hidden (the eye goes round what stands there), and the mountain a little behind him. The first time that
+ * may be so at once: it had missed its moment on the road that most take, and come after more than a minute (2026-12-30). */
+const PATIENT = 10
 
 const MOODS: readonly How[] = ['first', 'twice', 'waits', 'cross', 'three']
 /** What it does this time: each once, and then never the same twice in a row. With nine hats and some of them home it names every one, and the line is longer than the window. */
@@ -126,13 +129,15 @@ export function stepStory(me: Story, s: State, w: World): void {
   // It has asked for the last time (isle/finale): the pointer is his.
   if (finaleOf(s)?.phase || finaleOf(s)?.own) return void (me.due = 0)
   if (Math.abs(s.ride.v) > 2 && !s.held) me.rode++
-  const due = me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : me.due > 0 || (me.rode > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || me.rode > LATEST)) || (me.rode > STRAIGHT && toIt(s))
+  // To somebody new it comes when the first hat has had its moment, and wherever he is by then (isle/first).
+  const anew = waitsFor(s, 'window')
+  const due = anew ? turnOf(s, 'window') : me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : me.due > 0 || (me.rode > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || me.rode > LATEST)) || (me.rode > STRAIGHT && toIt(s))
   if (!due) return void (me.due = 0)
   me.due ||= s.tick
   const waits = (s.tick - me.due) / 60, tired = clamp(waits / PATIENT)
-  if (s.tick % 6 || !atEase(s, w, tired * 0.34)) return
+  if (s.tick % 6 || !atEase(s, w, (me.n ? tired : 1) * 0.34) || (anew && !clearAhead(s, 8.4 - 3 * tired))) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
-  const off = offView(s), patient = me.n ? 12 : 1.2
+  const off = offView(s), patient = me.n ? 12 : anew ? 0 : 1.2
   if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN + tired * 0.4)) return
   me.news = me.due = 0
   open(me, s)

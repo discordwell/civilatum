@@ -3,22 +3,25 @@
 //   &play=bigCheese a game with its rules (games/index.ts), &level=2  &kept=<JSON> what its last playtest has left it
 //   &mute=1 without sound
 //   &w=1054&h=593 the window on the desk, with the streamer's face over its corner  &bare=1 the picture alone  &still=1 only when asked
-// F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again.
+// F lets the eye go: W A S D, Q and E down and up, the pointer turns it. M is the map. R begins again. C is the film of the last forty seconds (film/).
 // From a script, much faster than real time: world.run(ticks, 'wd' or 'bot'), world.look('plate'), world.goto('coast'), world.state(), world.cost(), world.map().
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { buildWorld } from './land/build'
 import { cursorOf, hunt, tries } from './isle/cursor'
 import { HANDS, rides, type Skill } from './isle/cursor/riders'
+import { send } from './isle/first'
 import { typeInside } from './isle/machine'
 import { open as opens, tells, type How } from './isle/story'
 import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { climbs } from './places/heap/way/hands'
 import { ownOut } from './noise/own'
+import { start as pageStart } from '../cheese/film'
 import { along, LONG } from './places/ring/road'
 import { create, eyeOf, step } from './ride'
 import { CarPanel } from './ride/carfeel'
 import { FeelPanel, readFeel } from './ride/feel'
+import { Film, open as openFilm, remember, Ribbon, touched, type Tape } from './film'
 import { GAMES } from './games'
 import { MAPS } from './maps'
 import type { Eye, Game, Input, Look, MapDef, Shot, Spot, State, Style, World } from './types'
@@ -84,7 +87,7 @@ function Island({ game }: { game: Game | null }) {
 }
 
 function Stage({ world, built, game, setMap }: { world: World; built: object; game: Game | null; setMap(id: string): void }) {
-  const spotOf = (name: string | null): Spot => (name && world.spots[name]) || world.spots.start
+  const spotOf = (name: string | null): Spot => (name && world.spots[name]) || (query.get('play') === 'cheese' ? pageStart(world, innerWidth / innerHeight) : world.spots.start)
   const bugs = (query.get('bugs') ?? '').split(',').filter(Boolean)
   // The sliders of the feel (ride/feel.tsx): open from the start in the park.
   const [feel, setFeel] = useState(() => readFeel(query.get('feel')))
@@ -107,7 +110,10 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     const input = game?.input?.(s.game, s, world, keys) ?? keys
     if (!game?.holds?.(s.game, s)) step(world, s, input)
     game?.step(s.game, s, world, input)
+    remember(world, game, s, keys)
   }
+  const [film, setFilm] = useState<Tape | null>(null)
+  const clip = () => setFilm(openFilm())
   const seen = useRef<Seen>('behind')
   const fly = useRef<Fly>({ at: [0, 40, 300], yaw: Math.PI / 2, pitch: -0.2 })
   const held = useRef(new Set<string>())
@@ -171,6 +177,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       ring: (s: number, way: 1 | -1) => { const p = along(s % LONG); return { ...p, yaw: way > 0 ? p.yaw : p.yaw + Math.PI } },
       hunt: () => hunt(cursorOf(run.current)!, run.current),
       arrow: (kind: Parameters<typeof tries>[3]) => tries(cursorOf(run.current)!, run.current, world, kind),
+      /** Something comes to him, now (isle/first): 'ball', 'car', 'chick', 'coin', 'kite', 'scruff'. */
+      comes: (kind: Parameters<typeof send>[2]) => send(run.current, world, kind),
       cost: () => ({ ...lever.current?.cost(), built }),
       /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
       tell: (how?: How) => opens(tells(run.current), run.current, how),
@@ -188,6 +196,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       held.current.add(e.code)
       if (e.repeat || typeInside(run.current, e.key)) return
       game?.key?.(run.current.game, e.key, run.current, world)
+      touched()
+      if (e.code === 'KeyC') clip()
       if (e.code === 'KeyR') goto(query.get('at') ?? 'start')
       if (e.code === 'KeyM') watch(seen.current === 'map' ? 'behind' : 'map')
       if (e.code === 'KeyF') {
@@ -216,7 +226,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
     if (seen.current === 'fly') flying(fly.current, k)
     const keys: Input = seen.current === 'fly' ? {} : { drive: on('W', 'Up') - on('S', 'Down'), lean: on('D', 'Right') - on('A', 'Left'), jump: k.has('Space'),
       squeak: k.has('KeyE') }
-    if (still) return run.current
+    if (still || film) return run.current
     if (!time.current || time.current < now - 200) time.current = now - TICK / 4
     while (time.current + TICK <= now) {
       time.current += TICK
@@ -244,7 +254,9 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
         </>}
       </WorldView>
       {face && <div className="world-face" />}
+      <div style={{ position: 'absolute', top: 14, left: 14 }}><Ribbon press={clip} /></div>
     </div>
+    {film && <Suspense fallback={null}><Film tape={film} close={() => { held.current.clear(); setFilm(null) }} sound={query.get('mute') === '1' ? undefined : loud.out} /></Suspense>}
     {!bare && <aside>
       <div className="world-row">
         {run.current.ride.kind === 'wheel' && <button aria-expanded={feels} onClick={(e) => { setFeels(!feels); setOpen(false); e.currentTarget.blur() }}>Feel</button>}

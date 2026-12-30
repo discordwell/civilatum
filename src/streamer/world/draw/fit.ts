@@ -43,6 +43,18 @@ float muzzle(float y,float z){
   x+=.105*exp(-sq((y+.227)/.146)-sq((a-.356)/.15));
   return x;
 }
+// The chin is one piece of felt. Let it hinge below the lip instead of stretching like rubber.
+float jawWeight(vec3 q,float gape){
+  return gape*smoothstep(-.235,-.62,q.y)*smoothstep(.16,.31,q.x);
+}
+void jaw(inout vec3 q,inout vec3 n,float gape){
+  float w=jawWeight(q,gape);
+  float a=-.5*w;
+  vec2 d=q.xy-vec2(.05,-.18), c=vec2(cos(a),sin(a));
+  q.xy=vec2(c.x*d.x-c.y*d.y,c.y*d.x+c.x*d.y)+vec2(.05,-.18);
+  vec2 v=n.xy;
+  n.xy=vec2(c.x*v.x-c.y*v.y,c.y*v.x+c.x*v.y);
+}
 void smile(inout vec3 q,inout vec3 n){
   float gape=clamp(face.z,0.,1.), grin=face.w;
   bool grit=face.z<-.5&&face.z>-1.5, whistle=face.z< -1.5;
@@ -65,18 +77,22 @@ void smile(inout vec3 q,inout vec3 n){
     front=.036;
   }
   if(K==Tongue){
-    q=vec3(q.x*.014,q.y*h*.38,q.z*w*.63);
-    uv=vec2(0.,-.52);
-    front=.026;
+    // It lies in the bowl behind the lower lip.
+    q=vec3(q.x*.09-.1,q.y*h*.3,q.z*w*.7);
+    uv=vec2(0.,-.6);
+    front=0.;
   }
   float z=uv.x*w;
   float y=-.297-.066*gape+h*uv.y+(.092*grin+.014)*uv.x*uv.x+.008*uv.x;
   vec3 v=vec3(muzzle(y,z)+front,y,z);
+  if(K==Mouth) v.x+=point.x;
+  if(K==Mouth||K==Thread) jaw(v,n,gape);
   if(K==Mouth) q=v;
   else if(K==Thread) q=v+normal*(.012+.0015*sin(data.y*106.81));
   else q=v+vec3(q.x+.43*q.y,q.y,q.z);
   if(K==Tooth) q.y+=.008;
   if(K==Tongue) q=mix(vec3(.48,-.3,0.),q,smoothstep(.22,.53,gape));
+  if(K==Tongue) jaw(q,n,gape);
   if((whistle||grit)&&K!=Thread&&K!=Mouth) q=vec3(.44,-.24,0.);
   if(bite>0.){
     vec3 center=vec3(.914+bite*.14,-.34-bite*.39,0.);
@@ -95,10 +111,16 @@ void main(){
   detail=data;
   face=act(0); colour=act(1); extra=act(2);
   float tick=extra.z;
-  if(K==Coat){
+  if(K==Coat||b==4&&(K==Patch||K==Stitch)){
     float coil=act(4).x, swing=act(3).y;
     q.y*=1.-.22*coil+swing;
     q.xz*=1.+.135*coil-.57*swing;
+  }
+  if(K==Collar){
+    float w=clamp(data.y,0.,1.);
+    mat4 head=pose[0], chest=pose[4];
+    for(int i=0;i<4;i++) f[i]=mix(head[i],chest[i],w);
+    f[3].xyz+=mix(head[1].xyz,chest[1].xyz,w)*(.04*sin(3.14159265*w));
   }
   if(K==Finger){
     vec4 palm=act(b);
@@ -113,7 +135,7 @@ void main(){
     q.y=.021+(cos(a)-1.)*reach/bend+y*cos(a);
     if(palm.w>.5){
       // A steering wheel is thicker than the stick of a sign.
-      float radius=palm.w>1.5?.118:.15;
+      float radius=palm.w>1.5?.07:.15;
       q.x=.076+(radius+y)*sin(a);
       q.y=-radius+(radius+y)*cos(a);
     }
@@ -139,9 +161,13 @@ void main(){
   }
   if(b==0){
     if(K==Face){
+      // Where the skin was before the jaw swung: the opening is cut by that (felt.ts).
+      detail.yz=q.yz;
+      jaw(q,n,clamp(face.z,0.,1.));
       float puff=colour.x*exp(-sq((q.y+.238)*4.6)-sq((abs(q.z)-.433)*4.8));
       q.z*=1.+.211*puff;
       q.x+=.107*puff*smoothstep(.16,.56,q.x);
+      q.y+=.034*puff;
     }else if(K==Glass){
       vec3 axis=vec3(.807,0.,.59*sign(q.z));
       vec3 o=vec3(.508,.004,.367*sign(q.z));
