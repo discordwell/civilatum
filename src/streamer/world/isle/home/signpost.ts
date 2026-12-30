@@ -18,25 +18,25 @@ const CROSSINGS: readonly { x: number; z: number; name: string }[] = [
 ]
 let marks: number[] | null = null
 const crossings = (): number[] => (marks ??= CROSSINGS.map(({ x, z }) => whereOn(x, z).s))
-/** Metres before the crossing, and beside the middle of the road, on its outer side. */
-const BEFORE = 10.5, BESIDE = -5.9
+/** Metres before the crossing, and to the right of the middle of the road, for whoever comes along it; and so far he has turned towards him, or one would see his boards from their edge. */
+const BEFORE = 10.5, BESIDE = 5.9, TURNED = 0.65
 /** So high he stands: a mouse on his cheese reads what is at the height of his eyes, and sees him from the last bend. */
 const POST = 2.3
 const n = CROSSINGS.length, ring = (v: number): number => ((v % LONG) + LONG) % LONG
 
-export interface Points { spin: number; at: number; /** The boards: what is written on each, and how far that is. */ left: string; right: string }
-const own = (me: LiftMe): Points => { const o = (me.own ??= {}) as Points; o.spin ??= 0; o.at ??= -1; return o }
+export interface Points { spin: number; at: number; /** For whom he stands there: 1 who goes round clockwise, -1 the other way. */ way: 1 | -1; /** The boards: what is written on each, and how far that is. */ left: string; right: string }
+const own = (me: LiftMe): Points => { const o = (me.own ??= {}) as Points; o.spin ??= 0; o.at ??= -1; if (Math.abs(o.way) !== 1) o.way = 1; return o }
 
 /** The next crossing in the way he goes, or the one he is at. */
-function next(s: State): number {
+function next(s: State): { i: number; way: 1 | -1 } {
   const { at: [x, , z], yaw, v } = s.ride, here = whereOn(x, z), on = along(here.s), way = Math.cos(yaw - on.yaw) * (v < -0.5 ? -1 : 1) >= 0 ? 1 : -1
   let [best, left] = [0, Infinity]
   crossings().forEach((m, i) => { const d = ring((m - here.s) * way + 14); if (d < left) [best, left] = [i, d] })
-  return best
+  return { i: best, way }
 }
-const stands = (w: World, i: number): { at: V3; yaw: number } => {
-  const p = along(crossings()[i]! - BEFORE, BESIDE)
-  return { at: [p.x, (w.solid.under(p.x, 60, p.z)?.y ?? 0) + POST, p.z], yaw: p.yaw - Math.PI / 2 }
+const stands = (w: World, i: number, way: 1 | -1): { at: V3; yaw: number } => {
+  const p = along(crossings()[i]! - way * BEFORE, way * BESIDE)
+  return { at: [p.x, (w.solid.under(p.x, 60, p.z)?.y ?? 0) + POST, p.z], yaw: p.yaw + (way > 0 ? 0 : Math.PI) + Math.PI / 2 + TURNED }
 }
 
 export function points(me: LiftMe, s: State, w: World): boolean {
@@ -44,11 +44,11 @@ export function points(me: LiftMe, s: State, w: World): boolean {
   o.spin = Math.abs(o.spin) < 0.02 ? 0 : o.spin * 0.985
   // In his carton he stays until nobody looks: one has to have seen that he fits.
   if (s.tick % 20 === 0) {
-    const i = next(s), to = stands(w, i), gone = Math.hypot(me.at[0] - him[0], me.at[2] - him[2])
-    if (i !== o.at && Math.hypot(to.at[0] - him[0], to.at[2] - him[2]) > 34 && (gone > 95 || (gone > 24 && unseen(s, w, me.at))) && (o.at < 0 ? gone > 45 : true)) {
-      const m = crossings(), [a, b] = [(i + n - 1) % n, (i + 1) % n], far = (v: number): string => `${Math.round(ring(v) / 10) * 10} m`
-      // To his right lies what comes before this one, clockwise, and to his left what comes after it.
-      Object.assign(o, { at: i, right: `${CROSSINGS[a]!.name}|${far(m[i]! - m[a]!)}`, left: `${CROSSINGS[b]!.name}|${far(m[b]! - m[i]!)}` })
+    const { i, way } = next(s), to = stands(w, i, way), gone = Math.hypot(me.at[0] - him[0], me.at[2] - him[2])
+    if ((i !== o.at || way !== o.way) && Math.hypot(to.at[0] - him[0], to.at[2] - him[2]) > 34 && (gone > 95 || (gone > 24 && unseen(s, w, me.at))) && (o.at < 0 ? gone > 45 : true)) {
+      const m = crossings(), [on, back] = [(i + n + way) % n, (i + n - way) % n], far = (v: number): string => `${Math.round(ring(v) / 10) * 10} m`
+      // His right hand points on along the road, and his left hand back to where one comes from.
+      Object.assign(o, { at: i, way, right: `${CROSSINGS[on]!.name}|${far((m[on]! - m[i]!) * way)}`, left: `${CROSSINGS[back]!.name}|${far((m[i]! - m[back]!) * way)}` })
       Object.assign(me, { at: to.at, yaw: to.yaw, v: [0, 0, 0] })
     }
   }
@@ -59,7 +59,7 @@ export function points(me: LiftMe, s: State, w: World): boolean {
     say(s, 'knock', 2, me.at, 0.7, 'pin')
   }
   me.yaw += o.spin / 60
-  if (Math.abs(o.spin) < 2) me.yaw += wrap(stands(w, o.at).yaw - me.yaw) * 0.05
+  if (Math.abs(o.spin) < 2) me.yaw += wrap(stands(w, o.at, o.way).yaw - me.yaw) * 0.05
   return true
 }
 /** He is out: nobody has to see him in his carton. */
