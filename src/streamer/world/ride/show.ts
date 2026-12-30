@@ -90,6 +90,9 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   return { at, aim, up, wide: mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), on: him }
 }
 
+/** It has gone down after him, and is not back yet. */
+export const dives = (s: State): boolean => !!shows.get(s)?.off && !!falls(s)
+
 /** Whether it is for this eye at all: not when somebody else has him, nor when he is only shot out of a cannon. */
 const falls = (s: State): Fall | null => (s.fall && s.ride.kind === 'wheel' && !s.held && !s.fall.shot && !s.fall.caught ? s.fall : null)
 

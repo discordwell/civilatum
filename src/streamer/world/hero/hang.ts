@@ -81,14 +81,14 @@ export function hang(m: Sink, s: State, r: Wheel, h: Hang, shot: Shot, frames?: 
   const body = bodyOf(scale(foot, big), p)
   const holds = h.phase === 'over' ? ease(((s.tick - h.since) / HANG.over - 0.45) / 0.45) : h.phase === 'pulls' ? 1 - ease((it.up - 0.26) / 0.14) : 1
   // His left is the paw on his left, whichever way he has turned.
-  const cross_ = relative(body, it.grips[0])[2] > relative(body, it.grips[1])[2] ? 1 : 0
+  const swaps = relative(body, it.grips[0])[2] > relative(body, it.grips[1])[2] ? 1 : 0
   for (const i of [0, 1] as const) {
-    const grip = it.grips[i ^ cross_ as 0 | 1]!
-    const k = holds * (i === cross_ ? it.paws[0] : 1)
+    const grip = it.grips[i ^ swaps as 0 | 1]!
+    const k = holds * (i === swaps ? it.paws[0] : 1)
     // The paw that has slipped swings round and finds nothing.
     const a = s.tick * 0.5
     const lost: V3 = [0.35 + 0.3 * Math.sin(a), mix(0.9, 0.2, ease((s.tick - h.since - HANG.holds) / 40)) + 0.25 * Math.cos(a), (i * 2 - 1) * 0.95]
-    p.hands[i] = mix3(h.phase === 'hangs' && it.paws[0] < 1 && i === cross_ ? lost : p.hands[i], relative(body, grip), k)
+    p.hands[i] = mix3(h.phase === 'hangs' && it.paws[0] < 1 && i === swaps ? lost : p.hands[i], relative(body, grip), k)
   }
   return mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames)
 }
