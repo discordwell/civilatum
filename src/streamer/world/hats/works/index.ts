@@ -6,10 +6,12 @@ import { anvil, box, jack, propeller, windsock } from './air'
 import { disco, goggles, lamp } from './light'
 import { duck, fish } from './sea'
 import { cowboy, drawIce, light, party, ring, storm } from './voice'
+import { drawSlip, stepSlip } from './slip'
 import type { Work } from './work'
 
 // The hat on top works: whatever sits uppermost does what it looks like. The others are only high.
 
+export { deep } from './deep'
 export { lampLight } from './light'
 export { sunk, sunkLook } from './sea'
 const WORKS = new Map<string, Work>([propeller, anvil, fish, lamp, light, cowboy, storm, jack, goggles, windsock, duck, disco, party, box].map((h) => [h.id, h]))
@@ -22,6 +24,8 @@ const SHOWS = 70, TRIES = 24, LONG = 60, LOOKS = 62
 
 /** After his hats. False: nothing up there does anything. */
 export function stepTop(w: World, s: State, c: Carry, squeaked: boolean): boolean {
+  // He slides on whatever happens to the hat.
+  stepSlip(s, w)
   const id = s.hats.at(-1)
   if (s.top?.id !== id) {
     if (s.top) WORKS.get(s.top.id)?.goes?.(s.top, s, w)
@@ -66,6 +70,7 @@ export function shuffled(s: State): void {
 
 export function drawTop(sink: Sink, s: State, shot: Shot): void {
   drawIce(sink, s, shot)
+  drawSlip(sink, s, shot)
   const me = s.top
   if (!me || s.fall || s.ride.kind !== 'wheel') return
   const top = towerOf(s).at(-2) ?? towerOf(s).at(-1)!

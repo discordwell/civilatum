@@ -1,6 +1,7 @@
 // The sea, rivers and ponds: calm shapes with a white hem that moves, a few strokes for waves, and the sun lying on it.
 import { NEAR } from './eye'
 import { AIR } from './light'
+import { FOAM, FOAMS_WITHIN } from './foam'
 import { FINER } from './paintwork'
 import { COMMON } from './shade'
 
@@ -26,6 +27,7 @@ uniform sampler2D bed, floors;
 uniform float ends;
 out vec4 color;
 ${COMMON}
+${FOAM}
 float hash(vec2 p){ return fract(sin(dot(mod(p,289.),vec2(12.9898,78.233)))*43758.5453); }
 /** How the surface leans, from two swells that cross and a chop that runs with the wind or the river. */
 vec2 leaning(vec2 p, vec2 run, float px){
@@ -48,7 +50,7 @@ void main(){
   // Where the land ends the sea is deep, and gets there without a step.
   float deep=mix(P.y-texture(bed,uv).b,30.,smoothstep(.46,.5,max(off.x,off.y)));
   // Rings round him where he floats.
-  float r_=length(P.xz-foot.xz), wet_=smoothstep(.1,.5,tide.x-foot.y)*step(abs(tide.x-P.y),.5);
+  float r_=length(P.xz-foot.xz), sinks=tide.x-foot.y, wet_=smoothstep(.1,.5,sinks)*(1.-smoothstep(1.4,2.4,sinks))*step(abs(tide.x-P.y),.5);
   float ring=wet_*sin(r_*4.2-time*7.)*exp(-r_*.33)*smoothstep(.6,1.4,r_);
   lean+=ring*.22*(P.xz-foot.xz)/max(r_,.3);
   vec3 n=normalize(vec3(lean.x,1.,lean.y));
@@ -99,6 +101,7 @@ void main(){
   float streak=fast>.02?smoothstep(.62,1.,blots(s*vec2(.04,.27)).b*.75+.25*lace)*.5*(1.-smoothstep(20.,90.,far)*.7):0.;
   white=max(white,max(crest,streak));
   white=max(white,wet_*smoothstep(.35,.9,ring*1.6+.6*(lace-.5))*.8);
+  if(foams>0.&&r_<${FOAMS_WITHIN}.) white=max(white,foamed(P.xz+lean*.5,lace));
 #if AS_OLD
   // From below a river is a pane with a few bright lines in it, and whoever walks on it is seen through it.
   if(eye.y<P.y&&fast>.02){

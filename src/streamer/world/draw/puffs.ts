@@ -24,7 +24,8 @@ out float deep, sun, odd, big, rushes;
 void main(){
   q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
   vec3 a=right, b=up;
-  rushes=dot(way.xyz,way.xyz)>0.?1.:0.;
+  // How long it is for its width; 0: it is round.
+  rushes=length(way.xyz)/where.w;
   if(rushes>0.){
     a=way.xyz/where.w;
     vec3 side=cross(way.xyz,where.xyz-eye);
@@ -48,8 +49,23 @@ uniform vec3 right, up, ahead;
 uniform vec2 size;
 out vec4 color;
 ${LIGHT}
+/** Water: thick in its middle, rags at its edge, and at the end only drops. */
+void water(float world){
+  vec2 p=q*vec2(max(rushes,1.),1.)*big, o=vec2(fract(odd*5.7),fract(odd*3.3));
+  float r=dot(q,q);
+  if(r>=1.) discard;
+  float lace=texture(marks,vec3(p/1.7+o,${BLOTS}.)).b*.62+texture(marks,vec3(p.yx/.8+o,${BLOTS}.)).g*.38;
+  float much=lace+(1.-r)*.62-mix(1.22,.5,clamp(tint.a,0.,1.));
+  float a=smoothstep(0.,.1,much)*clamp((world-deep+.05)/(big*.35),0.,1.)*smoothstep(.6,2.2,deep);
+  if(a<.02) discard;
+  // Where it is thin the light goes through it and it is the colour of the sea; where it is thick it is white.
+  float white=smoothstep(.02,.34,much), through=max(dot(ahead,key),0.), over=clamp(.5+.5*q.y,0.,1.);
+  vec3 light=glow*sun*(.36+.3*over+.75*through*through*(1.-.5*white))+shade*(.62+.4*over);
+  color=vec4(packed(mix(vec3(.3,.68,.74),lin(tint.rgb),white)*light*(.86+.24*lace)),a*mix(.72,.97,white));
+}
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
+  if(odd>1.5) { water(world); return; }
   if(rushes>0.){
     // Whoever wants no sweeps (calm) gets none of it.
     color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*smoothstep(1.,.2,abs(q.x))*step(deep,world));
@@ -158,7 +174,7 @@ export function puffs(gl: GL) {
     for (const [k, p] of list) {
       if (!('born' in p)) {
         // Large and thick, and so it gives way only where it would lie on his face.
-        put(p.at, p.size, p.tint, k < his ? p.thick * Math.min(1, Math.max(0.12, beside(p.at, k) - p.size * 0.6)) : p.thick, p.way ?? [0, 0, 0], p.odd)
+        put(p.at, p.size, p.tint, k < his ? p.thick * Math.min(1, Math.max(0.12, beside(p.at, k) - p.size * 0.6)) : p.thick, p.way ?? [0, 0, 0], p.odd + (p.torn ? 2 : 0))
         continue
       }
       const u = (s.tick - p.born) / p.life

@@ -12,6 +12,7 @@ import { RED } from '../../ride/cast'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
 import { STUFF, type Shot, type Sink, type State, type Stop, type World } from '../../types'
+import { hurries } from './slip'
 import { eases, type Work } from './work'
 
 // Four that listen when he squeaks.
@@ -123,6 +124,8 @@ export const cowboy: Work = {
 
 /** Ticks after which it freezes behind him, as long as he squeaks; metres between two patches, how wide each is and how long it stays. */
 const COLD = { after: 14, every: 1, wide: 2.3, stays: 20 * 60, grip: 0.04 }
+/** Ticks of ice after which somebody comes along on it, and after which the next one does. */
+const HURRIES = 22, AGAIN = 420
 export const storm: Work = {
   id: 'storm',
   // Not at once: as long as he squeaks (`rides`).
@@ -132,6 +135,8 @@ export const storm: Work = {
     const on = me.n > COLD.after && !r.air && !r.wet
     eases(me, on, 0.3, 0.06)
     if (me.n === COLD.after + 1) say(s, 'freeze', 3, r.at)
+    // Somebody is right behind him.
+    if (on && me.n >= COLD.after + HURRIES && (me.n - COLD.after - HURRIES) % AGAIN === 0) hurries(s, w, r)
     s.slick ??= []
     if (on) {
       const { ahead } = ways(r)

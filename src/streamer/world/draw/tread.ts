@@ -36,22 +36,24 @@ export function tread(gl: GL) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, DOTS, DOTS, 0, gl.RED, gl.FLOAT, data)
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k!, v!)
   let last: { w: World; tick: number; x: number; z: number } | null = null
-  /** The tick at which what lies under the ice was pressed down last. */
-  let iced = 0
-  /** Under the ice of the storm cloud (hats/works/voice.ts) no blade gets up again before it has melted. */
-  const freezes = (s: State): void => {
-    if (!s.slick?.length || (s.tick >= iced && s.tick < iced + 12)) return
-    iced = s.tick
+  /** The tick at which what lies under ice and ink was pressed down last. */
+  let held = 0
+  /** Under the ice of the storm cloud (hats/works/voice.ts) no blade gets up again before it has melted, and none under what a marker has written on them (isle/pocket/pen.ts). */
+  const holds = (s: State): void => {
+    const ink = s.gifts?.ink
+    if ((!s.slick?.length && !ink?.length) || (s.tick >= held && s.tick < held + 12)) return
+    held = s.tick
     const rows = new Set<number>()
-    for (const { at: [x, , z], r, ice } of s.slick) {
-      if (ice === undefined || Math.hypot(x - s.ride.at[0], z - s.ride.at[2]) > (DOTS * STEP) / 2 - r - 1) continue
-      const wide = r * 1.3
+    const down = (x: number, z: number, wide: number): void => {
+      if (Math.hypot(x - s.ride.at[0], z - s.ride.at[2]) > (DOTS * STEP) / 2 - wide - 1) return
       for (let j = Math.floor((z - wide) / STEP); j <= (z + wide) / STEP; j++) for (let i = Math.floor((x - wide) / STEP); i <= (x + wide) / STEP; i++) {
         if (Math.hypot((i + 0.5) * STEP - x, (j + 0.5) * STEP - z) > wide) continue
         data[wrap(j) * DOTS + wrap(i)] = s.tick / 60
         rows.add(wrap(j))
       }
     }
+    for (const { at: [x, , z], r, ice } of s.slick ?? []) if (ice !== undefined) down(x, z, r * 1.3)
+    for (const d of ink ?? []) for (let i = 1; i < d.length; i += 3) down(d[i]!, d[i + 2]!, 0.42)
     if (rows.size) upload(rows)
   }
   const wrap = (i: number): number => ((i % DOTS) + DOTS) % DOTS
@@ -84,7 +86,7 @@ export function tread(gl: GL) {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, DOTS, DOTS, gl.RED, gl.FLOAT, data)
         last = { w, tick, x, z }
       }
-      freezes(s)
+      holds(s)
       press(s)
       const far = Math.hypot(x - last.x, z - last.z)
       if (tick === last.tick || ride.air > 2 || s.fall) {

@@ -1,12 +1,12 @@
-import { add, ball, box as cube, hex, mul, turned } from '../../../deadwatch/ending/mesh'
+import { add, atIn, ball, box as cube, hex, mul, turned } from '../../../deadwatch/ending/mesh'
 import { white } from '../../../roll/props/kit'
 import { blow, gust, hop } from '../../isle/pocket/hop'
 import { ways } from '../../isle/pocket/kind'
-import { wisp } from '../../isle/pocket/smoke'
+import { smoke } from '../../isle/pocket/smoke'
 import { refereeOf } from '../../places/heap/way/acts'
 import { say } from '../../ride/moments'
 import { DT, clamp } from '../../ride/tuning'
-import { STUFF, type V3 } from '../../types'
+import { STUFF, type Frame, type Sink, type V3 } from '../../types'
 import { eases, now, type Work } from './work'
 
 /** Space held in the air: it turns, he hangs from it, and goes where he leans. */
@@ -106,29 +106,33 @@ export const windsock: Work = {
     }
     if (me.n++ % GUSTS < TAKES) gust(s, r.at, ahead, 17, 13)
   },
-  draws(sink, me, s) {
+  draws(sink, me, s, shot) {
     if (me.on < 0.05) return
     const { ahead, right } = ways(s.ride as Parameters<typeof ways>[0])
-    // Broad soft bands of it overtake him, each with a curl at its end, and a whole autumn of leaves. That the lawn lies down before it is draw/wind.ts.
-    for (let i = 0; i < 9; i++) {
-      const u = (s.tick / 46 + i * 0.31) % 1, side = i % 2 ? 1 : -1, far = 1.6 + (i % 3) * 1.4
-      const o: V3 = add(add(add(s.ride.at, ahead, 19 * u - 9), right, side * far), [0, 1, 0], 0.9 + ((i * 0.618) % 1) * 3.1)
-      const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 1.5), n = 22, long = 6.4 * k
-      const line = Array.from({ length: n + 1 }, (_, j): V3 => {
-        const v = j / n, curl = Math.max(0, v - 0.62) / 0.38, a = curl * 6.4, big = 0.95 * k * (1 - 0.55 * curl)
-        return add(add(o, ahead, long * Math.min(v, 0.62) / 0.62 * 0.8 + big * Math.sin(a)), [0, 1, 0], 0.95 * k - big * Math.cos(a) + 0.2 * Math.sin(v * 5 + i + s.tick * 0.08))
-      })
-      wisp(line, (v) => 0.36 * k * (1 - 0.5 * v), (v) => Math.min(1, v * 3.5) * (1 - 0.35 * v) * k, WIND)
+    // One sees wind by what it does and by what it takes along: the lawn lies down before it (draw/wind.ts), a whole autumn of leaves overtakes him, and the down of dandelions.
+    for (let i = 0; i < 34; i++) {
+      const u = (s.tick / (40 + (i % 5) * 6) + i * 0.137) % 1, a = i * 2.4, far = 1.2 + (i % 5) * 1.1, t = s.tick * 0.16 + i
+      const o: V3 = add(add(add(s.ride.at, ahead, 24 * u - 9), right, Math.cos(a) * far), [0, 1, 0], 0.4 + Math.abs(Math.sin(a)) * far + 0.5 * Math.sin(t))
+      // Not right before the lens.
+      const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 2) * clamp((Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]) - 3) / 3)
+      if (k > 0.05) leaf(sink, turned(o, t, t * 1.3, t * 0.7), k * (0.8 + 0.4 * ((i * 0.618) % 1)), LEAVES[i % LEAVES.length]!)
     }
-    for (let i = 0; i < 22; i++) {
-      const u = (s.tick / (40 + (i % 5) * 6) + i * 0.137) % 1, a = i * 2.4, far = 1.2 + (i % 4) * 1.1, t = s.tick * 0.16 + i
-      const o: V3 = add(add(add(s.ride.at, ahead, 22 * u - 9), right, Math.cos(a) * far), [0, 1, 0], 0.4 + Math.abs(Math.sin(a)) * far + 0.5 * Math.sin(t))
-      const k = me.on * Math.min(1, Math.sin(u * Math.PI) * 2), f = turned(o, t, t * 1.3, t * 0.7)
-      for (const m of [-1, 1]) sink.quad(add(o, f.x, 0.3 * k), add(o, f.z, 0.14 * k * m), add(o, f.x, -0.3 * k), o, f.y, LEAVES[i % LEAVES.length]!, STUFF.matt)
+    for (let i = 0; i < 40; i++) {
+      const u = (s.tick / (52 + (i % 7) * 7) + i * 0.271) % 1, a = i * 1.7, far = 1 + ((i * 0.618) % 1) * 5
+      const o = add(add(add(s.ride.at, ahead, 26 * u - 9), right, Math.cos(a) * far + 0.4 * Math.sin(s.tick * 0.05 + i)), [0, 1, 0], 0.5 + 1.8 * ((i * 0.381) % 1) + 1.6 * u + 0.25 * Math.sin(s.tick * 0.09 + i * 2))
+      smoke(o, 0.045 + 0.02 * (i % 3), DOWN, 0.9 * me.on * Math.min(1, Math.sin(u * Math.PI) * 3), i)
     }
   },
 }
-const WIND: V3 = [1, 1, 1], LEAVES = [hex(0xf2a22c), hex(0xe0602a), hex(0x7cbf3a), hex(0xffd23a)]
+const DOWN: V3 = [1, 0.99, 0.95], LEAVES = [hex(0xf2a22c), hex(0xe0602a), hex(0x9cbf3a), hex(0xffd23a), hex(0xc9452b)]
+/** Pointed at both ends, folded a little along its middle. */
+const EDGE = [[0.36, 0], [0.2, 0.11], [0, 0.155], [-0.18, 0.1], [-0.33, 0]] as const
+function leaf(s: Sink, f: Frame, k: number, c: V3): void {
+  for (const m of [1, -1]) for (let i = 1; i < EDGE.length; i++) {
+    const p = ([x, z]: readonly [number, number], out: number): V3 => atIn(f, [x * k, z * out * 0.35 * k, z * out * m * k]), [a, b] = [EDGE[i - 1]!, EDGE[i]!]
+    s.quad(p(a, 0), p(a, 1), p(b, 1), p(b, 0), add(mul(f.y, 0.94), f.z, -0.34 * m), m > 0 ? c : mul(c, 0.8), STUFF.matt)
+  }
+}
 
 /** He comes down, and it throws him up once more. */
 export const jack: Work = {

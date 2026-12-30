@@ -58,7 +58,7 @@ const KINDS: Record<string, readonly Part[]> = {
   fuse: [['hiss', 0.9, 1.2]], rocket: [['whoosh', 1.7, 1.25], ['hiss', 0.9, 0.9, 0.05], ['crump', 0.6, 1.4]], rocketLast: [['whoosh', 1.9, 1.1], ['whee', 0.7, 1.2, 0.05], ['crump', 0.9, 1.2]],
   crackers: [['bang', 0.9, 0.9], ['crack', 0.4, 1.3, 0.12], ['crack', 0.35, 1.6, 0.22], ['crack', 0.3, 1.4, 0.31], ['crack', 0.25, 1.9, 0.42], ['cheer', 0.5, 1, 0.2]], whizz: [['balloon', 1, 1.9], ['whoosh', 0.7, 1.7]],
   chop: [['flap', 0.28, 1.9]], clang: [['pot', 1.1, 0.5], ['bell', 0.5, 0.45, 0.01], ['crump', 1.1, 0.7]], crumple: [['box', 1.3, 0.8], ['box', 1, 1.1, 0.06], ['relieved', 0.7, 1, 0.3]], unfold: [['box', 0.5, 1.4]], bubble: [['gulp', 0.3, 1.4]],
-  freeze: [['crack', 0.6, 1.2], ['whoosh', 0.7, 1.6, 0.05]], toot: [['balloon', 0.5, 0.75], ['beep', 0.5, 0.5], ['whoosh', 1.2, 1.1, 0.04]], clickOn: [['tk', 1.6, 0.8]], clickOff: [['tk', 1.6, 1.1]], hopBeat: [['tock', 0.4, 0.8]],
+  slipsOn: [['creak', 0.9, 1.9], ['whee', 1, 1.1, 0.04], ['whoosh', 1.1, 1.4, 0.06]], freeze: [['crack', 0.6, 1.2], ['whoosh', 0.7, 1.6, 0.05]], toot: [['balloon', 0.5, 0.75], ['beep', 0.5, 0.5], ['whoosh', 1.2, 1.1, 0.04]], clickOn: [['tk', 1.6, 0.8]], clickOff: [['tk', 1.6, 1.1]], hopBeat: [['tock', 0.4, 0.8]],
   waits: [], redLight: [['bell', 0.7, 1.4], ['creak', 1, 1.7, 0.1], ['creak', 0.8, 1.4, 0.22]], greenLight: [['bell', 0.6, 1.9]],
   // ---- the arrow, and what it does to the world (isle/cursor)
   arrow: [['whoosh', 0.8, 1.7], ['tk', 0.9, 1, 0.18]], clicked: [['tk', 1.3], ['bang', 0.55, 0.55], ['boing', 0.35, 0.5, 0.04], ['whoosh', 0.9, 0.5, 0.06]], heaved: [['boing', 0.6, 0.85]], cleared: [['save', 0.9]],

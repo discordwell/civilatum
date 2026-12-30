@@ -183,7 +183,13 @@ vec3 beamed(vec3 lit, vec3 c, vec3 p, vec3 n){
  * light and no paint: on grass they lie on the blades, on him they run over his back.
  */
 vec3 mirrorball(vec3 c, vec3 p, vec3 n){
-  if(overhead.w<=0.) return vec3(0.);
+  if(overhead.w==0.) return vec3(0.);
+  // Under water it is the sun that comes through the waves: a net of it, on all that looks up.
+  if(overhead.w<0.){
+    vec2 q=p.xz-key.xz*p.y/max(key.y,.2);
+    float a=blots(q/7.3+time*vec2(.021,.013)).b, b=blots(q.yx/6.1-time*vec2(.017,.024)).b, k=max(0.,1.-abs(a+b-1.)*5.);
+    return c*glow*(k*k*1.5*smoothstep(-.2,.7,n.y)*step(p.y,foot.y+6.));
+  }
   vec3 d=p-foot.xyz-vec3(0.,4.7,0.);
   float r=max(length(d),.4);
   if(r>34.) return vec3(0.);

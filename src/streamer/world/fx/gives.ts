@@ -146,6 +146,7 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   for (const m of s.moments) if (m.tick > fx.seen) heard(fx, w, f, s, m)
   fx.seen = s.tick
   mark(fx, w, s, r, ticks)
+  swims(fx, s, r)
   const v = Math.abs(r.v), way = Math.sign(r.v) || 1, skid = r.skid ?? 0
   const fast = clamp((v - 4.5) / 8.5, 0, 1.2), lies = clamp(Math.abs(r.lean) / 0.6)
   const outside = -Math.sign(r.lean) * clamp(skid * 1.6 + lies * fast)
@@ -177,6 +178,19 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
     puff(fx, { life: 24 + 14 * next(fx), at: add(add(back(), f.right, side * 0.4), f.up, 0.12), v: add(add(mul(f.ahead, r.v * 0.3), f.right, side * (1 + 1.8 * next(fx))), f.up, 1.6 + 1.8 * fast), size: 0.16, grows: 0.75, tint: [0.96, 0.99, 1], thick: 0.4 })
   })
   tread(fx, s, r, f, skid)
+}
+
+/** Ticks from one point of his way through the water to the next, and points it keeps. */
+const SWUM = { every: 11, most: 16 }
+/** The way he swims, for the foam behind him (draw/foam.ts). The newest point goes along with him. */
+function swims(fx: Fx, s: State, r: Wheel): void {
+  const on = !s.fall && !s.held && r.wet > 0.3, { wake } = fx
+  const much = on ? clamp(Math.abs(r.v) / 4, 0, 1) * (s.carry?.swims ? 1.15 : 0.75) : 0
+  if (!much && !wake.at(-1)?.much) return
+  const at: V3 = r.at, before = wake.at(-2)
+  if (before && s.tick - before.tick < SWUM.every && wake.length > 1) wake[wake.length - 1] = { tick: s.tick, at, much }
+  else wake.push({ tick: s.tick, at, much })
+  if (wake.length > SWUM.most) wake.shift()
 }
 
 /** From so many m/s on the cheese gets warm, and this much faster it runs; so many m/s sooner when one good move has come after another. */
