@@ -44,7 +44,7 @@ export function skinAt(w: World, s: State, x: number, z: number): number | null 
 
 /** Lifts it as water does. True while it swims: it is off the ground. */
 export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
-  const level = waterAt(w, r.at[0], r.at[2])
+  const level = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2])
   if (level === null) {
     r.wet = Math.max(0, r.wet - 0.1)
     return !!(r.ring = undefined)

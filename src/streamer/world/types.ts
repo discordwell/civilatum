@@ -612,6 +612,56 @@ export interface Gear {
   flamingo?: boolean
 }
 
+/** What may stick in the gap of his cheese. isle/pocket/ */
+export type GiftKind = 'spring' | 'firework' | 'balloon' | 'pen' | 'duck' | 'brick'
+/** One of them: which, and from where on the map it is. `n` is its own count (turns, pushes left, ink left). */
+export interface Gift { kind: GiftKind; home: string; n: number; tick: number }
+/** Lying about, or flying: written by isle/pocket/rules.ts. */
+export interface Strewn extends Gift { at: V3; q: Quat; v: V3; w: V3 }
+/** All that isle/pocket/ remembers: plain JSON. */
+export interface Gifts {
+  /** What sticks in the gap; and before that, what he shoves along until the gap comes round. */
+  in: Gift | null
+  shoved: Strewn | null
+  /** What has come out of it, and lies there for a while. */
+  out: Strewn[]
+  /** Whole turns of the wheel so far, and ticks he has squeaked without a stop. */
+  turns?: number
+  squeaks?: number
+  /** The tick at which each is back where it belongs: 1e9 while it is about. */
+  away: Record<string, number>
+  /** The balloon: where it is, and how fast. */
+  float?: { at: V3; v: V3 } | null
+  /** Dashes on the ground: x, y, z and x, y, z of each, and the tick at which it was drawn. */
+  ink?: number[][]
+  /** The ducklings that have come along, and the way he has gone, a point every so often. */
+  flock?: Flock | null
+  /** What goes off in the sky. */
+  bangs?: { at: V3; tick: number; seed: number }[]
+}
+export interface Flock { path: number[][]; all: { at: V3; yaw: number; hop: number; vy: number; tick: number; leaves: number }[] }
+/** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */
+export interface Carry {
+  /** It leans him over, to the right, in radians a second a second: a held key is 4. */
+  tug: number
+  /** How much heavier he is: 1 is thirteen hats. */
+  heavy: number
+  /** What is left of his weight in the air, 0 to 1; and the fastest he comes down, in metres a second. */
+  light: number
+  falls: number
+  /** So many times of the wind he feels. */
+  wind: number
+  /** So many times as high as ever he jumps on the thunk, and as fast as ever he may get. */
+  thunk: number
+  fast: number
+  /** Whatever would throw him flies aside. */
+  through: boolean
+  /** He rolls on the bottom of the sea. */
+  deep: boolean
+  /** What is said in place of the thunk. */
+  says: string | null
+}
+
 /** Where he stands, where he was hit last, and the tick of that. */
 export interface Unasked { at: V3; from: V3; since: number }
 
@@ -675,6 +725,11 @@ export interface State {
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
   odd?: { g?: number; sure?: boolean; noJump?: boolean; speed?: number }
+  /** What sticks in the gap of his cheese, and what comes of it; and what that and the uppermost of his hats do to the ride now. isle/pocket/ */
+  gifts?: Gifts
+  carry?: Carry
+  /** The tick at which he found or chose the hat on top: for a while it stays there. hats/works/ */
+  chose?: number
   /** What the sliders of the feel have been moved to; left out, as it is meant. ride/tuning.ts */
   feel?: { speed: number; weight: number; wobble: number; turn: number; jump: number; camera: number }
   /** The latest 60. */

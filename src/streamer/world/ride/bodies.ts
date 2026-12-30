@@ -201,14 +201,15 @@ function carShoves(c: Car): Shover[] {
   return [{ shape: 'box', f: { ...f, o: atIn(f, mid) }, half, v: speedOf(c), turn: c.spin[1], mass: CARS[c.model].mass, pushed }, ...oxShoves(c, pushed)]
 }
 
-function wheelShoves(r: Wheel): Shover[] {
+function wheelShoves(r: Wheel, through = false): Shover[] {
   const ahead: V3 = [Math.cos(r.yaw), 0, -Math.sin(r.yaw)], right: V3 = [-ahead[2], 0, ahead[0]]
   const v = add(add([0, r.vy, 0], ahead, r.v), right, r.side)
   const f = turned([0, 0, 0], r.yaw, r.lean)
   const mid = add(r.at, f.y, r.radius)
   return [
-    { shape: 'box', f: { ...f, o: mid }, half: [r.radius * 0.95, r.radius * 0.95, 0.42], v, turn: 0, mass: 1,
+    { shape: 'box', f: { ...f, o: mid }, half: [r.radius * 0.95, r.radius * 0.95, 0.42], v, turn: 0, mass: through ? 9 : 1,
       pushed(by) {
+        if (through) return
         r.v += (by[0] * ahead[0] + by[2] * ahead[2]) * 0.8
         r.leanV += (by[0] * right[0] + by[2] * right[2]) * 0.4
       } },
@@ -227,7 +228,7 @@ export function shovers(s: State, near: readonly Near[]): Shover[] {
     if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
     else out.push({ shape: 'ball', f: turned(thing.at, 0), half: [0.9, 0.9, 0.9], v: thing.v, turn: 0, mass: 0.8 })
   } else if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
-  else out.push(...wheelShoves(s.ride))
+  else out.push(...wheelShoves(s.ride, s.carry?.through))
   for (const { body } of near) {
     if (!body.v || Math.hypot(...body.v) < 0.3) continue
     const [x, y] = body.half
