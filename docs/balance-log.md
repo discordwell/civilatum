@@ -42,6 +42,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What**: a rubber duck at 99 m of the ring road (where the singing road ends) and a second cowboy hat at 150 m: on Big Cheese's own page whoever holds W has his first gift after 12 s, a hat after 18 and an ox after 19 (before: 75 s without anything). The windsock blows no harder than 9 m/s on the balancing
   road (15 elsewhere). The party horn clears 24 m (13 before), and racing ducks fly. The red light brakes over 34 ticks instead of at once. A beam holds nobody in whose head has come up into it (`ride/walls.ts`): the hole beside the start took 10 to 13 s, now 2 to 4.
 - **Expect**: three hands for twenty minutes: 2.6, 1.2 and 1.3 falls a minute, without gifts 2.4, 1.2 and 1.4; longest on one spot 7.3, 6.7 and 8.9 s, and 4.5, 8.0 and 9.6 without. The road up with the windsock 67, 45 and 38 s (beginner, average, good), without anything 61, 48 and 42.
+## 2026-12-30: the end of Big Cheese 1.0 is a minute longer
+
+- **What**: between the top of the climb and the button stands a last window, the first time (`world/isle/finale/`). From the top to the button scripted hands take 61 to 100 s (four runs each of three), where it was 0; somebody who only mashes needs two to three minutes to the turn. How hard the arrow throws him: `HARD` 9.2 the
+  first time, then 7.2, 5.4 and 3.6, for 15, 10, 8 and 7 s (`rodeo.ts`); a push below 4.2 throws nobody off who does nothing, and the fifth time nothing does. A piece of the frame that is cut out is 6 m long and back after 2.8 s; whoever has slid down three times (`ROPES`) has ropes.
+- **Why**: the lead's sheet: the last line of the joke, "possible for a beginner (each part catches him)", under four minutes for him.
+- **Expect**: the goal of 1.0's first round comes one to two minutes later in the same playtest; nothing else moves. The autopilot keeps the old ending: it would give the new one away.
 
 ## 2026-12-30: what he carries can do something
 

@@ -8,6 +8,7 @@ import { topOf } from '../tower'
 import { arrow, arrowIn, ease, shadowOn } from './arrow'
 import { aboard, cutOf } from './boxes'
 import { actOf, FOLDS } from './chase'
+import { deckShadow, drawDeck, type Deck } from './deck'
 import { drawGlass } from './glass'
 import { grip } from './grip'
 import { pressed } from './hand'
@@ -90,7 +91,15 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   const hand = handOf(me, s)
   if (me.glass) drawGlass(sink, s, me)
   else if (hand) grip(sink, hand.at, shot, hand.closed, 1.35 * hand.big)
-  else if (me.here > 0 && !stuck) arrow(sink, before(me, shot), shot, { over: me.over + shiver(me, s), press: pressed(me, s), flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
+  else if (me.hand?.deck) lying(sink, w, me.hand.deck)
+  else if (me.here > 0 && !stuck) arrow(sink, before(me, shot), shot, { over: me.over + shiver(me, s), press: pressed(me, s), size: me.hand?.size, flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
+}
+const dim: RGB = hex(0x23222e)
+/** It lies on the air, and its shadow on whatever is under it: the farther down, the paler one sees it by itself. */
+function lying(sink: Sink, w: World, d: Deck): void {
+  drawDeck(sink, d)
+  const under = heights(w, d.at[1] - 4)
+  if (d.at[1] - under(d.at[0], d.at[2]) < 90) deckShadow(sink, d, under, dim)
 }
 /** Its point: what it has hold of hangs behind it, whoever looks from wherever. */
 function before({ at, play, things }: Cursor, shot: Shot): V3 {
