@@ -6,10 +6,12 @@ import { STUFF, type Site } from '../../types'
 import { arrives } from './arrive'
 import { at } from './bake'
 import { bankDoor } from './bank'
+import { WALK, walk } from './fronts'
 import { down, GATE, type Along } from './ground'
 import { hotelFront } from './hotel'
+import { townRises } from './rise'
 import { store } from './store'
-import { bank, bankSolid, canvas, gate, gateSolid, porch, PORCH, porchSolid, red, river, saloon, shed, SHED, shedSolid, undertaker, walkSolid, wallSolid, wheat, HIGH } from './town'
+import { canvas, gate, gateSolid, porch, porchSolid, red, river, shed, SHED, shedSolid, wheat } from './town'
 import { townEye } from './townEye'
 
 // Where the town stands: one street, and everything in it looks at it.
@@ -61,15 +63,12 @@ export function* town(site: Site): Generator<void, void, void> {
       box(s, at(f, [long / n / 2, 0.6, 0]), [0.09, 1, 0.12], canvas)
     }
   }, (s) => box(s, at(fence(0.5), [0, 0.9, 0]), [long / 2, 1.2, 0.14], canvas))
-  const [u, a, b] = [on('undertaker'), on('saloon'), on('bank')]
-  still((s) => undertaker(s, u), (s) => { wallSolid(s, u, HIGH.undertaker); walkSolid(s, u) })
+  const houses = { undertaker: on('undertaker'), saloon: on('saloon'), bank: on('bank'), hotel: on('hotel') }
+  townRises(site, houses)
+  hotelFront(site, houses.hotel)
+  bankDoor(site, houses.bank)
+  for (const [i, id] of (['undertaker', 'saloon'] as const).entries()) still((s) => walk(s, houses[id], 4, i + 1), (s) => box(s, at(houses[id], [WALK.out / 2 + 0.2, 0, 0]), [WALK.out / 2, WALK.high, 4], canvas))
   yield
-  still((s) => saloon(s, a), (s) => { wallSolid(s, a, HIGH.saloon); walkSolid(s, a) })
-  yield
-  still((s) => bank(s, b), (s) => bankSolid(s, b))
-  yield
-  hotelFront(site, on('hotel'))
-  bankDoor(site, b)
   store(site, { hats: h, pianos: p, porch: porchF }, along)
 
   townEye(site, PLAN.porch[0])

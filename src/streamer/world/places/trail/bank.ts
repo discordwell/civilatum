@@ -3,7 +3,8 @@ import { oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Site } from '../../types'
 import { at, into } from './bake'
-import { DOOR } from './town'
+import { DOOR } from './fronts'
+import { leanOf, leant } from './rise'
 
 // The bank's door is a black hole with a blinking cursor in it. Whoever rolls in is in 1985, and so is everything else, until he
 // rolls out through that door again. Behind it is a yard that leads down to the river, so that one can take it a long way.
@@ -13,11 +14,11 @@ const black = hex(0x0b0710), green = hex(0x9dffb0)
 
 export function bankDoor(site: Site, f: Frame): void {
   const actor: Actor<BankMe> = {
-    id: 'trail.bank', at: f.o, wakes: 60, seen: 300,
+    id: 'trail.bank', at: f.o, wakes: 110, seen: 300,
     begin: () => ({ x: 9, on: false }),
     step(me, s) {
       const [x, y, z] = into(f, s.ride.at)
-      const through = Math.abs(z) < DOOR.wide && y > -1 && y < DOOR.high && !s.fall
+      const through = Math.abs(z) < DOOR.wide && y > -1 && y < DOOR.high && !s.fall && !leanOf(s, 'bank')
       const was = me.x
       me.x = x
       if (!through || Math.abs(x - was) > 1.5 || (was > 0) === (x > 0)) return
@@ -27,10 +28,10 @@ export function bankDoor(site: Site, f: Frame): void {
       say(s, 'disk', 4, s.ride.at, me.on ? 1 : 0, 'trail.bank')
     },
     draw(_me, sink, s) {
-      const o = at(f, [-0.05, DOOR.high / 2, 0])
+      const g = leant(f, leanOf(s, 'bank')), o = at(g, [-0.05, DOOR.high / 2, 0])
       box(sink, o, [0.02, DOOR.high / 2, DOOR.wide], black, STUFF.flat)
       // On, off, on.
-      if (s.tick % 64 < 36) for (const x of sides) box(sink, at(f, [-0.05 + x * 0.06, 1.62, x * 0.62]), [0.02, 0.1, 0.42], green, STUFF.glow)
+      if (s.tick % 64 < 36) for (const x of sides) box(sink, at(g, [-0.05 + x * 0.06, 1.62, x * 0.62]), [0.02, 0.1, 0.42], green, STUFF.glow)
     },
   }
   site.actor(actor)

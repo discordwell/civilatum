@@ -1,5 +1,6 @@
 import { turned, type Sink } from '../../../deadwatch/ending/mesh'
 import type { MapDef, Shot, State } from '../../types'
+import { HOUSES } from './fronts'
 import * as T from './things'
 import type { OxPose } from './things'
 
@@ -29,11 +30,8 @@ export const trailthings: MapDef = {
         T.peg(s, turned([i * 1.7 - 7, y, 10], -1.4), { colour: i, hat, squash: y > 0.02 ? -0.12 : 0.1, suitcase: i % 3 === 0, plaster: i === 1, moustache: i === 7 })
       })))
       const face = -Math.PI / 2
+      ;(['hotel', 'bank', 'undertaker', 'saloon'] as const).forEach((id, i) => site.put(HOUSES[id], i * 10 - 20, -26, { yaw: face }))
       site.draw((s) => {
-        T.hotel(s, turned([-20, 0, -26], face))
-        T.bank(s, turned([-10, 0, -26], face))
-        T.undertaker(s, turned([0, 0, -26], face))
-        T.saloon(s, turned([10, 0, -26], face))
         T.gate(s, turned([26, 0, -26], face))
         T.shed(s, turned([-16, 0, -46], face), 'HATS')
         T.shed(s, turned([-4, 0, -46], face), 'PIANOS', T.river)
