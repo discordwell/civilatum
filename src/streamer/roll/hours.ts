@@ -87,7 +87,7 @@ export function lampAt(s: State, lit: boolean): { at: V3; hue: RGB; reach: numbe
   if (bolt > 0.01) return { at: point(c, x, floor(c, x) + 6.4, 1.6), hue: [5 * bolt, 5.4 * bolt, 8 * bolt], reach: 17 }
   if (!lit || x < 226) return null
   const beat = 1 + 0.12 * Math.sin(s.tick / 19), k = ease((x - 226) / 14) * beat
-  return { at: point(c, 257.1, floor(c, 257.1) + 1.7), hue: [0.5 * k, 5.2 * k, 1.6 * k], reach: 13 }
+  return { at: point(c, 257.1, floor(c, 257.1) + 1.7), hue: [0.6 * k, 3.9 * k, 1.3 * k], reach: 13 }
 }
 
 /** The light at this place of the way, as Look.weather wants it. With the whole Heap in the picture (`far`, Shot.far) the sun comes round to our side of it. */
