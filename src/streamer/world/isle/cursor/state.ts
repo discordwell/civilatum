@@ -58,8 +58,10 @@ export interface Cursor {
   next: number
   did: string[]
   chase: Chase | null
-  /** How often he has got away. */
+  /** How often he has got away; whether he has asked for more; and how many he had brought home when that was last looked at. */
   won: number
+  again: boolean
+  home: number
   /** What is written over him for a while. */
   tag: { text: string; tick: number } | null
   n: number
@@ -92,7 +94,7 @@ export interface Chase {
 export const AWAY: V3 = [0, 260, 0]
 export const begins = (): Cursor => ({
   on: false, at: AWAY, over: 0, here: 0, move: null, press: -999, holds: false, play: null, boxes: [], things: [], rang: [], sunk: null, shy: -999, pokes: [], glass: null, menu: null,
-  scroll: null, rest: 0, next: 0, did: [], chase: null, won: 0, tag: null, n: 0,
+  scroll: null, rest: 0, next: 0, did: [], chase: null, won: 0, again: false, home: 0, tag: null, n: 0,
 })
 export const cursorOf = (s: State): Cursor | undefined => s.cast[CURSOR] as Cursor | undefined
 

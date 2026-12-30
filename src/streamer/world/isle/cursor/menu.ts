@@ -29,7 +29,7 @@ export function stepMenu(me: Cursor, s: State, w: World): void {
   const t = secs(s, m.tick)
   if (m.is === 'opens' && t >= STANDS + FALLS) {
     Object.assign(m, { is: 'lies', tick: s.tick })
-    say(s, 'slam', 4, m.at)
+    say(s, 'slammed', 4, m.at)
   } else if (m.is === 'lies') {
     const on = stepOn(s, m)
     if (on !== m.on) {
@@ -67,7 +67,7 @@ function does(me: Cursor, s: State, w: World, m: Menu, i: number): void {
   if (line === 'Rename') me.tag = { text: NAMES[me.n++ % NAMES.length]!, tick: s.tick }
   else if (line === 'Open') {
     leapUp(s, 3.4, true)
-    say(s, 'opens', 3, s.ride.at)
+    say(s, 'springs', 3, s.ride.at)
   } else if (!it) return
   else if (line === 'Delete' || line === 'Cut') gone()
   else if (line === 'Copy') it.tick = s.tick

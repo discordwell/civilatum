@@ -20,7 +20,7 @@ const MOST = 26
 export function click(me: Cursor, s: State, at: V3): void {
   ;(s.rings ??= []).push({ at, tick: s.tick })
   me.press = s.tick
-  say(s, 'click', 3, at)
+  say(s, 'clicked', 3, at)
 }
 
 export function stepRings(me: Cursor, s: State, w: World): void {
@@ -48,7 +48,7 @@ function throwsHim(me: Cursor, s: State, ring: { at: V3; tick: number }, { r, hi
   if (r - d > 3) return
   const k = high / RING.high
   // Over it he goes, and it is a joy.
-  if (it.air > 4) return say(s, 'over', 2, it.at, k)
+  if (it.air > 4) return say(s, 'cleared', 2, it.at, k)
   const [c, n] = [Math.cos(it.yaw), Math.sin(it.yaw)], l = d || 1
   const [on, aside] = [(x * c - z * n) / l, (x * n + z * c) / l]
   Object.assign(it, { vy: DOES.up * (0.5 + 0.5 * k), air: 5, at: [it.at[0], it.at[1] + 0.06, it.at[2]] as V3 })
@@ -56,7 +56,7 @@ function throwsHim(me: Cursor, s: State, ring: { at: V3; tick: number }, { r, hi
   it.v = on > 0.5 && it.v > 1 ? Math.min(16, it.v + DOES.on * on * k) : it.v * (1 - (1 - DOES.against) * k)
   const lurch = Math.abs(aside) > 0.25 ? aside : (Math.sign(it.lean) || (dice(ring.tick) < 0.5 ? -1 : 1)) * 0.75
   it.leanV += lurch * DOES.over * (0.4 + 0.6 * k)
-  say(s, 'rolls-under', 2, it.at, k)
+  say(s, 'heaved', 2, it.at, k)
 }
 
 /** Everything loose hops as it goes by. */

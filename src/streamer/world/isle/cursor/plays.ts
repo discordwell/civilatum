@@ -14,7 +14,7 @@ import { HANGS, letGo, nearest, take, TREE } from './things'
 // What it does, from the first sign to the end. A play is a list of cues by the clock: `cue(1.5)` is the one tick, a second and a half after it began. Everybody sees what will
 // be, a second and a half before it is. Whoever steers the arrow calls `start`; what it does then it does by itself.
 
-export type PlayKind = 'click' | 'quick' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll'
+export type PlayKind = 'click' | 'quick' | 'delete' | 'drag' | 'drop' | 'menu' | 'scroll' | 'bow'
 interface Call { me: Cursor; p: Play; s: State; w: World; t: number; cue(sec: number): boolean }
 
 /** From the sign to the blow, in seconds. */
@@ -37,6 +37,9 @@ export const scrolls = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 's
 
 /** In passing: the box is there in a moment, and goes `due` seconds later by itself. */
 export const quickAt = (at: V3, yaw: number, half: readonly [number, number], due = 1.6, n = 9): Omit<Play, 'since'> => ({ kind: 'quick', at, yaw, n, m: due, spots: [[half[0], 0, half[1]]] })
+
+/** It comes, bows to him twice, and that is all: he has got away from it. */
+export const bows = (at: V3, yaw: number): Omit<Play, 'since'> => ({ kind: 'bow', at, yaw, n: 0 })
 
 export function start(me: Cursor, s: State, p: Omit<Play, 'since'>): void {
   // From the next tick on.
@@ -200,6 +203,14 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
     }
     if (cue(NOTICE.menu + 0.3)) go(me, s, up(beside(w, p.at, p.yaw, 4, 8), 6), 0, 0.3)
     return t < NOTICE.menu + 3
+  },
+  bow({ me, p, s, t, cue }) {
+    if (cue(0)) go(me, s, up(p.at, 5.2), 0, 0.3)
+    for (const k of [0.8, 1.6]) {
+      if (cue(k)) go(me, s, up(p.at, 2.6), 0.95, 0.24)
+      if (cue(k + 0.4)) go(me, s, up(p.at, 5.2), 0, 0.22)
+    }
+    return t < 2.3
   },
   scroll({ me, s, w, t, cue }) {
     const r = s.ride, from = NOTICE.scroll, all = PULL.every * PULL.n

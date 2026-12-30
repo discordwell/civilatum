@@ -19,7 +19,7 @@ if (process.argv[1]?.includes('chase.check')) {
     for (let k = one ? Number(one) : 0; k < (one ? Number(one) + 1 : Number(seeds)); k++) {
       const from = along((k * 180 + 60) % 1079), way = k % 2 ? 1 : -1
       const s = create(w, { seed: 11 + k, ride: 'wheel', at: { at: [from.x, 40, from.z], yaw: way > 0 ? from.yaw : from.yaw + Math.PI }, found: ['boxHat', 'party', 'crown', 'duck', 'bowl'] })
-      const r = bigCheese.begin(s, w, 0) as { open: unknown }
+      const r = bigCheese.begin(s, w, 0)
       r.open = null
       s.tick = 4000
       const m: Mind = { lean: 0, till: 0, space: 0, want: 0 }

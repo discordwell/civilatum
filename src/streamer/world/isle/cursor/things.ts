@@ -35,10 +35,10 @@ const still = (id: string, prop: { draw(s: Sink): void }, half: V3, floor: Floor
   ({ id, half, floor, noise, size, draw: (s, f) => stamp(s, once(id, (p) => prop.draw(p)), f) })
 export const KINDS: readonly Kind[] = [
   // The first is whatever stands there: `copy` says which.
-  { id: 'tree', half: [0.55, 3.4, 0.55], post: true, floor: 'wood', noise: 'topple', size: 1, draw: () => {} },
-  still('piano', piano, [0.66, 1.1, 1.92], 'wood', 'chord', 1.7),
-  { id: 'car', half: [2.9, 1.35, 1.45], floor: 'metal', noise: 'crash', size: 1, draw: (s, f, t) => oldCar(s, f, { honk: Math.max(0, Math.sin(t * 9)) }) },
-  still('caravan', caravan, [2.5, 1.5, 1.2], 'metal', 'crash', 1.35),
+  { id: 'tree', half: [0.55, 3.4, 0.55], post: true, floor: 'wood', noise: 'felled', size: 1, draw: () => {} },
+  still('piano', piano, [0.66, 1.1, 1.92], 'wood', 'grand', 1.7),
+  { id: 'car', half: [2.9, 1.35, 1.45], floor: 'metal', noise: 'wreck', size: 1, draw: (s, f, t) => oldCar(s, f, { honk: Math.max(0, Math.sin(t * 9)) }) },
+  still('caravan', caravan, [2.5, 1.5, 1.2], 'metal', 'wreck', 1.35),
   { id: 'ox', half: [1.7, 1.5, 0.95], floor: 'cloth', noise: 'moo', size: 1.15, draw: (s, f, t, d) => ox(s, f, d.is === 'lies' ? { sit: 0, look: Math.sin(t) * 0.5, daisy: 0 } : { leap: 1, ears: 1, daisy: 0, run: 1, step: t * 2.4 }) },
 ]
 export const TREE = 0, PIANO = 1, CAR = 2, CARAVAN = 3, OX = 4

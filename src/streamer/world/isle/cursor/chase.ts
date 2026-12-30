@@ -94,7 +94,7 @@ function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   Object.assign(me.boxes.find((b) => b.id === id)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + 26, seconds: 30 } })
   go(me, s, [tap.at[0], tap.at[1] + 0.3, tap.at[2]], DOWN, 0.1, 2.2)
   me.press = s.tick + 6
-  say(s, 'bite', 2, p.at, clamp((n % 8) / 8))
+  say(s, 'bites', 2, p.at, clamp((n % 8) / 8))
   // The first of them are mended behind it.
   const open = me.boxes.filter((b) => b.id.startsWith('e') && b.is === 'gone')
   if (open.length > OPEN) putBack(me, s, open[0]!.id)
@@ -114,7 +114,7 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
   if (cue(0)) {
     const p = onRing(w, c, FOLDER, 0)
     c.folder = { at: p.at, yaw: p.yaw, got: c.got + FOLDER, shut: 0, open: 0 }
-    say(s, 'folder', 3, p.at)
+    say(s, 'unfolds', 3, p.at)
   }
   const f = c.folder!
   if (!f.shut) {
@@ -126,7 +126,7 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     const [cs, n] = [Math.cos(f.yaw), Math.sin(f.yaw)]
     me.move = null
     me.at = [f.at[0] - cs * 30, f.at[1] + 6, f.at[2] + n * 30]
-    say(s, 'flap', 3, f.at)
+    say(s, 'shuts', 3, f.at)
     return false
   }
   const k = secs(s, f.shut), at = (sec: number): boolean => s.tick === f.shut + Math.round(sec * 60)
@@ -140,6 +140,7 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     say(s, 'opens', 2, f.at)
     say(s, 'escaped', 5, s.ride.at, 1)
     me.won++
+    me.again = false
   }
   if (at(OPENS + 0.1)) {
     me.at = [f.at[0], f.at[1] + 3, f.at[2]]

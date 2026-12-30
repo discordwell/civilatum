@@ -1,10 +1,10 @@
-import { justThere } from '../lift'
+import { brought, justThere, liftsOf } from '../lift'
 import { HALT } from '../eyes'
 import { climbOf } from '../../places/heap/gate'
 import type { State, V3, World } from '../../types'
 import { hunt, stepChase } from './chase'
 import { go } from './hand'
-import { clickAt, deleteAt, dragTo, dropAt, menuAt, scrolls, start } from './plays'
+import { bows, clickAt, deleteAt, dragTo, dropAt, menuAt, scrolls, start } from './plays'
 import { isOn, onRing } from './ringroad'
 import { AWAY, begins, beside, CURSOR, flat, secs, type Cursor } from './state'
 import { CARAVAN, OX, PIANO, TREE } from './things'
@@ -92,9 +92,25 @@ export function stepMind(me: Cursor, s: State, w: World): void {
   if (!me.next) me.next = s.tick + 60 * 8
   // Every few ticks is often enough to look whether this is the moment.
   if (s.tick < me.next || s.tick % 12 || me.boxes.length || me.things.length || me.menu || !atEase(s, w)) return
-  if (s.found.length >= HATS.hunts && !me.won && !s.auto && me.did.length && isOn(s, 4.4) && s.ride.v > 4 && hunt(me, s)) return
+  if (me.won && s.tick % 60 === 0) askedAgain(me, s, w)
+  if (s.found.length >= HATS.hunts && (!me.won || me.again) && !s.auto && me.did.length && isOn(s, 4.4) && s.ride.v > 4 && hunt(me, s)) return
+  // It has been beaten: every other time it only pays its respects.
+  if (me.won && me.did.at(-1) !== 'bow') {
+    const p = ahead(s, w, 17 + s.ride.v, 5)
+    if (!p) return
+    start(me, s, bows(p.at, p.yaw))
+    me.did = [...me.did, 'bow'].slice(-24)
+    return
+  }
   for (const kind of choice(me, s)) if (does(me, s, w, kind)) return
 }
+/** Six he has brought where they wanted to go: then it has heard of him again. */
+function askedAgain(me: Cursor, s: State, w: World): void {
+  const home = liftsOf(w).filter((l) => brought(s, l.lift.id)).length
+  if (home >= SIX && me.home < SIX) me.again = true
+  me.home = home
+}
+const SIX = 6
 /** It stands about for a moment, where he sees it, and looks; and then it is gone. */
 function lingers(me: Cursor, s: State, w: World): void {
   const t = secs(s, me.rest)

@@ -43,6 +43,16 @@ const KINDS: Record<string, readonly Part[]> = {
   'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
   shoved: [['boing', 1.1, 0.7], ['whoosh', 1.2, 0.8, 0.02], ['sigh', 0.9, 0.5, 0.9]],
   light: [['cone', 0.9]], spill: [['water', 0.7]], bucket: [['can', 1.1, 0.7]], clunk: [['case', 0.7]], slips: [['creak', 0.9, 0.8]], handbrake: [['creak', 1, 1.8], ['balloon', 0.5, 0.8, 0.05]], 'hendersons.gone': [['gulp', 1, 0.6]],
+  // ---- the arrow, and what it does to the world (isle/cursor)
+  arrow: [['whoosh', 0.8, 1.7], ['tk', 0.9, 1, 0.18]], clicked: [['tk', 1.3], ['bang', 0.55, 0.55], ['boing', 0.35, 0.5, 0.04], ['whoosh', 0.9, 0.5, 0.06]], heaved: [['boing', 0.6, 0.85]], cleared: [['save', 0.9]],
+  tick: [['tk', 0.45, 1.5]], marked: [['tk', 1, 1.2], ['plop', 0.7, 0.7, 0.05]], erased: [['tk', 1.2], ['cork', 0.9, 0.55, 0.01], ['whoosh', 1.2, 0.4, 0.05]], nothing: [['aaah', 0.9], ['whoosh', 1.2, 0.35, 0.2]],
+  lifts: [['tk', 1], ['creak', 1, 0.5], ['crump', 0.9, 0.6, 0.05]], setdown: [['sack', 1.5, 0.55], ['crump', 1.1, 0.6, 0.02], ['tk', 1, 1, 0.12]], putback: [['plop', 1, 0.7], ['sack', 0.8, 0.9, 0.04], ['tk', 0.8, 1, 0.1]],
+  letgo: [['tk', 1, 0.8], ['whee', 0.35, 0.7, 0.05]], felled: [['plank', 1.4, 0.6], ['flap', 1.2, 0.7, 0.02], ['sack', 1.3, 0.6, 0.02]], wreck: [['sign', 1.3, 0.6], ['glass', 0.9, 1, 0.03], ['can', 1.2, 0.6, 0.09], ['can', 0.7, 0.8, 0.5]],
+  grand: [['bar', 1.4, 0.3], ['bar', 1.3, 0.318], ['bar', 1.2, 0.424, 0.01], ['bar', 1, 0.6, 0.02], ['plank', 1.4, 0.5], ['bar', 0.6, 0.9, 0.34], ['bar', 0.5, 1.34, 0.6]],
+  menu: [['tk', 1.2, 0.8], ['tape', 0.8, 1.3, 0.02]], slammed: [['plank', 1.6, 0.5], ['sign', 1, 0.6, 0.01], ['sack', 1.2, 0.6, 0.02]], line: [['tk', 1, 1.1], ['bar', 0.7, 0.9]], springs: [['boing', 1.1, 0.9], ['tadaa', 0.6, 1.1, 0.1]],
+  scrolls: [['creak', 1.1, 0.6], ['whoosh', 1.3, 0.6, 0.02], ['tk', 1]], frozen: [['tock', 1.4, 0.7], ['tock', 1.2, 0.7, 0.5], ['tock', 1.1, 0.7, 1], ['tock', 1, 0.7, 1.5], ['tock', 1, 0.7, 2]], thaws: [['gasp', 1], ['tk', 1.1, 1, 0.2]],
+  startled: [['tk', 0.8, 1.6], ['peep', 0.6, 0.6, 0.02]], hunts: [['whoosh', 1.7, 0.4], ['thunder', 0.6, 1.2, 0.3]], bites: [['tk', 1.3], ['bite', 1, 0.7, 0.01], ['cork', 0.5, 0.6, 0.4]], unfolds: [['flap', 1.2, 0.6], ['crump', 1, 0.8, 0.02]],
+  shuts: [['flap', 1.3, 0.5], ['plank', 1.2, 0.6, 0.24]], splat: [['sack', 1.6, 0.5], ['tape', 1, 0.6, 0.01], ['boing', 0.9, 0.55, 0.02], ['boing', 0.5, 0.7, 0.3]], escaped: [['tadaa', 1], ['cheer', 1, 1, 0.2]],
   wave: [['water', 0.4]], dive: [['whoosh', 0.8]], breath: [['gasp', 0.8]],
 }
 

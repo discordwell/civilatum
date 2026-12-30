@@ -20,7 +20,7 @@ export const stands = (me: Cursor): boolean => !me.move
 export function press(me: Cursor, s: State, holds = false): void {
   me.press = s.tick
   me.holds = holds
-  say(s, holds ? 'tk' : 'click', 1, me.at)
+  say(s, 'tk', 1, me.at)
 }
 export function stepHand(me: Cursor, s: State): void {
   const m = me.move
