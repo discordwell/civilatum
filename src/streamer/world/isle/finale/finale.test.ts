@@ -41,6 +41,16 @@ test('from the top of the climb to the button, the ending as it was, and then th
   expect([me.own, me.phase, s.held, s.hats.length]).toEqual([true, null, null, 3])
 })
 
+test('a run in which the button was reached before there was a last window goes on, and has the pointer', () => {
+  const s = begun(0)
+  rules(s).open = null
+  tick(s, {})
+  rules(s).won = true
+  delete s.cast.finale
+  for (let i = 0; i < 5; i++) tick(s, {})
+  expect(finaleOf(s)!.own).toBe(true)
+})
+
 test('a run that is saved in any part of it goes on there', () => {
   const s = begun(0, top), seen = new Set<string>()
   until(s, () => rules(s).end !== null, () => {

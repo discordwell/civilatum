@@ -206,6 +206,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     }
     return
   }
+  // Whoever had reached the button before there was a last window has the pointer as well.
+  if (r.won && !s.auto && !finaleOf(s)?.own) owns(s)
   // On the top of everything, by the climb and not out of the sky. The first time the arrow is there before him (isle/finale), and the button comes after that; but not for the
   // autopilot, which would give away how it ends.
   if (!r.beta && !r.won && gateOf(s)?.top === s.tick) {
