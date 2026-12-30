@@ -19,19 +19,19 @@ export const edges = (p: V3, o: V3, half: V3, wide: number): number => {
   const [, b] = [0, 1, 2].map((i) => half[i]! - Math.abs(p[i]! - o[i]!)).sort((u, v) => u - v)
   return clamp(1 - b! / wide)
 }
-const BOX: V3 = [0, 0.33, 0], HALF: V3 = [0.48, 0.27, 0.44], LID: V3 = [0, 0.63, -0.44], CRANK: V3 = [-0.48, 0.306, 0], HEAD: V3 = [0, 1.05, 0.27]
+const BOX: V3 = [0, 0.32, 0], HALF: V3 = [0.48, 0.265, 0.44], LID: V3 = [0, 0.63, -0.44], CRANK: V3 = [-0.48, 0.306, 0], HEAD: V3 = [0, 1.05, 0.27]
 const RIM = (o: V3, half: V3, paint: Paint): Skin<Bone, Paint> => ({ stuff: 'tin', paint, bone: 'box', worn: (p) => 0.42 * edges(p, o, half, 0.04), soft: 0.02, lumps: [{ at: o, r: half, box: 0.016 }], cell: 0.75 })
 const JACK = figure({
   id: 'jack', cell: 0.056, reach: 1.5, bones: { box: [0, 0, 0], lid: LID, crank: CRANK, head: HEAD },
   paints: { blue: 0x2374de, star: 0xffe04a, red: 0xef273a, gold: 0xffbd17, inside: 0x232a55, face: 0xfff5d7, hair: 0xff6882, nose: 0xef273a, steel: 0xb9c2cc, ink: 0x302035 },
   skins: [
-    // A star on every side, and corners from which it has come off.
+    // A star on every side, and corners from which it has come off. It is not hollow: walls as thin as tin are thinner than any net, and black is as deep as one likes.
     { stuff: 'tin', paint: ['blue', 'star'], bone: 'box', cell: 0.8, soft: 0.02, worn: (p) => 0.55 * edges(p, BOX, HALF, 0.06),
       patch: (p) => { const side = Math.abs(p[0]) / HALF[0] > Math.abs(p[2]) / HALF[2] ? p[2] : p[0]; return star(side, p[1] - 0.336, 0.225) },
-      lumps: [{ at: BOX, r: HALF, box: 0.018 }, { at: [0, 0.72, 0], r: [0.44, 0.3, 0.4], box: 0.02, cut: true }] },
+      lumps: [{ at: BOX, r: HALF, box: 0.018 }] },
     RIM([0, 0.063, 0], [0.524, 0.063, 0.488], 'red'),
     { ...RIM([0, 0.596, 0], [0.518, 0.05, 0.473], 'gold'), lumps: [{ at: [0, 0.596, 0], r: [0.518, 0.05, 0.473], box: 0.016 }, { at: [0, 0.6, 0], r: [0.405, 0.2, 0.365], box: 0.016, cut: true }] },
-    { stuff: 'dark', paint: 'inside', bone: 'box', lumps: [{ at: [0, 0.47, 0], r: [0.46, 0.03, 0.42], box: 0.01 }] },
+    { stuff: 'dark', paint: 'inside', bone: 'box', sheet: { at: [0, 0.592, 0], out: [0, 1, 0], up: [0, 0, -1], outline: [[-0.42, -0.38], [0.42, -0.38], [0.42, 0.38], [-0.42, 0.38]], thick: 0.012 } },
     // The lid leans back on its hinge; what lies up is its inside.
     { stuff: 'tin', paint: ['red', 'star'], bone: 'lid', aside: true, soft: 0.02, patch: (p) => (p[2] < -0.42 ? star(p[0], p[1] - 1.06, 0.2) : 1), worn: (p) => 0.6 * edges(p, [0, 1.05, -0.44], [0.5, 0.44, 0.055], 0.05), lumps: [{ at: [0, 1.05, -0.44], r: [0.5, 0.44, 0.045], box: 0.018 }] },
     { stuff: 'tin', paint: 'gold', bone: 'lid', aside: true, soft: 0.02, worn: (p) => 0.6 * edges(p, [0, 1.48, -0.44], [0.5, 0.05, 0.07], 0.04), lumps: [{ at: [0, 1.48, -0.44], r: [0.51, 0.042, 0.072], box: 0.03 }] },
