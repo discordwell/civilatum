@@ -1,11 +1,18 @@
-import { at, box, clamp, halfPi, gold, ink, piece, puff, sides, tau, type Frame, type Sink, type View } from './paint'
-import { duckBody, duckHead } from '../../roll/props/ramps'
-import { duck } from './duck'
+import { at, clamp, halfPi, tau, type Frame, type Sink, type View } from './paint'
+import { show, type Mien } from './craft/figure'
+import { DUCK } from './figures/duck'
+import { party, shades } from './figures/gear'
 import { aim, type Gaze } from './pose'
 import { scorePaddle } from './paddle'
 
-const panel = [0, 1, 3].map(i => piece((s, g) => duckHead(s, g, i)))
-const body = piece(duckBody)
+/** One of the three, as he sits: `body` and `head` look along their +x, as the duck does. `wings`: how far they are up, right and left, in radians. */
+export function referee(s: Sink, body: Frame, head: Frame, model: number, { wings = [0, 0], mien = {} }: { wings?: readonly [number, number]; mien?: Mien } = {}) {
+  const wing = (k: number, up: number) => at(body, [-0.08, 0.642, k * 0.56], 0, -k * up)
+  show(s, DUCK, { body, head, jaw: at(head, [0.42, -0.17, 0], 0, 0, -(mien.open ?? 0) * 0.68), wingR: wing(1, wings[0]), wingL: wing(-1, wings[1]) },
+    { seed: 7 + model * 3, brow: model === 2 ? -0.85 : undefined, ...mien })
+  if (model === 0) party(s, head)
+  if (model === 1) shades(s, head)
+}
 
 export interface Verdict extends View, Gaze {
   lift?: number
@@ -21,7 +28,7 @@ export interface Verdict extends View, Gaze {
 }
 
 export function judge(s: Sink, f: Frame, p: Verdict = {}) {
-  const { score = 10, lift = 1, far, flip = 0, away = 0, brow = 0, hold = 0, blown = 0, ears = 0 } = p
+  const { score = 10, lift = 1, flip = 0, away = 0, brow = 0, hold = 0, blown = 0, ears = 0 } = p
   const i = Math.round(clamp(p.judge ?? 0, 0, 2))
   const base = at(f, [-blown * 2.68, 0.066 * hold + blown * 0.7 + Math.sin(blown * Math.PI) * (2 + i),
     (1 - i) * blown * 1.405], blown * (i - 1), 0, blown * 0.75 * tau)
@@ -31,30 +38,13 @@ export function judge(s: Sink, f: Frame, p: Verdict = {}) {
   const head = at(root, [0, 0, 0], yaw - (p.target ? 0 : 0.24), 0.11 * (i - 1),
     clamp(pitch, -0.55, 0.74) - 0.085)
   const crown = at(head, [0, i === 0 ? 0.975 : 0.618, 0])
-  if (far) duck(s, base, { far, style: i === 1 ? 3 : 0, target: p.target, look: p.look })
-  else {
-    body(s, g)
-    panel[i](s, head)
-    if (i === 2) for (const k of sides) {
-      const up = k > 0 ? brow : 0
-      const eye = at(head, [0.478, 0.128, k * 0.345], -0.64 * k)
-      box(s, at(eye, [-0.052 * up, 0.146 + up * 0.17, 0], 0, k * (-0.49 + up)),
-        [0.07, 0.053, 0.18], ink)
-    }
-    if (hold) for (const k of sides) {
-      if ((i === 0 && k === 1) || (i === 2 && k === -1)) continue
-      const wing = at(base, [0.08, 0.62, k * (0.59 + hold * 0.342)], 0, k * 0.045)
-      puff(s, wing, [0.227, 0.195, 0.232 + hold * 0.242], gold)
-    }
-  }
+  // They hold on to each other, or their ears.
+  const reach = (k: number) => (ears ? 2.35 : hold && !(i === 0 && k === 1) && !(i === 2 && k === -1) ? 1.25 * hold : k > 0 ? 0.85 * lift : 0.12)
+  referee(s, at(g, [0, 0, 0], -0.77), head, i, { wings: [reach(1), reach(-1)], mien: { ...(i === 2 && { brow: -0.85 + 1.5 * brow }) } })
   const grip = at(g, [-0.713 - hold * 0.161, 0.734, 0.565 + 0.23 * hold],
     0, (1 - lift) * 1.528, 0.101)
   // The flat of the board must actually touch his head, even as he looks round.
   const hand = ears ? at(head, [0, -0.81, 0.67], 0.133) : at(grip, [0, 0, 0], flip * Math.PI)
-  if (ears) {
-    puff(s, at(head, [0, -0.105, -0.619]), [0.32, 0.41, 0.155], gold)
-    puff(s, hand, [0.173, 0.33, 0.124], gold)
-  }
   if (away < 1) scorePaddle(s, hand, score, p.wish ?? 0, (1 - away) * (ears ? 0.383 : 1))
   return { crown, hand }
 }

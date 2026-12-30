@@ -1,4 +1,5 @@
 import { FLOATS, Sink, turned, stamp, type Frame } from '../../deadwatch/ending/mesh'
+import { fleshed } from '../cast/craft/flesh'
 import { hatOf } from '../hero/hats'
 import type { GiftKind, RGB, World } from '../types'
 import { alone } from './pocket/draw'
@@ -101,7 +102,7 @@ export function giftPicture(kind: GiftKind): string {
 export function sticker(one: Sink, n: number): string {
   const all = new Sink()
   const f: Frame = turned([0, 0, 0], -1.05)
-  stamp(all, one, f)
+  stamp(all, fleshed(one, 2), f)
   // The picture looks along -z and 18 degrees down.
   const [cy, sy] = [Math.cos(0.32), Math.sin(0.32)]
   const d = all.data

@@ -53,6 +53,7 @@ export default function CastRoom() {
   const [count, setCount] = useState(0)
   const [device, restore] = useState(0)
   const time = useRef(0)
+  const posed = useRef<(() => void) | null>(null)
   const angle = useRef({ yaw: first.yaw, pitch: first.pitch })
   function pick(next: typeof item) {
     setItem(next)
@@ -73,6 +74,8 @@ export default function CastRoom() {
   useEffect(() => {
     const node = canvas.current!
     room.current = stand(node)
+    // For a script: castroom.group([{ id: 'mother' }], yaw, pitch, [0, 1, 0], 4), and the picture stands until somebody touches the page.
+    Object.assign(window, { castroom: { group: (...all: Parameters<ReturnType<typeof stand>['group']>) => { posed.current = () => room.current!.group(...all) } } })
     const lost = (e: Event) => e.preventDefault()
     const ready = () => restore(n => n + 1)
     node.addEventListener('webglcontextlost', lost)
@@ -88,6 +91,7 @@ export default function CastRoom() {
     const tick = (now: number) => {
       handle = requestAnimationFrame(tick)
       if (prev && now - prev < (moving ? 31 : 54)) return
+      if (posed.current) return posed.current()
       if (!all || !small) {
         if (prev && moving) time.current += Math.min(120, now - prev) * 0.001
         const { yaw, pitch } = angle.current
@@ -117,7 +121,7 @@ export default function CastRoom() {
         <button aria-pressed={far} onClick={() => setFar(!far)}>Far</button>
       </div>
     </header>
-    <section hidden={all && small}>
+    <section hidden={all && small} onPointerDown={() => { posed.current = null }}>
       <canvas ref={canvas} aria-label={item.name} onPointerDown={e => {
         e.currentTarget.setPointerCapture(e.pointerId)
       }} onPointerMove={e => {
