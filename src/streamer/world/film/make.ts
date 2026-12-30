@@ -11,7 +11,7 @@ export interface Made { blob: Blob; name: string; /** Which way it was made, for
 export interface Easel { canvas: HTMLCanvasElement; painter: Painter }
 
 /** Bits all of it may take: a little less than fifteen megabytes, sound and all; and no more than so many a second. */
-const MOST = 14e6 * 8, RICH = 9e6, SOUND = 160e3
+const MOST = 13.6e6 * 8, RICH = 9e6, SOUND = 160e3
 const RATE = 48000
 
 /** Somebody has closed it. */

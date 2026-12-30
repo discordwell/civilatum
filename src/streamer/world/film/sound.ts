@@ -22,7 +22,7 @@ const RATE = 48000
 /** The first tenth of a second is for the ear to get ready, and what it hears it says so much later (noise/ear.ts LEAD). */
 const BEFORE = 0.1, LEAD = 0.035
 /** As loud as what else one finds on a phone (about -16 LUFS), but quiet things are not blown up to anything; and above the knee it bends, so that nothing clips. */
-const LOUD = 0.15, MOST = 5, KNEE = 0.66, TOP = 0.95
+const LOUD = 0.15, MOST = 5, KNEE = 0.62, TOP = 0.88
 const bent = (x: number): number => {
   const a = Math.abs(x)
   return a <= KNEE ? x : Math.sign(x) * (KNEE + (TOP - KNEE) * Math.tanh((a - KNEE) / (TOP - KNEE)))
