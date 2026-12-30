@@ -357,6 +357,8 @@ export interface Actor<S = unknown> {
   /** It wakes within so many metres (default 120), and is drawn within so many (default the same). */
   wakes?: number
   seen?: number
+  /** What it draws comes all at once, and just when it is heard: near him it is drawn anew at least every second tick (land/kept.ts). */
+  sudden?: boolean
   /** From one picture to the next it is somewhere else, and nobody can foresee where: it is drawn anew in every one (land/stage.ts). By isle/cursor. */
   roams?: boolean
   /** How it begins: plain JSON. */
