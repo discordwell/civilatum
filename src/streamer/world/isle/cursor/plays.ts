@@ -248,6 +248,12 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       scroll(me, s)
       say(s, 'menu', 2, r.at)
     }
+    // Somebody gets off, and it lets go.
+    if (t > 0 && t < RUNS && !me.scroll) {
+      me.holds = false
+      clear(me, s, w)
+      return false
+    }
     if (cue(0.35)) press(me, s, true)
     if (cue(RUNS + 0.12)) clear(me, s, w)
     if (t > RUNS + 0.1) {

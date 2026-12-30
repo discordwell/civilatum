@@ -9,7 +9,7 @@ import { MOST_CUTS, type Cut, type State, type V3, type World } from '../../type
 import { fallIn, SKY } from '../sky'
 import { ease } from './arrow'
 import { DEEP } from './rim'
-import { onRing } from './ringroad'
+import { busyAt, firmAt, onRing } from './ringroad'
 import { CURSOR, secs, type Box, type Chase, type Cursor } from './state'
 
 // What it does with a box. Each of these is a thing somebody can call, whoever has the arrow in hand:
@@ -241,7 +241,11 @@ function sinks(me: Cursor, s: State, w: World): void {
 }
 /** Where he comes down again: on beyond the hole, the way he was going, on firm ground. */
 function outOf(w: World, s: State, c: Cut, chase: Chase | null): V3 {
-  if (chase) return onRing(w, chase, 13, 0).at
+  if (chase) {
+    let far = 13
+    while (far < 60 && (!firmAt(w, chase, far - 3, far + 7) || busyAt(chase, far - 4, far + 8))) far += 3
+    return onRing(w, chase, far, 0).at
+  }
   const { yaw } = s.ride
   const [x, y, z] = [Math.cos(yaw), 0, -Math.sin(yaw)]
   void y

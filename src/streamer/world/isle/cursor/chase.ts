@@ -9,7 +9,7 @@ import { drop as unmark, mark, putBack } from './boxes'
 import { feels } from './feels'
 import { go, press } from './hand'
 import { clickAt, dragTo, dropAt, fetches, quickAt, scrolls, seeks, start, stop, sulks } from './plays'
-import { busyAt, gap, isOn, onRing, shutAt } from './ringroad'
+import { busyAt, firmAt, gap, isOn, onRing, shutAt } from './ringroad'
 import { beside, DOWN, flat, secs, type Chase, type Cursor } from './state'
 import { CAR, PIANO, TREE } from './things'
 import { sideOf, SWINGS } from './view'
@@ -31,17 +31,19 @@ const slalom = (n: number, apart: number, every: number): Act => ({ me, c, s, w,
     // Where they lie does not depend on how fast he is.
     const ahead = 25 + c.k * apart - (c.got - c.from), side = c.k % 2 ? 3.55 : -3.55
     c.k++
-    if (ahead > 12) start(me, s, { ...quickAt(onRing(w, c, ahead, side).at, onRing(w, c, ahead, 0).yaw, [3.4, 3.1], 1.5, 7) })
+    if (ahead > 12 && firmAt(w, c, ahead - 4, ahead + 4)) start(me, s, { ...quickAt(onRing(w, c, ahead, side).at, onRing(w, c, ahead, 0).yaw, [3.4, 3.1], 1.5, 7) })
   }
   return c.k >= n && !me.play && c.got - c.from > 25 + (n - 1) * apart
 }
 /** All of the road: jump it, or round it over the grass. */
 const across: Act = ({ me, c, s, w, t, cue }) => {
   if (cue(0)) {
-    const p = onRing(w, c, 27, 0)
+    c.k = 27
+    while (c.k < 60 && !firmAt(w, c, c.k - 4, c.k + 4)) c.k += 3
+    const p = onRing(w, c, c.k, 0)
     start(me, s, quickAt(p.at, p.yaw, [2.6, 6.2], 1.6, 7))
   }
-  return t > 0.6 && c.got - c.from > 31
+  return t > 0.6 && c.got - c.from > c.k + 4
 }
 /** It waits, and looks at him: he can breathe. */
 const breath = (long: number): Act => ({ me, c, s, w, t, cue }) => {
@@ -63,7 +65,10 @@ const rain = (n: number): Act => ({ me, c, s, w }) => {
 /** A box falls on him, and takes him along, over the road that it has taken away before him. */
 const lift: Act = ({ me, c, s, w, cue }) => {
   if (cue(0)) {
-    const v = clamp(s.ride.v, 3, 9), p = onRing(w, c, v * 2.4 + 1, 0), q = onRing(w, c, v * 2.4 + 48, 0)
+    const near = clamp(s.ride.v, 3, 9) * 2.4 + 1
+    let far = near + 47
+    while (far < 110 && (!firmAt(w, c, far - 7, far + 9) || shutAt(c, far - 7, far + 9) || busyAt(c, far - 7, far + 12))) far += 3
+    const p = onRing(w, c, near, 0), q = onRing(w, c, far, 0)
     start(me, s, dragTo(p.at, p.yaw, [6.5, 6], q.at, q.yaw - p.yaw, 6))
   }
   return !me.play && !cue(0)
@@ -93,7 +98,7 @@ function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   if (n <= c.k) return
   c.k = n
   const at = n * BITE - c.got
-  if (shutAt(c, at - 8, at + 8)) return
+  if (shutAt(c, at - 8, at + 8) || !firmAt(w, c, at - 4, at + 4)) return
   // It strikes where one sees it: from before him that is where the road goes, right behind him; from behind him it strikes at him, now to his right and now to his left, and misses.
   const [far, side] = !c.folder ? [at + 1, n % 2 ? 3.6 : -3.6] : n % 2 ? STABS[0] : STABS[1]
   // Never past the folder: it does not know yet what that is for.
@@ -124,7 +129,8 @@ const DOOR = { half: 4.4, deep: 2.2 }, AGAINS = 2
 const folder: Act = ({ me, c, s, w, free, cue }) => {
   if (cue(0)) {
     let far = FOLDER
-    while (far < 70 && (busyAt(c, far - 8, far + 14) || shutAt(c, far - 10, far + 10))) far += 4
+    // And behind it he has to have room to look at it.
+    while (far < 110 && (busyAt(c, far - 8, far + 14) || shutAt(c, far - 10, far + 10) || !firmAt(w, c, far - 6, far + 26))) far += 4
     const p = onRing(w, c, far, 0)
     c.folder = { at: p.at, yaw: p.yaw, got: c.got + far, in: 0, shut: 0, open: 0 }
     say(s, 'unfolds', 3, p.at)
@@ -210,7 +216,7 @@ export function hunt(me: Cursor, s: State): boolean {
   // Where there is no room for what comes first it waits.
   if (!on || shutAt(on, -4, 60) || busyAt(on, 0, 45)) return false
   stop(me, s)
-  me.chase = { since: s.tick, s: on.s, way: on.way, got: 0, i: 0, tick: s.tick + 1, from: 0, k: 0, off: 0, caught: 0, fell: 0, sought: 0, fetched: 0, missed: 0, front: 0, turned: 0, round: 0, side: 1, folder: null }
+  me.chase = { since: s.tick, s: on.s, way: on.way, got: 0, i: 0, tick: s.tick + 1, from: 0, k: 0, off: 0, caught: 0, fell: 0, went: s.tick, reached: 0, sought: 0, fetched: 0, missed: 0, front: 0, turned: 0, round: 0, side: 1, folder: null }
   return true
 }
 /** False when it is over. */
@@ -242,13 +248,16 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
     c.round = clamp(c.round + (along ? 1 : -1) / (60 * SWINGS))
   }
   // He has left the road, or stands and will not. It looks for him; it sets him back on it as one sets a cup back on its shelf, once; and then it has had enough of him.
-  // Behind the folder he may stand and look at it.
-  c.off = c.folder?.in ? 0 : !on || Math.abs(on.side) > GRASS || (free && Math.abs(s.ride.v) < 1) ? c.off + 1 : Math.max(0, Math.min(c.off, MISSES) - 4)
+  // Nor does he get on who only splashes about in the river under the road. Behind the folder he may stand and look at it.
+  if (c.got > c.reached + 3 || c.folder?.in) Object.assign(c, { went: s.tick, reached: c.got })
+  const stuck = s.tick - c.went > STUCK
+  const lost = !c.folder?.in && (stuck || !on || Math.abs(on.side) > GRASS || (free && Math.abs(s.ride.v) < 1))
+  c.off = lost ? c.off + 1 : Math.max(0, Math.min(c.off, MISSES) - 4)
   if (c.off > MISSES && !me.play && !s.fall && !s.held) {
     if (c.sought === c.fetched) {
       c.sought++
       start(me, s, seeks(shown(s, w, 23 + Math.max(0, s.ride.v) * 1.3)))
-    } else if (!c.fetched && setsBack(me, c, s, w)) c.fetched++
+    } else if (!c.fetched && setsBack(me, c, s, w, stuck)) Object.assign(c, { fetched: 1, went: s.tick })
     else if (c.off > ENOUGH) return ends(me, s, w)
   }
   // Until he is there again it does nothing else.
@@ -265,7 +274,7 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   }
   if (s.tick < c.tick) return true
   // Where nothing can be taken away it waits, and watches him.
-  if (s.tick === c.tick && c.i > 2 && c.i < ACTS.length - 1 && (shutAt(c, 2, 62) || (act[0] === 'eaten' && busyAt(c, 0, 62)))) {
+  if (s.tick === c.tick && c.i > 2 && c.i < ACTS.length - 1 && (shutAt(c, 2, 62) || (act[0] === 'eaten' && busyAt(c, 0, 62)) || (act[0] === 'lift' && !firmAt(w, c, 4, 32)))) {
     if (s.tick % 40 < 8) breath(1)({ me, c: { ...c }, s, w, t: 0, free, cue: () => true })
     c.tick = s.tick + 8
     return true
@@ -283,6 +292,8 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
 }
 /** So far off the middle of the road he is not on it any more; after so many ticks it misses him, and after so many it has had enough. */
 const GRASS = 13, MISSES = 100, ENOUGH = 60 * 7
+/** Ticks without his getting any further. */
+const STUCK = 60 * 9
 /** Where he sees it best, about so far ahead: on ground that is about as high as he is. */
 function shown(s: State, w: World, far: number): V3 {
   const { at, yaw } = s.ride
@@ -290,11 +301,11 @@ function shown(s: State, w: World, far: number): V3 {
   return all.find((p) => Math.abs(p[1] - at[1]) < 2.2) ?? all.sort((a, b) => Math.abs(a[1] - at[1]) - Math.abs(b[1] - at[1]))[0]!
 }
 /** Back with him onto the road, his nose the way it goes. False where that makes no sense: he stands on the road already. */
-function setsBack(me: Cursor, c: Chase, s: State, w: World): boolean {
-  if (isOn(s, 8) || s.ride.kind !== 'wheel' || s.rail) return false
+function setsBack(me: Cursor, c: Chase, s: State, w: World, stuck: boolean): boolean {
+  if ((isOn(s, 8) && !stuck) || s.ride.kind !== 'wheel' || s.rail) return false
   // Before the folder, and not on it, nor on somebody, nor where there is no road just now.
   let far = c.folder ? clamp(c.folder.got - c.got - 14, 0, 12) : 12
-  while (far < 60 && (busyAt(c, far - 5, far + 14) || s.cuts?.some((k) => k.gone && flat(k.at, onRing(w, c, far, 0).at) < 9))) far += 4
+  while (far < 60 && (busyAt(c, far - 5, far + 14) || !firmAt(w, c, far - 2, far + 8) || s.cuts?.some((k) => k.gone && flat(k.at, onRing(w, c, far, 0).at) < 9))) far += 4
   const to = onRing(w, c, far, 0)
   start(me, s, fetches(to.at, s.ride.yaw + wrap(to.yaw - s.ride.yaw)))
   return true

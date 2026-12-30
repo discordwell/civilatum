@@ -1,6 +1,8 @@
 import { clamp, dice } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import type { State, World } from '../../types'
+import { HALT } from '../eyes'
+import { justThere } from '../lift'
 import { secs, type Cursor } from './state'
 
 // It takes hold of the scroll bar and pulls: twice a little, to see whether it goes, and then one, two, three, four, five. With each notch the ground runs away under him, and he
@@ -22,7 +24,8 @@ export function stepScroll(me: Cursor, s: State, w: World): void {
   const m = me.scroll
   if (!m) return
   const t = secs(s, m.since)
-  if (t > RUNS) return void (me.scroll = null)
+  // While somebody gets off he stands, and the ground under him too.
+  if (t > RUNS || justThere(w, s, HALT)) return void (me.scroll = null)
   const r = s.ride
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail) return
   const i = PULLS.findIndex(([at]) => s.tick === m.since + Math.round(at * 60)), n = i - LITTLE

@@ -6,7 +6,7 @@ import type { Eye, State, V3 } from '../../types'
 import { aloft } from './aloft'
 import { ease } from './arrow'
 import { FOLDS } from './chase'
-import { CURSOR, cursorOf, secs, type Chase } from './state'
+import { CURSOR, cursorOf, flat, secs, type Chase } from './state'
 import { between, PASSES, SWINGS } from './view'
 
 // The eye when the arrow has done something to him that his own cannot follow.
@@ -24,6 +24,8 @@ export function cursorEye(s: State, own: Eye): Eye | null {
   if (!c || s.held) return null
   const f = c.folder
   if (mine || !f) return mine
+  // Whoever has fallen, or is somewhere else by now, is seen as ever.
+  if (s.fall || flat(s.ride.at, f.at) > 34 || Math.abs(s.ride.at[1] - f.at[1]) > 3) return null
   if (!f.in) return own
   // One sees him shoot out of it, from before him: over there at once, for between here and there is the folder. And at the end it goes round him, back to where one rides.
   return round(s, own, through(s, own, c), f.shut ? (FOLDS.done - secs(s, f.shut)) / SWINGS : 1, c.side)
@@ -39,7 +41,7 @@ function round(s: State, own: Eye, to: Eye, part: number, side: 1 | -1): Eye {
   const short = wrap(b - a), way = Math.abs(short) < 1.2 || Math.sign(short) === -side ? short : short - Math.sign(short) * 2 * Math.PI
   const turn = a + way * u, wide = r + (q - r) * u, mid = between(u), far = wide + (Math.min(wide, PASSES) - wide) * mid
   // Close to him it sees more to all sides.
-  return { ...own, at: [at[0] + Math.cos(turn) * far, y + (z - y) * u, at[2] + Math.sin(turn) * far], aim: mix3(mix3(own.aim, to.aim, u), [at[0], at[1] + 2.6, at[2]], mid * 0.7), up: [0, 1, 0],
+  return { ...own, at: [at[0] + Math.cos(turn) * far, y + (z - y) * u, at[2] + Math.sin(turn) * far], aim: mix3(mix3(own.aim, to.aim, u), [at[0], at[1] + 2.6, at[2]], mid * 0.88), up: [0, 1, 0],
     wide: own.wide + (to.wide - own.wide) * u + 0.2 * mid, on: to.on }
 }
 

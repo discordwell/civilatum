@@ -95,6 +95,9 @@ export interface Chase {
   /** How often he has gone through, and how often he has only fallen. */
   caught: number
   fell: number
+  /** When he last got on, and how far he was then. */
+  went: number
+  reached: number
   /** How often it has looked for him, and set him back on the road. */
   sought: number
   fetched: number
