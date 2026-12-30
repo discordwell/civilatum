@@ -1,5 +1,5 @@
 // The light and the air: which there is where the eye stands, and the block of numbers every shader reads.
-import { hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
+import { clamp, hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, State, Style, Weather, World } from '../types'
 import { waterAt } from '../ride/water'
 import { CUTS } from './cuts'
@@ -63,7 +63,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Sky {
   for (const { light: own, timeless, x, z, rx, rz } of w.map.places) {
     if (!own) continue
     const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
-    const u = smooth(1 - far / BLEND) * (hour && !timeless ? hour.own : 1)
+    const u = smooth(1 - far / BLEND) * (!hour ? 1 : timeless ? 1 - (hour.over ?? 0) : hour.own)
     if (!u) continue
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.
@@ -168,6 +168,8 @@ const BEAMS = 18
 const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
+/** So far the colours run that come back from one point (Look.tide): past every edge of the map. */
+const TIDE = 560
 
 export interface Seen {
   /** Metres a texel of each shadow covers. */
@@ -238,6 +240,7 @@ export function air(gl: GL): Air {
       }
       w.map.places.slice(0, MOST_PLACES).forEach((p, i) => {
         const done = look.style === 'grey' ? 0 : look.finish?.[p.id] ?? 1
+        if (look.tide) return put(HEAD + i, [look.tide.x, look.tide.z, TIDE], clamp((look.tide.r + 9) / (TIDE + 18), 0.001, 1))
         put(HEAD + i, [p.x, p.z, p.rx ? Math.hypot(p.rx, p.rz) : w.map.half * 1.2], done)
       })
       gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buffer)
