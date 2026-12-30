@@ -102,6 +102,9 @@ export function stepStory(me: Story, s: State, w: World): void {
     if (show.how === 'first' && t === Math.round(4.1 * 60) && !s.act && !s.fall && !s.held && s.ride.kind === 'wheel' && !s.ride.air) s.act = { kind: 'where', tick: s.tick }
     if (s.act?.kind === 'where' && s.tick - s.act.tick > 130) s.act = null
     if (t % 15 === 0) show.far += (clear(s, w) - show.far) * 0.5
+    // As long as it is up there it does nothing down here (isle/cursor/mind.ts).
+    const c = s.cast.cursor as { next?: number } | undefined
+    if (c?.next !== undefined) c.next = Math.max(c.next, s.tick + 1200)
     if (t < script.long * 60) return
     me.how = show.how
     me.show = null

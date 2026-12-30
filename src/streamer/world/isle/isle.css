@@ -79,6 +79,8 @@
 @container trash (max-height: 330px) {
   .trash-win { left: calc(2cqw + var(--i) * 1.5cqw); top: calc(3cqh + var(--i) * 1.6cqh); height: 93cqh; border-width: 2px; border-radius: 8px }
   .trash-win header { padding: 0.15em 0.25em 0.15em 0.7em; border-bottom-width: 2px; font-size: 1em }
+  .trash-win header:has(span) b { display: none }
+  .trash-win header span { margin: 0 0.3em 0 0; font-size: 0.84em; opacity: 1 }
   .trash-win header button { width: 1.6em; height: 1.6em; padding: 0.3em; border-width: 1.5px }
   .trash-win footer { gap: 0.3em; padding: 0.3em; border-top-width: 2px }
   .trash-win footer button { padding: 0.2em 0.32em; border-width: 1.5px; border-radius: 5px; font-size: 0.8em }
