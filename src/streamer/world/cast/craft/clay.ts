@@ -96,7 +96,7 @@ function away(m: Made, px: number, py: number, pz: number): number {
 /** Lumps as one shape: how far a point is from its skin. */
 export class Shape {
   readonly lumps: readonly Made[]
-  constructor(lumps: readonly Lump[], soft: number, boneOf: (name?: string) => number, private readonly rough?: (p: V3) => number) {
+  constructor(lumps: readonly Lump[], soft: number, boneOf: (name?: string) => number, private readonly rough?: (p: V3) => number, private readonly carve?: (p: V3) => number) {
     this.lumps = lumps.map((l) => made(l, soft, boneOf(l.bone)))
   }
   at(x: number, y: number, z: number): number {
@@ -107,6 +107,7 @@ export class Shape {
       const k = m.soft, h = k - Math.abs(m.cut ? d + e : d - e), by = h > 0 ? (h * h * 0.25) / k : 0
       d = m.cut ? Math.max(d, -e) + by : Math.min(d, e) - by
     }
+    if (this.carve) d = Math.max(d, this.carve([x, y, z]))
     return this.rough ? d + this.rough([x, y, z]) : d
   }
   /** Which way out of it is there, asked at four corners round that point. */
@@ -228,13 +229,13 @@ export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => num
 }
 
 /** Turned on a lathe: `rows` of a height along the axis and a radius, from one end to the other. */
-export function turn(into: Heap, at: V3, axis: V3, rows: readonly (readonly [high: number, r: number])[], sides: number, bone: number, coat: Coat): void {
+export function turn(into: Heap, at: V3, axis: V3, rows: readonly (readonly [high: number, r: number])[], sides: number, bone: number, coat: Coat, [start, end]: readonly [number, number] = [0, Math.PI * 2]): void {
   const first = into.next, y = unit(axis), x = unit(cross(Math.abs(y[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], y)), z = cross(x, y)
   rows.forEach(([h, r], i) => {
     const [a, b] = [rows[Math.max(0, i - 1)]!, rows[Math.min(rows.length - 1, i + 1)]!]
     const [dh, dr] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(dh, dr) || 1
     for (let j = 0; j <= sides; j++) {
-      const t = (j / sides) * Math.PI * 2, out = add(mul(x, Math.cos(t)), z, Math.sin(t))
+      const t = start + (j / sides) * (end - start), out = add(mul(x, Math.cos(t)), z, Math.sin(t))
       const q = add(add(at, y, h), out, r)
       into.corner(q, unit(add(mul(out, dh / l), y, -dr / l)), [bone], [1], coat, [Math.cos(t) * r, h, Math.sin(t) * r], coat.marks(q))
     }
@@ -261,16 +262,16 @@ export function slab(into: Heap, { at, out, up = [0, 1, 0], outline, thick, bulg
  * An arm or a leg, as soft as a stocking: it runs through three frames as a bow, begins at the first and ends at the last (figure.ts `bow`). Its corners know only how far out
  * they lie; how far along comes from the weights.
  */
-export function limb(into: Heap, bones: readonly [number, number, number], long: number, r: (t: number) => number, steps: number, sides: number, coat: Coat): void {
+export function limb(into: Heap, bones: readonly [number, number, number], long: number, r: (t: number) => number, steps: number, sides: number, coat: Coat, open = false): void {
   const first = into.next
   // Its beginning is a round end: wherever it comes out of him there is no edge.
-  const round = [0, 0.015, 0.05], along = [...round, ...Array.from({ length: steps }, (_, i) => 0.1 + (0.9 * i) / (steps - 1))]
+  const round = open ? [0, 0.05] : [0, 0.015, 0.05], along = [...round, ...Array.from({ length: steps }, (_, i) => 0.1 + (0.9 * i) / (steps - 1))]
   for (const t of along) {
-    const cap = Math.sqrt(Math.min(1, t / 0.1) * (2 - Math.min(1, t / 0.1))), k = r(t) * cap
-    const slope = t < 0.08 ? 2.5 * (1 - cap) + 0.4 : (r(Math.min(1, t + 0.02)) - r(Math.max(0, t - 0.02))) / (0.04 * long)
+    const cap = open ? 1 : Math.sqrt(Math.min(1, t / 0.1) * (2 - Math.min(1, t / 0.1))), k = r(t) * cap
+    const slope = t < 0.08 && !open ? 2.5 * (1 - cap) + 0.4 : (r(Math.min(1, t + 0.02)) - r(Math.max(0, t - 0.02))) / (0.04 * long)
     for (let j = 0; j <= sides; j++) {
       const a = (j / sides) * Math.PI * 2, [c, s] = [Math.cos(a), Math.sin(a)]
-      into.corner([c * k, 0, s * k], unit([c, t < 0.08 ? -slope * 1.5 : -slope, s]), bones, [(1 - t) ** 2, 2 * t * (1 - t)], coat, [c * k, t * long, s * k], coat.marks([c * k, t * long, s * k]), LIMP)
+      into.corner([c * k, 0, s * k], unit([c, t < 0.08 && !open ? -slope * 1.5 : -slope, s]), bones, [(1 - t) ** 2, 2 * t * (1 - t)], coat, [c * k, t * long, s * k], coat.marks([c * k, t * long, s * k]), LIMP)
     }
   }
   into.net(first, sides, along.length - 1)
@@ -286,6 +287,27 @@ export function bead(into: Heap, at: V3, r: V3, out: V3, sides: number, bone: nu
     into.corner(add(at, put(r)), unit(put([1 / r[0], 1 / r[1], 1 / r[2]])), [bone], [1], coat, w, coat.marks(at))
   }
   into.net(first, sides, rows, false)
+}
+
+/** Bends what has been made: each corner goes where `to` says, and looks the way the skin looks there. Its pattern stays on it. */
+export function warp(d: Float32Array, from: number, till: number, to: (p: V3) => V3): void {
+  const e = 0.004
+  for (let i = from; i < till; i += NUMBERS) {
+    const p: V3 = [d[i]!, d[i + 1]!, d[i + 2]!], n: V3 = [d[i + 3]!, d[i + 4]!, d[i + 5]!]
+    const x = unit(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n)), y = cross(n, x), q = to(p)
+    const m = cross(sub(to(add(p, x, e)), to(add(p, x, -e))), sub(to(add(p, y, e)), to(add(p, y, -e))))
+    d.set(len(m) > 1e-12 ? [...q, ...unit(m)] : q, i)
+  }
+}
+/** What lies on the first bone alone is held by the second one more and more from one height to another. */
+export function bend(d: Float32Array, low: number, high: number): void {
+  for (let i = 0; i < d.length; i += NUMBERS) {
+    if (d[i + AT.bones] !== 0 || d[i + AT.weights] !== 1) continue
+    const u = Math.max(0, Math.min(1, (d[i + 1]! - low) / (high - low))), w = u * u * (3 - 2 * u)
+    d[i + AT.bones + 1] = 1
+    d[i + AT.weights] = 1 - w
+    d[i + AT.weights + 1] = w
+  }
 }
 
 /** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made. */
