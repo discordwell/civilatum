@@ -435,6 +435,11 @@ Big Cheese opens on its title, in letters as tall as a house, until you press an
 lies there. That is each build's first playtest. Every later one begins in the sky, over a place that has its colour and that you have not been
 to: six seconds of falling, and the keys steer. If it got the colour since you last played, it is still grey, and the bucket comes as you land.
 1.0's rounds have their sticker there. When you have seen them all, or left with Esc before the goal, you begin at the title or where you were.
+**The first minutes** of somebody new in 1.0 are a little play, on this plate and on Big Cheese's own page: he goes through his title, a letter comes down beside him and shoves him over to just past the edge (time slows, he looks at you, and whatever you
+press or do not press, he comes back and is thrown on), then he has his first hat, then the window comes, a rubber duck overtakes him and is bitten, Grandma sails down under her parasol, and the arrow does something. One thing at a time; whoever goes somewhere else has the same a
+little later, there. And whenever nothing has answered him for five seconds something comes to him: a ball of paper with a note in it, a duckling, a toy car that wants to race, a coin, a kite made of a newspaper. Who rolls into the sea without steering is set back on the road by the
+scruff, by the arrow. After five minutes they come more rarely (`world/isle/first/`).
+
 Nobody has to do anything on the island:
 
 - **Hats**, thirty of them, four in each place, and one that only the arrow has. They stay on your head for the run, and at the end each one is weight: the button on
@@ -468,6 +473,9 @@ Nobody has to do anything on the island:
   Coming down it rolls the mouse flat and takes him along once round; where the road is gone, or narrow, it leaves him where he was (`way/bed.ts`).
   A tag over the way says how far it is to the start of it, and then to the goal, in 1.0 with the climb (`games/bigCheese/Goal.tsx`). The next playtest goes on where the act you had got to begins,
   after midnight too.
+- **Small things** lie about beside the roads and on the plate, at the size they have for a mouse, and each does something when he runs into it, and something else the third time: a die shows a number and as many crumbs jump, a can has an echo in it and then three bees, a match
+  burns, a key says its letter, a clip is a note, a pencil rolls under him like a log, a rubber band shoots him on. The key Z sets up again what lies about. A mug rings, spectacles burn a hole into a note, headphones are still playing, and there is one computer mouse, on its back:
+  he stops, looks at it and looks at you. Nothing is counted (`world/isle/bits/`).
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
@@ -476,7 +484,7 @@ Nobody has to do anything on the island:
   turns round and looks at you. Every hat and everybody you bring home comes on that list, and the window comes back, at most every two and a half minutes, with an arrow that has less patience each time.
 - **The hour goes with what you have done** (1.0, until the button is pressed for the first time): early sun at the start, noon at the first place, afternoon at the second, a red evening while the
   arrow hunts you, then night, with lamps in the windows and everybody asleep beside a lantern; up the Heap you climb into the next morning. The stunt lot and the storm keep their own light.
-- **The arrow.** From his second hat on a white arrow as big as a house comes by where he is, every two or three minutes, does one thing, looks at him and goes; never in his first minute, on the plate, on the mountain, at a machine or while somebody gets off, and never the same twice in a
+- **The arrow.** From his second hat on a white arrow as big as a house comes by where he is, every two or three minutes, does one thing, looks at him and goes; never in his first minute (but for its place in the play above), on the plate, on the mountain, at a machine or while somebody gets off, and never the same twice in a
   row. It clicks (a wave runs through the ground: jump it, or be carried), selects a piece of the road and deletes it down to the checks of nothing (whoever is on it falls through and out of the sky), drags one with him on it to where he was going, lets a tree, a piano or an ox fall in his way,
   opens a menu that falls down as six steps, each of which does what it says, or pulls the page away under him. Squeak at it and it starts; give it three things to think of and it is an hourglass that can be pushed over. All of it is back within half a minute.
   With five hats on the ring road it is after him: seventy to a hundred seconds, half way round, the road goes behind him, and a folder saves him. Prize: a white glove. After that it bows. The scroll bar of the world stands in the sea and shows how high he is; whoever squeaks at its foot, or has

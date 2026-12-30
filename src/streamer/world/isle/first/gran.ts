@@ -58,7 +58,11 @@ export const sails: NonNullable<Lift['step']> = (me: LiftMe, s: State, w: World)
     // He has gone past her, or somewhere else.
     if (flat(me.at, s.ride.at) < 34 || !isFree(s)) return
     if (sail.n >= TRIES) return had(s, 'waves')
-  } else me.at = AWAY
+  } else if (me.at[0] !== AWAY[0]) {
+    // Until now she has stood at her stop. Nobody sees her go.
+    if (flat(me.at, s.ride.at) < 45) return
+    me.at = AWAY
+  }
   if (!turnOf(s, 'waves') || !isFree(s) || s.ride.air) return
   const to = lands(s, w)
   if (!to) return

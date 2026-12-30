@@ -4,6 +4,8 @@ import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input, State, World } from '../../types'
+import { mend } from '../../saved'
+import { storyOf } from '../story'
 import { firstOf } from './index'
 
 let w: World
@@ -30,4 +32,24 @@ it('the letter that shoves him never throws him, whatever he presses', () => {
     expect(firstOf(s)?.had.near, `${name}, from tick ${from}`).toBeGreaterThan(0)
     expect(s.ride.v).toBeGreaterThan(9)
   }
+})
+
+// The page goes on where one left it, and what is new in a run comes out of one that has just begun (saved.ts): then the play was on and had never started, and everybody who waits for his
+// turn in it, the window, Grandma, the arrow, would have waited for ever (found before it was live, 2026-12-30).
+it('a run from before there was a play has its window, its Grandma and its duck', () => {
+  const at = { at: [-6, 6, 168] as const, yaw: Math.PI / 2 }, fresh = create(w, { seed: 1, ride: 'wheel' })
+  fresh.game = bigCheese.begin(fresh, w, 0)
+  const s = create(w, { seed: 3, ride: 'wheel', at: { at: [...at.at], yaw: at.yaw } })
+  s.game = bigCheese.begin(s, w, 0)
+  Reflect.deleteProperty(s.cast, 'first')
+  mend(w, s, fresh)
+  const r = s.game as Rules
+  s.tick += 3000
+  for (let i = 0; i < 1500 && !storyOf(s)?.show; i++) {
+    step(w, s, bigCheese.input!(r, s, w, {}))
+    bigCheese.step(r, s, w, {})
+  }
+  expect(storyOf(s)?.show?.text).toBe('"mouse" is still in use.')
+  expect((s.cast.grandma as { at: number[] }).at[0]).toBeCloseTo(2.6)
+  expect(s.gifts?.away['gift-duck-0-181']).toBeUndefined()
 })

@@ -50,14 +50,14 @@ export const first: Actor<Me> = {
 
 /** Big Cheese 1.0 begins. `anew`: with somebody who has not seen any of it. */
 export function begin(s: State, anew: boolean): void {
-  const me = (s.cast[FIRST] = { ...begins(), on: anew })
-  if (anew) hides(s)
-  else me.woke = 1
+  s.cast[FIRST] = { ...begins(), on: anew, woke: anew ? 0 : 1 }
 }
 /** His first key. */
 export function wakes(s: State): void {
   const me = firstOf(s)
-  if (me && !me.woke) me.woke = me.quiet = Math.max(1, s.tick)
+  if (!me || me.woke) return
+  me.woke = me.quiet = Math.max(1, s.tick)
+  hides(s)
 }
 export const keys = (s: State, i: Input): Input => nearKeys(s, i)
 

@@ -98,6 +98,18 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **A window of your own:** `window(sink, frame, { title, text, buttons, wide, high })`, `isle/story/window.ts`: the frame's middle is its middle, z to whoever reads. `pressed: 'OK'` pushes a button in, `partsOf(look)` says where they are, `bodiesOf(frame, look)` makes it solid.
   `STUFF.screen` is painted as it is, day and night, and hardly pales; `STUFF.pane` is the same as glass; `STUFF.window` is a window of a house that is lit at night.
 - **The hour of the day** (`isle/story/hour.ts`): one number, 0 to 1, in `Rules.day`; `Look.hour` brings it to the painter. A place's `light` tints it, one that is `timeless` keeps its own. How dark it is, `s.night`, is settled in one place, `darkOf`, for the hour, the lamp (`s.gifts.dark`) and the switch on the cloud (its own `dark`): nobody else on the island writes it. At night it is 1: whoever waits for a lift sleeps (`LiftPose.asleep`) beside a lantern, unless he is `awake`.
+## The first minutes (`isle/first/`, `isle/bits/`)
+
+- **A play with a fixed order** for somebody new: `BEATS` in `state.ts`. Whoever has a part in it asks `turnOf(s, 'window')` before he comes, and `waitsFor(s, 'window')` whether it is still to come; without a play it is everybody's turn. What he has found by himself counts (`had`).
+  Something new for the first minute gets a place in that list and not a clock of its own. `world.state().cast.first.had` says what he has had, and when.
+- **Whoever comes to him** when nothing has answered him for a while is one file in `first/comers/`: `can` (is there room here?), `begin`, `step` (false: it is over), `draw`. `feet.ts` and `comers/move.ts` have what one needs to come up beside him. On the page: `world.comes('kite')`, now.
+- **What counts as an answer** is `answers.ts`: any moment that is not the ride's own, near enough for its weight. A thing of yours that does something for him says so with `say(...)`, or he is taken for lonely.
+- **How lonely is it?** `isle/quiet.check.ts [minutes] [beginners] [map.svg]`: beginners wander about from the plate and from the page; what each had after how many seconds, how long nothing answered, and where (red). Five minutes with ten beginners take a minute.
+- **A small answer:** `bit(site, 'die', x, z)`, or a `heap` of a few with a story; what each does is one entry in `BITS` (`bits/kinds.ts`), `n` says how often it has been hit: the third time it does something else. They are loose things, so they fly and lie about by themselves. The plate's are in
+  `places/plate/desk.ts`, everybody else's in `bits/where.ts`.
+- **Painted onto the plate:** the studs belong to the floor's material. A shape in `STUFF.studs` a hair above it lies on the studs and between them: `patch`, `pen` and `tape` in `places/plate/floor.ts`. Whatever lies flat on the ground says `flat: true` to `site.draw`: then it is not drawn for a shadow.
+- **The link's first minute on the test page:** `?game=streamer&only=world&play=cheese`.
+
 ## What he carries (`isle/pocket/`, `hats/works/`)
 
 - **In the gap of the cheese** sticks one of six: spring, firework, balloon, pen, duck, brick; one file each (`Kind`, `kind.ts`: its rule and its shape, in the frame of the gap: the axle in the origin, y out of it). `gift(site, 'spring', x, z)`

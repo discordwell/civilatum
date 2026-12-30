@@ -40,11 +40,13 @@ const AFTER: Record<Beat, number> = { title: 0, near: 0, hat: 2.5, window: 8, gi
 const EARLIEST: Partial<Record<Beat, number>> = { window: 24 }
 const GIVES_UP = 14
 
+/** It is on from the first key: the autopilot is nobody new, and neither is a run that was saved before there was a play, which has one that never begins (saved.ts). */
+const goesOn = (me?: First): me is First => !!me?.on && !!me.woke
 /** Is it its turn? With no play on it is everybody's. */
 export function turnOf(s: State, beat: Beat): boolean {
   const me = firstOf(s)
-  if (!me?.on) return true
-  if (me.had[beat] !== undefined || !me.woke) return false
+  if (!goesOn(me)) return true
+  if (me.had[beat] !== undefined) return false
   let last = me.woke
   for (const b of BEATS) {
     if (b === beat) break
@@ -61,7 +63,7 @@ export function turnOf(s: State, beat: Beat): boolean {
 /** The play is on, and this has not been yet. */
 export const waitsFor = (s: State, beat: Beat): boolean => {
   const me = firstOf(s)
-  return !!me?.on && me.had[beat] === undefined
+  return goesOn(me) && me.had[beat] === undefined
 }
 export function had(s: State, beat: Beat): void {
   const me = firstOf(s)
