@@ -16,6 +16,7 @@ export const acts = {
   'Looks & signs': [
     'look',    // Looks straight at the player. With act.what 'hi' he waves as well, and neither paw is before his face.
     'lookUp',  // Follows the car that never came down.
+    'under',   // At what he stands on: down before his feet, and a little to both sides. isle/finale
     'point',   // Points at act.at in world space.
     'sign',    // Raises a board with act.what on it in marker pen. Without it both paws go up under a sign the game draws itself.
     'breath',  // Full cheeks. Redder every second.
@@ -143,6 +144,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       return { ...look, ...chest, ears: 0.6, mouth: 0.45, cock: 0.1 * wags, hands: left ? [[up[0], up[1], -up[2]], out] : [[out[0], out[1], -out[2]], up] }
     }
     case 'lookUp': return { roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 1, mouth: 0.26, ears: 1 }
+    case 'under': return { roll: -0.2, yaw: eye * 0.3, hips: eye * 0.3, turn: eye * 0.12 + 0.3 * Math.sin(2.6 * t), nod: -0.86, cock: 0, dizzy: 0, wide: 0.7, mouth: 0, ears: 0.6, lift: 0.3 }
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])
       const [x, y, z] = relative(foot, target)

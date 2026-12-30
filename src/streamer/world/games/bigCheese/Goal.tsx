@@ -2,13 +2,14 @@ import { useRef, type FC } from 'react'
 import { cross, dot, mix3, sub } from '../../../deadwatch/ending/mesh'
 import { wishAt } from '../../isle/lift'
 import { headAt } from '../../places/heap/beetle'
-import { climbOf, CLIMBS } from '../../places/heap/gate'
+import { climbOf, CLIMBS, TOP as BUTTON } from '../../places/heap/gate'
 import { RING, TERRACE } from '../../places/heap/shape'
 import { refereeOf } from '../../places/heap/way/acts'
 import { faceOf } from '../../places/heap/way/cloud'
 import { beside, locate, type Here } from '../../places/heap/way/route'
 import { clamp } from '../../ride/tuning'
 import type { Shot, State, V3, World } from '../../types'
+import { calledBack, inFinale } from '../../isle/finale'
 import { storyOf } from '../../isle/story'
 import type { Rules } from './rules'
 
@@ -50,15 +51,17 @@ function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: S
  * asked what the goal is (2026-12-29). */
 export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
   const was = useRef({ on: false, side: 0 }).current
-  if (s.auto || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out) || storyOf(s)?.show) return null
+  if (s.auto || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (inFinale(s) && !calledBack(s)) || (r.open && !r.open.out) || storyOf(s)?.show) return null
   // Straight at it leads round the wrong side of the mountain: first to where the way up begins, and then a bend ahead of him along that.
   const p = s.ride.at
   const falls = s.fall || refereeOf(s)?.off
   const near = locate(p, falls ? (was.on ? NEAR.falls : 0) : was.on ? NEAR.off : NEAR.on), on = near && near.d > FOOT - 8 ? near : null
   was.on = !!on
   const first = p[1] > TERRACE.y - 1.5 && Math.hypot(p[0], p[2]) < TERRACE.r + 2 ? RAMP : FOOT
-  const to = on ? ahead(on) : beside(first, 0, 4.5)
-  const left = on ? WAY - on.d : Math.hypot(...sub(to, p)) + WAY - first
+  // On the arrow, and the button is what he is on his way to: straight at it, as soon as he has lost it (isle/finale).
+  const back = calledBack(s)
+  const to = back ? BUTTON : on ? ahead(on) : beside(first, 0, 4.5)
+  const left = back ? Math.hypot(...sub(to, p)) : on ? WAY - on.d : Math.hypot(...sub(to, p)) + WAY - first
   if (left < THERE) return null
   const at = shot.see(to)
   // The ring is so near that its top is out of the picture: there is nothing left to point at, and what is written on it is to be read.
@@ -73,7 +76,7 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   const x = at ? clamp([faceOf(s), headAt(s, w), wishAt(w, s, shot)].reduce((x, face) => clear(x, y, face, shot), clamp(at.x, low, high)), low, high) : was.side < 0 ? low : high
   const points = !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
   // In 1.0 the climb is still to come behind it.
-  const far = left + (r.beta ? 0 : CLIMBS)
+  const far = left + (r.beta || back ? 0 : CLIMBS)
   return <div className="isle-goal" data-points={points} style={{ left: x, top: y }}>
     <svg viewBox="0 0 20 20" aria-hidden>
       {r.beta

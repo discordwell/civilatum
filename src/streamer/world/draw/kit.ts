@@ -16,6 +16,7 @@ import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
+import { puffs } from './puffs'
 import { skin } from './skin'
 import { FIT } from './fit'
 import { FELT } from './felt'
@@ -165,7 +166,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl),
+    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -177,6 +178,7 @@ export function kit(gl: GL) {
     ...parts, flat, holed,
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
+      parts.puffs.ready()
       yield* parts.skin.load()
       while (!tiles) {
         const next = drawing.next()

@@ -1,9 +1,10 @@
-import { rng } from '../../../ui/audio/synth'
+import { mtof, rng } from '../../../ui/audio/synth'
 import { creature, CREATURES, type Creature } from './cast'
-import { add, drive, ends, env, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, drive, ends, env, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 import { knock, THING_IDS, type Thing } from './knocks'
 import { kept } from './shelf'
+import * as van from './instruments'
 import { MOOD_IDS, squeak, word, WORD_IDS, type Mood, type Word } from './words'
 
 // What happens once and belongs to one place, and the list of everything that has a name. Whoever wants something to be heard
@@ -36,7 +37,9 @@ const SPECIALS = {
   /** The sun of 1985 moves one step. */
   tock: (d) => ring(push(0.7, d), [[610, 0.05, 0.8], [1240, 0.03, 0.4], [205, 0.06, 0.5]], 0.1),
   /** A new hat lands on the others. */
-  plop: () => sweep(0.13, (t) => 330 + 520 * Math.min(1, t / 0.05), (t) => Math.min(1, t * 500) * Math.exp(-t * 34), [1, 0.2]),
+  plop: () => sweep(0.13, (t) => 300 + 420 * Math.min(1, t / 0.05), (t) => Math.min(1, t * 400) * Math.exp(-t * 36), [1, 0.12]),
+  /** It is his: a bar of wood that is struck, each hat one higher. */
+  hatOn: (d) => add(add(wave(1), van.marimba(mtof(67), d), 0, 1), ring(push(5, d, 0.4), [[150, 0.05, 0.6], [310, 0.03, 0.4]], 0.08), 0, 0.5),
   /** They are in the tip of the giant cone: a balloon that is rubbed for 0.9 s... */
   balloon: (d) => sweep(0.95, (t) => (520 + 900 * (t / 0.95) ** 1.6) * (1 + 0.05 * Math.sin(TAU * 27 * t) + 0.03 * d()), (t) => Math.min(1, t * 40) * (0.55 + 0.45 * Math.sin(TAU * 23 * t) ** 2) * (t > 0.92 ? 0 : 1), [1, 0.7, 0.5, 0.35, 0.2]),
   /** ...and out: a deep cork, and wind. */
@@ -45,8 +48,9 @@ const SPECIALS = {
   paddle: (d) => ring(push(0.9, d), [[520, 0.06, 0.7], [1130, 0.04, 0.5], [2100, 0.025, 0.3], [240, 0.05, 0.4]], 0.1),
   /** The canvas: longer and lower the harder it is hit. */
   boing: (_, k) => {
-    const f = 118 - 46 * k
-    return sweep(0.7 + 0.8 * k, (t) => f * (1 + 1.9 * Math.min(1, t / (0.18 + 0.2 * k))) * (1 + 0.13 * Math.sin(TAU * (13 - 4 * k) * t) * Math.exp(-t * 1.8)), (t) => Math.min(1, t * 300) * Math.exp(-t * (4.6 - 2 * k)), [1, 0.5, 0.3, 0.16, 0.08])
+    // It ends on a C or a G, as the band does.
+    const f = [130.8, 98, 65.4, 65.4][Math.round(3 * k)]! / 1.45
+    return sweep(0.7 + 0.8 * k, (t) => f * (1 + 0.45 * Math.min(1, t / (0.18 + 0.2 * k)) + 0.9 * hump(Math.min(1, t / (0.36 + 0.4 * k)))) * (1 + 0.13 * Math.sin(TAU * (13 - 4 * k) * t) * Math.exp(-t * 1.8)), (t) => Math.min(1, t * 300) * Math.exp(-t * (4.6 - 2 * k)), [1, 0.5, 0.3, 0.16, 0.08])
   },
   /** He is shot. */
   bang: (d) => drive(add(add(wave(1.3), sweep(0.7, (t) => 38 + 150 * Math.exp(-t * 22), (t) => Math.min(1, t * 900) * Math.exp(-t * 6)), 0, 2), air(d, 1.2, (t) => 260 + 3200 * Math.exp(-t * 11), 0.5, (t) => Math.min(1, t * 900) * Math.exp(-t * 5)), 0, 2.2), 1.5),
@@ -62,7 +66,7 @@ const SPECIALS = {
   },
   hiss: (d) => air(d, 0.9, () => 5200, 0.8, (t) => Math.min(1, t * 60) * Math.exp(-t * 4.4)),
   /** Something is off its hook and through the air. */
-  whoosh: (d) => air(d, 0.55, (t) => 380 + 1500 * hump(t / 0.55), 1.3, (t) => hump(t / 0.55) ** 1.6),
+  whoosh: (d) => pass(air(d, 0.6, (t) => 260 + 760 * hump(t / 0.6), 0.9, (t) => hump(t / 0.6) ** 1.8), 'low', 2600),
   flap: (d) => { const out = wave(0.5); for (let i = 0; i < 5; i++) add(out, air(d, 0.07, () => 640, 0.9, (t) => hump(t / 0.07)), i * 0.085, 0.8 ** i); return out },
   flush: (d) => {
     const out = shape(add(pass(hiss(3.6, d), 'band', (t) => 900 * (1 - 0.13 * t), 0.6), pass(hiss(3.6, d), 'band', 2600, 0.6), 0, 0.5), (t) => Math.min(1, t * 4) * (t < 2.2 ? 1 : Math.exp((2.2 - t) * 2.6)))
@@ -76,15 +80,40 @@ const SPECIALS = {
   coin: (d) => { const out = wave(0.9); let [at, gap] = [0, 0.1]; for (let i = 0; i < 16; i++) { add(out, ring(push(0.5, d), [[2790, 0.12, 0.5], [4630, 0.09, 0.35], [7300, 0.05, 0.2]], 0.14), at, 0.95 ** i); at += gap; gap *= 0.84 } return out },
   /** Frozen water a mile wide: what is high gets there first. */
   crack: (d) => sweep(0.7, (t) => 240 + (5200 + 900 * d() * 0) * Math.exp(-t * 26) + 700 * Math.exp(-t * 6), (t) => Math.min(1, t * 1200) * Math.exp(-t * 7), [1, 0.12]),
-  save: () => { const out = wave(0.8); for (const [i, f] of [1568, 2093, 2637].entries()) add(out, sweep(0.6, () => f, (t) => Math.min(1, t * 900) * Math.exp(-t * 7), [1, 0.12, 0, 0.12]), i * 0.055, 0.8 + 0.1 * i); return out },
+  save: (d) => {
+    // A small bell for him alone; the band says the rest.
+    const out = wave(1.2)
+    for (const [i, m] of [79, 84, 88].entries()) add(add(out, van.marimba(mtof(m), d), i * 0.062, 0.5), van.glock(mtof(m), d), i * 0.062, 0.35 + 0.1 * i)
+    return out
+  },
   /** Off the thunk: the spring in it, and the tune's own chord on top. */
-  leap: () => { const out = sweep(0.42, (t) => 165 * 2 ** (2 * Math.min(1, t / 0.26)), (t) => Math.min(1, t * 300) * Math.exp(-t * 7), [1, 0.4, 0.2]); const all = add(wave(1), out, 0, 0.8); for (const [i, f] of [784, 1046.5, 1318.5, 1568].entries()) add(all, sweep(0.5, () => f, (t) => Math.min(1, t * 900) * Math.exp(-t * 8), [1, 0, 0, 0.2]), 0.04 + i * 0.045, 0.45); return all },
-  hop: () => sweep(0.2, (t) => 215 * 2 ** (1.35 * Math.min(1, t / 0.13)), (t) => Math.min(1, t * 300) * Math.exp(-t * 14), [1, 0.3, 0.1]),
+  leap: (d) => {
+    // Up the bars with one hand, and something soft that lets go.
+    const out = add(wave(1.3), sweep(0.3, (t) => 70 + 90 * Math.min(1, t / 0.2), (t) => Math.min(1, t * 300) * Math.exp(-t * 11), [1, 0.3]), 0, 0.9)
+    for (const [i, m] of [60, 64, 67, 72, 76, 79].entries()) add(add(out, van.marimba(mtof(m), d), i * 0.034, 0.5 + 0.06 * i), van.pizz(mtof(m + 12), d), i * 0.034 + 0.004, 0.22)
+    return add(out, air(d, 0.4, (t) => 500 + 1800 * hump(t / 0.4), 0.9, (t) => hump(t / 0.4) ** 1.5), 0.02, 0.35)
+  },
+  hop: (d) => {
+    // The edge lets go of the ground, the rind gives, and then there is only air.
+    const out = add(wave(0.34), ring(push(1.8, d, 0.2), [[248, 0.045, 0.7], [505, 0.03, 0.45], [1080, 0.014, 0.2]], 0.1), 0, 0.8)
+    add(out, sweep(0.17, (t) => 92 + 120 * Math.min(1, t / 0.11), (t) => Math.min(1, t * 260) * Math.exp(-t * 19), [1, 0.35, 0.12]), 0.004, 0.6)
+    return add(out, air(d, 0.28, (t) => 420 + 1500 * hump(t / 0.28), 0.8, (t) => hump(t / 0.28) ** 1.5), 0.02, 0.4)
+  },
+  /** Down he goes: a cousin of the slide whistle, made of clay, and it wobbles at the end because it is not sure. */
+  droop: (d) => {
+    const f = (t: number) => 860 * 2 ** (-1.75 * Math.min(1, t / 0.62) ** 1.25) * (1 + (t > 0.5 ? 0.075 * Math.sin(TAU * 11 * (t - 0.5)) : 0.012 * Math.sin(TAU * 7 * t)))
+    const w = sweep(0.95, f, (t) => Math.min(1, t * 60) * (t < 0.62 ? 1 : Math.exp(-(t - 0.62) * 7)), [1, 0.16, 0.07, 0.02])
+    return add(w, air(d, 0.95, f, 6, (t) => Math.min(1, t * 60) * Math.exp(-t * 2.2)), 0, 0.5)
+  },
   /** Wood that has to carry somebody: slow, and it thinks about it. */
   creak: (d) => {
-    const src = wave(0.75)
-    for (let at = 0; at < 0.72; ) { add(src, push(0.5 + 0.5 * d(), d, 0.4), at, 0.5 + 0.7 * d()); at += (0.03 - 0.021 * hump(at / 0.72)) * (0.7 + 0.6 * d()) }
-    return shape(ring(src, [[430, 0.02, 0.8], [1020, 0.015, 0.6], [1830, 0.01, 0.4]]), (t) => hump(t / 0.75) ** 0.5)
+    // It sticks and lets go, sooner and sooner, and then it has got used to it: each time a small knock in a big board, a dozen heights at once.
+    const src = wave(1.05)
+    const up = 0.75 + 0.5 * d()
+    let slip = 1
+    for (let at = 0; at < 1; ) { const u = at / 1.02; add(src, push(0.3 + 0.25 * d(), d, 0.8), at, slip * (0.35 + hump(u))); slip = 0.35 + 0.65 * d(); at += (0.0175 - 0.0115 * hump(u ** up)) * (0.72 + 0.56 * d()) }
+    const board = grain(d, 420, 5200, 16, 0.045, 0.4, 0.12)
+    return shape(pass(ring(src, [...board, [980, 0.05, 1.1], [1720, 0.04, 1.2], [2650, 0.03, 0.8]]), 'low', 5600), (t) => hump(t / 1.05) ** 0.6)
   },
   /** One swallow, not so big. */
   gulp: () => sweep(0.24, (t) => 420 - 1500 * t + 5200 * Math.max(0, t - 0.13) ** 1.2, (t) => hump(t / 0.24) ** 0.6, [1, 0.3]),
@@ -110,7 +139,7 @@ const SPECIALS = {
 export type Special = keyof typeof SPECIALS
 export const SPECIAL_IDS = Object.keys(SPECIALS) as Special[]
 const LOUD: Partial<Record<Special, number>> = {
-  tonk: -23, bang: -20, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -22, drip: -36, hop: -33, save: -27, leap: -23, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
+  tonk: -23, bang: -20, beep: -27, tk: -33, tock: -30, plop: -31, balloon: -27, cork: -23, boing: -25, drip: -36, hop: -33, save: -28, leap: -25, droop: -30, hatOn: -28, whoosh: -34, hiss: -32, flap: -34, wedding: -25, bite: -24, flush: -29, crump: -30, tape: -30, bar: -29, creak: -33, gulp: -30, shiphorn: -23, disk: -32, insert: -27,
 }
 function special(id: Special, take: number, power: number): Wave {
   const [n, k] = [id === 'tk' ? 0 : ((take % 3) + 3) % 3, id === 'boing' ? Math.round(Math.min(1, power) * 3) / 3 : 1]
