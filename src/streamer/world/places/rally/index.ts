@@ -8,6 +8,8 @@ import { land, paint } from './land'
 import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
 import { BEAM, buildGate, GATE } from './gate'
+import { lane } from './lane'
+import { buildPit } from './pit'
 import { buildJetty, PLANKS, plankAt } from './jetty'
 import { keeper } from './keeper'
 import { GRID, paintRoad, ZEBRA } from './marks'
@@ -37,7 +39,7 @@ const piece = (id: string, s0: number, s1: number): Road => {
   return { id, wide: 13, paint: blue, steep: 14, points, wides: at.map(wideAt), banks: at.map((s) => (Math.atan(-bankAt(s)) * 180) / Math.PI) }
 }
 /** The road in two pieces: it passes under itself. Between them lie the giant cone and the gap (track.ts). */
-const roads: readonly Road[] = [piece('rally.after', GAP.to + 24, 480), piece('rally.home', 480, TUNNEL.mouth - 7)]
+const track: readonly Road[] = [piece('rally.after', GAP.to + 24, 480), piece('rally.home', 480, TUNNEL.mouth - 7)]
 
 const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
 
@@ -67,7 +69,7 @@ export interface RallyIs {
 const LIGHT: Partial<Weather> = { top: [0.07, 0.36, 0.86], low: [0.78, 0.94, 1], glow: [1.3, 1.08, 0.8], shade: [0.46, 0.6, 0.96], sun: [SUN[0], SUN[1] / 0.46, SUN[2]], haze: [90, 480], clouds: 0.5, wet: 0.5 }
 /** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
 export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): Place => ({
-  id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 118, land, paint, roads,
+  id: 'rally', file: 'cone rally', x: 215, z: 110, rx: 102, rz: 118, land, paint, roads: race ? track : [...track, lane],
   // It is the morning of the race, and has been since. The night's rain is still on the road, and the sun has just come up behind the giant cone and shines through it (giant.ts `SUN`:
   // the painter sets it lower than one says, draw/light.ts).
   ...(!race && { timeless: true }), light: race ? { top: [0.12, 0.42, 0.93], low: [0.7, 0.93, 1] } : LIGHT,
@@ -105,6 +107,8 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     young(site)
     yield
     buildTray(site)
+    yield
+    buildPit(site)
     yield
     buildRidge(site)
     site.lens(throughCone)

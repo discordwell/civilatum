@@ -7,7 +7,7 @@ import { trackAt } from './line'
 
 export const STEP = { high: 0.8, deep: 2, n: 4 } as const
 /** Each from `s0` to `s1` along the road; its front is 11.5 m to the right of the middle. */
-export const STANDS = [{ s0: -27, s1: 5 }, { s0: 30, s1: 46 }] as const
+export const STANDS = [{ s0: -27, s1: 5 }, { s0: 26, s1: 42 }] as const
 const FRONT = 11.5
 
 /** Where each of the crowd stands, and the way the road lies from there. */

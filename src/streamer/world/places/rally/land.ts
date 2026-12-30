@@ -20,6 +20,9 @@ for (let s = 0; s < LAP; s += 4) {
 /** A shoulder west of the giant cone, from which one gets up on it; and the low bank between the pond and the lower road. */
 SPOTS.push([228, 78, 10], [227, 84, 9.8], [223, 74, 9.4], [262, 112, 4.4], [257, 121, 4.8], [256.5, 115, 4.4], [254.5, 111, 4.1])
 
+// Level round the box of the pit (lane.ts).
+SPOTS.push([209, 76, 8.5], [212.5, 77.5, 8.5], [216, 79, 8.6], [205.5, 84.5, 8.2], [212.5, 68, 8.5])
+
 /** All of them in one row: each point of the land asks every one. */
 const FLAT = Float64Array.from(SPOTS.flat())
 
