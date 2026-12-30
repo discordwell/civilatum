@@ -60,7 +60,10 @@ export const PAW = 'paw'
 
 /** The tick at which a sound comes by there. */
 export const comes = (v: Wave, p: V3): number => v.tick + (len(sub(p, v.at)) / RUNS) * 60
+/** The middle of it, and so far round that there is something of it. */
+const ROUND: Readonly<Record<PoseId, readonly [high: number, size: number]>> = { asleep: [2.6, 6], sits: [5.4, 6.4], steps: [5, 6.4], peeks: [2.6, 4.6] }
 export const headAt = (c: CatMe): V3 => add(SEATS[c.seat]!.at, [0, 3, 0])
+export const wholeOf = (c: CatMe): { at: V3; size: number } => { const { at, pose } = SEATS[c.seat]!, [high, size] = ROUND[pose]; return { at: add(at, [0, high, 0]), size } }
 const HIM = (s: State): V3 => s.fall?.him.at ?? s.ride.at
 /** Somebody could see it, or will in a moment. */
 const lit = (c: CatMe, waves: readonly Wave[], s: State): boolean =>
@@ -99,13 +102,13 @@ function pushes(s: State, way: V3, far: number, last: boolean): Push {
   const { at } = s.ride
   // On the last square it comes up behind him, for whoever looks on: he has come from the east.
   const ahead: V3 = last ? [1, 0, 0] : [-Math.abs(way[2]), 0, -Math.abs(way[0])]
-  const o: V3 = last ? [LAST.at[0] - LAST.half[0] - 1.6, at[1], Math.max(LAST.at[2] - 4, Math.min(LAST.at[2], at[2] - 2.6))] : add(add(at, ahead, -6.2), way, far + 1.2)
+  const o: V3 = last ? [LAST.at[0] - LAST.half[0] - 1.6, at[1], Math.max(LAST.at[2] - 5, Math.min(LAST.at[2], at[2] - 3.5))] : add(add(at, ahead, -6.2), way, far + 1.2)
   return { since: s.tick, touch: 0, off: 0, o, ahead, way, from: at, paw: add(add(o, way, -3), [0, -6, 0]) }
 }
 /** The axes in which it stands there: its right arm is the one away from the drop. */
 export const stand = (p: Push, low = 0): Frame => sized({ o: add(p.o, [0, -low, 0]), x: p.ahead, y: [0, 1, 0], z: mul(p.way, -1) })
 /** Where its paw lies against him; and where it waits, beside him and a little higher. */
-const AGAINST = 1.22
+const AGAINST = 1.46
 const against = (p: Push, him: V3, by = AGAINST): V3 => add(add(him, p.way, -by), [0, 1.3, 0])
 
 function shoves(c: CatMe, p: Push, waves: Wave[], s: State): void {

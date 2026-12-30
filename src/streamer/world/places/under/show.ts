@@ -39,10 +39,10 @@ function head(cat: Cat, f: Frame, o: V3, turn: Turn, ears: readonly [number, num
     const bones = eyeBones(h, side)
     out.bodies.push({ mesh: cat.eye, bones, eye: { gaze: [gaze[0], gaze[1], pupil, open], shines: 1, side } })
     // Its eyes light its own nose a little.
-    if (open > 0.05) out.touches.push({ at: add([bones[3]!, bones[7]!, bones[11]!], [bones[2]!, bones[6]!, bones[10]!], 0.5), far: 2.1, age: 0, much: 0.34 * open })
+    if (open > 0.05) out.touches.push({ at: add([bones[3]!, bones[7]!, bones[11]!], [bones[2]!, bones[6]!, bones[10]!], 0.5), far: 2.3, age: 0, much: 0.42 * open })
   }
   // And a little of the rest of its head, its ears too: one is never quite sure how much one sees of it.
-  if (open > 0.05) out.touches.push({ at: add(add(h.o, h.x, 0.5), h.y, 0.9), far: 4.6, age: 0, much: 0.17 * open })
+  if (open > 0.05) out.touches.push({ at: add(add(h.o, h.x, 0.5), h.y, 0.9), far: 4.8, age: 0, much: 0.21 * open })
   const mid = add(h.o, h.x, 1.4)
   if (open > 0.05) out.eyes = { at: mid, open }
 }

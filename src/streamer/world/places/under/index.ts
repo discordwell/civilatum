@@ -58,6 +58,8 @@ const world: Actor<UnderMe> = {
       // He was put down here: the last playtest ended under the map.
       if (!isUnder(s) || s.held) return
       Object.assign(me, blank(), { came: s.tick, car: s.tick - EVERY + 420 })
+      // By the map alone he would be on the plate, a mile over it, and the band would play.
+      s.place = ID
     }
     if (!isUnder(s)) {
       me.came = 0

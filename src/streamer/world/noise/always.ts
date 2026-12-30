@@ -178,7 +178,7 @@ const purring = () => kept('always.purr', () => {
   }
   // The chest it comes out of: more felt than heard, and a little breath on top.
   const chest = ring(w, [[52, 0.05, 1], [104, 0.04, 0.9], [186, 0.028, 0.55], [330, 0.018, 0.3], [610, 0.01, 0.13]], 0.05).slice(0, w.length)
-  return level(round(chest, 0.06), -31, 0.8)
+  return level(round(chest, 0.06), -24, 0.9)
 })
 /** For whoever makes them beforehand. */
 export const ALWAYS = [windy, ticking, groaning, rattly, surge, watery, purring]
