@@ -4,6 +4,7 @@ import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input, State } from '../../types'
+import { PRESS } from '../trashkeys'
 import { finaleHands, finaleOf } from '.'
 
 const w = buildNow(bigCheese.map)
@@ -77,6 +78,14 @@ test('whoever stops before the piece that is missing gets it back', () => {
   until(s, () => !!me.cut?.gone, () => finaleHands(s))
   expect(me.cut?.gone).toBe(true)
   expect(until(s, () => !me.cut, () => ({ drive: s.ride.v > 0.3 ? -1 : me.near[0] - me.cut!.to > 0.6 ? 0.3 : 0 }), 12)).toBeLessThan(9)
+})
+
+test('whoever clicks a folder in the pause in the middle of it falls out of the sky over that, and nothing of it is left', () => {
+  const s = begun(0, { ...top, seen: ['plate', 'trail'] }), me = finaleOf(s)!
+  until(s, () => me.phase === 'rodeo' && !!me.hats.length, () => finaleHands(s))
+  for (const k of ['p', `${PRESS.go}trail`]) bigCheese.key!(rules(s), k, s, w)
+  for (let i = 0; i < 600; i++) tick(s, {})
+  expect([me.phase, me.open, s.held, s.place, s.hats.length, s.cuts]).toEqual([null, 0, null, 'trail', 3, undefined])
 })
 
 test('the button that says Empty answers what it has answered all the time', () => {

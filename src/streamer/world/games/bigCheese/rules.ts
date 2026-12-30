@@ -269,6 +269,7 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (!place || !r.seen.all.includes(place.id)) return
   resume(r, s)
   r.open = null
+  ends(s)
   const spot = w.spots[`${place.id}.land`]?.at ?? [place.x, heightAt(w.land, place.x, place.z) || 0, place.z]
   fallIn(s, spot[0], spot[2])
 }

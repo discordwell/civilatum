@@ -5,7 +5,7 @@ import { bodies, bodyOnEnd, LEDGE, uvw } from './plan'
 import { clears, isOpen, SIZE, stepClimb } from './climb'
 import { drawFinale, trailing } from './draw'
 import { begins as flies, goes, stepCalls, stepFlies, stepHops, stepLies } from './flight'
-import { boards, stepRodeo, stepThrown } from './rodeo'
+import { boards, puts, stepRodeo, stepThrown } from './rodeo'
 import { begins, FINALE, finaleOf, to, type Finale } from './state'
 import { stepFolds, stepGives, stepHis } from './turn'
 import { wakes } from './wave'
@@ -54,12 +54,16 @@ export function finaleHears(s: State): Sounds | null {
 }
 /** It has the picture: nothing else is to be said or shown now. */
 export const inFinale = (s: State): boolean => !!finaleOf(s)?.phase
-/** It is over: whatever it had in its hand is put back, and it goes. */
+/** It is over: whatever it had in its hand is put back, and it goes. Whoever leaves in the middle of it finds everything in colour, and the window again when he comes back. */
 export function ends(s: State): void {
   const me = finaleOf(s)
   if (!me?.phase) return
   clears(cursorIn(s), s)
+  if (s.held === FINALE) s.held = null
   goes(me, cursorIn(s), s)
+  if (me.own || me.done) return
+  puts(me, s)
+  Object.assign(me, begins())
 }
 
 /** Whoever draws is not told in which world: whoever stepped was. */
