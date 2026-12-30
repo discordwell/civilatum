@@ -108,7 +108,7 @@ export function* dress(site: Site): Generator<void, void, void> {
   // Before the hotel: a shirt has lost its buttons in a hurry.
   lies(28.8, 5.6, [['buttonRed', 0, 0], ['buttonBlue', 0.9, 0.5], ['buttonBlue', -0.6, 1], ['clothesPeg', 1.7, -0.6]])
   // At the undertaker's: nails for lids, and no lid.
-  lies(24.6, -6.3, [['screw', 0, 0], ['screw', 0.7, 0.3], ['screw', 0.2, -0.6], ['match', -1, 0.5], ['burntMatch', -0.6, -0.8]])
+  lies(22.4, -5.4, [['screw', 0, 0], ['screw', 0.7, 0.3], ['screw', 0.2, -0.6], ['match', -1, 0.5], ['burntMatch', -0.6, -0.8]])
   // On the quay somebody has waited for a ship.
   lies(14.2, -7.4, [['cerealRing', 0, 0], ['cerealRing', 0.5, 0.5], ['cheeseCrumb', -0.7, 0.4], ['penLid', 1.4, -0.4], ['burntMatch', -1.2, -0.6]])
   // Beyond the gate one throws away what one does not need in the west: homework, and the keys nobody uses.
