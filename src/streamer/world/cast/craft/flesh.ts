@@ -6,7 +6,7 @@ import { armOf, CORNERS, FIGURES, MARK, SAID, sculpt, STUFFS, type Figure, type 
 
 /** What each stuff is to the painter of plain triangles. */
 const PLAIN: Readonly<Record<Stuff, number>> = {
-  rubber: STUFF.gloss, hard: STUFF.gloss, knit: STUFF.matt, plush: STUFF.matt, felt: STUFF.matt, yarn: STUFF.matt, wire: STUFF.metal, eye: STUFF.gloss, dark: STUFF.matt, soap: STUFF.glass, beech: STUFF.matt,
+  rubber: STUFF.gloss, hard: STUFF.gloss, knit: STUFF.matt, plush: STUFF.matt, felt: STUFF.matt, yarn: STUFF.matt, wire: STUFF.metal, eye: STUFF.gloss, dark: STUFF.matt, soap: STUFF.glass, beech: STUFF.matt, blown: STUFF.gloss, sheen: STUFF.matt,
   cloth: STUFF.cloth, silk: STUFF.gloss, leather: STUFF.matt, card: STUFF.card, foil: STUFF.metal, wood: STUFF.wood, tin: STUFF.gloss, iron: STUFF.metal, straw: STUFF.matt, cake: STUFF.matt, gel: STUFF.gloss,
   cheese: STUFF.matt, mache: STUFF.matt, clay: STUFF.matt, stone: STUFF.stone, cotton: STUFF.matt, mirror: STUFF.metal, glass: STUFF.glass, water: STUFF.glass,
 }
@@ -69,6 +69,17 @@ function flesh(out: Sink, { it, also, bones, says }: Found, level: number): void
     const pupil = stuff === 'eye' && d[at + AT.wrap + 2]! > 0.78
     out.corner(p[q]!, p[q + 1]!, p[q + 2]!, n[0] / l, n[1] / l, n[2] / l, pupil || stuff === 'dark' ? INK : shows ?? INK, PLAIN[stuff] + also)
   }
+}
+
+/** Who stands in a sink: for whoever wants to have their nets made bit by bit (`sculpt`) before he asks for triangles. */
+export function figuresIn(s: Sink): Figure[] {
+  const all: Figure[] = []
+  for (let i = 0; i < s.n;) {
+    const f = s.data[i + FLOATS - 1]! < -500 ? found(s.data, i) : null
+    if (f) all.push(f.it)
+    i += f ? lengthOf(f.it) : FLOATS
+  }
+  return all
 }
 
 /** A sink without figures in it: they are plain triangles now. The same one, when there were none. */

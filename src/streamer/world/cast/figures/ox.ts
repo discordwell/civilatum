@@ -1,5 +1,6 @@
 import { clamp, hex, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { blink, breath, regard, type Live } from '../craft/alive'
+import { through } from '../craft/clay'
 import { bow, figure, show, type Mien, type Skin } from '../craft/figure'
 import { at, sized } from '../paint'
 
@@ -15,12 +16,6 @@ const both = (a: number, b: number): number => Math.sign(a) * Math.sign(b) * Mat
 /** A seam that ends: `out` metres beyond its end it is as thin as a hair. */
 const ends_ = (d: number, out: number): number => d * (1 + 60 * Math.max(0, out))
 const LEG = 1.4, TAIL = 1.15
-/** Through points, as an arm of a clock would draw it: for horns. */
-const through = (points: readonly V3[]) => (t: number): V3 => {
-  const u = Math.min(points.length - 1.0001, t * (points.length - 1)), i = Math.floor(u), f = u - i
-  const p = (k: number) => points[clamp(i + k, 0, points.length - 1)]!, [a, b, c, d] = [p(-1), p(0), p(1), p(2)]
-  return [0, 1, 2].map((k) => b[k]! + 0.5 * f * (c[k]! - a[k]! + f * (2 * a[k]! - 5 * b[k]! + 4 * c[k]! - d[k]! + f * (3 * (b[k]! - c[k]!) + d[k]! - a[k]!)))) as unknown as V3
-}
 const horn = through([[0, 0.5, 0.45], [0, 0.6, 1.03], [0.17, 0.74, 1.44], [0.43, 1.03, 1.64], [0.62, 1.48, 1.7]])
 const EAR: V3 = h(-0.13, 0.2, 0.7)
 

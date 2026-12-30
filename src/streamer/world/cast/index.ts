@@ -74,6 +74,7 @@ export { stormCloud } from './cloud'
 export { stormWall, type Storm } from './weather'
 // flap lifts wings, look yaw, steal dives, prize=1 adds a chip. bill is a frame for other loot.
 export { seagull } from './seagull'
+export { pigeon } from './pigeon'
 // slide -1..1 along local x, spin in turns, bonk turns the head backwards.
 export { dummy } from './dummy'
 

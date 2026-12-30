@@ -1,8 +1,10 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/things/small/small.check.ts: is each small thing fit to be drawn? What it has of triangles, near and far; and how long all of them take.
 import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
+import { STUFF } from '../../types'
 import { smalls } from './index'
 
-const MANY = new Set(['headphones', 'spectacles', 'computerMouse', 'crushedCan', 'mug', 'can', 'battery', 'batteryLying'])
+// Up to 1,500 near by, and at most a fifth of that from far away: with fewer the change is to be seen. The six that are as large as he is fill much of the picture beside him and have more.
+const MOST = [1500, 300] as const, LARGE = [4000, 720] as const, large = new Set(['headphones', 'spectacles', 'computerMouse', 'crushedCan', 'mug', 'can'])
 let bad = 0
 const begun = process.cpuUsage(), took: string[] = []
 for (const [name, t] of Object.entries(smalls)) {
@@ -13,11 +15,12 @@ for (const [name, t] of Object.entries(smalls)) {
       const c = s.data.subarray(i, i + FLOATS)
       if (!c.every(Number.isFinite)) wrong.add('not a number')
       if (Math.abs(Math.hypot(c[3]!, c[4]!, c[5]!) - 1) > 0.01) wrong.add('a normal that is not one long')
-      if (c[6]! > 0.99 && c[7]! > 0.99 && c[8]! > 0.99 || c[6]! + c[7]! + c[8]! < 0.02) wrong.add('pure white or black')
+      // What the cheese has there is a place on the wheel and no colour.
+      if (c[9] !== STUFF.cheese && (c[6]! > 0.99 && c[7]! > 0.99 && c[8]! > 0.99 || c[6]! + c[7]! + c[8]! < 0.02)) wrong.add('pure white or black')
       for (let k = 0; k < 3; k++) [low[k], high[k]] = [Math.min(low[k]!, c[k]!), Math.max(high[k]!, c[k]!)]
     }
-    const n = s.n / FLOATS / 3, most = MANY.has(name) ? 6000 : 2600
-    if (n > (far ? most / 6 : most)) wrong.add(`${n} triangles are too many`)
+    const n = s.n / FLOATS / 3
+    if (n > (large.has(name) ? LARGE : MOST)[far]!) wrong.add(`${n} triangles are too many`)
     if (Math.abs(low[1]!) > 0.02) wrong.add(`its lowest point is at ${low[1]!.toFixed(3)}, not on the ground`)
     if (!far) for (let k = 0; k < 3; k++) if (Math.abs(high[k]! - low[k]! - t.half[k]! * 2) > t.half[k]! * 0.3 + 0.03) wrong.add(`along ${'xyz'[k]} it is ${(high[k]! - low[k]!).toFixed(2)} and says ${(t.half[k]! * 2).toFixed(2)}`)
     for (const w of wrong) console.log(`${name}${far ? ' from far' : ''}: ${w}`)

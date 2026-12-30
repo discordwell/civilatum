@@ -1,5 +1,6 @@
 import { add, along, atIn, ball, bend, dot, hex, len, mix3, mul, sub, tube, unit, type Frame, type RGB, type Sink,
   type V3 } from '../deadwatch/ending/mesh'
+import { drawer } from './drawn'
 import { crumb, fur, head, local, pink, umber } from './head'
 import { clamp } from './math'
 import type { Pose } from './pose'
@@ -62,6 +63,8 @@ export function limbs(m: Sink, foot: Frame, body: Frame, p: Pose, draw = ball, s
 
 /** Draws him as he holds himself, standing in `foot`. */
 export function figure(m: Sink, foot: Frame, p: Pose, s: State) {
+  const by = drawer()
+  if (by) return by.figure(m, foot, p, s)
   const body = bodyOf(foot, p)
   torso(m, body, p)
   head(m, headOf(foot, p), p, s)

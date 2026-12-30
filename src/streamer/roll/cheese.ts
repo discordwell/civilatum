@@ -1,4 +1,5 @@
 import { hex, Sink, stamp, turned, type Frame, type V3 } from '../deadwatch/ending/mesh'
+import { drawer } from './drawn'
 import { TAU } from './math'
 import { T } from './tuning'
 import { STUFF } from './types'
@@ -57,6 +58,10 @@ export const openRind = (whole = false) => cut(paint, true, whole)
 const yellow = hex(0xffcf33)
 const cylinder = cut({ rind: yellow, lip: yellow, flesh: hex(0xf0b41e), face: STUFF.matt })
 
-export const cheese = (m: Sink, at: Frame, plain = false) => stamp(m, plain ? cylinder : wheel, at)
+export function cheese(m: Sink, at: Frame, plain = false) {
+  const by = plain ? null : drawer()
+  if (by) by.cheese(m, at)
+  else stamp(m, plain ? cylinder : wheel, at)
+}
 
 export const spin = (a: number) => turned([0, 0, 0], 0, 0, -a)
