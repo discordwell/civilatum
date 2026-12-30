@@ -38,13 +38,15 @@ export function hill(site: Site): (s: State, out: Bird[]) => void {
     id: ID, at: [CHAIR.x, y, CHAIR.z], wakes: 130, seen: 330,
     begin: () => ({ came: 0, full: false, tick: 0, calm: 0 }),
     step(me, s) {
+      // Asleep since then: he has been far away, however he got there.
+      const slept = s.tick - me.tick > 60
       me.tick = s.tick
       const there = brought(s, 'grandma')
       // She has been there since an earlier playtest: so have they.
       if (there && !me.came) [me.came, me.full] = [s.tick, !(s.cast.grandma as LiftMe).got]
       const r = s.ride
       const far = Math.hypot(r.at[0] - CHAIR.x, r.at[2] - CHAIR.z)
-      if (me.came && far > 55) me.full = true
+      if (me.came && (far > 55 || slept)) me.full = true
       const { drive, lean, jump, squeak } = s.input
       const quiet = !drive && !lean && !jump && !squeak && far < 8 && r.at[1] > y - 1.5 && !s.fall && !s.held && Math.abs(r.v) < 0.4
       me.calm = quiet ? me.calm + 1 : 0

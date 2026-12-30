@@ -66,6 +66,19 @@ describe('whoever is home', () => {
     expect(homeOf(s)!.there).toEqual([])
   }, 60000)
 
+  it('has her audience when he comes back, however he got away: out of the sky too', () => {
+    const s = begun(false, w.spots['coast.grandma']!, [])
+    go(s, 5)
+    Object.assign(s.cast.grandma as LiftMe, { does: 'there', got: s.tick, since: s.tick })
+    go(s, 200)
+    expect((s.cast['coast.hill'] as { full: boolean }).full).toBe(false)
+    s.ride.at = [0, 4, 268]
+    go(s, 200)
+    s.ride.at = w.spots['coast.grandma']!.at
+    go(s, 5)
+    expect((s.cast['coast.hill'] as { full: boolean }).full).toBe(true)
+  }, 30000)
+
   it('stays there: the seven oxen lie in their row hours later', () => {
     const s = begun(false, { at: [0, 4, 268], yaw: 0 })
     go(s, 60)
