@@ -32,7 +32,7 @@ function visible({ vp }: Shot, [x, y, z]: V3, [w, h, d]: V3) {
   const on = (row: number) => vp[row] * x + vp[4 + row] * y + vp[8 + row] * z + vp[12 + row]
   const span = (row: number) => Math.abs(vp[row]) * w + Math.abs(vp[4 + row]) * h + Math.abs(vp[8 + row]) * d
   const deep = on(3) + span(3)
-  if (deep <= 0) return false
+  if (deep < 0) return false
   for (let i = 0; i < 2; i++) if (Math.abs(on(i)) > 1.07 * deep + span(i)) return false
   return true
 }
