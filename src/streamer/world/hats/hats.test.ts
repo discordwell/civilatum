@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import { fleshed } from '../cast/craft/flesh'
 import { hats } from './index'
 
 // A hat balances on a point, sometimes as small as the end of the lightning bolt. A flat brim or the
@@ -27,6 +28,6 @@ it('every hat meets the next at its stated height, even when the moving parts ar
     s.clear()
     if (!u) hat.draw(s)
     else hat.draw(s, u * 2.4, { speed: u * 18, lean: 2 * u - 1, turn: 5 * u, squeak: u, thunk: u })
-    expect(contacts(s, hat.tall), hat.id).toBeLessThan(1e-5)
+    expect(contacts(fleshed(s, 2), hat.tall), hat.id).toBeLessThan(1e-5)
   }
 })

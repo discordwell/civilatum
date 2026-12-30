@@ -2,6 +2,7 @@ import { turned } from '../../../deadwatch/ending/mesh'
 import { clamp, wrap } from '../../../roll/math'
 import { clear, jury, type Jury, type Juror } from '../../games/flipLot/jury'
 import { find } from '../../isle/finds'
+import { crate } from '../../isle/home/fourth'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { edge, F, GATE } from './plan'
@@ -204,6 +205,7 @@ export const ten: Actor<TenState> = {
 }
 
 export function setJury(site: Site): void {
+  crate(site)
   site.actor(islandJury)
   site.actor(ten)
   find(site, 'ten', 0, 0, { on: ten.id, at: [0, 0, 0] })
