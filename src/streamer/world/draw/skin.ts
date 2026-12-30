@@ -69,6 +69,8 @@ export function skin(gl: GL) {
     }
   }
   return {
+    /** The brushed wool, for whoever is made of some too (troupe.ts). */
+    yarn: () => yarn,
     *load(): Generator<void> {
       if (!yarn) yarn = yield* wool(gl)
       while (stock.length < 3) {

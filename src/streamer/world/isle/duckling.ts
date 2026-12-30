@@ -1,5 +1,7 @@
-import { hex, turned, type Sink } from '../../deadwatch/ending/mesh'
-import { at, gold, ink, line, orange, puff, sides, white } from '../../roll/props/kit'
+import { hex, turned, type Frame, type Sink } from '../../deadwatch/ending/mesh'
+import { at, ink, orange, puff, white } from '../../roll/props/kit'
+import { duck } from '../cast'
+import { sized } from '../cast/paint'
 import type { Site } from '../types'
 import { lift, type Lift, type LiftPose } from './lift'
 
@@ -8,8 +10,12 @@ import { lift, type Lift, type LiftPose } from './lift'
 //
 //   duckling(site, 'trail', x, z, yaw)      the last thing is anything of a Lift: `y`, `step`, `boards`
 
-const yellow = hex(0xffd83a)
 export const MOTHER = 'rally.mother'
+
+/** As large as he is drawn here a duckling is a third of a duck (cast/figures/duck.ts). */
+const SMALL = 1 / 3
+/** No two of them came out of the same pot of paint. */
+const SKINS = [0xffdc46, 0xffe262, 0xffd736, 0xffe877, 0xffdf50].map(hex), WINGS = [0xffd22e, 0xffdc58, 0xffc824, 0xffe474, 0xffd444].map(hex)
 
 /** As tall as his helmet. He looks along +x. */
 export function chick(s: Sink, p: LiftPose): void {
@@ -18,31 +24,24 @@ export function chick(s: Sink, p: LiftPose): void {
   const waddle = walks ? Math.sin(step) * 0.22 : 0
   const flap = p.does === 'hops' || p.does === 'flies' || p.high > 0 ? Math.abs(Math.sin(p.now * 30)) : p.wave * Math.abs(Math.sin(p.now * 11)) * 0.7 + p.danger
   const hop = p.does === 'waits' && p.wave ? Math.abs(Math.sin(p.now * 7)) * 0.16 : 0
-  // In a bend he leans the wrong way, all five of them do.
-  const f = turned([0, hop, 0], 0, 0, 0)
-  const body = at(f, [0, 0.25, 0], 0, waddle + p.lean * -1.2, 0)
-  puff(s, body, [0.32, 0.24, 0.25], yellow, 10)
-  puff(s, at(body, [-0.28, 0.1, 0], 0, 0, -0.6), [0.14, 0.08, 0.11], yellow, 6)
-  const look = p.wrong * Math.PI * 0
-  const head = at(body, [0.12, 0.34, 0], look, 0, p.asleep ? -0.3 : 0.08 * Math.sin(p.now * 2 + p.nth))
-  puff(s, head, [0.23, 0.22, 0.22], yellow, 10)
-  puff(s, at(head, [-0.02, 0.22, 0], 0, 0, 0.5), [0.03, 0.1, 0.03], yellow, 5)
-  const open = p.does === 'waits' && p.wave ? Math.max(0, Math.sin(p.now * 9)) * 0.06 : 0
-  puff(s, at(head, [0.22, -0.02 + open * 0.5, 0], 0, 0, open * 4), [0.12, 0.035, 0.1], orange, 6)
-  puff(s, at(head, [0.2, -0.055 - open * 0.5, 0], 0, 0, -open * 4), [0.1, 0.03, 0.09], orange, 6)
-  for (const side of sides) {
-    const eye = at(head, [0.15, 0.06, side * 0.13], -0.6 * side)
-    // Asleep they are two lines.
-    puff(s, eye, p.asleep ? [0.03, 0.014, 0.05] : [0.035, 0.055, 0.04], ink, 6)
-    if (!p.asleep) puff(s, at(eye, [0.03, 0.02, 0.006]), [0.01, 0.016, 0.013], white, 4, 3)
-    puff(s, at(body, [-0.04, 0.05, side * 0.23], 0, side * flap * 1.1, 0), [0.19, 0.1, 0.05], gold, 6)
-    if (p.does === 'rides') continue
+  const foot = (side: number): Frame => {
     const kick = walks ? Math.max(0, Math.sin(step + (side > 0 ? Math.PI : 0))) * 0.09 : 0
-    line(s, f, [0, 0.14, side * 0.1], [0.02, 0.03 + kick, side * 0.11], 0.025, orange, 4)
-    puff(s, at(f, [0.06, 0.025 + kick, side * 0.11]), [0.1, 0.025, 0.07], orange, 5)
+    return sized(at(turned([0, hop, 0], 0), [0.03 + kick * 0.6, 0.03 + kick, side * 0.105], side * -0.18, 0, kick * 4), SMALL)
   }
+  const sits = p.does === 'rides', seed = p.seed ?? p.nth
+  // In a bend he leans the wrong way, all five of them do.
+  const body = sized(at(turned([0, hop, 0], 0), [-0.02, sits ? 0 : 0.09, 0], 0, waddle + p.lean * -1.2, 0), SMALL)
+  const open = p.does === 'waits' && p.wave ? Math.max(0, Math.sin(p.now * 9)) : p.does === 'flies' ? 1 : 0
+  duck(s, body, {
+    small: true, flap: Math.min(1, flap) * 0.55, wave: 0, quack: open, sleep: p.asleep, nod: p.asleep ? -0.3 : 0.08 * Math.sin(p.now * 2 + p.nth),
+    feet: sits ? undefined : [foot(1), foot(-1)], squash: p.does === 'hops' ? -0.12 : 0,
+    live: { now: p.now, seed, him: p.him ?? null, me: p.me ?? KIN },
+    mien: { wide: Math.max(p.danger, p.does === 'flies' ? 1 : 0), brow: p.danger > 0.2 || p.does === 'flies' ? 0.9 : p.does === 'cross' ? -1 : undefined, paints: [SKINS[seed % 5], WINGS[seed % 5]] },
+  })
 }
+const KIN = {}
 
+const yellow = SKINS[0]!
 /** Mother and the four others, as he has them in his head. */
 export function family(s: Sink): void {
   const f = turned([0, 0, 0], 0)
@@ -59,5 +58,6 @@ export function family(s: Sink): void {
   }
 }
 
+const PLACES = ['plate', 'trail', 'exit', 'coast', 'flips']
 export const duckling = (site: Site, place: string, x: number, z: number, yaw: number, more: Partial<Lift> = {}): void =>
-  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, party: 'ducklings', tall: 0.62, weight: 0.3, draw: chick, want: family, ...more }))
+  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, party: 'ducklings', tall: 0.62, weight: 0.3, draw: (sink, p) => chick(sink, { ...p, seed: PLACES.indexOf(place) }), want: family, ...more }))

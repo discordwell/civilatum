@@ -1,8 +1,9 @@
-import { at, box, clamp, gold, halfPi, ink, lathe, metal, piece, sides, smooth, tau, tyreBlack, white,
-  stamp, WORLD, type Frame, type Sink, type V3, type View } from './paint'
+import { at, clamp, sides, smooth, tau, stamp, WORLD, type Frame, type Sink, type V3, type View } from './paint'
 import { Sink as Buffer } from '../../deadwatch/ending/mesh'
 import { mounted, localPoint, type Crown, type Gaze } from './pose'
 import { duck } from './duck'
+import { wheel } from './figures/rides'
+import type { Live } from './craft/alive'
 
 export interface RacePose extends View, Gaze {
   turn?: number
@@ -18,14 +19,10 @@ export interface RacePose extends View, Gaze {
   cones?: number
   sea?: number
   part?: number
+  /** He sees somebody, and blinks (craft/alive.ts); and how hard he is still shaking from a knock, as `Bird.squash`. */
+  live?: Live
+  shake?: number
 }
-
-const roller = piece((s, f) => {
-  lathe(s, at(f, [0, 0, 0], 0, halfPi), [[-0.44, 0.89], [-0.34, 1], [0.37, 1], [0.5, 0.88, white],
-    [0.5, 0.637], [0.56, 0.56, metal]], tyreBlack, 14)
-  lathe(s, at(f, [0, 0, 0], 0, halfPi), [[0.55, 0.4], [0.68, 0.314, gold]], ink, 8, 1, 'top')
-  box(s, at(f, [-0.58, 0, 0.56]), [0.2, 0.087, 0.038], gold)
-})
 
 const narrow = new Buffer()
 export function race(s: Sink, f: Frame, pose: RacePose, style: number, spec: number[],
@@ -40,7 +37,7 @@ export function race(s: Sink, f: Frame, pose: RacePose, style: number, spec: num
     stamp(s, narrow, f, scale)
     return { crown: mounted(f, result.crown, scale) }
   }
-  const { far, drive = 0, steer = 0, turn = 0, win = 0, lose = 0, eject = 0, look = 0, part = 0 } = pose
+  const { drive = 0, steer = 0, turn = 0, win = 0, lose = 0, eject = 0, look = 0, part = 0 } = pose
   const t = drive * tau, kick = Math.sin(t), wag = Math.sin(t * 2)
   const cheer = Math.sin(t * (style === 3 ? 3 : 2))
   const hop = win * (0.5 + 0.5 * cheer)
@@ -51,8 +48,7 @@ export function race(s: Sink, f: Frame, pose: RacePose, style: number, spec: num
     if (!pose.sea) for (const i of sides) for (const k of sides) {
       const shimmy = style === 3 && k > 0 && i > 0 ? Math.sin(3 * t) * 0.7 : 0
       const tire = at(f, [i * x, r, z * k], (i > 0 ? steer * 0.56 : 0) + shimmy, 0, -turn)
-      if (far) lathe(s, at(tire, [0, 0, 0], 0, halfPi), [[-r * 0.5, r], [r * 0.5, r]], tyreBlack, 6)
-      else roller(s, at(tire, [0, 0, 0], k < 0 ? Math.PI : 0), r)
+      wheel(s, at(tire, [0, 0, 0], k < 0 ? Math.PI : 0), r)
     }
     body(s, g, pose)
   }
@@ -70,7 +66,7 @@ export function race(s: Sink, f: Frame, pose: RacePose, style: number, spec: num
     (style === 3 ? tau * out + Math.PI * sulk : 0), lean + (style === 4 ? tau * out + 0.61 * sulk : 0),
     -(style === 2 ? 5 : 3) * Math.PI * out + (0.06 * wag - lose * 0.23 + win * 0.21) * (1 - out))
   return duck(s, mount, {
-    style, far, target, wave: Math.max(wave, style === 5 ? air : 0) * (0.86 + 0.14 * wag),
+    style, target, live: pose.live, squash: (pose.shake ?? 0) + 0.05 * Math.max(0, -kick) * (1 - stop) - 0.12 * fly, wave: Math.max(wave, style === 5 ? air : 0) * (0.86 + 0.14 * wag),
     look: look + stop * 1.36 * kick + (style === 3 ? 0.39 * kick : -steer * 0.67) + (style === 1 ? win * 0.89 : 0),
     bank: (1 - stop) * (style === 4 ? 0.19 : 0.08) * kick,
     nod: [0, 0.09, -0.13, 0.025, 0.19, -0.17][style] + win * 0.45 - sulk * (style === 5 ? 0.49 : 0.33),
