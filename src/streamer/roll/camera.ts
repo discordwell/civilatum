@@ -17,6 +17,8 @@ export const SIZE = { ride: 9.1, crouch: 8.6, lip: 12, slip: 11.5, lounge: 10, d
 /** Where his feet are, in the picture: -1 to 1 from left to right and from bottom to top. */
 export const FEET = { x: -0.36, y: -0.42 }
 const DEEP = 90
+/** How far down it looks. It is a lens (lens.ts): on him, below the middle of the picture, it looks down some eight degrees more. */
+export const PITCH = 0.2
 
 function ortho(f: Frame, width: number, height: number, depth: number, dx = 0, dy = 0) {
   const { x, y, z, o } = f
@@ -31,8 +33,9 @@ function ortho(f: Frame, width: number, height: number, depth: number, dx = 0, d
 
 /** Where a place in the world stands in the picture, 0 to 1 from its left and from its top: for words laid over it. */
 export function onPicture({ vp }: Shot, [x, y, z]: V3): { left: number; top: number } {
-  const u = vp[0] * x + vp[4] * y + vp[8] * z + vp[12]
-  const v = vp[1] * x + vp[5] * y + vp[9] * z + vp[13]
+  const on = (row: number) => vp[row] * x + vp[4 + row] * y + vp[8 + row] * z + vp[12 + row]
+  const deep = Math.max(0.1, on(3))
+  const [u, v] = [on(0) / deep, on(1) / deep]
   return { left: 0.5 + u / 2, top: 0.5 - v / 2 }
 }
 
@@ -68,7 +71,7 @@ function stage(f: Fall, x: number, feet: number | undefined, from = 0, to = f.le
   const low = rides ? to : Math.min(to, f.hit)
   const a = along(f.mouse, from), b = along(f.mouse, low)
   const turn = mix(a.turn, b.turn, 0.7), out = mix(a.out, b.out, 0.5)
-  const { y } = turned([0, 0, 0], turn - 0.4, -0.37)
+  const { y } = turned([0, 0, 0], turn - 0.4, -PITCH)
   const high = (t: number, up: number) => {
     const p = along(f.mouse, t)
     return dot(spotAt([p.turn, p.out, p.up + up]), y)
@@ -208,7 +211,7 @@ export function camera() {
     const lay = <P extends Aim | Want>(a: P): P => clear(a, !!s.fall && !a.home, beside, aspect, time, s.goal)
     const holds: View['holds'] = (a, middle, half) => {
       const p = lay(a)
-      const eye = turned(spotAt(a.at), a.at[0] - 0.4, -0.37)
+      const eye = turned(spotAt(a.at), a.at[0] - 0.4, -PITCH)
       const d = sub(middle, eye.o)
       const [high, wide] = [1 / tall(p), 1 / tall(p) / aspect]
       const [left, top] = [0.5 + p.x / 2 + dot(d, eye.x) * wide, 0.5 - p.y / 2 - dot(d, eye.y) * high]
@@ -234,14 +237,11 @@ export function camera() {
     const high = mix(size, whole, all)
 
     const o: V3 = [mix(at[0], 0, all), mix(at[1], top * 0.45, all), mix(at[2], 0, all)]
-    const view = turned(o, turn - 0.4 + turnedFrom(look) * all, -0.37)
-    const light = turned(o, turn - 0.88, -0.96)
-    const span = high * 2.3
+    const view = turned(o, turn - 0.4 + turnedFrom(look) * all, -PITCH)
     return {
       vp: ortho(view, high * aspect, high, DEEP, mix(x, -0.16, all), mix(y, 0, all) - (calm ? 0 : jolt(s))),
-      sun: ortho(light, span, span, Math.max(62, span * 1.6)),
-      view, eye: view.z, key: light.z, aim: want.feet === undefined ? at : [at[0], want.feet, at[2]],
-      size: high, deep: DEEP, where: want.where, fit: want.fit, far: all,
+      eye: view.z, aim: want.feet === undefined ? at : [at[0], want.feet, at[2]],
+      size: high, where: want.where, fit: want.fit, far: all,
       roll: 0, inside: 0, night: 0, hub: [0, 0, 0],
     }
   }

@@ -4,6 +4,7 @@ import { COURSES, gapAt, sectionAt } from '../course'
 import { stand } from '../model'
 import { Distant } from '../props/kit'
 import { create } from '../state'
+import { STUFF } from '../../world/types'
 import type { Course, Look, SectionId, Shot, State, ThingKind } from '../types'
 import { lying, type Draw, type Part } from './draw'
 import { family } from './family'
@@ -28,22 +29,21 @@ interface Piece { near: Run; far: Run; center: V3; half: V3 }
 /** Project the bounding box on the two screen axes. Keep a margin for shadows cast into the picture.
  * Never guess that the mountain covers something: from above, one sees far more of its back than one thinks. */
 function visible({ vp }: Shot, [x, y, z]: V3, [w, h, d]: V3) {
-  for (let i = 0; i < 2; i++) {
-    const a = vp[i], b = vp[4 + i], c = vp[8 + i]
-    const span = Math.abs(a) * w + Math.abs(b) * h + Math.abs(c) * d
-    if (Math.abs(a * x + b * y + c * z + vp[12 + i]) > 1.07 + span) return false
-  }
+  const on = (row: number) => vp[row] * x + vp[4 + row] * y + vp[8 + row] * z + vp[12 + row]
+  const span = (row: number) => Math.abs(vp[row]) * w + Math.abs(vp[4 + row]) * h + Math.abs(vp[8 + row]) * d
+  const deep = on(3) + span(3)
+  if (deep < 0) return false
+  for (let i = 0; i < 2; i++) if (Math.abs(on(i)) > 1.07 * deep + span(i)) return false
   return true
 }
 
+/** Flat paint takes no light. In the shade it would shine, so it is paper: all but the chalk, the eyes of the cloud, and what is lit. */
+const SHINES: readonly ThingKind[] = ['chalk', 'cloud', 'button']
+function dull(m: Sink, first: number) {
+  for (let i = first + 9; i < m.n; i += FLOATS) if (m.data[i] === STUFF.flat) m.data[i] = STUFF.paper
+}
 const distant = ({ size, aim, eye }: Shot, [x, y, z]: V3) => size > DISTANT
   || (aim[0] - x) * eye[0] + (aim[1] - y) * eye[1] + (aim[2] - z) * eye[2] > size * MISTY
-
-// Mark the wagon and the tower: seen from the other turn they are paler than close by (shaders.ts).
-function depth(m: Sink, first: number, x: number) {
-  const offset = x >= 236 ? 40 : x >= 205 && x < 214 ? 20 : 0
-  if (offset) for (let i = first + 9; i < m.n; i += FLOATS) m.data[i] += offset
-}
 
 function* build(c: Course) {
   const mesh = new Sink()
@@ -54,9 +54,10 @@ function* build(c: Course) {
   const moving: ((m: Sink, over: Sink, s: State, look: Look, shot: Shot) => void)[] = []
   let m = mesh, again = 0
   const blank = create({ course: c.id })
-  const cut = (make: () => void) => {
+  const cut = (make: () => void, shines = false) => {
     const from = m.n / FLOATS
     make()
+    if (!shines) dull(m, from * FLOATS)
     const run: Run = [from, m.n / FLOATS]
     // The second time round it is the same pieces in the same order, only coarser.
     if (m === far) {
@@ -114,11 +115,7 @@ function* build(c: Course) {
       const x = t.x + t.long / 2
       const f = lying(c, x, 0, t.z)
       if (d.still) {
-        cut(() => {
-          const first = m.n
-          d.draw(m, f, t, blank.things[n], blank, {})
-          depth(m, first, t.x)
-        })
+        cut(() => d.draw(m, f, t, blank.things[n], blank, {}), SHINES.includes(t.kind))
         yield
         continue
       }
@@ -134,7 +131,7 @@ function* build(c: Course) {
         if (t.kind !== 'cube' && !l.vy && !visible(shot, at, half)) return
         const first = into.n
         d.draw(into, f, t, l, s, look, distant(shot, center), shot.eye)
-        depth(into, first, t.x)
+        if (!SHINES.includes(t.kind)) dull(into, first)
         d.over?.(over, f, t, l, s)
       })
     }
@@ -149,17 +146,6 @@ function* build(c: Course) {
   }
   return {
     mesh, pieces,
-    seen(shot: Shot): Run[] {
-      const runs: Run[] = []
-      for (const p of pieces) {
-        if (!visible(shot, p.center, p.half)) continue
-        const [from, to] = distant(shot, p.center) ? p.far : p.near
-        const last = runs[runs.length - 1]
-        if (last && last[1] === from) last[1] = to
-        else if (from < to) runs.push([from, to])
-      }
-      return runs
-    },
     /** Everybody who moves, one by one. */
     moving,
     live(into: Sink, over: Sink, s: State, look: Look, shot: Shot) {

@@ -1,6 +1,6 @@
-import { hex, mix3, smooth, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { clamp, hex, lerp, mix3, smooth, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF } from '../../types'
-import { about, blot, drawnAlong, lamina, moved, net, paint, ring, rounded, smoothLine, TAU, tone, turnedOut, worn, type P2 } from './form'
+import { about, any, blot, drawnAlong, lamina, moved, net, paint, ring, rounded, smoothLine, TAU, tone, turnedOut, worn, type P2 } from './form'
 import { small } from './made'
 
 // Small wood: a clothes peg that hung outside for some winters, and two matches.
@@ -17,28 +17,64 @@ export const grained = (light: RGB, dark: RGB, seed: number, silver = 0) => {
 /** Half of a peg seen from its side, the half above the middle; its jaws are at +x. */
 const halfPeg = (far: boolean): P2[] => {
   // A round bite out of its inner edge, from right to left.
-  const bite = (x: number, r: number, y: number): P2[] => (far ? [] : Array.from({ length: 7 }, (_, i) => [x - Math.cos(i / 6 * Math.PI) * r, y + Math.sin(i / 6 * Math.PI) * r * 0.9] as const))
+  const bite = (x: number, r: number, y: number): P2[] => (far ? [] : Array.from({ length: 6 }, (_, i) => [x - Math.cos(i / 5 * Math.PI) * r, y + Math.sin(i / 5 * Math.PI) * r * 0.9] as const))
   return [[-0.6, 0.1], ...bite(0.03, 0.052, 0.012), ...bite(0.19, 0.026, 0.008), [0.28, 0.008], ...bite(0.405, 0.052, 0.008), [0.59, 0.014], [0.605, 0.03],
     [0.598, 0.072], [0.5, 0.112], [0.36, 0.128], ...(far ? [] : [[0.085, 0.13], [0.07, 0.114], [-0.002, 0.114], [-0.018, 0.131]] as P2[]), [-0.2, 0.146], [-0.42, 0.168], [-0.58, 0.18], [-0.605, 0.165]]
+}
+/** How far out half a peg goes, and how far in, at x. */
+const between = (x: number, way: readonly P2[]): number => {
+  const i = Math.max(1, way.findIndex(([to]) => to >= x)), [ax, ay] = way[i - 1]!, [bx, by] = way[i]!
+  return lerp(ay, by, clamp((x - ax) / (bx - ax)))
+}
+const outer = (x: number) => between(x, [[-0.6, 0.181], [-0.42, 0.168], [-0.2, 0.146], [-0.02, 0.131], [0.1, 0.13], [0.36, 0.128], [0.5, 0.112], [0.61, 0.08]])
+const inner = (x: number) => between(x, [[-0.6, 0.1], [-0.05, 0.02], [0, 0.062], [0.45, 0.062], [0.48, 0.012], [0.61, 0.012]])
+/** What makes it wood: the fibres stand out grey where the rain has washed the soft wood away between them, and run round a knot. */
+function fibres(s: Sink, side: number, high: number, foot: number, far: boolean): void {
+  const lift = far ? 0.006 : 0.0025, knot = -0.31
+  const streak = (i: number, from: number, to: number, wide: number, at: (x: number, v: number) => V3, out: boolean): void => {
+    const f = net(far ? 1 : 4, 1, (u, v) => at(lerp(from, to, u), (v - 0.5) * wide * (far ? 1 : 0.25 + 0.75 * Math.sin(u * Math.PI) ** 0.6)))
+    paint(s, out ? f : turnedOut(f), any(i, 40) > 0.72 ? hex(0xc4ae8b) : tone(hex(0x6a5138), 0.8 + 0.4 * any(i, 41)))
+  }
+  for (let i = 0; i < (far ? 4 : 8); i++) {
+    const r = (k: number) => any(i + (side > 0 ? 50 : 0), k), lane = far ? (i + 0.7) / 4.4 : (i % 5 + 0.35 + 0.4 * r(1)) / 5, first = i < 5
+    // Above, along the grain.
+    const from = far ? -0.56 : first ? -0.585 + 0.12 * r(2) : 0.02 + 0.2 * r(2), to = far ? 0.55 : from + (first ? 0.42 : 0.2) + 0.25 * r(3)
+    streak(i, from, Math.min(0.585, to), (far ? 0.011 : 0.005) + 0.006 * r(4), (x, w) => [x, foot + high + lift, -side * lerp(inner(x) + 0.012, outer(x) - 0.016, lane) - w], true)
+  }
+  for (let i = 0; i < (far ? 3 : 8); i++) {
+    const r = (k: number) => any(i + (side > 0 ? 70 : 20), k), y = foot + high * (far ? (i + 0.6) / 3.3 : 0.13 + 0.74 * ((i % 4) + 0.3 + 0.5 * r(1)) / 4), handle = i < 4
+    const from = far || handle ? -0.59 + (far ? 0 : 0.1 * r(2)) : 0.1 + 0.08 * r(2), to = far ? -0.03 : handle ? -0.04 - 0.12 * r(3) : 0.38 + 0.16 * r(3), aside = side > 0 && !far ? (y > foot + high * 0.5 ? 0.02 : -0.02) : 0
+    streak(i + 20, from, to, (far ? 0.012 : 0.006) + 0.006 * r(4), (x, w) => [x, y + aside * Math.exp(-(((x - knot) / 0.05) ** 2)) - side * w, -side * (outer(x) + lift)], true)
+  }
+  if (side > 0 && !far) for (const [r, c] of [[0.021, 0x5a3f28], [0.011, 0x3b2819]] as const) {
+    paint(s, turnedOut(net(9, 1, (u, v) => {
+      const x = knot + Math.sin(u * TAU) * r * 1.5 * (1 - v)
+      return [x, foot + high * 0.5 + Math.cos(u * TAU) * r * (1 - v), -outer(x) - lift * (r > 0.02 ? 1.3 : 2)]
+    }, { round: true })), hex(c))
+  }
 }
 function peg(s: Sink, far: boolean): void {
   const HIGH = 0.17, FOOT = 0.022
   for (const side of [1, -1]) {
     const line = halfPeg(far).map(([x, y]) => [x, y * side] as const)
-    const c = grained(hex(0x9c7c55), hex(0x5f4731), side + 2, 0.55)
-    paint(s, moved(lamina(line, { thick: HIGH, soft: far ? 0 : 0.012, steps: 2, fine: far ? 0 : 0.3 }), ([x, y, z]) => [x, y + HIGH / 2 + (far ? 0 : FOOT), z]),
-      (p, n, deep) => mix3(c(p, n, deep), hex(0x4a3828), Math.abs(n[0]) > 0.8 ? 0.45 : 0), { stuff: STUFF.matt, soft: 35 })
+    const c = grained(hex(0xa89172), hex(0x7d684c), side + 2, 0.75)
+    paint(s, moved(lamina(line, { thick: HIGH, soft: far ? 0 : 0.012, steps: far ? 1 : 2 }), ([x, y, z]) => [x, y + HIGH / 2 + FOOT, z]),
+      (p, n, deep) => mix3(c(p, n, deep), hex(0x5b4530), Math.abs(n[0]) > 0.8 ? 0.45 : 0), { stuff: STUFF.matt, soft: 35 })
+    fibres(s, side, HIGH, FOOT, far)
   }
-  if (far) return
+  const wire = worn(hex(0x6e6660), { under: hex(0x9a948b), dirt: hex(0x6b3a1f), dirty: 1.2, blots: 0.2, size: 0.05, dust: 0.04 }), top = HIGH + FOOT + 0.014
+  if (far) {
+    paint(s, drawnAlong([[0.034, 0, 0.134], [0.034, top, 0.134], [0.034, top, -0.134], [0.034, 0, -0.134]], ring(0.02, 4)), wire, { stuff: STUFF.metal, soft: 80 })
+    return
+  }
   // The spring: three turns in the middle, and an arm out of each end that lies over the wood and hooks round it.
-  const turns = 3.5, n = 44, top = HIGH + FOOT + 0.014, coil = Array.from({ length: n + 1 }, (_, i): V3 => {
+  const turns = 3.5, n = 30, coil = Array.from({ length: n + 1 }, (_, i): V3 => {
     const a = (i / n) * turns * TAU + Math.PI / 2
     return [0.03 + Math.cos(a) * 0.043, 0.014 + (i / n) * (top - 0.014), Math.sin(a) * 0.043]
   })
-  const hook = (y: number, down: number, z: number): V3[] => smoothLine([[0.032, y, z * 0.06], [0.033, y + down * 0.002, z * 0.1], [0.034, y, z * 0.122], [0.034, y - down * 0.016, z * 0.134], [0.034, y - down * 0.05, z * 0.134], [0.034, y - down * 0.13, z * 0.134]], 12)
-  const wire = worn(hex(0x6e6660), { under: hex(0x9a948b), dirt: hex(0x6b3a1f), dirty: 1.2, blots: 0.2, size: 0.05, dust: 0.04 })
+  const hook = (y: number, down: number, z: number): V3[] => smoothLine([[0.032, y, z * 0.06], [0.033, y + down * 0.002, z * 0.1], [0.034, y, z * 0.122], [0.034, y - down * 0.016, z * 0.134], [0.034, y - down * 0.05, z * 0.134], [0.034, y - down * 0.13, z * 0.134]], 8)
   const line = [...hook(0.014, -1, 1).reverse(), ...coil.slice(2, -2), ...hook(top, 1, -1)]
-  paint(s, drawnAlong(line, ring(0.0135, 6)), wire, { stuff: STUFF.metal, soft: 80 })
+  paint(s, drawnAlong(line, ring(0.0135, 5), { open: true }), wire, { stuff: STUFF.metal, soft: 80 })
 }
 export const clothesPeg = small('clothesPeg', [1.2, 0.225, 0.37], peg, { floor: 'wood' })
 

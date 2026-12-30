@@ -1,3 +1,4 @@
+import { climbOf } from '../places/heap/gate'
 import type { Game, Input, Moment, State, World } from '../types'
 
 // He remembers the last forty seconds. Nothing is filmed while one plays: every five seconds the state is copied, and in between the keys are written down,
@@ -67,7 +68,7 @@ export function remember(w: World, game: Game<any> | null, s: State, keys: Input
   const m = memory
   const same = m.s === s && m.w === w && s.tick >= m.last
   // Under a picture that is not the island's nothing can be told: he remembers what was before it, however long it lasts.
-  if (s.inside || w.map.places.some((p) => p.covers?.(s))) {
+  if (s.inside || climbOf(s) || w.map.places.some((p) => p.covers?.(s))) {
     if (!same) forget()
     else if (m.taken.length) (m.before = told(tape())), (m.taken = [])
     return
