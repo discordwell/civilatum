@@ -32,7 +32,7 @@ const VIEW = {
   heart: 1.95,
   up: [2.6, 1.95, 1.05],
   /** So far above that it looks past him. */
-  over: 0.75,
+  over: 0.45,
   /** Where he is in the picture, from its middle (0) to its left edge (1). */
   left: 0.27,
   /** It looks past him by this much, and into a bend by so many seconds of it; and it makes room in the picture where he is turning to. */

@@ -35,7 +35,7 @@ const T = {
   /** He runs so fast, or faster, the farther it is: about so many seconds. */
   run: 7.5,
   swim: 4,
-  most: 0.3,
+  most: 0.25,
   /** Seconds in which he sets the cheese on its edge, and in which he is on top of it. */
   heave: 0.29,
   hop: 0.22,
@@ -159,13 +159,13 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     const into = -dot(v, c.n)
     at = before(w, near, at, at3(at, c.n, c.deep))
     if (into <= 0) continue
-    const soft = f.kind === 'squash' || f.kind === 'drop' ? 0.42 : 0.32
+    const soft = f.kind === 'squash' || f.kind === 'drop' ? 0.42 : 0.29
     if (into > 2.5) say(s, 'land', into > 12 ? 3 : 1, at, clamp(into / 16), 'him')
     // It throws him back a little, and the ground turns him as he slides.
     v = at3(v, c.n, into + (into > 2 ? Math.min(T.bounce, into * soft) : 0))
     const flat = at3(v, c.n, -dot(v, c.n))
     const late = s.tick - f.tick > T.late / DT
-    v = at3(v, flat, late ? -0.5 : -0.22)
+    v = at3(v, flat, late ? -0.5 : -0.28)
     const turn: V3 = [(c.n[1] * flat[2] - c.n[2] * flat[1]) / T.round, (c.n[2] * flat[0] - c.n[0] * flat[2]) / T.round,
       (c.n[0] * flat[1] - c.n[1] * flat[0]) / T.round]
     spin = at3(mul(spin, 0.55), turn, 0.45)

@@ -79,6 +79,16 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
+## How it feels (`ride/`, `fx/`)
+
+- **What his body does** is in the ride, for whoever draws him: `Wheel.body` (`over` to the side a key throws him, `fore`, `squash`, `dent` of the cheese, `glee`), springs that answer in the very next tick (`ride/body.ts`). Nothing in the rules reads them.
+- **Slow time:** `blink(r, ticks, rate)`. Only he and his cheese are slower, by `dtOf(r)`: whatever you add to the wheel's own movement takes that and not `DT`; what carries him along takes `DT`.
+- **His own jump** (`Wheel.leapt`) is quicker down than up. Whatever else throws him flies by `G` alone, as an arc you have worked out does.
+- **`skid`, `danger`, `brink`, `deep`** say how hard he slips, how near he is to going over, how near he was, how deep he lay in the bend. Moments: `brink`, `carve`, `swoop`, `now`.
+- **What answers him** comes by itself, by the floor (`fx/floors.ts`) and by the moments the ride says (`fx/gives.ts`); solid bits go through the sink, soft ones through `draw/puffs.ts`. It lives beside the state like the eye and starts anew with a new run.
+- **An eye made out of `own`** starts eight metres behind him and four up, with his foot at 0.82 of the picture: raise its `aim` by a metre and you cut off his cheese.
+- **After you change a number:** `ride/feel.check.ts` says what the hand and the eye get of it, `feel.check.ts hands 24` what three people make of it.
+
 ## How it sounds (`noise/`)
 
 - You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band, the instrument your place lends the crank organ, and whatever `ride/` says.

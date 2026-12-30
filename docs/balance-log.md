@@ -11,6 +11,31 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: the cheese answers a key at once, deep bends push, a late save throws
+
+- **What** (`streamer/world/ride/tuning.ts`; the ride of every game with the cheese, not the climb in `roll/`):
+  - Keys: his weight is across after 0.05 s (`LEAN.shift`, 0.09), a key turns the nose by 1.3 (`TURN.nose`, 0.75), W pushes 8.4 (`DRIVE.push`, 7.2), S brakes 6.2 (4.6). A stick or a trigger half way counts half; before, it was all or nothing.
+  - Bends: the edge lies farther over (`LEAN.edge` 0.46 0.64 0.78 0.88, before 0.46 0.62 0.72 0.8) and he rights it more strongly up to two thirds of the way there. `LEAN.pull` 0.8 1.08 1.05 1.01 (0.8 1.2 1.2 1.06), `right` 13 14 16 21 (13 13 15 21),
+    past the edge `slow` 0.17, `fast` 0.66 (0.22, 0.75). Standing up out of a bend pushes him on, up to 13 m/s (`BEND`, new).
+  - A save throws him on by up to 2.6 m/s, the later the more, and for 0.2 s everything is slow (`SAVE`, new).
+  - Space: as high and as far as before, 1.12 of his weight on the way up and 1.7 down, 0.7 round the top. The thunk counts for a third of a turn at most (`JUMP.round`; at 14 m/s 70 percent of all jumps hit it by luck), one sees on the ground where it is, and it
+    throws him on by 1.6 m/s. A landing on level ground takes up to 13 percent of the speed, one on a slope down gives 0.7 m/s (`LAND.costs`, `gives`). 7.2 m/s head on before he flies off a wall (`WALL.bonk`, 6.4).
+  - A fall: up again after 1.4 to 1.9 s (2.2 to 2.9), at 3 m/s and with 2.4 times the push for whoever holds W (`fall.ts` `T`, `DRIVE.eager`).
+  - The seven acts of the way up push 1.6 (`FORCE` in `places/heap/way/acts.ts`, 1.2), for he answers them sooner. In MOUSE GAME's Drag whoever has gone down at a hole twice is set down behind it.
+- **Why**: for 0.2 s after a key nothing one could see happened; a bend was something to get through and not to enjoy; after a fall it took 4.3 to 5 s until one was fast again (`research/looks-feel.md`).
+- **Measured** (`ride/feel.check.ts`; `hands 24`: 24 rides each, falls a minute, before and now):
+
+| | beginner | average | good (new: he swings to and fro where it goes straight on) |
+|---|---|---|---|
+| the ring road | 1.16, 0.89 | 139 s 0.86, 122 s 0.49 | 112 s 0.27 |
+| the river | 26 s, 26 s, no falls | 26 s, 26 s | 22 s |
+| the stunt lot | 65 s 3.91, 45 s 2.17 | 39 s 0.64, 27 s 0.09 | 28 s 1.00 |
+| the way up, foot to ring (`way.check.ts`) | 84 s 5.1 thrown, WAYB | 53 s 0.6, WAYA | |
+
+- **Expect**: who is good at it is a tenth to a seventh faster on open roads and no faster in the stunt lot, whose corners are too close together. Nobody falls more often, everybody is back sooner. The two cheese games are over a little sooner; their rows in
+  `builds/likely.ts` were measured before this.
+- **What happened**:
+
 ## 2026-12-30: midnight waits for a ride, and the first race is two laps
 
 - **What**: whoever has his hands on a game of his own at midnight plays it to its end, 90 s at most (`CLOCK.rideSec`, `handsOffSec` 5); no money, no viewers and no work meanwhile. The first cup of Cone Rally is two laps (`Cup.laps`, three before), the other
