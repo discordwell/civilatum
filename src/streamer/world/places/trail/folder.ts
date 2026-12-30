@@ -16,8 +16,8 @@ const ink = hex(0x4a3550), stamp_ = hex(0xb0342c), tape = hex(0xf0dcae), coffee 
 
 export function wornFolder(site: Site): void {
   const f = turned([STREET.x, site.land(STREET.x, STREET.z) || 0, STREET.z], 0.2)
-  /** A point of its front, as one reads it: across to the right, and up. It leans back a little. */
-  const page = (x: number, y: number, turn = 0): Frame => at(at(f, [FACE - y * TILT + 0.03, y, 0], Math.PI / 2, -TILT), [x, 0, 0], 0, 0, turn)
+  /** A point of its front, as one reads it: across to the right, and up. It leans over whoever comes. */
+  const page = (x: number, y: number, turn = 0): Frame => at(at(f, [FACE + y * TILT, y, 0], Math.PI / 2, TILT), [x, 0, 0], 0, 0, turn)
   site.draw((s) => {
     const paper = (g: Frame, line_: readonly P2[], c: RGB, thick = 0.02): void => cutout(s, at(g, [0, 0, thick / 2], -Math.PI / 2), line_.map(([a, b]): P2 => [a, b]), { thick, front: c, back: c, edge: tinted(c, 0.85), stuff: STUFF.paper, side: STUFF.paper })
     const strip = (x: number, y: number, turn: number, long: number, wide = 0.42): void => paper(page(x, y, turn), [[-long / 2, -wide / 2], [long / 2, -wide / 2 + 0.03], [long / 2 - 0.09, 0], [long / 2, wide / 2], [-long / 2 + 0.05, wide / 2], [-long / 2 - 0.05, 0]], tape)

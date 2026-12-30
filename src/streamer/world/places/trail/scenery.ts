@@ -14,11 +14,11 @@ import { barrel, daisy, gangway, gangwaySolid, haystack, plainDaisy } from './ri
 
 // What only stands there: tall grass, daisies, the footbridge, the board into the river, rocks, signs. And the wind.
 
-/** A clump of tall grass, 1.1 m high, dry, its ears hanging over. The painter bows what is made of `leaves`, and lets the sun through it. */
+/** A clump of tall grass, 1.1 m high, dry and bent over. The painter bows what is made of `leaves`, and lets the sun through it. */
 const grass: Prop = {
   id: 'prairie grass', seen: 180, plain: 26,
-  draw(s) { blades(s, 9, 0.034, true) },
-  far(s) { blades(s, 4, 0.1, false) },
+  draw(s) { blades(s, 11, 0.032, 3) },
+  far(s) { blades(s, 4, 0.085, 1) },
 }
 /** The same with brown heads, where its feet are wet. */
 const reed: Prop = { id: 'prairie reed', seen: 150, plain: 34, draw: (s) => reeds(s, 7, 6), far: (s) => reeds(s, 3, 3) }
@@ -28,7 +28,7 @@ function blade(s: Sink, foot: V3, way: number, high: number, over: number, wide:
   const [k, q] = [Math.cos(way), Math.sin(way)]
   const P = (u: number): V3 => [foot[0] + k * over * u * u, foot[1] + high * (u - 0.22 * u * u * u), foot[2] + q * over * u * u]
   s.room((n - 1) * 6 + 3)
-  const put = (p: V3, w: number, u: number): void => s.corner(p[0] - q * w, p[1], p[2] + k * w, k * 0.3, 0.95, q * 0.3, tinted(c, 0.62 + 0.62 * u), STUFF.leaves)
+  const put = (p: V3, w: number, u: number): void => s.corner(p[0] - q * w, p[1], p[2] + k * w, k * 0.3, 0.95, q * 0.3, tinted(c, 0.6 + 0.5 * u), STUFF.leaves)
   for (let i = 0; i < n; i++) {
     const [u, v] = [i / n, (i + 1) / n], [a, b] = [P(u), P(v)], [w, x] = [wide * (1 - u * 0.75), wide * (1 - v * 0.75)]
     put(a, -w, u)
@@ -41,16 +41,10 @@ function blade(s: Sink, foot: V3, way: number, high: number, over: number, wide:
   }
   return P(1)
 }
-function blades(s: Sink, n: number, wide: number, ears: boolean): void {
+function blades(s: Sink, n: number, wide: number, bent: number): void {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.283 + (i % 3) * 0.5, r = 0.05 + (i % 4) * 0.07
-    const high = 0.7 + ((i * 5) % 7) * 0.09
-    const tip = blade(s, [Math.cos(a) * r, -0.06, Math.sin(a) * r], a, high, 0.22 + (i % 3) * 0.16, wide * (ears && i % 3 === 0 ? 0.6 : 1), straw[i % 4]!, ears ? 3 : 1)
-    if (!ears || i % 3) continue
-    // An ear: two crossed leaves of light.
-    const [k, q] = [Math.cos(a), Math.sin(a)], c = tinted(straw[2]!, 1.25)
-    for (const [x, z] of [[-q * 0.035, k * 0.035], [k * 0.03, q * 0.03]] as const)
-      s.quad([tip[0] - k * 0.05, tip[1] + 0.02, tip[2] - q * 0.05], [tip[0] + k * 0.06 + x, tip[1] + 0.01, tip[2] + q * 0.06 + z], [tip[0] + k * 0.2, tip[1] - 0.12, tip[2] + q * 0.2], [tip[0] + k * 0.06 - x, tip[1] - 0.03, tip[2] + q * 0.06 - z], [0, 1, 0], c, STUFF.leaves)
+    blade(s, [Math.cos(a) * r, -0.06, Math.sin(a) * r], a, 0.62 + ((i * 5) % 7) * 0.1, 0.2 + (i % 3) * 0.17, wide * (1 - (i % 3) * 0.2), straw[i % 4]!, bent)
   }
 }
 function reeds(s: Sink, n: number, round: number): void {
@@ -58,7 +52,7 @@ function reeds(s: Sink, n: number, round: number): void {
   for (let i = 0; i < n; i++) {
     const a = i * 2.4, r = 0.06 + (i % 4) * 0.09, high = 1.35 + ((i * 5) % 7) * 0.12, o: V3 = [Math.cos(a) * r, -0.3, Math.sin(a) * r]
     const tip = blade(s, o, a, high, 0.1 + (i % 3) * 0.1, round > 4 ? 0.035 : 0.09, green[i % 3]!, round > 4 ? 2 : 1)
-    if (i % 2 === 0) lathe(s, at(WORLD, [tip[0], tip[1] - 0.22, tip[2]]), [[0, 0.03], [0.05, 0.075], [0.32, 0.075], [0.37, 0.02], [0.5, 0.01]], hex(0x6b3d25), round, STUFF.leaves, 'none')
+    if (i % 2 === 0) lathe(s, at(WORLD, [tip[0], tip[1] - 0.22, tip[2]]), [[0, 0.02], [0.03, 0.048], [0.27, 0.048], [0.31, 0.015], [0.42, 0.008]], hex(0x7a4526), round, STUFF.cloth, 'none')
   }
 }
 
@@ -81,6 +75,13 @@ const rock: Prop = {
     puff(s, at(WORLD, [0, 0.2, 0], 0.4), [1.6, 1.5, 1.25], stone, 8, STUFF.stone)
     puff(s, at(WORLD, [0.9, -0.3, 0.8], 1.2), [0.9, 1.1, 0.8], tinted(stone, 0.92), 7, STUFF.stone)
   },
+}
+/** What is left of the quay there was before this one. */
+const pile: Prop = {
+  id: 'old pile', seen: 260, floor: 'wood',
+  draw(s) { lathe(s, WORLD, [[-2.4, 0.3, hex(0x4d3a2f)], [0.5, 0.31, hex(0x7d5a3e)], [1.05, 0.3, hex(0xa87d55)], [2.15, 0.27, hex(0xc79a68)], [2.22, 0.2]], hex(0x7d5a3e), 9, STUFF.matt, 'top'); for (let i = 0; i < 3; i++) lathe(s, at(WORLD, [0, 1.35 + i * 0.085, 0], i, 0.05), [[-0.04, 0.3], [0, 0.35], [0.04, 0.3]], hex(0xd9b36a), 9, STUFF.cloth, 'none') },
+  far(s) { lathe(s, WORLD, [[-2.4, 0.3, hex(0x6a4c38)], [2.2, 0.27]], hex(0x9a7350), 5, STUFF.matt, 'top') },
+  solid(s) { lathe(s, WORLD, [[-2.4, 0.3], [2.2, 0.3]], white, 6) },
 }
 export const HAY = { x: -200, z: 142 } as const
 /** The plank from the bank to the wagon, and the landing stage at its end, on which one can turn round. */
@@ -116,6 +117,10 @@ export function* scenery(site: Site): Generator<void, void, void> {
     const u = site.dice(), x = x0 + (x1 - x0) * u + site.dice() * 1.6 - 0.8, z = z0 + (z1 - z0) * u + site.dice() * 2.4 - 1.2
     if (Math.abs(site.land(x, z) - 0.3) < 1.1) site.put(reed, x, z, { yaw: site.dice() * 6, size: 0.8 + site.dice() * 0.5 })
   }
+
+  for (const [x, z, y, size, tip] of [[-181.6, 72.6, 0.1, 1.05, 0.08], [-184.2, 73.6, -0.4, 1, -0.12], [-187.6, 74.6, 0.5, 1.15, 0.05], [-190.2, 75.6, -0.7, 0.95, 0.16], [-193.4, 77.2, 0.1, 1.05, -0.06], [-196.4, 78.6, -0.3, 1, 0.1], [-178.4, 72.2, -0.6, 0.9, -0.15],
+    [-186, 71.6, -0.9, 0.9, 0.2], [-191.8, 73.4, -0.8, 0.95, -0.1]] as const) site.put(pile, x, z, { y: 0.35 + y, abs: true, yaw: x, size, tilt: [tip, -tip * 0.6] })
+  for (const [x, z, size] of [[-183, 74.6, 0.55], [-189.4, 77, 0.7], [-194.6, 79.4, 0.5], [-199.2, 80.6, 0.62], [-176.4, 73.2, 0.6]] as const) site.put(rock, x, z, { y: 0.5, abs: true, yaw: x, size })
 
   yield
   // The hill of daisies, and the way up left free.
