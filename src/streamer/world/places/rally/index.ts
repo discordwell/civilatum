@@ -9,6 +9,8 @@ import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
 import { BEAM, buildGate, GATE } from './gate'
 import { lane } from './lane'
+import { popper } from './popper'
+import { arrives } from './arrive'
 import { buildPit } from './pit'
 import { buildJetty, PLANKS, plankAt } from './jetty'
 import { keeper } from './keeper'
@@ -102,6 +104,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     if (race) return
     site.actor(racers)
     site.actor(shadows((s) => [...(racersOf(s)?.all ?? []).map((r) => ({ who: r.who, f: frameOf(r) })), ...(s.fall ? [] : [{ who: 'mouse' as const, f: turned(s.ride.at, s.ride.yaw) }])]))
+    site.actor(popper)
     site.actor(keeper)
     motherStands(site)
     young(site)
@@ -109,6 +112,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     buildTray(site)
     yield
     buildPit(site)
+    arrives(site)
     yield
     buildRidge(site)
     site.lens(throughCone)

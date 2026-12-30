@@ -44,7 +44,7 @@ export function buildStands(site: Site): void {
       }
       // A wall in front, and one behind so that nobody falls out.
       block(s, at(FRONT - 0.6, low + 0.35), [half + 0.3, 0.85, 0.16], white, 0.05, STUFF.wood)
-      block(s, at(FRONT + STEP.n * STEP.deep + 0.12, low + 1.2), [half, 3.1, 0.12], PLANKS[1], 0.04, STUFF.wood)
+      block(s, at(FRONT + STEP.n * STEP.deep + 0.12, low + 0.75), [half, 2.75, 0.12], PLANKS[1], 0.04, STUFF.wood)
     }, { solid: true, floor: 'wood', seen: 500 })
     site.draw((s) => {
       for (let i = 0; i < half; i++) box(s, at(FRONT - 0.78, low + 0.35, s0 + 1 + i * 2), [0.5, 0.6, 0.03], i % 2 ? [1, 0.376, 0.094] : [0.937, 0.153, 0.227], STUFF.wood)

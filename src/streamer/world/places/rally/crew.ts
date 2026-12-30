@@ -23,7 +23,7 @@ interface Hand {
 }
 /** The one with the lolly; who takes the old wheel away; who brings the new one; at the crane; with the cotton wool; with the drink. */
 export const CREW: readonly Hand[] = [
-  { waits: [4.3, 4.4], works: [4.3, 4.4], from: 0, till: 0 },
+  { waits: [4.9, 4.4], works: [4.9, 4.4], from: 0, till: 0 },
   { waits: [2.9, -4.6], works: [1.95, -1.45], from: 5, till: T.back },
   { waits: [-1.2, 6.3], works: [-0.4, 2.0], from: 28, till: T.back + 2 },
   { waits: [-3.9, 4.5], works: [-3.9, 4.5], from: 0, till: 0 },
@@ -89,7 +89,7 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   crane(sink, f, t, does, now)
   // The lolly: STOP across the lane; up with it, GO, and it swings back.
   const go = t >= T.go && t < T.off + 60, up = rise(T.go + 2, T.go + 9, t) * (1 - rise(T.off + 60, T.off + 90, t))
-  const held = within(f, turned([4.05, 0.35 + up * 1.4, 3.7], 0, mix(1.02 - 0.25 * (1 - me.ready) * (does ? 0 : 1), -0.12, up) + (does ? 0.03 * Math.sin(t * 0.4) : 0.05 * Math.sin(now * 5) * me.ready)))
+  const held = within(f, turned([4.65, 0.35 + up * 1.4, 3.7], 0, mix(1.02 - 0.25 * (1 - me.ready) * (does ? 0 : 1), -0.12, up) + (does ? 0.03 * Math.sin(t * 0.4) : 0.05 * Math.sin(now * 5) * me.ready)))
   stamp(sink, go ? (signs.go ??= sign('GO', GO)) : (signs.stop ??= sign('STOP', STOP)), held)
   // How long it took: on the topmost of a pad of notes.
   if (!me.n || far > 60) return
@@ -101,7 +101,7 @@ export function drawCrew(sink: Sink, f: Frame, me: Pit, s: State, shot: Shot): v
   stamp(sink, boards.get(text)!, within(f, NOTE))
 }
 /** The pad of notes on its stand (garage.ts): the face of the topmost one. */
-export const NOTE: Frame = turned([5.7, 2.35, 7.4], Math.PI * 0.78, 0, 0.12)
+export const NOTE: Frame = turned([8, 2.6, 6.2], 2.25, 0, 0.12)
 
 const turnedDown = (g: Frame): Frame => ({ ...g, o: add(g.o, g.y, -0.1) })
 

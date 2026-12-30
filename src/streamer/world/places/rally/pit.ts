@@ -86,6 +86,6 @@ const overTheCrowd = (box: Frame): Lens => ({
     const { ahead } = inBox(box, s.ride.at), t = me.does === 'stop' ? s.tick - me.since : since < 40 ? T.off + since : 0
     // Slowly nearer while they work, and after him as he goes.
     const near = rise(0, T.off, t) * 1.4, on = clamp(ahead / 3, -2.4, 2)
-    return { at: atIn(box, [-6.6 + near * 0.55 + on * 0.5, 4.9 - near * 0.3, -9.8 + near * 0.8]), aim: atIn(box, [1.3 + on, 3.3, 1.4]), up: [0, 1, 0], wide: 0.86, on: atIn(box, [ahead, 1.9, 0]) }
+    return { at: atIn(box, [-6.6 + near * 0.5 + on * 0.5, 5.35 - near * 0.12, -9.7 + near * 0.45]), aim: atIn(box, [1 + on, 3.05, 1.4]), up: [0, 1, 0], wide: 0.9, on: atIn(box, [ahead, 1.9, 0]) }
   },
 })

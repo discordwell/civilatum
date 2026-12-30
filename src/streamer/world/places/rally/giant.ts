@@ -24,6 +24,8 @@ export const LONG = Math.hypot(...sub(tip, mouth))
 const x = unit(sub(tip, mouth))
 const z = unit(cross(x, [0, 1, 0]))
 export const GIANT: Frame = { o: mouth, x, y: cross(z, x), z }
+/** How wide its tip is, to one side. */
+export const tipOf = THIN
 export const radiusAt = (along: number): number => mix(WIDE, THIN, along / LONG)
 /** Half the road in it, at a point of the track between its mouth and its tip. */
 export function floorAt(s: number): number {
