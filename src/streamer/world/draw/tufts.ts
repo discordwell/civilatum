@@ -141,7 +141,7 @@ void main(){
 #else
   // A fan of blades that bend outwards and with the wind.
   float k=fract(r.y*7.+blade.z*.37), tall=size*(.62+.55*k), up=blade.y;
-  vec2 root=at+vec2(cos(turn*1.7+r.w*9.),sin(turn*1.7+r.w*9.))*ring.x*.42*fract(r.w*5.+blade.z*.61);
+  vec2 root=at+vec2(cos(turn*1.7+r.w*9.),sin(turn*1.7+r.w*9.))*ring.x*.6*fract(r.w*5.+blade.z*.61);
   vec2 lean=vec2(-side.y,side.x)*(.22+.5*fract(k*9.7))+sway*.95;
   vec2 over=lean*tall*up*up;
   over+=from/max(length(from),.2)*near_*foot.w*tall*.9*up;

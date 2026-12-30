@@ -1,6 +1,6 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
-import { dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, dot, FLOATS, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
@@ -23,6 +23,15 @@ export interface Cost extends Counted {
   level: number
   /** The triangles by what they were drawn for. The wide shadow and the cover of the grass are kept for some metres: a picture without them is cheaper. */
   parts: Record<string, number>
+}
+
+/** Where a point is in the picture, from 0 to 1, and how large he is there; nothing if it is behind one's back or far out of sight. */
+function whereIs(p: V3, { vp, high }: View): [x: number, y: number, large: number] {
+  const row = (r: number) => vp[r]! * p[0] + vp[4 + r]! * p[1] + vp[8 + r]! * p[2] + vp[12 + r]!
+  const deep = row(3)
+  if (deep < NEAR) return [0, 0, 0]
+  const [x, y] = [0.5 + row(0) / deep / 2, 0.5 + row(1) / deep / 2]
+  return Math.abs(x - 0.5) > 1 || Math.abs(y - 0.5) > 1 ? [0, 0, 0] : [x, y, Math.min(0.9, Math.max(0.16, 2 / deep / high))]
 }
 
 /** Turns the world back to where he sits still in it, so that the pattern on what he drives stays put. */
@@ -202,7 +211,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** Makes a picture of the light, wherever is being drawn to: its lower left corner lies at (x, y). */
-  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], { at, has }: Lens, width: number, height: number, x = 0, y = 0) {
+  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], { at, has }: Lens, him: readonly [number, number, number], width: number, height: number, x = 0, y = 0) {
     const { film } = set
     gl.viewport(x, y, width, height)
     gl.disable(gl.DEPTH_TEST)
@@ -217,6 +226,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform1f(film.at('near'), NEAR)
     gl.uniform3f(film.at('lens'), ...at)
     gl.uniform4f(film.at('has'), ...has, 0)
+    gl.uniform3f(film.at('him'), ...him)
     gl.uniformMatrix3fv(film.at('rays'), false, rays(view))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
@@ -267,9 +277,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(look, s.night))
+    const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     if (set.colours && set.tube) {
       k.done.begin(width, height)
-      finish(k, set, view, k.screen, through, width, height)
+      finish(k, set, view, k.screen, through, him, width, height)
       k.few.begin(width, height)
       set.colours.use()
       bindTexture(gl, 1, k.done.color)
@@ -284,7 +295,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     } else {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      finish(k, set, view, k.screen, through, canvas.width, canvas.height)
+      finish(k, set, view, k.screen, through, him, canvas.width, canvas.height)
     }
     const css = canvas.clientWidth || canvas.width
     if (look.inset) mirror(k, set, w, s, look, sky, live, hero, dark, canvas.width / css)
@@ -303,7 +314,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
     scene(k, set, s, view, live, hero, k.small, width, height, 4, 1, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
+    finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
   return {

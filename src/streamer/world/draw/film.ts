@@ -176,6 +176,7 @@ uniform sampler2D layer, corners, soft, halo;
 uniform vec2 size;
 uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow; how thick his line is
 uniform vec3 lens;
+uniform vec3 him;        // where he is in the picture, and how large
 out vec4 color;
 ${LIGHT}
 ${HEAVEN}
@@ -223,8 +224,8 @@ void main(){
     float ao=mix(k.r*k.r*.35+k.r*.65,1.,lit*.45);
     c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
     vec3 d=way/length(way);
-    float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.011);
-    c+=film.z*glow*thick*k.g*(.012+.13*pow(facing,5.)+.22*pow(facing,28.))*(1.-.6*discNight.w);
+    float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);
+    c+=film.z*glow*thick*k.g*k.g*(.008+.24*pow(facing,4.)+.25*pow(facing,24.))*(1.-.6*discNight.w);
     c*=1.-film.z*.07*thick*(1.-k.g);
     c+=vec3(1.,.7,.35)*sum.b/sum.a;
   }
@@ -234,6 +235,12 @@ void main(){
     if(s.a>.01) c=mix(c,s.rgb/s.a,smoothstep(.6,2.2,k));
   }
   c*=film.x;
+  // Whoever lights a film puts a little more light where one shall look, and a little less elsewhere.
+  if(him.z>0.){
+    vec2 v=(uv-him.xy)*vec2(size.x/size.y,1.)/him.z;
+    float k=exp(-dot(v,v)*.5);
+    c=mix(vec3(bright(c)),c,.93+.12*k)*(.95+.15*k);
+  }
   if(has.z>.5) c+=texture(halo,uv).rgb*.17;
   // Rain, in three depths. Less than nothing: it falls upwards.
   if(lowRain.w!=0.){

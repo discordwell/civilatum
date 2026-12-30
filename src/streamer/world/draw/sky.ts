@@ -214,8 +214,9 @@ vec3 heaven(vec3 d, float px){
 #endif
   // High up, thin and torn.
   vec2 v=d.xz/(d.y+.22);
-  float thin=smoothstep(.52,.95,blots(v*vec2(.11,.31)+drift).r*.6+blots(v*vec2(.4,1.3)+drift*2.).g*.45)*smoothstep(.12,.45,d.y);
-  c=mix(c,mix(c,lit,.55),thin*.5*(1.-night));
+  vec3 torn=blots(v*.13+drift);
+  float thin=smoothstep(.5,.92,blots(v*vec2(.13,.24)+torn.gb*.22+drift).r*.55+blots(v*vec2(.45,.8)+torn.bg*.3+drift*2.).g*.3+torn.r*.2)*smoothstep(.1,.4,d.y);
+  c=mix(c,mix(c,lit,.6),thin*.5*(1.-night));
   vec4 a=heaps(p+vec2(drift*.5,0.),19.,1.,.0,.05,.1,part,l,lit,dim,air);
   c=mix(c,mix(a.rgb,air,.5),a.a*.9);
   vec4 b=heaps(p+vec2(drift,0.),7.,2.,.1,.14,.25,part*.9,l,lit,dim,air);

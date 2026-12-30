@@ -70,7 +70,7 @@ void main(){
   M=n;
   if(coat>0.){
     if(S!=${STUFF.leaves}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-    p+=n*coat*.085/size;
+    p+=n*coat*.085*mix(1.,.38,smoothstep(7.,19.,length(o-eye)))/size;
   }
   p=o+ax*p.x+ay*p.y+az*p.z;
   if(S==${STUFF.leaves}.){
@@ -231,7 +231,13 @@ void main(){
   vec3 leaf=vec3(.5);
   if(K==LEAVES&&!raw){
     // Leaves over leaves: each coat has only those that reach out so far, and through its gaps one sees the ones below.
-    leaf=texture(marks,vec3(q/2.1,${FOLIAGE}.)).rgb;
+    // From three sides, and where two meet the one that lies further out: a crown has no seams.
+    vec3 a=abs(m3);
+    a=a*a*a*a;
+    a/=a.x+a.y+a.z+1e-4;
+    vec3 u=texture(marks,vec3(q3.zy/2.3,${FOLIAGE}.)).rgb, v=texture(marks,vec3(q3.xz/2.3+.37,${FOLIAGE}.)).rgb, w=texture(marks,vec3(q3.xy/2.3+.71,${FOLIAGE}.)).rgb;
+    vec3 k=vec3(u.r,v.r,w.r)*.45+a;
+    leaf=k.x>k.y&&k.x>k.z?u:k.y>k.z?v:w;
 #ifdef COPY
     if(coat>0.){
       float k=leaf.r-(.1+.2*coat), w=max(fwidth(leaf.r)*.7,.02);
@@ -285,13 +291,15 @@ void main(){
   // No big face is one colour: whoever painted it mixed anew now and then, and one sees the brush close by.
   if(!raw&&K!=FLAT&&K!=GLOW&&K!=CHEESE){
     vec3 a=blots(q/23.+S*.13), b=blots(q.yx/2.7), brush=texture(marks,vec3((q+q.yx*vec2(.31,-.31))/3.7,${HATCH}.)).rgb;
-    float k=K==GLOSS||K==STUDS||K==GLASS||K==METAL?.45:1.;
+    float k=K==STUDS||K==GLASS||K==METAL?.45:K==GLOSS?.75:1.;
     c*=1.+k*(.16*(a.r-.5)+.09*(a.g-.5)+.05*(b.g-.5)*close_-.018*(brush.r-.35)*close_);
     c*=mix(vec3(1.),mix(vec3(.95,.99,1.05),vec3(1.05,1.01,.93),smoothstep(.25,.75,a.g)),k);
     how.x*=.7+.6*b.b;
   }
 #endif
 #endif
+  // Rain makes everything that lies open shine.
+  if(lowRain.w>0.) { how.x=max(how.x,1.1*lowRain.w*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
 #if AS_CARD
 #ifndef HERO
   if(!raw && !itself) { c=cardboard(c,q,0.); how=FEEL[26]; }

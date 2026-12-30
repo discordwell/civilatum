@@ -175,8 +175,9 @@ void main(){
     }
     else if(wild) c*=mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
     else c*=mix(.955,1.03,tone);
-    c*=1.-T.z*t.r*vec3(.42,.46,.36);
-    c=mix(c,vec3(1.,.97,.78),T.w*t.g*.42);
+    float ink=id==5.?.55:.8;
+    c*=1.-ink*T.z*t.r*vec3(.42,.46,.36);
+    c=mix(c,vec3(1.,.97,.78),ink*T.w*t.g*.42);
     c=mix(c,c*vec3(.38,.3,.4),LINES[i]*t.b);
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
@@ -191,7 +192,15 @@ void main(){
         c=mix(c,rock,steep);
       }
     }
-    if(id==5.) c*=vec3(1.24,1.2,1.12);
+    // Asphalt: grit, patches where it was mended, paler where most have rolled; and gravel before the grass begins.
+    if(id==5.) c=mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12)*(1.+.2*(blots(P.xz/.41).b-.5)*(1.-smoothstep(5.,22.,far))+.14*(blots(P.xz/2.9).g-.5)+.22*(big.b-.5))*(1.+.1*smoothstep(.6,2.4,edge));
+    // Where the sea has just been the sand is dark and holds the sky.
+    if(id==3.&&sizes.w>-1e3){
+      float damp=1.-smoothstep(.1,.5,P.y-sizes.w+.18*(mid.b-.5)+.06*sin(time*.5+big.r*20.));
+      c*=1.-.36*damp;
+      gloss=max(gloss,damp*.75);
+    }
+    if(lowRain.w>0.&&id!=1.){ gloss=max(gloss,lowRain.w); c*=1.-.3*lowRain.w; }
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
     c=mix(c,c*vec3(.62,.52,.52),line*.7);
@@ -230,6 +239,15 @@ void main(){
     vec3 m=normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12)), d=reflect(way,m);
     lit=mix(lit*(1.-.45*gloss*pool),mirrored(d,r,.1)+glow*pow(max(dot(d,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
   }
+#if !AS_OLD
+  if(id==3.&&!raw&&far<26.){
+    // Here and there a grain turns its face to the sun.
+    vec2 cell=floor(P.xz*17.);
+    vec3 h=fract(sin(vec3(dot(cell,vec2(12.99,78.23)),dot(cell,vec2(39.35,11.13)),dot(cell,vec2(73.16,52.24))))*43758.55);
+    float spark=pow(max(dot(normalize(vec3(h.x-.5,.55,h.y-.5)),normalize(key-way)),0.),90.)*smoothstep(.22,.05,length(fract(P.xz*17.)-.5));
+    lit+=glow*spark*2.6*sun*(1.-smoothstep(9.,26.,far));
+  }
+#endif
   lit=running(lit,ahead);
   float gone=left<0.?dropped(vec3(P.x,0.,P.z),left):-1.;
   if(gone>0.){
