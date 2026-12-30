@@ -1,5 +1,5 @@
 import type { Sounds } from '../types'
-import { put } from './shelf'
+import { cooking, put } from './shelf'
 import type { Wave } from './dsp'
 
 const cooked = new Set<string>()
@@ -9,12 +9,17 @@ export function cook(band: NonNullable<Sounds['band']>): void {
   cooked.add(band)
   try {
     const w = new Worker(new URL('./kitchen.worker.ts', import.meta.url), { type: 'module' })
+    cooking(1)
+    const done = () => {
+      w.terminate()
+      cooking(-1)
+    }
     w.onmessage = ({ data }: MessageEvent<{ name: string; w: Wave }[] | 'done'>) => {
-      if (data === 'done') return w.terminate()
+      if (data === 'done') return done()
       for (const one of data) put(one.name, one.w)
     }
     // Without it every sound is made when it is first wanted.
-    w.onerror = () => w.terminate()
+    w.onerror = done
     w.postMessage(band)
   } catch {
     // A browser that allows none.

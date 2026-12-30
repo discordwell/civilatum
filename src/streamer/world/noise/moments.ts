@@ -80,7 +80,8 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       if (what === 'splash') return [him(squeak('hurt', take), 0.7)]
       return [him(squeak('hurt', take), 0.8), ...(what === 'tip' || !what ? named('droop', take, 1, 0.9, { after: 0.12, weight: 2, kind: 'mouth' }) : [])]
     case 'thrown': return [...named('whoosh', take), him(sound('aaah', take)!, 0.9, 0.05)]
-    case 'coin': return []
+    // It has fallen flat, and it is still spinning when he says he is sorry.
+    case 'coin': return [him(squeak('sorry', take), 0.6, 1.25)]
     case 'up': return [him(sound('hup', take)!, 0.8), { w: thunkOn(ride.floor, take), kind: 'ground', gain: 0.8, after: 0.12 }]
     case 'splash': return [{ w: knock('water', p, take), kind: 'knock', gain: 0.8 + 0.4 * p, weight: 3 }]
     case 'rail': return what?.includes('wire') || what?.includes('tape') ? named('wire', take, 0.5) : named('whoosh', take, 1, 1.4)
@@ -88,7 +89,7 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'hat': {
       // Each a note higher than the one below.
       const rung = [0, 2, 4, 5, 7, 9, 11][(s.hats.length - 1) % 7 | 0] + 12 * Math.floor(Math.max(0, s.hats.length - 1) / 7)
-      return [...named('hatOn', take, 1, 1.2, { rate: 2 ** (rung / 12), weight: 3 }), ...(m.weight >= 3 ? [him(squeak('happy', take), 0.8, 0.16)] : [])]
+      return [...named('hatOn', take, 1, 1.2, { rate: 2 ** (rung / 12), weight: 3 }), ...(m.weight >= 3 ? [him(squeak(take % 2 ? 'happy' : 'proud', take), 0.8, 0.22)] : [])]
     }
     case 'lost': return [...named('whoosh', take, 1, 1.3), him(sound('oof', take)!, 0.8, 0.45)]
     case 'place': case 'start': return []

@@ -333,13 +333,13 @@ function thunk(floor: Floor, n: number): Wave {
   const [soft, tune] = [1 - f.hard, 1 + 0.04 * (dice() - 0.5)]
   let a = 0
   // The weight: a kettledrum that somebody holds with his knees.
-  add(out, make(0.3, (t) => {
-    a += (TAU * tune * (56 + (64 - 18 * soft) * Math.exp(-t * 30))) / RATE
-    return Math.sin(a) * Math.min(1, t * 600) * Math.exp(-t * (13 + 7 * soft))
-  }), 0.001, 0.9)
+  add(out, make(0.26, (t) => {
+    a += (TAU * tune * (62 + (70 - 18 * soft) * Math.exp(-t * 34))) / RATE
+    return Math.sin(a) * Math.min(1, t * 600) * Math.exp(-t * (19 + 7 * soft))
+  }), 0.001, 0.42)
   // The rind, a hand on a round loaf: this is what a telephone hears of it, and the note one waits for.
-  add(out, ring(push(2.6 + 4 * soft, dice, 0.15), [[174 * tune, 0.11, 0.62], [262 * tune, 0.085, 0.6], [418 * tune, 0.05, 0.42 - 0.2 * soft], [690 * tune, 0.028, 0.2 * f.hard], [1230, 0.012, 0.1 * f.hard]], 0.2), 0.001, 1.15)
-  add(out, ring(push(1.6 + 4 * soft, dice), f.struck.map(([hz, t, g]) => [hz * (0.98 + 0.04 * dice()), t * 0.8, g * 0.4] as Mode), 0.5), 0.001, 0.8)
+  add(out, ring(push(1.7 + 2 * soft, dice, 0.15), [[165 * tune, 0.36, 0.36], [262 * tune, 0.36, 0.7], [392 * tune, 0.26, 0.6 - 0.15 * soft], [660 * tune, 0.14, 0.34 - 0.15 * soft], [1180, 0.05, 0.16 * f.hard]], 0.4), 0.001, 1.25)
+  add(out, ring(push(1.6 + 4 * soft, dice), f.struck.map(([hz, t, g]) => [hz * (0.98 + 0.04 * dice()), t, g * 0.35] as Mode), 0.5), 0.001, 0.8)
   if (f.dust) add(out, shape(pass(hiss(0.13, dice), 'band', f.dust === 'high' ? 3000 : 900, 0.7), (t) => Math.min(1, t * 120) * Math.exp(-t * 34)), 0.001, 0.12)
   return trimmed(level(out, -27 - 3 * soft, 0.55))
 }

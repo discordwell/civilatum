@@ -63,6 +63,14 @@ export function bufferOf(w: Wave, rate = RATE): AudioBuffer {
   return b
 }
 
+/** The same wave, but where the loudspeakers have it already: there is only one of each. A worker has no loudspeakers. */
+export function housed(w: Wave): Wave {
+  if (typeof AudioBuffer === 'undefined' || w.length < 2) return w
+  const data = bufferOf(w).getChannelData(0) as Wave
+  buffers.set(data, bufferOf(w))
+  return data
+}
+
 /** The open air: a few late answers from far off, and no walls. A room has to be as fine as the loudspeakers it is heard from. */
 const airs = new Map<number, AudioBuffer>()
 function openAir(rate: number): AudioBuffer {
@@ -215,7 +223,7 @@ export function mixer({ ctx, dest }: Out) {
     /** Plays a wave once. Null when nobody would have heard it. */
     play(w: Wave, t: number, how: How = {}): Voice | null {
       const { kind = 'knock', gain: k = 1, rate = 1, slide, pan = 0, low, hold, fade = 0.03, send = 0, weight = k } = how
-      if (k < 0.004 || !admit(kind, weight, t)) return null
+      if (k < 0.004 || w.length < 2 || !admit(kind, weight, t)) return null
       const src = ctx.createBufferSource()
       src.buffer = bufferOf(w)
       src.playbackRate.value = rate

@@ -65,7 +65,7 @@ const SPECIALS = {
   },
   hiss: (d) => air(d, 0.9, () => 5200, 0.8, (t) => Math.min(1, t * 60) * Math.exp(-t * 4.4)),
   /** Something is off its hook and through the air. */
-  whoosh: (d) => air(d, 0.55, (t) => 380 + 1500 * hump(t / 0.55), 1.3, (t) => hump(t / 0.55) ** 1.6),
+  whoosh: (d) => pass(air(d, 0.6, (t) => 260 + 760 * hump(t / 0.6), 0.9, (t) => hump(t / 0.6) ** 1.8), 'low', 2600),
   flap: (d) => { const out = wave(0.5); for (let i = 0; i < 5; i++) add(out, air(d, 0.07, () => 640, 0.9, (t) => hump(t / 0.07)), i * 0.085, 0.8 ** i); return out },
   flush: (d) => {
     const out = shape(add(pass(hiss(3.6, d), 'band', (t) => 900 * (1 - 0.13 * t), 0.6), pass(hiss(3.6, d), 'band', 2600, 0.6), 0, 0.5), (t) => Math.min(1, t * 4) * (t < 2.2 ? 1 : Math.exp((2.2 - t) * 2.6)))
@@ -106,9 +106,11 @@ const SPECIALS = {
   },
   /** Wood that has to carry somebody: slow, and it thinks about it. */
   creak: (d) => {
-    const src = wave(0.75)
-    for (let at = 0; at < 0.72; ) { add(src, push(0.5 + 0.5 * d(), d, 0.4), at, 0.5 + 0.7 * d()); at += (0.03 - 0.021 * hump(at / 0.72)) * (0.7 + 0.6 * d()) }
-    return shape(ring(src, [[430, 0.02, 0.8], [1020, 0.015, 0.6], [1830, 0.01, 0.4]]), (t) => hump(t / 0.75) ** 0.5)
+    // It sticks and lets go, sooner and sooner, and then it has got used to it: each time a small knock in a big board.
+    const src = wave(0.95)
+    const up = 0.75 + 0.5 * d()
+    for (let at = 0; at < 0.9; ) { const u = at / 0.92; add(src, push(0.9 + 0.5 * d(), d, 0.3), at, (0.4 + 0.6 * d()) * (0.5 + hump(u))); at += (0.021 - 0.0125 * hump(u ** up)) * (0.9 + 0.2 * d()) }
+    return shape(pass(ring(src, [[245, 0.05, 0.5], [520, 0.045, 0.8], [930, 0.03, 0.5], [1480, 0.02, 0.2]]), 'low', 2800), (t) => hump(t / 0.95) ** 0.6)
   },
   /** One swallow, not so big. */
   gulp: () => sweep(0.24, (t) => 420 - 1500 * t + 5200 * Math.max(0, t - 0.13) ** 1.2, (t) => hump(t / 0.24) ** 0.6, [1, 0.3]),

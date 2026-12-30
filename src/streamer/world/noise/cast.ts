@@ -72,7 +72,8 @@ export function talk(who: SpeakerId, text: string): Wave {
   }
   if (asks) pitch.push([1, s.hz * 1.9])
   w = say(words.map(letters).join(' _:35 ') || 'm:300', { ...s.throat, pitch: pitch.length > 1 ? pitch : [[0, s.hz], [1, s.hz]], size: s.size, rate: s.rate, rough: s.throat?.rough ?? (shout ? 0.25 : 0) })
-  w = trimmed(level(w, s.loud + (shout ? 3 : 0), 0.5))
+  // Behind the music, not in front of it: nobody has to understand them, it is written beside them.
+  w = trimmed(level(pass(w, 'low', 5400), s.loud - 4 + (shout ? 3 : 0), 0.5))
   if (said.size > 60) said.delete(said.keys().next().value!)
   said.set(key, w)
   return w

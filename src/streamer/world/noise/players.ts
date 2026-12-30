@@ -198,6 +198,6 @@ const thinned = new Map<Wave, Wave>()
 /** Out of a small loudspeaker behind a grille, on the medium wave. */
 export function thin(w: Wave): Wave {
   let done = thinned.get(w)
-  if (!done) thinned.set(w, (done = drive(pass(pass(pass(w, 'high', 420), 'low', 2700), 'band', 1500, 0.5), 2.2).map((v) => v * 0.75)))
+  if (!done) thinned.set(w, (done = drive(pass(pass(pass(w, 'high', 280), 'low', 3900), 'band', 1250, 0.35), 1.15).map((v) => v * 0.95)))
   return done
 }

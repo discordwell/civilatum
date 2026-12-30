@@ -15,8 +15,14 @@ import { BAR, held } from './tune'
 export interface Plan { song: SongId | null; lead: PlayerId; second: PlayerId | null; back: PlayerId; under: PlayerId; shine: PlayerId | null; full: number }
 type Feel = 'road' | Guest
 
-/** The round: eight times eight bars, and how much of the band. `null`: nobody, and then only hands and feet. */
-const ROUND: readonly (readonly [song: SongId | null, full: number])[] = [['A', 1], ['A2', 2], ['B', 3], ['C', 1], ['A', 3], ['D', 2], ['B', 3], ['A2', 4], [null, 0]]
+/** A round: nine times eight bars, and how much of the band. `null`: nobody, and then one hears the wheel, and somebody who picks at the
+ * tune. The first is always the first one; after that nobody knows. */
+const ROUNDS: readonly (readonly (readonly [song: SongId | null, full: number])[])[] = [
+  [['A', 1], ['A2', 2], ['B', 3], ['C', 1], ['A', 3], ['D', 2], ['B', 3], ['A2', 4], [null, 0]],
+  [['C', 1], ['A', 2], ['B', 3], ['A2', 3], [null, 0], ['A', 1], ['D', 2], ['B', 4], [null, 0]],
+  [['B', 1], ['A2', 3], ['C', 2], ['B', 3], ['A', 4], ['D', 1], ['A2', 2], [null, 0], ['A', 1]],
+]
+const LONG = 9
 
 const LEADS: readonly PlayerId[] = ['pipes', 'whistler', 'clarinet', 'nylon', 'marimba', 'accordion']
 const HOME: Record<Guest, readonly PlayerId[]> = {
@@ -66,8 +72,8 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
 
   const pick = <T,>(list: readonly T[], k: number, what: number): T => list[Math.floor(chance(k + seed * 31, what) * list.length)]!
   function decide(n: number, m: Mood): Plan {
-    const at = mod(n, ROUND.length)
-    const [song, most] = ROUND[at]!
+    const round = Math.floor(n / LONG)
+    const [song, most] = (round < 1 ? ROUNDS[0]! : pick(ROUNDS, round, 8))[mod(n, LONG)]!
     const own = feel === 'road' ? LEADS : HOME[feel]
     let front = pick(own, n, 1)
     if (front === was) front = own[(own.indexOf(front) + 1) % own.length]!

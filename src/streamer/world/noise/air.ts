@@ -61,7 +61,7 @@ const BEDS = {
     const w = make(sec, (t) => { let v = 0; for (const [k, hz] of [110, 164.875, 220.25, 329.75].entries()) v += (Math.sin(TAU * hz * t) + 0.5 * Math.sin(TAU * (hz + 0.25) * t)) * [1, 0.7, 0.35, 0.2][k]!; return v * (0.7 + 0.3 * Math.sin((TAU * t) / sec)) })
     const sand = pass(hiss(sec + 1, dice), 'band', (t) => 700 + 250 * Math.sin((TAU * 2 * t) / sec), 0.8)
     const all = round(sand, 1)
-    return level(add(all.map((v) => v * 0.8), w, 0, 0.12), -47)
+    return level(add(all.map((v) => v * 0.8), w, 0, 0.12), -50)
   },
 } satisfies Record<string, () => Wave>
 export type Bed = keyof typeof BEDS

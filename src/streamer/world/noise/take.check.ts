@@ -3,7 +3,7 @@
 //   ride.<place>   a minute of somebody who plays: he follows the roads, hurries, dawdles, jumps, squeaks
 //   up  first  falls  saves  night  drop  storm  still  floor.<id>  game.<id>  one.<sound>
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { createRequire, registerHooks } from 'node:module'
 import { buildGraph } from '../../ui/audio/engine'
 import type { Out } from '../../../ui/audio/synth'
 import { GAMES } from '../games'
@@ -20,6 +20,8 @@ import { run, scene, type Told } from './scenes'
 import { SOUND_IDS, sound } from './sounds'
 
 const RATE = 44100
+// Some games bring a style sheet along; there is no page here to put it on.
+registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) })
 const wa = createRequire(`${process.env.WA ?? `${process.env.HOME}/ear/wa`}/x.js`)('node-web-audio-api') as Record<string, unknown>
 for (const k of ['OfflineAudioContext', 'AudioBuffer', 'AudioContext']) (globalThis as Record<string, unknown>)[k] = wa[k]
 
@@ -97,6 +99,7 @@ const FROM: Record<string, string | undefined> = { ring: 'plate.gate', plate: 'p
 interface Take { name: string; sec: number; draw(o: Out): Told | void | Promise<Told> }
 const TAKES: readonly Take[] = [
   ...['knock', 'mouth', 'ground', 'knock mouth', 'thunk', 'tread bed', 'band', 'knock mouth ground'].map((m): Take => ({ name: `lab.no.${m.replaceAll(' ', '-')}`, sec: 60, draw: (o) => { (globalThis as { MUTE?: string }).MUTE = m; const r = trip(o, { from: FROM.ring, sec: 58 }); (globalThis as { MUTE?: string }).MUTE = ''; return r } })),
+  ...['exit', 'heap', 'coast', 'storm'].flatMap((at) => ['knock', 'mouth', 'ground', 'air', 'knock mouth ground'].map((m): Take => ({ name: `lab.${at}.${m.replaceAll(' ', '-')}`, sec: 60, draw: async (o) => { (globalThis as { MUTE?: string }).MUTE = m; const r = at === 'storm' ? await played(o, 'lastExit', 58) : trip(o, { from: FROM[at], sec: 58 }); (globalThis as { MUTE?: string }).MUTE = ''; return r } }))),
   { name: 'lab.pilot', sec: 60, draw: (o) => trip(o, { from: FROM.ring, sec: 58, keys: pilot() }) },
   ...Object.entries(FROM).map(([id, from]): Take => ({ name: `ride.${id}`, sec: 60, draw: (o) => trip(o, { from, sec: 58 }) })),
   { name: 'up', sec: 60, draw: (o) => trip(o, { from: 'heap.foot', sec: 58, keys: pilot(), hats: ['box', 'party', 'duck'] }) },
