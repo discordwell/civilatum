@@ -39,16 +39,22 @@ export interface Heard {
 export interface Memory {
   take: number
   row: { tick: number; n: number }
+  /** The duck in the gap of the cheese: when it was pressed flat last, and how often without a pause. */
+  duck: { tick: number; n: number }
   /** The chord the band is on, for whoever rings by himself and is to ring in it. */
   keys?: readonly number[] | null
 }
-export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 } })
+export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 }, duck: { tick: -999, n: 0 } })
 
 /** What a car says when he presses the horn, by notes: how it is tuned tells what it is worth. */
 const HORNS: Record<Exclude<Car['model'], 'card' | 'wagon'>, readonly number[]> = { racer: [77, 81], stunt: [60, 64, 67], family: [65, 68] }
 
 /** What still rattles when something heavy has come down on it. */
 const FALLS_OFF: Partial<Record<Car['floor'], 'brick' | 'stone' | 'can' | 'box' | 'sack'>> = { plate: 'brick', stone: 'stone', road: 'stone', dirt: 'stone', metal: 'can', card: 'box', paper: 'box', grass: 'sack', sand: 'sack', mud: 'sack', cloth: 'sack', cloud: 'sack' }
+/** What the duck says turn after turn, by the notes of the chord the band is on, `null` a turn of silence: the same note at every turn is funny four times. */
+const DUCK: readonly (number | null)[] = [0, 2, 1, null, 0, 1, 2, null, 2, 1, 0, null, 0, 2, null, null]
+/** How high a quack is at its highest, as it is made (cast.ts). */
+const QUACKS = 436
 const him = (w: Wave, gain = 1, after = 0): Heard => ({ w, kind: 'mouth', gain, after, weight: 2 })
 const named = (id: string, take: number, power = 1, gain = 1, more: Partial<Heard> = {}): Heard[] => {
   const w = sound(id, take, power)
@@ -75,6 +81,15 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       // First the edge, then all of it, then what lay about.
       return [{ w: thunkOn(ride.floor, take), kind: 'ground', gain: 0.55 + 0.75 * p, rate: 1.06, weight: 2.5 }, ...(p > 0.25 ? [{ w: knock('sack', p, take), kind: 'knock' as const, gain: 0.3 + 0.55 * p, after: 0.014, weight: 1 }] : []),
         ...(p > 0.6 ? [{ w: knock(FALLS_OFF[ride.floor] ?? 'plank', 0.5, take), kind: 'knock' as const, gain: 0.35 * p, after: 0.09, weight: 0.6 }] : [])]
+    // Once a turn it is pressed flat (isle/pocket/duck.ts). It has learnt to do it with the band, and is not always in the mood.
+    case 'quack': {
+      if (what || m.weight > 1 || s.gifts?.in?.kind !== 'duck') break
+      const n = (mem.duck = { tick: m.tick, n: m.tick - mem.duck.tick < 240 ? mem.duck.n + 1 : 0 }).n
+      const tone = DUCK[n % DUCK.length]
+      if (tone === null || tone === undefined) return []
+      const key = (mem.keys ?? [60, 64, 67])[tone]!
+      return [{ w: sound('quack', take)!, kind: 'mouth', gain: n < 4 ? 0.95 : 0.6, rate: mtof(key < 65 ? key + 12 : key) / QUACKS, weight: 1.5 }]
+    }
     case 'wobble': return take % 2 ? [him(squeak('worried', take), 0.55)] : []
     case 'save': return [...named('save', take, 1, 0.6 + 0.4 * p, { weight: 3 }), ...(p > 0.45 && take % 2 ? [him(squeak(take % 4 === 1 ? 'relieved' : 'happy', take), 0.6, 0.5)] : [])]
     case 'fall':

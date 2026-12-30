@@ -35,7 +35,7 @@ export interface Mood {
   drop?: number
   /** Somebody else has the tune: a road, a row of flamingos. */
   sung?: boolean
-  /** And he knows it: at which eighth of it he is. */
+  /** And he knows it: so many sixteenths he is ahead of the wheel's count. */
   tune?: number
   /** Seconds he has stood still. */
   stood?: number

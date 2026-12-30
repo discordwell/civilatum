@@ -159,11 +159,7 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       hit('thud', t, 1, 1, bars)
     },
     step({ k: count, t: straight, sec }, m) {
-      // On each plank under which the thunk falls: only then a beat stays a beat.
-      if (m.sung && m.tune !== undefined && m.tune % 4 === 0 && mod(count, 4) === 0) {
-        const off = mod(count + shift - 2 * m.tune + 64, 128) - 64
-        if (off) shift -= off
-      }
+      if (m.sung && m.tune !== undefined) shift += mod(m.tune - shift + 64, 128) - 64
       const k = count + shift
       const bar = Math.floor(k / BAR)
       const [i, n] = [mod(k, BAR), mod(bar, 8)]

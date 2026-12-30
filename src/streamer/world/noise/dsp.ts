@@ -118,6 +118,17 @@ export function push(ms: number, dice: Dice, rough = 0.25): Wave {
   return w
 }
 
+/** Something sticks, and slips, `f` times a second, each time as short as a thread that breaks: slowly it ticks, fast it is a tone. That is what a creak is made of. */
+export function slips(sec: number, f: (t: number) => number, dice: Dice, uneven = 0.04): Wave {
+  const w = wave(sec)
+  for (let t = 0.002; t < sec - 0.002; ) {
+    const [i, g, r] = [Math.round(t * RATE), 0.7 + 0.6 * dice(), 3 + 2 * dice()]
+    for (let j = 0; j < 40 && i + j < w.length; j++) w[i + j]! += g * Math.exp(-j / r)
+    t += (1 + uneven * (2 * dice() - 1)) / Math.max(4, f(t))
+  }
+  return w
+}
+
 // ---- shape and loudness
 
 /** In over so many seconds, out over so many: nothing begins or ends with a click. */

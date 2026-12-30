@@ -57,7 +57,13 @@ const TREADS: Record<Floor, Tread | null> = {
   },
   grass: {
     loud: -44, beat: SWISH,
-    make: (dice) => { const w = swish(dice, 1250, 0.45); for (let i = 0; i < 4; i++) add(w, push(0.9 + 0.5 * dice(), dice, 0.8), 0.02 + 0.1 * dice(), 0.25 * dice()); return w },
+    // Forty blades bend and let go, one after the other, and under them it is soft: a hush alone is a radio without a station.
+    make: (dice) => {
+      const w = pass(puff(dice, 0.11 + 0.03 * dice(), 1900, 0.5, 0.6), 'low', 3600).map((v) => 0.35 * v)
+      const out = add(wave(0.2), w)
+      for (let i = 0; i < 40; i++) { const u = dice() ** 1.3; add(out, ring(push(0.15 + 0.25 * dice(), dice, 0.9), [[1500 + 3600 * dice(), 0.004 + 0.008 * dice(), 0.7]], 0.014), 0.005 + 0.15 * u, 1.6 * dice() ** 2.2 * (1 - 0.6 * u)) }
+      return add(out, ring(push(7, dice, 0.3), [[128, 0.06, 0.8], [240, 0.04, 0.4]], 0.09), 0, 1.1)
+    },
   },
   dirt: {
     loud: -40, beat: [1, 0.55, 0.8, 0.6, 0.9, 0.55, 0.8, 0.65],
@@ -67,7 +73,15 @@ const TREADS: Record<Floor, Tread | null> = {
       return add(pass(w, 'low', 3000), ring(push(5, dice), [[235, 0.06, 0.5]], 0.09), 0, 0.4)
     },
   },
-  sand: { loud: -45, beat: SWISH, make: (dice) => swish(dice, 1350, 0.4, 0.24) },
+  // Grains, a hundred at once, and each step ends before the next begins.
+  sand: {
+    loud: -45, beat: SWISH,
+    make: (dice) => {
+      const out = wave(0.18)
+      for (let i = 0; i < 130; i++) { const u = dice(); add(out, ring(push(0.1 + 0.12 * dice(), dice, 0.9), [[2100 + 3000 * dice(), 0.003, 0.7]], 0.006), 0.16 * u, hump(0.06 + 0.9 * u ** 0.75) * dice() ** 1.5) }
+      return add(add(out, shape(pass(hiss(0.16, dice), 'band', 1500, 0.5), (t) => hump((t / 0.16) ** 0.7) ** 1.4), 0, 0.02), ring(push(9, dice, 0.3), [[96, 0.05, 0.8]], 0.07), 0, 0.5)
+    },
+  },
   mud: {
     loud: -38, beat: [1, 0, 0.6, 0.3, 0.8, 0, 0.7, 0.4],
     make: (dice) => {

@@ -1,6 +1,6 @@
 import { mtof, rng } from '../../../ui/audio/synth'
 import { creature, CREATURES, type Creature } from './cast'
-import { add, drive, ends, env, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { add, drive, ends, env, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, slips, TAU, trimmed, wave } from './dsp'
 import type { Wave } from './dsp'
 import { knock, THING_IDS, type Thing } from './knocks'
 import { kept } from './shelf'
@@ -48,9 +48,13 @@ const SPECIALS = {
   paddle: (d) => ring(push(0.9, d), [[520, 0.06, 0.7], [1130, 0.04, 0.5], [2100, 0.025, 0.3], [240, 0.05, 0.4]], 0.1),
   /** The canvas: longer and lower the harder it is hit. */
   boing: (_, k) => {
-    // It ends on a C or a G, as the band does.
-    const f = [130.8, 98, 65.4, 65.4][Math.round(3 * k)]! / 1.45
-    return sweep(0.7 + 0.8 * k, (t) => f * (1 + 0.45 * Math.min(1, t / (0.18 + 0.2 * k)) + 0.9 * hump(Math.min(1, t / (0.36 + 0.4 * k)))) * (1 + 0.13 * Math.sin(TAU * (13 - 4 * k) * t) * Math.exp(-t * 1.8)), (t) => Math.min(1, t * 300) * Math.exp(-t * (4.6 - 2 * k)), [1, 0.5, 0.3, 0.16, 0.08])
+    // It ends on a C or a G, as the band does. A steel ruler over the edge of a table: the string of tones is the ruler, and what goes to and fro in them is what
+    // one says as "oing".
+    const sec = 0.7 + 0.6 * k, f = [196, 130.8, 98, 98][Math.round(3 * k)]!
+    const at = (t: number) => f * (0.62 + 0.38 * Math.min(1, t / (0.1 + 0.1 * k)) + 0.5 * hump(Math.min(1, t / (0.24 + 0.2 * k))))
+    const sways = (t: number) => Math.sin(TAU * (12.5 - 3.5 * k) * t * (1 - 0.12 * t)) * Math.exp(-t * 1.5)
+    const w = sweep(sec, (t) => at(t) * (1 + 0.05 * sways(t)), (t) => Math.min(1, t * 500) * Math.exp(-t * (4.8 - 1.6 * k)), Array.from({ length: 16 }, (_, i) => 1 / (i + 1) ** 0.75))
+    return add(pass(w, 'band', (t) => 760 + 620 * sways(t) + 500 * Math.exp(-t * 9), 1.5), pass(w, 'low', 420), 0, 0.5)
   },
   /** He is shot. */
   bang: (d) => drive(add(add(wave(1.3), sweep(0.7, (t) => 38 + 150 * Math.exp(-t * 22), (t) => Math.min(1, t * 900) * Math.exp(-t * 6)), 0, 2), air(d, 1.2, (t) => 260 + 3200 * Math.exp(-t * 11), 0.5, (t) => Math.min(1, t * 900) * Math.exp(-t * 5)), 0, 2.2), 1.5),
@@ -96,24 +100,22 @@ const SPECIALS = {
   hop: (d) => {
     // The edge lets go of the ground, the rind gives, and then there is only air.
     const out = add(wave(0.34), ring(push(1.8, d, 0.2), [[248, 0.045, 0.7], [505, 0.03, 0.45], [1080, 0.014, 0.2]], 0.1), 0, 0.8)
-    add(out, sweep(0.17, (t) => 92 + 120 * Math.min(1, t / 0.11), (t) => Math.min(1, t * 260) * Math.exp(-t * 19), [1, 0.35, 0.12]), 0.004, 0.6)
-    return add(out, air(d, 0.28, (t) => 420 + 1500 * hump(t / 0.28), 0.8, (t) => hump(t / 0.28) ** 1.5), 0.02, 0.4)
+    add(out, sweep(0.16, (t) => 165 + 270 * Math.min(1, t / 0.12) ** 1.4, (t) => Math.min(1, t * 260) * Math.exp(-t * 17), [1, 0.3, 0.1]), 0.004, 0.6)
+    return add(out, air(d, 0.24, (t) => 380 + 900 * hump(t / 0.24), 1.1, (t) => hump(t / 0.24) ** 1.7), 0.015, 0.22)
   },
   /** Down he goes: a cousin of the slide whistle, made of clay, and it wobbles at the end because it is not sure. */
   droop: (d) => {
-    const f = (t: number) => 860 * 2 ** (-1.75 * Math.min(1, t / 0.62) ** 1.25) * (1 + (t > 0.5 ? 0.075 * Math.sin(TAU * 11 * (t - 0.5)) : 0.012 * Math.sin(TAU * 7 * t)))
+    const f = (t: number) => 1180 * 2 ** (-1.75 * Math.min(1, t / 0.62) ** 1.25) * (1 + (t > 0.5 ? 0.075 * Math.sin(TAU * 11 * (t - 0.5)) : 0.012 * Math.sin(TAU * 7 * t)))
     const w = sweep(0.95, f, (t) => Math.min(1, t * 60) * (t < 0.62 ? 1 : Math.exp(-(t - 0.62) * 7)), [1, 0.16, 0.07, 0.02])
     return add(w, air(d, 0.95, f, 6, (t) => Math.min(1, t * 60) * Math.exp(-t * 2.2)), 0, 0.5)
   },
   /** Wood that has to carry somebody: slow, and it thinks about it. */
   creak: (d) => {
-    // It sticks and lets go, sooner and sooner, and then it has got used to it: each time a small knock in a big board, a dozen heights at once.
-    const src = wave(1.05)
-    const up = 0.75 + 0.5 * d()
-    let slip = 1
-    for (let at = 0; at < 1; ) { const u = at / 1.02; add(src, push(0.3 + 0.25 * d(), d, 0.8), at, slip * (0.35 + hump(u))); slip = 0.35 + 0.65 * d(); at += (0.0175 - 0.0115 * hump(u ** up)) * (0.72 + 0.56 * d()) }
-    const board = grain(d, 420, 5200, 16, 0.045, 0.4, 0.12)
-    return shape(pass(ring(src, [...board, [980, 0.05, 1.1], [1720, 0.04, 1.2], [2650, 0.03, 0.8]]), 'low', 5600), (t) => hump(t / 1.05) ** 0.6)
+    // It sticks and lets go, sooner and sooner until it is a tone, jumps to another, and thinks better of it: each time a small knock in a big board.
+    const sec = 0.75 + 0.3 * d(), [low, high, jump] = [22 + 14 * d(), 210 + 120 * d(), 0.45 + 0.2 * d()]
+    const f = (t: number) => { const u = t / sec; return (low + (high - low) * hump(Math.min(1, u * 1.06) ** 0.8) ** 1.7) * (u > jump ? 0.67 : 1) * (1 + 0.05 * Math.sin(TAU * 5 * t)) }
+    const board = grain(d, 330, 5200, 14, 0.06, 0.5, 0.15)
+    return shape(ring(slips(sec, f, d), board, sec + 0.06), (t) => Math.min(1, t * 30) * (0.45 + 0.55 * hump(Math.min(1, t / sec)) ** 0.7) * Math.min(1, Math.max(0, (sec + 0.05 - t) * 14)))
   },
   /** One swallow, not so big. */
   gulp: () => sweep(0.24, (t) => 420 - 1500 * t + 5200 * Math.max(0, t - 0.13) ** 1.2, (t) => hump(t / 0.24) ** 0.6, [1, 0.3]),

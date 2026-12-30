@@ -66,7 +66,9 @@ const ROAD = 32
 const REST = 5
 /** Seconds a sound is worked out ahead of the moment it is heard. */
 const LEAD = 0.035
-/** Seconds without a tick, and it is a pause: a fast screen has pictures in which nothing has moved, but never two in a row. */
+/** Seconds the band is told what comes, before it comes: a wheel keeps on rolling. Then a picture that takes too long is seen, and not heard: nobody comes in late. */
+const TOLD = 0.09
+/** Seconds without a tick, and it is a pause: a fast screen has pictures in which nothing has moved, but not for so long. */
 const PAUSE = 0.06
 const DT = 1 / 60
 
@@ -84,6 +86,10 @@ export function ears() {
   /** Where the tune is, in sixteenths, and how far the band has counted. */
   let turned: number | null = null
   let counted = 0
+  /** Where it is now, up to where they have been told already, and how far the road that sings is ahead of it. */
+  let pos = 0
+  let booked: number | null = null
+  let ahead = 0
   const wheels = crank()
   /** Seconds he has not moved. */
   let stood = 0
@@ -182,8 +188,10 @@ export function ears() {
       const sing = s.moments.filter((m) => (m.kind === 'note' || m.kind === 'plastic' || (m.kind === 'letter' && it.band.id !== 'organ')) && s.tick - m.tick < 70 && Math.hypot(m.at[0] - s.ride.at[0], m.at[2] - s.ride.at[2]) < 30)
       // The road that knows the tune says where in it he is; after its last plank they go on alone, at once.
       const knows = sing.filter((m) => m.kind === 'note' && m.what?.split(':')[2]).at(-1)
-      const tune = knows && Number(knows.what!.split(':')[2])
-      const sung = sing.length > 0 && !(knows && tune! >= ROAD - 1 && s.tick - knows.tick > 6)
+      const key = knows ? Number(knows.what!.split(':')[2]) : 0
+      // Under every fourth plank falls the thunk, and there one can set the watch: by whole beats.
+      if (knows && s.tick - knows.tick < ticks && key % 4 === 0) ahead = Math.round((2 * key - pos) / 4) * 4
+      const sung = sing.length > 0 && !(knows && key >= ROAD - 1 && s.tick - knows.tick > 6)
       // Silence comes by itself within three seconds; where everything stands still, at once.
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
@@ -205,7 +213,7 @@ export function ears() {
       }
       const id = hushed > 3 || word || s.frozen ? 'none' : bandOf(look, style, ride)
       const here = hearer(s, look.eye)
-      const mood = moodOf(s, w, ride, look, sung, dt, tune)
+      const mood = moodOf(s, w, ride, look, sung, dt, knows && ahead)
       const under = s.place === 'under'
 
       const rides = ride.kind === 'car' ? ride.model : ride.kind
@@ -426,19 +434,30 @@ export function ears() {
       if (m.stood && m.stood > REST) return wheels.stop()
       const at = wheels.turn(ride.turn, m.speed, m.air > 0, dt)
       if (at) steps(band, at[1], at[0], m, t, dt)
+      else booked = null
       return
     }
-    const pos = counted + (pace !== null ? pace * dt : (Math.abs(ride.v) * dt * 2) / (1.1 + 0.09 * Math.abs(ride.v)))
-    const was = turned ?? pos
-    turned = counted = pos
+    const now = counted + (pace !== null ? pace * dt : (Math.abs(ride.v) * dt * 2) / (1.1 + 0.09 * Math.abs(ride.v)))
+    const was = turned ?? now
+    if (turned === null) booked = null
+    turned = counted = now
     if (pace === null && m.air > 0.12) return
-    steps(band, pos, was, m, t, dt)
+    steps(band, now, was, m, t, dt)
   }
-  function steps(band: Band, pos: number, was: number, m: Mood, t: number, dt: number) {
-    if (pos === was) return
-    const sec = clamp(dt / Math.abs(pos - was), 0.02, 0.6)
-    const [lo, hi] = [Math.min(pos, was), Math.max(pos, was)]
-    for (let k = Math.floor(lo) + 1; k <= Math.floor(hi); k++) band.step({ k, t: Math.max(t - dt * (1 - Math.abs((k - was) / (pos - was))), t - 0.03), sec }, m)
+  function steps(band: Band, now: number, was: number, m: Mood, t: number, dt: number) {
+    pos = now
+    if (now === was) return
+    // Sixteenths a second; backwards nobody is told anything beforehand.
+    const rate = (now - was) / dt
+    const sec = clamp(1 / Math.abs(rate), 0.02, 0.6)
+    if (rate < 0) {
+      booked = null
+      for (let k = Math.floor(now) + 1; k <= Math.floor(was); k++) band.step({ k, t: Math.max(t + (k - now) / rate, t - 0.03), sec }, m)
+      return
+    }
+    const until = now + rate * TOLD
+    for (let k = Math.floor(booked ?? was) + 1; k <= Math.floor(until); k++) band.step({ k, t: Math.max(t + (k - now) / rate, t - 0.03), sec }, m)
+    booked = Math.max(booked ?? until, until)
   }
   /** MOUSE GAME (1): the organ is not there yet, only the tune, a note a turn. */
   function first(it: Rig, s: State, t: number) {

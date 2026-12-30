@@ -116,8 +116,13 @@ function bubbled(dice: () => number, w: Wave): Wave {
   return out
 }
 /** An ox: the mouth is shut at first. `m` is how high he is in the tower. */
-const moo = (f: number, sec: number): Wave =>
-  say(`m:${sec * 170} u:${sec * 180} O:${sec * 330} a:${sec * 220} m:${sec * 100}`, { pitch: [[0, f * 0.8], [0.3, f * 1.05], [0.7, f], [1, f * 0.72]], size: 0.86, rough: 0.28, tight: 1, breath: 0.12, shake: [2.6, 14] })
+function moo(dice: () => number, f: number, sec: number): Wave {
+  const wide = 0.85 + 0.3 * dice()
+  const w = say(`m:${sec * 190} u:${sec * 130} O:${sec * 260 * wide} a:${sec * 200 * wide} U:${sec * 130} m:${sec * 130}`, {
+    pitch: [[0, f * 0.66], [0.12, f * 0.84], [0.34, f * 1.06], [0.62, f * (0.96 + 0.08 * dice())], [0.85, f * 0.86], [1, f * 0.6]], size: 0.8, rough: 0.16, tight: 1, breath: 0.2, shake: [3.1, 9], slow: 4.5, seed: 1 + Math.floor(dice() * 99) })
+  // Through a nose as long as an arm: that is what one knows it by, also from far off.
+  return add(w, pass(drive(pass(w, 'high', 220), 4), 'band', 1350, 0.6), 0, 0.55)
+}
 const bark = (dice: () => number): Wave => say('r:15 A:70 U:50', { pitch: [[0, 500], [0.35, 780], [1, 420]], size: 1.1, rough: 0.7, tight: 1, breath: 1.2, seed: 1 + Math.floor(dice() * 99) })
 /** Down, and down again. */
 function gull(dice: () => number): Wave {
@@ -154,7 +159,7 @@ export const VOICES_OF = {
   quack: (d) => quack(d, 350, 1, 0.3, 0.17),
   mother: (d) => several(d, [0, 0.24, 0.46], (i) => quack(d, 300 - 14 * i, 0.94, 0.25, 0.17)),
   peep: (d) => { let p = 0; return make(0.16, (t) => ((p += (TAU * (2500 + 900 * hump(t / 0.16)) * (0.97 + 0.06 * d())) / RATE), (Math.sin(p) + 0.25 * Math.sin(2 * p)) * hump(t / 0.16) ** 0.6)) },
-  moo: () => moo(138, 2.1),
+  moo: (d) => moo(d, 138, 1.75 + 0.5 * d()),
   /** Greg, dragged from his daisies. */
   sigh: () => say('h:140 u:620 h:260', { pitch: [[0, 120], [0.3, 112], [1, 70]], size: 0.72, breath: 0.6, rough: 0.2 }),
   bark: (d) => several(d, [0, 0.23], () => bark(d)),
