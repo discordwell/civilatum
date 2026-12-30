@@ -11,6 +11,27 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: two lines over things, and whoever rides them gets there
+
+- **What**: new. "Do not touch the ground" (`isle/lines/`), one in `last exit` (8 pieces), one in `trail_west_OLD` (9). Three pairs of scripted hands, seeds 401 to 480 (a beginner 80 runs, the others 20), which nothing was tuned on:
+
+  | | gets there | time, median (longest) | times on the ground | begins from the first piece |
+  | --- | --- | --- | --- | --- |
+  | exit, beginner | 80/80 | 52 s (172) | 0.5, at most 3 | 1.2 |
+  | exit, average | 20/20 | 49 s (90) | 0.1 | 1.1 |
+  | exit, good | 20/20 | 46 s (83) | 0.05 | 1.1 |
+  | trail, beginner | 80/80 | 72 s (211) | 0.4, at most 4 | 1.2 |
+  | trail, average | 20/20 | 67 s (89) | 0.2 | 1.0 |
+  | trail, good | 20/20 | 70 s (128) | 0.3 | 1.1 |
+
+  Where they come off, exit (42 falls): mattress 33 %, wire 29, canopy 17, second wire 14, billboard 5, ridge 2. Trail (44): oxen 30 %, logs 23, first wagon 20, second 16, last 7, raft 5.
+- **What helps, and only while a line plays**: hollow roofs, backs, logs and planks keep him in their middle and lead his wheel (`groove`), mattress, hay and raft are soft (`hollow`), the last hoop of a wagon roof is a spring (`HELPS` in `train.ts`), the ox
+  throws exactly. The gust over the wire is `BLOWS` in `exit/line.ts`. The family's wagon drives 12 m/s when it is called (7 with him on it), the train 13.
+- **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
+- **Expect**: a beginner sees the end of it within a few minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
+- **Not known**: whether a person falls where these hands fall. They steer to points and never look around.
+- **What happened**:
+
 ## 2026-12-30: what he carries can do something
 
 - **What**: new. In the gap of the cheese: spring (thunk jump x 1.5, 62 percent of a landing back), firework (five pushes of up to 4.2 m/s, top speed 26 m/s while it burns), balloon (60 percent of his weight in the air, 2.3 m/s down at most), pen, duck, brick
