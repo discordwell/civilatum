@@ -1,6 +1,5 @@
 import { clamp, cross, dice, hex, mix3, smooth, unit, within } from '../../deadwatch/ending/mesh'
 import { figure, show } from '../cast/craft/figure'
-import { sized } from '../cast/paint'
 import { at, bump, disc, each, edge, GOLD, hat, INK, lit, oblong, PAPER, ring, round, sides, spot, straight, tau, through, WORLD, type V3 } from './millinery'
 
 // What nobody would call a hat: a cloud, a bowl with fish in it, a breakfast, a lamp, a teapot, an anvil.
@@ -63,14 +62,15 @@ export const light = hat('light', 1.46, 1.7, 0.05, {
 
 /** How wide the bowl is inside at a height. */
 const BOWL: readonly [number, number][] = [[0.088, 0.38], [0.11, 0.43], [0.17, 0.5], [0.26, 0.565], [0.4, 0.625], [0.55, 0.65], [0.7, 0.648], [0.83, 0.61], [0.93, 0.545], [1, 0.47], [1.03, 0.45]]
-const LEVEL = 0.86, DEEP: V3 = [0, 0.58, 0]
+/** The middle of the water, how large a ball it is, and how far above its middle it ends. */
+const DEEP: V3 = [0, 0.6, 0], BALL = 0.615, LEVEL = 0.26
 const WATER = figure({
   id: 'hat water', cell: 0.05, reach: 0.95, easy: 1.7, clear: true, bones: { water: DEEP, glass: [0, 0, 0], fishR: [0, 0, 0], tailR: [-0.2, 0, 0], fishL: [0, 0, 0], tailL: [-0.2, 0, 0] },
   paints: { water: 0x59d5e6, glass: 0xd6fff4, fish: 0xff6416, fin: 0xff9a2e, belly: 0xffd27a },
   skins: [
     // The ball of water turns in the bowl when it slops: so nothing of it comes through the glass.
-    { stuff: 'water', paint: 'water', lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0.12, 0], [0.12, 0.3], [0.15, 0.43], [0.26, 0.545], [0.4, 0.605], [0.55, 0.628], [0.7, 0.62], [LEVEL - 0.002, 0.575]] } },
-    { stuff: 'water', paint: 'water', lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[LEVEL, 0.578], [LEVEL + 0.001, 0.3], [LEVEL + 0.001, 0]] } },
+    { stuff: 'water', paint: 'water', lathe: { at: DEEP, axis: [0, 1, 0], sides: 40, rows: Array.from({ length: 12 }, (_, i) => { const a = -tau / 4 + (i / 11) * (Math.asin(LEVEL / BALL) + tau / 4); return [BALL * Math.sin(a), i ? BALL * Math.cos(a) : 0] as const }) } },
+    { stuff: 'water', paint: 'water', lathe: { at: DEEP, axis: [0, 1, 0], sides: 40, rows: [[LEVEL, 0.56], [LEVEL + 0.001, 0.3], [LEVEL + 0.001, 0]] } },
     { stuff: 'glass', paint: 'glass', bone: 'glass', lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: BOWL } },
     {
       stuff: 'rubber', paint: ['fish', 'belly'], bone: 'fishR', pair: true, cell: 0.55, soft: 0.06, patch: (p) => p[1] + 0.05, table: 'hand',
@@ -85,7 +85,7 @@ const WATER = figure({
 export const bowl = hat('fish', 1.148, 1.23, 0.1, {
   reach: 1.15, paints: { teal: 0x139a9c, mint: 0x5fe8cc, sand: 0xf2cf92, pink: 0xff8a9a, blue: 0x3b8fe0, dark: INK },
   skins: [
-    { stuff: 'tin', paint: 'teal', worn: 0.22, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0, 0], [0, 0.37], [0.012, 0.4], [0.05, 0.445], [0.09, 0.46], [0.115, 0.455], [0.118, 0.42]] } },
+    { stuff: 'tin', paint: 'teal', worn: 0.05, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0, 0], [0, 0.37], [0.012, 0.4], [0.05, 0.445], [0.09, 0.46], [0.115, 0.455], [0.118, 0.42]] } },
     { stuff: 'tin', paint: 'teal', worn: 0.12, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[1.0, 0.45], [0.995, 0.487], [1.015, 0.508], [1.055, 0.508], [1.06, 0.49]] } },
     { stuff: 'hard', paint: 'mint', worn: 0.12, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[1.055, 0.47], [1.06, 0.5], [1.1, 0.512], [1.13, 0.505], [1.146, 0.48], [1.148, 0.4], [1.148, 0]] } },
     ...each([[0, 0.3], [1.05, 0.3], [2.1, 0.3], [3.14, 0.3], [4.19, 0.3], [5.24, 0.3]] as const, ([a, r]) => ({ stuff: 'dark', paint: 'dark', near: 1, bead: { at: spot(a, r, 1.146), r: [0.038, 0.006, 0.038], out: [1, 0, 0] } } as const)),
@@ -101,7 +101,7 @@ export const bowl = hat('fish', 1.148, 1.23, 0.1, {
   }
   const [a, b] = [fish(1), fish(-1)], wags = (g: typeof a, k: number) => at(g, [-0.2, 0, 0], 0.5 * Math.sin(t * 8 + k))
   const x = unit(cross(up, WORLD.z)), level = within(f, { o: DEEP, x, y: up, z: cross(x, up) })
-  show(s, WATER, { water: sized(at(level, WORLD.o, 0, slops, slops * 0.6), 0.97), glass: f, fishR: a, tailR: wags(a, 0), fishL: b, tailL: wags(b, 2) }, { gaze: [0.3, 0], seed: 4 })
+  show(s, WATER, { water: at(level, WORLD.o, 0, slops, slops * 0.6), glass: f, fishR: a, tailR: wags(a, 0), fishL: b, tailL: wags(b, 2) }, { gaze: [0.3, 0], seed: 4 })
 })
 
 /** Three of them, out of a pan with butter, on somebody's good plate. The syrup is still running, and the butter does not like it there. */

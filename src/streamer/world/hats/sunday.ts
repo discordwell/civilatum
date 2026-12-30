@@ -7,8 +7,8 @@ import { bump, disc, each, edge, GOLD, hat, oblong, PAPER, RED, ring, round, spo
 const brim = ([x, y, z]: V3): V3 => [x, y + 0.34 * z ** 4 + 0.012 * Math.sin(x * 5 + z * 3) * Math.abs(x), z * 0.88]
 const creased = ([x, y, z]: V3): V3 => {
   const up = smooth((y - 0.42) / 0.4), front = smooth((x + 0.1) / 0.55)
-  // Two dents along it, and two fingers and a thumb in front.
-  return [x * (1 + 0.05 * up), y - up * 0.19 * bump(Math.abs(z) - 0.21, 0.1) * (1 - smooth((Math.abs(x) - 0.25) / 0.3)), z * (1 - 0.3 * up * front) * 0.96]
+  // Two dents along it, and two fingers and a thumb in front; and its foot follows the brim up.
+  return [x * (1 + 0.05 * up), y + 0.48 * z ** 4 * (1 - smooth((y - 0.07) / 0.3)) - up * 0.19 * bump(Math.abs(z) - 0.21, 0.1) * (1 - smooth((Math.abs(x) - 0.25) / 0.3)), z * (1 - 0.3 * up * front) * 0.96]
 }
 export const cowboy = hat('cowboy', 0.86, 0.8, 0.8, {
   bends: [0.1, 0.86], reach: 1.2, paints: { felt: 0xe08a3c, under: 0x9c4a30, band: 0xa3172f, brass: 0xffd23c, lace: 0x7a3526 },
@@ -95,7 +95,7 @@ export const viking = hat('viking', 0.83, 1.6, 0.1, {
   reach: 1.4, paints: { blue: 0x5a7da6, gold: 0xeeb02c, clay: 0xf0dcb8, dirt: 0x8a6248, sleeve: 0xcf7434, brass: 0xffd870 },
   skins: [
     {
-      stuff: 'mache', paint: 'blue', worn: 0.72, round: [0, 0.2, 0], warp: ([x, y, z]) => { const k = 1 + 0.028 * Math.sin(x * 6 + y * 5) * Math.sin(z * 5) + 0.02 * Math.sin(z * 9 - y * 7); return [x * k, y, z * k] },
+      stuff: 'mache', paint: 'blue', worn: 0.6, round: [0, 0.2, 0], warp: ([x, y, z]) => { const k = 1 + 0.028 * Math.sin(x * 6 + y * 5) * Math.sin(z * 5) + 0.02 * Math.sin(z * 9 - y * 7); return [x * k, y, z * k] },
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0, 0], [0, 0.6], [0.2, 0.645], [0.38, 0.615], [0.54, 0.54], [0.67, 0.43], [0.76, 0.29], [0.8, 0.15], [0.81, 0]] },
     },
     { stuff: 'mache', paint: 'gold', worn: 0.3, warp: ([x, y, z]) => [x, y + 0.012 * Math.sin(Math.atan2(z, x) * 5), z], lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0.012, 0.6], [0.014, 0.675], [0.04, 0.7], [0.13, 0.705], [0.22, 0.692], [0.245, 0.67], [0.25, 0.62]] } },
@@ -134,15 +134,15 @@ export const party = hat('party', 1.28, 0.36, 0.45, {
   skins: [
     { stuff: 'foil', paint: 'card', worn: 0.12, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[0, 0], [0, 0.44], [0.02, 0.475], [0.14, 0.452], [0.4, cone(0.4)], [0.7, cone(0.7)], [1, cone(1)], [1.12, 0.036]] } },
     // Crepe paper, gathered.
-    { stuff: 'cloth', paint: 'mint', worn: 0.03, warp: ([x, y, z]) => { const a = Math.atan2(z, x), k = 1 + (0.05 * Math.sin(a * 26) + 0.02 * Math.sin(a * 11)) * smooth((Math.hypot(x, z) - 0.44) / 0.1); return [x * k, y + 0.012 * Math.sin(a * 13) * smooth(y / 0.05), z * k] }, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 104, every: 26, rows: [[0.02, 0.45], [0.014, 0.56], [0.03, 0.585], [0.09, 0.56], [0.13, 0.5], [0.16, 0.51], [0.205, 0.5], [0.17, 0.43]] } },
+    { stuff: 'cloth', paint: 'mint', worn: 0.016, warp: ([x, y, z]) => { const a = Math.atan2(z, x), k = 1 + (0.04 * Math.sin(a * 18) + 0.018 * Math.sin(a * 7)) * smooth((Math.hypot(x, z) - 0.44) / 0.1); return [x * k, y + 0.012 * Math.sin(a * 13) * smooth(y / 0.05), z * k] }, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 108, every: 36, rows: [[0.02, 0.45], [0.014, 0.56], [0.03, 0.585], [0.09, 0.56], [0.13, 0.5], [0.16, 0.51], [0.205, 0.5], [0.17, 0.43]] } },
     // Confetti stuck on it.
     ...each(Array.from({ length: 18 }, (_, i) => i), (i) => {
       const a = i * 2.4, y = 0.26 + 0.75 * (1 - Math.sqrt(1 - (i + 0.5) / 20)), r = cone(y) + 0.009
-      return { stuff: 'foil', paint: (['lemon', 'pink', 'white'] as const)[i % 3]!, worn: 0, sheet: { at: spot(a, r, y), out: [Math.cos(a), 0.42, Math.sin(a)], outline: disc(i % 4 ? 0.066 : 0.05, 8), thick: 0.012 } } as const
+      return { stuff: 'foil', paint: (['lemon', 'pink', 'white'] as const)[i % 3]!, worn: 0, sheet: { at: spot(a, r, y), out: [Math.cos(a), 0.42, Math.sin(a)], outline: disc(i % 4 ? 0.066 : 0.05, 12), thick: 0.012 } } as const
     }),
     { stuff: 'wire', paint: 'steel', near: 1, line: { path: straight([-cone(0.32) - 0.014, 0.3, -0.05], [-cone(0.34) - 0.014, 0.34, 0.05]), r: 0.012, steps: 2, sides: 6 } },
     { stuff: 'wire', paint: 'steel', near: 1, line: { path: straight([-cone(0.46) - 0.014, 0.44, -0.045], [-cone(0.48) - 0.014, 0.48, 0.05]), r: 0.012, steps: 2, sides: 6 } },
-    { stuff: 'rubber', paint: 'string', line: { path: through([0.1, 0.2, 0.47], [0.18, 0.13, 0.57], [-0.1, 0.028, 0.7], [-0.45, 0.022, 0.62], [-0.7, 0.022, 0.25], [-0.68, 0.024, -0.2], [-0.4, 0.03, -0.58], [-0.12, 0.13, -0.58], [-0.05, 0.2, -0.47]), r: 0.014, steps: 44, sides: 6 } },
+    { stuff: 'rubber', paint: 'string', line: { path: through([0.1, 0.2, 0.47], [0.16, 0.16, 0.59], [0.02, 0.05, 0.64], [-0.26, 0.026, 0.6], [-0.5, 0.1, 0.4], [-0.62, 0.03, 0.16], [-0.66, 0.02, -0.12], [-0.5, 0.05, -0.4], [-0.3, 0.02, -0.58], [-0.1, 0.12, -0.6], [-0.05, 0.2, -0.47]), r: 0.014, steps: 54, sides: 6 } },
     // Tinsel.
     { stuff: 'yarn', paint: 'pink', wound: true, gauge: 0.045, cell: 0.75, rough: ([x, y, z]) => 0.022 * Math.sin(x * 42) * Math.sin(y * 45 + 1) * Math.sin(z * 40), lumps: [{ at: [0, 1.135, 0], r: [0.165, 0.145, 0.165] }] },
   ],
@@ -153,8 +153,9 @@ const small = ([x, y, z]: V3): V3 => { const r = Math.hypot(x, z), a = Math.atan
 export const tiny = hat('tiny', 0.354, 0.23, 1, {
   bends: [0.09, 0.354], cell: 0.025, reach: 0.5, paints: { wool: 0xff7d95, ribbon: 0xc02048, petal: 0xfff4dd, yolk: 0xffc02a },
   skins: [
-    { stuff: 'knit', paint: 'wool', gauge: 0.05, soft: 0.05, lumps: [{ at: [0, 0.055, 0], r: [0.43, 0.052, 0.42] }, { at: [0, 0.2, 0], r: [0.262, 0.152, 0.262], box: 0.13 }], warp: small },
-    { stuff: 'yarn', paint: 'wool', line: { path: (t) => small(ring(0.415, 0.055)(t)), r: 0.032, steps: 54, closed: true, sides: 8 } },
+    { stuff: 'yarn', paint: 'wool', worn: 46.05, stiff: true, warp: small, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 60, every: 20, rows: [[0.012, 0], [0.012, 0.22], [0.02, 0.4], [0.05, 0.425], [0.075, 0.4], [0.08, 0.24]] } },
+    { stuff: 'knit', paint: 'wool', gauge: 0.05, soft: 0.05, lumps: [{ at: [0, 0.2, 0], r: [0.262, 0.152, 0.262], box: 0.13 }] },
+    { stuff: 'yarn', paint: 'wool', stiff: true, line: { path: (t) => small(ring(0.42, 0.048)(t)), r: 0.034, steps: 60, closed: true, sides: 8 } },
     { stuff: 'silk', paint: 'ribbon', worn: 0.012, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 36, rows: [[0.095, 0.27], [0.095, 0.3], [0.13, 0.303], [0.17, 0.297], [0.17, 0.26]] } },
     ...each(round(6), (a) => ({ stuff: 'yarn', paint: 'petal', gauge: 0.025, up: [0.6, 0.3, 1], cell: 0.6, lumps: [{ at: [0.09 - 0.055 * Math.cos(a), 0.17 + 0.08 * Math.sin(a), 0.265 + 0.03 * Math.cos(a)], r: 0.047 }] } as const)),
     { stuff: 'yarn', paint: 'yolk', wound: true, gauge: 0.02, cell: 0.6, lumps: [{ at: [0.105, 0.17, 0.295], r: 0.045 }] },

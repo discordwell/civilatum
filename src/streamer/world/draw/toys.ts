@@ -408,7 +408,7 @@ ${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
       lit=mix(lit*.5+c*(shade*.55+glow*.25),(shade*1.15+glow*.55),sat(window_+hot*2.));
     }else{
       // Of its top one sees where it climbs up the glass, and what glitters.
-      cover=.9*smoothstep(.88,.93,length(W.xz)/.578)+hot*3.;
+      cover=.9*smoothstep(.88,.93,length(W.xz)/.56)+hot*3.;
       lit=mix(lit,shade*1.1+glow*.5,.6);
     }
     // No dots: it is there or it is not, softer by as much as the picture has samples.
