@@ -57,7 +57,7 @@ const HOPS = { ball: 5.2, his: [2.6, 2.6], up: [0, 2.6] } as const
 const ASIDE = -9.4
 const DT = 1 / 60
 /** Whoever has gone with him for so many metres gets his hat, there and then. */
-const EARNED = 25
+const EARNED = 20
 /** Whoever has pushed his ball goes with him until he is farther behind its middle than this, or out of its lane, in metres, for `helps` ticks: each push knocks him off it a little. */
 const WITH = { far: 9, near: 1, aside: 3 }
 /** He is behind it by so much. Ticks: he looks whether anybody is on there. It rolls on a little where it comes down. */
