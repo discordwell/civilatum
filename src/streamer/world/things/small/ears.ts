@@ -41,8 +41,8 @@ function buildSpectacles(s: Sink, far: boolean): void {
       paint(s, moved(strip, bow), c, { stuff: STUFF.glass })
       paint(s, moved(strip, (p) => bow([p[0], p[1], 0.006])), c, { stuff: STUFF.glass })
     }
-    streak(-0.1, 0.1, hex(0x9fb6b8))
-    streak(0.045, 0.028, hex(0x9fb6b8))
+    streak(-0.08, 0.07, hex(0xaebfc0))
+    streak(0.03, 0.018, hex(0xaebfc0))
   }
   paint(s, moved(drawnAlong(smoothLine([[-0.16, 0.1, 0], [-0.08, 0.15, 0.012], [0.08, 0.15, 0.012], [0.16, 0.1, 0]], far ? 3 : 10), rounded(0.034, 0.042, 0.018, far ? 0 : 3), { up: [0, 1, 0] }), bow), frame, skin)
   /** An arm from its hinge: straight, then down behind the ear, where it is thicker. */

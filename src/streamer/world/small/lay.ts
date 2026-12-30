@@ -40,16 +40,16 @@ function put(site: Site, { x, z, things }: Scene, far: boolean): void {
     site.put(far ? { ...t, draw: t.far } : t, px, pz, { yaw, ...how, ...(y > TOP - 0.5 && y < TOP && Math.abs(px) < 64 && pz > 191 && pz < 279 ? { abs: true, y: TOP + (how.y ?? 0) } : {}) })
   }
 }
-/** All of them on low stands of card with their names, two rows across the plate. */
+/** All of them on low stands of card with their names, three rows across the plate. */
 function row(site: Site): void {
   Object.entries(smalls).forEach(([name, t], i) => {
-    const x = 9 + Math.floor(i / 2) * 2.9, z = i % 2 ? 275 : 270.5, w = Math.max(0.7, Math.max(...t.half) + 0.25), high = 0.28
+    const x = 5 + Math.floor(i / 3) * 2.75, z = 269 + (i % 3) * 3.6, w = Math.max(0.7, Math.max(...t.half) + 0.25), high = 0.28
     site.draw((s) => {
       box(s, { ...WORLD, o: [x, TOP + high / 2, z] }, [w, high / 2, w], card, STUFF.card)
       write(s, { o: [x, TOP + high / 2, z + w], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, name, { high: 0.13, wide: w * 1.8, lines: 1, middle: true })
     }, { solid: true, floor: 'card' })
     site.put(t, x, z, { abs: true, y: TOP + high, yaw: 0.4 })
-    site.spot(`plate.${name}`, x, z + 3.4, Math.PI / 2, TOP)
+    site.spot(`plate.${name}`, x, z + w + 1.2, Math.PI / 2, TOP)
   })
 }
 /** Every one of them a metre large, on a sheet of card. */

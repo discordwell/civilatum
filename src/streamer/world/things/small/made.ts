@@ -14,7 +14,9 @@ export function small(id: string, size: V3, draw: (s: Sink, far: boolean) => voi
     s.data = s.data.slice(0, s.n)
     return (kept[+far] = s)
   }
-  return thing(`small.${id}`, size, (b) => stamp(b.s, part(false), b.f), (b) => stamp(b.s, part(true), b.f), { side: true, floor, solid: solid && ((b) => solid(b.s)) })
+  // Small as they are, one looks at them closely.
+  const plain = 4.5 + Math.max(...size) * 6.5
+  return { ...thing(`small.${id}`, size, (b) => stamp(b.s, part(false), b.f), (b) => stamp(b.s, part(true), b.f), { side: true, floor, solid: solid && ((b) => solid(b.s)) }), plain }
 }
 /** The boxes of `solid`: middle, and half of each side. */
 export const boxes = (...list: readonly (readonly [at: V3, half: V3, turned?: Frame])[]) => (s: Sink): void => {

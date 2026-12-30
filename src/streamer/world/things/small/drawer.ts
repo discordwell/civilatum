@@ -142,7 +142,7 @@ function dice(s: Sink, far: boolean): void {
     const over = chipped(p)
     return [p[0] - Math.max(0, over) * chip[0] * 1.05, H + p[1] - Math.max(0, over) * chip[1] * 1.05, p[2] - Math.max(0, over) * chip[2] * 1.05]
   }), (p, q, deep) => (q[0] * chip[0] + q[1] * chip[1] + q[2] * chip[2] > 0.955 ? hex(0xe6d9b8) : old(p, q, deep)), { stuff: STUFF.gloss, soft: 32 })
-  const m = far ? 3 : 12
+  const m = far ? 5 : 12
   for (const [z, x, y, many] of faces) for (const [a, b] of PIPS[many]!) {
     // A pip is a bowl: seen from outside its near wall is dark and its far one catches the light.
     const mid: V3 = [0, 1, 2].map((k) => z[k]! * (H + 0.0015) + (x[k]! * a + y[k]! * b) * 0.068 + (k === 1 ? H : 0)) as unknown as V3
@@ -152,6 +152,12 @@ function dice(s: Sink, far: boolean): void {
       s.corner(mid[0] + d[0] * w, mid[1] + d[1] * w, mid[2] + d[2] * w, ...unit([z[0] - d[0] * w * 42, z[1] - d[1] * w * 42, z[2] - d[2] * w * 42]), w > 0.02 ? hex(0x5a3c25) : hex(0x2a1d18), STUFF.gloss)
     }
     for (let i = 0; i < m; i++) {
+      if (far) {
+        put(i, 0)
+        put(i, 0.0245)
+        put(i + 1, 0.0245)
+        continue
+      }
       put(i, 0)
       put(i, 0.017)
       put(i + 1, 0.017)
