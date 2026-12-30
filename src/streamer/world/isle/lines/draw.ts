@@ -90,6 +90,7 @@ export function drawLine(def: LineDef, me: LineMe, s: Sink, st: State, w: World,
     const mine = i === me.got || i === me.on ? 1 : 0.4
     rind(s, p, q.wide ?? 0.34, u, mix3(RED, BRIGHT, Math.max(beat * 0.75 * mine, glad)))
   })
+  if (lives) def.draw?.(s, st, me)
   if (me.since && !me.won && me.best) ghost(me, s, st, w, shot)
   if (me.done) def.after?.(s, st, (t - me.done) / 60)
 }

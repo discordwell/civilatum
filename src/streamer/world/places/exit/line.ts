@@ -12,6 +12,7 @@ import type { FamilyMe } from './family'
 import { by, HIGH, HOUSE } from './ground'
 import type { Track } from './loop'
 import { hang, pole, poleSolid, wire } from './wires'
+import { tell } from './speak'
 import { breathAt } from './storm'
 import { frameOf, MATTRESS } from './tower'
 import { houseFrame } from './home'
@@ -70,7 +71,10 @@ function stopsOf(t: Track): Record<keyof typeof STOPS, { along: number; off: num
 /** He is on the canopy or in the tree, right beside them, and not on their roof. */
 export const offThem = (s: State): boolean => [1, 3].includes(lineOf(s, 'exit')?.on ?? -1)
 /** One hears the tune then, and not them. */
-export const onLine = (s: State): boolean => playing(lineOf(s, 'exit'))
+export const onLine = (s: State): boolean => {
+  const l = lineOf(s, 'exit')
+  return !!l?.got && !l.off
+}
 /** While the line plays the family does what it takes: how fast they want to go and how far beside their own line; null when it is none of their business. */
 export function calls(me: { along: number; v: number; on: number; stood: number }, s: State, t: Track): Call | null {
   const l = lineOf(s, 'exit')
@@ -192,7 +196,7 @@ const STRING: readonly V3[] = (() => {
   return out
 })()
 const POSTS: readonly V3[] = [[-2.1, 0, 2.1], [2.1, 0, 2.1], [2.1, 0, -2.1], [-2.1, 0, -2.1]]
-const LAMPS: readonly RGB[] = [[1.5, 0.95, 0.35], [1.4, 0.42, 0.3], [0.6, 1.25, 0.7], [0.5, 0.95, 1.5], [1.5, 0.6, 1.1]]
+const LAMPS: readonly RGB[] = [[1, 0.62, 0.12], [0.95, 0.16, 0.1], [0.16, 0.8, 0.26], [0.12, 0.42, 1], [0.95, 0.2, 0.62]]
 const DARK = hex(0x5d5470)
 function bulbs(s: Sink, t: number, dark = false): void {
   STRING.forEach((p, i) => {
@@ -214,10 +218,14 @@ const from = (off: V3, aim: V3, wide = 0.9) => (s: State): Eye => {
   const o = s.ride.at
   return { at: add(o, off), aim: add(o, aim), up: [0, 1, 0], wide, on: add(o, [0, 1.8, 0]) }
 }
+/** In the axes of the canopy: along the road, away from it, and up. */
+const across = (x: number, z: number, y: number): V3 => sub(atIn(canopyFrame, [x, y, z]), canopyFrame.o)
 const EYES = {
-  /** They stand beside the tree: over the car at the deck. */
-  over: from([7.6, 5.6, -5.4], [-3.4, 0.4, 2.2]),
-  deck: from([7.4, 5, -6.6], [-1.6, 0.6, 5.4]),
+  /** Over the filling station's roof to the road, on which they come. */
+  canopy: from(across(-6.4, 8.6, 4.9), across(2.6, -4, 0.9)),
+  /** They stand beside the tree: he, and the deck he has to get over to. */
+  over: from([4.4, 5.8, 9], [-2.4, 0.7, -1]),
+  deck: from([1.7, 4.7, -8.6], [-0.4, 0.6, 5]),
   wire: from([5.4, 3.1, -8.4], [-0.9, 0.9, 6.4]),
   ridge: from([4.6, 4.2, -8.4], [0.6, 0.6, 5]),
   /** All of it behind him: the lights, the tree, the storm that looks. */
@@ -237,8 +245,8 @@ function lineOn(from: number, to: number): V3[] {
 const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.72, both: true, speed: 0.3 }
 const lineOf3 = () => railLine(RAILING)
 
-/** How hard the breath of the storm leans on whoever is on the wire: out, and in. */
-const BLOWS = { out: 2.9, in: 1.4 }
+/** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much of it there is beyond the pole. */
+const BLOWS = { out: 3, in: 1.5, far: 0.45 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
@@ -261,7 +269,7 @@ export function theLine(site: Site): void {
   site.way({ id: 'exit.ridge', pull: 1.6, points: [INTO, atIn(ridge, [0, 0, 0]), atIn(top, [-0.4, 0, -1.2]), atIn(top, [-0.2, 0, 1])] })
   site.air({ id: 'exit.ridge', at: ridge.o, half: [9, 5, 9], blow: (t) => {
     const { flow } = breathAt(t)
-    const k = flow > 0 ? 7 * flow : 3 * flow
+    const k = flow > 0 ? 6 * flow : 3 * flow
     return [AWAY[0] * k, 0, AWAY[2] * k]
   } })
   sign(site, 'NO GROWN-UPS', 'card', ...xz(atIn(deck, [-0.7, 0, -3.1])), { yaw: 0, y: TREE.top + 1.55, abs: true, high: 0.2, wide: 1.5, post: 0 })
@@ -271,7 +279,7 @@ export function theLine(site: Site): void {
     pieces: [
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02),
         on: () => atIn(canopy, [0, 7, -2]) },
-      { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: () => onTop(canopy, [[-8.2, 1], [-5, 0.6], [-1.8, -1], [-0.6, -3.2], [-0.4, -5.8]], 7.03), on: (s) => mattress(s) ?? atIn(canopy, [0, 7, -8]) },
+      { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: () => onTop(canopy, [[-8.2, 1], [-5, 0.6], [-1.8, -1], [-0.6, -3.2], [-0.4, -5.8]], 7.03), on: (s) => mattress(s) ?? atIn(canopy, [0, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
       { who: 'family', of: (i) => i < 4 || i === 5, wide: 0.3, rind: (s) => soft(s), on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s) ? EYES.over(s) : null) },
       { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.deck },
       { rail: { id: RAIL, to: HALF }, wide: 0.12, rind: WIRE_RIND(0.4, HALF - 0.6), eye: EYES.wire },
@@ -284,8 +292,10 @@ export function theLine(site: Site): void {
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return
       const { flow } = breathAt(s.tick * DT)
       // To his right is where the storm lies on the way to the house, to his left on the way back.
-      r.leanV -= (flow > 0 ? BLOWS.out : BLOWS.in) * flow * DT * (s.rail.back ? -1 : 1)
+      const far = s.rail.along > HALF ? BLOWS.far : 1
+      r.leanV -= (flow > 0 ? BLOWS.out : BLOWS.in) * far * flow * DT * (s.rail.back ? -1 : 1)
     },
+    draw: (sink, s) => breath(sink, s),
     won,
     after: (s, st, t) => bulbs(s, t),
   })
@@ -306,6 +316,26 @@ const near = (s: State): boolean => {
   return !!f && Math.hypot(f.at[0] - STOPS.tree[0], f.at[2] - STOPS.tree[1]) < 6
 }
 
+/** What the storm breathes over the wire: scraps of the paper everything stands on, and one sees them come a moment before it pushes. */
+const SCRAPS = 26, SOON = 0.3
+function breath(s: Sink, st: State): void {
+  const on = st.rail?.id === RAIL ? st.ride.at : null
+  if (!on && (lineOf(st, 'exit')?.on ?? -1) !== 6) return
+  const o = st.ride.at, t = st.tick * DT
+  const { flow } = breathAt(t + SOON)
+  const much = Math.abs(flow)
+  if (much < 0.06) return
+  const way = Math.sign(flow)
+  for (let i = 0; i < SCRAPS; i++) {
+    // Each has its own height and its own place along the wire, and goes across it.
+    const a = ((i * 0.618) % 1), b = ((i * 0.377) % 1), u = (((t * (0.85 + 0.4 * b) + a * 7) % 1) + 1) % 1
+    const across = (u - 0.5) * 15 * way, along = (b - 0.42) * 17, up = -0.8 + 4.4 * a + 0.5 * Math.sin(u * 6 + i)
+    const p = add(o, [across, up, along])
+    const big = Math.min(1, u * 6, (1 - u) * 6) * much
+    if (i % 3 === 0) box(s, turned(p, 0.12 * Math.sin(i), 0, 0.06 * way), [0.85 * big, 0.012, 0.012], white, STUFF.flat)
+    else box(s, turned(p, t * 5 + i, t * 7 + i * 2, t * 4), [0.17 * big, 0.008, 0.13 * big], i % 2 ? white : hex(0xe3ddf0), STUFF.paper)
+  }
+}
 /** Everybody turns to him, and he bows. */
 function won(s: State, _w: World, t: number): void {
   if (t === 26) s.act = { kind: 'bow', tick: s.tick }
@@ -315,4 +345,5 @@ function won(s: State, _w: World, t: number): void {
   if (t === 20 && storm) storm.heard = s.tick
   const f = them(s)
   if (f && (t === 4 || t === 22 || t === 34)) say(s, 'toots', 2, f.at)
+  if (f && t === 130) f.kid = tell('kid', null, s, f.at, 'AGAIN.', true)
 }

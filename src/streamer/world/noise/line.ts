@@ -65,6 +65,18 @@ const WITH: Record<Heard['voice'], readonly Joins[]> = {
   ],
 }
 
+/** Everything it may want, for whoever makes it beforehand (kitchen.worker.ts): all of it is played to nobody. */
+export function* pantry(): Generator<() => void> {
+  const nobody = { play: () => null } as unknown as Mixer
+  for (const voice of ['exit', 'trail'] as const) for (const [n, bar] of [...BARS.slice(0, 8), LAST].entries()) yield () => {
+    for (let i = 0; i < BAR; i++) {
+      const m = i % 2 ? null : bar.line[i >> 1] ?? null
+      for (const j of WITH[voice]) j(nobody, { t: 0, i, sec: 0.13, bar, m, len: 0.3, k: n * BAR + i, cents: 0, gain: 1 })
+    }
+    for (const c of bar.chord) for (const up of [0, 12]) sing(nobody, 'bell', c + up, 0)
+  }
+}
+
 export function line(mx: Mixer): Band {
   let done = -1
   let from = NaN

@@ -365,6 +365,8 @@ export function ears() {
     const { mx } = it
     if (it.band.id !== id) {
       cook(id)
+      // Two places on the island have a tune of their own (isle/lines), and it begins at once.
+      if (id === 'organ') cook('line')
       it.band.it?.hush(t)
       const made: Record<BandId, () => Band | null> = {
         organ: () => organ(mx), line: () => line(mx), march: () => march(mx), surf: () => surf(mx), radio: () => radio(mx), beeps: () => (it.beeper ? beeps(it.beeper, () => sunk) : null), thunk: () => null, mouth: () => null, none: () => null,

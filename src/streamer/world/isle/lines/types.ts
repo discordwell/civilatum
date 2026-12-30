@@ -35,6 +35,8 @@ export interface LineDef {
   won?: (s: State, w: World, t: number) => void
   /** What is different here once somebody has done it: `t` seconds since then. */
   after?: (sink: Sink, s: State, t: number) => void
+  /** What is to be seen while it plays, besides the strips. */
+  draw?: (sink: Sink, s: State, me: LineMe) => void
   /** Whatever pushes him on it and is not of the still world: a gust across a wire. */
   step?: (s: State, w: World, me: LineMe) => void
 }

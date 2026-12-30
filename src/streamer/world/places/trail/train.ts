@@ -6,7 +6,8 @@ import { sign as board } from '../../signs'
 import type { Actor, Body, Lens, Site, State, World } from '../../types'
 import { at, part, put } from './bake'
 import { HILL, TRACK } from './ground'
-import { drives as goesOn, HALT_AT, nextRoof, offers, onLine, springs } from './line'
+import { hollow } from '../../isle/lines/soft'
+import { drives as goesOn, HALT_AT, justCame, line0, nextRoof, offers, onLine, springs } from './line'
 import { ox } from './oxen'
 import { peg } from './pegs'
 import { gangway, gangwaySolid, roofOf, wagon, WAGON } from './river'
@@ -150,10 +151,20 @@ const actor: Actor<TrainMe> = {
     }
     if (s.fall || (r.air === 0 && me.on < 0)) me.along = false
     if (me.on >= 0 && was < 0 && me.v < 1) me.stays = s.tick + CALLED.leaves
-    if (me.on >= 0 && r.air === 0) hammock(s, me.f[me.on + 1]!)
+    if (me.on >= 0 && r.air === 0) {
+      hammock(s, me.f[me.on + 1]!)
+      if (onLine(s)) settles(s, me)
+    }
     // On the line there are roofs to jump to, and canvas throws whoever jumps off it.
     if (was >= 0 && springs(s) && s.moments.some((m) => m.tick === s.tick && m.kind === 'jump')) r.vy += 2.6
-    if (me.on < 0 && r.air && !s.fall && me.along && springs(s)) reaches(s, me)
+    if (me.on < 0 && r.air && !s.fall && me.along && springs(s)) {
+      // The last hoop of a roof is a spring: whoever rolls off its end the right way is thrown over to the next.
+      if (was >= 0 && r.vy < 2.4 && -speedOf(s, me.f[was + 1]!.x) > HELPS.from && Math.abs(asideFrom(s, me.f[was + 1]!)) < 1.7) {
+        r.vy = 5.8
+        say(s, 'boing', 1, r.at, 0.4)
+      }
+      reaches(s, me)
+    }
     for (let k = 0; k < 3; k++) {
       // Slowly, or it would fall away under him.
       me.sagV[k] = me.sagV[k]! + (((me.on === k ? 0.26 : 0) - me.sag[k]!) * 42 - me.sagV[k]! * 7) / 60
@@ -179,11 +190,13 @@ const actor: Actor<TrainMe> = {
     const f = me.f[k + 1]!
     if (!me.along) push(s, f.x, -me.v)
     me.along = true
-    push(s, f.x, (drives(s) ? -0.12 : -0.5) * speedOf(s, f.x))
+    // On the line it keeps him, and does not throw him on over its end.
+    const line = onLine(s)
+    push(s, f.x, (line ? -0.55 : drives(s) ? -0.12 : -0.5) * speedOf(s, f.x))
     if (hard < 2.5) return push(s, f.z, -0.7 * speedOf(s, f.z))
     if (s.ride.kind === 'wheel') s.ride.carried = [f.x[0] * me.v, f.x[2] * me.v]
     me.sagV[k] = me.sagV[k]! + Math.min(9, hard * 0.95)
-    s.ride.vy = Math.min(7, hard * 0.52)
+    s.ride.vy = line ? Math.min(2, hard * 0.16) : Math.min(7, hard * 0.52)
     // Back to its middle, where the target is.
     push(s, f.z, clamp(-asideFrom(s, f) / ((2 * s.ride.vy) / G), -3.5, 3.5) - speedOf(s, f.z))
     say(s, 'canvas', 2, s.ride.at, clamp(hard / 12))
@@ -206,8 +219,13 @@ const actor: Actor<TrainMe> = {
     })
   },
 }
+/** On the line: it takes the run out of whoever has just come over, and on the last roof he lies in the middle of it while they drive. */
+function settles(s: State, me: TrainMe): void {
+  if (me.on === 2) return hollow(s, me.f[3]!, me.f[3]!.o, me.v > 0.8 ? 1.7 : 0.6)
+  if (justCame(s) && Math.abs(s.ride.v) > 1.5) s.ride.v *= 0.9
+}
 /** On the line, between two roofs: whoever has jumped off in the right place at about the right speed gets there, and to the middle of it. */
-const HELPS = { from: 1.8, most: 7, on: 1.2, far: 7.6 }
+const HELPS = { from: 1.5, most: 7, on: 1.2, far: 7.6 }
 function reaches(s: State, me: TrainMe): void {
   const r = s.ride, f = me.f[nextRoof(s) + 1]
   if (!f) return
@@ -274,6 +292,8 @@ function driver(sink: Sink, f: Frame, me: TrainMe, s: State): void {
 const beside: Lens = {
   id: 'trail.platform', at: [HILL.x, HILL.high + 6.6, HILL.z + 19], half: [8, 4.4, 10], blend: 1,
   eye(s) {
+    // The line shows him all of itself from here.
+    if (onLine(s) && !s.fall && line0(s)) return null
     const o = s.fall ? s.fall.him.at : s.ride.at
     if (o[2] < HILL.z + TRACK.rz - 3.8 && (Math.abs(o[0] - HILL.x) > 2.6 || o[1] < HILL.high + 3.6)) return null
     return { at: [o[0] - 7.4, o[1] + 5.6, o[2] - 9.4], aim: [o[0] + 1.6, o[1] - 0.6, o[2] + 4.6], up: [0, 1, 0], wide: 0.94 }

@@ -3,7 +3,7 @@ import { playing } from '../../isle/lines'
 import type { Goal } from '../../isle/lines/hands'
 import type { Spot, State, World } from '../../types'
 import { HILL, TRACK } from './ground'
-import { BLANKET, halted, HAY, jetty, LIFT, line$, LOGS, logAt, next, raftAt, rim, riverOf, roof, ROW } from './line'
+import { BLANKET, BOARD, halted, HAY, jetty, LIFT, line$, LOGS, logAt, next, raftAt, rim, riverOf, roof, ROW } from './line'
 
 // Where somebody wants to go who rides the line of this place: for isle/lines/lines.check.ts.
 
@@ -20,6 +20,9 @@ export function trailGoal(s: State, w: World): Goal | null {
       const out = Math.abs(p[0] - jetty[0]) < 1.2 && p[2] < jetty[2] + 1.5
       return out && p[1] > 0.2 ? { to: riverOf(s) ? raftAt(riverOf(s)!).o : jetty, most: 4 } : { to: y(jetty[0], jetty[2] + (Math.hypot(p[0] - jetty[0], p[2] - jetty[2] - 4) < 2.5 ? -4 : 4)) }
     }
+    // Off the raft: up the oxen from the other end. Off an ox: up the board to the hay.
+    if (l?.off && l.got === 7) return Math.abs(p[2] - ROW.z) < 1.2 && p[0] < -181.5 && p[0] > -195 ? { to: [ROW.x, 8, ROW.z], most: 5 } : { to: y(-179.5, Math.abs(p[0] + 179.5) < 2.5 ? ROW.z : ROW.z + 0.5) }
+    if (l?.off && l.got === 6) return Math.abs(p[0] - BOARD.x) < 1 && p[2] < BOARD.from + 2 && p[2] > BOARD.to ? { to: [BOARD.x, 8, HAY.z], most: 4 } : { to: y(BOARD.x, BOARD.from + (Math.hypot(p[0] - BOARD.x, p[2] - BOARD.from - 3.5) < 2 ? -2 : 3.5)), most: 5 }
     // Beyond the track lies the blanket.
     if (l?.off && p[2] > HILL.z + 18) return { to: BLANKET.at, most: 5 }
     if (Math.abs(p[0] - HILL.x) < 1.6 && p[2] > HILL.z - 7 && p[2] < HILL.z + 11) return { to: [HILL.x, 12, HILL.z + 16], most: 5 }
