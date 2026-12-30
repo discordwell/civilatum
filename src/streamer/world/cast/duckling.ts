@@ -16,6 +16,8 @@ export interface Walk extends View, Gaze {
   lift?: number
   mien?: Mien
   live?: Live
+  /** As `Bird.squash`. */
+  squash?: number
 }
 const chick = new Buffer()
 
@@ -26,7 +28,7 @@ export function waddle(s: Sink, f: Frame, p: Walk, small: boolean) {
   const foot = (k: number) => at(f, [0.13 + k * Math.cos(t) * 0.311, jump * 0.78 + 0.084 + Math.max(0, k * h) * 0.29,
     k * 0.311], -k * 0.181, 0, 0.5 * Math.max(0, k * h))
   const frames = duck(s, body, { look, target: p.target, flap: 0.118 + 0.614 * jump, quack: call, nod: 0.314 * call + 0.083 * h,
-    feet: [foot(1), foot(-1)], small, mien: p.mien, live: p.live })
+    feet: [foot(1), foot(-1)], small, mien: p.mien, live: p.live, squash: p.squash })
   return { body, ...frames }
 }
 export function duckling(s: Sink, f: Frame, p: Walk = {}) {
