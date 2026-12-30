@@ -240,7 +240,7 @@ void main(){
     gone=max(gone,dodges(P));
 #ifdef COPY
     // The eye goes round him for it, off the road and through whatever stands there: a tree or a post that is nearer than he is makes room.
-    if(airy<.5||leafy) gone=max(gone,hung[0].w*(1.-smoothstep(.58,.74,length(O.xz-eye.xz)/max(length(foot.xz-eye.xz),1.))));
+    if(airy<.5||leafy) gone=max(gone,hung[0].w*(1.-smoothstep(.63,.7,length(O.xz-eye.xz)/max(length(foot.xz-eye.xz),1.))));
 #endif
   }
 #endif

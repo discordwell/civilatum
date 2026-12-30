@@ -14,12 +14,12 @@ import { partsOf, window, wordIn, type WindowLook } from './window'
 const TITLE = 'Trash', SAYS = 'The trash cannot be emptied.'
 
 /** All of it at this moment: where it stands, what it looks like, and at which second of its script it is. */
-interface Scene extends Stands { show: Show; script: Script; t: number; look: WindowLook }
+interface Scene extends Stands { show: Show; script: Script; t: number; look: WindowLook; /** How much of it is to his left: then his hats are where the arrow would hang from its right end. */ left: number }
 function sceneOf(s: State, eye: Eye, shape: number): Scene | null {
   const show = storyOf(s)?.show
   if (!show || s.tick < show.since) return null
-  const stands = standsAt(s, eye, shape, sideNow(s))
-  return { ...stands, show, script: SCRIPTS[show.how], t: (s.tick - show.since) / 60, look: { title: TITLE, text: [SAYS, show.text], buttons: ['OK'], wide: stands.wide, high: stands.high, runs: show.how === 'end' } }
+  const side = sideNow(s), stands = standsAt(s, eye, shape, side)
+  return { ...stands, left: (1 - side) / 2, show, script: SCRIPTS[show.how], t: (s.tick - show.since) / 60, look: { title: TITLE, text: [SAYS, show.text], buttons: ['OK'], wide: stands.wide, high: stands.high, runs: show.how === 'end' } }
 }
 /** So far to the right of its middle, up, and out of it to whoever looks, in metres. */
 const on = ({ f }: Stands, u: number, v: number, w: number): V3 => add(add(add(f.o, f.x, u), f.y, v), f.z, w)
@@ -64,7 +64,7 @@ function goal(key: Key, scene: Scene): { p: V3; far: boolean } {
   const parts = partsOf(look)
   if (key.at === 'OK' || key.at === 'x') return at(parts[key.at]!.u + parts[key.at]!.a * 0.5, parts[key.at]!.v - parts[key.at]!.b * 0.25)
   // Beside the button, where nothing is written.
-  if (key.at === 'words') return at(parts.OK!.u - parts.OK!.a - high * 0.42, -high * 0.29)
+  if (key.at === 'words') return at(parts.OK!.u - parts.OK!.a - high * (0.42 + 0.5 * scene.left), -high * 0.29)
   const w = wordIn(look, 1, key.at === 'name' ? '"mouse"' : show.text)
   return key.at === 'name' ? at(w.u + w.a * 0.2, w.v - w.b * 1.35) : at(w.u + w.a + high * 0.03, w.v - w.b * 0.3)
 }
@@ -75,7 +75,8 @@ function handOf(scene: Scene, s: State, eye: Eye): Hand | null {
   const { script, look, t } = scene, { from, to, u, looks, press } = handAt(script, t), large = look.high * LARGE
   if (to.at === 'home' && u > 0.995) return null
   const a = from ? goal(from, scene) : { p: scene.show.from, far: true }, b = goal(to, scene)
-  const tip = mix3(a.p, b.p, u), size = lerp(a.far ? 1 : large, b.far ? 1 : large, u)
+  // From where his hats are it draws back to look at him.
+  const tip = add(mix3(a.p, b.p, u), scene.f.x, to.at === 'OK' ? -0.85 * look.high * looks * scene.left : 0), size = lerp(a.far ? 1 : large, b.far ? 1 : large, u)
   // Turned to whoever looks, about its middle: then its point is on him. And a little lower, or its tail would lie on his name.
   const z = unit(sub(eye.at, tip)), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
   const mid = add(add(tip, x, BODY[0] * size), y, (BODY[1] - (to.at === 'name' ? 0.9 * looks : 0)) * size)
