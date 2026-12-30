@@ -101,7 +101,12 @@ export class Sink {
   }
   quad(a: V3, b: V3, c: V3, d: V3, n: V3, tint: RGB, stuff: number): void {
     this.room(6)
-    for (const p of [a, b, c, a, c, d]) this.corner(p[0], p[1], p[2], n[0], n[1], n[2], tint, stuff)
+    this.corner(a[0], a[1], a[2], n[0], n[1], n[2], tint, stuff)
+    this.corner(b[0], b[1], b[2], n[0], n[1], n[2], tint, stuff)
+    this.corner(c[0], c[1], c[2], n[0], n[1], n[2], tint, stuff)
+    this.corner(a[0], a[1], a[2], n[0], n[1], n[2], tint, stuff)
+    this.corner(c[0], c[1], c[2], n[0], n[1], n[2], tint, stuff)
+    this.corner(d[0], d[1], d[2], n[0], n[1], n[2], tint, stuff)
   }
 }
 

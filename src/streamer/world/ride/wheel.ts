@@ -1,8 +1,10 @@
 import type { Input, State, V3, Wheel, World } from '../types'
 import { windAt } from './air'
 import type { Near } from './bodies'
+import { blink, delight, dtOf } from './body'
 import { roll } from './dice'
 import { beginFall } from './fall'
+import { ebb, flow, flowing, gentle } from './flow'
 import { groundAt } from './ground'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
@@ -10,7 +12,7 @@ import { pull } from './pull'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
 import type { Rest } from './rest'
-import { DRIVE, DT, FEEL, FLOOR, G, LEAN, SEA, TURN, WHEEL, WIND, byV, clamp, wrap } from './tuning'
+import { BEND, DRIVE, DT, FEEL, FLOOR, FLOW, G, KIND, LEAN, SAVE, SEA, SKID, TURN, WHEEL, WIND, byV, clamp, wrap } from './tuning'
 import type { Feel } from './tuning'
 import { against, keepOver } from './walls'
 import { climbOut, drift, spilled, swim } from './water'
@@ -35,17 +37,19 @@ export function knock(_s: State, r: Wheel, side: number, keep = 1): void {
 }
 
 export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly Near[]): void {
-  r.yaw = wrap(r.yaw - r.nudge * DT)
+  const dt = dtOf(r)
+  r.yaw = wrap(r.yaw - r.nudge * dt)
   r.nudge *= 0.88
-  r.shift += (key.lean - r.shift) * (1 - Math.exp(-DT / (LEAN.shift * feel(s).weight)))
+  r.shift += (key.lean - r.shift) * (1 - Math.exp(-dt / (LEAN.shift * feel(s).weight)))
   if (r.help > 0) r.help--
+  ebb(s, r)
   const here = r.air ? null : rest(w, near, r.at[0], r.at[1], r.at[2], r.yaw, { radius: r.radius })
   const floats = !r.air && r.wet > 0.4 && (!here || here.y < r.at[1] - 0.12)
   if (floats) onGround(w, s, r, key, AFLOAT, near)
   else if (here) onGround(w, s, r, key, here, near)
   else inAir(w, s, r, key)
   if (s.fall) return
-  if (!s.odd?.noJump) jump(s, r, key, floats ? AFLOAT : here)
+  if (!s.odd?.noJump) jump(w, s, r, key, floats ? AFLOAT : here)
   const before = r.at
   travel(w, s, r, key, floats ? AFLOAT : here)
   const blocked = against(w, s, r, near, here?.who ? carries(here.who, r.at) : r.air ? r.carried : null)
@@ -95,9 +99,12 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
     const past = key.drive > 0 ? round(w, near, r, on) : 0
     if (past) r.nudge += (past - r.nudge) * 0.2
   }
+  const brakes = key.drive * r.v < 0 && Math.abs(r.v) > 1.5 ? Math.abs(key.drive) * clamp(Math.abs(r.v) / 7) : 0
+  r.skid = (r.skid ?? 0) + (Math.max(brakes, clamp((Math.abs(turn * r.v) - SKID.from) / SKID.over)) * (1 - r.wet) - (r.skid ?? 0)) * 0.3
   const grip = Math.min(floor.grip, wetAt(s, r.at))
   heading(r, turn, grip)
-  r.side = (r.side - gravity(s) * on.cross * (1 - grip) * DT) * Math.exp(-grip * 12 * DT)
+  const dt = dtOf(r)
+  r.side = (r.side - gravity(s) * on.cross * (1 - grip) * dt) * Math.exp(-grip * 12 * dt)
   r.floor = on.floor
   const up = upOf(on, r.yaw)
   r.up = [r.up[0] + (up[0] - r.up[0]) * 0.25, r.up[1] + (up[1] - r.up[1]) * 0.25, r.up[2] + (up[2] - r.up[2]) * 0.25]
@@ -132,7 +139,7 @@ function round(w: World, near: readonly Near[], r: Wheel, on: Rest): number {
 
 /** Turns it to the right, `turn` radians a second. What does not hold goes on the way it went. */
 export function heading(r: Wheel, turn: number, grip: number): void {
-  const a = turn * DT
+  const a = turn * dtOf(r)
   r.yaw = wrap(r.yaw - a)
   const slip = 1 - grip
   if (slip < 0.01) return
@@ -143,6 +150,8 @@ export function heading(r: Wheel, turn: number, grip: number): void {
 
 function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
   const f = feel(s)
+  const dt = dtOf(r)
+  if (r.eager && (--r.eager <= 0 || r.v > DRIVE.top * 0.9)) r.eager = undefined
   const m = on.slope
   const grade = m / Math.sqrt(1 + m * m)
   const way = Math.sign(r.v) || 1
@@ -153,32 +162,32 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
   const top = dry + ((s.carry?.swims || (r.ring ? SEA.boat : SEA.log)) - dry) * clamp(r.wet * 1.2 - 0.2)
   const push = (r.crouch > 0.05 ? DRIVE.crouched : 1) / f.weight
   let a = pull
-  // A stick pushed half way is half as fast, and brakes half as hard; a key is all of it.
-  const much = Math.min(1, Math.abs(key.drive))
-  if (key.drive > 0) {
-    a += r.v < 0 ? DRIVE.brake + 2 : DRIVE.push * f.speed * push * Math.max(0, 1 - r.v / (top * much))
-    if (much < 1 && r.v > top * much) a -= Math.min(DRIVE.coast, (r.v - top * much) * 2) / f.weight
-  } else if (key.drive < 0) a -= r.v > 0.1 ? (DRIVE.brake / f.weight) * much : DRIVE.push * 0.7 * push * Math.max(0, 1 + r.v / (DRIVE.back * much))
+  // A stick or a trigger half way: he trots half as fast, and gets there more gently.
+  const much = Math.abs(key.drive)
+  const goal = top * (0.2 + 0.8 * much)
+  if (key.drive > 0) a += r.v < 0 ? DRIVE.brake + 2 : DRIVE.push * (r.eager && m < DRIVE.holds ? DRIVE.eager : 1) * f.speed * push * much * Math.max(0, 1 - r.v / goal) - (r.v > goal ? DRIVE.coast * (1 - much) : 0)
+  else if (key.drive < 0) a -= (r.v > 0.1 ? DRIVE.brake / f.weight : DRIVE.push * 0.7 * push * Math.max(0, 1 + r.v / DRIVE.back)) * much
   else {
     // Hands off: he trots to a stop, and stands.
     const brake = (DRIVE.coast + 1.2 * clamp(1 - Math.abs(r.v) / 2)) / f.weight
     const hold = Math.abs(m) < DRIVE.holds ? Math.abs(pull) + brake : brake
-    if (Math.abs(r.v) <= hold * DT * 1.5 && Math.abs(m) < DRIVE.holds) [a, r.v] = [0, 0]
+    if (Math.abs(r.v) <= hold * dt * 1.5 && Math.abs(m) < DRIVE.holds) [a, r.v] = [0, 0]
     else a -= way * hold
   }
-  // Faster than he trots, or on something soft.
+  // Faster than he trots, or on something soft. Flat down on it the wind has less of him.
   const over = Math.max(0, Math.abs(r.v) - top)
-  a -= way * (over * (DRIVE.drag + drag * 2 + r.wet * 1.5) + 0.05 * Math.abs(r.v) * drag)
-  r.v = clamp(r.v + a * DT, -DRIVE.backMost, DRIVE.max * f.speed * (s.odd?.speed ?? 1) * (s.carry?.fast ?? 1))
+  a -= way * (over * (DRIVE.drag * (1 - DRIVE.tucked * r.crouch) * (1 - FLOW.glides * flowing(r)) + drag * 2 + r.wet * 1.5) + 0.05 * Math.abs(r.v) * drag)
+  r.v = clamp(r.v + a * dt, -DRIVE.backMost, DRIVE.max * f.speed * (s.odd?.speed ?? 1) * (s.carry?.fast ?? 1))
 }
 
 /** Its lean for one tick on the ground. True when it lies on its side. */
 function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number): boolean {
   const f = feel(s)
+  const dt = dtOf(r)
   const edge = edgeOf(s, r)
   // A log one runs on without ever steadying it rolls faster and faster.
   const pedals = key.drive !== 0 && r.wet > 0.7 && !r.ring
-  if (pedals || r.log) r.log = clamp((r.log ?? 0) + (pedals ? DT / SEA.rolls : -DT / SEA.calms)) || undefined
+  if (pedals || r.log) r.log = clamp((r.log ?? 0) + (pedals ? dt / SEA.rolls : -dt / SEA.calms)) || undefined
   const out = Math.sign(r.lean) || 1
   const far = Math.abs(r.lean)
   const alone = Math.abs(key.lean) < 0.1
@@ -187,14 +196,15 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     // It goes over. The other key brings it back; letting go does, if it has only just begun.
     const other = -r.shift * out
     const u = (far - edge) / (LEAN.down - edge)
-    const want = other > 0.25 ? -LEAN.rescue * other : alone && far < edge * LEAN.alone ? -0.7 : (LEAN.slow + LEAN.fast * u) / (1 + 0.5 * heavy(s))
-    r.leanV += (want * out - r.leanV) * LEAN.tip * DT
+    const want = other > 0.25 ? -LEAN.rescue * other : alone && far < edge * LEAN.alone ? -0.7 : ((LEAN.slow + LEAN.fast * u) * (1 - KIND.slower * gentle(s))) / (1 + 0.5 * heavy(s))
+    r.leanV += (want * out - r.leanV) * LEAN.tip * dt
   } else {
     const right = byV(LEAN.right, r.v) / f.weight / (1 + 0.45 * heavy(s))
-    const most = 0.385 * right * edge
-    let push = -right * r.lean * (1 - Math.min(1, (far / edge) ** 2))
+    // He rights it the harder the further it leans, up to two thirds of the way to the edge; from there on it is less every degree.
+    const most = 0.535 * right * edge
+    let push = -right * r.lean * (1 - Math.min(1, (far / edge) ** 4))
     push += r.shift * most * byV(LEAN.pull, r.v) * (r.shift * r.lean < 0 ? 1.7 : 1) * Math.sqrt(f.wobble)
-    if (alone) push -= LEAN.upright * r.lean
+    push -= LEAN.upright * r.lean * clamp(1 - Math.abs(key.lean) / 0.25)
     if (r.help || sure) push -= 7 * r.lean
     push -= LEAN.cross * on.cross * (1 - r.wet)
     // Standing he pedals to stay on, and one sees it.
@@ -203,30 +213,52 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     if (r.log) push += SEA.rocks * r.log * r.log * f.wobble * Math.sin(t * 2.3)
     push += shake * clamp(Math.abs(r.v) / 8, 0, 1.4) * f.wobble * (roll(s) * 2 - 1) * 3
     push += r.lip * 0.7 + (s.carry?.tug ?? 0)
-    r.leanV += (push - (LEAN.damp / f.weight / (1 + 0.3 * heavy(s))) * r.leanV) * DT
+    r.leanV += (push - (LEAN.damp / f.weight / (1 + 0.3 * heavy(s))) * r.leanV) * dt
   }
   wind(w, s, r)
-  r.lean += r.leanV * DT
+  carve(s, r, edge, r.leanV * dt)
+  r.lean += r.leanV * dt
   if (sure) r.lean = clamp(r.lean, -edge * 0.85, edge * 0.85)
   trouble(s, r, edge)
   return Math.abs(r.lean) > LEAN.down
 }
 
+/** Standing up out of a bend is what pushes him on: to and fro in the right rhythm he gets faster than he can trot. `by` is what the lean is about to change by. */
+function carve(s: State, r: Wheel, edge: number, by: number): void {
+  const u = Math.abs(r.lean) / edge
+  if (r.lean * by >= 0 || r.v < 3 || r.wet || u < BEND.from) {
+    if (u >= BEND.from) r.deep = Math.max(r.deep ?? 0, Math.min(u, 1))
+    else if (r.deep) {
+      if (r.deep > 0.6) {
+        say(s, 'carve', 1, r.at, clamp((r.deep - 0.5) * 2))
+        if (r.stood && Math.abs(r.v) > 5) flow(s, r)
+      }
+      r.deep = r.stood = undefined
+    }
+    return
+  }
+  // Pulled up by the other key it is all of it, let go of it is a third.
+  const does = r.shift * r.lean < 0 ? 1 : 0.3
+  if (does === 1) r.stood = true
+  r.v += BEND.gives * does * (Math.min(Math.abs(by), Math.abs(r.lean)) / edge) * clamp((r.deep ?? 0) * 1.6 - 0.2) * clamp((BEND.most + FLOW.lifts * flowing(r) - r.v) / 4)
+}
+
 export function wind(w: World, s: State, r: Wheel): void {
   if (!w.airs.length || s.carry?.wind === 0) return
+  const dt = dtOf(r)
   let [x, y, z] = windAt(w, s, [r.at[0], r.at[1] + 1.5, r.at[2]]).map((v) => v * (s.carry?.wind ?? 1)) as unknown as V3
   if (!x && !y && !z) return
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   if (s.carry?.tail) [x, z] = [Math.hypot(x, z) * c * 3, -Math.hypot(x, z) * n * 3]
   const across = x * n + z * c
   // It leans him over, but never so far that he falls with his hands off; what is harder than that shoves him aside, cheese and all.
-  r.leanV += clamp(across, -WIND.leans, WIND.leans) * 0.32 * DT
-  r.v += (x * c - z * n) * 0.12 * DT
+  r.leanV += clamp(across, -WIND.leans, WIND.leans) * 0.32 * dt
+  r.v += (x * c - z * n) * 0.12 * dt
   if (r.air) {
-    r.side += (across - r.side) * 0.5 * DT
-    r.vy += (y - r.vy) * (y > 0 ? 1.6 : 0.2) * DT
+    r.side += (across - r.side) * 0.5 * dt
+    r.vy += (y - r.vy) * (y > 0 ? 1.6 : 0.2) * dt
   } else {
-    const shove = Math.sign(across) * Math.max(0, Math.abs(across) - WIND.holds) * WIND.shoves * DT
+    const shove = Math.sign(across) * Math.max(0, Math.abs(across) - WIND.holds) * WIND.shoves * dt
     r.at = [r.at[0] + n * shove, r.at[1], r.at[2] + c * shove]
   }
 }
@@ -236,19 +268,36 @@ function trouble(s: State, r: Wheel, edge: number): void {
   const far = Math.abs(r.lean)
   const from = edge * LEAN.trouble
   r.danger = clamp((far - from) / (LEAN.down - from))
-  if (!r.trouble && far > from) {
+  if (!r.trouble) {
+    if (far <= from) return
     r.trouble = s.tick
+    r.brink = 0
     say(s, 'wobble', 1, r.at, 1)
-  } else if (r.trouble && far < edge * LEAN.saved) {
+  }
+  const deep = Math.abs(r.brink ?? 0)
+  if (far < edge * LEAN.saved) {
+    // Out of it: the later he did it, the more it throws him on.
     const took = (s.tick - r.trouble) * DT
-    r.trouble = 0
-    if (took > 0.35) say(s, 'save', 3, r.at, clamp(took / 1.4))
+    r.trouble = r.brink = 0
+    if (took <= 0.35) return
+    if (Math.abs(r.v) > 2) r.v += Math.sign(r.v) * SAVE.kick * deep * clamp((SAVE.most + FLOW.lifts * flowing(r) - Math.abs(r.v)) / 4)
+    s.saves = (s.saves ?? 0) + 1
+    if (deep > SAVE.close) flow(s, r)
+    delight(r, 0.3 + deep)
+    say(s, 'save', 3, r.at, clamp(Math.max(took / 1.4, deep)))
+  } else if (r.leanV * r.lean > 0) r.brink = Math.max(deep, r.danger)
+  else if ((r.brink ?? 0) > SAVE.close) {
+    // The moment it turns: everybody holds his breath.
+    blink(r, SAVE.breath * (0.5 + deep), SAVE.slow)
+    r.brink = -deep
+    say(s, 'brink', 2, r.at, deep)
   }
 }
 
 // ---- getting along
 
 function travel(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
+  const dt = dtOf(r)
   const m = on ? on.slope : 0
   // Shot up a cliff he goes inland when he is over it.
   if (!r.air && r.cliff?.over != null) r.cliff = undefined
@@ -257,16 +306,16 @@ function travel(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
   if (onto) {
     r.yaw = wrap(r.yaw + wrap(onto.yaw - r.yaw) * 0.07)
     r.v = 0
-    if (!held) r.at = [r.at[0] + onto.by[0] * DT, r.at[1], r.at[2] + onto.by[1] * DT]
+    if (!held) r.at = [r.at[0] + onto.by[0] * dt, r.at[1], r.at[2] + onto.by[1] * dt]
   } else if (r.cliff?.over != null && !held) r.v = Math.max(r.v, r.cliff.fast ?? 5)
-  const along = held ? 0 : (r.v / Math.sqrt(1 + m * m)) * DT
+  const along = held ? 0 : (r.v / Math.sqrt(1 + m * m)) * dt
   const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   if (r.air && r.carried) r.at = [r.at[0] + r.carried[0] * DT, r.at[1], r.at[2] + r.carried[1] * DT]
   const flow = r.wet > 0.3 && !r.air ? drift(w, s, r, key) : ([0, 0] as const)
-  r.at = [r.at[0] + c * along + n * r.side * DT + flow[0] * DT * r.wet, r.at[1],
-    r.at[2] - n * along + c * r.side * DT + flow[1] * DT * r.wet]
+  r.at = [r.at[0] + c * along + n * r.side * dt + flow[0] * DT * r.wet, r.at[1],
+    r.at[2] - n * along + c * r.side * dt + flow[1] * DT * r.wet]
   const was = Math.floor(r.turn / (2 * Math.PI))
-  r.turn += (r.v / r.radius) * DT
+  r.turn += (r.v / r.radius) * dt
   if (Math.floor(r.turn / (2 * Math.PI)) === was || r.air || r.whole) return
   say(s, s.carry?.says ?? 'thunk', 1, r.at, clamp(Math.abs(r.v) / 10))
   r.leanV += (roll(s) - 0.5) * 0.25 * clamp(Math.abs(r.v) / 8) * feel(s).wobble
@@ -279,25 +328,26 @@ export function carries({ body: { v = [0, 0, 0], turn = 0, f: { o } } }: Near, a
 
 /** Up and down with the ground, or off it. */
 function follow(w: World, s: State, r: Wheel, near: readonly Near[], here: Rest | null): void {
+  const dt = dtOf(r)
   const y = r.at[1]
   const on = rest(w, near, r.at[0], y, r.at[2], r.yaw, { radius: r.radius })
   if (swim(w, s, r, on ? on.y : -Infinity)) return
   // On something that goes up and down itself he keeps his feet a little better.
   const up = on ? rises(on) : 0
-  const free = Math.min(0, r.vy * DT, up * DT) - G * DT * DT - (up ? 0.12 : WHEEL.stick)
-  if (!on || on.y - y < free || (r.vy > 1 && on.y - y < r.vy * DT - G * DT * DT - WHEEL.stick)) {
+  const free = Math.min(0, r.vy * dt, up * DT) - G * dt * dt - (up ? 0.12 : WHEEL.stick)
+  if (!on || on.y - y < free || (r.vy > 1 && on.y - y < r.vy * dt - G * dt * dt - WHEEL.stick)) {
     // Nothing under it any more: it goes on the way it was going.
     r.air = 1
     r.carried = here?.who ? carries(here.who, r.at) : spilled(w, r)
     r.v /= Math.sqrt(1 + (here?.slope ?? 0) ** 2)
     r.vy = clamp(r.vy, -12, 9)
-    r.at = [r.at[0], y + r.vy * DT, r.at[2]]
+    r.at = [r.at[0], y + r.vy * dt, r.at[2]]
     return
   }
-  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1 + Math.max(0, up)) * DT)
+  const by = Math.min(on.y - y, (WHEEL.lift + Math.abs(r.v) * Math.max(0, on.slope * Math.sign(r.v)) * 2.1 + Math.max(0, up)) * dt)
   r.at = [r.at[0], y + by, r.at[2]]
   // How fast it goes up along the ground; being lifted over an edge is no running start for a jump.
-  r.vy = Math.min(by / DT, Math.max(0, r.v * on.slope) / Math.sqrt(1 + on.slope ** 2) + 0.5 + Math.max(0, up))
+  r.vy = Math.min(by / dt, Math.max(0, r.v * on.slope) / Math.sqrt(1 + on.slope ** 2) + 0.5 + Math.max(0, up))
   if (on.who) {
     // It carries him along, and round with it when it turns.
     const [x, z] = carries(on.who, r.at)
