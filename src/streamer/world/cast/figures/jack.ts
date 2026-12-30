@@ -1,6 +1,7 @@
 import { clamp, smooth, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { figure, show, type Mien, type Skin } from '../craft/figure'
-import { at } from '../paint'
+import { scale as SEWN } from '../../hats/millinery'
+import { at, sized } from '../paint'
 import { both } from './ox'
 
 // Jack in his box: both of printed tin, his spring of wire, his nose of rubber. He has been wound up and has jumped out so often that the paint is off wherever the lid has hit it.
@@ -36,8 +37,8 @@ const JACK = figure({
     RIM([0, 0.063, 0], [0.524, 0.063, 0.488], 'red'),
     { ...RIM([0, 0.596, 0], [0.518, 0.05, 0.473], 'gold'), lumps: [{ at: [0, 0.596, 0], r: [0.518, 0.05, 0.473], box: 0.016 }, { at: [0, 0.6, 0], r: [0.405, 0.2, 0.365], box: 0.016, cut: true }] },
     { stuff: 'dark', paint: 'inside', bone: 'box', sheet: { at: [0, 0.592, 0], out: [0, 1, 0], up: [0, 0, -1], outline: [[-0.42, -0.38], [0.42, -0.38], [0.42, 0.38], [-0.42, 0.38]], thick: 0.012 } },
-    // The lid leans back on its hinge; what lies up is its inside.
-    { stuff: 'tin', paint: ['red', 'star'], bone: 'lid', aside: true, soft: 0.02, patch: (p) => (p[2] < -0.42 ? star(p[0], p[1] - 1.06, 0.2) : 1), seam: (p) => Math.max(Math.abs(p[0]) - 0.4, Math.abs(p[1] - 1.05) - 0.33), worn: (p) => 0.6 * edges(p, [0, 1.05, -0.44], [0.5, 0.44, 0.055], 0.05), lumps: [{ at: [0, 1.05, -0.44], r: [0.5, 0.44, 0.045], box: 0.018 }] },
+    // The lid leans forward over the spring.
+    { stuff: 'tin', paint: 'red', bone: 'lid', aside: true, soft: 0.02, seam: (p) => Math.max(Math.abs(p[0]) - 0.4, Math.abs(p[1] - 1.05) - 0.33), worn: (p) => 0.6 * edges(p, [0, 1.05, -0.44], [0.5, 0.44, 0.055], 0.05), lumps: [{ at: [0, 1.05, -0.44], r: [0.5, 0.44, 0.045], box: 0.018 }] },
     { stuff: 'tin', paint: 'gold', bone: 'lid', aside: true, soft: 0.02, worn: (p) => 0.6 * edges(p, [0, 1.48, -0.44], [0.5, 0.05, 0.07], 0.04), lumps: [{ at: [0, 1.48, -0.44], r: [0.51, 0.042, 0.072], box: 0.03 }] },
     { stuff: 'wire', paint: 'steel', bone: 'box', near: 1, line: { path: (t) => [-0.4 + 0.8 * t, 0.645, -0.47], r: 0.026, steps: 2, sides: 8 } },
     // The spring: it goes from the bottom of the box to his neck, wherever that is.
@@ -55,12 +56,13 @@ const JACK = figure({
 /** How far he is out of his box at that moment, 0 to 1, when nobody says anything else: he jumps out, looks about, and is gone. */
 const jumps = (a: number): number => smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
 /** `out`: how far he is out of it, 0 to 1; as the hat does it when left out. `turn`: how often his crank has been turned. */
-export function jack(s: Sink, f: Frame, t: number, { out, mien, look = 0 }: { out?: number; mien?: Mien; look?: number } = {}): void {
-  const a = out === undefined ? (t + 0.26) % 2.6 : 0.9, up = out ?? jumps(a), y = 0.253 + up * (0.8 + 0.063 * Math.sin(16 * a))
+export function jack(s: Sink, frame: Frame, t: number, { out, mien, look = 0 }: { out?: number; mien?: Mien; look?: number } = {}): void {
+  // Every hat is sewn larger than it is worn (hats/millinery.ts).
+  const f = sized(frame, SEWN), a = out === undefined ? (t + 0.26) % 2.6 : 0.9, up = out ?? jumps(a), y = 0.253 + up * (0.8 + 0.063 * Math.sin(16 * a))
   // Clear the lip before leaning forward so his nose never sticks through the side. He overshoots, as whatever hangs on a spring does.
   const over = out === undefined ? up * 0.16 * Math.exp(-a * 3.2) * Math.cos(a * 21) : 0, lean = 0.058 + smooth((y - 0.669) / 0.35) * 0.216
   const head = at(f, [0.07 * Math.sin(t * 9) * up, y + over, lean], look * up, 0.10 * Math.sin(t * 9 + 1) * up, 0.2 * Math.cos(t * 14) * up)
   // The lid is thrown back each time, and nods.
-  const lid = at(f, LID, 0, -0.47 - 0.10 * Math.exp(-a * 4) * Math.sin(a * 24))
+  const lid = at(f, LID, 0, 0.47 - 0.14 * Math.exp(-a * 4) * Math.abs(Math.sin(a * 12)))
   show(s, JACK, { box: f, lid, crank: at(f, CRANK, 0, t * 4), head }, mien)
 }
