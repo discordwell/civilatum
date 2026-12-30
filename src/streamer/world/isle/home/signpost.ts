@@ -74,10 +74,10 @@ export function drawBoards(s: Sink, f: Frame, o: Partial<Points>, now: number): 
     const [name = '', far = ''] = (k > 0 ? o.right : o.left)?.split('|') ?? []
     const g = at(f, [0, 1.36, k * 1.12], 0, 0, 0.05 * Math.sin(now * 1.6 + k) + (o.spin ?? 0) * 0.03)
     for (const z of [-0.42, 0.42]) line(s, g, [0, 0.12, z], [0, -0.08, z], 0.018, metal, 3)
-    arrow(s, at(g, [0, -0.5, k * 0.12], 0), k)
+    arrow(s, at(g, [0, -0.5, k * 0.38], 0), k)
     for (const front of sides) {
       // Whoever stands before him reads it, and whoever comes from behind does too.
-      const face = at(g, [front * 0.045, -0.5, k * 0.04], front > 0 ? Math.PI / 2 : -Math.PI / 2)
+      const face = at(g, [front * 0.045, -0.5, k * 0.32], front > 0 ? Math.PI / 2 : -Math.PI / 2)
       write(s, at(face, [0, 0.17, 0]), name, { high: 0.24, wide: 1.75, lines: 1, fat: 0.85, seed: 5 + k })
       write(s, at(face, [0, -0.17, 0]), far, { high: 0.3, wide: 1.4, lines: 1, fat: 0.95, seed: 9 })
     }
