@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { buildNow } from '../world'
 import { firstOf } from '../world/isle/first/state'
+import { PRESS } from '../world/isle/trashkeys'
 import type { Title } from '../world/places/plate/letters'
+import { eyeOf } from '../world/ride'
 import type { State } from '../world/types'
 import { cheese } from './game'
 import { asks } from './Hints'
@@ -69,4 +71,21 @@ it('what he is to try next is not shown while the key would do nothing', () => {
     if (firstOf(s)?.near) expect(asks(rulesOf(s), s)).toBe(null)
   }
   expect(firstOf(s)?.had.near, 'he nearly fell').toBeGreaterThan(0)
+})
+
+// The pause looks at him from in front, and the way back behind him had gone straight over his head: a third of a second later one saw a helmet and the sky (2026-12-30).
+it('out of the pause the eye goes round him', () => {
+  const s = begun(w, 0), shape = 390 / 844
+  const far = (): number => {
+    const { at } = eyeOf(w, s, shape, false, (own) => cheese.eye!(rulesOf(s), s, w, own, shape)), him = s.fall?.him.at ?? s.ride.at
+    return Math.hypot(at[0] - him[0], at[2] - him[2])
+  }
+  const go = (n: number): number => Math.min(...Array.from({ length: n }, () => { tick(w, s, { drive: 1 }); return far() }))
+  go(1300)
+  const before = far()
+  cheese.key!(rulesOf(s), 'p', s, w)
+  expect(Math.min(go(90), before)).toBeGreaterThan(before * 0.75)
+  cheese.key!(rulesOf(s), PRESS.resume, s, w)
+  expect(rulesOf(s).pause).toBe(null)
+  expect(go(90)).toBeGreaterThan(before * 0.75)
 })
