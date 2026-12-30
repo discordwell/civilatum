@@ -741,7 +741,7 @@ export interface Shot extends Eye {
   /** Where a point is in the picture, in CSS pixels, and how far away; null behind one's back. */
   see(p: V3): { x: number; y: number; far: number } | null
 }
-/** `live` is all that moves, written anew each frame; from corner number `hero` on it is he, with the paper edge. */
+/** `live` is all that moves, written anew each frame; from corner number `hero` on it is he, with a line round him. */
 export interface Painter {
   draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null
   dispose(): void
