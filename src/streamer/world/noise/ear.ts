@@ -194,9 +194,9 @@ export function ears() {
       quiet = false
 
       const talk = look.talking ? 1 : 0
-      // Somebody else has the tune, a road, a row of flamingos: then the band only keeps the time.
+      // Somebody else has the tune: then the band only keeps the time, if it does not know where in it he is. What only rings in its chord is no tune.
       // Only what he can hear: somewhere on the island somebody always sings.
-      const sing = s.moments.filter((m) => (m.kind === 'note' || m.kind === 'plastic' || (m.kind === 'letter' && it.band.id !== 'organ')) && s.tick - m.tick < 70 && Math.hypot(m.at[0] - s.ride.at[0], m.at[2] - s.ride.at[2]) < 30)
+      const sing = s.moments.filter((m) => (m.kind === 'note' || ((m.kind === 'letter' || m.kind === 'plastic') && it.band.id !== 'organ')) && s.tick - m.tick < 70 && Math.hypot(m.at[0] - s.ride.at[0], m.at[2] - s.ride.at[2]) < 30)
       // The road that knows the tune says where in it he is; after its last plank they go on alone, at once.
       const knows = sing.filter((m) => m.kind === 'note' && m.what?.split(':')[2]).at(-1)
       const key = knows ? Number(knows.what!.split(':')[2]) : 0

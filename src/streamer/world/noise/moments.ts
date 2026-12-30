@@ -41,10 +41,12 @@ export interface Memory {
   row: { tick: number; n: number }
   /** The duck in the gap of the cheese: when it was pressed flat last, and how often without a pause. */
   duck: { tick: number; n: number }
+  /** The last of the plastic birds, and how many before it without a pause. */
+  birds: { tick: number; n: number }
   /** The chord the band is on, for whoever rings by himself and is to ring in it. */
   keys?: readonly number[] | null
 }
-export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 }, duck: { tick: -999, n: 0 } })
+export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 }, duck: { tick: -999, n: 0 }, birds: { tick: -999, n: 0 } })
 
 /** What a car says when he presses the horn, by notes: how it is tuned tells what it is worth. */
 const HORNS: Record<Exclude<Car['model'], 'card' | 'wagon'>, readonly number[]> = { racer: [77, 81], stunt: [60, 64, 67], family: [65, 68] }
@@ -53,6 +55,8 @@ const HORNS: Record<Exclude<Car['model'], 'card' | 'wagon'>, readonly number[]> 
 const FALLS_OFF: Partial<Record<Car['floor'], 'brick' | 'stone' | 'can' | 'box' | 'sack'>> = { plate: 'brick', stone: 'stone', road: 'stone', dirt: 'stone', metal: 'can', card: 'box', paper: 'box', grass: 'sack', sand: 'sack', mud: 'sack', cloth: 'sack', cloud: 'sack' }
 /** What the duck says turn after turn, by the notes of the chord the band is on, `null` a turn of silence: the same note at every turn is funny four times. */
 const DUCK: readonly (number | null)[] = [0, 2, 1, null, 0, 1, 2, null, 2, 1, 0, null, 0, 2, null, null]
+/** The note of a chord that is nearest to another, in whatever octave. */
+const nearest = (m: number, chord: readonly number[]): number => m + chord.map((c) => (((c - m) % 12) + 18) % 12 - 6).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
 /** How high a quack is at its highest, as it is made (cast.ts). */
 const QUACKS = 436
 const him = (w: Wave, gain = 1, after = 0): Heard => ({ w, kind: 'mouth', gain, after, weight: 2 })
@@ -155,7 +159,13 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       const { w, rate } = note(who as PlayerId, Number(n), take)
       return [{ w, rate, kind: 'knock', gain: 0.55 * p, weight: 0.4 }]
     }
-    case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: mtof(what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!) / 523.25, weight: 1 }]
+    // A row of flamingos goes up and down as it likes, but in the chord the band is on: so both can play. Where they come by the dozen each is a little less.
+    case 'plastic': {
+      const n = (mem.birds = { tick: m.tick, n: m.tick - mem.birds.tick < 40 ? mem.birds.n + 1 : 0 }).n
+      const own = what ? Number(what) - 12 : [60, 64, 67, 69, 72][take % 5]!
+      const key = mem.keys ? nearest(own, mem.keys) : own
+      return [{ w: creature('bird', take), kind: 'knock', gain: (0.7 + 0.3 * p) * (what ? 0.8 : 0.5) / (1 + 0.12 * Math.min(8, n)), rate: mtof(key) / 523.25, weight: what ? 1 : 0.6 }]
+    }
     // ---- the cars
     case 'crash': return [{ w: knock('sign', 1, take), kind: 'knock', weight: 3 }, { w: knock('door', 1, take), kind: 'knock', weight: 3 }, { w: knock('glass', 1, take), kind: 'knock', gain: 0.8, after: 0.04 }]
     case 'flip': return [...named('whoosh', take, 1, 1.2), ...(m.weight > 3 ? [him(sound('whee', take)!, 0.7)] : [])]
