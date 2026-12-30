@@ -13,9 +13,10 @@ export function behind(c: Comer, s: State, w: World, back: number, aside: number
   const p = byHim(s, -back, aside * c.side)
   Object.assign(c, { at: [p[0], floorAt(w, p, 7) ?? p[1], p[2]], yaw: s.ride.yaw })
 }
-/** Is it level enough beside him to come along there? */
-export const roomFor = (s: State, w: World, back: number, aside: number): boolean =>
-  [1, -1].some((k) => [-back, -back / 2, 0, 8, 16].every((a) => { const y = floorAt(w, byHim(s, a, aside * k), 1.6 + Math.abs(a) * 0.3); return y !== null && y > 0.9 }))
+/** On which side of him it is level enough to come along: on his right, where the eye sees it and he does not cover it; else on his left, else nowhere, 0. */
+export const sideFor = (s: State, w: World, back: number, aside: number): 1 | -1 | 0 =>
+  ([1, -1] as const).find((k) => [-back, -back / 2, 0, 8, 16].every((a) => { const y = floorAt(w, byHim(s, a, aside * k), 1.6 + Math.abs(a) * 0.3); return y !== null && y > 0.9 })) ?? 0
+export const roomFor = (s: State, w: World, back: number, aside: number): boolean => sideFor(s, w, back, aside) !== 0
 /** One tick on the ground towards a point, turning no faster than it can. */
 export function rolls(c: Comer, to: V3, speed: number, w: World, turns = 0.09, quick = 0.4): void {
   c.v += clamp(speed - c.v, -quick, quick)

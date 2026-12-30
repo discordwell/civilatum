@@ -11,7 +11,7 @@ import { now, secs } from './move'
 
 // A kite that somebody has made of a newspaper. It swoops down over him, flies along beside him with its tail on the ground, and whoever rolls over the tail it takes up with it for a moment.
 
-const LONG = 7.5, HEADS = ['MOUSE\nSEEN', 'NO NEWS', 'WIND.', 'CHEESE\nUP 2%'] as const
+const LONG = 7.5, BIG = 1.35, HEADS = ['MOUSE\nSEEN', 'NO NEWS', 'WIND.', 'CHEESE\nUP 2%'] as const
 const news = hex(0xe9e2cf), print = hex(0x4a4650), stick = hex(0xa87a48), bow = hex(0xd6392f)
 
 /** Where it wants to be now. */
@@ -25,6 +25,7 @@ function goal(c: Comer, s: State): V3 {
 export const kite: ComerKind = {
   can: (s, w) => s.ride.v > 2 && s.ride.at[1] < 40 && !w.solid.ray([s.ride.at[0], s.ride.at[1] + 3, s.ride.at[2]], byHim(s, 12, 0, 14)),
   begin(c, s) {
+    c.side = 1
     Object.assign(c, { does: 'comes', at: byHim(s, 16, 11 * c.side, 17) })
     say(s, 'whoosh', 2, byHim(s, 8, 3 * c.side, 5), 0.6)
   },
@@ -50,7 +51,7 @@ export const kite: ComerKind = {
     return c.does !== 'goes' || t < 3
   },
   draw(c, sink, s) {
-    const t = s.tick / 60, small = c.does === 'goes' ? clamp(3 - secs(c, s)) : 1
+    const t = s.tick / 60, small = c.does === 'goes' ? clamp(3 - secs(c, s)) * BIG : BIG
     if (small <= 0) return
     // Its face to him, its nose up into the wind.
     const back = unit([Math.cos(s.ride.yaw) * 0.86, -0.42, -Math.sin(s.ride.yaw) * 0.86]), x = unit(cross([0, 1, 0], [-back[0], -back[1], -back[2]])), y = cross([-back[0], -back[1], -back[2]], x)

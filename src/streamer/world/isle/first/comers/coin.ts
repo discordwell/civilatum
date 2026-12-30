@@ -1,14 +1,15 @@
-import { turned, type Frame } from '../../../../deadwatch/ending/mesh'
+import { mul, turned, type Frame } from '../../../../deadwatch/ending/mesh'
 import { say } from '../../../ride/moments'
 import { smalls } from '../../../things'
 import type { V3 } from '../../../types'
 import type { Comer, ComerKind } from '../comers'
 import { byHim, flat, isFree } from '../feet'
-import { behind, now, rolls, roomFor, secs, seenBy } from './move'
+import { behind, now, rolls, roomFor, secs, seenBy, sideFor } from './move'
 
 // A coin rolls up beside him, keeps him company for a few metres, runs out of road in ever smaller rounds and falls over: wowowowow. Heads, a mouse. Tails, a cheese.
 
-const R = 0.2
+/** Larger than it is, as a hat is that wants to be found; its radius then. */
+const LARGE = 1.8, R = 0.2 * LARGE
 /** Seconds beside him; and seconds it takes to lie still. */
 const ALONG = 4.2, FALLS = 1.5
 /** Standing on its rim, `lean` from upright, rolled `far`. */
@@ -23,6 +24,7 @@ function rim(c: Comer, lean: number, far: number): Frame {
 export const coin: ComerKind = {
   can: (s, w) => s.ride.v > 2 && s.ride.v < 13 && roomFor(s, w, 9, 1.9),
   begin(c, s, w) {
+    c.side = sideFor(s, w, 9, 1.9) || c.side
     behind(c, s, w, 11, 1.9)
     Object.assign(c, { v: s.ride.v + 6, does: 'comes' })
     say(s, 'coin', 2, c.at, 0.8)
@@ -44,9 +46,9 @@ export const coin: ComerKind = {
       say(s, 'coin', 2, c.at, 0.9)
       return true
     }
-    if (c.does === 'comes' && ahead > 2.2) now(c, s, 'along')
+    if (c.does === 'comes' && ahead > 3.6) now(c, s, 'along')
     // It leans a little towards him now and then, as if it had something to say.
-    rolls(c, byHim(s, 9, (1.7 + 0.5 * Math.sin(t * 2.1)) * c.side), c.does === 'comes' ? r.v + 6 : Math.max(2, r.v + (2.4 - ahead) * 1.6), w, 0.16)
+    rolls(c, byHim(s, ahead + 3, (2.3 + (c.does === 'along' ? 2.6 : 0.4) * Math.sin(t * 3.4)) * c.side), c.does === 'comes' ? r.v + 6 : Math.max(2, (r.v + (4 - ahead) * 1.6) * 1.12), w, 0.16)
     if (Math.floor(c.hop / 2.6) !== c.m) {
       c.m = Math.floor(c.hop / 2.6)
       say(s, 'tk', 1, c.at, 0.3)
@@ -59,7 +61,8 @@ export const coin: ComerKind = {
   },
   draw(c, sink, s) {
     const t = secs(c, s), thing = c.n % 2 ? smalls.coinTails! : smalls.coin!
-    if (c.does === 'lies') return thing.pose(sink, turned(c.at, c.yaw), {})
-    thing.pose(sink, rim(c, c.does === 'falls' ? (Math.PI / 2 - 0.1) * Math.min(1, t / FALLS) ** 0.7 : 0.1 * Math.sin(c.hop), c.hop), {})
+    const large = (f: Frame): Frame => ({ o: f.o, x: mul(f.x, LARGE), y: mul(f.y, LARGE), z: mul(f.z, LARGE) })
+    if (c.does === 'lies') return thing.pose(sink, large(turned(c.at, c.yaw)), {})
+    thing.pose(sink, large(rim(c, c.does === 'falls' ? (Math.PI / 2 - 0.1) * Math.min(1, t / FALLS) ** 0.7 : 0.16 * Math.sin(t * 3.4), c.hop)), {})
   },
 }

@@ -6,15 +6,16 @@ import { say } from '../../../ride/moments'
 import { at, lathe, line } from '../../../../roll/props/kit'
 import type { ComerKind } from '../comers'
 import { byHim, flat, isFree } from '../feet'
-import { behind, now, rolls, roomFor, secs, seenBy } from './move'
+import { behind, now, rolls, roomFor, secs, seenBy, sideFor } from './move'
 
 // The old car once more, as a toy that somebody has wound up. It draws level with him, honks, wants to race, is off like a shot, and has run down before one has got anywhere.
 
-const SIZE = 0.34, WIDE = 2.5
+const SIZE = 0.36, WIDE = 3
 const part = new Sink(), key = hex(0xd8dee8)
 export const car: ComerKind = {
   can: (s, w) => s.ride.v > 3.5 && roomFor(s, w, 14, WIDE),
   begin(c, s, w) {
+    c.side = sideFor(s, w, 14, WIDE) || c.side
     behind(c, s, w, 15, WIDE)
     Object.assign(c, { v: s.ride.v + 6, does: 'comes' })
     say(s, 'honk', 2, c.at, 0.8, 'toy')
@@ -24,12 +25,12 @@ export const car: ComerKind = {
     if (!isFree(s) && c.does !== 'stops') now(c, s, 'stops')
     switch (c.does) {
       case 'comes':
-        rolls(c, byHim(s, 10, WIDE * c.side), r.v + Math.min(7, 2 + (2 - ahead) * 0.8), w)
-        if (ahead > 0.6) now(c, s, 'dares')
+        rolls(c, byHim(s, 10, WIDE * c.side), r.v + Math.min(7, 2 + (3 - ahead) * 0.8), w)
+        if (ahead > 1.8) now(c, s, 'dares')
         return t < 8
       case 'dares':
         // Beside him, to and fro, and it honks: twice, and then the long one.
-        rolls(c, byHim(s, 10, WIDE * c.side), Math.max(1, r.v + (0.8 + Math.sin(t * 7) * 0.7 - ahead) * 3), w)
+        rolls(c, byHim(s, 10, WIDE * c.side), Math.max(1, r.v + (2 + Math.sin(t * 7) * 0.7 - ahead) * 3), w)
         if ([20, 45, 80].includes(s.tick - c.since)) say(s, 'honk', s.tick - c.since === 80 ? 2 : 1, c.at, 0.8, 'toy')
         if (t > 1.45) {
           now(c, s, 'races')
