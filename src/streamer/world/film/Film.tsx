@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { borrow, type Loan } from '../view'
 import { cutFilm, type Film as Cut } from './cut'
 import { make, rest, Stopped, type Made } from './make'
@@ -148,12 +149,13 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     return () => window.removeEventListener('keydown', key, true)
   }, [])
 
-  if (shoots && lent && loan.current) return <Suspense fallback={<div className="film" />}>
+  // On top of whatever holds the game: a desk, a window on it, a page.
+  if (shoots && lent && loan.current) return createPortal(<Suspense fallback={<div className="film" />}>
     <Photo tape={tape} state={shoots} easel={loan.current} upright={upright} turn={acts.turn} close={close} back={photo ? undefined : () => setShoots(null)} />
-  </Suspense>
+  </Suspense>, document.body)
   const u = saving && 'u' in saving ? saving.u : null
   const says = u !== null ? `${Math.round(u * 100)} %` : saving && 'failed' in saving ? 'Did not work. Again' : saving && 'made' in saving ? (hands(saving.made) ? 'Share' : 'Saved') : 'Save'
-  return <div className="film" data-upright={upright} role="dialog" aria-label="The film">
+  return createPortal(<div className="film" data-upright={upright} role="dialog" aria-label="The film">
     <div className="film-stage" ref={stage}>
       {!film && !broken && <p className="film-wait" role="status">cutting</p>}
       {broken && <p className="film-wait" role="status">The film tore.</p>}
@@ -165,7 +167,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
       <Do act={acts.photo} hint="P" off={broken}>Photo</Do>
       <Do act={close} hint="Esc">Close</Do>
     </div>
-  </div>
+  </div>, document.body)
 }
 
 const Shape = ({ upright }: { upright: boolean }) => <svg viewBox="0 0 16 16" aria-hidden="true"><rect {...(upright ? { x: 4, y: 1, width: 8, height: 14 } : { x: 1, y: 4, width: 14, height: 8 })} rx="1.5" /></svg>

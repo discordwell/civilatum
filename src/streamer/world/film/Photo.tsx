@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { add, clamp, FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import { add, clamp, FLOATS, Sink, sub } from '../../deadwatch/ending/mesh'
 import { lens } from '../land/lens'
 import { live } from '../land/stage'
 import { towerHigh } from '../ride/hats'
@@ -57,12 +57,13 @@ export default function Photo({ tape: { w, game }, state, easel, upright, turn: 
   const middle: V3 = state.fall ? add(state.fall.him.at, [0, 1, 0], 0.2) : add(state.ride.at, [0, 1, 0], state.ride.kind === 'wheel' ? 1.85 + towerHigh(state) * 0.42 : 1.9)
   const eyeOf = ({ yaw, up, far }: Turn, wide = WIDE): Eye => {
     const way: V3 = [Math.cos(yaw) * Math.cos(up), Math.sin(up), -Math.sin(yaw) * Math.cos(up)]
-    // Not through a wall, and not into the ground.
-    const free = past(see, middle, add(middle, way, far))
-    const near = free < 1 ? Math.max(1.6, far * free - 0.5) : far
-    const p = add(middle, way, near)
-    const land = heightAt(w.land, p[0], p[2]), floor = Math.max(land === land && land < middle[1] + 1 ? land : -Infinity, w.solid.under(p[0], p[1] + 0.6, p[2])?.y ?? -Infinity, w.map.sea ?? -Infinity) + 0.35
-    return { at: [p[0], Math.max(p[1], floor), p[2]], aim: middle, up: [0, 1, 0], wide: upright ? wide * 1.15 : wide, on: middle }
+    // Not into the ground: it goes along it. And not through a wall: it comes nearer.
+    const over = (p: V3): V3 => {
+      const land = heightAt(w.land, p[0], p[2]), roof = w.solid.under(p[0], middle[1] + 0.5, p[2])?.y ?? -Infinity
+      return [p[0], Math.max(p[1], Math.max(land === land && land < middle[1] + 1.5 ? land : -Infinity, roof, w.map.sea ?? -Infinity) + 0.4), p[2]]
+    }
+    const to = over(add(middle, way, far)), free = past(see, middle, to)
+    return { at: free < 1 ? over(add(middle, sub(to, middle), Math.max(1.6 / far, free - 0.5 / far))) : to, aim: middle, up: [0, 1, 0], wide: upright ? wide * 1.15 : wide, on: middle }
   }
   const draw = (s: State, eye: Eye, width: number, height: number, him = true): void => {
     const look: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), face: null, inset: null, fine: true }
