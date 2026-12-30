@@ -391,8 +391,9 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const foot = has('mouseWalks') ? afoot(s, r, w) : seat
   if (r.ring) buoy(m, road, r, s.tick)
   const eye = bearing(foot, shot)
-  if (s.gear?.flamingo) return bird(m, foot, {
-    turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6), wobble: r.lean * -0.46,
+  // Stiff as it is, it stands on two wires: they bend whichever way he throws himself, and in the air it looks up.
+  if (s.gear?.flamingo) return bird(m, r.body ? local(foot, [0, 0, 0], 0, r.body.over * 0.36, -r.body.fore * 0.3) : foot, {
+    turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6) + 0.05 * Math.min(8, r.air), wobble: r.lean * -0.46 + 0.05 * Math.sin(s.tick / 3.1) * Math.min(1, Math.abs(r.v) / 8),
   })
   const p = standing()
   action(p, s, r, w, eye)

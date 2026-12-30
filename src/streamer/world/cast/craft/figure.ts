@@ -11,12 +11,15 @@ import { bead, bend, fold, Heap, limb, melt, Shape, shared, slab, sweep, turn, w
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
  * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble; `beech` wood off a lathe, painted, and
- * bare where `worn` is less than nothing. From `cloth` on they are the hats'
- * (draw/stuffs.ts says what each does with its marks).
+ * bare where `worn` is less than nothing; `blown` garden plastic, hollow and so thin that the sun comes through; `sheen` felt with a piece of changeable silk let in where its band is,
+ * from its second paint to its third as one walks round it. From `cloth` on they are the hats' (draw/stuffs.ts says what each does with its marks).
  */
-export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech',
+export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
   'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'cotton', 'mirror', 'glass', 'water'] as const
 export type Stuff = typeof STUFFS[number]
+
+/** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */
+export const FLAMINGO_EYE = 0.135
 
 type Of<T> = T | ((p: V3) => number)
 /** One skin. One of `lumps`, `limb`, `line`, `lathe`, `sheet` and `bead` says what shape it has. */
@@ -38,12 +41,14 @@ export interface Skin<B extends string = string, P extends string = string> {
   /** Of its lumps only that is left where this is less than nothing: metres to a cut, for what no lump can cut. */
   carve?: (p: V3) => number
   /** From the first bone past the second to the third, `long` when it is straight (`bow`). */
-  limb?: { bones: readonly [B, B, B]; long: number; r: (t: number) => number; /** A tube: one looks into its beginning. */ open?: boolean }
-  line?: { path: (t: number) => V3; r: number | ((t: number) => number); steps: number; closed?: boolean; sides?: number }
+  limb?: { bones: readonly [B, B, B]; long: number; r: (t: number) => number; /** It goes on where another one ends, or it is a tube one looks into. */ flush?: boolean }
+  /** `wide`: so many times as wide as high, for a line in the plane of x and y. */
+  line?: { path: (t: number) => V3; r: number | ((t: number) => number); wide?: (t: number) => number; steps: number; closed?: boolean; sides?: number }
   /** `every`: its sides are a multiple of that in each net, for whatever has so many corners. `arc`: only from there to there, in radians: a gore of a cap. */
   lathe?: { at: V3; axis: V3; rows: readonly (readonly [high: number, r: number])[]; sides?: number; every?: number; arc?: readonly [from: number, to: number] }
   /** Cut out, with clean edges however coarse the net is: whatever is thin. */
   sheet?: Sheet
+  /** An `eye` has lids of its first paint, and is white, or of its second. */
   bead?: { at: V3; r: V3 | number; out: V3 }
   /** Bent after it was made: a brim turned up, a dent, folds. Its marks and its pattern go with it. */
   warp?: (p: V3) => V3
@@ -90,6 +95,8 @@ export interface Plan<B extends string, P extends string> {
   /** Colours as one mixes them: at most ten, and six for a figure of one bone. */
   paints: Readonly<Record<P, number>>
   skins: readonly Skin<NoInfer<B>, NoInfer<P>>[]
+  /** For whoever comes in hundreds: the same in a hundred triangles, for those far away and for the shadows. Of lines and lathes, with as many steps and sides as they say. */
+  afar?: readonly Skin<NoInfer<B>, NoInfer<P>>[]
   face?: Face
   /** How wide its net is near by, in metres. */
   cell: number
@@ -106,7 +113,7 @@ export interface Figure<B extends string = string, P extends string = string> ex
   n: number
   names: readonly B[]
   colours: readonly P[]
-  /** Its three nets, the coarsest first, each made when somebody asks; `sculpt` does it bit by bit. */
+  /** Its three nets, the coarsest first, and after them the one of `afar`, each made when somebody asks; `sculpt` does it bit by bit. */
   meshes: (Mesh | undefined)[]
 }
 
@@ -141,9 +148,11 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
 }
 
 /** Metres between two corners of a net, near by, further away and far away. */
-export const COARSER = [3.4, 1.75, 1] as const
+export const COARSER = [3.4, 1.75, 1, 1] as const
+/** The number of the net made of `afar`. */
+export const AFAR = 3
 
-/** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest. */
+/** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest, `AFAR` that of its `afar`. */
 export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
   if (it.meshes[level]) return it.meshes[level]!
   const heap = new Heap(), shapes = new Map<string, Shape[]>(), made: { table: string; from: number; to: number; stiff?: boolean }[] = []
@@ -152,8 +161,8 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     if (n < 0) throw new Error(`${it.id} has no bone ${name}`)
     return n
   }
-  const sides = (n: number): number => Math.max(4, Math.round(n * [0.34, 0.6, 1][level]!))
-  for (const one of it.skins.flatMap((s) => (s.pair ? [s, other(s)] : [s]))) {
+  const sides = (n: number): number => Math.max(level === AFAR ? 3 : 4, Math.round(n * [0.34, 0.6, 1, 1][level]!))
+  for (const one of ((level === AFAR && it.afar) || it.skins).flatMap((s) => (s.pair ? [s, other(s)] : [s]))) {
     const own = one.bone ?? it.names[0]!
     const shape = one.lumps && new Shape(one.lumps, one.soft ?? 0.1, (b) => boneOf(b ?? own), one.rough, one.carve)
     // What is too small to be made still throws its shade.
@@ -174,10 +183,10 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
       marks: (p) => [one.patch?.(p) ?? 9, one.seam?.(p) ?? 9, one.band?.(p) ?? 9, one.stuff === 'knit' || (one.stuff === 'yarn' && shape) ? stitches : typeof worn === 'function' ? worn(p) : worn],
     }
     if (shape) yield* melt(heap, shape, it.cell * (one.cell ?? 1) * COARSER[level]!, coat)
-    if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18][level]!, sides(18), coat, one.limb.open)
+    if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18, 4][level]!, sides(18), coat, one.limb.flush)
     if (one.line) {
       const { path, r, steps, closed } = one.line
-      sweep(heap, path, typeof r === 'number' ? () => r : r, Math.max(2, Math.round(steps * [0.4, 0.7, 1][level]!)), sides(one.line.sides ?? 7), boneOf(own), coat, closed)
+      sweep(heap, path, typeof r === 'number' ? () => r : r, level === AFAR ? steps : Math.max(2, Math.round(steps * [0.4, 0.7, 1][level]!)), sides(one.line.sides ?? 7), boneOf(own), coat, closed, one.line.wide)
     }
     if (one.lathe) {
       const { at, axis, rows, every = 1, arc } = one.lathe
@@ -212,6 +221,8 @@ export interface Mien {
   brow?: number
   /** A number of its own: which one of many it is. */
   seed?: number
+  /** Its eyes are lamps, 0 to 1 (`blown`). */
+  lamp?: number
   /** Other colours than its own. */
   paints?: readonly (RGB | undefined)[]
 }
@@ -237,7 +248,7 @@ export function show<B extends string, P extends string>(s: Sink, it: Figure<B, 
   const own = it as unknown as Figure, k = armOf(own), all = coloursOf(own, mien.paints)
   const [left, up] = mien.gaze ?? [0, 0]
   // Every corner has a colour to say it with.
-  const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, 0], ...all]
+  const says: RGB[] = [[mien.shut ?? 0, mien.wide ?? 0, mien.open ?? 0], [left, up, mien.smile ?? 0], [mien.brow ?? 9, mien.seed ?? 0, mien.lamp ?? 0], ...all]
   s.room(it.names.length * CORNERS)
   const root = bones[it.names[0]!]!.o, d = s.data
   let i = s.n, said = 0

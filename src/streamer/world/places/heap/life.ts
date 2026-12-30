@@ -120,24 +120,18 @@ export function life(site: Site): [number, number, number][] {
       const f = within(turned([o[0], o[1] + 1.25 * Math.cos(over) + 0.12, o[2]], yaw, over), spin)
       stamp(sink, spokes(), { ...f, o: add(f.o, f.y, -1.2 * 1.04) }, 1.04)
       points(sink, sign, along(82), p, s.tick)
-      // Everything that moves is drawn three times, for the picture and the shadows: the six nearest are whole, the others plain.
-      const aways = birds.map(({ p: o }) => {
-        const away = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2])
-        return away > 9 && !shot.see([o[0], o[1] + 2, o[2]]) ? Infinity : away
-      })
       const up = s.fall ? s.ride.yaw : along(bearing(p[0], p[2]))
       const go: V3 = [Math.cos(up), 0, -Math.sin(up)]
-      const whole = Math.min(20, [...aways].sort((a, b) => a - b)[5]!)
       for (const [i, bird] of birds.entries()) {
-        const away = aways[i]!
-        if (away === Infinity) continue
+        const away = Math.hypot(bird.p[0] - shot.at[0], bird.p[2] - shot.at[2])
+        if (away > 9 && !shot.see([bird.p[0], bird.p[1] + 2, bird.p[2]])) continue
         const idle = Math.sin(s.tick * 0.012 + i * 2.1) * 0.7
         const to = Math.max(-2.2, Math.min(2.2, wrap(toward(bird.p, p) - bird.yaw)))
         // Before a gust they lean into it, the farthest first; then it shakes them. Pink from the beginning: whoever wants to get past watches them.
         const ahead = (bird.p[0] - p[0]) * go[0] + (bird.p[2] - p[2]) * go[2]
         const gust = gustOf(s, 0.45 * (1 - Math.max(0, Math.min(1, ahead / 22))))
         const g = leant(turned(bird.p, bird.yaw), go, -gust.side * (gust.lean * 0.62 - gust.blows * (0.12 + 0.07 * Math.sin(s.tick * 0.9 + i * 2))))
-        kept(sink, () => flamingo(sink, { o: g.o, x: mul(g.x, bird.size), y: mul(g.y, bird.size), z: mul(g.z, bird.size) }, { turn: idle * (1 - me.heads) + to * me.heads, nod: -0.1 * me.heads, far: away > whole ? 1 : 0 }))
+        kept(sink, () => flamingo(sink, { o: g.o, x: mul(g.x, bird.size), y: mul(g.y, bird.size), z: mul(g.z, bird.size) }, { turn: idle * (1 - me.heads) + to * me.heads, nod: -0.1 * me.heads, seed: i, left: Math.max(-1, Math.min(1, (to - idle * (1 - me.heads) - to * me.heads) / 0.6)) }))
       }
       const q = me.dog
       const hop = Math.abs(Math.sin(q.hop * Math.PI)) * 0.3 * Math.min(1, Math.hypot(q.x, q.z) + 0.2)

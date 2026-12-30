@@ -1,15 +1,16 @@
 import { add, atIn, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, line, orange, puff, sides } from '../../../roll/props/kit'
+import { pigeon } from '../../cast'
+import { lives } from '../../cast/craft/alive'
+import { sized } from '../../cast/paint'
 import { find } from '../../isle/finds'
 import { flag, leads, prints } from '../../isle/home/guide'
 import { lift, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
-import { pigeon as bird } from '../../things'
 import type { Actor, Rail, Site, State } from '../../types'
 import { poleFrames, POLES, WIRES } from './desert'
 import { by, HIGH } from './ground'
-import { breathAt } from './storm'
 
 // The three wires: each one narrower to the feet than the one before it. Pigeons sit on them, shuffle along before whoever
 // comes, and fly off at the end. The last one of the last wire does not.
@@ -20,28 +21,13 @@ const RAILS: readonly Rail[] = WIRES.map((points, i) => ({ id: `exit.wire-${i + 
 const PERCHES: readonly (readonly number[])[] = [[0.55], [0.42, 0.6], [0.36, 0.5, 0.64]]
 const DT = 1 / 60
 
-/** `flap` and `shut` 0 to 1; `scared` 0 to 1: how low it ducks. It waddles by `step`. */
-function pigeon(s: Sink, f: Frame, step = 0, flap = 0, scared = 0, shut = 0): void {
-  const g = at(f, [0, 0, 0], 0, step ? Math.sin(step) * 0.14 : 0)
-  bird.pose(s, { ...g, x: mul(g.x, 0.92 + scared * 0.1), y: mul(g.y, 0.92 - scared * 0.24), z: mul(g.z, 0.92 + scared * 0.1) }, { flap, sleep: shut })
-}
-/** The same, out of a few poses that are drawn once. */
-const poses = new Map<number, Sink>()
-function quick(s: Sink, f: Frame, step: number, flap: number): void {
-  const [a, b] = [Math.round((((step / 6.2832) % 1) + 1) * 10) % 10, Math.round(flap * 5)]
-  let p = poses.get(a * 10 + b)
-  if (!p) {
-    poses.set(a * 10 + b, (p = new Sink()))
-    pigeon(p, WORLD, (a / 10) * 6.2832, b / 5)
-  }
-  stamp(s, p, f)
-}
-
 interface Bird { along: number; step: number; up: number; v: V3; at: V3 }
 /** `hum`: the tick at which the wet wire strikes next, seen a moment before; and to which side. */
 export interface BirdsMe { wires: Bird[][]; alone: number; hum: number; side: number }
 /** The wet wire: so many ticks between two strikes at least and at most, how long one sees it come, and how hard it throws him. */
 const HUM = { from: 95, to: 160, warns: 46, lasts: 14, kick: 24, shove: 1.6 }
+/** So thick is a wire: there its feet are. */
+const ON_IT = 0.055
 /** What a pigeon does to the wire when it leaves. */
 const HOP = 0.7
 
@@ -104,15 +90,13 @@ const birds: Actor<BirdsMe> = {
     }
   },
   draw(me, s, st, shot) {
-    const lift = breathAt(st.tick * DT).full * 0.07
-    me.wires.forEach((list, i) => list.forEach((b) => {
+    me.wires.forEach((list, i) => list.forEach((b, k) => {
       const far = Math.hypot(b.at[0] - shot.at[0], b.at[2] - shot.at[2])
       if (b.up > 260 || far > 140) return
       const p = onLine(lineOf(RAILS[i]!), b.along)
       const yaw = b.up ? Math.atan2(-b.v[2], b.v[0]) : Math.atan2(-p.go[2], p.go[0]) + (b.step ? 0 : 0.6 * Math.sin(st.tick * 0.013 + b.along))
-      const f = turned(add(b.at, [0, 1, 0], lift + 0.05), yaw)
-      const large = 1.25
-      quick(s, { ...f, x: mul(f.x, large), y: mul(f.y, large), z: mul(f.z, large) }, b.step, b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0)
+      const f = turned(add(b.at, [0, 1, 0], ON_IT), yaw)
+      pigeon(s, sized(f, 1.15), { step: b.step, flap: b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0, live: lives(st, me, i * 3 + k) })
     }))
     // He has it on his head now, and there it rains on.
     if (!st.found.includes('storm')) rain(s, st, shot.at)
@@ -158,8 +142,10 @@ function coward(s: Sink, p: LiftPose): void {
   const shake = Math.sin(p.now * 34) * 0.012 * (rides ? 1.6 : 1)
   const walks = (p.does === 'there' && p.v > 0.1) || p.does === 'walks' || p.does === 'runs' || p.does === 'leaves'
   // On its own feet it is as large as it feels, and one sees it from the road.
-  const f = turned([shake, 0, 0], 0), k = p.does === 'there' ? 1.55 : 1
-  pigeon(s, { ...f, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, walks ? p.now * 12 : 0, p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, walks ? 0 : afraid, rides && p.danger < 0.5 ? 1 : 0)
+  const f = turned([shake, 0, 0], 0), k = p.does === 'there' ? 1.43 : 0.92
+  // It does not look down: it keeps its eyes shut, but for when it is really bad.
+  pigeon(s, sized(f, k), { step: walks ? p.now * 12 : 0, flap: p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, scared: walks ? 0 : afraid, shut: rides && p.danger < 0.5 ? 1 : 0,
+    live: p.me && !rides ? { now: p.now, seed: 4, him: p.him ?? null, me: p.me } : undefined })
   if (p.does === 'there') flag(s, f, p.now, walks)
 }
 /** Its feet, on the ground. */

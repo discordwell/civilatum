@@ -81,3 +81,14 @@ it('of the mice the nearest to him are drawn from near, and nobody is missing or
   }
   expect(picture([0, 0, 0]).drawn).toContain(2)
 })
+
+// They listened only round the middle of the beach (2026-12-30): whoever squeaked where one comes onto it, before the first of the row, or at the end of the pier was looked at by nobody.
+it('all heads turn wherever on the beach he squeaks', () => {
+  for (const spot of ['coast.row', 'coast.boats', 'coast.giant']) {
+    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots[spot]! })
+    for (let t = 0; t < 30; t++) step(w, s, {})
+    const quiet = flockOf(s)!.from
+    for (let t = 0; t < 3; t++) step(w, s, { squeak: true })
+    expect(flockOf(s)!.from, spot).toBeGreaterThan(quiet)
+  }
+})
