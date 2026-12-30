@@ -51,6 +51,8 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, s
   const left = on ? WAY - on.d : Math.hypot(...sub(to, p)) + WAY - first
   if (left < THERE) return null
   const at = shot.see(to)
+  // The ring is so near that its top is out of the picture: there is nothing left to point at, and what is written on it is to be read.
+  if (left < BEND && at && at.y < 0) return null
   const [low, high] = [EDGE.x * shot.w, (1 - EDGE.x) * shot.w]
   // Behind his back it stands at the side to which he has to turn.
   const aside = dot(sub(to, shot.at), cross(sub(shot.aim, shot.at), shot.up))
