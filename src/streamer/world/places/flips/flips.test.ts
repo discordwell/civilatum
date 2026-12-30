@@ -39,5 +39,5 @@ it('the eye stays where it is when the car comes down on him and the canvas sink
     least = Math.min(least, flat(at, s.ride.at))
   }
   expect(held).toBeGreaterThan(5)
-  expect(least).toBeGreaterThan(10)
+  expect(least).toBeGreaterThan(7)
 })

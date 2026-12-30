@@ -259,6 +259,8 @@ export function ears() {
     const v = Math.abs(r.v)
     const dry = 1 - 0.85 * clamp(r.wet)
     it.roll.on(r.floor, riding ? r.v : 0, down ? dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
+    // It slips when he brakes, or when a bend is too much for it (Wheel.skid).
+    it.skids.slide(r.floor, down ? (r.skid ?? 0) * 6.5 * dry : 0, v, t, clamp(-r.lean, -1, 1) * 0.3)
     it.always.lean(riding ? clamp((Math.max(Math.abs(r.lean) * 0.9, r.danger) - 0.3) / 0.7) : 0, r.lean, t)
     // Out of the sky he falls without his wheel: wind, and a whistle that sinks with him.
     const sky = s.held === 'sky' && s.fall ? s.fall.him : null
