@@ -23,7 +23,7 @@ float weave(vec2 q){
 }
 `
 
-/** Its names there: c the colour as light, n, open, soft, shine, tight, mirror_, napped, glint, bare_ metal, relief; W, Q, M, px, fine, nap, tuft, worn, seam. */
+/** Its names there: c the colour as light, n, open, soft, shine, tight, mirror_, napped, glint, metal_, dull, own_, relief; W, Q, M, px, fine, nap, tuft, worn, seam. */
 export const STUFFING = `
   }else if(K==Cloth||K==Silk){
     soft=.55; napped=K==Silk?.15:.45;
