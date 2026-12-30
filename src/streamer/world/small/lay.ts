@@ -22,7 +22,7 @@ export interface Scene {
   to: V3
   wide?: number
 }
-export const MIDDLE = { plate: { of: 'plate', x: 26, z: 264 }, grass: { of: 'ring', x: 72, z: 146 }, road: { of: 'ring', x: 74, z: 158 } } as const
+export const MIDDLE = { plate: { of: 'plate', x: 26.5, z: 263.5 }, grass: { of: 'ring', x: 72, z: 146 }, road: { of: 'ring', x: 74, z: 158 } } as const
 
 /** Limp as they are, they lie on the road and not across the studs of the plate. */
 const FLAT = new Set(['elasticBand', 'priceTag', 'noteFix', 'noteClaude', 'noteEggs', 'noteWhy'])
