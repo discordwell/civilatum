@@ -6,7 +6,7 @@ import { ox } from '../../cast'
 import type { Actor, Prop, State, V3, World } from '../../types'
 import { say } from '../../ride/moments'
 import { HEADS, JOINT, REDS, TALL, TRUNKS } from './bird'
-import { BODIES, FACES, NECK, nearby, turnsRound, twins } from './mice'
+import { BODIES, FACES, NECK, nearby, turnsRound } from './mice'
 import { bent, push, type Pushed } from './push'
 import { MANY, OX, newRow, poseOf, sneeze, stepRow, type Post, type Row, type Twin } from './row'
 
@@ -156,9 +156,8 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
       say(s, 'squeakback', 4, s.ride.at)
     },
     body: (me) => (me.row.kind === 3 ? [{ shape: 'box', f: turned([posts[OX]!.at[0], posts[OX]!.at[1] + 1.1, posts[OX]!.at[2]], posts[OX]!.yaw), half: [1.6, 1.1, 0.8], floor: 'cloth' }] : []),
-    draw(me, sink, s) {
+    draw(me, sink) {
       const { row } = me
-      if (me.mice) twins(sink, me, s)
       if (row.kind !== 3) return
       const p = posts[OX]!
       const t = row.sneeze ? (me.tick - row.sneeze) / 60 : -1

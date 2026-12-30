@@ -76,7 +76,7 @@ export function hamster(s: Sink, { body, head: still, fore, hind, speed, wide = 
   const sees = asleep < 0.5 && !wide ? regard(live, still, 0.5) : null, head = sees ? at(still, none, sees.turn, 0, sees.nod * 0.5) : still, shut = Math.max(asleep, blink(live.now, live.seed))
   const [left, up] = sees?.gaze ?? [0, 0], pants = breath(live.now * (1.4 + 3.2 * Math.min(1, speed)), live.seed)
   const cheeks = sized(at(head, [0.2, -0.16, 0]), 1 + (0.03 + 0.03 * Math.min(1, speed)) * pants)
-  const eye = (k: number): Frame => { const f = at(head, [0.512, 0.1 + 0.03 * up, 0.235 * k - 0.035 * left], -0.42 * k, 0, 0.1), big = 1 + 0.32 * wide; return { ...f, y: mul(f.y, big * (1 - 0.88 * shut)), z: mul(f.z, big) } }
+  const eye = (k: number): Frame => { const f = at(head, [0.512, 0.1 - 0.06 * wide + 0.03 * up, 0.235 * k - 0.035 * left], -0.42 * k, 0, 0.1), big = 1 + 0.2 * wide; return { ...f, y: mul(f.y, big * (1 - 0.88 * shut)), z: mul(f.z, big) } }
   const lit = shut < 0.4 && { lightR: eye(1), lightL: eye(-1) }
   const paw = (o: V3): Frame => at(body, o, 0, 0, clamp((o[1] - 0.13) * -2.5, -0.6, 0))
   show(s, HAMSTER, { body: sized(body, 1 + 0.008 * pants), head, cheeks, eyeR: eye(1), eyeL: eye(-1), ...lit, foreR: paw(fore[0]), foreL: paw(fore[1]), hindR: paw(hind[0]), hindL: paw(hind[1]) })

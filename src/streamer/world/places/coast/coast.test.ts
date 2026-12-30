@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest'
+import { Sink } from '../../../deadwatch/ending/mesh'
+import { found, lengthOf } from '../../cast/craft/flesh'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
 import { heightAt } from '../../solid'
-import type { State } from '../../types'
+import type { State, V3 } from '../../types'
 import { flockOf } from './flock'
-import { nearby } from './mice'
+import { nearby, twins } from './mice'
 import { ON } from './plan'
 import { down, posts } from './row'
 
@@ -58,11 +60,24 @@ it('what lies in the row lies, until all of it gets up', () => {
   }
 })
 
-// There is room for sixty who look back. The first sixty got it, and the one right beside his wheel was the crudest of all.
-it('whoever of the mice is nearest to him is drawn from near, however many there are', () => {
-  const at = Array.from({ length: 100 }, (_, i) => (i === 20 ? [2, 0, 0] : [20, 0, i * 0.1])), n = at.length
-  const trunks = Float32Array.from(at.flatMap((o) => [...o, ...Array(9).fill(1)]))
-  const left = nearby({}, trunks, trunks.slice(), n, [0, 0, 0])
-  expect(left).toBeLessThan(n)
-  expect(Array.from({ length: left }, (_, i) => trunks[i * 12])).not.toContain(2)
+// There is room for sixty who look back. The first sixty got it, and the one right beside his wheel was the crudest of all; and whoever had just come near was missing for a few ticks.
+it('of the mice the nearest to him are drawn from near, and nobody is missing or there twice', () => {
+  const at = Array.from({ length: 100 }, (_, i) => (i === 80 ? [2, 0, 0] : [20, 0, i * 0.1])), n = at.length, me = {}, s = put(0, -222, 0)
+  const picture = (him: V3): { drawn: number[]; left: number } => {
+    const sink = new Sink(), trunks = Float32Array.from(at.flatMap((o) => [...o, 1, 0, 0, 0, 1, 0, 0, 0, 1]))
+    twins(sink, me, s)
+    const drawn: number[] = []
+    for (let i = 0; i < sink.n;) {
+      const f = found(sink.data, i)!
+      drawn.push(Math.round(f.bones[3]!))
+      i += lengthOf(f.it)
+    }
+    return { drawn, left: nearby(me, trunks, trunks.slice(), n, him) }
+  }
+  expect(picture([0, 0, 0])).toEqual({ drawn: [], left: n })
+  for (const him of [[0, 0, 0], [0, 0, 0], [-300, 0, 0], [0, 0, 0]] as const) {
+    const { drawn, left } = picture(him)
+    expect(drawn.length + left).toBe(n)
+  }
+  expect(picture([0, 0, 0]).drawn).toContain(2)
 })

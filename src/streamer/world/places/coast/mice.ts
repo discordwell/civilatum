@@ -4,7 +4,8 @@ import { lives } from '../../cast/craft/alive'
 import { fleshed } from '../../cast/craft/flesh'
 import { half, NECK, twin } from '../../cast/figures/twin'
 import { machine } from '../../isle/machine'
-import { STUFF, type Prop, type Site, type State } from '../../types'
+import { STUFF, type Actor, type Prop, type Site, type State } from '../../types'
+import { flockOf } from './flock'
 
 // The secret. In the arcade machine of this place is this very beach, only the other way round: he is the flamingo, and all that
 // stood about are small brown mice in yellow helmets, who turn their heads. Until he goes in again, or is 100 m away.
@@ -13,6 +14,7 @@ import { STUFF, type Prop, type Site, type State } from '../../types'
 export const MACHINE = { x: 14.5, z: -227, yaw: -2.2 } as const
 export function secret(site: Site): void {
   machine(site, 'flamingo', MACHINE.x, MACHINE.z, MACHINE.yaw)
+  site.actor(lookBack)
   site.spot('machine', MACHINE.x + Math.cos(MACHINE.yaw) * 10, MACHINE.z - Math.sin(MACHINE.yaw) * 10, MACHINE.yaw + Math.PI)
 }
 
@@ -28,33 +30,42 @@ export function turnsRound(s: State): boolean {
 export { NECK }
 /** So near to him they are drawn one by one, and look back: metres; and no more of them than that, the nearest. */
 const NEAR = 24, MOST = 60
-interface Twins { at: Float32Array; heads: Float32Array; n: number }
+/** Who is near now, by his number among the copies, 12 numbers each for body and head; and whom one sees drawn already. */
+interface Twins { who: number[]; at: Float32Array; heads: Float32Array; shown: Set<number> }
 const near = new WeakMap<object, Twins>()
-/** Takes those near him out of the copies, 12 numbers each for body and head, and keeps them for `twins`; returns how many are left. */
+/** Notes who is near him, for `twins` in the next picture, and takes out of the copies whoever it has drawn in this one: so nobody is missing and nobody is there twice. Returns how many are left. */
 export function nearby(me: object, trunks: Float32Array, heads: Float32Array, n: number, him: V3): number {
   let mine = near.get(me)
-  if (!mine) near.set(me, (mine = { at: new Float32Array(MOST * 12), heads: new Float32Array(MOST * 12), n: 0 }))
-  mine.n = 0
-  const away = (i: number): number => Math.hypot(trunks[i * 12]! - him[0], trunks[i * 12 + 1]! - him[1], trunks[i * 12 + 2]! - him[2])
-  const all = Array.from({ length: n }, (_, i) => away(i)).filter((d) => d <= NEAR).sort((a, b) => a - b), last = all[Math.min(all.length, MOST) - 1] ?? 0
-  for (let i = 0; i < n && mine.n < MOST; i++) {
-    if (away(i) > last) continue
-    const k = i * 12
-    mine.at.set(trunks.subarray(k, k + 12), mine.n * 12)
-    mine.heads.set(heads.subarray(k, k + 12), mine.n++ * 12)
-    n--
-    trunks.copyWithin(k, n * 12, n * 12 + 12)
-    heads.copyWithin(k, n * 12, n * 12 + 12)
-    i--
+  if (!mine) near.set(me, (mine = { who: [], at: new Float32Array(MOST * 12), heads: new Float32Array(MOST * 12), shown: new Set() }))
+  const away = Array.from({ length: n }, (_, i) => Math.hypot(trunks[i * 12]! - him[0], trunks[i * 12 + 1]! - him[1], trunks[i * 12 + 2]! - him[2]))
+  mine.who = [...away.keys()].filter((i) => away[i]! < NEAR).sort((a, b) => away[a]! - away[b]!).slice(0, MOST)
+  for (const [k, i] of mine.who.entries()) {
+    mine.at.set(trunks.subarray(i * 12, i * 12 + 12), k * 12)
+    mine.heads.set(heads.subarray(i * 12, i * 12 + 12), k * 12)
   }
-  return n
+  let left = 0
+  for (let i = 0; i < n; i++) if (!mine.shown.has(i)) {
+    trunks.copyWithin(left * 12, i * 12, i * 12 + 12)
+    heads.copyWithin(left++ * 12, i * 12, i * 12 + 12)
+  }
+  return left
 }
 const frameAt = (d: Float32Array, i: number): Frame => { const v = (k: number): V3 => [d[i * 12 + k]!, d[i * 12 + k + 1]!, d[i * 12 + k + 2]!]; return { o: v(0), x: v(3), y: v(6), z: v(9) } }
 export function twins(s: Sink, me: object, st: State): void {
   const mine = near.get(me)
   if (!mine) return
-  // Which one it is one knows by where it stands: their order changes.
-  for (let i = 0; i < mine.n; i++) twin(s, frameAt(mine.at, i), frameAt(mine.heads, i), lives(st, me, Math.round(Math.abs(mine.at[i * 12]! * 7 + mine.at[i * 12 + 2]! * 13)) % 997))
+  mine.shown = new Set(mine.who)
+  for (const [k, i] of mine.who.entries()) twin(s, frameAt(mine.at, k), frameAt(mine.heads, k), lives(st, me, i))
+}
+/** Those near him, in every picture anew (`roams`): what is kept of a drawing for a few ticks would leave holes in the crowd. */
+const lookBack: Actor<object> = {
+  id: 'coast.mice', at: [-20, 2, -262], wakes: 1200, seen: 1200, roams: true,
+  begin: () => ({}),
+  step() {},
+  draw(_, sink, s) {
+    const flock = flockOf(s)
+    if (flock?.mice) twins(sink, flock, s)
+  },
 }
 
 const FLAT = turned([0, 0, 0], 0)
