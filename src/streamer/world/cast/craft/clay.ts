@@ -252,7 +252,8 @@ export function slab(into: Heap, { at, out, up = [0, 1, 0], outline, thick, bulg
   for (const [k, side, tilt] of rows) for (let j = 0; j <= n; j++) {
     const [u, v] = outline[j % n]!, l = Math.hypot(u, v) || 1, face = Math.sign(side), hump = bulge * (1 - (k * l / large) ** 2)
     const p = add(add(add(at, x, u * k), y, v * k), z, side * thick * 0.5 + hump), to = add(mul(x, u / l), y, v / l)
-    into.corner(p, unit(add(mul(z, face), to, tilt * 1.4 + (face * 2 * bulge * k * l) / (large * large))), [bone], [1], coat, [u * k, v * k, side * thick], coat.marks(p))
+    // Its grain lies in the axes of the figure, as its normal does.
+    into.corner(p, unit(add(mul(z, face), to, tilt * 1.4 + (face * 2 * bulge * k * l) / (large * large))), [bone], [1], coat, sub(p, at), coat.marks(p))
   }
   into.net(first, n, rows.length - 1, true)
 }

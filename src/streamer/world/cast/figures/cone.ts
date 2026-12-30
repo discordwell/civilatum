@@ -20,10 +20,10 @@ const band = (from: number, to: number, paint: 'orange' | 'white', end: readonly
   stuff: 'rubber', paint, bone: 'foot', also: { bone: 'top', by: (p) => smooth((p[1] - 0.2) / 0.6) }, seam: (p) => p[2],
   // Tyres get as high as this, and not where its face is; round its top a hand has worn it.
   worn: (p) => { const a = Math.atan2(p[2], p[0]); return 0.7 * clamp((p[1] - 1.31) / 0.05) - 0.85 * clamp(1.25 - Math.abs(p[1] - 0.34 - 0.07 * Math.sin(a * 2)) / 0.2) * clamp(0.75 + 0.6 * Math.sin(a * 3 + 0.6)) * clamp(1.15 - 1.05 * Math.cos(a)) },
-  lathe: { at: none, axis: [0, 1, 0], rows: [[from, wide(from)], [(from + to) / 2, wide((from + to) / 2)], [to, wide(to)], ...end], sides: 34 },
+  lathe: { at: none, axis: [0, 1, 0], rows: [[from, wide(from)], [to, wide(to)], ...end], sides: 28 },
 })
 const skins: readonly Part[] = [
-  band(0.17, 0.55, 'orange'), band(0.55, 0.76, 'white'), band(0.76, 0.97, 'orange'), band(0.97, 1.14, 'white'), band(1.14, 1.35, 'orange', [[1.375, 0.108], [1.381, 0.092], [1.381, 0.06]]),
+  band(0.17, 0.55, 'orange'), band(0.55, 0.76, 'white'), band(0.76, 0.97, 'orange'), band(0.97, 1.14, 'white'), band(1.14, 1.35, 'orange', [[1.378, 0.1], [1.381, 0.06]]),
   // One looks into it from above.
   { stuff: 'dark', paint: 'black', bone: 'top', near: 1, lathe: { at: [0, 1.381, 0], axis: [0, 1, 0], rows: [[0, 0.066], [0.002, 0.001]], sides: 16 } },
   { stuff: 'rubber', paint: 'orange', bone: 'foot', near: 1, worn: (p) => 0.4 * clamp((Math.max(Math.abs(p[0]), Math.abs(p[2])) - 0.43) / 0.05) - 0.5 * clamp(Math.sin(p[0] * 5 + p[2] * 3)), sheet: { at: [0, 0.175, 0], out: [0, 1, 0], up: [1, 0, 0], outline: slab(0.485, 0.07), thick: 0.085 } },
