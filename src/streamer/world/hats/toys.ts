@@ -78,8 +78,8 @@ export const cuckoo = hat('cuckoo', 1.456, 1.12, 0.1, {
     { stuff: 'wood', paint: 'oak', up: [0, 0, 1], worn: 0.35, soft: 0.01, lumps: [{ at: [0, 0.072, 0], r: [0.338, 0.072, 0.509], box: 0.03 }] },
     // Three rows of shingles a side.
     ...sides.flatMap((k) => [0, 1, 2].flatMap((row) => each([-2, -1, 0, 1, 2], (i) => ({
-      stuff: 'wood', paint: 'roof', up: [0, -0.54, k * 0.84] as V3, worn: 0.2 + 0.12 * ((i * 7 + row * 3 + 20) % 4), cell: 0.75, soft: 0.01,
-      lumps: [{ at: [i * 0.162 + (row % 2 ? 0.02 : -0.02), 1.045 + row * 0.128, k * (0.53 - row * 0.2)] as V3, r: [0.078, 0.024, 0.152] as V3, box: 0.012, turn: [0, k * (0.571 + 0.02 * ((i * 5 + row) % 3)), 0] as const }],
+      stuff: 'wood', paint: 'roof', worn: 0.2 + 0.12 * ((i * 7 + row * 3 + 20) % 4),
+      sheet: { at: [i * 0.162 + (row % 2 ? 0.02 : -0.02), 1.048 + row * 0.128, k * (0.53 - row * 0.2)] as V3, out: [0.02 * ((i * 5 + row * 2 + 10) % 3 - 1), 0.84, k * (0.54 + 0.03 * ((i * 3 + row + 9) % 3))] as V3, up: [0, 0.54, -k * 0.84] as V3, outline: oblong(0.077, 0.155, 0.022), thick: 0.046 },
     } as const)))),
     { stuff: 'wood', paint: 'oak', up: [1, 0, 0], worn: 0.3, line: { path: straight([-0.42, 1.41, 0], [0.42, 1.41, 0]), r: 0.046, steps: 3, sides: 10 } },
     // Its face.
@@ -125,11 +125,11 @@ export const jack = hat('jack', 1.47, 0.99, 0.15, {
   skins: [
     { stuff: 'tin', paint: 'blue', soft: 0.01, worn: (p) => 0.42 * bump(Math.abs(p[0]) - 0.44, 0.03) * bump(Math.abs(p[2]) - 0.48, 0.03) + 0.06, lumps: [{ at: [0, 0.33, 0], r: [0.44, 0.27, 0.48], box: 0.02 }] },
     { stuff: 'tin', paint: 'red', soft: 0.01, worn: 0.18, lumps: [{ at: [0, 0.063, 0], r: [0.488, 0.063, 0.524], box: 0.025 }] },
-    { stuff: 'tin', paint: 'gold', soft: 0.01, worn: 0.16, lumps: [{ at: [0, 0.605, 0], r: [0.473, 0.045, 0.518], box: 0.02 }, { at: [0, 0.65, 0], r: [0.39, 0.1, 0.435], box: 0.01, cut: true }] },
+    { stuff: 'tin', paint: 'gold', worn: 0.16, line: { path: (t) => { const a = t * tau + tau / 8, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [0.435 * Math.cos(a) * k, 0.607, 0.48 * Math.sin(a) * k] }, r: 0.046, steps: 56, sides: 10, closed: true } },
     { stuff: 'dark', paint: 'dark', sheet: { at: [0, 0.62, 0], out: [0, 1, 0], outline: oblong(0.44, 0.395), thick: 0.01 } },
     // The lid leans forward over the spring: the next one stands on its edge.
     { stuff: 'tin', paint: 'red', worn: (p) => 0.3 * bump(p[1] - 1.4, 0.06) + 0.08, sheet: { at: [-0.209, 1.032, 0], out: [0.89, -0.45, 0], up: [0.45, 0.89, 0], outline: oblong(0.488, 0.44, 0.03), thick: 0.07 } },
-    { stuff: 'tin', paint: 'gold', soft: 0.01, worn: 0.2, lumps: [{ at: [0, 1.434, 0], r: [0.06, 0.036, 0.498], box: 0.02 }] },
+    { stuff: 'tin', paint: 'gold', worn: 0.2, lathe: { at: [0, 1.429, -0.498], axis: [0, 0, 1], sides: 14, rows: [[0, 0], [0, 0.034], [0.006, 0.041], [0.99, 0.041], [0.996, 0.034], [0.996, 0]] } },
     ...each(sides, (k) => ({ stuff: 'wire', paint: 'steel', near: 1, line: { path: straight([-0.44, 0.645, 0.3 * k - 0.07], [-0.44, 0.645, 0.3 * k + 0.07]), r: 0.03, steps: 2, sides: 8 } } as const)),
     ...each([[0.442, 0, 1, 0], [0, 0.482, 0, 1], [0, -0.482, 0, -1]] as const, ([x, z, ox, oz]) => ({ stuff: 'foil', paint: 'lemon', worn: 0.1, sheet: { at: [x, 0.336, z], out: [ox, 0, oz], outline: star(0.205, 5, 0.5), thick: 0.012 } } as const)),
     // The spring, as long as one metre: its bone makes it as long as it is.

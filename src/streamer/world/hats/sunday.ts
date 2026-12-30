@@ -118,7 +118,7 @@ export const bowler = hat('bowler', 0.738, 0.52, 0.75, {
     { stuff: 'silk', paint: 'silk', worn: 0.018, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 56, rows: [[0.09, 0.56], [0.09, 0.588], [0.18, 0.586], [0.29, 0.577], [0.29, 0.55]] } },
     // The bow, a little to one side.
     {
-      stuff: 'silk', paint: 'bow', worn: 0.018, soft: 0.035, cell: 0.7, rough: ([x, y]) => 0.008 * Math.sin((y - 0.235) * 40) * smooth(Math.abs(x - 0.12) / 0.12),
+      stuff: 'silk', paint: 'bow', worn: 0.018, soft: 0.035, cell: 0.52, rough: ([x, y]) => 0.008 * Math.sin((y - 0.235) * 40) * smooth(Math.abs(x - 0.12) / 0.12),
       lumps: [{ at: [0.27, 0.235, 0.59], r: [0.17, 0.115, 0.06], turn: [0.35, 0, 0.2] }, { at: [-0.03, 0.235, 0.63], r: [0.17, 0.115, 0.06], turn: [-0.05, 0, -0.2] }],
     },
     { stuff: 'silk', paint: 'brass', cell: 0.7, lumps: [{ at: [0.12, 0.235, 0.645], r: [0.066, 0.082, 0.05] }] },

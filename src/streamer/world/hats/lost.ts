@@ -145,9 +145,9 @@ export const wagon = hat('wagon', 1.045, 1.32, 0.25, {
   skins: [
     { stuff: 'wood', paint: 'oak', up: [1, 0, 0], worn: 0.5, soft: 0.01, lumps: [{ at: [0, 0.115, 0], r: [0.23, 0.115, 0.24], box: 0.02 }] },
     // Its sides are two planks each, with a gap between them.
-    ...sides.flatMap((k) => each([0.245, 0.375], (y, i) => ({ stuff: 'wood', paint: 'board', up: [1, 0, 0], round: [0, y, 0.3 * i], worn: 0.35 + 0.25 * i, cell: 0.7, soft: 0.01, lumps: [{ at: [0, y + 0.015, 0.35 * k], r: [0.765, 0.057, 0.03], box: 0.014 }] } as const))),
-    ...sides.flatMap((k) => each([0.245, 0.375], (y) => ({ stuff: 'wood', paint: 'board', up: [0, 0, 1], worn: 0.5, cell: 0.7, soft: 0.01, lumps: [{ at: [0.752 * k, y + 0.015, 0], r: [0.028, 0.057, 0.35], box: 0.014 }] } as const))),
-    { stuff: 'wood', paint: 'board', up: [1, 0, 0], worn: 0.6, soft: 0.01, lumps: [{ at: [0, 0.215, 0], r: [0.75, 0.03, 0.34], box: 0.01 }] },
+    ...sides.flatMap((k) => each([0.245, 0.375], (y, i) => ({ stuff: 'wood', paint: 'board', worn: 0.35 + 0.25 * i, sheet: { at: [0, y + 0.015, 0.35 * k], out: [0, 0.02 * i, k], up: [1, 0, 0], outline: oblong(0.056, 0.765, 0.012), thick: 0.056 } } as const))),
+    ...sides.flatMap((k) => each([0.245, 0.375], (y) => ({ stuff: 'wood', paint: 'board', worn: 0.5, sheet: { at: [0.752 * k, y + 0.015, 0], out: [k, 0, 0], up: [0, 0, 1], outline: oblong(0.056, 0.35, 0.012), thick: 0.052 } } as const))),
+    { stuff: 'wood', paint: 'board', worn: 0.6, sheet: { at: [0, 0.215, 0], out: [0, 1, 0], up: [1, 0, 0], outline: oblong(0.34, 0.75), thick: 0.05 } },
     ...each(sides, (k) => ({ stuff: 'wood', paint: 'oak', up: [1, 0, 0], worn: 0.3, line: { path: straight([-0.79, 0.462, 0.375 * k], [0.79, 0.462, 0.375 * k]), r: 0.036, steps: 4, sides: 8 } } as const)),
     // The sheet, tied down.
     {
