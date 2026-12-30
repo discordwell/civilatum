@@ -137,7 +137,7 @@ export function drawPeg(sink: Sink, p: One, shot: Shot, more: PegPose = {}): voi
     const over = turned([p.at[0], p.at[1] + Math.sin(p.tip) * 0.3, p.at[2]], p.way, 0, -p.tip)
     f = at(over, [0, 0, 0], p.yaw - p.way + p.roll)
   }
-  peg(sink, f, { colour: p.colour, hat: p.hat, squash, suitcase: p.case && !p.down, plaster: p.plaster, lids: p.tip > 1.4 ? 1 : 0, ...more }, far > 55)
+  peg(sink, f, { colour: p.colour, hat: p.hat, squash, suitcase: p.case && !p.down, plaster: p.plaster, lids: p.tip > 1.4 ? 1 : 0, ...more, ...(p.down && { live: undefined }) })
 }
 
 /** The eight who watch when nobody streams. */
