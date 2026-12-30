@@ -1,6 +1,7 @@
 // ?game=streamer&only=roll: Big Cheese alone, the whole climb, nothing in front of it. The corner has the rest.
 //   &course=test|beta|full  &seed=7  &bot=1  &bugs=cubeWheel,mouseWalks  &at=ramps  &feel=speed:4.2,rolls:1  &w=480&h=320  &open=feel|game
 //   &title=1 begins at the title. P is the pause, B reports the one bug that B is the way out of.
+//   &still=1 stands until a script asks: climb.run(ticks, 'wd' or 'bot'), climb.goto(104), climb.state().
 import { useEffect, useRef, useState } from 'react'
 import { OldBuild } from '../builds/OldBuild'
 import { bot } from './bot'
@@ -12,13 +13,14 @@ import { hintsFor, KeyHints, PLAYS, tried } from './hints'
 import { free, IDLE, menuKey, openTitle, wake } from './menu'
 import { live, switchSound } from './sound'
 import { titled } from './title'
-import type { Bug, CourseId, SectionId } from './types'
+import type { Bug, CourseId, Input, SectionId } from './types'
 import { RollView } from './view'
 import './part.css'
 
 const query = new URLSearchParams(location.search)
 const COURSES: Record<CourseId, string> = { test: 'MOUSE GAME (1)', beta: 'Beta', full: '1.0' }
 const asked = query.get('course')
+const STILL = query.get('still') === '1'
 const px = (key: string) => (query.get(key) ? Number(query.get(key)) : undefined)
 const words = (id: string) => id.replace(/([A-Z])/g, ' $1').toLowerCase()
 const PANELS = { feel: 'Feel', game: 'Game' } as const
@@ -53,6 +55,8 @@ export default function RollPart() {
   const [ear] = useState(() => live())
   const keys = useRef(new Set<string>())
   const time = useRef(0)
+  const run = useRef(s)
+  run.current = s
 
   const climb = (change: Partial<Setup> = {}, title = false) => {
     const next = { ...setup, ...change }
@@ -101,12 +105,21 @@ export default function RollPart() {
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', clear)
-    Object.assign(window, { __roll: () => s })
+    const hands = (keys: string): Input => ({ drive: +keys.includes('w') - +keys.includes('s'), lean: +keys.includes('d') - +keys.includes('a'), jump: keys.includes('_') })
+    const door = {
+      run(ticks: number, keys = '') {
+        for (let i = 0; i < ticks; i++) step(run.current, keys === 'bot' ? bot(run.current) : hands(keys))
+        return { x: run.current.x, fall: run.current.fall?.kind, tick: run.current.tick }
+      },
+      goto(x: number) { setRun((run.current = startAt(setup, x))) },
+      state: () => run.current,
+    }
+    Object.assign(window, { climb: door })
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', clear)
-      Reflect.deleteProperty(window, '__roll')
+      Reflect.deleteProperty(window, 'climb')
     }
   }, [s, setup])
 
@@ -116,7 +129,7 @@ export default function RollPart() {
     // A quarter of a tick ahead, so that on a screen of 60 or of 120 frames a second each tick comes in its turn. After a slow
     // frame it catches up, without playing through a tab being put to sleep.
     if (!time.current || time.current < now - 200) time.current = now - TICK / 4
-    while (time.current + TICK <= now) {
+    while (!STILL && time.current + TICK <= now) {
       time.current += TICK
       if (auto && s.menu && s.menu.age >= IDLE) wake(s)
       const hands = { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') }
