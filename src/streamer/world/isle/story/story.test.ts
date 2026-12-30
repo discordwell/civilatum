@@ -27,6 +27,10 @@ function onTheRing(game: Game<Rules>): State {
   s.tick += 3000
   return s
 }
+/** Until the window is open, or for 25 seconds. */
+function waits(game: Game<Rules>, s: State): void {
+  for (let i = 0; i < 1500 && !storyOf(s)?.show; i++) run(game, s, 1)
+}
 
 // Whoever sets somebody down who wants a lift (Site.actor(lift(...))) does not know that the window names him, and without a name he would be missing in it.
 test('everybody one can bring home has a name in the window', () => {
@@ -39,7 +43,7 @@ test('everybody one can bring home has a name in the window', () => {
 
 test('it comes on the ring road, goes on after a reload in the middle of it, and never comes in the beta', () => {
   const s = onTheRing(bigCheese)
-  run(bigCheese, s, 60)
+  waits(bigCheese, s)
   expect(storyOf(s)?.show?.text).toBe('"mouse" is still in use.')
   run(bigCheese, s, 200)
   const again = JSON.parse(JSON.stringify(s)) as State
@@ -49,7 +53,7 @@ test('it comes on the ring road, goes on after a reload in the middle of it, and
   expect(storyOf(again)).toMatchObject({ n: 1, show: null })
 
   const beta = onTheRing(bigCheeseBeta)
-  run(bigCheeseBeta, beta, 60)
+  waits(bigCheeseBeta, beta)
   expect(storyOf(beta)?.show ?? null).toBe(null)
   expect((beta.game as Rules).day).toBe(null)
 })
@@ -59,7 +63,8 @@ test('the next playtest goes on at the same hour, and the window does not come f
   const s = onTheRing(bigCheese)
   const r = s.game as Rules
   r.day = { now: 0.45, been: ['coast', 'rally'] }
-  run(bigCheese, s, 700)
+  waits(bigCheese, s)
+  run(bigCheese, s, 600)
   const kept = JSON.parse(JSON.stringify(bigCheese.keep!(r, s))) as unknown
   const next = create(w, { seed: 4, ride: 'wheel' })
   next.game = bigCheese.begin(next, w, 0, kept)

@@ -24,9 +24,11 @@ export interface Story {
   use: Record<string, number>
   /** Since when there is something the window has not said yet; 0: nothing. */
   news: number
+  /** Since when it waits for a good moment; 0: it does not. */
+  due: number
   show: Show | null
 }
-export const begins = (): Story => ({ on: false, n: 0, last: 0, how: null, order: [], use: {}, news: 0, show: null })
+export const begins = (): Story => ({ on: false, n: 0, last: 0, how: null, order: [], use: {}, news: 0, due: 0, show: null })
 export const storyOf = (s: State): Story | undefined => s.cast[STORY] as Story | undefined
 
 /** Ticks. */
@@ -67,7 +69,7 @@ function mood({ n, how, use }: Story): How {
 }
 
 /** Metres from him at which the window is clear of whatever stands between it and him: the mountain's foot, or nearer. */
-function clear(s: State, w: World): number {
+export function clear(s: State, w: World): number {
   const [x, y, z] = s.ride.at, d = Math.hypot(x, z), [ux, uz] = [-x / d, -z / d]
   let most = Math.max(50, Math.min(170, d - 106))
   for (const [side, up] of [[0, 0.16], [0.3, 0.12], [-0.3, 0.12], [0.36, 0.34], [-0.36, 0.34], [0, 0.36]] as const) {
@@ -108,11 +110,13 @@ export function stepStory(me: Story, s: State, w: World): void {
     return
   }
   const due = me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : s.tick > EARLY && (me.news > 0 || onRing(s) || s.tick > LATEST)
-  if (!due || s.tick % 6 || !atEase(s, w)) return
+  if (!due) return void (me.due = 0)
+  me.due ||= s.tick
+  if (s.tick % 6 || !atEase(s, w)) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
-  const waits = (s.tick - Math.max(me.news + MOMENT, me.last + REST, EARLY)) / 60
-  if (offView(s) > 0.5 + Math.min(0.75, Math.max(0, waits - 6) * (me.n ? 0.02 : 0.06)) || clear(s, w) < Math.max(34, 60 - waits * 0.5)) return
-  me.news = 0
+  const waits = (s.tick - me.due) / 60
+  if (offView(s) > 0.5 + Math.min(0.75, Math.max(0, waits - 6) * (me.n ? 0.02 : 0.05)) || clear(s, w) < Math.max(34, 60 - waits * 0.5)) return
+  me.news = me.due = 0
   open(me, s, w)
 }
 const onRing = (s: State): boolean => Math.abs(Math.hypot(s.ride.at[0], s.ride.at[2]) - 170) < 14
