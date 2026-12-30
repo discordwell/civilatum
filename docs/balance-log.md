@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: what he carries, second round
+
+- **What**: the rubber duck at 99 m of the ring road is gone again: the first hat waits two metres before it now, and the play of the first minutes brings the duck (`streamer/world/isle/first/`). The marker writes 1.45 radians of each turn to both sides of the bottom (0.95 before) and 0.66 m wide (0.54). The storm cloud: 0.4 s after the
+  first ice somebody comes along behind him, 7.5 m/s faster than he is, slips and goes by (`hats/works/slip.ts`); as long as he squeaks, the next one 7 s later. They touch nobody.
+- **Why**: a check: on a lawn one hardly saw that he draws, and nobody ever saw what ice behind him is good for.
+- **Expect**: on the page of its own W alone has a hat after 12 s and the duck after 33. Whoever turns off the road in the first seconds: a hat after 8 to 20 s, a duck after 9 to 42 (eight runs; one had none within 45 s).
+- **What happened**:
 ## 2026-12-30: a road that is only there to be ridden
 
 - **What** (`streamer/world/places/runner/`, new; the ride's own numbers are as they were): 245 m down a hill of its own, 25 m high, and a belt up it in 8 s. On it alone: a bank turns him as a bank does (`BANK` 0.95), its rim turns back whoever would be over it within 0.32 s (`CATCHES`), whoever points more than 24 degrees off the way at speed is brought back,
