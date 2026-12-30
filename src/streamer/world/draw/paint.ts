@@ -4,6 +4,7 @@ import { dot, FLOATS, mul, type Sink, type V3 } from '../../deadwatch/ending/mes
 import type { Eye, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { bindTexture, type GL, type Pass } from './gpu'
+import { DEFAULT_EDGE, DEFAULT_INK } from './ink'
 import { kit, mapped, TINY, type Kit, type Programs } from './kit'
 import { weather } from './light'
 import { ROWS } from './old'
@@ -23,11 +24,11 @@ export interface Cost extends Counted {
   parts: Record<string, number>
 }
 
-/** The box of the picture he fills, in its pixels: every few corners of his, and some room for the paper. */
+/** His frame markers and props bound the picture. Leave a little room for the paper. */
 function boxOf(m: Sink, from: number, { vp }: View, w: number, h: number): Box | null {
   const d = m.data
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
-  for (let i = from; i < m.n; i += FLOATS * 4) {
+  for (let i = from; i < m.n; i += FLOATS) {
     const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
     const deep = Math.max(vp[3]! * x + vp[7]! * y + vp[11]! * z + vp[15]!, NEAR)
     const u = (vp[0]! * x + vp[4]! * y + vp[8]! * z + vp[12]!) / deep, v = (vp[1]! * x + vp[5]! * y + vp[9]! * z + vp[13]!) / deep
@@ -136,6 +137,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (hero > 0) {
       begin(set.live)
       k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
+      k.skin.show(set.skin, begin, false, view, height, cost)
       was('what moves')
     }
     standing('what stands', k, set, view.vp, view.at, 1, true, dress)
@@ -173,6 +175,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.live.draw(hero, corners)
     cost.triangles += (corners - hero) / 3
     cost.calls++
+    k.skin.show(set.skin, begin, true, view, height, cost)
     him.settle()
     was('he')
     return box
@@ -210,6 +213,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform4f(sticker.at('rect'), box.x, box.y, box.w, box.h)
     gl.uniform2f(sticker.at('room'), him.w, him.h)
     gl.uniform2f(sticker.at('size'), width, height)
+    const query = new URLSearchParams(location.search)
+    gl.uniform2i(sticker.at('trim'), +(query.get('edge') ?? DEFAULT_EDGE), +(query.get('ink') ?? DEFAULT_INK))
     gl.uniform4f(sticker.at('pen'), pen, NEAR, THROUGH, old ? 3.1 : 3.3)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.disable(gl.BLEND)
@@ -235,6 +240,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.live.fill(live, hero)
+    k.skin.fill(live, hero)
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, TEXELS, (2 * view.high) / height)
     dark.draw((what, vp, near, moving) => standing(what, k, k.flat, vp, eye.at, near, moving, k.wind.calm), was)

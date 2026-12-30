@@ -91,7 +91,10 @@ void main(){
 }`
 
 /** He, over the finished picture. What stands less than \`through\` metres before him does not hide him; behind more he is a shape on tracing paper. */
+export const DEFAULT_EDGE = false
+export const DEFAULT_INK = false
 export const STICKER = `
+uniform bvec2 trim;
 in vec2 uv;
 uniform sampler2D him;
 uniform highp sampler2D hisDepth, depth;
@@ -106,29 +109,33 @@ void main(){
   vec4 me=texture(him,p);
   float here=near_(p), most=here, outline=0., paper=0., lines=0.;
   vec2 px=pen.x/room;
-  for(int i=0;i<12;i++){
-    float a=float(i)*.5235988;
-    vec2 r=vec2(cos(a),sin(a))*px;
-    outline=max(outline,texture(him,p+r*1.65).a);
-    vec2 far=p+r*pen.w;
-    paper=max(paper,texture(him,far).a);
-    most=max(most,near_(far));
-    float q=near_(p+r);
-    most=max(most,q);
-    if(here>0.) lines=max(lines,smoothstep(.13,.36,(q-here)*pen.y/max(here*q,1e-9)));
+  // Inside, only a break in depth needs the pen. Outside, share the eight
+  // taps between paper and ink. The lit fibres need neither by default.
+  if(any(trim)&&(me.a<1.||trim.y)) for(int i=0;i<8;i++){
+    float angle=float(i)*.78539816;
+    vec2 r=vec2(cos(angle),sin(angle))*px;
+    if(me.a<1.){
+      bool white=trim.x&&(!trim.y||i%2==0);
+      float coverage=texture(him,p+r*(white?pen.w:1.65)).a;
+      if(white) paper=max(paper,coverage);
+      else outline=max(outline,coverage);
+    }else{
+      float q=near_(p+r);
+      most=max(most,q);
+      if(here>0.) lines=max(lines,smoothstep(.13,.36,(q-here)*pen.y/max(here*q,1e-9)));
+    }
   }
-  if(paper<=0.&&outline<=0.) discard;
+  if(me.a<=0.&&paper<=0.&&outline<=0.) discard;
   vec3 c=vec3(1.,.978,.87);
   float a=smoothstep(0.,.55,paper);
   c=mix(c,vec3(.16,.08,.13),smoothstep(0.,.6,outline));
   a=max(a,smoothstep(0.,.6,outline));
-  c=c*(1.-me.a)+me.rgb*mix(vec3(1.),vec3(.34,.16,.2),lines*.86);
-  a=max(a,me.a);
+  c=c*a*(1.-me.a)+me.rgb*mix(vec3(1.),vec3(.34,.16,.2),lines*.86);
+  a=a*(1.-me.a)+me.a;
   float world=1.-texture(depth,(rect.xy+uv*rect.zw)/size).r;
   float his=pen.y/max(most,1e-6), its=pen.y/max(world,1e-6);
-  float hidden=smoothstep(pen.z,pen.z+.35,his-its);
+  float hidden=most>0.?smoothstep(pen.z,pen.z+.35,his-its):0.;
   // Behind something he is a drawing on tracing paper: his edge whole, the rest thin.
   float inside=smoothstep(.2,.8,me.a);
-  a*=1.-hidden*mix(.18,.6,inside);
-  color=vec4(c*a,a);
+  color=vec4(c,a)*(1.-hidden*mix(.18,.6,inside));
 }`
