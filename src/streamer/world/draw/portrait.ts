@@ -44,7 +44,7 @@ function* ears(m: Sculpt, n: number) {
 
 function mouth(m: Sculpt, n: number) {
   // The lips and lining share a pattern in mouth coordinates.
-  m.patch(0, c.Mouth, n * 2, 6, (u, v) => [0, sin(tau * u) * v, cos(tau * u) * v],
+  m.patch(0, c.Mouth, n * 2, 8, (u, v) => [-0.25 * (1 - v), sin(tau * u) * v, cos(tau * u) * v],
     undefined, false, () => WORLD.x)
   m.line(0, c.Thread, 7, n * 2, t => [0, sin(t * tau), cos(t * tau)], () => 0.0075)
   m.ball(0, c.Tongue, n, [0, 0, 0], [1, 1, 1])

@@ -144,11 +144,13 @@ function balancePose(p: Pose, r: Wheel, t: number) {
     return
   }
   const brace = ease((danger - 0.35) / 0.35)
-  const highHand: V3 = [0.12 + 0.1 * brace, 0.46 + 0.3 * brace, high * (0.78 + 0.26 * brace)]
-  const lowHand: V3 = [0.16, -0.08 - 0.18 * brace, -high * (0.68 + 0.12 * brace)]
+  p.arms = Math.max(p.arms, 1.1)
+  p.side = high * 0.2 * brace
+  const highHand: V3 = [0, 0.95, high * (1.35 + 0.35 * brace)]
+  const lowHand: V3 = [0, -0.25, -high * (1.35 + 0.08 * brace)]
   p.hands[highIndex] = mix3(p.hands[highIndex], highHand, brace)
   p.hands[lowIndex] = mix3(p.hands[lowIndex], lowHand, brace)
-  p.hips -= side * 0.31 * brace
+  p.hips -= side * 0.2 * brace
   p.lift += high * 0.16 * brace
   p.nod -= 0.32 * brace
   p.shut = Math.max(p.shut, 0.52 * brace)
@@ -303,6 +305,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number) {
     if (u > 0 && u < 1) p.ears -= 0.7 * Math.sin(u * 7.8) * (1 - u)
     p.shell += 0.28 * Math.sin(Math.PI * ease((u - 0.18) / 0.82))
     watchOut(p, r, eye, t)
+    // The save may shout over the balance pose. Put the two wide hands back after it has spoken.
+    if (Math.abs(r.v) > 0.8 && r.danger > 0.35) balancePose(p, r, t)
     if (!wet && !r.ring) {
       // Whatever the shoulders do, keep the weight-bearing foot on its mark.
       for (const i of [0, 1] as const) {

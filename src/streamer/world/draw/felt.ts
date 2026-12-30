@@ -113,6 +113,11 @@ void main(){
   float fuzz=1.;
   vec3 c=brown;
   if(K==Face||K==Glass){
+    if(K==Face && face.z>.02){
+      float gape=clamp(face.z,0.,1.);
+      vec2 opening=(Q.yz-vec2(-.297-.066*gape,0.)) / vec2(.031+.108*gape,.18+.05*gape);
+      if(dot(opening,opening)<1.) discard;
+    }
     float z=abs(Q.z);
     float snout=(.009-Q.y-.182*smoothstep(.128,.366,z)+.032*sin(z*17.)+grain);
     float mask=smoothstep(-.053,.046,snout)*smoothstep(.21,.52,Q.x+grain);
@@ -137,13 +142,14 @@ void main(){
     ao-=.21*(1.-smoothstep(.0,.098,abs(detail.x-.832)))*inner;
   }else if(K==Coat){
     c=mix(c,cream,smoothstep(.277,.367,Q.x+grain-Q.y*.15));
-    // Keep the shoulder fold soft. A dark horizontal band makes the neck look cut from a second piece.
-    ao-=.14*smoothstep(-.2,.24,Q.y);
-  }else if(K==Paw||K==Finger||K==Cord) c=rose;
+  }else if(K==Paw||K==Finger) c=rose;
+  else if(K==Cord) c=mix(brown,rose,smoothstep(.8,1.8,detail.x));
   else if(K==Wool) ao=mix(.78+.22*smoothstep(.05,.73,detail.x),1.-.47*smoothstep(-.2,.24,detail.w),detail.z);
   else if(K==Whisker||K==Thread) c=thread;
   else if(K==Brow){ c=vec3(.255,.105,.061); fuzz=.72; }
   else if(K==Stitch||K==Seam) c=vec3(1.,.75,.482);
+  else if(K==Collar) { c=brown; ao=1.; }
+  else if(K==Patch) c=vec3(.78,.52,.3);
   else if(K==Tooth) c=flash;
   else if(K==Mouth) c=vec3(.222,.036,.059);
   else if(K==Tongue) c=vec3(.994,.264,.287);
@@ -191,6 +197,7 @@ void main(){
   }
   if(K==Mouth){
     lit=mix(vec3(.092,.017,.041),vec3(.338,.065,.071),smoothstep(.1,1.,detail.y)*.78);
+    lit=mix(lit,vec3(.78,.51,.38),smoothstep(.55,.98,Q.y+.42)*smoothstep(.12,.74,detail.y));
     if(face.z<-.5&&face.z>-1.5){
       float x=cos(6.283185*detail.x)*detail.y;
       lit=mix(cream,thread,.45*smoothstep(.82,.96,cos(14.*x)));

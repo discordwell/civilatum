@@ -26,7 +26,10 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const act = s?.act?.kind
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
-  const happy = act === 'cheer' || act === 'tada' || act === 'sail'
+  const wheel = s?.ride.kind === 'wheel' ? s.ride : null
+  const thunk = !!s?.moments.some(m => m.kind === 'thunk' && s.tick - m.tick < 26)
+  const scared = !!wheel && wheel.danger > .35
+  const happy = act === 'cheer' || act === 'tada' || act === 'sail' || act === 'yawn' || thunk
   const worry = act === 'cry' || act === 'shrug' || act === 'where'
   const wide = p.wide
   const blink = tick + 12 * sin(tick * 0.021) + 14 * sin(tick * 0.032)
@@ -34,8 +37,9 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const grit = !happy && !worry && (act === 'push' || act === 'pull' || act === 'carry' ||
     act === 'shove' || !!s?.input.drive && p.shut > 0.4 && !p.mouth)
   const whistle = act === 'lookUp' || act === 'where'
-  const grin = whistle ? -1 : grit ? -0.33 : happy ? 1 : worry ? -0.8 : 0.68 - wide * 1.18
-  const open = grit ? -1 : whistle ? -2 : Math.max(p.mouth, s?.input.squeak ? 0.78 : 0)
+  const grin = whistle ? -1 : grit ? -0.33 : scared ? -0.45 : happy ? 1 : worry ? -0.8 : 0.68 - wide * 1.18
+  const open = grit ? -1 : whistle ? -2 : scared ? .8 : happy && (act === 'cheer' || act === 'sail' || act === 'yawn' || thunk) ? 1
+    : Math.max(p.mouth, s?.input.squeak ? 0.78 : 0)
   const look = clamp(act === 'point' ? 0 : -p.turn * 0.55 + sin(tick * 0.041) * 0.09, -0.78, 0.78)
   const down = act === 'lookUp' ? 0.47 : s?.ride.air && !happy ? -0.52 : 0.06
   const up = glance * 7 + down + p.nod * 0.24
@@ -89,8 +93,13 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
       hands[0] = relative(body, o)
       bone(m, { o, x: f.x, y: mul(f.z, -1), z: f.y }, undefined, d, 0.96, 0, 2)
     } else if (rim) {
-      const x = rim.y, y = mul(rim.z, d)
-      const wrist = within(foot, { o: WORLD.o, x, y, z: cross(x, y) })
+      const q = relative(rim, atIn(body, h))
+      const radial = unit([q[0], 0, q[2]])
+      const x = mul(radial, -1)
+      const z = unit([-radial[2], 0, radial[0]])
+      const y = cross(z, x)
+      const inRim = (v: V3): V3 => add(add(mul(rim.x, v[0]), mul(rim.y, v[1])), mul(rim.z, v[2]))
+      const wrist = within(foot, { o: WORLD.o, x: inRim(x), y: inRim(y), z: inRim(z) })
       bone(m, { ...wrist, o: atIn(body, h) }, undefined, d, 0.81, 0, 1)
     } else {
       const wrist = section(h, direction, [0, -d, 0.36])
@@ -114,13 +123,13 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     joint(m, body, [-0.07, -0.16, 0.22 * d], relative(body, ankle), 0.47, [1, 0.25, d * 0.54])
   }
   // The cord. A ring each fingertip's width, and a last one for the knot.
-  let q = relative(foot, atIn(body, [-0.33, -0.1, 0]))
+  let q = relative(foot, atIn(body, [-0.11, -0.2, 0]))
   let a = -0.2 + p.lift * 0.7 + motion.tail
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
   const yaw = p.yaw * 0.35 + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2))
-    - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1)
+    - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]
   for (let i = 0; i <= 18; i++) {
