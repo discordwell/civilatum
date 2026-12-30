@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: the end of Big Cheese 1.0 is a minute longer
+
+- **What**: between the top of the climb and the button stands a last window, the first time (`world/isle/finale/`). From the top to the button scripted hands take 63 to 95 s, where it was 0. How hard the arrow throws him: `HARD` 9.2 the
+  first time, then 7.2, 5.4 and 3.6, for 15, 10, 8 and 7 s (`rodeo.ts`); a push below 4.2 throws nobody off.
+- **Why**: the lead's sheet: the last line of the joke, "possible for a beginner (each part catches him)", under four minutes for him.
+- **Expect**: the goal of 1.0's first round comes one to two minutes later in the same playtest; nothing else moves. The autopilot keeps the old ending: it would give the new one away.
+
 ## 2026-12-30: what he carries can do something
 
 - **What**: new. In the gap of the cheese: spring (thunk jump x 1.5, 62 percent of a landing back), firework (five pushes of up to 4.2 m/s, top speed 26 m/s while it burns), balloon (60 percent of his weight in the air, 2.3 m/s down at most), pen, duck, brick

@@ -200,15 +200,16 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     r.won = ending(r.end, s, w, s.input.jump || s.input.squeak) || r.won
     if (r.end.phase === 'done') {
       // And the pointer he keeps.
-      owns(s)
+      if (!s.auto) owns(s)
       r.end = null
       r.stands = s.tick
     }
     return
   }
-  // On the top of everything, by the climb and not out of the sky. The first time the arrow is there before him (isle/finale), and the button comes after that.
+  // On the top of everything, by the climb and not out of the sky. The first time the arrow is there before him (isle/finale), and the button comes after that; but not for the
+  // autopilot, which would give away how it ends.
   if (!r.beta && !r.won && gateOf(s)?.top === s.tick) {
-    if (finaleOf(s)?.own) r.end = begins(s)
+    if (finaleOf(s)?.own || s.auto) r.end = begins(s)
     else rises(s)
   }
   if (finaleOf(s)?.done === s.tick) {
