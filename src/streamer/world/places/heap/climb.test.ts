@@ -52,6 +52,19 @@ test('he goes on with the climb in the part of it he had got to, and the parts h
   expect(locate(next.ride.at)!.d).toBeCloseTo(ACTS[2]!.from - 2.4, 0)
 })
 
+// Until 2026-12-30 the picture closed here for a moment, and a run is saved at any of them.
+test('a run that was saved in the dark between the island and the climb goes on, in there and out here', () => {
+  const w = buildNow(island)
+  for (const to of ['in', 'out', 'top'] as const) {
+    const s = create(w, { ride: game.ride, seed: 3 })
+    if (to !== 'in') climbFrom(s, 0)
+    step(w, s, {})
+    Object.assign(s.cast['heap.gate'] as object, { iris: { to, tick: s.tick } })
+    for (let i = 0; i < 300; i++) step(w, s, {})
+    expect([to, climbOf(s) !== null, s.held ?? null]).toEqual([to, to === 'in', to === 'in' ? 'heap.gate' : null])
+  }
+})
+
 // The world was never told that it had been reported: the menu stood there until Escape ended the playtest (2026-12-29).
 test.each([['on the island', undefined], ['in the climb', 3]])('the menu without a way out is gone once it is reported, %s', (_, part) => {
   const g = { game, w: buildNow(island), create, step }
