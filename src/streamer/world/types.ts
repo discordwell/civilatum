@@ -629,6 +629,8 @@ export interface Gifts {
   shoved: Strewn | null
   /** What has come out of it, and lies there for a while. */
   out: Strewn[]
+  /** The lamp that made it night is under another hat now: it dawns. */
+  dawns?: boolean
   /** Whole turns of the wheel so far, and ticks he has squeaked without a stop. */
   turns?: number
   squeaks?: number

@@ -1,5 +1,6 @@
 import { add, mul, type V3 } from '../../../deadwatch/ending/mesh'
 import { hop } from '../../isle/pocket/hop'
+import { giftsOf } from '../../isle/pocket/rules'
 import { bottom, ways } from '../../isle/pocket/kind'
 import { say } from '../../ride/moments'
 import { DT, G } from '../../ride/tuning'
@@ -22,7 +23,7 @@ export const lamp: Work = {
     say(s, me.n ? 'clickOn' : 'clickOff', 3, s.ride.at)
   },
   goes(me, s) {
-    if (me.n) s.night = 0
+    if (me.n || s.night && me.tick) giftsOf(s).dawns = true
   },
   draws(sink, me, s, _shot, top) {
     if (me.on < 0.05) return
@@ -54,11 +55,11 @@ const down = (w: World, r: Wheel, x: number, z: number, up = 2): V3 | null => {
 /** He sees it coming: where the thunk will be, and the one after; and in the air, where he comes down. */
 export const goggles: Work = {
   id: 'goggles',
-  rides(me, _s, w, r) {
+  rides(me, s, w, r) {
     eases(me, true)
     me.at = []
     const { ahead } = ways(r)
-    if (r.v < 1.5 || r.whole) return
+    if (r.v < 1.5 || r.whole || s.rail) return
     if (r.air) {
       let [x, y, z, vy] = [r.at[0], r.at[1], r.at[2], r.vy]
       const { right } = ways(r)

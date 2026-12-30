@@ -66,6 +66,10 @@ export function stepPocket(w: World, s: State, c: Carry): void {
   const g = s.gifts
   if (!g) return
   const r = s.ride
+  if (g.dawns) {
+    if (s.top?.id !== 'lamp') s.night = Math.max(0, (s.night ?? 0) - 0.025)
+    if (!s.night || s.top?.id === 'lamp') g.dawns = undefined
+  }
   stepBangs(s)
   fades(s)
   stepFlock(s, w)
