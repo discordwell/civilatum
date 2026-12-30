@@ -3,9 +3,13 @@ import { bigCheese } from '../../games/bigCheese'
 import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
-import type { Input, State } from '../../types'
+import type { Eye, Input, State } from '../../types'
+import { cursorOf } from '../cursor'
+import { tipOf } from '../cursor/deck'
 import { PRESS } from '../trashkeys'
 import { finaleHands, finaleOf } from '.'
+import { uvw } from './plan'
+import { covers } from './turn'
 
 const w = buildNow(bigCheese.map)
 const HATS = ['box', 'party', 'tiny']
@@ -95,6 +99,42 @@ test('the button that says Empty answers what it has answered all the time', () 
   until(s, () => me.asked > 0, () => ({ jump: s.tick % 40 < 5 }), 4)
   expect(me.says).toBe('"mouse" and 3 hats are still in use.')
   expect(me.phase).toBe('his')
+})
+
+// What counted lay metres above what the tip covered: with the tip on the sill Empty was lit, and in the upper half of Cancel nothing was.
+test('before the window it points at what its tip covers for whoever looks', () => {
+  const s = begun(0, top), me = finaleOf(s)!
+  until(s, () => me.phase === 'his', () => finaleHands(s))
+  for (const lean of [0, 1, 1]) {
+    const seen = (): Eye => bigCheese.eye!(rules(s), s, w, { at: [0, 0, 0], aim: [1, 0, 0], up: [0, 1, 0], wide: 1 }, 1.78)!
+    for (let i = 0; i < 90; i++) { tick(s, { lean }); seen() }
+    for (let i = 0; i < 240; i++) { tick(s, {}); seen() }
+    const [a, b, c] = [uvw(seen().at), uvw(tipOf(cursorOf(s)!.hand!.deck!)), covers(me.aim)], k = (a[2] - c[2]) / (a[2] - b[2])
+    expect(Math.hypot(a[0] + (b[0] - a[0]) * k - c[0], a[1] + (b[1] - a[1]) * k - c[1])).toBeLessThan(1.2)
+  }
+})
+
+// He was over the button for half a second and then out at the end of the world.
+test('whoever only holds W on the way to the button is over it long enough to click', () => {
+  const s = begun(0, top), me = finaleOf(s)!
+  until(s, () => me.phase === 'flies', () => finaleHands(s))
+  until(s, () => me.on === 'button', () => ({ drive: 1 }), 8)
+  expect(until(s, () => me.on !== 'button', () => ({ drive: 1 }), 20)).toBeGreaterThan(2.5)
+})
+
+// It went round for ever: down the glass, up, over the edge, thirteen times.
+test('whoever holds one key down gets as far as the turn all the same', () => {
+  const s = begun(0, top), me = finaleOf(s)!
+  expect(until(s, () => me.phase === 'his', () => ({ drive: 1, lean: -1 }))).toBeLessThan(200)
+})
+
+// On the mountain it lay thirty metres under him, for that is where the ground was.
+test('called on the top of the mountain it lies where he can roll onto it', () => {
+  const s = begun(1), me = finaleOf(s)!, { at, yaw } = w.spots['heap.top']!
+  rules(s).open = null
+  Object.assign(s.ride, { at: [...at], yaw })
+  until(s, () => me.phase === 'lies', () => ({ squeak: true }), 3)
+  expect(Math.abs(me.fly.at[1] - s.ride.at[1])).toBeLessThan(2.5)
 })
 
 test('whoever has reached the button before has the pointer: a long squeak brings it, he rolls on, and it sets him down', () => {

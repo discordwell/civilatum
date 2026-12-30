@@ -22,7 +22,7 @@ export function FinaleKeys({ s, shot }: { s: State; shot: Shot }) {
     // It throws him to his right: A holds him.
     if (me.phase === 'rodeo') return (me.thrown ? me.thrown < 3 : !me.moved) && secs(s, me.tick) > 1.4 ? <><Cap k="A" data-now={me.tug > 0.25} /><Cap k="D" data-now={me.tug < -0.25} /></> : null
     if (me.phase !== 'his' && (me.phase !== 'flies' || me.own)) return null
-    if (me.on && secs(s, me.since) > WAITS.click) return <Cap k="Space" />
+    if (me.on && secs(s, me.since) > WAITS.click) return <Cap k="Space" style={{ width: 'auto', padding: '0 0.9em' }} />
     return !me.moved && secs(s, me.tick) > WAITS.his ? <><Cap k="A" /><Cap k="W" /><Cap k="S" /><Cap k="D" /></> : null
   })()
   const at = caps && shown(shot, s)

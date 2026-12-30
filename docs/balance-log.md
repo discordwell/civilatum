@@ -13,8 +13,8 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 ## 2026-12-30: the end of Big Cheese 1.0 is a minute longer
 
-- **What**: between the top of the climb and the button stands a last window, the first time (`world/isle/finale/`). From the top to the button scripted hands take 63 to 95 s, where it was 0. How hard the arrow throws him: `HARD` 9.2 the
-  first time, then 7.2, 5.4 and 3.6, for 15, 10, 8 and 7 s (`rodeo.ts`); a push below 4.2 throws nobody off.
+- **What**: between the top of the climb and the button stands a last window, the first time (`world/isle/finale/`). From the top to the button scripted hands take 60 to 98 s (four runs each of three), where it was 0; somebody who only mashes needs two to three minutes to the turn. How hard the arrow throws him: `HARD` 9.2 the
+  first time, then 7.2, 5.4 and 3.6, for 15, 10, 8 and 7 s (`rodeo.ts`); a push below 4.2 throws nobody off who does nothing, and the fifth time nothing does. A piece of the frame that is cut out is 6 m long and back after 2.8 s; whoever has slid down three times (`ROPES`) has ropes.
 - **Why**: the lead's sheet: the last line of the joke, "possible for a beginner (each part catches him)", under four minutes for him.
 - **Expect**: the goal of 1.0's first round comes one to two minutes later in the same playtest; nothing else moves. The autopilot keeps the old ending: it would give the new one away.
 

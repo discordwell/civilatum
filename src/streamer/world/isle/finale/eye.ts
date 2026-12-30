@@ -84,7 +84,7 @@ function wish(me: Finale, s: State, shape: number): Wish | null {
       // Behind him, and he and the button are both in it.
       if (me.phase === 'hops') {
         const o = me.way!.from, l = Math.hypot(TOP[0] - o[0], TOP[2] - o[2]) || 1, [x, z] = [(TOP[0] - o[0]) / l, (TOP[2] - o[2]) / l], u = smooth(t / me.way!.long)
-        return { at: add(mix3(him, TOP, u), [-x * 13 + z * 3, 5.6, -z * 13 - x * 3]), aim: add(mix3(him, TOP, 0.35 + 0.65 * u), [0, 1.8, 0]), wide: 0.98, soon: 7, along: 1 }
+        return { at: add(him, [-x * 12 + z * 3, 4.6 + 1.6 * u, -z * 12 - x * 3]), aim: add(mix3(him, TOP, 0.35 + 0.65 * u), [0, 1.8, 0]), wide: 0.98, soon: 7, along: 1 }
       }
       // On the way to the button it is that at which one looks, as long as it lies before him: behind him it had turned the eye away from him.
       const way: V3 = [TOP[0] - d.at[0], 0, TOP[2] - d.at[2]], off = Math.hypot(way[0], way[2]) || 1, before = (way[0] * c - way[2] * n) / off
