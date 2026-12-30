@@ -23,16 +23,16 @@ export const sea: Lens = {
 }
 
 /** On the belt his eye goes round him: first to where the mountain with its light stands behind his face, and then, while the belt bends at the top, all the way back, over the sea to the road that lies
- * before him. Beside its lower half there is a tyre in the way. Metres along the belt, and how far round. */
-const ROUND = { from: 31, there: 47, stays: 57, back: 80, far: 1.72 } as const
+ * before him. Beside its lower half a tyre is in the way on his right: there it keeps to his left. Metres along the belt, and how far round. */
+const ROUND = { left: 0.8, from: 33, there: 49, stays: 58, back: 80, far: 1.72 } as const
 export const face = (l: Line): Lens => ({
   id: 'runner.face', at: onLine(l, l.long * 0.6).at, half: [40, 25, 45], blend: 0.25,
   eye(s: State, _shape, own): Eye | null {
     if (s.rail?.id !== 'runner.belt') return null
-    const d = s.rail.along, a = ROUND.far * rise(ROUND.from, ROUND.there, d) * (1 - rise(ROUND.stays, ROUND.back, d))
-    if (a <= 0) return null
+    const d = s.rail.along, a = ROUND.far * rise(ROUND.from, ROUND.there, d) * (1 - rise(ROUND.stays, ROUND.back, d)) - ROUND.left * rise(9, 21, d) * (1 - rise(ROUND.from - 2, ROUND.from + 7, d))
+    if (!a) return null
     const [x0, , z0] = s.ride.at, [c, n] = [Math.cos(a), Math.sin(a)]
     const turned = ([x, y, z]: V3, up = 0): V3 => [x0 + (x - x0) * c + (z - z0) * n, y + up, z0 + (z - z0) * c - (x - x0) * n]
-    return { ...own, at: turned(own.at, 0.7 * (a / ROUND.far)), aim: turned(own.aim), up: [own.up[0] * c + own.up[2] * n, own.up[1], own.up[2] * c - own.up[0] * n] }
+    return { ...own, at: turned(own.at, 0.7 * (Math.max(0, a) / ROUND.far)), aim: turned(own.aim), up: [own.up[0] * c + own.up[2] * n, own.up[1], own.up[2] * c - own.up[0] * n] }
   },
 })

@@ -2,8 +2,9 @@ import { add, box, hex, mul, tube, turned, unit } from '../../../deadwatch/endin
 import { seagull } from '../../cast'
 import { hash } from '../../land/noise'
 import { say } from '../../ride'
+import { basalt, bush, granite, shale } from '../../things/grove'
 import { STUFF, type Actor, type Frame, type Prop, type RGB, type Site, type State, type V3 } from '../../types'
-import { FROM, HALF, LONG, on, point } from './line'
+import { FROM, HALF, LONG, on, point, rimAt } from './line'
 
 // What stands so near the road that one sees how fast one is: a fence of pencils, stuck into the ground by somebody, a thread from one to the next with little flags on it; and gulls on the
 // pencils, who turn their heads after him.
@@ -32,11 +33,18 @@ const FLAGS = [0xf6e7c4, 0xe2523c, 0xf0b13a, 0x3d8a90, 0xf6e7c4, 0xd98a7a].map(h
 const GULLS = [[0, 2], [0, 7], [0, 17], [1, 1], [2, 2], [2, 9], [2, 16]] as const
 interface Gull { look: number; duck: number; up: number }
 
+/** What has come down from the cliffs, and what holds on half way up: x, z, how large; the last a bush. */
+const FALLEN: readonly (readonly [x: number, z: number, size: number, kind: 0 | 1 | 2 | 3])[] = [
+  [-150, 246, 2.3, 0], [-146, 251, 1.2, 2], [-139, 258, 1.9, 1], [-128, 261, 2.6, 0], [-121, 262, 1.1, 2], [-112, 260, 1.7, 1], [-101, 259, 2.4, 0], [-94, 260, 1.2, 2], [-83, 257, 2, 1], [-73, 254, 1.5, 0],
+  [-61, 247, 2.1, 0], [-59.5, 238, 1.2, 2], [-60, 226, 1.6, 1], [-62, 214, 1.1, 0], [-160, 205, 1.5, 0], [-152, 202, 1.1, 1], [-163, 200, 0.9, 2],
+  [-104, 252, 1.2, 3], [-92, 250, 0.9, 3], [-132, 253, 1, 3], [-66, 232, 1.1, 3], [-67, 243, 0.8, 3],
+]
 export function beside(site: Site): void {
+  for (const [x, z, size, kind] of FALLEN) site.put([granite, basalt, shale, bush][kind]!, x, z, { size, yaw: x, y: kind === 3 ? -0.2 : -0.45 * size })
   const fences = FENCES.map(([from, to, u], f) => Array.from({ length: Math.floor((to - from) / EVERY) + 1 }, (_, i): Post => {
-    const s = from + i * EVERY, [x, y, z] = point(s, u)
-    // In a bend they stand on the shoulder of the tyre, out over the water.
-    const at: V3 = [x, Math.abs(on(s).wall) > 0.3 ? y - 0.5 : site.land(x, z), z], k = f * 31 + i
+    // In a bend they are stuck into the shoulder of the tyre, out over the water.
+    const s = from + i * EVERY, rim = HALF + rimAt(s), stuck = on(s).wall * u > 0 && Math.abs(on(s).wall) > 0.5
+    const [x, , z] = point(s, stuck ? Math.sign(u) * (rim + 0.42) : u), at: V3 = [x, stuck ? point(s, Math.sign(u) * rim)[1] - 0.12 : site.land(x, z), z], k = f * 31 + i
     // Nobody has a level at hand: each leans its own way.
     site.put(pencil, x, z, { y: at[1] + 0.1, abs: true, yaw: hash(k, 1, 81) * 6, tilt: [(hash(k, 2, 81) - 0.5) * 0.16, (hash(k, 3, 81) - 0.5) * 0.16], tint: LACQUER[k % LACQUER.length] })
     return { at, s, u }
