@@ -646,7 +646,7 @@ export interface Gifts {
   /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
   bangs?: { at: V3; tick: number; seed: number; way?: V3 }[]
 }
-export interface Flock { path: number[][]; all: { at: V3; yaw: number; hop: number; vy: number; tick: number; leaves: number }[] }
+export interface Flock { path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number }[] }
 /** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */
 export interface Carry {
   /** It leans him over, to the right, in radians a second a second: a held key is 4. */

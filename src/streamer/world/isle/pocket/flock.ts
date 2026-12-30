@@ -37,7 +37,7 @@ export function call(s: State, r: Wheel, kin: Kin = 'flock'): void {
   const side = Math.sign(ROWS[kin][f.all.length]![1]) || 1
   const [a, b] = [7 + 5 * d() + Math.abs(r.v) * 0.5, side * (kin === 'herd' ? 7 + 4 * d() : 3.6 + 2.6 * d())]
   say(s, kin === 'herd' ? 'moo' : 'peep', 2, r.at, 0.8, kin === 'herd' ? 'ox' : 'duckling')
-  f.all.push({ at: [r.at[0] + ahead[0] * a + right[0] * b, r.at[1], r.at[2] + ahead[2] * a + right[2] * b], yaw: r.yaw + side * 1.6, hop: 0, vy: 6, tick: s.tick, leaves: 0 })
+  f.all.push({ at: [r.at[0] + ahead[0] * a + right[0] * b, r.at[1], r.at[2] + ahead[2] * a + right[2] * b], yaw: r.yaw + side * 1.6, v: 0, hop: 0, vy: 6, tick: s.tick, leaves: 0 })
 }
 
 /** Where he belongs now: null as long as he who leads them has not gone that far. */
@@ -82,6 +82,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
       const fast = Math.min(far * 7, 5 + far * 2.2, 26) * DT
       if (far > 0.05) {
         const u = Math.min(1, fast / far)
+        d.v = (far * u) / DT
         d.at = [x + dx * u, d.at[1], z + dz * u]
         if (far > 0.15) d.yaw = wrap(d.yaw + wrap(Math.atan2(-dz, dx) - d.yaw) * 0.25)
         d.hop += Math.min(fast, far) * (kin === 'herd' ? 0.19 : 0.42)
@@ -93,7 +94,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
         d.at = [d.at[0], d.at[1] + (to[1]! - d.at[1]) * 0.5, d.at[2]]
         return
       }
-    } else if (d.leaves) d.yaw = wrap(d.yaw + Math.sin(s.tick / 14 + i * 2) * 0.045)
+    } else if ((d.v = 0) || d.leaves) d.yaw = wrap(d.yaw + Math.sin(s.tick / 14 + i * 2) * 0.045)
     // On his own feet, or paddling.
     d.vy = Math.max(-16, d.vy - 20 * DT)
     let ny = d.at[1] + d.vy * DT

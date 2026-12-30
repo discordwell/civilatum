@@ -230,6 +230,11 @@ export function shovers(s: State, near: readonly Near[]): Shover[] {
     else out.push({ shape: 'ball', f: turned(thing.at, 0), half: [0.9, 0.9, 0.9], v: thing.v, turn: 0, mass: 0.8 })
   } else if (s.ride.kind === 'car') out.push(...carShoves(s.ride))
   else out.push(...wheelShoves(s.ride, s.carry?.through))
+  // An ox who comes along goes through whatever he goes through (isle/pocket/flock.ts).
+  for (const { at, yaw, v } of s.gifts?.herd?.all ?? []) if (v > 1) {
+    const f = turned(add(at, [0, 1.3, 0]), yaw)
+    out.push({ shape: 'box', f, half: [1.8, 1.2, 0.8], v: [f.x[0] * v, 0, f.x[2] * v], turn: 0, mass: 5 })
+  }
   for (const { body } of near) {
     if (!body.v || Math.hypot(...body.v) < 0.3) continue
     const [x, y] = body.half
