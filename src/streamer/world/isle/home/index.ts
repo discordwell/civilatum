@@ -15,7 +15,7 @@ import { ducklings, gather, TABLE } from './who'
 // Whoever is brought home changes something for good, and in the evening they are all together.
 //
 //   out.ts     what the rest of the island asks: is he at the table just now?      who.ts     who is home, and when they sit together
-//   place.ts   the table, the tree and its lamps       set.ts     each his own chair and plate, and what he leaves there by day
+//   place.ts   the table, the tree and its lamps       set.ts     each his own chair and plate, and what he leaves there by day (where: seats.ts)
 //   guests.ts  how they sit there                      band.ts    the eleven cones, who are the band once there is a cake
 //   sits.ts    he gets down, and it is his chair
 //   opera.ts oxen.ts guide.ts signpost.ts race.ts fourth.ts answers.ts     what each of them has changed where he lives
