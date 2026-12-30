@@ -33,6 +33,8 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
         for (const p of parts) gl.deleteShader(p)
         const block = gl.getUniformBlockIndex(id, 'Air')
         if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(id, block, 0)
+        const cuts = gl.getUniformBlockIndex(id, 'Cuts')
+        if (cuts !== gl.INVALID_INDEX) gl.uniformBlockBinding(id, cuts, 1)
       }
       gl.useProgram(id)
     },

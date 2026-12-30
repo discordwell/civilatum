@@ -4,6 +4,7 @@ import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
 import type { Actor, Frame, Quat, Shot, State, V3, World } from '../types'
 import { bubble } from './bubble'
+import { nightLight, sleeps } from './story/asleep'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
@@ -33,6 +34,8 @@ export interface Lift {
   /** He looks along +x, his foot in the origin of the frame. `size` makes him larger or smaller than he is drawn. */
   draw(sink: Sink, pose: LiftPose): void
   size?: number
+  /** At night he does not sleep, and needs no lantern. */
+  awake?: boolean
   /** The picture in his bubble, drawn flat round the origin, 1 m wide and high, looking along +z. */
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
@@ -407,16 +410,21 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
     const y = c(base.y)
     f = { o: add(add(at, [0, 1, 0], l.tall * 0.5), y, -l.tall * 0.5), x: c(base.x), y, z: c(base.z) }
   }
+  const asleep = me.does === 'waits' || me.does === 'there' ? sleeps(s, near) : 0
   const pose: LiftPose = {
-    does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees ? 1 : 0,
+    does: me.does, t, now: s.tick * DT, wave: me.does === 'waits' && near < T.sees && !asleep ? 1 : 0, asleep,
     point: me.does === 'rides' && me.wrong < 0.5 ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
     high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own,
   }
   part.clear()
   l.draw(part, pose)
-  stampIn(sink, part, f, l.size ?? 1, me.squash)
-  if (!l.want || far > 75) return
+  stampIn(sink, part, f, l.size ?? 1, asleep ? asleep * (0.12 + 0.12 * Math.sin(s.tick * 0.035 + me.at[0])) : me.squash)
+  if ((me.does === 'waits' || me.does === 'there') && !l.awake) {
+    const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
+    if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
+  }
+  if (!l.want || far > 75 || asleep > 0.5) return
   // What he wants shows while he waits, and once more when he has got on.
   const popped = me.does === 'waits' ? Math.min(1, Math.max(0, (75 - far) / 12)) : me.does === 'rides' ? Math.max(0, Math.min(1, t * 5, (2.2 - t) * 4)) : 0
   if (popped > 0.02) bubble(sink, add(at, [0, 1, 0], l.bubble ?? l.tall + 0.5), shot, l.want, popped, s.tick * DT)

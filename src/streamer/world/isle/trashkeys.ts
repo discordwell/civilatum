@@ -1,5 +1,5 @@
 /** What a press in the window called Trash means, for a game's `key`. */
-export const PRESS = { resume: 'trash:resume', leave: 'trash:leave', sound: 'trash:sound', empty: 'trash:empty', go: 'trash:go:' } as const
+export const PRESS = { resume: 'trash:resume', leave: 'trash:leave', sound: 'trash:sound', empty: 'trash:empty', go: 'trash:go:', wear: 'trash:wear:' } as const
 /** A part of the picture: from its left upper corner, all of it is 1 wide and 1 high. */
 export interface Room { x: number; y: number; w: number; h: number }
 export interface Paused {

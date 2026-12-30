@@ -30,7 +30,7 @@ void main(){
 #else
   if(finished(P,D)<0.) c=vec3(.75);
 #endif
-  if(before(P)<0.) discard;
+  if(before(P)<0.||cutaway(P)) discard;
   c=lin(c);
   color=vec4(K==GLOW?c*4.:seen(c,N/max(length(N),1e-5)),P.y);
 }`
@@ -42,6 +42,7 @@ out vec4 color;
 ${COMMON}
 ${LIT}
 void main(){
+  if(cutaway(P,true)) discard;
   vec2 g=(P.xz+lay.x)/lay.y;
   vec4 b=texture(bed,(g+.5)/lay.z);
   vec3 c=texelFetch(floors,clamp(ivec2(floor(g*FINER_+.5)),ivec2(0),textureSize(floors,0)-1),0).rgb;

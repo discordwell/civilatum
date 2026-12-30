@@ -81,7 +81,7 @@ const LOOK: (typeof TALKS)[number] = ['kid', "Look, it's Dad.", "He'll catch up,
 const FOUND: (typeof TALKS)[number] = ['kid', 'Hi, Dad.', 'Eyes on the road, dear.']
 
 export const family: Actor<FamilyMe> = {
-  id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330,
+  id: 'family', at: [-196, 12, -140], wakes: 170, seen: 330, traffic: true,
   begin: () => ({ along: 150, v: PACE.road, at: [-196, 12, -114], yaw: 0, pitch: 0, turn: 0, lean: 0, leanV: 0, roll: 0, ahead: 0, off: 0, offV: 0, held: 0, round: 0, backs: 0, film: null, up: 0,
     heard: 0, bumped: 0, landed: 0, on: 0, away: 1e6, mom: null, kid: null, talk: 0, due: 0, answer: '', glad: 0, view: -1, echo: 0, alone: 0 }),
   step(me, s, w) {
