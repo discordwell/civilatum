@@ -12,6 +12,8 @@ import type { Eye, State } from '../../types'
 const SHAPE = 2.5, WIDE = 0.44, LOW = 0.005
 /** So much of the picture is its own, from the middle to each side and up. */
 const PAGE = { side: 0.97, top: 0.95 }
+/** A picture that is less wide than this has more room over his hats than beside them; and there it is at least so much of what it likes to be. */
+const NARROW = 1.15, LEAST = 0.55
 /** The arrow hangs over its right edge by so many times its height, on the cross and turned round too. */
 export const ARROW = 0.31
 /** Metres from him to the sheet. */
@@ -35,17 +37,18 @@ const seen = (v: View, d: V3): [x: number, y: number] => {
 }
 
 /** The part of the picture in which it may be, and which side of his hats that is: 0 while they, and whoever sits on them, do not reach up to it. */
-interface Room { left: number; right: number; blocked: number }
+interface Room { left: number; right: number; blocked: number; /** How high over the horizon its lower edge begins, as LOW. */ low: number }
 function roomOf(s: State, eye: Eye, v: View, side: 1 | -1): Room {
   const crown = crownOf(s), hats = topOf(s), foot = sub(crown.o, eye.at), high = (2 * WIDE) / SHAPE
-  const [at] = seen(v, foot), [over, top] = seen(v, sub(add(hats.o, hats.y, s.fall ? 0 : s.load?.tall ?? 0), eye.at))
+  const crest = sub(add(hats.o, hats.y, s.fall ? 0 : s.load?.tall ?? 0), eye.at), [at] = seen(v, foot), [over, top] = seen(v, crest)
+  if (v.wide < v.high * NARROW) return { left: -PAGE.side, right: PAGE.side, blocked: 0, low: Math.max(LOW, crest[1] / Math.max(1, Math.hypot(crest[0], crest[2])) + 0.1 * high) }
   // Where its lower edge is when it is as large as it likes: over the horizon, or lower where the picture ends too soon for that. The arrow hangs a little lower still.
   const level = Math.hypot(v.ahead[0], v.ahead[2]) || 1, low = Math.min(seen(v, [v.ahead[0] / level, LOW, v.ahead[2] / level])[1], PAGE.top - (1.08 * high) / v.high)
   const blocked = smooth((top - low + (0.04 * high) / v.high) / ((0.14 * high) / v.high)), brim = BRIM / (Math.max(1, dot(foot, v.ahead)) * v.wide)
   // A tall tower leans, and the window makes room for that too.
   const leans = clamp(side * (over - at), 0, 0.4)
   const edge = clamp(at + side * (brim + leans), -0.7, 0.7), mix = (a: number, b: number): number => a + (b - a) * blocked
-  return side > 0 ? { left: mix(-PAGE.side, edge), right: PAGE.side, blocked } : { left: -PAGE.side, right: mix(PAGE.side, edge), blocked }
+  return side > 0 ? { left: mix(-PAGE.side, edge), right: PAGE.side, blocked, low: LOW } : { left: -PAGE.side, right: mix(PAGE.side, edge), blocked, low: LOW }
 }
 
 /** How high it is a metre away, how high its middle hangs there, and how much lower that is than it would like; and between which two directions, to the left of where the eye
@@ -54,7 +57,7 @@ interface Fits { high: number; mid: number; down: number; least: number; most: n
 function fits(v: View, room: Room): Fits {
   const level = Math.atan2(-v.ahead[2], v.ahead[0]), end = Math.atan(v.wide)
   let high = (2 * WIDE) / SHAPE, down = 0
-  const mid = (): number => LOW + high / 2 - down
+  const small = high * LEAST, mid = (): number => room.low + high / 2 - down
   /** Its left edge there, its right one with the arrow, and how high it reaches. */
   const edges = (off: number): readonly [number, number, number] => {
     const { o, x, y } = frame(level + off, mid()), at = (a: number, b: number) => seen(v, add(add(o, x, a * high), y, b * high))
@@ -75,6 +78,8 @@ function fits(v: View, room: Room): Fits {
     ;[least, most] = [where(1, room.right), where(0, room.left)]
     const [left] = edges(least), [, right, top] = edges((least + most) / 2)
     down = clamp(down + (Math.max(top, edges(least)[2]) - PAGE.top) * v.high, 0, high * 0.9)
+    // Over his hats it gets smaller first, and only then lower.
+    if (room.low > LOW) [high, down] = [Math.max(small, high - down), Math.max(0, down - Math.max(0, high - small))]
     if (left >= room.left - 0.004 && right <= room.right + 0.004) continue
     high *= clamp((room.right - room.left) / (room.right - left), 0.4, 1)
   }
