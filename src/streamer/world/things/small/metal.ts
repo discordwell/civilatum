@@ -1,7 +1,7 @@
 import { hex, mix3, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF } from '../../types'
 import { fill, inset, round, traced } from '../../places/plate/shape'
-import { drawnAlong, joined, lamina, moved, net, paint, ring, rounded, TAU, tone, turnedOn, worn, type Form, type P2 } from './form'
+import { joined, moved, net, paint, ring, TAU, tone, turnedOn, worn, type Form, type P2 } from './form'
 import { small } from './made'
 
 // The die. Work in thousandths, from the field outwards. The lip stands just proud of the highest relief.
@@ -79,35 +79,3 @@ function mint(s: Sink, far: boolean, tails: boolean) {
 
 export const coin = small('coin', [0.4, 0.03, 0.4], (s, far) => mint(s, far, false), { floor: 'metal' })
 export const coinTails = small('coinTails', [0.4, 0.03, 0.4], (s, far) => mint(s, far, true), { floor: 'metal' })
-
-const buttonPaint = (colour: number) => worn(hex(colour), { under: hex(0xffc5b1), dirt: hex(0x512a32), dirty: 0.65, rubbed: 0.8, size: 0.1 })
-function drawButton(s: Sink, far: boolean, colour: number, threaded: boolean): void {
-  const n = far ? 6 : 20, holes = ring(0.024, far ? 4 : 7)
-  const holeLoops = [-1, 1].flatMap(x => [-1, 1].map(z => holes.map(([a, b]) => [a + x * 0.052, b + z * 0.052] as const)))
-  const base = lamina(ring(0.15, n), { thick: 0.044, soft: 0.012, holes: far ? [] : holeLoops })
-  const coat = buttonPaint(colour)
-  paint(s, moved(base, p => [p[0], p[1] + 0.026, p[2]]), coat, { stuff: STUFF.gloss, soft: 50 })
-  if (!far) {
-    const dish = lamina(ring(0.105, 12), { thick: 0.008, soft: 0.007, holes: holeLoops })
-    paint(s, moved(dish, p => [p[0], p[1] + 0.047, p[2]]), coat, { stuff: STUFF.gloss, soft: 60 })
-    for (const [x, z] of [-1, 1].flatMap(a => [-1, 1].map(b => [a * 0.052, b * 0.052] as const))) {
-      const wall = drawnAlong([[x, 0.023, z], [x, 0.052, z]], ring(0.024, 5), { open: true })
-      paint(s, wall, worn(hex(0x6a3c42), { under: hex(0x35262c), dirty: 0.9 }), { stuff: STUFF.matt })
-      const depth = lamina(ring(0.018, 6), { thick: 0.002 })
-      paint(s, moved(depth, p => [p[0] + x, p[1] + 0.06, p[2] + z]), hex(0x49323a), { stuff: STUFF.matt })
-    }
-  }
-  const rim = turnedOn([[0.041, 0.118], [0.05, 0.138], [0.057, 0.123], [0.059, 0]], far ? 6 : 16)
-  paint(s, rim, coat, { stuff: STUFF.gloss, soft: 65 })
-  if (threaded && !far) {
-    const path: V3[] = [[-0.135, 0.077, -0.052], [-0.07, 0.072, -0.052], [0, 0.062, 0], [0.07, 0.072, 0.052], [0.135, 0.074, 0.052]]
-    paint(s, drawnAlong(path, ring(0.004, 5)), worn(hex(0xe5d1aa), { under: hex(0x8a745f), dirt: hex(0x43362e), size: 0.04 }), { stuff: STUFF.cloth })
-    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
-      const x = side * (0.135 + i * 0.004), z = side * 0.052
-      paint(s, drawnAlong([[x, 0.075, z], [x + side * 0.018, 0.07, z + 0.006]], ring(0.0025, 3)), hex(0xb59b7b), { stuff: STUFF.cloth })
-    }
-  }
-}
-
-export const buttonRed = small('buttonRed', [0.3, 0.065, 0.3], (s, far) => drawButton(s, far, 0xb93f4e, true), { floor: 'cloth' })
-export const buttonBlue = small('buttonBlue', [0.3, 0.065, 0.3], (s, far) => drawButton(s, far, 0x356ca0, false), { floor: 'cloth' })

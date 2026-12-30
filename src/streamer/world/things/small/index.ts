@@ -3,7 +3,6 @@ import * as can from './can'
 import * as desk from './desk'
 import * as ears from './ears'
 import * as fasteners from './fasteners'
-import * as matches from './matches'
 import * as metal from './metal'
 import * as mouse from './mouse'
 import * as sewing from './sewing'
@@ -15,12 +14,11 @@ import * as wood from './wood'
 
 const isThing = (x: unknown): x is Thing => typeof x === 'object' && x !== null && 'far' in x && 'id' in x
 /** All of them by name. */
-export const smalls: Readonly<Record<string, Thing>> = Object.fromEntries([can, desk, ears, fasteners, matches, metal, mouse, sewing, stationery, wood].flatMap((m) => Object.values(m).flat()).filter(isThing).map((t) => [t.id.split('.').pop()!, t]))
+export const smalls: Readonly<Record<string, Thing>> = Object.fromEntries([can, desk, ears, fasteners, metal, mouse, sewing, stationery, wood].flatMap((m) => Object.values(m).flat()).filter(isThing).map((t) => [t.id.split('.').pop()!, t]))
 export * from './can'
 export * from './desk'
 export * from './ears'
 export * from './fasteners'
-export * from './matches'
 export * from './metal'
 export * from './mouse'
 export * from './sewing'
