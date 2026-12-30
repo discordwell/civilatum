@@ -1,4 +1,4 @@
-import type { Actor, Lens, Place, Site, Sounds, State, V3, World } from '../../types'
+import type { Actor, Eye, Place, Site, Sounds, State, V3, World } from '../../types'
 import { drawLine } from './draw'
 import { begun, lineOf, playing, stepLine } from './rules'
 import type { LineDef, LineMe } from './types'
@@ -32,15 +32,20 @@ export function line(site: Site, def: LineDef): void {
     draw(me, sink, s, shot) {
       if (map) drawLine(def, me, sink, s, map, shot)
     },
+    ...(def.shines && { shines: (me: LineMe) => (me.done ? def.shines!() : []) }),
     where: () => def.at,
   }
   site.actor(actor)
-  const eyes: Lens['eye'] = (s, shape, own) => {
-    const me = lineOf(s, def.id)
-    if (!me?.got || me.off || me.on < 0 || s.fall) return null
-    return def.pieces[me.won ? def.pieces.length - 1 : Math.min(me.on, me.got - 1)]?.eye?.(s, own, shape) ?? null
-  }
-  site.lens({ id: `line.${def.id}`, at: def.at, half: [def.reach, 60, def.reach], blend: 1.1, clear: true, eye: eyes })
+  // One for each piece: so the eye goes over softly from one to the next. One that does not ask for the shape of the window is made to fit it (ride/lent.ts).
+  def.pieces.forEach((q, i) => {
+    if (!q.eye) return
+    const lends = (s: State, own?: Eye, shape?: number): Eye | null => {
+      const me = lineOf(s, def.id)
+      if (!me?.got || me.off || me.on < 0 || s.fall || i !== (me.won ? def.pieces.length - 1 : Math.min(me.on, me.got - 1))) return null
+      return q.eye!(s, own!, shape!)
+    }
+    site.lens({ id: `line.${def.id}.${i}`, at: def.at, half: [def.reach, 60, def.reach], blend: 1.1, clear: true, eye: q.eye.length > 1 ? (s, shape, own) => lends(s, own, shape) : (s) => lends(s) })
+  })
 }
 
 /** What is to be heard while a line plays: only it. For `Place.hear`. */

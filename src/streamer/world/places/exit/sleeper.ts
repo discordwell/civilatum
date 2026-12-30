@@ -1,4 +1,4 @@
-import { add, atIn, dice, hex, mix3, mul, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, dice, hex, mix3, mul, smooth, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, gold, green, line, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
@@ -6,9 +6,11 @@ import { hobbs } from '../../things'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
 import { glance } from './film'
 import { by, HIGH, SPIT } from './ground'
+import { triumphs } from './line'
 import { thing } from './luggage'
 import { church } from './roadside'
-import { bolt, breathAt, CLOUD, gullet, HEARTH, roomAt, storm, stormSolid, tongue, type StormPose } from './storm'
+import { CLOUD } from '../../cast/figures/storm'
+import { bolt, breathAt, gullet, HEARTH, roomAt, storm, stormSolid, tongue, type StormPose } from './storm'
 
 // The storm that never left. It ate, and now it is full and sleeps with its mouth open across the last bit of the road: it draws
 // one in and blows one out. Inside it is warm.
@@ -27,6 +29,8 @@ const EYE = [15.5, 13.6, -5.2] as const, BIG = 2.9
 /** One is in it from here on, metres before its middle, until one is out here again. */
 const IN = 14.5, OUT = 20
 const DT = 1 / 60
+/** Its face comes round by so much, and so many metres out: its side is wider than its front. */
+const ROUND = { by: 1.42, out: 5.6 }
 
 export interface SleeperMe {
   /** The tick at which somebody squeaked, bumped into it, went in; at which it begins to sneeze, and did. 0: never. */
@@ -41,11 +45,13 @@ export interface SleeperMe {
   bubble: number
   /** The cloud it pulls over its face when Grandma comes. */
   hides: number
+  /** How far its face has come round to its right, where he stands on the roof of the house: a cloud wears it wherever it likes. */
+  turns: number
 }
 
 const sleeper: Actor<SleeperMe> = {
   id: 'storm', at: STORM.at, wakes: 190, seen: 430,
-  begin: () => ({ heard: 0, bumped: 0, where: STORM.at, into: 0, tickle: 0, sneezed: -1e6, eye: 0, bubble: 0, hides: 0 }),
+  begin: () => ({ heard: 0, bumped: 0, where: STORM.at, into: 0, tickle: 0, sneezed: -1e6, eye: 0, bubble: 0, hides: 0, turns: 0 }),
   step(me, s, w) {
     const { t, flow } = breathAt(s.tick * DT)
     if (Math.round(t * 60) === 1) say(s, 'snore', 1, atIn(f0, [18, 6, 0]), 1)
@@ -57,6 +63,7 @@ const sleeper: Actor<SleeperMe> = {
     const r = s.ride
     const p = local(s.fall ? s.fall.him.at : r.at)
     me.hides += ((s.rider === 'grandma' && Math.hypot(p[0], p[2]) < 60 ? 1 : 0) - me.hides) * 0.05
+    me.turns += clamp((triumphs(s) ? 1 : 0) - me.turns, -0.016, 0.03)
     draws(me, s, p, flow)
     if (me.into) within(me, s, w, p)
   },
@@ -102,7 +109,10 @@ const sleeper: Actor<SleeperMe> = {
     }
     const eye = local(shot.at)
     const inside = eye[0] < 15.5 && eye[0] > -11 && Math.abs(eye[2]) < 9.5 && eye[1] < 8.6
-    storm(s, f0, pose, st.tick, inside)
+    // Round its side, and out far enough that its cheeks are not in it.
+    const u = smooth(me.turns), round = at(f0, [0, 0, 0], -ROUND.by * u)
+    if (u) Object.assign(pose, { open: [Math.max(me.eye, 1.22 * u), 1.22 * u], look: [0.12, 0.05], brow: Math.max(pose.brow, u * 0.9), mouth: pose.mouth + (0.42 - pose.mouth) * u, bubble: me.bubble * (1 - u) })
+    storm(s, f0, pose, st.tick, inside, at(round, [ROUND.out * u, 1.5 * u, 0]))
     if (me.hides > 0.03) for (const [x, y, z, k] of [[15.5, 13, 5, 5], [15.8, 13.4, -5, 5.2], [17, 12.6, 0, 4.4]] as const)
       puff(s, at(f0, [x, y + (1 - me.hides) * 9, z]), [k * 0.5 * me.hides, k * 0.75 * me.hides, k * me.hides], CLOUD.rim, 12)
     if (st.tick - me.bumped < 34 && me.bumped) {

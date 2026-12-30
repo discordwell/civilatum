@@ -1,4 +1,4 @@
-import type { Eye, Frame, Sink, State, V3, World } from '../../types'
+import type { Beam, Eye, Frame, Sink, State, V3, World } from '../../types'
 
 // A line: along things that stand there already, and the wheel must not touch the ground. What a place hands in.
 
@@ -16,6 +16,8 @@ export interface Piece {
   rind?: (s: State, w: World) => readonly V3[] | null
   /** So wide, in metres; a wire has a thin one. */
   wide?: number
+  /** So many metres of it are still rolled up at its end. */
+  roll?: (s: State) => number
   /** Hands off he turns to this point, so that W alone goes on. */
   on?: (s: State, w: World) => V3 | null
   /** Whoever comes off it can begin again on it, and not only on the one before the last: there is a way up to it, and none near to those before. */
@@ -33,12 +35,17 @@ export interface LineDef {
   /** Its middle, and how far from there he can be and it still waits for him. */
   at: V3
   reach: number
-  /** Where whoever looks at him then stands: he turns there before he bows. */
+  /** Where those are who live here: on the last piece he turns to them and bows. And where whoever looks at him then stands: he turns there afterwards, and cheers. */
+  crowd: V3
   faces: V3
-  /** Everything here turns to him: each tick from the last chord on, `t` ticks after it. */
+  /** Where on the last piece he stands then, if that matters. */
+  mark?: V3
+  /** Everybody here turns to him: each tick from the last chord on, `t` ticks after it. */
   won?: (s: State, w: World, t: number) => void
   /** What is different here once somebody has done it: `t` seconds since then. */
   after?: (sink: Sink, s: State, t: number) => void
+  /** And the light that throws. */
+  shines?: () => readonly Beam[]
   /** What is to be seen while it plays, besides the strips. */
   draw?: (sink: Sink, s: State, me: LineMe) => void
   /** Whatever pushes him on it and is not of the still world: a gust across a wire. */
@@ -65,6 +72,8 @@ export interface LineMe {
   idle: number
   /** He has left it, or the ground has him, for so many ticks. */
   away: number
+  /** Ticks he has sat on something beside it, close over the ground. */
+  sat: number
   /** For so many ticks he has been on the first piece. */
   first: number
   /** This run, five times a second (track.ts), and the best one, packed. */

@@ -13,7 +13,8 @@ const DT = 1 / 60
 /** It stands with its feet in the river, between the town and the bridge of the ring road. In its own frame x is the way he comes. */
 export const TOWER = { at: [-181.9, 0, 57.4] as V3, yaw: 0.04, deck: 0.62, top: 11.2, tank: 3.1 }
 export const towerFrame: Frame = turned(TOWER.at, TOWER.yaw)
-const LIFT_X = -4.1
+/** So far from its middle that he and his cheese go up beside the tank, and not through it. */
+const LIFT_X = -4.5
 /** The number of its lid among the pieces of the line. */
 const LAST = 8
 /** Up its near side goes a bucket for one. */
@@ -107,7 +108,8 @@ export const works: Actor<{ turn: number; v: number; high: number }> = {
   },
   draw(me, s, st) {
     const l = lineOf(st, 'trail')
-    vane(s, me.turn, l?.done ? smooth((st.tick - l.done) / 90) : 0, st.tick / 60)
+    // It unrolls as he turns round.
+    vane(s, me.turn, l?.done ? smooth((st.tick - l.done - 135) / 90) : 0, st.tick / 60)
     const b = at(towerFrame, [LIFT_X, TOWER.deck + Math.min(me.high, TOWER.top - TOWER.deck - 0.35), 0])
     box(s, at(b, [0, -0.05, 0]), [0.85, 0.06, 0.8], hex(0xb5432f), STUFF.wood)
     for (const x of sides) for (const z of sides) rod(s, b, [0.75 * x, 0, 0.7 * z], [0.1 * x, 4.4, 0.1 * z + 0.5], 0.03, canvas, 4)

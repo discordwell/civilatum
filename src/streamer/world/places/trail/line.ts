@@ -1,4 +1,4 @@
-import { add, along, atIn, box, hex, mix3, turned, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, hex, lerp, mix3, smooth, turned, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { line as rod, oak, sides, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type LineMe, type Piece, type Room } from '../../isle/lines'
 import { groove, hollow, plank as worn } from '../../isle/lines/soft'
@@ -28,7 +28,7 @@ export const line$ = (s: State): LineMe | undefined => lineOf(s, 'trail')
 /** The bales beside the track, at the end of the row of oxen; and the track where the last wagon stands beside them. */
 export const HAY = { x: -213, z: 112, top: 2.35, half: [1.75, 1.15, 2.6] as V3 }
 export const HALT_AT: V3 = [-217.4, 6.2, HAY.z]
-const RIDE = 8
+const RIDE = 11
 /** What the train does for whoever is on the line: which wagon it offers him under the platform, and how fast it goes with him to the bales. Null when it is none of
  * its business. `gap`: metres until the last wagon stands beside them. */
 export function drives(s: State, on: number, v: number, gap: number, long: number): number | null {
@@ -36,7 +36,7 @@ export function drives(s: State, on: number, v: number, gap: number, long: numbe
   if (!playing(l)) return null
   // While he is in the air between two roofs it does not brake.
   if (on < 0) return l!.on > 0 && l!.on <= AT.last ? v : null
-  return gap < 0.35 || gap > long - 1.5 ? 0 : Math.min(RIDE, 0.3 + Math.sqrt(3.2 * gap))
+  return gap < 0.35 || gap > long - 1.5 ? 0 : Math.min(RIDE, 0.3 + Math.sqrt(5 * gap))
 }
 export const onLine = (s: State): boolean => playing(line$(s))
 export const justCame = (s: State): boolean => s.tick - (line$(s)?.came ?? -999) < 34
@@ -44,6 +44,8 @@ export const justCame = (s: State): boolean => s.tick - (line$(s)?.came ?? -999)
 export const line0 = (s: State): boolean => line$(s)?.on === 0
 /** Which of the three he wants to jump to. */
 export const nextRoof = (s: State): number => Math.min(2, line$(s)?.on ?? 0)
+/** On the last of them he hops over what comes: and comes down in the middle of it again. */
+export const hopsOn = (s: State): boolean => playing(line$(s)) && line$(s)!.on === AT.last
 export const springs = (s: State): boolean => {
   const l = line$(s)
   return playing(l) && l!.on > 0 && l!.on < AT.last
@@ -136,7 +138,11 @@ const OUT = 7
 // ---- where one looks from
 
 const from = (off: V3, aim: V3, wide = 0.9) => (s: State): Eye => ({ at: add(s.ride.at, off), aim: add(s.ride.at, aim), up: [0, 1, 0], wide, on: add(s.ride.at, [0, 1.8, 0]) })
+/** On the tower one looks past him first, at everybody he came by, and he bows to them: Greg is where he faces, and behind him are the eight, the train and its hill. Then he turns to whoever looks. */
+const BACK = atIn(towerFrame, [1.5, TOWER.top + 4.4, -10]), OVER = atIn(towerFrame, [-6.5, TOWER.top + 1.1, 1.5]), CROWD: V3 = [-210, 8, 65]
 const FRONT = atIn(towerFrame, [-9.4, TOWER.top + 4.2, -7.4])
+/** Ticks after the last chord until the eye has gone round to his back; and when it begins to come round again, and how long that takes. */
+const TURNS = { there: 50, back: 128, long: 60 }
 const EYES = {
   /** All of it: the train that comes, the oxen, the town, and the tower at the end. */
   start: from([-12.5, 4.6, 9.5], [6.5, -0.4, -4.6], 0.92),
@@ -146,8 +152,14 @@ const EYES = {
   hay: from([-4.2, 5.8, 6.6], [5, -0.3, -1.6], 0.95),
   logs: from([-8.4, 4.1, -4.8], [5, 0.7, 1.2]),
   lift: from([-10.5, 5.5, -8.5], [1.5, 1.8, 1], 0.95),
-  /** He, the wheel over him, the town, and the mountain behind all of it. */
-  top: (s: State): Eye => ({ at: FRONT, aim: atIn(towerFrame, [0.7, TOWER.top + 2, 0.4]), up: [0, 1, 0], wide: 0.9, on: add(s.ride.at, [0, 1.8, 0]) }),
+  /** Past him the hill he set out from, the train, the eight at the trough, Greg and the six on him. And then he, the wheel over him, the town, and the mountain behind all of it. */
+  top(s: State): Eye {
+    const t = s.tick - (line$(s)?.won || s.tick), u = 1 - smooth(t / TURNS.there) + smooth((t - TURNS.back) / TURNS.long), o = rim.o
+    const far = (p: V3): number => Math.hypot(p[0] - o[0], p[2] - o[2]), way = (p: V3): number => Math.atan2(p[2] - o[2], p[0] - o[0])
+    // Round the tower and not through it.
+    const [r, a, y] = [lerp(far(BACK), far(FRONT), u), lerp(way(BACK), way(FRONT), u), lerp(BACK[1], FRONT[1], u)]
+    return { at: [o[0] + Math.cos(a) * r, y, o[2] + Math.sin(a) * r], aim: mix3(OVER, atIn(towerFrame, [0.7, TOWER.top + 2, 0.4]), u), up: [0, 1, 0], wide: 0.9, on: add(s.ride.at, [0, 1.8, 0]) }
+  },
 }
 
 // ---- all of it
@@ -185,7 +197,7 @@ export function theLine(site: Site): void {
   site.rail(LIFT)
   const top = Y0 + OX.back
   line(site, {
-    id: 'trail', voice: 'trail', at: [-212, 6, 98], reach: 70, faces: FRONT,
+    id: 'trail', voice: 'trail', at: [-212, 6, 98], reach: 70, crowd: CROWD, faces: FRONT, mark: atIn(rim, [-0.2, 0, 1.3]),
     pieces: [
       { rooms: [room(at(plank, [(long + OUT) / 2, 0.5, 0]), [(long - OUT) / 2 + 0.4, 1, 1.9])], wide: 0.42, rind: () => onTop(plank, [[OUT + 0.3, 0.5], [OUT + 5, 0.35], [long - 5, 0.55], [long - 0.9, 0.4]], 0.02), on: () => atIn(plank, [long + 4, 0, 0]), eye: EYES.start },
       ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, wide: 0.3, rind: (s) => roof(s, k), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),
@@ -251,10 +263,8 @@ export { BLANKET, quiet, riverOf }
 
 /** Everybody turns to him, and he bows. */
 function won(s: State, _w: World, t: number): void {
-  if (t === 26) s.act = { kind: 'bow', tick: s.tick }
-  if (t === 110 && s.act?.kind === 'bow') s.act = null
   const herd = s.cast['trail.herd'] as { alert: number; y: number } | undefined, greg = s.cast['trail.tower'] as { alert: number; moo: number } | undefined, driver = s.cast['trail.train'] as { wakes: number } | undefined
-  if (t !== 8) return
+  if (t !== 8 && t !== 70) return
   if (herd) herd.alert = s.tick
   if (greg) Object.assign(greg, { alert: s.tick, moo: s.tick })
   if (driver) driver.wakes = s.tick

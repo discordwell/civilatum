@@ -1,6 +1,7 @@
 import { Sink as Buffer, stamp, WORLD } from '../../deadwatch/ending/mesh'
 import { localPoint, mounted } from './pose'
-import { at, pink, puff, sides, white, type Frame, type Sink, type V3 } from './paint'
+import { at, type Frame, type Sink, type V3 } from './paint'
+import { bow } from './figures/gear'
 import { duckling, waddle, type Walk } from './duckling'
 
 const bird = new Buffer()
@@ -8,10 +9,8 @@ export function mother(s: Sink, f: Frame, p: Walk = {}) {
   const flat = p.flat ?? 0
   const scale: V3 = [1 + 0.33 * flat, 1 - 0.94 * flat, 1 + 0.42 * flat]
   bird.clear()
-  const { head, crown } = waddle(bird, WORLD, { ...p, target: p.target && localPoint(f, p.target, scale) }, false)
-  const bow = at(head, [-0.299, 0.589, 0], 0, 0.268)
-  for (const k of sides) puff(bird, at(bow, [0, 0, k * 0.228]), [0.121, 0.173, 0.23], pink, p.far ? 4 : 8)
-  if (!p.far) puff(bird, bow, [0.117, 0.127, 0.137], white)
+  const { head, crown } = waddle(bird, WORLD, { ...p, live: p.live && { ...p.live, him: p.live.him && localPoint(f, p.live.him, scale) }, target: p.target && localPoint(f, p.target, scale) }, false)
+  bow(bird, at(head, [-0.299, 0.6, 0], 0, 0.268))
   stamp(s, bird, f, scale)
   return { crown: mounted(f, crown, scale) }
 }

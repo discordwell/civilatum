@@ -11,7 +11,7 @@ ${names}
 #define PORT in
 ${vary}
 uniform sampler2D yarn;
-uniform float paper; // 1: only his shape, as he was on his best run
+uniform float pale; // above 0: only a picture of him, as he was on his best run, and so much of it is there
 uniform float ghost, his; // how much of him one sees through what hides him; 0: he himself
 uniform highp mat4 pose[40];
 vec3 safe(vec3 n){return n/max(.000001,length(n));}
@@ -211,8 +211,13 @@ void main(){
   }
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,lit,h);
   if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese||K==Crumb){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
-  lit+=dis(min(lamplight(lin(c),P,n)*film.x,1.));
-  if(paper>.5) lit=painted(vec3(.93,.9,1.),n,sun)*ao;
+  // The lamp on his helmet; and where somebody else's light falls it falls on him too, but for his eyes and his nose: they are glass, and stay dark.
+  vec3 lamp=lamplight(lin(c),P,n);
+  if(K!=Glass&&K!=Nose) lamp=beamed(lamp,lin(c),P,n);
+  lit+=dis(min(lamp*film.x,1.));
+  // Like a soap bubble: his edge is there, and through the middle of him one sees where he was.
+  float film_=pow(1.-e,1.4);
+  if(pale>0.) lit=mix(painted(vec3(.93,.9,1.),n,1.)*ao,vec3(1.,.98,.93),.25+.65*film_);
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);
 #elif AS_CARD
@@ -233,7 +238,7 @@ void main(){
 #if AS_OLD
   here=his;
 #else
-  if(his<.5) { lit=hazy(lit,length(P-eye),-V,P.y); here=1.; }
+  if(his<.5) { lit=hazy(lit,length(P-eye),-V,P.y); here=pale>0.?pale*(.3+.7*film_):1.; }
 #endif
   // The picture knows him by its fourth number. A fibre covers it as far as it is there.
   color=fluff>0.?vec4(packed(lit)*alpha,alpha):vec4(packed(lit),here);

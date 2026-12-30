@@ -1,6 +1,6 @@
 import { add, atIn, cross, FLOATS, hex, len, mix3, mul, Sink, smooth, stamp, sub, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { hero } from '../../hero'
-import { MARK, PAPER } from '../../hero/bones'
+import { MARK } from '../../hero/bones'
 import type { Shot, State, Wheel, World } from '../../types'
 import { onBeat } from './beat'
 import { open, playing } from './rules'
@@ -14,8 +14,8 @@ const GLOSS = 1
 /** Ticks in which one unrolls, and rolls itself up again when the tune dies. */
 const T = { out: 44, in: 16, back: 60 }
 
-/** A strip of cheese rind along these points, red above, yellow below: `u` of it lies there, the rest is rolled up at its end like a snail. */
-export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c: RGB = RED, ups: V3 = [0, 1, 0]): void {
+/** A strip of cheese rind along these points, red above, yellow below: `u` of it lies there, the rest is rolled up at its end like a snail, and `more` metres with it. */
+export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c: RGB = RED, more = 0, ups: V3 = [0, 1, 0]): void {
   const far = [0]
   for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + len(sub(points[i]!, points[i - 1]!)))
   const long = far.at(-1)!
@@ -47,11 +47,11 @@ export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c:
     was = now
   }
   // The rest of it, rolled up: red outside, and one sees the yellow in its turns.
-  const rest = long - out
+  const rest = long - out + more
   const r = Math.sqrt((rest * thick * 1.7) / Math.PI + 0.012) + 0.05
   const { a, b, up, go, side } = was
   const mid = (p: V3): V3 => add(add(p, up, r + thick * 0.5), go, r * 0.4)
-  const round = 12
+  const round = r > 0.4 ? 20 : 12
   const on = (p: V3, i: number, k: number): V3 => add(add(mid(p), up, Math.cos((i / round) * 6.2832) * r * k), go, Math.sin((i / round) * 6.2832) * r * k)
   for (let i = 0; i < round; i++) {
     const m = ((i + 0.5) / round) * 6.2832
@@ -92,7 +92,7 @@ export function drawLine(def: LineDef, me: LineMe, s: Sink, st: State, w: World,
     const near = Math.min(...p.map((a) => Math.hypot(a[0] - shot.at[0], a[2] - shot.at[2])))
     if (near > 170) return
     const mine = i === me.got || i === me.on ? 1 : 0.4
-    rind(s, p, q.wide ?? 0.34, u, mix3(RED, BRIGHT, Math.max(beat * 0.75 * mine, glad)))
+    rind(s, p, q.wide ?? 0.34, u, mix3(RED, BRIGHT, Math.max(beat * 0.75 * mine, glad)), q.roll?.(st))
   })
   if (lives) def.draw?.(s, st, me)
   if (me.since && !me.won && me.best) ghost(me, s, st, w, shot)
@@ -108,37 +108,34 @@ const runOf = (best: string): number[] | null => {
   }
   return r
 }
-const PALE: RGB = [0.93, 0.9, 1]
-/** He as he was then: all of him, but only his shape, as if he had been cut out of the paper the island is made of. */
+/** How much of him is there at most; and where he fades: when he is so near to himself (metres), and when he is nearer to the eye than so much of the way to
+ * himself. He is there for whoever is behind him or before him, and for nobody else. */
+const PALE = { most: 0.72, him: [1.2, 3.6], eye: [0.62, 1.05] } as const
+const ramp = ([from, to]: readonly [number, number], v: number): number => smooth((v - from) / (to - from))
+/** He as he was then: a pale picture of him, and one sees through it. */
 function ghost(me: LineMe, sink: Sink, st: State, w: World, shot: Shot): void {
   const run = runOf(me.best)
   const was = run && seenAt(run, st.tick - me.since)
-  if (!was) return
-  const far = Math.hypot(was.at[0] - shot.at[0], was.at[1] - shot.at[1], was.at[2] - shot.at[2])
-  const him = Math.hypot(was.at[0] - st.ride.at[0], was.at[1] - st.ride.at[1], was.at[2] - st.ride.at[2])
-  if (far > 110 || him < 0.7 || st.ride.kind !== 'wheel') return
+  if (!was || st.ride.kind !== 'wheel') return
+  const far = len(sub(was.at, shot.at)), own = len(sub(st.ride.at, shot.at))
+  const much = PALE.most * ramp(PALE.him, len(sub(was.at, st.ride.at))) * ramp(PALE.eye, far / Math.max(own, 1)) * (1 - smooth((far - 80) / 30))
+  if (much < 0.02) return
   const ride: Wheel = { ...st.ride, at: was.at, yaw: was.yaw, v: 5, side: 0, vy: 0, turn: was.gone, lean: was.lies ? 1.25 : was.lean, leanV: 0, up: [0, 1, 0], air: 0, crouch: 0, danger: 0, shift: 0, wet: 0, lip: 0, trouble: 0, wait: null, ring: undefined }
   // On a sheet of his own: what hangs loose on him swings by where he was a tick ago, and these are two.
   sheet.clear()
   hero(sheet, { ...st, ride, fall: null, rail: null, act: null, acting: undefined, hats: [], sway: [], swayV: [], rider: null, load: null, gifts: undefined, foot: null, held: null, input: { drive: 1, lean: 0, jump: false, squeak: false } }, w, shot)
-  // The nearer he himself is to it the smaller it gets: it never stands before him.
-  const small = Math.min(1, (him - 0.7) / 1.6)
-  const d = sheet.data
-  let bones = false
-  for (let i = 0; i < sheet.n; i += FLOATS) {
-    if (small < 1) for (let k = 0; k < 3; k++) d[i + k] = was.at[k]! + (d[i + k]! - was.at[k]!) * small
-    // Where he hangs on bones their colours are no colours: he is told to be of paper instead.
-    if (i % (3 * FLOATS) === 0) bones = d[i + 9]! <= MARK || (bones && flat(d, i))
-    if (bones) {
-      if (d[i + 9]! <= MARK) d[i + FLOATS + 9] = PAPER
-      continue
-    }
-    const l = 0.86 + 0.14 * (d[i + 6]! * 0.3 + d[i + 7]! * 0.6 + d[i + 8]! * 0.1)
-    d[i + 6] = PALE[0] * l
-    d[i + 7] = PALE[1] * l
-    d[i + 8] = PALE[2] * l
-    d[i + 9] = 0
+  // Only what hangs on bones can be pale (draw/skin.ts): his whiskers stay away.
+  const d = sheet.data, one = 3 * FLOATS
+  let [bones, n] = [false, 0]
+  for (let i = 0; i < sheet.n; i += one) {
+    const first = d[i + 9]! <= MARK
+    bones = first || (bones && flat(d, i))
+    if (!bones) continue
+    d.copyWithin(n, i, i + one)
+    if (first) d[n + FLOATS + 9] = much
+    n += one
   }
+  sheet.n = n
   stamp(sink, sheet, WORLD)
 }
 const sheet = new Sink()

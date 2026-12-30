@@ -1,3 +1,4 @@
+import { lives } from '../../cast/craft/alive'
 import { turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { honey, ink, lathe, line, oak, sides } from '../../../roll/props/kit'
 import { say } from '../../ride'
@@ -7,7 +8,8 @@ import type { Actor, Body, Lens, Site, State, World } from '../../types'
 import { at, part, put } from './bake'
 import { HILL, TRACK } from './ground'
 import { groove, hollow } from '../../isle/lines/soft'
-import { drives as goesOn, HALT_AT, justCame, line0, nextRoof, offers, onLine, springs } from './line'
+import { drives as goesOn, HALT_AT, hopsOn, justCame, line0, nextRoof, offers, onLine, springs } from './line'
+import { ropes } from './ropes'
 import { ox } from './oxen'
 import { peg } from './pegs'
 import { gangway, gangwaySolid, roofOf, wagon, WAGON } from './river'
@@ -136,7 +138,7 @@ const actor: Actor<TrainMe> = {
       [soon, me.halts, me.passes] = [0.02, 0, 0]
       // With somebody on the line on its roof it goes to where the oxen drink, and waits there (line.ts).
       const to = goesOn(s, me.on, me.v, (((baleOf(track) + 2 * LINK - me.d) % track.long) + track.long) % track.long, track.long)
-      if (to !== null) [want, soon] = [me.v + clamp(to - me.v, -0.09, 0.026), 1]
+      if (to !== null) [want, soon] = [me.v + clamp(to - me.v, -0.09, 0.045), 1]
     }
     me.v = dampen(me.v, blocked && me.waits < 200 ? 0 : want, blocked ? 0.05 : soon)
     me.d = (me.d + me.v / 60 + track.long) % track.long
@@ -165,6 +167,7 @@ const actor: Actor<TrainMe> = {
       }
       reaches(s, me)
     }
+    if (me.on < 0 && r.air && !s.fall && me.along && me.v > 0.8 && hopsOn(s)) returns(s, me.f[3]!)
     for (let k = 0; k < 3; k++) {
       // Slowly, or it would fall away under him.
       me.sagV[k] = me.sagV[k]! + (((me.on === k ? 0.26 : 0) - me.sag[k]!) * 42 - me.sagV[k]! * 7) / 60
@@ -210,7 +213,7 @@ const actor: Actor<TrainMe> = {
       if (!i) {
         const still = me.v < 1
         return ox(sink, f, { coat: 4, step: me.d * 2.6, stride: clamp(me.v / SPEED), look: still ? Math.sin(t * 1.2) * 0.2 : Math.sin(t * 0.5) * 0.25, nod: still ? 0.25 : -0.05, lids: 0.45,
-          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3 }, e > 36)
+          chew: 0.5 - 0.5 * Math.cos(t * 4), tail: Math.sin(t * 2.2) * 0.5, ears: Math.sin(t * 0.8) * 0.3, straw: true, live: lives(s, me, 24) })
       }
       const plain = e > 95
       wagon(sink, f, me.sag[i - 1]! * 0.8, plain, me.d / 1.2)
@@ -239,6 +242,13 @@ function reaches(s: State, me: TrainMe): void {
   const need = ahead / Math.max(0.12, left)
   if (need > fast && need < HELPS.most) push(s, f.x, -(need - fast))
   push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.8, 0.8))
+}
+/** In the air over a wagon that drives round a bend: it stays under him. */
+function returns(s: State, f: Frame): void {
+  const r = s.ride, high = r.at[1] - f.o[1] - roofOf(0), left = Math.max(0.15, (r.vy + Math.sqrt(Math.max(0, r.vy * r.vy + 2 * G * Math.max(0, high)))) / G)
+  const along = (r.at[0] - f.o[0]) * f.x[0] + (r.at[2] - f.o[2]) * f.x[2]
+  push(s, f.x, clamp(-along / left - speedOf(s, f.x), -0.6, 0.6))
+  push(s, f.z, clamp(-asideFrom(s, f) / left - speedOf(s, f.z), -0.6, 0.6))
 }
 /** The canvas hangs down under him: hands off he lies in the middle of it, and whoever wants to gets out. */
 function hammock(s: State, f: Frame): void {
@@ -305,6 +315,7 @@ const beside: Lens = {
 
 export function train(site: Site): void {
   site.actor(actor)
+  ropes(site)
   site.lens(beside)
   // From the top of the hill out over the track, and 0.9 m above the roofs: so far that whoever only steps off it comes down on the middle of
   // one, and that whoever comes by on one still gets past.

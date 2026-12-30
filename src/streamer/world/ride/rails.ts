@@ -2,7 +2,7 @@ import type { Input, Rail, State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { beginFall } from './fall'
 import { say } from './moments'
-import { DRIVE, DT, G, clamp } from './tuning'
+import { DRIVE, DT, G, clamp, wrap } from './tuning'
 import { add, cross, dot, mul, unit } from './turns'
 
 // A line one is led along: he gets on at its beginning, and it lets him go at its end, with the speed he has.
@@ -172,7 +172,7 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     // Backwards off a line he has just begun is off it too.
     const out = (on.along <= 0) === on.back
     on.along = clamp(on.along, 0, l.long)
-    place(ride, onLine(l, on.along), on)
+    place(r, ride, onLine(l, on.along), on)
     return off(s, r, out ? go : mul(go, 1))
   }
   on.off = mul(on.off, Math.exp(-DT * 7))
@@ -181,7 +181,7 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     const to = clamp(key.lean - on.v * on.v * bend * 0.05, -1, 1) * r.wide
     on.aside = (on.aside ?? 0) + (to - (on.aside ?? 0)) * (1 - Math.exp(-DT * 2.4))
   }
-  place(ride, onLine(l, on.along), on)
+  place(r, ride, onLine(l, on.along), on)
   if (wheel) {
     wheel.turn += on.v * DT
     wheel.v = on.v
@@ -238,9 +238,17 @@ function steer(s: State, r: Wheel, rail: Rail, v: number, key: Required<Input>, 
   return far > 1.9
 }
 
-/** Sets a ride on the line: over the top of a loop its nose stays where it was, and it hangs from its wheels. */
-function place(ride: State['ride'], p: { at: V3; go: V3; up: V3 }, on: NonNullable<State['rail']>): void {
+/** Sets a ride on the line: over the top of a loop its nose stays where it was, and it hangs from its wheels. In a lift he stands, however steep that goes, and turns to where it lets him out. */
+function place(r: Rail, ride: State['ride'], p: { at: V3; go: V3; up: V3 }, on: NonNullable<State['rail']>): void {
   const go = on.back ? mul(p.go, -1) : p.go
+  if (r.kind === 'lift') {
+    const [a, b] = on.back ? [r.points.at(-1)!, r.points[0]!] : [r.points[0]!, r.points.at(-1)!]
+    ride.yaw = wrap(ride.yaw + clamp(wrap(Math.atan2(a[2] - b[2], b[0] - a[0]) - ride.yaw), -0.5, 0.5) * 0.12)
+    ride.at = add(p.at, on.off)
+    if (ride.kind === 'wheel') ride.up = [0, 1, 0]
+    ride.air = 0
+    return
+  }
   const right = cross(go, p.up)
   ride.yaw = Math.atan2(right[0], right[2])
   ride.at = add(add(p.at, on.off), right, on.aside ?? 0)
