@@ -1,5 +1,6 @@
 import type { CSSProperties, FC } from 'react'
 import { clamp, ease, mix } from '../../../roll/math'
+import { Cap } from '../../hands'
 import type { Shot, State, World } from '../../types'
 import { has } from './bugs'
 import { EVENING, longOf, NAMED, SHOW, type Evening } from './state'
@@ -82,7 +83,7 @@ export const Over: FC<{ r: Evening; s: State; w: World; shot: Shot; press(key: s
   const minus = has(s, 'scoreNegative') ? -1 : 1, kick = has(s, 'everythingKickflip')
   if (r.phase === 'title') {
     return <div className="flip-press" onPointerDown={() => press('Enter')}>
-      {r.age > 40 && <kbd>W</kbd>}
+      {r.age > 40 && <Cap k="W" />}
     </div>
   }
   const g = r.go && go.counts(r.go) ? r.go : null
