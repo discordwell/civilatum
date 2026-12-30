@@ -4,8 +4,8 @@ import { DT, clamp } from './tuning'
 // He himself, on top of the cheese. Whoever presses a key has to see it in the next picture, and the cheese is far too heavy for
 // that: so his body goes first, the cheese goes after it, and the eye comes last. It decides nothing: the ride never reads it.
 
-export const newPoise = (): NonNullable<Wheel['body']> => ({ over: 0, overV: 0, fore: 0, foreV: 0, squash: 0, squashV: 0, dent: 0, dentV: 0, glee: 0 })
-export const poise = (r: Wheel): NonNullable<Wheel['body']> => (r.body ??= newPoise())
+export const newPoise = (): NonNullable<Wheel['body']> => ({ over: 0, overV: 0, fore: 0, foreV: 0, squash: 0, squashV: 0, dent: 0, dentV: 0, glee: 0, look: 0, looks: 0, next: 5 })
+export const poise = (r: Wheel): NonNullable<Wheel['body']> => (r.body?.looks === undefined ? (r.body = { ...newPoise(), ...r.body }) : r.body)
 
 /** How stiff each of them is, a second, and how much of its swing it keeps: below 1 it goes past where it is going, and comes back. */
 const OVER = [25, 0.42] as const
@@ -16,6 +16,8 @@ const DENT = [34, 0.3] as const
 const DUCKS = 0.3
 /** Seconds his joy lasts. */
 const GLAD = 1.6
+/** He looks at you: so soon after something went well, for so long; and just so, over his shoulder, for so long, every so many seconds and at most as many again. */
+const LOOK = { after: 0.12, lasts: 1.05, glance: 0.75, every: 6, more: 4, soon: 9 }
 
 function spring(x: number, v: number, to: number, [k, damp]: readonly [number, number]): [number, number] {
   const next = v + ((to - x) * k * k - 2 * damp * k * v) * DT
@@ -36,6 +38,19 @@ export function stepBody(r: Wheel, key: Required<Input>, edge: number, was: numb
   b.squash = clamp(b.squash, -0.8, 1)
   ;[b.dent, b.dentV] = spring(b.dent, b.dentV, 0, DENT)
   b.glee = Math.max(0, b.glee - DT / GLAD)
+  looks(r, b, key)
+}
+
+/** Never while he has to look where he is going; and over his shoulder only when there is nothing else to do. */
+function looks(r: Wheel, b: NonNullable<Wheel['body']>, key: Required<Input>): void {
+  if (!r.danger && !r.air && Math.abs(r.v) > 4 && !key.lean && Math.abs(r.lean) < 0.2) b.next -= DT
+  if (b.next <= 0) {
+    b.next = LOOK.every + LOOK.more * Math.abs(Math.sin(r.turn * 3))
+    b.looks = Math.max(b.looks, LOOK.glance)
+  }
+  b.looks = Math.max(0, b.looks - DT)
+  const to = !r.danger && b.looks > 0 && b.looks <= LOOK.lasts ? 1 : 0
+  b.look += (to - b.look) * (1 - Math.exp(-DT * LOOK.soon))
 }
 
 /** He comes down on it, or runs into something: pressed together in this very picture, deepest in the next one or the one after. `hard` 0 to 1. */
@@ -53,6 +68,7 @@ export function stretch(r: Wheel, much: number): void {
 export function delight(r: Wheel, much: number): void {
   const b = poise(r)
   b.glee = Math.max(b.glee, clamp(much))
+  b.looks = LOOK.lasts + LOOK.after
 }
 
 // ---- a blink

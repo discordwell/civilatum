@@ -60,6 +60,11 @@ const T = {
   end: 5.3,
 }
 
+/** He fell only just now: nobody laughs at the same thing twice in twenty seconds, so this time he is quick about it. */
+const AGAIN = { ...T, lies: 0.02, sits: 0.12, coin: 0.5, heave: 0.22, hop: 0.17 }
+const SOON = 20
+const beat = (f: Fall): typeof T => (f.again ? AGAIN : T)
+
 const at3 = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 const turnOf = (yaw: number, lean: number, turn: number): Tumbler['q'] =>
   times(toQuat(leaning(yaw, lean)), about([0, 0, 1], -turn))
@@ -102,9 +107,10 @@ export function beginFall(w: World, s: State, kind: Fall['kind']): void {
     still: LATER, up: LATER, heave: LATER, on: LATER,
     alone: { yaw: r.yaw, lean: mine.lean || side * 0.05, turn: r.turn, v: mine.v, coin: LATER },
     from: { at: r.at, yaw: r.yaw }, wet: false,
+    ...(r.fell !== undefined && s.tick - r.fell < SOON / DT ? { again: true } : null),
   }
   s.fall = fall
-  Object.assign(r, { v: 0, side: 0, vy: 0, crouch: 0, wait: null, trouble: 0, danger: 0, air: 0, lean: 0, leanV: 0, help: 0 })
+  Object.assign(r, { v: 0, side: 0, vy: 0, crouch: 0, wait: null, trouble: 0, danger: 0, air: 0, lean: 0, leanV: 0, help: 0, fell: s.tick, flow: undefined, twirl: undefined, twirls: undefined, deep: undefined })
   say(s, 'fall', kind === 'tip' ? 2 : 3, f.o, clamp(Math.abs(v) / 10), kind)
 }
 
@@ -124,11 +130,11 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   } else run(w, s, near, f)
   if (t > 0.35 && s.tick < f.up && !f.wet) beside(w, near, f)
   if (f.wet && s.tick >= f.up) under(f)
-  else if (s.tick >= f.heave) heaves(w, s, near, r, f, T)
+  else if (s.tick >= f.heave) heaves(w, s, near, r, f, beat(f))
   else rollAlone(w, s, near, r, f)
   r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
   if (s.tick >= f.on) return backOn(w, s, near, r, f)
-  if (t > T.end && f.on === LATER) f.still = f.up = f.heave = s.tick, (f.on = s.tick + Math.round((T.heave + T.hop) / DT))
+  if (t > T.end && f.on === LATER) f.still = f.up = f.heave = s.tick, (f.on = s.tick + Math.round((beat(f).heave + beat(f).hop) / DT))
 }
 
 // ---- he
@@ -137,7 +143,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
   const m = f.him
   if (f.still !== LATER) {
     // He lies as he fell, and then sits up, his face to the cheese.
-    if (!f.wet && s.tick < f.still + T.lies / DT) return
+    if (!f.wet && s.tick < f.still + beat(f).lies / DT) return
     const to = f.thing.at
     f.him = { ...m, q: between(m.q, toQuat(leaning(Math.atan2(m.at[2] - to[2], to[0] - m.at[0]), 0)), 0.2), v: [0, 0, 0], w: [0, 0, 0] }
     return
@@ -183,16 +189,16 @@ function rests(s: State, f: Fall): void {
     // Nothing but a yellow helmet for a while; then it comes up under him, and blows up its ring.
     f.up = s.tick + Math.round(SEA.under / DT)
     f.heave = f.up
-    f.on = f.up + Math.round((T.hop + 0.12) / DT)
+    f.on = f.up + Math.round((beat(f).hop + 0.12) / DT)
     return
   }
-  f.up = s.tick + Math.round((T.lies + T.sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.15)) / DT)
+  f.up = s.tick + Math.round((beat(f).lies + beat(f).sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.15)) / DT)
 }
 
 /** He has his paws on it, as soon as it has nearly spun down. */
 function takes(s: State, f: Fall): void {
-  f.heave = Math.max(s.tick, f.alone.coin + Math.round((T.coin * 0.7) / DT))
-  f.on = f.heave + Math.round((T.heave + T.hop) / DT)
+  f.heave = Math.max(s.tick, f.alone.coin + Math.round((beat(f).coin * 0.7) / DT))
+  f.on = f.heave + Math.round((beat(f).heave + beat(f).hop) / DT)
 }
 
 /** Near enough to lay his paws on it, and not only above or below it. */
@@ -210,7 +216,7 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
     if (f.wet) f.him = { at: [m.at[0], m.at[1] + 2.6 * DT, m.at[2]], q: between(m.q, toQuat(leaning(f.from.yaw, 0)), 0.2), v: [0, 0, 0], w: [0, 0, 0] }
     return
   }
-  const lies = f.alone.coin !== LATER && s.tick > f.alone.coin + (T.coin * 0.55) / DT
+  const lies = f.alone.coin !== LATER && s.tick > f.alone.coin + (beat(f).coin * 0.55) / DT
   if (within(m.at, to)) {
     f.him = { ...m, v: [0, 0, 0], q: toQuat(leaning(Math.atan2(-dz, dx), 0)), w: [0, 0, 0] }
     if (lies) takes(s, f)
@@ -303,7 +309,7 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
 /** It has fallen: the edge it stands on runs round and round, faster the flatter it lies. */
 function coin(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
   const a = f.alone
-  const u = clamp(((s.tick - a.coin) * DT) / T.coin)
+  const u = clamp(((s.tick - a.coin) * DT) / beat(f).coin)
   const way = Math.sign(a.lean)
   const flat = (Math.PI / 2 - T.begins) * Math.max(0, 1 - u) ** 0.7
   const round = 7 + 26 * u * u
@@ -315,7 +321,7 @@ function coin(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): voi
   a.v *= T.slides
   const it = f.thing
   // Under something low it dances out from there: he could not stand on it.
-  const left = T.coin * T.out - (s.tick - a.coin) * DT
+  const left = beat(f).coin * T.out - (s.tick - a.coin) * DT
   const [dx, dz] = a.to && left > 0 ? [((a.to[0] - it.at[0]) / left) * DT, ((a.to[2] - it.at[2]) / left) * DT] : [0, 0]
   const ahead = along(f.from.yaw)
   const [hx, hz] = [f.him.at[0] - it.at[0], f.him.at[2] - it.at[2]]

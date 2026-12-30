@@ -1,4 +1,4 @@
-import { add, hex, mix3, mul, stamp, sub, within } from '../../deadwatch/ending/mesh'
+import { add, hex, mix3, mul, stamp, sub, turned, within } from '../../deadwatch/ending/mesh'
 import { cheese, openRind, spin } from '../../roll/cheese'
 import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
@@ -29,7 +29,7 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
 
 /** What his body does by itself (ride/body.ts): it goes where the key says before the cheese does, head and arms against it. */
 function throws(p: Pose, s: State, r: Wheel, eye: number) {
-  const { over, fore, squash, glee } = bodyOf(s)
+  const { over, fore, squash, glee, look = 0 } = bodyOf(s)
   p.side += over * 0.62
   p.cock -= over * 0.5
   p.roll -= fore * 0.34
@@ -50,8 +50,18 @@ function throws(p: Pose, s: State, r: Wheel, eye: number) {
   // Deep in a bend that holds he looks round at you: did you see that?
   const proud = r.air ? 0 : ease((Math.abs(r.lean) - 0.4) / 0.12) * clamp((Math.abs(r.v) - 5) / 3) * calm
   toward(p, proud, { yaw: eye * 0.34, turn: eye * 0.42, nod: 0.3, mouth: 0.72, shut: 0.1, ears: 0.1 })
+  // And after everything that went well, and over his shoulder now and then.
+  toward(p, look * calm, { yaw: eye * 0.4, turn: eye * 0.5, nod: 0.36, cock: 0.12 * Math.sign(eye), shut: 0.05, ears: 0.35 })
+  if (r.twirl != null) runs(p, r.twirl, s.tick)
   if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
   else p.up -= squash * 0.42
+}
+
+/** The cheese is whirling round under him, and he runs on nothing until it is back. */
+function runs(p: Pose, u: number, tick: number) {
+  const much = ease(Math.min(u, 1 - u) * 5), a = tick * 0.62
+  const foot = (i: 0 | 1): V3 => [0.62 * Math.sin(a + i * Math.PI), 0.5 + 0.3 * Math.max(0, Math.cos(a + i * Math.PI)), (i * 2 - 1) * 0.24]
+  toward(p, much, { up: 1.42, roll: -0.12, nod: 0.62, feet: [foot(0), foot(1)], hands: [[0.3 * Math.sin(a), 0.75, -1.2], [-0.3 * Math.sin(a), 0.75, 1.2]], ears: 0.9, mouth: 0.8, shut: 0 })
 }
 
 /** Four strides per turn. On the planted half the sole follows the tangent of
@@ -194,7 +204,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const { dent } = bodyOf(s), flat = 1 - 0.13 * dent, fat = 1 + 0.07 * dent
   if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
-  drawWheel(m, s, within(hub, spin(turn)), r.radius)
+  // Kicked round under him it whirls about its own height, quickest in the middle.
+  drawWheel(m, s, within(r.twirl != null ? within(hub, turned([0, 0, 0], 2 * Math.PI * ease(r.twirl))) : hub, spin(turn)), r.radius)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, 1.16, 0.45)
   const top = r.whole ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)

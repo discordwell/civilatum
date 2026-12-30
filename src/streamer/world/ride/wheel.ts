@@ -4,6 +4,7 @@ import type { Near } from './bodies'
 import { blink, delight, dtOf } from './body'
 import { roll } from './dice'
 import { beginFall } from './fall'
+import { ebb, flow, flowing, gentle } from './flow'
 import { groundAt } from './ground'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
@@ -11,7 +12,7 @@ import { pull } from './pull'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
 import type { Rest } from './rest'
-import { BEND, DRIVE, DT, FEEL, FLOOR, G, LEAN, SAVE, SEA, SKID, TURN, WHEEL, WIND, byV, clamp, wrap } from './tuning'
+import { BEND, DRIVE, DT, FEEL, FLOOR, FLOW, G, KIND, LEAN, SAVE, SEA, SKID, TURN, WHEEL, WIND, byV, clamp, wrap } from './tuning'
 import type { Feel } from './tuning'
 import { against, keepOver } from './walls'
 import { climbOut, drift, spilled, swim } from './water'
@@ -41,13 +42,14 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   r.nudge *= 0.88
   r.shift += (key.lean - r.shift) * (1 - Math.exp(-dt / (LEAN.shift * feel(s).weight)))
   if (r.help > 0) r.help--
+  ebb(s, r)
   const here = r.air ? null : rest(w, near, r.at[0], r.at[1], r.at[2], r.yaw, { radius: r.radius })
   const floats = !r.air && r.wet > 0.4 && (!here || here.y < r.at[1] - 0.12)
   if (floats) onGround(w, s, r, key, AFLOAT, near)
   else if (here) onGround(w, s, r, key, here, near)
   else inAir(w, s, r, key)
   if (s.fall) return
-  if (!s.odd?.noJump) jump(s, r, key, floats ? AFLOAT : here)
+  if (!s.odd?.noJump) jump(w, s, r, key, floats ? AFLOAT : here)
   const before = r.at
   travel(w, s, r, key, floats ? AFLOAT : here)
   const blocked = against(w, s, r, near, here?.who ? carries(here.who, r.at) : r.air ? r.carried : null)
@@ -174,7 +176,7 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
   }
   // Faster than he trots, or on something soft. Flat down on it the wind has less of him.
   const over = Math.max(0, Math.abs(r.v) - top)
-  a -= way * (over * (DRIVE.drag * (1 - DRIVE.tucked * r.crouch) + drag * 2 + r.wet * 1.5) + 0.05 * Math.abs(r.v) * drag)
+  a -= way * (over * (DRIVE.drag * (1 - DRIVE.tucked * r.crouch) * (1 - FLOW.glides * flowing(r)) + drag * 2 + r.wet * 1.5) + 0.05 * Math.abs(r.v) * drag)
   r.v = clamp(r.v + a * dt, -DRIVE.backMost, DRIVE.max * f.speed * (s.odd?.speed ?? 1))
 }
 
@@ -194,7 +196,7 @@ function balance(w: World, s: State, r: Wheel, key: Key, on: Rest, shake: number
     // It goes over. The other key brings it back; letting go does, if it has only just begun.
     const other = -r.shift * out
     const u = (far - edge) / (LEAN.down - edge)
-    const want = other > 0.25 ? -LEAN.rescue * other : alone && far < edge * LEAN.alone ? -0.7 : (LEAN.slow + LEAN.fast * u) / (1 + 0.5 * heavy(s))
+    const want = other > 0.25 ? -LEAN.rescue * other : alone && far < edge * LEAN.alone ? -0.7 : ((LEAN.slow + LEAN.fast * u) * (1 - KIND.slower * gentle(s))) / (1 + 0.5 * heavy(s))
     r.leanV += (want * out - r.leanV) * LEAN.tip * dt
   } else {
     const right = byV(LEAN.right, r.v) / f.weight / (1 + 0.45 * heavy(s))
@@ -227,14 +229,17 @@ function carve(s: State, r: Wheel, edge: number, by: number): void {
   if (r.lean * by >= 0 || r.v < 3 || r.wet || u < BEND.from) {
     if (u >= BEND.from) r.deep = Math.max(r.deep ?? 0, Math.min(u, 1))
     else if (r.deep) {
-      if (r.deep > 0.6) say(s, 'carve', 1, r.at, clamp((r.deep - 0.5) * 2))
+      if (r.deep > 0.6) {
+        say(s, 'carve', 1, r.at, clamp((r.deep - 0.5) * 2))
+        if (Math.abs(r.v) > 5) flow(s, r)
+      }
       r.deep = undefined
     }
     return
   }
   // Pulled up by the other key it is all of it, let go of it is a third.
   const does = r.shift * r.lean < 0 ? 1 : 0.3
-  r.v += BEND.gives * does * (Math.min(Math.abs(by), Math.abs(r.lean)) / edge) * clamp((r.deep ?? 0) * 1.6 - 0.2) * clamp((BEND.most - r.v) / 4)
+  r.v += BEND.gives * does * (Math.min(Math.abs(by), Math.abs(r.lean)) / edge) * clamp((r.deep ?? 0) * 1.6 - 0.2) * clamp((BEND.most + FLOW.lifts * flowing(r) - r.v) / 4)
 }
 
 export function wind(w: World, s: State, r: Wheel): void {
@@ -273,7 +278,9 @@ function trouble(s: State, r: Wheel, edge: number): void {
     const took = (s.tick - r.trouble) * DT
     r.trouble = r.brink = 0
     if (took <= 0.35) return
-    if (Math.abs(r.v) > 2) r.v += Math.sign(r.v) * SAVE.kick * deep * clamp((SAVE.most - Math.abs(r.v)) / 4)
+    if (Math.abs(r.v) > 2) r.v += Math.sign(r.v) * SAVE.kick * deep * clamp((SAVE.most + FLOW.lifts * flowing(r) - Math.abs(r.v)) / 4)
+    s.saves = (s.saves ?? 0) + 1
+    if (deep > SAVE.close) flow(s, r)
     delight(r, 0.3 + deep)
     say(s, 'save', 3, r.at, clamp(Math.max(took / 1.4, deep)))
   } else if (r.leanV * r.lean > 0) r.brink = Math.max(deep, r.danger)

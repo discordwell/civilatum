@@ -27,6 +27,8 @@ export const SAID = {
   brink: 'the last moment before he is over, and he comes back: how near it was',
   carve: 'out of a deep bend, how deep',
   swoop: 'down onto a slope that carries him on, how steep',
+  flow: 'one good move after another: how many',
+  twirl: 'he has kicked the cheese round under him', twirled: 'and is down on it again: once or twice', across: 'or came down too soon',
   fall: '`what` is the kind of the Fall',
   coin: 'the cheese has fallen flat: how fast it still spins',
   up: 'he is on it again',

@@ -11,6 +11,8 @@ export interface Piece { kind: Bit; born: number; life: number; at: [number, num
 export interface Puff { born: number; life: number; at: [number, number, number]; v: [number, number, number]; size: number; grows: number; tint: RGB; thick: number; odd: number }
 /** The rut behind him: where, its half width to his right, how deep, what it leaves of the light there; `cut` begins a new one. */
 export interface Rut { tick: number; at: V3; side: V3; deep: number; tint: RGB; stays: number; cut: boolean }
+/** What a warm cheese has left behind: where, its half width to the right of it, how much there is; `along` in metres, so that its tongues stay where they are. */
+export interface Melt { tick: number; at: V3; right: V3; up: V3; half: number; much: number; along: number; cut: boolean }
 /** The next place on the ground at which the gap comes round, while he crouches: along it from `from` to `to`, best at `best`; how sure, and 1 when it is now. */
 export interface Now { line: V3[]; side: V3; best: number; much: number; hot: number }
 
@@ -22,17 +24,23 @@ export interface Fx {
   pieces: Piece[]
   puffs: Puff[]
   ruts: Rut[]
+  /** How warm the cheese has run, 0 to 1, and what of it lies on the ground. */
+  warm: number
+  melt: Melt[]
   now: Now | null
   /** Numbers that have been thrown, and what is owed of dust, bits and rut from one tick to the next. */
   n: number
-  owes: { dust: number; bits: number; crumbs: number; spray: number }
+  owes: { dust: number; bits: number; crumbs: number; spray: number; drops: number }
   /** How long the mark has stood there. */
   marked: number
 }
 
-const MOST = { pieces: 260, puffs: 110, ruts: 150 }
+/** Seconds what has run off the cheese lies there. */
+export const COLD = 3.4
+
+const MOST = { pieces: 260, puffs: 110, ruts: 150, melt: 170 }
 const kept = new WeakMap<State, Fx>()
-export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], now: null, n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0 }, marked: 0 })
+export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
 /** What there is now, for whoever paints it. */
 export const fxOf = (s: State): Fx | undefined => kept.get(s)
 
@@ -51,10 +59,14 @@ export function rut(fx: Fx, r: Rut): void {
   if (fx.ruts.length >= MOST.ruts) fx.ruts.shift()
   fx.ruts.push(r)
 }
+export function lay(fx: Fx, m: Melt): void {
+  if (fx.melt.length >= MOST.melt) fx.melt.shift()
+  fx.melt.push(m)
+}
 
-const G = { crumb: 17, stone: 19, blade: 5, grain: 15, chip: 9, spark: 13, drop: 17 }
+const G = { crumb: 17, stone: 19, blade: 5, grain: 15, chip: 9, spark: 13, drop: 17, melt: 15 }
 /** How much the air holds it back, a second. */
-const AIR = { crumb: 0.4, stone: 0.2, blade: 2.6, grain: 1.2, chip: 1.8, spark: 0.4, drop: 0.3 }
+const AIR = { crumb: 0.4, stone: 0.2, blade: 2.6, grain: 1.2, chip: 1.8, spark: 0.4, drop: 0.3, melt: 0.5 }
 const DT = 1 / 60
 
 /** One tick for all that is in the air. */
@@ -73,7 +85,7 @@ function drift(fx: Fx): void {
     if (p.at[1] > p.floor + p.size * 0.4 || p.v[1] > 0) continue
     // Down again: a hop, a smaller one, and there it lies.
     p.at[1] = p.floor + p.size * 0.4
-    if (p.v[1] < -1.6 && p.kind !== 'blade' && p.kind !== 'grain' && p.kind !== 'drop') [p.v[0], p.v[1], p.v[2], p.spin] = [p.v[0] * 0.6, p.v[1] * -0.36, p.v[2] * 0.6, p.spin * 0.6]
+    if (p.v[1] < -1.6 && p.kind !== 'blade' && p.kind !== 'grain' && p.kind !== 'drop' && p.kind !== 'melt') [p.v[0], p.v[1], p.v[2], p.spin] = [p.v[0] * 0.6, p.v[1] * -0.36, p.v[2] * 0.6, p.spin * 0.6]
     else {
       p.lies = true
       if (p.kind === 'drop' || p.kind === 'spark') p.life = Math.min(p.life, fx.tick - p.born + 2)
@@ -92,6 +104,7 @@ function drift(fx: Fx): void {
   }
   fx.puffs.length = k
   while (fx.ruts.length && fx.tick - fx.ruts[0]!.tick > fx.ruts[0]!.stays * 60) fx.ruts.shift()
+  while (fx.melt.length && fx.tick - fx.melt[0]!.tick > COLD * 60) fx.melt.shift()
 }
 
 /** Moves it on to this tick; `gives` says what he does to the world in each that has passed. */

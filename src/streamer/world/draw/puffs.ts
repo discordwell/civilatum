@@ -7,6 +7,7 @@ import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
 import { AIR } from './light'
 import { BLOTS } from './marks'
+import { MELT, MELTS, MELT_VERTEX, smear } from './melt'
 import { LIGHT } from './shade'
 
 const VERTEX = `
@@ -122,7 +123,7 @@ const FACE = 1.1
 export function puffs(gl: GL) {
   let made: ReturnType<typeof make> | null = null
   const make = () => {
-    const [air, floor] = [pass(gl, VERTEX, FRAGMENT), pass(gl, GROUND_VERTEX, GROUND)]
+    const [air, floor, melt] = [pass(gl, VERTEX, FRAGMENT), pass(gl, GROUND_VERTEX, GROUND), pass(gl, MELT_VERTEX, MELT)]
     const lay = (each: number, parts: readonly (readonly [size: number, at: number])[], every: number) => {
       const vao = gl.createVertexArray(), vbo = gl.createBuffer()
       gl.bindVertexArray(vao)
@@ -135,9 +136,10 @@ export function puffs(gl: GL) {
       gl.bindVertexArray(null)
       return { vao, vbo }
     }
-    return { frame: gl.createFramebuffer(), air, floor, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0) }
+    return { frame: gl.createFramebuffer(), air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
+      run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [1, 12]], 0) }
   }
-  const d = new Float32Array(SOFT * 200), g = new Float32Array(FLOOR * 6 * 170)
+  const d = new Float32Array(SOFT * 200), g = new Float32Array(MELTS * 6 * 170)
 
   /** All that is in the air, the farthest first. */
   function gather(fx: Fx, s: State, view: View): number {
@@ -201,7 +203,7 @@ export function puffs(gl: GL) {
   return {
     draw(from: Shades, s: State, view: View, screen: Target) {
       const fx = fxOf(s)
-      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
+      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
       const k = (made ??= make())
       const strokes = from.tiles()
       // The same picture without its depth: that is read here.
@@ -234,6 +236,15 @@ export function puffs(gl: GL) {
         gl.drawArrays(gl.TRIANGLES, 0, ruts)
       }
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      const runs = smear(g, fx, s.tick)
+      if (runs) {
+        begin(k.melt)
+        bindTexture(gl, 3, from.sharp.depth)
+        gl.uniform1i(k.melt.at('nearShade'), 3)
+        send(k.run, g, runs * MELTS)
+        gl.drawArrays(gl.TRIANGLES, 0, runs)
+        if (fx.now) begin(k.floor)
+      }
       if (fx.now) {
         gl.uniform3f(k.floor.at('now'), fx.now.best, fx.now.hot, 1)
         const n = strip(fx.now)
@@ -257,13 +268,14 @@ export function puffs(gl: GL) {
     ready() { made ??= make() },
     dispose() {
       if (!made) return
-      for (const { vao, vbo } of [made.soft, made.flat]) {
+      for (const { vao, vbo } of [made.soft, made.flat, made.run]) {
         gl.deleteVertexArray(vao)
         gl.deleteBuffer(vbo)
       }
       gl.deleteFramebuffer(made.frame)
       made.air.dispose()
       made.floor.dispose()
+      made.melt.dispose()
       made = null
     },
   }

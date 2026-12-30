@@ -4,12 +4,14 @@ import type { Near } from './bodies'
 import { blink, delight, dtOf, press, stretch } from './body'
 import { roll } from './dice'
 import { beginFall } from './fall'
+import { flow } from './flow'
 import { groundAt } from './ground'
 import { say } from './moments'
 import { rest } from './rest'
 import type { Rest } from './rest'
 import { goes } from './room'
-import { BLINK, DRIVE, DT, G, JUMP, LAND, PUMP, TURN, clamp } from './tuning'
+import { kicks, twirled, twirls } from './twirl'
+import { BLINK, DRIVE, DT, G, JUMP, LAND, PUMP, TURN, TWIRL, clamp } from './tuning'
 import { carries, edgeOf, feel, gravity, heading, wind } from './wheel'
 import type { Key } from './wheel'
 import { DRAFT_AT, waterAt } from './water'
@@ -32,7 +34,7 @@ function upTo(high: number): number {
 const weighs = (r: Wheel): number => (!r.leapt ? 1 : Math.abs(r.vy) < JUMP.near ? JUMP.light : r.vy > 0 ? JUMP.rise : JUMP.sink)
 const heightOf = (crouch: number): number => JUMP.tap + (JUMP.held - JUMP.tap) * crouch * (2 - crouch)
 
-export function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
+export function jump(w: World, s: State, r: Wheel, key: Key, on: Rest | null): void {
   const may = !r.air || r.air <= JUMP.grace / DT
   if (r.wait) {
     r.wait.left -= dtOf(r)
@@ -40,6 +42,7 @@ export function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
     return
   }
   if (key.jump) {
+    if (!may && !r.crouch) kicks(w, s, r, false)
     r.crouch = Math.min(1, r.crouch + DT / JUMP.charge)
     // Here the bright strip on the ground begins (fx/).
     const to = fromThunk(r) + nearThunk(r).early
@@ -48,6 +51,7 @@ export function jump(s: State, r: Wheel, key: Key, on: Rest | null): void {
   }
   if (!r.crouch) return
   if (!may) {
+    if (r.crouch < 0.4) kicks(w, s, r, true)
     r.late = { tick: s.tick, crouch: r.crouch }
     r.crouch = 0
   }
@@ -66,6 +70,7 @@ function pump(s: State, r: Wheel, on: Rest): boolean {
   if (on.hollow < PUMP.hollow || on.slope * Math.sign(r.v) < 0.12 || Math.abs(r.v) < 2) return false
   r.v += Math.sign(r.v) * PUMP.by * r.crouch
   say(s, 'pump', 2, r.at, r.crouch)
+  flow(s, r)
   r.crouch = 0
   return true
 }
@@ -86,6 +91,7 @@ function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | nu
   stretch(r, thunk ? 1.3 : 0.45 + 0.55 * crouch)
   if (thunk) {
     r.v += Math.sign(r.v) * JUMP.kick * crouch * clamp((JUMP.most - Math.abs(r.v)) / 4)
+    if (crouch > 0.3) flow(s, r)
     delight(r, 0.4 + 0.6 * crouch)
   }
   if (on) r.carried = on.who ? carries(on.who, r.at) : null
@@ -104,6 +110,7 @@ export function inAir(w: World, s: State, r: Wheel, key: Key): void {
   if (r.soft) r.side = clamp(r.side + key.lean * 9 * dt, -9, 9)
   if (key.drive > 0 && r.v < DRIVE.air) r.v += DRIVE.push * key.drive * dt
   wind(w, s, r)
+  twirls(r)
   r.lip = 0
 }
 
@@ -125,7 +132,7 @@ function plunge(w: World, s: State, r: Wheel): void {
   const hard = -r.vy
   say(s, 'splash', hard > 9 ? 3 : 1, r.at, clamp(hard / 14))
   r.air = 0
-  r.soft = r.leapt = undefined
+  r.soft = r.leapt = r.twirl = r.twirls = undefined
   r.carried = null
   r.wet = 0.6
   r.v *= 0.6
@@ -152,6 +159,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
     r.side += z * fx - x * fz
   }
   r.carried = null
+  const across = twirled(s, r)
   // Space let go just before he touches down is a jump as he does.
   const late = r.late && s.tick - r.late.tick <= LAND.late ? r.late : null
   r.late = null
@@ -172,7 +180,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   if (hard > 2) say(s, 'land', hard > 9 ? 2 : 1, r.at, clamp(hard / 12))
   if (hard > 1) press(r, clamp(0.25 + hard / 12))
   if (hard > BLINK.from) blink(r, BLINK.least + BLINK.more * clamp((hard - BLINK.from) / 7), BLINK.rate)
-  if (late) {
+  if (late && !across) {
     const off = fromThunk(r)
     return leave(s, r, late.crouch, r.v > 1.5 && !r.whole && Math.abs(off) < nearThunk(r).late, on)
   }
@@ -184,6 +192,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
       r.v += Math.sign(r.v) * LAND.gives * clamp(down / 0.3) * clamp((DRIVE.max - Math.abs(r.v)) / 5)
       delight(r, 0.5)
       say(s, 'swoop', 2, r.at, clamp(down / 0.4))
+      flow(s, r)
     } else if (down > -LAND.slope) r.v *= 1 - LAND.costs * clamp((hard - 3) / 10)
   }
   // It lands as it leans: straight is nothing, crooked is a jolt the same way.
@@ -192,4 +201,8 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
     r.lean *= LAND.calm
     r.help = LAND.help
   }
+  if (!across || s.odd?.sure || r.ring) return
+  // It stands across the way he goes: it slips, and all but throws him. All but.
+  const side = Math.sign(r.lean) || (roll(s) < 0.5 ? -1 : 1)
+  Object.assign(r, { v: r.v * (1 - (1 - TWIRL.keeps) * across), lean: side * edgeOf(s, r) * TWIRL.trips, leanV: side * 0.25 * across, help: 0, skid: 1 })
 }

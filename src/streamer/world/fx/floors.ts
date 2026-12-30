@@ -3,8 +3,8 @@ import type { Floor } from '../types'
 
 // What each floor gives back when a wheel of cheese goes over it.
 
-/** The solid pieces: crumbs of the cheese itself, bits of the ground, leaves of grass that sail, sparks, drops. */
-export type Bit = 'crumb' | 'stone' | 'blade' | 'grain' | 'chip' | 'spark' | 'drop'
+/** The solid pieces: crumbs of the cheese itself, bits of the ground, leaves of grass that sail, sparks, drops; and drops of melted cheese. */
+export type Bit = 'crumb' | 'stone' | 'blade' | 'grain' | 'chip' | 'spark' | 'drop' | 'melt'
 export interface Gives {
   /** Its dust, and how much of it: 0 none, 1 a dry road of earth. Without a colour the ground's own. */
   dust: number
@@ -21,6 +21,7 @@ export interface Gives {
 
 const [mud, white] = [hex(0x6b4a34), hex(0xffffff)]
 export const CRUMBS: readonly RGB[] = [hex(0xffd23f), hex(0xffc02a), hex(0xffe27a), hex(0xf0a81e), hex(0xe23b3f)]
+export const RUNS: readonly RGB[] = [hex(0xffc42e), hex(0xffb317), hex(0xffd65c)]
 const GREY: readonly RGB[] = [hex(0x8d8a92), hex(0x6f6c78), hex(0xb3aeb0)]
 const hard = (dust: number, colours: readonly RGB[] = CRUMBS, bit: Bit = 'crumb'): Gives => ({ dust, bit, bits: 0.25, colours, track: 0, stays: 5 })
 

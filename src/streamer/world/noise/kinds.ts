@@ -18,6 +18,7 @@ const KINDS: Record<string, readonly Part[]> = {
   'lift-on': [['hop', 1], ['yay', 0.55, 1.15, 0.15]], 'lift-back': [['hop', 0.7]], 'lift-wrong': [['uhoh', 0.6, 1.1]], 'lift-right': [['yay', 0.5, 1.2]],
   // ---- the ride
   brink: [['gasp', 0.55, 1.25], ['creak', 0.7, 1.5, 0.02]], carve: [['whoosh', 0.45, 1.25]], swoop: [['whoosh', 0.9, 1.1], ['whee', 0.4, 1.15, 0.05]], now: [['tk', 0.8, 1.7]],
+  twirl: [['whoosh', 0.8, 1.7], ['whoosh', 0.5, 2.1, 0.16]], twirled: [['tonk', 0.8, 1.6], ['whee', 0.5, 1.25, 0.04]], across: [['creak', 0.9, 0.9], ['oof', 0.6, 1.1, 0.03]], flow: [],
   ring: [['balloon', 0.6, 1.5], ['plop', 1, 0.7, 0.5]], ringOff: [['cork'], ['hiss', 0.7, 1, 0.1]], ringUp: [['boing', 0.7, 1.3]], shot: [['bang', 1.1]], caught: [['sack', 1.1, 0.8], ['boing', 0.6, 1.2, 0.04]], pump: [['hop', 0.7, 0.6]],
   gone: [['cork', 0.8], ['whoosh', 1, 1.2, 0.05]], sky: [['whoosh', 1.3, 0.7], ['whee', 0.6, 0.9, 0.45]], space: [['whoosh', 1.4, 0.55], ['whee', 0.7, 1, 0.1]], floats: [['whoosh', 0.8, 0.6]], spins: [['whoosh', 1, 1.2]],
   // ---- prairie and river

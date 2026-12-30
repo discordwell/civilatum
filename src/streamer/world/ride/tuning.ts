@@ -166,6 +166,16 @@ export const BEND = { from: 0.22, gives: 4, most: 13 }
 /** A late save: how near it has to have been, for how many ticks he and everybody holds his breath, how slow that is; and how it throws him on, m/s. */
 export const SAVE = { close: 0.3, breath: 11, slow: 0.38, kick: 2.6, most: 13 }
 
+/** One good move after another: at most so many of them count, each for so many seconds. All of them together: so much less wind, and that much more, m/s, up to which a move throws him on. */
+export const FLOW = { most: 4, stays: 3, glides: 0.5, lifts: 3 }
+
+/** The cheese kicked round in the air: seconds it takes; how many he must have left when he presses, and when he only taps; from which part on it counts as round; what
+ * each is worth, m/s, and up to which speed; and landed across, what it does to his lean, in edges, and how much of his speed is left. */
+export const TWIRL = { takes: 0.42, sure: 0.5, dares: 0.27, nearly: 0.86, gives: 2, most: 14, trips: 1.04, keeps: 0.72 }
+
+/** For somebody new: until so many saves, then less and less until twice as many. How much slower it goes over then, and how much harder he may run into something. */
+export const KIND = { saves: 5, slower: 0.3, bonk: 1.8 }
+
 /** A hard landing: harder than this (m/s) everything stands nearly still for so many ticks. */
 export const BLINK = { from: 6, least: 3, more: 2.4, rate: 0.08 }
 

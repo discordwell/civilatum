@@ -7,7 +7,8 @@ import { beginFall } from './fall'
 import { touching } from './ground'
 import { say } from './moments'
 import { goes } from './room'
-import { DT, WALL, WHEEL, clamp } from './tuning'
+import { gentle } from './flow'
+import { DT, KIND, WALL, WHEEL, clamp } from './tuning'
 
 // What the wheel cannot roll up: it is pushed out of it, level. Five balls make up its shape, a front, a back, a low middle, a
 // high one, and him on top of it.
@@ -108,7 +109,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   // In a corner he stays with the way he has begun to turn.
   const turn = Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
   if (facing > 0.85 && into > 1.6) {
-    if (into > WALL.bonk * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives) {
+    if (into > (WALL.bonk + KIND.bonk * gentle(s)) * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives) {
       beginFall(w, s, 'bonk')
       return true
     }

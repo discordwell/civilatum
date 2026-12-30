@@ -2,8 +2,8 @@ import { mix3, mul, unit, type RGB } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import { fromThunk, nearThunk } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
-import { CRUMBS, GIVES, type Bit, type Gives } from './floors'
-import { next, pm, puff, rut, throwPiece, type Fx } from './memory'
+import { CRUMBS, GIVES, RUNS, type Bit, type Gives } from './floors'
+import { lay, next, pm, puff, rut, throwPiece, type Fx } from './memory'
 
 // What he does to the world, tick by tick: the faster, the harder he brakes, the deeper he lies in a bend, the more of it. Everything has
 // a cause one can see. It is thrown the way a wheel throws it: back and up, and in a bend to the outside.
@@ -48,7 +48,7 @@ const level = ({ at, up }: Foot, x: number, z: number): number => at[1] - (up[0]
 
 /** One solid piece from a point, thrown so. */
 function bit(fx: Fx, f: Foot, kind: Bit, colours: readonly RGB[], at: V3, v: V3, big = 1): void {
-  const [size, life] = { crumb: [0.1, 110], stone: [0.09, 100], blade: [0.24, 75], grain: [0.055, 45], chip: [0.11, 90], spark: [0.06, 26], drop: [0.05, 60] }[kind] as [number, number]
+  const [size, life] = { crumb: [0.1, 110], stone: [0.09, 100], blade: [0.18, 75], grain: [0.055, 45], chip: [0.11, 90], spark: [0.06, 26], drop: [0.05, 60], melt: [0.075, 60] }[kind] as [number, number]
   throwPiece(fx, { kind, life: life * (0.7 + 0.6 * next(fx)), at: [...at], v: [...v], size: size * big * (0.6 + 0.9 * next(fx)), tint: colours[Math.floor(next(fx) * colours.length)]!, floor: level(f, at[0] + v[0] * 0.3, at[2] + v[2] * 0.3) })
 }
 const dust = (fx: Fx, at: V3, v: V3, tint: RGB, size: number, thick: number, life = 34): void =>
@@ -85,6 +85,14 @@ function heard(fx: Fx, f: Foot, s: State, m: Moment): void {
   if (m.kind === 'land' && own) ring(fx, f, p)
   else if (m.kind === 'land') ring(fx, { ...f, at: [m.at[0], m.at[1] - (m.what === 'him' ? 0.45 : 0.9), m.at[2]] }, p * 0.5)
   else if (m.kind === 'jump') ring(fx, f, 0.12 + 0.2 * p)
+  else if (m.kind === 'twirl') for (let i = 0; i < 9; i++) {
+    // What it flings off as it whirls goes round with it.
+    const a = (i / 9) * 6.283, way = add(mul(f.ahead, Math.cos(a)), f.right, Math.sin(a))
+    bit(fx, f, 'crumb', CRUMBS, add(add(m.at, way, 0.7), f.up, 0.7 + 0.6 * next(fx)), add(add(mul(f.ahead, s.ride.v), way, 1.2), add(mul(f.right, Math.cos(a)), f.ahead, -Math.sin(a)), 3.4), 0.9)
+  } else if (m.kind === 'twirled') {
+    ring(fx, f, 0.8)
+    burst(fx, f, f.at, mul(f.ahead, 3), 12, 2.6)
+  }
   else if (m.kind === 'thunk' && m.weight > 3) {
     ring(fx, f, 0.75)
     burst(fx, f, f.at, [0, 0, 0], 8, 2.6)
@@ -106,10 +114,11 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   for (const m of s.moments) if (m.tick > fx.seen) heard(fx, f, s, m)
   fx.seen = s.tick
   mark(fx, w, s, r, ticks)
-  if (s.fall || s.held || s.rail || r.air || r.wet > 0.6) return
   const v = Math.abs(r.v), way = Math.sign(r.v) || 1, skid = r.skid ?? 0
   const fast = clamp((v - 4.5) / 8.5, 0, 1.2), lies = clamp(Math.abs(r.lean) / 0.6)
   const outside = -Math.sign(r.lean) * clamp(skid * 1.6 + lies * fast)
+  melts(fx, s, r, f, outside, ticks)
+  if (s.fall || s.held || s.rail || r.air || r.wet > 0.6) return
   const moved = add(r.at, fx.was, -1)
   const back = (): V3 => add(add(r.at, moved, -next(fx)), f.ahead, -0.42 * way)
   const owe = (what: keyof Fx['owes'], much: number, one: () => void): void => {
@@ -136,6 +145,28 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
     puff(fx, { life: 24 + 14 * next(fx), at: add(add(back(), f.right, side * 0.4), f.up, 0.12), v: add(add(mul(f.ahead, r.v * 0.3), f.right, side * (1 + 1.8 * next(fx))), f.up, 1.6 + 1.8 * fast), size: 0.16, grows: 0.75, tint: [0.96, 0.99, 1], thick: 0.4 })
   })
   tread(fx, s, r, f, skid)
+}
+
+/** From so many m/s on the cheese gets warm, and this much faster it runs. */
+const WARM = { from: 10, over: 2.5 }
+/** Fast enough, and it leaves some of itself behind: a smear as wide as its tread, and drops that fly to the outside of a bend. It never gets any smaller. */
+function melts(fx: Fx, s: State, r: Wheel, f: Foot, outside: number, ticks: number): void {
+  const down = !s.fall && !s.held && !s.rail && !r.air && r.wet < 0.05, v = Math.abs(r.v)
+  const hot = r.air && !s.fall ? fx.warm : down ? clamp((v - WARM.from) / WARM.over) : 0
+  fx.warm += (hot - fx.warm) * (1 - (hot > fx.warm ? 0.95 : 0.982) ** ticks)
+  if (!down || fx.warm < 0.1) return
+  const much = 0.35 + 0.75 * fx.warm, lean = Math.sin(r.lean)
+  const last = fx.melt.at(-1), far = last ? Math.hypot(last.at[0] - r.at[0], last.at[2] - r.at[2]) : Infinity
+  if (far >= STEP) {
+    const cut = far > 1.6 || !last
+    // It begins and ends in a point.
+    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, lean * 0.3), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.5 * (1 - 0.4 * Math.abs(lean)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut })
+  }
+  fx.owes.drops = Math.min(fx.owes.drops + ticks * fx.warm * (0.1 + 0.5 * Math.abs(outside)), 4)
+  for (; fx.owes.drops >= 1; fx.owes.drops--) {
+    const up = 1.4 + 2.4 * next(fx)
+    bit(fx, f, 'melt', RUNS, add(add(add(r.at, f.ahead, -0.6), f.up, 0.2), f.right, pm(fx) * 0.3), add(add(mul(f.ahead, r.v * (0.35 + 0.3 * next(fx))), f.right, pm(fx) * 0.8 + outside * (1.5 + 3 * next(fx))), f.up, up))
+  }
 }
 
 /** What stays behind him on the ground: a rut in what is soft, a dark smear where he has slipped over what is hard. */
