@@ -108,7 +108,19 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     const sink = new Moving()
-    const ear = ears()
+    let [ear, breaks] = [ears(), 0]
+    /** What one hears is not worth the game: where it breaks its ears are made anew, and after the third time it goes on in silence. */
+    const hears = (...what: Parameters<typeof ear.listen>): void => {
+      if (breaks > 2) return
+      try {
+        ear.listen(...what)
+      } catch (e) {
+        breaks++
+        console.error(e)
+        try { ear.close() } catch { /* It is broken already. */ }
+        ear = ears()
+      }
+    }
     const beside = besides()
     const was = taken(world)
     let canvas = was?.canvas ?? document.createElement('canvas')
@@ -160,14 +172,14 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const look = lookOf(now.current.look, s, w)
       // A place has laid its own picture over all of it (places/heap: the climb).
       if (over && world.map.places.some((p) => p.covers?.(s))) {
-        ear.listen(s, world, null)
+        hears(s, world, null)
         show({ s, shot: over })
         return over
       }
       const from = beside(eye(world, s, w / h), s, look, w, h)
       const { sound, talking, hear } = now.current
       const here = world.map.places.find((p) => p.id === s.place)?.hear?.(s)
-      ear.listen(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
+      hears(s, world, sound?.() ?? null, { ...look, style: s.style ?? look.style, eye: from, talking, ...hear?.(s), ...here })
       const hero = live(sink, world, s, lens(from, w, h), more, him, look.style, !!look.inset, painter.cost.level)
       const shot = painter.draw(world, s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: look.calm ?? calm.matches })
       if (shot) now.current.drawn?.(canvas)

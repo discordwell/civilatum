@@ -1,4 +1,3 @@
-import { lazy as later } from 'react'
 import { CHAIR } from '../coast/hill'
 import { lift } from '../../isle/lift'
 import { beach, granny, GRANNY } from '../../isle/people'
@@ -17,6 +16,7 @@ import { sails } from '../../isle/first/gran'
 import { scrollBar } from '../../isle/cursor/bar'
 import { prize } from '../../isle/cursor/prize'
 import { finale } from '../../isle/finale'
+import { soon } from '../../soon'
 import type { Place } from '../../types'
 import { bell } from './bell'
 import { cakes } from './cake'
@@ -36,7 +36,7 @@ import { wash } from './wash'
 export const ring: Place = {
   id: 'ring', file: 'Trash', x: 0, z: 0, rx: 0, rz: 0,
   // The machines stand in the places, but what is in them belongs to nobody's.
-  Over: later(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
+  Over: soon(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
   *build(site) {
     site.actor(sky)
     site.actor(meets)

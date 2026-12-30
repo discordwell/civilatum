@@ -221,8 +221,9 @@ export function mixer({ ctx, dest }: Out) {
     all: all.gain,
     count: (t = ctx.currentTime) => now(t).length,
     most: () => most,
-    /** Plays a wave once. Null when nobody would have heard it. */
-    play(w: Wave, t: number, how: How = {}): Voice | null {
+    /** Plays a wave once. Null when nobody would have heard it. What was due before the clock began it plays at once: a browser refuses every time below nought. */
+    play(w: Wave, due: number, how: How = {}): Voice | null {
+      const t = Math.max(0, due)
       const { kind = 'knock', gain: k = 1, rate = 1, slide, pan = 0, low, hold, fade = 0.03, send = 0, weight = k } = how
       if (k < 0.004 || w.length < 2 || !admit(kind, weight, t)) return null
       const src = ctx.createBufferSource()
@@ -254,7 +255,8 @@ export function mixer({ ctx, dest }: Out) {
         weight,
         from: t,
         until: t + long,
-        end(at, out = fade) {
+        end(when, out = fade) {
+          const at = Math.max(0, when)
           if (at + out * 5 >= v.until) return
           // It has not begun yet, and now it never will.
           if (at < v.from) {
@@ -267,7 +269,8 @@ export function mixer({ ctx, dest }: Out) {
           v.until = Math.max(at, v.from) + out * 5
           src.stop(v.until + 0.02)
         },
-        wind(at, sec) {
+        wind(when, sec) {
+          const at = Math.max(0, when)
           if (v.from > at) return v.end(at, 0.01)
           if (!slide) src.detune.setValueAtTime(0, at)
           src.detune.linearRampToValueAtTime(-3100, at + sec)
@@ -281,7 +284,8 @@ export function mixer({ ctx, dest }: Out) {
       return v
     },
     /** Plays a wave round and round through `through`, silent until it is given a gain. */
-    hold(w: Wave, t: number, kind: Kind, through?: (src: AudioNode) => AudioNode, weight = 9): Held {
+    hold(w: Wave, due: number, kind: Kind, through?: (src: AudioNode) => AudioNode, weight = 9): Held {
+      const t = Math.max(0, due)
       const src = ctx.createBufferSource()
       src.buffer = bufferOf(w)
       src.loop = true
@@ -298,10 +302,11 @@ export function mixer({ ctx, dest }: Out) {
         gain(to, at, tau = 0.03) {
           if (Math.abs(to - held.level) < 0.001 * (1 + held.level) && (to > 0 || held.level === 0)) return
           held.level = to
-          g.gain.setTargetAtTime(to, at, tau)
+          g.gain.setTargetAtTime(to, Math.max(0, at), tau)
         },
-        pan: (to, at) => void p.pan.setTargetAtTime(Math.max(-1, Math.min(1, to)), at, 0.05),
-        end(at) {
+        pan: (to, at) => void p.pan.setTargetAtTime(Math.max(-1, Math.min(1, to)), Math.max(0, at), 0.05),
+        end(when) {
+          const at = Math.max(0, when)
           if (v.until < Infinity) return
           g.gain.setTargetAtTime(0, at, 0.015)
           v.until = at + 0.1
