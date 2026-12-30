@@ -258,6 +258,13 @@ export function pipe(site: Site): void {
       return { p: [x, F + 0.045 + a.y + (b.y - a.y) * t, z + a.d + (b.d - a.d) * t], n: [0, a.n[1], a.n[0]] }
     }
     const last = across.length - 1
+    // Its sheets, two metres wide, and the screws that hold them.
+    for (let x = x0 + 2; x < x1; x += 2) for (let i = 0; i < last; i++) {
+      const [a, b] = [on(x, i), on(x, i + 0.999)], c = mix3(C.ink, C.blue, 0.42)
+      patch(s, [[x - 0.018, a.p[1] - 0.02, a.p[2]], [x + 0.018, a.p[1] - 0.02, a.p[2]], [x + 0.018, b.p[1] - 0.02, b.p[2]], [x - 0.018, b.p[1] - 0.02, b.p[2]]], [a.n, a.n, b.n, b.n], c, STUFF.wood)
+      if (i % 3 !== 1) continue
+      for (const k of [-0.12, 0.12]) { const q = on(x + k, i + 0.5); patch(s, [-1, 1, 1, -1].map((u, j): V3 => [q.p[0] + u * 0.04, q.p[1] - 0.012 + (j > 1 ? 1 : -1) * 0.04 * q.n[2], q.p[2] + (j > 1 ? 1 : -1) * 0.04 * q.n[1]]) as unknown as [V3, V3, V3, V3], [q.n, q.n, q.n, q.n], C.steel, STUFF.metal) }
+    }
     for (const [t, [from, to, x, drift]] of ([[1, 19, 181, 4], [18.4, 3, 189, 3], [2, 18, 196, -5], [0.6, 17, 203, 6], [18.8, 1.2, 214, -4], [3, 18.6, 219, 2.4]] as const).entries()) for (const side of [-0.13, 0.13]) for (let i = 0, n = 26; i < n; i++) {
       if ((i * 7 + t * 3) % 11 === 0) continue
       const at = (q: number) => { const u = q / n; return on(x + drift * u * u + side, Math.min(last - 0.01, from + (to - from) * u)) }
@@ -268,5 +275,5 @@ export function pipe(site: Site): void {
       const top = i % 2 ? last - 0.5 - (i % 5) * 0.22 : 0.4 + (i % 7) * 0.17, x = x0 + 1 + ((i * 17.3) % (x1 - x0 - 2)), a = on(x, top), b = on(x + 0.5 + (i % 4) * 0.4, top + 0.12), h = 0.03 + (i % 3) * 0.02
       patch(s, [a.p, b.p, [b.p[0], b.p[1] + h, b.p[2]], [a.p[0], a.p[1] + h, a.p[2]]], [a.n, b.n, b.n, a.n], C.white, STUFF.wood)
     }
-  }, { seen: 110 })
+  }, { seen: 110, flat: true })
 }

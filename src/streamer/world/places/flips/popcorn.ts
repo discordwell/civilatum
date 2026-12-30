@@ -19,21 +19,16 @@ const NEAR = 0.95
 
 const cream: RGB = [1, 0.94, 0.78], butter: RGB = [1, 0.82, 0.42], hull: RGB = [0.62, 0.3, 0.12]
 const blown = (seed: number): Prop => ({
-  id: `popcorn-${seed}`, seen: 130, plain: 12,
+  id: `popcorn-${seed}`, seen: 130, plain: 13,
   draw(s: Sink) {
     const lobes: readonly (readonly [V3, number, RGB])[] = seed % 2 ? [[[0, 0.02, 0], 0.13, butter], [[0.12, 0.04, 0.03], 0.12, cream], [[-0.09, 0.06, 0.08], 0.115, cream], [[-0.03, 0.05, -0.12], 0.12, cream], [[0.02, 0.14, 0.01], 0.1, cream]]
       : [[[0, 0, 0], 0.14, cream], [[0.13, 0.03, -0.06], 0.1, cream], [[-0.1, 0.02, -0.08], 0.13, cream], [[0.02, 0.1, 0.1], 0.12, butter]]
     if (s instanceof Distant) {
-      // From afar it is a crumb with six sides.
-      const [a, h] = [0.23, 0.17], ring = [[a, 0, 0.06], [0.05, 0, a * 0.8], [-a * 0.75, 0, 0.05], [-0.04, 0, -a]] as const
-      for (let i = 0; i < 4; i++) for (const k of [-1, 1]) {
-        const [p, q] = [ring[i]!, ring[(i + 1) % 4]!], n: V3 = [(p[0] + q[0]) * 2.4, k * 0.7, (p[2] + q[2]) * 2.4]
-        s.room(3)
-        for (const v of [p, q, [0, k * h, 0] as const]) s.corner(v[0], v[1] + 0.03, v[2], n[0], n[1], n[2], cream, STUFF.paper)
-      }
-      return
+      // From afar it is two soft lumps.
+      puff(s, turned([0.05, 0.03, 0], 0.4), [0.2, 0.17, 0.17], cream, 5, STUFF.paper, 3)
+      return puff(s, turned([-0.12, 0.06, 0.05], 1.3), [0.13, 0.13, 0.14], seed % 2 ? butter : cream, 5, STUFF.paper, 3)
     }
-    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 6, STUFF.paper)
+    for (const [o, r, c] of lobes) puff(s, turned(o, seed + r * 40), [r, r * 0.92, r * 1.04], c, 10, STUFF.paper)
     puff(s, turned([0.02, -0.07, 0.02], 0), [0.09, 0.05, 0.08], hull, 6, STUFF.gloss)
   },
 })
@@ -115,7 +110,7 @@ export function setPopcorn(site: Site): void {
   for (const [x, z, yaw] of [[170.4, -122.6, 2.5], [221.5, -195, 0.7]] as const) {
     site.put(CARTON, x, z, { yaw, abs: true, y: F })
     const roll = diceOf(`carton ${x}`)
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 15; i++) {
       const out = 1.2 + 2.4 * roll() ** 1.6, side = (roll() - 0.5) * (0.5 + out * 0.9)
       site.put(KINDS[i % 2]!, x - Math.cos(yaw) * out + Math.sin(yaw) * side, z + Math.sin(yaw) * out + Math.cos(yaw) * side, { abs: true, y: F + 0.1 + 0.2 * Math.max(0, 0.6 - (out - 1.2)) * roll(), yaw: roll() * 6, size: 0.8 + 0.5 * roll() })
     }

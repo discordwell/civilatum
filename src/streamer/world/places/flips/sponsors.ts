@@ -78,7 +78,7 @@ export function setSponsors(site: Site): void {
     plywood(s, north(RAMP.x1, RAMP.z - RAMP.half), RAMP.x1 - RAMP.x0, (x) => kick(RAMP.x1 - RAMP.x0 - x).y, 99)
     plywood(s, south(PIPE.x0, PIPE.z + PIPE_LIP + PIPE.deck), PIPE.x1 - PIPE.x0, () => PIPE_HIGH, 131, 6)
     plywood(s, north(PIPE.x1, PIPE.z - PIPE_LIP - PIPE.deck), PIPE.x1 - PIPE.x0, () => PIPE_HIGH, 171, 6)
-  }, { seen: 120 })
+  }, { seen: 120, flat: true })
   site.draw((s) => {
     const slope = south(DOWN.x0, DOWN.line + half), up = south(RAMP.x0, RAMP.z + RAMP.half), back = north(RAMP.x1, RAMP.z - RAMP.half)
     advert(s, slope, 3.5, 5.6, -0.05, ADS.crumbs, 2)
@@ -93,23 +93,23 @@ export function setSponsors(site: Site): void {
     // Beside the way up, right where one comes in.
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 21.5, 2.9, 0.03, ADS.gravity, 4)
     advert(s, turned([UP.x1, F, UP.z0], Math.PI / 2), 14.2, 1.7, -0.04, ADS.dave, 13)
-  }, { seen: 170 })
+  }, { seen: 170, flat: true })
   site.draw((s) => {
     advert(s, south(DOWN.x0, DOWN.loop + half), 3.2, 4.6, 0.03, ADS.soup, 7)
     // The half pipe's ends, first of all the one beside the way in.
     const west = turned([PIPE.x0, F, PIPE.z], -Math.PI / 2), wide = PIPE_LIP + PIPE.deck
     advert(s, west, -(wide - 2.6), 2.9, -0.04, ADS.dave, 8)
     advert(s, west, wide - 2.5, 2.7, 0.05, ADS.yours, 9)
-  }, { seen: 130 })
+  }, { seen: 130, flat: true })
   site.draw((s) => {
     const pipe = north(PIPE.x1, PIPE.z - PIPE_LIP - PIPE.deck)
     advert(s, pipe, 43, 2.6, 0.02, ADS.gravity, 11)
     advert(s, pipe, 7, 2.5, -0.03, ADS.soup, 12)
     advert(s, pipe, 15, 2.7, 0.03, ADS.knees, 14)
     advert(s, south(PIPE.x0, PIPE.z + PIPE_LIP + PIPE.deck), 30, 2.3, -0.02, ADS.crumbs, 15)
-  }, { seen: 130 })
+  }, { seen: 130, flat: true })
   site.draw((s) => {
     // And on the deck's wall, for whoever goes along below it.
     advert(s, turned([DECK.x1 + 0.2, F, -168], Math.PI / 2), 0, 5.4, 0.03, { ...ADS.knees, w: 8, h: 2.9 }, 16)
-  }, { seen: 190 })
+  }, { seen: 190, flat: true })
 }

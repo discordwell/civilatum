@@ -1,12 +1,13 @@
 import { atIn, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, line } from '../../../roll/props/kit'
-import { bunting } from '../../../roll/props'
-import { piece } from '../../cast/paint'
+import { bunting, paddle } from '../../../roll/props'
+import { lathe, piece, stroke } from '../../cast/paint'
 import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import { sign, write } from '../../signs'
 import { hopping } from '../../signs/hop'
-import type { Actor, Prop, Site, State } from '../../types'
+import { STUFF, type Actor, type Prop, type Site, type State } from '../../types'
+import { GATES } from '../ring/gates'
 import { battered } from './letters'
 import { BOARD, CANVAS, F, LETTERS, LOOP, MACHINE, PIPE, PIPE_HIGH, PIPE_LIP, UP } from './plan'
 import { beatOf, hopAt } from './quake'
@@ -89,8 +90,29 @@ export function best(s: State, name: string, points: number): void {
   if (me && points > me.points) Object.assign(me, { name, points, lit: s.tick })
 }
 
+/** What sticks out of the folder one comes in through: two marks on their sticks, a drawing of him without a car, and a wheel that nobody has missed yet. */
+function sticksOut(site: Site): void {
+  const [, , x, z] = GATES.find(([id]) => id === 'flips')!, f = turned([x, (site.land(x, z) || F) + 9.2, z], Math.atan2(z, -x) + Math.PI / 2)
+  site.draw((s) => {
+    paddle(s, at(f, [5.6, 0.3, 0.05], 0, 0, -0.16), 10)
+    paddle(s, at(f, [3.9, -0.5, -0.1], 0, 0, 0.1), 0)
+    // It looks both ways.
+    for (const k of [0, Math.PI]) {
+      const g = at(f, [-0.6, 1.3, 0], k, 0, k ? 0.09 : -0.09)
+      block(s, at(g, [0, 0, 0.03]), [1.25, 1.5, 0.02], C.white, 0.01, STUFF.paper)
+      write(s, at(g, [0, 0.95, 0.06]), 'plan', { high: 0.42, middle: true })
+      for (const l of [[[-0.8, 0.1], [-0.2, 0.3], [0.2, 0.3], [0.8, 0.15]], [[-0.05, 0.3], [0.05, -0.15], [-0.3, -0.75]], [[0.05, -0.15], [0.45, -0.7]]]) stroke(s, at(g, [0, 0, 0.06]), l, 0.09, C.ink)
+      lathe(s, { ...at(g, [0, 0.52, 0.055]), y: g.z, z: g.y }, [[0, 0.21], [0.01, 0.01]], C.ink, 14, STUFF.paper, 'none')
+    }
+    const w = at(f, [-4.6, 1.5, 0], 0, 0, 0.3)
+    lathe(s, { ...w, y: w.z, z: w.y }, [[-0.34, 0.75], [-0.34, 1.18], [-0.2, 1.32], [0.2, 1.32], [0.34, 1.18], [0.34, 0.75]], C.ink, 22, STUFF.rubber, 'none')
+    lathe(s, { ...w, y: w.z, z: w.y }, [[-0.22, 0.01], [-0.26, 0.5], [-0.32, 0.78], [0.32, 0.78], [0.26, 0.5], [0.22, 0.01]], C.red, 16, STUFF.gloss, 'none')
+  }, { seen: 220 })
+}
+
 /** What is only there years later, on the island: the letters where they came down, the machine, the hats. */
 export function setLater(site: Site): void {
+  sticksOut(site)
   const kinds = LETTERS.map(([c], i) => battered(c, i + 1))
   // Two of them have been carried out of the way: whoever comes in at the gate shall see the lot, and the sun in the loop.
   const stand = LETTERS.map(([c, ...at], i) => { const [x, z] = i === 0 ? [168, -103.5] : i === 1 ? [157, -173.5] : at; return { c, kind: kinds[i], at: [x, F + kinds[i].half[1], z] as const, yaw: Math.PI + ((i * 2.7) % 1.6) - 0.8 } })

@@ -49,7 +49,7 @@ function mended(s: Sink, x: number, z: number, wide: number, deep: number, yaw: 
   }
   const fresh = mix3(asphalt(x, z), soot, 0.24 + 0.3 * dice(seed + 20))
   s.quad(p(0, 0, 0), p(1, 0, 0), p(2, 0, 0), p(3, 0, 0), UP, fresh, STUFF.road)
-  for (let k = 0; k < 4; k++) s.quad(p(k, 0.07, 0.008), p(k + 1, 0.07, 0.008), p(k + 1, -0.08, 0.008), p(k, -0.08, 0.008), UP, soot, STUFF.gloss)
+  for (let k = 0; k < 4; k++) s.quad(p(k, 0.05, 0.008), p(k + 1, 0.05, 0.008), p(k + 1, -0.05, 0.008), p(k, -0.05, 0.008), UP, mix3(soot, night, 0.35), STUFF.gloss)
 }
 /** A seam of tar that wanders from there to there. */
 function seam(s: Sink, ax: number, az: number, bx: number, bz: number, seed: number): void {
@@ -187,7 +187,7 @@ export function setFloor(site: Site): void {
     cable(s, [[199, -160.4], [203, -163.6], [206.4, -172], [209.6, -174]])
     cable(s, [[186, -175.4], [189, -179], [191, -186]])
     cable(s, [[PIPE.x0 - 1, -127], [173, -131.5], [172.5, -139.4], [181, -144.4]])
-  }, { seen: 90 })
+  }, { seen: 90, flat: true })
   // What the wind has brought lies in tongues along the rim.
   site.draw((s) => {
     for (let i = 0; i < 70; i++) {
