@@ -41,8 +41,10 @@ export function arrowFrame(tip: V3, eye: V3, { over, back = 0, flip = 0 }: Arrow
 }
 
 export function arrow(s: Sink, tip: V3, shot: Pick<Shot, 'at'>, look: ArrowLook): void {
-  const { press, size = 1, tint = paper } = look
-  const f = arrowFrame(tip, shot.at, look)
+  arrowIn(s, arrowFrame(tip, shot.at, look), look)
+}
+/** The same in a frame of its own: its point at the origin, y the way it points, x its face. */
+export function arrowIn(s: Sink, f: Frame, { press, size = 1, tint = paper }: Pick<ArrowLook, 'press' | 'size' | 'tint'>): void {
   const k = size * (1 - 0.1 * press)
   const g: Frame = { o: f.o, x: mul(f.x, size), y: mul(f.y, k), z: mul(f.z, size * (1 + 0.1 * press)) }
   const from = s.n

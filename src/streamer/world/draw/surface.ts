@@ -316,6 +316,7 @@ void main(){
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   vec3 at=P;
 #ifndef HERO
+  bool leafy=K==LEAVES||K==CLOTH;
   // Cut through: a tree shows its rings, a wall what it is filled with.
   bool open=!own_&&K!=CLOTH&&sliced(eye,P,n,at);
   if(open){
@@ -325,7 +326,7 @@ void main(){
   }
 #endif
 #ifndef HERO
-  float gone=airy>.5||K==LEAVES||K==CLOTH?thinned(P):0.;
+  float gone=airy>.5||leafy?thinned(P):0.;
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
     int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
@@ -439,7 +440,7 @@ void main(){
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c;
   if(K==GLOW) lit*=1.12;
-  if(K==ARROW) lit=mix(lit,c*mix(vec3(1.),glow,.3),.72);
+  if(K==ARROW) lit=mix(lit,c*mix(vec3(1.),glow,.3),.84);
 #ifndef HERO
   if(!own_) lit=marked(O.x>1e5&&n.y>.75?rung(lit,at):lit,at);
 #endif

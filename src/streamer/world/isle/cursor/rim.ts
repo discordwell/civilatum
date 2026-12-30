@@ -1,5 +1,6 @@
 import { clamp, dice, hex, mix3, mul, rod, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { FLOORS, heightAt } from '../../solid'
+import { holds } from '../../solid/cuts'
 import { STUFF, type Cut, type World } from '../../types'
 
 // What one sees where a box has been cut out of the world: clean sides, and in them what the ground is made of. Grass, brown earth, under it the grey plan it was once drawn on,
@@ -51,8 +52,8 @@ function rimOf(w: World, c: Cut): Rim {
 
 type Place = (x: number, y: number, z: number) => V3
 
-/** `outside`: the piece that was in it, with its sides to the world; else the hole. `at` puts a point where it is now. */
-export function drawRim(s: Sink, w: World, c: Cut, outside: boolean): void {
+/** `outside`: the piece that was in it, with its sides to the world; else the hole. `beside`: the other holes there are; two that meet are one. */
+export function drawRim(s: Sink, w: World, c: Cut, outside: boolean, beside: readonly Cut[] = []): void {
   const { sides } = rimOf(w, c)
   const { moved } = c
   const [k, n] = moved ? [Math.cos(moved.turn), Math.sin(moved.turn)] : [1, 0]
@@ -69,6 +70,7 @@ export function drawRim(s: Sink, w: World, c: Cut, outside: boolean): void {
     const band = (a: Point, b: Point, u0: number, v0: number, u1: number, v1: number, tint: RGB, stuff: number = STUFF.cutting): void => s.quad(p(a, u0), p(b, v0), p(b, v1), p(a, u1), way, tint, stuff)
     for (let i = 0; i + 1 < points.length; i++) {
       const [a, b] = [points[i]!, points[i + 1]!]
+      if (!outside && beside.some((k) => k !== c && holds(k, [(a.x + b.x) / 2 + out[0] * 0.2, k.at[1], (a.z + b.z) / 2 + out[2] * 0.2]))) continue
       const wavy = (q: Point, by: number): number => by + (dice(Math.round(q.x * 3) * 13 + Math.round(q.z * 3)) - 0.5) * 0.36
       const top = a.road && b.road
       const sod = top ? [0.42, 0.42] : [SOD + dice(i * 7 + a.x) * 0.16, SOD + dice(i * 7 + 7 + a.x) * 0.16]

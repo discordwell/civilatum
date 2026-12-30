@@ -1,4 +1,5 @@
 import { add, clamp, mix3 } from '../../../deadwatch/ending/mesh'
+import { wrap } from '../../ride/tuning'
 import type { Eye, State, V3 } from '../../types'
 import { ease } from './arrow'
 import { actOf, FOLDS } from './chase'
@@ -13,24 +14,38 @@ export function cursorEye(s: State, own: Eye): Eye | null {
   if (me.sunk && s.held === CURSOR) return into(s, own)
   const c = me.chase
   if (!c || s.fall || s.held) return null
-  if (actOf(c) === 'eaten' && s.tick > c.tick + 6) return before(s, own)
-  return c.folder?.shut ? through(s, own, c) : null
+  const t = secs(s, c.tick)
+  if (actOf(c) === 'eaten' && t > 0) return round(s, own, before(s, own), t / SWINGS)
+  if (actOf(c) !== 'folder') return null
+  if (!c.folder?.shut) return t < SWINGS ? round(s, own, before(s, own), 1 - t / SWINGS) : null
+  const k = secs(s, c.folder.shut)
+  return k < 0.25 ? null : round(s, own, through(s, own, c), Math.min((k - 0.25) / 0.45, (FOLDS.done - k) / SWINGS))
+}
+/** Seconds it takes to go round him. */
+const SWINGS = 0.85
+
+/** From his own eye to another one it goes round him, and never through him. */
+function round(s: State, own: Eye, to: Eye, part: number): Eye {
+  const u = ease(part), { at } = s.ride
+  if (u >= 1) return to
+  const polar = (e: Eye): [number, number, number] => [Math.atan2(e.at[2] - at[2], e.at[0] - at[0]), Math.hypot(e.at[0] - at[0], e.at[2] - at[2]), e.at[1]]
+  const [[a, r, y], [b, q, z]] = [polar(own), polar(to)]
+  const turn = a + wrap(b - a) * u, far = r + (q - r) * u
+  return { ...own, at: [at[0] + Math.cos(turn) * far, y + (z - y) * u, at[2] + Math.sin(turn) * far], aim: mix3(own.aim, to.aim, u), up: [0, 1, 0], wide: own.wide + (to.wide - own.wide) * u, on: to.on }
 }
 
 /** He runs towards it, and behind him the road goes. */
 function before(s: State, own: Eye): Eye {
   const { at, yaw, v } = s.ride, [c, n] = [Math.cos(yaw), Math.sin(yaw)]
   const to = (ahead: number, right: number, up: number): V3 => [at[0] + c * ahead + n * right, at[1] + up, at[2] - n * ahead + c * right]
-  return { ...own, at: to(8.2 + v * 0.18, -3.4, 2.5), aim: to(-7, 1.2, 3.1), up: [0, 1, 0], wide: 0.94, on: to(0, 0, 2.3) }
+  return { ...own, at: to(7.4 + v * 0.16, -2.7, 5.4), aim: to(-6.5, 1.7, 0.9), up: [0, 1, 0], wide: 0.96, on: to(0, 0, 2.3) }
 }
 /** He is through; one looks back past him at what comes. */
-function through(s: State, own: Eye, c: Chase): Eye | null {
-  const f = c.folder!, t = secs(s, f.shut)
-  if (t > FOLDS.opens + 0.9) return null
+function through(s: State, own: Eye, c: Chase): Eye {
+  const f = c.folder!
   const { at } = s.ride, [cs, n] = [Math.cos(f.yaw), Math.sin(f.yaw)]
   const to = (ahead: number, right: number, up: number): V3 => [at[0] + cs * ahead + n * right, at[1] + up, at[2] - n * ahead + cs * right]
-  // Once the folder is open again there is only he.
-  return { ...own, at: to(10.5, -4.6, 3), aim: [f.at[0] + (at[0] - f.at[0]) * 0.35, f.at[1] + 3.6, f.at[2] + (at[2] - f.at[2]) * 0.35], up: [0, 1, 0], wide: 0.92, on: to(0, 0, 2.3) }
+  return { ...own, at: to(9, -5, 3.4), aim: [f.at[0] + (at[0] - f.at[0]) * 0.35, f.at[1] + 3.4, f.at[2] + (at[2] - f.at[2]) * 0.35], up: [0, 1, 0], wide: 0.92, on: to(0, 0, 2.3) }
 }
 
 /** Over the hole, straight down, and after him until there is nothing else in the picture. */

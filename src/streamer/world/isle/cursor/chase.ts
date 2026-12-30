@@ -73,7 +73,7 @@ const pull: Act = ({ me, c, s, w, cue }) => {
 }
 
 /** Metres of road it takes in one bite, how many it can have open, and how far behind him it stays if he only rides. */
-const BITE = 6.4, OPEN = 5, BEHIND = 8.5
+const BITE = 6.4, OPEN = 5, BEHIND = 6.2
 /** The road goes, right behind him: tk, tk, tk. */
 function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   if (!free) {
@@ -89,7 +89,7 @@ function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   c.k = n
   const at = n * BITE - c.got
   if (shutAt(c, at - 8, at + 8)) return
-  const p = onRing(w, c, at, 0), id = `e${n}`, tap = onRing(w, c, at + 1, n % 2 ? 3.6 : -3.6)
+  const p = onRing(w, c, at, 0), id = `e${n}`, out = actOf(c) === 'folder' ? 8.5 : 3.6, tap = onRing(w, c, at + 1, n % 2 ? out : -out)
   if (!mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [BITE / 2 + 0.06, 6.6] })) return
   Object.assign(me.boxes.find((b) => b.id === id)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + 26, seconds: 30 } })
   go(me, s, [tap.at[0], tap.at[1] + 0.3, tap.at[2]], DOWN, 0.1, 2.2)
@@ -105,10 +105,11 @@ const eaten: Act = ({ me, c, s, w, t, free, cue }) => {
     c.k = Math.floor(c.front / BITE)
   }
   eats(me, c, s, w, free)
-  return c.got - c.from > 74 || t > 17
+  return c.got - c.from > 68 || t > 17
 }
-/** The folder: so far ahead, and the road still goes behind him. */
-const FOLDER = 29, FLAP = 0.3, OPENS = 3.3, DONE = 4.6
+/** Its point comes through the flap after so long. The folder: so far ahead, and the road still goes behind him. */
+const HITS = 0.62
+const FOLDER = 29, FLAP = 0.3, OPENS = 2.9, DONE = 4
 const folder: Act = ({ me, c, s, w, free, cue }) => {
   if (cue(0)) {
     const p = onRing(w, c, FOLDER, 0)
@@ -123,19 +124,16 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     f.shut = s.tick
     for (const b of [...me.boxes]) if (b.is === 'marked' || b.is === 'grows') unmark(me, s, b.id)
     const [cs, n] = [Math.cos(f.yaw), Math.sin(f.yaw)]
+    me.move = null
     me.at = [f.at[0] - cs * 30, f.at[1] + 6, f.at[2] + n * 30]
-    go(me, s, [f.at[0] - cs * 1.2, f.at[1] + 4.6, f.at[2] + n * 1.2], 1.57, 0.62)
     say(s, 'flap', 3, f.at)
     return false
   }
   const k = secs(s, f.shut), at = (sec: number): boolean => s.tick === f.shut + Math.round(sec * 60)
-  if (at(0.62)) {
-    press(me, s)
+  if (at(HITS)) {
     me.shy = s.tick
     say(s, 'splat', 5, f.at, 1)
   }
-  // It slides down it, and sits there.
-  if (at(1.3)) go(me, s, [me.at[0], f.at[1] + 1.2, me.at[2]], 1.57, 0.7)
   if (at(OPENS - 0.9)) for (const b of [...me.boxes]) if (b.is === 'gone' && !b.thing) putBack(me, s, b.id)
   if (at(OPENS)) {
     f.open = s.tick
@@ -143,10 +141,13 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     say(s, 'escaped', 5, s.ride.at, 1)
     me.won++
   }
-  if (at(OPENS + 0.35)) go(me, s, [f.at[0], f.at[1] + 7, f.at[2]], 0, 0.3)
+  if (at(OPENS + 0.1)) {
+    me.at = [f.at[0], f.at[1] + 3, f.at[2]]
+    go(me, s, [f.at[0], f.at[1] + 7, f.at[2]], 0, 0.4)
+  }
   return k > DONE
 }
-export const FOLDS = { flap: FLAP, opens: OPENS }
+export const FOLDS = { flap: FLAP, opens: OPENS, hits: HITS, done: DONE }
 
 /** It falls over him from behind: first its shadow. */
 const OVER = 1.5
@@ -165,8 +166,8 @@ const over: Act = ({ me, c, s, w, t, cue }) => {
 }
 
 export const ACTS: readonly (readonly [name: string, act: Act])[] = [
-  ['over', over], ['click', click(1, 19)], ['twice', click(2, 20)], ['slalom', slalom(4, 15, 0.9)], ['breath', breath(1.4)], ['rain', rain(3)], ['across', across], ['lift', lift],
-  ['slalom', slalom(4, 14, 0.75)], ['across', across], ['pull', pull], ['eaten', eaten], ['folder', folder],
+  ['over', over], ['click', click(1, 19)], ['twice', click(2, 20)], ['slalom', slalom(4, 15, 0.9)], ['breath', breath(1.1)], ['rain', rain(3)], ['across', across], ['lift', lift],
+  ['slalom', slalom(3, 14, 0.75)], ['across', across], ['pull', pull], ['eaten', eaten], ['folder', folder],
 ]
 export const actOf = (c: Chase): string => ACTS[c.i]?.[0] ?? ''
 

@@ -1,10 +1,10 @@
-import { clamp, hex, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { clamp, cross, hex, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { FLOORS, heightAt } from '../../solid'
 import { STUFF, type Shot, type State, type World } from '../../types'
 import { flap, folderGate } from '../folder'
 import { SKY } from '../sky'
 import { topOf } from '../tower'
-import { arrow, ease, shadowOn } from './arrow'
+import { arrow, arrowIn, ease, shadowOn } from './arrow'
 import { cutOf } from './boxes'
 import { actOf, FOLDS } from './chase'
 import { drawGlass } from './glass'
@@ -45,10 +45,11 @@ function patch(s: Sink, w: World, o: V3, r: number): void {
 
 export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Shot): void {
   const t = s.tick / 60
+  const holes = (s.cuts ?? []).filter((c) => c.gone && !c.thing)
   for (const b of me.boxes) {
     const c = cutOf(s, b.id)
     if (!c || Math.hypot(c.at[0] - shot.at[0], c.at[2] - shot.at[2]) > 260) continue
-    if (c.gone && !b.thing) drawRim(sink, w, c, false)
+    if (c.gone && !b.thing) drawRim(sink, w, c, false, holes)
     if (c.moved && !b.thing) drawRim(sink, w, c, true)
     if (c.blue > 0 && !b.thing) ants(sink, w, c, t, shot.at)
   }
@@ -60,13 +61,24 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   if (play?.kind === 'click') circles(sink, w, play.at, secs(s, play.since))
   if (s.held === SKY && me.sunk) sheet(sink, s, me)
   const { chase } = me
+  let stuck = false
   if (chase && actOf(chase) === 'over') shadowOn(sink, me.at, heights(w, s.ride.at[1] + 2), shot, 1.25)
   if (chase?.folder) {
     // It unfolds out of the ground.
     const { at, yaw, shut, open } = chase.folder, up = ease(secs(s, chase.tick) / 0.35) || (shut ? 1 : 0)
     const f = turned(at, yaw), g = { ...f, y: mul(f.y, shut ? 1 : Math.max(0.02, up)) }
     folderGate(sink, g)
-    if (up >= 1 || shut) flap(sink, f, !shut ? 0 : open ? 1 - ease(secs(s, open) / 0.3) : clamp(secs(s, shut) / FOLDS.flap) ** 2)
+    const k = secs(s, shut), hit = Math.max(0, k - FOLDS.hits)
+    if (up >= 1 || shut) flap(sink, f, !shut ? 0 : open ? 1 - ease(secs(s, open) / 0.3) : clamp(k / FOLDS.flap) ** 2 - (hit ? 0.12 * Math.exp(-hit * 5) * Math.cos(hit * 26) : 0))
+    // It has come at full speed, and is stuck in it: its point looks out on this side.
+    stuck = !!shut && !open
+    if (stuck && k > 0.2) {
+      const far = hit ? 3.7 - 0.5 * clamp((hit - 1.4) / 0.5) + 0.12 * Math.sin(hit * 31) * Math.exp(-hit * 2) : -26 + 29.7 * clamp((k - 0.2) / (FOLDS.hits - 0.2)) ** 2
+      // Its face to whoever looks.
+      const roll = -0.95 + (hit ? 0.35 * Math.sin(hit * 24) * Math.exp(-hit * 2.2) + (hit > 1.3 ? 0.12 * Math.sin(hit * 40) : 0) : 0)
+      const [c, n] = [Math.cos(roll), Math.sin(roll)], face: V3 = [f.y[0] * c + f.z[0] * n, f.y[1] * c + f.z[1] * n, f.y[2] * c + f.z[2] * n]
+      arrowIn(sink, { o: [at[0] + f.x[0] * (far - 0.95), at[1] + 3.5, at[2] + f.x[2] * (far - 0.95)], x: face, y: f.x, z: cross(face, f.x) }, { press: 0 })
+    }
   }
   if (me.menu) drawMenu(sink, s, me.menu)
   if (me.tag && !s.fall) {
@@ -76,7 +88,7 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   const hand = handOf(me, s)
   if (me.glass) drawGlass(sink, s, me)
   else if (hand) grip(sink, hand.at, shot, hand.closed, 1.35 * hand.big)
-  else if (me.here > 0) arrow(sink, me.at, shot, { over: me.over + shiver(me, s), press: pressed(me, s), flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
+  else if (me.here > 0 && !stuck) arrow(sink, me.at, shot, { over: me.over + shiver(me, s), press: pressed(me, s), flip: play?.kind === 'menu' && play.m ? ease((secs(s, play.since) - 0.35) / 0.25) : 0 })
 }
 /** Seconds for which a new name hangs over him. */
 export const TAG = 45
