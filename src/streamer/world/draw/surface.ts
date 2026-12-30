@@ -251,7 +251,7 @@ void main(){
   // The face, cut edges and packing tape of a folding house. See flatPart.
   bool house=(K==CARD||K==TAPE)&&C.b<0.;
   bool cut=house&&K==CARD&&!liner;
-  if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.694,.47,.267):-C.b*vec3(${kraft.map(k => k / kraft[0]).join(',')});
+  if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.651,.486,.306):-C.b*vec3(${kraft.map(k => k / kraft[0]).join(',')});
 #endif
   float cover=1.;
 #if defined(LIVE) && !defined(HERO)
@@ -298,7 +298,7 @@ void main(){
 #ifdef COPY
   // Where the eye stops looking through a loose toy, taper the cut. An angled face across
   // this plane (the H in CHEESE) would otherwise have a straight dark slash across it.
-  if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
+  else if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
 #endif
 #ifdef CUT
   if(hung[0].w>0.&&!screen_&&!arrow_){
