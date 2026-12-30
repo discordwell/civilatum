@@ -25,7 +25,7 @@ const page = (long: number, meets: Run['meets'], now?: number): Run => ({
 const chased = along(300)
 const runs: Directed['runs'] = {
   // Before the first key he rolls by himself, looks round at you, and does not see his own title.
-  title: { ...page(300, [['title', 188]]), keys: () => () => ({}) }, page: page(800, [['save', 347], ['hat', 742]]), gran: page(3620, [['lift-on', 3473]], 0.6),
+  title: { ...page(300, [['title', 188]]), keys: () => () => ({}) }, page: page(880, [['save', 347], ['hat', 742]]), gran: page(3620, [['lift-on', 3473]], 0.6),
   hunted: {
     at: [chased.x, chased.z, (chased.yaw * 180) / Math.PI, 40], hats: ['box'], long: 900, seed: 2, meets: [['erased', 633], ['jump', 668], ['erased', 687], ['jump', 770]], keys: () => leaps,
     set(s) {
