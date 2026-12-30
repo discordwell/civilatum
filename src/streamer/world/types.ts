@@ -161,6 +161,8 @@ export interface Place {
   light?: Partial<Weather>
   /** Its light is the same at every hour: the sunset at the lot, the storm that never left. */
   timeless?: boolean
+  /** What is different about its light just now: the sun of the lot hops off the sea. By places/flips, read by draw/light.ts. */
+  now?(s: State): Partial<Weather> | null
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Puddles that mirror the world, and what of it is only in them. */
@@ -664,6 +666,8 @@ export interface Poise {
   next: number
   /** Ticks he has stood there with nobody at the keys. */
   still?: number
+  /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
+  hop?: { up: number; tick: number }
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'

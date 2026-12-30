@@ -3,8 +3,8 @@ import { buildNow, MAPS } from '../../index'
 import { create, eyeOf, step } from '../../ride'
 import { canvas, TOP } from './canvas'
 import type { IslandJury } from './jury'
-import { F, SEESAW } from './plan'
-import { SPOT } from './sky-car'
+import { F, GATE, SEESAW } from './plan'
+import { SPOT, type SkyCarState } from './sky-car'
 
 const w = buildNow(MAPS.flips)
 const flat = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0]! - b[0]!, a[2]! - b[2]!)
@@ -40,4 +40,29 @@ it('the eye stays where it is when the car comes down on him and the canvas sink
   }
   expect(held).toBeGreaterThan(5)
   expect(least).toBeGreaterThan(7)
+})
+
+// On his way to the gate the car hangs in the air a little longer or falls a little sooner, so that it lands when he is in. The jury waits for two ticks of its hop, and has to get both.
+it('lands soon after he has come in along the road, whatever it was doing, and leaves out no tick for which the jury waits', () => {
+  const island = buildNow(MAPS.island), [x, z] = [100, -80], y = island.solid.under(x, 60, z)!.y
+  let whole = 0
+  for (const phase of [5, 95, 185, 275]) {
+    const s = create(island, { seed: 1, ride: 'wheel', at: { at: [x, y, z], yaw: 0.62 } })
+    step(island, s, {})
+    const car = s.cast['flips.car'] as SkyCarState, seen: number[] = []
+    Object.assign(car, { t: phase, high: 18 })
+    let into = -1, lands = -1
+    for (let i = 0; i < 900 && lands < 0; i++) {
+      step(island, s, { drive: 1 })
+      if (seen.at(-1) !== car.t) seen.push(car.t)
+      if (into < 0 && s.ride.at[0] > GATE.x + 1.6 && s.ride.at[2] < -108) into = i
+      if (into >= 0 && car.t < 2) lands = (i - into) / 60
+    }
+    expect(lands).toBeGreaterThan(1)
+    expect(lands).toBeLessThan(3)
+    const hops = seen.join(' ').split(/ (?=0 )/).slice(1, -1)
+    whole += hops.length
+    for (const hop of hops) for (const tick of [1, 160]) expect(hop.split(' ')).toContain(String(tick))
+  }
+  expect(whole).toBeGreaterThan(1)
 })

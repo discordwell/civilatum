@@ -19,7 +19,9 @@ const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 type Draws = (sink: Sink, s: State, shot: Shot) => void
 /** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, the line round him and all. */
-export function himself(sink: Sink, w: World, s: State, shot: Shot, style?: Style): void {
+export function himself(sink: Sink, w: World, it: State, shot: Shot, style?: Style): void {
+  const hop = it.ride.kind === 'wheel' && !it.fall ? it.ride.body?.hop : undefined, up = hop?.tick === it.tick ? hop.up : 0, [x, y, z] = it.ride.at
+  const s: State = up ? { ...it, ride: { ...it.ride, at: [x, y + up, z] } as State['ride'] } : it
   const frames: HeroFrames = {}
   const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)
   if (frames.sign && frames.what) write(sink, frames.sign, frames.what, { high: 0.29, wide: 1.03, tall: 0.47, lines: 2 })

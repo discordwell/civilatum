@@ -247,6 +247,17 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **Nothing in the rules knows the other one.** He is drawn from his ride alone, all of him in `State` (`cast['runner.rival']`), so that the film tells it again. He makes room for whoever comes too near.
 - **He looks like the mouse because he is the mouse:** `photo.ts` poses him with `hero/`, keeps the triangles one sees, presses them flat and cuts round them; `skinned.ts` says in plain numbers what `draw/fit.ts` and `felt.ts` do to him. If he gets another face or other hands there, look at `only=world`, `await world.sent('<what stands behind the #>')`.
 - It is fetched with the first picture, or before it by whoever comes with an address. In Node `await fetchRivals()` first, or nobody keeps the time.
+## The lot that jumps (`places/flips/`)
+
+The car that never came down lands on the canvas every 5.5 s (`sky-car.ts`), and everything hops as the wave comes by (`quake.ts`).
+
+- **Something of yours hops with it:** `hopAt(beatOf(s), x, z, light, late).up` in its `draw`, `light` 1 for popcorn, 0.4 for a cupboard; `lands` is 1 as it comes down and soon 0. `passes(beatOf(s), x, z)` is the one tick in which the wave is there, for a sound. All of it is worked out from
+  how long ago the car has landed, so nothing is remembered and a film tells it again. It is for the eye only: whatever is solid stays where it is, and he goes up by `Poise.hop`, which nobody in the ride reads.
+- **It lands as he comes in:** on his way to the gate the car hangs in the air a little longer or falls a little sooner (`hurries`). The jury waits for ticks 1 and 160 of its hop: no faster past those.
+- **A light that moves:** `Place.now(s)` is laid over `Place.light` in every picture. The sun of the lot is its `disc`; the shadows stay where they are.
+- **The sun stands in the loop** for whoever comes in at the gate, for some four seconds: keep the line from there to (196, -188) free, and whatever hangs in the air there. The game FLIP LOT has its own evening (`EVENING`), with the sun before the deck.
+- **The floor** is colour (`asphalt`) and paint a hair above it (`floor.ts`); `free(x, z)` says whether nothing stands there. What only came later is in `SINCE` (`index.ts`): the game has none of it.
+- **The crowd** (`crowd.ts`) looks at the car or at him, and jumps for any moment of weight 3 near him.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

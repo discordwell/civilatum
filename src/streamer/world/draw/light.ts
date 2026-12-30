@@ -56,25 +56,27 @@ const mix3 = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], 
 const NIGHT = { top: hex(0x0b1240), low: hex(0x3a5fb0), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58] } as const
 
 /** The light where the eye is: the map's, near a place with one of its own more and more that, and over all of it what the look asks for. */
-export function weather(w: World, at: V3, look: Look, night = 0): Sky {
+export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky {
   const { hour } = look, out: Mutable = { ...w.map.weather, ...hour?.light }
   // How much of the hour there is here: none where time stands still.
   let hours = 1
-  for (const { light: own, timeless, x, z, rx, rz } of w.map.places) {
-    if (!own) continue
+  for (const { light, now, timeless, x, z, rx, rz } of w.map.places) {
+    if (!light) continue
     const far = Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz))
     const u = smooth(1 - far / BLEND) * (!hour ? 1 : timeless ? 1 - (hour.over ?? 0) : hour.own)
     if (!u) continue
+    const own = s && now ? { ...light, ...now(s) } : light
+    if (own.flat) out.flat = own.flat * u
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.
-    const light: Partial<Weather> = !hour ? own : timeless ? { ...w.map.weather, ...own } : { ...own, sun: undefined }
+    const lit: Partial<Weather> = !hour ? own : timeless ? { ...w.map.weather, ...own } : { ...own, sun: undefined }
     // The sun one sees goes over with the light, where one of the two has a sun of its own to look at.
     const seen = out.disc ?? out.sun
-    if (light.disc || out.disc) out.disc = mix3(seen, light.disc ?? light.sun ?? seen, u)
-    for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (light[k]) out[k] = mix3(out[k], light[k], u)
-    for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
-    if (light.wet) out.wet = mix(out.wet ?? 0, light.wet, u)
-    if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
+    if (lit.disc || out.disc) out.disc = mix3(seen, lit.disc ?? lit.sun ?? seen, u)
+    for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (lit[k]) out[k] = mix3(out[k], lit[k], u)
+    for (const k of ['clouds', 'rain'] as const) if (lit[k] !== undefined) out[k] = mix(out[k], lit[k], u)
+    if (lit.wet) out.wet = mix(out.wet ?? 0, lit.wet, u)
+    if (lit.haze) out.haze = [mix(out.haze[0], lit.haze[0], u), mix(out.haze[1], lit.haze[1], u)]
   }
   const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = look
   // Late light and long shadows.
