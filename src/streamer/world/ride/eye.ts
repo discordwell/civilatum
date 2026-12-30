@@ -9,11 +9,14 @@ import { fit, lent } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { past, sightOf, type Sight } from './sight'
-import { DT, FEEL, clamp, wrap } from './tuning'
+import { DT, FEEL, FLOOR, clamp, wrap } from './tuning'
 import { upright } from './turns'
 
 // The camera behind the cheese, and a good way round to its right: one sees the yellow face of it, his cheek, and where
 // they are going. He rolls in the left half, because the streamer's face lies over the lower right corner.
+//
+// It is close to him and low, and it hardly goes back when he gets faster: the lens opens instead, and the ground rushes by. It looks where
+// he will be; it leans into the bend with him; it comes nearer when he is about to go over. What shakes it turns it and never moves it.
 //
 // Between him and the eye there is never a wall. It looks half a second ahead: when something will come in between, it goes to
 // the first of its VIEWS from which one sees him, or comes nearer, before that happens. If all of that is too late, it is on his
@@ -23,16 +26,24 @@ import { upright } from './turns'
 
 const VIEW = {
   /** Metres behind him: standing, at 8 m/s, at 18. The angle of the lens, from top to bottom, at the same speeds. */
-  back: [11.2, 13.4, 16.5],
-  wide: [0.8, 0.86, 1.02],
-  /** Above his feet, the point it looks at and the eye itself. */
+  back: [8.1, 7.9, 7.6],
+  wide: [0.8, 0.95, 1.24],
+  /** Above his feet the point it looks at; and above that the eye itself, at the same speeds: the faster the lower. */
   heart: 1.95,
-  up: 3.7,
+  up: [2.6, 1.95, 1.05],
+  /** So far above that it looks past him. */
+  over: 0.45,
   /** Where he is in the picture, from its middle (0) to its left edge (1). */
   left: 0.27,
-  /** It looks past him by this much, and into a bend by so many seconds of it. */
+  /** It looks past him by this much, and into a bend by so many seconds of it; and it makes room in the picture where he is turning to. */
   ahead: 3.5,
   lead: 0.3,
+  turns: 0.1,
+  /** How far the picture leans with him, and at most, in radians. */
+  leans: 0.15,
+  tilt: 0.105,
+  /** So much nearer when he is all but over. */
+  thrill: 0.16,
   /** How soon it swings round behind him. */
   swing: 3.4,
   /** It keeps this far from everything. */
@@ -91,7 +102,13 @@ interface Cam {
   drop: number
   wide: number
   roll: number
+  /** What has hit it, 0 to 1, evenly less from then on; how far it nods, and how fast; and a sudden kick of speed. */
   shake: number
+  nod: number
+  nodV: number
+  rush: number
+  /** What `up` is at his speed. */
+  high: number
   sky: number
   /** 1: when it is near it is over his head; 0: there is a roof. */
   over: number
@@ -110,6 +127,9 @@ interface Cam {
   seen: number
 }
 const cams = new WeakMap<State, Cam>()
+/** At its worst, in radians; and the swings that make it up: two for each, in radians a second, and where they begin. */
+const SHAKES = { nod: 0.034, turn: 0.026, roll: 0.045 }
+const WAVES = [[61, 97, 0.3], [53, 83, 2.1], [47, 71, 4.4]] as const
 /** Of what it looks at, what it has to see: so far above it. */
 const HEAD = 0.35
 
@@ -120,7 +140,7 @@ const apart = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2
 function begin(s: State): Cam {
   const h = middle(s, towerHigh(s))
   return { tick: s.tick, yaw: facing(s) + VIEWS[0].aside, turning: 0, spin: 0, faced: facing(s), at: [...h], aside: VIEWS[0].aside, view: 0, since: s.tick, cut: -99, hid: 0, back: VIEW.back[0]!, free: 99,
-    up: VIEW.up, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], tall: towerHigh(s), left: VIEW.left, seen: s.tick }
+    up: VIEW.up[0]!, high: VIEW.up[0]!, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: VIEW.wide[0]!, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], tall: towerHigh(s), left: VIEW.left, seen: s.tick }
 }
 /** What it follows: his feet and a bit, in a fall himself with an eye on the cheese, in a loop the loop. */
 function middle(s: State, tall: number, loop: V3 | null = null, near = 9): V3 {
@@ -186,7 +206,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   // Along with him; up and down later than he goes, so that one sees how high he jumps. A long way down it keeps up.
   const flat = falls ? 7 : loop ? 5 : 18
   const off = m[1] - c.at[1]
-  const rise = rail || falls ? 9 : r.air ? 2.6 + 1.6 * Math.abs(off) : 8
+  const rise = rail || falls ? 9 : !r.air ? 7 : off < 0 ? 4.5 + Math.abs(off) : 1.2 + 0.35 * off + 1.1 * Math.max(0, off - 2.4)
   c.at = [ease(c.at[0], m[0], flat), ease(c.at[1], m[1], rise), ease(c.at[2], m[2], flat)]
 
   const face = facing(s)
@@ -211,15 +231,17 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.yaw = wrap(c.yaw + c.turning * dt)
 
   const parted = falls ? Math.min(6, apart(heart(s), s.fall!.thing.at)) : 0
-  const far = (falls ? 9.5 + parted * 0.55 : loop ? 19 : by3(VIEW.back, v) + c.drop * 3.5 + c.tall * 0.9 - r.crouch * 0.5 + (rail ? 2.5 : 0)) * (s.feel ?? FEEL).camera
-  c.back = ease(c.back, far * (loop ? 1 : view.back), falls || loop || c.view ? 3.5 : 2)
+  const danger = s.ride.kind === 'wheel' ? s.ride.danger : 0
+  const far = (falls ? 8 + parted * 0.55 : loop ? 19 : by3(VIEW.back, v) * (1 - VIEW.thrill * danger) + c.drop * 2.4 + c.tall * 0.9 - r.crouch * 0.7 + (rail ? 2.5 : 0)) * (s.feel ?? FEEL).camera
+  c.back = ease(c.back, far * (loop ? 1 : view.back), falls || loop || c.view ? 3.5 : danger ? 5 : 2.4)
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0
-  c.up = ease(c.up, VIEW.up + c.drop * 2.6 + high * 6 + c.tall * 0.2 + (falls ? -0.4 : 0) + (loop ? 0 : view.up), view.up ? 5 : 2.4)
+  c.high = ease(c.high, by3(VIEW.up, v), 2.4)
+  c.up = ease(c.up, c.high + c.drop * 1.9 - danger * 0.35 + high * 6 + c.tall * 0.2 + (falls ? -0.4 : 0) + (loop ? 0 : view.up), view.up ? 5 : 2.4)
   c.sky = ease(c.sky, high, 3)
-  c.wide = ease(c.wide, by3(VIEW.wide, v), 2.5)
-  c.left = ease(c.left, falls || loop ? 0.1 : VIEW.left, 2.5)
-  c.roll = ease(c.roll, falls ? 0 : clamp(-lean * 0.07, -0.05, 0.05), 5)
+  c.wide = ease(c.wide, by3(VIEW.wide, v), 3)
+  c.left = ease(c.left, falls || loop ? 0.1 : VIEW.left - clamp(c.spin, -1, 1.4) * VIEW.turns, 2.5)
+  c.roll = ease(c.roll, falls ? 0 : clamp(-lean * VIEW.leans, -VIEW.tilt, VIEW.tilt), 7)
   c.drop = ease(c.drop, falls || rail ? 0 : deep(w, r), 1.8)
   // Where the ground rises behind him it goes higher; but not onto a roof between the two.
   const need = c.out > 0.05 ? 0 : lifted(c, w, s, see)
@@ -245,11 +267,18 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   for (const { n, deep } of w.solid.touch(stands(c), 0.45).slice(0, 2)) out = [out[0] + n[0] * deep, out[1] + n[1] * deep, out[2] + n[2] * deep]
   c.push = [ease(c.push[0], out[0], 16), ease(c.push[1], out[1], 16), ease(c.push[2], out[2], 16)]
   for (const e of s.moments) if (e.tick > c.seen) {
-    const k = e.kind === 'land' && e.what === undefined ? 0.5 : e.kind === 'bump' ? 0.5 : e.kind === 'land' ? 0.7 : 0
+    const own = e.what === undefined
+    const k = e.kind === 'land' ? (own ? 0.75 : e.what === 'him' ? 0.6 : 0.3) : e.kind === 'bump' ? 0.7 : e.kind === 'fall' ? 0.65 : 0
     c.shake = Math.max(c.shake, k * e.power)
+    // Coming down it nods with him; thrown on it is left behind for a moment.
+    if (e.kind === 'land' && own && !falls) c.nodV -= 1.5 * e.power
+    if (e.kind === 'save' || e.kind === 'swoop' || (e.kind === 'thunk' && e.weight > 3)) c.rush = Math.max(c.rush, 0.4 + 0.6 * e.power)
   }
   c.seen = s.tick
-  c.shake *= Math.exp(-dt * 8)
+  c.shake = Math.max(0, c.shake - dt * 2.2)
+  c.rush = ease(c.rush, 0, 2.6)
+  c.nodV += (-c.nod * 260 - c.nodV * 15) * dt
+  c.nod += c.nodV * dt
 }
 
 const from = (c: Cam, yaw: number, back: number, up: number): V3 => [c.at[0] - Math.cos(yaw) * back, c.at[1] + Math.min(up, c.low), c.at[2] + Math.sin(yaw) * back]
@@ -265,7 +294,7 @@ function worth(c: Cam, w: World, s: State, see: Sight, i: number): number {
   let most = 1
   for (const t of s.fall ? [0, VIEW.soon / 2] : v > 1.5 && !s.rail ? [0, VIEW.soon] : [0]) {
     const { by, eye: along, face } = going(c, w, s, see, t)
-    const eye = plus(from(c, face + aside, far, VIEW.up + up), along)
+    const eye = plus(from(c, face + aside, far, c.high + up), along)
     most = Math.min(most, past(see, plus(h, by), eye))
     if (t || most < 0.5 || s.held) continue
     // All of him, if he stands about; and what he has fallen off.
@@ -284,7 +313,7 @@ function look(c: Cam, w: World, s: State, see: Sight): void {
   // With a roof or a wall between here and there it does not go through it: it cuts. It would rather not.
   const here = stands(c)
   const cuts = (view: (typeof VIEWS)[number]): boolean =>
-    past(see, here, from(c, facing(s) + asideOf(c, view), (c.back / VIEWS[c.view]!.back) * view.back, VIEW.up + view.up)) < 1
+    past(see, here, from(c, facing(s) + asideOf(c, view), (c.back / VIEWS[c.view]!.back) * view.back, c.high + view.up)) < 1
   let [best, most, at] = [c.view, now - VIEWS[c.view]!.cost + 0.1, false]
   VIEWS.forEach((view, i) => {
     if (i === c.view) return
@@ -303,7 +332,7 @@ function look(c: Cam, w: World, s: State, see: Sight): void {
 function cut(c: Cam, s: State, see: Sight, i: number): void {
   const { up, back } = VIEWS[i]!
   const aside = asideOf(c, VIEWS[i]!)
-  Object.assign(c, { view: i, since: s.tick, cut: s.tick, hid: 0, aside, yaw: wrap(facing(s) + aside), turning: 0, up: VIEW.up + up, lift: 0,
+  Object.assign(c, { view: i, since: s.tick, cut: s.tick, hid: 0, aside, yaw: wrap(facing(s) + aside), turning: 0, up: c.high + up, lift: 0,
     back: (c.back / VIEWS[c.view]!.back) * back })
   const h = himself(s, see)
   c.free = Math.max(VIEW.least, past(see, h, stands({ ...c, free: 99 })) * c.back - VIEW.room)
@@ -356,7 +385,7 @@ function passes(c: Cam, w: World, s: State, see: Sight, h: V3, u: number): boole
   return [0.2, 0.35].some((t) => {
     const { by, eye, face } = going(c, w, s, see, t)
     const view = VIEWS[c.view]!
-    const at = swings ? from(c, face + asideOf(c, view), c.back, VIEW.up + view.up) : from(c, c.yaw + c.turning * t * 0.7, near, c.up + c.lift)
+    const at = swings ? from(c, face + asideOf(c, view), c.back, c.high + view.up) : from(c, c.yaw + c.turning * t * 0.7, near, c.up + c.lift)
     return past(see, plus(h, by), plus(at, eye)) === 1
   })
 }
@@ -373,7 +402,7 @@ function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   const room = Math.max(VIEW.least, near * u - VIEW.room)
   if (room < VIEW.nearest && late > 4 && s.tick - c.cut > 45) {
     const open = VIEWS.map((view) => {
-      const to = from(c, facing(s) + asideOf(c, view), VIEW.back[0]! * view.back, VIEW.up + view.up)
+      const to = from(c, facing(s) + asideOf(c, view), VIEW.back[0]! * view.back, c.high + view.up)
       return see(h, to) * apart(h, to)
     })
     const best = open.indexOf(Math.max(...open))
@@ -386,18 +415,23 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   let at = plus(stands(c), c.push)
   if (c.out > 0.01) at = outside(at, s.ride.at, w.map.half, c.out)
   const t = s.tick * DT
-  const shake = calm ? 0 : c.shake
-  at = [at[0], at[1] + Math.sin(t * 71) * shake * 0.16, at[2]]
+  // It trembles by turning, a little all the time when he is very fast, and more on something rough.
+  const { v, air, floor } = s.ride as Wheel
+  const rough = s.fall || air ? 0 : clamp((Math.abs(v) - 8) / 10) * (0.24 + 0.3 * clamp(FLOOR[floor]?.shake ?? 0))
+  const shake = calm ? 0 : Math.min(1, c.shake + rough) ** 2
+  const [nods, turns, rolls] = [WAVES[0], WAVES[1], WAVES[2]].map(([a, b, p]) => shake * (Math.sin(t * a + p) * 0.6 + Math.sin(t * b + p * 2) * 0.4)) as [number, number, number]
+  const nod = calm ? 0 : c.nod + nods * SHAKES.nod
   // He belongs a good way to the left: it looks past him on his right. Close to him it sees more to all sides.
   const far = Math.hypot(at[0] - c.at[0], at[2] - c.at[2]) || 1
   const f: V3 = [(c.at[0] - at[0]) / far, 0, (c.at[2] - at[2]) / far]
   const right: V3 = [-f[2], 0, f[0]]
-  const wide = fit(c.wide + 0.3 * clamp((6 - far) / 4), shape)
+  const wide = fit(c.wide + 0.3 * clamp((5.5 - far) / 4) + (calm ? 0 : 0.09 * c.rush), shape)
   const half = Math.hypot(far, at[1] - c.at[1]) * Math.tan(wide / 2) * shape
   const aside = c.left * half * clamp((shape - 0.8) / 0.7)
   const on = s.fall ? 0.5 : VIEW.ahead * clamp(far / c.back)
-  const aim: V3 = [c.at[0] + right[0] * aside + f[0] * on, c.at[1] + 0.35 - c.drop * 1.5 - c.sky * 2.4 + Math.sin(t * 83 + 1) * shake * 0.1, c.at[2] + right[2] * aside + f[2] * on]
-  const roll = calm ? 0 : c.roll
+  const beside = aside + turns * SHAKES.turn * (far + on)
+  const aim: V3 = [c.at[0] + right[0] * beside + f[0] * on, c.at[1] + VIEW.over - c.drop * 1.5 - c.sky * 2.4 + nod * (far + on), c.at[2] + right[2] * beside + f[2] * on]
+  const roll = calm ? 0 : c.roll + rolls * SHAKES.roll
   return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide, on: s.fall ? heart(s) : [s.ride.at[0], s.ride.at[1] + VIEW.heart, s.ride.at[2]] }
 }
 

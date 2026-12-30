@@ -2,7 +2,7 @@ import { rng } from '../../../ui/audio/synth'
 import type { How, Mixer, Voice } from './mixer'
 import { note, skin, thin, type PlayerId, type Skin } from './players'
 
-/** Places that lend the organ an instrument, in the order in which the Heap has them, bottom to top. */
+/** Places where the band plays as people play there, in the order in which the Heap has them, bottom to top. */
 export const GUESTS = ['plate', 'trail', 'rally', 'coast', 'flips', 'exit'] as const
 export type Guest = (typeof GUESTS)[number]
 
@@ -31,13 +31,23 @@ export interface Mood {
   lost: number
   /** 1 is night. */
   night: number
+  /** It goes down beside him: how deep and how near, 0 to 1. */
+  drop?: number
+  /** Somebody else has the tune: a road, a row of flamingos. */
+  sung?: boolean
+  /** Seconds he has stood still. */
+  stood?: number
 }
 export interface Band {
   /** Sixteenths a second, or null: he cranks it himself. */
   pace(m: Mood): number | null
   step(b: Beat, m: Mood): void
+  /** The notes of the chord they are on, for whoever wants to play along. */
+  keys?(): readonly number[] | null
   /** Every frame. */
   look?(t: number, m: Mood): void
+  /** Saved, arrived, found: everybody at once. */
+  glad?(t: number): void
   /** He is down: whatever it does about that. */
   fall?(t: number): void
   /** Not a sound more. */

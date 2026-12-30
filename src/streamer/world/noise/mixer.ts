@@ -6,9 +6,9 @@ import type { Wave } from './dsp'
 // The desk all voices go through. A voice is one wave that is played, once or round and round. There are never more than
 // VOICES of them: when one more wants to be heard, the least of its own kind makes room, softly, or it stays out.
 
-export const VOICES = 24
+export const VOICES = 32
 /** What plays, and how many of a kind at once. */
-const MOST = { ground: 6, knock: 8, mouth: 5, band: 12 } as const
+const MOST = { ground: 6, knock: 8, mouth: 5, band: 20 } as const
 export type Kind = keyof typeof MOST
 /** How far ahead a voice may already be waiting for its moment. */
 const SOON = 0.3
@@ -35,6 +35,8 @@ export interface Voice {
   from: number
   until: number
   end(t: number, fade?: number): void
+  /** Runs down like a record on which somebody lies: lower and lower, and gone after `sec`. */
+  wind?(t: number, sec: number): void
 }
 interface Sounding extends Voice {
   kind: Kind
@@ -61,6 +63,14 @@ export function bufferOf(w: Wave, rate = RATE): AudioBuffer {
   return b
 }
 
+/** The same wave, but where the loudspeakers have it already: there is only one of each. A worker has no loudspeakers. */
+export function housed(w: Wave): Wave {
+  if (typeof AudioBuffer === 'undefined' || w.length < 2) return w
+  const data = bufferOf(w).getChannelData(0) as Wave
+  buffers.set(data, bufferOf(w))
+  return data
+}
+
 /** The open air: a few late answers from far off, and no walls. A room has to be as fine as the loudspeakers it is heard from. */
 const airs = new Map<number, AudioBuffer>()
 function openAir(rate: number): AudioBuffer {
@@ -79,6 +89,62 @@ function openAir(rate: number): AudioBuffer {
   return air
 }
 
+/** How loud everything that is no music stands beside the band, before anybody has moved a slider (ear.ts). */
+export const LEVELS = { ground: 0.65, knock: 0.7, mouth: 0.85 } as const
+/** How much of the band comes back from its walls. */
+const HALL = 0.18
+const halls = new Map<number, AudioBuffer>()
+/** A wooden room for two hundred people, not full: a few walls one after the other, and then all of them at once, darker and darker. */
+export function hallOf(rate: number): AudioBuffer {
+  let hall = halls.get(rate)
+  if (hall) return hall
+  const dice = rng(1907)
+  const n = Math.round(1.5 * rate)
+  halls.set(rate, (hall = new AudioBuffer({ length: n, sampleRate: rate, numberOfChannels: 2 })))
+  const walls = [[0.0113, 0.5], [0.0171, 0.42], [0.0239, 0.4], [0.0307, 0.3], [0.0393, 0.3], [0.0486, 0.24], [0.0592, 0.2], [0.0713, 0.17]] as const
+  for (const side of [0, 1]) {
+    const w = new Float32Array(n)
+    // Two tails: what is high is gone sooner. Each is noise that has been through one soft filter.
+    let [a, b] = [0, 0]
+    for (let i = 0; i < n; i++) {
+      const t = i / rate
+      const v = dice() * 2 - 1
+      a += 0.5 * (v - a)
+      b += 0.11 * (v - b)
+      const in_ = Math.min(1, Math.max(0, (t - 0.012) / 0.05))
+      w[i] = in_ * (0.052 * a * Math.exp(-t * 7.4) + 0.075 * b * Math.exp(-t * 4.1)) * (1 - t / 1.5)
+    }
+    for (const [i, [at, g]] of walls.entries()) {
+      const j = Math.round(at * (1 + (side ? 0.041 : -0.037) * (i % 2 ? 1 : -1)) * rate)
+      for (let k = 0; k < 14; k++) w[j + k]! += 0.26 * g * (i % 3 === 2 ? -1 : 1) * Math.exp(-k / 3.5) * (side === i % 2 ? 1 : 0.6)
+    }
+    hall.copyToChannel(w, side)
+  }
+  return hall
+}
+
+const caves = new Map<number, AudioBuffer>()
+/** Stone on both sides and over him: the same knock six times in a tenth of a second, and a tail that is bright. */
+function caveOf(rate: number): AudioBuffer {
+  let cave = caves.get(rate)
+  if (cave) return cave
+  const dice = rng(411)
+  const n = Math.round(0.95 * rate)
+  caves.set(rate, (cave = new AudioBuffer({ length: n, sampleRate: rate, numberOfChannels: 2 })))
+  for (const side of [0, 1]) {
+    const w = new Float32Array(n)
+    let a = 0
+    for (let i = 0; i < n; i++) {
+      const t = i / rate
+      a += 0.42 * (dice() * 2 - 1 - a)
+      w[i] = Math.min(1, t / 0.03) * 0.09 * a * Math.exp(-t * 6.6) * (1 - i / n)
+    }
+    for (let k = 1; k < 9; k++) { const j = Math.round((0.0134 * k + 0.0016 * (side ? k % 3 : (k + 1) % 3)) * rate); for (let q = 0; q < 10; q++) w[j + q]! += 0.2 * 0.74 ** k * Math.exp(-q / 3) }
+    cave.copyToChannel(w, side)
+  }
+  return cave
+}
+
 export type Mixer = ReturnType<typeof mixer>
 
 export function mixer({ ctx, dest }: Out) {
@@ -88,12 +154,38 @@ export function mixer({ ctx, dest }: Out) {
     g.connect(to)
     return g
   }
-  const all = gain(1, dest)
-  const buses = { ground: gain(1, all), knock: gain(1, all), mouth: gain(1, all), band: gain(1, all) }
+  /** Two channels, always: a sum that is now one and now two makes some browsers drop a beat of silence. */
+  const bus = (v: number, to: AudioNode) => {
+    const g = gain(v, to)
+    g.channelCount = 2
+    g.channelCountMode = 'explicit'
+    return g
+  }
+  const all = bus(1, dest)
+  /** What makes room in the band for whatever happens. */
+  const duck = bus(1, all)
+  const buses = { ground: bus(LEVELS.ground, all), knock: bus(LEVELS.knock, all), mouth: bus(LEVELS.mouth, all), band: bus(1, duck) }
   const room = ctx.createConvolver()
   room.normalize = false
   room.buffer = openAir(ctx.sampleRate)
   room.connect(all)
+  // The band stands in a hall of its own, on the island too: without one it sounds like a toy. What is low stays out of it.
+  const hall = ctx.createConvolver()
+  hall.normalize = false
+  hall.buffer = hallOf(ctx.sampleRate)
+  const door = ctx.createBiquadFilter()
+  door.type = 'highpass'
+  door.frequency.value = 320
+  duck.connect(door).connect(hall).connect(bus(HALL, all))
+  // Under a bridge, in a pipe, in the car wash: near walls that answer at once. Shut until somebody is in there.
+  const cave = ctx.createConvolver()
+  cave.normalize = false
+  cave.buffer = caveOf(ctx.sampleRate)
+  const mouthOf = bus(0, cave)
+  for (const b of [buses.ground, buses.knock, buses.mouth]) b.connect(mouthOf)
+  duck.connect(gain(0.4, mouthOf))
+  cave.connect(all)
+  let inside = 0
   let voices: Sounding[] = []
   /** The most there ever were at once, for whoever checks it. */
   let most = 0
@@ -132,7 +224,7 @@ export function mixer({ ctx, dest }: Out) {
     /** Plays a wave once. Null when nobody would have heard it. */
     play(w: Wave, t: number, how: How = {}): Voice | null {
       const { kind = 'knock', gain: k = 1, rate = 1, slide, pan = 0, low, hold, fade = 0.03, send = 0, weight = k } = how
-      if (k < 0.004 || !admit(kind, weight, t)) return null
+      if (k < 0.004 || w.length < 2 || !admit(kind, weight, t)) return null
       const src = ctx.createBufferSource()
       src.buffer = bufferOf(w)
       src.playbackRate.value = rate
@@ -164,9 +256,22 @@ export function mixer({ ctx, dest }: Out) {
         until: t + long,
         end(at, out = fade) {
           if (at + out * 5 >= v.until) return
+          // It has not begun yet, and now it never will.
+          if (at < v.from) {
+            g.gain.setValueAtTime(0, at)
+            src.stop(v.from + 0.001)
+            v.until = at
+            return
+          }
           g.gain.setTargetAtTime(0, Math.max(at, v.from), out)
           v.until = Math.max(at, v.from) + out * 5
           src.stop(v.until + 0.02)
+        },
+        wind(at, sec) {
+          if (v.from > at) return v.end(at, 0.01)
+          if (!slide) src.detune.setValueAtTime(0, at)
+          src.detune.linearRampToValueAtTime(-3100, at + sec)
+          v.end(at + sec * 0.55, sec * 0.16)
         },
       }
       src.start(t)
@@ -206,9 +311,23 @@ export function mixer({ ctx, dest }: Out) {
       enter(v)
       return held
     },
-    /** Everybody stops. */
+    /** How much of a roof is over him, 0 to 1. */
+    space(k: number, t: number) {
+      if (Math.abs(k - inside) < 0.04) return
+      mouthOf.gain.setTargetAtTime((inside = k), t, 0.12)
+    },
+    /** The band steps back by `k`, for `sec`, and comes back. */
+    dip(t: number, k: number, sec = 0.07) {
+      duck.gain.setTargetAtTime(1 - k, t, 0.012)
+      duck.gain.setTargetAtTime(1, t + sec, sec > 0.2 ? 0.02 : 0.16)
+    },
+    /** All of a kind run down at once. */
+    wind(t: number, kind: Kind, sec: number) {
+      for (const v of voices) if (v.kind === kind && v.until > t) (v.wind ?? v.end)(t, sec)
+    },
+    /** Everybody stops, those too who were only going to begin. */
     quiet(t: number, kind?: Kind) {
-      for (const v of now(t, kind)) v.end(t, 0.02)
+      for (const v of voices) if (v.until > t && (!kind || v.kind === kind)) v.end(t, 0.02)
     },
   }
 }

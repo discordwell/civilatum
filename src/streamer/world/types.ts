@@ -216,6 +216,8 @@ export interface Prop {
   /** True: solid as drawn. A function: plainer shapes to stand on and bump into. Left out, one goes through it. */
   solid?: true | ((s: Sink) => void)
   floor?: Floor
+  /** Metres from which on it is drawn as `far`. Left out, its size decides (13 times that). */
+  plain?: number
   /** Metres beyond which it is not drawn at all. Left out, its size decides. */
   seen?: number
 }
@@ -539,6 +541,52 @@ export interface Wheel {
   soft?: boolean
   /** The swimming ring round it, 0 to 1 blown up. ride/water.ts */
   ring?: number
+  /** What his body does on top of it, for whoever draws him; left out in a run from before 2026-12-30. ride/body.ts */
+  body?: Poise
+  /** A blink: for so many more ticks time passes this much slower for him and his cheese, and for nobody else. ride/body.ts */
+  blink?: { left: number; rate: number } | null
+  /** How deep in trouble he has been this time, 0 to 1 as `danger`; and below 0, once he is on his way back up from there. */
+  brink?: number
+  /** The deepest he has leant in this bend, as a part of the edge: standing up out of it pushes him on. */
+  deep?: number
+  /** He pulled himself up out of it with the other key, and did not only let go. */
+  stood?: boolean
+  /** Ticks in which W pushes harder: he has just fallen, and wants to be on his way. */
+  eager?: number
+  /** It slips over the ground, 0 to 1: he brakes, or a bend is too much for it. For fx/ and noise/. */
+  skid?: number
+  /** One good move after another, 1 to 4: how many, and the tick of the last; left out, none. The more of them, the better it rolls. ride/flow.ts */
+  flow?: { n: number; tick: number }
+  /** In the air he kicks the cheese round under him: how far round it is, 0 to 1; and how often he has done it in this jump. ride/twirl.ts */
+  twirl?: number | null
+  twirls?: number
+  /** The tick at which he fell last: soon after that a fall is over sooner. */
+  fell?: number
+  /** His own jump: quicker down than up, and light at the top. Whatever else throws him flies as it always did. ride/leap.ts */
+  leapt?: boolean
+}
+
+/** What he does with himself on top of the cheese: springs that answer a key in the very next tick, long before the cheese does. All of it is 0 when he
+ * just stands there. Written by ride/body.ts, drawn by hero/. */
+export interface Poise {
+  /** His weight thrown to the right, -1 to the left: hips and chest go there; head, arms and tail go against it. Up to 1.3 at the moment he throws himself. */
+  over: number
+  overV: number
+  /** Thrown forward, below 0 sat back: getting going, braking, a bump. */
+  fore: number
+  foreV: number
+  /** Pressed together by a landing or before a jump, 1 all the way; below 0 drawn out long. */
+  squash: number
+  squashV: number
+  /** The cheese itself: as flat as it gets from a hard landing at 1, and below 0 it springs back past round. */
+  dent: number
+  dentV: number
+  /** 1 and slowly down to 0: something has just gone wonderfully well. */
+  glee: number
+  /** He looks at you, 0 to 1: for a second after everything that went well, and over his shoulder now and then. Seconds until that is over, and until the next time. */
+  look: number
+  looks: number
+  next: number
 }
 
 export type CarModel = 'wagon' | 'card' | 'racer' | 'stunt' | 'family'
@@ -625,6 +673,8 @@ export interface Fall {
   shot?: { from: V3; to: V3; time: number; aside: [number, number] }
   /** He could not get to it, and it came to him. */
   came?: boolean
+  /** He fell only just now: this time it is over quickly. */
+  again?: boolean
   /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
   eye?: V3
   /** The way his car takes to him: from, past a point beside him, to; how it stood and shall stand; its hops, and the arc of one over all of it. ride/thrown.ts */
@@ -755,6 +805,8 @@ export interface State {
   fall: Fall | null
   /** `since` is the tick he got on, `off` how far beside the line he still is, `aside` how far to the right he has steered. */
   rail: { id: string; along: number; v: number; back: boolean; since: number; off: V3; aside?: number } | null
+  /** How often he has saved himself so far: until he can do it he is helped a little. ride/flow.ts */
+  saves?: number
   /** The last keys, for whoever draws him. */
   input: Required<Input>
   /** Where he is, and where he goes on when he is lost. */
