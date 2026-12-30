@@ -16,11 +16,13 @@ const EASY = [[BEHIND, 1, ENOUGH], [BEHIND, 1, 1], [1.5, 1.5, 0.7], [2.2, 2, 0.4
 const BACK = 12
 /** Pixels to a radian there. */
 const SHARP = 1180
-/** So many of his corners tell how fast he changes. */
-const LOOKED = 64
+/** So many of his corners tell how fast he changes; and such a part of them may come and go. */
+const LOOKED = 64, FEW = 0.08
+
+interface Box { low: V3; high: V3 }
 
 /** What was drawn of him: `made` times now, in that tick, good for so many of them; and the box round it. */
-export interface Drawn { data: Float32Array; n: number; made: number; tick: number; every: number; low: V3; high: V3 }
+export interface Drawn extends Box { data: Float32Array; n: number; made: number; tick: number; every: number }
 /** A sink that is made into a picture: whoever keeps his drawing is not in it but in `kept`, so that nobody copies him, and the painter leaves him where he is (draw/moving.ts). */
 export class Moving extends Sink {
   kept: Drawn[] = []
@@ -41,17 +43,19 @@ export function begins(good = 0): void {
 }
 
 /** For how many ticks what lies on the desk may stay as it is, by how it differs from what was drawn before. */
-function rests(was: Drawn, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
+function rests(was: Drawn, box: Box, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
   const n = desk.n, d = desk.data, o = was.data
-  // Something came or went.
-  if (n !== was.n) return 1
+  // Something came or went; a little of it always does where only what faces the eye is drawn: then the box round him tells how far he has gone.
+  const other = n !== was.n
+  if (Math.abs(n - was.n) > n * FEW) return 1
   const step = Math.max(1, Math.floor(n / FLOATS / LOOKED)) * FLOATS
   const [ax, ay, az] = [aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]]
   const long = Math.hypot(ax, ay, az) || 1
   let most = 0, near = Infinity, before = -Infinity
+  if (other) for (const side of ['low', 'high'] as const) most = Math.max(most, Math.abs(box[side][0] - was[side][0]) + Math.abs(box[side][1] - was[side][1]) + Math.abs(box[side][2] - was[side][2]))
   for (let i = 0; i < n; i += step) {
     const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
-    most = Math.max(most, Math.abs(x - o[i]!) + Math.abs(y - o[i + 1]!) + Math.abs(z - o[i + 2]!))
+    if (!other) most = Math.max(most, Math.abs(x - o[i]!) + Math.abs(y - o[i + 1]!) + Math.abs(z - o[i + 2]!))
     near = Math.min(near, Math.abs(x - eye[0]) + Math.abs(y - eye[1]) + Math.abs(z - eye[2]))
     before = Math.max(before, ((x - eye[0]) * ax + (y - eye[1]) * ay + (z - eye[2]) * az) / long)
   }
@@ -74,7 +78,7 @@ function put(sink: Sink, one: Drawn): Drawn {
 }
 
 /** The box round what lies between two numbers of a sink. */
-export function boxOf(d: Float32Array, from: number, to: number): { low: V3; high: V3 } {
+export function boxOf(d: Float32Array, from: number, to: number): Box {
   let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
   for (let i = from; i < to; i += FLOATS) {
     const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
@@ -98,15 +102,15 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   const begun = performance.now()
   desk.clear()
   a.draw(me, desk, s, shot, w)
-  const { n } = desk
+  const { n } = desk, box = boxOf(desk.data, 0, n)
   const now = was ?? { data: new Float32Array(n), n: -1, made: 0, tick: 0, every: 1, low: [0, 0, 0], high: [0, 0, 0] }
-  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(was, age, shot, a.sudden) : 1
+  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(was, box, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(desk.data.subarray(0, n))
   now.n = n
   now.made++
   now.tick = s.tick
-  Object.assign(now, boxOf(desk.data, 0, n))
+  Object.assign(now, box)
   all.set(a.id, now)
   spent += performance.now() - begun
   return put(sink, now)
