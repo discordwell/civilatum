@@ -37,6 +37,8 @@ export const STUFF = {
   /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
    * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
+  /** A window with somebody behind it: as it is painted by day, and at night most of them have a light on. */
+  window: 42,
 } as const
 
 /** The light and the air of a place. */
@@ -56,6 +58,17 @@ export interface Weather {
   disc?: V3
   /** How flat that sun is pressed, 0 to 1, and below 0 how long and thin. Written by games/flipLot, drawn in the style `sunset`. */
   flat?: number
+}
+
+/** The light of an hour of the day, for the whole map. By isle/story/hour.ts, read by draw/light.ts. */
+export interface Hour {
+  light: Partial<Weather>
+  /** How much of a place's own colours is left in it, 0 to 1: at noon all of it. A place that is `timeless` keeps its own light whatever the hour. */
+  own: number
+  /** How much of a night it is, 0 to 1: so much of State.night comes from the hour. */
+  night: number
+  /** What the film makes of it, over what the style says: how strong the sun is, how much light the film gets, how golden the foot of the sky is, how much dust hangs in the air. */
+  mood?: { sun?: number; film?: number; gold?: number; dust?: number }
 }
 
 export interface Place {
@@ -80,6 +93,8 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
+  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. */
+  timeless?: boolean
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
@@ -710,6 +725,8 @@ export interface Look {
   calm?: boolean
   /** Another light than the map's, now. */
   weather?: Partial<Weather>
+  /** The hour of the day: the map's own light is noon. */
+  hour?: Hour | null
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */

@@ -145,7 +145,7 @@ const FEEL: Readonly<Partial<Record<keyof typeof STUFF, readonly [shine: number,
   card: [0.05, 7, 0.25, 0.1], paper: [0.04, 7, 0.25, 0.45], cloth: [0.02, 6, 0.9, 0.6], metal: [1.2, 46, 0.1, 0], glass: [1.5, 110, 0.1, 0.2],
   studs: [0.6, 44, 0.15, 0.1], leaves: [0.07, 9, 0.45, 0.9], fur: [0.03, 7, 1, 0.25],
 }
-const feel = [...Array(42).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
+const feel = [...Array(43).keys()].map((n) => (Object.entries(STUFF).find(([, k]) => k === n)?.[0] ?? 'matt') as keyof typeof STUFF)
   .map((name) => `vec4(${(FEEL[name] ?? FEEL.matt!).map((v) => v.toFixed(2)).join()})`)
 
 export const FRAGMENT = `
@@ -160,7 +160,7 @@ uniform float coat;
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
-const vec4 FEEL[42]=vec4[42](${feel.join()});
+const vec4 FEEL[43]=vec4[43](${feel.join()});
 ${COMMON}
 ${CHEESE}
 ${CARDBOARD}
@@ -168,6 +168,8 @@ void main(){
   float K=S, pale=0.;
   bool pane=K==PANE;
   if(pane) K=SCREEN;
+  bool room=K==WINDOW;
+  if(room) K=GLOSS;
   // It keeps its colour in a plan (kept.ts).
   bool kept=K>49.5;
   if(kept) K-=50.;
@@ -389,6 +391,11 @@ void main(){
 #if !AS_OLD
     if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=film.y<.5?1.:.75; }
 #endif
+  }
+  if(room&&!raw){
+    // One after the other they go on, and here and there nobody is at home.
+    float who=fract(sin(dot(floor(P*.31),vec3(12.9898,78.233,37.719)))*43758.5453);
+    lit=mix(lit,vec3(2.3,1.25,.42)/film.x*(.8+.3*blots(q/3.).r),smoothstep(who*.6+.2,who*.6+.3,discNight.w)*step(who,.84));
   }
   lit=running(lit,ahead);
 #ifdef HERO

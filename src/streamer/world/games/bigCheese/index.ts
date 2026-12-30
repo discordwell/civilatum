@@ -1,6 +1,7 @@
 import { gazeEye } from '../../isle/antics'
 import { islandEye, pauseEye } from '../../isle/eyes'
 import { storyEye } from '../../isle/story'
+import { lightAt, nightOf } from '../../isle/story/hour'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
 import { underLook } from '../../places/under'
@@ -34,7 +35,8 @@ function flagEye(s: State, shape: number): Eye {
   const at = (ahead: number, right: number, up: number): V3 => add(s.ride.at, [(go[0] * ahead - go[2] * right) / l, up, (go[2] * ahead + go[0] * right) / l])
   return { at: at(-12.5, 4.6, 4.4), aim: at(0, 2.6 * clamp((shape - 0.8) / 0.7), 4.3), up: [0, 1, 0], wide: fit(0.86, shape) }
 }
-const lit = (r: Rules): ReturnType<NonNullable<Game['look']>> => {
+const lit = (r: Rules, s: State): ReturnType<NonNullable<Game['look']>> => {
+  if (r.day) return { hour: lightAt(nightOf(s, r.day.now).hour) }
   const weather = rounds.lightOf(r.level)
   return weather && { weather }
 }
@@ -49,7 +51,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },
   look(r, s) {
-    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r)
+    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? lit(r, s)
     return r.paint.shown ? { ...light, finish: { ...r.paint.shown } } : light
   },
   draw(r, sink, s, w, shot) {

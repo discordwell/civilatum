@@ -24,7 +24,7 @@ export function chick(s: Sink, p: LiftPose): void {
   puff(s, body, [0.32, 0.24, 0.25], yellow, 10)
   puff(s, at(body, [-0.28, 0.1, 0], 0, 0, -0.6), [0.14, 0.08, 0.11], yellow, 6)
   const look = p.wrong * Math.PI * 0
-  const head = at(body, [0.12, 0.34, 0], look, 0, 0.08 * Math.sin(p.now * 2 + p.nth))
+  const head = at(body, [0.12, 0.34, 0], look, 0, p.asleep ? -0.3 : 0.08 * Math.sin(p.now * 2 + p.nth))
   puff(s, head, [0.23, 0.22, 0.22], yellow, 10)
   puff(s, at(head, [-0.02, 0.22, 0], 0, 0, 0.5), [0.03, 0.1, 0.03], yellow, 5)
   const open = p.does === 'waits' && p.wave ? Math.max(0, Math.sin(p.now * 9)) * 0.06 : 0
@@ -32,8 +32,9 @@ export function chick(s: Sink, p: LiftPose): void {
   puff(s, at(head, [0.2, -0.055 - open * 0.5, 0], 0, 0, -open * 4), [0.1, 0.03, 0.09], orange, 6)
   for (const side of sides) {
     const eye = at(head, [0.15, 0.06, side * 0.13], -0.6 * side)
-    puff(s, eye, [0.035, 0.055, 0.04], ink, 6)
-    puff(s, at(eye, [0.03, 0.02, 0.006]), [0.01, 0.016, 0.013], white, 4, 3)
+    // Asleep they are two lines.
+    puff(s, eye, p.asleep ? [0.03, 0.014, 0.05] : [0.035, 0.055, 0.04], ink, 6)
+    if (!p.asleep) puff(s, at(eye, [0.03, 0.02, 0.006]), [0.01, 0.016, 0.013], white, 4, 3)
     puff(s, at(body, [-0.04, 0.05, side * 0.23], 0, side * flap * 1.1, 0), [0.19, 0.1, 0.05], gold, 6)
     if (p.does === 'rides') continue
     const kick = walks ? Math.max(0, Math.sin(step + (side > 0 ? Math.PI : 0))) * 0.09 : 0

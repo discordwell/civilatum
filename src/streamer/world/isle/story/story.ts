@@ -18,6 +18,7 @@ export interface Story {
   /** How often it has come, and when it was last there. */
   n: number
   last: number
+  how: How | null
   /** The kinds of what is in use, the newest first, and how many of each there were when that was last looked at. */
   order: string[]
   use: Record<string, number>
@@ -25,7 +26,7 @@ export interface Story {
   news: number
   show: Show | null
 }
-export const begins = (): Story => ({ on: false, n: 0, last: 0, order: [], use: {}, news: 0, show: null })
+export const begins = (): Story => ({ on: false, n: 0, last: 0, how: null, order: [], use: {}, news: 0, show: null })
 export const storyOf = (s: State): Story | undefined => s.cast[STORY] as Story | undefined
 
 /** Ticks. */
@@ -58,11 +59,11 @@ function nearDrop(s: State, w: World): boolean {
 /** How far the mountain is from the middle of what he sees, in radians: the eye is behind him and to his right. */
 export const offView = (s: State): number => Math.abs(wrap(Math.atan2(s.ride.at[2], -s.ride.at[0]) - s.ride.yaw - 0.4))
 
-const TIRED: readonly How[] = ['first', 'twice', 'waits', 'cross', 'three']
-/** What it does this time: once each, and then never the same twice in a row. */
-function mood(me: Story): How {
-  if (me.n && (me.use.hat ?? 0) >= 9 && many(me.use) >= 16) return 'end'
-  return TIRED[me.n] ?? TIRED[1 + ((me.n * 3) % 4)]!
+const MOODS: readonly How[] = ['first', 'twice', 'waits', 'cross', 'three']
+/** What it does this time: each once, and then never the same twice in a row. With nine hats and nearly everybody home the line is longer than the window. */
+function mood({ n, how, use }: Story): How {
+  if (n && how !== 'end' && (use.hat ?? 0) >= 9 && many(use) >= 16) return 'end'
+  return MOODS[n] ?? MOODS.filter((m) => m !== 'first' && m !== how)[(n * 5) % 3]!
 }
 
 /** Metres from him at which the window is clear of whatever stands between it and him: the mountain's foot, or nearer. */
@@ -100,6 +101,7 @@ export function stepStory(me: Story, s: State, w: World): void {
     if (s.act?.kind === 'where' && s.tick - s.act.tick > 130) s.act = null
     if (t % 15 === 0) show.far += (clear(s, w) - show.far) * 0.5
     if (t < script.long * 60) return
+    me.how = show.how
     me.show = null
     me.n++
     me.last = s.tick
@@ -109,7 +111,7 @@ export function stepStory(me: Story, s: State, w: World): void {
   if (!due || s.tick % 6 || !atEase(s, w)) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
   const waits = (s.tick - Math.max(me.news + MOMENT, me.last + REST, EARLY)) / 60
-  if (offView(s) > 0.5 + Math.min(0.75, Math.max(0, waits - 8) * 0.02) || clear(s, w) < Math.max(34, 60 - waits * 0.5)) return
+  if (offView(s) > 0.5 + Math.min(0.75, Math.max(0, waits - 6) * (me.n ? 0.02 : 0.06)) || clear(s, w) < Math.max(34, 60 - waits * 0.5)) return
   me.news = 0
   open(me, s, w)
 }

@@ -18,9 +18,15 @@ export const story: Actor<Story> = {
   step: stepStory,
   draw: drawStory,
 }
-/** The game that is played wants it told. */
-export function tells(s: State): Story {
-  const me = (s.cast[STORY] ??= begins()) as Story
+/** What the next playtest begins with. */
+export type Told = Pick<Story, 'n' | 'how' | 'order' | 'use'>
+export const told = (s: State): Told | undefined => {
+  const me = storyOf(s)
+  return me && { n: me.n, how: me.how, order: me.order, use: me.use }
+}
+/** The game that is played wants it told; `last` is what it was told before. */
+export function tells(s: State, last?: Told): Story {
+  const me = (s.cast[STORY] ??= { ...begins(), ...last }) as Story
   me.on = true
   return me
 }

@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'reac
 import type { Look, State, World } from '../types'
 import { useEars } from '../../roll/sound'
 import { hatPicture, islandPicture, SHOWN } from './pictures'
+import { storyOf } from './story'
+import { inUse, sentence } from './story/words'
 import { PRESS, type Paused, type Room } from './trashkeys'
 
 // The pause: a window called Trash. In it the island from above, painted as far as it is, the folders where they stand, under each
@@ -67,10 +69,12 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
   const many = Math.max(1, p.windows)
+  // What stands in the window over the mountain, as it is now (isle/story).
+  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order) : null
   return <div className="trash-back" ref={back}>
     {Array.from({ length: many - 1 }, (_, i) => <div key={i} className="trash-win trash-ghost" style={{ ['--i' as string]: i }}><Bar /></div>)}
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
-      <Bar close={() => press(PRESS.resume)} />
+      <Bar says={says} close={() => press(PRESS.resume)} />
       <div className="trash-scroll">
         <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle" style={{ backgroundImage: `url(${islandPicture(w, look.finish)})` }}>
           {FOLDERS.map((id) => {
@@ -109,7 +113,7 @@ function halves(file: string): ReactNode {
   return two ? <><b>{two[1]}</b> <b>{two[2]}</b></> : <b>{file}</b>
 }
 
-const Bar: FC<{ close?(): void }> = ({ close }) => <header><b>Trash</b>
+const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <header><b>Trash</b>{says && <span>{says}</span>}
   <button type="button" aria-label="Close" tabIndex={-1} onClick={close}><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button></header>
 
 const Hats: FC<{ w: World; s: State; place: string; loose?: boolean }> = ({ w, s, place, loose }) => {
