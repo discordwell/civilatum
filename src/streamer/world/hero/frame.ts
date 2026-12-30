@@ -1,4 +1,6 @@
 import { add, atIn, cross, dot, FLOATS, len, mul, Sink, sub, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { bodyOf, headOf } from '../../roll/mouse'
+import type { Pose } from '../../roll/pose'
 import type { Frame, Shot, Tumbler, V3 } from '../types'
 
 export const size = 0.65
@@ -18,6 +20,13 @@ export function gripOf(steer: number, d: number): Frame {
 }
 export const scale = (f: Frame, k: number): Frame =>
   ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
+
+/** His head sits on a neck: it nods and tilts about its foot and not about its own middle, or looking up his throat becomes a post. */
+const NECK = 0.34
+export function headOn(foot: Frame, p: Pose): Frame {
+  const head = headOf(foot, p), chest = bodyOf(foot, p)
+  return { ...head, o: add(add(head.o, head.y, NECK), chest.y, -NECK) }
+}
 
 /** Rigid pieces are drawn once. Keep only the portion of the scratch Sink that was filled. */
 export function part(draw: (s: Sink) => void, s = new Sink()) {

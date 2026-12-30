@@ -1,4 +1,4 @@
-import { add, atIn, hex, len, mix3, mul, stamp, sub, turned, within } from '../../deadwatch/ending/mesh'
+import { add, atIn, hex, len, mix3, mul, stamp, sub, turned, within, WORLD } from '../../deadwatch/ending/mesh'
 import { cheese, spin } from '../../roll/cheese'
 import { cube } from '../../roll/glitches'
 import { local } from '../../roll/head'
@@ -137,6 +137,14 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   return planted
 }
 
+/** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean. */
+function over(w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
+  const floor = w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity
+  const k = ease((r.air - 1) / 8) * (r.vy < 0 ? ease((r.at[1] - floor) / 0.8) : 1), up = Math.hypot(...sub(seat.o, hub.o))
+  const f = local(road, WORLD.o, 0, r.lean * (1 - k))
+  return { ...f, o: mix3(seat.o, add(hub.o, road.y, up), k) }
+}
+
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
   const road = ground(r.at, r.yaw, r.up)
   const tilt = r.lean
@@ -160,7 +168,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     const [x, y, z] = sub(seat.o, r.at)
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
   }
-  const foot = has('mouseWalks') ? afoot(s, r, w) : seat
+  const foot = has('mouseWalks') ? afoot(s, r, w) : r.air ? over(w, r, road, hub, seat) : seat
   if (r.ring) buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }

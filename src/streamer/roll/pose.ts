@@ -79,10 +79,11 @@ export const standing = (): Pose => ({
 /** Brings a pose this much of the way to another; what `to` leaves out stays. */
 export function toward(p: Pose, u: number, to: Partial<Pose>) {
   if (u <= 0) return
-  const near = (a: unknown, b: unknown): unknown => Array.isArray(b) ? b.map((v, i) => near((a as unknown[])[i], v))
-    : mix(a as number, b as number, u)
-  for (const k in to) Object.assign(p, { [k]: near(p[k as keyof Pose], to[k as keyof Pose]) })
+  const pose = p as unknown as Record<string, unknown>, goal = to as Record<string, unknown>
+  for (const k in goal) pose[k] = nearer(pose[k], goal[k], u)
 }
+const nearer = (a: unknown, b: unknown, u: number): unknown => typeof b === 'number' ? (a as number) + (b - (a as number)) * u
+  : (b as unknown[]).map((v, i) => nearer((a as unknown[])[i], v, u))
 /** Goes through [time, value] and stays a while at each: from one to the next in a quarter of a second. */
 function stops(t: number, list: readonly (readonly [number, number])[]) {
   let v = 0

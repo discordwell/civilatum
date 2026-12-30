@@ -143,7 +143,10 @@ void main(){
     }else if(K==Tape){
       float up=smoothstep(.13,.32,q.y);
       vec3 pin=vec3(.223+(data.x-.5)*.088,.062,sign(q.z)*.681);
-      q=mix(q,relative(f,(pose[1]*vec4(pin,1.)).xyz),up);
+      vec3 cap=relative(f,pose[1][3].xyz)-vec3(-.039,.251,0.);
+      vec3 on=mix(q,relative(f,(pose[1]*vec4(pin,1.)).xyz),up);
+      // Has the helmet left him, the strap goes with it.
+      q=mix(on,relative(f,(pose[1]*vec4(q-vec3(-.039,.251,0.),1.)).xyz),smoothstep(.42,.6,length(cap)));
     }else if(K==Brow){
       float d=sign(q.z), lift=.034*face.y-.04*face.x+.01*sin(tick*.082+d)+.075*ARCH+.05*WRY*d;
       lift+=(BROW+max(BROW,0.)*.2+face.y*.6)*(.5-data.y)*.13+.03*min(BROW,0.);

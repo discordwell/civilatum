@@ -22,10 +22,10 @@ export function bored(p: Pose, still: number, eye: number): Planted | null {
   let planted: Planted | null = null
   if (knock) {
     // His fist comes down on the rind beside his feet, three times and once more; between that he holds his ear to it.
-    const beat = [7.5, 7.75, 8, 9.1].reduce((h, at) => Math.max(h, 1 - Math.abs(a - at) / 0.115), 0), fist: V3 = [-0.36, 0.01 + 0.3 * (1 - ease(beat)), near * 0.46]
-    const other: V3 = [0.46, -0.03, near * 0.06], hears = between(a, 8.15, 9, 0.16)
-    toward(p, knock, { ...FACES.calm, smile: -0.4, pucker: 0.3, arch: 0.3 * hears, yaw: eye * 0.44, hips: eye * 0.24, roll: -0.36, coil: 0.3, fore: -0.06, up: 0.5, turn: eye * (0.16 + 0.1 * hears), nod: -0.16 * (1 - hears) - 0.05 * beat, cock: 0.32 * near * hears,
-      ears: 0.2 + 0.7 * hears, gaze: [-0.3, 0, near * 0.6], you: hears, splay: -1 })
+    const beat = [7.5, 7.75, 8, 9.1].reduce((h, at) => Math.max(h, 1 - Math.abs(a - at) / 0.115), 0), fist: V3 = [0.02, 0.06 + 0.36 * (1 - ease(beat)), near * 0.6]
+    const other: V3 = [0.5, -0.04, -near * 0.12], hears = between(a, 8.15, 9, 0.16)
+    toward(p, knock, { ...FACES.calm, smile: -0.4, pucker: 0.3, arch: 0.3 * hears, yaw: eye * 0.44, hips: eye * 0.24, roll: -0.3, coil: 0.08, fore: -0.1, up: 0.62, turn: eye * (0.18 + 0.1 * hears), nod: -0.1 * (1 - hears) - 0.06 * beat, cock: 0.32 * near * hears,
+      ears: 0.2 + 0.7 * hears, gaze: [0.1, 0, near * 0.7], you: hears, splay: -1 })
     planted = { u: knock, paws: near > 0 ? [other, fist] : [fist, other] }
   }
   // Two thirds of a second, and all of it moves.

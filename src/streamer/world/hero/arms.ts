@@ -1,9 +1,9 @@
 import { add, atIn, dot, len, mix3, mul, sub, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../roll/math'
-import { bodyOf, headOf } from '../../roll/mouse'
+import { bodyOf } from '../../roll/mouse'
 import { toward, type Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
-import { relative } from './frame'
+import { headOn, relative } from './frame'
 
 // His arms on top of the cheese: how they are held out, how they come after him, and that they never lie before his face.
 
@@ -57,53 +57,69 @@ export function elbow(a: V3, b: V3, length: number, bend: V3): V3 {
   const h = Math.sqrt(Math.max(0, length * length - dot(way, way))) * 0.46
   return add(mix3(a, b, 0.5), hinge, h / Math.max(len(hinge), 0.05))
 }
+/** Down, back and out (`lies` has the same numbers). */
 export const ELBOW = (d: number): V3 => [-0.75, -1, d * 0.56]
 
 /** The middle of his face, seen from his head, and how much room it wants round it; how thick an arm and a paw are. */
 const FACE: V3 = [0.62, -0.1, 0], ROOM = { side: 0.47, front: 0.62, arm: 0.15, paw: 0.24 }
+/** How far an arm is in the way, which way out is, and how much of his hand it takes: found by `lies`, in plain numbers, for it is asked a dozen times a picture. */
+const way: { most: number; x: number; y: number; z: number; share: number } = { most: 0, x: 0, y: -1, z: 0, share: 1 }
+/** What looks at him, seen from his chest: from where, along which way, how far off his face is, and how much room that wants. */
+interface Look { eye: V3; along: V3; deep: number; room: number }
+
+function near(l: Look, x: number, y: number, z: number, thick: number, share: number) {
+  const { eye, along, deep, room } = l, a = x - eye[0], b = y - eye[1], c = z - eye[2], t = a * along[0] + b * along[1] + c * along[2]
+  // Behind his face it hides nothing.
+  if (t > deep + 0.12) return
+  const u = a - along[0] * t, v = b - along[1] * t, w = c - along[2] * t, off = Math.sqrt(u * u + v * v + w * w), need = room + thick - off
+  if (need <= way.most) return
+  way.most = need
+  way.share = share
+  // Right before it: down, for up there is his helmet.
+  if (off > 0.05) [way.x, way.y, way.z] = [u / off, v / off, w / off]
+  else [way.x, way.y, way.z] = [0, -1, 0]
+}
+/** `elbow` and all, with his hand here. */
+function lies(l: Look, d: number, arm: number, x: number, y: number, z: number): number {
+  way.most = 0
+  const fx = 0.075, fy = 0.098, fz = 0.31 * d, a = x - fx, b = y - fy, c = z - fz, far = a * a + b * b + c * c, long = Math.sqrt(far) || 1
+  const [p, q, r] = [a / long, b / long, c / long], bz = 0.56 * d, t = -0.75 * p - q + bz * r
+  const h = [-0.75 - p * t, -1 - q * t, bz - r * t] as const, k = (Math.sqrt(Math.max(0, arm * arm - far)) * 0.46) / Math.max(Math.hypot(...h), 0.05)
+  const mx = (fx + x) / 2 + h[0] * k, my = (fy + y) / 2 + h[1] * k, mz = (fz + z) / 2 + h[2] * k
+  near(l, (fx + mx) / 2, (fy + my) / 2, (fz + mz) / 2, ROOM.arm, 0.48)
+  near(l, mx, my, mz, ROOM.arm, 0.6)
+  near(l, mx + (x - mx) * 0.33, my + (y - my) * 0.33, mz + (z - mz) * 0.33, ROOM.arm, 0.73)
+  near(l, mx + (x - mx) * 0.66, my + (y - my) * 0.66, mz + (z - mz) * 0.66, ROOM.arm, 0.86)
+  near(l, x, y, z, ROOM.paw, 1)
+  const e = 0.2 / (Math.hypot(x - mx, y - my, z - mz) || 1)
+  near(l, x + (x - mx) * e, y + (y - my) * e, z + (z - mz) * e, ROOM.arm, 1)
+  return way.most
+}
+
 /** Whatever he does with them: an arm or a paw that would lie before eyes, nose or mouth goes out past them, from where whoever plays looks; and if there is no way out, down to
  * his hips. `foot` in his measure. */
 export function clears(p: Pose, foot: Frame, at: V3) {
-  const body = bodyOf(foot, p), head = headOf(foot, p), eye = relative(body, at)
-  const face = relative(body, atIn(head, FACE)), way = unit(sub(face, eye)), deep = dot(sub(face, eye), way)
-  const [ahead, side] = [head.x, head.z].map((v) => unit(relative(body, add(body.o, v)))) as [V3, V3]
+  const body = bodyOf(foot, p), head = headOn(foot, p), size = len(body.x), eye = relative(body, at), face = relative(body, atIn(head, FACE))
+  const to = sub(face, eye), deep = len(to), along = mul(to, 1 / deep), seen = [head.x, head.z].map((v) => dot(v, sub(atIn(head, FACE), at)) / (len(v) * deep * size)) as [number, number]
   // Turned away there is nothing to hide.
-  const seen = ease((0.45 - dot(ahead, way)) / 0.5)
-  if (seen <= 0) return
-  const room = mix(ROOM.front, ROOM.side, Math.abs(dot(side, way))) * mix(0.8, 1, seen)
+  const much = ease((0.45 - seen[0]) / 0.5)
+  if (much <= 0) return
+  const l: Look = { eye, along, deep, room: mix(ROOM.front, ROOM.side, Math.abs(seen[1])) * mix(0.8, 1, much) }
   for (const i of [0, 1] as const) {
     const d = i * 2 - 1, from = shoulder(d)
-    /** How far this arm is in the way, which way out is, and how much of his hand it takes. */
-    const lies = (hand: V3) => {
-      const mid = elbow(from, hand, p.arms, ELBOW(d)), tip = add(hand, unit(sub(hand, mid)), 0.2)
-      let [most, out, share]: [number, V3, number] = [0, [0, -1, 0], 1]
-      const look = (o: V3, thick: number, k: number) => {
-        const v = sub(o, eye), along = dot(v, way)
-        if (along > deep + 0.12) return
-        const off = sub(sub(o, mul(way, along)), sub(face, mul(way, deep))), far = len(off), need = room + thick - far
-        // Right before it: down, for up there is his helmet.
-        if (need > most) [most, out, share] = [need, far > 0.05 ? unit(off) : [0, -1, 0], k]
-      }
-      for (const t of [0.5, 1]) look(mix3(from, mid, t), ROOM.arm, 0.35 + 0.25 * t)
-      for (const t of [0.33, 0.66]) look(mix3(mid, hand, t), ROOM.arm, 0.6 + 0.4 * t)
-      look(hand, ROOM.paw, 1)
-      look(tip, ROOM.arm, 1)
-      return { most, out, share }
-    }
+    if (lies(l, d, p.arms, ...p.hands[i]) < 0.01) continue
     let hand = p.hands[i]
-    for (let n = 0; n < 10; n++) {
-      const { most, out, share } = lies(hand)
-      if (most < 0.01) break
-      hand = add(hand, out, (most / share) * 0.8)
-      const reach = sub(hand, from)
-      if (len(reach) > 1.45) hand = add(from, unit(reach), 1.45)
+    for (let n = 0; n < 10 && lies(l, d, p.arms, ...hand) >= 0.01; n++) {
+      hand = add(hand, [way.x, way.y, way.z], (way.most / way.share) * 0.8)
+      const reach = sub(hand, from), long = len(reach)
+      if (long > 1.45) hand = add(from, reach, 1.45 / long)
     }
     // No way out: as far as it has to towards his hip, or behind his back, whichever is less in the way.
-    let least = lies(hand).most
+    let least = lies(l, d, p.arms, ...hand)
     if (least > 0.05) {
       const stuck = hand
       for (const rest of [[-0.2, -0.62, d * 0.52], [-0.78, -0.4, d * 0.24]] as const) for (let k = 1; k <= 6; k++) {
-        const to = mix3(stuck, add(from, rest), k / 6), { most } = lies(to)
+        const to = mix3(stuck, add(from, rest), k / 6), most = lies(l, d, p.arms, ...to)
         if (most < least - 0.02) [hand, least] = [to, most]
         if (most < 0.05) break
       }

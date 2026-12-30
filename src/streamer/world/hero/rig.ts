@@ -160,7 +160,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     const [vx, , vz] = unit(relative(foot, viewer)), [hx, , hz] = relative(foot, add(foot.o, head.x)), n = Math.hypot(vx, vz) || 1
     const across = (x: number, z: number) => (x * vz - z * vx) / n
     const same = clamp(across(-cos(yaw), sin(yaw)) * Math.sign(across(hx, hz)) * 2.4 + 0.75) * clamp((-cos(yaw) * vx + sin(yaw) * vz) / n * 2 + 0.6)
-    a = a + (Math.min(a, -0.5) - a) * same
+    a = a + (Math.min(a, -0.22) - a) * same
     bow = 1 - 0.8 * same
   }
   const back: V3 = [-cos(yaw), 0, sin(yaw)]

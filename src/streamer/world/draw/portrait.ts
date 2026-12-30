@@ -82,7 +82,7 @@ function lids(m: Sculpt, n: number, d: number) {
       const r = v < 0.12 ? 1.0 + 0.085 * (v / 0.12) ** 0.6 : 1.085
       return [cos(a) * cos(Math.max(0, up)) * r, sin(Math.max(0, up)) * r, sin(a) * cos(Math.max(0, up)) * r]
     }
-    m.patch(0, c.Lid, n * 2, Math.max(4, Math.round(n * 0.7)), shell, (_, v) => [d * (1 + low), v], false, (u, v) => unit(shell(u, Math.max(v, 0.12))))
+    m.patch(0, c.Lid, [8, 17, 2 * n][m.level]!, [4, 6, 18][m.level]!, shell, (_, v) => [d * (1 + low), v], false, (u, v) => unit(shell(u, Math.max(v, 0.12))))
   }
 }
 

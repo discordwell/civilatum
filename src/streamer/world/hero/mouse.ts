@@ -1,7 +1,7 @@
 import { bounds } from './bones'
 import { add, along, atIn, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
 import { lidOf, local, pink } from '../../roll/head'
-import { bodyOf, headOf } from '../../roll/mouse'
+import { bodyOf } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import { standing, type Pose } from '../../roll/pose'
 import type { Frame, Shot, State, V3 } from '../types'
@@ -12,7 +12,7 @@ import { dressed, portrait } from './rig'
 import { gear, goldenCone, headgear } from './gear'
 import { act } from './act'
 import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
-import { bearing, relative, scale, size } from './frame'
+import { bearing, headOn, relative, scale, size } from './frame'
 
 // When he's a golden cone, or just a tail on the Cone Rally podium, there's no body to attach the cord to.
 export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, side: number, thick = size) {
@@ -53,7 +53,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const heroSize = s.foot ? size : size * grown(s)
   const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
-  const head = headOf(foot, p)
+  const head = headOn(foot, p)
   frames.body = body
   const motion = follow(out, s, sole, p)
   const sits = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
