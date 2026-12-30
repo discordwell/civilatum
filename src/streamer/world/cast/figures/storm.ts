@@ -40,7 +40,7 @@ const wool = { stuff: 'cotton', worn: bulb(m(6, 7, 0), 1.3), rough: fluff(1.3, 0
 const CHEEK = m(10.6, 5.1, 9.4), NOSE = m(17.2, 9.3, 0), BROW = m(14.4, 17.5, 5.2), EYE: V3 = [0, 0, 0.5]
 const left = ([x, y, z]: V3): V3 => [x, y, -z]
 /** Nothing of its face hangs into its mouth. */
-const CAVE = { at: m(2, 0, 0), to: m(19, 0, 0), r: 5.7 / EIGHT, thin: 5.9 / EIGHT, cut: true, soft: 0.04 } as const
+const CAVE = { at: m(2, 0, 0), to: m(19, 0, 0), r: 6.4 / EIGHT, thin: 6.4 / EIGHT, cut: true, soft: 0.04 } as const
 const lip = (t: number): V3 => { const a = Math.PI * t; return m(16.7 + 0.5 * Math.sin(a), Math.max(0.1, 5.7 * Math.sin(a) ** 0.8), Math.cos(a) * 5.1) }, thick = (t: number): number => (0.82 + 0.24 * Math.sin(t * Math.PI)) / EIGHT
 type Face = 'face' | 'cheekR' | 'cheekL' | 'muzzle' | 'lip' | 'nose' | 'browR' | 'browL'
 const FACE = figure({

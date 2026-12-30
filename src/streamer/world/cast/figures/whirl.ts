@@ -11,7 +11,7 @@ const N = 9, names = Array.from({ length: N }, (_, i) => `ring${i}`)
 /** Where each joint is. */
 export const JOINTS: readonly number[] = names.map((_, i) => ((i / (N - 1)) ** 1.15) * HIGH_)
 /** How often it goes round, and how high it is after a part of all of that: closer together below. */
-const TURNS = 8.5, up = (t: number): number => HIGH_ * t ** 1.22
+const TURNS = 6.8, up = (t: number): number => HIGH_ * t ** 1.22
 const wound = (t: number, out = 0): V3 => { const a = t * TURNS * Math.PI * 2, y = up(t), r = wideAt(y) + out; return [Math.cos(a) * r, y, Math.sin(a) * r] }
 const held = (p: V3): readonly [string, string, number] => {
   let i = 0
@@ -19,7 +19,7 @@ const held = (p: V3): readonly [string, string, number] => {
   return [names[i]!, names[i + 1]!, Math.max(0, Math.min(1, (p[1] - JOINTS[i]!) / (JOINTS[i + 1]! - JOINTS[i]!)))]
 }
 /** Half as wide as the strip is there: each turn lies a little over the next one below it, and the last ends in a point. */
-const half = (t: number): number => (0.12 + 1.02 * t ** 0.3) * Math.min(1, (1 - t) * 26 + 0.12)
+const half = (t: number): number => (0.15 + 1.28 * t ** 0.3) * Math.min(1, (1 - t) * 26 + 0.12)
 const strip: Skin<string, 'sand' | 'light' | 'dark'> = {
   stuff: 'tin', paint: ['sand', 'light', 'dark'], hold: held,
   line: {

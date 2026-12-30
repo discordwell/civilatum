@@ -47,7 +47,7 @@ float edge_; // metres to where the next piece of a broken pot begins
 /** How far something stands out of the skin, before anything is lit. */
 export const ODD_RISES = `
   float rise_=0., fineness=log2(160.*max(px,1e-5));
-  if(K==Cotton) rise_=.042*heaped(W+f1.w*.7);
+  if(K==Cotton) rise_=.042*heaped(Q+f1.w*.7);
   else if(K==Glaze&&marks_.y<8.){
     edge_=broken(vec2(W.y,atan(W.z,W.x+1e-5)*.8)/marks_.y+.055*vec2(sin(W.z*8.+2.*sin(W.y*5.)),sin(W.y*7.+2.*sin(W.x*6.)))+f1.w)*marks_.y;
     rise_=-.012*min(edge_/.03,1.);
@@ -59,11 +59,12 @@ export const ODD_STUFFS = `
   else if(K==Cotton){
     // Pulled off the roll and teased apart by hand: soft heaps, long wisps that lie across one another, no hard edge anywhere, and round it once and twice more a skin of loose
     // ends (band says how far out). Its three shades run into one another: patch is the way to the second, seam the way to the third.
+    // Read where it is in him and not along the thread or the lathe it was made on: there its wisps were drawn out like the grain of wood.
     c=lin(mix(mix(A,B,1.-smoothstep(-.17,.17,marks_.x)),C,1.-smoothstep(-.17,.17,marks_.y)));
-    vec4 wisp=strands(W*.23+f1.w*.31,M,fineness-2.1), curl=strands(W.zxy*.66-f1.w*.17,M.zxy,fineness-.6);
+    vec4 wisp=strands(Q*.23+f1.w*.31,M,fineness-2.1), curl=strands(Q.zxy*.66-f1.w*.17,M.zxy,fineness-.6);
     float thick=.46*wisp.r+.34*curl.r+.2*nap.r, look_=dot(n,-way), stray=marks_.z<8.?marks_.z:0.;
     if(stray>0.){
-      float tuft_=.62*strands(W.yzx*.42,M.yzx,fineness-1.2).r+.38*curl.r;
+      float tuft_=.62*strands(Q.yzx*.42,M.yzx,fineness-1.2).r+.38*curl.r;
       if(tuft_<.425+.135*stray+.16*max(look_-.2,0.)) discard;
     }
     soft=1.; napped=1.15;
@@ -71,17 +72,17 @@ export const ODD_STUFFS = `
     vec3 pulled=(wisp.rgb-vec3(.5,.52,.32))*1.3+(curl.rgb-vec3(.5,.52,.32))*.9;
     n=normalize(n-risen+(pulled-n*dot(pulled,n))*.34);
     // The light goes through it: a hollow is not black but full of its own colour. Whoever comes as near as his nose sees the single hairs.
-    float deep=1.-open, near_=smoothstep(.006,.002,px), hair=near_>0.?strands(W*6.7,M,fineness+2.7).r:.5;
+    float deep=1.-open, near_=smoothstep(.006,.002,px), hair=near_>0.?strands(Q*6.7,M,fineness+2.7).r:.5;
     c=mix(c,pow(max(c,vec3(.002)),vec3(1.24,1.34,1.05)),deep);
-    c*=(.79+.42*thick+.30*(hair-.5)*near_)*(1.+.12*heap_);
+    c*=(.79+.42*thick+.30*(hair-.5)*near_)*(1.+.20*heap_);
     c=mix(c,vec3(bright(c))*.45+c*.8+.05,.14*stray+.10*smoothstep(.52,.70,wisp.r));
     open=mix(open,1.,.22);
     // The bulb of a torch, somewhere in there: how near stands in what is worn.
     float bulb=sat(worn)*sat(worn), on_=texelFetch(rig,ivec2(ALSO+1,row_),0).a;
     own=mix(vec3(1.5,.50,.16),vec3(2.6,1.7,.8),bulb)*bulb*on_*(.45+1.1*(1.-thick))*(.4+.6*sat(look_));
-    // Before the sun its edge is not black but alight: a hair hides nothing, and thin wool hardly more.
-    float before_=sat(dot(way,key)*.7+.3), rim_=max(stray,.55*pow(1.-sat(look_),2.));
-    own+=c*rim_*(glow*.85*before_*before_+shade*.42);
+    // Its edge is never black, before the sky least of all: a hair hides nothing, and what is behind it comes through.
+    float back_=sat(dot(way,key)*.7+.3), rim_=pow(1.-sat(look_),3.)*(.45+.75*stray);
+    own+=(c*1.15+.02)*rim_*(airAt(vec3(way.x,max(way.y,.02),way.z))+glow*.5*back_*back_);
   }else if(K==Glaze){
     // Dipped, and it ran: thick and dark in every hollow, thin on whatever stands out, where the clay shows. Then it cracked all over as it cooled, and what broke was mended with gold.
     soft=.3; shine=.62; tight=260.; mirror_=1.35;
@@ -159,7 +160,7 @@ export const ODD_STUFFS = `
   }else if(K==Paper){
     // Written on, and crumpled: its folds are there as corners (seam says how far the nearest is), each little face has a tone of its own, and on a fold the paper is worn white.
     soft=.8; napped=.25; shine=.03; tight=8.; metal=0.;
-    float own_=marks_.w;
+    float own_=floor(marks_.w*512.+.5)/512.; // the same in all of it, to the last digit, for lies is thrown with it
     vec3 lies=scatter(vec3(own_*91.,3.,7.))-.5;
     // Paper bends towards its folds; and in each face there are finer ones that nobody can count.
     float small=cracked(W*9.+lies*3.+(nap.rgb-.5)*.3); vec3 tilt=(piece_-.5)*.26+(tuft.rgb-.5)*.10;

@@ -57,7 +57,8 @@ const devil: Actor<DevilMe> = {
     r.v = 0
     r.vy = 0
     r.side = 0
-    r.lean = -0.5
+    // Flung outwards: leaning in he was in the tin, and nobody saw him.
+    r.lean = 0.5
     r.turn += 0.12
     r.air = 30
     if (u < 1) return
