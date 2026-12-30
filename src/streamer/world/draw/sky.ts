@@ -6,9 +6,11 @@ import { STUFF } from '../types'
 
 /** Behind everything that has been drawn. */
 export const SKY_VERTEX = `
+layout(location=0) in float nth;
 out vec2 uv;
 void main(){
-  uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  int i=int(nth+.5);
+  uv=vec2((i<<1)&2,i&2);
   gl_Position=vec4(uv*2.-1.,1.,1.);
 }`
 
@@ -88,7 +90,7 @@ vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, f
     float light_=smoothstep(-.55,.85,dot(n,l)+(w2.b-.5)*.3)*(.62+.38*up);
     // Against the sun their edges burn and their middle is in the shade.
     float rim=exp(min(d,0.)*7.)*max(-l.z,0.);
-    vec3 c=mix(dim,lit,light_)+lit*rim*(.35+.5*w2.g);
+    vec3 c=mix(dim*(1.-.5*max(-l.z,0.)),lit,light_)+lit*rim*(.35+.5*w2.g);
     c=mix(c,mix(air,dim,.5),(1.-up)*.3);
     // Where they are thin the light is in them.
     c=mix(lit*.92,c,smoothstep(.1,.95,here));
@@ -218,18 +220,32 @@ vec3 heaven(vec3 d, float px){
 #if AS_SUNSET
   lit=vec3(2.1,.95,.42); dim=vec3(.42,.12,.26);
 #endif
+  if(d.y<0.&&part>.05){
+    // Where the world ends one looks down over its edge, and there it goes on: a sea of clouds far below, each with a lit side.
+    float down=-d.y, t=(eye.y+90.)/max(down,.004), lod=clamp(log2(max(t*px/down*.5,1.)),0.,7.);
+    vec2 on=(eye.xz+d.xz*t)/560.+drift*.5, to=normalize(disc_.xz+1e-4)*.05;
+    vec2 bent=on+(textureLod(marks,vec3(on*.41,${BLOTS}.),lod).rg-.5)*.35;
+    vec3 u=textureLod(marks,vec3(bent,${BLOTS}.),lod).rgb, v=textureLod(marks,vec3(bent*3.1+.3,${BLOTS}.),min(lod+1.6,8.)).rgb, w=textureLod(marks,vec3(bent+to,${BLOTS}.),lod).rgb;
+    float high=u.r*.6+u.g*.25+v.b*.15, slope=high-(w.r*.6+w.g*.25+v.b*.15);
+    vec3 sheet=mix(mix(dim*.75,low,.2),lit*vec3(1.,.93,.82),smoothstep(-.12,.2,slope+(high-.5)*.45));
+    // Between them it is deep.
+    sheet=mix(mix(top,low,.45)*.8,sheet,smoothstep(.24,.5,high));
+    return mix(airAt(vec3(d.x,.01,d.z)),sheet,smoothstep(.0,.22,down)*.9);
+  }
   // High up, thin and torn.
   vec2 v=d.xz/(d.y+.22);
   vec3 torn=blots(v*.13+drift);
   float thin=smoothstep(.5,.92,blots(v*vec2(.13,.24)+torn.gb*.22+drift).r*.55+blots(v*vec2(.45,.8)+torn.bg*.3+drift*2.).g*.3+torn.r*.2)*smoothstep(.1,.4,d.y)*clamp(part*3.,0.,1.);
   c=mix(c,mix(c,lit,.6),thin*.5*(1.-night));
-  // And low before the sun long thin bars, dark in the middle and burning at their lower edge.
-  float before_=smoothstep(.35,.95,facing)*(1.-night)*clamp(part*2.,0.,1.);
+  // Before the sun a field of small ones in rows, that comes together at the horizon: dark bellies, and their edges towards it burn.
+  float before_=smoothstep(.3,.95,dot(normalize(vec2(d.x,d.z)+1e-4),normalize(disc_.xz+1e-4)))*(1.-night)*clamp(part*1.6,0.,1.);
   if(before_>0.){
-    vec2 bar=vec2(round_*.55+drift,p.y*3.1);
-    float h=blots(bar+blots(bar*.6).gb*.12).r*.6+blots(bar*vec2(2.3,2.7)+.4).g*.4, under_=blots(bar-vec2(0.,.05)+blots(bar*.6).gb*.12).r*.6+blots(bar*vec2(2.3,2.7)+.4-vec2(0.,.05)).g*.4;
-    float body=smoothstep(.5,.64,h)*smoothstep(.015,.07,p.y)*(1.-smoothstep(.2,.42,p.y));
-    c=mix(c,mix(mix(dim,air,.45),lit*vec3(1.25,1.02,.72)+glow*.25*facing,smoothstep(.0,.13,h-under_)),body*before_*.75);
+    vec2 to=normalize(disc_.xz+1e-4), w=d.xz/(max(d.y,0.)+.05);
+    vec2 row=vec2(dot(w,vec2(-to.y,to.x))*.035,dot(w,to)*.105-drift*2.);
+    row+=(blots(row*.7).rg-.5)*.16;
+    float h=blots(row).r*.55+blots(row*2.7+.4).g*.3+blots(row*6.1+.1).b*.15, sunward=blots(row+vec2(0.,.05)).r*.55+blots((row+vec2(0.,.05))*2.7+.4).g*.3+.075;
+    float body=smoothstep(.47,.6,h)*smoothstep(.03,.12,d.y)*(1.-smoothstep(.34,.62,d.y));
+    c=mix(c,mix(mix(dim,air,.35),lit*vec3(1.2,1.,.74)+glow*.22*facing,smoothstep(-.04,.12,h-sunward)),body*before_*.8);
   }
   vec4 a=heaps(p+vec2(drift*.5,0.),19.,1.,.0,.05,.1,part,l,lit,dim,air);
   c=mix(c,mix(a.rgb,air,.5),a.a*.9);

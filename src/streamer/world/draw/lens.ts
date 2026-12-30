@@ -59,6 +59,7 @@ export function lens(gl: GL) {
       p.even.use()
       read(p.even, 'layer', 1, pics.corners.color)
       gl.uniform2f(p.even.at('size'), cw, ch)
+      gl.uniform1f(p.even.at('fine'), fine)
       one()
       if (fine > 1) {
         pics.soft.begin(w2, h2)

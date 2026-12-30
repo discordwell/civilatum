@@ -20,7 +20,7 @@ export interface Shaped {
 /** Where leaves begin in the mesh, and how far along its leaf each of those corners lies. */
 export type Tips = [at: number, tip: Float32Array][]
 
-export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far'>, tips: Tips): Generator<void, Shaped> {
+export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'needles'>, tips: Tips): Generator<void, Shaped> {
   const lay = (data: Float32Array): void => {
     mesh.room(data.length / FLOATS)
     mesh.data.set(data, mesh.n)
@@ -50,6 +50,7 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far'>, tips: Tips
   const wood = boughs(mesh.data, ...near)
   if (!grows(wood)) return { r, middle, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, PLAIN), shape(far)] : [shape(near)] }
   yield
+  const { needles } = prop
   const body = run(() => lay(under(mesh.data, ...near, 0.07 + r * 0.012)))
   const leafed = function* (of: Boughs, thick: Thick): Generator<void, [number, number]> {
     const { data, tip } = yield* leaves(of, r, thick)
@@ -57,8 +58,8 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far'>, tips: Tips
     yield
     return run(() => lay(data))
   }
-  const all = yield* leafed(wood, { every: 1, long: 1, round: true })
-  const half = yield* leafed(wood, { every: 2, long: 1.3, round: false })
-  const few = yield* leafed(boughs(mesh.data, ...far), { every: 6, long: 2.1, round: false })
+  const all = yield* leafed(wood, { every: 1, long: 1, round: !needles, needles })
+  const half = yield* leafed(wood, { every: 2, long: 1.3, round: false, needles })
+  const few = yield* leafed(boughs(mesh.data, ...far), { every: 6, long: 2.1, round: false, needles })
   return { r, middle, shapes: [shape(body, LEAFY[0], all), shape(body, LEAFY[1], half), shape(far, LEAFY[2], few), shape(far)] }
 }

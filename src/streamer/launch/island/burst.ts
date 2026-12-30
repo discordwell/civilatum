@@ -132,8 +132,8 @@ export function wedges(sink: Sink, t: number): void {
   }
 }
 
-/** At its middle and at its end; the middle is brighter than white. */
-const BEAMS: readonly (readonly [RGB, RGB])[] = [[[1.5, 1.2, 0.62], [0.95, 0.55, 0.12]], [[1.6, 1.45, 1], [0.95, 0.72, 0.36]]]
+/** At its middle and at its end. */
+const BEAMS: readonly (readonly [RGB, RGB])[] = [[[0.94, 0.8, 0.4], [0.74, 0.42, 0.08]], [[0.96, 0.9, 0.64], [0.8, 0.6, 0.24]]]
 /** Behind the island, over all the sky: he is the king of the world. */
 export function sunburst(sink: Sink, t: number): void {
   const since = t - launch.slam

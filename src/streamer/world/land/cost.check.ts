@@ -17,7 +17,7 @@ const names = (process.argv[2] || 'start,plate.view,trail.gate,trail.view,exit.g
 const rows = Number(process.argv[3] ?? 6)
 
 interface Kind extends Shaped { id: string; seen: number; at: ArrayLike<number>; n: number; place: ArrayLike<number> }
-const weigh = (prop: Pick<Prop, 'id' | 'draw' | 'far' | 'seen'>, at: ArrayLike<number>, n: number, place: ArrayLike<number>): Kind => {
+const weigh = (prop: Pick<Prop, 'id' | 'draw' | 'far' | 'seen' | 'needles'>, at: ArrayLike<number>, n: number, place: ArrayLike<number>): Kind => {
   const making = shaped(new Sink(), prop, [])
   for (;;) {
     const { done, value } = making.next()
@@ -67,7 +67,7 @@ for (const asked of names) {
       const [x, y, z] = [0, 1, 2].map((q) => c.at[f + q]! + c.at[f + 6 + q]! * c.middle)
       const far = Math.hypot(x! - eye.at[0], y! - eye.at[1], z! - eye.at[2])
       if (far > (c.seen || c.r * SEEN * size) * k + r || !sees(see, x!, y!, z!, r)) continue
-      const which = c.shapes.findIndex((q) => far <= q.upto * much.plain * r), q = c.shapes[which]!
+      const which = c.shapes.findIndex((q) => !(far > q.upto * much.plain * r)), q = c.shapes[which]!
       put(`${placeOf(c.place[i]!)}: ${c.id}${which ? ` (far ${which})` : ''}`, pass, (q.n + (q.and?.[1] ?? 0)) / 3)
     }
   })

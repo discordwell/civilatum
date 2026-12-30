@@ -7,8 +7,9 @@ import { STUFF } from '../types'
 const LEAST = 3
 /** Leaves on a square metre near by. */
 const MANY = 8
-/** Which of them are there: every so many-th, and so much longer than usual; and whether each has round shoulders or is only folded. */
-export interface Thick { every: number; long: number; round: boolean }
+/** Which of them are there: every so many-th, and so much longer than usual; and whether each has round shoulders or is only folded.
+ * `needles`: narrow ones, more of them, that hang down. */
+export interface Thick { every: number; long: number; round: boolean; needles?: boolean }
 
 export interface Crown {
   /** Corners as in a Sink, and for each how far along its leaf it lies: 0 where that grows, 1 at its tip. */
@@ -75,14 +76,14 @@ export type Boughs = ReturnType<typeof boughs>
 export const grows = (b: Boughs): boolean => b.area > LEAST
 
 /** Leaves on all of it. `r`: how large the whole tree is; `yield`s every few hundred. */
-export function* leaves({ data: d, at, sizes, inside }: Boughs, r: number, { every, long, round }: Thick): Generator<void, Crown> {
+export function* leaves({ data: d, at, sizes, inside }: Boughs, r: number, { every, long, round, needles = false }: Thick): Generator<void, Crown> {
   const roll = rolls(7)
   const out: number[] = [], tip: number[] = []
   const usual = (0.24 + 0.05 * Math.min(r, 6)) * long
   let due = 0, busy = 0, one = 0
   for (let k = 0; k < at.length; k++) {
     const i = at[k]!
-    for (due += sizes[k]! * MANY; due >= 1; due--) {
+    for (due += sizes[k]! * MANY * (needles ? 1.7 : 1); due >= 1; due--) {
       let [u, v] = [roll(), roll()]
       if (u + v > 1) [u, v] = [1 - u, 1 - v]
       const w = 1 - u - v
@@ -103,7 +104,7 @@ export function* leaves({ data: d, at, sizes, inside }: Boughs, r: number, { eve
       ;[ux, uy, uz] = [ux / ul, uy / ul, uz / ul]
       const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux
       const [c, q, o] = [Math.cos(turn), Math.sin(turn), 0.22 + 0.75 * lean * lean]
-      let dx = ux * c + vx * q + nx * o, dy = uy * c + vy * q + ny * o - 0.55, dz = uz * c + vz * q + nz * o
+      let dx = ux * c + vx * q + nx * o, dy = uy * c + vy * q + ny * o - (needles ? 1.5 : 0.55), dz = uz * c + vz * q + nz * o
       const dl = Math.hypot(dx, dy, dz) || 1
       ;[dx, dy, dz] = [dx / dl, dy / dl, dz / dl]
       // Never into the crown.
@@ -118,7 +119,7 @@ export function* leaves({ data: d, at, sizes, inside }: Boughs, r: number, { eve
       // The side of the leaf that looks out.
       const fx = ay * dz - az * dy, fy = az * dx - ax * dz, fz = ax * dy - ay * dx
       const out_ = fx * nx + fy * ny + fz * nz < 0 ? -1 : 1
-      const high = usual * (0.72 + 0.6 * big), wide = high * (0.27 + 0.07 * tone), fold = high * 0.1
+      const high = usual * (0.72 + 0.6 * big) * (needles ? 1.35 : 1), wide = high * (needles ? 0.1 : 0.27 + 0.07 * tone), fold = high * (needles ? 0.04 : 0.1)
       const light = 0.84 + 0.34 * tone, gold = (warm - 0.5) * 0.14
       const colour = [on(6) * (light + gold), on(7) * (light + gold * 0.3), on(8) * (light - gold)]
       const put = (along: number, side: number, up: number, half: number) => {

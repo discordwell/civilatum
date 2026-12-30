@@ -141,7 +141,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     if (hero > 0) {
       begin(set.live)
-      k.live.seen(planes(view.vp), view.at, TINY.seen, cost)
+      k.live.seen(planes(view.vp), view.at, TINY.seen * much.plain, cost)
       was('what moves')
     }
     // What goes thin before him is there in some of a pixel's samples and not in others.
@@ -259,7 +259,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     const always = '__play' in window
-    const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
+    const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, fine, cost)
     const [x, z] = middle(eye.at, view.ahead)
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.

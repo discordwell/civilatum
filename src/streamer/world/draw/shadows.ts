@@ -7,20 +7,20 @@ import type { GL } from './gpu'
 import { TINY, type Kit } from './kit'
 import { FAR, NEARBY, type Counted, type Much } from './still'
 
-/** How far before the eye the wide one lies, and how far that may move before it is drawn again. */
-const AHEAD = 88, AGAIN = 10
+/** How far before the eye the wide one lies, and how far that may move before it is drawn again; on a weak machine. */
+const AHEAD = 88, AGAIN = 10, SELDOM = 22
 export const TEXELS: readonly [number, number] = [(2 * SHARP.half) / SHARP.texels, (2 * WIDE.half) / WIDE.texels]
 
 export type Standing = (what: string, vp: Float32Array, much: Much, moving: boolean) => void
 
-export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live: Sink, hero: number, cost: Counted) {
+export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live: Sink, hero: number, fine: number, cost: Counted) {
   const level = Math.hypot(view.ahead[0], view.ahead[2]) || 1
   const ahead: V3 = [view.ahead[0] / level, 0, view.ahead[2] / level]
   const sharp = fromSun(sky.sun, add(foot, ahead, 6), SHARP.half, SHARP.deep, SHARP.texels)
   const middle = add([view.at[0], foot[1], view.at[2]], ahead, AHEAD)
   const old = k.shadowed
   // tools/play throws away what is drawn until it takes a picture: there nothing drawn earlier can be kept.
-  const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > AGAIN || dot(old.sun, sky.sun) < 0.99999
+  const stale = !old || '__play' in window || Math.hypot(...sub(old.middle, middle)) > (fine ? AGAIN : SELDOM) || dot(old.sun, sky.sun) < 0.99999
   const wide = stale ? fromSun(sky.sun, middle, WIDE.half, WIDE.deep, WIDE.texels) : old.vp
   /** What moves, as far as it can throw a shadow there. */
   const moving = (vp: Float32Array, far: number) => {
@@ -46,14 +46,14 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
       if (some || stale || !old?.empty) {
         k.moving.begin(1024, 1024)
         gl.clear(gl.DEPTH_BUFFER_BIT)
-        moving(wide, TINY.shade)
+        moving(wide, TINY.shade * (fine ? 1 : 0.5))
         was('wide shadow of what moves')
       }
       if (stale) k.shadowed = { sun: sky.sun, middle, vp: wide, empty: !some }
       else k.shadowed!.empty = !some
       k.sharp.begin(SHARP.texels, SHARP.texels)
       gl.clear(gl.DEPTH_BUFFER_BIT)
-      standing('sharp shadow', sharp, NEARBY, true)
+      standing('sharp shadow', sharp, fine ? NEARBY : FAR, true)
       moving(sharp, Infinity)
       k.live.draw(hero, live.n / FLOATS)
       cost.triangles += live.n / FLOATS / 3 - hero / 3

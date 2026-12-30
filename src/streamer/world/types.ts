@@ -177,6 +177,8 @@ export interface Prop {
   floor?: Floor
   /** Metres beyond which it is not drawn at all. Left out, its size decides. */
   seen?: number
+  /** What grows on its `leaves` (draw/crown.ts) are needles. */
+  needles?: boolean
 }
 export interface Put {
   /** Above the land (default 0); with `abs`, the height itself. */

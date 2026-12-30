@@ -48,7 +48,7 @@ export const fir = thing('fir', [5.38, 8.64, 5.38], b => {
   stem(b)
   for (const i of [0, 1]) b.spin([0, 1.493 + i * 3.021, 0], [[0, 2.68 - i * 0.928],
     [4.11, 0.059]], i ? mint : pine, 7)
-}, tree)
+}, { ...tree, needles: true })
 
 export const poplar = thing('poplar', [3.76, 9.43, 3.62], b => {
   trunk(b)

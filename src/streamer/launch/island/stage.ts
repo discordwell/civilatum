@@ -169,7 +169,7 @@ const NIGHT: Air = { top: hex(0x1f1760), low: hex(0xc04f9e), glow: [0.92, 0.74, 
 /** Under the lamp: the rest of it lies in the dark (LaunchShow.tsx). */
 const LAMP: Air = { top: hex(0x3b2a86), low: hex(0xd06aa8), glow: [1.3, 1.16, 0.92], shade: [0.7, 0.58, 0.74] }
 /** Gold before him and rose high up, so that the paper and the beams stand out from it. */
-const GOLD: Air = { top: hex(0xff2f7d), low: hex(0xffb52b), glow: [1.3, 1.16, 0.9], shade: [0.9, 0.72, 0.86] }
+const GOLD: Air = { top: hex(0xff2f7d), low: hex(0xffb52b), glow: [1.3, 1.16, 0.92], shade: [0.66, 0.5, 0.72] }
 
 /** The day goes down with the counter, and at the last one the sky is of gold. */
 function airAt(t: number, w: World): Partial<Weather> {

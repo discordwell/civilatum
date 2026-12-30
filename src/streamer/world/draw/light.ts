@@ -82,7 +82,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Weather {
 }
 
 /** How much light the film gets. */
-export const exposure = ({ style = 'trash', blaze = 0 }: Look, night = 0): number => mix(MOODS[style].film, 0.92, smooth(night)) * (1 + 0.25 * blaze)
+export const exposure = ({ style = 'trash', blaze = 0 }: Look, night = 0): number => mix(MOODS[style].film, 0.92, smooth(night)) * (1 + 0.12 * blaze)
 
 export const MOST_PLACES = 12
 export const MOST_BEAMS = 6

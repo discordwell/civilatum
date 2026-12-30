@@ -52,7 +52,7 @@ export type Programs = ReturnType<typeof programs>
 /** So many corners of what moves are drawn or left out as one. */
 export const BIT = 64 * 3
 /** Times its size at which such a bit is two pixels high, and at which its shadow is no more than a speck. */
-export const TINY = { seen: 600, shade: 170 }
+export const TINY = { seen: 600, shade: 100 }
 
 /** Corners that are new in every picture. */
 function stream(gl: GL) {

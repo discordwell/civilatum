@@ -79,6 +79,8 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D layer;
 uniform vec2 size;
+uniform float fine;
+const vec2 WIDE[12]=vec2[12](vec2(.3,.1),vec2(-.25,.28),vec2(-.1,-.38),vec2(.55,-.3),vec2(.2,.62),vec2(-.62,-.12),vec2(-.42,-.62),vec2(.82,.32),vec2(.38,-.85),vec2(-.35,.88),vec2(-.92,.3),vec2(.95,-.25));
 void main(){
   vec4 me=texture(layer,uv);
   vec4 sum=vec4(me.rga,1.)*.2;
@@ -86,7 +88,14 @@ void main(){
     vec4 q=texture(layer,uv+(vec2(i,j)-1.5)/size);
     sum+=vec4(q.rga,1.)*max(1.-abs(q.b-me.b)/(.06*me.b+.05),0.);
   }
-  color=vec4(sum.rg/sum.a,me.b,sum.b/sum.a);
+  float lit=sum.g/sum.a;
+  if(fine>1.5){
+    // The light in the air has no edges, whatever stands before it.
+    lit=0.;
+    for(int i=0;i<12;i++) lit+=texture(layer,uv+WIDE[i]*vec2(size.y/size.x,1.)*.045).g;
+    lit/=12.;
+  }
+  color=vec4(sum.r/sum.a,lit,me.b,sum.b/sum.a);
 }`
 
 /** What the lens does not hold sharp, at half the size: light times how soft it is, and that. */
@@ -238,9 +247,17 @@ void main(){
     vec3 d=way/length(way);
     float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);
     // One sees the sun in the air where there is shade beside it: from an open hill it would only be a veil.
-    vec2 w=vec2(.11*size.y/size.x,.11);
-    float round_=1.-.25*(texture(corners,uv+w).g+texture(corners,uv-w).g+texture(corners,uv+vec2(w.x,-w.y)).g+texture(corners,uv+vec2(-w.x,w.y)).g);
-    float shaft=smoothstep(.04,.4,max(round_,1.-k.g));
+    // The air has no edges: eight looks round about, near ones and far ones.
+    vec2 w=vec2(size.y/size.x,1.);
+    float near_=k.g, wide_=0.;
+    for(int i=0;i<4;i++){
+      float a=float(i)*1.5708+.6;
+      vec2 o=vec2(cos(a),sin(a))*w;
+      near_+=texture(corners,uv+o*.022).g;
+      wide_+=texture(corners,uv+o.yx*vec2(-.1,.1)).g;
+    }
+    k.g=near_*.14+wide_*.075;
+    float shaft=smoothstep(.04,.4,max(1.-wide_*.25,1.-k.g));
     c+=film.z*glow*thick*k.g*k.g*(.007+mix(.07,.4,shaft)*pow(facing,4.)+mix(.12,.5,shaft)*pow(facing,24.))*(1.-.6*discNight.w);
     c*=1.-film.z*thick*(1.-k.g)*(.07+.24*facing*facing);
     c+=vec3(1.,.7,.35)*sum.b/sum.a;
@@ -275,7 +292,7 @@ void main(){
     float k=exp(-dot(v,v)*.5);
     c=mix(vec3(bright(c)),c,.93+.12*k)*(.95+.15*k);
   }
-  if(has.z>.5) c+=texture(halo,uv).rgb*(.17+.2*overhead.w);
+  if(has.z>.5) c+=texture(halo,uv).rgb*(.17+.03*overhead.w);
   // Rain, in three depths. Less than nothing: it falls upwards.
   if(lowRain.w!=0.){
     vec2 s=vec2(uv.x*size.x/size.y,uv.y);
@@ -308,8 +325,8 @@ void main(){
   c=mix(curve(c),c*(curve(vec3(most)).r/most),.45);
   // Shadows a little towards blue, light a little towards gold; and the colours full, where they are neither dark nor bright.
   float g=bright(c);
-  c+=(vec3(-.006,.0,.014)*(1.-smoothstep(0.,.32,g))+vec3(.014,.005,-.018)*smoothstep(.3,.9,g))*(1.-.7*discNight.w);
-  c=max(mix(vec3(bright(c)),c,1.+(.17+.2*overhead.w)*(1.-smoothstep(.5,1.,g))),0.);
+  c+=(vec3(-.006,.0,.014)*smoothstep(0.,.03,g)*(1.-smoothstep(0.,.32,g))+vec3(.014,.005,-.018)*smoothstep(.3,.9,g))*(1.-.7*discNight.w);
+  c=max(mix(vec3(bright(c)),c,1.+(.17+.03*overhead.w)*(1.-smoothstep(.5,1.,g))),0.);
   c=dis(min(c,1.));
 #endif
   float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;

@@ -26,13 +26,13 @@ export const HEAVEN = `
 vec3 airAt(vec3 d){
   float up=max(d.y,0.), s=max(dot(d,discNight.xyz),0.);
   // Pale at its foot, and there a breath of gold; between the two it stays blue.
-  float foot_=exp(-up*5.4);
+  float foot_=exp(-up*6.4);
   vec3 c=mix(top,low,foot_);
 #if !AS_GREY && !AS_CARD
   c*=mix(vec3(1.),vec3(1.16,1.02,.82),foot_*foot_*foot_*(1.-discNight.w));
   // Towards the sun it glows, and more so near the ground.
   float s4=s*s*s*s, day=(1.-.85*discNight.w)*min(bright(low)*5.,1.); // where the sky is black there is no air to glow
-  vec3 gold=low*vec3(.62,.43,.2)+glow*vec3(.46,.29,.1);
+  vec3 gold=low*vec3(.6,.4,.17)+glow*vec3(.38,.22,.065);
   // From gold at the foot over rose to the blue above, so that half a sky towards the sun is not one pale colour.
   gold=mix(gold,low*vec3(.62,.4,.42)+glow*vec3(.2,.1,.09),smoothstep(.06,.42,up)*(1.-s4));
   c=mix(c,gold,clamp((.12*s*s+.42*s4)*exp(-up*4.6)+.45*pow(s,18.),0.,.85)*day);
@@ -149,17 +149,23 @@ vec4 about(vec3 p, vec3 n){
   if(in_<=0.) return vec4(plain,1.);
   vec2 uv=o*.5+.5;
   float m=.5/overhead.z, shut=0.;
+  // To two sides only, where the machine is weak.
+  int sides=film.y<.5?2:4;
   for(int i=0;i<4;i++){
-    vec2 a=vec2(i<2?.8:-.6,(i&1)==0?.6:-.8), b=vec2(a.y,-a.x)*vec2(.4,1.)+a*.7;
+    if(i>=sides) break;
+    int j=sides==2?i*3:i;
+    vec2 a=vec2(j<2?.8:-.6,(j&1)==0?.6:-.8), b=vec2(a.y,-a.x)*vec2(.4,1.)+a*.7;
     float h=max(textureLod(above,uv+a*.75*m,1.6).a-q.y-.05,0.), k=max(textureLod(above,uv+b*2.9*m,3.4).a-q.y-.1,0.);
     shut+=h*h/(h*h+.35)+k*k/(k*k+5.);
   }
+  shut*=4./float(sides);
   float lid=smoothstep(.15,1.,textureLod(above,uv,2.).a-q.y);
   float open_=(1.-.105*shut)*(1.-.5*lid);
   vec4 near_=textureLod(above,uv,4.3);
   // Under a red bridge it is red, over a lawn green from below.
-  // And under a roof the light goes to and fro: from a floor below an orange cone one sees orange.
-  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+1.25*lid*(1.-down))+shade*.07*lid;
+  // And in a hall (a roof that goes on for ten metres; a tree is none) the light goes to and fro: on the floor inside an orange cone lies orange.
+  float hall=lid*smoothstep(3.,7.,textureLod(above,uv,5.6).a-q.y);
+  vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+(.45*lid+1.9*hall)*(1.-down))+shade*.07*hall;
   return mix(vec4(plain,1.),vec4(back,clamp(open_,.16,1.)),in_);
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */

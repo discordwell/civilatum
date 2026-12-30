@@ -57,22 +57,24 @@ export function breath(): () => boolean {
 
 /** Three corners that cover the whole picture. */
 export const FULL = `
+layout(location=0) in float nth;
 out vec2 uv;
 void main(){
-  vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  int i=int(nth+.5);
+  vec2 q=vec2((i<<1)&2,i&2);
   uv=q;
   gl_Position=vec4(q*2.-1.,0.,1.);
 }`
 
 const none = new WeakMap<GL, WebGLVertexArrayObject | null>()
-/** Before something is drawn that finds its corners by their number alone. */
+/** Before something is drawn that is made of three corners and knows by their number, 0 to 2, where they lie: `nth`, attribute 0. */
 export const whole = (gl: GL): void => gl.bindVertexArray(none.get(gl) ?? null)
-/** Old OpenGL, and Firefox on it, wants a list of corners for that all the same, or it makes one up for every picture. Once for each life of a canvas. */
+/** Old OpenGL, and Firefox on it, draws nothing from numbers alone (gl_VertexID): it makes up a list of corners for every picture. Once for each life of a canvas. */
 export function readyWhole(gl: GL): void {
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(3), gl.STATIC_DRAW)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 2]), gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0)
   gl.bindVertexArray(null)

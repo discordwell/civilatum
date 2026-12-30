@@ -14,6 +14,7 @@ export const MOTE_VERTEX = `
 ${AIR}
 uniform mat4 vp;
 uniform vec3 right, up, mid;
+layout(location=0) in float nth;
 out vec2 U;
 out vec4 C;
 ${COMMON}
@@ -41,7 +42,8 @@ void main(){
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
   C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,vec3(2.2,3.6,.7)*2.,step(.01,worm)),clamp(seen+worm,0.,1.));
   size*=1.+worm*1.6;
-  U=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;
+  int i=int(nth+.5);
+  U=vec2(float((i<<1)&2),float(i&2))*2.-1.;
   gl_Position=C.a<.01?vec4(2.,2.,2.,1.):vp*vec4(p+(right*U.x+up*U.y)*size*vec3(1.),1.);
 }`
 export const MOTE_FRAGMENT = `

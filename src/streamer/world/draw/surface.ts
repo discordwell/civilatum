@@ -337,6 +337,10 @@ void main(){
   float sun=storm?1.:sunbeam(P,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
   r.a*=stud.z;
+#ifdef HERO
+  // Whatever colour the roof over him has, he keeps his own.
+  r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75;
+#endif
   vec3 toEye=-way;
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w);
@@ -350,7 +354,10 @@ void main(){
   lit+=lamplight(c,P,n);
 #if !AS_OLD
   // Light that comes through a leaf, a flag, a flamingo.
-  if(how.w>.4) lit+=c*c*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
+  if(how.w>.4){
+    vec3 through=K==LEAVES&&L>-.5?c*mix(c,vec3(1.1,1.,.3)*bright(c)*2.,.45)*2.:c*c;
+    lit+=through*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
+  }
   // The nap at the edge of things holds the light: of the sun when it stands behind them, else of the sky.
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);
   lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
