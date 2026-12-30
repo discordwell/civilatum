@@ -12,7 +12,8 @@ import { bear } from './shape'
 
 const SIDE = 63
 const HIGH = 43.6
-const BOW: readonly V3[] = [[96, 0], [93.6, 0], [91.6, 9.4], [90.2, 14.6], [87.8, 21], [83.6, 27.4], [77, 33], [67, 38], [55, 42], [43.5, 44.2], [33.6, HIGH]].map(([r, y]) => bear(SIDE, r!, y!))
+/** Over the wide way it is so high that the eye goes under it, however much he carries on his head. */
+const BOW: readonly V3[] = [[96, 0], [93.6, 0], [92.7, 12], [92, 21], [90.6, 29], [87.2, 35], [80, 38.8], [69, 41.4], [56, 43.2], [43.5, 44.3], [33.6, HIGH]].map(([r, y]) => bear(SIDE, r!, y!))
 export const TAPE = 'heap.tape'
 const HALF = 1.2, V = 18, DT = 1 / 60, G = 14.5
 /** Ticks: it ticks three times before the brick lets go; he hangs in the wires; it stays in; it comes out again. */
