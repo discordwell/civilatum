@@ -205,6 +205,23 @@ export function marks(site: Site): void {
 export function loner(s: Sink, x: number, z: number, yaw: number, n: number, m: number, high: number, c: RGB, tilt: readonly [number, number] = [0, 0], y = TOP): void {
   const f = turned([x, y + high / 2, z], yaw, tilt[0], tilt[1])
   block(s, f, [n / 2, high / 2, m / 2], c, 0.09, STUFF.gloss)
+  // Rubbed pale along its upper edge and scratched on its sides: it has been stepped on for years.
+  const pale = mix3(c, [0.95, 0.9, 0.82], 0.3), grime = mul(c, 0.62)
+  for (const [k, half, deep] of [[0, n / 2, m / 2], [1, m / 2, n / 2]] as const) for (const side of [-1, 1]) {
+    const nrm = mul(k ? f.x : f.z, side), at = (u: number, v: number): V3 => {
+      const [a, b] = k ? [(deep + 0.006) * side, u] : [u, (deep + 0.006) * side]
+      return [f.o[0] + f.x[0] * a + f.y[0] * v + f.z[0] * b, f.o[1] + f.x[1] * a + f.y[1] * v + f.z[1] * b, f.o[2] + f.x[2] * a + f.y[2] * v + f.z[2] * b]
+    }
+    const mark = (u: number, v: number, du: number, dv: number, wide: number, tint: RGB): void => {
+      const l = Math.hypot(du, dv) || 1, [p, q] = [(-dv / l) * wide, (du / l) * wide], c4 = [at(u - p, v - q), at(u + du, v + dv), at(u + p, v + q)] as const
+      for (const t of [[0, 1, 2], [2, 1, 0]] as const) { s.room(3); for (const i of t) s.corner(c4[i][0], c4[i][1], c4[i][2], nrm[0], nrm[1], nrm[2], tint, STUFF.matt) }
+    }
+    for (let i = 0; i < n * 3; i++) {
+      const r = (j: number): number => dice(i * 7 + j + x * 3 + k * 50 + side)
+      mark((r(1) - 0.5) * 2 * (half - 0.25), (r(2) - 0.35) * high * 0.8, (r(3) - 0.5) * 0.9, (r(4) - 0.5) * 0.3, 0.012 + 0.018 * r(5), r(6) < 0.6 ? pale : grime)
+    }
+    for (let i = 0; i < n * 2; i++) mark(-half + 0.15 + ((2 * half - 0.3) * (i + dice(i + z))) / (n * 2), high / 2 - 0.1, 0.3 * dice(i * 3 + x), 0.01, 0.045 * dice(i * 5), pale)
+  }
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
     const at = (a: number, b: number, h: number): V3 => [f.o[0] + f.x[0] * a + f.y[0] * h + f.z[0] * b, f.o[1] + f.x[1] * a + f.y[1] * h + f.z[1] * b, f.o[2] + f.x[2] * a + f.y[2] * h + f.z[2] * b]
     lathe(s, { ...f, o: at(i + 0.5 - n / 2, j + 0.5 - m / 2, high / 2) }, [[0, 0.31], [0.16, 0.31], [0.2, 0.27]], c, 18, STUFF.gloss, 'top')
@@ -212,7 +229,7 @@ export function loner(s: Sink, x: number, z: number, yaw: number, n: number, m: 
 }
 /** Bricks nobody has put away, near his way but not in it. */
 const LONERS: readonly (readonly [x: number, z: number, yaw: number, n: number, m: number, c: number, y?: number])[] = [
-  [7.3, 263.6, 0.62, 4, 2, 0xc04a3c], [-9.8, 266, 0.9, 4, 2, 0xcf9f38], [-10.6, 263.2, -0.3, 2, 2, 0x4f7cae], [17.4, 266.4, 1.2, 6, 2, 0x7fb29a], [18.2, 266, 0.2, 2, 2, 0xc9c2b0, 1.2],
+  [8.1, 262.7, 0.5, 4, 2, 0xc04a3c], [-9.8, 266, 0.9, 4, 2, 0xcf9f38], [-10.6, 263.2, -0.3, 2, 2, 0x4f7cae], [17.4, 266.4, 1.2, 6, 2, 0x7fb29a], [18.2, 266, 0.2, 2, 2, 0xc9c2b0, 1.2],
   [-27, 262.6, 0.5, 4, 2, 0xb8453b], [28.6, 257.4, 0.1, 4, 2, 0x9c988f], [-12, 239.4, 1.1, 4, 2, 0x7fb29a], [38, 246, 2.1, 4, 2, 0xcf9f38], [9.6, 206.4, 0.8, 4, 2, 0x4f7cae], [-9.4, 207.4, 0.2, 2, 2, 0xcf9f38],
 ]
 export function loners(site: Site): void {

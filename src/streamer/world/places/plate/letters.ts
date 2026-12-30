@@ -5,7 +5,7 @@ import { say } from '../../ride/moments'
 import { toFrame, toQuat } from '../../ride/turns'
 import { STUFF, type Actor, type Loose, type Quat, type Site, type State, type World } from '../../types'
 import { PLATE, TOP } from './ground'
-import { KINDS, LETTER, ROW } from './title'
+import { BIG_AT, KINDS, LETTER, ROW } from './title'
 
 // BIG CHEESE stands across the way, and he goes through it. Nobody is hurt: each letter flies over him or past him and comes down
 // flat beside his way, one after the other, and each is a note of the tune. The arrow puts them up again, not always in order.
@@ -130,12 +130,12 @@ function bigFrame(stand: Stand, t: number): Frame {
   const lean = t > DROP ? (sway(t - DROP) * Math.PI) / 180 * Math.exp(-Math.max(0, t - DROP - 5) * 2) + 0.2 * Math.exp(-(t - DROP) * 1.6) * Math.sin((t - DROP) * 5.2) : 0.05
   // It tips over the end of its row that is lower.
   const end = Math.sign(lean) * 4
-  const pivot = atIn(base, [0, 17 * (1 - fall * fall), -end])
+  const pivot = atIn(base, [0, 17 * (1 - fall * fall), -end - BIG_AT])
   const [c, n] = [Math.cos(lean), Math.sin(lean)]
   const y = add(mul(base.y, c), base.z, -n)
   const z = add(mul(base.z, c), base.y, n)
   const f: Frame = { o: pivot, x: base.x, y, z }
-  return { ...f, o: atIn(f, [0, 0, end]) }
+  return { ...f, o: atIn(f, [0, 0, end + BIG_AT]) }
 }
 /** Seconds after its drop at which it is quite still. */
 const STILL = 7
