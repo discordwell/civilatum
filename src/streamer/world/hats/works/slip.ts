@@ -26,18 +26,24 @@ const FROM = 17, SLIPS = 6.2
 const HURRY = 7.5, STOPS = 7
 /** Ticks he lies there; and after which nobody waits for any more of it. */
 const LIES = 190, OVER = 60 * 9
+/** Ticks from one of them to the next. */
+const AGAIN = 420
 
-/** Somebody comes along behind him now, if there is room for it. */
+/** What each of them has to say to it, and whose voice that is. */
+const CRIES = { ox: ['moo', 'ox'], car: ['honk', 'toy'], ducks: ['peep', 'duckling'] } as const
+const cries = (s: State, q: Slip, weight: number): void => say(s, CRIES[q.who][0], weight, q.at, 1, CRIES[q.who][1])
+
+/** Somebody comes along behind him, as soon as there is room for it. */
 export function hurries(s: State, w: World, r: Wheel): void {
   const g = giftsOf(s)
-  if (g.slip || r.v < 3) return
-  const who = WHO[(g.slipped ?? 0) % WHO.length]!, side = sideFor(s, w, 12, BESIDE[who])
+  if (g.slip || r.v < 3 || (g.slipped && s.tick - g.slipped.tick < AGAIN)) return
+  const who = WHO[(g.slipped?.n ?? 0) % WHO.length]!, side = sideFor(s, w, 12, BESIDE[who])
   if (!side) return
   const p = byHim(s, -FROM, side * 1.2), y = floorAt(w, p, 6)
   if (y === null) return
-  g.slipped = (g.slipped ?? 0) + 1
+  g.slipped = { n: (g.slipped?.n ?? 0) + 1, tick: s.tick }
   g.slip = { who, does: 'comes', side, at: [p[0], y, p[2]], yaw: r.yaw, way: r.yaw, v: r.v + HURRY + 2, spin: 0, hop: 0, tick: s.tick, since: s.tick }
-  say(s, who === 'ox' ? 'moo' : who === 'car' ? 'honk' : 'peep', 2, g.slip.at, 1, who === 'ox' ? 'ox' : who === 'car' ? 'toy' : 'duckling')
+  cries(s, g.slip, 2)
 }
 
 export function stepSlip(s: State, w: World): void {
@@ -48,7 +54,7 @@ export function stepSlip(s: State, w: World): void {
   if (s.tick - q.tick > OVER || ahead < -30 || r.kind !== 'wheel') return void (g.slip = null)
   if (q.does === 'comes') {
     // Straight after him, on the ice; and there his feet go out from under him.
-    q.way = r.yaw + clamp((q.side * 1.2 - right) * 0.2, -0.3, 0.3) * -1
+    q.way = r.yaw - clamp((q.side * 1.2 - right) * 0.2, -0.3, 0.3)
     q.yaw = q.way
     q.v = r.v + HURRY + 2
     if (ahead > -SLIPS) {
@@ -61,16 +67,16 @@ export function stepSlip(s: State, w: World): void {
   } else if (q.does === 'slides') {
     q.spin += (q.side * 9.5 - q.spin) * 0.09
     q.yaw += q.spin * DT
-    if (age % 26 === 12) say(s, q.who === 'ox' ? 'moo' : q.who === 'car' ? 'honk' : 'peep', 1, q.at, 1, q.who === 'ox' ? 'ox' : q.who === 'car' ? 'toy' : 'duckling')
+    if (age % 26 === 12) cries(s, q, 1)
     // He sees it go by, and nothing could be finer.
     if (ahead > -1 && !q.seen && !s.fall) {
       q.seen = true
       delight(r, 1)
     }
-    if (ahead > 2.5) {
+    if (ahead > 2.5 || q.hit) {
       q.v = Math.max(0, q.v - STOPS * DT)
       // On, and not away: one wants to see where it ends.
-      q.way += wrap(r.yaw - q.side * 0.06 - q.way) * 0.03
+      if (!q.hit) q.way += wrap(r.yaw - q.side * 0.06 - q.way) * 0.03
       q.spin *= 0.985
     } else q.v = Math.max(q.v, r.v + HURRY)
     if (q.v < 1.2) {
@@ -82,8 +88,8 @@ export function stepSlip(s: State, w: World): void {
   if (q.does === 'lies') q.yaw += q.spin * DT
   // What stands in its way does not make way.
   const d: V3 = [Math.cos(q.way), 0, -Math.sin(q.way)], low = add(q.at, [0, 0.7, 0])
-  if (q.does === 'slides' && q.v > 2 && w.solid.ray(low, add(low, d, WIDE[q.who] + q.v * DT))) {
-    Object.assign(q, { way: q.way + Math.PI + 0.7 * q.side, v: q.v * 0.3, spin: -q.spin * 0.6 })
+  if (q.does === 'slides' && !q.hit && w.solid.ray(low, add(low, d, WIDE[q.who] + q.v * DT))) {
+    Object.assign(q, { hit: true, way: q.way + Math.PI + 0.7 * q.side, v: q.v * 0.3, spin: -q.spin * 0.6 })
     say(s, 'knock', 3, q.at, 0.9, 'wood')
   }
   q.hop += q.v * DT

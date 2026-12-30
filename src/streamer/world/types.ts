@@ -807,12 +807,12 @@ export interface Gifts {
   lone?: number
   /** What goes off in the sky; and with a `way`, what one rocket leaves behind him. */
   bangs?: { at: V3; tick: number; seed: number; way?: V3; from?: V3 }[]
-  /** Who is slipping on his ice, and how many have (hats/works/slip.ts). */
+  /** Who is slipping on his ice; and how many have, the last of them when (hats/works/slip.ts). */
   slip?: Slip | null
-  slipped?: number
+  slipped?: { n: number; tick: number }
 }
-/** Somebody in a hurry behind him: he comes, slides past him, lies there. `yaw`: how he stands; `way`: where he goes; `spin` in radians a second; `seen`: he has looked. */
-export interface Slip { who: 'ox' | 'car' | 'ducks'; does: 'comes' | 'slides' | 'lies'; side: 1 | -1; at: V3; yaw: number; way: number; v: number; spin: number; hop: number; tick: number; since: number; seen?: boolean }
+/** Somebody in a hurry behind him: he comes, slides past him, lies there. `yaw`: how he stands; `way`: where he goes; `spin` in radians a second; `seen`: he has looked; `hit`: it has run into something. */
+export interface Slip { who: 'ox' | 'car' | 'ducks'; does: 'comes' | 'slides' | 'lies'; side: 1 | -1; at: V3; yaw: number; way: number; v: number; spin: number; hop: number; tick: number; since: number; seen?: boolean; hit?: boolean }
 export interface Flock { path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number; /** Ticks he has been in the air; the tick at which he came down flat. */ up?: number; flat?: number }[] }
 /** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */
 export interface Carry {
