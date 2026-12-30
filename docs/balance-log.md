@@ -57,6 +57,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`; changed the same day, see above). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
 - **Expect**: a beginner sees the end of it within two minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
 - **Not known**: whether a person falls where these hands fall. They steer to points and never look around.
+## 2026-12-30: the window over the mountain waits until he can ride
+
+- **What** (`src/streamer/world/isle/story/story.ts`): the first one after 24 s in which he has rolled about (`EARLY`; 6 s of the run before, whether he had moved or not), at the latest after 70 s of that (80 s of the run). Not within 2.5 s of anything that is a show of its own (`QUIET`). Whoever steers straight for the mountain has it after 9 s (`STRAIGHT`), and the longer it waits the less it asks for
+  (`PATIENT`, 14 s). The line that runs out of the window: from 9 hats and 12 things on (16 before).
+- **Why**: on Big Cheese's own page it came 4 to 10 s after the first key, together with the keys for steering and the burst at the end of the road that sings.
+- **Expect**: for somebody new second 11 to 32, when the play of the first minutes gives it its turn (`isle/first`: 14 s after his first key at the earliest, after the shove and the first hat); for the autopilot and older runs second 28 to 54. It changes nothing for how long a run takes.
 - **What happened**:
 ## 2026-12-30: a road that is only there to be ridden
 

@@ -1,7 +1,7 @@
 // Everything the painter keeps on the graphics card: the programs of a style, what is new in every picture, and the parts
 // of one map.
 import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import type { Style, World } from '../types'
+import { STUFF, type Style, type World } from '../types'
 import { above, fromAbove } from './above'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -76,12 +76,17 @@ function stream(gl: GL) {
   // The box round each bit of what moves, and how many corners all of them have.
   const boxes: { low: [number, number, number]; high: [number, number, number] }[] = []
   let moving = 0
+  /** From which corner to which there is glass among it. */
+  const glass = { from: 0, to: 0 }
   return {
+    glass,
     /** `hero`: at which corner he begins. All before him moves somewhere on the map. */
     fill(m: Sink, hero: number) {
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
       gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STREAM_DRAW, 0, m.n)
       moving = hero
+      glass.from = Infinity
+      glass.to = 0
       for (let k = 0, i = 0; i < hero; k++) {
         const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }, d = m.data
         let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
@@ -93,6 +98,10 @@ function stream(gl: GL) {
           if (y > y1) y1 = y
           if (z < z0) z0 = z
           if (z > z1) z1 = z
+          if (d[i * FLOATS + 9] === STUFF.pane) {
+            glass.from = Math.min(glass.from, i)
+            glass.to = i + 1
+          }
         }
         low[0] = x0
         low[1] = y0

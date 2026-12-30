@@ -3,8 +3,9 @@ import { clamp } from '../../../deadwatch/ending/mesh'
 // What the arrow does with the window, by the clock: where it is, whether it looks at him, when it presses; when a window opens and when it folds. A script is a list and nothing
 // moves by itself: whoever draws asks where everything is at `t` seconds, and whoever makes the rules says what is to be heard.
 
-/** Where it goes: from where it was at work, onto the mountain, beside the words, under his name, onto a button, to the end of the last line. */
-export type Where = 'home' | 'heap' | 'words' | 'name' | 'OK' | 'x' | 'end'
+/** Where it goes: from where it was at work, onto the mountain, to where its menu opens and to the last row of that, beside the words, under his name, onto a button, to the end
+ * of the last line, to where the window was a moment ago. */
+export type Where = 'home' | 'heap' | 'menu' | 'empty' | 'words' | 'name' | 'OK' | 'x' | 'end' | 'gone'
 export interface Key {
   t: number
   at: Where
@@ -20,19 +21,23 @@ export interface Key {
 }
 /** A window: from when to when, and how far beside the first one it stands, in parts of its height. */
 export interface Pane { opens: number; shuts: number; du?: number; dv?: number; /** By which of its buttons. */ by?: 'OK' | 'x' }
-/** `ends`: from there on it brings it to an end, for whoever has come too near. */
-export interface Script { keys: readonly Key[]; panes: readonly Pane[]; long: number; ends: number }
+/** `menu`: from when to when the mountain's own menu hangs there, and from when on the arrow is at `Empty Trash`. `ends`: from there on it brings it to an end, for whoever has come
+ * too near. `he`: when he understands that he is meant. */
+export interface Script { keys: readonly Key[]; panes: readonly Pane[]; long: number; ends: number; menu?: { opens: number; on: number; shuts: number }; he?: number }
 
 export type How = 'first' | 'twice' | 'waits' | 'cross' | 'three' | 'end'
 export const OPENS = 0.24, FOLDS = 0.3
 
-/** It reads as whoever is asked by a machine: up to the word it does not understand. Then it turns round. */
+/**
+ * It wants to empty the trash, as anybody would: `Empty Trash`. Then it reads as whoever is asked by a machine, up to the word it does not understand, and turns round. The first
+ * time one has to see what it wants; from then on one knows (a check, 2026-12-30: no stranger could have said it).
+ */
 const first: Script = {
   keys: [
-    { t: 0, at: 'heap', long: 0.5, press: 0.72 }, { t: 1.05, at: 'words', long: 0.32 }, { t: 2.35, at: 'name', long: 0.4 },
-    { t: 3.1, at: 'name', looks: 1, turns: 1.15 }, { t: 6.15, at: 'name', looks: 0, turns: 0.45 }, { t: 6.7, at: 'OK', long: 0.3, press: 0.45 }, { t: 7.75, at: 'home', long: 0.5 },
+    { t: 0, at: 'menu', long: 0.5, press: 0.66 }, { t: 1.2, at: 'empty', long: 0.4, press: 0.75 }, { t: 2.3, at: 'words', long: 0.32 }, { t: 3.7, at: 'name', long: 0.4 },
+    { t: 4.45, at: 'name', looks: 1, turns: 1.15 }, { t: 7.5, at: 'name', looks: 0, turns: 0.45 }, { t: 8.05, at: 'OK', long: 0.3, press: 0.45 }, { t: 9.1, at: 'home', long: 0.5 },
   ],
-  panes: [{ opens: 0.8, shuts: 7.3, by: 'OK' }], long: 8.4, ends: 6.7,
+  menu: { opens: 0.7, on: 1.42, shuts: 2.05 }, panes: [{ opens: 2.12, shuts: 8.65, by: 'OK' }], long: 9.75, ends: 8.05, he: 5.45,
 }
 /** It presses OK. The window is there again. */
 const twice: Script = {
@@ -54,7 +59,7 @@ const waits: Script = {
 const cross: Script = {
   keys: [
     { t: 0, at: 'heap', long: 0.4, press: 0.5 }, { t: 0.8, at: 'x', long: 0.22 }, { t: 2.1, at: 'x', long: 0.1, press: 0.12 },
-    { t: 2.75, at: 'x', looks: 1, turns: 0.35 }, { t: 4.6, at: 'home', long: 0.4 },
+    { t: 2.75, at: 'gone', long: 0.35, looks: 1, turns: 0.35 }, { t: 4.6, at: 'home', long: 0.4 },
   ],
   panes: [{ opens: 0.58, shuts: 2.36, by: 'x' }], long: 5.2, ends: 2.1,
 }
@@ -97,6 +102,11 @@ export function handAt({ keys }: Script, t: number): { from: Key | null; to: Key
 export function paneAt({ opens, shuts, by }: Pane, t: number): { open: number; pressed: string | null } {
   const u = clamp((t - opens) / OPENS), k = clamp((t - shuts) / FOLDS)
   return { open: t < opens ? 0 : (u < 1 ? 1 - (1 - u) ** 3 + 0.12 * Math.sin(u * Math.PI) : 1) * (1 - k * k), pressed: by && t > shuts - 0.13 ? by : null }
+}
+/** The same of the menu, and which of its rows is chosen. */
+export function menuAt({ menu }: Script, t: number): { open: number; on: number } {
+  if (!menu || t < menu.opens) return { open: 0, on: -1 }
+  return { open: (1 - (1 - clamp((t - menu.opens) / 0.16)) ** 3) * (1 - clamp((t - menu.shuts) / 0.1)), on: t > menu.on ? 2 : -1 }
 }
 /** What is to be heard, and when. */
 export const cues = ({ keys, panes }: Script): [t: number, kind: string][] => [

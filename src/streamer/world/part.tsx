@@ -181,7 +181,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       comes: (kind: Parameters<typeof send>[2]) => send(run.current, world, kind),
       cost: () => ({ ...lever.current?.cost(), built }),
       /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
-      tell: (how?: How) => opens(tells(run.current), run.current, world, how),
+      tell: (how?: How) => opens(tells(run.current), run.current, how),
       world,
     }
     Object.assign(window, { world: door })

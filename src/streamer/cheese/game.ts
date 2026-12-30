@@ -1,6 +1,7 @@
 import { bigCheese } from '../world/games/bigCheese'
 import type { Rules as Big } from '../world/games/bigCheese/rules'
 import { stepOut } from '../world/isle/machine'
+import { storyOf } from '../world/isle/story'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Eye, Game, Input, State } from '../world/types'
 import * as film from './film'
@@ -32,6 +33,8 @@ export const cheese: Game<Rules> = {
   input(r, s, w, i) {
     const m = r.film
     if (m && !m.woke) {
+      // Whoever only looks on has not ridden yet: the window over the mountain waits for him.
+      Object.assign(storyOf(s) ?? {}, { rode: 0 })
       if (!plays(i)) return bigCheese.input!(r, s, w, film.hands(s) ?? bigCheese.bot(r, s, w))
       wake(r, s)
     }

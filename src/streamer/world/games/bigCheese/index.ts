@@ -3,7 +3,7 @@ import { chaseHears, cursorEye, cursorOf } from '../../isle/cursor'
 import { islandEye, pauseEye } from '../../isle/eyes'
 import { finaleEye, finaleHears, finaleLook } from '../../isle/finale'
 import { scruffEye } from '../../isle/first'
-import { drawStory, storyEye } from '../../isle/story'
+import { drawStory, hungOf, storyEye, storyOf } from '../../isle/story'
 import { hourOf, lightAt } from '../../isle/story/hour'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
@@ -58,7 +58,8 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   },
   look(r, s) {
     const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? sunkLook(s) ?? oddly.look(r.odd, s) ?? finaleLook(s, lit(r, s))
-    return r.paint.shown ? { ...light, finish: { ...r.paint.shown } } : light
+    const over = storyOf(s)?.show ? { over: (eye: Eye, shape: number) => hungOf(s, eye, shape) } : null
+    return r.paint.shown || over ? { ...light, ...over, ...(r.paint.shown && { finish: { ...r.paint.shown } }) } : light
   },
   draw(r, sink, s, w, shot) {
     oddly.draw(r.odd, sink, s, shot)

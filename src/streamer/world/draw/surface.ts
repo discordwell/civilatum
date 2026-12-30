@@ -57,7 +57,7 @@ void main(){
   S=stuff;
 #ifdef DARK
   // What shines throws no shadow.
-  if(S==${STUFF.glow}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  if(S==${STUFF.glow}.||S==${STUFF.screen}.||S==${STUFF.pane}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
@@ -185,6 +185,9 @@ uniform float airy;  // one goes through it: it must not hide him
 #ifdef COPY
 uniform float coat;
 #endif
+#if defined(CUT) && defined(LIVE)
+uniform float panes; // 1: only what is of glass, over all that is there already; 0: all but that
+#endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
@@ -218,6 +221,12 @@ void main(){
   if(K>36.5&&K<39.5) K=MATT;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
+#ifdef CUT
+#ifdef LIVE
+  if(pane!=(panes>.5)) discard;
+#endif
+  if(!screen_&&!arrow_&&hides(P)) discard;
+#endif
 #endif
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
@@ -269,6 +278,15 @@ void main(){
   // Where the eye stops looking through a loose toy, taper the cut. An angled face across
   // this plane (the H in CHEESE) would otherwise have a straight dark slash across it.
   if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
+#endif
+#ifdef CUT
+  if(hung[0].w>0.&&!screen_&&!arrow_){
+    gone=max(gone,dodges(P));
+#ifdef COPY
+    // The eye goes round him for it, off the road and through whatever stands there: a tree or a post that is nearer than he is makes room.
+    if(airy<.5||leafy) gone=max(gone,hung[0].w*(1.-smoothstep(.63,.7,length(O.xz-eye.xz)/max(length(foot.xz-eye.xz),1.))));
+#endif
+  }
 #endif
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
@@ -535,7 +553,7 @@ void main(){
     lit=c/film.x*1.08;
     // Glass: at its upper edge the sky lies in it.
 #if !AS_OLD
-    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=film.y<.5?1.:.75; }
+    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=.76; }
 #endif
   }
   if(room&&!raw){
