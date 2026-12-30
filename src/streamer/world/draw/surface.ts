@@ -4,7 +4,7 @@
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
-import { HATCH, TILES } from './marks'
+import { FOLIAGE, HATCH, TILES } from './marks'
 import { COMMON } from './shade'
 import { WIND } from './wind'
 
@@ -21,6 +21,7 @@ layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
+uniform float coat; // a tree is drawn several times, each a little larger: this many-th coat of its leaves
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -67,6 +68,10 @@ void main(){
   if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
+  if(coat>0.){
+    if(S!=${STUFF.leaves}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+    p+=n*coat*.095/size;
+  }
   p=o+ax*p.x+ay*p.y+az*p.z;
   if(S==${STUFF.leaves}.){
     // A gust bends it over, the top the most.
@@ -149,6 +154,9 @@ in vec3 P,N,C,Q,M;
 flat in float S,W;
 flat in vec4 D;
 uniform float airy;  // one goes through it: it must not hide him
+#ifdef COPY
+uniform float coat;
+#endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
@@ -217,6 +225,23 @@ void main(){
   bool raw=ahead<0.;
   bool drawn=!raw && K>19.5 && K!=GLOW;
   float close_=1.-smoothstep(12.,46.,far);
+  vec3 stud=vec3(1.);
+  float outer=0.;
+#if !AS_OLD && !AS_GREY && !AS_CARD
+  vec3 leaf=vec3(.5);
+  if(K==LEAVES&&!raw){
+    // Leaves over leaves: each coat has only those that reach out so far, and through its gaps one sees the ones below.
+    leaf=texture(marks,vec3(q/2.1,${FOLIAGE}.)).rgb;
+#ifdef COPY
+    if(coat>0.){
+      float k=leaf.r-(.18+.2*coat), w=max(fwidth(leaf.r)*.7,.02);
+      cover*=film.y<.5?step(0.,k):clamp(k/w*.5+.5,0.,1.);
+      if(cover<.1) discard;
+      outer=coat/3.;
+    }
+#endif
+  }
+#endif
   vec4 how=FEEL[int(K+.5)];
 #if AS_CARD
   // Its floor is plastic, its sea a cloth; paper and what the pen has written are what they are. All the rest is cardboard.
@@ -226,7 +251,7 @@ void main(){
 #endif
 #endif
 #if !AS_OLD
-  if(drawn){
+  if(drawn&&K!=LEAVES){
     int i=int(K)-20;
     vec4 T=TILE[i];
 #ifdef LIVE
@@ -237,6 +262,18 @@ void main(){
     vec3 t=texture(marks,vec3(q/T.y,T.x)).rgb;
 #if AS_TOY
     t*=.5;
+#endif
+#if !defined(LIVE) && !defined(COPY)
+    if(K==STUDS&&n.y>.96){
+      float body=1.-smoothstep(16.,38.,far);
+      if(body>0.){
+        vec3 m;
+        stud=studs(P,way,sizes.z*far/max(-way.y,.15),.15*body+.01,m);
+        n=normalize(vec3(m.x*body,m.y,m.z*body));
+        t*=1.-body;
+        c*=scuffed(P.xz,stud.x);
+      }
+    }
 #endif
     c*=1.-T.z*t.r*vec3(.4,.42,.34);
     c=mix(c,vec3(1.,.97,.86),T.w*t.g*.3);
@@ -275,14 +312,19 @@ void main(){
   c=lin(c);
 #if !AS_OLD
   if(K==LEAVES&&!raw){
-    // Each leaf leans its own way.
-    vec3 t=texture(marks,vec3(q/2.8,TILE[12].x)).rgb, b=blots(q/.9);
-    n=normalize(n+vec3(b.r-.5,(t.g-t.r)*.35,b.b-.5)*(.7*close_+.15));
-    c*=mix(vec3(.8,.9,.92),vec3(1.16,1.08,.7),smoothstep(.3,.75,b.g));
+    // Each leaf leans its own way and has a green of its own; the deeper it sits the darker it is.
+#if !AS_GREY && !AS_CARD
+    vec3 b=blots(q/3.1);
+    float lie=leaf.g-.55;
+    n=normalize(n+vec3(lie,.35*(leaf.b-.4),fract(leaf.g*7.)-.5)*(.75*close_+.1));
+    c*=mix(vec3(.78,.92,.88),vec3(1.2,1.1,.64),clamp(leaf.g*.6*close_+.2+.7*(b.g-.3),0.,1.));
+    c*=mix(1.02,mix(.42,1.26,clamp(leaf.r*.5+outer*.6,0.,1.)),1.-smoothstep(5.,30.,far)*.72);
+#endif
   }
 #endif
-  float sun=storm?1.:sunbeam(P,n);
+  float sun=storm?1.:sunbeam(P,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
+  r.a*=stud.z;
   vec3 toEye=-way;
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
   vec3 lit=painted(c,n,sun,r,how.w);

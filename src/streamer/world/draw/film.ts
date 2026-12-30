@@ -135,7 +135,7 @@ vec3 get(vec2 o){
   if(first.x<.5) return c;
   c=min(unpacked(c),vec3(24.))*first.y;
   float b=max(c.r,max(c.g,c.b));
-  return c*(smoothstep(.9,2.6,b)*.97+.03);
+  return c*(smoothstep(1.15,3.6,b)*.98+.02);
 }
 void main(){
   vec3 c=get(vec2(0.))*.25+(get(vec2(-1.,-1.))+get(vec2(1.,-1.))+get(vec2(-1.,1.))+get(vec2(1.)))*.125;
@@ -240,15 +240,17 @@ void main(){
   }
   // The edge of the picture falls away a little.
   vec2 v=(uv-.5)*vec2(1.05,1.);
-  c*=1.-.42*smoothstep(.12,.62,dot(v,v)*1.15);
+  c*=1.-.3*smoothstep(.14,.66,dot(v,v)*1.15);
 #if AS_GREY
   c=dis(min(c,1.));
 #else
   // The film. Very bright light loses its colour, as it does on one.
   // And no colour on it is quite pure.
   float b=bright(c);
-  c=mix(c,vec3(b),.13+smoothstep(1.,9.,b)*.55);
-  c=curve(c);
+  c=mix(c,vec3(b),.14+smoothstep(1.,9.,b)*.55);
+  // Each colour runs out by itself, as on a film, but only half: else cheese turns into lemon.
+  float most=max(max(c.r,c.g),max(c.b,1e-4));
+  c=mix(curve(c),c*(curve(vec3(most)).r/most),.45);
   // Shadows a little towards blue, light a little towards gold; and the colours full, where they are neither dark nor bright.
   float g=bright(c);
   c+=(vec3(-.006,.0,.014)*(1.-smoothstep(0.,.32,g))+vec3(.014,.005,-.018)*smoothstep(.3,.9,g))*(1.-.7*discNight.w);

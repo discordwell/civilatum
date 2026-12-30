@@ -85,11 +85,13 @@ vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, f
     float here=1.-smoothstep(-fray,fray*.6,d);
     if(here<=0.) continue;
     float up=clamp(q.y*.9,0.,1.);
-    float light_=smoothstep(-.55,.85,dot(n,l)+(w2.b-.5)*.3)*(.5+.5*up);
+    float light_=smoothstep(-.55,.85,dot(n,l)+(w2.b-.5)*.3)*(.62+.38*up);
     // Against the sun their edges burn and their middle is in the shade.
     float rim=smoothstep(-.16,.03,d)*max(-l.z,0.);
     vec3 c=mix(dim,lit,light_)+lit*rim*.9;
-    c=mix(c,mix(air,dim,.5),(1.-up)*.35);
+    c=mix(c,mix(air,dim,.5),(1.-up)*.3);
+    // Where they are thin the light is in them.
+    c=mix(mix(air,lit,.6),c,smoothstep(.15,.95,here));
     all_=vec4(mix(all_.rgb,c,here),max(all_.a,here));
   }
   return all_;

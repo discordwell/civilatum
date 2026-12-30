@@ -28,13 +28,13 @@ export const LIGHTS: Readonly<Record<Style, Weather>> = {
  * how golden at its foot. The numbers of a `Weather` are colours as one mixes them; from here on they are light.
  */
 interface Mood { high: number; sun: number; warm: RGB; dome: number; cool: RGB; film: number; dust: number; air: number; gold: number }
-const film: Mood = { high: 0.56, sun: 1.75, warm: [1.16, 0.98, 0.7], dome: 0.8, cool: [0.92, 1, 1.06], film: 0.6, dust: 1, air: 1.35, gold: 0.4 }
+const film: Mood = { high: 0.46, sun: 1.95, warm: [1.2, 0.96, 0.62], dome: 0.8, cool: [1.06, 1.02, 0.9], film: 0.6, dust: 1, air: 1.55, gold: 0.12 }
 const MOODS: Readonly<Record<Style, Mood>> = {
   trash: film,
   grey: { high: 0.7, sun: 0.95, warm: [1.04, 1, 0.94], dome: 0.62, cool: [1, 1, 1], film: 0.8, dust: 0, air: 1.1, gold: 0 },
   1985: { high: 1, sun: 0.72, warm: [1, 1, 1], dome: 0.72, cool: [1, 1, 1], film: 1, dust: 0, air: 1, gold: 0 },
   card: { high: 0.66, sun: 1.5, warm: [1.1, 0.99, 0.82], dome: 0.72, cool: [1, 1, 1], film: 0.7, dust: 0.5, air: 1.2, gold: 0.2 },
-  toy: { high: 0.56, sun: 1.7, warm: [1.12, 0.99, 0.76], dome: 0.8, cool: [0.94, 1, 1.05], film: 0.66, dust: 0.7, air: 1.45, gold: 0.25 },
+  toy: { high: 0.5, sun: 1.7, warm: [1.12, 0.99, 0.76], dome: 0.8, cool: [1.04, 1.02, 0.94], film: 0.62, dust: 0.7, air: 1.55, gold: 0.08 },
   sunset: { high: 0.85, sun: 1.7, warm: [1.1, 0.95, 0.8], dome: 0.95, cool: [1, 1, 1], film: 0.7, dust: 1.3, air: 1.2, gold: 0 },
   storm: { high: 0.9, sun: 1.6, warm: [1.05, 0.95, 0.85], dome: 0.9, cool: [1, 1, 1], film: 0.7, dust: 0.8, air: 1.1, gold: 0 },
 }
@@ -159,7 +159,7 @@ export function air(gl: GL): Air {
       put(1, sky.sun, look.calm ? 0.15 : 1)
       const airy = mix(mood.air, 1, night)
       put(2, light3(sky.top, airy), sky.clouds)
-      put(3, mix3(light3(sky.low, airy), light3([sky.low[0], sky.low[1] * 0.93, sky.low[2] * 0.76], airy * 1.12), mood.gold * (1 - night)), sky.rain)
+      put(3, mix3(light3(sky.low, airy), light3([sky.low[0], sky.low[1] * 0.9, sky.low[2] * 0.7], airy * 1.4), mood.gold * (1 - night)), sky.rain)
       put(4, light3(sky.glow, mix(mood.sun, 1.1, night), mix3(mood.warm, [1, 1, 1], night)), sky.haze[0])
       put(5, light3(sky.shade, mix(mood.dome, 0.9, night), mood.cool), sky.haze[1])
       put(6, ride.at, s.fall ? 0 : Math.exp(-ride.air / 9))

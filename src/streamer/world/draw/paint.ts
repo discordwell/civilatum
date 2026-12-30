@@ -7,6 +7,7 @@ import { bindTexture, type GL, type Pass } from './gpu'
 import { kit, mapped, METRES, TINY, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { exposure, weather, type Seen } from './light'
+import { drawMotes } from './motes'
 import { ROWS } from './old'
 import { easing } from './pace'
 import { shadows, TEXELS } from './shadows'
@@ -166,6 +167,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       he(k, set, begin, s, hero, corners, 0)
       if (!old) he(k, set, begin, s, hero, corners, GHOST)
       gl.disable(gl.STENCIL_TEST)
+    }
+    if (set.motes && fine > 1) {
+      begin(set.motes)
+      drawMotes(gl, set.motes, view, cost)
     }
     was('he')
     screen.settle()

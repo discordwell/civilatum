@@ -23,8 +23,11 @@ float bright(vec3 c){ return dot(c,vec3(.25,.65,.1)); }
 export const HEAVEN = `
 vec3 airAt(vec3 d){
   float up=max(d.y,0.), s=max(dot(d,discNight.xyz),0.);
-  vec3 c=mix(top,low,exp(-up*3.4));
+  // Pale at its foot, and there a breath of gold; between the two it stays blue.
+  float foot_=exp(-up*4.4);
+  vec3 c=mix(top,low,foot_);
 #if !AS_GREY && !AS_CARD
+  c*=mix(vec3(1.),vec3(1.16,1.02,.82),foot_*foot_*foot_*(1.-discNight.w));
   // Towards the sun it glows, and more so near the ground.
   float s4=s*s*s*s, day=1.-.85*discNight.w;
   c=mix(c,c*vec3(1.12,1.,.86)+glow*vec3(.2,.13,.05),(.34*s*s+.4*s4)*exp(-up*2.2)*day);
@@ -230,6 +233,50 @@ float gridline(vec2 p, float wide){
   vec2 d=abs(fract(p-.5)-.5);
   vec2 l=(1.-smoothstep(vec2(0.),w*1.2,d-wide))*(1.-smoothstep(.12,.45,w));
   return max(l.x,l.y);
+}
+/**
+ * The studs of a toy plate, a metre apart, with a body: their tops lie where the ground is and the plate a hand below, and one looks down between them. What is hit: how
+ * much of a top (x), how much of the sun gets there past the others (y), how open it is (z); and which way it looks.
+ */
+vec3 studs(vec3 p, vec3 way, float px, float deep, out vec3 n){
+  const float R=.3;
+  vec2 w=way.xz/max(-way.y,.09);
+  float t=deep;
+  vec2 mid=vec2(0.);
+  n=vec3(0.,1.,0.);
+  bool side=false;
+  for(int i=0;i<4;i++){
+    vec2 c=floor(p.xz+w*deep*float(i)*.333)+.5, o=p.xz-c;
+    float a=dot(w,w)+1e-5, b=dot(o,w), d=b*b-a*(dot(o,o)-R*R);
+    if(d<0.) continue;
+    float s=(-b-sqrt(d))/a;
+    if(s>0.&&s<t){ t=s; mid=c; side=true; }
+  }
+  vec2 own=floor(p.xz)+.5;
+  float r=length(p.xz-own), top_=1.-smoothstep(R-px*.7,R+px*.7,r);
+  vec2 q=p.xz+w*t;
+  // Towards the sun: by how much it misses the next stud.
+  vec2 s=key.xz/max(key.y,.2);
+  float free=9.;
+  for(int i=0;i<3;i++){
+    vec2 c=floor(q+s*t*float(i)*.5)+.5, o=c-q;
+    if(side&&distance(c,mid)<.1) continue;
+    float u=clamp(dot(o,s)/max(dot(s,s),1e-4),0.,t);
+    free=min(free,length(o-s*u)-R);
+  }
+  float near_=length(q-floor(q)-.5)-R;
+  vec3 out_=vec3(0.,smoothstep(-.012-px,.03+px,free),side?.55+.45*(1.-t/deep):.62+.38*smoothstep(0.,.2,near_));
+  if(side) n=normalize(vec3((q-mid)/R,.12).xzy);
+  // Its rim is round.
+  float rim=smoothstep(R-.045,R,r);
+  n=normalize(mix(n,normalize(vec3((p.xz-own)/max(r,.01)*rim*.8,1.).xzy),top_));
+  return mix(out_,vec3(1.,1.,1.),top_);
+}
+/** Many have walked here: scuffed on top, and dust between. */
+vec3 scuffed(vec2 p, float top_){ return mix(vec3(.88,.85,.8),vec3(1.)+.12*(blots(p/2.1).b-.5)+.05*(blots(p/.7).g-.5),top_); }
+/** Moulded plastic: a soft long shine, and the sky at a flat angle. */
+vec3 plastic(vec3 n, vec3 way, float sun, vec4 r){
+  return glow*pow(max(dot(n,normalize(key-way)),0.),38.)*.55*sun+mirrored(reflect(way,n),r,.25)*(.03+.5*pow(1.-max(dot(n,-way),0.),5.));
 }
 /** Nobody has painted it yet: grey by which way it faces, and a line at every metre. */
 vec3 plan(vec3 p, vec3 n, float own){

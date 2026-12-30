@@ -70,13 +70,13 @@ void main(){
 #elif AS_SUNSET
   body=mix(vec3(.32,.07,.16),vec3(.05,.03,.16),smoothstep(1.,7.,d));
 #endif
-  body*=light_*.9;
+  body*=light_*1.25;
   vec3 c=mix(body,sand,exp(-path*vec3(1.25,.38,.3)));
   // The sky lies on it, the more the flatter one looks, and the sun in pieces.
   float fresnel=.03+.97*pow(1.-max(dot(n,-way),0.),5.);
   vec3 back=reflect(way,n);
   back.y=abs(back.y)+.02;
-  c=mix(c,airAt(normalize(back))*(.45+.55*r.a),min(fresnel,.62));
+  c=mix(c,airAt(normalize(back))*(.45+.55*r.a),min(fresnel,.62)*mix(1.,.62,smoothstep(60.,300.,far)));
   vec3 up=normalize(vec3(lean.x*1.5,1.,lean.y*1.5));
   float glint=pow(max(dot(reflect(way,up),key),0.),mix(260.,70.,smoothstep(20.,200.,far)));
   c+=glow*glint*sun*mix(7.,3.,smoothstep(20.,200.,far))*(1.-discNight.w*.5);

@@ -12,6 +12,7 @@ import { ground } from './ground'
 import { lens } from './lens'
 import { air } from './light'
 import { marks } from './marks'
+import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
 import { SKY, SKY_VERTEX } from './sky'
@@ -39,6 +40,7 @@ function programs(gl: GL, style: Style) {
     grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
     flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
     sky: pass(gl, SKY_VERTEX, SKY, s),
+    motes: ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
     above: fromAbove(gl, s, FINER),
     colours: style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,

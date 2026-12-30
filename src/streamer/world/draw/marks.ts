@@ -248,9 +248,27 @@ const MARKS: readonly Mark[] = [
     }
     c.putImageData(rows, 0, 0)
   } },
+  { id: 'foliage', draw(c, dice) {
+    // Leaves over leaves: how far out each lies in red, a shade of its own in green, its rib in blue.
+    c.globalCompositeOperation = 'source-over'
+    const rows = 5, high = 210 / rows
+    for (let layer = 0; layer < rows; layer++) for (const [x, y] of spread(9, dice, 1)) {
+      const long = 62 + dice() * 26, way = Math.PI / 2 + (dice() - 0.5) * 2.6, out = Math.round(40 + layer * high + dice() * high * 0.9), tone = Math.round(60 + dice() * 180)
+      wrapped(c, x, y, long, () => {
+        c.rotate(way)
+        for (const [side, less] of [[1, 0], [-1, 26]] as const) {
+          c.fillStyle = `rgb(${out},${Math.max(0, tone - less)},${less ? 90 : 160})`
+          c.beginPath()
+          c.moveTo(-long / 2, 0)
+          c.quadraticCurveTo(-long * 0.08, side * long * 0.46, long / 2, 0)
+          c.fill()
+        }
+      })
+    }
+  } },
 ]
 const layerOf = (id: string) => MARKS.findIndex((m) => m.id === id)
-export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots')
+export const HATCH = layerOf('hatch'), BLOTS = layerOf('blots'), FOLIAGE = layerOf('foliage')
 
 /** For each number of STUFF from 20 on: its tile, how many metres that covers, and how strong dark, light and lines are. */
 export const TILES: Readonly<Record<number, readonly [layer: number, metres: number, dark: number, light: number, line: number]>> = {

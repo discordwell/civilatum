@@ -119,6 +119,7 @@ void main(){
   float left=before(P);
   if(left<0.) ahead=-99.;
   bool raw=ahead<0.;
+  vec3 stud=vec3(1.);
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
   float gloss=0.;
   // A pen went round it.
@@ -143,6 +144,16 @@ void main(){
     int i=int(K)-20;
     vec4 T=TILE[i];
     vec3 t=texture(marks,vec3(P.xz/T.y,T.x)).rgb;
+    if(K==STUDS){
+      float body=1.-smoothstep(16.,38.,far);
+      if(body>0.){
+        vec3 m;
+        stud=studs(P,way,px,.15*body+.01,m);
+        n=normalize(n+vec3(m.x,0.,m.z)*body);
+        T.zw*=1.-body;
+        c*=scuffed(P.xz,stud.x);
+      }
+    }
     // The same strokes once more and larger, so that further off one still sees a brush.
     vec3 u=texture(marks,vec3(P.zx/(T.y*3.7)+.31,T.x)).rgb;
     if(id==0.||id==7.) u*=0.;
@@ -179,6 +190,7 @@ void main(){
         c=mix(c,rock,steep);
       }
     }
+    if(id==5.) c*=vec3(1.24,1.2,1.12);
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
     c=mix(c,c*vec3(.62,.52,.52),line*.7);
@@ -195,17 +207,21 @@ void main(){
   gloss=max(gloss,id==5.?.8:.35);
 #endif
   c=lin(c);
-  float sun=sunbeam(P,n);
+  float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=about(P,n);
+  r.a*=stud.z;
   vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05)*underHim(P)+lamplight(c,P,n);
   lit=beamed(lit,c,P,n);
 #if !AS_OLD
+  // A road that lies towards the sun shines.
+  if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),normalize(key-way)),0.),18.)*.24*sun;
   if(!raw&&id==1.) {
     // A lawn is no wall: against the sun its blades shine, and at a flat angle one sees their tips.
     float s=max(dot(way,key),0.), slip=pow(1.-max(-way.y,0.),4.);
     lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
   }
 #endif
+  if(K==STUDS&&!raw&&far<60.) lit+=plastic(n,way,sun,r)*stud.z;
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=pow(max(1.-max(-way.y,0.),0.),3.);
