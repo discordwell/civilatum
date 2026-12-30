@@ -27,6 +27,16 @@ function blot(s: Sink, on: Lay, x: number, z: number, r: number, c: RGB, seed: n
   s.room(n * 3)
   for (let i = 0; i < n; i++) for (const p of [mid, P(i + 1), P(i)]) s.corner(p[0], p[1], p[2], 0, 1, 0, c, STUFF.dirt)
 }
+/** Where something has dried: round, without a corner. */
+function stain(s: Sink, on: Lay, x: number, z: number, r: number, c: RGB, seed: number): void {
+  const n = 22, P = (i: number): V3 => {
+    const a = (i / n) * Math.PI * 2, w = r * (1 + 0.2 * Math.sin(a * 2 + seed) + 0.1 * Math.sin(a * 3 + seed * 2.3) + 0.05 * Math.sin(a * 5 + seed))
+    return on(x + Math.cos(a) * w * 1.3, z + Math.sin(a) * w, 0.006)
+  }
+  const mid = on(x, z, 0.006)
+  s.room(n * 3)
+  for (let i = 0; i < n; i++) for (const p of [mid, P(i + 1), P(i)]) s.corner(p[0], p[1], p[2], 0, 1, 0, c, STUFF.dirt)
+}
 /** A rut: `wide` across, along points of the street. */
 function rut(s: Sink, on: Lay, line: readonly (readonly [u: number, v: number])[], wide: number, seed: number): void {
   const all: { x: number; z: number; yaw: number; w: number }[] = []
@@ -76,7 +86,7 @@ export function* dress(site: Site): Generator<void, void, void> {
         put(p.x, p.z, i)
       }
     }
-    over(34, 3, (x, z, i) => blot(s, on, x, z, 0.7 + dice(i + 0.2) * 1.5, i % 2 ? hex(0xd79a5e) : hex(0xe4ab72), i + 60, 1 + dice(i) * 0.9, dice(i + 0.5) * 3, 12, 0.006))
+    over(34, 3, (x, z, i) => stain(s, on, x, z, 0.7 + dice(i + 0.2) * 1.4, i % 2 ? hex(0xd39a62) : hex(0xdca56d), i))
     over(420, 11, (x, z, i) => {
       const r = 0.04 + dice(i + 0.6) ** 3 * 0.13, [c, n] = [Math.cos(i) * r, Math.sin(i) * r], k = 0.6 + dice(i) * 0.5
       s.quad(on(x + c, z + n, 0.03), on(x - n * k, z + c * k, 0.03), on(x - c, z - n, 0.03), on(x + n * k, z - c * k, 0.03), [0, 1, 0], [hex(0xf0c290), hex(0xa06a45), hex(0xc9905c), hex(0x8c6248)][i % 4]!, STUFF.dirt)

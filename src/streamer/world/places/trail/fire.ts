@@ -1,5 +1,5 @@
-import { atIn, dice, hex, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { puff } from '../../../roll/props/kit'
+import { atIn, dice, hex, turned, type RGB } from '../../../deadwatch/ending/mesh'
+import { lathe, puff } from '../../../roll/props/kit'
 import { fxOf } from '../../fx'
 import { puff as wisp } from '../../fx/memory'
 import { smalls } from '../../things/small'
@@ -8,7 +8,7 @@ import { at, part, put, tinted } from './bake'
 
 // A camp beside the trail: burnt matches in a ring of gravel, a little fire that has not gone out since 1985, and over it on another match a crumb of cheese.
 
-const stone = hex(0x9b8a86), flames: readonly RGB[] = [[1.25, 0.6, 0.08], [1.15, 0.42, 0.05], [1.35, 0.95, 0.25]]
+const stone = hex(0x9b8a86), HOT: RGB = [1.7, 1.25, 0.4], FLAME: RGB = [1.4, 0.68, 0.1], RED: RGB = [1.05, 0.28, 0.05]
 /** When each run has last seen smoke. */
 const smoked = new WeakMap<State, number>()
 
@@ -27,9 +27,11 @@ export function campfire(site: Site, x: number, z: number): void {
     step() {},
     draw(_me, sink, s, shot) {
       const t = s.tick / 60
-      for (let i = 0; i < 5; i++) {
-        const high = 0.42 + 0.3 * Math.abs(Math.sin(t * (5.1 + i) + i * 2.1)) - i * 0.03, a = i * 1.26 + Math.sin(t * 2.3 + i) * 0.2, lean = Math.sin(t * 6.7 + i * 1.9) * 0.09
-        flame(sink, (u, v) => atIn(f, [Math.cos(a) * (0.13 + u * 0.16) + lean * v * v, 0.12 + v * high, Math.sin(a) * (0.13 + u * 0.16) + lean * v]), flames[i % 3]!)
+      // Three tongues, the middle one the tallest: yellow at the foot, red where they end. They never stand still.
+      for (const [x, z, k] of [[0, 0, 1], [0.17, 0.1, 0.62], [-0.14, 0.13, 0.55]] as const) {
+        const high = k * (0.8 + 0.2 * Math.sin(t * 9.1 + x * 40) + 0.12 * Math.sin(t * 14.7 + z * 30)), g = at(f, [x, 0.14, z], t * 0.7)
+        const lean = 0.16 * Math.sin(t * 5.3 + x * 20), side = 0.12 * Math.sin(t * 6.9 + z * 25)
+        lathe(sink, { ...g, y: [lean, 1, side] }, [[0, 0.1 * k, HOT], [0.12 * high, 0.19 * k, HOT], [0.36 * high, 0.17 * k, FLAME], [0.66 * high, 0.08 * k, RED], [high, 0.004, RED]], HOT, 8, STUFF.glow, 'none')
       }
       const fx = fxOf(s), last = smoked.get(s) ?? -1e6
       if (!fx || s.tick - last < 16 || Math.hypot(f.o[0] - shot.at[0], f.o[2] - shot.at[2]) > 55) return
@@ -39,10 +41,4 @@ export function campfire(site: Site, x: number, z: number): void {
     },
   }
   site.actor(actor)
-}
-/** A tongue of it, seen from both sides: `P(across, up)`. */
-function flame(s: Sink, P: (u: number, v: number) => V3, c: RGB): void {
-  const [a, b, d, e] = [P(-1, 0), P(1, 0), P(0.75, 0.45), P(-0.75, 0.45)], tip = P(0, 1)
-  s.quad(a, b, d, e, [0, 1, 0], c, STUFF.glow)
-  s.quad(e, d, tip, tip, [0, 1, 0], [c[0] * 0.8, c[1] * 0.62, c[2] * 0.5], STUFF.glow)
 }
