@@ -118,6 +118,11 @@ try {
     await visit(`?fixture=midRun&${FAKES}`, async (page, fail) => {
       if ((await phase(page)) !== 'live') fail(`midRun opened on ${await phase(page)}, not live`)
     })
+    // The painter makes a program when it is first needed: a mistake in the one for the arrow, or for 1985, breaks the picture only when that comes.
+    await visit(`?only=world&play=bigCheese&still=1&mute=1&${FAKES}`, async (page, fail) => {
+      await page.waitForFunction(() => window.world?.programs, null, { timeout: 30000 })
+      for (const wrong of await page.evaluate(() => window.world.programs())) fail(wrong.slice(0, 300))
+    })
     await visit(`?game=${other}&${FAKES}`, async (page, fail) => {
       if (!(await page.evaluate(() => typeof window.streamer === 'object'))) fail('?game= started another game')
     })

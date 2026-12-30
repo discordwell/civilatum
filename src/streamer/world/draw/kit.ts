@@ -8,7 +8,7 @@ import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { seesBox, type Planes } from './eye'
 import { FILM } from './film'
-import { FULL, pass, target, type GL } from './gpu'
+import { FULL, pass, target, troubles, type GL } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { AIR, air } from './light'
@@ -27,7 +27,7 @@ import { FELT } from './felt'
 import { SKY, SKY_VERTEX } from './sky'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose, type Counted } from './still'
-import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
+import { FRAGMENT, NOTHING, STYLES, styled, VERTEX } from './surface'
 import { tread } from './tread'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { wind } from './wind'
@@ -216,6 +216,15 @@ export function kit(gl: GL) {
       const key = cut ? `${id} cut` : id
       if (!styles.has(key)) styles.set(key, programs(gl, id, cut))
       return styles.get(key)!
+    },
+    /** Makes every program there is, also those that one moment of the game needs and no other, and says what the card has against any of them. When the arrow came, the water had two things of
+     * the same name in it, and nobody had seen the arrow over the sea (2026-12-30). For scripts/smoke-page.mjs. */
+    tries(): string[] {
+      for (const style of Object.keys(STYLES) as Style[]) for (const cut of [false, true]) {
+        this.style(style, cut)
+        parts.pools.program(style, cut)
+      }
+      return troubles(gl)
     },
     map: null as ReturnType<typeof mapped> | null,
     /** Of what the wide shadow was drawn. */

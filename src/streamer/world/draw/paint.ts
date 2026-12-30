@@ -57,6 +57,8 @@ function heldBy({ ride }: State): Float32Array {
 export function painter(canvas: HTMLCanvasElement): Painter & {
   /** Everything that takes a while, bit by bit: painting the strokes, sending the map. Without it the first picture does it all at once. */
   warm(w: World, style?: Style): Generator<void>
+  /** What the card has against any program there is (kit.ts). */
+  tries(w: World): string[]
   cost: Cost
 } {
   const cost: Cost = { triangles: 0, calls: 0, ms: 0, level: 0, parts: {} }
@@ -67,7 +69,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, cost }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, tries: () => [], cost }
   const gl: GL = maybe
   const pace = easing(), rush = rushing()
   /** What stands still and is not there in this picture (Look.gone). */
@@ -474,6 +476,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* k.map!.load()
       yield* k.pools.load(w)
     },
+    tries: (w) => ready(w).tries(),
     dispose() {
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', back)

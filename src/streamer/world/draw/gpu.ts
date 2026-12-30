@@ -9,6 +9,11 @@ export interface Pass {
   dispose(): void
 }
 
+/** Every program of a canvas that is not thrown away yet, and what the card has against it. */
+const made = new WeakMap<GL, Map<WebGLProgram, () => string | null>>()
+/** What the card has against any of them: nothing, if all is well. Waits until they are compiled. */
+export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap((trouble) => trouble() ?? [])
+
 /** Nobody asks how the compiling went before the program is first used: asked for together, they compile together. */
 export function pass(gl: GL, vert: string, frag: string, defines: readonly string[] = []): Pass {
   const id = gl.createProgram()!
@@ -24,12 +29,16 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   gl.linkProgram(id)
   const seen = new Map<string, WebGLUniformLocation | null>()
   let known = false
+  const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
+    : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
+  if (!made.has(gl)) made.set(gl, new Map())
+  made.get(gl)!.set(id, trouble)
   return {
     use() {
       if (!known) {
         known = true
-        if (!gl.getProgramParameter(id, gl.LINK_STATUS) && !gl.isContextLost())
-          throw new Error(`the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
+        const wrong = trouble()
+        if (wrong) throw new Error(wrong)
         for (const p of parts) gl.deleteShader(p)
         const block = gl.getUniformBlockIndex(id, 'Air')
         if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(id, block, 0)
@@ -42,7 +51,10 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
       if (!seen.has(name)) seen.set(name, gl.getUniformLocation(id, name))
       return seen.get(name)!
     },
-    dispose: () => gl.deleteProgram(id),
+    dispose() {
+      made.get(gl)?.delete(id)
+      gl.deleteProgram(id)
+    },
   }
 }
 

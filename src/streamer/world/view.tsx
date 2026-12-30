@@ -19,6 +19,8 @@ export interface Lever {
   /** One picture, in the next frame. */
   draw(): void
   cost(): { triangles: number; ms: number }
+  /** What the graphics card has against any program of the painter's: nothing, if all is well. */
+  tries(): string[]
 }
 
 /** `wide` is how wide the box is, in CSS pixels: a mirror wants to know. */
@@ -210,7 +212,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       id = requestAnimationFrame(loop)
     })
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)
