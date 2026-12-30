@@ -31,7 +31,7 @@ export function gull(m: Sink, s: State, me: MeetsMe, f?: Fall, t = 0): void {
   seagull(m, scale(turned(o, away ? yaw + 2.2 : yaw, tilts), 1.05), { flap: flies ? 0.5 + 0.5 * Math.sin(age * 0.6) : 0, look: innocent * 1.5 + tilts })
 }
 
-const MANY = 13
+const MANY = 15, LARGE = 0.8
 /** They come across in a wedge, and he goes through the middle of it. One of them sits on him for a while after that. */
 export function flock(m: Sink, s: State, me: MeetsMe, f: Fall): void {
   const { a, b } = sides(f, me.side)
@@ -41,15 +41,15 @@ export function flock(m: Sink, s: State, me: MeetsMe, f: Fall): void {
   const mid: V3 = [f.him.at[0], me.at[1], f.him.at[2]]
   for (let i = 0; i < MANY; i++) {
     const k = i - (MANY - 1) / 2, off = Math.abs(k)
-    if (met && i === 6) {
+    if (met && i === 7) {
       // On his belly, where one sees both their faces. He has not noticed yet where he sits.
       const up = ramp(t, 40, 60)
       seagull(m, scale(turned(from(f.him.at, a, -0.5, b, 0, 0.62 + 5 * up), Math.atan2(-a[2], a[0]) + Math.PI, 0.1 * Math.sin(t * 0.4)), 0.5), { flap: up ? 0.5 + 0.5 * Math.sin(t) : 0, look: Math.sin(t * 0.16) * 1.2 })
       continue
     }
     const u = t / 60, wild = 7 + 5 * Math.abs(Math.sin(i * 5.1)), way = i * 2.39
-    const o = add(from(mid, a, k * 1.15 + Math.cos(way) * wild * u, b, -left * 13 - off * 1.05 + 1.2 + Math.sin(way) * wild * u + (met ? 0 : 0), 0.25 * Math.sin(s.tick * 0.2 + i)), [0, 1, 0], u * (6 + 4 * Math.sin(i * 3.3)))
+    const o = add(from(mid, a, k * 1.25 + Math.cos(way) * wild * u, b, -left * 13 - off * 1.3 + 1.4 + Math.sin(way) * wild * u, 0.25 * Math.sin(s.tick * 0.2 + i)), [0, 1, 0], u * (6 + 4 * Math.sin(i * 3.3)))
     const yaw = Math.atan2(-b[2], b[0]) + (met ? way * Math.min(1, u * 5) : 0)
-    seagull(m, scale(turned(o, yaw, 0, met ? 0.4 * Math.sin(t * 0.5 + i) : 0), 0.5), { far: 1, flap: 0.5 + 0.5 * Math.sin(s.tick * (met ? 1.1 : 0.42) + i * 1.3) })
+    seagull(m, scale(turned(o, yaw, 0, met ? 0.4 * Math.sin(t * 0.5 + i) : 0), LARGE), { far: 1, flap: 0.5 + 0.5 * Math.sin(s.tick * (met ? 1.1 : 0.42) + i * 1.3) })
   }
 }

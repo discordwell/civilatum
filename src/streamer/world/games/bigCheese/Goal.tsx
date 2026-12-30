@@ -50,7 +50,7 @@ function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: S
  * asked what the goal is (2026-12-29). */
 export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
   const was = useRef({ on: false, side: 0 }).current
-  if (s.auto || s.hang || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out) || storyOf(s)?.show) return null
+  if (s.auto || s.hang || s.fall?.kind === 'drop' || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || climbOf(s) || (r.open && !r.open.out) || storyOf(s)?.show) return null
   // Straight at it leads round the wrong side of the mountain: first to where the way up begins, and then a bend ahead of him along that.
   const p = s.ride.at
   const falls = s.fall || refereeOf(s)?.off

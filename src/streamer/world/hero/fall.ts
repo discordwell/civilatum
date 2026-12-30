@@ -137,6 +137,8 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
     }
   }
   const from = m.n
+  // Through the roof, and nothing is left of him but the hole; his hats lie round it.
+  if (landed?.gone) return local(landed.foot, [0, 1, 0])
   const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames, undefined, wheel ? cap(s, f) : undefined)
   if (landed?.press) squash(m, from, foot, landed.press)
   stars(m, lid, shot, t, sit * (1 - onFeet))

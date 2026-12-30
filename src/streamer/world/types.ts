@@ -562,7 +562,7 @@ export interface Wheel {
   /** In the air he kicks the cheese round under him: how far round it is, 0 to 1; and how often he has done it in this jump. ride/twirl.ts */
   twirl?: number | null
   twirls?: number
-  /** The tick at which he fell past an edge and did not reach for it. ride/hang.ts */
+  /** The tick at which he went over an edge and could have held on by his paws, whether he did or not. ride/hang.ts */
   passed?: number
   /** The tick at which he fell last: soon after that a fall is over sooner. */
   fell?: number

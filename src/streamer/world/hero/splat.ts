@@ -30,7 +30,7 @@ export function dives(p: Pose, s: State, f: Fall, much: number) {
 
 /** How he is pressed, along his own front, height and width. */
 export type Press = V3
-interface Lies { foot: Frame; press: Press | null }
+interface Lies { foot: Frame; press: Press | null; gone?: boolean }
 
 /** He is down. Null when it was only a puff. */
 export function lies(p: Pose, s: State, f: Fall): Lies | null {
@@ -66,8 +66,9 @@ export function lies(p: Pose, s: State, f: Fall): Lies | null {
   const peeks = ease((PEELS.hole - left) / 6), out = clamp((9 - left) / 9)
   Object.assign(p, { ...standing(), yaw: 0, hips: 0, turn: 0.45 * Math.sin(ease((PEELS.hole - 6 - left) / 7) * Math.PI), nod: 0.14, up: 0.6, wide: 1, mouth: 0, ears: 0.6, slip: 0.3, hands: pair(0.5, 0.42, 0.7) })
   toward(p, Math.sin(Math.PI * out), { hands: pair(0.2, 1.1, 0.9), feet: pair(-0.3, 0.3, 0.34), mouth: 0.4 })
-  const deep = mix(mix(3.4, 1.02, peeks), 0, ease(out))
-  return { foot: stands(1, add(h.at, n, 0.02 - deep + 0.8 * Math.sin(Math.PI * out))), press: null }
+  // What is under the roof is not to be seen: out of the hole he grows, head first.
+  const high = mix(0.5, 1, ease(out)) * ease(peeks * 1.4)
+  return { foot: stands(1, add(h.at, n, 0.03 + 0.8 * Math.sin(Math.PI * out))), press: [1, Math.max(0.05, high), 1], gone: peeks <= 0 }
 }
 
 /** It flies off, comes down on its round side, and rings and rocks until he has fetched it. */
@@ -77,10 +78,12 @@ export function cap(s: State, f: Fall): ((lid: Frame) => Frame) | undefined {
   const back = ease((s.tick - f.up + 5) / 13)
   if (back >= 1) return undefined
   return (lid) => {
-    const k = len(lid.x), u = clamp(gone / CAP), a = headway(f) + 2.1
+    const k = len(lid.x), u = clamp(gone / CAP), a = headway(f) + (f.hit && f.hit.how !== 'puff' ? 0.62 : 2.1)
     const floor = f.hit ? add(f.hit.at, [0, 1, 0], 0.36) : add(f.him.at, [0, 1, 0], -0.22)
-    const rest: V3 = [floor[0] + Math.cos(a) * 1.3, floor[1], floor[2] - Math.sin(a) * 1.3]
-    const off = ease(u * 1.15) * (1 - back)
+    // From high up it is thrown on over his head: never across his face.
+    const far = f.hit && f.hit.how !== 'puff' ? 2.1 : 1.3
+    const rest: V3 = [floor[0] + Math.cos(a) * far, floor[1], floor[2] - Math.sin(a) * far]
+    const off = (1 - (1 - Math.min(1, u * 1.1)) ** 2.4) * (1 - back)
     const o = add(mix3(lid.o, rest, off), [0, 1, 0], 1.7 * Math.sin(Math.PI * u) * (1 - back) + 0.9 * Math.sin(Math.PI * back))
     const rocks = u < 1 ? 0 : 0.62 * Math.exp(-(gone - CAP) / 16) * Math.sin((gone - CAP) * (0.55 + 0.012 * (gone - CAP)))
     const yaw = Math.atan2(lid.z[0], lid.z[2])

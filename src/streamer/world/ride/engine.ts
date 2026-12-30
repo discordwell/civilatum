@@ -43,8 +43,11 @@ export function step(w: World, s: State, input: Input = {}): void {
   if (squeaked) say(s, 'squeak', 1, s.ride.at)
   const near = bodiesNear(w, s)
   // Somebody else has him in his hands: a machine, the sky, a crane.
-  // Somebody else has taken him off it: the sky, or a folder in the pause.
-  if (s.hang && s.held !== 'hang') s.hang = null
+  // Somebody else has taken him off it: the sky, a folder in the pause, a cannon.
+  if (s.hang && (s.held !== 'hang' || s.fall)) {
+    s.hang = null
+    if (s.held === 'hang') s.held = null
+  }
   if (s.hang) stepHang(w, s, was)
   else if (!s.held) ridden(w, s, now, near)
   // A moment in which everybody holds his breath.

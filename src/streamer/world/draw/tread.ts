@@ -50,7 +50,7 @@ export function tread(gl: GL) {
     shape = h.tick
     const rows = new Set<number>(), [x, , z] = h.at, R = 2.2
     for (let j = Math.floor((z - R) / STEP); j <= (z + R) / STEP; j++) for (let i = Math.floor((x - R) / STEP); i <= (x + R) / STEP; i++) {
-      if (!within((i + 0.5) * STEP - x, (j + 0.5) * STEP - z, headway(f))) continue
+      if (!within(((i + 0.5) * STEP - x) / 0.84, ((j + 0.5) * STEP - z) / 0.84, headway(f))) continue
       data[wrap(j) * DOTS + wrap(i)] = s.tick / 60
       rows.add(wrap(j))
     }

@@ -81,6 +81,9 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
     c.off = mix3(c.off, to, 1 - Math.exp(-dt * mix(3.2, 8, b)))
     at = add(him, c.off)
     at = [at[0], Math.max(at[1], floorOf(w, [at[0], at[1] + 2, at[2]]) + 1), at[2]]
+    // Something solid is there: on this side of it.
+    const free = sightOf(w, s)(him, at)
+    if (free < 1) at = mix3(him, at, Math.max(0.3, free - 0.12))
   }
   // It turns after him a little late, and sooner the nearer it is.
   const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13)))

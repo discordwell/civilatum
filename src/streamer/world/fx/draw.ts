@@ -98,7 +98,7 @@ export function fx(m: Sink, s: State, w: World, style?: Style): void {
   if (all.warm > 0.12 && !s.fall && !s.held && !s.rail && !s.ride.air && !s.bugs.includes('cubeWheel')) threads(m, s, s.ride, all.warm)
   for (const p of all.prints) {
     const age = s.tick - p.tick
-    print(m, p.at, p.n, p.yaw, Math.min(1, (age + 2) / 5) * Math.min(1, (PRINTS * 60 - age) / 60), { hats: p.hats, deep: grey ? GREY[0] : p.deep, rim: grey ? GREY[1] : p.rim })
+    print(m, p.at, p.n, p.yaw, Math.min(1, (age + 2) / 5) * Math.min(1, (PRINTS * 60 - age) / 60), { hats: p.hats, deep: grey ? GREY[0] : p.deep, rim: grey ? GREY[1] : p.rim, torn: p.torn, size: 0.84, stuff: p.torn ? STUFF.card : STUFF.matt })
   }
   m.room(all.pieces.length * 24)
   for (const p of all.pieces) {

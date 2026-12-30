@@ -13,7 +13,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 ## 2026-12-30: he holds on by his paws, and falls no faster than 27 m/s
 
-- **What** (`streamer/world/ride/hang.ts`): off an edge with 2.6 m under it (8.8 m where he would have landed well), slower than 8.7 m/s, he hangs from his cheese: the first time surely, then one time in three, never twice in 30 s. Any key within 2.2 s
+- **What** (`streamer/world/ride/hang.ts`): off an edge with 3.1 m under it (8.8 m where he would have landed well, unless he brakes or steers away from it), slower than 8.7 m/s, he hangs from his cheese: the first time surely, then one time in three, never twice in 30 s. Any key within 2.2 s
   pulls him up, back at 3.2 to 6.5 m/s. In a long fall he and the cheese reach 27 m/s and no more (`T.most` in `fall.ts`): 60 m take 3 s, before 2.1.
 - **Why**: the fall is what people send each other, and the best moment is the one just before it.
 - **Expect**: nothing for how hard the island is. The road up the Heap, same seeds before and after, is in `way.check.ts`: only its ramp and its planks have an edge, and there somebody who falls much hangs about once in two climbs. Plain falls take as long as they did

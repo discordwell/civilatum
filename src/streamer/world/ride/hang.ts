@@ -35,17 +35,19 @@ export const HANG = {
 } as const
 const T = {
   /** Metres of nothing there have to be under the edge: where he has tipped over, and where he rolled off it, which up to there would have been a landing like any other. */
-  tips: 2.6,
+  tips: 3.1,
   rolls: 8.8,
   /** How far away the edge may be, and how far above him, when he falls past it. */
   reach: 1.7,
   above: [0.18, 1.25],
   /** Faster than this, m/s, he is gone: he trots at 8.4. */
   fast: 8.7,
+  /** Steeper towards the edge than this, metres for a metre, it would roll off there again by itself. */
+  level: 0.07,
   /** So far beyond the edge the middle of the cheese lies, how far it dips under him, in radians, and where on its face his paws hold on. */
   lies: -0.08,
   dips: 0.24,
-  rim: 0.9,
+  rim: 1.03,
   /** One paw to either side of the point furthest out, the second on the side from which one looks. */
   apart: [-0.2, 0.72],
   /** Rolling on: as fast as he was, but within these. */
@@ -91,6 +93,13 @@ function edgeNow(w: World, s: State, h: Hang): V3 | null {
   return f ? add(add(add(f.o, f.x, h.on.at[0]), f.y, h.on.at[1]), f.z, h.on.at[2]) : null
 }
 
+const firm = (x: number): number => (Math.abs(x) > 0.35 ? Math.sign(x) : 0)
+/** The key that leads away from the edge is down. */
+function inward(yaw: number, out: Hang['out'], lean: number): boolean {
+  const n = along(yaw)
+  return (-out[0] * n[2] + out[1] * n[0]) * firm(lean) < -0.3
+}
+
 /** A number from 0 to 1 that belongs to this tick of this run, and is nobody's dice. */
 function chance(s: State): number {
   const x = Math.sin((s.seed % 977) * 12.9898 + s.tick * 78.233) * 43758.5453
@@ -107,12 +116,16 @@ export function catches(w: World, s: State, r: Wheel, near: readonly Near[]): bo
   const [side, n] = [Math.sign(r.lean) || 1, along(r.yaw)]
   // To the side on which he goes over, or ahead of him; never back to where he came from.
   const found = ledge(w, near, r.at, T.tips, (x, z) => (-x * n[2] + z * n[0]) * side + Math.max(0, x * n[0] + z * n[2]) * Math.sign(r.v || 1) > 0.25)
-  return !!found && begins(w, s, r, near, found)
+  if (!found) return false
+  r.passed = s.tick
+  return begins(w, s, r, near, found)
 }
 
 /** He has rolled off it, or jumped too short, and falls past the edge: he reaches for it. */
 export function reaches(w: World, s: State, r: Wheel, near: readonly Near[], sheer = false): boolean {
-  const deep = sheer ? T.tips : T.rolls
+  // Whoever brakes or steers does not want to go over, and one would land well: there it is no holding up.
+  const tries = s.input.drive < 0 || firm(s.input.lean) !== 0
+  const deep = sheer || tries ? T.tips : T.rolls
   if (r.vy > (sheer ? 1 : -1.5) || r.vy < -7.5 || r.soft || (r.carried && Math.hypot(...r.carried) > 1) || !may(s, r) || s.tick - (r.passed ?? -99) < 40) return false
   // Once a flight, and only when it would have ended badly.
   if (deepAt(w, near, r.at[0], r.at[1], r.at[2]) < deep) return false
@@ -126,6 +139,7 @@ export function reaches(w: World, s: State, r: Wheel, near: readonly Near[], she
       if (y === undefined || y < r.at[1] + (sheer ? -0.3 : T.above[0]) || y > r.at[1] + T.above[1]) continue
       const found = ledge(w, near, [x, y, z], deep)
       if (!found || Math.hypot(found.edge[0] - r.at[0], found.edge[2] - r.at[2]) > T.reach) continue
+      if (!sheer && found.deep < T.rolls && s.input.drive >= 0 && !inward(r.yaw, found.out, s.input.lean)) return false
       r.passed = s.tick
       return begins(w, s, r, near, found)
     }
@@ -138,7 +152,10 @@ export const holdsOn = (w: World, s: State): boolean => s.ride.kind === 'wheel' 
 
 /** Where the cheese can stand again with him on it, metres inside of the edge; null if nowhere. */
 function inside(w: World, near: readonly Near[], { edge, out }: Ledge, radius: number): number | null {
-  for (const d of [1.15, 0.85, 0.6, 0.45]) if (roomy(w, near, edge[0] - out[0] * d, edge[1], edge[2] - out[1] * d, radius)) return d
+  for (const d of [1.15, 0.85, 0.6, 0.45]) {
+    const [x, z] = [edge[0] - out[0] * d, edge[2] - out[1] * d], g = groundAt(w, near, x, edge[1] + 0.5, z)
+    if (g && (g.n[0] * out[0] + g.n[2] * out[1]) / Math.max(0.3, g.n[1]) < T.level && g.n[1] > 0.93 && roomy(w, near, x, edge[1], z, radius)) return d
+  }
   return null
 }
 
@@ -160,7 +177,8 @@ function settles(w: World, near: readonly Near[], l: Ledge, radius: number, yaw:
     const at = (d: number, y: number): V3 => [edge[0] + l.out[0] * d, edge[1] + y, edge[2] + l.out[1] * d]
     const [here, beyond] = [at(-0.25, 0), at(0.5, 0)]
     if (by && (Math.abs(deepAt(w, near, here[0], here[1], here[2])) > 0.2 || deepAt(w, near, beyond[0], beyond[1], beyond[2]) < deep)) continue
-    if (w.solid.touch(at(1.3, -0.2), 0.6).length || w.solid.touch(at(1.3, -1.7), 0.5).length) continue
+    // Under him it is open: no crevice, and no wall opposite.
+    if ([at(1.3, -0.2), at(1.4, -1.7), at(2.6, -0.8), at(1.6, -Math.min(3.4, l.deep - 0.7))].some((p) => w.solid.touch(p, 0.55).length)) continue
     const body = l.on && near.find((k) => k.actor.id === l.on!.who && k.i === l.on!.i)?.body
     const it: Ledge = { ...l, edge, ...(body && { on: { ...l.on!, at: inFrame(body.f, edge) } }) }
     const [room, seen] = [inside(w, near, it, radius), from(w, it, yaw)]
@@ -218,19 +236,21 @@ export function held(h: Hang, tick: number, radius = 1): Held {
   const dips = T.dips + 0.2 * Math.exp(-3.2 * hangs) * Math.cos(11 * hangs) * (h.phase === 'hangs' ? 1 : 0) + 0.03 * Math.sin(tick * 0.31) + jolt + 0.02 * lost
   const turn = turned(h)
   const it = lying(h, dips, radius, turn)
-  const face = add(it.at, it.n, WHEEL.half * radius)
+  // On the rind, close under its upper edge; and with every finger that goes the last paw slides down it.
+  const slid = 0.13 * lost + 0.04 * clamp(slips - lost)
+  const face = add(it.at, it.n, (WHEEL.half - 0.05) * radius)
   const rim = add(face, it.to, T.rim * radius)
   const by = along(edgeways(h.out))
   const grip = (a: number): V3 => add(add(face, it.to, Math.cos(a) * T.rim * radius), by, Math.sin(a) * T.rim * radius)
   const near = Math.sign(turn)
-  const [grips, on]: [[V3, V3], V3] = [[grip(T.apart[0] * near), grip(T.apart[1] * near)], add(face, it.to, 0.35 * radius)]
+  const [grips, on]: [[V3, V3], V3] = [[grip(T.apart[0] * near), add(grip(T.apart[1] * near), it.n, -slid)], add(face, it.to, 0.35 * radius)]
   const swing = 0.75 * Math.exp(-2.4 * hangs) * Math.cos(7.5 * hangs) + 0.05 * Math.sin(tick * 0.23)
   if (h.phase === 'over') {
     const u = clamp((tick - h.since) / HANG.over)
     const [a, k] = [h.from.thing, u * u * (3 - 2 * u)]
     return { thing: { at: [a[0] + (it.at[0] - a[0]) * k, a[1] + (it.at[1] - a[1]) * k * k, a[2] + (it.at[2] - a[2]) * k], q: between(h.from.q, it.q, k) }, rim, grips, on, swing: 0.75, paws: [1, 1], low: 0, up: 0 }
   }
-  if (h.phase === 'hangs') return { thing: it, rim, grips, on, swing, paws: [slips > 0 ? 1 - smooth(slips * 2) : 1, 1], low: 0.075 * lost, up: 0 }
+  if (h.phase === 'hangs') return { thing: it, rim, grips, on, swing, paws: [slips > 0 ? 1 - smooth(slips * 2) : 1, 1], low: slid * 0.9, up: 0 }
   // First he is on top of it, then it comes up under him, to where it stands.
   const u = clamp((tick - h.since) / HANG.pulls)
   const k = smooth((u - 0.42) / 0.58)
@@ -253,7 +273,6 @@ export const middleOf = (h: Hang, tick: number): V3 => {
   return [0, 1, 2].map((i) => { const x = h.from.him[i]! + (hangs[i]! - h.from.him[i]!) * u; return x + (top[i]! - x) * smooth(up) }) as unknown as V3
 }
 
-const firm = (x: number): number => (Math.abs(x) > 0.35 ? Math.sign(x) : 0)
 /** A key that was not down a tick ago. */
 const pressed = (was: Required<Input>, now: Required<Input>): boolean => (now.jump && !was.jump) || (now.squeak && !was.squeak)
   || (firm(now.lean) !== 0 && firm(now.lean) !== firm(was.lean)) || (firm(now.drive) !== 0 && firm(now.drive) !== firm(was.drive))
@@ -270,11 +289,9 @@ export function stepHang(w: World, s: State, was: Required<Input>): void {
     return
   }
   // The key that leads away from the edge counts if it was down all the time, but only when one has seen him hang there.
-  const [n, side] = [along(r.yaw), firm(s.input.lean)]
-  const inward = side !== 0 && (-h.out[0] * n[2] + h.out[1] * n[0]) * side < -0.3
   const hang = h.phase === 'over' ? h.since + HANG.over : h.since
   if (pressed(was, s.input)) h.key = Math.min(h.key ?? Infinity, Math.max(s.tick, hang + HANG.shows))
-  else if (inward) h.key ??= Math.max(s.tick, hang + HANG.held)
+  else if (inward(r.yaw, h.out, s.input.lean)) h.key ??= Math.max(s.tick, hang + HANG.held)
   if (h.phase === 'over') {
     if (t < HANG.over) return
     go('hangs')

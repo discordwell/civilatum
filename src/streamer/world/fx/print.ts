@@ -21,18 +21,20 @@ export function within(dx: number, dz: number, yaw: number): boolean {
 }
 
 /** `k` how much of it there is yet; `n` the way out of the ground; his head lies the way `yaw` says. `hats` from the bottom up. `deep` is the colour of what is in it, `rim` of what it has thrown up. */
-export function print(s: Sink, at: V3, n: V3, yaw: number, k: number, { hats = [], deep = DARK, rim = RIM }: { hats?: readonly string[]; deep?: RGB; rim?: RGB } = {}): void {
+export function print(s: Sink, at: V3, n: V3, yaw: number, k: number, { hats = [], deep = DARK, rim = RIM, torn = 0, size = 1, stuff = STUFF.flat }: { hats?: readonly string[]; deep?: RGB; rim?: RGB; /** How ragged its edge is, 0 to 1. */ torn?: number; size?: number; stuff?: number } = {}): void {
+  k *= size
   const z = unit(cross([Math.cos(yaw), 0, -Math.sin(yaw)], n)), x = cross(n, z)
   const spot = (px: number, pz: number, a: number, b: number, way: number, c: RGB, up: number): void => {
     const many = 16
     const [cw, sw] = [Math.cos(way), Math.sin(way)]
     const p = (i: number): V3 => {
-      const [u, v] = [Math.cos((i / many) * 6.2832) * a, Math.sin((i / many) * 6.2832) * b]
+      const rags = 1 + torn * 0.22 * Math.sin((i % many) * 2.7 + px * 5) * (c === rim ? 1 : 0.35)
+      const [u, v] = [Math.cos((i / many) * 6.2832) * a * rags, Math.sin((i / many) * 6.2832) * b * rags]
       return add(add(add(at, x, (px + u * cw - v * sw) * k), z, (pz + u * sw + v * cw) * k), n, up)
     }
     const mid = add(add(add(at, x, px * k), z, pz * k), n, up)
     s.room(many * 3)
-    for (let i = 0; i < many; i++) for (const q of [mid, p(i + 1), p(i)]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, STUFF.flat)
+    for (let i = 0; i < many; i++) for (const q of [mid, p(i + 1), p(i)]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, c === rim || !torn ? stuff : STUFF.flat)
   }
   for (const [c, g, up] of [[rim, 0.14, 0.05], [deep, 0, 0.08]] as const) {
     for (const [px, pz, a, b, way] of PARTS) spot(px, pz, a + g, b + g, way, c, up)

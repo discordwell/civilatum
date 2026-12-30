@@ -31,7 +31,7 @@ function hanging(p: Pose, s: State, h: Hang, eye: number) {
   toward(p, 1 - down, { yaw: eye * 0.3, turn: eye * 0.62, nod: 0.24, mouth: 0.3, ears: 0.35, cock: 0.12 * Math.sign(eye) })
   toward(p, down, { turn: eye * 0.35, nod: -0.75, mouth: 0.75, ears: 1 })
   // One paw gone: up to the other, quickly; and then only at you.
-  toward(p, ease(slips * 3) * (1 - last), { yaw: 0, turn: -eye * 0.12, nod: 0.95, mouth: 0.6, ears: 1 })
+  toward(p, ease(slips * 3) * (1 - last), { yaw: eye * 0.2, turn: eye * 0.2, nod: 0.52, mouth: 0.6, ears: 1 })
   toward(p, last, { yaw: eye * 0.34, turn: eye * 0.62, nod: 0.22, mouth: 0.1, ears: -0.55, cock: 0.2 * Math.sign(eye) })
 }
 

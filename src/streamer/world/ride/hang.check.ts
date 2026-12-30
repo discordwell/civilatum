@@ -1,25 +1,24 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/hang.check.ts [who] [minutes] [seed] [list]
 // Somebody rides about the island for so many minutes, from one way to the next (a beginner, an average or a good one, `busy` as in people.ts; `stray`, an average one who goes wherever he has not been and climbs on everything; or `W`, who holds nothing but that):
-// how often he falls, how often there was an edge beside him, how often he hung from it by his paws, and what became of it. `list`: where.
+// how often he falls, how often he went over an edge from which he could hang, how often he did, and what became of it. `list`: where.
 import { buildNow } from '../land/build'
 import { MAPS } from '../maps'
 import type { Input, State } from '../types'
-import { bodiesNear } from './bodies'
 import { create, step } from './engine'
-import { HANG, ledge } from './hang'
+import { HANG } from './hang'
 import { person, type Person, type Who } from './people'
 import { newWheel } from './state'
 
 const [who = 'average', minutes = '20', seed0 = '1', list] = process.argv.slice(2)
 const w = buildNow(MAPS.island!)
 const ways = Object.values(w.ways).filter((y) => y.points.every((p) => p[1] > -5 && p[1] < 200) && y.points.length > 3 && !y.id.startsWith('under'))
-const s: State = create(w, { seed: Number(seed0), ride: 'wheel' })
+let s: State = create(w, { seed: Number(seed0), ride: 'wheel' })
 s.saves = who === 'beginner' ? 0 : 99
 let n = Number(seed0) * 7919
 const dice = (): number => { n = (Math.imul(n, 1103515245) + 12345) & 0x7fffffff; return n / 0x7fffffff }
 let hand: Person | null = null
 let till = 0
-const out = { falls: 0, edges: 0, hangs: 0, hauled: 0, slipped: 0 }
+const out = { falls: 0, could: 0, hangs: 0, hauled: 0, slipped: 0 }
 const times: number[] = []
 const took: number[] = []
 const kinds: Record<string, number> = {}
@@ -63,8 +62,15 @@ let [fell, hung] = [false, false]
 let begun = 0
 for (let i = 0; i < Number(minutes) * 3600; i++) {
   if (!s.fall && !s.hang && !s.held && (s.tick > till || hand!.laps > 0)) sets()
+  // The gate on top of the Heap takes him into the climb and does not give him back: he begins anew somewhere else.
+  else if (s.tick > till + 600 || s.held === 'heap.gate') {
+    s = Object.assign(create(w, { seed: Number(seed0) + s.tick, ride: 'wheel' }), { tick: s.tick, saves: s.saves, hung: s.hung })
+    sets()
+    fell = hung = false
+  }
   const key: Input = who === 'W' ? { drive: 1 } : hand!(s)
   step(w, s, key)
+  if (s.ride.kind === 'wheel' && s.ride.passed === s.tick) out.could++
   if (s.hang && !hung) {
     out.hangs++
     begun = s.tick
@@ -76,13 +82,9 @@ for (let i = 0; i < Number(minutes) * 3600; i++) {
   if (s.fall && !fell && !hung) {
     out.falls++
     kinds[s.fall.kind] = (kinds[s.fall.kind] ?? 0) + 1
-    const deep = s.fall.kind === 'drop' || (s.fall.kind === 'tip' && !!ledge(w, bodiesNear(w, s), s.fall.from.at, 2.6))
-    if (deep) out.edges++
-    if (list && deep) console.log(`${s.fall.kind.padEnd(5)} ${at.padEnd(16)} ${s.fall.from.at.map((x) => x.toFixed(1)).join(', ')}`)
   }
   ;[fell, hung] = [!!s.fall, !!s.hang]
 }
 const gaps = times.slice(1).map((t, i) => (t - times[i]!) / 60)
-const all = out.edges + out.hangs
-console.log(`${who.padEnd(14)} ${minutes} min, seed ${seed0}: fell ${out.falls + out.hangs} times (${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ')}), an edge there ${all} times; hung ${out.hangs} (${all ? Math.round((out.hangs / all) * 100) : 0} percent), `
+console.log(`${who.padEnd(14)} ${minutes} min, seed ${seed0}: fell ${out.falls + out.hangs} times (${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ')}), went over an edge from which he could hang, half a minute or more after the last time, ${out.could} times; hung ${out.hangs}, `
   + `up again ${out.hauled}, slipped ${out.slipped}; ${took.length ? `${(took.reduce((a, b) => a + b, 0) / took.length).toFixed(2)} s each` : ''}; never sooner than ${gaps.length ? Math.min(...gaps).toFixed(0) : '-'} s (at least ${HANG.rests / 60}); ${[...on].map(([k, v]) => `${k} ${v}`).join(' ')}`)

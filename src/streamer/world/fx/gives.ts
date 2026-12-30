@@ -87,7 +87,7 @@ function lands(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
   if (!h) return
   const own = earth(w, h.at), p = clamp(m.power)
   const hole = m.kind === 'through'
-  fx.prints.push({ tick: m.tick, at: h.at, n: h.n, yaw: headway(s.fall!), hats: hole ? [...s.hats] : [], deep: hole ? [0.1, 0.07, 0.1] : mul(own ?? [0.7, 0.6, 0.45], 0.55), rim: hole ? [0.86, 0.68, 0.46] : mul(own ?? [0.7, 0.6, 0.45], 0.86) })
+  fx.prints.push({ tick: m.tick, at: h.at, n: h.n, yaw: headway(s.fall!), hats: hole ? [...s.hats] : [], deep: hole ? [0.05, 0.035, 0.05] : mul(own ?? [0.7, 0.6, 0.45], 0.5), rim: hole ? [0.94, 0.79, 0.58] : mul(own ?? [0.7, 0.6, 0.45], 0.8), torn: hole ? 1 : 0 })
   ring(fx, { ...f, at: h.at }, 0.55 + 0.45 * p)
   const { bit: kind, colours } = f.floor
   for (let i = 0; i < 10 + 16 * p; i++) {
