@@ -34,11 +34,11 @@ const SCOWL = figure({
     { stuff: 'felt', paint: 'ink', bone: 'cloud', line: { path: (t) => g(0.42 * (2 * t - 1), -0.36 - 0.24 * (2 * t - 1) ** 2, 1.47 - 0.07 * (2 * t - 1) ** 2), r: 0.082, steps: 12, sides: 9 } },
   ],
 })
-const wool = hex(0x686299), hot = hex(0xffedab)
-/** `flash`: it lightens, 0 to 1. */
+const wool = hex(0x686299), hot = hex(0xffedab), bolts = hex(0xffbd17)
+/** `flash`: it lightens, 0 to 1, and its bolts are a light of their own then: in its weather felt is brown. */
 export function scowl(s: Sink, f: Frame, { flash = 0, live }: { flash?: number; live?: Live } = {}): void {
   const c = at(f, none, 0, 0, -0.08 * flash), sees = live && regard(live, at(c, g(0, 0.05, 1.3), -Math.PI / 2), 0.0001)
   const brow = (k: number): Frame => at(c, BROW(k), 0, 0, k * (0.38 + 0.34 * flash)), bolt = (k: number): Frame => { const b = at(c, BOLT(k), 0, 0, k * 0.38); return { ...b, x: mul(b.x, flash), y: mul(b.y, flash) } }
   show(s, SCOWL, { cloud: c, browA: brow(-1), browB: brow(1), ...(flash > 0.02 && { boltA: bolt(-1), boltB: bolt(1) }) },
-    { shut: live ? blink(live.now, live.seed + 3) : 0, wide: flash, gaze: sees?.gaze ?? [0, -0.3], lit: 0.3 + 1.8 * flash, seed: 8, paints: flash ? [mix3(wool, hot, 0.65 * flash)] : undefined })
+    { shut: live ? blink(live.now, live.seed + 3) : 0, wide: flash, gaze: sees?.gaze ?? [0, -0.3], lit: 0.3 + 1.8 * flash, seed: 8, paints: flash ? [mix3(wool, hot, 0.65 * flash), undefined, mul(bolts, 1 + 1.3 * flash)] : undefined })
 }
