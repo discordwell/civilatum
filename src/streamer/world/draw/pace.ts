@@ -3,6 +3,8 @@
 
 /** Samples for smooth edges, and points of the picture for each of the canvas's. */
 const STEPS = [{ samples: 4, scale: 1 }, { samples: 2, scale: 1 }, { samples: 2, scale: 0.8 }, { samples: 0, scale: 0.66 }] as const
+/** For whoever has the time. */
+export const BEST = STEPS[0]
 /** Milliseconds a picture may take, how many are looked at together, and how long it leaves things alone after a try. */
 const SLOW = 19.5, MANY = 45, REST = 20000
 

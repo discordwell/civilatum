@@ -1,0 +1,113 @@
+import { towerHigh } from '../ride/hats'
+import { eyeOf } from '../ride/eye'
+import { sightOf, type Sight } from '../ride/sight'
+import type { Eye, Moment, State, V3 } from '../types'
+import { replay } from './replay'
+import type { Tape } from './memory'
+
+// What a cameraman has to know of a stretch before he can choose where to stand: where he is in each tick, which way he goes, how tall he and his hats are, and
+// what stands in between.
+
+export interface Track {
+  tape: Tape
+  from: number
+  to: number
+  /** The middle of what one looks at, his head, and the middle of what he rides, three numbers a tick. */
+  him: Float64Array
+  head: Float64Array
+  thing: Float64Array
+  /** The same, evened out: a camera that goes along with him goes along with these. */
+  soft: Float64Array
+  /** Which way he goes, level, evened out: x and z. */
+  way: Float64Array
+  /** How high he is, with all he has on his head; metres a second; and whether he has fallen off. */
+  high: Float32Array
+  speed: Float32Array
+  fell: Uint8Array
+  /** What stands in between, every SIGHTS ticks. */
+  see: Sight[]
+  /** What he saw himself. */
+  own: Eye[]
+  /** The ticks at which he was suddenly somewhere else. */
+  jumps: number[]
+  moments: Moment[]
+  /** The state at `from`: whoever tells it again begins there. */
+  first: State
+  /** All of it went as it had gone. */
+  true: boolean
+}
+export const SIGHTS = 5
+
+export const at3 = (a: Float64Array, i: number): V3 => {
+  const n = a.length / 3 - 1
+  const x = Math.max(0, Math.min(n, i)), k = Math.min(n - 1, Math.floor(x)), u = x - k
+  if (n < 1) return [a[0]!, a[1]!, a[2]!]
+  const j = k * 3
+  return [a[j]! + (a[j + 3]! - a[j]!) * u, a[j + 1]! + (a[j + 4]! - a[j + 1]!) * u, a[j + 2]! + (a[j + 5]! - a[j + 2]!) * u]
+}
+
+/** Evened out over so many ticks to each side, but never over a jump. */
+export function even(a: Float64Array, wide: number, size: number, jumps: readonly number[] = [], high = wide): Float64Array {
+  const n = a.length / size, out = new Float64Array(a.length)
+  const cuts = [0, ...jumps, n]
+  for (let c = 1; c < cuts.length; c++) for (let i = cuts[c - 1]!; i < cuts[c]!; i++) for (let d = 0; d < size; d++) {
+    const s = d === 1 && size === 3 ? high : wide, most = Math.ceil(s * 2.5)
+    let [sum, all] = [0, 0]
+    for (let k = -most; k <= most; k++) {
+      // Past its ends it goes on as it went there: else a camera would brake before every cut.
+      const lo = cuts[c - 1]!, hi = cuts[c]! - 1, j = i + k
+      const v = j < lo ? 2 * a[lo * size + d]! - a[Math.min(hi, 2 * lo - j) * size + d]! : j > hi ? 2 * a[hi * size + d]! - a[Math.max(lo, 2 * hi - j) * size + d]! : a[j * size + d]!
+      const g = Math.exp(-0.5 * (k / (s || 1)) ** 2)
+      sum += v * g
+      all += g
+    }
+    out[i * size + d] = sum / all
+  }
+  return out
+}
+
+/** Goes through it once. In slices: it yields every few ticks. */
+export function* tracked(tape: Tape, from: number, to: number): Generator<void, Track, void> {
+  const n = to - from + 1
+  const r = replay(tape, from)
+  const first = structuredClone(r.s)
+  const him = new Float64Array(n * 3), head = new Float64Array(n * 3), thing = new Float64Array(n * 3), feet = new Float64Array(n * 3)
+  const high = new Float32Array(n), speed = new Float32Array(n), fell = new Uint8Array(n)
+  const see: Sight[] = [], own: Eye[] = [], jumps: number[] = [], moments: Moment[] = []
+  const face = new Float64Array(n * 2)
+  for (let i = 0; i < n; i++) {
+    const { s } = r
+    const { ride, fall } = s
+    const [x, y, z] = ride.at
+    const tall = ride.kind === 'wheel' ? 3.3 + towerHigh(s) : ride.model === 'family' ? 4.6 : 3.8
+    const up: V3 = ride.kind === 'wheel' && s.rail ? ride.up : [0, 1, 0]
+    const on = (h: number): V3 => (fall ? [fall.him.at[0], fall.him.at[1] + h, fall.him.at[2]] : [x + up[0] * h, y + up[1] * h, z + up[2] * h])
+    him.set(fall ? on(0) : on(Math.min(tall / 2, 2.4) + 0.1), i * 3)
+    head.set(fall ? on(0.35) : on(ride.kind === 'wheel' ? 2.75 : 2.5), i * 3)
+    thing.set(fall ? fall.thing.at : on(1), i * 3)
+    feet.set(ride.at, i * 3)
+    high[i] = fall ? 1.6 : tall
+    speed[i] = fall ? Math.hypot(...fall.him.v) : Math.hypot(ride.v, ride.vy)
+    fell[i] = fall ? 1 : 0
+    face.set([Math.cos(ride.yaw), -Math.sin(ride.yaw)], i * 2)
+    if (i && Math.hypot(...[0, 1, 2].map((k) => feet[i * 3 + k]! - feet[i * 3 - 3 + k]!)) > 2.2) jumps.push(i)
+    if (i % SIGHTS === 0) see.push(sightOf(tape.w, s))
+    own.push(eyeOf(tape.w, s, 1.78, true, tape.game?.eye && ((e) => tape.game!.eye!(s.game, s, tape.w, e, 1.78))))
+    for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) moments.push({ ...s.moments[k]! })
+    if (i < n - 1 && !r.next()) break
+    if (i % 12 === 11) yield
+  }
+  // He steps from the cheese to the ground when he falls off: what one looks at glides there.
+  const soft = even(him, 9, 3, jumps, 7)
+  const way = new Float64Array(n * 2)
+  const slow = even(him, 14, 3, jumps)
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [Math.max(0, i - 1), Math.min(n - 1, i + 1)]
+    const [dx, dz] = [slow[b * 3]! - slow[a * 3]!, slow[b * 3 + 2]! - slow[a * 3 + 2]!]
+    const l = Math.hypot(dx, dz), u = Math.min(1, l / ((b - a) * 0.03))
+    // Hardly moving, he goes where he looks.
+    way[i * 2] = (l ? dx / l : 0) * u + face[i * 2]! * (1 - u)
+    way[i * 2 + 1] = (l ? dz / l : 0) * u + face[i * 2 + 1]! * (1 - u)
+  }
+  return { tape, from, to, him: even(him, 2, 3, jumps, 2), head, thing, soft, way: even(way, 22, 2, jumps), high, speed, fell, see, own, jumps, moments, first, true: r.true }
+}

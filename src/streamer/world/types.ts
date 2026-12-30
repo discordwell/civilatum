@@ -705,6 +705,8 @@ export interface Look {
   spot?: { x: number; foot: number; top: number } | null
   /** No sweeps and no shaking. */
   calm?: boolean
+  /** As good as it can, however long it takes: a film, a photograph. Written by film/, read by draw/paint.ts. */
+  fine?: boolean
   /** Another light than the map's, now. */
   weather?: Partial<Weather>
   /** A second, small picture in CSS pixels: a mirror. */
