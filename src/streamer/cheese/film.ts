@@ -14,9 +14,9 @@ const lying = (shape: number): number => clamp((shape - 0.65) / 0.75)
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 /** Metres along the ring from the plate's crossing: where he is in the first picture, and where the title stands. The planks begin at 40. All of it has to be
  * in the first picture: upright, from farther away. */
-const from = (shape: number): number => mix(-9, 3, lying(shape)), STANDS = 31
+const from = (shape: number): number => mix(-22, 3, lying(shape)), stands = (shape: number): number => mix(21, 31, lying(shape))
 /** Metres to the right of the road's middle: past his cheek one reads all of it. Upright it stands over his head. */
-const aside = (shape: number): number => mix(-0.5, 5.4, lying(shape))
+const aside = (shape: number): number => mix(-0.4, 5.4, lying(shape))
 const SPEED = 8
 /** Seconds until he looks round at you; metres before the title at which he looks ahead again, and it is too late; seconds in which the eye goes over to him. */
 const LOOKS = 0.95, LATE = 5.5, OVER = 1.15
@@ -48,7 +48,7 @@ export function start(w: World, shape: number): Spot {
 
 export function begin(s: State, w: World, shape: number): Film {
   Object.assign(s.ride, { v: SPEED })
-  const { at, yaw } = spotAt(STANDS, aside(shape))
+  const { at, yaw } = spotAt(stands(shape), aside(shape))
   const stand: Stand = { at: [at[0], w.solid.under(at[0], 30, at[2])?.y ?? 5, at[2]], look: yaw + Math.PI }
   s.cast[TITLE] = { row: ROW.map((_, k) => k), fly: [], hit: 0, again: 0, self: false, big: 0, way: [0, 0, -1], stand } satisfies Title
   for (const [k, i] of lettersOf(w).entries()) {
@@ -59,14 +59,19 @@ export function begin(s: State, w: World, shape: number): Film {
   return { woke: 0 }
 }
 
-const hit = (s: State): number => (s.cast[TITLE] as Title | undefined)?.hit ?? 0
+const titleOf = (s: State): Title | undefined => s.cast[TITLE] as Title | undefined
+const hit = (s: State): number => titleOf(s)?.hit ?? 0
+/** Metres along the ring from the plate's crossing, before it too. */
+const alongIt = (x: number, z: number): number => {
+  const { s } = whereOn(x, z)
+  return s > LONG - 60 ? s - LONG : s
+}
 
 /** What he does by himself: the ring road, as far as it sings. Null: from here on anybody who knows the island. */
 export function hands(s: State): Input | null {
-  const at = whereOn(s.ride.at[0], s.ride.at[2])
-  const d = at.s > LONG - 60 ? at.s - LONG : at.s
-  if (d > 96 || Math.abs(at.side) > 8) return null
-  const late = !!hit(s) || d > STANDS - LATE
+  const [x, , z] = s.ride.at, d = alongIt(x, z), it = titleOf(s)?.stand?.at
+  if (d > 96 || Math.abs(whereOn(x, z).side) > 8) return null
+  const late = !!hit(s) || !it || d > alongIt(it[0], it[2]) - LATE
   if (!late && s.tick > LOOKS * 60 && !s.act) s.act = { kind: 'look', tick: s.tick }
   if (late && s.act?.kind === 'look') s.act = null
   const to = along(d + 9)
@@ -78,7 +83,7 @@ const blend = (a: Pose, b: Pose, u: number): Pose => Object.fromEntries((Object.
 
 /** Near behind him and low: his face when he looks round, and what he should have looked at. */
 const TITLE_SHOT: Pose = { aside: 0.5, back: 6.4, up: 1.5, right: 2.6, high: 2.6, ahead: 4, wide: 0.84 }
-const UP_TITLE: Pose = { aside: 0.2, back: 8.6, up: 4.3, right: 0.9, high: 4, ahead: 4, wide: 1.12 }
+const UP_TITLE: Pose = { aside: 0.2, back: 8.6, up: 4.3, right: 1.1, high: 4, ahead: 4, wide: 1.12 }
 /** Beside him, while the road sings: on his left, where the sun is behind us and the mountain behind him. */
 const SONG: Pose = { aside: -1.15, back: 9.5, up: 2.2, right: 0, high: 3.2, ahead: 2.6, wide: 0.84 }
 const UP_SONG: Pose = { aside: -1, back: 11, up: 3.6, right: 0.4, high: 3, ahead: 0.6, wide: 1 }
@@ -112,12 +117,14 @@ export function eye(m: Film, s: State, own: Eye, shape: number): Eye | null {
   const now = shot(s, posed(s, own, yaw), shape)
   return now && eyeAt(s, now, yaw)
 }
+/** Metres along the ring at which the eye goes round to his left, past the oak that stands there, and at which it goes back behind him; and seconds after which there is no film
+ * any more, however often he comes by. */
+const ROUND = { from: 34, long: 15 }, BACK = { from: 80, long: 16 }, ENDS = 24
 function shot(s: State, own: Pose, shape: number): Pose | null {
+  const d = alongIt(s.ride.at[0], s.ride.at[2])
+  if (s.tick > ENDS * 60 || d > BACK.from + BACK.long) return null
   const title = blend(UP_TITLE, TITLE_SHOT, lying(shape)), song = blend(UP_SONG, SONG, lying(shape))
-  const t = (s.tick - hit(s)) / 60
-  if (!hit(s)) return s.tick > 60 * 9 ? null : title
-  if (t < 5.6) return blend(title, song, ease(clamp((t - 0.35) / 2.2)))
-  return t < 7.6 ? blend(song, own, ease((t - 5.6) / 2)) : null
+  return d < BACK.from ? blend(title, song, ease(clamp((d - ROUND.from) / ROUND.long))) : blend(song, own, ease((d - BACK.from) / BACK.long))
 }
 /** Somebody plays. */
 export function wake(m: Film, s: State, own: Eye | null, shape: number): void {
