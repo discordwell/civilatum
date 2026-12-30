@@ -210,7 +210,10 @@ void main(){
   }
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,lit,h);
   if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese||K==Crumb){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
-  lit+=dis(min(lamplight(lin(c),P,n)*film.x,1.));
+  // The lamp on his helmet; and where somebody else's light falls it falls on him too, but for his eyes and his nose: they are glass, and stay dark.
+  vec3 lamp=lamplight(lin(c),P,n);
+  if(K!=Glass&&K!=Nose) lamp=beamed(lamp,lin(c),P,n);
+  lit+=dis(min(lamp*film.x,1.));
 #if AS_GREY
   lit=painted(vec3(.82),n,sun);
 #elif AS_CARD

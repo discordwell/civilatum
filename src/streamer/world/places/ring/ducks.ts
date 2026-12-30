@@ -1,4 +1,5 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { lives, wobble } from '../../cast/craft/alive'
 import { drawRacer, WHO } from '../rally/racerdraw'
 import { SIZES } from '../rally/racers'
 import { say } from '../../ride'
@@ -55,7 +56,7 @@ export function ducks(site: Site): void {
         const t = s.tick / 60 + i * 1.7
         const limp = WHO[i] === 'shoe' && d.v > 2 ? Math.abs(Math.sin(t * 4.2)) * 0.32 : 0
         const draw = (): unknown => drawRacer(sink, WHO[i], limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
-          t, turn: d.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6, steer: Math.max(-1, Math.min(1, (along(d.s + 6).yaw - along(d.s).yaw) * 2)),
+          t, live: lives(s, d, i + 1), shake: d.hit ? wobble((HIT - d.hit) / 60) : 0, turn: d.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6, steer: Math.max(-1, Math.min(1, (along(d.s + 6).yaw - along(d.s).yaw) * 2)),
         })
         if (d.sinks) uncut(sink, draw)
         else draw()

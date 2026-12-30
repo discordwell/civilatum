@@ -34,6 +34,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
     k.cuts.only(flat.live, 0)
     gl.uniformMatrix4fv(flat.live.at('vp'), false, vp)
     k.live.seen(planes(vp), view.at, far, cost)
+    if (far !== Infinity) k.troupe.shadow(vp, cost, true)
   }
   return {
     sharp, wide, flat,
@@ -68,6 +69,7 @@ export function shadows(gl: GL, k: Kit, sky: Weather, view: View, foot: V3, live
       k.live.draw(hero, live.n / FLOATS)
       cost.triangles += live.n / FLOATS / 3 - hero / 3
       k.skin.shadow(sharp, cost)
+      k.troupe.shadow(sharp, cost)
       was('sharp shadow of what moves')
       gl.disable(gl.POLYGON_OFFSET_FILL)
     },
