@@ -1,12 +1,12 @@
-// tsx src/streamer/world/cast/craft/craft.check.ts: how long it takes to make each figure, and how many triangles its three nets have, the coarsest first.
+// tsx src/streamer/world/cast/craft/craft.check.ts: how long it takes to make each figure, and how many triangles its nets have, the coarsest first.
 import '../figures'
 import { NUMBERS } from './clay'
-import { FIGURES, sculpt } from './figure'
+import { AFAR, FIGURES, sculpt } from './figure'
 
 let sum = 0, longest = 0, bytes = 0
 for (const it of FIGURES) {
   const nets: string[] = []
-  for (const level of [0, 1, 2]) {
+  for (const level of it.afar ? [AFAR, 0, 1, 2] : [0, 1, 2]) {
     const work = sculpt(it, level)
     let from = performance.now(), took = 0
     for (;;) {

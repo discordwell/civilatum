@@ -35,8 +35,9 @@ export interface Skin<B extends string = string, P extends string = string> {
   /** Added to how far one is from the skin: dents and folds. */
   rough?: (p: V3) => number
   /** From the first bone past the second to the third, `long` when it is straight (`bow`). */
-  limb?: { bones: readonly [B, B, B]; long: number; r: (t: number) => number }
-  line?: { path: (t: number) => V3; r: number | ((t: number) => number); steps: number; closed?: boolean; sides?: number }
+  limb?: { bones: readonly [B, B, B]; long: number; r: (t: number) => number; /** It goes on where another one ends. */ flush?: boolean }
+  /** `wide`: so many times as wide as high, for a line in the plane of x and y. */
+  line?: { path: (t: number) => V3; r: number | ((t: number) => number); wide?: (t: number) => number; steps: number; closed?: boolean; sides?: number }
   lathe?: { at: V3; axis: V3; rows: readonly (readonly [high: number, r: number])[]; sides?: number }
   /** Cut out, with clean edges however coarse the net is: whatever is thin. */
   sheet?: Sheet
@@ -80,6 +81,8 @@ export interface Plan<B extends string, P extends string> {
   /** Colours as one mixes them: at most ten, and six for a figure of one bone. */
   paints: Readonly<Record<P, number>>
   skins: readonly Skin<NoInfer<B>, NoInfer<P>>[]
+  /** For whoever comes in hundreds: the same in a hundred triangles, for those far away and for the shadows. Of lines and lathes, with as many steps and sides as they say. */
+  afar?: readonly Skin<NoInfer<B>, NoInfer<P>>[]
   face?: Face
   /** How wide its net is near by, in metres. */
   cell: number
@@ -92,7 +95,7 @@ export interface Figure<B extends string = string, P extends string = string> ex
   n: number
   names: readonly B[]
   colours: readonly P[]
-  /** Its three nets, the coarsest first, each made when somebody asks; `sculpt` does it bit by bit. */
+  /** Its three nets, the coarsest first, and after them the one of `afar`, each made when somebody asks; `sculpt` does it bit by bit. */
   meshes: (Mesh | undefined)[]
 }
 
@@ -126,9 +129,11 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
 }
 
 /** Metres between two corners of a net, near by, further away and far away. */
-export const COARSER = [3.4, 1.75, 1] as const
+export const COARSER = [3.4, 1.75, 1, 1] as const
+/** The number of the net made of `afar`. */
+export const AFAR = 3
 
-/** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest. */
+/** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest, `AFAR` that of its `afar`. */
 export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
   if (it.meshes[level]) return it.meshes[level]!
   const heap = new Heap(), shapes = new Map<string, Shape[]>(), made: { table: string; from: number; to: number }[] = []
@@ -137,8 +142,8 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     if (n < 0) throw new Error(`${it.id} has no bone ${name}`)
     return n
   }
-  const sides = (n: number): number => Math.max(4, Math.round(n * [0.34, 0.6, 1][level]!))
-  for (const one of it.skins.flatMap((s) => (s.pair ? [s, other(s)] : [s]))) {
+  const sides = (n: number): number => Math.max(level === AFAR ? 3 : 4, Math.round(n * [0.34, 0.6, 1, 1][level]!))
+  for (const one of ((level === AFAR && it.afar) || it.skins).flatMap((s) => (s.pair ? [s, other(s)] : [s]))) {
     const own = one.bone ?? it.names[0]!
     const shape = one.lumps && new Shape(one.lumps, one.soft ?? 0.1, (b) => boneOf(b ?? own), one.rough)
     // What is too small to be made still throws its shade.
@@ -159,10 +164,10 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
       marks: (p) => [one.patch?.(p) ?? 9, one.seam?.(p) ?? 9, one.band?.(p) ?? 9, one.stuff === 'knit' || (one.stuff === 'yarn' && shape) ? stitches : typeof worn === 'function' ? worn(p) : worn],
     }
     if (shape) yield* melt(heap, shape, it.cell * (one.cell ?? 1) * COARSER[level]!, coat)
-    if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18][level]!, sides(18), coat)
+    if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18, 4][level]!, sides(18), coat, one.limb.flush)
     if (one.line) {
       const { path, r, steps, closed } = one.line
-      sweep(heap, path, typeof r === 'number' ? () => r : r, Math.max(2, Math.round(steps * [0.4, 0.7, 1][level]!)), sides(one.line.sides ?? 7), boneOf(own), coat, closed)
+      sweep(heap, path, typeof r === 'number' ? () => r : r, level === AFAR ? steps : Math.max(2, Math.round(steps * [0.4, 0.7, 1][level]!)), sides(one.line.sides ?? 7), boneOf(own), coat, closed, one.line.wide)
     }
     if (one.lathe) turn(heap, one.lathe.at, one.lathe.axis, one.lathe.rows, sides(one.lathe.sides ?? 20), boneOf(own), coat)
     if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat)

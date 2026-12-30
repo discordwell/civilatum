@@ -214,11 +214,11 @@ void main(){
     }
   }else if(K==Blown){
     // Garden plastic, blown into a mould like a bottle: hollow, waxy, a little uneven, and chalky and pale wherever the sun has stood on it for years.
-    soft=.9; shine=.5; tight=26.; mirror_=.62;
+    soft=.55; shine=.6; tight=20.; mirror_=.7;
     vec3 q=Q/large;
     float age=fract(sin(floor(f1.w+.5)*12.9898+4.1)*43.7585), kind=fract(age*7.31+.37); // how many summers; and out of which sack of colour
     float pink=sat((c.b-c.g)*7.);
-    c*=mix(vec3(1.),mix(vec3(.97,.8,1.12),vec3(1.05,1.75,.72),kind),pink);
+    c*=mix(vec3(1.),mix(vec3(.84,.62,1.14),vec3(.98,2.3,.62),kind),pink)*.92;
     c*=.93+.14*tuft.r;
     // The feathers: rows of round ends, each lying over the next one behind it.
     float in_=-marks_.z/large, deep_=0., lip_=0.;
@@ -239,13 +239,13 @@ void main(){
       open*=1.-.45*deep_;
     }
     // Bleached from above, where it stood; edges that stand out first, and the grooves last.
-    float bleach=sat((.18+1.05*age)*smoothstep(-.25,.95,M.y+.35*(tuft.g-.5))+.25*lip_*M.y-.5*deep_+worn);
+    float bleach=sat((.05+1.3*age)*smoothstep(-.25,.95,M.y+.35*(tuft.g-.5))+.25*lip_*M.y-.5*deep_+worn);
     vec3 pale=mix(vec3(bright(c)),vec3(1.,.62,.6),.62);
     c=mix(c,mix(c,pale,.62),bleach*mix(.35,1.,pink));
     shine*=1.-.6*bleach; mirror_*=1.-.55*bleach; glint=1.-.3*smoothstep(.4,.8,tuft.b);
-    // Rain has splashed the garden up at it, and never quite off again.
-    float mud=smoothstep(.75,.2,q.y+.16*(tuft.r-.5)+.3*(nap.g-.5))*(.2+.4*age);
-    c=mix(c,vec3(.46,.33,.19),mud); shine*=1.-mud;
+    // What the rain has washed down its sides.
+    float ran=texture(yarn,vec2((q.x+q.z)*.62+f1.w*.31,q.y*.075)).g;
+    c*=1.-(.1+.3*age)*smoothstep(.5,.85,ran)*smoothstep(.75,.1,M.y);
     vec3 g=tuft.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.045+(nap.rgb-.5)*.02*fine);
     // Where the two halves of the mould met: a ridge, trimmed off with a knife.
@@ -259,7 +259,7 @@ void main(){
     if(dot(o,ahead)>-1.6*e1.x&&length(o)<3.*e1.x&&marks_.x>8.){
       vec2 u=vec2(dot(o,right_),o.y)/vec2(e1.x,e1.y);
       float p_=max(px/e1.x,.015), r=length(u*(1.+.03*sin(atan(u.y,u.x)*3.+f1.w)));
-      c=mix(c,vec3(.012,.006,.012),1.-smoothstep(1.11-p_,1.11+p_,r));
+      c=mix(c,vec3(.012,.006,.012),(1.-smoothstep(1.11-p_,1.11+p_,r))*(1.-smoothstep(.3,.8,f0.x)));
       vec4 p=eyed(u,side,f0,f1,paint*.96,true,p_);
       c=mix(c,lin(p.rgb)*.84,p.a);
       float dull_=1.-smoothstep(1.1,1.15,r);
@@ -376,6 +376,9 @@ void main(){
   }else if(K==Wire){
     soft=0.; shine=1.3; tight=40.; mirror_=1.;
     c*=.9+.2*tuft.r;
+    // Where it is worn it rusts.
+    float rust=sat(worn)*smoothstep(-.25,.25,worn-.5+.9*(tuft.g-.5)+.4*(nap.r-.5));
+    c=mix(c,vec3(.3,.095,.03)*(.6+.8*nap.g),rust); shine*=1.-.85*rust; mirror_*=1.-.9*rust;
   }else if(K==Eye){
     // A button of glass or a bead of horn with a face of its own: lids of the stuff that is round it.
     vec4 p=eyed(W.xy*1.04,sign(Q.z),f0,f1,paint,false,max(length(fwidth(W)),.012));
@@ -418,7 +421,7 @@ void main(){
     // Hollow, and its wall no thicker than a cup's: what the sun throws in on one side comes out on the other, and is pinker for it. Whoever looks towards the sun sees it glow.
     float in_=sunbeam(P+key*large*1.15,key), facing=pow(1.-e,2.);
     vec3 dyed=c*sqrt(max(c,vec3(.004)))*1.25;
-    lit+=glow*in_*dyed*((.1+.62*sat(.3-l))*(1.-.55*facing)+1.15*pow(max(dot(way,key),0.),3.)*sat(.45-l));
+    lit+=glow*in_*dyed*((.03+.66*sat(.22-l)*(.4+.6*sat(.75+.5*n.y)))*(1.-.6*facing)+1.15*pow(max(dot(way,key),0.),3.)*sat(.45-l));
   }
   lit+=lamplight(c,P,n);
   float edge=pow(1.-e,3.), back=max(dot(way,key)*.6+.4,0.);

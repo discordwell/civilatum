@@ -211,8 +211,8 @@ export const through = (points: readonly V3[]) => (t: number): V3 => {
   return [0, 1, 2].map((k) => b[k]! + 0.5 * f * (c[k]! - a[k]! + f * (2 * a[k]! - 5 * b[k]! + 4 * c[k]! - d[k]! + f * (3 * (b[k]! - c[k]!) + d[k]! - a[k]!)))) as unknown as V3
 }
 
-/** Swept along a line: wire, thread, a brim. `closed` when its end is its beginning. */
-export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false): void {
+/** Swept along a line: wire, thread, a brim. `closed` when its end is its beginning; `wide`: so many times as wide (across z, for a line that lies in the plane of x and y) as it is high. */
+export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false, wide: (t: number) => number = () => 1): void {
   const first = into.next
   const ways = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, e = 0.0015
@@ -228,8 +228,8 @@ export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => num
     const [a, b] = [Math.max(0, t - 0.02), Math.min(1, t + 0.02)], thins = closed ? 0 : Math.max(-3, Math.min(3, (r(a) - r(b)) / (len(sub(path(b), path(a))) || 1)))
     if (i) long += len(sub(p, path((i - 1) / steps)))
     for (let j = 0; j <= sides; j++) {
-      const a = (j / sides) * Math.PI * 2, n = add(mul(x, Math.cos(a)), y, Math.sin(a))
-      const q = add(p, n, r(t))
+      const a = (j / sides) * Math.PI * 2, k = wide(t), n = k === 1 ? add(mul(x, Math.cos(a)), y, Math.sin(a)) : unit(add(mul(x, Math.cos(a) / k), y, Math.sin(a)))
+      const q = add(add(p, x, Math.cos(a) * r(t) * k), y, Math.sin(a) * r(t))
       into.corner(q, thins ? unit(add(n, d, thins)) : n, [bone], [1], coat, [Math.cos(a), long, Math.sin(a)], coat.marks(q))
     }
   }
@@ -268,18 +268,18 @@ export function slab(into: Heap, { at, out, up = [0, 1, 0], outline, thick, bulg
 
 /**
  * An arm or a leg, as soft as a stocking: it runs through three frames as a bow, begins at the first and ends at the last (figure.ts `bow`). Its corners know only how far out
- * they lie; how far along comes from the weights.
+ * they lie; how far along comes from the weights. `flush`: it goes on where another one ends, and has no end of its own there.
  */
-export function limb(into: Heap, bones: readonly [number, number, number], long: number, r: (t: number) => number, steps: number, sides: number, coat: Coat): void {
+export function limb(into: Heap, bones: readonly [number, number, number], long: number, r: (t: number) => number, steps: number, sides: number, coat: Coat, flush = false): void {
   const first = into.next
   // Its beginning is a round end: wherever it comes out of him there is no edge.
-  const round = [0, 0.015, 0.05], along = [...round, ...Array.from({ length: steps }, (_, i) => 0.1 + (0.9 * i) / (steps - 1))]
+  const round = [0, 0.015, 0.05], along = flush ? Array.from({ length: steps + 1 }, (_, i) => i / steps) : [...round, ...Array.from({ length: steps }, (_, i) => 0.1 + (0.9 * i) / (steps - 1))]
   for (const t of along) {
-    const cap = Math.sqrt(Math.min(1, t / 0.1) * (2 - Math.min(1, t / 0.1))), k = r(t) * cap
-    const slope = t < 0.08 ? 2.5 * (1 - cap) + 0.4 : (r(Math.min(1, t + 0.02)) - r(Math.max(0, t - 0.02))) / (0.04 * long)
+    const cap = flush ? 1 : Math.sqrt(Math.min(1, t / 0.1) * (2 - Math.min(1, t / 0.1))), k = r(t) * cap, first_ = t < 0.08 && !flush
+    const slope = first_ ? 2.5 * (1 - cap) + 0.4 : (r(Math.min(1, t + 0.02)) - r(Math.max(0, t - 0.02))) / (0.04 * long)
     for (let j = 0; j <= sides; j++) {
       const a = (j / sides) * Math.PI * 2, [c, s] = [Math.cos(a), Math.sin(a)]
-      into.corner([c * k, 0, s * k], unit([c, t < 0.08 ? -slope * 1.5 : -slope, s]), bones, [(1 - t) ** 2, 2 * t * (1 - t)], coat, [c * k, t * long, s * k], coat.marks([c * k, t * long, s * k]), LIMP)
+      into.corner([c * k, 0, s * k], unit([c, first_ ? -slope * 1.5 : -slope, s]), bones, [(1 - t) ** 2, 2 * t * (1 - t)], coat, [c * k, t * long, s * k], coat.marks([c * k, t * long, s * k]), LIMP)
     }
   }
   into.net(first, sides, along.length - 1)

@@ -178,7 +178,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
   }
 
   return {
-    id: FLOCK, at: [-20, 2, -262], wakes: 1200, seen: 1200,
+    id: FLOCK, at: [-20, 2, -262], wakes: 1200, seen: 1200, hears: 115,
     begin: () => ({ row: newRow(), from: 0, to: 0, him: [0, 0, 0], tick: 0, night: false, still: 0, calls: [], back: 0, pushes: [], bow: null }),
     step(me, s, w: World) {
       const at = s.fall ? s.fall.him.at : s.ride.at
@@ -197,7 +197,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
       if (fell || me.still === 120) clack(s, me)
       if (s.tick === me.to) say(s, 'clack', 1, s.ride.at)
       // Who is late today? Whoever stands before him.
-      if (s.tick === me.from + 1) me.late = lateOne(s, [...posts.filter((_, i) => !down(me.row, i)), ...still, ...others])
+      if (me.from && s.tick === me.from + 1) me.late = lateOne(s, [...posts.filter((_, i) => !down(me.row, i)), ...still, ...others])
       if (me.late && (s.tick === me.from + LATE || s.tick === me.to + LATE)) say(s, 'clack', 1, me.late, 0.45)
       void w
     },

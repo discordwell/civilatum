@@ -2,7 +2,7 @@
 // picture of numbers, a row for each, and those of one kind are drawn together. So a flock costs hardly more than one of it.
 import '../cast/figures'
 import { found, lengthOf } from '../cast/craft/flesh'
-import { coloursOf, COARSER, FIGURES, MOST_PAINTS, SAID, sculpt, type Figure } from '../cast/craft/figure'
+import { AFAR, coloursOf, COARSER, FIGURES, MOST_PAINTS, SAID, sculpt, type Figure } from '../cast/craft/figure'
 import { FLOATS, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import type { Herd } from '../types'
 import { sees, SHARP, type Planes, type View } from './eye'
@@ -13,6 +13,8 @@ import { BONES, EYES, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
+/** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high. */
+const MODEST = 0.7, TINY = 46
 /** Smaller than this nobody misses him. */
 const SPECK = 2.2
 /** Metres from which on whoever of a herd is out of sight is not even sent to the card. */
@@ -105,7 +107,10 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   return {
     /** Makes everybody as one sees him from afar. The finer nets are made while pictures are being drawn, a little in each, and first of all those that are missed. */
     *load(): Generator<void> {
-      for (const it of FIGURES) yield* net(it, 0)
+      for (const it of FIGURES) {
+        yield* net(it, 0)
+        if (it.afar) yield* net(it, AFAR)
+      }
     },
     /** Who is in this picture. `hero`: from that corner on they belong to him. `herds` do not come through the sink. */
     fill(m: Sink, hero: number, { view, see, height, him, sun, slow }: Looked, herds: readonly Herd[] = []): void {
@@ -125,8 +130,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (px < SPECK) return
         row.it = it
         // How many pixels one mesh of a net is wide there.
-        const mesh = (it.cell * COARSER[1] * px) / it.reach / 2
-        row.level = mesh > FAIR && !slow ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0
+        const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2) * (it.afar ? MODEST : 1)
+        row.level = it.afar && px < TINY ? AFAR : mesh > FAIR && !slow ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0
         row.seen = sees(see, fx, fy, fz, size)
         if (row.seen && !nets[it.n]?.[row.level]) missed.set(`${it.id} ${row.level}`, [it, row.level])
         const dx = fx - him[0], dy = fy - him[1], dz = fz - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
@@ -191,7 +196,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       gl.uniform1i(dark.at('piece'), 0)
       gl.uniform1i(dark.at('rig'), RIG)
       bindTexture(gl, RIG, picture)
-      for (const b of bands) if (!b.it.clear && (wide || b.near)) draw(dark, b, wide ? 0 : Math.max(0, b.level - 1), cost)
+      for (const b of bands) if (!b.it.clear && (wide || b.near)) draw(dark, b, b.it.afar ? (wide || b.level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, b.level - 1), cost)
     },
     /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries. */
     show(p: Pass, begin: (p: Pass) => void, his: boolean, cost: Counted, { ghost = 0, behind = 0, everybody = false } = {}): void {

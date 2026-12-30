@@ -1,7 +1,7 @@
 import { add, atIn, hex, Sink, stamp, turned, within, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, lathe, line, oak, puff, red, sides, wheat } from '../../../roll/props/kit'
 import { duck, dummy, mother } from '../../cast'
-import { crook, JOINT, trunk } from '../../places/coast/bird'
+import { flamingoOf } from '../../cast/figures/flamingo'
 import { sized } from '../../cast/paint'
 import { cube } from '../../places/plate/green'
 import { bake, clamp, wrap } from './sums'
@@ -117,11 +117,9 @@ function drawBowl(s: Sink): void {
 interface Mood { look: number; up: number; joy: number; now: number; talks: number; takes: number; plain: boolean; night: boolean; me: HomeMe }
 const step = (v: number, by: number): number => Math.round(v / by)
 const DRAWS: Readonly<Record<Exclude<Guest, 'cake'>, (s: Sink, f: Frame, m: Mood) => void>> = {
-  flamingo(s, f, { look, joy, now, takes }) {
-    // It stands stiff in its bucket: only its head goes round. When it laughs all of it does.
-    const g = at(f, [0, 0.42, 0], 0, 0, joy * 0.13 * Math.sin(now * 19) - takes * 0.16), k = 0.68
-    stamp(s, bake('home trunk', trunk), g, k)
-    stamp(s, bake('home crook', (b) => crook(b)), at(g, [JOINT[0] * k, JOINT[1] * k, JOINT[2] * k], look), k)
+  flamingo(s, f, { look, up, joy, now, takes }) {
+    // It stands stiff in its bucket: only its head goes round, and its eyes are there first. When it laughs all of it does.
+    flamingoOf(s, sized(at(f, [0, 0.42, 0], 0, 0, joy * 0.13 * Math.sin(now * 19) - takes * 0.16), 0.68), { turn: look, mien: { seed: 11, gaze: [clamp(look * 1.4, -1, 1), clamp(up * 2, -1, 1)] } })
   },
   one(s, f, { look, up, joy, now, talks, me }) {
     // He protests: that takes both wings.
