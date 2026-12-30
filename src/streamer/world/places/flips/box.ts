@@ -9,6 +9,7 @@ import { INK, RED, write } from '../../signs'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { canvas, givesAt, type CanvasState } from './canvas'
 import { BOX, F } from './plan'
+import { beatOf, hopAt } from './quake'
 import { C } from './shapes'
 
 // BOUNCE: a cupboard with a dial. Its scale goes from 1 to 5 and then on by hand, over the wood, over the edge and round the
@@ -34,7 +35,7 @@ export const box: Actor<BoxState> = {
     me.dial = next ?? STEP[0]
     say(s, 'dial', 3, [BOX.x, F + 3, BOX.z], me.dial / 30, box.id)
   },
-  draw(me, sink, s) { paint(sink, me, s.tick) },
+  draw(me, sink, s) { paint(sink, me, s) },
 }
 
 /** Where the dial's hand points: 1 to 5 as it was printed, and beyond that as somebody went on by hand. */
@@ -67,12 +68,12 @@ function cupboard(): Sink {
   return s
 }
 
-function paint(s: Sink, me: BoxState, tick: number): void {
-  const t = tick - me.hit
-  const hop = hops(t)
+function paint(s: Sink, me: BoxState, state: State): void {
+  const t = state.tick - me.hit
+  const wave = hopAt(beatOf(state), BOX.x, BOX.z, 0.4), hop = hops(t) + wave.up
   const lean = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 16) * 0.16 : 0
   const f = turned([BOX.x, F + hop, BOX.z], 0, 0, lean)
-  const k = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 12) * 0.12 : 0
+  const k = (t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 12) * 0.12 : 0) + wave.lands * 0.07
   stamp(s, cupboard(), f, [1 + k, 1 - k, 1 + k])
   const o = at(f, [-0.22, 1.62, 0.99])
   const now = t < 30 ? me.dial + Math.sin(t * 0.8) * 3 * Math.exp(-t / 9) : me.dial
@@ -93,9 +94,10 @@ export function setBox(site: Site, later: boolean): void {
   // On top of it sits somebody who wants to be a jury. A bump shakes it down onto whoever it was, or he stops beside it.
   const since = (s: State): number => s.tick - ((s.cast[box.id] as BoxState | undefined)?.hit ?? -999)
   duckling(site, 'flips', BOX.x, BOX.z, -Math.PI / 2, {
-    y: 4.04, boards: (_me, s, _w, far) => far < 4.6 && (Math.abs(s.ride.v) < 3.5 || since(s) < 30),
+    // From farther off it would hang in the loop, right before the sun.
+    thinks: 30, y: 4.04, boards: (_me, s, _w, far) => far < 4.6 && (Math.abs(s.ride.v) < 3.5 || since(s) < 30),
     step(me, s) {
-      if (me.does === 'waits') me.at = [BOX.x, F + 4.04 + hops(since(s) - 2) * 1.3, BOX.z]
+      if (me.does === 'waits') me.at = [BOX.x, F + 4.04 + hops(since(s) - 2) * 1.3 + hopAt(beatOf(s), BOX.x, BOX.z, 0.9).up, BOX.z]
     },
   })
   site.actor(biscuit)

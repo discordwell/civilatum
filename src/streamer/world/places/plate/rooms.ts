@@ -92,14 +92,18 @@ function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
     return [x, y + wave(c, x, z, t), z]
   }
   s.room(nx * nz * 6)
-  const put = (i: number, j: number): void => {
-    const q = p(i, j)
-    const e = 0.3
+  // Each point of it once, though six corners meet there: place, normal, colour.
+  const e = 0.3, points = Array.from({ length: (nx + 1) * (nz + 1) }, (_, k): readonly [V3, V3, RGB] => {
+    const i = Math.floor(k / (nz + 1)), j = k % (nz + 1), q = p(i, j)
     const [dx, dz] = [(wave(c, q[0] + e, q[2], t) - wave(c, q[0] - e, q[2], t)) / (2 * e), (wave(c, q[0], q[2] + e, t) - wave(c, q[0], q[2] - e, t)) / (2 * e)]
-    const k = Math.hypot(dx, 1, dz)
+    const l = Math.hypot(dx, 1, dz)
     // A white hem all round, and lighter where it bulges.
     const hem = i * j === 0 || i === nx || j === nz
-    s.corner(q[0], q[1], q[2], -dx / k, 1 / k, -dz / k, hem ? foam : mix3(sea, foam, Math.max(0, (q[1] - y - 0.17) * 1.6)), STUFF.cloth)
+    return [q, [-dx / l, 1 / l, -dz / l], hem ? foam : mix3(sea, foam, Math.max(0, (q[1] - y - 0.17) * 1.6))]
+  })
+  const put = (i: number, j: number): void => {
+    const [q, n, c] = points[i * (nz + 1) + j]!
+    s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, STUFF.cloth)
   }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) put(i + a, j + b)
   // The word lies on it and goes up and down with it.

@@ -1,3 +1,5 @@
+import { oldCar } from '../../cast'
+import { fleshed } from '../../cast/craft/flesh'
 import { atIn, box, dice, FLOATS, hex, mul, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
@@ -25,6 +27,12 @@ interface Large {
   front?: 'z'
 }
 
+/** The old red car, asleep. What is dyed has to be plain triangles, and it is stood on as well: so its coarsest net does. */
+const wreck: Make = (s, f = turned([0, 0, 0], 0)) => {
+  const part = new Sink()
+  oldCar(part, f, { tired: 1 })
+  stamp(s, fleshed(part, 0), turned([0, 0, 0], 0))
+}
 /** An umbrella and a surfboard from far away, where eight sides and one plank do. */
 const parasol: Make = (s, f = turned([0, 0, 0], 0)) => {
   if (!(s instanceof Distant)) return P.umbrella(s, f)
@@ -57,7 +65,7 @@ const LARGE: Record<Layer['id'], readonly Large[]> = {
     { make: P.roadside, solid: P.cone, plain: P.cone, n: 13, size: 4, r: 2.6,
       sunk: 0.3, lean: [0.15, 0.7], floor: 'rubber' },
     ...[0, 1, 2].map((c): Large => ({ make: P.roadSign, args: [c], n: 3, size: 2.3, r: 2.6, sunk: 0.38, lean: [0.1, 0.5], floor: 'metal', front: 'z' })),
-    { make: P.boxCar, n: 1, size: 1.5, r: 5, sunk: 0.25, lean: [0.5, 0.7], floor: 'metal' },
+    { make: wreck, plain: P.boxCar, n: 1, size: 1.5, r: 5, sunk: 0.25, lean: [0.5, 0.7], floor: 'metal' },
   ],
   coast: [
     { make: P.umbrella, plain: parasol, n: 8, size: 2, r: 5, sunk: 0.62, lean: [0.2, 0.6], floor: 'cloth' },

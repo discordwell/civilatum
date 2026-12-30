@@ -9,6 +9,10 @@ import { DT, clamp, wrap } from './tuning'
 
 type On = Lens | 'game'
 const GAME = 0.6
+/** And so many seconds more, if it goes half round him on its way. */
+const ROUND = 0.45
+/** The straight way from one eye to the next comes so near to him, as a part of how far off the nearer one is: then it goes round him, and not over his head. */
+const OVER_HIM = 0.6
 /** A `clear` lens sees him now, and in so many seconds. */
 const SOON = 0.5
 /** Farther than this, in metres, it does not go over softly. */
@@ -16,7 +20,7 @@ const CUT = 45
 /** In a narrow window he is never farther from its middle than this (1 is its edge). */
 const INSIDE = 0.56
 interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart }
-interface Apart { at: V3; aim: V3; up: V3; wide: number }
+interface Apart { at: V3; aim: V3; up: V3; wide: number; /** How far round him, and how much farther from him, if it goes round. */ round?: { turn: number; far: number } | null }
 const all = new WeakMap<State, Lent>()
 /** Ticks that went by while a game held the world still. */
 const stood = new WeakMap<State, number>()
@@ -66,6 +70,22 @@ function sees(w: World, s: State, { at }: Eye): boolean {
 /** Whether one can go from one eye to the other without going through a wall. */
 const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s), a.at, b.at) === 1
 
+const where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
+/** From an eye before him to one behind him, or the other way: by the side on which one sees him. Null: straight on. */
+function round(w: World, s: State, a: V3, b: V3): Apart['round'] {
+  const him = where(s), [p, q, d] = [sub(a, him), sub(b, him), sub(b, a)], [m, n] = [Math.hypot(p[0], p[2]), Math.hypot(q[0], q[2])]
+  const u = clamp(-(p[0] * d[0] + p[2] * d[2]) / (d[0] * d[0] + d[2] * d[2] || 1))
+  if (Math.hypot(p[0] + d[0] * u, p[2] + d[2] * u) > OVER_HIM * Math.min(m, n)) return null
+  const to = Math.atan2(q[2], q[0]), near = wrap(Math.atan2(p[2], p[0]) - to), other = near - (near > 0 ? 2 : -2) * Math.PI
+  const seen = (turn: number): number => past(sightOf(w, s), add(him, [0, 1, 0], 2.3), [him[0] + Math.cos(to + turn / 2) * (m + n) / 2, (a[1] + b[1]) / 2, him[2] + Math.sin(to + turn / 2) * (m + n) / 2])
+  return { turn: seen(near) >= seen(other) - 0.1 ? near : other, far: m - n }
+}
+
+const around = (to: V3, him: V3, up: number, { turn, far }: { turn: number; far: number }, k: number): V3 => {
+  const [x, z] = [to[0] - him[0], to[2] - him[2]], a = Math.atan2(z, x) + turn * k, r = Math.hypot(x, z) + far * k
+  return [him[0] + Math.cos(a) * r, to[1] + up * k, him[2] + Math.sin(a) * r]
+}
+
 /** `own` is what he would see without; `game` what the game lends, which goes before any place. */
 export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
   if (!w.lenses.length && game === undefined) return own
@@ -84,11 +104,12 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     const far = Math.hypot(was.last.at[0] - to.at[0], was.last.at[1] - to.at[1], was.last.at[2] - to.at[2])
     blend = calm || far > CUT || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? GAME : by.blend
     since = tick
-    off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide }
+    off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: blend && (by === 'game' || was.on === 'game') ? round(w, s, was.last.at, to.at) : null }
+    if (off.round) blend = Math.max(GAME, blend) + (ROUND * Math.min(Math.PI, Math.abs(off.round.turn))) / Math.PI
   }
   const u = blend ? clamp((tick - since) * DT / blend) : 1
   const k = 1 - u * u * (3 - 2 * u)
-  const eye = k ? { ...to, at: add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
+  const eye = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
   all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last: eye, off })
   return eye
 }

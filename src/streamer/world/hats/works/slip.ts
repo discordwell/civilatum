@@ -1,4 +1,4 @@
-import { add, hex, Sink, stamp, turned, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, hex, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { duckling, oldCar, ox } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
@@ -98,7 +98,6 @@ export function stepSlip(s: State, w: World): void {
 }
 
 const FROST: RGB = [0.93, 0.98, 1], DUST = hex(0xcdb896)
-const part = new Sink()
 export function drawSlip(sink: Sink, s: State, shot: Shot): void {
   const q = s.gifts?.slip
   if (!q || Math.hypot(q.at[0] - shot.at[0], q.at[2] - shot.at[2]) > 120) return
@@ -120,12 +119,10 @@ export function drawSlip(sink: Sink, s: State, shot: Shot): void {
     return void ox(sink, sized(f, 0.92 * size), { step: slides ? 0 : q.hop * 0.19, run: slides || lies ? 0 : 1, flat, sit: sits, ears: slides ? 1 : 0.2, toss: slides ? 0.75 : 0, sneeze: lies && age > 40 && age < 62 ? 1 : 0, coat: 0, live: live() })
   }
   if (q.who === 'car') {
-    part.clear()
-    oldCar(part, turned([0, 0, 0], 0), { turn: slides ? t * 26 : q.hop / 0.24, honk: Math.max(0, Math.sin(t * 14)), hit: 0, far: 0 })
     // Off the ice it goes over, and lies there on its roof, its wheels still at it.
-    const over = lies ? Math.min(1, age / 14) : 0, a = over * Math.PI, high = (Math.sin(over * Math.PI) * 0.9 + 3 * over) * 0.36
-    const f = turned(add(q.at, [0, 1, 0], high), q.yaw, a + wobbles, 0)
-    return stamp(sink, part, f, 0.36 * 1.25 * size)
+    const over = lies ? Math.min(1, age / 14) : 0, high = (Math.sin(over * Math.PI) * 0.9 + 3 * over) * 0.36
+    const f = turned(add(q.at, [0, 1, 0], high), q.yaw, over * Math.PI + wobbles, 0)
+    return oldCar(sink, sized(f, 0.45 * size), { turn: slides ? t * 26 : q.hop / 0.24, honk: Math.max(0, Math.sin(t * 14)), tired: 0, live: live() })
   }
   // One behind the other, each on his belly and each his own way round.
   for (let i = 0; i < 4; i++) {

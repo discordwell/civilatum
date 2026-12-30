@@ -23,6 +23,7 @@ layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 part;
 layout(location=3) in vec4 data;
+layout(location=4) in float nth; // which corner of a fibre (down.ts)
 #define PORT out
 ${vary}
 vec4 act(int i){mat4 f=pose[i];return vec4(f[0].w,f[1].w,f[2].w,f[3].w);}
@@ -196,8 +197,9 @@ void main(){
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
   fluff=0.;
   if(down!=0){
-    float t=float(gl_VertexID/2)*.5;
-    float s=float(gl_VertexID%2)*2.-1.;
+    int corner=int(nth+.5);
+    float t=float(corner/2)*.5;
+    float s=float(corner%2)*2.-1.;
     float a=data.z*6.2831853;
     float hair=(K==Brow||K==Paw||K==Finger||K==Cord?.51:1.);
     float length_=(.014+.026*data.w*data.w)*hair;

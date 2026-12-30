@@ -185,7 +185,8 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Gener
       let g: V3 = [f[at + 1]! - f[at]! + f[at + slab + row + 1]! - f[at + slab + row]!, f[at + row]! - f[at]! + f[at + slab + row + 1]! - f[at + slab + 1]!, f[at + slab]! - f[at]! + f[at + slab + row + 1]! - f[at + row + 1]!]
       for (let step = 0; step < 2; step++) q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / (len(g) || 1))
       g = shape.slope(...q)
-      q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / (dot(g, g) || 1))
+      // On a ridge, where the way out points nowhere, g is next to nothing: divided by that, one corner of a car lay 197 m away from it (2026-12-30).
+      q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / Math.max(0.5, dot(g, g)))
       const { bones, weights } = shape.held(...q)
       of[at] = first + n++
       into.corner(q, unit(g), bones, weights, coat, coat.wrap(q), coat.marks(q))
@@ -212,17 +213,22 @@ export const through = (points: readonly V3[]) => (t: number): V3 => {
   return [0, 1, 2].map((k) => b[k]! + 0.5 * f * (c[k]! - a[k]! + f * (2 * a[k]! - 5 * b[k]! + 4 * c[k]! - d[k]! + f * (3 * (b[k]! - c[k]!) + d[k]! - a[k]!)))) as unknown as V3
 }
 
-/** Swept along a line: wire, thread, a brim. `closed` when its end is its beginning; `wide`: so many times as wide (across z, for a line that lies in the plane of x and y) as it is high. */
-export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false, wide: (t: number) => number = () => 1): void {
+/** What is flat of a line: `wide`, so many times as wide (across z, for a line that lies in the plane of x and y) as it is high; or `flat`, the way its width goes, half of it as long as that. */
+export interface Flat { wide?: (t: number) => number; flat?: (t: number) => V3 }
+/** Swept along a line: wire, thread, a brim, a strip. `closed` when its end is its beginning. */
+export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => number, steps: number, sides: number, bone: number, coat: Coat, closed = false, { wide, flat }: Flat = {}): void {
   const first = into.next
   const ways = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, e = 0.0015
-    return unit(sub(path(closed ? (t + e) % 1 : Math.min(1, t + e)), path(closed ? (t - e + 1) % 1 : Math.max(0, t - e))))
+    const way = sub(path(closed ? (t + e) % 1 : Math.min(1, t + e)), path(closed ? (t - e + 1) % 1 : Math.max(0, t - e)))
+    // A path that jumps from corner to corner goes nowhere at any of them: then its way is from the one before to the next.
+    return unit(len(way) > 1e-6 ? way : sub(path(Math.min(1, (i + 1) / steps)), path(Math.max(0, (i - 1) / steps))))
   })
   let x = unit(cross(Math.abs(ways[0]![1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], ways[0]!))
   let long = 0
   for (let i = 0; i <= steps; i++) {
-    const t = i / steps, p = path(t), d = ways[i]!
+    const t = i / steps, p = path(t), d = ways[i]!, thick = r(t), across = flat?.(t), half = across ? len(across) : thick * (wide?.(t) ?? 1), k = half / (thick || 1) || 1
+    if (across) x = across
     x = unit(add(x, d, -dot(x, d)))
     const y = cross(d, x)
     // Where it gets thinner its skin looks ahead.
@@ -230,12 +236,20 @@ export function sweep(into: Heap, path: (t: number) => V3, r: (t: number) => num
     if (i) long += len(sub(p, path((i - 1) / steps)))
     for (let j = 0; j <= sides; j++) {
       // Its pattern is in metres, however thick it is there.
-      const a = (j / sides) * Math.PI * 2, k = wide(t), thick = r(t), n = k === 1 ? add(mul(x, Math.cos(a)), y, Math.sin(a)) : unit(add(mul(x, Math.cos(a) / k), y, Math.sin(a)))
-      const q = add(add(p, x, Math.cos(a) * thick * k), y, Math.sin(a) * thick)
-      into.corner(q, thins ? unit(add(n, d, thins)) : n, [bone], [1], coat, [Math.cos(a) * thick, long, Math.sin(a) * thick], coat.marks(q))
+      const a = (j / sides) * Math.PI * 2, [u, v] = [Math.cos(a), Math.sin(a)], q = add(add(p, x, u * half), y, v * thick), n = unit(add(mul(x, u / k), y, v))
+      into.corner(q, thins ? unit(add(n, d, thins)) : n, [bone], [1], coat, [u * (across ? half : thick), long, v * thick], coat.marks(q))
     }
   }
   into.net(first, sides, steps)
+}
+
+/** Gives every corner from there on to two bones. */
+export function hold(heap: Heap, from: number, by: (p: V3) => readonly [number, number, number]): void {
+  const d = heap.data
+  for (let i = from; i < heap.n; i += NUMBERS) {
+    const [a, b, w] = by([d[i]!, d[i + 1]!, d[i + 2]!])
+    d.set([a, b, b, 1 - w, w], i + AT.bones)
+  }
 }
 
 /** Turned on a lathe: `rows` of a height along the axis and a radius, from one end to the other. */
@@ -290,6 +304,20 @@ export function limb(into: Heap, bones: readonly [number, number, number], long:
   into.net(first, sides, along.length - 1)
 }
 
+/** Folded paper: little faces with sharp edges, from the middle of each to its three sides, so that its seam says how far the nearest fold is. `open`: how much light gets there. */
+export interface Folds { faces: readonly (readonly [V3, V3, V3])[]; open?(p: V3): number }
+export function creased(into: Heap, { faces, open }: Folds, bone: number, coat: Coat): void {
+  faces.forEach(([a, b, c], i) => {
+    const n = unit(cross(sub(b, a), sub(c, a))), sides = [len(sub(c, b)), len(sub(a, c)), len(sub(b, a))], round = sides[0]! + sides[1]! + sides[2]!
+    const mid = mul(add(add(mul(a, sides[0]!), b, sides[1]!), c, sides[2]!), 1 / round), in_ = len(cross(sub(b, a), sub(c, a))) / round, first = into.next
+    for (const [p, far] of [[a, 0], [b, 0], [c, 0], [mid, in_]] as const) {
+      const [patch, , band] = coat.marks(p)
+      into.corner(p, n, [bone], [1], coat, coat.wrap(p), [patch!, far, band!, (i * 0.618) % 1], Math.min(0.99, open?.(p) ?? 0.99))
+    }
+    into.ix.push(first, first + 1, first + 3, first + 1, first + 2, first + 3, first + 2, first, first + 3)
+  })
+}
+
 /** A ball that is an eye: its wrap says where on it one is, seen from before: right, up and out, -1 to 1. */
 export function bead(into: Heap, at: V3, r: V3, out: V3, sides: number, bone: number, coat: Coat): void {
   const first = into.next, z = unit(out), x = unit(cross([0, 1, 0], z)), y = cross(z, x), rows = Math.max(3, sides >> 1)
@@ -300,16 +328,6 @@ export function bead(into: Heap, at: V3, r: V3, out: V3, sides: number, bone: nu
     into.corner(add(at, put(r)), unit(put([1 / r[0], 1 / r[1], 1 / r[2]])), [bone], [1], coat, w, coat.marks(at))
   }
   into.net(first, sides, rows, false)
-}
-
-/** Gives every corner between `from` and `to`, all of them on one bone, by so much to a second one. */
-export function shared(d: Float32Array, from: number, to: number, bone: number, by: (p: V3) => number): void {
-  for (let i = from; i < to; i += NUMBERS) {
-    const much = by([d[i]!, d[i + 1]!, d[i + 2]!])
-    d[i + AT.bones + 1] = bone
-    d[i + AT.weights] = 1 - much
-    d[i + AT.weights + 1] = much
-  }
 }
 
 /** Bends what has been made: each corner goes where `to` says, and looks the way the skin looks there. Its pattern stays on it. */

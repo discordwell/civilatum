@@ -92,7 +92,7 @@ export function stage({ w, create, step }: Loaded, run: Run) {
         if (next.done) all = crowd(w, next.value, TOP)
       }
       if (all && made < worn.length) hatPart(worn[made++]!)
-      return { style: 'trash', many: all?.(now, eye), weather: airAt(now, w) }
+      return { style: 'trash', many: all?.(now, eye), weather: airAt(now, w), blaze: now < launch.slam ? 0 : out(over(now, launch.slam, 0.12)) }
     },
     more(sink: Sink, shot: Shot): void {
       const a = round(0.4)
@@ -168,7 +168,8 @@ const DUSK: Air = { top: hex(0x5b3fc0), low: hex(0xffb08a), glow: [1.22, 0.95, 0
 const NIGHT: Air = { top: hex(0x1f1760), low: hex(0xc04f9e), glow: [0.92, 0.74, 1], shade: [0.42, 0.38, 0.7] }
 /** Under the lamp: the rest of it lies in the dark (LaunchShow.tsx). */
 const LAMP: Air = { top: hex(0x3b2a86), low: hex(0xd06aa8), glow: [1.3, 1.16, 0.92], shade: [0.7, 0.58, 0.74] }
-const GOLD: Air = { top: hex(0xff8418), low: hex(0xffe88c), glow: [1.24, 1.1, 0.84], shade: [0.86, 0.66, 0.72] }
+/** Gold before him and rose high up, so that the paper and the beams stand out from it. */
+const GOLD: Air = { top: hex(0xff2f7d), low: hex(0xffb52b), glow: [1.3, 1.16, 0.92], shade: [0.66, 0.5, 0.72] }
 
 /** The day goes down with the counter, and at the last one the sky is of gold. */
 function airAt(t: number, w: World): Partial<Weather> {

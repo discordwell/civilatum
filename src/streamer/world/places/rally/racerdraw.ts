@@ -7,6 +7,10 @@ import { STUFF } from '../../types'
 
 export type Who = 'one' | 'tub' | 'shoe' | 'trolley' | 'cabinet'
 export const WHO: readonly Who[] = ['one', 'tub', 'shoe', 'trolley', 'cabinet']
+/** Half its length and its width, its height, and which side of the road it likes. */
+export const SIZES: Record<Who, readonly [long: number, wide: number, high: number, side: number]> = {
+  one: [1.7, 1, 1.2, -1.6], tub: [1.85, 1.05, 1.5, 1.4], shoe: [1.9, 0.95, 1.6, 2.4], trolley: [1.6, 0.9, 1.9, -2.6], cabinet: [1.15, 0.9, 2.4, 0.4],
+}
 const FIGURES = { one: tinyDuck, tub: bathDuck, shoe: shoeDuck, trolley: trolleyDuck, cabinet: cabinetDuck }
 
 export interface RacerPose extends RacePose {

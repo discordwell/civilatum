@@ -1,11 +1,13 @@
 import { hex, Sink, stamp, turned, type V3 } from '../deadwatch/ending/mesh'
 import { courseOf, floor, slope, width } from './course'
 import { hop } from './faults'
+import { oldCar } from '../world/cast'
+import { sized } from '../world/cast/paint'
+import { sees } from './heap/folk'
 import { flockOf } from './flock'
 import { along, ease, TAU } from './math'
 import { place, point, stand } from './model'
 import { flamingo, missingMouse } from './props/bugs'
-import { boxCar } from './props/road'
 import { plank } from './props/trail'
 import { has } from './state'
 import { write } from './strokes'
@@ -59,19 +61,16 @@ function signs(m: Sink, s: State, c: Course, near: (p: V3) => boolean) {
   })
 }
 
-const work = new Sink()
-/** The box car, a little smaller than it was, its nose down the way. */
+/** The old car, a little smaller than it was, its nose down the way. */
 function loose(m: Sink, s: State, c: Course) {
   const l = s.car!
   const age = (s.tick - l.hit) / 60
   const sag = age < 0.9 ? Math.max(0, Math.exp(-age * 5) * Math.cos(age * 16)) : 0
   const honk = Math.max(age < 0.7 ? 1 - ease((age - 0.45) / 0.25) : 0, l.va ? 1 - ease(((s.tick - l.va) / 60 - 0.28) / 0.14) : 0)
-  work.clear()
-  boxCar(work, undefined, sag, honk, l.a / TAU)
   const x = l.x
   const grade = slope(c, x) + (hop(c, x + 0.3) - hop(c, x - 0.3)) / 0.6
   const f = turned(point(c, x, floor(c, x) + l.y + Math.abs(Math.sin(l.a * 2)) * 0.05), c.shape.bearing(x), 0, Math.atan(grade))
-  stamp(m, work, at(f, [0, 0, 0], Math.PI, 0, Math.sin(l.a * 1.3) * 0.02), 0.8)
+  oldCar(m, sized(at(f, [0, 0, 0], Math.PI, 0, Math.sin(l.a * 1.3) * 0.02), 0.8), { turn: -l.a, honk, hit: sag, live: sees(s, 1) })
 }
 
 /** All of them look at him, wherever he is. */

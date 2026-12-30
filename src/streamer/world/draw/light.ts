@@ -60,25 +60,27 @@ export const nearOf = ({ x, z, rx, rz }: Pick<Place, 'x' | 'z' | 'rx' | 'rz'>, a
   smooth(1 - Math.hypot(Math.max(0, Math.abs(at[0] - x) - rx), Math.max(0, Math.abs(at[2] - z) - rz)) / BLEND)
 
 /** The light where the eye is: the map's, near a place with one of its own more and more that, and over all of it what the look asks for. */
-export function weather(w: World, at: V3, look: Look, night = 0): Sky {
+export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky {
   const { hour } = look, out: Mutable = { ...w.map.weather, ...hour?.light }
   // How much of the hour there is here: none where time stands still.
   let hours = 1
   for (const place of w.map.places) {
-    const { light: own, timeless } = place
-    if (!own) continue
+    const { light, now, timeless } = place
+    if (!light) continue
     const u = (look.lit?.[place.id] ?? nearOf(place, at)) * (!hour ? 1 : timeless ? 1 - (hour.over ?? 0) : hour.own)
     if (!u) continue
+    const own = s && now ? { ...light, ...now(s) } : light
+    if (own.flat) out.flat = own.flat * u
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.
-    const light: Partial<Weather> = !hour ? own : timeless ? { ...w.map.weather, ...own } : { ...own, sun: undefined }
+    const lit: Partial<Weather> = !hour ? own : timeless ? { ...w.map.weather, ...own } : { ...own, sun: undefined }
     // The sun one sees goes over with the light, where one of the two has a sun of its own to look at.
     const seen = out.disc ?? out.sun
-    if (light.disc || out.disc) out.disc = mix3(seen, light.disc ?? light.sun ?? seen, u)
-    for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (light[k]) out[k] = mix3(out[k], light[k], u)
-    for (const k of ['clouds', 'rain'] as const) if (light[k] !== undefined) out[k] = mix(out[k], light[k], u)
-    if (light.wet) out.wet = mix(out.wet ?? 0, light.wet, u)
-    if (light.haze) out.haze = [mix(out.haze[0], light.haze[0], u), mix(out.haze[1], light.haze[1], u)]
+    if (lit.disc || out.disc) out.disc = mix3(seen, lit.disc ?? lit.sun ?? seen, u)
+    for (const k of ['top', 'low', 'sun', 'glow', 'shade'] as const) if (lit[k]) out[k] = mix3(out[k], lit[k], u)
+    for (const k of ['clouds', 'rain'] as const) if (lit[k] !== undefined) out[k] = mix(out[k], lit[k], u)
+    if (lit.wet) out.wet = mix(out.wet ?? 0, lit.wet, u)
+    if (lit.haze) out.haze = [mix(out.haze[0], lit.haze[0], u), mix(out.haze[1], lit.haze[1], u)]
   }
   const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = look
   // Late light and long shadows.
@@ -108,7 +110,7 @@ export function weather(w: World, at: V3, look: Look, night = 0): Sky {
 }
 
 /** How much light the film gets. */
-export const exposure = ({ mood, night }: Sky): number => mix(mood.film, 0.92, smooth(night))
+export const exposure = ({ mood, night }: Sky, { blaze = 0 }: Look): number => mix(mood.film, 0.92, smooth(night)) * (1 + 0.12 * blaze)
 
 export const MOST_PLACES = 12
 export const MOST_BEAMS = 6
@@ -157,6 +159,7 @@ layout(std140) uniform Air {
   vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
   vec4 lampAt;     // one lamp, and how far it reaches (0: none)
   vec4 lampHue;    // the light it gives; how bright the mirror ball on his head is, -1: we are under water
+  vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze)
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -170,7 +173,7 @@ layout(std140) uniform Air {
 #define WET overhead.w
 ${CUTS}`
 /** Before the places come so many vec4s. */
-const BEAMS = 18
+const BEAMS = 19
 const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
@@ -236,10 +239,11 @@ export function air(gl: GL): Air {
       const ball = s.top?.id === 'disco' && ride.kind === 'wheel' && !s.fall ? s.top : null
       // It goes with the beat: the moment of the thunk.
       const party = from.at[1] < level + 0.15 && s.top?.id === 'fish' ? -1 : ball ? ball.on * (0.85 + 0.9 * Math.max(0, 1 - (s.tick - ball.tick) / 16)) : 0
-      put(14, [exposure(sky), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
+      put(14, [exposure(sky, look), fine, mood.dust * (1 - 0.6 * night) * Math.min(1, (sky.low[0] + sky.low[1] + sky.low[2]) * 2)], from.wide)
       const { well, lamp } = look
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
       put(17, lamp?.hue ?? [0, 0, 0], party)
+      put(18, [look.blaze ?? 0, 0, 0], 0)
       put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {

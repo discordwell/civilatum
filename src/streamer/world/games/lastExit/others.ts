@@ -2,7 +2,8 @@
 // lightning is after.
 import { along, atIn, tube, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, puff, sides, white } from '../../../roll/props/kit'
-import { boxCar } from '../../../roll/props'
+import { oldCar } from '../../cast'
+import { lives } from '../../cast/craft/alive'
 import { piece } from '../../cast/paint'
 import { skin } from '../../../roll/props/family'
 import { bolt } from '../../places/exit/storm'
@@ -40,7 +41,6 @@ const offOf = (me: Holiday): number => LANE * me.sense + (me.sense > 0 ? LOOKS.o
 /** So far before the car they are, as one comes to them: on the way home one counts from the other end, and they come towards one. */
 const gapTo = (me: Holiday, r: Trip): number => (roundOf(r.level).home ? LONG - r.way - me.way : me.way - r.way)
 interface Holiday { sense: number; run: number; way: number; v: number; seen: boolean; wave: number; turn: number; eaten: number; /** How fast they are shoved, and until when. */ shoved?: { v: number; till: number } }
-const car = piece((s, f) => boxCar(s, f))
 const van = piece((s, f) => caravan.pose(s, f))
 
 export const hendersons: Actor<Holiday> = {
@@ -99,7 +99,7 @@ export const hendersons: Actor<Holiday> = {
     if (me.run > 2) return
     const round = me.sense < 0 ? Math.PI : 0
     const f = at(lies(me.way + 2.9 * me.sense, offOf(me)), [0, 0, 0], round), g = at(lies(me.way - 4.2 * me.sense, offOf(me)), [0, 0, 0], round), rock = Math.sin(st.tick * 0.09) * 0.02
-    car(s, f)
+    oldCar(s, f, { live: lives(st, me, me.run), turn: me.way / 0.67 })
     van(s, at(g, [0, 0, 0], 0, rock))
     // Two arms out of two windows, and both wave the same.
     const since = (st.tick - me.wave) / 60, up = since < 2.4 ? 1 : 0.12

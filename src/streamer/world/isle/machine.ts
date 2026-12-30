@@ -336,7 +336,7 @@ function squares(s: Sink, f: Frame, p: Uint8Array): void {
     let e = i + 1
     while (e < WIDE && p[j * WIDE + e] === c) e++
     const [x0, x1, y0, y1] = [i * w - 1.36, e * w - 1.36, 0.85 - (j + 1) * h, 0.85 - j * h]
-    s.quad(atIn(f, [x0, y0, 0]), atIn(f, [x1, y0, 0]), atIn(f, [x1, y1, 0]), atIn(f, [x0, y1, 0]), f.z, paintOf(c), STUFF.flat)
+    s.quad(atIn(f, [x0, y0, 0]), atIn(f, [x1, y0, 0]), atIn(f, [x1, y1, 0]), atIn(f, [x0, y1, 0]), f.z, mul(paintOf(c), 0.84), STUFF.glow)
     i = e
   }
 }

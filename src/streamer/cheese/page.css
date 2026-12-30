@@ -27,17 +27,11 @@
 @keyframes cap-press { 0%, 15%, 88%, 100% { transform: none } 30%, 74% { transform: scale(0.8) } }
 @keyframes cap-fills { 0%, 12% { stroke-dashoffset: 107 } 62%, 72% { stroke-dashoffset: 0; opacity: 1 } 86%, 100% { stroke-dashoffset: 0; opacity: 0 } }
 
-/* What to press, until it has been pressed once: keys and pads read it at the foot of the picture, fingers where they are. */
+/* What to press, until it has been pressed once: keys and pads read it at the foot of the picture. */
 .cheese-hint { position: absolute; left: 50%; bottom: calc(max(4.5%, 14px) + var(--b)); display: flex; gap: 1em; transform: translateX(-50%); pointer-events: none; font: 800 clamp(17px, 4.4cqh, 34px) / 1 'Archivo Variable', system-ui, sans-serif; animation: cheese-in 0.35s cubic-bezier(0.2, 1.6, 0.5, 1) both }
 .cheese-hint kbd:not([data-hands]) { display: grid; place-items: center; min-width: 2em; height: 1.9em; padding: 0 0.55em; box-sizing: border-box; font: inherit; color: #342d3d; background: #f6efdc; border: 2px solid var(--ink); border-radius: 0.42em; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink); animation: cheese-key 1.2s ease-in-out infinite }
 .cheese-hint kbd:not([data-hands]) + kbd { animation-delay: 0.6s }
 .cheese-hint[data-does=jump] kbd:not([data-hands]) { min-width: 6em; animation: cheese-hold 1.5s ease-in-out infinite }
-/* Beside the thumb that steers and not under it; the jump where the other one is to come down. */
-.cheese-hint[data-hands=fingers] { left: 36%; bottom: calc(9% + var(--b)); font-size: 26px; gap: 0.4em }
-.cheese[data-left=true] .cheese-hint[data-hands=fingers] { left: 64% }
-@container (max-aspect-ratio: 1/1) { .cheese .cheese-hint[data-hands=fingers] { left: 50%; bottom: calc(5% + var(--b)); font-size: 30px } }
-.cheese .cheese-hint[data-hands=fingers][data-does=jump] { left: calc(81% - var(--r) / 2); bottom: calc(18% + var(--b)) }
-.cheese[data-left=true] .cheese-hint[data-hands=fingers][data-does=jump] { left: calc(19% + var(--l) / 2) }
 @keyframes cheese-in { from { opacity: 0; transform: translateX(-50%) scale(0.6) } }
 @keyframes cheese-key { 0%, 55%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 72% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
 @keyframes cheese-hold { 0%, 15%, 88%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 28%, 76% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
@@ -46,20 +40,51 @@
 .thumb { position: absolute; left: -58px; top: -58px; z-index: 4; width: 116px; height: 116px; box-sizing: border-box; border: 3px solid rgb(255 250 240 / 0.75); border-radius: 50%; background: rgb(48 32 53 / 0.2); pointer-events: none; opacity: 0; transition: opacity 0.16s }
 .thumb[data-on=true] { opacity: 1; transition: none }
 .thumb i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; box-sizing: border-box; border: 3px solid var(--ink); border-radius: 50%; background: #ffc93a }
+.thumb svg { position: absolute; inset: -3px; width: 116px; height: 116px; overflow: visible }
+.thumb path { fill: var(--paper); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; opacity: 0 }
 .thumb-jump { left: -46px; top: -46px; width: 92px; height: 92px }
 .thumb-jump i { width: 86px; height: 86px; margin: -43px; border: 0; opacity: 0.85; transform: scale(0.2) }
 .thumb-jump[data-on=true] i { transform: scale(1); transition: transform 0.5s linear }
+/* What the fingers have not tried yet: the same stick, where a thumb would lie, does it by itself. Under a thumb it only says which way. */
+.thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]), .thumb-jump[data-asks=jump]:not([data-on=true]) { opacity: 1; top: auto; transform: none !important; transition: none; background: rgb(48 32 53 / 0.42); border-color: var(--paper); animation: thumb-in 0.35s cubic-bezier(0.2, 1.6, 0.5, 1) }
+.thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]) { left: max(8cqw, var(--l) + 20px); bottom: max(10cqh, var(--b) + 22px) }
+.cheese[data-left=true] .thumb:is([data-asks=go], [data-asks=lean]):not(.thumb-jump, [data-on=true]) { left: auto; right: max(8cqw, var(--r) + 20px) }
+.thumb-jump[data-asks=jump]:not([data-on=true]) { left: auto; right: max(13cqw, var(--r) + 44px); bottom: max(18cqh, var(--b) + 82px) }
+.cheese[data-left=true] .thumb-jump[data-asks=jump]:not([data-on=true]) { right: auto; left: max(13cqw, var(--l) + 44px) }
+.thumb[data-asks=go] path:nth-child(1), .thumb[data-asks=lean] path:nth-child(n + 2) { opacity: 1 }
+.thumb[data-asks=lean][data-on=true] path:nth-child(2) { animation: thumb-says 1.5s ease-in-out infinite }
+.thumb[data-asks=lean][data-on=true] path:nth-child(3) { animation: thumb-says 1.5s ease-in-out -0.75s infinite }
+.thumb[data-asks=go]:not([data-on=true]) i { animation: thumb-go 1.5s ease-in-out infinite }
+.thumb[data-asks=lean]:not([data-on=true]) i { animation: thumb-lean 2.4s ease-in-out infinite }
+.thumb-jump[data-asks=jump]:not([data-on=true]) i { animation: thumb-hold 1.7s ease-in infinite }
+/* Lying down he comes rolling where a left thumb lies: there it shows it beside him. */
+@container (min-aspect-ratio: 1/1) {
+  .cheese .thumb[data-asks=go]:not(.thumb-jump, [data-on=true]) { left: max(32cqw, var(--l) + 20px) }
+  .cheese[data-left=true] .thumb[data-asks=go]:not(.thumb-jump, [data-on=true]) { left: auto; right: max(32cqw, var(--r) + 20px) }
+}
+@keyframes thumb-in { from { opacity: 0; scale: 0.6 } }
+@keyframes thumb-go { 0%, 12%, 100% { transform: none } 45%, 80% { transform: translateY(-38px) } }
+@keyframes thumb-lean { 0%, 6%, 50%, 56%, 100% { transform: none } 20%, 36% { transform: translateX(-38px) } 70%, 86% { transform: translateX(38px) } }
+@keyframes thumb-hold { 0%, 10% { transform: scale(0.2) } 60%, 78% { transform: scale(1) } 84%, 100% { transform: scale(0.2) } }
+@keyframes thumb-says { 0%, 45%, 100% { opacity: 0.3; scale: 1 } 20% { opacity: 1; scale: 1.25 } }
 
-.cheese-buttons { position: absolute; right: calc(max(12px, var(--r)) + 2px); top: calc(max(12px, var(--t)) + 2px); z-index: 4; display: flex; flex-direction: column; gap: 10px }
+.cheese-buttons { position: absolute; right: calc(max(12px, var(--r)) + 2px); top: calc(max(12px, var(--t)) + 2px); z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 10px }
 .cheese-buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgb(48 32 53 / 0.4); opacity: 0.86; cursor: pointer }
 .cheese-buttons button:hover { opacity: 1 }
 .cheese-buttons button:active { translate: 0 2px; box-shadow: 0 1px 0 rgb(48 32 53 / 0.4) }
-.cheese-buttons svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
+/* "clip that?" is as wide as its words. */
+.cheese-buttons .film-ribbon { width: auto; height: auto; opacity: 1 }
+.cheese-buttons > button:not(.film-ribbon, .cheese-squeak) svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round }
 .cheese-buttons path { fill: none }
 /* Beside the thumb that jumps, where it does not lie on it. */
-.cheese-buttons .cheese-squeak { position: fixed; right: calc(max(16px, var(--r)) + 4px); bottom: calc(max(16px, var(--b)) + 4px); width: 54px; height: 54px; border-radius: 50% }
-.cheese[data-left=true] .cheese-buttons { right: auto; left: calc(max(12px, var(--l)) + 2px) }
-.cheese[data-left=true] .cheese-squeak { right: auto; left: calc(max(16px, var(--l)) + 4px) }
+.cheese-buttons .cheese-squeak { position: fixed; right: calc(max(14px, var(--r)) + 2px); bottom: calc(max(12px, var(--b)) + 2px); width: 60px; height: 60px; background: none; border: 0; box-shadow: none }
+.cheese-squeak .cap-eek { width: 60px; height: 60px; filter: drop-shadow(0 3px 0 rgb(48 32 53 / 0.4)) }
+.cap-eek path { fill: var(--paper); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round }
+.cap-eek text { fill: var(--ink); stroke: none; font: 900 13.5px 'Archivo Variable', system-ui, sans-serif; letter-spacing: -0.02em }
+.cheese[data-left=true] .cheese-buttons { align-items: flex-start; right: auto; left: calc(max(12px, var(--l)) + 2px) }
+.cheese[data-left=true] .cheese-squeak { right: auto; left: calc(max(14px, var(--l)) + 2px) }
+/* The tail of the bubble points to him, and he is in the middle. */
+.cheese[data-left=true] .cheese-squeak path { transform: scaleX(-1); transform-origin: 50% }
 
 /* While he rolls by himself nobody wants to know how far it is. */
 .isle-goal { transition: opacity 0.6s }
@@ -78,6 +103,23 @@
   .cheese .trash-win { left: 3cqw; width: 94cqw; height: min(118cqw + 9.5em, 76cqh) }
   .cheese .cheese-foot button { flex: 1 0 auto }
 }
+/* On a phone a place and its hats are one tag, or nobody knows whose is which: its name, and under that the hats that are there to be found. */
+@container (max-aspect-ratio: 1/1) or (max-height: 460px) {
+  .cheese .trash-win .trash-item { gap: 0; padding: 0 }
+  .cheese .trash-item .trash-folder { width: 2.3em; margin-bottom: -0.35em }
+  .cheese .trash-win .trash-item:has(.trash-hats) > span { align-self: stretch; box-sizing: border-box; width: auto; padding: 0.2em 0.4em 0; font-size: 0.84em; line-height: 1.18; text-align: center; border-bottom: 0; border-radius: 6px 6px 0 0 }
+  .cheese .trash-hats { gap: 0; margin-top: -1px; align-self: stretch; justify-content: center; padding: 0.05em 0.25em 0.15em; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px }
+  .cheese .trash-item > span + .trash-hats { border-top: 0; border-radius: 0 0 6px 6px }
+  .cheese .trash-hat { width: 1.5em; height: 1.5em }
+  .cheese .trash-hat[data-hat=tinier] { width: 0.55em; height: 0.55em }
+  .cheese .trash-hat[data-top] { scale: 1; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3.5px #ffc93a }
+  .cheese .trash-win header:has(span) b { display: none }
+  .cheese .trash-win header span { margin: 0 0.4em 0 0; font-size: 0.88em; opacity: 1 }
+  /* What lies about on the map lies under the tags. */
+  .cheese .trash-item { z-index: 1 }
+  .cheese .trash-item[data-picked] { z-index: 2 }
+  .cheese .trash-him { width: 2.1em; height: 2.1em; z-index: 3 }
+}
 /* A phone on its side: the island on the left, and what one can press in a column beside it. */
 @container (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .cheese .trash-win { top: calc(max(2.5cqh, var(--t))); height: calc(95cqh - max(0px, var(--b) - 2.5cqh)); width: min(70cqw, 170cqh); display: grid; grid-template: auto 1fr / 1fr auto }
@@ -90,4 +132,4 @@
 /* What a game writes into the corner stands beside the pause. */
 .cheese .gate-keys { right: calc(2.5% + 58px + var(--r)); top: calc(4% + var(--t)) }
 .cheese .rally-place { right: calc(66px + var(--r)) }
-@media (prefers-reduced-motion: reduce) { .cheese-hint, .cheese-hint kbd, .cap-goes, .cap-now { animation: none !important } .cap-fills { animation: none; stroke-dashoffset: 30 } }
+@media (prefers-reduced-motion: reduce) { .cheese-hint, .cheese-hint kbd, .cap-goes, .cap-now, .thumb, .thumb i, .thumb path { animation: none !important } .cap-fills { animation: none; stroke-dashoffset: 30 } }

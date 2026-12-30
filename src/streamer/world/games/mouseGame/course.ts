@@ -1,7 +1,7 @@
 import { add, atIn, clamp, hex, Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { bricks } from '../../places/plate/bricks'
 import { TOP } from '../../places/plate/ground'
-import { shark } from '../../places/plate/shark'
+import { shark } from '../../cast/figures'
 import { say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
 import type { Actor, Input, State } from '../../types'

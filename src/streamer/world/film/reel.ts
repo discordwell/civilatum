@@ -75,7 +75,7 @@ export function reel(film: Film): Reel {
         const shown: Look = { style: s.style ?? game?.style ?? 'trash', finish: s.finish, ...game?.look?.(s.game, s, w, width), ...look, face: null, inset: null, lit: end < 0 ? litAt(track, ticks[n]! - track.from) : undefined }
         // The letters are pale and stand far off: no haze before them, and more of the sky's own colour behind them.
         if (end >= 0) {
-          const air = weather(w, eye.at, shown, s.night)
+          const air = weather(w, eye.at, shown, s.night, s)
           shown.weather = { ...shown.weather, haze: [air.haze[0] + 90, air.haze[1] + 300], low: mix3(air.low, air.top, 0.42) }
         }
         // Whoever was out of the last picture and is in this one (land/stage.ts looks for those only now and then): at a cut everybody is drawn.
