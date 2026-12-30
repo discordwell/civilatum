@@ -13,11 +13,30 @@ export const HILL = { x: -246, z: 120, r: 14, high: 6 }
 export const TRACK = { rx: 30, rz: 26 }
 /** Where the West is. */
 export const WEST = { x: -312, y: 6.8, z: 20, yaw: -2.68 }
-/** The main street, from the folder to the gate: its middle line. */
-export const STREET = { x: -190, z: 98, yaw: (-151 * Math.PI) / 180 }
+/**
+ * The main street, from the folder to the gate: a long bend to the right, so that from the folder one sees the fronts on its left side from the front, the sheds at its end, and
+ * past them on the right the river with the tower. All that stands in the street asks here: `u` metres down it, `v` metres to its left, which is south.
+ */
+export const STREET = { x: -161, z: 82, yaw: -2.6354, turns: 0.0070483, long: 52 } as const
+const BEND = 1 / STREET.turns
+const MIDDLE = { x: STREET.x + Math.sin(STREET.yaw) * BEND, z: STREET.z + Math.cos(STREET.yaw) * BEND }
+export interface Along { x: number; z: number; /** The way it goes there. */ yaw: number }
+export function down(u: number, v = 0): Along {
+  const yaw = STREET.yaw - u * STREET.turns
+  return { x: MIDDLE.x - Math.sin(yaw) * (BEND + v), z: MIDDLE.z - Math.cos(yaw) * (BEND + v), yaw }
+}
+export function onStreet(x: number, z: number): { u: number; v: number } {
+  const [dx, dz] = [x - MIDDLE.x, z - MIDDLE.z]
+  return { u: (STREET.yaw - Math.atan2(-dx, -dz)) / STREET.turns, v: Math.hypot(dx, dz) - BEND }
+}
+
+/** Where the lane through the northern shed ends (land/ways.ts brings one there), and the gate FORT SUNDOWN. */
+const LANE = [-203.6, 93] as const
+export const GATE = { u: 51.5, v: -2.2 } as const
+const EXIT = down(GATE.u, GATE.v)
 
 export const roads: readonly Road[] = [
-  { id: 'trail.west', wide: 5, paint: dirt, points: [[-190, 98], [-201, 100], [-214, 5.9, 98], [-223, 5.3, 94.6], [-232, 4.9, 87]] },
+  { id: 'trail.west', wide: 5, paint: dirt, points: [LANE, [EXIT.x, EXIT.z], [-214, 5.9, 97.2], [-223, 5.3, 94.6], [-232, 4.9, 87]] },
   { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
   // It begins a little before the head of the plank, which lies on the sand, and in its line, so that one is led onto it. (A height is only
@@ -36,7 +55,7 @@ export const roads: readonly Road[] = [
 const FORDS: readonly (readonly [x: number, z: number, y: number, wide: number])[] = [[-236, 78, 3.05, 15], [-236, 40, 3.05, 17]]
 /** Where the wagons went in: the shore is the island's own here, no steeper than 24 degrees, and whoever falls off the plank rolls out of the
  * water on either side of it. The waves and the quay begin behind it. */
-const beach = (x: number, z: number): number => rise(-234, -226, x) * (1 - rise(-207, -200, x)) * (1 - rise(93, 101, z))
+const beach = (x: number, z: number): number => rise(-234, -226, x) * (1 - rise(-212, -207, x)) * (1 - rise(91, 97, z))
 
 /** And the shore over there, below the road to THE WEST, up to the footbridge: 25 degrees all the way up from the water, or
  * whoever swims at it with W held rolls along it and out to sea. */
@@ -49,7 +68,10 @@ const farBeach = (x: number, z: number): number => {
 }
 
 /** How far a point is from the main street, which is level. */
-const street = (x: number, z: number): number => Math.hypot(Math.max(0, Math.abs((x + 176) * 0.875 - (z - 90) * 0.485) - 23), (x + 176) * 0.485 + (z - 90) * 0.875)
+const street = (x: number, z: number): number => {
+  const { u, v } = onStreet(x, z)
+  return Math.hypot(Math.max(0, -5 - u, u - 47), v)
+}
 
 export function land(x: number, z: number, y: number): number {
   // The town stands on a quay over the river.
@@ -77,7 +99,8 @@ export const prairie = (x: number, z: number): boolean => patch(RECT, x, z) > 0 
 
 export const paint: NonNullable<Place['paint']> = (x, z, y, steep) => {
   if (y < 2.2 || steep > 0.9 || !prairie(x, z)) return null
-  if (Math.abs((x + 176) * 0.485 + (z - 90) * 0.875) < 7.6 + hills(x / 5, z / 5, 53) && Math.abs((x + 178) * 0.875 - (z - 91) * 0.485) < 18) return dirt
+  const { u, v } = onStreet(x, z)
+  if (Math.abs(v) < 7.6 + hills(x / 5, z / 5, 53) && u > -1 && u < 46) return dirt
   // Long strokes of light along the crests.
   const crest = Math.sin((0.8 * x + z) / 9) + hills(x / 12, z / 12, 52) * 0.5
   return { floor: 'grass', tint: crest > 0.55 ? pale : crest < -0.7 ? tan : gold }

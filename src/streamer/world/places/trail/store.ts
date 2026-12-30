@@ -25,9 +25,9 @@ interface Where { hats: Frame; pianos: Frame; porch: Frame }
 const FALLS = 0.62, G = 26, LIES = 3600
 /** Metres a second it can go aside as it falls, to come down on him. */
 const AIMS = 9
-/** What is sold stands along both sides of the street, like at a house that is being cleared: along it from the porch, and to its right. The
- * middle stays free, and so do the bank's door and the ground on which the HOTEL falls. */
-const PLACES = [[14, -4.8], [23.4, 4.5], [18.8, -4.9], [14.4, 4.4], [23.4, -4.8]] as const
+/** What is sold lies beside the trail beyond the fort's gate, where everybody who went west found out that a piano is heavy: from the porch along the street, and to its
+ * right. The middle stays free. */
+const PLACES = [[18.4, -5.6], [24, 6.4], [23.4, -6.4], [17.6, 7.4], [29, -6.6]] as const
 /** Two hops to get there: how fast up, and which part of the way and of its turn over. */
 const HOPS = [{ up: 7.6, part: 0.72 }, { up: 3.4, part: 0.28 }] as const
 
