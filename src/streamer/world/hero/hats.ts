@@ -3,6 +3,7 @@ import { clamp, ease, mix, TAU } from '../../roll/math'
 import { hats } from '../hats'
 import { top } from '../hats/sunday'
 import { lastSaid } from '../ride/moments'
+import { headway } from '../ride/splat'
 import type { Frame, Hat, HatMove, State } from '../types'
 import { swimming } from './water'
 import { scale, size, zero } from './frame'
@@ -15,8 +16,9 @@ export const hatOf = (id: string): Hat => byName.get(id) ??
 /** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */
 export const LANDS = 24
 
-// Each hat leaves in its own direction. It lands at the foot of the stack and takes
-// a second, smaller leap up to its own moving perch as the ones below it arrive.
+// They leave one after the other, the uppermost first, each in its own direction and in its own way: what is light stays behind in the air, rocks and turns and is still
+// on its way down when he lies there; what is as heavy as an anvil goes ahead, straight, and does not turn; everything else tumbles. It lands at the foot of the stack and
+// takes a second, smaller leap up to its own moving perch as the ones below it arrive.
 function loose(f: Frame, s: State, i: number, k: number) {
   const fall = s.fall!
   const n = s.hats.length
@@ -26,25 +28,36 @@ function loose(f: Frame, s: State, i: number, k: number) {
   const back = fall.on < 1e8
   const on = back ? fall.on - fall.tick : 120
   const up = Math.max(1, Math.min((back ? fall.up - fall.tick : 60), on * 0.54))
-  const fly = clamp((gone - (1 - order) * up * 0.12) / Math.max(1, up * 0.85))
+  const leaves = 2 + (n - 1 - i) * Math.min(5, 30 / n)
+  const fly = clamp((gone - leaves) / Math.max(20, Math.min(36, up * 0.85)))
   const hop = back ? clamp(((gone - up) / Math.max(1, on - up) - 0.68 * order) / 0.32) : 0
   if (hop === 1 || fly === 0) return f
+  const { weight } = hatOf(s.hats[i])
+  const light = clamp((0.62 - weight) / 0.3), heavy = clamp((weight - 2) / 2), tumbles = (1 - light) * (1 - heavy)
+  // Seconds it was in the air before he was down, and since then.
+  const down = Math.min(fall.hit?.tick ?? 1e9, fall.still) - fall.tick
+  const air = Math.max(0, Math.min(gone, down) - leaves) / 60, since = Math.max(0, gone - down) / 60
+  // On a long way down all but the anvil stay behind, and then it rains hats, one after the other.
+  const behind = light * Math.min(5, air * air * 3 + air) + (1 - heavy) * (5 + 3 * order) * clamp(air * 1.6 - 0.9)
+  const lag = Math.max(0, behind - (2.6 + 7.5 * (1 - light)) * since) - (since ? 0 : heavy * Math.min(2.4, air * air * 5))
   // Which of them it was when they flew off: there it lies.
   const was = fall.lay?.[i] ?? i
-  const angle = was * 2.4 + 0.3
-  const reach = 1.29 + 0.38 * Math.sin(7 * was)
+  // To both sides of him and past his head, never over his face: from there one looks at him.
+  const angle = (was % 2 ? 1 : -1) * (0.4 + 1.6 * ((was * 0.618) % 1)) - headway(fall)
+  const reach = (1.45 + 0.38 * Math.sin(7 * was)) * (1 + 0.3 * Math.min(2, Math.abs(lag)))
   const scatter = ease(fly)
   const off = ease(fly * 6) * (1 - ease(hop))
-  const place = add(fall.him.at, [Math.cos(angle) * reach * scatter,
-    mix(0.58 + 1.84 * order, -0.36, scatter), Math.sin(angle) * reach * scatter])
-  const h = (0.96 + 1.34 * order) * Math.sin(Math.PI * fly) + (0.86 + order) * Math.sin(Math.PI * hop)
+  const sways = light * Math.min(1, Math.abs(lag)) * 0.5 * Math.sin(gone * 0.07 + i)
+  const place = add(fall.him.at, [Math.cos(angle) * reach * scatter + sways, mix(0.58 + 1.84 * order, -0.36, scatter) + lag, Math.sin(angle) * reach * scatter])
+  const h = (0.96 + 1.34 * order) * (1 - 0.8 * heavy) * Math.sin(Math.PI * fly) + (0.86 + order) * Math.sin(Math.PI * hop)
   const o = add(mix3(f.o, place, off), WORLD.y, h)
   // Unwind his hat frame as angles. Interpolating the axes through a half turn flattens a hat.
   const yaw = Math.atan2(f.z[0], f.z[2])
   const pitch = Math.asin(clamp(-f.z[1] / k, -1, 1))
   const roll = Math.atan2(f.x[1], f.y[1])
-  return scale(turned(o, mix(yaw, angle % TAU, off), pitch * (1 - off) + TAU * fly,
-    roll * (1 - off) + TAU * hop), k)
+  const rocks = light * Math.min(1, Math.abs(lag)) * off
+  return scale(turned(o, mix(yaw, angle % TAU, off) + rocks * gone * 0.24, pitch * (1 - off) + tumbles * TAU * fly * (1 + (was % 2)) + rocks * 0.4 * Math.sin(gone * 0.11 + i),
+    roll * (1 - off) + TAU * hop + rocks * 0.35 * Math.cos(gone * 0.09 + i)), k)
 }
 
 /** What his hats notice of him. */

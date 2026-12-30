@@ -35,9 +35,6 @@ export { CURSOR, cursorOf, type Cursor } from './state'
 export { awake, does as tries, waits } from './mind'
 export { hunt } from './chase'
 
-/** Whoever draws is not told in which world: whoever stepped was. */
-const worlds = new WeakMap<object, World>()
-
 /** So much on its mind at once: what it is doing, what it has cut out, and whoever has poked it in the last three seconds. */
 const load = (me: Cursor, s: State): number => Number(!!me.play) + Number(me.boxes.some((b) => b.is === 'gone' || b.is === 'carried')) + me.pokes.filter((t) => s.tick - t < 180).length
 const THREE = 3
@@ -62,7 +59,6 @@ export const cursor: Actor<Cursor> = {
   begin: begins,
   step(me, s, w) {
     if (!me.on) return
-    worlds.set(me, w)
     if (me.glass) stepGlass(me, s, w)
     else {
       stepHand(me, s)
@@ -80,9 +76,8 @@ export const cursor: Actor<Cursor> = {
     stepFeels(me, s)
     if (me.tag && secs(s, me.tag.tick) > TAG) me.tag = null
   },
-  draw(me, sink: Sink, s: State, shot: Shot) {
-    const w = worlds.get(me)
-    if (me.on && w) drawCursor(me, sink, s, w, shot)
+  draw(me, sink: Sink, s: State, shot: Shot, w: World) {
+    if (me.on) drawCursor(me, sink, s, w, shot)
   },
   body(me) {
     if (!me.on) return []

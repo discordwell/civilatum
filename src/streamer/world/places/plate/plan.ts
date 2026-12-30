@@ -3,7 +3,9 @@ import type { Cloth } from './rooms'
 // Where everything stands on the plate, in metres of the map.
 
 export const NORTH = Math.PI / 2
-export const START = { x: 0, z: 268, yaw: NORTH } as const
+export const START = { x: 0, z: 261, yaw: NORTH } as const
+/** The way over WATER: up from `from` to the edge of the gap, over it, and down again, all on x = `x`. */
+export const LANE = { x: 0, wide: 5, high: 1.5, from: 230, edge: 218, far: 211, to: 199, south: 272, north: 184 } as const
 /** The middle of its row, read from the south. */
 export const TITLE = { x: 6, z: 246 } as const
 export const SEA: Cloth = { id: 'plate.water', x0: -60, x1: 10, z0: 210.5, z1: 218.5 }

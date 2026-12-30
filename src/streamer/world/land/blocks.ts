@@ -10,15 +10,15 @@ const FAR: readonly (readonly [asked: number, seen: number])[] = [[120, 120], [2
 const seenBy = (size: number): number => Math.min(900, 60 + size * 70)
 const THREE = FLOATS * 3
 
-interface Pile { place: number; data: Float32Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number }
+interface Pile { place: number; data: Float32Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number; flat: boolean }
 
 /** What stands there once, triangle by triangle sorted into the squares it is in. */
 export class Blocks {
   private readonly piles = new Map<string, Pile>()
 
-  private at(key: string, place: number, seen: number): Pile {
+  private at(key: string, place: number, seen: number, flat = false): Pile {
     let pile = this.piles.get(key)
-    if (!pile) this.piles.set(key, pile = { place, data: new Float32Array(THREE * 64), n: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], seen })
+    if (!pile) this.piles.set(key, pile = { place, data: new Float32Array(THREE * 64), n: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], seen, flat })
     return pile
   }
 
@@ -34,7 +34,7 @@ export class Blocks {
       const z = Math.floor((d[i + 2] + d[i + FLOATS + 2] + d[i + 2 * FLOATS + 2]) / 3 / BLOCK)
       if (!pile || x !== ix || z !== iz) {
         ;[ix, iz] = [x, z]
-        pile = this.at(`${place} ${seen} ${x} ${z}`, place, seen)
+        pile = this.at(`${place} ${seen} ${x} ${z} ${how.flat ? 1 : 0}`, place, seen, how.flat)
       }
       if (pile.n + THREE > pile.data.length) {
         const more = new Float32Array(pile.data.length * 2)
@@ -53,8 +53,8 @@ export class Blocks {
 
   *all(): Generator<void, Block[], void> {
     const out: Block[] = []
-    for (const { place, low, high, data, n, seen } of this.piles.values()) {
-      out.push({ place, low, high, data: data.slice(0, n), seen })
+    for (const { place, low, high, data, n, seen, flat } of this.piles.values()) {
+      out.push({ place, low, high, data: data.slice(0, n), seen, flat })
       yield
     }
     return out
