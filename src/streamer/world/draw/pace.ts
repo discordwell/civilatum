@@ -9,6 +9,8 @@ const LAST = STEPS.length - 1
 const SLOW = 19.5, MANY = 45, REST = 20000
 /** The beginning: so many pictures are never looked at, so many together after that, and until so many milliseconds. */
 const FIRST = { skip: 6, many: 12, until: 2400 }
+/** Whoever takes longer than this for a picture has slept, or is far too slow: once it is sleep, so many times in a row it is not. The first pictures, while things still load, do not count. */
+const LONG = { ms: 160, row: 2, skip: 4 }
 const KEPT = 'streamer/picture', DAYS = 5
 
 function remembered(): number {
@@ -24,7 +26,7 @@ function remember(level: number) {
 export function easing() {
   // &quality=0 to 3 holds it there, for whoever measures.
   const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
-  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0
+  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0
   let gaps: number[] = []
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
@@ -34,9 +36,22 @@ export function easing() {
       const gap = time - last
       last = time
       if (held) return STEPS[level]!
-      // A tab that slept, a page that is driven by a script.
-      if (gap > 160 || '__play' in window) gaps = []
-      else if (++seen > FIRST.skip) gaps.push(gap)
+      // A page that is driven by a script is not looked at.
+      if ('__play' in window) return STEPS[level]!
+      if (gap > LONG.ms) {
+        gaps = []
+        if (++pictures > LONG.skip && ++row >= LONG.row && level < LAST && document.visibilityState === 'visible') {
+          // No tab sleeps twice in a row. Down as far as it goes; if that does not help it comes back up like from any other step.
+          before = gap
+          from = level
+          level = LAST
+          row = 0
+        }
+        return STEPS[level]!
+      }
+      row = 0
+      pictures++
+      if (++seen > FIRST.skip) gaps.push(gap)
       began ||= time
       if (time - began < FIRST.until) {
         if (gaps.length >= FIRST.many) {
