@@ -162,7 +162,8 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     off(s, r, go)
     return beginFall(w, s, 'drop')
   }
-  if (p.up[1] < 0.1 && on.v < T.sticks) {
+  // In a lift he stands, and hangs from nothing.
+  if (r.kind !== 'lift' && p.up[1] < 0.1 && on.v < T.sticks) {
     off(s, r, go)
     if (wheel) beginFall(w, s, 'drop')
     return

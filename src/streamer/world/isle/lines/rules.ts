@@ -177,7 +177,8 @@ function wins(me: LineMe, s: State, def: LineDef): void {
 function looks(me: LineMe, s: State, w: World, def: LineDef, was: number): void {
   const r = s.ride
   const { drive, lean, jump } = s.input
-  const still = !s.fall && !s.rail && r.kind === 'wheel' && !r.air && Math.abs(r.v) < 1.2 && !drive && !lean && !jump
+  // On a canvas he bounces a little all the time.
+  const still = !s.fall && !s.rail && r.kind === 'wheel' && r.air < 8 && Math.abs(r.v) < 1.2 && !drive && !lean && !jump
   me.idle = still ? me.idle + 1 : 0
   if (me.idle < T.idle || me.on < 0 || was !== me.on) return
   const to = def.pieces[me.on]!.on?.(s, w)
