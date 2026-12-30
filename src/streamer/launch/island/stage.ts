@@ -115,7 +115,7 @@ export function stage({ w, create, step }: Loaded, run: Run) {
       left(sink, now)
       const crown = greg(sink, now, shot)
       cork(sink, now, worn, crown)
-      // With the paper edge that these have, or they would be behind him and Greg wherever they stand.
+      // With the line round it that these have, or they would be behind him and Greg wherever they stand.
       if (now < launch.stick) pile(sink, s, now)
     },
   }

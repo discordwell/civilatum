@@ -7,12 +7,13 @@ import { spray } from '../ride/spray'
 import { write } from '../signs/hand'
 import { drawUnasked } from '../unasked'
 import type { Shot, State, Style, V3, World } from '../types'
+import { begins, keep } from './kept'
 import { boxSeen } from './lens'
 
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 type Draws = (sink: Sink, s: State, shot: Shot) => void
-/** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, paper edge and all. */
+/** He as he is: what stands on his sign is written on it, and whoever sits on top of his hats belongs to him, the line round him and all. */
 export function himself(sink: Sink, w: World, s: State, shot: Shot, style?: Style): void {
   const frames: HeroFrames = {}
   const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)
@@ -24,9 +25,9 @@ interface Room { low: [number, number, number]; high: [number, number, number]; 
 const rooms = new WeakMap<World, { picture: number; of: Map<string, Room> }>()
 /** So many pictures nobody draws whom one does not see: then again, for he may have gone somewhere. Half of all that moves is behind one's back. */
 const AGAIN = 9
-/** Is he in the picture, or his shadow? What stands beside it throws one into it, half again as long as it is high. */
+/** Is he in the picture, or his shadow? What stands beside it throws one into it, more than twice as long as it is high where the sun is low. */
 function inSight({ low, high }: Room, shot: Shot): boolean {
-  const by = 3 + Math.min(14, (high[1] - low[1]) * 1.5)
+  const by = 3 + Math.min(24, (high[1] - low[1]) * 2.4)
   return boxSeen(shot.vp, [low[0] - by, low[1] - by, low[2] - by], [high[0] + by, high[1] + 3, high[2] + by])
 }
 function measured(sink: Sink, from: number, at: number): Room {
@@ -44,16 +45,19 @@ function measured(sink: Sink, from: number, at: number): Room {
  * back, for a mirror. */
 export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws, style?: Style, all = false): number {
   sink.clear()
+  begins()
   let seen = rooms.get(w)
   if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))
   const now = ++seen.picture
   for (const [i, a] of w.actors.entries()) {
     const me = s.cast[a.id]
     if (me === undefined || far(a.at, shot.at) >= (a.seen ?? a.wakes ?? 120) + 60) continue
-    const last = seen.of.get(a.id)
-    if (!all && last && now - last.at < AGAIN + (i % 5) && !inSight(last, shot)) continue
+    const last = seen.of.get(a.id), away = !all && !!last && !inSight(last, shot)
+    if (away && now - last.at < AGAIN + (i % 5)) continue
     const from = sink.n
-    a.draw(me, sink, s, shot)
+    // Out of sight he is drawn as he is now, not as he was: only so one knows where he has got to.
+    if (away) a.draw(me, sink, s, shot)
+    else keep(a, me, sink, s, shot)
     // Whoever has nothing to show now may have in the next picture.
     if (sink.n === from) seen.of.delete(a.id)
     else if (!last || now - last.at > 3) seen.of.set(a.id, measured(sink, from, now))
