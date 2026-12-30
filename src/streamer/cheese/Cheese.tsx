@@ -134,7 +134,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     }
     return s
   }
-  const Foot = useMemo(() => (here() ? pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }) : null), [again, s, level, film, w])
+  const Foot = useMemo(() => (here(rulesOf(s)) ? pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }) : null), [again, s, level, film, w])
   const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
@@ -142,7 +142,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
-          {Over && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}
+          {Over && here(rulesOf(now)) && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}
           <Hints r={rulesOf(now)} s={now} />
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
         </>}

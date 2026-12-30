@@ -7,6 +7,6 @@ import type { Game } from '../world/types'
 
 export { pauseFoot } from './PauseFoot'
 export const big: Game<Rules> = bigCheese
-/** It is all here. */
-export const here = (): boolean => true
+/** This run goes by them. */
+export const here = (_r: Rules): boolean => true
 export const fetchBig = async (): Promise<void> => {}

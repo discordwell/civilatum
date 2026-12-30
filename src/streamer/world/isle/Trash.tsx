@@ -64,7 +64,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
     if (!back.current) return
     const room = freeRoom(back.current, look.face)
     p.room = room && Foot ? { ...room, bare: true } : room
-    for (const it of back.current.querySelectorAll<HTMLElement>('.trash-isle > :is(.trash-him, .trash-lone)')) aside(it)
+    for (const it of back.current.querySelectorAll<HTMLElement>('.trash-isle > :is(.trash-him, .trash-lone, .trash-gift)')) aside(it)
   })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200

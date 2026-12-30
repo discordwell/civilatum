@@ -35,7 +35,7 @@ export const Buttons: FC<{ r: Rules; press(key: string): void; squeak(): void; f
   const clips = clip()
   if (r.pause) return null
   return <div className="cheese-buttons">
-    {here() && <button type="button" aria-label="Pause" tabIndex={-1} onClick={(e) => { e.currentTarget.blur(); press('p') }}><svg viewBox="0 0 24 24" aria-hidden><path d="M8 5v14M16 5v14" /></svg></button>}
+    {here(r) && <button type="button" aria-label="Pause" tabIndex={-1} onClick={(e) => { e.currentTarget.blur(); press('p') }}><svg viewBox="0 0 24 24" aria-hidden><path d="M8 5v14M16 5v14" /></svg></button>}
     {clips && <button type="button" aria-label="Clip that" tabIndex={-1} onClick={(e) => { e.currentTarget.blur(); film() }}><svg viewBox="0 0 24 24" aria-hidden><path d="M3.5 10h17v9.5h-17zM3.5 10l1.4-5 14.6-1.6.6 3.2zM9 9l1.6-5M15 8.4L16.6 3.5" /></svg></button>}
     {clips && <clips.Ribbon press={film} />}
     {hands === 'fingers' && <button type="button" className="cheese-squeak" aria-label="Squeak" tabIndex={-1} onPointerDown={squeak}><Eek /></button>}

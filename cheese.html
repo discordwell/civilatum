@@ -46,7 +46,7 @@
       #boot .mouse { width: calc(var(--r) * 1.96); left: calc(var(--r) * -1.06); top: calc(var(--r) * -2.8); transform-origin: 55% 94%; animation: hop 0.785s linear infinite }
       .sorry { position: fixed; z-index: 9; left: 50%; top: 12vh; translate: -50%; box-sizing: border-box; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 14px 22px 18px; text-align: center; font: 700 18px/1.35 system-ui, sans-serif; color: #302035; background: #fffaf0; border: 3px solid #302035; border-radius: 12px }
       .sorry button { font: inherit; padding: 0.45em 1.4em; margin-top: 0.6em; color: inherit; background: #ffc93a; border: 3px solid #302035; border-radius: 10px }
-      @media (max-aspect-ratio: 1/1) { #boot { --r: 9.9vh; --x: calc(50vw + 12.8vh); --foot: 89vh } #boot .place { top: -8vh } #boot .lane { top: 50.6vh } #boot .him { scale: -1 1 } }
+      @media (max-aspect-ratio: 1/1) { #boot { --r: 9.9vh; --x: calc(50vw + 12.8vh); --foot: 89vh } #boot .place { top: -8vh } #boot .lane { top: 50.6vh } #boot .him { scale: -1 1 } #boot .wheel { scale: 0.68 1 } }
       @keyframes round { to { transform: rotate(360deg) } }
       /* The wedge comes round: under it all goes down a little, and over it he hops. */
       @keyframes thunk { 0%, 13%, 30%, 100% { transform: none } 20% { transform: translateY(0.9vh) } }

@@ -3,7 +3,7 @@ import { buildNow, grown } from '../world/land/build'
 import { PLACES } from '../world/places'
 import { FIRST, PLACES as BARE } from '../world/places/first'
 import type { World } from '../world/types'
-import { cheese } from './game'
+import { cheese, whole as rules } from './game'
 import { begun, rulesOf, tick } from './run'
 
 // The page shows the island before most of it is there (island.ts). What is fetched later has to be the same island: who has the ground at a point goes by a place's
@@ -32,4 +32,17 @@ it('he plays on it before the rest is there, and goes on where he is when it com
   expect(rulesOf(s).film!.woke).toBeGreaterThan(0)
   for (let i = 0; i < 60 * 20; i++) tick(whole, s, keys[(i >> 5) % keys.length]!)
   expect(s.ride.at.every(Number.isFinite)).toBe(true)
+})
+
+it('the rules of the game come while he rolls, and he rolls on', () => {
+  const s = begun(bare, 0)
+  for (let i = 0; i < 90; i++) tick(bare, s, {})
+  // As the page begins without them (bigLater.ts).
+  s.game = { film: rulesOf(s).film, pause: null }
+  const [x, title] = [s.ride.at[0], s.cast['plate.title']]
+  rules(s, whole, 0)
+  for (let i = 0; i < 60; i++) tick(whole, s, {})
+  expect(s.ride.at[0]).toBeLessThan(x - 6)
+  expect(s.cast['plate.title']).toBe(title)
+  expect(rulesOf(s).film?.woke).toBe(0)
 })
