@@ -134,6 +134,16 @@ A mouse moves the pointer: the end of 1.0, between the top of the climb and the 
 - **Everything grey, and the colours running back from a point:** `Look.tide` (`draw/light.ts`), and `Hour.over` for places whose light is always the same.
 - **To see it:** `&kept={"beta":false,"seen":["plate"],"brought":[],"top":true}` begins at the top, `world.run(600, 'bot')` plays it. `&level=1` is a round in which the pointer is his: hold E. In Node `isle/finale/finale.check.ts [skill | all] [seeds] [first seed] [v]`: how long each of three
   hands takes, how often he slides and is thrown off.
+## The road that is only there to be ridden (`places/runner/`)
+
+A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a till's belt up to its top. It leaves the ring where the singing road ends and is back before the gate of the old west; whoever only holds W is taken along, whoever steers or carries somebody stays on the ring.
+
+- **`line.ts` is all of its shape:** pieces and bends, how steep it is metre by metre (`STEEP`; two numbers for one point are an edge to fly from), the walls, `on(s)`, `point(s, u)`, `find(x, z)`. Rug, tyres, land, pencils, duck and eye all ask there: change it and they go along.
+- **The light stripes lie a turn of the cheese apart** (`BEAT`), and both lips on one. Whoever has kept his speed goes thunk right on the lip (`eased`).
+- **What helps him is in `rides.ts`, beside the ride's own rules:** a bank turns whoever is on it, its rim catches him (in the air too), whoever points far off is brought back and pays for it, the sea gives him back, Space let go where a hollow rises pushes him on. Round crests hold him (the ride's `stick`), so what shall throw him has to be an edge.
+- **`runner.check.ts [seeds] [who]`:** four hands down it, how fast and how often they fall. After you change a number: W alone gets down every time, nobody falls on it, good is a sixth faster than average.
+- **Trees and grass** were sown before it was there: `clear.ts` tells nature how the land was, so that nothing else on the island moves. Whoever puts another road through a meadow does the same.
+- A road with `pull: () => 0` leads nobody who does not steer: at a fork he stays on the other.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

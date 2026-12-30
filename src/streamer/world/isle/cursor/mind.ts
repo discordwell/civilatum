@@ -32,7 +32,7 @@ export function waits(s: State): void {
 export function atEase(s: State, w: World): boolean {
   const r = s.ride
   if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || r.air || r.wet > 0.05) return false
-  if (['heap', 'under', 'plate'].includes(s.place ?? '') || climbOf(s) || justThere(w, s, HALT) || r.at[1] < 1 || r.at[1] > 60) return false
+  if (['heap', 'under', 'plate', 'runner'].includes(s.place ?? '') || climbOf(s) || justThere(w, s, HALT) || r.at[1] < 1 || r.at[1] > 60) return false
   return !Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)
 }
 
