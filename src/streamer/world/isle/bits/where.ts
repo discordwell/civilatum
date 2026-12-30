@@ -45,8 +45,8 @@ const ROADSIDE: readonly (readonly [s: number, right: number, what: Heap])[] = [
   [14, -6.4, BREAKFAST], [27, 6.6, HOMEWORK], [52, -6.8, BREAK], [71, 7, MENDING], [88, -6.6, LIGHTS],
   [-16, 6.4, BET], [-34, -6.6, DRAWER], [-55, 6.8, CAN], [-78, -6.4, WASHING], [-102, 6.6, KEYBOARD], [-131, -6.6, BREAK], [-160, 6.4, HOMEWORK],
 ]
-/** And on it, one after the other, where he only has to go straight on: a row of clips is a scale. */
-const ROWS: readonly (readonly [s: number, right: number, name: BitName, n: number, apart: number])[] = [[-24, 1.2, 'paperClip', 6, 1.9], [-118, -1.2, 'coin', 5, 2.1], [-68, 1.3, 'elasticBand', 1, 0], [-145, 1, 'clothesPeg', 3, 2.8]]
+/** And on it, one after the other, where he only has to go straight on: a row of clips is a scale. On an upright phone the page begins before the first one. */
+const ROWS: readonly (readonly [s: number, right: number, name: BitName, n: number, apart: number])[] = [[-19, 0, 'paperClip', 6, 1.9], [-118, -1.2, 'coin', 5, 2.1], [-68, 1.3, 'elasticBand', 1, 0], [-145, 1, 'clothesPeg', 3, 2.8]]
 
 /** Out of the plate's gate and straight on to the mountain: six clips on the road, up the scale; and beside it what one sees from the gate. */
 const OUT: readonly (readonly [x: number, z: number])[] = [[-0.5, 163.8], [-1.1, 161.6], [-1.8, 159.4], [-2.5, 157.2], [-3.3, 155], [-4.1, 152.8]]
