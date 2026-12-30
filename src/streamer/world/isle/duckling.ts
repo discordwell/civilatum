@@ -15,7 +15,7 @@ export const MOTHER = 'rally.mother'
 /** As large as he is drawn here a duckling is a third of a duck (cast/figures/duck.ts). */
 const SMALL = 1 / 3
 /** No two of them came out of the same pot of paint. */
-const SKINS = [0xffcf22, 0xffd943, 0xffc414, 0xffdf5c, 0xffca30].map(hex), WINGS = [0xffbf14, 0xffc92c, 0xffb30a, 0xffcf42, 0xffba1c].map(hex)
+const SKINS = [0xffe054, 0xffe87c, 0xffd83e, 0xfff09a, 0xffe468].map(hex), WINGS = [0xffd22e, 0xffdc58, 0xffc824, 0xffe474, 0xffd444].map(hex)
 
 /** As tall as his helmet. He looks along +x. */
 export function chick(s: Sink, p: LiftPose): void {

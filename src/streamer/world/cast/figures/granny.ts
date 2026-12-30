@@ -96,7 +96,7 @@ export const GRANNY = figure({
   id: 'granny', cell: 0.098, reach: 2.5,
   bones: { body: none, head: none, ...pairs(EYE, 'eye'), ...pairs(EYE, 'lid'), ...pairs(none, 'brow'), ...pairs(none, 'hand'), ...pairs(none, 'foot'), ...Object.fromEntries(limbs.map((l) => [l, none])) } as Record<Bone, V3>,
   paints: { dress: 0x8a4fc0, skin: 0xffcda6, hair: 0xd9dcef, red: 0xe8344a, white: 0xfff3dc, dark: 0x1a0f1e },
-  face: { at: EYE, out: OUT, size: 0.2, tall: 0.3, real: true, mouth: { at: [0.6, -0.36, 0], wide: 0.2 } },
+  face: { at: EYE, out: OUT, size: 0.2, tall: 0.3, real: true, mouth: { at: [0.6, -0.35, 0], wide: 0.235 } },
   skins,
 })
 

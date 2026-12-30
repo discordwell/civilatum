@@ -1,10 +1,10 @@
 import { aim, type Gaze } from './pose'
-import { STUFF } from '../types'
 import { HABITS, shakes, type Habit } from './habits'
-import { at, atIn, clamp, hex, puff, sized, type Frame, type Sink, type View } from './paint'
+import { at, atIn, clamp, sized, type Frame, type Sink, type View } from './paint'
 import { blink, breath, regard, squashed, type Live } from './craft/alive'
 import { show, type Mien } from './craft/figure'
 import { DUCK } from './figures/duck'
+import { bubble as blown } from './figures/seaside'
 import { cap, foam, helmet, shades, specs } from './figures/gear'
 
 export interface Bird extends View, Gaze {
@@ -30,7 +30,6 @@ export interface Bird extends View, Gaze {
 /** Who has brows, and which: the skater and the one in the filing cabinet are cross, the one with the helmet means it. */
 const BROWS = [undefined, undefined, -0.7, undefined, 0.55, -0.55]
 
-const soap = hex(0xe6f6ff)
 /** What each has on his head, by his style. */
 const GEAR = [undefined, foam, cap, shades, specs, helmet]
 /** How high above the middle of its head a hat sits, by its style. */
@@ -57,6 +56,6 @@ export function duck(s: Sink, f: Frame, p: Bird = {}) {
   const { slide = 0, bubble = 0 } = own
   GEAR[style]?.(s, style === 2 && sleep ? at(head, [0, -sleep * 0.173, 0], sleep * Math.PI, 0, -sleep * 0.246) : slide ? at(head, [0.17 * slide, -0.33 * slide, 0], 0, 0, -0.1 * slide) : head)
   const bill = at(head, [1.13, -0.09, 0])
-  if (bubble) puff(s, at(bill, [0.02 + 0.26 * bubble, 0.02, 0]), [0.27 * bubble, 0.26 * bubble, 0.27 * bubble], soap, 16, STUFF.glass)
+  if (bubble) blown(s, sized(at(bill, [0.02 + 0.3 * bubble, 0.02, 0]), 0.31 * bubble))
   return { head, crown: at(head, [0, height, 0]), bill }
 }

@@ -1,8 +1,8 @@
 import { atIn, hex, sub, turned, unit, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, blue, face, gold, line, oak, puff, red, tau, teal, wheat, white } from '../../../roll/props/kit'
+import { at, blue, face, gold, line, puff, red, tau, teal, wheat, white } from '../../../roll/props/kit'
 import { wink } from '../../cast/habits'
 import { knitted } from '../../cast/figures/granny'
-import { sunglasses, swimRing, wool } from '../../cast/figures/seaside'
+import { folded, sunglasses, swimRing, wool } from '../../cast/figures/seaside'
 import { STUFF } from '../../types'
 import type { LiftPose } from '../pose'
 
@@ -39,12 +39,6 @@ function parasol(s: Sink, f: Frame, open: number): void {
   }
 }
 
-const chair = (s: Sink, f: Frame): void => {
-  for (const x of [-0.5, 0.5]) line(s, f, [x, -1, 0], [x, 1, 0], 0.06, oak, 5)
-  for (let j = 0; j < 5; j++) face(s, atIn(f, [-0.46 + j * 0.184, -0.9, 0.03]), atIn(f, [-0.276 + j * 0.184, -0.9, 0.03]), atIn(f, [-0.276 + j * 0.184, 0.9, 0.03]), atIn(f, [-0.46 + j * 0.184, 0.9, 0.03]), j % 2 ? white : red)
-  for (let j = 0; j < 5; j++) face(s, atIn(f, [-0.276 + j * 0.184, -0.9, -0.03]), atIn(f, [-0.46 + j * 0.184, -0.9, -0.03]), atIn(f, [-0.46 + j * 0.184, 0.9, -0.03]), atIn(f, [-0.276 + j * 0.184, 0.9, -0.03]), j % 2 ? white : red)
-}
-
 /** Her foot in the origin, she looks along +x. */
 export function granny(s: Sink, p: LiftPose): void {
   const { t, now } = p
@@ -78,8 +72,9 @@ export function granny(s: Sink, p: LiftPose): void {
   const flail = (k: number): V3 => [0.3, 1.25 + 0.4 * Math.sin(now * 15 - k * 2), k * (0.95 + 0.15 * Math.sin(now * 17 - k))]
   if (flies || p.high > 0.4) [right, left] = [flail(1), flail(-1)]
   else if (p.does === 'waits' || walks) {
-    chair(s, hold(-0.74, 0.32, 0.12, 0.2, 0.25, 0.22))
-    right = [0.45, 0.2, 0.72]
+    // Outside the ring, under her arm.
+    folded(s, hold(-1.2, 0.3, 0.1, 1.35, 0, 0.13))
+    right = [0.3, 0.2, 1.06]
     left = p.wave ? [0.2, 1.78, -1.02 - Math.sin(now * 10) * 0.28] : nod > 0.3 ? [0.72, 0.62, -0.24] : [0.42, -0.05, -0.52]
     out = [0.1, p.wave ? 0.1 : 0.2]
   } else if (cross) [right, left, out] = [[0.6, 0.3, -0.12], [0.62, 0.42, 0.12], [0.32, 0.32]]
@@ -118,7 +113,7 @@ export function granny(s: Sink, p: LiftPose): void {
     hips: [atIn(g, [0, 0.12, 0.25]), atIn(g, [0, 0.12, -0.25])], knees: [atIn(shins[0]!, [bent * 0.1, 0.02, 0]), atIn(shins[1]!, [bent * 0.1, 0.02, 0])],
     feet: [at(shins[0]!, [0, -0.9, 0]), at(shins[1]!, [0, -0.9, 0])],
     mien: {
-      shut: lies ? 0 : p.asleep ? 1 : cross ? 0.35 : 0, wide: flies ? 1 : Math.min(1, worry * 2), open: flies ? 1 : p.high > 0.4 ? 0.8 : p.wave ? 0.45 + 0.35 * Math.sin(now * 11) : worry * 1.5,
+      shut: lies ? 0 : p.asleep ? 1 : cross ? 0.35 : 0, wide: flies ? 1 : Math.min(1, worry * 2), open: flies ? 1 : p.high > 0.4 ? 0.8 : p.wave ? 0.45 + 0.35 * Math.sin(now * 11) : Math.max(worry * 1.5, p.asleep || cross || lies || p.wrong > 0.5 || nod > 0.3 ? 0 : 0.3),
       smile: cross ? -1 : p.wrong > 0.5 ? -0.6 : flies || worry > 0.3 ? -0.2 : 0.9, brow: cross || p.wrong > 0.5 ? -1 : flies || worry > 0.12 ? 1 : 0.25,
     },
     // Whom she likes the look of gets a wink, as soon as he is there.

@@ -242,20 +242,38 @@ export function turn(into: Heap, at: V3, axis: V3, rows: readonly (readonly [hig
   into.net(first, sides, rows.length - 1, true)
 }
 
+/** Something cut out of a sheet: a lens, a petal, a strap. `outline` goes round its middle, x to the right as one looks at its front and y along `up`; no point of it may hide behind another. */
+export interface Sheet { at: V3; out: V3; up?: V3; outline: readonly (readonly [x: number, y: number])[]; thick: number; /** How far its middle stands out. */ bulge?: number }
+export function slab(into: Heap, { at, out, up = [0, 1, 0], outline, thick, bulge = 0 }: Sheet, bone: number, coat: Coat): void {
+  const z = unit(out), x = unit(cross(up, z)), y = cross(z, x), first = into.next, n = outline.length
+  const large = Math.max(...outline.map(([u, v]) => Math.hypot(u, v))), edge = Math.min(thick * 0.5, large * 0.2)
+  // From the middle of its front over the rim to the middle of its back: how much of the outline, how high, and how far the normal looks to the side.
+  const rows = [[0, 1, 0], [0.5, 1, 0], [1 - edge / large, 1, 0.35], [1, 0.4, 1], [1, -0.4, 1], [1 - edge / large, -1, 0.35], [0.5, -1, 0], [0, -1, 0]] as const
+  for (const [k, side, tilt] of rows) for (let j = 0; j <= n; j++) {
+    const [u, v] = outline[j % n]!, l = Math.hypot(u, v) || 1, face = Math.sign(side), hump = bulge * (1 - (k * l / large) ** 2)
+    const p = add(add(add(at, x, u * k), y, v * k), z, side * thick * 0.5 + hump), to = add(mul(x, u / l), y, v / l)
+    into.corner(p, unit(add(mul(z, face), to, tilt * 1.4 + (face * 2 * bulge * k * l) / (large * large))), [bone], [1], coat, [u * k, v * k, side * thick], coat.marks(p))
+  }
+  into.net(first, n, rows.length - 1, true)
+}
+
 /**
  * An arm or a leg, as soft as a stocking: it runs through three frames as a bow, begins at the first and ends at the last (figure.ts `bow`). Its corners know only how far out
  * they lie; how far along comes from the weights.
  */
 export function limb(into: Heap, bones: readonly [number, number, number], long: number, r: (t: number) => number, steps: number, sides: number, coat: Coat): void {
   const first = into.next
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps, k = r(t), slope = (r(Math.min(1, t + 0.02)) - r(Math.max(0, t - 0.02))) / (0.04 * long)
+  // Its beginning is a round end: wherever it comes out of him there is no edge.
+  const round = [0, 0.015, 0.05], along = [...round, ...Array.from({ length: steps }, (_, i) => 0.1 + (0.9 * i) / (steps - 1))]
+  for (const t of along) {
+    const cap = Math.sqrt(Math.min(1, t / 0.1) * (2 - Math.min(1, t / 0.1))), k = r(t) * cap
+    const slope = t < 0.08 ? 2.5 * (1 - cap) + 0.4 : (r(Math.min(1, t + 0.02)) - r(Math.max(0, t - 0.02))) / (0.04 * long)
     for (let j = 0; j <= sides; j++) {
       const a = (j / sides) * Math.PI * 2, [c, s] = [Math.cos(a), Math.sin(a)]
-      into.corner([c * k, 0, s * k], unit([c, -slope, s]), bones, [(1 - t) ** 2, 2 * t * (1 - t)], coat, [c * k, t * long, s * k], coat.marks([c * k, t * long, s * k]), LIMP)
+      into.corner([c * k, 0, s * k], unit([c, t < 0.08 ? -slope * 1.5 : -slope, s]), bones, [(1 - t) ** 2, 2 * t * (1 - t)], coat, [c * k, t * long, s * k], coat.marks([c * k, t * long, s * k]), LIMP)
     }
   }
-  into.net(first, sides, steps)
+  into.net(first, sides, along.length - 1)
 }
 
 /** A ball that is an eye: its wrap says where on it one is, seen from before: right, up and out, -1 to 1. */

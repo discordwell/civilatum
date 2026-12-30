@@ -1,4 +1,4 @@
-import { add, mul, Sink, stamp, turned } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, mul, Sink, smooth, stamp, turned, unit } from '../../deadwatch/ending/mesh'
 import { lastSaid, say } from '../ride/moments'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
@@ -414,6 +414,13 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
     // Round his middle, not round his feet.
     const y = c(base.y)
     f = { o: add(add(at, [0, 1, 0], l.tall * 0.5), y, -l.tall * 0.5), x: c(base.x), y, z: c(base.z) }
+  }
+  // How he came down is still in him for a moment: he rolls up out of that and does not jump out of it.
+  const rolls = me.does === 'sits' ? 1 - smooth(t / 0.26) : 0
+  if (rolls) {
+    const q = toFrame(me.q, at), was = (v: V3): V3 => add(add(mul(q.x, v[0]), q.y, v[1]), q.z, v[2]), y = unit(add(mul(f.y, 1 - rolls), was(base.y), rolls + 1e-3)), ahead = add(mul(f.x, 1 - rolls), was(base.x), rolls)
+    const x = unit(add(ahead, y, -dot(ahead, y))), z = cross(x, y)
+    f = { o: add(add(at, [0, 1, 0], l.tall * 0.5 * rolls), y, -l.tall * 0.5 * rolls), x, y, z }
   }
   const asleep = me.does === 'waits' || me.does === 'there' ? sleeps(s, near) : 0
   const pose: LiftPose = {

@@ -64,7 +64,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
       { at: h(1.43, -0.22, 0.33), r: [0.11, 0.15, 0.1], turn: [-0.4], cut: true, soft: 0.05 }, { at: h(1.43, -0.22, -0.33), r: [0.11, 0.15, 0.1], turn: [0.4], cut: true, soft: 0.05 },
     ],
   },
-  { stuff: 'dark', paint: 'dark', bone: 'head', pair: true, near: 1, cell: 0.4, lumps: [{ at: h(1.36, -0.22, 0.325), r: [0.05, 0.13, 0.085], turn: [-0.4] }] },
+  { stuff: 'dark', paint: 'dark', bone: 'head', pair: true, bead: { at: h(1.385, -0.215, 0.33), r: [0.082, 0.125, 0.035], out: [1, 0.1, 0.42] } },
   { stuff: 'wire', paint: 'brass', bone: 'head', line: { path: (t) => { const a = t * Math.PI * 2; return h(1.43 + 0.05 * Math.cos(a), -0.58 + 0.185 * Math.cos(a), 0.185 * Math.sin(a)) }, r: 0.04, steps: 30, closed: true, sides: 9 } },
   // Beads, with a rim of felt over each that makes him look as if he had heard it before.
   { stuff: 'eye', paint: 'hide', bone: 'head', pair: true, bead: { at: h(0.62, 0.17, 0.5), r: [0.235, 0.265, 0.235], out: [Math.cos(0.55), 0.04, Math.sin(0.55)] } },
@@ -85,7 +85,7 @@ const skins: readonly Skin<Bone, Paint>[] = [
     return { stuff: 'yarn', paint: 'wool', bone: 'earL', near: 1, line: { path: (t) => put(1 + 0.16 * Math.sin(t * Math.PI), a + (b - a) * t, -0.13 + 0.27 * t), r: 0.03, steps: 7 } }
   }),
   ...leg('fore'), ...leg('hind'),
-  { stuff: 'plush', paint: 'hide', bone: 'tail1', limb: { bones: ['tail1', 'tail2', 'tail3'], long: TAIL, r: (t) => 0.1 - 0.02 * t } },
+  { stuff: 'plush', paint: 'hide', bone: 'tail1', seam: (p) => p[1] - 0.17, limb: { bones: ['tail1', 'tail2', 'tail3'], long: TAIL, r: (t) => 0.1 - 0.02 * t } },
   { stuff: 'yarn', paint: 'dark', bone: 'tuft', table: 'tuft', soft: 0.05, gauge: 0.07, lumps: [{ at: [0, 0.12, 0], r: [0.16, 0.28, 0.16] }, { at: [0.03, 0.36, 0.02], r: [0.09, 0.2, 0.09] }] },
 ]
 const rests: Record<Bone, V3> = {
@@ -100,12 +100,17 @@ export const OX = figure({
 
 // ---- what he wears and chews
 
+const PETAL: readonly (readonly [number, number])[] = [[0, -0.17], [0.045, -0.1], [0.082, 0.02], [0.078, 0.11], [0.045, 0.165], [0, 0.15], [-0.045, 0.165], [-0.078, 0.11], [-0.082, 0.02], [-0.045, -0.1]]
 const DAISY = figure({
   id: 'daisy', cell: 0.06, reach: 1.3, bones: { stem: none }, paints: { petal: 0xfff6e2, eye: 0xffbd17, green: 0x2f9a5b },
   skins: [
     { stuff: 'felt', paint: 'green', bone: 'stem', line: { path: (t) => [t * 0.94, 0.05 * Math.sin(t * 3), 0], r: 0.036, steps: 8 } },
     { stuff: 'felt', paint: 'green', bone: 'stem', near: 1, cell: 0.7, lumps: [{ at: [0.42, 0.1, 0.06], r: [0.17, 0.03, 0.07], turn: [0.3, 0, 0.6] }] },
-    { stuff: 'felt', paint: 'petal', bone: 'stem', soft: 0.004, cell: 0.55, lumps: Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2 + 0.05 * Math.sin(i * 9); return { at: [0.95 + 0.02 * Math.cos(i * 3), 0.215 * Math.sin(a), 0.215 * Math.cos(a)] as const, r: [0.034, 0.066, 0.165] as const, turn: [0, a, 0] as const } }) },
+    // Each petal is cut out by itself, and none lies quite like the next.
+    ...Array.from({ length: 9 }, (_, i): Skin<'stem', 'petal'> => {
+      const a = (i / 9) * Math.PI * 2 + 0.06 * Math.sin(i * 9), way: V3 = [0.1 * Math.sin(i * 5), Math.sin(a), Math.cos(a)]
+      return { stuff: 'felt', paint: 'petal', bone: 'stem', sheet: { at: [0.95 + 0.014 * (i % 2), 0.235 * way[1], 0.235 * way[2]], out: [1, -0.12 * way[1], -0.12 * way[2]], up: way, outline: PETAL, thick: 0.035, bulge: 0.02 } }
+    }),
     { stuff: 'yarn', paint: 'eye', bone: 'stem', cell: 0.7, gauge: 0.03, wound: true, up: [1, 0, 0], lumps: [{ at: [0.985, 0, 0], r: [0.05, 0.105, 0.105] }] },
   ],
 })

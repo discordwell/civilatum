@@ -26,9 +26,10 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 
 - `lumps`: eggs (`at`, `r`, `turn`), sausages (`to`, `thin`), boxes (`box`: how round its corners are). Each melts into those before it by `soft` metres; `cut: true` takes it away. A lump on another `bone` bends the skin between the two, as a neck does. `rough` adds dents and folds.
 - `limb`: an arm or a leg as soft as a stocking, through three bones: `bow(from, elbow, to)` gives their frames, `elbowOf` an elbow. Give those three bones and the hand `[0, 0, 0]` as their joint.
-- `line`: wire, thread, a brim, along any path. `lathe`: buttons, discs, bells. `bead`: a ball that is an eye.
+- `line`: wire, thread, a brim, along any path. `lathe`: buttons, discs, bells. `bead`: a ball that is an eye, a nostril, a bubble.
+- `sheet`: cut out by an `outline`, `thick`, with a `bulge`: a lens, a petal, a strip of cloth. Its edge is clean in the coarsest net too. **Whatever is thin is a `sheet` or a `line`, never a lump.** Its second colour is another sheet, for it has corners only at its rim.
 - `pair: true` makes it once more on the other side, for bones whose names end in L instead of R (`armR2`, `armL2`).
-- `cell` below 1 for what is thin or has a sharp edge (a visor, a petal): a lump thinner than two cells falls to pieces. Cover a cut edge with a `line`. `near: 1` is left out from afar, `near: 2` in all but the finest net. `aside: true` for what is not always there, `table: 'hand'` for whatever is made at the origin beside the body: else they lie in each other's shade.
+- `cell` below 1 for a lump with a sharp edge (a visor): one thinner than two cells falls to pieces. Cover a cut edge with a `line`. `near: 1` is left out from afar, `near: 2` in all but the finest net. `aside: true` for what is not always there, `table: 'hand'` for whatever is made at the origin beside the body: else they lie in each other's shade.
 
 ## Stuffs (`draw/toys.ts`): one program for all of them
 
@@ -40,7 +41,7 @@ else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant 
 | `yarn` | thread as a `line`; in lumps it is hair combed along `up`, or `wound` a ball of wool | |
 | `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
 | `wire` | metal | |
-| `eye`, `dark` | a `bead` with lids of its paint; a hole | |
+| `eye`, `dark`, `soap` | a `bead` with lids of its paint; a hole; a bubble | |
 
 `seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.

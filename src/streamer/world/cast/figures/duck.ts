@@ -20,9 +20,10 @@ export const DUCK = figure({
       lumps: [
         { at: [-0.1, 0.49, 0], r: [0.93, 0.5, 0.7] },
         { at: [0.32, 0.56, 0], r: [0.56, 0.5, 0.6] },
-        // Its tail stands up, and comes to a point.
-        { at: [-0.8, 0.72, 0], r: [0.42, 0.2, 0.37], turn: [0, 0, -0.62], soft: 0.3 },
-        { at: [-0.98, 0.87, 0], to: [-1.19, 1.05, 0], r: 0.15, thin: 0.075, soft: 0.2 },
+        // Its tail stands up.
+        { at: [-0.8, 0.72, 0], r: [0.42, 0.19, 0.4], turn: [0, 0, -0.62], soft: 0.3 },
+        // Three broad feathers, the middle one the longest.
+        ...[-1, 0, 1].map((k) => ({ at: [-0.92, 0.84, 0.18 * k] as const, to: [-1.15 + 0.07 * k * k, 1.04 - 0.05 * k * k, 0.23 * k] as const, r: 0.16, thin: 0.115, soft: 0.13 })),
         { at: [0.24, 0.8, 0], to: [0.29, 1, 0], r: 0.44, soft: 0.2 },
         { at: [X, Y, 0], r: [0.665, 0.655, 0.65], bone: 'head', soft: 0.09 },
         { at: [X + 0.27, Y - 0.12, 0.3], r: 0.31, bone: 'head', soft: 0.3 },
@@ -39,7 +40,7 @@ export const DUCK = figure({
         { at: [X + 0.56, Y + 0.02, 0], to: [X + 0.86, Y - 0.03, 0], r: 0.13, thin: 0.06 },
       ],
     },
-    { stuff: 'dark', paint: 'jaw', bone: 'head', pair: true, near: 1, cell: 0.4, lumps: [{ at: [X + 0.76, Y + 0.062, 0.1], r: [0.042, 0.022, 0.022], turn: [0.5, 0, -0.2] }] },
+    { stuff: 'dark', paint: 'jaw', bone: 'head', pair: true, near: 1, bead: { at: [X + 0.72, Y + 0.052, 0.115], r: [0.024, 0.016, 0.046], out: [0.25, 1, 0.45] } },
     {
       stuff: 'hard', paint: 'jaw', bone: 'jaw', soft: 0.1, cell: 0.55, worn: (p) => clamp((p[0] - X - 0.8) / 0.3) * 0.7,
       lumps: [{ at: [X + 0.64, Y - 0.2, 0], r: [0.38, 0.082, 0.35] }, { at: [X + 0.82, Y - 0.19, 0], r: [0.2, 0.06, 0.3] }],

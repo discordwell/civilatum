@@ -1,9 +1,8 @@
-import { STUFF } from '../types'
-import { at, hex, puff, sides, white, type Frame, type Sink } from './paint'
+import { bubble } from './figures/seaside'
+import { at, puff, sized, sides, white, type Frame, type Sink } from './paint'
 import { bath as fill, tub } from './figures/rides'
 import { race, type RacePose } from './race'
 
-const soap = hex(0xd9f3ff)
 export function bathDuck(s: Sink, f: Frame, p: RacePose = {}) {
   const waterline = p.sea ? at(f, [0, -0.639, 0], 0, 0, 0.135) : f
   return race(s, waterline, p, 1, [1.06, 0.69, 0.336, 1.016], (s, g, { drive = 0, air = 0 }) => {
@@ -19,7 +18,7 @@ export function bathDuck(s: Sink, f: Frame, p: RacePose = {}) {
     for (let i = 0; i < 3; i++) {
       const u = (drive + i / 3) % 1
       const r = 0.061 + 0.115 * Math.sin(Math.PI * u)
-      puff(s, at(bath, [-1.15 - u * 0.88, 1.53 + u * 1.73, 0.22 * Math.sin(10 * u)]), [r, r, r], soap, 14, STUFF.glass)
+      bubble(s, sized(at(bath, [-1.15 - u * 0.88, 1.53 + u * 1.73, 0.22 * Math.sin(10 * u)]), r * 1.25))
     }
   })
 }

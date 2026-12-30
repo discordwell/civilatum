@@ -299,9 +299,12 @@ void main(){
       c*=1.-.5*exp(-sq(seam/(w*.5)))*(1.-.5*smoothstep(.006,.03,px));
       vec3 run=dFdy(Q)*sx-dFdx(Q)*sy, ax=abs(run);
       float l=(ax.x>ax.y&&ax.x>ax.z?Q.x:ax.y>ax.z?Q.y:Q.z)/(w*2.9), u=fract(l)-.5, o=sq(u/.27)+sq((seam+.012*sin(floor(l)*7.))/(w*1.25));
-      float on=(1.-smoothstep(.75,1.05,o))*clear_*(K==Plush?1.:.7);
-      c=mix(c,mix(c*1.9+.05,vec3(.75,.55,.33),.35)*(.75+.35*(1.-o)),on);
-      n=normalize(n+across_*seam/w*.5*on);
+      float on=(1.-smoothstep(.8,1.05,o))*clear_*(K==Plush?1.:.7);
+      // Thread as thick as string: it lies on the cloth, throws a small shade and is twisted.
+      c*=1.-.45*(1.-smoothstep(1.,1.7,o))*clear_;
+      vec3 thread_=mix(vec3(.86,.68,.42),c*2.2+.04,.22)*(.62+.5*sqrt(max(1.-o,0.)))*(1.+.13*sin((u*5.+seam/w*1.6)*6.2831853));
+      c=mix(c,thread_,on*.94);
+      n=normalize(n+across_*seam/w*.8*on);
     }
   }else if(K==Wire){
     soft=0.; shine=1.3; tight=40.; mirror_=1.;
@@ -312,8 +315,11 @@ void main(){
     c=W.z<.05?lin(paint):lin(p.a>0.?p.rgb:paint);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-  }else{ c=vec3(.012,.008,.012); }
+  }else if(K==Soap){ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+  else{ c=vec3(.012,.008,.012); }
   c=mix(c,vec3(bright(c)),.04)+.004;
+  // Velvet is dark where one looks straight into it and light where one looks along it: so one knows it from afar.
+  if(K==Plush) c*=mix(.8,1.22,smoothstep(.2,.85,1.-sat(dot(n,-way))))*(1.+.22*(fleece(W*.13+f1.w*.07,M).b-.5));
   // Where nobody has finished the place yet he is a plan as well; and what the storm has eaten is grey, and then nothing.
   float ahead=his>.5||kept_||cut_?99.:finished(P,D), left=before(P);
 #if AS_GREY
@@ -364,10 +370,19 @@ void main(){
     lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),smoothstep(0.,.05,under)*.62);
     lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   }else lit=hazy(lit,far,way,P.y);
+  float cover=1.;
+  if(K==Soap&&his<.5){
+    // One looks through a bubble: only its rim and what is mirrored in it are there, in all colours.
+    float rim_=pow(1.-e,2.4);
+    lit=mix(lit,(glow*.5+shade)*(.75+.35*cos(vec3(0.,2.1,4.2)+e*9.+W.y*4.)),.55*rim_+.2);
+    cover=sat(.06+.95*rim_+.9*pow(max(dot(n,normalize(key+toEye+vec3(0.,1e-4,0.))),0.),90.));
+    if(film.y<.5){ if(cover<grainy()) discard; cover=1.; }
+    else { cover=floor(cover*4.+grainy())*.25; if(cover<=0.) discard; }
+  }
   // The picture knows by its fourth number where he is, and whoever belongs to him (surface.ts).
 #if AS_OLD
   color=vec4(packed(lit),his>.5?1.:0.);
 #else
-  color=his<.5?vec4(packed(lit),1.):ghost>0.?vec4(packed(lit*1.1+glow*.12*pow(1.-e,2.)),ghost):vec4(packed(lit),0.);
+  color=his<.5?vec4(packed(lit),cover):ghost>0.?vec4(packed(lit*1.1+glow*.12*pow(1.-e,2.)),ghost):vec4(packed(lit),0.);
 #endif
 }`

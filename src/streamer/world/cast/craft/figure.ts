@@ -6,17 +6,17 @@
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { bead, fold, Heap, limb, melt, Shape, sweep, turn, type Coat, type Lump, type Mesh } from './clay'
+import { bead, fold, Heap, limb, melt, Shape, slab, sweep, turn, type Coat, type Lump, type Mesh, type Sheet } from './clay'
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
- * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole.
+ * without a thread to be seen; `yarn` a thread; `wire` metal; `eye` is drawn on a ball (`bead`); `dark` a hole; `soap` a bubble.
  */
-export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark'] as const
+export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap'] as const
 export type Stuff = typeof STUFFS[number]
 
 type Of<T> = T | ((p: V3) => number)
-/** One skin. One of `lumps`, `limb`, `line`, `lathe` and `bead` says what shape it has. */
+/** One skin. One of `lumps`, `limb`, `line`, `lathe`, `sheet` and `bead` says what shape it has. */
 export interface Skin<B extends string = string, P extends string = string> {
   stuff: Stuff
   /** Its colour; where `patch` is less than nothing the second one, and where `band` is the third. */
@@ -34,6 +34,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   limb?: { bones: readonly [B, B, B]; long: number; r: (t: number) => number }
   line?: { path: (t: number) => V3; r: number | ((t: number) => number); steps: number; closed?: boolean; sides?: number }
   lathe?: { at: V3; axis: V3; rows: readonly (readonly [high: number, r: number])[]; sides?: number }
+  /** Cut out, with clean edges however coarse the net is: whatever is thin. */
+  sheet?: Sheet
   bead?: { at: V3; r: V3 | number; out: V3 }
   /** Metres to a line on it: a seam, the ridge of a mould, a groove. On one side of it more than nothing, on the other less. */
   seam?: (p: V3) => number
@@ -112,6 +114,7 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
     limb: s.limb && { ...s.limb, bones: s.limb.bones.map(bone) as unknown as readonly [B, B, B] },
     line: s.line && { ...s.line, path: (t) => flip(s.line!.path(t)) },
     lathe: s.lathe && { ...s.lathe, at: flip(s.lathe.at), axis: flip(s.lathe.axis) },
+    sheet: s.sheet && { ...s.sheet, at: flip(s.sheet.at), out: flip(s.sheet.out), up: s.sheet.up && flip(s.sheet.up), outline: s.sheet.outline.map(([x, y]) => [-x, y] as const).reverse() },
     bead: s.bead && { ...s.bead, at: flip(s.bead.at), out: flip(s.bead.out) },
   }
 }
@@ -156,6 +159,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
       sweep(heap, path, typeof r === 'number' ? () => r : r, Math.max(2, Math.round(steps * [0.4, 0.7, 1][level]!)), sides(one.line.sides ?? 7), boneOf(own), coat, closed)
     }
     if (one.lathe) turn(heap, one.lathe.at, one.lathe.axis, one.lathe.rows, sides(one.lathe.sides ?? 20), boneOf(own), coat)
+    if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
     made.push({ table, from, to: heap.n })
     yield

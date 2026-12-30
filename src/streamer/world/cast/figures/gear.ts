@@ -10,7 +10,7 @@ const panels = (n: number, [x, , z]: V3): number => {
 
 /** The skater's cap, the wrong way round. */
 const CAP = figure({
-  id: 'cap', cell: 0.066, reach: 1.3, bones: { head: [0, 0, 0] }, paints: { red: 0xe0301f, white: 0xfff3dc, strap: 0x8e1a1c },
+  id: 'cap', cell: 0.06, reach: 1.3, bones: { head: [0, 0, 0] }, paints: { red: 0xe0301f, white: 0xfff3dc, strap: 0x8e1a1c },
   skins: [
     {
       stuff: 'felt', paint: ['red', 'white'], bone: 'head', soft: 0.06, seam: (p) => panels(6, p), worn: (p) => 0.55 * Math.max(0, 1 - Math.abs(p[1] - 0.27) / 0.09),
@@ -22,10 +22,10 @@ const CAP = figure({
       ],
     },
     { stuff: 'felt', paint: 'red', bone: 'head', cell: 0.62, seam: (p) => Math.hypot((p[0] + 0.62) / 1.05, p[2]) - 0.4, worn: (p) => 0.7 * Math.max(0, (-0.98 - p[0]) / 0.12), lumps: [{ at: [-0.7, 0.25, 0], r: [0.46, 0.066, 0.5], turn: [0, 0, 0.16] }] },
-    { stuff: 'felt', paint: 'strap', bone: 'head', line: { path: (t) => [0.7 * Math.cos((t - 0.5) * 1.1), 0.27, 0.7 * Math.sin((t - 0.5) * 1.1)], r: 0.036, steps: 12 } },
+    { stuff: 'felt', paint: 'strap', bone: 'head', line: { path: (t) => [0.705 * Math.cos((t - 0.5) * 0.7), 0.275, 0.705 * Math.sin((t - 0.5) * 0.7)], r: 0.034, steps: 12 } },
     // Its rim is hemmed, and so is the hole.
-    { stuff: 'felt', paint: 'red', bone: 'head', line: { path: (t) => { const a = 0.3 + t * (Math.PI * 2 - 0.6); return [0.718 * Math.cos(a), 0.222, 0.703 * Math.sin(a)] }, r: 0.024, steps: 40 } },
-    { stuff: 'felt', paint: 'red', bone: 'head', line: { path: (t) => { const a = (t - 0.5) * Math.PI, z = 0.225 * Math.sin(a), y = 0.24 + 0.195 * Math.cos(a); return [0.72 * Math.sqrt(Math.max(0, 1 - ((y - 0.235) / 0.63) ** 2 - (z / 0.705) ** 2)), y, z] }, r: 0.022, steps: 18 } },
+    { stuff: 'felt', paint: 'red', bone: 'head', line: { path: (t) => { const a = 0.3 + t * (Math.PI * 2 - 0.6); return [0.718 * Math.cos(a), 0.222, 0.703 * Math.sin(a)] }, r: 0.032, steps: 44 } },
+    { stuff: 'felt', paint: 'red', bone: 'head', line: { path: (t) => { const a = (t - 0.5) * Math.PI, z = 0.235 * Math.sin(a), y = 0.232 + 0.205 * Math.cos(a); return [0.72 * Math.sqrt(Math.max(0, 1 - ((y - 0.235) / 0.63) ** 2 - (z / 0.705) ** 2)), y, z] }, r: 0.045, steps: 22, sides: 9 } },
     { stuff: 'felt', paint: 'white', bone: 'head', cell: 0.7, lumps: [{ at: [0, 0.865, 0], r: [0.085, 0.05, 0.085] }] },
   ],
 })
@@ -66,27 +66,31 @@ const FOAM = figure({
       [-0.1, 0.76, 0.14, 0.13], [0.36, 0.55, -0.12, 0.1], [0.16, 0.55, 0.32, 0.12], [-0.46, 0.36, -0.06, 0.12]] as const).map(([x, y, z, r]) => ({ at: [x, y, z] as const, r })),
   }],
 })
-/** Glasses one does not see his eyes behind. */
+/** A lens that is nearly a box: `n` points round it. */
+const lens = (wide: number, high: number, n = 24, square = 0.5): [number, number][] => Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * Math.PI * 2, p = (v: number) => Math.sign(v) * Math.abs(v) ** square
+  return [wide * p(Math.cos(a)), high * p(Math.sin(a)) * (Math.sin(a) < 0 ? 1.06 - 0.1 * Math.abs(p(Math.cos(a))) : 1)]
+})
+/** Glasses one does not see his eyes behind, and a strap for the bends: one knows him by it from behind. */
 const SHADES = figure({
-  id: 'shades', cell: 0.036, reach: 1.2, bones: { head: [0, 0, 0] }, paints: { black: 0x1d1826 },
+  id: 'shades', cell: 0.036, reach: 1.2, bones: { head: [0, 0, 0] }, paints: { black: 0x1d1826, strap: 0xff3f7d },
   skins: [
-    {
-      stuff: 'hard', paint: 'black', bone: 'head', soft: 0.05,
-      lumps: [
-        ...[1, -1].flatMap((k) => [
-          { at: [0.655, 0.115, 0.355 * k] as const, r: [0.055, 0.21, 0.29] as const, box: 0.055, turn: [-0.6 * k, 0, 0.1] as const },
-          { at: [0.49, 0.24, 0.6 * k] as const, to: [-0.12, 0.2, 0.68 * k] as const, r: 0.05, thin: 0.042 },
-        ]),
-        { at: [0.78, 0.22, -0.13], to: [0.78, 0.22, 0.13], r: 0.052 },
-      ],
-    },
+    { stuff: 'hard', paint: 'black', bone: 'head', pair: true, sheet: { at: [0.69, 0.125, 0.36], out: [Math.cos(0.58), 0.06, Math.sin(0.58)], outline: lens(0.29, 0.205), thick: 0.075, bulge: 0.05 } },
+    { stuff: 'hard', paint: 'black', bone: 'head', line: { path: (t) => [0.79 - 0.05 * Math.abs(t - 0.5) * 2, 0.215 + 0.03 * Math.sin(t * Math.PI), (t - 0.5) * 0.3], r: 0.045, steps: 8 } },
+    { stuff: 'hard', paint: 'black', bone: 'head', pair: true, line: { path: (t) => [0.52 - 0.62 * t, 0.235 - 0.03 * t, 0.575 + 0.13 * Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.5)], r: (t) => 0.05 - 0.012 * t, steps: 10 } },
+    { stuff: 'felt', paint: 'strap', bone: 'head', line: { path: (t) => { const a = Math.PI * (0.53 + 0.94 * t); return [0.695 * Math.cos(a), 0.205 + 0.03 * Math.cos(a * 2), 0.695 * Math.sin(a)] }, r: 0.042, steps: 26, sides: 8 } },
   ],
 })
 const RIM = 0.235
 /** And one through which he reads the rules. */
 const SPECS = figure({
-  id: 'specs', cell: 0.05, reach: 1.2, bones: { head: [0, 0, 0] }, paints: { wire: 0x9a6b2f },
+  id: 'specs', cell: 0.05, reach: 1.2, bones: { head: [0, 0, 0] }, paints: { wire: 0x9a6b2f, cord: 0x2a9d8f, wood: 0xffc53d, lead: 0x2b2438, rubber: 0xff8fa3 },
   skins: [
+    // On a cord, so that he does not lose them; and a pencil behind where his ear would be.
+    { stuff: 'yarn', paint: 'cord', bone: 'head', line: { path: (t) => { const a = Math.PI * (0.56 + 0.88 * t); return [0.7 * Math.cos(a) * (1 + 0.1 * Math.sin(t * Math.PI)), 0.02 - 0.2 * Math.sin(t * Math.PI), 0.7 * Math.sin(a)] }, r: 0.024, steps: 30, sides: 7 } },
+    { stuff: 'hard', paint: 'wood', bone: 'head', line: { path: (t) => [0.32 - 0.98 * t, 0.2 + 0.24 * t, -0.71 - 0.02 * Math.sin(t * 3)], r: 0.05, steps: 3, sides: 6 } },
+    { stuff: 'hard', paint: 'lead', bone: 'head', line: { path: (t) => [0.32 + 0.13 * t, 0.2 - 0.032 * t, -0.71], r: (t) => 0.05 * (1 - t) + 0.004, steps: 3, sides: 8 } },
+    { stuff: 'rubber', paint: 'rubber', bone: 'head', cell: 0.6, lumps: [{ at: [-0.69, 0.447, -0.713], r: 0.056 }] },
     { stuff: 'wire', paint: 'wire', bone: 'head', pair: true, line: { path: (t) => { const a = t * Math.PI * 2, x = Math.cos(a) * RIM; return [0.62 - x * 0.56, 0.11 + Math.sin(a) * RIM, 0.37 + x * 0.82] }, r: 0.024, steps: 36, closed: true } },
     { stuff: 'wire', paint: 'wire', bone: 'head', line: { path: (t) => [0.752, 0.13 + 0.05 * Math.sin(t * Math.PI), (t - 0.5) * 0.36], r: 0.022, steps: 8 } },
     { stuff: 'wire', paint: 'wire', bone: 'head', pair: true, line: { path: (t) => [0.49 - t * 0.68, 0.15 - 0.16 * t * t * t, 0.565 + 0.11 * Math.sin(t * 1.8)], r: 0.02, steps: 10 } },

@@ -1,17 +1,10 @@
-import { at, block, box, gold, hex, line, piece, puff, sides, sized, type Frame, type Sink } from './paint'
-import { chair, hammer, knitting, sign } from './beach'
+import { at, sized, type Frame, type Sink } from './paint'
+import { hammer, knitting, sign } from './beach'
 import type { Live } from './craft/alive'
 import { poseOf, type FamilyPose } from './doll'
 import { knitted } from './figures/granny'
-import { swimRing } from './figures/seaside'
+import { deckChair, handbag as drawBag, swimRing } from './figures/seaside'
 
-const bag = piece((s, f) => {
-  const leather = hex(0xae2052)
-  for (const k of sides) line(s, f, [0, 0, 0], [0.255 * k, -0.39, 0], 0.054, leather)
-  block(s, at(f, [0, -0.649, 0]), [0.489, 0.32, 0.196], leather, 0.166)
-  box(s, at(f, [0, -0.376, 0]), [0.392, 0.056, 0.174], gold)
-  for (const k of sides) puff(s, at(f, [0, -0.479, k * 0.185]), [0.112, 0.091, 0.054], gold)
-})
 export interface GrandmaPose extends FamilyPose {
   swing?: number
   chair?: number
@@ -29,7 +22,7 @@ export function grandma(s: Sink, f: Frame, p: GrandmaPose = {}) {
     pose.sit = 1
   }
   if (p.chair) {
-    chair(s, f)
+    deckChair(s, f)
     base = at(f, [0.14, 0.723, 0])
     pose = { ...pose, sit: 1, sleep: p.sleep ?? 1, recline: 0.588 }
   }
@@ -53,6 +46,6 @@ export function grandma(s: Sink, f: Frame, p: GrandmaPose = {}) {
     hammer(s, at({ ...f, o: right.o }, [0, 0, 0], 0, 0, 0.636 - 1.784 * p.hammer))
   }
   const handbag = at({ ...chest, o: right.o }, [0, 0, 0], -0.688, -0.378, (p.swing ?? 0) * 2.137)
-  if (p.swing != null) bag(s, handbag)
+  if (p.swing != null) drawBag(s, handbag)
   return { ...stands, crown: at(sized(head, 1 / 0.86), [-0.186, 0.953, 0]), handbag }
 }

@@ -63,7 +63,7 @@ export function regard({ now, seed, him, me }: Live, head: Frame, most = 0.9, ne
 }
 
 /** Rubber that has been hit `t` seconds ago: how much shorter it is now, less than nothing: longer. It is in shape again after a second. */
-export const wobble = (t: number, hard = 1): number => (t < 0 || t > 1.2 ? 0 : hard * 0.34 * Math.exp(-t * 4.2) * Math.cos(t * 21))
+export const wobble = (t: number, hard = 1): number => (t < 0 || t > 1.2 ? 0 : hard * 0.46 * Math.exp(-t * 3.6) * Math.cos(t * 19))
 /** Squashed by so much, and as much wider: a frame whose axes are longer and shorter, nothing lost. */
 export function squashed(f: Frame, by: number): Frame {
   const y = 1 - by, w = 1 / Math.sqrt(Math.max(0.2, y)), k = (v: V3, n: number): V3 => [v[0] * n, v[1] * n, v[2] * n]
