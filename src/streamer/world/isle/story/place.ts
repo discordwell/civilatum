@@ -1,7 +1,6 @@
 import { add, clamp, cross, dot, smooth, sub, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { viewOf, type View } from '../../draw/eye'
-import { towerHigh } from '../../ride/hats'
-import { topOf } from '../tower'
+import { crownOf, topOf } from '../tower'
 import { wrap } from '../../ride/tuning'
 import type { Eye, State } from '../../types'
 
@@ -19,8 +18,8 @@ export const ARROW = 0.31
 const BEHIND = 2.8
 /** The mountain's own half width. */
 const FOOT = 88
-/** From his feet to the crown of his helmet, and how far his hats reach to either side. */
-const CROWN = 2.5, BRIM = 1.5
+/** How far his hats reach to either side, and the arms of whoever sits on them. */
+const BRIM = 1.5
 
 /** How far to the left of where the eye looks that is. */
 const leftOf = ({ at, aim }: Eye, yaw: number): number => wrap(yaw - Math.atan2(at[2] - aim[2], aim[0] - at[0]))
@@ -35,16 +34,16 @@ const seen = (v: View, d: V3): [x: number, y: number] => {
   return [dot(d, v.right) / (far * v.wide), dot(d, v.up) / (far * v.high)]
 }
 
-/** The part of the picture in which it may be, and which side of his hats that is: 0 while they do not reach up to it. */
+/** The part of the picture in which it may be, and which side of his hats that is: 0 while they, and whoever sits on them, do not reach up to it. */
 interface Room { left: number; right: number; blocked: number }
 function roomOf(s: State, eye: Eye, v: View, side: 1 | -1): Room {
-  const [x, y, z] = sub(s.fall?.him.at ?? s.ride.at, eye.at), high = (2 * WIDE) / SHAPE
-  const tall = s.fall ? 0 : towerHigh(s), [at] = seen(v, [x, y + CROWN, z]), [, top] = seen(v, [x, y + CROWN + tall, z])
-  const level = Math.hypot(v.ahead[0], v.ahead[2]) || 1, [, low] = seen(v, [v.ahead[0] / level, LOW, v.ahead[2] / level])
-  // Up to the last line that is written in it, and he bobs.
-  const blocked = smooth((top - low - (0.04 * high) / v.high) / ((0.16 * high) / v.high)), brim = BRIM / (Math.max(1, dot([x, y, z], v.ahead)) * v.wide)
+  const crown = crownOf(s), hats = topOf(s), foot = sub(crown.o, eye.at), high = (2 * WIDE) / SHAPE
+  const [at] = seen(v, foot), [over, top] = seen(v, sub(add(hats.o, hats.y, s.fall ? 0 : s.load?.tall ?? 0), eye.at))
+  // Where its lower edge is when it is as large as it likes: over the horizon, or lower where the picture ends too soon for that. The arrow hangs a little lower still.
+  const level = Math.hypot(v.ahead[0], v.ahead[2]) || 1, low = Math.min(seen(v, [v.ahead[0] / level, LOW, v.ahead[2] / level])[1], PAGE.top - (1.08 * high) / v.high)
+  const blocked = smooth((top - low + (0.04 * high) / v.high) / ((0.14 * high) / v.high)), brim = BRIM / (Math.max(1, dot(foot, v.ahead)) * v.wide)
   // A tall tower leans, and the window makes room for that too.
-  const leans = tall > 1 ? clamp(side * (seen(v, sub(topOf(s).o, eye.at))[0] - at), 0, 0.4) : 0
+  const leans = clamp(side * (over - at), 0, 0.4)
   const edge = clamp(at + side * (brim + leans), -0.7, 0.7), mix = (a: number, b: number): number => a + (b - a) * blocked
   return side > 0 ? { left: mix(-PAGE.side, edge), right: PAGE.side, blocked } : { left: -PAGE.side, right: mix(PAGE.side, edge), blocked }
 }
@@ -87,15 +86,23 @@ function frame(yaw: number, mid: number): Frame {
   return { o: [to[0], mid, to[2]], x, y: cross(z, x), z }
 }
 
-/** The side of his hats on which it stands: to their right, but not with the mountain far to the left. */
-export const sideOf = (own: Eye): 1 | -1 => (offOf(own) > 0.3 ? -1 : 1)
+/** The side of his hats on which it stands: to their right, but not with the mountain far to the left. `was`: where it stands already, and it changes only when he has really turned round. */
+export function sideOf(own: Eye, was?: 1 | -1): 1 | -1 {
+  const off = offOf(own)
+  if (was && Math.abs(off) > 2) return was
+  return off > (was === 1 ? 0.75 : was ? -0.1 : 0.3) ? -1 : 1
+}
 
 export interface Stands { f: Frame; wide: number; high: number; /** Metres to it. */ far: number }
-export function standsAt(s: State, eye: Eye, shape: number, side: 1 | -1): Stands {
-  const v = viewOf(eye, shape), at = fits(v, roomOf(s, eye, v, side)), { o, ...axes } = frame(Math.atan2(-v.ahead[2], v.ahead[0]) + clamp(offOf(eye), at.least, at.most), at.mid)
+/** `side`: 1 to the right of his hats, -1 to their left, and on the way from one to the other it passes behind them. */
+export function standsAt(s: State, eye: Eye, shape: number, side: number): Stands {
+  const v = viewOf(eye, shape), off = offOf(eye)
+  const there = (to: 1 | -1): readonly [off: number, mid: number, high: number] => { const f = fits(v, roomOf(s, eye, v, to)); return [clamp(off, f.least, f.most), f.mid, f.high] }
+  const [a, b] = [side > -1 ? there(1) : there(-1), side < 1 ? there(-1) : there(1)], mix = (i: 0 | 1 | 2): number => b[i] + ((a[i] - b[i]) * (side + 1)) / 2
+  const high = mix(2), { o, ...axes } = frame(Math.atan2(-v.ahead[2], v.ahead[0]) + mix(0), mix(1))
   const him = [s.ride.at, ...(s.fall ? [s.fall.him.at] : [])].map((p) => Math.hypot(p[0] - eye.at[0], p[2] - eye.at[2]))
   const far = Math.max(...him) + BEHIND
-  return { f: { ...axes, o: add(eye.at, o, far) }, wide: SHAPE * at.high * far, high: at.high * far, far }
+  return { f: { ...axes, o: add(eye.at, o, far) }, wide: SHAPE * high * far, high: high * far, far }
 }
 
 /** How far round him the eye has to go for it, to his right, how far up it has to look, and how far to the left past him: so that he makes room for it, where it stands to the left of his hats. */

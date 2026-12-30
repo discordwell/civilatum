@@ -1,4 +1,4 @@
-import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, stamp, sub, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, smooth, stamp, sub, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { fill, inset, type P2 } from '../../places/plate/shape'
 import { pointer } from '../../places/plate/pointer'
 import { wrap } from '../../ride/tuning'
@@ -147,21 +147,22 @@ export function hungOf(s: State, eye: Eye, shape: number): Hung | null {
 
 /** It turns its head so that he and the window are both in the picture: round him, so that he stays where he is in it. It lives beside the state, as his own eye does. `side`: on
  * which side of his hats the window stands, as long as it is there. */
-interface Glance extends Turn { tick: number; side: 1 | -1; since: number; /** How much of the way round nothing is in. */ free: number }
-/** Seconds it looks ahead. */
-const SOON = 0.6
+interface Glance extends Turn { tick: number; side: 1 | -1; /** The same, on its way from one to the other. */ goes: number; since: number; /** How much of the way round nothing is in. */ free: number }
+/** Seconds it looks ahead; and how fast the window goes from one side of him to the other. */
+const SOON = 0.6, CROSS = 3.4
 const glances = new WeakMap<State, Glance>()
-export const sideNow = (s: State): 1 | -1 => glances.get(s)?.side ?? 1
+export const sideNow = (s: State): number => { const g = glances.get(s); return g ? smooth((g.goes + 1) / 2) * 2 - 1 : 1 }
 export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | null {
   const show = storyOf(s)?.show ?? null
   let g = glances.get(s)
-  if (!g || s.tick < g.tick || s.tick - g.tick > 90) glances.set(s, (g = { tick: s.tick, round: 0, up: 0, past: 0, side: 1, since: -1, free: 1 }))
+  if (!g || s.tick < g.tick || s.tick - g.tick > 90) glances.set(s, (g = { tick: s.tick, round: 0, up: 0, past: 0, side: 1, goes: 1, since: -1, free: 1 }))
   const dt = (s.tick - g.tick) / 60
   g.tick = s.tick
   if (show && g.since !== show.since) {
     g.since = show.since
-    g.side = sideOf(own)
-  }
+    g.goes = g.side = sideOf(own)
+  } else if (show) g.side = sideOf(own, g.side)
+  g.goes += clamp(g.side - g.goes, -dt * CROSS, dt * CROSS)
   const t = show ? (s.tick - show.since) / 60 : 99
   const wants = show && !s.fall && !s.held && !s.rail && t < SCRIPTS[show.how].long - 0.9 ? turned(s, own, shape, g.side) : { round: 0, up: 0, past: 0 }
   // In a second it is there; and somebody who is about to go over has his own eye.
