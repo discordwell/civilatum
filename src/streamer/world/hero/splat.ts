@@ -64,7 +64,7 @@ export function lies(p: Pose, s: State, f: Fall): Lies | null {
   }
   // Gone. Then two ears, and two eyes that look whether anybody has seen it; and out he hops.
   const peeks = ease((PEELS.hole - left) / 6), out = clamp((9 - left) / 9)
-  Object.assign(p, { ...standing(), yaw: 0, hips: 0, turn: 0.45 * Math.sin(ease((PEELS.hole - 6 - left) / 7) * Math.PI), nod: 0.14, up: 0.6, wide: 1, mouth: 0, ears: 0.6, slip: 0.3, hands: pair(0.5, 0.42, 0.7) })
+  Object.assign(p, { ...standing(), yaw: 0, hips: 0, turn: 0.45 * Math.sin(ease((PEELS.hole - 6 - left) / 7) * Math.PI), nod: 0.82, up: 0.6, wide: 1, mouth: 0, ears: 0.6, slip: 0.42, hands: pair(0.5, 0.42, 0.7) })
   toward(p, Math.sin(Math.PI * out), { hands: pair(0.2, 1.1, 0.9), feet: pair(-0.3, 0.3, 0.34), mouth: 0.4 })
   // What is under the roof is not to be seen: out of the hole he grows, head first.
   const high = mix(0.5, 1, ease(out)) * ease(peeks * 1.4)

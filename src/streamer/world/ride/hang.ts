@@ -154,7 +154,7 @@ export const holdsOn = (w: World, s: State): boolean => s.ride.kind === 'wheel' 
 function inside(w: World, near: readonly Near[], { edge, out }: Ledge, radius: number): number | null {
   for (const d of [1.15, 0.85, 0.6, 0.45]) {
     const [x, z] = [edge[0] - out[0] * d, edge[2] - out[1] * d], g = groundAt(w, near, x, edge[1] + 0.5, z)
-    if (g && (g.n[0] * out[0] + g.n[2] * out[1]) / Math.max(0.3, g.n[1]) < T.level && g.n[1] > 0.93 && roomy(w, near, x, edge[1], z, radius)) return d
+    if (g && (g.n[0] * out[0] + g.n[2] * out[1]) / Math.max(0.3, g.n[1]) < T.level && g.n[1] > 0.9 && roomy(w, near, x, edge[1], z, radius)) return d
   }
   return null
 }
