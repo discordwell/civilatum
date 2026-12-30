@@ -1,6 +1,7 @@
 import { add, clamp, mix3 } from '../../../deadwatch/ending/mesh'
 import { wrap } from '../../ride/tuning'
 import type { Eye, State, V3 } from '../../types'
+import { topOf } from '../tower'
 import { aloft } from './aloft'
 import { ease } from './arrow'
 import { actOf, FOLDS } from './chase'
@@ -41,7 +42,9 @@ function round(s: State, own: Eye, to: Eye, part: number): Eye {
 function before(s: State, own: Eye): Eye {
   const { at, yaw, v } = s.ride, [c, n] = [Math.cos(yaw), Math.sin(yaw)]
   const to = (ahead: number, right: number, up: number): V3 => [at[0] + c * ahead + n * right, at[1] + up, at[2] - n * ahead + c * right]
-  return { ...own, at: to(7.4 + v * 0.16, -2.7, 5.4), aim: to(-6.5, 1.7, 0.9), up: [0, 1, 0], wide: 0.96, on: to(0, 0, 2.3) }
+  // With a tower on his head it goes back, until the top of that is in the picture.
+  const k = clamp((topOf(s).o[1] + (s.load?.tall ?? 0) - at[1] - 6.5) / 5)
+  return { ...own, at: to(7.4 + v * 0.16 + 3 * k, -2.7 - 0.7 * k, 5.4 + 0.7 * k), aim: to(-6.5, 1.7, 0.9 + 1.3 * k), up: [0, 1, 0], wide: 0.96, on: to(0, 0, 2.3) }
 }
 /** He is through; one looks back past him at what comes. */
 function through(s: State, own: Eye, c: Chase): Eye {
