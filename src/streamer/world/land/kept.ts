@@ -5,8 +5,9 @@ import type { Actor, Shot, State } from '../types'
 
 /** Pixels of a picture 1080 high that somebody may be behind, and the most ticks he keeps a drawing. */
 const BEHIND = 0.8, LONGEST = 12
-/** So close things happen that nobody can foresee from how he moved: a note jumps out of the road, a lid opens. Metres, and the most ticks there. */
-const CLOSE = [[26, 2], [60, 5]] as const
+/** So close one sees a lid open or a head turn that nobody can foresee from how he moved: metres, and the most ticks there. Whoever is `sudden` (a note jumps out of the
+ * road, just as it sounds) never waits longer than two. */
+const CLOSE = [[26, 4], [60, 7]] as const, SUDDEN = 2
 /** Milliseconds in one picture after which whoever can wait waits for the next, and how many times as long as he should. */
 const ENOUGH = 1.2, PATIENT = 2.5
 /** Metres behind the eye where nobody sees how he moves: only his shadow might reach into the picture. */
@@ -24,7 +25,7 @@ let spent = 0
 export function begins(): void { spent = 0 }
 
 /** For how many ticks what stands in the sink from `from` on may stay as it is, by how it differs from what was drawn before. */
-function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, aim }: Shot): number {
+function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, aim }: Shot, sudden = false): number {
   const n = sink.n - from, d = sink.data, o = was.data
   // Something came or went.
   if (n !== was.n) return 1
@@ -39,7 +40,7 @@ function rests(sink: Sink, from: number, was: Drawn, ticks: number, { at: eye, a
     before = Math.max(before, ((x - eye[0]) * ax + (y - eye[1]) * ay + (z - eye[2]) * az) / long)
   }
   if (before < -BACK) return LONGEST
-  const longest = CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST
+  const longest = sudden && near < CLOSE[1][0] ? SUDDEN : CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST
   return Math.min(longest, Math.max(1, Math.floor(BEHIND / ((most / Math.max(near, 1) / ticks) * SHARP))))
 }
 
@@ -59,7 +60,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot): v
   a.draw(me, sink, s, shot)
   const n = sink.n - from
   const now = was ?? { data: new Float32Array(n), n: -1, tick: 0, every: 1 }
-  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(sink, from, was, age, shot) : 1
+  now.every = was && age > 0 && age <= LONGEST * PATIENT ? rests(sink, from, was, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(sink.data.subarray(from, sink.n))
   now.n = n
