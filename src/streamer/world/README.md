@@ -84,13 +84,15 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 ## How it feels (`ride/`, `fx/`)
 
 - **What his body does** is in the ride, for whoever draws him: `Wheel.body` (`over` to the side a key throws him, `fore`, `squash`, `dent` of the cheese, `glee`, and `look`: how much he looks at you), springs that answer in the very next tick (`ride/body.ts`). Nothing in the rules reads them. Something of yours goes wonderfully well for him: `delight(r, 1)`, and he is glad and looks at you.
+  Turned round he looks into the eye however he lies, with no paw and no tail before his face (`hero/wheel.ts` `meets`, `Pose.aside`): a pose of yours need not see to that.
 - **Slow time:** `blink(r, ticks, rate)`. Only he and his cheese are slower, by `dtOf(r)`: whatever you add to the wheel's own movement takes that and not `DT`; what carries him along takes `DT`.
-- **His own jump** (`Wheel.leapt`) is quicker down than up. Whatever else throws him flies by `G` alone, as an arc you have worked out does.
+- **His own jump** (`Wheel.leapt`) is quicker down than up (`jumpWeighs`). Whatever else throws him flies by `G` alone, as an arc you have worked out does.
 - **One good move after another** (`flow(s, r)` in `ride/flow.ts`, `flowing(r)` 0 to 1): a bend stood up out of, a late save, a thunk jump, a slope landed on, a twirl. A place that has a move of its own that is worth it calls it too. Moment: `flow`, its power how many.
-- **Space in the air** kicks the cheese round (`Wheel.twirl`, 0 to 1; `ride/twirl.ts`), if there is time for it. Moments: `twirl`, `twirled`, `across`.
+- **Space in the air** kicks the cheese round (`Wheel.twirl`, 0 to 1; `ride/twirl.ts`), if there is time for it. Moments: `twirl`, `twirled`, `across`. In Big Cheese his cheese itches in his first big jumps until he has found it (`games/bigCheese/whirl.ts`).
 - **Somebody new** (`State.saves` under five, `gentle(s)`) is helped where he does not notice. What you measure with scripted hands begins like that: `s.saves = 99` for somebody who is not.
 - **`skid`, `danger`, `brink`, `deep`** say how hard he slips, how near he is to going over, how near he was, how deep he lay in the bend. Moments: `brink`, `carve`, `swoop`, `now`.
-- **What answers him** comes by itself, by the floor (`fx/floors.ts`) and by the moments the ride says (`fx/gives.ts`); solid bits go through the sink, soft ones through `draw/puffs.ts`. It lives beside the state like the eye and starts anew with a new run.
+- **What answers him** comes by itself, by the floor (`fx/floors.ts`) and by the moments the ride says (`fx/gives.ts`); solid bits go through the sink, soft ones through `draw/puffs.ts`. It lives beside the state like the eye and starts anew with a new run. It moves on only when a picture is drawn: after `world.run(60)` in one go there is no dust and no smear yet.
+- **The ground rushes by** (`draw/rush.ts`): what stands still near the eye leaves a streak as long as the eye goes, what `hero` draws does not. An eye that flies fast on its own does it too; one that cuts does not.
 - **An eye made out of `own`** starts eight metres behind him and four up, with his foot at 0.82 of the picture: raise its `aim` by a metre and you cut off his cheese.
 - **After you change a number:** `ride/feel.check.ts` says what the hand and the eye get of it, `feel.check.ts hands 24` what three people make of it.
 - **"mouse" is still in use** (`isle/story/`): when the window comes `story.ts`, what the arrow does then `script.ts`, the words `words.ts`: a new passenger needs his name there. Only one arrow is about at a time: while `storyOf(s)?.show` it is

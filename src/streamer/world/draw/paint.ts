@@ -11,6 +11,7 @@ import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
 import { ROWS } from './old'
 import { easing } from './pace'
+import { rushing, type Rush } from './rush'
 import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
 import { grows, middle } from './tufts'
@@ -62,7 +63,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, cost }
   const gl: GL = maybe
-  const pace = easing()
+  const pace = easing(), rush = rushing()
   let all: Kit | null = null
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
@@ -249,7 +250,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** Makes a picture of the light, wherever is being drawn to: its lower left corner lies at (x, y). */
-  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], { at, has }: Lens, him: readonly [number, number, number], width: number, height: number, x = 0, y = 0) {
+  function finish(k: Kit, set: Programs, view: View, screen: Kit['screen'], { at, has }: Lens, him: readonly [number, number, number], rush: Rush, width: number, height: number, x = 0, y = 0) {
     const { film } = set
     gl.viewport(x, y, width, height)
     gl.disable(gl.DEPTH_TEST)
@@ -265,6 +266,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform3f(film.at('lens'), ...at)
     gl.uniform4f(film.at('has'), ...has, EDGE)
     gl.uniform3f(film.at('him'), ...him)
+    gl.uniform3f(film.at('rush'), ...rush)
     gl.uniformMatrix3fv(film.at('rays'), false, rays(view))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
@@ -322,9 +324,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky))
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
+    const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     if (set.colours && set.tube) {
       k.done.begin(width, height)
-      finish(k, set, view, k.screen, through, him, width, height)
+      finish(k, set, view, k.screen, through, him, streaks, width, height)
       k.few.begin(width, height)
       set.colours.use()
       bindTexture(gl, 1, k.done.color)
@@ -339,7 +342,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     } else {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      finish(k, set, view, k.screen, through, him, canvas.width, canvas.height)
+      finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
     }
     const css = canvas.clientWidth || canvas.width
     if (look.inset) mirror(k, set, w, s, look, sky, live, hero, dark, canvas.width / css)
@@ -358,7 +361,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
     scene(k, set, s, view, live, hero, k.small, width, height, 4, 1, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
+    finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, [0, 0, 0], [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
 
   return {

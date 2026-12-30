@@ -163,7 +163,7 @@ function melts(fx: Fx, s: State, r: Wheel, f: Foot, outside: number, ticks: numb
   if (far >= STEP) {
     const cut = far > 1.6 || !last
     // It begins and ends in a point.
-    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut })
+    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut, torn: f.floor.bit === 'blade' ? 1 : 0 })
   }
   fx.owes.drops = Math.min(fx.owes.drops + ticks * fx.warm * (0.1 + 0.5 * Math.abs(outside)), 4)
   for (; fx.owes.drops >= 1; fx.owes.drops--) {

@@ -55,8 +55,8 @@ function throws(p: Pose, s: State, r: Wheel, eye: number): number {
   }
   p.hands = [arm(0), arm(1)]
   p.lift += Math.abs(over) * 0.3
-  // Fast, the wind has him: low, forward, everything on him blown back.
-  if (!r.air) toward(p, 0.85 * ease((Math.abs(r.v) - 8.6) / 6), { roll: -0.62, up: 0.62, fore: 0.1, nod: 0.5, ears: -1, shut: 0.35, curl: 0.12, lift: -0.05, wag: 1, slip: 0.12,
+  // The faster, the more the wind has him: low, forward, everything on him blown back.
+  if (!r.air) toward(p, 0.88 * clamp((Math.abs(r.v) - 4.5) / 8.5), { roll: -0.62, up: 0.62, fore: 0.1, nod: 0.5, ears: -1, shut: 0.35, curl: 0.12, lift: -0.05, wag: 1, slip: 0.12,
     hands: [[-0.55, 0.05, -0.8], [-0.55, 0.05, 0.8]] })
   p.mouth = Math.max(p.mouth, glee * 0.8)
   p.ears += glee * 0.3
@@ -395,7 +395,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
   // Kicked round under him it whirls about its own height, quickest in the middle.
-  drawWheel(m, s, within(r.twirl != null ? within(hub, turned([0, 0, 0], 2 * Math.PI * ease(r.twirl))) : hub, spin(turn)), r.radius)
+  drawWheel(m, s, within(r.twirl != null || r.itch ? within(hub, turned([0, 0, 0], r.twirl != null ? 2 * Math.PI * ease(r.twirl) : r.itch ?? 0)) : hub, spin(turn)), r.radius)
   // Under a giant it has no air left in it.
   if (has('mouseGiant')) giant(m, from, r.at, spread, squash)
   const top = r.whole || s.gifts?.in ? 0 : clamp(T.wedge - Math.abs(wrap(r.turn - Math.PI)), 0, T.wedge)

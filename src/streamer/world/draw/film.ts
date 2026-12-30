@@ -177,6 +177,7 @@ uniform vec2 size;
 uniform vec4 has;       // 1 each: the shade of corners, a soft distance, a glow; which line he has round him (paint.ts DEFAULT_EDGE)
 uniform vec3 lens;
 uniform vec3 him;        // where he is in the picture, and how large
+uniform vec3 rush;       // how far the eye goes while the shutter is open (rush.ts)
 out vec4 color;
 ${LIGHT}
 ${HEAVEN}
@@ -189,6 +190,20 @@ vec3 curve(vec3 x){
   vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x), w2=step(vec3(m+l0),x), w1=1.-w0-w2;
   vec3 T=m*pow(max(x/m,0.),vec3(c))+b, L=m+a*(x-m), S=1.-(1.-S1)*exp(CP*(x-S0));
   return T*w0+L*w1+S*w2;
+}
+/** Streaks: he is sharp, and nothing of him is drawn out into the ground beside him. */
+vec3 streaked(vec3 c,float his){
+  vec2 by=.5*(rush.xy-(uv*2.-1.)*rush.z)/(metres(uv)+max(rush.z,0.));
+  float l=length(by*vec2(size.x/size.y,1.))*size.y;
+  if(l<1.||his<.5) return c;
+  by*=min(1.,size.y*.06/l);
+  vec4 sum=vec4(c,1.);
+  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  for(int i=0;i<8;i++){
+    vec4 q=texture(layer,uv+by*((float(i)+dither)/8.-.5));
+    sum+=vec4(unpacked(q.rgb),1.)*step(.5,q.a);
+  }
+  return sum.rgb/sum.a;
 }
 void main(){
   vec4 base=texture(layer,uv);
@@ -218,6 +233,7 @@ void main(){
   // How much of him is here goes along, for the sixteen colours (old.ts).
   color=vec4(c,base.a);
 #else
+  if(rush.z!=0.) c=streaked(c,base.a);
   float far=metres(uv);
   vec3 way=rays*vec3(uv*2.-1.,1.);
   if(has.x>.5){
