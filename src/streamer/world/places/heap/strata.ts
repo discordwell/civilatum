@@ -113,7 +113,7 @@ const KEEP: readonly (readonly [b0: number, b1: number, y0: number, y1: number])
   // the gully, and the bottle with its fall
   [252, 266, 0, 41], [272, 300, 0, 21],
 ]
-export const kept = (b: number, y: number): boolean => KEEP.some(([a, c, y0, y1]) => y > y0 && y < y1 && (a < c ? b > a && b < c : b > a || b < c))
+const kept = (b: number, y: number): boolean => KEEP.some(([a, c, y0, y1]) => y > y0 && y < y1 && (a < c ? b > a && b < c : b > a || b < c))
 
 /** `taken`: where something else stands already. */
 export function* strata(site: Site, taken: (readonly [number, number, number])[]): Generator<void, void, void> {

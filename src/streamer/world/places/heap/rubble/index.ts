@@ -1,9 +1,9 @@
 import { add, dice, mix3, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import { river } from '../../../land/river'
 import type { PlaceId, Put, Site } from '../../../types'
-import { bear, bearing, FOOT, hollow, layerAt, outAt, TERRACE } from '../shape'
-import { kept } from '../strata'
-import { BAGS, COVERS, KNOWN, LEFT, type Junk } from './junk'
+import { WAY } from '../down'
+import { bear, bearing, FOOT, hollow, layerAt, outAt, TERRACE, UP } from '../shape'
+import { BAGS, COVERS, KNOWN, LEFT, PRESSED, TRODDEN, type Junk } from './junk'
 
 // The mountain's skin: nowhere is it bare. Large sheets first, each half under the one above it like the slates of a roof, bin bags between them, and on top what one knows. It has its own
 // dice, not the place's: the road, what stands on it and what one can bump into stay where they are. Nobody bumps into any of this: it lies flat, and whoever slides over it slides on the mountain.
@@ -24,6 +24,14 @@ function lies(up: V3, turn: number): Pick<Put, 'yaw' | 'tilt'> {
   return { yaw: Math.atan2(z[0], z[2]), tilt: [pitch, Math.atan2(x[1], up[1])] }
 }
 
+/** Bearings and heights where something else is and nothing may lie: the folder, the shelf, the screen, the paper's track. And where only what is flat may: the tape and the ruler go over it, the
+ * bottle lies on it. */
+const FULL = [[340, 14, 0, 24], [100, 121, 23, 29], [160, 200, 0, 34], [252, 266, 0, 41]] as const, LOW = [[14, 40, 18, 41], [54, 72, 0, 26], [88, 112, 27, 42], [272, 300, 0, 21]] as const
+const among = (list: readonly (readonly [number, number, number, number])[], b: number, y: number): boolean => list.some(([a, c, low, high]) => y > low && y < high && (a < c ? b > a && b < c : b > a || b < c))
+/** What lies there reaches so high: does he, on his way up or down, go through it? */
+const inTheWay = (x: number, z: number, room: number, top: number): boolean =>
+  UP.some((p) => p[1] < top + 1.7 && Math.hypot(p[0] - x, p[2] - z) < room + 4.4) || WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < room + 3 && p[1] < top + 0.6)
+
 interface Sort {
   seed: number
   /** So many are tried. */
@@ -38,14 +46,25 @@ interface Sort {
   of(b: number, y: number, k: number): readonly Junk[]
   /** Only so far from the road. */
   near?: number
+  /** It stands out so high, for each metre of its size. */
+  high: number
+  /** Only where the road has slid away. */
+  pit?: true
+  /** From and to so many metres from the axis; left out, all of the slope. */
+  out?: readonly [number, number]
 }
 const SORTS: readonly Sort[] = [
-  { seed: 11, tries: 170, size: [0.8, 1.5], apart: 1.6, lifts: 1.6, uneven: 0.3, sunk: 1.1, of: () => BAGS },
-  { seed: 23, tries: 3200, size: [0.95, 1.6], apart: 0.62, lifts: 0.55, uneven: 0.2, sunk: 0.05, of: (b, y) => LEFT[layerAt(y + 1.6 * Math.sin(b * 0.11)).id as keyof typeof LEFT] },
-  { seed: 37, tries: 1100, size: [0.8, 1.35], apart: 0.95, lifts: 0.7, uneven: 0.25, sunk: 0, of: () => COVERS },
-  { seed: 53, tries: 900, size: [0.9, 1.25], apart: 1.1, lifts: 0.8, uneven: 0.35, sunk: 0.02, of: () => KNOWN },
+  // The ground of the pits, where the road has slid away: what lay deep in the mountain, pressed flat.
+  { seed: 7, tries: 5200, size: [0.9, 1.5], apart: 0.55, lifts: 0.12, uneven: 0.14, sunk: 0, high: 0.12, pit: true, of: () => PRESSED },
+  { seed: 11, tries: 170, size: [0.8, 1.5], apart: 1.6, lifts: 1.6, uneven: 0.3, sunk: 1.1, high: 0.8, of: () => BAGS },
+  { seed: 23, tries: 3200, size: [0.95, 1.6], apart: 0.62, lifts: 0.55, uneven: 0.2, sunk: 0.05, high: 0.3, of: (b, y) => LEFT[layerAt(y + 1.6 * Math.sin(b * 0.11)).id as keyof typeof LEFT] },
+  { seed: 37, tries: 1100, size: [0.8, 1.35], apart: 0.95, lifts: 0.7, uneven: 0.25, sunk: 0, high: 0.3, of: () => COVERS },
+  { seed: 53, tries: 900, size: [0.9, 1.25], apart: 1.1, lifts: 0.8, uneven: 0.35, sunk: 0.02, high: 0.4, of: () => KNOWN },
   // Beside the road, where one sees each of them.
-  { seed: 71, tries: 1600, size: [0.85, 1.1], apart: 1, lifts: 0.7, uneven: 0.3, sunk: 0, near: 9, of: () => KNOWN },
+  { seed: 71, tries: 1600, size: [0.85, 1.1], apart: 1, lifts: 0.7, uneven: 0.3, sunk: 0, high: 0.4, near: 9, out: [33, 95], of: () => KNOWN },
+  // The bank between the road and the foot, and the terrace: he rolls over what lies there, so it is trodden flat.
+  { seed: 89, tries: 1500, size: [0.8, 1.2], apart: 0.72, lifts: 0.3, uneven: 0.12, sunk: 0, high: 0.2, near: 8, out: [70, 95], of: () => COVERS },
+  { seed: 97, tries: 700, size: [0.7, 1.1], apart: 0.74, lifts: 0, uneven: 0.012, sunk: 0.035, high: 0, out: [24, 34], of: () => TRODDEN },
 ]
 
 /** Squares of so many metres, for the question who lies next to it. */
@@ -54,17 +73,22 @@ const CELL = 8
 export function* rubble(site: Site): Generator<void, void, void> {
   const grid = new Map<number, [x: number, z: number, r: number][]>()
   const cell = (x: number, z: number): number => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)
-  for (const { seed, tries, size, apart, lifts, uneven, sunk, of, near } of SORTS) {
+  for (const { seed, tries, size, apart, lifts, uneven, sunk, high, of, near, pit, out: [from, to] = [TERRACE.r, FOOT.r] } of SORTS) {
+    const top = to <= 34
     grid.clear()
     for (let i = 0; i < tries; i++) {
       if (i % 150 === 149) yield
       const d = (k: number): number => dice(seed * 977 + i * 7 + k)
       // As many to a square metre everywhere.
-      const r = Math.sqrt(TERRACE.r ** 2 + d(0) * (FOOT.r ** 2 - TERRACE.r ** 2)), [x, , z] = bear(d(1) * 360, r, 0)
+      const r = Math.sqrt(from ** 2 + d(0) * (to ** 2 - from ** 2)), [x, , z] = bear(d(1) * 360, r, 0)
+      if (pit && !hollow(x, z)) continue
       const b = bearing(x, z), y = site.land(x, z)
       const list = of(b, y, d(2)), it = list[Math.floor(d(3) * list.length)]!, k = size[0] + d(4) ** 2 * (size[1] - size[0]), room = it.r * k
       const road = site.road(x, z)
-      if (road < room * 0.92 + 0.5 || (near && road > near + room) || kept(b, y) || outAt(x, z) < TERRACE.r + room * 0.7 || river(x, z).d < 15 + room || (hollow(x, z) && room > 2)) continue
+      if (road < room * 0.92 + 0.5 || (near && road > near + room) || river(x, z).d < 14.5 + room || (!top && outAt(x, z) < TERRACE.r + room * 0.7)) continue
+      if (among(FULL, b, y) || (high > 0.5 && among(LOW, b, y))) continue
+      // Where the road has slid away there is none to keep off: planks and canvases go over it.
+      if ((hollow(x, z) || among(LOW, b, y)) && inTheWay(x, z, room, y + room * high)) continue
       let free = true
       for (let u = -1; free && u < 2; u++) for (let v = -1; free && v < 2; v++) for (const [p, q, o] of grid.get(cell(x + u * CELL, z + v * CELL)) ?? []) if (Math.hypot(p - x, q - z) < (o + room) * 0.5 * apart) { free = false; break }
       if (!free) continue

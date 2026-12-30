@@ -128,6 +128,20 @@ const page = (seed: number): Junk => junk(`page.${seed}`, 2.4, (s) => {
     tri(s, a, c, d, unit(cross(sub(c, a), sub(d, a))), mul(c1, 0.95), STUFF.liner)
   }
 })
+/** The same, trodden flat: it lies where he rolls. */
+const trodden = (seed: number, c: RGB, w: number, d: number, stuff: number): Junk => junk(`trodden.${seed}`, 2.6, (s) => {
+  const f = turned([0, 0.06, 0], 0)
+  mark(s, f, 0, 0, w, d, c, stuff)
+  if (far(s)) return
+  const g = { ...f, o: atIn(f, [0, 0.008, 0]) }
+  if (stuff === STUFF.card) {
+    mark(s, g, 0, 0, 0.03, d, mul(c, 0.62), stuff)
+    mark(s, g, w * 0.55, 0, 0.03, d, mul(c, 0.7), stuff)
+    mark(s, g, -w * 0.5, d * 0.1, w * 0.36, 0.16, hex(0x8a5f3c), STUFF.tape)
+  } else for (let i = 0; i < 7; i++) mark(s, g, -w * 0.12 * (i % 3), -d * 0.75 + (i * d) / 4.4, w * (0.8 - 0.12 * (i % 3)), 0.035, hex(0x7f93ab), STUFF.paper)
+})
+export const TRODDEN: readonly Junk[] = [trodden(0, hex(0xb59a76), 2.5, 1.7, STUFF.card), trodden(1, hex(0xcac5b8), 1.75, 2.45, STUFF.paper), trodden(2, hex(0xa48663), 2.2, 2.1, STUFF.card), trodden(3, hex(0xbfc6cc), 2.4, 1.7, STUFF.paper),
+  trodden(4, hex(0xc2ab82), 1.6, 2.3, STUFF.card)]
 const cereal = (c: RGB, d: RGB, id: string): Junk => junk(`cereal.${id}`, 2.9, (s) => folded(s, [[0.6, 0.5], [2.7, -0.5], [0.6, 0.35], [1.4, -0.2]], 1.75, 0.045, c, STUFF.card, (f, i) => {
   if (i !== 1) return
   disc(s, f, 0.1, 0.45, 0.95, d, 14)
@@ -233,6 +247,7 @@ const foam = junk('foam', 2.3, (s) => {
 const purple = hex(0x74549c)
 /** What makes the mountain dark, and what covers it: large, and to be seen from everywhere. */
 export const BAGS: readonly Junk[] = [bag(1, hex(0x1d1b26)), bag(2, hex(0x23202c)), bag(3, hex(0x2a3142))]
+export const PRESSED: readonly Junk[] = [carton(0), page(1), carton(1), crate, page(0), awning, map, carton(0), page(2)]
 export const COVERS: readonly Junk[] = [page(0), cereal(hex(0xb8483a), yellow, 'red'), page(1), carton(0), cereal(hex(0x3f78a8), white, 'blue'), page(2), pizza, cereal(hex(0xd0a53c), red, 'gold')]
 /** What one knows, and looks at from the road. */
 export const KNOWN: readonly Junk[] = [keyboard(hex(0xb7ad9c), hex(0xcfc6b4), 'old'), compact, floppy(hex(0x2f3a56), 'blue'), graphics, phone, cup(0), bottle, pad, book(hex(0x8c3440), 'red'), eggs, tube, foam, cup(1),
