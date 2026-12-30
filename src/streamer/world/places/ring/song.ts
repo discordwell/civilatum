@@ -83,7 +83,7 @@ export function song(site: Site): void {
         if (far <= 70 && t >= TREMBLES && (wave < 0 || wave >= WAVE)) still[i](sink)
         else plank(sink, at[i], NOTES[i], t, wave, far)
       }
-      for (const n of m.up) if (s.tick - n.tick < RISES) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot)
+      for (const n of m.up) if (s.tick - n.tick < RISES) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot, add(s.ride.at, [0, 2, 0]))
       cheer(sink, s, shot, (s.tick - m.sung) / 100, m.sung, 5.4, 40)
     },
   }
@@ -119,10 +119,25 @@ function plank(s: Sink, p: { x: number; y: number; z: number; yaw: number }, n: 
   for (const k of [-1, 1]) puff(s, turned(add(f.o, f.z, k * (half - 0.55)), 0), [0.13, 0.13, 0.13], white, 6, 1)
 }
 
+/** So many metres beside him, as one sees it, a note goes by that is nearer to the eye than he is. */
+const CLEAR = 2.6
+/** Never between him and the eye: the page of Big Cheese begins here, and there one wants to see his face. */
+function besides(o: V3, him: V3, shot: Shot): V3 {
+  const to = sub(him, shot.at), far = Math.hypot(...to), way = mul(to, 1 / far), d = sub(o, shot.at)
+  const along = d[0] * way[0] + d[1] * way[1] + d[2] * way[2]
+  if (along > far + 1 || along < 0.5) return o
+  const right = unit(cross(way, [0, 1, 0])), aside = d[0] * right[0] + d[1] * right[1] + d[2] * right[2]
+  // As much nearer as it is, so much larger it looks, and so much less far aside it need be.
+  const least = CLEAR * Math.max(0.35, along / far) * Math.min(1, far + 1 - along)
+  return Math.abs(aside) >= least ? o : add(o, right, (aside < 0 ? -least : least) - aside)
+}
+
 /** An eighth note as tall as he is goes up into the air. */
-function note(s: Sink, p: { x: number; y: number; z: number }, c: RGB, t: number, i: number, shot: Shot): void {
+function note(s: Sink, p: { x: number; y: number; z: number; yaw: number }, c: RGB, t: number, i: number, shot: Shot, him: V3): void {
   const u = (t * 60) / RISES
-  const o: V3 = [p.x + Math.sin(i * 2.4) * 0.8, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + Math.cos(i * 2.4) * 0.8]
+  // From the ends of the planks, left and right by turns: in the middle he rolls.
+  const end = (i % 2 ? 1 : -1) * (3.1 + 0.5 * Math.sin(i * 2.4))
+  const o = besides([p.x + Math.sin(p.yaw) * end, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + Math.cos(p.yaw) * end], him, shot)
   const z = unit(sub(shot.at, o))
   const x0 = unit(cross(shot.up, z)), y0 = cross(z, x0)
   const a = 0.18 * Math.sin(t * 6 + i)

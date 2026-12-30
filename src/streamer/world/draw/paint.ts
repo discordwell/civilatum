@@ -60,6 +60,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   warm(w: World, style?: Style): Generator<void>
   /** What the card has against any program there is (kit.ts). */
   tries(w: World): string[]
+  /** The same for the island with more on it, while the one before is still shown: afterwards the first picture of `w` costs no more than any other. */
+  grow(w: World): Generator<void>
   cost: Cost
   /** This browser has no WebGL2: it draws nothing, ever. */
   none?: boolean
@@ -72,25 +74,30 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, tries: () => [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing()
   /** What stands still and is not there in this picture (Look.gone). */
   let gone: string | undefined
   let all: Kit | null = null
+  /** What `grow` has made ready and nobody has seen yet. */
+  let next: ReturnType<typeof mapped> | null = null
   // When the graphics card has forgotten everything, the next picture makes it anew.
   const lost = (e: Event) => e.preventDefault()
-  const back = () => { all = null }
+  const back = () => { all = next = null }
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', back)
 
   const ready = (w: World): Kit => {
     all ??= kit(gl)
     if (all.map?.w !== w) {
-      all.map?.dispose()
-      all.map = mapped(gl, w)
+      const more = next?.w === w ? next : null
+      all.map?.dispose(!more)
+      all.map = more ?? mapped(gl, w)
+      next = null
       all.shadowed = null
       all.cover.forget()
+      all.above.forget()
     }
     return all
   }
@@ -461,11 +468,21 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* k.pools.load(w)
     },
     tries: (w) => ready(w).tries(),
+    *grow(w) {
+      if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
+      next = mapped(gl, w, all.map)
+      yield* next.load()
+      // Whoever came along with it has no net yet, and without one he would not be seen.
+      yield* all.troupe.load()
+    },
     dispose() {
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', back)
-      if (!gl.isContextLost()) all?.dispose()
-      all = null
+      if (!gl.isContextLost()) {
+        next?.dispose(false)
+        all?.dispose()
+      }
+      all = next = null
     },
   }
 }

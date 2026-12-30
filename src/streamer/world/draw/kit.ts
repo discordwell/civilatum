@@ -60,15 +60,15 @@ function programs(gl: GL, style: Style, cut: boolean) {
 }
 export type Programs = ReturnType<typeof programs>
 
-/** The parts that one map needs. */
-export function mapped(gl: GL, w: World) {
-  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w) }
+/** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground, and that is handed on. */
+export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground> }) {
+  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w) }
   const crowds = crowd(gl)
   return {
     ...parts, crowds, w,
     *load(): Generator<void> { for (const p of Object.values(parts)) yield* p.load() },
-    dispose() {
-      for (const p of Object.values(parts)) p.dispose()
+    dispose(ground = true) {
+      for (const p of Object.values(parts)) if (ground || p !== parts.ground) p.dispose()
       crowds.dispose()
     },
   }

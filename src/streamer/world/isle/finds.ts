@@ -77,7 +77,8 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
 const parts = new Map<string, Sink>()
 function partOf(hat: string): Sink {
   let p = parts.get(hat)
-  if (!p) {
+  // One that is not there yet is not kept.
+  if (!p?.n) {
     parts.set(hat, p = new Sink())
     hatOf(hat).draw(p)
   }

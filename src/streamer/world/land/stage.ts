@@ -1,6 +1,6 @@
 import { cross, FLOATS, unit, type Sink } from '../../deadwatch/ending/mesh'
 import { hero as draw, landing, type HeroFrames } from '../hero'
-import { bib } from '../isle/home/race'
+import { bib } from '../isle/home/bib'
 import { squash } from '../hero/frame'
 import { riders } from '../isle/lift'
 import { fx } from '../fx'

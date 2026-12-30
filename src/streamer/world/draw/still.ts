@@ -1,6 +1,6 @@
 // What stands still: blocks of the map, each uploaded once, and the copies of props, of which only a short list of who
 // is in the picture goes to the graphics card each frame.
-import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
 import { type Block, type Copies, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
@@ -69,6 +69,7 @@ interface Kind { airy: boolean; shapes: Shape[]; from: number; n: number; r: num
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
 const YARD = 28, MANY = 24
+const PLAINLY: RGB = [1, 1, 1]
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -185,13 +186,13 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
         encircle(kinds[0]!, first + i)
       }
     },
-    /** Copy number `i` lies elsewhere now; `sent` when all of them have been said. False if it lies there already. */
-    move(i: number, at: ArrayLike<number>): boolean {
+    /** Copy number `i` lies elsewhere now, and is so much darker or of another colour; `sent` when all of them have been said. False if all of that is so already. */
+    move(i: number, at: ArrayLike<number>, tint: RGB = PLAINLY): boolean {
       finish()
       const f = i * 16
       let other = false
-      for (let k = 0; k < 12; k++) {
-        const v = Math.fround(at[k]!)
+      for (let k = 0; k < 15; k++) {
+        const v = Math.fround(k < 12 ? at[k]! : tint[k - 12]!)
         if (frames[f + k] === v) continue
         frames[f + k] = v
         other = true
@@ -285,19 +286,19 @@ export function loose(gl: GL, w: World) {
     follow(s: State, eye: V3) {
       const lies = new Set<number>(), now = new Set<number>()
       let [first, last] = [Infinity, -1]
-      const move = (i: number, at: number[]) => {
+      const move = (i: number, at: number[], tint?: RGB) => {
         const k = slot[i]!
-        if (!all.move(k, at)) return
+        if (!all.move(k, at, tint)) return
         first = Math.min(first, k)
         last = Math.max(last, k)
       }
-      const put = (i: number, at: V3, q: Quat, k: number) => {
+      const put = (i: number, at: V3, q: Quat, k: number, tint?: RGB) => {
         now.add(i)
-        move(i, small(standing(at, q), k))
+        move(i, small(standing(at, q), k), tint)
       }
-      for (const { i, at, q } of s.loose) {
+      for (const { i, at, q, size = 1, tint } of s.loose) {
         lies.add(i)
-        put(i, at, q, room(eye, s, at, w.loose[i]!.kind.half))
+        put(i, at, q, size * room(eye, s, at, w.loose[i]!.kind.half), tint)
       }
       w.loose.forEach(({ kind, at, q }, i) => {
         if (Math.abs(at[0] - eye[0]) > ROOM || Math.abs(at[2] - eye[2]) > ROOM || lies.has(i)) return

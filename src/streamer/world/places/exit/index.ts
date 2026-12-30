@@ -4,6 +4,7 @@ import { find } from '../../isle/finds'
 import { withLine } from '../../isle/lines'
 import { machine } from '../../isle/machine'
 import type { Place, Site, V3 } from '../../types'
+import { bareExit } from './bare'
 import { theBeach } from './beach'
 import { theWires } from './birds'
 import { canopyFrame, desert, MAST, PUMP_AT } from './desert'
@@ -11,7 +12,7 @@ import { theDevil } from './devil'
 import { theFamily } from './family'
 import { folk } from './folk'
 import { theGate } from './gate'
-import { by, HIGH, land, paint, roads, YAW } from './ground'
+import { by, HIGH, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
 import { theLine } from './line'
@@ -25,12 +26,7 @@ import { wear } from './wear'
 
 /** last exit DO NOT DELETE: a desert road high over the sea, the last filling station, half a house, and a storm that never left. */
 export const exit: Place = withLine({
-  id: 'exit', file: 'last exit DO NOT DELETE', x: -196, z: -150, rx: 94, rz: 78, roads, land, paint,
-  timeless: true, light: {
-    top: [0.25, 0.2, 0.5], low: [1, 0.58, 0.3], glow: [1.2, 0.92, 0.66], shade: [0.68, 0.55, 0.86], haze: [90, 340], clouds: 0.75, wet: 0.7,
-    // Low over the sea, a little to the right of where the road ends: it shines into the storm's face, and lies in the wet road.
-    sun: [-0.447, 0.42, -0.895],
-  },
+  ...bareExit,
   pools: POOLS,
   *build(site) {
     yield* desert(site)

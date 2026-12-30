@@ -169,6 +169,8 @@ export interface Place {
   pools?: Pools
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
+  /** What of it may come later than the rest: right after it, or on Big Cheese's own page while he is already rolling (places/first.ts). */
+  more?(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.
    * By places/heap, whose top is the climb of roll/. */
   Over?: ComponentType<{ s: State; w: World; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }>
@@ -177,7 +179,15 @@ export interface Place {
   takes?(w: World, s: State, own: () => Eye, look: Look, wide: number, high: number): Take | null
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
+  /** The autopilot's hands where one needs others than on a road; null: not now. */
+  leads?(s: State): Input | null
+  /** Ponds of its own. Unlike those of the map, no road makes room for them. */
+  waters?: readonly Water[]
+  /** Only its ground is here yet: what stands on it is fetched later, and `grown` (land/build.ts) sets it down. */
+  later?: boolean
 }
+/** Of a place all that is known without what stands on it, and who lives there. */
+export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'takes' | 'hear' | 'leads' | 'later'>
 
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {
@@ -258,6 +268,8 @@ export interface MapDef {
   /** What grows on the land and belongs to no place: it counts as the one without a size. */
   build?(site: Site): void | Generator<void, void, void>
   start: Spot
+  /** These are built before the others, so that what can be knocked over there has the same number whether the others come with them or later. */
+  first?: readonly string[]
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -807,6 +819,9 @@ export interface Loose {
   quiet: number
   /** Somebody carries it, or it flies by his hand: nothing touches it, and it stays where he puts it. By places/plate. */
   held?: boolean
+  /** Times as large as its kind, to look at, left out 1; and what multiplies its colours. */
+  size?: number
+  tint?: RGB
 }
 /** Something happened: `weight` 1 is only heard, 5 is a clip. `what` names the thing, the hat, the place. */
 export interface Moment { tick: number; kind: string; weight: number; at: V3; power: number; what?: string }
