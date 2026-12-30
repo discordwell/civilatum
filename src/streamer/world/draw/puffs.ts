@@ -65,7 +65,7 @@ void main(){
   float l=clamp(dot(m,key)/max(length(m),.01)*.55+.5,0.,1.);
   // The sun comes through its edge from behind.
   float through=max(dot(ahead,key),0.);
-  vec3 light=glow*sun*(.22+.72*l*l+through*through*(1.-body)*.7)+shade*(.72+.28*m.y);
+  vec3 light=glow*sun*(.34+.6*l*l+through*through*(.45+.6*(1.-body)))+shade*(.8+.28*m.y);
   color=vec4(packed(lin(tint.rgb)*light),a);
 }`
 
@@ -151,7 +151,7 @@ export function puffs(gl: GL) {
     for (const [k, p] of list) {
       const u = (s.tick - p.born) / p.life
       const hides = k < his ? Math.min(1, Math.max(0, (p.at[1] + p.size * 0.6 - s.ride.at[1] - FACE) * 2)) : 0
-      put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides), [0, 0, 0], p.odd)
+      put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd)
     }
     const r = s.ride
     const much = s.fall || r.kind !== 'wheel' ? 0 : Math.min(1, Math.max(0, (Math.hypot(r.v, r.vy) - WIND.from) / (WIND.to - WIND.from)))

@@ -29,7 +29,7 @@ function earth(w: World, [x, y, z]: V3): RGB | null {
 /** Grass flies in the colour it has there; and dry as the prairie is, it stands in dust. */
 function meadow(g: Gives, own: RGB): Gives {
   const dry = clamp((own[0] - own[1]) * 5 + 0.6)
-  return { ...g, dust: g.dust + 0.7 * dry, colours: [mix3(own, WHITE, 0.25), own, mul(own, 0.72), mul(own, 0.5)] }
+  return { ...g, dust: g.dust + 0.7 * dry, colours: [mix3(own, WHITE, 0.4), mix3(own, WHITE, 0.18), own, mul(own, 0.75)] }
 }
 
 /** Where he touches the ground, and which ways lead from there. */
