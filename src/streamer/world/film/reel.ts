@@ -33,6 +33,7 @@ function wears(s: State, other: State): void {
 }
 
 export function reel(film: Film): Reel {
+  if (film.tell) return film.tell()
   const { tape: { w, game }, ticks, track } = film
   const sink = new Sink()
   /** The island for the card: without whoever would be behind the letters. */
