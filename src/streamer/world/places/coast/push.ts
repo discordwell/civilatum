@@ -1,7 +1,7 @@
 import { say } from '../../ride/moments'
 import { knock } from '../../ride/wheel'
 import type { State } from '../../types'
-import { TALL } from './bird'
+import { TALL } from '../../cast/figures/flamingo'
 import type { Bird } from './flock'
 
 // Each of them stands on two wires. Whoever runs into one bends it down before him, squeak, and behind him it comes up again and

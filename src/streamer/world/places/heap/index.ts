@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { soon } from '../../soon'
 import type { Place, Site } from '../../types'
 import { bareHeap } from './bare'
 import { bear } from './shape'
@@ -31,7 +31,7 @@ const deg = Math.PI / 180
 /** The trash: the mountain in the middle. On its top the wastebasket, and all round it what missed. */
 export const heap: Place = {
   ...bareHeap,
-  Over: lazy(() => import('./gateview')), covers,
+  Over: soon(() => import('./gateview')), covers,
   // Up the mountain he needs other hands than on a road.
   leads: goesUp,
   // Out on the ramp there is only the wind.

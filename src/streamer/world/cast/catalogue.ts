@@ -152,8 +152,9 @@ export const cast = [
   storm('stormCloud', 'Personal storm'), storm('stormWall', 'Storm wall'),
   item('Flip Lot', 'dummy', 'Crash dummy', [['slide', 'Slide', 0, -1], ['spin', 'Spin'], ['bonk', 'Bonk'], ['now', 'Time', 0, 0, 20]],
     t => ({ slide: 0.46 * Math.sin(t * 2), bonk: Math.max(0, Math.cos(4 * t)) }), 1.194, 0.177),
+  item('Last Exit', 'pigeon', 'Pigeon', [['step', 'Walk', 0, 0, 6.28], ['flap', 'Flap'], ['scared', 'Fear'], ['shut', 'Lids'], look, ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ step: t * 9 }), 0.7),
   item('Coast', 'seagull', 'Seagull', [['flap', 'Flap', 0.53], look, ['steal', 'Snatch'],
-    ['prize', 'Chip', 1, 0, 1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),
+    ['prize', 'Chip', 1, 0, 1, 1], ['shut', 'Lids', 0.42], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ flap: 0.6 + 0.38 * Math.sin(11 * t),
       steal: Math.max(0, Math.cos(t * 3)) ** 6 }), 0.916),
 ]
 
@@ -197,7 +198,7 @@ function walk(id: Model, name: string, yaw: number) {
 
 function birds(id: Model, name: string, yaw: number) {
   return item('Coast', id, name, [['turn', 'Turn', 0, -3.14, 3.14], ['nod', 'Nod', 0, -1, 1],
-    ['wobble', 'Wobble', 0, -0.4, 0.4]], t => ({ turn: -1.21 * (1 + Math.tanh(Math.cos(t * 2) * -6)) }), yaw, 0.181)
+    ['wobble', 'Wobble', 0, -0.4, 0.4], ['mould', 'Mould', 0, 0, 2, 1], ['seed', 'Which', 0, 0, 40, 1], ['left', 'Eyes left', 0, -1, 1], ['up', 'Eyes up', 0, -1, 1]], t => ({ turn: -1.21 * (1 + Math.tanh(Math.cos(t * 2) * -6)) }), yaw, 0.181)
 }
 
 function storm(id: Model, name: string) {

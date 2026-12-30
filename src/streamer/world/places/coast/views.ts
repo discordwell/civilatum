@@ -68,7 +68,9 @@ export const VIEWS: readonly Lens[] = [
   } },
   // Tock: from low behind him, up along all of it.
   lens('tock', 0.9, (g, s) => {
-    if (g.mode !== 'hush' && g.mode !== 'bend' && g.mode !== 'topple') return null
+    // And until it has lain there long enough to lift its head and look.
+    const lies = g.mode === 'floats' && g.tick - g.since < 330 && !s.rail
+    if (g.mode !== 'hush' && g.mode !== 'bend' && g.mode !== 'topple' && !lies) return null
     const him = heart(s)
     if (him[2] > DOCK.foot + 8 || Math.abs(him[0] - DOCK.x) > 9) return null
     // In a hole of the pier he goes down for a moment; the eye does not.

@@ -2,7 +2,7 @@ import { hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/
 import { block, line, red, white } from '../../../roll/props/kit'
 import { sea } from '../../ride/sea'
 import { board, write } from '../../signs'
-import { PINK } from './bird'
+import { PAINTS } from '../../cast/figures/flamingo'
 import { STUFF, type Actor, type Lens, type Prop, type Site } from '../../types'
 
 // Where the sea stops. It is a slab, 40 m thick, cut off straight like the edge of a table: sand, then dirt, then more dirt. Along
@@ -29,7 +29,7 @@ function rough(s: Sink, body: V3, beak: V3): void {
   crate(s, [-1.25, 0.7, 0], [0.3, 0.22, 0.4], body)
 }
 const LATER: readonly { prop: Prop; x: number; z: number; yaw: number }[] = [
-  { x: 16, z: -366.5, yaw: -2.2, prop: { id: 'coast-later-0', seen: 420, draw: (s) => rough(s, PINK, hex(0xf07a1c)) } },
+  { x: 16, z: -366.5, yaw: -2.2, prop: { id: 'coast-later-0', seen: 420, draw: (s) => rough(s, hex(PAINTS.pink), hex(PAINTS.beak)) } },
   { x: 4.5, z: -370.5, yaw: -0.8, prop: { id: 'coast-later-1', seen: 420, draw: (s) => rough(s, GREY, LINES) } },
   { x: 16.5, z: -374.5, yaw: -1.9, prop: { id: 'coast-later-2', seen: 420, draw(s) {
     crate(s, [0, 0.6, 0], [1.3, 1.1, 1.3], GREY)

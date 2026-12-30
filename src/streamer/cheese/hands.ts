@@ -61,7 +61,8 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     // A button that has the focus is pressed by them.
     if (wants.open() && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Tab')) return
     if (OURS.test(e.code)) e.preventDefault()
-    if (e.repeat) return
+    // Down before the page listened, or before it began anew: it counts as held, but presses nothing.
+    if (e.repeat) return void held.add(e.code)
     setHands('keys')
     held.add(e.code)
     if (e.code === 'Escape' || e.code === 'KeyP') return e.code === 'Escape' ? wants.press('Escape') : wants.pause()
