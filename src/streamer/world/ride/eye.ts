@@ -9,6 +9,7 @@ import { towerHigh } from './hats'
 import { fit, lent } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
+import { shown } from './show'
 import { past, sightOf, type Sight } from './sight'
 import { DT, FEEL, FLOOR, clamp, wrap } from './tuning'
 import { upright } from './turns'
@@ -173,7 +174,7 @@ function himself(s: State, see: Sight): V3 {
  */
 export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
-    const own = behind(w, s, shape, calm)
+    const own = shown(w, s, behind(w, s, shape, calm), shape, calm)
     return lent(w, s, own, shape, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.

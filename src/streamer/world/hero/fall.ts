@@ -7,9 +7,10 @@ import { gold, red, tri, white } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import type { Fall, Frame, Shot, Sink, State, V3 } from '../types'
 import type { Driver } from './car'
-import { bearing, relative, scale, size, tumbling } from './frame'
+import { bearing, relative, scale, size, squash, tumbling } from './frame'
 import type { HeroFrames } from './props'
 import { mouse } from './mouse'
+import { cap, dives, grown, lies } from './splat'
 import { drawWheel } from './wheel'
 
 function stars(m: Sink, lid: Frame, shot: Shot, t: number, amount: number) {
@@ -106,10 +107,14 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   })
   toward(p, ease((since(f.on) + 7) / 7), standing())
 
+  // A long way down, on his back.
+  if (wheel && f.still > s.tick) dives(p, s, f, ease((him.x[1] - 0.45) / 0.4) || (f.slipped ? 1 : 0))
+  const landed = wheel ? lies(p, s, f) : null
+
   // As he springs up he unfolds again. At touchdown his centre is a standing
   // mouse's half-height above the rim, just as it was at the start.
   // Lying and sitting it is lower than on his feet.
-  let foot = local(him, [0, -mix(0.64, 0.39, down * (1 - onFeet)), 0])
+  let foot = landed?.foot ?? local(him, [0, -mix(0.64, 0.39, down * (1 - onFeet)) * (wheel ? mix(grown(s), 1, onFeet) : 1), 0])
   if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) {
     grip(p, foot, thing, s.ride.radius, heave * (1 - hop), s.ride.whole)
   }
@@ -131,7 +136,11 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
       tube(m, along(bend(from, mid, to, 7, 1), () => 0.052, road.x, 0.42), { c: red, segs: 5, caps: false })
     }
   }
-  const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames)
+  const from = m.n
+  // Through the roof, and nothing is left of him but the hole; his hats lie round it.
+  if (landed?.gone) return local(landed.foot, [0, 1, 0])
+  const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames, undefined, wheel ? cap(s, f) : undefined)
+  if (landed?.press) squash(m, from, foot, landed.press)
   stars(m, lid, shot, t, sit * (1 - onFeet))
   return lid
 }

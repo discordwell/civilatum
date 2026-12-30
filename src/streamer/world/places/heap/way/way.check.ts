@@ -42,7 +42,7 @@ const mean = (a: readonly number[]): number => a.reduce((x, y) => x + y, 0) / (a
 for (const [name, make] of Object.entries(hands)) {
   if (process.env.WHO && !process.env.WHO.split(',').includes(name)) continue
   const [times, falls, back]: [number[], number[][], number[]] = [[], [], []]
-  let [there, fell, saves] = [0, 0, 0]
+  let [there, fell, saves, hung, hauled] = [0, 0, 0, 0, 0]
   for (let seed = 1; seed <= seeds; seed++) {
     const { go } = onTrack(t, from)
     const s = create(w, { seed, ride: 'wheel', at: { at: beside(from) as V3, yaw: yawOf(go) } })
@@ -59,7 +59,10 @@ for (const [name, make] of Object.entries(hands)) {
       else if (since && !off) back.push((s.tick - since) / 60), (since = 0)
       if (s.fall && !lay && !off) fell++
       lay = !!s.fall
-      for (const m of s.moments) if (m.tick === s.tick && m.kind === 'save') saves++
+      for (const m of s.moments) if (m.tick === s.tick) {
+        if (m.kind === 'save') m.what === 'hang' ? hauled++ : saves++
+        if (m.kind === 'hang') hung++
+      }
       const d = locate(s.ride.at)?.d ?? 0
       if ((d >= to && !s.fall) || s.tick > most * 60) break
     }
@@ -67,5 +70,5 @@ for (const [name, make] of Object.entries(hands)) {
     times.push(s.tick / 60)
     falls.push(n)
   }
-  console.log(times.map((t,i)=>t>=239?(i+1)+":"+falls[i].join():"").filter(Boolean).join(" "));console.log(`${name.padEnd(14)} there ${there}/${seeds} in ${mean(times).toFixed(0)} s (${Math.min(...times).toFixed(0)} to ${Math.max(...times).toFixed(0)}), fell over ${(fell / seeds).toFixed(1)}, saved ${(saves / seeds).toFixed(1)}, thrown ${mean(falls.map((n) => n.reduce((a, b) => a + b, 0))).toFixed(1)}: ${ACTS.map((a, i) => `${a.id} ${mean(falls.map((n) => n[i]!)).toFixed(1)}`).join('  ')}; back in ${mean(back).toFixed(1)} s, at most ${Math.max(0, ...back).toFixed(1)}`)
+  console.log(times.map((t,i)=>t>=239?(i+1)+":"+falls[i].join():"").filter(Boolean).join(" "));console.log(`${name.padEnd(14)} there ${there}/${seeds} in ${mean(times).toFixed(0)} s (${Math.min(...times).toFixed(0)} to ${Math.max(...times).toFixed(0)}), fell over ${(fell / seeds).toFixed(1)}, saved ${(saves / seeds).toFixed(1)}, hung by his paws ${(hung / seeds).toFixed(2)} (up again ${(hauled / seeds).toFixed(2)}), thrown ${mean(falls.map((n) => n.reduce((a, b) => a + b, 0))).toFixed(1)}: ${ACTS.map((a, i) => `${a.id} ${mean(falls.map((n) => n[i]!)).toFixed(1)}`).join('  ')}; back in ${mean(back).toFixed(1)} s, at most ${Math.max(0, ...back).toFixed(1)}`)
 }

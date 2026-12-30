@@ -32,6 +32,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Why**: on the page of its own nobody had a hat in the first minute, and whoever held W was in the sea at second 50.
 - **Measured** (`isle/quiet.check.ts 5 20`: twenty beginners from each beginning, five minutes, before and now): a hat within a minute, page 0 and 20 of 20, plate 8 and 20; a gift 2 and 20, 8 and 19; nearly fallen and caught himself within 25 s, 14 and 20, 9 and 20; all falls of the twenty, 216 and 86, 147 and 85; quiet stretches over eight seconds, 151 of 573 and 7 of 1017, 103 of 708 and 2 of 1017 (before, a duckling's peep still counted as an answer); whoever holds only W from the plate falls 2 times in five minutes (7 to 10).
 - **Expect**: people stay past the first minute. W alone sees all of the play on the page; from the plate it still ends on the mountain.
+## 2026-12-30: he holds on by his paws, and falls no faster than 27 m/s
+
+- **What** (`streamer/world/ride/hang.ts`): off an edge with 3.1 m under it (8.8 m where he would have landed well, unless he brakes or steers away from it), slower than 8.7 m/s, he hangs from his cheese: the first time surely, then one time in three, never twice in 30 s. Any key within 2.2 s
+  pulls him up, back at 3.2 to 6.5 m/s. In a long fall he and the cheese reach 27 m/s and no more (`T.most` in `fall.ts`): 60 m take 3 s, before 2.1.
+- **Why**: the fall is what people send each other, and the best moment is the one just before it.
+- **Expect**: nothing for how hard the island is. The road up the Heap, same seeds before and after, is in `way.check.ts`: only its ramp and its planks have an edge, and there somebody who falls much hangs about once in two climbs. Plain falls take as long as they did
+  (`feel.check.ts hand`, not a digit different).
 
 ## 2026-12-30: the cheese answers a key at once, deep bends push, a late save throws, good moves add up
 
