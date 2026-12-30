@@ -8,22 +8,19 @@ import { bigCheese } from '../games/bigCheese'
 import type { Rules } from '../games/bigCheese/rules'
 import { buildNow } from '../land/build'
 import { TITLE, type Title } from '../places/plate/letters'
-import { create, SAID, step } from '../ride'
+import { create, step } from '../ride'
 import { person, type Route } from '../ride/people'
 import { heightAt } from '../solid'
-import type { Input, Moment, State, V3, World } from '../types'
+import type { Input, Moment, State, World } from '../types'
 import { cursorOf } from './cursor'
 import { diceOf } from '../ride/dice'
+import { answers } from './first/answers'
+import { firstOf } from './first'
 import { storyOf } from './story/story'
 
 type From = 'plate' | 'page'
 type Hand = 'W' | 'steers' | 'turns' | 'tries'
 const HANDS: readonly Hand[] = ['steers', 'W', 'turns', 'tries']
-
-/** What the ride says about himself is no answer; what the world does to him is. */
-const OWN = new Set<string>([...Object.keys(SAID).filter((k) => !['hat', 'boing', 'shot', 'caught', 'splash', 'rail', 'place'].includes(k)), 'tk', 'window-shut', 'puff', 'tik'])
-const NEAR = [0, 16, 40, 120, 120, 200] as const
-const answers = (m: Moment, at: V3): boolean => !OWN.has(m.kind) && Math.hypot(m.at[0] - at[0], m.at[2] - at[2]) < NEAR[Math.min(5, Math.round(m.weight))]!
 
 /** Somebody who has never been here: he rolls to whatever he sees, turns off, looks round, or only holds W. */
 function wanderer(hand: Hand, seed: number, w: World): (s: State) => Input {
@@ -63,7 +60,7 @@ function wanderer(hand: Hand, seed: number, w: World): (s: State) => Input {
   }
 }
 
-interface Ride { from: From; hand: Hand; seed: number; had: Record<string, number>; falls: number; sea: number; gaps: number[]; quiet: [number, number][]; path: [number, number][]; kinds: Record<string, number> }
+interface Ride { from: From; hand: Hand; seed: number; had: Record<string, number>; falls: number; sea: number; gaps: number[]; quiet: [number, number][]; path: [number, number][]; kinds: Record<string, number>; /** What was going on in the long ones: where, and who was on his way. */ why: string[] }
 
 function ride(w: World, from: From, hand: Hand, seed: number, minutes: number): Ride {
   const s = from === 'page' ? begun(w, 0) : create(w, { seed: seed + 5, ride: 'wheel' })
@@ -71,7 +68,7 @@ function ride(w: World, from: From, hand: Hand, seed: number, minutes: number): 
   s.lit = true
   const r = s.game as Rules
   const go = wanderer(hand, seed, w), wakes = 110 + (seed * 37) % 120
-  const out: Ride = { from, hand, seed, had: {}, falls: 0, sea: 0, gaps: [], quiet: [], path: [], kinds: {} }
+  const out: Ride = { from, hand, seed, had: {}, falls: 0, sea: 0, gaps: [], quiet: [], path: [], kinds: {}, why: [] }
   const first = (what: string): void => void (out.had[what] ??= (s.tick - wakes) / 60)
   const seen = new WeakSet<Moment>()
   let since = 0, floats = 0, clacked = -1e6, up = 0
@@ -116,6 +113,7 @@ function ride(w: World, from: From, hand: Hand, seed: number, minutes: number): 
       if (since > 60) out.gaps.push(since / 60)
       since = 0
     }
+    if (since === 480) out.why.push(`${s.place ?? 'ring'} ${firstOf(s)?.comer ? `${firstOf(s)!.comer!.kind} ${firstOf(s)!.comer!.does}` : 'nobody'}${s.ride.v < 1 ? ', stands' : ''}${wheel?.air ? ', in the air' : ''}`)
     if (since > 480 && since % 60 === 0) out.quiet.push([Math.round(at[0]), Math.round(at[2])])
   }
   if (since > 60) out.gaps.push(since / 60)
@@ -165,6 +163,9 @@ if (process.argv[2] === 'worker') {
     const over = (n: number): number => gaps.filter((g) => g > n).length
     console.log(`quiet stretches over 1 s: ${gaps.length}; over 8 s: ${over(8)} (${((over(8) / gaps.length) * 100).toFixed(0)} %), over 15 s: ${over(15)}; ${((gaps.reduce((a, g) => a + Math.max(0, g - 8), 0) / spent) * 100).toFixed(1)} % of the time lies past the eighth second`)
     console.log(`a hat within a minute: ${those.filter((r) => (r.had.hat ?? 99) <= 60).length}, a gift: ${those.filter((r) => (r.had.gift ?? 99) <= 60).length}, one of both within 75 s: ${those.filter((r) => Math.min(r.had.hat ?? 99, r.had.gift ?? 99) <= 75).length}, nobody of them in the sea in the first minute: ${those.every((r) => (r.had.sea ?? 99) > 60)}`)
+    const why: Record<string, number> = {}
+    for (const k of those.flatMap((r) => r.why)) why[k] = (why[k] ?? 0) + 1
+    console.log(`what went on in those over 8 s: ${Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join('; ')}`)
     const kinds: Record<string, number> = {}
     for (const r of those) for (const [k, n] of Object.entries(r.kinds)) kinds[k] = (kinds[k] ?? 0) + n
     console.log(Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, n]) => `${k} ${n}`).join(', '))

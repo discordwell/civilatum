@@ -64,7 +64,7 @@ export const BITS = {
     },
   },
   coin: plain('coin', { mass: 0.02, bounce: 0.5, noise: 'bell' }, (h) => {
-    say(h.s, 'coin', 2, h.l.at, 1)
+    say(h.s, 'clink', 2, h.l.at, 1)
     h.l.w = [h.l.w[0] * 0.3, 22, h.l.w[2] * 0.3]
     if (third(h.n)) pop(h, { what: 'word', text: '+1 coin. it buys nothing' })
   }),
@@ -135,7 +135,7 @@ export const BITS = {
     kind: looseOf('match', { mass: 0.02, bounce: 0.25, noise: 'plank' }),
     answers(h) {
       if (h.n > 1) return pop(h, { what: 'puff', big: 0.7 })
-      say(h.s, 'fizz', 2, h.l.at, 0.8)
+      say(h.s, 'strikes', 2, h.l.at, 0.8)
       pop(h, { what: 'flame', on: h.l.i, long: 210 })
     },
   },

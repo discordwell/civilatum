@@ -78,7 +78,7 @@ export const bits: Actor<Bits> = {
     if (b.pops.length) b.pops = b.pops.filter((p) => s.tick - p.tick < p.long)
     if (b.bees) {
       const { tick } = b.bees, t = s.tick - tick
-      if (t % 40 === 0) say(s, 'note', 1, b.bees.at, 0.4, 'bee:60')
+      if (t % 40 === 0) say(s, 'buzz', 1, b.bees.at, 0.6)
       const to = byHim(s, -0.4, 0.5, 3.1), u = t < 40 ? 0.03 : 0.075
       b.bees.at = [0, 1, 2].map((k) => b.bees!.at[k]! + (to[k]! - b.bees!.at[k]!) * u) as unknown as V3
       if (t > BEES) b.bees = null

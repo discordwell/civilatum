@@ -34,7 +34,7 @@ export const car: ComerKind = {
         if ([20, 45, 80].includes(s.tick - c.since)) say(s, 'honk', s.tick - c.since === 80 ? 2 : 1, c.at, 0.8, 'toy')
         if (t > 1.45) {
           now(c, s, 'races')
-          say(s, 'brrrm', 2, c.at, 1, 'toy')
+          say(s, 'revs', 2, c.at, 1)
         }
         return true
       case 'races': {

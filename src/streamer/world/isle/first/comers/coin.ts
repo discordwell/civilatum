@@ -27,7 +27,7 @@ export const coin: ComerKind = {
     c.side = sideFor(s, w, 9, 1.9) || c.side
     behind(c, s, w, 11, 1.9)
     Object.assign(c, { v: s.ride.v + 6, does: 'comes' })
-    say(s, 'coin', 2, c.at, 0.8)
+    say(s, 'clink', 2, c.at, 0.8)
   },
   step(c, s, w) {
     const r = s.ride, t = secs(c, s), { ahead } = seenBy(s, c.at)
@@ -39,11 +39,11 @@ export const coin: ComerKind = {
       c.at = [c.at[0] + Math.cos(c.yaw) * c.v / 60, c.at[1], c.at[2] - Math.sin(c.yaw) * c.v / 60]
       if (Math.floor(t * (6 + t * 9)) !== c.m) {
         c.m = Math.floor(t * (6 + t * 9))
-        say(s, 'coin', 1, c.at, 0.5 * (1 - t / FALLS))
+        say(s, 'clink', 1, c.at, 0.5 * (1 - t / FALLS))
       }
       if (t < FALLS) return true
       now(c, s, 'lies')
-      say(s, 'coin', 2, c.at, 0.9)
+      say(s, 'clink', 2, c.at, 0.9)
       return true
     }
     if (c.does === 'comes' && ahead > 3.6) now(c, s, 'along')
@@ -51,7 +51,7 @@ export const coin: ComerKind = {
     rolls(c, byHim(s, ahead + 3, (2.3 + (c.does === 'along' ? 2.6 : 0.4) * Math.sin(t * 3.4)) * c.side), c.does === 'comes' ? r.v + 6 : Math.max(2, (r.v + (4 - ahead) * 1.6) * 1.12), w, 0.16)
     if (Math.floor(c.hop / 2.6) !== c.m) {
       c.m = Math.floor(c.hop / 2.6)
-      say(s, 'tk', 1, c.at, 0.3)
+      say(s, 'clink', 1, c.at, 0.25)
     }
     if (c.does === 'along' && t > ALONG || !isFree(s) || s.tick - c.tick > 60 * 9) {
       now(c, s, 'falls')

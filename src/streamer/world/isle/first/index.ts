@@ -27,8 +27,8 @@ export { FIRST, firstOf, had, turnOf, waitsFor } from './state'
 const PATIENT = [[5.5 * 60, 4.6], [10 * 60, 11], [Infinity, 26]] as const
 /** Seconds after the title in which he nearly falls at the latest: then a ball of paper sees to it. And after which the title is no longer waited for. */
 const NEAR_BY = 4.5, TITLE_BY = 8
-/** Where something of its own goes on, and nobody has to come. */
-const BUSY = ['heap', 'under']
+/** Up the mountain and under the map something of its own goes on, and nobody has to come. */
+const busy = (s: State): boolean => s.place === 'under' || (s.place === 'heap' && s.ride.at[1] > 11.5)
 
 const begins = (): First & { steered: number } => ({ on: false, woke: 0, had: {}, due: 0, near: null, duck: null, came: [], comer: null, quiet: 0, steered: 0 })
 type Me = ReturnType<typeof begins>
@@ -115,7 +115,7 @@ function company(me: Me, s: State, w: World): void {
     return
   }
   const since = (s.tick - me.woke) / 60, patient = PATIENT.find(([till]) => since < till)![1]
-  if (s.tick - me.quiet < patient * 60 || s.tick % 10 || !isFree(s) || s.ride.air || BUSY.includes(s.place ?? '') || me.duck || me.near) return
+  if (s.tick - me.quiet < patient * 60 || s.tick % 10 || !isFree(s) || s.ride.air || busy(s) || me.duck || me.near) return
   // Its turn is now, and it is on its way: nothing else gets between.
   if (me.on && me.due && s.tick - me.due < 60 * 3) return
   const kind = choose(me.came, s, w)
