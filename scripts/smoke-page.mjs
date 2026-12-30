@@ -127,6 +127,9 @@ try {
   } else if (game === 'cheese') {
     const drawn = (page) => page.waitForFunction(() => performance.getEntriesByName('cheese:first').length && window.cheese, null, { timeout: 45000 })
     const at = (page) => page.evaluate(() => [...window.cheese.state().ride.at])
+    // By the game's own clock and by pictures, never by seconds: on a machine that is busy with something else it goes slowly, and is as good.
+    const rides = (page, ticks) => page.evaluate(() => cheese.state().tick).then((from) => page.waitForFunction((till) => cheese.state().tick >= till, from + ticks, { timeout: 60000 }))
+    const pictures = (page, n) => page.evaluate((n) => new Promise((done) => { const next = () => (n-- > 0 ? requestAnimationFrame(next) : done()); next() }), n)
     const metres = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
     await visit('', async (page, fail) => {
       await drawn(page)
@@ -136,13 +139,13 @@ try {
       console.log(`${kB <= 450 ? 'ok  ' : 'NOTE'}  ${kB} kB zipped until the first picture, 450 asked`)
       const from = await at(page)
       await page.keyboard.down('KeyW')
-      await page.waitForTimeout(3000)
+      await rides(page, 180)
       await page.keyboard.up('KeyW')
       const rode = metres(from, await at(page))
-      if (rode < 5) fail(`he rode ${rode.toFixed(1)} m in three seconds`)
+      if (rode < 5) fail(`he rode ${rode.toFixed(1)} m in 180 ticks`)
       await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 45000 }).catch(() => fail('the rest of the island did not come'))
       await page.keyboard.press('Escape')
-      await page.locator('[role=dialog]').waitFor({ timeout: 5000 }).catch(() => fail('Esc opened no pause'))
+      await page.locator('[role=dialog]').waitFor({ timeout: 30000 }).catch(() => fail('Esc opened no pause'))
       const here = await at(page)
       await page.reload()
       await drawn(page)
@@ -155,9 +158,11 @@ try {
       await drawn(page)
       const set = (what) => page.evaluate((what) => Object.assign(pad, what), what)
       const buttons = (on) => set({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === on, value: Number(i === on) })) })
-      const press = async (i) => { await buttons(i); await page.waitForTimeout(300); await buttons(-1); await page.waitForTimeout(300) }
+      const press = async (i) => { await buttons(i); await pictures(page, 4); await buttons(-1); await pictures(page, 8) }
       await set({ axes: [0, -1, 0, 0] })
-      await page.waitForTimeout(1500)
+      await rides(page, 90)
+      // The window comes with the rest of the game.
+      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 })
       await press(9)
       const on = await page.evaluate(() => (document.querySelector('[role=dialog]') ? document.activeElement?.textContent : 'no window'))
       if (on !== 'Go on') fail(`Start: the pad is on "${on}"`)
@@ -173,7 +178,7 @@ try {
       const finger = (kind, x, y) => page.evaluate(([kind, x, y]) => document.querySelector('.cheese').dispatchEvent(new PointerEvent(kind, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })), [kind, x, y])
       await finger('pointerdown', 300, 600)
       await finger('pointermove', 300, 540)
-      await page.waitForFunction(() => document.querySelector('.thumb').dataset.asks === 'lean', null, { timeout: 15000 })
+      await page.waitForFunction(() => document.querySelector('.thumb').dataset.asks === 'lean', null, { timeout: 60000 })
       await finger('pointerup', 300, 540)
       // It has grown to its size.
       await page.waitForTimeout(600)
@@ -181,7 +186,7 @@ try {
       if (x + width > 720) fail('the stick is shown on the side where one jumps')
       await finger('pointerdown', x + width - 12, y + height / 2)
       // While he nearly falls the wrong side does nothing, for a second or two.
-      await page.waitForFunction(() => cheese.state().input.lean > 0.3, null, { timeout: 6000 }).catch(() => fail('a finger on the right of the stick it is shown does not lean him'))
+      await page.waitForFunction(() => cheese.state().input.lean > 0.3, null, { timeout: 30000 }).catch(() => fail('a finger on the right of the stick it is shown does not lean him'))
     })
   } else {
     await visit('', async (page, fail) => {
