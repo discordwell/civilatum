@@ -154,11 +154,11 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
     made: 1, goal: [77.1, 77.4, 87.8], linger: 3, need: 1, metres: [0, 0, 3.6],
     told: { fall: [0.3, 3], save: [4.6, 2], thunk: [2.3, 3], wow: [4.6, 4] },
     bugs: {
-      cubeWheel: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 42 },
-      cheeseShrinks: { shows: 1, first: [8.4, 8.4, 8.4], times: 2, made: 0.92, late: 56 },
+      cubeWheel: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 21 },
+      cheeseShrinks: { shows: 1, first: [8.4, 8.4, 8.4], times: 2, made: 1, late: 4 },
       mouseMissing: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
       mouseWalks: { shows: 1, first: [3.1, 3.1, 3.1], times: 5, made: 0.92, late: 43 },
-      mouseGiant: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 8 },
+      mouseGiant: { shows: 1, first: [0, 0, 0], times: 1, made: 1, late: 0 },
       cannotFall: { shows: 1, first: [27.4, 28.1, 28.4], times: 5, made: 1, late: 5 },
       tipsAlone: { shows: 1, first: [2.3, 2.3, 2.3], times: 1, made: 1, late: 1 },
       jumpGone: { shows: 1, first: [6, 6, 6], times: 3, made: 1, late: 0 },
@@ -190,7 +190,6 @@ export const LIKELY: Partial<Record<BuildId, Likely>> = {
       pauseSoftlock: { shows: 1, first: [14.8, 14.8, 14.8], times: 1, made: 0.92, late: 0 },
     },
   },
-
 }
 
 const rowOf = (tier: Tier): Likely => {

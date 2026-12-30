@@ -105,11 +105,12 @@ Who gets stuck: only somebody who says nothing, answers nobody, shows no face an
 
   | | the beta | 1.0 |
   |---|---|---|
-  | average hands | 48 s (45 to 53), 0.3 | 50 s (42 to 60), 0.4 |
-  | slow hands | 83 s (61 to 112), 4.5: plate 0.9, planks 0.6, tyres 0.3, gusts 0.2, canvases 0, storm 1.9, ramp 0.7 | 103 s (71 to 148), 6.7: plate 1.3, tyres 0.6, storm 2.0, ramp 1.4 |
-  | slow hands that look away | 150 s, 11.4; 2 of them not in 4 minutes | 171 s, 13.0; 4 not |
+  | average hands | 48 s (45 to 59), 0.4 | 51 s (42 to 60), 0.5 |
+  | slow hands | 84 s (61 to 112), 4.7: plate 0.9, planks 0.6, tyres 0.3, gusts 0.2, canvases 0, storm 1.9, ramp 0.8 | 103 s (71 to 148), 6.8: plate 1.3, tyres 0.6, storm 2.0, ramp 1.5 |
+  | slow hands that look away | 151 s, 11.5; 2 of them not in 4 minutes | 171 s, 13.0; 4 not |
   | paws off right after a touch of the keys | 0 of 24 through each act | 0 of 24 |
-  | rolled flat by the ball and then thrown off as well (40 climbs each) | 0 | 0 |
+  | W alone (4 minutes) | never; 37: plate 3.0, planks 3.0, tyres 1.8, gusts 3.1, canvases 14, storm 12 | never |
+  | rolled flat by the ball and then thrown off as well (80 climbs each) | 0 of 37 | 0 of 49 |
 
 - **What happened**:
 
