@@ -45,7 +45,7 @@ if (process.argv[1]?.includes('look.check')) {
         const e = sum.get(act) ?? { n: 0, big: 0, most: 0, hid: 0, out: 0, tree: 0, jump: 0, top: 0 }
         sum.set(act, e)
         e.n++
-        const him: V3 = s.fall?.him.at ?? [s.ride.at[0], s.ride.at[1] + 2.4, s.ride.at[2]], at = shot.see(him)
+        const him: V3 = s.fall?.him.at ?? [s.ride.at[0], s.ride.at[1] + (s.hang ? -0.8 : 2.4), s.ride.at[2]], at = shot.see(him)
         const says: string[] = []
         const out = !at || at.x < 30 || at.x > W - 30 || at.y < 20 || at.y > H - 20
         if (out) says.push('NOT IN IT')
