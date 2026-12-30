@@ -120,7 +120,7 @@ const CARTON: Prop = {
     }
     label({ o: atIn(f, [0, -1.19, 0]), x: f.z, y: f.x, z: mul(f.y, -1) }, 0.4, null)
     for (const out of [f.x, f.z, mul(f.z, -1)]) {
-      const lean = 0.12, z: V3 = [0, 1, 2].map((q) => out[q]! * Math.cos(lean) - f.y[q]! * Math.sin(lean)) as unknown as V3, x: V3 = [0, 1, 2].map((q) => -(f.y[q]! * Math.cos(lean) + out[q]! * Math.sin(lean))) as unknown as V3
+      const lean = 0.12, z: V3 = [0, 1, 2].map((q) => out[q]! * Math.cos(lean) - f.y[q]! * Math.sin(lean)) as unknown as V3, x: V3 = [0, 1, 2].map((q) => f.y[q]! * Math.cos(lean) + out[q]! * Math.sin(lean)) as unknown as V3
       label({ o: [0, 1, 2].map((q) => out[q]! * 0.905).map((v, q) => v + f.o[q]!) as unknown as V3, x, y: cross(z, x), z }, 0.56, 'POP')
     }
   },
