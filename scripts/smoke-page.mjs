@@ -180,9 +180,8 @@ try {
       const { x, y, width, height } = await page.locator('.thumb').first().boundingBox()
       if (x + width > 720) fail('the stick is shown on the side where one jumps')
       await finger('pointerdown', x + width - 12, y + height / 2)
-      await page.waitForTimeout(400)
-      const lean = await page.evaluate(() => cheese.state().input.lean)
-      if (!(lean > 0.3)) fail(`a finger on the right of the stick it is shown leans him ${lean}`)
+      // While he nearly falls the wrong side does nothing, for a second or two.
+      await page.waitForFunction(() => cheese.state().input.lean > 0.3, null, { timeout: 6000 }).catch(() => fail('a finger on the right of the stick it is shown does not lean him'))
     })
   } else {
     await visit('', async (page, fail) => {

@@ -19,6 +19,8 @@ const from = (shape: number): number => mix(-22, 3, lying(shape)), stands = (sha
 const large = (shape: number): number => mix(0.7, 0.92, lying(shape))
 /** Metres to the right of the road's middle: past his cheek one reads all of it. Upright it stands over his head. */
 const aside = (shape: number): number => mix(0.3, 5.4, lying(shape))
+/** BIG stands over the middle of CHEESE: at home it makes room for the mountain, and that is not behind it here. */
+const BIG = 0
 /** So far it stands out of the grass, where that comes up to it: else the last E is an F. */
 const OUT = 0.3
 /** It is early, and the sun behind us shines straight onto the letters: as pale as at noon they were one white cloud before another. Upright BIG stands before the haze, and is
@@ -58,7 +60,7 @@ export function begin(s: State, w: World, shape: number): Film {
   Object.assign(s.ride, { v: SPEED })
   const { at, yaw } = spotAt(stands(shape), aside(shape))
   const y = w.solid.under(at[0], 30, at[2])?.y ?? 5
-  const flat: Stand = { at: [at[0], y, at[2]], look: yaw + Math.PI, size: large(shape), big: mix(0, 5, lying(shape)), tints: ROW.map(({ up }) => tinted(shape, up)) }
+  const flat: Stand = { at: [at[0], y, at[2]], look: yaw + Math.PI, size: large(shape), big: BIG, tints: ROW.map(({ up }) => tinted(shape, up)) }
   // On the road it stands on the road, and beside it in the meadow, which is higher; and BIG on whichever of the two under it is.
   const low = ROW.map(({ up }, k) => {
     const [x, , z] = slot(flat, k).at

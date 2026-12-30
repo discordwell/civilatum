@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest'
 import { buildNow } from '../world'
+import { firstOf } from '../world/isle/first/state'
 import type { Title } from '../world/places/plate/letters'
 import type { State } from '../world/types'
 import { cheese } from './game'
+import { asks } from './Hints'
 import { begun, rulesOf, tick } from './run'
 import { takeUp } from './save'
 
@@ -57,4 +59,14 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   Object.assign(broken.ride, { at: null })
   const anew = takeUp(w, { level: 0, s: broken }, fresh, runs)
   expect([anew.tick, anew.hats, anew.ride.at.every(Number.isFinite)]).toEqual([0, ['duck'], true])
+})
+
+// With a stick in the picture that says "lean" and does nothing one learns that nothing works (2026-12-30).
+it('what he is to try next is not shown while the key would do nothing', () => {
+  const s = begun(w, 0)
+  for (let i = 0; i < 60 * 14; i++) {
+    tick(w, s, i < 60 ? {} : { drive: 1 })
+    if (firstOf(s)?.near) expect(asks(rulesOf(s), s)).toBe(null)
+  }
+  expect(firstOf(s)?.had.near, 'he nearly fell').toBeGreaterThan(0)
 })

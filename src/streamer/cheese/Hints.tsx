@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 import { Cap, Eek, useHands, type KeyName } from '../world/hands'
+import { firstOf } from '../world/isle/first/state'
 import type { State } from '../world/types'
 import { here } from './big'
 import { clip } from './clip'
@@ -17,7 +18,8 @@ export function asks(r: Rules, s: State): Asks | null {
   if (!m.woke) return s.tick > LOOKS ? 'go' : null
   const since = s.tick - m.woke
   if (!m.went) return 'go'
-  if (s.fall) return null
+  // And while he nearly falls no key does what it says (world/isle/first/near.ts).
+  if (s.fall || firstOf(s)?.near) return null
   if (!m.leaned && since > LEANS && since < LEANS + STAYS) return 'lean'
   return !m.jumped && since > JUMPS && since < JUMPS + STAYS ? 'jump' : null
 }
