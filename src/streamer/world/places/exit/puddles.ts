@@ -1,4 +1,4 @@
-import { atIn, box, dice, hex, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, dice, hex, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, line, puff, violet } from '../../../roll/props/kit'
 import { blots, hills } from '../../land/noise'
 import { say } from '../../ride/moments'
@@ -101,8 +101,8 @@ function fan(s: Sink, { x, z, tick, power, yaw = 0, v = 0 }: Ring, now: number):
 
 // ---- what is only down there
 
-/** The white of an eye that is awake shines a little in the dusk: a stranger who rode past had not seen that it is open. */
-const lid = hex(0x8f6cc0), white: RGB = [0.97, 0.9, 0.8]
+/** An eye that is awake has a ring that shines in the dusk: one stranger had not seen that it is open, and another took the white of it for spilt paint. */
+const lid = hex(0x8f6cc0), white: RGB = [1, 0.97, 0.92], ring: RGB = [1, 0.66, 0.16]
 /** Its eyes in its own frame, over those that are shut up here, and larger: one has to see them in a puddle sixty metres away. */
 const EYES = { x: 14.7, y: 13.6, z: 6, r: [4.3, 4.9, 5.3] as V3 }
 const frame = turned(STORM.at, STORM.yaw)
@@ -125,14 +125,28 @@ function awake(s: Sink, st: State): void {
       continue
     }
     const g = at(f, [0.42, -0.1, 0])
-    puff(s, g, [rx, ry * 0.9 * open, rz * 0.9], white, 22, STUFF.glow)
+    puff(s, g, [rx, ry * 0.9 * open, rz * 0.9], white, 26, STUFF.gloss)
     // It looks at him.
     const d = [him[0] - f.o[0], him[1] + 1.6 - f.o[1], him[2] - f.o[2]] as const, l = Math.hypot(...d) || 1
     const [a, b, c] = [f.x, f.y, f.z].map((v) => (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l) as [number, number, number]
     const [side, up] = [Math.max(-0.75, Math.min(0.75, Math.atan2(c, Math.max(a, 0.2)))), Math.max(-0.7, Math.min(0.5, b * 1.4))]
-    const on = (r: number, u: number, v: number): V3 => atIn(g, [Math.cos(v) * Math.cos(u) * rx * r, Math.sin(v) * ry * 0.9 * open * r, Math.cos(v) * Math.sin(u) * rz * 0.9 * r])
-    puff(s, { ...g, o: on(0.82, side, up) }, [0.8, 1.95 * open, 1.95], ink, 16, STUFF.gloss)
-    puff(s, { ...g, o: on(1.06, side - 0.2, up + 0.26) }, [0.3, 0.6 * open, 0.6], [1, 1, 1], 10, STUFF.glow)
+    // Each lies on the ball like a lens, wherever it looks: the ring, the hole in it, and the light on both.
+    const lens = (lift: number, u0: number, v0: number, wide: number, c: RGB, stuff: number): void => {
+      const n = 24, on = (u: number, v: number): [V3, V3] => {
+        const d: V3 = [Math.cos(v) * Math.cos(u), Math.sin(v), Math.cos(v) * Math.sin(u)], e: V3 = [rx, ry * 0.9 * open, rz * 0.9]
+        const m = unit([d[0] / e[0], d[1] / e[1], d[2] / e[2]])
+        return [atIn(g, [d[0] * e[0] * lift, d[1] * e[1] * lift, d[2] * e[2] * lift]), [g.x[0] * m[0] + g.y[0] * m[1] + g.z[0] * m[2], g.x[1] * m[0] + g.y[1] * m[1] + g.z[1] * m[2], g.x[2] * m[0] + g.y[2] * m[1] + g.z[2] * m[2]]]
+      }
+      const at_ = (k: number, q: number): [V3, V3] => on(u0 + Math.cos((k / n) * 6.2832) * wide * q, v0 + Math.sin((k / n) * 6.2832) * wide * q)
+      s.room(n * 9)
+      for (let k = 0; k < n; k++) for (const [j, q] of [[k, 0], [k, 0.5], [k + 1, 0.5], [k, 0.5], [k, 1], [k + 1, 1], [k, 0.5], [k + 1, 1], [k + 1, 0.5]] as const) {
+        const [o, m] = at_(j, q)
+        s.corner(...o, ...m, c, stuff)
+      }
+    }
+    lens(1.015, side, up, 0.62, ring, STUFF.glow)
+    lens(1.03, side, up, 0.4, ink, STUFF.gloss)
+    lens(1.045, side - 0.17, up + 0.19, 0.12, [1, 1, 1], STUFF.glow)
   }
 }
 

@@ -53,7 +53,7 @@ void main(){
   float w=max(fwidth(edge),.012), pool=smoothstep(.5-w,.5+w,edge), damp=smoothstep(.14,.5,edge);
   if(damp<=.004) discard;
   // A breath of wind on it, and rings.
-  vec2 lean=(blots(P.xz/3.1+vec2(time*.021,-time*.013)).rg+blots(P.zx/1.3-vec2(time*.034,time*.02)).gb-1.)*vec2(.011)*(.3+.7*keyWind.w)*(1.-.6*smoothstep(8.,40.,far));
+  vec2 lean=((blots(P.xz/4.3+vec2(time*.017,-time*.011)).rg-.5)*.019+(blots(P.zx/1.9-vec2(time*.026,time*.017)).gb-.5)*.007*(1.-smoothstep(4.,22.,far)))*(.3+.7*keyWind.w)*(1.-.5*smoothstep(12.,45.,far));
   float lit_=0.;
   for(int i=0;i<${RINGS};i++){
     vec4 r=rings[i];
