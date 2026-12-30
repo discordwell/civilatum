@@ -6,6 +6,8 @@ import { HATCH, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
+import { TREAD } from './tread'
+import { BREEZE } from './tufts'
 import { WIND } from './wind'
 
 export const LAND_VERTEX = `
@@ -43,6 +45,8 @@ out vec4 color;
 uniform bool holes;
 ${COMMON}
 ${WIND}
+${BREEZE}
+${TREAD}
 ${CARDBOARD}
 void main(){
   vec3 way=P-eye;
@@ -143,15 +147,21 @@ void main(){
     vec3 u=texture(marks,vec3(P.zx/(T.y*3.7)+.31,T.x)).rgb;
     if(id==0.||id==7.) u*=0.;
     t=max(t*(1.-smoothstep(30.,80.,far)),u*.75*smoothstep(9.,40.,far));
-    float tone=smoothstep(.47,.535,big.r+.16*(mid.r-.5));
+    float tone=id==1.?smoothstep(.38,.62,big.r+.16*(mid.r-.5)):smoothstep(.44,.56,big.r+.16*(mid.r-.5));
 #if AS_TOY
     // Mown in squares, as for a race on the television.
     if(id==1.) { tone=squares(P.xz); t*=.25; }
     else t*=.4;
 #endif
     // Where a gust runs over it one sees the pale side of the grass.
-    if(id==1.) c=mix(c,c*1.18+vec3(.06,.06,.03),min(length(windHere(P.xz))*.14,1.));
-    if(wild) c*=mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
+    if(id==1.) {
+      // Near by it is the dark between the blades; further off one looks at their tips.
+      float tips=smoothstep(5.,42.,far), gust=min(length(breeze(P.xz)+windHere(P.xz)*.14),1.);
+      vec3 nap=blots(P.xz/2.3), nap2=blots(P.zx/.83);
+      c=lawn(c,tone)*mix(.72,1.03,tips)*(1.+.24*gust*tips)*(1.+(.34*(nap.b-.5)+.3*(nap2.b-.5)*(1.-smoothstep(20.,70.,far)))*(.5+.5*tips));
+      t*=.35;
+    }
+    else if(wild) c*=mix(vec3(.87,.93,.93),vec3(1.06,1.03,.9),tone);
     else c*=mix(.955,1.03,tone);
     c*=1.-T.z*t.r*vec3(.42,.46,.36);
     c=mix(c,vec3(1.,.97,.78),T.w*t.g*.42);
@@ -172,6 +182,11 @@ void main(){
     if(id==13.||id==14.) gloss=1.;
     if(id==15.) gloss=.85;
     c=mix(c,c*vec3(.62,.52,.52),line*.7);
+    // The groove he has left in what is soft.
+    if(id==3.||id==2.||id==4.||id==15.){
+      float t_=trodden(P.xz,SAND_UP);
+      c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
+    }
     // And what is lower lies in the shade of what it cuts through.
     if(id!=1.&&other==1.) c*=1.-.16*(1.-smoothstep(.1,.75,edge));
   }

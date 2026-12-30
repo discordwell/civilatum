@@ -184,7 +184,7 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float t=max(far-glowFrom.w,0.)/max(shadeTo.w-glowFrom.w,1.), thin=exp(-max(y-max(sizes.w,-3.)-12.,0.)/70.);
-  float f=1.-exp(-2.3*t*(.35+.65*thin)-far*.0011*thin);
+  float f=1.-exp(-1.9*t*(.35+.65*thin)-far*.0005*thin);
   return mix(c,airAt(vec3(way.x,max(way.y,0.)*.35+.015,way.z)),clamp(f,0.,.97));
 }
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
@@ -203,6 +203,8 @@ float dropped(vec3 p, float left){
   return -left-eaten.z-h*eaten.w;
 }
 const vec3 SHEET=vec3(.93,.88,.77);
+/** What colour a lawn is where it is asked for this one: lush here, sunburnt there. */
+vec3 lawn(vec3 c, float tone){ return c*mix(vec3(.74,.84,.72),vec3(1.02,.96,.7),tone); }
 /** The lawn of a toy race track. */
 float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);

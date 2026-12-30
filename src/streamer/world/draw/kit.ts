@@ -18,9 +18,13 @@ import { SKY, SKY_VERTEX } from './sky'
 import { LAND_FRAGMENT, LAND_VERTEX } from './soil'
 import { blocks, copies, loose, type Counted } from './still'
 import { FRAGMENT, NOTHING, styled, VERTEX } from './surface'
+import { tread } from './tread'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
+
+/** A hobby room, a plan and a home computer have no grass. */
+const BARE: readonly Style[] = ['grey', 'card', '1985']
 
 /** All programs of one style. */
 function programs(gl: GL, style: Style) {
@@ -32,8 +36,8 @@ function programs(gl: GL, style: Style) {
     him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
-    // A hobby room, a plan and a home computer have no grass.
-    grass: ['grey', 'card', '1985'].includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
+    grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
+    flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
     sky: pass(gl, SKY_VERTEX, SKY, s),
     film: pass(gl, FULL, FILM, s),
     above: fromAbove(gl, s, FINER),
@@ -140,7 +144,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), above: above(gl), lens: lens(gl),
+    air: air(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.

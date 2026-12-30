@@ -135,7 +135,7 @@ vec3 get(vec2 o){
   if(first.x<.5) return c;
   c=min(unpacked(c),vec3(24.))*first.y;
   float b=max(c.r,max(c.g,c.b));
-  return c*(smoothstep(.85,2.2,b)*.9+.1);
+  return c*(smoothstep(.9,2.6,b)*.97+.03);
 }
 void main(){
   vec3 c=get(vec2(0.))*.25+(get(vec2(-1.,-1.))+get(vec2(1.,-1.))+get(vec2(-1.,1.))+get(vec2(1.)))*.125;
@@ -172,7 +172,7 @@ ${DEEP}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 /** The curve of the film: a foot, a straight middle, and a long shoulder. */
 vec3 curve(vec3 x){
-  const float a=1., m=.2, l=.42, c=1.24, b=0.;
+  const float a=1., m=.2, l=.42, c=1.32, b=0.;
   const float l0=(1.-m)*l/a, S0=m+l0, S1=m+a*l0, C2=a/(1.-S1), CP=-C2;
   vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x), w2=step(vec3(m+l0),x), w1=1.-w0-w2;
   vec3 T=m*pow(max(x/m,0.),vec3(c))+b, L=m+a*(x-m), S=1.-(1.-S1)*exp(CP*(x-S0));
@@ -213,7 +213,7 @@ void main(){
     c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
     vec3 d=way/length(way);
     float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.011);
-    c+=film.z*glow*thick*k.g*(.035+.16*pow(facing,5.)+.22*pow(facing,28.))*(1.-.6*discNight.w);
+    c+=film.z*glow*thick*k.g*(.012+.13*pow(facing,5.)+.22*pow(facing,28.))*(1.-.6*discNight.w);
     c*=1.-film.z*.07*thick*(1.-k.g);
   }
   if(has.y>.5){

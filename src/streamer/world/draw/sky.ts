@@ -67,8 +67,8 @@ vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, f
     float s=size*(.6+.8*hash(id*5.3)), mid=(at+float(j)+.5+(hash(id*7.7)-.5)*.5)*wide;
     vec2 q=(p-vec2(mid,base+rise*hash(id*2.3)))/s;
     if(abs(q.x)>2.3||q.y>1.9||q.y<-.5) continue;
-    vec3 w1=blots(q*.23+id*.37), w2=blots(q*.71+id*.11);
-    q+=(w1.gb-.5)*.42+(w2.gb-.5)*.16;
+    vec3 w1=blots(q*vec2(.13,.17)+id*.37), w2=blots(q*.31+id*.11);
+    q+=(w1.rg-.5)*vec2(.34,.2)+(w2.gb-.5)*.09;
     float d=9., sum=1e-4;
     vec3 n=vec3(0.);
     for(int i=0;i<9;i++){
@@ -80,12 +80,12 @@ vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, f
       if(a<1.35){ float h=sqrt(max(1.-a,0.)), e=exp((h*r+o.y*.25)*11.); n+=vec3(v,h)*e; sum+=e; }
     }
     n/=sum;
-    d=max(d,-(q.y+.02+.1*(w2.r-.5))*.8);
-    float fray=.02+.16*smoothstep(.35,.8,w1.r)+.05*(1.-smoothstep(0.,.5,q.y));
+    d=max(d,-(q.y+.02+.12*(w2.r-.5))*.7);
+    float fray=.025+.09*smoothstep(.4,.8,w1.g)+.07*(1.-smoothstep(0.,.45,q.y));
     float here=1.-smoothstep(-fray,fray*.6,d);
     if(here<=0.) continue;
     float up=clamp(q.y*.9,0.,1.);
-    float light_=smoothstep(-.55,.85,dot(n,l)+(w2.b-.5)*.45)*(.45+.55*up);
+    float light_=smoothstep(-.55,.85,dot(n,l)+(w2.b-.5)*.3)*(.5+.5*up);
     // Against the sun their edges burn and their middle is in the shade.
     float rim=smoothstep(-.16,.03,d)*max(-l.z,0.);
     vec3 c=mix(dim,lit,light_)+lit*rim*.9;
@@ -205,7 +205,7 @@ vec3 heaven(vec3 d, float px){
   float el=disc_.y;
   vec3 l=normalize(vec3(sin(turn)*(1.-el*.5),max(el,.12)+.25,-cos(turn)*(1.-el*.4)));
   vec3 air=airAt(vec3(d.x,.05,d.z));
-  vec3 lit=glow*.62+shade*.55, dim=mix(shade*1.05+low*.2,air,.25);
+  vec3 lit=mix(glow,vec3(bright(glow)),.45)*.92+shade*.4, dim=mix(shade*1.15+low*.18,air,.2);
   lit=mix(lit,shade*.75,night); dim=mix(dim,mix(top,shade,.3),night);
 #if AS_SUNSET
   lit=vec3(2.1,.95,.42); dim=vec3(.42,.12,.26);

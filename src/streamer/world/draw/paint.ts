@@ -98,6 +98,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const dressed = (k: Kit) => (p: Pass) => {
     // First: some bind to whatever slot was used last.
     k.wind.bind(p)
+    k.tread.bind(p)
     bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
     bindTexture(gl, 1, k.sharp.depth)
     bindTexture(gl, 2, k.wide.depth)
@@ -114,7 +115,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, meadow: boolean, old: boolean) {
+  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean) {
     const dress = dressed(k)
     const begin = (p: Pass) => {
       p.use()
@@ -146,13 +147,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.bindVertexArray(null)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.depthFunc(gl.LESS)
-    if (set.grass && meadow) {
-      begin(set.grass)
-      ground.bind(set.grass, 4)
+    if (meadow) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
+      begin(p)
+      ground.bind(p, 4)
       bindTexture(gl, 9, k.cover.depth)
-      gl.uniform1i(set.grass.at('cover'), 9)
-      gl.uniform4f(set.grass.at('covered'), ...k.cover.at)
-      k.grass.draw(set.grass, view, cost)
+      gl.uniform1i(p.at('cover'), 9)
+      gl.uniform4f(p.at('covered'), ...k.cover.at)
+      if (p === set.grass) k.grass.draw(p, view, fine, cost)
+      else k.grass.flowers(p, view, cost)
     }
     was('grass and water')
     // He comes last: then the picture knows where one sees him, and where not.
@@ -233,6 +235,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
+    k.tread.follow(w, s)
     k.live.fill(live, hero)
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, live, hero, cost)
@@ -257,7 +260,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, meadow, old)
+    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(look, s.night))
     if (set.colours && set.tube) {
       k.done.begin(width, height)
@@ -293,7 +296,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     for (let i = 0; i < 16; i += 4) view.vp[i]! *= -1
     view.right = mul(view.right, -1)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
-    scene(k, set, s, view, live, hero, k.small, width, height, 4, false, look.style === '1985')
+    scene(k, set, s, view, live, hero, k.small, width, height, 4, 1, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }

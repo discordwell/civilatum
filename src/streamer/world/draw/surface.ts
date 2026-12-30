@@ -246,10 +246,10 @@ void main(){
 #ifndef LIVE
   // No big face is one colour: whoever painted it mixed anew now and then, and one sees the brush close by.
   if(!raw&&K!=FLAT&&K!=GLOW&&K!=CHEESE){
-    vec3 a=blots(q/7.3+S*.13), b=blots(q.yx/1.9), brush=texture(marks,vec3((q+q.yx*vec2(.31,-.31))/3.7,${HATCH}.)).rgb;
+    vec3 a=blots(q/23.+S*.13), b=blots(q.yx/2.7), brush=texture(marks,vec3((q+q.yx*vec2(.31,-.31))/3.7,${HATCH}.)).rgb;
     float k=K==GLOSS||K==STUDS||K==GLASS||K==METAL?.45:1.;
-    c*=1.+k*(.2*(a.g-.5)+.09*(b.g-.5)*close_-.07*(brush.r-.35)*close_);
-    c*=mix(vec3(1.),mix(vec3(.95,.99,1.05),vec3(1.05,1.01,.93),smoothstep(.3,.7,a.b)),k);
+    c*=1.+k*(.16*(a.r-.5)+.09*(a.g-.5)+.05*(b.g-.5)*close_-.035*(brush.r-.35)*close_);
+    c*=mix(vec3(1.),mix(vec3(.95,.99,1.05),vec3(1.05,1.01,.93),smoothstep(.25,.75,a.g)),k);
     how.x*=.7+.6*b.b;
   }
 #endif
