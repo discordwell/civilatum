@@ -61,7 +61,7 @@ const T = {
 }
 
 /** He fell only just now: nobody laughs at the same thing twice in twenty seconds, so this time he is quick about it. */
-const AGAIN = { ...T, lies: 0.02, sits: 0.12, coin: 0.5, heave: 0.22, hop: 0.17 }
+const AGAIN = { ...T, lies: 0.02, sits: 0.06, coin: 0.36, heave: 0.2, hop: 0.16 }
 const SOON = 20
 const beat = (f: Fall): typeof T => (f.again ? AGAIN : T)
 
@@ -175,7 +175,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
     const turn: V3 = [(c.n[1] * flat[2] - c.n[2] * flat[1]) / T.round, (c.n[2] * flat[0] - c.n[0] * flat[2]) / T.round,
       (c.n[0] * flat[1] - c.n[1] * flat[0]) / T.round]
     spin = at3(mul(spin, 0.55), turn, 0.45)
-    if (c.n[1] > 0.6 && Math.hypot(...v) < (late ? 6 : 3.4) && s.tick - f.tick > 20) rests(s, f)
+    if (c.n[1] > 0.6 && Math.hypot(...v) < (late || f.again ? 6 : 3.4) && s.tick - f.tick > 20) rests(s, f)
     break
   }
   // On something that gives, a canvas, he lies a little above it and touches nothing.
@@ -192,7 +192,9 @@ function rests(s: State, f: Fall): void {
     f.on = f.up + Math.round((beat(f).hop + 0.12) / DT)
     return
   }
-  f.up = s.tick + Math.round((beat(f).lies + beat(f).sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.15)) / DT)
+  // Whoever has flown far and long sits there less long.
+  const flew = (s.tick - f.tick) * DT
+  f.up = s.tick + Math.round((beat(f).lies + beat(f).sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.15) * clamp(1 - (flew - 0.62) * 4, 0.2, 1)) / DT)
 }
 
 /** He has his paws on it, as soon as it has nearly spun down. */

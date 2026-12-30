@@ -31,6 +31,8 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
   bounds(m, f, 1, 1, 0.51)
 }
 
+/** The eye is behind him, and there his tail is: when he turns round it goes down, or it lies across his face. */
+const LOW = -0.75
 /** What his body does by itself (ride/body.ts): it goes where the key says before the cheese does, head and arms against it. */
 function throws(p: Pose, s: State, r: Wheel, eye: number) {
   const { over, fore, squash, glee, look = 0 } = bodyOf(s)
@@ -53,12 +55,12 @@ function throws(p: Pose, s: State, r: Wheel, eye: number) {
   p.ears += glee * 0.3
   // Deep in a bend that holds he looks round at you: did you see that?
   const proud = r.air ? 0 : ease((Math.abs(r.lean) - 0.4) / 0.12) * clamp((Math.abs(r.v) - 5) / 3) * calm
-  toward(p, proud, { yaw: eye * 0.34, turn: eye * 0.42, nod: 0.3, mouth: 0.72, shut: 0.1, ears: 0.1 })
+  toward(p, proud, { yaw: eye * 0.34, turn: eye * 0.42, nod: 0.3, mouth: 0.72, shut: 0.1, ears: 0.1, lift: LOW })
   // And after everything that went well, and over his shoulder now and then.
   // The ears first, then the head, the shoulders last.
   const turns = look * calm
   toward(p, ease(turns * 2.6), { ears: 0.5 })
-  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.36, cock: 0.12 * Math.sign(eye), shut: 0, mouth: 0.25 + 0.5 * glee })
+  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.36, cock: 0.12 * Math.sign(eye), shut: 0, mouth: 0.25 + 0.5 * glee, lift: LOW })
   toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.4 })
   if (r.twirl != null) runs(p, r.twirl, s.tick)
   if (squash > 0) toward(p, clamp(squash), { coil: 0.95, up: 0.46, shut: 0.9, ears: -0.6, hands: pair(0.17, 0.72, 1.14) })
