@@ -115,6 +115,7 @@ vec4 fleece(vec3 q, vec3 d){
 float stroke(float d, float wide, float px){ return 1.-smoothstep(wide-px,wide+px,abs(d)); }
 
 /** An eye, seen from before, q from -1 to 1 across it: its paint, and in a how much of it is there. \`face\`: shut, wide, mouth, smile; \`more\`: looks left, up, brow, seed. */
+float bare_; // 1 where one looks at the eye itself, 0 on its lids
 vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float px){
   float shut=face.x, wide=face.y, seed=more.w;
   // Whoever painted them never got two of them alike.
@@ -131,14 +132,16 @@ vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float 
   c=mix(c,white_,1.-smoothstep(1.-px*4.,1.+px*4.,length(g)));
   g=(q-look*1.06-vec2(.27,-.33))/.11;
   c=mix(c,white_,(1.-smoothstep(1.-px*8.,1.+px*8.,length(g)))*.8);
-  // Lids: a curved edge that comes down, and a smaller one from below. Shut they meet in a bow.
-  float arch=-.22+.3*q.x*q.x, up=mix(1.12,arch,shut), low_=mix(-1.14,arch,smoothstep(.35,1.,shut));
+  // Lids: the upper one is an arch that comes down, the lower one a smaller one that comes up. Shut they meet, and hang as one bow.
+  float closed=smoothstep(.72,1.,shut), x2=q.x*q.x;
+  float up=mix(1.14,-.3,shut)+mix(-.42,.46,closed)*x2, low_=mix(-1.16,-.3,smoothstep(.35,1.,shut))+mix(.4,.46,closed)*x2;
   // Half shut they droop at their outer ends: tired, and not cross.
-  up+=.68*q.x*side*shut*(1.-shut);
+  up+=.5*q.x*side*shut*(1.-shut);
   float over=max(q.y-up,low_-q.y);
   float edge_=stroke(over,drawn?.11:.075,px);
+  bare_=1.-smoothstep(-px,px,over);
   c=mix(c,lid*mix(1.,.82,sat(q.y*.5+.5)*float(!drawn)),smoothstep(-px,px,over));
-  if(shut>.03) c=mix(c,ink_,edge_*sat(shut*9.));
+  c=mix(c,ink_,edge_*smoothstep(.04,.3,shut));
   return vec4(c,in_);
 }
 
@@ -306,10 +309,9 @@ void main(){
   }else if(K==Eye){
     // A button of glass or a bead of horn with a face of its own: lids of the stuff that is round it.
     vec4 p=eyed(W.xy*1.04,sign(Q.z),f0,f1,paint,false,max(length(fwidth(W)),.012));
-    float lidded=smoothstep(.0,.02,length(p.rgb-paint));
     c=W.z<.05?lin(paint):lin(p.a>0.?p.rgb:paint);
-    lidded*=step(.05,W.z)*step(.01,p.a);
-    shine=lidded; tight=120.; mirror_=.8*lidded; soft=.3; napped=1.-lidded;
+    float glass_=bare_*step(.05,W.z)*step(.01,p.a);
+    shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
   }else{ c=vec3(.012,.008,.012); }
   c=mix(c,vec3(bright(c)),.04)+.004;
   // Where nobody has finished the place yet he is a plan as well; and what the storm has eaten is grey, and then nothing.

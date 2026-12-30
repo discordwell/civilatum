@@ -19,7 +19,7 @@ function passenger(s: Sink, f: Frame, p: Record<string, number>): void {
   stamp(s, one, f)
 }
 /** Alive, at second `now`: how he looks after somebody at (x, y, z), and what he does when nothing else is going on. */
-const alive = (s: Sink, f: Frame, p: Record<string, number>): unknown => C.duck(s, f, { ...p, live: { now: p.now ?? 0, seed: p.seed ?? p.style ?? 0, him: p.far ? null : [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME } })
+const alive = (s: Sink, f: Frame, p: Record<string, number>): unknown => C.duck(s, f, { ...p, mien: p.shut === undefined ? undefined : { shut: p.shut }, live: { now: p.now ?? 0, seed: p.seed ?? p.style ?? 0, him: p.far ? null : [p.x ?? 6, p.y ?? 2.4, p.z ?? 0], me: SAME } })
 const gap = (s: Sink, f: Frame): void => { const one = new Buffer(); alone(one, 'duck'); stamp(s, one, f) }
 const hat = (s: Sink, f: Frame, p: Record<string, number>): void => { const one = new Buffer(); hatOf('duck').draw(one, p.now ?? 0, { squeak: p.squeak ?? 0, thunk: p.thunk ?? 0 }); stamp(s, one, f, 2) }
 const greg = (s: Sink, f: Frame, p: Record<string, number>): void => herdOx(s, f, { ...p, daisy: !p.coat, scarf: !p.coat, straw: !!p.coat, gaze: p.now ? undefined : [p.left ?? 0, p.up ?? 0], live: p.now ? { now: p.now, seed: p.coat ?? 0, him: [p.x ?? 9, 3, p.z ?? 0], me: SAME } : undefined })
