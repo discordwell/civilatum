@@ -188,8 +188,10 @@ void main(){
   bool kept=K>49.5;
   if(kept) K-=50.;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
+#ifdef CUT
   if(piece>0&&K>36.5) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
+#endif
   bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
   if(K>36.5) K=MATT;
 #ifndef HERO

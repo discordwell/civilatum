@@ -191,8 +191,10 @@ export function middle(eye: V3, ahead: V3): [x: number, z: number] {
   return [eye[0] + (ahead[0] / l) * REACH * 0.8, eye[2] + (ahead[2] / l) * REACH * 0.8]
 }
 
-/** The rows and columns of them that can be in the picture: the box round the piece of the ground one sees. */
-function field({ at, ahead, right, up, wide, high }: View, { apart, to: last }: Ring): { x0: number; z0: number; wide: number; deep: number } {
+/** Rows and columns of them, from the one at (x0, z0) on. */
+interface Field { x0: number; z0: number; wide: number; deep: number }
+/** Those that can be in the picture: the box round the piece of the ground one sees; and to where its two edges run, unless one looks straight down. */
+function field({ at, ahead, right, up, wide, high }: View, { apart, to: last }: Ring): Field & { edges?: readonly [ax: number, az: number, bx: number, bz: number] } {
   const cell = (v: number): number => Math.floor(v / apart)
   // Through the lower corners of the picture one sees furthest to the sides.
   const rays = [-1, 1].map((k) => [0, 2].map((a) => ahead[a]! + right[a]! * wide * k - up[a]! * high))
@@ -210,7 +212,23 @@ function field({ at, ahead, right, up, wide, high }: View, { apart, to: last }: 
     ;[x0, x1, z0, z1] = [Math.min(x0, x * l), Math.max(x1, x * l), Math.min(z0, z * l), Math.max(z1, z * l)]
   }
   const [i0, i1, j0, j1] = [cell(at[0] + x0 - 1.5), cell(at[0] + x1 + 1.5), cell(at[2] + z0 - 1.5), cell(at[2] + z1 + 1.5)]
-  return { x0: i0, z0: j0, wide: i1 - i0 + 1, deep: j1 - j0 + 1 }
+  return { x0: i0, z0: j0, wide: i1 - i0 + 1, deep: j1 - j0 + 1, edges: [ax, az, bx, bz] }
+}
+/** That box is cut into so many to a side, for mostly it lies askew and half of it is beside the picture. */
+const TILES = 9
+function* tiles(view: View, ring: Ring): Generator<Field> {
+  const { edges, ...all } = field(view, ring)
+  if (!edges) return yield all
+  const [ax, az, bx, bz] = edges, turn = Math.sign(ax * bz - az * bx), spare = 1.2
+  const step = Math.ceil(Math.max(all.wide, all.deep) / TILES)
+  for (let j = 0; j < all.deep; j += step) for (let i = 0; i < all.wide; i += step) {
+    const one: Field = { x0: all.x0 + i, z0: all.z0 + j, wide: Math.min(step, all.wide - i), deep: Math.min(step, all.deep - j) }
+    const [x0, z0] = [one.x0 * ring.apart - view.at[0], one.z0 * ring.apart - view.at[2]], [x1, z1] = [x0 + one.wide * ring.apart, z0 + one.deep * ring.apart]
+    const four = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]] as const
+    if (four.every(([x, z]) => turn * (ax * z - az * x) < -spare) || four.every(([x, z]) => turn * (x * bz - z * bx) < -spare)) continue
+    if (Math.hypot(Math.max(x0, 0, -x1), Math.max(z0, 0, -z1)) > ring.to || four.every(([x, z]) => Math.hypot(x, z) < ring.from * 0.8)) continue
+    yield one
+  }
 }
 
 const GRASS = floorNo('grass')
@@ -245,15 +263,16 @@ export function tufts(gl: GL) {
   const heart = [0, 1, 2, 3].flatMap((k) => [[0, 0], round(k * 1.25, 0.33), round((k + 1) * 1.25, 0.33)].flatMap(([x, z]) => [x!, 1, z!, 2]))
   const flower = shape([-1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, ...petals, ...heart])
   const draw = (p: Pass, view: View, ring: Ring, what: typeof flower, cost: Counted) => {
-    const { x0, z0, wide, deep } = field(view, ring)
-    gl.uniform2f(p.at('corner'), x0, z0)
-    gl.uniform1i(p.at('across'), wide)
     gl.uniform4f(p.at('ring'), ring.apart, ring.from, ring.to, 0)
     gl.uniform2f(p.at('shape'), ring.broad, ring.tall)
     gl.bindVertexArray(what.vao)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, wide * deep)
-    cost.triangles += (what.n / 3) * wide * deep
-    cost.calls++
+    for (const { x0, z0, wide, deep } of tiles(view, ring)) {
+      gl.uniform2f(p.at('corner'), x0, z0)
+      gl.uniform1i(p.at('across'), wide)
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, wide * deep)
+      cost.triangles += (what.n / 3) * wide * deep
+      cost.calls++
+    }
   }
   return {
     /** Before the eye. The pass is in use, with what it asks of the land bound. */
