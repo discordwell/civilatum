@@ -6,7 +6,7 @@ import { underLook } from '../../places/under'
 import { pennant } from '../../../roll/toys'
 import { add, mul, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
-import { sunkLook } from '../../hats/works'
+import { sunk, sunkLook } from '../../hats/works'
 import { cheer } from '../../isle/finds'
 import type { Eye, Game, Shot, State, V3 } from '../../types'
 import * as last from './endview'
@@ -42,6 +42,8 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   map: island, maps: (level) => (beta ? island : rounds.mapOf(level)), ride: 'wheel', style: 'trash',
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
   input, keep, marks, step, key, esc,
+  // Under water everything is far away.
+  hear: (_r, s) => (sunk(s) > 2 ? { dull: 0.7 } : null),
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
     const now = painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w))
