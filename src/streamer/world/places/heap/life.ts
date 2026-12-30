@@ -1,3 +1,5 @@
+import { kraft } from '../../things/packing'
+import { STUFF } from '../../types'
 import { add, atIn, ball, box, cross, hex, mul, Sink, stamp, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
 import { wagonWheel } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
@@ -41,7 +43,7 @@ const near = (s: State, p: V3, far: number): boolean => Math.hypot(s.ride.at[0] 
 const toward = (from: V3, to: V3): number => Math.atan2(from[2] - to[2], to[0] - from[0])
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
-const card = hex(0xd99a5b), dark = hex(0x231f3d), white = hex(0xfff5d7), black = hex(0x1b1426), gold = hex(0xffbd17), steel = hex(0x9ab0c9), red = hex(0xef273a), ink = hex(0x302035)
+const dark = hex(0x231f3d), white = hex(0xfff5d7), black = hex(0x1b1426), gold = hex(0xffbd17), steel = hex(0x9ab0c9), red = hex(0xef273a), ink = hex(0x302035)
 const part = (make: (s: Sink) => void): (() => Sink) => {
   let s: Sink | null = null
   return () => {
@@ -165,7 +167,7 @@ function leant(f: Frame, go: V3, a: number): Frame {
 function peek(s: Sink, f: Frame, lid: number, him: V3): void {
   const K = 2.6
   const p = (x: number, y: number, z: number): V3 => atIn(f, [x * K, y * K, z * K])
-  block(s, { ...f, o: p(0, 0.72, 0) }, [1.21 * K, 0.72 * K, 0.92 * K], card, 0.1)
+  block(s, { ...f, o: p(0, 0.72, 0) }, [1.21 * K, 0.72 * K, 0.92 * K], kraft, 0.1, STUFF.card)
   box(s, { ...f, o: p(0, 1.445, 0) }, [1.1 * K, 0.02, 0.82 * K], dark)
   for (const side of [1]) write(s, { o: p(0, 0.78, 0.925 * side), x: mul(f.x, -1), y: mul(f.y, -1), z: f.z }, 'THIS SIDE UP', { high: 1.1, wide: 5.4, lines: 2, seed: 4 })
   // The lid turns about its far edge.

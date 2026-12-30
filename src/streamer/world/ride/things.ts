@@ -1,5 +1,5 @@
 import { box, hex, mul, turned, type Sink } from '../../deadwatch/ending/mesh'
-import { at, block, gold, honey, ink, lathe, puff, red, tyreBlack, wheat, white } from '../../roll/props/kit'
+import { at, block, Distant, gold, honey, ink, lathe, puff, red, tyreBlack, wheat, white } from '../../roll/props/kit'
 import { roadside } from '../../roll/props/road'
 import { barrel } from '../../roll/props/trail'
 import { STUFF, type LooseKind } from '../types'
@@ -32,13 +32,13 @@ export const CARTON: LooseKind = {
 export const PIN: LooseKind = {
   id: 'pin', shape: 'post', half: [0.44, 1.3, 0.44], mass: 0.16, bounce: 0.35, noise: 'pin', back: 25,
   draw: (s) => lathe(s, low(1.3), [[0, 0.24], [0.1, 0.33], [0.62, 0.46], [1.02, 0.42], [1.5, 0.21, red], [1.6, 0.185, white], [1.7, 0.18, red], [1.8, 0.19], [2.1, 0.28],
-    [2.36, 0.27], [2.54, 0.17], [2.6, 0.06]], white, 14, 1),
+    [2.36, 0.27], [2.54, 0.17], [2.6, 0.06]], white, s instanceof Distant ? 14 : 28, 1),
 }
 export const BARREL: LooseKind = { id: 'barrel', shape: 'post', half: [0.86, 0.96, 0.86], mass: 0.45, bounce: 0.2, noise: 'barrel', back: 25, draw: (s) => barrel(s, low(0.96)) }
 export const TYRE: LooseKind = {
   id: 'tyre', shape: 'post', half: [0.94, 0.31, 0.94], mass: 0.22, bounce: 0.6, noise: 'tyre', back: 25,
   draw: (s) => lathe(s, low(0.31), [[0, 0.9], [0.31, 0.96], [0.62, 0.88, hex(0x41435a)], [0.62, 0.48], [0, 0.48]],
-    tyreBlack, 16, STUFF.rubber, 'loop'),
+    tyreBlack, s instanceof Distant ? 16 : 32, STUFF.rubber, 'loop'),
 }
 
 function beachBall(s: Sink) {

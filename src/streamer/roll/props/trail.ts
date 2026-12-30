@@ -1,7 +1,7 @@
-import { along, atIn, box, cross, hex, mul, sub, tube, unit, WORLD, type Sink, type V3,
+import { add, along, atIn, box, cross, hex, mul, sub, tube, unit, WORLD, type Sink, type V3,
   type Frame } from '../../deadwatch/ending/mesh'
 import { STUFF } from '../types'
-import { at, block, gold, honey, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, tri,
+import { at, block, Distant, gold, honey, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, tri,
   wheat, white } from './kit'
 
 export function plank(s: Sink, f = WORLD) {
@@ -15,19 +15,39 @@ export function plank(s: Sink, f = WORLD) {
   }
 }
 
+const stave = hex(0x9e9677), walnut = hex(0x645341), ash = hex(0xb9b18e)
+
 export function barrel(s: Sink, f = WORLD) {
+  const far = s instanceof Distant
   lathe(s, f, [[0, 0.71], [0.17, 0.78, ink, STUFF.metal], [0.36, 0.85], [0.96, 0.93],
-    [1.56, 0.85, ink, STUFF.metal], [1.75, 0.78], [1.92, 0.71, oak]], honey, 10, STUFF.wood)
-  lathe(s, at(f, [0.33, 1.92, 0]), [[0, 0.125], [0.08, 0.13]], wheat, 5, STUFF.wood, 'top')
+    [1.56, 0.85, ink, STUFF.metal], [1.75, 0.78], [1.92, 0.71, walnut]], stave, far ? 10 : 28, STUFF.wood)
+  if (!far) {
+    // Parallel chords on the same circle as the rim. Leave the dark recessed wood in each joint.
+    const chord = (j: number, side: number, gap: number) => {
+      const a = j * tau / 28
+      return atIn(f, [side * 0.705 * Math.sin(a), 1.93, 0.705 * Math.cos(a) + gap])
+    }
+    for (let j = 0; j < 14; j++) {
+      const gap = (k: number) => k > 1 && k < 13 && !(k % 2) ? 0.007 : 0
+      const a = chord(j, -1, -gap(j)), b = chord(j, 1, -gap(j))
+      const c = chord(j + 1, 1, gap(j + 1)), d = chord(j + 1, -1, gap(j + 1))
+      const tint = mul(stave, 1.06 + 0.07 * Math.sin((j >> 1) * 4))
+      // Keep the grain in the plane of the lid even at the short ends of a board.
+      if (j) tri(s, a, b, c, f.y, tint, STUFF.wood)
+      if (j < 13) tri(s, c, d, a, f.y, tint, STUFF.wood)
+    }
+  }
+  lathe(s, at(f, [0.33, 1.92, 0]), [[0, 0.125], [0.08, 0.13]], ash, far ? 5 : 28, STUFF.wood, 'top')
 }
 
 export function wagonWheel(s: Sink, f = WORLD) {
   const hub = at(f, [0, 1.2, 0])
   const ax = at(hub, [0, 0, 0], 0, tau / 4)
-  lathe(s, ax, [[-0.12, 1.2], [0.12, 1.2, honey], [0.12, 0.98], [-0.12, 0.98, honey]], oak, 12, STUFF.wood, 'loop')
+  lathe(s, ax, [[-0.12, 1.2], [0.12, 1.2, stave], [0.12, 0.98], [-0.12, 0.98, stave]], walnut,
+    s instanceof Distant ? 12 : 28, STUFF.wood, 'loop')
   for (let i = 0; i < 3; i++)
-    box(s, at(hub, [0, 0, 0], 0, 0, Math.PI * i / 3), [1.05, 0.075, 0.07], wheat, STUFF.wood)
-  lathe(s, ax, [[-0.18, 0.26], [0.18, 0.26, gold]], red, 5, STUFF.metal)
+    box(s, at(hub, [0, 0, 0], 0, 0, Math.PI * i / 3), [1.05, 0.075, 0.07], ash, STUFF.wood)
+  lathe(s, ax, [[-0.18, 0.26], [0.18, 0.26, ash]], walnut, s instanceof Distant ? 5 : 28, STUFF.metal)
 }
 
 // Four stretched bays, with the target painted on the fabric. Apex 5.05 - 1.35 * sag.
@@ -46,7 +66,7 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, hitched =
   }
   if (hitched > 0) f = { ...at(f, [-1.21, 0, 0]), x: mul(f.x, 0.71) }
   // The covered ends have a dark opening with the blind rolled up.
-  const cloth = hex(0xffebb7)
+  const cloth = hex(0xe4d9b7)
   const point = (u: number, a: number) => {
     const dip = Math.exp(-u * u * 6) * sag
     const hoop = 1 - 0.05 * Math.abs(Math.sin(u * tau))
@@ -84,8 +104,22 @@ export function coveredWagon(s: Sink, f = WORLD, sag = 0, rolling = 0, hitched =
     const a = (j / 14 - 0.5) * Math.PI, b = a + Math.PI / 14
     const p = point(u, a), q = point(v, a), r = point(v, b), h = point(u, b)
     const n = unit(cross(sub(h, p), sub(q, p)))
-    const c = v - u < 0.05 ? honey : j === 0 || j === 13 ? rolling ? hex(0xffdb97) : teal : cloth
+    const hem = j === 0 || j === 13
+    const c = v - u < 0.05 ? stave : hem ? rolling ? hex(0xffdb97) : teal : mul(cloth, 0.96 + 0.038 * (i % 3))
     s.quad(p, q, r, h, n, c, STUFF.cloth)
+    if (!rolling && hem && !(s instanceof Distant)) {
+      // Work on this panel's chords so that the seam stays sewn down when someone lands on the roof.
+      const stitch = (x: number, y: number) => {
+        const l = j ? 1 - y : y
+        const left = add(p, mul(sub(h, p), l)), right = add(q, mul(sub(r, q), l))
+        return add(add(left, mul(sub(right, left), x)), mul(n, 0.009))
+      }
+      const count = Math.ceil((v - u) * 18)
+      for (let k = 0; k < count; k++) {
+        const a = (k + 0.08) / count, b = (k + 0.71) / count
+        s.quad(stitch(a, 0.73), stitch(b, 0.73), stitch(b, 0.78), stitch(a, 0.78), n, cloth, STUFF.cloth)
+      }
+    }
   }
   const target = (i: number, r: number): V3 => {
     if (rolling) {

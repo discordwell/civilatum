@@ -1,6 +1,7 @@
 // How the paint looks: every still thing, every copy, everything that moves, and he. The land and the water have a front
 // of their own (soil.ts, waves.ts). Written for the owner's Mac too: no pow, sqrt or log of less than nothing, and
 // nothing that can be zero is normalized.
+import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
@@ -147,11 +148,11 @@ vec3 cheddar(vec2 p) {
 /** Everything in the style of cardboard: brown, and what colour it should have had put on with a marker pen. */
 export const CARDBOARD = `
 vec3 cardboard(vec3 c, vec2 q, float bare){
-  vec3 kraft=vec3(.74,.57,.40)*(.93+.14*blots(q/7.).g);
+  vec3 kraft=vec3(${kraft.join(',')})*(.93+.14*blots(q/7.).g);
   float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b));
   float loud=smoothstep(.16,.42,hi-lo);
   // Brown is brown already.
-  loud*=smoothstep(.1,.32,length(c/max(hi,.01)-vec3(1.,.77,.52)));
+  loud*=smoothstep(.1,.32,length(c/max(hi,.01)-vec3(${kraft.map(k => k / kraft[0]).join(',')})));
   vec3 pen=texture(marks,vec3((q+q.yx*vec2(.22,-.22))/2.3,${HATCH}.)).rgb;
   vec3 marker=mix(c,c*c,.35);
   c=mix(kraft,kraft*mix(vec3(1.),marker*1.2,.92),loud*smoothstep(.12,.5,pen.r)*(1.-bare));
@@ -237,7 +238,7 @@ void main(){
   // The face, cut edges and packing tape of a folding house. See flatPart.
   bool house=(K==CARD||K==TAPE)&&C.b<0.;
   bool cut=house&&K==CARD&&!liner;
-  if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.694,.47,.267):-C.b*vec3(1.,.768,.54);
+  if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.694,.47,.267):-C.b*vec3(${kraft.map(k => k / kraft[0]).join(',')});
 #endif
   float cover=1.;
   vec3 at=P;
@@ -256,6 +257,11 @@ void main(){
 #endif
 #ifndef HERO
   float gone=airy>.5||leafy?thinned(P):0.;
+#ifdef COPY
+  // Where the eye stops looking through a loose toy, taper the cut. An angled face across
+  // this plane (the H in CHEESE) would otherwise have a straight dark slash across it.
+  if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
+#endif
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
     int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
@@ -326,9 +332,9 @@ void main(){
   vec4 how=FEEL[int(K+.5)];
 #ifdef COPY
   // Thin, hot pink plastic on the neck and embossed feathers lets the light through.
-  if(K==GLOSS&&C.b>.4&&C.b<.61){
-    vec3 pink=abs(C*255.-vec3(255.,69.,148.)), seam=abs(C*255.-vec3(228.,31.,118.));
-    if(min(dot(pink,pink),dot(seam,seam))<.5) how.w=.82;
+  if(K==GLOSS&&C.r>.99&&C.b>C.g+.02&&C.g>.29&&C.b<.81) {
+    how.w=.74;
+    how.z=.32;
   }
 #endif
 #if AS_CARD
@@ -418,10 +424,12 @@ void main(){
     // A narrow reflection in the stretched film follows the eye. It breaks over a stud.
     if(on.w>.5){
       float band=on.y-.46*on.w+.14*way.x+.006*sin(on.x*6.)+.014*rim;
-      float flash=1.-smoothstep(.006,.014,abs(band));
-      float fine=1.-smoothstep(.001,.006,abs(band-.036));
-      stretch=(flash+.63*fine+.19*(1.-smoothstep(0.,.078,abs(band))))*(1.-.86*top_)*near_;
-      stretch*=smoothstep(0.,.14,min(on.x,on.z-on.x));
+      float u=on.x/max(.01,on.z);
+      float gaps=min(abs(u-.14),min(abs(u-.47),abs(u-.87)));
+      float flash=(1.-smoothstep(0.,.009,abs(band)))*smoothstep(.019,.073,gaps);
+      float fine=(1.-smoothstep(0.,.006,abs(band-.047)))*smoothstep(.03,.13,gaps);
+      stretch=(.46*flash+.13*fine+.033*(1.-smoothstep(0.,.069,abs(band))))*(1.-.86*top_)*near_;
+      stretch*=smoothstep(0.,.19,min(on.x,on.z-on.x));
     }
   }
 #endif

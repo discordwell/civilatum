@@ -175,7 +175,7 @@ export function cutout(s: Sink, f: Frame, outline: readonly P2[], o: Cut): void 
 }
 
 /** The points of a drawn line (the path of an SVG: M L H V Q C Z), one list for each closed piece. y runs up; `k` metres a unit. */
-export function traced(path: string, k: number, fine = 3): P2[][] {
+export function traced(path: string, k: number, fine = 3, cubic = fine * 2): P2[][] {
   const out: P2[][] = []
   let [x, y] = [0, 0]
   let line: P2[] = []
@@ -199,7 +199,7 @@ export function traced(path: string, k: number, fine = 3): P2[][] {
     else {
       const q = Array.from({ length: verb === 'Q' ? 2 : 3 }, () => [take(), take()] as const)
       const p = [[x, y] as const, ...q]
-      const n = verb === 'Q' ? fine : fine * 2
+      const n = verb === 'Q' ? fine : cubic
       for (let j = 1; j <= n; j++) {
         let row = p as (readonly [number, number])[]
         while (row.length > 1) row = row.slice(1).map((b, m) => [row[m][0] + (b[0] - row[m][0]) * (j / n), row[m][1] + (b[1] - row[m][1]) * (j / n)] as const)

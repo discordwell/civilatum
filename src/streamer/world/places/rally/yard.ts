@@ -1,6 +1,6 @@
 import { turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { roadside } from '../../../roll/props/road'
-import { block, lathe, red, tyreBlack, white } from '../../../roll/props/kit'
+import { block, Distant, lathe, red, tyreBlack, white } from '../../../roll/props/kit'
 import { INK, sign, write } from '../../signs'
 import { STUFF, type LooseKind, type Prop, type Site } from '../../types'
 import { stackOfCones } from './gate'
@@ -63,13 +63,13 @@ const tent: Prop = {
 }
 /** What the cannon of the stunt lot aims at: soft, and ten metres wide. */
 const heapOfTyres: Prop = {
-  id: 'rally.tyreheap', floor: 'rubber', seen: 420,
+  id: 'rally.tyreheap', plain: 17, floor: 'rubber', seen: 420,
   solid: (s) => lathe(s, turned([0, 0, 0], 0), [[0, 5.2], [0.75, 4.9], [1.5, 3.6], [2.1, 1.9], [2.3, 0.3]], white, 12, 0, 'top'),
   draw(s) {
     const tyre = (x: number, y: number, z: number, a: number, b: number, i: number) =>
       lathe(s, turned([x, y, z], a, b, b * 0.6),
         [[-0.3, 1.2], [-0.12, 1.32], [0.18, 1.32], [0.36, 1.12, i % 3 ? undefined : white],
-          [0.36, 0.72], [-0.3, 0.72]], i % 2 ? [0.2, 0.21, 0.3] : tyreBlack, 11, STUFF.rubber, 'loop')
+          [0.36, 0.72], [-0.3, 0.72]], i % 2 ? [0.2, 0.21, 0.3] : tyreBlack, s instanceof Distant ? 11 : 32, STUFF.rubber, 'loop')
     let i = 0
     for (const [r, y, n] of [[4.2, 0.3, 11], [3.6, 0.95, 9], [2.2, 1.35, 7], [1.1, 1.85, 4], [0, 2.1, 1]]) for (let k = 0; k < n; k++, i++) {
       const a = (k / n) * 6.283 + y * 3

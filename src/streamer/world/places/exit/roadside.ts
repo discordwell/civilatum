@@ -16,19 +16,19 @@ export function gantry(s: Sink, f = WORLD, how: Partial<typeof GANTRY> = {}) {
   const { y, aside, high, wide, legs } = { ...GANTRY, ...how }
   const top = y + 2.3
   for (const z of sides) {
-    for (const x of sides) line(s, f, [0.45 * x, 0, legs * z], [0.35 * x, top, legs * z], 0.13, steel, 7)
-    for (let i = 0; 2.35 + i * 1.55 < top; i++) line(s, f, [0.43 * sides[i % 2]!, 0.8 + i * 1.55, legs * z], [-0.4 * sides[i % 2]!, 2.35 + i * 1.55, legs * z], 0.055, steel, 4)
-    block(s, at(f, [0, 0.25, legs * z]), [0.9, 0.25, 0.55], hex(0xb9a3c9), 0.06)
+    for (const x of sides) line(s, f, [0.45 * x, 0, legs * z], [0.35 * x, top, legs * z], 0.13, steel, 7, STUFF.metal)
+    for (let i = 0; 2.35 + i * 1.55 < top; i++) line(s, f, [0.43 * sides[i % 2]!, 0.8 + i * 1.55, legs * z], [-0.4 * sides[i % 2]!, 2.35 + i * 1.55, legs * z], 0.055, steel, 4, STUFF.metal)
+    block(s, at(f, [0, 0.25, legs * z]), [0.9, 0.25, 0.55], hex(0xb9a3c9), 0.06, STUFF.stone)
   }
   const [low, high2] = [y - 1.3, y + 1.4]
-  for (const u of [low, high2]) for (const x of sides) line(s, f, [0.3 * x, u, -legs], [0.3 * x, u, legs], 0.09, steel, 6)
-  for (let i = 0; i < 12; i++) line(s, f, [0.3, i % 2 ? low : high2, -legs + i * 1.1], [0.3, i % 2 ? high2 : low, -legs + (i + 1) * 1.1], 0.045, steel, 4)
-  block(s, at(f, [-0.22, y, aside]), [0.1, high, wide], white, 0.08)
+  for (const u of [low, high2]) for (const x of sides) line(s, f, [0.3 * x, u, -legs], [0.3 * x, u, legs], 0.09, steel, 6, STUFF.metal)
+  for (let i = 0; i < 12; i++) line(s, f, [0.3, i % 2 ? low : high2, -legs + i * 1.1], [0.3, i % 2 ? high2 : low, -legs + (i + 1) * 1.1], 0.045, steel, 4, STUFF.metal)
+  block(s, at(f, [-0.22, y, aside]), [0.1, high, wide], white, 0.08, STUFF.metal)
   block(s, at(f, [-0.26, y, aside]), [0.085, high - 0.12, wide - 0.12], roadGreen, 0.06, STUFF.flat)
   for (const k of [-1, 0, 1]) {
     const z = aside + k * wide * 0.62
     // Over the sign: below it the eye goes through behind him, and they hung right before it.
-    line(s, f, [-0.3, y + high - 0.1, z], [-1.3, y + high + 0.4, z], 0.05, ink, 5)
+    line(s, f, [-0.3, y + high - 0.1, z], [-1.3, y + high + 0.4, z], 0.05, ink, 5, STUFF.metal)
     puff(s, at(f, [-1.35, y + high + 0.33, z]), [0.2, 0.12, 0.34], LAMP, 7, STUFF.glow)
   }
 }
@@ -38,14 +38,14 @@ export function gantrySolid(s: Sink, f = WORLD) {
 
 /** Across the last metre of a road along x, 10 m wide: one half still stands. */
 export function barrier(s: Sink, f = WORLD) {
-  for (const z of [-3.9, -1.5, 1.2, 3.8]) for (const x of sides) line(s, f, [0.4 * x, 0, z], [0, 1.25, z], 0.07, steel, 5)
+  for (const z of [-3.9, -1.5, 1.2, 3.8]) for (const x of sides) line(s, f, [0.4 * x, 0, z], [0, 1.25, z], 0.07, steel, 5, STUFF.metal)
   for (const [z, long, tilt] of [[-2.7, 1.75, 0], [2.5, 1.75, 0.13]] as const) {
     const bar = at(f, [-0.1, 1.05, z], 0, tilt)
-    block(s, bar, [0.06, 0.24, long], white, 0.03)
+    block(s, bar, [0.06, 0.24, long], white, 0.03, STUFF.metal)
     for (let i = 0; i < 5; i++) {
       const c = -long + 0.35 + i * 0.7
       const p = (y: number, w: number) => atIn(bar, [-0.066, y, c + w])
-      face(s, p(-0.24, -0.25), p(-0.24, 0), p(0.24, 0.25), p(0.24, 0), red)
+      face(s, p(-0.24, -0.25), p(-0.24, 0), p(0.24, 0.25), p(0.24, 0), red, STUFF.gloss)
     }
     for (const e of sides) puff(s, at(bar, [0, 0.4, e * (long - 0.3)]), [0.13, 0.17, 0.13], orange, 8, STUFF.glow)
   }
@@ -53,56 +53,56 @@ export function barrier(s: Sink, f = WORLD) {
 
 /** 5 x 2.4 x 3 m, its door on +z. */
 export function caravan(s: Sink, f = WORLD) {
-  for (const z of sides) lathe(s, at(f, [0.2, 0.42, 1.05 * z], 0, z * tau / 4), [[-0.12, 0.42], [0.14, 0.42, white], [0.14, 0.2]], ink, 12)
-  block(s, at(f, [0, 1.62, 0]), [2.5, 1.2, 1.2], cream, 0.45)
-  block(s, at(f, [0, 1.12, 0]), [2.53, 0.24, 1.23], hex(0xe0b04a), 0.2)
+  for (const z of sides) lathe(s, at(f, [0.2, 0.42, 1.05 * z], 0, z * tau / 4), [[-0.12, 0.42], [0.14, 0.42, white], [0.14, 0.2]], ink, 12, STUFF.rubber)
+  block(s, at(f, [0, 1.62, 0]), [2.5, 1.2, 1.2], cream, 0.45, STUFF.gloss)
+  block(s, at(f, [0, 1.12, 0]), [2.53, 0.24, 1.23], hex(0xe0b04a), 0.2, STUFF.gloss)
   for (const z of sides) for (const x of z > 0 ? [-1.35] : [-1.3, 1.1]) {
-    box(s, at(f, [x, 1.95, 1.205 * z]), [0.62, 0.4, 0.02], hex(0x6d4fa0))
+    box(s, at(f, [x, 1.95, 1.205 * z]), [0.62, 0.4, 0.02], hex(0x6d4fa0), STUFF.metal)
     box(s, at(f, [x, 1.95, 1.215 * z]), [0.54, 0.32, 0.02], LAMP, STUFF.glow)
-    for (const e of sides) tri(s, atIn(f, [x + 0.54 * e, 2.27, 1.24 * z]), atIn(f, [x, 2.27, 1.24 * z]), atIn(f, [x + 0.54 * e, 1.7, 1.24 * z]), z > 0 ? f.z : [-f.z[0], -f.z[1], -f.z[2]], pink)
+    for (const e of sides) tri(s, atIn(f, [x + 0.54 * e, 2.27, 1.24 * z]), atIn(f, [x, 2.27, 1.24 * z]), atIn(f, [x + 0.54 * e, 1.7, 1.24 * z]), z > 0 ? f.z : [-f.z[0], -f.z[1], -f.z[2]], pink, STUFF.cloth)
   }
-  box(s, at(f, [0.9, 1.45, 1.21]), [0.46, 0.95, 0.025], hex(0xe0b04a))
-  puff(s, at(f, [0.62, 1.4, 1.25]), [0.05, 0.05, 0.04], ink, 6)
-  block(s, at(f, [0.9, 0.2, 1.55]), [0.5, 0.07, 0.25], oak, 0.02)
-  line(s, f, [2.4, 0.62, 0.5], [3.4, 0.5, 0], 0.06, steel, 5)
-  line(s, f, [2.4, 0.62, -0.5], [3.4, 0.5, 0], 0.06, steel, 5)
-  line(s, f, [3.3, 0.5, 0], [3.3, 0, 0], 0.05, steel, 5)
+  box(s, at(f, [0.9, 1.45, 1.21]), [0.46, 0.95, 0.025], hex(0xe0b04a), STUFF.metal)
+  puff(s, at(f, [0.62, 1.4, 1.25]), [0.05, 0.05, 0.04], ink, 6, STUFF.metal)
+  block(s, at(f, [0.9, 0.2, 1.55]), [0.5, 0.07, 0.25], oak, 0.02, STUFF.wood)
+  line(s, f, [2.4, 0.62, 0.5], [3.4, 0.5, 0], 0.06, steel, 5, STUFF.metal)
+  line(s, f, [2.4, 0.62, -0.5], [3.4, 0.5, 0], 0.06, steel, 5, STUFF.metal)
+  line(s, f, [3.3, 0.5, 0], [3.3, 0, 0], 0.05, steel, 5, STUFF.metal)
   // The awning, held up by two poles that do not agree.
   for (let i = 0; i < 6; i++) {
     const [x0, x1] = [-0.4 + i * 0.5, 0.1 + i * 0.5]
     const p = (x: number, u: number): V3 => atIn(f, [x, 2.62 - u * 0.5 - (x + 0.4) * 0.04, 1.15 + u * 2])
     for (const k of sides) {
       const by = (q: V3): V3 => [q[0] + f.y[0] * k * 0.012, q[1] + f.y[1] * k * 0.012, q[2] + f.y[2] * k * 0.012]
-      s.quad(by(p(x0, 0)), by(p(x1, 0)), by(p(x1, 1)), by(p(x0, 1)), [f.y[0] * k, f.y[1] * k, f.y[2] * k], i % 2 ? white : orange, 0)
+      s.quad(by(p(x0, 0)), by(p(x1, 0)), by(p(x1, 1)), by(p(x0, 1)), [f.y[0] * k, f.y[1] * k, f.y[2] * k], i % 2 ? white : orange, STUFF.cloth)
     }
   }
-  line(s, f, [-0.4, 0, 3.15], [-0.4, 2.12, 3.15], 0.05, wheat, 5)
-  line(s, f, [2.75, 0, 3.1], [2.6, 2, 3.15], 0.05, wheat, 5)
+  line(s, f, [-0.4, 0, 3.15], [-0.4, 2.12, 3.15], 0.05, wheat, 5, STUFF.metal)
+  line(s, f, [2.75, 0, 3.1], [2.6, 2, 3.15], 0.05, wheat, 5, STUFF.metal)
 }
 export const caravanSolid = (s: Sink, f = WORLD): void => box(s, at(f, [0, 1.45, 0]), [2.5, 1.4, 1.2], cream)
 
 export function table(s: Sink, f = WORLD) {
-  lathe(s, f, [[0, 0.3], [0.05, 0.3]], ink, 8)
-  line(s, f, [0, 0, 0], [0, 0.95, 0], 0.05, steel, 5)
-  lathe(s, f, [[0.95, 0.72], [1.01, 0.72]], white, 14)
+  lathe(s, f, [[0, 0.3], [0.05, 0.3]], ink, 8, STUFF.metal)
+  line(s, f, [0, 0, 0], [0, 0.95, 0], 0.05, steel, 5, STUFF.metal)
+  lathe(s, f, [[0.95, 0.72], [1.01, 0.72]], white, 14, STUFF.metal)
   // A pot that is never empty and a cup that is never full.
   puff(s, at(f, [0.18, 1.2, 0.1]), [0.22, 0.19, 0.22], blue, 9, 1)
-  line(s, f, [0.34, 1.18, 0.1], [0.52, 1.32, 0.1], 0.04, blue, 5)
+  line(s, f, [0.34, 1.18, 0.1], [0.52, 1.32, 0.1], 0.04, blue, 5, STUFF.gloss)
   lathe(s, at(f, [-0.3, 1.01, -0.16]), [[0, 0.07], [0.15, 0.12], [0.15, 0.09]], white, 8, 1, 'none')
 }
 
 // ---- before the houses
 
 export function letterbox(s: Sink, f = WORLD, tint: RGB = red) {
-  line(s, f, [0, 0, 0], [0, 1.15, 0], 0.07, oak, 6)
+  line(s, f, [0, 0, 0], [0, 1.15, 0], 0.07, oak, 6, STUFF.wood)
   block(s, at(f, [0, 1.38, 0]), [0.42, 0.22, 0.22], tint, 0.1, 1)
-  box(s, at(f, [0.43, 1.4, 0]), [0.01, 0.03, 0.14], ink)
-  box(s, at(f, [0.05, 1.68, 0.235], 0, 0, 0.1), [0.03, 0.2, 0.012], gold)
+  box(s, at(f, [0.43, 1.4, 0]), [0.01, 0.03, 0.14], ink, STUFF.metal)
+  box(s, at(f, [0.05, 1.68, 0.235], 0, 0, 0.1), [0.03, 0.2, 0.012], gold, STUFF.metal)
 }
 export function dustbin(s: Sink, f = WORLD) {
-  lathe(s, f, [[0, 0.42], [1.05, 0.5], [1.1, 0.54], [1.16, 0.54], [1.3, 0.2]], steel, 12, 1, 'top')
-  for (const y of [0.35, 0.7]) lathe(s, at(f, [0, y, 0]), [[0, 0.475], [0.05, 0.48]], ink, 12, 0, 'none')
-  box(s, at(f, [0, 1.36, 0]), [0.18, 0.04, 0.04], ink)
+  lathe(s, f, [[0, 0.42], [1.05, 0.5], [1.1, 0.54], [1.16, 0.54], [1.3, 0.2]], steel, 12, STUFF.metal, 'top')
+  for (const y of [0.35, 0.7]) lathe(s, at(f, [0, y, 0]), [[0, 0.475], [0.05, 0.48]], ink, 12, STUFF.metal, 'none')
+  box(s, at(f, [0, 1.36, 0]), [0.18, 0.04, 0.04], ink, STUFF.metal)
 }
 
 /** For the left of the road: white wood, a tower, a bell that swings by `ring` radians. 9 x 6 m, 13 high; its door at +x. */

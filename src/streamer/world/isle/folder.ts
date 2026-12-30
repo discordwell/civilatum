@@ -1,5 +1,6 @@
+import { manila, straw } from '../things/packing'
 import { add, along, atIn, hex, mix3, mul, tube, turned, within, type Sink } from '../../deadwatch/ending/mesh'
-import { gold, tri, white } from '../../roll/props/kit'
+import { tri, white } from '../../roll/props/kit'
 import { INK, write } from '../signs'
 import { Brush } from '../things/kit'
 import type { Frame, RGB, Site, V3 } from '../types'
@@ -10,7 +11,6 @@ import { STUFF } from '../types'
 //
 //   gate(site, 'trail_west_OLD', x, z, yaw, tint)       yaw: the way out of the place
 
-const amber = hex(0xf59a0a)
 const W = 7.3, H = 9.7, DOOR = 4.05, OPEN = 6.7, TAB = 1.9
 
 /** A sheet with the way cut out of it, `t` thick: looks along +z in its frame, foot on y 0. */
@@ -48,7 +48,7 @@ function sheet(s: Sink, f: Frame, high: number, t: number, c: RGB, tab = false):
 export function folderGate(s: Sink, f: Frame): void {
   // Its sheets stand across the way: the way out is their z.
   const g = within(f, turned([0, 0, 0], Math.PI / 2))
-  sheet(s, within(g, turned([0, 0, -0.62], 0, -0.02)), H, 0.1, amber, true)
+  sheet(s, within(g, turned([0, 0, -0.62], 0, -0.02)), H, 0.1, manila, true)
   // What is in it looks out at the top, a little crooked.
   for (const [i, x] of [-2.6, 1.4, 4.4].entries()) {
     const q = within(g, turned([x, H - 1.1, -0.28 + i * 0.22], 0, 0, (i - 1) * -0.07))
@@ -59,11 +59,11 @@ export function folderGate(s: Sink, f: Frame): void {
       for (const [j, long] of [3.3, 2.5, 3.6].entries()) s.quad(p(-1.8, 1.32 - j * 0.32, k * 0.04), p(-1.8 + long, 1.34 - j * 0.32, k * 0.04), p(-1.8 + long, 1.44 - j * 0.32, k * 0.04), p(-1.8, 1.42 - j * 0.32, k * 0.04), mul(q.z, k), INK, STUFF.paper)
     }
   }
-  sheet(s, within(g, turned([0, 0, 0.55], 0, 0.075)), H - 0.7, 0.1, gold)
+  sheet(s, within(g, turned([0, 0, 0.55], 0, 0.075)), H - 0.7, 0.1, straw)
 }
 
 // Everything here sits on the outside of the two sheets. It must not enter the shape he rolls against.
-const pale = hex(0xffbf51), cream = hex(0xffebba), rust = hex(0xc46a20)
+const pale = hex(0xe6db97), cream = hex(0xffebba), rust = hex(0xc46a20)
 
 function fold(b: Brush, x: number, y: number, half: number, colour: RGB) {
   b.patch([x, y - 0.026, 0.006], half, 0.026, mul(colour, 0.83), STUFF.folder)
@@ -103,7 +103,7 @@ function clip(b: Brush) {
   wire.push([0.164, -0.27, -0.256])
   const steel = hex(0x79879a)
   tube(b.s, along(wire.map(p => atIn(b.f, p)), () => 0.049, b.f.z), { c: steel, segs: 8, stuff: STUFF.metal })
-  b.dot([0.29, -1.18, 0.006], 0.103, 0.26, mix3(amber, rust, 0.47), 13, STUFF.folder)
+  b.dot([0.29, -1.18, 0.006], 0.103, 0.26, mix3(manila, rust, 0.47), 13, STUFF.folder)
   b.dot([0.29, -1.18, 0.007], 0.077, 0.217, rust, 11, STUFF.folder)
   b.dot([0.2, -1.41, 0.008], 0.137, 0.063, rust, 9, STUFF.folder)
   b.dot([0.14, -1.56, 0.009], 0.022, 0.026, rust, 7, STUFF.folder)
@@ -112,7 +112,7 @@ function clip(b: Brush) {
 
 function worn(s: Sink, f: Frame) {
   const frame = within(f, turned([0, 0, 0], Math.PI / 2))
-  for (const [k, z, tilt, colour] of [[1, 0.55, 0.075, gold], [-1, -0.62, -0.02, amber]] as const) {
+  for (const [k, z, tilt, colour] of [[1, 0.55, 0.075, straw], [-1, -0.62, -0.02, manila]] as const) {
     const sheet = within(frame, turned([0, 0, z], 0, tilt))
     const b = new Brush(s, within(sheet, turned([0, 0, k * 0.1], k > 0 ? 0 : Math.PI)))
     const height = k > 0 ? H - 0.7 : H
@@ -147,9 +147,9 @@ export function flap(s: Sink, f: Frame, down: number): void {
   const y: V3 = add(mul(f.y, c), f.x, n), x: V3 = add(mul(f.x, c), f.y, -n)
   const g: Frame = { o: atIn(f, [-0.95, OPEN, 0]), x, y, z: f.z }
   const p = (u: number, v: number, w: number): V3 => atIn(g, [w, -v, u])
-  for (const k of [-1, 1]) s.quad(p(-DOOR, 0, k * 0.09), p(DOOR, 0, k * 0.09), p(DOOR, OPEN, k * 0.09), p(-DOOR, OPEN, k * 0.09), mul(x, k), amber, STUFF.paper)
-  for (const k of [-1, 1]) s.quad(p(k * DOOR, 0, -0.09), p(k * DOOR, 0, 0.09), p(k * DOOR, OPEN, 0.09), p(k * DOOR, OPEN, -0.09), mul(f.z, k), mul(amber, 0.8), 0)
-  s.quad(p(-DOOR, OPEN, -0.09), p(DOOR, OPEN, -0.09), p(DOOR, OPEN, 0.09), p(-DOOR, OPEN, 0.09), mul(y, -1), mul(amber, 0.8), 0)
+  for (const k of [-1, 1]) s.quad(p(-DOOR, 0, k * 0.09), p(DOOR, 0, k * 0.09), p(DOOR, OPEN, k * 0.09), p(-DOOR, OPEN, k * 0.09), mul(x, k), manila, STUFF.paper)
+  for (const k of [-1, 1]) s.quad(p(k * DOOR, 0, -0.09), p(k * DOOR, 0, 0.09), p(k * DOOR, OPEN, 0.09), p(k * DOOR, OPEN, -0.09), mul(f.z, k), mul(manila, 0.8), 0)
+  s.quad(p(-DOOR, OPEN, -0.09), p(DOOR, OPEN, -0.09), p(DOOR, OPEN, 0.09), p(-DOOR, OPEN, 0.09), mul(y, -1), mul(manila, 0.8), 0)
 }
 /** Its two sides, for whoever bumps into it. */
 export const jambs = (f: Frame): { f: Frame; half: V3 }[] => [-1, 1].map((k) => ({ f: { ...f, o: atIn(f, [0, H / 2, k * (W + DOOR) / 2]) }, half: [0.85, H / 2, (W - DOOR) / 2] }))

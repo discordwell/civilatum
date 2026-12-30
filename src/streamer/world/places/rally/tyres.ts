@@ -10,10 +10,10 @@ const stack = (s: Sink, colour: readonly [number, number, number]) => {
   for (const [i, [dx, dz]] of [[0.05, -0.04], [-0.06, 0.05], [0.03, 0.06]].entries())
     lathe(s, turned([dx, i * H, dz], i), [[0.03, R * 0.9, i === 1 ? colour : undefined], [H * 0.24, R], [H * 0.76, R, i === 1 ? colour : undefined],
       [H * 0.97, R * 0.88], [H * 0.97, R * 0.55], [0.03, R * 0.55]],
-        i === 1 ? colour : i ? hex(0x33374e) : tyreBlack, 13, STUFF.rubber, 'loop')
+        i === 1 ? colour : i ? hex(0x33374e) : tyreBlack, 32, STUFF.rubber, 'loop')
 }
 const stackOf = (id: string, colour: readonly [number, number, number]): Prop => ({
-  id: `rally.tyres.${id}`, draw: (s) => stack(s, colour),
+  id: `rally.tyres.${id}`, plain: 23, draw: (s) => stack(s, colour),
   far(s) {
     lathe(s, turned([0, 0, 0], 0), [[0, R * 0.92], [H * 0.3, R], [H * 0.95, R * 0.94, colour],
       [H * 1.3, R], [H * 1.95, R * 0.94], [H * 2.4, R], [H * 3, R * 0.88]], tyreBlack, 10, STUFF.rubber, 'top')

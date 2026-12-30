@@ -1,5 +1,5 @@
 import { box, hex, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, block, line } from '../../../roll/props/kit'
+import { at, block, Distant, lathe, line } from '../../../roll/props/kit'
 import { Brush, quarter } from '../../things/kit'
 import { STUFF, type Prop, type Site } from '../../types'
 import { DOCK, HOLES, ON, WAY, dockY, wideAt } from './plan'
@@ -126,12 +126,22 @@ export function pier(site: Site): void {
     }
   }, { solid: true, floor: 'wood', seen: 500 })
   // What it stands on.
+  const post = (x: number, z: number, y: number): void => {
+    site.put({
+      id: 'pier-post', seen: 500, plain: 20,
+      draw(s) {
+        const n = s instanceof Distant ? 12 : 28
+        line(s, FLAT, [0, -7, 0], [0.05, 0.14, 0], 0.2, DARK, s instanceof Distant ? 7 : n, STUFF.wood)
+        lathe(s, FLAT, [[0.12, 0.24], [0.18, 0.24], [0.2, 0.22]], PALE, n, STUFF.wood)
+      },
+    }, x, z, { y, abs: true })
+  }
+  for (const side of [-1, 1]) {
+    for (let z = -260; z > DOCK.deck; z -= 6.1)
+      post(DOCK.x + side * (DOCK.half + (side > 0 ? 0.42 : 0.14)), z, dockY(z)!)
+    for (const z of [-310, -315.2, -320.5]) post(DOCK.x + side * (DOCK.wide - 0.1), z, DOCK.y)
+  }
   site.draw((s) => {
-    const post = (x: number, z: number, y: number): void => {
-      const foot = Math.min(-0.5, site.land(x, z)) - 0.6
-      line(s, FLAT, [x, foot, z], [x + 0.05, y + 0.14, z], 0.2, DARK, 7)
-      line(s, FLAT, [x, y + 0.12, z], [x, y + 0.2, z], 0.24, PALE, 7)
-    }
     const beam = (x: number, a: number, b: number): void => {
       const mid = (a + b) / 2, y = (dockY(a)! + dockY(b)!) / 2 - 0.34
       box(s, turned([x, y, mid], Math.PI / 2, 0, a > DOCK.top + 0.1 ? slope : 0), [Math.hypot(a - b, dockY(a)! - dockY(b)!) / 2, 0.15, 0.1], DARK, STUFF.wood)
@@ -140,8 +150,6 @@ export function pier(site: Site): void {
       const x = DOCK.x + side * (DOCK.half - 0.35)
       beam(x, DOCK.foot, DOCK.top)
       beam(x, DOCK.top, DOCK.deck)
-      for (let z = -260; z > DOCK.deck; z -= 6.1) post(DOCK.x + side * (DOCK.half + (side > 0 ? 0.42 : 0.14)), z, dockY(z)!)
-      for (const z of [-310, -315.2, -320.5]) post(DOCK.x + side * (DOCK.wide - 0.1), z, DOCK.y)
       beam(DOCK.x + side * 3.4, DOCK.deck, DOCK.end)
     }
     // Crossed under the deck, and one of them hangs down.

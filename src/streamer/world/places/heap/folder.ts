@@ -1,3 +1,4 @@
+import { manila as inside, straw as yellow } from '../../things/packing'
 import { add, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { write } from '../../signs'
 import { STUFF, type Frame, type RGB, type Road, type Site, type V3 } from '../../types'
@@ -5,7 +6,7 @@ import { STUFF, type Frame, type RGB, type Road, type Site, type V3 } from '../.
 // The yellow file that stands at the mountain's foot in the south, two punched holes for eyes and a label for a mouth. The slide
 // comes out of its one eye. Whoever comes in from behind can look out of the other, where somebody left his tea.
 
-const yellow = hex(0xffbd17), inside = hex(0xe79a12), edge = hex(0xc97b10), white = hex(0xf4f1e6)
+const edge = hex(0x978859), white = hex(0xf4f1e6)
 
 /** Its front, from the lower left corner: 42 m to the right and 28 up, leaning back by 30 degrees. */
 const WIDE = 42, TALL = 27.8, THICK = 0.45

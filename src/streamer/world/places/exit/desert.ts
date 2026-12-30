@@ -57,15 +57,18 @@ function* station(site: Site): Generator<void, void, void> {
   const f = canopyFrame
   site.draw((s) => canopy(s, f), { seen: 500 })
   site.draw((s) => canopySolid(s, f), { solid: 'only', floor: 'metal' })
+  site.put({ id: 'exit-pump', plain: 18, draw(s) {
+    pump(s, WORLD, 1)
+    oddments(s, at(WORLD, [0.2, 0, 2.6], 2))
+  } },
+    PUMP_AT.o[0], PUMP_AT.o[2], { y: HIGH, abs: true, yaw: YAW - Math.PI / 2 })
   site.draw((s) => {
-    pump(s, PUMP_AT, 1)
     // The nozzle hangs right over whoever sits there with his beak open.
     const hose: V3[] = [[0, 0.95, 0.56], [0.12, 1.5, 0.98], [0.3, 2.05, 1.24], [0.45, 1.86, 1.27]]
-    for (let i = 1; i < hose.length; i++) line(s, PUMP_AT, hose[i - 1]!, hose[i]!, 0.055, ink, 6)
+    for (let i = 1; i < hose.length; i++) line(s, PUMP_AT, hose[i - 1]!, hose[i]!, 0.055, ink, 6, STUFF.rubber)
     nozzle(s, at(PUMP_AT, [0.45, 1.68, 1.27], 0, 0, -1.4))
-    oddments(s, at(PUMP_AT, [0.2, 0, 2.6], 2))
     // The island the pump stands on.
-    block(s, at(PUMP_AT, [0, 0.06, 0]), [1.5, 0.08, 4.4], hex(0xd8c6de), 0.05)
+    block(s, at(PUMP_AT, [0, 0.06, 0]), [1.5, 0.08, 4.4], hex(0xd8c6de), 0.05, STUFF.stone)
   })
   site.draw((s) => pumpSolid(s, PUMP_AT), { solid: 'only', floor: 'metal' })
   yield
@@ -218,9 +221,9 @@ function end(site: Site) {
   site.draw((s) => {
     // On legs so long that one reads it over whoever sits before it.
     const { f: g, y, wide, high } = MORE
-    for (const z of sides) line(s, g, [0, 0, 1.9 * z], [0, y + 0.9, 1.9 * z], 0.12, oak, 6)
-    line(s, g, [0.05, 0.4, -1.9], [0.05, y - 1.2, 1.9], 0.07, oak, 5)
-    block(s, at(g, [-0.12, y, 0], 0, 0.03), [0.07, high, wide], white, 0.05)
+    for (const z of sides) line(s, g, [0, 0, 1.9 * z], [0, y + 0.9, 1.9 * z], 0.12, oak, 6, STUFF.wood)
+    line(s, g, [0.05, 0.4, -1.9], [0.05, y - 1.2, 1.9], 0.07, oak, 5, STUFF.wood)
+    block(s, at(g, [-0.12, y, 0], 0, 0.03), [0.07, high, wide], white, 0.05, STUFF.wood)
     write(s, at(g, [-0.205, y, 0], -Math.PI / 2, 0, -0.03), 'MORE ROAD SOON', { high: 0.98, wide: 5.4, lines: 2, colour: ink, fat: 0.68, middle: true, seed: 8 })
   }, { solid: true, floor: 'wood' })
   // The Hendersons' caravan; they themselves are in people.ts.

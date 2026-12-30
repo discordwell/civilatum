@@ -1,17 +1,18 @@
+import { kraft, manila, straw } from '../../world/things/packing'
 import { add, along, atIn, box, cross, dice, dot, hex, mix3, mul, stamp,
   sub, tube, unit, WORLD, type RGB, type Sink, type V3 }
   from '../../deadwatch/ending/mesh'
 import { STUFF } from '../types'
-import { at, block, blue, Distant, gold, ink, lathe, metal, orange, partOf, sides, tau, teal, tri, wheat, white }
+import { at, block, blue, Distant, ink, lathe, metal, partOf, sides, tau, teal, tri, wheat, white }
   from './kit'
 
 // The yellow folder can barely close.
 export function folder(s: Sink, f = WORLD) {
-  box(s, at(f, [0, 0.82, -0.134]), [1.18, 0.82, 0.047], orange, STUFF.folder)
-  block(s, at(f, [-0.659, 1.67, -0.139]), [0.521, 0.184, 0.046], orange, 0.046, STUFF.folder)
+  box(s, at(f, [0, 0.82, -0.134]), [1.18, 0.82, 0.047], manila, STUFF.folder)
+  block(s, at(f, [-0.659, 1.67, -0.139]), [0.521, 0.184, 0.046], manila, 0.046, STUFF.folder)
   for (const k of sides)
     box(s, at(f, [0, 0.906, 0.03 + k * 0.068], 0, 0.163, k * 0.077), [1.07, 0.771, 0.04], white, STUFF.paper)
-  block(s, at(f, [0, 0.738, 0.251], 0, 0.353), [1.18, 0.768, 0.049], gold, 0.08, STUFF.folder)
+  block(s, at(f, [0, 0.738, 0.251], 0, 0.353), [1.18, 0.768, 0.049], straw, 0.08, STUFF.folder)
   box(s, at(f, [0.616, 0.994, 0.406], 0, 0.353), [0.338, 0.132, 0.016], white, STUFF.paper)
 }
 
@@ -49,13 +50,13 @@ export function carton(s: Sink, f = WORLD) {
 }
 
 function packBox(s: Sink) {
-  const f = WORLD, card = hex(0xbd9166), tape = hex(0x9e6942)
-  block(s, at(f, [0, 0.91, 0]), [1.21, 0.91, 0.922], card, 0.045, STUFF.card)
+  const f = WORLD, tape = hex(0x9e6942)
+  block(s, at(f, [0, 0.91, 0]), [1.21, 0.91, 0.922], kraft, 0.045, STUFF.card)
   // Two flaps. One end has sprung up under the tape.
   for (const k of sides) {
     const left = k < 0
     const lid = at(f, [0.61 * k, 1.827, 0], 0, 0, left ? -0.09 : 0)
-    box(s, lid, [0.604, 0.028, 0.931], left ? hex(0xca9970) : card, STUFF.card)
+    box(s, lid, [0.604, 0.028, 0.931], left ? mul(kraft, 1.06) : kraft, STUFF.card)
     const z = k * 0.931, n = mul(f.z, k)
     s.quad([-0.16, 1.16, z], [0.16, 1.16, z], [0.16, 1.82, z], [-0.16, 1.82, z], n, tape, STUFF.tape)
     const p = (x: number, y: number, lift = 0) => [x * k, y, z + k * lift] as V3

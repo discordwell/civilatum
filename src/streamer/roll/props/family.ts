@@ -239,57 +239,68 @@ export function stationWagon(s: Sink, f = WORLD, rolling = 0) {
 }
 
 export function estateBody(s: Sink, f = WORLD, rolling = 0) {
-  block(s, at(f, [0, 0.98, 0]), [3.86, 0.57, 1.766], teal, 0.178, 1)
-  if (!rolling) block(s, at(f, [2.905, 1.55, 0]), [0.94, 0.3, 1.755], teal, 0.12, 1)
+  block(s, at(f, [0, 0.98, 0]), [3.86, 0.57, 1.766], teal, 0.178, STUFF.gloss)
+  if (!rolling) block(s, at(f, [2.905, 1.55, 0]), [0.94, 0.3, 1.755], teal, 0.12, STUFF.gloss)
   for (const k of sides) {
-    block(s, at(f, [3.83 * k, 0.722, 0]), [0.17, 0.148, 1.82], white)
-    box(s, at(f, [0, 1.162, 1.777 * k]), [3.704, 0.22, 0.025], oak)
-    for (const y of [0.956, 1.325]) box(s, at(f, [0, y, 1.8 * k]), [3.71, 0.036, 0.02], wheat)
-    box(s, at(f, [-3.842, 1.163, k * 1.437]), [0.06, 0.242, 0.15], red)
-    lathe(s, at(f, [3.81, 1.346, k * 1.33], 0, 0, -tau / 4), [[0, 0.276], [0.09, 0.276, white]], gold, 12)
+    block(s, at(f, [3.83 * k, 0.722, 0]), [0.17, 0.148, 1.82], white, 0.08, STUFF.metal)
+    box(s, at(f, [0, 1.162, 1.777 * k]), [3.704, 0.22, 0.025], oak, STUFF.wood)
+    for (const y of [0.956, 1.325]) box(s, at(f, [0, y, 1.8 * k]), [3.71, 0.036, 0.02], wheat, STUFF.wood)
+    // The lower sill and the wood trim catch the edges of passing luggage.
+    if (!(s instanceof Distant)) {
+      const p = (x: number, y: number, z: number) => atIn(f, [k * x, y, k * z])
+      const n = mul(f.z, k)
+      for (let i = 0; i < 6; i++) {
+        const x = (i % 3) * 0.14 - (i < 3 ? 1.85 : 0.12), y = 0.73 + (i % 3) * 0.061
+        tri(s, p(x, y, 1.773), p(x + 1.28 - i * 0.09, y + 0.034, 1.773),
+          p(x + 0.22, y + 0.041, 1.773), n, i % 2 ? metal : white, STUFF.metal)
+      }
+      tri(s, p(-1.89, 1.17, 1.809), p(-0.24, 1.04, 1.809), p(-1.58, 1.18, 1.809), n, wheat, STUFF.wood)
+    }
+    box(s, at(f, [-3.842, 1.163, k * 1.437]), [0.06, 0.242, 0.15], red, STUFF.gloss)
+    lathe(s, at(f, [3.81, 1.346, k * 1.33], 0, 0, -tau / 4), [[0, 0.276], [0.09, 0.276, white]], gold, 12, STUFF.glass)
   }
-  box(s, at(f, [3.843, 1.3, 0]), [0.026, 0.21, 0.84], ink)
-  for (const y of [1.212, 1.392]) box(s, at(f, [3.892, y, 0]), [0.038, 0.031, 0.78], metal)
+  box(s, at(f, [3.843, 1.3, 0]), [0.026, 0.21, 0.84], ink, STUFF.rubber)
+  for (const y of [1.212, 1.392]) box(s, at(f, [3.892, y, 0]), [0.038, 0.031, 0.78], metal, STUFF.metal)
 }
 
 function cabin(s: Sink, f: Frame, rolling: number) {
   // The rolling version needs the full width between the seat backs and the open side.
   const extra = rolling ? 0.8 : 0
   const wall = at(f, [0, 0, -extra])
-  if (rolling) box(s, at(f, [-0.32, 1.36, -2.06]), [3.51, 0.141, 0.48], teal)
-  box(s, at(wall, [-0.891, 2.28, -1.681]), [2.91, 0.86, 0.09], teal)
-  box(s, at(wall, [-0.995, 4.396, -1.717]), [2.7, 1.26, 0.042], hex(0x86cce7))
-  for (const x of [-3.72, -1.6, 0.3, 1.78]) box(s, at(wall, [x, 3.622, -1.654]), [0.112, 2.11, 0.111], teal)
+  if (rolling) box(s, at(f, [-0.32, 1.36, -2.06]), [3.51, 0.141, 0.48], teal, STUFF.gloss)
+  box(s, at(wall, [-0.891, 2.28, -1.681]), [2.91, 0.86, 0.09], teal, STUFF.gloss)
+  box(s, at(wall, [-0.995, 4.396, -1.717]), [2.7, 1.26, 0.042], hex(0x86cce7), STUFF.glass)
+  for (const x of [-3.72, -1.6, 0.3, 1.78]) box(s, at(wall, [x, 3.622, -1.654]), [0.112, 2.11, 0.111], teal, STUFF.gloss)
   // Leave the near side of the windscreen out, too. The far pillar runs down into the long bonnet.
-  line(s, wall, [1.79, 5.71, -1.64], [3.09, 1.79, -1.64], 0.118, teal, 8)
+  line(s, wall, [1.79, 5.71, -1.64], [3.09, 1.79, -1.64], 0.118, teal, 8, STUFF.gloss)
   tri(s, atIn(wall, [1.78, 5.65, -1.68]), atIn(wall, [1.78, 1.8, -1.68]),
-    atIn(wall, [3.08, 1.8, -1.68]), f.z, hex(0x86cce7))
+    atIn(wall, [3.08, 1.8, -1.68]), f.z, hex(0x86cce7), STUFF.glass)
   for (const x of [-2.89, -0.985, 0.866]) {
     for (const d of [0, 0.326])
       box(s, at(wall, [x + d, 4.396, -1.665], 0, 0, -0.371),
-        [d ? 0.052 : 0.151, 1.291, 0.009], hex(0xbbf1ff))
+        [d ? 0.052 : 0.151, 1.291, 0.009], hex(0xbbf1ff), STUFF.glass)
   }
   for (const x of rolling ? [-2.85, -0.94] : [-2.85, -0.94, 0.988]) {
-    if (!rolling) block(s, at(wall, [x, 1.684, 0]), [0.864, 0.166, 1.54], orange, 0.117)
+    if (!rolling) block(s, at(wall, [x, 1.684, 0]), [0.864, 0.166, 1.54], orange, 0.117, STUFF.cloth)
     block(s, at(wall, [x - 0.794, 2.348, rolling ? -1.37 : -1.02], 0, 0, 0.162),
-      [0.211, 0.756, rolling ? 0.29 : 0.603], red)
-    block(s, at(wall, [x - 0.9, 3.208, rolling ? -1.37 : -1.02]), [0.198, 0.234, rolling ? 0.24 : 0.465], orange)
+      [0.211, 0.756, rolling ? 0.29 : 0.603], red, 0.08, STUFF.cloth)
+    block(s, at(wall, [x - 0.9, 3.208, rolling ? -1.37 : -1.02]), [0.198, 0.234, rolling ? 0.24 : 0.465], orange, 0.08, STUFF.cloth)
   }
   const roof = at(f, [0, 0, -extra / 2])
-  block(s, at(roof, [-1, 5.816, -0.45]), [3.006, 0.166, 1.458 + extra / 2], white, 0.116)
+  block(s, at(roof, [-1, 5.816, -0.45]), [3.006, 0.166, 1.458 + extra / 2], white, 0.116, STUFF.gloss)
   // A block, too: bent round the mountain, a box would split along the other diagonal and come up through the white.
-  block(s, at(roof, [-1, 5.7, -0.463]), [2.97, 0.068, 1.473 + extra / 2], teal, 0)
+  block(s, at(roof, [-1, 5.7, -0.463]), [2.97, 0.068, 1.473 + extra / 2], teal, 0, STUFF.gloss)
   // The remnants of the roof rack.
   for (const z of [-1.64, -0.126]) {
-    for (const x of [-3.31, 1.32]) line(s, f, [x, 5.93, z], [x, 6.23, z], 0.074, ink)
-    line(s, f, [-3.42, 6.23, z], [1.46, 6.23, z], 0.065, metal)
+    for (const x of [-3.31, 1.32]) line(s, f, [x, 5.93, z], [x, 6.23, z], 0.074, ink, 6, STUFF.metal)
+    line(s, f, [-3.42, 6.23, z], [1.46, 6.23, z], 0.065, metal, 6, STUFF.metal)
   }
   // Rear hatch propped open, with the little wiper still on it.
   const hatch = at(roof, [-3.94, 5.691, -0.38], 0, 0, -0.264)
-  block(s, at(hatch, [-1.227, 0, 0]), [1.29, 0.103, 1.39 + extra / 2], teal)
-  box(s, at(hatch, [-1.171, 0.1, 0]), [0.874, 0.022, 1.216], hex(0x5889b3))
-  box(s, at(hatch, [-1.697, 0.144, 0], 0.3), [0.057, 0.024, 0.863], ink)
-  line(s, wall, [-3.747, 4.1, -1.64], [-5.83, 6.17, -1.64], 0.067, metal)
+  block(s, at(hatch, [-1.227, 0, 0]), [1.29, 0.103, 1.39 + extra / 2], teal, 0.08, STUFF.gloss)
+  box(s, at(hatch, [-1.171, 0.1, 0]), [0.874, 0.022, 1.216], hex(0x5889b3), STUFF.glass)
+  box(s, at(hatch, [-1.697, 0.144, 0], 0.3), [0.057, 0.024, 0.863], ink, STUFF.rubber)
+  line(s, wall, [-3.747, 4.1, -1.64], [-5.83, 6.17, -1.64], 0.067, metal, 6, STUFF.metal)
 }
 
 // Mount the two actors separately so a wave doesn't rebuild the car.

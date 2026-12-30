@@ -55,10 +55,15 @@ export const boards = (s: Sink): void => BOARDS.forEach((mid, i) => {
   box(s, turned([at[0], at[1] - 0.03, at[2]], yawOf(go), 0, Math.asin(go[1])),
     [STEP / 2 + 0.05, 0.12, rampHalf(mid) + ((i % 3) - 1) * 0.05], planks[i % 3]!, STUFF.wood)
 })
-export function posts(s: Sink): void {
+export function posts(site: Site): void {
   BOARDS.forEach((mid, i) => {
     const { at } = onTrack(ROUTE, mid)
-    if (i % 9 === 3 && at[1] > 41.5 && Math.hypot(at[0], at[2]) > 27.5) rod(s, [at[0], 39.5, at[2]], [at[0], at[1] - 0.2, at[2]], 0.26, post, STUFF.wood, 6)
+    if (i % 9 !== 3 || at[1] <= 41.5 || Math.hypot(at[0], at[2]) <= 27.5) return
+    const log = (s: Sink) => rod(s, [0, 0, 0], [0, at[1] - 39.7, 0], 0.26, post, STUFF.wood, 6)
+    site.put({
+      id: `heap-stilt-${i}`, seen: 500, plain: 21, floor: 'wood', solid: log, far: log,
+      draw: s => rod(s, [0, 0, 0], [0, at[1] - 39.7, 0], 0.26, post, STUFF.wood, 28),
+    }, at[0], at[2], { abs: true, y: 39.5 })
   })
 }
 

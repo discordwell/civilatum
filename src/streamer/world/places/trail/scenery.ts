@@ -7,7 +7,7 @@ import { STUFF } from '../../types'
 import { at, tinted } from './bake'
 import { HILL, prairie } from './ground'
 import { BRIDGE, low } from './low'
-import { barrel, daisy, gangway, gangwaySolid, haystack, plainDaisy } from './river'
+import { barrel, daisy, gangway, gangwaySolid, haySolid, haystack, plainDaisy } from './river'
 
 // What only stands there: tall grass, daisies, the footbridge, the board into the river, rocks, signs. And the wind.
 
@@ -106,7 +106,11 @@ export function* scenery(site: Site): Generator<void, void, void> {
     for (let i = 0; i < 7; i++) box(s, at(stage, [-STAGE.long + (i + 0.5) * (STAGE.long * 2 / 7), -0.1, 0]), [STAGE.long / 7 - 0.02, 0.1, STAGE.wide], tinted(hex(0xe58437), i % 2 ? 0.9 : 1.05), STUFF.wood)
   })
   site.draw((s) => box(s, at(stage, [0, -0.1, 0]), [STAGE.long, 0.1, STAGE.wide], white), { solid: 'only', floor: 'wood' })
-  for (const x of sides) for (const z of sides) site.draw((s) => barrel(s, at(stage, [x * 2.2, -1.75, z * 0.8])))
+  const drum: Prop = { id: 'trail-drum', draw: barrel, plain: 21 }
+  for (const x of sides) for (const z of sides) {
+    const { o } = at(stage, [x * 2.2, -1.75, z * 0.8])
+    site.put(drum, o[0], o[2], { y: o[1], abs: true, yaw: 158 * Math.PI / 180 })
+  }
   // On its far side, where one reads it and it is never before the eye.
   sign(site, 'OXEN DO NOT SWIM', 'wood', -210.4, 81.8, { yaw: -2.5 })
   // By the ring's bridge a board goes into the water: that is where the log begins.
@@ -115,13 +119,15 @@ export function* scenery(site: Site): Generator<void, void, void> {
     site.put(rock, x, z, { y: 0.35, abs: true, yaw: x, size })
 
   yield
-  site.draw((s) => haystack(s, turned([HAY.x, site.land(HAY.x, HAY.z), HAY.z], 0.4)), { solid: true, floor: 'cloth' })
+  site.put({ id: 'trail-hay', draw: haystack, solid: s => haySolid(s, WORLD), plain: 30, floor: 'cloth' },
+    HAY.x, HAY.z, { yaw: 0.4 })
   site.spot('land', HAY.x, HAY.z, 2.2, site.land(HAY.x, HAY.z) + 3)
 
   // A barrel in the river's mouth, and on it a pole with an arm out over the water. On its end stands the smallest wagon of all: afloat he
   // does not reach it, not even with the ring round him. It takes a jump.
   const tub = turned([MOUTH.x, -0.55, MOUTH.z + ARM], Math.PI / 2)
-  site.draw((s) => barrel(s, tub), { solid: true, floor: 'wood' })
+  site.put(drum, tub.o[0], tub.o[2], { y: tub.o[1], abs: true, yaw: Math.PI / 2 })
+  site.draw(s => barrel(s, tub), { solid: 'only', floor: 'wood' })
   site.draw((s) => {
     const y = MOUTH.y + 0.55
     box(s, at(tub, [0, y / 2 + 0.4, 0]), [0.1, y / 2 - 0.4, 0.1], oak, STUFF.wood)

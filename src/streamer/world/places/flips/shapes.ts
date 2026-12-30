@@ -1,4 +1,4 @@
-import { add, atIn, box, cross, hex, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, cross, dice, hex, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF } from '../../types'
 
 // Everything in the park that carries one is made of the same: a blue way with red and white edges. What throws one has an
@@ -45,12 +45,16 @@ export interface Way {
 /** A way with its edges, from stop to stop. */
 export function way(s: Sink, st: readonly Stop[], { half, edge = 0.34, down, thick = 0.22, c = C.blue, under = C.dark, lip, step = 1 }: Way): void {
   const low = (p: V3): V3 => (down === undefined ? p : [p[0], down, p[2]])
+  let distance = 0
   for (let i = 0; i < st.length - 1; i++) {
     const [a, b] = [st[i], st[i + 1]]
     const last = lip && i === st.length - 2
     const band = (from: number, to: number, tint: RGB) =>
       patch(s, [at(a, from), at(b, from), at(b, to), at(a, to)], [a.up, b.up, b.up, a.up], tint, STUFF.wood)
-    band(-half + edge, half - edge, last ? C.orange : i % (8 * step) < 4 * step ? c : mul(c, 1.09) as RGB)
+    const length = Math.hypot(...sub(b.o, a.o))
+    const sheet = Math.floor((distance + length / 2) / 2.4)
+    band(-half + edge, half - edge, last ? C.orange : mul(c, 0.95 + 0.13 * dice(sheet * 19)))
+    distance += length
     for (const k of [-1, 1]) band(k * half, k * (half - edge), last ? C.orange : Math.floor(i / step) % 2 ? C.red : C.white)
     for (const k of [-1, 1]) {
       const [p, q] = [at(a, k * half), at(b, k * half)]
@@ -72,8 +76,33 @@ export function way(s: Sink, st: readonly Stop[], { half, edge = 0.34, down, thi
 // Just the skin, kept out of the collision mesh. The dark layers run along the cut of the plywood.
 export function fittings(s: Sink, st: readonly Stop[], half: number) {
   const pale = hex(0xd6aa7f), ply = hex(0x955e46)
+  let distance = 0
   for (let i = 1; i < st.length; i++) {
     const a = st[i - 1], b = st[i]
+    const length = Math.hypot(...sub(b.o, a.o))
+    // Measure over the bend. The two halves of the deck are laid half a sheet apart.
+    for (const side of [-1, 1]) {
+      const start = side < 0 ? 0 : 1.2
+      const seam = Math.ceil((distance - start) / 2.4) * 2.4 + start
+      const p = (d: number, x: number) => mix3(at(a, x, 0.009), at(b, x, 0.009), (d - distance) / length)
+      const from = side * (half - 0.34)
+      if (seam < distance + length) {
+        s.quad(p(seam, from), p(seam, 0), p(seam + 0.026, 0), p(seam + 0.026, from), a.up, C.dark, STUFF.wood)
+      }
+    }
+    const split = (q: Stop, x: number) => at(q, x, 0.007)
+    s.quad(split(a, -0.01), split(a, 0.01), split(b, 0.01), split(b, -0.01), a.up, C.deep, STUFF.wood)
+    distance += length
+    if (i === st.length - 1) {
+      for (let j = 0; j < 56; j++) {
+        const x = (j / 56 - 0.5) * 1.91 * half
+        const w = 0.025 + 0.16 * dice(j * 7)
+        const worn = 0.02 + 0.32 * dice(j) * Math.max(0, 1 - Math.abs(x / half))
+        const tip = (u: number, d: number) => mix3(at(b, u, 0.012), at(a, u, 0.012), d / length)
+        s.quad(tip(x, 0), tip(x + w, 0), tip(x + 0.85 * w, worn), tip(x + 0.2 * w, worn * dice(j + 5)),
+          b.up, j % 3 ? pale : ply, STUFF.wood)
+      }
+    }
     for (const k of [-1, 1]) {
       const edge = k * (half + 0.012)
       for (let j = 0; j < 4; j++) {
@@ -91,13 +120,13 @@ export function fittings(s: Sink, st: readonly Stop[], half: number) {
           s.corner(...q, ...a.up, j < 4 ? C.steel : C.deep, STUFF.metal)
       }
       // Two broken trails, fading as the tyres leave the curve.
-      const rub = (j: number) => 0.32 * Math.sin(j * 0.29) + k * 1.32
+      const rub = (j: number) => 0.51 * Math.sin(j * 0.29) + k * 1.32
       if (i % 11 === 3 || i < 2 || i >= st.length - 1) continue
       for (const d of [0, 0.16]) {
         const u = rub(i - 1) + d, v = rub(i) + d
-        const w = (d ? 0.04 : 0.112) * (0.8 + 0.2 * Math.sin(i * 14))
+        const w = (d ? 0.045 : 0.135) * (0.8 + 0.2 * Math.sin(i * 14))
         patch(s, [at(a, u, 0.012), at(b, v, 0.012), at(b, v + w, 0.012), at(a, u + w, 0.012)],
-          [a.up, b.up, b.up, a.up], mul(C.blue, 0.82 + 0.07 * Math.sin(i)), STUFF.wood)
+          [a.up, b.up, b.up, a.up], mix3(C.ink, C.blue, 0.35 + 0.17 * Math.sin(i)), STUFF.rubber)
       }
     }
   }

@@ -1,4 +1,4 @@
-import { atIn, box, FLOATS, hex, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { atIn, box, dice, FLOATS, hex, mul, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import * as P from '../../../roll/props'
 import { Distant } from '../../../roll/props/kit'
 import { STUFF, type Floor, type Prop, type Put, type RGB, type Site, type V3 } from '../../types'
@@ -27,6 +27,7 @@ interface Large {
 
 /** An umbrella and a surfboard from far away, where eight sides and one plank do. */
 const parasol: Make = (s, f = turned([0, 0, 0], 0)) => {
+  if (!(s instanceof Distant)) return P.umbrella(s, f)
   box(s, { ...f, o: atIn(f, [0, 1.6, 0]) }, [0.09, 1.6, 0.09], hex(0x302035), STUFF.metal)
   const rim = (i: number): V3 => atIn(f, [2.4 * Math.cos((i * Math.PI) / 4), 2.0, 2.4 * Math.sin((i * Math.PI) / 4)])
   s.room(48)
@@ -142,6 +143,7 @@ export function* strata(site: Site, taken: (readonly [number, number, number])[]
       yield
     }
   }
+  ledges(site)
   yield* snow(site, (b, y, r) => {
     const [x, , z] = bear(b, slopeAt(y), 0)
     return !kept(b, y) && site.road(x, z) > r + 0.8 && free(x, z, r * 0.7)
@@ -191,4 +193,30 @@ function tallOf(draw: (s: Sink) => void): number {
   let high = 0
   for (let i = 1; i < s.n; i += FLOATS) high = Math.max(high, s.data[i]!)
   return high
+}
+
+// A few sheets project past the cut bank. Sink the back under the actual ground and let the
+// torn edge droop. Use a separate seed so scenery, the road and its obstacles all stay put.
+function ledges(site: Site) {
+  const stock = [0xc2bca1, 0x938274, 0xb5a08a, 0x908b81, 0xaca798, 0x778a94].map(hex)
+  site.draw(s => {
+    for (let i = 1; i < 960; i++) {
+      const angle = dice(i * 13) * 360, y = 10 + 27 * dice(i * 7)
+      const r = slopeAt(y)
+      const [x, , z] = bear(angle, r, 0), top = site.land(x, z)
+      if (kept(angle, y) || site.road(x, z) < 2) continue
+      const down = bear(angle, r + 0.7, 0)
+      if (top - site.land(down[0], down[2]) < 0.51) continue
+      const f = turned([x, top, z], angle * Math.PI / 180)
+      const colour = stock[i % stock.length], half = 0.41 + dice(i) * 0.72
+      const reach = 0.34 + 0.42 * dice(5 * i)
+      const edge = (j: number, dy = 0): V3 =>
+        atIn(f, [half * (j / 2 - 1), -0.14 - 0.055 * dice(3 * i + j) + dy, reach * (0.72 + 0.28 * dice(7 * i + j))])
+      const root = (j: number) => atIn(f, [half * (j / 2 - 1), -0.04, -0.39])
+      for (let j = 0; j < 4; j++) {
+        s.quad(root(j), root(j + 1), edge(j + 1), edge(j), f.y, colour, STUFF.paper)
+        s.quad(edge(j), edge(j + 1), edge(j + 1, -0.048), edge(j, -0.048), f.z, mul(colour, 0.67), STUFF.card)
+      }
+    }
+  }, { seen: 68 })
 }

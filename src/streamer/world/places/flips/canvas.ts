@@ -1,7 +1,7 @@
 import { add, mul, rod, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { model, put } from '../../../roll/heap/fit'
 import { clamp, mix } from '../../../roll/math'
-import { block, puff } from '../../../roll/props/kit'
+import { block, Distant, puff } from '../../../roll/props/kit'
 import { CARS, frameOf, heart } from '../../ride/cars'
 import { beginFall } from '../../ride/fall'
 import { say } from '../../ride/moments'
@@ -258,6 +258,13 @@ export function setCanvas(site: Site): void {
   // A hand below it, for whoever is set down on it while it sleeps.
   site.draw((s) => slab(s, X - HX, X + HX, F, TOP - 0.03, Z - HZ, Z + HZ, C.ink), { solid: 'only', floor: 'rubber' })
   const { edge, high } = CANVAS
+  for (const k of [-1, 1]) for (const q of [-1, 1]) {
+    site.put({
+      id: 'canvas-bumper', plain: 26,
+      draw: s => puff(s, turned([0, 0, 0], 0), [0.5, 0.2, 0.5], C.white,
+        s instanceof Distant ? 12 : 24, STUFF.gloss),
+    }, X + k * (HX - 0.4), Z + q * (HZ - 0.4), { y: TOP + 0.02, abs: true })
+  }
   // Its padded edge, on short legs, and two ways up onto it.
   site.draw((s) => {
     const pad = (x: number, z: number, a: number, b: number) =>
@@ -272,10 +279,6 @@ export function setCanvas(site: Site): void {
       }
       pad(X, Z + k * (HZ - edge / 2), HX, edge / 2)
       pad(X + k * (HX - edge / 2), Z, edge / 2, HZ - edge)
-      for (const q of [-1, 1]) {
-        const f = turned([X + k * (HX - 0.4), TOP + 0.02, Z + q * (HZ - 0.4)], 0)
-        puff(s, f, [0.5, 0.2, 0.5], C.white, 8, STUFF.gloss)
-      }
     }
     for (let i = 0; i <= 6; i++) for (const k of [-1, 1]) slab(s, X - HX + 0.4 + i * 4.2 - 0.4, X - HX + 0.4 + i * 4.2, F - 0.1, TOP - 0.3, Z + k * (HZ - 0.5) - 0.15, Z + k * (HZ - 0.5) + 0.15, C.deep)
   })

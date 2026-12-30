@@ -52,14 +52,15 @@ function pad(far: boolean): Sink {
 /** A parasol the wind has turned inside out: it is a bowl now. */
 function bowl(s: Sink, squash: number): void {
   rod(s, [0, 0, 0], [0, 2.3 - squash, 0], 0.1, ink, STUFF.metal, 8)
+  const halfPanel = s instanceof Distant ? 1 : 3
   const rim = (i: number): V3 => {
-    const a = (i * Math.PI) / 8, dip = i % 2 ? 0 : 0.32
+    const a = (i * Math.PI) / (8 * halfPanel), dip = 0.16 * (1 + Math.cos(8 * a))
     return [Math.cos(a) * (2.75 - squash * 0.5), 3.5 - dip + squash * 0.5, Math.sin(a) * (2.75 - squash * 0.5)]
   }
   const half = (i: number): V3 => { const [x, , z] = rim(i); return [x * 0.55, 2.45 - squash * 0.9, z * 0.55] }
   const foot: V3 = [0, 2.1 - squash, 0]
-  for (let i = 0; i < 16; i++) for (const up of [1, -1]) {
-    const c = i % 4 < 2 ? red : gold
+  for (let i = 0; i < 16 * halfPanel; i++) for (const up of [1, -1]) {
+    const c = i % (4 * halfPanel) < 2 * halfPanel ? red : gold
     const [a, b] = up > 0 ? [i + 1, i] : [i, i + 1]
     s.room(9)
     for (const [p, q, r] of [[foot, half(a), half(b)], [half(a), rim(a), rim(b)], [half(a), rim(b), half(b)]] as const) for (const v of [p, q, r]) {

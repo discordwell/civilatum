@@ -1,3 +1,4 @@
+import { kraft } from '../../things/packing'
 import { add, atIn, cross, dirIn, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { write, type Hand } from '../../signs/hand'
 import { STUFF } from '../../types'
@@ -5,7 +6,7 @@ import { STUFF } from '../../types'
 // What everything here is made of: sheets of cardboard cut out with a knife, and a marker pen.
 
 /** Browns of one kind: draw/surface.ts makes corrugated board of them and keeps how light they are. */
-export const KRAFT = hex(0xcc9d6a), DARK = hex(0xa87f54), PALE = hex(0xf6c690), TAPE = hex(0xeed9ad)
+export const KRAFT = kraft, DARK = hex(0x917f61), PALE = hex(0xdecba6), TAPE = hex(0xeed9ad)
 /** One sheet is lighter than the next. */
 export const board = (seed: number): RGB => mul(KRAFT, 0.93 + ((seed * 0.618) % 1) * 0.14)
 export const PEN = hex(0x2b2230), PAPER = hex(0xfbf4e2), GREEN = hex(0x1dc471), SEA = hex(0x3f86dc), SUN = hex(0xffc42e), HOLE = hex(0x231d2b)

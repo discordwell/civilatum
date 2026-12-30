@@ -11,7 +11,7 @@ export const THICK = 0.25
 export const card: RGB = kraft
 /** Where it was torn, and what is on its other side. */
 export const torn: RGB = hex(0xf6d9ab)
-export const rough: RGB = hex(0xaa7e59)
+export const rough: RGB = hex(0x908062)
 export const marker: RGB = hex(0x2a2230)
 const plain = turned([0, 0, 0], 0)
 

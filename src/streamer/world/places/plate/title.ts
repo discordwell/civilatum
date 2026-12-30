@@ -8,13 +8,8 @@ import { cutout, round, traced, type P2 } from './shape'
 
 const wax: RGB = hex(0xe0341f)
 const milk: RGB = hex(0xfffbe3)
-const crumb: readonly RGB[] = [0xff9a1c, 0xffb924, 0xffd433, 0xffec62].map(hex)
-const cream: readonly RGB[] = [0xffdc94, 0xffeec2, 0xfffaee, 0xffffff].map(hex)
-const wash = (of: readonly RGB[], u: number): RGB => {
-  const k = Math.min(of.length - 1.001, Math.max(0, u * (of.length - 1)))
-  const i = Math.floor(k)
-  return mix3(of[i], of[i + 1], k - i)
-}
+const crumb = [hex(0xff9a1c), hex(0xffec62)]
+const cream = [hex(0xffdc94), hex(0xffffff)]
 
 export const LETTER = { wide: 4, high: 4.4, thick: 1.2 } as const
 type Glyph = keyof typeof LOGO
@@ -29,14 +24,16 @@ const HOLES: Partial<Record<Glyph, readonly (readonly [number, number, number])[
 export function letter(s: Sink, c: Glyph, wide: number = LETTER.wide, big = false): void {
   const { d } = LOGO[c]
   const mould = !(s instanceof Distant)
-  const all = traced(d, 1, 4)
+  const all = traced(d, 1, 4, mould && 'CSG'.includes(c) ? 24 : 8)
   const xs = all[0].map((p) => p[0]), ys = all[0].map((p) => p[1])
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const fit = (p: P2): P2 => [((p[0] - x0) / (x1 - x0) - 0.5) * wide, ((p[1] - y0) / (y1 - y0) - 0.5) * LETTER.high]
   const [outline, ...own] = all.map((r) => r.map(fit))
   const holes = [...own, ...(HOLES[c] ?? []).map(([u, v, r]) =>
-    round((u - 0.5) * wide, (v - 0.5) * LETTER.high, r, mould ? 20 : 14, u * 9))]
-  const face = (_: number, up: number): RGB => wash(big ? cream : crumb, up / LETTER.high + 0.5)
+    round((u - 0.5) * wide, (v - 0.5) * LETTER.high, r, mould ? 24 : 14, u * 9))]
+  // The whole plane has one normal and one linear wash, regardless of how the holes divide it.
+  const [bottom, top] = big ? cream : crumb
+  const face = (_: number, up: number): RGB => mix3(bottom, top, up / LETTER.high + 0.5)
   cutout(s, turned([0, 0, 0], 0), outline, {
     thick: LETTER.thick, front: face, back: face, edge: wax, holes, bevel: 0.13, mould,
     lip: (x, y) => mix3(face(x, y), milk, 0.55), stuff: STUFF.gloss, side: STUFF.gloss,

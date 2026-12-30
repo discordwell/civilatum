@@ -180,32 +180,36 @@ const MARKS: readonly Mark[] = [
   } },
   { id: 'scraps', seed: 52, draw: scraps },
   { id: 'plies', seed: 53, *draw(c, dice) {
-    // A bank cut through the pile. Narrow turned edges, printed strips and shadow in the gaps.
+    // Short crushed bundles of different thicknesses. Folded ends, corrugated cuts and shadows.
     c.globalCompositeOperation = 'source-over'
     c.fillStyle = '#8a7871'
     c.fillRect(0, 0, SIZE, SIZE)
     const stock = ['#a58b76', '#b29a80', '#c4bfb1', '#958c89', '#c3b395', '#998677', '#b8b2ab']
     const wrappers = ['#a25e55', '#698c94', '#c59859', '#768092', '#c4c6cd']
-    for (let i = 0; i < 710; i++) {
-      if (i % 100 === 99) yield
-      const bits = i % 13 === 0
+    for (let i = 0; i < 228; i++) {
+      if (i % 76 === 75) yield
+      const bits = i % 11 === 0
       const palette = bits ? wrappers : stock
       const ink = palette[Math.floor(dice() * palette.length)]!
-      const w = bits ? 7 + 19 * dice() : 26 + 68 * dice()
-      const h = 1.7 + 6 * dice(), k = dice() * 0.3 - 0.15, turn = dice() * 14 - 7
-      wrapped(c, dice() * SIZE, dice() * SIZE, w + 20, () => {
+      const w = bits ? 11 + 22 * dice() : 23 + 55 * dice()
+      const h = 7 + 26 * dice() ** 1.4, k = dice() * 0.23 - 0.115, turn = dice() * 18 - 9
+      const bend = 0.28 + 0.68 * dice()
+      wrapped(c, dice() * SIZE, dice() * SIZE, w + 42, () => {
         c.rotate(k)
         c.beginPath()
         c.moveTo(-w, 0)
         c.lineTo(-w * 0.71, 1)
         c.lineTo(0, turn)
         c.lineTo(w, turn - 1)
-        c.lineTo(w - h, turn + h)
-        c.lineTo(0, turn + h + 1)
-        c.lineTo(-w * 0.6, h)
+        c.lineTo(w - 4, turn + h * 0.32)
+        c.lineTo(w - 1, turn + h * 0.63)
+        c.lineTo(w - 12, turn + h)
+        c.lineTo(0, turn + h * bend + 1)
+        c.lineTo(-w * 0.72, h)
+        c.lineTo(-w * 0.64, h * 0.58)
         c.closePath()
-        c.strokeStyle = '#483d38a8'
-        c.lineWidth = 2.6
+        c.strokeStyle = '#473a38bd'
+        c.lineWidth = 4.5
         c.stroke()
         c.fillStyle = ink
         c.fill()
@@ -213,9 +217,21 @@ const MARKS: readonly Mark[] = [
         c.lineWidth = 1.7
         c.strokeStyle = '#fff8df88'
         c.stroke()
-        if (i % 7 === 0) {
+        if (i % 4 === 1 && h > 11) {
+          const r = Math.min(h * 0.22, 4)
+          c.strokeStyle = '#695341'
+          c.lineWidth = 1.6
+          c.beginPath()
+          for (let x = 0; x < w; x++) c.lineTo(x, turn + r * (1.48 + Math.sin(x * 0.62)))
+          c.stroke()
+          c.fillStyle = '#59423387'
+          c.fillRect(0, turn + r * 2.52, w, 2)
+        } else if (i % 5 === 0) {
           c.fillStyle = '#423c487d'
           for (let x = 3; x < w; x += 4) c.fillRect(x, turn + 1, 1 + x % 3, h * 0.58)
+        } else {
+          c.fillStyle = '#ede1c55c'
+          c.fillRect(-w, 0, w * bend, h * 0.25)
         }
       })
     }

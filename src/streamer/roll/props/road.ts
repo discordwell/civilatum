@@ -20,11 +20,11 @@ export function roadside(s: Sink, f = WORLD, size = 1) {
   const k = size
   lathe(s, f, [[0.2 * k, 0.44 * k, hex(0xc55427)], [0.238 * k, 0.429 * k], [0.55 * k, 0.34 * k, white],
     [0.76 * k, 0.28 * k], [0.97 * k, 0.22 * k, white], [1.14 * k, 0.17 * k], [1.38 * k, 0.11 * k, ink]],
-  orange, 16, STUFF.gloss, 'top')
+  orange, 32, STUFF.gloss, 'top')
   for (let i = 0; i < 16; i++) {
-    const g = at(f, [0, 0, 0], (i + 0.5) * tau / 16)
+    const g = at(f, [0, 0, 0], (i + 0.25) * tau / 16)
     const p = (x: number, y: number, dz = 0.002) =>
-      atIn(g, mul([x, y, (0.44 - (y - 0.2) * 2 / 7) * 0.980785 + dz], size))
+      atIn(g, mul([x, y, (0.44 - (y - 0.2) * 2 / 7) * 0.995185 + dz], size))
     if (i % 8 === 0) {
       const n: V3 = mix3(g.z, g.y, 0.22)
       s.quad(p(-0.056, 0.32), p(0.056, 0.32), p(0.056, 0.443), p(-0.056, 0.443), n, white, STUFF.paper)
@@ -48,7 +48,7 @@ export function helmetCone(s: Sink, f = WORLD) {
 // A loose tyre for the flank. The three that catch him have the treads left on.
 export function tyre(s: Sink, f = WORLD) {
   lathe(s, f, [[0, 0.93], [0.51, 0.96], [0.63, 0.83, hex(0x41435a)], [0.63, 0.48],
-    [0, 0.48]], tyreBlack, 14, STUFF.rubber, 'loop')
+    [0, 0.48]], tyreBlack, s instanceof Distant ? 14 : 32, STUFF.rubber, 'loop')
 }
 
 // Keep the solid stack at its old dimensions. Its tread bars are part of what he bumps into.

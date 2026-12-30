@@ -2,7 +2,12 @@ import { atIn, dice, hex, mul, rod, type Frame, type RGB, type Sink, type V3 } f
 import { tri } from '../../roll/props/kit'
 import { STUFF } from '../types'
 
-export const kraft = hex(0xbd9166)
+// Straw and uncoated board. The sun warms both substantially on the island.
+export const manila = hex(0xcbce7c)
+export const straw = hex(0xd3ce80)
+export const kraft = hex(0x9b9d84)
+export const greyBoard = hex(0x949593)
+export const whiteBoard = hex(0xd2d2c6)
 export const packing = hex(0xb17844)
 
 /** Across the page. The dispenser leaves little teeth on the end, sometimes on both ends. */

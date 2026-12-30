@@ -1,4 +1,4 @@
-import { atIn, dirIn, unit, type V3 } from '../../deadwatch/ending/mesh'
+import { atIn, dirIn, mul, unit, type V3 } from '../../deadwatch/ending/mesh'
 import { blue, cream, cuboid, gold, green, hex, ink, lemon, orange, paper, quarter, sides, sky, tau, thing, turned,
   wheat, white, type Brush, type XY } from './kit'
 
@@ -14,7 +14,7 @@ function carton(id: string, w: number, h: number, d: number) {
     b.soft([0, h * 0.476, 0], [x, h * 0.476, z], kraft, 0.032, STUFF.card)
     for (const j of sides) {
       b.at([0, h - flap * 1.32, z * j * 0.503], 0, j * 0.014)
-        .box([0, 0, 0], [x * 0.995, flap, z * 0.489], j === 1 ? hex(0xc89970) : kraft, STUFF.card)
+        .box([0, 0, 0], [x * 0.995, flap, z * 0.489], j === 1 ? mul(kraft, 1.06) : kraft, STUFF.card)
       const f = b.at([0, 0, 0], j * quarter)
       f.patch([0, 0.861 * h, x + 0.004], 0.174 * z, 0.135 * h, tape, STUFF.tape)
       f.patch([0, 0.883 * h, x + 0.006], 0.01 * z, 0.111 * h, torn)

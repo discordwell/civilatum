@@ -1,4 +1,4 @@
-import { staple, strip } from '../../things/packing'
+import { greyBoard, staple, strip, whiteBoard } from '../../things/packing'
 import { add, atIn, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { STUFF, type LooseKind, type Site, type State } from '../../types'
@@ -17,7 +17,7 @@ export const BOX: V3 = [0.6, 0.6, 0.8]
 export const box = (text: string, seed = 0, mass = 0.1): LooseKind => ({
   id: `box ${text} ${seed}`, shape: 'box', half: BOX, mass, bounce: 0.14, noise: 'card', back: 25,
   draw(s) {
-    const tint: RGB = seed === 1 ? rough : seed === 2 ? mix3(card, hex(0xd6ae86), 0.4) : card
+    const tint: RGB = seed === 1 ? greyBoard : seed === 2 ? whiteBoard : card
     carton(s, [BOX[0] - 0.01, BOX[1] - 0.01, BOX[2] - 0.01], tint)
     const f = turned([0, 0, 0], 0)
     for (const back of [false, true]) word(s, turn(page(f, [back ? -BOX[0] - 0.002 : BOX[0] + 0.002, -0.05, 0], back), (seed - 1) * 0.05), text, 0.42, undefined, 1.3)
@@ -120,7 +120,7 @@ export function houseFront(s: Sink, wide: number, high: number, text: string, se
   const top: P2[] = seed % 3 === 1 ? [[r, high], [l, high]] : seed % 3 === 2 ? [[r, high], [0.2, high], [0.1, eaves + 0.4], [l, eaves + 0.4]] : [[r, eaves], [0, high], [l, eaves]]
   const hole: P2[] | null = door ? [[door.wide / 2, 0], [door.wide / 2, door.high], [-door.wide / 2, door.high], [-door.wide / 2, 0]] : null
   const outline: P2[] = hole ? [[l, 0], hole[3], hole[2], hole[1], hole[0], [r, 0], ...top] : [[l, 0], [r, 0], ...top]
-  board(s, f, outline)
+  board(s, f, outline, [], mul(card, 1 - 0.032 * (seed % 3)))
   const front = page(f, [0.132, eaves - 0.64, -r + 0.76])
   strip(s, front, 1.54, 0.61, 'left')
   strip(s, { ...f, o: [0, eaves - 0.64, -r - 0.006], x: mul(f.x, -1), z: mul(f.z, -1) }, 0.264, 0.61, 'none')
