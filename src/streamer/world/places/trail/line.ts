@@ -29,7 +29,7 @@ export const line$ = (s: State): LineMe | undefined => lineOf(s, 'trail')
 export const HAY = { x: -213, z: 112, top: 2.35, half: [1.75, 1.15, 2.6] as V3 }
 export const HALT_AT: V3 = [-217.4, 6.2, HAY.z]
 /** So fast it drives with him; and while he still has a roof to jump to. */
-const RIDE = 16, HOPS = 5
+const RIDE = 16, HOPS = 3
 /** What the train does for whoever is on the line: which wagon it offers him under the platform, and how fast it goes with him to the bales. Null when it is none of
  * its business. `gap`: metres until the last wagon stands beside them. */
 export function drives(s: State, on: number, v: number, gap: number, long: number): number | null {

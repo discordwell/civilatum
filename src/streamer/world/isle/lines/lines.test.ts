@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
-import { create, step } from '../../ride'
-import type { State } from '../../types'
+import { atIn, type V3 } from '../../../deadwatch/ending/mesh'
+import { houseFrame } from '../../places/exit/home'
+import { LIFT } from '../../places/trail/watertower'
+import { board, create, step } from '../../ride'
+import type { Input, State } from '../../types'
 import { GOALS } from './goals'
 import { hand } from './hands'
 import { lineOf } from './index'
@@ -45,4 +48,39 @@ describe('the lines', () => {
     expect(l.won).toBeGreaterThan(0)
     expect(unpack(l.best)?.length).toBeGreaterThan(5 * 30 * WIDTH)
   }, 60000)
+
+  /** He stands there, and has so many bars of it. */
+  const at = (id: string, got: number, o: V3, yaw: number, v = 0): State => {
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: o, yaw } })
+    for (let i = 0; i < 20; i++) step(w, s)
+    Object.assign(s.ride, { at: o, yaw, v, side: 0 })
+    Object.assign(lineOf(s, id)!, { got, on: got - 1, came: s.tick, since: s.tick, off: 0 })
+    return s
+  }
+  const lets = (s: State, seconds: number, key: Input = {}): void => { for (let i = 0; i < seconds * 60; i++) step(w, s, key) }
+
+  // The old telephone wires begin on the same roof: the tune had died on them after eight seconds, high up in the air (2026-12-30).
+  it('only the ground pulls the plug, and not another wire', () => {
+    const s = at('exit', 2, [-178, 19.1, -159], 2.5)
+    board(w, s, 'exit.wire-1', 1)
+    lets(s, 15)
+    expect([s.rail?.id, lineOf(s, 'exit')!.off]).toEqual(['exit.wire-1', 0])
+    s.rail = null
+    Object.assign(s.ride, { at: [-190, 12.1, -140], v: 0 })
+    lets(s, 1)
+    expect(lineOf(s, 'exit')!.off).toBeGreaterThan(0)
+  })
+  // It had thrown off whoever came slower than 3.2 m/s, again and again, and nobody got up there any more (2026-12-30).
+  it('the lift at the water tower takes up whoever comes slowly', () => {
+    const [x, y, z] = LIFT.points[0]!, s = at('trail', 8, [x - 0.9, y + 0.05, z], 0, 1)
+    lets(s, 7)
+    expect(s.ride.at[1]).toBeGreaterThan(10)
+  })
+  // Whoever had slipped off the ridge and pushed on under the deck was in the attic, for good (2026-12-30).
+  it('whoever comes off the ridge comes down', () => {
+    const s = at('exit', 7, atIn(houseFrame, [4.4, 6.7, 2.8]), Math.atan2(houseFrame.x[2], -houseFrame.x[0]))
+    lets(s, 10, { drive: 1 })
+    lets(s, 10)
+    expect(s.ride.at[1]).toBeLessThan(14)
+  })
 })

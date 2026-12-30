@@ -235,8 +235,8 @@ function lineOn(from: number, to: number): V3[] {
 const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.56, both: true, speed: 0.3 }
 const lineOf3 = () => railLine(RAILING)
 
-/** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much more of it there is beyond the pole. */
-const BLOWS = { out: 2.6, in: 1.35, far: 1.1 }
+/** How hard the breath of the storm leans on whoever is on the wire: out, and in; and how much of it there is beyond the pole. */
+const BLOWS = { out: 2.6, in: 1.35, far: 1 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
@@ -285,7 +285,7 @@ export function theLine(site: Site): void {
       // Beside the plank there is only the roof, and it is steep: he has come off, and it lets him go down it instead of holding him under the deck.
       if (me.on >= RIDGE_PIECE && stands && me.away > 20) push(s, houseFrame.x, SLOPE * DT)
       // Somebody has carried a chair along the plank, and has worn a groove into it.
-      if (me.on === RIDGE_PIECE && stands && !me.away && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 1.4)
+      if (me.on === RIDGE_PIECE && stands && !me.away && s.input.drive) groove(s, ridge.x, (r.at[0] - ridge.o[0]) * ridge.x[0] + (r.at[2] - ridge.o[2]) * ridge.x[2], 1.1)
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return
       const { flow } = breathAt(s.tick * DT)
       // To his right is where the storm lies on the way to the house, to his left on the way back.
