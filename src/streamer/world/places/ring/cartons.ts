@@ -1,3 +1,4 @@
+import { kraft, seal } from '../../things/packing'
 import { atIn, box, dice, hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, line, red, sides, white } from '../../../roll/props/kit'
 import { confetti } from '../../isle/finds'
@@ -14,15 +15,15 @@ import { along } from './road'
 export const AT = 628
 const WIDE = 8, HIGH = 5, SIZE = 0.75
 const WORDS = [['ROAD', 'CLOSED'], ['DOOR', 'SCALED'], ['LOAD', 'CODERS']]
-const card = hex(0xd08d52), pale = hex(0xe9b77f), tape = hex(0xf3dca6)
+const pale = hex(0xe9b77f)
 
 const CARTON: LooseKind = {
   id: 'wall carton', shape: 'box', half: [SIZE, SIZE, SIZE], mass: 0.07, bounce: 0.15, noise: 'card', back: 40,
   draw(s) {
     const f = turned([0, 0, 0], 0)
-    block(s, f, [SIZE - 0.012, SIZE - 0.012, SIZE - 0.012], card, 0.03, STUFF.card)
-    for (const y of [-1, 1]) box(s, at(f, [0, (SIZE - 0.004) * y, 0]), [SIZE - 0.03, 0.008, 0.12], tape)
-    for (const z of [-1, 1]) box(s, at(f, [0, SIZE * 0.72, (SIZE - 0.006) * z]), [0.12, 0.16, 0.008], tape)
+    const r = SIZE - 0.012
+    block(s, f, [r, r, r], kraft, 0.03, STUFF.card)
+    seal(s, f, [r, r, r])
   },
 }
 

@@ -321,8 +321,8 @@ export interface State {
 
 // ---- the picture ----
 
-/** What a surface is made of: the last number of a corner. The first of the world's (world/types.ts). */
-export const STUFF = { matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4 } as const
+/** What a surface is made of: the last number of a corner. */
+export { STUFF } from '../world/types'
 
 /** What the page tells the picture. */
 export interface Look {

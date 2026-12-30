@@ -2,7 +2,7 @@ import { box, hex, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import { cone } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { say } from '../../ride'
-import type { Actor, Eye, Site, State, V3 } from '../../types'
+import { STUFF, type Actor, type Eye, type Site, type State, type V3 } from '../../types'
 import { afar, ARROW, ASK, CASE, GLASS, picture, type Trash } from './screen'
 import { bear } from './shape'
 
@@ -81,18 +81,20 @@ const pad: Actor<Pad> = {
       return
     }
     const o: V3 = [MIDDLE[0], MIDDLE[1] + y, MIDDLE[2]]
-    block(sink, turned(o, 0), HALF, hex(0x2c5fc9), 0.2)
+    block(sink, turned(o, 0), HALF, hex(0x2c5fc9), 0.2, STUFF.gloss)
     const top = o[1] + HALF[1]
-    box(sink, turned([o[0], top + 0.01, o[2]], 0), [HALF[0] - 0.7, 0.01, HALF[2] - 0.7], hex(0x3d79e6))
+    box(sink, turned([o[0], top + 0.01, o[2]], 0), [HALF[0] - 0.7, 0.01, HALF[2] - 0.7], hex(0x3d79e6), STUFF.gloss)
     // The place that says up, sewn on.
     const press = Math.max(0, 1 - (s.tick - me.clicked) / 12) * 0.1
     const c = turned([o[0] + UP.x, top + 0.06 - press, o[2] + UP.z], 0)
-    box(sink, c, [UP.r, 0.05, UP.r], hex(0xfff5d7))
+    box(sink, c, [UP.r, 0.05, UP.r], hex(0xfff5d7), STUFF.paper)
     const h = c.o[1] + 0.06
     sink.room(3)
     for (const [a, b] of [[-0.85, -0.55], [0.85, -0.55], [0, 0.85]] as const) sink.corner(c.o[0] + a, h, c.o[2] + b, 0, 1, 0, hex(0x302035), 3)
     // A cable that lies about, from its near edge into the mountain.
-    if (y > 0.4) for (const x of [-9, 9]) box(sink, turned([x, (MIDDLE[1] + o[1]) / 2 - 0.2, o[2] + 5], 0), [0.35, (o[1] - MIDDLE[1]) / 2, 0.35], hex(0x9ab0c9), 1)
+    if (y > 0.4) for (const x of [-9, 9])
+      box(sink, turned([x, (MIDDLE[1] + o[1]) / 2 - 0.2, o[2] + 5], 0),
+        [0.35, (o[1] - MIDDLE[1]) / 2, 0.35], hex(0x9ab0c9), STUFF.metal)
     const [x, , z] = s.ride.at
     const [dx, dz] = [x - MIDDLE[0], z - MIDDLE[2]]
     const here = Math.abs(dx) < HALF[0] + 3 && Math.abs(dz) < HALF[2] + 2 && s.ride.at[1] < CASE.y1 + 5

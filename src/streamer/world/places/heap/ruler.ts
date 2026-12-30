@@ -2,7 +2,7 @@ import { add, box, cross, hex, mul, unit, type Sink } from '../../../deadwatch/e
 import { brick } from '../../../roll/props'
 import { find } from '../../isle/finds'
 import { say } from '../../ride'
-import type { Actor, Body, Eye, Frame, Site, State, V3 } from '../../types'
+import { STUFF, type Actor, type Body, type Eye, type Frame, type Site, type State, type V3 } from '../../types'
 import { bear } from './shape'
 import { beds } from './tape'
 
@@ -130,9 +130,11 @@ function strip(s: Sink, me: Ruler, slip: number): void {
     const [p, q] = [at(a, 0), at(b, 0)]
     const n = unit(cross(aside, unit([q[0] - p[0], q[1] - p[1], q[2] - p[2]])))
     const up = n[1] < 0 ? mul(n, -1) : n
-    s.quad(at(a, -HALF), at(a, HALF), at(b, HALF), at(b, -HALF), up, i % 2 ? oak : pale, 0)
-    s.quad(at(a, -HALF, -0.12), at(b, -HALF, -0.12), at(b, HALF, -0.12), at(a, HALF, -0.12), mul(up, -1), oak, 0)
-    for (const x of [-HALF, HALF]) s.quad(at(a, x, -0.12), at(b, x, -0.12), at(b, x), at(a, x), mul(aside, Math.sign(x)), x > 0 ? steel : oak, 0)
+    s.quad(at(a, -HALF), at(a, HALF), at(b, HALF), at(b, -HALF), up, i % 2 ? oak : pale, STUFF.wood)
+    s.quad(at(a, -HALF, -0.12), at(b, -HALF, -0.12), at(b, HALF, -0.12),
+      at(a, HALF, -0.12), mul(up, -1), oak, STUFF.wood)
+    for (const x of [-HALF, HALF]) s.quad(at(a, x, -0.12), at(b, x, -0.12), at(b, x),
+      at(a, x), mul(aside, Math.sign(x)), x > 0 ? steel : oak, x > 0 ? STUFF.metal : STUFF.wood)
     // A stroke each metre, longer every five.
     const long = i % 5 === 0 ? 0.8 : 0.42
     s.quad(at(a + 0.02, HALF - long, 0.02), at(a + 0.02, HALF, 0.02), at(a + 0.1, HALF, 0.02), at(a + 0.1, HALF - long, 0.02), up, black, 3)

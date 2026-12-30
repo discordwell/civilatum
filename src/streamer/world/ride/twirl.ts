@@ -2,7 +2,7 @@ import type { State, Wheel, World } from '../types'
 import { delight, dtOf } from './body'
 import { flow, fresh } from './flow'
 import { say } from './moments'
-import { DT, G, JUMP, TWIRL, clamp } from './tuning'
+import { DT, G, TWIRL, clamp, jumpWeighs } from './tuning'
 
 // Space in the air: he kicks the cheese round under him, once all the way like a coin on its edge, and runs on nothing until it is back. Down on it
 // again when it is all the way round, and it throws him on. Too late, and it lands across.
@@ -12,7 +12,7 @@ export function untilDown(w: World, r: Wheel, most = 1): number {
   const step = 3 * DT, [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   let [x, y, z, vy] = [r.at[0], r.at[1], r.at[2], r.vy]
   for (let t = step; t < most; t += step) {
-    vy -= G * (r.leapt ? (vy > 0 ? JUMP.rise : JUMP.sink) : 1) * step
+    vy -= G * (r.leapt ? jumpWeighs(vy) : 1) * step
     ;[x, y, z] = [x + c * r.v * step, y + vy * step, z + n * r.v * step]
     const on = vy < 0 ? w.solid.under(x, y + 1 - vy * step, z) : null
     if (on && on.y >= y) return t

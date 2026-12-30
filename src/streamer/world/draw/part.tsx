@@ -9,9 +9,11 @@ import { create } from '../ride'
 import type { Eye, State, Style } from '../types'
 import { LIGHTS, painter } from '.'
 import { alive, follow, PLACES, ride, sample } from './sample'
+import { sampleEye, swatches } from './samples'
 import './part.css'
 
 const query = new URLSearchParams(location.search)
+const materials = query.has('materials')
 const num = (key: string, or: number) => (query.get(key) === null ? or : Number(query.get(key)))
 const point = (key: string) => query.get(key)?.split(',').map(Number) as [number, number, number] | undefined
 const STYLES = Object.keys(LIGHTS).sort((a, b) => +(b === 'trash') - +(a === 'trash')) as Style[]
@@ -29,7 +31,11 @@ export default function DrawPart() {
   const now = useRef({ set, going, tick: num('t', 0), dirty: true })
   Object.assign(now.current, { set, going, dirty: true })
   const change = (part: Partial<typeof first>) => setAll((s) => ({ ...s, ...part }))
-  const world = useMemo(() => (query.get('map') ? buildNow(MAPS[query.get('map')!]!) : sample()), [])
+  const world = useMemo(() => {
+    if (query.get('map')) return buildNow(MAPS[query.get('map')!]!)
+    const w = sample()
+    return materials ? { ...w, blocks: [swatches()], copies: [] } : w
+  }, [])
 
   useEffect(() => {
     const node = canvas.current!
@@ -40,7 +46,8 @@ export default function DrawPart() {
     const moves = (s: State): number => mine ? alive(live, world, s) : live.n / 10
     const from = (s: State): Eye => {
       const { set } = now.current
-      return set.from && set.to ? { at: set.from, aim: set.to, up: [0, 1, 0], wide: set.wide } : { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
+      if (materials && !set.from) return sampleEye
+      return set.from && set.to ? { at: set.from, aim: set.to, on: materials ? set.to : undefined, up: [0, 1, 0], wide: set.wide } : { ...follow(s, world, set.round, set.back, set.up), wide: set.wide }
     }
     let id = 0, last = 0, ms = 0, gap = 16
     const frame = (time: number) => {

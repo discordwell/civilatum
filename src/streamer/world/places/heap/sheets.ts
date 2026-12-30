@@ -1,10 +1,10 @@
 import { add, box, cross, hex, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
-import { carton } from '../../../roll/props'
+import { carton, cartonSolid } from '../../../roll/props'
 import { find } from '../../isle/finds'
 import { say } from '../../ride'
 import { RED, write } from '../../signs'
-import type { Actor, Frame, Site, V3 } from '../../types'
+import { STUFF, type Actor, type Frame, type Site, type V3 } from '../../types'
 import { crumpled } from './ball'
 import { bear } from './shape'
 import { beds } from './tape'
@@ -79,14 +79,16 @@ export function sheets(site: Site): [number, number, number][] {
       const [a, b] = [-3 + i, -2 + i]
       const [ya, yb] = [Math.max(0, i - 3) ** 2 * 0.09, Math.max(0, i - 2) ** 2 * 0.09]
       const n = unit([0, 1, 0])
-      s.quad(p(-3, a, ya + 0.03), p(-3, b, yb + 0.03), p(3, b, yb + 0.03), p(3, a, ya + 0.03), n, i ? yellow : folded, 0)
-      s.quad(p(-3, a, ya), p(3, a, ya), p(3, b, yb), p(-3, b, yb), mul(n, -1), folded, 0)
+      s.quad(p(-3, a, ya + 0.03), p(-3, b, yb + 0.03), p(3, b, yb + 0.03), p(3, a, ya + 0.03), n, i ? yellow : folded, STUFF.paper)
+      s.quad(p(-3, a, ya), p(3, a, ya), p(3, b, yb), p(-3, b, yb), mul(n, -1), folded, STUFF.paper)
     }
     write(s, { o: p(0, -0.6, 0.06), x: f.x, y: mul(f.z, -1), z: f.y }, 'aim better', { high: 1.5, wide: 5.2, lines: 2, seed: 6, colour: RED })
   }, { seen: 200 })
 
   // Behind the folder's left eye: a carton, and on it somebody's tea.
-  site.draw((s) => carton(s, turned([-15, 16.9, 78], 0.2)), { solid: true, floor: 'card', seen: 160 })
+  const boxAt = turned([-15, 16.9, 78], 0.2)
+  site.draw(s => cartonSolid(s, boxAt), { solid: 'only', floor: 'card' })
+  site.draw(s => carton(s, boxAt), { seen: 160 })
   find(site, 'teapot', -15, 78, { y: 16.9 + 1.9, abs: true })
 
   // The shelf beside the wide way: whoever is shot up here from the lot comes down on nine mattresses.
@@ -110,7 +112,7 @@ function draw(s: Sink, text: string, seed: number): void {
     let n = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]))
     if (n[1] < 0) n = mul(n, -1)
     s.room(3)
-    for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], (n[1] > 0.985 ? white : shade), 0)
+    for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], (n[1] > 0.985 ? white : shade), STUFF.paper)
   }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const [a, b, c, d] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]
@@ -123,7 +125,8 @@ function draw(s: Sink, text: string, seed: number): void {
     }
   }
   const flat: Frame = { o: [0, 0.62, 0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }
-  for (let j = 0; j < 8; j++) box(s, turned([0, 0.5, -LONG + 0.9 + j * 0.8], 0), [WIDE - 0.25, 0.012, 0.022], blue)
-  box(s, turned([-WIDE + 1, 0.5, 0], 0), [0.022, 0.012, LONG - 0.2], red)
+  for (let j = 0; j < 8; j++) box(s, turned([0, 0.5, -LONG + 0.9 + j * 0.8], 0),
+    [WIDE - 0.25, 0.012, 0.022], blue, STUFF.paper)
+  box(s, turned([-WIDE + 1, 0.5, 0], 0), [0.022, 0.012, LONG - 0.2], red, STUFF.paper)
   write(s, { ...flat, o: [0.35, 0.56, 0] }, text, { high: 1.9, wide: 6.9, tall: 5, lines: 3, seed: seed + 2, fat: 0.6 })
 }

@@ -1,5 +1,5 @@
 // What every pass needs from WebGL2: programs that compile side by side, pictures to draw into, and corners packed small.
-import { FLOATS } from '../../deadwatch/ending/mesh'
+import { dice, FLOATS } from '../../deadwatch/ending/mesh'
 
 export type GL = WebGL2RenderingContext
 
@@ -202,14 +202,21 @@ export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rg8' | 'rgba8'
   return tex
 }
 
-/** Bytes to a packed corner: place 12, normal 4, paint 3 and stuff 1. */
-export const PACKED = 20
+/** Bytes to a packed corner: place 12, normal 3, a number of its own for each flat quad 1, paint 3 and stuff 1, and where on its quad it is 8. */
+export const PACKED = 28
+/** Steps of a metre that a place on a quad is kept in; quads longer than SHORT / STEP metres have none. */
+export const STEP = 256
+const SHORT = 32767
 
-/** A Sink's corners in half the room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. */
+/**
+ * A Sink's corners in less room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. And every flat quad gets coordinates of its own, for grain, flutes and
+ * whatever else has a direction: metres along its longer side and across it, and how long and wide it is. What is no flat quad has a length of 0, and an edge that box() or
+ * block() has rounded is less than 0 wide.
+ */
 export function pack(data: Float32Array, floats: number): Uint8Array {
   const corners = floats / FLOATS
   const out = new ArrayBuffer(corners * PACKED)
-  const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out)
+  const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
   const byte = (v: number) => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
   for (let i = 0, p = 0, q = 0; i < corners; i++, p += FLOATS, q += PACKED) {
     const w = q >> 2
@@ -227,15 +234,63 @@ export function pack(data: Float32Array, floats: number): Uint8Array {
     }
     u[q + 19] = stuff
   }
+  // Quads come as a b c a c d (Sink.quad), with one normal.
+  const same = (p: number, q: number, from: number, to: number): boolean => {
+    for (let k = from; k < to; k++) if (data[p + k] !== data[q + k]) return false
+    return true
+  }
+  const [us, vs] = [new Float64Array(6), new Float64Array(6)]
+  for (let i = 0; i + 5 < corners;) {
+    const p = i * FLOATS, at = (k: number) => p + k * FLOATS
+    let flat = same(p, at(3), 0, 3) && same(at(2), at(4), 0, 3)
+    // The edge that box() has rounded looks one way on this side and another on that.
+    const rim = flat && same(p, at(1), 3, 6) && same(at(2), at(5), 3, 6)
+    for (let k = 1; flat && k < 6; k++) flat = same(p, at(k), 3, 6)
+    if (!flat && !rim) {
+      i += 3
+      continue
+    }
+    const side = (k: number, a: number) => data[at(k) + a]! - data[p + a]!
+    const [b0, b1, b2, d0, d1, d2] = [side(1, 0), side(1, 1), side(1, 2), side(5, 0), side(5, 1), side(5, 2)]
+    const [lb, ld] = [Math.hypot(b0, b1, b2), Math.hypot(d0, d1, d2)]
+    const long = Math.max(lb, ld)
+    const [x, y, z] = lb >= ld ? [b0 / (long || 1), b1 / (long || 1), b2 / (long || 1)] : [d0 / long, d1 / long, d2 / long]
+    let [s, t, r] = lb >= ld ? [d0, d1, d2] : [b0, b1, b2]
+    const along = s * x + t * y + r * z
+    ;[s, t, r] = [s - along * x, t - along * y, r - along * z]
+    const l = Math.hypot(s, t, r)
+    if (long > 1e-4 && l > 1e-4 && long < SHORT / STEP) {
+      let [u0, u1, v0, v1] = [Infinity, -Infinity, Infinity, -Infinity]
+      for (let k = 0; k < 6; k++) {
+        const a = (us[k] = side(k, 0) * x + side(k, 1) * y + side(k, 2) * z), c = (vs[k] = (side(k, 0) * s + side(k, 1) * t + side(k, 2) * r) / l)
+        if (a < u0) u0 = a
+        if (a > u1) u1 = a
+        if (c < v0) v0 = c
+        if (c > v1) v1 = c
+      }
+      const own = dice(data[p]! * 1.7 + data[p + 1]! * 3.1 + data[p + 2]! * 5.3 + data[p + 3]! * 7.7 + data[p + 4]! * 11.9) * 127
+      if (u1 - u0 < SHORT / STEP) for (let k = 0; k < 6; k++) {
+        const q = (i + k) * PACKED, w = (q + 20) >> 1
+        b[q + 15] = own
+        h[w] = (us[k]! - u0) * STEP + 0.5
+        h[w + 1] = (vs[k]! - v0) * STEP + 0.5
+        h[w + 2] = Math.max(1, (u1 - u0) * STEP + 0.5)
+        h[w + 3] = Math.max(1, (v1 - v0) * STEP + 0.5) * (flat ? 1 : -1)
+      }
+    }
+    i += 6
+  }
   return u
 }
 
-/** The packed corners of the bound buffer as attributes 0 to 2. */
+/** The packed corners of the bound buffer as attributes 0 to 2, and 5. */
 export function corners(gl: GL): void {
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, PACKED, 0)
   gl.enableVertexAttribArray(1)
-  gl.vertexAttribPointer(1, 3, gl.BYTE, true, PACKED, 12)
+  gl.vertexAttribPointer(1, 4, gl.BYTE, true, PACKED, 12)
   gl.enableVertexAttribArray(2)
   gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, PACKED, 16)
+  gl.enableVertexAttribArray(5)
+  gl.vertexAttribPointer(5, 4, gl.SHORT, false, PACKED, 20)
 }

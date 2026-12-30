@@ -2,13 +2,15 @@ import { dice, hex, mix3, mul, turned, box, type RGB, type Sink, type V3 } from 
 import { block, lathe } from '../../../roll/props/kit'
 import { write } from '../../signs'
 import { smalls } from '../../things'
+import { quarter } from '../../things/kit'
+import { strip } from '../../things/packing'
 import { STUFF, type Site } from '../../types'
 import { DEEP, PLATE, TOP } from './ground'
 import { LANE, TITLE } from './plan'
 import { fill, type P2 } from './shape'
 
 // The plate of the island. Somebody has laid it of real bricks, two by four and two by eight, with whatever grey was in the box and now and then with what was not; and then used it for
-// years. Every stud belongs to the floor's own paint (STUFF.studs has one in the middle of each square metre), so whatever is spilt or drawn here in that paint lies on the studs and
+// years. Every stud belongs to the floor's own paint (STUFF.studs has one in the middle of each half metre), so whatever is spilt or drawn here in that paint lies on the studs and
 // between them.
 
 const { x0, x1, z0, z1 } = PLATE
@@ -118,7 +120,7 @@ function pen(s: Sink, points: readonly (readonly [x: number, z: number])[], wide
     last = e
   })
 }
-const ink = hex(0x2f2a38), tea = hex(0x774a22), blue = hex(0x2c67b4), brown = hex(0xb1804a), oil = hex(0x6f6a62)
+const ink = hex(0x2f2a38), tea = hex(0x774a22), blue = hex(0x2c67b4), oil = hex(0x6f6a62)
 
 /** The road somebody has drawn straight onto the studs, from where one begins to the title, and from the ramp's far end out of the gate. */
 function road(s: Sink): void {
@@ -135,20 +137,9 @@ function road(s: Sink): void {
   // He went wrong here once, and made it good.
   for (let i = 0; i < 5; i++) pen(s, [[mid(252) + 3.2 + i * 0.42, 253.4], [mid(252) + 4.4 + i * 0.3, 250.6]], 0.13, ink, i)
 }
-/** Brown tape over a joint: it does not lie quite flat, and its ends are torn off. */
-function tape(s: Sink, x: number, z: number, yaw: number, long: number, wide = 1.15): void {
-  const f = turned([x, TOP + 0.025, z], yaw), n = Math.round(long / 0.5), at = (u: number, v: number, y = 0): V3 => [f.o[0] + f.x[0] * u + f.z[0] * v, f.o[1] + y, f.o[2] + f.x[2] * u + f.z[2] * v]
-  const rise = (i: number): number => 0.018 + 0.016 * Math.sin(i * 1.9 + x)
-  for (let i = 0; i < n; i++) {
-    const [u, v] = [-long / 2 + (long * i) / n, -long / 2 + (long * (i + 1)) / n], k = 0.97 + 0.07 * Math.sin(i * 2.3)
-    s.quad(at(u, -wide / 2, rise(i)), at(u, wide / 2, rise(i)), at(v, wide / 2, rise(i + 1)), at(v, -wide / 2, rise(i + 1)), up, mul(brown, k), STUFF.gloss)
-  }
-  for (const end of [-1, 1]) for (let i = 0; i < 6; i++) {
-    const [a, b] = [-wide / 2 + (wide * i) / 6, -wide / 2 + (wide * (i + 1)) / 6], o = (end * long) / 2
-    const p = [at(o, a, 0.02), at(o, b, 0.02), at(o + end * (0.1 + 0.16 * dice(i + x)), (a + b) / 2, 0.02)] as const
-    s.room(3)
-    for (const q of end > 0 ? [p[0], p[1], p[2]] : [p[1], p[0], p[2]]) s.corner(q[0], q[1], q[2], 0, 1, 0, mul(brown, 0.94), STUFF.gloss)
-  }
+/** Brown tape over a joint. */
+function tape(s: Sink, x: number, z: number, yaw: number, long: number): void {
+  strip(s, turned([x, TOP + 0.02, z], yaw, -quarter), long, 0.8, 'both', [0.62, 0.43, 0.26])
 }
 /** Where a mug has stood: his whole cheese fits into it. */
 function ring(s: Sink, x: number, z: number, r: number, gap: number): void {

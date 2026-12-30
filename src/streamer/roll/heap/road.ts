@@ -73,14 +73,14 @@ export const road: Part = {
       profile(t, (a, b, h, end, _i, closed) => {
         const z = t.z, w = t.wide
         slab(m, c, a, b, z - w, z + w, h, 0.21, 0xff3944, 0xae1635, 1, end, closed)
-        slab(m, c, a, b, z - 0.15, z + 0.15, h - 0.2, 0.29, 0xbf1737, 0xae1635, 0, end - 0.2, closed)
-        slab(m, c, a, b, z + w - 0.1, z + w, h + 0.009, 0, 0xffb194, 0, 0, end + 0.009)
+        slab(m, c, a, b, z - 0.15, z + 0.15, h - 0.2, 0.29, 0xbf1737, 0xae1635, STUFF.metal, end - 0.2, closed)
+        slab(m, c, a, b, z + w - 0.1, z + w, h + 0.009, 0, 0xffb194, 0, STUFF.metal, end + 0.009)
       })
       for (let i = 2; i < t.long - 2; i += 3) {
         const h = along(t.tops!, i)
         const f = lying(c, t.x + i, 0, t.z)
-        box(m, at(f, [0, h / 2 - 0.16, 0]), [0.11, h / 2, 0.18], hex(0x392c4a))
-        box(m, at(f, [0, h - 0.39, 0]), [0.16, 0.12, 0.58], hex(0xffad1b))
+        box(m, at(f, [0, h / 2 - 0.16, 0]), [0.11, h / 2, 0.18], hex(0x392c4a), STUFF.metal)
+        box(m, at(f, [0, h - 0.39, 0]), [0.16, 0.12, 0.58], hex(0xffad1b), STUFF.metal)
       }
     } },
   },

@@ -1,8 +1,9 @@
-import { add, atIn, box, cross, hex, mul, type Sink, turned, unit } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, box, cross, hex, mul, stamp, type Sink, WORLD, turned, unit } from '../../../../deadwatch/ending/mesh'
+import { partOf } from '../../../../roll/props/kit'
 import { barrel } from '../../../../roll/props'
 import { say } from '../../../ride'
 import { clamp } from '../../../ride/tuning'
-import type { Actor, Body, Frame, Site, V3 } from '../../../types'
+import { STUFF, type Actor, type Body, type Frame, type Site, type V3 } from '../../../types'
 import { ACTS, hard, MOUTH, pace, plankHalf, shove } from './acts'
 import { onTrack } from '../ball'
 import { beside, ROUTE, yawOf } from './route'
@@ -65,16 +66,27 @@ const planks: Actor<Me> = {
     const g = lies(f, me.p[i]!)
     return { shape: 'box', f: { ...g, o: add(g.o, g.y, -THICK) }, half: [LONG / 2, THICK, HALF], floor: 'wood' }
   }),
-  draw(me, sink) {
-    PLANKS.forEach((f, i) => plank(sink, lies(f, me.p[i]!), f, i))
+  draw(me, sink, _, shot) {
+    PLANKS.forEach((f, i) => {
+      stamp(sink, decks[i], lies(f, me.p[i]!))
+      const [x, y, z] = f.o
+      const drum = Math.hypot(x - shot.at[0], y - shot.at[1], z - shot.at[2]) < 27 ? near : far
+      for (let k = 0; k < 2; k++) stamp(sink, drum, {
+        o: atIn(f, [-0.9, -1.36 - k * 1.3, 0]), x: mul(f.y, 1.2), y: mul(f.x, 1.4), z: mul(f.z, -1.2),
+      })
+    })
   },
 }
 const tones = [0xe89a4c, 0xd98740, 0xf0ab5c].map(hex), dark = hex(0x8f4a34)
-function plank(s: Sink, g: Frame, rest: Frame, i: number): void {
-  for (const [k, z] of [-1.14, 0, 1.14].entries()) box(s, { ...g, o: atIn(g, [((k + i) % 3) * 0.12 - 0.12, -THICK, z]) }, [LONG / 2 - 0.06, THICK, 0.55], tones[(i + k) % 3]!)
-  for (const x of [-LONG / 2 + 0.7, LONG / 2 - 0.7]) box(s, { ...g, o: atIn(g, [x, -THICK * 2 - 0.05, 0]) }, [0.16, 0.06, HALF], dark)
-  for (let k = 0; k < 2; k++) barrel(s, { o: atIn(rest, [-0.9, -1.36 - k * 1.3, 0]), x: mul(rest.y, 1.2), y: mul(rest.x, 1.4), z: mul(rest.z, -1.2) })
-}
+const near = partOf(barrel), far = partOf(barrel, true)
+const decks = PLANKS.map((_, i) => partOf(s => {
+  const g = WORLD
+  for (const [k, z] of [-1.14, 0, 1.14].entries())
+    box(s, { ...g, o: atIn(g, [((k + i) % 3) * 0.12 - 0.12, -THICK, z]) },
+      [LONG / 2 - 0.06, THICK, 0.55], tones[(i + k) % 3]!, STUFF.wood)
+  for (const x of [-LONG / 2 + 0.7, LONG / 2 - 0.7])
+    box(s, { ...g, o: atIn(g, [x, -THICK * 2 - 0.05, 0]) }, [0.16, 0.06, HALF], dark, STUFF.wood)
+}))
 /** What is left of the road at the lower end: boards side by side, fewer and fewer, down to where the first plank lies. */
 function mouth(s: Sink): void {
   const n = 9, step = (MOUTH.to - MOUTH.from) / n
@@ -82,7 +94,8 @@ function mouth(s: Sink): void {
     const d = MOUTH.from + (i + 0.5) * step
     const { go } = onTrack(ROUTE, d)
     const half = plankHalf(d) + ((i * 7) % 3) * 0.12
-    box(s, turned(beside(d, 0, 0.06 - THICK), yawOf(go), 0, Math.asin(go[1])), [step / 2 + 0.04, THICK, half], tones[i % 3]!)
+    box(s, turned(beside(d, 0, 0.06 - THICK), yawOf(go), 0, Math.asin(go[1])),
+      [step / 2 + 0.04, THICK, half], tones[i % 3]!, STUFF.wood)
   }
 }
 export function planking(site: Site): void {

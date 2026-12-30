@@ -5,7 +5,7 @@ import type { GL } from './gpu'
  * whose two tiny quads turn to the eye. No shells to see through from the side. */
 export function* down(gl: GL, m: Sculpt, count: number) {
   const weights = new Map([
-    [c.Face, 1.56], [c.Ear, 0.94], [c.Coat, 1.05], [c.Wool, 1.24],
+    [c.Face, 1.56], [c.Lid, 0.05], [c.Ear, 0.94], [c.Coat, 1.05], [c.Wool, 1.24],
     [c.Brow, 9], [c.Paw, 0.41], [c.Finger, 0.61], [c.Cord, 0.48],
   ])
   const p = m.p, ix = m.ix

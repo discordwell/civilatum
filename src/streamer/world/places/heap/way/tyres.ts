@@ -1,4 +1,5 @@
-import { add, stamp, Sink, turned, within } from '../../../../deadwatch/ending/mesh'
+import { partOf } from '../../../../roll/props/kit'
+import { add, stamp, turned, within } from '../../../../deadwatch/ending/mesh'
 import { tyre } from '../../../../roll/props'
 import { knock, say } from '../../../ride'
 import { clamp } from '../../../ride/tuning'
@@ -82,19 +83,20 @@ const tyres: Actor<Me> = {
     }
     if (me.all.length) me.all = me.all.filter((t) => t.off < (t.up === undefined ? 26 : 2.6))
   },
-  draw(me, sink, s) {
+  draw(me, sink, s, shot) {
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
     pitStop(sink, PIT, me.stops > 0.3 ? 0.7 : Math.max(0, Math.min(1, 1 - (me.next - s.tick) / (T.every * 60) * pace(s))), me.stops > 0.3 ? me.stops : 0, him, s.tick / 60)
     for (const t of me.all) {
       const { yaw } = locate(beside(t.d))!
-      if (!made.n) tyre(made)
       const f = within(turned(spot(t), yaw + (t.hit ? t.off * 0.2 : 0), t.up !== undefined ? t.off * t.v * POPS.turns : t.hit ? Math.min(1.2, Math.abs(t.off) * 0.2) : 0.05 * Math.sin(t.age * 0.2)), turned([0, 0, 0], 0, 0, (t.age * T.v) / 60 / T.r))
+      const [x, y, z] = f.o
+      const made = Math.hypot(x - shot.at[0], y - shot.at[1], z - shot.at[2]) < 24 ? near : far
       // Its axle lies across the road.
       stamp(sink, made, { o: [f.o[0] - f.z[0] * 0.65, f.o[1] - f.z[1] * 0.65, f.o[2] - f.z[2] * 0.65], x: f.x, y: f.z, z: [-f.y[0], -f.y[1], -f.y[2]] }, 1.36)
     }
   },
 }
-const made = new Sink()
+const near = partOf(tyre), far = partOf(tyre, true)
 /** Its middle. */
 function spot(t: Rolls): V3 {
   if (t.up !== undefined) return beside(t.d, t.aside, T.r + POPS.up * t.off - (POPS.g * t.off * t.off) / 2)

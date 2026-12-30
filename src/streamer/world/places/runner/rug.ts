@@ -32,6 +32,8 @@ const STRIPS: readonly Strip[] = (() => {
   }
   return out
 })()
+/** What colour it is so far down. */
+export const ragAt = (s: number): RGB => STRIPS.find((r) => s < r.to)?.c ?? DARK
 const ACROSS = [-HALF, -3.05, -2.5, -1.85, -1.1, 0, 1.1, 1.85, 2.5, 3.05, HALF]
 /** What one sees is as round as the wall is; and the hem is a hand wide. */
 const FINE = [-HALF, -3.1, ...Array.from({ length: 16 }, (_, i) => -2.8 + (i * 5.6) / 15), 3.1, HALF]

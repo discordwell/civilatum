@@ -1,6 +1,6 @@
 // The stage sometimes stamps a second copy or flattens the whole picture. Send four points
 // through the very same transform. Both triangles have zero area, even after a squash.
-import { add, atIn, WORLD } from '../../deadwatch/ending/mesh'
+import { FLOATS, mul, sub } from '../../deadwatch/ending/mesh'
 import type { Frame, Sink, V3 } from '../types'
 
 export const MARK = -81
@@ -8,22 +8,64 @@ export const STEP = 0.25
 export const kinds = ['mouse', 'portrait', 'ears', 'wheel', 'whole'] as const
 export type Model = typeof kinds[number]
 
-export function bone(m: Sink, f: Frame, start?: Model, a = 0, b = 0, c = 0, d = 0) {
+/** How many more numbers the first bone of a figure brings along: his face (draw/mien.ts says which is which). */
+export const MIEN = 12
+const plain: readonly number[] = new Array(MIEN).fill(0)
+
+/** Six corners, written straight into the sink: he has forty bones in every picture. */
+export function bone(m: Sink, { o, x, y, z }: Frame, start?: Model, a = 0, b = 0, c = 0, d = 0, mien = plain) {
   m.room(6)
-  const x = add(f.o, f.x, STEP), y = add(f.o, f.y, STEP), z = add(f.o, f.z, STEP)
-  m.corner(...f.o, 0, 1, 0, [a, b, c], start ? MARK - kinds.indexOf(start) : 0)
-  m.corner(...x, 0, 1, 0, [d, 0, 0], 0)
-  m.corner(...x, 0, 1, 0, WORLD.o, 0)
-  m.corner(...y, 0, 1, 0, WORLD.o, 0)
-  m.corner(...z, 0, 1, 0, WORLD.o, 0)
-  m.corner(...z, 0, 1, 0, WORLD.o, 0)
+  const to = m.data
+  let i = m.n
+  const corner = (axis: V3 | null, r: number, g: number, b: number, stuff: number) => {
+    const k = axis ? STEP : 0, v = axis ?? o
+    to[i++] = o[0] + v[0] * k
+    to[i++] = o[1] + v[1] * k
+    to[i++] = o[2] + v[2] * k
+    to[i++] = 0
+    to[i++] = 1
+    to[i++] = 0
+    to[i++] = r
+    to[i++] = g
+    to[i++] = b
+    to[i++] = stuff
+  }
+  corner(null, a, b, c, start ? MARK - kinds.indexOf(start) : 0)
+  corner(x, d, 0, 0, 0)
+  corner(x, mien[0]!, mien[1]!, mien[2]!, 0)
+  corner(y, mien[3]!, mien[4]!, mien[5]!, 0)
+  corner(z, mien[6]!, mien[7]!, mien[8]!, 0)
+  corner(z, mien[9]!, mien[10]!, mien[11]!, 0)
+  m.n = i
 }
 
 /** Keep the tips in his picture, even seen from the back. */
-export function bounds(m: Sink, f: Frame, x: number, y: number, z: number) {
+export function bounds(m: Sink, { o, x, y, z }: Frame, rx: number, ry: number, rz: number) {
   m.room(24)
-  for (let i = 0; i < 8; i++) {
-    const q: V3 = atIn(f, [i & 1 ? x : -x, i & 2 ? y : -y, i & 4 ? z : -z])
-    for (let j = 0; j < 3; j++) m.corner(...q, 0, 1, 0, WORLD.o, 0)
+  const to = m.data
+  let i = m.n
+  for (let n = 0; n < 8; n++) {
+    const a = n & 1 ? rx : -rx, b = n & 2 ? ry : -ry, c = n & 4 ? rz : -rz
+    for (let j = 0; j < 3; j++) {
+      for (let k = 0; k < 3; k++) to[i++] = o[k]! + x[k]! * a + y[k]! * b + z[k]! * c
+      to[i] = to[i + 2] = to[i + 3] = to[i + 4] = to[i + 5] = to[i + 6] = 0
+      to[i + 1] = 1
+      i += 7
+    }
   }
+  m.n = i
+}
+
+/** What the painter is handed (draw/skin.ts), read back: the frames of the first mouse in there. 0 head, 1 helmet, 2 3 ears, 4 chest, 5 6 paws, 7 8 soles; then three a limb: arms, legs; and the tail. */
+export function framesOf(m: Sink): Frame[] | null {
+  const d = m.data
+  for (let i = 0; i < m.n; i += 3 * FLOATS) {
+    if (d[i + 9] !== MARK) continue
+    return Array.from({ length: 40 }, (_, b) => {
+      const at = i + b * 6 * FLOATS, p = (k: number): V3 => [d[at + k * FLOATS]!, d[at + k * FLOATS + 1]!, d[at + k * FLOATS + 2]!]
+      const o = p(0), axis = (k: number): V3 => mul(sub(p(k), o), 1 / STEP)
+      return { o, x: axis(1), y: axis(3), z: axis(4) }
+    })
+  }
+  return null
 }

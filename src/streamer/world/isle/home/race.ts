@@ -1,3 +1,4 @@
+import { kraft } from '../../things/packing'
 import { box, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line, oak, white } from '../../../roll/props/kit'
 import { duckling } from '../../cast'
@@ -90,7 +91,7 @@ export function young(site: Site): void {
 
 /** A piece of a box with a 2 on it, in marker: the frame's z to whoever reads. */
 function number(s: Sink, f: Frame, k: number): void {
-  block(s, f, [k, k * 0.92, 0.03], hex(0xcb8850), 0.02, STUFF.card)
+  block(s, f, [k, k * 0.92, 0.03], kraft, 0.02, STUFF.card)
   box(s, at(f, [0, 0, 0.032]), [k * 0.88, k * 0.8, 0.004], white, STUFF.paper)
   write(s, at(f, [0, 0, 0.042]), '2', { high: k * 1.25, fat: 0.95, seed: 2 })
 }

@@ -26,7 +26,8 @@ const spoke = (id: string, a: number, bend: number, ...on: Road['points']): Road
 
 export const ROADS: readonly Road[] = [ring, foot,
   { ...spoke('to-plate', 90, 9, [0, 170], [0, 181], [0, 4, 193]), wides: [6.4, 6.4, 7, 8, 8] },
-  { ...spoke('to-trail', 153, -12, [-151.5, 77.5], [-161, 82], [-172, 88], [-190, 98]), wides: [6.4, 6.4, 7, 8, 12, 12],
+  // Down the main street, which bends to the right, and into the shed at its end (places/trail/ground.ts).
+  { ...spoke('to-trail', 153, -12, [-151.5, 77.5], [-161, 82], [-172.2, 87.6], [-179.7, 88.9], [-188, 89], [-193.8, 89.9], [-203.6, 92.2]), wides: [6.4, 6.4, 7, 8, 12, 12, 9, 6, 5.4],
     paint: (x) => (x < -165 ? { floor: 'dirt' } : { floor: 'road' }) },
   { ...spoke('to-exit', 218, 10, [-132.5, -105], [-142, -112]), wides: [6.4, 6.4, 8, 10] },
   spoke('to-coast', 270, -10, [0, -170], [0, -181], [0, 6.4, -192], [-1, 2.6, -211], [-2, 2.1, -218]),

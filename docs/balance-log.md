@@ -11,6 +11,59 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
+
+- **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
+  - The tune plays on wherever he goes over the ground, on the old telephone wires too. Only 8 s of sitting on something lower than 3 m count as off (`T.sits` in `rules.ts`; before, 8 s on anything that is not of the line).
+  - Exit: with W alone he is led along the strip on the roof of the filling station, at 4.2 m/s at most, and the rolled-up strip at its edge stops him until the family is there (`roof.ts`). They come at 15 m/s (12), back up over 76 m at 12 (62 at 8), and are never at the far end of the desert
+    when somebody looks at the billboard. With him on it the car drives 10 (7), and the mattress holds him also in a bend. The gust over the wire is stronger, `BLOWS` 2.6 out, 1.35 in, and the same beyond the pole (1.9, 1, 0.8). The tiles beside the ridge let him slide down instead of holding him, and nobody gets under the deck any more (one in eighty was in the attic for good).
+  - Trail: the train drives 16 m/s with him on its last roof (8), and 3 while he still has one to jump to. Three ropes with flags hang across its way, 1.7 s apart; on the car two suitcases come loose. Hopped over they count as a good move (`flow`), else they trip him up and cost nothing.
+  - Whoever came to the lift at the water tower slower than 3.2 m/s fell off it again and again, for ever: in a lift nobody has to hang on by his speed any more (`ride/rails.ts`), and boards behind it stop whoever comes fast.
+- **Why**: a check found the tune dying high up in the air, a roof with more than half of a beginner's falls, and half a minute of sitting still.
+- **Measured** (`lines.check.ts`, nothing was tuned on these seeds, the paws of `ride/hang.ts` are in): exit on 9201 to 9280, a beginner 80 runs, the others 20; trail on 9301 to 9340, a beginner 40, the others 20.
+
+  | | gets there | time, mean (longest) | times on the ground, mean | begins from the first piece |
+  | --- | --- | --- | --- | --- |
+  | exit, beginner | 80/80 | 50 s (114) | 0.16 | 1.0 |
+  | exit, average | 20/20 | 41 s (46) | 0 | 1.0 |
+  | exit, good | 20/20 | 43 s (98) | 0.05 | 1.05 |
+  | trail, beginner | 40/40 | 78 s (183) | 0.5 | 1.4 |
+  | trail, average | 20/20 | 60 s (102) | 0.25 | 1.1 |
+  | trail, good | 20/20 | 58 s (100) | 0.1 | 1.1 |
+
+  Where they come off: exit (14 falls in 120 runs) wire 29 %, second wire 29, ridge 21, the roof of the filling station 21: these had gone away over the old wires. Trail (27 in 80) first wagon 33 %, second wagon 33, oxen 19, raft 7, logs 7. So few that a share says little.
+  The last wagon takes 14 to 18 s (21 to 31), the car 14 (17), and the family needs 12 s at the most from wherever it is (17).
+- **Expect**: nobody asks why it stopped. The first line is easier than it was; if it is too easy for people, `BLOWS` is the number for it.
+- **Not known**: whether a person hops at the ropes without being told. The scripted hands never do.
+- **What happened**:
+
+## 2026-12-30: two lines over things, and whoever rides them gets there
+
+- **What**: new. "Do not touch the ground" (`isle/lines/`), one in `last exit` (8 pieces), one in `trail_west_OLD` (9). Three pairs of scripted hands with the new ride, seeds 801 to 880 (a beginner 80 runs, the others 20), which nothing was tuned on:
+
+  | | gets there | time, median (longest) | times on the ground, mean (most) | begins from the first piece |
+  | --- | --- | --- | --- | --- |
+  | exit, beginner | 80/80 | 57 s (318) | 0.8 (9) | 1.4 |
+  | exit, average | 20/20 | 44 s (54) | 0 | 1.0 |
+  | exit, good | 20/20 | 42 s (79) | 0.05 (1) | 1.05 |
+  | trail, beginner | 80/80 | 74 s (184) | 0.6 (3) | 1.3 |
+  | trail, average | 20/20 | 69 s (88) | 0.1 (1) | 1.1 |
+  | trail, good | 20/20 | 70 s (128) | 0.3 (3) | 1.25 |
+
+  Where they come off, all runs of these numbers together. Exit (182 falls in 360 runs): canopy 34 %, mattress 25, ridge 19, billboard 12, wire 10. Trail (124 in 240): logs 32 %, first wagon 26, second 22, oxen 15, the rest 6.
+  From one eighty to the next the shares move by ten points either way: do not tune to them.
+- **What helps, and only while a line plays**: roofs, backs, logs and planks are worn in their middle and lead his wheel (`groove`), mattress, hay and raft are soft (`hollow`), the last hoop of a wagon roof is a spring (`HELPS` in `train.ts`), the ox throws exactly.
+  The gust over the wire is `BLOWS` in `exit/line.ts`: with the new ride it was too much (half of all falls), 2.35 -> 1.9, and the wire's own `keen` 0.62 -> 0.56. The family's wagon drives 12 m/s when it is called (7 with him on it), the train 13.
+- **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`; changed the same day, see above). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
+- **Expect**: a beginner sees the end of it within two minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
+- **Not known**: whether a person falls where these hands fall. They steer to points and never look around.
+## 2026-12-30: the window over the mountain waits until he can ride
+
+- **What** (`src/streamer/world/isle/story/story.ts`): the first one after 24 s in which he has rolled about (`EARLY`; 6 s of the run before, whether he had moved or not), at the latest after 70 s of that (80 s of the run). Not within 2.5 s of anything that is a show of its own (`QUIET`). Whoever steers straight for the mountain has it after 9 s (`STRAIGHT`), and the longer it waits the less it asks for
+  (`PATIENT`, 14 s). The line that runs out of the window: from 9 hats and 12 things on (16 before).
+- **Why**: on Big Cheese's own page it came 4 to 10 s after the first key, together with the keys for steering and the burst at the end of the road that sings.
+- **Expect**: for somebody new second 11 to 32, when the play of the first minutes gives it its turn (`isle/first`: 14 s after his first key at the earliest, after the shove and the first hat); for the autopilot and older runs second 28 to 54. It changes nothing for how long a run takes.
+- **What happened**:
 ## 2026-12-30: a road that is only there to be ridden
 
 - **What** (`streamer/world/places/runner/`, new; the ride's own numbers are as they were): 245 m down a hill of its own, 25 m high, and a belt up it in 8 s. On it alone: a bank turns him as a bank does (`BANK` 0.95), its rim turns back whoever would be over it within 0.32 s (`CATCHES`), whoever points more than 24 degrees off the way at speed is brought back,
@@ -47,13 +100,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   - Bends: the edge lies farther over (`LEAN.edge` 0.46 0.64 0.78 0.88, before 0.46 0.62 0.72 0.8) and he rights it more strongly up to two thirds of the way there. `LEAN.pull` 0.8 1.08 1.05 1.01 (0.8 1.2 1.2 1.06), `right` 13 14 16 21 (13 13 15 21),
     past the edge `slow` 0.17, `fast` 0.66 (0.22, 0.75). Standing up out of a bend pushes him on, up to 13 m/s (`BEND`, new).
   - A save throws him on by up to 2.6 m/s, the later the more, and for 0.2 s everything is slow (`SAVE`, new).
-  - Space: as high and as far as before, 1.12 of his weight on the way up and 1.7 down, 0.7 round the top. The thunk counts for a third of a turn at most (`JUMP.round`; at 14 m/s 70 percent of all jumps hit it by luck), one sees on the ground where it is, and it
+  - Space: as high and as far as before, 0.95 of his weight on the way up, 0.55 round the top and 2.1 down, until he falls at 9 m/s (`JUMP`; first 1.12, 0.7 and 1.7: a tap was as long up as down). A tap 0.37 s up and 0.30 down, a full jump 0.53 and 0.42. The thunk counts for a third of a turn at most (`JUMP.round`; at 14 m/s 70 percent of all jumps hit it by luck), one sees on the ground where it is, and it
     throws him on by 1.6 m/s. A landing on level ground takes up to 13 percent of the speed, one on a slope down gives 0.7 m/s (`LAND.costs`, `gives`). 7.2 m/s head on before he flies off a wall (`WALL.bonk`, 6.4).
   - A fall: up again after 1.6 to 1.8 s (2.2 to 2.9), at 3 m/s and with 2.4 times the push for whoever holds W (`fall.ts` `T`, `DRIVE.eager`).
   - Good moves add up (`FLOW`, new): up to four of them, each for 3 s; all four halve the wind above 8.4 m/s and lift the ceiling for the pushes of bends and saves by 3 m/s. A fall takes them all.
   - Space in the air kicks the cheese round in 0.42 s (`TWIRL`, new): down on it again it is worth 2 m/s, up to 14; landed across it costs 28 percent of the speed and stands past the edge.
   - Somebody new, until five saves and less and less until ten, not on the Heap (`KIND`, new): past the edge it goes over 30 percent slower, and he may run into a wall at 9 m/s (7.2). A second fall within 20 s is over after 1.1 s.
-  - The seven acts of the way up push 1.6 (`FORCE` in `places/heap/way/acts.ts`, 1.2), for he answers them sooner. In MOUSE GAME's Drag whoever has gone down at a hole twice is set down behind it.
+  - The seven acts of the way up push 1.6 (`FORCE` in `places/heap/way/acts.ts`, 1.2), for he answers them sooner; later that day 1.4, see below. In MOUSE GAME's Drag whoever has gone down at a hole twice is set down behind it.
 - **Why**: for 0.2 s after a key nothing one could see happened; a bend was something to get through and not to enjoy; after a fall it took 4.3 to 5 s until one was fast again (`research/looks-feel.md`).
 - **Measured** (`ride/feel.check.ts`; `hands 24`: 24 rides each, falls a minute, before and now):
 
@@ -64,8 +117,22 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 | the stunt lot | 65 s 3.91, 53 s 2.25 | 39 s 0.64, 31 s 0.32 | 27 s 0.65 |
 | the way up, foot to ring (`way.check.ts`) | 84 s 5.1 thrown, 74 s 5.6 thrown | 53 s 0.6, 41 s 0.0 | 41 s 0.0 |
 
-- **Expect**: who is good at it is a quarter faster on open roads and a tenth in the stunt lot, whose corners are close together. Nobody falls more often, everybody is back sooner. The two cheese games are over a little sooner; their rows in
+- **Expect**: who is good at it is a quarter faster on open roads and a tenth in the stunt lot, whose corners are close together. Nobody falls more often on the roads below, everybody is back sooner. The two cheese games are over a little sooner; their rows in
   `builds/likely.ts` were measured before this.
+## 2026-12-30: the way up pushes a little less
+
+- **What**: `FORCE` 1.6 -> 1.4 (`streamer/world/places/heap/way/acts.ts`).
+- **Why**: with 1.6 whoever does not see the acts coming fell more often on the road up than before the new ride. Falls a minute there (`feel.check.ts hands 40`), and how often the acts throw somebody from foot to ring who does see them (`way.check.ts 60`):
+
+| | before the new ride | 1.3 | 1.4 | 1.5 | 1.6 |
+|---|---|---|---|---|---|
+| beginner, a minute | 6.29 | 6.70 | 6.86 | 6.89 | 7.35 |
+| average, a minute | 3.49 | 3.98 | 4.26 | 4.70 | 5.04 |
+| beginner who sees them, thrown | 5.6, 87 s | 4.0, 69 s | 4.0, 67 s | 5.8, 77 s | 6.1, 79 s |
+| average who sees them, thrown | 0.3, 48 s | 0.0, 40 s | 0.1, 40 s | 0.1, 41 s | 0.0, 40 s |
+
+- **Expect**: whoever looks where he is going is thrown a quarter less often than before the new ride and is up 8 to 20 s sooner. Whoever rides along the middle and never looks at the acts still falls a tenth (beginner) to a fifth (average) more often a minute, but 12 of 40 such
+  beginners were at the ring within 90 s, before 4. Below 1.3 it would be a road like every other for whoever looks.
 ## 2026-12-30: the end of Big Cheese 1.0 is a minute longer
 
 - **What**: between the top of the climb and the button stands a last window, the first time (`world/isle/finale/`). From the top to the button scripted hands take 61 to 100 s (four runs each of three), where it was 0; somebody who only mashes needs two to three minutes to the turn. How hard the arrow throws him: `HARD` 9.2 the
@@ -81,6 +148,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: nothing for how long a run takes, no goal needs it. Three hands for twenty minutes over the ring and through every place, something new every 25 s: 1.9, 0.9 and 1.6 falls a minute (beginner, average, beginner who looks away), without 2.3, 0.8 and 1.9.
   The road up the Heap from its foot to the ring (`pocket.check.ts up`): beginner 84 s with nothing, average 47 s. With a rocket 60 and 33, with the cardboard box 63 and 49, with the balloon 81 and 50 (45 before: there it only drags at him), with a spring 100 and 86, with the propeller
   119 and 82. Nobody gets past an act by any of it.
+## 2026-12-30: the arrow looks for him, and sets nobody down in the river
+
+- **What** (`streamer/world/isle/cursor/`): in the chase whoever is more than 13 m from the middle of the road, stands, or has not got on for 9 s is looked for after 1.7 s, and once set back on the road (`chase.ts` `GRASS`, `MISSES`, `STUCK`); before, it was over after nine seconds without a sign. The second time it gives up after 7 s.
+  Nothing is cut out, dropped, set down or put up on the bridge over the river (`ringroad.ts` `firmAt`). Scrolling: two little pulls of 0.7 m before the five of 9.5 (`scroll.ts` `PULLS`). Whoever rides past the folder finds it again further on, twice at most. The road no longer goes behind him within 62 m of somebody who lies on it (40).
+- **Why**: a check found that whoever leaves the road loses the chase and does not know why; and an average rider had been set down in the river under the bridge, piece of road and all, and needed 134 s.
+- **Expect**: seconds on the average, the longest, and holes gone through, 39 chases each: beginner 76, 90, 25 holes; average 76, 84, 12; good 75, 86, 1. All get away. Whoever only holds W and never steers now mostly gets away as well, and before nobody did.
+- **What happened**:
+
 ## 2026-12-30: the arrow comes by, and is after him
 
 - **What** (`src/streamer/world/isle/cursor/`): from the second hat on it comes about every two minutes (`mind.ts` `EVERY`), never in the first; from the fifth on, on the ring road, it is after him (`chase.ts` `ACTS`). Each sign is there 1.35 to 1.6 s before the blow (`NOTICE`),

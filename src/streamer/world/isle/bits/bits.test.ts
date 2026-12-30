@@ -18,16 +18,20 @@ it('whatever lies about is hit by whoever rolls over it, wherever on the island'
   const through: string[] = []
   w.loose.forEach(({ kind, at }, i) => {
     if (!kind.id.startsWith('bit ') || i % 5) return
-    // From one side, and where something else stands before it there, from the other.
-    const hit = [0.4, 0.4 + Math.PI].some((yaw) => {
+    // From one side another one may lie before it, or something else may stand there: from any will do.
+    let tried = false
+    for (const yaw of [0.4, 2, 3.5, 5]) {
       const x = at[0] - Math.cos(yaw) * 3, z = at[2] + Math.sin(yaw) * 3, ground = w.solid.under(x, at[1] + 2, z)
-      if (!ground || Math.abs(ground.y - at[1]) > 1.2) return true
+      if (!ground || Math.abs(ground.y - at[1]) > 1.2) continue
+      tried = true
       const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x, ground.y, z], yaw } })
       s.ride.v = 7
-      for (let k = 0; k < 40 && !s.loose.some((l) => l.i === i); k++) step(w, s, { drive: 1 })
-      return s.loose.some((l) => l.i === i)
-    })
-    if (!hit) through.push(`${kind.id} at ${at.map(Math.round).join(' ')}`)
+      for (let k = 0; k < 40; k++) {
+        step(w, s, { drive: 1 })
+        if (s.loose.some((l) => l.i === i)) return
+      }
+    }
+    if (tried) through.push(`${kind.id} at ${at.map(Math.round).join(' ')}`)
   })
   expect(through).toEqual([])
 })

@@ -23,6 +23,16 @@ export function isOn(s: State, wide = 6): { s: number; way: 1 | -1; side: number
 }
 /** From one place on it to another, the shorter way: above 0 clockwise. */
 export const gap = (a: number, b: number): number => ((b - a + LONG * 1.5) % LONG) - LONG / 2
+/** Firm ground from there to there, and no bridge: under that is a river, and what is set down or cut out there is down in it. */
+export function firmAt(w: World, c: Pick<Chase, 's' | 'way'>, from: number, to: number): boolean {
+  let last: number | null = null
+  for (let d = from; d <= to; d += 2) {
+    const [x, y, z] = onRing(w, c, d, 0).at
+    if (y < 1.4 || (last !== null && Math.abs(y - last) > 1.1) || (w.solid.under(x, y + 9, z)?.y ?? y) > y + 1.2) return false
+    last = y
+  }
+  return true
+}
 /** Where nothing of the road can be taken away: in the car wash, and under the folders that stand over it. */
 const SHUT: readonly (readonly [from: number, to: number])[] = [[428, 482]]
 /** Where somebody lies or stands on it. */
