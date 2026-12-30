@@ -15,7 +15,7 @@ import { hatsOn } from './hats'
 import { honk } from './horn'
 import { lips, type Lips } from './lips'
 import { march } from './march'
-import { LAB, mixer, type Mixer } from './mixer'
+import { mixer, type Mixer } from './mixer'
 import { heardOf, memory, type Memory } from './moments'
 import { dropAt, hearer, nearTo, shoreAt } from './near'
 import { cook } from './kitchen'
@@ -58,7 +58,7 @@ const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
  * both together are as loud as it is outside. */
 const HALL = { send: 0.5, dry: 0.42 }
 /** What brings the whole island to -16 LUFS on the desk's bus. */
-const LOUD = 1.25
+const LOUD = 1.45
 /** After which moments everybody plays, because it went well. */
 const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-right', 'party', 'strike', 'flag'])
 /** After which the music steps back for a moment, and how far. */
@@ -106,7 +106,7 @@ function rig({ ctx, dest }: Out): Rig {
   const glue = ctx.createDynamicsCompressor()
   glue.threshold.value = -26
   glue.knee.value = 12
-  glue.ratio.value = 2.4
+  glue.ratio.value = 2.2
   glue.attack.value = 0.006
   glue.release.value = 0.2
   const loud = ctx.createGain()
@@ -284,7 +284,7 @@ export function ears() {
         else if (!card) car(it, s, ride, t, dt)
         others(it, look, here, t, dt)
         it.always.below(under, t)
-        if (w.map.id.startsWith('island') && LAB('air')) it.air.breathe(s, mood, t, dt)
+        if (w.map.id.startsWith('island')) it.air.breathe(s, mood, t, dt)
         if (w.solid && s.tick >= looked) (looked = s.tick + 12), it.mx.space(under ? 0 : roofOver(w, ride.at), t)
         if (w.map.sea !== null && w.map.id.startsWith('island') && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)
       }
@@ -314,11 +314,11 @@ export function ears() {
     const down = riding && !r.air
     const v = Math.abs(r.v)
     const dry = 1 - 0.85 * clamp(r.wet)
-    it.roll.on(r.floor, riding ? r.v : 0, down ? LAB('bed') * dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
-    it.always.lean(riding && LAB('creak') ? clamp((Math.max(Math.abs(r.lean) * 0.9, r.danger) - 0.3) / 0.7) : 0, r.lean, t)
+    it.roll.on(r.floor, riding ? r.v : 0, down ? dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
+    it.always.lean(riding ? clamp((Math.max(Math.abs(r.lean) * 0.9, r.danger) - 0.3) / 0.7) : 0, r.lean, t)
     // Out of the sky he falls without his wheel: wind, and a whistle that sinks with him.
     const sky = s.held === 'sky' && s.fall ? s.fall.him : null
-    it.always.wind(!LAB('wind') ? 0 : sky ? clamp((-sky.v[1] - 6) / 24) * 0.8 : clamp((Math.hypot(v, r.air ? r.vy : 0) - 9) / 10) * (r.air ? 1 : 0.7), t, sky ? 1 : clamp(v / 18))
+    it.always.wind(sky ? clamp((-sky.v[1] - 6) / 24) * 0.8 : clamp((Math.hypot(v, r.air ? r.vy : 0) - 9) / 10) * (r.air ? 1 : 0.7), t, sky ? 1 : clamp(v / 18))
     it.always.swim(riding ? 0.9 * clamp(r.wet) : 0, t)
     it.always.falling(s.fall && s.tick < s.fall.up ? -s.fall.him.v[1] : 0, t, sky ? clamp(sky.at[1] / 180) : undefined)
     if (down && r.turn !== lay) {
@@ -331,7 +331,7 @@ export function ears() {
         const when = t - dt * clamp((r.turn - edge) / (r.turn - lay))
         const under = s.place === 'under'
         const k = 0.5 + 0.3 * clamp(v / 8)
-        it.mx.play(thunkOn(r.floor, Math.abs(b) * 7), when, { kind: 'ground', gain: k * dry * LAB('thunk'), weight: 2.5 })
+        it.mx.play(thunkOn(r.floor, Math.abs(b) * 7), when, { kind: 'ground', gain: k * dry, weight: 2.5 })
         for (const h of hatsOn('thunk', s.hats, Math.abs(b))) it.mx.play(h.w, when + (h.after ?? 0), { kind: 'knock', gain: h.gain, rate: h.rate, weight: 0.8 })
         // Under the map it is a hall without walls: it comes back, and back.
         if (under) for (const i of [1, 2, 3]) it.mx.play(thunkOn(r.floor, Math.abs(b) * 7), when + 0.31 * i, { kind: 'ground', gain: k * 0.5 ** i, low: 2400 / i, pan: i % 2 ? 0.5 : -0.5, weight: 0.4 })
@@ -342,10 +342,10 @@ export function ears() {
       const keys = it.band.it?.keys?.() ?? null
       for (let i = Math.abs(step - feet) < 5 ? feet + way : step; way && i !== step + way; i += way) {
         const when = t - dt * clamp((r.turn / (2 * Math.PI) * TURN - i) / (((r.turn - lay) / (2 * Math.PI)) * TURN || 1))
-        const x = r.wet < 0.4 && LAB('tread') ? tread(r.floor, i, v, keys) : null
+        const x = r.wet < 0.4 ? tread(r.floor, i, v, keys) : null
         if (x) it.mx.play(x.w, when, { kind: 'ground', gain: x.gain * (0.42 + 0.72 * clamp(v / 9)) * dry, rate: x.rate, pan: (i % 2 ? 0.16 : -0.16) + 0.3 * clamp(r.lean, -1, 1), weight: 0.5 })
         // The other edge of the hole comes down a sixteenth after the first.
-        if (!r.whole && ((i % 8) + 8) % 8 === 1) it.mx.play(thunkOn(r.floor, i + 2), when, { kind: 'ground', gain: LAB('thunk') * 0.17 * dry * clamp(v / 6), rate: 1.28, weight: 0.4 })
+        if (!r.whole && ((i % 8) + 8) % 8 === 1) it.mx.play(thunkOn(r.floor, i + 2), when, { kind: 'ground', gain: 0.17 * dry * clamp(v / 6), rate: 1.28, weight: 0.4 })
       }
       if (step !== feet && r.danger > 0.3 && r.wet < 0.3) it.mx.play(paw(step), t, { kind: 'ground', gain: 1.3 * r.danger, pan: step % 2 ? 0.14 : -0.14, weight: 0.15 })
       feet = step

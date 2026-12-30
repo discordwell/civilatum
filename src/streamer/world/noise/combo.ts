@@ -234,10 +234,15 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       } else if (i % 2 === 0) say('pizz', c.tones[(i >> 1) % 3]! + 24, t, sec, 0.5 * thin, 0.3 - 0.6 * ((i >> 1) % 2), k, 0.5)
     },
     look(t, m) {
-      // In the air the ground is gone from under the band as well: no bass and no feet, only somebody who lets his sticks run until he is down.
+      // In the air the ground is gone from under the band as well: no bass and no feet, only two mallets that tremble on the chord until he is down,
+      // higher the higher he is. (It was a roll on the snare: nobody likes it four times a minute.)
       const flies = m.air > 0.22
       if (flies && !sky) rolled = t
-      for (; flies && rolled < t + 0.03; rolled += 0.052) hit('swat', rolled, 0.2 + 0.5 * clamp(m.air), 0.12 + 0.5 * clamp(m.air / 1.4), Math.round(rolled * 97), -0.05)
+      for (; flies && rolled < t + 0.03; rolled += 0.074) {
+        const k = Math.round(rolled / 0.074)
+        const tones = on?.tones ?? CHORD.C.tones
+        sing(mx, 'marimba', tones[(k % 2) * 2]! + 12 + (m.high > 3 ? 12 : 0), rolled, { gain: 0.1 + 0.26 * clamp(m.air / 1.4), pan: k % 2 ? 0.25 : -0.25, weight: 0.4 })
+      }
       sky = flies
     },
     fall(t) {

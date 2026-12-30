@@ -90,7 +90,7 @@ function openAir(rate: number): AudioBuffer {
 }
 
 /** How much of the band comes back from its walls. */
-const HALL = Number((globalThis as { HALL?: number }).HALL ?? 0.28)
+const HALL = 0.18
 const halls = new Map<number, AudioBuffer>()
 /** A wooden room for two hundred people, not full: a few walls one after the other, and then all of them at once, darker and darker. */
 export function hallOf(rate: number): AudioBuffer {
@@ -143,7 +143,6 @@ function caveOf(rate: number): AudioBuffer {
   return cave
 }
 
-export const LAB = (k: string): number => ((globalThis as { MUTE?: string }).MUTE?.includes(k) ? 0 : 1)
 export type Mixer = ReturnType<typeof mixer>
 
 export function mixer({ ctx, dest }: Out) {
@@ -162,8 +161,8 @@ export function mixer({ ctx, dest }: Out) {
   }
   const all = bus(1, dest)
   /** What makes room in the band for whatever happens. */
-  const duck = bus(1, bus(LAB('band'), all))
-  const buses = { ground: bus(0.8 * LAB('ground'), all), knock: bus(0.8 * LAB('knock'), all), mouth: bus(0.85 * LAB('mouth'), all), band: bus(1, duck) }
+  const duck = bus(1, all)
+  const buses = { ground: bus(0.65, all), knock: bus(0.7, all), mouth: bus(0.85, all), band: bus(1, duck) }
   const room = ctx.createConvolver()
   room.normalize = false
   room.buffer = openAir(ctx.sampleRate)

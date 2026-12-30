@@ -98,9 +98,6 @@ const tipsy = (save: boolean) => {
 const FROM: Record<string, string | undefined> = { ring: 'plate.gate', plate: 'plate.view', trail: 'trail.view', rally: 'rally.gate', coast: 'coast.gate', flips: 'flips.view', exit: 'exit.gate', heap: 'heap.view' }
 interface Take { name: string; sec: number; draw(o: Out): Told | void | Promise<Told> }
 const TAKES: readonly Take[] = [
-  ...['knock', 'mouth', 'ground', 'knock mouth', 'thunk', 'tread bed', 'band', 'knock mouth ground'].map((m): Take => ({ name: `lab.no.${m.replaceAll(' ', '-')}`, sec: 60, draw: (o) => { (globalThis as { MUTE?: string }).MUTE = m; const r = trip(o, { from: FROM.ring, sec: 58 }); (globalThis as { MUTE?: string }).MUTE = ''; return r } })),
-  ...['exit', 'heap', 'coast', 'storm'].flatMap((at) => ['knock', 'mouth', 'ground', 'air', 'knock mouth ground'].map((m): Take => ({ name: `lab.${at}.${m.replaceAll(' ', '-')}`, sec: 60, draw: async (o) => { (globalThis as { MUTE?: string }).MUTE = m; const r = at === 'storm' ? await played(o, 'lastExit', 58) : trip(o, { from: FROM[at], sec: 58 }); (globalThis as { MUTE?: string }).MUTE = ''; return r } }))),
-  { name: 'lab.pilot', sec: 60, draw: (o) => trip(o, { from: FROM.ring, sec: 58, keys: pilot() }) },
   ...Object.entries(FROM).map(([id, from]): Take => ({ name: `ride.${id}`, sec: 60, draw: (o) => trip(o, { from, sec: 58 }) })),
   { name: 'up', sec: 60, draw: (o) => trip(o, { from: 'heap.foot', sec: 58, keys: pilot(), hats: ['box', 'party', 'duck'] }) },
   { name: 'first', sec: 30, draw: (o) => played(o, 'bigCheese', 29) },
