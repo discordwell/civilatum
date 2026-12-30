@@ -10,7 +10,9 @@ import { STUFF } from '../types'
 //   gate(site, 'trail_west_OLD', x, z, yaw, tint)       yaw: the way out of the place
 
 const amber = hex(0xf59a0a)
-const W = 7.3, H = 9.7, DOOR = 4.05, OPEN = 6.7, TAB = 1.9
+const W = 7.3, H = 9.7, TAB = 1.9
+/** Half the way through it, how high that is, how far before its middle the flap hangs, and of what (cursor/stuck.ts). */
+export const DOOR = 4.05, OPEN = 6.7, HINGE = -0.95, SHEET: RGB = amber
 
 /** A sheet with the way cut out of it, `t` thick: looks along +z in its frame, foot on y 0. */
 function sheet(s: Sink, f: Frame, high: number, t: number, c: RGB, tab = false): void {
@@ -65,7 +67,7 @@ export function folderGate(s: Sink, f: Frame): void {
 export function flap(s: Sink, f: Frame, down: number): void {
   const a = (1 - down) * 1.35, [c, n] = [Math.cos(a), Math.sin(a)]
   const y: V3 = add(mul(f.y, c), f.x, n), x: V3 = add(mul(f.x, c), f.y, -n)
-  const g: Frame = { o: atIn(f, [-0.95, OPEN, 0]), x, y, z: f.z }
+  const g: Frame = { o: atIn(f, [HINGE, OPEN, 0]), x, y, z: f.z }
   const p = (u: number, v: number, w: number): V3 => atIn(g, [w, -v, u])
   for (const k of [-1, 1]) s.quad(p(-DOOR, 0, k * 0.09), p(DOOR, 0, k * 0.09), p(DOOR, OPEN, k * 0.09), p(-DOOR, OPEN, k * 0.09), mul(x, k), amber, STUFF.paper)
   for (const k of [-1, 1]) s.quad(p(k * DOOR, 0, -0.09), p(k * DOOR, 0, 0.09), p(k * DOOR, OPEN, 0.09), p(k * DOOR, OPEN, -0.09), mul(f.z, k), mul(amber, 0.8), 0)

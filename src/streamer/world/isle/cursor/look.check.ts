@@ -34,7 +34,7 @@ const [seeds = '6', only, one] = process.argv.slice(2)
 if (process.argv[1]?.includes('look.check')) {
   const w = buildNow(bigCheese.map), trees = crownsOf(w)
   for (const skill of (only ? [only] : Object.keys(HANDS)) as Skill[]) {
-    const sum = new Map<string, { n: number; big: number; most: number; hid: number; out: number; tree: number; jump: number; top: number }>()
+    const sum = new Map<string, { n: number; big: number; most: number; hid: number; out: number; tree: number; jump: number; top: number; none: number }>()
     for (let k = one ? Number(one) : 0; k < (one ? Number(one) + 1 : Number(seeds)); k++) {
       let was: V3 | null = null, before = ''
       chased(w, skill, k, (s: State) => {
@@ -42,7 +42,7 @@ if (process.argv[1]?.includes('look.check')) {
         const me = cursorOf(s)!, c = me.chase
         if (!c) return
         const act = `${c.i} ${actOf(c)}${s.held ? ' (falls)' : ''}`
-        const e = sum.get(act) ?? { n: 0, big: 0, most: 0, hid: 0, out: 0, tree: 0, jump: 0, top: 0 }
+        const e = sum.get(act) ?? { n: 0, big: 0, most: 0, hid: 0, out: 0, tree: 0, jump: 0, top: 0, none: 0 }
         sum.set(act, e)
         e.n++
         const him: V3 = s.fall?.him.at ?? [s.ride.at[0], s.ride.at[1] + (s.hang ? -0.8 : 2.4), s.ride.at[2]], at = shot.see(him)
@@ -50,6 +50,8 @@ if (process.argv[1]?.includes('look.check')) {
         const out = !at || at.x < 30 || at.x > W - 30 || at.y < 20 || at.y > H - 20
         if (out) says.push('NOT IN IT')
         const arrow = outline(me, s, shot)
+        // Whether any of it is in the picture at all: stuck in the flap it is.
+        const none = !c.folder?.shut && !arrow?.points.some(([x, y]) => x > 0 && x < W && y > 0 && y < H)
         const share = arrow ? covers(arrow.points) : 0
         e.most = Math.max(e.most, share)
         if (share > 0.2) says.push(`arrow ${(share * 100).toFixed(0)}%`)
@@ -67,11 +69,12 @@ if (process.argv[1]?.includes('look.check')) {
         e.tree += Number(tree)
         e.top += Number(top)
         e.jump += Number(jump > 1.6)
+        e.none += Number(none)
         if (process.env.V && says.length) console.log(skill, k, 'tick', s.tick, act, 't', ((s.tick - c.tick) / 60).toFixed(2), says.join(', '))
         ;[was, before] = [eye.at, act]
       })
     }
-    console.log('==', skill, 'ticks: all | arrow over a fifth of the picture (most) | he behind it | not in the picture | eye in a tree | eye jumps | hats cut off')
-    for (const [act, e] of [...sum].sort((a, b) => parseInt(a[0]) - parseInt(b[0]))) console.log(act.padEnd(22), e.n, '|', e.big, `(${(clamp(e.most) * 100).toFixed(0)}%)`, '|', e.hid, '|', e.out, '|', e.tree, '|', e.jump, '|', e.top)
+    console.log('==', skill, 'ticks: all | arrow over a fifth of the picture (most) | he behind it | not in the picture | eye in a tree | eye jumps | hats cut off | no arrow in it')
+    for (const [act, e] of [...sum].sort((a, b) => parseInt(a[0]) - parseInt(b[0]))) console.log(act.padEnd(22), e.n, '|', e.big, `(${(clamp(e.most) * 100).toFixed(0)}%)`, '|', e.hid, '|', e.out, '|', e.tree, '|', e.jump, '|', e.top, '|', e.none)
   }
 }

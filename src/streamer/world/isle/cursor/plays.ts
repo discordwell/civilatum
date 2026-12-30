@@ -1,4 +1,5 @@
 import { clamp, lerp } from '../../../deadwatch/ending/mesh'
+import { stepBody } from '../../ride/body'
 import { towerHigh } from '../../ride/hats'
 import { say } from '../../ride/moments'
 import { carried } from '../../solid/cuts'
@@ -288,7 +289,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
     if (t < takes) return true
     if (!p.spots) {
       if (r.kind !== 'wheel' || s.fall || s.held || s.rail) return false
-      p.spots = [r.at]
+      p.spots = [r.at, [r.lean, 0, 0]]
       p.m = r.yaw
       s.held = CURSOR
       press(me, s, true)
@@ -301,7 +302,11 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
       feels(me, s, 'where', 1.6)
     }
     r.at = [lerp(from[0], p.at[0], b), lerp(lerp(from[1], high, a), p.at[1], d), lerp(from[2], p.at[2], b)]
-    Object.assign(r, { v: 0, side: 0, vy: 0, air: 0, yaw: p.m! + (p.yaw - p.m!) * b, lean: Math.sin(s.tick / 9) * 0.12 * (1 - d), leanV: 0, crouch: 0, wait: null, trouble: 0 })
+    // As it marks him it sets him straight, he and all that is on his head: out of its hands he had hung out of his box, just as he was when it took him (2026-12-30).
+    const is = ease((t - takes) / lifts)
+    Object.assign(r, { v: 0, side: 0, vy: 0, air: 0, yaw: p.m! + (p.yaw - p.m!) * b, lean: lerp(p.spots![1]?.[0] ?? 0, Math.sin(s.tick / 9) * 0.08 * (1 - d), is), leanV: 0, crouch: 0, wait: null, trouble: 0, danger: 0 })
+    if (r.kind === 'wheel') stepBody(r, NONE, 1, 0)
+    for (const at of [...s.sway, ...s.swayV]) for (const i of [0, 1] as const) at[i] *= 0.9
     me.move = null
     me.at = holds()
     if (k < long + goes + sets) return true
@@ -325,6 +330,7 @@ const PLAYS: Record<PlayKind, (c: Call) => boolean> = {
   },
 }
 
+const NONE = { drive: 0, lean: 0, jump: false, squeak: false }
 /** From his feet to over his hats, when he alone is marked. */
 export const aloneHigh = (s: State): number => 3.7 + towerHigh(s)
 
