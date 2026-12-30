@@ -8,7 +8,7 @@ import { at, part, put, tinted } from './bake'
 
 // A camp beside the trail: burnt matches in a ring of gravel, a little fire that has not gone out since 1985, and over it on another match a crumb of cheese.
 
-const stone = hex(0x9b8a86), flames: readonly RGB[] = [[2.6, 1.1, 0.25], [2.4, 0.7, 0.15], [2.8, 1.9, 0.7]]
+const stone = hex(0x9b8a86), flames: readonly RGB[] = [[1.5, 0.5, 0.06], [1.3, 0.3, 0.03], [1.7, 0.95, 0.2]]
 /** When each run has last seen smoke. */
 const smoked = new WeakMap<State, number>()
 

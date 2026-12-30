@@ -62,6 +62,29 @@ export function* dress(site: Site): Generator<void, void, void> {
       const p = down(3 + i * 0.7, -1.2 + Math.sin(i * 0.35) * 1.4 + (i % 2) * 0.62 + dice(i) * 0.2)
       hoof(s, on, p.x, p.z, p.yaw, i)
     }
+    // No earth is one colour: here it was wet, there it has dried white, and small stones have been trodden into it everywhere.
+    const over = (n: number, seed: number, put: (x: number, z: number, i: number) => void): void => {
+      for (let i = 0; i < n; i++) {
+        const u = dice(seed + i * 1.13) * 78 + 5, v = (dice(seed + i * 2.71 + 0.4) * 2 - 1) * (u > 46 ? 2.2 : 7.4)
+        // Beyond the gate the trail bends to the bridge.
+        const p = u > 46 ? (([[x, z], [q, r]]: readonly (readonly [number, number])[], t: number) => ({ x: x! + (q! - x!) * t + v * 0.35, z: z! + (r! - z!) * t + v }))(u < 58 ? [[-205, 93.4], [-214.4, 97.1]] : u < 70 ? [[-214.4, 97.1], [-223.4, 94.4]] : [[-223.4, 94.4], [-231.4, 87.4]], (u - (u < 58 ? 46 : u < 70 ? 58 : 70)) / (u < 70 ? 12 : 13)) : down(u, v)
+        put(p.x, p.z, i)
+      }
+    }
+    over(34, 3, (x, z, i) => blot(s, on, x, z, 0.7 + dice(i + 0.2) * 1.5, i % 2 ? hex(0xd79a5e) : hex(0xe4ab72), i + 60, 1 + dice(i) * 0.9, dice(i + 0.5) * 3, 12, 0.006))
+    over(420, 11, (x, z, i) => blot(s, on, x, z, 0.035 + dice(i + 0.6) ** 3 * 0.12, [hex(0xf0c290), hex(0xa06a45), hex(0xc9905c), hex(0x8c6248)][i % 4]!, i, 1.2, i, 5, 0.03))
+    // And where the sun has baked it, it has burst.
+    over(26, 23, (x, z, i) => {
+      for (let k = 0; k < 3; k++) {
+        let [a, px, pz] = [i * 1.7 + k * 2.1, x, z]
+        for (let j = 0; j < 4; j++) {
+          const long = 0.28 + dice(i + k * 3 + j) * 0.3, w = 0.022 * (1 - j / 4.6), [qx, qz] = [px + Math.cos(a) * long, pz + Math.sin(a) * long], [c, n] = [Math.cos(a) * w, Math.sin(a) * w]
+          s.quad(on(px - n, pz + c, 0.018), on(px + n, pz - c, 0.018), on(qx + n * 0.8, qz - c * 0.8, 0.018), on(qx - n * 0.8, qz + c * 0.8, 0.018), [0, 1, 0], hex(0x8f5f41), STUFF.dirt)
+          ;[px, pz] = [qx, qz]
+          a += (dice(i * 3 + k + j * 7) - 0.5) * 1.7
+        }
+      }
+    })
     // Somebody has emptied something in front of the saloon, more than once.
     for (const [u, v, r] of [[18.4, 5.2, 1.1], [20.6, 4.1, 0.6], [17.2, 3.9, 0.4], [21.5, 5.6, 0.5], [6.3, 5.8, 0.7]] as const) { const p = down(u, v); blot(s, on, p.x, p.z, r, mud, u, 1.4, p.yaw, 13, 0.016) }
   }, { flat: true, floor: 'dirt', seen: 130 })

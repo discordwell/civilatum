@@ -24,8 +24,8 @@ const slab = (s: Sink, f: Frame, o: V3, r: V3, c: RGB, stuff: number = STUFF.mat
 function log(s: Sink, f: Frame, high: number, foot: number, top: number, c: RGB, seed: number): void {
   const fresh = hex(0xf0c890), n = 11
   lathe(s, f, [[0, foot * 1.05, tinted(c, 0.72)], [0.9, foot, tinted(c, 0.9)], [2.2, foot * 0.97, c], [high * 0.62, (foot + top) / 2 + 0.02, c], [high, top, fresh], [high + 0.86, 0.05, fresh], [high + 0.9, 0.02]], c, n)
-  for (let i = 0; i < 6; i++) {
-    const a = seed * 1.7 + i * 1.15, y = high * (0.14 + ((i * 7 + seed * 3 + 20) % 9) * 0.085), long = 0.45 + ((i * 5 + 3) % 4) * 0.28
+  for (let i = 0; i < 13; i++) {
+    const a = seed * 1.7 + i * 2.4, y = high * (0.1 + ((i * 7 + seed * 3 + 20) % 11) * 0.075), long = 0.3 + ((i * 5 + 3) % 5) * 0.24
     const r = foot + (top - foot) * (y / high)
     box(s, at(at(f, [0, y, 0], a), [r * 0.965, 0, 0]), [0.012, long, 0.022], tinted(c, 0.55))
   }
