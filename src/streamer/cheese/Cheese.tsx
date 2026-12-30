@@ -106,6 +106,8 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     }
   }, [s, press, save])
   useEffect(() => () => loud.close(), [loud])
+  // For a script that plays it, and for the tools.
+  useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
 
   const frame = (now: number): State => {
     const m = me.current, i = m.hands?.read() ?? {}
