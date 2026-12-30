@@ -1,9 +1,11 @@
-import { add, along, hex, tube, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along as ringsAlong, hex, tube, type V3 } from '../../../deadwatch/ending/mesh'
 import { call } from '../../isle/pocket/flock'
 import { giftsOf } from '../../isle/pocket/rules'
 import { blow } from '../../isle/pocket/hop'
 import { ways } from '../../isle/pocket/kind'
 import { confetti } from '../../isle/finds'
+import { AT as WALL, breakThrough } from '../../places/ring/cartons'
+import { along } from '../../places/ring/road'
 import { bodiesNear } from '../../ride/bodies'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
@@ -129,6 +131,9 @@ export const party: Work = {
     me.tick = s.tick
     say(s, 'toot', 3, r.at, 1)
     blow(w, s, r.at, ahead, 13, 15)
+    // The wall across the road stands or falls as a whole.
+    const wall = along(WALL), [wx, wz] = [wall.x - r.at[0], wall.z - r.at[2]]
+    if (Math.hypot(wx, wz) < 15 && wx * ahead[0] + wz * ahead[2] > 0) breakThrough(s, 11, 0)
     for (const n of bodiesNear(w, s)) {
       const [x, z] = [n.body.f.o[0] - r.at[0], n.body.f.o[2] - r.at[2]]
       if (n.body.v && Math.hypot(x, z) < 9 && x * ahead[0] + z * ahead[2] > 0) n.actor.hit?.(s.cast[n.actor.id], n.i, 8, s, w)
@@ -144,7 +149,7 @@ export const party: Work = {
     if (out <= 0) return
     const o = add(add(s.ride.at, ahead, 0.62), [0, 2.62, 0]), n = 12
     const p = (i: number): V3 => add(add(o, ahead, (i / n) * 3.4 * out), [0, 1, 0], 0.12 * Math.sin(i * 0.9 + s.tick * 0.9))
-    const rings = along(Array.from({ length: n + 1 }, (_, i) => p(i)), () => 0.12, [0, 1, 0])
+    const rings = ringsAlong(Array.from({ length: n + 1 }, (_, i) => p(i)), () => 0.12, [0, 1, 0])
     rings.forEach((r, i) => { r.c = i % 2 ? hex(0xff3f74) : hex(0xffc51f) })
     tube(sink, rings, { c: hex(0xffc51f), segs: 8 })
   },

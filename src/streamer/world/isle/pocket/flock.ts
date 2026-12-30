@@ -86,7 +86,8 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)
-      const fast = Math.min(far * 7, 5 + far * 2.2, 26) * DT
+      // However fast he is, they are no more than a step behind their place.
+      const fast = Math.min(far * 9, 9 + far * 5, 36) * DT
       if (far > 0.05) {
         const u = Math.min(1, fast / far)
         d.v = (far * u) / DT
@@ -96,7 +97,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
       }
       // In the air where he was in the air.
       const ground = w.solid.under(d.at[0], Math.max(to[1]!, d.at[1]) + 1.2, d.at[2])?.y ?? -Infinity
-      if (to[1]! > ground + 0.5 && far < 2.5) {
+      if (to[1]! > ground + 0.5 && far < 5) {
         d.vy = clamp((to[1]! - d.at[1]) / DT, -14, 14)
         d.at = [d.at[0], d.at[1] + (to[1]! - d.at[1]) * 0.5, d.at[2]]
         return

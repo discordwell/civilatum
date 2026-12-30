@@ -80,8 +80,12 @@ function outOf(w: World, s: State, near: readonly Near[], r: Wheel): Bump | null
 /** Whoever moves flies aside, twice as hard as he is hit, and is not in the way: it is he who has the toy brick, or the anvil (Carry). */
 function ploughed(w: World, s: State, r: Wheel, near: readonly Near[]): readonly Near[] {
   return near.filter((n) => {
-    if (!n.body.v) return true
-    if (Math.abs(r.v) > 1 && bodyTouch([n], [r.at[0], r.at[1] + r.radius, r.at[2]], r.radius * 1.15).length) struck(w, s, n, Math.abs(r.v) * 2)
+    if (!n.body.v && !n.actor.traffic) return true
+    if (Math.abs(r.v) > 1 && bodyTouch([n], [r.at[0], r.at[1] + r.radius, r.at[2]], r.radius * 0.95).length) {
+      // Somebody who was waiting at a red light (hats/works/): with that it is over.
+      if (n.actor.traffic) s.halt = 0
+      struck(w, s, n, Math.abs(r.v) * 2)
+    }
     return false
   })
 }

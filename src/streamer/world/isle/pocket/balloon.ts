@@ -69,7 +69,7 @@ export const balloon: Kind = {
     // Over the ground he goes where the wind goes.
     const [x, z] = [BREEZE[0] * right[0] + BREEZE[2] * right[2], BREEZE[0] * ahead[0] + BREEZE[2] * ahead[2]]
     r.side += (x - r.side) * 0.5 * DT
-    r.v += z * 0.3 * DT
+    if (r.v < 11 || z < 0) r.v += z * 0.3 * DT
   },
   goes(_g, s) {
     s.gifts!.float = null
