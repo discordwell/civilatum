@@ -24,6 +24,11 @@ const POINT = 0.4
 const LONG = Math.ceil(28 / POINT)
 /** Metres behind him to the first in single file, and to each next one. */
 const FILE: Record<Kin, readonly [number, number]> = { flock: [3, 1.4], herd: [5, 4.6] }
+/** They talk while they walk, one after the other: ticks until one of them says something again, and until somebody answers him, and the most who do. An ox takes two
+ * seconds over a moo. When each of them had said his own by the clock, three were always at it, and that was a hum without an end. */
+const TALK: Record<Kin, { rests: readonly [number, number]; answers: readonly [number, number]; most: number }> = {
+  flock: { rests: [170, 430], answers: [9, 24], most: 3 }, herd: { rests: [420, 900], answers: [150, 210], most: 1 },
+}
 /** Ticks one is there for once nobody quacks any more. */
 const LEAVES = 330
 
@@ -37,6 +42,8 @@ export function call(s: State, r: Wheel, kin: Kin = 'flock'): void {
   if (f.all.length >= ROWS[kin].length) return
   const d = diceOf(s.seed + s.tick, kin)
   const { ahead, right } = ways(r)
+  // He himself says that he is there; the others hold their tongues for a while.
+  f.says = { tick: s.tick + TALK[kin].rests[0], who: 0, answers: 0, last: f.all.length, since: s.tick }
   // On the side on which its place is.
   const side = Math.sign(ROWS[kin][f.all.length]![1]) || 1
   const [a, b] = [7 + 5 * d() + Math.abs(r.v) * 0.5, side * (kin === 'herd' ? 7 + 4 * d() : 3.6 + 2.6 * d())]
@@ -114,10 +121,24 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     const floor = Math.max(ground, water === null ? -Infinity : water - 0.12)
     if (ny <= floor) [ny, d.vy] = [floor, 0]
     d.at = [d.at[0], ny, d.at[2]]
-    if (d.vy === 0 && !d.leaves && to && (s.tick + i * 7) % 41 === 0 && i % 3 === 0) say(s, kin === 'herd' ? 'moo' : 'peep', 1, d.at, 0.5, kin === 'herd' ? 'ox' : 'duckling')
   })
+  if (calls && !s.fall) talks(s, f, kin)
   f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && d.at[1] > -60)
   if (!f.all.length && !calls) g[kin] = null
+}
+
+function talks(s: State, f: Flock, kin: Kin): void {
+  const { rests, answers, most } = TALK[kin]
+  const dice = diceOf(s.seed + s.tick, 'talk')
+  const between = ([a, b]: readonly [number, number]): number => Math.round(a + (b - a) * dice())
+  const now = (f.says ??= { tick: s.tick + between(rests), who: 0, answers: 0, last: 0, since: -1e6 })
+  if (s.tick < now.tick || !f.all.length) return
+  const last = now.who % f.all.length, d = f.all[last]!
+  say(s, kin === 'herd' ? 'moo' : 'peep', 1, d.at, 0.35 + 0.25 * dice(), kin === 'herd' ? 'ox' : 'duckling')
+  // While he stands about there is less to say.
+  const slow = Math.abs(s.ride.v) < 0.5 ? 1.7 : 1
+  f.says = { who: last + 1 + Math.floor(dice() * 3), last, since: s.tick, ...(now.answers ? { tick: s.tick + between(answers), answers: now.answers - 1 }
+    : { tick: s.tick + Math.round(between(rests) * slow), answers: dice() < 0.55 ? 1 + Math.floor(dice() * most) : 0 }) }
 }
 
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
@@ -129,7 +150,9 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     const size = (kin === 'herd' ? 0.92 : 1.28) * Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
     if (size <= 0.02) return
     const flies = Math.abs(d.vy) > 1.5
-    const calls = d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72
+    const says = s.gifts![kin]!.says
+    // Whoever has just spoken has his mouth open; ducklings also when nobody hears them.
+    const calls = (says?.last === i && s.tick - says.since < (kin === 'herd' ? 100 : 16)) || (kin === 'flock' && (d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72))
     // Their eyes are on him who has the duck.
     const f = sized(turned(d.at, d.yaw), size), step = flies ? s.tick / 16 + i * 0.3 : d.hop, live = lives(s, d, i)
     if (kin === 'herd') ox(sink, f, { step, run: 1, leap: flies ? 0.75 : 0, ears: flies ? 0.75 : 0, toss: calls ? 0.4 : 0, coat: i, daisy: i ? 0 : 1, live })

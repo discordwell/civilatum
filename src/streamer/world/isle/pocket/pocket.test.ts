@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { choose } from '../../hats/works'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
+import { creature } from '../../noise/cast'
+import { RATE } from '../../noise/dsp'
 import type { GiftKind, Input, MapDef, State, Wheel, World } from '../../types'
 import { KINDS } from './all'
+import { call } from './flock'
 import { gift } from './home'
 import { stick } from './rules'
 
@@ -36,6 +39,34 @@ describe('the gap in the cheese', () => {
       const saved = JSON.parse(JSON.stringify(s)) as State
       for (const it of [s, saved]) run(w, it, 200, { drive: 1, lean: 0.3 })
       expect(JSON.parse(JSON.stringify(saved)), kind).toEqual(JSON.parse(JSON.stringify(s)))
+    }
+  })
+})
+
+describe('whoever comes along with him', () => {
+  // Three oxen out of five mooed every 0.7 s, and a moo lasts two seconds: a hum that never stopped, louder than the band (2026-12-30).
+  it('is silent most of the time, also while he stands still', () => {
+    const w = field()
+    for (const [kind, sounds] of [['herd', 'moo'], ['flock', 'peep']] as const) {
+      const s = on(w, kind === 'herd' ? ['cowboy'] : [])
+      const pass = (ticks: number, rolls: boolean): number => {
+        let said = 0
+        for (let i = 0; i < ticks; i++) {
+          // To and fro, or he is over the edge of the field with all of them.
+          step(w, s, rolls ? { drive: i % 480 < 240 ? 1 : -1 } : {})
+          said += s.moments.filter((m) => m.tick === s.tick && m.kind === sounds).length
+        }
+        return said
+      }
+      if (kind === 'flock') has(s, w, 'duck')
+      pass(5, false)
+      const long = creature(sounds).length / RATE
+      for (const rolls of [false, true]) {
+        for (let i = 0; i < 6; i++) call(s, s.ride as Wheel, kind)
+        const said = pass(3600, rolls)
+        expect(said, kind).toBeGreaterThan(1)
+        expect(said * long, `${kind}: seconds of a minute`).toBeLessThan(24)
+      }
     }
   })
 })

@@ -25,7 +25,7 @@ const paintOf = (m: number | null): RGB => (m === null ? [0.93, 0.87, 0.76] : PA
 interface SongMe {
   /** The tick at which each was hit last. */
   hit: number[]
-  /** The plank he was on, or null; how many in a row were clean, and the tick of the last whole tune. */
+  /** The plank whose middle he has passed last, or null while he is not on the road; how many in a row were clean, and the tick of the last whole tune. */
   on: number | null
   clean: number
   sung: number
@@ -53,18 +53,21 @@ export function song(site: Site): void {
       const d = here > LONG / 2 + FROM ? here - LONG : here
       const u = (d - FROM) / GAP
       if (r.kind === 'wheel' && !s.fall && !r.air && Math.abs(side) < 4) ease(r, u, at[0].yaw)
-      const i = Math.floor(u + 0.5)
-      const on = !s.fall && !r.air && Math.abs(side) < 4.1 && i >= 0 && i < PLANKS && Math.abs(u - i) < 0.32 ? i : null
-      if (on === m.on) return
-      m.on = on
-      if (on === null) return
+      // It sounds under the middle of the wheel, where the notch is, and not where he first touches it: or each note comes a third of a beat before the band's.
+      const [was, now] = [m.on, !s.fall && !r.air && Math.abs(side) < 4.1 && u > -1 && u < PLANKS ? Math.floor(u + 0.03) : null]
+      if (now === was) return
+      m.on = now
+      if (now === null) return
+      // Set down on it, he plays the one he has come down on; else the one between here and there.
+      const on = was === null || Math.abs(now - was) > 1 ? (Math.abs(u - Math.round(u)) < 0.32 ? Math.round(u) : -1) : Math.max(was, now)
+      if (on < 0 || on >= PLANKS) return
       const note = NOTES[on]
       m.hit[on] = s.tick
       const v = Math.abs(r.v)
       const right = Math.abs(side) < 2.2
       if (note !== null) {
         // Outside the middle it is the plank's end, and that is out of tune.
-        say(s, 'note', 1, [at[on].x, at[on].y, at[on].z], Math.min(1, v / 8), String(right ? note : note + (side > 0 ? 1 : -1)))
+        say(s, 'note', 1, [at[on].x, at[on].y, at[on].z], Math.min(1, v / 8), `bar:${right ? note : note + (side > 0 ? 1 : -1)}:${on}`)
         m.up.push({ i: on, tick: s.tick })
       } else say(s, 'plank', 1, [at[on].x, at[on].y, at[on].z], Math.min(1, v / 8))
       m.clean = on === 0 ? 1 : right && v > 5.5 && m.clean === on ? on + 1 : 0
