@@ -26,12 +26,14 @@ const pencil: Prop = {
 
 interface Post { at: V3; s: number; u: number }
 /** From where to where, and how far beside the road. */
-const FENCES: readonly (readonly [from: number, to: number, u: number])[] = [[1, FROM[2]! - 3, -(HALF + 1.3)], [FROM[2]! + 2, FROM[3]! - 5, -(HALF + 1.4)], [FROM[4]! + 7, LONG - 6, -(HALF + 1.25)]]
+const FENCES: readonly (readonly [from: number, to: number, u: number])[] = [[4.5, FROM[2]! - 3, -(HALF + 1.3)], [FROM[2]! + 2, FROM[3]! - 5, -(HALF + 1.4)], [FROM[4]! + 7, LONG - 6, -(HALF + 1.25)], [FROM[3]! - 5, FROM[4]! + 1, HALF + 1.3]]
+/** Round the first bend somebody has hung out his washing on it: socks, and what one blows one's nose on. */
+const WASHING = [FROM[1]! - 2, FROM[2]!] as const, LINEN = [0xfff6e4, 0x2f6ea8, 0xd8452f, 0xfff6e4, 0xf0a92e, 0x2f8a7a].map(hex)
 const EVERY = 3.6, TOP = 2.6
 
 const FLAGS = [0xf6e7c4, 0xe2523c, 0xf0b13a, 0x3d8a90, 0xf6e7c4, 0xd98a7a].map(hex)
 /** Who sits where: on which fence, on which of its pencils. */
-const GULLS = [[0, 2], [0, 7], [0, 17], [1, 1], [2, 2], [2, 9], [2, 16]] as const
+const GULLS = [[0, 2], [0, 7], [0, 17], [1, 1], [2, 2], [2, 9], [2, 16], [3, 6]] as const
 interface Gull { look: number; duck: number; up: number }
 
 /** What has come down from the cliffs, and what holds on half way up: x, z, how large; the last a bush. */
@@ -81,10 +83,26 @@ export function beside(site: Site): void {
           const u = (k + 0.5) / 3, o = add(add(a, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u), [0, 1, 0], -0.5 * 4 * u * (1 - u) - 0.03)
           const swing = blown * (0.6 + 0.4 * Math.sin(t * 7 + k * 1.7 + i * 2.3)) + 0.16 * Math.sin(t * 11 + i + k)
           const down: V3 = add(mul([0, -1, 0], Math.cos(swing)), out, Math.sin(swing) )
-          const [p, q, r] = [add(o, x, -0.36), add(o, x, 0.36), add(o, down, 0.85)], way = unit([down[1] * x[2] - down[2] * x[1], down[2] * x[0] - down[0] * x[2], down[0] * x[1] - down[1] * x[0]])
-          const c: RGB = FLAGS[(n * 2 + i * 3 + k) % FLAGS.length]!
-          sink.room(6)
-          for (const [l, m] of [[[p, q, r], way], [[p, r, q], mul(way, -1)]] as const) for (const v of l) sink.corner(v[0], v[1], v[2], m[0], m[1], m[2], c, STUFF.cloth)
+          const way = unit([down[1] * x[2] - down[2] * x[1], down[2] * x[0] - down[0] * x[2], down[0] * x[1] - down[1] * x[0]])
+          const flat = (at: readonly V3[], c: RGB, stuff: number = STUFF.matt): void => {
+            sink.room((at.length - 2) * 6)
+            for (const side of [1, -1]) for (let m = 1; m < at.length - 1; m++) for (const v of side > 0 ? [at[0]!, at[m]!, at[m + 1]!] : [at[0]!, at[m + 1]!, at[m]!]) sink.corner(v[0], v[1], v[2], way[0] * side, way[1] * side, way[2] * side, c, stuff)
+          }
+          const s0 = all[i]!.s
+          if (n || s0 < WASHING[0] || s0 > WASHING[1]) {
+            flat([add(o, x, -0.36), add(o, x, 0.36), add(o, down, 0.85)], FLAGS[(n * 2 + i * 3 + k) % FLAGS.length]!, STUFF.cloth)
+            continue
+          }
+          const c = LINEN[(i * 5 + k * 2) % LINEN.length]!, at = (a: number, b: number): V3 => add(add(o, x, a * 1.3), down, b * 1.3)
+          if ((i * 3 + k) % 4 === 1) flat([at(-0.42, 0), at(0.42, 0), at(0.4, 0.82), at(-0.4, 0.78)], c)
+          else {
+            // A sock, hung up by its cuff, with a heel and a toe of another colour.
+            const other = LINEN[(i + k * 3 + 1) % LINEN.length]!
+            flat([at(-0.2, 0), at(0.2, 0), at(0.2, 0.16), at(-0.2, 0.16)], other)
+            flat([at(-0.2, 0.16), at(0.2, 0.16), at(0.2, 0.78), at(-0.2, 0.86)], c)
+            flat([at(0.2, 0.6), at(0.5, 0.72), at(0.48, 0.98), at(-0.02, 1.02), at(-0.2, 0.86)], c)
+            flat([at(0.4, 0.68), at(0.58, 0.78), at(0.56, 0.94), at(0.4, 0.99)], other)
+          }
         }
       }
     },

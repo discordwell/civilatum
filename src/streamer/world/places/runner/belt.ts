@@ -9,7 +9,7 @@ import { patch } from './skin'
 
 export const SPEED = 10.5
 const HALF = 3.35
-const RUBBER = hex(0x23232c), SEAM = hex(0x3c3c49), STEEL = hex(0xaeb6c2), DARK = hex(0x6d7684), RED = hex(0xd8362b), BARS = [0xffc531, 0x2f8dee, 0xef4a3a].map(hex)
+const RUBBER = hex(0x5d5c63), SEAM = hex(0x8d8a8c), STEEL = hex(0xc3c9d2), DARK = hex(0x6d7684), RED = hex(0xd8362b), CREAM = hex(0xf6ead0), BARS = [0xffc531, 0x2f8dee, 0xef4a3a].map(hex)
 /** A cleat every so many metres, and a bar that says whose shopping ends here. */
 const CLEATS = 2.1, BAR = 21
 
@@ -32,9 +32,10 @@ function still(s: Sink, l: Line, land: (x: number, z: number) => number): void {
     strip(-HALF, -0.06, HALF, -0.06, RUBBER, STUFF.matt)
     strip(-HALF, -0.75, HALF, -0.75, SEAM, STUFF.matt, -1)
     for (const k of [-1, 1]) {
-      strip(k * HALF, -0.06, k * HALF, 0.42, STEEL, STUFF.metal, 1)
+      strip(k * HALF, -0.06, k * HALF, 0.42, STEEL, STUFF.metal, k)
       strip(k * (HALF + 0.34), 0.42, k * HALF, 0.42, STEEL, STUFF.metal, -k)
-      strip(k * (HALF + 0.34), -0.9, k * (HALF + 0.34), 0.42, DARK, STUFF.metal, -1)
+      // As red as the light over it, with a cream line: one sees from the ring that this is for somebody.
+      for (const [low, high, c] of [[-0.9, -0.3, RED], [-0.3, -0.12, CREAM], [-0.12, 0.42, RED]] as const) strip(k * (HALF + 0.34), low, k * (HALF + 0.34), high, c, STUFF.gloss, -k)
     }
   }
   // Its legs, in pairs, down to the ground.

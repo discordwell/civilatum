@@ -33,6 +33,8 @@ const STRIPS: readonly Strip[] = (() => {
   return out
 })()
 const ACROSS = [-HALF, -3.05, -2.5, -1.85, -1.1, 0, 1.1, 1.85, 2.5, 3.05, HALF]
+/** What one sees is as round as the wall is; and the hem is a hand wide. */
+const FINE = [-HALF, -3.1, ...Array.from({ length: 16 }, (_, i) => -2.8 + (i * 5.6) / 15), 3.1, HALF]
 
 /** Which way it looks there; at an edge one flies from, as the side of it one is on: -1 before it, 1 behind it. */
 function wayAt(s: number, u: number, side: number): V3 {
@@ -44,22 +46,23 @@ function wayAt(s: number, u: number, side: number): V3 {
 
 /** `fine`: as one sees it. Else as one rides on it, a step every half metre. */
 export function rug(s: Sink, fine: boolean): void {
-  const row = (at: number, side: number): { p: V3[]; n: V3[] } => ({ p: ACROSS.map((u) => point(at + side * 1e-5, u)), n: fine ? ACROSS.map((u) => wayAt(at, u, side)) : ACROSS.map((): V3 => [0, 1, 0]) })
+  const all = fine ? FINE : ACROSS, half = (all.length - 1) / 2
+  const row = (at: number, side: number): { p: V3[]; n: V3[] } => ({ p: all.map((u) => point(at + side * 1e-5, u)), n: fine ? all.map((u) => wayAt(at, u, side)) : all.map((): V3 => [0, 1, 0]) })
   for (const [i, { from, to, c }] of STRIPS.entries()) {
     const parts = Math.max(1, Math.ceil((to - from) / 0.5))
     for (let k = 0; k < parts; k++) {
       const [s0, s1] = [from + ((to - from) * k) / parts, from + ((to - from) * (k + 1)) / parts]
       const [a, b] = [row(s0, 1), row(s1, -1)]
-      for (let j = 1; j < ACROSS.length; j++) {
+      for (let j = 1; j < all.length; j++) {
         // Rags are never of one colour: each hand's breadth a little lighter or darker, and the middle is worn.
-        const middle = 1 - Math.abs(j - 5.5) / 5, light = 0.93 + hash(i, j * 7 + k, 71) * 0.14 + middle * 0.05
-        const t: RGB = j === 1 || j === ACROSS.length - 1 ? HEM : [c[0] * light, c[1] * light, c[2] * light]
+        const middle = 1 - Math.abs(j - 0.5 - half) / half, light = 0.93 + hash(i, (fine ? Math.floor(j / 2) : j) * 7 + k, 71) * 0.12 + middle * 0.05
+        const t: RGB = j === 1 || j === all.length - 1 ? HEM : [c[0] * light, c[1] * light, c[2] * light]
         patch(s, [a.p[j - 1]!, a.p[j]!, b.p[j]!, b.p[j - 1]!], [a.n[j - 1]!, a.n[j]!, b.n[j]!, b.n[j - 1]!], t, STUFF.cloth)
       }
       if (!fine) continue
       // Its edges are as thick as a finger, and hang down to the ground.
-      for (const [j, side] of [[0, -1], [ACROSS.length - 1, 1]] as const) {
-        const { yaw } = on((s0 + s1) / 2), n: V3 = [Math.sin(yaw) * side, 0.15, Math.cos(yaw) * side], down: V3 = [n[0] * 0.05, -0.3, n[2] * 0.05]
+      for (const [j, side] of [[0, -1], [all.length - 1, 1]] as const) {
+        const { yaw } = on((s0 + s1) / 2), n: V3 = [Math.sin(yaw) * side, 0.15, Math.cos(yaw) * side], down: V3 = [n[0] * 0.05, -0.55, n[2] * 0.05]
         patch(s, [a.p[j]!, b.p[j]!, add(b.p[j]!, down), add(a.p[j]!, down)], [n, n, n, n], [HEM[0] * 0.8, HEM[1] * 0.8, HEM[2] * 0.8], STUFF.cloth)
       }
     }

@@ -10,7 +10,7 @@ import { RAIL } from './ways'
 /** Every third metre of the road, and points of the hill that no road runs over: x, z, height. */
 const BONES: readonly (readonly [x: number, z: number, y: number])[] = [
   ...POINTS.filter((_, i) => i % 6 === 0).map((p) => [p.x, p.z, p.y] as const),
-  [-108, 232, 23], [-118, 230, 22], [-84, 226, 27], [-93, 218, 21.5], [-112, 204, 17.5], [-86, 212, 20], [-150, 180, 6.6], [-140, 176, 7],
+  [-108, 232, 23], [-118, 230, 22], [-84, 226, 27], [-93, 218, 21.5], [-112, 204, 17.5], [-86, 212, 20], [-150, 180, 6.6], [-140, 176, 7], [-126, 236, 22.6], [-128, 232, 21.9], [-121, 235, 22.6], [-158, 183, 6.8],
 ]
 /** The hill without its road. */
 function hill(x: number, z: number): number {
@@ -48,7 +48,7 @@ function under(x: number, z: number): { most: number; far: number } {
 }
 
 /** So far under what one rides on the ground is, that no corner of it looks through; and beside it. */
-const UNDER = 0.35, BESIDE = 0.12
+const UNDER = 0.5, BESIDE = 0.3
 /** How far beside the road its hollow goes up into the hill. */
 const RUNS = 5
 
@@ -66,16 +66,21 @@ export function land(x: number, z: number, y: number): number {
   // The wall of a bend stands by itself; under it, and beyond it, the hill does as it likes.
   const outer = Math.max(0, p.wall * side)
   const flat = p.y + across(p.wall, side * Math.min(wide, HALF)) * (1 - 0.75 * outer)
-  const ledge = flat - mix(UNDER, BESIDE, rise(HALF - 0.6, HALF + 0.4, wide)) + rise(HALF + 0.8, HALF + RUNS, wide) * 0.9 * (1 - outer)
+  const ledge = flat - mix(UNDER, BESIDE, rise(HALF + 0.2, HALF + 1.6, wide)) + rise(HALF + 1, HALF + RUNS, wide) * 1.05 * (1 - outer)
   // Where the cove is it lies over the water.
   return Math.min(belt.far < WIDE ? belt.most : Infinity, mix(ledge, out, Math.max(rise(HALF + 0.6, HALF + RUNS, wide), cove(x, z) * outer, cove(x, z) * rise(-1, 1.5, here.u * side))))
 }
 
-/** Grass as far up as grass holds; what is steeper is the rock it grows on. Null: as everywhere on the island. */
+/** Grass as far out as the hill is a hill, and where it breaks off to the sea, or into the cove, rock: along a line one could draw, for how steep the land's squares are makes teeth of it. Under the
+ * rug and at its edge the ground is bare, trodden earth. Null: as everywhere on the island. */
 export function ground(x: number, z: number, y: number, steep: number): Paint | null {
-  if (y < 2.2 || near(x, z) > 40) return null
-  const lawn = 1.25 + hills(x / 6, z / 6, 24) * 0.25
-  if (steep > lawn) return { floor: 'stone', tint: [0.8, 0.69, 0.68] }
+  const here = find(x, z)
+  if (here && Math.abs(here.u) < HALF + 0.5 && here.s > 0 && Math.abs(y - on(here.s).y) < 3) return { floor: 'dirt', tint: [0.62, 0.5, 0.34] }
+  const far = near(x, z)
+  if (y < 1.6 || far > 40) return null
+  const rag = hills(x / 6, z / 6, 24), rock: Paint = { floor: 'stone', tint: [0.8, 0.69, 0.68] }
+  if (cove(x, z) > 0.06 + rag * 0.05) return rock
+  if (steep > (shore(x, z).e < 26 || far < 9 ? (far > 8.6 + rag * 0.8 ? 0.5 : 9) : 1.35 + rag * 0.25)) return rock
   const high = rise(4, 26, y), blot = 0.96 + hills(x / 14, z / 14, 25) * 0.07
   return { floor: 'grass', tint: [(0.62 - high * 0.1) * blot, (0.8 + high * 0.02) * blot, (0.36 + high * 0.02) * blot] }
 }
