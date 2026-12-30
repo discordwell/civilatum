@@ -90,8 +90,8 @@ function drawHeadphones(s: Sink, far: boolean): void {
   paint(s, drawnAlong(pad, rounded(0.085, 0.155, 0.075, far ? 1 : 3), { up: [0, 1, 0], size: (u) => [0.3 + 0.7 * thick(u), 0.75 + 0.25 * smooth(Math.min(u, 1 - u) / 0.05)] }), cover, { stuff: STUFF.cloth, soft: 60 })
   // From far away the seam is one light line.
   if (far) for (const side of [-1, 1]) paint(s, drawnAlong(pad.slice(1, -1).map((p, i) => add(add(p, [0, 1, 0], side * 0.105), unit(cross([0, 1, 0], unit(add(pad[i + 2]!, pad[i]!, -1)))), 0.079 * thick((i + 1) / m))), ring(0.008, 3), { open: true }), hex(0x8d784f))
-  else for (let i = 2; i < m * 1.2 - 1; i++) {
-    const u = i / (m * 1.2), k = Math.floor(u * m), p = mix3(pad[k]!, pad[Math.min(m, k + 1)]!, u * m - k), way = unit(add(pad[Math.min(m, k + 1)]!, pad[k]!, -1)), out = unit(cross([0, 1, 0], way))
+  else for (let i = 2; i < m * 1.15 - 1; i++) {
+    const u = i / (m * 1.15), k = Math.floor(u * m), p = mix3(pad[k]!, pad[Math.min(m, k + 1)]!, u * m - k), way = unit(add(pad[Math.min(m, k + 1)]!, pad[k]!, -1)), out = unit(cross([0, 1, 0], way))
     for (const side of [-1, 1]) {
       const o = add(add(p, [0, 1, 0], side * 0.105), out, 0.082 * (0.3 + 0.7 * thick(u)))
       paint(s, drawnAlong([add(o, way, -0.018), add(add(o, way, 0.018), [0, 1, 0], 0.004)], ring(0.009, 3), { open: true }), hex(0xc9a35c))
@@ -115,7 +115,7 @@ function drawHeadphones(s: Sink, far: boolean): void {
   s.data.set(part.data.subarray(0, part.n), s.n)
   s.n += part.n
   // Its cable goes off into the grass, or wherever, and there it was plugged into something.
-  const line = smoothLine([[1.28, 0.16, 0.78], [1.42, 0.05, 0.98], [1.3, 0.03, 1.36], [0.8, 0.03, 1.5], [0.35, 0.03, 1.2], [-0.1, 0.03, 0.9], [-0.35, 0.075, 1.1], [0.05, 0.075, 1.3], [0.4, 0.03, 0.92], [0.3, 0.03, 0.5], [-0.05, 0.03, 0.42]], far ? 15 : 34)
+  const line = smoothLine([[1.28, 0.16, 0.78], [1.42, 0.05, 0.98], [1.3, 0.03, 1.36], [0.8, 0.03, 1.5], [0.35, 0.03, 1.2], [-0.1, 0.03, 0.9], [-0.35, 0.075, 1.1], [0.05, 0.075, 1.3], [0.4, 0.03, 0.92], [0.3, 0.03, 0.5], [-0.05, 0.03, 0.42]], far ? 15 : 30)
   paint(s, drawnAlong(line, ring(0.026, far ? 3 : 4)), worn(hex(0x34343c), { under: hex(0x6d6a6c) }), { soft: 70 })
   if (far) return
   const plug = turned([-0.05, 0.045, 0.42], 1.35, 0, Math.PI / 2)

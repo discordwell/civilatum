@@ -14,7 +14,7 @@ function battery(s: Sink, far: boolean): void {
   // The sleeve: dark green, and cream above, with a torn lower edge that stands off.
   const green = worn(hex(0x24483a), { under: hex(0x6b8a72), rubbed: 0.8, dirt: hex(0x1a241d), blots: 0.12, size: 0.2, dust: 0.1 }), cream = worn(hex(0xc9b886), { dirt: hex(0x6a5836), blots: 0.1, size: 0.2, dust: 0.08 })
   const off = (a: number) => Math.exp(-((Math.atan2(Math.sin(a - 0.5), Math.cos(a - 0.5)) / 0.75) ** 2)), foot = (a: number) => 0.02 + off(a) * (0.13 + 0.07 * Math.sin(a * 9) + 0.05 * Math.sin(a * 17 + 1))
-  const ups = (low: number) => (far ? [low, 0.589, 0.59, 0.785] : [low, low + 0.035, low + 0.12, 0.589, 0.59, 0.782, 0.79]), sleeve = net(far ? 11 : 30, far ? 3 : 6, (u, v) => {
+  const ups = (low: number) => (far ? [low, 0.589, 0.59, 0.785] : [low, low + 0.035, low + 0.12, 0.589, 0.59, 0.782, 0.79]), sleeve = net(far ? 10 : 30, far ? 3 : 6, (u, v) => {
     const a = u * TAU, low = foot(a), y = ups(low)[Math.round(v * (far ? 3 : 6))]!, r = 0.1205 + (far ? 0 : off(a) * 0.05 * smooth((low + 0.13 - y) / 0.13)) - (y > 0.785 ? 0.007 : 0)
     return [Math.sin(a) * r, y, Math.cos(a) * r]
   }, { round: true })
@@ -31,7 +31,7 @@ function battery(s: Sink, far: boolean): void {
   }
   // White and blue-green, like something from the sea.
   const salt = (p: V3, _n: V3, deep: number): RGB => mix3(mix3(hex(0xcfd3c2), hex(0x4f9d90), smooth((blot(p, 0.045, 3) - 0.42) / 0.25)), hex(0x3f5f55), clamp(deep * 2.5, 0, 0.7))
-  for (let i = 0; i < (far ? 3 : 10); i++) {
+  for (let i = 0; i < (far ? 2 : 10); i++) {
     const r = (k: number) => blot([i * 5.3, k * 2.9, 1.7], 0.8, k + 2), a = 0.5 + (r(1) - 0.5) * 2.6, k = (far ? 0.034 : 0.024) + 0.036 * r(2) * (1 - Math.abs(a - 0.5) / 2), y = 0.012 + (i % 4) * 0.026 * r(3), d = 0.118 + 0.03 * r(4)
     const lump = net(far ? 4 : 6, far ? 2 : 4, (u, v) => {
       const q: V3 = [Math.sin(v * Math.PI) * Math.sin(u * TAU), -Math.cos(v * Math.PI), Math.sin(v * Math.PI) * Math.cos(u * TAU)], w = k * (0.75 + 0.75 * blot([q[0] + i, q[1], q[2]], 0.55, 6))
@@ -44,7 +44,7 @@ export const batteryUp = small('battery', [0.3, 0.84, 0.32], battery, { floor: '
 export const batteryLying = small('batteryLying', [0.84, 0.3, 0.32], (s, far) => {
   const part = new Sink()
   battery(part, far)
-  laid(s, part, turned([0.42, 0, 0], 0, 0.55, Math.PI / 2))
+  laid(s, part, turned([0.42, 0, 0], 0, -0.05, Math.PI / 2))
 }, { floor: 'metal' })
 
 /** He thinks with his teeth. */
@@ -89,11 +89,12 @@ function crayon(s: Sink, far: boolean): void {
     })
     paint(part, placed(body, up), (p, q, deep) => (p[0] < 0.012 ? fresh : skin)(p, q, deep), { soft: 38 })
     const torn = (a: number) => 0.045 + 0.035 * Math.sin(a * 2 + 1) + 0.02 * Math.sin(a * 7) + 0.012 * Math.sin(a * 15), end = tip ? long - 0.15 : long - 0.035
-    const sleeve = net(far ? n : 30, far ? 3 : 7, (u, v) => {
-      const a = u * TAU, k = Math.round(v * (far ? 3 : 7)), low = torn(a), y = far ? [low, end - 0.1, end - 0.0595, end][k]! : [low, low + 0.012, end - 0.1, end - 0.099, end - 0.06, end - 0.059, end - 0.002, end][k]!, r = R + 0.004 + (!far && k === 0 ? 0.008 * (1 + Math.sin(a * 5)) : 0) - (k === 7 ? 0.004 : 0)
+    const sleeve = net(far ? n : 30, far ? 1 : 7, (u, v) => {
+      const a = u * TAU, k = Math.round(v * (far ? 1 : 7)), low = torn(a), y = far ? [low, end][k]! : [low, low + 0.012, end - 0.1, end - 0.099, end - 0.06, end - 0.059, end - 0.002, end][k]!, r = R + 0.004 + (!far && k === 0 ? 0.008 * (1 + Math.sin(a * 5)) : 0) - (k === 7 ? 0.004 : 0)
       return [Math.sin(a) * r, y, Math.cos(a) * r]
     }, { round: true })
-    paint(part, placed(sleeve, up), (p, q, deep) => (p[0] > end - (far ? 0.101 : 0.0995) && p[0] < end - (far ? 0.02 : 0.0595) ? band : paper)(p, q, deep), { stuff: STUFF.paper, soft: 50 })
+    paint(part, placed(sleeve, up), (p, q, deep) => (!far && p[0] > end - 0.0995 && p[0] < end - 0.0595 ? band : paper)(p, q, deep), { stuff: STUFF.paper, soft: 50 })
+    if (far) paint(part, placed(turnedOn([[end - 0.1, R + 0.008], [end - 0.055, R + 0.008]], n), up), band, { stuff: STUFF.paper, soft: 50 })
     return part
   }
   laid(s, half(true), turned([0.09, 0, 0.02], -0.12, 0.6, 0))
@@ -197,7 +198,7 @@ function stick(s: Sink, far: boolean): void {
     return [-0.22 + (u - 0.5) * 2 * W + (v - 0.5) * 0.02, p[1] + 0.003 + rag, p[2]]
   })
   paint(s, ribbon, tape, { stuff: STUFF.paper, soft: 50 })
-  paint(s, turnedOut(moved(ribbon, ([x, y, z]) => [x, y - 0.002, z])), tone(hex(0xb3a27a), 0.9), { stuff: STUFF.paper, soft: 50 })
+  if (!far) paint(s, turnedOut(moved(ribbon, ([x, y, z]) => [x, y - 0.002, z])), tone(hex(0xb3a27a), 0.9), { stuff: STUFF.paper, soft: 50 })
   printed(s, onPlane({ o: [-0.22, 0.136, 0.0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'final', { high: 0.115, fat: 0.75, wobble: 0.6, seed: 9, lift: far ? 0.008 : 0.004, colour: hex(0x2c2a35) })
   // Its cap, beside it, with the open side this way.
   const cap = new Sink()

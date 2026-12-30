@@ -32,7 +32,7 @@ function build(s: Sink, far: boolean): void {
   paint(s, back, paintShell, { stuff: STUFF.gloss, soft: 70 })
   if (!far) {
     // Wheel, half in its slot.
-    const wheel = drawnAlong([[0.52, 0.47, -0.045], [0.52, 0.47, 0.045]], Array.from({ length: 22 }, (_, i): P2 => [Math.cos(i / 22 * TAU) * (i % 2 ? 0.14 : 0.152), Math.sin(i / 22 * TAU) * (i % 2 ? 0.14 : 0.152)]))
+    const wheel = drawnAlong([[0.52, 0.42, -0.045], [0.52, 0.42, 0.045]], Array.from({ length: 22 }, (_, i): P2 => [Math.cos(i / 22 * TAU) * (i % 2 ? 0.14 : 0.152), Math.sin(i / 22 * TAU) * (i % 2 ? 0.14 : 0.152)]))
     paint(s, wheel, worn(hex(0x3b3a3d), { under: hex(0x6b6660) }), { soft: 30 })
   }
   // What one never sees: the plate below, let in by a hair, with a soft edge.

@@ -57,7 +57,7 @@ function key(s: Sink, far: boolean, letter: string, seed: number, over = false):
     paint(s, drawnAlong([[0, 0.13, 0], [0, 0.015, 0]], cross), tone(plastic, 0.8), { stuff: STUFF.gloss })
     for (const yaw of [0, TAU / 4]) paint(s, drawnAlong([[0, 0.03, 0], [0, 0.0145, 0]], rounded(0.034, 0.011, 0.004, 1), { up: [Math.cos(yaw), 0, Math.sin(yaw)] }), hex(0x2b211d))
   }
-  if (letter) printed(s, (x, y) => ({ o: [x, 0.16 + dish(x, y), -y], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), letter, { high: letter.length > 1 ? 0.074 : 0.115, lift: 0.004, colour: hex(0x3a3230), seed, fat: far ? 0.78 : 0.7, wobble: 0.35, gone: far ? undefined : (p) => blot(p, 0.03, seed) > 0.86 })
+  if (letter) printed(s, (x, y) => ({ o: [x, 0.16 + (far ? -0.004 : dish(x, y)), -y], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), letter, { high: letter.length > 1 ? 0.074 : 0.115, lift: 0.004, colour: hex(0x3a3230), seed, fat: far ? 0.78 : 0.7, wobble: 0.35, gone: far ? undefined : (p) => blot(p, 0.03, seed) > 0.86 })
 }
 export const keycap = (letter: (typeof KEYS)[number]) => small(`key${letter || 'Worn'}`, [0.3, 0.16, 0.3], (s, far) => key(s, far, letter, KEYS.indexOf(letter)), { floor: 'wood' })
 export const keycaps = KEYS.map(keycap)

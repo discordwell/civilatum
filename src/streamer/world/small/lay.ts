@@ -31,11 +31,15 @@ const HIGH = 3.6
 /** Each beside him: it lies two metres before the eye, more if it is large, and he stands behind it, all of him in the picture. */
 export function alone(name: string, on: keyof typeof MIDDLE = LIMP.has(name) ? 'road' : 'plate', round = 0.3, back = 0): Scene {
   const { half } = smalls[name]!, big = Math.max(...half), far = back || 1.9 + big * 1.5, high = half[1] > 0.5 ? half[1] * 2 + 0.5 : 0.75 + big * 0.5, behind = 1.9 + half[2]
+  // On the plate it lies where the studs hold it, and there everybody looks.
+  const { x: mx, z: mz } = MIDDLE[on], [x, z] = on === 'plate' ? onStuds(smalls[name]!, mx, mz, 0.45, TOP) : [mx, mz]
   const turned = (x: number, z: number) => [x * Math.cos(round) + z * Math.sin(round), z * Math.cos(round) - x * Math.sin(round)] as const
-  const [hx, hz] = turned(-0.95 - big * 0.95, -behind), [ex, ez] = turned(0, far), [ax, az] = turned(-0.35 - big * 0.3, 0)
+  // So far to the side that it does not stand before him: what does, one sees through (draw/surface.ts).
+  const beside = ((half[0] * 0.9 + half[2] * 0.44) + 0.12) * (far + behind) / far + 0.6
+  const [hx, hz] = turned(-beside, -behind), [ex, ez] = turned(0, far), [ax, az] = turned(-0.06 - beside * 0.5 * far / (far + behind), 0)
   // From the foot of the thing to the top of his helmet.
   const down = Math.atan2(high, far - half[2] - 0.1) + 0.06, up = Math.atan2(HIGH - high, far + behind) + 0.05
-  return { ...MIDDLE[on], things: [[name, 0, 0, 0.45]], him: [hx, hz, -0.7], from: [ex, high, ez], to: [ax, high + Math.tan((up - down) / 2) * Math.hypot(ax - ex, az - ez), az], wide: up + down }
+  return { of: MIDDLE[on].of, x, z, things: [[name, 0, 0, 0.45]], him: [hx, hz, -0.7], from: [ex, high, ez], to: [ax, high + Math.tan((up - down) / 2) * Math.hypot(ax - ex, az - ez), az], wide: up + down }
 }
 
 const card = hex(0xc49a68)

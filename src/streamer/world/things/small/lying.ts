@@ -6,13 +6,13 @@ import type { Thing } from '../kit'
 
 export type Lie = readonly [x: number, z: number, how: Put]
 /** On the land: along its slope, on the highest of what is under it. Grass keeps away from it by itself; it needs no height of its own. */
-export function lying(site: Pick<Site, 'land'>, { half: [hx, , hz] }: Thing, x: number, z: number, yaw = 0, how: Put = {}): Lie {
+export function lying(site: Pick<Site, 'land'>, { half: [hx, hy, hz] }: Thing, x: number, z: number, yaw = 0, how: Put = {}): Lie {
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)], a = hx * 0.8, b = hz * 0.8
   const y = (u: number, v: number): number => site.land(x + u * c + v * s, z - u * s + v * c)
   const [up, down, near, far, mid] = [y(a, 0), y(-a, 0), y(0, b), y(0, -b), y(0, 0)], along = (up - down) / (2 * a), over = (near - far) / (2 * b)
-  // The land is not flat under it either: it lies on whatever stands out furthest, and a hair deeper.
-  const high = Math.max(0, up - along * a - mid, down + along * a - mid, near - over * b - mid, far + over * b - mid)
-  return [x, z, { ...how, yaw, tilt: [-Math.atan(over), Math.atan(along)], y: high * 0.8 - 0.006 + (how.y ?? 0) }]
+  // The land is not flat under it either. In a hollow it lies on its ends; on a hump it has pressed itself into the turf, half as deep as its ends would stand off.
+  const ends = [up - along * a, near - over * b].map((v) => v - mid), high = Math.max(0, ...ends), low = Math.min(0, ...ends)
+  return [x, z, { ...how, yaw, tilt: [-Math.atan(over), Math.atan(along)], y: high * 0.8 + Math.max(low * 0.5, -hy * 0.8) - 0.006 + (how.y ?? 0) }]
 }
 
 /** A stud's radius: they stand a metre apart, each in the middle of its square (draw/shade.ts). Between them there is only a painted depth: whatever lies on the plate lies on their tops. */
