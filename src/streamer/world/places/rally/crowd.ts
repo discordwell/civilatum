@@ -30,8 +30,7 @@ const ring = (d: number): number => ((d + LAP * 1.5) % LAP) - LAP / 2
 export function drawCrowd(sink: Sink, seats: readonly V3[], c: Cheers, shot: Shot): void {
   for (const [i, o] of seats.entries()) {
     const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
-    // Behind his back nobody stands: from the mountain they were ten thousand triangles, three times a picture.
-    if (far > 40 && !shot.see(o)) continue
+    // Whether anybody sees them the painter asks. If some were left out here they would be others with every turn of the eye, and nobody could keep his drawing (land/kept.ts).
     const [slow, own] = [dice(i + 7), dice(i)]
     let jump = 0
     for (const p of c.pass) jump = Math.max(jump, p.big * clamp(1 - Math.abs(ring(ALONG[i] - p.s) - 1.5 + own) / 4.5))

@@ -52,11 +52,30 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
   into.skins.length = skins
   low.fill(Infinity)
   high.fill(-Infinity)
-  let k = 0, left = 0, b: Box | null = null
-  let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
-  const close = (): void => {
-    if (!b) return
-    const { low: l, high: h } = b
+  // Bit by bit, on through the runs.
+  let k = 0, r = 0, i = runs[0] ?? 0, end = runs[1] ?? 0
+  for (let done = 0; done < into.n; k++) {
+    let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
+    let left = Math.min(BIT, into.n - done)
+    done += left
+    while (left > 0) {
+      if (i >= end) {
+        i = runs[r += 2]!
+        end = runs[r + 1]!
+      }
+      const until = Math.min(end, i + left * FLOATS)
+      left -= (until - i) / FLOATS
+      for (; i < until; i += FLOATS) {
+        const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+        if (z < z0) z0 = z
+        if (z > z1) z1 = z
+      }
+    }
+    const b = (bits[k] ??= box()), l = b.low, h = b.high
     l[0] = x0
     l[1] = y0
     l[2] = z0
@@ -67,25 +86,7 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
       if (l[a]! < low[a]!) low[a] = l[a]!
       if (h[a]! > high[a]!) high[a] = h[a]!
     }
-    x0 = y0 = z0 = Infinity
-    x1 = y1 = z1 = -Infinity
   }
-  for (let r = 0; r < runs.length; r += 2) for (let i = runs[r]!; i < runs[r + 1]!; i += FLOATS) {
-    if (!left) {
-      close()
-      b = bits[k++] ??= box()
-      left = BIT
-    }
-    left--
-    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!
-    if (x < x0) x0 = x
-    if (x > x1) x1 = x
-    if (y < y0) y0 = y
-    if (y > y1) y1 = y
-    if (z < z0) z0 = z
-    if (z > z1) z1 = z
-  }
-  close()
 }
 /** Sends its plain triangles to the card, from corner `at` on. */
 function send(gl: GL, d: Float32Array, { runs }: Sorted, at: number): void {
