@@ -120,6 +120,15 @@ A white arrow as big as a house tidies up here, and he is what is left lying abo
   which says how a shader joins in). A program knows of it only when it is made with `CUT`: `kit.style(style, true)` is the set that can cut, and it draws only while something is marked, cut out or heaving (`cuts.busy()`). In every other picture the plain set draws: a `discard` that never happens had cost a third to a half of it (2026-12-30). `kept.ts` `uncut(sink, draw)` for what falls through a hole and is not cut by it.
 - **On the page:** `world.arrow('click')`, `delete drop menu drag scroll`, before him, now; `world.hunt()`, he on the ring road: the chase; `world.run(600, 'good')`, `average`, `beginner`: somebody rides it. In Node: `isle/cursor/chase.check.ts [seeds] [skill] [seed]` (time, holes, falls),
   `isle/cursor/cursor.check.ts [minutes] [seed] [hats]` (when it comes, whether all is back, what it costs).
+## The last window (`isle/finale/`)
+
+A mouse moves the pointer: the end of 1.0, between the top of the climb and the button. Its `index.ts` says which file has what; `rises(s)` begins it, `finaleOf(s).done` is the tick at which he stands on the button, `owns(s)` gives him the pointer.
+
+- **Whoever has the arrow in hand** sets `cursorOf(s).hand = { size, deck }`: from then on it does nothing by itself, and with a `deck` (`cursor/deck.ts`: where it lies, the way it points, how it leans) it is drawn as something to stand on. While he is on it `s.held` is `finale`, and nobody
+  else moves him. Once it is his (`finaleOf(s)?.own`) it hunts nobody, and the window over the mountain does not come any more.
+- **Everything grey, and the colours running back from a point:** `Look.tide` (`draw/light.ts`), and `Hour.over` for places whose light is always the same.
+- **To see it:** `&kept={"beta":false,"seen":["plate"],"brought":[],"top":true}` begins at the top, `world.run(600, 'bot')` plays it. `&level=1` is a round in which the pointer is his: hold E. In Node `isle/finale/finale.check.ts [skill | all] [seeds] [first seed] [v]`: how long each of three
+  hands takes, how often he slides and is thrown off.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.

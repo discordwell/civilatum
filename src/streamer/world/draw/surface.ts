@@ -436,7 +436,8 @@ void main(){
   }
 #ifndef HERO
   // White as paper in any light.
-  if(arrow_) lit=mix(lit,c*BLANK,.8);
+  // (But where it lies on the air somebody stands on it, and his shadow with him: isle/finale.)
+  if(arrow_) lit=mix(lit,c*BLANK*(n.y>.55?mix(.5,1.,sun):1.),.8);
   if(!own_) lit=marked(O.x>1e5&&n.y>.75?rung(lit,at):lit,at);
 #endif
   lit=running(lit,ahead);

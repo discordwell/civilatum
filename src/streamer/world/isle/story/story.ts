@@ -3,6 +3,7 @@ import { lastSaid, say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
 import type { State, V3, World } from '../../types'
 import { HALT } from '../eyes'
+import { finaleOf } from '../finale/state'
 import { justThere } from '../lift'
 import { cues, SCRIPTS, type How } from './script'
 import { inUse, many, sentence } from './words'
@@ -119,6 +120,8 @@ export function stepStory(me: Story, s: State, w: World): void {
     me.last = s.tick
     return
   }
+  // It has asked for the last time (isle/finale): the pointer is his.
+  if (finaleOf(s)?.phase || finaleOf(s)?.own) return void (me.due = 0)
   const due = me.n ? me.news > 0 && s.tick > Math.max(me.news + MOMENT, me.last + REST) : s.tick > EARLY && ((me.news > 0 && s.place !== 'plate') || onRing(s) || s.tick > LATEST)
   if (!due) return void (me.due = 0)
   me.due ||= s.tick
