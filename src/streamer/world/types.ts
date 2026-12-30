@@ -46,8 +46,13 @@ export const STUFF = {
    * never cut away; the arrow itself is white in any light. By isle/cursor, read by draw/. */
   nothing: 37, cutting: 38, arrow: 39,
   /** A sheet of ice on the ground (hats/works/voice.ts), only for what moves: the length of the normal is how far from its edge one is, 0 to 1. */
-  ice: 43,
+  ice: 44,
 } as const
+type Stuffs = typeof STUFF
+/** Two that have the same number: there must be none (2026-12-30: two builders each took 43, the merge was clean, and the ice was as white as paper). */
+type Twins = { [K in keyof Stuffs]: { [J in Exclude<keyof Stuffs, K>]: Stuffs[J] extends Stuffs[K] ? J : never }[Exclude<keyof Stuffs, K>] }[keyof Stuffs]
+const noTwins: [Twins] extends [never] ? true : Twins = true
+void noTwins
 
 /** So many boxes at most has the arrow in its hand at a time. */
 export const MOST_CUTS = 8
