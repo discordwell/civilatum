@@ -14,6 +14,7 @@ import { home } from './home'
 import { theLead } from './lead'
 import { LINE } from './loop'
 import { nothing } from './nothing'
+import { POOLS, thePuddles } from './puddles'
 import { theStorm } from './sleeper'
 import { GLASSES } from './tower'
 
@@ -21,8 +22,11 @@ import { GLASSES } from './tower'
 export const exit: Place = {
   id: 'exit', file: 'last exit DO NOT DELETE', x: -196, z: -150, rx: 94, rz: 78, roads, land, paint,
   timeless: true, light: {
-    top: [0.34, 0.24, 0.54], low: [1, 0.54, 0.29], glow: [1.12, 0.94, 0.78], shade: [0.6, 0.44, 0.76], haze: [90, 300], clouds: 0.5,
+    top: [0.25, 0.2, 0.5], low: [1, 0.58, 0.3], glow: [1.2, 0.92, 0.66], shade: [0.52, 0.42, 0.76], haze: [90, 340], clouds: 0.75, rain: 0.35,
+    // Low over the sea, a little to the right of where the road ends: it shines into the storm's face, and lies in the wet road.
+    sun: [-0.447, 0.42, -0.895],
   },
+  pools: POOLS,
   *build(site) {
     yield* desert(site)
     yield* home(site)
@@ -38,6 +42,7 @@ export const exit: Place = {
     folk(site)
     theDevil(site)
     nothing(site)
+    thePuddles(site)
     machine(site, 'lastExit', -166, -119, YAW + Math.PI)
     const d = atIn(PUMP_AT, [0.45, 0, 1.25])
     duckling(site, 'exit', d[0], d[2], 0.6, { y: -6.9 })

@@ -96,6 +96,25 @@ export interface Hour {
   mood?: { sun?: number; film?: number; gold?: number; dust?: number }
 }
 
+/**
+ * Flat water that lies about after rain, all of it at one height, and shows what is over it. By places/exit, read by draw/pools.ts; one place of a map may have it. It is a
+ * picture and no floor: what rolls through it is on the road.
+ */
+export interface Pools {
+  /** The rectangle it lies in: its middle, which way it runs, and half of it along that and across. */
+  at: V3
+  yaw: number
+  long: number
+  wide: number
+  /** How much there is at a point: from 0.5 on it is a pool, below that the ground is only wet, 0 is dry. */
+  deep(x: number, z: number): number
+  /** Rings that run over it now: where they began, how many seconds ago, and how strong, 0 to 1. The last ten. */
+  rings?(s: State): readonly (readonly [x: number, z: number, age: number, power: number])[]
+  /** What is seen in it and nowhere else: what stands there, made once, and what moves. It hides whatever is behind it, so eyes that are open go before those that are shut. */
+  still?(sink: Sink): void
+  live?(sink: Sink, s: State, shot: Shot, w: World): void
+}
+
 export interface Place {
   id: PlaceId | (string & {})
   /** Its name in the trash, as a file: it is what one reads on arriving. */
@@ -122,6 +141,8 @@ export interface Place {
   timeless?: boolean
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
+  /** Puddles that mirror the world, and what of it is only in them. */
+  pools?: Pools
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
   /** What it lays over the picture, in HTML; and whether that covers all of it now, so that the world need not be drawn.

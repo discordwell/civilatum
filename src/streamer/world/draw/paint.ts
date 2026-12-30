@@ -11,6 +11,7 @@ import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
 import { ROWS } from './old'
 import { BEST, easing } from './pace'
+import { below } from './pools'
 import { shadows, TEXELS } from './shadows'
 import type { Counted } from './still'
 import { grows, middle } from './tufts'
@@ -22,6 +23,9 @@ const THROUGH = 1.3, GHOST = 0.42
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
 export const DEFAULT_EDGE = 0
 const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_EDGE)
+
+/** How large the picture in the puddles is, of the whole one, at each fineness. */
+const PUDDLE = [0.3, 0.4, 0.5] as const
 
 /** What it cost to draw the last picture: our own time in it, and how far the painter has had to go down with its quality. */
 export interface Cost extends Counted {
@@ -133,7 +137,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean) {
+  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, live: Sink, hero: number, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, meadow: boolean, old: boolean) {
     const dress = dressed(k)
     const begin = (p: Pass, piece = 0) => {
       p.use()
@@ -172,12 +176,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
     ground.bind(set.water, 4)
     ground.flood(cost)
-    begin(set.sky)
-    gl.uniformMatrix3fv(set.sky.at('rays'), false, rays(view))
-    gl.depthFunc(gl.LEQUAL)
-    gl.bindVertexArray(null)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    gl.depthFunc(gl.LESS)
+    heaven(set, begin, view)
+    if (screen === k.screen) k.pools.draw(style, begin, view, width, height, s, cost)
     if (meadow) for (const part of [null, ...pieces]) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
       begin(p, part?.n)
       const from = part ? k.cuts.carried(view, part) : view
@@ -220,6 +220,44 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     was('he')
     screen.settle()
+  }
+
+  /** The sky, behind everything there is already. */
+  function heaven(set: Programs, begin: (p: Pass) => void, view: View) {
+    begin(set.sky)
+    gl.uniformMatrix3fv(set.sky.at('rays'), false, rays(view))
+    gl.depthFunc(gl.LEQUAL)
+    gl.bindVertexArray(null)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.depthFunc(gl.LESS)
+  }
+
+  /** The world as the puddles see it (pools.ts): from under the water, plainer and smaller than it is, and with what is only down there. */
+  function mirrored(k: Kit, set: Programs, w: World, s: State, view: View, shot: Shot, live: Sink, hero: number, width: number, height: number, fine: number) {
+    const dress = dressed(k), see = planes(view.vp), corners = live.n / FLOATS
+    const begin = (p: Pass) => {
+      p.use()
+      k.cuts.only(p, 0)
+      gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
+      dress(p)
+    }
+    k.pools.picture.begin(width, height, fine > 1 ? 4 : 0)
+    gl.enable(gl.DEPTH_TEST)
+    gl.clearColor(0, 0, 0, 0)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
+    begin(set.live)
+    k.pools.more(cost, s, shot, w)
+    if (hero > 0) {
+      k.live.seen(see, view.at, TINY.seen / 2, cost)
+      k.skin.show(set.skin, begin, false, view, height, cost)
+      k.troupe.show(set.toy, begin, false, cost)
+    }
+    was('puddles: what moves')
+    standing('puddles', k, set, view.vp, view.at, fine > 1 ? 0.4 : 0.2, false, dress)
+    heaven(set, begin, view)
+    if (corners > hero) he(k, set, begin, s, view, height, hero, corners, 0)
+    was('puddles: he')
+    k.pools.picture.settle()
   }
 
   /** He, in the world like everything else; and with `ghost` what one sees of him through the things that hide him, each point once. */
@@ -321,7 +359,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    scene(k, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
+    const pool = old || style === 'grey' || style === 'card' ? null : k.pools.look(w, planes(view.vp), eye.at)
+    if (pool) {
+      const down = below(view, pool.at[1]), part = PUDDLE[fine]!
+      const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]
+      const from: Eye = { ...eye, at: down.at, on: undefined }
+      k.air.set(w, s, look, sky, from, dark.sharp, dark.wide, { ...seen, pixel: (2 * view.high) / ph, fine: Math.min(fine, 1) })
+      mirrored(k, set, w, s, down, shotOf(eye, view, width, height), live, hero, pw, ph, fine)
+      k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
+    } else k.pools.on = null
+    scene(k, style, set, s, view, live, hero, k.screen, width, height, old ? 0 : samples, fine, meadow, old)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky))
@@ -360,7 +407,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     for (let i = 0; i < 16; i += 4) view.vp[i]! *= -1
     view.right = mul(view.right, -1)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: TEXELS, pixel: (2 * view.high) / height, fine: 1, over: k.above.over })
-    scene(k, set, s, view, live, hero, k.small, width, height, 4, 1, false, look.style === '1985')
+    scene(k, look.style ?? 'trash', set, s, view, live, hero, k.small, width, height, 4, 1, false, look.style === '1985')
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     finish(k, set, view, k.small, { at: [9, 0, 0], has: [0, 0, 0] }, [0, 0, 0], width, height, Math.round(at.x * dots), canvas.height - Math.round(at.y * dots) - height)
   }
@@ -373,6 +420,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.style(style)
       yield* k.load()
       yield* k.map!.load()
+      yield* k.pools.load(w)
     },
     dispose() {
       canvas.removeEventListener('webglcontextlost', lost)
