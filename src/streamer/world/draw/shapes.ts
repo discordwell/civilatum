@@ -1,6 +1,7 @@
 // A prop in all its shapes: as it is drawn near by, plain for whoever is far away, and for a tree with more or fewer leaves.
-import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
+import { fleshed } from '../cast/craft/flesh'
 import type { Prop } from '../types'
 import { boughs, grows, leaves, under, type Boughs, type Thick } from './crown'
 
@@ -31,7 +32,12 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'needles' 
     draw()
     return [first, mesh.n / FLOATS - first]
   }
-  const near = run(() => prop.draw(mesh))
+  const near = run(() => {
+    const s = new Sink()
+    prop.draw(s)
+    const plain = fleshed(s, 2)
+    lay(plain.data.subarray(0, plain.n))
+  })
   let [reach, low, high] = [0, Infinity, -Infinity]
   for (let i = near[0] * FLOATS; i < mesh.n; i += FLOATS) {
     const [x, y, z] = [mesh.data[i]!, mesh.data[i + 1]!, mesh.data[i + 2]!]
@@ -44,7 +50,8 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'needles' 
   const far = run(() => {
     const s = new Distant()
     ;(prop.far ?? prop.draw)(s)
-    lay(s.data.subarray(0, s.n))
+    const plain = fleshed(s, 0)
+    lay(plain.data.subarray(0, plain.n))
   })
   const shape = ([first, n]: readonly [number, number], upto = Infinity, and?: Shape['and']): Shape => ({ first, n, upto, and })
   const wood = boughs(mesh.data, ...near)
