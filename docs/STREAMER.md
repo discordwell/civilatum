@@ -461,6 +461,8 @@ Nobody has to do anything on the island:
   goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
 - **P is a window called Trash**: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
   of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
+- **C is a clip:** the last forty seconds as a short film with other eyes, wide or upright, to save as an MP4, and a photograph (`world/film/`). After something rare a ribbon asks "clip that?".
+  It works in every game of the open world; the test stands still meanwhile, and chat likes it. The climb and the arcade machines cannot be told: then it is what came before.
 - **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
 
 While you code the autopilot rolls round the island. It shows the hats it passes and takes none. A feature tested drops it out of the

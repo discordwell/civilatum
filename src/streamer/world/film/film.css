@@ -49,7 +49,7 @@
 @keyframes film-hint { to { opacity: 0 } }
 
 /* ---- the ribbon */
-button.film-ribbon { display: inline-flex; align-items: center; gap: 0.55em; padding: 0.35em 0.8em 0.4em 0.6em; color: #302035; background: #ffdf4a; border: 2.5px solid #302035; border-radius: 7px; box-shadow: 0 4px 0 rgb(48 32 53 / 0.35); cursor: pointer; white-space: nowrap;
+.film-ribbon.film-ribbon { display: inline-flex; align-items: center; gap: 0.55em; padding: 0.35em 0.8em 0.4em 0.6em; color: #302035; background: #ffdf4a; border: 2.5px solid #302035; border-radius: 7px; box-shadow: 0 4px 0 rgb(48 32 53 / 0.35); cursor: pointer; white-space: nowrap;
   font: 900 clamp(14px, 2vmin + 5px, 21px)/1.05 'Recursive Variable', 'Archivo Variable', system-ui, sans-serif; animation: film-ribbon 4s cubic-bezier(0.2, 1.5, 0.5, 1) both }
 .film-ribbon svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round }
 .film-ribbon kbd { padding: 0.15em 0.4em; font: 800 0.7em/1 'Archivo Variable', system-ui, sans-serif; background: #fffaf0; border: 2px solid #302035; border-radius: 5px }

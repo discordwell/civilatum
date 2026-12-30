@@ -100,12 +100,14 @@ const outsideOf = (s: State): Outside => Object.fromEntries(OUTSIDE.map((k) => [
 
 /** What he remembers now. */
 export function tape(): Tape | null {
-  const { w, game, last, taken, rows, outside, moments } = memory
+  const { w, game, last, rows, outside, moments } = memory
+  // In the climb no more of them are made: the last ones are older then than what is written down.
+  const taken = memory.taken.filter((t) => t.tick > last - ROOM)
   if (!w || !taken.length) return null
   const kept = rows.slice()
   return {
     w, game, from: Math.max(taken[0]!.tick, last - BACK), to: last, at: (tick) => kept.subarray((tick % ROOM) * WIDE, (tick % ROOM) * WIDE + WIDE),
-    taken: [...taken], outside: new Map(outside), moments: [...moments],
+    taken, outside: new Map(outside), moments: [...moments],
   }
 }
 /** The same, still being written: for whoever only looks at the last ticks. */

@@ -1,6 +1,6 @@
 import { clamp, dice, smooth } from '../../deadwatch/ending/mesh'
 import type { Eye } from '../types'
-import { greats, shown, type Great, type What } from './best'
+import { greats, type Great, type What } from './best'
 import { AIR, SHOWN, type Tape } from './memory'
 import { cardEye, carded, type Card } from './card'
 import { choose, type Kind, type Shot } from './shots'
@@ -146,8 +146,10 @@ function pick(tape: Tape, skip: number): { great: Great; all: Great[] } {
   if (great && great.worth > 1.9) return { great, all }
   // Nothing much: the last ten seconds of it that one can see, for he looks good in them.
   let to = tape.to
-  while (to > tape.from + s(4) && !tape.at(to)[SHOWN]) to--
-  const at = Math.max(tape.from + s(1), to - s(5))
+  while (to > tape.from && !tape.at(to)[SHOWN]) to--
+  let from = to
+  while (from > tape.from && from > to - s(5) && tape.at(from - 1)[SHOWN]) from--
+  const at = from
   return { great: { what: 'ride', at, from: at, to: at, worth: 0.5 }, all }
 }
 
@@ -161,8 +163,10 @@ export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {
   if (b - a < s(8)) a = Math.max(tape.from, b - s(8))
   if (b - a < s(8)) b = Math.min(tape.to, a + s(8))
   if (b - a > s(15)) b = a + s(15)
-  while (a < great.at - s(1) && !shown(tape, a, Math.min(a + 20, great.at))) a += 10
-  while (b > great.at + s(1) && !shown(tape, Math.max(b - 20, great.at), b)) b -= 10
+  // Only what one has seen of the island: not into the climb, nor through a machine.
+  const on = (t: number): boolean => !!tape.at(t)[SHOWN]
+  for (let t = great.at; t > a; t--) if (!on(t - 1)) a = t
+  for (let t = great.at; t < b; t++) if (!on(t + 1)) b = t
   // It ends with him on the ground, if that is near.
   for (let t = b; t > Math.max(great.to + s(0.5), b - s(1)); t--) if (!tape.at(t)[AIR]) {
     b = t
