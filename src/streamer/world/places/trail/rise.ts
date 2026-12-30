@@ -4,7 +4,7 @@ import { lives } from '../../cast/craft/alive'
 import { say } from '../../ride'
 import type { Actor, Body, Many, Site, State } from '../../types'
 import { at, into } from './bake'
-import { bowl, drawPeg, newPeg, stepPeg, type One } from './crowd'
+import { bowl, drawPeg, hopTo, newPeg, stepPeg, type One } from './crowd'
 import { DOOR, HIGH, HOUSES, STRUT, WALK, WINDOW, type House } from './fronts'
 import { onStreet } from './ground'
 import { dust } from './dust'
@@ -17,7 +17,7 @@ import { BUTTES, NOTHING, type Butte } from './buttes'
 
 /** How far each leans back from upright, in radians, and how fast it goes; lying it is a quarter turn. */
 interface Leaf { b: number; v: number; /** The tick at which it goes up or down, and the one at which it last struck something. */ from: number; struck: number }
-export interface TownMe { up: boolean; since: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[] }
+export interface TownMe { up: boolean; since: number; /** The mountains stand: not for whoever has gone on to THE WEST. */ far: boolean; now: number; leaves: Record<string, Leaf>; pegs: One[]; /** Which of them are still lying on their house. */ abed: boolean[]; /** What they have just seen of him. */ feels: { what: 'fall' | 'save'; tick: number } | null }
 
 const LYING = Math.PI / 2
 /** Ticks from the bell to the first house, from each to the next, and to the first mountain; and when they lie down again. */
@@ -30,6 +30,10 @@ const HERE = { x: -238, z: 90, rx: 100, rz: 92 } as const
 const ORDER: readonly House[] = ['bank', 'undertaker', 'saloon', 'hotel']
 /** Where somebody sleeps on a house: along it from its foot, and across; and where he stands when it does. */
 const BEDS = [[3.1, -2.6], [5.9, 1.9]] as const, POSTS = [[1.5, -2.9], [1.6, 2.6]] as const
+/** Each strikes a note of its own when it stands: after four of them the town has said good evening. */
+const NOTES: Readonly<Record<House, number>> = { bank: 67, undertaker: 72, saloon: 76, hotel: 79 }
+/** So near they see how he fares, in metres; and for how many ticks they show it. */
+const SEES = 34, FEELS = 80
 export const TOWN = 'trail.town'
 
 /** How far a house leans back now, 0 when it stands. */
@@ -111,7 +115,7 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
     id: TOWN, at: mid, wakes: 240, seen: 520,
     begin: () => ({ up: false, far: false, since: -1e6, now: 0,
       leaves: Object.fromEntries([...all, ...BUTTES.map((b) => b.id)].map((id) => [id, { b: LYING, v: 0, from: 0, struck: -1e6 }])),
-      pegs: beds.map(({ id, i }, n) => newPeg(at0(id, i), n * 1.7, n + 2, { tip: LYING, way: n * 2.4 })), abed: beds.map(() => true) }),
+      pegs: beds.map(({ id, i }, n) => newPeg(at0(id, i), n * 1.7, n + 2, { tip: LYING, way: n * 2.4 })), abed: beds.map(() => true), feels: null }),
     step(me, s) {
       const t = (me.now = s.tick)
       if (me.up ? gone(s) : comes(s)) {
@@ -131,7 +135,10 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         if (id === 'hotel' && (s.cast['trail.hotel'] as { does?: string } | undefined)?.does !== 'stands') l.from = Math.max(l.from, t + 20)
         if (t === l.from && (me.up ? l.b > 0 : l.b < LYING)) say(s, 'creak', 1, f.o, 0.7, 'plank')
         const struck = swing(l, me.up, PUSH.house, t)
-        if (struck === 'stands') say(s, 'slam', 3, f.o, 0.8, id)
+        if (struck === 'stands') {
+          say(s, 'slam', 3, f.o, 0.8, id)
+          say(s, 'note', 1, f.o, 0.8, `bar:${NOTES[id]}`)
+        }
         else if (struck === 'lies') say(s, 'knock', 2, at(f, [-5, 0, 0]).o, 0.8, 'plank')
       }
       const [x, , z] = s.ride.at
@@ -145,7 +152,15 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
         if (t === l.from) say(s, 'creak', 1, [b.x * 0.75, 8, b.z * 0.75], 0.5, 'plank')
         if (swing(l, far, PUSH.butte, t)) say(s, 'slam', 2, [b.x * 0.75, 8, b.z * 0.75], 0.5, 'butte')
       }
+      // He falls, and they cannot look; he has caught himself, and they hop.
+      for (const m of s.moments) if (m.tick === t && (m.kind === 'fall' || m.kind === 'save') && Math.hypot(m.at[0] - mid[0], m.at[2] - mid[2]) < SEES) me.feels = { what: m.kind, tick: t }
+      const felt = me.feels && t - me.feels.tick < FEELS ? me.feels : null
       me.pegs.forEach((p, n) => {
+        if (felt && !me.abed[n] && !p.down && !p.hop) {
+          const late = t - felt.tick - 4 - n * 3
+          if (felt.what === 'fall') p.squash = Math.max(p.squash, late > 0 && late < 44 ? 0.3 : 0)
+          else if (late > 0 && late % 26 === 0) hopTo(p, p.at)
+        }
         const { id, i } = beds[n]!, l = me.leaves[id]!
         if (me.abed[n]) {
           // He lies on it, and goes up with it as far as he can hold on.
@@ -207,7 +222,8 @@ export function townRises(site: Site, houses: Readonly<Record<House, Frame>>): v
     draw(me, sink, s, shot) {
       const near = Math.hypot(mid[0] - shot.at[0], mid[2] - shot.at[2])
       if (near > 190) return
-      me.pegs.forEach((p, n) => drawPeg(sink, p, shot, me.abed[n] ? { lids: 1 } : { live: p.down ? undefined : lives(s, me, n) }))
+      const winces = me.feels?.what === 'fall' && s.tick - me.feels.tick < 50
+      me.pegs.forEach((p, n) => drawPeg(sink, p, shot, me.abed[n] ? { lids: 1 } : { ...(winces && !p.down && { lids: 0.9 }), live: p.down ? undefined : lives(s, me, n) }))
       for (const id of all) {
         const l = me.leaves[id]!, u = (s.tick - l.struck) / 46
         if (u > 0 && u < 1) dust(sink, at(houses[id], [l.b < 0.5 ? 0.6 : -5, 0, 0]).o, u, l.b < 0.5 ? 4.6 : 6.5, 12)

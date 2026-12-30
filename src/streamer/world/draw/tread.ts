@@ -16,12 +16,14 @@ export const TREAD = `
 uniform highp sampler2D tread;
 /** 1 where he has just been, down to 0. */
 float trodden(vec2 p, float lasts){
-  vec2 g=p/${STEP}-.5, i=floor(g), f=g-i;
+  // Nine points and not four: a track that runs aslant over them had a saw's edge.
+  vec2 g=p/${STEP}, i=floor(g), f=g-i;
+  vec2 w[3]=vec2[3](.5*(1.-f)*(1.-f),.5+f*(1.-f),.5*f*f);
   float sum=0.;
-  for(int k=0;k<4;k++){
-    vec2 o=vec2(k&1,k>>1);
-    float t=time-texelFetch(tread,ivec2(mod(i+o,${DOTS}.)),0).r;
-    sum+=(t<0.?0.:max(1.-t/lasts,0.))*mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y);
+  for(int k=0;k<9;k++){
+    ivec2 o=ivec2(k%3,k/3);
+    float t=time-texelFetch(tread,ivec2(mod(i+vec2(o)-1.,${DOTS}.)),0).r;
+    sum+=(t<0.?0.:max(1.-t/lasts,0.))*w[o.x].x*w[o.y].y;
   }
   return sum;
 }
