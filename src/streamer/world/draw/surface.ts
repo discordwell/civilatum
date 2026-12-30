@@ -170,18 +170,18 @@ uniform float airy;  // one goes through it: it must not hide him
 #ifdef COPY
 uniform float coat;
 #endif
-#ifdef LIVE
+#if defined(CUT) && defined(LIVE)
 uniform float panes; // 1: only what is of glass, over all that is there already; 0: all but that
 #endif
-#ifndef HERO
-uniform vec4 hung[4]; // what hangs over the picture (Look.over): the sheet's middle, how much of it there is, 0 to 1; to its right, up, and half its sides; the ball's middle, and how large
+#if defined(CUT) && !defined(HERO)
+uniform vec4 hung[4]; // what hangs over the picture (Look.over), for the programs that can leave something out: the sheet's middle, how much of it there is, 0 to 1; to its right, up, and half its sides; the ball's middle, and how large
 #endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
 const vec4 FEEL[37]=vec4[37](${feel.join()});
 ${COMMON}
-#ifndef HERO
+#if defined(CUT) && !defined(HERO)
 /** That is nearer than the sheet, and lies before it. */
 bool hides(vec3 p){
   if(hung[0].w<=0.) return false;
@@ -213,16 +213,20 @@ void main(){
   bool kept=K>49.5;
   if(kept) K-=50.;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
+#ifdef CUT
   if(piece>0&&K>36.5) discard;
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
+#endif
   bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
   if(K>36.5) K=MATT;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
+#ifdef CUT
 #ifdef LIVE
   if(pane!=(panes>.5)) discard;
 #endif
   if(!screen_&&!arrow_&&hides(P)) discard;
+#endif
 #endif
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
@@ -252,6 +256,7 @@ void main(){
 #endif
 #ifndef HERO
   float gone=airy>.5||leafy?thinned(P):0.;
+#ifdef CUT
   if(hung[0].w>0.&&!screen_&&!arrow_){
     gone=max(gone,dodges(P));
 #ifdef COPY
@@ -259,6 +264,7 @@ void main(){
     if(airy<.5||leafy) gone=max(gone,hung[0].w*(1.-smoothstep(.58,.74,length(O.xz-eye.xz)/max(length(foot.xz-eye.xz),1.))));
 #endif
   }
+#endif
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
     int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
@@ -472,7 +478,8 @@ void main(){
   }
 #ifndef HERO
   // White as paper in any light.
-  if(arrow_) lit=mix(lit,c*BLANK,.8);
+  // (But where it lies on the air somebody stands on it, and his shadow with him: isle/finale.)
+  if(arrow_) lit=mix(lit,c*BLANK*(n.y>.55?mix(.5,1.,sun):1.),.8);
   if(!own_) lit=marked(O.x>1e5&&n.y>.75?rung(lit,at):lit,at);
 #endif
   lit=running(lit,ahead);

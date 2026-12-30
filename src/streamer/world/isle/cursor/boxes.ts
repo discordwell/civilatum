@@ -24,16 +24,16 @@ import { CURSOR, secs, type Box, type Chase, type Cursor } from './state'
 export const HIGH = 6.5
 const BACK = 0.42
 
-export interface Plan { at: V3; yaw: number; half: readonly [along: number, across: number]; high?: number; thing?: boolean }
+export interface Plan { at: V3; yaw: number; half: readonly [along: number, across: number]; high?: number; thing?: boolean; /** A thing is cut off so far under it (1.5). */ deep?: number }
 export const cutOf = (s: State, id: string): Cut | undefined => s.cuts?.find((c) => c.id === id)
 export const boxOf = (me: Cursor, id: string): Box | undefined => me.boxes.find((b) => b.id === id)
 
 /** False if it has its hands full: it does nothing then. */
-export function mark(me: Cursor, s: State, w: World, id: string, { at, yaw, half, high = HIGH, thing }: Plan): boolean {
+export function mark(me: Cursor, s: State, w: World, id: string, { at, yaw, half, high = HIGH, thing, deep = 1.5 }: Plan): boolean {
   const all = (s.cuts ??= [])
   const known = cutOf(s, id)
   if (!known && all.length >= MOST_CUTS) return false
-  const ground = thing ? at[1] - 1.5 : (heightAt(w.land, at[0], at[2]) || at[1]) - DEEP + 2
+  const ground = thing ? at[1] - deep : (heightAt(w.land, at[0], at[2]) || at[1]) - DEEP + 2
   const top = at[1] + high
   const cut: Cut = { id, at: [at[0], (ground + top) / 2, at[2]], half: [half[0], (top - ground) / 2, half[1]], yaw, blue: 1, floor: at[1], ...(thing && { thing }) }
   if (known) Object.assign(known, cut)

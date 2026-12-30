@@ -16,6 +16,7 @@ import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
 import { FINER } from './paintwork'
 import { OLD_COLOURS, OLD_SCREEN } from './old'
+import { puffs } from './puffs'
 import { skin } from './skin'
 import { FIT } from './fit'
 import { FELT } from './felt'
@@ -31,9 +32,9 @@ import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 /** A hobby room, a plan and a home computer have no grass. */
 const BARE: readonly Style[] = ['grey', 'card', '1985']
 
-/** All programs of one style. */
-function programs(gl: GL, style: Style) {
-  const s = styled(style)
+/** All programs of one style; `cut`: those that know what the arrow does to the world (cuts.ts). */
+function programs(gl: GL, style: Style, cut: boolean) {
+  const s = cut ? [...styled(style), 'CUT'] : styled(style)
   return {
     still: pass(gl, VERTEX, FRAGMENT, s),
     copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
@@ -83,18 +84,27 @@ function stream(gl: GL) {
       glass.from = Infinity
       glass.to = 0
       for (let k = 0, i = 0; i < hero; k++) {
-        const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }
-        low[0] = low[1] = low[2] = Infinity
-        high[0] = high[1] = high[2] = -Infinity
-        for (const end = Math.min(hero, i + BIT); i < end; i++) for (let a = 0; a < 3; a++) {
-          const v = m.data[i * FLOATS + a]!
-          if (v < low[a]!) low[a] = v
-          if (v > high[a]!) high[a] = v
-          if (a === 0 && m.data[i * FLOATS + 9] === STUFF.pane) {
+        const { low, high } = boxes[k] ??= { low: [0, 0, 0], high: [0, 0, 0] }, d = m.data
+        let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
+        for (const end = Math.min(hero, i + BIT); i < end; i++) {
+          const x = d[i * FLOATS]!, y = d[i * FLOATS + 1]!, z = d[i * FLOATS + 2]!
+          if (x < x0) x0 = x
+          if (x > x1) x1 = x
+          if (y < y0) y0 = y
+          if (y > y1) y1 = y
+          if (z < z0) z0 = z
+          if (z > z1) z1 = z
+          if (d[i * FLOATS + 9] === STUFF.pane) {
             glass.from = Math.min(glass.from, i)
             glass.to = i + 1
           }
         }
+        low[0] = x0
+        low[1] = y0
+        low[2] = z0
+        high[0] = x1
+        high[1] = y1
+        high[2] = z1
       }
     },
     draw(from: number, to: number) {
@@ -145,15 +155,15 @@ export function mapped(gl: GL, w: World) {
 export const METRES = 11
 
 export function kit(gl: GL) {
-  const styles = new Map<Style, Programs>()
+  const styles = new Map<string, Programs>()
   const flat = {
     still: pass(gl, VERTEX, NOTHING), copy: pass(gl, VERTEX, NOTHING, ['COPY']), live: pass(gl, VERTEX, NOTHING, ['LIVE', 'DARK', 'SHADOW']),
     land: pass(gl, LAND_VERTEX, NOTHING),
   }
   /** The same of a world out of which something has been cut; made with the others, so that the first hole does not wait for them. */
   const holed: typeof flat = {
-    still: pass(gl, VERTEX, AIR + CUT_SHADOW), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['LIVE', 'DARK', 'SHADOW']),
-    land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND),
+    still: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT']), copy: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'COPY']), live: pass(gl, VERTEX, AIR + CUT_SHADOW, ['CUT', 'LIVE', 'DARK', 'SHADOW']),
+    land: pass(gl, LAND_VERTEX, AIR + CUT_GROUND, ['CUT']),
   }
   // The near shadow is read twice over: as an answer, and as metres.
   const plain = gl.createSampler()!
@@ -165,7 +175,7 @@ export function kit(gl: GL) {
   const drawing = marks(gl)
   let tiles: WebGLTexture | null = null
   const parts = {
-    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl),
+    skin: skin(gl), air: air(gl), cuts: cutter(gl), live: stream(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -177,6 +187,7 @@ export function kit(gl: GL) {
     ...parts, flat, holed,
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
+      parts.puffs.ready()
       yield* parts.skin.load()
       while (!tiles) {
         const next = drawing.next()
@@ -188,9 +199,10 @@ export function kit(gl: GL) {
       for (const _ of this.load());
       return tiles
     },
-    style(id: Style): Programs {
-      if (!styles.has(id)) styles.set(id, programs(gl, id))
-      return styles.get(id)!
+    style(id: Style, cut = false): Programs {
+      const key = cut ? `${id} cut` : id
+      if (!styles.has(key)) styles.set(key, programs(gl, id, cut))
+      return styles.get(key)!
     },
     map: null as ReturnType<typeof mapped> | null,
     /** Of what the wide shadow was drawn. */

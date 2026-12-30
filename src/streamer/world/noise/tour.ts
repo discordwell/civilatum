@@ -27,8 +27,8 @@ const ramp = (t: number, from: number, sec: number, a: number, b: number) => a +
 
 const GUESTS: readonly PlaceId[] = ['plate', 'trail', 'rally', 'coast', 'flips', 'exit']
 const NAMES: Partial<Record<PlaceId, string>> = {
-  plate: 'the plate: claps and a kazoo', trail: 'the prairie: harmonica and banjo', rally: 'the race track: tuba, drum and trumpet', coast: 'the beach: a steel drum, and BOSSA 1 on a cheap keyboard', flips: 'the stunt lot: surf guitar',
-  exit: 'the desert: the car radio, far away',
+  plate: 'the plate: claps and a kazoo', trail: 'the prairie: harmonica and banjo', rally: 'the race track: tuba, snare and trumpet', coast: 'the beach: a steel drum and a bossa', flips: 'the stunt lot: surf guitar',
+  exit: 'the desert: vibes, late at night',
 }
 const CREATURES = [
   ['quack', 'a duck'], ['tub', 'the duck in the bathtub'], ['shoe', 'the duck in the shoe'], ['trolley', 'the duck in the trolley'], ['cabinet', 'the duck in the filing cabinet'], ['tiny', 'the duck in the perfect car'], ['moo', 'an ox'], ['sigh', 'the ox is tired'],
@@ -52,7 +52,7 @@ export const TOUR: readonly Chapter[] = [
     },
   },
   {
-    id: 'organ', title: 'The crank organ, slow and fast', ask: 'It is the wheel that cranks it. Is it funny at 2 m/s, and at 18?', sec: 24, ride: 'wheel',
+    id: 'organ', title: 'The band, slow and fast', ask: 'The wheel conducts it. Is it a tune at 2 m/s, and at 18?', sec: 24, ride: 'wheel',
     script(t): Act {
       const v = t < 5 ? 2.2 : t < 12 ? 8 : t < 19 ? ramp(t, 12, 4, 8, 18) : 8
       const say: Act['say'] = at(t, 20) ? [['thunk', 1, undefined, 4], ['jump', 1]] : at(t, 21.6) ? [['land', 0.7]] : []

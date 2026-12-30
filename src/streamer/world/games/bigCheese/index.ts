@@ -1,6 +1,7 @@
 import { gazeEye } from '../../isle/antics'
 import { chaseHears, cursorEye, cursorOf } from '../../isle/cursor'
 import { islandEye, pauseEye } from '../../isle/eyes'
+import { finaleEye, finaleHears, finaleLook } from '../../isle/finale'
 import { drawStory, hungOf, storyEye, storyOf } from '../../isle/story'
 import { hourOf, lightAt } from '../../isle/story/hour'
 import { postcard } from '../../isle/tour'
@@ -47,15 +48,15 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   begin: (s, w, level, kept) => begin(s, w, level, beta, kept),
   input, keep, marks, step, key, esc,
   // Under water everything is far away.
-  hear: (_r, s) => (sunk(s) > 2 ? { ...chaseHears(cursorOf(s), s), dull: 0.7 } : chaseHears(cursorOf(s), s)),
+  hear: (_r, s) => finaleHears(s) ?? (sunk(s) > 2 ? { ...chaseHears(cursorOf(s), s), dull: 0.7 } : chaseHears(cursorOf(s), s)),
   holds: (r) => r.pause !== null,
   eye(r, s, w, own, shape = 16 / 9) {
-    const now = cursorEye(s, own) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w)) ?? storyEye(s, w, own, shape)
+    const now = finaleEye(s, w, own, shape) ?? cursorEye(s, own) ?? painting.eye(r.paint, s, w, own) ?? oddly.eye(r.odd, s, own) ?? gazeEye(r.tour?.play, s, own) ?? islandEye(w, s, own, postcard(r.tour, s, w)) ?? storyEye(s, w, own, shape)
     // In the pause he looks at whoever has stopped him, before the title too. Else the title first, and from there over to whatever eye it is then.
     return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },
   look(r, s) {
-    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? sunkLook(s) ?? oddly.look(r.odd, s) ?? lit(r, s)
+    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? sunkLook(s) ?? oddly.look(r.odd, s) ?? finaleLook(s, lit(r, s))
     const over = storyOf(s)?.show ? { over: (eye: Eye, shape: number) => hungOf(s, eye, shape) } : null
     return r.paint.shown || over ? { ...light, ...over, ...(r.paint.shown && { finish: { ...r.paint.shown } }) } : light
   },

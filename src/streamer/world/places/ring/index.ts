@@ -10,6 +10,7 @@ import { story } from '../../isle/story'
 import { cursor } from '../../isle/cursor'
 import { scrollBar } from '../../isle/cursor/bar'
 import { prize } from '../../isle/cursor/prize'
+import { finale } from '../../isle/finale'
 import type { Place } from '../../types'
 import { bell } from './bell'
 import { cakes } from './cake'
@@ -35,6 +36,7 @@ export const ring: Place = {
     site.actor(story)
     site.actor(lampLight)
     site.actor(cursor)
+    site.actor(finale)
     gates(site)
     yield
     song(site)
