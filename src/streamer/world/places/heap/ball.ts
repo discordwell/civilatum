@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import { add, cross, FLOATS, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
 import { paperBall } from '../../../roll/props'
+=======
+import { add, cross, mix3, mul, type Sink, unit } from '../../../deadwatch/ending/mesh'
+import { paper } from '../../cast/figures'
+>>>>>>> boat/beat-odd~1
 import { say } from '../../ride'
 import { STUFF, type Frame, type State, type V3, type Way, type Wheel, type World } from '../../types'
 
@@ -16,8 +21,8 @@ const FRONT = Math.PI * 0.62, UNDER = (Math.PI - FRONT) * BALL
 /** Ticks he sails down, where it had him high up. */
 const SAILS = 34
 
-let made: Sink | null = null
 /** With its middle in the frame's origin; `size` 1 is as it is thrown. */
+<<<<<<< HEAD
 export function crumpled(s: Sink, f: Frame, size = 1): void {
   if (!made) {
     const part = new Sink()
@@ -36,6 +41,9 @@ export function crumpled(s: Sink, f: Frame, size = 1): void {
   }
   stamp(s, made, f, size)
 }
+=======
+export const crumpled = (s: Sink, f: Frame, size = 1): void => paper(s, f, BALL * 1.1 * size)
+>>>>>>> boat/beat-odd~1
 /** Rolled so far along `go`, about its middle at `o`. */
 export function rolled(o: V3, go: V3, far: number): Frame {
   const ahead = unit([go[0], 0, go[2]])

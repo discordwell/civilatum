@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { atIn, FLOATS, hex, Sink, stamp, turned, WORLD, type V3 } from '../../../deadwatch/ending/mesh'
-import { kept, uncut } from '../../draw/kept'
+import { clouded, kept, uncut } from '../../draw/kept'
 import '../figures'
+import { NUMBERS } from './clay'
 import { FIGURES, sculpt, show, type Figure } from './figure'
 import { fleshed, found, lengthOf } from './flesh'
 
@@ -25,6 +26,13 @@ it('a figure goes through whatever is done to a sink, and the painter finds it w
   }
 })
 
+it('what is made part of the storm that eats the world still says who it is', () => {
+  const [one] = FIGURES, sink = new Sink()
+  show(sink, one, standing(one))
+  for (let i = FLOATS - 1; i < sink.n; i += FLOATS) sink.data[i] = clouded(sink.data[i]!)
+  expect(found(sink.data, 0)).toMatchObject({ it: { id: one.id }, also: 150 })
+})
+
 it('where nobody looks for figures they are plain triangles, and everything else is as it was', () => {
   const [one] = FIGURES, sink = new Sink()
   sink.quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], 0)
@@ -46,10 +54,12 @@ function sculptNow(one: Figure, level: number) {
   }
 }
 it.each(FIGURES.map((f) => [f.id, f] as const))('%s: its nets are whole, and coarser from afar', (_, one) => {
-  const nets = [0, 2].map((level) => sculptNow(one, level))
+  const nets = [0, 1, 2].map((level) => sculptNow(one, level)), foot = one.bones[one.names[0]!]!
   for (const { data, ix } of nets) {
+    // No corner lies far off (one of a car did, 197 m away, as a red line into the sky).
+    for (let i = 0; i < data.length; i += NUMBERS) expect(Math.hypot(data[i]! - foot[0], data[i + 1]! - foot[1], data[i + 2]! - foot[2])).toBeLessThan(one.reach * 1.6)
     expect(data.every(Number.isFinite)).toBe(true)
     expect(ix.length).toBeGreaterThan(0)
   }
-  expect(nets[0]!.ix.length).toBeLessThan(nets[1]!.ix.length)
+  expect(nets[0]!.ix.length).toBeLessThan(nets[2]!.ix.length)
 })

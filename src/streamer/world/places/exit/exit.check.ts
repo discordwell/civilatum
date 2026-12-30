@@ -7,7 +7,11 @@ import type { Body, Input, State, V3, Wheel } from '../../types'
 import { family, type FamilyMe } from './family'
 import { by, onRoad, YAW } from './ground'
 import { LINE } from './loop'
+<<<<<<< HEAD
 import { LUMPS } from '../../cast/figures/storm'
+=======
+import { LUMPS } from '../../cast/figures'
+>>>>>>> boat/beat-odd~1
 import { STORM } from './sleeper'
 import { inCar, MATTRESS, PILES } from './tower'
 

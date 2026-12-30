@@ -2,10 +2,14 @@
 // stretches out to the tail of the car. Both are the cast's; here they get what they do and what they look at.
 import { atIn, FLOATS, mul, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix } from '../../../roll/math'
-import { puff } from '../../../roll/props/kit'
 import { stormWall, type Storm as Pose } from '../../cast'
+<<<<<<< HEAD
 import { CLOUD } from '../../cast/figures/storm'
+=======
+import { CLOUD, tuft } from '../../cast/figures'
+>>>>>>> boat/beat-odd~1
 import { hang, pole, wire } from '../../places/exit/wires'
+import { clouded } from '../../draw/kept'
 import { STUFF } from '../../types'
 import { setDown } from './goods'
 import { runt } from './home'
@@ -20,7 +24,7 @@ export const faceAt = (r: Trip, me: V3, narrow = false): number => (r.phase === 
 
 /** Nothing of the storm is ever eaten by it, and nothing of it pales. */
 function asCloud(s: Sink, from: number) {
-  for (let i = from + 9; i < s.n; i += FLOATS) s.data[i] = s.data[i] === STUFF.flat ? STUFF.cloudlit : STUFF.cloud
+  for (let i = from + 9; i < s.n; i += FLOATS) s.data[i] = clouded(s.data[i]!)
 }
 
 /** In the hairpins one sees it whole: it has the end of the telephone line between its lips and sucks it in as one does spaghetti. 0 to 1. */
@@ -64,8 +68,8 @@ export function wall(s: Sink, r: Trip, x: number, me: V3, tick: number, ahead?: 
   for (const k of [-1, 1]) for (let i = 0; i < 6; i++) {
     const w = Math.sin(t * 0.5 + i * 2 + k), a = i / 5
     const o: V3 = [x - 30 + a * a * 170, 24 - a * 6 + w * 2, z + k * (128 + a * 62)]
-    puff(s, turned(o, i), [30 - a * 6, 34 - a * 10, 27], i % 2 ? CLOUD.base : CLOUD.deep, 11, 0, 7)
-    puff(s, turned([o[0] - 14, 52 - a * 22, o[2] + k * 8], i), [27, 24, 25], CLOUD.deep, 10, 0, 6)
+    tuft(s, turned(o, i), [30 - a * 6, 34 - a * 10, 27], i % 2 ? CLOUD.base : CLOUD.deep, i, 0.2)
+    tuft(s, turned([o[0] - 14, 52 - a * 22, o[2] + k * 8], i), [27, 24, 25], CLOUD.deep, i + 6)
   }
   // The lamp stays lit in there.
   if (r.gone.includes('lamp') && r.phase === 'drive' && r.storm.x > r.lamp) {
@@ -109,7 +113,7 @@ export function head(s: Sink, r: Trip, wallAt: V3, tail: Frame, tick: number, ey
     const v = i / n, w = Math.sin(v * Math.PI)
     const p: V3 = [mix(wallAt[0], to[0] - 5, v), mix(9, to[1] + 3.2, v) + w * 3 + Math.sin(tick * 0.12 + i) * 0.5, mix(wallAt[2], to[2], v) + Math.sin(tick * 0.08 + i * 0.9) * w * 2]
     const q = mix(8, 3.7, v) * (1 + 0.08 * Math.sin(tick * 0.2 + i * 2))
-    puff(s, turned(p, i), [q, q * 0.92, q], i % 2 ? CLOUD.base : CLOUD.light, 11, 0, 6)
+    tuft(s, turned(p, i), [q, q * 0.92, q], i % 2 ? CLOUD.base : CLOUD.light, i, 0.3)
   }
   // It remembers the handbag, and the second time looks at it first.
   const wary = m === 'bites' && hits > 0 && t < 1

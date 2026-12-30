@@ -1,10 +1,14 @@
+<<<<<<< HEAD
 import { partOf, piece, WORLD } from '../../../cast/paint'
 import { add, box, cross, hex, mix3, mul, stamp, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
+=======
+import { add, box, cross, hex, mix3, mul, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
+import { pup } from '../../../cast/figures'
+>>>>>>> boat/beat-odd~1
 import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
 import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, lively, pace, refereeOf } from './acts'
-import { pup } from './pup'
 import { beside, locate } from './route'
 
 // The last bit of the storm lives up here. It is glad that somebody has come, and keeps right over him. Where it has rained the road is like ice: he slides where

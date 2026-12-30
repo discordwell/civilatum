@@ -1,10 +1,12 @@
 import { atIn, turned } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { at, block } from '../../../roll/props/kit'
+import { lives, regard, blink } from '../../cast/craft/alive'
+import { jack as inHisBox } from '../../cast/figures'
 import { piece } from '../../cast/paint'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
-import type { Actor, Body, Frame, Site, State } from '../../types'
+import type { Actor, Body, Frame, RGB, Site, State } from '../../types'
 import { BALCONY, F, PIPE, PIPE_HIGH, PIPE_LIP, RUNUP, SEESAW, SEESAWS } from './plan'
 import { arrows, C, slab, stops } from './shapes'
 import { seesaws, type SeesawState } from './toys'
@@ -13,6 +15,8 @@ import { seesaws, type SeesawState } from './toys'
 // air because an anvil lies on the other one; railings on the half pipe, and on its south side a balcony for the jack in the box.
 
 const TOP = F + PIPE_HIGH + 0.03
+/** All his colours are that of paper, for the edge round him. */
+const PAPER = Array.from({ length: 10 }, (): RGB => [1.3, 1.27, 1.2])
 const WALL = PIPE_LIP + PIPE.deck
 /** Where the box stands, across the pipe: in the middle of all there is to land on. */
 const JACK = PIPE.z + PIPE_LIP + (PIPE.deck + BALCONY) / 2
@@ -93,5 +97,9 @@ export function setBalcony(site: Site): void {
   site.way({ id: 'planks', pull: 4.4, points: [[RUNUP.x0 - 12, F + SEESAW.high, SEESAW.z], [SEESAWS[2].x + 14, F + SEESAW.high, SEESAW.z]] })
   railings(site)
   site.actor(jack)
-  find(site, 'jack', 0, 0, { on: jack.id, at: [0, 0, 0] })
+  // He jumps out by himself, looks round for whoever is there, and is wound up again.
+  find(site, 'jack', 0, 0, { on: jack.id, at: [0, 0, 0], lies(sink, f, s, white) {
+    const live = lives(s, jack, 5), box = at(f, [0, 0, 0], 0.45), sees = regard(live, at(f, [0, 1.05, 0]), 0.9)
+    inHisBox(sink, box, live.now, { look: Math.PI / 2 - 0.45 + sees.turn, mien: white ? { paints: PAPER } : { gaze: sees.gaze, shut: blink(live.now, 5) } })
+  } })
 }

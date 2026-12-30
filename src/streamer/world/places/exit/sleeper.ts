@@ -1,5 +1,6 @@
 import { add, atIn, clamp, dice, hex, mix3, mul, smooth, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, gold, green, line, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
+import { CLOUD, HEARTH, tuft } from '../../cast/figures'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
@@ -9,8 +10,12 @@ import { by, HIGH, SPIT } from './ground'
 import { triumphs } from './line'
 import { thing } from './luggage'
 import { church } from './roadside'
+<<<<<<< HEAD
 import { CLOUD } from '../../cast/figures/storm'
 import { bolt, breathAt, gullet, HEARTH, roomAt, storm, stormSolid, tongue, type StormPose } from './storm'
+=======
+import { bolt, breathAt, floor, gullet, roomAt, storm, stormSolid, type StormPose } from './storm'
+>>>>>>> boat/beat-odd~1
 
 // The storm that never left. It ate, and now it is full and sleeps with its mouth open across the last bit of the road: it draws
 // one in and blows one out. Inside it is warm.
@@ -109,12 +114,18 @@ const sleeper: Actor<SleeperMe> = {
     }
     const eye = local(shot.at)
     const inside = eye[0] < 15.5 && eye[0] > -11 && Math.abs(eye[2]) < 9.5 && eye[1] < 8.6
+<<<<<<< HEAD
     // Round its side, and out far enough that its cheeks are not in it.
     const u = smooth(me.turns), round = at(f0, [0, 0, 0], -ROUND.by * u)
     if (u) Object.assign(pose, { open: [Math.max(me.eye, 1.22 * u), 1.22 * u], look: [0.12, 0.05], brow: Math.max(pose.brow, u * 0.9), mouth: pose.mouth + (0.42 - pose.mouth) * u, bubble: me.bubble * (1 - u) })
     storm(s, f0, pose, st.tick, inside, at(round, [ROUND.out * u, 1.5 * u, 0]))
+=======
+    // The lamp that it ate shines through it, all the brighter the fuller it is of air and the darker the day; and where somebody has bumped into it there is a short circuit.
+    const jolt = me.bumped ? Math.max(0, 1 - (st.tick - me.bumped) / 34) * (0.6 + 0.4 * Math.sin(st.tick * 1.7)) : 0
+    storm(s, f0, pose, st.tick, inside, 0.3 + 0.2 * Math.max(0, pose.full) + 0.35 * (st.night ?? 0) + 1.5 * jolt + 0.6 * me.eye)
+>>>>>>> boat/beat-odd~1
     if (me.hides > 0.03) for (const [x, y, z, k] of [[15.5, 13, 5, 5], [15.8, 13.4, -5, 5.2], [17, 12.6, 0, 4.4]] as const)
-      puff(s, at(f0, [x, y + (1 - me.hides) * 9, z]), [k * 0.5 * me.hides, k * 0.75 * me.hides, k * me.hides], CLOUD.rim, 12)
+      tuft(s, at(f0, [x, y + (1 - me.hides) * 9, z]), [k * 0.55 * me.hides, k * 0.8 * me.hides, k * 1.05 * me.hides], CLOUD.rim, x)
     if (st.tick - me.bumped < 34 && me.bumped) {
       const top = add(atIn(f0, [4, 25, 0]), me.where, 0)
       bolt(s, top, add(me.where, [Math.sin(st.tick * 0.9) * 1.2, 0, Math.cos(st.tick * 0.7) * 1.2]), 0.42, Math.floor(st.tick / 5))
@@ -244,8 +255,8 @@ function mows(s: Sink, st: State) {
 }
 
 export function theStorm(site: Site): void {
-  site.draw((s) => gullet(s, f0), { solid: true, floor: 'cloud', seen: 120 })
-  site.draw((s) => tongue(s, f0), { solid: true, floor: 'cloth', seen: 120 })
+  site.draw((s) => gullet(s, f0), { solid: 'only', floor: 'cloud' })
+  site.draw((s) => floor(s, f0), { solid: true, floor: 'cloth', seen: 120 })
   site.draw((s) => stormSolid(s, f0), { solid: 'only', floor: 'cloud' })
   site.draw((s) => {
     // The strip of lawn, mown in two colours.
