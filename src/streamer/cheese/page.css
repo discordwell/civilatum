@@ -35,6 +35,9 @@
 .cheese-hint[data-hands=fingers] { left: calc(19% + var(--l) / 2); bottom: calc(15% + var(--b)); font-size: 26px; gap: 0.4em }
 .cheese-hint[data-hands=fingers][data-does=jump], .cheese[data-left=true] .cheese-hint[data-hands=fingers] { left: calc(81% - var(--r) / 2) }
 .cheese[data-left=true] .cheese-hint[data-hands=fingers][data-does=jump] { left: calc(19% + var(--l) / 2) }
+/* He rolls where the thumb will be, as long as he rolls by himself. */
+.cheese[data-film=true] .cheese-hint[data-hands=fingers] { left: 36%; bottom: calc(9% + var(--b)) }
+@container (max-aspect-ratio: 1/1) { .cheese[data-film=true] .cheese-hint[data-hands=fingers] { left: 52%; bottom: calc(5% + var(--b)); font-size: 30px } }
 @keyframes cheese-in { from { opacity: 0; transform: translateX(-50%) scale(0.6) } }
 @keyframes cheese-key { 0%, 55%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 72% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
 @keyframes cheese-hold { 0%, 15%, 88%, 100% { translate: 0 0; box-shadow: 0 0.28em 0 #b8ab8c, 0 0.28em 0 2px var(--ink) } 28%, 76% { translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px var(--ink) } }
@@ -75,13 +78,14 @@
   .cheese .trash-win { left: 3cqw; width: 94cqw; height: min(118cqw + 9.5em, 76cqh) }
   .cheese .cheese-foot button { flex: 1 0 auto }
 }
-/* A phone on its side: every line counts. */
+/* A phone on its side: the island on the left, and what one can press in a column beside it. */
 @container (max-height: 460px) and (min-aspect-ratio: 1/1) {
-  .cheese .trash-win { top: calc(max(2.5cqh, var(--t))); height: calc(95cqh - max(0px, var(--b) - 2.5cqh)); width: min(66cqw, 150cqh) }
-  .cheese .trash-win header { padding: 0.2em 0.4em 0.2em 0.9em }
-  .cheese .cheese-foot { gap: 0.4em; padding: 0.4em 0.5em }
-  .cheese .cheese-foot button { min-height: 2.6em; padding: 0 0.6em; font-size: 0.92em }
-  .cheese-foot a { padding: 0; font-size: 0.9em }
+  .cheese .trash-win { top: calc(max(2.5cqh, var(--t))); height: calc(95cqh - max(0px, var(--b) - 2.5cqh)); width: min(70cqw, 170cqh); display: grid; grid-template: auto 1fr / 1fr auto }
+  .cheese .trash-win header { grid-column: 1 / -1; padding: 0.15em 0.4em 0.15em 0.9em }
+  .cheese .cheese-foot { flex-flow: column; justify-content: center; gap: 0.4em; width: 11.5em; padding: 0.4em 0.5em; border-top: 0; border-left: 3px solid var(--ink) }
+  .cheese .cheese-foot button { flex: 0 1 3em; min-height: 0; padding: 0 0.6em; white-space: nowrap }
+  .cheese-foot a { flex: none; padding: 0.2em 0 0; font-size: 0.88em; line-height: 1.2 }
+  .cheese .trash-under { height: 100% }
 }
 /* One leaves a machine by a button. */
 .cheese button.arcade-esc { z-index: 4; left: calc(max(12px, var(--l)) + 2px); top: calc(max(12px, var(--t)) + 2px); bottom: auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: var(--ink); border: 2.5px solid var(--paper); border-radius: 12px; cursor: pointer }

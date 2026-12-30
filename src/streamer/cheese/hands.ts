@@ -33,6 +33,8 @@ export interface Wants {
   open(): boolean
   /** The stick is under the right thumb. */
   left(): boolean
+  /** Nobody has him yet: then a finger is the stick wherever it comes down. */
+  free(): boolean
 }
 interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number }
 
@@ -66,6 +68,8 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     for (const id of [...fingers.keys()]) lift(id)
   }
   void labels()
+  // Until something is pressed: a phone has fingers.
+  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) setHands('fingers')
 
   // ---- fingers
   const ring = document.createElement('div'), knob = document.createElement('i'), hold = document.createElement('div')
@@ -90,13 +94,14 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     if (e.pointerType !== 'mouse') setHands('fingers')
     const box = el.getBoundingClientRect()
     const x = e.clientX - box.left, y = e.clientY - box.top
-    const does = x < box.width / 2 !== wants.left() ? 'steer' : 'jump'
+    const free = wants.free()
+    const does = free || x < box.width / 2 !== wants.left() ? 'steer' : 'jump'
     if ([...fingers.values()].some((f) => f.does === does)) return
     const f: Finger = { does, x, y, dx: 0, dy: 0 }
     fingers.set(e.pointerId, f)
-    knob.style.transform = ''
+    if (does === 'steer') knob.style.transform = ''
     show(does === 'steer' ? ring : hold, f)
-    if (does === 'jump') wants.press(' ')
+    if (does === 'jump' || free) wants.press(' ')
   }
   const drag = (e: PointerEvent): void => {
     const f = fingers.get(e.pointerId)

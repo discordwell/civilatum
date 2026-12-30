@@ -94,7 +94,7 @@ function Play({ w, s, level, again }: { w: World; s: State; level: number; again
     if (!rulesOf(s).film || rulesOf(s).film!.woke) keep({ level, s })
   }, [s, level])
   useEffect(() => {
-    const hands = handsOn(box.current!, { press, pause: () => press('p'), open: () => rulesOf(s).pause !== null, left: () => set.left })
+    const hands = handsOn(box.current!, { press, pause: () => press('p'), open: () => rulesOf(s).pause !== null, left: () => set.left, free: () => rulesOf(s).film?.woke === 0 })
     me.current.hands = hands
     const leave = (): void => { if (document.hidden) save() }
     document.addEventListener('visibilitychange', leave)

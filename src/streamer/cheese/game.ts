@@ -14,6 +14,12 @@ const eyes = new WeakMap<State, { own: Eye; shape: number }>()
 export const shapeOf = (): number => innerWidth / Math.max(1, innerHeight)
 const plays = (i: Input): boolean => !!(i.drive || i.lean || i.jump || i.squeak)
 
+function wake(r: Rules, s: State): void {
+  if (!r.film || r.film.woke) return
+  film.wake(r.film, s, eyes.get(s)?.own ?? null, eyes.get(s)?.shape ?? 1.78)
+  r.tour = null
+}
+
 export const cheese: Game<Rules> = {
   ...bigCheese,
   begin(s, w, level, kept) {
@@ -26,8 +32,7 @@ export const cheese: Game<Rules> = {
     const m = r.film
     if (m && !m.woke) {
       if (!plays(i)) return bigCheese.input!(r, s, w, film.hands(s) ?? bigCheese.bot(r, s, w))
-      film.wake(m, s, eyes.get(s)?.own ?? null, eyes.get(s)?.shape ?? 1.78)
-      r.tour = null
+      wake(r, s)
     }
     if (m && !s.inside) {
       if (i.drive) m.went = true
@@ -38,6 +43,7 @@ export const cheese: Game<Rules> = {
   },
   /** The pause is the page's, also over a game he plays in a machine; the way out of that is Esc. */
   key(r, k, s, w) {
+    if (!r.pause && !/^(?:p|Escape)$/i.test(k)) wake(r, s)
     if (!s.inside) return k === 'Escape' && !r.pause ? bigCheese.key!(r, 'p', s, w) : bigCheese.key!(r, k, s, w)
     if (!r.pause && k !== 'p' && k !== 'P') return bigCheese.key!(r, k, s, w)
     // From in there nobody falls out of the sky.

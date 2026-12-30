@@ -75,7 +75,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
       <Bar close={() => press(PRESS.resume)} />
       <div className="trash-scroll">
-        <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle" style={{ backgroundImage: `url(${islandPicture(w, look.finish)})` }}>
+        <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle" style={{ backgroundImage: `url(${islandPicture(w, look.finish, !!Foot)})` }}>
           {FOLDERS.map((id) => {
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
