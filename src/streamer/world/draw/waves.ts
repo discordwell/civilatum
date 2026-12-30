@@ -15,10 +15,45 @@ void main(){
   gl_Position=vp*vec4(pos,1.);
 }`
 
+/** Of a bay whose waves stand up (bay.ts): each point of its net goes where the shape says, and leans as its neighbours do. */
+export const bayVertex = (shape: string): string => `
+${AIR}
+layout(location=0) in vec2 at;
+uniform mat4 vp;
+uniform vec4 bayNow;
+uniform highp sampler2D heights;
+out vec3 P;
+out vec2 F;
+out vec3 N;
+out vec4 how;
+${shape}
+float ground(vec2 p){
+  vec2 g=(p+lay.x)/lay.y, i=floor(g), f=g-i;
+  ivec2 a=ivec2(i), b=a+1;
+  return mix(mix(texelFetch(heights,a,0).r,texelFetch(heights,ivec2(b.x,a.y),0).r,f.x),mix(texelFetch(heights,ivec2(a.x,b.y),0).r,texelFetch(heights,b,0).r,f.x),f.y);
+}
+vec3 on(vec2 p, out vec4 h){ vec2 r=rolled(p,ground(p),h); return vec3(p.x,r.x,p.y+r.y); }
+void main(){
+  vec4 h;
+  F=vec2(0.);
+  P=on(at,how);
+  vec3 a=on(at+vec2(.9,0.),h)-P, b=on(at-vec2(0.,.3),h)-P;
+  vec3 n=cross(a,b);
+  N=n/max(length(n),1e-4);
+  gl_Position=vp*vec4(P,1.);
+}`
+
+export const bayFragment = (shape: string): string => WATER_FRAGMENT.replace('//BAY', `uniform vec4 bayNow;\n${shape}`)
+
 export const WATER_FRAGMENT = `
 ${AIR}
 in vec3 P;
 in vec2 F;
+#ifdef BAY
+in vec3 N;
+in vec4 how; // foam; light it lets through; metres behind the edge of what runs up the sand; how much of a great one
+//BAY
+#endif
 uniform sampler2D bed, floors;
 uniform float ends;
 out vec4 color;
@@ -49,6 +84,11 @@ void main(){
   float ring=wet_*sin(r_*4.2-time*7.)*exp(-r_*.33)*smoothstep(.6,1.4,r_);
   lean+=ring*.22*(P.xz-foot.xz)/max(r_,.3);
   vec3 n=normalize(vec3(lean.x,1.,lean.y));
+#ifdef BAY
+  float off_=offShore(P.xz), wall=1.-smoothstep(.35,.9,N.y);
+  vec3 N_=normalize(N);
+  n=normalize(N_+vec3(lean.x,0.,lean.y)*mix(1.,1.5,wall));
+#endif
   float sun=sunbeam(P,vec3(0.,1.,0.));
   vec4 r=about(P,vec3(0.,1.,0.));
   vec3 light_=glow*sun*.62+shade*r.a;
@@ -72,7 +112,17 @@ void main(){
   body=mix(vec3(.32,.07,.16),vec3(.05,.03,.16),smoothstep(1.,7.,d));
 #endif
   body*=light_*1.25;
+#ifdef BAY
+  // The side that is turned away from the sun is in its own shade, and there one sees through it: the thinner, the brighter.
+  float away=smoothstep(.45,-.35,dot(N_,key)), against=max(dot(way,normalize(vec3(key.x,key.y*.35,key.z))),0.);
+  body*=1.-.45*away*(1.-how.y);
+  float veins=.72+.56*blots(vec2(P.x*.21,P.y*.5+P.z*.08-time*.05)).g;
+  vec3 thru=glow*sun*vec3(.05,.52,.4)*how.y*(.25+.95*against*against)*mix(.35,1.,away)*veins;
+#endif
   vec3 c=mix(body,sand,exp(-path*vec3(1.25,.38,.3)));
+#ifdef BAY
+  c+=thru;
+#endif
   // The sky lies on it, the more the flatter one looks, and the sun in pieces.
   float fresnel=.03+.97*pow(1.-max(dot(n,-way),0.),5.);
   vec3 back=reflect(way,n);
@@ -88,6 +138,15 @@ void main(){
   float w=max(fwidth(deep),.004), lace=blots(P.xz/3.3+lean*.4).b*.6+blots(P.zx/1.1-lean*.3).g*.4;
   float swing=sin(time*.8+blots(P.xz/41.).r*11.), hem=1.-smoothstep(.02,.1+w,deep-.06-.07*swing-.16*(lace-.5));
   float come=fract(deep*.55+time*.11+(blots(P.xz/13.).g-.5)*.9), line=smoothstep(.0,.1,come)*(1.-smoothstep(.1,.42,come))*(1.-smoothstep(.35,1.7,deep))*(1.-smoothstep(.25,.8,w));
+#ifdef BAY
+  // Here the foam comes from the waves themselves: where they break, what they leave behind, and the edge that runs up the sand.
+  float fine=clamp((blots(P.xz/vec2(2.3,1.7)+vec2(0.,-P.y*.4)).b*.55+blots(P.zx/.62+vec2(P.y*.5,0.)).g*.45-.27)*2.1,0.,1.);
+  float foam=how.x*1.25, ashore=smoothstep(3.,.5,off_);
+  foam=max(foam,ashore*max(1.15*(1.-smoothstep(.0,.55+.6*lace,how.z)),.62*(1.-smoothstep(.4,6.5,how.z))));
+  hem*=1.-smoothstep(4.,2.,off_);
+  line=line*.55*smoothstep(2.,5.,off_);
+  hem=max(hem,smoothstep(1.02-foam,1.34-foam,fine+.02)*step(.001,foam));
+#endif
   float white=max(hem,line*smoothstep(.44,.6,lace+.12*line));
   // White horses out at sea, and streaks where a river is in a hurry.
   float crest=smoothstep(.72,.86,blots(P.xz/vec2(47.,19.)+time*vec2(.004,.012)).b)*smoothstep(.55,.7,lace)*smoothstep(2.,5.,deep)*.45*(1.-smoothstep(50.,170.,far));
@@ -115,5 +174,10 @@ void main(){
   float reach=min(far,mix(far,shadeTo.w*.8,.5));
   c=mix(c,hazy(c,reach,way,P.y),.8);
   c=mix(c,airAt(vec3(way.x,.01,way.z)),smoothstep(500.,4000.,far)*.8);
+#ifdef BAY
+  // In a great one one sees who comes with it.
+  color=vec4(packed(c),1.-.6*how.w*(1.-clamp(white,0.,1.))*smoothstep(.25,1.3,P.y));
+#else
   color=vec4(packed(c),SOLID);
+#endif
 }`

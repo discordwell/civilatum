@@ -196,6 +196,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.bindVertexArray(null)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.depthFunc(gl.LESS)
+    k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
+      begin(p)
+      gl.uniform1f(p.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
+      ground.bind(p, 4)
+    }, cost)
     if (meadow) for (const part of [null, ...pieces]) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
       begin(p, part?.n)
       const from = part ? k.cuts.carried(view, part) : view
@@ -325,6 +330,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
     const sky = weather(w, eye.at, look, s.night)
+    k.map!.bay.wear(style)
     k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
@@ -413,6 +419,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost()) return
       const k = ready(w)
       k.style(style)
+      k.map!.bay.wear(style)
       yield* k.load()
       yield* k.map!.load()
     },

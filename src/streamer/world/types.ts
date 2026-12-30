@@ -129,6 +129,8 @@ export interface Place {
   light?: Partial<Weather>
   /** Its light is the same at every hour: the sunset at the lot, the storm that never left. */
   timeless?: boolean
+  /** The sea before its shore, where that has a shape. */
+  bay?: Bay
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
@@ -141,6 +143,19 @@ export interface Place {
   takes?(w: World, s: State, own: () => Eye, look: Look, wide: number, high: number): Take | null
   /** What is to be heard here, over the game's own wish. noise/ */
   hear?(s: State): Sounds | null
+}
+
+/** A piece of the sea with waves one can stand before: instead of the flat sea there. By places/coast (breakers.ts), drawn by draw/bay.ts; ride/water.ts lifts by it whoever swims there. */
+export interface Bay {
+  /** Where the flat sea is left out. Its net has to cover that, but for what lies under the land, and be level along the edge. */
+  box: readonly [x0: number, z0: number, x1: number, z1: number]
+  /** x and z of each point, and three points for each triangle: the farthest first, for one sees through the waves. */
+  net(): { points: Float32Array; order: Uint16Array }
+  /** GLSL, with `bayNow` and `time`: `float offShore(vec2 p)`, metres from the sand, and `vec2 rolled(vec2 p, float ground, out vec4 how)`, how high the water stands at p and how far it hangs over to the south. */
+  shape: string
+  numbers(s: State): readonly [number, number, number, number]
+  /** How much higher than the sea it stands there now, for whoever swims. */
+  lift(s: State, x: number, z: number): number
 }
 
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */

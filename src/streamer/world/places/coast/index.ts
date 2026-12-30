@@ -2,6 +2,7 @@ import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
 import type { Place, V3 } from '../../types'
 import { boats } from './boats'
+import { bay, riders, runs } from './breakers'
 import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
 import { edge } from './edge'
@@ -18,14 +19,14 @@ import { boards, pier } from './pier'
 import { CIRCLE } from './push'
 import { posts, twins } from './row'
 import { stowaways } from './stowaway'
-import { runs, surf } from './surf'
+import { surf } from './surf'
 import { VIEWS } from './views'
 import { homes, wild } from './wild'
 
 /** flamingos (made by ai): a beach that somebody asked an AI to make nice. */
 export const coast: Place = {
-  id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint, roads: [UP],
-  light: { top: [0.26, 0.74, 0.96], low: [0.93, 0.95, 0.95], glow: [1.1, 1.04, 0.95], shade: [0.76, 0.64, 0.86], haze: [120, 620], clouds: 0.5, rain: 0 },
+  id: 'coast', file: 'flamingos (made by ai)', x: 0, z: -262, rx: 100, rz: 84, land, paint, roads: [UP], bay,
+  timeless: true, light: { top: [0.12, 0.6, 0.84], low: [0.86, 0.95, 0.94], sun: [-0.36, 0.56, -0.93], glow: [1.12, 1.04, 0.95], shade: [0.62, 0.64, 0.9], haze: [120, 660], clouds: 0.45, rain: 0 },
   *build(site) {
     boards(site)
     pier(site)
@@ -54,7 +55,7 @@ export const coast: Place = {
     const loose = wild(site, yield* homes(site))
     yield
     site.actor(loose.actor)
-    site.actor(surf(site))
+    site.actor(surf())
     const guests = hotel(site)
     yield
     const captains = boats(site)
@@ -63,7 +64,7 @@ export const coast: Place = {
     const one = hill(site)
     edge(site)
     yield
-    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one, drifters]))
+    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one, drifters, riders(site.land)]))
     site.lens(CALM(site.land(CHAIR.x, CHAIR.z)))
     site.actor(holes)
     site.actor(giant)

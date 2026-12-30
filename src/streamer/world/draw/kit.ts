@@ -11,6 +11,7 @@ import { FILM } from './film'
 import { FULL, pass, target, type GL } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
+import { bays } from './bay'
 import { AIR, air } from './light'
 import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
@@ -143,7 +144,7 @@ function stream(gl: GL) {
 
 /** The parts that one map needs. */
 export function mapped(gl: GL, w: World) {
-  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies), loose: loose(gl, w) }
+  const parts = { ground: ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies), loose: loose(gl, w), bay: bays(gl, w) }
   const crowds = crowd(gl)
   return {
     ...parts, crowds, w,

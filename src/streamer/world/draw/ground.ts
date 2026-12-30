@@ -147,7 +147,12 @@ export function ground(gl: GL, w: World) {
     }
     const { sea: level } = w.map
     // In rings, so that the numbers across a triangle stay small near by.
-    if (level !== null && w.map.ends) quad(-half, -half, half, half, level, () => [0, 0])
+    const bay = w.map.places.find((p) => p.bay)?.bay
+    if (level !== null && w.map.ends && bay) {
+      // Round a bay that has waves of its own (bay.ts).
+      const [x0, z0, x1, z1] = bay.box
+      for (const [a, b, c, d] of [[-half, -half, x0, z1], [x0, -half, x1, z0], [x1, -half, half, z1], [-half, z1, half, half]] as const) if (c > a && d > b) quad(a, b, c, d, level, () => [0, 0])
+    } else if (level !== null && w.map.ends) quad(-half, -half, half, half, level, () => [0, 0])
     else if (level !== null) for (const r of [400, 6000]) {
       const inner = r === 400 ? 0 : 400
       if (!inner) quad(-r, -r, r, r, level, () => [0, 0])
