@@ -1,5 +1,5 @@
 import { hex, type Frame } from '../../../deadwatch/ending/mesh'
-import { duck as rubberDuck } from '../../cast'
+import { duck as rubberDuck } from '../../cast/duck'
 import { blink } from '../../cast/craft/alive'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'

@@ -1,7 +1,7 @@
-import { along, atIn, box, clamp, hex, mix3, smooth, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
+import { along, atIn, box, clamp, hex, mix3, mul, smooth, tube, turned, WORLD, type V3 } from '../../deadwatch/ending/mesh'
 import { at, blue, gold, green, honey, ink, lathe, line, metal, oak, orange, pink, puff, red, sides, tau,
   tri, violet, white } from '../../roll/props/kit'
-import { duck as rubber } from '../cast'
+import { duck as rubber } from '../cast/duck'
 import { sized } from '../cast/paint'
 import { cherry, hat, lemon, mint, navy, pos, star } from './millinery'
 
@@ -47,12 +47,14 @@ export const wind = hat('windsock', 1.249, 0.73, s => {
 })
 
 const yellow = hex(0xffcc19)
-/** One of the race's, half as large (cast/figures/duck.ts): it squeaks when he does, and is squashed by its own squeak. */
+/** One of the race's, half as large (cast/figures/duck.ts): it squeaks when he does, and its own squeak blows it up. Its head stays where it is, for the next hat stands on it: on
+ * the end of a pin that goes all the way through. */
 export const duck = hat('duck', 1.138, 0.49, s => {
   lathe(s, WORLD, [[0, 0.251], [0.084, 0.262]], gold, 10)
+  lathe(s, WORLD, [[0.084, 0.03], [1.12, 0.03], [1.138, 0.045]], gold, 10)
 }, (s, t, { squeak = 0, thunk = 0 }) => {
-  const q = clamp(squeak)
-  rubber(s, sized(pos(-0.08, 0.06, 0), 0.57), { quack: q, flap: q * 0.5, squash: 0.2 * q + 0.16 * clamp(thunk) * Math.cos(thunk * 14), live: { now: t, seed: 8, him: null, me: ON_HIS_HEAD } })
+  const q = clamp(squeak), f = sized(pos(-0.18, 0.06, 0), 0.565), wide = 1 + 0.16 * q + 0.07 * clamp(thunk) * Math.cos(thunk * 14)
+  rubber(s, { ...f, x: mul(f.x, wide), z: mul(f.z, wide) }, { quack: q, flap: q * 0.5, live: { now: t, seed: 8, him: null, me: ON_HIS_HEAD } })
 })
 const ON_HIS_HEAD = {}
 

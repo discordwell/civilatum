@@ -1,0 +1,56 @@
+# The workshop: how to make a figure
+
+Everybody the mouse meets is made here: a file of thirty to a hundred lines says what lumps he is of, what he is made of and where his joints are, and the rest is done. The ducks (`cast/figures/duck.ts`), Grandma (`granny.ts`) and the oxen (`ox.ts`) are the examples; begin with `duck.ts`. The mouse himself is
+made in `draw/` and stays there.
+
+```ts
+// cast/figures/frog.ts, and a line for it in cast/figures/index.ts: whoever is not in that list is never made
+export const FROG = figure({
+  id: 'frog', cell: 0.08, reach: 1.6,                                   // metres between two points of his net near by; half his size
+  bones: { body: [0, 0, 0], head: [0.4, 0.9, 0], legR: [0, 0.3, 0.4], legL: [0, 0.3, -0.4] },   // where each joint is as he is made; the first is the one he stands on
+  paints: { skin: 0x55aa33, belly: 0xe8e2a0, dark: 0x203020 },          // up to ten
+  face: { at: [0.7, 1.1, 0.25], out: 0.5, size: 0.12, tall: 0.16 },     // eyes painted on rubber; left out, he has none
+  skins: [
+    { stuff: 'rubber', paint: ['skin', 'belly'], soft: 0.2, patch: (p) => p[1] - 0.35, seam: (p) => p[2],
+      lumps: [{ at: [0, 0.5, 0], r: [0.7, 0.45, 0.5] }, { at: [0.4, 0.9, 0], r: 0.45, bone: 'head' }] },
+    { stuff: 'rubber', paint: 'skin', bone: 'legR', pair: true, lumps: [{ at: [0, 0.3, 0.45], to: [0.4, 0.05, 0.6], r: 0.12, thin: 0.08 }] },
+  ],
+})
+export const frog = (s: Sink, f: Frame, turn: number, live?: Live) => show(s, FROG, { body: f, head: at(f, [0.4, 0.9, 0], turn), legR: at(f, [0, 0.3, 0.4]) }, { shut: live ? blink(live.now, live.seed) : 0 })
+```
+
+**He looks along +x, y is up, his right is +z**, in metres, as all of `cast/`. `show(sink, FROG, bones, mien)` puts him into any picture; `bones` are whole frames in the space of whoever draws him, longer axes make him larger, unequal ones squash him. A bone that is left out is not there, nor is anything on it. It goes through the sink like everything
+else, so what is done to a sink (`stamp`, `kept`, `uncut`, the press, the giant car) is done to him too. Return the same frames as before (`headOf`, `crown`): hats and passengers sit on them.
+
+## Shapes (`clay.ts`): one to a skin
+
+- `lumps`: eggs (`at`, `r`, `turn`), sausages (`to`, `thin`), boxes (`box`: how round its corners are). Each melts into those before it by `soft` metres; `cut: true` takes it away. A lump on another `bone` bends the skin between the two, as a neck does. `rough` adds dents and folds.
+- `limb`: an arm or a leg as soft as a stocking, through three bones: `bow(from, elbow, to)` gives their frames, `elbowOf` an elbow. Give those three bones and the hand `[0, 0, 0]` as their joint.
+- `line`: wire, thread, a brim, along any path. `lathe`: buttons, discs, bells. `bead`: a ball that is an eye.
+- `pair: true` makes it once more on the other side, for bones whose names end in L instead of R (`armR2`, `armL2`).
+- `cell` below 1 for what is thin or has a sharp edge (a visor, a petal): a lump thinner than two cells falls to pieces. Cover a cut edge with a `line`. `near: 1` is left out from afar, `near: 2` in all but the finest net. `aside: true` for what is not always there, `table: 'hand'` for whatever is made at the origin beside the body: else they lie in each other's shade.
+
+## Stuffs (`draw/toys.ts`): one program for all of them
+
+| `stuff` | what it is | what it does with the marks |
+|---|---|---|
+| `rubber` | vinyl from a mould, soft shine, cloudy | `seam` is the ridge of the mould, `worn` is rubbed pale; the painted face |
+| `hard` | plastic, porcelain, enamel | the same; `worn` below 0 is dull (a button that is an eye) |
+| `knit` | stitches, `gauge` metres wide, round `round` along `up` | `seam` is a join; a sewn mouth (`face.mouth`) |
+| `yarn` | thread as a `line`; in lumps it is hair combed along `up`, or `wound` a ball of wool | |
+| `plush`, `felt` | worn velvet; cloth | `seam` and the edge of a `patch` are sewn, `worn` is bald |
+| `wire` | metal | |
+| `eye`, `dark` | a `bead` with lids of its paint; a hole | |
+
+`seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
+A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.
+
+## Alive (`alive.ts`)
+
+`live: lives(s, me, i)` in an actor's `draw`: seconds, which one of many he is, and where the mouse's head is. `regard(live, head)` says where he looks (the eyes jump, the head follows a fifth of a second later, and when nobody is there the eyes wander), `blink`, `breath`, `wobble` (hit rubber), `squashed`. What only he does goes into `cast/habits.ts`. All of
+it is for the picture: nothing of it is in `State`.
+
+## Look, and count
+
+`?game=streamer&only=world-cast` shows everybody in the light of the island; a new one is a line in `cast/catalogue.ts`. For a script: `castroom.group([{ id: 'frog', at: [0, 0, 0], turn: -0.8, pose: { look: 0.3 } }], yaw, pitch, [0, 1, 0], height)`. `craft.check.ts` says how long each takes to make and how many triangles its three nets have: aim at 10,000, 3,500 and
+700. The finest are made after the first picture, two milliseconds in each. All of one kind are drawn in one call, however many there are (`draw/troupe.ts`): so many copies of one figure cost little, and many figures of one copy more. A figure in a `Prop` (`site.put`) becomes plain triangles by itself (`flesh.ts`).

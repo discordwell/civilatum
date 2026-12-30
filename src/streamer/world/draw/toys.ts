@@ -184,11 +184,12 @@ void main(){
     if(e1.x>0.){
       float side=sign(Q.z), out_=e1.z;
       vec3 o=Q-vec3(e0.x,e0.y,e0.z*side), ahead=vec3(cos(out_),0.,sin(out_)*side), right_=vec3(ahead.z,0.,-ahead.x);
-      if(dot(o,ahead)>-e1.x){
+      float before_=dot(o,ahead)/e1.x;
+      if(before_>-1.6){
         vec2 q=vec2(dot(o,right_),o.y);
         // Rouge, blown on.
         vec2 b=(q+vec2(side*e1.x*.5,e1.y*1.62))/(e1.x*vec2(1.75,.92));
-        c=mix(c,lin(vec3(1.,.36,.33)),.62*exp(-dot(b,b)*1.3)*(.8+.4*tuft.r));
+        c=mix(c,lin(vec3(1.,.36,.33)),.62*exp(-dot(b,b)*1.3)*(.8+.4*tuft.r)*smoothstep(-1.6,-.7,before_));
         vec2 u=q/vec2(e1.x,e1.y);
         vec4 p=eyed(u,side,f0,f1,dis(c)*.97,true,max(px/e1.x,.02));
         c=mix(c,lin(p.rgb),p.a);
