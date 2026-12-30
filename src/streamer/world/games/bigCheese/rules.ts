@@ -12,7 +12,6 @@ import { heightAt } from '../../solid'
 import type { Input, State, V3, Wheel, World } from '../../types'
 import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut, TOP } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
-import { goesUp } from '../../places/heap/way/hands'
 import { onTrack } from '../../places/heap/ball'
 import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
@@ -313,7 +312,7 @@ export function bot(r: Rules, s: State, w: World): Input {
   const round = (r.tour ??= setOut(s.seed))
   const keys = tour(round, s, w)
   // Up the mountain it takes other hands. He is on his way as long as they have him.
-  const up = goesUp(s)
+  const up = w.map.places.find((p) => p.id === 'heap')?.leads?.(s)
   if (up) round.since = s.tick
   return up ? { ...up, squeak: keys.squeak } : keys
 }

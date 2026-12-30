@@ -12,7 +12,7 @@ const h = (x: number, y: number, z: number): V3 => [HEAD[0] + x, HEAD[1] + y, z]
 /** An egg's surface, about: how far a point is from where it would cut a skin. */
 const egg = (p: V3, o: V3, r: V3): number => (Math.hypot((p[0] - o[0]) / r[0], (p[1] - o[1]) / r[1], (p[2] - o[2]) / r[2]) - 1) * Math.min(...r)
 /** Two seams as one: whichever is nearer. Where neither is, no line may come between them. */
-const both = (a: number, b: number): number => Math.sign(a) * Math.sign(b) * Math.min(Math.abs(a), Math.abs(b))
+export const both = (a: number, b: number): number => Math.sign(a) * Math.sign(b) * Math.min(Math.abs(a), Math.abs(b))
 /** A seam that ends: `out` metres beyond its end it is as thin as a hair. */
 const ends_ = (d: number, out: number): number => d * (1 + 60 * Math.max(0, out))
 const LEG = 1.4, TAIL = 1.15

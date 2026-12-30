@@ -1,9 +1,13 @@
 import { expect, it } from 'vitest'
 import { buildNow } from '../world'
+import { firstOf } from '../world/isle/first/state'
+import { PRESS } from '../world/isle/trashkeys'
 import type { Title } from '../world/places/plate/letters'
 import { find, LONG as DOWN } from '../world/places/runner/line'
+import { eyeOf } from '../world/ride'
 import type { State } from '../world/types'
 import { cheese } from './game'
+import { asks } from './Hints'
 import { begun, rulesOf, tick } from './run'
 import { takeUp } from './save'
 
@@ -65,6 +69,10 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   const [fresh, runs] = [(from?: State) => begun(w, 0, from), (t: State) => tick(w, t, {})]
   const on = takeUp(w, { level: 0, s: kept() }, fresh, runs)
   expect([on.tick, on.fall?.tick, on.found]).toEqual([s.tick, s.fall!.tick, ['duck']])
+  const paused = kept()
+  cheese.key!(rulesOf(paused), 'p', paused, w)
+  expect(rulesOf(paused).pause).not.toBeNull()
+  expect(rulesOf(takeUp(w, { level: 0, s: paused }, fresh, runs)).pause).toBeNull()
   const broken = kept()
   Object.assign(broken.ride, { at: null })
   const anew = takeUp(w, { level: 0, s: broken }, fresh, runs)
@@ -84,4 +92,31 @@ it('whoever only holds W has a hat within twenty seconds, something in his chees
   expect(gift).toBeGreaterThan(0)
   expect(gift).toBeLessThan(45)
   expect((s.gifts!.flock?.all.length ?? 0) + (s.gifts!.herd?.all.length ?? 0)).toBeGreaterThan(1)
+})
+
+// With a stick in the picture that says "lean" and does nothing one learns that nothing works (2026-12-30).
+it('what he is to try next is not shown while the key would do nothing', () => {
+  const s = begun(w, 0)
+  for (let i = 0; i < 60 * 14; i++) {
+    tick(w, s, i < 60 ? {} : { drive: 1 })
+    if (firstOf(s)?.near) expect(asks(rulesOf(s), s)).toBe(null)
+  }
+  expect(firstOf(s)?.had.near, 'he nearly fell').toBeGreaterThan(0)
+})
+
+// The pause looks at him from in front, and the way back behind him had gone straight over his head: a third of a second later one saw a helmet and the sky (2026-12-30).
+it('out of the pause the eye goes round him', () => {
+  const s = begun(w, 0), shape = 390 / 844
+  const far = (): number => {
+    const { at } = eyeOf(w, s, shape, false, (own) => cheese.eye!(rulesOf(s), s, w, own, shape)), him = s.fall?.him.at ?? s.ride.at
+    return Math.hypot(at[0] - him[0], at[2] - him[2])
+  }
+  const go = (n: number): number => Math.min(...Array.from({ length: n }, () => { tick(w, s, { drive: 1 }); return far() }))
+  go(1300)
+  const before = far()
+  cheese.key!(rulesOf(s), 'p', s, w)
+  expect(Math.min(go(90), before)).toBeGreaterThan(before * 0.75)
+  cheese.key!(rulesOf(s), PRESS.resume, s, w)
+  expect(rulesOf(s).pause).toBe(null)
+  expect(go(90)).toBeGreaterThan(before * 0.75)
 })

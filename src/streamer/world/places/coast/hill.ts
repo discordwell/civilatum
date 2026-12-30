@@ -9,19 +9,14 @@ import { sea } from '../../ride/sea'
 import { throwHim } from '../../ride'
 import { say } from '../../ride/moments'
 import { board } from '../../signs'
-import { STUFF, type Actor, type Lens, type Road, type Site, type State } from '../../types'
+import { STUFF, type Actor, type Lens, type Site, type State } from '../../types'
 import type { Bird } from './flock'
+import { CHAIR } from './plan'
 
 // Grandma's hill. Until she comes there is flat grass on it and one flamingo with its back to the view. When she is there she has
 // a chair, a sign, is asleep, and has an audience (isle/home/opera.ts). Whoever lets go of everything beside her has nothing to do any more, and that is the point.
 
-export const CHAIR = { x: -82.5, z: -291, yaw: (28 * Math.PI) / 180 } as const
 const ID = 'coast.hill'
-/** The way up, round by the west: the row has the other side. */
-export const UP: Road = {
-  id: 'coast-up', wide: 3, steep: 14, dish: 0.06, bridge: false, paint: { floor: 'dirt', tint: [0.93, 0.8, 0.55] },
-  points: [[-70.5, 1.0, -256], [-78, 2.2, -262], [-87, 3.9, -267], [-92.5, 5.6, -275.5], [-92.5, 7.2, -284], [-87.5, 8.4, -289.5]],
-}
 
 interface Hill { /** When she came, and whether he has gone since: then all of them are there. */ came: number; full: boolean; tick: number; calm: number }
 

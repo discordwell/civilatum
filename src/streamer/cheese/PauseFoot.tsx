@@ -1,12 +1,11 @@
 import { useState, type FC } from 'react'
 import { useHands } from '../world/hands'
 import { wordsOf } from '../world/games/bigCheese/rounds'
-import type { TrashFoot } from '../world/isle/Trash'
+import type { Foot } from '../world/isle/trashfoot'
 import { PRESS } from '../world/isle/trashkeys'
 import { clip } from './clip'
 import { choose, set } from './save'
 
-type Foot = NonNullable<Parameters<typeof TrashFoot.Provider>[0]['value']>
 const PICTURES = { auto: 'by itself', better: 'better', faster: 'faster' } as const
 const NEXT = { auto: 'better', better: 'faster', faster: 'auto' } as const
 

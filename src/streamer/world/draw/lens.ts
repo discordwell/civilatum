@@ -2,7 +2,7 @@
 import { mul, smooth } from '../../deadwatch/ending/mesh'
 import { NEAR, type View } from './eye'
 import { BLUR, CORNERS, DOWN, EVEN, SOFT, UP } from './film'
-import { bindTexture, floats, FULL, pass, target, type GL, type Pass, type Target } from './gpu'
+import { bindTexture, floats, FULL, pass, target, whole, type GL, type Pass, type Target } from './gpu'
 
 /** How often the glow is halved. */
 const HALVES = 6
@@ -40,7 +40,7 @@ export function lens(gl: GL) {
       if (!p || !pics || !fine) return { at, has: [0, 0, 0] }
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)
-      gl.bindVertexArray(null)
+      whole(gl)
       const deep = (to: Pass) => {
         read(to, 'depth', 2, screen.depth)
         gl.uniformMatrix3fv(to.at('rays'), false, rays(view))
@@ -59,6 +59,7 @@ export function lens(gl: GL) {
       p.even.use()
       read(p.even, 'layer', 1, pics.corners.color)
       gl.uniform2f(p.even.at('size'), cw, ch)
+      gl.uniform1f(p.even.at('fine'), fine)
       one()
       if (fine > 1) {
         pics.soft.begin(w2, h2)

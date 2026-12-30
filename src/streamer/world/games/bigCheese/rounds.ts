@@ -3,7 +3,7 @@ import { grow } from '../../land/nature'
 import { island } from '../../land/island'
 import { along, LONG } from '../../places/ring/road'
 import { letOut } from '../../places/ring/ducks'
-import { TITLE, type Title } from '../../places/plate/letters'
+import { TITLE, type Stand, type Title } from '../../places/plate/letters'
 import { TOP } from '../../places/plate/ground'
 import { NORTH, TITLE as AT } from '../../places/plate/plan'
 import { LETTER, ROW } from '../../places/plate/title'
@@ -113,10 +113,10 @@ function falls(sink: Sink, s: State, shot: Shot): void {
 function sticker(sink: Sink, s: State, level: number, shot: Shot): void {
   const words = wordsOf(level)
   const t = s.cast[TITLE] as Title | undefined
-  const { at, look } = t?.stand ?? { at: [AT.x, TOP, AT.z] as V3, look: NORTH + Math.PI }
+  const { at, look, size = 1, feet }: Stand = t?.stand ?? { at: [AT.x, TOP, AT.z], look: NORTH + Math.PI }
   if (!words || !t || t.fly.length || t.row[4] < 0 || Math.hypot(shot.at[0] - at[0], shot.at[2] - at[2]) > 90) return
   const f = turned(at, look)
-  const o = atIn(f, [LETTER.thick / 2 + 0.16, LETTER.high * 0.42, -ROW[4].across + 0.6])
+  const o = atIn(f, [(LETTER.thick / 2) * size + 0.16, (feet?.[4] ?? 0) + LETTER.high * 0.42 * size, -ROW[4].across * size + 0.6])
   // The page of it: to the right as one reads, up, and towards whoever reads.
   const [cos, sin] = [Math.cos(0.09), Math.sin(0.09)]
   const right: V3 = [-f.z[0], 0, -f.z[2]]

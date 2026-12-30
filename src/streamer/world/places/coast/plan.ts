@@ -1,5 +1,7 @@
 // Where everything on the beach is: lines and points in the map's own metres. x east, z south, so the sea is at the small z.
 
+import type { Road } from '../../types'
+
 /** The line between sand and sea. */
 export const shoreZ = (x: number): number => -264 - 18 * (x / 85) ** 2
 
@@ -98,4 +100,12 @@ export function dockY(z: number): number | null {
 /** The rock the giant stands on, and its foot. */
 export const ROCK = { x: 10, z: -327, r: 9.5, y: 2.5 } as const
 export const HILL = { x: -80, z: -287, r: 21, y: 8.5 } as const
+/** Grandma's, on the hill. */
+export const CHAIR = { x: -82.5, z: -291, yaw: (28 * Math.PI) / 180 } as const
 export const PALM = { x: -34, z: -206, r: 7 } as const
+
+/** The way up, round by the west: the row has the other side. */
+export const UP: Road = {
+  id: 'coast-up', wide: 3, steep: 14, dish: 0.06, bridge: false, paint: { floor: 'dirt', tint: [0.93, 0.8, 0.55] },
+  points: [[-70.5, 1.0, -256], [-78, 2.2, -262], [-87, 3.9, -267], [-92.5, 5.6, -275.5], [-92.5, 7.2, -284], [-87.5, 8.4, -289.5]],
+}

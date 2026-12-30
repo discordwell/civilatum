@@ -1,44 +1,52 @@
-import { CHAIR } from '../coast/hill'
-import { lift } from '../../isle/lift'
-import { beach, granny, GRANNY } from '../../isle/people'
-import { played } from '../../isle/machine'
 import { deep, lampLight } from '../../hats/works'
-import { gifts } from '../../isle/pocket'
-import { home } from '../../isle/home'
-import { shows } from '../../isle/home/opera'
 import { strewn } from '../../isle/bits/where'
-import { meets } from '../../isle/meets'
-import { sky } from '../../isle/sky'
-import { story } from '../../isle/story'
 import { cursor } from '../../isle/cursor'
-import { first } from '../../isle/first'
-import { sails } from '../../isle/first/gran'
 import { scrollBar } from '../../isle/cursor/bar'
 import { prize } from '../../isle/cursor/prize'
 import { finale } from '../../isle/finale'
-import { soon } from '../../soon'
+import { first } from '../../isle/first'
+import { sails } from '../../isle/first/gran'
+import { home } from '../../isle/home'
+import { shows } from '../../isle/home/opera'
+import { lift } from '../../isle/lift'
+import { meets } from '../../isle/meets'
+import { beach, granny, GRANNY } from '../../isle/people'
+import { gifts } from '../../isle/pocket'
+import { story } from '../../isle/story'
 import type { Place } from '../../types'
+import { CHAIR } from '../coast/plan'
 import { bell } from './bell'
+import { bonsai } from './bonsai'
 import { cakes } from './cake'
-import { car } from './car'
 import { cartons } from './cartons'
-import { dummies } from './dummy'
-import { gates } from './gates'
-import { lazy } from './ox'
-import { pins } from './pins'
+import { country } from './country'
 import { ducks } from './ducks'
-import { small } from './small'
-import { song } from './song'
+import { dummies } from './dummy'
+import { ringFirst } from './first'
+import { garden } from './garden'
+import { lazy } from './ox'
+import { meadow } from './meadow'
+import { pins } from './pins'
+import { rainbow } from './rainbow'
 import { speed } from './speed'
+import { sprinkler } from './sprinkler'
 import { wash } from './wash'
 
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
 export const ring: Place = {
-  id: 'ring', file: 'Trash', x: 0, z: 0, rx: 0, rz: 0,
-  // The machines stand in the places, but what is in them belongs to nobody's.
-  Over: soon(() => import('../../isle/Arcade')), covers: (s) => !!played(s)?.me.covers,
-  *build(site) {
-    site.actor(sky)
+  ...ringFirst,
+  // What stands far from where he begins, and whoever does something all over the island: on Big Cheese's own page nobody waits for them (places/first.ts).
+  *more(site) {
+    lazy(site)
+    speed(site)
+    wash(site)
+    cartons(site)
+    yield
+    pins(site)
+    cakes(site)
+    dummies(site)
+    bell(site)
+    yield
     site.actor(meets)
     site.actor(story)
     site.actor(lampLight)
@@ -46,22 +54,19 @@ export const ring: Place = {
     site.actor(first)
     site.actor(cursor)
     site.actor(finale)
-    gates(site)
-    yield
-    song(site)
-    wash(site)
-    cartons(site)
-    pins(site)
-    bell(site)
-    yield
-    lazy(site)
-    speed(site)
-    cakes(site)
     home(site)
-    dummies(site)
-    car(site)
-    small(site)
+    yield* meadow(site)
+    rainbow(site)
+    yield
+    sprinkler(site)
+    yield
+    yield* country(site)
+    garden(site)
+    yield
+    bonsai(site)
+    yield
     gifts(site)
+    yield
     strewn(site)
     ducks(site)
     scrollBar(site)
