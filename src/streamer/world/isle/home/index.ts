@@ -10,7 +10,7 @@ import { LIGHTS, place, SHINES } from './place'
 import { CHAIR, setOf } from './set'
 import { crumbOf, drawCheese, round, stepSits } from './sits'
 import { clamp } from './sums'
-import { ducklings, gather, guests, TABLE } from './who'
+import { ducklings, gather, TABLE } from './who'
 
 // Whoever is brought home changes something for good, and in the evening they are all together.
 //
@@ -32,7 +32,7 @@ export function home(site: Site): void {
   const of: V3 = f.o, seen = 230
   site.actor({
     id: HOME, at: of, wakes: 1e5, seen,
-    begin: (): HomeMe => ({ who: [], there: [], came: {}, out: [], until: 0, lit: false, sits: null, calm: 0, laughs: -1e6, met: 0, eyes: {} }),
+    begin: (): HomeMe => ({ who: [], home: [], there: [], came: {}, out: [], until: 0, lit: false, sits: null, calm: 0, laughs: -1e6, met: 0, eyes: {} }),
     step(me, s, w) {
       if (s.tick % 15 === 0 || s.tick < 3) {
         gather(me, s, w)
@@ -45,7 +45,7 @@ export function home(site: Site): void {
     },
     body: (me) => bodies(me, f),
     shines: (me, s): readonly Beam[] => (me.lit && flat(s.ride.at, of) < 150 ? lights(f) : []),
-    copies: (me): readonly Many[] => [one(setOf(guests(me), me.there, ducklings(me).length, !!me.sits), f), one(LIGHTS[me.lit ? 'on' : 'off'], f)],
+    copies: (me): readonly Many[] => [one(setOf(me.home, me.there, ducklings(me).length, !!me.sits), f), one(LIGHTS[me.lit ? 'on' : 'off'], f)],
     draw(me, sink, s, shot) {
       drawGuests(sink, { f, me, tick: s.tick, night: me.lit, far: flat(of, shot.at) })
       if (!me.sits) return
@@ -88,7 +88,7 @@ function lights(f: Frame): readonly Beam[] {
 /** Nobody rolls through somebody's lap: the far side is one long thing, each end another, and on the near side one gets between them to the table. */
 function bodies(me: HomeMe, f: Frame): readonly Body[] {
   const box = (x: number, z: number, half: V3): Body => ({ shape: 'box', f: { ...f, o: atIn(f, [x, half[1], z]) }, half, floor: 'cloth', bounce: 0.3 })
-  const has = guests(me), out: Body[] = [box(CHAIR.x, CHAIR.z, [0.5, 0.8, 0.45])]
+  const has = me.home, out: Body[] = [box(CHAIR.x, CHAIR.z, [0.5, 0.8, 0.45])]
   if (has.some((g) => g === 'flamingo' || g === 'one' || g === 'grandma' || g === 'ducks')) out.push(box(-0.1, -2.05, [5.5, 0.8, 0.95]))
   if (has.includes('ox')) out.push(box(8.3, -0.25, [2.2, me.there.includes('ox') ? 1.05 : 0.3, 1.25]))
   if (has.includes('dummy')) out.push(box(-6.75, 0, [0.7, me.there.includes('dummy') ? 1.2 : 0.1, 0.8]))

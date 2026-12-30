@@ -11,7 +11,6 @@ export const TABLE = { x: 32, z: -179.5, long: 5.4, wide: 1.1, high: 1.1 } as co
 const ALONE: readonly string[] = ['grandma', 'cake', 'dummy', 'green', 'pigeon'] satisfies Guest[]
 export const guestOf = (id: string): Guest | null =>
   ALONE.includes(id) ? (id as Guest) : /^ox\d/.test(id) ? 'ox' : id.startsWith('duckling-') ? 'ducks' : id === 'duck-one' ? 'one' : id.startsWith('stowaway-') ? 'flamingo' : null
-export const guests = (me: HomeMe): Guest[] => [...new Set(me.who.map(guestOf))].filter((g) => g !== null)
 /** Which of the oxen has the chair: whoever was the first. */
 export const headOx = (me: HomeMe): number => Number(me.who.find((id) => /^ox\d/.test(id))?.slice(2) ?? 0)
 export const ducklings = (me: HomeMe): string[] => me.who.filter((id) => id.startsWith('duckling-'))
@@ -41,7 +40,7 @@ export function gather(me: HomeMe, s: State, w: World): void {
   me.who = [...me.who.filter((id) => now.includes(id)), ...fresh]
   // Those of an earlier playtest are there from the beginning, and nobody makes a feast of it.
   if (fresh.length && s.tick > 60) me.until = s.tick + GLAD
-  const all = guests(me), on = (s.night ?? 0) > 0.5 || s.tick < me.until, far = flat(him(s), table)
+  const all = me.home = [...new Set(me.who.map(guestOf))].filter((g) => g !== null), on = (s.night ?? 0) > 0.5 || s.tick < me.until, far = flat(him(s), table)
   me.there = me.there.filter((g) => all.includes(g))
   let late = 0
   for (const g of all) {

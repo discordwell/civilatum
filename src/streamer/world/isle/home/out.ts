@@ -9,6 +9,8 @@ export const HOME = 'home'
 export interface HomeMe {
   /** Whom he has brought where they wanted to be, by the id of the lift, the first one first. */
   who: string[]
+  /** The same by what they are: each has his place at the table. */
+  home: Guest[]
   /** Who sits at the table now, and the tick at which each came there while somebody looked. */
   there: Guest[]
   came: Partial<Record<Guest, number>>
