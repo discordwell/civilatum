@@ -94,8 +94,8 @@ const inkOf = (n: number): [number, number, number] => (n >= 7 ? [255, 206, 50] 
 
 const FALL = 1.05
 
-/** The number in the glass, over the pegs and under the balls. */
-export function paintRow(c: CanvasRenderingContext2D, g: Geo, row: Row, now: number, still: boolean): void {
+/** The number in the glass, over the pegs and under the balls. `says`: while he is new to it, what it counts, in words (a newcomer had looked at a 2 for ten seconds, 2026-12-29). */
+export function paintRow(c: CanvasRenderingContext2D, g: Geo, row: Row, now: number, still: boolean, says = false): void {
   const size = Math.min(g.vy * 4.7, g.ux * 4.1)
   const y = py(g, 5)
   if (row.n > 0) {
@@ -103,6 +103,7 @@ export function paintRow(c: CanvasRenderingContext2D, g: Geo, row: Row, now: num
     const pop = still ? 1 : t < 0.1 ? 0.7 + 6.5 * t : 1 + 0.35 * Math.exp(-(t - 0.1) * 9) * Math.cos((t - 0.1) * 22)
     const beat = still || row.n < 7 ? 0 : 0.03 * Math.max(0, Math.sin(now * (5 + row.n))) ** 6
     neon(c, { x: g.cx, y, size: size * (pop + beat), ink: inkOf(row.n), text: String(row.n), lit: Math.exp(-t * 3.2), spin: 0, alpha: 1 })
+    if (says) neon(c, { x: g.cx, y: y + size * 0.55, size: size * 0.21, ink: inkOf(row.n), text: row.n === 1 ? 'RIGHT' : 'IN A ROW', lit: 0.75, spin: 0, alpha: 1 })
   }
   const t = now - row.lostAt
   if (row.lost > 0 && t >= 0 && t < FALL) {

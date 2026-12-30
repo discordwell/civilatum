@@ -3,7 +3,7 @@
 import type { Action, GameEvent, GameState, System, SystemId } from './types'
 import { TICK_SEC } from './types'
 import { emit } from './util'
-import { clockSystem, waitsForLine } from './systems/clock'
+import { clockSystem, standsStill } from './systems/clock'
 import { deskSystem } from './systems/desk'
 import { sensesSystem } from './systems/senses'
 import { audienceSystem } from './systems/audience'
@@ -78,13 +78,13 @@ function flush(s: GameState): void {
 /** While his game comes out nobody works, nothing arrives and nothing is asked: these alone go on. */
 const IN_SHOW: ReadonlySet<SystemId> = new Set<SystemId>(['clock', 'desk', 'senses', 'chat', 'build', 'audience', 'money', 'lights'])
 
-/** While midnight waits for his sentence he and chat go on, and what he has on the screen. */
+/** While midnight waits for his sentence or his ride he and chat go on, and what he has on the screen. */
 const IN_WAIT: ReadonlySet<SystemId> = new Set<SystemId>(['clock', 'desk', 'senses', 'chat', 'gacha', 'deadwatch', 'build', 'happening', 'lights'])
 
 /** One fixed tick of the live stream. Call with TICK_SEC; outside a live, unpaused stream it does nothing. */
 export function step(s: GameState, dt: number = TICK_SEC): void {
   if (s.clock.phase !== 'live' || s.clock.paused) return
-  const only = s.build.launch ? IN_SHOW : waitsForLine(s) ? IN_WAIT : null
+  const only = s.build.launch ? IN_SHOW : standsStill(s) ? IN_WAIT : null
   for (const sys of SYSTEMS) if (!only || only.has(sys.id)) sys.tick?.(s, dt)
   flush(s)
   // A system may have asked to end the stream during this tick (the clock ran out, chat left, the game shipped).

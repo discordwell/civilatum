@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useChannel } from '../../identity/record'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
-import { CLOCK, clockLabel, waitsForLine } from '../../sim/systems/clock'
+import { CLOCK, clockLabel, overtime, waitsForLine } from '../../sim/systems/clock'
 import { layoutOf } from '../../sim/systems/desk'
 import type { LayoutSlot } from '../../sim/systems/desk/types'
 import type { GameState } from '../../sim/types'
@@ -198,16 +198,18 @@ const LAST_SEC = 30
 
 /** The time, and before midnight how much of it is left; midnight itself waits for the line he is typing. */
 export function Clock({ s }: { s: GameState }) {
-  const left = CLOCK.liveSec - s.clock.sec
-  const last = left <= LAST_SEC && !s.build.launch
+  const ride = overtime(s)
+  const left = ride ?? CLOCK.liveSec - s.clock.sec
+  const all = ride === null ? LAST_SEC : CLOCK.rideSec
+  const last = left <= all && !s.build.launch
   return (
     <span
       className={`sm-clock${last ? ' last' : ''}${last && left <= LAST_SEC / 3 ? ' near' : ''}`}
-      style={last ? ({ '--left': clamp(left / LAST_SEC, 0, 1).toFixed(3) } as CSSProperties) : undefined}
+      style={last ? ({ '--left': clamp(left / all, 0, 1).toFixed(3) } as CSSProperties) : undefined}
       data-cell="clock"
       title="The stream ends at 12 AM"
     >
-      <small>{waitsForLine(s) ? 'Say it. ↵' : last ? 'Ends at 12 AM' : `Day ${s.clock.day}`}</small>
+      <small>{waitsForLine(s) ? 'Say it. ↵' : ride !== null ? 'Finish it.' : last ? 'Ends at 12 AM' : `Day ${s.clock.day}`}</small>
       {clockLabel(s.clock.sec)}
     </span>
   )
