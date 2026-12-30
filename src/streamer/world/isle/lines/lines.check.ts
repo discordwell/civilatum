@@ -37,7 +37,7 @@ for (const who of whos) {
     if (process.env.TAPE) s = JSON.parse(JSON.stringify(s))
     const me = hand(who, seed, (st) => plan.goal(st, w))
     const from = s.tick
-    let [was, down, tick] = [0, 0, 0]
+    let [was, down, tick, put] = [0, 0, 0, 0]
     const log: string[] = []
     const tape: { state: string; keys: [number, string][]; snaps: string[] } = { state: JSON.stringify(s), keys: [], snaps: [] }
     for (; s.tick < from + most * 60;) {
@@ -63,7 +63,9 @@ for (const who of whos) {
       if (l.got && !l.off && !l.won && s.tick - l.came === 3600 && process.env.LOUD) log.push(`${((s.tick - from) / 60).toFixed(1)} WAITS on ${l.on} at ${s.ride.at.map((v) => v.toFixed(1)).join(',')} ${JSON.stringify(s.cast.family ?? null)}`)
       was = l.got
       // How somebody finds the way back up is not what is counted here: after so long he has.
-      if (l.off && s.tick > l.off && (s.tick - l.off) % FINDS === 0) Object.assign(s.ride, { ...plan.back(l.got), v: 0, side: 0, air: 0 }), (s.fall = s.rail = null)
+      // Not while somebody else has him: whoever comes down from the sky comes down first.
+      put = l.off ? Math.max(put, l.off) : 0
+      if (l.off && s.tick >= put + FINDS && !s.held && s.fall?.kind !== 'drop') Object.assign(s.ride, { ...plan.back(l.got), v: 0, side: 0, air: 0 }), (s.fall = s.rail = null), (put = s.tick)
       if (l.won) {
         there++
         times.push((l.won - from) / 60)

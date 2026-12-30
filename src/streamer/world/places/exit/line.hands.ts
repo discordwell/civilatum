@@ -47,7 +47,7 @@ export function exitGoal(s: State): Goal | null {
       const there = f.v < 0.4 && f.stood > 0
       return there ? { to: atIn(deck, [0.6, 0, -0.5]), waits: true, most: 3 } : { to: bed, stop: true, most: 1.5 }
     }
-    case 3: return { to: Math.hypot(p[0] - FROM[0], p[2] - FROM[2]) < 1.2 ? [FROM[0], FROM[1], FROM[2] + 3] : FROM, waits: true, most: 3 }
+    case 3: return { to: Math.hypot(p[0] - FROM[0], p[2] - FROM[2]) < 1.35 ? [FROM[0], FROM[1], FROM[2] + 3] : FROM, waits: true, most: 3 }
     case 4: case 5: return { to: INTO }
     case 6: return { to: atIn(ridge, [0, 0, 5]), most: 4.5 }
     default: return { to: atIn(top, [0, 0, 0]), stop: true }
