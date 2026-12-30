@@ -118,7 +118,7 @@ const DRAWER = figure({
     { stuff: 'hard', paint: 'green', bone: 'drawer', soft: 0.02, lumps: [{ at: none, r: [0.085, 0.288, 0.77], box: 0.05 }] },
     { stuff: 'wire', paint: 'steel', bone: 'drawer', lumps: [{ at: [-0.74, -0.215, 0], r: [0.72, 0.035, 0.7], box: 0.02 }] },
     { stuff: 'wire', paint: 'steel', bone: 'drawer', near: 1, line: { path: (t) => [0.09 + 0.13 * Math.sin(t * Math.PI) ** 0.5, -0.12, (t - 0.5) * 0.52], r: 0.034, steps: 14, sides: 8 } },
-    { stuff: 'felt', paint: ['paper', 'dark'], bone: 'drawer', near: 1, cell: 0.5, soft: 0, patch: (p) => Math.max(Math.abs(p[1] - 0.1 - 0.012 * Math.sin(p[2] * 60)) - 0.012, Math.abs(p[2]) - 0.15), lumps: [{ at: [0.093, 0.1, 0], r: [0.02, 0.075, 0.24], box: 0.012 }] },
+    { stuff: 'hard', paint: ['paper', 'dark'], bone: 'drawer', near: 1, cell: 0.5, soft: 0, worn: -0.9, patch: (p) => Math.max(Math.abs(p[1] - 0.1 - 0.012 * Math.sin(p[2] * 60)) - 0.012, Math.abs(p[2]) - 0.15), lumps: [{ at: [0.093, 0.1, 0], r: [0.02, 0.075, 0.24], box: 0.012 }] },
     ...[0, 1, 2, 3].flatMap((i): Skin<'drawer', 'card' | 'paper'>[] => [
       { stuff: 'felt', paint: 'card', bone: 'drawer', near: 1, soft: 0, lumps: [{ at: [-0.25 - i * 0.19, 0.0, 0], r: [0.05, 0.215, 0.67], box: 0.03, turn: [0, 0, 0.19] }] },
       { stuff: 'felt', paint: 'paper', bone: 'drawer', near: 1, cell: 0.7, soft: 0, lumps: [{ at: [-0.29 - i * 0.19, 0.2, i % 2 ? -0.32 : 0.3], r: [0.04, 0.06, 0.18], box: 0.03, turn: [0, 0, 0.19] }] },
