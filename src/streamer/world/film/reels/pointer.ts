@@ -32,7 +32,7 @@ export const pointer: Directed = {
     { run: 'opens', from: 62, to: 150, eye: (_t, _k, shape) => (upright(shape) ? eye([10, 76, -70], [13.6, 96, -3], 1.2) : eye([1, 74.4, -42], [12.4, 94, -3], 1.08)) },
     // It has stuck itself into the frame, and he is on it before it knows.
     { run: 'top', from: 1748, to: 1842, eye: (_t, _k, shape) => (upright(shape) ? eye([85, 140, -20], [74.4, 136.4, -2], 0.86) : eye([86, 139.4, -17], [74, 135.6, -2], 0.8)) },
-    { run: 'top', from: 1888, to: 1934, eye: (t, k) => { const h = him(k, t); return eye([h[0] - 9, h[1] + 13, h[2] + 7], [h[0], h[1] - 1, h[2] + 0.5], 0.95) } },
+    { run: 'top', from: 1888, to: 1934, eye: (t, k, shape) => { const h = him(k, t); return eye([h[0] - 9, h[1] + 13, h[2] + 7], [h[0], h[1] - 1, h[2] + 0.5], upright(shape) ? 1.12 : 0.95) } },
     // Once round.
     { run: 'top', from: 2203, to: 2277, eye: (t, k, shape) => {
       // Straight before its tip, as high as its back: so he goes round it, and never behind it.

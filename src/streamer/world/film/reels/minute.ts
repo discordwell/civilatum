@@ -4,7 +4,8 @@ import { climbs } from '../../places/heap/way/hands'
 import { along } from '../../places/ring/road'
 import type { Input, State } from '../../types'
 import { cardboard } from './cardboard'
-import { goes, through, upright, type Key } from './eyes'
+import { add, eye, goes, him, mix, through, upright, type Key } from './eyes'
+import { sub } from '../../../deadwatch/ending/mesh'
 import { flamingos } from './flamingos'
 import { leaps } from './hands'
 import { home, pointer } from './pointer'
@@ -54,8 +55,11 @@ export const minute: Directed = {
   runs,
   tune: { beat: 25, bar: 8, glad: [3, 14] },
   takes: [
-    // As the page shows it: he looks at you.
-    { run: 'title', from: 86, to: 236, eye: (t, k, shape) => { const e = k.own[Math.floor(t)]!; return { ...e, talk: 0, wide: e.wide * (upright(shape) ? 1.2 : 1) } } },
+    // As the page shows it: he looks at you. Upright it stands back, and nearer to straight behind him.
+    { run: 'title', from: 86, to: 236, eye: (t, k, shape) => {
+      const e = k.own[Math.floor(t)]!, h = him(k, t)
+      return upright(shape) ? eye(add(e.at, sub(e.at, h), 0.5), [mix(h[0], e.aim[0], 0.5), e.aim[1] + 1, mix(h[2], e.aim[2], 0.42)], e.wide * 1.2) : { ...e, talk: 0 }
+    } },
     with_('page', 262, 362, [{ t: 262, round: 72, far: 6.6, up: 0.3, over: 0.2 }, { t: 362, round: 50, far: 6, up: 0.3, over: 0.2 }], 1),
     with_('page', 675, 775, [{ t: 675, round: 100, far: 9, up: -0.8 }, { t: 775, round: 50, far: 7, up: -0.4, over: 0.4 }]),
     out(road, 'down', 906, 1106),
