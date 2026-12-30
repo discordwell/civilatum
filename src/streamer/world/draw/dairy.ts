@@ -1,6 +1,6 @@
 // Turn the whole cheese together. The only seam is the knife cut.
 // Its air bubbles are spheres in the wheel's own space (curd.ts).
-import type { V3 } from '../../deadwatch/ending/mesh'
+import { add, type V3 } from '../../deadwatch/ending/mesh'
 import { T } from '../../roll/tuning'
 import { cloth as c, Sculpt, tau } from './sculpt'
 
@@ -53,7 +53,8 @@ export function* dairy(m: Sculpt, whole: boolean) {
     for (const side of [-1, 1]) {
       m.patch(0, c.Wax, steps, 1, (u, v) => {
         const [r, z] = shape[Math.round(u * steps)]!
-        return spin(end, r * v + 0.939 * (1 - v), side * (z * v + 0.42 * (1 - v)))
+        // A hair before the cut, or the two would fight for the same place.
+        return add(spin(end, r * v + 0.939 * (1 - v), side * (z * v + 0.42 * (1 - v))), normal, 0.003)
       }, () => [0.5, 0.5], false, () => normal)
     }
   }

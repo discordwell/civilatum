@@ -4,6 +4,7 @@ import { wrap } from '../ride/tuning'
 import { DEEP, HOLE } from '../places/under/plan'
 import { GATES } from '../places/ring/gates'
 import { along, LONG, whereOn } from '../places/ring/road'
+import { BACK, LEAVES } from '../places/runner/ways'
 import type { Input, State, V3, World } from '../types'
 import { play, playful, type Play } from './antics'
 import { around } from './around'
@@ -129,8 +130,10 @@ function legsOf(w: World, round: number): readonly Leg[] {
   const n = PLACES.length
   const hole = timed({ id: 'hole', points: DOWN, speed: 6, cues: [], in: -1, out: -1, tight: [] })
   if (which === 0) for (let i = 0; i < n; i++) {
-    const [id, s] = PLACES[i]
-    out.push(...place(id), ringLeg(s, i + 1 < n ? PLACES[i + 1][1] : 1036))
+    const [id, s] = PLACES[i], to = i + 1 < n ? PLACES[i + 1][1] : 1036, by = i ? undefined : w.ways['runner.tour']
+    // On his way to the west he takes the road that is only there to be ridden.
+    if (by) out.push(...place(id), ringLeg(s, LEAVES), timed({ id: by.id, points: by.points, speed: by.speed ?? 14, cues: [], in: -1, out: -1, tight: [] }), ringLeg(BACK + 5, to))
+    else out.push(...place(id), ringLeg(s, to))
   } else for (let i = n; i > 0; i--) {
     const [id] = PLACES[i % n]
     out.push(...place(id), ringLeg(i === n ? LONG : PLACES[i][1], PLACES[i - 1][1]))
@@ -143,7 +146,7 @@ function legsOf(w: World, round: number): readonly Leg[] {
 
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 /** From which point to which he does nothing for fun: up on the Heap, and at the title, whose letters come down on whoever dawdles. */
-const SOBER: Readonly<Record<string, readonly [from: number, to: number]>> = { 'heap.tour': [0, 99], 'plate.tour': [5, 10] }
+const SOBER: Readonly<Record<string, readonly [from: number, to: number]>> = { 'heap.tour': [0, 99], 'plate.tour': [5, 10], 'runner.tour': [0, 999] }
 /** Ticks he pushes before he looks for a way round; before he sees that he is wedged; and so long he backs away. */
 const PUSHES = 40, WEDGED = 80, BACKS = 50
 /** So often he tries: behind the wall of the lot, over which he has flown, there is no way back. */

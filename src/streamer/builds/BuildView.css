@@ -921,3 +921,6 @@
     animation: none;
   }
 }
+
+/* "clip that?" (world/film/): in the corner nothing else is in. */
+.bv-clip { position: absolute; top: 3.5%; right: 3%; z-index: 2 }
