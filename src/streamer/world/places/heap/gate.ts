@@ -92,10 +92,12 @@ function stand(s: State, c: Climb): void {
   s.ride.v = c.speed
 }
 
+/** How long the climb is, in its metres. */
+export const CLIMBS = 257
 /** The top of the button, and the way he looks when he comes out on it: west, where the pad has no edge. */
 export const TOP: V3 = (() => {
   const c = startAt({ course: 'full' }, 0)
-  const [x, , z] = point(courseOf(c), 257, 0)
+  const [x, , z] = point(courseOf(c), CLIMBS, 0)
   return [x, CLIMB + 26.55, z]
 })()
 

@@ -38,6 +38,8 @@ export interface Referee {
   off: unknown
   /** The tick at which he last steered. */
   steered: number
+  /** An act has thrown him down although he is still over it: to the left or to the right. */
+  lost?: -1 | 0 | 1
 }
 export const refereeOf = (s: State): Referee | undefined => s.cast[WAY_ID] as Referee | undefined
 

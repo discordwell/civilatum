@@ -1,4 +1,4 @@
-import { add, cross, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
+import { add, cross, mix3, mul, Sink, stamp, turned, unit } from '../../../deadwatch/ending/mesh'
 import { paperBall } from '../../../roll/props'
 import { say } from '../../ride'
 import type { Frame, State, V3, Way, Wheel, World } from '../../types'
@@ -7,8 +7,14 @@ import type { Frame, State, V3, Way, Wheel, World } from '../../types'
 // lying on the road like a sticker.
 
 export const BALL = 2.2
-/** Ticks he sticks to it, and until he pops up again. */
-const STUCK = 62, FLAT = 140
+/** Ticks he sticks to it, and until he pops up again; and that when it has left him where he was. */
+const STUCK = 62, FLAT = 140, SOON = 105
+/** Once round with it, in metres. */
+export const ROUND = 2 * Math.PI * BALL + 0.4
+/** Where on it he sticks at first, from its top forward; and how far it rolls until he is under it. */
+const FRONT = Math.PI * 0.62, UNDER = (Math.PI - FRONT) * BALL
+/** Ticks he sails down, where it had him high up. */
+const SAILS = 34
 
 let made: Sink | null = null
 /** With its middle in the frame's origin; `size` 1 is as it is thrown. */
@@ -56,8 +62,9 @@ export function onTrack(t: Track, d: number, right = 0): { at: V3; go: V3 } {
 
 // ---- flat
 
-/** Whoever has rolled over him, how, and since when: plain JSON, kept by the ball that did it. */
-export interface Pressed { tick: number; from: V3; go: V3; yaw: number }
+/** Whoever has rolled over him, how, and since when: plain JSON, kept by the ball that did it. `bed`: it leaves him behind the first time he is under it, and he lies there
+ * (way/bed.ts). `off`: since when it has. */
+export interface Pressed { tick: number; from: V3; go: V3; yaw: number; bed?: V3 | null; off?: number }
 
 /** Does a ball at `o` that comes at `v` metres a second along `go` run into him? Then `who` has him from this tick on, until `flat` lets him go. */
 export function meets(s: State, o: V3, go: V3, v: number, who: string): Pressed | null {
@@ -77,12 +84,14 @@ export function meets(s: State, o: V3, go: V3, v: number, who: string): Pressed 
  */
 export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number): boolean {
   const age = s.tick - p.tick
+  const lasts = p.bed ? SOON : FLAT
   const r = s.ride as Wheel
-  s.act = { kind: 'sticker', tick: p.tick, what: String(FLAT) }
+  s.act = { kind: 'sticker', tick: p.tick, what: String(lasts) }
   r.yaw = p.yaw
-  if (age <= STUCK && far < 2 * Math.PI * BALL + 0.4) {
+  if (p.off === undefined && (age > STUCK || far >= (p.bed ? UNDER : ROUND))) p.off = s.tick
+  if (p.off === undefined) {
     // On its skin: down its front, under it, up its back, and round to the front again.
-    const a = Math.PI * 0.62 + far / BALL
+    const a = FRONT + far / BALL
     const ahead = unit([go[0], 0, go[2]])
     const out = add(mul(ahead, Math.sin(a)), [0, 1, 0], Math.cos(a))
     r.at = add(o, out, BALL * 1.02)
@@ -90,12 +99,18 @@ export function flat(p: Pressed, s: State, w: World, o: V3, go: V3, far: number)
     r.air = 1
     p.from = [o[0], o[1] - BALL, o[2]]
   } else {
-    const g = w.solid.under(p.from[0], p.from[1] + 2, p.from[2])
-    r.at = [p.from[0], g?.y ?? p.from[1], p.from[2]]
-    r.up = g?.n ?? [0, 1, 0]
+    const g = p.bed ? null : w.solid.under(p.from[0], p.from[1] + 2, p.from[2])
+    const lies: V3 = p.bed ?? [p.from[0], g?.y ?? p.from[1], p.from[2]]
+    // Where it had him in the air he comes down as a sheet of paper does, from side to side.
+    const drop = Math.max(0, p.from[1] - lies[1])
+    const u = Math.min(1, (s.tick - p.off) / (SAILS * Math.min(1, drop / 2.5) || 1))
+    const sways = Math.sin(u * 9) * (1 - u) * Math.min(1, drop / 2)
+    const side = cross(unit([go[0], 0, go[2]]), [0, 1, 0])
+    r.at = add(mix3(p.from, lies, u), side, sways * 0.9)
+    r.up = unit(add(g?.n ?? [0, 1, 0], side, -sways * 0.7))
     r.air = 0
   }
-  if (age < FLAT) return false
+  if (age < lasts) return false
   s.held = null
   s.act = null
   r.vy = 5
