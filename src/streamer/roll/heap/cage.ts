@@ -17,18 +17,21 @@ export const SIDES = 8
 /** Where he comes in somebody has cut the wires and bent a ring round the hole. */
 const GATE = { at: [-13.2, 2.5, 18] as V3, r: 4 }
 
-const at = (u: number, a: number): V3 => spotAt([a, LOW.r + (HIGH.r - LOW.r) * u, LOW.y + (HIGH.y - LOW.y) * u])
+/** At first they stand out a little: on the low rim somebody rolls round like a coin (world/places/heap/down.ts), and he has to have room. */
+const at = (u: number, a: number): V3 => spotAt([a, LOW.r + (HIGH.r - LOW.r) * u + 1.5 * (1 - Math.exp(-u * 26)) * (1 - u), LOW.y + (HIGH.y - LOW.y) * u])
+/** Where each wire has its joints, from the rim on. */
+const JOINTS = [0, 0.03, 0.09, ...Array.from({ length: PARTS - 1 }, (_, i) => 0.09 + (0.91 * (i + 1)) / (PARTS - 1))]
 
 /** One side of it. */
 export function cage(m: Sink, side: number) {
   const far = m instanceof Distant
   const mine = (a: number) => Math.floor((((a / TAU) % 1) + 1) % 1 * SIDES) === side
   for (let j = 0; j < WIRES; j++) for (const way of [-1, 1]) {
-    const p = (k: number) => at(k / PARTS, (j / WIRES) * TAU + way * (k / PARTS) * TURN)
-    for (let k = 0; k < PARTS; k++) {
-      const a = (j / WIRES) * TAU + way * ((k + 0.5) / PARTS) * TURN
-      if (!mine(a) || Math.min(...[k, k + 0.5, k + 1].map((i) => len(sub(p(i), GATE.at)))) < GATE.r) continue
-      tube(m, along([p(k), p(k + 1)], () => 0.155, [0, 1, 0]), { c: way > 0 ? steel : dark, segs: far ? 3 : 6, caps: false, stuff: STUFF.wire })
+    const p = (u: number) => at(u, (j / WIRES) * TAU + way * u * TURN)
+    for (let k = 1; k < JOINTS.length; k++) {
+      const [from, to] = [JOINTS[k - 1], JOINTS[k]], half = (from + to) / 2
+      if (!mine((j / WIRES) * TAU + way * half * TURN) || Math.min(...[from, half, to].map((u) => len(sub(p(u), GATE.at)))) < GATE.r) continue
+      tube(m, along([p(from), p(to)], () => 0.155, [0, 1, 0]), { c: way > 0 ? steel : dark, segs: far ? 3 : 6, caps: false, stuff: STUFF.wire })
     }
   }
   // The rim is a tube one could lie in, and half way up a hoop holds them together.

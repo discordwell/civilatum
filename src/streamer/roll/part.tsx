@@ -1,5 +1,5 @@
-// ?game=streamer&only=roll: Big Cheese alone, the whole climb, nothing in front of it. The corner has the rest.
-//   &course=test|beta|full  &seed=7  &bot=1  &bugs=cubeWheel,mouseWalks  &at=ramps  &feel=speed:4.2,rolls:1  &w=480&h=320  &open=feel|game
+// ?game=streamer&only=roll: the climb of Big Cheese alone, where it stands on the island, nothing in front of it. The corner has the rest.
+//   &seed=7  &bot=1  &bugs=cubeWheel,mouseWalks  &at=ramps  &feel=speed:4.2,rolls:1  &w=480&h=320  &open=feel|game
 //   &title=1 begins at the title. P is the pause, B reports the one bug that B is the way out of.
 //   &still=1 stands until a script asks: climb.run(ticks, 'wd' or 'bot'), climb.goto(104), climb.state().
 import { useEffect, useRef, useState } from 'react'
@@ -12,14 +12,12 @@ import { hintsFor, KeyHints, PLAYS, tried } from './hints'
 import { free, IDLE, menuKey, openTitle, wake } from './menu'
 import { live, switchSound } from './sound'
 import { titled } from './title'
-import type { Bug, CourseId, Input, SectionId } from './types'
+import type { Bug, Input, SectionId } from './types'
 import type { Lever } from '../world/view'
 import { RollView } from './view'
 import './part.css'
 
 const query = new URLSearchParams(location.search)
-const COURSES: Record<CourseId, string> = { test: 'MOUSE GAME (1)', beta: 'Beta', full: '1.0' }
-const asked = query.get('course')
 const STILL = query.get('still') === '1'
 const px = (key: string) => (query.get(key) ? Number(query.get(key)) : undefined)
 const words = (id: string) => id.replace(/([A-Z])/g, ' $1').toLowerCase()
@@ -28,7 +26,6 @@ type Panel = keyof typeof PANELS
 
 /** What a new climb begins with. */
 const first = {
-  course: (asked && asked in COURSES ? asked : 'full') as CourseId,
   seed: Number(query.get('seed') ?? Math.floor(Math.random() * 1000)) || 0,
   bugs: WORKING.filter((b) => query.get('bugs')?.split(',').includes(b)) as Bug[],
   feel: read(query.get('feel')),
@@ -37,7 +34,7 @@ const first = {
 type Setup = typeof first
 const TICK = 1000 / 60
 const begin = ({ at, ...o }: Setup, title = false) => {
-  const from = o.course === 'test' ? 0 : STARTS.find((k) => k.id === at)?.x ?? 0
+  const from = STARTS.find((k) => k.id === at)?.x ?? 0
   const s = from ? startAt(o, from) : create(o)
   if (title) openTitle(s)
   return s
@@ -74,7 +71,6 @@ export default function RollPart() {
       const url = new URL(location.href)
       const put = (key: string, v: string | false) => (v ? url.searchParams.set(key, v) : url.searchParams.delete(key))
       put('seed', String(setup.seed))
-      put('course', setup.course !== 'full' && setup.course)
       put('bot', auto && '1')
       put('bugs', setup.bugs.join(','))
       put('at', setup.at ?? false)
@@ -166,23 +162,15 @@ export default function RollPart() {
         <FeelPanel feel={setup.feel} set={(feel) => { Object.assign(s, { feel: { ...feel }, still: 0 }); setSetup({ ...setup, feel }) }} />
       </div>}
       {open === 'game' && <div className="roll-corner">
-        <h2>Course</h2>
-        <div className="roll-row">
-          {(Object.keys(COURSES) as CourseId[]).map((c) => (
-            <button key={c} className={setup.course === c ? 'roll-main' : ''} onClick={(e) => { climb({ course: c, at: null }); e.currentTarget.blur() }}>
-              {COURSES[c]}</button>
-          ))}
-        </div>
         <h2>Start here</h2>
         <div className="roll-row">
           {STARTS.map((k) => (
-            // One that this course has not got starts in 1.0, which has them all.
             <button key={k.id} className={setup.at === k.id ? 'roll-main' : ''}
-              onClick={(e) => { climb({ at: k.id, course: setup.course === 'beta' && k.x < 178 ? 'beta' : 'full' }); e.currentTarget.blur() }}>
+              onClick={(e) => { climb({ at: k.id }); e.currentTarget.blur() }}>
               {k.name}</button>
           ))}
         </div>
-        <div className="roll-row"><button onClick={(e) => { climb({ at: null, course: 'full' }, true); e.currentTarget.blur() }}>The title</button></div>
+        <div className="roll-row"><button onClick={(e) => { climb({ at: null }, true); e.currentTarget.blur() }}>The title</button></div>
         <h2>Seed</h2>
         <div className="roll-row">
           <input className="roll-seed" type="number" aria-label="Seed" value={setup.seed} onChange={(e) => climb({ seed: +e.target.value })}
