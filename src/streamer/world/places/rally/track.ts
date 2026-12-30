@@ -51,6 +51,11 @@ export const landingAt = (s: number): number => 7.9 - 1.4 * Math.min(1, Math.max
 const crate: Prop = {
   id: 'rally.crate', floor: 'wood', seen: 420, solid: (s) => box(s, turned([0, 1, 0], 0), [1, 1, 1], PLANK[0]),
   plain: 16,
+  // From afar a box with two boards across it: a hundred of them stand in one wall.
+  far(s) {
+    box(s, turned([0, 1, 0], 0), [0.95, 0.99, 0.95], [0.71, 0.6, 0.45], STUFF.wood)
+    for (const y of [0.13, 1.87]) box(s, turned([0, y, 0], 0), [1, 0.13, 1], [0.78, 0.68, 0.53], STUFF.wood)
+  },
   draw(s) {
     const f = turned([0, 1, 0], 0)
     if (!(s instanceof Distant)) {

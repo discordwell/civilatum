@@ -1,6 +1,6 @@
 import { clamp, hills, mix, rise } from '../../land/noise'
 import type { Paint } from '../../types'
-import { GAP, highAt, LAP, trackAt, trackNear, TUNNEL, UNDER } from './line'
+import { GAP, highAt, LAP, trackAt, trackNear, TUNNEL, UNDER, wideAt } from './line'
 
 // The ground under the race track. It takes its height from the road nearest to it, so that the hill, the hollow and the infield
 // come by themselves; then come the cut under the missing bridge, the pond, the car park and the cape.
@@ -94,4 +94,21 @@ export function paint(x: number, z: number, y: number, steep: number): Paint | n
   // Mown in stripes, as grass is where people race. It is grass under the floors that are no land as well: one sees it below the ends of the bridge.
   const stripe = Math.floor((x * 0.89 + z * 0.45) / 7) & 1
   return { floor: 'grass', tint: stripe ? [0.36, 0.63, 0.36] : [0.4, 0.68, 0.38] }
+}
+
+/** Where cars leave the road: outside the bends a bed of gravel. [from s, to s, which side of the road, how wide]. */
+const GRAVEL: readonly (readonly [s0: number, s1: number, side: 1 | -1, wide: number])[] = [[72, 128, -1, 6], [262, 356, 1, 4.2], [392, 442, 1, 4.6], [494, 524, 1, 6], [528, 556, -1, 7], [556, 600, -1, 4.2], [606, 654, -1, 6]]
+/** The same as it is on the island, where nobody mows: gravel outside the bends, bare earth where they have cut the corners and all along the edge of the road. */
+export function dressed(x: number, z: number, y: number, steep: number): Paint | null {
+  const p = paint(x, z, y, steep)
+  if (p?.floor !== 'grass') return p
+  const { s, side } = trackNear(x, z, y), edge = Math.abs(side) - wideAt(s) / 2
+  if (edge > 9 || edge < -0.5 || (s > TUNNEL.mouth - 5 && s < GAP.to + 27)) return p
+  const rough = hills(x / 2.1, z / 2.1, 57) * 1.2 + hills(x / 0.9, z / 0.9, 58) * 0.5
+  for (const [s0, s1, k, wide] of GRAVEL) if (s > s0 && s < s1 && Math.sign(side) === k) {
+    const ends = Math.min(1, (s - s0) / 8, (s1 - s) / 8)
+    if (edge < wide * ends + rough) return { floor: 'sand', tint: hills(x / 3.3, z / 3.3, 59) > 0.25 ? [0.66, 0.6, 0.55] : [0.74, 0.68, 0.61] }
+  }
+  // Worn: widest where the road bends that way.
+  return edge < 0.55 + rough * 0.9 ? { floor: 'dirt', tint: [0.5, 0.4, 0.3] } : p
 }

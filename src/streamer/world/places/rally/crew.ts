@@ -28,7 +28,7 @@ export const CREW: readonly Hand[] = [
   { waits: [-1.2, 6.3], works: [-0.4, 2.0], from: 28, till: T.back + 2 },
   { waits: [-3.9, 4.5], works: [-3.9, 4.5], from: 0, till: 0 },
   { waits: [1.6, 5], works: [1.7, 1.9], from: 8, till: T.back + 3 },
-  { waits: [-3.1, -4.4], works: [-3.0, -0.9], from: 10, till: T.back - 3 },
+  { waits: [-5, -4.2], works: [-3.3, 0.5], from: 10, till: T.back - 3 },
 ]
 /** Where the used one comes to lie, and where the new one stands and waits. */
 const USED: V3 = [8.7, 0.5, -4.4], FRESH: readonly [number, number] = [-1.1, 4.9]

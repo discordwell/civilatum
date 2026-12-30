@@ -10,7 +10,7 @@ import { TIP } from './tip'
 
 const PAPER: readonly RGB[] = [hex(0xff6018), hex(0xfff5d7), hex(0xffc21a), hex(0x35a9f0), hex(0xff5d86), hex(0x2fcf7a)]
 /** Pieces of a burst and how many of them are streamers; seconds in the air, at most. */
-const MANY = 130, LONG_ONES = 9, LASTS = 6.4
+const MANY = 170, LONG_ONES = 9, LASTS = 6.4
 /** How the air holds paper: how soon its speed is gone, and how fast it comes down after that. */
 const HOLDS = 1.55, FALLS = 1.75
 const flies = (from: V3, v: V3, t: number): V3 => {
@@ -19,7 +19,7 @@ const flies = (from: V3, v: V3, t: number): V3 => {
 }
 
 /** One burst, `t` seconds old. */
-function burst(s: Sink, seed: number, t: number, thin: boolean): void {
+function burst(s: Sink, seed: number, t: number, thin: boolean, eye: V3): void {
   const tip = add(GIANT.o, GIANT.x, LONG + 0.3), way = unit(add(GIANT.x, [0, 0.3, 0]))
   for (let i = 0; i < MANY; i += thin ? 2 : 1) {
     const d = (k: number): number => dice(seed * 13.7 + i * 5.1 + k)
@@ -29,21 +29,23 @@ function burst(s: Sink, seed: number, t: number, thin: boolean): void {
     const [x, y, z] = flies(from, v, t)
     // On the road it lies for a moment, and is gone.
     const foot = highAt(trackNear(x, z, 5).s) - 0.4, left = Math.min(1, (LASTS - t) / 0.7) * rise(-0.6, 0, y - foot)
-    if (left <= 0.02 || y < 2.6) continue
+    // None right before the eye: there it is a wall.
+    const near = rise(3, 8, Math.hypot(x - eye[0], y - eye[1], z - eye[2]))
+    if (left * near <= 0.02 || y < 2.6) continue
     const c = PAPER[Math.floor(d(4) * PAPER.length)]!
     if (i < LONG_ONES) {
       // A streamer: a strip that is still unrolling behind its head.
       const n = thin ? 7 : 14
       for (let k = 0; k < n; k++) {
         const at = (q: number): V3 => { const u = Math.max(0, t - q * 0.035), p = flies(from, v, u), w = q * 0.55 + t * 5; return [p[0] + Math.cos(w) * 0.3 * Math.min(1, t), p[1] + Math.sin(w * 1.3) * 0.22, p[2] + Math.sin(w) * 0.3 * Math.min(1, t)] }
-        const [p, q] = [at(k * (14 / n)), at((k + 1) * (14 / n))], h = 0.11 * left
+        const [p, q] = [at(k * (14 / n)), at((k + 1) * (14 / n))], h = 0.075 * left
         s.quad([p[0], p[1] - h, p[2]], [q[0], q[1] - h, q[2]], [q[0], q[1] + h, q[2]], [p[0], p[1] + h, p[2]], unit([p[2] - q[2] || 0.01, 0.2, q[0] - p[0]]), c, STUFF.cloth)
       }
       continue
     }
-    const f = turned([x + Math.sin(t * 3.1 + i) * 0.25, y, z + Math.cos(t * 2.7 + i) * 0.25], i + t * (d(5) - 0.5) * 7, t * (4 + 6 * d(6)) + i, i * 1.7), big = (0.13 + 0.13 * d(7)) * left * Math.min(1, t * 9)
+    const f = turned([x + Math.sin(t * 3.1 + i) * 0.25, y, z + Math.cos(t * 2.7 + i) * 0.25], i + t * (d(5) - 0.5) * 7, t * (4 + 6 * d(6)) + i, i * 1.7), big = (0.075 + 0.08 * d(7)) * left * near * Math.min(1, t * 9)
     const p = (u: number, w: number): V3 => add(add(f.o, f.x, u * big * 1.5), f.z, w * big)
-    s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.y, c, STUFF.cloth)
+    s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.y, c, STUFF.leaves)
   }
 }
 
@@ -60,6 +62,6 @@ export const popper: Actor<Popper> = {
   },
   draw(me, sink, s, shot) {
     const far = Math.hypot(shot.at[0] - GIANT.o[0], shot.at[2] - GIANT.o[2]) > 130
-    for (const at of me.pops) if (s.tick - at < LASTS * 60) burst(sink, at % 997, (s.tick - at) / 60, far || me.pops.length > 1)
+    for (const at of me.pops) if (s.tick - at < LASTS * 60) burst(sink, at % 997, (s.tick - at) / 60, far || me.pops.length > 1, shot.at)
   },
 }

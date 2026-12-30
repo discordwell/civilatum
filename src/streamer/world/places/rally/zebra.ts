@@ -137,6 +137,8 @@ export const atZebra: Lens = {
 function startled(s: State, by: Racer, many: number): void {
   if (s.ride.kind !== 'wheel' || s.fall) return
   const r = s.ride, from = frameOf(by).x
+  // Only who stands there: whoever rolled across was braked to a walk by it.
+  if (Math.abs(r.v) > 3.4) return
   r.v = clamp(r.v + 1 + 0.22 * many, -3, 3.4)
   knock(s, r, 0.34 * (from[0] * Math.sin(r.yaw) + from[2] * Math.cos(r.yaw)))
 }

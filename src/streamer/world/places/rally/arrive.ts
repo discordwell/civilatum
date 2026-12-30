@@ -8,7 +8,7 @@ import type { Eye, Site, State } from '../../types'
 /** The folder's door, 8 m wide, and the way in through it (places/ring/gates.ts); it is looked through this way. */
 const DOOR = { x: 161, z: 82, yaw: Math.atan2(82, -161) - Math.PI } as const
 /** The way it looks then: at the tip of the cone, over the crowd's heads; and how much farther it opens. */
-const LOOKS = { yaw: 0.06, up: 1.6, wide: 0.98 } as const
+const LOOKS = { yaw: 0.17, up: 1.9, wide: 1 } as const
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
 function eye(s: State, _shape: number, own: Eye): Eye | null {

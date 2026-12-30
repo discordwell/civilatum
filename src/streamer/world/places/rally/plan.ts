@@ -16,6 +16,8 @@ export interface Pit {
   turn: number
   /** He comes: 0 to 1, for they get ready. */
   ready: number
+  /** Metres to the box along the lane, null when he is not on it. */
+  to: number | null
   /** The duck he ran into, and when. */
   hurt: number
   who: number

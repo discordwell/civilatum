@@ -11,6 +11,7 @@ import { drawRacer, WHO, type Who } from './racerdraw'
 import { kickerAt } from './track'
 import { bankAt, GAP, highAt, KICKER, LAP, trackAt, trackNear, TUNNEL, UNDER } from './line'
 import { GRID, ZEBRA } from './marks'
+import { showtime } from './pit'
 import { noRace, orders, stepRace, type Race } from './race'
 
 // The race never stopped. Five ducks go round, one behind the other, and every quarter of a minute somebody flies out of the
@@ -164,8 +165,12 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   const races = !!told && !told.stop
   if (told) want = told.want
   const inCone = here > TUNNEL.mouth - 8 && here < GAP.from
+  // While he is on his way to the pit, or stands in it, somebody comes through the cone behind it, and takes his time: one sees his shadow go by (lantern.ts).
+  const show = told ? null : showtime(s)
+  if (show !== null && here > ZEBRA + 2 && here < TUNNEL.mouth) want = clamp((TUNNEL.mouth + 7 - here) / Math.max(0.6, show), 6, 25)
   // In a race they go into it together, and all of them out of it.
-  if (inCone) want = told?.stop ? clamp(want, SHOT + 0.5, FLIES) : races && here < TUNNEL.tip - 9 ? want : SHOT + 0.5
+  if (inCone && show !== null && here < TUNNEL.tip - 19) want = Math.min(want, 11.5)
+  else if (inCone) want = told?.stop ? clamp(want, SHOT + 0.5, FLIES) : races && here < TUNNEL.tip - 9 ? want : SHOT + 0.5
   else if (here > GAP.to && here < GAP.to + 45) want = Math.max(want, 15)
   let stop = Infinity
   const block = (at: number, kind: Racer['stops']) => {
@@ -203,7 +208,7 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   const brake = told?.stop ? 24 : r.v > 25 ? 26 : 9
   want = Math.min(want, most, Math.sqrt(2 * brake * Math.max(0, stop - 0.15)))
   if (r.stops === 'sign') r.waits++
-  r.v += clamp(want - r.v, -brake * 2 * DT, (told?.stop || blocked ? 26 : inCone ? (races ? 40 : 9) : 4.5) * DT)
+  r.v += clamp(want - r.v, -brake * 2 * DT, (told?.stop || blocked ? 26 : inCone ? (races ? 40 : 14) : show === null ? 4.5 : 13) * DT)
   if (r.v < 0.05 && (stop < 0.4 || most < 0.4)) r.v = 0
 
   // Where on the road: its own side, round whoever stands there, and in the cone the middle.

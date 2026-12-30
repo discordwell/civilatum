@@ -19,16 +19,32 @@ export const pitOf = (s: State): Pit | undefined => s.cast[PIT] as Pit | undefin
 const AGAIN = 60 * 14
 /** How fast he is out of it. */
 const OUT = 13
+/** Seconds until he stands in the box, 0 while he does, and null when he is not on his way there: for whoever wants to be seen behind it. */
+export function showtime(s: State): number | null {
+  const me = pitOf(s), r = s.ride
+  if (!me || r.kind !== 'wheel' || s.fall) return null
+  if (me.does === 'stop') return 0
+  if (s.held || s.tick - me.left < AGAIN) return null
+  // From the folder on: over the zebra it is 65 m.
+  const [dx, dz] = [r.at[0] - DOOR.x, r.at[2] - DOOR.z], ahead = dx * DOOR.c + dz * DOOR.n, aside = dz * DOOR.c - dx * DOOR.n
+  if (me.to != null && me.to > 0) return me.to / 7
+  if (Math.abs(aside) < 9 && ahead > -16 && ahead < 26 && r.v * Math.cos(r.yaw - DOOR.yaw) > 2) return (67 - ahead) / 7.4
+  return null
+}
+/** The folder's door, and the way in through it. */
+const YAW = Math.atan2(82, -161) - Math.PI, DOOR = { x: 161, z: 82, yaw: YAW, c: Math.cos(YAW), n: -Math.sin(YAW) } as const
+
 export function buildPit(site: Site): void {
   const box = boxAt(site)
   garage(site, box)
   const pit: Actor<Pit> = {
     id: PIT, at: atIn(box, [0, 2, 0]), wakes: 130, seen: 150, sudden: true,
-    begin: () => ({ does: 'waits', since: 0, n: 0, left: -1e6, from: [0, 0, 0], yaw: 0, turn: 0, ready: 0, hurt: -1e6, who: 0 }),
+    begin: () => ({ does: 'waits', since: 0, n: 0, left: -1e6, from: [0, 0, 0], yaw: 0, turn: 0, ready: 0, to: null, hurt: -1e6, who: 0 }),
     step(me, s, w) {
       const r = s.ride, t = s.tick - me.since
       if (me.does === 'waits') {
         const left = waves(w, s, box), rests = s.tick - me.left < AGAIN || racersOf(s)?.race.is === 'on' || !!s.load
+        me.to = left
         const comes = left !== null && left > 0 && left < 26 && !rests
         me.ready += ((comes ? 1 : 0) - me.ready) * 0.09
         if (!comes || r.kind !== 'wheel') return
