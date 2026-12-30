@@ -13,7 +13,7 @@ const COLLAR = [0.475, 0.655] as const
 export const PIGEON = figure({
   id: 'pigeon', cell: 0.045, reach: 1.0,
   bones: { body: [0, 0.36, 0], head: HEAD, wingR: [0, 0, 0], wingL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { grey: 0x9698b4, green: 0x1f9d76, violet: 0x8a3fb0, slate: 0x7f85a8, bar: 0x3c3a52, bill: 0xe9c08a, white: 0xf4efe6, foot: 0xf07a62, iris: 0xff9a2e },
+  paints: { grey: 0xb3b9cb, green: 0x1f9d76, violet: 0x8a3fb0, slate: 0x8d9ab8, bar: 0x3c3a52, bill: 0xe9c08a, white: 0xf4efe6, foot: 0xf07a62, iris: 0xff9a2e },
   skins: [
     {
       stuff: 'silk', paint: ['grey', 'green', 'violet'], bone: 'body', soft: 0.12, seam: (p) => (p[1] < 0.5 ? p[2] : 9),

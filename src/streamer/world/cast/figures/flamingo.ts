@@ -13,14 +13,14 @@ type Bone = 'body' | 'neck' | 'head'
 type Paint = 'pink' | 'pale' | 'beak' | 'ink' | 'wire'
 type Part = Skin<Bone, Paint>
 
-export const PAINTS = { pink: 0xf8478f, pale: 0xffd9d2, beak: 0xffb27c, ink: 0x241a26, wire: 0x57505a } as const
+export const PAINTS = { pink: 0xf8478f, pale: 0xffcbd4, beak: 0xffb27c, ink: 0x241a26, wire: 0x57505a } as const
 /** How thick a line is along its way. */
 export const lerp = (...rs: number[]) => (t: number): number => { const u = Math.min(rs.length - 1.001, t * (rs.length - 1)), i = Math.floor(u); return rs[i]! + (rs[i + 1]! - rs[i]!) * (u - i) }
 /** Everything of its body but the legs. `k`: how large; `neck`: how high its breast goes up the neck. The feathers lie behind a line down its side; the wing stands out a little. */
 export const trunk = (k: number, neck = 1) => {
   const p = (x: number, y: number, z = 0): V3 => [x * k, y * k, z * k], r = p
   return {
-    stuff: 'blown', paint: ['pink', 'pale'], bone: 'body', soft: 0.2 * k, seam: (q: V3) => q[2],
+    stuff: 'blown', paint: ['pink', 'pale'], bone: 'body', soft: 0.2 * k, cell: 0.88, seam: (q: V3) => q[2],
     // Where the neck comes out of it both are of one colour.
     worn: (q: V3) => -0.5 * clamp(1.5 - Math.hypot(q[0] / k - 0.52, q[1] / k - 1.62, q[2] / k) / 0.24),
     band: (q: V3) => Math.max(q[0] / k - 0.2 + 0.5 * Math.abs(q[1] / k - 1.24), 0.86 - q[1] / k) * k,
@@ -46,7 +46,7 @@ export const skull = (k: number, o: V3, back = false): Part[] => {
   const tip = (q: V3): number => (1.33 - 0.86 - (q[0] - o[0]) / s) * k + 0.42 * (q[1] - o[1] + 0.12 * k)
   return [
     {
-      stuff: 'blown', paint: ['pink', 'pale'], bone: 'head', soft: 0.14 * k, seam: (q) => q[2],
+      stuff: 'blown', paint: ['pink', 'pale'], bone: 'head', soft: 0.14 * k, cell: 0.72, seam: (q) => q[2],
       lumps: [
         { at: p(0, 0), r: [0.375 * k, 0.335 * k, 0.305 * k] }, { at: p(0.17, -0.05), r: [0.25 * k, 0.225 * k, 0.225 * k] },
       ],
@@ -58,7 +58,7 @@ export const skull = (k: number, o: V3, back = false): Part[] => {
   ]
 }
 /** Where it comes out of the body it is as pale as that. */
-const pipe = (bone: 'body' | 'neck', points: readonly V3[], r: (t: number) => number, steps: number): Part => ({ stuff: 'blown', paint: ['pink', 'pale'], bone, seam: (q) => q[2], worn: bone === 'body' ? (q) => 0.12 * clamp((1.74 - q[1]) / 0.26) : 0, line: { path: through(points), r, steps, sides: 16 } })
+const pipe = (bone: 'body' | 'neck', points: readonly V3[], r: (t: number) => number, steps: number): Part => ({ stuff: 'blown', paint: ['pink', 'pale'], bone, seam: (q) => q[2], worn: bone === 'body' ? (q) => 0.12 * clamp((1.74 - q[1]) / 0.26) : 0, line: { path: through(points), r, steps, sides: 20 } })
 /** Where the two halves of the neck meet: a collar on each. */
 const plug = (at: V3, axis: V3): Part[] => [
   { stuff: 'blown', paint: ['pink', 'pale'], bone: 'body', near: 1, lathe: { at, axis, rows: [[-0.07, 0.11], [-0.052, 0.127], [-0.013, 0.127], [-0.005, 0.117], [-0.004, 0.06]], sides: 18 } },

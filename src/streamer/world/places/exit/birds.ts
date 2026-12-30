@@ -11,7 +11,6 @@ import { lineOf, onLine } from '../../ride/rails'
 import type { Actor, Rail, Site, State } from '../../types'
 import { poleFrames, POLES, WIRES } from './desert'
 import { by, HIGH } from './ground'
-import { breathAt } from './storm'
 
 // The three wires: each one narrower to the feet than the one before it. Pigeons sit on them, shuffle along before whoever
 // comes, and fly off at the end. The last one of the last wire does not.
@@ -27,6 +26,8 @@ interface Bird { along: number; step: number; up: number; v: V3; at: V3 }
 export interface BirdsMe { wires: Bird[][]; alone: number; hum: number; side: number }
 /** The wet wire: so many ticks between two strikes at least and at most, how long one sees it come, and how hard it throws him. */
 const HUM = { from: 95, to: 160, warns: 46, lasts: 14, kick: 24, shove: 1.6 }
+/** So thick is a wire: there its feet are. */
+const ON_IT = 0.055
 /** What a pigeon does to the wire when it leaves. */
 const HOP = 0.7
 
@@ -89,13 +90,12 @@ const birds: Actor<BirdsMe> = {
     }
   },
   draw(me, s, st, shot) {
-    const lift = breathAt(st.tick * DT).full * 0.07
     me.wires.forEach((list, i) => list.forEach((b, k) => {
       const far = Math.hypot(b.at[0] - shot.at[0], b.at[2] - shot.at[2])
       if (b.up > 260 || far > 140) return
       const p = onLine(lineOf(RAILS[i]!), b.along)
       const yaw = b.up ? Math.atan2(-b.v[2], b.v[0]) : Math.atan2(-p.go[2], p.go[0]) + (b.step ? 0 : 0.6 * Math.sin(st.tick * 0.013 + b.along))
-      const f = turned(add(b.at, [0, 1, 0], lift + 0.05), yaw)
+      const f = turned(add(b.at, [0, 1, 0], ON_IT), yaw)
       pigeon(s, sized(f, 1.15), { step: b.step, flap: b.up ? Math.abs(Math.sin(b.up * 0.55)) : 0, live: lives(st, me, i * 3 + k) })
     }))
     // He has it on his head now, and there it rains on.

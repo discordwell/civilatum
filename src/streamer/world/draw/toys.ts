@@ -150,6 +150,15 @@ void main(){
   bool cut_=also>99.5, kept_=mod(also,100.)>49.5;
   if(his<.5&&!cut_&&cutaway(P)) discard;
   if(K==Soap&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble
+  float cover=1.;
+  if(K==Blown&&his<.5){
+    // Whoever stands about in hundreds goes thin where he is behind them, as a bush does (surface.ts).
+    float gone=thinned(P);
+    if(gone>0.){
+      if(film.y<.5||SOLID<.5){ if(gone>grainy()) discard; }
+      else { cover=floor((1.-gone)*4.+grainy())*.25; if(cover<=0.) discard; }
+    }
+  }
   vec3 n=N/max(length(N),1e-6), way=P-eye;
   float far=length(way);
   way/=max(far,.001);
@@ -174,7 +183,7 @@ void main(){
   float seam=marks_.y, sx=dFdx(seam), sy=dFdy(seam);
   vec3 across_=slope(sx,sy);
   float glint=1.;
-  vec3 burns=vec3(0.);
+  vec4 burns=vec4(0.); // light of its own, and how much of what is there it is
   if(K==Rubber){
     // Vinyl out of a mould: smooth, a little cloudy, with the ridge where the two halves met, and here and there a scuff.
     soft=.85; shine=.42; tight=22.; mirror_=.55;
@@ -218,13 +227,13 @@ void main(){
     vec3 q=Q/large;
     float age=fract(sin(floor(f1.w+.5)*12.9898+4.1)*43.7585), kind=fract(age*7.31+.37); // how many summers; and out of which sack of colour
     float pink=sat((c.b-c.g)*7.);
-    c*=mix(vec3(1.),mix(vec3(.84,.62,1.14),vec3(.98,2.3,.62),kind),pink)*.92;
+    c*=mix(vec3(1.),mix(vec3(.84,.62,1.14),vec3(1.,1.6,.76),kind),pink)*.92;
     c*=.93+.14*tuft.r;
     // The feathers: rows of round ends, each lying over the next one behind it.
     float in_=-marks_.z/large, deep_=0., lip_=0.;
     if(in_>0.){
       vec2 o=q.xy-vec2(-.1,1.17);
-      float u=-o.x*.984+o.y*.179+.62, h=o.x*.179+o.y*.984, U=u*(5.6-.95*u), V=atan(abs(q.z),h)*1.75;
+      float u=-o.x*.984+o.y*.179+.62, h=o.x*.179+o.y*.984, U=u*5.6-1.6*max(u-.72,0.)*max(u-.72,0.)-4.2*max(u-1.12,0.), V=atan(abs(q.z),h)*1.75; // the last ones are long
       float du=max(fwidth(U),fwidth(V)), seen=(1.-smoothstep(.22,.7,du))*smoothstep(0.,.07,in_)*smoothstep(.12,.26,length(vec2(h,q.z))); // they go round an axis: where that comes out of it there are none
       float i=floor(U), f=U-i, x1=fract(V+.5*mod(i+1.,2.))-.5, end_=.62*sqrt(max(1.-3.6*x1*x1,0.));
       bool over=f<end_;
@@ -240,7 +249,7 @@ void main(){
     }
     // Bleached from above, where it stood; edges that stand out first, and the grooves last.
     float bleach=sat((.05+1.3*age)*smoothstep(-.25,.95,M.y+.35*(tuft.g-.5))+.25*lip_*M.y-.5*deep_+worn);
-    vec3 pale=mix(vec3(bright(c)),vec3(1.,.62,.6),.62);
+    vec3 pale=mix(vec3(bright(c)),vec3(1.,.6,.68),.62);
     c=mix(c,mix(c,pale,.62),bleach*mix(.35,1.,pink));
     shine*=1.-.6*bleach; mirror_*=1.-.55*bleach; glint=1.-.3*smoothstep(.4,.8,tuft.b);
     // What the rain has washed down its sides.
@@ -264,7 +273,7 @@ void main(){
       c=mix(c,lin(p.rgb)*.84,p.a);
       float dull_=1.-smoothstep(1.1,1.15,r);
       glint=mix(glint,.4,dull_); shine=mix(shine,.12,dull_); mirror_*=1.-.75*dull_; soft*=1.-.8*dull_;
-      burns=vec3(2.5,.2,.08)*texelFetch(rig,ivec2(${PAINTS + 1},row_),0).a*p.a*bare_;
+      burns=vec4(2.5,.2,.08,texelFetch(rig,ivec2(${PAINTS + 1},row_),0).a*p.a*bare_);
     }
   }else if(K==Hard){
     soft=.35; shine=.9; tight=60.; mirror_=.95;
@@ -422,7 +431,7 @@ void main(){
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
   if(K==Blown){
     // Hollow, and its wall no thicker than a cup's: what the sun throws in on one side comes out on the other, and is pinker for it. Whoever looks towards the sun sees it glow.
-    float in_=sunbeam(P+key*large*1.15,key), facing=pow(1.-e,2.);
+    float in_=sunbeam(P+key*large*2.3,key), facing=pow(1.-e,2.);
     vec3 dyed=c*sqrt(max(c,vec3(.004)))*1.25;
     lit+=glow*in_*dyed*((.03+.66*sat(.22-l)*(.4+.6*sat(.75+.5*n.y)))*(1.-.6*facing)+1.15*pow(max(dot(way,key),0.),3.)*sat(.45-l));
   }
@@ -443,14 +452,13 @@ void main(){
   lit=c*(shade+glow*step(.1,l)*sun);
 #endif
   if(his<.5&&!cut_) lit=marked(lit,P);
-  if(burns.r>0.) lit=max(lit,burns/film.x);
+  lit=mix(lit,burns.rgb/film.x,burns.a);
   if(his<.5) lit=running(lit,ahead);
   if(his>.5){
     float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
     lit=mix(lit,mix(vec3(.06,.45,.5),top,.35)*(shade+glow*.3),smoothstep(0.,.05,under)*.62);
     lit=mix(lit,(glow+shade)*.9,(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   }else lit=hazy(lit,far,way,P.y);
-  float cover=1.;
   if(K==Soap&&his<.5){
     // One looks through a bubble: only its rim and what is mirrored in it are there, in all colours.
     float rim_=pow(1.-e,2.4);

@@ -44,7 +44,7 @@ const onto = (part: Part) => {
   }
 }
 /** Its head, without the beak. */
-const SKULL: Part = { ...plastic, bone: 'head', soft: 1.3, seam: (q) => q[2], lumps: [{ at: h(-0.3, -0.08), to: h(1.3, 0.5), r: 1.06, thin: 1.9 }, { at: h(2.7, 1), r: [3.6, 3.25, 2.95] }, { at: h(4.35, 0.6), r: [2.3, 2.05, 2.15] }] }
+const SKULL: Part = { ...plastic, bone: 'head', soft: 1.3, cell: 0.62, seam: (q) => q[2], lumps: [{ at: h(-0.3, -0.08), to: h(1.3, 0.5), r: 1.06, thin: 1.9 }, { at: h(2.7, 1), r: [3.6, 3.25, 2.95] }, { at: h(4.35, 0.6), r: [2.3, 2.05, 2.15] }] }
 const onBody = onto(BODY), onHead = onto(SKULL)
 /** Down its breast and along its belly, where the halves meet, somebody has bolted them together. */
 const bolts = Array.from({ length: 10 }, (_, i): Part[] => {
@@ -84,7 +84,7 @@ const skins: readonly Part[] = [
     line: { path: through([h(4.2, 0.72), h(5.8, 0.82), h(7.2, 0.82), h(8.4, 0.52), h(9.3, -0.14), h(9.88, -1.05), h(10.12, -2.0)]), r: lerp(1.62, 1.4, 1.2, 0.98, 0.74, 0.46, 0.06), wide: lerp(1.02, 1.05, 1.14, 1.2, 1.28, 1.5, 1.6), steps: 22, sides: 22 },
   },
   { stuff: 'dark', paint: 'ink', bone: 'head', pair: true, near: 1, bead: { at: h(7.1, 1.83, 0.62), r: [0.42, 0.1, 0.14], out: [0.1, 1, 0.3] } },
-  { stuff: 'rubber', paint: 'mouth', bone: 'head', line: { path: through([h(4.5, -0.42), h(6.6, -0.12), h(8.3, -0.26)]), r: 0.2, wide: () => 4.6, steps: 5, sides: 14 } },
+  { stuff: 'rubber', paint: 'mouth', bone: 'head', line: { path: through([h(4.4, -0.5), h(6.4, -0.3), h(8, -0.28)]), r: 0.14, wide: () => 6, steps: 5, sides: 14 } },
   // The lower half: this one opens.
   {
     stuff: 'blown', paint: ['beak', 'ink'], bone: 'jaw', patch: (q) => 3.0 + HEAD[0] + HINGE[0] - q[0], seam: (q) => q[2],
@@ -107,7 +107,7 @@ export const GIANT = figure({
   id: 'giant', cell: 0.78, reach: 31,
   bones: { body: none, head: HEAD, jaw: j(0, 0), ...(Object.fromEntries(NECK.map((n) => [n, none])) as Record<typeof NECK[number], V3>) },
   paints: { ...PAINTS, wire: 0x4a3f50, mouth: 0xc02a4c, lime: 0xf4f0e2, olive: 0x8a8a5c },
-  face: { at: h(5.1, 2.72, 1.8), out: 0.72, size: EYE, tall: 1.36 },
+  face: { at: h(5.2, 2.95, 1.72), out: 0.64, size: EYE, tall: 1.36 },
   skins,
 })
 

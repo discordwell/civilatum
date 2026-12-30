@@ -14,7 +14,7 @@ import { BONES, EYES, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
 /** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high. */
-const MODEST = 0.7, TINY = 46
+const MODEST = 0.6, TINY = 46
 /** Smaller than this nobody misses him. */
 const SPECK = 2.2
 /** Metres from which on whoever of a herd is out of sight is not even sent to the card. */

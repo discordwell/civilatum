@@ -2,7 +2,7 @@ import { blink, bearing, type Live } from './craft/alive'
 import { gullOf } from './figures/gull'
 import { turnOf } from './habits'
 import { cross, dirIn } from '../../deadwatch/ending/mesh'
-import { at, atIn, box, clamp, gold, halfPi, hex, mul, smooth, unit, type Frame, type Sink, type V3, type View } from './paint'
+import { at, atIn, clamp, mul, smooth, unit, type Frame, type Sink, type V3, type View } from './paint'
 
 export interface Gull extends View { flap?: number, look?: number, steal?: number, prize?: number, live?: Live, seed?: number, shut?: number, left?: number, up?: number }
 /** Its right wing folded over its side: which way is up on it, and which way it is long. */
@@ -32,12 +32,7 @@ export function seagull(s: Sink, f: Frame, p: Gull = {}) {
   const wings = [1, -1].map((k) => wing(g, k, flap)) as [Frame, Frame]
   // In the air its feet hang behind it.
   const feet = [1, -1].map((k) => at(g, [0.02 - 0.14 * flap, -0.641 + 0.1 * flap, k * 0.177], -k * 0.18, 0, -0.9 * flap)) as [Frame, Frame]
-  gullOf(s, { body: g, head, jaw: at(head, [0.36, -0.13, 0], 0, 0, -steal * 0.379 - (prize ? 0.1 : 0)), wings, feet, mien: { shut, gaze, wide: 0.6 * flap, seed: p.seed ?? live?.seed } })
   const bill = at(head, [0.8, -0.13, 0])
-  if (prize) {
-    const fry = at(bill, [0, 0.017, 0], 0, 0.311, halfPi)
-    box(s, fry, [0.074, 0.078, 0.538], gold)
-    box(s, at(fry, [0, 0, 0.514]), [0.079, 0.082, 0.096], hex(0xe42e31))
-  }
+  gullOf(s, { body: g, head, jaw: at(head, [0.36, -0.13, 0], 0, 0, -steal * 0.379 - (prize ? 0.16 : 0)), wings, feet, loot: prize ? at(bill, [-0.03, -0.01, 0.06], 0.12, 0.2, 0.3) : undefined, mien: { shut, gaze, wide: 0.6 * flap, seed: p.seed ?? live?.seed } })
   return { bill }
 }

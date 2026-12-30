@@ -1,4 +1,4 @@
-import { add, atIn, clamp, hex, turned, within, Sink, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, hex, smooth, turned, within, Sink, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { bearing } from '../../cast/craft/alive'
 import { EYES, giantOf, HINGE } from '../../cast/figures/giant'
 import { mix, rise } from '../../land/noise'
@@ -29,6 +29,8 @@ interface Pose { neck: readonly P2[]; pitch: number; jaw: number }
 const UP: Pose = { neck: [[5.2, 14.3], [5.9, 16.3], [5.5, 18.4], [4.5, 20.4], [4.1, 22.4], [4.6, 24.3], [5.9, 25.3]], pitch: 0, jaw: 0 }
 const DOWN: Pose = { neck: [[5.2, 14.3], [8.0, 14.2], [8.4, 11.2], [5.4, 9.1], [2.9, 7.0], [1.9, 4.6], [2.7, 2.6]], pitch: 0.47, jaw: 1.02 }
 const HIGH: Pose = { neck: [[5.2, 14.3], [6.6, 16.2], [8, 18.2], [9.3, 20.2], [10.6, 22.2], [12, 24], [13.6, 25.4]], pitch: 0.73, jaw: 0 }
+/** On its back in the sea it lifts its head and looks at you, past its belly and over its toes. */
+const PEEKS: Pose = { neck: [[5.2, 14.3], [6.2, 16.4], [6.9, 18.7], [7.9, 20.8], [9.3, 22.1], [10.6, 22.1], [11.2, 21.2]], pitch: -1.36, jaw: 0 }
 const blend = (a: Pose, b: Pose, u: number): Pose => ({
   neck: a.neck.map((p, i): P2 => [mix(p[0], b.neck[i]![0], u), mix(p[1], b.neck[i]![1], u)]), pitch: mix(a.pitch, b.pitch, u), jaw: mix(a.jaw, b.jaw, u) })
 
@@ -53,6 +55,8 @@ export interface Giant {
   /** How often it has carried him. */
   times: number
   night: boolean
+  /** How far it has lifted its head, lying there: 0 to 1. */
+  peek?: number
 }
 const secs = (me: Giant, tick = me.tick): number => (tick - me.since) / 60
 const TAU = Math.PI * 2
@@ -90,6 +94,7 @@ function poseOf(me: Giant): Pose {
       const u = rise(0, T.rise, t)
       return { ...blend(me.from[1] > 12 ? HIGH : DOWN, UP, u), jaw: (me.from[1] > 12 ? 0 : DOWN.jaw) * (1 - rise(0, 0.8, t)) }
     }
+    case 'floats': case 'getsup': return blend(UP, PEEKS, smooth(me.peek ?? 0))
     default: return UP
   }
 }
@@ -169,6 +174,8 @@ export const giant: Actor<Giant> = {
     const t = secs(me)
     const onDock = r.at[2] < DOCK.top && r.at[2] > DOCK.end - 1 && Math.abs(r.at[0] - DOCK.x) < 7 && r.at[1] > 1.5
     const far = Math.hypot(r.at[0] - ROCK.x, r.at[2] - ROCK.z)
+    // Not while he rolls over it: then he comes by its eye.
+    me.peek = clamp((me.peek ?? 0) + (me.mode === 'floats' && t > 1.4 && s.rail?.id !== ALONG.id ? 1 / 70 : -1 / 50))
     // The last one is on its way down already.
     const falls = !!f && !f.row.tock && !f.row.up && (f.row.runs.at(-1)?.at ?? 0) >= MANY - 1
     const awe = me.mode === 'hush' || me.mode === 'bend' || me.mode === 'topple'
@@ -281,7 +288,7 @@ export const giant: Actor<Giant> = {
     const horn = me.tick - me.horn < 100 && me.horn ? Math.sin(((me.tick - me.horn) / 100) * Math.PI) ** 0.4 * 0.5 : 0
     const far = Math.hypot(me.him[0] - head.o[0], me.him[1] - head.o[1], me.him[2] - head.o[2]), [left, up] = bearing(within(head, turned(MIDDLE, 0)), me.him)
     // On its round it looks ahead; lying there it still goes round, and so do its eyes.
-    const round = me.tick / 60 * 1.6, gaze: [number, number] = me.mode === 'idle' ? [0, 0] : me.mode === 'floats' && far > 24 ? [Math.cos(round), Math.sin(round)] : [clamp(left / 0.7, -1, 1), clamp(up / 0.6, -1.1, 1.1)]
+    const round = me.tick / 60 * 1.6, gaze: [number, number] = me.mode === 'idle' ? [0, 0] : me.mode === 'floats' && far > 24 && !((me.peek ?? 0) > 0.6) ? [Math.cos(round), Math.sin(round)] : [clamp(left / 0.7, -1, 1), clamp(up / 0.6, -1.1, 1.1)]
     giantOf(sink, base(me), points, turn, head, horn ? within(jaw, turned([0, 0, 0], 0, 0, -horn)) : jaw, { gaze, lamp: Number(me.night) })
     // It is a lighthouse after all.
     if (me.night) for (const e of EYES) beam(sink, within(head, e))

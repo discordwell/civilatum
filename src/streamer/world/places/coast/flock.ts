@@ -1,4 +1,4 @@
-import { clamp, mul, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { clamp, mul, smooth, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { suitcase } from '../../../roll/props/family'
 import { cone } from '../../../roll/props/road'
 import { door, ladder, surfboard } from '../../../roll/props/tower'
@@ -129,8 +129,15 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     const n = pen.n++, i = n * 36
     if (pen.at.length < i + 36) [pen.at, pen.own] = [grown(pen.at), grown(pen.own)]
     set(pen.at, i, x, y, z, xx * w, xy * w, xz * w, yx * h, yy * h, yz * h, zx * w, zy * w, zz * w)
-    set(pen.at, i + 12, ox, oy, oz, ax * k, ay * k, az * k, ux * h, uy * h, uz * h, rx * k, ry * k, rz * k)
-    const hx = (pen.build.head[0] - joint[0]) * k, hy = (pen.build.head[1] - joint[1]) * h, qx = ox + ax * hx + ux * hy, qy = oy + ay * hx + uy * hy, qz = oz + az * hx + uz * hy
+    // Its neck shares the bend with its head: it leans half as far.
+    let nx = ux + yx, ny = uy + yy, nz = uz + yz, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
+    nx /= l; ny /= l; nz /= l
+    const along = ax * nx + ay * ny + az * nz
+    let fx = ax - nx * along, fy = ay - ny * along, fz = az - nz * along
+    l = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1
+    fx /= l; fy /= l; fz /= l
+    set(pen.at, i + 12, ox, oy, oz, fx * k, fy * k, fz * k, nx * h, ny * h, nz * h, (fy * nz - fz * ny) * k, (fz * nx - fx * nz) * k, (fx * ny - fy * nx) * k)
+    const hx = (pen.build.head[0] - joint[0]) * k, hy = (pen.build.head[1] - joint[1]) * h, qx = ox + fx * hx + nx * hy, qy = oy + fy * hx + ny * hy, qz = oz + fz * hx + nz * hy
     set(pen.at, i + 24, qx, qy, qz, ax * k, ay * k, az * k, ux * h, uy * h, uz * h, rx * k, ry * k, rz * k)
     // Where its eyes would have to go to see him: they go there as soon as he is near, and nothing else of it moves.
     const dx = him[0] - qx, dy = him[1] + EYE_HIGH - qy, dz = him[2] - qz, far = Math.sqrt(dx * dx + dy * dy + dz * dz), on = mould === 'sleeps' ? awake : clamp((SEES - far) / FROM), o = n * 4
@@ -160,17 +167,18 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     const g = me.night ? 1 : gaze(me), late = me.night ? 1 : gaze(me, me.tick - LATE)
     // One that sleeps opens an eye when all that clacking is over, and shuts it again.
     const awake = me.night || !me.from ? 0 : clamp((me.tick - me.from - 26) / 9) * clamp((me.to - 90 - me.tick) / 14)
-    const one = (b: Bird, seed: number): void => put(me, b, b.seed ?? seed, me.late && b.at[0] === me.late[0] && b.at[2] === me.late[2] ? late : g, awake)
+    const one = (b: Bird, seed: number, sees = 0): void => put(me, b, b.seed ?? seed, Math.max(sees, me.late && b.at[0] === me.late[0] && b.at[2] === me.late[2] ? late : g), awake)
     for (let i = 0; i < MANY; i++) {
       const p = posts[i]!
       const { tip, tall, nod } = poseOf(me.row, i, p.size, me.tick)
-      // No two lie quite alike.
-      const k = tip > 0.9 ? Math.sin(i * 7.3) : 0
+      // No two lie quite alike: some have rolled over to this side, some to that, and look back at him who has done it.
+      const own = Math.sin(i * 7.3), k = Math.sign(own) * (0.5 + 0.5 * Math.abs(own)) * smooth((tip - 0.5) / 0.6)
+      const sees = k ? smooth((tip - 0.6) / 0.3) * clamp((34 - Math.abs(me.him[0] - p.at[0]) - Math.abs(me.him[2] - p.at[2])) / 8) : 0
       if (me.row.kind === 3 && (i % 8 === 5 || Math.abs(i - OX) < 3)) {
         if (Math.abs(i - OX) >= 3) odd(i, p, tip, tall)
         continue
       }
-      one({ at: p.at, yaw: p.yaw + k * 0.12, size: p.size, tip: tip + k * 0.07, tall, nod, roll: k * 0.1 }, i)
+      one({ at: p.at, yaw: p.yaw + k * 0.16, size: p.size, tip: tip + k * 0.07, tall, nod, roll: k * 0.66 }, i, sees)
     }
     if (me.row.kind === 2) for (const [i, q] of pairs.entries()) one({ at: q.at, yaw: q.yaw, size: q.size, ...poseOf(me.row, q.with, q.size, me.tick) }, 300 + i)
     for (const [i, b] of still.entries()) one(bent(me, b, me.tick), 600 + i)
