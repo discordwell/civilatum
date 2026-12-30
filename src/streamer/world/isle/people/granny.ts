@@ -1,6 +1,7 @@
-import { atIn, hex, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, blue, face, gold, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, violet, wheat, white } from '../../../roll/props/kit'
 import { grandmaHead, skin } from '../../../roll/props/family'
+import { part, put } from '../../places/trail/bake'
 import type { LiftPose } from '../pose'
 
 // Grandma. She wants to the beach, today, and she is dressed for it: a rubber ring round her waist, a folded deck chair under
@@ -23,7 +24,7 @@ function arm(s: Sink, body: Frame, side: number, hand: V3, bend = 0.25): void {
 }
 
 /** Held at its handle, up along y. Shut it is a lance in red and white, open a roof. */
-function parasol(s: Sink, f: Frame, open: number): void {
+export function parasol(s: Sink, f: Frame, open: number): void {
   line(s, f, [0, -0.35, 0], [0, 2.5, 0], 0.05, wheat, 6)
   puff(s, at(f, [0, 2.56, 0]), [0.09, 0.12, 0.09], gold, 7, 1)
   puff(s, at(f, [0.07, -0.38, 0]), [0.14, 0.08, 0.07], wheat, 6)
@@ -138,6 +139,22 @@ export function granny(s: Sink, p: LiftPose): void {
   const step = Math.sin(now * 9) * 0.6
   if (sits) legs(s, g, 1, [-worry * 1.4 + swing - (p.does === 'there' ? 0.7 : 0), -worry * 1.2 - swing - (p.does === 'there' ? 0.55 : 0)])
   else legs(s, g, 0, flies ? [Math.sin(now * 16), -Math.sin(now * 16)] : walks ? [step, -step] : cross ? [0, -Math.max(0, Math.sin(t * 14)) * 0.5] : [0, 0])
+}
+
+/** Where her hands are, how she holds her head, and how much she laughs: at the long table (isle/home/guests.ts). She sits, her seat is at the origin of the frame, and she looks along its +x. */
+export interface Seated { look: number; nod: number; hands: readonly [left: V3, right: V3]; joy: number; now: number }
+const chest = (s: Sink): void => {
+  lathe(s, WORLD, [[-0.23, 0.56, pink], [-0.12, 0.62], [0.72, 0.453], [0.91, 0.265]], violet)
+  for (let j = -3; j <= 3; j++) puff(s, at(WORLD, [j * 0.117, 0.635 + j * j * 0.022, 0.468 - j * j * 0.029]), [0.085, 0.085, 0.085], white, 6)
+}
+export function grannySits(s: Sink, o: Frame, { look, nod, hands, joy, now }: Seated): void {
+  const g = at(o, [0, 0.08, 0], Math.PI / 2), shakes = joy * Math.sin(now * 21) * 0.045
+  const body = at(g, [0, 0.24 + Math.abs(shakes), 0], look * 0.18, 0.08 - joy * 0.2)
+  put(s, part('granny chest', chest), body)
+  put(s, part('granny head', (k) => grandmaHead(k, WORLD)), at(body, [0, 1.55 + shakes, 0.03], look * 0.82, -nod - joy * 0.25, 0.05 * Math.sin(now * 1.7)))
+  put(s, part('granny legs', (k) => legs(k, WORLD, 1, [0, 0])), g)
+  arm(s, body, -1, hands[0], 0.16)
+  arm(s, body, 1, hands[1], 0.16)
 }
 
 /** Sun, sea, a parasol: what she has in her head. */

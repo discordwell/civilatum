@@ -4,6 +4,7 @@ import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
 import type { Actor, Frame, Quat, Shot, State, V3, World } from '../types'
 import { bubble } from './bubble'
+import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
@@ -47,6 +48,8 @@ export interface Lift {
   heard?(me: LiftMe, s: State, w: World): void
   /** Where he stands or sits for good, if not at the edge of `near`; and the way he looks there. */
   stays?: readonly [x: number, z: number, yaw: number]
+  /** What he does from then on, each tick, once he is there (isle/home). True: he goes where he likes, by himself. */
+  lives?(me: LiftMe, s: State, w: World): boolean | void
 }
 
 /** What a passenger remembers: plain JSON. */
@@ -269,6 +272,7 @@ export function lift(l: Lift): LiftActor {
           Object.assign(me, { at: home(w), falls: [], auto: false })
           return go(me, s, 'waits')
         }
+        if (l.lives?.(me, s, w)) return
         const goal = goalOf(w, l)
         const [x, z, yaw] = l.stays ?? [goal?.[0] ?? me.at[0], goal?.[2] ?? me.at[2], me.yaw]
         const rest: V3 = l.stays || !me.nth ? [x, me.at[1], z] : add([x, me.at[1], z], [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4)
@@ -341,7 +345,7 @@ export function lift(l: Lift): LiftActor {
       if (me.does === 'waits') say(s, 'lift-calls', 2, me.at, 1, l.id)
       l.heard?.(me, s, w)
     },
-    draw(me, sink, s, shot) { if (me.does !== 'rides') show(l, me, me.at, sink, s, shot) },
+    draw(me, sink, s, shot) { if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(l, me, me.at, sink, s, shot) },
   }
 
   function fly(me: LiftMe, w: World): void {

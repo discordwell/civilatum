@@ -8,6 +8,7 @@ import { knock, thingOf } from './knocks'
 import type { Kind } from './mixer'
 import { squeak } from './words'
 import { kindOf } from './kinds'
+import { note, PLAYER_IDS, type PlayerId } from './players'
 import { FAR, isSound, sound } from './sounds'
 import { NOTES } from './tune'
 
@@ -117,6 +118,13 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       // Below 24 it is no note anybody hears, but the how-manieth of the tune.
       const n = Number(note)
       return w && Number.isFinite(n) ? [{ w, kind: 'knock', gain: 0.6 + 0.4 * p, rate: mtof(n < 24 ? NOTES[n % NOTES.length] - 12 : n) / (TUNED[id as Creature] ?? 523.25), weight: 1.2 }] : []
+    }
+    // Somebody of a band, softly: 'trumpet:62' (players.ts).
+    case 'plays': {
+      const [who, n] = (what ?? '').split(':')
+      if (!PLAYER_IDS.includes(who as PlayerId) || !Number(n)) return []
+      const { w, rate } = note(who as PlayerId, Number(n), take)
+      return [{ w, rate, kind: 'knock', gain: 0.55 * p, weight: 0.4 }]
     }
     case 'plastic': return [{ w: creature('bird', take), kind: 'knock', gain: 0.7 + 0.3 * p, rate: what ? mtof(Number(what) - 12) / 523.25 : 1.3 - 0.4 * p, weight: 1 }]
     // ---- the cars
