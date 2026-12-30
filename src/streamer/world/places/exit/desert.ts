@@ -5,8 +5,9 @@ import { write } from '../../signs'
 import type { LooseKind, Prop, Site } from '../../types'
 import { STUFF } from '../../types'
 import { by, END, gone, HIGH, HOUSE, onRoad, SAND, SPIT, toBay, YAW } from './ground'
+import { blot, pulled, rounded, soft as softly } from './forms'
 import { barrier, cactus, cactusSolid, caravan, caravanSolid, GANTRY, gantry, gantrySolid, rock, rockSolid, skull, tumbleweed } from './roadside'
-import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, nozzle, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid } from './station'
+import { canopy, canopySolid, kiosk, kioskSolid, loo, looWalls, nozzle, oddments, PRICE, priceBoard, priceSolid, pump, pumpSolid, HOT, WARM } from './station'
 import { hang, pole, poleSolid, sideWire, wire } from './wires'
 
 // All of the desert that stands still.
@@ -19,6 +20,7 @@ export const beside = (along: number, right: number, more = 0, y = HIGH): Frame 
 export const CANOPY_AT = { along: 49, right: 13.4 }
 export const canopyFrame = beside(CANOPY_AT.along, CANOPY_AT.right)
 export const MAST: V3 = [7.6, 7, -4.4]
+export const PRICE_AT = beside(35.5, 8.2)
 export const PUMP_AT = beside(47.5, 11.6, -Math.PI / 2)
 export const LOO_AT: Frame = turned([-176, HIGH, -169], Math.PI)
 
@@ -53,36 +55,59 @@ export function* desert(site: Site): Generator<void, void, void> {
   yield
 }
 
+/** What the pump stands on: a kerb of concrete with a painted edge, and a lip that has been driven off at one end. */
+function island(s: Sink): void {
+  const g = at(PUMP_AT, [0, 0, 0])
+  pulled(s, g, rounded(1.5, 4.4, 1.1, 6), [[0, 0], [0.09, 0, hex(0xf2b521)], [0.12, 0.02], [0.14, 0.07]], hex(0xb7a79f), STUFF.stone, 'top')
+  for (let i = 0; i < 12; i++) box(s, at(g, [1.503 * sides[i % 2]!, 0.06, -3 + (i >> 1) * 1.1], 0, 0.6), [0.008, 0.055, 0.13], ink)
+}
+
 function* station(site: Site): Generator<void, void, void> {
   const f = canopyFrame
-  site.draw((s) => canopy(s, f), { seen: 500 })
+  site.draw((s) => canopy(s, f, 1, true), { seen: 500 })
   site.draw((s) => canopySolid(s, f), { solid: 'only', floor: 'metal' })
   site.put({ id: 'exit-pump', plain: 18, draw(s) {
     pump(s, WORLD, 1)
     oddments(s, at(WORLD, [0.2, 0, 2.6], 2))
   } },
     PUMP_AT.o[0], PUMP_AT.o[2], { y: HIGH, abs: true, yaw: YAW - Math.PI / 2 })
+  // Up there: seams of tar, a square that has been mended, the chalk of a game somebody played while it was closed, and what pigeons leave.
+  site.draw((s) => {
+    const top = at(f, [0, 7.012, 0]), high = (): number => top.o[1]
+    for (const x of [-4.4, 0.2, 4.7]) box(s, at(top, [x, 0, 0], 0.004 * x), [0.09, 0.004, 5.55], hex(0x4a3d4c), STUFF.gloss)
+    box(s, at(top, [0, 0, 5.3]), [8.4, 0.003, 0.06], hex(0x4a3d4c), STUFF.gloss)
+    box(s, at(top, [-6.4, 0.004, 3.1], 0.08), [1.1, 0.004, 0.9], hex(0x8d7a80), STUFF.road)
+    for (let i = 0; i < 6; i++) for (const k of i % 3 === 2 ? sides : [0]) {
+      const g = at(top, [-2.9 + i * 0.95, 0.006, -3.4 + k * 0.48], 0.05)
+      for (const [u, v, w, d] of [[0, 0.44, 0.45, 0.025], [0, -0.44, 0.45, 0.025], [0.45, 0, 0.025, 0.45], [-0.45, 0, 0.025, 0.45]] as const) box(s, at(g, [u, 0, v]), [w, 0.003, d], white, STUFF.paper)
+    }
+    for (let i = 0; i < 16; i++) {
+      const [x, , z] = atIn(top, [5.6 + 2.6 * hash(i, 2, 8), 0, 0.2 + 2.4 * hash(i, 3, 8)])
+      blot(s, x, z, 0.05 + 0.1 * hash(i, 4, 8), white, () => high() + 0.008, { seed: i, n: 8, stuff: STUFF.paper })
+    }
+  }, { seen: 90, flat: true })
   site.draw((s) => {
     // The nozzle hangs right over whoever sits there with his beak open.
     const hose: V3[] = [[0, 0.95, 0.56], [0.12, 1.5, 0.98], [0.3, 2.05, 1.24], [0.45, 1.86, 1.27]]
     for (let i = 1; i < hose.length; i++) line(s, PUMP_AT, hose[i - 1]!, hose[i]!, 0.055, ink, 6, STUFF.rubber)
     nozzle(s, at(PUMP_AT, [0.45, 1.68, 1.27], 0, 0, -1.4))
     // The island the pump stands on.
-    block(s, at(PUMP_AT, [0, 0.06, 0]), [1.5, 0.08, 4.4], hex(0xd8c6de), 0.05, STUFF.stone)
+    island(s)
   })
   site.draw((s) => pumpSolid(s, PUMP_AT), { solid: 'only', floor: 'metal' })
   yield
-  const k = beside(42.7, 25.2, -Math.PI / 2)
+  // Its window looks at the road: whoever comes by at night sees light in it.
+  const k = beside(42.7, 25.2, Math.PI / 2)
   site.draw((s) => kiosk(s, k), { seen: 260 })
   site.draw((s) => kioskSolid(s, k), { solid: 'only', floor: 'stone' })
   yield
-  const p = beside(35.5, 8.2)
+  const p = PRICE_AT
   site.draw((s) => {
-    priceBoard(s, p)
+    priceBoard(s, p, false)
     for (const x of sides) {
       const g = at(p, [PRICE.out * x, PRICE.y - 0.05, 0], (x * Math.PI) / 2)
-      write(s, at(g, [0, 0.62, 0]), 'GAS', { high: 0.92, colour: ink, fat: 0.8, middle: true, seed: 2 })
-      write(s, at(g, [0.1, -0.7, 0.01]), 'yes', { high: 1.1, colour: red, fat: 0.8, middle: true, seed: 5 })
+      write(s, at(g, [0, 0.62, 0]), 'GAS', { high: 0.92, colour: WARM, fat: 0.72, middle: true, seed: 2, stuff: STUFF.glow })
+      write(s, at(g, [0.1, -0.7, 0.01]), 'yes', { high: 1.1, colour: HOT, fat: 0.72, middle: true, seed: 5, stuff: STUFF.glow })
     }
   }, { seen: 500 })
   site.draw((s) => priceSolid(s, p), { solid: 'only', floor: 'metal' })
@@ -101,9 +126,11 @@ function* station(site: Site): Generator<void, void, void> {
   // A sheet of something for the ice, by the kiosk's wall, and a bench nobody sits on.
   site.draw((s) => {
     const g = at(k, [4.1, 0, -4.2])
-    block(s, at(g, [0, 0.75, 0]), [0.5, 0.75, 0.75], white, 0.08, 1)
-    box(s, at(g, [0.51, 0.95, 0]), [0.02, 0.3, 0.55], hex(0x6fb7e8))
-    for (const [y, z] of [[0.95, -0.2], [1.05, 0.12], [0.86, 0.3]]) puff(s, at(g, [0.53, y!, z!]), [0.02, 0.09, 0.09], white, 6)
+    softly(s, at(g, [0, 0.8, 0]), [0.5, 0.72, 0.8], white, 0.14, 0.1, 1)
+    for (const z of sides) for (const x of sides) line(s, g, [0.36 * x, 0, 0.64 * z], [0.36 * x, 0.12, 0.64 * z], 0.05, ink, 6)
+    softly(s, at(g, [0.02, 1.36, 0], 0, 0, 0.03), [0.52, 0.05, 0.82], white, 0.14, 0.04, 1)
+    box(s, at(g, [0.505, 0.85, 0]), [0.008, 0.32, 0.56], hex(0x6fb7e8))
+    for (const [y, z] of [[0.85, -0.2], [0.95, 0.12], [0.76, 0.3]]) for (let i = 0; i < 3; i++) box(s, at(at(g, [0.516, y!, z!]), [0, 0, 0], 0, (i * Math.PI) / 3), [0.004, 0.105, 0.016], white)
   }, { solid: true, floor: 'metal' })
 }
 
@@ -200,6 +227,17 @@ function billboard(site: Site) {
     line(s, WORLD, atIn(f, [0.5 * long, -0.2, 2]), add(atIn(f, [0.75 * long, -0.2, -2]), [0, -4.6, 0]), 0.09, oak, 5)
   }, { seen: 260 })
   site.draw((s) => box(s, at(f, [long / 2, -0.12, 0]), [long / 2, 0.12, wide / 2], wheat), { solid: 'only', floor: 'wood' })
+  // It does not lie on the ground, it ends over it; the wind has filled that up.
+  site.draw((s) => {
+    const n = 14, foot = beside(along, right), p = (u: number, v: number): V3 => {
+      const [x, , z] = atIn(foot, [0.75 - u * (2.1 + 0.5 * Math.sin(v * 5)), 0, (v - 0.5) * (wide + 1.7)]), y = site.land(x, z), high = Math.max(0, HIGH + 0.02 - y) + 0.03
+      return [x, y + high * Math.max(0, 1 - Math.max(0, u - 0.33) / 0.67) ** 1.4 * Math.min(1, Math.sin(Math.min(1, Math.max(0, v)) * Math.PI) * 3) + 0.015, z]
+    }
+    for (let i = 0; i < 6; i++) for (let k = 0; k < n; k++) {
+      const [a, b, c, d] = [p(i / 6, k / n), p((i + 1) / 6, k / n), p((i + 1) / 6, (k + 1) / n), p(i / 6, (k + 1) / n)]
+      s.quad(a, b, c, d, [0, 1, 0], [0.99, 0.68, 0.42], STUFF.sand)
+    }
+  }, { seen: 160, flat: true })
 }
 
 function end(site: Site) {
@@ -238,17 +276,21 @@ function soft(site: Site) {
   const { x, z, r } = SOFT
   const y = site.land(x, z) + 0.06
   const ring = (s: Sink, r0: number, r1: number, h0: number, h1: number, c: typeof gold) => {
-    const n = 26
+    const n = 52
     for (let i = 0; i < n; i++) {
       const p = (k: number, q: number, h: number): V3 => {
-        const w = q + (q === r ? 0.35 * Math.sin(k * 2.1) : 0)
+        const w = q + (q === r ? 0.35 * Math.sin(k * 1.05) + 0.2 * Math.sin(k * 0.48) : 0)
         return [x + Math.cos((k / n) * 6.2832) * w, y + h, z + Math.sin((k / n) * 6.2832) * w]
       }
       s.quad(p(i, r0, h0), p(i + 1, r0, h0), p(i + 1, r1, h1), p(i, r1, h1), [0, 1, 0], c, STUFF.sand)
     }
   }
   site.draw((s) => {
-    for (let i = 0; i < 7; i++) ring(s, i, i + 1, 0.12 - i * 0.02, 0.1 - i * 0.02, i % 2 ? [1, 0.8, 0.56] : [0.98, 0.72, 0.47])
+    // Raked in rings, a ridge and a furrow each; the outermost is the sand it lies in.
+    for (let i = 0; i < 14; i++) {
+      const u = i / 14, c = i % 2 ? [1, 0.76, 0.5] as const : [0.9, 0.6, 0.38] as const, k = Math.max(0, (u - 0.6) / 0.4)
+      ring(s, i / 2, (i + 1) / 2, 0.12 - i * 0.01 + (i % 2 ? 0.02 : 0), 0.11 - i * 0.01 + (i % 2 ? 0 : 0.02), [c[0] + (SAND[0] - c[0]) * k, c[1] + (SAND[1] * 0.94 - c[1]) * k, c[2] + (SAND[2] - c[2]) * k])
+    }
   }, { solid: true, floor: 'cloud', seen: 260 })
   // The rake.
   site.draw((s) => {

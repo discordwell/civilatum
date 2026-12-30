@@ -20,10 +20,11 @@ function shapeOf(prop: Prop): { r: number; low: number; high: number } {
 const all = new WeakMap<World, readonly Crown[]>()
 export function crownsOf(w: World): readonly Crown[] {
   let list = all.get(w)
-  if (!list) all.set(w, list = w.copies.filter((c) => /tree|poplar/i.test(c.prop.id)).flatMap((c) => {
+  if (!list) all.set(w, list = w.copies.filter((c) => /(tree|poplar|fir)$/i.test(c.prop.id)).flatMap((c) => {
     const { r, low, high } = shapeOf(c.prop)
     return Array.from({ length: c.n }, (_, i): Crown => {
-      const at = i * 12, size = Math.hypot(c.at[at + 6]!, c.at[at + 7]!, c.at[at + 8]!), y = c.at[at + 1]!
+      // A frame, already sized, and three numbers of its tint (types.ts Copies).
+      const at = i * 15, size = Math.hypot(c.at[at + 6]!, c.at[at + 7]!, c.at[at + 8]!), y = c.at[at + 1]!
       return { x: c.at[at]!, z: c.at[at + 2]!, low: y + low * size, high: y + high * size, r: r * size }
     })
   }))

@@ -1,6 +1,6 @@
 import { clamp, cross, dice, hex, mix3, smooth, unit, within } from '../../deadwatch/ending/mesh'
 import { figure, show } from '../cast/craft/figure'
-import { at, bump, disc, each, edge, GOLD, hat, INK, lit, oblong, PAPER, ring, round, sides, spot, straight, tau, through, WORLD, type V3 } from './millinery'
+import { at, bump, disc, each, edge, flare, GOLD, hat, INK, lit, oblong, PAPER, ring, round, sides, spot, straight, tau, through, WORLD, type V3 } from './millinery'
 
 // What nobody would call a hat: a cloud, a bowl with fish in it, a breakfast, a lamp, a teapot, an anvil.
 
@@ -54,8 +54,12 @@ export const light = hat('light', 1.46, 1.7, 0.05, {
   ],
 }, ({ t, m: { works } }) => {
   const on = works !== undefined ? (works > 0.5 ? 2 : 0) : t % 5 < 2.12 ? 2 : t % 5 < 4.22 ? 0 : 1
-  const c = (i: number) => (i === on ? lit(LENS[i]!, 2) : mix3(hex(0x1a1722), hex(LENS[i]!), 0.34))
+  // At work the other two are out.
+  const c = (i: number) => (i === on ? lit(LENS[i]!, 2) : mix3(hex(0x1a1722), hex(LENS[i]!), works === undefined ? 0.34 : 0.12))
   return { paint: { green: c(0), amber: c(1), red: c(2) } }
+}, (s, { hat: f, t, m: { works = 0 } }) => {
+  // Red, one sees it from afar: a glare that turns a little.
+  if (works > 0.5) for (const k of sides) flare(s, at(f, [0.44 * k, 1.173, 0], (k * tau) / 4, 0, 0.3 * Math.sin(t * 2.2)), 0.72 + 0.07 * Math.sin(t * 11), [1.35, 0.035, 0.03])
 })
 
 // ---- the bowl: what one sees through is a figure of its own, for that throws no shadow

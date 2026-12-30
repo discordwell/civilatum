@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { buildNow } from '../world'
 import type { Title } from '../world/places/plate/letters'
+import { find, LONG as DOWN } from '../world/places/runner/line'
 import type { State } from '../world/types'
 import { cheese } from './game'
 import { begun, rulesOf, tick } from './run'
@@ -40,6 +41,21 @@ it('whoever only looks on sees him get round, and not over his own hat', () => {
   expect(Math.hypot(s.ride.at[0] + 85, s.ride.at[2] - 154), 'metres from the end of the song').toBeGreaterThan(60)
 })
 
+// The arrow saw the sea before him in the bend over the cove, took him by the scruff and set him down on the ring: nobody who only held W ever got to the end of it (2026-12-30).
+it('whoever only holds W from the first moment gets all the way down the rag road, and nobody lifts him off it', () => {
+  for (const waits of [0, 300]) {
+    const s = begun(w, 0)
+    let furthest = 0
+    for (let i = 0; i < 60 * 60 && furthest < DOWN - 1; i++) {
+      tick(w, s, i < waits ? {} : { drive: 1 })
+      const here = !s.rail && !s.held && s.ride.at[1] > 5 ? find(s.ride.at[0], s.ride.at[2]) : null
+      if (here) furthest = Math.max(furthest, here.s)
+      expect([waits, Math.round(furthest), s.held ?? null]).toEqual([waits, Math.round(furthest), null])
+    }
+    expect(furthest).toBeGreaterThan(DOWN - 1)
+  }
+})
+
 it('a run goes on from what the browser kept of it, in the middle of a fall too; and where it cannot, he begins anew with his hats', () => {
   const s = begun(w, 0)
   Object.assign(s, { hats: ['duck'], found: ['duck'], sway: [[0, 0]], swayV: [[0, 0]] })
@@ -53,4 +69,19 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   Object.assign(broken.ride, { at: null })
   const anew = takeUp(w, { level: 0, s: broken }, fresh, runs)
   expect([anew.tick, anew.hats, anew.ride.at.every(Number.isFinite)]).toEqual([0, ['duck'], true])
+})
+
+it('whoever only holds W has a hat within twenty seconds, something in his cheese within three quarters of a minute, and then somebody who comes along', () => {
+  const s = begun(w, 0)
+  let [gift, hat] = [0, 0]
+  for (let i = 1; i <= 60 * 55; i++) {
+    tick(w, s, { drive: 1 })
+    if (s.gifts?.in) gift ||= i / 60
+    if (s.hats.length) hat ||= i / 60
+  }
+  expect(hat).toBeGreaterThan(0)
+  expect(hat).toBeLessThan(20)
+  expect(gift).toBeGreaterThan(0)
+  expect(gift).toBeLessThan(45)
+  expect((s.gifts!.flock?.all.length ?? 0) + (s.gifts!.herd?.all.length ?? 0)).toBeGreaterThan(1)
 })

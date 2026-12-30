@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { Cap, useHands, type KeyName } from '../world/hands'
 import { climbOf } from '../world/places/heap/gate'
+import { meOf } from '../world/places/runner/rival/state'
 import type { Shot, State } from '../world/types'
 import { clip } from './clip'
 import type { Rules } from './game'
@@ -10,13 +11,17 @@ const LOOKS = 75, LEANS = 200, JUMPS = 660, STAYS = 480
 
 /** The key to show now, until it has been used once. Nothing else is explained. */
 function asks(r: Rules, s: State): KeyName[] {
-  const m = r.film
+  const m = r.film, friend = meOf(s)?.other
+  // Side by side at the top of the road: whoever has played before is told too, for there nothing moves until he does.
+  if (friend?.does === 'meets') return r.pause || s.tick - friend.since < LOOKS / 2 ? [] : ['W']
   if (!m || r.pause || s.inside || s.held || climbOf(s)) return []
   if (!m.woke) return s.tick > LOOKS ? ['W'] : []
   const since = s.tick - m.woke
   if (!m.went) return ['W']
   if (s.fall) return []
-  if (!m.leaned && since > LEANS && since < LEANS + STAYS) return ['A', 'D']
+  // On the road the first bend comes sooner.
+  const leans = m.sent ? LEANS / 2 : LEANS
+  if (!m.leaned && since > leans && since < leans + STAYS) return ['A', 'D']
   return !m.jumped && since > JUMPS && since < JUMPS + STAYS ? ['Space'] : []
 }
 

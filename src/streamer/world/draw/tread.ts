@@ -16,12 +16,14 @@ export const TREAD = `
 uniform highp sampler2D tread;
 /** 1 where he has just been, down to 0. */
 float trodden(vec2 p, float lasts){
-  vec2 g=p/${STEP}-.5, i=floor(g), f=g-i;
+  // Nine points and not four: a track that runs aslant over them had a saw's edge.
+  vec2 g=p/${STEP}, i=floor(g), f=g-i;
+  vec2 w[3]=vec2[3](.5*(1.-f)*(1.-f),.5+f*(1.-f),.5*f*f);
   float sum=0.;
-  for(int k=0;k<4;k++){
-    vec2 o=vec2(k&1,k>>1);
-    float t=time-texelFetch(tread,ivec2(mod(i+o,${DOTS}.)),0).r;
-    sum+=(t<0.?0.:max(1.-t/lasts,0.))*mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y);
+  for(int k=0;k<9;k++){
+    ivec2 o=ivec2(k%3,k/3);
+    float t=time-texelFetch(tread,ivec2(mod(i+vec2(o)-1.,${DOTS}.)),0).r;
+    sum+=(t<0.?0.:max(1.-t/lasts,0.))*w[o.x].x*w[o.y].y;
   }
   return sum;
 }
@@ -36,6 +38,26 @@ export function tread(gl: GL) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, DOTS, DOTS, 0, gl.RED, gl.FLOAT, data)
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k!, v!)
   let last: { w: World; tick: number; x: number; z: number } | null = null
+  /** The tick at which what lies under ice and ink was pressed down last. */
+  let held = 0
+  /** Under the ice of the storm cloud (hats/works/voice.ts) no blade gets up again before it has melted, and none under what a marker has written on them (isle/pocket/pen.ts). */
+  const holds = (s: State): void => {
+    const ink = s.gifts?.ink
+    if ((!s.slick?.length && !ink?.length) || (s.tick >= held && s.tick < held + 12)) return
+    held = s.tick
+    const rows = new Set<number>()
+    const down = (x: number, z: number, wide: number): void => {
+      if (Math.hypot(x - s.ride.at[0], z - s.ride.at[2]) > (DOTS * STEP) / 2 - wide - 1) return
+      for (let j = Math.floor((z - wide) / STEP); j <= (z + wide) / STEP; j++) for (let i = Math.floor((x - wide) / STEP); i <= (x + wide) / STEP; i++) {
+        if (Math.hypot((i + 0.5) * STEP - x, (j + 0.5) * STEP - z) > wide) continue
+        data[wrap(j) * DOTS + wrap(i)] = s.tick / 60
+        rows.add(wrap(j))
+      }
+    }
+    for (const { at: [x, , z], r, ice } of s.slick ?? []) if (ice !== undefined) down(x, z, r * 1.3)
+    for (const d of ink ?? []) for (let i = 1; i < d.length; i += 3) down(d[i]!, d[i + 2]!, 0.42)
+    if (rows.size) upload(rows)
+  }
   const wrap = (i: number): number => ((i % DOTS) + DOTS) % DOTS
   /** The tick of the last fall whose shape is in it. */
   let shape = -1
@@ -66,6 +88,7 @@ export function tread(gl: GL) {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, DOTS, DOTS, gl.RED, gl.FLOAT, data)
         last = { w, tick, x, z }
       }
+      holds(s)
       press(s)
       const far = Math.hypot(x - last.x, z - last.z)
       if (tick === last.tick || ride.air > 2 || s.fall) {
@@ -80,9 +103,12 @@ export function tread(gl: GL) {
         const u = steps ? n / steps : 1
         for (const side of car ? [-1.3, 1.3] : [0]) {
           const [px, pz] = [last.x + (x - last.x) * u + sx * side, last.z + (z - last.z) * u + sz * side]
-          for (let j = Math.floor((pz - wide) / STEP); j <= (pz + wide) / STEP; j++) for (let i = Math.floor((px - wide) / STEP); i <= (px + wide) / STEP; i++) {
-            if (Math.hypot((i + 0.5) * STEP - px, (j + 0.5) * STEP - pz) > wide) continue
-            data[wrap(j) * DOTS + wrap(i)] = tick / 60
+          const out = wide + STEP / 2
+          for (let j = Math.floor((pz - out) / STEP); j <= (pz + out) / STEP; j++) for (let i = Math.floor((px - out) / STEP); i <= (px + out) / STEP; i++) {
+            // A point at its rim is only pressed as far as it is covered, as if that had been a while ago: all or nothing makes a saw's edge of a track that runs aslant.
+            const much = Math.min(1, (out - Math.hypot((i + 0.5) * STEP - px, (j + 0.5) * STEP - pz)) / STEP), k = wrap(j) * DOTS + wrap(i), then = tick / 60 - (1 - much) * LASTS.sand
+            if (much <= 0 || data[k]! > then) continue
+            data[k] = then
             rows.add(wrap(j))
           }
         }

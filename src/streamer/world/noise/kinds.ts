@@ -28,7 +28,7 @@ const KINDS: Record<string, readonly Part[]> = {
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
-  bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
+  bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], howdy: [['cheer', 0.5, 1.1, 0.1]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
   // ---- the beach
   plonk: [['plank', 1.1, 0.7], ['boing', 0.5, 1.4, 0.03]], gulp: [['gulp']], shiphorn: [['shiphorn']], toss: [['whoosh', 1.2], ['boing', 0.6, 1.1]], squeakback: [['peep', 0.9, 0.7], ['peep', 0.9, 0.8, 0.03], ['peep', 0.9, 0.9, 0.07], ['peep', 0.9, 1, 0.1]],
   // ---- the Heap
@@ -46,6 +46,9 @@ const KINDS: Record<string, readonly Part[]> = {
   ending: [], enough: [['tadaa', 0.8, 1.12], ['cheer', 0.7, 1.05, 0.2]], won: [['tadaa', 1.1], ['cheer', 1, 1, 0.3]], whack: [['box', 1.1]], go: [],
   // ---- the plate, and the pointer over it
   big: [], snap: [['bite', 0.9]], tack: [['tk', 0.9, 0.75]], glug: [['gulp', 0.5]], faint: [['relieved', 0.7, 0.8], ['sack', 0.4, 1.2, 0.35]], rises: [['water', 0.5, 0.8], ['whoosh', 0.8, 0.6]], 'motor off': [['cough', 0.5]], green: [['plop', 1], ['happy', 0.6, 1.2, 0.05]],
+  // ---- a ride one can send (places/runner/rival): socks onto a line, cardboard on a stick
+  'runner-down': [['plank', 0.5, 1.9], ['plank', 0.5, 2.1, 0.08], ['plank', 0.4, 2.4, 0.17], ['plank', 0.55, 1.8, 0.25], ['bell', 0.5, 1.4, 0.3]], cardboard: [['box', 0.5, 1.5], ['flap', 0.5, 1.2, 0.02]], clack: [['plank', 1.4, 1.15], ['box', 1, 1.2, 0.01], ['plank', 0.5, 1.5, 0.11]],
+  'runner-won': [['tadaa', 0.9, 1.1], ['cheer', 0.7, 1, 0.15]], 'runner-lost': [['uhoh', 0.8, 0.95]],
   // ---- the window over the mountain (isle/story)
   window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
   // ---- the race, and the family
@@ -55,11 +58,11 @@ const KINDS: Record<string, readonly Part[]> = {
   // ---- in the gap of the cheese (isle/pocket/), and at work on top of his head (hats/works/)
   chomp: [['bite', 0.9], ['plop', 0.8, 0.8, 0.09]], popOut: [['cork', 1], ['boing', 0.4, 1.5, 0.04]], works: [['bell', 0.45, 1.5], ['save', 0.35, 1.3]],
   sproing: [['spring', 0.55, 1.15]], kadunk: [['brick', 1], ['crump', 0.7, 0.8, 0.02]], rub: [['balloon', 0.16, 1.25]], scribble: [['tape', 0.2, 1.7]], fizz: [], dry: [['tape', 0.4, 0.6]],
-  fuse: [['hiss', 0.9, 1.2]], rocket: [['whoosh', 1.7, 1.25], ['hiss', 0.9, 0.9, 0.05], ['crump', 0.6, 1.4]], rocketLast: [['whoosh', 1.9, 1.1], ['whee', 0.7, 1.2, 0.05], ['crump', 0.9, 1.2]],
-  crackers: [['bang', 0.9, 0.9], ['crack', 0.4, 1.3, 0.12], ['crack', 0.35, 1.6, 0.22], ['crack', 0.3, 1.4, 0.31], ['crack', 0.25, 1.9, 0.42], ['cheer', 0.5, 1, 0.2]], whizz: [['balloon', 1, 1.9], ['whoosh', 0.7, 1.7]],
+  fuse: [['hiss', 0.9, 1.2]], rocket: [['whoosh', 1.3, 1.25], ['hiss', 0.9, 0.9, 0.05], ['crump', 0.6, 1.4]], rocketLast: [['whoosh', 1.4, 1.1], ['whee', 0.7, 1.2, 0.05], ['crump', 0.9, 1.2]],
+  crackers: [['bang', 0.75, 0.9], ['crack', 0.4, 1.3, 0.12], ['crack', 0.35, 1.6, 0.22], ['crack', 0.3, 1.4, 0.31], ['crack', 0.25, 1.9, 0.42], ['cheer', 0.5, 1, 0.2]], whizz: [['balloon', 1, 1.9], ['whoosh', 0.7, 1.7]],
   chop: [['flap', 0.28, 1.9]], clang: [['pot', 1.1, 0.5], ['bell', 0.5, 0.45, 0.01], ['crump', 1.1, 0.7]], crumple: [['box', 1.3, 0.8], ['box', 1, 1.1, 0.06], ['relieved', 0.7, 1, 0.3]], unfold: [['box', 0.5, 1.4]], bubble: [['gulp', 0.3, 1.4]],
-  freeze: [['crack', 0.6, 1.2], ['whoosh', 0.7, 1.6, 0.05]], toot: [['balloon', 0.5, 0.75], ['beep', 0.5, 0.5], ['whoosh', 1.2, 1.1, 0.04]], clickOn: [['tk', 1.6, 0.8]], clickOff: [['tk', 1.6, 1.1]], hopBeat: [['tock', 0.4, 0.8]],
-  redLight: [['bell', 0.7, 1.4], ['creak', 1, 1.7, 0.1], ['creak', 0.8, 1.4, 0.22]], greenLight: [['bell', 0.6, 1.9]],
+  slipsOn: [['creak', 0.9, 1.9], ['whee', 1, 1.1, 0.04], ['whoosh', 1.1, 1.4, 0.06]], freeze: [['crack', 0.6, 1.2], ['whoosh', 0.7, 1.6, 0.05]], toot: [['balloon', 0.5, 0.75], ['beep', 0.5, 0.5], ['whoosh', 1.2, 1.1, 0.04]], clickOn: [['tk', 1.6, 0.8]], clickOff: [['tk', 1.6, 1.1]], hopBeat: [['tock', 0.4, 0.8]],
+  waits: [], redLight: [['bell', 0.7, 1.4], ['creak', 1, 1.7, 0.1], ['creak', 0.8, 1.4, 0.22]], greenLight: [['bell', 0.6, 1.9]],
   // ---- the arrow, and what it does to the world (isle/cursor)
   arrow: [['whoosh', 0.8, 1.7], ['tk', 0.9, 1, 0.18]], clicked: [['tk', 1.3], ['bang', 0.55, 0.55], ['boing', 0.35, 0.5, 0.04], ['whoosh', 0.9, 0.5, 0.06]], heaved: [['boing', 0.6, 0.85]], cleared: [['save', 0.9]],
   tick: [['tk', 0.45, 1.5]], marked: [['tk', 1, 1.2], ['plop', 0.7, 0.7, 0.05]], erased: [['tk', 1.2], ['cork', 0.9, 0.55, 0.01], ['whoosh', 1.2, 0.4, 0.05]], nothing: [['aaah', 0.9], ['whoosh', 1.2, 0.35, 0.2]], depths: [['whoosh', 0.8, 0.22]],
@@ -81,9 +84,10 @@ const KINDS: Record<string, readonly Part[]> = {
 export function kindOf(m: Moment, mem: Memory, take: number): Heard[] | null {
   const p = clamp(m.power || 1)
   if (m.kind === 'letter') {
-    // Each letter of a title is a note, and all of them together the first line of the tune.
+    // Each letter of a title is a note, and all of them together the first line of the tune; while a band plays, a run up the chord it is on.
     const i = /^\d+$/.test(m.what ?? '') ? Number(m.what) : (mem.row = m.tick - mem.row.tick < 60 ? { tick: m.tick, n: mem.row.n + 1 } : { tick: m.tick, n: 0 }).n
-    return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(NOTES[i % NOTES.length] - 12) / 523.25, weight: 2 }]
+    const key = mem.keys ? mem.keys[i % 3]! + 12 * (Math.floor(i / 3) % 2) : NOTES[i % NOTES.length]! - 12
+    return [{ w: sound('box', take, 0.6)!, kind: 'knock', gain: 0.4 + 0.4 * p }, { w: sound('bar', take)!, kind: 'knock', gain: 0.9, rate: mtof(key) / 523.25, weight: 2 }]
   }
   // One good move after another: each a step up the chord.
   if (m.kind === 'flow') return [{ w: sound('bar', take)!, kind: 'knock', gain: 0.3 + 0.25 * p, rate: mtof([67, 72, 76, 79, 84][Math.round(p * 4)]!) / 523.25, after: 0.04, weight: 1 }]

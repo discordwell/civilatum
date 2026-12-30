@@ -55,7 +55,7 @@ export interface Cursor {
   pokes: number[]
   glass: Glass | null
   menu: Menu | null
-  scroll: { since: number; yaw: number; n: number } | null
+  scroll: { since: number } | null
   /** Since when it has had nothing to do; when it comes by again; and what it has done, the latest last. */
   rest: number
   next: number
@@ -75,7 +75,7 @@ export interface Cursor {
   /** Somebody else has it in hand (isle/finale): it does nothing by itself then. So large it is, and with a `deck` it lies on the air like that. */
   hand?: { size: number; deck?: Deck | null } | null
 }
-export interface Glass { tick: number; at: V3; yaw: number; tilt: number; tiltV: number; v: number; till: number }
+export interface Glass { tick: number; at: V3; yaw: number; tilt: number; tiltV: number; v: number; till: number; /** It is not frozen but sulks: everybody else goes on. */ sulks?: true }
 export interface Menu { tick: number; at: V3; yaw: number; is: 'opens' | 'lies' | 'shuts'; on: number; done: string[]; what: MenuThing | null }
 export interface MenuThing { kind: number; copy: number; at: V3; yaw: number; size: number; is: 'whole' | 'cut' | 'open' | 'gone'; more: { at: V3; tick: number }[]; tick: number; name?: string }
 /** He on the ring road, and it behind him, over him, before him. chase.ts */
@@ -95,10 +95,22 @@ export interface Chase {
   /** How often he has gone through, and how often he has only fallen. */
   caught: number
   fell: number
+  /** When he last got on, and how far he was then. */
+  went: number
+  reached: number
+  /** How often it has looked for him, and set him back on the road. */
+  sought: number
+  fetched: number
+  /** How often he has ridden past the folder. */
+  missed: number
   /** How far it has eaten the road behind him, in the same metres; and since which tick one sees him from before (0: from behind, as ever). */
   front: number
   turned: number
-  folder: { at: V3; yaw: number; got: number; shut: number; open: number } | null
+  /** How far the eye has gone round him, 0 behind him to 1 before him, and on which side of him it goes. */
+  round: number
+  side: 1 | -1
+  /** The tick at which he was in its door, at which it shut, and at which it opened again. */
+  folder: { at: V3; yaw: number; got: number; in: number; shut: number; open: number } | null
 }
 
 export const AWAY: V3 = [0, 260, 0]

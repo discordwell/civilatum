@@ -1,12 +1,32 @@
-import { atIn, cross, dot, FLOATS, len, mul, Sink, sub, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, dot, FLOATS, len, mul, Sink, sub, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { bodyOf, headOf } from '../../roll/mouse'
+import type { Pose } from '../../roll/pose'
 import type { Frame, Shot, Tumbler, V3 } from '../types'
 
 export const size = 0.65
 export const zero = WORLD.o
-/** The wrists turn with the column, even when he looks over his shoulder. */
-export const rimOf = (turn: number) => within(turned(zero, 0, 0, -Math.PI / 2 - 0.51), turned(zero, turn * 0.94))
+/** The plane of his steering wheel, seen from the seat: y out of it and away from him, x down, z to his right. */
+const COLUMN = turned(zero, 0, 0, -Math.PI / 2 - 0.51)
+/** How far the rim has turned, in radians; and his hands, who go along for 40 degrees: from there on it runs through them. */
+const turns = (steer: number) => steer * 1.5
+const HANDS = 0.7
+export const rimOf = (steer: number) => within(COLUMN, turned(zero, turns(steer)))
+/** Where on the rim a hand is, as a direction from its middle (at a quarter to three, a little above), and how it lies there: fingers over it and round it, thumb up. */
+export function gripOf(steer: number, d: number): Frame {
+  const { x, z } = turned(zero, Math.max(-HANDS, Math.min(HANDS, turns(steer))))
+  const out = unit(add(mul(z, d * Math.cos(0.14)), x, -Math.sin(0.14))), away = WORLD.y
+  const fingers = add(mul(out, 0.6), away, 0.8), back = add(mul(out, 0.8), away, -0.6)
+  return within(COLUMN, { o: out, x: fingers, y: back, z: cross(fingers, back) })
+}
 export const scale = (f: Frame, k: number): Frame =>
   ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
+
+/** His head sits on a neck: it nods and tilts about its foot and not about its own middle, or looking up his throat becomes a post. */
+const NECK = 0.34
+export function headOn(foot: Frame, p: Pose): Frame {
+  const head = headOf(foot, p), chest = bodyOf(foot, p)
+  return { ...head, o: add(add(head.o, head.y, NECK), chest.y, -NECK) }
+}
 
 /** Rigid pieces are drawn once. Keep only the portion of the scratch Sink that was filled. */
 export function part(draw: (s: Sink) => void, s = new Sink()) {

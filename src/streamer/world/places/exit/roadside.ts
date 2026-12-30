@@ -1,6 +1,7 @@
 import { atIn, box, cross, hex, sub, unit, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, blue, face, gold, ink, lathe, line, oak, orange, pink, puff, red, sides, tau, tri, violet, wheat, white } from '../../../roll/props/kit'
 import { STUFF } from '../../types'
+import { crag, ribbed, STRATA } from './forms'
 import { LAMP } from './luggage'
 
 // What stands beside the road: the gantry with the title on it, the barrier at the end, a caravan, what a street has before
@@ -150,59 +151,39 @@ function spire(s: Sink, f: typeof WORLD, r: number, high: number, tint: RGB) {
 // ---- the desert
 
 export function cactus(s: Sink, f = WORLD, model = 0, far = false) {
-  const arm = (a: V3, b: V3, c: V3, r: number) => {
-    if (far) {
-      line(s, f, a, b, r, cactusGreen, 4)
-      return line(s, f, b, c, r, cactusGreen, 4)
-    }
-    line(s, f, a, b, r, cactusGreen, 8)
-    puff(s, at(f, b), [r, r, r], cactusGreen, 8)
-    line(s, f, b, c, r, cactusGreen, 8)
-    puff(s, at(f, c), [r, r * 1.2, r], cactusGreen, 8)
+  // Ribs all round, a soft bend at each elbow; so many as there are at this distance to be seen.
+  const stem = (points: readonly V3[], r: number, ribs: number) => {
+    const own = points.map((p) => atIn(f, p))
+    if (far) for (let i = 1; i < own.length; i++) line(s, WORLD, own[i - 1]!, own[i]!, r * 0.95, cactusGreen, 5)
+    else ribbed(s, own, r, ribs, hex(0x5fb87e), hex(0x24694c), STUFF.cloth)
   }
-  const high = [4.4, 3.1, 1.5][model]!
-  const r = [0.5, 0.42, 0.62][model]!
-  lathe(s, f, [[-0.3, r * 0.9], [0, r * 0.95], [high * 0.5, r * 1.05], [high * 0.9, r * 0.95], [high + r * 0.5, r * 0.5]], cactusGreen, far ? 5 : 10, 0, 'top')
-  if (!far) puff(s, at(f, [0, high * 0.96, 0]), [r * 0.94, r * 0.7, r * 0.94], cactusGreen, 10)
-  // Ribs: a lighter stripe, so that it is no green post.
-  if (!far) for (let i = 0; i < 5; i++) {
-    const g = at(f, [0, 0, 0], (tau * i) / 5 + 0.3)
-    box(s, at(g, [r * 1.01, high * 0.48, 0]), [0.03, high * 0.42, 0.05], hex(0x62bd84))
-  }
+  const high = [4.4, 3.1, 1.5][model]!, r = [0.5, 0.42, 0.62][model]!
+  const body = (h: number): V3[] => (far ? [[0, -0.3, 0], [0, h * 0.9, 0], [0, h + r * 0.7, 0]] : [[0, -0.3, 0], [0, h * 0.35, 0.02], [0.03, h * 0.75, 0], [0, h, 0], [0, h + r * 0.45, 0], [0, h + r * 0.75, 0]])
+  stem(body(high - 0.15), r, 9)
+  const arm = ([x, y, z]: V3, side: number, out: number, up: number, k: number) => stem(far ? [[x, y, z], [x, y + 0.2, z + side * out], [x, y + up, z + side * out]]
+    : [[x, y, z], [x, y + 0.02, z + side * out * 0.55], [x, y + 0.12, z + side * out * 0.88], [x, y + 0.38, z + side * out], [x, y + up * 0.8, z + side * out * 1.03], [x, y + up, z + side * out], [x, y + up + 0.16, z + side * out]], k, 7)
   if (model === 0) {
-    arm([0, 1.7, 0], [0, 1.9, 1.15], [0, 3.2, 1.2], 0.3)
-    arm([0, 2.3, 0], [0.1, 2.4, -1], [0.1, 3.5, -1.05], 0.26)
+    arm([0, 1.7, 0], 1, 1.15, 1.5, 0.3)
+    arm([0.05, 2.3, 0], -1, 1.05, 1.2, 0.26)
   }
-  if (model === 1) arm([0, 1.3, 0], [0, 1.35, -0.95], [0, 2.2, -1], 0.24)
+  if (model === 1) arm([0, 1.3, 0], -1, 0.95, 0.9, 0.24)
   if (far) return
   for (const [x, z] of model === 2 ? [[0.2, 0.1], [-0.2, 0.25], [0, -0.25]] : [[0.1, 0]]) {
-    puff(s, at(f, [x!, high + r * 0.6, z!]), [0.17, 0.13, 0.17], pink, 7)
-    puff(s, at(f, [x!, high + r * 0.6 + 0.1, z!]), [0.08, 0.06, 0.08], gold, 6)
+    const g = at(f, [x!, high + r * 0.62, z!])
+    for (let i = 0; i < 5; i++) puff(s, at(at(g, [0, 0, 0], i * 1.26), [0.1, 0.05, 0], 0, 0, 0.5), [0.11, 0.035, 0.07], pink, 6, STUFF.paper)
+    puff(s, at(g, [0, 0.08, 0]), [0.06, 0.06, 0.06], gold, 6)
   }
 }
 export const cactusSolid = (s: Sink, f = WORLD, model = 0): void => line(s, f, [0, -0.3, 0], [0, [4.4, 3.1, 1.6][model]!, 0], [0.5, 0.42, 0.6][model]!, cactusGreen, 6)
 
 /** A flat-topped rock in its layers, about 3 m wide and 2.4 high. */
 export function rock(s: Sink, f = WORLD, model = 0) {
-  const layers: readonly (readonly [number, number, RGB])[] = [[-0.6, 1.7, rust], [0.5, 1.62, rust], [0.62, 1.42, hex(0xf08a55)], [1.3, 1.36, hex(0xf08a55)],
-    [1.4, 1.5, rust], [1.95, 1.4, hex(0xffb074)], [2.1, 1.15, hex(0xffb074)]]
-  const n = 9
-  const ring = ([y, r]: readonly [number, number, RGB]) => Array.from({ length: n }, (_, k): V3 => {
-    const a = (tau * k) / n
-    const w = r * (1 + 0.16 * Math.sin(k * 2.7 + model * 1.9) + 0.1 * Math.sin(k * 4.1 + model))
-    return atIn(f, [Math.cos(a) * w * (model % 2 ? 1.35 : 1), y, Math.sin(a) * w])
-  })
-  for (let i = 0; i < layers.length - 1; i++) {
-    const [a, b] = [ring(layers[i]!), ring(layers[i + 1]!)]
-    for (let k = 0; k < n; k++) {
-      const q = (k + 1) % n
-      const nrm = unit(cross(sub(b[k]!, a[k]!), sub(a[q]!, a[k]!)))
-      s.quad(a[k]!, a[q]!, b[q]!, b[k]!, nrm, layers[i]![2], 0)
-    }
+  crag(s, f, 1.45, 2.1, STRATA, { seed: model * 2.3 + 1, long: model % 2 ? 1.35 : 1, n: 17, stuff: STUFF.stone })
+  // What has come off it lies at its foot.
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.9 + model * 1.3, d = 1.95 + 0.5 * Math.sin(i * 5 + model), r = 0.16 + 0.13 * Math.abs(Math.sin(i * 3.1 + model))
+    puff(s, at(f, [Math.cos(a) * d * (model % 2 ? 1.35 : 1), r * 0.4, Math.sin(a) * d], i, 0.4 * i), [r * 1.3, r * 0.8, r], hex(i % 2 ? 0xd9603c : 0xb5492f), 6, STUFF.stone, 4)
   }
-  const top = ring(layers.at(-1)!)
-  const mid = atIn(f, [0, 2.14, 0])
-  for (let k = 0; k < n; k++) tri(s, mid, top[k]!, top[(k + 1) % n]!, f.y, hex(0xffb074))
 }
 export const rockSolid = (s: Sink, f = WORLD): void => lathe(s, f, [[-0.6, 1.7], [0.55, 1.65], [0.62, 1.42], [1.95, 1.42], [2.1, 1.2]], rust, 8, 0, 'top')
 

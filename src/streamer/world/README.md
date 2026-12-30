@@ -65,6 +65,9 @@ Four qualities (`pace.ts`), found by itself in the first two seconds; `&quality=
 **The climb in the wastebasket** (`places/heap/inside.ts`) is what a place can ask of the picture at most. `Place.takes(w, s, own, look, wide, high)` gives another eye, another light, him and everybody round him for as long as he is somewhere in it; the last `own` is the eye he
 would have had, to come from and go back to. `Eye.soft` opens the lens (1.7: soft behind him and close to the eye), `Eye.open` takes the wires (`STUFF.wire`) out of the way between him and the eye, but not their shadows. `Look.weather` with `turned` goes over to another hour,
 `Look.lamp` is one lamp that throws light, `Look.well` a basket round (0, 0) in which it is dark below and the sun falls in shafts, `Look.gone` names still shapes (`Still.name`) that somebody else draws now. Grandma, the jury and the ox in there are those of `cast/`, in the poses of the climb (`roll/heap/folk.ts`).
+**After rain** (`Place.pools`, `draw/pools.ts`; example `places/exit/puddles.ts`): flat water at one height that mirrors whatever is over it, and as much more as you like: `still` is made once and `live` in every picture, and both are seen in the water and nowhere else.
+`deep(x, z)` says where it lies (0.5 is its shore, below that the ground is only wet), `rings` what runs over it. It is a picture and no floor: nobody rolls differently for it, only `fx/` throws drops there. One place of a map may have it. The world is drawn once more for it, half as fine and only
+where there is water in the picture: 60,000 to 100,000 triangles, and nothing where none is in sight. Whatever stands lower than 14 cm over the water is not in it. `light.wet` makes a whole place wet without rain falling.
 
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
@@ -94,15 +97,44 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - **On arriving:** the card with your `file` on it comes by itself, once.
 - **A game with its rules on this page:** put it into `games/index.ts`, then `?game=streamer&only=world&play=<name>&level=2`. `&hats=box,party` puts hats on him. `world.run(600, 'bot')` lets its bot play.
 
+## Do not touch the ground (`isle/lines/`)
+
+A line over things that stand there already, 45 to 90 seconds: on the first piece one instrument begins a tune, each piece is a bar and a voice more, the wheel on the ground pulls the plug, and it goes on from any piece but the last he had.
+`places/exit/line.ts` and `places/trail/line.ts` are two. In a place's `build`, and `withLine({ ... })` round the place, so that one hears it:
+
+```ts
+line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: whereTheyAre, faces: whereOneLooksFrom, pieces: [
+  { rooms: [{ f: standFrame, half: [6, 1, 3] }], rind: () => onTop(standFrame, [[-5, 0], [5, 0]], 0.02), on: () => coneTop },   // a box he stands in: his foot counts
+  { who: 'race', of: (body) => body === 2, rind: (s) => ..., eye: (s, own, shape) => null },                                    // the top of somebody who moves (Actor.body)
+  { rail: { id: 'rally.wire', from: 0, to: 12 } },                                                                              // a part of a rail
+] })
+```
+
+- **Only the land and the water are ground.** What stands on it is not, piece or not: it neither counts nor kills, and the tune plays on wherever he goes up there (the old telephone wires of `exit`). Only whoever sits for 8 seconds on something lower than 3 m and gets nowhere has come off too.
+- **W alone goes along the strip.** Where another way begins beside it lead him to it (`leads` in `exit/line.ts`); where he has to wait for somebody the rest of the strip lies there rolled up and stops him (`roll`, and a body with `gives`).
+- **Where somebody else carries him, something comes his way** every three seconds: `meets(s, high)` (`hop.ts`) when it is where he is. Space, and he is over it; or it trips him up, and nothing is lost. Ropes over the train (`trail/ropes.ts`), suitcases on the car (`loses` in `exit/family.ts`).
+- **`rind`** is where its strip of red rind lies, in the direction in which one goes. The first one's is always there, and it is the only sign; each other one unrolls when he is on the piece before.
+- **`on`**: hands off he turns to this point by himself, so that W alone goes on. Give it wherever one stands and waits.
+- **`eye`** is lent like any lens, one for each piece: from one to the next it goes over softly. **`step`** pushes him (a gust over a wire). On the last piece he turns to `crowd` and bows, 2 s, and then to `faces` and cheers: have all of them in the picture (the storm brings its face round, `sleeper.ts`;
+  the family drives up), and look past him at them first where they are behind the eye (`EYES.top` in `trail/line.ts`). **`won`** is called from the last chord on, **`after`** draws what is different for good, **`shines`** is its light. `lineOf(s, id)` and `playing(...)` tell an actor of yours to wait for him, to hurry, to breathe.
+- **A way back up right before each hard piece**, from the ground, or one falls out of the game with it: something that throws him (`exit.spring`), a board. It has to lie at least one piece before the one he fell from, or that piece says
+  `again: true` (the raft: nothing before it is near). A second after a fall the strips come out again wherever it goes on, and `back` leads him up a plank then (`plank`, `soft.ts`).
+  Try every way back with beginner's hands, ten seeds each: averages hide a place from which nobody returns.
+- **Something soft** he comes to lie in (`hollow`, `soft.ts`): a mattress, hay, for whatever drives with him on it.
+- **His best run** is in `LineMe.best`, about 300 letters for 45 s (`track.ts`: `pack`, `unpack`, `seenAt`), and rolls along pale the next time: drawn after him and only where he is not (`pale` in `draw/skin.ts`), and gone where it would be close to him or between him and the eye. The window called Trash shows how far he has come.
+- **How hard is it:** say in `goals.ts` where hands want to go on it, then `lines.check.ts exit 20`: three pairs of hands, how many tries, how long, where they come off. `trace.check.ts exit good 1 0 3000 60` is one run line by line. A new voice is a list of who joins, in `noise/line.ts`.
 ## How it feels (`ride/`, `fx/`)
 
 - **What his body does** is in the ride, for whoever draws him: `Wheel.body` (`over` to the side a key throws him, `fore`, `squash`, `dent` of the cheese, `glee`, and `look`: how much he looks at you), springs that answer in the very next tick (`ride/body.ts`). Nothing in the rules reads them. Something of yours goes wonderfully well for him: `delight(r, 1)`, and he is glad and looks at you.
+  Turned round he looks into the eye however he lies, with no paw and no tail before his face (`hero/wheel.ts` `meets`, `Pose.aside`): a pose of yours need not see to that.
 - **Slow time:** `blink(r, ticks, rate)`. Only he and his cheese are slower, by `dtOf(r)`: whatever you add to the wheel's own movement takes that and not `DT`; what carries him along takes `DT`.
-- **His own jump** (`Wheel.leapt`) is quicker down than up. Whatever else throws him flies by `G` alone, as an arc you have worked out does.
+- **His own jump** (`Wheel.leapt`) is quicker down than up (`jumpWeighs`). Whatever else throws him flies by `G` alone, as an arc you have worked out does.
 - **One good move after another** (`flow(s, r)` in `ride/flow.ts`, `flowing(r)` 0 to 1): a bend stood up out of, a late save, a thunk jump, a slope landed on, a twirl. A place that has a move of its own that is worth it calls it too. Moment: `flow`, its power how many.
-- **Space in the air** kicks the cheese round (`Wheel.twirl`, 0 to 1; `ride/twirl.ts`), if there is time for it. Moments: `twirl`, `twirled`, `across`.
+- **Space in the air** kicks the cheese round (`Wheel.twirl`, 0 to 1; `ride/twirl.ts`), if there is time for it. Moments: `twirl`, `twirled`, `across`. In Big Cheese his cheese itches in his first big jumps until he has found it (`games/bigCheese/whirl.ts`).
 - **Somebody new** (`State.saves` under five, `gentle(s)`) is helped where he does not notice. What you measure with scripted hands begins like that: `s.saves = 99` for somebody who is not.
 - **`skid`, `danger`, `brink`, `deep`** say how hard he slips, how near he is to going over, how near he was, how deep he lay in the bend. Moments: `brink`, `carve`, `swoop`, `now`.
+- **What answers him** comes by itself, by the floor (`fx/floors.ts`) and by the moments the ride says (`fx/gives.ts`); solid bits go through the sink, soft ones through `draw/puffs.ts`. It lives beside the state like the eye and starts anew with a new run. It moves on only when a picture is drawn: after `world.run(60)` in one go there is no dust and no smear yet.
+- **The ground rushes by** (`draw/rush.ts`): what stands still near the eye leaves a streak as long as the eye goes, what `hero` draws does not. It is his speed one sees: an eye that swings round him, stands or cuts does none of it.
 - **What answers him** comes by itself, by the floor (`fx/floors.ts`) and by the moments the ride says (`fx/gives.ts`); solid bits go through the sink, soft ones through `draw/puffs.ts`. It lives beside the state like the eye and starts anew with a new run.
 - **By his paws** (`ride/hang.ts`): off an edge or tipped over beside one with at least 3.1 m of nothing under it, he may hang from his cheese (`State.hang`, and `held` is `'hang'`: nobody else touches him, his hats and whoever rides along stay). It takes the
   place of a fall, never of a safe landing (unless he brakes or steers away from the edge), and throws none of the run's dice. Only at edges with room for him, his cheese and the eye: `tried(w, ledge(w, [], at, 3.1))` says whether yours is one; a body of an actor that hardly moves is one too. A place that takes whoever goes over its edge asks `holdsOn(w, s)` first. Moments: `topples`, `hang`, `slip`, `haul`, `save` with `what` `hang`.
@@ -111,16 +143,34 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 - `ride/hang.check.ts <who> <minutes> <seed> [list]`: somebody rides about; how often there was an edge, how often he hung there, what became of it.
 - **An eye made out of `own`** starts eight metres behind him and four up, with his foot at 0.82 of the picture: raise its `aim` by a metre and you cut off his cheese.
 - **After you change a number:** `ride/feel.check.ts` says what the hand and the eye get of it, `feel.check.ts hands 24` what three people make of it.
-- **"mouse" is still in use** (`isle/story/`): when the window comes `story.ts`, what the arrow does then `script.ts`, the words `words.ts`: a new passenger needs his name there. Only one arrow is about at a time: while `storyOf(s)?.show` it is
+- **"mouse" is still in use** (`isle/story/`): when the window comes `story.ts`, what the arrow does then `script.ts`, the words `words.ts`: a new passenger and a new hat need their names there. Where in the picture it stands: `place.ts`, for every shape of a picture and any tower of hats.
+  It stands right behind him, and what is nearer than he is is cut out there (`Look.over`, `draw/cuts.ts`: a shader of your own asks `hides(P)`): nothing ever hides it. Whoever sits on his head counts by his `tall`. Only one arrow is about at a time: while `storyOf(s)?.show` it is
   that one's. `world.tell('three')` opens it now, `story.check.ts [minutes] [seed]` is a table of when and why it comes.
 - **A window of your own:** `window(sink, frame, { title, text, buttons, wide, high })`, `isle/story/window.ts`: the frame's middle is its middle, z to whoever reads. `pressed: 'OK'` pushes a button in, `partsOf(look)` says where they are, `bodiesOf(frame, look)` makes it solid.
-  `STUFF.screen` is painted as it is, day and night, and hardly pales; `STUFF.pane` is the same as glass; `STUFF.window` is a window of a house that is lit at night.
-- **The hour of the day** (`isle/story/hour.ts`): one number, 0 to 1, in `Rules.day`; `Look.hour` brings it to the painter. A place's `light` tints it, one that is `timeless` keeps its own. How dark it is, `s.night`, is settled in one place, `darkOf`, for the hour, the lamp (`s.gifts.dark`) and the switch on the cloud (its own `dark`): nobody else on the island writes it. At night it is 1: whoever waits for a lift sleeps (`LiftPose.asleep`) beside a lantern, unless he is `awake`.
+  `STUFF.screen` is painted as it is, day and night, hardly pales and throws no shadow; `STUFF.pane` is the same as glass, laid over the finished picture at every quality; `STUFF.window` is a window of a house that is lit at night.
+- **The hour of the day** (`isle/story/hour.ts`): one number, 0 to 1, in `Rules.day`; `Look.hour` brings it to the painter. It rests only at one of `HOURS`, and on the mountain it goes by how high he is, down again too. A place's `light` tints it, one that is `timeless` keeps its own. How dark it is, `s.night`, is settled in one place, `darkOf`, for the hour, the lamp (`s.gifts.dark`) and the switch on the cloud (its own `dark`): nobody else on the island writes it. At night it is 1: whoever waits for a lift sleeps (`LiftPose.asleep`) beside a lantern, unless he is `awake`.
 - **Whoever is home** (`isle/home/`, its `index.ts` says which file is whose): he changes something where he lives, and sits at the long table at night. `Lift.lives(me, s, w)` is what he does from then on, each tick, once he is
   there; true: he moves himself. A new passenger needs his guest in `who.ts` (`guestOf`), a seat in `seats.ts`, a chair and a plate in `set.ts`, how he sits there in `guests.ts`, and his `lives`. `outNow(s, id)` says that he is at the table and not
   where he lives: whoever draws him himself asks it. Who has no goal (the stowaways) says in `again` where he stands in the next playtest.
 - **All that stands on the table** is one `Prop` for each state of it, made the first time and handed to the painter as a copy (`setOf`): so it costs nothing of our own time. Whoever moves there is stamped out of ready parts (`bake`).
 - **To try it:** `&kept={"beta":false,"brought":["grandma","ox6"],"day":{"now":0.84,"been":[]}}` begins with these home, at night; `world.goto('ring.table')`, and let go. `isle/home/home.check.ts ride 20|ways|cost`.
+## He himself (`hero/`, `draw/{portrait,body,mien,fit,felt}.ts`)
+
+- **A pose is a list of numbers** (`Pose`, `roll/pose.ts`): `standing()` is all of them at rest, `toward(p, u, { ... })` brings some of them so far to others. On his cheese `hero/wheel.ts` lays one over the other: `stride` (his feet stay on their marks), `balance`, `leaps`, `bored`; in an act
+  `hero/act.ts` does, in a car `car.ts`, in a fall `fall.ts`. An act brings all that belongs to it: nobody asks for its name further down.
+- **What he feels** is one word of `FACES` (`hero/faces.ts`): `...FACES.proud`. Each has all the numbers of a face, so that one goes over into the other. A new feeling is a new line there.
+- **Where he looks:** `gaze`, a point over the ground he stands on, in his own measure ([0, 0, 0]: straight on), and `you`, 0 to 1, whoever looks at him. Both eyes go to one point, no further than an eye goes, and never so far that one does not see the whole iris (`gazes` in `draw/mien.ts`).
+  Whoever stands before him he looks at by himself.
+- **No arm before his face.** `holds(p, u, eye, { left, right, tilt })` (`hero/arms.ts`) holds both arms out, meant over the road; `clears` takes whatever would lie before eyes, nose or mouth out of the way, for any pose on the cheese; `trails` lets his hands come a moment later. After you change a pose:
+  `node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts [seconds] [seed]` rides with four hands and counts, `LIST=1` says when. It has to say nought.
+- **Nobody snaps round:** `slowly(out, s, name, to, most)` (`hero/springs.ts`) is a number that goes no faster than that a tick; chest, neck and tail go through it, so an eye that passes behind him, a key or a landing never turns him in one picture. What is pressed together (`up`, `coil`) does not.
+- **When nothing happens** he hums, looks at clouds, sniffs (`hums`), after a fall he shakes it off (`recovers`), and alone he waits (`bored`), all in `hero/bored.ts`.
+- **His head stays level** (`hero/level.ts`): `turn`, `nod` and `cock` on the cheese are meant over the road, whatever chest and cheese do. It nods about his neck (`headOn`, `frame.ts`).
+- **His face is one function,** `moved` (`draw/mien.ts`): where a point of his skin is now. Skin, lips, tooth, tongue and whiskers go through it, so nothing comes apart. The mouth is a cut in the skin, and what is under it the jaw. A new number for it comes along with his first bone (`MIEN`, `hero/bones.ts`).
+- **What he hears:** any moment that is not the ride's own, within 22 m: his ears go up and his eyes go there.
+- **Seen through a thing** he is flat and whole (`ghost` in `felt.ts`): there every point is drawn once, by whatever comes first, so near ears and paws come first (`Sculpt.fronts`).
+- On the test page `world.look(3)` is the eye one plays with, three times as near to him.
+
 ## The first minutes (`isle/first/`, `isle/bits/`)
 
 - **A play with a fixed order** for somebody new: `BEATS` in `state.ts`. Whoever has a part in it asks `turnOf(s, 'window')` before he comes, and `waitsFor(s, 'window')` whether it is still to come; without a play it is everybody's turn. What he has found by himself counts (`had`).
@@ -141,7 +191,9 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   sets one down; where they lie is `gifts` in `home.ts`. He shoves it along until the gap comes round and bites; a hard fall or a long squeak has it out, and it is back after half a minute.
 - **The uppermost hat works**, the others are only high: `hats/works/index.ts` has the list. A `Work` is a rule every tick, what a squeak does, and what is to be seen of it.
 - **What they ask of the ride** is `State.carry` (`Carry`, types.ts), a dozen numbers written anew every tick and read by `ride/`: how he is tugged, how heavy, how he falls, how high the thunk takes him. A new one needs no new rule in `ride/`.
-- **Something that drives on a road** says `traffic: true`: the traffic light on his head stops it. **Whoever has a `hit`** is hit by ice under him, by the brick and by the party horn too.
+- **Something that drives on a road** says `traffic: true`: the traffic light on his head stops it (over half a second, `ride/cast.ts`), and its brake lamps, skid marks and smoke are drawn from its `body`. **Whoever has a `hit`** is hit by ice under him, by the brick and by the party horn too.
+- **Soft things** out of the sink: while a picture is gathered `smoke(at, r, colour, thick, odd)` for a cloud and `splash(at, v, r, much, odd)` for water that flies and tears (`isle/pocket/smoke.ts`), laid over it by `draw/puffs.ts`; the foam he leaves on the water is in the water itself (`draw/foam.ts`). Coloured light on everything round him is `mirrorball` in `draw/shade.ts`.
+- **A second one of a hat:** `find(site, 'cowboy', x, z, { also: true })`: whichever he takes, he has it.
 - `State.gifts.flock` and `.herd`: ducklings and oxen who go exactly where he went (`flock.ts`). What shines (`STUFF.glow`) may be brighter than 1, throws light over its edge, and no shadow.
 - **To try them:** `.../pocket.check.ts ride 20` (three hands for twenty minutes with something new every half minute), `pairs 30`, `up 8` (the road up with each of them). On the page:
   `js const s = world.state();; s.gifts = { in: { kind: 'duck', home: 'x', n: 0, tick: s.tick }, shoved: null, out: [], away: {} }`, and `&hats=lamp`: the last one named is on top.
@@ -149,11 +201,14 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
 
 A white arrow as big as a house tidies up here, and he is what is left lying about. It is awake in Big Cheese only (`awake(s)`). Its `index.ts` says which file has what.
 
-- **Have it do something:** `start(me, s, clickAt(at))`, and `deleteAt dragTo dropAt menuAt scrolls quickAt bows` of `plays.ts`, `me` from `cursorOf(s)`; or a single thing at once: `click`, `mark`, `erase`, `carry`, `setDown`, `putBack`, `openMenu`, `scroll`, `freeze`.
+- **Have it do something:** `start(me, s, clickAt(at))`, and `deleteAt dragTo dropAt menuAt scrolls quickAt bows seeks fetches sulks` of `plays.ts`, `me` from `cursorOf(s)`; or a single thing at once: `click`, `mark`, `erase`, `carry`, `setDown`, `putBack`, `openMenu`, `scroll`, `freeze`.
   Whoever steers it: it does the rest by itself, each with a sign a second and a half before.
+- **There is one arrow.** It does nothing while its window is up over the mountain (`storyOf(s)?.show`), nor on the plate, where `places/plate/tidy.ts` has it. Whoever brings one more asks who has it now, and in the very tick in which he begins.
+- **In the picture** it takes up 44 percent of the height at the most, however near the eye comes, and never stands between him and whoever looks (`draw.ts` `seen`). What is only a sign, the line round a box or the scroll bar, throws no shadow: `uncut(sink, draw)` round what is `STUFF.arrow`.
 - **What is cut out** is in `State.cuts`, boxes at most eight: `World.solid` leaves it out for everybody who asks (`solid/cuts.ts`; `bodiesNear` too), and a piece that is carried is there to stand on where it is now. The painter does the same with its own few lines (`draw/cuts.ts`,
   which says how a shader joins in). A program knows of it only when it is made with `CUT`: `kit.style(style, true)` is the set that can cut, and it draws only while something is marked, cut out or heaving (`cuts.busy()`). In every other picture the plain set draws: a `discard` that never happens had cost a third to a half of it (2026-12-30). `kept.ts` `uncut(sink, draw)` for what falls through a hole and is not cut by it.
 - **On the page:** `world.arrow('click')`, `delete drop menu drag scroll`, before him, now; `world.hunt()`, he on the ring road: the chase; `world.run(600, 'good')`, `average`, `beginner`: somebody rides it. In Node: `isle/cursor/chase.check.ts [seeds] [skill] [seed]` (time, holes, falls),
+  `isle/cursor/look.check.ts [seeds] [skill] [seed]` (what one sees of it: he behind the arrow or not in the picture, the eye in a tree; `V=1`: at which ticks),
   `isle/cursor/cursor.check.ts [minutes] [seed] [hats]` (when it comes, whether all is back, what it costs).
 ## The last window (`isle/finale/`)
 
@@ -174,6 +229,24 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **`runner.check.ts [seeds] [who]`:** four hands down it, how fast and how often they fall. After you change a number: W alone gets down every time, nobody falls on it, good is a sixth faster than average.
 - **Trees and grass** were sown before it was there: `clear.ts` tells nature how the land was, so that nothing else on the island moves. Whoever puts another road through a meadow does the same.
 - A road with `pull: () => 0` leads nobody who does not steer: at a fork he stays on the other.
+## The old west (`places/trail/`)
+
+- **`ground.ts` is where everything stands:** the main street is one long bend, `down(u, v)` is a point `u` metres along it and `v` to its left, `onStreet(x, z)` the way back. What stands there is a list in `street.ts` (`PLAN`).
+- **The town stands up** (`rise.ts`): a house is a `Prop` with its foot in the origin (`fronts.ts`), drawn by `copies` with one frame, so it may swing and costs none of our own time. `leanOf(s, 'bank')` is how far it leans back, 0 when it stands; ask it before you
+  hang something on a house. The eye waits at the folder's door meanwhile (`arrive.ts`). To see it: `world.goto('trail')`, `world.run(400, 'w')`; it lies down again 15 m before the folder.
+- **Soft dust** where something large strikes the ground: `dust(s, id, tick, frame, long, deep)` in an actor's `draw`, as often as you like, once for each `tick`.
+- **The wind** is `gustAt(t, seed, x)`: grass, washing, wheel and lint all ask it.
+- **Mountains of card** (`buttes.ts`): an outline and bands of paint; they stand in the sea, so nobody ever bumps into one.
+
+
+**A ride one can send** (`places/runner/rival/`, its `index.ts` says which file is whose). How long it took him from the first thread of the rug to the last hangs behind it on a washing line, a sock for each figure; on Big Cheese's own page one key (`cheese/Post.tsx`) makes one line and an address of that ride, and who opens it stands at the top beside the one who sent it, as a piece of cardboard on a stick.
+
+- **All of it is in the address:** so far along the road, so far beside its middle, so high over it, ten times a second, and only by how much each differs from what one would guess (`link.ts`, `bits.ts`): about eight letters a second, 620 at most. It says where he was and not which keys he pressed, so any change of the ride or the road leaves it as it is.
+- **An address is for ever.** `NUMBERED` (the hats) only grows at its end, `FINE` never changes; another way of writing gets another first letter, and the old one goes on being read. `link.test.ts` holds one from 2026-12-30.
+- **What counts:** a fall, and whatever he does beside the road if he comes back near where he left it. Whoever is set back or cuts off a bend has no time, and socks with `-.-` tell him so (`clock.ts`); there is nothing to send then.
+- **Nothing in the rules knows the other one.** He is drawn from his ride alone, all of him in `State` (`cast['runner.rival']`), so that the film tells it again. He makes room for whoever comes too near.
+- **He looks like the mouse because he is the mouse:** `photo.ts` poses him with `hero/`, keeps the triangles one sees, presses them flat and cuts round them; `skinned.ts` says in plain numbers what `draw/fit.ts` and `felt.ts` do to him. If he gets another face or other hands there, look at `only=world`, `await world.sent('<what stands behind the #>')`.
+- It is fetched with the first picture, or before it by whoever comes with an address. In Node `await fetchRivals()` first, or nobody keeps the time.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
@@ -184,10 +257,11 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 
 - You do nothing for: rolling on each floor, the thunk, leaning, falling, engines, tyres, the band and how it plays at your place, the air of a place, the echo under a roof, and whatever `ride/` says.
 - **The wheel conducts.** A turn of the cheese is two beats of the tune (`noise/crank.ts`), so the thunk is always on one, and what the road says eight times a turn is on the beat too (`noise/treads.ts`). The tune and its chords are data (`noise/songs.ts`), who plays them how is `noise/combo.ts`.
-- **Nobody of us hears, so ask:** `node node_modules/tsx/dist/cli.mjs src/streamer/world/noise/take.check.ts <folder> 'ride.ring|falls'` renders a minute of play in ten seconds without a browser (`WA=<where node-web-audio-api lies>`), and `.drafts/streamer/tools/ear <wav>` says how people would like it, what it sounds like, how loud it is, whether it clicks.
+- **Nobody of us hears, so ask:** `node node_modules/tsx/dist/cli.mjs src/streamer/world/noise/take.check.ts <folder> 'ride.ring|falls'` renders a minute of play in ten seconds without a browser (`WA=<where node-web-audio-api lies>`; `--chrome` does it in one, and then it is what a player hears), and `.drafts/streamer/tools/ear <wav>` says how people would like it, what it sounds like, how loud it is, whether it clicks.
 - Everything else is a moment: `say(s, 'tonk', 1, at)`. If the word is one of the names on `?game=streamer&only=world-noise` ("Every sound by its name"), it is heard, from where it happens, as loud as `power` says. A word of your own: one line in `noise/kinds.ts`.
 - `say(s, 'knock', 1, at, hard, 'pin')`: a thing is hit (cone pin box barrel tyre sign glass duck door brick ball can plank case pot fence sack spring wire bell stone water). Loose things do it by themselves, by `LooseKind.noise`.
-- `say(s, 'note', 1, at, 1, 'bird:76')`: a thing plays a note, midi. `TUNE`, `UP`, `NOTES`, `PARTS` come from `noise/`. While somebody else plays the tune the band only keeps the time.
+- `say(s, 'note', 1, at, 1, 'bird:76')`: a thing plays a note, midi. `TUNE`, `UP`, `NOTES`, `PARTS` come from `noise/`. While somebody else plays the tune the band only keeps the time; `bar:76:5` says that it is the fifth eighth of it, and then the whole band plays along.
+- **Nobody says a sound by the clock that lasts longer than the clock's step:** three oxen who each mooed every 0.7 s were one hum for ever, louder than the band. A thing that comes in a crowd takes turns (`isle/pocket/flock.ts`, `TALK`). `take.check.ts <folder> '^(top|gap)'` lets him stand still with each hat and each gift: there one hears it.
 - `say(s, 'say', 1, at, 1, 'mom: Left, dear.')`: she mumbles the line (mom kid grandma dad man news ducks pegs). A question goes up, CAPITALS are loud.
 - `Game.hear` and `Place.hear` (types.ts, `Sounds`): silence, dull inside something, who plays, the last lap, the lost station, others who drive near by, what his one mouth says.
 ## What is written (`signs/`)
@@ -214,6 +288,16 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **The cameraman** (`film/shots.ts`) stands nowhere where a wall, a tree, a sheet of paper or somebody large is between him and the mouse, or fills his picture: he looks at a rough one of each place first (`film/coarse.ts`). `?game=streamer&only=world-film&clip=beetle&cut=1` shows twenty-four pictures of a film on one sheet; ten things to make one of are in `film/scenes.ts`,
   `film/scenes.check.ts` says which shots it takes and how quietly the eye moves.
 - `Look.fine`: as good as the painter can, however long it takes. `borrow(world)` (`view.tsx`) lends you the canvas of the view that is there.
+
+## The films somebody posts (`film/reels/`)
+
+Seven that somebody has directed, each one idea: `flamingos cardboard pointer road balance table minute`. `?game=streamer&only=world-film&reel=road` plays one (`&upright=1` for a phone, `&strip=24` as a sheet), `node scripts/reel.mjs <dist> road [upright]` makes the MP4, `all` makes all of them.
+
+- **A film is runs and takes** (`told.ts`): a run is a spot, hats, a seed and keys by the tick; a take is a stretch of it and an eye for each tick. Nothing in it but what the game does with these keys, a tick for a picture, never slower. The tape, the painter and the MP4 are those of C.
+- **When you have changed the island or the ride** a run may have become another one: `Run.meets` says which moments the film is about, and when. `reels.test.ts` fails then, and the script says which moment is missing and where the nearest one is. Play it anew: change its keys until the moment is there, or its ticks.
+- **A new one:** a file with its run, a line in `index.ts`; then `reels.scout(name, run, tick, eyes)` on the page tries places for a camera (`by` and `to` are ahead of him, to his right, up), `reels.check.ts <name>` says where the eye is in a wall or something hides him, `--strip` shows it whole. `eyes.ts` has the camera that goes round him (`through`, `goes`), `hands.ts` hands that follow a line, brake, leap over what the arrow has deleted.
+- **What lies about when a take begins** (tracks, dust, the hole in his shape) comes of being drawn, so the five seconds before each cut are drawn for nobody.
+- **Several runs in one film** have one tune (`tune.ts`): in the game the wheel conducts, here a clock, 25 ticks a beat, and all cuts of `minute` are on it.
 
 ## From the plate (`places/plate/`), for whoever needs it
 

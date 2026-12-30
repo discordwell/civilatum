@@ -24,6 +24,9 @@ const SQUEAKS = 48, HARD = 0.95
 /** Ticks one lies about that has come out, and after which it is back where it belongs. Ticks in which nothing that has just come out can be bitten. */
 const LIES = 40 * 60, BACK = 25 * 60, SHY = 75
 
+/** How dark it is while the mirror ball is uppermost: 1 is the night. */
+const DUSK = 0.5
+
 export const GONE = 1e9
 /** The roll of tape before the climb (places/heap/gate.ts): his hats stay on it, and what sticks in his cheese falls out before it. */
 const GATE = 'heap.gate'
@@ -67,8 +70,12 @@ export function stepPocket(w: World, s: State, c: Carry): void {
   const g = s.gifts
   if (!g) return
   const r = s.ride
-  // The cord of the lamp: dark at once, and day again a little slower.
-  if (g.dark !== undefined) g.dark = s.top?.id === 'lamp' && s.top.n > 0 ? Math.min(1, g.dark + 0.05) : g.dark > 0.025 ? g.dark - 0.025 : undefined
+  // The cord of the lamp: dark at once, and day again a little slower. Under the mirror ball it is evening, or nobody would see what it throws.
+  const want = s.top?.id === 'lamp' && s.top.n > 0 ? 1 : s.top?.id === 'disco' && !s.auto ? DUSK : 0
+  if (want || g.dark !== undefined) {
+    const now = g.dark ?? 0
+    g.dark = now < want ? Math.min(want, now + 0.05) : now - 0.025 > want ? now - 0.025 : want || undefined
+  }
   stepBangs(s)
   fades(s)
   stepFlock(s, w)

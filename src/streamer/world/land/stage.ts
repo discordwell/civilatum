@@ -4,6 +4,7 @@ import { bib } from '../isle/home/race'
 import { squash } from '../hero/frame'
 import { riders } from '../isle/lift'
 import { fx } from '../fx'
+import { softOver } from '../fx/memory'
 import { drawCarried } from '../isle/pocket'
 import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
@@ -54,6 +55,7 @@ function measured(sink: Sink, from: number, at: number): Room {
  * back, for a mirror. */
 export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, him?: Draws, style?: Style, all = false): number {
   sink.clear()
+  softOver()
   begins()
   let seen = rooms.get(w)
   if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))
@@ -75,7 +77,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   if (s.ride.kind === 'car') carFx(sink, s, s.ride)
   drawUnasked(sink, s)
   spray(sink, s, w)
-  fx(sink, s, w, style)
+  fx(sink, s, w, shot.at, style)
   drawCarried(sink, s, shot)
   landing(sink, s, w)
   const hero = sink.n / FLOATS

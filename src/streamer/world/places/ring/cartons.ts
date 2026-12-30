@@ -2,7 +2,9 @@ import { kraft, seal } from '../../things/packing'
 import { atIn, box, dice, hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, line, red, sides, white } from '../../../roll/props/kit'
 import { confetti } from '../../isle/finds'
+import { sized } from '../../cast/paint'
 import { say } from '../../ride'
+import { room } from '../../ride/careye'
 import { CONE } from '../../ride/things'
 import { toFrame } from '../../ride/turns'
 import { write } from '../../signs'
@@ -93,7 +95,10 @@ export function cartons(site: Site): void {
         const word = row === 3 ? top : row === 2 ? low : ''
         if (!word) return
         const { at: o, q } = moved.get(first + k) ?? homes[k]
-        const g = toFrame(q, o)
+        // A carton between the eye and him makes itself small (draw/still.ts), and its letter with it: else that hangs there alone, a plate as large as the picture.
+        const small = room(shot.at, s, o, CARTON.half)
+        if (small < 0.04) return
+        const g = sized(toFrame(q, o), small)
         const from = (WIDE - word.length) / 2
         for (const side of sides) {
           const i = (side < 0 ? WIDE - 1 - col : col) - from

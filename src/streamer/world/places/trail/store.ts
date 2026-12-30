@@ -5,7 +5,7 @@ import { beginFall, say } from '../../ride'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { at, into, part, put } from './bake'
 import { drawPeg, newPeg, type One } from './crowd'
-import { dust } from './hotel'
+import { dust } from './dust'
 import { peg } from './pegs'
 import { bathtub, piano } from './river'
 import { dampen } from './sums'
@@ -25,9 +25,9 @@ interface Where { hats: Frame; pianos: Frame; porch: Frame }
 const FALLS = 0.62, G = 26, LIES = 3600
 /** Metres a second it can go aside as it falls, to come down on him. */
 const AIMS = 9
-/** What is sold stands along both sides of the street, like at a house that is being cleared: along it from the porch, and to its right. The
- * middle stays free, and so do the bank's door and the ground on which the HOTEL falls. */
-const PLACES = [[14, -4.8], [23.4, 4.5], [18.8, -4.9], [14.4, 4.4], [23.4, -4.8]] as const
+/** What is sold lies beside the trail beyond the fort's gate, where everybody who went west found out that a piano is heavy: from the porch along the street, and to its
+ * right (less than nothing: its left). Between the last ox and the wind wheel, and in the bend of the railway: never on a road. */
+const PLACES = [[15.2, -5.8], [31.5, -6.4], [14.6, -9.2], [30.5, -11], [33.8, -8.8]] as const
 /** Two hops to get there: how fast up, and which part of the way and of its turn over. */
 const HOPS = [{ up: 7.6, part: 0.72 }, { up: 3.4, part: 0.28 }] as const
 
@@ -95,7 +95,7 @@ export function store(site: Site, where: Where, along: number): void {
         b.at = [b.at[0] + b.v[0] / 60, b.at[1] + b.v[1] / 60, b.at[2] + b.v[2] / 60]
         b.tip += b.tipV / 60
         const under = !st.fall && Math.hypot(b.at[0] - r.at[0], b.at[2] - r.at[2]) < 1.75 && b.hit === 0
-        const low = Math.max(ground, site.land(b.at[0], b.at[2]) || ground)
+        const low = site.land(b.at[0], b.at[2]) || ground
         const floor = under ? r.at[1] + 2.1 : low
         if (b.at[1] > floor) return
         if (under) {
@@ -110,7 +110,7 @@ export function store(site: Site, where: Where, along: number): void {
           const [x, z] = PLACES[b.place]!
           const to = at(street, [x, 0, z]).o
           const rest = b.hit === 1 ? hop.part : 1
-          const high = b.at[1] - Math.max(ground, site.land(to[0], to[2]) || ground)
+          const high = b.at[1] - (site.land(to[0], to[2]) || ground)
           const takes = (hop.up + Math.sqrt(hop.up * hop.up + 2 * G * Math.max(0, high))) / G
           b.v = [((to[0] - b.at[0]) * rest) / takes, hop.up, ((to[2] - b.at[2]) * rest) / takes]
           b.tipV = (-2 * Math.PI * hop.part) / takes
@@ -139,8 +139,7 @@ export function store(site: Site, where: Where, along: number): void {
           const hop = Math.abs(Math.sin(t * 9)) * 0.12
           peg(sink, at(g, [1.15, hop, Math.sin(t * 2.3) * 0.5], Math.PI), { colour: 5, hat: 'bowler', squash: hop > 0.05 ? -0.06 : 0.06, lids: 0.5 })
         }
-        const u = (s.tick - b.since) / 60 - FALLS
-        if (u > 0 && u < 0.6) dust(sink, [b.at[0] - b.v[0] * u, ground, b.at[2] - b.v[2] * u], u / 0.6, 3.2)
+        dust(s, 'sold', b.since + Math.round(FALLS * 60), turned([b.at[0], ground, b.at[2]], b.yaw), 1.4, 1.4, 10)
       }
       if (d > 170) return
       const rings = (s.tick - me.bell) / 60

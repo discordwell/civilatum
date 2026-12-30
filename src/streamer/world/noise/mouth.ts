@@ -72,6 +72,8 @@ export interface Throat {
   shake?: readonly [hz: number, cents: number]
   /** The flutter of `B`, `P` and `R`. */
   flutter?: number
+  /** How many times as long as a mouse's mouth takes on its way from one letter to the next: a cow has all day. */
+  slow?: number
   /** How tight the throat is, 0 to 1: a tight one buzzes higher up. */
   tight?: number
   seed?: number
@@ -127,7 +129,7 @@ function soften(x: Float32Array, ms: number): Float32Array {
  * Says `words`: letters of PHONES with spaces between them, each with its milliseconds if it is not to take its usual time.
  * 't a:90 d a:520' is a ta-daa.
  */
-export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breath = 0.03, shake, flutter = 25, tight = 0.4, seed = 1 }: Throat): Wave {
+export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breath = 0.03, shake, flutter = 25, slow = 1, tight = 0.4, seed = 1 }: Throat): Wave {
   const dice = rng(seed * 7919 + words.length)
   const list = words.trim().split(/\s+/).map((w) => {
     const [p, ms] = w.split(':')
@@ -167,8 +169,8 @@ export function say(words: string, { pitch, size = 1, rate = 1, rough = 0, breat
     }
     at += p.sec
   }
-  const [F1, F2, F3] = [soften(f1, 34), soften(f2, 42), soften(f3, 42)]
-  const [V, H, T] = [soften(buzz, 14), soften(air, 14), soften(trill, 20)]
+  const [F1, F2, F3] = [soften(f1, 34 * slow), soften(f2, 42 * slow), soften(f3, 42 * slow)]
+  const [V, H, T] = [soften(buzz, 14 * slow), soften(air, 14 * slow), soften(trill, 20)]
   const cord = swing(tight)
   const [mem, z1, z2] = [new Float32Array(10), new Float32Array(5), new Float32Array(5)]
   let [phase, beat, weak, wild, tr, hz, was] = [0, 0, 1, 1, 0, pitch[0][1], 0]

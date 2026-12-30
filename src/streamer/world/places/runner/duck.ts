@@ -10,8 +10,9 @@ import { across, find, LIPS, LONG, on } from './line'
 // waiting at the top again.
 
 const ID = 'runner.duck'
-type Does = 'waits' | 'rides' | 'done'
-interface Duck {
+/** `under`: it is under the rug and pushes somebody on cardboard, who rides in its place (rival/puts.ts). */
+type Does = 'waits' | 'rides' | 'done' | 'under'
+export interface Duck {
   does: Does
   since: number
   /** How far along the road and beside its middle, how fast, and over it. */
@@ -67,6 +68,7 @@ export const duck: Actor<Duck> = {
   id: ID, at: [-120, 15, 210], wakes: 110, seen: 150, sudden: true,
   begin: () => begins(0),
   step(me, s, w) {
+    if (me.does === 'under') return
     const him = his(s), r = s.ride as Wheel, f = placeOf(me)
     me.quack = Math.max(0, me.quack - 0.05)
     me.suds = me.suds.filter((b) => s.tick - b.tick < LIVES)
@@ -139,6 +141,7 @@ export const duck: Actor<Duck> = {
     }
   },
   draw(me, sink, s, shot) {
+    if (me.does === 'under') return
     const f = placeOf(me), far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
     const g = turnedAt(f, [0, 0, 0], 0, me.lean, me.does === 'rides' ? -0.06 : 0)
     dish(sink, g)

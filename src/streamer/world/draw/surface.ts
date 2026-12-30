@@ -4,8 +4,9 @@
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
+import { UNCUT } from './kept'
 import { AIR, MOST_PLACES } from './light'
-import { FOLIAGE, HATCH } from './marks'
+import { FOLIAGE, HATCH, TILES } from './marks'
 import { STEP } from './gpu'
 import { MATTER } from './matter'
 import { COMMON } from './shade'
@@ -56,7 +57,7 @@ void main(){
   S=stuff;
 #ifdef DARK
   // What shines throws no shadow.
-  if(S==${STUFF.glow}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+  if(S==${STUFF.glow}.||S==${STUFF.screen}.||S==${STUFF.pane}.||S==${STUFF.ice}.){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   D=vec4(0.,0.,0.,1.);
   // Whose ground it is on. Nobody but the smallest rectangle that holds it.
@@ -113,7 +114,7 @@ void main(){
   P=p=whither(p); N=turnedBy(n);
   gl_Position=vp*vec4(p,1.);
 #ifdef SHADOW
-  if(S==${STUFF.nothing}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow
+  if(S==${STUFF.nothing}.||S==${STUFF.arrow + UNCUT}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow, nor does what is only a sign (kept.ts)
 #endif
 #ifdef HERO
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
@@ -184,6 +185,9 @@ uniform float airy;  // one goes through it: it must not hide him
 #ifdef COPY
 uniform float coat;
 #endif
+#if defined(CUT) && defined(LIVE)
+uniform float panes; // 1: only what is of glass, over all that is there already; 0: all but that
+#endif
 uniform mat4 held;   // turns what he rides back to where its pattern was drawn
 uniform float ghost; // how much of him one sees through things; 0: he himself
 out vec4 color;
@@ -214,9 +218,16 @@ void main(){
   if(K==NOTHING){ if(dot(N,P-eye)>0.) discard; color=vec4(packed(nothing()),SOLID); return; }
 #endif
   bool arrow_=K==ARROW, own_=whole||arrow_||K==CUTTING;
-  if(K>36.5&&K<39.5) K=MATT;
+  bool ice=K==ICE;
+  if(ice||(K>36.5&&K<39.5)) K=MATT;
 #ifndef HERO
   if(!own_&&cutaway(P)) discard;
+#ifdef CUT
+#ifdef LIVE
+  if(pane!=(panes>.5)) discard;
+#endif
+  if(!screen_&&!arrow_&&hides(P)) discard;
+#endif
 #endif
   bool storm=K==CLOUD||K==CLOUDLIT;
   if(storm) K=K==CLOUD?MATT:FLAT;
@@ -243,6 +254,26 @@ void main(){
   if(house) c=cut?vec3(.96,.85,.67):K==TAPE?vec3(.651,.486,.306):-C.b*vec3(${kraft.map(k => k / kraft[0]).join(',')});
 #endif
   float cover=1.;
+#if defined(LIVE) && !defined(HERO)
+  if(ice){
+    float much=min(length(N),1.);
+    vec3 a=blots(P.xz/2.7), b=blots(P.xz/.83);
+    float body=smoothstep(.02,.16,much+(b.g-.5)*.16);
+    // Clear and dark in its middle, white with frost to its edge, and white threads where it has cracked.
+    float frost=1.-smoothstep(.08,.5,much+(a.g-.5)*.3+(b.r-.5)*.3);
+    float crack=(1.-smoothstep(0.,.016,abs(blots(P.xz/5.3+(b.gb-.5)*.03).g-.5)))*.75+(1.-smoothstep(0.,.013,abs(blots(P.zx/3.9).r-.52)))*.5;
+    // Somebody has skated on it: short scratches that cross.
+    float cut_=texture(marks,vec3(P.xz/2.3,${TILES[STUFF.card]![0]}.)).r;
+    c=mix(mix(vec3(.42,.68,.78),vec3(.68,.87,.93),a.r),vec3(.95,.99,1.),clamp(max(frost,max(crack,cut_*.75)),0.,1.));
+    n=normalize(n+vec3(a.r-.5,0.,a.b-.5)*.12+vec3(b.r-.5,0.,b.b-.5)*.07);
+    K=GLOSS;
+    if(film.y<.5){
+      ivec2 g=ivec2(gl_FragCoord.xy);
+      int m=((g.x&1)<<1|((g.x^g.y)&1))*4+(((g.x>>1)&1)<<1|(((g.x>>1)^(g.y>>1))&1));
+      if(body<(float(m)+.5)/16.) discard;
+    } else { cover=floor(body*4.+grainy())*.25; if(cover<=0.) discard; }
+  }
+#endif
   vec3 at=P;
 #ifndef HERO
   bool leafy=K==LEAVES||K==CLOTH;
@@ -268,6 +299,15 @@ void main(){
   // Where the eye stops looking through a loose toy, taper the cut. An angled face across
   // this plane (the H in CHEESE) would otherwise have a straight dark slash across it.
   else if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
+#endif
+#ifdef CUT
+  if(hung[0].w>0.&&!screen_&&!arrow_){
+    gone=max(gone,dodges(P));
+#ifdef COPY
+    // The eye goes round him for it, off the road and through whatever stands there: a tree or a post that is nearer than he is makes room.
+    if(airy<.5||leafy) gone=max(gone,hung[0].w*(1.-smoothstep(.63,.7,length(O.xz-eye.xz)/max(length(foot.xz-eye.xz),1.))));
+#endif
+  }
 #endif
   if(gone>0.){
     ivec2 b=ivec2(gl_FragCoord.xy);
@@ -343,6 +383,9 @@ void main(){
     how.w=.74;
     how.z=.32;
   }
+#endif
+#if defined(LIVE) && !defined(HERO)
+  if(ice) how=vec4(1.5,140.,.1,.2);
 #endif
 #if AS_CARD
   // Its floor is plastic, its sea a cloth; paper and what the pen has written are what they are. All the rest is cardboard.
@@ -443,7 +486,7 @@ void main(){
   if(!raw&&kind==CRUMPLE&&c.r>c.g*.82) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
 #endif
   // Rain makes everything that lies open shine.
-  if(lowRain.w>0.) { how.x=max(how.x,1.1*lowRain.w*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,lowRain.w); c*=1.-.22*lowRain.w*max(n.y,0.); }
+  if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
 #if AS_TOY
   if(K==MATT) how=vec4(.5,40.,.2,.1);
 #endif
@@ -529,12 +572,22 @@ void main(){
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.7;
 #endif
 #endif
+#if defined(LIVE) && !defined(HERO) && !AS_OLD
+  if(ice){
+    // The sky lies in it, and here and there a grain of it flashes.
+    vec3 bent=reflect(way,n);
+    lit=mix(lit,mirrored(bent,r,.04)*1.15,(.1+.5*pow(1.-e,3.))*(1.-.6*c.r));
+    vec2 g=floor(P.xz*13.);
+    float h=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
+    lit+=glow*2.2*sun*smoothstep(.93,1.,fract(h+dot(way.xz,vec2(3.,2.3))))*step(.86,fract(h*17.))*(1.-smoothstep(9.,30.,far));
+  }
+#endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
   if(screen_){
     lit=c/film.x*1.08;
     // Glass: at its upper edge the sky lies in it.
 #if !AS_OLD
-    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=film.y<.5?1.:.75; }
+    if(pane){ lit=mix(lit,mirrored(reflect(way,n),r,.05),.07+.5*pow(1.-e,4.)); cover=.76; }
 #endif
   }
   if(room&&!raw){

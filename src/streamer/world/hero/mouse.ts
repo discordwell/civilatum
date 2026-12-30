@@ -1,7 +1,7 @@
 import { bounds } from './bones'
 import { add, along, atIn, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
 import { crumb, lidOf, local, pink } from '../../roll/head'
-import { bodyOf, headOf } from '../../roll/mouse'
+import { bodyOf } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import { standing, type Pose } from '../../roll/pose'
 import type { Frame, Shot, State, V3 } from '../types'
@@ -12,7 +12,7 @@ import { dressed, portrait } from './rig'
 import { gear, goldenCone, headgear } from './gear'
 import { act } from './act'
 import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
-import { bearing, relative, scale, size } from './frame'
+import { bearing, headOn, relative, scale, size } from './frame'
 
 // When he's a golden cone, or just a tail on the Cone Rally podium, there's no body to attach the cord to.
 export function tail(m: Sink, foot: Frame, body: Frame, p: Pose, tick: number, side: number, thick = size) {
@@ -55,13 +55,13 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const heroSize = (s.foot ? size : size * grown(s)) * (s.tall ?? 1)
   const foot = scale(m === work ? WORLD : base, heroSize)
   const body = bodyOf(foot, p)
-  const head = headOf(foot, p)
+  const head = headOn(foot, p)
   frames.body = body
   const motion = follow(out, s, sole, p)
   const sits = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   const lid = cap && m === out ? cap(sits) : sits
   if (fx.ears) {
-    portrait(out, within(base, head), within(base, lid), p, s.tick, 'ears', motion, s)
+    portrait(out, within(base, head), within(base, lid), p, s.tick, 'ears', motion, s, 0, false, 0, 0, within(base, foot), shot?.at)
     bounds(out, within(base, head), 0.62, 0.94, 1.24)
     if (fx.ears >= 1) return within(base, lid)
   }
@@ -75,8 +75,9 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
       p.hands[i] = relative(body, [x / stretch[0], y / stretch[1], z / stretch[2]])
     }
   }
-  portrait(m, head, lid, p, s.tick, 'mouse', motion, s, fx.red, !!fx.ears, 0, fx.bite)
-  dressed(m, s, foot, body, head, p, tailSide, motion, fx.sign)
+  const from = m === work && shot ? relative(base, shot.at) : shot?.at
+  portrait(m, head, lid, p, s.tick, 'mouse', motion, s, fx.red, !!fx.ears, 0, fx.bite, foot, from)
+  dressed(m, s, foot, body, head, p, tailSide, motion, fx.sign, from)
   if (p.crumb > 0.05) crumb(m, atIn(body, p.hands[0]), atIn(body, p.hands[1]), p.crumb, body.x)
   if (fx.sign) {
     frames.sign = signFrame(m, body, p, fx.sign)
