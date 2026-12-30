@@ -4,14 +4,15 @@ import { duck } from '../../cast'
 import { F } from '../../places/flips/plan'
 import { say } from '../../ride/moments'
 import { INK, write } from '../../signs'
-import { STUFF, type Site, type State } from '../../types'
+import { STUFF, type Site, type State, type V3 } from '../../types'
 import type { LiftMe, LiftPose } from '../lift'
 import { clamp } from './sums'
 
 // Number 1 has seen the jury about it, and they have let him sit with them, on a crate of his own. Whatever anybody does, it is a 1.
 
 const CRATE = { x: 205, z: -166.5, yaw: -Math.PI / 2, high: 1.3 } as const
-interface Own { up: number; till: number }
+interface Own { up: number; till: number; /** Where he got off, and since when. */ from?: V3; hops?: number }
+const HOPS = 46
 
 export function crate(site: Site): void {
   const f = turned([CRATE.x, site.land(CRATE.x, CRATE.z), CRATE.z], CRATE.yaw)
@@ -31,9 +32,12 @@ export function judges(me: LiftMe, s: State): boolean {
     own.till = s.tick + 70
   }
   own.up = Math.round(clamp(own.up + (s.tick < own.till ? 0.09 : -0.06)) * 100) / 100
-  Object.assign(me, { at: [CRATE.x, F + CRATE.high, CRATE.z], v: [0, 0, 0] })
+  // Whoever has just brought him sees him hop up there.
+  if (!own.hops) Object.assign(own, { from: me.at, hops: me.got && s.tick - me.got < 300 ? s.tick : -HOPS })
+  const u = clamp((s.tick - own.hops!) / HOPS), [x, y, z] = own.from!, to: V3 = [CRATE.x, F + CRATE.high, CRATE.z]
+  Object.assign(me, { at: u < 1 ? [x + (to[0] - x) * u, y + (to[1] - y) * u + 3 * 4 * u * (1 - u), z + (to[2] - z) * u] : to, v: [0, 0, 0] })
   // He looks at whoever is marked.
-  const to = Math.atan2(CRATE.z - s.ride.at[2], s.ride.at[0] - CRATE.x), off = Math.atan2(Math.sin(to - CRATE.yaw), Math.cos(to - CRATE.yaw))
+  const way = Math.atan2(CRATE.z - s.ride.at[2], s.ride.at[0] - CRATE.x) - CRATE.yaw, off = Math.atan2(Math.sin(way), Math.cos(way))
   me.yaw += (CRATE.yaw + clamp(off, -1.3, 1.3) - me.yaw) * 0.06
   return true
 }
