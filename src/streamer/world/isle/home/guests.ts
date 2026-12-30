@@ -49,7 +49,8 @@ export function minds(me: HomeMe, s: State, him: V3): void {
   const t = s.tick, far = Math.hypot(him[0], him[2])
   if (far > SEES + 6) me.met = 0
   else if (!me.met && far < SEES) me.met = t
-  if (me.there.length > 1 && far < 40 && s.moments.some((m) => m.tick === t && m.kind === 'fall')) {
+  // Whoever is thrown off by somebody else has fallen between two ticks.
+  if (me.there.length > 1 && far < 40 && t - me.laughs > 30 && s.moments.some((m) => m.tick >= t - 1 && m.kind === 'fall')) {
     me.laughs = t + 14
     for (const g of me.there) {
       const [kind, what] = LAUGH[g] ?? []

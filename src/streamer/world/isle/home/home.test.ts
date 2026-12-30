@@ -5,9 +5,10 @@ import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
 import { shotOf, viewOf } from '../../draw/eye'
 import { live } from '../../land/stage'
-import { create, eyeOf, step } from '../../ride'
+import { create, eyeOf, step, throwOff } from '../../ride'
 import type { Input, State, V3 } from '../../types'
 import { liftsOf, type LiftMe } from '../lift'
+import { joyOf } from './guests'
 import { homeOf, outNow } from './out'
 import { SEATS } from './seats'
 import type { Points } from './signpost'
@@ -106,6 +107,18 @@ it('nobody makes a feast of what was brought home in an earlier playtest, howeve
 }, 30000)
 
 describe('he', () => {
+  // Thrown off by somebody else he had fallen between two ticks, and nobody at the table laughed (2026-12-30).
+  it('is laughed at when he falls off near the table, whoever threw him, and not from far away', () => {
+    for (const [z, laughed] of [[12, true], [70, false]] as const) {
+      const s = begun(true, { at: [TABLE.x, table.at[1] + 0.2, TABLE.z + z], yaw: 0 })
+      go(s, 200, { lean: 0.001 })
+      throwOff(w, s, [3, 5, 1])
+      expect(s.fall).not.toBeNull()
+      go(s, 40)
+      expect(joyOf(homeOf(s)!, s.tick) > 0.5, `${z} m`).toBe(laughed)
+    }
+  }, 30000)
+
   // A stranger parked there at dusk, and the ox was round him: a minute of W, S, A and D did not get him out (2026-12-30).
   it('is never sat down on: whoever stands where the ox or the green thing sits has the place until he has gone', () => {
     for (const g of ['ox', 'green'] as const) {
