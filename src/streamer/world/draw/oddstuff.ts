@@ -75,7 +75,7 @@ export const ODD_STUFFS = `
     vec3 pulled=(wisp.rgb-vec3(.5,.52,.32))*1.3+(curl.rgb-vec3(.5,.52,.32))*.9;
     n=normalize(n+(pulled-n*dot(pulled,n))*(.24+.5*stray));
     // The light goes through it: a hollow is not black but full of its own colour. Whoever comes as near as his nose sees the single hairs.
-    float deep=1.-open, near_=smoothstep(.006,.002,px), hair=near_>0.?strands(Q*6.7,M,fineness+2.7).r:.5;
+    float deep=1.-open, near_=(1.-smoothstep(.002,.006,px)), hair=near_>0.?strands(Q*6.7,M,fineness+2.7).r:.5;
     c=mix(c,pow(max(c,vec3(.002)),vec3(1.24,1.34,1.05)),deep);
     // White wool with nothing in it must stay under the white from which on the film glows.
     c*=((worn>0.?.85:.70)+.30*thick+.30*(hair-.5)*near_)*(1.+.20*heap_);
@@ -101,7 +101,7 @@ export const ODD_STUFFS = `
     // Gold, laid on with a brush: it stands up a little, and is not equally wide everywhere. How large the pieces were stands where others have their seam; they lie round its axis.
     if(seam<8.){
       float w=.017+.007*sin(W.y*11.+3.*sin(W.z*6.)), edge_=broken(vec2(W.y,atan(W.z,W.x+1e-5)*.8)/seam+.055*vec2(sin(W.z*8.+2.*sin(W.y*5.)),sin(W.y*7.+2.*sin(W.x*6.)))+f1.w)*seam, gold=1.-smoothstep(w-px,w+px,edge_);
-      relief=-.64*min(edge_,w)*smoothstep(.02,.004,px);
+      relief=-.64*min(edge_,w)*(1.-smoothstep(.004,.02,px));
       c=mix(c,vec3(.80,.36,.035),gold); metal_=gold; tight=mix(tight,34.,gold); shine=mix(shine,1.2,gold); mirror_=mix(mirror_,1.,gold);
     }
   }else if(K==Jelly){
@@ -134,7 +134,7 @@ export const ODD_STUFFS = `
     soft=0.; shine=1.5; tight=70.; mirror_=1.3;
     vec3 g=tuft.rgb-.5;
     n=normalize(n+(g-n*dot(g,n))*.045);
-    relief=.0052*exp(-sq(seam/.02))*smoothstep(.03,.006,px);
+    relief=.0052*exp(-sq(seam/.02))*(1.-smoothstep(.006,.03,px));
     c*=.94+.1*tuft.r;
     vec4 long_=strands(W.yzx*vec3(.31,.9,.31)+.37,M.yzx,fineness-.8);
     // Large chips with small teeth: the two coarser ones alone would show their own squares near by.
@@ -168,7 +168,7 @@ export const ODD_STUFFS = `
     vec3 lies=scatter(vec3(own_*91.,3.,7.))-.5;
     // Paper bends towards its folds; and in each face there are finer ones that nobody can count.
     float small=cracked(W*9.+lies*3.+(nap.rgb-.5)*.3); vec3 tilt=(piece_-.5)*.26+(tuft.rgb-.5)*.10;
-    n=normalize(n+(tilt-n*dot(tilt,n))*smoothstep(.02,.006,px));
+    n=normalize(n+(tilt-n*dot(tilt,n))*(1.-smoothstep(.006,.02,px)));
     c*=.93+.10*own_+.05*(nap.r-.5);
     c=mix(c,c*vec3(.80,.76,.72),(1.-open)*.7);
     float ply=max(px,.002);
@@ -177,6 +177,6 @@ export const ODD_STUFFS = `
     if(marks_.x>8.){
       vec3 up_=normalize(vec3(.24,.93,.27)+lies*.42);
       float rule=abs(fract(dot(W,up_)/.15+lies.x*.4)-.5)*.15, margin=abs(dot(W,normalize(vec3(.9,-.2,.38)+lies*.3))-.52);
-      c=mix(c,lin(B),(1.-smoothstep(.0045,.0045+ply,rule))*.75*smoothstep(.03,.008,px));
-      c=mix(c,vec3(.75,.16,.16),(1.-smoothstep(.0045,.0045+ply,margin))*.6*smoothstep(.03,.008,px));
+      c=mix(c,lin(B),(1.-smoothstep(.0045,.0045+ply,rule))*.75*(1.-smoothstep(.008,.03,px)));
+      c=mix(c,vec3(.75,.16,.16),(1.-smoothstep(.0045,.0045+ply,margin))*.6*(1.-smoothstep(.008,.03,px)));
     }`
