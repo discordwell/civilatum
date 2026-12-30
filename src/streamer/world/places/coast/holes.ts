@@ -71,7 +71,7 @@ export function holeBirds(s: State, out: Bird[]): void {
   for (let i = 0; i < SIZES.length; i++) {
     const t = me && me.i === i && me.since ? (s.tick - me.since) / 60 : 9
     const tall = t < T.dip ? 1 - 0.3 * rise(0, T.dip, t) : t < 2 ? 1 - 0.3 * Math.cos((t - T.dip) * 17) * Math.exp(-(t - T.dip) * 4) : 1
-    out.push({ at: [DOCK.x - 0.35, beachAt(DOCK.x, middle(i)), middle(i) + 0.25 * SIZES[i]!], yaw: -Math.PI / 2, size: SIZES[i]!, tall })
+    out.push({ at: [DOCK.x - 0.35, beachAt(DOCK.x, middle(i)), middle(i) + 0.25 * SIZES[i]!], yaw: -Math.PI / 2, size: SIZES[i]!, tall, seed: i + 20 })
   }
 }
 export { ID as HOLED }
