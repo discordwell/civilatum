@@ -56,7 +56,8 @@ vec3 moved(vec3 q,float lower){
 void skin(inout vec3 q,inout vec3 n,float lower){
   vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), b=cross(n,t);
   vec3 p=moved(q,lower);
-  vec3 m=cross(moved(q+t*.012,lower)-p,moved(q+b*.012,lower)-p);
+  // Wide enough apart that the corner of his mouth is a fold and not a scratch.
+  vec3 m=cross(moved(q+t*.034,lower)-moved(q-t*.034,lower),moved(q+b*.034,lower)-moved(q-b*.034,lower));
   n=m/max(length(m),1e-7);
   q=p;
 }
