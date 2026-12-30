@@ -207,10 +207,10 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
     case 'pair': {
       // Along the line from him to it, and a little beside that: he large before, and it where he wants to be.
       const it = (t: number): V3 => at3(k.thing, t)
-      for (const [far, off, up] of [[4.6, 1.7, 0.5], [5, 2.6, 0.2], [4.8, 1.2, 1.4], [6, 3.4, 0.8]] as const) yield {
+      for (const [far, off, up] of [[3.4, 3.6, 2], [4, 3, 2.8], [2.6, 4.4, 1.2], [4.4, 2.2, 2.2]] as const) yield {
         kind, side, base: 1.05,
         at: (t) => by(add(s(t), unit(sub(it(t), h(t))), -far), wayAt(k, t), 0, side * off, up),
-        aim: (t) => mix3(h(t), add(h(t), unit(sub(it(t), h(t))), 6), 0.55), wide: () => angle(1.9, Math.hypot(far, off), 0.34),
+        aim: (t) => mix3(h(t), add(h(t), unit(sub(it(t), h(t))), 6), 0.55), wide: () => angle(1.9, Math.hypot(far, off, up), 0.36),
       }
       break
     }
@@ -226,7 +226,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
     case 'over':
       for (const [far, turn, up] of [[4.6, 0.4, 3.4], [4.2, 1.2, 3.8], [5.4, 2, 3], [4.4, 2.8, 3.6]] as const) {
         const o = s(mid), f = wayAt(k, a), at = by(o, f, Math.cos(turn) * far, side * Math.sin(turn) * far, up)
-        yield { kind, side, base: 1, at: () => at, aim: s, wide: () => angle(3.6, Math.hypot(far, up), 0.58) }
+        yield { kind, side, base: 1, at: () => at, aim: s, wide: () => angle(3.6, Math.hypot(far, up), 0.55) }
       }
       break
     case 'round':
@@ -274,7 +274,8 @@ const GRASS = 0.6
 /** How good it is, 0 and less for not at all; and it is lifted where the ground is in the way. */
 function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crowns: readonly Crown[]): number {
   const { kind } = p
-  const every = kind === 'wide' || b - a > 260 ? SIGHTS * 3 : SIGHTS * 2
+  // A post is gone past in a tenth of a second, and fills the picture while it lasts.
+  const every = kind === 'wide' || kind === 'still' ? SIGHTS * 3 : /^(own|stand|below|over|cheese)$/.test(kind) ? SIGHTS * 2 : SIGHTS
   let [n, hid, run, worst, low, off, lit, swings] = [0, 0, 0, 0, Infinity, 0, 0, 0]
   let last: V3 | null = null, was: V3 | null = null
   for (let t = a; ; t = Math.min(b - 1, t + every)) {
@@ -317,7 +318,7 @@ function judged(k: Track, w: World, p: Plan, a: number, b: number, sun: V3, crow
   }
   if (kind !== 'own' && hid / n > 0.5) return -1
   // Something goes past, or he is behind it a while: rather that than no picture of him at all.
-  const hides = kind !== 'own' && (worst > 14 || hid / n > 0.14) ? 0.6 : 0
+  const hides = kind === 'own' ? 0 : worst > 14 || hid / n > 0.14 ? 0.6 : hid && kind !== 'wide' ? 0.3 : 0
   // Nothing large right before a camera that stands far off.
   if (kind === 'wide') {
     const e = eyeIn(k, p, (a + b) / 2, 1.78), z = sub(e.aim, e.at)

@@ -145,7 +145,7 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at'>)
       // The island has the same title on it, larger.
       if (title && inPicture(e, title, shape)) words = 0.25
     }
-    all.push({ at, score: -behind * 2.5 - words - Math.abs(turn) * 0.18 - Math.abs(up - 45) * 0.004 - away * 0.002 })
+    all.push({ at, score: -behind * 6 - words - Math.abs(turn) * 0.18 - Math.abs(up - 45) * 0.004 - away * 0.002 })
     if (++i % 4 === 0) yield
   }
   all.sort((a, b) => b.score - a.score)

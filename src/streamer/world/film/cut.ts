@@ -114,8 +114,8 @@ function slots(g: Great, a: number, b: number): Slot[] {
       if (g.name === 'flat') return [
         { a, b: from - s(0.2), wants: go },
         { a: from - s(0.2), b: at + s(1.05), wants: [['stand', 1.1], ['arc', 1], ['beside', 1]] },
-        { a: at + s(1.05), b: to - s(0.65), wants: [['over', 1.4], ['face', 0.8]] },
-        { a: to - s(0.65), b, wants: [['stand', 1.2], ['face', 1.2], ['beside', 1.1], ['wide', 0.5]] },
+        { a: at + s(1.05), b: to - s(0.85), wants: [['over', 1.4], ['face', 0.8]] },
+        { a: to - s(0.85), b, wants: [['stand', 1.2], ['face', 1.2], ['beside', 1.1], ['wide', 0.5]] },
       ]
       return [
         { a, b: from - s(0.4), wants: go },
