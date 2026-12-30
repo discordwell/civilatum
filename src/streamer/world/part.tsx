@@ -15,6 +15,7 @@ import { flying, mapEye, spotEye, type Fly } from './land/eyes'
 import { pilot } from './land/pilot'
 import { climbs } from './places/heap/way/hands'
 import { ownOut } from './noise/own'
+import { start as pageStart } from '../cheese/film'
 import { along, LONG } from './places/ring/road'
 import { create, eyeOf, step } from './ride'
 import { CarPanel } from './ride/carfeel'
@@ -84,7 +85,7 @@ function Island({ game }: { game: Game | null }) {
 }
 
 function Stage({ world, built, game, setMap }: { world: World; built: object; game: Game | null; setMap(id: string): void }) {
-  const spotOf = (name: string | null): Spot => (name && world.spots[name]) || world.spots.start
+  const spotOf = (name: string | null): Spot => (name && world.spots[name]) || (query.get('play') === 'cheese' ? pageStart(world, innerWidth / innerHeight) : world.spots.start)
   const bugs = (query.get('bugs') ?? '').split(',').filter(Boolean)
   // The sliders of the feel (ride/feel.tsx): open from the start in the park.
   const [feel, setFeel] = useState(() => readFeel(query.get('feel')))
