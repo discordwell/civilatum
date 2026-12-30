@@ -1,6 +1,7 @@
 import { add, stamp, Sink, turned, within } from '../../../../deadwatch/ending/mesh'
 import { tyre } from '../../../../roll/props'
 import { knock, say } from '../../../ride'
+import { clamp } from '../../../ride/tuning'
 import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, pace, shove } from './acts'
 import { pitStop } from './pit'
@@ -10,8 +11,9 @@ import { beside, locate, ROUTE, yawOf } from './route'
 // Tyres come down the bend, one after the other, in a rhythm. Whom one touches leans over, and it rolls on.
 
 const K = ACTS.findIndex((a) => a.id === 'tyres')
-export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.8, knock: 4.8, leans: 0.7, presses: 0.5 }
-/** Where each rolls, to the right of the middle: between two of them there is always room. More of them come on the mountain's side, and push him out over the edge. */
+export const T = { every: 2.3, v: 6.4, r: 1.3, half: 0.62, top: 145, foot: 105.5, hop: 0.62, high: 0.55, over: 0.8, knock: 4.8, leans: 0.7, presses: 0.5, keeps: 14, drifts: 1.4 }
+/** Where each rolls, to the right of the middle: between two of them there is always room. More of them come on the mountain's side, and push him out over the edge.
+ * Those nearest to its middle come for him: as long as they are so far off (`keeps`) they drift to where he rolls. */
 const LANES = [-0.85, 0.9, -0.9, 1.7, -0.8, -1.7]
 /** Where he stands: beside the road, on the mountain's side, and he looks down it. */
 const PIT = turned(beside(T.top, -5.6, 1), yawOf(onTrack(ROUTE, T.top).go) + Math.PI - 0.5)
@@ -37,6 +39,8 @@ const tyres: Actor<Me> = {
     for (const t of me.all) {
       t.age++
       t.d -= (T.v * (0.4 + 0.6 * pace(s)) * Math.min(1, t.age / 40)) / 60
+      const lane = LANES[t.n % LANES.length]!
+      if (here && Math.abs(lane) < 1 && t.d - here.d > T.keeps) t.aside += clamp(clamp(here.aside, -1.7, 1.7) + lane - t.aside, -T.drifts / 60, T.drifts / 60)
       // Down there it leaves the road, and one hears it for a while.
       if (t.d < T.foot || t.hit) t.off += t.hit ? t.v / 60 : (t.off + 2) / 60
       if (t.age % Math.round(T.hop * 60) === 0 && t.off < 5) say(s, 'thump', 1, spot(t), 0.6)
