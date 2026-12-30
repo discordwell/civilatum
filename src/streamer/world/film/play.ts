@@ -43,6 +43,8 @@ export function play(film: Film, { canvas, painter }: Easel, upright: boolean, s
       broke(e)
     }
   }
+  // Up to its beginning it is told now: two slow pictures in a row, and the painter would take this for a slow machine (draw/pace.ts).
+  r.to(0)
   id = requestAnimationFrame(frame)
   return {
     stop() {

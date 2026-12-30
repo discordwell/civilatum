@@ -182,12 +182,18 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       const it = (t: number): V3 => at3(k.thing, t)
       const [p, q] = [it(a), it(b - 1)]
       const f = Math.hypot(q[0] - p[0], q[2] - p[2]) > 1 ? flat(sub(q, p)) : wayAt(k, a)
-      // Whoever has gone under is not to be seen from up here: then it is alone.
+      // Whoever has gone under is not to be seen from up here: then it is alone. And once he is on it again it is about him.
       const under = w.map.sea !== null && h(b - 1)[1] < w.map.sea
-      for (const [ahead, off, up] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6], [4, 2.6, 0.75]] as const) {
-        const at = by(q, f, ahead, side * off, up)
+      let up = b
+      while (up > a && !k.fell[Math.min(k.fell.length - 1, up - 1)]) up--
+      const on = (t: number): number => smooth((t - up) / 45)
+      for (const [ahead, off, high] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6], [4, 2.6, 0.75]] as const) {
+        const at = by(q, f, ahead, side * off, high)
         // Whoever is left behind is seen behind it.
-        yield { kind, side, base: 1, at: () => at, aim: (t) => add(mix3(it(t), h(t), under ? 0 : 0.28), [0, 1, 0], 0.4), wide: (t) => clamp(angle(2.6, len(sub(it(t), at)), 0.3), 0.45, 0.95) }
+        yield {
+          kind, side, base: 1, at: () => at, aim: (t) => mix3(add(mix3(it(t), h(t), under ? 0 : 0.28), [0, 1, 0], 0.4), s(t), on(t)),
+          wide: (t) => { const far = len(sub(it(t), at)); return clamp(angle(2.6, far, 0.3) * (1 - on(t)) + angle(tall, far, 0.62) * on(t), 0.45, 1.1) },
+        }
       }
       break
     }

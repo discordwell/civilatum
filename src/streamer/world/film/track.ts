@@ -105,7 +105,7 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     if (i % STANDS === 0 && ride.kind === 'car' && !fall) load = highOf(tape.w, tape.game, s, work)
     const tall = ride.kind === 'wheel' ? 3.6 + towerHigh(s) : Math.max(CARS[ride.model], load)
     const on = stood(s)
-    him.set(fall ? on(0) : on(Math.min(tall / 2, 2.4) + 0.1), i * 3)
+    him.set(fall ? on(0) : on(Math.min(tall / 2, 2.4 + Math.max(0, tall - 4.8) * 0.35) + 0.1), i * 3)
     head.set(fall ? on(0.35) : on(ride.kind === 'wheel' ? 2.95 : 2.5), i * 3)
     thing.set(fall ? fall.thing.at : on(1), i * 3)
     top.set(on(fall ? 0.9 : tall), i * 3)
