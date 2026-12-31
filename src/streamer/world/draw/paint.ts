@@ -10,6 +10,7 @@ import { foams } from './foam'
 import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
+import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
 import { TINY } from './moving'
@@ -91,6 +92,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const pace = easing(), rush = rushing()
   /** What stands still and is not there in this picture (Still.there). */
   let gone: readonly Block[] = []
+  const falls = dusk()
   let all: Kit | null = null
   /** What `grow` has made ready and nobody has seen yet. */
   let next: ReturnType<typeof mapped> | null = null
@@ -427,7 +429,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const grain = old ? 0 : (GRAIN * 2 * view.high) / height
     const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
     const much: Much = { ...how, grain: [0, grain], blurs }
-    const sky = weather(w, eye.at, look, s.night, s)
+    const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
     k.tiles()
     k.map!.ground.finish()
