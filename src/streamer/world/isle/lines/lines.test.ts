@@ -82,7 +82,8 @@ describe('the lines', () => {
       const s = at('exit', 7, atIn(houseFrame, [2.6, 7.6, z]), up + aside, 2)
       lets(s, 5, { drive: 1 })
       lets(s, 7)
-      return s.ride.at[1]
+      // On its railing he only balances: any key takes him off it.
+      return s.rail ? 0 : s.ride.at[1]
     }))
     // The lawn is at 12, the deck at 20.7.
     expect(ends.filter((y) => y > 14 && y < 20.5)).toEqual([])

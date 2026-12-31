@@ -660,8 +660,9 @@ export interface Wheel {
   /** The tick at which he was last steered on purpose; and for how many more he has been steered away from the road, and it lets him. ride/lure.ts */
   meant?: number
   own?: number
-  /** What he is pointed at, when that was looked at last, and whether one gets there. */
+  /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
   to?: { id: string; tick: number; open: boolean }
+  back?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */

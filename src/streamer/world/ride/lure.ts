@@ -1,5 +1,6 @@
 import type { State, V3, Wheel, World } from '../types'
-import { pull, roadAt } from './pull'
+import { farther, pull, roadAt } from './pull'
+import type { On } from './pull'
 import { clamp, wrap } from './tuning'
 import { waterAt } from './water'
 
@@ -7,7 +8,7 @@ import { waterAt } from './water'
 // wheel while no key to the side is held, and the first that has something to say does:
 //   1. what he is pointed at: a hat, somebody who waits, the mouth of a loop, the foot of a plank (Actor.lure, Site.lure, and by themselves every rail and every narrow way);
 //   2. nobody, for as long as he has just been steered away from the road he was on, if there is somewhere to go;
-//   3. the road (pull.ts).
+//   3. the road (pull.ts); and whoever did not steer himself and was drawn off it is brought back to it, a little farther on.
 
 const T = {
   /** Metres from which on something draws, and so near he has it. */
@@ -17,6 +18,8 @@ const T = {
   turn: 2.8, most: 0.95,
   /** Ticks until he looks again whether one gets there. */
   looks: 8,
+  /** Metres farther on he comes back to the road. */
+  back: 34,
 }
 /** A key counts once it was held for so many ticks; he wants off a road when he then points so far away from it, and farther than before; and so many ticks it lets him. */
 const OWN = { held: 4, off: 0.26, more: 0.1, ticks: 240, back: 0.1 }
@@ -93,16 +96,21 @@ function lured(w: World, s: State, r: Wheel): number | null {
   }
   if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits) }
   if (!r.to.open) return null
+  if (s.tick - (r.meant ?? -1e6) >= T.idle && !r.back) {
+    const road = roadAt(w, r)
+    if (road) r.back = farther(road, r.at, T.back)
+  }
   // What has a mouth he comes to from in front of it.
   const d = Math.hypot(m.at[0] - r.at[0], m.at[2] - r.at[2]), lead = m.way === undefined ? 0 : d < 3 ? -4 : Math.min(9, (d - 3) * 0.5)
   const [x, z] = [m.at[0] - Math.cos(m.way ?? 0) * lead, m.at[2] + Math.sin(m.way ?? 0) * lead]
-  return clamp(-wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw) * T.turn, -T.most, T.most)
+  return towards(r, x, z)
 }
+const towards = (r: Wheel, x: number, z: number): number => clamp(-wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw) * T.turn, -T.most, T.most)
 
 /** A key to the side is held. */
 export function steered(w: World, s: State, r: Wheel): void {
   r.asked ??= { tick: s.tick, off: roadAt(w, r)?.off ?? null }
-  if (s.tick - r.asked.tick >= OWN.held) r.meant = s.tick
+  if (s.tick - r.asked.tick >= OWN.held) [r.meant, r.back] = [s.tick, undefined]
 }
 
 /** None is held, and he rolls on: radians a second to the right. */
@@ -116,6 +124,11 @@ export function led(w: World, s: State, r: Wheel): number {
   }
   const to = lured(w, s, r)
   if (to !== null) return to
+  if (r.back) {
+    const [x, y, z] = r.back
+    if (!roadAt(w, r) && Math.hypot(x - r.at[0], z - r.at[2]) > 2 && Math.abs(y - r.at[1]) < 8) return towards(r, x, z)
+    r.back = undefined
+  }
   if (!r.own) return pull(w, r)
   r.own--
   // It runs his way again.
@@ -124,7 +137,7 @@ export function led(w: World, s: State, r: Wheel): number {
   return 0
 }
 /** Beside the road, where he would leave it, there is somewhere to go: not over an edge, and not into the water. */
-function leaves(w: World, r: Wheel, road: { off: number; half: number }): boolean {
+function leaves(w: World, r: Wheel, road: Pick<On, 'off' | 'half'>): boolean {
   const far = Math.min(16, (road.half + 2.5) / Math.max(0.3, Math.sin(Math.abs(road.off))))
   const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   return [0.5, 1].every((k) => {
