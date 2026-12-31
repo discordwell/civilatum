@@ -35,7 +35,7 @@ const USED: V3 = [8.7, 0.5, -4.4], FRESH: readonly [number, number] = [-1.1, 4.9
 /** The tip of the crane: a ruler over the box, so high that somebody on top of his hats still has room under it. */
 export const JIB: V3 = [-0.1, 9.7, 0.1]
 
-const LOLLY = hex(0xe9c58c), STOP = hex(0xef273a), GO = hex(0x1dc471), STRING = hex(0xf4ead2), STEEL = hex(0xb9c4d2), WOOL = hex(0xfffdf6), STRAW = hex(0xff6882)
+const LOLLY = hex(0xe9c58c), STOP = hex(0xb8142a), GO = hex(0x1dc471), STRING = hex(0xf4ead2), STEEL = hex(0xb9c4d2), WOOL = hex(0xfffdf6), STRAW = hex(0xff6882)
 const sign = (text: string, c: typeof STOP) => partOf((s) => {
   // An ice lolly's stick, and what somebody has cut out of a lid.
   block(s, turned([0, 1.55, 0], 0), [0.045, 1.6, 0.13], LOLLY, 0.03, STUFF.wood)
@@ -46,7 +46,7 @@ const sign = (text: string, c: typeof STOP) => partOf((s) => {
       tri(s, p(0, 0), p(a, 0.98), p(b, 0.98), f.x, c, STUFF.gloss)
       s.quad(p(a, 0.98), p(b, 0.98), p(b, 1.12), p(a, 1.12), f.x, white, STUFF.gloss)
     }
-    write(s, { o: atIn(f, [0.02, -0.03, 0]), x: [-f.z[0], 0, -f.z[2]], y: f.y, z: f.x }, text, { high: text.length > 2 ? 0.66 : 1, colour: white, fat: 0.66, wobble: 0.5, seed: 3 })
+    write(s, { o: atIn(f, [0.02, -0.03, 0]), x: [-f.z[0], 0, -f.z[2]], y: f.y, z: f.x }, text, { high: text.length > 2 ? 0.56 : 1, colour: white, fat: 0.66, wobble: 0.5, seed: 3 })
   }
 })
 const signs: { stop?: Sink; go?: Sink } = {}

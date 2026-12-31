@@ -1,3 +1,4 @@
+import { alp } from './alp/map'
 import { island } from './land/island'
 import { flipsAlone } from './places/flips/alone'
 import { trailthings } from './places/trail/stall'
@@ -11,6 +12,7 @@ import type { MapDef } from './types'
 /** Every map by its name, one a line: `?game=streamer&only=world&map=<name>`. */
 export const MAPS: Record<string, MapDef> = {
   island,
+  alp,
   lastExit: exitMap,
   'lastExit.home': homeMap,
   park,

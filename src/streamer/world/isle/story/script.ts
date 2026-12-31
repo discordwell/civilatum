@@ -47,9 +47,9 @@ const first: Script = {
 const twice: Script = {
   keys: [
     { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 2.3, at: 'OK', long: 0.3, press: 0.4 },
-    { t: 4.1, at: 'OK', looks: 1, turns: 0.7 }, { t: 5.9, at: 'OK', looks: 0, turns: 0.3, press: 0.45 }, { t: 6.85, at: 'home', long: 0.45 },
+    { t: 3.9, at: 'OK', looks: 1, turns: 0.6 }, { t: 5, at: 'OK', looks: 0, turns: 0.3, press: 0.45 }, { t: 5.95, at: 'home', long: 0.45 },
   ],
-  panes: [{ opens: 0.68, shuts: 2.82, by: 'OK' }, { opens: 3.35, shuts: 6.45, by: 'OK' }], long: 7.4, ends: 5.9,
+  panes: [{ opens: 0.68, shuts: 2.82, by: 'OK' }, { opens: 3.35, shuts: 5.55, by: 'OK' }], long: 6.5, ends: 5,
 }
 /** The same when whoever plays has pressed that OK himself: then it stays shut. "I tap OK and the window comes back": they took it for a tap that had not counted (a stranger, 2026-12-31). */
 const once: Script = {
@@ -57,13 +57,13 @@ const once: Script = {
 }
 /** Whichever goes on in another way once he has pressed. */
 export const PRESSES: Partial<Record<How, How>> = { twice: 'once' }
-/** It is on the button, and does not press it. It goes, and leaves the window standing. */
+/** It is on the button, and does not press it. It goes, and leaves the window standing: for a second, for one rides behind it ("before my nose for almost six seconds", a stranger, 2026-12-31). */
 const waits: Script = {
   keys: [
     { t: 0, at: 'heap', long: 0.45, press: 0.6 }, { t: 0.95, at: 'words', long: 0.3 }, { t: 1.9, at: 'OK', long: 0.3 },
-    { t: 2.7, at: 'OK', looks: 1, turns: 0.9 }, { t: 6.3, at: 'home', long: 0.5 },
+    { t: 2.7, at: 'OK', looks: 1, turns: 0.8 }, { t: 4.4, at: 'home', long: 0.5 },
   ],
-  panes: [{ opens: 0.68, shuts: 8.4 }], long: 8.9, ends: 8.2,
+  panes: [{ opens: 0.68, shuts: 5.4 }], long: 5.9, ends: 5.2,
 }
 /** It knows what is written there. */
 const cross: Script = {

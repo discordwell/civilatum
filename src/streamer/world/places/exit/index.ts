@@ -8,6 +8,7 @@ import type { Place, Site, V3 } from '../../types'
 import { bareExit } from './bare'
 import { theBeach } from './beach'
 import { theWires } from './birds'
+import { theDad } from './dad'
 import { canopyFrame, desert, MAST, PUMP_AT } from './desert'
 import { theDevil } from './devil'
 import { theFamily } from './family'
@@ -36,6 +37,7 @@ export const exit: Place = withLine({
     yield* wear(site)
     yield
     theFamily(site)
+    theDad(site)
     theStorm(site)
     yield
     theWires(site)

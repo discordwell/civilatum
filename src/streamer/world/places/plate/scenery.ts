@@ -19,7 +19,9 @@ function tree(s: Sink, f: Frame, text: string): void {
     const g = turned(f.o, Math.atan2(-f.x[2], f.x[0]) + turn)
     cutout(s, g, trunk, { thick: 0.2, front: hex(0xa8683d), edge: torn, stuff: STUFF.liner, side: STUFF.card })
     cutout(s, g, crown, { thick: 0.2, front: leaf, back: mul(leaf, 0.92), edge: torn, stuff: STUFF.liner, side: STUFF.card })
-    for (const back of [false, true]) word(s, page(g, [back ? -0.11 : 0.11, 2.6, 0], back), text, text.length > 5 ? 0.62 : 0.95, undefined, 3.1)
+    // Half of it on either side of the other sheet, which goes through the middle and had stood before a letter.
+    const cut = text.includes(' ') ? text.indexOf(' ') : text.length / 2, halves = [text.slice(0, cut), text.slice(cut).trim()]
+    for (const back of [false, true]) for (const [i, half] of halves.entries()) word(s, page(g, [back ? -0.11 : 0.11, 2.4, (i ? -1 : 1) * (back ? -1 : 1) * (text.length > 5 ? 0.9 : 0.8)], back), half, text.length > 5 ? 0.44 : 0.82, undefined, Infinity, i + 4)
   }
 }
 

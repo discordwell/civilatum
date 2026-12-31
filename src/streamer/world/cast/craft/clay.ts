@@ -307,12 +307,15 @@ export function limb(into: Heap, bones: readonly [number, number, number], long:
 /** Folded paper: little faces with sharp edges, from the middle of each to its three sides, so that its seam says how far the nearest fold is. `open`: how much light gets there. */
 export interface Folds { faces: readonly (readonly [V3, V3, V3])[]; open?(p: V3): number }
 export function creased(into: Heap, { faces, open }: Folds, bone: number, coat: Coat): void {
+  // Paper bends towards its folds and has no panes: at a corner each face looks the way all those look together that meet there, and only in its middle the way it looks itself.
+  const meet = new Map<string, V3>(), key = (p: V3): string => p.map((v) => v.toFixed(4)).join()
+  for (const [a, b, c] of faces) { const n = cross(sub(b, a), sub(c, a)); for (const p of [a, b, c]) meet.set(key(p), add(meet.get(key(p)) ?? [0, 0, 0], n)) }
   faces.forEach(([a, b, c], i) => {
     const n = unit(cross(sub(b, a), sub(c, a))), sides = [len(sub(c, b)), len(sub(a, c)), len(sub(b, a))], round = sides[0]! + sides[1]! + sides[2]!
     const mid = mul(add(add(mul(a, sides[0]!), b, sides[1]!), c, sides[2]!), 1 / round), in_ = len(cross(sub(b, a), sub(c, a))) / round, first = into.next
     for (const [p, far] of [[a, 0], [b, 0], [c, 0], [mid, in_]] as const) {
       const [patch, , band] = coat.marks(p)
-      into.corner(p, n, [bone], [1], coat, coat.wrap(p), [patch!, far, band!, (i * 0.618) % 1], Math.min(0.99, open?.(p) ?? 0.99))
+      into.corner(p, far ? n : unit(add(mul(n, 0.12), unit(meet.get(key(p))!), 0.88)), [bone], [1], coat, coat.wrap(p), [patch!, far, band!, (i * 0.618) % 1], Math.min(0.99, open?.(p) ?? 0.99))
     }
     into.ix.push(first, first + 1, first + 3, first + 1, first + 2, first + 3, first + 2, first, first + 3)
   })

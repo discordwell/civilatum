@@ -93,12 +93,12 @@ const keeper: Actor<KeeperMe> = {
     counts(sink, m.race.is === 'count' ? t : m.race.is === 'on' && t < 70 ? 9999 + t : -1)
   },
 }
-/** Three, two, one, as each cone lands, and off: on a sheet that comes up over the name, as high as he is. */
+/** Three, two, one, as each cone lands, and off: on a sheet that stands behind the name and looks out over it, as high as he is, and goes down behind it again. It had hung before the name, and of CONE RALLY one read the C and LLY. */
 function counts(s: Sink, t: number): void {
   if (t < 0) return
   const go = t >= 9999, k = go ? 3 : PUSHED.filter((p) => t >= p + FALLS).length, since = go ? t - 9999 : t - (k ? PUSHED[k - 1]! + FALLS : 0)
   const pops = 1 + 0.45 * Math.exp(-since / 5) * Math.cos(since * 0.55), down = go ? clamp((since - 50) / 20) : 0
-  const at = within(FINISH, turned([-0.45, BEAM.top + 3 - down * 4.5, 0], 0))
+  const at = within(FINISH, turned([0.62, BEAM.top + 5.95 - down * 5, 0], 0))
   block(s, at, [0.08, 2.35, go ? 5 : 2.5], [1, 0.97, 0.9], 0.05, STUFF.card)
   write(s, sheet({ ...at, o: within(at, turned([-0.12, 0, 0], 0)).o }, -1), go ? 'GO!' : String(3 - k), { high: 3.4 * pops, middle: true, colour: go ? [0.1, 0.62, 0.3] : [0.94, 0.15, 0.2], fat: 1.2, wobble: 0.3 })
 }

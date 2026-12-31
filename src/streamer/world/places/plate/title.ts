@@ -1,6 +1,7 @@
-import { hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, dice, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { LETTERS as LOGO } from '../../../builds/titles/Logo'
 import { Distant } from '../../../roll/props/kit'
+import { kraft } from '../../things/packing'
 import { STUFF, type LooseKind } from '../../types'
 import { cutout, round, traced, type P2 } from './shape'
 
@@ -38,10 +39,41 @@ export function letter(s: Sink, c: Glyph, wide: number = LETTER.wide, big = fals
   const face = (_: number, up: number): RGB => mix3(bottom, top, up / LETTER.high + 0.5)
   cutout(s, turned([0, 0, 0], 0), outline, {
     thick: LETTER.thick, front: face, back: face, edge: wax, holes, bevel: 0.13, mould,
-    lip: (x, y) => mix3(face(x, y), milk, 0.55), stuff: STUFF.gloss, side: STUFF.gloss,
+    lip: (x, y) => mix3(face(x, y), milk, 0.55), stuff: STUFF.gloss, side: STUFF.gloss, rear: { c: kraft, stuff: STUFF.liner },
   })
-  if (mould && c === 'H') print(s, face)
+  if (!mould) return
+  taped(s, [outline!, ...holes], wide, c.charCodeAt(0))
+  if (c === 'H') print(s, face)
 }
+
+/** Behind they are cardboard that somebody has glued on, and held with tape until it was dry. The tape is still there. */
+function taped(s: Sink, rings: readonly (readonly P2[])[], wide: number, seed: number): void {
+  // How far inside a point is, less than nothing outside, and which way the nearest edge runs.
+  const depth = (x: number, y: number): readonly [far: number, along: number] => {
+    let far = Infinity, along = 0, in_ = false
+    for (const r of rings) r.forEach(([a, b], i) => {
+      const [c, d] = r[(i + 1) % r.length]!, [u, v] = [c - a, d - b], t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))), l = Math.hypot(x - a - u * t, y - b - v * t)
+      if (l < far) [far, along] = [l, Math.atan2(v, u)]
+      if (b > y !== d > y && x < a + (u * (y - b)) / v) in_ = !in_
+    })
+    return [in_ ? far : -far, along]
+  }
+  const put: P2[] = [], half = LETTER.thick / 2
+  for (let i = 0; i < 160 && put.length < 4; i++) {
+    const [x, y] = [(dice(seed + i * 3) - 0.5) * wide, (dice(seed + i * 3 + 1) - 0.5) * LETTER.high], [far, along] = depth(x, y)
+    if (far < 0.36 || put.some(([a, b]) => Math.hypot(a - x, b - y) < 1.5)) continue
+    put.push([x, y])
+    // Across the bar it is on, a little askew, torn off at both ends.
+    const f = turned([-half - 0.007, y, -x], 0), a = along + Math.PI / 2 + (dice(seed + i) - 0.5) * 0.5, long = Math.min(0.62, far - 0.03), broad = 0.17
+    const p = (u: number, v: number): V3 => atIn(f, [0, u * Math.sin(a) + v * Math.cos(a), -(u * Math.cos(a) - v * Math.sin(a))])
+    const n = 5
+    for (let k = 0; k < n; k++) {
+      const [v, w] = [-broad + (2 * broad * k) / n, -broad + (2 * broad * (k + 1)) / n], end = (j: number, q: number): number => q * (long - 0.05 * (j % 2) - 0.03 * dice(seed + i + j * 7 + q))
+      s.quad(p(end(k, -1), v), p(end(k + 1, -1), w), p(end(k + 1, 1), w), p(end(k, 1), v), [-1, 0, 0], TAPE, STUFF.tape)
+    }
+  }
+}
+const TAPE: RGB = hex(0xb98f55)
 
 // Just where a thumb picked it up. Broken ridges of oil lie flat on the face.
 function print(s: Sink, tint: (x: number, y: number) => RGB) {

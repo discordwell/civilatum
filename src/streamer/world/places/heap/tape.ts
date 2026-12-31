@@ -3,6 +3,7 @@ import { brick, mattress, mattressSolid } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { lineOf, onLine, type Line } from '../../ride/rails'
 import { say } from '../../ride'
+import { BOARD } from '../../draw/kept'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Frame, type Prop, type Site, type State, type V3, type Wheel, type World }
   from '../../types'
@@ -163,14 +164,14 @@ function band(s: Sink, l: Line, me: Tape, t: number): void {
     const [d0, d1] = [from + i, Math.min(l.long, from + i + 1)]
     const b = at(d1)
     for (const [x0, x1] of [[-HALF, -0.4], [-0.4, 0.4], [0.4, HALF]] as const) {
-      s.quad(p(a, x0), p(a, x1), p(b, x1), p(b, x0), a.y, yellow, STUFF.metal)
+      s.quad(p(a, x0), p(a, x1), p(b, x1), p(b, x0), a.y, yellow, STUFF.metal + BOARD)
       s.quad(p(a, x0, -0.03), p(b, x0, -0.03), p(b, x1, -0.03), p(a, x1, -0.03), mul(a.y, -1), under, STUFF.metal)
     }
     // What is printed on it goes along with it. Its figures begin at the hook.
     const m = Math.round(d0 - from)
     const long = m % 10 === 0 ? 1.5 : m % 5 === 0 ? 1.1 : 0.62
     if (m) s.quad(p(a, HALF - long, 0.02), p(a, HALF - 0.04, 0.02),
-      p(b, HALF - 0.04, 0.02), p(b, HALF - long, 0.02), a.y, yellow, STUFF.metal)
+      p(b, HALF - 0.04, 0.02), p(b, HALF - long, 0.02), a.y, yellow, STUFF.metal + BOARD)
     if (m) for (const [q, w] of [[0, 0.07]] as const) {
       const f = at(d0 + q + 0.02), g = at(Math.min(l.long, d0 + q + 0.02 + w * 2))
       s.quad(p(f, HALF - long, 0.035), p(f, HALF - 0.05, 0.035), p(g, HALF - 0.05, 0.035), p(g, HALF - long, 0.035), f.y, m % 10 === 0 ? red : black, 3)

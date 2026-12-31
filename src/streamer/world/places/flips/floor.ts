@@ -1,6 +1,6 @@
 import { add, atIn, dice, hex, mix3, mul, rod, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { mix } from '../../land/noise'
-import { write } from '../../signs'
+import { tar, write, type Hand } from '../../signs'
 import { STUFF, type Site } from '../../types'
 import { asphalt, night, plum, soot } from './asphalt'
 import { stripe } from './marks'
@@ -89,8 +89,13 @@ function cross(s: Sink, x: number, z: number, yaw: number, c: RGB, half = 0.75):
 }
 
 /** What is written on the floor has been driven over for years: one reads it on the way over it, and it never calls from afar. */
-const chalk: RGB = [0.78, 0.8, 0.85], paint: RGB = [0.6, 0.62, 0.7], faded: RGB = [0.52, 0.55, 0.65], rust: RGB = [0.62, 0.44, 0.4]
+const chalk: RGB = [0.97, 0.98, 1], paint: RGB = [0.8, 0.82, 0.9], faded: RGB = [0.7, 0.73, 0.83], rust: RGB = [0.8, 0.4, 0.34]
 
+/** Chalk on a floor the sun lies on: with a patch of tar under it, or nobody can read it. */
+const onTar = (s: Sink, x: number, z: number, looks: number, text: string, hand: Hand): void => {
+  tar(s, flat(x, z, looks, 0.034), text, hand)
+  write(s, flat(x, z, looks, 0.05), text, hand)
+}
 /** How the car should have come down, if it had: drawn round with chalk, the wheels up. */
 function outline(s: Sink, x: number, z: number, looks: number): void {
   const f = flat(x, z, looks, 0.03)
@@ -101,7 +106,7 @@ function outline(s: Sink, x: number, z: number, looks: number): void {
     const [a, b] = [p(j / 4), p((j + 0.93) / 4)]
     stripe(s, a[0], a[2], b[0], b[2], 0.11 + 0.05 * dice(i + j * 5), chalk, F + 0.03)
   }
-  write(s, flat(x + Math.cos(looks) * -3.1, z + Math.sin(looks) * 3.1, looks, 0.03), 'any minute now', { high: 0.72, colour: chalk, middle: true, fat: 0.8 })
+  onTar(s, x + Math.cos(looks) * -3.1, z + Math.sin(looks) * 3.1, looks, 'any minute now', { high: 0.72, colour: chalk, middle: true, fat: 0.8 })
   // Evenings, five to a bundle: somebody has kept count until there was no more room.
   for (let i = 0; i < 33; i++) {
     const row = Math.floor(i / 15), n = i % 15, g = flat(x, z, looks, 0.03)
@@ -156,13 +161,13 @@ export function setFloor(site: Site): void {
     // Read from the gate, and from the deck.
     words(s, 164.4, -128.6, 0.66, 'NO BOUNCING', 1.9, paint)
     words(s, 174, -150, 0, 'SLOW', 2.2, faded)
-    words(s, 174.6, -145.6, 0, 'FAST', 1, rust)
+    words(s, 174.6, -145.6, 0, 'FAST', 1, chalk) // written last, and nobody has driven over it yet
     crossed(s, 174, -150, 0, 2.2, rust)
     words(s, 212, -152.2, 0, 'land here', 1.15, faded)
     crossed(s, 212, -152, 0, 2.6, chalk)
     words(s, 220.4, -146, 0, 'or here', 0.9, faded)
     for (const [x, z, a, c] of [[171, -143.4, 0.3, C.orange], [208.8, -142.2, 0.1, C.yellow], [203, -170, 0.7, C.orange], [190, -181, 0.2, C.white], [224, -177.6, 0.5, C.yellow], [166, -158, 0.9, C.white], [240, -146, 0.4, C.orange], [154, -140, 0, C.yellow]] as const) cross(s, x, z, a, c)
-    for (const [x, z, t] of [[171, -141.9, 'car?'], [203, -168.6, 'too far'], [240, -144.6, 'who?'], [190, -179.6, '9.2 m']] as const) write(s, flat(x, z, 0.4, 0.03), t, { high: 0.6, colour: chalk, middle: true })
+    for (const [x, z, t] of [[171, -141.9, 'car?'], [203, -168.6, 'too far'], [240, -144.6, 'who?'], [190, -179.6, '9.2 m']] as const) onTar(s, x, z, 0.4, t, { high: 0.6, colour: chalk, middle: true })
     duck(s, 177.4, -140.4, 0.62, 1.35)
   }, { seen: 200, flat: true })
   site.draw((s) => {

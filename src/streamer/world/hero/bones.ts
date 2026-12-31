@@ -68,9 +68,9 @@ export function cheeseOf(m: Sink): Frame | null {
   return null
 }
 /** What the painter is handed (draw/skin.ts), read back: the frames of the first mouse in there. 0 head, 1 helmet, 2 3 ears, 4 chest, 5 6 paws, 7 8 soles; then three a limb: arms, legs; and the tail. */
-export function framesOf(m: Sink): Frame[] | null {
+export function framesOf(m: Sink, from = 0): Frame[] | null {
   const d = m.data
-  for (let i = 0; i < m.n; i += 3 * FLOATS) {
+  for (let i = from; i < m.n; i += 3 * FLOATS) {
     if (d[i + 9] !== MARK) continue
     return Array.from({ length: 40 }, (_, b) => frameAt(d, i + b * 6 * FLOATS))
   }

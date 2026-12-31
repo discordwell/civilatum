@@ -26,6 +26,8 @@ export interface Lever {
   cost(): { triangles: number; ms: number }
   /** What the graphics card has against any program of the painter's: nothing, if all is well. */
   tries(): string[]
+  /** All that is written on the island (scripts/signs.mjs). */
+  signs(): ReturnType<ReturnType<typeof paint>['signs']>
 }
 
 /** `wide` is how wide the box is, in CSS pixels: a mirror wants to know. */
@@ -249,7 +251,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
       while (performance.now() < until) if (growing.work.next().done) return grown?.()
     }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(world) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(world), signs: () => painter.signs(world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)

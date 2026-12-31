@@ -31,11 +31,11 @@ function lump(s: Sink, seed: number, n: number, rows: number): void {
 const lumps: readonly Prop[] = Array.from({ length: 12 }, (_, i) => {
   // Keep the same three collision shapes, in order, under the different stocks.
   const seed = 1 + i % 3
-  const sheet = (s: Sink, high: number) =>
-    paperBall(s, turned([0, -0.855, 0], 0), i, high, i % 4, +(i % 4 === 3 && high > 5))
+  const sheet = (s: Sink, soft: number) =>
+    paperBall(s, turned([0, -0.855, 0], 0), i, 8, i % 4, +(i % 4 === 3), soft)
   return {
     id: `heap.snow.${i}`, solid: (s) => lump(s, seed, 6, 4), floor: 'paper',
-    draw: (s) => sheet(s, 8), far: (s) => lump(s, seed, 5, 3), seen: 460,
+    draw: (s) => sheet(s, 0.76), plain: 11, between: { upto: 28, draw: (s) => sheet(s, 0.4) }, far: (s) => lump(s, seed, 5, 3), seen: 460,
   }
 })
 

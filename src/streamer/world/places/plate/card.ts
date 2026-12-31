@@ -1,3 +1,4 @@
+import { plainly } from '../../draw/kept'
 import { kraft, seal } from '../../things/packing'
 import { atIn, box, dice, FLOATS, hex, mul, Sink, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { write } from '../../signs'
@@ -64,7 +65,7 @@ export function flatPart(draw: (s: Sink) => void): Sink {
   draw(s)
   const d = s.data
   for (let i = 0; i < s.n; i += FLOATS) {
-    const material = d[i + 9]
+    const material = plainly(d[i + 9]!)
     if (material === STUFF.liner || material === STUFF.tape) {
       const red = d[i + 6]
       d[i + 6] = Math.abs(d[i + 3]) > 0.5 ? -d[i + 2] : d[i]

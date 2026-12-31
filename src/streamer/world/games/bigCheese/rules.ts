@@ -23,6 +23,7 @@ import { awake, chaseKeys, cursorOf, waits } from '../../isle/cursor'
 import { HALT } from '../../isle/eyes'
 import * as play from '../../isle/first'
 import { bringAll, brought, justThere } from '../../isle/lift'
+import { haltOf, nextOne } from '../../isle/next'
 import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
 import * as painting from './paint'
@@ -180,7 +181,7 @@ export const input = (r: Rules, s: State, w: World, i: Input): Input => play.key
 const keys = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : inFinale(s) ? finaleKeys(s, i) : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {
-  if (s.fall || s.held || !justThere(w, s, HALT)) return null
+  if (s.fall || s.held || !justThere(w, s, haltOf(s))) return null
   return Math.abs(s.ride.v) > 0.5 ? { drive: -Math.sign(s.ride.v) } : {}
 }
 
@@ -210,7 +211,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   // The name of a place waits until the window over the mountain has been read, and the first time until that has been there at all: it had come twice, before and after it. Whoever is somewhere else by then gets none.
   if (r.seen.card && (storyOf(s)?.show || justThere(w, s, HALT) || play.waitsFor(s, 'window'))) r.seen.card = s.place === r.seen.card.place ? { ...r.seen.card, tick: s.tick + 1 } : null
   gets(r, s)
-  if (s.tick - (justThere(w, s, HALT)?.since ?? s.tick) > 70) facesOn(w, s)
+  if (s.tick - (justThere(w, s, HALT)?.since ?? s.tick) > 70) facesOn(w, s, nextOne(s))
   itches((r.whirl ??= whirl()), s, w, !r.open && !s.auto && s.place !== 'heap' && !climbOf(s) && !inFinale(s) && !storyOf(s)?.show)
   if (r.day) ages(r.day, r, s)
   s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))

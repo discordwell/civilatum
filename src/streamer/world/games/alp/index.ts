@@ -1,0 +1,22 @@
+import { alp } from '../../alp/map'
+import { pilot } from '../../land/pilot'
+import type { Game, State } from '../../types'
+
+// The finished game (.drafts/streamer/FINISHED.md): the alp. So far one can only ride about in it.
+
+export interface Rules { /** The bells that have rung, by their names. */ bells: string[] }
+/** The autopilot's own memory of the way: beside the state, for it is nobody's business. */
+const hands = new WeakMap<State, ReturnType<typeof pilot>>()
+export const game: Game<Rules> = {
+  id: 'alp', title: 'Big Cheese', map: alp, ride: 'wheel', style: 'alp',
+  begin: (_s, _w, _level, kept) => ({ bells: [...((kept as Rules | undefined)?.bells ?? [])] }),
+  keep: (r) => ({ bells: r.bells }),
+  step() {},
+  bot(_r, s, w) {
+    let own = hands.get(s)
+    if (!own) hands.set(s, (own = pilot()))
+    return own(w, s)
+  },
+  goal: (r) => ({ have: r.bells.length, need: 12, done: false, unit: 'bells' }),
+  showing: () => [],
+}

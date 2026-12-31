@@ -24,6 +24,8 @@ export function tell(who: SpeakerId, was: Line | null, s: State, at: V3, text: s
 
 /** How high its letters are, as a part of the picture; so many metres before his mouth its tail ends, and at least so many pixels of a picture 900 lines high; and the ticks in which it comes and goes. */
 const HIGH = 0.036 * SMALL, SHORT = 0.3, LEAST = 7, POPS = 7
+/** In a film (`Eye.talk`) so many times as high: that is looked at in somebody's hand, a finger wide, without sound. */
+const FILMED = 1.75
 /** Something in the picture, in CSS pixels: its middle and half its size. */
 interface Lies { x: number; y: number; w: number; h: number }
 /** Where the sheets lie that are being read: how far each has moved out of the way, and when it was last drawn. */
@@ -111,10 +113,10 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   const t = st.tick - l.tick, left = lasts(l.text) - t
   const pop = Math.min(1, (t + 1) / POPS, left / POPS)
   // As high as so much of the picture, however far away he is.
-  const k = far * near * Math.tan(shot.wide / 2) * 2 * HIGH * pop
+  const high = HIGH * (shot.talk ? FILMED : 1), k = far * near * Math.tan(shot.wide / 2) * 2 * high * pop
   // Beside the mouse is only so much room: there it breaks sooner, rather than that it hangs far over whoever says it on a long tail.
   const him = himOn(st, shot), room = him && at ? (at.x < him.x + him.w / 2 ? him.x : shot.w - him.x - him.w) - 24 : Infinity
-  const hand = { high: k, wide: k * Math.max(5.4, Math.min(13, room / (shot.h * HIGH) - 2.6)), lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
+  const hand = { high: k, wide: k * Math.max(5.4, Math.min(13, room / (shot.h * high) - 2.6)), lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
   const { w, h } = measure(l.text, hand)
   const [a, b, r] = [w / 2 + k * 0.35, h / 2 + k * 0.2, k * 0.55]
   const g = toEye(add(mouth, [0, 1, 0], b + r + k * 2.4), shot)

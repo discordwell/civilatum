@@ -110,11 +110,13 @@ export function lampAt(s: State, lit: boolean): { at: V3; hue: RGB; reach: numbe
   return { at: point(c, 257.1, floor(c, 257.1) + 1.7), hue: [0.6 * k * under, 3.9 * k * under, 1.3 * k * under], reach: 13 }
 }
 
-/** The light at this place of the way, as Look.weather wants it. With the whole Heap in the picture (`far`, Shot.far) the sun comes round to our side of it. */
-export function hourAt(s: State, far = 0) {
+/** The light at this place of the way, as Look.weather wants it. With the whole Heap in the picture (`far`, Shot.far) the sun comes round to our side of it. `from`: it is seen from this
+ * bearing and stands still there, for an eye that does not go round with him (a film's). */
+export function hourAt(s: State, far = 0, from?: number) {
   const c = courseOf(s), f = s.fall
-  const turn = f ? mix(c.shape.bearing(f.from), along(f.mouse, f.time).turn, ease(f.time / 0.3)) : c.shape.bearing(s.x)
-  const now = f ? light(c, f) : hour(s.x)
+  const turn = from ?? (f ? mix(c.shape.bearing(f.from), along(f.mouse, f.time).turn, ease(f.time / 0.3)) : c.shape.bearing(s.x))
+  // Nor does an hour go by for it while he falls and is up again.
+  const now = f && from !== undefined ? mixed(hour(f.from), hour(f.to), ease((f.time - f.hit) / (f.last - f.hit))) : f ? light(c, f) : hour(s.x)
   const [ahead, high, clouds, rain, near, haze, ...rest] = s.goal && c.id === 'full' ? mixed(now, DAWN, risen(s)) : now
   const [glow, shade, top, low] = [0, 3, 6, 9].map((i) => rest.slice(i, i + 3) as unknown as RGB)
   const round = turn + (mix(ahead, 38, far) * Math.PI) / 180

@@ -69,11 +69,12 @@ export function touched(): void {
   memory.stale = true
 }
 
-export function remember(w: World, game: Game<any> | null, s: State, keys: Input): void {
+/** `climbs`: also what he does in the wastebasket. C's cameraman (shots.ts) does not know his way in there; whoever directs a film (reels/told.ts) says himself where he stands. */
+export function remember(w: World, game: Game<any> | null, s: State, keys: Input, climbs = false): void {
   const m = memory
   const same = m.s === s && m.w === w && s.tick >= m.last
   // Under a picture that is not the island's nothing can be told: he remembers what was before it, however long it lasts.
-  if (s.inside || climbOf(s) || w.map.places.some((p) => p.covers?.(s))) {
+  if (s.inside || (!climbs && climbOf(s)) || w.map.places.some((p) => p.covers?.(s))) {
     if (!same) forget()
     else if (m.taken.length) (m.before = told(tape())), (m.taken = [])
     return

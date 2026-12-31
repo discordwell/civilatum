@@ -72,13 +72,21 @@ export function rug(s: Sink, fine: boolean): void {
   if (fine) for (const [at, way] of [[0, -1], [LONG, 1]] as const) fringe(s, at, way)
 }
 
-/** Knotted threads at both ends. */
+/** Tassels at both ends, as thick as two fingers, each with a knot. Single threads were a comb from ten metres away, and looked like something broken. */
 function fringe(s: Sink, at: number, way: number): void {
-  const { yaw } = on(at)
-  for (let i = 0; i < 44; i++) {
-    const u = -HALF + 0.08 + (i * (2 * HALF - 0.16)) / 43, long = 0.75 + hash(i, 3, 72) * 0.35, bent = (hash(i, 5, 72) - 0.5) * 0.35
-    const p = point(at, u, 0.02), ahead: V3 = [Math.cos(yaw) * way, 0, -Math.sin(yaw) * way], side: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
-    const q = add(add(add(p, ahead, long), side, bent), [0, 1, 0], -0.05), up: V3 = [0, 1, 0]
-    patch(s, [add(p, side, -0.045), add(p, side, 0.045), add(q, side, 0.03), add(q, side, -0.03)], [up, up, up, up], CREAM, STUFF.cloth)
+  const { yaw } = on(at), n = 15, wide = (2 * HALF - 0.1) / n
+  for (let i = 0; i < n; i++) {
+    const u = -HALF + 0.05 + (i + 0.5) * wide, long = 0.62 + hash(i, 3, 72) * 0.16, bent = (hash(i, 5, 72) - 0.5) * 0.22
+    const foot = point(at, u, 0.02), ahead: V3 = [Math.cos(yaw) * way, 0, -Math.sin(yaw) * way], side: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
+    // How far out, how broad and how high it is there: a neck, the knot, and below that it spreads and lies flat.
+    const rows = [[0, 0.3, 0.03], [0.1, 0.17, 0.05], [0.17, 0.26, 0.1], [0.26, 0.18, 0.06], [0.55, 0.36, 0.055], [1, 0.45, 0.012]] as const
+    const p = (j: number, k: number): readonly [V3, V3] => {
+      const [out, broad, high] = rows[j]!, w = k * broad * wide
+      return [add(add(add(foot, ahead, out * long), side, w + bent * out * out), [0, 1, 0], high * (1 - k * k * 0.95) - 0.05 * out), unit([side[0] * k * 0.9, 1, side[2] * k * 0.9])]
+    }
+    for (let j = 0; j + 1 < rows.length; j++) for (const [k, l] of [[-1, 0], [0, 1]] as const) {
+      const q = [p(j, k), p(j, l), p(j + 1, l), p(j + 1, k)]
+      patch(s, [q[0]![0], q[1]![0], q[2]![0], q[3]![0]], [q[0]![1], q[1]![1], q[2]![1], q[3]![1]], j === 1 || j === 2 ? HEM : CREAM, STUFF.cloth)
+    }
   }
 }

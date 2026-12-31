@@ -46,11 +46,13 @@ export function thinking(w: World, s: State, shot: Shot): Thought | null {
 function whose(w: World, s: State, shot: Shot): Thought | null {
   const cry = squeaked(s)
   // What somebody wants who has just got on is large over all of them (wish.ts), and nobody else says a word.
-  if (wishing(w, s) || (s.words ?? 0) > s.tick || shot.talk === 0 || spoken(s, shot) || (cry && s.tick - cry.tick < EEK.lasts)) return null
+  // Nor does anybody else as long as the picture is about him and whoever waits for him next (pair.ts `onwardEye`): a billboard had asked whether they were there yet, and one never learned what that one wants (2026-12-31).
+  const about = (at: V3): boolean => !!shot.also && Math.hypot(at[0] - shot.also[0], at[2] - shot.also[2]) < 2
+  if (wishing(w, s) || (s.words ?? 0) > s.tick || shot.talk === 0 || (!shot.also && spoken(s, shot)) || (cry && s.tick - cry.tick < EEK.lasts)) return null
   const him = s.fall?.him.at ?? s.ride.at
   const all = w.actors.flatMap((a) => {
     const me = a.thinks && s.cast[a.id], it = me === undefined ? null : a.thinks!(me, s, shot, w)
-    return it && inPicture(it.at, shot) ? [{ ...it, far: it.first ? -1e3 : Math.hypot(it.at[0] - him[0], it.at[1] - him[1], it.at[2] - him[2]) }] : []
+    return it && inPicture(it.at, shot) ? [{ ...it, far: about(it.at) ? -2e3 : it.first ? -1e3 : Math.hypot(it.at[0] - him[0], it.at[1] - him[1], it.at[2] - him[2]) }] : []
   }).sort((a, b) => a.far - b.far)
   const i = all.findIndex(({ at }) => !w.solid.ray(shot.at, at)), one = all[i], next = all[i + 1]
   return one ? { ...one, much: one.much * (next ? clamp((next.far - one.far) / OVER) : 1) } : null
