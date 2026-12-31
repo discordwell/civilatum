@@ -2,6 +2,7 @@ import { add, atIn, box, hex, Sink, stamp, turned, within, type Frame } from '..
 import { at, block, ink, line, metal, red, sides, white } from '../../../roll/props/kit'
 import { hatOf } from '../../hero/hats'
 import { find } from '../../isle/finds'
+import { sweeps } from '../../isle/lift'
 import { topOf } from '../../isle/tower'
 import { say } from '../../ride'
 import { write } from '../../signs'
@@ -9,7 +10,7 @@ import type { Actor, Site, V3 } from '../../types'
 
 // MAX 5 m: a bar on two chains over the way in. At first he rolls through under it and thinks nothing of it. From five hats on
 // the topmost one knocks against it, tonk, and it swings. Crouching helps for a while; one day he goes round it. Nobody has
-// measured: it hangs at six metres twenty.
+// measured: it hangs at six metres twenty. Whoever sits on his hats higher than that has not read it, and stays there.
 
 const HIGH = 6.2, HALF = 5.5, HUNG = 1.5
 interface BarMe { swing: number; v: number; knocked: number }
@@ -40,7 +41,7 @@ function made(): Sink {
 export const bar = (f: Frame): Actor<BarMe> => ({
   id: 'bar', at: f.o, wakes: 140, seen: 260,
   begin: () => ({ swing: 0.05, v: 0, knocked: 0 }),
-  step(me, s) {
+  step(me, s, w) {
     const top = topOf(s).o
     const d: V3 = [top[0] - f.o[0], top[1] - f.o[1], top[2] - f.o[2]]
     const ahead = d[0] * f.x[0] + d[2] * f.x[2]
@@ -51,6 +52,7 @@ export const bar = (f: Frame): Actor<BarMe> => ({
       const v = s.ride.v * Math.cos(s.ride.yaw - Math.atan2(-f.x[2], f.x[0]))
       me.v += Math.sign(v || 1) * Math.min(3.2, 1.2 + Math.abs(v) * 0.25)
       say(s, 'tonk', 3, add(f.o, f.y, HIGH), Math.min(1, Math.abs(v) / 8), 'bar')
+      if (sweeps(w, s, f.o[1] + HIGH)) return
       // It takes the tower with it a little.
       const last = s.swayV.at(-1)
       if (last) last[0] -= Math.sign(v || 1) * 2.4
