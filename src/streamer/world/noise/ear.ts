@@ -22,6 +22,7 @@ import { cook } from './kitchen'
 import { combo } from './combo'
 import { note } from './players'
 import { radio } from './radio'
+import { skidOf } from '../ride/skid'
 import { rig, type BandId, type Rig } from './rig'
 import { kept } from './shelf'
 import { surf } from './surf'
@@ -298,7 +299,7 @@ export function ears() {
     it.roll.on(r.floor, riding ? r.v : 0, down ? dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
     // It slips when he brakes, or when a bend is too much for it (Wheel.skid).
     // On its side after a fall it drags over the ground (ride/skid.ts).
-    const drags = s.fall?.show?.scrapes ?? 0
+    const drags = skidOf(s)?.scrapes ?? 0
     it.skids.slide(r.floor, drags ? drags * 7 : down ? (r.skid ?? 0) * 6.5 * dry : 0, drags ? 9 * drags : v, t, clamp(-r.lean, -1, 1) * 0.3)
     it.always.lean(riding ? clamp((Math.max(Math.abs(r.lean) * 0.9, r.danger) - 0.3) / 0.7) : 0, r.lean, t)
     // Out of the sky he falls without his wheel: wind, and a whistle that sinks with him.
@@ -339,7 +340,7 @@ export function ears() {
     // It lies down like a coin: wow, wow, wowowow.
     const f = s.fall
     // As one sees it, if one sees it (ride/skid.ts): first it skids, and rings only when its edge has caught.
-    const rolls = f?.show ? { yaw: f.show.yaw, coin: f.show.rings } : f?.alone
+    const skid = skidOf(s), rolls = skid ? { yaw: skid.yaw, coin: skid.rings } : f?.alone
     const coin = f && rolls && f.kind !== 'thrown' && s.tick >= rolls.coin
     const u = coin ? (s.tick - rolls.coin) / 60 / 1.9 : 1
     if (coin && u < 1) {

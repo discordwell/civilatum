@@ -1,4 +1,5 @@
 import type { State, World } from '../types'
+import { skidOf } from '../ride/skid'
 import { headway } from '../ride/splat'
 import { within } from '../fx/print'
 import { bindTexture, type GL, type Pass } from './gpu'
@@ -91,7 +92,7 @@ export function tread(gl: GL) {
       holds(s)
       press(s)
       // On its side it lies the grass down as wide as it is (ride/skid.ts).
-      const lying = s.fall?.show
+      const lying = skidOf(s)
       if (lying && tick !== last.tick) {
         const rows = new Set<number>(), [cx, , cz] = lying.foot, R = 1.05
         for (let j = Math.floor((cz - R) / STEP); j <= (cz + R) / STEP; j++) for (let i = Math.floor((cx - R) / STEP); i <= (cx + R) / STEP; i++) {

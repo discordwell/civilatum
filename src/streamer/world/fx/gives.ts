@@ -1,6 +1,7 @@
 import { mix3, mul, unit, type RGB } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
 import { flowing } from '../ride/flow'
+import { skidOf } from '../ride/skid'
 import { headway } from '../ride/splat'
 import { fromThunk, nearThunk } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
@@ -107,7 +108,7 @@ function thump(fx: Fx, f: Foot, hard: number, v0: number): void {
 const SODS: readonly RGB[] = [[0.25, 0.16, 0.1], [0.19, 0.12, 0.08], [0.31, 0.21, 0.13]], TORN: RGB = [0.46, 0.38, 0.32], SCUFF: RGB = [0.4, 0.36, 0.4]
 /** Over on its side it goes on (ride/skid.ts), and what it goes over shows it: a dark streak, dust to both sides, sods or stones; and where its edge strikes, a little dust. */
 function drags(fx: Fx, w: World, s: State, ticks: number): void {
-  const c = s.fall?.show, r = s.ride
+  const c = skidOf(s), r = s.ride
   if (!c || r.kind !== 'wheel') return
   const f = { ...footOf(w, r), at: c.foot }, { bit: kind, colours, bits } = f.floor, v = Math.hypot(c.v[0], c.v[2])
   if (kind === 'drop') return

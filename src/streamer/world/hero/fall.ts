@@ -5,7 +5,7 @@ import { bodyOf } from '../../roll/mouse'
 import { pair, standing, toward, type Pose } from '../../roll/pose'
 import { gold, red, tri, white } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
-import { cheeseOf } from '../ride/skid'
+import { cheeseOf, skidOf } from '../ride/skid'
 import type { Fall, Frame, Shot, Sink, State, V3 } from '../types'
 import { clears } from './arms'
 import type { Driver } from './car'
@@ -49,11 +49,11 @@ function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: numbe
 /** The two centres and their angular motion belong to ride. His head, shoulders and
  * feet do the acting in between. Keep the last part relative to up/on even on a long drop. */
 export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames, driver?: Driver) {
-  const thing = tumbling({ ...f.thing, ...cheeseOf(f) })
+  const thing = tumbling({ ...f.thing, ...cheeseOf(s, f) })
   const him = tumbling(f.him)
   // For the rules he was already over to the side when he let go; one has seen him over his cheese, and from there he is thrown, in a quarter of a second.
-  const slides = f.show && f.kind === 'tip' ? 1 - ease((s.tick - f.tick) / 15) : 0
-  if (slides) him.o = add(him.o, [f.show!.out[0], 0, f.show!.out[1]], -slides)
+  const skid = f.kind === 'tip' && skidOf(s)
+  if (skid) him.o = add(him.o, [skid.out[0], 0, skid.out[1]], ease((s.tick - f.tick) / 15) - 1)
   const wheel = s.ride.kind === 'wheel'
   if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
   // Each tick stays in the far future until the engine knows when it happens.

@@ -138,7 +138,7 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: wh
 - **What the cheese weighs** is for the eye alone, and no rule reads it. Landing (`press(r, hard, v)`) it is a quarter flatter for four ticks and swings back past round once: `Poise.dent`, 1 all the way; the eye dips by it, and so may anything of yours. Saved it snaps upright (`snap`): whoever draws
   something on it while he rides asks `leanOf(r)` and not `r.lean`.
 - **In a fall there are two of it.** `Fall.thing` is that of the rules: where it lies, when he has it, when he rolls again. It stops in its tracks. `Fall.show` (`ride/skid.ts`) is the one you see: it goes on as fast as it went, on its side, `scrapes` over the ground, catches its edge at `rings`, runs down like a coin, and is where the other
-  one is before he stands on it. Draw, cast shadows and make noise by `cheeseOf(f)`; work out by `thing`. `ride.test.ts` holds the two together.
+  one is before he stands on it. Draw, cast shadows and make noise by `cheeseOf(s, f)`; work out by `thing`. If you move `thing` it goes along; as long as you have him yourself (`held`) only `thing` is seen. `ride.test.ts` holds the two together.
 - **A small thing between the eye and him** while he is in danger or falls (a mug, a sign) makes itself small, all of it, in eight ticks: `copies.steps` in `draw/still.ts`. Larger ones the eye goes round.
 - **Slow time:** `blink(r, ticks, rate)`. Only he and his cheese are slower, by `dtOf(r)`: whatever you add to the wheel's own movement takes that and not `DT`; what carries him along takes `DT`.
 - **His own jump** (`Wheel.leapt`) is quicker down than up (`jumpWeighs`). Whatever else throws him flies by `G` alone, as an arc you have worked out does.

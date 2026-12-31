@@ -8,7 +8,7 @@ import { stays } from './hang'
 import { heaves } from './heave'
 import { say } from './moments'
 import { aside, before, headroom, open, round, walks } from './room'
-import { skids, stepSkid } from './skid'
+import { moved, skids, stepSkid } from './skid'
 import { lies, rings, splats } from './splat'
 import { newWheel } from './state'
 import { DRIVE, DT, SEA, clamp, wrap } from './tuning'
@@ -139,6 +139,7 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   const r = s.ride
   if (r.kind === 'car') return stepThrown(w, s, r, s.input, near)
   const t = (s.tick - f.tick) * DT
+  moved(s, f)
   if (f.shot) return flying(s, r, f)
   if (f.caught && s.tick < f.up) return caught(s, r, f)
   // Off a cliff he hangs there first, and looks at you. By his paws he has done that already.

@@ -35,9 +35,20 @@ export function skids(s: State, f: Fall, r: Wheel, from: V3, v: V3): void {
   const k = fast ? most / fast : 0
   f.show = {
     tick: s.tick, at: from, q: poseOf(f.alone.yaw, f.alone.lean, f.alone.turn), v: [v[0] * k, 0, v[2] * k], brakes: most / time, vy: 0,
-    yaw: f.alone.yaw, lean: f.alone.lean, turn: f.alone.turn, side: Math.sign(f.alone.lean) || 1, scrapes: 0, clacks: 0, rings: 1e9,
+    yaw: f.alone.yaw, lean: f.alone.lean, turn: f.alone.turn, side: Math.sign(f.alone.lean) || 1, scrapes: 0, clacks: 0, rings: 1e9, now: s.tick, lay: f.thing.at,
     out: [f.thing.at[0] - from[0], f.thing.at[2] - from[2]], home: f.thing.at, foot: [from[0], from[1] - hubHeight(f.alone.lean) * r.radius, from[2]],
   }
+}
+
+/** Before the fall goes on: whoever has moved the one of the rules (the arrow, a canvas, somebody who sets him down) takes this one along; and far off, or after he has had it to himself, there is only his. */
+export function moved(s: State, f: Fall): void {
+  const c = f.show
+  if (!c) return
+  const by: V3 = [f.thing.at[0] - c.lay[0], f.thing.at[1] - c.lay[1], f.thing.at[2] - c.lay[2]]
+  if (c.now < s.tick - 1 || Math.hypot(...by) > 3) return void (f.show = undefined)
+  if (!by[0] && !by[1] && !by[2]) return
+  const along = (p: V3): V3 => [p[0] + by[0], p[1] + by[1], p[2] + by[2]]
+  Object.assign(c, { at: along(c.at), foot: along(c.foot), home: along(c.home) })
 }
 
 export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
@@ -45,6 +56,7 @@ export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f:
   if (!c) return
   // It comes to him out of the sky, or lies in the water: there is only the one.
   if (f.wet || f.came) return void (f.show = undefined)
+  ;[c.now, c.lay] = [s.tick, f.thing.at]
   const t = (s.tick - c.tick) * DT
   if (s.tick >= f.heave) return joins(s, f, c)
   const [catches, wobbles] = f.again ? [T.soonCatches, T.soonWobbles] : [T.catches, T.wobbles]
@@ -109,5 +121,7 @@ function joins(s: State, f: Fall, c: Show): void {
 }
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 
+/** It, if it is the one to be seen now: not while somebody else has them both in his hands (the sky, a cannon, the way up the Heap). */
+export const skidOf = (s: State): Show | undefined => (s.fall?.show?.now === s.tick ? s.fall.show : undefined)
 /** The cheese as one sees it while he is off it. */
-export const cheeseOf = (f: Fall): Pick<Fall['thing'], 'at' | 'q'> => f.show ?? f.thing
+export const cheeseOf = (s: State, f: Fall): Pick<Fall['thing'], 'at' | 'q'> => skidOf(s) ?? f.thing
