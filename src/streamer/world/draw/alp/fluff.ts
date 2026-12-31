@@ -24,7 +24,7 @@ void main(){
   float d=length(at-eye.xz), y=ground(at), age=burst.z, size=age<0.?ringed(d,r.z):1.;
   if(size<.02) { none(); return; }
   float tall=mix(stands.x,stands.y,k.w);
-  if(g.x>2.) tall*=clamp(g.x*.92/stands.y,.75,1.25);
+  if(g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   vec3 seen=age<0.?sight(at):vec3(0.);
   tall*=age<0.?size*mix(1.,.24,seen.z):1.;
   vec2 way;
@@ -40,14 +40,16 @@ void main(){
     // A few hold on for a second or two; those on the side from which he came go first.
     float late=q.x*.28+max(dot(out_.xz,normalize(burst.xy+1e-3)),0.)*.16+(q.w>.86?q.y*2.2:0.), t=max(age-late,0.);
     // Blown off, and caught by the air at once; then up with the warm air, and away with the wind, each at its own pace and turning about its own way.
-    vec3 off=out_*(1.1+1.5*q.y)+vec3(burst.x,0.,burst.y)*(.1+.3*q.z)+vec3(0.,1.1+1.7*q.x,0.);
-    float soon=1.-exp(-t*1.9), up_=(.55+1.25*q.z)*(t-1.2*(1.-exp(-t/1.2)));
+    // Whoever bursts it draws them along behind him and before him for a while: he rides through them.
+    vec3 off=out_*(1.3+2.2*q.y)+vec3(0.,.9*q.x-.35,0.);
+    vec2 along=burst.xy*(.85+1.05*q.z)*2.6*(1.-exp(-t/2.6));
+    float soon=1.-exp(-t*1.9), up_=(.02+.34*q.x)*(t-.9*(1.-exp(-t/.9)))+.055*t*t*(.3+q.x);
     vec2 wind=vec2(.84,.54)*(.75+1.1*q.w)*(t-1.6*(1.-exp(-t/1.6)));
     float s=smoothstep(.2,2.5,t), w1=t*(.7+.9*q.x)+q.y*6.28, w2=t*(.33+.4*q.w)+q.z*6.28;
-    P+=off*soon*.62+vec3(wind.x,up_,wind.y)+s*vec3(sin(w1)*.34+sin(w2)*.8,sin(w1*1.7)*.12+sin(w2*.8)*.3,cos(w1*.9)*.34+cos(w2*1.1)*.8);
+    P+=off*soon*.62+vec3(along.x+wind.x,up_,along.y+wind.y)+s*vec3(sin(w1)*.34+sin(w2)*.8,sin(w1*1.7)*.12+sin(w2*.8)*.3,cos(w1*.9)*.34+cos(w2*1.1)*.8);
     axis=mix(out_,vec3(sin(w1)*.34,1.,cos(w1*.9)*.34),smoothstep(0.,.9,t));
     gone=1.-smoothstep(${FLIES - 3}.,${FLIES}.,age+q.y*2.);
-    grows*=mix(1.,1.3,smoothstep(0.,1.5,t));
+    grows*=mix(1.,1.45,smoothstep(0.,1.2,t));
     if(gone<=0.) { none(); return; }
   }
   axis/=max(length(axis),.05);
@@ -58,7 +60,8 @@ void main(){
   P+=A*o.x+axis*o.y+B*o.z;
   P_m=vec4(P,pos.w);
   float through=age<0.||age<1.5?through_(P.xz,P.y-y,vec2(0.)):1.;
-  S_g=through*sunbeam(P,vec3(0.,1.,0.));
+  // White silk is never dark against the sky, not even in the shade.
+  S_g=max(through*sunbeam(P,vec3(0.,1.,0.)),.3);
   gl_Position=vp*vec4(P,1.);
 }`
 

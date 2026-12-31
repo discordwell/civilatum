@@ -1,6 +1,8 @@
 // Who types: the names in chat, and what a name always has (its colour, its badge, how long it has been subscribed).
 import { HANDLES, HANDLE_PARTS } from '../../../content/chat'
+import { afterwards } from '../../afterwards'
 import { chance, pick, rand, randInt } from '../../rng'
+import type { Dice } from '../../rng'
 import type { GameState } from '../../types'
 import { CHAT } from './tuning'
 import type { Badge } from './types'
@@ -31,10 +33,19 @@ const upFirst = (w: string): string => w[0]!.toUpperCase() + w.slice(1)
  * Somebody in chat, named the way people name themselves: about a third after themselves, with a year or a letter held
  * down (Tomas1998, xKevinnn), the rest a written handle or two words run together.
  */
-export function chatter(s: GameState): string {
-  const d = s.chat.dice
+export const chatter = (s: GameState): string => (afterwards(s) ? customer(s.chat.dice) : viewer(s.chat.dice))
+
+/** Some have named themselves after the work: they are called something else once it is over. */
+const AFTER_IT = /prompt|agent|clank|claud|vibe|heckler|deploy|commit|_bot|tokens?_|terminal|adev_/i
+export function customer(d: Dice): string {
+  let name = viewer(d)
+  for (let i = 0; i < 20 && AFTER_IT.test(name); i++) name = viewer(d)
+  return name
+}
+
+function viewer(d: Dice): string {
   if (chance(d, CHAT.writtenHandles)) return pick(d, HANDLES)
-  if (chance(d, CHAT.firstNames)) return firstName(s)
+  if (chance(d, CHAT.firstNames)) return firstName(d)
   const a = pick(d, HANDLE_PARTS.first)
   const b = pick(d, HANDLE_PARTS.second)
   const r = rand(d)
@@ -45,8 +56,7 @@ export function chatter(s: GameState): string {
   return `${upFirst(a)}${upFirst(b)}${randInt(d, 1, 99)}`
 }
 
-function firstName(s: GameState): string {
-  const d = s.chat.dice
+function firstName(d: Dice): string {
   const n = pick(d, HANDLE_PARTS.names)
   const low = n.toLowerCase()
   const year = randInt(d, 1984, 2012)

@@ -9,6 +9,7 @@ import {
   STREAM_MOMENT_CHAT as STREAM,
   WAY_CHAT,
 } from '../../../content/chat'
+import { BELL_CHAT, SOLD_CHAT } from '../../../content/after'
 import { TRUST_CHAT, UNASKED_BUG_CHAT } from '../../../content/allowed'
 import type { BurstCue, MomentChat } from '../../../content/chat'
 import type { BugId } from '../../../builds'
@@ -109,7 +110,10 @@ const MOMENT: Record<MomentKind, Answer> = {
   beat: null, // stage.ts
   place: (_, m) => ({ chat: TEST.place, vars: { file: m.about ?? 'the trash' } }),
   wow: row(TEST.wow),
+  bell: row(BELL_CHAT),
   memory: null, // nobody sees it
+  stands: null,
+  sold: (_, m) => ({ chat: SOLD_CHAT[m.about as keyof typeof SOLD_CHAT], first: SOLD_CHAT[m.about as keyof typeof SOLD_CHAT].warm.slice(0, 3), vars: { n: m.n ?? 0 }, cue: 'hypeTrain' }),
   itsBack: row(TEST.itsBack, 'itsBack'),
   fire: row(TEST.cleanFire),
   slop: row(TEST.cleanSlop),

@@ -1,6 +1,7 @@
 // tsx src/streamer/world/cast/craft/craft.check.ts: how long it takes to make each figure, how many triangles its three nets have, the coarsest first, and what falls to pieces in
 // the coarser ones: a lump thinner than two of their meshes is not there any more (make it a `sheet` or a `line`).
 import '../figures'
+import '../../alp/folk'
 import { AT, NUMBERS, type Mesh } from './clay'
 import { AFAR, FIGURES, sculpt, STUFFS, type Figure } from './figure'
 

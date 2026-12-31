@@ -95,6 +95,9 @@ export interface Launch {
   at: number // clock sec of the second P
   viewers: number // who watched him press it
   playing: number // who plays it by the end of the show
+  /** What the shop says as the show ends. An older one did not say it: sim/systems/shop works it out. */
+  wishlists?: number
+  reviews?: number
 }
 
 /** What the receipt of the run says about the game, counted as it happens. */
@@ -125,7 +128,7 @@ export interface BuildState {
   stood: NonNullable<Carried['at']> | null
   arrival: Arrival | null
   opened: Tier // the newest build he has had on the stream: a newer one's tile asks for him
-  launch: Launch | null // the game is out
+  launch: Launch | null // the game comes out: the show, and the card after it. Once he goes on it is null again (sim/afterwards.ts)
   run: BuildRun
   today: BuildDay
 }

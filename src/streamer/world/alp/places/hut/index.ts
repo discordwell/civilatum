@@ -1,28 +1,32 @@
 import type { Place } from '../../../types'
 import { bell } from '../../bells'
-import { BALCONY, COTE, DECK, HOIST, LANES, WEDGE } from './plan'
+import { BALCONY, COTE, DECK, HOIST, LANES, TRUNK, WEDGE } from './plan'
 import { balcony } from './balcony'
 import { barrel, staves } from './barrel'
+import { details } from './details'
 import { hoist } from './hoist'
+import { lenses } from './lenses'
 import { pile } from './pile'
 import { roof } from './roof'
 import { gutter, run } from './run'
 import { walls } from './walls'
-import { ground, up, wedge } from './wedge'
+import { ways } from './ways'
+import { flora, ground, up, wedge } from './wedge'
 
 // The hut: a mountain one lives in. plan.ts says how large everything is, timber.ts what it is made of; each of the others is a part of it.
 
-const N = Math.PI / 2, S = -Math.PI / 2
+const N = Math.PI / 2, S = -Math.PI / 2, W = Math.PI
 export const hut: Place = {
   id: 'hut', file: 'hut', x: 0, z: -45, rx: 84, rz: 105,
-  land: ground.land, paint: ground.paint, roads: [up],
+  land: ground.land, paint: ground.paint, roads: [up], flora,
   *build(site) {
     site.spot('gate', -1, -146, S)
     site.spot('view', 0, -112, S)
-    site.spot('head', 0, WEDGE.head - 4, S)
+    site.spot('head', 0, WEDGE.head - 16, S)
     site.spot('ridge', 0, -50, S, 90)
-    site.spot('yard', 0, 62, N)
+    site.spot('bell', 0, 16, S, TRUNK.y)
     site.spot('pile', -43.9, 54, N)
+    site.spot('east', 66, 6, W)
     site.spot('nest', -43.9, 1, N, LANES.nest)
     site.spot('balcony', -34, 52.6, 0, BALCONY.y)
     site.spot('rail', 0, BALCONY.front, Math.PI, BALCONY.rail)
@@ -32,6 +36,7 @@ export const hut: Place = {
     yield* wedge(site)
     yield* roof(site)
     yield* walls(site)
+    yield* details(site)
     yield* pile(site)
     yield* balcony(site)
     run(site)
@@ -40,6 +45,8 @@ export const hut: Place = {
     yield* staves(site)
     yield* hoist(site)
     yield
-    bell(site, { id: 'hut', at: [0, COTE.high - 1, COTE.z], note: 11, size: 3 })
+    lenses(site)
+    ways(site)
+    bell(site, { id: 'hut', at: [0, COTE.high - 1.3, COTE.z], note: 11, size: 3 })
   },
 }

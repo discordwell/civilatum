@@ -4,7 +4,7 @@ import { blots, hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { narrow } from '../../../ride/narrow'
 import { DT } from '../../../ride/tuning'
-import type { Rail, Site, State } from '../../../types'
+import type { Cone, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BALCONY, LANES, laneOn, laneUp, PILE } from './plan'
 import { BARK, between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, once, paler, place, pole, SILVER, skin, stone } from './timber'
@@ -111,11 +111,14 @@ function* lanes(site: Site): Generator<void, void, void> {
   yield
   for (const x of [out - 1.1, out + 1.25]) { const { f, half: h, yaw, roll } = between([x, laneOn(turn) - 1.75, turn - 0.5], [x, laneOn(from) - 1.75, from - 1]); once(site, 'under', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.62, 0.5], c: GREY, seed: x, sides: 8, crook: 0.2, stuff: ALP.bark }), { seen: 120 }) }
   site.draw((s) => { for (const z of [9, 20, 31, 41]) { const top = laneOn(z) - 2.2, low = PILE.foot - 0.5; pole(s, turned([out + 1.2, (top + low) / 2, z], 0, 0, Math.PI / 2), { half: (top - low) / 2, r: [0.6, 0.5], c: GREY, seed: z, sides: 8, stuff: ALP.bark, crook: 0.2 }) } }, { seen: 120 })
+  // A pole along the open side of each: he has laid them there himself, after the first winter.
+  for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) { const { f, half: h, yaw, roll } = between([x, at(z0) + 0.3, z0], [x, at(z1) + 0.3, z1]); once(site, 'kerb', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.42, 0.34], c: BARK, seed: x, sides: 7, crook: 0.12, stuff: ALP.bark, knots: 7 }), { seen: 120 }) }
   // Smooth to roll on; walls to both sides, and nobody falls off the upper one without wanting to.
   site.draw((s) => {
     const floor = (x: number, at: (z: number) => number, z0: number, z1: number): void => { for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 8); s.quad([x - half - 0.1, at(p!), p!], [x + half + 0.1, at(p!), p!], [x + half + 0.1, at(q!), q!], [x - half - 0.1, at(q!), q!], unit([0, 1, (at(p!) - at(q!)) / (q! - p!)]), GREY, ALP.board) } }
     floor(wall, laneUp, turn, from + 1.6)
     floor(out, laneOn, turn, from - 1)
+    for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) for (const k of [1, -1]) for (let i = 0; i < 6; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 6); s.quad([x + k * 0.3, at(p!) - 0.5, p!], [x + k * 0.3, at(q!) - 0.5, q!], [x + k * 0.3, at(q!) + 0.95, q!], [x + k * 0.3, at(p!) + 0.95, p!], [k, 0, 0], BARK, ALP.bark) }
     s.quad([PILE.inner, nest, PILE.north + 2], [PILE.wall, nest, PILE.north + 2], [PILE.wall, nest, turn], [PILE.inner, nest, turn], [0, 1, 0], GREY, ALP.board)
     s.quad([out - half - 0.4, BALCONY.y + 0.1, from - 1.2], [out + half + 0.6, BALCONY.y + 0.1, from - 1.2], [out + half + 0.6, BALCONY.y + 0.1, PILE.south + 0.6], [out - half - 0.4, BALCONY.y + 0.1, PILE.south + 0.6], [0, 1, 0], GREY, ALP.board)
   }, { solid: 'only', floor: 'wood' })
@@ -128,6 +131,7 @@ function* lanes(site: Site): Generator<void, void, void> {
     s.quad([x, top, north], [w, top, north], [w, top, south], [x, top, south], [0, 1, 0], GREY, ALP.bark)
   }, { solid: 'only', floor: 'wood' })
 }
+const NEST: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
 /** Round his nest: on this he goes by himself, at a walk. */
 const TURN = 'hut.turn'
 const turnRail: Rail = { id: TURN, kind: 'slide', reach: 1.5, speed: 0.6, push: 3.6, both: true, floor: 'wood', points: [[LANES.wall, laneUp(-1.2) + 0.02, -1.2], [LANES.wall, LANES.nest + 0.02, -3.4], [-44.3, LANES.nest + 0.02, -5.2], [-45.55, LANES.nest + 0.02, -6.1], [-46.8, LANES.nest + 0.02, -5.2], [LANES.out, LANES.nest + 0.02, -3.4], [LANES.out, laneOn(-1.2) + 0.02, -1.2]] }
@@ -151,6 +155,14 @@ function life(site: Site): void {
       }
       if (s.rail?.id === TURN && !me.been) { me.been = true; say(s, 'home', 2, s.ride.at) }
     },
+    // Where it comes in it lies on the logs before him; and on his bed there is always some.
+    lights(me, s) {
+      if (!me.since) return []
+      const k = 1 - 0.88 * (s.night ?? 0), [, y, z] = s.ride.at
+      const near = HOLES.map(([hz, hy, r], i) => ({ i, hz, hy, r, far: Math.hypot(hz - z, (hy - 2 - y) * 1.5) })).filter((h) => h.far < 20).sort((a, b) => a.far - b.far).slice(0, 3)
+      return [...near.map(({ hz, hy, r, far }): Cone => { const up = Math.abs(hy - laneOn(hz)) < 4 || hy > 47, b = k * 1.5 * (1 - rise(12, 20, far)); return { at: [up ? LANES.out + 0.5 : LANES.wall - 0.4, up ? laneOn(hz) : laneUp(hz), hz - 0.9], r: r * 1.5, high: 9, hue: [b * 1.2, b * 1.02, b * 0.78], air: 0 } }),
+        { at: [NEST[0], NEST[1], NEST[2]], r: 2.9, high: 12, hue: [2.5 * k + 0.12, 2.05 * k + 0.14, 1.45 * k + 0.2], air: 0.22 * k }]
+    },
     draw(me, sink, s) {
       beetle(sink, s)
       if (!me.since) return
@@ -160,7 +172,7 @@ function life(site: Site): void {
         const far = Math.hypot(z - s.ride.at[2], (y - s.ride.at[1]) * 1.4)
         if (far > 26) continue
         const from: V3 = [PILE.inner - 0.6, y, z], to: V3 = [PILE.wall, y - 2.6, z - 1.8 - 0.6 * dice(i)], fade = k * (1 - rise(18, 26, far))
-        soft({ at: mix3(to, from, 0.5), size: r * 1.35, tint: [0.62, 0.74, 0.95], thick: 0.34 * fade, odd: 0, way: [(from[0] - to[0]) / 2, (from[1] - to[1]) / 2, (from[2] - to[2]) / 2], kind: 'shaft' as never })
+        soft({ at: mix3(to, from, 0.5), size: r * 1.35, tint: [0.95, 0.86, 0.68], thick: 0.42 * fade, odd: 0, way: [(from[0] - to[0]) / 2, (from[1] - to[1]) / 2, (from[2] - to[2]) / 2], kind: 'shaft' as never })
         for (let n = 0; n < 5; n++) { const u = (dice(i * 9 + n) + s.tick * DT * 0.015 * (1 + dice(n))) % 1, p = mix3(to, from, u); soft({ at: [p[0], p[1] + r * 0.8 * Math.sin(n * 2 + s.tick * 0.004 * (n + 2)), p[2] + r * 0.7 * Math.cos(n * 3 + s.tick * 0.005)], size: 0.035 + 0.03 * dice(n + i), tint: [1, 0.95, 0.82], thick: 0.9 * fade, odd: dice(n) }) }
       }
     },
@@ -184,7 +196,7 @@ function beetle(s: Sink, st: State): void {
 }
 /** His nest: chewed paper, wool, a scrap of felt to pull over his ears; and under a thimble a crumb, for later. */
 function nest(site: Site): void {
-  const o: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
+  const o = NEST
   site.draw((s) => {
     const R = 2.25
     for (let i = 0; i < 210; i++) {
@@ -212,11 +224,11 @@ function nest(site: Site): void {
 function* resin(site: Site): Generator<void, void, void> {
   site.draw((s) => {
     for (let i = 0; i < 34; i++) {
-      const up = i % 2 === 0, z = 0 + dice(i) * 42, y = (up ? laneOn(z) : laneUp(z)) + 1 + 3.4 * dice(i + 5), x = PILE.inner + 0.14, r = 0.07 + 0.13 * dice(i + 9)
+      const up = i % 2 === 0, z = 0 + dice(i) * 42, y = (up ? laneOn(z) : laneUp(z)) + 1 + 3.4 * dice(i + 5), x = PILE.inner + 0.14, r = 0.05 + 0.08 * dice(i + 9)
       if (free(z, y)) continue
       // A drop that has run, and stopped.
-      stone(s, turned([x + 0.1, y, z], 0), [r * 0.8, r * 1.2, r], [0.72, 0.36, 0.06], i, { stuff: ALP.dew, fine: 8, flat: 0 })
-      stone(s, turned([x + 0.06, y + r * 2.2, z], 0), [r * 0.35, r * 2, r * 0.4], [0.7, 0.38, 0.08], i + 3, { stuff: ALP.dew, fine: 6, flat: 0 })
+      stone(s, turned([x + 0.1, y, z], 0), [r * 0.8, r * 1.2, r], [0.42, 0.23, 0.05], i, { stuff: ALP.dew, fine: 8, flat: 0 })
+      stone(s, turned([x + 0.06, y + r * 2.2, z], 0), [r * 0.35, r * 2, r * 0.4], [0.4, 0.23, 0.06], i + 3, { stuff: ALP.dew, fine: 6, flat: 0 })
     }
     // Cobwebs in two corners, old ones.
     for (const [x, y, z, k] of [[PILE.wall + 0.1, laneUp(33) + 4.6, 33, 1], [PILE.inner + 0.3, laneOn(12) + 4.4, 12, -1]] as const) for (let i = 0; i < 6; i++) { const a = (i / 5) * 1.5, b: V3 = [x - k * Math.cos(a) * 1.9, y + 0.3 - Math.sin(a) * 1.8, z], g = between([x, y + 0.4, z], b); if (g.half > 0.1) pole(s, g.f, { half: g.half, r: [0.012, 0.012], c: [0.7, 0.72, 0.75], seed: i, sides: 3, knots: 0, crook: 0, every: 9 }) }

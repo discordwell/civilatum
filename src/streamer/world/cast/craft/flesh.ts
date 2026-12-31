@@ -10,6 +10,9 @@ const PLAIN: Readonly<Record<Stuff, number>> = {
   cotton: STUFF.matt, glaze: STUFF.gloss, jelly: STUFF.gloss, tinplate: STUFF.gloss, ply: STUFF.wood, paper: STUFF.paper,
   cloth: STUFF.cloth, silk: STUFF.gloss, leather: STUFF.matt, card: STUFF.card, foil: STUFF.metal, wood: STUFF.wood, tin: STUFF.gloss, iron: STUFF.metal, straw: STUFF.matt, cake: STUFF.matt, gel: STUFF.gloss,
   cheese: STUFF.matt, mache: STUFF.matt, clay: STUFF.matt, stone: STUFF.stone, mirror: STUFF.metal, glass: STUFF.glass, water: STUFF.glass,
+  petal: STUFF.leaves, greens: STUFF.leaves, nut: STUFF.wood, mushroom: STUFF.gloss, berry: STUFF.gloss, silver: STUFF.metal, brass: STUFF.metal, cork: STUFF.wood, scale: STUFF.wood, shelled: STUFF.matt, felted: STUFF.matt, hatfeather: STUFF.matt, rind: STUFF.matt, fluff: STUFF.matt,
+  hide: STUFF.matt, coat: STUFF.matt, feather: STUFF.matt, down: STUFF.matt, flesh: STUFF.gloss, hoof: STUFF.gloss, eyeball: STUFF.gloss,
+  pelt: STUFF.matt, wetskin: STUFF.gloss, conch: STUFF.gloss, quill: STUFF.matt, plume: STUFF.matt, chitin: STUFF.gloss, wing: STUFF.matt, pearl: STUFF.gloss, slug: STUFF.gloss, cornea: STUFF.gloss,
 }
 const INK: RGB = hex(0x241a2a)
 /** What little mirrors show where nobody draws what they mirror. */

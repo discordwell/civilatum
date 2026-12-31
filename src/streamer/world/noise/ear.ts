@@ -531,7 +531,7 @@ export function ears() {
     up = ride.air ? Math.max(0, ride.at[1] - leftAt) : 0
     return {
       speed: Math.abs(ride.v), danger: ride.kind === 'wheel' ? ride.danger : 0, lean: ride.kind === 'wheel' ? ride.lean : clamp((ride.steer * Math.abs(ride.v)) / 14, -1, 1), air, high: up,
-      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, tick: s.tick, drop: beside(s, w, ride), sung, tune, stood: (stood = Math.abs(ride.v) < (stood > REST ? 1.2 : 0.5) && (!air || stood > REST) ? stood + dt : 0),
+      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, rich: look.rich, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, tick: s.tick, drop: beside(s, w, ride), sung, tune, stood: (stood = Math.abs(ride.v) < (stood > REST ? 1.2 : 0.5) && (!air || stood > REST) ? stood + dt : 0),
     }
   }
 }
