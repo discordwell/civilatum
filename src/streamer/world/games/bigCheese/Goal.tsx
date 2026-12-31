@@ -12,6 +12,7 @@ import { RING, TERRACE } from '../../places/heap/shape'
 import { refereeOf } from '../../places/heap/way/acts'
 import { faceOf } from '../../places/heap/way/cloud'
 import { beside, locate, type Here } from '../../places/heap/way/route'
+import { mountain } from '../../places/plate/green'
 import { clamp } from '../../ride/tuning'
 import type { Shot, State, V3, World } from '../../types'
 import { hasTheStage } from '../../isle/cursor'
@@ -120,14 +121,11 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   if (at) for (let k = 0; k < 2; k++) x = clamp(faces.reduce((v, face) => clear(v, y, face, shot), x), low, high)
   for (let k = 0; k < 8 && faces.some((face) => lies(x, y, face, shot)); k++) y += shot.h * 0.06
   const points = !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
-  const picture = who?.lift.want && wishPicture(who.id, who.lift.want)
-  if (who && !picture) return null
+  // The mountain as the jelly has it in its head: as a sign it had been "a green head and shoulders" (a stranger, 2026-12-31).
+  const picture = who?.lift.want ? wishPicture(who.id, who.lift.want) : r.beta ? null : wishPicture('up', mountain)
+  if (!picture && !r.beta) return null
   return <div key={who?.id ?? 'up'} className="isle-goal" data-points={points} data-who={who?.id} style={{ left: x, top: y }}>
-    {picture ? <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden>
-      {r.beta
-        ? <><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></>
-        : <><path d="M3 17h14l-2-5H5z" fill="#c9bfd0" /><circle cx="10" cy="8" r="5" fill="#1dc471" /></>}
-    </svg>}
+    {picture ? <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></svg>}
     {Math.round(goal.far / 5) * 5} m
   </div>
 }
