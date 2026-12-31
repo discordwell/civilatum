@@ -26,6 +26,8 @@ export function saidBy(w: World, s: State, id: string): string | undefined {
   return FIVE[Math.max(0, Math.min(FIVE.length, party.filter((me) => (me!.got ?? -1) <= mine).length) - 1)]
 }
 
+/** So far beside the mouse it stands at least, as a part of the picture. */
+const BESIDE = 0.34
 /** Seconds after he is down: the light opens and folds up, paper falls, and the words come and go. */
 const LIGHT = [0.02, 1.7] as const, PAPER = [0.05, 1.75] as const, SAYS = [0.22, 3.1] as const, CAUGHT = [0.1, 2.4] as const, CALL = [0.05, 1.5] as const
 const GOLD: Shine = [hex(0xffe27a), hex(0xfff6cf)]
@@ -46,7 +48,10 @@ export const welcome: Actor<number> = {
     // Whoever is left behind calls once, and one sees where: at the edge of the picture, if he is not in it. "The dummy is gone, no word about it" (a stranger, 2026-12-31).
     for (const { id, lift } of liftsOf(w)) {
       const me = meOf(s, id)
-      if (me?.does === 'walks' && me.rode !== undefined && me.left === me.since) label(sink, shot, CALLS[id] ?? 'hey!', part((s.tick - me.since) / 60, CALL), { at: add(me.at, [0, 1, 0], lift.tall + 0.5) })
+      if (me?.does !== 'walks' || me.rode === undefined || me.left !== me.since) continue
+      // Small, for it comes from there; and beside the mouse, not over his face.
+      const at = add(me.at, [0, 1, 0], lift.tall + 0.5), p = shot.see(at), he = shot.see(add(s.ride.at, [0, 1, 0], 3)), by = p && he ? Math.sign(p.x - he.x || 1) : 0
+      if (p && he) label(sink, shot, CALLS[id] ?? 'hey!', part((s.tick - me.since) / 60, CALL), { at, size: 0.5, x: by * Math.max(by * p.x, by * he.x + BESIDE * Math.min(shot.w, shot.h)) })
     }
     // Nobody has brought the flamingos, and there is no feast for them: they are caught.
     for (const { id } of liftsOf(w)) {

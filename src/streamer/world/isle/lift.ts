@@ -323,7 +323,7 @@ export function lift(l: Lift): LiftActor {
       case 'hops': {
         if (me.climbs) {
           // First onto the wheel, a moment's rest, and then up over all of them: "the dummy is suddenly on my head again" (a stranger, 2026-12-31). He goes along with it, however fast that rolls.
-          const u = Math.min(1, t / T.climb), [x, , z] = me.climbs, rim: V3 = [r.at[0] + x * 0.22, r.at[1] + 1.75, r.at[2] + z * 0.22], seat = seatsOf(w, s).get(l.id)?.o ?? rim
+          const u = Math.min(1, t / T.climb), [x, , z] = me.climbs, rim: V3 = [r.at[0] + x * 0.38, r.at[1] + 1.7, r.at[2] + z * 0.38], seat = seatsOf(w, s).get(l.id)?.o ?? rim
           const [a, b, k, arc] = u < 0.4 ? [add(r.at, me.climbs), rim, u / 0.4, 0.5] as const : [rim, seat, Math.max(0, (u - 0.5) / 0.5), 0.7] as const
           me.at = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + arc * 4 * k * (1 - k), a[2] + (b[2] - a[2]) * k]
           if (u < 1 && !s.fall) return
@@ -399,7 +399,8 @@ export function lift(l: Lift): LiftActor {
         const to = r.at, far = flat(me.at, to), v = Math.abs(r.v)
         // Last of all: when the mouse is up again and has his hats back.
         const up = lastSaid(s, 'up')?.tick ?? 0, ready = !s.fall && s.tick - up >= T.back / DT && !s.held
-        const [dx, dz] = round(me.nth, 2.1)
+        // To one side of the wheel: there one sees him climb.
+        const side = (me.nth % 2 ? 1 : -1) * 1.9, back = 0.4 + 0.5 * Math.floor(me.nth / 2), dx = Math.sin(r.yaw) * side - Math.cos(r.yaw) * back, dz = Math.cos(r.yaw) * side + Math.sin(r.yaw) * back
         // Out of sight he comes in from behind whoever looks, on his own feet; and then after the wheel, which does not wait for him.
         if (ready && (far > T.gives || Math.abs(me.at[1] - to[1]) > 7)) me.at = behind(w, s, me.nth) ?? me.at
         walk(me, w, [to[0] + dx, to[1], to[2] + dz], ready ? Math.max(T.runs, Math.min(21, v + T.chases)) : T.runs)
@@ -558,7 +559,7 @@ export function lift(l: Lift): LiftActor {
       l.heard?.(me, s, w)
     },
     thinks: (me, s, shot, w) => wish(w, l.id, l, me, s, shot),
-    draw(me, sink, s, shot, w) { if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, me.at, sink, s, shot) },
+    draw(me, sink, s, shot, w) { if (me.does !== 'rides' && !(me.climbs && !s.fall) && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, me.at, sink, s, shot) },
   }
 
   function fly(me: LiftMe, w: World): void {
@@ -626,6 +627,8 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): voi
   const rules = topOf(s).o, by: V3 = [top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], seats = seatsOf(w, s)
   let head = top
   for (const { a, me } of pileOf(w, s)) {
+    // Whoever climbs back up belongs to him already: by himself he had been left out half of the way, for he comes past between the eye and the mouse (draw/way.ts).
+    if (me.climbs) show(w, a.lift, me, me.at, sink, s, shot)
     const seat = me.does === 'rides' ? seats.get(a.id) : undefined
     if (!seat) continue
     show(w, a.lift, me, add(seat.o, by), sink, s, shot, seat)

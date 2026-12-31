@@ -21,13 +21,13 @@ export function whatFor(sink: Sink, s: State, shot: Shot, words: string, u: numb
   label(sink, shot, words, u, { at: add(top.o, top.y, (s.load?.tall ?? 0) + 0.3) })
 }
 /** Such words over a point of the world, and beside it if `x` says where across the picture, in its pixels. Upright it takes more of the width: there is no other room. */
-export function label(sink: Sink, shot: Shot, words: string, u: number, { at: head, x: beside }: { at: V3; x?: number }): void {
+export function label(sink: Sink, shot: Shot, words: string, u: number, { at: head, x: beside, size = 1 }: { at: V3; x?: number; size?: number }): void {
   const p = u <= 0 || u >= 1.25 ? null : shot.see(head)
   if (!p) return
   // So near the eye nothing stands before it, and it is not drawn out into streaks as he rolls (draw/rush.ts): "the words are blurred" (a stranger, 2026-12-31). `px`: pixels for a metre there.
   const near = Math.min(1, 1.5 / p.far), px = shot.h / (2 * Math.tan(shot.wide / 2)) / (p.far * near)
   const pop = u < 0.06 ? u / 0.06 : u < 0.14 ? 1.18 - 2.2 * (u - 0.06) : Math.min(1, (1.25 - u) * 8)
-  let k = Math.max(HIGH * shot.h, LEAST) / px
+  let k = Math.max(HIGH * shot.h * size, LEAST) / px
   const long = measure(words, { high: k }).w * px
   k *= Math.min(1, (WIDE * shot.w) / long)
   const half = (Math.min(long, WIDE * shot.w) / 2) * 1.06 + MARGIN, x = Math.min(shot.w - half, Math.max(half, beside ?? p.x)), y = Math.max(EDGE * shot.h, p.y - k * px * 1.9)
