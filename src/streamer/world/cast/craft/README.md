@@ -62,6 +62,21 @@ their own that is `clear`. A paint brighter than white shines by itself, in any 
 
 `seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 A stripe narrower than a mesh is lost, for marks are read at the corners: let one run right across (`whirl.ts`).
+**Whoever lives on the alp is grown and not made** (`draw/grown.ts`, only in the style `alp`: elsewhere they are black, so nobody of the island is of these):
+
+| `stuff` | what it is | what it does with the marks |
+|---|---|---|
+| `pelt` | short wool, and with `hair` a coat; without it bare skin (a paw, an ear) | its third paint is that of the tips; on a hair of it `worn` is 2 and more |
+| `wetskin` | a snail, a frog, a nose: light goes in, the sky lies on it; its three paints run into each other | `worn` is how wide its grain is, in metres, 0: smooth |
+| `conch` | the house of a snail, as a `line` that winds: rings of growth across it, bands along it (second paint) | `worn` is how old it is there: down to its third paint |
+| `quill`, `plume` | with `hair` in the form of that name: rings in the third paint; feathers, on which the third paint shimmers | |
+| `chitin` | lacquered armour | `seam` is a groove, `worn` is how matt |
+| `wing` | dust or glass, the sun comes through | `seam` is a vein, `worn` is how much one sees through it |
+| `pearl` | a `bead` that is an animal's eye: lids of its first paint, iris of its second | `worn` 0 a round pupil, 1 a bar, -1 nothing but pupil; `Mien.smile` shuts one eye of the two |
+
+`hair: { many, long, wide, way, stands, form }` on any skin lets hair, quills or feathers grow out of it (`sprout` in `clay.ts`), each a blade of its own on the bones that hold the skin there, spread evenly. `way(p)` says which way it lies: on a head away from the nose. In the finest net it is three triangles a hair, in the middle one a third as many of one each,
+from afar none: 5,000 of 2.7 cm make a coat for somebody of two metres.
+
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.
 
 `face.dots`: eyes that are two dots of ink and go where he looks (Mom, the pegs). `face.mouth` on beech is painted and on rubber drawn with a marker; `Mien.open` and `smile` move it. With `real` only the mouth is drawn, for his eyes are beads.

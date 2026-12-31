@@ -2,6 +2,7 @@ import { brook } from './brook'
 import type { Place, Site, V3 } from '../../types'
 import { meadow } from '../flora/clocks'
 import { chicks, cock, gregsBank, hen, layGreg } from '../folk'
+import { folk } from '../folk/settle'
 import { gameOf } from '../game'
 import { land } from '../height'
 import { standIn } from '../standins'
@@ -50,5 +51,5 @@ export const PLACES: readonly Place[] = [
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
   // And what the game sets down itself (alp/game.ts).
-  { ...between, *build(site) { site.actor(meadow); yield* between.build(site) ?? []; gameOf(site) } },
+  { ...between, *build(site) { site.actor(meadow); yield* between.build(site) ?? []; folk(site); gameOf(site) } },
 ]

@@ -5,6 +5,7 @@ import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { COATS, COAT_STUFFS, COMBED, COMBS } from './coats'
 import { NEAR } from './eye'
 import { FINERY, FINERY_LIGHT, FINERY_WAYS } from './alp/finery'
+import { GROWN, GROWN_COVER, GROWN_LIGHT } from './grown'
 import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
 import { COMMON } from './shade'
@@ -111,6 +112,9 @@ uniform highp sampler2D rig;
 uniform sampler2D yarn;   // brushed fibres, craters, their shade and a grain (wool.ts)
 uniform float ghost, his; // as for the mouse (felt.ts)
 const int LIT=${LIT};
+#if AS_ALP
+const int MOUTH=${EYES + 2};
+#endif
 out vec4 color;
 float sat(float x){ return clamp(x,0.,1.); }
 float sq(float x){ return x*x; }
@@ -448,7 +452,7 @@ ${COMBS}  if(K==Rubber){
     c=W.z<.05?lin(A):lin(p.a>0.?p.rgb*mix(vec3(1.),iris,bare_):A);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-${ODD_STUFFS}${FINERY}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+${ODD_STUFFS}${FINERY}${GROWN}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   else{ c=vec3(.012,.008,.012); }
   n=normalize(n-slope(dFdx(relief),dFdy(relief)));
 #if AS_ALP
@@ -556,6 +560,7 @@ ${ODD_STUFFS}${FINERY}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; t
   else lit*=besideHisFeet(P,sun)*underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
+${GROWN_LIGHT}
   if(K==Blown){
     // Hollow, and its wall no thicker than a cup's: what the sun throws in on one side comes out on the other, and is pinker for it. Whoever looks towards the sun sees it glow.
     float in_=sunbeam(P+key*large*2.3,key), facing=pow(1.-e,2.);
@@ -621,6 +626,7 @@ ${COMBED}  if(K==Water){
     if(his>.5||film.y<.5){ if(cover<.5) discard; cover=1.; }
     else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
   }
+${GROWN_COVER}
   if(K==Soap){
     // One looks through it: there is only its thin rim, in all colours, a window that shines in it, and that window once more, small and upside down, on its far side. No dots.
     float r=length(film_.xy), way_=atan(film_.y,film_.x), rim_=smoothstep(.8,.97,r);
