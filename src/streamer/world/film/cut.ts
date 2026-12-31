@@ -112,13 +112,14 @@ function slots(g: Great, a: number, b: number, wet: number): Slot[] {
       return [
         { a, b: from - s(0.25), wants: go },
         { a: from - s(0.25), b: to + s(0.35), wants: [['face', 1.3], ['stand', 0.9], ['beside', 0.8]] },
-        { a: to + s(0.35), b, wants: [['beside', 1], ['wide', 1], ['chase', 0.9]] },
+        { a: to + s(0.35), b, wants: [['beside', 1.1], ['wide', 0.85], ['chase', 0.9]] },
       ]
     case 'hat':
       return [
         { a, b: from - s(0.4), wants: [['stand', 1], ['chase', 1], ['beside', 0.95]] },
         { a: from - s(0.4), b: at + s(1.5), wants: [['round', 1.35], ['face', 1.1], ['stand', 0.8]] },
-        { a: at + s(1.5), b, wants: [['wide', 1.1], ['beside', 1], ['chase', 0.8]] },
+        // It ends near him: from far away a hat is a dot.
+        { a: at + s(1.5), b, wants: [['beside', 1.15], ['face', 1.1], ['wide', 0.85], ['chase', 0.8]] },
       ]
     case 'thing':
       // In the black room one sees it only from where he saw it.
@@ -144,7 +145,7 @@ function slots(g: Great, a: number, b: number, wet: number): Slot[] {
       return [
         { a, b: from - s(0.4), wants: go },
         { a: from - s(0.4), b: at + s(1.2), wants: [['stand', 1.1], ['arc', 0.95], ['beside', 0.95], ['face', 0.9]] },
-        { a: at + s(1.2), b, wants: [['wide', 1.1], ['face', 1], ['beside', 0.8]] },
+        { a: at + s(1.2), b, wants: [['face', 1.1], ['beside', 1.05], ['wide', 0.85]] },
       ]
     case 'ride': {
       // He has only just begun: his face, and there he goes.

@@ -153,6 +153,7 @@ it('whoever asks in the middle of a fall has all of it, and whoever asks twice h
 it.each([
   ['after a landing', 'ring.bell', 'jump', (s: State) => ({ drive: 1, jump: s.tick > 300 && s.tick < 340 }), (s: State, landed: number) => landed > 0 && s.tick === landed + 60],
   ['in a fall', 'fall', 'fall', (s: State) => ({ drive: s.tick > 20 ? 1 : 0 }), (s: State) => !!s.fall],
+  ['in the air, just over an edge', 'fall', 'fall', (s: State) => ({ drive: s.tick > 20 ? 1 : 0 }), (s: State) => s.tick > 100 && s.ride.air > 3 && !s.fall],
   ['after a hat', 'ring.bell', 'hat', () => ({ drive: 1 }), (s: State) => s.tick === 220],
 ] as const)('whoever presses %s means that, and the hat of before is another cut', (_, at, what, keys, presses) => {
   forget()

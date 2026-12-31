@@ -29,13 +29,18 @@ export function waiting(): boolean {
 }
 /** So long after it is over he still means it, and each second and a half later it is worth half as much. */
 const FRESH = 3 * 60, FADES = 1.5 * 60
-/** What somebody means who has pressed in tick `at`: the fall he was in; or the best of what was not over yet; or, up in the air, what became of that while he waited for the end; or the best of what was only
- * just over. The hat of a little earlier he does not mean (a stranger pressed right after the best jump of the ride and watched eight seconds of a crash, 2026-12-31). */
-function meant(all: readonly Great[], at: number): Great | undefined {
-  const much = all.filter((g) => g.worth > MUCH), now = much.filter((g) => g.from <= at && g.to + AFTER >= at)
-  const fresh = (g: Great): number => g.worth * 0.5 ** (Math.max(0, at - g.to) / FADES)
-  const best = (list: readonly Great[]): Great | undefined => [...list].sort((a, b) => fresh(b) - fresh(a))[0]
-  return best(now.filter(({ what }) => what === 'fall' || what === 'tip' || what === 'splash')) ?? best(now) ?? much.find((g) => g.from > at) ?? best(much.filter((g) => at - g.to < FRESH))
+/** The last tick of the flight or the fall he is in at `at`, and that one itself when he is on the ground: over an edge he only flies at first, and what comes of it belongs to it (a stranger pressed on the bridge and had
+ * a hop of a while before, 2026-12-31). */
+function until(m: NonNullable<ReturnType<typeof lately>>, at: number): number {
+  let t = at
+  while (t <= m.last && (m.at(t)[AIR] || m.at(t)[FALL])) t++
+  return Math.max(at, t - 1)
+}
+/** What somebody means who has pressed in tick `at`, in a flight or a fall that went on until `end`: that fall, or the best of what was going on or only just over. The hat of a little earlier he does not mean (a stranger
+ * pressed right after the best jump of the ride and watched eight seconds of a crash, 2026-12-31). */
+function meant(all: readonly Great[], at: number, end: number): Great | undefined {
+  const fresh = (g: Great): number => g.worth * 0.5 ** (Math.max(0, at - g.to) / FADES), fell = ({ what, to }: Great): boolean => (what === 'fall' || what === 'tip' || what === 'splash') && to + AFTER >= at
+  return all.filter((g) => g.worth > MUCH && g.from <= end && at - g.to < FRESH).sort((a, b) => +fell(b) - +fell(a) || fresh(b) - fresh(a))[0]
 }
 /** What whoever asks now gets. Where there are two things he may mean, the other one is every second cut. */
 export function asked(): Tape | null {
@@ -45,7 +50,7 @@ export function asked(): Tape | null {
   const that = it?.tape ?? all
   // In the climb he remembers nothing since.
   if (!all || !that || !m || all.old) return that
-  const much = told(all), just = meant(much, pressed ?? m.last)
+  const much = told(all), at = pressed ?? m.last, just = meant(much, at, until(m, at))
   const great = it?.great ?? much.filter((g) => g.worth > MUCH && (!just || apart(g, just))).sort((a, b) => liked(b, m.last) - liked(a, m.last))[0]
   const before = great && { ...that, about: great }
   if (just) return { ...all, about: just, ...(before && apart(great, just) && { also: before }) }
@@ -70,7 +75,10 @@ function goesOn(): boolean {
   const m = lately()
   if (!m || m.s.tick !== m.last || performance.now() - m.ran > STILL) return false
   if (waits && m.last - waits.from > PATIENT) return false
-  return greats(m, Math.max(m.first, m.last - 12 * 60), m.last).some((g) => g.worth >= MUCH && (g.goes || (g.worth >= 3 && g.to + (g.what === 'thing' || g.what === 'hat' ? 0 : AFTER) > m.last)))
+  // What begins only after he has pressed he does not wait for: whoever goes on jumping would do so for ever.
+  const at = waits?.from ?? m.last, end = until(m, at)
+  if (end === m.last && (m.at(end)[AIR] || m.at(end)[FALL])) return true
+  return greats(m, Math.max(m.first, m.last - 12 * 60), m.last).some((g) => g.from <= end && g.worth >= MUCH && (g.goes || (g.worth >= 3 && g.to + (g.what === 'thing' || g.what === 'hat' ? 0 : AFTER) > m.last)))
 }
 /** Somebody asks for a film. True: not yet. Whoever asks twice gets what there is. */
 export function later(): boolean {
