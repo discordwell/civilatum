@@ -1,5 +1,6 @@
 import { add, cross, dice, mul, unit, type Frame, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp } from '../../../../roll/math'
+import { inHisWay } from '../../../draw/way'
 import { river } from '../../../land/river'
 import { say } from '../../../ride'
 import type { Actor, Many, Prop, Site, State } from '../../../types'
@@ -159,10 +160,13 @@ export function pages(site: Site, all: readonly Page[]): void {
       }
       if (gone) me.awake = me.awake.filter(([, , shut]) => !shut || s.tick <= shut + CRUMPLES)
     },
-    draw(me, sink, s, { at: eye }) {
+    draw(me, sink, s, shot) {
+      const { at: eye } = shot
       for (const a of me.awake) if (moves(a, s.tick)) {
-        const u = openness(a, s.tick), p = all[a[0]]!
-        leaf(sink, frameOf(p, me.him, u), p.what ? p.seed : p.seed % 4, u, p.what ?? undefined, p.size, Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1], p.at[2] - eye[2]) > PLAIN * p.size)
+        const u = openness(a, s.tick), p = all[a[0]]!, f = frameOf(p, me.him, u)
+        // Open it goes by itself when it is before him (draw/way.ts): while it opens it is drawn by hand.
+        if (inHisWay(f, [0, 0, 0], [HALF[0] * p.size, HALF[1] * p.size, 0.5 * p.size], shot)) continue
+        leaf(sink, f, p.what ? p.seed : p.seed % 4, u, p.what ?? undefined, p.size, Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1], p.at[2] - eye[2]) > PLAIN * p.size)
       }
     },
     copies(me): readonly Many[] {

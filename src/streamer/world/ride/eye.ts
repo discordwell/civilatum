@@ -12,7 +12,7 @@ import { fit, lent } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
 import { lineOf, middleOf, railOf } from './rails'
 import { shown } from './show'
-import { past, sightOf, type Sight } from './sight'
+import { covered, past, sightOf, type Sight } from './sight'
 import { DT, FEEL, FLOOR, G, clamp, follows, wrap } from './tuning'
 import { upright } from './turns'
 
@@ -113,7 +113,7 @@ const VIEW = {
   /** Seconds it looks ahead. */
   soon: 0.6,
   /** And when it goes out of the way of what fills the picture: of all that does so at both of these. */
-  fuller: [0.3, 0.8],
+  fuller: [0.35, 0.65],
   /** Back to the first of its views it does not go for a moment only: nothing fills the picture there so soon again. */
   back: [1.2, 1.6],
 }
@@ -368,7 +368,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const half = w.map.half
   c.out = ease(c.out, Math.max(Math.abs(r.at[0]), Math.abs(r.at[2])) > half && r.at[1] < (w.map.sea ?? 0) ? 1 : 0, 6)
   // Through a gate it goes after him: from before he is in it until it is out of it itself.
-  const [his, its] = [tight(w, r.at), tight(w, stands(c), 12)]
+  const [his, its] = [tight(w, r.at, 19, face), tight(w, stands(c), 12, c.yaw)]
   c.narrow = loop ? 0 : ease(c.narrow, Math.max(his.u, its.u), 8)
   // `at` is higher the more he carries: with five hats, or Grandma, it had gone over the roof of the car wash.
   c.low = Math.min(his.low, its.low) - VIEW.heart - c.tall * 0.44
@@ -395,7 +395,9 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, stand.wide + c.winds * VIEW.opens, 6)
   // He looks into the wide side of the picture: from his left he looks to its left.
-  c.left = ease(c.left, falls || loop ? 0.1 : stand.left * clamp(Math.sin(wrap(c.yaw - face)) * 5, -1, 1) - bend * VIEW.turns * goes, 3)
+  // In a gate he stands on the side to which he turns off behind it: so it looks out through it, and not at its side.
+  const off_ = c.gate ? wrap(c.yaw - c.gate.yaw) : 0, turnsOff = Math.abs(off_) > Math.PI / 2 ? wrap(off_ + Math.PI) : off_
+  c.left = ease(c.left, falls || loop ? 0.1 : c.gate ? stand.left * clamp(turnsOff * 5, -1, 1) : stand.left * clamp(Math.sin(wrap(c.yaw - face)) * 5, -1, 1) - bend * VIEW.turns * goes, c.gate ? 7 : 3)
   c.roll = ease(c.roll, falls ? 0 : clamp(-lean * stand.leans, -stand.tilt, stand.tilt), 9)
   c.drop = ease(c.drop, falls || rail ? 0 : deep(w, r) * (1 - c.much.backs), 1.8)
   // Where the ground rises behind him it goes higher; but not onto a roof between the two.
@@ -411,7 +413,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   hidden(c, w, s, see, dt)
   // It does not cut the corner through the side of a gate. But if he has turned off beside it, and it can no longer see him from in there, it does not stay in it.
   if (c.hid > VIEW.lets) c.gate = null
-  else if ((c.gate ??= inside(w, stands(c)))) {
+  else if ((c.gate ??= inside(w, stands(c), r.at))) {
     const at = stands(c)
     const to = through(c.gate, at)
     if (!to) c.gate = null
@@ -641,7 +643,7 @@ function passes(c: Cam, w: World, s: State, see: Sight, h: V3, u: number): boole
 /** Something is in between all the same: in front of it, quickly; and where that is too close to him, wherever there is most room. */
 function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   const [h, at] = [himself(s, see), stands(c)]
-  const u = c.out > 0.1 ? 1 : past(see, h, at)
+  const u = c.out > 0.1 ? 1 : s.fall && covered(see, h, at) ? Math.min(0.99, see(h, at)) : past(see, h, at)
   if (u >= 1) return void (c.hid = 0)
   c.hid += dt * 60
   const late = c.hid - VIEW.waits

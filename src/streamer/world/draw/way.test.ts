@@ -57,3 +57,7 @@ test('what no ray finds goes even when it is as large as a house', () => {
   expect([sheet('soft'), sheet('all')]).toEqual([true, false])
   expect([whoseIs({ id: 'heap.page.3' }), whoseIs({ id: 'things.fir', solid: true }), whoseIs({ id: 'things.hut', solid: true })]).toEqual(['soft', 'tree', 'all'])
 })
+test('whoever overtakes the eye and him goes, although its middle is beside the lens already', () => {
+  const van = (z: number, whose: Whose = 'lives'): boolean => hides([-9.4, 3, z], [3.6, 0, 0], [0, 2.6, 0], [0, 0, 1.4], him, shot, whose)
+  expect([van(1.2), van(3.4)]).toEqual([true, false])
+})

@@ -46,7 +46,7 @@ function beside(points: readonly V3[], i: number, side: number): V3 {
 }
 /** Between it and the mountain, in metres along the way: from there to there. It is so far from the middle, so high over the way and so thick. */
 const REST = { from: 5, to: 33, aside: -4.25, high: 1.35, up: 2.05, deep: 1.45 }
-const GEL: RGB = hex(0xf0c9b4)
+const GEL: RGB = hex(0xa9d8c6)
 const CUP: RGB = hex(0xc9cbd3), WAX: RGB = hex(0xfff4de), WICK: RGB = hex(0x2a211e)
 /** The tea lights: metres along the way from one to the next, and beside its middle. One is the size of a real one: he is eight centimetres high. */
 const EACH = 3.1, ASIDE = 2.75, CUPS = { r: 0.42, high: 0.36 }
@@ -65,14 +65,16 @@ function flame(s: Sink, f: Frame, k: number): void {
   lathe(s, f, [[0.02, 0.015], [0.09 * k, 0.045], [0.22 * k, 0]], [4, 3.4, 2], 6, STUFF.glow, 'none')
 }
 
-/** Does something large lie between the road round the mountain and the way to the tea, or on where one leans? It would hide the way, and take the light from it. */
+/** Does something large lie between the road round the mountain and the way to the tea, or on where one leans? It would hide the way, and take the light from it. Not farther up than there: beside it stands the
+ * carton he falls through in the film (film/reels/cardboard.ts). */
+const UP_THERE = -42
 export function clearOfTea(x: number, z: number): boolean {
   let [least, near] = [Infinity, tea.points[0]!]
   for (let i = 0; i + 1 < tea.points.length; i++) for (let k = 0; k < 6; k++) {
     const [p, q] = [tea.points[i]!, tea.points[i + 1]!], u = k / 6, a = [p[0] + (q[0] - p[0]) * u, p.at(-1)! + (q.at(-1)! - p.at(-1)!) * u] as const, d = Math.hypot(a[0] - x, a[1] - z)
     if (d < least) [least, near] = [d, [a[0], a[1]]]
   }
-  return least > (outAt(x, z) > outAt(near[0], near[1]!) ? 13 : 7.6)
+  return near[0]! > UP_THERE || least > (outAt(x, z) > outAt(near[0], near[1]!) ? 13 : 7.6)
 }
 
 export function foot(site: Site): void {

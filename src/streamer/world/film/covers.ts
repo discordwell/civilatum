@@ -3,7 +3,7 @@ import { found, lengthOf, outline, outlineOf } from '../cast/craft/flesh'
 import { drawCarried } from '../isle/pocket'
 import { boxOf } from '../land/kept'
 import { lens } from '../land/lens'
-import { goings, whole, whoseIs, type Goings } from '../draw/way'
+import { boxOfOne, goings, whole, whoseIs, type Goings } from '../draw/way'
 import { oneOf } from '../draw/troupe'
 import { room } from '../ride/careye'
 import { towerHigh } from '../ride/hats'
@@ -89,7 +89,7 @@ export function covers(w: World, game: Game<any>) {
         plain(i)
         const at = i
         from = i += lengthOf(one.it)
-        if (between(one.foot, one.size) && goes.of(`${id} ${k}`, one.foot, [one.size * 0.42, 0, 0], [0, one.size * 0.72, 0], [0, 0, one.size * 0.42], 'lives') <= 0.5) things.push(alone(`${id}: ${one.it.id}`, (s) => outline(s, found(sink.data, at)!)))
+        if (between(one.foot, one.size) && goes.of(`${id} ${k}`, ...boxOfOne(one.foot, one.size), 'lives') <= 0.5) things.push(alone(`${id}: ${one.it.id}`, (s) => outline(s, found(sink.data, at)!)))
         k++
       }
       plain(sink.n)
@@ -130,7 +130,7 @@ export function covers(w: World, game: Game<any>) {
       }
       for (const [h, herd] of (a.herds?.(me) ?? []).entries()) for (let k = 0, { it, at, n } = herd, long = it.names.length * 12; k < n; k++) {
         const foot: V3 = [at[k * long]!, at[k * long + 1]!, at[k * long + 2]!], size = it.reach * 1.3
-        if (!between(foot, size) || goes.of(`${a.id} ${h} ${k}`, foot, [size * 0.42, 0, 0], [0, size * 0.72, 0], [0, 0, size * 0.42], 'lives') > 0.5) continue
+        if (!between(foot, size) || goes.of(`${a.id} ${h} ${k}`, ...boxOfOne(foot, size), 'lives') > 0.5) continue
         things.push(alone(`${a.id}: ${it.id}`, (s) => outlineOf(s, herd, k)))
       }
       for (const [h, { prop, at, n }] of (a.copies?.(me) ?? []).entries()) for (let i = 0; i < n * 12; i += 12) {

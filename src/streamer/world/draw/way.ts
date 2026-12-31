@@ -1,4 +1,4 @@
-import { cross, dot, len, mul, sub, unit, type V3 } from '../../deadwatch/ending/mesh'
+import { add, cross, dot, len, mul, sub, unit, type Frame, type V3 } from '../../deadwatch/ending/mesh'
 import { isTree } from '../ride/crowns'
 import type { Prop, Shot } from '../types'
 
@@ -39,7 +39,8 @@ export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Wh
   // The eye stands in it: there is nothing else to see then, wherever its middle is.
   if (whose !== 'lure' && within(sub(shot.at, m), [x, y, z], was ? 2 * IN : IN) && (whose !== 'tree' || dot(sub(shot.at, m), y) > LEAVES * dot(y, y) * (was ? 1.2 : 1))) return true
   const a = sub(him, shot.at), l = len(a) || 0.01, way = mul(a, 1 / l), q = sub(m, shot.at), t = dot(q, way), axes = [x, y, z]
-  if (t < 0.3) return false
+  // Its middle is beside the lens already, and its side before him: whoever overtakes both (a filing cabinet on wheels, 2026-12-31).
+  if (t < 0.3) return whose !== 'lure' && HIS.some((up) => crosses(shot.at, add(him, [0, 1, 0], up), m, [x, y, z]))
   const along = (d: V3): number => Math.abs(dot(x, d)) + Math.abs(dot(y, d)) + Math.abs(dot(z, d))
   if (t - 0.35 * along(way) > l - 0.6) return false
   // What lies there flat and is no higher than his foot is a floor: somebody may be about to roll over it.
@@ -57,11 +58,34 @@ export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Wh
   const share = there(p.x, w * px, shot.w) * there(p.y, h * px, shot.h), all = (4 * w * px * h * px) / (shot.w * shot.h)
   return share > (whose === 'tree' ? CROWN : share < 0.84 * all && near < 0.82 ? CUT : SHARE) * (was ? BACK.share : 1)
 }
+/** Of him, over and under his middle, what one has to see. */
+const HIS = [0.9, -0.6] as const
+/** Does the way from one point to the other go through the box, before it is all but there? */
+function crosses(a: V3, b: V3, m: V3, axes: readonly V3[]): boolean {
+  let [from, to] = [0, 0.85]
+  const o = sub(a, m), d = sub(b, a)
+  for (const axis of axes) {
+    const l = len(axis) || 1, p = dot(o, axis) / l, v = dot(d, axis) / l
+    if (Math.abs(v) < 1e-6) { if (Math.abs(p) > l) return false; continue }
+    const [u, w] = [(-l - p) / v, (l - p) / v]
+    ;[from, to] = [Math.max(from, Math.min(u, w)), Math.min(to, Math.max(u, w))]
+  }
+  return from < to
+}
 /** Is it in the box, or so near it? */
 const within = (d: V3, axes: readonly V3[], by: number): boolean => axes.every((a) => { const l = len(a) || 1; return Math.abs(dot(d, a)) / l < l + by })
 /** The same for a box that lies along the axes of the map. */
 export const whole = (low: V3, high: V3, him: V3, shot: Shot, whose: Whose = 'all', was = false): boolean =>
   hides([(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], [(high[0] - low[0]) / 2, 0, 0], [0, (high[1] - low[1]) / 2, 0], [0, 0, (high[2] - low[2]) / 2], him, shot, whose, was)
+
+/** The box of a figure of the workshop that stands there and reaches so far: `foot` is where it stands, or its belly, so the box begins a little under that. It had lain half in the ground, and the upper drawers of
+ * a filing cabinet on wheels stayed before him (2026-12-31). */
+export const boxOfOne = ([x, y, z]: V3, size: number): readonly [V3, V3, V3, V3] => [[x, y + size * 0.3, z], [size * 0.42, 0, 0], [0, size * 0.72, 0], [0, 0, size * 0.42]]
+
+/** For somebody whose drawing is many things in one, sheets that open, letters that hop: this one of them is in his way now, and is left out. `mid` and `half`: its box, in its own frame. */
+export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot): boolean {
+  return !!shot.on && hides(add(add(add(f.o, f.x, mid[0]), f.y, mid[1]), f.z, mid[2]), mul(f.x, half[0]), mul(f.y, half[1]), mul(f.z, half[2]), shot.on, shot, 'soft')
+}
 
 /** So many copies of a kind of things can be out of his way at once. */
 export const GOING = 10

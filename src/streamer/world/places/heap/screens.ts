@@ -1,6 +1,7 @@
 import { add, atIn, dice, hex, mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { screen as set } from '../../../roll/props'
 import { clamp } from '../../../roll/math'
+import { inHisWay } from '../../draw/way'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Prop, type Site, type State } from '../../types'
 import { bear } from './shape'
@@ -98,7 +99,7 @@ export function screens(site: Site): [number, number, number][] {
       all.forEach(({ f, shows, glass }, k) => {
         const to: V3 = [shot.at[0] - glass[0], shot.at[1] - glass[1], shot.at[2] - glass[2]]
         // Nobody sees it from behind.
-        if (to[0] * f.z[0] + to[1] * f.z[1] + to[2] * f.z[2] < 0 || Math.hypot(...to) > 300) return
+        if (to[0] * f.z[0] + to[1] * f.z[1] + to[2] * f.z[2] < 0 || Math.hypot(...to) > 300 || inHisWay(cases[k]!.f, [0, 0, 0], cases[k]!.half, shot)) return
         picture(sink, f, glass, shows, s, k)
       })
     },
