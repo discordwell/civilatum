@@ -7,6 +7,7 @@ import { runs, surfOf, swellAt } from './bay'
 import { riders } from './breakers'
 import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
+import { dive } from './dive'
 import { edge } from './edge'
 import { flock, type Bird } from './flock'
 import { drifters, giant, NECK, SOMBRERO } from './giant'
@@ -32,6 +33,7 @@ export const coast: Place = {
   *build(site) {
     boards(site)
     pier(site)
+    dive(site)
     yield
     decor(site)
     yield

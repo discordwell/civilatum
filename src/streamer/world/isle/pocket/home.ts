@@ -72,12 +72,11 @@ export function gifts(site: Site): void {
   gift(site, 'firework', 50, -163)
   gift(site, 'firework', 159, 111)
   gift(site, 'firework', -186, 168)
-  // On edges: at the end of the road up, on the deck of the stunt lot, on the roof of the filling station, on the cliff over the sea.
+  // On edges: at the end of the road up, on the deck of the stunt lot, on the roof of the filling station; and before the diving board on the hill over the sea (coast/dive.ts).
   gift(site, 'balloon', -7, 23, 46)
   gift(site, 'balloon', 137, -160, 22)
   // In its corner away from the road: elsewhere it stood before whoever rides the line of that place (exit/line.ts).
   gift(site, 'balloon', -175, -160.8, 26)
-  gift(site, 'balloon', -76, -280, 14)
   // Where one sees what one writes: the grey plate, the foot of the Heap, wet sand.
   gift(site, 'pen', 20, 240)
   gift(site, 'pen', 12, 96)
