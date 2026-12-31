@@ -5,6 +5,7 @@ import { meadow } from '../flora/clocks'
 import { chicks, cock, hen } from '../folk'
 import { folk } from '../folk/settle'
 import { gameOf, SOWN } from '../game'
+import { CLEAR, hats } from '../hats'
 import { hut } from './hut'
 import { garden } from './garden'
 import { edge } from './edge'
@@ -54,5 +55,5 @@ export const PLACES: readonly Place[] = [
   rocks,
   // All that lies between them.
   // And what the game sets down itself (alp/game.ts).
-  { ...between, flora: [...(between.flora ?? []), ...SOWN], *build(site) { site.actor(meadow); yield* between.build(site) ?? []; folk(site); gameOf(site) } },
+  { ...between, flora: [...(between.flora ?? []), ...SOWN, ...CLEAR], *build(site) { site.actor(meadow); yield* between.build(site) ?? []; hats(site); folk(site); gameOf(site) } },
 ]
