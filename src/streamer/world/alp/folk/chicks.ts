@@ -3,6 +3,7 @@ import { rise } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
 import type { Actor, State, World } from '../../types'
+import { besideHens } from './hens'
 import { drawChick } from './shapes/chick'
 
 // Five chicks without a plan: they come after whoever moves, in a row, fall over straw, get up and have to run. At night they are under the hen: five heads, and then none. What one looks like is in shapes/chick.ts.
@@ -36,6 +37,7 @@ export function chicks({ at, home = at, range = 60 }: { at: V3; home?: V3; range
         // They do not stand in one another.
         let px = 0, pz = 0
         for (const o of me.all) if (o !== c) { const ox = c.at[0] - o.at[0], oz = c.at[2] - o.at[2], d = Math.hypot(ox, oz); if (d < 1.5 && d > 1e-3) { px += (ox / d) * (1.5 - d) * 0.12; pz += (oz / d) * (1.5 - d) * 0.12 } }
+        if (!sleeps) { const [hx, hz] = besideHens(s, c.at[0], c.at[2], 2.5); px += hx * 0.2; pz += hz * 0.2 }
         const x = c.at[0] + Math.cos(c.yaw) * c.v * DT + px, z = c.at[2] - Math.sin(c.yaw) * c.v * DT + pz, y = under(w, x, c.at[1], z)
         if (Math.abs(y - c.at[1]) < 0.9) c.at = [x, c.at[1] + clamp(y - c.at[1], -0.2, 0.12), z]
         else c.yaw += 0.1

@@ -46,7 +46,7 @@ export const PLACES: readonly Place[] = [
   edge,
   plot('tree', -190, -26, 62, 62, [-238, -50, E]),
   plot('wood', -204, -216, 84, 84, [-156, -170, W]),
-  plot('meadow', -8, -196, 98, 54, [-66, -184, E], (site) => layGreg(site, GREG), { ...gregsBank(GREG), roads: [{ id: 'to-greg', wide: 4.5, points: [[-88, -181], [-94, -204], [-88, -224], [-72, -231]] }] }),
+  plot('meadow', -8, -196, 98, 54, [-66, -184, E], (site) => layGreg(site, GREG), { ...gregsBank(GREG), roads: [{ id: 'to-greg', wide: 4.5, points: [[-88, -181], [-96, -204], [-92, -226], [-79, -237], [-71, -235.4]] }] }),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
   { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build(site) { site.actor(meadow); standIn('alp')(site) } },

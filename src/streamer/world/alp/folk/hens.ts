@@ -98,7 +98,7 @@ export function hen({ id, at, yaw, temper, dress, range = 30 }: HenLives): Actor
       if (strays > range * 1.6) { v = Math.max(v, 3); heads(wrap(Math.atan2(-(at[2] - me.at[2]), at[0] - me.at[0]) - me.yaw), 3) }
       me.v += clamp(v - me.v, -16 * DT, 11 * DT)
       me.yaw = wrap(me.yaw + turns * DT)
-      const c = Math.cos(me.yaw), n = Math.sin(me.yaw), go = me.v * DT, x = me.at[0] + c * go, z = me.at[2] - n * go
+      const c = Math.cos(me.yaw), n = Math.sin(me.yaw), go = me.v * DT, [ax, az] = besideHens(s, me.at[0], me.at[2], 4.4, `hen.${id}`), x = me.at[0] + c * go + ax * 0.06, z = me.at[2] - n * go + az * 0.06
       // Not through a wall, and not over an edge.
       const y = ground(w, x, me.at[1], z), wall = me.v > 0.2 && w.solid.ray([me.at[0], me.at[1] + 2.4, me.at[2]], [me.at[0] + c * 2.6, me.at[1] + 2.4, me.at[2] - n * 2.6])
       if (Math.abs(y - me.at[1]) < 1.1 && !(wall && Math.abs(wall.n[1]) < 0.6)) me.at = [x, me.at[1] + clamp(y - me.at[1], -0.16, 0.16), z]
@@ -167,6 +167,16 @@ function poseOf(me: Me, t: number, dress: Dress, seed: number): HenPose {
   }
 }
 const DUST = hex(0xb79a72)
+/** Nobody walks through a hen: how far whoever stands at (x, z) has to make way for those there are, so that he is no nearer than that to any. */
+export function besideHens(s: State, x: number, z: number, near: number, but = ''): [x: number, z: number] {
+  let [ox, oz] = [0, 0]
+  for (const id in s.cast) {
+    if (!id.startsWith('hen.') || id === but) continue
+    const [hx, , hz] = (s.cast[id] as Me).at, dx = x - hx, dz = z - hz, d = Math.hypot(dx, dz)
+    if (d < near && d > 1e-3) { ox += (dx / d) * (near - d); oz += (dz / d) * (near - d) }
+  }
+  return [ox, oz]
+}
 /** What her feet throw up behind her. */
 function dusts(me: Me, t: number, much: number, age: number): void {
   const c = Math.cos(me.yaw), n = Math.sin(me.yaw)

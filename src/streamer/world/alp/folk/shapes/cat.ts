@@ -22,7 +22,7 @@ const inFace = (p: V3): V3 => { const d = sub(p, FACE.o); return [dot(d, FACE.x)
 /** As `turned` has it, for a lump that lies as her head does. */
 const lie = [-1.12, 0.1, -0.1] as const
 
-const EYE = (k: 1 | -1): Eye => ({ at: C(0.56, 0.08, 0.47 * k), r: 0.5, out: dirIn(FACE, [1, 0.06, 0.42 * k]), corner: dirIn(FACE, [0.25, -0.26, -k]), high: 0.62, low: 0.5 })
+const EYE = (k: 1 | -1): Eye => ({ at: C(0.55, 0.08, 0.47 * k), r: 0.48, out: dirIn(FACE, [1, 0.06, 0.42 * k]), corner: dirIn(FACE, [0.25, -0.26, -k]), high: 0.62, low: 0.5 })
 const TAIL: readonly V3[] = [[-3.35, 1.15, 0.2], [-3.95, 0.85, 1.1], [-3.75, 0.42, 1.95], [-3.55, -0.7, 2.42], [-3.5, -2.1, 2.5]], END: V3 = [-3.45, -3.7, 2.45]
 const REST: Record<Bone, V3> = {
   body: [0, 1.4, 0], belly: [-0.7, 1.3, 0], head: C(-0.5, -0.3, 0), earR: C(-0.05, 0.78, 0.62), earL: C(-0.05, 0.78, -0.62), lidR: EYE(1).at, lidL: EYE(-1).at, paw: [1.15, 0.55, 1.75], toes: [1.2, -0.95, 2.35],
@@ -60,11 +60,13 @@ const apart = (p: V3): number => Math.min(...([1, -1] as const).map((k) => Math.
 const foot = (y: number) => (p: V3): number => p[1] - y
 
 const ear = (k: 1 | -1): S => ({
-  stuff: 'coat', paint: ['grey', 'inner'], bone: k > 0 ? 'earR' : 'earL', cell: 0.8, soft: 0.1, patch: (p) => { const [a, b] = inFace(p); return b > 0.86 && a > 0.06 - (b - 0.9) * 0.1 ? -1 : 1 },
+  stuff: 'coat', paint: ['grey', 'inner'], bone: k > 0 ? 'earR' : 'earL', cell: 0.8, soft: 0.1, 
+  // Rose where it is hollow.
+  patch: (p) => { const [a, b, c] = inFace(p), t = clamp((b - 0.86) / 0.64), d = Math.hypot(a - 0.36 + 0.24 * t, (Math.abs(c) - 0.62 - 0.24 * t) * 1.05); return b > 0.8 ? d - 0.4 * (1 - 0.8 * t) : 1 },
   lumps: [{ at: C(-0.08, 0.72, 0.6 * k), to: C(-0.12, 1.55, 0.88 * k), r: 0.46, thin: 0.07 }, { at: C(0.36, 0.86, 0.62 * k), to: C(0.12, 1.5, 0.86 * k), r: 0.38, thin: 0.06, cut: true, soft: 0.07 }],
   grows: [
-    { every: 0.13, way: (p) => dirIn(FACE, [0, 1, 0.3 * k + 0 * p[0]]), long: 0.22, wide: 0.04, lift: 0.2, curl: 0.2, root: 0.85, where: (p) => (inFace(p)[0] > 0.08 ? 0 : 1) },
-    { every: 0.15, way: () => dirIn(FACE, [0.3, 0.9, -0.5 * k]), long: 0.5, wide: 0.035, lift: 0.5, curl: 0.4, root: 0.9, near: 1, where: (p) => { const [a, b] = inFace(p); return a > 0.05 && b < 1.15 ? 0.7 : 0 } },
+    { every: 0.13, way: (p) => dirIn(FACE, [0, 1, 0.3 * k + 0 * p[0]]), long: 0.22, wide: 0.03, lift: 0.2, curl: 0.2, root: 0.85, where: (p) => (inFace(p)[0] > 0.04 ? 0 : 1) },
+    { every: 0.12, way: () => dirIn(FACE, [0.3, 0.9, -0.5 * k]), long: 0.5, wide: 0.022, lift: 0.5, curl: 0.4, root: 0.9, near: 1, where: (p) => { const [a, b] = inFace(p); return a > 0.05 && b < 1.15 ? 0.7 : 0 } },
   ],
 })
 const hair = (long: number, every: number): NonNullable<S['grows']>[number] => ({ every, way: backwards, long, wide: 0.05, lift: 0.22, curl: 0.3, wild: 0.6, round: 0.5, root: 0.86, leaf: [0.7, 1, 0.8, 0], near: 1, where: (_, n) => (n[1] < -0.35 ? 0 : 1) })
@@ -126,7 +128,7 @@ export function drawCat(s: Sink, f: Frame, p: CatPose): Frame {
   b.toes = joint(b.paw, 'paw', 'toes', 0, 0, 0.35 * dreams * Math.sin(now * 17 + 1))
   let t = (b.tail1 = joint(body, 'body', 'tail1'))
   // Where it bends over the edge it bends back up, and its end stands there and waits.
-  for (const [i, n] of (['tail2', 'tail3', 'tail4', 'tail5'] as const).entries()) t = b[n] = joint(t, `tail${i + 1}` as Bone, n, 0, (i > 2 ? -hook * 0.5 : 0) - lift * [0.5, 0.95, 0.75, -0.35][i]!, i > 1 ? tail * 0.35 * (i - 1) * (1 - 0.7 * lift) : 0)
+  for (const [i, n] of (['tail2', 'tail3', 'tail4', 'tail5'] as const).entries()) t = b[n] = joint(t, `tail${i + 1}` as Bone, n, 0, (i > 2 ? -hook * 0.5 : 0) - lift * [0.35, 0.8, 0.6, 1][i]!, i > 1 ? tail * 0.35 * (i - 1) * (1 - 0.7 * lift) : 0)
   show(s, CAT, b, { wide: p.wide ?? 0.2, gaze: [p.gazeX ?? 0, p.gazeY ?? 0], shut: 1 - Math.max(right, left), seed: 2 })
   return head
 }

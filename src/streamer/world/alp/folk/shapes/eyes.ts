@@ -48,9 +48,9 @@ export function eyeOf<B extends string, P extends string>(e: Eye, up: V3, l: Lid
   return [
     { stuff: 'eyeball', paint: [l.iris, l.white], bone: l.head, worn: l.pupil, bead: { at: e.at, r, out } },
     { stuff: l.stuff, paint: l.skin, bone: l.lid, up: axis, lathe: { at: e.at, axis, rows: ball(r * 1.08), sides: 20, arc: arc(high, 2.9) } },
-    { stuff: l.stuff, paint: l.skin, bone: under, up: axis, lathe: { at: e.at, axis, rows: ball(r * 1.075), sides: 16, arc: arc(-2.8, -low) } },
+    { stuff: l.stuff, paint: l.skin, bone: under, up: axis, lathe: { at: e.at, axis, rows: ball(r * 1.03), sides: 16, arc: arc(-2.8, -low) } },
     { stuff: 'flesh', paint: l.edge, bone: l.lid, worn: 0.6, band: () => 7, line: { path: rim(high, r * 1.055), r: r * 0.036, steps: 24, sides: 6 } },
-    { stuff: 'flesh', paint: l.edge, bone: under, worn: 1, band: () => 7, line: { path: rim(-low, r * 1.045), r: r * 0.034, steps: 24, sides: 6 } },
+    { stuff: 'flesh', paint: l.edge, bone: under, worn: 1, band: () => 7, line: { path: rim(-low, r * 1.02), r: r * 0.034, steps: 24, sides: 6 } },
     ...lashes,
   ] as Skin<B, P>[]
 }

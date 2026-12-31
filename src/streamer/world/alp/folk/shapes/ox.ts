@@ -25,7 +25,7 @@ const smooth = (v: number): number => { const u = clamp(v); return u * u * (3 - 
 const REST: Record<Bone, V3> = {
   body: [0, 0, 0], belly: [-2, 8, 0], neck1: [7.4, 14.6, 0], neck2: [10.9, 17.2, 0], head: H(0.2, -1.6, 0), jaw: H(2.2, -2.6, 0), ring: H(8.75, -1.95, 0), earR: H(1.15, -1.25, 1.9), earL: H(1.15, -1.25, -1.9),
   lidR: H(3.5, -1.3, 1.62), lidL: H(3.5, -1.3, -1.62), flankR: [-3.5, 11, 6.2], flankL: [-3.5, 11, -6.2], back: [-1, 17, 0],
-  tail1: [-13.4, 15.2, 0], tail2: [-17.4, 13.5, 0.2], tail3: [-21.6, 12.1, 0.7], tail4: [-26, 10.2, 1.3], tail5: [-30, 8.6, 1.1],
+  tail1: [-13.4, 15.2, 0], tail2: [-17.4, 13.5, -0.8], tail3: [-21.6, 12.1, -2.2], tail4: [-26, 10.2, -3.6], tail5: [-30, 8.6, -4.4],
 }
 
 const trunk: L[] = [
@@ -130,7 +130,7 @@ const skull: L[] = [
   { at: H(0.1, -0.9, 0), r: [1.1, 1.15, 1.55], turn: lie() },
   { at: H(3.4, -1.55, 0), to: H(7.4, -1.75, 0), r: 1.5, thin: 1.15, soft: 0.9 },
   { at: H(3.6, -0.75, 0), r: [2.2, 0.7, 1.2], turn: lie(-0.05), soft: 0.8 },
-  { at: H(7.75, -1.85, 0), r: [1.2, 1.2, 1.6], turn: lie(), soft: 0.8 },
+  { at: H(7.5, -1.8, 0), r: [1.15, 1.1, 1.55], turn: lie(), soft: 0.8 },
   ...both((k) => [
     { at: H(3.1, -0.62, 1.5 * k), r: [1.15, 0.6, 0.72], turn: lie(0.05), soft: 0.6 },
     { at: H(3.2, -3.1, 1.05 * k), r: [2.1, 1.75, 0.95], turn: lie(0.12), soft: 0.8, bone: 'jaw' as const },
@@ -147,24 +147,24 @@ const faceway = (p: V3): V3 => {
 }
 const blaze = (p: V3): number => {
   const [a, b, c] = inHead(p), wide = 0.55 + 0.62 * smooth((3.4 - a) / 2.2) - 0.5 * smooth((1.3 - a) / 1.4) + 0.95 * smooth((a - 6.2) / 1.4)
-  return Math.abs(c) - wide - 0.1 * Math.sin(a * 2.7 + c) + 0.9 * Math.max(0, -b - 2.2) * smooth((7.4 - a) / 1.4)
+  return Math.abs(c) - wide - 0.1 * Math.sin(a * 2.7 + c) + 0.9 * Math.max(0, -b - 2.2) * smooth((7.4 + 0.45 * Math.sin(b * 4.1 + c * 1.7) + 0.2 * Math.sin(b * 11 - c * 5) - a) / 2.2)
 }
 const horn = through([[0.75, -0.75, 1.1], [0.35, -0.35, 2.6], [0.25, 0.15, 4.1], [0.75, 1.2, 5.5], [1.75, 2.75, 6.1], [2.7, 4.4, 5.9]])
 const hairAt = (p: V3): number => { const [a, , c] = inHead(p), e = Math.hypot(a - EYE.a, (Math.abs(c) - EYE.c) * 0.3); return e < 1 ? 0.7 : 1 }
 
 /** His eyes lie at the sides of his head and look ahead a little; he is half asleep. */
-const eyeAt = (k: 1 | -1): Eye => ({ at: H(EYE.a, EYE.b, EYE.c * k), r: EYE.r, out: dirIn(HEAD, [0.42, 0.2, k]), corner: dirIn(HEAD, [1, 0.42, 0]), high: 0.26, low: 0.56 })
+const eyeAt = (k: 1 | -1): Eye => ({ at: H(EYE.a, EYE.b, EYE.c * k), r: EYE.r, out: dirIn(HEAD, [0.42, 0.2, k]), corner: dirIn(HEAD, [1, 0.42, 0]), high: 0.26, low: 0.44 })
 const eye = (k: 1 | -1): S[] => eyeOf<Bone, Paint>(eyeAt(k), HEAD.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'tip', skin: 'hide', edge: 'dark', stuff: 'hide', pupil: 1, lashes: 0.95 })
 
 const ear = (k: 1 | -1): S => ({
-  stuff: 'hide', paint: ['hide', 'cream'], bone: k > 0 ? 'earR' : 'earL', cell: 0.4, soft: 0.3, patch: (p) => { const [a, , c] = inHead(p); return Math.abs(c) > 2.5 && a > 1.32 ? -1 : 1 },
+  stuff: 'hide', paint: ['hide', 'dark'], bone: k > 0 ? 'earR' : 'earL', cell: 0.4, soft: 0.3, patch: (p) => { const [a, , c] = inHead(p); return Math.abs(c) > 2.5 && a > 1.32 ? -1 : 1 },
   lumps: [
     { at: H(1.15, -1.3, 1.9 * k), to: H(1.1, -1.4, 2.8 * k), r: 0.6, thin: 0.75 }, { at: H(1, -1.55, 3.9 * k), r: [0.5, 1.02, 1.7], turn: lie(0, 0, 0.12 * k) },
     { at: H(1.55, -1.5, 3.85 * k), r: [0.55, 0.74, 1.42], turn: lie(0, 0, 0.12 * k), cut: true, soft: 0.25 },
   ],
   grows: [
     { every: 0.36, way: () => dirIn(HEAD, [0, -0.25, k]), long: 0.8, wide: 0.12, lift: 0.22, curl: 0.25, root: 0.9, leaf: [0.8, 1, 0], near: 1 },
-    { every: 0.25, way: (p) => dirIn(HEAD, [0.8, inHead(p)[1] > -1.5 ? -0.5 : 0.5, 0.8 * k]), long: 1.2, wide: 0.075, lift: 0.55, curl: 0.6, wave: 0.3, root: 0.8, near: 1, where: (p) => { const [a, , c] = inHead(p); return a > 1.25 && Math.abs(c) > 2.5 && Math.abs(c) < 4.9 ? 0.9 : 0 } },
+    { every: 0.2, way: (p) => dirIn(HEAD, [0.8, inHead(p)[1] > -1.5 ? -0.5 : 0.5, 0.8 * k]), long: 1.05, wide: 0.04, lift: 0.5, curl: 0.7, wave: 0.3, root: 1, near: 1, where: (p) => { const [a, , c] = inHead(p); return a > 1.25 && Math.abs(c) > 2.5 && Math.abs(c) < 4.9 ? 0.9 : 0 } },
   ],
 })
 
@@ -189,13 +189,13 @@ const face: S[] = [
     stuff: 'flesh', paint: 'nose', bone: 'head', cell: 0.24, soft: 0.3, worn: (p) => 0.55 + 0.45 * clamp((inHead(p)[0] - 8.3) / 0.4), band: () => 0.075,
     lumps: [
       { at: H(8.35, -1.5, 0), r: [0.72, 0.86, 1.42], turn: lie() }, { at: H(8.3, -2.25, 0), r: [0.62, 0.52, 1.1], turn: lie(0.1) }, ...both((k) => [{ at: H(8.45, -1.3, 0.95 * k), r: [0.62, 0.66, 0.62], turn: lie(0, -0.3 * k), soft: 0.25 }]),
-      ...both((k) => [{ at: H(8.98, -1.32, 0.98 * k), r: [0.42, 0.24, 0.32], turn: lie(-0.35, -0.75 * k, 0.5 * k), cut: true, soft: 0.14 }, { at: H(8.75, -1.05, 1.32 * k), r: [0.5, 0.12, 0.24], turn: lie(-0.2, -0.9 * k, 0.3 * k), cut: true, soft: 0.14 }]),
+      ...both((k) => [{ at: H(8.98, -1.32, 0.98 * k), r: [0.42, 0.24, 0.32], turn: lie(-0.35, -0.75 * k, 0.5 * k), cut: true, soft: 0.14 }]),
       // A groove down the middle.
-      { at: H(9.12, -1.95, 0), r: [0.14, 0.7, 0.05], turn: lie(), cut: true, soft: 0.12 },
+      { at: H(9.16, -1.95, 0), r: [0.12, 0.7, 0.05], turn: lie(), cut: true, soft: 0.14 },
     ],
   },
   // It is dark in there.
-  ...([1, -1] as const).map((k): S => ({ stuff: 'dark', paint: 'tip', bone: 'head', bead: { at: H(8.62, -1.28, 0.99 * k), r: [0.36, 0.25, 0.3], out: dirIn(HEAD, [1, 0.3, 0.75 * k]) } })),
+  ...([1, -1] as const).map((k): S => ({ stuff: 'dark', paint: 'tip', bone: 'head', bead: { at: H(8.6, -1.3, 1.0 * k), r: [0.42, 0.27, 0.34], out: dirIn(HEAD, [1, 0.3, 0.75 * k]) } })),
   { stuff: 'wire', paint: 'brass', bone: 'ring', line: { path: (t) => { const a = t * Math.PI * 2; return H(8.72 + 0.22 * (1 - Math.cos(a)), -2.0 - 0.82 * (1 - Math.cos(a)) + 0.1, 0.86 * Math.sin(a)) }, r: 0.095, steps: 40, closed: true, sides: 10 } },
   ...([1, -1] as const).map((k): S => ({
     stuff: 'hoof', paint: ['horn', 'tip'], bone: 'head', worn: (p) => smooth((inHead(p)[1] - 1.4) / 2.6), seam: () => 9,
@@ -207,7 +207,7 @@ const face: S[] = [
 // ---- the tail, the strap
 
 const tailPoints = (['tail1', 'tail2', 'tail3', 'tail4', 'tail5'] as const).map((n) => REST[n])
-const TIP: V3 = [-33, 7.5, 0.6]
+const TIP: V3 = [-33, 7.5, -4.6]
 const tail: S[] = [
   {
     stuff: 'hide', paint: 'hide', bone: 'tail1', cell: 0.75, soft: 0.7,
@@ -215,7 +215,7 @@ const tail: S[] = [
     grows: [{ every: 0.5, way: () => [-1, -0.35, 0], long: 1, wide: 0.16, lift: 0.18, curl: 0.3, root: 0.9, leaf: [0.8, 1, 0], near: 1 }],
   },
   {
-    stuff: 'coat', paint: ['dark', 'hide'], bone: 'tail5', cell: 1, soft: 0.5, patch: (p) => Math.sin(p[2] * 11 + p[1] * 7) - 0.3, lumps: [{ at: [-29.4, 8.85, 1.1], to: TIP, r: 0.62, thin: 0.42 }],
+    stuff: 'coat', paint: ['dark', 'hide'], bone: 'tail5', cell: 1, soft: 0.5, patch: (p) => Math.sin(p[2] * 11 + p[1] * 7) - 0.3, lumps: [{ at: [-29.4, 8.85, -4.3], to: TIP, r: 0.62, thin: 0.42 }],
     grows: [{ every: 0.36, way: (p) => [-1, -0.2, 0.25 * Math.sin(p[2] * 9 + p[0] * 3)], long: 3, wide: 0.17, lift: 0.24, curl: 0.3, wild: 0.8, wave: 0.3, round: 0.8, root: 0.7, leaf: [0.6, 1, 0.9, 0.7, 0] }],
   },
 ]
@@ -235,7 +235,7 @@ const strap: S[] = [
 
 export const GREG = figure({
   id: 'greg', cell: 0.56, reach: 24, easy: 1.7, alp: true, deep: 7, bones: REST,
-  paints: { hide: 0x874e2c, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xd9b98c, nose: 0x9c6258, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0xb98d38, leather: 0x6d4022, iris: 0x96602c },
+  paints: { hide: 0x874e2c, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xc9a57a, nose: 0x9c6258, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0xb98d38, leather: 0x6d4022, iris: 0x96602c },
   skins: [
     { stuff: 'hide', paint: ['hide', 'cream'], bone: 'body', soft: 1.6, lumps: trunk, rough: ribs, patch: (p) => p[1] - 3 - 0.5 * Math.sin(p[0] * 0.9) - 3 * smooth((p[0] - 8) / 3) * smooth((4 - Math.abs(p[2])) / 3), grows: pelt },
     ...leg(LEGS.hindR, -0.15), ...leg(LEGS.hindL, 0.15), ...leg(LEGS.foreR, Math.PI - 0.15), ...leg(LEGS.foreL, -0.05),

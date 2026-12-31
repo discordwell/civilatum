@@ -126,7 +126,7 @@ const bird = ({ id, cock, paints }: Kind): Figure<Bone, Paint> => {
         stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: 'body', soft: 0.4, lumps, worn: 0.18, cell: 1.2,
         grows: [
           { every: 0.24, way: lies, long: (p) => 0.6 + 0.16 * smooth(-p[0]) - 0.16 * smooth(p[0] - 0.3), wide: (p) => 0.2 - 0.045 * smooth(p[0] - 0.2), lift: 0.17, curl: 0.16, wild: 0.45, shaft: true, root: 0.62, leaf: [0.6, 1, 0.92, 0.42],
-            where: (p, n) => (p[1] > 4.75 || p[1] < 2.1 || under(p, n) ? 0 : 1) },
+            where: (p, n) => (p[1] > 5.05 || p[1] < 2.1 || under(p, n) ? 0 : 1) },
         ],
       },
       {
@@ -163,7 +163,7 @@ const tail = (cock: boolean): S[] => {
 }
 const RED = 0xb8281c, COMMON = { red: RED, leg: 0xd39a3a, iris: 0xe08a24, rim: 0x3a1712 } as const
 export const HEN = bird({ id: 'hen', cock: false, paints: { ...COMMON, main: 0xdedcd8, lace: 0xcfcdca, spot: 0xe6e4e0, neck: 0xe2dfda, tail: 0xd8d6d2, beak: 0xdcc08a } })
-export const COCK = bird({ id: 'cock', cock: true, paints: { ...COMMON, main: 0x8a3216, lace: 0x3b1a10, spot: 0xa9421c, neck: 0xd98a2a, tail: 0x0c1512, beak: 0xb98a4a, red: 0xc02418 } })
+export const COCK = bird({ id: 'cock', cock: true, paints: { ...COMMON, main: 0x7c3a20, lace: 0x4e2414, spot: 0x8c4526, neck: 0xcf8a34, tail: 0x0c1512, beak: 0xb98a4a, red: 0xc02418 } })
 
 /** What the three of them have on. */
 export type Dress = 'white' | 'brown' | 'speckled'
