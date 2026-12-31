@@ -2,9 +2,10 @@
 // other: what differs is ink, and what the other one has there is the board behind it. For each sign that is one number (as WCAG counts it, 21 is black on white): how much lighter the one is than the other, as the colours
 // come out of the shader; with the sun on it, in its own shade, and at night. The worst first; exit 1 if one is under 4.5 by day or under 3 at night.
 //
-//   VITE_GAME=streamer node node_modules/vite/bin/vite.js build --outDir .shots/dist --emptyOutDir && node scripts/signs.mjs .shots/dist [words] [--all] [--pictures=.shots/signs] [--style=trash]
+//   VITE_GAME=streamer node node_modules/vite/bin/vite.js build --outDir .shots/dist --emptyOutDir && node scripts/signs.mjs .shots/dist [words] [--all] [--light=sun,shade,night] [--pictures=.shots/signs] [--style=trash]
 //
-// `words`: only those that say this. The same words on the same thing are looked at once, unless `--all`. `--pictures`: a picture of each that fails, in each light. A picture takes a quarter of a second without a graphics card.
+// `words`: only those that say this. The same words on the same thing are looked at once, unless `--all`. `--pictures`: a picture of each that fails, in each light. It is drawn small and at the lowest quality: that is a quarter
+// of a second a picture without a graphics card, and the colours are the same.
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
@@ -18,7 +19,7 @@ if (!distArg) {
   process.exit(2)
 }
 const dist = resolve(distArg), all = args.includes('--all'), pictures = opt('pictures'), style = opt('style') ?? 'trash'
-const [W, H] = [400, 226]
+const [W, H] = [160, 90], lights = opt('light')?.split(',') ?? ['sun', 'shade', 'night']
 /** Where it is enough, by day and at night. */
 const ENOUGH = { sun: 4.5, shade: 4.5, night: 3 }
 
@@ -60,7 +61,7 @@ async function page() {
       return g.getImageData(0, 0, c.width, c.height)
     }
   })
-  await p.goto(`http://127.0.0.1:${server.address().port}/streamer/?only=world&play=bigCheese&still=1&mute=1&bare=1&quality=1&style=${style}&signs=1`)
+  await p.goto(`http://127.0.0.1:${server.address().port}/streamer/?only=world&play=bigCheese&still=1&mute=1&bare=1&quality=3&style=${style}&signs=1`)
   await p.waitForFunction(() => window.world?.state?.(), null)
   console.log(`the island is built (${since()})`)
   await p.waitForFunction(() => { world.run(1, ''); return world.cost().triangles > 0 }, null, { polling: 500 })
@@ -69,10 +70,10 @@ async function page() {
 }
 
 /** The picture of one sign in one light, as text: red, green and blue of each point. */
-const take = (p, sign, light, blank) => p.evaluate(([w, light, blank]) => {
+const take = (p, sign, light, blank, whole) => p.evaluate(([w, light, blank, whole]) => {
   const [x, y, z] = w.out, flat = Math.hypot(x, z), s = world.state(), V = 0.5, wide = Math.tan(V / 2)
-  // From so far that all of it is in the picture, and a little from below, as he sees it.
-  const shape = innerWidth / innerHeight, d = Math.max((w.half * 1.12) / wide, (Math.max(w.high, flat < 0.5 ? w.r : 0) * 0.62) / (wide / shape), 0.9)
+  // From so near that its letters are as high as the picture, or from so far that all of it is in it.
+  const shape = innerWidth / innerHeight, d = Math.max(whole ? (w.half * 1.12) / wide : 0, (Math.max(w.high, flat < 0.5 ? w.r : 0) * 0.62) / (wide / shape), 0.9)
   const up = y > 0.7 ? [-1, 0, 0] : [0, 1, 0]
   const n = flat > 0.01 ? [x / flat, z / flat] : [1, 0]
   if (!blank) s.tick += 60 // so long that the light is another one at once (draw/dusk.ts)
@@ -85,14 +86,14 @@ const take = (p, sign, light, blank) => p.evaluate(([w, light, blank]) => {
   let out = ''
   for (let i = 0; i < data.length; i += 4) out += String.fromCharCode(data[i], data[i + 1], data[i + 2])
   return { width, height, dots: btoa(out) }
-}, [sign, light, blank]).then(({ width, height, dots }) => ({ width, height, dots: Buffer.from(dots, 'base64') }))
+}, [sign, light, blank, whole]).then(({ width, height, dots }) => ({ width, height, dots: Buffer.from(dots, 'base64') }))
 
 const linear = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4))
 const bright = (d, i) => 0.2126 * linear[d[i]] + 0.7152 * linear[d[i + 1]] + 0.0722 * linear[d[i + 2]]
 const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
 
 /** How much the ink and its board are apart; null where there is no ink to be seen. */
-function apart({ dots: a, width, height }, { dots: b }) {
+function apart({ dots: a, width, height }, { dots: b }, whole) {
   const ink = new Uint8Array(width * height)
   for (let i = 0; i < ink.length; i++) ink[i] = Math.max(Math.abs(a[i * 3] - b[i * 3]), Math.abs(a[i * 3 + 1] - b[i * 3 + 1]), Math.abs(a[i * 3 + 2] - b[i * 3 + 2])) > 5
   const [on, under, seen] = [[], [], []]
@@ -104,7 +105,8 @@ function apart({ dots: a, width, height }, { dots: b }) {
     under.push(bright(b, i * 3))
     seen.push(i)
   }
-  if (on.length < 40) return null
+  // Far fewer than its letters would cover: something stands before it, or it is not there now, and what one sees is another sign far off.
+  if (on.length < width * height * (whole ? 0.002 : 0.01)) return null
   const [i, j] = [middle(on), middle(under)]
   const colour = (d, at) => '#' + [0, 1, 2].map((c) => Math.round(middle(seen.map((k) => d[k * 3 + c]))).toString(16).padStart(2, '0')).join('')
   return { ratio: (Math.max(i, j) + 0.05) / (Math.min(i, j) + 0.05), ink: colour(a), board: colour(b), dots: on.length }
@@ -147,13 +149,20 @@ try {
   const list = []
   for (const [i, sign] of signs.entries()) {
     const row = { sign, i, by: {} }
-    for (const light of ['sun', 'shade', 'night']) {
-      const a = await take(p, sign, light, false)
-      row.by[light] = apart(a, await take(p, sign, light, true))
+    let whole = false
+    for (const light of lights) {
+      let a = await take(p, sign, light, false, whole)
+      row.by[light] = apart(a, await take(p, sign, light, true, whole), whole)
+      if (!row.by[light] && !whole) {
+        whole = true
+        a = await take(p, sign, light, false, whole)
+        row.by[light] = apart(a, await take(p, sign, light, true, whole), whole)
+      }
       const fails = row.by[light] && row.by[light].ratio < ENOUGH[light]
       if (pictures && (fails || args.includes('--each'))) writeFileSync(join(pictures, `${String(i).padStart(3, '0')}-${sign.place}-${sign.says.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 24)}-${light}.png`), png(a))
     }
     list.push(row)
+    if (args.includes('--slow')) console.log(since(), sign.says, JSON.stringify(await p.evaluate(() => { const { triangles, calls, ms, parts } = world.cost(); return { triangles, calls, ms, parts } })))
   }
   // How far it is from what is enough, in the light in which it is farthest from it.
   const worst = ({ by }) => Math.min(...Object.entries(by).map(([k, v]) => (v ? v.ratio / ENOUGH[k] : 9)))

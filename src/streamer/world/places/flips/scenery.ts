@@ -6,6 +6,7 @@ import { find } from '../../isle/finds'
 import { machine } from '../../isle/machine'
 import { sign, write } from '../../signs'
 import { hopping } from '../../signs/hop'
+import { boards } from '../../draw/kept'
 import { STUFF, type Actor, type Prop, type Site, type State } from '../../types'
 import { GATES } from '../ring/gates'
 import { battered } from './letters'
@@ -67,7 +68,7 @@ export const bestBoard: Actor<BoardState> = {
     const f = turned([BOARD.x - 0.24, F + BOARD.foot + BOARD.high / 2, BOARD.z], -Math.PI / 2)
     const [w, h] = [BOARD.wide / 2, BOARD.high / 2]
     const flash = state.tick - me.lit < 120 && Math.floor((state.tick - me.lit) / 8) % 2
-    panel(s, f, w - 0.35, h - 0.35, flash ? C.yellow : C.white)
+    boards(s, () => panel(s, f, w - 0.35, h - 0.35, flash ? C.yellow : C.white))
     // Written once, until somebody jumps better.
     const text = `${me.name} ${me.points}`
     if (written.text !== text) written = { text, draw: piece((sink, g) => {

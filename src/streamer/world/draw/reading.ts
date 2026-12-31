@@ -3,8 +3,8 @@ import { STUFF, type State, type World } from '../types'
 import { saysAt } from '../signs/names'
 import type { View } from './eye'
 
-// One thing to read at a time. Everything here has something written on it, and all of it at once is noise: so on every stretch of road one writing can be read, and all the others stand pale on their
-// boards until it is their turn. Nobody keeps a list: where something is written is found in the corners themselves, for `write` gives them a stuff of their own (signs/hand.ts). Whoever says a stuff
+// One thing to read at a time. Everything here has something written on it, and all of it at once is noise: so on every stretch of road one writing has a little more light on its board than all the
+// others (surface.ts, legible), which can be read all the same when somebody looks at them. Until 2026-12-31 they were pale and half see-through, and a stranger could read none of them. Nobody keeps a list: where something is written is found in the corners themselves, for `write` gives them a stuff of their own (signs/hand.ts). Whoever says a stuff
 // there writes something that is always there, as whoever speaks does.
 
 /** A writing: its middle, which way it looks, how far it reaches from there, half of how wide it is, and how high all of it is. */
@@ -60,7 +60,7 @@ function both(a: Writing, b: Writing, gap: number): Writing | null {
   const d = sub(b.mid, a.mid), l = Math.hypot(a.out[0], a.out[2]) || 1, side: V3 = [a.out[2] / l, 0, -a.out[0] / l], u = dot(d, side), near = gap * Math.max(0.3, Math.min(a.high, b.high))
   if (Math.abs(dot(d, a.out)) > 0.6 || Math.abs(u) > a.half + b.half + near || Math.abs(d[1]) > (a.high + b.high) / 2 + near) return null
   const [x0, x1] = [Math.min(-a.half, u - b.half), Math.max(a.half, u + b.half)], [y0, y1] = [Math.min(-a.high / 2, d[1] - b.high / 2), Math.max(a.high / 2, d[1] + b.high / 2)], x = (x0 + x1) / 2
-  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0, says: a.says && b.says && a.says !== b.says ? `${a.says} | ${b.says}` : a.says ?? b.says }
+  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0, says: a.says && b.says && a.says !== b.says && a.says !== '?' && b.says !== '?' ? `${a.says} | ${b.says}` : a.says === '?' ? b.says : a.says }
 }
 /** The same writing in the frame of a copy: twelve numbers from `f` on, o, x, y and z, sized. */
 export function placed({ mid, out, r, half, high, says }: Writing, d: ArrayLike<number>, f: number): Writing {
@@ -69,9 +69,6 @@ export function placed({ mid, out, r, half, high, says }: Writing, d: ArrayLike<
   return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, half: half * k, high: high * k, says }
 }
 
-/** How much a pale one is left out, 0 to 1: half of it stays, two samples of a pixel's four, and its ink is that of a sign that has hung in the sun for years (surface.ts). With a quarter of it somebody who had
- * never seen the game took the town for one whose signs had not loaded (2026-12-31). */
-const PALE = 0.5
 /** Ticks one is read at least before a better one takes over, how much better that has to be before and after, and how long it takes. */
 const LEAST = 150, MUCH = 2.6, BETTER = 1.35, FADES = 18
 /** Every so many ticks it looks for a better one: hundreds of writings are asked for that. */
@@ -79,8 +76,8 @@ const LOOKS = 5
 /** So much of the picture's height it has to be to be read, and from how much on it is no better for being larger. */
 const SMALL = 0.022, ENOUGH = 0.16
 
-/** Which one is read: for the shaders the one now and the one before, each its middle and how far it reaches, and how far it has gone over to the one now; `pale`: how pale the others are. */
-export interface Reading { now: Writing | null; was: Writing | null; u: number; pale: number }
+/** Which one is read: for the shaders the one now and the one before, each its middle and how far it reaches, and how far it has gone over to the one now; `blank`: nothing is written on any of them (CHECKED). */
+export interface Reading { now: Writing | null; was: Writing | null; u: number; blank?: boolean }
 interface Mine extends Reading { tick: number; since: number }
 const kept = new WeakMap<State, Mine>()
 /** For whoever checks the signs (scripts/signs.mjs): none of them is the one that is read; and with `blank` nothing is written on any of them, so that one sees the boards behind the letters. */
@@ -108,10 +105,10 @@ function legible({ mid, out, half: broad, high }: Writing, { at, ahead, right, u
 export function reads(w: World, s: State, view: View, all: () => Iterable<Writing>): Reading {
   let me = kept.get(s)
   const gone = me ? s.tick - me.tick : -1
-  if (CHECKED.on) return { now: null, was: null, u: 1, pale: CHECKED.blank ? 2 : PALE }
+  if (CHECKED.on) return { now: null, was: null, u: 1, blank: CHECKED.blank }
   if (me && gone === 0) return me
   const anew = !me || gone < 0 || gone > 40
-  if (!me || anew) kept.set(s, (me = { now: null, was: null, u: 1, pale: PALE, tick: s.tick, since: -1e6 }))
+  if (!me || anew) kept.set(s, (me = { now: null, was: null, u: 1, tick: s.tick, since: -1e6 }))
   me.tick = s.tick
   me.u = Math.min(1, me.u + Math.max(0, gone) / FADES)
   if (!anew && Math.floor(s.tick / LOOKS) === Math.floor((s.tick - gone) / LOOKS)) return me
@@ -134,10 +131,9 @@ export function reads(w: World, s: State, view: View, all: () => Iterable<Writin
   return me
 }
 
-/** How much of a writing is left out where that is not the one to be read. Needs AIR. */
-export const UNREAD = `
-float unread(vec3 p){
-  if(moment.z<=0.) return 0.;
-  float now_=1.-smoothstep(reads[0].w*1.03+.05,reads[0].w*1.03+.35,length(p-reads[0].xyz)), was_=1.-smoothstep(reads[1].w*1.03+.05,reads[1].w*1.03+.35,length(p-reads[1].xyz));
-  return moment.z*(1.-max(now_*moment.y,was_*(1.-moment.y)));
+/** 1 on the writing that is to be read now and on the board round it, 0 on all others. Needs AIR. */
+export const READ = `
+float readNow(vec3 p){
+  float now_=1.-smoothstep(reads[0].w*1.03+.05,reads[0].w*1.03+.6,length(p-reads[0].xyz)), was_=1.-smoothstep(reads[1].w*1.03+.05,reads[1].w*1.03+.6,length(p-reads[1].xyz));
+  return max(now_*moment.y,was_*(1.-moment.y));
 }`

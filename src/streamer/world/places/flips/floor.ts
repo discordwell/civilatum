@@ -89,7 +89,7 @@ function cross(s: Sink, x: number, z: number, yaw: number, c: RGB, half = 0.75):
 }
 
 /** What is written on the floor has been driven over for years: one reads it on the way over it, and it never calls from afar. */
-const chalk: RGB = [0.78, 0.8, 0.85], paint: RGB = [0.6, 0.62, 0.7], faded: RGB = [0.52, 0.55, 0.65], rust: RGB = [0.62, 0.44, 0.4]
+const chalk: RGB = [0.97, 0.98, 1], paint: RGB = [0.6, 0.62, 0.7], faded: RGB = [0.52, 0.55, 0.65], rust: RGB = [0.62, 0.44, 0.4]
 
 /** How the car should have come down, if it had: drawn round with chalk, the wheels up. */
 function outline(s: Sink, x: number, z: number, looks: number): void {

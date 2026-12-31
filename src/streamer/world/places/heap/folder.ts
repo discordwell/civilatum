@@ -104,6 +104,8 @@ function used(s: Sink): void {
   // The stamp, a little askew, and not everywhere on the paper.
   const a = -0.07, [c, n] = [Math.cos(a), Math.sin(a)], x = add(mul(front.x, c), front.y, n), y = add(mul(front.y, c), front.x, -n)
   const o = on(20.6, 24.6, THICK / 2 + 0.06)
+  // It is on a label: on the brown of the folder nobody could read it.
+  { const p = (u: number, v: number): V3 => add(add(add(o, x, u * 5.8), y, v * 1.5), front.z, -0.02); s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), front.z, cream, STUFF.paper) }
   write(s, { o, x, y, z: front.z }, 'DELETED', { high: 1.75, wide: 9.6, seed: 9, fat: 0.95, wobble: 0.2, colour: stamped })
   for (const [u, v, w, h] of [[0, 1.5, 5.9, 0.14], [0, -1.5, 5.9, 0.14], [-5.8, 0, 0.14, 1.6], [5.8, 0, 0.14, 1.6]] as const) box(s, { o: add(add(o, x, u), y, v), x, y, z: front.z }, [w, h, 0.02], stamped, STUFF.folder)
   // Between its eyes: somebody meant to look at it once more.

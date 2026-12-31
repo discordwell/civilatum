@@ -56,7 +56,7 @@ export const STUFF = {
   liner: 47, marker: 48, rubber: 49,
   /** A sheet of ice on the ground (hats/works/voice.ts), only for what moves: the length of the normal is how far from its edge one is, 0 to 1. */
   ice: 6,
-  /** What somebody has written on something (signs/hand.ts), dark, and light: like `flat` and like `matt`, but one of them at a time can be read, and the others are pale (draw/reading.ts). */
+  /** What somebody has written on something (signs/hand.ts), dark, and light: like `matt`, and the one that is to be read now has more light on its board (draw/reading.ts). */
   written: 7, chalked: 8,
 } as const
 type Stuffs = typeof STUFF

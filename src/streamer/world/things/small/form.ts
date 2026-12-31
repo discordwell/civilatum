@@ -1,5 +1,5 @@
 import { add, atIn, clamp, cross, dirIn, dot, FLOATS, len, mix3, mul, Sink, sub, unit, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { write, type Hand } from '../../signs/hand'
+import { INK, measure, onBoard, write, type Hand } from '../../signs/hand'
 import { fill, inset, type P2 } from '../../places/plate/shape'
 import { STUFF } from '../../types'
 
@@ -293,7 +293,9 @@ export interface Print extends Hand { /** Metres above the surface. */ lift?: nu
 export function printed(s: Sink, page: Page, text: string, { lift = 0.004, fine = 0, shade, ...hand }: Print): void {
   const part = new Sink(), flat: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
   // A colour that is given from point to point may be a light one, and what takes no light shines in the shade.
-  write(part, flat, text, { middle: true, ...(shade ? { stuff: STUFF.matt } : {}), ...hand })
+  // It is written on a page of its own and comes from there onto the thing: so the thing has to be told that it is a board.
+  const { w, h } = measure(text, hand), on_ = onBoard(s, page(0, 0), { w, h }, true, hand.colour ?? INK, true)
+  write(part, flat, text, { middle: true, ...(shade ? { stuff: STUFF.matt } : on_ && !on_.dark ? { stuff: STUFF.chalked } : {}), ...hand, ...(on_ && { colour: on_.colour }) })
   const c: RGB = [part.data[6]!, part.data[7]!, part.data[8]!], stuff = part.data[9]!, at: V3[] = []
   for (let i = 0; i < part.n; i += FLOATS) at.push([part.data[i]!, part.data[i + 1]!, 0])
   const flatly: Form = { at, tris: at.map((_, i) => i) }, { at: points, tris } = fine ? finer(welded(flatly), fine) : flatly

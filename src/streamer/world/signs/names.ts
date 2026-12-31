@@ -29,7 +29,7 @@ const near = (a: readonly number[], b: readonly number[]): number => a.reduce((m
 export function saysAt(d: Float32Array, i: number, n: number): string | undefined {
   if (!PEN.hears) return undefined
   let best: Name | undefined, least = 0.03
-  for (let count = AT.filter((c) => c < n).length; count > 1 && !best; count--) {
+  for (let count = AT.filter((c) => c < n).length; count > 2 && !best; count--) {
     const far = gaps(AT[count - 1]! + 1, (c, a) => d[i + c * FLOATS + a]!)
     for (const name of names.get(String(far.length)) ?? []) {
       const k = name.corners > n ? Infinity : near(name.far, far)
