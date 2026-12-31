@@ -17,7 +17,7 @@ const THROUGH = 6.2
 const MIDST = unit([(SHAPE[1]![0] + SHAPE[6]![0]) / 2, (SHAPE[1]![1] + SHAPE[6]![1]) / 2, 0])
 /** Metres over the road at which it strikes, and where the tear begins and ends. */
 const HIGH = 3.45, TEAR = [1, 5.9] as const
-const torn: RGB = hex(0xfff0c8), hole: RGB = hex(0x25130f)
+const torn: RGB = hex(0xfff0c8), hole: RGB = hex(0x54301f)
 
 /** 0, up to 1 and back to 0 within `long` seconds: slowly up, and quickly back. */
 const tug = (t: number, long: number): number => (t <= 0 || t >= long ? 0 : t < long * 0.72 ? ease(t / (long * 0.72)) : 1 - ease((t - long * 0.72) / (long * 0.28)))
@@ -86,23 +86,25 @@ function ragged(s: Sink, f: Frame, down: number, out: number, h: number): void {
     s.quad(at(i, j, -0.08), at(i, j + 1, -0.08), at(i + 1, j + 1, -0.08), at(i + 1, j, -0.08), mul(front, -1), manila, STUFF.folder)
   }
   // The tear: dark in there, and to both sides of it the paper stands out in points, pale where it is torn.
-  const K = 9, opens = clamp(h / 0.07)
+  const K = 9, STRIPS = 6, opens = clamp(h / 0.07)
   const edge = (i: number, k: number): [number, number] => {
-    const u = i / K, wide = i === 0 || i === K ? 0 : (0.3 + 0.62 * Math.sin(u * Math.PI)) * (0.65 + 0.7 * dice(i * 5 + (k > 0 ? 3 : 0)))
+    const u = i / K, wide = i === 0 || i === K ? 0 : (0.4 + 0.95 * Math.sin(u * Math.PI)) * (0.7 + 0.55 * dice(i * 5 + (k > 0 ? 3 : 0)))
     return [k * wide * opens, TEAR[0] + (TEAR[1] - TEAR[0]) * u + (dice(i * 11 + k) - 0.5) * 0.24]
   }
   for (let i = 0; i < K; i++) {
     const [a0, a1, b0, b1] = [edge(i, -1), edge(i + 1, -1), edge(i, 1), edge(i + 1, 1)]
-    s.quad(p(...a0, 0.1), p(...b0, 0.1), p(...b1, 0.1), p(...a1, 0.1), x, hole, STUFF.flat)
+    // In strips, or the flap that bulges between the two would hide it.
+    for (let j = 0; j < STRIPS; j++) {
+      const at = ([a, b]: [number, number], [c, d]: [number, number], u: number): V3 => p(a + (c - a) * u, b + (d - b) * u, 0.3)
+      s.quad(at(a0, b0, j / STRIPS), at(a0, b0, (j + 1) / STRIPS), at(a1, b1, (j + 1) / STRIPS), at(a1, b1, j / STRIPS), x, hole, STUFF.flat)
+    }
     for (const [k, r0, r1] of [[-1, a0, a1], [1, b0, b1]] as const) {
       const long = (0.95 + 1.05 * dice(i * 7 + k * 3)) * opens, stands = 0.55 + 0.5 * dice(i * 3 + k) + 0.12 * rings(h, 24, 2) * (i % 2 ? 1 : -1)
       const mid: [number, number] = [(r0[0] + r1[0]) / 2, (r0[1] + r1[1]) / 2 + (dice(i + k * 9) - 0.5) * 0.5]
-      const [q0, q1] = [p(...r0, 0.1), p(...r1, 0.1)], top = p(mid[0] + k * long * Math.cos(stands), mid[1], 0.1 + long * Math.sin(stands))
+      const [q0, q1] = [p(...r0, 0.3), p(...r1, 0.3)], top = p(mid[0] + k * long * Math.cos(stands), mid[1], 0.3 + long * Math.sin(stands))
       const m = unit(cross(sub(q1, q0), sub(top, q0))), face = dot(m, sub(q0, p(0, mid[1], 0.6))) > 0 ? mul(m, -1) : m
-      // Its inner side, that one looks at, with its torn edge; and the outer one.
-      const near = (q: V3, u: number): V3 => add(mix3(q, mix3(q0, q1, 0.5), u), face, 0.015)
+      // To whoever looks its raw inner side, and the outer one to the flap.
       triangle(s, q0, q1, top, face, torn)
-      triangle(s, near(q0, 0.12), near(q1, 0.12), add(mix3(top, mix3(q0, q1, 0.5), 0.2), face, 0.015), face, mul(manila, 0.94))
       triangle(s, q0, q1, top, mul(face, -1), manila)
     }
   }
