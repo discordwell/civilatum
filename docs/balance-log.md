@@ -11,6 +11,21 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-31: what one sees and wants, one gets
+
+- **What** (`isle/mouth.ts`, `places/flips/`, `places/rally/`, `ride/tuning.ts`):
+  - New: the last metres into a toy. From 25 m on (7 to 34), if he points within 9 m of it, W held turns him before its mouth at 2.1 rad/s at most (4.3 in the last 5 m); a key the same way adds a third of that, a key the other way ends it. No other toy has him for 2.5 s once he is in one.
+  - The loop of the island takes him at 1.5 m/s and from both ends (10, one end; he rolls 8.4), and from under it. The cannon counts 102 ticks (60) for a wheel. The trampoline throws whoever only rolls onto it, as if he had come down on it at 9 m/s. The pins fly from 5.5 m/s on (8) and stand again 8 s after he has gone (14).
+  - The race: it begins on rolling up (before: 40 ticks standing on square 2, and nobody knew). A lap is measured from the gate, which stands 46 m further on. A duck farther off than 60 m is set down 26 to 62 m behind him. In a race the wind of a duck that goes past does not shove him.
+  - After a pit stop his top speed is 1.32 times as high for 30 s (`DRIVE.hot`, `Wheel.hot`; nothing before).
+  - A duck that overtakes him outside a race drives 0.84 of his speed for at most 15 s; caught up it drops a gift, and rests 30 s.
+  - The cake goes off after about six jolts (its tiers slid 1.4 cm for each m/s, now 3.5).
+- **Why**: two strangers at their first ride (2026-12-31): "three toys I wanted (loop, pins, cannon), not one worked for me"; "a race track without a race"; "four times in all aimed at the foot of the plank, four times past it".
+- **Measured** (`isle/toys.check.ts`): see the table there; the ways on which nine of ten beginners are in it the first time are in the report of the branch and at the end of this entry.
+- **Expect**: the first five minutes in the lot and at the race track are full. If it feels as if the game steers, `ASIDE` (9 m) and `METRES` in `isle/mouth.ts` are the numbers.
+- **Not known**: whether a person feels the pull as help or as a hand on the wheel. The scripted hands do not feel anything.
+- **What happened**:
+
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
 
 - **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
