@@ -49,6 +49,8 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     h.long_*=1.-.74*lips; h.lift*=1.-.6*lips;
     // Under the strap it is pressed down.
     float off=r.x-.187+.117*r.y, press=smoothstep(-.1,-.045,off)*(1.-smoothstep(.02,.055,off))*step(r.y,.3);
+    // What grows before it ends where the leather begins: one sees all of it, from the helmet down under his chin.
+    if(off>-.02&&r.y<.3) h.long_=min(h.long_,max(.012,off-.028));
     h.long_*=1.-.7*press; h.lift*=1.-.8*press;
     float snout=.065-r.y-.105*smoothstep(.14,.42,z)+j*.11;
     h.cream=smoothstep(-.05,.045,snout)*smoothstep(.03,.27,r.x+j*.13);
@@ -82,9 +84,9 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
 vec3 tawny(vec3 r,int b,float own,float cream){
   float back=K==Coat?(1.-smoothstep(-.4,-.12,r.x))*(1.-.6*smoothstep(.1,.34,abs(r.z))):b==0&&K==Face?(1.-smoothstep(.02,.16,abs(r.z)))*smoothstep(.1,.3,r.y):0.;
   vec3 brown=mix(vec3(.31,.142,.05),vec3(.55,.29,.118),own);
-  brown=mix(brown,vec3(.12,.058,.027),step(.9,own)*.4);
+  brown=mix(brown,vec3(.12,.058,.027),step(.9,own)*.12);
   brown*=1.-.34*back;
-  if(K==Ear) brown*=.85;
+  if(K==Ear) brown=mix(brown,vec3(.52,.3,.17),.5);
   if(K==Brow) brown=mix(vec3(.045,.021,.011),vec3(.12,.06,.028),own);
   if(K==Cord) brown=mix(brown,vec3(.2,.1,.07),.5);
   return mix(brown,mix(vec3(.72,.62,.47),vec3(.8,.74,.62),own),cream);
@@ -92,7 +94,7 @@ vec3 tawny(vec3 r,int b,float own,float cream){
 `
 
 /** Whether there is hair at all, and how much of it, for the choice of the roots. */
-const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 1.5], [c.Brow, 5], [c.Cord, 0.8], [c.Paw, 0.5]])
+const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 1.5], [c.Brow, 5], [c.Cord, 0.8]])
 /** How thick it stands: what is it, on which bone, where in that bone's frame, and how far along a limb or how far out on an ear. */
 export function grown(kind: number, _bone: number, x: number, y: number, z: number, along: number, over = 0): number {
   const much = WOOL.get(kind) ?? 0
@@ -105,7 +107,6 @@ export function grown(kind: number, _bone: number, x: number, y: number, z: numb
   // Inside an ear is skin. At its root and on its rim there is some.
   if (kind === c.Ear) return over > 0.5 && along < 0.88 ? 0 : much
   if (kind === c.Cord) return along < 3.6 ? much * 2.6 : 0
-  if (kind === c.Paw) return y < 0.012 || x > 0.09 ? 0 : much
   if (kind === c.Coat) return y > 0.46 ? 0 : much
   return much
 }
@@ -124,7 +125,7 @@ const vec3 DENT=vec3(.36,.42,-.5);
 const BARE = `
   if(K==Stitch||K==Seam||K==Patch) q*=0.;
   // His lips are no thread: they lie in the hair.
-  if(K==Thread) q-=normalize(n)*.0078;
+  if(K==Thread) q-=normalize(n)*.0092;
   if(b==1&&(K==Hat||K==Badge)){
     vec3 to=q-DENT;
     float deep=.05*exp(-dot(to,to)/.034), more=.012*exp(-dot(q-vec3(-.3,.45,.42),q-vec3(-.3,.45,.42))/.012);
@@ -133,7 +134,16 @@ const BARE = `
     n=normalize(m+(grad-m*dot(m,grad)));
   }
   // The strap lies in a furrow of his coat, and what grows before it falls over it.
-  if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.034*up); }
+  if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.006*up); }
+  if(K==Tooth) q+=vec3(-.012,.013,0.);
+  if((K==Glass||K==Lid)&&face.x>.5){
+    // Shut, an eye is no ball that stands out: it lies flat under its lids.
+    Bead e=bead_(K==Glass?sign(point.z):sign(data.x));
+    q-=e.out_*max(dot(q-e.o,e.out_),0.)*.42*smoothstep(.5,1.,face.x);
+  }
+  // Claws, small ones: his fingers end narrower than fingers do.
+  if(K==Finger&&data.y>.8) q-=normalize(n)*.013*smoothstep(.8,.97,data.y)*(1.-smoothstep(.975,1.,data.y));
+  if((b==7||b==8)&&K==Paw&&point.x>.262) q.x+=(point.x-.262)*.7;
   vec3 rest_=b==0&&K==Face?detail.xyz:q, way_=vec3(1.,0.,0.);
   Fur fur_;
   if(K==Face||K==Coat||K==Collar||K==Wool||K==Ear||K==Cord||K==Brow||K==Lid||K==Paw||K==Finger){
@@ -163,18 +173,20 @@ const GROWS = `if(locks!=0){
     across=normalize(across+aside*.55*sign(dot(across,aside)+1e-5));
     float px=pixelOf(f,v), wide=fur_.wide*(.8+.4*data.z)*(1.-.35*wet)*(1.-.55*guard)/sqrt(max(fewer,.02));
     // Early and late some of them carry a drop of dew at their tip.
-    float drop=step(fract(data.w*97.31),.011*alpDeep.w*(1.-discNight.w))*(K==Face?step(rest_.x,.3):K==Coat||K==Collar||K==Ear?1.:0.);
+    float drop=step(fract(data.w*97.31),.011*alpDeep.w*(1.-discNight.w)*(1.-smoothstep(.0022,.0034,px)))*(K==Face?step(rest_.x,.3):K==Coat||K==Collar?1.:0.);
     q+=(max(long_,.045)-long_)*drop*(way*t+n_*.3*t);
     wide=mix(wide,.0095,drop);
     q+=across*s*max(wide*(1.-.72*t*t*(1.-drop)),px*.8);
     comb=mat3(f)*along_;
-    fluff=vec3(2.,s,t);
+    // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
+    fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
     strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.),own);
     detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
     if(K==Coat||K==Collar){
       // What of his chest is inside his head would grow into his open mouth.
       vec3 in_=relative(pose[0],(f*vec4(point,1.)).xyz);
-      if(in_.x>.02&&in_.y>-.6&&abs(in_.z)<.42) q=vec3(0.);
+      vec3 e_=(in_-vec3(.02,-.05,0.))/vec3(.6,.5+.2*gapes()*step(in_.y,-.1),.6);
+      if(dot(e_,e_)<1.) q=vec3(0.);
     }
     if(down<0&&b<2) q=vec3(0.);
     if(b>=abs(down)) q=vec3(0.);
