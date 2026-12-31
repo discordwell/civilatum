@@ -38,7 +38,7 @@ export function goesOn(s: State, k: number, d: number): Seat {
   const { id, from } = ACTS[k]!, first = from - BEFORE
   if (id === 'planks') {
     const at = ends().slice(0, -1).filter((e) => e < d).at(-1)
-    return at === undefined || at === ends()[0] ? seat(first) : seat(at + 1.2, onPlank(at + 1.2, 0))
+    return at === undefined ? seat(first) : seat(at + 1.2, onPlank(at + 1.2, 0))
   }
   if (id === 'bounce') {
     const i = bounceOf(s)?.i ?? -1

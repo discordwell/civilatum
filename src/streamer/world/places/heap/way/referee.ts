@@ -75,6 +75,7 @@ const referee: Actor<Me> = {
         me.best = ACTS.reduce((at, { from }) => (here.d >= from - 2.4 ? Math.max(at, from - 2.4) : at), me.best)
         me.knows = Math.max(me.knows, ACTS.filter(({ to }) => here.d > to).length)
         if (here.d > JOY.from && here.d < JOY.to) joys(s, s.ride, here)
+        if (here.d > ONTO.from && here.d < ONTO.to && !s.input.lean && steersNot(s, me)) ontoIt(s.ride, here)
         if (!steersNot(s, me)) rights(s.ride, me.again)
       }
       if (here.d > ACTS[0]!.from - 4 && here.d < ACTS[2]!.to && !s.fall) lively(s, s.ride)
@@ -143,6 +144,14 @@ function joys(s: State, r: Wheel, here: Here): void {
   if (here.aside < -2.6) r.v = Math.min(r.v, 6.8)
   const most = edgeOf(s, r) * LEANS
   if (Math.abs(r.lean) > most) Object.assign(r, { lean: Math.sign(r.lean) * most, leanV: Math.sign(r.lean) * Math.min(0, r.leanV * Math.sign(r.lean)) })
+}
+
+/** Whoever holds only W comes off the kerb at the edge of the road, and would go past the first plank without having been on it: he is brought onto it where the duck was
+ * (shows.ts), and there it tips under him as well. In its very middle it would lie still. */
+const ONTO = { from: 58, to: 73, ahead: 5, aside: 0.8 }
+function ontoIt(r: Wheel, here: Here): void {
+  const to = yawOf(onTrack(ROUTE, here.d + 2.5).go) + Math.atan2(here.aside - ONTO.aside, ONTO.ahead)
+  r.yaw += Math.max(-1.1, Math.min(1.1, wrap(to - r.yaw) * 3)) / 60
 }
 
 /** He holds the key that led him over the edge until what has caught him lets go of him: then it goes on down with him. */

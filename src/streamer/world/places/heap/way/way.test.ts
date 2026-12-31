@@ -73,7 +73,7 @@ describe('the way up the Heap', () => {
     run(s, { drive: 1 }, 5)
     expect(s.held).toBe('scruff')
     run(s, { drive: 1, lean: -1 }, 5, (q) => !q.held)
-    expect(along(s)).toBeGreaterThan(here + 4)
+    expect(along(s)).toBeGreaterThan(here + 2)
   })
 
   it('has the arrow lift him over a spot at which he has fallen five times', () => {

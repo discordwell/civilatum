@@ -7,7 +7,7 @@ import { STUFF, type Actor, type Body, type Frame, type Site, type State, type V
 import { ACTS, hard, MOUTH, pace, plankHalf, shove } from './acts'
 import { onTrack } from '../ball'
 import { beside, ROUTE, yawOf } from './route'
-import { weighs } from './shows'
+import { leaves, weighs } from './shows'
 
 // The road has slid away. Three planks lie over what is left of it, each on one barrel, and each tips to the side he is on. In the middle it is still.
 
@@ -54,14 +54,14 @@ const planks: Actor<Me> = {
       const on = !s.fall && (!s.held || !!s.hang) && r.kind === 'wheel' && !r.air && Math.abs(x) < LONG / 2 + 0.2 && Math.abs(z) < HALF + 0.5 && Math.abs(y) < 1.3
       const much = on ? hard(s, K) : 0
       // Somebody small goes over the first one before him.
-      const duck = !on && i === 0 ? weighs(s) : null
+      const duck = !on && i === 0 ? weighs(s) : null, back = i === 0 && leaves(s) ? 3 : 1
       const to = duck !== null ? clamp(0.42 * duck, -T.most, T.most) : on ? clamp(T.tips * Math.sign(z) * Math.max(0, Math.abs(z) - T.still) * Math.min(1.3 * pace(s), much + 0.3), -T.most, T.most) : 0
       if (on && !p.on) say(s, 'creak', 1, r.at, 0.6)
       if (on && Math.sign(p.rollV) !== Math.sign(to) && Math.abs(to - p.roll) > 0.12 && s.tick % 14 === 0) say(s, 'creak', 1, r.at, Math.abs(to))
       p.on = on ? p.on + 1 : 0
       // The next one lies on the end of this: it goes with it as he comes near.
       if (on && x > LONG / 2 - 3.4 && me.p[i + 1]) me.p[i + 1]!.roll += (p.roll - me.p[i + 1]!.roll) * Math.min(1, (x - LONG / 2 + 3.4) / 2.6) * 0.5
-      p.rollV += ((to - p.roll) * (on || duck !== null ? T.stiff : T.back) - p.rollV * (on || duck !== null ? T.damp : T.loose)) / 60
+      p.rollV += ((to - p.roll) * (on || duck !== null ? T.stiff : T.back) * back - p.rollV * (on || duck !== null || back > 1 ? T.damp : T.loose) * back) / 60
       p.roll += p.rollV / 60
       p.nose += ((on ? clamp(x / LONG, -0.5, 0.5) * 2 * T.nose : 0) - p.nose) * 0.08
       if (on && r.kind === 'wheel' && Math.abs(p.roll) > 0.03) shove(s, r, Math.sign(p.roll) * Math.sign(Math.cos(r.yaw - Math.atan2(-f.x[2], f.x[0])) || 1), (Math.abs(p.roll) / 0.3) * T.push * much, { keeps: 0.25, slides: 0.3, tips: 0.85 })

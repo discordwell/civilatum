@@ -199,7 +199,8 @@ describe('the Heap', () => {
       const s = create(w, { seed: 3, ride: 'wheel', at: { at: [p[0], heightAt(w.land, p[0], p[2]) + 0.1, p[2]], yaw: locate(p)!.yaw } })
       expect(run(s, { drive: 1 }, (q) => !!refereeOf(q)?.off, 2), act.id).toBeLessThan(0.5)
       run(s, { drive: 1 }, (q) => !refereeOf(q)!.off, 5)
-      expect(Math.abs(locate(s.ride.at)!.d - act.from), act.id).toBeLessThan(4)
+      // To where that begins, or onto the first plank.
+      expect(Math.abs(locate(s.ride.at)!.d - act.from), act.id).toBeLessThan(6)
     }
   })
 
