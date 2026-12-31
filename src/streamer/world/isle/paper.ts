@@ -118,3 +118,15 @@ export function sheet(s: Sink, { o, x, y, z }: Frame, a: number, b: number, q: n
   layer(rim, rim * 0.8, RIM)
   layer(0, 0, PAPER, undefined, 0.35)
 }
+const TAPE = spoken(0xdcb35c), TORN = 5
+/** A strip of packing tape over the upper left corner of such a sheet, `size` wide: somebody has stuck it up there in passing. */
+export function taped(s: Sink, f: Frame, a: number, b: number, q: number, size: number): void {
+  const o = add(add(add(f.o, f.x, -a - q * 0.1), f.y, b + q * 0.12), f.z, size * 0.12), [c, n] = [Math.cos(0.62), Math.sin(0.62)], along = add(mul(f.x, c), f.y, n), over = add(mul(f.y, c), f.x, -n)
+  const p = (u: number, v: number): V3 => add(add(o, along, u * size), over, v * size)
+  // Its two ends are torn, each tooth another length.
+  const end = (k: number, side: number): number => side * (1.15 + 0.14 * (k % 2) + 0.05 * Math.sin(k * 2.7 + side))
+  for (let k = 0; k < TORN; k++) {
+    const [v, w] = [k / TORN - 0.5, (k + 1) / TORN - 0.5]
+    s.quad(p(end(k, -1), v), p(end(k, 1), v), p(end(k + 1, 1), w), p(end(k + 1, -1), w), f.z, TAPE, STUFF.flat)
+  }
+}

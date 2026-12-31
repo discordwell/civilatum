@@ -608,7 +608,7 @@ void main(){
 #endif
 #ifdef LIVE
   // Paper stands in the light as everything does; but whoever says something in the shade or at night is to be read there too.
-  if(said) lit=mix(lit,byTheLight(c),.45); else
+  if(said) lit=mix(lit,byTheLight(c),.58); else
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P,sun):1.);
 #ifndef HERO

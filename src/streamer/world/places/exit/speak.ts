@@ -1,6 +1,6 @@
 import { add, cross, dot, mix3, mul, sub, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { SMALL, toEye } from '../../isle/bubble'
-import { sheet, type Tail } from '../../isle/paper'
+import { sheet, taped, tipped, type Tail } from '../../isle/paper'
 import { EEK, HEARD, lasts, spoken, squeaked } from '../../isle/word'
 import { say } from '../../ride/moments'
 import type { SpeakerId } from '../../noise/cast'
@@ -118,8 +118,10 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   const { w, h } = measure(l.text, hand)
   const [a, b, r] = [w / 2 + k * 0.35, h / 2 + k * 0.2, k * 0.55]
   const g = toEye(add(mouth, [0, 1, 0], b + r + k * 2.4), shot)
-  const f = placed(shot, st, l, add(g.o, g.x, side * (a * 0.5 + r)), far * near, a + r + k * 0.2, b + r + k * 0.2, mouth)
-  if (!f) return
+  const level = placed(shot, st, l, add(g.o, g.x, side * (a * 0.5 + r)), far * near, a + r + k * 0.2, b + r + k * 0.2, mouth)
+  if (!level) return
+  // Nobody sticks anything up quite straight.
+  const f = tipped(level, 0.012 + 0.018 * ((l.text.length % 5) / 4))
   const { o } = f
   // His mouth, on the paper's own plane. Where the paper lies over it there is no tail.
   const seen = sub(add(mouth, [0, 1, 0], k * 0.25), shot.at)
@@ -141,5 +143,6 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   let tail = here && !hidden && !(world && behind(world, shot.at, his)) ? tailed(Math.max(0, 1 - short)) : null
   if (tail && crosses(tail)) tail = null
   sheet(s, f, a, b, r, k * 0.075, tail)
+  taped(s, f, a, b, r, k * 0.55)
   write(s, { ...f, o: add(o, f.z, k * 0.05) }, l.text, hand)
 }
