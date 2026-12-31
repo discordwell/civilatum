@@ -10,8 +10,8 @@ import { pileOf } from './pile'
 
 /** Seconds: it is there, it sets out, it is in the tag; and for so long the thing in the sky blinks. */
 const POPS = 0.16, GOES = 1.15, THERE = 1.55, BLINKS = 0.6
-/** Half as high as it is, as a part of the picture's height, and at most of its width; and how near before the eye it hangs, where nothing is before it. */
-const LARGE = 1 / 6, WIDE = 0.27, NEAR = 3.2, BUTTONS = 62
+/** Half as high as it is, as a part of the picture's height, and at most of its width; and how near before the eye it hangs, where nothing is before it and nothing drawn out into streaks (draw/rush.ts). */
+const LARGE = 1 / 6, WIDE = 0.27, NEAR = 1.5, BUTTONS = 62
 const paper = hex(0xfffaf0), line = hex(0x302035)
 
 /** Seconds since he has got on, the first time, and less than nothing while he is still in the air; null: that is over, or he is not the first of his kind who asks for it. */

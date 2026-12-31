@@ -16,8 +16,8 @@ export function whatFor(sink: Sink, s: State, shot: Shot, words: string, u: numb
   if (u <= 0 || u >= 1.25 || (s.cast.story as { show?: unknown } | undefined)?.show) return
   const top = topOf(s), head = add(top.o, top.y, (s.load?.tall ?? 0) + 0.3), p = shot.see(head)
   if (!p) return
-  // Three metres before the eye nothing stands before it. `px`: pixels for a metre there.
-  const near = Math.min(1, 3.2 / p.far), px = shot.h / (2 * Math.tan(shot.wide / 2)) / (p.far * near)
+  // So near the eye nothing stands before it, and it is not drawn out into streaks as he rolls (draw/rush.ts): "the words are blurred" (a stranger, 2026-12-31). `px`: pixels for a metre there.
+  const near = Math.min(1, 1.5 / p.far), px = shot.h / (2 * Math.tan(shot.wide / 2)) / (p.far * near)
   const pop = u < 0.06 ? u / 0.06 : u < 0.14 ? 1.18 - 2.2 * (u - 0.06) : Math.min(1, (1.25 - u) * 8)
   let k = Math.max(HIGH * shot.h, LEAST) / px
   const long = measure(words, { high: k }).w * px
