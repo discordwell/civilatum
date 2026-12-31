@@ -1,5 +1,5 @@
 import { finaleOf } from '../isle/finale/state'
-import { greats, type Great } from './best'
+import { greats, liked, MUCH, type Great } from './best'
 import { AIR, BACK, FALL, lately, tape, type Tape } from './memory'
 
 /** `what` left out: there is nothing to see, or not yet, and why. */
@@ -16,10 +16,9 @@ let whose: unknown = null
 /** What it was said of, and the film of it once so much has come after it as belongs to it: for so many ticks one can still have it, long after he has forgotten the rest. */
 let kept: { great: Great; tape: Tape | null } | null = null
 const AFTER_IT = 4 * 60, KEEPS = 150 * 60
-/** Something of the last seconds is worth a film too: then he means that. */
-const JUST = 10 * 60, GOOD = 3
-/** So long after it whoever presses still means it; later he means what has just been, however little that was: ducks ran after her, and she was shown the hat of half a minute ago (2026-12-31). */
-const MEANT = 20 * 60, SINCE = 14 * 60
+/** Whoever presses by himself means what he has just seen, however little that was, and not the great thing of half a minute ago: ducks ran after her, he hung on a wall by his cheese, and both were shown how he had
+ * found a hat (two strangers, 2026-12-31). Only what it has asked about he still means for a little longer. */
+const SINCE = 14 * 60, MEANT = 20 * 60
 /** There is a film of something rare that nobody has looked at yet: the clapper says so. */
 export function waiting(): boolean {
   const m = lately()
@@ -33,13 +32,14 @@ export function asked(): Tape | null {
   const m = lately(), all = tape(), it = waiting() ? kept : null
   // It has been asked, and here he is.
   now = kept = null
-  if (!all || !m || !it) return all
-  const that = it.tape ?? all, age = m.last - it.great.to
+  const that = it?.tape ?? all
   // In the climb he remembers nothing since.
-  if (all.old) return that
+  if (!all || !that || !m || all.old) return that
+  const great = it?.great ?? greats(m, Math.max(m.first, all.from), m.last).filter((g) => g.worth > MUCH).sort((a, b) => liked(b, m.last) - liked(a, m.last))[0]
+  const age = great ? m.last - great.to : 0
   if (age < SINCE) return all
   const just: Tape = { ...all, from: Math.max(all.from, all.to - SINCE) }
-  return age > MEANT || greats(m, m.last - JUST, m.last).some((g) => g.worth >= GOOD) ? { ...just, also: that } : { ...that, also: just }
+  return it && age < MEANT ? { ...that, also: just } : { ...just, also: that }
 }
 
 /** Somebody has asked, and there is no film to be had: he is told so, for two seconds and a half. */
@@ -55,7 +55,7 @@ function goesOn(): boolean {
   const m = lately()
   if (!m || m.s.tick !== m.last || performance.now() - m.ran > STILL) return false
   if (waits && m.last - waits.from > PATIENT) return false
-  return greats(m, Math.max(m.first, m.last - 12 * 60), m.last).some((g) => g.worth >= 1.9 && (g.goes || (g.worth >= 3 && g.to + (g.what === 'thing' || g.what === 'hat' ? 0 : AFTER) > m.last)))
+  return greats(m, Math.max(m.first, m.last - 12 * 60), m.last).some((g) => g.worth >= MUCH && (g.goes || (g.worth >= 3 && g.to + (g.what === 'thing' || g.what === 'hat' ? 0 : AFTER) > m.last)))
 }
 /** Somebody asks for a film. True: not yet. Whoever asks twice gets what there is. */
 export function later(): boolean {

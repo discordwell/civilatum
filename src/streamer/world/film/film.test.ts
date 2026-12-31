@@ -53,6 +53,13 @@ describe('what he remembers', () => {
     // He has had it: the next one is of now.
     expect(waiting()).toBe(false)
     expect(open()!.to).toBe(s.tick)
+    // And whoever has not been asked at all, for it does that every three minutes and no more, means the last seconds too.
+    const hat = s.tick + 1
+    s.moments.push({ kind: 'hat', what: 'duck', weight: 5, power: 1, tick: hat, at: s.ride.at })
+    play(25)
+    expect(waiting()).toBe(false)
+    const { from, also } = open()!
+    expect([from > hat, also!.from < hat]).toEqual([true, true])
   }, 30_000)
 
   it('of the climb nothing can be told: the film is about what was before it, for as long as he climbs', () => {
