@@ -141,14 +141,15 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     d.vy = Math.max(-16, d.vy - 20 * DT)
     let ny = d.at[1] + d.vy * DT
     const ground = w.solid.under(d.at[0], d.at[1] + 1.2, d.at[2])?.y ?? -Infinity
-    let floor = Math.max(ground, afloat(w, d.at[0], d.at[2], kin === 'herd') - 0.12)
+    const sea = afloat(w, d.at[0], d.at[2], kin === 'herd') - 0.12, swims = kin === 'herd' && sea > ground
+    let floor = Math.max(ground, sea)
     // In a bank and not in a hole: up onto it.
     if (floor === -Infinity) floor = w.solid.under(d.at[0], d.at[1] + 40, d.at[2])?.y ?? floor
     // Where all at once there is nothing under him he hangs in the air for a moment too long, as he himself does.
     if (floor === -Infinity && (d.up ?? 0) < HANGS) [ny, d.vy] = [d.at[1], 0]
     if (ny <= floor) {
-      if (kin === 'herd' && floor > ground && d.vy < -4) say(s, 'splash', 1, [d.at[0], floor, d.at[2]], 0.9)
-      d.wet = kin === 'herd' && floor > ground
+      if (swims && d.vy < -4) say(s, 'splash', 1, [d.at[0], floor, d.at[2]], 0.9)
+      d.wet = swims
       // An ox out of the sky: the ground shakes, and he is as flat as a rug.
       if (kin === 'herd' && (d.up ?? 0) > LONG_WAY) {
         d.flat = s.tick
