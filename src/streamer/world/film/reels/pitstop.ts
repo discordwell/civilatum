@@ -7,7 +7,7 @@ export const pitstop: Directed = {
   name: 'pitstop',
   runs: {
     lane: {
-      at: 'rally.gate', long: 2200, seed: 1, meets: [['pitstop', 752], ['land', 2093]],
+      at: 'rally.gate', long: 2200, seed: 1, meets: [['pitstop', 743], ['land', 2092]],
       set(s) {
         ;(s.game as Rules).day!.now = 0.4
       },
@@ -23,5 +23,5 @@ export const pitstop: Directed = {
     },
   },
   // Its builder has given the box and the way out of the cone an eye of their own (places/rally/eyes.ts).
-  takes: [{ run: 'lane', from: 603, to: 847 }, { run: 'lane', from: 2019, to: 2157 }],
+  takes: [{ run: 'lane', from: 594, to: 838 }, { run: 'lane', from: 2018, to: 2156 }],
 }
