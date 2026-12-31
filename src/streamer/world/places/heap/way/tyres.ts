@@ -1,9 +1,9 @@
 import { partOf } from '../../../../roll/props/kit'
-import { add, hex, type Sink, stamp, turned, within } from '../../../../deadwatch/ending/mesh'
+import { add, hex, mul, type Sink, stamp, turned, within, WORLD } from '../../../../deadwatch/ending/mesh'
 import { tyre } from '../../../../roll/props'
 import { knock, say } from '../../../ride'
 import { clamp } from '../../../ride/tuning'
-import { STUFF, type Actor, type Site, type State, type V3 } from '../../../types'
+import { STUFF, type Actor, type Prop, type Site, type State, type V3 } from '../../../types'
 import { ACTS, hard, pace, shove, spared } from './acts'
 import { pitStop } from './pit'
 import { onTrack } from '../ball'
@@ -90,21 +90,27 @@ const tyres: Actor<Me> = {
     }
     if (me.all.length) me.all = me.all.filter((t) => t.off < (t.up === undefined ? 26 : 2.6))
   },
-  draw(me, sink, s, shot) {
+  draw(me, sink, s) {
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
     pitStop(sink, PIT, me.stops > 0.3 ? 0.7 : Math.max(0, Math.min(1, 1 - (me.next - s.tick) / (T.every * 60) * pace(s))), me.stops > 0.3 ? me.stops : 0, him, s.tick / 60)
     for (const t of me.all) {
       if (!t.hit && t.off < 0.5 && t.up === undefined) lands(sink, t, T.v * (0.4 + 0.6 * pace(s)))
-      const { yaw } = locate(beside(t.d))!
-      const f = within(turned(spot(t), yaw + (t.hit ? t.off * 0.2 : 0), t.up !== undefined ? t.off * t.v * POPS.turns : t.hit ? Math.min(1.2, Math.abs(t.off) * 0.2) : 0.05 * Math.sin(t.age * 0.2)), turned([0, 0, 0], 0, 0, (t.age * T.v) / 60 / T.r))
-      const [x, y, z] = f.o
-      const made = Math.hypot(x - shot.at[0], y - shot.at[1], z - shot.at[2]) < 24 ? near : far
-      // Its axle lies across the road.
-      stamp(sink, made, { o: [f.o[0] - f.z[0] * 0.65, f.o[1] - f.z[1] * 0.65, f.o[2] - f.z[2] * 0.65], x: f.x, y: f.z, z: [-f.y[0], -f.y[1], -f.y[2]] }, 1.36)
     }
   },
+  // Each is a copy of its own, and so goes by itself while it is before him (draw/way.ts): as one drawing of all of them they were as long as the road, stayed, and one saw his cheese through them as through smoked glass.
+  copies(me) {
+    if (!me.all.length) return []
+    const at = new Float32Array(me.all.length * 12)
+    for (const [i, t] of me.all.entries()) {
+      const { yaw } = locate(beside(t.d))!
+      const f = within(turned(spot(t), yaw + (t.hit ? t.off * 0.2 : 0), t.up !== undefined ? t.off * t.v * POPS.turns : t.hit ? Math.min(1.2, Math.abs(t.off) * 0.2) : 0.05 * Math.sin(t.age * 0.2)), turned([0, 0, 0], 0, 0, (t.age * T.v) / 60 / T.r))
+      // Its axle lies across the road.
+      at.set([...[0, 1, 2].map((a) => f.o[a]! - f.z[a]! * 0.65), ...mul(f.x, 1.36), ...mul(f.z, 1.36), ...mul(f.y, -1.36)], i * 12)
+    }
+    return [{ prop: TYRE, at, n: me.all.length }]
+  },
 }
-const near = partOf(tyre), far = partOf(tyre, true)
+const TYRE: Prop = { id: 'heap.way.tyre', draw: (s) => stamp(s, partOf(tyre), WORLD), far: (s) => stamp(s, partOf(tyre, true), WORLD), plain: 24, seen: 150 }
 /** Never down the middle: there is always a side on which it does not come. */
 const sided = (aside: number): number => (Math.abs(aside) < T.side ? (Math.sign(aside) || 1) * T.side : aside)
 const dark = hex(0x4c4159), warn = hex(0xffbd17)

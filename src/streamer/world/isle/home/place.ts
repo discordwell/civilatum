@@ -1,6 +1,7 @@
 import { along, atIn, box, hex, mul, tube, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, lathe, line, oak, puff, red, sides, teal, violet, white } from '../../../roll/props/kit'
 import { oakTree } from '../../things'
+import { pennant } from '../../things/pennant'
 import { STUFF, type Prop, type Site } from '../../types'
 import { TABLE } from './who'
 
@@ -95,9 +96,7 @@ export function place(site: Site): Frame {
     tube(s, along(Array.from({ length: 13 }, (_, i) => p(i / 12)), () => 0.02, [0, 1, 0]), { c: white, segs: 3, caps: false })
     for (let i = 0; i < n; i++) {
       const [l, r] = [p((i + 0.08) / n), p((i + 0.92) / n)], c = [red, gold, teal, violet][i % 4]!
-      const tip: V3 = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 - 0.62, (l[2] + r[2]) / 2 + 0.05]
-      s.room(6)
-      for (const [q, z] of [[[l, tip, r], 1], [[l, r, tip], -1]] as const) for (const v of q) s.corner(v[0], v[1], v[2], 0, 0, z, c, STUFF.cloth)
+      pennant(s, l, r, f.x, 0.62, c, i, i, 0.05)
     }
   }, { seen: 200 })
   return f

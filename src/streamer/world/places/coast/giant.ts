@@ -316,7 +316,7 @@ export const SOMBRERO: FindHow = {
     if (!me) return
     if (!own.n) hatOf('sombrero').draw(own)
     const f = within(setOf(me).head, turned([2.25, 3.05, 0], 0, 0, 0.1))
-    sticker(sink, own, f, 4, shot, Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2]))
+    sticker(sink, own, f, 4, shot, { near: 0 })
   },
 }
 

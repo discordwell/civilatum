@@ -5,6 +5,7 @@ import { cross, dot, sub, unit } from '../../../deadwatch/ending/mesh'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
+import { frameAt } from '../../ride/loose'
 import type { Eye, Input, State, V3 } from '../../types'
 import { LINE } from './gate'
 import { LAP, trackAt, trackNear } from './line'
@@ -196,4 +197,20 @@ it('whoever has got onto the roof of the car under the tent gets off it again wi
     while (s.tick < 60 * 6 && Math.hypot(s.ride.at[0] - 176, s.ride.at[2] - 153) < 6) step(w, s, { drive: 1 })
     expect(Math.hypot(s.ride.at[0] - 176, s.ride.at[2] - 153), `facing ${k}`).toBeGreaterThan(5.9)
   }
+})
+
+// Regression (an art director's picture 30, 2026-12-31): one of the three cones the duck pushes off the beam stood in the middle of his cheese. They were only drawn.
+it('has no cone in his cheese, neither when he rolls into one of the start nor when he stands where one lies', () => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: trackAt(LINE - 20, 2.5) }), i = w.loose.findIndex(({ kind }) => kind.id === 'rally.light')
+  const lies = (): V3 => s.loose.find((l) => l.i === i)?.at ?? w.loose[i]!.at
+  expect(lies()[1]).toBeGreaterThan(trackAt(LINE).at[1] + 7)
+  for (let t = 0; t < 400; t++) step(w, s, t < 100 ? rolls(s) : {})
+  expect(lies()[1], 'it has been pushed off the beam').toBeLessThan(trackAt(LINE).at[1] + 1.2)
+  for (const l of s.loose) if (w.loose[l.i]!.kind.pointed) expect(frameAt(l.at, l.q).y[1], 'none stands on its point').toBeGreaterThan(-0.4)
+  const r = s.ride
+  if (r.kind !== 'wheel') throw new Error('He sits on a cheese')
+  Object.assign(r, { at: [lies()[0], trackAt(LINE).at[1], lies()[2]], v: 0, side: 0 })
+  for (let t = 0; t < 90; t++) step(w, s, {})
+  const d = sub(lies(), r.at), aside = Math.abs(d[0] * Math.sin(r.yaw) + d[2] * Math.cos(r.yaw)), along = Math.abs(d[0] * Math.cos(r.yaw) - d[2] * Math.sin(r.yaw))
+  expect(aside > 0.75 || along > r.radius + 0.3, `${aside.toFixed(2)} beside him, ${along.toFixed(2)} before him`).toBe(true)
 })
