@@ -281,8 +281,7 @@ void main(){
   float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=about(P,n);
   r.a*=stud.z;
-  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05)*underHim(P,sun)+lamplight(c,P,n);
-  lit=beamed(lit,c,P,n);
+  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05);
 #if !AS_OLD
   // A road that lies towards the sun shines.
   if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),halfway(way)),0.),18.)*.24*sun;
@@ -313,6 +312,11 @@ void main(){
     lit+=glow*spark*2.6*sun*(1.-smoothstep(9.,26.,far));
   }
 #endif
+#if AS_TRASH
+  if(id==5.&&!raw) lit=ashen(lit,sun);
+#endif
+  // All of it, or a road that shines would shine under him too.
+  lit=beamed(lit*underHim(P,sun)+lamplight(c,P,n),c,P,n);
   lit=marked(rung(running(lit,ahead),P),P);
   float gone=left<0.?dropped(vec3(P.x,0.,P.z),left):-1.;
   if(gone>0.){
