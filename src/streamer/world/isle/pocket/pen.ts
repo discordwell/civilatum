@@ -28,7 +28,7 @@ export const pen: Kind = {
     const down = bottom(r)
     // Its tail hangs out to his left, and pulls there when it is low.
     c.tug = r.air ? 0 : -1.1 * Math.max(0, Math.cos(down)) * Math.min(1, Math.abs(r.v) / 3)
-    writes(g, s, w, r, !r.air && !s.fall && r.wet < 0.1 && g.n < HOLDS)
+    writes(g, s, w, r, (!r.air || !!s.rail) && !s.fall && r.wet < 0.1 && g.n < HOLDS)
   },
   draw: (sink, f) => {
     // From the corner on his left to the rim, a little right of the middle.
@@ -71,8 +71,9 @@ function writes(g: { n: number; tick: number }, s: State, w: World, r: Wheel, on
     if (last && last[0]! < 0) last[0] = s.tick
     return
   }
-  const { right } = ways(r), [x, z] = [r.at[0] + right[0] * ASIDE, r.at[2] + right[2] * ASIDE], floor = w.solid.under(x, r.at[1] + 0.6, z)
-  const now = [x, (floor?.y ?? r.at[1]) + (floor?.floor === 'grass' ? LAWN : 0), z].map((v) => Math.round(v * 100) / 100)
+  const { right } = ways(r), [x, z] = [r.at[0] + right[0] * ASIDE, r.at[2] + right[2] * ASIDE], found = w.solid.under(x, r.at[1] + 0.6, z)
+  // What he rolls on where nothing solid is, a rainbow for one, is as high as he is.
+  const floor = !s.rail && found && found.y > r.at[1] - 0.5 ? found : null, now = [x, (floor?.y ?? r.at[1]) + (floor?.floor === 'grass' ? LAWN : 0), z].map((v) => Math.round(v * 100) / 100)
   if (!last || last[0]! >= 0) return void ink.push([-1, ...now, ...now])
   const n = last.length, [ax, ay, az] = [last[n - 6]!, last[n - 5]!, last[n - 4]!], far = Math.hypot(now[0]! - ax, now[2]! - az)
   // Somebody has set him down elsewhere.
@@ -103,8 +104,8 @@ export function fades(s: State): void {
 
 // What is done stays as it was drawn, on the graphics card too (land/kept.ts), some stretches together; only the one he is at is drawn anew.
 const PAGE = 6
-/** From so many metres on it is drawn so many times as wide: thinner than two pixels nobody would see it from the sky. */
-const FAR = [[0, 1], [80, 1.25], [130, 1.7], [200, 2.4], [300, 3.4]] as const
+/** So many times as wide it is drawn from so many metres away, in steps nobody sees: a line thinner than two pixels nobody would see from the sky. */
+const broad = (away: number): number => Math.round(10 * (1 + Math.max(0, away - 55) / 75)) / 10
 interface Page { one: Drawn; first: number[]; n: number; wide: number }
 const pages = new WeakMap<number[], Page>()
 const flat: V3 = [0, 1, 0], sheet = new Sink()
@@ -116,7 +117,7 @@ export function drawInk(sink: Sink, s: State, shot: Shot): void {
   const done = last < 0 ? ink.length - 1 : ink.length
   for (let i = 0; i < done; i += PAGE) {
     const all = ink.slice(i, Math.min(done, i + PAGE)), [first] = all as [number[]], was = pages.get(first), mid = all[all.length >> 1]!
-    const away = Math.hypot(mid[1]! - shot.at[0], mid[2]! - shot.at[1], mid[3]! - shot.at[2]), wide = FAR.filter(([from]) => away >= from).at(-1)![1] * left
+    const away = Math.hypot(mid[1]! - shot.at[0], mid[2]! - shot.at[1], mid[3]! - shot.at[2]), wide = broad(away) * left
     if (was?.n === all.length && was.wide === wide) { holds(sink, was.one); continue }
     sheet.clear()
     for (const d of all) stroke(sheet, d, wide)
@@ -127,7 +128,7 @@ export function drawInk(sink: Sink, s: State, shot: Shot): void {
     pages.set(first, page)
     holds(sink, page.one)
   }
-  if (last < 0) stroke(sink, ink.at(-1)!, 1)
+  if (last < 0) { const d = ink.at(-1)!; stroke(sink, d, broad(Math.hypot(d[1]! - shot.at[0], d[2]! - shot.at[1], d[3]! - shot.at[2]))) }
 }
 /** One stretch, on the ground. Its colour is its own, in the shade, at night and through any haze: it is that kind of marker. */
 function stroke(sink: Sink, d: number[], much: number): void {

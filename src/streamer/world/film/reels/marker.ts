@@ -2,7 +2,9 @@ import type { Rules } from '../../games/bigCheese/rules'
 import { stick } from '../../isle/pocket'
 import { wrap } from '../../ride/tuning'
 import type { Input, State, Wheel, World } from '../../types'
+import { ease, eye, goes, mix, mix3, upright } from './eyes'
 import { face } from './face'
+import { along, brake } from './hands'
 import type { Directed } from './told'
 
 /** Where he draws it: how large, and which way its crown points. */
@@ -29,14 +31,39 @@ function traces(line: readonly (readonly [x: number, z: number])[], most: number
   }
 }
 const [from, next] = [FACE[0]!, FACE[3]!]
+/** Nobody whom he has not brought home yet stands about. */
+const kept = { beta: false, seen: ['plate'], brought: ['grandma', 'dummy', 'cake', 'green'] }
+const degrees = (yaw: number): number => (yaw * 180) / Math.PI
+/** The tick from which on the run that draws is only a circle more of him; and at which he stands. */
+const STANDS = 6035
+
 export const marker: Directed = {
   name: 'marker',
   runs: {
+    bow: {
+      at: [-2, 166, 200], long: 560, seed: 1, kept, meets: [['rail', 312]], set: (s, w) => { inked(s, w); Object.assign(s.ride, { v: 6 }) },
+      keys: () => along([[-10, 158], [-14, 146], [-20, 138], [-52, 138], [-90, 138], [-100, 140]], 9),
+    },
+    brick: { at: [-4, 202, 180], long: 420, seed: 1, kept, meets: [], set: (s, w) => { inked(s, w); Object.assign(s.ride, { v: 6 }) }, keys: () => along([[-14, 202], [-30, 202], [-33, 204], [-33, 212], [-33, 226]], 7) },
+    sees: {
+      at: [from[0], from[1], degrees(Math.atan2(from[1] - next[1], next[0] - from[0]))], long: 700, seed: 1, kept, meets: [], set: (s, w) => { inked(s, w); Object.assign(s.ride, { v: 4 }) },
+      keys: () => { const go = traces(FACE, 10); return (s, i) => (i > 420 ? brake(s) : go(s)) },
+    },
     draws: {
-      at: [from[0], from[1], (Math.atan2(from[1] - next[1], next[0] - from[0]) * 180) / Math.PI], long: 7200, seed: 1, meets: [],
-      kept: { beta: false, seen: ['plate'], brought: ['grandma', 'dummy', 'cake', 'green'], way: 0 },
+      at: [from[0], from[1], degrees(Math.atan2(from[1] - next[1], next[0] - from[0]))], long: STANDS + 240, seed: 1, kept, meets: [],
       set: (s, w) => { inked(s, w); Object.assign(s.ride, { v: 4 }) }, keys: () => traces(FACE, 10),
     },
   },
-  takes: [{ run: 'draws', from: 6800, to: 7190 }],
+  takes: [
+    { run: 'sees', from: 150, to: 222, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 148, far: 8.4, up: -0.6, wide: upright(shape) ? 1.05 : 0.92, ahead: 1, over: -0.4 }) },
+    { run: 'brick', from: 150, to: 210, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 34, far: 9.5, up: 2.4, wide: upright(shape) ? 1.05 : 0.92, ahead: -1.5, over: 0 }) },
+    { run: 'bow', from: 392, to: 470, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 158, far: 11.5, up: 5.4, wide: upright(shape) ? 1.1 : 0.98, ahead: 1.5, over: 0.4 }) },
+    { run: 'sees', from: 486, to: 632, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 62, far: upright(shape) ? 9 : 7.8, up: 1.7, wide: upright(shape) ? 1 : 0.86, ahead: upright(shape) ? -0.6 : -1.9, over: 0.9 }) },
+    { run: 'draws', from: 5230, to: 5296, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 140, far: 9.5, up: 1.6, wide: upright(shape) ? 1.1 : 0.98, ahead: 1.5, over: 0 }) },
+    // Up, and up, and there it is.
+    { run: 'draws', from: STANDS - 170, to: STANDS + 44, eye: (t, k, shape, w) => {
+      const low = goes(w, k, t, { t, round: -148, far: 8.5, up: 2.2, wide: 0.92, ahead: 2, over: 0.4 }), u = ease(t, 14, 176), v = ease(t, 0, 176) ** 1.5
+      return eye(mix3(low.at, upright(shape) ? [158, 150, -82] : [165, 124, -78], v), mix3(low.aim, [193, 11, -61.5], u), mix(0.92, upright(shape) ? 0.86 : 0.84, u), { up: [0.866 * u ** 2, 1 - u ** 2 * 0.9, 0.5 * u ** 2], soft: mix(0.3, 0, u) })
+    } },
+  ],
 }
