@@ -1,14 +1,12 @@
-import { stamp, turned, Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
-import { at, block } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
-import { measure, write } from '../../signs'
-import { STUFF, type Actor, type Site, type State, type World } from '../../types'
+import type { Actor, Site, State, World } from '../../types'
 import { free } from './floor'
 import { edge, F, PIPE, RAMP } from './plan'
 import { canvas } from './canvas'
 import { BIGPIN, seesaws } from './toys'
-import { C } from './shapes'
+import { sheet } from './sheet'
 
 // Whatever he does in the air here is a trick. He does not know that, and never did (a stranger, 2026-12-31: "So one can do tricks? HOW? Nothing tells me."). So the first thing that happens to him
 // up there is one, by whatever chance: it has a name, and it is counted. A sheet of cardboard snaps up from the floor before him, as in a shooting gallery, and lies down again when he has read it.
@@ -106,24 +104,6 @@ function pinsBefore(w: World, [x, , z]: V3, p: V3): boolean {
     return Math.hypot(at[0] - x - dx * u, at[2] - z - dz * u) < 2.4
   })
 }
-const sheets = new Map<string, Sink>()
-/** White, and as bright as a screen: the sun is behind it here, and the first ones of cardboard had been black before it (a stranger could not read them, 2026-12-31). */
-function sheet(text: string, under: string, legs: number): Sink {
-  const id = `${text}|${under}|${legs}`
-  let s = sheets.get(id)
-  if (!s) {
-    sheets.set(id, (s = new Sink()))
-    const hand = { high: 1.15, wide: 8.6, lines: 2, middle: true, fat: 0.85, seed: text.length } as const, { w, h } = measure(text, hand)
-    const [half, high] = [Math.max(w, 2.6) / 2 + 0.55, h / 2 + 0.75], g = turned([0, legs + high, 0], Math.PI / 2)
-    for (const x of [-half + 0.5, half - 0.5]) block(s, at(turned([0, 0, 0], Math.PI / 2), [x, (legs + 0.3) / 2, -0.12]), [0.1, (legs + 0.3) / 2, 0.08], C.orange, 0.03, STUFF.wood)
-    block(s, at(g, [0, 0, -0.06]), [half + 0.13, high + 0.13, 0.04], C.orange, 0.05, STUFF.screen)
-    block(s, g, [half, high, 0.04], C.white, 0.03, STUFF.screen)
-    write(s, at(g, [0, 0.32, 0.07]), text, { ...hand, stuff: STUFF.screen })
-    write(s, at(g, [0, -high + 0.42, 0.07]), under, { high: 0.46, middle: true, colour: C.red, stuff: STUFF.screen })
-  }
-  return s
-}
-
 export function setTricks(site: Site): void {
   site.actor(tricks)
 }

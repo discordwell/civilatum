@@ -1,4 +1,4 @@
-import { add, atIn, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, stamp, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { at, lathe, line, partOf, puff } from '../../../roll/props/kit'
 import { piece } from '../../cast/paint'
@@ -8,10 +8,11 @@ import { draws, type Mouth } from '../../isle/mouth'
 import { say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
 import { spun } from '../../ride/turns'
-import { board, write } from '../../signs'
+import { write } from '../../signs'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
 import { CANNON, CANVAS, F } from './plan'
 import { C } from './shapes'
+import { sheet } from './sheet'
 
 // The cannon. In at the round door at its back, or from above into its mouth. The door shuts, a second of nothing, BANG.
 // On the island its barrel goes round like the hand of a clock, clack, four seconds at each place, and the board on it says which one that is. Whoever comes at it finds its door turned to
@@ -289,25 +290,16 @@ function paint(s: Sink, me: CannonState, state: State, eye: V3): void {
   const dx = eye[0] - x, dz = eye[2] - z, far = Math.hypot(dx, dz) || 1, turn = Math.atan2(dx, dz)
   const front = (up: number): V3 => [x + (dx / far) * 3.1, y + up, z + (dz / far) * 3.1]
   const left = me.load?.who === 'wheel' ? Math.ceil((TAKES.counts - state.tick + me.load.tick) / 34) : 0, beat = left ? ((TAKES.counts - state.tick + me.load!.tick) % 34) / 34 : 0
-  stamp(s, plate(nameOf(me)), turned(front(left ? 1.6 : 3.7), turn - Math.PI / 2, 0, wag * 0.6))
+  const up = left ? 2.75 : 3.9
+  stamp(s, left ? sheet(String(left), nameOf(me)) : sheet(nameOf(me), 'next stop'), turned(front(up), turn - Math.PI / 2, 0, wag * 0.6), left ? 0.9 + 0.25 * beat : 0.85)
   // It hangs from the barrel on two cords.
-  for (const k of [-1, 1]) { const o = front((left ? 1.6 : 3.7) + 0.45), hook = atIn(b, [left ? 4 : 6, 0, 0]); line(s, turned([0, 0, 0], 0), [o[0] + Math.cos(turn) * k, o[1], o[2] - Math.sin(turn) * k], hook, 0.03, C.steel, 4) }
+  for (const k of [-1, 1]) { const o = front(up + 0.9), hook = atIn(b, [left ? 4 : 6, 0, 0]); line(s, turned([0, 0, 0], 0), [o[0] + Math.cos(turn) * k, o[1], o[2] - Math.sin(turn) * k], hook, 0.03, C.steel, 4) }
   if (left) write(s, turned(front(3.5), turn), String(left), { high: 1.7 + 0.6 * beat, middle: true, colour: C.yellow, fat: 1.3, stuff: STUFF.screen })
   // Dust and popcorn run into the open door while somebody comes at it.
   else if (state.tick - (me.comes ?? -1e6) < 20) for (let i = 0; i < 14; i++) {
     const u = 1 - (((state.tick * 1.6 + i * 23) % 60) / 60), a = i * 2.4 + u * 5, r = 0.3 + 1.5 * u
     smokeBall(s, turned([x - Math.cos(me.yaw) * (2.6 + 6 * u) + Math.sin(me.yaw) * Math.cos(a) * r, y - 0.4 + Math.sin(a) * r, z + Math.sin(me.yaw) * (2.6 + 6 * u) + Math.cos(me.yaw) * Math.cos(a) * r], a), 0.05 + 0.12 * u)
   }
-}
-const plates = new Map<string, Sink>()
-/** The board with a name on it, made once for each. */
-function plate(name: string): Sink {
-  let s = plates.get(name)
-  if (!s) {
-    plates.set(name, (s = new Sink()))
-    board(`next: ${name}`, 'arrow', { high: 0.62, post: 0 }).draw(s)
-  }
-  return s
 }
 /** Where the eye goes through it, it makes room. */
 function smoke(s: Sink, m: V3, t: number, eye: V3): void {
