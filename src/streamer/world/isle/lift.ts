@@ -96,6 +96,8 @@ export interface LiftMe {
   q: Quat
   /** Where a hop began. */
   from: V3
+  /** He climbs back up: over the wheel, and that begins so far from where it is by now. */
+  climbs?: V3 | null
   /** His place among those who sit on the hats, from the bottom up; how high above the hats he is, how fast he comes down, and how he hangs over (pile.ts). */
   nth: number
   up?: number
@@ -157,6 +159,8 @@ const T = {
   /** Whoever never stays behind comes from farther off as well. */
   sticks: 14,
   sees: 30, waves: 110, hop: 0.46, leave: 0.62,
+  /** Whoever has fallen climbs back in so many seconds, by the wheel, from so near; so much faster than it he runs up to it, and he tries that for so many seconds. */
+  climb: 0.66, reach: 2.9, chases: 5.5, tries: 4,
   /** He sits so long where he fell; and climbs back up so long after the mouse and his hats, and one after the other. */
   sits: 0.75, back: 0.5, next: 9,
   /** So many falls in a minute are enough, for one a little sooner than for the other. */
@@ -210,6 +214,8 @@ export function justThere(w: World, s: State, ticks: number): { id: string; sinc
 
 /** Somebody is where he wanted to be: seconds of it that are a feast (feasts.ts). The wheel stands still as long (HALT, eyes.ts). */
 export const FEAST = 4
+/** Seconds for which he looks round for whoever is lost (hero/act.ts). */
+const LOOKS = 1.2
 /** And so long he throws up his arms. */
 const CHEERS = 1.4
 /** Seconds since he got off, or null when that is over, or was in an earlier playtest. */
@@ -310,6 +316,17 @@ export function lift(l: Lift): LiftActor {
         return walk(me, w, r.at, far > 2.6 ? Math.min(20, Math.abs(r.v) + 4.5) : 0)
       }
       case 'hops': {
+        if (me.climbs) {
+          // First onto the wheel, a moment's rest, and then up over all of them: "the dummy is suddenly on my head again" (a stranger, 2026-12-31). He goes along with it, however fast that rolls.
+          const u = Math.min(1, t / T.climb), [x, , z] = me.climbs, rim: V3 = [r.at[0] + x * 0.22, r.at[1] + 1.75, r.at[2] + z * 0.22], seat = seatsOf(w, s).get(l.id)?.o ?? rim
+          const [a, b, k, arc] = u < 0.4 ? [add(r.at, me.climbs), rim, u / 0.4, 0.5] as const : [rim, seat, Math.max(0, (u - 0.5) / 0.5), 0.7] as const
+          me.at = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + arc * 4 * k * (1 - k), a[2] + (b[2] - a[2]) * k]
+          if (u < 1 && !s.fall) return
+          me.climbs = null
+          me.from = me.at
+          if (s.fall) return thrown(me, s)
+          return sits(me, s, w, me.at)
+        }
         // The top moves on while he is in the air: he comes down where it is by then.
         const u = Math.min(1, t / T.hop)
         const to = seatsOf(w, s).get(l.id)?.o ?? me.at
@@ -317,12 +334,8 @@ export function lift(l: Lift): LiftActor {
         me.at = [me.from[0] + (to[0] - me.from[0]) * u, me.from[1] + (to[1] - me.from[1]) * u + high * 4 * u * (1 - u), me.from[2] + (to[2] - me.from[2]) * u]
         if (u < 1) return
         if (s.fall) return thrown(me, s)
-        me.squash = 1
         if (r.kind === 'wheel') r.leanV += (me.from[0] - to[0]) * Math.sin(r.yaw) * -0.03 * l.weight
-        Object.assign(me, { up: 0, upV: 0, sway: [0, 0], swayV: [0, 0] } satisfies Partial<LiftMe>)
-        for (const o of pileOf(w, s)) if (o.me.does === 'rides' && o.me.nth < me.nth) me.up = (o.me.up ?? 0) + o.a.lift.tall
-        go(me, s, 'rides')
-        return say(s, me.falls.length ? 'lift-back' : 'lift-on', me.falls.length ? 1 : 3, to, l.weight, l.id)
+        return sits(me, s, w, to)
       }
       case 'rides': {
         if (s.fall) return thrown(me, s)
@@ -379,19 +392,18 @@ export function lift(l: Lift): LiftActor {
         const to = r.at, far = flat(me.at, to), v = Math.abs(r.v)
         // Last of all: when the mouse is up again and has his hats back.
         const up = lastSaid(s, 'up')?.tick ?? 0, ready = !s.fall && s.tick - up >= T.back / DT && !s.held
-        if (l.sticks && ready && far > 28) {
-          // From behind, and on his own feet.
-          me.at = [to[0] - Math.cos(r.yaw) * 15 + Math.sin(r.yaw) * 2, to[1], to[2] + Math.sin(r.yaw) * 15 + Math.cos(r.yaw) * 2]
-          me.at = [me.at[0], floorAt(w, [me.at[0], to[1] + 3, me.at[2]]), me.at[2]]
-          me.from = me.at
-        }
-        const late = l.sticks && ready && far > 5
-        const [dx, dz] = round(me.nth, 2.4)
-        walk(me, w, late ? to : [to[0] + dx, to[1], to[2] + dz], late ? Math.min(20, v + 5) : T.runs)
-        if (!ready || (late && t < 8)) return
+        const [dx, dz] = round(me.nth, 2.1)
+        // Out of sight he comes in from behind whoever looks, on his own feet; and then after the wheel, which does not wait for him.
+        if (ready && (far > T.gives || Math.abs(me.at[1] - to[1]) > 7)) me.at = behind(w, s, me.nth) ?? me.at
+        walk(me, w, [to[0] + dx, to[1], to[2] + dz], ready ? Math.max(T.runs, Math.min(21, v + T.chases)) : T.runs)
+        if (!ready) return
+        const near = flat(me.at, to) < T.reach && Math.abs(me.at[1] - to[1]) < 3
+        if (!near && Math.min(t, (s.tick - up) * DT) < (l.sticks ? 2 : 1) * T.tries) return
         // The lowest one first; but nobody waits for ever for somebody who does not come.
         for (const o of pileOf(w, s)) if (o.me !== me && ((o.me.does === 'hops' && s.tick - o.me.since < T.next) || (o.me.nth < me.nth && ['runs', 'sits', 'flies'].includes(o.me.does) && t < 4))) return
-        if (far > 28 || Math.abs(me.at[1] - to[1]) > 12) me.at = [to[0], to[1] + 16, to[2]]
+        // Whoever does not get to him has got hold of the wheel all the same.
+        say(s, 'lift-climbs', 2, me.at, 1, l.id)
+        me.climbs = near ? [me.at[0] - to[0], Math.max(-1, Math.min(1, me.at[1] - to[1])), me.at[2] - to[2]] : [dx, 0, dz]
         return board(me, s, w)
       }
       case 'leaves': {
@@ -445,6 +457,7 @@ export function lift(l: Lift): LiftActor {
         return
       }
       case 'walks': {
+        if (t > LOOKS && s.act?.kind === 'where' && s.act.tick === me.since) s.act = null
         // Whoever has turned round for him has him.
         if (t > 0.5 && after(me, s, w, T.calls)) return go(me, s, 'comes')
         const to = stopOf(me, l, home(w))
@@ -463,7 +476,11 @@ export function lift(l: Lift): LiftActor {
    * sad" (a stranger, 2026-12-31). For whoever turns the mouse's head: moment `lift-lost`, there where he stands. */
   function stays(me: LiftMe, s: State): void {
     me.left = s.tick
-    if (me.rode !== undefined) say(s, 'lift-lost', 3, me.at, 1, l.id)
+    if (me.rode !== undefined) {
+      say(s, 'lift-lost', 3, me.at, 1, l.id)
+      // Where is he? He looks to both sides, and rolls on.
+      if (!s.act && !s.fall && !s.held && !s.auto && s.ride.kind === 'wheel') s.act = { kind: 'where', tick: s.tick }
+    }
     go(me, s, 'walks')
   }
   /** Can he still run after him? And then it all begins anew. */
@@ -471,6 +488,14 @@ export function lift(l: Lift): LiftActor {
     if (s.ride.kind !== 'wheel' || s.held || flat(s.ride.at, me.at) > reach || Math.abs(s.ride.at[1] - me.at[1]) > 8 || pileOf(w, s).length >= MOST) return false
     me.falls = []
     return true
+  }
+  /** Up there: on whoever sits there already. */
+  function sits(me: LiftMe, s: State, w: World, to: V3): void {
+    me.squash = 1
+    Object.assign(me, { up: 0, upV: 0, sway: [0, 0], swayV: [0, 0] } satisfies Partial<LiftMe>)
+    for (const o of pileOf(w, s)) if (o.me.does === 'rides' && o.me.nth < me.nth) me.up = (o.me.up ?? 0) + o.a.lift.tall
+    go(me, s, 'rides')
+    say(s, me.falls.length ? 'lift-back' : 'lift-on', me.falls.length ? 1 : 3, to, l.weight, l.id)
   }
   function letsGo(me: LiftMe, s: State): void {
     if (me.mark && s.held === PULLS_UP) s.held = null
@@ -557,6 +582,16 @@ export function sweeps(w: World, s: State, y: number): number {
     n++
   }
   return n
+}
+
+/** On the ground behind whoever looks at him, a little to one side; null: there is none. */
+function behind(w: World, s: State, nth: number): V3 | null {
+  const { at, yaw } = s.ride
+  for (const [back, side] of [[11, nth % 2 ? 4 : -4], [11, 0], [7, nth % 2 ? 6 : -6], [6, 0]] as const) {
+    const p: V3 = [at[0] - Math.cos(yaw) * back + Math.sin(yaw) * side, at[1] + 2.5, at[2] + Math.sin(yaw) * back + Math.cos(yaw) * side], y = floorAt(w, p)
+    if (Math.abs(y - at[1]) < 3) return [p[0], y, p[2]]
+  }
+  return null
 }
 
 const floorAt = (w: World, p: V3): number => {

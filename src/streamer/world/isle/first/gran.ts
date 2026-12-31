@@ -3,7 +3,8 @@ import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
 import { along, whereOn } from '../../places/ring/road'
 import type { State, V3, World } from '../../types'
-import type { Lift, LiftMe } from '../lift'
+import { HALT } from '../halt'
+import { justThere, type Lift, type LiftMe } from '../lift'
 import { byHim, flat, isFree } from './feet'
 import { had, turnOf, waitsFor } from './state'
 import { clearAhead } from './toys'
@@ -65,7 +66,8 @@ export const sails: NonNullable<Lift['step']> = (me: LiftMe, s: State, w: World)
     if (flat(me.at, s.ride.at) < 45) return
     me.at = AWAY
   }
-  if (s.tick % 6 || !turnOf(s, 'waves') || !isFree(s) || s.ride.air || !clearAhead(s, SAILS + 2)) return
+  // One looks at the dummy and him first; and when he may roll on she is all but down.
+  if (s.tick % 6 || justThere(w, s, HALT - SAILS * 60 * 0.55) || !turnOf(s, 'waves') || !isFree(s) || s.ride.air || !clearAhead(s, SAILS + 2)) return
   const to = lands(s, w)
   if (!to) return
   me.own = { sail: { tick: s.tick, to, n: (sail?.n ?? 0) + 1 } }

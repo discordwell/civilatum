@@ -17,6 +17,8 @@ const WORDS: Readonly<Record<string, string>> = {
   ox0: "that's the spot", ox1: 'chewed that already', ox2: 'mind the horns', ox3: 'five more minutes', ox4: 'is that a bee?', ox5: 'room for one more', ox6: 'who has the wagon?',
   'stowaway-1': 'who, me?', 'stowaway-2': 'just looking', 'stowaway-3': 'different flamingo', 'stowaway-4': 'I live here', 'stowaway-5': 'not on the list', 'stowaway-6': "that's all of us",
 }
+/** What whoever is left behind calls after him. */
+const CALLS: Readonly<Record<string, string>> = { grandma: 'excuse me?', cake: 'the cake!', dummy: 'hello?' }
 /** A new passenger needs his own here. */
 export function saidBy(w: World, s: State, id: string): string | undefined {
   if (!id.startsWith('duckling-')) return WORDS[id]
@@ -25,7 +27,7 @@ export function saidBy(w: World, s: State, id: string): string | undefined {
 }
 
 /** Seconds after he is down: the light opens and folds up, paper falls, and the words come and go. */
-const LIGHT = [0.02, 1.7] as const, PAPER = [0.05, 1.75] as const, SAYS = [0.22, 3.1] as const, CAUGHT = [0.1, 2.4] as const
+const LIGHT = [0.02, 1.7] as const, PAPER = [0.05, 1.75] as const, SAYS = [0.22, 3.1] as const, CAUGHT = [0.1, 2.4] as const, CALL = [0.05, 1.5] as const
 const GOLD: Shine = [hex(0xffe27a), hex(0xfff6cf)]
 const part = (t: number, [from, to]: readonly [number, number]): number => (t - from) / (to - from)
 const middle = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
@@ -41,6 +43,11 @@ export const welcome: Actor<number> = {
     if (shot.talk !== undefined) return
     const there = justThere(w, s, HALT)
     if (there && !there.mark) greets(sink, w, s, shot, there, meOf(s, there.id)!)
+    // Whoever is left behind calls once, and one sees where: at the edge of the picture, if he is not in it. "The dummy is gone, no word about it" (a stranger, 2026-12-31).
+    for (const { id, lift } of liftsOf(w)) {
+      const me = meOf(s, id)
+      if (me?.does === 'walks' && me.rode !== undefined && me.left === me.since) label(sink, shot, CALLS[id] ?? 'hey!', part((s.tick - me.since) / 60, CALL), { at: add(me.at, [0, 1, 0], lift.tall + 0.5) })
+    }
     // Nobody has brought the flamingos, and there is no feast for them: they are caught.
     for (const { id } of liftsOf(w)) {
       const me = meOf(s, id), off = (me?.own as { off?: number } | undefined)?.off

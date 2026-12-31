@@ -14,6 +14,7 @@ import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { lostAt } from './first/comers/scruff'
 import { HOME } from './first/errand'
+import { HALT } from './halt'
 import { goalOf, justThere, liftsOf, meOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
 import { metresTo } from './route'
@@ -341,4 +342,86 @@ test('whoever jumps onto his head is seen all the way up', () => {
   }
   expect(jumps).toBeGreaterThan(20)
   expect(gone).toBe(0)
+})
+
+// ---- where somebody gets off
+
+/** Near his place, with that one on his head, straight at it. */
+function brings(id: string, side: number, far: number): ReturnType<typeof on> {
+  const it = on(330), l = liftsOf(w).find((a) => a.id === id)!.lift, to = goalOf(w, l, it.s)!, x = to[0] + Math.cos(side) * far, z = to[2] + Math.sin(side) * far
+  it.s.ride = { ...(it.s.ride as Wheel), at: [x, w.solid.under(x, to[1] + 5, z)!.y, z], yaw: Math.atan2(z - to[2], to[0] - x), v: 5 }
+  Object.assign(me(it.s, id), { does: 'rides', nth: 0, rode: 1, at: [x, 30, z] })
+  return it
+}
+
+// The game takes his keys for as long as one looks at the two of them, and on the mountain's road he leaned over meanwhile and fell down it (2026-12-31).
+test('nobody falls while the keys are not his', () => {
+  for (const side of [-1.7, 1.6]) {
+    const { s, go } = brings('green', side, 8), falls = (): number => s.moments.filter((m) => m.kind === 'fall').length
+    for (let i = 0; i < 260 && me(s, 'green').got === undefined; i++) go(1, { drive: 1 })
+    expect(me(s, 'green').got, `from ${side}`).toBeDefined()
+    const before = falls()
+    ;(s.ride as Wheel).lean = 0.3
+    go(HALT - 4, { drive: 1 })
+    expect(falls() - before, `from ${side}`).toBe(0)
+  }
+})
+
+// It had landed, and in the next tick it was up in the air over his hats again and set out from there (2026-12-31).
+test('the jelly sets out from where it has landed', () => {
+  const { s, go } = brings('green', -1.7, 8)
+  for (let i = 0; i < 300 && me(s, 'green').does !== 'there'; i++) go(1)
+  const landed = me(s, 'green').at
+  go(6)
+  expect(Math.hypot(...[0, 1, 2].map((k) => me(s, 'green').at[k]! - landed[k]!))).toBeLessThan(0.5)
+})
+
+// What is to happen in the very first tick never did, for that one is a sixtieth of a second old already (2026-12-31).
+test('an ox comes down among the daisies with a thump', () => {
+  const { s, go } = brings('ox0', 1.57, 11)
+  let thumps = 0
+  for (let i = 0; i < 300; i++) {
+    go(1)
+    thumps += s.moments.filter((m) => m.tick === s.tick && m.kind === 'land' && m.what === 'ox').length
+  }
+  expect([me(s, 'ox0').does, thumps]).toEqual(['there', 1])
+})
+
+// There stood a bus stop and nobody: he was back in the tower as well, and whoever rolled up to the sign did not get him (2026-12-31).
+test('an ox who waits by the road is there, and gets on', () => {
+  const { s, go } = on(330), sink = new Sink(), p = along(345, 3.6), at: V3 = [p.x, w.solid.under(p.x, 40, p.z)!.y, p.z]
+  Object.assign(me(s, 'cake'), { rode: 1 })
+  Object.assign(me(s, 'ox6'), { does: 'waits', at, rode: 1, left: s.tick, falls: [], stop: { at, yaw: 0, n: 0, tick: s.tick } })
+  go(3)
+  const eye = eyeOf(w, s)
+  w.actors.find((a) => a.id === 'ox6')!.draw(me(s, 'ox6') as never, sink, s, shotOf(eye, viewOf(eye, 16 / 9), 1600, 900), w)
+  expect(sink.n).toBeGreaterThan(0)
+  for (let i = 0; i < 400 && me(s, 'ox6').does !== 'rides'; i++) go(1, steer(s, at, 6))
+  expect(me(s, 'ox6').does).toBe('rides')
+})
+
+// "The dummy is suddenly on my head again" (a stranger, 2026-12-31): whoever was left far behind had come down out of the sky, and from twenty-eight metres off it took him half a second.
+test('whoever climbs back begins at the wheel, on his own feet', () => {
+  const { s, go } = on(330, 6), p = along(290)
+  Object.assign(me(s, 'dummy'), { does: 'runs', since: s.tick, nth: 0, rode: 1, falls: [s.tick], at: [p.x, w.solid.under(p.x, 40, p.z)!.y, p.z] as V3 })
+  const ahead = (): Input => { const q = along(whereOn(s.ride.at[0], s.ride.at[2]).s + 9); return steer(s, [q.x, 0, q.z], 7) }
+  for (let i = 0; i < 600 && me(s, 'dummy').does === 'runs'; i++) go(1, ahead())
+  const [dx, dy, dz] = [0, 1, 2].map((k) => me(s, 'dummy').at[k]! - s.ride.at[k]!) as unknown as V3
+  expect(me(s, 'dummy').does).toBe('hops')
+  expect(Math.hypot(dx, dz)).toBeLessThan(3.2)
+  expect(Math.abs(dy)).toBeLessThan(2.5)
+  for (let i = 0; i < 60 && me(s, 'dummy').does === 'hops'; i++) go(1, ahead())
+  expect(me(s, 'dummy').does).toBe('rides')
+})
+
+// "After her nobody says why. A tag, mountain, 935 m, nobody on his head" (a stranger, 2026-12-31).
+test('where one gets off the next one waits within sight, and wants something else', () => {
+  for (const [id, side, far] of [['grandma', 1, 16], ['cake', 1.5, 14]] as const) {
+    const { s, go } = brings(id, side, far)
+    for (let i = 0; i < 400 && me(s, id).got === undefined; i++) go(1)
+    go(60 * 8)
+    const near = liftsOf(w).filter((a) => a.id !== id && a.lift.want && me(s, a.id).does === 'waits' && Math.hypot(me(s, a.id).at[0] - s.ride.at[0], me(s, a.id).at[2] - s.ride.at[2]) < 60 && me(s, a.id).stop)
+    expect(near.length, id).toBeGreaterThan(0)
+    expect(near[0]!.lift.to).not.toBe(liftsOf(w).find((a) => a.id === id)!.lift.to)
+  }
 })

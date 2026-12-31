@@ -40,10 +40,12 @@ export const lying = (at: V3, yaw = 0): Runner => ({ does: 'lies', at, yaw, v: 0
 
 export const firstOf = (s: State): First | undefined => s.cast[FIRST] as First | undefined
 
-/** Seconds from the one before it to each. The hat waits until one has seen the two of them (isle/halt.ts): it had written its name over what the dummy says (2026-12-31). */
-const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 4.1, waves: 1.2, window: 3.4, gift: 3.5, arrow: 12 }
+/** Seconds from the one before it to each. */
+const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 1.4, waves: 0.4, window: 1, gift: 0.5, arrow: 12 }
 /** So long whoever has the stage may wait for a good moment before the next one is let on; and that long when he is already on his way, the window, and the hat, which comes all the same. */
 const GIVES_UP = 14, ON_HIS_WAY = 26, WAITS = 22, COMES = 3.2
+/** The window needs a clear view of the mountain and an even road: where there is none within so many seconds the duck goes first. */
+const LETS = 2.5
 /** By then, in seconds of the run, and so long after his first key, somebody comes who wants something of him, whether he has nearly fallen or not (a stranger: "from that moment on I had something to do and wanted to do it",
  * and it had been after 92 s, 2026-12-31). */
 const WANTED = { by: 13, woke: 2 }
@@ -86,7 +88,8 @@ export function cues(me: First, s: State, left: number): void {
   }
   const open = BEATS.filter((b) => me.had[b] === undefined && b !== 'title' && b !== 'near')
   if (me.stage) {
-    if (s.tick - me.due < (me.stage === 'window' ? WAITS : me.stage === 'hat' ? COMES : me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || open.length < 2) return
+    const shows = me.stage === 'window' && !!(s.cast.story as { show?: unknown } | undefined)?.show
+    if (shows || s.tick - me.due < (me.stage === 'window' ? (open.includes('gift') ? LETS : WAITS) : me.stage === 'hat' ? COMES : me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || open.length < 2) return
     // He finds no good moment here: the next one first, and he again after that.
     goes(open[(open.indexOf(me.stage) + 1) % open.length]!)
     return void (me.duck = null)
