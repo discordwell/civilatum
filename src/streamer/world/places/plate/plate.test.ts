@@ -29,10 +29,11 @@ it('never looks at him through a house of the town', () => {
 
 // Regression (a stranger, 2026-12-31): "the mouse and wheel stand INSIDE the letter, body cut off by it", in his first two seconds.
 it('no letter of the title flies through him, however he goes through it', () => {
-  for (const [x, lean] of [[0, 0], [-3, 0], [4, 0], [0, 1]] as const) {
+  // Aslant he is at the next letter before its turn has come: at eleven of thirty-eight angles one had gone through him (2026-12-31).
+  for (const [x, lean, long = 40] of [[0, 0], [-3, 0], [4, 0], [0, 1], [0, 1, 24], [0, 1, 32], [0, 1, 54]] as const) {
     const s = create(w, { seed: 1, ride: 'wheel', at: { ...w.spots.start!, at: add(w.spots.start!.at, [x, 0, 0]) } })
     for (let t = 0; t < 330; t++) {
-      step(w, s, { drive: 1, lean: t > 60 && t < 100 ? lean : 0 })
+      step(w, s, { drive: 1, lean: t > 60 && t < 60 + long ? lean : 0 })
       if (s.fall || s.ride.kind !== 'wheel') break
       const { at, yaw } = s.ride, go: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)]
       // His head, his middle, his axle, and the rim before and behind it.

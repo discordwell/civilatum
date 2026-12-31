@@ -1,11 +1,12 @@
 import { add, cross, dot, mix3, mul, sub, unit, type Sink } from '../../../deadwatch/ending/mesh'
-import { disc, LINE, PAPER, SMALL, toEye } from '../../isle/bubble'
+import { SMALL, toEye } from '../../isle/bubble'
+import { sheet, taped, tipped, type Tail } from '../../isle/paper'
 import { EEK, HEARD, lasts, spoken, squeaked } from '../../isle/word'
 import { say } from '../../ride/moments'
 import type { SpeakerId } from '../../noise/cast'
 import { INK, measure, write } from '../../signs'
 import { across, himOn, type Box } from '../../signs/room'
-import { STUFF, type Frame, type RGB, type Shot, type State, type V3 } from '../../types'
+import { STUFF, type Frame, type RGB, type Shot, type State, type V3, type World } from '../../types'
 import { WRITTEN, type Written } from './desert'
 
 // What somebody here says, on a sheet of paper beside him: it turns to the eye and is always large enough to read. Its tail ends at the mouth of whoever says it, and neither the sheet nor the
@@ -21,8 +22,8 @@ export function tell(who: SpeakerId, was: Line | null, s: State, at: V3, text: s
   return { text, tick: s.tick }
 }
 
-/** How high its letters are, as a part of the picture; and how many pixels of one 900 lines high its tail ends before his mouth. */
-const HIGH = 0.036 * SMALL, SHORT = 9
+/** How high its letters are, as a part of the picture; so many metres before his mouth its tail ends, and at least so many pixels of a picture 900 lines high; and the ticks in which it comes and goes. */
+const HIGH = 0.036 * SMALL, SHORT = 0.3, LEAST = 7, POPS = 7
 /** Something in the picture, in CSS pixels: its middle and half its size. */
 interface Lies { x: number; y: number; w: number; h: number }
 /** Where the sheets lie that are being read: how far each has moved out of the way, and when it was last drawn. */
@@ -90,7 +91,13 @@ function board({ at, out, along, half: [wide, high] }: Written, shot: Shot): Lie
 }
 const inside = (v: number, half: number, all: number): number => Math.max(half + 8, Math.min(all - half - 8, v))
 
-export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, tint: RGB = INK, side = 1): void {
+/** Is a wall or a roof between the eye and his mouth? What he sits in himself is all round him. */
+function behind(w: World, eye: V3, mouth: V3): boolean {
+  const d = sub(mouth, eye), l = Math.hypot(...d) || 1
+  return !!w.solid.ray(eye, add(eye, d, Math.max(0, l - 1.4) / l))
+}
+/** `world`: whoever speaks behind a wall or under a roof has no tail either; it had pointed at the roof. */
+export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, tint: RGB = INK, side = 1, world?: World): void {
   // Whoever began last is read, and an answer to a squeak after that.
   const cry = squeaked(st)
   if (!l || !says(l, st) || (spoken(st, shot)?.tick ?? l.tick) > l.tick || (cry && cry.tick <= l.tick && st.tick - cry.tick < EEK.alone)) return
@@ -98,54 +105,44 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   if (far > (shot.talk ?? HEARD)) return
   const at = shot.see(his), here = !!at && at.x > 0 && at.x < shot.w && at.y > 0 && at.y < shot.h
   if (shot.talk !== undefined && !here) return
-  // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says.
-  const near = Math.min(1, 3.4 / far)
+  // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says, and so near nothing is drawn out into streaks either (draw/film.ts): at speed one could not read it.
+  const near = Math.min(1, 1.5 / far)
   const mouth = mix3(shot.at, his, near)
   const t = st.tick - l.tick, left = lasts(l.text) - t
-  const pop = Math.min(1, t / 7, left / 6)
+  const pop = Math.min(1, (t + 1) / POPS, left / POPS)
   // As high as so much of the picture, however far away he is.
-  const k = far * near * Math.tan(shot.wide / 2) * 2 * HIGH * pop * (1.12 - 0.12 * Math.min(1, t / 12))
+  const k = far * near * Math.tan(shot.wide / 2) * 2 * HIGH * pop
   // Beside the mouse is only so much room: there it breaks sooner, rather than that it hangs far over whoever says it on a long tail.
   const him = himOn(st, shot), room = him && at ? (at.x < him.x + him.w / 2 ? him.x : shot.w - him.x - him.w) - 24 : Infinity
   const hand = { high: k, wide: k * Math.max(5.4, Math.min(13, room / (shot.h * HIGH) - 2.6)), lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
   const { w, h } = measure(l.text, hand)
   const [a, b, r] = [w / 2 + k * 0.35, h / 2 + k * 0.2, k * 0.55]
   const g = toEye(add(mouth, [0, 1, 0], b + r + k * 2.4), shot)
-  const f = placed(shot, st, l, add(g.o, g.x, side * (a * 0.5 + r)), far * near, a + r + k * 0.2, b + r + k * 0.2, mouth)
-  if (!f) return
+  const level = placed(shot, st, l, add(g.o, g.x, side * (a * 0.5 + r)), far * near, a + r + k * 0.2, b + r + k * 0.2, mouth)
+  if (!level) return
+  // Nobody sticks anything up quite straight.
+  const f = tipped(level, 0.012 + 0.018 * ((l.text.length % 5) / 4))
   const { o } = f
   // His mouth, on the paper's own plane. Where the paper lies over it there is no tail.
   const seen = sub(add(mouth, [0, 1, 0], k * 0.25), shot.at)
   const tip = sub(add(shot.at, seen, (far * near) / Math.max(0.1, -dot(seen, f.z))), o)
   const { x: cx, y: cy } = shot.see(o)!, px = shot.h / (2 * Math.tan(shot.wide / 2) * far * near)
   // It ends at his mouth, wherever that is, or there is none.
-  const [mx, my] = [dot(tip, f.x), dot(tip, f.y)], short = (SHORT * shot.h) / 900 / px / Math.max(0.01, Math.hypot(mx, my)), hidden = !!him && !!at && at.x > him.x && at.x < him.x + him.w && at.y > him.y && at.y < him.y + him.h
+  const [mx, my] = [dot(tip, f.x), dot(tip, f.y)], short = Math.max(SHORT * near, (LEAST * shot.h) / 900 / px) / Math.max(0.01, Math.hypot(mx, my)), hidden = !!him && !!at && at.x > him.x && at.x < him.x + him.w && at.y > him.y && at.y < him.y + him.h
   /** Its tail, so much of the way to his mouth: from below, from above or from its side. */
-  const tailed = (u: number): { tx: number; ty: number; beside: boolean; way: number; root: number } | null => {
+  const tailed = (u: number): Tail | null => {
     const [tx, ty] = [mx * u, my * u], beside = Math.abs(ty) < b + r
     if (Math.abs(tx) <= a + r && Math.abs(ty) <= b + r) return null
-    return { tx, ty, beside, way: beside ? Math.sign(tx) : Math.sign(ty), root: beside ? Math.max(-b, Math.min(b, ty)) * 0.8 : Math.max(-a, Math.min(a, tx)) * 0.8 }
+    return { tip: [tx, ty], beside, half: k * 0.42, root: beside ? Math.max(-b, Math.min(b, ty)) * 0.8 : Math.max(-a, Math.min(a, tx)) * 0.8 }
   }
   /** Each of its two sides, in the picture: does one of them go over the mouse? */
-  const crosses = ({ tx, ty, beside, way, root }: NonNullable<ReturnType<typeof tailed>>): boolean => !!him && [-1, 1].some((q) => {
-    const from = beside ? [way * (a + r * 0.6), root + q * k * 0.55] : [root + q * k * 0.55, way * (b + r * 0.6)]
+  const crosses = ({ tip: [tx, ty], beside, root }: Tail): boolean => !!him && [-1, 1].some((q) => {
+    const from = beside ? [Math.sign(tx) * (a + r * 0.6), root + q * k * 0.55] : [root + q * k * 0.55, Math.sign(ty) * (b + r * 0.6)]
     return across(him, { x: cx + from[0]! * px, y: cy - from[1]! * px }, { x: cx + tx * px, y: cy - ty * px })
   })
-  let tail = here && !hidden ? tailed(Math.max(0, 1 - short)) : null
+  let tail = here && !hidden && !(world && behind(world, shot.at, his)) ? tailed(Math.max(0, 1 - short)) : null
   if (tail && crosses(tail)) tail = null
-  const sheet = (grow: number, c: RGB, deep: number) => {
-    const [x, y, q] = [a, b, r + grow]
-    const p = (u: number, v: number): V3 => add(add(add(o, f.x, u), f.y, v), f.z, deep)
-    s.quad(p(-x - q, -y), p(x + q, -y), p(x + q, y), p(-x - q, y), f.z, c, STUFF.flat)
-    s.quad(p(-x, -y - q), p(x, -y - q), p(x, y + q), p(-x, y + q), f.z, c, STUFF.flat)
-    for (const u of [-1, 1]) for (const v of [-1, 1]) disc(s, { ...f, o: p(u * x, v * y) }, q, c, 0, 12)
-    if (!tail) return
-    const { tx, ty, beside, way, root } = tail, wide = k * 0.42 + grow
-    s.room(3)
-    for (const c3 of beside ? [p(way * (a + r * 0.6), root - wide), p(way * (a + r * 0.6), root + wide), p(tx + way * grow * 1.4, ty)]
-      : [p(root - wide, way * (b + r * 0.6)), p(root + wide, way * (b + r * 0.6)), p(tx, ty + way * grow * 1.4)]) s.corner(...c3, ...f.z, c, STUFF.flat)
-  }
-  sheet(k * 0.1, LINE, -k * 0.06)
-  sheet(0, PAPER, 0)
+  sheet(s, f, a, b, r, k * 0.075, tail)
+  taped(s, f, a, b, r, k * 0.55)
   write(s, { ...f, o: add(o, f.z, k * 0.05) }, l.text, hand)
 }

@@ -5,20 +5,27 @@ import type { Input, State } from '../world/types'
 
 const clamp = (x: number, lo = 0, hi = 1): number => (x < lo ? lo : x > hi ? hi : x)
 
-/** A stick or a thumb, from -1 to 1 to the right and up. How far it is pushed is how fast he goes, and how far aside how far he leans; pushed aside alone he goes too, for a wheel that
+/** A pad's stick, from -1 to 1 to the right and up. How far it is pushed is how fast he goes, and how far aside how far he leans; pushed aside alone he goes too, for a wheel that
  * stands cannot turn. Pulled back it brakes. `trigger`: something else says how fast. */
 export function stick(x: number, y: number, trigger = false): { drive: number; lean: number } {
-  const far = Math.hypot(x, y)
-  if (far < DEAD) return { drive: 0, lean: 0 }
-  // A thumb that means straight on is never quite straight.
-  const aside = clamp((Math.abs(x) - SLACK) / (0.94 - SLACK))
-  const back = y < -0.25 && -y > Math.abs(x) * 0.8
-  return { lean: Math.sign(x) * aside ** 1.15, drive: trigger ? 0 : back ? -clamp((-y - 0.2) / 0.5) : clamp((far - 0.1) / 0.7) }
+  // It never rests quite in its middle, nor goes quite straight.
+  if (Math.hypot(x, y) < DEAD) return { drive: 0, lean: 0 }
+  return { lean: Math.sign(x) * clamp((Math.abs(x) - SLACK) / (0.94 - SLACK)) ** 1.15, drive: trigger ? 0 : driven(x, y) }
 }
 const DEAD = 0.16, SLACK = 0.14
+function driven(x: number, y: number): number {
+  const far = Math.hypot(x, y)
+  return far < DEAD ? 0 : y < -0.25 && -y > Math.abs(x) * 0.8 ? -clamp((-y - 0.2) / 0.5) : clamp((far - 0.1) / 0.7)
+}
 
-/** Metres of nothing: CSS pixels a thumb goes until it is pushed all the way; and from there on beside the middle one is on an arrow. */
+/** CSS pixels a thumb goes until it is pushed all the way; and from there on beside the middle one is on an arrow. */
 const REACH = 58, ARROW = 28
+/** So many beside the middle a thumb counts: it is laid down where one wants it, and whoever points a little to the left means a little to the left. Eight of them had counted for nothing, and the road turned him to the
+ * right meanwhile (a stranger on a phone, 2026-12-31). From there on twice as far is twice as much. */
+const COUNTS = 2.5, ALL = 55
+/** A thumb on the glass, so many pixels to the right of the middle of its stick and below it. */
+export const thumbed = (dx: number, dy: number): { drive: number; lean: number } =>
+  ({ lean: Math.sign(dx) * clamp((Math.abs(dx) - COUNTS) / (ALL - COUNTS)), drive: driven(dx / REACH, -dy / REACH) })
 /**
  * A finger comes down so far to the right and below the middle of the stick that shows itself: where the middle is for it, from there. On the arrow it is asked to press it has pushed that one already; anywhere else the
  * stick is under it, for a thumb that means straight on goes straight on: 39 pixels beside the middle it had taken him off the road in four seconds (2026-12-31).
@@ -104,7 +111,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   ring.className = 'thumb'
   hold.className = 'thumb thumb-jump'
   const arrows = (...ways: number[]): string => `<svg viewBox="-58 -58 116 116">${ways.map((a) => `<path d="M-11 -51L0 -66L11 -51Z" transform="rotate(${a})" />`).join('')}</svg>`
-  ring.innerHTML = arrows(0, 90, -90)
+  ring.innerHTML = `${arrows(0, 90, -90)}<svg class="thumb-much" viewBox="-58 -58 116 116">${`<path pathLength="1" d="M0 -88A88 88 0 0 1 88 0" />`.repeat(2)}</svg>`
   hold.innerHTML = arrows(0)
   ring.append(knob)
   hold.append(document.createElement('i'))
@@ -168,6 +175,11 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     }
     ;[f.dx, f.dy] = [dx, dy]
     knob.style.transform = `translate(${dx}px, ${dy}px)`
+    // How much of a hand that is, over the thumb where it hides nothing, to the side it points to: a little, more, half, and all of it, with which he goes over in the end.
+    const { lean } = thumbed(dx, dy)
+    ring.style.setProperty('--much', String(Math.abs(lean)))
+    ring.dataset.side = lean < 0 ? 'left' : 'right'
+    ring.dataset.all = String(Math.abs(lean) > 0.95)
   }
   for (const f of fingers.values()) {
     show(f.does === 'steer' ? ring : hold, f)
@@ -271,7 +283,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
       squeaks = Math.max(0, squeaks)
       for (const f of fingers.values()) {
         if (f.does === 'jump') i.jump = true
-        else Object.assign(i, stick(f.dx / REACH, -f.dy / REACH))
+        else Object.assign(i, thumbed(f.dx, f.dy))
       }
       const p = pad()
       return p ? { drive: i.drive || p.drive, lean: i.lean || p.lean, jump: i.jump || p.jump, squeak: i.squeak || p.squeak } : i

@@ -98,12 +98,18 @@ export const TURN = {
   /** Its lean turns it this much more than the books say, and standing about as if it went this fast. */
   gain: 1.15,
   slow: 2.9,
-  /** Keys turn the nose a little at once, before the lean is there. */
-  nose: 1.3,
-  /** With the key let go it goes straight on sooner than it is upright: so one rolls where one looked when one let go. */
-  after: 0.4,
-  /** On the spot, radians a second. */
-  most: 1.9,
+  /** The hand turns the nose at once, before the lean is there: so fast, radians a second, for all of it, at 0, 4, 8 and 14 m/s; the lean takes over, and this goes with it, until it has leant so far the way of the hand
+   * (radians, for all of the hand); so much of it stays: tight at a walk, and at full speed the lean alone. */
+  nose: [2.8, 1.8, 1.35, 1.2] as ByV,
+  gives: 0.34,
+  stays: [0.7, 0.2, 0, 0] as ByV,
+  /** A little is less than a little to a thumb: 8 pixels aside of 58 shall be felt. And from this much on it is all hand, and no more of the lean it had. */
+  fine: 0.85,
+  sure: 0.12,
+  /** With the hand let go, or taken back, it goes straight on sooner than it is upright: so one rolls where one looked when one let go. */
+  after: 0.25,
+  /** On the spot, radians a second, at 0, 4, 8 and 14 m/s. */
+  most: [3.4, 2.4, 1.9, 1.9] as ByV,
   air: 0.7,
   /** With W held before a slope steeper than this, metres up for one along, he turns along it, so fast. */
   steep: 0.6,

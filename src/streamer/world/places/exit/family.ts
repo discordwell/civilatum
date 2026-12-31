@@ -157,7 +157,7 @@ export const family: Actor<FamilyMe> = {
   // On top of it he sees out over it, but not through what is piled up there; and that goes along with him.
   hides: (me) => (me.on ? [bodies(me)[0]!, ...bodies(me).slice(2, 4)].map((b) => ({ ...b, v: undefined }))
     : [{ shape: 'box', f: at(frameOf(me), [0, 5.2, 0]), half: [4.1, 5.2, 2], floor: 'metal', v: speedOf(me) }]),
-  draw(me, s, st, shot) { drawFamily(s, me, st, shot) },
+  draw(me, s, st, shot, w) { drawFamily(s, me, st, shot, w) },
   body: (me) => bodies(me),
   hit(me, i, hard, s) {
     const r = s.ride
@@ -355,7 +355,7 @@ function bodies(me: FamilyMe): Body[] {
   ]
 }
 
-function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
+function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot, w: World): void {
   const f = frameOf(me)
   const t = st.tick / 60
   const p = inCar(me, st.ride.at)
@@ -397,8 +397,8 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
     spin: t * me.v * 0.3 + (claps ? t * 0.9 : 0), glad: claps ? 1 : 0, live: lives(st, me, 2) })
   signals(s, f, me, st)
   load(s, f, me, st)
-  speech(s, atIn(m, [0.4, 1.7, 0.6]), shot, me.mom, st, undefined, -1)
-  speech(s, atIn(k, [0, 1.5, 0.9]), shot, me.kid, st)
+  speech(s, atIn(m, [0.4, 1.7, 0.6]), shot, me.mom, st, undefined, -1, w)
+  speech(s, atIn(k, [0, 1.5, 0.9]), shot, me.kid, st, undefined, 1, w)
 }
 /** He signals at every bend, long before it. */
 function signals(s: Sink, f: Frame, me: FamilyMe, st: State) {

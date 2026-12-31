@@ -33,14 +33,27 @@ test('in the pause a tree before him goes too, and beside him it stays', () => {
   expect(whole([2, 0, -5], [9, 12, 5], him, still)).toBe(false)
 })
 // The second one's picture 23 (2026-12-31): flamingos of glass before his cheese.
-test('what is smaller than a third of him stays before him, and what is larger is gone within nine ticks and stays gone', () => {
+test('what is smaller than a third of him stays before him, and what is larger is gone within a tenth of a second and stays gone', () => {
   expect(box([-2, 1.2, 0], 0.4)).toBe(false)
   // But none stays before his face.
   expect(box([-2, 2.9, 0], 0.4)).toBe(true)
   const all = goings(), at = (tick: number, z: number): number => { all.look(tick, { ...shot, on: him }); return all.of('bird', [-3, 1.5, z], [0.5, 0, 0], [0, 1.1, 0], [0, 0, 0.5], 'lives') }
-  expect([at(100, 3), at(102, 0), at(105, 0), at(111, 0), at(112, 0)].map((u) => +u.toFixed(2))).toEqual([0, 0.22, 0.56, 1, 1])
+  expect([at(100, 3), at(102, 0), at(104, 0), at(105, 0), at(112, 0)].map((u) => +u.toFixed(2))).toEqual([0, 0.4, 0.8, 1, 1])
   // At the edge of where it hides him it does not come and go.
   const edge = Array.from({ length: 60 }, (_, i) => at(113 + i, 0.86 + 0.05 * Math.sin(i)))
   expect(edge.every((u) => u === edge[0])).toBe(true)
   expect(at(175, 3)).toBeLessThan(1)
+})
+// The third one's strip of a jump (2026-12-31): letters of the title as glass, in three pictures of twenty-one.
+test('nothing is half there for longer than a tenth of a second, however it flies about before him', () => {
+  const all = goings(), at = (tick: number, z: number): number => { all.look(tick, { ...shot, on: him }); return all.of('letter', [-3, 1.5, z], [0.5, 0, 0], [0, 1.1, 0], [0, 0, 0.5], 'all') }
+  let half = 0, most = 0
+  for (let i = 0; i < 600; i++) {
+    // It comes and goes every few ticks: what has begun to go goes all the way.
+    const u = at(100 + i, 2 * Math.sin(i * 0.9))
+    half = u > 0 && u < 1 ? half + 1 : 0
+    most = Math.max(most, half)
+  }
+  expect(most).toBeGreaterThan(0)
+  expect(most).toBeLessThanOrEqual(6)
 })

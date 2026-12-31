@@ -122,24 +122,32 @@ test('whoever only holds W on the way to the button is over it long enough to cl
   expect(until(s, () => me.on !== 'button', () => ({ drive: 1 }), 20)).toBeGreaterThan(2.5)
 })
 
-// Two minutes and eleven seconds somebody flew about over the island, tried every key, and did not get off it; and had pressed the button once, and seen nothing come of it (2026-12-31).
-test('whoever flies about is brought to the button, one press of it is enough, and S sets him down once the pointer is his', () => {
+// Two minutes and eleven seconds somebody flew about over the island, tried every key, and did not get off it. Then it took whoever flew about there by itself, round and round over the button: that could
+// be pressed for a third of a second in every eleven, and 131 presses of a stranger's went beside it (both 2026-12-31).
+test('whoever has flown about finds the button waiting for him, and one press is enough', () => {
+  for (const keys of [{}, { drive: 1 }] as const) {
+    const s = begun(0, top), me = finaleOf(s)!
+    until(s, () => me.phase === 'flies', () => finaleHands(s))
+    for (let i = 0; i < 60 * 25; i++) tick(s, { drive: 1, lean: i % 400 < 200 ? 0.7 : -0.7 })
+    expect(until(s, () => me.on === 'button', () => keys, 60), JSON.stringify(keys)).toBeLessThan(35)
+    expect(until(s, () => me.on !== 'button', () => keys, 15), JSON.stringify(keys)).toBe(15)
+    for (let i = 0; i < 12; i++) tick(s, { ...keys, jump: i < 6 })
+    expect(until(s, () => me.done > 0, () => keys, 5)).toBeLessThan(3)
+  }
+})
+
+test('S sets him down wherever he is as soon as the pointer is his, and the button is still to be pressed: in the next playtest too', () => {
   const s = begun(0, top), me = finaleOf(s)!
   until(s, () => me.phase === 'flies', () => finaleHands(s))
-  for (const keys of [{ drive: 1, lean: 1 }, { drive: -1 }] as const) {
-    for (let i = 0; i < 60 * 12; i++) tick(s, { drive: 1, lean: i < 200 ? 1 : 0 })
-    expect(until(s, () => me.on === 'button', () => keys, 60), JSON.stringify(keys)).toBeLessThan(40)
-  }
-  for (let i = 0; i < 12; i++) tick(s, { jump: i < 6 })
-  expect(until(s, () => me.done > 0, () => ({}), 5)).toBeLessThan(3)
-  const later = begun(1), his = finaleOf(later)!
-  Object.assign(later.ride, { at: [...w.spots['ring.bell']!.at], yaw: w.spots['ring.bell']!.yaw })
-  rules(later).open = null
-  for (let i = 0; i < 30; i++) tick(later, {})
-  until(later, () => his.phase === 'flies', () => ({ squeak: !his.phase, drive: his.phase === 'lies' ? 1 : 0 }), 12)
-  for (let i = 0; i < 180; i++) tick(later, { drive: 1 })
-  expect(until(later, () => later.held === null, () => ({ drive: -1 }), 12)).toBeLessThan(8)
-  expect(later.fall).toBe(null)
+  for (let i = 0; i < 60 * 6; i++) tick(s, { drive: 1, lean: i < 100 ? -1 : 0 })
+  expect(until(s, () => s.held === null, () => ({ drive: -1 }), 12)).toBeLessThan(8)
+  expect([s.fall, rules(s).end, me.own, me.first]).toEqual([null, null, true, true])
+  const next = begun(0, JSON.parse(JSON.stringify(bigCheese.keep!(rules(s), s)))), his = finaleOf(next)!
+  Object.assign(next.ride, { at: [...w.spots['ring.bell']!.at], yaw: w.spots['ring.bell']!.yaw })
+  rules(next).open = null
+  for (let i = 0; i < 30; i++) tick(next, {})
+  until(next, () => his.phase === 'flies', () => ({ squeak: !his.phase, drive: his.phase === 'lies' ? 1 : 0 }), 12)
+  expect(until(next, () => his.on === 'button', () => ({}), 40)).toBeLessThan(35)
 })
 
 // It went round for ever: down the glass, up, over the edge, thirteen times.

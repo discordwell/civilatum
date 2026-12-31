@@ -24,11 +24,11 @@ const somebody: Actor<LooMe> = {
   heard(me, s) { if (Math.hypot(s.ride.at[0] - LOO_AT.o[0], s.ride.at[2] - LOO_AT.o[2]) < 11) knock(me, s) },
   hit(me, _i, hard, s) { if (hard > 0.6) knock(me, s) },
   body: (me) => (me.open > 0.2 ? [] : [{ shape: 'box', f: at(LOO_AT, [1.46, 1.62, 0]), half: [0.08, 1.6, 1], floor: 'wood' }]),
-  draw(me, s, st, shot) {
+  draw(me, s, st, shot, w) {
     // The door shakes a little when somebody in there shouts.
     const loud = me.line && st.tick - me.line.tick < 26 && me.asked >= 3 ? Math.sin(st.tick * 2.4) * 0.03 : 0
     looDoor(s, { ...LOO_AT, o: [LOO_AT.o[0] + loud, LOO_AT.o[1], LOO_AT.o[2]] }, Math.max(0, me.open + loud))
-    speech(s, looMouth, shot, me.line, st, ink, -1)
+    speech(s, looMouth, shot, me.line, st, ink, -1, w)
   },
 }
 function knock(me: LooMe, s: Parameters<NonNullable<Actor['hit']>>[3]) {
@@ -72,7 +72,7 @@ const hendersons: Actor<HendersonsMe> = {
     if (hard > 0.8) me.second = tell('man', me.second, s, SPOTS[me.side].o, 'No harm done!')
   },
   body: (me) => seats(SPOTS[me.side]).map((f) => ({ shape: 'box' as const, f: at(f, [0, 0.8, 0]), half: [0.9, 0.9, 0.8] as V3, floor: 'cloth' as const })),
-  draw(me, s, st, shot) {
+  draw(me, s, st, shot, w) {
     const f = SPOTS[me.side]
     const far = Math.hypot(shot.at[0] - f.o[0], shot.at[2] - f.o[2]) > 48
     if (!far) sitting(s, f, st.tick, st.tick - me.waved)
@@ -81,8 +81,8 @@ const hendersons: Actor<HendersonsMe> = {
       stamp(s, still, f)
     }
     const [him, her] = seats(f)
-    speech(s, atIn(her, [0.3, 3, 0]), shot, me.line, st)
-    speech(s, atIn(him, [0.3, 3, 0]), shot, me.second, st, ink, -1)
+    speech(s, atIn(her, [0.3, 3, 0]), shot, me.line, st, undefined, 1, w)
+    speech(s, atIn(him, [0.3, 3, 0]), shot, me.second, st, ink, -1, w)
   },
 }
 /** The two of them from far away. */

@@ -1,63 +1,77 @@
-import { add, atIn, hex, mix3, WORLD } from '../../deadwatch/ending/mesh'
+import { smooth } from '../../deadwatch/ending/mesh'
 import { clamp } from '../../roll/math'
-import { tau, white } from '../../roll/props/kit'
-import { bodiesNear } from '../ride/bodies'
+import { bodiesNear, type Near } from '../ride/bodies'
 import { groundAt } from '../ride/ground'
+import { DRIVE, DT, jumpWeighs } from '../ride/tuning'
 import { skinAt } from '../ride/water'
-import { UNCUT } from '../draw/kept'
-import { STUFF, type Sink, type State, type V3, type World } from '../types'
-import { ground } from './frame'
+import { gravity } from '../ride/wheel'
+import type { State, V3, World } from '../types'
 
-const edge = hex(0x4a3a5c)
-/** It is a sign and no thing, and throws no shadow. */
-const SIGN = STUFF.arrow + UNCUT
+/**
+ * Where he will come down: his own shadow. As he takes off it runs out from under him to that point and waits for him there, smaller and darker the nearer he is. Round it the lamp somebody holds for him lights the ground, so one sees it on dark tarmac and at night
+ * too (draw/below.ts). It had been a white ring, "from another game" (an art director, 2026-12-31).
+ * `form`: he on his wheel, he alone, or a car; `high`: metres up to him; `much`: how much of it there is, 0 to 1.
+ */
+export interface Below { at: V3; n: V3; yaw: number; form: 'rides' | 'alone' | 'car'; high: number; much: number }
 
-/** What is painted on the ground lies up to a hand's breadth over it. So much of the way to the eye the ring stands nearer than it seems: over all of that, and in the picture in the same place. */
-const NEARER = 0.03
+/** Ticks in the air from which on it comes, and in which it is all there: over a bump there is only the dark under his wheel (draw/light.ts `touch`). */
+const FROM = 5, COMES = 12
+/** Lower than this he is as good as down, and has the dark under his wheel. */
+const DOWN = 0.7
+/** Ticks in which it runs ahead; and it does so only for the last so many seconds of a long flight, coming out from under him within half of one. */
+const RUNS = 14, SOON = 1.7
+/** So many ticks of his way it goes through at the most, and every so many it looks whether he is down. */
+const TICKS = 110, LOOKS = 2
 
-/** A ring of paper with a dark inner edge. Append before the sticker so it casts no shadow of its own. */
-export function mark(sink: Sink, at: V3, up: V3, size: number, eye?: V3) {
-  if (size <= 0) return
-  const f = ground(at, 0, up)
-  f.o = add(f.o, f.y, 0.026)
-  if (eye) f.o = mix3(f.o, eye, NEARER)
-  const n = 36, wide = eye ? size * (1 - NEARER) : size
-  const point = (a: number, r: number) => atIn(f, [wide * Math.sin(a) * r, 0, wide * Math.cos(a) * r])
-  // The dark is on the ground already (draw/shade.ts, underHim): this is only the line round it.
-  sink.room(n * 12)
-  for (let i = 0; i < n; i++) {
-    const a = tau * i / n, b = tau * (i + 1) / n
-    sink.quad(point(a, 0.84), point(a, 0.9), point(b, 0.9), point(b, 0.84), f.y, edge, SIGN)
-    sink.quad(point(a, 0.9), point(a, 1), point(b, 1), point(b, 0.9), f.y, white, SIGN)
-  }
-}
-
-// The ride starts a jump with a few ticks of air already on the clock to prevent a second takeoff.
-function timeAloft(s: State) {
+// The ride starts a jump with a few ticks of air already on the clock to prevent a second takeoff: how long he has been up there is told by the jump itself, from its first tick on.
+function timeAloft(s: State): number {
   if (s.foot && s.act && ['fly', 'sail', 'dive'].includes(s.act.kind)) return s.tick - s.act.tick
   if (s.fall) return s.tick < s.fall.still ? s.tick - s.fall.tick : 0
   const { air } = s.ride
-  if (air <= 30) return air
   for (let i = s.moments.length - 1; i >= 0; i--) {
-    const { kind, tick } = s.moments[i]
+    const { kind, tick } = s.moments[i]!
     if (s.tick - tick >= air) break
     if (kind === 'jump' || kind === 'boing' || kind === 'ringUp' || kind === 'off') return s.tick - tick
   }
   return air
 }
 
-/** Project vertically, including over a wave, a moving platform or a bridge. */
-export function landing(m: Sink, s: State, w: World, eye?: V3) {
-  const r = s.ride, f = s.fall
-  const air = timeAloft(s)
-  if (air <= 30) return
-  const [x, y, z] = s.foot?.o ?? f?.him.at ?? r.at
-  const floor = groundAt(w, bodiesNear(w, s), x, y, z)
-  const water = skinAt(w, s, x, z)
-  const sea = water !== null && water < y && (!floor || water > floor.y)
-  if (!floor && !sea) return
-  const level = sea ? water : floor!.y
-  if (y - level < 0.12) return
-  const radius = f || s.foot ? 0.66 : r.kind === 'car' ? 1.93 : r.radius
-  mark(m, [x, level, z], sea ? WORLD.y : floor!.n, radius * clamp((air - 30) / 6), eye)
+/** Where his way through the air ends, and in how many seconds; null: not soon, or he falls or drives and one cannot tell. */
+function ends(s: State, w: World, near: readonly Near[]): { at: V3; n: V3; left: number } | null {
+  const r = s.ride
+  if (r.kind !== 'wheel' || s.fall || s.foot || s.held) return null
+  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+  let [[x, y, z], vy, v, was] = [r.at, r.vy, r.v, r.at[1]]
+  // As the ride has it (ride/leap.ts `inAir`): tick by tick, for on the way he weighs now more and now less.
+  for (let i = 1; i <= TICKS; i++) {
+    vy -= gravity(s) * (r.leapt ? jumpWeighs(vy) : 1) * (s.carry?.light ?? 1) * DT
+    if (s.carry) vy = Math.max(vy, -s.carry.falls)
+    if (s.input.drive > 0 && v < DRIVE.air) v += DRIVE.push * s.input.drive * DT
+    ;[x, y, z] = [x + (c * v - n * r.side) * DT, y + vy * DT, z + (n * v + c * r.side) * DT]
+    if (vy > 0 || i % LOOKS) continue
+    const under = groundAt(w, near, x, was + 0.3, z), sea = skinAt(w, s, x, z)
+    was = y
+    if (sea !== null && sea >= y && !(under && under.y > sea)) return { at: [x, sea, z], n: [0, 1, 0], left: i * DT }
+    if (under && under.y >= y) return { at: [x, under.y, z], n: under.n, left: i * DT }
+  }
+  return null
+}
+
+/** Also on a wave, on somebody who moves, on a bridge, on the far side of a gap; null while he is down, or over nothing at all. */
+export function landing(s: State, w: World): Below | null {
+  const r = s.ride, f = s.fall, air = timeAloft(s)
+  if (air <= FROM || s.hang || s.rail) return null
+  const near = bodiesNear(w, s), [x, y, z] = s.foot?.o ?? f?.him.at ?? r.at, floor = groundAt(w, near, x, y, z), water = skinAt(w, s, x, z)
+  const sea = water !== null && water < y && (!floor || water > floor.y), level = sea ? water : floor?.y ?? null
+  const form = r.kind === 'car' && !f ? 'car' : f || s.foot ? 'alone' : 'rides', yaw = r.yaw, much = clamp((air - FROM) / COMES)
+  const end = ends(s, w, near), ahead = end ? smooth((air - FROM) / RUNS) * clamp((SOON - end.left) / 0.5) : 0
+  if (end && ahead > 0) {
+    // On its way there it lies on whatever is between; over a gap it is on the far side at once.
+    const px = x + (end.at[0] - x) * ahead, pz = z + (end.at[2] - z) * ahead, on = ahead < 1 ? groundAt(w, near, px, Math.max(y, end.at[1]) + 0.6, pz) : null
+    const at: V3 = on && Math.abs(on.y - end.at[1]) < 1.5 ? [px, on.y, pz] : end.at, high = Math.max(0, y - at[1])
+    return { at, n: on && at !== end.at ? on.n : end.n, yaw, form, high, much: much * clamp(Math.max(high / DOWN, end.left / 0.12)) }
+  }
+  if (level === null) return null
+  const high = y - level
+  return high < 0.05 ? null : { at: [x, level, z], n: sea ? [0, 1, 0] : floor!.n, yaw, form, high, much: much * clamp(high / DOWN) }
 }

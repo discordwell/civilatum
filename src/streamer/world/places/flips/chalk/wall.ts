@@ -1,4 +1,5 @@
 import { FLOATS, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { CHALK } from '../../../draw/said'
 import { STUFF } from '../../../types'
 import { rimLine } from '../lot'
 import { F, LIP, RIM } from '../plan'
@@ -133,8 +134,8 @@ export function laysOn(lie: Lie, sink: () => Sink): Lay {
       const j = k < 3 ? k : k === 3 ? 0 : k - 2, u = j === 0 ? ax : j === 1 ? bx : j === 2 ? cx : dx, y = j === 0 ? ay : j === 1 ? by : j === 2 ? cy : dy, side = j === 1 || j === 2 ? 1 : 0.5
       data[i] = bx0 + gx * u; data[i + 1] = high + (y < top ? y : top); data[i + 2] = bz0 + gz * u
       data[i + 3] = nx * side; data[i + 4] = 0; data[i + 5] = nz * side
-      // How it tells the painter that it is chalk: the third number of its colour is below 0 (draw/surface.ts), the second how hard it was pressed.
-      data[i + 6] = 0.86; data[i + 7] = j < 2 ? from : to; data[i + 8] = -1; data[i + 9] = STUFF.flat
+      // How it tells the painter that it is chalk: the third number of its colour is that of chalk (draw/said.ts), the second how hard it was pressed.
+      data[i + 6] = 0.86; data[i + 7] = j < 2 ? from : to; data[i + 8] = CHALK; data[i + 9] = STUFF.flat
     }
     s.n += 6 * FLOATS
   }

@@ -3,12 +3,13 @@ import { lastSaid } from '../ride/moments'
 import { measure, write } from '../signs'
 import { STUFF, type Shot, type State } from '../types'
 import { toEye } from './bubble'
+import { PAPER } from './paper'
 import { topOf } from './tower'
 
 // "Sunbeams and confetti. I have won something. What?" (a stranger, 2026-12-31, three times in his first minute). In the middle of the rays stands what they are for: two or three words, as somebody would call it who has
 // just seen it, over his head and whoever sits on that.
 
-const INK = hex(0x302035), PAPER = hex(0xfffaf0)
+const INK = hex(0x302035)
 /** How high its letters are, as a part of the picture, and at least so many pixels; so much of its width it takes at the most; so near to its upper edge it may come, and so many pixels to the others. */
 const HIGH = 0.036, LEAST = 16, WIDE = 0.66, EDGE = 0.13, MARGIN = 12
 /** `u`: how far the rays are, 0 to 1. The words are there as long, and a moment longer. */

@@ -91,11 +91,11 @@ export function drift(w: World, s: State, r: Wheel, key: Required<Input>): reado
       if (r.home === undefined || s.tick % 60 === 0) r.home = homeward(w, r.at, y)
       const home = r.home
       if (home) [x, z] = [x + home[0] * SEA.home, z + home[1] * SEA.home]
-    } else if (key.drive > 0 && !key.lean) {
+    } else if (key.drive > 0 && Math.abs(key.lean) < 0.1) {
       // Past land that is close by he does not paddle out to sea: his nose comes round to it, unless he turns his back on it.
       if (s.tick % 30 === 0) r.home = homeward(w, r.at, y, SEA.near)
       const off = r.home ? wrap(Math.atan2(-r.home[1], r.home[0]) - r.yaw) : 0
-      if (Math.abs(off) < SEA.back) r.yaw = wrap(r.yaw + clamp(off, -1, 1) * SEA.turns * DT)
+      if (Math.abs(off) < SEA.back && off * key.lean <= 0) r.yaw = wrap(r.yaw + clamp(off, -1, 1) * SEA.turns * DT)
     }
   }
   return [x, z]
