@@ -1,6 +1,6 @@
 import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import type { Land } from '../../../types'
-import { flat, LOG, ROOFS, TRUNKS } from './plan'
+import { inLog, LOG, LOGWAY, ROOFS, TRUNKS } from './plan'
 
 // The floor of the wood: a carpet of needles, and moss that has grown over whatever lay there, in cushions. It lies on the land like a cloth, finer than that (a corner every half a metre): what one rolls on is the land, so he sinks into it as deep as it is.
 
@@ -40,13 +40,9 @@ export function cushions(x: number, z: number, much: number): number {
   }
   return high * much
 }
-const along = (() => { const [a, b] = [LOG.from, LOG.to], l = flat(a, b); return { x: a[0], z: a[1], dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, l } })()
-/** Metres along the hollow log and beside its middle. */
-export const inLog = (x: number, z: number): readonly [ahead: number, aside: number] => { const [p, q] = [x - along.x, z - along.z]; return [p * along.dx + q * along.dz, Math.abs(p * along.dz - q * along.dx)] }
-
 /** How high the floor lies over the land. */
 export function lies(x: number, z: number, path: number, much = moss(x, z, path)): number {
-  const [ahead, aside] = inLog(x, z), log = aside < LOG.out && ahead > -1 && ahead < along.l + 1 ? rise(LOG.out - 1.6, LOG.out, aside) : 1
+  const [ahead, aside] = inLog(x, z), log = aside < LOG.out && ahead > -1 && ahead < LOGWAY.l + 1 ? rise(LOG.out - 1.6, LOG.out, aside) : 1
   return (0.05 + 0.05 * (1 + hills(x / 1.3, z / 1.3, 48)) * rise(-1, 2, path) + cushions(x, z, much)) * log - 0.12 * (1 - log)
 }
 

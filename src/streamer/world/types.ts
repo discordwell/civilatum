@@ -1,5 +1,6 @@
 import type { Flora, Sown } from './alp/flora/sown'
 import type { Floor as WoodFloor } from './alp/places/wood/floor'
+import type { Standing } from './alp/places/wood/sown'
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
@@ -466,7 +467,7 @@ export interface Stream {
   mists: Float32Array
 }
 /** What the painter of the wood wants of it (alp/places/wood, draw/alp/grove/). */
-export interface Grove { floor: WoodFloor }
+export interface Grove { floor: WoodFloor; standing: Standing }
 /** A sheet of water in the air: the edge it leaves from left to right, how fast it goes there, how far it falls; how torn it is, how far the wind takes it, 0 to 1. */
 export interface Leap { edge: readonly V3[]; v: V3; falls: number; torn: number; sways: number; thick: number }
 /** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */

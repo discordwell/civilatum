@@ -3,9 +3,11 @@ import { nothing } from '../../flora/sown'
 import { roots, trunk } from './bark'
 import { carpet, floor } from './floor'
 import { ROOFS, TRUNKS, WOOD } from './plan'
+import { standing } from './sown'
 
 function* grove({ land }: World): Generator<void, Grove> {
-  return { floor: yield* floor(land) }
+  const on = yield* floor(land)
+  return { floor: on, standing: yield* standing(land, on) }
 }
 
 export const wood: Place = {

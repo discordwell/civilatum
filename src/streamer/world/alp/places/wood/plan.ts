@@ -1,5 +1,3 @@
-import type { V3 } from '../../../types'
-
 // The wood as somebody has composed it: where each trunk stands, where the sun comes down between them and what it falls on, where one rides. Everything else in this folder, and the painter of the wood (draw/alp/grove/), goes by these
 // numbers. Whoever moves something looks at the postcard afterwards: `wood.view`, from the round into the wood.
 
@@ -41,6 +39,9 @@ export const LOG = { from: [-222, -215] as const, to: [-196, -181] as const, up:
 
 export const AGARIC: readonly [x: number, z: number] = [-187, -171]
 
-/** Over the ground, for whoever wants to know. */
 export const flat = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1])
-export const at3 = (x: number, y: number, z: number): V3 => [x, y, z]
+const along = (() => { const [a, b] = [LOG.from, LOG.to], l = flat(a, b); return { x: a[0], z: a[1], dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, l } })()
+export const LOGWAY: { readonly dx: number; readonly dz: number; readonly l: number } = along
+/** Metres along the fallen trunk, and beside its middle. */
+export const inLog = (x: number, z: number): readonly [ahead: number, aside: number] => { const [p, q] = [x - along.x, z - along.z]; return [p * along.dx + q * along.dz, Math.abs(p * along.dz - q * along.dx)] }
+export const inside = (x: number, z: number, wide: number): boolean => { const [ahead, aside] = inLog(x, z); return aside < wide && ahead > -wide * 0.6 && ahead < along.l + wide * 0.6 }
