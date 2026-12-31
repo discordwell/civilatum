@@ -1,5 +1,6 @@
 import type { Site } from '../types'
 import { mown, type Sown } from './flora/sown'
+import { STANDS } from './folk/settle'
 import { BESIDE, homeLantern, lanterns } from './lanterns'
 import { welcomes } from './homes'
 import { needle } from './standins/needle'
@@ -15,5 +16,5 @@ export function gameOf(site: Site): void {
   posts(site)
   needle(site)
 }
-/** Round all that is low the grass is. */
-export const SOWN: readonly Sown[] = [...Object.values(WHERE), ...BESIDE].map(([x, z]) => mown(x, z, 8))
+/** Round all that is no higher than he is the grass is low. */
+export const SOWN: readonly Sown[] = [...[...Object.values(WHERE), ...BESIDE].map(([x, z]) => mown(x, z, 8)), ...STANDS.map(([x, z]) => mown(x, z, 11))]
