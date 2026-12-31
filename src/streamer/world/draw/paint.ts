@@ -576,6 +576,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       p.use()
       dressed(k)(p)
     }, cost)
+    if (style === 'alp') k.map!.grove?.air(s, view, k.screen, pace.level(), (p) => {
+      p.use()
+      dressed(k)(p)
+    }, cost)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
