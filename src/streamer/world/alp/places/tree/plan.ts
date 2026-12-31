@@ -139,8 +139,8 @@ export const HOLE = { round: 192, h: 11.2, wide: 1.5, high: 2.1 } as const
 export const POLE = { foot: [-219.6, 0, -6.6], top: [-216.6, 85.2, -10.9] } as const satisfies Record<string, V3>
 /** A branch that a storm has broken off lies across the fork, long bare by now: from the low limb to the one with the bell one gets over on that. */
 export const ACROSS_: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
-/** The ladder leans on the limb with the bell, from the side of the swing: where on that, how far out its foot stands, half as wide as it is above and below, and how far it goes on over the limb. */
-export const LADDER = { on: 19, out: 15, half: [2.5, 3.2], over: 5 } as const
+/** The ladder leans on the limb with the bell, from the side of the swing: where on that, how far out its foot stands, half as wide as it is above and below, and how far it goes on: only as far as the bark, for over that goes the way to the bell. */
+export const LADDER = { on: 19, out: 15, half: [2.5, 3.2], over: 0.5 } as const
 /** Where whoever lets go of the swing at its highest comes down. */
 export const BASKET: V3 = [-188.5, 0, 4]
 /** The bee hives, on two beams, their boards to the sun. */

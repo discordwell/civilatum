@@ -28,12 +28,12 @@ function pole(site: Site): void {
   }, { solid: true, floor: 'wood', seen: 500 })
 }
 
-/** Two poles and what is between them, as fruit is picked with here: it leans on the limb, and goes on over that into the leaves. */
+/** Two poles and what is between them, as fruit is picked with here: it leans on the limb. */
 function ladder(site: Site): void {
-  const bit = bitAt(BELL, LADDER.on), go = unit([bit.go[0], 0, bit.go[2]]), out: V3 = [-go[2], 0, go[0]], top = add(add(bit.at, out, bit.r + 0.42), [0, 1, 0], 0.5), foot = add(top, out, LADDER.out), ground = (p: V3): V3 => [p[0], site.land(p[0], p[2]) - 0.4, p[2]]
+  const bit = bitAt(BELL, LADDER.on), go = unit([bit.go[0], 0, bit.go[2]]), out: V3 = [-go[2], 0, go[0]], top = add(add(bit.at, out, bit.r + 0.5), [0, 1, 0], 0.1), foot = add(top, out, LADDER.out), ground = (p: V3): V3 => [p[0], site.land(p[0], p[2]) - 0.4, p[2]]
   const [a, b] = [-1, 1].map((k) => ({ low: ground(add(foot, go, k * LADDER.half[1])), high: add(top, go, k * LADDER.half[0]) })) as [{ low: V3; high: V3 }, { low: V3; high: V3 }], long = Math.hypot(...sub(a.high, a.low)), at = (p: { low: V3; high: V3 }, d: number): V3 => add(p.low, unit(sub(p.high, p.low)), d)
   site.draw((s) => {
-    for (const [k, p] of [a, b].entries()) timber(s, p.low, at(p, long + LADDER.over - k * 1.1), { ...log, high: 0.44, wide: 0.42, thin: 0.76, n: 21 + k, bow: 0.3, rough: 0.3, along: 16 })
+    for (const [k, p] of [a, b].entries()) timber(s, p.low, at(p, long + LADDER.over - k * 0.3), { ...log, high: 0.44, wide: 0.42, thin: 0.76, n: 21 + k, bow: 0.3, rough: 0.3, along: 16 })
     // One is missing, and one has been put in new.
     for (let i = 0; i < 7; i++) { const d = 3.6 + i * 4.75; if (i !== 2 && d < long + LADDER.over - 1.5) timber(s, at(a, d - 0.05), at(b, d + 0.12 * hash(i, 3)), { ...log, high: 0.24, wide: 0.24, n: 30 + i, rough: 0.2, along: 4, round: 8, c: i === 4 ? HONEY : GREY }) }
   }, { solid: true, floor: 'wood', seen: 420 })
