@@ -1,7 +1,9 @@
 import { rng } from '../../../ui/audio/synth'
 import type { Floor } from '../types'
+import { ALP_TREADS } from './alp/floors'
 import { add, ends, grain, hiss, hump, level, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
+import type { Under } from './floors'
 import { kept } from './shelf'
 
 // What the road says eight times a turn. The wheel cranks the tune eight sixteenths a turn as well, so whatever he rolls over plays
@@ -9,7 +11,7 @@ import { kept } from './shelf'
 // Under it lies the bed of the floor (floors.ts), which only hums and hushes.
 
 type Dice = () => number
-interface Tread {
+export interface Tread {
   make(dice: Dice): Wave
   loud: number
   /** The note it has as it is made, for a floor that has one: it then plays what the band plays. */
@@ -108,16 +110,17 @@ const TREADS: Record<Floor, Tread | null> = {
   wet: { loud: -44, beat: SWISH, make: (dice) => { const w = swish(dice, 1300, 0.45); for (let i = 0; i < 4; i++) { const f = 600 + 900 * dice(); let p = 0; add(w, make(0.03, (t) => ((p += (TAU * f * (1 + 18 * t)) / RATE), Math.sin(p) * Math.exp(-t * 120))), 0.12 * dice(), 0.4) } return w } },
   cloud: { loud: -48, beat: SWISH, make: (dice) => swish(dice, 480, 0.6, 0.26) },
 }
+const ALL: Record<Under, Tread | null> = { ...TREADS, ...ALP_TREADS }
 /** So many of each, none like the other. */
 const TAKES = 6
-const treadOf = (floor: Floor, take: number): Wave => kept(`tread.${floor}.${take}`, () => {
-  const x = TREADS[floor]!
+const treadOf = (floor: Under, take: number): Wave => kept(`tread.${floor}.${take}`, () => {
+  const x = ALL[floor]!
   return ends(trimmed(level(pass(x.make(rng(take * 59 + floor.length * 7 + floor.charCodeAt(0))), 'low', 5200), x.loud - 2, 0.5)), 0.0006, 0.012)
 })
 export interface Trod { w: Wave; gain: number; rate: number }
 /** The `i`th sixteenth he rolls over a floor; `chord` is what the band plays at the moment, if it plays. */
-export function tread(floor: Floor, i: number, v: number, chord: readonly number[] | null): Trod | null {
-  const x = TREADS[floor]
+export function tread(floor: Under, i: number, v: number, chord: readonly number[] | null): Trod | null {
+  const x = ALL[floor]
   const k = ((i % 8) + 8) % 8
   // On a wild ride down it is only every other one.
   if (!x || !x.beat[k] || (v > 12.5 && k % 2)) return null
@@ -131,4 +134,4 @@ export function tread(floor: Floor, i: number, v: number, chord: readonly number
   }
   return { w, rate, gain: x.beat[k]! * (0.82 + 0.36 * dice()) }
 }
-export const treads = (floor: Floor): void => { if (TREADS[floor]) for (let n = 0; n < TAKES; n++) treadOf(floor, n) }
+export const treads = (floor: Under): void => { if (ALL[floor]) for (let n = 0; n < TAKES; n++) treadOf(floor, n) }

@@ -1,7 +1,8 @@
 import { clamp } from '../../deadwatch/ending/mesh'
 import { rng } from '../../../ui/audio/synth'
 import type { Floor } from '../types'
-import { add, ends, hiss, hump, joined, level, loudness, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
+import { ALP_FLOORS, type AlpFloor } from './alp/floors'
+import { add, ends, hiss, hump, joined, level, loudness, lumps, make, pass, push, RATE, ring, shape, TAU, trimmed, wave } from './dsp'
 import type { Mode, Wave } from './dsp'
 import { kept } from './shelf'
 
@@ -25,6 +26,8 @@ export interface FloorSound {
   loud: number
   /** What it adds when something comes down on it. */
   struck: readonly Mode[]
+  /** Decibels the thunk is softer or louder on it than its hardness says. */
+  thunk?: number
   /** How hard it is, 0 a cloud to 1 glass, and what flies off it. */
   hard: number
   dust?: 'high' | 'low'
@@ -262,27 +265,20 @@ export const FLOORS: Record<Floor, FloorSound> = {
   },
 }
 export const FLOOR_IDS = Object.keys(FLOORS) as Floor[]
-
-/** Something between 0 and 1 that goes up and down every so many metres, never twice the same, and fits at the ends. */
-function lumps(k: Strip, each: number): (metre: number) => number {
-  const n = Math.max(2, Math.round(k.long / each))
-  const at = Array.from({ length: n }, () => k.dice())
-  return (m) => {
-    const u = ((((m / k.long) % 1) + 1) % 1) * n
-    const i = Math.floor(u)
-    const s = (u - i) ** 2 * (3 - 2 * (u - i))
-    return at[i % n] * (1 - s) + at[(i + 1) % n] * s
-  }
-}
+/** What is under him, for an ear: on the alp one hears more kinds of ground than the ride has to know (alp/floors.ts). */
+export type Under = Floor | AlpFloor
+const UNDER_IDS: readonly Under[] = [...FLOOR_IDS, ...(Object.keys(ALP_FLOORS) as AlpFloor[])]
+const ALL: Record<Under, FloorSound> = { ...FLOORS, ...ALP_FLOORS }
+export const groundOf = (floor: Under): FloorSound => ALL[floor]
 
 /** All of them against the thunk and the band. */
 const UNDER = 3.5
 /** The strip of a floor, as loud as it is to be at 8 m/s. */
-export const stripOf = (floor: Floor): Wave => kept(`strip.${floor}`, () => lay(floor))
-function lay(floor: Floor): Wave {
-  const f = FLOORS[floor]
+export const stripOf = (floor: Under): Wave => kept(`strip.${floor}`, () => lay(floor))
+function lay(floor: Under): Wave {
+  const f = ALL[floor]
   const w = wave(f.long / PACE)
-  const dice = rng(FLOOR_IDS.indexOf(floor) * 977 + 3)
+  const dice = rng(UNDER_IDS.indexOf(floor) * 977 + 3)
   const k: Strip = {
     dice,
     long: f.long,
@@ -331,10 +327,10 @@ export const THUNKS = 5
  * A wheel of cheese as heavy as he is comes down on its cut edge: the weight, the rind, the other edge a blink later, and
  * what the floor says to it. Once a turn, so it is the beat of everything.
  */
-export const thunkOn = (floor: Floor, n: number): Wave => kept(`thunk.${floor}.${((n % THUNKS) + THUNKS) % THUNKS}`, () => thunk(floor, ((n % THUNKS) + THUNKS) % THUNKS))
-function thunk(floor: Floor, n: number): Wave {
-  const f = FLOORS[floor]
-  const dice = rng(n * 131 + FLOOR_IDS.indexOf(floor) * 17 + 1)
+export const thunkOn = (floor: Under, n: number): Wave => kept(`thunk.${floor}.${((n % THUNKS) + THUNKS) % THUNKS}`, () => thunk(floor, ((n % THUNKS) + THUNKS) % THUNKS))
+function thunk(floor: Under, n: number): Wave {
+  const f = ALL[floor]
+  const dice = rng(n * 131 + UNDER_IDS.indexOf(floor) * 17 + 1)
   const out = wave(f.hard > 0.9 ? 0.6 : 0.42)
   // Soft ground swallows the knock and leaves the weight.
   const [soft, tune] = [1 - f.hard, 1 + 0.04 * (dice() - 0.5)]
@@ -348,5 +344,5 @@ function thunk(floor: Floor, n: number): Wave {
   add(out, ring(push(1.7 + 2 * soft, dice, 0.15), [[165 * tune, 0.36, 0.36], [262 * tune, 0.36, 0.7], [392 * tune, 0.26, 0.6 - 0.15 * soft], [660 * tune, 0.14, 0.34 - 0.15 * soft], [1180, 0.05, 0.16 * f.hard]], 0.4), 0.001, 1.25)
   add(out, ring(push(1.6 + 4 * soft, dice), f.struck.map(([hz, t, g]) => [hz * (0.98 + 0.04 * dice()), t, g * 0.35] as Mode), 0.5), 0.001, 0.8)
   if (f.dust) add(out, shape(pass(hiss(0.13, dice), 'band', f.dust === 'high' ? 3000 : 900, 0.7), (t) => Math.min(1, t * 120) * Math.exp(-t * 34)), 0.001, 0.12)
-  return trimmed(level(out, -27 - 3 * soft, 0.55))
+  return trimmed(level(out, -27 - 3 * soft + (f.thunk ?? 0), 0.55))
 }

@@ -14,6 +14,8 @@ export const game: Game<Rules> = {
   keep: (r) => ({ bells: r.bells, hour: r.hour }),
   step(r, s) { s.night = lightAt(r.hour).night },
   look: (r) => ({ style: 'alp', hour: lightAt(r.hour) }),
+  // With every bell one more plays (noise/alp/band.ts).
+  hear: (r) => ({ band: 'alp', bells: r.bells.length }),
   bot(_r, s, w) {
     let own = hands.get(s)
     if (!own) hands.set(s, (own = pilot()))
