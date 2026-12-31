@@ -141,12 +141,12 @@ export function farTo(w: World, at: V3, goal: V3): number {
 }
 /** The same in metres as one rolls them: for whoever reads it. By whichever road is best for him, and not by the nearest: out on a meadow that is now this one and now that one, and the
  * number had jumped from 395 to 260 and back. A metre beside the roads counts for more than one on them: else it took a short cut nobody points out, and grew with every metre he went on by the road. */
-const BESIDE = 2.6
+const BESIDE = 2.4
 export function metresTo(w: World, at: V3, goal: V3): number {
   const net = netOf(w), straight = Math.hypot(goal[0] - at[0], goal[2] - at[2]), { metres } = fieldTo(w, goal), r = Math.ceil(LOST / CELL)
   let best = Infinity
   if (straight >= 30) for (let cx = -r; cx <= r; cx++) for (let cz = -r; cz <= r; cz++) for (const i of net.cells.get(key(at[0] + cx * CELL, at[2] + cz * CELL)) ?? [])
-    best = Math.min(best, metres[i] + BESIDE * Math.hypot(net.x[i] - at[0], (net.y[i] - at[1]) * 2, net.z[i] - at[2]))
+    best = Math.min(best, metres[i] + Math.hypot((net.x[i] - at[0]) * BESIDE, (net.y[i] - at[1]) * 2, (net.z[i] - at[2]) * BESIDE))
   return best === Infinity ? straight : Math.max(straight, best)
 }
 
