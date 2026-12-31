@@ -1,5 +1,6 @@
 import { DT, clamp, wrap } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
+import { onALine } from '../lines/rules'
 import type { State, V3, World } from '../../types'
 import type { Runner } from './state'
 
@@ -34,5 +35,5 @@ export function runs(r: Runner, to: V3, speed: number, w: World, stride = 0.5): 
 /** He rolls along on his cheese, out in the open, and nobody has him in his hands. */
 export const isFree = (s: State): boolean => {
   const r = s.ride
-  return r.kind === 'wheel' && !s.fall && !s.held && !s.rail && !s.inside && !s.foot && !s.frozen && !s.auto && r.wet < 0.3
+  return r.kind === 'wheel' && !s.fall && !s.held && !s.rail && !s.inside && !s.foot && !s.frozen && !s.auto && r.wet < 0.3 && !onALine(s)
 }

@@ -3,6 +3,8 @@ import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { atIn, type V3 } from '../../../deadwatch/ending/mesh'
 import { houseFrame } from '../../places/exit/home'
+import { board as billboard } from '../../places/exit/line'
+import { HILL } from '../../places/trail/ground'
 import { LIFT } from '../../places/trail/watertower'
 import { board, create, step } from '../../ride'
 import type { Input, State } from '../../types'
@@ -59,6 +61,24 @@ describe('the lines', () => {
   }
   const lets = (s: State, seconds: number, key: Input = {}): void => { for (let i = 0; i < seconds * 60; i++) step(w, s, key) }
 
+  // Every second one had rolled round the roll and off the roof before the family was there, and off the end of the platform before a wagon was under it; and whoever stood there for more than four seconds
+  // was lifted out as if he were stuck (2026-12-30).
+  it.each([['exit', atIn(billboard, [3, 0.1, 0]), Math.atan2(-billboard.x[2], billboard.x[0])], ['trail', [HILL.x, 13, HILL.z + 7], -Math.PI / 2]] as const)('with W alone he waits for whoever takes him on: %s', (id, [x, y, z], yaw) => {
+    const got = [1, 2, 3, 4].map((k) => {
+      const s = create(w, { seed: k, ride: 'wheel', at: GOALS[id]!.start })
+      for (let i = 0; i < k * 430; i++) step(w, s)
+      Object.assign(s.ride, { at: [x, w.solid.under(x, y + 2, z)!.y + 0.05, z], yaw, v: 4, side: 0 })
+      for (let i = 0; i < 60 * 40; i++) {
+        step(w, s, { drive: 1 })
+        const l = lineOf(s, id)!
+        if (l.off || s.fall) return s.fall?.kind ?? 'down'
+        if (l.got > (id === 'exit' ? 2 : 1)) break
+      }
+      return lineOf(s, id)!.got > 1
+    })
+    expect(got).toEqual([true, true, true, true])
+  }, 60000)
+
   // The old telephone wires begin on the same roof: the tune had died on them after eight seconds, high up in the air (2026-12-30).
   it('only the ground pulls the plug, and not another wire', () => {
     const s = at('exit', 2, [-178, 19.1, -159], 2.5)
@@ -82,8 +102,8 @@ describe('the lines', () => {
       const s = at('exit', 7, atIn(houseFrame, [2.6, 7.6, z]), up + aside, 2)
       lets(s, 5, { drive: 1 })
       lets(s, 7)
-      // On its railing he only balances: any key takes him off it.
-      return s.rail ? 0 : s.ride.at[1]
+      // On the wire again is up again.
+      return s.rail ? 21 : s.ride.at[1]
     }))
     // The lawn is at 12, the deck at 20.7.
     expect(ends.filter((y) => y > 14 && y < 20.5)).toEqual([])

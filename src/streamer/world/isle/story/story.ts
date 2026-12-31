@@ -7,6 +7,7 @@ import { finaleOf } from '../finale/state'
 import { turnOf, waitsFor } from '../first/state'
 import { clearAhead } from '../first/toys'
 import { justThere } from '../lift'
+import { onALine } from '../lines/rules'
 import { cues, SCRIPTS, type How } from './script'
 import { inUse, many, sentence } from './words'
 
@@ -49,7 +50,7 @@ const busy = (s: State): boolean => {
 /** Nobody has him in his hands, he talks to nobody, and he stands well. `hidden`: so much of what he will see of it may be behind something. */
 export function atEase(s: State, w: World, hidden = 0): boolean {
   const r = s.ride
-  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || s.foot || s.act || s.frozen || r.air || r.wet > 0.05 || r.danger > 0.25 || r.trouble || r.lip) return false
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || s.foot || s.act || s.frozen || onALine(s) || r.air || r.wet > 0.05 || r.danger > 0.25 || r.trouble || r.lip) return false
   // The name of a place lies over the picture as he comes there.
   if (s.tick - (lastSaid(s, 'place')?.tick ?? -999) < 210 || s.moments.some((m) => m.weight > 3 && s.tick - m.tick < QUIET && flat(m.at, r.at) < 40)) return false
   if (s.place === 'under' || s.place === 'runner' || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < 118 || justThere(w, s, HALT + 60) || busy(s)) return false

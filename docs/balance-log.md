@@ -11,6 +11,32 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-31: whoever can only hold W gets over the roof and onto the train, and the wire is the hard part
+
+- **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
+  - The strip leads whoever holds W and steers nothing (`carpet.ts`: `leads` of a piece): billboard, roof of the filling station (4.2 m/s at most), mattress, tree house, platform, three wagons, hay. Where he has to wait for somebody he comes to stand 1.6 m before the end of it, and its roll is a wall
+    for whoever steers into it: the roof, the mattress, the platform on the hill (new) and the last wagon (new). Nobody is lifted out any more who waits there longer than 4 s (`ride/safe.ts`).
+  - The last hoop of a wagon throws whoever rolls off it slowly as hard as he needs (5.8 m/s, now up to 10; `throws` in `train.ts`): some had come down between the two. On the last wagon he goes over only at its edge.
+  - The wire: `keen` 0.56 -> 0.6, `BLOWS` 2.6 -> 2.9 out and 1.35 -> 1.6 in, 0.55 of it up to the pole and all of it beyond, and a quarter less each time he has fallen in this run. The ridge: wind 5 -> 8 out and 2.5 -> 4 in, its groove 1.1 -> 0.8.
+  - While a line plays no arrow, no window and nobody of the first minutes comes to him (`onALine`). How long it took hangs at its end on a piece of a carton.
+- **Why**: a check: with W alone 23 of 80 went over the edge of the roof beside the mattress, 35 of 52 with late hands, and 28 of 52 rolled off the platform before a wagon was under it. Good hands fell more often than average ones between the second wagon and the third. And the exit line was too easy for whoever is good.
+- **Measured**: W alone with hands a quarter of a second late, 51 runs each: nobody goes over the edge of the roof (51 times before, counting those who tried again) or off the end of the platform (238 before); 50 of 51 see the end of exit within 150 s, 46 of 51 that of trail (1 and 1 before).
+  Three hands (`lines.check.ts`, seeds 29001 to 29060, which nothing was tuned on), a beginner 60 runs, the others 20:
+
+  | | gets there | time, median (longest) | times on the ground, mean (most) | begins from the first piece |
+  | --- | --- | --- | --- | --- |
+  | exit, beginner | 60/60 | 60 s (154) | 0.9 (3) | 1.0 |
+  | exit, average | 20/20 | 39 s (86) | 0.05 (1) | 1.05 |
+  | exit, good | 20/20 | 40 s (44) | 0 | 1.0 |
+  | trail, beginner | 60/60 | 59 s (178) | 0.2 (2) | 1.05 |
+  | trail, average | 20/20 | 57 s (122) | 0.15 (2) | 1.15 |
+  | trail, good | 20/20 | 56 s (84) | 0.05 (1) | 1.05 |
+
+  Where they come off: exit (53 falls in 100 runs) second wire 38 %, ridge 30, first wire 26, mattress 6. Trail (17 in 100): last wagon 35 %, logs 29, oxen 24, first wagon 6, raft 6. Four hundred runs of trail before it had other shares each time: oxen 46 %, logs 32, last wagon 33 at the most.
+- **Expect**: a beginner falls where there is nothing under him but a wire, and nowhere else twice. These average and good hands hardly ever fall on exit: they see at once and steer exactly. What is left for whoever is good is the number on the carton and the pale one.
+- **Not known**: how often people fall off the wire. `BLOWS` is the number for it.
+- **What happened**:
+
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
 
 - **What** (`isle/lines/`, `places/exit/`, `places/trail/`):

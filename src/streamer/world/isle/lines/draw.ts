@@ -1,8 +1,11 @@
-import { add, atIn, cross, FLOATS, hex, len, mix3, mul, Sink, smooth, stamp, sub, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, cross, FLOATS, hex, len, mix3, mul, Sink, smooth, stamp, sub, turned, unit, within, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { block, line as rod } from '../../../roll/props/kit'
 import { hero } from '../../hero'
 import { MARK } from '../../hero/bones'
-import type { Shot, State, Wheel, World } from '../../types'
+import { INK, write } from '../../signs'
+import { STUFF, type Shot, type State, type Wheel, type World } from '../../types'
 import { onBeat } from './beat'
+import { THICK, thickOf } from './carpet'
 import { open, playing } from './rules'
 import { seenAt, unpack } from './track'
 import type { LineDef, LineMe } from './types'
@@ -27,7 +30,7 @@ export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c:
     const go = unit(sub(points[i]!, points[i - 1]!))
     return { o: add(points[i - 1]!, go, Math.min(d, long) - far[i - 1]!), go }
   }
-  const thick = 0.07
+  const thick = THICK
   const edge = (d: number): { a: V3; b: V3; up: V3; go: V3; side: V3 } => {
     const { o, go } = at(d)
     const side = unit(cross(go, ups)), up = cross(side, go)
@@ -47,8 +50,7 @@ export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c:
     was = now
   }
   // The rest of it, rolled up: red outside, and one sees the yellow in its turns.
-  const rest = long - out + more
-  const r = Math.sqrt((rest * thick * 1.7) / Math.PI + 0.012) + 0.05
+  const r = thickOf(long - out + more)
   const { a, b, up, go, side } = was
   const mid = (p: V3): V3 => add(add(p, up, r + thick * 0.5), go, r * 0.4)
   const round = r > 0.4 ? 20 : 12
@@ -87,17 +89,34 @@ export function drawLine(def: LineDef, me: LineMe, s: Sink, st: State, w: World,
   def.pieces.forEach((q, i) => {
     const u = me.won && i <= me.got ? 1 : laid(def, me, i, t)
     if (u <= 0.01) return
-    const p = q.rind?.(st, w)
+    const p = q.rind?.(st, w, me.out[i]!)
     if (!p || p.length < 2) return
     const near = Math.min(...p.map((a) => Math.hypot(a[0] - shot.at[0], a[2] - shot.at[2])))
     if (near > 170) return
     const mine = i === me.got || i === me.on ? 1 : 0.4
-    rind(s, p, q.wide ?? 0.34, u, mix3(RED, BRIGHT, Math.max(beat * 0.75 * mine, glad)), q.roll?.(st))
+    rind(s, p, q.wide ?? 0.34, u, mix3(RED, BRIGHT, Math.max(beat * 0.75 * mine, glad)), (q.rest ?? 0) * (1 - me.out[i]!))
   })
   if (lives) def.draw?.(s, st, me)
-  if (me.since && !me.won && me.best) ghost(me, s, st, w, shot)
-  if (me.done) def.after?.(s, st, (t - me.done) / 60)
+  if (me.since && !me.won && me.best) ghost(def, me, s, st, w, shot)
+  if (me.done) {
+    def.after?.(s, st, (t - me.done) / 60)
+    if (def.time) time(s, def.time, me, t)
+  }
 }
+
+/** Seconds and a tenth, by hand on a piece of a carton that drops down on its string when he has bowed; red if nobody has been faster. That is all there is to say about it. */
+const TIME = { half: [0.8, 0.42, 0.03] as V3, drops: 60, swings: 90 }
+function time(s: Sink, f: Frame, me: LineMe, t: number): void {
+  const u = Math.max(0, (me.won ? t - me.won : 1e6) - TIME.drops) / TIME.swings
+  if (!u) return
+  const k = Math.exp(-u * 3), up = 0.5 * Math.max(0, 1 - u * 6), g = within(f, turned([0, up - TIME.half[1], 0], 0, 0, -0.04 + 0.5 * k * Math.sin(u * 14))), old = me.last > me.took
+  for (const x of [-1, 1]) rod(s, WORLD, atIn(g, [x * TIME.half[0] * 0.8, TIME.half[1], 0]), atIn(f, [x * TIME.half[0] * 0.3, 0.24, 0]), 0.014, INK, 3)
+  block(s, g, TIME.half, CARTON, 0.02, STUFF.flat)
+  write(s, { ...g, o: atIn(g, [0, old ? 0.13 : 0, TIME.half[2] + 0.004]) }, (me.last / 60).toFixed(1), { stuff: STUFF.flat, high: old ? 0.32 : 0.52, wide: 1.4, lines: 1, middle: true, seed: 3, fat: 0.8, ...(!old && { colour: RED }) })
+  if (old) write(s, { ...g, o: atIn(g, [0, -0.23, TIME.half[2] + 0.004]) }, `best ${(me.took / 60).toFixed(1)}`, { stuff: STUFF.flat, high: 0.19, wide: 1.4, lines: 1, middle: true, seed: 5, colour: RED })
+}
+/** Not in the shade of whoever stands before it: one wants to read it at any hour. */
+const CARTON = hex(0xe9c68c)
 
 const runs = new Map<string, number[] | null>()
 const runOf = (best: string): number[] | null => {
@@ -113,12 +132,22 @@ const runOf = (best: string): number[] | null => {
 const PALE = { most: 0.85, him: [1.2, 3.6], eye: [0.62, 1.05] } as const
 const ramp = ([from, to]: readonly [number, number], v: number): number => smooth((v - from) / (to - from))
 /** He as he was then: a pale picture of him, and one sees through it. */
-function ghost(me: LineMe, sink: Sink, st: State, w: World, shot: Shot): void {
+function ghost(def: LineDef, me: LineMe, sink: Sink, st: State, w: World, shot: Shot): void {
   const run = runOf(me.best)
-  const was = run && seenAt(run, st.tick - me.since)
-  if (!was || st.ride.kind !== 'wheel') return
+  const seen = run && seenAt(run, st.tick - me.since)
+  if (!seen || st.ride.kind !== 'wheel') return
+  // On the car and on the wagons he is where they are now, and not where they were then.
+  const whose = (on: number): Frame | null | undefined => (on ? def.pieces[on - 1]?.carries?.(st) : WORLD)
+  const mine = whose(seen.on)
+  if (!mine) return
+  const was = { ...seen, at: atIn(mine, seen.at), yaw: seen.yaw + Math.atan2(-mine.x[2], mine.x[0]) }
+  // Where the two of them are not beside each other this time he goes from one to the other as a ghost does.
+  const jumps = Math.min(1, ...[seen.from, seen.to].map((q) => {
+    const there = q && whose(q.on)
+    return !q || (there && len(sub(atIn(there, q.there), atIn(mine, q.at))) < 3) ? 1 : smooth(q.far)
+  }))
   const far = len(sub(was.at, shot.at)), own = len(sub(st.ride.at, shot.at))
-  const much = PALE.most * ramp(PALE.him, len(sub(was.at, st.ride.at))) * ramp(PALE.eye, far / Math.max(own, 1)) * (1 - smooth((far - 80) / 30))
+  const much = PALE.most * jumps * ramp(PALE.him, len(sub(was.at, st.ride.at))) * ramp(PALE.eye, far / Math.max(own, 1)) * (1 - smooth((far - 80) / 30))
   if (much < 0.02) return
   const ride: Wheel = { ...st.ride, at: was.at, yaw: was.yaw, v: 5, side: 0, vy: 0, turn: was.gone, lean: was.lies ? 1.25 : was.lean, leanV: 0, up: [0, 1, 0], air: 0, crouch: 0, danger: 0, shift: 0, wet: 0, lip: 0, trouble: 0, wait: null, ring: undefined }
   // On a sheet of his own: what hangs loose on him swings by where he was a tick ago, and these are two.
