@@ -1,5 +1,9 @@
 import { CANNON, CANVAS, F, LOOP, PINS, PINS_LATER, PIPE, SEESAW, SEESAWS, UP } from '../places/flips/plan'
 import { JETTY, plankAt, PLANKS } from '../places/rally/jetty'
+import { HOUSES_AT } from '../places/plate/plan'
+import { BILLBOARD } from '../places/exit/desert'
+import { by } from '../places/exit/ground'
+import { board as BOARD } from '../places/exit/line'
 import { trackAt, trackNear, TUNNEL } from '../places/rally/line'
 import { LINE } from '../places/rally/gate'
 import { racersOf } from '../places/rally/racers'
@@ -58,7 +62,7 @@ export const TOYS: readonly Toy[] = [
   { id: 'slide', place: 'rally', at: [220.5, 82], from: { 'the pit': flat(50, 22), 'the meadow': [216, 110] }, y: 40, on: (s) => s.ride.at[1] > 11 && s.ride.at[0] > 220, in: (s) => s.ride.at[1] > 16.4 && s.ride.at[0] > 219 && s.ride.at[0] < 265 && s.ride.at[2] > 74 && s.ride.at[2] < 92, gives: 'onto the giant cone, down the blue slide' },
   // ---- the ring road
   { id: 'rainbow', place: 'ring', at: [-14, 143], from: { 'the road': [6, 160], 'the road back': [-40, 160], 'the meadow': [-20, 120] }, in: rail('ring.rainbow'), gives: 'over the meadow, seven stripes, seven tones' },
-  { id: 'bell', place: 'ring', at: ring(1012, 3.6), from: onRing(1012), in: says('ding'), gives: 'one hits the bell' },
+  { id: 'bell', place: 'ring', at: ring(1012, 3.6), from: onRing(1012), in: says('board', (m) => m.what === 'bell'), gives: 'the can goes up; whoever jumps on it rings the bell' },
   { id: 'wash', place: 'ring', at: ring(448), from: onRing(455), in: says('wash'), gives: 'a clean cheese, foam' },
   { id: 'pins', place: 'ring', at: ring(826, -4.2), from: onRing(826), in: says('pins', (m) => m.weight >= 3), gives: 'pins on the road' },
   { id: 'cartons', place: 'ring', at: ring(628), from: onRing(628), in: says('burst'), gives: 'a wall of cartons bursts' },
@@ -67,7 +71,7 @@ export const TOYS: readonly Toy[] = [
   // ---- the plate
   { id: 'water', place: 'plate', at: [0, 222], from: { 'the start': [0, 250], 'the side': [18, 240] }, in: (s) => s.ride.at[2] < 210 && Math.abs(s.ride.at[0]) < 4 && !s.fall && s.ride.air < 1, gives: 'a leap over WATER' },
   { id: 'stairs', place: 'plate', at: [-14, 226], from: { 'the start': [10, 240], 'the road': [10, 212] }, in: on(-34, -18, 222, 230, 6), gives: 'up onto the bricks' },
-  { id: 'town', place: 'plate', at: [-20, 235], from: { 'the start': [4, 250], 'the stairs': [-8, 218] }, in: says('knock', (m, s) => m.power > 0.3 && near(m, s, 12)), gives: 'eleven houses fall, one after the other' },
+  { id: 'town', place: 'plate', at: [HOUSES_AT[0]!.x, HOUSES_AT[0]!.z], from: { 'the start': [4, 256], 'the letters': [-2, 246] }, in: says('creak', (m, s) => near(m, s, 12)), gives: 'eleven houses fall, one after the other' },
   { id: 'shark', place: 'plate', at: [-10, 214.5], from: { 'the road': [2, 196], 'the south': [-6, 240] }, in: says('boing', (m) => m.what === 'shark'), gives: 'a cardboard shark folds round him' },
   // ---- the old west
   { id: 'plank', place: 'trail', at: [-215.9, 82.2], from: { 'the town': [-222, 98], 'the beach': [-229, 86], 'the river': [-226, 70] }, y: 20, in: on(-217, -210, 66, 80, 1.2), gives: 'onto the logs in the river' },
@@ -80,6 +84,6 @@ export const TOYS: readonly Toy[] = [
   { id: 'row', place: 'coast', at: [-2.4, -217], from: { 'the gate': [0, -190], 'the boards': [14, -212] }, in: says('plastic', (m, s) => near(m, s, 12)), gives: 'a hundred flamingos fall in a row' },
   // ---- last exit
   { id: 'devil', place: 'exit', at: [-204, -135], from: { 'the road': [-186, -147], 'the side': [-190, -118] }, in: says('whirl'), gives: 'round and round, onto the roof' },
-  { id: 'wires', place: 'exit', at: [-176, -157], from: { 'the road': [-168, -136] }, in: (s) => !!s.rail?.id.startsWith('exit.wire'), gives: 'the telephone wires' },
+  { id: 'billboard', place: 'exit', at: [BOARD.o[0], BOARD.o[2]], from: { 'the road': by(BILLBOARD.along - 22, 0), 'the other lane': by(BILLBOARD.along - 20, -4) }, in: (s) => !s.fall && s.ride.at[1] > BOARD.o[1] + 2, gives: 'up to the wires, and a tune begins' },
   { id: 'spring', place: 'exit', at: [-234.3, -153], from: { 'the road': [-214, -166], 'the side': [-226, -136] }, in: says('boing', (m, s) => near(m, s, 5)), gives: 'thrown into the tree house' },
 ]

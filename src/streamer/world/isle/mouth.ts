@@ -67,7 +67,7 @@ function mine(s: State, r: Wheel, id: string, cost: number): boolean {
 /** For one tick, for whichever of the mouths of toy `id` is the nearest for him. Returns it with the metres that are left, null when he does not come to any. */
 export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: Mouth; left: number } | null {
   const r = s.ride
-  if (r.kind !== 'wheel' || r.air > 2 || r.v < 1 || s.fall || s.held || s.rail || s.hang) return null
+  if (r.kind !== 'wheel' || s.auto || r.air > 2 || r.v < 1 || s.fall || s.held || s.rail || s.hang) return null
   const has = r.drawn?.was === id && s.tick - r.drawn.tick < 2
   let best: Mouth | null = null, way = { turn: 0, long: Infinity }, off = 0
   for (const m of mouths) {
@@ -95,7 +95,7 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
   return { mouth: best, left: far(best.at, r.at) }
 }
 
-/** Mouths that do nothing but that. `when`: not always, for whoever is closed now and then. */
+/** The mouths of one toy, which do nothing but that: two toys need two ids, or the one that has him hands him to the other. `when`: not always, for whoever is closed now and then. */
 export function mouths(site: Site, id: string, all: readonly Mouth[], when?: (s: State, w: World) => boolean): void {
   const [x, y, z] = all[0]!.seen ?? all[0]!.at
   site.actor<Record<string, never>>({

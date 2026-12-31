@@ -1,4 +1,5 @@
 import { withLine } from '../../isle/lines'
+import { mouths } from '../../isle/mouth'
 import type { Place, Site, V3 } from '../../types'
 import { bareTrail } from './bare'
 import { down } from './ground'
@@ -24,6 +25,14 @@ function points(site: Site): void {
   site.spot('backs', -182, 112, Math.PI)
   site.spot('plank', -218.1, 89, 73 * deg)
   site.spot('bridge', BRIDGE.x, BRIDGE.z + 6, 90 * deg)
+  mouths(site, 'trail.bridge.mouths', [
+    { at: [BRIDGE.x, 3.2, BRIDGE.z], yaw: Math.PI / 2, seen: [BRIDGE.x, 3.2, BRIDGE.z - 6], deep: 24, run: 5, most: 7 },
+  ])
+  mouths(site, 'trail.backs.mouths', [{ at: [-176.6, 6.3, 112.7], yaw: Math.PI, seen: [-186, 6.3, 112], deep: 24, run: 5 }])
+  // The head of the plank, from the town, along the beach and out of the water.
+  mouths(site, 'trail.plank.mouths', [
+    { at: PLANK.from, yaw: Math.atan2(PLANK.from[2] - PLANK.to[2], PLANK.to[0] - PLANK.from[0]), seen: [PLANK.from[0] + 1.5, PLANK.from[1], PLANK.from[2] - 5], deep: 24, run: 4, most: 6.5 },
+  ])
   // Onto the plank and out to its end, whoever only holds W.
   site.way({ id: 'gangway', pull: 2.8, points: [[-216.9, 2.8, 85.4], PLANK.from, PLANK.to] })
   const on = (x: number, z: number, up = 0): V3 => [x, (site.land(x, z) || 0) + up, z]
