@@ -81,7 +81,7 @@ export function barrel(site: Site): void {
       const r = s.ride
       if (me.leaf && r.kind === 'wheel' && !s.fall && !(s.hats.length > 0)) {
         // Wet, it sticks to the helmet; when he gets faster the wind takes it.
-const goes = clamp(1 - me.leaf / 90), up = r.up, fore = s.held === ID ? -0.36 : 0.34, tip: V3 = [r.at[0] + up[0] * 3.56 + Math.cos(r.yaw) * fore, r.at[1] + up[1] * 3.56, r.at[2] + up[2] * 3.56 - Math.sin(r.yaw) * fore], yaw = r.yaw + 0.7 + goes * 5
+const goes = clamp(1 - me.leaf / 90), up = r.up, fore = s.held === ID ? -0.36 : 0.34, tip: V3 = [r.at[0] + up[0] * 3.93 + Math.cos(r.yaw) * fore, r.at[1] + up[1] * 3.93, r.at[2] + up[2] * 3.93 - Math.sin(r.yaw) * fore], yaw = r.yaw + 0.7 + goes * 5
         leaf(sink, { ...turned(add(tip, [-Math.cos(r.yaw) * goes * 5, goes * 2.4 - goes * goes * 1.5, Math.sin(r.yaw) * goes * 5]), yaw, 0.12, -0.1 + goes * 3) }, 1.55, [0.5, 0.6, 0.16])
       }
     },
