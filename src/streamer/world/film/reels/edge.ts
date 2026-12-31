@@ -29,7 +29,7 @@ export const edge: Directed = {
     // Evening on the sea.
     { run: 'sea', from: 284, to: 364, eye: (_t, _k, shape) => (upright(shape) ? eye([371, 1.9, 65.2], [352, 4.4, 71.6], 1) : eye([368, 1.5, 65.8], [352, 2.6, 70.6], 0.78)) },
     // It stops. The rest of it: later.
-    { run: 'end', from: 526, to: 616, eye: (_t, _k, shape) => (upright(shape) ? eye([366.8, 2.8, 53.4], [384, 3.6, 51.6], 1.08) : eye([368.4, 2.3, 52.6], [384, 2.9, 51], 0.86)) },
+    { run: 'end', from: 502, to: 588, eye: (_t, _k, shape) => (upright(shape) ? eye([364.4, 3, 48], [378.8, 3.6, 52.4], 1.12) : eye([370.8, 2.7, 49.4], [385.6, 2.9, 53.8], 0.9)) },
     // He reads it, and beside him somebody stands on nothing.
     { run: 'end', from: 616, to: OVER, eye: (_t, _k, shape) => (upright(shape) ? eye([395.6, 1.8, 37], [384, -0.6, 49], 1.1) : eye([396, 1.2, 38], [384.4, -0.2, 49.4], 0.86)) },
     // Sand. Dirt. More dirt.

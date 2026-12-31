@@ -37,12 +37,12 @@ export const selected: Directed = {
     // Nothing in the world is wrong. And one picture for all that comes of it.
     { run: 'meadow', from: COMES + 4, to: GONE + 52, eye: (_t, _k, shape) => (upright(shape) ? eye([-26.6, 10.4, 128.6], [-28.2, 10.2, 113], 0.96) : eye([-25.6, 9.7, 124.6], [-28.6, 8.7, 113], 0.74)) },
     // Down through the chequers.
-    { run: 'meadow', from: GONE + 52, to: SKY - 6, eye: (t, k, shape) => {
+    { run: 'meadow', from: GONE + 52, to: SKY, eye: (t, k, shape) => {
       const h = him(k, t)
       return eye([-28.6, h[1] + 8.5, 115.4], [-29, h[1] - 2, 113.1], upright(shape) ? 1.04 : 0.95)
     } },
     // Out of the sky; and it has not lost sight of him.
-    { run: 'meadow', from: SKY - 6, to: SKY + 80 },
+    { run: 'meadow', from: SKY, to: SKY + 80 },
     { run: 'meadow', from: DOWN - 52, to: DOWN - 4 },
     { run: 'meadow', from: DOWN - 4, to: DOWN + 56, eye: beside },
     // It puts everything back, and nothing in the world is wrong.
