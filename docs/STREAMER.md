@@ -1177,8 +1177,8 @@ under `civilatum/`.
 | `streamer/muted` | The mute switch. |
 | `streamer/hint/onStream` | Day 1's keys hint has been done. |
 | `streamer/camera/resting-face` | The camera's resting face, twenty numbers. |
-| `big-cheese/run`, `big-cheese/set` | On Big Cheese's own page: the run as it stands and how often the button was reached before it, and what was chosen in its pause. Two tabs have one run between them: the one in which he is played keeps it, until somebody looks away, and one that is looked at again goes on with it as it is by then. |
-| `big-cheese/aside` | The last run of that page with which nobody could begin, damaged or broken for good, for whoever wants to know why. Nothing reads it. |
+| `big-cheese/run`, `big-cheese/set` | On Big Cheese's own page: the run as it stands and how often the button was reached before it (after "Start again" only the round and his hats, until he is touched), and what was chosen in its pause. Two tabs have one run between them: the one in which he is played keeps it, until somebody looks away, and one that is looked at again goes on with it as it is by then; each page signs what it writes (`cheese/save.ts`). |
+| `big-cheese/aside` | The last run of that page with which nobody could go on, damaged (`sound` in `world/saved.ts`) or broken for good, for whoever wants to know why. Nothing reads it. |
 
 (user, 2026-12-19) "you can pretty much always recover your run, at least for now". A save another build wrote goes
 on: `ui/save.ts` fingerprints the state's shape, and a save of another shape has each field it lacks filled in as a new
