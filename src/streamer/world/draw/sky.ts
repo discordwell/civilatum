@@ -237,9 +237,9 @@ vec3 heaven(vec3 d, float px){
 #else
   const float SMOOTH=0.;
 #endif
-  vec4 w=hung(p,to,by,2,.0,.065,.085*more,part*.85,px,SMOOTH,at);
+  vec4 w=hung(p,to,by,2,.0,.065,.085*more,part*.55,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.42),w.a); }
-  w=hung(p,to,by,1,.07,.08,.15*more,part*.9,px,SMOOTH,at);
+  w=hung(p,to,by,1,.07,.08,.15*more,part*.7,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.18),w.a); }
   w=hung(p,to,by,0,.12,.07,.285*more,part,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.05),w.a); }
