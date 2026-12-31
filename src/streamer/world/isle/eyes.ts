@@ -6,7 +6,7 @@ import { clamp, mix3, Sink, smooth } from '../../deadwatch/ending/mesh'
 import { waterAt } from '../ride/water'
 import type { Eye, State, V3, World } from '../types'
 import { between } from './antics'
-import { justThere } from './lift'
+import { justThere, meOf } from './lift'
 import { machineEye } from './machine'
 import { skyEye } from './sky'
 import { topOf } from './tower'
@@ -121,9 +121,9 @@ interface Pair {
   o: V3 | null; from: V3 | null; went: number
 }
 const pairs = new WeakMap<State, Pair>()
-/** From one point the two of them, from their feet to over their heads, whatever shape the window has. */
-export function both(own: Eye, o: V3, a: V3, high: number, b: V3, tall: number, shape: number): Eye {
-  const points = [[a, high, 1], [b, tall, Math.max(0.5, tall * 0.4)]].flatMap(([p, h, r]) => { const [x, y, z] = p as V3, l = Math.hypot(x - o[0], z - o[2]) || 1, [ax, az] = [(-(z - o[2]) / l) * (r as number), ((x - o[0]) / l) * (r as number)]; return [-1, 1].flatMap((k) => [y - 0.2, y + (h as number)].map((v): V3 => [x + ax * k, v, z + az * k])) })
+/** From one point the two of them, from their feet to over their heads, whatever shape the window has; `walks`: she is not there yet, but here. */
+export function both(own: Eye, o: V3, a: V3, high: number, b: V3, tall: number, shape: number, walks: V3 = b): Eye {
+  const points = [[a, high, 1], [b, tall, Math.max(0.5, tall * 0.4)], [walks, tall, Math.max(0.5, tall * 0.4)]].flatMap(([p, h, r]) => { const [x, y, z] = p as V3, l = Math.hypot(x - o[0], z - o[2]) || 1, [ax, az] = [(-(z - o[2]) / l) * (r as number), ((x - o[0]) / l) * (r as number)]; return [-1, 1].flatMap((k) => [y - 0.2, y + (h as number)].map((v): V3 => [x + ax * k, v, z + az * k])) })
   let aim = between(a, b), wide = 0.6
   // What it looks at is the middle of all of them as they are in the picture, and not in the world: twice is enough.
   for (let i = 0; i < 3; i++) {
@@ -180,7 +180,8 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
   if (me.best && me.best !== me.o && (good() || me.next >= PAIRS.length) && me.cost < 1) Object.assign(me, { from: me.o, o: me.best, went: s.tick })
   if (!me.o) return null
   const k = me.from ? smooth((s.tick - me.went) / 60 / OVER) : 1
-  return both(own, k < 1 ? mix3(me.from!, me.o, k) : me.o, at, high, its, there.tall, shape)
+  const she = meOf(s, there.id)?.at
+  return both(own, k < 1 ? mix3(me.from!, me.o, k) : me.o, at, high, its, there.tall, shape, she && Math.hypot(she[0] - its[0], she[1] - its[1], she[2] - its[2]) < PAIR ? she : its)
 }
 
 /** So deep the cheese is under, and the water is about to come to his face: then the eye goes down after him, and up again a little before that. From above his face had been a grey ghost under the water for as
