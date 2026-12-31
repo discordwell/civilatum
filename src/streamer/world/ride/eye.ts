@@ -314,7 +314,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const rise = rail || falls ? 9 : !r.air ? 7 : off < 0 ? 4.5 + Math.abs(off) : (r.air < VIEW.stays ? 0 : 0.4 + 0.12 * off) + 1.1 * Math.max(0, off - 3)
   c.at = [ease(c.at[0], m[0], flat), ease(c.at[1], m[1], rise), ease(c.at[2], m[2], flat)]
   c.gaze = ease(c.gaze, r.air && !calm ? clamp(off, -1, 6) * VIEW.after : 0, 9)
-  c.grade = ease(c.grade, falls || rail || r.air || s.ride.kind !== 'wheel' ? 0 : clamp(climbs(r), -0.6, 0.6) * Math.sign(r.v || 1), 2.6)
+  c.grade = ease(c.grade, falls || rail || r.air || s.ride.kind !== 'wheel' ? 0 : clamp(climbs(r), -0.6, 0.6), 2.6)
 
   const face = facing(s)
   c.spin = ease(c.spin, clamp(wrap(face - c.faced) / dt, -2, 2), 8)
