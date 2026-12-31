@@ -1,14 +1,17 @@
 import { dice } from '../../../../deadwatch/ending/mesh'
-import type { Place } from '../../../types'
+import { narrow } from '../../../ride/narrow'
+import type { Place, V3 } from '../../../types'
 import { bell } from '../../bells'
+import { flock, perch } from './flock'
+import { COCK, HENS } from './hen'
 import { house } from './house'
-import { GROUND, HATCH, HEAP, HOUSE, LADDER, ROOF, STREWN, TRUNK, WAY_IN } from './plan'
+import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
 import { straw } from './straw'
 import { FLORA, land, paint, within, yard } from './yard'
 
 // The hen yard: the valley of the dinosaurs. plan.ts says where everything is. .drafts/streamer/units/finished/hens.md
 
-const N = Math.PI / 2, W = Math.PI, E = 0
+const N = Math.PI / 2, W = Math.PI
 /** Where straw has been carried to: much of it round the heaps and before the ladder, some of it everywhere. */
 function strewn(i: number): readonly [x: number, z: number] | null {
   const a = dice(i * 3 + 11) * 6.28, d = dice(i * 5 + 13), [x, z] = i % 5 === 0 ? [HEAP.x + Math.cos(a) * (6 + 9 * d), HEAP.z + Math.sin(a) * (6 + 8 * d)] : i % 5 === 1 ? [STREWN.x + Math.cos(a) * (4 + 9 * d), STREWN.z + Math.sin(a) * (3 + 7 * d)]
@@ -18,10 +21,15 @@ function strewn(i: number): readonly [x: number, z: number] | null {
 export const hens: Place = {
   id: 'hens', file: 'hens', x: -152, z: 100, rx: 56, rz: 46,
   land, paint, flora: FLORA,
+  roads: [{ id: 'in', wide: 6, paint: { floor: 'dirt', tint: [0.52, 0.4, 0.27] }, points: WAY_IN }],
   *build(site) {
     yield* house(site)
     yield* yard(site)
     yield* straw(site, strewn)
+    // They are sculpted while the place is built, not when the first one comes round the corner.
+    HENS()
+    COCK()
+    site.actor(flock)
     site.spot('gate', -104, 158, N)
     site.spot('view', -104, 158, N)
     site.spot('hole', WAY_IN[0]![0], WAY_IN[0]![1], 2.4)
@@ -29,8 +37,15 @@ export const hens: Place = {
     site.spot('ladder', LADDER[0][0], LADDER[0][2] + 5, N)
     site.spot('in', HATCH.x, HOUSE.z + 9, N, HOUSE.floor + 0.2)
     site.spot('ridge', ROOF.east - 2.5, HOUSE.z, W, ROOF.ridge + 1)
-    site.spot('trunk', TRUNK[0][0] + 1, TRUNK[0][2] + 0.5, E - 0.5, TRUNK[0][1] + 1.6)
+    site.spot('trunk', TRUNK[0][0] + 1, TRUNK[0][2] + 0.5, -0.48, TRUNK[0][1] + 1.6)
+    // Whoever does not steer is led: up the ladder and in, along the perch and out, up the trunk, along the ridge.
+    const up = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]], y = ROOF.ridge + 0.96
+    site.way({ id: 'up', points: [up([LADDER[0][0], GROUND, LADDER[0][2] + 4], 0.2), up(LADDER[0], 0.1), up(LADDER[1], 0.1), [HATCH.x, HOUSE.floor + 0.1, SOUTH - 4]], pull: 4 })
+    site.rail(perch)
+    site.way({ id: 'trunk', points: [up(TRUNK[0], 0.8), up(TRUNK[1], 0.8)], pull: 2.4 })
+    site.way({ id: 'ridge', points: [[ROOF.east + 0.5, y, HOUSE.z], [ROOF.west - 0.4, y, HOUSE.z]], pull: 2.6 })
+    narrow({ x: HATCH.x, z: SOUTH, yaw: N, wide: 6.2, long: 2, low: 5 })
+    narrow({ x: EAST, z: WINDOW.z, yaw: 0, wide: 5.8, long: 2, low: 5 })
     bell(site, { id: 'hens', at: [ROOF.west - 1.6, ROOF.ridge + 7, HOUSE.z], note: 3 })
-    void GROUND
   },
 }

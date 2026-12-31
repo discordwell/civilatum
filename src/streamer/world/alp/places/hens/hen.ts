@@ -27,7 +27,7 @@ const scales = (wide: number) => (p: V3): number => {
 
 interface Look { id: string; paints: Readonly<Record<Paint, number>>; cock?: boolean; /** Spots: where her second colour is. */ spots?: (p: V3) => number; fat: number }
 function bird({ id, paints, cock = false, spots, fat }: Look): Figure<Bone, Paint> {
-  const tall = cock ? 1.18 : 1, comb = cock ? 1.55 : 1
+  const comb = cock ? 1.55 : 1
   const tail: Skin<Bone, Paint>[] = cock
     ? [0, 1, 2, 3, 4, 5].flatMap((i) => [plume('tail', [-1.7, 4.3 + i * 0.05, 0.08 + i * 0.07], [-3.3 - i * 0.24 + (i > 3 ? 0.9 : 0), 7.3 - i * 0.72, 0.18 + i * 0.12], 0.42, [-0.25, 0.35, 1], ['plume', 'edge'], true, 0.7 + i * 0.32)])
     : [0, 1, 2, 3, 4].flatMap((i) => [plume('tail', [-1.7, 4.4 - i * 0.12, 0.05 + i * 0.09], [-3.35 + i * 0.08, 6.15 - i * 0.52, 0.1 + i * 0.17], 0.4, [-0.1, 0.2, 1], ['plume', 'edge'], true, 0.12)])
@@ -77,16 +77,17 @@ function bird({ id, paints, cock = false, spots, fat }: Look): Figure<Bone, Pain
       ...(cock ? [{ stuff: 'hard', paint: 'horn', bone: 'shankR', pair: true, line: { path: through([[-0.3, 0.85, 0.8], [-0.62, 0.95, 0.76], [-0.82, 1.2, 0.74]]), r: (t: number) => 0.12 * (1 - 0.9 * t), steps: 6, sides: 8 } } as Skin<Bone, Paint>] : []),
     ],
   })
-  void tall
 }
 const RED = 0xb0211a, HORN = 0xc9ab6c, LEG = 0xd9a13a, IRIS = 0xe8842a
 /** Grains of another colour in her coat: large enough for the net. */
 const speckled = (p: V3): number => 0.32 * Math.sin(p[0] * 3.9 + 1.7 * Math.sin(p[1] * 2.3)) * Math.sin(p[1] * 4.3 + 1.3 * Math.sin(p[2] * 3.1 + p[0])) + 0.09
-export const WHITE = bird({ id: 'alpHenWhite', fat: 1.06, paints: { coat: 0xe6dfcf, edge: 0xd2c6b0, hackle: 0xf0e9da, plume: 0xe2d9c6, red: RED, horn: HORN, leg: LEG, white: 0xe8dcc8, iris: IRIS, down: 0xf4efe4 } })
-export const BROWN = bird({ id: 'alpHenBrown', fat: 1, paints: { coat: 0x9a4f22, edge: 0x5c2a12, hackle: 0xc27a35, plume: 0x3c1d10, red: RED, horn: HORN, leg: LEG, white: 0xd8c2a4, iris: IRIS, down: 0xc68a55 } })
-export const SPECKLED = bird({ id: 'alpHenSpeckled', fat: 0.96, spots: speckled, paints: { coat: 0x4a4744, edge: 0xd6d0c4, hackle: 0x8f8a82, plume: 0x3a3836, red: RED, horn: HORN, leg: 0xc9a660, white: 0xe4dccc, iris: IRIS, down: 0xa8a298 } })
-export const COCK = bird({ id: 'alpCock', fat: 0.94, cock: true, paints: { coat: 0x7a2f14, edge: 0x1c4a3a, hackle: 0xd98a2a, plume: 0x123c30, red: 0xc21f16, horn: 0xc9ab6c, leg: 0xdba63c, white: 0xe8dcc8, iris: IRIS, down: 0x2a1a12 } })
-export const HENS = [WHITE, BROWN, SPECKLED] as const
+/** Made when somebody first asks: whoever is on the island never has to wait for them. */
+const once = <T>(make: () => T): (() => T) => { let it: T | undefined; return () => (it ??= make()) }
+const WHITE = () => bird({ id: 'alpHenWhite', fat: 1.06, paints: { coat: 0xe6dfcf, edge: 0xd2c6b0, hackle: 0xf0e9da, plume: 0xe2d9c6, red: RED, horn: HORN, leg: LEG, white: 0xe8dcc8, iris: IRIS, down: 0xf4efe4 } })
+const BROWN = () => bird({ id: 'alpHenBrown', fat: 1, paints: { coat: 0x9a4f22, edge: 0x5c2a12, hackle: 0xc27a35, plume: 0x3c1d10, red: RED, horn: HORN, leg: LEG, white: 0xd8c2a4, iris: IRIS, down: 0xc68a55 } })
+const SPECKLED = () => bird({ id: 'alpHenSpeckled', fat: 0.96, spots: speckled, paints: { coat: 0x4a4744, edge: 0xd6d0c4, hackle: 0x8f8a82, plume: 0x3a3836, red: RED, horn: HORN, leg: 0xc9a660, white: 0xe4dccc, iris: IRIS, down: 0xa8a298 } })
+export const COCK = once(() => bird({ id: 'alpCock', fat: 0.94, cock: true, paints: { coat: 0x7a2f14, edge: 0x1c4a3a, hackle: 0xd98a2a, plume: 0x123c30, red: 0xc21f16, horn: 0xc9ab6c, leg: 0xdba63c, white: 0xe8dcc8, iris: IRIS, down: 0x2a1a12 } }))
+export const HENS = once(() => [WHITE(), BROWN(), SPECKLED()] as const)
 /** So much larger than a hen he is. */
 export const COCK_SIZE = 1.16
 

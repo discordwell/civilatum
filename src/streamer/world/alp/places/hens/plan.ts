@@ -40,8 +40,8 @@ export const BALE = { x: -108.5, z: 93.8, hx: 4, hz: 7.4, high: 5.6 } as const
 export const STREWN = { x: -143, z: 103, rx: 8, rz: 5.5, high: 1.5 } as const
 
 /** Under the house, where it is always dry: a trough hewn out of a trunk, and the grain that lies round it. */
-export const TROUGH = { x: -138.5, z: 76.5, long: 5.2, half: 1.25, high: 1.9 } as const
-export const BOWL: V3 = [-126.5, GROUND, 106]
+export const TROUGH = { x: -140, z: 75.4, long: 5.2, half: 1.25, high: 1.9 } as const
+export const BOWL: V3 = [-133.5, GROUND, 108.5]
 /** Hollows where they bathe in the dust. */
 export const BATHS: readonly (readonly [x: number, z: number, r: number])[] = [[-128, 118, 6], [-170, 124, 5.2], [-156, 84, 4.6]]
 
@@ -51,11 +51,11 @@ export const FENCE: readonly (readonly [x: number, z: number])[] = [
 ]
 /** Which of its fields has the hole: between this post and the next one. */
 export const TORN = 4
-/** The way in: from the round through the hole, and on into the yard. */
-export const WAY_IN: readonly (readonly [x: number, z: number])[] = [[-87, 141], [-97, 131.5], [-105.2, 123.3], [-115, 114], [-126, 102], [-133, 92]]
+/** The way in: from the round through the hole, past the bale, and in under the little roof to where the grain is. */
+export const WAY_IN: readonly (readonly [x: number, z: number])[] = [[-87, 141], [-97, 131.5], [-105.2, 123.3], [-114, 113], [-121, 103.5], [-126.6, 95], [-130.4, 87], [-135.5, 80.8]]
 
-/** The way of the fright, from the trough to the bale: under the front of the house, through the straw, round to the right, up the ladder, in, round to the right again, along the perch, out. */
+/** The way of the fright, from the trough to the bale: under the house and out at its front, through the straw, round to the right, up the ladder, in, round to the right again, along the perch, out. */
 export const FLIGHT: readonly V3[] = [
-  [TROUGH.x, GROUND, 80], [-140.5, GROUND, 86], [-142, GROUND, 95], [-143, GROUND, 104], [-145.5, GROUND, 113.5], [-150.5, GROUND, 120.4], [-156, GROUND, 122.4], [-159.4, GROUND + 0.2, 121], LADDER[0], LADDER[1],
+  [-135.5, GROUND, 80.8], [-139.6, GROUND, 80.4], [-142.6, GROUND, 82.8], [-143.6, GROUND, 88], [-143.4, GROUND, 96], [-143.8, GROUND, 105], [-146, GROUND, 113.5], [-150.5, GROUND, 120], [-155.6, GROUND, 122.4], [-159.3, GROUND + 0.2, 121], LADDER[0], LADDER[1],
   [HATCH.x, HOUSE.floor + 0.1, 88.5], [-158.6, HOUSE.floor + 0.1, 84.2], [-156.2, HOUSE.floor + 0.2, 81.8], PERCH[0], PERCH[1], [LID.x1 - 0.4, LID.y1 + 0.5, WINDOW.z], [HEAP.x, GROUND + HEAP.high, HEAP.z],
 ]
