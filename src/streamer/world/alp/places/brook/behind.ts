@@ -2,6 +2,8 @@ import type { Site, V3 } from '../../../types'
 import { bell } from '../../bells'
 import { POOL } from '../../stream'
 import { ledge, LEDGE, onLedge } from './rocks'
+import { dice } from '../../../../deadwatch/ending/mesh'
+import { aged, beam, moss } from './timber'
 import { WHEEL } from './works'
 
 // The ledge behind the falling water, with its bell; and how one looks at him there, and in the wheel.
@@ -9,7 +11,10 @@ import { WHEEL } from './works'
 /** The bell hangs where the hollow is deepest, and one sees it glint through the water. */
 export function behind(site: Site): void {
   const [x, y, z] = onLedge(269)
-  bell(site, { id: 'fall', at: [x + 0.4, y + 6.1, z - 1.1], note: 6 })
+  // Two posts that somebody has set up at the back of it, and wedged with stones.
+  const back = z - 1.5, size = 2.1
+  site.draw((s) => { for (const k of [-1, 1]) { beam(s, { a: [x + k * 1.95, y - 0.6, back + 0.1 * k], b: [x + k * 1.72, y + 6.7, back], w: 0.26, h: 0.26, c: aged(k + 90, 0, 0.8), seed: k + 90, up: [0, 0, 1], cracks: 2 }); for (let i = 0; i < 4; i++) moss(s, [x + k * 1.95 + (dice(i + k) - 0.5) * 0.9, y + 0.02, back + (dice(i * 3 + k) - 0.5) * 0.9], [0, 1, 0], 0.35 + 0.3 * dice(i + 4), i + k) } }, { solid: true, floor: 'wood' })
+  bell(site, { id: 'fall', at: [x, y + 5.9, back], note: 6, size, yaw: 0 })
   site.way({ id: 'brook.ledge', points: Array.from({ length: 20 }, (_, i) => onLedge(LEDGE.from + ((LEDGE.to - LEDGE.from) * i) / 19)), pull: 2.6 })
   // Behind the water the eye goes in with him, to the rock, and looks out: the water stands before the sun.
   site.lens({

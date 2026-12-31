@@ -197,5 +197,5 @@ export function* mill(site: Site): Generator<void> {
   site.draw((s) => { bearing(s); belfry(s) }, { solid: true, floor: 'wood', seen: 460 })
   site.draw((s) => channel(s, site.land), { solid: true, floor: 'wood', seen: 460 })
   yield
-  bell(site, { id: 'mill', at: onMill(0, RIDGE + BELFRY.high - 0.45, BELFRY.z), note: 8, size: 2 })
+  bell(site, { id: 'mill', at: onMill(0, RIDGE + BELFRY.high - 0.45, BELFRY.z), note: 8, size: 2, yaw: -Math.PI * 0.75 })
 }
