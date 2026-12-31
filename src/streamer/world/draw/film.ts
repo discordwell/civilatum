@@ -411,7 +411,7 @@ void main(){
   vec2 v=(uv-.5)*vec2(1.05,1.);
   c*=1.-.3*(1.-moment.x)*smoothstep(.14,.66,dot(v,v)*1.15);
 #if AS_ALP
-  c=developed(c);
+  c=developed(c,discNight.w);
 #elif AS_GREY
   // Too bright grows no other colour: his yellow stays yellow.
   float most=max(max(c.r,c.g),max(c.b,1e-4));

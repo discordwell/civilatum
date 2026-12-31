@@ -30,7 +30,7 @@ interface Key extends Omit<AlpAir, 'disc'> { at: number; /** Where the light com
 const DAY: readonly Key[] = [
   // The sun has just come out of the clouds: gold on every edge, and blue wherever it does not get to.
   { at: 0, round: 38, high: 12.5, seen: 5.2, night: 0, light: { top: [0.3, 0.45, 0.72], low: [0.98, 0.82, 0.66], glow: [1.24, 0.97, 0.67], shade: [0.7, 0.77, 0.98], clouds: 0.3 }, far: [160, 2600], mood: { sun: 1.75, film: 0.62, gold: 0, dust: 1.3 },
-    belt: 0.25, airy: 1.7, bright: 19, tint: [1.2, 0.9, 0.84], full: 1.38, flare: [4.5, 2.15, 0.86], peak: [3.9, 2.05, 1], peakSky: [0.3, 0.42, 0.74], crest: [3.15, 1.98, 1.1], hollow: [0.4, 0.46, 0.72], deep: [0.17, 0.22, 0.42], glare: 1, haze: 1, dusk: 0, stars: 0, cirrus: 0.7, mist: 0.6, wisps: 1 },
+    belt: 0.25, airy: 1.7, bright: 19, tint: [1.2, 0.9, 0.84], full: 1.38, flare: [4.5, 2.15, 0.86], peak: [3.9, 2.05, 1], peakSky: [0.3, 0.42, 0.74], crest: [2.35, 1.42, 0.76], hollow: [0.4, 0.46, 0.72], deep: [0.17, 0.22, 0.42], glare: 1, haze: 1, dusk: 0, stars: 0, cirrus: 0.7, mist: 0.6, wisps: 1 },
   { at: 0.13, round: 60, high: 22, seen: 17, night: 0, light: { top: [0.26, 0.5, 0.8], low: [0.94, 0.9, 0.84], glow: [1.14, 1.03, 0.86], shade: [0.68, 0.77, 1], clouds: 0.3 }, far: [220, 3400], mood: { sun: 1.85, film: 0.58, gold: 0, dust: 1 },
     belt: 0, airy: 12, bright: 18, tint: [0.96, 0.98, 1.03], full: 1.2, flare: [2.7, 2.1, 1.4], peak: [2.9, 2.3, 1.7], peakSky: [0.3, 0.46, 0.86], crest: [3.1, 2.7, 2.15], hollow: [0.42, 0.53, 0.84], deep: [0.2, 0.29, 0.54], glare: 0.6, haze: 0.7, dusk: 0, stars: 0, cirrus: 0.5, mist: 0.3, wisps: 0.7 },
   // Late in the morning everything is clear, and one could count the stones on the other side.
@@ -85,7 +85,7 @@ export function airAt(at: number): AlpAir {
   return out as unknown as AlpAir
 }
 /** The four suns whose shadows lie on the peaks for good (draw/alp/peaks.ts), and how much of each there is at an hour. */
-export const SUNS: readonly V3[] = [towards(12, 8), towards(132, 38), towards(206, 5), towards(132, 34)]
+export const SUNS: readonly V3[] = [towards(10, 15), towards(132, 38), towards(206, 5), towards(24, 30)]
 export function sunsAt(at: number): [number, number, number, number] {
   const now = clamp(at), knots = [0, 0.35, 0.62, 1], i = Math.max(1, knots.findIndex((k) => k >= now)), u = clamp((now - knots[i - 1]!) / (knots[i]! - knots[i - 1]!)), out: [number, number, number, number] = [0, 0, 0, 0]
   // From the evening to the night it is the moon's as soon as the moon is what gives the light.
