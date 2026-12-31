@@ -116,6 +116,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const more = next?.w === w ? next : null
       all.map?.dispose(!more)
       all.map = more ?? mapped(gl, w)
+      all.troupe.lives(w.map.id)
       next = null
       all.shadowed = null
       all.cover.forget()

@@ -2,6 +2,7 @@
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
 import { AT, NUMBERS } from '../cast/craft/clay'
 import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
+import { COATS, COAT_STUFFS, COMBED, COMBS } from './coats'
 import { NEAR } from './eye'
 import { FINERY, FINERY_LIGHT, FINERY_WAYS } from './alp/finery'
 import { AIR, MOST_PLACES } from './light'
@@ -125,7 +126,7 @@ float stroke(float d, float wide, float px){ return 1.-smoothstep(wide-px,wide+p
 
 /** An eye, seen from before, q from -1 to 1 across it: its paint, and in a how much of it is there. \`face\`: shut, wide, mouth, smile; \`more\`: looks left, up, brow, seed. */
 float bare_; // 1 where one looks at the eye itself, 0 on its lids
-${STUFFED}${ODD_WAYS}${FINERY_WAYS}
+${STUFFED}${ODD_WAYS}${FINERY_WAYS}${COATS}
 vec4 eyed(vec2 q, float side, vec4 face, vec4 more, vec3 lid, bool drawn, float px){
   float shut=face.x, wide=face.y, seed=more.w;
   // Whoever painted them never got two of them alike.
@@ -197,6 +198,11 @@ void main(){
   vec3 n=N/max(length(N),1e-6), way=P-eye;
   float far=length(way);
   way/=max(far,.001);
+#if AS_ALP
+  // A hair has no back: seen from there it looks to the side.
+  if(K>=Hide&&K<Flesh&&marks_.y<8.){ float b_=dot(n,way); if(b_>0.) n=normalize(n-way*b_*1.02); }
+  else
+#endif
   if(!gl_FrontFacing&&dot(n,way)>0.) n=-n;
   // A bubble is as round as can be, however coarse its net: that is only the box it lies in. film_: where on it one looks, from -1 to 1 across and up, and how much of it a pixel is.
   vec3 film_=vec3(0.);
@@ -238,7 +244,7 @@ void main(){
   vec3 across_=slope(sx,sy);
   float glint=1.;
   vec4 burns=vec4(0.); // light of its own, and how much of what is there it is
-  if(K==Rubber){
+${COMBS}  if(K==Rubber){
     // Vinyl out of a mould: smooth, a little cloudy, with the ridge where the two halves met, and here and there a scuff.
     soft=.85; shine=.42; tight=22.; mirror_=.55;
     float w=.0115, ridge=exp(-sq(seam/w));
@@ -442,9 +448,12 @@ void main(){
     c=W.z<.05?lin(A):lin(p.a>0.?p.rgb*mix(vec3(1.),iris,bare_):A);
     float glass_=bare_*step(.05,W.z)*step(.01,p.a);
     shine=glass_; tight=120.; mirror_=.8*glass_; soft=.3; napped=1.-glass_;
-${ODD_STUFFS}${FINERY}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
+${ODD_STUFFS}${FINERY}${COAT_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; soft=.9; }
   else{ c=vec3(.012,.008,.012); }
   n=normalize(n-slope(dFdx(relief),dFdy(relief)));
+#if AS_ALP
+  if(K>=Hide){ cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
+#endif
   { vec3 g=(nap.rgb-vec3(.5,.53,.31))*rough_*fine+(tuft.rgb-vec3(.5,.53,.31))*wavy; n=normalize(n+g-n*dot(g,n)); }
   if(K==Plush||K==Felt||K==Sheen||K==Cloth||K==Silk||K==Leather){
     // Two pieces of it are sewn together, a patch as well: the edges sink in, and stitches go across from one to the other.
@@ -514,10 +523,20 @@ ${ODD_STUFFS}${FINERY}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mir
 #if AS_CARD
   c=lin(cardboard(K<Cloth?dis(c):paint,flatten(Q,n),0.)); shine=0.; mirror_=0.; if(odd_) own_=vec3(0.);
 #endif
+#if AS_ALP
+  if(his<.5&&K<Hide) c=yields(c,P); // an ox does not turn grey where he rides on him
+#else
   if(his<.5) c=yields(c,P);
+#endif
   if(WET>0.){ shine=max(shine,WET*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
   // The sun gets into wool that has a lamp in it before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.
+#if AS_ALP
+  // The great ones throw their shadow with a coarser net than one sees, and it would lie on them in blotches: they ask a hand's breadth nearer to the sun (Plan.deep).
+  float ahead_=K>=Hide?texelFetch(rig,ivec2(${EYES + 2},row_),0).x*size_:0.;
+  float sun=K==Cotton&&marks_.w>0.?woolsun(P+n*.12*size_,n):sunbeam(P+(key+n*.5)*ahead_,n);
+#else
   float sun=K==Cotton&&marks_.w>0.?woolsun(P+n*.12*size_,n):sunbeam(P,n);
+#endif
   vec4 r=about(P,n);
   vec3 toEye=-way;
   float e=sat(dot(n,toEye)), l=dot(n,key);
@@ -555,7 +574,7 @@ ${FINERY_LIGHT}
     float fresnel=.045+.955*pow(1.-e,5.);
     lit+=mirrored(reflect(way,n),r,K==Rubber?.45:.2)*mirror_*glint*mix(vec3(fresnel*.8),c*1.3,metal_)*mix(1.,open,.8);
   }
-  if(K==Water){
+${COMBED}  if(K==Water){
     // A ball of water is a lens: the world stands on its head in it.
     vec3 aside=n*sign(dot(n,way)), to_=normalize(way-1.5*(aside-way*dot(aside,way)));
     float thick=pow(abs(dot(aside,way)),.7);
