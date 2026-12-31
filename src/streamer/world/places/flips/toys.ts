@@ -81,7 +81,8 @@ const PLANKS = SEESAWS.map(({ long }) => piece((s, f) => {
   const n = Math.round(long)
   for (let k = 0; k < n; k++) block(s, at(f, [-long / 2 + (k + 0.5) * (long / n), -0.1, 0]), [long / n / 2 - 0.02, 0.12, SEESAW.wide / 2], k % 2 ? C.blue : C.pale, 0.04)
   for (const z of [-1, 1]) block(s, at(f, [0, -0.08, z * (SEESAW.wide / 2 - 0.06)]), [long / 2, 0.13, 0.08], C.white, 0.04)
-  for (const x of [-1, 1]) block(s, at(f, [x * (long / 2 - 0.12), -0.08, 0]), [0.14, 0.14, SEESAW.wide / 2 + 0.02], C.red, 0.05)
+  // (A hand broader than the white edges: with its sides in the same plane as theirs the two had shown through each other as a comb.)
+  for (const x of [-1, 1]) block(s, at(f, [x * (long / 2 - 0.12), -0.08, 0]), [0.16, 0.155, SEESAW.wide / 2 + 0.05], C.red, 0.05)
 }))
 const FOOT = piece((s, f) => {
   for (const z of [-0.8, 0.8]) for (const k of [-1, 1]) line(s, f, [k * 0.8, 0, z], [0, SEESAW.high - 0.2, z], 0.1, C.red, 6)
@@ -185,6 +186,6 @@ export const moon: Actor<MoonState> = {
 
 export function setToys(site: Site): void {
   for (const a of [seesaws, bucket, moon]) site.actor(a as Actor)
-  // At its far end: at the near one it stood between the eye and whoever comes along the lane, and all one read was NOT.
-  sign(site, 'NOT A RAMP', 'yellow', RUNUP.x1 + 1.2, SEESAW.z + 3.4, { yaw: 2.9, seed: 3 })
+  // At its far end: at the near one it stood between the eye and whoever comes along the lane, and all one read was NOT. And on the side away from the pipe, for before the name of that one it cut the other in two.
+  sign(site, 'NOT A RAMP', 'yellow', RUNUP.x1 + 1.2, SEESAW.z - 3.4, { yaw: -2.9, seed: 3 })
 }
