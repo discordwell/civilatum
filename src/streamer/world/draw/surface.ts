@@ -306,7 +306,7 @@ void main(){
 #endif
 #if !AS_OLD
   // One thing to read at a time. Without samples a letter is there or it is not: there all of them are.
-  if(written&&film.y>.5) gone=max(gone,unread(P));
+  if(written&&film.y>.5){ float dim=unread(P); gone=max(gone,dim); c=mix(c,vec3(.5,.42,.37),dim*.5); }
 #endif
   if(wire){
     // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.

@@ -240,9 +240,9 @@ vec3 yields(vec3 c, vec3 p){
   for(int i=0;i<2;i++) if(cones[i*2].w>0.&&cones[i*2].w<3.&&p.y>cones[i*2].y+.05) k*=smoothstep(.8,1.3,length(p.xz-cones[i*2].xz)/cones[i*2].w);
   // Red, and not pink: a flamingo that is not pink is none.
   float red=smoothstep(.12,.45,c.r-max(c.g,c.b))*(1.-smoothstep(.03,.1,c.b-c.g));
-  c=mix(c,mix(vec3(bright(c)),c,.64)*.62,k*red);
+  c=mix(c,mix(vec3(bright(c)),c,.94)*.74,k*red);
   float b=bright(c);
-  return c*mix(1.,min(1.,(.46+.4*max(b-.46,0.))/max(b,.01)),k);
+  return c*mix(1.,min(1.,(.52+.55*max(b-.52,0.))/max(b,.01)),k);
 #else
   return c;
 #endif

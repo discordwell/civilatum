@@ -66,8 +66,9 @@ export function placed({ mid, out, r, half, high }: Writing, d: ArrayLike<number
   return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, half: half * k, high: high * k }
 }
 
-/** How much a pale one is left out, 0 to 1: a quarter of it stays (of four samples of a pixel, one). */
-const PALE = 0.75
+/** How much a pale one is left out, 0 to 1: half of it stays, two samples of a pixel's four, and its ink is that of a sign that has hung in the sun for years (surface.ts). With a quarter of it somebody who had
+ * never seen the game took the town for one whose signs had not loaded (2026-12-31). */
+const PALE = 0.5
 /** Ticks one is read at least before a better one takes over, how much better that has to be before and after, and how long it takes. */
 const LEAST = 150, MUCH = 2.6, BETTER = 1.35, FADES = 18
 /** So much of the picture's height it has to be to be read, and from how much on it is no better for being larger. */

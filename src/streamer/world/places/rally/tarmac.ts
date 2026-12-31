@@ -8,7 +8,7 @@ import { GAP, KICKER, LAP, trackAt, TUNNEL, UNDER, wideAt } from './line'
 // What the road can tell: four thousand laps of rubber through every bend, the places where somebody has mended it, a line along its edge that has been driven off in places,
 // and what somebody has painted on it who has driven behind these ducks.
 
-const TAR: RGB = [0.105, 0.1, 0.14], RUBBER: readonly RGB[] = [[0.17, 0.175, 0.25], [0.15, 0.15, 0.215], [0.19, 0.2, 0.285]], NEW: RGB = [0.2, 0.205, 0.285], OLD: RGB = [0.36, 0.38, 0.47], LINE: RGB = [0.86, 0.84, 0.78], SOAP: RGB = [0.8, 0.86, 0.92]
+const TAR: RGB = [0.105, 0.1, 0.14], RUBBER: readonly RGB[] = [[0.17, 0.175, 0.25], [0.15, 0.15, 0.215], [0.19, 0.2, 0.285]], NEW: RGB = [0.2, 0.205, 0.285], OLD: RGB = [0.36, 0.38, 0.47], LINE: RGB = [0.86, 0.84, 0.78], SOAP: RGB = [0.62, 0.7, 0.8]
 /** Where the road is no land: the cone, the kicker, the gap and the far side of it (track.ts). */
 const bridged = (s: number): boolean => s > TUNNEL.mouth - 9 && s < GAP.to + 27
 const PAPER: readonly RGB[] = [hex(0xff6018), hex(0xfff5d7), hex(0xffc21a), hex(0x35a9f0), hex(0xff5d86), hex(0x2fcf7a)]
@@ -105,7 +105,7 @@ function ground(s: Sink, site: Site, at: number, side: number, text: string, hig
 }
 /** A blob of foam that has slid off something: no two are cut alike, wet round its rim, and higher in its middle. */
 function disc(s: Sink, o: V3, r: number, c: RGB): void {
-  const n = 16, seed = o[0] * 7.3 + o[2] * 3.1
+  const n = 28, seed = o[0] * 7.3 + o[2] * 3.1
   const at = (a: number, k: number, up: number): V3 => { const w = (a / n) * 6.2832, q = r * k * (1 + 0.16 * Math.sin(w * 2 + seed) + 0.09 * Math.sin(w * 3 + seed * 2)); return [o[0] + Math.cos(w) * q, o[1] + up * r, o[2] + Math.sin(w) * q * 0.86] }
   const wet: RGB = [c[0] * 0.5, c[1] * 0.56, c[2] * 0.7]
   s.room(n * 15)

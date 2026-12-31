@@ -102,18 +102,18 @@ void rain(float world){
   float through=max(dot(ahead,key),0.);
   color=vec4(packed(lin(tint.rgb)*(shade*mix(.9,1.5,head)+low*.25+glow*sun*(.16+.5*through*through)*(.4+head))),a);
 }
-/** Light one sees in the air: a cone, wide at the ground, that is brightest in its middle and under its lamp, with dust that goes slowly up in it. */
+/** Light one sees in the air: a cone, wide at the ground, brightest in its middle and under its lamp. */
 void shaft(float world){
   float up=q.x*.5+.5, x=abs(q.y)/mix(1.,.2,up);
   if(x>=1.) discard;
   float body=1.-x*x;
-  vec2 p=vec2(q.y*big*.42+.13*sin(time*.2+up*3.),q.x*rushes*big*.3-time*.045);
-  float dust=texture(marks,vec3(p,${BLOTS}.)).r*.6+texture(marks,vec3(p.yx*3.1+.4,${BLOTS}.)).g*.4;
-  float a=body*sqrt(body)*mix(.5,1.,up)*smoothstep(0.,.16,up)*(1.-smoothstep(.8,1.,up))*(.82+.34*dust);
+  // Its edge is that of a lamp and not that of smoke, and nothing drifts in it: with dust it looked like fog.
+  float a=smoothstep(0.,.35,body)*(.5+.5*body)*mix(.45,1.,up)*smoothstep(0.,.1,up)*(1.-smoothstep(.85,1.,up));
   a*=tint.a*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
   if(a<.004) discard;
-  // As dust in a lamp is: its colour, and never white.
-  color=vec4(packed(tint.rgb/max(max(tint.r,tint.g),max(tint.b,.01))*min(2.,.6+max(tint.r,tint.b))),min(a,.9));
+  // Its own colour, deeper than on what it falls on: laid over a bright place a pale one is only a veil.
+  vec3 c=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.01));
+  color=vec4(packed(c*c*min(1.9,.5+max(tint.r,tint.b)*.7)),min(a,.9));
 }
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);

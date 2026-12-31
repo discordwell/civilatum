@@ -17,7 +17,7 @@ const LONG = 4.7, LIFT = 26, DRAG = 0.7
 const BREEZE: V3 = [3.4, 0, 2.6]
 
 // Not red: as large as he is and beside him, it was the first thing one saw (2026-12-31).
-const skin = hex(0x5fa9c4), lit = hex(0x93cfe0), wood = hex(0xd8904a), tape = hex(0xfff0c9)
+const skin = hex(0x36b3dc), lit = hex(0x8fe0f5), wood = hex(0xd8904a), tape = hex(0xfff0c9)
 
 /** Where the string is tied, on the peg's end to his right. */
 const TIED: V3 = [0, 0.8, 0.74]

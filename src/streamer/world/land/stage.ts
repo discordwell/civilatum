@@ -11,7 +11,7 @@ import { frameOf } from '../ride/cars'
 import { spray } from '../ride/spray'
 import { write } from '../signs/hand'
 import { drawUnasked } from '../unasked'
-import { whole } from '../draw/way'
+import { outOfTheWay, whole } from '../draw/way'
 import type { Shot, State, Style, V3, World } from '../types'
 import { begins, boxOf, keep } from './kept'
 import { boxSeen } from './lens'
@@ -49,6 +49,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   let seen = rooms.get(w)
   if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))
   const now = ++seen.picture, eyes = shot.on
+  outOfTheWay.clear()
   /** Between the eye and him, or so near to the eye that it fills the picture. */
   const hides = eyes && ((it: { n: number; low: V3; high: V3 }): boolean => it.n > 0 && whole(it.low, it.high, eyes, shot) > 0.5)
   for (const [i, a] of w.actors.entries()) {
@@ -64,6 +65,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
     } else {
       // Out of sight he is drawn as he is now, not as he was: only so one knows where he has got to.
       const it = keep(a, me, sink, s, shot, w, away, hides)
+      if (hides?.(it)) outOfTheWay.add(a.id)
       if (it.n) room = it
     }
     // Whoever has nothing to show now may have in the next picture.

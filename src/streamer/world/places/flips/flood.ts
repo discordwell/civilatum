@@ -43,7 +43,7 @@ export const flood: Actor<Flood> = {
   },
   lights: (me, s) => POOLS.flatMap(([i, x, z, r]): Cone[] => {
     const k = burns(me, i, s.tick)
-    return k ? [{ at: [x, F, z], r, high: HIGH, hue: [1.25 * k, 1.3 * k, 1.36 * k], air: 0.22 * k }] : []
+    return k ? [{ at: [x, F, z], r, high: HIGH, hue: [1.1 * k, 1.08 * k, 1.04 * k], air: 0.12 * k }] : []
   }),
   draw(me, sink, s) {
     MASTS.forEach((m, i) => {

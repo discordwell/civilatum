@@ -4,8 +4,9 @@ import { CANNON, edge, LIP, LOOP } from './plan'
 
 // The colour of the lot's ground, for bare.ts: the island has it before anything stands there. What lies on it: floor.ts.
 
-const warm: RGB = [0.55, 0.57, 0.64], sandy: RGB = [0.68, 0.62, 0.56]
-export const plum: RGB = [0.4, 0.43, 0.53], night: RGB = [0.27, 0.295, 0.39], soot: RGB = [0.17, 0.18, 0.25]
+// (With less red in it than one would think: the last of the sun lies on it, and on a grey floor that is violet.)
+const warm: RGB = [0.45, 0.57, 0.64], sandy: RGB = [0.62, 0.62, 0.56]
+export const plum: RGB = [0.3, 0.42, 0.52], night: RGB = [0.2, 0.29, 0.39], soot: RGB = [0.13, 0.18, 0.25]
 
 /** Where wheels go: they have polished it pale. */
 const WORN: readonly (readonly [ax: number, az: number, bx: number, bz: number, wide: number])[] = [

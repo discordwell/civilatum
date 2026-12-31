@@ -1,6 +1,7 @@
 // Light that falls from above in a cone. What can be picked up hangs in a small warm one, and the masts of the stunt lot lay three wide white ones on the floor. It is light and no paint: it lies on
 // the ground, on the grass, on the thing itself and on him when he goes through it. What one sees of it in the air is laid over the picture with the other soft things (puffs.ts).
 import type { Cone, State, World } from '../types'
+import { outOfTheWay } from './way'
 
 /** So many at once, the nearest to him; and metres from him at which they begin to pale, and at which they are gone. */
 export const MOST_CONES = 6
@@ -15,7 +16,7 @@ export function conesOf(w: World, s: State): readonly Cone[] {
   const [x, , z] = s.fall?.him.at ?? s.ride.at, near: [number, Cone][] = []
   for (const a of w.actors) {
     const me = s.cast[a.id]
-    if (!a.lights || me === undefined) continue
+    if (!a.lights || me === undefined || outOfTheWay.has(a.id)) continue
     for (const c of a.lights(me, s)) {
       const far = Math.max(0, Math.hypot(c.at[0] - x, c.at[2] - z) - c.r)
       if (far < GONE) near.push([far, c])

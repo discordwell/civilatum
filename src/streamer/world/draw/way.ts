@@ -17,7 +17,7 @@ float whole(vec3 m, vec3 x, vec3 y, vec3 z, bool fills){
   vec3 a=heart.xyz-eye, q=m-eye;
   float l=max(length(a),.01), t=dot(q,a)/l;
   vec3 half_=vec3(length(x),length(y),length(z));
-  if(t<.3||t>l-.6||max(half_.x,max(half_.y,half_.z))>${HOUSE.toFixed(1)}) return 0.;
+  if(t<.3||t-.35*(abs(dot(x,a))+abs(dot(y,a))+abs(dot(z,a)))/l>l-.6||max(half_.x,max(half_.y,half_.z))>${HOUSE.toFixed(1)}) return 0.;
   // What lies there flat and is no higher than his foot is a floor: somebody may be about to roll over it.
   vec3 tall_=vec3(abs(x.y)+abs(y.y)+abs(z.y),length(x.xz)+length(y.xz)+length(z.xz),0.);
   if(tall_.x<.2*tall_.y&&m.y-tall_.x<foot.y+.4) return 0.;
@@ -33,12 +33,15 @@ float whole(vec3 m, vec3 x, vec3 y, vec3 z, bool fills){
   return max(hides_,smoothstep(mix(${SHARE[0].toFixed(3)},${CUT[0].toFixed(3)},cut_),mix(${SHARE[1].toFixed(3)},${CUT[1].toFixed(3)},cut_),share));
 }`
 
+/** Whoever is out of his way in this picture and was drawn by hand: his light is not there either (cones.ts). Written by land/stage.ts. */
+export const outOfTheWay = new Set<string>()
+
 /** The same for a box that lies along the axes of the map. `him`: the middle of him, two metres over his foot. */
 export function whole(low: V3, high: V3, him: V3, shot: Shot): number {
   const m: V3 = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], half: V3 = [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2]
   if (Math.max(...half) > HOUSE || (half[1] < 0.2 * (half[0] + half[2]) && low[1] < him[1] - 1.5)) return 0
   const a = sub(him, shot.at), l = Math.hypot(...a) || 0.01, way = mul(a, 1 / l), q = sub(m, shot.at), t = dot(q, way)
-  if (t < 0.3 || t > l - 0.6) return 0
+  if (t < 0.3 || t - 0.35 * (Math.abs(way[0]) * half[0] + Math.abs(way[1]) * half[1] + Math.abs(way[2]) * half[2]) > l - 0.6) return 0
   const right = unit([-a[2], 1e-5, a[0]]), up = cross(right, way), off = sub(q, mul(way, t)), near = t / l
   const along = (d: V3): number => Math.abs(d[0]) * half[0] + Math.abs(d[1]) * half[1] + Math.abs(d[2]) * half[2], [w, h] = [along(right), along(up)]
   if (Math.max(w, h) > 0.25 && Math.abs(dot(off, right)) < 0.8 * w + 0.55 * near && Math.abs(dot(off, up)) < 0.8 * h + 1.9 * near) return 1
