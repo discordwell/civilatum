@@ -14,7 +14,7 @@ import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { lostAt } from './first/comers/scruff'
 import { HOME } from './first/errand'
-import { HALT } from './halt'
+import { HALT, ONWARD } from './halt'
 import { goalOf, justThere, liftsOf, meOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
 import { metresTo } from './route'
@@ -315,7 +315,7 @@ test.each([['a window', 16 / 9], ['an upright phone', 390 / 700]])('he who has b
       go(1)
       const eye = eyeOf(w, s, shape, false, (own) => bigCheese.eye!(s.game as Rules, s, w, own, shape)), there = justThere(w, s, 240)
       // It takes a moment to go there.
-      if (!there || s.tick - there.since < 60) continue
+      if (!there || s.tick - there.since < 60 || s.tick - there.since >= ONWARD) continue
       const view = viewOf(eye, shape), shot = shotOf(eye, view, shape * 900, 900), seen = (p: V3): boolean => { const q = shot.see(p); return !!q && q.x > 0 && q.x < shape * 900 && q.y > 0 && q.y < 900 }
       all++
       // Nor is she left out by the painter because she stands nearer to the eye than he does (draw/way.ts).

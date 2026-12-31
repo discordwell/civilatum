@@ -1232,6 +1232,8 @@ export interface Eye {
   still?: boolean
   /** It is about somebody else as well, and he may be small in it for as long as it lasts: nothing closes on him (ride/lent.ts), and what lies far behind him stays sharp (draw/lens.ts). isle/eyes.ts, isle/story/view.ts, places/exit/film.ts */
   both?: boolean
+  /** Whoever else has to be seen in such a picture: nobody who only comes along stands before that one (isle/pocket/flock.ts), and what he thinks of is large (isle/lift.ts). isle/pair.ts */
+  also?: V3
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
   soft?: number
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says

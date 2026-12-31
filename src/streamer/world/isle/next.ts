@@ -3,7 +3,7 @@ import { waterAt } from '../ride/water'
 import { wrap } from '../ride/tuning'
 import type { State, V3, World } from '../types'
 import { HALT, ONWARD, STAYS } from './halt'
-import { goalOf, justThere, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
+import { goalOf, highAt, justThere, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
 import { pileOf, rolls } from './pile'
 import { metresTo, nextTo, onTheWay } from './route'
 
@@ -75,7 +75,7 @@ export function sendsNext(me: NextMe, w: World, s: State): void {
   if ((s.cast.first as { on?: boolean; had?: Record<string, number> } | undefined)?.on && (s.cast.first as { had: Record<string, number> }).had.waves === undefined) return
   const home = meOf(s, me.last)!.at
   for (const { a, me: his, goal } of whom(w, s, me.last, home)) {
-    const spot = where(w, s, goal, home), high = a.lift.waits?.high ?? 0
+    const spot = where(w, s, goal, home), high = highAt(a.lift)
     if (!spot) continue
     Object.assign(his, { does: 'waits', since: s.tick, at: wears(spot.at, high), yaw: spot.yaw, falls: [], saw: undefined, full: undefined, stop: { ...spot, n: (his.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
     return void Object.assign(me, { next: a.id, tick: s.tick })

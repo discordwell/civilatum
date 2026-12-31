@@ -4,7 +4,7 @@ import { board } from '../signs'
 import type { Actor, State, V3, World } from '../types'
 import { isFree } from './first/feet'
 import { waitsFor } from './first/state'
-import { liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
+import { highAt, liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
 import { nobody, sendsNext, type NextMe } from './next'
 import { netOf, nextTo } from './route'
 
@@ -40,7 +40,7 @@ export const stops: Actor<NextMe> = {
   draw(_me, sink, s, shot, w) {
     for (const { id, lift: l } of liftsOf(w)) {
       const stop = meOf(s, id)?.stop
-      if (stop && flat(stop.at, shot.at) < 200) stopSign(sink, stop, l.waits)
+      if (stop && flat(stop.at, shot.at) < 200) stopSign(sink, stop, l)
     }
   },
 }
@@ -59,7 +59,7 @@ export function bringsBack(w: World, s: State): void {
     .sort((a, b) => since(a.me) - since(b.me))[0]
   const spot = next && ahead(w, s, all.map(({ me }) => me.at))
   if (!spot) return
-  const { l, me } = next, high = l.waits?.high ?? 0
+  const { l, me } = next, high = highAt(l)
   Object.assign(me, { does: 'waits', since: s.tick, at: add(spot.at, [0, 1, 0], high), yaw: spot.yaw, falls: [], saw: undefined, stop: { ...spot, n: (me.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
 }
 
@@ -104,7 +104,7 @@ const onRoad = (w: World, p: V3): boolean => offRoad(w, p) < 0.5
 
 const signs = new Map<string, Sink>()
 /** The sign beside him, its face to whoever comes; and what he has brought for the wait. */
-function stopSign(sink: Sink, { at, yaw, n }: Stop, waits?: Lift['waits']): void {
+function stopSign(sink: Sink, { at, yaw, n }: Stop, { waits, perches }: Lift): void {
   const text = NO[Math.min(n, NO.length - 1)]!
   let sign = signs.get(text)
   if (!sign) {
@@ -112,7 +112,8 @@ function stopSign(sink: Sink, { at, yaw, n }: Stop, waits?: Lift['waits']): void
     board('BUS', 'green', { under: text, high: 0.7, post: 2.1 }).draw(sign)
   }
   const f = turned(at, yaw)
-  stamp(sink, sign, { ...f, o: add(add(at, f.x, -0.9), f.z, -2.1) })
+  // Beside him, or under him.
+  stamp(sink, sign, perches ? f : { ...f, o: add(add(at, f.x, -0.9), f.z, -2.1) })
   if (!waits) return
   let under = seats.get(waits)
   if (!under) {

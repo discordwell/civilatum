@@ -226,7 +226,7 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     if (far > 130) return
     // An ox right before the lens is all one sees: "the bull's giant snout covers the left third, pity in just this moment".
     // And in a picture that is about two of them none stands before either: a tail had lain across the mother duck's eye.
-    if (kin === 'herd' && ((shot.both && far < Math.hypot(him[0] - shot.at[0], him[2] - shot.at[2]) + 2.2) || far < 5 || before(d.at, shot.at, him) || before(d.at, shot.at, shot.aim))) return
+    if (kin === 'herd' && ((shot.also && (far < Math.hypot(him[0] - shot.at[0], him[2] - shot.at[2]) + 2.2 || before(d.at, shot.at, shot.also))) || far < 5 || before(d.at, shot.at, him) || before(d.at, shot.at, shot.aim))) return
     const age = s.tick - d.tick, left = d.leaves ? d.leaves - s.tick : 1e9
     const size = (kin === 'herd' ? 0.92 : 1.28) * Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
     if (size <= 0.02) return

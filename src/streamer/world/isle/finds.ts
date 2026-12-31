@@ -205,6 +205,7 @@ export type Shine = readonly [RGB, RGB]
 const GOLD: Shine = [hex(0xffe27a), hex(0xfff6cf)]
 /** A wheel of light behind somebody, which opens, turns and folds up again. */
 export function rays(s: Sink, o: V3, shot: Shot, u: number, now: number, large = 4.6, [sunny, pale]: Shine = GOLD): void {
+  if (u <= 0 || u >= 1) return
   const back = unit(sub(o, shot.at))
   const x = unit(cross(back, shot.up))
   const y = cross(x, back)

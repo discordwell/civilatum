@@ -194,7 +194,7 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     // From another eye the game has just had it goes on from there (ride/lent.ts goes over only from his own).
     const was = me!.wide || (lentOf(s) === 'game' ? lastSeen(s)?.wide : 0)
     me!.wide = was ? clampIn(eye.wide, was - CLOSES * gone, was + OPENS * gone) : eye.wide
-    return { ...eye, wide: me!.wide }
+    return { ...eye, wide: me!.wide, also: its }
   }
 }
 /** Behind his shoulder: so far behind him, to his right, and so high over his foot; so wide a lens at least; and he has turned away from that one by more than so much, or is all but there, and has his own eye back. */
@@ -214,7 +214,7 @@ export function onwardEye(w: World, s: State, own: Eye): Eye | null {
     const x = at[0] - c * OVER_HIM.back * k - n * OVER_HIM.right, z = at[2] - n * OVER_HIM.back * k + c * OVER_HIM.right, o: V3 = [x, Math.max(at[1] + OVER_HIM.up, heightAt(w.land, x, z) + 1.4), z]
     if (past(sightOf(w, s), from, o) < 1 || w.solid.touch(o, 0.5).length) continue
     const { eye } = photo(own, o, { ...HIM, at, high: HIM.high + towerHigh(s) }, { at: to, high: 3, half: 1.6, face: [0, 1] }, own.shape ?? 16 / 9)
-    return { ...eye, wide: Math.max(eye.wide, OVER_HIM.wide) }
+    return { ...eye, wide: Math.max(eye.wide, OVER_HIM.wide), also: to }
   }
   return null
 }

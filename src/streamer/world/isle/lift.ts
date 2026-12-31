@@ -81,6 +81,8 @@ export interface Lift {
   moves?(s: State): { at: V3; yaw: number; runs: boolean }
   /** What he sits or stands on where he waits by the road (stops.ts), and how high that is. */
   waits?: { high: number; draw(sink: Sink): void }
+  /** So small that he waits on top of the sign: in the grass beside it nobody had seen him. */
+  perches?: boolean
   /** Who has no goal gets off wherever he likes: where he stands in the next playtest. */
   again?(w: World): Spot | undefined
   /** What he does from then on, each tick, once he is there (isle/home). True: he goes where he likes, by himself. */
@@ -229,7 +231,10 @@ export function feastOf(me: LiftMe, s: State): number | null {
   return me.does === 'there' && me.got !== undefined && t < FEAST ? t : null
 }
 /** Where he goes back to, if nobody has taken him along: his place, or the last stop by the road. */
-export const stopOf = (me: LiftMe, l: Lift, home: V3): V3 => (me.stop ? add(me.stop.at, [0, 1, 0], l.waits?.high ?? 0) : home)
+export const stopOf = (me: LiftMe, l: Lift, home: V3): V3 => (me.stop ? add(me.stop.at, [0, 1, 0], highAt(l)) : home)
+/** How high he waits there: the sign with BUS on it ends here (stops.ts). */
+export const highAt = (l: Lift): number => (l.perches ? SIGN : l.waits?.high ?? 0)
+const SIGN = 2.84
 
 export const partyOf = (l: Lift): string => l.party ?? l.id
 export const goalOf = (w: World, l: Lift, s: State): V3 | null => l.moves?.(s).at ?? (typeof l.to === 'string' ? w.spots[l.to]?.at ?? null : l.to)
@@ -723,5 +728,5 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
   }
   const popped = l.want ? hasTheWord(w, s, shot, l.id) : 0
-  if (l.want && popped > 0.02) bubble(sink, top ? besideHim(l, at, shot) : overHim(l, at), shot, refuses ? noRoom : l.want, popped, s.tick * DT, top ? { head: add(at, top.y, l.tall * 0.75) } : { him: add(r.at, [0, 1.8, 0]) })
+  if (l.want && popped > 0.02) bubble(sink, top ? besideHim(l, at, shot) : overHim(l, at), shot, refuses ? noRoom : l.want, popped, s.tick * DT, top ? { head: add(at, top.y, l.tall * 0.75) } : { him: add(r.at, [0, 1.8, 0]), least: shot.also && flat(shot.also, at) < 1 ? 3 : undefined })
 }

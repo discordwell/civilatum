@@ -29,7 +29,7 @@ export function saidBy(w: World, s: State, id: string): string | undefined {
 /** So far beside the mouse it stands at least, as a part of the picture. */
 const BESIDE = 0.34
 /** Seconds after he is down: the light opens and folds up, paper falls, and the words come and go. */
-const LIGHT = [0.02, 1.7] as const, PAPER = [0.05, 1.75] as const, SAYS = [0.22, 2.4] as const, CAUGHT = [0.1, 2.4] as const, CALL = [0.05, 1.5] as const
+const LIGHT = [0.02, 1.7] as const, PAPER = [0.05, 1.75] as const, SAYS = [0.18, 1.85] as const, CAUGHT = [0.1, 2.4] as const, CALL = [0.05, 1.5] as const
 const GOLD: Shine = [hex(0xffe27a), hex(0xfff6cf)]
 const part = (t: number, [from, to]: readonly [number, number]): number => (t - from) / (to - from)
 const middle = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
