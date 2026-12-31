@@ -27,7 +27,7 @@ function pad(far: boolean): Sink {
   const f = turned([0.22, 1.47, 0.52], -0.14, 0.13, -0.38)
   const yellow = hex(0xffdc40), gum = hex(0xffe664)
   const text = new Sink()
-  if (!far) write(text, O, 'to do', { high: 0.126, wide: 0.55, seed: 8, colour: ink, stuff: STUFF.paper })
+  if (!far) write(text, O, 'to do', { high: 0.126, wide: 0.55, seed: 8, colour: ink })
   for (const side of [-1, 1]) {
     const p = (x: number, y: number, lift = 0): V3 =>
       atIn(f, [x, y, 1.65 * Math.max(0, y - 0.18) ** 2 + (lift + 0.002) * side])

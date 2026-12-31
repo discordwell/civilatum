@@ -2,6 +2,7 @@
 import type { Herd, Many, Prop, State, V3, World } from '../types'
 import type { Planes } from './eye'
 import type { GL, Pass } from './gpu'
+import type { Writing } from './reading'
 import { copies, type Counted, type Much } from './still'
 
 /** Everybody who comes in a herd (Actor.herds): the troupe draws them (troupe.ts). */
@@ -33,6 +34,8 @@ export function crowd(gl: GL) {
       more.forEach(follows)
       for (const k of kinds.values()) if (k.n) k.all.sent(k.n)
     },
+    /** All that is written on them (reading.ts). */
+    *says(): Generator<Writing> { for (const { all, n } of kinds.values()) if (n) yield* all.saysNow(n) },
     draw(p: Pass, see: Planes, eye: V3, near: Much, cost: Counted, bind: (frames: WebGLTexture | null) => void) {
       for (const { all, n } of kinds.values()) if (n) {
         bind(all.frames())

@@ -1,4 +1,5 @@
 import { add, along, ball, cross, hex, mul, tube, turned, unit, type Ring, type Sink } from '../../../deadwatch/ending/mesh'
+import { smoke } from '../../isle/pocket/smoke'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Site, type V3 } from '../../types'
 
@@ -51,13 +52,13 @@ const fall: Actor<{ glug: number }> = {
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * 2 * Math.PI + t * 0.4
       const r = 1.2 + 0.5 * Math.sin(t * 5 + i * 2.4) + hit * 1.5
-      ball(sink, turned([POOL[0] + Math.cos(a) * r, POOL[1] + 0.1 + hit * 0.7 * Math.abs(Math.sin(i * 3 + t * 9)), POOL[2] + Math.sin(a) * r], 0), [0.55, 0.42 + hit * 0.3, 0.55], foam, STUFF.flat, 8)
+      smoke([POOL[0] + Math.cos(a) * r, POOL[1] + 0.25 + hit * 0.7 * Math.abs(Math.sin(i * 3 + t * 9)), POOL[2] + Math.sin(a) * r], 0.52 + hit * 0.25, foam, 0.8, i)
     }
     for (let i = 0; i < 3; i++) {
       const u = age * 0.42 - i * 0.12
       if (u < 0 || u > 1) continue
       const o = add(add(BACK, go, long * (0.94 - 0.8 * u)), up, 1.5 + i * 0.5 + u * 1.2)
-      ball(sink, turned(o, 0), mul([1, 1, 1], 0.5 + 0.6 * Math.sin(u * Math.PI) - i * 0.12) as V3, foam, STUFF.flat, 9)
+      smoke(o, 0.6 + 0.6 * Math.sin(u * Math.PI) - i * 0.12, foam, 0.9, i + 20)
     }
   },
 }

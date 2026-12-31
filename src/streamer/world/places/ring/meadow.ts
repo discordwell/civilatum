@@ -1,4 +1,5 @@
 import { clamp } from '../../../deadwatch/ending/mesh'
+import { folderOf } from '../../isle/cursor/state'
 import { diceOf } from '../../land/noise'
 import { mown } from '../runner/clear'
 import type { Actor, Many, Prop, Site, State } from '../../types'
@@ -9,15 +10,19 @@ import { GARDEN } from './garden'
 import { along, LONG, whereOn } from './road'
 
 // The meadow watches him. Whatever grows here turns its face after him, each a little late in its own way; it holds still while he wobbles, ducks when he falls, throws itself up when he has caught
-// himself, lies down where he rolls, and at night it hangs its head.
+// himself, lies down where he rolls, and at night it hangs its head. And where the arrow's folder shoots up out of the ground (isle/cursor/chase.ts) all of it is blown flat round that, and stays
+// down until it is over: one wants to see how that ends.
 
 /** `at`: where he was just now, a little earlier, and earlier still: each flower looks at one of them. */
-interface MeadowMe { at: [x: number, z: number][]; y: number; tick: number; night: number; /** The tick of the last fall, and of the last time he caught himself. */ fell: number; saved: number; held: number }
+interface MeadowMe { at: [x: number, z: number][]; y: number; tick: number; night: number; /** The tick of the last fall, and of the last time he caught himself. */ fell: number; saved: number; held: number
+  /** Blown flat round there, since that tick, so far, 0 to 1. */ flat?: { x: number; z: number; tick: number; much: number } | null }
 /** So much of the way to him the three of them go in a tick. */
 const LAGS = [0.16, 0.055, 0.028] as const
 /** Metres within which they look at him: all of it, and not at all. */
 const LOOK = [26, 52] as const
 const AWAY = 135
+/** Metres round the folder in which it lies flat, how far it takes to end, how many metres a tick the gust runs, and in how many ticks it stands again. */
+const GUST = { r: 25, ends: 5, runs: 0.9, up: 70 }
 
 interface Plant { x: number; y: number; z: number; yaw: number; size: number; own: number; blade: boolean }
 const PROPS: readonly Prop[] = [daisy, poppy, cornflower, buttercup, clover, clock, tall, straw]
@@ -128,6 +133,12 @@ export function* meadow(site: Site): Generator<void, void, void> {
       m.night = s.night ?? 0
       const danger = s.ride.kind === 'wheel' && !s.fall ? s.ride.danger : 0
       m.held += (danger - m.held) * 0.2
+      const folder = folderOf(s)
+      // Its middle is a little before the folder: there he stands, and beside that whoever looks.
+      if (folder) {
+        const [x, z] = [folder.at[0] + Math.cos(folder.yaw) * 6, folder.at[2] - Math.sin(folder.yaw) * 6]
+        m.flat = m.flat?.x === x && m.flat.z === z ? { ...m.flat, much: 1 } : { x, z, tick: s.tick, much: 1 }
+      } else if (m.flat) m.flat = m.flat.much > 0 ? { ...m.flat, much: m.flat.much - 1 / GUST.up } : null
       for (const { kind, tick } of s.moments) if (tick === s.tick) {
         if (kind === 'fall') m.fell = tick
         if (kind === 'save') m.saved = tick
@@ -160,7 +171,16 @@ export function* meadow(site: Site): Generator<void, void, void> {
           const c = Math.cos(yaw), n_ = Math.sin(yaw)
           // The wind, one wave after the other over all of it.
           const wave = Math.sin(t * 1.5 - p.x * 0.11 - p.z * 0.07 + p.own * 1.2), sway = (0.05 + 0.045 * wave + 0.02 * Math.sin(t * 3.1 + p.own * 40)) * gust
-          let yx = 0.84 * sway + c * bend + ox * down * 1.5, yz = 0.54 * sway - n_ * bend + oz * down * 1.5, yy = 1
+          let yx = 0.84 * sway + c * bend + ox * down * 1.5, yz = 0.54 * sway - n_ * bend + oz * down * 1.5, yy = 1, lies = 0
+          if (m.flat) {
+            const fx = p.x - m.flat.x, fz = p.z - m.flat.z, r = Math.sqrt(fx * fx + fz * fz) || 1, since = (m.tick - m.flat.tick) * GUST.runs - r
+            // The gust runs outwards; and they get up again one after the other.
+            lies = clamp((GUST.r + GUST.ends - r) / GUST.ends) * clamp(since / 6) * clamp(m.flat.much * 2 - p.own)
+            lies *= lies * (3 - 2 * lies)
+            const tears = lies * (3.4 + 0.25 * Math.sin(t * 9 + p.own * 30))
+            yx += (fx / r) * tears
+            yz += (fz / r) * tears
+          }
           const l = 1 / Math.sqrt(yx * yx + yz * yz + yy * yy)
           yx *= l; yy *= l; yz *= l
           // It stands on its stem: its face goes round that.
@@ -169,9 +189,9 @@ export function* meadow(site: Site): Generator<void, void, void> {
           const e = 1 / Math.sqrt(xx * xx + xy * xy + xz * xz)
           xx *= e; xy *= e; xz *= e
           const hop = glad < 40 && far < LOOK[1] ? Math.max(0, Math.sin(clamp((glad - p.own * 14) / 24) * Math.PI)) * 0.22 : 0
-          const w = p.size * (1 - hop * 0.3), h = p.size * (1 + hop - 0.14 * sad * +!p.blade)
+          const w = p.size * (1 - hop * 0.3 - 0.4 * lies), h = p.size * (1 + hop * (1 - lies) - 0.14 * sad * +!p.blade - 0.4 * lies)
           const i = n++ * 12
-          d[i] = p.x; d[i + 1] = p.y; d[i + 2] = p.z
+          d[i] = p.x; d[i + 1] = p.y - 0.3 * lies; d[i + 2] = p.z
           d[i + 3] = xx * w; d[i + 4] = xy * w; d[i + 5] = xz * w
           d[i + 6] = yx * h; d[i + 7] = yy * h; d[i + 8] = yz * h
           d[i + 9] = (xy * yz - xz * yy) * w; d[i + 10] = (xz * yx - xx * yz) * w; d[i + 11] = (xx * yy - xy * yx) * w

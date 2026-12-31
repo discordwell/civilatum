@@ -180,6 +180,8 @@ void main(){
   if(K==Hat||K==Badge||K==Nose||K==Tooth||K==Whisker||K==Cheese||K==Wax||K==Crumb) fuzz=0.;
   // The inner side of the rind that is further off.
   if(ghost>0.&&K==Wax&&D.z*sign(Q.z)<-.15) discard;
+  // Lying there after a fall his wheel is no outline in the grass: the blades lie down round it (tread.ts).
+  if(ghost>0.&&foot.w<=0.&&(K==Wax||K==Cheese||K==Crumb)) discard;
   if(ghost>0.&&K!=Wax&&K!=Cheese&&K!=Crumb){
     if(K==Nose) c=vec3(.07,.045,.055);
     if(K==Glass){

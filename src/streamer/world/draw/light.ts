@@ -4,8 +4,10 @@ import type { Eye, Look, Place, State, Style, Weather, World } from '../types'
 import { bodiesNear } from '../ride/bodies'
 import { groundAt } from '../ride/ground'
 import { waterAt } from '../ride/water'
+import { conesOf, MOST_CONES } from './cones'
 import { CUTS } from './cuts'
 import type { GL } from './gpu'
+import type { Reading } from './reading'
 
 const toSun = (round: number, high: number): V3 =>
   [Math.cos(high) * Math.cos(round), Math.sin(high), Math.cos(high) * Math.sin(round)]
@@ -188,9 +190,11 @@ layout(std140) uniform Air {
   vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
   vec4 lampAt;     // one lamp, and how far it reaches (0: none)
   vec4 lampHue;    // the light it gives; how bright the mirror ball on his head is, -1: we are under water
-  vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze)
+  vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze); how far it has gone over from the writing before to the one that is read now, and how pale all others are
   vec4 touch;      // the dark under his cheese: the point of the ground straight below it, and how dark it is there
   vec4 lantern;    // towards the lamp somebody holds for him and his cheese, and for nobody else; and how large that dark is
+  vec4 cones[${MOST_CONES * 2}]; // light from above, two for each (cones.ts)
+  vec4 reads[2];   // the writing that is read now and the one before: the middle, and how far it reaches (reading.ts)
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -204,7 +208,7 @@ layout(std140) uniform Air {
 #define WET overhead.w
 ${CUTS}`
 /** Before the places come so many vec4s. */
-const BEAMS = 21
+const CONES = 21, READS = CONES + MOST_CONES * 2, BEAMS = READS + 2
 const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
@@ -220,6 +224,8 @@ export interface Seen {
   fine: number
   /** The world from above: its middle, and half a side of it. */
   over: readonly [x: number, z: number, half: number]
+  /** What can be read in it; left out, all that is written. */
+  reading?: Reading
 }
 export interface Air {
   /** `seen`: what the picture is taken with. */
@@ -235,7 +241,7 @@ export function air(gl: GL): Air {
   gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
   return {
-    set(w, s, look, sky, from, near, wide, { texels, pixel, fine, over }) {
+    set(w, s, look, sky, from, near, wide, { texels, pixel, fine, over, reading }) {
       const { mood } = sky, night = smooth(sky.night)
       d.set(near, 0)
       d.set(wide, 16)
@@ -274,11 +280,19 @@ export function air(gl: GL): Air {
       const { well, lamp } = look
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
       put(17, lamp?.hue ?? [0, 0, 0], party)
-      put(18, [look.blaze ?? 0, 0, 0], 0)
+      put(18, [look.blaze ?? 0, reading?.u ?? 1, reading?.pale ?? 0], 0)
       const under = touch(w, s)
       put(19, under.at, under.dark)
       put(20, lantern(from.at, s.fall?.him.at ?? ride.at, sky.sun), under.large)
+      put(READS, reading?.now?.mid ?? [0, 0, 0], reading?.now?.r ?? -1)
+      put(READS + 1, reading?.was?.mid ?? [0, 0, 0], reading?.was?.r ?? -1)
       put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
+      const lights = conesOf(w, s)
+      for (let i = 0; i < MOST_CONES; i++) {
+        const { at = [0, 0, 0], r = 0, hue = [0, 0, 0], high = 1 } = lights[i] ?? {}
+        put(CONES + i * 2, at, r)
+        put(CONES + 1 + i * 2, hue, high)
+      }
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
         const { at = [0, 0, 0], way: [x, z] = [1, 0], reach = 0 } = beams[i] ?? {}

@@ -147,7 +147,7 @@ function road(site: Site) {
   const g = GATEWAY
   site.draw((s) => {
     gantry(s, g, TITLE)
-    write(s, at(g, [GANTRY.out - 0.02, TITLE.y, TITLE.aside - 0.7], -Math.PI / 2), 'LAST EXIT', { high: 1.55, wide: 7.5, lines: 1, colour: white, fat: 0.82, middle: true, seed: 1, stuff: STUFF.flat })
+    write(s, at(g, [GANTRY.out - 0.02, TITLE.y, TITLE.aside - 0.7], -Math.PI / 2), 'LAST EXIT', { high: 1.55, wide: 7.5, lines: 1, colour: white, fat: 0.82, middle: true, seed: 1 })
     // Its arrow points down, a little to the left, at nothing in particular.
     const a = at(g, [GANTRY.out - 0.02, TITLE.y + 0.12, TITLE.aside + 3.85], -Math.PI / 2, 0, -0.5)
     box(s, at(a, [0, 0.35, 0]), [0.13, 0.52, 0.01], white)

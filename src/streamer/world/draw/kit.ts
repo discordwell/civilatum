@@ -8,7 +8,7 @@ import { cover } from './cover'
 import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { FILM } from './film'
-import { FULL, pass, readyWhole, target, troubles, type GL } from './gpu'
+import { FULL, pass, readyWhole, target, troubles, type GL, type Pass } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { bays } from './bay'
@@ -40,29 +40,34 @@ import { wire } from './wire'
 /** A hobby room, a plan and a home computer have no grass. */
 const BARE: readonly Style[] = ['grey', 'card', '1985']
 
-/** All programs of one style; `cut`: those that know what the arrow does to the world (cuts.ts). */
-function programs(gl: GL, style: Style, cut: boolean) {
-  const s = cut ? [...styled(style), 'CUT'] : styled(style)
+export interface Programs {
+  still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
+  /** Not in every style, nor on every card. */
+  grass: Pass | null; flowers: Pass | null; motes: Pass | null; above: ReturnType<typeof fromAbove>; colours: Pass | null; tube: Pass | null
+}
+/** All programs of one style; with the `plain` ones those that know what the arrow does to the world (cuts.ts). He, the sky and the dust in the air know nothing of that: theirs are the same, and
+ * his are the longest there are. */
+function programs(gl: GL, style: Style, plain?: Programs): Programs {
+  const s = plain ? [...styled(style), 'CUT'] : styled(style)
   return {
     still: pass(gl, VERTEX, FRAGMENT, s),
     copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
-    skin: pass(gl, FIT, FELT, s),
+    skin: plain?.skin ?? pass(gl, FIT, FELT, s),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
-    him: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
+    him: plain?.him ?? pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
     grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
     flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
-    sky: pass(gl, SKY_VERTEX, SKY, s),
-    motes: ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
+    sky: plain?.sky ?? pass(gl, SKY_VERTEX, SKY, s),
+    motes: plain ? plain.motes : ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
     above: fromAbove(gl, s, FINER),
-    colours: style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
-    tube: style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
+    colours: plain ? plain.colours : style === '1985' ? pass(gl, FULL, OLD_COLOURS) : null,
+    tube: plain ? plain.tube : style === '1985' ? pass(gl, FULL, OLD_SCREEN) : null,
   }
 }
-export type Programs = ReturnType<typeof programs>
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
 export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays> }) {
@@ -145,7 +150,7 @@ export function kit(gl: GL) {
     },
     style(id: Style, cut = false): Programs {
       const key = cut ? `${id} cut` : id
-      if (!styles.has(key)) styles.set(key, programs(gl, id, cut))
+      if (!styles.has(key)) styles.set(key, programs(gl, id, cut ? this.style(id) : undefined))
       return styles.get(key)!
     },
     /** Makes every program there is, also those that one moment of the game needs and no other, and says what the card has against any of them. When the arrow came, the water had two things of

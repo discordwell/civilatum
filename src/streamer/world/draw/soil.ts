@@ -192,7 +192,8 @@ void main(){
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
-      float bare=.72-n.y-.12*(mid.b-.5)-.06*(blots(vec2(P.x-P.z,P.y*2.3)/9.).g-.5), soft=max(fwidth(bare),1e-5);
+      // (On a lawn only where it is a cliff: at the very slope at which it begins there lay a few pale flecks of it in the grass, like petals.)
+      float bare=(id==1.?.55:.72)-n.y-.12*(mid.b-.5)-.06*(blots(vec2(P.x-P.z,P.y*2.3)/9.).g-.5), soft=max(fwidth(bare),1e-5);
       float steep=smoothstep(-.5,.5,bare/soft);
       if(bare>-3.*soft){
         vec3 s=texture(marks,vec3((P.x-P.z)/7.,P.y/5.,${TILES[STUFF.stone]![0]}.)).rgb;
@@ -317,6 +318,10 @@ void main(){
 #endif
   // All of it, or a road that shines would shine under him too.
   lit=beamed(lit*underHim(P,sun)+lamplight(c,P,n),c,P,n);
+#if AS_TRASH
+  // No streak on the floor is brighter than he is, however low the sun stands; only sand may be as pale as sand is.
+  if(!raw&&id!=3.){ float b=bright(lit)*film.x; if(b>.44) lit*=(.44+.16*(1.-exp((.44-b)*3.)))/b; }
+#endif
   lit=marked(rung(running(lit,ahead),P),P);
   float gone=left<0.?dropped(vec3(P.x,0.,P.z),left):-1.;
   if(gone>0.){

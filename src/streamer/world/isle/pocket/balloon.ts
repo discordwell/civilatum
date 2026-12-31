@@ -16,7 +16,8 @@ const LONG = 4.7, LIFT = 26, DRAG = 0.7
 /** The wind that goes over the island all day, the way the grass bends (draw/tufts.ts), in metres a second. */
 const BREEZE: V3 = [3.4, 0, 2.6]
 
-const skin = hex(0xf0263e), lit = hex(0xff5a63), wood = hex(0xd8904a), tape = hex(0xfff0c9)
+// Not red: as large as he is and beside him, it was the first thing one saw (2026-12-31).
+const skin = hex(0x36b3dc), lit = hex(0x8fe0f5), wood = hex(0xd8904a), tape = hex(0xfff0c9)
 
 /** Where the string is tied, on the peg's end to his right. */
 const TIED: V3 = [0, 0.8, 0.74]

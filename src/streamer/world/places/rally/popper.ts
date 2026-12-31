@@ -1,4 +1,5 @@
 import { add, dice, hex, mul, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { flake } from '../../isle/pocket/smoke'
 import { rise } from '../../land/noise'
 import { STUFF, type Actor } from '../../types'
 import { GIANT, LONG, tipOf } from './giant'
@@ -44,9 +45,8 @@ function burst(s: Sink, seed: number, t: number, thin: boolean, eye: V3): void {
       }
       continue
     }
-    const f = turned([x + Math.sin(t * 3.1 + i) * 0.25, y, z + Math.cos(t * 2.7 + i) * 0.25], i + t * (d(5) - 0.5) * 7, t * (4 + 6 * d(6)) + i, i * 1.7), big = (0.075 + 0.08 * d(7)) * left * near * Math.min(1, t * 9)
-    const p = (u: number, w: number): V3 => add(add(f.o, f.x, u * big * 1.5), f.z, w * big)
-    s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), f.y, c, STUFF.leaves)
+    const f = turned([0, 0, 0], i + t * (d(5) - 0.5) * 7, t * (4 + 6 * d(6)) + i, i * 1.7), big = (0.09 + 0.08 * d(7)) * left * near * Math.min(1, t * 9)
+    flake([x + Math.sin(t * 3.1 + i) * 0.25, y, z + Math.cos(t * 2.7 + i) * 0.25], mul(f.x, big * 1.3), big, t * (0.8 + d(8)) + d(9), c)
   }
 }
 

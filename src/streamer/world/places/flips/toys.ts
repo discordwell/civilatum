@@ -5,7 +5,7 @@ import { piece } from '../../cast/paint'
 import { say } from '../../ride/moments'
 import { sign, write } from '../../signs'
 import type { Actor, Body, Frame, Site, State } from '../../types'
-import { BUCKETS, F, SEESAW, SEESAWS } from './plan'
+import { BUCKETS, F, RUNUP, SEESAW, SEESAWS } from './plan'
 import { beatOf, hopAt } from './quake'
 import { C } from './shapes'
 
@@ -185,5 +185,6 @@ export const moon: Actor<MoonState> = {
 
 export function setToys(site: Site): void {
   for (const a of [seesaws, bucket, moon]) site.actor(a as Actor)
-  sign(site, 'NOT A RAMP', 'yellow', SEESAWS[0].x - 13, SEESAW.z + 3.4, { yaw: 2.9, seed: 3 })
+  // At its far end: at the near one it stood between the eye and whoever comes along the lane, and all one read was NOT.
+  sign(site, 'NOT A RAMP', 'yellow', RUNUP.x1 + 1.2, SEESAW.z + 3.4, { yaw: 2.9, seed: 3 })
 }

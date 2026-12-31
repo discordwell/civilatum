@@ -204,7 +204,7 @@ export function WorldView({ world, next, grown, waits, frame, eye, look = {}, mo
         take!.others?.(m)
       } : more
       const hero = live(sink, world, s, lens(from, w, h), others, take ? (m, _, shot) => take!.him(m, shot) : him, look.style, !!look.inset, painter.cost.level)
-      const shot = painter.draw(world, take?.s ?? s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: calms })
+      const shot = painter.draw(world, take?.s ?? s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: calms, waits: now.current.still })
       if (shot) now.current.drawn?.(canvas)
       if (shot) show({ s, shot: (over = shot) })
       return shot

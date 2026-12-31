@@ -1,6 +1,5 @@
-import { clamp, mix3 } from '../../../deadwatch/ending/mesh'
+import { clamp } from '../../../deadwatch/ending/mesh'
 import { climbOf } from '../../places/heap/gate'
-import { standsNear } from '../../ride/crowns'
 import { say } from '../../ride/moments'
 import type { Input, Sounds, State, V3, World } from '../../types'
 import { wrap } from '../../ride/tuning'
@@ -12,9 +11,9 @@ import { feels } from './feels'
 import { go, press } from './hand'
 import { clickAt, dragTo, dropAt, fetches, quickAt, scrolls, seeks, start, stop, sulks } from './plays'
 import { busyAt, firmAt, gap, isOn, onRing, shutAt } from './ringroad'
-import { beside, DOWN, flat, grounded, secs, type Chase, type Cursor } from './state'
+import { beside, DOWN, flat, grounded, secs, type Chase, type Cursor, type Folder } from './state'
 import { CAR, PIANO, TREE } from './things'
-import { inCrown, sideOf, SWINGS } from './view'
+import { besideIt, clutter, eyeAt, leaves, ROLLS, sideOf, SWINGS, wayBack } from './view'
 
 // It is after him. Half way round the ring road, a little more than a minute, act after act, faster and faster, with places where one breathes; each act waits until he rides. Nobody is
 // caught who rides well, and nobody is stuck who does not: who goes through comes out of the sky a little further on, and it goes on there. At the end stands a folder.
@@ -92,8 +91,30 @@ const pull: Act = ({ me, c, s, cue }) => {
 
 /** Metres of road it takes in one bite, how many it can have open, and how far behind him it stays if he only rides. */
 const BITE = 6.4, OPEN = 5, BEHIND = 6.2
-/** From where he is, as he rides for the folder: how far ahead it strikes, and how far to his right. */
-const STABS = [[5.5, 7.4], [10, -6.6]] as const
+/** Seen from behind it strikes at him, now to his right and now to his left, and misses: how far ahead of him, how far beside him, half of what it takes there, and how soon after that is gone. */
+const STAB = { ahead: 11, beside: 4.9, half: 1.9, due: 13, seconds: 9, most: 8.6 }
+/** Where the point comes down: the ground, or the water. Never past the folder: it does not know yet what that is for. */
+function strikes(me: Cursor, c: Chase, s: State, w: World, far: number, side: number, kind: 'bites' | 'misses', n: number): void {
+  const [x, y, z] = grounded(w, onRing(w, c, c.folder ? Math.min(far, c.folder.got - c.got - 4) : far, side).at), wet = waterAt(w, x, z), tap: V3 = [x, wet !== null && wet > y ? wet : y, z]
+  if (tap[1] > y) say(s, 'splash', 2, tap)
+  go(me, s, [x, tap[1] + 0.3, z], DOWN, 0.1, 2.2)
+  me.press = s.tick + 6
+  say(s, kind, 2, tap, clamp((n % 8) / 8))
+}
+function stabs(me: Cursor, c: Chase, s: State, w: World, n: number): void {
+  const his = isOn(s, 30)?.side ?? 0, k = n % 2 ? 1 : -1, sides = [his + k * STAB.beside, his - k * STAB.beside], side = sides.find((v) => Math.abs(v) < STAB.most) ?? k * STAB.most
+  const { half } = STAB, far = STAB.ahead, id = `e${n}`, p = onRing(w, c, far, side)
+  // What it has hit is gone: beside him the ground has a hole, just as large as its point is broad. On a bridge, beside somebody who sleeps there or right before the folder it only strikes.
+  const takes = (!c.folder || c.got + far < c.folder.got - 8) && !busyAt(c, far - 6, far + 6) && !shutAt(c, far - 6, far + 6) && firmAt(w, c, far - 4, far + 4) && mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [half, half] })
+  strikes(me, c, s, w, far, side, 'misses', n)
+  if (takes) goes(me, s, id, STAB.due, STAB.seconds)
+}
+/** Marked in passing it goes by itself; and the first of them are mended behind it. */
+function goes(me: Cursor, s: State, id: string, due: number, seconds: number): void {
+  Object.assign(me.boxes.find((b) => b.id === id)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + due, seconds } })
+  const open = me.boxes.filter((b) => b.id.startsWith('e') && b.is === 'gone')
+  if (open.length > OPEN) putBack(me, s, open[0]!.id)
+}
 /** The road goes, right behind him: tk, tk, tk. */
 function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   if (!free) {
@@ -107,27 +128,16 @@ function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   const n = Math.floor(c.front / BITE)
   if (n <= c.k) return
   c.k = n
-  const at = n * BITE - c.got
-  // It strikes where one sees it: from before him that is where the road goes, right behind him; from behind him it strikes at him, now to his right and now to his left, and misses.
-  const [far, side] = !c.folder ? [at + 1, n % 2 ? 3.6 : -3.6] : n % 2 ? STABS[0] : STABS[1]
-  // Never past the folder: it does not know yet what that is for.
-  const p = onRing(w, c, at, 0), id = `e${n}`, tap = [...grounded(w, onRing(w, c, c.folder ? Math.min(far, c.folder.got - c.got - 4) : far, side).at)] as [number, number, number]
-  // Where nothing can be taken away, on a bridge or beside somebody who sleeps there, it strikes all the same: it had stayed away for nine seconds (2026-12-30).
-  const takes = !shutAt(c, at - 8, at + 8) && firmAt(w, c, at - 4, at + 4) && mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [BITE / 2 + 0.24, 6.6] })
-  if (!takes && !c.folder) return
-  const wet = waterAt(w, tap[0], tap[2])
-  if (!takes && wet !== null && wet > tap[1]) {
-    tap[1] = wet
-    say(s, 'splash', 2, tap)
-  }
-  go(me, s, [tap[0], tap[1] + 0.3, tap[2]], DOWN, 0.1, 2.2)
-  me.press = s.tick + 6
-  say(s, takes ? 'bites' : 'misses', 2, takes ? p.at : tap, clamp((n % 8) / 8))
-  if (!takes) return
-  Object.assign(me.boxes.find((b) => b.id === id)!, { is: 'marked', tick: s.tick, due: { tick: s.tick + 26, seconds: 30 } })
-  // The first of them are mended behind it.
-  const open = me.boxes.filter((b) => b.id.startsWith('e') && b.is === 'gone')
-  if (open.length > OPEN) putBack(me, s, open[0]!.id)
+  // It strikes where one sees it. From before him that is where the road goes. From behind him the eye itself would be on that piece: all of the picture went blue and back, four times in three
+  // seconds, just when one should look at the folder (2026-12-30).
+  // On its way round him the eye goes by where that would be: then it waits.
+  if (!c.round) return stabs(me, c, s, w, n)
+  if (!c.turned || !facing(c)) return
+  const at = n * BITE - c.got, p = onRing(w, c, at, 0), id = `e${n}`
+  // Where nothing can be taken away, on a bridge or beside somebody who sleeps there, it waits.
+  if (shutAt(c, at - 8, at + 8) || !firmAt(w, c, at - 4, at + 4) || !mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [BITE / 2 + 0.24, 6.6] })) return
+  strikes(me, c, s, w, at + 1, n % 2 ? 3.6 : -3.6, 'bites', n)
+  goes(me, s, id, 26, 30)
 }
 const eaten: Act = ({ me, c, s, w, t, free, cue }) => {
   if (cue(0)) {
@@ -143,25 +153,36 @@ const eaten: Act = ({ me, c, s, w, t, free, cue }) => {
 const FOLDER = 29
 /** There is room for it so far ahead; and behind it he has to have room to look at it. */
 const fits = (w: World, c: Chase, far: number): boolean => !busyAt(c, far - 8, far + 14) && !shutAt(c, far - 10, far + 10) && firmAt(w, c, far - 6, far + 26)
-/** Seconds from the tick in which its flap falls: that is down; it runs into it; it pulls, once, twice, and with all it has; it gives up; the folder opens; and that was it. */
-export const FOLDS = { flap: 0.22, hits: 0.46, pulls: [1.45, 1.95, 2.45], droops: 3, opens: 3.45, done: 5.4 } as const
+/** Seconds from the tick in which its flap falls: that is down; it runs into it; it pulls, once, twice, and with all it has; it gives up; the folder opens; its hand has come over to him (prize.ts); and that was it. */
+export const FOLDS = { flap: 0.22, hits: 0.46, pulls: [1.45, 1.95, 2.45], droops: 3, opens: 3.45, gives: 5.3, done: 6.8 } as const
 /** Half the way through it, and from how far before it on he is in it; and so often it comes up again before him who has ridden past it. */
 const DOOR = { half: 4.4, deep: 2.2 }, AGAINS = 2
 /** So far behind the folder he is when it strikes: its point stops a hand behind his back. Then he stands, all but, and looks at it. */
 const NEARLY = 7.4, GAPES = 1.1, WAITS = 90
+/** Where there is room for it, and for an eye beside it: a few metres farther on that may be better. */
+const TRIES = 4
+export function folderAt(w: World, c: Chase, s: State): Folder {
+  let [best, most, tries, things]: [Folder | null, number, number, ReturnType<typeof clutter> | undefined] = [null, -Infinity, 0, undefined]
+  for (let far = FOLDER; !best || (far < 110 && tries < TRIES && most < ROLLS * 2); far += 4) {
+    if (far < 110 && !fits(w, c, far)) continue
+    const p = onRing(w, c, far, 0), { from, room, good } = besideIt(w, s, p, (things ??= clutter(w, s, p.at, 46)))
+    // From the road itself only where there is nothing else.
+    const much = good < 0 ? -1 : good + room
+    tries++
+    if (much > most) [best, most] = [{ at: p.at, yaw: p.yaw, got: c.got + far, in: 0, shut: 0, open: 0, from, room }, much]
+  }
+  return best
+}
 const folder: Act = ({ me, c, s, w, free, cue }) => {
   if (cue(0)) {
-    let far = FOLDER
-    while (far < 110 && !fits(w, c, far)) far += 4
-    const p = onRing(w, c, far, 0)
-    c.folder = { at: p.at, yaw: p.yaw, got: c.got + far, in: 0, shut: 0, open: 0, from: besideIt(w, s, p) }
-    say(s, 'unfolds', 3, p.at)
+    c.folder = folderAt(w, c, s)
+    say(s, 'unfolds', 3, c.folder.at)
   }
   const f = c.folder!
   // One out of a run that was saved before there was such a place.
-  f.from ??= [ONIT[0], 3, ONIT[1]]
+  if (!f.from) f.from = besideIt(w, s, f).from
   if (!f.shut) {
-    if (c.front < f.got - 9) eats(me, c, s, w, free)
+    if (!f.in) eats(me, c, s, w, free)
     if (!f.in && c.got > f.got - DOOR.deep) {
       if (Math.abs(isOn(s, 30)?.side ?? 0) < DOOR.half) {
         f.in = s.tick
@@ -197,6 +218,8 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     s.ride.help = Math.max(s.ride.help, 2)
     feels(me, s, k < FOLDS.droops ? 'gape' : 'look', 0.1, pointOf(f))
   }
+  // And while he cheers and gets his prize he only strolls: with W down he was out of the picture before that had come down.
+  if (f.in && k >= FOLDS.opens && k < FOLDS.gives && s.ride.kind === 'wheel' && !s.fall && !s.held) s.ride.v = Math.min(s.ride.v, GAPES + 1.6 * (k - FOLDS.opens))
   for (const [i, sec] of FOLDS.pulls.entries()) if (at(sec)) say(s, 'tugs', 2, f.at, (i + 1) / FOLDS.pulls.length)
   if (at(FOLDS.droops)) say(s, 'givesUp', 2, f.at)
   if (at(FOLDS.opens - 0.9)) for (const b of [...me.boxes]) if (b.is === 'gone' && !b.thing) putBack(me, s, b.id)
@@ -204,42 +227,28 @@ const folder: Act = ({ me, c, s, w, free, cue }) => {
     f.open = s.tick
     say(s, 'opens', 2, f.at)
     say(s, 'escaped', 5, s.ride.at, 1)
-    feels(me, s, 'cheer', 1.3)
+    feels(me, s, 'cheer', FOLDS.gives - FOLDS.opens)
     me.won++
     me.again = false
-    // Out it slips, just as it lay there, and up over the road.
+    // Out it slips, just as it lay there, and stands over the road: with room over it for what it brings out (prize.ts).
     me.at = pointOf(f)
     me.over = f.from[2] < 0 ? 1.3 : -2.09
-    go(me, s, [(f.at[0] + me.at[0]) / 2, f.at[1] + 8.6, (f.at[2] + me.at[2]) / 2], 0, 0.45)
+    go(me, s, [(f.at[0] + me.at[0]) / 2, f.at[1] + 6.3, (f.at[2] + me.at[2]) / 2], 0, 0.45)
   }
-  // Back behind him it goes the short way round.
-  if (at(FOLDS.done - SWINGS)) c.side = f.from[2] < 0 ? -1 : 1
-  return k > FOLDS.done
+  // Back behind him it goes the short way round, if there is one; else it is there at once.
+  if (!f.left && (k > FOLDS.done - SWINGS || (f.open && leaves(f, s)))) {
+    f.left = s.tick
+    const side = wayBack(w, s, eyeAt(f, s).at, f.from[2] < 0 ? -1 : 1)
+    if (!side) return true
+    c.side = side
+  }
+  return !!f.left && secs(s, f.left) >= SWINGS
 }
 /** Where its point is while it is stuck. */
-function pointOf({ at, yaw, near = 5 }: NonNullable<Chase['folder']>): V3 {
+function pointOf({ at, yaw, near = 5 }: Folder): V3 {
   const far = Math.min(5, near)
   return [at[0] + Math.cos(yaw) * far, at[1] + 2.3, at[2] - Math.sin(yaw) * far]
 }
-/** From where one sees it best: beside the road, he before the folder and what comes through its flap between the two. Ahead of it, up, and to its right, in metres. */
-function besideIt(w: World, s: State, { at, yaw }: { at: V3; yaw: number }): V3 {
-  const [c, n] = [Math.cos(yaw), Math.sin(yaw)], put = (ahead: number, up: number, right: number): V3 => [at[0] + c * ahead + n * right, at[1] + up, at[2] - n * ahead + c * right]
-  // Whatever stands beside the road, and whoever: none of it before what one is to see.
-  const things = standsNear(w, s, at, 26).map((t) => ({ ...t, r: Math.min(t.r, 4) })), folk = w.actors.map((a) => a.at).filter((p) => flat(p, at) < 26)
-  const clear = (p: V3, eye: V3): boolean => !w.solid.ray(p, eye, false, true) && [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].every((u) => {
-    const q = mix3(p, eye, u)
-    return !things.some((t) => inCrown(t, q, u === 1 ? 1.2 : 0.2)) && !folk.some((o) => flat(o, q) < 1.6)
-  })
-  const [ahead, right] = SEEN.find(([ahead, right]) => {
-    const eye = put(ahead, 3, right), ground = w.solid.under(eye[0], eye[1] + 6, eye[2])?.y ?? -Infinity
-    return ground < eye[1] - 1.2 && [put(-1, 1.6, 0), put(-1, 5.5, 0), put(3, 3, 0), put(7, 1.5, 0), put(9, 4.5, 0)].every((p) => clear(p, eye))
-  }) ?? ONIT
-  return [ahead, 3, right]
-}
-/** His left first: there he is to the left of the picture, and to the right of it may be a streamer's face. And where everything is full, from the road itself. */
-const SEEN = ([[8, 11.8], [9.6, 10.2], [8, 9.2], [11.5, 7.6]] as const).flatMap(([ahead, right]) => [[ahead, -right], [ahead, right]] as const).sort((a, b) => Number(Math.abs(b[1]) > 8) - Number(Math.abs(a[1]) > 8) || a[1] - b[1])
-const ONIT = [12.5, -4.4] as const
-
 /** It falls over him from behind: first its shadow. */
 const OVER = 1.5
 const over: Act = ({ me, c, s, w, t, cue }) => {
@@ -299,7 +308,11 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   // The eye goes round him, and back again; while he lies there it waits, and looks him in the face. In the sky it has other things to see.
   if (s.held) c.round = 0
   else if (!s.fall) {
-    if ((along && !c.round) || (!along && c.round === 1)) c.side = sideOf(s, w, !along)
+    if ((along && !c.round) || (!along && c.round === 1)) {
+      c.side = sideOf(s, w, !along)
+      // The piece it has just marked goes at once: the eye is on its way over there.
+      for (const b of me.boxes) if (!along && b.due && b.is === 'marked') b.due.tick = s.tick
+    }
     c.round = clamp(c.round + (along ? 1 : -1) / (60 * SWINGS))
   }
   // He has left the road, or stands and will not. It looks for him; it sets him back on it as one sets a cup back on its shelf, once; and then it has had enough of him.
