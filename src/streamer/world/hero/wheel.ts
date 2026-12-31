@@ -95,8 +95,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   const t = s.tick / 60, v = Math.abs(r.v)
   const { drive } = s.input
   const near = eye < 0 ? 1 : -1
-  // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 30 degrees to you (`glances`).
-  Object.assign(p, { ...FACES.calm, yaw: eye * 0.25, turn: eye * (0.5 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
+  // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
+  Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
   stride(p, s, r, t, drive < 0)
   const soles = p.feet, toes = p.toes
   p.cock += 0.05 * Math.sin(t * 1.7)

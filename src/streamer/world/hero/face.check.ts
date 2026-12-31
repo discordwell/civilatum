@@ -90,14 +90,16 @@ export function faceOf(f: Frame[], at: V3): Face {
 }
 /** One sees his face: most of an eye, his nose or his mouth, and he has turned them to this side. */
 export const shows = ({ eyes, nose, mouth, to }: Face): boolean => to > 0.05 && Math.max(...eyes) > 0.6 && nose + mouth > 0.3
-/** One sees both: more than half of each, and he has turned to this side far enough (56 degrees off at most: by the pictures; at 60 the farther one is a sliver behind his nose). */
+/** One sees that there are two: more than half of each, 56 degrees off at most. And one sees both of them plainly: two people who were asked, without knowing for what, called the farther one a sliver as long
+ * as he was more than some 39 degrees off (2026-12-31). */
 export const both = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.5 && to > 0.56
+export const plainly = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.75 && to > 0.77
 
 // ---- the forty pictures (tools/forty): the eight ways in, the autopilot, one every four seconds; and all that lies between them, for a moment may be lucky
 
 async function forty(): Promise<void> {
   const game = (await GAMES.bigCheese!())!, w = buildNow(MAPS.island!)
-  let [n, seen, ticks, all] = [0, 0, 0, 0]
+  let [n, seen, clear, ticks, all, most] = [0, 0, 0, 0, 0, 0]
   const by = new Map<string, [seen: number, of: number]>()
   const only = process.argv[3]?.split(',')
   for (const g of Object.keys(w.spots).filter((k) => /^[^.]+\.gate$/.test(k))) {
@@ -119,17 +121,19 @@ async function forty(): Promise<void> {
       const key = game.bot(s.game, s, w), input = game.input?.(s.game, s, w, key) ?? key
       if (!game.holds?.(s.game, s)) step(w, s, input)
       game.step(s.game, s, w, input)
-      const face = look(), yes = !!face && both(face), what = doing(s), c = by.get(what) ?? [0, 0]
+      const face = look(), yes = !!face && both(face), plain = !!face && plainly(face), what = doing(s), c = by.get(what) ?? [0, 0]
       ticks++
       all += +yes
+      most += +plain
       by.set(what, [c[0] + +yes, c[1] + 1])
       if (i % 240) continue
       n++
       seen += +yes
-      console.log(`${String(n).padStart(2, '0')}-${g.split('.')[0]}-${i / 60}s`.padEnd(17), yes ? 'both eyes' : face && shows(face) ? 'one' : '-', `${face ? (Math.acos(Math.min(1, face.to)) * 57.3).toFixed(0) : '?'} degrees away, eyes ${face?.eyes.map((e) => e.toFixed(1)).join(' ')}, ${what}, lean ${((s.ride.kind === 'wheel' ? s.ride.lean : 0) * 57.3).toFixed(0)}${s.act ? `, ${s.act.kind}` : ''}`)
+      clear += +plain
+      console.log(`${String(n).padStart(2, '0')}-${g.split('.')[0]}-${i / 60}s`.padEnd(17), plain ? 'both eyes, plainly' : yes ? 'both eyes' : face && shows(face) ? 'one' : '-', `${face ? (Math.acos(Math.min(1, face.to)) * 57.3).toFixed(0) : '?'} degrees away, eyes ${face?.eyes.map((e) => e.toFixed(1)).join(' ')}, ${what}, lean ${((s.ride.kind === 'wheel' ? s.ride.lean : 0) * 57.3).toFixed(0)}${s.act ? `, ${s.act.kind}` : ''}`)
     }
   }
-  console.log(`both his eyes in ${seen} of ${ticks / 240} pictures, and in ${all} of ${ticks} ticks: ${[...by].sort((a, b) => b[1][1] - a[1][1]).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`)
+  console.log(`plainly ${clear} and ${most} ticks; both his eyes in ${seen} of ${ticks / 240} pictures, and in ${all} of ${ticks} ticks: ${[...by].sort((a, b) => b[1][1] - a[1][1]).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`)
 }
 
 // ---- the rides
