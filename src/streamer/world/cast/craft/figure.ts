@@ -229,7 +229,9 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     made.push({ table, from, to: heap.n, stiff: one.stiff })
     yield
   }
-  const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: Uint32Array.from(heap.ix) }
+  // Not `from`: that goes through the list one by one, and for the 300,000 of an ox it had taken 15 ms.
+  const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: new Uint32Array(heap.ix) }
+  if (it.deep) yield
   for (const { table, from, to } of made) yield* fold(mesh.data, from, to, shapes.get(table)!, it.deep)
   if (it.bends) for (const { from, to, stiff } of made) if (!stiff) bend(mesh.data, from, to, ...it.bends)
   return (it.meshes[level] = mesh)

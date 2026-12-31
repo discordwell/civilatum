@@ -44,7 +44,7 @@ export function bell(site: Site, { id, at, note, size = 2.2, on, by }: Bell): vo
     begin: () => ({ rang: 0, swing: 0, v: 0 }),
     step(me, s) {
       const o = now(s), from = by?.(s), far = from ? Math.hypot(...sub(s.ride.at, from)) : Math.hypot(...sub(add(s.ride.at, [0, 1, 0], 2), add(o, [0, 1, 0], -size * 0.6)))
-      if (far < REACH + (from ? 0 : size * 0.4) && !s.fall && (!me.rang || s.tick - me.rang > 90)) {
+      if (far < REACH + (from ? 0 : size * 0.4) && (!from || Math.abs(s.ride.v) > 1) && !s.fall && (!me.rang || s.tick - me.rang > 90)) {
         me.rang = s.tick
         me.v += 5
         say(s, 'bell', 3, o, note, id)

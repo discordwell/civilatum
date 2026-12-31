@@ -1,14 +1,16 @@
-import { add, atIn, box, clamp, dice, hex, len, mix3, sub, turned, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, clamp, cross, dice, hex, mix3, sub, turned, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { through } from '../../cast/craft/clay'
 import { soft } from '../../fx/memory'
 import { rise } from '../../land/noise'
 import { lastSaid, say } from '../../ride/moments'
 import type { Actor, Body, Paint, Site, State } from '../../types'
 import { bell } from '../bells'
+import type { Sown } from '../flora/sown'
 import { drawGreg, gregSolid, HOOK, TAIL, topAt, type GregPose } from './shapes/ox'
 
 // Greg. He lies, he chews, he looks. What he looks like is in shapes/ox.ts.
 //
-//   ...gregsBank(GREG)                               in the place, its `land` and `paint`: the bank behind him, over which one gets to his tail
+//   ...gregsBank(GREG)                               in the place, its `land`, `paint` and `flora`: the bank behind him, over which one gets to his tail
 //   layGreg(site, GREG)                              in its `build`: he himself, what one can stand on, the way over his back, the bell, the eye for his look
 //
 // or `site.actor(greg({ at, yaw }))`, him alone.
@@ -19,16 +21,29 @@ const ID = 'greg'
 const frameOf = ({ at, yaw }: Lies): Frame => turned(at, yaw)
 const inside = ({ at, yaw }: Lies, x: number, z: number): [along: number, aside: number] => { const dx = x - at[0], dz = z - at[2]; return [dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw)] }
 
-/** The bank he leans on with his back end: eleven metres of turf, up in thirty, broad enough for whoever does not look. Then comes his tail. */
+/** How high the bank is along him: a gentle way up, and from there on it carries his tail as far as his rump. */
+const CREST: readonly (readonly [along: number, high: number])[] = [[-64, 0], [-60, 0.4], [-33, 7.75], [-30, 8.75], [-26, 10.15], [-21.6, 11.9], [-17.4, 13.3]]
+/** The bank he leans on with his back end: thirteen metres of turf, broad enough for whoever does not look. Then comes his tail. */
 export const gregsBank = (g: Lies) => {
-  const much = (x: number, z: number): number => {
-    const [a, c] = inside(g, x, z)
-    return a < -64 || a > 2 || Math.abs(c) > 34 ? 0 : rise(-60, -24, a) * (1 - rise(-20, 0, a)) * (1 - rise(4, 28, Math.abs(c - 0.8)))
+  const high = (x: number, z: number): number => {
+    const [a, c] = inside(g, x, z), aside = Math.abs(c - 0.8), end = -16.4 - 0.9 * Math.max(0, aside - 3)
+    if (a < -64 || a > 0 || aside > 32) return 0
+    let i = 1
+    while (i < CREST.length - 1 && CREST[i]![0] < a) i++
+    const [[p, q], [u, v]] = [CREST[i - 1]!, CREST[i]!]
+    // Beside him it ends sooner, for there lie his legs.
+    return (q + (v - q) * clamp((a - p) / (u - p))) * (1 - rise(4, 28, aside)) * (1 - rise(end, end + 11, a))
   }
+  const [mx, mz] = [g.at[0] - Math.cos(g.yaw) * 36, g.at[2] + Math.sin(g.yaw) * 36], way = (a: number, c = 0.8): readonly [number, number] => { const [cy, sy] = [Math.cos(g.yaw), Math.sin(g.yaw)]; return [g.at[0] + cy * a + sy * c, g.at[2] - sy * a + cy * c] }
   return {
-    land: (x: number, z: number, y: number): number => { const k = much(x, z); return k ? y + Math.max(0, g.at[1] + 11.1 - y) * k : y },
+    land: (x: number, z: number, y: number): number => { const h = high(x, z); return h ? Math.max(y, y + (g.at[1] + h - y) * clamp(h / 2)) : y },
     /** It is turf to its foot, however steep. */
-    paint: (x: number, z: number): Paint | null => (much(x, z) > 0.02 ? { floor: 'grass', tint: [0.38, 0.57, 0.21] } : null),
+    paint: (x: number, z: number): Paint | null => (high(x, z) > 0.15 ? { floor: 'grass', tint: [0.38, 0.57, 0.21] } : null),
+    /** An ox keeps the grass short as far as he can reach, and where he lies it is flat; up on the bank it is sheep's turf, with thyme and daisies. */
+    flora: [
+      { at: [mx, mz], size: 25, soft: 7, grass: 0.8, thick: 1, flowers: { poppy: 0, sorrel: 0, yarrow: 0, cornflower: 0, daisy: 0.7, clover: 0.5 } }, { at: [g.at[0], g.at[2]], size: 31, soft: 8, grass: 0.8, thick: 1, flowers: { poppy: 0, sorrel: 0, yarrow: 0, cornflower: 0, daisy: 0.8, clover: 0.6 } },
+      { at: way(-40), size: 2.4, soft: 1.5, along: [way(-62), way(-46), way(-30), way(-19)], grass: 0.5, thick: 0.8, flowers: 0.3 }, { at: [g.at[0], g.at[2]], size: [15, 7.5], yaw: g.yaw, soft: 3, grass: 0.4, thick: 0.7, flowers: 0.1 },
+    ] as readonly Sown[],
   }
 }
 
@@ -76,9 +91,19 @@ function poseOf(me: Me, t: number): GregPose {
     tail: strike * 1.5, swing: strike * (me.where === 1 ? 1 : -1) * 1.3 * Math.sin(clamp((fly - 14) / 30) * Math.PI), ring: 0.05 * Math.sin(t * 0.09) + 0.22 * open * Math.sin(t * 0.21),
   }
 }
-/** Along his spine every metre and a half, so that nothing of it is felt. */
-const SPINE = Array.from({ length: 14 }, (_, i) => { const x = -13.6 + i * 1.5; return [x, topAt(x)] as const })
-const BACK = 6.4
+/** Along his spine, every metre and a third: where, how high he is there, and how large the ball is that carries one, so large that nothing of it is felt, and never so large that it stands out over his back before or behind (it had thrown
+ * whoever came up over the rump). */
+const SPINE = Array.from({ length: 13 }, (_, i) => {
+  const x = -11 + i * 1.3, y = topAt(x)
+  let r = 6.4
+  while (r > 1.2 && [-4, -3, -2, -1, 1, 2, 3, 4].some((d) => Math.abs(d) < r && y - r + Math.sqrt(r * r - d * d) > topAt(x + d) + 0.03)) r -= 0.2
+  return [x, y, r] as const
+})
+/** One line from the end of his tail, which comes up out of the turf, over his rump, as high as a wheel stands on it: each point, and half as wide as one can stand there. */
+const RIBBON: readonly (readonly [p: V3, half: number])[] = (() => {
+  const own = [...TAIL].reverse().map(([p, r], i): [V3, number] => [add(p, [0, 1, 0], i ? r * 0.8 : -0.4), Math.max(0.8, r * 0.85)]), over = [-12.4, -11, -9.6].map((x): [V3, number] => [[x, topAt(x) - 0.12, 0], 2.4]), all = [...own, ...over], line = through(all.map(([p]) => p))
+  return Array.from({ length: 41 }, (_, i) => { const u = i / 40, at = u * (all.length - 1), k = Math.min(all.length - 2, Math.floor(at)); return [line(u), all[k]![1] + (all[k + 1]![1] - all[k]![1]) * (at - k)] as const })
+})()
 
 export function greg(g: Lies): Actor<Me> {
   const f = frameOf(g)
@@ -107,8 +132,11 @@ export function greg(g: Lies): Actor<Me> {
         Object.assign(me, { on: s.tick, at: a })
       }
       // Once it has rung nobody rolls on over his neck before he has been looked at: with W held he comes to rest at the strap, and whoever steers there goes at a walk. (A wall had turned him along itself and down the side.)
-      // S, and he is free.
-      if (rides && me.rang && s.tick - me.rang < LOOKED && a > 1 && s.input.drive >= 0) s.ride.v = Math.min(s.ride.v, s.input.lean ? 0.9 : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
+      // S, and he is free. He is not stuck either: the engine had fetched whoever pushed on for five seconds.
+      if (rides && s.ride.kind === 'wheel' && me.rang && s.tick - me.rang < LOOKED && a > 1 && s.input.drive >= 0) {
+        s.ride.v = Math.min(s.ride.v, s.input.lean ? 0.9 : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
+        s.ride.stuck = 0
+      }
       // One ear each for whatever makes a noise; his head follows only so far.
       const near = him < 46 && Math.hypot(s.ride.v, s.ride.vy) > 0.6, side = Math.atan2(-c, a - 14), ease = (v: number, to: number, k: number) => v + (to - v) * k
       me.earR = ease(me.earR, near ? clamp(Math.cos(side + 1.2) * 1.1, -1, 1) : 0.1 * Math.sin(s.tick * 0.011), 0.09)
@@ -126,7 +154,7 @@ export function greg(g: Lies): Actor<Me> {
     },
     body(me) {
       const lifts = LIFT * breathes(me.t), v: V3 = [0, LIFT * (breathes(me.t + 1) - breathes(me.t)) * 60, 0], round = looks(me, me.t)
-      const out: Body[] = SPINE.map(([x, y]) => ({ shape: 'ball', f: turned(atIn(f, [x, y + lifts - BACK - 0.04 - (me.t - me.on < 20 ? 0.1 * clamp(1 - Math.abs(x - me.at) / 2.5) : 0), 0]), g.yaw), half: [BACK, BACK, BACK], floor: 'cloth', v }))
+      const out: Body[] = SPINE.map(([x, y, r]) => ({ shape: 'ball', f: turned(atIn(f, [x, y + lifts - r - 0.04 - (me.t - me.on < 20 ? 0.1 * clamp(1 - Math.abs(x - me.at) / 2.5) : 0), 0]), g.yaw), half: [r, r, r], floor: 'cloth', v }))
       // Neck and head, wherever they are.
       const [neck, throat, poll, nose] = bones(poseOf(me, me.t))
       const between = (a: V3, b: V3, u: number): V3 => add(a, sub(b, a), u)
@@ -156,6 +184,7 @@ function steam(nose: Frame, t: number): void {
     soft({ at: add(add(add(nose.o, nose.z, 0.9 * k), way, far), [0, 1, 0], 0.55 * age * age), size: 0.35 + 1.5 * age, tint: [0.96, 0.97, 1], thick: 0.34 * out * (1 - age / 1.9) ** 1.5, odd: dice(born) })
   }
 }
+const HIDE = hex(0x874e2c)
 const FLY = hex(0x1b1a1e), GLASS = hex(0xb8c0cc)
 /** A fly, no larger than his hand: round and round, sits, and is gone when the skin moves. */
 function flyOf(me: Me, s: State, f: Frame, sink: Parameters<Actor['draw']>[1]): void {
@@ -178,17 +207,20 @@ export function layGreg(site: Site, g: Lies): void {
   const f = frameOf(g), on = (p: V3): V3 => atIn(f, p)
   site.actor(greg(g))
   site.draw((s) => gregSolid(s, f), { solid: 'only', floor: 'cloth' })
-  // His tail, broad enough on top for a wheel.
+  // His tail, broad enough on top for a wheel: one ribbon without a joint. (Of boards laid end to end each had an edge, and one time in twelve that was a wall.)
   site.draw((s) => {
-    for (const [i, [a, r]] of TAIL.slice(0, -1).entries()) {
-      const [b] = TAIL[i + 1]!, p = on(add(a, [0, 1, 0], r * 0.8)), q = on(add(b, [0, 1, 0], TAIL[i + 1]![1] * 0.8)), x = unit(sub(q, p)), z = f.z, y = unit([z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]] as V3), w = y[1] < 0 ? -1 : 1
-      box(s, { o: add(add(p, sub(q, p), 0.5), y, -0.3 * w), x, y: [y[0] * w, y[1] * w, y[2] * w], z }, [len(sub(q, p)) / 2 + 0.15, 0.3, Math.max(0.75, r * 0.8)], hex(0x8a4a2b), 0)
+    s.room((RIBBON.length - 1) * 18)
+    const rim = ([p, half]: (typeof RIBBON)[number], k: number, down = 0): V3 => on([p[0], p[1] - down, p[2] + half * k])
+    for (let i = 1; i < RIBBON.length; i++) {
+      const [a, b] = [RIBBON[i - 1]!, RIBBON[i]!], way = sub(on(b[0]), on(a[0])), n = unit(cross(f.z, way)), up: V3 = n[1] < 0 ? [-n[0], -n[1], -n[2]] : n
+      s.quad(rim(a, -1), rim(b, -1), rim(b, 1), rim(a, 1), up, HIDE, 0)
+      for (const k of [-1, 1]) s.quad(rim(a, k), rim(b, k), rim(b, k, 0.5), rim(a, k, 0.5), [f.z[0] * k, 0, f.z[2] * k], HIDE, 0)
     }
   }, { solid: 'only', floor: 'cloth' })
   const ground = (a: number, c: number): V3 => { const p = on([a, 0, c]); return [p[0], site.land(p[0], p[2]), p[2]] }
   site.way({
     id: 'greg.back', pull: 3.2,
-    points: [ground(-58, 0.8), ground(-46, 0.8), ground(-36, 1), ...[...TAIL].reverse().slice(1).map(([p, r]) => on(add(p, [0, 1, 0], r * 0.8))), ...[-11, -7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
+    points: [ground(-58, 0.8), ground(-46, 0.8), ground(-36, 1), ...RIBBON.filter((_, i) => i % 5 === 0).map(([p]) => on(p)), ...[-7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
   })
   bell(site, { id: ID, at: hookOf(g, { cast: {}, tick: 0 } as unknown as State).at, note: 9, size: 4.2, on: (s) => hookOf(g, s), by: () => on(STRAP_AT) })
   // When it has rung: over him, at the face that comes round.
