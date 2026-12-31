@@ -215,15 +215,19 @@ void main(){
   float lace=mix(texture(tile,fa/4.3).b,texture(tile,fb/4.3).b,k_), fine=mix(texture(tile,fa/1.37+.2).b,texture(tile,fb/1.37+.2).b,k_);
   float hem=plain<.5?(1.-smoothstep(.0,.16+.22*smoothstep(1.,4.,quick),thick))*smoothstep(.25,1.6,quick+wild*2.):0.;
   float patches=blots(P.xz/7.3-v*.0).g*.6+blots(P.zx/3.1).b*.4;
-  float much=clamp(foam*(.62+.75*patches)+wild*.34+hem*.75,0.,1.35);
-  float w=.10+.55*far_, body=lace*.68+fine*.42;
-  float white=smoothstep(1.02-much-w,1.10-much+w,body+.12)*smoothstep(.02,.14,much);
+  // Down a step it hangs in strands along its way, with dark water between them; and wherever it is white there is more of it here and less there.
+  vec2 qs=vec2(dot(P.xz,dir)*.16-time*.55,dot(P.xz,across)*.52);
+  float strand=texture(tile,qs*vec2(1.,1.)+wide_*.12).b*.6+texture(tile,qs*vec2(1.7,2.3)+.4).b*.5;
+  float much=clamp(foam*(.42+.78*patches)*(1.-.38*H.z)+wild*.16+hem*.75,0.,1.12);
+  float w=.13+.5*far_, body=mix(lace*.62+fine*.44,strand*.9+fine*.2,.75*clamp(H.z*1.4,0.,1.));
+  float white=smoothstep(.96-much-w,1.12-much+w,body+.1)*smoothstep(.02,.16,much);
   if(foams>0.&&r0<${FOAMS_WITHIN}.) white=max(white,foamed(P.xz+ripple*.5,body));
   white=max(white,wet_*smoothstep(.35,.9,ring*1.6+.6*(body-.5))*.7);
   // It has lumps, and between them it is green.
-  vec3 bump=normalize(up+vec3(small_.x,0.,small_.y)*1.9+vec3(wide_.x,0.,wide_.y));
-  vec3 lit=glow*sun*(.22+.78*max(dot(bump,key),0.)+.35*against)+shade*(.55+.45*bump.y)*r.a+r.rgb*.5;
-  vec3 snow=mix(vec3(.46,.72,.7),vec3(.93,.96,.95),smoothstep(.08,.62,body*1.15+.16*much-.12))*lit;
+  vec3 bump=normalize(up+vec3(small_.x,0.,small_.y)*2.6+vec3(wide_.x,0.,wide_.y)*1.6);
+  float thick_=smoothstep(.1,.95,body*.9+.3*much-.12);
+  vec3 lit=glow*sun*(.12+.88*max(dot(bump,key),0.)+.4*against*(1.-.5*thick_))+shade*(.42+.5*bump.y)*r.a+r.rgb*.5;
+  vec3 snow=mix(vec3(.3,.56,.55),vec3(.93,.96,.95),thick_)*lit;
   c=mix(c,snow,clamp(white,0.,1.)*.95);
   alpha=max(alpha,white);
   // Where it is no deeper than a leaf it is only wet.
@@ -321,7 +325,7 @@ ${AIR}
 ${FLIGHT}
 out vec2 q;
 out vec3 P;
-flat out vec2 B;   // how bright, how many points it is wide
+flat out vec3 B;   // how much of it there is, how bright, how many points it is wide
 void main(){
   float turn=time/from.w+fast.w, u=fract(turn);
   vec4 d=dice4(floor(turn)*.37+fast.w*91.);
@@ -337,14 +341,14 @@ void main(){
   side=l>1e-4?side/max(length(side),1e-5):right;
   vec3 a=l>big?along:(l>1e-4?along/l:up)*big;
   P=p+a*q.y+side*q.x*big;
-  B=vec2(min(1.,what.x*(.7+.6*d.w)/least)*smoothstep(0.,.05,u)*(1.-smoothstep(.94,1.,u)),.35+.65*d.y*d.y*1.6);
+  B=vec3(min(1.,what.x*(.7+.6*d.w)/least)*smoothstep(0.,.05,u)*(1.-smoothstep(.94,1.,u)),.35+.65*d.y*d.y*1.6,big/max(sizes.z*far,1e-5));
   gl_Position=vp*vec4(P,1.);
 }`
 export const DROP = `
 ${AIR}
 in vec2 q;
 in vec3 P;
-flat in vec2 B;
+flat in vec3 B;
 out vec4 color;
 ${COMMON}
 ${TOLD}
@@ -356,8 +360,10 @@ void main(){
   float sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?texture(nearShade,s*.5+.5):1., against=max(dot(way,key),0.), with_=max(-dot(way,key),0.);
   // A drop is a lens: against the sun it is a spark, and with the sun behind one a pale bead.
   float spark=(.55+7.5*pow(against,5.)+1.1*pow(with_,8.))*B.y;
-  vec3 c=glow*sun*spark+shade*.85+airAt(vec3(way.x,.3,way.z))*.2;
-  float a=(1.-smoothstep(.25,1.,r))*B.x*.9*smoothstep(.5,1.6,at_);
+  // Bright at its rim and in one point of it, and through its middle one sees what is behind.
+  float rim=smoothstep(.2,.75,r), glint=1.-smoothstep(.0,.16,dot(q-vec2(-.25,.3),q-vec2(-.25,.3)));
+  vec3 c=glow*sun*spark*(.45+.75*glint+.35*rim)+shade*(.55+.35*rim)+airAt(vec3(way.x,.3,way.z))*.2;
+  float small_=1.-smoothstep(1.2,5.,B.z), a=(1.-smoothstep(.55,1.,r))*B.x*smoothstep(.5,1.6,at_)*mix(.38+.35*rim+.5*glint,.85,small_);
   color=vec4(packed(c),a);
 }`
 export const MIST_VERTEX = `

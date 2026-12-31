@@ -18,7 +18,7 @@ const WIDE = MILL.long + 2.3, SLOPE = Math.hypot(MILL.deep + MILL.over, (MILL.de
 const slopeOf = (k: 1 | -1): Frame => { const z = unit([-axis[0] * k, MILL.steep, -axis[2] * k]), x = k > 0 ? down : back, y = unit(cross(z, x)); return { o: onMill((MILL.deep + MILL.over) * k, MILL.eave, 0), x, y: y[1] > 0 ? y : (mul(y, -1) as V3), z } }
 /** What he rolls on up there: smooth where one sees shingle upon shingle. */
 function roof(s: Sink): void {
-  for (const k of [1, -1] as const) { const { o, x, y, z } = slopeOf(k), p = (u: number, v: number): V3 => add(add(add(o, x, u * WIDE), z, v), y, 0.42 - 0.14 * (v > 1 ? 1 : 0)); s.quad(p(-1, -0.2), p(1, -0.2), p(1, SLOPE), p(-1, SLOPE), y, BLACK, ALP.board); s.quad(add(p(-1, -0.2), y, -0.8), add(p(1, -0.2), y, -0.8), p(1, -0.2), p(-1, -0.2), mul(z, -1) as V3, BLACK, ALP.board) }
+  for (const k of [1, -1] as const) { const { o, x, y, z } = slopeOf(k), p = (u: number, v: number): V3 => add(add(add(o, x, u * WIDE), z, v), y, 0.4); s.quad(p(-1, -0.2), p(1, -0.2), p(1, SLOPE), p(-1, SLOPE), y, BLACK, ALP.board); s.quad(add(p(-1, -0.2), y, -0.8), add(p(1, -0.2), y, -0.8), p(1, -0.2), p(-1, -0.2), mul(z, -1) as V3, BLACK, ALP.board) }
 }
 function house(s: Sink): void {
   const { deep, long, foot, stone, eave, steep } = MILL
@@ -64,8 +64,8 @@ function house(s: Sink): void {
     for (let i = 0; i < 16; i++) moss(s, add(add(add(g.o, g.x, (dice(i + k * 9) * 2 - 1) * wide), g.z, dice(i * 3 + k) ** 1.6 * length), n, 0.52), n, 0.35 + 0.8 * dice(i * 7 + k) ** 2, i + k * 40)
   }
   // The ridge: two boards that lean on each other as the roof does, and a narrow one on top, on which one can go.
-  for (const k of [1, -1]) for (let i = -3; i <= 3; i++) { const n = unit([axis[0] * k * steep, 1, axis[2] * k * steep]), z = unit([axis[0] * k, -steep, axis[2] * k]); board(s, { o: add(add(onMill(0, RIDGE, i * 4.35), z, 0.95), n, 0.5), x: back, y: n, z }, [2.2, 0.09, 0.95], aged(k + 70 + i, 0, 0.96), k + 70 + i) }
-  for (let i = -3; i <= 3; i++) board(s, { o: onMill(0, RIDGE + 0.6, i * 4.35 + 0.4), x: back, y: up, z: axis }, [2.2, 0.1, 0.5], aged(i * 5 + 60, 0, 1.06), i + 60)
+  for (const k of [1, -1]) for (let i = -3; i <= 3; i++) { const n = unit([axis[0] * k * steep, 1, axis[2] * k * steep]), z = unit([axis[0] * k, -steep, axis[2] * k]); board(s, { o: add(add(onMill(0, RIDGE, i * 4.35), z, 0.95), n, 0.34), x: back, y: n, z }, [2.2, 0.09, 0.95], aged(k + 70 + i, 0, 0.96), k + 70 + i) }
+  for (let i = -3; i <= 3; i++) board(s, { o: onMill(0, RIDGE + 0.47, i * 4.35 + 0.4), x: back, y: up, z: axis }, [2.2, 0.1, 0.5], aged(i * 5 + 60, 0, 1.06), i + 60)
 }
 /** A stone somebody has laid on the roof. */
 function rockOn(s: Sink, o: V3, n: V3, r: number, seed: number): void {
@@ -177,7 +177,7 @@ function channel(s: Sink, land: (x: number, z: number) => number): void {
   for (let i = 0; i < 46; i++) { const k = 1 + Math.floor(dice(i) * (CHANNEL.length - 1)), o = mix3(CHANNEL[k - 1]!, CHANNEL[k]!, dice(i + 5)), a = CHANNEL[k - 1]!, b = CHANNEL[k]!, side = cross(unit([b[0] - a[0], 0, b[2] - a[2]]), up), e = dice(i + 9) < 0.5 ? 1 : -1; moss(s, add(add(o, side, e * 1.9), up, 0.7 + 0.8 * dice(i + 2)), unit(add(mul(side, e), up, 0.7)), 0.3 + 0.6 * dice(i + 3) ** 2, i) }
 }
 /** Its bell hangs over the end of the ridge, between two posts under a little roof of its own, as on every farm: that is what calls people in for dinner. */
-export const BELFRY = { z: -MILL.long + 1.6, high: 7.7 } as const
+export const BELFRY = { z: -MILL.long + 1.6, high: 7.3 } as const
 function belfry(s: Sink): void {
   const { z, high } = BELFRY, y = RIDGE
   for (const k of [-1, 1]) {

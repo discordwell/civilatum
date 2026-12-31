@@ -20,24 +20,24 @@ export function drops(): Float32Array {
   const m = middle(0, LONG[0] - 0.3), [fx, fz] = [m.x + m.way[0] * 6.2, m.z + m.way[1] * 6.2]
   for (let i = 0; i < 260; i++) {
     const a = r(0, 6.2832), v = r(1, 5.5), up = r(3, 9.5)
-    list.add(fx + r(-2.6, 2.6), POOL.y + 0.1, fz + r(-1.4, 1.4), (2 * up) / 14.5, Math.cos(a) * v, up, Math.sin(a) * v, dice(), r(0.03, 0.085), 0.3, 0, 0)
+    list.add(fx + r(-2.6, 2.6), POOL.y + 0.1, fz + r(-1.4, 1.4), (2 * up) / 14.5, Math.cos(a) * v, up, Math.sin(a) * v, dice(), r(0.022, 0.062), 0.3, 0, 0)
   }
   // And off every step.
   for (const { a, b } of steps) for (let i = 0; i < 46; i++) {
     const u = r(0.1, 1), side = r(-1, 1) * a.wide * 0.8, [x, z] = [b.x - a.x, b.z - a.z], l = Math.hypot(x, z), up = r(1.6, 4.6)
-    list.add(a.x + x * u + (z / l) * side, a.y + (b.y - a.y) * u + 0.1, a.z + z * u - (x / l) * side, (2 * up) / 14.5 + 0.12, (x / l) * r(0.4, 3) + r(-1, 1), up, (z / l) * r(0.4, 3) + r(-1, 1), dice(), r(0.022, 0.06), 0.35, 0, 0)
+    list.add(a.x + x * u + (z / l) * side, a.y + (b.y - a.y) * u + 0.1, a.z + z * u - (x / l) * side, (2 * up) / 14.5 + 0.12, (x / l) * r(0.4, 3) + r(-1, 1), up, (z / l) * r(0.4, 3) + r(-1, 1), dice(), r(0.018, 0.045), 0.35, 0, 0)
   }
   // Off the wheel: from every board as it comes up and over, the lower the more; and where the channel shoots against it, up in a fan.
   const { r: far, sole, half, turns, down } = WHEEL
   for (let i = 0; i < 900; i++) {
     const a = 0.25 + 3.6 * dice() ** 1.7, out = r(sole - 0.3, far), [x, y, z] = onWheel(a, out, r(-half, half)), v = turns * out, k = r(0.75, 1)
     const fall = y - 49.4, vy = Math.sin(a) * v * k
-    list.add(x, y, z, Math.max(0.2, (vy + Math.sqrt(vy * vy + 29 * fall)) / 14.5), down[0] * Math.cos(a) * v * k, vy, down[2] * Math.cos(a) * v * k, dice(), r(0.03, 0.075), 0.045, 0, 0)
+    list.add(x, y, z, Math.max(0.2, (vy + Math.sqrt(vy * vy + 29 * fall)) / 14.5), down[0] * Math.cos(a) * v * k, vy, down[2] * Math.cos(a) * v * k, dice(), r(0.018, 0.05), 0.045, 0, 0)
   }
   const e = CHANNEL.at(-1)!
   for (let i = 0; i < 260; i++) {
     const a = r(-0.5, 1.5), v = r(3, 9.5), side = r(-1, 1) * 3.4
-    list.add(e[0] + down[0] * r(1.8, 3.6), e[1] - r(0.2, 1.6), e[2] + down[2] * r(1.8, 3.6), r(0.5, 1.15), down[0] * Math.cos(a) * v * 0.7 + WHEEL.axis[0] * side, Math.sin(a) * v + 2.4, down[2] * Math.cos(a) * v * 0.7 + WHEEL.axis[2] * side, dice(), r(0.03, 0.09), 0.12, 0, 0)
+    list.add(e[0] + down[0] * r(1.8, 3.6), e[1] - r(0.2, 1.6), e[2] + down[2] * r(1.8, 3.6), r(0.5, 1.15), down[0] * Math.cos(a) * v * 0.7 + WHEEL.axis[0] * side, Math.sin(a) * v + 2.4, down[2] * Math.cos(a) * v * 0.7 + WHEEL.axis[2] * side, dice(), r(0.02, 0.06), 0.12, 0, 0)
   }
   // Under the leaky joint, and here and there along the whole of it.
   for (let i = 0; i < 90; i++) {

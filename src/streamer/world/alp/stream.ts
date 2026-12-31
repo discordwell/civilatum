@@ -144,6 +144,11 @@ export function bed(x: number, z: number, land: number): number {
     const d = inPond(x, z), { r, y } = POND
     land = d < r ? y - 1.25 * (1 - (d / r) ** 2) + 0.12 * rise(r * 0.8, r, d) : mix(y + 0.12, land, rise(r, r + 9, d))
   }
+  // To both sides of the fall the mountain has a step of rock, and does not come down there as a slope: it stays high for thirty metres, and only then runs out.
+  if (Math.abs(x - POOL.x) < 60 && z > -290 && z < -222) {
+    const off = Math.abs(x - POOL.x), step = 98.2 - 0.011 * Math.max(0, off - 12) ** 2 - 0.8 * Math.max(0, z + 251 - 0.1 * off) + hills(x / 9, z / 9, 16) * 0.7 + hills(x / 4, z / 4, 17) * 0.3, over = step - land
+    if (over > -3) land += over > 3 ? over : (over + 3) ** 2 / 12
+  }
   const top = z < POOL.z ? mix(dug(along(0, x, z), x, z, land), land, rise(POOL.z - POOL.r - 1, POOL.z - 2, z)) : land, far = Math.hypot(x - POOL.x, z - POOL.z)
   const run = along(1, x, z), below = z > POOL.z - 6 ? dug(run, x, z, top) : top
   if (far > POOL.r + 28 || z > POOL.z + 16) return below

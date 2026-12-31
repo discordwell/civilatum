@@ -124,14 +124,23 @@ export const LEDGE = { y: 79.4, low: 75.95, from: 176, up: 218, down: 322, to: 3
 export const ledge = (a: number): number => mix(LEDGE.low, LEDGE.y, Math.min(clamp((a - LEDGE.from) / (LEDGE.up - LEDGE.from)), clamp((LEDGE.to - a) / (LEDGE.to - LEDGE.down))))
 /** Its middle there. */
 export const onLedge = (a: number): V3 => { const r = POOL.r + 2.1 + 1.1 * Math.exp(-(((a - 270) / 26) ** 2)), t = (a * Math.PI) / 180; return [POOL.x + Math.cos(t) * r, ledge(a) + 0.08, POOL.z + Math.sin(t) * r] }
+/** Which block of broken rock a point of a face belongs to: a number of its own, how far it is to the crack beside it, and how high in it the point is, for each leans its own way. */
+function broken(x: number, y: number, seed: number): { own: number; edge: number; lean: number } {
+  const [i, j] = [Math.floor(x), Math.floor(y)]
+  let [a, b, own, lean] = [9, 9, 0, 0]
+  for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
+    const [cx, cy] = [i + p + 0.12 + 0.76 * hash(i + p, j + q, seed), j + q + 0.12 + 0.76 * hash(i + p, j + q, seed + 1)], [dx, dy] = [x - cx, y - cy], d = Math.max(Math.abs(dx) + 0.25 * Math.abs(dy), Math.abs(dy) + 0.2 * Math.abs(dx))
+    if (d < a) { b = a; a = d; own = hash(i + p, j + q, seed + 2); lean = dy * (hash(i + p, j + q, seed + 3) - 0.35) + dx * (hash(i + p, j + q, seed + 4) - 0.5) }
+    else if (d < b) b = d
+  }
+  return { own, edge: b - a, lean }
+}
 /** The wall at an angle round the pool (degrees, from the east by the south) and a height: how far from the pool's middle its face is. */
 export function face(a: number, y: number, top: number): number {
   const t = (a * Math.PI) / 180, on = t * POOL.r, u = clamp((y - POOL.y) / Math.max(top - POOL.y, 1))
-  // Blocks: it has broken along layers that dip a little to the east, and along cracks from top to bottom; each large one into smaller ones, and what stood loose has fallen.
-  const layer = y / 3.4 + on * 0.05 + lumps(on * 0.09, y * 0.07, 3, 21) * 1.2, i = Math.floor(layer), v = layer - i, crack = on / 4.6 + lumps(on * 0.1, y * 0.13, 7, 22) + hash(i, 5, 4) * 0.8, j = Math.floor(crack), w = crack - j
-  const small = y / 1.15 + on * 0.05 + lumps(on * 0.3, y * 0.3, 9, 23) * 0.8, p = Math.floor(small), split = on / 1.7 + hash(p, 8, 4) + lumps(on * 0.35, y * 0.4, 5, 24) * 0.6, q = Math.floor(split)
-  const near = (k: number, wide: number): number => 1 - rise(0, wide, Math.min(k, 1 - k)), block = hash(i, j, 23) * 1.9 - 0.6 + hash(p, q, 24) * 0.5, seam = 0.8 * near(v, 0.09) + 0.7 * near(w, 0.07) + 0.22 * near(small - p, 0.14) + 0.2 * near(split - q, 0.1)
-  let r = POOL.r + 0.9 + u * 1.7 - block + seam + (block > 0.6 ? 0.5 * (v - 0.5) : 0) + rough([on * 0.5, y * 0.5, 1], 0.9, 25) * 0.4
+  // It has broken into blocks, no two of them alike, along cracks that go down to the left and to the right; each large one into smaller ones, and what stood loose has fallen.
+  const wide = broken(on / 5.6 + y * 0.03 + lumps(on * 0.12, y * 0.12, 3, 21) * 0.5, y / 4.3 - on * 0.03, 23), small = broken(on / 1.9 + 7, y / 1.35 + on * 0.06, 24)
+  let r = POOL.r + 0.9 + u * 1.7 - wide.own * 2.1 + 0.9 + (wide.lean * 0.9) - small.own * 0.55 + 0.95 * (1 - rise(0, 0.16, wide.edge)) + 0.26 * (1 - rise(0, 0.15, small.edge)) + rough([on * 0.5, y * 0.5, 1], 0.9, 25) * 0.4
   // Behind the fall it is hollow, and in the hollow runs the ledge; before that the rock comes forward under it.
   const c = Math.exp(-(((a - 270) / 26) ** 2)), low = ledge(a), way = rise(LEDGE.from - 7, LEDGE.from + 5, a) * (1 - rise(LEDGE.to - 5, LEDGE.to + 7, a))
   if (y > low) r = Math.max(r + (c * 4.4 + way * LEDGE.wide * (1 - c * 0.6)) * (1 - rise(low + 6.2, low + 10.4, y)), mix(0, POOL.r + 3.3 + c * 2.6, way * (1 - rise(low + 5, low + 6.4, y))))

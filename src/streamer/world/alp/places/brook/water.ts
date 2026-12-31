@@ -138,7 +138,9 @@ export function* made(land: Land): Generator<void, Stream> {
     const whirl = calm * 0.7
     vx[k] = a * less + whirl * hills(x / 1.3, z / 1.3, 41)
     vz[k] = c * less + whirl * hills(x / 1.3 + 40, z / 1.3, 42)
-    source[k] = Math.max(source[k]!, clamp((fall - 0.35) * 1.15) * 1.25)
+    // Over the edge of a step it goes clear as glass, and breaks only on its way down and where it comes to lie.
+    const above = falls({ ...b, i: Math.max(0, b.i - 1.7) }), under = falls({ ...b, i: Math.max(0, b.i - 3.4) })
+    source[k] = Math.max(source[k]!, clamp((Math.max(above, under * 0.9) - 0.35) * 0.95) * 1.12)
     much[k] = clamp(fall * 0.8) + calm * 0.3
   }
   yield

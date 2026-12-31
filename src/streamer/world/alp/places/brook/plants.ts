@@ -117,7 +117,7 @@ export function* plants(site: Site): Generator<void> {
   for (let i = 0; i < 150; i++) { const at = r(24, LONG[1] - 8), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(-0.3, 1.8)); if (free(x, z, 1)) site.put(some(sedges), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.2), y: -0.1 }) }
   yield
   // Butterbur in three stands, each a wood of its own.
-  for (const [at, side, many] of [[186, 1, 6], [236, 1, 7], [262, 1, 5], [316, -1, 7], [352, 1, 5]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) site.put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
+  for (const [at, side, many] of [[186, 1, 6], [236, 1, 7], [262, 1, 5], [318, -1, 7], [344, -1, 4]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) site.put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
   // Reed on the far side of the pond, so that one sees into it from the path, and sedge and marigolds round the rest.
   for (let i = 0; i < 60; i++) { const a = r(-2, 1.9), d = POND.r + r(-2.4, 1.4), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d], off = inPond(x, z) - POND.r; if (off > -2.2 && off < 0.9) site.put(some(reeds), x, z, { yaw: r(-0.4, 0.4), size: r(0.7, 1.15), y: 0 }) }
   for (let i = 0; i < 26; i++) { const a = r(0, 6.28), d = POND.r + r(-0.4, 1.6), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]; if (inPond(x, z) > POND.r - 0.5) site.put(some(site.dice() < 0.5 ? sedges : golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1), y: -0.08 }) }
