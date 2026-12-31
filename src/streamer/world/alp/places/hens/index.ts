@@ -9,7 +9,7 @@ import { flock, perch } from './flock'
 import { COCK, HENS } from './hen'
 import { house } from './house'
 import { dim, haze, shafts } from './light'
-import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, OVER, PLANKS, RIDGE, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
+import { BELL, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, OVER, PLANKS, RIDGE, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
 import { CHICKS, straw } from './straw'
 import { FLORA, land, paint, within, yard } from './yard'
 
@@ -53,7 +53,7 @@ export const hens: Place = {
     site.spot('ridge', ROOF.east - 2.5, HOUSE.z, W, ROOF.ridge + 1)
     // The sixth nest: whoever looks for a warm belly is at home there (alp/folk/chicks.ts).
     site.spot('chicks', CHICKS[0], CHICKS[2], -N, CHICKS[1] + 0.5)
-    site.spot('nests', -153, 77.5, -0.3, HOUSE.floor + 0.3)
+    site.spot('nests', -156.5, 82, 1.15, HOUSE.floor + 0.3)
     site.spot('planks', -104.8, 118.8, 2.25)
     site.spot('trunk', TRUNK[0][0] + 1, TRUNK[0][2] + 0.5, -0.48, TRUNK[0][1] + 1.6)
     // Whoever does not steer is led: up the ladder and in, along the perch and out, up the trunk, along the ridge.
@@ -66,6 +66,6 @@ export const hens: Place = {
     site.way({ id: 'ridge', points: [[ROOF.east + 0.5, y, HOUSE.z], [-152, y, HOUSE.z]], pull: 2.6 })
     narrow({ x: HATCH.x, z: SOUTH, yaw: N, wide: 6.2, long: 2, low: 5 })
     narrow({ x: EAST, z: WINDOW.z, yaw: 0, wide: 5.8, long: 2, low: 5 })
-    bell(site, { id: 'hens', at: [ROOF.west - 1.6, ROOF.ridge + 6.1, HOUSE.z], note: 3 })
+    bell(site, { id: 'hens', at: BELL, note: 3 })
   },
 }

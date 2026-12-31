@@ -26,14 +26,14 @@ export interface Board {
   cup?: number
 }
 /** As `skin` of the hut's timber, but each corner has its own colour, and one runs into the next. */
-function tinted(s: Sink, rows: readonly (readonly V3[])[], tone: (i: number, k: number) => RGB, stuff: number): void {
-  const n = rows.length, m = rows[0]!.length, normal = new Float64Array(n * m * 3), tint = rows.map((r, i) => r.map((_, k) => tone(i, k)))
-  for (let i = 0; i < n - 1; i++) for (let k = 0; k < m; k++) {
+export function tinted(s: Sink, rows: readonly (readonly V3[])[], tone: (i: number, k: number) => RGB, stuff: number, closed = true): void {
+  const n = rows.length, m = rows[0]!.length, cols = closed ? m : m - 1, normal = new Float64Array(n * m * 3), tint = rows.map((r, i) => r.map((_, k) => tone(i, k)))
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < cols; k++) {
     const k1 = (k + 1) % m, [a, b, d, e] = [rows[i]![k]!, rows[i]![k1]!, rows[i + 1]![k1]!, rows[i + 1]![k]!], v = cross(sub(d, a), sub(e, b))
     for (const at of [i * m + k, i * m + k1, (i + 1) * m + k1, (i + 1) * m + k]) for (let c = 0; c < 3; c++) normal[at * 3 + c] += v[c]!
   }
   s.room((n - 1) * m * 6)
-  for (let i = 0; i < n - 1; i++) for (let k = 0; k < m; k++) {
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < cols; k++) {
     const k1 = (k + 1) % m
     for (const [q, j] of [[i, k], [i, k1], [i + 1, k1], [i, k], [i + 1, k1], [i + 1, k]] as const) { const at = (q * m + j) * 3, o = Math.hypot(normal[at]!, normal[at + 1]!, normal[at + 2]!) || 1, p = rows[q]![j]!; s.corner(p[0], p[1], p[2], normal[at]! / o, normal[at + 1]! / o, normal[at + 2]! / o, tint[q]![j]!, stuff) }
   }

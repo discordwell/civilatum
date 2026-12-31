@@ -35,6 +35,8 @@ export const PLANK_HALF = 1.6
 export const OVER: readonly V3[] = [[-148.6, 43.35, 96.7], [-150, 43.9, 93.6], [-150.4, 45.9, 88.2], [-150.6, 48, 84], [-151.2, 49.6, 81.6], [-152.8, 50.2, 80.4], [-155.4, 50.2, 80]]
 /** All of it, from the yard to the bell. */
 export const CLIMB: readonly V3[] = [...PLANKS[0]!, ...PLANKS[1]!, ...OVER.slice(1), [ROOF.west - 0.4, ROOF.ridge + RIDGE, HOUSE.z]]
+/** Where the bell hangs from. */
+export const BELL: V3 = [ROOF.west - 1.6, ROOF.ridge + 6.1, HOUSE.z]
 /** Where the cock stands. */
 export const COCK_AT = { x: -160.4 } as const
 /** The young spruce that a winter has thrown through the roof; it was the best perch they ever had, and there it stayed. Its lower end lies in the straw, the upper one looks out. */
