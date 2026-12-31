@@ -1,9 +1,9 @@
-import { add, atIn, clamp, hex, smooth, turned, within, Sink, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, hex, smooth, stamp, turned, within, Sink, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { bearing } from '../../cast/craft/alive'
 import { EYES, giantOf, HINGE } from '../../cast/figures/giant'
 import { mix, rise } from '../../land/noise'
 import { hatOf } from '../../hero/hats'
-import { sticker, type FindHow } from '../../isle/finds'
+import type { FindHow } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Body, type Rail, type State, type Wheel } from '../../types'
 import { throwHim } from '../../ride'
@@ -311,12 +311,12 @@ export const SOMBRERO: FindHow = {
     const me = s.cast[GIANT] as Giant | undefined
     return me?.mode === 'top' && secs(me, s.tick) > 0.3 ? atIn(setOf(me).head, [2.4, 4.4, 0]) : null
   },
-  draws(sink, s, shot) {
+  draws(sink, s) {
     const me = s.cast[GIANT] as Giant | undefined
     if (!me) return
     if (!own.n) hatOf('sombrero').draw(own)
     const f = within(setOf(me).head, turned([2.25, 3.05, 0], 0, 0, 0.1))
-    sticker(sink, own, f, 4, shot, { near: 0 })
+    stamp(sink, own, f, 4)
   },
 }
 

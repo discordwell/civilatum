@@ -1,5 +1,6 @@
 import { dice, type RGB } from '../../deadwatch/ending/mesh'
 import type { State, V3, World } from '../types'
+import type { Below } from '../hero/mark'
 import type { Bit } from './floors'
 
 // What is in the air and on the ground because of him. None of it belongs to the run: like the eye it lives beside the state, moves on by the
@@ -55,8 +56,12 @@ export const soft = (p: Soft): void => void softs.push(p)
 export const softNow = (): readonly Soft[] => softs
 /** What somebody whose drawing is kept has said when he was drawn (land/kept.ts): said again. */
 export const softAgain = (all: readonly Soft[]): void => void softs.push(...all)
+/** His shadow where he will come down in this picture (hero/mark.ts), or none. */
+let under: Below | null = null
+export const shadowed = (b: Below | null): void => void (under = b)
+export const shadowNow = (): Below | null => under
 /** The next picture begins. */
-export const softOver = (): void => void (softs.length = 0)
+export const softOver = (): void => { softs.length = 0; under = null }
 /** Seconds the shape he has left stays there. */
 export const PRINTS = 60
 const MOST = { pieces: 260, puffs: 110, ruts: 150, melt: 170 }

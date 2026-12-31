@@ -4,7 +4,7 @@ import { bib } from '../isle/home/bib'
 import { squash } from '../hero/frame'
 import { riders } from '../isle/lift'
 import { fx } from '../fx'
-import { softOver } from '../fx/memory'
+import { shadowed, softOver } from '../fx/memory'
 import { drawCarried } from '../isle/pocket'
 import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
@@ -80,7 +80,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   spray(sink, s, w)
   fx(sink, s, w, shot.at, style)
   drawCarried(sink, s, shot)
-  landing(sink, s, w, shot.at)
+  shadowed(landing(s, w))
   cry(sink, s, shot)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)

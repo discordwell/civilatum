@@ -18,8 +18,8 @@ export const HOUSE = 4.5
 const STILL = 3
 /** What is gone comes back only when it is so many metres farther beside him, or fills so much less: else it came and went with every bob of the eye. */
 const BACK = { by: 0.16, share: 0.85 }
-/** Ticks in which it goes, and comes back; and after so many without a picture there is nothing to go on from. */
-const GOES = 9, LOST = 20
+/** Ticks in which it goes, and comes back: longer than a tenth of a second nothing is half there, or it looks like glass (the letters of the title, 2026-12-31). After so many without a picture there is nothing to go on from. */
+const GOES = 5, LOST = 20
 
 /** Whoever is out of his way in this picture and was drawn by hand: his light is not there either (cones.ts). Written by land/stage.ts. */
 export const outOfTheWay = new Set<string>()
@@ -54,9 +54,9 @@ export const whole = (low: V3, high: V3, him: V3, shot: Shot, whose: Whose = 'al
 
 /** So many copies of a kind of things can be out of his way at once. */
 export const GOING = 10
-/** How far each thing the painter knows by a number or a name of its own has gone: within nine ticks, and at once where there was no picture before this one. */
+/** How far each thing the painter knows by a number or a name of its own has gone: within five ticks, and at once where there was no picture before this one. What has begun to go is gone before it comes back. */
 export function goings() {
-  const all = new Map<unknown, { u: number; is: boolean; tick: number }>()
+  const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number }>()
   let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0
   return {
     /** A new picture. Without somebody who has to stay in sight nothing goes. */
@@ -75,8 +75,8 @@ export function goings() {
       if (!shot) return 0
       const o = all.get(who), is = hides(m, x, y, z, him, shot, whose, o?.is)
       if (!o && !is) return 0
-      const u = Math.max(0, Math.min(1, (o?.u ?? 0) + (o?.tick === now ? 0 : is ? step : -step)))
-      if (u || is) all.set(who, { u, is, tick: now })
+      const goes = o && o.u > 0 && o.u < 1 ? o.goes : is, u = Math.max(0, Math.min(1, (o?.u ?? 0) + (o?.tick === now ? 0 : goes ? step : -step)))
+      if (u || is) all.set(who, { u, is, goes, tick: now })
       else all.delete(who)
       return u
     },
