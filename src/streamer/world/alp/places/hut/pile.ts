@@ -26,7 +26,7 @@ const SPLIT: readonly Outline[] = [
 ]
 interface Log { o: V3; w: number; h: number; long: number; seed: number; grey: number }
 /** One of them: x along it, its ends where one sees the rings. In the frame it lies in, whose x runs along the wood. */
-function log(s: Sink, f: Frame, { w, h, long, seed, grey }: Log, plain = false): void {
+function log(s: Sink, f: Frame, { w, h, long, seed, grey }: Log): void {
   const shape = SPLIT[Math.floor(dice(seed) * SPLIT.length)]!, mirror = dice(seed + 1) > 0.5 ? 1 : -1, tilt = 0.1 * (dice(seed + 2) - 0.5), inner = each(mix3([0.6, 0.46, 0.31], GREY, grey * 0.8), seed, 0.16), bark = each(BARK, seed + 5, 0.25)
   const pts = mirror > 0 ? shape : [...shape].reverse(), ring = (x: number, k: number): V3[] => pts.map(([z, y], i) => {
     const q = k * (1 + 0.05 * (dice(seed * 3 + i) - 0.5)), a = z * mirror * w * q, b = y * h * q
@@ -36,10 +36,10 @@ function log(s: Sink, f: Frame, { w, h, long, seed, grey }: Log, plain = false):
   const order = (r: V3[]): V3[] => r.reverse()
   const [a, b] = [order(ring(-long / 2, 1)), order(ring(long / 2, 0.96))], n = pts.length
   const isBark = (k: number): boolean => { const i = n - 1 - ((k + 1) % n); return !!pts[i]![2] && !!pts[(i + 1) % n]![2] }
-  if (!plain) skin(s, [a, b], (_, k) => (isBark(k) ? bark : inner), ALP.bark)
+  skin(s, [a, b], (_, k) => (isBark(k) ? bark : inner), ALP.bark)
   const end = each(mix3(mix3([0.66, 0.5, 0.33], CUT, 0.35), GREY, grey), seed + 9, 0.17)
   cap(s, [...a].reverse(), [-f.x[0], -f.x[1], -f.x[2]], end, ALP.cut)
-  if (!plain) cap(s, b, f.x, paler(end, 0.92), ALP.cut)
+  cap(s, b, f.x, paler(end, 0.92), ALP.cut)
 }
 /** Holes in the outer row, through which one looks out, and the light in: at which z, how high, how wide. */
 const HOLES: readonly (readonly [z: number, y: number, r: number])[] = [
@@ -69,7 +69,7 @@ function* outside(site: Site): Generator<void, void, void> {
   for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) {
     const some = all.filter(({ o }) => Math.min(A - 1, Math.floor(((o[2] - PILE.north) / (PILE.south - PILE.north)) * A)) === i && Math.min(B - 1, Math.floor(((o[1] - PILE.foot) / (PILE.top - PILE.foot)) * B)) === j)
     const here: V3 = [mid, 43, 16]
-    once(site, 'wood', here, 0, 0, (s) => some.forEach((l) => log(s, turned(l.o, 0.05 * (dice(l.seed + 4) - 0.5)), l)), { plain: 110, seen: 700, far: (s) => some.forEach((l) => log(s, turned(l.o, 0), l, true)) })
+    once(site, 'wood', here, 0, 0, (s) => some.forEach((l) => log(s, turned(l.o, 0.05 * (dice(l.seed + 4) - 0.5)), l)), { seen: 700 })
     yield
   }
   // At its ends they lie crosswise, or it would run off.
@@ -108,7 +108,7 @@ function* lanes(site: Site): Generator<void, void, void> {
   for (let i = 0; i < steps.length; i += 34) { const some = steps.slice(i, i + 34); once(site, 'steps', some[0]!.o, 0, 0, (s) => some.forEach((l) => halfLog(s, l)), { seen: 120 }); yield }
   // Under the first way it is stacked as well, and under the second long ones stand out of the wall of wood on posts.
   const under = stack(turn - 9, from - 6, () => PILE.foot, (z) => (z < turn ? nest : laneUp(z)) - 1.2, wall + 0.1, 3, 6000, 0.3)
-  once(site, 'under', [wall, 30, 16], 0, 0, (s) => under.forEach((l) => log(s, turned(l.o, 0), l)), { seen: 120, plain: 60, far: (s) => under.forEach((l) => log(s, turned(l.o, 0), l, true)) })
+  once(site, 'under', [wall, 30, 16], 0, 0, (s) => under.forEach((l) => log(s, turned(l.o, 0), l)), { seen: 120 })
   yield
   for (const x of [out - 1.1, out + 1.25]) { const { f, half: h, yaw, roll } = between([x, laneOn(turn) - 1.75, turn - 0.5], [x, laneOn(from) - 1.75, from - 1]); once(site, 'under', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.62, 0.5], c: GREY, seed: x, sides: 8, crook: 0.2, stuff: ALP.bark }), { seen: 120 }) }
   site.draw((s) => { for (const z of [9, 20, 31, 41]) { const top = laneOn(z) - 2.2, low = PILE.foot - 0.5; pole(s, turned([out + 1.2, (top + low) / 2, z], 0, 0, Math.PI / 2), { half: (top - low) / 2, r: [0.6, 0.5], c: GREY, seed: z, sides: 8, stuff: ALP.bark, crook: 0.2 }) } }, { seen: 120 })

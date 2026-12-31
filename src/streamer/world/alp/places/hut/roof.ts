@@ -19,7 +19,7 @@ function tintOf(k: Side, u: number, z: number, n: number): RGB {
   const old = mix3([0.7, 0.68, 0.64], k > 0 ? [0.58, 0.53, 0.46] : [0.5, 0.48, 0.41], 0.5 + 0.5 * blots(z / 19, u / 23, 31))
   const damp = Math.max(0, blots(z / 13 + k * 9, u / 15, 33) - (k > 0 ? 0.52 : 0.2)) * (0.4 + 0.6 * rise(0.2, 1, u / SLOPE))
   const dark = dice(n * 1.7) > 0.9 ? 0.76 : 1
-  return paler(mix3(old, [0.27, 0.32, 0.16], Math.min(0.75, damp * 1.5)), dark * (0.86 + 0.26 * dice(n * 2.3)))
+  return paler(mix3(old, [0.42, 0.45, 0.3], Math.min(0.4, damp)), dark * (0.86 + 0.26 * dice(n * 2.3)))
 }
 /** Where somebody has just mended it: east of the ridge, before the boards he stands on. */
 const mended = (k: Side, u: number, z: number): boolean => k > 0 && u < 25 && z > -57 && z < -30 && Math.hypot((u - 11) / 12, (z + 44) / 11) + 0.35 * hills(u / 3, z / 3, 35) < 1
