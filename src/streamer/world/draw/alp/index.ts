@@ -5,6 +5,7 @@ import type { View } from '../eye'
 import { bindTexture, type GL, type Pass } from '../gpu'
 import { rays } from '../lens'
 import { alpAir } from './block'
+import { swarmAt } from './gnats'
 import { peaks } from './peaks'
 import { sea } from './sea'
 import { veil } from './veil'
@@ -19,6 +20,8 @@ export function alpine(gl: GL) {
   const small = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
   const air = alpAir(gl), around = peaks(gl, small), clouds = sea(gl), high = veil(gl)
   let loaded = false
+  /** How long he has stood, as 0 to 1, and when that was. */
+  const stood: { much: number; tick?: number } = { much: 0 }
   /** What the picture before this one was taken with. */
   let was: { view: View; width: number; height: number } | null = null
   return {
@@ -57,6 +60,14 @@ export function alpine(gl: GL) {
       bindTexture(gl, 8, high.picture())
       p.int('veil', 8)
     },
+    /** How wide the lens is open: a little all the time, as one is that looks at small things, and wider when he has stood still for a while. */
+    opens(speed: number, tick: number): number {
+      const went = Math.min(60, Math.max(0, tick - (stood.tick ?? tick)))
+      stood.much = Math.min(1, Math.max(0, stood.much + (speed < 0.5 ? went / 150 : -went / 40)))
+      stood.tick = tick
+      return 0.34 + 0.36 * stood.much * stood.much * (3 - 2 * stood.much)
+    },
+    swarm: swarmAt,
     dispose(): void { for (const p of [air, around, clouds, high]) p.dispose() },
   }
 }

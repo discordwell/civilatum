@@ -123,7 +123,11 @@ bool covered(){
 /** How far over the far clouds a point is that lies t away: they are seen no finer than a dot of the picture is there. */
 float overAll(vec3 p, float t){
   vec2 q=p.xz+alpDrift.xy;
-  return p.y-(ALP_SEA.x-ALP_SEA.y)-heave(q)-textureLod(hills,q*ALP_SEA.z,max(log2(t*sizes.z*3./2.34),0.)).r*2.*ALP_SEA.y-banks(hills,p.xz,max(log2(t*sizes.z*9./20.5),1.5));
+  float y=p.y-(ALP_SEA.x-ALP_SEA.y)-heave(q);
+  if(y>420.) return y-370.;
+  y-=banks(hills,p.xz,max(log2(t*sizes.z*9./20.5),1.5));
+  // Over the highest hill nobody has to ask how high this one is.
+  return y>2.*ALP_SEA.y+5.?y-2.*ALP_SEA.y:y-textureLod(hills,q*ALP_SEA.z,max(log2(t*sizes.z*3./2.34),0.)).r*2.*ALP_SEA.y;
 }
 void main(){
   if(covered()){ color=vec4(alpHollow.rgb+alpCrest.rgb*.2,0.); return; }
@@ -147,6 +151,8 @@ void main(){
   // Whoever is in it himself sees white all round: the light there comes from everywhere, a little more from above and from where the sun is.
   float in0=smoothstep(3.,-5.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
   vec3 white=alpHollow.rgb*(1.15+.25*d.y)+alpCrest.rgb*(.2+.07*d.y+.3*pow(.5+.5*c,4.));
+  bool fresh=true; // it has just come into a cloud: how high that lies among the others is asked once
+  float wide_=0., fold_=0.;
   for(float i=0.;i<steps&&t<b;i++){
     vec3 p=vec3(off.x+d.x*t,eye.y+d.y*t,off.y+d.z*t);
     float least=1.1+t*.0085, lod=log2(max(t*sizes.z*1.5/2.34,least*.32));
@@ -154,9 +160,11 @@ void main(){
     vec2 hb=textureLod(hills,q,max(lod,0.)).rg;
     float top_=LOW+heave(p.xz)+hb.x*2.*ALP_SEA.y, over=p.y-top_, thin=1.;
     vec2 here=eye.xz+d.xz*t;
-    float r=length(here);
-    if(alpDrift.z>0.&&r>190.&&r<390.){
+    float r=length(here), most=1e4;
+    if(alpDrift.z>0.&&r>150.&&r<400.){
       float along, e=alpEdge(here,along), w=alpWisp(e,along);
+      // At the edge it stands up steeply: nobody jumps over it.
+      if(abs(e)<60.) most=max(5.,t*.03);
       if(w>.01){
         // It climbs the rock, and the higher it gets the less of it there is.
         float up=min(w*1.3,1.)*(70.-hb.x*2.*ALP_SEA.y-heave(p.xz));
@@ -166,24 +174,30 @@ void main(){
     }
     // Where it boils its edge is torn.
     float near_=1.-smoothstep(260.,1100.,t);
-    if(near_>0.&&over<7.){
+    if(near_>0.&&over<6.&&T>.12){
       vec3 w=vec3(p.x,p.y*1.15,p.z);
-      float f=textureLod(fleece,w/57.+vec3(0.,-time*.006,0.),max(lod-1.,0.)).r*.65+textureLod(fleece,w/17.+vec3(time*.004,-time*.013,0.),max(lod+.6,0.)).r*.35;
+      float f=textureLod(fleece,w/57.+vec3(0.,-time*.006,0.),max(lod-1.,0.)).r*.65+(t<420.?textureLod(fleece,w/17.+vec3(time*.004,-time*.013,0.),max(lod+.6,0.)).r*.35:.17);
       over+=(.56-f)*(4.+9.*hb.y)*near_;
     }
     if(over>0.){
-      t+=max(over/slope*.85,least)*(i==0.?dither:1.);
+      fresh=true;
+      t+=min(max(over/slope*.85,least),most)*(i==0.?dither:1.);
       if(t>b) break;
       continue;
     }
-    float into=-over, by=least*(1.+.6*dither*step(i,1.));
+    // The deeper in, the longer its steps: nothing is as sharp there.
+    float into=-over, by=least*(1.+.5*min(into,7.)*.3+.6*dither*step(i,1.));
     float dens=(.115*smoothstep(0.,5.,into)+.006)*thin;
     vec4 s=textureLod(through,q,max(lod,0.));
     // How much of it the sun has come through, down here.
     float away=top_-p.y, thick=away<3.?mix(s.x,s.y,clamp(away/3.,0.,1.)):away<8.?mix(s.y,s.z,(away-3.)/5.):mix(s.z,s.w,min((away-8.)/10.,1.4));
     thick=max(thick,into*.5)*.115;
     // And from the sky: all of it on the backs, little in the troughs.
-    float wide_=textureLod(hills,q,5.5+max(lod-4.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz), fold_=textureLod(hills,q,3.+max(lod-2.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz), open_=clamp(.55+(p.y-wide_)*.042,0.,1.)*clamp(.8+(p.y-fold_)*.075,.3,1.15);
+    if(fresh){
+      fresh=false;
+      wide_=textureLod(hills,q,5.5+max(lod-4.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz); fold_=textureLod(hills,q,3.+max(lod-2.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz);
+    }
+    float open_=clamp(.55+(p.y-wide_)*.042,0.,1.)*clamp(.8+(p.y-fold_)*.075,.3,1.15);
     vec3 lit=alpCrest.rgb*(once*exp(-thick)+.55*often*exp(-thick*.32)+.3*always*exp(-thick*.1))*(.22+.14*min(open_*1.4,1.));
     vec3 dim=mix(alpDeep.rgb,alpHollow.rgb,open_*exp(-into*.05));
     dens+=.05*in0*thin;
@@ -196,12 +210,12 @@ void main(){
     if(t>b) break;
   }
   // Far away nobody sees into it: from here on it is a landscape, and one looks for where it is met.
-  if(T>.02&&t<FAR_){
+  if(T>.02&&t<FAR_&&d.y<.075){
     // Everybody from the same distance: what had made the near ones smooth would fray the edges here.
     t=max(min(t,b),60.);
     float before_=t;
     bool met=false;
-    for(int i=0;i<36;i++){
+    for(int i=0;i<52;i++){
       float over=overAll(eye+d*t,t);
       if(over<0.){
         met=true;
@@ -210,7 +224,7 @@ void main(){
         break;
       }
       before_=t;
-      t+=max(over*.9,t*.09);
+      t+=max(over*.8,t*.055);
       if(t>FAR_) break;
     }
     if(met){
@@ -238,7 +252,8 @@ void main(){
     float r=mean/got;
     // Far off it lies in the light of the air.
     float lost=1.-exp(-max(r-200.,0.)*.000085*(.4+alpPeakSky.w));
-    sum=mix(sum,alpSky(vec3(d.x,.012,d.z))*got,lost);
+    float s_=max(c,0.);
+    sum=mix(sum,alpSky(vec3(d.x,.012,d.z))*mix(vec3(.7,.79,1.03),vec3(1.),s_*s_*s_*s_)*got,lost);
   }
   color=vec4(sum,T);
 }`

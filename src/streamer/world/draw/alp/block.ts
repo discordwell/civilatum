@@ -61,7 +61,7 @@ vec3 alpSky(vec3 d){
 }
 `
 const RIMS = 24
-const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
+export const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.75, 2, 2] as const
