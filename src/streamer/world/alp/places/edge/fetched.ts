@@ -18,7 +18,7 @@ export const fetched: Actor<FetchedMe> = {
       return
     }
     // Off the rail he gets another try at once: where the root begins. From anywhere else to where he last stood, his face to the meadow, or he would be off again.
-    const rail = x < SEAT.x1 && x > CROSS[0] - 6 && z > 205 && z < 275, at: V3 = [0.6, w.solid.under(0.6, 40, 187)?.y ?? 17, 187]
+    const rail = x < SEAT.x1 + 12 && x > CROSS[0] - 6 && z > 205 && z < 275, at: V3 = [0.6, w.solid.under(0.6, 40, 187)?.y ?? 17, 187]
     s.safe = { ...s.safe, sure: true, ...(rail ? { at, yaw: -Math.PI / 2 } : { at: me.at, yaw: Math.atan2(me.at[2], -me.at[0]) }) }
     putBack(w, s)
   },
