@@ -2,6 +2,7 @@ import { atIn, box, hex, mul, turned, type Frame, type RGB, type V3 } from '../.
 import { at, block, line, puff, red, sides, white } from '../../../roll/props/kit'
 import { mouths } from '../../isle/mouth'
 import { gift } from '../../isle/pocket/home'
+import { dives } from './last/dive'
 import { STUFF, type Site } from '../../types'
 
 // A diving board of driftwood over the east side of the hill, where one looks along the whole bay. The balloon lies before it: whoever has it rolls out over the edge, and the wind takes him along over the
@@ -39,5 +40,6 @@ export function dive(site: Site): void {
   mouths(site, 'coast.dive.mouths', [{ at: atIn(f, [-0.8, 0, 0]), yaw, seen: atIn(f, [3, 0, 0]), deep: 26, run: 5, most: 7 }, { at: atIn(f, [6, 0, 0]), yaw, deep: 9, run: 5, most: 7 }], (s) => !s.led)
   const o = atIn(f, [-BOARD.balloon, 0, 0])
   gift(site, 'balloon', o[0], o[2])
+  dives(site)
 }
 const at2 = ([x, , z]: V3, site: Site): V3 => [x, site.land(x, z) + 0.12, z]

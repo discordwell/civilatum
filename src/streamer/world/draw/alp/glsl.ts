@@ -1,0 +1,83 @@
+// What every shader of the alp's meadow shares: what grows at a point, how it is moved there, how much sun comes down to it through the grass.
+import { FAR, MOST, NEAR } from '../../alp/flora/sown'
+import { BLOTS } from '../marks'
+
+/** At most so many bells are heard running through the grass at once. */
+export const RUNGS = 4
+/** Metres a second at which a bell runs through it. */
+export const RUNS = 34
+
+/** Asks for AIR and COMMON before it. */
+export const SOWN = `
+uniform highp sampler2DArray flora; // alp/flora/sown.ts
+/** How high the grass is there in metres, how dense, how damp; and metres beside the nearest path. */
+vec4 sown(vec2 p){
+  vec4 q=textureLod(flora,vec3(((p+lay.x)/lay.y+.5)/lay.z,0.),0.);
+  return vec4(q.x*${MOST}.,q.y,q.z,q.w*${NEAR + FAR}.-${NEAR}.);
+}
+float tallAt(vec2 p){ return textureLod(flora,vec3(((p+lay.x)/lay.y+.5)/lay.z,0.),0.).x*${MOST}.; }
+/**
+ * How much of the sun comes through the high grass to a point \`up\` metres over the ground at p. It stands low, so its way through a stand is long: looked at in four pieces, each twice as long as the one before.
+ */
+float through_(vec2 p, float up, vec2 slope){
+  vec2 to=key.xz/max(key.y,.12);
+  // The ground rises towards the sun, or falls: so much per metre up.
+  float falls=1.+dot(slope,to), deep=0., h=.25, step_=.5;
+  for(int i=0;i<4;i++){
+    vec2 q=p+to*h;
+    vec4 g=sown(q);
+    deep+=step_*g.y*smoothstep(-.35,.9,g.x*.86-(up+h*max(falls,.2)))*smoothstep(.8,2.,g.x);
+    h+=step_*1.5;
+    step_*=2.;
+  }
+  return exp(-deep*.27/max(key.y,.3));
+}
+/** Between the blades it comes down in streaks that lie the way it shines, and in flecks. */
+float flecks(vec2 p, float lit){
+  vec2 s=normalize(key.xz+1e-4), q=vec2(dot(p,vec2(-s.y,s.x)),dot(p,s));
+  float a=textureLod(marks,vec3(q*vec2(.31,.052),${BLOTS}.),0.).b, b=textureLod(marks,vec3(q*vec2(.093,.021)+.37,${BLOTS}.),0.).g;
+  return clamp(lit+(a*.62+b*.38-.5)*2.6*smoothstep(0.,.35,lit)*(1.-smoothstep(.62,1.,lit)),0.,1.);
+}
+`
+
+/** What moves it: the wind that goes over the land in waves, he who has just been there, and a bell. */
+export const MOVED = `
+uniform highp sampler2D stir;       // stir.ts: which way it is pushed, and how flat it lies
+uniform vec3 stirAt;          // one over its side in metres, half a point of it, and 1 if there is any
+uniform vec4 rungs[${RUNGS}];       // where a bell has rung, seconds ago, how loud (0: none)
+vec4 stirred(vec2 p){
+  vec2 u=(p-foot.xz)*stirAt.x;
+  if(stirAt.z<.5||max(abs(u.x),abs(u.y))>.48) return vec4(0.);
+  return textureLod(stir,p*stirAt.x+stirAt.y,0.)*(1.-smoothstep(.4,.48,max(abs(u.x),abs(u.y))));
+}
+/** How far the wind lays it over there, and which way. Slow and long, and small and quick over that. */
+vec2 blown(vec2 p, float own){
+  float a=textureLod(marks,vec3(p/83.-time*vec2(.031,.019)*keyWind.w,${BLOTS}.),0.).r, b=textureLod(marks,vec3(p/27.-time*vec2(.067,.041)*keyWind.w,${BLOTS}.),0.).g;
+  float gust=smoothstep(.4,.82,a*.64+b*.42);
+  vec2 w=vec2(.84,.54)*(.05+.5*gust)*keyWind.w;
+  return w+vec2(sin(time*(1.7+own)+own*40.+p.x*.21),cos(time*(1.4+own*.7)+own*23.+p.y*.19))*(.035+.06*gust)*keyWind.w+windHere(p)*.09;
+}
+vec2 rung_(vec2 p){
+  vec2 sum=vec2(0.);
+  for(int i=0;i<${RUNGS};i++){
+    vec4 r=rungs[i];
+    if(r.w<=0.) break;
+    vec2 d=p-r.xy;
+    float far=length(d), k=(r.z*${RUNS}.-far)/5.;
+    if(k<-1.||k>4.) continue;
+    sum+=d/max(far,1.)*r.w*sin(k*3.1416)*exp(-max(k,0.)*.9)*smoothstep(-1.,0.,k)*exp(-far*.006);
+  }
+  return sum;
+}
+/**
+ * One must never lose sight of him: on the line from the eye to him it lies down, to both sides. xy: away from that line; z: how much.
+ */
+vec3 sight(vec2 p){
+  if(heart.w<.5) return vec3(0.);
+  vec2 a=eye.xz, d=heart.xz-a;
+  float l=max(dot(d,d),.01), t=dot(p-a,d)/l;
+  vec2 q=p-a-d*clamp(t,0.,1.);
+  float far=length(q), wide=mix(1.1,2.1,clamp(t,0.,1.));
+  float k=(1.-smoothstep(wide*.5,wide*1.7,far))*(1.-smoothstep(.93,1.12,t))*(1.-smoothstep(26.,40.,sqrt(l)));
+  return vec3(q/max(far,.15)*k,k);
+}`

@@ -1,20 +1,22 @@
 import { turned } from '../../../deadwatch/ending/mesh'
 import { ox } from '../../cast'
 import { lives } from '../../cast/craft/alive'
+import { beats, quiet, type Beat } from '../../isle/beat'
 import { say, throwHim } from '../../ride'
 import type { Actor, Body, Site, V3 } from '../../types'
+import { DAISY } from './last/ox'
 import { along } from './road'
 
 // An ox lies across the road. He jumped off before the river, and he stays there. One goes round him, or over him.
 
-interface OxMe { toss: number; look: number; chew: number }
+interface OxMe { toss: number; look: number; chew: number; beat?: Beat }
 
 export function lazy(site: Site): void {
   const { x, z, yaw } = along(246, 1.6)
   const o: V3 = [x, site.land(x, z) - 0.62, z]
   const f = turned(o, yaw + Math.PI / 2 + 0.12)
   const me: Actor<OxMe> = {
-    id: 'ring-ox', at: o, wakes: 110, seen: 150,
+    id: DAISY, at: o, wakes: 110, seen: 150,
     begin: () => ({ toss: 0, look: 0, chew: 0 }),
     step(m, s) {
       m.toss = Math.max(0, m.toss - 1 / 34)
@@ -38,6 +40,7 @@ export function lazy(site: Site): void {
       throwHim(s, [Math.cos(yaw) * 7.5 * on, 9.8, -Math.sin(yaw) * 7.5 * on], true)
       r.help = 60
       say(s, 'toss', 4, o, 1, 'ox')
+      beats((m.beat ??= quiet()), s)
     },
     heard(m, s) {
       m.look = -m.look || 0.9
