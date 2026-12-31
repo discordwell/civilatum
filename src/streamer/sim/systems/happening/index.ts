@@ -4,6 +4,7 @@
 import { HAPPENINGS, RAIDS, goingBy, isRaider, showOf } from '../../../content/happenings'
 import type { Choice, HappeningId, Item, Raider } from '../../../content/happenings/script'
 import { CHANNELS } from '../../../content/login'
+import { afterwards } from '../../afterwards'
 import { rand, randRange } from '../../rng'
 import type { Dice } from '../../rng'
 import type { GameState, System } from '../../types'
@@ -83,7 +84,9 @@ export const happeningSystem: System = {
     if (h.after) return echoes(s, dt)
     if (h.due !== null && s.clock.sec >= h.due && breath(s)) {
       h.due = null
-      const kind = h.order.find((k) => fits(s, k))
+      let kind = h.order.find((k) => fits(s, k))
+      // The days after his game is out have no end, and what has been comes again.
+      if (!kind && afterwards(s)) kind = (h.order = inTurn(h.dice)).find((k) => fits(s, k))
       if (!kind) return
       writesTomorrow(s)
       begin(s, kind)
@@ -177,7 +180,8 @@ function breath(s: GameState): boolean {
 }
 
 /** The clip is of yesterday: there has to be something he said. */
-const fits = ({ happening, clock }: GameState, kind: HappeningId): boolean =>
+const fits = (s: GameState, kind: HappeningId): boolean => (afterwards(s) && kind === 'code' ? false : clipOf(s, kind))
+const clipOf = ({ happening, clock }: GameState, kind: HappeningId): boolean =>
   kind !== 'clip' || happening.quote?.day === clock.day - 1 || happening.typed === clock.day - 1
 
 // ---------- the show ----------

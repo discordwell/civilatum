@@ -2,6 +2,7 @@
 // an action; the rules live in jobs.ts, the words in words.ts.
 import { cursorAt, pressKey } from '../../../../ui/typing/model'
 import { EVENT_REPLIES, FIX_REPLIES, TIER_REPLIES, TYPE_AHEAD } from '../../../content/coding'
+import { afterwards } from '../../afterwards'
 import { dayOne } from '../../dayOne'
 import { chance } from '../../rng'
 import type { Action, GameState, System } from '../../types'
@@ -29,6 +30,7 @@ import {
   tickJobs,
   working,
 } from './jobs'
+import { toTheChair } from './chair'
 import { metInGame, tickActing, trustOver } from './own'
 import { AGENTS } from './tuning'
 import type { AgentsAction, AgentsDay, TermNo, Terminal } from './types'
@@ -36,6 +38,7 @@ import { fill, heard, justSaid, lettersToSend, print, promptPower, say, unsaid }
 
 export { AGENTS }
 export { burnRate, jobLeft, leaveGone, nextSlamSec, nextUp, showingTurn, speedOf, startCost, termOf, ticketFor, working } from './jobs'
+export { restsNow } from './chair'
 export { lettersToSend, promptPower } from './words'
 
 const isAgents = (a: Action): a is AgentsAction => a.type.startsWith('agents/')
@@ -100,6 +103,7 @@ export const agentsSystem: System = {
     const a = s.agents
     a.today = freshDay()
     trustOver(s)
+    if (afterwards(s)) return
     if (!dayOne(s) && a.terminals.length === 0) openTerminal(s)
     feedCode(s)
   },
@@ -109,6 +113,7 @@ export const agentsSystem: System = {
     const a = s.agents
     a.lastKeyAt = -1e9
     a.burn = { ...a.burn, perSec: 0, minute: 0, spent: 0 }
+    if (afterwards(s)) return
     a.sceneFrom = AGENTS.sceneFirstSec
     // One terminal the first day with Claude, then a second, for whoever has not found the + (the balance pass: the money was
     // there from day 3 and the ordinary player never opened one).
@@ -128,22 +133,25 @@ export const agentsSystem: System = {
     feedCode(s)
   },
   tick(s, dt) {
+    if (afterwards(s)) return
     tickJobs(s, dt)
     tickActing(s, dt)
     feedCode(s)
   },
   handle(s, a) {
     if (!isAgents(a)) return false
-    act(s, a)
+    if (afterwards(s)) toTheChair(s, a)
+    else act(s, a)
     return true
   },
   onEvent(s, ev) {
+    if (afterwards(s)) return
     if (ev.type === 'build/playtest') metInGame(s)
     if (ev.type === 'build/tier') {
       // A new build: one idle terminal's next suggestion cheers it, and Claude says it is playable.
       const t = speaker(s)
       if (!t) return
-      print(t, fill(TIER_REPLIES[ev.tier], { left: unstamped(s).length }), 'reply')
+      print(t, fill(TIER_REPLIES[ev.tier] ?? '', { left: unstamped(s).length }), 'reply')
       if (t.prompt.at === 0 && t.prompt.kind !== 'steer') {
         t.event = 'tierUp'
         resuggest(s, t)
