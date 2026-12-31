@@ -43,7 +43,7 @@ const BARE: readonly Style[] = ['grey', 'card', '1985']
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
   /** Not in every style, nor on every card. */
-  grass: Pass | null; flowers: Pass | null; motes: Pass | null; above: ReturnType<typeof fromAbove>; colours: Pass | null; tube: Pass | null
+  grass: Pass | null; flowers: Pass | null; hem: Pass | null; motes: Pass | null; above: ReturnType<typeof fromAbove>; colours: Pass | null; tube: Pass | null
 }
 /** All programs of one style; with the `plain` ones those that know what the arrow does to the world (cuts.ts). He, the sky and the dust in the air know nothing of that: theirs are the same, and
  * his are the longest there are. */
@@ -60,6 +60,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
     grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
     flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
+    hem: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'HEM']),
     sky: plain?.sky ?? pass(gl, SKY_VERTEX, SKY, s),
     motes: plain ? plain.motes : ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
