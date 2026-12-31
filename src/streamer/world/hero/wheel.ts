@@ -17,6 +17,7 @@ import { over } from './act'
 import { clears, holds, seen, trails } from './arms'
 import { balances, LOW, saved, slipped } from './balance'
 import { boarded, welcomes } from './boards'
+import { posed } from './worn'
 import { bird } from './bird'
 import { bone, bounds } from './bones'
 import { bored, hums, recovers, type Idles } from './bored'
@@ -212,6 +213,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const { planted, cap, star, steps } = action(p, s, r, w, eye, pitch, foot)
   if (!r.air && !steps) keepsHisFace(p, eye, pitch, s.hats.length)
   if (has('mouseMissing')) return sign(m, s, foot)
+  posed(p, s)
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
   const his = scale(foot, size * grown(s))

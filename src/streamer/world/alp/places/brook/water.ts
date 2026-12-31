@@ -1,7 +1,7 @@
 import { clamp, hills, mix, rise } from '../../../land/noise'
 import { heightAt } from '../../../solid'
 import type { Land, Stream, V3 } from '../../../types'
-import { along, LONG, middle, POOL, speed, type Brook } from '../../stream'
+import { along, inPond, LONG, middle, POND, POOL, speed, type Brook } from '../../stream'
 import { leaps } from './leaps'
 import { SAYS } from './says'
 import { drops, mists } from './spray'
@@ -21,7 +21,9 @@ const G = 14.5
 const byte = (v: number): number => (v < 0 ? 0 : v > 255 ? 255 : v)
 /** Farther than this from its middle nobody here wants to know anything. */
 const MOST = 24
-const at = (x: number, z: number): Brook => along(z < POOL.z - POOL.r - 0.2 ? 0 : 1, x, z, MOST)
+/** The pond is one of its pools, in which nothing goes anywhere. */
+const still = (d: number): Brook => ({ d, aside: d, y: POND.y, even: POND.y, wide: POND.r + 0.4, deep: 30, i: 8, run: 1, x: 0, z: 1 })
+const at = (x: number, z: number): Brook => Math.abs(x - POND.x) < 11 && Math.abs(z - POND.z) < 11 ? still(inPond(x, z)) : along(z < POOL.z - POOL.r - 0.2 ? 0 : 1, x, z, MOST)
 
 /** Which stones are near a square of 6 m. */
 function sorted(): (x: number, z: number) => readonly Stone[] {

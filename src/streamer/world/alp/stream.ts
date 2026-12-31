@@ -106,6 +106,14 @@ export function middle(run: 0 | 1, i: number): { x: number; z: number; y: number
   return { x: on(0), z: on(1), y: on(2), wide: on(3), deep: on(4), way: [on(5), on(6)] }
 }
 
+/** Which metre of the run lies nearest to a point. */
+export function metreAt(x: number, z: number): number {
+  const { d, n } = lines[1]
+  let [best, at] = [Infinity, 0]
+  for (let k = 0; k < n; k++) { const far = (d[k * N]! - x) ** 2 + (d[k * N + 1]! - z) ** 2; if (far < best) [best, at] = [far, k] }
+  return at
+}
+
 /** The pool under the fall, and the wall round it: from so many degrees to so many it stands, going round from the east by the south. */
 export const POOL = { x: 182.5, z: -237.5, r: 15.5, y: 75.5, lip: 98.8, from: 170, to: 370 } as const
 /** So many metres behind the edge of the pool the land begins to go up where the wall stands, and so many more where that is hollow; behind `to` it is up. */
@@ -126,8 +134,16 @@ function dug({ d, aside, y, even, wide, deep }: Brook, x: number, z: number, lan
   const over = land - even, far = over > 0 ? mix(30, 18, clamp(over / 9)) : 26, bank = mix(y + 0.35, even + 0.7, rise(wide + 0.5, wide + 7, d))
   return mix(bank, land, rise(wide + 1, wide + far, d))
 }
-/** The land with its bed in it. */
+/** A still pool beside it, no deeper than a hand, where the frog lives (places/brook/plants.ts has its reed). */
+export const POND = { x: 268, z: -16, r: 7.2, y: 36.4 } as const
+/** How far from its middle a point is, as if it were round. */
+export const inPond = (x: number, z: number): number => Math.hypot(x - POND.x, (z - POND.z) * 1.15) + hills(x / 3.4, z / 3.4, 15) * 0.9
+/** The land with its bed in it, and the pond. */
 export function bed(x: number, z: number, land: number): number {
+  if (Math.abs(x - POND.x) < 20 && Math.abs(z - POND.z) < 20) {
+    const d = inPond(x, z), { r, y } = POND
+    land = d < r ? y - 1.25 * (1 - (d / r) ** 2) + 0.12 * rise(r * 0.8, r, d) : mix(y + 0.12, land, rise(r, r + 9, d))
+  }
   const top = z < POOL.z ? mix(dug(along(0, x, z), x, z, land), land, rise(POOL.z - POOL.r - 1, POOL.z - 2, z)) : land, far = Math.hypot(x - POOL.x, z - POOL.z)
   const run = along(1, x, z), below = z > POOL.z - 6 ? dug(run, x, z, top) : top
   if (far > POOL.r + 28 || z > POOL.z + 16) return below
@@ -144,11 +160,15 @@ export function speed(b: Brook): number {
 }
 
 /** What he swims in: as high at each point as the water stands there. */
-const wet = (id: string, run: 0 | 1, box: Water['box'], y: number): Water => ({
-  id: `brook.${id}`, y, box, own: true,
+const wet = (id: string, run: 0 | 1, box: Water['box'], y: number, above?: number): Water => ({
+  id: `brook.${id}`, y, box, own: true, above,
   inside: (x, z) => { const b = along(run, x, z); return b.d < b.wide + 1 && b.i > 0.01 && b.i < LONG[run] - 0.01 },
   at: (x, z) => along(run, x, z).y,
   // Whoever swims is taken along, and over to the gravel.
   flow: (x, z) => { const b = along(run, x, z), v = speed(b) * 0.6, over = run ? 1.9 : 0.6; return [b.x * v - b.z * over, b.z * v + b.x * over] },
 })
-export const WATERS: readonly Water[] = [wet('spring', 0, [170, -324, 204, -252], 99.5), wet('run', 1, [160, -253, 304, 104], 60)]
+export const WATERS: readonly Water[] = [
+  { id: 'brook.pond', y: POND.y, own: true, box: [POND.x - 10, POND.z - 10, POND.x + 10, POND.z + 10], inside: (x, z) => inPond(x, z) < POND.r + 0.6 },
+  wet('spring', 0, [170, -324, 204, -252], 99.5, 97),
+  wet('run', 1, [160, -253, 304, 104], 60),
+]

@@ -156,7 +156,7 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
   }
   const M = m + 4, normal = (i: number, j: number): V3 => {
     const [a, b] = [rows[Math.min(n, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!], [c, d] = [rows[i]![Math.min(M, j + 1)]!, rows[i]![Math.max(0, j - 1)]!]
-    return unit(cross(sub(c, d), sub(a, b)))
+    return unit(cross(sub(a, b), sub(c, d)))
   }
   const corner = (i: number, j: number): { p: V3; n: V3; c: RGB; m: number } => {
     const p = rows[i]![j]!, q = normal(i, j), near = Math.exp(-((Math.hypot(p[0] - POOL.x, p[2] - (POOL.z - POOL.r)) / 9) ** 2))

@@ -31,10 +31,10 @@ export function land(x: number, z: number, y: number): number {
 const earth: Paint = { floor: 'dirt', tint: [0.62, 0.5, 0.38] }
 /** The paths. One goes to the stepping stones and up to the pool; one from the round over the bridge and along the other bank up to those stones again; one over the lower bridge to where one sees it go. */
 export const roads: readonly Road[] = [
-  { id: 'brook.stones', wide: 5.5, steep: 14, paint: earth, points: [[140, -164], [149, -169], [158, -172.4], [165.6, 67.1, -173.2]] },
+  { id: 'brook.stones', wide: 5.5, steep: 14, paint: earth, points: [[140, -164], [148, 70.9, -168.6], [154, 69.7, -171.4], [160, 68.2, -172.8], [165.6, 66.95, -173.2], [167.4, 66.9, -173.2]] },
   { id: 'brook.pool', wide: 5, steep: 14, paint: earth, points: [[149, -169], [152, -182], [154, -196], [153.6, -209], [154.4, -219], [157.4, -226.4], [162.6, 75.9, -230.6]] },
   { id: 'brook.bank', wide: 5, steep: 14, paint: earth, points: [[205, 3], [216, 4.6], [229.6, 41.7, 2.4]] },
-  { id: 'brook.up', wide: 5, steep: 14, paint: earth, points: [[248.6, 41.7, -6.4], [254, -18], [253, -40], [250, -62], [250, -84], [241, -102], [228, -118], [219, -134], [213, -150], [205, -164], [195.6, 67, -169.6]] },
+  { id: 'brook.up', wide: 5, steep: 14, paint: earth, points: [[248.6, 41.7, -6.4], [254, -18], [253, -40], [250, -62], [250, -84], [241, -102], [228, -118], [219, -134], [213, -150], [208, 69.4, -160], [202.5, 68, -165.5], [197, 66.95, -169.2], [195, 66.9, -169.6]] },
   { id: 'brook.last', wide: 5, steep: 14, paint: earth, points: [[234, 58], [243, 57.5], [253.4, 27.6, 56.4]] },
   { id: 'brook.edge', wide: 5, steep: 14, paint: earth, points: [[274.6, 27.6, 47.4], [282, 48], [287, 57], [288, 68]] },
 ]

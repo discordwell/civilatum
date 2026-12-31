@@ -1,3 +1,4 @@
+import type { Flora, Sown } from './alp/flora/sown'
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
@@ -195,6 +196,8 @@ export interface Place {
   waters?: readonly Water[]
   /** Only its ground is here yet: what stands on it is fetched later, and `grown` (land/build.ts) sets it down. */
   later?: boolean
+  /** On the alp: what grows here, where it is to be something else than the land's own. alp/flora/sown.ts */
+  flora?: readonly Sown[]
 }
 /** Of a place all that is known without what stands on it, and who lives there. */
 export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'takes' | 'hear' | 'leads' | 'later'>
@@ -295,6 +298,8 @@ export interface MapDef {
   start: Spot
   /** These are built before the others, so that what can be knocked over there has the same number whether the others come with them or later. */
   first?: readonly string[]
+  /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
+  flora?(w: World): Generator<void, Flora, void>
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -435,6 +440,8 @@ export interface Water {
   y: number
   /** One that goes downhill: how high it stands at each point; `y` is then only somewhere in the middle of that. By alp/stream.ts, read by ride/water.ts and land/build.ts. */
   at?(x: number, z: number): number
+  /** It runs over somebody's head: whoever is lower than this is not in it. By alp/stream.ts, read by ride/water.ts. */
+  above?: number
   /** It has a painter of its own (Place.runs), and ground.ts leaves it alone. */
   own?: boolean
   inside(x: number, z: number): boolean

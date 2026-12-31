@@ -186,6 +186,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // First: some bind to whatever slot was used last.
     k.wind.bind(p)
     k.tread.bind(p)
+    k.meadow.bind(p)
     bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
     bindTexture(gl, 1, k.sharp.depth)
     bindTexture(gl, 2, k.wide.depth)
@@ -199,6 +200,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bindTexture(gl, METRES, k.sharp.depth)
       p.int('nearDeep', METRES)
     }
+    if (p.at('clouded_')) k.alp().laps(p)
     if (p.at('above')) {
       bindTexture(gl, 12, k.above.picture)
       p.int('above', 12)
@@ -284,6 +286,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (p === set.grass) k.grass.draw(p, from, fine, ground.lawn, cost)
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
+    was('grass and water')
+    if (style === 'alp' && !wires) k.meadow.draw(k.map!.w, (p) => {
+      begin(p)
+      ground.bind(p, 4)
+    }, view, pace.level(), k.cover, cost, was)
     // On the weakest machines the edge that is painted has to do.
     if (set.hem && fine && !wires) for (const part of [null, ...pieces]) {
       const from = part ? k.cuts.carried(view, part) : view
@@ -468,6 +475,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
+    if (style === 'alp') k.meadow.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0)
     goes.look(s.tick, shotOf(eye, view, width, height))
@@ -489,7 +497,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
-    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine)
+    alp?.other(hour, s.tick / 60)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, piece) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece), was)
     if (again && set.above) {
@@ -500,7 +508,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
-    if (meadow) {
+    if (meadow || (style === 'alp' && grows(w.land, x, z))) {
       k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, FAR, false, (p) => {
         k.wind.calm(p)
         k.map!.ground.bind(p, 4)
@@ -512,11 +520,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const [pw, ph] = [Math.ceil(width * part), Math.ceil(height * part)]
       const from: Eye = { ...eye, at: down.at, on: undefined }
       k.air.set(w, s, look, sky, from, dark.sharp, dark.wide, { ...seen, pixel: (2 * view.high) / ph, fine: Math.min(fine, 1) })
-      alp?.other(hour, s.tick / 60, false)
       mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine)
-      alp?.other(hour, s.tick / 60, true)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
+    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine)
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Water that runs downhill lies over all of that, and shows it.
@@ -559,7 +566,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** A second, small picture over the first, the wrong way round as mirrors have it. It borrows the shadows. */
   function mirror(k: Kit, set: Programs, w: World, s: State, look: Look, sky: ReturnType<typeof weather>,
     dark: ReturnType<typeof shadows>, dots: number) {
-    if (look.style === 'alp') k.alp().other(look.hour?.at ?? 0, s.tick / 60, false)
+    if (look.style === 'alp') k.alp().other(look.hour?.at ?? 0, s.tick / 60)
     const { eye, ...at } = look.inset!
     const [width, height] = [Math.max(8, Math.round(at.w * dots)), Math.max(8, Math.round(at.h * dots))]
     const view = viewOf(eye, width / height)
@@ -582,6 +589,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* k.load()
       if (style === 'alp') yield* k.alp().load()
       yield* k.map!.load()
+      if (style === 'alp') yield* k.meadow.load(w)
       yield* k.pools.load(w)
     },
     tries: (w) => ready(w).tries(),
