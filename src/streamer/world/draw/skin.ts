@@ -92,12 +92,13 @@ export function skin(gl: GL) {
     gl.enable(gl.BLEND)
     // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
-    gl.depthMask(false)
     const { fibres, tufts } = model
     p.int('down', f.kind === 'ears' ? -4 : counts[f.kind])
     for (const those of [soft > 1 && fibres, f.kind !== 'ears' && tufts]) {
       if (!those) continue
       p.int('tufts', Number(those === tufts))
+      // What stands out from him is as near as he is: without a depth of its own the lens had blurred it away with what lies behind him.
+      gl.depthMask(those === tufts)
       gl.bindVertexArray(those.vao)
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, those.count)
       cost.triangles += those.count * 4
@@ -105,11 +106,11 @@ export function skin(gl: GL) {
     }
     p.int('down', 0)
     p.int('tufts', 0)
+    gl.depthMask(true)
     if (f.kind !== 'ears') {
       gl.bindVertexArray(model.vao)
       some(model.whiskers)
     }
-    gl.depthMask(true)
     gl.disable(gl.BLEND)
   }
   /** Tells the program what stands right on the cheese that comes now, and how many pixels large the figure is. */

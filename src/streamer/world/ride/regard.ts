@@ -59,6 +59,7 @@ function blocked(w: World, r: Wheel): boolean {
 /** Once a tick, after his body (body.ts). */
 export function regards(w: World, s: State, r: Wheel, key: Required<Input>): void {
   const b = poise(r), free = !r.danger && !r.trouble
+  if (b.still === 1) b.idea = (b.idea ?? Math.floor(chance(s.tick + 0.5) * 60)) + 1 + Math.floor(chance(s.tick) * 3)
   // All of the last tick is said by now, whoever said it.
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick >= s.tick - 1; i--) {
     const soon = s.moments[i]!.tick === s.tick - 1 ? answers(s, r, s.moments[i]!) : null

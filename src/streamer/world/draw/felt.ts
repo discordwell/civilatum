@@ -160,7 +160,7 @@ void main(){
   }else if(K==Coat){
     c=mix(c,cream,smoothstep(.17,.26,Q.x+grain-Q.y*.15));
   }else if(K==Paw||K==Finger) c=rose;
-  else if(K==Cord) c=mix(brown,rose,smoothstep(.8,1.8,detail.x));
+  else if(K==Cord) c=mix(brown,rose,smoothstep(2.9,5.4,detail.x+grain*4.));
   else if(K==Wool) ao=mix(.84+.16*smoothstep(.05,.73,detail.x),1.,detail.z); // where it runs into the chest it is lit as the chest is
   else if(K==Whisker||K==Thread) c=thread;
   else if(K==Brow){ c=vec3(.255,.105,.061); fuzz=.72; }
@@ -302,6 +302,8 @@ void main(){
     lit+=glow*mix(.05+.16*to.y+.12*edge,.08+.49*sat(-dot(V,key))+.17*edge,plain_);
     alpha=fluff.x*mix(.32+.68*edge,1.,to.y*sat(to.x)*edge*(1.-plain_));
   }
+  // Where hardly anything of a hair is it hides nothing, or it would be as near to the lens as he is.
+  if(K==Whisker?alpha<.12:fluff.x>1.&&alpha<.3) discard;
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
   lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n)*(K==Glass||K==Nose?.1:1.);
   bool wears=K!=Glass&&K!=Nose&&K!=Mouth&&K!=Tongue&&K!=Tooth&&K!=Whisker&&K!=Thread&&K!=Tape;

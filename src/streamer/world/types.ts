@@ -762,6 +762,8 @@ export interface Poise {
   idle?: boolean
   /** Ticks he has stood there with nobody at the keys. */
   still?: number
+  /** Which idea comes to him first where he stands now: each stop it goes on by one to three, so it is never the one from the last time. By ride/regard.ts, read by hero/bored.ts. */
+  idea?: number
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
   hop?: { up: number; tick: number }
 }

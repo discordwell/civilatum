@@ -2,7 +2,7 @@ import { local } from '../../roll/head'
 import { clamp, ease, wrap } from '../../roll/math'
 import { between, pair, toward, type Pose } from '../../roll/pose'
 import type { Frame, State, V3, Wheel } from '../types'
-import { chance, FACES, turnsInto } from './faces'
+import { FACES, turnsInto } from './faces'
 
 const TAU = 2 * Math.PI
 /** Paws that have to be somewhere: how much, and where, seen from the place he stands on. */
@@ -147,19 +147,18 @@ const whistle: Idea = { long: 2.6, plays(p, t, { eye, near }) {
 } }
 const yawn: Idea = { long: 1.3, plays(p, t, { eye }) { yawns(p, t / 1.3, eye) } }
 
-/** In this order, and each time he stops he begins with another one: with one that goes wrong. */
+/** In this order, and each time he stops he begins with another one (`Poise.idea`): with one that goes wrong. */
 export const IDEAS = { crane, snack, knock, tail, toss, whistle, polish, yawn } as const
 export type Idling = keyof typeof IDEAS
-const ORDER = Object.keys(IDEAS) as Idling[], FIRSTS = ['crane', 'snack', 'tail', 'toss', 'polish'] as const
+const ORDER = Object.keys(IDEAS) as Idling[]
+export const FIRSTS: readonly Idling[] = ['crane', 'snack', 'tail', 'toss', 'polish']
 /** Seconds he only stands there before the first; and between two of them he looks at whoever looks at him, or about. And so much quicker all of it goes than it is written down: none is longer than three. */
 const BEGINS = 0.8, RESTS = 1.4, PACE = 1.13
 /** Seconds it really takes. */
 export const lasts = (k: Idling): number => IDEAS[k].long / PACE
-/** With which one he begins who has stopped in that tick. */
-export const firstOf = (stopped: number): Idling => FIRSTS[Math.floor(chance(stopped) * FIRSTS.length)]!
 
-/** Nobody steers: `still` ticks he has stood there now. He looks about, has an idea, looks at you, has another one. */
-export function bored(p: Pose, s: State, r: Wheel, still: number, eye: number): Idles {
+/** Nobody steers: `still` ticks he has stood there now, and `idea` says with what he begins. He looks about, has an idea, looks at you, has another one. */
+export function bored(p: Pose, s: State, r: Wheel, still: number, idea: number, eye: number): Idles {
   const t = still / 60 - BEGINS, near = Math.sign(-eye) || 1, breath = Math.sin(still * 0.043), me: Me = { eye, near, n: near > 0 ? 1 : 0, f: near > 0 ? 0 : 1 }
   p.cock = -0.05 * Math.sin(still * 0.038 + 0.6)
   p.up += 0.016 * breath
@@ -169,7 +168,7 @@ export function bored(p: Pose, s: State, r: Wheel, still: number, eye: number): 
   if (t < 0) return {}
   const bare = !s.hats.length && !s.rider && !s.gear?.head, wide = !r.whole && Math.abs(wrap(r.turn - Math.PI)) < 0.95
   const his = ORDER.filter((k) => { const { free, level } = IDEAS[k] as Idea; return (!free || bare) && (!level || !wide) })
-  let i = ORDER.indexOf(firstOf(s.tick - still))
+  let i = ORDER.indexOf(FIRSTS[idea % FIRSTS.length]!)
   while (!his.includes(ORDER[i % ORDER.length]!)) i++
   i = his.indexOf(ORDER[i % ORDER.length]!)
   let left = t % his.reduce((sum, k) => sum + lasts(k) + RESTS, 0)

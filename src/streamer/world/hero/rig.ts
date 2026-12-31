@@ -48,9 +48,9 @@ function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, view
   return mul(unit([Math.max(x, 0.08), y + (chance(hop + 40) - 0.5) * 0.1, z + (chance(hop) - 0.5) * 0.16]), 6)
 }
 
-/** Open by less than this it is shut: a slit is no mouth but a splinter in his face (an art director, 2026-12-31). This much is a sixteenth of his head. */
+/** Open by less than this it is shut: a slit is no mouth but a splinter in his face (an art director, 2026-12-31). This much is a sixteenth of his head. But round a whistle or a breath his lips always have a small hole between them: pressed together so they were a V. */
 const SLIT = 0.2
-const opens = (mouth: number): number => (mouth < SLIT ? 0 : mouth)
+const opens = (mouth: number, pucker: number): number => (pucker > 0.55 ? Math.max(SLIT, mouth) : mouth < SLIT ? 0 : mouth)
 
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
   motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0, foot?: Frame, viewer?: V3) {
@@ -60,7 +60,7 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const cry = s ? cries(s) : 0, shut = Math.max(p.shut, (1 - p.wide) * blink(tick), 0.94 * cry)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
-  bone(m, head, kind, shut, p.wide, opens(Math.max(p.mouth, 0.96 * cry)), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
+  bone(m, head, kind, shut, p.wide, opens(Math.max(p.mouth, 0.96 * cry), p.pucker), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
     ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
   ])
   const { far, side, down } = cheat(head, viewer)

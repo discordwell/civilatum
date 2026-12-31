@@ -103,7 +103,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
   hums(p, t, eye, r.turn, restOf(r), clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
-  const idles = v < 0.25 && !drive && !r.air ? bored(p, s, r, Math.min(poise(s).still ?? 0, Math.max(0, age(s, 'up') - 190)), eye) : {}
+  const idles = v < 0.25 && !drive && !r.air ? bored(p, s, r, Math.min(poise(s).still ?? 0, Math.max(0, age(s, 'up') - 190)), poise(s).idea ?? 0, eye) : {}
   if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, yaw: eye * 0.24, turn: eye * 0.44, roll: -0.42, fore: 0.2, nod: 0.06, ears: -0.8, lift: 0.32 })
   if (drive < 0) toward(p, -drive * clamp(v), { ...FACES.strain,
     yaw: eye * 0.76, hips: -near * Math.PI, turn: eye * 0.12, roll: -0.42, fore: -0.16, nod: 0.02,

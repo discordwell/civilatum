@@ -64,7 +64,7 @@ function paint(k: number, [x, y, z]: V3, u: number, v: number): RGB {
   }
   if (k === K.Ear) return mixed(BROWN, mixed([0.892, 0.32, 0.31], [1, 0.63, 0.55], u), (1 - soft(0.79, 0.897, u)) * soft(0.445, 0.51, v))
   if (k === K.Coat) return mixed(BROWN, CREAM, soft(0.277, 0.367, x - y * 0.15))
-  if (k === K.Cord) return mixed(BROWN, ROSE, soft(0.8, 1.8, u))
+  if (k === K.Cord) return mixed(BROWN, ROSE, soft(2.9, 5.4, u))
   return OWN[k] ?? BROWN
 }
 const SHINY: Readonly<Record<number, number>> = { [K.Hat]: 1, [K.Glass]: 0.5, [K.Nose]: 0.7, [K.Wax]: 0.5 }

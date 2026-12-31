@@ -209,7 +209,7 @@ void main(){
       float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), wide=.0044*(1.-.55*v)*smoothstep(-.012,.02,v);
       q=a+across/max(length(across),1e-6)*data.x*max(wide,.75*px);
       n=normalize(to);
-      fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),.42,1.)*(1.-smoothstep(.5,1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
+      fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),.42,1.)*(1.-smoothstep(.68,1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
       // On the side one looks at nothing of him lies before it: it has come out of his skin and does not go back in.
       nearer=.3*smoothstep(-.02,.3,dot(normalize(vec3(.75,-.1,.65*d)),normalize(relative(f,eye)-PAD*vec3(1.,1.,d))));
     }else if(K==Thread||K==Tooth||K==Tongue||K==Mouth) mouthed(q,n);
@@ -259,6 +259,8 @@ void main(){
     float t=float(int(nth+.5)/2)*.5, s=float(int(nth+.5)%2)*2.-1., a=data.z*6.2831853;
     vec3 way=normalize(relative(f,eye)-q);
     float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), c=dot(normalize(n),way), edge=smoothstep(-.45,-.15,c)*(1.-smoothstep(.16,.5,c));
+    // From the front the strap is the outline of his cheeks: over it they had made a dotted line of it.
+    if(K==Face&&q.x>.05) edge*=1.-smoothstep(.74,.9,way.x);
     // Combed back and down on his head, down on his chest, and along what is long.
     vec3 comb=(b==0||K==Collar?vec3(-.7,-.6,0.):b>=9?vec3(1.,0.,0.):vec3(-.1,-1.,0.))+.75*vec3(cos(a),sin(a),sin(3.*a)), hang=lagsIn(f);
     comb-=n*dot(n,comb);
@@ -266,8 +268,8 @@ void main(){
     float long_=(.03+.052*data.w*data.w)*edge;
     vec3 out_=n*.95+comb*.25, side=cross(way,out_+t*comb*.5);
     q+=long_*(out_*(t-.16)+t*t*(comb*.5+hang));
-    q+=side/max(length(side),1e-5)*s*max(.0095,1.1*px)*(1.-.8*t)*min(1.,edge*1.6);
-    fluff=vec3(1.+(.95-.45*t)*smoothstep(.12,.6,edge),s,t*edge*edge);
+    q+=side/max(length(side),1e-5)*s*max(.0095,1.1*px)*(1.-.8*t)*min(1.,edge*1.3);
+    fluff=vec3(1.+(.95-.45*t)*smoothstep(.3,.8,edge),s,t*edge*edge);
     if(b>=abs(down)) q=vec3(0.);
   }else if(down!=0){
     int corner=int(nth+.5);

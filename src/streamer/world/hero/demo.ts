@@ -8,7 +8,7 @@ import { expressions } from './mirror'
 import { acts, kinds } from './act'
 import { beats, route } from './tumble'
 import { hats } from '../hats'
-import { firstOf, IDEAS, lasts, type Idling } from './bored'
+import { FIRSTS, IDEAS, lasts, type Idling } from './bored'
 
 const cars: Record<string, CarModel> = {
   'Trail West': 'wagon', 'Box car': 'card', 'Cone Rally': 'racer', 'Flip Lot': 'stunt', 'Last Exit': 'family',
@@ -198,13 +198,10 @@ export function example(pose: string, t: number, lean: number, count: number, ri
       r.v = 0
       r.turn = 1.29
       if (pose in IDEAS) {
-        // Since he stopped, at a moment at which this is what comes to his mind; two of them never come first.
+        // Two of them never come first: they come after another one.
         const last = { knock: 'snack', whistle: 'toss' }[pose as string] as Idling | undefined
-        let stopped = 1
-        while (firstOf(stopped) !== (last ?? pose)) stopped++
-        const still = Math.round(60 * (0.8 + (last ? lasts(last) + 1.4 : 0) + (t % lasts(pose as Idling))))
-        s.tick = stopped + still
-        r.body = { ...newPoise(), still }
+        s.tick = Math.round(60 * (0.8 + (last ? lasts(last) + 1.4 : 0) + (t % lasts(pose as Idling))))
+        r.body = { ...newPoise(), still: s.tick, idea: FIRSTS.indexOf(last ?? (pose as Idling)) }
       } else r.body = { ...newPoise(), still: s.tick }
   }
   return s
