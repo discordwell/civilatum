@@ -59,14 +59,19 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
     ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
   ])
   bone(m, lid, undefined, p.cheeks, red)
-  const wind = s && !s.foot && !s.fall ? clamp((Math.abs(s.ride.v) - 3) / 13) : 0
-  for (const d of sides) {
-    const swing = d < 0 ? motion.earL : motion.earR
-    const ear = earOf(head, d, clamp(p.ears - wind * 0.75, -1.2, 1), p.droop, swing + 0.05 * sin(tick * 0.13 + d) + twitch(tick, d))
+  const ears = earsOf(head, p, tick, motion, s)
+  for (const [i, d] of sides.entries()) {
+    const ear = ears[i]!
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
     else bone(m, f, undefined, 0, motion.belly, +!!s?.gear?.goldPaws, bite)
   }
+}
+
+/** Where his ears are now: what he does with them, the wind, and how far each of them lags behind him. */
+export function earsOf(head: Frame, p: Pose, tick: number, motion: Follow, s?: State): Frame[] {
+  const wind = s && !s.foot && !s.fall ? clamp((Math.abs(s.ride.v) - 3) / 13) : 0
+  return sides.map((d) => earOf(head, d, clamp(p.ears - wind * 0.75, -1.2, 1), p.droop, (d < 0 ? motion.earL : motion.earR) + 0.05 * sin(tick * 0.13 + d) + twitch(tick, d)))
 }
 
 /** Every few seconds one of them flicks, by itself. */

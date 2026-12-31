@@ -8,9 +8,10 @@ import type { Frame, Shot, State, V3 } from '../types'
 import { bird } from './bird'
 import { follow } from './springs'
 import { grown } from './splat'
-import { dressed, portrait } from './rig'
+import { dressed, earsOf, portrait } from './rig'
 import { gear, goldenCone, headgear } from './gear'
 import { act } from './act'
+import { outside } from './arms'
 import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
 import { bearing, headOn, relative, scale, size } from './frame'
 
@@ -60,6 +61,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const motion = follow(out, s, sole, p)
   const sits = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   const lid = cap && m === out ? cap(sits) : sits
+  outside(p, foot, head, lid, earsOf(head, p, s.tick, motion, s))
   if (fx.ears) {
     portrait(out, within(base, head), within(base, lid), p, s.tick, 'ears', motion, s, 0, false, 0, 0, within(base, foot), shot?.at)
     bounds(out, within(base, head), 0.62, 0.94, 1.24)

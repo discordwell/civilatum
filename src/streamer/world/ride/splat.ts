@@ -16,6 +16,11 @@ const LIES = { flat: [24, 44], shape: [18, 32], hole: [38, 46], puff: [0, 0] } a
 /** At the end of them he peels himself off, or comes up out of the hole. */
 export const PEELS = { flat: 18, shape: 0, hole: 22, puff: 0 } as const
 
+/** And then he looks at you for so many, before he goes for his wheel; not when he fell only just now. */
+const SEES = 28
+/** The tick at which he is round again, or out of it. */
+export const outOf = (f: Fall): number => f.up - (f.again || !f.hit || f.hit.how === 'puff' ? 0 : SEES)
+
 /** Ticks his helmet flies before it comes down beside him, rings, and rocks. */
 export const CAP = 24
 /** The tick at which it leaves him: a moment after he has gone over, or, from high up, when he hits the ground; far in the future as long as it sits on him. */
@@ -31,8 +36,8 @@ export const capOn = (f: Fall): number => (falls(f) && f.still < 1e8 ? f.still +
 export function rings(s: State, f: Fall): void {
   if (s.tick === (falls(f) ? capOn(f) : capOff(f) + CAP) && s.tick < f.up + 4) say(s, 'lid', 1, f.hit?.at ?? f.him.at)
   if (!f.hit || f.hit.how === 'puff') return
-  if (f.hit.how === 'flat' && s.tick === f.up - PEELS.flat) say(s, 'peel', 1, f.hit.at)
-  if (f.hit.how !== 'shape' && s.tick === f.up - 5) say(s, 'rounds', 1, f.hit.at)
+  if (f.hit.how === 'flat' && s.tick === outOf(f) - PEELS.flat) say(s, 'peel', 1, f.hit.at)
+  if (f.hit.how !== 'shape' && s.tick === outOf(f) - 5) say(s, 'rounds', 1, f.hit.at)
 }
 
 const SAYS = { flat: 'pancake', shape: 'imprint', hole: 'through' } as const
@@ -70,7 +75,7 @@ export function splats(w: World, s: State, f: Fall, c: Contact, into: number): b
   const at: V3 = [c.at[0] + n[0] * 0.6, c.at[1] + n[1] * 0.6, c.at[2] + n[2] * 0.6]
   f.him = { at, q: onBack(headway(f), n), v: [0, 0, 0], w: [0, 0, 0] }
   f.still = s.tick
-  f.up = s.tick + Math.round(least + (most - least) * u)
+  f.up = s.tick + Math.round(least + (most - least) * u) + (f.again ? 0 : SEES)
   say(s, 'land', 3, at, clamp(0.45 + high / 24), 'him')
   say(s, SAYS[how], high > HIGH.all - 1 ? 4 : 3, c.at, clamp(high / 20))
   return true

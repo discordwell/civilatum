@@ -94,15 +94,15 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   const t = s.tick / 60, v = Math.abs(r.v)
   const { drive } = s.input
   const near = eye < 0 ? 1 : -1
-  // Turned to you far enough that one sees what he feels, while he watches the road.
-  Object.assign(p, { ...FACES.calm, yaw: eye * 0.15, turn: eye * (0.36 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
+  // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is some 35 degrees to you (`glances`).
+  Object.assign(p, { ...FACES.calm, yaw: eye * 0.17, turn: eye * (0.46 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
   stride(p, s, r, t, drive < 0)
   const soles = p.feet, toes = p.toes
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
   hums(p, t, eye, r.turn, restOf(r), clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
   const planted = v < 0.25 && !drive && !r.air ? bored(p, (poise(s).still ?? 0) / 60, eye) : null
-  if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, yaw: eye * 0.24, turn: eye * 0.4, roll: -0.42, fore: 0.2, nod: 0.06, ears: -0.8, lift: 0.32 })
+  if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, yaw: eye * 0.24, turn: eye * 0.44, roll: -0.42, fore: 0.2, nod: 0.06, ears: -0.8, lift: 0.32 })
   if (drive < 0) toward(p, -drive * clamp(v), { ...FACES.strain,
     yaw: eye * 0.76, hips: -near * Math.PI, turn: eye * 0.12, roll: -0.42, fore: -0.16, nod: 0.02,
     hands: pair(0.5, 0.02, 0.86), ears: -0.4, lift: 0.4,

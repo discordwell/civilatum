@@ -161,7 +161,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
 
   // A long way down, on his back.
   if (wheel && f.still > s.tick) dives(p, s, f, ease((him.x[1] - 0.45) / 0.4) || (f.slipped ? 1 : 0))
-  const landed = wheel ? lies(p, s, f) : null
+  const landed = wheel ? lies(p, s, f, shot) : null
 
   // As he springs up he unfolds again. At touchdown his centre is a standing
   // mouse's half-height above the rim, just as it was at the start.

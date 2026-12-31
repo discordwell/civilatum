@@ -184,11 +184,11 @@ void main(){
     float tip=clamp((q.y+.42)/.86,0.,1.), bend=(b==2?BENDS.x:BENDS.y)*tip*tip;
     q.x-=.34*bend; n.y+=.7*bend*tip;
     q.y-=.163*smoothstep(.084,.416,-inside);
-    // The soft ear folds round the hard shell. Leave the root under the brim.
+    // The soft ear folds round the hard shell and its brim, and stands clear of them (eye2, 2026-12-31: yellow came through it). Leave the root under the brim.
     if(extra.x<.5){
       mat4 lid=pose[1];
       vec3 v=relative(lid,(f*vec4(q,1.)).xyz);
-      float reach=sqrt(max(0.,.524-sq(v.x)-sq(max(0.,v.y)*1.17)));
+      float reach=sqrt(max(0.,.524-sq(v.x)-sq(max(0.,v.y)*1.17)))+.05+.03*exp(-sq(v.y*14.));
       float push=reach-abs(v.z)+.32*q.x;
       push=.5*(push+sqrt(max(0.,push*push+.004)))*smoothstep(-.185,-.038,v.y);
       f[3].xyz+=(lid[2].xyz*sign(v.z)+lid[0].xyz*.26)*push;

@@ -1,9 +1,11 @@
 import { add, cross, len, mix3, turned, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU } from '../../roll/math'
-import { pair, standing, toward, type Pose } from '../../roll/pose'
-import { CAP, PEELS, capOff, capOn, falls, headway } from '../ride/splat'
+import { between, pair, standing, toward, type Pose } from '../../roll/pose'
+import { CAP, PEELS, capOff, capOn, falls, headway, outOf } from '../ride/splat'
 import { along } from '../ride/turns'
-import type { Fall, Frame, State, V3 } from '../types'
+import type { Fall, Frame, Shot, State, V3 } from '../types'
+import { chance, FACES, turnsInto } from './faces'
+import { bearing } from './frame'
 
 // What a long way down makes of him (ride/splat.ts): how he falls, how he lies there, and how he gets out of that again; and his helmet, which has a mind of its own.
 
@@ -32,11 +34,23 @@ export function dives(p: Pose, s: State, f: Fall, much: number) {
 export type Press = V3
 interface Lies { foot: Frame; press: Press | null; gone?: boolean }
 
-/** He is down. Null when it was only a puff. */
-export function lies(p: Pose, s: State, f: Fall): Lies | null {
+/** He is down, and out of it again, and has nothing to say for himself. */
+export function lies(p: Pose, s: State, f: Fall, shot: Shot): Lies | null {
+  const landed = down(p, s, f), out = s.tick - outOf(f)
+  if (!landed || out < -4) return landed
+  // There you are: he turns to you, all of him, and only his eyes leave before he does.
+  const eye = bearing(landed.foot, shot), u = ease((out + 4) / 7), said = ease((out - 9) / 7), well = [FACES.sheepish, FACES.unsure, FACES.proud][Math.floor(chance(f.tick) * 3)]!
+  toward(p, u, { ...turnsInto(FACES.alarm, well, said), yaw: eye, hips: eye, turn: 0, nod: 0.08, cock: 0.18 * said, roll: 0, up: 0.56, fore: 0, slip: 0, ears: 0.9 - 0.6 * said, dizzy: 0, you: 1, hands: pair(0.2, mix(-0.3, 0.28, between(out, 10, 26, 6)), mix(0.62, 0.98, said)),
+    feet: pair(0.06, 0.08, 0.26), toes: [0, 0], wag: 0.1, lift: 0 })
+  toward(p, ease((s.tick - f.up + 7) / 4), { you: 0, gaze: [5, 0.2, 0] })
+  return landed
+}
+
+/** Null when it was only a puff. */
+function down(p: Pose, s: State, f: Fall): Lies | null {
   const h = f.hit
   if (!h || h.how === 'puff' || s.tick >= f.up + 1) return null
-  const t = s.tick - h.tick, left = f.up - s.tick
+  const t = s.tick - h.tick, left = outOf(f) - s.tick
   const n = h.n, side = unit(cross(n, along(headway(f)))), head = cross(side, n)
   // Lying (0) his front looks up; standing (1) it looks at whoever has watched him come down.
   const stands = (u: number, o: V3): Frame => {
