@@ -189,7 +189,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       let up = b
       while (up > a && !k.fell[Math.min(k.fell.length - 1, up - 1)]) up--
       const on = (t: number): number => smooth((t - up) / 45)
-      for (const [ahead, off, high] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6], [4, 2.6, 0.75]] as const) {
+      for (const [ahead, off, high] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6], [4, 2.6, 0.75], [0, 6, 0.6], [-4.5, 4.5, 0.6], [1, 5.5, 2.6]] as const) {
         const at = by(q, f, ahead, side * off, high)
         // Whoever is left behind is seen behind it.
         yield {
@@ -412,6 +412,8 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
     for (const { at, s, all, wheel } of moments) {
       const eye = eyeIn(k, p, at, 1.78), { hid, near, full, large } = seen(eye, wheel && p.kind !== 'cheese' ? [...all, wheel] : all, slabOf(k, at, p.kind === 'cheese'))
       bad += (hid * 1.6 + Math.max(0, near - free) * much + Math.max(0, full - 0.2) * 0.8 + Math.max(0, large - LARGE) * 3) / moments.length
+      // Where his cheese lies he lies too, and not behind it: the two belong together until he goes after it.
+      if (wheel && p.kind === 'cheese' && len(sub(at3(k.him, at), at3(k.thing, at))) < 7) bad += (seen(eye, [...all, wheel], slabOf(k, at, false)).hid * 0.9) / moments.length
       // Whoever rolls away from us may turn his back. Whoever falls is looked at for his face.
       if (!/^(wide|still|cheese)$/.test(p.kind) && (s.fall || p.kind === 'look')) bad += (Math.max(0, FACING - faces(w, s, eye, face)) * 1.1) / moments.length
       worst = Math.max(worst, hid)

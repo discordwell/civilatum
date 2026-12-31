@@ -9,6 +9,7 @@ import { lens } from '../land/lens'
 import { hero } from '../hero'
 import { Sink } from '../../deadwatch/ending/mesh'
 import { cardEye, cardState, lineOf } from './card'
+import { faces } from './coarse'
 import { cutFilm, FPS, type Film } from './cut'
 import { open } from '.'
 import { due, waiting, worth } from './worth'
@@ -194,6 +195,21 @@ describe('what one sees of him', () => {
     while (!x.done) x = work.next()
     return x.value
   }
+
+  // The top of his helmet, his behind, a cheese as large as the picture, and then for four seconds an island on which nothing happened any more (2026-12-31).
+  it('near him in a long fall one sees his face, and the film is over soon after he is up', () => {
+    const { shots, track, tape: { w: at } } = filmed('meets'), sink = new Sink(), away: string[] = []
+    const near = shots.filter((x) => /^(look|down)$/.test(x.kind))
+    expect(near.length).toBeGreaterThan(0)
+    for (const x of near) for (let i = Math.ceil(x.a / STANDS); i * STANDS < x.b; i++) if (faces(at, track.stands[i]!, x.eye(i * STANDS, 16 / 9), sink) < 0) away.push(`${x.kind} ${i * STANDS}`)
+    expect(away).toEqual([])
+    expect(track.fell.length - 1 - track.fell.lastIndexOf(1)).toBeLessThan(60)
+  }, 60_000)
+
+  it('another cut of the same thing is another film, from its first shot to its last', () => {
+    const { tape: of, shots } = filmed('title'), other = done(cutFilm(of, 1)).shots
+    expect(other.filter((x) => shots.some((y) => y.kind === x.kind && y.a < x.b && y.b > x.a)).length).toBeLessThan(2)
+  }, 60_000)
 
   it('all eight hats are on the last card, lying and upright', () => {
     const { card, track } = filmed('nothing', ['box', 'party', 'crown', 'duck', 'bowl', 'cowboy', 'viking', 'top'])
