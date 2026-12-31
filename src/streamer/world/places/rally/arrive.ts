@@ -9,6 +9,8 @@ import type { Eye, Site, State } from '../../types'
 const DOOR = { x: 161, z: 82, yaw: Math.atan2(82, -161) - Math.PI } as const
 /** The way it looks then: at the tip of the cone, over the crowd's heads; and how much farther it opens. */
 const LOOKS = { yaw: 0.17, up: 1.9, wide: 1 } as const
+/** In the door it looks past him, to the right: or he would stand right before all there is to see. */
+const ASIDE = 0.2
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
 function eye(s: State, _shape: number, own: Eye): Eye | null {
@@ -25,7 +27,7 @@ function eye(s: State, _shape: number, own: Eye): Eye | null {
   const [ax, ay, az] = [own.aim[0] - own.at[0], own.aim[1] - own.at[1], own.aim[2] - own.at[2]], far = Math.hypot(ax, az), looks = Math.atan2(-az, ax)
   // Once it is through, for two seconds, all of it.
   const all = comes * rise(-3, 2.5, it.ahead) * rise(24, 15, his.ahead)
-  const yaw = looks + wrap(DOOR.yaw - looks) * door * 0.7 + wrap(LOOKS.yaw - looks) * all * 0.62
+  const yaw = looks + wrap(DOOR.yaw - ASIDE - looks) * door * 0.7 + wrap(LOOKS.yaw - looks) * all * 0.62
   return { ...own, at: [at[0], at[1] + all * 0.8, at[2]], aim: [at[0] + Math.cos(yaw) * far, at[1] + ay + all * LOOKS.up, at[2] - Math.sin(yaw) * far], wide: mix(own.wide, LOOKS.wide, clamp(Math.max(all, door * 0.4))) }
 }
 export function arrives(site: Site): void {

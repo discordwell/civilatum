@@ -298,7 +298,7 @@ void main(){
 #endif
 #ifndef HERO
 #ifdef COPY
-  float gone=gone_;
+  float gone=leafy?max(gone_,atLens(P)):gone_;
 #else
   // What is there once, or drawn by hand, has no hole cut into it: one sees him through it (paint.ts).
   float gone=0.;

@@ -36,7 +36,7 @@ export function lens(gl: GL) {
     /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. */
     through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number, soft?: number): Lens {
       const { w, h } = screen
-      const at: Lens['at'] = [sharp, ((OPEN * h) / 1080) * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((9 - sharp) / 4.5)), (MOST * h) / 1080, soft ? 1 : 0]
+      const at: Lens['at'] = [sharp, ((OPEN * h) / 1080) * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((5.6 - sharp) / 2.6)), (MOST * h) / 1080, soft ? 1 : 0]
       if (!p || !pics || !fine) return { at, has: [0, 0, 0] }
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)

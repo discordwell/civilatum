@@ -8,9 +8,9 @@ const ahead = (yaw: number): V3 => [Math.cos(yaw), 0, -Math.sin(yaw)]
 export const facing = (s: State): number => (s.fall ? s.fall.from.yaw : s.ride.yaw)
 export const plus = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 
-/** How far it goes down in front of him: 1 is six metres or more. */
+/** How far it goes down in front of him: 1 is six metres or more; off the ground, under him: nothing for any jump of his own, half of it for ten metres. */
 export function deep(w: World, r: Wheel): number {
-  if (r.air > 20) return 0.5
+  if (r.air > 20) return 0.5 * clamp((r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.3, r.at[2])?.y ?? r.at[1] - 10) - 3.5) / 6.5)
   const f = ahead(r.yaw)
   let most = 0
   for (const d of [4, 8 + Math.abs(r.v) * 0.4]) {
