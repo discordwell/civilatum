@@ -8,7 +8,7 @@ import { floats, FULL, openTexture, bindTexture, pass, whole, type GL, type Pass
 
 /** Points of the picture to half a turn, and from its foot to its top; and of the map of heights, from near to far. */
 const FINE = { wide: 4096, high: 640, deep: 1024 }, COARSE = { wide: 2048, high: 320, deep: 512 }
-const NEAR = 0.8, FAR = 72, FOOT = -0.02
+const NEAR = 0.42, FAR = 72, FOOT = -0.02
 const RAD = Math.PI / 180
 
 /** A ridge from one point to another: where each lies (degrees from the east over the south, kilometres) and how high one sees it (degrees); how steep it falls away from there; and how ragged it is. */
@@ -58,10 +58,10 @@ float ridged(vec2 p){ float s=0., a=.5, w=1.; for(int i=0;i<4;i++){ float n=1.-a
 const float FALLS_=1.9;
 float falls_(float top_, float by){ return top_*pow(max(1.-by/(top_*FALLS_),0.),FALLS_); }
 /** The great shapes: the highest of all ridges here. */
-float massif(vec2 p){
+float massif(vec2 p, out float crest_){
   // No edge of a mountain is straight.
   vec2 q=p+.32*vec2(soft_(p*.55+3.1),soft_(p*.55+9.7))+.1*vec2(soft_(p*1.9+1.7),soft_(p*1.9+5.3));
-  float h=-.12;
+  float h=-.3; crest_=0.;
   for(int i=0;i<MANY;i++){
     vec4 s=LINE[i], k=HOW[i];
     vec2 ab=s.zw-s.xy, o=q-s.xy;
@@ -72,16 +72,18 @@ float massif(vec2 p){
     // Between its two ends a ridge sags and has teeth.
     top_*=1.-.1*mid+(.13*soft_(vec2(along*1.1,float(i)))+.055*soft_(vec2(along*3.3,float(i)+.5)))*k.w*min(mid*3.,1.);
     float m=falls_(top_,d*k.z), e=clamp(.5+.5*(h-m)/.05,0.,1.);
+    crest_=mix(m/top_,crest_,e);
     h=mix(m,h,e)+.05*e*(1.-e);
   }
   float r=length(p), a=atan(p.y,p.x);
   // The slope behind the pasture, up to the foot of its own walls.
-  float n=abs(mod(a-4.7+PI_,2.*PI_)-PI_), up=.2+.36*(r-.8)+.055*(r-.8)*(r-.8)+.09*soft_(p*1.3)+.04*soft_(p*3.1);
-  h=max(h,up*(1.-smoothstep(.62,1.02,n+.08*soft_(vec2(r*2.,a*3.))))*(1.-smoothstep(3.4,5.,r)));
+  float n=abs(mod(a-4.7+PI_,2.*PI_)-PI_), up=.01+.33*(r-.42)+.065*(r-.42)*(r-.42)+(.09*soft_(p*1.3)+.04*soft_(p*3.1))*smoothstep(.5,1.4,r);
+  h=max(h,mix(-.3,up,(1.-smoothstep(.62,1.02,n+.08*soft_(vec2(r*2.,a*3.))))*(1.-smoothstep(3.4,5.,r))));
   // Far behind all of them, the others.
   h=max(h,(ridged(p*.085+4.)*3.3-.75)*smoothstep(30.,46.,r)*(.8+.35*soft_(p*.03)));
   return h;
 }
+float massif(vec2 p){ float c; return massif(p,c); }
 /** Water runs down and makes furrows, and smaller ones into those: waves whose crests run downhill, each point of a loose grid with its own. The height, and how that grows. */
 vec3 rills(vec2 p, vec2 across){
   vec2 i=floor(p), f=p-i;
@@ -95,10 +97,11 @@ vec3 rills(vec2 p, vec2 across){
 }
 /** How high it is at a point, in all detail that one sees from here: z of what comes out is how deep in a furrow, -1 to 1. */
 float ground_(vec2 p, float px, out float furrow){
-  float e=.05, h=massif(p);
+  float e=.05, crest_, h=massif(p,crest_);
   vec2 g=vec2(massif(p+vec2(e,0.))-h,massif(p+vec2(0.,e))-h)/e;
   furrow=0.;
-  float amp=.17*smoothstep(.02,1.1,h), often=1.35, rest=1.;
+  // The crest itself they leave whole.
+  float amp=.17*smoothstep(.02,1.1,h)*(1.-.66*smoothstep(.76,1.,crest_)), often=1.35, rest=1.;
   for(int i=0;i<7;i++){
     if(1./often<px*2.5) break;
     float l=length(g);
@@ -118,15 +121,15 @@ float ground_(vec2 p, float px, out float furrow){
 float woods(vec2 p, float h, float steep_){ return smoothstep(.12,-.06,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.)))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
 /** Spruces: each a cone. */
 float spruces(vec2 p, out float own){
-  const float APART=88.;
+  const float APART=118.;
   vec2 q=p*APART, i=floor(q), f=q-i;
   float h=0.; own=.5;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
     vec2 o=vec2(x,y), t=toss(i+o), c=o+t-f;
-    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.5);
+    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.55);
     if(m>h){ h=m; own=fract(t.x*31.7+t.y*13.3); }
   }
-  return h*.032;
+  return h*.03;
 }
 `
 const POLAR = `
@@ -183,7 +186,14 @@ ${HEIGHTS}
 ${FINDS}
 void main(){
   float a=(float(half_)+uv.x)*PI_, t=mix(${FOOT},lid_(a),uv.y), r=meets(int(gl_FragCoord.x),t);
-  if(r<0.){ color=vec4(.5,.5,.5,0.); return; }
+  float over_=0.;
+  if(r<0.){
+    // The sky right over a crest has what the crest is made of: whatever lies between the two in the picture is then half a crest and no line round it.
+    float crest_=texelFetch(steepest,ivec2(int(gl_FragCoord.x),textureSize(polar,0).y-1),0).r-.0004, step_=(lid_(a)-(${FOOT}))/size.y;
+    if(t-crest_>step_*4.){ color=vec4(.5,.5,.5,0.); return; }
+    over_=1.; t=crest_; r=meets(int(gl_FragCoord.x),t);
+    if(r<0.){ color=vec4(.5,.5,.5,0.); return; }
+  }
   vec2 d=vec2(cos(a),sin(a)), p=d*r;
   float px=r*PI_/size.x, e=max(px*1.2,.0025), f0, f1, own=.5, h=t*r;
   float h0=ground_(p,px,f0);
@@ -206,7 +216,7 @@ void main(){
     stuff=mix(stuff,.015+.1*own+.055*clamp(c/.02,0.,1.),smoothstep(.15,.5,w));
   }else if(wood>.02) stuff=mix(stuff,.06+.05*soft_(p*40.)+.03*f0,smoothstep(.2,.6,wood+.3*soft_(p*22.)));
   stuff=mix(stuff,1.,snow);
-  color=vec4(n.xz*.5+.5,stuff,.5+.5*log(r/NEAR_)/LOG_);
+  color=vec4(n.xz*.5+.5,stuff,over_>.5?0.:.5+.5*log(r/NEAR_)/LOG_);
 }`
 const LIT = `
 in vec2 uv;
@@ -261,29 +271,32 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float x=a/PI_, half_=min(floor(x),1.);
   vec3 q=vec3(clamp(x-half_,.5/${FINE.wide}.,1.-.5/${FINE.wide}.),v,half_);
   vec4 m=textureLod(around,q,0.), s=textureLod(sunlit,q,0.);
-  float there=smoothstep(.12,.42,m.a);
+  float there=smoothstep(.1,.4,m.a);
   if(there<=0.) return c;
-  float r=.8*exp(max(m.a*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
+  float r=${NEAR}*exp(max(max(m.a,there<1.?.8:0.)*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
   vec3 n=vec3(m.r*2.-1.,0.,m.g*2.-1.);
   n.y=sqrt(max(1.-dot(n,n),.02));
   // What it is made of.
   float k=m.b;
-  vec3 wood=mix(vec3(.012,.022,.014),vec3(.045,.07,.028),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.105,.098,.1),vec3(.3,.27,.25),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
+  vec3 wood=mix(vec3(.008,.015,.011),vec3(.034,.05,.024),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.085,.084,.092),vec3(.27,.25,.24),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
   vec3 paint=mix(mix(wood,meadow,smoothstep(.17,.26,k)),mix(rock,snow,smoothstep(.7,.92,k)),smoothstep(.28,.4,k));
   float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
   // The shadow of the earth climbs up them, soft at its edge.
   if(alpPeak.w>0.) sun_*=smoothstep(-.35,.55,(high-alpPeak.w*(18.+r))/.9);
-  float l=dot(n,discNight.xyz);
+  float l=dot(n,alpTo.xyz);
   // Snow is not a wall: light goes into it and comes out round the corner.
   float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
   vec3 lit=paint*(alpPeak.rgb*sun_*falls+alpPeakSky.rgb*(.62+.38*n.y)+(alpPeak.rgb*.05+alpPeakSky.rgb*.12)*(1.-n.y));
   // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
-  vec3 air=alpSky(vec3(d.x,max(d.y,.0)*.6+.012,d.z));
+  float ahead_=max(dot(d,discNight.xyz),0.);
+  vec3 air=alpSky(vec3(d.x,max(d.y,.0)*.6+.012,d.z))*mix(vec3(.62,.74,1.02),vec3(1.),ahead_*ahead_*ahead_*ahead_);
   float thick=alpPeakSky.w*(r*.021*exp(-high*.28)+.0016*r*r*.12);
-  // At their feet it lies thicker, out of the clouds.
-  thick+=alpPeakSky.w*(.75*exp(-high*4.2/(1.+r*.06))+.35*exp(-high*1.3))*smoothstep(1.6,9.,r);
-  float lost=1.-exp(-thick);
-  vec3 seen=mix(lit,air*vec3(.93,.97,1.03),lost);
+  thick+=alpPeakSky.w*.3*exp(-high*1.3)*smoothstep(1.6,9.,r);
+  vec3 seen=mix(lit,air,1.-exp(-thick));
+  // At their feet it comes up out of the clouds and has their colours.
+  float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*smoothstep(1.2,6.,r)+1.6*exp(-max(high,0.)*24.);
+  vec3 mist=mix(alpHollow.rgb*1.05+alpCrest.rgb*.13,alpSky(vec3(d.x,.02,d.z)),.1+.6*ahead_*ahead_*ahead_);
+  seen=mix(seen,mist,1.-exp(-foot_));
   return mix(c,seen,there);
 }
 `

@@ -5,7 +5,7 @@ import { ALP } from '../stuff'
 
 // STAND-INS (job bells). A bell whose place has not hung it yet hangs here between two posts, low and beside the round, so that the whole of the game can be played. As soon as a place hangs its own there is none here: nobody has to take a line out.
 
-const WHERE: Readonly<Record<(typeof TWELVE)[number], readonly [x: number, z: number, yaw: number]>> = {
+export const WHERE: Readonly<Record<(typeof TWELVE)[number], readonly [x: number, z: number, yaw: number]>> = {
   yard: [16, 84, 0], garden: [178, 138, 0.6], hens: [-178, 130, 0.9], mill: [186, -72, 0.3], edge: [-2, 199, 0], fall: [158, -224, 1.2], tree: [-216, -34, 1.5], hives: [-208, -62, 1.1], wood: [-204, -186, 0.4], greg: [10, -212, 0], cairn: [138, -299, 0.6], hut: [16, -120, 0.4],
 }
 const HIGH = 5.5, APART = 1.72

@@ -1,6 +1,7 @@
 // The numbers of the alp's own air, for every shader of the style `alp`: its sky as a table of fifteen colours, the light on its peaks and on the sea of clouds, and where that has drifted to.
 import type { RGB, V3 } from '../../types'
-import { airAt, sunsAt, type AlpAir } from '../../alp/hours'
+import { edge } from '../../alp/height'
+import { airAt, SUNS, sunsAt, type AlpAir } from '../../alp/hours'
 import type { GL } from '../gpu'
 import { skyAt } from './scatter'
 
@@ -21,9 +22,24 @@ layout(std140) uniform Alp {
   vec4 alpHollow;    // the sky on them; how many stars
   vec4 alpDeep;      // what is left of it down in them; how much mist lies in the hollows of the pasture
   vec4 alpSuns;      // how much there is of each of the four baked suns
+  vec4 alpTo;        // towards what lights the peaks: a little more from the side than the sun one sees
+  vec4 alpRim[6];    // how far out the edge of the pasture is, every fifteen degrees from the east over the south
+  vec4 alpSize;      // one over the width and the height of the picture that is drawn
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
+/** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
+float alpEdge(vec2 p, out float along){
+  float a=atan(p.y,p.x)*${(24 / (2 * Math.PI)).toFixed(5)}+24.;
+  int i=int(a); float f=a-float(i); i=i%24; int j=(i+1)%24;
+  along=a*11.;
+  return mix(alpRim[i>>2][i&3],alpRim[j>>2][j&3],f*f*(3.-2.*f))-length(p);
+}
+/** Now and then a tongue of cloud comes up over the edge, here and there, licks at the turf and goes again: 0 to 1. */
+float alpWisp(float e, float along){
+  float t=alpDrift.x*.02, a=sin(along*.071+t*1.7+2.1*sin(along*.029-t*.8)), b=sin(along*.19-t*2.6+1.7*sin(along*.043+t));
+  return smoothstep(.45,1.25,a+.45*b)*alpDrift.z*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.));
+}
 /** The sky of the alp without anything in it. */
 vec3 alpSky(vec3 d){
   float up=clamp(d.y,0.,1.), u=sqrt(up)*${HEIGHTS - 1}., i=min(floor(u),${HEIGHTS - 2}.), f=u-i;
@@ -38,19 +54,27 @@ vec3 alpSky(vec3 d){
   vec3 sky=max(p[1]+c*.5*(p[2]-p[0])+c*c*(.5*(p[2]+p[0])-p[1]),0.);
   // The dust throws the light forward: a wide glow, a narrow one, and least of both high up.
   float s=max(dot(d,discNight.xyz),-1.), near_=1.-s;
-  float wide=.022/(.035+near_)+.0016/(.0011+near_);
-  return sky+alpFlare.rgb*alpFlare.w*wide*(.35+.65*exp(-up*3.));
+  float wide=.0085/(.034+near_*(1.+6.*near_))+.0016/(.0065+near_)+.0006/(.0009+near_);
+  return sky+alpFlare.rgb*alpFlare.w*wide*(.3+.7*exp(-up*3.2));
 }
 `
-const FLOATS = (HEIGHTS * 3 + 8) * 4
+const RIMS = 24
+const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
 
+/** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
+const LIFT = [1, 1.25, 1.75, 2, 2] as const
+/** When it has just gone the earth throws its own shadow on the air opposite, a blue band under the rose. */
+const EARTH: RGB = [0.42, 0.58, 1.02]
 /** The table for one hour. */
-export function table({ airy, bright, tint, disc }: Pick<AlpAir, 'airy' | 'bright' | 'tint' | 'disc'>): RGB[] {
+export function table({ airy, bright, tint, full, belt }: Pick<AlpAir, 'airy' | 'bright' | 'tint' | 'full' | 'belt'>): RGB[] {
   const h = (airy * Math.PI) / 180, sun: V3 = [Math.cos(h), Math.sin(h), 0], out: RGB[] = []
-  void disc
   for (const c of [-1, 0, 1]) for (let i = 0; i < HEIGHTS; i++) {
     const y = Math.max((i / (HEIGHTS - 1)) ** 2, 0.004), flat = Math.sqrt(Math.max(1 - y * y, 0)), s = skyAt([flat * c, y, flat * Math.sqrt(1 - c * c)], sun)
-    out.push([s[0] * bright * tint[0], s[1] * bright * tint[1], s[2] * bright * tint[2]])
+    // The colours of it are fuller on a film than they are.
+    // What somebody has put into it is at the horizon; opposite the sun, a hand higher, it is rose.
+    const low = 1 - i / (HEIGHTS - 1), rose = c < 0 ? [1.16, 0.93, 1.08] : [1, 1, 1]
+    const c3 = [0, 1, 2].map((k) => s[k as 0] * bright * LIFT[i]! * tint[k as 0] ** low * (i === 1 || i === 2 ? rose[k]! : 1) * (i || c > 0 ? 1 : 1 + (EARTH[k]! - 1) * belt)), grey = c3[0]! * 0.25 + c3[1]! * 0.65 + c3[2]! * 0.1
+    out.push(c3.map((v) => Math.max(0, grey + (v - grey) * full)) as unknown as RGB)
   }
   return out
 }
@@ -59,28 +83,36 @@ export function alpAir(gl: GL) {
   const buffer = gl.createBuffer(), d = new Float32Array(FLOATS)
   gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
+  // Seen from the middle: the point where the ground has gone, along each of so many ways.
+  for (let i = 0; i < RIMS; i++) {
+    const a = (i / RIMS) * 2 * Math.PI
+    d[(HEIGHTS * 3 + 8) * 4 + i] = edge(Math.cos(a) * 200, Math.sin(a) * 200) + 200
+  }
   let was = NaN
   return {
-    /** `at`: the hour. `seconds`: how long the clouds have drifted. `seen`: 1 if the sea has been drawn for the eye that looks now. */
-    set(at: number, seconds: number, seen: number): void {
+    /** `at`: the hour. `seconds`: how long the clouds have drifted. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
+    set(at: number, seconds: number, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }
       const o = HEIGHTS * 3
       if (at !== was) {
         const a = airAt(at)
         table(a).forEach((c, i) => put(i, c, 0))
-        put(o, a.crest, a.glare)
+        put(o, a.flare, a.glare)
         put(o + 1, a.peak, a.dusk)
         put(o + 2, a.peakSky, a.haze)
         put(o + 3, a.crest, a.cirrus)
         put(o + 4, a.hollow, a.stars)
         put(o + 5, a.deep, a.mist)
-        d.set(sunsAt(at), (o + 6) * 4)
-        d[(o + 7) * 4 + 2] = a.wisps
+        const much = sunsAt(at), to = SUNS.reduce((sum, s, i) => sum.map((v, k) => v + s[k as 0] * much[i as 0]) as unknown as V3, [0, 0, 0] as V3), l = Math.hypot(...to) || 1
+        d.set(much, (o + 6) * 4)
+        put(o + 7, [to[0] / l, to[1] / l, to[2] / l], 0)
+        d[(o + 9 + RIMS / 4) * 4 + 2] = a.wisps
         was = at
       }
-      d[(o + 7) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
-      d[(o + 7) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
-      d[(o + 7) * 4 + 3] = seen
+      d.set(size, (o + 8 + RIMS / 4) * 4)
+      d[(o + 9 + RIMS / 4) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
+      d[(o + 9 + RIMS / 4) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
+      d[(o + 9 + RIMS / 4) * 4 + 3] = seen
       gl.bindBufferBase(gl.UNIFORM_BUFFER, SLOT, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },

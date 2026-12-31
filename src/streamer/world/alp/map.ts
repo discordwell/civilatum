@@ -1,6 +1,7 @@
 import { blots, hills } from '../land/noise'
 import type { MapDef, Paint, RGB, Weather } from '../types'
 import { edge, land } from './height'
+import { flora } from './flora/grows'
 import { PLACES } from './places'
 import { lightAt } from './hours'
 import { brook, WATERS } from './stream'
@@ -20,8 +21,8 @@ function paint(x: number, z: number, _y: number, steep: number): Paint {
   return { floor: 'grass', tint: TURF[n] }
 }
 export const alp: MapDef = {
-  id: 'alp', half: 384, sea: null, land, paint, roads: ROADS, waters: WATERS, places: PLACES,
+  id: 'alp', half: 384, sea: null, land, paint, roads: ROADS, waters: WATERS, places: PLACES, flora,
   // The sun has just come up. The game says which hour it is (hours.ts).
   weather: { ...lightAt(0).light as Weather, rain: 0 },
-  start: { at: [14, 22.4, 66], yaw: -Math.PI / 2 },
+  start: { at: [8, 22.4, -31], yaw: -Math.PI / 2 },
 }

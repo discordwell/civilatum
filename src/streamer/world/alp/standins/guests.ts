@@ -37,6 +37,8 @@ const THEM: readonly (Rough & { at: readonly [number, number, number]; to: reado
   { id: 'frog', wants: 'pond', tall: 1.35, weight: 1, neck: [0.66, 0.66, 0.36], slice: 0.36, draw: frog, at: [146, -150, 0.6], to: [196, -48] },
   { id: 'dormouse', wants: 'hollow', tall: 1.4, weight: 1.4, neck: [0.9, 0.5, 0.36], draw: dormouse, at: [-116, -168, 0], to: [-206, -40] },
 ]
+/** Where they wait and where they want to be. */
+export const LIVE: readonly (readonly [x: number, z: number])[] = THEM.flatMap((g) => [[g.at[0], g.at[1]], g.to] as const)
 export function guests(site: Site): void {
   for (const g of THEM) {
     const [x, z] = g.to

@@ -11,6 +11,8 @@ import { ALP } from './stuff'
 const STAND: readonly (readonly [x: number, z: number, size: number])[] = [
   [247, -262, 1], [228, -318, 0.9], [170, -322, 1], [112, -298, 0.95], [66, -264, 1], [79, -214, 0.9], [40, -181, 1], [14, -146, 0.95], [46, -92, 1], [77, -52, 0.9], [59, -8, 1], [70, 36, 0.95], [36, 66, 1],
 ]
+/** The same without their size: low grass round each. */
+export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.map(([x, z]) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [6, heightAt(w.land, 6, 88), 88], yaw: -Math.PI / 2 }
 /** Ticks after the great bell at which the first one goes on, and from one to the next. */

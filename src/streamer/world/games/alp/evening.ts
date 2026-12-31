@@ -25,6 +25,8 @@ const HELD = 'evening', HUMS = 270
 const LAMP = { soon: 200, late: 900, shows: 250 } as const
 /** Of the great one: so long one looks at the two of them; from when on and how far apart the others answer; and how long all of it takes. */
 const RINGS = { near: 170, answers: 205, each: 43, all: 840 } as const
+/** So far beside its lip he stands meanwhile. */
+const CLEAR = 2
 /** At home: they and he; he alone; and up and away, with the title. */
 const FEAST = { him: 260, away: 450, title: 480, all: 830 } as const
 /** So near to the lantern in the yard he pulls up there; and after so many ticks of dusk it is night, whether he has come or not. */
@@ -86,6 +88,9 @@ export function step(r: Rules, s: State, w: World): void {
   }
   if (e.is === 'rings') {
     rests(s, w, HELD)
+    // It swings wide: he gets out of its way.
+    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = CLEAR + g.size! * 0.56 - l
+    if (lacks > 0.01) { const by = Math.min(lacks, lacks * 0.09 + 0.004); s.ride.at = [s.ride.at[0] + (dx / l) * by, s.ride.at[1], s.ride.at[2] + (dz / l) * by]; s.ride.turn -= by }
     if (t === 10) s.act = { kind: 'lookUp', tick: s.tick }
     if (t === 90) s.act = { kind: 'cheer', tick: s.tick }
     if (t === RINGS.near) s.act = null
@@ -164,9 +169,10 @@ function overThere(s: State, w: World): V3 | null {
   const g = great(w)
   if (!g) return null
   const it = middleOf(s, g), [x, y, z] = s.ride.at, l = Math.hypot(it[0] - x, it[2] - z) || 1, d = [(x - it[0]) / l, (z - it[2]) / l] as const
-  for (const up of [3.4, 7, 13, 22, 34, 50, 75, 100]) {
+  // All of the needle's head, and not only its roof over a hill.
+  for (const up of [3.4, 7, 13, 22, 34, 50, 70, 95, 125]) {
     const o: V3 = [x + d[0] * 6.5, y + up, z + d[1] * 6.5]
-    if (!w.solid.touch(o, 0.6).length && !w.solid.ray(o, [it[0] + d[0] * 9, it[1] + 1, it[2] + d[1] * 9])) return o
+    if (!w.solid.touch(o, 0.6).length && [2, -14].every((h) => !w.solid.ray(o, [it[0] + d[0] * 13, it[1] + h, it[2] + d[1] * 13]))) return o
   }
   return null
 }
@@ -178,7 +184,7 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   const g = great(w)
   if (e.is === 'calls' && e.shown && g && e.eye && s.tick - e.shown < LAMP.shows - 20) {
     const it = middleOf(s, g), u = smooth((s.tick - e.shown) / LAMP.shows)
-    return { ...base, at: e.eye, aim: [it[0], it[1] - 2 + 3 * (1 - u), it[2]], wide: (0.62 - 0.2 * u) * (shape < 1 ? 1.2 : 1) }
+    return { ...base, at: e.eye, aim: [it[0], it[1] - 6 + 4 * (1 - u), it[2]], wide: (0.56 - 0.26 * u) * (shape < 1 ? 1.2 : 1) }
   }
   if (e.is === 'rings' && g) {
     const [x, y, z] = s.ride.at

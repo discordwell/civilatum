@@ -49,6 +49,8 @@ export const bellMe = (s: State, id: string): BellMe | undefined => s.cast[BELLS
 /** Where it hangs now, and the middle of its body. */
 export const crownOf = (s: State, { at, on }: Bell): V3 => on?.(s)?.at ?? at
 export const middleOf = (s: State, b: Bell): V3 => add(crownOf(s, b), [0, -0.6 * sizeOf(b), 0])
+/** The way its yoke lies. */
+const yawOf = (b: Bell): number => b.yaw ?? (seedOf(b.id) % 7) * 0.45
 const sizeOf = (b: Bell): number => b.size ?? 2.2
 
 /** A ring that runs through grass and flowers, from below a bell that has just rung: where, since which tick, and how far it reaches, in metres. The last four of the last eight seconds. */
@@ -136,6 +138,11 @@ function yoke(): Sink {
 // ---- the ribbon
 
 const WIND: V3 = unit([0.9, 0, -0.35])
+/** About where its ribbon flies, for whoever looks for a place from which nothing is before his face. */
+export function tailOf(s: State, b: Bell): V3 {
+  const o = crownOf(s, b), yaw = b.on?.(s)?.yaw ?? yawOf(b), end = Math.cos(yaw) * WIND[0] - Math.sin(yaw) * WIND[2] < 0 ? -1 : 1, size = sizeOf(b)
+  return add([o[0] + Math.cos(yaw) * end * 0.5 * size, o[1] - 0.6 * size, o[2] - Math.sin(yaw) * end * 0.5 * size], WIND, 0.8 * size)
+}
 /** Its tails: from a knot at the crown they hang down and out before the wind, and the wind goes through them in waves. */
 function ribbon(sink: Sink, knot: V3, size: number, t: number, seed: number, grown: number, moves: number): void {
   const gust = 0.55 + 0.3 * Math.sin(t * 0.63 + seed) + 0.15 * Math.sin(t * 1.7 + seed * 2.1), side = unit(cross([0, 1, 0], WIND)), n = 11
@@ -170,7 +177,7 @@ const TIES = 0.8
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
 
 function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
-  const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? b.yaw ?? (seedOf(b.id) % 7) * 0.45, size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), near: Near = far < 14 * size ? 0 : far < 45 * size ? 1 : 2
+  const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? yawOf(b), size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), near: Near = far < 14 * size ? 0 : far < 45 * size ? 1 : 2
   // The yoke lies along x, and all of it turns about that.
   const still = turned(o, yaw), f = turned(o, yaw, me.swing), low: Frame = { ...f, o: add(o, f.y, -0.03 * size) }
   stamp(sink, body(seedOf(b.id), near), low, size)
@@ -201,7 +208,7 @@ export function bell(site: Site, b: Bell, rest = false): boolean {
       if (comes && (!me.rang || s.tick - me.rang > 45)) {
         me.rang = s.tick
         // It goes the way he came.
-        const yaw = b.on?.(s)?.yaw ?? b.yaw ?? (seedOf(b.id) % 7) * 0.45, goes = Math.cos(r.yaw) * Math.sin(yaw) * Math.sign(r.v || 1) - Math.sin(r.yaw) * Math.cos(yaw) * Math.sign(r.v || 1)
+        const yaw = b.on?.(s)?.yaw ?? yawOf(b), goes = Math.cos(r.yaw) * Math.sin(yaw) * Math.sign(r.v || 1) - Math.sin(r.yaw) * Math.cos(yaw) * Math.sign(r.v || 1)
         me.v += (goes < 0 ? 1 : -1) * Math.min(7, 4.6 + Math.abs(r.v) * 0.2) * Math.sqrt(2.2 / size)
         say(s, 'bell', rang(s, b.id) ? 3 : 4, o, b.note, b.id)
       }

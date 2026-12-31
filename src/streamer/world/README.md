@@ -202,6 +202,29 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: wh
 - **Something soft** he comes to lie in (`hollow`, `soft.ts`): a mattress, hay, for whatever drives with him on it.
 - **His best run** is in `LineMe.best`, about 300 letters for 45 s (`track.ts`: `pack`, `unpack`, `seenAt`), and rolls along pale the next time: drawn after him and only where he is not (`pale` in `draw/skin.ts`), and gone where it would be close to him or between him and the eye. The window called Trash shows how far he has come.
 - **How hard is it:** say in `goals.ts` where hands want to go on it, then `lines.check.ts exit 20`: three pairs of hands, how many tries, how long, where they come off. `trace.check.ts exit good 1 0 3000 60` is one run line by line. A new voice is a list of who joins, in `noise/line.ts`.
+## The last beat of a ride (`isle/beat.ts`, `places/*/last/`)
+
+"Things end without an end" (nine of ten players, 2026-12-31). So the second after a ride has one thing in it that happens to him: seen and not read, over in a second and a half, and he keeps his keys. It belongs to that ride and to no other, no word praises, and no confetti. Whoever goes again within ten minutes gets another one.
+
+| Ride | The first time | The second time |
+|---|---|---|
+| rag road | a sock of his own time over his eyes; the duck sits there and dries itself, or throws its dish after whoever was faster | the whole washing line round his neck |
+| rainbow | sticks to his wheel, snaps, and stands on him from ear to ear | snaps back, down the scale |
+| car wash | a little tree on a string, as cars have | the foam has kept his shape and rolls along beside him |
+| loop | what he has in his pockets, and a mug | a moth |
+| half pipe | a bowling ball comes after him and misses the pins | and does not |
+| cannon | the parachute opens when he is down | an umbrella out of a drink |
+| tow, blue slide | the bar has his helmet, and up it goes; his hair stands on end | the bar has pulled his helmet over his eyes; three balloons stick to him |
+| pit stop | a duck has not let go of the hose | one nut is left, and it is faster than he is |
+| diving board, lifeguard's slide | a flamingo dives after him; a lifebuoy | that one has a balloon; four of them |
+| bell, swing, ox, whirlwind | all the way up; the gull flies out of its tyre; a daisy; an ox flies round him | the bell comes down over his head; over the top, and the gull comes down on its head; all of the hay; three oxen |
+
+- **One of your own:** an `Actor` with a `Beat` (`begin: quiet`), its id ending in `.last`. In the tick in which the ride is over `if (!beats(me, s)) return`; `which(me, 2)` says which it is this time, `since(me, s)` for how long. It moves nobody and nothing he can bump into: `ends.test.ts` rides with it and without it and compares every tick.
+- **What is on him or goes along with him** is drawn by `wears(id, { pose, draw })` (`hero/worn.ts`), with where his head, his helmet and his chest are in this picture; `pose` changes some numbers of his pose (`slip` and `shell` are his helmet). What an actor draws beside him is drawn out into streaks as he rolls (`draw/rush.ts`), so whatever keeps up with him belongs there too.
+- **Where one sees it:** on his right and 5 to 7 m before him the picture is open. What flies higher than a metre over his helmet is not in it.
+- `isle/ends.list.ts` is every ride there is, with its keys and when it is over: a new one is a line there. `ends.check.ts [ride] [times]` rides them all and says what is heard from a second before the end to two and a half after it.
+- A film directed before there were any (`State.led`) has none.
+
 ## How it feels (`ride/`, `fx/`)
 
 - **What his body does** is in the ride, for whoever draws him: `Wheel.body` (`over` to the side a key throws him, `fore`, `squash`, `dent` of the cheese, `glee`, and `look`: how much he looks at you), springs that answer in the very next tick (`ride/body.ts`). Nothing in the rules reads them. Something of yours goes wonderfully well for him: `delight(r, 1)`, and he is glad and looks at you.
@@ -376,7 +399,7 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
   somebody on his head who wants to go somewhere. `showtime(s)`: seconds until then. A duck hurries so that it goes through the cone just while he hangs on the hook.
 - **With W alone** one comes from the folder over the zebra round to the left on to the grid, under the gate and into the race, up the hill, through the cone and over the gap, in 35 s (`rally.test.ts`): look at that after each change of the lane, the stands or the land.
 
-**A ride one can send** (`places/runner/rival/`, its `index.ts` says which file is whose). How long it took him from the first thread of the rug to the last hangs behind it on a washing line, a sock for each figure; on Big Cheese's own page one key (`cheese/Post.tsx`) makes one line and an address of that ride, and who opens it stands at the top beside the one who sent it, as a piece of cardboard on a stick.
+**A ride one can send** (`places/runner/rival/`, its `index.ts` says which file is whose). How long it took him from the first thread of the rug to the last hangs behind it on a washing line, a sock for each figure, so low that he goes through it (`finish.ts`, `took.ts`); on Big Cheese's own page one key (`cheese/Post.tsx`) makes one line and an address of that ride, and who opens it stands at the top beside the one who sent it, as a piece of cardboard on a stick.
 
 - **All of it is in the address:** so far along the road, so far beside its middle, so high over it, ten times a second, and only by how much each differs from what one would guess (`link.ts`, `bits.ts`): about eight letters a second, 620 at most. It says where he was and not which keys he pressed, so any change of the ride or the road leaves it as it is.
 - **An address is for ever.** `NUMBERED` (the hats) only grows at its end, `FINE` never changes; another way of writing gets another first letter, and the old one goes on being read. `link.test.ts` holds one from 2026-12-30.
