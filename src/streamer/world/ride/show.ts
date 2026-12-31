@@ -25,8 +25,9 @@ interface Show {
   off: V3 | null
   /** How much of the way from him to there is free: it comes nearer quickly and goes back at leisure, and jumps neither way. */
   free: number
-  /** Ticks for which he has been hidden from there. */
+  /** Ticks for which he has been hidden from there; and whether it has given him back for that. */
   hid: number
+  lost?: boolean
   /** Where it was when it began to give him back; and how far round him his own is, if the straight way there goes through him. */
   gives?: Eye | null
   round?: Round | null
@@ -180,14 +181,16 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     c.hung = { eye: c.eye, tick: s.tick }
     return c.eye
   }
-  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined })
+  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false })
   // It stays until he is up and runs, for he has something to say about it (hero/fall.ts); with something in between it gives him back at once.
-  const stays = f && s.tick < f.up
+  const stays = f && s.tick < f.up && !c.lost
   if (stays && c.k > 0) {
     c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)
     c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + ticks : 0
     if (c.hid <= T.waits) return c.eye
+    // And not again in this fall, or it would go to and fro.
+    c.lost = true
   }
   if (c.hung) {
     const u = 1 - smooth(clamp((s.tick - c.hung.tick) * DT / T.round))

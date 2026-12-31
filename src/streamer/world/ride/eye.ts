@@ -4,7 +4,7 @@ import type { Eye, State, V3, Wheel, World } from '../types'
 import { carEye } from './careye'
 import { outOfLeaves } from './crowns'
 import { heart } from './fall'
-import { FRAME, LENS, leastOf, widthFor } from './frame'
+import { FRAME, holds, LENS, leastOf, widthFor } from './frame'
 import { deep, facing, going, plus } from './going'
 import { greets } from './guest'
 import { towerHigh } from './hats'
@@ -106,7 +106,7 @@ const VIEW = {
   hurries: 7,
   /** Ticks for which he may be hidden; and for how many before it goes over to his other side while he steers. */
   waits: 4,
-  blind: 60,
+  blind: 20,
   /** And if he comes out again by himself, for so many, as long as what hides him is farther than this from the eye. */
   lets: 18,
   fills: 4,
@@ -294,6 +294,9 @@ function himself(s: State, see: Sight): V3 {
 /** Reduced motion: it only rolls along behind him and answers nothing. In a film it answers, but nothing trembles. */
 export type Calm = boolean | 'film'
 
+/** Whoever falls stays in the picture, whichever eye it is and wherever that is just going. */
+const kept = (s: State, e: Eye, shape: number): Eye => (!s.fall || s.held || e.still ? e : holds(e, s.fall.him.at, shape, 0.82))
+
 /**
  * Where one looks from now. `shape` is how much wider than high the picture is. A game that has an eye of its own (Game.eye)
  * is asked for it with `lend`: over to it and back goes softly, as with the eyes that places lend.
@@ -301,7 +304,7 @@ export type Calm = boolean | 'film'
 export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
-    return greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true)
+    return kept(s, greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true), shape)
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)

@@ -84,3 +84,11 @@ export function closes(e: Eye, s: State, least: number, u: number): Eye {
   const k = Math.tan(wide / 2) / Math.tan(e.wide / 2), his = Math.atan2(hz, hx), aside = Math.atan(Math.tan(clamp(wrap(his - Math.atan2(az, ax)), -1.2, 1.2)) * k), up = Math.atan2(hy, far) - Math.atan(Math.tan(clamp(Math.atan2(hy, far) - Math.atan2(ay, flat), -1.2, 1.2)) * k)
   return { ...e, wide, aim: [e.at[0] + Math.cos(his - aside) * flat, e.at[1] + Math.tan(up) * flat, e.at[2] + Math.sin(his - aside) * flat] }
 }
+/** It turns just so far that a point is no farther from the middle of the picture than that part of the way to its edge, to the side and up and down. */
+export function holds(e: Eye, p: V3, shape: number, inside: number): Eye {
+  const [ax, ay, az] = sub(e.aim, e.at), [x, y, z] = sub(p, e.at), flat = Math.hypot(ax, az), far = Math.hypot(x, z), t = Math.tan(e.wide / 2) * inside
+  if (flat < 0.1 || far < 0.1) return e
+  const [yaw, pitch] = [Math.atan2(az, ax), Math.atan2(ay, flat)], aside = wrap(Math.atan2(z, x) - yaw), over = Math.atan2(y, far) - pitch
+  const turn = aside - clamp(aside, -Math.atan(t * shape), Math.atan(t * shape)), tilt = over - clamp(over, -Math.atan(t), Math.atan(t))
+  return turn || tilt ? { ...e, aim: [e.at[0] + Math.cos(yaw + turn) * flat, e.at[1] + Math.tan(clamp(pitch + tilt, -1.5, 1.5)) * flat, e.at[2] + Math.sin(yaw + turn) * flat] } : e
+}
