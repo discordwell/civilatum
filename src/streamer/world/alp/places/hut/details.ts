@@ -3,7 +3,7 @@ import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
 import { roofAt, WALL } from './plan'
-import { between, cap, CUT, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone } from './timber'
+import { bead, between, cap, CUT, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone } from './timber'
 
 // What hangs along the eastern wall under the eave, where the path goes by, and who has built under the beams. Everything has its peg.
 
@@ -60,7 +60,7 @@ function nests(site: Site): void {
   site.draw((s) => {
     for (const [n, { at, out }] of NESTS.entries()) {
       const side: V3 = [out[2], 0, -out[0]], mud = (k: number): RGB => each(mix3([0.42, 0.36, 0.28], [0.55, 0.49, 0.4], dice(k)), k, 0.16)
-      for (let row = 0; row < 8; row++) { const u = row / 7, r = 1.25 * Math.sin(0.25 + u * 1.3), y = -1.5 + 1.75 * u, m = 5 + row; for (let i = 0; i <= m; i++) { const a = (i / m) * Math.PI + 0.1 * (row % 2), k = n * 200 + row * 20 + i, p = add(add([at[0], at[1] + y, at[2]], side, Math.cos(a) * r), out, Math.sin(a) * r * 0.95); stone(s, turned(p, k), [0.22, 0.15, 0.2], mud(k), k, { stuff: ALP.soil, fine: 6, flat: 0 }) } }
+      for (let row = 0; row < 8; row++) { const u = row / 7, r = 1.25 * Math.sin(0.25 + u * 1.3), y = -1.5 + 1.75 * u, m = 5 + row; for (let i = 0; i <= m; i++) { const a = (i / m) * Math.PI + 0.1 * (row % 2), k = n * 200 + row * 20 + i, p = add(add([at[0], at[1] + y, at[2]], side, Math.cos(a) * r), out, Math.sin(a) * r * 0.95); bead(s, p, [0.24, 0.16, 0.22], mud(k), ALP.soil) } }
       const rim = Array.from({ length: 11 }, (_, i): V3 => { const a = (i / 10) * Math.PI; return add(add([at[0], at[1] + 0.12, at[2]], side, Math.cos(a) * 1.15), out, Math.sin(a) * 1.1) })
       s.room(33)
       for (let i = 0; i < 10; i++) for (const p of [[at[0], at[1] + 0.1, at[2]] as V3, rim[i]!, rim[i + 1]!]) s.corner(p[0], p[1], p[2], 0, 1, 0, [0.09, 0.075, 0.06], ALP.soil)

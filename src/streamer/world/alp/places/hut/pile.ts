@@ -203,9 +203,9 @@ function beetle(s: Sink, st: State): void {
 /** His nest: chewed paper, wool, a scrap of felt to pull over his ears; and under a thimble a crumb, for later. */
 function nest(site: Site): void {
   const o = NEST
-  site.draw((s) => {
+  for (let part = 0; part < 3; part++) site.draw((s) => {
     const R = 2.25
-    for (let i = 0; i < 210; i++) {
+    for (let i = part * 70; i < part * 70 + 70; i++) {
       // Strips, laid round and round, some sticking out.
       const a = i * 2.39996, ring = dice(i), u = 0.55 + 0.55 * ring, y = 0.12 + 1.05 * Math.sin(clamp((u - 0.5) * 1.7) * Math.PI * 0.62) * (0.75 + 0.35 * dice(i + 3)), at: V3 = [o[0] + Math.cos(a) * R * u, o[1] + y, o[2] + Math.sin(a) * R * u * 0.92]
       const paper = dice(i * 7) > 0.42, c: RGB = paper ? each([0.72, 0.69, 0.6], i, 0.12) : dice(i * 5) > 0.5 ? each([0.55, 0.42, 0.24], i, 0.2) : each([0.62, 0.58, 0.52], i, 0.1), long = 0.5 + 0.7 * dice(i + 9), wide = paper ? 0.09 + 0.08 * dice(i + 2) : 0.03
@@ -213,6 +213,8 @@ function nest(site: Site): void {
       skin(s, rows, c, paper ? ALP.wool : ALP.straw, false)
       skin(s, rows.map((r) => [...r].reverse()), paler(c, 0.85), paper ? ALP.wool : ALP.straw, false)
     }
+  }, { seen: 60 })
+  site.draw((s) => {
     // Wool in its middle, and the scrap of felt, half pushed back as he left it this morning.
     const pad = (cx: number, cz: number, rx: number, rz: number, h: number, c: RGB, seed: number): void => skin(s, [0.02, 0.45, 0.8, 1].map((u, i) => Array.from({ length: 14 }, (_, j): V3 => { const a = (j / 14) * Math.PI * 2, k = u * (1 + 0.1 * hills(Math.cos(a) * 2 + seed, Math.sin(a) * 2, 83)); return [cx + Math.cos(a) * rx * k, o[1] + 0.3 + [h, h * 0.92, h * 0.6, 0][i]!, cz + Math.sin(a) * rz * k] })), c, ALP.wool)
     pad(o[0], o[2], 1.45, 1.3, 0.28, [0.7, 0.67, 0.6], 1)

@@ -177,11 +177,11 @@ function* ridge(site: Site): Generator<void, void, void> {
 }
 function chimney(site: Site): void {
   const { x, z, half, top } = CHIMNEY
-  site.draw((s) => {
+  for (const part of [0, 1]) site.draw((s) => {
     // Laid of flat stones up to where the smoke comes out.
     for (let row = 0, y = roofAt(x + half) - 0.6; y < top - 3.4; row++) {
       const high = 0.95 + 0.6 * dice(row * 3)
-      for (const [side, long] of [[0, half], [1, half], [2, half], [3, half]] as const) for (let u = -long + (row % 2 ? 0 : 0.7), i = 0; u < long - 0.4; i++) {
+      if (row % 2 === part) for (const [side, long] of [[0, half], [1, half], [2, half], [3, half]] as const) for (let u = -long + (row % 2 ? 0 : 0.7), i = 0; u < long - 0.4; i++) {
         const seed = row * 17 + side * 5 + i, w = Math.min(1.5 + 1.7 * dice(seed), long - u), a = (side * Math.PI) / 2, m = u + w / 2
         const o: V3 = [x + Math.cos(a) * (half - 0.75) - Math.sin(a) * m, y + high / 2, z + Math.sin(a) * (half - 0.75) + Math.cos(a) * m]
         stone(s, turned(o, -a - Math.PI / 2, 0, 0.03 * (dice(seed + 2) - 0.5)), [w / 2 - 0.02, high / 2 - 0.02, 0.8 + 0.14 * dice(seed + 1)], each(mix3(mix3(ROCK, WARM, dice(seed + 4)), [0.24, 0.22, 0.2], rise(top - 10, top - 4, y) * 0.55), seed, 0.17), seed, { stuff: ALP.rock, fine: 8, flat: 3, square: 0.14 })
@@ -189,6 +189,8 @@ function chimney(site: Site): void {
       }
       y += high
     }
+  }, { seen: 900 })
+  site.draw((s) => {
     s.quad([x - half + 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z + half - 0.8], [x - half + 0.8, top - 3.6, z + half - 0.8], [0, 1, 0], [0.03, 0.03, 0.03], ALP.rock)
     // Four stones at its corners, and a slab over them that somebody has weighted with another.
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) stone(s, turned([x + a * (half - 0.9), top - 2.4, z + b * (half - 0.9)], a + b), [0.85, 1.15, 0.8], each([0.3, 0.28, 0.26], a * 2 + b), a * 3 + b, { stuff: ALP.rock, fine: 8, square: 0.2 })

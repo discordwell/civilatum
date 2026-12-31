@@ -162,3 +162,5 @@ export const flatOn = (o: V3, n: V3, turn = 0): Frame => {
 }
 /** Twelve numbers of a frame, as the painter takes them for whoever moves in one piece (Actor.copies): its middle, and its three axes, `tall` times as long upwards. */
 export const twelve = (o: V3, x: V3, y: V3, z: V3, tall = 1): number[] => [...o, ...x, y[0] * tall, y[1] * tall, y[2] * tall, ...z]
+/** A drop of dew, a pellet of mud: so small that a few corners are a ball. */
+export const bead = (s: Sink, o: V3, r: V3, c: RGB, stuff: number): void => skin(s, [[0.1, -1], [0.85, -0.5], [0.95, 0.3], [0.1, 1.05]].map(([k, y]) => Array.from({ length: 5 }, (_, j): V3 => { const a = -(j / 5) * Math.PI * 2; return [o[0] + Math.cos(a) * k! * r[0], o[1] + y! * r[1], o[2] + Math.sin(a) * k! * r[2]] })), c, stuff)

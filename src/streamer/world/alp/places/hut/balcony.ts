@@ -8,7 +8,7 @@ import type { Prop, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { rope } from './hoist'
 import { BALCONY, LEANS, lineAt, LANES, roofAt, WALL } from './plan'
-import { between, BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, once, paler, place, pole, quiet, SILVER, skin, stone, twelve } from './timber'
+import { bead, between, BURNT, cap, CUT, DARK, each, GREY, hewn, HONEY, once, paler, place, pole, quiet, SILVER, skin, stone, twelve } from './timber'
 
 // The balcony along the southern gable: boards with hearts sawn into them, through which the morning throws hearts onto the floor; on its rail the geraniums, red, a wood of them for whoever is as small as he is; and from its western post a line with the wash over to the apple tree.
 
@@ -317,14 +317,14 @@ function* left(site: Site): Generator<void, void, void> {
 function web(site: Site): void {
   const c: V3 = [-37.1, TOP + 5.6, front - 0.95], N = 15, R = 3.3, far = (i: number): number => R * (0.86 + 0.24 * dice(i * 3)), at = (i: number, r: number): V3 => { const a = (i / N) * Math.PI * 2 + 0.12 * Math.sin(i * 5); return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + 0.1 * Math.sin(r)] }
   const thread = (s: Sink, a: V3, b: V3, w = 0.016): void => { const d = unit(sub(b, a)), n: V3 = [-d[1] * w, d[0] * w, 0]; s.quad(add(a, n, -1), add(b, n, -1), add(b, n), add(a, n), [0, 0, 1], [0.76, 0.79, 0.83], ALP.dew); s.quad(add(a, [0, 0, w], -1), add(b, [0, 0, w], -1), add(b, [0, 0, w]), add(a, [0, 0, w]), [0, 1, 0], [0.76, 0.79, 0.83], ALP.dew) }
-  site.draw((s) => {
-    for (let i = 0; i < N; i++) thread(s, at(i, 0.12), at(i, far(i) + 0.5))
-    for (let r = 0.45, k = 0; r < R; r += 0.235, k++) for (let i = 0; i < N; i++) {
+  for (const half of [0, 1]) site.draw((s) => {
+    if (!half) for (let i = 0; i < N; i++) thread(s, at(i, 0.12), at(i, far(i) + 0.5))
+    for (let r = 0.45, k = 0; r < R; r += 0.235, k++) if (k % 2 === half) for (let i = 0; i < N; i++) {
       if (r > far(i) * 0.96 || r > far((i + 1) % N) * 0.96) continue
       const [p, q] = [at(i, r), at((i + 1) % N, r + 0.02)], mid = add(mul(add(p, q), 0.5), [0, -0.03 - 0.02 * r, 0])
       thread(s, p, mid, 0.011)
       thread(s, mid, q, 0.011)
-      for (const u of [0.2, 0.5, 0.8]) if (dice(i * 7 + k * 3 + u * 10) > 0.35) { const d = u < 0.5 ? mix3(p, mid, u * 2) : mix3(mid, q, u * 2 - 1), z = 0.026 + 0.034 * dice(i + k * 5 + u); stone(s, turned([d[0], d[1] - z * 0.6, d[2]], i), [z, z * 1.1, z], [0.8, 0.84, 0.88], i, { stuff: ALP.dew, fine: 6, flat: 0 }) }
+      for (const u of [0.2, 0.5, 0.8]) if (dice(i * 7 + k * 3 + u * 10) > 0.35) { const d = u < 0.5 ? mix3(p, mid, u * 2) : mix3(mid, q, u * 2 - 1), z = 0.026 + 0.034 * dice(i + k * 5 + u); bead(s, [d[0], d[1] - z * 0.6, d[2]], [z, z, z], [0.8, 0.84, 0.88], ALP.dew) }
     }
   }, { seen: 90, flat: true })
   site.actor<{ up: number }>({
