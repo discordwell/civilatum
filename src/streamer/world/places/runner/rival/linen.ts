@@ -1,4 +1,4 @@
-import { FLOATS, hex, Sink, unit } from '../../../../deadwatch/ending/mesh'
+import { FLOATS, hex, mix3, Sink, unit } from '../../../../deadwatch/ending/mesh'
 import { write } from '../../../signs'
 import { triangles, type P2 } from '../../../signs/cut'
 import { STUFF, type RGB, type V3 } from '../../../types'
@@ -75,6 +75,21 @@ function across(y: number): readonly [number, number] {
   return [Math.min(...cuts), Math.max(...cuts)]
 }
 const ROWS = 24, COLS = 8, DEEP = 2.36
+/** The same in triangles with no side longer than a fifth of a metre: the strokes of a figure are long, and bent round something their middles would sink into it. */
+function small(s: Sink, it: Sink): void {
+  const cuts = (a: V3, b: V3, c: V3, i: number): void => {
+    const [ab, bc, ca] = [[a, b], [b, c], [c, a]].map(([p, q]) => Math.hypot(p![0] - q![0], p![1] - q![1])) as [number, number, number], most = Math.max(ab, bc, ca), mid = (p: V3, q: V3): V3 => mix3(p, q, 0.5)
+    if (most > 0.2) {
+      const [p, q, r] = most === ab ? [a, b, c] : most === bc ? [b, c, a] : [c, a, b], m = mid(p, q)
+      cuts(p, m, r, i)
+      return cuts(m, q, r, i)
+    }
+    s.room(3)
+    for (const v of [a, b, c]) s.corner(v[0], v[1], v[2], 0, 0, 1, [it.data[i + 6]!, it.data[i + 7]!, it.data[i + 8]!], it.data[i + 9]!)
+  }
+  const at = (i: number): V3 => [it.data[i]!, it.data[i + 1]!, it.data[i + 2]!]
+  for (let i = 0; i < it.n; i += FLOATS * 3) cuts(at(i), at(i + FLOATS), at(i + FLOATS * 2), i)
+}
 /** The same sock in small pieces, so that it can lie round something. */
 export const soft = (figure: string, i: number): Sink => piece(`soft ${figure}${i}`, (s) => {
   const c = heelOf(figure, i), p = (r: number, k: number): V3 => { const y = -0.01 - (DEEP * r) / ROWS, [a, b] = across(y); return [a + ((b - a) * k) / COLS, y, 0] }
@@ -82,7 +97,9 @@ export const soft = (figure: string, i: number): Sink => piece(`soft ${figure}${
     const q = [p(r, k), p(r + 1, k), p(r + 1, k + 1), p(r, k + 1)] as const, [x, y] = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]
     s.quad(...q, [0, 0, 1], y > -0.17 || (y < -0.23 && y > -0.36) || x > 1 || inside(HEEL, x, y) ? c : CREAM, STUFF.cloth)
   }
-  words(s, figure, 0, -0.98, 1.16, 1.06, 0.055, [1])
+  const pen = new Sink()
+  words(pen, figure, 0, -0.98, 1.16, 1.06, 0.04, [1])
+  small(s, pen)
 })
 /** Bends a flat piece: `to` says where a point of it is, `out` in front of it, and which way it looks there. */
 export function bends(s: Sink, it: Sink, to: (x: number, y: number, out: number) => { at: V3; n: V3 }): void {

@@ -33,6 +33,8 @@ export function takes(me: Me, s: State): void {
   if (it && !it.off) {
     const t = s.tick - it.tick
     if (it.what === 'line' && t === HOLDS) say(s, 'sproing', 2, r.at, 1)
+    // He turns to whoever may know what has happened, and one reads it off him.
+    if (it.what === 'sock' && t === 5) regard(r, WORN / 60, 0)
     if (it.what === 'line' && t === HOLDS + 20) regard(r)
     if (t < (it.what === 'sock' ? WORN : DRAGS) && !s.fall && !s.held && !s.rail) return
     it.off = { tick: s.tick, at: r.at, yaw: r.yaw, v: r.v }
@@ -53,14 +55,22 @@ export function takes(me: Me, s: State): void {
 // ---- the sock
 
 /** Down over his helmet and before his eyes, and from his chin on it flies: so many of its metres for one of his head's, how round it lies about him, where it begins, and from where on it is loose. */
-const K = 1.16, ROUND = 0.7, TOP: V3 = [0.2, 0.95, 0], LOOSE = 1.75
-const slope = (u: number, t: number): number => -1.32 * smooth((u - 0.02) / 0.66) + (u > LOOSE ? (u - LOOSE) * (0.75 + 0.5 * Math.sin(t * 0.55 - u * 4)) : 0)
+const K = 1.4, ROUND = 0.82, TOP: V3 = [0.42, 0.93, 0], LOOSE = 1.9
+const slope = (u: number, t: number): number => -1.32 * smooth((u + 0.14) / 0.5) + (u > LOOSE ? (u - LOOSE) * (0.75 + 0.5 * Math.sin(t * 0.55 - u * 4)) : 0)
 /** Its middle line, a point every so often: ahead of his head's middle and up, and which way it goes there. */
 function middle(t: number): { x: number; y: number; a: number }[] {
   let [x, y] = [TOP[0], TOP[1]]
   return Array.from({ length: 45 }, (_, i) => { const a = slope(i * 0.05, t), p = { x, y, a }; x += Math.cos(a) * 0.05; y += Math.sin(a) * 0.05; return p })
 }
-wears('runner.sock', { draw(sink, s, { head }) {
+const blind = (s: State): number => { const it = meOf(s)?.took; return it?.what === 'sock' && !it.off ? s.tick - it.tick : -1 }
+wears('runner.sock', { pose(p, s) {
+  const t = blind(s)
+  if (t < 0) return
+  // He sees nothing, and feels for where it goes on.
+  const k = smooth(t / 9), feels = 0.16 * Math.sin(t * 0.22)
+  p.hands = [mix3(p.hands[0], [0.72, 0.42 + feels, -0.46], k), mix3(p.hands[1], [0.72, 0.42 - feels, 0.46], k)]
+  Object.assign(p, { splay: k, cock: p.cock + 0.12 * k * Math.sin(t * 0.17), you: 1 })
+}, draw(sink, s, { head }) {
   const it = meOf(s)?.took
   if (it?.what !== 'sock' || it.off) return
   const t = s.tick - it.tick, line = middle(t), long = 1 - 0.45 * Math.exp(-t / 2.5) * Math.cos(t * 0.9)
