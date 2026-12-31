@@ -141,7 +141,8 @@ export function stepFx(w: World, s: State, gives: (fx: Fx, w: World, s: State, t
     fx.tick++
     drift(fx)
   }
-  if (gone > 0) gives(fx, w, s, Math.min(gone, 6))
+  // (Six until 2026-12-31: whoever draws fewer than ten pictures a second had half the dust, and in stills there was none.)
+  if (gone > 0) gives(fx, w, s, Math.min(gone, 15))
   Object.assign(fx, { tick: s.tick, was: s.ride.at, yaw: s.ride.yaw })
   return fx
 }

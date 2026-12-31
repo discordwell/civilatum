@@ -32,7 +32,7 @@ vec3 ledge(vec2 q){
   if(vFray>.01){ near_=max(near_,vFray); s=min(s,r.a*.25+.04-.2*vFray-step(fract(r.b*13.7),.8*vFray-.35)); }
   float t=clamp(1.-s/vHow.y,0.,1.);
   // Along its edge it has cracked, and each piece has settled as it liked.
-  float slab=s<=0.?-1.:-vHow.y*(1.-sqrt(max(1.-t*t,0.)))-near_*(.03*(1.-smoothstep(.02,.1,r.a))+.045*fract(r.b*5.3));
+  float slab=s<=0.?-1.:-vHow.y*(1.-sqrt(max(1.-t*t,0.)))-near_*(.012*(1.-smoothstep(.015,.07,r.a))+.04*fract(r.b*5.3));
   float ground=-THICK*(1.-smoothstep(.1,.75,-s))+vLoose*(1.-smoothstep(-.1,.03+2.2*vLoose,s));
   return ground>slab?vec3(min(ground,0.),s,0.):vec3(slab,s,1.);
 }

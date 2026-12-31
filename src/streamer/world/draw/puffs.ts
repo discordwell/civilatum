@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import { fxOf, softNow, type Fx, type Lands } from '../fx/memory'
 import type { Cone, State } from '../types'
+import { CONED } from './cones'
 import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
 import { AIR } from './light'
@@ -30,6 +31,8 @@ out vec2 q;
 out vec4 tint;
 out vec3 lies;
 out float deep, sun, odd, big, rushes;
+out vec3 lamps; // what falls on it from above, as on the floor it comes from (cones.ts): in the stunt lot one had not seen it
+${CONED}
 void main(){
   int corner=int(nth+.5);
   q=vec2(corner&1,corner>>1)*2.-1.;
@@ -54,6 +57,7 @@ void main(){
   // It hangs over the shadow it is in: half of it is in the light all the same.
   sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?.45+.55*texture(nearShade,s*.5+.5):1.;
   tint=paint; deep=gl_Position.w; odd=way.w; big=where.w;
+  lamps=coned(vec3(1.),where.xyz,vec3(0.,1.,0.));
 }`
 
 const FRAGMENT = `
@@ -63,6 +67,7 @@ in vec2 q;
 in vec4 tint;
 in vec3 lies;
 in float deep, sun, odd, big, rushes;
+in vec3 lamps;
 uniform highp sampler2D depth;
 uniform sampler2DArray marks;
 uniform vec3 right, up, ahead;
@@ -139,7 +144,7 @@ void main(){
   float l=clamp(dot(m,key)/max(length(m),.01)*.55+.5,0.,1.);
   // The sun comes through its edge from behind.
   float through=max(dot(ahead,key),0.);
-  vec3 light=glow*sun*(.34+.6*l*l+through*through*(.45+.6*(1.-body)))+shade*(.8+.28*m.y);
+  vec3 light=glow*sun*(.34+.6*l*l+through*through*(.45+.6*(1.-body)))+shade*(.8+.28*m.y)+lamps*(.7+.4*l);
   color=vec4(packed(lin(tint.rgb)*light),a);
 }`
 

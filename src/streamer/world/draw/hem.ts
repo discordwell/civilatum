@@ -41,6 +41,8 @@ type Yard = { x: number; z: number; low: number; high: number; from: readonly [n
 
 export function hem(gl: GL, half: number, cell: number, height: (x: number, z: number) => number) {
   const step = cell / FINER
+  // A colour as one number. (The fourth is 1: with all its bits set such a number is none, and a pale stone was blue.)
+  const four = new Uint8Array([0, 0, 0, 1]), asOne = new Float32Array(four.buffer)
   let yards: Yard[] = []
   const vaos = [stone(), blades()].map((points) => ({ vao: gl.createVertexArray()!, shape: gl.createBuffer()!, list: gl.createBuffer()!, points: new Float32Array(points) }))
   return {
@@ -75,9 +77,8 @@ export function hem(gl: GL, half: number, cell: number, height: (x: number, z: n
               if (dice(seed + salt + n * 5) >= much) continue
               // Away from the edge, most of them near it; and a little along it.
               const off = out * (dice(seed + salt + 1 + n * 5) ** 1.6 * 1.5 - 0.1), aside = (dice(seed + salt + 2 + n * 5) - 0.5) * 1.4
-              const c = [0, 1, 2].map((e) => floors[from * 4 + e]!)
-              // (The fourth is 1: with all its bits set such a number is none, and a pale stone was blue.)
-              list![kind].push(i + (Math.cos(way) * off - Math.sin(way) * aside), j + (Math.sin(way) * off + Math.cos(way) * aside), way, dice(seed + salt + 3 + n * 5), new Float32Array(new Uint8Array([c[0]!, c[1]!, c[2]!, 1]).buffer)[0]!)
+              for (let e = 0; e < 3; e++) four[e] = floors[from * 4 + e]!
+              list![kind].push(i + (Math.cos(way) * off - Math.sin(way) * aside), j + (Math.sin(way) * off + Math.cos(way) * aside), way, dice(seed + salt + 3 + n * 5), asOne[0]!)
             }
           }
           put(0, PIECES[over] ?? 0.1, 1.4, 11, up ? k : tint)

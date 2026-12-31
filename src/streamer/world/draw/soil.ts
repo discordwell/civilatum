@@ -164,13 +164,12 @@ void main(){
   float side=0., crack=0., beam=1., blown=0., lit_=0.;
   if(slab){
     bool up_=LIES[int(id)]>LIES[int(other)];
-    vFray=fray;
     int over=int(up_?id:other), under=int(up_?other:id);
     vIn=up_?edge:-edge;
     vTo=up_?to:-to;
     vAt=G.xz;
     vHow=BREAKS[over];
-    float near2_=1.-smoothstep(.006,.03,px);
+    vFray=fray;
     vFine=max(log2(px*256.),0.);
     // Sand drifts the furthest, turf grows in; rubbish and stone lie where they lie.
     float runs=under==3||under==15?.115:under==1?.075:under==2||under==4?.085:.02;
@@ -180,20 +179,19 @@ void main(){
     body_=up_?c:beside;
     c=mix(loose,body_,h.x);
     // The light runs along its lip.
-    float lip=h.x*(1.-smoothstep(vHow.y*.5,vHow.y+.03+px,h.y));
+    lit_=h.x*(1.-smoothstep(vHow.y*.5,vHow.y+.03+px,h.y));
     id=float(h.x>.5?over:under);
     other=float(h.x>.5?under:over);
     edge=abs(h.y);
     beam=h.w;
-    lit_=lip;
     n=normalize(vec3(n.x-lean.x,n.y,n.z-lean.y));
     // Along the ground they would be holes in it: there lie some that have a body (hem.ts).
     if(h.x<.5){ bit=bits(G.xz,-h.y,px,dome); bit.xz*=smoothstep(.1,.32,-dot(way,n)); }
     // Sand lies in tongues on it, thick at the edge and thin where they end.
-    else if(under==3||under==15||under==2) blown=smoothstep(.0,.34,blots(G.xz/1.7).g*.62+blots(G.zx/.43).b*.3*near2_-.52+.46*exp(-max(h.y,0.)*4.6))*.8*(1.-.85*fray);
+    else if(under==3||under==15||under==2) blown=smoothstep(.0,.34,blots(G.xz/1.7).g*.62+blots(G.zx/.43).b*.3*(1.-smoothstep(.006,.03,px))-.52+.46*exp(-max(h.y,0.)*4.6))*.8*(1.-.85*fray);
     tar=1.-blown;
     // What a slab is made of inside: grit, earth.
-    if(over==5||over==12) body_=mix(tarmac(body_),vec3(.66,.62,.57),.35);
+    if(over==5||over==12) body_=mix(tarmac(body_),vec3(.66,.62,.57),.2);
     if(over==1) body_=vec3(.47,.33,.21);
   }
 #endif
@@ -294,9 +292,9 @@ void main(){
     }
 #ifdef SLABS
     if(slab){
-      c=mix(c*(1.+.4*lit_),loose,blown);
+      c=mix(c*(1.+.16*lit_),loose,blown);
       // Where it has broken off one sees into it.
-      c=mix(c,body_*(.62+.5*blots(vec2(G.x-G.z,G.x+G.z)/.31).g),side);
+      c=mix(c,body_*(.4+.45*blots(vec2(G.x-G.z,G.x+G.z)/.31).g),side);
       c=mix(c*(1.-.5*bit.z),body_*bit.y,bit.x)*(1.-.8*crack);
       n=normalize(n+vec3(dome.x,.15,dome.y)*1.1*bit.x);
     }
