@@ -45,7 +45,7 @@ export function dives(site: Site): void {
     draw(m, sink, s, shot) {
       const t = s.tick - m.tick
       if (m.n < 1 || t < 0 || t > T.stays) return
-      const his = m.yaw - LOOKS, less = ASIDE * (1 - nearer(shot)), place = add(m.at, [Math.sin(his), 0, Math.cos(his)], -less)
+      const his = m.yaw - LOOKS, less = (ASIDE * (1 - nearer(shot))) / 2, place = add(m.at, [Math.sin(his), 0, Math.cos(his)], -less)
       const goes = smooth((t - T.stays + 60) / 60), bob = m.wet ? 0.07 * Math.sin(s.tick / 23) : 0
       if (which(m, 2) === 0) {
         if (t < T.comes) return
