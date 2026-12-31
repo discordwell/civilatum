@@ -3,6 +3,8 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
+import { alpine } from './alp'
+import { ALP_HEAVEN } from './alp/sky'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -61,7 +63,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
     flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
     hem: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'HEM']),
-    sky: plain?.sky ?? pass(gl, SKY_VERTEX, SKY, s),
+    sky: plain?.sky ?? pass(gl, SKY_VERTEX, style === 'alp' ? ALP_HEAVEN : SKY, s),
     motes: plain ? plain.motes : ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
     above: fromAbove(gl, s, FINER),
@@ -108,6 +110,7 @@ export function kit(gl: GL) {
   gl.bindSampler(METRES, plain)
   const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
   let wool: WebGLTexture | null = null
+  let alp: ReturnType<typeof alpine> | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
@@ -144,6 +147,8 @@ export function kit(gl: GL) {
       }
     },
     wool: () => wool,
+    /** What only the alp has (draw/alp/), made when somebody first asks for it. */
+    alp: () => (alp ??= alpine(gl)),
     relief: () => relief,
     tiles() {
       for (const _ of this.load());
@@ -171,6 +176,7 @@ export function kit(gl: GL) {
     shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string; /** Pictures for which the shadow of what moves in it will still do. */ waits: number } | null,
     dispose() {
       this.map?.dispose()
+      alp?.dispose()
       gl.deleteTexture(tiles)
       gl.deleteTexture(wool)
       gl.deleteTexture(relief)
