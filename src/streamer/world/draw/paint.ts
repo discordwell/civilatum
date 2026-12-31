@@ -22,6 +22,8 @@ import { grows, middle } from './tufts'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
+/** Metres from the eye at which nothing is sharp through a lens wide open (Eye.soft). In the climb he is fifteen away, and what is close behind him twenty to thirty. */
+const BLURS = 34
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
@@ -413,7 +415,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
     // Out of the lens nobody sees a single leaf.
-    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, plain: much.plain / 2 } : much, meadow, old, over)
+    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, blurs: BLURS } : much, meadow, old, over)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft)

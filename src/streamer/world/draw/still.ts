@@ -12,7 +12,7 @@ import { shaped, type Shape, type Tips } from './shapes'
 export const SEEN = 95
 
 /** How much of everything a picture wants: its plain versions so much nearer, and things only up to such a part of the way at which they are still seen. */
-export interface Much { plain: number; seen: number }
+export interface Much { plain: number; seen: number; /** From so many metres on the lens is so soft that the plain ones do at half the way. */ blurs?: number }
 /** As it lies in the shadow round him; and for a shadow far away, for the light from above and what the grass asks, and for a puddle. */
 export const NEARBY: Much = { plain: 0.4, seen: 1 }, FAR: Much = { plain: 0.12, seen: 0.6 }, OVER: Much = { plain: 0.3, seen: 0.6 }, PLAINER: Much = { plain: 0.2, seen: 0.6 }
 
@@ -208,7 +208,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen }: Much, cost: Counted, most = Infinity) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity }: Much, cost: Counted, most = Infinity) {
       if (!all) return
       finish()
       runs.length = airy.length = 0
@@ -224,8 +224,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
             if (far > (k.seen || !k.r ? reach : (reach * r) / k.r) + r || !sees(see, x, y, z, r)) continue
+            const soon = (far > blurs ? plain / 2 : plain) * r
             let q = 0
-            while (far > shapes[q]!.upto * plain * r) q++
+            while (far > shapes[q]!.upto * soon) q++
             who[some] = i
             which[some++] = q
           }
