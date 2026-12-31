@@ -38,7 +38,9 @@ export const FALLS = 54
 const FIRST = 84, EASIER = 4, SLOWEST = 112
 
 /** A duck further off than this is set down so far behind him, and each other one so much further: nobody looks there, and it comes past him with a roar. */
-const FAR = 60, BEHIND = 26, APART = 9
+const FAR = 60, BEHIND = 20, APART = 8
+/** On either side of the road, or they would queue up behind him: nobody drives through him, and in the middle of it all five had come too late to be seen at the start. */
+const LANES = [4.6, -4.6] as const
 /** Whoever is late tears along behind the others until he has caught up, from so far. */
 const TEARS = 34, LATE = 40
 /** Metres before him, or behind him, at which they like to drive, the foremost first: so he always has somebody to catch and one beside him, and
@@ -68,7 +70,7 @@ function begins(me: Racers, s: State, him: { s: number; side: number }): void {
   const r = me.race, off = near(LINE, him.s)
   Object.assign(r, { is: 'count', since: s.tick, gone: off, was: him.s, seen: s.tick, won: false, first: -1 })
   const late = me.all.filter((d) => Math.abs(near(him.s, d.gone)) > FAR).sort((a, b) => near(him.s, b.gone) - near(him.s, a.gone))
-  for (const [k, d] of late.entries()) Object.assign(d, { gone: d.gone + near(d.gone, him.s - BEHIND - APART * k), v: 24, fly: null, y: 0, vy: 0, hit: 0, waits: 0 })
+  for (const [k, d] of late.entries()) Object.assign(d, { gone: d.gone + near(d.gone, him.s - BEHIND - APART * k), side: LANES[k % 2], v: 24, fly: null, y: 0, vy: 0, hit: 0, waits: 0 })
   for (const d of me.all) d.stops = ''
   r.from = me.all.map((d) => d.gone - off - near(him.s, d.gone))
   say(s, 'quack', 2, FINISH.o, 1)

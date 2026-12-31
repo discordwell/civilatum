@@ -2,7 +2,7 @@ import { add, box, cross, mix3, rod, type RGB, type V3 } from '../../../deadwatc
 import { mouths, type Mouth } from '../../isle/mouth'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
-import { clamp } from '../../ride/tuning'
+import { clamp, wrap } from '../../ride/tuning'
 import { STUFF, type Actor, type Prop, type Rail, type Site } from '../../types'
 import { DECK, DOWN, F, GATE, kick, LOOP, LOT, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, RIM, slide, UP } from './plan'
 import { arrows, C, closeBy, fittings, lattice, patch, slab, stops, strut, way, type Stop } from './shapes'
@@ -113,6 +113,8 @@ export const LOOPS: readonly Rail[] = [
 const TAKES: Rail = { id: 'flips.loop', kind: 'loop', reach: 2.8, speed: 1.5, push: 15, both: true, ...round }
 const MIDDLE: V3 = [LOOP.x, F, (LOOP.z0 + LOOP.z1) / 2]
 const MOUTHS: readonly Mouth[] = [
+  // From the side straight at it: under its ring it takes him as well (below). The way round to one of its ends had been five seconds of driving away from it.
+  { at: MIDDLE, deep: 32, least: 6 },
   { at: [LOOP.x - 9, F, LOOP.z0], yaw: 0, seen: MIDDLE, deep: 32, least: 6 },
   { at: [LOOP.x + 9, F, LOOP.z1], yaw: Math.PI, seen: MIDDLE, deep: 32, least: 6 },
 ]
@@ -124,7 +126,10 @@ const under: Actor<Record<string, never>> = {
     const r = s.ride, [x, y, z] = r.at
     if (r.kind !== 'wheel' || s.auto || r.v < 2 || r.air > 2 || s.fall || s.held || s.rail || Math.abs(x - LOOP.x) > 3.2 || z < LOOP.z0 - 2.4 || z > LOOP.z1 + 2.4 || Math.abs(y - F) > 1) return
     if (s.moments.some((m) => m.kind === 'off' && m.what === TAKES.id && s.tick - m.tick < 90)) return
-    const line = lineOf(TAKES), back = Math.cos(r.yaw) < 0, along = clamp(back ? line.long - 9 - (x - LOOP.x) : 9 + x - LOOP.x, 0, line.long), p = onLine(line, along).at
+    // First he turns into its line, quickly, and then it has him.
+    const to = Math.cos(r.yaw) < 0 ? Math.PI : 0, turn = wrap(to - r.yaw)
+    if (Math.abs(turn) > 0.45) return void (r.yaw = wrap(r.yaw + clamp(turn * 0.3, -0.13, 0.13)))
+    const line = lineOf(TAKES), back = to > 0, along = clamp(back ? line.long - 9 - (x - LOOP.x) : 9 + x - LOOP.x, 0, line.long), p = onLine(line, along).at
     s.rail = { id: TAKES.id, along, v: Math.max(r.v, 7), back, since: s.tick, off: [x - p[0], y - p[1], z - p[2]] }
     say(s, 'rail', 3, r.at, 1, TAKES.id)
   },
