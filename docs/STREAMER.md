@@ -127,7 +127,7 @@ and thinks better of it. OVERWHELMINGLY POSITIVE. Then the set switches off.
 
 The two buttons are yours (Enter, P, Space or a click); the show stands still for each, and after four seconds it goes by itself. Whoever has seen it once in this browser may leave it with Esc, which else pauses it as
 always. How many wishlists and reviews there are in the end comes from the viewers (`comesOf`, `launch/timing.ts`), and the days after go on from there. Chat goes along with every beat and types nothing in the two silences; the light wants THRILLED at the end; your
-face looks at what everybody looks at. The pictures are of whole worlds and are got ready while Publish still stands (`launch/ready.ts`): where there is no WebGL 2, or one of them is not there in time, the same beats are drawn (`launch/steam/Drawn.tsx`), and with less motion they are stills.
+face looks at what everybody looks at. The pictures are of whole worlds and are got ready from the moment everything is tested (`launch/ready.ts`): where there is no WebGL 2, or one of them is not there in time, the same beats are drawn (`launch/steam/Drawn.tsx`), and with less motion they are stills.
 The shop is called Steam and is ours to look at: a kettle for its mark, dark where one sells and paper where one buys. Then Streamr.tv, where every channel of the first screen plays your
 game, each in another place of it (strips of pictures taken from the game, `launch/strips/`), and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
 title, your channel's name and your face on it, a line about something this run did, and the run's receipt (its longest
