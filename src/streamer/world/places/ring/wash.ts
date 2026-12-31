@@ -1,5 +1,6 @@
 import { add, atIn, box, hex, mul, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, blue, gold, ink, lathe, line, metal, puff, red, sides, tau, white } from '../../../roll/props/kit'
+import { inHisWay } from '../../draw/way'
 import { toEye } from '../../isle/bubble'
 import { pileOf, seatsOf } from '../../isle/pile'
 import { stooped, stoops } from '../../isle/stoop'
@@ -19,6 +20,8 @@ const FROM = 447, TO = 463, HALF = 4.3, HIGH = 6.4
 /** Where each brush stands along the way and beside its middle, and which way it shoves whoever goes clockwise. */
 const BRUSHES = [{ s: 451.5, side: -2.15, shove: 1 }, { s: 457.5, side: 2.15, shove: -1 }] as const
 const FOAM = 20 * 60, SHINE = 60 * 60
+/** So near to the middle of a brush he does not come, in metres; and so fast it pushes him out, in metres a second. */
+const THICK = 1.85, PUSHES = 7
 /** So many metres over the road are free under the signs; and so far before the first and behind the last one they duck. */
 const LOW = HIGH - 0.42, DUCKS = 2.6
 /** From there on one looks in at him: so far before the way in, until he is so far out of it again. */
@@ -98,6 +101,9 @@ export function wash(site: Site): void {
       if (!inside || r.kind !== 'wheel') return
       const forth = Math.cos(along(here).yaw - r.yaw) > 0 ? 1 : -1
       for (const b of BRUSHES) {
+        // Nobody gets into one: whoever steered into it had stood there as a ghost behind its bristles (a stranger, 2026-12-31).
+        const { o } = ground(b.s, b.side), [x, z] = [r.at[0] - o[0], r.at[2] - o[2]], off = Math.hypot(x, z) || 1, out = Math.min(PUSHES / 60, THICK - off)
+        if (out > 0 && r.at[1] < y + 4) r.at = [r.at[0] + (x / off) * out, r.at[1], r.at[2] + (z / off) * out]
         const d = Math.abs(here - b.s)
         if (d > 1.9 || r.at[1] > y + 4) continue
         // A soft big shove, stronger in the middle of it, and the tower nods.
@@ -112,7 +118,7 @@ export function wash(site: Site): void {
     },
     draw(m, sink, s, shot, w) {
       const far = Math.hypot(mid.x - shot.at[0], mid.z - shot.at[2])
-      if (far < 260) BRUSHES.forEach((b, i) => brush(sink, ground(b.s, b.side), m.spin * (i ? -1 : 1), [red, gold][i], far))
+      if (far < 260) BRUSHES.forEach((b, i) => { const f = ground(b.s, b.side); if (!inHisWay(f, [0, HIGH / 2, 0], [1.1, HIGH / 2, 1.1], shot)) brush(sink, f, m.spin * (i ? -1 : 1), [red, gold][i], far) })
       const r = s.ride, near = far < 60 && m.inside ? whereOn(r.at[0], r.at[2]).s : null
       if (near !== null) for (const b of BRUSHES) splashes(sink, ground(b.s, b.side), s.tick, Math.max(0, 1 - Math.abs(near - b.s) / 5), Math.sign(b.side))
       const foam = 1 - (s.tick - m.foam) / FOAM

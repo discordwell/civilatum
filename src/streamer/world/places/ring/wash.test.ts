@@ -8,20 +8,20 @@ import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { live } from '../../land/stage'
 import { create, eyeOf, step } from '../../ride'
-import type { Eye, State, Wheel } from '../../types'
+import type { Eye, Input, State, Wheel } from '../../types'
 import { along, whereOn } from './road'
 
 // Third link, P3921 and L9800 (2026-12-31): Grandma's head went through the sign and the roof as if they were glass, and the eye was in the brushes.
 const w = buildNow(bigCheese.map), IN = 447, OUT = 463
 /** Through it with three hats and Grandma on top, clockwise or the other way; `each` tick between the signs. */
-function through(way: 1 | -1, shape: number, each: (s: State, e: Eye, here: number) => void): void {
+function through(way: 1 | -1, shape: number, each: (s: State, e: Eye, here: number) => void, keys_: (i: number) => Input = () => ({ drive: 1 })): void {
   const p = along(way > 0 ? IN - 14 : OUT + 14), s = create(w, { seed: 1, ride: 'wheel', at: { at: [p.x, w.solid.under(p.x, 60, p.z)!.y, p.z], yaw: way > 0 ? p.yaw : p.yaw + Math.PI }, found: ['cowboy', 'box', 'party'] })
   const g = (s.game = bigCheese.begin(s, w, 0)) as Rules
   g.open = null
   Object.assign(s, { tick: 7200, saves: 99 })
   ;(s.ride as Wheel).v = 7
   for (let i = 0; i < 330; i++) {
-    const keys = bigCheese.input!(g, s, w, { drive: 1 })
+    const keys = bigCheese.input!(g, s, w, keys_(i))
     step(w, s, keys)
     bigCheese.step(g, s, w, keys)
     if (i === 1) Object.assign(meOf(s, 'grandma')!, { does: 'rides', nth: 0, since: s.tick, rode: 1 })
@@ -52,4 +52,13 @@ test('whoever sits on top ducks under both signs and the roof, and is as high as
     expect(high - s.ride.at[1], `at ${here.toFixed(1)}`).toBeLessThan(6.4)
   })
   expect(n).toBeGreaterThan(60)
+}, 20000)
+// A second stranger steered into a brush and stood there, a ghost behind its bristles (2026-12-31).
+test('nobody gets into a brush, however he steers', () => {
+  for (const [s_, side, lean] of [[451.5, -2.15, -1], [457.5, 2.15, 1]] as const) for (const from of [50, 80, 100]) {
+    const p = along(s_, side)
+    let near = Infinity
+    through(1, 16 / 9, (s) => { near = Math.min(near, Math.hypot(s.ride.at[0] - p.x, s.ride.at[2] - p.z)) }, (i) => ({ drive: i > from + 40 && i < from + 120 ? 0 : 1, lean: i > from && i < from + 40 ? lean : 0 }))
+    expect(near, `steers at ${from}`).toBeGreaterThan(1.5)
+  }
 }, 20000)
