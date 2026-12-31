@@ -52,7 +52,7 @@ wears(ID, {
     if (which(m, 2) === 0) { if (t > T.out && t < T.on) Object.assign(p, { gaze: [1, 6, 0], you: 0 }); if (t > T.goes && t < T.gone + 30) Object.assign(p, FACES.unsure) }
     else if (t > U.up && t < U.goes) {
       const k = smooth((t - U.up) / 8)
-      p.hands = [p.hands[0], mix3(p.hands[1], [0.34, 0.72, 0.42], k)]
+      p.hands = [p.hands[0], mix3(p.hands[1], [0.34, 0.5, 0.62], k)]
       Object.assign(p, t < U.turns ? FACES.proud : FACES.sad)
     }
   },
@@ -95,10 +95,10 @@ function opens(s: Sink, crown: V3, back: V3, ahead: V3, floor: number, t: number
 }
 
 const PAPERS = [0xff5d8f, 0xffc531, 0x35c4b5, 0xff5d8f, 0xf7f0dc, 0x8b5cf6].map(hex)
-/** Paper on a toothpick. */
+/** Paper on a toothpick, and he holds it out to the side on which one sees it. */
 function drink(s: Sink, hand: V3, ahead: V3, t: number): void {
   if (t < U.up || t > U.gone) return
-  const u = Math.max(0, (t - U.goes) / (U.gone - U.goes)), up = unit(add([0, 1, 0], ahead, -0.12 + 0.05 * Math.sin(t * 0.2))), rise = smooth((t - U.up) / 8), o = add(add(hand, [0, 1, 0], 5.5 * u * u), ahead, -5 * u * u)
+  const u = Math.max(0, (t - U.goes) / (U.gone - U.goes)), right: V3 = [-ahead[2], 0, ahead[0]], up = unit(add(add([0, 1, 0], ahead, 0.1 + 0.05 * Math.sin(t * 0.2)), right, 0.62 + 0.08 * Math.sin(t * 0.13))), rise = smooth((t - U.up) / 8), o = add(add(hand, [0, 1, 0], 5.5 * u * u), ahead, -5 * u * u)
   const tip = add(o, up, 0.35 + 1.45 * rise), open = smooth((t - U.open) / 6), turns = smooth((t - U.turns) / 5) * (1 + 0.25 * Math.exp(-Math.max(0, t - U.turns) / 5) * Math.sin(t))
   line(s, turned([0, 0, 0], 0), add(o, up, -0.35), add(tip, up, 0.22), 0.045, hex(0xf0cf98), 6, STUFF.wood)
   const r = 0.12 + 1.3 * open, y = lerp(-0.42, 0.6, turns), side = unit(cross(ahead, up)), g: Frame = { o: tip, x: cross(up, side), y: up, z: side }

@@ -20,6 +20,8 @@ const SKY = hex(0x36b3dc), STRING = hex(0xfff8e8), DROP = hex(0xe9fbff)
 export function dives(site: Site): void {
   const me: Actor<Dives> = {
     id: ID, at: [-30, 4, -272], wakes: 110, seen: 170, sudden: true,
+    // Nobody steers for it; but whoever says so stays in the picture, large and near as it is (land/stage.ts).
+    lure: () => null,
     begin: () => ({ ...quiet(), up: 0, at: [0, 0, 0], yaw: 0, wet: true }),
     step(m, s, w) {
       const r = s.ride, [x, y, z] = r.at, t = s.tick - m.tick
