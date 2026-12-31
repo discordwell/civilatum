@@ -62,11 +62,11 @@ function glances(p: Pose, s: State, r: Wheel, eye: number) {
   toward(p, ease(turns * 2.6), { ears: 0.45 })
   // Just saved, he has to breathe out first (balance.ts).
   toward(p, ease(turns * 1.7) * ease((age(s, 'save') - 52) / 14), glee > 0.12 ? FACES.glad : AT_YOU[restOf(r).nth % AT_YOU.length]!)
-  toward(p, ease(turns * 1.7), { turn: eye * 0.56, nod: 0.08, cock: 0.12 * Math.sign(eye), lift: LOW })
-  toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.34 })
+  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.08, cock: 0.12 * Math.sign(eye), lift: LOW })
+  toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.4 })
 }
 /** What he has to say to you, each after what he was just about (`hums`): nice, isn't it; that was a fine one; watch this; and, are you still there? */
-const AT_YOU = [{ ...FACES.calm, smile: 0.42, arch: 0.4 }, FACES.glad, { ...FACES.proud, wry: 0.45 }, { ...FACES.calm, smile: 0.3, wry: 0.6, arch: 0.55 }] as const
+const AT_YOU = [{ ...FACES.calm, shut: 0.14, low: 0.36, smile: 0.5, arch: 0.4 }, FACES.glad, { ...FACES.proud, shut: 0.26, wry: 0.45 }, { ...FACES.calm, shut: 0.14, low: 0.3, smile: 0.36, wry: 0.6, arch: 0.55 }] as const
 
 /** Something rings, honks or quacks near him: his ears go up before the rest of him knows, and his eyes go there. What he does himself he does not hear. */
 function hears(p: Pose, s: State, foot: Frame) {
@@ -95,8 +95,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   const t = s.tick / 60, v = Math.abs(r.v)
   const { drive } = s.input
   const near = eye < 0 ? 1 : -1
-  // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 35 degrees to you (`glances`).
-  Object.assign(p, { ...FACES.calm, yaw: eye * 0.18, turn: eye * (0.5 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
+  // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 30 degrees to you (`glances`).
+  Object.assign(p, { ...FACES.calm, yaw: eye * 0.25, turn: eye * (0.5 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
   stride(p, s, r, t, drive < 0)
   const soles = p.feet, toes = p.toes
   p.cock += 0.05 * Math.sin(t * 1.7)

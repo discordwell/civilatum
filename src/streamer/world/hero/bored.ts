@@ -15,11 +15,11 @@ export function hums(p: Pose, t: number, eye: number, turns: number, rest: { nth
   // The tune the cheese plays (noise/): he whistles it.
   if (which === 0) toward(p, u, { ...FACES.whistles, nod: p.nod + 0.07 * beat, cock: p.cock + 0.09 * Math.sin(turns), ears: 0.2 + 0.2 * beat, up: p.up + 0.03 * beat })
   // Clouds.
-  else if (which === 1) toward(p, u, { ...FACES.glad, mouth: 0.14, nod: 0.24, turn: eye * 0.48, gaze: [3, 5, 0], ears: 0.35 })
+  else if (which === 1) toward(p, u, { ...FACES.glad, mouth: 0.14, nod: 0.24, gaze: [3, 5, 0], ears: 0.35 })
   // Down at what he stands on: it runs.
-  else if (which === 2) toward(p, u, { ...FACES.calm, smile: 0.3, arch: 0.3, turn: eye * 0.42, nod: -0.16 + 0.03 * beat, gaze: [1.3, -0.5, 0], ears: 0.15 })
+  else if (which === 2) toward(p, u, { ...FACES.calm, smile: 0.3, arch: 0.3, nod: 0.02 + 0.03 * beat, gaze: [1.3, -0.5, 0], ears: 0.15 })
   // Something smells.
-  else toward(p, u, { ...FACES.calm, arch: 0.5, pucker: 0.3 + 0.25 * Math.sin(t * 19), nod: 0.14 + 0.03 * Math.sin(t * 19), turn: eye * 0.42, ears: 0.5, gaze: [4, 1.6, 0] })
+  else toward(p, u, { ...FACES.calm, arch: 0.5, pucker: 0.3 + 0.25 * Math.sin(t * 19), nod: 0.14 + 0.03 * Math.sin(t * 19), ears: 0.5, gaze: [4, 1.6, 0] })
 }
 
 /** Back on it after a fall, `t` ticks ago, with nothing to do yet: he shakes it off, sets the helmet straight, sees that you have seen it; and yawns, forty ticks, as if nothing had been. */

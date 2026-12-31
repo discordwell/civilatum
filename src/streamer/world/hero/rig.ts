@@ -155,12 +155,12 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
-  // Turned right round it goes round with him.
-  let out = p.yaw * mix(0.35, 1, ease((Math.abs(p.yaw) - 0.9) / 0.8)) + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2)) - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
+  // Turned right round it goes round with him; when he only looks round at you it hardly does, or it would come up before his face.
+  let out = mix(clamp(p.yaw, -0.45, 0.45) * 0.35, p.yaw, ease((Math.abs(p.yaw) - 1.2) / 0.6)) + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2)) - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
   if (viewer) {
     // Whoever looks at him from behind sees it on the side his face is not on: `line` is the way straight at the eye. On the other it came up before his nose, or between his legs.
     const [vx, , vz] = unit(relative(foot, viewer)), [hx, , hz] = relative(foot, add(foot.o, head.x)), line = Math.atan2(vz, -vx)
-    const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.36 * face
+    const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.62 * face
     out += (face > 0 ? Math.min(0, edge - out) : Math.max(0, edge - out)) * clamp(cos(line) * 2 + 0.3) * clamp(cos(out - line) * 2 + 0.6)
   }
   const yaw = slowly(m, s, 'tail', out, 0.15, true)
