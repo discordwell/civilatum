@@ -199,8 +199,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (s.tick === 40 && drops(r, s)) say(s, 'act', 3, s.ride.at, 1, 'spawn')
   if (r.drops && !r.up && s.tick > 60 && !s.held && !s.fall) r.up = s.tick
   arriving(r.seen, s)
-  // The name of a place waits until the window over the mountain has been read, and until he has brought the first one home: it would begin in the next tick.
-  if (r.seen.card && (storyOf(s)?.show || justThere(w, s, HALT) || (s.rider && play.waitsFor(s, 'brought')))) r.seen.card.tick = s.tick + 1
+  // The name of a place waits until the window over the mountain has been read, and the first time until that has been there at all: it had come twice, before and after it. Whoever is somewhere else by then gets none.
+  if (r.seen.card && (storyOf(s)?.show || justThere(w, s, HALT) || play.waitsFor(s, 'window'))) r.seen.card = s.place === r.seen.card.place ? { ...r.seen.card, tick: s.tick + 1 } : null
   gets(r, s)
   itches((r.whirl ??= whirl()), s, w, !r.open && !s.auto && s.place !== 'heap' && !climbOf(s) && !inFinale(s) && !storyOf(s)?.show)
   if (r.day) ages(r.day, r, s)

@@ -8,8 +8,8 @@ import { topOf } from './tower'
 // just seen it, over his head and whoever sits on that.
 
 const INK = hex(0x302035), PAPER = hex(0xfffaf0)
-/** How high its letters are, as a part of the picture, and at least so many pixels; so much of its width it takes at the most; and so near to its upper edge it may come. */
-const HIGH = 0.042, LEAST = 17, WIDE = 0.74, EDGE = 0.13
+/** How high its letters are, as a part of the picture, and at least so many pixels; so much of its width it takes at the most; so near to its upper edge it may come, and so many pixels to the others. */
+const HIGH = 0.036, LEAST = 16, WIDE = 0.66, EDGE = 0.13, MARGIN = 12
 /** `u`: how far the rays are, 0 to 1. The words are there as long, and a moment longer. */
 export function whatFor(sink: Sink, s: State, shot: Shot, words: string, u: number): void {
   if (u <= 0 || u >= 1.25) return
@@ -21,9 +21,9 @@ export function whatFor(sink: Sink, s: State, shot: Shot, words: string, u: numb
   let k = Math.max(HIGH * shot.h, LEAST) / px
   const long = measure(words, { high: k }).w * px
   k *= Math.min(1, (WIDE * shot.w) / long)
-  const half = (Math.min(long, WIDE * shot.w) / 2) * 1.06, x = Math.min(shot.w - half, Math.max(half, p.x)), y = Math.max(EDGE * shot.h, p.y - k * px * 1.1)
+  const half = (Math.min(long, WIDE * shot.w) / 2) * 1.06 + MARGIN, x = Math.min(shot.w - half, Math.max(half, p.x)), y = Math.max(EDGE * shot.h, p.y - k * px * 1.1)
   const f = toEye(add(shot.at, sub(head, shot.at), near), shot), o = add(add(f.o, f.x, (x - p.x) / px), f.y, (p.y - y) / px)
   // On paper of its own shape, a little askew, as if somebody had stuck it there.
   const tilt = 0.05, g = { o, x: add(f.x, f.y, tilt), y: add(f.y, f.x, -tilt), z: f.z }
-  for (const [fat, colour, out] of [[2.3, PAPER, -0.04], [0.95, INK, 0]] as const) write(sink, { ...g, o: add(o, mul(f.z, k), out) }, words, { high: k * pop, colour, fat, stuff: STUFF.flat, seed: 7 })
+  for (const [fat, colour, out] of [[2, PAPER, -0.04], [0.78, INK, 0]] as const) write(sink, { ...g, o: add(o, mul(f.z, k), out) }, words, { high: k * pop, colour, fat, stuff: STUFF.flat, seed: 7 })
 }
