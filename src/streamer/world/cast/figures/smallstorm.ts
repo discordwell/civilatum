@@ -42,9 +42,12 @@ const LUMPS: readonly (readonly [x: number, y: number, z: number, r: number, c: 
   [-0.85, 0.5, 0.42, 0.62, 0], [-0.78, 0.42, -0.5, 0.6, 2], [-0.1, 0.82, 0, 0.66, 1], [-0.35, 0.62, 0.72, 0.46, 1], [-0.3, 0.6, -0.76, 0.46, 0],
   [-1.32, 0.06, 0.1, 0.52, 2], [-0.95, -0.06, 0.82, 0.44, 0], [-0.95, -0.06, -0.82, 0.44, 2], [0.12, 0.1, 0.98, 0.42, 0], [0.12, 0.1, -0.98, 0.42, 0], [0.5, 0.66, 0.36, 0.42, 1], [0.5, 0.66, -0.36, 0.42, 1],
 ]
+/** Where its mouth is the wool is pressed in, or it hangs into the mouth from above and below and of the mouth there are only splinters left (an art director, 2026-12-31). */
+const pressed = (p: V3): number => (p[0] < 0.9 ? 0 : 0.085 * Math.exp(-((((p[1] - MOUTH[1]) / 0.25) ** 2 + (p[2] / 0.38) ** 2) ** 2)))
+const woolly = fluff(1, 0.045)
 const skins: readonly Skin<Bone, Paint>[] = [
   ...loose<Bone, Paint>({
-    ...wool, paint: ['wool', 'light', 'dark'], bone: 'body', soft: 0.035, rough: fluff(1, 0.045),
+    ...wool, paint: ['wool', 'light', 'dark'], bone: 'body', soft: 0.035, rough: (p) => woolly(p) + pressed(p),
     ...shaded<Bone>([
       { lump: { at: [0, 0.1, 0], r: [1.16, 0.84, 0.98] }, shade: 0 },
       // Below it is flat and dark, for that is where the rain is.
