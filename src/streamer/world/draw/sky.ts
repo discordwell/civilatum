@@ -22,8 +22,9 @@ uniform mat3 rays;    // to the right edge, to the upper edge, ahead
 uniform sampler2DArray marks;
 uniform sampler2DArray wool; // the clouds (clouds.ts)
 out vec4 color;
-/** Which of them hang in each of the three rings, one after the other: the nine large ones, fourteen, and thirty small ones. In any quarter of the sky there are no two alike. */
-const int HANGS[53]=int[53](7,13,12,2,8,0,9,1,5, 6,3,10,15,11,4,3,6,14,10,3,11,4,6, 0,9,2,3,10,5,4,8,0,9,7,6,1,5,11,12,3,7,2,10,5,4,8,12,0,2,6,1,11,12);
+/** Which of them hang in each of the three rings, one after the other: the nine large ones, fourteen, and thirty small ones. Two that are alike are never
+ * nearer than a fifth of the way round, and the three that look like something (13 to 15) hang far from each other. */
+const int HANGS[53]=int[53](1,13,2,6,3,8,11,5,9, 12,7,10,4,0,5,9,12,14,10,4,0,15,3, 8,11,6,5,9,3,8,1,12,11,7,10,8,1,4,2,0,6,7,1,9,3,2,12,8,1,7,10,2,4);
 const float TAU=6.2831853;
 #if AS_OLD
 #define SOLID 0.
@@ -44,23 +45,29 @@ vec3 ringed(vec2 p, vec2 to, float far){
 /**
  * One of the rings of clouds round the whole sky, and what hangs there: how it looks in light from the right, from the left and from above, and how deep in the wool one is (clouds.ts). Each
  * cloud has a part of the ring to itself, so one look is enough. They hang not at the end of the world but a little beyond that of the island, 760 m from its middle, 950 and 1600: in each place one
- * sees others, and they move as he does. p is where one looks, how far round and how steep, and to is the same way on the map. at: how large it is there (0: there is none), and how far to the side of its middle one looks.
+ * sees others, and they move as he does. p is where one looks, how far round and how steep, and to is the same way on the map. at: how large it is there (0: there is none), and how far to the side of its middle and over its foot one looks.
  * blur: from how much smaller a picture it is taken: from 3 on they have no fibres.
  */
-vec4 hung(vec2 p, vec2 to, vec2 by, int ring, float base, float rise, float size, float part, float px, float blur, out vec2 at){
+vec4 hung(vec2 p, vec2 to, vec2 by, int ring, float base, float rise, float size, float part, float px, float blur, out vec3 at){
   float far=ring==0?760.:ring==1?950.:1600.;
   vec3 there=ringed(p,to,far);
   p=there.xy+by;
   px*=there.z;
   float many=ring==0?9.:ring==1?14.:30., wide=TAU/many, id=mod(floor(p.x/wide),many), own=id+float(ring)*37.;
-  at=vec2(0.);
-  if(hash(own*3.1+2.)>part) return vec4(0.);
+  at=vec3(0.);
+  // Where there are none there is not one.
+  if(.02+.98*hash(own*3.1+2.)>part) return vec4(0.);
   float s=min(size*(ring==2?.55+.95*hash(own*5.3):.74+.52*hash(own*5.3)),wide*.5), mid=(floor(p.x/wide)+.5)*wide+(hash(own*7.7)-.5)*1.9*(wide*.5-s);
   vec2 q=(p-vec2(mid,base+rise*hash(own*2.3)))/s;
   float turn=hash(own*9.1)<.5?-1.:1.;
   vec2 on=vec2(q.x*.5*turn+.5,q.y+${FOOT});
-  if(abs(q.x)>=1.||on.y<=0.||on.y>=1.) return vec4(0.);
-  at=vec2(s/there.z,q.x*s/there.z);
+  if(abs(q.x)>=1.) return vec4(0.);
+#if AS_CARD
+  // Its string goes on over it.
+  at=vec3(1.,q)*s/there.z;
+#endif
+  if(on.y<=0.||on.y>=1.) return vec4(0.);
+  at=vec3(1.,q)*s/there.z;
   vec4 w=textureLod(wool,vec3(on,float(HANGS[int(id)+(ring==0?0:ring==1?9:23)])),max(log2(px/s*256.),blur));
   return turn<0.?w.grba:w;
 }
@@ -89,20 +96,20 @@ vec3 heaven(vec3 d, float px){
 #if AS_GREY
   vec3 c=mix(low,top,smoothstep(0.,.8,up));
   // On the plan there are clouds too: somebody has marked where they go.
-  vec2 at;
+  vec3 at;
   vec4 w=hung(p,to,vec2(0.),1,.13,.09,.17,.62,px,2.6,at);
   if(at.x>0.){ float k=(w.a-.5)*2.*${REACH}*at.x; c*=1.-.035*step(0.,k)-.16*(1.-smoothstep(px*.6,px*1.6,abs(k-px))); }
   return mix(c,top*.86,(1.-smoothstep(px*.6,px*1.4,abs(d.y)))*.7);
 #elif AS_CARD
   // A wall in somebody's room, and clouds of cardboard on strings.
   vec3 c=mix(low,top,smoothstep(-.1,.7,up))*(.97+.06*texture(marks,vec3(p*1.3,${BLOTS}.)).g);
-  vec2 at, at2;
+  vec3 at, at2;
   float hang_=min(topClouds.w*1.25,1.), sway=sin(time*.5)*.002;
   // k: how far from the cut, less than nothing in the card.
   vec4 w=hung(p,to,vec2(sway,0.),1,.14,.12,.19,hang_,px,1.5,at), fall=hung(p,to,vec2(-.02,.024),1,.14,.12,.19,hang_,px,4.,at2);
   float k=at.x>0.?(.5-w.a)*2.*${REACH}*at.x:9.;
   c*=1.-.3*smoothstep(.35,.75,fall.a);
-  float string_=(1.-smoothstep(px*.5,px*1.5,abs(at.y)))*step(.2,p.y)*step(1e-4,at.x);
+  float string_=(1.-smoothstep(px*.5,px*1.5,abs(at.y)))*step(1e-4,at.x)*step(at.x*.2,at.z);
   c=mix(c,vec3(.15,.11,.11),string_*.7);
   vec3 kraft=vec3(.86,.68,.47)*(1.-.12*texture(marks,vec3(p*9.,${TILES[STUFF.card]![0]}.)).r);
   float pen=smoothstep(.25,.6,texture(marks,vec3((p.xy+p.yx*.3)*3.2,${HATCH}.)).r);
@@ -188,7 +195,7 @@ vec3 heaven(vec3 d, float px){
   // Two colours a cloud, and no fibre: it is 1985.
   vec3 bright_=vec3(1.,.98,.9), dim=mix(mix(low,top,.3),shade,.35);
   for(int i=2;i>=0;i--){
-    vec2 at;
+    vec3 at;
     vec4 w=hung(p,to,vec2(drift,0.),i,i==2?.012:i==1?.08:.15,.06,i==2?.075:i==1?.14:.24,part,px,3.,at);
     if(w.a>.5) c=i==2||max(w.b,turn>0.?w.r:w.g)>.46?bright_:dim;
   }
@@ -203,7 +210,8 @@ vec3 heaven(vec3 d, float px){
   lit=vec3(2.1,.95,.42); dim=vec3(.42,.12,.26);
 #endif
   // All of them drift as one, or two that are alike would meet.
-  vec2 by=vec2(drift,0.), at;
+  vec2 by=vec2(drift,0.);
+  vec3 at;
   float heavy=max(smoothstep(.5,1.,topClouds.w),min(abs(lowRain.w)*1.4,1.)), more=1.+.35*heavy;
   dim=mix(dim,lit*vec3(.48,.49,.57),.6*(1.-heavy)*(1.-night));
   lit=mix(lit,dim*1.15,.8*heavy); dim*=1.-.45*heavy;

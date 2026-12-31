@@ -67,7 +67,7 @@ Whoever moves is drawn anew only when he would be a pixel behind (`land/kept.ts`
 What other machines are strict about: nothing less than 0 under `pow`, `sqrt` and `log` (`slanted`), nothing normalized that can be zero (`halfway`), `smoothstep` with its lower edge first, and only he writes a small fourth number into the picture.
 
 **The clouds** are cotton wool that a child has glued on (`draw/clouds.ts`): sixteen of them, lists of lumps, each made once by the graphics card while the page loads, as a tile that knows how it looks in light from the right, from the left and from above. The sky
-(`draw/sky.ts`) lights them by the sun of the place and hangs them in three rings 760, 950 and 1600 m from the middle of the island, so each place sees others and they move as he rides; which one hangs where is `HANGS`, and in no quarter of the sky are two alike.
+(`draw/sky.ts`) lights them by the sun of the place and hangs them in three rings 760, 950 and 1600 m from the middle of the island, so each place sees others and they move as he rides; which one hangs where is `HANGS`, and two that are alike are never nearer to each other than a fifth of the way round.
 Three of them look like something. `Weather.clouds` is how many there are: below 0 none, from 0.5 on they get heavier and darker, as they do in rain. The seventeenth has no end: the ceiling of a storm hangs down in banks of it, and round the end of the sea it lies in rows.
 A new one is a line in `CLOUDS`, and its number goes into `HANGS`. 1985, cardboard and the plan take the same shapes and make their own of them.
 
