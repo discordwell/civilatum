@@ -21,6 +21,8 @@ interface Show {
   fall: number
   held: V3
   off: V3 | null
+  /** How much of the way from him to there is free: it comes nearer quickly and goes back at leisure, and jumps neither way. */
+  free: number
   /** Ticks for which he has been hidden from there. */
   hid: number
   /** To him it does not go, it is there. */
@@ -83,7 +85,9 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
     at = [at[0], Math.max(at[1], floorOf(w, [at[0], at[1] + 2, at[2]]) + 1), at[2]]
     // Something solid is there: on this side of it.
     const free = sightOf(w, s)(him, at)
-    if (free < 1) at = mix3(him, at, Math.max(0.3, free - 0.12))
+    const room = free < 1 ? Math.max(0.3, free - 0.12) : 1
+    c.free = room < c.free ? Math.max(room, c.free - 5 * dt) : Math.min(room, c.free + 1.5 * dt)
+    at = mix3(him, at, c.free)
   }
   // It turns after him a little late, and sooner the nearer it is.
   const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13)))
@@ -105,7 +109,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   const gone = c ? s.tick - c.tick : Infinity
   if (!c || gone < 0 || gone > 90) {
     if (!s.hang && !f) return own
-    shows.set(s, { tick: s.tick, eye: own, k: 0, from: own, fall: -1, held: own.at, off: null, hid: 0 })
+    shows.set(s, { tick: s.tick, eye: own, k: 0, from: own, fall: -1, held: own.at, off: null, free: 1, hid: 0 })
     if (!f) return own
     c = shows.get(s)!
   }
@@ -123,7 +127,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     const u = smooth(c.k)
     return (c.eye = { ...between(c.from, eye, u), at: way(u) })
   }
-  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, hid: 0, k: 1 })
+  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1 })
   // It stays until he is up and runs; with something in between it gives him back at once.
   const stays = f && s.tick < Math.min(f.up, f.still + T.stays / DT + (f.hit && f.hit.how !== 'puff' ? 600 : 0))
   if (stays && c.k > 0) {

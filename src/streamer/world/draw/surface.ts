@@ -289,7 +289,7 @@ void main(){
   }
 #endif
 #ifndef HERO
-  float gone=airy>.5||leafy?thinned(P):0.;
+  float gone=max(airy>.5||leafy?thinned(P):0.,atLens(P,O,leafy));
   if(wire){
     // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.
     float l=max(length(heart.xyz-eye),.01);

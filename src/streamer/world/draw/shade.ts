@@ -299,6 +299,12 @@ float thinned(vec3 p){
   float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
   return k*.84;
 }
+/** How much of it is left out because it stands right before the eye, nearer than he: all of it at once. foot_: where it stands (1e6: nowhere); of a crown also the leaves that hang so near. */
+float atLens(vec3 p, vec3 foot_, bool leaf){
+  if(moment.y<=0.||foot_.x>1e5) return 0.;
+  float l=max(length(heart.xz-eye.xz),.01), k=1.-smoothstep(.5,.6,length(foot_.xz-eye.xz)/l);
+  return moment.y*(leaf?max(k,1.-smoothstep(.65,.85,length(p-eye)/l)):k);
+}
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
   vec2 d=abs(fract(p-.5)-.5);

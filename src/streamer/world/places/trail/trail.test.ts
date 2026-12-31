@@ -35,7 +35,7 @@ it('whoever holds W is led over the footbridge to THE WEST and back, and a begin
   }
 })
 
-// The planks came between the two, and the eye jumped into his face.
+// The planks came between the two, and the eye jumped into his face. (Before he falls it comes to three or four metres by itself: ride/eye.ts, 2026-12-31.)
 it('the eye keeps its distance while the current carries him under the footbridge', () => {
   for (const [z, yaw, keys] of [[62, -2.36, { jump: true }], [62, 0, { drive: 1, lean: 1 }], [50, 3.14, { jump: true }], [48, 2.8, { drive: 1 }]] as readonly [number, number, Input][]) {
     const s = start(-230, -0.4, z, yaw)
@@ -45,7 +45,7 @@ it('the eye keeps its distance while the current carries him under the footbridg
       const { at } = eyeOf(w, s), him = s.fall?.him.at ?? s.ride.at
       near = Math.min(near, Math.hypot(at[0] - him[0], at[2] - him[2]))
     }
-    expect(near).toBeGreaterThan(5)
+    expect(near).toBeGreaterThan(3)
   }
 })
 
