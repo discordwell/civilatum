@@ -15,14 +15,6 @@ function wider(w: World, s: State, eye: Eye, card: number): Eye {
   return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.12 * card }
 }
 
-/** The same way, but so far from what it looks at. */
-function apart(eye: Eye, far: number): Eye {
-  const d = [0, 1, 2].map((k) => eye.at[k] - eye.aim[k])
-  const l = Math.hypot(d[0], d[1], d[2]) || 1
-  const k = far / l
-  return k < 1 ? eye : { ...eye, at: [eye.aim[0] + d[0] * k, eye.aim[1] + d[1] * k, eye.aim[2] + d[2] * k] }
-}
-
 /** What he takes up in the pause, in metres: his cheese and the sign beside him; from the ground to over the sign; and how far to the right of him its middle is. */
 const TAKES = { wide: 4.1, tall: 5, right: 0.7 }
 /** From the ground to over his helmet: where not all of him fits, one sees his face and not the foot of his cheese. */
@@ -103,6 +95,5 @@ export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
     return { ...own, at: [own.at[0], high, own.at[2]], aim: [own.aim[0], own.aim[1] + (s.ride.at[1] + 2.4 - own.aim[1]) * u * 0.7, own.aim[2]] }
   }
   if (deep) eyeUnder.set(s, false)
-  // Under the map nothing stands in its way: what it would keep clear of cannot be seen.
-  return s.ride.at[1] > 1200 ? apart(own, 12.5) : null
+  return null
 }

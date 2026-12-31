@@ -259,12 +259,16 @@ export function ears() {
               kind: h.kind, gain: (h.gain ?? 1) * p.gain * less * (under ? HALL.dry : 1), rate: h.rate, slide: h.slide, pan: p.pan, low: p.low,
               send: (h.send ?? 0) + (under ? HALL.send : h.far && p.far > 40 ? 0.5 : 0), weight: (h.weight ?? 1) * p.gain,
             })
+            // Under the map a squeak comes back, and back, from farther off each time.
+            if (under && m.kind === 'squeak') for (const i of [1, 2, 3, 4]) it.mx.play(h.w, at(m.tick) + (h.after ?? 0) + 0.44 * i, { kind: h.kind, gain: (h.gain ?? 1) * 0.42 ** i, rate: h.rate, slide: h.slide, pan: i % 2 ? 0.55 : -0.55, low: 3600 / i, send: 0.9, weight: 0.4 })
           }
         }
         if (ride.kind === 'wheel') wheel(it, s, ride, t, dt)
         else if (!card) car(it, s, ride, t, dt)
         others(it, look, here, t, dt)
         it.always.below(under, t)
+        const cat = look.purr ? here(look.purr.at, 0.5) : null
+        it.always.purr(cat ? look.purr!.much * cat.gain : 0, cat?.pan ?? 0, t)
         if (w.map.id.startsWith('island')) it.air.breathe(s, mood, t, dt)
         if (w.solid && s.tick >= looked) (looked = s.tick + 12), it.mx.space(under ? 0 : roofOver(w, ride.at), t)
         if (w.map.sea !== null && w.map.id.startsWith('island') && s.place !== 'under') it.always.shore(shoreAt(ride.at, w.map.sea), t)

@@ -62,6 +62,7 @@ const THINGS: Readonly<Record<string, string>> = {
   'over wheel': 'took the short way down.', tonk: 'took the short way down.', boomp: 'rode down on a receipt.', beep: 'rode down on a receipt.', top: 'made it to the top.',
   // On his way anywhere.
   hang: 'held on by his paws.', crumple: 'the box took it.', ringUp: 'a swimming ring did that.', sits: 'the ox rides too.', boing: 'boing.', nom: 'nom.', escaped: 'got away from the arrow.', hunts: 'chased by an arrow.', party: 'there was cake.',
+  'paw-off': 'there is no cat in this game.',
   'race-won': 'beat five ducks.', pitstop: 'new wheel. same cheese.', 'race-lost': 'lost to a duck.', 'race-go': 'racing five ducks.',
   // The car games, and their bugs.
   gone: 'the road was not there.', wheels: 'all four wheels left.', space: 'gone to space.', floats: 'gravity is off.', apart: 'it landed. in pieces.', yeet: 'the roof is empty now.', 'gran.off': 'grandma got off.',

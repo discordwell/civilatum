@@ -164,7 +164,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The world as one eye sees it, into a picture with its depth. */
-  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean, over: Hung | null = null) {
+  function scene(k: Kit, style: Style, set: Programs, s: State, view: View, screen: Kit['screen'], width: number, height: number, samples: number, fine: number, much: Much, meadow: boolean, old: boolean, over: Hung | null = null, wires: (() => void) | null = null) {
     const plain = dressed(k), hang = hangs(over)
     const dress = (p: Pass) => {
       plain(p)
@@ -203,11 +203,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
     const { ground } = k.map!
-    begin(set.water)
-    gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
-    foams(gl, set.water, s)
-    ground.bind(set.water, 4)
-    ground.flood(cost)
+    // In the black room there is no sea, and no grass: they are a mile below it.
+    if (!wires) {
+      begin(set.water)
+      gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
+      foams(gl, set.water, s)
+      ground.bind(set.water, 4)
+      ground.flood(cost)
+    }
     heaven(set, begin, view)
     k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
       begin(p)
@@ -258,6 +261,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.colorMask(true, true, true, true)
     }
     was('he')
+    wires?.()
+    was('wires')
     screen.settle()
   }
 
@@ -402,7 +407,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         k.map!.ground.bind(p, 4)
       }))
     }
-    const meadow = !!set.grass && grows(w.land, x, z)
+    const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
     if (meadow) {
       k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, FAR, false, (p) => {
         k.wind.calm(p)
@@ -419,7 +424,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
     // Out of the lens nobody sees a single leaf.
-    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, plain: much.plain / 2 } : much, meadow, old, over)
+    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, plain: much.plain / 2 } : much, meadow, old, over,
+      look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft)

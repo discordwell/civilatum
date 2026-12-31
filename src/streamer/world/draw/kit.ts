@@ -33,6 +33,7 @@ import { tread } from './tread'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
+import { wire } from './wire'
 
 /** A hobby room, a plan and a home computer have no grass. */
 const BARE: readonly Style[] = ['grey', 'card', '1985']
@@ -101,7 +102,7 @@ export function kit(gl: GL) {
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -114,6 +115,7 @@ export function kit(gl: GL) {
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
       parts.puffs.ready()
+      parts.wire.ready()
       yield* parts.skin.load()
       yield* parts.troupe.load()
       while (!tiles) {
