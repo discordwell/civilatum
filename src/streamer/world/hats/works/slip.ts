@@ -36,8 +36,8 @@ const AGAIN = 420
 const CRIES = { ox: ['moo', 'ox'], car: ['honk', 'toy'], ducks: ['peep', 'duckling'] } as const
 const cries = (s: State, q: Slip, weight: number): void => say(s, CRIES[q.who][0], weight, q.at, 1, CRIES[q.who][1])
 
-/** So many ticks he waits for a stretch on which nothing stands beside him. */
-const WAITS = 40
+/** So many ticks he waits for a stretch on which nothing stands beside him; and so many bushes on his right are better than to come by on his left, where he himself is before whoever does: the eye is on his right. */
+const WAITS = 40, LEFT = 3
 /** What stands on this side where it comes by: each bush or tree is one, a wall between the two is three. */
 const hides = (all: readonly Crown[], s: State, w: World, side: number, beside: number): number =>
   all.filter(({ x, z, r }) => { const { ahead, right } = seenBy(s, [x, 0, z]), aside = right * side; return ahead > -7 && ahead < 15 && aside > 0.6 && aside < beside + 0.8 + r }).length
@@ -47,7 +47,7 @@ export function hurries(s: State, w: World, r: Wheel, waited: number): void {
   const g = giftsOf(s)
   if (g.slip || r.v < 3 || (g.slipped && s.tick - g.slipped.tick < AGAIN) || waited % 10) return
   const who = WHO[(g.slipped?.n ?? 0) % WHO.length]!, all = standsNear(w, s, byHim(s, 4, 0), 18)
-  const [best] = sidesFor(s, w, 12, BESIDE[who]).map((side) => ({ side, much: hides(all, s, w, side, BESIDE[who]) })).sort((a, b) => a.much - b.much)
+  const [best] = sidesFor(s, w, 12, BESIDE[who]).map((side) => ({ side, much: hides(all, s, w, side, BESIDE[who]) })).sort((a, b) => a.much - b.much + (a.side < b.side ? LEFT : -LEFT))
   if (!best || (best.much && waited < WAITS)) return
   const { side } = best
   const p = byHim(s, -FROM, side * 1.2), y = floorAt(w, p, 6)

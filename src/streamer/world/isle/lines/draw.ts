@@ -18,7 +18,7 @@ const GLOSS = 1
 const T = { out: 44, in: 16, back: 60 }
 
 /** How it lies across its width, from its middle (0) to its edge (1): how high, and how dark. It is limp: its hem is round, and lies on whatever is under it. */
-const ACROSS = [[0, 0.036, 1], [0.45, 0.032, 0.98], [0.84, 0.03, 0.86], [0.96, 0.046, 0.94], [1, 0.004, 0.5]] as const
+const ACROSS = [[0, 0.028, 1], [0.45, 0.025, 0.98], [0.84, 0.022, 0.86], [0.96, 0.03, 0.94], [1, 0.003, 0.5]] as const
 /** The shadow at its hem, in metres: what is under it is in the shade there, a little more of it on the side away from the sun. */
 const SHADED = { c: hex(0x7a5650), to: 0.018, from: 0.05, sun: [-0.8, 0, 0.6] as V3 }
 /** A strip of cheese rind along these points, red above, yellow below: `u` of it lies there, the rest is rolled up at its end like a snail, and `more` metres with it. `over` puts a point of it onto
