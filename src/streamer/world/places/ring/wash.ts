@@ -30,7 +30,9 @@ const BELT = { wide: 0.9, runs: 6, turns: 0.07, pulls: 1 } as const
 const LOOKS = { from: 2.2, to: 5.5 } as const
 /** The eye: so far before him and never nearer to the way out than that; so high; and so far to the side on which the last brush is not. */
 const EYE = { before: 9.4, out: 1.8, high: 1.5, side: 0.4 } as const
-interface WashMe { foam: number; shine: number; inside: boolean; spin: number; fast: number; /** The way he goes through it, clockwise 1: from just before it until he is out. */ way: 0 | 1 | -1; stoop: number; stoopV: number }
+/** Whoever stops before it reads what it says, and he is none: up at the sign he looks, and then at you. So far before it, in metres, and ticks from one to the next. */
+const READS = { from: 14, to: 2.5, sign: 12, you: 62, on: 128 } as const
+interface WashMe { /** Since when he stands there and reads; -1: he has. */ reads?: number; foam: number; shine: number; inside: boolean; spin: number; fast: number; /** The way he goes through it, clockwise 1: from just before it until he is out. */ way: 0 | 1 | -1; stoop: number; stoopV: number }
 
 export function wash(site: Site): void {
   const mid = along((FROM + TO) / 2)
@@ -89,6 +91,7 @@ export function wash(site: Site): void {
         return
       }
       const goes = Math.cos(along(here).yaw - r.yaw) * r.v
+      reads(m, s, Math.cos(along(here).yaw - r.yaw) > 0 ? FROM - here : here - TO, side)
       // How far he is behind the way out if he goes on like that.
       if (!m.way && Math.abs(goes) > 1 && here > FROM - LOOKS.from && here < TO + LOOKS.from) m.way = goes > 0 ? (here < FROM + 2 ? 1 : 0) : here > TO - 2 ? -1 : 0
       if (m.way && (m.way * (here - (m.way > 0 ? TO : FROM)) > LOOKS.to || m.way * (here - (m.way > 0 ? FROM : TO)) < -LOOKS.from - 0.5)) m.way = 0
@@ -154,6 +157,22 @@ export function wash(site: Site): void {
   })
 }
 
+/** `gap`: metres to the sign he looks at. */
+function reads(m: WashMe, s: State, gap: number, side: number): void {
+  const r = s.ride, there = r.kind === 'wheel' && gap < READS.from && gap > READS.to && Math.abs(side) < HALF && Math.abs(r.v) < 0.6 && !s.input.drive && !s.held && !s.hang
+  if (!there) {
+    if (m.reads! > 0 && (s.act?.kind === 'lookUp' || s.act?.kind === 'shrug')) s.act = null
+    // Once is enough, until he has been away.
+    m.reads = gap > READS.from + 4 || gap < -4 ? undefined : m.reads === undefined ? undefined : -1
+    return
+  }
+  if (m.reads === -1) return
+  const t = s.tick - (m.reads ??= s.tick)
+  if (t === READS.sign && !s.act) s.act = { kind: 'lookUp', tick: s.tick }
+  if (t === READS.you && s.act?.kind === 'lookUp') s.act = { kind: 'shrug', tick: s.tick }
+  if (t === READS.on && s.act?.kind === 'shrug') s.act = null
+}
+
 /** Bristles in rings, a little crooked, so that one sees it turn. */
 function brush(s: Sink, f: Frame, spin: number, c: RGB, far: number): void {
   line(s, f, [0, 0, 0], [0, HIGH, 0], 0.14, metal, 7)
@@ -180,8 +199,8 @@ const RIM: readonly Lump[] = [0, 1, 2, 3, 4].map((i): Lump => [0.72, i * 1.26, -
 
 /** Foam on all he has on his head, most of it on whoever is on top. */
 function froth(s: Sink, st: State, k: number, w: World): void {
-  const seats = seatsOf(w, st), pile = pileOf(w, st).filter(({ me }) => me.does === 'rides').flatMap(({ a }): Frame[] => { const f = seats.get(a.id); return f ? [{ ...f, o: add(f.o, f.y, a.lift.tall - 0.15) }] : [] })
-  // Between two hats, on the last of them, and on every head above that.
+  const seats = seatsOf(w, st), pile = (st.load ? pileOf(w, st) : []).filter(({ me }) => me.does === 'rides').flatMap(({ a }): Frame[] => { const f = seats.get(a.id); return f ? [{ ...f, o: add(f.o, f.y, a.lift.tall - 0.15) }] : [] })
+  // Between two hats, on the last of them, and on every head above that. (On the card at the end of a film nobody sits up there: a lump of it had hung over the title.)
   const all = [...towerOf(st), ...pile], wobble = st.tick * 0.05
   all.forEach((f, i) => {
     // On his bare helmet it lies higher and closer together, or it hung over his eyes.
