@@ -110,7 +110,8 @@ export function greenThing(site: Site, x: number, z: number): void {
       const f = turned(up, 0.25)
       return jelly(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40), [0.05 * Math.sin(s.tick / 31), 0.04 * Math.sin(s.tick / 23)])
     }
-    if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot, w)
+    // By the road it only waits, as everybody does.
+    if (me.does !== 'waits' || me.at[1] < -900 || me.stop) return drawn(me, sink, s, shot, w)
     const o = own(me)
     const u = clamp((s.tick - o.left) / Math.max(1, o.long))
     // Drawn out as it leaves, flat as it lands, and a shiver when somebody is near.

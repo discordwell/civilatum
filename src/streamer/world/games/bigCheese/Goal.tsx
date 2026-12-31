@@ -61,13 +61,16 @@ const lies = (x: number, y: number, face: { at: V3; r: number }, shot: Shot): bo
 const FIRST_MINUTE = 3600
 /** So near to where somebody on his hats wants to be both of them see it; and so near to it the tag hangs over it, and before that over the road, so far ahead of him. */
 const HERE = 13, OVER_IT = 30, ON_THE_ROAD = 24
+/** From so far away it hangs over the place as well, if he sees what is in the sky there and the road is not much longer than straight on: it had pointed to the left of a hill he looked at. */
+const SEEN = 120, LONGER = 1.6
 
 /** What the tag hangs over, how far it still is, and what is on it: what somebody on top of his hats thinks of, or the light on the mountain. */
 interface Where { to: V3; left: number; far: number; who: LiftActor | null }
 function wantsTo(w: World, s: State): Where | null {
   const word = speaker(w, s)
   if (!word?.a.lift.want || word.far < HERE) return null
-  const { goal, far, a } = word, p = s.ride.at, over = Math.hypot(goal[0] - p[0], goal[2] - p[2]) < OVER_IT, [x, y, z] = over ? goal : onTheWay(w, p, goal, ON_THE_ROAD)
+  const { goal, far, a } = word, p = s.ride.at, straight = Math.hypot(goal[0] - p[0], goal[2] - p[2])
+  const over = straight < OVER_IT || (straight < SEEN && far < straight * LONGER && !w.solid.ray([p[0], p[1] + 4, p[2]], [goal[0], goal[1] + 12, goal[2]])), [x, y, z] = over ? goal : onTheWay(w, p, goal, ON_THE_ROAD)
   return { to: [x, y + (over ? 4.5 : 3.6), z], left: far, far, who: a }
 }
 function upThere(r: Rules, s: State, on: Here | null): Where {

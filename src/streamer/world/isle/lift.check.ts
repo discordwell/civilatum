@@ -37,6 +37,8 @@ function sees(w: World, s: State, a: LiftActor, reach: number, wide = Math.PI): 
   return !w.solid.ray([at[0], at[1] + 3.4, at[2]], [me.at[0], me.at[1] + a.lift.tall + 1, me.at[2]])
 }
 
+const [minutes, seeds, one, seed] = [Number(process.argv[2] ?? 10), Number(process.argv[3] ?? 10), process.argv[4] as Hand | undefined, Number(process.argv[5] ?? 0)]
+
 interface Ride { hand: Hand; seed: number; asked: string[]; on: string[]; there: string[]; most: number; falls: number; aims: number[]; first: [string, number, number] | null; lost: number[]; still: string[]; log: string[] }
 
 function ride(w: World, hand: Hand, seed: number, minutes: number): Ride {
@@ -85,16 +87,18 @@ function ride(w: World, hand: Hand, seed: number, minutes: number): Ride {
     const t = (s.tick - gone.get(id)!) / 60
     gone.delete(id)
     out.lost.push(t)
-    if (t > 5) say(`${id} is there again after ${t.toFixed(0)} s`)
+    if (t > 5) say(`${id} stands there again after ${t.toFixed(0)} s`)
   }
   for (let i = 0; i < minutes * 3600; i++) {
     if (i % 6 === 0) thinks()
+    // Where he is, for whoever reads one ride line by line.
+    if (one && i % 1200 === 0) say(`${s.place ?? 'the ring'}, ${s.ride.v.toFixed(1)} m/s${s.fall ? `, a ${s.fall.kind}` : ''}${s.held ? `, ${s.held} has him` : ''}${s.hang ? ', hangs' : ''}, wants ${wants?.id ?? aim.map(Math.round).join(',')}`)
     if (wants) aimed.set(wants.id, (aimed.get(wants.id) ?? 0) + 1)
-    tick(w, s, i < 60 ? {} : hands())
+    tick(w, s, i < 60 + seed * 13 ? {} : hands())
     if (s.moments.some((m) => m.tick === s.tick && m.kind === 'fall')) out.falls++
     let top = 0
     for (const a of all) {
-      const does = meOf(s, a.id)?.does ?? 'waits', before = was.get(a.id) ?? 'waits'
+      const me = meOf(s, a.id), does = me?.does ?? 'waits', before = was.get(a.id) ?? 'waits'
       if (does === 'rides') top++
       if (does !== before) {
         was.set(a.id, does)
@@ -118,8 +122,8 @@ function ride(w: World, hand: Hand, seed: number, minutes: number): Ride {
         out.first ??= [a.id, s.tick, -1]
         say(`${a.id} asks`)
       }
-      // He stands at his road again, and one sees him.
-      if (gone.has(a.id) && does === 'waits' && sees(w, s, a, 60, 1.4)) comes(a.id)
+      // He stands at his road again, whether one has got there yet or not.
+      if (gone.has(a.id) && does === 'waits' && ((me?.stop?.tick ?? -1) > gone.get(a.id)! || sees(w, s, a, 60, 1.4))) comes(a.id)
     }
     if (out.first && out.first[2] < 0 && was.get(out.first[0]) === 'rides') out.first[2] = (s.tick - out.first[1]) / 60
     out.most = Math.max(out.most, top)
@@ -129,7 +133,6 @@ function ride(w: World, hand: Hand, seed: number, minutes: number): Ride {
   return out
 }
 
-const [minutes, seeds, one, seed] = [Number(process.argv[2] ?? 10), Number(process.argv[3] ?? 10), process.argv[4] as Hand | undefined, Number(process.argv[5] ?? 0)]
 if (process.argv[2] === 'worker') {
   const w = buildNow(bigCheese.map)
   process.stdout.write(JSON.stringify((JSON.parse(process.argv[3]!) as { hand: Hand; seed: number; minutes: number }[]).map((j) => ride(w, j.hand, j.seed, j.minutes))))

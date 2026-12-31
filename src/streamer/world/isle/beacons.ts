@@ -21,7 +21,7 @@ const HATS = [teal, pink, gold] as const, STRAY = [violet, gold, teal, pink] as 
 const BEACONS: readonly Beacon[] = [
   {
     // A parasol that has taken a swimming ring along. She wants up onto a hill.
-    of: 'grandma', high: 17,
+    of: 'grandma', high: 20, size: 1.15,
     draw(s, f, now) {
       const g = at(f, [0, -7.4, 0], now * 0.16, 0.1 * Math.sin(now * 0.9))
       parasol(s, sized(g, 4.6), 1)
@@ -30,7 +30,7 @@ const BEACONS: readonly Beacon[] = [
   },
   {
     // Three cones in party hats, blown up as large as houses, and a few balloons that wanted to come along.
-    of: 'cake', high: 17, size: 1.4,
+    of: 'cake', high: 26, size: 1.5,
     draw(s, f, now) {
       for (const [i, z] of [-4.4, 0, 4.4].entries()) {
         const hop = Math.abs(Math.sin(now * 2.1 + i * 1.1)) * 0.7
@@ -46,10 +46,10 @@ const BEACONS: readonly Beacon[] = [
       })
     },
   },
-  { of: 'duckling-', high: 15, size: 1.2, always: true, draw: (s, f, now) => void mother(s, sized(at(f, [0, -3.4, 0], 0.3 * Math.sin(now * 0.5), 0.1 * Math.sin(now * 1.1)), 3), { call: Math.max(0, Math.sin(now * 2.2)), look: 0.4 * Math.sin(now * 0.7) }) },
+  { of: 'duckling-', high: 19, size: 1.4, always: true, draw: (s, f, now) => void mother(s, sized(at(f, [0, -3.4, 0], 0.3 * Math.sin(now * 0.5), 0.1 * Math.sin(now * 1.1)), 3), { call: Math.max(0, Math.sin(now * 2.2)), look: 0.4 * Math.sin(now * 0.7) }) },
   {
     // A kite in the shape of him, with a tail.
-    of: 'dummy', high: 16,
+    of: 'dummy', high: 18, size: 1.15,
     draw(s, f, now) {
       dummy(s, sized(at(f, [0, -4.4, 0], 0.16 * Math.sin(now * 0.7), 0.16 * Math.sin(now * 1.2), -0.35), 3.4))
       let p: V3 = [-1.4, -4.4, 0]
