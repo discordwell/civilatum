@@ -309,8 +309,8 @@ void main(){
       float through=to.y*worn_()*(1.-discNight.w)*(1.-dived), skin_=1.-smoothstep(.53,.87,detail.x+grain*.6);
       vec3 root=(P-pose[dot(P-pose[0][3].xyz,pose[0][2].xyz)<0.?2:3][3].xyz)/max(length(pose[0][0].xyz),.01), across=discNight.xyz-V*dot(V,discNight.xyz);
       float clear_=smoothstep(-.36,.36,dot(root,across)/max(length(across),.1)+.38*Q.y+grain);
-      vec3 coral=mix(vec3(1.25,.12,.065),vec3(2.6,.5,.17),clear_)*(.92+.17*detail.x+.68*fibre)/film.x;
-      lit=mix(lit*(1.-.3*through*(1.-skin_)),coral,through*skin_*.72);
+      vec3 coral=mix(vec3(1.7,.2,.1),vec3(3.4,.74,.27),clear_)*(.92+.17*detail.x+.68*fibre)/film.x;
+      lit=mix(lit*(1.-.3*through*(1.-skin_)),coral,through*skin_*.88);
       // Its rim is a roll, and that has a bright side everywhere: only the outer one is his outline.
       rolled=smoothstep(.35,.8,clear_);
     }

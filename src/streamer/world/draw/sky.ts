@@ -136,7 +136,8 @@ vec3 composed(vec3 c, vec2 p, vec2 to, float ahead, vec3 lit, vec3 dim, vec3 air
     vec3 tuft=mix(dim,lit,turned)*max(.4,1.+fold*.9);
     // Before the sun its edge burns, and the thin wool there lets the light through.
     float edge_=1.-smoothstep(.05,.7,front);
-    tuft+=lit*max(ahead,0.)*(edge_*max(dot(n,way),0.)*(.75+2.4*exp(-off*6.))+exp(-off*off*220.)*(.35+1.2*edge_));
+    // Gold, also where the evening has made all of them pink.
+    tuft+=max(lit,bright(lit)*vec3(1.6,1.05,.55))*max(ahead,0.)*(edge_*max(dot(n,way),0.)*(.75+2.4*exp(-off*6.))+exp(-off*off*220.)*(.35+1.2*edge_));
     // What lies on the horizon is far away, and its foot is in the haze.
     if(long_>1.) tuft=mix(tuft,air,.2+.6*(1.-smoothstep(.005,.075,p.y)));
     c=mix(c,tuft,there*(long_>1.?smoothstep(-.01,.03,p.y):1.));

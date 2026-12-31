@@ -304,7 +304,7 @@ vec3 turnedAway(vec3 lit, vec3 to, float much){
   // A tenth as one sees it: of light that is much less, or his cheese would be grey there.
   // Who stands in the shadow of a house is dark already, and has next to no side.
   float open_=smoothstep(.02,.24,bright(lit)*film.x);
-  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.95,mix(.47,.42,to.y),open_);
+  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.95,mix(.34,.25,to.y),open_);
   return mix(lit,mix(lit*mix(1.,mix(1.,.68,open_),to.y),dark,k),much*worn_());
 }
 #ifdef FRAGMENT
