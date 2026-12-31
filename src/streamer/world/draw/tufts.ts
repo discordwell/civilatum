@@ -260,9 +260,11 @@ export function middle(eye: V3, ahead: V3): [x: number, z: number] {
 /** Whether anything grows in a piece of the map (ground.ts). */
 export type Lawn = (x0: number, z0: number, x1: number, z1: number) => boolean
 /** Rows and columns of them, from the one at (x0, z0) on. */
-interface Field { x0: number; z0: number; wide: number; deep: number }
+export interface Field { x0: number; z0: number; wide: number; deep: number }
+/** Metres from one to the next, and from the eye between which they stand. */
+export type Reach = Pick<Ring, 'apart' | 'from' | 'to'>
 /** Those that can be in the picture: the box round the piece of the ground one sees; and to where its two edges run, unless one looks straight down. */
-function field({ at, ahead, right, up, wide, high }: View, { apart, to: last }: Ring): Field & { edges?: readonly [ax: number, az: number, bx: number, bz: number] } {
+function field({ at, ahead, right, up, wide, high }: View, { apart, to: last }: Reach): Field & { edges?: readonly [ax: number, az: number, bx: number, bz: number] } {
   const cell = (v: number): number => Math.floor(v / apart)
   // Through the lower corners of the picture one sees furthest to the sides.
   const rays = [-1, 1].map((k) => [0, 2].map((a) => ahead[a]! + right[a]! * wide * k - up[a]! * high))
@@ -284,7 +286,7 @@ function field({ at, ahead, right, up, wide, high }: View, { apart, to: last }: 
 }
 /** That box is cut into so many to a side, for mostly it lies askew and half of it is beside the picture. */
 const TILES = 9
-function* tiles(view: View, ring: Ring): Generator<Field> {
+export function* tiles(view: View, ring: Reach): Generator<Field> {
   const { edges, ...all } = field(view, ring)
   if (!edges) return yield all
   const [ax, az, bx, bz] = edges, turn = Math.sign(ax * bz - az * bx), spare = 1.2

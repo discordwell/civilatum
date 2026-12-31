@@ -1,4 +1,5 @@
 import type { Place, Site } from '../../types'
+import { BETWEEN } from '../flora/between'
 import { folk } from '../folk/settle'
 import { standIn } from '../standins'
 
@@ -25,5 +26,5 @@ export const PLACES: readonly Place[] = [
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
-  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, build(site) { standIn('alp')(site); folk(site) } },
+  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build(site) { standIn('alp')(site); folk(site) } },
 ]

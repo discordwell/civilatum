@@ -6,6 +6,7 @@ import { delight } from '../../ride/body'
 import { onLine, railOf, lineOf } from '../../ride/rails'
 import { sign } from '../../signs'
 import { STUFF, type Actor, type Prop, type Rail, type Site, type State } from '../../types'
+import { sticks } from './last/rainbow'
 import { note as rises } from './song'
 import { drop } from './sprinkler'
 
@@ -210,6 +211,7 @@ export function rainbow(site: Site): void {
     },
   }
   site.actor(me)
+  sticks(site, RAINBOW, [{ at: a.at, go: mul(a.go, -1) }, { at: b.at, go: b.go }], BOW, WIDE)
   // From where the path to its western end leaves the ring road.
   site.way({ id: 'bow', pull: 3, points: [[-95.6, site.land(-95.6, 139.2), 139.2], at.at(-1)!] })
   // From the south, never before him, or left would be right: at the top the mountain stands behind him.

@@ -1,9 +1,9 @@
 import { fit } from '../../../ride/lent'
 import { clamp } from '../../../ride/tuning'
 import type { Eye, State, V3 } from '../../../types'
+import { behind, LINE } from '../finish'
 import { LONG, on, TOP } from '../line'
 import { meOf, type Me } from './state'
-import { behind, LINE } from './wash'
 
 // When both are down one wants to see all of it at once: him, the cardboard, and what hangs on the line. The eye stays where it was, behind him, and he rolls out before it.
 
