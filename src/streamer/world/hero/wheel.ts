@@ -48,7 +48,7 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
 
 /** What his body does by itself (ride/body.ts), and that he looks at you (ride/regard.ts): after whatever one would look round for, and just so, a third of the time. His eyes first, to what comes next
  * and then to you; then his head, all the way, so that one sees both of them; the shoulders last, and hardly: his body rides on. */
-function glances(p: Pose, s: State, r: Wheel, eye: number, pitch: number) {
+function glances(p: Pose, s: State, r: Wheel, eye: number) {
   const { glee, look = 0, looks, fore } = poise(s), free = (1 - clamp(r.danger * 6)) * (1 - ease(r.crouch * 2)), turns = look * free
   p.roll -= fore * 0.34
   p.hands = [0, 1].map((i) => [p.hands[i]![0] - fore * 0.3, p.hands[i]![1], p.hands[i]![2]]) as unknown as Pose['hands']
@@ -62,7 +62,7 @@ function glances(p: Pose, s: State, r: Wheel, eye: number, pitch: number) {
   toward(p, ease(turns * 2.6), { ears: 0.45 })
   // Just saved, he has to breathe out first (balance.ts).
   toward(p, ease(turns * 1.7) * ease((age(s, 'save') - 52) / 14), glee > 0.12 ? FACES.glad : AT_YOU[restOf(r).nth % AT_YOU.length]!)
-  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.05 + 0.6 * pitch, cock: 0.12 * Math.sign(eye), lift: LOW })
+  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.08, cock: 0.12 * Math.sign(eye), lift: LOW })
   toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.4 })
 }
 /** What he has to say to you, each after what he was just about (`hums`): nice, isn't it; that was a fine one; watch this; and, are you still there? */
@@ -148,7 +148,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
     lands(p, s)
   }
   if (!r.air) hears(p, s, foot)
-  glances(p, s, r, eye, pitch)
+  glances(p, s, r, eye)
   welcomes(p, s, r, eye)
   return planted
 }
