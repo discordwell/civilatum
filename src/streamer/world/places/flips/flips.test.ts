@@ -3,7 +3,8 @@ import { buildNow, MAPS } from '../../index'
 import { create, eyeOf, step } from '../../ride'
 import { canvas, TOP } from './canvas'
 import type { IslandJury } from './jury'
-import type { State } from '../../types'
+import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
+import type { Shot, State } from '../../types'
 import { CANNON, F, GATE, LOOP, PINS_LATER, SEESAW } from './plan'
 import { SPOT, type SkyCarState } from './sky-car'
 
@@ -101,4 +102,27 @@ it('leaves the pins to him: with nothing but W from the gate his is the first of
   for (let k = 0; k < 1100 && !s.moments.some((m) => m.kind === 'strike'); k++) step(w, s, { drive: 1 })
   expect(s.found).toContain('anvil')
   expect(s.moments.filter((m) => m.kind === 'strike').map((m) => m.weight)).toEqual([4])
+})
+
+// Whoever closes the page beside the wall comes back to the same drawing: all that the chalk mouse knows is in the state. And it stays as cheap as was asked: 3,000 triangles beside it, none from sixty metres on.
+it('the drawing on the outside of the rim is the same after a reload, bumps into nobody and costs what it may', () => {
+  const s = create(w, { seed: 3, ride: 'wheel', at: { at: [121, F, -190], yaw: -Math.PI / 2 } }), it_ = w.actors.filter((a) => ['flips.outside', 'flips.boards', 'flips.bulbs'].includes(a.id))
+  expect(it_.length).toBe(3)
+  expect(it_.some((a) => a.body)).toBe(false)
+  const drawn = (of: State, far = 0): Float32Array => {
+    const sink = new Sink(), eye = eyeOf(w, of), shot = { ...eye, at: [eye.at[0] - far, eye.at[1], eye.at[2]], w: 1600, h: 900 } as unknown as Shot
+    for (const a of it_) a.draw(of.cast[a.id], sink, of, shot, w)
+    return sink.data.slice(0, sink.n)
+  }
+  let most = 0
+  for (let t = 0; t < 600; t++) {
+    step(w, s, { drive: t % 200 < 150 ? 1 : 0, jump: t % 90 < 8 })
+    if (t % 60 === 59) most = Math.max(most, drawn(s).length / FLOATS / 3)
+  }
+  expect(most).toBeGreaterThan(500)
+  expect(most).toBeLessThan(3000)
+  expect(drawn(JSON.parse(JSON.stringify(s)) as State)).toEqual(drawn(s))
+  Object.assign(s.ride, { at: [40, 5, -190] })
+  for (let t = 0; t < 3; t++) step(w, s, {})
+  expect(drawn(s, 20).length).toBe(0)
 })

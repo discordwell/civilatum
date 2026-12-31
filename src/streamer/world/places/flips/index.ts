@@ -13,6 +13,7 @@ import { apron, deck, loop, pipe, ramp, rim } from './lot'
 import { BOX_LATER, CANVAS, DECK, F, LOOP, MACHINE, PIPE, RAMP } from './plan'
 import { setChalk, setFloor } from './floor'
 import { setMarks } from './marks'
+import { setOutside } from './outside'
 import { setPins } from './pins'
 import { setPopcorn } from './popcorn'
 import { evening, setQuake } from './quake'
@@ -25,7 +26,7 @@ import { setTricks } from './tricks'
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
 const first = (later: boolean) => [rim, deck, ramp, loop(later), pipe, setCanvas, setPins(later), setCannon, setToys, setScenery, setFloor, setMarks(later), setSponsors, setRim, setFlood]
-const SINCE = [setSkirt, apron, setTricks, setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft]
+const SINCE = [setSkirt, apron, setTricks, setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft, setOutside]
 
 const lot = (later: boolean): Place => ({
   ...bareFlips, ...(later ? { now: (s: State) => evening(s, STUCK.disc!) } : { light: EVENING }),

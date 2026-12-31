@@ -34,6 +34,7 @@ import { pins } from './pins'
 import { rainbow } from './rainbow'
 import { speed } from './speed'
 import { sprinkler } from './sprinkler'
+import { traps } from './traps'
 import { wash } from './wash'
 
 /** Where the till's belt begins: beside the road, and whoever looks at it from there is brought to it. */
@@ -61,6 +62,7 @@ export const ring: Place = {
     dummies(site)
     bell(site)
     ends(site)
+    traps(site)
     yield
     site.actor(meets)
     site.actor(story)
