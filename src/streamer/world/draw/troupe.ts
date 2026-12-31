@@ -40,11 +40,11 @@ const CROWD = 24
 
 interface Net { vao: WebGLVertexArrayObject; n: number; drop(): void }
 /** Those of one kind that are drawn together: rows `first` to `first + n`. */
-interface Band { it: Figure; level: number; his: boolean; seen: boolean; near: boolean; cast: boolean; /** As large as a house. */ huge: boolean; first: number; n: number }
+interface Band { it: Figure; level: number; his: boolean; seen: boolean; near: boolean; cast: boolean; /** As large as a house. */ huge: boolean; first: number; n: number; /** So many of them, the first ones, throw a shadow: the others are only edges. */ dark: number }
 /** One of them as he was drawn: who he is, his row in the picture of bones, where he stands, how large he is, and how many numbers of a sink he took. */
 export interface One { it: Figure; row: Float32Array; foot: V3; size: number; long: number }
 /** `near`: his shadow falls where the sharp one is drawn; `cast`: one sees it where only the wide one is. */
-interface Placed { one: One; level: number; his: boolean; seen: boolean; near: boolean; cast: boolean; huge: boolean; gone: number }
+interface Placed { one: One; level: number; his: boolean; seen: boolean; near: boolean; cast: boolean; huge: boolean; gone: number; edge: boolean }
 /** Where one looks from, and what for: `him` who is in the middle of the sharp shadow, `sun` the way to it. */
 export interface Looked { view: View; see: Planes; height: number; him: V3; sun: V3; /** The machine cannot keep up: nothing in its finest net. */ slow: boolean; /** From so many metres on the lens is so soft that the same will do (still.ts Much). */ blurs?: number; /** What stands before him goes (way.ts). */ goes: Goings }
 
@@ -194,16 +194,16 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (px < SPECK) return
         // How many pixels one mesh of a net is wide there.
         const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar || soft ? MODEST : 1)
-        // An edge is two pixels wide: nobody sees in it how fine the net is, and it throws no shadow.
+        // An edge is two pixels wide: nobody sees in it how fine the net is. It is drawn along with whom it is round, and throws no shadow.
         const edge = one.row[PAINTS * 4 + 3]! >= EDGED
         const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy && !edge ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
         const seen = sees(see, x, y, z, size)
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
-        const near = !edge && long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
+        const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
         // Most are higher than they are wide.
         const gone = his || !seen || far > goes.far() + size ? 0 : goes.of(who, one.foot, [size * 0.42, 0, 0], [0, size * 0.72, 0], [0, 0, size * 0.42], 'lives')
-        now.push({ one, level, his, seen, near, gone, huge: size * 0.72 > HOUSE, cast: !edge && far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
+        now.push({ one, level, his, seen, near, gone, edge, huge: size * 0.72 > HOUSE, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
       }
       for (const [i, one] of ones.entries()) place(one, i >= others)
       for (const [h, { it, at, own, n: many, mien = {} }] of herds.entries()) {
@@ -231,16 +231,19 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
           place(one, false, h * 1e5 + k)
         }
       }
-      now.sort((a, b) => +a.his - +b.his || a.one.it.n - b.one.it.n || a.level - b.level || +b.seen - +a.seen || +b.near - +a.near || +b.cast - +a.cast || +b.huge - +a.huge)
+      now.sort((a, b) => +a.his - +b.his || a.one.it.n - b.one.it.n || a.level - b.level || +b.seen - +a.seen || +b.near - +a.near || +b.cast - +a.cast || +b.huge - +a.huge || +a.edge - +b.edge)
       const n = now.length
       if (numbers.length < n * ROW * 4) numbers = new Float32Array(n * ROW * 8)
       bands = []
-      for (const [k, { one: { it, row }, level, his, seen, near, cast, huge, gone }] of now.entries()) {
+      for (const [k, { one: { it, row }, level, his, seen, near, cast, huge, gone, edge }] of now.entries()) {
         numbers.set(row.subarray(0, (BONES + it.names.length * 3) * 4), k * ROW * 4)
         numbers[(k * ROW + GONE) * 4 + 3] = gone
         const same = bands.at(-1)
-        if (same && same.it === it && same.level === level && same.his === his && same.seen === seen && same.near === near && same.cast === cast && same.huge === huge) same.n++
-        else bands.push({ it, level, his, seen, near, cast, huge, first: k, n: 1 })
+        if (same && same.it === it && same.level === level && same.his === his && same.seen === seen && same.near === near && same.cast === cast && same.huge === huge) {
+          same.n++
+          same.dark += +!edge
+        }
+        else bands.push({ it, level, his, seen, near, cast, huge, first: k, n: 1, dark: +!edge })
       }
       if (n) send(n)
     },
@@ -252,9 +255,9 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       dark.int('piece', 0)
       dark.int('rig', RIG)
       bindTexture(gl, RIG, picture)
-      for (const b of bands) if (!b.it.clear && (wide ? b.cast : b.near)) {
+      for (const b of bands) if (!b.it.clear && b.dark && (wide ? b.cast : b.near)) {
         const { it, level } = b
-        draw(dark, b, wide && it.reach < GIANT ? LEAN : level >= LEAN ? level : it.afar ? (wide || level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, level - 1), cost)
+        draw(dark, { ...b, n: b.dark }, wide && it.reach < GIANT ? LEAN : level >= LEAN ? level : it.afar ? (wide || level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, level - 1), cost)
       }
     },
     /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries.

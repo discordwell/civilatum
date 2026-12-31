@@ -128,6 +128,8 @@ export const ODD_STUFFS = `
     c*=.16;
 #endif
     soft=1.; shine=1.2; tight=130.; mirror_=1.5;
+    // On his head it is as large as he is, and it had been a lamp there: he is what one looks at (shade.ts, yields).
+    if(his>.5){ own_=mix(vec3(bright(own_)),own_,.82)*.5; mirror_=.8; shine=.7; }
     n=normalize(n+(tuft.rgb-.5)*.03);
   }else if(K==Tinplate){
     // Printed sheet, pressed and folded: smooth paint, and wherever it was hit, bent or held for forty years, the metal.

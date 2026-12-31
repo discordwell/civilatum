@@ -76,9 +76,9 @@ function plain(s: Sink, high: number, bow: number, up: number, r: number, c: RGB
   for (let i = 0; i < sides; i++) for (const [q, m] of [[top, face], [p(i), unit(add(sub(p(i), head.o), face, 0.1))], [p(i + 1), unit(add(sub(p(i + 1), head.o), face, 0.1))]] as const) put(q, m, heart, STUFF.matt)
 }
 
-/** `far` is asked for the middle form as well (`fine`), as long as one sees the shape of a petal: up to so many metres. */
+/** `far` with a second argument is asked for a middle form as well (`fine`), as long as one sees the shape of a petal, up to so many metres: for the two with large ones. */
 const SHAPED = 55
-const kind = (id: string, draw: (s: Sink) => void, far: (s: Sink, fine: boolean) => void, near = 24, seen = 125): Prop => ({ id: `ring.${id}`, draw, between: { upto: SHAPED, draw: (s) => far(s, true) }, far: (s) => far(s, false), plain: near, seen })
+const kind = (id: string, draw: (s: Sink) => void, far: (s: Sink, fine: boolean) => void, near = 24, seen = 125): Prop => ({ id: `ring.${id}`, draw, ...(far.length > 1 && { between: { upto: SHAPED, draw: (s: Sink) => far(s, true) } }), far: (s) => far(s, false), plain: near, seen })
 
 export const daisy = kind('daisy', (s) => {
   const head = stem(s, 2.75, 0.3, 0.62)
@@ -100,14 +100,14 @@ export const cornflower = kind('cornflower', (s) => {
   puff(s, within(head, turned([-0.18, 0, 0], 0)), [0.3, 0.19, 0.19], DEEP, 8, cloth)
   for (let i = 0; i < 9; i++) lobe(s, spoke(head, i, 9), 0.72, 0.21, -0.07, 0.34, VIOLET, BLUE, 1)
   for (let i = 0; i < 6; i++) lobe(s, spoke(head, i, 6, 0.4), 0.3, 0.07, 0, 0.32, ROSE, VIOLET, 0.6)
-}, (s, fine) => plain(s, 3.05, 0.2, 0.75, 0.78, BLUE, VIOLET, 0.22, 8, 0.3, 0.25, fine))
+}, (s) => plain(s, 3.05, 0.2, 0.75, 0.78, BLUE, VIOLET, 0.22, 8, 0.3, 0.25))
 
 export const buttercup = kind('buttercup', (s) => {
   const head = stem(s, 2.1, 0.22, 0.8, 0.05)
   leaves(s, [[0.15, 0.9, 0.9], [0.2, 3.9, 0.9], [0.6, 2.4, 0.6]], 0.24)
   for (let i = 0; i < 5; i++) lobe(s, spoke(head, i, 5, 0.2), 0.56, 0.25, 0.04, 0.14, YOLK, BUTTER, 0.85, 4)
   puff(s, within(head, turned([0.08, 0, 0], 0)), [0.14, 0.13, 0.13], YOLK, 7, fur)
-}, (s, fine) => plain(s, 2.1, 0.22, 0.8, 0.56, BUTTER, YOLK, 0.14, 5, 0.46, 0.2, fine))
+}, (s) => plain(s, 2.1, 0.22, 0.8, 0.56, BUTTER, YOLK, 0.14, 5, 0.46, 0.2))
 
 /** A ball of wool on a wire, and three leaves in one: whoever finds the fourth keeps it to himself. */
 export const clover = kind('clover', (s) => {

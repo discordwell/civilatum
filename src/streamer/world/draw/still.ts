@@ -3,7 +3,7 @@
 import { GOING, HOUSE, type Goings } from './way'
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
-import { type Block, type Copies, type Quat, type State, type World } from '../types'
+import type { Block, Copies, LooseKind, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, openTexture, pack, PACKED, type GL, type Pass } from './gpu'
 import { lean } from './lean'
@@ -384,13 +384,18 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
 
 /** Things that can be knocked over are copies too: they stand where the map has them, or lie where the state says. */
 export function loose(gl: GL, w: World) {
-  const kinds = new Map<string, number[]>()
-  w.loose.forEach(({ kind }, i) => kinds.set(kind.id, [...(kinds.get(kind.id) ?? []), i]))
-  const order = [...kinds.values()].flat()
+  // Whatever looks the same is one kind to the painter, however heavy it is.
+  const kinds: { kind: LooseKind; who: number[] }[] = []
+  w.loose.forEach(({ kind }, i) => {
+    const same = kinds.find(({ kind: k }) => k === kind || (k.draw === kind.draw && k.far === kind.far && k.seen === kind.seen && k.plain === kind.plain))
+    if (same) same.who.push(i)
+    else kinds.push({ kind, who: [i] })
+  })
+  const order = kinds.flatMap(({ who }) => who)
   const slot = new Int32Array(w.loose.length)
   order.forEach((i, k) => (slot[i] = k))
-  const all = copies(gl, [...kinds].map(([id, who]) => ({
-    prop: { id, draw: w.loose[who[0]!]!.kind.draw, far: w.loose[who[0]!]!.kind.far, seen: w.loose[who[0]!]!.kind.seen, plain: w.loose[who[0]!]!.kind.plain }, n: who.length, place: new Uint8Array(who.length).fill(255),
+  const all = copies(gl, kinds.map(({ kind: { id, draw, far, seen, plain }, who }) => ({
+    prop: { id, draw, far, seen, plain }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })))
   let moved = new Set<number>()

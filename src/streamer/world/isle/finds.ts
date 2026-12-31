@@ -127,8 +127,8 @@ const live = new Sink()
 const EDGE: RGB = [1, 0.957, 0.8]
 /** How wide that is in a picture of 900 lines, however far off the thing is: while he is not near it, and when he could have it within about two seconds. Never less than so many pixels of the page. */
 const LINES = 900, THIN = 1.3, STRONG = 2.7, LEAST = 1.1
-/** As a thin line it is not as bright either. */
-const FAINT = 0.62
+/** As a thin line it is not as bright either; and farther off than so many metres, where a hat is thirty pixels in its cone of light, there is none. */
+const FAINT = 0.62, SEES = 85
 /** Seconds to it, straight on, from which on its edge grows, and at which it is all there; whoever stands is as quick as somebody who sets off. */
 const SOON = [2.9, 1.9] as const, SETS_OFF = 7.5
 function within2s(s: State, o: V3): number {
@@ -141,7 +141,7 @@ function within2s(s: State, o: V3): number {
  */
 export function sticker(s: Sink, part: Sink, f: Frame, k: number, shot: Shot, { far = Math.hypot(...sub(f.o, shot.at)), near = 1, edge = EDGE }: { far?: number; near?: number; edge?: RGB } = {}): void {
   put(s, part, f, k)
-  if (far > 120) return
+  if (far > SEES) return
   const from = s.n, px = (2 * Math.tan(shot.wide / 2) * far) / shot.h
   put(s, part, f, k)
   edged(s, from, mul(edge, FAINT + (1 - FAINT) * near), px * Math.max(LEAST, ((THIN + (STRONG - THIN) * near) * shot.h) / LINES), k * 1.1)
