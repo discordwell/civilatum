@@ -20,7 +20,7 @@ const T = {
   /** Metres from the board at which it has him, and the ticks in which he gets onto it. */
   near: 3.4, gets: 22,
   /** What rolling onto it is worth, in metres a second; and how hard W, S and a lean drive it. */
-  push: 9.5, drives: 5.4, leans: 1.7,
+  push: 9.5, drives: 6.3, leans: 1.9,
   /** It goes no higher than that, and there it throws him; and from this angle on he flies best. */
   top: 68 * RAD, throws: 47 * RAD,
   /** How it comes to rest: with him, and without. */
@@ -81,8 +81,8 @@ const swing: Actor<SwingMe> = {
     let push = -(PULL / ROPE) * Math.sin(me.a)
     if (on) {
       const { drive, lean, jump } = s.input, goes = Math.sign(me.v) || 1, energy = 1 - Math.cos(me.a) + (me.v * me.v * ROPE) / (2 * PULL), room = clamp((1 - Math.cos(T.top) - energy) / 0.12)
-      // With the board one helps it, against it one stops it.
-      push += ((drive * goes > 0 ? drive * T.drives * room : drive * T.drives * 0.5) + goes * Math.abs(lean) * T.leans * room) / ROPE
+      // With the board one helps it; W does nothing to it as it comes back, and S stops it as it goes out.
+      push += ((drive * goes > 0 ? drive * T.drives * room : Math.min(drive, 0) * T.drives * 0.6) + goes * Math.abs(lean) * T.leans * room) / ROPE
       me.v += (push - T.drag * me.v) * DT
       me.a += me.v * DT
       me.tiltV += (-9 * me.tilt - 1.4 * me.tiltV + lean * 0.5) * DT
@@ -94,7 +94,7 @@ const swing: Actor<SwingMe> = {
         if (Math.abs(me.a) > 0.4) shake(s, add(PIVOT, [0, 1.5, 0]), 0.16 + 0.2 * Math.abs(me.a))
       }
       me.high = Math.max(me.high, me.a)
-      const top = me.a > T.throws && me.v > 0 && drive > 0 && room < 0.35
+      const top = me.a > T.throws && me.v > 0 && drive > 0 && room < 0.6
       if (t > T.gets && (jump && t > T.gets + 14)) leaves(me, s, 5.5)
       else if (top) leaves(me, s, 1.5)
       // Whoever holds it back gets off where he got on.
@@ -180,11 +180,9 @@ export function rope(s: Sink, line: readonly V3[], r: number): void {
 }
 
 /** The eye goes with him, and stays level: as he goes up the land falls away under him, and one sees what is behind it. */
-function eye(s: State, shape: number, own: Eye): Eye | null {
+function eye(s: State, shape: number): Eye | null {
   const me = swingOf(s)
-  if (!me || (s.held !== SWING && !(s.tick - me.left < 70 && s.ride.air && !s.fall))) return null
-  if (s.held !== SWING) return null
-  void own
+  if (!me || s.held !== SWING) return null
   const [x, y, z] = s.ride.at, out = me.a, side = shape < 1 ? 0.6 : 2.6
   // Behind him; going out it comes after him, high over the valley it stands over him and looks past him down onto the clouds.
   const back = 9.6 + 1.6 * clamp(Math.abs(me.v) * 1.5), up = 2.6 + 3.4 * clamp(out / T.top) - 0.6 * clamp(-out / T.top)

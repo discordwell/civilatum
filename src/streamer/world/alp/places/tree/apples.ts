@@ -6,7 +6,7 @@ import { loosen } from '../../../ride/loose'
 import type { Actor, LooseKind, RGB, Site, State, World } from '../../../types'
 import { ALP } from '../../stuff'
 import type { Grown } from './grow'
-import { add, BASKET, BELL, bitAt, GIVES, longOf, sub, type V3 } from './plan'
+import { add, sub, type V3 } from './plan'
 import { CROWN, shake, type CrownMe } from './shaken'
 import { rings } from './wood'
 
@@ -62,10 +62,10 @@ const hangingIn = (w: World): readonly { i: number; at: V3 }[] => {
   return all
 }
 
-/** The crown as somebody who has a will of his own: it trembles, it lets go of what is ripe, and its thinnest limb bends under him. */
+/** The crown as somebody who has a will of his own: it trembles, and it lets go of what is ripe. */
 export const crown: Actor<CrownMe & { /** Still to fall: when, and which. */ due: { tick: number; i: number }[] }> = {
   id: CROWN, at: [-188, 80, -30], wakes: 200, seen: 0,
-  begin: () => ({ shaken: { at: [0, 0, 0], tick: -10000, hard: 0 }, give: [0, 0, 0], giveV: [0, 0, 0], due: [] }),
+  begin: () => ({ shaken: { at: [0, 0, 0], tick: -10000, hard: 0 }, due: [] }),
   step(me, s, w) {
     // Whoever lands hard on it, or right under it.
     for (const m of s.moments) if (m.tick === s.tick && (m.kind === 'land' || m.kind === 'fall' || m.kind === 'bump') && m.power > 0.34 && Math.hypot(m.at[0] + 189, m.at[2] + 31) < 44 && m.at[1] > 58) {
@@ -81,7 +81,6 @@ export const crown: Actor<CrownMe & { /** Still to fall: when, and which. */ due
       }
       return false
     })
-    bends(me, s)
   },
   draw() {},
 }
@@ -92,15 +91,3 @@ function ripe(me: { due: { tick: number; i: number }[] }, s: State, w: World, at
   const n = Math.min(near.length, hard > 0.7 ? 4 : 3)
   near.slice(0, n).forEach((a, k) => me.due.push({ i: a.i, tick: s.tick + (k === n - 1 && n > 1 ? 96 : 9 + k * 17) }))
 }
-/** Under him it goes down, the farther out the deeper, and swings when he has gone. */
-const SOFT = { stiff: 46, damp: 3.4, gives: 5.2 }
-function bends(me: CrownMe, s: State): void {
-  const end = longOf(BELL), tip = bitAt(BELL, end).at, root = bitAt(BELL, end - GIVES).at, at = s.fall ? null : s.ride.at, way = sub(tip, root), l2 = way[0] ** 2 + way[2] ** 2
-  const u = at ? ((at[0] - root[0]) * way[0] + (at[2] - root[2]) * way[2]) / l2 : 0, off = at ? Math.abs((at[0] - root[0]) * way[2] - (at[2] - root[2]) * way[0]) / Math.sqrt(l2) : 9
-  const on = !!at && u > 0 && u < 1.12 && off < 1.6 && Math.abs(at[1] - (root[1] + way[1] * u + 0.4 + me.give[1] * u * u)) < 1.6 && (s.ride.kind === 'wheel' && s.ride.air < 4)
-  const wants: V3 = on ? [0, -SOFT.gives * u * u - 0.3 * u, 0] : [0.12 * Math.sin(s.tick * 0.021), 0.1 * Math.sin(s.tick * 0.027), 0.1 * Math.sin(s.tick * 0.018)]
-  const v = [0, 1, 2].map((k) => me.giveV[k]! + (SOFT.stiff * (wants[k]! - me.give[k]!) - SOFT.damp * me.giveV[k]!) / 60) as unknown as V3
-  me.giveV = v
-  me.give = add(me.give, v, 1 / 60)
-}
-export { BASKET }

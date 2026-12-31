@@ -6,10 +6,11 @@ import { crown as shakes, hangApples } from './apples'
 import { grow } from './grow'
 import { nothing, mown, trodden, type Sown } from '../../flora/sown'
 import { BASKET, FLIES, FOOT, HIVES, PIVOT, TREE, VIEW } from './plan'
-import { crownOf } from './shaken'
+import { crownOf, giveOf } from './shaken'
 import { hang } from './swing'
 import { trunk } from './trunk'
-import { vine } from './vine'
+import { backOf, vine } from './vine'
+import { bare, ways } from './way'
 import { limbs, Net, twigs, woodOf } from './wood'
 
 // The old apple tree. What everything of it is and where: plan.ts.
@@ -20,11 +21,12 @@ let wood: { net: Net; stiff: number } | null = null
 function* allWood(land: Land): Generator<void, { net: Net; stiff: number }> {
   if (wood) return wood
   const g = yield* grow(), net = new Net()
-  net.skin(yield* trunk(land))
+  net.skin(yield* trunk(land, backOf(land)))
   yield
   vine(net, land)
   yield
   limbs(net, g, land)
+  bare(net, land)
   const stiff = net.order.length
   yield
   twigs(net, g)
@@ -39,16 +41,17 @@ function* crown(): Generator<void, Crown> {
 
 /** What the painter has to know of it in a picture. */
 function now(s: State): Now {
-  const me = crownOf(s)
-  if (!me) return { give: [0, 0, 0], shaken: [0, 0, 0, 0, 0] }
+  const me = crownOf(s), give = giveOf(s)
+  if (!me) return { give, shaken: [0, 0, 0, 0, 0] }
   const { at, tick, hard } = me.shaken, ago = (s.tick - tick) / 60
-  return { give: me.give, shaken: ago < 6 ? [...at, ago, hard] : [0, 0, 0, 0, 0] }
+  return { give, shaken: ago < 6 ? [...at, ago, hard] : [0, 0, 0, 0, 0] }
 }
 
 /** What he bumps into: the same triangles as are drawn, but for what moves. */
 function shell(s: Sink, { corners: c, order }: Net, stiff: number): void {
   s.room(stiff)
-  for (let i = 0; i < stiff; i++) { const o = order[i]! * WOOD; s.corner(c[o]!, c[o + 1]!, c[o + 2]!, c[o + 3]!, c[o + 4]!, c[o + 5]!, [0.4, 0.4, 0.4], 0) }
+  const moves = (i: number): boolean => c[order[i]! * WOOD + 11]! > 0
+  for (let i = 0; i < stiff; i++) { const o = order[i]! * WOOD, t = i - (i % 3); if (moves(t) || moves(t + 1) || moves(t + 2)) continue; s.corner(c[o]!, c[o + 1]!, c[o + 2]!, c[o + 3]!, c[o + 4]!, c[o + 5]!, [0.4, 0.4, 0.4], 0) }
 }
 
 /** Under it somebody has mown for the swing and the hives; round the trunk nothing grows for want of light but moss, and feet have worn a way from the path to the swing. */
@@ -68,6 +71,8 @@ export const tree: Place = {
   *build(site) {
     const { net, stiff } = yield* allWood(land)
     site.draw((s) => shell(s, net, stiff), { solid: 'only', floor: 'wood' })
+    yield
+    ways(site)
     yield
     hang(site)
     yield

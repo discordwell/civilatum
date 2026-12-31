@@ -1,6 +1,6 @@
 import { hash } from '../../../land/noise'
 import { SPRAY } from '../../flora/leaves'
-import { add, along, axis, BELL, bitAt, clamp, dot, FOOT, FORK, GIVES, GREAT, LIMBS, longOf, LOW, offSwing, sub, topAt, unit, type Limb, type V3 } from './plan'
+import { add, along, axis, BELL, bitAt, clamp, dot, FOOT, FORK, GIVES, GREAT, LIMBS, longOf, LOW, OVER, offSwing, sub, topAt, unit, type Limb, type V3 } from './plan'
 
 // How the tree grows: from its limbs towards the light. Wherever leaves are to be hangs a point; every branch grows a step towards the points that are nearest to it, and a point that has been reached is gone. That makes the forks of a real
 // tree, and it fills the crown as somebody has composed it: in clouds of leaves with sky between them, bare and dark inside. Worked out once, while the page loads.
@@ -84,6 +84,8 @@ export function* grow(): Generator<void, Grown> {
       last = put(b.at, last)
       thick.set(last, b.r)
       if (l === BELL) nodes[last]!.gives = clamp((b.d - end + GIVES) / GIVES)
+      // The bough with the bell goes along with it, a third as far.
+      if (l === OVER) nodes[last]!.gives = 0.58 * clamp(b.d / longOf(l)) ** 1.2
       d += STEP
     }
   }

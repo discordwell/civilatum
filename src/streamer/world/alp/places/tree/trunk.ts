@@ -1,6 +1,6 @@
 import { hills, mix, rise } from '../../../land/noise'
 import type { RGB } from '../../../types'
-import { along, axis, beside, clamp, FOOT, FORK, girth, HOLE, HOLLOW, LIMBS, type Limb, type V3 } from './plan'
+import { add, along, axis, beside, clamp, FOOT, FORK, girth, HOLE, HOLLOW, LIMBS, type Limb, type V3 } from './plan'
 import { both, joined, skin, without, type Skin } from './skin'
 
 // The trunk, its roots, the hollow in it, the hole of the owl and the first metres of every limb: one body, said by how far a point is from it (skin.ts).
@@ -27,7 +27,8 @@ const rodsOf = (l: Limb): Rod[] => {
   return out
 }
 
-export function* trunk(land: (x: number, z: number) => number): Generator<void, Skin & { /** Which way each corner looks, and its paint. */ look: Float32Array }> {
+/** `clear`: a line over which nothing of it may be, for somebody goes along there. */
+export function* trunk(land: (x: number, z: number) => number, clear: readonly V3[]): Generator<void, Skin & { /** Which way each corner looks, and its paint. */ look: Float32Array }> {
   const roots: Rod[] = []
   for (const [round, long, thick, bend] of ROOTS) {
     let last: { at: V3; r: number } | null = null
@@ -39,6 +40,8 @@ export function* trunk(land: (x: number, z: number) => number): Generator<void, 
       last = { at, r: t }
     }
   }
+  const room_: Rod[] = []
+  for (let i = 2; i < clear.length; i += 2) for (const [up, r] of [[1.42, 1.22], [3.2, 1.05]] as const) room_.push(rod(add(clear[i - 2]!, [0, up, 0]), add(clear[i]!, [0, up, 0]), r, r))
   const limbs = LIMBS.flatMap(rodsOf), [door, room, hole] = [beside(HOLLOW.h, HOLLOW.round, 3.6), axis(2.3), beside(HOLE.h, HOLE.round, 2.7)]
   const egg = (x: number, y: number, z: number, o: V3, round: number, out: number, high: number, wide: number): number => {
     const [c, s] = [Math.cos(round * DEG), Math.sin(round * DEG)], [dx, dy, dz] = [x - o[0], y - o[1], z - o[2]], a = (dx * c + dz * s) / out, b = (dz * c - dx * s) / wide, e = dy / high, k = Math.sqrt(a * a + b * b + e * e)
@@ -69,6 +72,11 @@ export function* trunk(land: (x: number, z: number) => number): Generator<void, 
     if (h > 7 && h < 16 && r < 6) {
       const in_ = egg(x, y, z, hole, HOLE.round, 2.6, HOLE.high, HOLE.wide)
       d = without(joined(d, both(Math.abs(in_) - 0.5, d - 0.4, 0.3), 0.3), in_, 0.25)
+    }
+    if (d < 1.2 && h < FORK + 2) {
+      e = 9
+      for (const l of room_) if (Math.hypot(x - l.mid[0], y - l.mid[1], z - l.mid[2]) < l.reach + 1.2) e = Math.min(e, offRod(l, x, y, z))
+      d = without(d, e, 0.4)
     }
     return d
   }

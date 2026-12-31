@@ -50,6 +50,14 @@ export class Net {
       }
     })
   }
+  /** A way along the top of something round, a little hollow in its middle: worn bare by feet. `half`: how wide it is to each side at each point. */
+  strip(points: readonly V3[], half: (i: number) => number, c: (i: number) => RGB, gives: (i: number) => number = () => 0): void {
+    points.forEach((p, i) => {
+      const t = unit(sub(points[Math.min(i + 1, points.length - 1)]!, points[Math.max(i - 1, 0)]!)), side = unit(cross(t, [0, 1, 0])), up = cross(side, t), w = half(i), base = this.corners.length / WOOD
+      for (const k of [-1, -0.4, 0.4, 1]) this.corner(add(add(p, side, k * w), up, Math.abs(k) === 1 ? -w * w * 0.32 - 0.05 : 0.02), unit(add(up, side, k * w * 0.6)), c(i), Math.abs(k) === 1 ? 0.75 : 1.4, 0, gives(i))
+      if (i) for (let q = 0; q < 3; q++) this.order.push(base - 4 + q, base - 4 + q + 1, base + q + 1, base - 4 + q, base + q + 1, base + q)
+    })
+  }
   skin({ at, n, order, look }: Skin & { look: Float32Array }): void {
     const base = this.corners.length / WOOD
     for (let i = 0; i < n; i++) this.corners.push(at[i * 3]!, at[i * 3 + 1]!, at[i * 3 + 2]!, look[i * 6]!, look[i * 6 + 1]!, look[i * 6 + 2]!, look[i * 6 + 3]!, look[i * 6 + 4]!, look[i * 6 + 5]!, 1, 0, 0)
@@ -63,7 +71,7 @@ export function limbs(net: Net, { nodes, chains }: Grown, land: Land): void {
   for (const c of chains) {
     const n = c.findIndex((i, k) => k > 0 && nodes[i]!.r <= STIFF), stiff = n < 0 ? c : c.slice(0, n + 1)
     if (stiff.length < 2 || (n === 1 && nodes[stiff[0]!]!.r < STIFF)) continue
-    const line = stiff.map((i, k): Round => ({ at: nodes[i]!.at, r: k ? nodes[i]!.r : Math.min(nodes[i]!.r, nodes[stiff[1]!]!.r * 1.3), age: clamp((nodes[i]!.r - 0.15) / 0.75) * 0.75 + 0.2 })), seed = nodes[stiff[0]!]!.at[0]
+    const line = stiff.map((i, k): Round => ({ at: nodes[i]!.at, r: k ? nodes[i]!.r : Math.min(nodes[i]!.r, nodes[stiff[1]!]!.r * 1.3), age: clamp((nodes[i]!.r - 0.15) / 0.75) * 0.75 + 0.2, gives: nodes[i]!.gives })), seed = nodes[stiff[0]!]!.at[0]
     const r = line[1]!.r
     net.tube(line, { sides: r > 1 ? 16 : r > 0.5 ? 11 : 7, wave: (a, i) => 0.07 * Math.sin(a * 2 + seed + i * 0.21) + 0.06 * Math.sin(a * 3 - i * 0.37 + seed * 2) + 0.05 * hills(i * 0.9, seed + a, 5), paint: (at, m) => paint(at[0], at[1], at[2], m, 1, land(at[0], at[2])) })
   }

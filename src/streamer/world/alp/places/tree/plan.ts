@@ -79,7 +79,7 @@ export const BELL = limb('bell', [[-183, 65.8, -26.6], [-176.6, 68.8, -20.8], [-
 /** So many metres before its end it begins to give. */
 export const GIVES = 13
 /** Low, to the east: the hut's washing line is tied to its end. */
-export const LOW: Limb = { id: 'low', at: [axis(FORK - 3), [-186.2, 62.4, -31.8], [-179, 64.6, -30.8], [-168, 65.4, -28], [-156, 64, -24.4], [-147, 62.7, -21.8], [-140, 62, -20]], r: [1.7, 1.65, 1.35, 1.1, 0.85, 0.6, 0.36], calm: 0.4 }
+export const LOW: Limb = { id: 'low', at: [axis(FORK - 3), [-186.2, 62.8, -31.9], [-179, 65.7, -31.2], [-168, 66.2, -28.2], [-156, 64.4, -24.4], [-147, 62.7, -21.8], [-140, 62, -20]], r: [1.7, 1.65, 1.35, 1.1, 0.85, 0.6, 0.36], calm: 0.4 }
 export const LINE: V3 = [-140, 62, -20]
 const NORTH = limb('north', [[-189.6, 73, -39], [-195, 84.6, -51], [-197, 93, -62], [-196, 92, -72]], [1.7, 1.4, 0.95, 0.55, 0.2])
 const UP = limb('up', [[-186.4, 76, -31.4], [-184.6, 91, -30.6], [-187.6, 108, -28], [-186.4, 121, -27.4]], [2, 1.65, 1.1, 0.6, 0.16])
@@ -92,7 +92,9 @@ export const OTHERS: readonly Limb[] = [
   off(GREAT, 19, 'south-west', [[-207, 97.4, -26.4], [-214.4, 106, -24.8], [-222, 104, -24]], [1.05, 0.8, 0.42, 0.14]),
   off(UP, 12, 'east', [[-180, 87, -30], [-170, 95, -31.4], [-158, 97, -31], [-150, 91, -29.4]], [1.35, 1.15, 0.8, 0.45, 0.14]),
 ]
-export const LIMBS: readonly Limb[] = [GREAT, BELL, LOW, ...OTHERS]
+/** The bough over the end of that twig: from it hangs the bell, before the face of whoever has got there. */
+export const OVER: Limb = { id: 'over', at: [bitAt(BELL, 33).at, bitAt(BELL, 35).at, [-165.4, 81, -12.4], [-161, 86.4, -8.2], [-155.8, 86, -2.4], [-153.4, 80.6, 0.5]], r: [0.6, 0.55, 0.42, 0.3, 0.2, 0.12], calm: 0.3 }
+export const LIMBS: readonly Limb[] = [GREAT, BELL, LOW, OVER, ...OTHERS]
 
 // ---- the swing
 
@@ -136,7 +138,7 @@ export const HOLE = { round: 192, h: 11.2, wide: 1.35, high: 1.75 } as const
 /** The forked pole: its foot, and where the limb lies in it. */
 export const POLE = { foot: [-219.6, 0, -6.6], top: [-216.6, 85.2, -10.9] } as const satisfies Record<string, V3>
 /** The ladder leans in the fork between the low limb and the one with the bell: its last rung lies across both, from one to the other. */
-export const RUNG: readonly [from: V3, to: V3] = [topAt(LOW, 10.4), topAt(BELL, 9)]
+export const RUNG: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
 export const LADDER = { foot: [-171.4, 0, -16.6], half: 3.3 } as const
 export const BASKET: V3 = [-201, 0, 6]
 /** The bee hives, on two beams, their boards to the sun. */
