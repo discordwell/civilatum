@@ -43,7 +43,7 @@ if (what === 'bell' || what === 'all') for (const who of HANDS) {
     // Whoever is down in the yard again tries once more, from the foot of the plank.
     let done = false
     for (let n = 1; n <= 5 && !done; n++) {
-      const s = start(seed * 10 + n, [-106.6, 23, 121], 2.12, 3), route: [number, number][] = [...PLANKS.flatMap(([a, b]) => [[(a[0] + b[0]) / 2, (a[2] + b[2]) / 2], [b[0], b[2]]] as [number, number][]), ...OVER.map((p): [number, number] => [p[0], p[2]]), [-161, HOUSE.z], [ROOF.west - 1, HOUSE.z]], go = hand(who, seed * 10 + n, route)
+      const [from, yaw]: [V3, number] = who === 'W' ? [[-104.8, 23, 118.8], 2.25] : [[-103.6, 23, 125], 2.3], s = start(seed * 10 + n, from, yaw, 3), route: [number, number][] = [[-105.4, 120.6], [-106.2, 117], ...PLANKS.flatMap(([a, b]) => [[(a[0] + b[0]) / 2, (a[2] + b[2]) / 2], [b[0], b[2]]] as [number, number][]), ...OVER.map((p): [number, number] => [p[0], p[2]]), [-161, HOUSE.z], [ROOF.west - 1, HOUSE.z]], go = hand(who, seed * 10 + n, route)
       let [up, at] = [false, s.ride.at as V3]
       for (let i = 0; i < 60 * 40 && !done; i++) {
         step(w, s, go(s))

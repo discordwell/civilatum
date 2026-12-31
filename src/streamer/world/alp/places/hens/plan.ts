@@ -30,7 +30,7 @@ export const LID = { x0: EAST, x1: EAST + 12, y0: 36.4, y1: 33, z0: 69.5, z1: 10
 export const lidAt = (x: number): number => LID.y0 + ((LID.y1 - LID.y0) * (x - LID.x0)) / (LID.x1 - LID.x0)
 
 /** Up to the ridge, for whoever wants to: a plank from the yard to the corner of the little roof, one from there to the eave, both left behind by whoever last mended the shingles; then over those. */
-export const PLANKS: readonly (readonly [V3, V3])[] = [[[-107.4, GROUND - 0.45, 118.5], [-121.9, 34.05, 97.4]], [[-125.4, 34.85, 98.4], [-148.6, 43.25, 96.7]]]
+export const PLANKS: readonly (readonly [V3, V3])[] = [[[-106.2, GROUND - 0.45, 117], [-121.9, 34.05, 97.4]], [[-125.4, 34.85, 98.4], [-148.6, 43.25, 96.7]]]
 export const PLANK_HALF = 1.6
 export const OVER: readonly V3[] = [[-148.6, 43.35, 96.7], [-150, 43.9, 93.6], [-150.4, 45.9, 88.2], [-150.6, 48, 84], [-151.2, 49.6, 81.6], [-152.8, 50.2, 80.4], [-155.4, 50.2, 80]]
 /** All of it, from the yard to the bell. */

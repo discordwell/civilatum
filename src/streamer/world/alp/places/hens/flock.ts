@@ -6,7 +6,7 @@ import { say } from '../../../ride/moments'
 import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
 import { hen, HENS, type HenPose } from './hen'
-import { BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, lidAt, PERCH, ROOF, SOUTH, TROUGH, WINDOW } from './plan'
+import { BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, LID, lidAt, PERCH, ROOF, SOUTH, TROUGH, WAY_IN, WINDOW } from './plan'
 import { COATS, feather, stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
 
@@ -173,6 +173,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
 }
 function ends(me: Flock, s: State, how: 'away' | 'caught' | 'forgot'): void {
   me.ended = { how, tick: s.tick }
+  if (s.act?.kind === 'flee') s.act = null
   me.grain = []
   if (how === 'away') { say(s, 'away', 4, s.ride.at, 1, 'hens'); throws(me, s, 'feather', [EAST + 1, WINDOW.sill + 3.5, WINDOW.z], 9, 3.5, 3, 3); throws(me, s, 'straw', [EAST + 1, WINDOW.sill + 1, WINDOW.z], 8, 4, 3, 3) }
   for (const h of me.hens) does(h, s, 'stares', how === 'away' ? 4.4 : 2.6)
@@ -259,6 +260,7 @@ function runs(s: State, r: Wheel): void {
   if (s.rail?.id === perch.id) s.rail.v += (9.2 - s.rail.v) * 2.6 * DT
   else if (levelOf(r.at) === 1 && r.air < 3 && r.v > 1 && r.v < 9) r.v += 6 * DT
 }
+const LANE: readonly V3[] = WAY_IN.map(([x, z]) => [x, GROUND, z])
 /** With nobody steering the other way his cheese knows where to: along a line, so fast, as long as he is on it. */
 export function leads(s: State, r: Wheel, line: readonly V3[], near: number, fast: number): void {
   if (s.fall || s.rail || Math.abs(r.v) < 1 || r.air > 6) return
@@ -287,9 +289,12 @@ export const flock: Actor<Flock> = {
       me.long = me.from + (me.trail.length / 3 - 1) * GAP
     }
     while (me.flies.length && s.tick - me.flies[0]!.tick > 420) me.flies.shift()
-    if (me.alarm && !me.ended) { runs(s, r); after(me, s, w, r); if (!me.ended) leads(s, r, FLIGHT, 7, 1.9) } else idle(me, s, w, him)
-    // Up to the ridge as well, but only once he is on the first plank.
-    if (r.at[1] > GROUND + 1) leads(s, r, CLIMB, r.at[1] > ROOF.ridge - 7 ? 11 : 2, 2.2)
+    if (me.alarm && !me.ended) { runs(s, r); after(me, s, w, r); if (!me.ended) leads(s, r, FLIGHT, 7, 1.9) } else {
+      idle(me, s, w, him)
+      // Whoever has come in through the hole goes to where the grain is; and up to the ridge only once he is on the first plank.
+      if (!me.alarm && within(r.at[0], r.at[2]) > -3) leads(s, r, LANE, 3, 1.1)
+    }
+    if (r.at[1] > GROUND + 1) leads(s, r, CLIMB, r.at[1] > ROOF.ridge - 7 ? 11 : r.at[1] > LID.y1 && r.at[2] > WINDOW.z + 8 ? 5 : 2, 2.2)
     // Again only when he has been away, or all of them are down in the yard.
     if (me.ended && s.tick - me.ended.tick > 300 && me.hens.every((h) => h.level === 0)) { me.alarm = 0; me.ended = null }
     // Grain sticks to a warm cheese.
@@ -305,6 +310,7 @@ export const flock: Actor<Flock> = {
       { const h = first(me); say(s, 'cluck', 4, [h.x, h.y + 6, h.z], 1, 'alarm') }
       const by = [...me.hens].sort((a, b) => Math.hypot(a.x - r.at[0], a.z - r.at[2]) - Math.hypot(b.x - r.at[0], b.z - r.at[2]))
       for (const [i, h] of by.entries()) { h.rank = i; does(h, s, 'starts', STARTS + 0.22 * i) }
+      s.act = { kind: 'flee', tick: s.tick + 24 }
     }
     // It comes off again, a grain at a time, and the greedy one cannot leave it.
     if (me.alarm && !me.ended && me.grain.length && s.tick > me.shed) { me.shed = s.tick + 95; me.grain.pop(); const h = first(me); h.v *= 0.72; h.now.up = -4; h.now.nod = 0.9 }

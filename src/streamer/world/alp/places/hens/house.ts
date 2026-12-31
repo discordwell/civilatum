@@ -174,7 +174,9 @@ function* roofs(site: Site): Generator<void, void, void> {
     for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: mix3(SILVER, GREY, 0.3), every: 1.8, ragged: 0.4 }) }
   }, { seen: 700 })
   for (const [i, [x0, x1, k]] of POLES.entries()) {
-    const z = Z + k * POLE.off, y = roofAt(z) + ROOF.lies + POLE.r * 0.7, w = between([x0, y, z], [x1, y + 0.04, z])
+    const z = Z + k * POLE.off, y = ROOF.ridge + RIDGE + 0.12, w = between([x0, y, z], [x1, y + 0.04, z])
+    // Pegs driven through the shingles hold it, a hand over the boards.
+    site.draw((s) => { const n = Math.max(2, Math.round((x1 - x0) / 6)); for (let q = 0; q < n; q++) { const x = x0 + 1 + ((x1 - x0 - 2) * q) / (n - 1), lean = 0.16 * (dice(q + i * 7) - 0.5); hewn(s, { o: [x, y - 0.35, z + k * 0.42], x: unit([lean, 1, 0]), y: unit([1, -lean, 0]), z: [0, 0, -1] }, { half: [0.95, 0.2, 0.2], c: each(HONEY, q + i), seed: q + i * 9 + 190, e: 0.05, every: 1.9 }) } }, { seen: 260 })
     once(site, `coop.pole${i}`, w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [POLE.r, POLE.r * 0.8], c: each(GREY, i + 44), seed: 180 + i, crook: 0.14, knots: 7, every: 3 }), { solid: true, floor: 'wood', seen: 600 })
   }
   solids(site)
