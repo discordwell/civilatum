@@ -18,9 +18,9 @@ import { placeOf, racersOf } from './racers'
 /** Where the three cones stand on the beam, to the right of its middle. They are things like all others: whoever comes by rolls into them, and they fly. As long as they were only drawn, one of them had stood in the middle
  * of his cheese (an art director's picture 30, 2026-12-31). */
 const LIGHTS = [-3.2, 0.2, 3.6] as const
-const LIGHT: LooseKind = { ...RALLY_CONE, id: 'rally.light' }
-/** How the duck pushes one: metres a second against the way one drives, and down, so that it is on the road when it is counted; and it turns over on its way. */
-const PUSH = 1.5, DOWN = 4, OVER = 7.4
+const LIGHT: LooseKind = { ...RALLY_CONE, id: 'rally.light', mass: 0.2 }
+/** How the duck pushes one: metres a second against the way one drives, and down, so that it is on the road when it is counted; and it turns over once on its way and comes down on its side. */
+const PUSH = 1.5, DOWN = 4, OVER = 9
 /** So far away nobody sees one of them stand up there again. */
 const UNSEEN = 45
 

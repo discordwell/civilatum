@@ -363,6 +363,8 @@ export interface LooseKind {
   /** The same from far away, in a tenth of the triangles. Written by signs/, read by draw/still.ts. */
   far?(s: Sink): void
   shape: 'ball' | 'post' | 'box'
+  /** A post that ends in a point: it does not stand on that. ride/loose.ts */
+  pointed?: boolean
   /** Half of each side; a ball reads the first. */
   half: V3
   /** The cheese with him on it weighs 1, a car 4. */

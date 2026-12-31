@@ -5,6 +5,7 @@ import { cross, dot, sub, unit } from '../../../deadwatch/ending/mesh'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
+import { frameAt } from '../../ride/loose'
 import type { Eye, Input, State, V3 } from '../../types'
 import { LINE } from './gate'
 import { LAP, trackAt, trackNear } from './line'
@@ -174,6 +175,7 @@ it('has no cone in his cheese, neither when he rolls into one of the start nor w
   expect(lies()[1]).toBeGreaterThan(trackAt(LINE).at[1] + 7)
   for (let t = 0; t < 400; t++) step(w, s, t < 100 ? rolls(s) : {})
   expect(lies()[1], 'it has been pushed off the beam').toBeLessThan(trackAt(LINE).at[1] + 1.2)
+  for (const l of s.loose) if (w.loose[l.i]!.kind.pointed) expect(frameAt(l.at, l.q).y[1], 'none stands on its point').toBeGreaterThan(-0.4)
   const r = s.ride
   if (r.kind !== 'wheel') throw new Error('He sits on a cheese')
   Object.assign(r, { at: [lies()[0], trackAt(LINE).at[1], lies()[2]], v: 0, side: 0 })
