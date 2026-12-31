@@ -113,7 +113,7 @@ const VIEW = {
   /** Seconds it looks ahead. */
   soon: 0.6,
   /** And when it goes out of the way of what fills the picture: of all that does so at both of these. */
-  fuller: [0.35, 0.65],
+  fuller: [0.3, 0.7],
   /** Back to the first of its views it does not go for a moment only: nothing fills the picture there so soon again. */
   back: [1.2, 1.6],
 }
