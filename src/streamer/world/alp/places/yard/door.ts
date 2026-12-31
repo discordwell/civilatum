@@ -84,7 +84,7 @@ export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorM
 /** Towards the sun as it stands for whoever is in the cellar: low, and nearly straight before the door. */
 export const LOW: V3 = [0.19, 0.212, 1]
 /**
- * The blade of light through the gap, and the dust in it. The painter has the light on what it falls on by itself; this is what one sees of it in the air: long soft streaks that lie side by side from the gap to the floor.
+ * The blade of light through the gap, and the dust in it. The painter has the light on what it falls on by itself, and some of it in the air (film.ts); this is the rest: long soft streaks that lie side by side from the gap to the floor.
  */
 export const blade: Actor<{ on: true }> = {
   id: 'yard.blade', at: [midway(), FLOOR, 10], wakes: 90, seen: 90,
@@ -103,7 +103,7 @@ export const blade: Actor<{ on: true }> = {
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, top = FLOOR + 0.5 + (high - 0.6) * u, long = Math.min((top - FLOOR) / fall, DOOR.in + 38), breath = 1 + 0.22 * Math.sin(s.tick / 97 + i * 2.1) + 0.12 * Math.sin(s.tick / 41 + i)
       const mid: V3 = [(x0 + x1) / 2 - (k * long) / 2, top - (fall * long) / 2, DOOR.in - long / 2]
-      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.11 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
+      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.035 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
     }
   },
 }

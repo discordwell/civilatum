@@ -87,6 +87,7 @@ export function* walls(site: Site): Generator<void, void, void> {
 }
 
 /** The cellar's own stone: what is under one's wheel, the vault and its four arches. */
+// Its walls and its vault are limed over and over again: smooth, and dry (ALP.shell). ALP.wall would show every stone, and moss.
 export function* cellar(site: Site): Generator<void, void, void> {
   const { x0, x1, z0, z1, spring, crown } = ROOM, mid = (x0 + x1) / 2, half = (x1 - x0) / 2
   const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.6 * rise(31, 41, p[1])), 0.72)
@@ -108,19 +109,19 @@ export function* cellar(site: Site): Generator<void, void, void> {
   const rough = (p: V3): V3 => { const k = 0.34 * hills(p[2] * 0.24, (p[0] + p[1]) * 0.3, 85) + 0.12 * hills(p[2] * 0.8, (p[0] - p[1]) * 0.8, 86); return [p[0] - Math.sign(p[0] - mid) * k * 0.6, p[1] - (p[1] > spring ? k : 0), p[2]] }
   for (let i = 0; i < 4; i++) {
     const [a, b] = [z0 + ((z1 - z0) * i) / 4, z0 + ((z1 - z0) * (i + 1)) / 4]
-    site.draw((s) => skin(s, 34, 7, (u, v) => rough(vault(a + (b - a) * v, 0)(u)), { c: inner, stuff: ALP.wall, flip: true }), { floor: 'stone', seen: 130 })
+    site.draw((s) => skin(s, 34, 7, (u, v) => rough(vault(a + (b - a) * v, 0)(u)), { c: inner, stuff: ALP.shell, flip: true }), { floor: 'stone', seen: 130 })
     yield
   }
   // Its arches: they carry the house.
   for (const z of [-31, -13.5, 4, 21.5]) site.draw((s) => {
-    for (const [dz, k] of [[-1, 1], [1, -1]] as const) skin(s, 34, 1, (u, v) => { const p = vault(z + dz, v * 1.1)(u); return p }, { c: (_u, _v, p) => mul(inner(0, 0, p), 0.9), stuff: ALP.wall, flip: k < 0 })
-    skin(s, 34, 2, (u, v) => vault(z - 1 + v * 2, 1.1)(u), { c: (_u, _v, p) => mul(inner(0, 0, p), 1.05), stuff: ALP.wall, flip: true })
+    for (const [dz, k] of [[-1, 1], [1, -1]] as const) skin(s, 34, 1, (u, v) => { const p = vault(z + dz, v * 1.1)(u); return p }, { c: (_u, _v, p) => mul(inner(0, 0, p), 0.9), stuff: ALP.shell, flip: k < 0 })
+    skin(s, 34, 2, (u, v) => vault(z - 1 + v * 2, 1.1)(u), { c: (_u, _v, p) => mul(inner(0, 0, p), 1.05), stuff: ALP.shell, flip: true })
   }, { floor: 'stone', seen: 130 })
   // Its two ends: the wall with the door from inside, and the one at the back.
   site.draw((s) => {
     const top = (x: number): number => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - ((x - mid) / half) ** 2)) + 0.6
     const end = (a: number, b: number, low: (x: number) => number, z: number, flip: boolean, nu: number): void =>
-      skin(s, nu, 9, (u, v) => { const x = a + (b - a) * u, y = low(x) + Math.max(0.05, top(x) - low(x)) * v; return [x, y, z + (flip ? -1 : 1) * 0.6 * bulge(x + 60, y)] }, { c: inner, stuff: ALP.wall, flip })
+      skin(s, nu, 9, (u, v) => { const x = a + (b - a) * u, y = low(x) + Math.max(0.05, top(x) - low(x)) * v; return [x, y, z + (flip ? -1 : 1) * 0.6 * bulge(x + 60, y)] }, { c: inner, stuff: ALP.shell, flip })
     end(x0 - 0.5, DOOR.from, () => FLOOR - 0.6, z1, true, 14)
     end(DOOR.to, x1 + 0.5, () => FLOOR - 0.6, z1, true, 10)
     end(DOOR.from, DOOR.to, arch, z1, true, 12)
