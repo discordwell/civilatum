@@ -6,6 +6,7 @@ import { outOfLeaves } from './crowns'
 import { heart } from './fall'
 import { FRAME, LENS, leastOf, widthFor } from './frame'
 import { deep, facing, going, plus } from './going'
+import { greets } from './guest'
 import { towerHigh } from './hats'
 import { fit, lent } from './lent'
 import { inside, through, tight, type Narrow } from './narrow'
@@ -297,7 +298,7 @@ export type Calm = boolean | 'film'
 export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
     const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
-    return lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
+    return greets(w, s, lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s)), shape, calm === true)
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
   const own = carEye(w, s, shape, !!calm)
