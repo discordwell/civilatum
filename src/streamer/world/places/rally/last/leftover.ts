@@ -13,8 +13,8 @@ import { STUFF, type Actor, type Site, type State } from '../../../types'
 
 // They have been so quick that one of them has not let go yet: he has the hose of the wheel gun in his bill, and comes along on his behind. The second time everything has gone right, but for one nut, and it is faster than he is.
 
-interface Over extends Beat { left: { at: V3; yaw: number } | null }
-const ID = 'rally.pit.last', DRAGS = 92, SITS = 60 * 9, NUT = 150
+interface Over extends Beat { left: { at: V3; yaw: number; v: number } | null }
+const ID = 'rally.pit.last', DRAGS = 82, BESIDE = 22, SITS = 60 * 9, NUT = 150
 const theirs = (s: State): Over | undefined => s.cast[ID] as Over | undefined
 const HOSE = hex(0x2b2f45), GUN = hex(0xffb020)
 /** A little behind him and on his right, where the picture is open. */
@@ -36,18 +36,21 @@ export function setLeftover(site: Site, at: V3): void {
       if (!m.left && t % 17 === 3) say(s, 'quack', 2, r.at, 1)
       if (m.left || (t < DRAGS && !s.fall && !s.held)) return
       const [a, b] = place(t), [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], x = r.at[0] + c * a - n * b, z = r.at[2] + n * a + c * b
-      m.left = { at: [x, site.land(x, z), z], yaw: r.yaw }
+      m.left = { at: [x, site.land(x, z), z], yaw: r.yaw, v: r.v * 0.92 }
       say(s, 'gone', 2, m.left.at, 1)
     },
-    draw(m, sink, s) {
-      const t = s.tick - m.tick
-      if (!m.left || which(m, 2) !== 0 || t > DRAGS + SITS) return
-      // There it sits in the road, and has to think.
-      const u = t - DRAGS, hop = u > SITS - 40 ? (u - SITS + 40) / 40 : 0, d = duck(sink, sized(turned(add(m.left.at, [0, 1, 0], hop * 2), m.left.yaw + 0.5 * Math.sin(u * 0.2) * Math.exp(-u / 60)), 1 - hop), { live: lives(s, m, 27), nod: 0.25 * Math.sin(u * 0.3) * Math.exp(-u / 70), quack: u < 30 ? 0.6 : 0 })
-      if (!hop) blank(sink, sized({ ...d.crown, o: add(d.crown.o, d.crown.y, -0.1) }, 0.4))
-    },
+    // As long as it is beside him it is drawn with him: what is so large and near would have to go (draw/way.ts), and one would not see it let go.
+    draw(m, sink, s) { if (s.tick - m.tick - DRAGS > BESIDE) sits(sink, s, m) },
   }
   site.actor(me)
+}
+/** It has let go: round and round it slides until the road has stopped it, and there it sits and has to think. */
+function sits(sink: Sink, s: State, m: Over): void {
+  const u = s.tick - m.tick - DRAGS
+  if (!m.left || which(m, 2) !== 0 || u < 0 || u > SITS) return
+  const { at: [x, y, z], yaw, v } = m.left, slides = v * (1 - Math.exp(-u / 26)) * (26 / 60), off = 3.2 * (1 - Math.exp(-u / 20)), hop = u > SITS - 40 ? (u - SITS + 40) / 40 : 0, o: V3 = [x + Math.cos(yaw) * slides + Math.sin(yaw) * off, y + 0.3 * Math.abs(Math.sin(u * 0.3)) * Math.exp(-u / 20) + hop * 2, z - Math.sin(yaw) * slides + Math.cos(yaw) * off]
+  const d = duck(sink, sized(turned(o, yaw + 1.4 + 9 * (1 - Math.exp(-u / 24))), 0.86 * (1 - hop)), { live: lives(s, m, 27), nod: 0.25 * Math.sin(u * 0.3) * Math.exp(-u / 70), quack: u < 30 ? 0.6 : 0, flap: Math.exp(-u / 18), mien: { wide: 1 } })
+  if (!hop) blank(sink, sized({ ...d.crown, o: add(d.crown.o, d.crown.y, -0.1) }, 0.4))
 }
 let nut: Sink | null = null
 wears(ID, {
@@ -61,8 +64,9 @@ wears(ID, {
     if (!m || t < 0 || s.fall || r.kind !== 'wheel') return
     const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], on = (a: number, b: number, y: number): V3 => [r.at[0] + c * a - n * b, r.at[1] + y, r.at[2] + n * a + c * b]
     if (which(m, 2) === 0) {
-      if (m.left || t > DRAGS) return
-      const [a, wide] = place(t), b = wide * near, bounce = Math.abs(Math.sin(t * 0.33)) * 0.34, f = turned(on(a, b, 0.04 + bounce), r.yaw + 1.05 + 0.2 * Math.sin(t * 0.21), 0.16 * Math.sin(t * 0.27), 0.4 + 0.14 * Math.sin(t * 0.33))
+      if (m.left) return s.tick - m.tick - DRAGS <= BESIDE ? sits(sink, s, m) : undefined
+      if (t > DRAGS) return
+      const [a, wide] = place(t), b = wide * near, bounce = Math.abs(Math.sin(t * 0.33)) * 0.34, f = turned(on(a, b, 0.04 + bounce), r.yaw + 1.4 + 0.2 * Math.sin(t * 0.21), 0.16 * Math.sin(t * 0.27), 0.4 + 0.14 * Math.sin(t * 0.33))
       const d = duck(sink, sized(f, 0.86), { flap: 0.6 + 0.4 * Math.sin(t * 0.9), quack: 0.35, nod: -0.25, live: lives(s, m, 27), mien: { wide: 1, brow: 0.7 } })
       blank(sink, sized({ ...d.crown, o: add(d.crown.o, d.crown.y, -0.1) }, 0.4))
       // The hose is as tight as a string.

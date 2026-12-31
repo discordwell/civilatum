@@ -1,5 +1,7 @@
 import { add, clamp, cross, hex, mul, tube, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { puff } from '../../../../roll/props/kit'
+import { FACES } from '../../../hero/faces'
+import { wears } from '../../../hero/worn'
 import { beats, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride/moments'
 import { STUFF, type Actor, type Site } from '../../../types'
@@ -10,16 +12,16 @@ import { F, PINS, PINS_LATER, PIPE } from '../plan'
 // The second time it does not.
 
 interface Rolls extends Beat { inside: number; side: number; from: V3 }
-const R = 1.45, FAST = 25 / 60, BEHIND = 9
+const R = 1.45, FAST = 26 / 60, BEHIND = 2.5
 const BALL: RGB = [1.55, 1.3, 0.12], SHINE: RGB = [1.7, 1.6, 1.1], HOLE = hex(0x1d1428)
 
 /** Its way: out of the pipe beside him, round to the pins, and through them or past them. */
 function wayOf(m: Rolls): readonly V3[] {
   const [x, , z] = m.from, hits = which(m, 2) === 1
   if (m.side < 0) return [[x, F, z], [PIPE.x0 - 16, F, z + 3], [PIPE.x0 - 26, F, z + 12]]
-  // Past him first, so that he sees it, and only then round to the left.
+  // It comes in beside the lens and never through it, past him on his right, where the picture is open, right across before his nose, and only then to the pins.
   const end: readonly V3[] = hits ? [[PINS.x + 7.2, F, PINS_LATER.z + 5.6], [PINS.x + 5, F, PINS_LATER.z - 3], [PINS.x + 2, F, PINS_LATER.z - 12]] : [[PINS.x + 13.2, F, PINS_LATER.z + 6], [PINS.x + 14.8, F, PINS_LATER.z - 2], [PINS.x + 15, F, PINS_LATER.z - 12]]
-  return [[x, F, z], [PIPE.x1 + 2, F, z - 0.3], [PIPE.x1 + 11.5, F, z - 3], ...end]
+  return [[x, F, z], [PIPE.x1 + 3.5, F, z - 0.9], [PIPE.x1 + 12, F, z - 6], ...end]
 }
 /** So far along it, on a soft line. */
 function along(way: readonly V3[], d: number): { at: V3; go: V3; done: boolean } {
@@ -48,7 +50,7 @@ const gutter: Actor<Rolls> = {
       const out = x >= PIPE.x1 - 1 ? 1 : x <= PIPE.x0 + 1 ? -1 : 0
       if (out && m.inside > 70 && t > 300 && !s.fall && r.v > 2) {
         if (!beats(m, s)) return
-        Object.assign(m, { side: out, from: [x - out * BEHIND, F, Math.max(PIPE.z - 2.2, Math.min(PIPE.z + 1, z)) - 3.7 * out] })
+        Object.assign(m, { side: out, from: [x - out * BEHIND, F, Math.max(PIPE.z - 2.2, Math.min(PIPE.z + 1, z)) + 4.6 * out] })
         say(s, 'marble', 2, m.from, 1)
       }
       m.inside = 0
@@ -81,6 +83,15 @@ function ball(s: Sink, f: Frame, a: number, r: number): void {
     for (let i = 0; i < N; i++) { const p = (j: number): V3 => add(add(o, e, Math.cos((j / N) * 6.2832) * q * r), w, Math.sin((j / N) * 6.2832) * q * r); for (const p_ of [o, p(i + 1), p(i)]) s.corner(p_[0], p_[1], p_[2], out[0], out[1], out[2], tone, tone === HOLE ? STUFF.flat : STUFF.gloss) }
   }
 }
+wears(gutter.id, {
+  pose(p, s) {
+    const m = s.cast[gutter.id] as Rolls | undefined, t = m && m.n > 0 && !s.fall ? s.tick - m.tick : -1
+    if (!m || t < 6 || t > 150 || m.side < 0) return
+    // It gives him a fright, and then he looks where it goes.
+    const way = wayOf(m), { at } = along(way, farAt(t, longOf(way))), [x, y, z] = s.ride.at, [c, n] = [Math.cos(s.ride.yaw), -Math.sin(s.ride.yaw)], [dx, dz] = [at[0] - x, at[2] - z]
+    Object.assign(p, { ...(t < 66 ? FACES.alarm : t < 96 ? {} : which(m, 2) === 0 ? FACES.unsure : FACES.joy), ...(t < 66 && { ears: 1 }), gaze: [dx * c + dz * n, R - 2 - y + F, dz * c - dx * n], you: t < 96 ? 0 : p.you })
+  },
+})
 export function setGutter(site: Site): void {
   site.actor(gutter)
 }
