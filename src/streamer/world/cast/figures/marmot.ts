@@ -8,7 +8,7 @@ import { at } from '../paint'
 const HEAD: V3 = [0.15, 5.55, 0], ARM: V3 = [0.6, 4.55, 1.02]
 const flank = (p: V3): number => 0.62 - (p[0] - 0.35) * 0.9 + Math.abs(p[2]) * 0.42 + 0.12 * Math.sin(p[1] * 2.3)
 export const MARMOT = figure({
-  id: 'marmot', cell: 0.24, reach: 4.6,
+  id: 'marmot', cell: 0.24, reach: 4.8,
   bones: { body: [0, 0, 0], head: HEAD, armR: ARM, armL: [ARM[0], ARM[1], -ARM[2]] },
   paints: { back: 0x8a7458, belly: 0xc79a5c, dark: 0x4c4036, grey: 0xa39a8c, black: 0x15110f, tooth: 0xe08a34, skin: 0x5a4636 },
   skins: [
