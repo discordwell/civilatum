@@ -33,7 +33,8 @@ function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefi
 export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], drives: boolean, blocked: boolean): void {
   // On the land itself: a roof, a plank or a boat has its own ways down.
   const lies = heightAt(w.land, r.at[0], r.at[2])
-  if (!drives || r.air > 12 || s.rail || s.held || s.carry || Math.abs(r.at[1] - lies) > PEN.over) return void (r.pen = undefined)
+  // The autopilot and a film know where they are going.
+  if (!drives || s.auto || s.led || r.air > 12 || s.rail || s.held || s.carry || Math.abs(r.at[1] - lies) > PEN.over) return void (r.pen = undefined)
   // Half out of the water he has to push on to get up the bank (water.ts): there he has more patience.
   if (r.wet > 0.02 || r.cliff) return void (r.pen = { at: [r.at[0], r.at[2]], ticks: -PEN.wet, bump: s.tick })
   const p = (r.pen ??= { at: [r.at[0], r.at[2]], ticks: 0, bump: s.tick })
