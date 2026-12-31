@@ -159,6 +159,10 @@ vec4 about(vec3 p, vec3 n){
   shut*=4./float(sides);
   float lid=smoothstep(.15,1.,textureLod(above,uv,2.).a-q.y);
   float open_=(1.-.105*shut)*(1.-.5*lid);
+#if AS_TRASH
+  // At its foot, a hand high, everything that stands on something is dark: right beside it lies the ground. (Under a roof that is what one sees from above, and nobody's foot.)
+  if(film.y>1.5&&n.y<.6) open_*=1.-.6*(1.-abs(n.y))*exp(-abs(p.y-textureLod(above,uv,0.).a)*5.);
+#endif
   vec4 near_=textureLod(above,uv,4.3);
   // Under a red bridge it is red, over a lawn green from below.
   // And in a hall (a roof that goes on for ten metres; a tree is none) the light goes to and fro: on the floor inside an orange cone lies orange.
@@ -239,6 +243,20 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
   float k=(.4*smoothstep(.84,.93,in_)+.6*smoothstep(.92,.985,in_))*(1.-smoothstep(7.,31.,r))+.12*exp(-r*r*.09);
   return party+c*vec3(3.,2.1,1.05)*k*(.4+.6*max(dot(n,-d),0.))*tide.w;
 }
+/**
+ * The lamp that somebody holds for him and his cheese, and for nothing else (light.ts, \`lantern\`): beside the camera on the side of the sun, in the sun's own colour and not half as strong. Where the sun lights him it is gone;
+ * at night it is a warm one.
+ */
+vec3 besideHim(vec3 n, float sun){
+#if AS_GREY || AS_OLD
+  return vec3(0.);
+#else
+  vec3 hue=mix(glow*.5+shade*.12,vec3(.62,.47,.33),discNight.w);
+  // Not all of its colour: in an orange evening a white cheek is to stay a white one.
+  hue=mix(hue,vec3(bright(hue)),.5);
+  return hue*smoothstep(-.4,.95,dot(n,lantern.xyz))*(1.-.9*sun*smoothstep(-.05,.4,dot(n,key)));
+#endif
+}
 /** What the one lamp throws on it (Look.lamp). */
 vec3 lamped(vec3 c, vec3 p, vec3 n){
   if(lampAt.w<=0.) return vec3(0.);
@@ -253,7 +271,7 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
   // In a room, on a plan and on an old machine the air is clearer.
   t*=.45; far*=.3;
 #endif
-  float f=1.-exp(-1.5*t*(.35+.65*thin)*(1.-.4*smoothstep(35.,90.,eye.y))-far*.0004*thin);
+  float f=1.-exp(-1.5*t*(.35+.65*thin)*(1.-.4*smoothstep(35.,90.,eye.y))-max(far-40.,0.)*.0004*thin);
   return mix(c,airAt(vec3(way.x,max(way.y,0.)*.35+.015,way.z)),clamp(f,0.,.97));
 }
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
@@ -279,12 +297,18 @@ float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
   return smoothstep(-.03,.03,s.x*s.y);
 }
-/** Where he stands the ground is darker, for a shadow map begins a hand's breadth too late. And where he is in the shade it is lighter round him: his lamp (surface.ts) shines on it. */
+/** The shade on a road is that of a grey thing and not of ink. Only blue is taken out of it: the violet of an evening may lie there. */
+vec3 ashen(vec3 lit, float sun){ return mix(lit,bright(lit)*vec3(1.3,1.25,1.42),.62*(1.-sun)*smoothstep(1.7,3.6,lit.b/max(max(lit.r,lit.g),.0005))); }
+/** Under him it is dark, whatever the light does: an oval that lies across the way he goes, on the ground straight below him however high he flies (light.ts). And where he is in the shade it is lighter round him: his lamp
+ * shines on it. */
 float underHim(vec3 p, float sun){
-  float d=length(p.xz-foot.xz)/lay.w, down=foot.y-p.y;
-  vec3 to=p-foot.xyz;
-  float dark=1.-(.2*exp(-1.8*d*d)+.42*exp(-14.*d*d))*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down))*foot.w;
-  float lamp=.65*(1.-sun)*exp(-dot(to,to)*.04);
+  vec2 q=p.xz-touch.xz, to=vec2(cos(tide.z),-sin(tide.z));
+  float down=touch.y-p.y, wide=lay.w*lantern.w;
+  vec2 o=vec2(dot(q,to)/.98,dot(q,vec2(-to.y,to.x))/1.1)/wide;
+  float k=max(1.-dot(o,o),0.), d=dot(q,q)/(lay.w*lay.w);
+  vec3 to_=p-foot.xyz;
+  float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.16*exp(-1.1*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
+  float lamp=.65*(1.-sun)*exp(-dot(to_,to_)*.04);
   // Only where he is in the shade himself, and not in the shadow he throws.
   if(lamp>.01) lamp*=1.-texture(nearShade,(sunNear*vec4(foot.xyz+vec3(0.,2.,0.)+key*4.,1.)).xyz*.5+.5);
   return dark*(1.+lamp);

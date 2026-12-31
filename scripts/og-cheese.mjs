@@ -18,7 +18,9 @@ const server = createServer((q, r) => {
   createReadStream(path).pipe(r)
 }).listen(0, '127.0.0.1')
 await new Promise((go) => server.once('listening', go))
-const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), headless: true, args: process.env.GPU_ARGS?.split(' ') ?? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+/** Without a graphics card: PATIENCE=8, and every wait is so many times as long. */
+const PATIENCE = Number(process.env.PATIENCE ?? 1)
 /** The page's clock goes by our hand, so that it is the same picture every time. */
 const byHand = () => {
   let [t, waits] = [0, []]
@@ -35,17 +37,18 @@ const byHand = () => {
 }
 const taken = async (width, height, scale, at, options) => {
   const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale })).newPage()
+  page.setDefaultTimeout(30000 * PATIENCE)
   await page.addInitScript(byHand)
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
   await page.addStyleTag({ content: '#boot, .cheese-buttons, .cheese-hint, .isle-goal { display: none !important }' })
   await page.waitForFunction(() => { pictures(1); return performance.getEntriesByName('cheese:first').length }, null, { polling: 20 })
   // The first seconds of whoever comes by a link have only half of the island. Here all of it is waited for, and then he begins again: a rainbow stands behind the title.
-  await page.waitForFunction(() => { pictures(2); return !cheese.world.map.places.some((p) => p.later) }, null, { polling: 20, timeout: 120000 })
+  await page.waitForFunction(() => { pictures(2); return !cheese.world.map.places.some((p) => p.later) }, null, { polling: 20, timeout: 120000 * PATIENCE })
   await page.keyboard.press('p')
   await page.evaluate(() => pictures(12))
   await page.getByRole('button', { name: 'Start again' }).click()
   await page.getByRole('button', { name: 'Are you sure?' }).click()
-  await page.waitForFunction(() => { pictures(1); return cheese.state().tick < 40 && !document.querySelector('[role=dialog]') }, null, { polling: 20, timeout: 60000 })
+  await page.waitForFunction(() => { pictures(1); return cheese.state().tick < 40 && !document.querySelector('[role=dialog]') }, null, { polling: 20, timeout: 60000 * PATIENCE })
   // So many ticks of the run: the warming up takes as many pictures as it takes.
   await page.evaluate((till) => { while (cheese.state().tick < till) pictures(1) }, at)
   const picture = await page.screenshot(options)

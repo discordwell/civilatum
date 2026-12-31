@@ -56,7 +56,9 @@ const HORNS: Record<Exclude<Car['model'], 'card' | 'wagon'>, readonly number[]> 
 /** What still rattles when something heavy has come down on it. */
 const FALLS_OFF: Partial<Record<Car['floor'], 'brick' | 'stone' | 'can' | 'box' | 'sack'>> = { plate: 'brick', stone: 'stone', road: 'stone', dirt: 'stone', metal: 'can', card: 'box', paper: 'box', grass: 'sack', sand: 'sack', mud: 'sack', cloth: 'sack', cloud: 'sack' }
 /** What the duck says turn after turn, by the notes of the chord the band is on, `null` a turn of silence: the same note at every turn is funny four times. */
-const DUCK: readonly (number | null)[] = [0, 2, 1, null, 0, 1, 2, null, 2, 1, 0, null, 0, 2, null, null]
+const DUCK: readonly (number | null)[] = [0, 2, 1, null, 0]
+/** After those it only remembers itself now and then, once in so many turns: it had quacked for a minute, through the only quiet there is (2026-12-31). */
+const DUCKS = 17
 /** The note of a chord that is nearest to another, in whatever octave. */
 const nearest = (m: number, chord: readonly number[]): number => m + chord.map((c) => (((c - m) % 12) + 18) % 12 - 6).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
 /** How high a quack is at its highest, as it is made (cast.ts). */
@@ -94,10 +96,10 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     case 'quack': {
       if (what || m.weight > 1 || s.gifts?.in?.kind !== 'duck') break
       const n = pressed(mem, m.tick)
-      const tone = DUCK[n % DUCK.length]
+      const tone = n < DUCK.length ? DUCK[n] : n % DUCKS === 0 ? (n / DUCKS) % 3 : null
       if (tone === null || tone === undefined) return []
       const key = (mem.keys ?? [60, 64, 67])[tone]!
-      return [{ w: sound('quack', take)!, kind: 'mouth', gain: n < 4 ? 0.95 : 0.6, rate: mtof(key > 66 ? key - 12 : key) / QUACKS, weight: 1.5 }]
+      return [{ w: sound('quack', take)!, kind: 'mouth', gain: n < DUCK.length ? 0.95 : 0.6, rate: mtof(key > 66 ? key - 12 : key) / QUACKS, weight: 1.5 }]
     }
     case 'kadunk': case 'sproing': case 'rub': case 'scribble': {
       if (m.weight > 1 || !s.gifts?.in) break
