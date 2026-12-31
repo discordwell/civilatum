@@ -265,7 +265,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       gl.uniform1f(p.at('ghost'), ghost)
       gl.uniform1f(p.at('behind'), behind)
       gl.uniform1f(p.at('his'), his ? 1 : 0)
-      for (const b of mine) draw(p, b, !plain || b.level === LEANEST ? b.level : LEAN, cost)
+      // Whoever is as large as a house keeps his stripes even in a puddle.
+      for (const b of mine) draw(p, b, !plain || b.level === LEANEST || b.it.reach >= GIANT ? b.level : LEAN, cost)
     },
     dispose(): void {
       for (const own of nets) own?.forEach((n) => n?.drop())
