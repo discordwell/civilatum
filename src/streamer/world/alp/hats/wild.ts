@@ -34,20 +34,21 @@ export const walnut = fits(hat('walnut', 0.56, 0.5, 0.05, {
 }), { hollow: [[0, 0.47], [0.15, 0.45], [0.3, 0.38], [0.4, 0.28], [0.46, 0.15], [0.49, 0]], crown: domed(0.6, 0.42) })
 
 /** A small fly agaric, pulled out with a bit of the wood it stood in. It is his parasol; when he lands it smokes (alp/hats/live.ts). */
-const CAP = 1.02
+const CAP = 0.93, BROAD = 0.68, DOME = 0.5
 /** Its warts: once a white skin that lay over all of it, torn into pieces as it grew. */
-const warts = Array.from({ length: 34 }, (_, i) => { const u = (i + 0.4) / 34, r = 0.7 * Math.sqrt(u) * 0.97, a = i * 2.39996 + 0.5 * dice(i); return { a, r, k: (0.062 - 0.026 * u) * (0.65 + 0.7 * dice(i + 50)), gone: dice(i + 9) < 0.14 } }).filter((w) => !w.gone)
-const capHigh = (r: number): number => CAP + 0.36 * Math.sqrt(Math.max(0, 1 - (r / 0.735) ** 2)) ** 0.92
-const capped = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), r = Math.hypot(x, z), e = smooth((r - 0.35) / 0.4); return [x * (1 + 0.025 * e * Math.sin(a * 3 + 1)) , y + 0.028 * e * Math.sin(a * 2 + 0.4) + 0.012 * e * Math.sin(a * 5), z * (1 + 0.025 * e * Math.sin(a * 3 + 1))] }
+const warts = Array.from({ length: 34 }, (_, i) => { const u = (i + 0.4) / 34, r = BROAD * 0.985 * Math.sqrt(u) ** 0.86, a = i * 2.39996 + 0.5 * dice(i); return { a, r, k: (0.062 - 0.026 * u) * (0.65 + 0.7 * dice(i + 50)), gone: dice(i + 9) < 0.14 } }).filter((w) => !w.gone)
+/** It is a young one: half a ball, and from below, where one mostly sees it from, there is red round the gills. */
+const capHigh = (r: number): number => CAP - 0.02 + DOME * Math.max(0, 1 - (r / (BROAD * 1.012)) ** 2.5) ** 0.52
+const capped = ([x, y, z]: V3): V3 => { const a = Math.atan2(z, x), r = Math.hypot(x, z), e = smooth((r - 0.35) / 0.4); return [x * (1 + 0.025 * e * Math.sin(a * 3 + 1)), y + 0.028 * e * Math.sin(a * 2 + 0.4) + 0.012 * e * Math.sin(a * 5), z * (1 + 0.025 * e * Math.sin(a * 3 + 1))] }
 const leant = ([x, y, z]: V3): V3 => [x + 0.05 * Math.sin(y * 2.6), y, z - 0.03 * Math.sin(y * 3)]
-export const agaric = fits(hat('agaric', 1.37, 0.4, 0.55, {
-  bends: [0.15, 1.1], reach: 1.55, cell: 0.05, paints: { red: 0xc3200f, orange: 0xe8741c, white: 0xf3eddb, cream: 0xe8dcbd, flesh: 0xf1e8d2, earth: 0x4b3a28, moss: 0x6d8c33 },
+export const agaric = fits(hat('agaric', 1.4, 0.4, 0.55, {
+  bends: [0.15, 1.1], reach: 1.55, cell: 0.05, paints: { red: 0xb81a10, orange: 0xdc5a1a, white: 0xf3eddb, cream: 0xe8dcbd, flesh: 0xf1e8d2, earth: 0x4b3a28, moss: 0x6d8c33 },
   skins: [
-    { stuff: 'mushroom', paint: ['red', 'orange'], worn: 0, warp: capped, patch: (p) => 1.25 - 1.1 * smooth((Math.hypot(p[0], p[2]) - 0.5) / 0.24) * (0.8 + 0.5 * hilly(p[0] * 4, 0, p[2] * 4)),
-      lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 64, rows: [[CAP - 0.028, 0.7], [CAP - 0.02, 0.722], [CAP + 0.01, 0.735], ...[0.725, 0.7, 0.655, 0.59, 0.5, 0.4, 0.29, 0.18, 0.08, 0].map((r) => [capHigh(r), r] as const)] } },
+    { stuff: 'mushroom', paint: ['red', 'orange'], worn: 0, warp: capped, patch: (p) => 1.25 - 1.1 * smooth((CAP + 0.12 - p[1]) / 0.2) * (0.8 + 0.5 * hilly(p[0] * 4, 0, p[2] * 4)),
+      lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 64, rows: [[CAP - 0.085, BROAD * 0.93], [CAP - 0.082, BROAD * 0.97], [CAP - 0.05, BROAD], ...[1, 0.985, 0.95, 0.89, 0.8, 0.68, 0.54, 0.39, 0.23, 0.1, 0].map((r) => [capHigh(r * BROAD), r * BROAD] as const)] } },
     // Below: gills, white, and round the edge what is left of the skin hangs down in teeth.
-    { stuff: 'mushroom', paint: 'white', worn: -1, warp: capped, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[CAP + 0.09, 0.09], [CAP + 0.05, 0.2], [CAP + 0.012, 0.38], [CAP - 0.008, 0.55], [CAP - 0.012, 0.66], [CAP - 0.024, 0.705]] } },
-    { stuff: 'mushroom', paint: 'white', worn: 1, near: 1, warp: ([x, y, z]) => capped([x, y - 0.03 * smooth((CAP - 0.022 - y) / 0.01) * (1 + Math.sin(Math.atan2(z, x) * 19 + 2 * Math.sin(Math.atan2(z, x) * 5))), z]), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 96, rows: [[CAP - 0.034, 0.722], [CAP - 0.02, 0.728], [CAP - 0.004, 0.737]] } },
+    { stuff: 'mushroom', paint: 'white', worn: -1, warp: capped, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 48, rows: [[CAP + 0.07, 0.09], [CAP + 0.03, 0.2], [CAP - 0.015, 0.36], [CAP - 0.04, 0.5], [CAP - 0.05, 0.6], [CAP - 0.08, BROAD * 0.935]] } },
+    { stuff: 'mushroom', paint: 'white', worn: 1, near: 1, warp: ([x, y, z]) => capped([x, y - 0.03 * smooth((CAP - 0.08 - y) / 0.01) * (1 + Math.sin(Math.atan2(z, x) * 19 + 2 * Math.sin(Math.atan2(z, x) * 5))), z]), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 96, rows: [[CAP - 0.092, BROAD * 0.955], [CAP - 0.076, BROAD * 0.98], [CAP - 0.055, BROAD * 1.006]] } },
     ...each(warts, ({ a, r, k }, i) => {
       const y = capHigh(r), e = 0.01, slope = (capHigh(r + e) - capHigh(Math.max(0, r - e))) / (2 * e)
       return { stuff: 'mushroom', paint: i % 3 ? 'white' : 'cream', worn: 1, warp: ([x, yy, z]: V3): V3 => { const n = 1 + 0.3 * hilly(x * 22, yy * 22, z * 22, i), c = spot(a, r, y); return capped([c[0] + (x - c[0]) * n, yy, c[2] + (z - c[2]) * n]) }, lathe: { at: spot(a, r, y), axis: outward(a, 1 / Math.max(0.12, -slope)), sides: 9, rows: [[-0.012, k * 1.05], [k * 0.4, k * 0.98], [k * 0.75, k * 0.66], [k * 0.86, k * 0.25], [k * 0.86, 0]] } } as const
@@ -58,7 +59,7 @@ export const agaric = fits(hat('agaric', 1.37, 0.4, 0.55, {
     ...each(Array.from({ length: 16 }, (_, i) => i), (i) => ({ stuff: 'mushroom', paint: 'earth', worn: 1, near: 1, lathe: { at: spot(i * 2.4, 0.13 + 0.09 * dice(i), 0.03 + 0.05 * dice(i + 5)), axis: outward(i * 2.4, 0.6), sides: 6, rows: [[-0.02, 0.03], [0.012, 0.032 * (0.7 + dice(i + 2))], [0.03, 0]] } } as const)),
     ...each(Array.from({ length: 11 }, (_, i) => i), (i) => { const a = i * 1.9 + 0.5; return { stuff: 'greens', paint: ['moss'], worn: 0.1, near: 1, line: blade([spot(a, 0.15, 0.03), spot(a, 0.21, 0.08), spot(a + 0.2, 0.26 + 0.05 * dice(i), 0.13 + 0.06 * dice(i + 4))], a, 0.016, leafy, 0.004, 4, 4) } as const }),
   ],
-}), { crown: domed(0.86, 0.36) })
+}), { crown: domed(0.72, 0.4) })
 
 /** A chestnut in its husk: it has opened, and one sees it lie there. Nothing sits still on it. */
 const BALL: V3 = [0, 0.66, 0], GREAT = 0.46

@@ -58,7 +58,7 @@ export const FINERY = `
       c*=.86+.2*along.r*fine+.1*(1.-fine)+.1*tuft.r;
       c*=1.-.3*vein*fine;
       relief=.004*(along.g-.5)*fine-.003*vein; wavy=.06;
-      passes=mix(.8,.12,sat(worn))*(1.-.45*vein); passed=deeper(c)*.8;
+      passes=mix(.8,.12,sat(worn))*(1.-.45*vein); passed=mix(deeper(c)*.62,vec3(bright(c)),.1);
     }else if(K==Greens){
       // Leaf, pod, stalk: a skin with wax on it, pale where the wax is thick, and juice behind it.
       soft=.5; shine=.34; tight=22.; mirror_=.1; napped=.12;
@@ -313,6 +313,15 @@ export const FINERY_LIGHT = `
     // Its own back wall does not stand in the way: that is as thin as itself.
     float in_=sunbeam(P+key*.7,key), into=max(dot(way,key),0.), i2=into*into;
     lit+=(glow*in_*(max(-l*.82+.18,0.)*(.7+2.1*i2*i2)+.1)+shade*.22*r.a)*passed*passes;
+  }
+  if(K==Silver||K==Brass){
+    // Metal is what it mirrors: the sky above, the dark line of the wood at its foot, the meadow below, and the sun as a broad stroke. In the shade of the sky alone it had looked like plaster.
+    vec3 to_=reflect(way,n);
+    float up_=to_.y+.12*(tuft.r-.5), s_=max(dot(to_,key),0.);
+    vec3 round_=mix((glow*.13*sun+shade*.1)*vec3(.62,.72,.3),airAt(normalize(vec3(to_.x,max(to_.y,.03),to_.z))),smoothstep(-.1,.12,up_));
+    round_*=1.-.72*exp(-sq((up_+.03)/.1));
+    round_+=glow*(2.6*pow(s_,26.)+.5*pow(s_,5.))*(.3+.7*sun);
+    lit=mix(lit*.4,c*round_*(.55+.6*r.a)*1.25,.75*glint+.1);
   }
 #endif
 `

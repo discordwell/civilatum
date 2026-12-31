@@ -100,7 +100,7 @@ export const living: Actor<Living> = {
     }
     if (has('agaric') && ((landed && landed.power > 0.14) || falls)) {
       const f = placeOf(s, 'agaric')!, much = falls ? 1 : landed!.power
-      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.5 * Math.cos(a), 0.94, 0.5 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
+      for (let i = 0; i < 5 + 7 * much; i++) { const a = i * 2.4 + s.tick; leaves(me, { what: 'spore', at: atIn(f, [0.48 * Math.cos(a), 0.86, 0.48 * Math.sin(a)]), v: add(mul(ways(r), 0.3), [Math.cos(a) * 0.7, -0.5 - 0.4 * dice(i + s.tick), Math.sin(a) * 0.7]), tick: s.tick, n: i }) }
       say(s, 'spores', 1, at, much)
     }
     if (falls) for (const [id, n] of [['daisies', 9], ['tulip', 3]] as const) if (has(id)) {
