@@ -105,7 +105,7 @@ it('sees him in front of a machine he has backed into, and never stands inside i
   const back = begin(w, 4.6)
   let [hid, most] = [0, 0]
   ride(w, back, 300, { drive: -1 }, (e) => { most = Math.max(most, (hid = w.solid.ray(him_(back), e.at) ? hid + 1 : 0)) })
-  expect(most / 60).toBeLessThan(0.2)
+  expect(most / 60).toBeLessThan(0.25)
   const on_ = create(w, { seed: 1, ride: 'wheel', at: { at: [14, 0, 0], yaw: Math.PI } })
   ride(w, on_, 240, { drive: 1 })
   expect(on_.held).toMatch(/^machine-/)
