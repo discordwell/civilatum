@@ -101,17 +101,17 @@ export const quake: Actor<QuakeState> = {
   draw(_me, sink, s) {
     const beat = beatOf(s)
     if (!beat || beat.t < 0) return
-    // Where it is just now runs a ring of light over the floor, two thin ones after it, and all are gone at the rim.
+    // Where it is just now the dust jumps: a pale ring runs over the floor, two thin ones after it, and all are gone at the rim. Never as bright as he is.
     const r = beat.t * WAVE.fast, n = 72
     if (r < 7 || r > 84) return
-    const c: RGB = mix3([1.9, 1.45, 0.85], [1.4, 0.7, 0.5], clamp(r / 64))
+    const c: RGB = mix3([0.72, 0.78, 0.92], [0.5, 0.58, 0.78], clamp(r / 64))
     for (const [behind, broad] of [[0, 1], [2.3, 0.42], [4.1, 0.2]] as const) {
       const q = r - behind, wide = (0.1 + 0.42 * Math.exp(-r / 40)) * broad
       if (q < 6.5) continue
       const p = (i: number, k: number): V3 => { const a = (i / n) * Math.PI * 2; return [SPOT[0] + Math.cos(a) * (q + k), F + 0.075, SPOT[1] + Math.sin(a) * (q + k)] }
       for (let i = 0; i < n; i++) {
         const m = p(i + 0.5, 0)
-        if (edge(m[0], m[2]) < 0.2) sink.quad(p(i, -wide), p(i + 1, -wide), p(i + 1, wide), p(i, wide), [0, 1, 0], c, STUFF.glow)
+        if (edge(m[0], m[2]) < 0.2) sink.quad(p(i, -wide), p(i + 1, -wide), p(i + 1, wide), p(i, wide), [0, 1, 0], c, STUFF.paper)
       }
     }
   },

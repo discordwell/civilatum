@@ -30,7 +30,7 @@ export interface Paint { floor: Floor; tint?: RGB }
 
 /** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 8 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
 /** The tenth number of a Sink's corner: how the painter lights a surface. The first five are the oldest, 6 to 9 are free, 10 to 19 are the pale ones; from 50 on it keeps its colour where
-/** The tenth number of a Sink's corner: how the painter lights a surface. 7 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
+/** The tenth number of a Sink's corner: how the painter lights a surface. 9 is free, 10 to 19 are pale ones; from 50 on it keeps its colour where
  * the place is still a plan (draw/kept.ts). */
 export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
@@ -56,6 +56,8 @@ export const STUFF = {
   liner: 47, marker: 48, rubber: 49,
   /** A sheet of ice on the ground (hats/works/voice.ts), only for what moves: the length of the normal is how far from its edge one is, 0 to 1. */
   ice: 6,
+  /** What somebody has written on something (signs/hand.ts), dark, and light: like `flat` and like `matt`, but one of them at a time can be read, and the others are pale (draw/reading.ts). */
+  written: 7, chalked: 8,
 } as const
 type Stuffs = typeof STUFF
 /** Two that have the same number: there must be none (2026-12-30: two builders each took 43, the merge was clean, and the ice was as white as paper). */
@@ -434,7 +436,8 @@ export interface Way { id: string; points: readonly V3[]; speed?: number; loop?:
 /** What a hat can know of him: metres a second, how he leans, how far the wheel has turned, and 1 to 0 after a thunk or a squeak. */
 export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?: number; squeak?: number; /** The uppermost at work, 0 to 1 (State.top). */ works?: number; /** How far whoever lives in it looks to his left, in radians (places/flips/balcony.ts). */ look?: number;
   /** How the next one leans against it, ahead and to the right, in radians: whatever is soft bends with it. Written by hero/hats.ts, read by hats/millinery.ts. */ bend?: readonly [ahead: number, right: number];
-  /** Which way is up, as the hat sees it: for water. Written by hero/hats.ts. */ up?: V3 }
+  /** Which way is up, as the hat sees it: for water. Written by hero/hats.ts. */ up?: V3
+  /** Its paints so many times as bright: what is more than white is a light of its own (draw/toys.ts). Written by isle/finds.ts. */ blaze?: number }
 export interface Hat {
   id: string
   /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
@@ -489,6 +492,8 @@ export interface Actor<S = unknown> {
   hides?(me: S): readonly Body[]
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
+  /** The light that falls on it from above now, in a cone (draw/cones.ts): over what can be picked up, and under the masts of the stunt lot. By isle/finds.ts, read by draw/light.ts and draw/puffs.ts. */
+  lights?(me: S, s: State): readonly Cone[]
   /** The light it throws over the ground now, as headlights do. By places/exit, read by draw/light.ts. */
   shines?(me: S, s: State): readonly Beam[]
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
@@ -1096,6 +1101,8 @@ export interface Look {
   /** Where he belongs while others share the picture with him, in CSS pixels: his middle, the ground under him, and how high the highest
    * of his hats may come (land/beside.ts). Written by builds/: on top of Publish, beside the title of the ending's card. */
   spot?: { x: number; foot: number; top: number } | null
+  /** Nobody sees it run: a picture may take as long as it needs (draw/paint.ts). */
+  waits?: boolean
   /** No sweeps and no shaking. */
   calm?: boolean
   /** Something over the picture was pressed: the key that does the same. Written by roll/view.tsx, for the climb's title and pause. */
@@ -1144,6 +1151,11 @@ export interface Wires {
   /** Sounds that run out from a point, seconds ago; the last three. */
   waves: readonly { at: V3; age: number }[]
 }
+/** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
+export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
+/** Light that falls from straight above: the middle of its pool on the ground and how wide that is, how high over it the lamp hangs, how bright it is (light, not paint: 1 is white paper, and
+ * the sun is 2 to 3), and how much of it one sees in the air, 0 to 1. */
+export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }

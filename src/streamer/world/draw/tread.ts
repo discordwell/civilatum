@@ -78,6 +78,26 @@ export function tread(gl: GL) {
     }
     upload(rows)
   }
+  /** The tick at which what lies there after a fall was pressed down last. */
+  let lay = 0
+  /** He and his wheel lie in the grass: the blades lie down round them, or one sees neither. */
+  const lies = (w: World, { fall: f, tick }: State): void => {
+    if (!f || (tick >= lay && tick < lay + 5)) return
+    lay = tick
+    const rows = new Set<number>()
+    for (const [[x, y, z], wide] of [[f.thing.at, 2.1], [f.him.at, 1.3]] as const) {
+      const ground = w.solid.under(x, y + 0.6, z)?.y ?? -Infinity
+      if (y - ground > 1.5) continue
+      for (let j = Math.floor((z - wide) / STEP); j <= (z + wide) / STEP; j++) for (let i = Math.floor((x - wide) / STEP); i <= (x + wide) / STEP; i++) {
+        // Flat round it, and less and less towards the rim.
+        const far = Math.hypot((i + 0.5) * STEP - x, (j + 0.5) * STEP - z) / wide, k = wrap(j) * DOTS + wrap(i), then = tick / 60 - Math.max(0, far - 0.7) * 3.3 * LASTS.grass
+        if (far > 1 || data[k]! > then) continue
+        data[k] = then
+        rows.add(wrap(j))
+      }
+    }
+    if (rows.size) upload(rows)
+  }
   return {
     follow(w: World, s: State) {
       const { ride, tick } = s
@@ -90,6 +110,7 @@ export function tread(gl: GL) {
       }
       holds(s)
       press(s)
+      lies(w, s)
       const far = Math.hypot(x - last.x, z - last.z)
       if (tick === last.tick || ride.air > 2 || s.fall) {
         if (ride.air > 2 || s.fall) last = { w, tick, x, z }

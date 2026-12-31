@@ -112,6 +112,8 @@ function heard(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
   if (m.kind === 'land' && own) ring(fx, f, p)
   else if (m.kind === 'land') ring(fx, { ...f, at: [m.at[0], m.at[1] - (m.what === 'him' ? 0.45 : 0.9), m.at[2]] }, p * 0.5)
   else if (m.kind === 'letter' || m.kind === 'splat') thud(fx, f, m.at)
+  // The arrow has struck beside him: what it hit flies up.
+  else if (m.kind === 'misses') ring(fx, { ...f, at: m.at }, 0.8)
   else if (m.kind === 'jump') ring(fx, f, 0.12 + 0.2 * p)
   else if (m.kind === 'twirl') for (let i = 0; i < 9; i++) {
     // What it flings off as it whirls goes round with it.

@@ -10,7 +10,7 @@ import { mouse, onFoot } from './mouse'
 import { eachFrame, type HeroFrames } from './props'
 import { wheel } from './wheel'
 
-export { hatOf, LANDS } from './hats'
+export { hatOf, LANDS, landsIn } from './hats'
 export { onFoot, tail } from './mouse'
 export { carryFrame, signFrame, type HeroFrames } from './props'
 

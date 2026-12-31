@@ -1,6 +1,7 @@
 import type { FC } from 'react'
 import { meOf } from '../places/runner/rival/state'
 import type { RGB, State, World } from '../types'
+import { hasTheStage } from './cursor'
 
 // Where one has come to: the file card of the place, the first time one is there. A game keeps `seen` (plain JSON) in its
 // own state, calls `arriving` each tick, and puts <Arrive /> into its Over.
@@ -18,6 +19,8 @@ export function arriving(seen: Seen, s: State): void {
     // The first one is where he begins: he knows that.
     if (s.tick > 30) seen.card = { place: what, tick: s.tick + ((meOf(s)?.from ?? -1) < 0 ? 0 : WAITS) }
   }
+  // While one looks at the arrow alone nobody writes over the picture: his card lay over the very end of the chase, when that came by a gate. Whoever is somewhere else by then gets none.
+  if (seen.card && hasTheStage(s)) seen.card = s.place === seen.card.place ? { ...seen.card, tick: s.tick + 40 } : null
   if (seen.card && s.tick - seen.card.tick > STAYS) seen.card = null
 }
 

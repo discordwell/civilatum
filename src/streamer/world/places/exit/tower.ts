@@ -1,4 +1,4 @@
-import { atIn, dot, stamp, sub, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, dot, FLOATS, stamp, sub, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, ink, line } from '../../../roll/props/kit'
 import { say } from '../../ride'
 import type { State } from '../../types'
@@ -103,7 +103,13 @@ export function load(s: Sink, f: Frame, me: Leans, st: State): void {
     line(s, turned([0, 0, 0], 0), atIn(f, [x, 5.9, -1.95]), top, 0.035, ink, 4)
   }
 }
-const stampThing = (s: Sink, id: ThingId, f: Frame, on?: number): void => stamp(s, thing(id, on), f)
+const stampThing = (s: Sink, id: ThingId, f: Frame, on?: number): void => {
+  const from = s.n
+  stamp(s, thing(id, on), f)
+  if (id !== 'suitcase') return
+  // Old leather up there, and not the red of a fire engine: five of them on one roof were louder than he is (2026-12-31).
+  for (let i = from; i < s.n; i += FLOATS) if (s.data[i + 6]! > 0.7 && s.data[i + 7]! < 0.45) s.data.set([s.data[i + 6]! * 0.62, s.data[i + 7]! * 0.9 + 0.04, s.data[i + 8]! * 0.7], i + 6)
+}
 
 /** Whoever has got in among the suitcases of a pile (they lean, they brake) is thrown out at the top, towards the mattress: nothing there pushes him to a side. */
 export function unpacked(me: Parameters<typeof frameOf>[0], s: State): void {

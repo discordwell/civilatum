@@ -1,6 +1,7 @@
 // Whoever has hardly changed on the screen keeps what was drawn of him. A hundred people, machines and hats move a little all the time, most of them far
 // away: drawing each anew in every picture took 6 to 14 ms of our own time. Now each is drawn again when he would be about a pixel behind.
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import { softAgain, softNow, type Soft } from '../fx/memory'
 import type { Actor, Shot, State, V3, World } from '../types'
 
 /** Pixels of a picture 1080 high that somebody may be behind, and the most ticks he keeps a drawing. */
@@ -24,7 +25,7 @@ const LOOKED = 64, FEW = 0.08
 interface Box { low: V3; high: V3 }
 
 /** What was drawn of him: `made` times now, in that tick, good for so many of them; and the box round it. */
-export interface Drawn extends Box { data: Float32Array; n: number; made: number; tick: number; every: number }
+export interface Drawn extends Box { data: Float32Array; n: number; made: number; tick: number; every: number; /** What of him is soft (fx/memory.ts): that is said anew for every picture. */ soft: readonly Soft[] }
 /** A sink that is made into a picture: whoever keeps his drawing is not in it but in `kept`, so that nobody copies him, and the painter leaves him where he is (draw/moving.ts). */
 export class Moving extends Sink {
   kept: Drawn[] = []
@@ -95,19 +96,24 @@ export function boxOf(d: Float32Array, from: number, to: number): Box {
   return { low: [x0, y0, z0], high: [x1, y1, z1] }
 }
 
-/** Draws him, or puts there again what was drawn of him a few ticks ago. `anew`: whatever he has kept, he is drawn as he is now. */
-export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w: World, anew = false): Drawn {
+/** Draws him, or puts there again what was drawn of him a few ticks ago. `anew`: whatever he has kept, he is drawn as he is now. Whoever `hides` the mouse is not put there. */
+export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w: World, anew = false, hides?: (it: Drawn) => boolean): Drawn {
   let all = drawn.get(s)
   if (!all) drawn.set(s, (all = new Map()))
   const was = all.get(a.id)
   const age = was ? s.tick - was.tick : -1
-  if (was && !anew && age >= 0 && (age < was.every || (was.every > 2 && spent > EASY[level]![2] && age < was.every * PATIENT))) return put(sink, was)
-  const begun = performance.now()
+  if (was && !anew && age >= 0 && (age < was.every || (was.every > 2 && spent > EASY[level]![2] && age < was.every * PATIENT))) {
+    softAgain(was.soft)
+    return hides?.(was) ? was : put(sink, was)
+  }
+  const begun = performance.now(), softs = softNow().length
   desk.clear()
   a.draw(me, desk, s, shot, w)
   const { n } = desk, box = boxOf(desk.data, 0, n)
-  const now = was ?? { data: new Float32Array(n), n: -1, made: 0, tick: 0, every: 1, low: [0, 0, 0], high: [0, 0, 0] }
-  now.every = was && age > 0 && age <= LONGEST * PATIENT * BLURRED ? rests(was, box, age, shot, a.sudden) : 1
+  const now = was ?? { data: new Float32Array(n), n: -1, made: 0, tick: 0, every: 1, low: [0, 0, 0], high: [0, 0, 0], soft: [] }
+  now.soft = softNow().slice(softs)
+  // What is soft in him is somewhere else in every picture.
+  now.every = !now.soft.length && was && age > 0 && age <= LONGEST * PATIENT * BLURRED ? rests(was, box, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(desk.data.subarray(0, n))
   now.n = n
@@ -116,5 +122,5 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   Object.assign(now, box)
   all.set(a.id, now)
   spent += performance.now() - begun
-  return put(sink, now)
+  return hides?.(now) ? now : put(sink, now)
 }

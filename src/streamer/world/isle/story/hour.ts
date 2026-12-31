@@ -28,15 +28,15 @@ export function climbs(day: Day, from: number, up: number): number {
 interface Key { at: number; /** Where the sun stands: degrees from the east over the south, and over the horizon. */ round: number; high: number; night: number; light: Omit<Weather, 'sun' | 'haze' | 'rain'>; haze: readonly [number, number]; mood: NonNullable<Hour['mood']>
   /** How much of a place's own colours is left in it. */ own: number }
 const c = hex
-/** Between the evening and the morning the light comes from the moon. It takes over while neither of them throws a shadow. */
+/** The evening is gold to its end and never violet: violet is the light of Last Exit and of nowhere else. Between the evening and the morning the light comes from the moon. It takes over while neither of them throws a shadow. */
 const DAY: readonly Key[] = [
   { at: 0, round: 17, high: 14, night: 0, own: 0.35, light: { top: c(0x4a9ce8), low: c(0xffe8cd), glow: [1.24, 1.03, 0.77], shade: [0.56, 0.64, 0.96], clouds: 0.5 }, haze: [60, 470], mood: { sun: 1.9, film: 0.6, gold: 0.22, dust: 1.5 } },
   { at: 0.25, round: 46, high: 34, night: 0, own: 1, light: { top: [0.24, 0.68, 0.96], low: [0.86, 0.95, 0.98], glow: [1.08, 1.02, 0.92], shade: [0.6, 0.62, 0.86], clouds: 0.4 }, haze: [90, 560], mood: { sun: 1.9, film: 0.56, gold: 0.12, dust: 1 } },
   { at: 0.45, round: 138, high: 23, night: 0, own: 0.8, light: { top: c(0x3a94e4), low: c(0xffeccb), glow: [1.16, 1, 0.8], shade: [0.58, 0.58, 0.88], clouds: 0.45 }, haze: [80, 520], mood: { sun: 1.9, film: 0.57, gold: 0.26, dust: 1.2 } },
-  { at: 0.62, round: 188, high: 7, night: 0, own: 0.15, light: { top: c(0x4650a6), low: c(0xff9b52), glow: [1.4, 0.76, 0.42], shade: [0.52, 0.42, 0.76], clouds: 0.55 }, haze: [46, 420], mood: { sun: 1.9, film: 0.68, gold: 0.3, dust: 1.6 } },
-  { at: 0.7, round: 194, high: 4.4, night: 0.3, own: 0, light: { top: c(0x2b2c78), low: c(0xe8586a), glow: [1.12, 0.42, 0.4], shade: [0.4, 0.36, 0.78], clouds: 0.55 }, haze: [50, 440], mood: { sun: 1.8, film: 0.78, gold: 0.2, dust: 1.2 } },
+  { at: 0.62, round: 188, high: 7, night: 0, own: 0.15, light: { top: c(0x4f86bd), low: c(0xffbf6a), glow: [1.42, 0.92, 0.5], shade: [0.54, 0.5, 0.62], clouds: 0.45 }, haze: [46, 420], mood: { sun: 1.9, film: 0.68, gold: 0.3, dust: 1.6 } },
+  { at: 0.7, round: 194, high: 4.4, night: 0.3, own: 0, light: { top: c(0x2a4c80), low: c(0xf2a052), glow: [1.24, 0.7, 0.4], shade: [0.42, 0.44, 0.62], clouds: 0.45 }, haze: [50, 440], mood: { sun: 1.8, film: 0.78, gold: 0.2, dust: 1.2 } },
   { at: 0.78, round: -70, high: 38, night: 1, own: 0, light: { top: c(0x14163c), low: c(0x4a4e96), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58], clouds: 0.35 }, haze: [60, 520], mood: { sun: 1.1, film: 0.92, gold: 0, dust: 0.4 } },
-  { at: 0.88, round: -104, high: 32, night: 1, own: 0, light: { top: c(0x14163c), low: c(0x5a4e96), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58], clouds: 0.35 }, haze: [60, 520], mood: { sun: 1.1, film: 0.92, gold: 0, dust: 0.4 } },
+  { at: 0.88, round: -104, high: 32, night: 1, own: 0, light: { top: c(0x14163c), low: c(0x4a5c98), glow: [0.4, 0.5, 0.84], shade: [0.25, 0.27, 0.58], clouds: 0.35 }, haze: [60, 520], mood: { sun: 1.1, film: 0.92, gold: 0, dust: 0.4 } },
   { at: 0.93, round: 9, high: 4, night: 0.22, own: 0, light: { top: c(0x4d74c4), low: c(0xffc4b4), glow: [1.24, 0.78, 0.68], shade: [0.46, 0.5, 0.88], clouds: 0.45 }, haze: [46, 430], mood: { sun: 1.7, film: 0.76, gold: 0.16, dust: 1.4 } },
   { at: 0.97, round: 12, high: 6, night: 0, own: 0.1, light: { top: c(0x5b86d6), low: c(0xffc58e), glow: [1.34, 0.86, 0.58], shade: [0.54, 0.54, 0.88], clouds: 0.5 }, haze: [50, 440], mood: { sun: 1.8, film: 0.66, gold: 0.36, dust: 1.6 } },
 ]
