@@ -190,7 +190,7 @@ void main(){
     // Along the ground they would be holes in it: there lie some that have a body (hem.ts).
     if(h.x<.5){ bit=bits(G.xz,-h.y,px,dome); bit.xz*=smoothstep(.1,.32,-dot(way,n)); }
     // Sand lies in tongues on it, thick at the edge and thin where they end.
-    else if(under==3||under==15||under==2) blown=smoothstep(.0,.34,blots(G.xz/1.7).g*.62+blots(G.zx/.43).b*.3*near2_-.52+.46*exp(-max(h.y,0.)*4.6))*.8;
+    else if(under==3||under==15||under==2) blown=smoothstep(.0,.34,blots(G.xz/1.7).g*.62+blots(G.zx/.43).b*.3*near2_-.52+.46*exp(-max(h.y,0.)*4.6))*.8*(1.-.85*fray);
     tar=1.-blown;
     // What a slab is made of inside: grit, earth.
     if(over==5||over==12) body_=mix(tarmac(body_),vec3(.66,.62,.57),.35);
@@ -279,7 +279,8 @@ void main(){
       c*=1.-.36*damp;
       gloss=max(gloss,damp*.75);
     }
-    if(WET>0.&&id!=1.){ gloss=max(gloss,WET); c*=1.-.3*WET; }
+    // Earth and sand drink the rain: they get dark of it and hold little of the sky.
+    if(WET>0.&&id!=1.){ gloss=max(gloss,WET*(id==2.||id==3.||id==4.?.25:1.)); c*=1.-.3*WET; }
     if(id==13.||id==14.) gloss=1.;
     // Water stands on what is flat: a slope that mirrored the sky looked like a hole in the hill.
     if(id==15.){ gloss=.85*smoothstep(.95,.99,n.y); sheen=1.-smoothstep(.05,.42,P.y-max(sizes.w,-9.)+.12*(mid.b-.5)); }

@@ -29,7 +29,7 @@ vec3 ledge(vec2 q){
   vec4 r=textureLod(relief,vec3(q/${RELIEFS.broken[0].toFixed(1)},${layerOf('broken')}.),vFine);
   float s=vIn+dot(vTo,q-vAt)+(r.b-.5)*vHow.x, near_=1.-smoothstep(.1,.55,s);
   // At its end the pieces drift apart, and here and there one is gone.
-  if(vFray>.01){ near_=max(near_,vFray); s=min(s,r.a*.25+.03-.13*vFray-step(fract(r.b*13.7),.7*vFray-.3)); }
+  if(vFray>.01){ near_=max(near_,vFray); s=min(s,r.a*.25+.04-.2*vFray-step(fract(r.b*13.7),.8*vFray-.35)); }
   float t=clamp(1.-s/vHow.y,0.,1.);
   // Along its edge it has cracked, and each piece has settled as it liked.
   float slab=s<=0.?-1.:-vHow.y*(1.-sqrt(max(1.-t*t,0.)))-near_*(.03*(1.-smoothstep(.02,.1,r.a))+.045*fract(r.b*5.3));

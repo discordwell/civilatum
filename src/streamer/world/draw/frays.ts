@@ -27,7 +27,7 @@ float frayed(vec2 p, float id, float other, out int which){
     float k=clamp((dot(d,at.zw)-how.x)/${OVER.toFixed(1)}+1.,0.,1.);
     if(k<=0.||dot(d,d)>(how.x+4.4)*(how.x+4.4)||(id!=how.y&&other!=how.y)) continue;
     which=i;
-    return k;
+    return smoothstep(0.,.8,k);
   }
   return 0.;
 }`

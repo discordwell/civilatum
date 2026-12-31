@@ -46,8 +46,8 @@ export function frameOf(p: Page, him: V3, open: number, down = 0): Frame {
   const to = Math.atan2(p.at[2] - him[2], him[0] - p.at[0]), turn = clamp(Math.atan2(Math.sin(to - p.out), Math.cos(to - p.out)), -1.15, 1.15) * Math.min(1, open)
   const yaw = p.out + turn, stands = p.lean + (1 - Math.min(1, open)) * (Math.PI / 2 - p.lean), up = stands + Math.max(0, FLAT - stands) * down
   const z: V3 = [Math.cos(yaw) * Math.cos(up), Math.sin(up), -Math.sin(yaw) * Math.cos(up)], x = up > 1.5 ? ([Math.sin(yaw), 0, Math.cos(yaw)] as V3) : unit(cross([0, 1, 0], z)), y = cross(z, x)
-  // As a ball it lies on its back, open it stands on its lower edge; knocked over it is pressed into the rest, or its corners, which curl up, would be half as high as his wheel.
-  return { o: add(p.at, [0, 1, 0], (HALF[1] * y[1] * 0.94 * Math.min(1.1, open) * (1 - down) + 0.1 - 0.26 * down) * p.size), x, y, z }
+  // As a ball it lies on its back, open it stands on its lower edge; knocked over it is pressed flat, or its corners, which curl up, would be half as high as his wheel.
+  return { o: add(p.at, [0, 1, 0], (HALF[1] * y[1] * 0.94 * Math.min(1.1, open) * (1 - down) + 0.1 - 0.06 * down) * p.size), x, y, z: mul(z, 1 - 0.85 * down) }
 }
 
 /** Row, metres from the middle of the road at which it begins, and metres between two of them. */
