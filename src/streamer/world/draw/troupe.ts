@@ -34,6 +34,8 @@ const SHADE = 140
 const MISSED = 7, FIRST = 90, FEW = 3
 /** The slot for the picture of bones, and the wool's. */
 const RIG = 9, YARN = 8
+/** So many of one kind side by side are sent to the card by themselves. */
+const CROWD = 24
 
 interface Net { vao: WebGLVertexArrayObject; n: number; drop(): void }
 /** Those of one kind that are drawn together: rows `first` to `first + n`. */
@@ -149,7 +151,22 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, what, how)
     }
     openTexture(gl, picture)
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW, rows, gl.RGBA, gl.FLOAT, numbers.subarray(0, rows * ROW * 4))
+    // Only as much of each row as he has bones: half a thousand flamingos with three bones each were a megabyte in every picture. A crowd goes by itself, all the others in one piece.
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, ROW)
+    let [from, to, wide] = [0, 0, 0]
+    const go = (): void => {
+      if (to > from) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, from, wide, to - from, gl.RGBA, gl.FLOAT, numbers, from * ROW * 4)
+      from = to
+      wide = 0
+    }
+    for (const { it, first, n } of bands) {
+      if (n >= CROWD) go()
+      wide = Math.max(wide, BONES + it.names.length * 3)
+      to = first + n
+      if (n >= CROWD) go()
+    }
+    go()
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0)
   }
   return {
     /** Makes everybody as one sees him from afar. The finer nets are made while pictures are being drawn, a little in each, and first of all those that are missed. */
