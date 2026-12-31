@@ -298,7 +298,7 @@ float worn_(){
 }
 /** The side that is turned from the sun lies in the shade: a third of the light, as one sees it six tenths, and a tenth of it the sky's. \`much\`: how far it goes; his face it leaves alone. */
 vec3 turnedAway(vec3 lit, vec3 to, float much){
-  float k=max(1.-smoothstep(-.75,.55,to.x),.8-.8*smoothstep(.04,.14,to.z))*(1.-.45*discNight.w);
+  float k=max(1.-smoothstep(-.75,.55,to.x),.8-.8*smoothstep(.04,.14,to.z))*(1.-.2*discNight.w);
   vec3 sky=shade/max(bright(shade),.001);
   // Whoever has the sun behind him shows us his dark side, all of it.
   // A tenth as one sees it: of light that is much less, or his cheese would be grey there.
@@ -329,12 +329,12 @@ vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
   float much=to.y*sunOn(to,lies.y)*worn_(), night=discNight.w;
   if(much<=0.) return vec3(0.);
   // In a picture as small as a tile it is two pixels all the same, and something as thin as his tail has it on half of its side.
-  float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.6,night),.65*lies.y);
+  float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.75,night),.65*lies.y);
   float in_=1.-smoothstep(.35,1.,lies.x/max(px,.01));
   vec3 hue=glow/max(max(glow.r,max(glow.g,glow.b)),1e-4);
   hue=mix(mix(hue,vec3(1.),.07),vec3(.5,.68,1.),night);
   // In the shade of a house too: somebody who lights a film holds it there.
-  return hue*in_*much*mix(.7,1.,sun)*mix(1.5,.55,night)*(1.-.5*deepIn(foot.xyz))/film.x;
+  return hue*in_*much*mix(.7,1.,sun)*mix(1.5,1.05,night)*(1.-.5*deepIn(foot.xyz))/film.x;
 }
 #endif
 /** What the one lamp throws on it (Look.lamp). */
