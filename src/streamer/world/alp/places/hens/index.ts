@@ -49,6 +49,6 @@ export const hens: Place = {
     site.way({ id: 'ridge', points: [[ROOF.east + 0.5, y, HOUSE.z], [-152, y, HOUSE.z]], pull: 2.6 })
     narrow({ x: HATCH.x, z: SOUTH, yaw: N, wide: 6.2, long: 2, low: 5 })
     narrow({ x: EAST, z: WINDOW.z, yaw: 0, wide: 5.8, long: 2, low: 5 })
-    bell(site, { id: 'hens', at: [ROOF.west - 1.6, ROOF.ridge + 7, HOUSE.z], note: 3 })
+    bell(site, { id: 'hens', at: [ROOF.west - 1.6, ROOF.ridge + 6.1, HOUSE.z], note: 3 })
   },
 }

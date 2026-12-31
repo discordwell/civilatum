@@ -6,7 +6,7 @@ import { say } from '../../../ride/moments'
 import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
 import { hen, HENS, type HenPose } from './hen'
-import { BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, lidAt, PERCH, SOUTH, TROUGH, WINDOW } from './plan'
+import { BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, lidAt, PERCH, ROOF, SOUTH, TROUGH, WINDOW } from './plan'
 import { COATS, feather, stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
 
@@ -289,7 +289,7 @@ export const flock: Actor<Flock> = {
     while (me.flies.length && s.tick - me.flies[0]!.tick > 420) me.flies.shift()
     if (me.alarm && !me.ended) { runs(s, r); after(me, s, w, r); if (!me.ended) leads(s, r, FLIGHT, 7, 1.9) } else idle(me, s, w, him)
     // Up to the ridge as well, but only once he is on the first plank.
-    if (r.at[1] > GROUND + 1) leads(s, r, CLIMB, 1.7, 1.7)
+    if (r.at[1] > GROUND + 1) leads(s, r, CLIMB, r.at[1] > ROOF.ridge - 7 ? 11 : 2, 2.2)
     // Again only when he has been away, or all of them are down in the yard.
     if (me.ended && s.tick - me.ended.tick > 300 && me.hens.every((h) => h.level === 0)) { me.alarm = 0; me.ended = null }
     // Grain sticks to a warm cheese.

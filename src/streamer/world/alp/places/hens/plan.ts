@@ -9,8 +9,11 @@ export const HOUSE = { x: -150, z: 80, hx: 17, hz: 13, floor: 33, wall: 42.6 } a
 export const EAST = HOUSE.x + HOUSE.hx, WEST = HOUSE.x - HOUSE.hx, SOUTH = HOUSE.z + HOUSE.hz, NORTH = HOUSE.z - HOUSE.hz
 /** Two planes of shingles. `lies`: so high over the plane is what one rolls on. */
 export const ROOF = { ridge: 49.7, fall: 0.5, half: 15.6, west: WEST - 2, east: EAST + 2, lies: 0.45 } as const
-/** The log along the ridge: so high over it is its top. */
-export const RIDGE = 0.52
+/** The two boards along the ridge: so high over it they lie, and half as wide as both. */
+export const RIDGE = 0.52, RIDGE_HALF = 1.5
+/** The poles that hold the uppermost shingles down, one on each side of those boards; on the south one there is a gap where one comes up. */
+export const POLES: readonly (readonly [x0: number, x1: number, side: 1 | -1])[] = [[-169.4, -130.8, -1], [-169.4, -156, 1], [-146, -130.8, 1]]
+export const POLE = { off: 2.1, r: 0.52 } as const
 export const PITCH = Math.atan(ROOF.fall)
 export const roofAt = (z: number): number => ROOF.ridge - ROOF.fall * Math.abs(z - HOUSE.z)
 
@@ -23,13 +26,13 @@ export const LADDER_HALF = 2.1
 export const WINDOW = { z: 81, half: 2.9, sill: 36.6, top: 44.2 } as const
 export const PERCH: readonly [V3, V3] = [[-153.5, HOUSE.floor + 0.35, WINDOW.z], [EAST + 0.4, WINDOW.sill + 0.1, WINDOW.z]]
 /** The little roof below it, on two posts: from the gable down to its edge. */
-export const LID = { x0: EAST, x1: EAST + 12, y0: 36.4, y1: 33, z0: 69.5, z1: 98.8 } as const
+export const LID = { x0: EAST, x1: EAST + 12, y0: 36.4, y1: 33, z0: 69.5, z1: 100.6 } as const
 export const lidAt = (x: number): number => LID.y0 + ((LID.y1 - LID.y0) * (x - LID.x0)) / (LID.x1 - LID.x0)
 
 /** Up to the ridge, for whoever wants to: a plank from the yard to the corner of the little roof, one from there to the eave, both left behind by whoever last mended the shingles; then over those. */
-export const PLANKS: readonly (readonly [V3, V3])[] = [[[-107.4, GROUND - 0.45, 118.5], [-121.9, 34.05, 97.4]], [[-125.4, 34.85, 97.6], [-147.6, 43.1, 95.1]]]
-export const PLANK_HALF = 1.25
-export const OVER: readonly V3[] = [[-147.6, 43.2, 95.1], [-149.4, 43.8, 93.4], [-150.4, 46.2, 87.8], [-150.8, 48.6, 82.8], [-151.6, 49.9, 80.9], [-153.6, 50.2, 80]]
+export const PLANKS: readonly (readonly [V3, V3])[] = [[[-107.4, GROUND - 0.45, 118.5], [-121.9, 34.05, 97.4]], [[-125.4, 34.85, 98.4], [-148.6, 43.25, 96.7]]]
+export const PLANK_HALF = 1.6
+export const OVER: readonly V3[] = [[-148.6, 43.35, 96.7], [-150, 43.9, 93.6], [-150.4, 45.9, 88.2], [-150.6, 48, 84], [-151.2, 49.6, 81.6], [-152.8, 50.2, 80.4], [-155.4, 50.2, 80]]
 /** All of it, from the yard to the bell. */
 export const CLIMB: readonly V3[] = [...PLANKS[0]!, ...PLANKS[1]!, ...OVER.slice(1), [ROOF.west - 0.4, ROOF.ridge + RIDGE, HOUSE.z]]
 /** Where the cock stands. */
@@ -46,6 +49,8 @@ export const NEST_Z = NORTH + 2.9
 /** The heap of loose straw that has come out of the bale, and the bale. */
 export const HEAP = { x: -112.5, z: 80, rx: 10.5, rz: 9.5, high: 5.2 } as const
 export const BALE = { x: -108.5, z: 93.8, hx: 4, hz: 7.4, high: 5.6 } as const
+/** What has been swept out at the western end: whoever goes on over the end of the ridge comes down in it. */
+export const SWEPT = { x: -177, z: 81.5, rx: 7.4, rz: 8, high: 3.4 } as const
 /** The straw before the house, through which one rides. */
 export const STREWN = { x: -143, z: 103, rx: 8, rz: 5.5, high: 1.5 } as const
 

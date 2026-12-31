@@ -4,7 +4,7 @@ import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { between, cap, CUT, DARK, each, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from '../hut/timber'
 import { board, nails } from './boards'
-import { CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, RIDGE, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
+import { CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
 
 // The hen house: four posts, a floor of boards, red walls with the light between them, and a roof of shingles through which a winter has thrown a young spruce.
 
@@ -168,16 +168,15 @@ function* roofs(site: Site): Generator<void, void, void> {
     site.draw((s) => { for (let i = 0; i < 26; i++) { const p = place(f, [long * (0.15 + 0.85 * dice(i * 3 + seed)), 0.58, half * (2 * dice(i * 5 + seed) - 1)]); if (blots(p[0] / 8 + seed * 5, p[2] / 8, 71) > (south ? 0.3 : -0.1) && !holed(p[0], p[2], 0.6)) moss(s, { ...f, o: p }, 0.5 + 0.7 * dice(i), 0.3 + 0.2 * dice(i + 7), i, each(MOSS, i, 0.25)) } }, { seen: 260 })
     yield
   }
-  // Along the ridge two boards, and a log hollowed out that lies over both: the cock's own street.
-  once(site, 'coop.ridge', [X, ROOF.ridge + 0.7, Z], 0, 0, (s) => {
-    const n = 22, half = (ROOF.east - ROOF.west) / 2 + 0.8, rows: V3[][] = Array.from({ length: n + 1 }, (_, i) => {
-      const x = X - half + (half * 2 * i) / n, y = ROOF.ridge + RIDGE + 0.02 + 0.05 * hills(x / 5, 1, 73), z = Z + 0.1 * hills(x / 8, 2, 74)
-      return [[-1.25, -0.95], [-0.95, -0.35], [-0.5, -0.03], [0, 0.03], [0.5, -0.03], [0.95, -0.35], [1.25, -0.95], [0.7, -1.05], [-0.7, -1.05]].map(([a, b], k): V3 => [x, y + b! + 0.03 * hills(x / 1.4, k * 3, 75), z - a!])
-    })
-    skin(s, rows, (_, k) => paler(k < 6 ? SILVER : GREY, 0.95 + 0.12 * dice(k)), ALP.beam)
-    cap(s, [...rows[0]!].reverse(), [-1, 0, 0], CUT, ALP.cut)
-    cap(s, rows[n]!, [1, 0, 0], CUT, ALP.cut)
+  // Along the ridge two boards, one over the other: the cock's own street. A pole lies on each side of it and holds the uppermost shingles down.
+  once(site, 'coop.ridge', [X, ROOF.ridge + 0.4, Z], 0, 0, (s) => {
+    const half = (ROOF.east - ROOF.west) / 2 + 0.8, n = 5
+    for (const k of [1, -1]) for (let i = 0; i < n; i++) { const l = half / n, t = 0.16; board(s, { o: [X - half + l * (2 * i + 1) + 0.3 * (dice(i + k) - 0.5), ROOF.ridge + RIDGE - 0.24 - (k > 0 ? 0 : 0.07) + 0.03 * dice(i), Z + k * 0.76], x: [1, 0, 0], y: [0, Math.cos(t), k * Math.sin(t)], z: [0, -k * Math.sin(t), Math.cos(t)] }, { half: [l + 0.25, 0.15, 0.86], seed: 540 + i * 2 + (k > 0 ? 0 : 1), c: mix3(SILVER, GREY, 0.3), every: 1.8, ragged: 0.4 }) }
   }, { seen: 700 })
+  for (const [i, [x0, x1, k]] of POLES.entries()) {
+    const z = Z + k * POLE.off, y = roofAt(z) + ROOF.lies + POLE.r * 0.7, w = between([x0, y, z], [x1, y + 0.04, z])
+    once(site, `coop.pole${i}`, w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [POLE.r, POLE.r * 0.8], c: each(GREY, i + 44), seed: 180 + i, crook: 0.14, knots: 7, every: 3 }), { solid: true, floor: 'wood', seen: 600 })
+  }
   solids(site)
 }
 const pieces = (from: number, to: number, gone: (w: number) => boolean): [number, number][] => {
@@ -217,8 +216,9 @@ function solids(site: Site): void {
     for (const x of [w, e]) for (const k of [1, -1]) s.quad(at(x, Z, -0.7), at(x, Z + k * h, -0.7), at(x, Z + k * h, l), at(x, Z, l), [x === w ? -1 : 1, 0, 0], GREY, 0)
     // The log on the ridge: flat enough to roll on, and round enough to roll off.
     const y = ROOF.ridge + RIDGE, r = (ROOF.east - ROOF.west) / 2 + 0.8
-    s.quad([X - r, y, Z + 0.62], [X + r, y, Z + 0.62], [X + r, y, Z - 0.62], [X - r, y, Z - 0.62], [0, 1, 0], GREY, 0)
-    for (const k of [1, -1]) s.quad([X - r, y, Z + k * 0.62], [X + r, y, Z + k * 0.62], [X + r, y - 0.84, Z + k * 1.7], [X - r, y - 0.84, Z + k * 1.7], unit([0, 1, k * 0.78]), GREY, 0)
+    const broad = RIDGE_HALF
+    s.quad([X - r, y, Z + broad], [X + r, y, Z + broad], [X + r, y, Z - broad], [X - r, y, Z - broad], [0, 1, 0], GREY, 0)
+    for (const k of [1, -1]) s.quad([X - r, y, Z + k * broad], [X + r, y, Z + k * broad], [X + r, y - 0.95, Z + k * 2.5], [X - r, y - 0.95, Z + k * 2.5], unit([0, 1, k * 0.95]), GREY, 0)
   }, { solid: 'only', floor: 'wood' })
   site.draw((s) => {
     const { x0, x1, z0, z1 } = LID, l = 0.45, n: V3 = unit([deg, 1, 0])
