@@ -134,7 +134,11 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
   clock(p, near) {
     stalk(p, near, 0.034, [0.52, 0.5, 0.32], [0.56, 0.52, 0.36])
     dome(p, near, 0.075, 0.07, () => [0.78, 0.74, 0.6])
-    if (near === 2) for (const [x, y, z] of spread(16)) spike(p, [0, 0.02, 0], [x, y, z], 0.42, 0.13, () => [0.8, 0.8, 0.78], { part: 'hair', blunt: true, along: 1, thin: 0.8 })
+    // From across the path and farther: a pale ball with a ragged rim.
+    if (near === 2) {
+      p.sheet((u, v) => { const t = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * 0.33 * Math.cos(t), 0.03 + 0.33 * Math.sin(t), -Math.sin(u * Math.PI) * 0.33 * Math.cos(t)] }, { part: 'petal', net: [6, 4], colour: () => [0.74, 0.74, 0.72], thin: 0.6 })
+      for (const [x, y, z] of spread(18)) spike(p, [x * 0.25, 0.03 + y * 0.25, z * 0.25], [x, y, z], 0.17, 0.07, () => [0.78, 0.78, 0.76], { part: 'petal', along: 1, thin: 0.6 })
+    }
     cup(p, near, 0.075, 0.07, [0.5, 0.5, 0.32])
     if (near < 2) {
       for (let i = 0; i < 8; i++) spike(p, [Math.cos(i * 0.785) * 0.06, -0.03, Math.sin(i * 0.785) * 0.06], [Math.cos(i * 0.785) * 0.45, -0.89, Math.sin(i * 0.785) * 0.45], 0.2, 0.022, () => [0.46, 0.5, 0.26], { part: 'hair', thin: 0.4 })
