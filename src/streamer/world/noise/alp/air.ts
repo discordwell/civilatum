@@ -47,8 +47,8 @@ const CALLERS: readonly Caller[] = [
   { id: 'cuckoo', own: /cuckoo/, every: [34, 80], now: (h, c) => HOURS.day(h) * Math.max(0.35, c.spruces), echo: 0.5, at: () => [-262, 118, -296], says: (d) => row(3 + Math.floor(4 * d(3)), (i) => ({ who: 'cuckoo', after: 1.18 * i, take: 0, rate: 1 - 0.002 * i })) },
   // Other people's cows, on another alp: she lifts her head, and another one does.
   { id: 'cows', every: [11, 32], now: (h) => 0.9 - 0.6 * HOURS.night(h), far: 1, echo: 0.25, at: (me, d) => round(me, 0.6 + 5 * d(1), 190, -40), says: (d) => { let after = 0; const n = Math.floor(d(5) * 5); return row(3 + Math.floor(6 * d(3)), (i) => { const c: Call = { who: 'clank', after, take: d(10 + i) < 0.7 ? n : (n + 2) % 5, gain: 0.9 * (0.5 + 0.5 * d(20 + i)) }; after += 0.28 + 1.1 * d(30 + i) ** 2; return c }) } },
-  { id: 'cock', own: /cock/, every: [26, 60], now: (h) => HOURS.dawn(h), echo: 0.4, at: (_, _d, w) => hangs(w, 'hens'), says: (d) => row(1, () => ({ who: 'cock', after: 0, take: Math.floor(d(3) * 2) })) },
-  { id: 'hens', own: /hen/, every: [2.5, 8], now: (h, _c, me) => HOURS.day(h) * near(me, -152, 100, 150), at: (_, d) => [-152 + 60 * (d(1) - 0.5), 26, 104 + 40 * (d(2) - 0.5)], says: (d) => (d(3) < 0.5 ? row(1, () => ({ who: 'croons', after: 0, take: Math.floor(d(4) * 3) })) : row(1 + Math.floor(3 * d(5)), (i) => ({ who: 'cluck', after: 0.34 * i + 0.1 * d(6 + i), take: Math.floor(d(9 + i) * 5), gain: 0.7 }))) },
+  { id: 'cock', own: /cock/, every: [26, 60], now: (h, _c, me) => Math.max(HOURS.dawn(h), HOURS.day(h) * near(me, -152, 100, 110)), echo: 0.4, at: (_, _d, w) => hangs(w, 'hens'), says: (d) => row(1, () => ({ who: 'cock', after: 0, take: Math.floor(d(3) * 2) })) },
+  { id: 'hens', own: /hen/, every: [1.2, 4.5], now: (h, _c, me) => HOURS.day(h) * near(me, -152, 100, 150), at: (_, d) => [-152 + 60 * (d(1) - 0.5), 26, 104 + 40 * (d(2) - 0.5)], says: (d) => (d(3) < 0.25 ? row(1, () => ({ who: 'croons', after: 0, take: Math.floor(d(4) * 3), gain: 1.5 })) : d(3) < 0.36 ? row(1, () => ({ who: 'bucks', after: 0, take: Math.floor(d(4) * 3), gain: 1.4 })) : row(2 + Math.floor(6 * d(5)), (i) => ({ who: 'cluck', after: 0.21 * i + 0.06 * d(6 + i), take: Math.floor(d(9 + i) * 6), gain: 1.15 }))) },
   { id: 'swallows', own: /swallow/, every: [3, 11], now: (h, _c, me) => HOURS.day(h) * near(me, 0, 0, 150), at: (_, d) => { const a = 6.28 * d(1); return [62 * Math.cos(a), 58 + 16 * d(2), 62 * Math.sin(a)] }, says: (d) => row(1, () => ({ who: 'swallow', after: 0, take: Math.floor(d(3) * 4), off: [40 * (d(4) - 0.5), 0, 40 * (d(5) - 0.5)] })) },
   { id: 'jackdaws', own: /jackdaw/, every: [24, 70], now: (h, c) => HOURS.day(h) * Math.max(0.5, c.room), echo: 0.5, at: (me, d) => round(me, 6.28 * d(1), 55 + 50 * d(2), 34), says: (d) => row(1 + Math.floor(3 * d(3)), (i) => ({ who: 'jackdaw', after: 0.55 * i + 0.3 * d(5 + i), take: Math.floor(d(9 + i) * 4), gain: 0.8 })) },
   // She knows where she is going, and he is not on the way there.
@@ -56,6 +56,7 @@ const CALLERS: readonly Caller[] = [
   { id: 'fly', every: [8, 26], now: (h, _c, me) => HOURS.warm(Math.max(h, 0.2)) * Math.max(near(me, 0, 80, 80), near(me, -152, 100, 80), near(me, -14, -206, 50)), at: (me, d) => round(me, 6.28 * d(1), 6, 2), says: (d) => row(1, () => ({ who: 'fly', after: 0, take: Math.floor(d(3) * 3), off: [16 * (d(4) - 0.5), 0, 16 * (d(5) - 0.5)] })) },
   // It is so quiet in there that he can be heard from one end to the other.
   { id: 'woodpecker', own: /woodpecker/, every: [9, 27], now: (h, c) => HOURS.day(h) * Math.max(0.25, c.spruces), echo: 0.35, at: (_, d) => [-214 + 90 * (d(1) - 0.5), 140, -236 + 90 * (d(2) - 0.5)], says: (d) => { const take = Math.floor(d(3) * 3); return row(1 + Math.floor(2 * d(4)), (i) => ({ who: 'woodpecker', after: 2.6 * i, take, gain: i ? 0.55 : 0.7 })) } },
+  { id: 'tits', own: /\btit/, every: [2, 8], now: (h, c) => HOURS.day(h) * c.spruces, echo: 0.2, at: (me, d) => round(me, 6.28 * d(1), 26 + 40 * d(2), 45), says: (d) => row(1 + Math.floor(2 * d(3)), (i) => ({ who: 'tit', after: 2.1 * i, take: Math.floor(d(4) * 4), gain: 1.6, rate: 0.98 + 0.04 * d(5) })) },
   { id: 'cone', every: [14, 40], now: (_h, c) => c.spruces, at: (me, d) => round(me, 6.28 * d(1), 14 + 24 * d(2), 0), says: (d) => row(3, (i) => ({ who: 'apple', after: [0, 0.62, 0.95][i]!, take: i, gain: [0.35, 1, 0.4][i]! * (0.6 + 0.4 * d(3)), rate: [1.9, 1.35, 1.6][i]! })) },
   { id: 'owl', own: /owl/, every: [12, 30], now: (h, c) => HOURS.night(h) * (0.6 + 0.4 * c.spruces), echo: 0.45, at: (_, d) => (d(1) < 0.5 ? [-188, 74, -24] : [-196, 150, -190]), says: (d) => row(1, () => ({ who: 'owl', after: 0, take: 0, rate: 0.98 + 0.04 * d(3) })) },
   { id: 'frogs', own: /frog/, every: [2, 9], now: (h, _c, me) => rise(0.6, 0.8, h) * near(me, 183, -235, 110), at: (_, d) => [174 + 18 * d(1), 77, -232 + 14 * d(2)], says: (d) => row(1 + Math.floor(3 * d(3)), (i) => ({ who: 'frog', after: 0.9 * i + 0.3 * d(4 + i), take: Math.floor(d(8 + i) * 3), gain: 0.8, rate: 0.94 + 0.14 * d(5) })) },
@@ -132,21 +133,21 @@ export function alpAir(mx: Mixer) {
 
       // ---- the wind, which one hears coming: to his left and to his right, and a little up the way it comes from
       const right = look.eye ? here([me[0] + 9, me[1], me[2]], 0).pan : 0, front = look.eye ? here([me[0], me[1], me[2] + 9], 0).pan : 0, l = Math.hypot(right, front) || 1, [rx, rz] = [(right / l) * 11, (front / l) * 11]
-      const calm = 1 - 0.45 * HOURS.night(h)
+      const calm = 1 - 0.78 * HOURS.night(h)
       for (const [key, k] of [['left', -1], ['right', 1]] as const) {
         const g = gustAt(me[0] - 6 + rx * k, me[2] - 4 + rz * k, sec)
         put(`grass.${key}`, 'grass', outside * still * calm * c.grass * (0.13 + 1.05 * g ** 1.2), t, { pan: 0.8 * k, low: 3300 + 7500 * g - 1500 * cool, tau: 0.22 })
       }
       const gust = gustAt(me[0], me[2], sec)
       put('wind', 'wind', outside * still * calm * c.wind * (0.4 + 0.75 * gust), t, { wide: true })
-      put('room', 'room', outside * c.room * (0.65 + 0.45 * gust), t, { wide: true, tau: 0.8 })
+      put('room', 'room', outside * c.room * (0.7 + 0.4 * gust), t, { wide: true, tau: 0.8 })
       put('spruces', 'spruces', outside * c.spruces * (0.5 + 0.6 * gustAt(me[0] - 20, me[2] - 13, sec * 0.7)), t, { wide: true, tau: 0.8 })
 
       // ---- water
       const damp = 1 - 0.55 * c.spruces
       if (water) {
         const loud = 1 + 0.25 * HOURS.night(h)
-        for (const id of ['step', 'pool', 'fall'] as const) put(id, id, outside * damp * loud * Math.min(1.25, water[id].gain), t, { pan: water[id].pan, low: water[id].low })
+        for (const [id, k] of [['step', 0.7], ['pool', 1.25], ['fall', 1]] as const) put(id, id, k * outside * damp * loud * Math.min(1.5, water[id].gain), t, { pan: water[id].pan, low: water[id].low })
       }
       const trough = here(hangs(w, 'yard'), 0)
       put('trickle', 'trickle', outside * trough.gain * 1.1, t, { pan: trough.pan, low: trough.low ?? 20000 })
@@ -176,7 +177,7 @@ export function alpAir(mx: Mixer) {
       if (greg > 0.02 && ox > OX.chew) {
         const n = Math.floor(sec / OX.breath), is = sec % OX.breath < 1.2 ? 'breathes' : 'chews'
         ox = is === 'breathes' ? -1.4 : 0
-        due.push({ at: [HANGS.greg![0] + 18, HANGS.greg![1] - 6, HANGS.greg![2]], t, call: { who: is, after: 0, take: Math.floor(chance(n, 3) * 9), gain: is === 'breathes' ? 1.1 : 0.8 }, far: VOICES[is].far, echo: 0 })
+        due.push({ at: [HANGS.greg![0] + 18, HANGS.greg![1] - 6, HANGS.greg![2]], t, call: { who: is, after: 0, take: Math.floor(chance(n, 3) * 9), gain: is === 'breathes' ? 0.8 : 0.8 }, far: VOICES[is].far, echo: 0 })
       }
       // The mill.
       const mill = near(me, HANGS.mill![0], HANGS.mill![2], 120)

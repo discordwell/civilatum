@@ -105,6 +105,8 @@ export const VOICES = {
   lark: { loud: -36, far: 0.7, takes: 18, make: (d, n) => turn(d, n) },
   /** The two notes everybody knows. */
   cuckoo: { loud: -36, far: 1.6, takes: 2, make: (d) => { const call = (f: number, sec: number) => { const a = (t: number) => Math.min(1, t / 0.022) * Math.min(1, (sec - t) / 0.07) * (0.75 + 0.25 * hump(Math.min(1, t / sec))); return add(tone(sec, (t) => f * (1 - 0.07 * Math.exp(-t * 45) + 0.012 * hump(Math.min(1, t / sec))) * (1 + 0.006 * (d() - 0.5)), a, [1, 0.13, 0.05]), shape(pass(hiss(sec, d), 'band', f * 1.05, 3), a), 0, 0.5) }; return add(add(wave(0.62), call(662, 0.15)), call(524, 0.24), 0.32, 0.9) } },
+  /** The smallest of the wood, on the highest twig: two notes like a very small pump. */
+  tit: { loud: -42, far: 0.7, takes: 4, make: (d, n) => { const k = 0.95 + 0.1 * d(), many = 3 + (n % 3), each = 0.27 + 0.05 * d(), one = (hz: number, to: number, sec: number) => tone(sec, (t) => hz + (to - hz) * (t / sec), (t) => hump(t / sec) ** 0.6, [1, 0.06]); return row(many * each + 0.2, many * 2, (i) => Math.floor(i / 2) * each + (i % 2) * 0.115, (i) => (i % 2 ? one(4350 * k, 4150 * k, 0.12) : one(5900 * k, 6250 * k, 0.085)), (i) => (i % 2 ? 1 : 0.7)) } },
   swallow: { loud: -41, far: 0.2, takes: 4, make: (d) => {
     const n = 7 + Math.floor(5 * d()), out = wave(1.6)
     let at = 0.01

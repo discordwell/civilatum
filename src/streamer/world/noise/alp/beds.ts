@@ -81,17 +81,23 @@ const BEDS = {
     for (let i = 0; i < w.length; i++) { const t = i / RATE, k = 0.4 + 0.45 * slow(t) + 0.25 * quick(t); w[i] = w[i]! * k + high[i]! * 0.3 * k * k }
     return round(w, 1)
   } },
-  /** Where the land ends: the same air with nothing under it for a kilometre. It is lower, it comes from farther off, and now and then it finds an edge to sing on. */
+  /** Where the land ends: the same air with nothing under it for a kilometre. It comes from far down, in long breaths, finds an edge to sing on, and between two of them one hears how much room there is. */
   room: { loud: -33, make: (d) => {
-    const sec = 15, slow = hills(d, sec, 4), quick = hills(d, sec, 13), deep = pass(pass(hiss(sec + 1.5, d), 'low', (t) => 130 + 190 * slow(t)), 'high', 55), body = pass(hiss(sec + 1.5, d), 'band', (t) => 300 + 240 * slow(t + 0.4) + 60 * quick(t), 1.6), sings = pass(hiss(sec + 1.5, d), 'band', (t) => 690 + 260 * slow(t + 1.1), 14)
-    for (let i = 0; i < deep.length; i++) { const t = i / RATE, k = 0.45 + 0.55 * slow(t); deep[i] = deep[i]! * 0.9 * k + body[i]! * 0.6 * k * (0.7 + 0.3 * quick(t)) + sings[i]! * 0.55 * Math.max(0, slow(t) - 0.5) ** 1.5 }
-    return round(deep, 1.5)
+    const sec = 17, out = wave(sec), under = band(d, sec, 48, 170)
+    for (let g = 0; g < 8; g++) {
+      const long = 3.4 + 3.4 * d(), hz = 250 + 190 * d(), far = 0.3 + 0.7 * d(), quick = hills(d, long, 19), up = (t: number) => hump(Math.min(1, t / long) ** 0.85), a = pass(hiss(long, d), 'band', (t) => hz * (0.7 + 0.75 * up(t)), 1.5), sings = pass(hiss(long, d), 'band', (t) => hz * 2.2 * (0.8 + 0.42 * up(t)) * (1 + 0.03 * (quick(t) - 0.5)), 16)
+      add(out, make(long, (t, k) => up(t) ** 1.7 * (0.65 + 0.7 * quick(t) ** 1.5) * (a[k]! + 0.85 * sings[k]! * up(t))), (g + 0.5 * d()) * (sec / 8), far, true)
+    }
+    return add(out, under, 0, 0.35)
   } },
-  /** Needles, a hundred metres up: the sound of the sea, and one cannot say where it is. */
-  spruces: { loud: -39, make: (d) => {
-    const sec = 14, swell = hills(d, sec, 3), w = pass(hiss(sec + 1.5, d), 'band', (t) => 620 + 420 * swell(t), 0.8), fine = pass(hiss(sec + 1.5, d), 'band', 2100, 0.8)
-    for (let i = 0; i < w.length; i++) { const k = 0.22 + 0.78 * swell(i / RATE) ** 1.3; w[i] = w[i]! * k + fine[i]! * 0.14 * k * k }
-    return round(w, 1.5)
+  /** Needles, a hundred metres up: a breath that goes from one tree to the next, and between two of them there is nothing. One cannot say where it is. */
+  spruces: { loud: -46, make: (d) => {
+    const sec = 16, out = wave(sec)
+    for (let g = 0; g < 7; g++) {
+      const long = 3.2 + 3 * d(), hz = 520 + 420 * d(), far = 0.35 + 0.65 * d(), a = pass(pass(hiss(long, d), 'band', (t) => hz * (0.8 + 0.5 * hump(t / long)), 1.1), 'low', 2600), quick = hills(d, long, 26)
+      add(out, shape(a, (t) => hump(t / long) ** 1.8 * (0.6 + 0.6 * quick(t))), (g + 0.6 * d()) * (sec / 7), far, true)
+    }
+    return out
   } },
   /** A pool: it hardly moves, and it talks. */
   pool: { loud: -37, make: (d) => {
@@ -101,8 +107,8 @@ const BEDS = {
   /** Down over stones: ten times as many, and white water between them. */
   step: { loud: -33, make: (d) => {
     const sec = 8, lap = hills(d, sec, 37), out = bubbles(d, sec, 1500, 420, 7000, (t) => 0.45 + 0.55 * lap(t)), white = spatter(d, sec, 700, 8200, 1100), low = band(d, sec, 160, 700)
-    for (let i = 0; i < out.length; i++) { const k = 0.7 + 0.5 * lap(i / RATE); out[i] = out[i]! * 0.55 + white[i]! * 0.55 * k + low[i]! * 0.13 * k }
-    return through(out, 'low', 9000)
+    for (let i = 0; i < out.length; i++) { const k = 0.7 + 0.5 * lap(i / RATE); out[i] = out[i]! * 0.85 + white[i]! * 0.26 * k + low[i]! * 0.07 * k }
+    return through(out, 'low', 6500)
   } },
   /** Twenty-four metres down into a round pool: thunder one feels in the wheel, a roar, and spray that hangs over both. */
   fall: { loud: -29, make: (d) => {
@@ -130,7 +136,7 @@ const BEDS = {
     return out
   } },
   /** By night they are others: slower, lower, each on his own note, and behind them some who do not chirp but purr. */
-  night: { loud: -40, make: (d) => {
+  night: { loud: -37, make: (d) => {
     const sec = 13, out = wave(sec)
     for (let c = 0; c < 9; c++) {
       const hz = 3500 + 900 * d(), each = 0.62 + 0.6 * d(), far = 0.12 + 0.88 * d() ** 2.6, one = [4, 5, 4].map((n) => chirp(d, hz * (0.995 + 0.01 * d()), n, 0.042 + 0.006 * d(), 0.026)), rest = hills(d, sec, 5)

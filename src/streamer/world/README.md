@@ -454,6 +454,18 @@ What missed the basket, layer on layer: six games, the oldest at the bottom (`LA
 - **Nobody says a sound by the clock that lasts longer than the clock's step:** three oxen who each mooed every 0.7 s were one hum for ever, louder than the band. A thing that comes in a crowd takes turns (`isle/pocket/flock.ts`, `TALK`). `take.check.ts <folder> '^(top|gap)'` lets him stand still with each hat and each gift: there one hears it.
 - `say(s, 'say', 1, at, 1, 'mom: Left, dear.')`: she mumbles the line (mom kid grandma dad man news ducks pegs). A question goes up, CAPITALS are loud.
 - `Game.hear` and `Place.hear` (types.ts, `Sounds`): silence, dull inside something, who plays, the last lap, the lost station, others who drive near by, what his one mouth says.
+### On the alp (`noise/alp/`)
+
+It has an air, voices, grounds, bells and a band of its own; of the island's sounds only what is his (squeaks, falls, the thunk) and what things say when they are hit (`knock`) is heard there.
+
+- You do nothing for: wind, grass, water, insects, birds, and what he rolls on. **The ground sounds like what one sees:** `groundUnder` (`ground.ts`) reads the stuff of what you built (`ALP.shingle` clatters, `ALP.board` is hollow, `ALP.tin` thunders, `ALP.straw`, `ALP.snow`, `ALP.moss`...). If the shape one stands on is not the one that is drawn (`Still.solid: 'only'`, `Prop.solid`), give it the same stuff. Land has none: there the floor counts and the place.
+- **What a country sounds like** is a line in `COUNTRY` (`where.ts`): how much grass, wind, room, spruces, crickets, bees and larks there are in it. The gusts are the very ones that lay the grass down in the picture (`gustAt`, `land/blots.ts`): whoever changes `blown` in `draw/alp/glsl.ts` changes them there too.
+- **What goes on for ever sounds from where its bell hangs** (`bell(site, { id: 'hives' })`): the trough from `yard`, the hives from `hives`, the mill from `mill`, the hens from `hens`. Until a bell hangs there it is somewhere near.
+- **Whoever lives there says it himself:** `say(s, 'cluck', 2, at)`. The names are `VOICES` in `cast.ts` (cluck bucks croons cock chick, breathes chews groans, marmot frog wheee dozes snuffles, jackdaw crow owl swallow bee fly grasshopper cuckoo woodpecker tit, hinge stamp churn apple leaves icicle parachutes). Until he is there `CALLERS` (`air.ts`) says it for him now and then; as soon as an actor's id matches `own` (`hen`, `cock`, `jackdaw`...) it is silent. A word of your own: a line in `WORDS` (`index.ts`). **`node node_modules/tsx/dist/cli.mjs src/streamer/world/noise/alp/unheard.check.ts` lists every word that somebody on the alp says and nobody hears.**
+- **Bells:** `say(s, 'bell', weight, at, note, id)`, weight 3 rung by him, 2 by another one, 1 struck by the wind (softer, shorter). `great` is the great one: the wind holds its breath, and ten and a half seconds later everybody plays the tune once, slowly, without the wheel (`GREAT` in `band.ts`: 82 s).
+- **The tune:** `PARTS` in `band.ts`, one more for every bell (`Sounds.bells`, said by `hear` in `games/alp`). It stands still when the wheel does; over nothing (`Mood.drop`) there is only the wind.
+- **Nobody of us hears:** `take.check.ts <folder> '^alp\.(yard|ride|at\.)' --chrome` renders it (`alp.at.<place>`, `alp.tune.<bells>`, `alp.floor.<id>`, `alp.one.<voice>`: `noise/alp/takes.ts`). A voice of a real animal is never even and never clean: there is more breath in it than tone, and what one knows it by is how it swells and dies.
+
 ## What is written (`signs/`)
 
 `?game=streamer&only=world-signs` shows all of it, and one can type.
