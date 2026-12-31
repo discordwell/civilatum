@@ -1,4 +1,4 @@
-import { Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { Sink, smooth, stamp, turned } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
@@ -132,11 +132,13 @@ const part = new Sink()
 function aside(most: number, draw: Lift['draw']): Lift['draw'] {
   const sides = new WeakMap<object, number>()
   return (sink, p) => {
-    if (p.does !== 'rides' || p.wrong > 0.5 || !p.eye || !p.me) return draw(sink, p)
+    // He turns once he sits, and out of it again as he gets off.
+    const much = p.does === 'rides' ? smooth(p.t / 0.5) : p.does === 'leaves' ? 1 - smooth(p.t / 0.25) : 0
+    if (!much || p.wrong > 0.5 || !p.eye || !p.me) return draw(sink, p)
     // To his left more than nothing. Right behind him it is on neither side: then he stays as he sits.
     const left = Math.atan2(-p.eye[2], p.eye[0]), side = Math.abs(left) > 2.75 ? (sides.get(p.me) ?? -1) : Math.sign(left) || -1
     sides.set(p.me, side)
-    const by = Soft.of(p.me, p.now).to('aside', Math.min(most, Math.abs(left)) * side, 3.2)
+    const by = much * Soft.of(p.me, p.now).to('aside', Math.min(most, Math.abs(left)) * side, 3.2)
     part.clear()
     // The tower leans to his own side as far as he has not turned away from it.
     draw(part, { ...p, lean: p.lean * Math.cos(by) })
