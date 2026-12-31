@@ -45,6 +45,18 @@ export function picOf(w: World, s: State, e: Eye): Pic | null {
   return { share: low - high, foot: Math.max(...rim.map(y)), ear: Math.min(...ears.map(y), y(helmet), ...crown.map(y)), x: (mid?.x ?? -1e3) / (SHAPE * 900), looks, nose: before, helmet, tall: s.load?.tall ?? 0 }
 }
 
+/** He alone, from his soles to the tips of his ears, in parts of the height; how far his face is turned to whoever looks, 1 all of it. */
+export function aloneOf(w: World, s: State, e: Eye): { share: number; to: number } | null {
+  const shot = lens(e, SHAPE * 900, 900)
+  sink.clear()
+  hero(sink, { ...s }, w, shot)
+  const bones = framesOf(sink)
+  if (!bones) return null
+  const head = bones[0]!, ears = [2, 3].flatMap((k) => Array.from({ length: 8 }, (_, i) => atIn(bones[k]!, [0.05, Math.sin(i * 0.785) * 0.44, Math.cos(i * 0.785) * 0.41])))
+  const all = [...ears, atIn(head, [0, 0.5, 0]), atIn(head, [0, -0.5, 0]), atIn(bones[4]!, [0, -0.5, 0]), bones[7]!.o, bones[8]!.o].map((p) => (shot.see(p)?.y ?? 9e3) / 900)
+  return { share: Math.max(...all) - Math.min(...all), to: dot(unit(head.x), unit(sub(e.at, head.o))) }
+}
+
 /** Metres to whatever one sees in a small field of the picture, column by column: the solid world, and what stands there in many copies. */
 const FIELD = { cols: 25, rows: 7, near: 0.075, high: 0.11 }
 const FAR = 140

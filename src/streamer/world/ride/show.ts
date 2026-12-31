@@ -9,8 +9,8 @@ import { along } from './turns'
 import { waterAt } from './water'
 
 // The eye when he and his cheese have parted, or are about to. While he hangs by his paws (ride/hang.ts) it is right beside him, a little below, with everything he
-// could fall into behind him. When he falls it stays where it was and only turns; but when he falls far it dives after him and looks down past his face at what is
-// coming, and for the last moment it is quite near. It wraps the eye behind him (ride/eye.ts), which goes on by itself all the time, and gives back to it softly.
+// could fall into behind him. When he falls it stays where it was, turns after him and closes on him, and there it stays until he has got up and turned to his wheel: he sits there and looks at whoever
+// has seen it. When he falls far it dives after him and looks down past his face at what is coming, and for the last moment it is quite near. It wraps the eye behind him (ride/eye.ts), which goes on by itself all the time, and gives back to it softly.
 
 interface Show {
   tick: number
@@ -48,13 +48,17 @@ const T = {
   after: [2.1, 4.5],
   close: [1.6, 2.9],
   last: 0.5,
-  /** Before he falls far it is never nearer to him than this. */
+  /** Before he falls far it is never nearer to him than this; and it does not let him get farther away than that. */
   room: 4.2,
+  leash: 7.5,
+  /** From his soles to his ears he is so many metres, lying or sitting, and takes so much of the height; but no lens is narrower than this. */
+  tall: 1.6,
+  fills: 0.45,
+  narrow: 0.36,
   /** Ticks until it turns after him as fast as it can: it does not begin with a jerk. */
   turns: 10,
-  /** So long he may be behind something, in ticks; and so long after he lies still it stays where it is, in seconds. */
+  /** So long he may be behind something, in ticks. */
   waits: 5,
-  stays: 0.15,
 } as const
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 const mix3 = (a: V3, b: V3, u: number): V3 => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
@@ -87,8 +91,8 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
   // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
   const [x, z] = [c.held[0] - him[0], c.held[2] - him[2]], away = Math.hypot(x, z)
-  if (!c.off && away < T.room && away > 0.1) {
-    const k = 1 + (T.room / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
+  if (!c.off && (away < T.room || away > T.leash) && away > 0.1) {
+    const k = 1 + (clamp(away, T.room, T.leash) / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
     if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
   }
   let at = c.held
@@ -110,11 +114,11 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   }
   // It turns after him a little late, and sooner the nearer it is.
   const begins = clamp((s.tick - f.tick) / T.turns)
-  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13) * begins))
+  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
   const far = Math.hypot(...sub(him, at))
-  const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(7.5 / Math.max(far, 1), 0.5, own.wide), shape)
+  const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(2 * Math.atan(T.tall / T.fills / 2 / Math.max(far, 1)), T.narrow, own.wide), shape)
   const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
-  return { at, aim, up, wide: mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), on: him }
+  return { at, aim, up, wide: mix(c.eye.wide, wide, 1 - Math.exp(-dt * 7.5)), on: him }
 }
 
 /** It has gone down after him, and is not back yet. */
@@ -161,8 +165,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     return c.eye
   }
   if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined })
-  // It stays until he is up and runs; with something in between it gives him back at once.
-  const stays = f && s.tick < Math.min(f.up, f.still + T.stays / DT + (f.hit && f.hit.how !== 'puff' ? 600 : 0))
+  // It stays until he is up and runs, for he has something to say about it (hero/fall.ts); with something in between it gives him back at once.
+  const stays = f && s.tick < f.up
   if (stays && c.k > 0) {
     c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)
