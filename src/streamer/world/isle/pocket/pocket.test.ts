@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { box, turned } from '../../../deadwatch/ending/mesh'
 import { choose } from '../../hats/works'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import { creature } from '../../noise/cast'
 import { RATE } from '../../noise/dsp'
-import type { GiftKind, Input, MapDef, State, Wheel, World } from '../../types'
+import type { GiftKind, Input, MapDef, Prop, State, Wheel, World } from '../../types'
 import { fallIn, sky } from '../sky'
 import { KINDS } from './all'
 import { call } from './flock'
@@ -144,6 +145,19 @@ describe('whoever comes along with him', () => {
   })
 })
 
+// He had fallen over the edge of the world with him, came down out of the sky, and the ox was gone: "Where is the ox? Not in the picture" (a stranger's first ride, 2026-12-31).
+it('the first ox finds him again, wherever he has got to, and stays as long as the hat is on his head at all', () => {
+  const w = field(), s = on(w, ['cowboy', 'anvil'])
+  call(s, s.ride as Wheel, 'herd')
+  run(w, s, 60)
+  const ox = () => s.gifts!.herd!.all[0]!
+  ox().at = [ox().at[0], -200, ox().at[2]]
+  run(w, s, 180)
+  expect(Math.hypot(ox().at[0] - s.ride.at[0], ox().at[1] - s.ride.at[1], ox().at[2] - s.ride.at[2])).toBeLessThan(12)
+  run(w, s, 600)
+  expect(s.gifts!.herd!.all.length).toBe(1)
+})
+
 describe('the hat on top', () => {
   it('is the one he clicks, and asks nothing of the ride any more when it is under another', () => {
     const w = field()
@@ -167,5 +181,17 @@ describe('the hat on top', () => {
     }
     expect(s.fall, 'he himself does not slip on it').toBeNull()
     expect(ahead, 'metres he gets before him, sliding').toBeGreaterThan(4)
+  })
+  // Half of the way of the second one had been behind a bush and a tree (2026-12-31).
+  it('and he goes by on the side on which nothing stands before him', () => {
+    const bush: Prop = { id: 'bush', draw: (s) => box(s, turned([0, 1, 0], 0), [1.4, 1, 1.4], [0, 1, 0]) }
+    for (const side of [1, -1]) {
+      const w = field((site) => { for (let x = -26; x < 50; x += 4) site.put(bush, x, 3.4 * side) }, 2), s = on(w, ['storm'], 2)
+      for (let i = 0; i < 200 && !s.gifts?.slip; i++) run(w, s, 1, { drive: 1, squeak: true })
+      expect(s.gifts?.slip?.side, `bushes to his ${side > 0 ? 'right' : 'left'}`).toBe(-side)
+      // And ends before him on the road, not beside it among whatever grows there.
+      for (let i = 0; i < 300 && s.gifts?.slip?.does !== 'lies'; i++) run(w, s, 1)
+      expect(Math.abs(s.gifts!.slip!.at[2] - s.ride.at[2]), 'metres beside him').toBeLessThan(4)
+    }
   })
 })

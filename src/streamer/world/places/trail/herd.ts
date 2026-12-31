@@ -186,7 +186,6 @@ export function herd(site: Site): void {
   const deep = y + 0.6
   duckling(site, 'trail', WATER.x + 1, WATER.z, 0, {
     y: deep - site.land(WATER.x + 1, WATER.z),
-    boards: (_me, s: State, _w, far) => far < 3.4 && s.ride.v < 10,
     step(me, s) {
       if (me.does !== 'waits') return
       const p = (s.tick / 60) * 0.12

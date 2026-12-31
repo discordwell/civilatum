@@ -5,6 +5,7 @@ import { around, round, type Round } from './round'
 import { alone } from './show'
 import { past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
+import { drowned } from './water'
 
 // The eye a place lends (Site.lens), or a game (Game.eye). From one to the next it goes over softly, and keeps up with him while it does: what is
 // eased is how far the two are apart, not where they are. A place draws up its eye for a window that is wider than high; for any other it is made to
@@ -149,6 +150,8 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: blend ? round(w, s, where(s), was.last.at, to.at) : null }
     if (off.round) blend = Math.max(GAME, blend) + (ROUND * Math.min(Math.PI, Math.abs(off.round.turn))) / Math.PI
   }
+  // And none goes softly through the skin of the water.
+  if (!fresh && drowned(w, s, was.last.at) !== drowned(w, s, to.at)) blend = 0
   // To where he hangs show.ts goes by itself, from what one saw last.
   if (s.hang) blend = 0
   const u = blend ? clamp((tick - since) * DT / blend) : 1

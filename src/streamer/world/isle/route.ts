@@ -100,20 +100,23 @@ function nearest(net: Net, x: number, y: number, z: number, reach: number): numb
   return best
 }
 
-const fields = new WeakMap<World, Map<string, Float32Array>>()
-/** Metres along the roads from each point of the net to a goal. */
-function fieldTo(w: World, goal: V3): Float32Array {
+/** The point of the net nearest to somebody, or -1. */
+export const nextTo = (w: World, at: V3, reach: number): number => nearest(netOf(w), at[0], at[1], at[2], reach)
+
+/** From each point of the net to a goal: what the way costs, by which it is chosen, and how many metres it is. */
+interface Field { cost: Float32Array; metres: Float32Array }
+const fields = new WeakMap<World, Map<string, Field>>()
+function fieldTo(w: World, goal: V3): Field {
   let all = fields.get(w)
   if (!all) fields.set(w, all = new Map())
   const name = `${Math.round(goal[0])} ${Math.round(goal[2])}`
-  let d = all.get(name)
-  if (d) return d
-  const net = netOf(w)
-  d = new Float32Array(net.n).fill(Infinity)
-  all.set(name, d)
+  const old = all.get(name)
+  if (old) return old
+  const net = netOf(w), d = new Float32Array(net.n).fill(Infinity), metres = new Float32Array(net.n).fill(Infinity), field: Field = { cost: d, metres }
+  all.set(name, field)
   const start = nearest(net, goal[0], goal[1], goal[2], 160)
-  if (start < 0) return d
-  d[start] = Math.hypot(net.x[start] - goal[0], net.z[start] - goal[2])
+  if (start < 0) return field
+  d[start] = metres[start] = Math.hypot(net.x[start] - goal[0], net.z[start] - goal[2])
   // The net has few thousand points and short edges: buckets of a metre are quicker than a heap, and shorter to write.
   const buckets: number[][] = [];
   (buckets[Math.floor(d[start])] = [start])
@@ -122,18 +125,28 @@ function fieldTo(w: World, goal: V3): Float32Array {
     for (let k = net.from[i]; k < net.from[i + 1]; k++) {
       const [j, far] = [net.to[k], d[i] + net.cost[k]]
       if (far >= d[j]) continue
-      d[j] = far;
+      d[j] = far
+      metres[j] = metres[i] + Math.hypot(net.x[j] - net.x[i], net.y[j] - net.y[i], net.z[j] - net.z[i]);
       (buckets[Math.floor(far)] ??= []).push(j)
     }
   }
-  return d
+  return field
 }
 
-/** How far it still is from a point to a goal, along the roads. */
+/** How far it still is from a point to a goal, along the roads: for whoever chooses. */
 export function farTo(w: World, at: V3, goal: V3): number {
   const straight = Math.hypot(goal[0] - at[0], goal[2] - at[2])
   const i = nearest(netOf(w), at[0], at[1], at[2], LOST)
-  return i < 0 || straight < 30 ? straight : Math.max(straight, fieldTo(w, goal)[i])
+  return i < 0 || straight < 30 ? straight : Math.max(straight, fieldTo(w, goal).cost[i])
+}
+/** The same in metres as one rolls them: for whoever reads it. By whichever road is best for him, and not by the nearest: out on a meadow that is now this one and now that one, and the
+ * number had jumped from 395 to 260 and back. */
+export function metresTo(w: World, at: V3, goal: V3): number {
+  const net = netOf(w), straight = Math.hypot(goal[0] - at[0], goal[2] - at[2]), { metres } = fieldTo(w, goal), r = Math.ceil(LOST / CELL)
+  let best = Infinity
+  if (straight >= 30) for (let cx = -r; cx <= r; cx++) for (let cz = -r; cz <= r; cz++) for (const i of net.cells.get(key(at[0] + cx * CELL, at[2] + cz * CELL)) ?? [])
+    best = Math.min(best, metres[i] + Math.hypot(net.x[i] - at[0], (net.y[i] - at[1]) * 2, net.z[i] - at[2]))
+  return best === Infinity ? straight : Math.max(straight, best)
 }
 
 /** Whether he rolls straight there and nothing solid is in between: at the height of his axle, on both sides of him. */
@@ -152,7 +165,7 @@ export function onTheWay(w: World, at: V3, goal: V3, ahead = 14): V3 {
   const net = netOf(w)
   if (Math.hypot(goal[0] - at[0], goal[2] - at[2]) < ahead * 1.6) return goal
   let i = nearest(net, at[0], at[1], at[2], LOST)
-  const d = fieldTo(w, goal)
+  const { cost: d } = fieldTo(w, goal)
   if (i < 0 || d[i] === Infinity) return goal
   if (Math.hypot(net.x[i] - at[0], net.z[i] - at[2]) > ahead) return [net.x[i], net.y[i], net.z[i]]
   const way: V3[] = []

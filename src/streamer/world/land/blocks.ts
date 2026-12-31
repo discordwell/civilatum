@@ -3,8 +3,8 @@ import type { Block, Still, V3 } from '../types'
 
 /** Metres that boxes have taken off their edges where one sees them near by. */
 export const BEVEL = 0.045
-/** Still shapes are cut into squares of this size, to be drawn only where one looks. */
-const BLOCK = 40
+/** Still shapes are cut into squares of this size, to be drawn only where one looks (40 until 2026-12-31, when each was still a call of its own). */
+const BLOCK = 24
 /** Four classes of how far away one still sees a thing are enough: each is a list of its own to draw. Whoever asks for up to so many
  * metres is seen so far. At 420 the haze has all but swallowed what was to be seen at 500, and the other shore stays out of it. */
 const FAR: readonly (readonly [asked: number, seen: number])[] = [[120, 120], [260, 260], [500, 420], [Infinity, 900]]

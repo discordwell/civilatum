@@ -1,6 +1,6 @@
 // What things are made of, close to: for each material a tile with the slope of its height in red and green, how light it is in blue and how much it shines in alpha. The graphics
 // card paints them once, while the page loads, so each may be as rich as one likes; its smaller copies level out by themselves, and nothing glitters far away.
-import { FULL, pass, whole, type GL } from './gpu'
+import { FULL, openTexture, pass, whole, type GL } from './gpu'
 
 /** Each tile: metres it covers, and the steepest slope it can keep (1 is 45 degrees; the less, the finer the steps). In the order of the stack. */
 export const RELIEFS = {
@@ -277,8 +277,7 @@ export function reliefs(gl: GL, side = 1024) {
   const program = pass(gl, FULL, FRAGMENT, ['RELIEF'])
   return function* (): Generator<void, WebGLTexture, void> {
     const tex = gl.createTexture()!, frame = gl.createFramebuffer()!
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(t, tex)
+    openTexture(gl, tex, t)
     gl.texStorage3D(t, Math.log2(side) + 1, gl.RGBA8, side, side, NAMES.length)
     gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
@@ -292,7 +291,7 @@ export function reliefs(gl: GL, side = 1024) {
       for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(what)
       whole(gl)
       program.use()
-      gl.uniform1i(program.at('layer'), i)
+      program.int('layer', i)
       gl.uniform1f(program.at('dot_'), 1 / side)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       yield
@@ -300,8 +299,7 @@ export function reliefs(gl: GL, side = 1024) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.deleteFramebuffer(frame)
     program.dispose()
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(t, tex)
+    openTexture(gl, tex, t)
     gl.generateMipmap(t)
     return tex
   }()

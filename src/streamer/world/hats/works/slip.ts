@@ -3,10 +3,11 @@ import { duckling, oldCar, ox } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
 import { byHim, floorAt } from '../../isle/first/feet'
-import { seenBy, sideFor } from '../../isle/first/comers/move'
+import { seenBy, sidesFor } from '../../isle/first/comers/move'
 import { giftsOf } from '../../isle/pocket/rules'
 import { smoke } from '../../isle/pocket/smoke'
 import { delight } from '../../ride/body'
+import { standsNear, type Crown } from '../../ride/crowns'
 import { say } from '../../ride/moments'
 import { DT, clamp, wrap } from '../../ride/tuning'
 import type { Shot, Slip, State, Wheel, World } from '../../types'
@@ -18,6 +19,8 @@ import type { Shot, Slip, State, Wheel, World } from '../../types'
 const WHO: readonly Slip['who'][] = ['ox', 'car', 'ducks']
 /** How far beside him they go by, how much room each of them wants to turn round in. */
 const BESIDE: Record<Slip['who'], number> = { ox: 4, car: 3.2, ducks: 2.7 }
+/** So far beside him it wants to end. */
+const NEARER = 1.8
 /** Half of each, to whatever it runs into. */
 const WIDE: Record<Slip['who'], number> = { ox: 1.3, car: 0.9, ducks: 0.5 }
 /** Metres behind him: where he comes from, and where he slips. */
@@ -33,12 +36,20 @@ const AGAIN = 420
 const CRIES = { ox: ['moo', 'ox'], car: ['honk', 'toy'], ducks: ['peep', 'duckling'] } as const
 const cries = (s: State, q: Slip, weight: number): void => say(s, CRIES[q.who][0], weight, q.at, 1, CRIES[q.who][1])
 
-/** Somebody comes along behind him, as soon as there is room for it. */
-export function hurries(s: State, w: World, r: Wheel): void {
+/** So many ticks he waits for a stretch on which nothing stands beside him; and so many bushes on his right are better than to come by on his left, where he himself is before whoever does: the eye is on his right. */
+const WAITS = 40, LEFT = 3
+/** What stands on this side where it comes by: each bush or tree is one, a wall between the two is three. */
+const hides = (all: readonly Crown[], s: State, w: World, side: number, beside: number): number =>
+  all.filter(({ x, z, r }) => { const { ahead, right } = seenBy(s, [x, 0, z]), aside = right * side; return ahead > -7 && ahead < 15 && aside > 0.6 && aside < beside + 0.8 + r }).length
+  + [-6, 0, 6, 12].filter((a) => w.solid.ray(byHim(s, a, 0, 1.5), byHim(s, a, side * (beside + 0.8), 1.2))).length * 3
+/** Somebody comes along behind him, as soon as there is room for it: from the side on which nothing hides him. `waited`: ticks since one could. */
+export function hurries(s: State, w: World, r: Wheel, waited: number): void {
   const g = giftsOf(s)
-  if (g.slip || r.v < 3 || (g.slipped && s.tick - g.slipped.tick < AGAIN)) return
-  const who = WHO[(g.slipped?.n ?? 0) % WHO.length]!, side = sideFor(s, w, 12, BESIDE[who])
-  if (!side) return
+  if (g.slip || r.v < 3 || (g.slipped && s.tick - g.slipped.tick < AGAIN) || waited % 10) return
+  const who = WHO[(g.slipped?.n ?? 0) % WHO.length]!, all = standsNear(w, s, byHim(s, 4, 0), 18)
+  const [best] = sidesFor(s, w, 12, BESIDE[who]).map((side) => ({ side, much: hides(all, s, w, side, BESIDE[who]) })).sort((a, b) => a.much - b.much + (a.side < b.side ? LEFT : -LEFT))
+  if (!best || (best.much && waited < WAITS)) return
+  const { side } = best
   const p = byHim(s, -FROM, side * 1.2), y = floorAt(w, p, 6)
   if (y === null) return
   g.slipped = { n: (g.slipped?.n ?? 0) + 1, tick: s.tick }
@@ -75,8 +86,8 @@ export function stepSlip(s: State, w: World): void {
     }
     if (ahead > 2.5 || q.hit) {
       q.v = Math.max(0, q.v - STOPS * DT)
-      // On, and not away: one wants to see where it ends.
-      if (!q.hit) q.way += wrap(r.yaw - q.side * 0.06 - q.way) * 0.03
+      // On, and not away: one wants to see where it ends. And back before him, where the road is and nothing stands: beside it half of the way of the car had been behind a bush and a tree (2026-12-31).
+      if (!q.hit) q.way += clamp(wrap(r.yaw + q.side * clamp((right * q.side - NEARER) * 0.16, -0.12, 0.6) - q.way), -0.9, 0.9) * 0.07
       q.spin *= 0.985
     } else q.v = Math.max(q.v, r.v + HURRY)
     if (q.v < 1.2) {

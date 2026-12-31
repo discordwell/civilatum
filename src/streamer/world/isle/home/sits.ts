@@ -30,7 +30,7 @@ const mixed = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] +
 export function stepSits(me: HomeMe, s: State, f: Frame): void {
   const r = s.ride
   if (!me.sits) {
-    const d = Math.hypot(r.at[0] - f.o[0] - CHAIR.x, r.at[2] - f.o[2] - CHAIR.z), free = r.kind === 'wheel' && !s.fall && !s.held && !s.rail && !s.rider && !s.auto && (!s.act || s.tick - s.act.tick > 240) && !r.air
+    const d = Math.hypot(r.at[0] - f.o[0] - CHAIR.x, r.at[2] - f.o[2] - CHAIR.z), free = r.kind === 'wheel' && !s.fall && !s.held && !s.rail && !s.auto && (!s.act || s.tick - s.act.tick > 240) && !r.air
     // On the road's side of it: the table is between him and his chair on the other. And somebody has to be home already, or there is nobody whose table it is.
     const quiet = free && me.home.some((g) => g !== 'cake') && d < NEAR && r.at[2] > f.o[2] + 0.9 && Math.abs(r.at[1] - f.o[1]) < 1.6 && !keyed(s) && Math.abs(r.v) < 0.5 && r.danger < 0.2
     me.calm = quiet ? me.calm + 1 : 0
@@ -118,8 +118,8 @@ export const round: (f: Frame) => Lens = (f) => ({
   eye(s, shape): Eye | null {
     const it = homeOf(s)?.sits
     if (!it || it.up) return null
-    const at = lookEye(it, s.tick, f), aim = atIn(f, onPath(s.tick - it.since, 2)), high = clamp((topOf(s).o[1] - f.o[1] - 2.6) / 7)
-    // A tower of hats has to be in the picture too. Only from the road's side the painter is told whom one has to see: what goes thin before him from anywhere else are cake and lamps.
+    const at = lookEye(it, s.tick, f), aim = atIn(f, onPath(s.tick - it.since, 2)), high = clamp((topOf(s).o[1] + (s.load?.tall ?? 0) - f.o[1] - 2.6) / 7)
+    // A tower of hats, and whoever sits on it, has to be in the picture too. Only from the road's side the painter is told whom one has to see: what goes thin before him from anywhere else are cake and lamps.
     return { at, aim: [aim[0], aim[1] + high * 1.3, aim[2]], up: [0, 1, 0], wide: fit(0.86 + high * 0.3, shape), ...(at[2] > f.o[2] + 3 && { on: atIn(f, [CHAIR.x, 1.7, CHAIR.z]) }) }
   },
 })

@@ -246,7 +246,7 @@ export function wire(gl: GL) {
         gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
         gl.uniform4fv(p.at('touch'), touch)
         gl.uniform2fv(p.at('since'), since)
-        gl.uniform1i(p.at('touches'), n)
+        p.int('touches', n)
         gl.uniform4fv(p.at('wave'), wave)
         gl.uniform1f(p.at('gain'), gain)
         gl.uniform1f(p.at('thin'), thin)

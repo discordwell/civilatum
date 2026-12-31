@@ -11,7 +11,7 @@ import { underLook } from '../../places/under'
 import { pennant } from '../../../roll/toys'
 import { add, mul, turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { kept } from '../../draw/kept'
-import { sunk, sunkLook } from '../../hats/works'
+import { sunk } from '../../hats/works'
 import { cheer } from '../../isle/finds'
 import type { Eye, Game, Shot, State, V3 } from '../../types'
 import * as last from './endview'
@@ -57,7 +57,7 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
     return (r.end ? last.eye(r.end, s) : null) ?? (r.flag && !s.fall ? flagEye(s, shape) : null) ?? (r.pause ? pauseEye(w, s, own, shape, r.pause.room) : null) ?? (r.open ? opening.eye(r.open, s, now ?? own, shape) : null) ?? now
   },
   look(r, s) {
-    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? sunkLook(s) ?? oddly.look(r.odd, s) ?? finaleLook(s, lit(r, s))
+    const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? oddly.look(r.odd, s) ?? finaleLook(s, lit(r, s))
     const over = storyOf(s)?.show ? { over: (sink: Sink, shot: Shot) => drawStory(sink, s, shot) } : null
     return r.paint.shown || over ? { ...light, ...over, ...(r.paint.shown && { finish: { ...r.paint.shown } }) } : light
   },

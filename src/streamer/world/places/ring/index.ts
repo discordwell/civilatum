@@ -1,4 +1,5 @@
 import { deep, lampLight } from '../../hats/works'
+import { beacons } from '../../isle/beacons'
 import { strewn } from '../../isle/bits/where'
 import { cursor } from '../../isle/cursor'
 import { scrollBar } from '../../isle/cursor/bar'
@@ -12,9 +13,11 @@ import { lift } from '../../isle/lift'
 import { meets } from '../../isle/meets'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { gifts } from '../../isle/pocket'
+import { stops } from '../../isle/stops'
 import { story } from '../../isle/story'
 import { mouths } from '../../isle/mouth'
-import type { Place, Site } from '../../types'
+import { waterAt } from '../../ride/water'
+import type { Place, Site, State, World } from '../../types'
 import { CHAIR } from '../coast/plan'
 import { bell } from './bell'
 import { bonsai } from './bonsai'
@@ -37,6 +40,11 @@ import { wash } from './wash'
 function ends(site: Site): void {
   mouths(site, 'ring.belt.mouths', [{ at: [-102.2, 6.2, 171.4], yaw: -0.95, deep: 24, run: 5, most: 7 }])
 }
+/** Down at the sea, wherever that is. "For the third time I bring grandma to a beach with sand, sea and sun, and for the third time she stays sitting. What does she want?!" (2026-12-31) */
+const atTheSea = (s: State, w: World): boolean => s.ride.at[1] < 4.4 && [[14, 0], [-14, 0], [0, 14], [0, -14]].some(([x, z]) => {
+  const p = [s.ride.at[0] + x!, s.ride.at[2] + z!] as const, water = waterAt(w, ...p)
+  return water !== null && water < 0.5 && (w.solid.under(p[0], s.ride.at[1] + 3, p[1])?.y ?? -9) < water - 0.4
+})
 
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
 export const ring: Place = {
@@ -77,7 +85,10 @@ export const ring: Place = {
     strewn(site)
     ducks(site)
     scrollBar(site)
+    beacons(site)
+    site.actor(stops)
     prize(site)
-    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails }))
+    // From the foot of her hill she goes up by herself: with W alone he slides off it into the sea, twenty metres from her chair (2026-12-31).
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', near: 18, stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails, almost: atTheSea }))
   },
 }

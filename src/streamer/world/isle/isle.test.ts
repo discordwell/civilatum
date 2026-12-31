@@ -1,5 +1,7 @@
 import { beforeAll, expect, test } from 'vitest'
 import { cones } from '../../builds/worldGame.testkit'
+import { Sink } from '../../deadwatch/ending/mesh'
+import { moves, seen, stands } from '../film/coarse'
 import { bigCheese } from '../games/bigCheese'
 import type { Rules } from '../games/bigCheese/rules'
 import { buildNow } from '../land/build'
@@ -7,6 +9,7 @@ import { lens } from '../land/lens'
 import { create, eyeOf, step } from '../ride'
 import type { Actor, Frame, Game, Input, Spot, State, World } from '../types'
 import { aparts, type Rect } from './aparts'
+import { pauseEye } from './eyes'
 import type { MachineMe } from './machine'
 import { stepRound } from './round'
 import { onTheWay } from './route'
@@ -88,6 +91,17 @@ test('in the pause, while no tick goes by, the eye gets to where he and his sign
       expect(p.y / high, where).toBeGreaterThan(top - 0.01)
       expect(p.y / high, where).toBeLessThan(top + tall + 0.02)
     }
+  }
+})
+
+// Among the tall flowers of the meadow there was a petal as large as the window over all of him (2026-12-31): nothing solid, and only what is solid had been asked.
+test('in the pause one sees his face, also among flowers taller than he is', () => {
+  for (const [x, z, yaw] of [[-45.6, 149.8, 74], [-68.9, 113.5, 555], [139.5, -78.1, 1554], [-132.4, -69.5, 1073]] as const) for (const [shape, room] of [[1.6, { x: 0.65, y: 0, w: 0.35, h: 1, bare: true }], [0.46, { x: 0, y: 0.72, w: 1, h: 0.28, bare: true }]] as const) {
+    const { s, go } = run({ at: [x, w.solid.under(x, 60, z)!.y, z], yaw })
+    go(70)
+    const own = eyeOf(w, s, shape), eye = pauseEye(w, s, own, shape, room)!, [a, y, b] = s.ride.at
+    const about = [...stands(w, s.ride.at, 40, new Map()), ...moves(w, bigCheese, s, own, new Sink(), new Set())]
+    expect(seen(eye, about, { foot: [a, y + 2.1, b], top: [a, y + 3.5, b], half: 0.7, under: 0 }, shape).hid, `${x}, ${z}, ${shape}`).toBeLessThan(0.2)
   }
 })
 

@@ -3,7 +3,7 @@ import type { Actor, Body, Input, Sounds, State, World } from '../../types'
 import { TOP } from '../../places/heap/gate'
 import { AWAY, begins as fresh, CURSOR, type Cursor } from '../cursor/state'
 import { bodies, bodyOnEnd, LEDGE, uvw } from './plan'
-import { clears, isOpen, ROPES, SIZE, stepClimb } from './climb'
+import { clears, ROPES, SIZE, stands, stepClimb } from './climb'
 import { drawFinale, trailing } from './draw'
 import { begins as flies, goes, stepCalls, stepFlies, stepHops, stepLands, stepLies } from './flight'
 import { boards, puts, stepRodeo, stepThrown } from './rodeo'
@@ -46,7 +46,7 @@ export function owns(s: State): void {
 /** Until the window is there nobody rolls: under him is a button, and round that nothing. */
 export function finaleKeys(s: State, i: Input): Input {
   const me = finaleOf(s)
-  return me?.phase === 'climb' && !isOpen(me, s) ? {} : i
+  return me?.phase === 'climb' && !stands(me, s) ? {} : i
 }
 /** While he finds out whose it is one hears nothing but the wind: the music leaves as it gives up. */
 export function finaleHears(s: State): Sounds | null {

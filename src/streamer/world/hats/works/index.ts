@@ -13,7 +13,7 @@ import type { Work } from './work'
 
 export { deep } from './deep'
 export { lampLight } from './light'
-export { sunk, sunkLook } from './sea'
+export { sunk } from './sea'
 const WORKS = new Map<string, Work>([propeller, anvil, fish, lamp, light, cowboy, storm, jack, goggles, windsock, duck, disco, party, box].map((h) => [h.id, h]))
 export const works = (hat: string | undefined): boolean => !!hat && WORKS.has(hat)
 

@@ -78,6 +78,12 @@ export function granny(s: Sink, p: LiftPose): void {
     folded(s, hold(-0.1, 0.5, -1.02, 0, 0.1, 0.5))
     ;[right, left, out] = [[0.5, 1.75, 0.1], [0.5, 1.75, -0.1], [0.16, 0.16]]
     parasol(s, hold(0, 1.72, 0.5, 0, 0, 0.1 * Math.sin(now * 3)), sail)
+  } else if (walks && p.wave) {
+    // Wait! Both arms up, the chair on her back.
+    folded(s, hold(-0.1, 0.5, -1.02, 0, 0.1, 0.5))
+    ;[right, left] = [flail(1), flail(-1)]
+    right = [right[0], right[1] + 0.35, right[2]]
+    left = [left[0], left[1] + 0.35, left[2]]
   } else if (p.does === 'waits' || walks) {
     // Outside the ring, under her arm.
     folded(s, hold(-1.2, 0.3, 0.1, 1.35, 0, 0.13))

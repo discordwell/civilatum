@@ -102,12 +102,14 @@ function carton(s: Sink, f: Frame): void {
   }
 }
 
+/** A carton with its doors open, and in it a hole for somebody with a head, two legs and his arms out. (A stranger had read it as a "+", 2026-12-31.) */
 function package_(s: Sink): void {
   const f = turned([0, 0, 0], 0)
-  block(s, at(f, [0, 0, -0.2]), [0.42, 0.5, 0.2], card, 0.03)
-  block(s, at(f, [0, 0, 0.1]), [0.34, 0.42, 0.05], foam, 0.02)
-  // Somebody with his arms out.
-  puff(s, at(f, [0, 0.22, 0.3]), [0.1, 0.1, 0.05], ink, 9)
-  block(s, at(f, [0, 0.06, 0.3]), [0.3, 0.05, 0.04], ink, 0.02)
-  block(s, at(f, [0, -0.12, 0.3]), [0.09, 0.2, 0.04], ink, 0.02)
+  block(s, at(f, [0, 0, -0.2]), [0.4, 0.56, 0.2], card, 0.03)
+  for (const k of sides) block(s, at(f, [k * 0.53, 0, 0.05], k * 0.55), [0.14, 0.54, 0.02], card, 0.01)
+  block(s, at(f, [0, 0, 0.1]), [0.35, 0.5, 0.05], foam, 0.02)
+  puff(s, at(f, [0, 0.32, 0.3]), [0.125, 0.135, 0.05], ink, 14)
+  block(s, at(f, [0, 0.12, 0.3]), [0.3, 0.045, 0.04], ink, 0.02)
+  block(s, at(f, [0, 0.02, 0.3]), [0.1, 0.15, 0.04], ink, 0.02)
+  for (const k of sides) block(s, at(f, [k * 0.085, -0.25, 0.3], 0, 0, k * 0.16), [0.045, 0.18, 0.04], ink, 0.02)
 }

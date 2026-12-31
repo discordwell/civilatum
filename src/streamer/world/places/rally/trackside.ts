@@ -123,11 +123,13 @@ export function trackside(site: Site): void {
     // From the beam of the gate to the sticks behind the grid, and over the way into the pit.
     const beam = (z: number): V3 => atIn(FINISH, [-0.3, 8.2, z])
     const poles: V3[] = [high(18, -9.6, 0), high(18, 9.6, 0), high(25, 20.4, 0), high(20, 30, 0)]
-    for (const p of poles) { line(s, turned([0, 0, 0], 0), add(p, [0, 1, 0], -0.4), add(p, [0, 1, 0], 6.6), 0.09, hex(0xff6882), 7, STUFF.gloss); lathe(s, turned(add(p, [0, 1, 0], 6.6), 0), [[0, 0.13], [0.2, 0.1]], hex(0xffc21a), 8, STUFF.gloss, 'top') }
+    // Those over the way into the pit are higher: whoever looks into it over his shoulder (pit.ts) looked through a flag.
+    const tall = [6.6, 6.6, 9.4, 9.4]
+    for (const [i, p] of poles.entries()) { line(s, turned([0, 0, 0], 0), add(p, [0, 1, 0], -0.4), add(p, [0, 1, 0], tall[i]!), 0.09, hex(0xff6882), 7, STUFF.gloss); lathe(s, turned(add(p, [0, 1, 0], tall[i]!), 0), [[0, 0.13], [0.2, 0.1]], hex(0xffc21a), 8, STUFF.gloss, 'top') }
     bunting(s, beam(-8.6), add(poles[0]!, [0, 1, 0], 6.5), 1.6, 1)
     bunting(s, beam(8.6), add(poles[1]!, [0, 1, 0], 6.5), 1.6, 2)
     bunting(s, add(poles[0]!, [0, 1, 0], 6.5), add(poles[1]!, [0, 1, 0], 6.5), 1.3, 3)
-    bunting(s, add(poles[2]!, [0, 1, 0], 6.5), add(poles[3]!, [0, 1, 0], 6.5), 0.8, 0)
+    bunting(s, add(poles[2]!, [0, 1, 0], 9.3), add(poles[3]!, [0, 1, 0], 9.3), 0.8, 0)
   }, { seen: 260 })
   for (const [s, side, what] of TRACES) { const t = trackAt(s, side); heap(site, t.at[0], t.at[2], what) }
   // Something large and near at the edge, every so often: they are pencils to you and me.

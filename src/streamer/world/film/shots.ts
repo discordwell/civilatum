@@ -1,8 +1,8 @@
 import { add, clamp, cross, dot, len, mix3, mul, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
 import { past } from '../ride/sight'
 import { heightAt } from '../solid'
-import type { Eye, V3, World } from '../types'
-import { moves, seen, stands, type Chunk, type Slab } from './coarse'
+import type { Eye, State, V3, World } from '../types'
+import { faces, moves, seen, stands, wheelOf, type Chunk, type Slab } from './coarse'
 import { crownsNear, through, type Crown } from './crowns'
 import { at3, headTo, SIGHTS, STANDS, sunOf, type Track } from './track'
 
@@ -29,6 +29,8 @@ export type Kind =
   | 'cheese'
   /** Right before his face, a little below it, as he hangs in the air and knows. */
   | 'look'
+  /** Down with him who falls, wherever his face is. */
+  | 'down'
   /** From behind him who flies after his cheese. */
   | 'pair'
   /** It stands, and does not turn: he comes into it, or goes out of it. */
@@ -187,7 +189,7 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       let up = b
       while (up > a && !k.fell[Math.min(k.fell.length - 1, up - 1)]) up--
       const on = (t: number): number => smooth((t - up) / 45)
-      for (const [ahead, off, high] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6], [4, 2.6, 0.75]] as const) {
+      for (const [ahead, off, high] of [[6, 1.8, -0.35], [4.5, 4, 0], [5.5, 2.4, 1.6], [4, 2.6, 0.75], [0, 6, 0.6], [-4.5, 4.5, 0.6], [1, 5.5, 2.6]] as const) {
         const at = by(q, f, ahead, side * off, high)
         // Whoever is left behind is seen behind it.
         yield {
@@ -198,10 +200,21 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       break
     }
     case 'look':
-      for (const [far, off, up] of [[3.6, 0.3, -0.55], [3.6, 0.8, -0.4], [3.8, 1.3, -0.5], [4.4, 0.5, 0.1], [4.4, 1.7, -0.3]] as const) yield {
+      // The last ones for whoever falls with his back to where he was going, or lies on it in the air.
+      for (const [far, off, up] of [[3.6, 0.3, -0.55], [3.6, 0.8, -0.4], [3.8, 1.3, -0.5], [4.4, 0.5, 0.1], [4.4, 1.7, -0.3], [4.2, 2.3, 0.2], [4, 0.5, 1.9], [4, 1.5, 2.2], [4, 2.5, 1.9]] as const) yield {
         kind, side, base: 1,
         at: (t) => by(h(t), wayAt(k, mark), Math.cos(off) * far * (1.05 - 0.12 * ((t - a) / (b - a))), side * Math.sin(off) * far, up),
         aim: (t) => add(h(t), [0, 1, 0], 0.3), wide: () => angle(2.1, far, 0.62),
+      }
+      break
+    case 'down':
+      if (side > 0) for (const up of [0.3, 2.4]) for (let i = 0; i < 8; i++) {
+        const f = wayAt(k, mark), a0 = (i / 8) * 2 * Math.PI, far = 6.2
+        yield {
+          kind, side: Math.sin(a0) < 0 ? -1 : 1, base: 1.05,
+          // It falls a little slower than he does.
+          at: (t) => by(h(t), f, Math.cos(a0) * far, Math.sin(a0) * far, up + 1.2 * ((t - a) / (b - a))), aim: (t) => add(h(t), [0, 1, 0], 0.2), wide: () => angle(2.1, far, 0.4),
+        }
       }
       break
     case 'pair': {
@@ -343,6 +356,9 @@ function placed(e: Eye, p: V3): [number, number] {
 
 /** In so many moments after its first one looks at the picture of a shot, and at most at so many pictures. */
 const MOMENTS = 7, MOST = 70
+/** So much of the picture he may be, and so far his face has to be turned to us in it (coarse.ts `faces`). */
+const LARGE = 0.3, FACING = 0.4
+const face = new Sink()
 let rooms: Sink[] = [], still: Map<string, Chunk> | null = null
 /** What was looked at is let go of: it is some megabytes. */
 export const letGo = (): void => void ((rooms = []), (still = null))
@@ -381,10 +397,10 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
   const about = stands(w, at3(k.soft, (a + b) / 2), 40 + len(sub(at3(k.soft, b - 1), at3(k.soft, a))) / 2, still)
   yield
   // Its first and its last instant too: what goes past right after a cut is what one sees of it.
-  const away = new Set<string>(), moments: { at: number; all: Chunk[] }[] = [], parts = clamp(Math.round((b - a) / STANDS), 1, MOMENTS)
+  const away = new Set<string>(), moments: { at: number; s: State; all: Chunk[]; wheel: Chunk | null }[] = [], parts = clamp(Math.round((b - a) / STANDS), 1, MOMENTS)
   for (let i = 0; i <= parts; i++) {
     const at = Math.round(a + ((b - 1 - a) * i) / parts), s = k.stands[Math.min(k.stands.length - 1, Math.round(at / STANDS))]!
-    moments.push({ at, all: [...about, ...moves(w, k.tape.game, s, k.own[Math.min(k.own.length - 1, at)]!, (rooms[i] ??= new Sink()), away)] })
+    moments.push({ at, s, wheel: wheelOf(s), all: [...about, ...moves(w, k.tape.game, s, k.own[Math.min(k.own.length - 1, at)]!, (rooms[i] ??= new Sink()), away)] })
     yield
   }
   let best = { p: all[0]!.p, score: -Infinity }
@@ -393,9 +409,13 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
     // What stands right before the lens of a picture of the island is all one sees of it.
     const [free, much] = p.kind === 'wide' || p.kind === 'still' ? [0.02, 4] : [0.05, 2]
     let [bad, worst] = [0, 0]
-    for (const { at, all } of moments) {
-      const { hid, near, full } = seen(eyeIn(k, p, at, 1.78), all, slabOf(k, at, p.kind === 'cheese'))
-      bad += (hid * 1.6 + Math.max(0, near - free) * much + Math.max(0, full - 0.2) * 0.8) / moments.length
+    for (const { at, s, all, wheel } of moments) {
+      const eye = eyeIn(k, p, at, 1.78), { hid, near, full, large } = seen(eye, wheel && p.kind !== 'cheese' ? [...all, wheel] : all, slabOf(k, at, p.kind === 'cheese'))
+      bad += (hid * 1.6 + Math.max(0, near - free) * much + Math.max(0, full - 0.2) * 0.8 + Math.max(0, large - LARGE) * 3) / moments.length
+      // Where his cheese lies he lies too, and not behind it: the two belong together until he goes after it.
+      if (wheel && p.kind === 'cheese' && len(sub(at3(k.him, at), at3(k.thing, at))) < 7) bad += (seen(eye, [...all, wheel], slabOf(k, at, false)).hid * 0.9) / moments.length
+      // Whoever rolls away from us may turn his back. Whoever falls is looked at for his face.
+      if (!/^(wide|still|cheese)$/.test(p.kind) && (s.fall || p.kind === 'look')) bad += (Math.max(0, FACING - faces(w, s, eye, face)) * 1.1) / moments.length
       worst = Math.max(worst, hid)
       if (score - bad <= best.score) break
     }

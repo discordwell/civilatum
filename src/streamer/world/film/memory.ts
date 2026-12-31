@@ -1,5 +1,6 @@
 import { climbOf } from '../places/heap/gate'
 import type { Game, Input, Moment, State, World } from '../types'
+import type { Great } from './best'
 
 // He remembers the last forty seconds. Nothing is filmed while one plays: every five seconds the state is copied, and in between the keys are written down,
 // a few numbers a tick. The rules are pure, so the same state and the same keys tell it again, tick for tick (replay.ts).
@@ -41,6 +42,8 @@ export interface Tape {
   moments: readonly Told[]
   /** It is not of just now, but of what was before a place that cannot be told. */
   old?: true
+  /** What it is to be about; left out, whatever was greatest in it. */
+  about?: Great
   /** What else he may have meant: every second cut is of that (worth.ts). */
   also?: Tape
 }

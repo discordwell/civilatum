@@ -17,13 +17,19 @@ const GLOSS = 1
 /** Ticks in which one unrolls, and rolls itself up again when the tune dies. */
 const T = { out: 44, in: 16, back: 60 }
 
-/** A strip of cheese rind along these points, red above, yellow below: `u` of it lies there, the rest is rolled up at its end like a snail, and `more` metres with it. */
-export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c: RGB = RED, more = 0, ups: V3 = [0, 1, 0]): void {
+/** How it lies across its width, from its middle (0) to its edge (1): how high, and how dark. It is limp: its hem is round, and lies on whatever is under it. */
+const ACROSS = [[0, 0.028, 1], [0.45, 0.025, 0.98], [0.84, 0.022, 0.86], [0.96, 0.03, 0.94], [1, 0.003, 0.5]] as const
+/** The shadow at its hem, in metres: what is under it is in the shade there, a little more of it on the side away from the sun. */
+const SHADED = { c: hex(0x7a5650), to: 0.018, from: 0.05, sun: [-0.8, 0, 0.6] as V3 }
+/** A strip of cheese rind along these points, red above, yellow below: `u` of it lies there, the rest is rolled up at its end like a snail, and `more` metres with it. `over` puts a point of it onto
+ * what lies there, where that is not flat. */
+export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c: RGB = RED, more = 0, over: ((p: V3) => V3) | null = null, ups: V3 = [0, 1, 0]): void {
   const far = [0]
   for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + len(sub(points[i]!, points[i - 1]!)))
   const long = far.at(-1)!
   const out = Math.max(0.02, Math.min(1, u)) * long
-  const n = Math.max(2, Math.ceil(out / 0.9))
+  // On a wire there is nothing under it to lie on.
+  const lies = wide > 0.15, n = Math.max(2, Math.ceil(out / (lies ? 0.42 : 0.9)))
   const at = (d: number): { o: V3; go: V3 } => {
     let i = 1
     while (i < far.length - 1 && far[i]! < d) i++
@@ -31,21 +37,28 @@ export function rind(s: Sink, points: readonly V3[], wide: number, u: number, c:
     return { o: add(points[i - 1]!, go, Math.min(d, long) - far[i - 1]!), go }
   }
   const thick = THICK
-  const edge = (d: number): { a: V3; b: V3; up: V3; go: V3; side: V3 } => {
+  const edge = (d: number): { a: V3; b: V3; up: V3; go: V3; side: V3; row: V3[] } => {
     const { o, go } = at(d)
     const side = unit(cross(go, ups)), up = cross(side, go)
     // Nobody has cut it with a ruler.
     const w = wide * (1 + 0.07 * Math.sin(d * 2.3)) * (d < 0.4 ? 0.5 + d * 1.25 : 1)
-    return { a: add(o, side, -w), b: add(o, side, w), up, go, side }
+    const on = (k: number, high: number): V3 => { const p = add(o, side, w * k); return add(over ? over(p) : p, up, high) }
+    // Here and there it does not quite touch: on one side, and then on the other.
+    const row = [...ACROSS.slice(1).reverse().map(([k, y]) => [-k, y] as const), ...ACROSS.map(([k, y]) => [k, y] as const)].map(([k, y]) => on(k, y + (Math.abs(k) < 1 ? 0.022 * Math.abs(k) * Math.max(0, Math.sin(d * 1.7 + k * 2.1)) : 0)))
+    return { a: on(-1, 0), b: on(1, 0), up, go, side, row }
   }
+  const tones = [...ACROSS.slice(1).reverse(), ...ACROSS].map(([, , k]) => k)
   let was = edge(0)
   for (let i = 1; i <= n; i++) {
     const now = edge((i / n) * out)
-    const lift = (p: V3, k: number, up: V3): V3 => add(p, up, k)
-    s.quad(lift(was.a, thick, was.up), lift(was.b, thick, was.up), lift(now.b, thick, now.up), lift(now.a, thick, now.up), now.up, c, GLOSS)
-    for (const k of [-1, 1] as const) {
-      const [p, q] = k < 0 ? [was.a, now.a] : [was.b, now.b]
-      s.quad(p, q, lift(q, thick, now.up), lift(p, thick, was.up), mul(now.side, k), INNER, 0)
+    for (let k = 1; k < now.row.length; k++) {
+      const [p, q, r, t] = [was.row[k - 1]!, was.row[k]!, now.row[k]!, now.row[k - 1]!], nn = unit(cross(sub(t, p), sub(q, p)))
+      const hem = k === 1 || k === now.row.length - 1, dark = (tones[k - 1]! + tones[k]!) / 2
+      s.quad(p, q, r, t, nn[0] * now.up[0] + nn[1] * now.up[1] + nn[2] * now.up[2] < 0 ? mul(nn, -1) : nn, hem ? mul(INNER, 0.8) as RGB : mul(c, dark) as RGB, STUFF.cloth)
+    }
+    if (lies) for (const k of [-1, 1] as const) {
+      const lee = Math.max(0, -k * (now.side[0] * SHADED.sun[0] + now.side[2] * SHADED.sun[2])), by = (f: typeof now): V3 => { const p = add(k < 0 ? f.a : f.b, f.side, k * (SHADED.to + (SHADED.from - SHADED.to) * lee)); return add(over ? over(p) : p, f.up, 0.003) }
+      s.quad(add(k < 0 ? was.a : was.b, was.up, 0.003), add(k < 0 ? now.a : now.b, now.up, 0.003), by(now), by(was), now.up, SHADED.c, 0)
     }
     was = now
   }
@@ -94,7 +107,7 @@ export function drawLine(def: LineDef, me: LineMe, s: Sink, st: State, w: World,
     const near = Math.min(...p.map((a) => Math.hypot(a[0] - shot.at[0], a[2] - shot.at[2])))
     if (near > 170) return
     const mine = i === me.got || i === me.on ? 1 : 0.4
-    rind(s, p, q.wide ?? 0.34, u, mix3(RED, BRIGHT, Math.max(beat * 0.75 * mine, glad)), (q.rest ?? 0) * (1 - me.out[i]!))
+    rind(s, p, q.wide ?? 0.34, u, mix3(RED, BRIGHT, Math.max(beat * 0.75 * mine, glad)), (q.rest ?? 0) * (1 - me.out[i]!), q.over?.(st) ?? null)
   })
   if (lives) def.draw?.(s, st, me)
   if (me.since && !me.won && me.best) ghost(def, me, s, st, w, shot)

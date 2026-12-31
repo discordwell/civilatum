@@ -181,6 +181,13 @@ describe('the arrow', () => {
     expect(Math.hypot(s.ride.at[0] - from[0], s.ride.at[2] - from[2])).toBeLessThan(14)
   })
 
+  // Whoever can be taken along has no height in the list of the island's people, only where he is now: the cake stood on its table right before his face, just as the head came through the tear (2026-12-31).
+  it('the eye knows of whoever waits by the road to be taken along', () => {
+    const s = rolls(880), { at } = s.cast.cake as LiftMe
+    expect(at[1] - (w.solid.under(at[0], at[1] + 0.3, at[2])?.y ?? -9), 'the cake over its table').toBeLessThan(0.1)
+    expect(free(w, clutter(w, s, at, 14), [at[0], at[1] + 1.4, at[2]])).toBe(false)
+  })
+
   it('what is cut out is gone for the ground, the wall, the wheel and the eye, and is there where it has been carried', () => {
     const s = rolls(120), me = cursorOf(s)!
     stop(me, s)

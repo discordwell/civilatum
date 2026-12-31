@@ -26,9 +26,9 @@ const chased = along(300)
 const runs: Directed['runs'] = {
   // Before the first key he rolls by himself, looks round at you, and does not see his own title.
   title: { ...page(300, [['title', 188]]), keys: () => () => ({}) }, page: page(880, [['save', 347], ['hat', 742]]),
-  // Out of the gate, and there she waits.
+  // Out of the gate, and there she waits, sees him, and comes running.
   gran: {
-    at: [1.2, 184, 90], hats: ['box'], long: 330, seed: 1, meets: [['lift-on', 186]], keys: () => () => ({ drive: 1 }),
+    at: [1.2, 184, 90], hats: ['box'], long: 330, seed: 1, meets: [['lift-on', 117]], keys: () => () => ({ drive: 1 }),
     set(s) {
       ;(s.game as Rules).day!.now = 0.6
       Object.assign(s.ride, { v: 5 })
@@ -76,7 +76,7 @@ export const minute: Directed = {
     out(flamingos, 'beach', 80, 205),
     out(cardboard, 'off', 183, 258),
     with_('hunted', 630, 830, [{ t: 630, round: 152, far: 10.5, up: 3, ahead: 5, over: 0.2 }, { t: 700, round: 138, far: 10.5, up: 3, ahead: 4 }, { t: 770, round: 112, far: 10.5, up: 2.6, ahead: 2.4 }, { t: 830, round: 88, far: 10.5, up: 2, ahead: 1 }]),
-    with_('gran', 93, 243, [{ t: 93, round: 60, far: 11, up: -1, over: 1.5 }, { t: 243, round: 45, far: 9.8, up: -0.4, over: 1.2 }]),
+    with_('gran', 43, 193, [{ t: 43, round: 32, far: 12, up: -1, over: 1.5 }, { t: 118, round: 26, far: 11, up: 0, over: 1.5 }, { t: 193, round: 45, far: 9.8, up: -0.4, over: 1.2 }]),
     out(table, 'night', 1766, 1866),
     with_('climb', 140, 290, [{ t: 140, round: 50, far: 11, up: 0.5 }, { t: 290, round: 120, far: 11, up: 2 }]),
     // The question, what he does about it, and the best picture last.

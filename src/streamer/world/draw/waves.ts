@@ -4,6 +4,7 @@ import { AIR } from './light'
 import { FOAM, FOAMS_WITHIN } from './foam'
 import { FINER } from './paintwork'
 import { COMMON } from './shade'
+import { UNDERSKY } from './undersky'
 
 export const WATER_VERTEX = `
 ${AIR}
@@ -15,8 +16,9 @@ out vec2 F;
 void main(){
   P=pos; F=flow;
   gl_Position=vp*vec4(pos,1.);
-  // Seen from below it is drawn as if each point of it lay four and a half times as far off: what sticks out of the water no higher than he with his hats stays in one piece.
-  if(eye.y<pos.y) gl_Position.z+=${(2 * NEAR * 0.78).toFixed(4)};
+  // Seen from below, as a river of 1985 is, it is drawn as if each point of it lay four and a half times as far off: what sticks out of the water no higher than he with his hats stays in one piece.
+  // On the ground of the sea it is where it is, and hides whatever stands over it.
+  if(eye.y<pos.y&&lampHue.w>=0.) gl_Position.z+=${(2 * NEAR * 0.78).toFixed(4)};
 }`
 
 /** From 0 to 1 while x goes from a to b, upwards or downwards: smoothstep promises nothing where a is the larger one. */
@@ -67,6 +69,7 @@ uniform sampler2D bed, floors;
 uniform float ends;
 out vec4 color;
 ${COMMON}
+${UNDERSKY}
 ${FOAM}
 float hash(vec2 p){ return fract(sin(dot(mod(p,289.),vec2(12.9898,78.233)))*43758.5453); }
 /** How the surface leans, from two swells that cross and a chop that runs with the wind or the river. */
@@ -77,16 +80,32 @@ vec2 leaning(vec2 p, vec2 run, float px){
   vec2 c=blots(p/1.7-run*t*.55+vec2(t*.05,.3)).br+blots(p.yx/1.3-vec2(t*.06,.1)).rb-1.;
   return a*.09+b*.16*(1.-smoothstep(.2,1.2,px))+c*.17*(1.-smoothstep(.03,.2,px));
 }
+/**
+ * The sea from below: a ceiling that moves and shines, and of all that is over it one sees light and nothing else. Straight up it is a window; the flatter one looks the more it is a mirror, for
+ * what is down here, and there only the side of a wave that leans over lets the light in. As far off as the air down here goes it is that air: so there is no edge where it meets the ground.
+ */
+vec3 ceiling(vec3 way, float far, vec2 lean, float px){
+  vec3 down=normalize(vec3(lean.x*2.6,-1.,lean.y*2.6));
+  float c_=max(-dot(way,down),0.), in_=smoothstep(-.42,.5,1.-1.777*(1.-c_*c_));
+  float a=blots(P.xz/3.1+lean*.6+time*.03).b+blots(P.zx/2.3-time*.026).b, b=blots(P.xz/9.+lean-time*.012).g+blots(P.zx/7.-time*.015).g;
+  float near_=1.-smoothstep(10.,60.,far), net=max(0.,1.-abs(a-1.)*4.5)*(1.-smoothstep(.03,.2,px)), wide=smoothstep(.75,1.25,b);
+  float over_=smoothstep(.04,.5,way.y);
+  vec3 body=airAt(vec3(way.x,.02,way.z)), light_=glow*vec3(.6,1.,.93);
+  vec3 c=body*(.7+.6*wide)+light_*(net*net*(.45+.8*in_)+(.16+.34*over_)*wide*near_+.14*over_);
+  c=mix(c,light_*(1.1+.9*wide),in_*(.3+.7*wide)*(.45+.55*over_));
+  return hazy(c,far,way,P.y);
+}
 void main(){
   if(cutaway(P,true)) discard;
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-  float px=sizes.z*far/max(-way.y,.04);
+  float px=sizes.z*far/max(abs(way.y),.04);
   vec2 g=(P.xz+lay.x)/lay.y, uv=(g+.5)/lay.z, off=abs(uv-.5);
   float fast=length(F);
   vec2 run=fast>.02?F/fast*min(fast,2.):vec2(.25,.1);
   vec2 lean=leaning(P.xz,run,px);
+  if(lampHue.w<0.&&eye.y<P.y){ color=vec4(packed(ceiling(way,far,lean,px)),SOLID); return; }
   // Where the land ends the sea is deep, and gets there without a step.
   float deep=mix(P.y-texture(bed,uv).b,30.,smoothstep(.46,.5,max(off.x,off.y)));
   // Rings round him where he floats; when he goes fast he leaves them behind, and they had run along with a speedboat like a target (2026-12-31).
@@ -202,9 +221,25 @@ void main(){
   float left=before(P);
   if(left<0.) c=bare;
   if(left<0.&&dropped(vec3(P.x,0.,P.z),left)>0.) { color=vec4(packed(SHEET/film.x),SOLID); return; }
+#if AS_TRASH
+  // From high above it has no straight edge and no corner: banks of the clouds that lie round it (sky.ts) come in over what is not made yet.
+  float above_=smoothstep(25.,90.,eye.y-P.y), bank=99.;
+  if(ends>0.&&above_>0.){
+    vec3 far_=blots(P.xz/310.+time*.0003), near_=blots(P.zx/83.-time*.0007);
+    bank=170.-length(max(abs(P.xz)-(ends-170.),0.))-above_*(24.+130.*smoothstep(.35,.75,far_.r*.65+near_.g*.35)+18.*(near_.b-.5));
+  }
+#endif
   float reach=min(far,mix(far,shadeTo.w*.8,.5));
   c=mix(c,hazy(c,reach,way,P.y),.8);
   c=mix(c,airAt(vec3(way.x,.01,way.z)),smoothstep(500.,4000.,far)*.8);
+#if AS_TRASH
+  if(bank<30.){
+    vec3 lit, dim, air;
+    clouded(way,lit,dim,air);
+    // Where they begin they are thick and white.
+    c=mix(undersky(airAt(way),way,sizes.z*1.2,lit,dim)+lit*.25*smoothstep(-24.,2.,bank)*smoothstep(0.,.22,-way.y),c,smoothstep(0.,30.,bank));
+  }
+#endif
 #ifdef BAY
   // Against the light, and through the side that is in the shade, one sees who comes with a great one, and from behind it is water like all the other; up the sand it ends in threads.
   float rag=fade(3.,1.,off_), ends_=smoothstep(.0,.3,how.z+.5-.95*lace-.25*(dots-.5))*(1.-smoothstep(.42,.62,P.y+.3*(lace-.5)));

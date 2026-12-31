@@ -1,7 +1,7 @@
 // The world round the eye as it looks from straight above: what light comes from each spot, and how high it is. From its smaller and softer copies every shader reads how much
 // of the sky stands open over a point, and in which colour the ground and the neighbours throw light back at it (shade.ts, `about`). It is kept for some metres.
 import { AIR, MOST_PLACES } from './light'
-import { floats, pass, target, type GL, type Pass } from './gpu'
+import { floats, openTexture, pass, target, type GL, type Pass } from './gpu'
 import { COMMON } from './shade'
 import { LAND_VERTEX } from './soil'
 import { VERTEX } from './surface'
@@ -84,8 +84,7 @@ export function above(gl: GL) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       const k = 1 / HALF
       all(new Float32Array([k, 0, 0, 0, 0, 0, -1 / HIGH, 0, 0, k, 0, 0, -at[0] * k, -at[1] * k, at[2] / HIGH, 1]))
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, map.color)
+      openTexture(gl, map.color)
       gl.generateMipmap(gl.TEXTURE_2D)
     },
     forget() { known = '' },

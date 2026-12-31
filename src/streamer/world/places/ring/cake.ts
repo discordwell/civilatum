@@ -1,11 +1,12 @@
-import { box, hex, Sink, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { box, hex, Sink, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, violet, white } from '../../../roll/props/kit'
 import { confetti } from '../../isle/finds'
+import { twoFeet } from '../../isle/first/box'
 import { lift } from '../../isle/lift'
 import { topOf } from '../../isle/tower'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
-import { STUFF, type Site, type V3 } from '../../types'
+import { STUFF, type Site } from '../../types'
 import { along } from './road'
 
 // A cake on a small table, its candle lit, and three hundred metres on the long table (isle/home) with eleven cones round it and nothing on it. The
@@ -15,9 +16,9 @@ const PARTY = 'ring.party'
 const cream = hex(0xfff0d8), rose = hex(0xff9db4), jam = hex(0xe0364a), sponge = hex(0xf0c070)
 
 /** `slip` 0 to 1 how far it has come apart, `dents` how many falls it has seen. */
-function cake(s: Sink, slip: number, dents: number, flame: { lean: number; tall: number }, now: number): void {
+function cake(s: Sink, o: V3, slip: number, dents: number, flame: { lean: number; tall: number }, now: number): void {
   const tiers = [[0.86, 0.5, rose], [0.62, 0.46, cream], [0.4, 0.42, teal]] as const
-  let f: Frame = turned([0, 0.06, 0], 0)
+  let f: Frame = turned([o[0], o[1] + 0.06, o[2]], 0)
   lathe(s, at(f, [0, -0.06, 0]), [[0, 1.05], [0.06, 1.05]], white, 18, 1)
   tiers.forEach(([r, h, c], i) => {
     const a = i * 2.3 + 0.6
@@ -45,12 +46,17 @@ function cake(s: Sink, slip: number, dents: number, flame: { lean: number; tall:
   puff(s, at(fire, [0, 0.12 * flame.tall, 0]), [0.055, 0.12 * flame.tall, 0.055], white, 6, STUFF.glow)
 }
 
-/** The party as a cake has it in its head: hats, eyes, a table. */
+/** The party as a cake has it in its head: a table, somebody in a paper hat on each side, and in the middle of it all the cake. (It had been three cones, and a stranger took it to the stands
+ * of the race, where a hundred of them sit: "three cones on a bench is exactly what it thinks of! ... but nothing happens", 2026-12-31.) */
 function wanted(s: Sink): void {
   const f = turned([0, 0, 0], 0)
   box(s, at(f, [0, -0.3, 0]), [0.62, 0.05, 0.2], white)
   for (const x of [-0.5, 0.5]) box(s, at(f, [x, -0.45, 0]), [0.04, 0.14, 0.1], oak)
-  for (const [i, x] of [-0.42, 0, 0.42].entries()) {
+  // Itself, larger than anybody.
+  for (const [r, y, h, c] of [[0.25, -0.25, 0.17, rose], [0.18, -0.08, 0.15, cream], [0.11, 0.07, 0.12, teal]] as const) lathe(s, at(f, [0, y, 0.16]), [[0, r], [h, r * 0.97], [h + 0.01, r * 0.9]], c, 16)
+  line(s, f, [0, 0.19, 0.16], [0, 0.34, 0.16], 0.025, white, 5)
+  puff(s, at(f, [0, 0.4, 0.16]), [0.045, 0.075, 0.045], gold, 7)
+  for (const [i, x] of [-0.46, 0.46].entries()) {
     const g = at(f, [x, -0.12, -0.2])
     lathe(s, g, [[0, 0.19], [0.17, 0.13, white], [0.26, 0.1], [0.42, 0.03]], hex(0xff6018), 9)
     for (const k of sides) {
@@ -69,8 +75,8 @@ export function cakes(site: Site): void {
   const kept: CakeMe = { slip: 0, was: 0 }
   site.draw((s) => table(s, turned([x, y, z], 0.4), 0.95, 0.95), { solid: true, floor: 'wood' })
   site.actor(lift({
-    id: 'cake', awake: true, at: [x, z, 0.4], y: 1.12, to: PARTY, near: 8, tall: 1.9, weight: 1.5, size: 0.82, bubble: 2.2, want: wanted,
-    stays: [32, -179.5, 0],
+    id: 'cake', awake: true, at: [x, z, 0.4], y: 0.02, to: PARTY, near: 16, tall: 1.9, weight: 1.5, size: 0.82, bubble: 2.2, want: wanted,
+    stays: [32, -179.5, 0], almost: (s) => s.place === 'rally', waits: { high: 1.12, draw: (s) => table(s, turned([0, 0, 0], 0), 0.95, 0.95) },
     step(me, s) {
       const own = (me.own ??= { ...kept }) as CakeMe
       if (me.does !== 'rides') return
@@ -85,7 +91,10 @@ export function cakes(site: Site): void {
     },
     draw(s, p) {
       const own = (p.own ?? kept) as CakeMe
-      cake(s, own.slip, p.falls, { lean: p.point === null ? (p.wrong ? -1.1 : 0.1 * Math.sin(p.now * 7)) : 1.15, tall: p.point === null ? 1 : 1.5 }, p.now)
+      // On its way after somebody it has feet, as the box has.
+      const walks = p.does === 'runs' || p.does === 'walks', step = p.now * 17
+      if (walks) twoFeet(s, turned([0, 0, 0], 0), step)
+      cake(s, [0, walks ? 0.78 + 0.12 * Math.abs(Math.sin(step)) : 0, 0], own.slip, p.falls, { lean: p.point === null ? (p.wrong ? -1.1 : 0.1 * Math.sin(p.now * 7)) : 1.15, tall: p.point === null ? 1 : 1.5 }, p.now)
       // DO NOT SHAKE
       if (p.does === 'waits') label(s)
       const went = own.went === undefined ? 1 : (p.now - own.went / 60) / 1.5

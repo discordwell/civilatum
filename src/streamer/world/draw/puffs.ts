@@ -313,8 +313,8 @@ export function puffs(gl: GL) {
       const begin = (p: typeof k.air) => {
         p.use()
         gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
-        gl.uniform1i(p.at('marks'), 0)
-        gl.uniform1i(p.at('depth'), 2)
+        p.int('marks', 0)
+        p.int('depth', 2)
         gl.uniform2f(p.at('size'), screen.w, screen.h)
       }
       const send = ({ vao, vbo }: typeof k.soft, data: Float32Array, n: number) => {
@@ -335,7 +335,7 @@ export function puffs(gl: GL) {
       if (runs) {
         begin(k.melt)
         bindTexture(gl, 3, from.sharp.depth)
-        gl.uniform1i(k.melt.at('nearShade'), 3)
+        k.melt.int('nearShade', 3)
         send(k.run, g, runs * MELTS)
         gl.drawArrays(gl.TRIANGLES, 0, runs)
         if (fx.now) begin(k.floor)
@@ -350,7 +350,7 @@ export function puffs(gl: GL) {
       if (n) {
         begin(k.air)
         bindTexture(gl, 3, from.sharp.depth)
-        gl.uniform1i(k.air.at('nearShade'), 3)
+        k.air.int('nearShade', 3)
         for (const what of ['right', 'up', 'ahead'] as const) gl.uniform3fv(k.air.at(what), view[what])
         send(k.soft, d, n * SOFT)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)

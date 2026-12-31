@@ -5,7 +5,11 @@ import { buildNow } from '../../land/build'
 import { create, eyeOf, step } from '../../ride'
 import type { Input, State, World } from '../../types'
 import { mend } from '../../saved'
+import { heightAt } from '../../solid'
+import { waterAt } from '../../ride/water'
+import { cursorOf } from '../cursor/state'
 import { storyOf } from '../story'
+import { lostAt } from './comers/scruff'
 import { firstOf } from './index'
 
 let w: World
@@ -52,7 +56,8 @@ it('a run from before there was a play has its window, its Grandma and its duck'
     bigCheese.step(r, s, w, {})
   }
   expect(storyOf(s)?.show?.text).toBe('"mouse" is still in use.')
-  expect((s.cast.grandma as { at: number[] }).at[0]).toBeCloseTo(2.6)
+  // Her stop is ten metres from there: she has come over to him, and does not wait somewhere far out for her turn in a play that never begins.
+  expect((s.cast.grandma as { at: number[] }).at[0]).toBeLessThan(100)
   expect(s.gifts?.away['gift-duck-0-181']).toBeUndefined()
 })
 
@@ -75,4 +80,25 @@ it('the eye stays where it is while his title flies about him', () => {
     }
     expect((most * 180) / Math.PI, `degrees in a tenth of a second, from tick ${from}`).toBeLessThan(20)
   }
+})
+
+// The arrow fetches whoever rolls into the sea with his hands in his lap. Up a hill the ground before him is over his head, it saw none there and took that for the sea: with W held he was
+// lifted off a meadow and set down fifteen metres back (a player, 2026-12-31).
+it('nobody who rolls up a hill is fetched back from the sea', () => {
+  const s = create(w, { seed: 1, ride: 'wheel' })
+  s.game = bigCheese.begin(s, w, 0)
+  Object.assign(cursorOf(s)!, { on: true })
+  s.tick = 9000
+  const [taken, fetched]: [string[], string[]] = [[], []]
+  for (let x = -276; x <= 276; x += 23) for (let z = -276; z <= 276; z += 23) for (let a = 0; a < 8; a++) {
+    const yaw = (a * Math.PI) / 4, level = waterAt(w, x, z) ?? -9, y = heightAt(w.land, x, z)
+    if (!(y > level + 0.5)) continue
+    Object.assign(s.ride, { at: [x, y, z], yaw, v: 6, air: 0, wet: 0 })
+    if (!lostAt(s, w, { steered: 0, lifted: -1e6 })) continue
+    // How far the ground stands over the water there, for as far as it looks ahead. A pond may lie higher than the sea.
+    const lowest = Math.min(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => { const [px, pz] = [x + Math.cos(yaw) * d, z - Math.sin(yaw) * d]; return (heightAt(w.land, px, pz) || -9) - (waterAt(w, px, pz) ?? -9) }))
+    ;(lowest > 0 ? taken : fetched).push(`${x} ${z} ${a * 45}`)
+  }
+  expect(taken).toEqual([])
+  expect(fetched.length).toBeGreaterThan(5)
 })

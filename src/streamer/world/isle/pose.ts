@@ -4,6 +4,8 @@ import type { V3 } from '../types'
 export type Does =
   /** at his stop; in the air on the way up; on top of the hats; thrown off; sitting where he fell; running after the cheese */
   | 'waits' | 'hops' | 'rides' | 'flies' | 'sits' | 'runs'
+  /** he has seen that the mouse goes by, and runs after him; whoever draws him sees 'runs', and that he waves */
+  | 'comes'
   /** down again where he wanted to be; there, for good; had enough, stamps his foot; walks home */
   | 'leaves' | 'there' | 'cross' | 'walks'
 
@@ -33,6 +35,8 @@ export interface LiftPose {
   /** How often he has fallen on this ride, and whatever his own `step` keeps in `me.own`. */
   falls: number
   own?: unknown
+  /** He has just been brought where he wanted to be: seconds since then, as long as that is a feast (feasts.ts). */
+  feast?: number | null
   /** It is night, and he sleeps where he stands: 0 to 1. */
   asleep?: number
   /** His head whom he is waiting for or runs after, as a point in this one's own frame; and something that is his alone from picture to picture (cast/craft/alive.ts). */

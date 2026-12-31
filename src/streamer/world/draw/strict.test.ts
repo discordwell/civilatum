@@ -9,3 +9,9 @@ it('no smoothstep in a shader has its upper edge first: write 1.-smoothstep(low,
   expect(Object.keys(files).length).toBeGreaterThan(20)
   expect(wrong).toEqual([])
 })
+
+it('nobody lays a picture into a slot, or tells a program a whole number, past gpu.ts: it remembers what lies there, and would not lay it there again', () => {
+  const wrong = Object.entries(files).flatMap(([file, text]) => (file === './gpu.ts' ? [] : [...text.matchAll(/gl\.(bindTexture|activeTexture|uniform1i)\(/g)]
+    .map((m) => `${file}:${text.slice(0, m.index).split('\n').length} ${m[0]} take bindTexture, openTexture or Pass.int`)))
+  expect(wrong).toEqual([])
+})
