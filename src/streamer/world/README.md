@@ -24,6 +24,9 @@ export const yard: Place = {
 - **Directions:** x east, z south, y up, metres. A thing faces +x; `yaw` 0 looks east, `Math.PI / 2` north. The sea is y = 0.
 - **Ground:** your `land` runs into the island's over the last 14 m of the rectangle. Within 182 m of the middle the ring road rules, whatever a rectangle says. NaN is a hole: every 2 m square that touches such a point is open.
   Walls, kerbs and anything sharper than 2 m are shapes (`site.draw`, `solid: true`), not land. He gets under the land through a hole and in no other way (`ride/walls.ts` `keepOver`).
+- **A sea with waves one stands before** (`Place.bay`, `Bay` in `types.ts`; the only one is `places/coast/breakers.ts`): the place hands the painter a net of points and a few lines of GLSL that say how high the water stands at each,
+  and says the same once more in TypeScript (`lift`), for whoever swims there: change one and you change the other. `draw/bay.ts` draws it in place of the flat sea, after the sky, so that one sees through a wave with the sun behind it. The flat sea is left out in `box`, and along the edge of that the net has to lie level.
+  Which wave is the great one is in the state of `coast.surf` (`surf.ts`: one as he comes, one as he rolls along the water, else every third); its push is that of every other.
 - **Roads:** a line of points and a width; `[x, z]` takes the land's height, `[x, y, z]` its own. It is rounded, kept under `steep` degrees, dug in, painted, and is a `Way` of the same name. It joins an earlier road where it meets it, passes 3 m or more above one as a bridge, and
   becomes a bridge over water. `wides` and `banks` change it from point to point. A height of its own holds only up to the next point that has one: give the end that has to meet something two of them.
 - **Whoever does not steer** is led along the road he is on. Where it forks he takes the one with `main: true`. A bridge or a ramp of your own does the same if its `Way` says `pull: 4`, its width.
@@ -74,6 +77,11 @@ would have had, to come from and go back to. `Eye.soft` opens the lens (1.7: sof
 where there is water in the picture: 60,000 to 100,000 triangles, and nothing where none is in sight. Whatever stands lower than 14 cm over the water is not in it. `light.wet` makes a whole place wet without rain falling.
 `Look.lamp` is one lamp that throws light, `Look.well` a basket round (0, 0) in which it is dark below and the sun falls in shafts, `Look.gone` names still shapes (`Still.name`) that somebody else draws now. Grandma, the jury, the ox, the old car and the cross cloud in there are those of `cast/`, in the poses of the climb (`roll/heap/folk.ts`, `road.ts`, `storm.ts`); the car is pressed so flat that its roof is where he rolls (`FLAT`).
 
+**In the black room** (`places/under/`, `Look.wires`, `draw/wire.ts`) nothing is seen but lines, and those only where something has just touched them (`touches`) or a sound runs over them (`waves`): which line is lit how brightly is worked out on the graphics card, so hand over all of
+them once, in the same array, and only say what has touched what. `bodies` are black, hide what is behind them, and have lines at even steps along a number of their own (`Field` in `cat.ts`: across a leg, round a nose). Everything in there says `soft: 0` for its eye: nothing is out of the lens.
+**The cat** (`mind.ts` what it does, `show.ts` how it looks at a tick, `cat.ts` how it is modelled): it sleeps by the street; he squeaks by himself when he lands, the next squeak wakes it, and it never moves while there is light on it, nor to where there is some: another seat for it is a line in `SEATS`. With the hat, or after eleven seconds at an edge, comes the paw
+(`T`, in ticks). There is no way from one pose to the next, and none is needed. A new pose is an entry in `POSES`.
+
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
 at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.
@@ -85,7 +93,7 @@ at a time: it must not read a variable that has moved on by then, nor leave anyt
   is an example. `want(sink)` is the picture in his bubble. A rule of his own for getting on: `boards(me, s, w, far)`. Something of his own while he waits: `step`. `brought(s, 'grandma')` says whether she is there.
   When she gets off he stops for 2.5 s and the eye shows both of them (`HALT`, `isle/eyes.ts`): keep the ground round `to` level and in sight.
 - **The duckling of your place:** `duckling(site, 'trail', x, z, yaw)`, with `{ y, step, boards }` if it swims or sits in a box. Its spot is called `<id>.duckling`.
-- **A hat:** `find(site, 'pancakes', x, z)`, `{ y, abs }` for a height, `{ on: 'greg', at: [1.6, 1.9, 0] }` on the first body of an actor. It turns to him, hops, has a paper edge, and gives him his second of glory.
+- **A hat:** `find(site, 'pancakes', x, z)`, `{ y, abs }` for a height, `{ on: 'greg', at: [1.6, 1.9, 0] }` on the first body of an actor. `{ given }` is a prize: his in the tick in which that says from where, wherever he is. It turns to him, hops, has a paper edge, and gives him his second of glory.
   How one is made: `hat(id, height, weight, soft, plan, pose)` in `hats/millinery.ts`, a figure of the workshop (`cast/craft/README.md`) of its own stuff, its foot at y = 0 and the next one at `height`, both on the axis (`hats.test.ts`). `soft` is how much it gives when he lands, `plan.bends` between which heights
   it leans with the one above it, `plan.yaw` which way its face looks: whoever rides sees it from behind and from his right. All of them in the cast room: `only=world-cast&cast=lid`.
 - **The machine of a deleted game:** `machine(site, 'trailWest', x, z, yaw)`, `yaw` the way its screen looks. It needs 7 m of level ground in front. `isle/Arcade.tsx` plays the game itself over the whole picture (`State.inside`: the keys and Esc are that game's); the moment `machine` says which. The round is saved in the island's state and goes by its clock and keys (`isle/round.ts`).
@@ -208,6 +216,7 @@ A white arrow as big as a house tidies up here, and he is what is left lying abo
 - **Have it do something:** `start(me, s, clickAt(at))`, and `deleteAt dragTo dropAt menuAt scrolls quickAt bows seeks fetches sulks` of `plays.ts`, `me` from `cursorOf(s)`; or a single thing at once: `click`, `mark`, `erase`, `carry`, `setDown`, `putBack`, `openMenu`, `scroll`, `freeze`.
   Whoever steers it: it does the rest by itself, each with a sign a second and a half before.
 - **There is one arrow.** It does nothing while its window is up over the mountain (`storyOf(s)?.show`), nor on the plate, where `places/plate/tidy.ts` has it. Whoever brings one more asks who has it now, and in the very tick in which he begins.
+- **Under a roof it does nothing:** a passage with a `low` (`narrow` in `ride/narrow.ts`) is one, and `roofed(w, at, near)` says so. **While one looks at it alone** (the chase, the scroll bar, its menu) `hasTheStage(s)` is true: whatever writes over the picture waits (`Goal.tsx`).
 - **In the picture** it takes up 44 percent of the height at the most, however near the eye comes, and never stands between him and whoever looks (`draw.ts` `seen`). What is only a sign, the line round a box or the scroll bar, throws no shadow: `uncut(sink, draw)` round what is `STUFF.arrow`.
 - **What is cut out** is in `State.cuts`, boxes at most eight: `World.solid` leaves it out for everybody who asks (`solid/cuts.ts`; `bodiesNear` too), and a piece that is carried is there to stand on where it is now. The painter does the same with its own few lines (`draw/cuts.ts`,
   which says how a shader joins in). A program knows of it only when it is made with `CUT`: `kit.style(style, true)` is the set that can cut, and it draws only while something is marked, cut out or heaving (`cuts.busy()`). In every other picture the plain set draws: a `discard` that never happens had cost a third to a half of it (2026-12-30). `kept.ts` `uncut(sink, draw)` for what falls through a hole and is not cut by it.
@@ -243,6 +252,16 @@ A rag rug unrolled down a hill of its own, its bends in old tractor tyres, a til
 - **Mountains of card** (`buttes.ts`): an outline and bands of paint; they stand in the sea, so nobody ever bumps into one.
 
 
+## The race track (`places/rally/`)
+
+- **`line.ts` is the track**, `trackAt(s, side)` a point of it: `s` metres from the gate, `side` to its right. Whatever stands or is painted there is a list of such pairs (`tarmac.ts`, `trackside.ts`, `marshals.ts`, `cones.ts`).
+- **The cone is a lantern.** It is morning here at every hour, and `SUN` (`giant.ts`) stands behind the giant cone for whoever comes in. Its outside is painted as that sun shines through it, and whoever drives in there throws his shadow on its western wall (`lantern.ts`: an outline for
+  each, seen from the left). In the game Cone Rally, which has a light of its own for each cup, it is an ordinary cone: `rallyPlace({ race: true })` leaves out all that belongs to the island only.
+- **It is a party popper too** (`popper.ts`): each time somebody has popped out of its tip (`Tip.out`) paper flies over the gap for six seconds.
+- **The pit stop** (`plan.ts` says what happens at which tick, `crew.ts` who does it, `pit.ts` what becomes of him): `lane.ts` waves whoever does not steer from the zebra into the box; there he is `held` for 1.8 s, and thrown out at 13 m/s. Not again within 14 s, nor in a race, nor with
+  somebody on his head who wants to go somewhere. `showtime(s)`: seconds until then. A duck hurries so that it goes through the cone just while he hangs on the hook.
+- **With W alone** one comes from the folder over the zebra through the pit, up the hill, through the cone and over the gap, in 35 s (`rally.test.ts`): look at that after each change of the lane, the stands or the land.
+
 **A ride one can send** (`places/runner/rival/`, its `index.ts` says which file is whose). How long it took him from the first thread of the rug to the last hangs behind it on a washing line, a sock for each figure; on Big Cheese's own page one key (`cheese/Post.tsx`) makes one line and an address of that ride, and who opens it stands at the top beside the one who sent it, as a piece of cardboard on a stick.
 
 - **All of it is in the address:** so far along the road, so far beside its middle, so high over it, ten times a second, and only by how much each differs from what one would guess (`link.ts`, `bits.ts`): about eight letters a second, 620 at most. It says where he was and not which keys he pressed, so any change of the ride or the road leaves it as it is.
@@ -268,6 +287,14 @@ The car that never came down lands on the canvas every 5.5 s (`sky-car.ts`), and
   so two and a half thousand plants cost 0.1 to 0.3 ms. More of them: a line in `DRIFTS` (metres along the ring, how far beside it) or `FIELDS` (anywhere). They keep off roads, `FREE` and the trodden paths by themselves.
 - **The rainbow is solid** (`rainbow.ts`, `ring.rainbow` is where one gets on): a rail over the west meadow with an eye of its own from the south. It has whoever touches it where it lies low, from any side, and whoever comes down on it (`caught`): Space hops, S goes slowly. Each stripe is a note, the higher he is the higher it sounds; behind him it falls as drops, and grows again before whoever is on it. Its foot begins beside the road, so that W alone goes past it to the mountain (`ring.test.ts`).
 - **What makes a country of it** (`country.ts`): `PATHS` trodden into the grass, toadstools, a fence of lolly sticks he can knock over, mole hills, small heaps on the far side. What a very large gardener has left lying is `garden.ts`, the bonsai with the swing `bonsai.ts`, the sprinkler and its hose `sprinkler.ts`.
+## The Heap (`places/heap/`)
+
+What missed the basket, layer on layer: six games, the oldest at the bottom (`LAYERS` in `shape.ts`). `strata.ts` has the large pieces one bumps into; it and the way up throw the place's dice, so put nothing new before them.
+
+- **The skin** (`rubble/`): some 3,200 things laid like slates, bare ground nowhere. What they are is `junk.ts` (each two triangles from far away), how they lie is one line in `SORTS`. They have their own dice and nobody bumps into them: whoever slides over them slides on the mountain. `clear(b, y)`, `behind`, `onPaper` say where something may stand.
+- **White is only what opens** (`pages/`): crumpled paper with what he once wanted. It opens for whoever rides past, turns to whoever looks, and crumples up again; all of it at once when he goes down on the paper or round the rim, when he comes up, or squeaks up there. What stands on it is `DRAWN`, by layer: another line there is another page. One function, `leaf`, is the sheet from a ball to flat.
+- **Nobody has pulled a plug:** screens (`screens.ts`, a picture each in `PICTURES`), lamps that keep their size from afar (`rubble/lamps.ts`), a keyboard, a can and the old mouse (`rubble/giants.ts`).
+- **After you change anything there:** `way/way.check.ts 6` has to print what it printed before. A floor of another kind already changes it: stone shakes, card does not.
 ## Whose hands
 
 - **A key you show** is `<Cap k="W" />` of `hands.tsx` (W S A D Space E Esc) and never a `<kbd>`: on Big Cheese's own page he may be in the hands of a gamepad or of two thumbs, and then it is a picture of what those do. In a narrow picture (a phone upright) `hands() !== 'keys'` says that somebody plays it all the same.
@@ -306,14 +333,18 @@ The car that never came down lands on the canvas every 5.5 s (`sky-car.ts`), and
 
 - **You do nothing for it, but one thing can break it:** nothing is filmed. Every five seconds the state is copied, and from there it is played again with the same keys and other eyes. So whatever a rule remembers has to be in the State. A `let` beside an actor, a `Math.random()`, a clock,
   and the film shows something else than what happened. And what is drawn is often a copy of the State: whoever draws knows nothing but what `draw` is handed, the world too. `film/film.test.ts` plays Big Cheese and tells it again; `film/film.check.ts 90 coneRally,flipLot` does it with any game and says which field differs.
-- **It knows what was great** from your moments: weight 5 is a film of its own, 4 is worth one, 3 only if nothing else happened (`film/best.ts`). What was funny about it stands on the last card in a few words: a line in `lineOf` (`film/card.ts`).
-- **The cameraman** (`film/shots.ts`) stands nowhere where a wall, a tree, a sheet of paper or somebody large is between him and the mouse, or fills his picture: he looks at a rough one of each place first (`film/coarse.ts`). `?game=streamer&only=world-film&clip=beetle&cut=1` shows twenty-four pictures of a film on one sheet; ten things to make one of are in `film/scenes.ts`,
+- **It knows what was great** from your moments: weight 5 is a film of its own, 4 is worth one, 3 only if nothing else happened (`film/best.ts`). What was funny about it stands on the last card in a few words. **A moment of weight 4 or 5 of yours needs some:**
+  one entry in `THINGS` (`film/card.ts`), in a tired voice; without it the card says "something happened.". What is over only later says so in `UNTIL` (`film/best.ts`).
+- **Whoever presses C before it is over** (in the air, flat on the road, with the hat still on its way) is told "wait for it.", and has his film as soon as it is; pressed again, he has at once what there is (`film/worth.ts`).
+- **The light goes with him and not with the camera** (`Look.lit`): at a cut out of one place's evening into another's noon the sky would jump.
+- **The cameraman** (`film/shots.ts`) stands nowhere where a wall, a tree, a sheet of paper or somebody large is between him and the mouse, or fills his picture: he looks at a rough one of each place first (`film/coarse.ts`). `?game=streamer&only=world-film&clip=beetle&cut=1` shows twenty-four pictures of a film on one sheet; a dozen things to make one of are in `film/scenes.ts`,
   `film/scenes.check.ts` says which shots it takes and how quietly the eye moves.
 - `Look.fine`: as good as the painter can, however long it takes. `borrow(world)` (`view.tsx`) lends you the canvas of the view that is there.
 
 ## The films somebody posts (`film/reels/`)
 
-Seven that somebody has directed, each one idea: `flamingos cardboard pointer road balance table minute`. `?game=streamer&only=world-film&reel=road` plays one (`&upright=1` for a phone, `&strip=24` as a sheet), `node scripts/reel.mjs <dist> road [upright]` makes the MP4, `all` makes all of them.
+Eleven that somebody has directed, each one idea: `flamingos cardboard pointer road balance table rainbow pitstop prompts wave minute`. A take without an eye of its own shows what whoever plays sees: where a builder has given his place a good one (`site.lens`), three lines make a film. `?game=streamer&only=world-film&reel=road` plays one (`&upright=1` for a phone, `&strip=24` as a sheet), `node scripts/reel.mjs <dist> road [upright]` makes the MP4, `all` makes all of them.
+Eight that somebody has directed, each one idea: `cat flamingos cardboard pointer road balance table minute`. `?game=streamer&only=world-film&reel=road` plays one (`&upright=1` for a phone, `&strip=24` as a sheet), `node scripts/reel.mjs <dist> road [upright]` makes the MP4, `all` makes all of them.
 
 - **A film is runs and takes** (`told.ts`): a run is a spot, hats, a seed and keys by the tick; a take is a stretch of it and an eye for each tick. Nothing in it but what the game does with these keys, a tick for a picture, never slower. The tape, the painter and the MP4 are those of C.
 - **When you have changed the island or the ride** a run may have become another one: `Run.meets` says which moments the film is about, and when. `reels.test.ts` fails then, and the script says which moment is missing and where the nearest one is. Play it anew: change its keys until the moment is there, or its ticks.

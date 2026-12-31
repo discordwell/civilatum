@@ -55,7 +55,8 @@ const with_ = (run: string, from: number, to: number, keys: readonly Omit<Key, '
 const out = (of: Directed, run: string, from: number, to: number): Take => {
   const take = of.takes.find((t) => t.run === run && t.from <= from && t.to > from)
   if (!take) throw new Error(`minute: ${of.name} has no take of ${run} at ${from}.`)
-  return { run, from, to, eye: (t, k, shape, w) => take.eye(from - take.from + t, k, shape, w) }
+  const { eye } = take
+  return { run, from, to, ...(eye && { eye: (t, k, shape, w) => eye(from - take.from + t, k, shape, w) }) }
 }
 
 export const minute: Directed = {

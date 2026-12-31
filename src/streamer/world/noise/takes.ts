@@ -11,7 +11,8 @@ import { pilot } from '../land/pilot'
 import { MAPS } from '../maps'
 import { create, eyeOf, step } from '../ride'
 import { diceOf } from '../ride/dice'
-import type { GiftKind, Input, State, Wheel, World } from '../types'
+import { DEEP } from '../places/under/plan'
+import type { GiftKind, Input, Spot, State, Wheel, World } from '../types'
 import { RATE } from './dsp'
 import { bufferOf } from './mixer'
 import { FLOOR_IDS } from './floors'
@@ -52,10 +53,10 @@ function tell(s: State, i: number): void {
 }
 let island: World | null = null
 const isle = (): World => (island ??= buildNow(MAPS.island!))
-interface Trip { /** Seconds that go by before anybody listens. */ skip?: number; from?: string; sec: number; seed?: number; hats?: string[]; night?: number; keys?: (w: World, s: State) => Input; each?: (s: State, w: World, i: number) => void }
+interface Trip { /** Seconds that go by before anybody listens. */ skip?: number; from?: string | Spot; sec: number; seed?: number; hats?: string[]; night?: number; keys?: (w: World, s: State) => Input; each?: (s: State, w: World, i: number) => void }
 function trip(o: Out, { skip = 0, from, sec, seed = 5, hats = [], night, keys = player(seed), each }: Trip): Told {
   const w = isle()
-  const s = create(w, { ride: 'wheel', seed, found: hats, ...(from ? { at: w.spots[from]! } : null) })
+  const s = create(w, { ride: 'wheel', seed, found: hats, ...(from ? { at: typeof from === 'string' ? w.spots[from]! : from } : null) })
   if (night) s.night = night
   for (let i = 0; i < skip * 60; i++) step(w, s, keys(w, s))
   return run(o, w, s, 0.05, (i) => {
@@ -133,6 +134,9 @@ export const TAKES: readonly Take[] = [
   { name: 'saves', sec: 60, draw: (o) => trip(o, { from: FROM.ring, sec: 58, keys: tipsy(true) }) },
   { name: 'night', sec: 60, draw: (o) => trip(o, { from: FROM.trail, sec: 58, night: 1 }) },
   { name: 'storm', sec: 60, draw: (o) => played(o, 'lastExit', 58) },
+  // The black room: three squeaks and a purr that gets nearer; and the last square.
+  { name: 'cat', sec: 15, draw: (o) => trip(o, { sec: 14, from: { at: [38, DEEP, 190], yaw: -Math.PI / 2 }, keys: (_w, s) => ({ squeak: [90, 330, 640].some((k) => s.tick >= k && s.tick < k + 5) }) }) },
+  { name: 'cat.paw', sec: 13, draw: (o) => trip(o, { sec: 12, from: { at: [-30.5, DEEP + 1.5, 231], yaw: Math.PI }, keys: (_w, s) => ({ drive: s.tick < 60 ? 1 : s.tick < 90 ? -1 : 0 }) }) },
   { name: 'drop', sec: 12, draw: (o) => trip(o, { sec: 11, keys: () => ({ drive: 1 }), each: (s, w, i) => void (i === 6 && fallOnto(s, w.spots['rally.land']!, 3)) }) },
   { name: 'page', sec: 34, draw: (o) => page(o, 32) },
   // Whoever he calls with his hat comes along, and stands beside him as long as he stands; and what the duck in the gap of the cheese brings.

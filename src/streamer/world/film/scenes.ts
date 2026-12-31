@@ -1,7 +1,7 @@
 import { follow, nearestOn } from '../land/pilot'
 import type { Input, Spot, State, Way, Wheel, World } from '../types'
 
-// Ten things that happen on the island, each by its keys alone, for whoever wants to see what the film makes of them (part.tsx, film.check.ts).
+// A dozen things that happen on the island, each by its keys alone, for whoever wants to see what the film makes of them (part.tsx, film.check.ts).
 
 export interface Scene {
   id: string
@@ -55,7 +55,21 @@ export const SCENES: readonly Scene[] = [
   { id: 'beetle', at: 'heap.foot', long: 30, keys: along('heap.wide') },
   { id: 'thunk', at: 'ring.gate-rally', hats: ['viking'], long: 12, keys: along('ring', (s, w, i, k) => (thunk(s, 300) ? { ...follow(s, w.ways.ring!, k).input, jump: true } : null)) },
   { id: 'nothing', at: 'ring.bell', long: 14, keys: along('ring') },
+  // The first thing everybody does, and so the first film of most.
+  { id: 'title', at: 'start', long: 6.2, keys: () => () => W },
+  // Over an edge, and he holds on; a second later somebody finds a key.
+  { id: 'hang', at: [-73, 236, 30, 31.5], hats: ['cowboy'], long: 9, keys: () => {
+    let hung = 0
+    return (s) => {
+      if (s.hang) hung ||= s.tick
+      return { drive: hung ? -1 : 1, squeak: hung > 0 && s.tick > hung + 75 && s.tick < hung + 81 }
+    }
+  } },
+  // From so high that he meets somebody on the way down (isle/meets).
+  { id: 'meets', at: [-73, 236, 30, 31.5], hats: ['cowboy'], long: 13, keys: () => (s) => ({ drive: 1, squeak: !!s.hang }) },
   { id: 'town', at: 'trail', long: 6.4, keys: () => () => W },
+  // The last square in the black room: he stops on it.
+  { id: 'paw', at: [-30.5, 231, 180, 1601.5], long: 13, keys: () => (_s, _w, i) => ({ drive: i < 60 ? 1 : i < 90 ? -1 : 0 }) },
   { id: 'beach', at: 'coast.row', long: 16, keys: along('coast.along') },
 ]
 

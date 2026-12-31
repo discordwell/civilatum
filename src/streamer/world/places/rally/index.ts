@@ -1,24 +1,34 @@
+import { turned } from '../../../deadwatch/ending/mesh'
 import { find } from '../../isle/finds'
 import { young } from '../../isle/home/race'
 import { machine } from '../../isle/machine'
 import { rise } from '../../land/noise'
 import type { Place, Site, Spot, State, V3 } from '../../types'
-import { bareRally } from './bare'
+import { bareRally, raced } from './bare'
 import { buildCones } from './cones'
 import { crowd, seatsOf } from './crowd'
 import { BEAM, buildGate, GATE } from './gate'
+import { popper } from './popper'
+import { wearRoad } from './tarmac'
+import { trackside } from './trackside'
+import { marshals } from './marshals'
+import { bay } from './bay'
+import { wornFolder } from './folder'
+import { arrives } from './arrive'
+import { buildPit } from './pit'
 import { buildJetty, PLANKS, plankAt } from './jetty'
 import { keeper } from './keeper'
 import { GRID, paintRoad, ZEBRA } from './marks'
 import { HIS } from './race'
 import { closeJetty } from './planks'
-import { throughCone, underBridge, underJump, VIEW } from './eyes'
+import { onTheGrid, throughCone, underBridge, underJump, VIEW } from './eyes'
 import { protest } from './protest'
 import { seven } from './seven'
 import { buildRidge } from './ridge'
 import { frameOf, racers, racersOf } from './racers'
 import { buildStands } from './stands'
 import { tip } from './tip'
+import { shadows } from './lantern'
 import { buildTrack, kickerAt } from './track'
 import { buildTray } from './tray'
 import { buildTrees } from './trees'
@@ -53,16 +63,18 @@ export interface RallyIs {
 }
 /** cone rally: the race track on its hill by the sea. The ducks still race: nobody told them. */
 export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): Place => ({
-  ...bareRally,
+  ...bareRally, ...(race && raced),
   // For one lap the band is back, and at the end of it out of breath.
   hear: (s) => {
     const r = racersOf(s)?.race
     return r && (r.is === 'count' || r.is === 'on') ? { band: 'march', rush: rise(LAP - 200, LAP - 60, r.gone) } : null
   },
   *build(site) {
-    buildTrack(site, back)
+    buildTrack(site, back, !race)
     yield
     paintRoad(site)
+    yield
+    wearRoad(site)
     yield
     buildGate(site, race)
     yield
@@ -82,14 +94,26 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(tip(who ?? ((s) => racersOf(s)?.all.map((r) => ({ at: frameOf(r).o, wide: 1 })) ?? []), !race))
     if (race) return
     site.actor(racers)
+    site.actor(shadows((s) => [...(racersOf(s)?.all ?? []).map((r) => ({ who: r.who, f: frameOf(r) })), ...(s.fall ? [] : [{ who: 'mouse' as const, f: turned(s.ride.at, s.ride.yaw) }])]))
+    site.actor(popper)
     site.actor(keeper)
     motherStands(site)
     young(site)
     yield
     buildTray(site)
     yield
+    buildPit(site)
+    arrives(site)
+    wornFolder(site)
+    yield
+    trackside(site)
+    yield
+    marshals(site)
+    bay(site, 176, 153, 0.4)
+    yield
     buildRidge(site)
     site.lens(throughCone)
+    site.lens(onTheGrid)
     site.lens(underBridge)
     site.lens(underJump)
     yield

@@ -34,12 +34,16 @@ export function flowAt(w: World, x: number, z: number): readonly [number, number
 /** Deeper than this and it swims. */
 export const DRAFT_AT = SEA.draft
 
+/** How high the sea stands over its level at this moment: its swell, and a wave that comes into a bay (Place.bay). The page of the mouse has a world without places (hero/demo.ts). */
+const wavesAt = (w: World, s: State, x: number, z: number, deep: number): number =>
+  sea(s.tick * DT, x, z, deep).y + (w.map.places?.find((p) => p.bay)?.bay?.lift(s, x, z) ?? 0)
+
 const bedAt = (w: World, x: number, y: number, z: number): number => w.solid.under(x, y + 0.5, z)?.y ?? y - 20
 
 /** The water one swims on at this moment, waves and all. */
 export function skinAt(w: World, s: State, x: number, z: number): number | null {
   const y = waterAt(w, x, z)
-  return y === null || y !== w.map.sea ? y : y + sea(s.tick * DT, x, z, y - bedAt(w, x, y, z)).y
+  return y === null || y !== w.map.sea ? y : y + wavesAt(w, s, x, z, y - bedAt(w, x, y, z))
 }
 
 /** Lifts it as water does. True while it swims: it is off the ground. */
@@ -50,7 +54,7 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
     return !!(r.ring = undefined)
   }
   const bed = Math.max(ground, bedAt(w, r.at[0], level, r.at[2]))
-  const y = level === w.map.sea ? level + sea(s.tick * DT, r.at[0], r.at[2], level - bed).y : level
+  const y = level === w.map.sea ? level + wavesAt(w, s, r.at[0], r.at[2], level - bed) : level
   const draft = (s.carry?.swims ? SEA.duck : r.ring ? SEA.draft + (SEA.ring - SEA.draft) * r.ring : SEA.draft) * r.radius
   const dry = r.wet < 0.25
   r.wet += (clamp((y - r.at[1]) / draft) - r.wet) * 0.2

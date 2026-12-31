@@ -10,6 +10,7 @@ import { FILM } from './film'
 import { FULL, pass, readyWhole, target, troubles, type GL } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
+import { bays } from './bay'
 import { AIR, air } from './light'
 import { marks } from './marks'
 import { MOTE_FRAGMENT, MOTE_VERTEX } from './motes'
@@ -32,6 +33,7 @@ import { tread } from './tread'
 import { TUFT_FRAGMENT, TUFT_VERTEX, tufts } from './tufts'
 import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
+import { wire } from './wire'
 
 /** A hobby room, a plan and a home computer have no grass. */
 const BARE: readonly Style[] = ['grey', 'card', '1985']
@@ -60,15 +62,15 @@ function programs(gl: GL, style: Style, cut: boolean) {
 }
 export type Programs = ReturnType<typeof programs>
 
-/** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground, and that is handed on. */
-export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground> }) {
-  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w) }
+/** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
+export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays> }) {
+  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
   const crowds = crowd(gl)
   return {
     ...parts, crowds, w,
     *load(): Generator<void> { for (const p of Object.values(parts)) yield* p.load() },
     dispose(ground = true) {
-      for (const p of Object.values(parts)) if (ground || p !== parts.ground) p.dispose()
+      for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
     },
   }
@@ -100,7 +102,7 @@ export function kit(gl: GL) {
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -113,6 +115,7 @@ export function kit(gl: GL) {
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
       parts.puffs.ready()
+      parts.wire.ready()
       yield* parts.skin.load()
       yield* parts.troupe.load()
       while (!tiles) {
@@ -139,9 +142,12 @@ export function kit(gl: GL) {
     /** Makes every program there is, also those that one moment of the game needs and no other, and says what the card has against any of them. When the arrow came, the water had two things of
      * the same name in it, and nobody had seen the arrow over the sea (2026-12-30). For scripts/smoke-page.mjs. */
     tries(): string[] {
-      for (const style of Object.keys(STYLES) as Style[]) for (const cut of [false, true]) {
-        this.style(style, cut)
-        parts.pools.program(style, cut)
+      for (const style of Object.keys(STYLES) as Style[]) {
+        for (const cut of [false, true]) {
+          this.style(style, cut)
+          parts.pools.program(style, cut)
+        }
+        this.map?.bay.tries(style)
       }
       return troubles(gl)
     },

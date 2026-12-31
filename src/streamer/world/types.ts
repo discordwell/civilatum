@@ -159,10 +159,12 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
-  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. */
-  timeless?: boolean
   /** What is different about its light just now: the sun of the lot hops off the sea. By places/flips, read by draw/light.ts. */
   now?(s: State): Partial<Weather> | null
+  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. `'day'`: at every hour of the day, and at night it is night there too: the morning at the beach. */
+  timeless?: boolean | 'day'
+  /** The sea before its shore, where that has a shape. */
+  bay?: Bay
   /** Points of the land's grid (even numbers) that are not there: each is a hole of 4 by 4 m, and the land round it is no higher than `y`. */
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Puddles that mirror the world, and what of it is only in them. */
@@ -189,6 +191,19 @@ export interface Place {
 /** Of a place all that is known without what stands on it, and who lives there. */
 export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'takes' | 'hear' | 'leads' | 'later'>
 
+/** A piece of the sea with waves one can stand before: instead of the flat sea there. By places/coast (breakers.ts), drawn by draw/bay.ts; ride/water.ts lifts by it whoever swims there. */
+export interface Bay {
+  /** Where the flat sea is left out. Its net has to cover that, but for what lies under the land, and be level along the edge. */
+  box: readonly [x0: number, z0: number, x1: number, z1: number]
+  /** x and z of each point, and three points for each triangle: the farthest first, for one sees through the waves. */
+  net(): { points: Float32Array; order: Uint16Array }
+  /** GLSL, with `bayNow` and `time`: `float offShore(vec2 p)`, metres from the sand, and `vec2 rolled(vec2 p, float ground, out vec4 how)`, how high the water stands at p and how far it hangs over to the south. */
+  shape: string
+  numbers(s: State): readonly [number, number, number, number]
+  /** How much higher than the sea it stands there now, for whoever swims. */
+  lift(s: State, x: number, z: number): number
+}
+
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {
   /** Who plays. Left out, the style of the game says it; near a place the organ gets that place's instrument by itself. */
@@ -207,6 +222,8 @@ export interface Sounds {
   mouth?: { kind: string; tick: number; till: number; loud: number; many: number; gear?: number } | null
   /** `band: 'line'`: so many of its bars and voices, and when the newest came, the plug was pulled, the last chord was played (ticks, 0 for not). isle/lines */
   line?: { voice: 'exit' | 'trail'; got: number; of: number; came: number; off: number; won: number; seed: number }
+  /** A cat purrs there: so loud, 0 to 1. By places/under, noise/always.ts. */
+  purr?: { at: V3; much: number } | null
   /** Others who drive: the two nearest are heard. */
   motors?: readonly { id: string; motor: 'racer' | 'stunt' | 'family'; at: V3; v: number }[]
 }
@@ -522,6 +539,8 @@ export interface World {
   blocks: readonly Block[]
   copies: readonly Copies[]
   loose: readonly { kind: LooseKind; at: V3; q: Quat }[]
+  /** Another one as soon as anything loose stands in another order: a run knows what he has knocked over by its number (`State.of`, saved.ts). */
+  mark?: number
   actors: readonly Actor[]
   rails: readonly Rail[]
   airs: readonly Air[]
@@ -964,6 +983,8 @@ export interface State {
   rings?: { at: V3; tick: number }[]
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
+  /** By which island `loose` is numbered (`World.mark`). */
+  of?: number
   /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
   slick?: { at: V3; r: number; grip: number; till: number; /** It is ice, and drawn as that: since when. hats/works/ */ ice?: number }[]
   /** Everybody who is awake or has been, by their id. */
@@ -1055,6 +1076,8 @@ export interface Look {
   turned?: number
   /** The hour of the day: the map's own light is noon. */
   hour?: Hour | null
+  /** How much there is of each place's own light, 0 to 1: left out, as near as the eye is to it. Written by film/, where the eye is now here and now there. */
+  lit?: Readonly<Record<string, number>>
   /** A second, small picture in CSS pixels: a mirror. */
   inset?: { eye: Eye; x: number; y: number; w: number; h: number } | null
   /** The line in x behind which the world has been eaten: first a grey plan, then nothing. `way` 1: what lies below x is gone. */
@@ -1074,8 +1097,21 @@ export interface Look {
   well?: { wide: number; dark: number; light: number; much: number }
   /** What stands still (Still.name) and is not there now. Written by places/heap, read by draw/. */
   gone?: string
+  /** Lines of light in a black room. Written by places/under, read by draw/wire.ts. */
+  wires?: Wires | null
   /** Something hangs over all of the picture but him, seen from that eye. By isle/story, read by draw/. */
   over?: (eye: Eye, shape: number) => Hung | null
+}
+/** What is drawn as lines of light and nothing else, and what lights it: a line is dark until something has touched it, or a sound runs over it. By places/under, read by draw/wire.ts. */
+export interface Wires {
+  /** The same numbers are sent to the graphics card once (draw/wire.ts, `LINE_NUMBERS`); they stand in the world, in a frame of their own (16 numbers), or upright at a point and turned to the eye. */
+  lines: readonly { data: Float32Array; frame?: Float32Array; at?: V3 }[]
+  /** Black, with lines round them; three rows of four numbers for each bone. `eye` is one that shines: where it looks on its own face, how wide its pupil is, how far it is open; how brightly, and on which side of the nose. */
+  bodies: readonly { mesh: { data: Float32Array; ix: Uint32Array }; bones: Float32Array; eye?: { gaze: readonly [x: number, y: number, pupil: number, open: number]; shines: number; side: 1 | -1 }; /** It has no lines: it only hides what is behind it. */ blind?: boolean; /** Seconds a sound shows it (draw/wire.ts `LIT`). */ lasts?: number }[]
+  /** Where something was touched, how far that lights, seconds ago, and how brightly. */
+  touches: readonly { at: V3; far: number; age: number; much?: number }[]
+  /** Sounds that run out from a point, seconds ago; the last three. */
+  waves: readonly { at: V3; age: number }[]
 }
 /** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
 export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }

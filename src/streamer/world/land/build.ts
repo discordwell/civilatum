@@ -46,6 +46,8 @@ export function grown(w: World, places: readonly Place[]): Generator<string, Wor
   return more(places)
 }
 
+const markOf = (loose: World['loose']): number => loose.reduce((n, { kind: { id } }) => { for (let i = 0; i < id.length; i++) n = (Math.imul(n, 31) + id.charCodeAt(i)) | 0; return n }, loose.length)
+
 export function* buildWorld(map: MapDef): Generator<string, World, void> {
   let began = performance.now()
   // It says what it is at: whoever measures it wants to know what holds a frame up.
@@ -259,7 +261,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     const lie = ([id, s]: [string, Spot]): [string, Spot] => [id, { ...s, at: [s.at[0], (solid.value as Solid).under(s.at[0], s.at[1] + 2.5, s.at[2])?.y ?? s.at[1], s.at[2]] }]
     const lying: Record<string, Spot> = Object.fromEntries(Object.entries(spots).map(lie))
     const w: World = { map: { ...map, places, start: lying.start! }, land, solid: solid.value, blocks: blocks.value, loose: [...loose], actors: [...actors], rails: [...rails], airs: [...airs], waters: [...waters],
-      hats: [...hats], lenses: [...lenses], spots: lying, ways: { ...ways },
+      hats: [...hats], lenses: [...lenses], spots: lying, ways: { ...ways }, mark: markOf(loose),
       copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
     if (places.some((p) => p.later)) unfinished.set(w, function* (all) {
       began = performance.now()

@@ -1,8 +1,9 @@
+import { finaleOf } from '../isle/finale/state'
 import { greats, type Great } from './best'
 import { AIR, FALL, lately } from './memory'
 
-/** `what` left out: there is nothing to see, and why. */
-export interface Worth { words: string; what?: Great['what'] }
+/** `what` left out: there is nothing to see, or not yet, and why. */
+export interface Worth { words: string; what?: Great['what']; /** Until it is over, and not for four seconds. */ stays?: true }
 
 /** From here on it is rare; it is said so long, and not again before so many seconds of play. */
 const RARE = 4, SAYS = 4 * 60, REST = 3 * 60 * 60
@@ -15,13 +16,43 @@ let whose: unknown = null
 let no: { worth: Worth; till: number } | null = null
 export const refuse = (): void => void (no = { worth: { words: lately() ? 'clip what?' : 'no cameras in here.' }, till: performance.now() + 2500 })
 
+/** He has asked for it before it was over, in the air, or with the hat still on its way to his head: he means that, and the end of it is not there yet. `from`: the tick at which he asked. */
+let waits: { from: number } | null = null, granted = false
+/** Ticks it takes longer than what it is about, at the most and once it is over; and milliseconds after which the world stands still. */
+const PATIENT = 6.5 * 60, AFTER = 45, STILL = 250
+/** Whether something has begun and is not over yet. */
+function goesOn(): boolean {
+  const m = lately()
+  if (!m || m.s.tick !== m.last || performance.now() - m.ran > STILL) return false
+  if (waits && m.last - waits.from > PATIENT) return false
+  return greats(m, Math.max(m.first, m.last - 12 * 60), m.last).some((g) => g.worth >= 1.9 && (g.goes || (g.worth >= 3 && g.to + (g.what === 'thing' || g.what === 'hat' ? 0 : AFTER) > m.last)))
+}
+/** Somebody asks for a film. True: not yet. Whoever asks twice gets what there is. */
+export function later(): boolean {
+  const now = granted || waits !== null
+  granted = false
+  waits = !now && goesOn() ? { from: lately()!.last } : null
+  return waits !== null
+}
+/** What he has asked for is over: once, and the next who asks gets it. */
+export function due(): boolean {
+  if (!waits || goesOn()) return false
+  waits = null
+  return (granted = true)
+}
+const WAIT: Worth = { words: 'wait for it.', stays: true }
+
 /** Something rare has just happened, and is over: he can press the key without missing anything. */
 export function worth(): Worth | null {
   if (no && performance.now() < no.till) return no.worth
+  if (waits) return WAIT
   const m = lately()
   if (!m) return null
   if (whose !== m.s) (whose = m.s), (said = -1e9), (now = null), (looked = 0)
   const { tick } = m.s
+  // Over the ending nobody says anything.
+  const end = finaleOf(m.s)
+  if (end?.phase && !end.done) return null
   if (now && tick - now.tick < SAYS) return now.worth
   now = null
   // In the climb he remembers what was before it, and that was then.
