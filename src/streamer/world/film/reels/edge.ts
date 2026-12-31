@@ -1,6 +1,6 @@
 import type { State } from '../../types'
 import { at3 } from '../track'
-import { eye, upright } from './eyes'
+import { ease, eye, goes, mix, off, upright, wayOf } from './eyes'
 import { evening, withOx } from './ox'
 import type { Directed } from './told'
 
@@ -27,18 +27,18 @@ export const edge: Directed = {
   },
   takes: [
     // Evening on the sea.
-    { run: 'sea', from: 284, to: 364, eye: (_t, _k, shape) => (upright(shape) ? eye([371, 1.9, 65.2], [352, 4.4, 71.6], 1) : eye([368, 1.5, 65.8], [352, 2.6, 70.6], 0.78)) },
+    { run: 'sea', from: 268, to: 344, eye: (t, k, shape, w) => { const e = goes(w, k, t, { t: 0, round: mix(-16, -8, ease(t, 0, 76)), far: 9.4, up: 0.1, wide: 0.8, ahead: 0, over: 1.9 }); return { ...e, aim: off(e.aim, wayOf(k, t), 0, 1.7, 0), wide: upright(shape) ? 0.96 : 0.8 } } },
     // It stops. The rest of it: later.
     { run: 'end', from: 502, to: 588, eye: (_t, _k, shape) => (upright(shape) ? eye([364.4, 3, 48], [378.8, 3.6, 52.4], 1.12) : eye([370.8, 2.7, 49.4], [385.6, 2.9, 53.8], 0.9)) },
     // He reads it, and beside him somebody stands on nothing.
-    { run: 'end', from: 616, to: OVER, eye: (_t, _k, shape) => (upright(shape) ? eye([395.6, 1.8, 37], [384, -0.6, 49], 1.1) : eye([396, 1.2, 38], [384.4, -0.2, 49.4], 0.86)) },
+    { run: 'end', from: 622, to: OVER, eye: (_t, _k, shape) => (upright(shape) ? eye([392, 4, 37], [383, 2.4, 49], 1.08) : eye([390.4, 3.1, 38.8], [382.6, 2.3, 49], 0.86)) },
     // Sand. Dirt. More dirt.
     { run: 'down', from: FALLS, to: SKY, eye: (t, k, shape) => {
       // He and the word beside him; wide, as whoever plays it sees it (places/coast/edge.ts `OVER`).
       const [x, y, z] = at3(k.foot, t)
       return upright(shape) ? eye([x + 16, y + 3.4, z - 4.4], [x - 6, y + 0.6, z - 4.8], 1.02) : eye([x + 12, y + 3.4, z - 3], [x - 6, y + 0.4, z - 6], 0.95)
     } },
-    { run: 'down', from: SKY, to: SKY + 122 },
+    { run: 'down', from: SKY, to: SKY + 78 },
     { run: 'down', from: DOWN - 12, to: DOWN + 52, eye: (_t, _k, shape) => (upright(shape) ? eye([174.6, 13, -19.6], [167.4, 9.6, -25.4], 0.9) : eye([174.4, 12.4, -20], [167, 9.8, -25.6], 0.82)) },
     { run: 'down', from: DOWN + 150, to: DOWN + 222, eye: (_t, _k, shape) => (upright(shape) ? eye([165, 12.8, -15.8], [167.4, 10.7, -26], 0.86) : eye([164.6, 12.4, -16.8], [167, 10.9, -26], 0.78)) },
   ],

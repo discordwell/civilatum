@@ -1,8 +1,8 @@
 import type { Rules } from '../../games/bigCheese/rules'
 import { cursorOf } from '../../isle/cursor'
 import { deleteAt, start } from '../../isle/cursor/plays'
-import type { Eye, V3 } from '../../types'
-import { eye, him, upright } from './eyes'
+import type { V3 } from '../../types'
+import { ease, eye, him, mix, upright } from './eyes'
 import { along, brake, taps } from './hands'
 import type { Directed } from './told'
 
@@ -14,7 +14,6 @@ const MIDST: V3 = [-29, 7, 113]
 const COMES = 200, GONE = COMES + 147, SKY = 449
 /** The tick at which they come down. Seconds after which it puts the piece back: they lie beside it by then. */
 const DOWN = 781, BACK = 8.6
-const beside = (_t: number, _k: unknown, shape: number): Eye => (upright(shape) ? eye([-23.4, 12.4, 134.6], [-33.2, 8.3, 121.6], 1) : eye([-23.6, 12.2, 133.6], [-32.2, 7.9, 121.4], 0.74))
 export const selected: Directed = {
   name: 'selected',
   runs: {
@@ -35,7 +34,7 @@ export const selected: Directed = {
   },
   takes: [
     // Nothing in the world is wrong. And one picture for all that comes of it.
-    { run: 'meadow', from: COMES + 4, to: GONE + 52, eye: (_t, _k, shape) => (upright(shape) ? eye([-26.6, 10.4, 128.6], [-28.2, 10.2, 113], 0.96) : eye([-25.6, 9.7, 124.6], [-28.6, 8.7, 113], 0.74)) },
+    { run: 'meadow', from: COMES + 4, to: GONE + 52, eye: (t, _k, shape) => (upright(shape) ? eye([-26.6, 10.4, 128.6], [-28.2, 10.2, 113], mix(0.98, 0.92, ease(t, 40, 130))) : eye([-25.6, 9.7, 124.6], [mix(-28.8, -28.4, ease(t, 40, 130)), 8.7, 113], mix(0.78, 0.7, ease(t, 40, 130)))) },
     // Down through the chequers.
     { run: 'meadow', from: GONE + 52, to: SKY, eye: (t, k, shape) => {
       const h = him(k, t)
@@ -44,8 +43,9 @@ export const selected: Directed = {
     // Out of the sky; and it has not lost sight of him.
     { run: 'meadow', from: SKY, to: SKY + 80 },
     { run: 'meadow', from: DOWN - 52, to: DOWN - 4 },
-    { run: 'meadow', from: DOWN - 4, to: DOWN + 56, eye: beside },
-    // It puts everything back, and nothing in the world is wrong.
-    { run: 'meadow', from: DOWN + 98, to: DOWN + 194, eye: beside },
+    // There they lie, and it lets go of him at last.
+    { run: 'meadow', from: DOWN - 4, to: DOWN + 34, eye: (_t, _k, shape) => (upright(shape) ? eye([-26, 13.2, 131.4], [-30.8, 7.4, 124.8], 0.96) : eye([-26, 12.4, 130.8], [-31.2, 7.4, 125], 0.8)) },
+    // Everything is in its place again, and nothing in the world is wrong.
+    { run: 'meadow', from: DOWN + 140, to: DOWN + 214, eye: (_t, _k, shape) => (upright(shape) ? eye([-26.8, 10.4, 133.6], [-32.7, 8.9, 125], 0.96) : eye([-27.2, 9.9, 132.4], [-32.2, 8.8, 124.9], 0.76)) },
   ],
 }
