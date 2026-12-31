@@ -106,8 +106,8 @@ export const TURN = {
   /** A little is less than a little to a thumb: 8 pixels aside of 58 shall be felt. And from this much on it is all hand, and no more of the lean it had. */
   fine: 0.85,
   sure: 0.12,
-  /** With the key let go it goes straight on sooner than it is upright: so one rolls where one looked when one let go. */
-  after: 0.4,
+  /** With the hand let go, or taken back, it goes straight on sooner than it is upright: so one rolls where one looked when one let go. */
+  after: 0.25,
   /** On the spot, radians a second, at 0, 4, 8 and 14 m/s. */
   most: [3.4, 2.4, 1.9, 1.9] as ByV,
   air: 0.7,

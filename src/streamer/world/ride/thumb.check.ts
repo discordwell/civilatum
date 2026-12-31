@@ -1,6 +1,6 @@
 // tsx src/streamer/world/ride/thumb.check.ts [feel] [stranger] [let] [mouths] [v]: does he go where the thumb points? All of them without a word.
 //   feel      on a bare field, by how many pixels the thumb is aside and how fast he is: ticks from the press to the first degree; degrees after half a second and after one; how fast and how tightly he turns then;
-//             and from one side to the other, and let go.
+//             and from one side to the other, let go, and taken back to 8 pixels.
 //   stranger  the three minutes a stranger played with a real thumb on an upright phone (2026-12-31, their moves tick by tick), six times: degrees he turned the way the thumb was aside, and the other way.
 //   let       on the roads: a key tapped or held and let go, W held on: how far is he three seconds later from the way he was given?
 //   mouths    before a tunnel, a gate, a ramp: somebody whose thumb goes to where he sees it, every half second and never quite right, and who begins early or late: how often is he in at once?
@@ -45,7 +45,7 @@ function feel(): void {
   const goes = (s: State, px: number, v: number): void => { (s.ride as Wheel).v = v; step(w, s, at(px)) }
   /** Degrees to the right since then. */
   const since = (s: State, yaw: number): number => -wrap(s.ride.yaw - yaw) * DEG
-  console.log('\nfeel: thumb    speed   first degree   after 0.5 s   after 1 s   then            leans   to the other side: nose goes there, a degree of it   let go: goes on')
+  console.log('\nfeel: thumb    speed   first degree   after 0.5 s   after 1 s   then            leans   to the other side: nose goes there, a degree of it   let go: goes on   back to 8 px: in half a second')
   for (const px of [4, 8, 15, 30, 58]) for (const v of [3, 5, 8, 12]) {
     const s = rides(v), yaw = s.ride.yaw
     let [first, half, one] = [0, 0, 0]
@@ -56,7 +56,7 @@ function feel(): void {
       if (i === 30) half = d
       one = d
     }
-    const over = structuredClone(s), lets = structuredClone(s)
+    const over = structuredClone(s), lets = structuredClone(s), less = structuredClone(s)
     let was = s.ride.yaw
     for (let i = 0; i < 60 && !s.fall; i++) { was = s.ride.yaw; goes(s, px, v) }
     const fast = since(s, was) * 60, lean = (s.ride as Wheel).lean * DEG
@@ -71,8 +71,10 @@ function feel(): void {
     }
     const left = lets.ride.yaw
     for (let i = 0; i < 90; i++) goes(lets, 0, v)
+    const back = less.ride.yaw
+    for (let i = 0; i < 30; i++) goes(less, 8, v)
     const ms = (n: number): string => (n ? `${Math.round((n * 1000) / 60)} ms` : 'never')
-    console.log(`      ${String(px).padStart(2)} px   ${String(v).padStart(4)} m/s ${ms(first).padStart(10)} ${half.toFixed(1).padStart(12)} ${one.toFixed(1).padStart(12)}   ${`${fast.toFixed(0)}/s, ${((v / Math.max(0.1, fast)) * DEG).toFixed(1)} m`.padEnd(16)}${lean.toFixed(0).padStart(3)}${ms(turned).padStart(26)}${ms(there).padStart(22)}${since(lets, left).toFixed(1).padStart(20)}${s.fall ? '  FELL' : ''}`)
+    console.log(`      ${String(px).padStart(2)} px   ${String(v).padStart(4)} m/s ${ms(first).padStart(10)} ${half.toFixed(1).padStart(12)} ${one.toFixed(1).padStart(12)}   ${`${fast.toFixed(0)}/s, ${((v / Math.max(0.1, fast)) * DEG).toFixed(1)} m`.padEnd(16)}${lean.toFixed(0).padStart(3)}${ms(turned).padStart(26)}${ms(there).padStart(22)}${since(lets, left).toFixed(1).padStart(20)}${since(less, back).toFixed(1).padStart(20)}${s.fall ? '  FELL' : ''}`)
   }
 }
 

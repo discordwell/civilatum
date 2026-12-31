@@ -22,6 +22,8 @@ const GRIP = { little: 0.9, all: 0.65 }
 const LETS = { little: 60, all: 26, over: 16 }
 /** And it turns him so many times as fast as the hand does, and so many radians a second more, at most, for a hand from a quarter to a half on: a little stays a little. */
 const HELPS = { times: 1.4, more: 0.35 }
+/** Ticks after the hand let go in which he still goes straight on sooner than he is upright. */
+const SOON = 60
 /** A hand that points to a side means what stands there, up to so far beside where he looks, in radians: the farther aside, the more of a hand it takes. */
 export const means = (lean: number): number => 0.5 + 0.9 * clamp((Math.abs(lean) - 0.1) / 0.4)
 
@@ -39,34 +41,44 @@ export function joined(own: number, to: number, hand: Hand, much: number, looks:
 export function steer(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readonly Near[], edge: number): number {
   const lean = clamp(r.lean, -edge, edge), much = Math.abs(key.lean), hand = handOf(key.lean), drives = key.drive > 0
   // It turns the way it leans, the tighter the slower it goes.
-  const leans = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * (r.v < -0.8 ? -1 : 1)
-  if (s.led === 'road') return directed(w, r, key, leans, on, near)
+  if (s.led === 'road') return directed(w, r, key, turns(lean, r.v, r.v < -0.8), on, near)
+  // Backwards it turns the other way, as a car does, for whoever means to go backwards. Whoever pushes on up something too steep and rolls down it goes where the hand points: with the thumb all the way to the right he had
+  // turned to the left for a second (somebody who tried it out on Grandma's hill, 2026-12-31).
+  const backs = r.v < -0.8 && !(drives && hand)
   const free = clamp((HELD - much) / (HELD - 0.1))
   // The mountain's planks were built for the way he turned then (places/heap/way/way.check.ts). The log rocks under him and does not turn him: else it throws him facing out to sea.
-  const own = (s.place === 'heap' ? before : answers)(r, key, leans, lean) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
+  // And whoever has not steered for a while rolls as he always did.
+  const own = (s.place === 'heap' || (!hand && s.tick - (r.meant ?? -1e6) > SOON) ? before(r, key, turns(lean, r.v, backs)) : answers(r, key, lean, edge, backs)) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
   const past = much <= 0.1 && drives ? round(w, near, r, on, hand) : 0
   if (past) r.nudge += (past - r.nudge) * 0.2
   if (!hand) return own + settle(r, on) + (drives ? led(w, s, r, 0).turn : 0)
   // The edge of a narrow way holds him back, the less the more he means it, and does not turn him round.
-  const held = own + settle(r, on) * free, goes = held * hand > 0 || r.v < 0 ? held : 0
+  const held = own + settle(r, on) * free, goes = held * hand > 0 || (r.v < 0 && !drives) ? held : 0
   // While he nearly falls the hand saves him, and means no way.
   const { turn, looks } = led(w, s, r, hand, drives && !r.trouble)
   return joined(goes, turn, hand, much, looks)
 }
 
+/** Radians a second to the right, for that much of a lean at that speed. */
+const turns = (lean: number, v: number, backs: boolean): number => ((G * TURN.gain * Math.tan(lean)) / Math.hypot(v, TURN.slow)) * (backs ? -1 : 1)
+/** So far he comes to lean for so much of a hand, as a part of the lean at which he goes over (wheel.ts `balance`). */
+const asks = (much: number): number => 0.58 * much + 0.42 * much ** 6
+
 /** What he makes of the hand and of his lean, radians a second to the right. Leaning over takes a cheese a while, and the hand is not to wait for it: it turns the nose at once, and hands him over to the lean. */
-function answers(r: Wheel, key: Key, leans: number, lean: number): number {
+function answers(r: Wheel, key: Key, lean: number, edge: number, backs: boolean): number {
   const v = Math.abs(r.v), much = Math.abs(key.lean), hand = handOf(key.lean), most = byV(TURN.most, v)
-  // A lean to the other side counts for nothing any more.
-  const holds = TURN.after + (1 - TURN.after) * clamp(much / TURN.sure), other = r.v > -0.8 && lean * hand < 0 ? 1 - clamp(much / TURN.sure) : 1
+  // What he leans further than the hand asks for he is on his way back from, and it hardly turns him any more: with the thumb taken back from 34 pixels to 9 he had gone on turning for a second as if it had not been
+  // (somebody who tried it out, 2026-12-31). A lean to the other side counts for nothing.
+  const mine = lean * hand > 0 ? clamp(lean, -edge * asks(much), edge * asks(much)) : 0
+  const own = turns(mine, r.v, backs), leans = own + (turns(lean, r.v, backs) - own) * TURN.after * (!backs && lean * hand < 0 ? 1 - clamp(much / TURN.sure) : 1)
   // A little of a hand turns the nose in the same picture. All of it goes with his weight, which takes a twentieth of a second: else the picture is thrown round with each key.
   const comes = 1 + (clamp((r.shift * hand) / (much || 1)) - 1) * clamp((much - 0.25) / 0.4)
   const nose = hand * much ** TURN.fine * byV(TURN.nose, v) * Math.max(byV(TURN.stays, v), 1 - (lean * key.lean) / TURN.gives) * comes
-  return clamp(leans * holds * other + nose, -most, most)
+  return clamp(leans + nose, -most, most)
 }
 /** The same as it was until 2026-12-31. */
 function before(r: Wheel, key: Key, leans: number): number {
-  const holds = Math.abs(key.lean) < 0.1 ? TURN.after + (1 - TURN.after) * Math.abs(r.shift) : 1
+  const holds = Math.abs(key.lean) < 0.1 ? 0.4 + 0.6 * Math.abs(r.shift) : 1
   return clamp(leans * holds + r.shift * 1.3 * Math.max(0, 1 - (r.lean * r.shift) / 0.3), -1.9, 1.9)
 }
 

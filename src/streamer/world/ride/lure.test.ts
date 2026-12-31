@@ -131,3 +131,21 @@ it('leaves him the way he was given once he has let go', () => {
     expect(Math.abs(turned(s, from) - given), `at ${at0}, ${ticks} ticks`).toBeLessThan(6)
   }
 })
+
+// "Thumb all the way right: for a whole second he does not turn right, he rolls down the hill away from it, the view even turned a little more left" (somebody who tried it out, 2026-12-31).
+it('turns where the thumb points also while he pushes on and a slope rolls him back', () => {
+  const slope = buildNow({ ...bigCheese.map, id: 'slope', half: 40, sea: null, land: (x) => Math.max(0, x) * 0.85, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], build: undefined, start: { at: [0, 0, 0], yaw: 0 } })
+  for (const side of [1, -1]) {
+    const s = create(slope, { ride: 'wheel', seed: 1, at: { at: [9, 9 * 0.85, 0], yaw: 0 } })
+    s.saves = 99
+    ;(s.ride as Wheel).v = -2
+    let most = 0
+    for (let i = 0; i < 45 && s.ride.v < 0; i++) {
+      const was = s.ride.yaw
+      step(slope, s, thumb(50 * side))
+      most = Math.min(most, turned(s, was) * side)
+    }
+    expect(most, `to ${side}`).toBeGreaterThan(-0.05)
+    expect(turned(s, 0) * side).toBeGreaterThan(5)
+  }
+})
