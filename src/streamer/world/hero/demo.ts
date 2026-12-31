@@ -8,7 +8,7 @@ import { expressions } from './mirror'
 import { acts, kinds } from './act'
 import { beats, route } from './tumble'
 import { hats } from '../hats'
-import { firstOf, IDEAS, type Idling } from './bored'
+import { firstOf, IDEAS, lasts, type Idling } from './bored'
 
 const cars: Record<string, CarModel> = {
   'Trail West': 'wagon', 'Box car': 'card', 'Cone Rally': 'racer', 'Flip Lot': 'stunt', 'Last Exit': 'family',
@@ -202,7 +202,7 @@ export function example(pose: string, t: number, lean: number, count: number, ri
         const last = { knock: 'snack', whistle: 'toss' }[pose as string] as Idling | undefined
         let stopped = 1
         while (firstOf(stopped) !== (last ?? pose)) stopped++
-        const still = Math.round(60 * (0.8 + (last ? IDEAS[last].long + 1.7 : 0) + (t % IDEAS[pose as Idling].long)))
+        const still = Math.round(60 * (0.8 + (last ? lasts(last) + 1.4 : 0) + (t % lasts(pose as Idling))))
         s.tick = stopped + still
         r.body = { ...newPoise(), still }
       } else r.body = { ...newPoise(), still: s.tick }

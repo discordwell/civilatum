@@ -37,7 +37,7 @@ export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | nu
 }
 
 function* cut(gl: GL, m: Sculpt) {
-  const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 2240) : null, tufts = m.level ? yield* down(gl, m, m.level === 2 ? 4200 : 1300, tufted) : null
+  const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 1700) : null, tufts = m.level ? yield* down(gl, m, m.level === 2 ? 5600 : 1900, tufted) : null
   const vao = gl.createVertexArray(), vertices = gl.createBuffer(), indices = gl.createBuffer()
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, vertices)

@@ -170,7 +170,8 @@ void main(){
   else if(K==Tooth) c=flash;
   else if(K==Mouth) c=vec3(.42,.06,.075);
   else if(K==Tongue) c=vec3(.994,.264,.287);
-  else if(K==Tape||K==Hem) c=vec3(.28,.126,.088);
+  // Under the brim one sees what the helmet is padded with: as dark as the strap that was a gap over his forehead.
+  else if(K==Tape||K==Hem) c=K==Hem&&D.y<-.9?vec3(.72,.5,.34):vec3(.28,.126,.088);
   else if(K==Hat) c=vec3(1.,.82,.09); // the only pure yellow there is
   else if(K==Cheese||K==Crumb) c=vec3(.9,.64,.2);
   else if(K==Wax) c=vec3(.7,.08,.09);

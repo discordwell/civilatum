@@ -75,7 +75,7 @@ const snack: Idea = { long: 3.4, plays(p, t, me) {
   const { eye, near } = me, looks = between(t, 0, 0.62, 0.14), down = between(t, 0.55, 1.12, 0.14), tears = Math.max(0, 1 - Math.abs(t - 0.98) / 0.09), eats = between(t, 1.1, 2.12, 0.12), caught = between(t, 2.08, 2.68, 0.06), hides = ease((t - 2.6) / 0.16) * ease((3.4 - t) / 0.2)
   toward(p, looks, { ...FACES.unsure, smile: -0.2, yaw: eye * 0.4, turn: eye * (t < 0.32 ? 0.95 : 0.1), nod: 0.06, ears: 0.8, gaze: [t < 0.32 ? -1 : 4, 1, near * 2], hands: pair(0.4, 0.02, 0.16), you: 0 })
   // Not a hard face, he is up to something: with his brows down he looked as if he meant it badly.
-  toward(p, down, { ...FACES.sheepish, brow: 0.15, smile: 0.45, low: 0.45, wry: 0.5 * near, grit: 0.5 * tears, yaw: eye * 0.3, hips: eye * 0.2, roll: -0.42 + 0.3 * tears, coil: 0.25, up: 0.5 + 0.1 * tears, fore: -0.06, turn: eye * 0.12, nod: -0.3, gaze: [0.5, 0, 0.3 * near], you: 0, ears: -0.3, lift: 0.6, wag: 1 })
+  toward(p, down, { ...FACES.sheepish, brow: 0.15, smile: 0.45, low: 0.45, wry: 0.5 * near, grit: 0.5 * tears, yaw: eye * 0.3, hips: eye * 0.2, roll: -0.3 + 0.3 * tears, coil: 0.25, up: 0.5 + 0.1 * tears, fore: -0.06, turn: eye * 0.24, nod: -0.08, gaze: [0.5, 0, 0.3 * near], you: 0, ears: -0.3, lift: 0.6, wag: 1 })
   const chews = Math.sin(t * 34)
   toward(p, eats, { ...FACES.glad, shut: 0.75, low: 0.7, mouth: 0.26 + 0.2 * chews, cheeks: 0.9 + 0.3 * chews, yaw: eye * 0.36, turn: eye * 0.44, nod: -0.02 + 0.03 * chews, ears: 0.2 + 0.1 * chews, hands: pair(0.56, 0.24 + 0.02 * chews, 0.13), wag: 1, lift: 0.4, you: 0 })
   // Not a muscle moves.
@@ -151,8 +151,10 @@ const yawn: Idea = { long: 1.3, plays(p, t, { eye }) { yawns(p, t / 1.3, eye) } 
 export const IDEAS = { crane, snack, knock, tail, toss, whistle, polish, yawn } as const
 export type Idling = keyof typeof IDEAS
 const ORDER = Object.keys(IDEAS) as Idling[], FIRSTS = ['crane', 'snack', 'tail', 'toss', 'polish'] as const
-/** Seconds he only stands there before the first; and between two of them he looks at whoever looks at him, or about. */
-const BEGINS = 0.8, RESTS = 1.7
+/** Seconds he only stands there before the first; and between two of them he looks at whoever looks at him, or about. And so much quicker all of it goes than it is written down: none is longer than three. */
+const BEGINS = 0.8, RESTS = 1.4, PACE = 1.13
+/** Seconds it really takes. */
+export const lasts = (k: Idling): number => IDEAS[k].long / PACE
 /** With which one he begins who has stopped in that tick. */
 export const firstOf = (stopped: number): Idling => FIRSTS[Math.floor(chance(stopped) * FIRSTS.length)]!
 
@@ -170,11 +172,11 @@ export function bored(p: Pose, s: State, r: Wheel, still: number, eye: number): 
   let i = ORDER.indexOf(firstOf(s.tick - still))
   while (!his.includes(ORDER[i % ORDER.length]!)) i++
   i = his.indexOf(ORDER[i % ORDER.length]!)
-  let left = t % his.reduce((sum, k) => sum + IDEAS[k].long + RESTS, 0)
+  let left = t % his.reduce((sum, k) => sum + lasts(k) + RESTS, 0)
   for (;; i++) {
-    const idea: Idea = IDEAS[his[i % his.length]!]
-    if (left < idea.long) return idea.plays(p, left, me) ?? {}
-    left -= idea.long
+    const k = his[i % his.length]!
+    if (left < lasts(k)) return IDEAS[k].plays(p, left * PACE, me) ?? {}
+    left -= lasts(k)
     if (left < RESTS) break
     left -= RESTS
   }

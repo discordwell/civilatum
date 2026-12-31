@@ -50,7 +50,7 @@ vec3 lagsIn(mat4 f){ return transpose(mat3(f))*act(4).yzw/max(.00001,length(f[0]
 const vec3 PAD=vec3(.7,-.2,.266);
 /** Where a whisker is, \`v\` of its way out: from the pad beside his nose it goes off to the side, a good 28 degrees from the skin, then back, and hangs a little at its end. \`d\`: which side, \`j\`: which of the three. */
 vec3 whisker(float d,float j,float v,mat4 f){
-  vec3 root=PAD*vec3(1.,1.,d), q=root+vec3(-.012*abs(j)-(.12+.06*j)*v-.34*v*v,.036*j-(.07+.03*abs(j))*v+(.02+.25*j)*v*v,d*(.012*j+(1.-.07*abs(j))*v-.08*v*v));
+  vec3 root=PAD*vec3(1.,1.,d), q=root+vec3(-.012*abs(j)-(.12+.06*j)*v-.34*v*v,.036*j-(.07+.03*abs(j))*v+(.02+.25*j*(1.-.75*max(0.,d*FAR)))*v*v,d*(.012*j+(1.-.07*abs(j))*v-.08*v*v));
   q+=moved(root,0.)-root+vec3(0.,.02,.05*d)*gapes();
   q.y+=v*v*(.032*sin(extra.z*.22+d*3.+j)+extra.w);
   q+=lagsIn(f)*v*v*.22;
@@ -205,7 +205,7 @@ void main(){
       // A ribbon that turns to whoever looks, a pixel and a half wide at the least; where it would be thinner there is less of it, and at its tip nothing.
       float d=sign(q.z), v=data.y;
       vec3 a=whisker(d,data.z,v,f), b=whisker(d,data.z,v+.03,f), to=relative(f,eye)-a, across=cross(b-a,to);
-      float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), wide=.0052*(1.-.55*v)*smoothstep(-.012,.02,v);
+      float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), wide=.0044*(1.-.55*v)*smoothstep(-.012,.02,v);
       q=a+across/max(length(across),1e-6)*data.x*max(wide,.75*px);
       n=normalize(to);
       fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),.42,1.)*(1.-smoothstep(.5,1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
@@ -259,13 +259,13 @@ void main(){
     vec3 way=normalize(relative(f,eye)-q);
     float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), c=dot(normalize(n),way), edge=smoothstep(-.45,-.15,c)*(1.-smoothstep(.16,.5,c));
     // Combed back and down on his head, down on his chest, and along what is long.
-    vec3 comb=(b==0||K==Collar?vec3(-.7,-.6,0.):b>=9?vec3(1.,0.,0.):vec3(-.1,-1.,0.))+.6*vec3(cos(a),sin(a),sin(3.*a)), hang=lagsIn(f);
+    vec3 comb=(b==0||K==Collar?vec3(-.7,-.6,0.):b>=9?vec3(1.,0.,0.):vec3(-.1,-1.,0.))+.75*vec3(cos(a),sin(a),sin(3.*a)), hang=lagsIn(f);
     comb-=n*dot(n,comb);
     hang-=n*min(0.,dot(n,hang));
-    float long_=(.032+.028*data.w)*edge;
+    float long_=(.03+.052*data.w*data.w)*edge;
     vec3 out_=n*.95+comb*.25, side=cross(way,out_+t*comb*.5);
     q+=long_*(out_*(t-.16)+t*t*(comb*.5+hang));
-    q+=side/max(length(side),1e-5)*s*max(.0115,1.1*px)*(1.-.8*t)*min(1.,edge*1.6);
+    q+=side/max(length(side),1e-5)*s*max(.0095,1.1*px)*(1.-.8*t)*min(1.,edge*1.6);
     fluff=vec3(1.+(.95-.45*t)*smoothstep(.12,.6,edge),s,t*edge*edge);
     if(b>=abs(down)) q=vec3(0.);
   }else if(down!=0){

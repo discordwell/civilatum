@@ -6,13 +6,13 @@ import { relative } from './frame'
 // From three quarters, which is how one sees him most, his nose lies before the eye that is farther off, and that eye looks past us: two black balls beside each other (an art director, 2026-12-31).
 // So he is drawn as everybody draws a mouse from there: the farther eye turned to us, and his muzzle less turned than his head. From the front there is nothing of all this.
 
-/** Middle and size of an eye and of his nose, seen from his head (draw/portrait.ts, draw/mien.ts `bead_`). */
-export const EYE = { at: [0.484, 0.004, 0.349] as V3, r: 0.185 }, NOSE = { at: [0.858, -0.114, 0] as V3, r: 0.112 }
+/** Middle and size of the farther eye, as it is drawn from there, and of his nose, seen from his head (draw/portrait.ts, draw/mien.ts `bead_`). */
+export const EYE = { at: [0.484, 0.02, 0.305] as V3, r: 0.17 }, NOSE = { at: [0.858, -0.114, 0] as V3, r: 0.112 }
 /** Fur there has to be between the two in the picture: a third of an eye. So far his nose goes for that at the most, to the side and down. */
-const FUR = 0.12, MOST = { side: 0.19, down: 0.15 }
+const FUR = 0.12, MOST = { side: 0.2, down: 0.17 }
 const RAD = Math.PI / 180
 /** Degrees beside his nose from which on it begins, and at which it is all there; and those at which that eye goes behind his head, and nothing is left to be done. */
-const FROM = [9, 26], TILL = [62, 88]
+const FROM = [9, 26], TILL = [58, 78]
 
 /** `far`: which eye is farther off, + the right one, and how much of the cheat there is; `side` and `down`: so far his muzzle goes. */
 export interface Cheat { far: number; side: number; down: number }

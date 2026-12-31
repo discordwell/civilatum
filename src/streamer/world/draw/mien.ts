@@ -54,6 +54,8 @@ vec3 felt_(vec3 q,float lower){
   // Cheeks full of air.
   float puff=colour.x*exp(-sq((y+.238)*4.6)-sq((z-.433)*4.8));
   d.z+=side*z*.211*puff; d.x+=.107*puff*smoothstep(.16,.56,q.x); d.y+=.034*puff;
+  // And round his farther eye there is a little more of him, so that it lies in his face and not on its edge.
+  d.z+=side*.04*max(0.,side*FAR)*exp(-sq(y/.24)-sq((z-.52)/.17));
   q+=d;
   // The jaw: along the lips as far as they part, and further down all of the chin.
   float all_=(1.-smoothstep(.24,.56,z))*smoothstep(-.02,.34,q.x);
@@ -116,13 +118,14 @@ struct Bead { vec3 o,out_,up,side; float big; };
 Bead bead_(float d){
   Bead e;
   float far_=max(0.,d*FAR);
-  e.o=vec3(.508,.004+.022*far_,.367*d)+normalize(vec3(.807,0.,.59*d))*(-.03+.024*face.y-.03*face.x);
+  // It goes a little into his head and up: on the outline of his cheek it had been a ball that somebody has stuck on.
+  e.o=vec3(.508,.004+.022*far_,(.367-.045*far_)*d)+normalize(vec3(.807,0.,.59*d))*(-.03+.024*face.y-.03*face.x);
   // The farther one is turned to us with its lids, or one would look along their hinge, and the upper one would hang before it like a flap.
   float turn_=d*(.631-.5*far_);
   e.out_=vec3(cos(turn_),0.,sin(turn_));
   e.up=vec3(0.,1.,0.);
   e.side=cross(e.out_,e.up);
-  e.big=(1.+.07*face.y)*(1.-.09*far_);
+  e.big=(1.+.07*face.y)*(1.-.1*far_);
   return e;
 }
 /** How high the edge of the upper lid stands in front, and of the lower one, in radians over the middle of the eye. Closed they meet; pushed up from below, in a bow. */
