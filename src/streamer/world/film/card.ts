@@ -1,4 +1,5 @@
 import { add, atIn, box, clamp, cross, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { nearOf } from '../draw/light'
 import { CARS } from '../ride/cars'
 import { AT as BAR } from '../isle/cursor/bar'
 import { confetti } from '../isle/finds'
@@ -32,6 +33,9 @@ export interface Card {
   line: string
   /** It is 1985, with a hundred and fifty rows of points and sixteen colours: the shelf is of one of them, or one reads its pattern and not the address. */
   old: boolean
+  /** How much there is of each place's light where it stands. The camera is so far from it, with a tower of hats and upright, that the sun of the next place had shone on the backs of the letters: brown on brown (a stranger at
+   * the cliff of the desert, 2026-12-31). */
+  lit: Readonly<Record<string, number>>
   /** Whom of the island's one does not see on it: they would be behind the letters. */
   without: string[]
 }
@@ -160,9 +164,8 @@ const BESIDE = 12
 /** Lying and upright, when he is down on it and at its very end: the eye goes a good way round it, and one place is good for all of it. */
 const SEEN = ([16 / 9, 9 / 16] as const).flatMap((shape) => [HIS, 222].map((n) => ({ n, shape })))
 /** Where the light comes from the side and from before, and only the sky is behind it: as high up as it needs to have nothing behind it, and in the background the sea rather than the mountain. */
-function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' | 'without'>): Generator<void, Frame, void> {
+function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' | 'lit' | 'without'>): Generator<void, Frame, void> {
   const near = s.ride.at
-  const sun = sunOf(w, game, s, near), noon = Math.atan2(sun[2], sun[0]), low = Math.hypot(sun[0], sun[2])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
   const title = w.loose.find((l) => l.kind === KINDS[2])?.at
   // The basket on the mountain, and the scroll bar far out in the sea: thin, and so hardly any of a picture, but one looks there and not at the letters.
@@ -173,9 +176,10 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
   const eyes = (at: Frame): { e: Eye; shape: number }[] => SEEN.map(({ n, shape }) => ({ e: cardEye({ ...c, at }, n, shape), shape }))
   let i = 0
   for (const away of [0, 45]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4]) for (const up of [30, 45, 62, 85, 120]) {
-    const o: V3 = [near[0] * (1 + away / out), 0, near[2] * (1 + away / out)]
+    const x = near[0] * (1 + away / out), y = near[2] * (1 + away / out), o: V3 = [x, land(x, y) + up, y]
+    const sun = sunOf(w, game, s, o), noon = Math.atan2(sun[2], sun[0]), low = Math.hypot(sun[0], sun[2])
     const z: V3 = [Math.cos(noon + turn), 0, Math.sin(noon + turn)]
-    const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
+    const at: Frame = { o, x: cross([0, 1, 0], z), y: [0, 1, 0], z }
     if (w.solid.touch(add(at.o, [0, 1, 0], mid), Math.max(mid, c.lies.wide / 2)).length) continue
     let [behind, words, wire] = [0, 0, 0]
     for (const { e, shape } of eyes(at)) {
@@ -232,7 +236,7 @@ export function* carded(w: World, game: Game<any> | null, s: State, g: Great | n
   // His arms are up, and he has just jumped onto it.
   const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
   const c = { tall, broad, line, old: game?.style === '1985', lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }
-  const card = { ...c, at: yield* stage(w, game, s, c) }
+  const at = yield* stage(w, game, s, c), card = { ...c, at, lit: Object.fromEntries(w.map.places.filter((p) => p.light).map((p) => [p.id, nearOf(p, at.o)])) }
   // Whoever flies about there, an arrow, a window, a flamingo of thirty metres: the title is not the place for them.
   const without: string[] = []
   for (const { n, shape } of SEEN) {
@@ -262,7 +266,7 @@ function farOf({ tall, broad }: Pick<Card, 'tall' | 'broad'>, c: Setting, shape:
   }
   return far
 }
-export function cardEye(card: Omit<Card, 'without'>, n: number, shape: number): Eye {
+export function cardEye(card: Omit<Card, 'lit' | 'without'>, n: number, shape: number): Eye {
   const { at, tall } = card, c = settingOf(card, shape)
   // All of it fits, he with all his hats too; and it comes a little nearer while one reads.
   const far = farOf(card, c, shape) * (1.05 - 0.05 * smooth(n / 200))

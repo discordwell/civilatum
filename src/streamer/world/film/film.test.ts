@@ -8,7 +8,8 @@ import type { Actor, Input, State } from '../types'
 import { lens } from '../land/lens'
 import { hero } from '../hero'
 import { Sink } from '../../deadwatch/ending/mesh'
-import { cardEye, cardState, lineOf } from './card'
+import { weather } from '../draw/light'
+import { carded, cardEye, cardState, lineOf } from './card'
 import { faces } from './coarse'
 import { cutFilm, FPS, type Film } from './cut'
 import { open } from '.'
@@ -220,6 +221,19 @@ describe('what one sees of him', () => {
       expect(top.y).toBeGreaterThan(0)
       expect(top.x).toBeGreaterThan(0)
       expect(top.x).toBeLessThan(width)
+    }
+  }, 60_000)
+
+  // At the cliff of the desert they were brown on brown: the camera stood so far off that it had the sun of the next place (2026-12-31).
+  it('the letters of the card have the light in their face, however far off one stands for his hats', () => {
+    for (const [x, z] of [[-215, -211], [-30, 168], [190, -190]] as const) {
+      const s = create(w, { ride: 'wheel', seed: 3, at: { at: [x, w.solid.under(x, 90, z)!.y, z], yaw: 0 }, found: ['box', 'party', 'crown', 'cowboy', 'top', 'duck'] })
+      s.game = bigCheese.begin(s, w, 0)
+      const card = done(carded(w, bigCheese, s, null))
+      for (const shape of [16 / 9, 9 / 16]) {
+        const { sun } = weather(w, cardEye(card, 222, shape).at, { ...bigCheese.look!(s.game as Rules, s, w, 1920), lit: card.lit }, s.night)
+        expect(sun[0] * card.at.z[0] + sun[2] * card.at.z[2], `${x}, ${z}, ${shape}`).toBeGreaterThan(0.3)
+      }
     }
   }, 60_000)
 
