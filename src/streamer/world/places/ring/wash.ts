@@ -24,7 +24,7 @@ const LOW = HIGH - 0.42, DUCKS = 2.6
 /** From there on one looks in at him: so far before the way in, until he is so far out of it again. */
 const LOOKS = { from: 2.2, to: 5.5 } as const
 /** The eye: so far before him and never nearer to the way out than that; so high; and so far to the side on which the last brush is not. */
-const EYE = { before: 9.4, out: 3.2, high: 1.5, side: 1.3 } as const
+const EYE = { before: 9.4, out: 1.8, high: 1.5, side: 1.3 } as const
 interface WashMe { foam: number; shine: number; inside: boolean; spin: number; fast: number; /** The way he goes through it, clockwise 1: from just before it until he is out. */ way: 0 | 1 | -1; stoop: number; stoopV: number }
 
 export function wash(site: Site): void {
@@ -131,8 +131,9 @@ export function wash(site: Site): void {
       // He comes towards it, and once he is near it goes on before him.
       const from = way > 0 ? Math.max(out + EYE.out, here + EYE.before) : Math.min(out - EYE.out, here - EYE.before), p = along(from, EYE.side * -Math.sign(BRUSHES[way > 0 ? 1 : 0].side))
       const eye: V3 = [p.x, site.land(p.x, p.z) + EYE.high, p.z], tall = towerHigh(s), high = 3.6 + tall * Math.min(1, s.stoop ?? 1)
-      // One lens all the way, as wide as it takes when he is near and all of them are up again: he grows, and nothing zooms.
-      const wide = Math.min(1.25, Math.max(0.62, 2 * Math.atan((3.9 + tall) / 2 / (shape < 1 ? 0.52 : 0.62) / EYE.before)))
+      // He grows as he comes; the lens opens by a few degrees on the way, so slowly that nothing zooms, until all of them are in it who are up again behind the sign.
+      const far = Math.hypot(him[0] - eye[0], him[2] - eye[2]), share = 0.62 - 0.16 * Math.min(1, Math.max(0, far / EYE.before - 1))
+      const wide = Math.min(1.25, Math.max(0.5, 2 * Math.atan((3.9 + tall) / 2 / (shape < 1 ? share * 0.84 : share) / far)))
       return { at: eye, aim: [him[0], him[1] + high * 0.52 + 0.2, him[2]], up: [0, 1, 0], wide, near: 1, on: [him[0], him[1] + 1.95, him[2]] }
     },
   })
