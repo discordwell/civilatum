@@ -94,3 +94,10 @@ it('says strike for his own first pin, whether or not one lies there already', (
   for (let k = 0; k < 300 && !s.moments.some((m) => m.kind === 'strike' && m.weight >= 4); k++) step(w, s, { drive: 1 })
   expect(s.moments.some((m) => m.kind === 'strike' && m.weight >= 4)).toBe(true)
 })
+// Regression (a stranger, 2026-12-31): "the pins are already tumbling while I am still two lengths away. I wanted to be the ball." It was the anvil on his own head, and the lift of the jury.
+it('leaves the pins to him: with nothing but W from the gate his is the first of them to fall', () => {
+  const s = create(w, { seed: 3, ride: 'wheel', at: w.spots['flips.gate']! })
+  for (let k = 0; k < 1100 && !s.moments.some((m) => m.kind === 'strike'); k++) step(w, s, { drive: 1 })
+  expect(s.found).toContain('anvil')
+  expect(s.moments.filter((m) => m.kind === 'strike').map((m) => m.weight)).toEqual([4])
+})
