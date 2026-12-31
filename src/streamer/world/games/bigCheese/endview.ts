@@ -12,7 +12,6 @@ import { hatOf } from '../../hero/hats'
 import { confetti, rays } from '../../isle/finds'
 import { topOf } from '../../isle/tower'
 import { towerHigh } from '../../ride/hats'
-import { fit } from '../../ride/lent'
 import { clamp } from '../../ride/tuning'
 import type { Eye, RGB, Shot, State, V3, World } from '../../types'
 import { flying, inShaft, PRESS, SHAFT, type End } from './end'
@@ -141,11 +140,13 @@ export function draw(e: End, s: Sink, st: State, w: World, shot: Shot): void {
   })
 }
 
-/** In a picture that is held upright there is no room beside him: there he is in the middle of it. In the bottom of the shaft half of his face had been outside (2026-12-31). */
+/** The angle of its lens; and in a picture that is held upright it opens just so far that he is in it with both ears, as large as he can be. */
+const WIDE = 1.02, EARS = 0.33
+/** Held upright there is no room beside him, and he is in the middle: at the bottom of the shaft half of his face had been outside (2026-12-31). */
 export function eye(e: End, s: State, shape: number): Eye {
   const t = s.tick - e.tick
   const p = s.ride.at
-  const room = clamp((shape - 0.5) / 1.1), wide = fit(1.02, shape)
+  const room = clamp((shape - 0.5) / 1.1), wide = 2 * Math.atan(Math.max(Math.tan(WIDE / 2), EARS / shape))
   if (inShaft(e)) {
     // Across the shaft, at his height: the layers go by behind him.
     const near = e.phase === 'still' ? 1 - 0.22 * Math.min(1, t / 40) : 1

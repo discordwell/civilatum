@@ -26,7 +26,7 @@ import './page.css'
 const COOL = 8.9
 /** Milliseconds between two savings. */
 const SAVES = 2000
-/** And between two taps that are one: the X of the window lies where the pause was. */
+/** So long somebody has to have seen the window before a tap can be meant for its X: that lies where the pause was. */
 const TWICE = 500
 /** How wide the thumb's stick is, in CSS pixels, and where it may lie, as a part of the picture (page.css). */
 const STICK = 116, LIES = { home: 0.08, beside: 0.35 } as const
@@ -134,13 +134,15 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
     cheese.key!(rulesOf(s), key, s, on.current)
     clip()?.touched()
   }, [s, plays])
-  // The second tap of two is not meant for what has just come under the finger: the pause had opened and shut again (2026-12-31).
-  const tapped = useRef(-TWICE)
+  // Of two quick taps on the pause the second one is not meant for what has just come under the finger, nor for the button itself, which is there until the next picture: it had opened and shut again (2026-12-31).
+  const deaf = useRef(0)
   const taps = useCallback((key: string): void => {
-    tapped.current = performance.now()
+    if (rulesOf(s).pause) return
+    deaf.current = Infinity
     press(key)
-  }, [press])
-  const inWindow = useCallback((key: string): void => { if (key !== PRESS.resume || performance.now() - tapped.current > TWICE) press(key) }, [press])
+  }, [s, press])
+  const seen = useCallback((): void => { if (deaf.current === Infinity) deaf.current = performance.now() + TWICE }, [])
+  const inWindow = useCallback((key: string): void => { if (key !== PRESS.resume || performance.now() > deaf.current) press(key) }, [press])
   // While he shows what has just happened, everything waits.
   const [tape, setTape] = useState<Tape | null>(null)
   const shows = useRef(false)
@@ -195,7 +197,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
     }
     return s
   }
-  const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
+  const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film, seen }), [again, s, level, film, seen])
   const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>

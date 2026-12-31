@@ -13,8 +13,8 @@ it('his face is whole in all of the ending, whatever shape the picture has', () 
     do {
       s.tick++
       const from = eye(e, s, w / h), shot = shotOf(from, viewOf(from, w / h), w, h), [x, y, z] = s.ride.at, face = shot.see([x, y + 2.75, z])!
-      // With his ears it is 1.6 m wide.
-      const half = (0.8 * h) / (2 * Math.tan(from.wide / 2) * face.far), said = `${w} x ${h}, ${hats.length} hats, ${e.phase}`
+      // With his ears it is so wide.
+      const half = (0.95 * h) / (2 * Math.tan(from.wide / 2) * face.far), said = `${w} x ${h}, ${hats.length} hats, ${e.phase}`
       expect(Math.min(face.x, w - face.x), said).toBeGreaterThan(half)
       expect(Math.min(face.y, h - face.y), said).toBeGreaterThan(half)
     } while (!ending(e, s, {} as World, false))

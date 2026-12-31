@@ -1,4 +1,4 @@
-import { useState, type FC } from 'react'
+import { useEffect, useState, type FC } from 'react'
 import { useHands } from '../world/hands'
 import { Bar } from '../world/isle/TrashBar'
 import type { Foot } from '../world/isle/trashfoot'
@@ -17,11 +17,14 @@ interface Asked {
   /** How often the button on the top has been down, once it has been in this run: starting again is another round then. */
   next(): number | null
   film(): void
+  /** The window is there. */
+  seen(): void
 }
 /** What one can press and set in the pause. */
-export const pauseFoot = ({ again, next, film }: Asked): Foot => function PauseFoot({ s, press }) {
+export const pauseFoot = ({ again, next, film, seen }: Asked): Foot => function PauseFoot({ s, press }) {
   const [sure, ask] = useState(false)
   const hands = useHands(), round = next()
+  useEffect(seen, [])
   return <footer className="cheese-foot">
     <button type="button" className="trash-go" autoFocus={hands !== 'fingers'} onClick={() => press(PRESS.resume)}>Go on</button>
     {s.inside && <button type="button" onClick={() => press(PRESS.leave)}>Leave this game</button>}
