@@ -24,5 +24,5 @@ export const PLACES: readonly Place[] = [
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
-  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, build() {} },
+  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, build: standIn('alp') },
 ]

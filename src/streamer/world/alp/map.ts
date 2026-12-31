@@ -12,7 +12,8 @@ const TURF: readonly RGB[] = [[0.36, 0.56, 0.2], [0.44, 0.62, 0.22], [0.3, 0.5, 
 const rock: RGB = [0.56, 0.55, 0.55], gravel: RGB = [0.66, 0.6, 0.52]
 function paint(x: number, z: number, _y: number, steep: number): Paint {
   const e = edge(x, z), b = brook(x, z)
-  if (e < 2 || steep > 1.05) return { floor: 'stone', tint: rock }
+  // The upper corner of a square that hangs over the edge is stone too, or its green ran down the cliff in stripes thirty metres long.
+  if (e < 4.5 || steep > 1.05) return { floor: 'stone', tint: rock }
   if (b.d < b.wide + 1.5 + hills(x / 5, z / 5, 8)) return { floor: 'stone', tint: gravel }
   // What a meadow has: here clover, there moss, there dry grass.
   const k = blots(x / 23, z / 23, 9), n = k > 0.35 ? 3 : k > 0 ? 1 : k > -0.35 ? 0 : 2
