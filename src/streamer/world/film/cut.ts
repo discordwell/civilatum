@@ -1,6 +1,6 @@
 import { clamp, dice, smooth } from '../../deadwatch/ending/mesh'
 import type { Eye } from '../types'
-import { greats, liked, MUCH, type Great, type What } from './best'
+import { apart, liked, MUCH, told, type Great, type What } from './best'
 import { AIR, FALL, Y, type Tape } from './memory'
 import { cardEye, carded, tells, type Card } from './card'
 import type { Reel } from './reel'
@@ -191,10 +191,8 @@ function tidied(list: Slot[], a: number, b: number, jumps: readonly number[]): S
 
 /** Which one it is about. `other`: about something else, if there was something else. */
 function pick(tape: Tape, other: boolean): { great: Great; all: Great[] } {
-  const first = Math.min(tape.from + s(1.5), tape.to), all = greats(tape, first, tape.to)
-  const best = all.filter((g) => g.worth > MUCH).sort((x, y) => liked(y, tape.to) - liked(x, tape.to)), [top] = best
-  // The bang, the flight and the landing are one thing and not three.
-  const great = (other && best.find((g) => g.at < top!.from - s(1) || g.at > top!.to + s(1))) || top
+  const all = told(tape), best = all.filter((g) => g.worth > MUCH).sort((x, y) => liked(y, tape.to) - liked(x, tape.to)), top = tape.about ?? best[0]
+  const great = (other && top && best.find((g) => apart(g, top))) || top
   if (great) return { great, all }
   // Nothing much: the last ten seconds, for he looks good in them; and if there is a word for something small in them, that.
   const at = Math.max(tape.from, tape.to - s(5))
@@ -212,6 +210,9 @@ function wetAt({ w, at, from }: Tape, under: number): number {
   for (let t = under; t > least && wet - t < 30; t--) if (at(t)[Y]! < sea) wet = t
   return wet > least + s(1) && wet < under ? wet : 0
 }
+
+/** What "Another cut" goes through: of two things he may have meant one and the other, in turn. */
+export const filmOf = (tape: Tape, n: number): Generator<void, Film, void> => (tape.also ? cutFilm(n % 2 ? tape.also : tape, n >> 1) : cutFilm(tape, n))
 
 /** `n`: which cut of it, 0 the first. It yields often. */
 export function* cutFilm(tape: Tape, n = 0): Generator<void, Film, void> {

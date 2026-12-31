@@ -148,6 +148,34 @@ it('whoever asks in the middle of a fall has all of it, and whoever asks twice h
   expect(open()?.to).toBe(s.tick)
 }, 60_000)
 
+// Right after the best jump of her ride a stranger pressed C and watched a crash of before; in a fall two others were told of the hat they had found before it (2026-12-31).
+it.each([
+  ['after a landing', 'ring.bell', 'jump', (s: State) => ({ drive: 1, jump: s.tick > 300 && s.tick < 340 }), (s: State, landed: number) => landed > 0 && s.tick === landed + 60],
+  ['in a fall', 'fall', 'fall', (s: State) => ({ drive: s.tick > 20 ? 1 : 0 }), (s: State) => !!s.fall],
+  ['after a hat', 'ring.bell', 'hat', () => ({ drive: 1 }), (s: State) => s.tick === 220],
+] as const)('whoever presses %s means that, and the hat of before is another cut', (_, at, what, keys, presses) => {
+  forget()
+  const s = create(w, { ride: 'wheel', seed: 3, at: w.spots[at] ?? spotOf(w, SCENES.find((x) => x.id === at)!) }), game = (s.game = bigCheese.begin(s, w, 0)) as Rules
+  let landed = 0, over = 0, film: ReturnType<typeof open> = null
+  for (let pressed = false; !film && s.tick < 900;) {
+    if (s.tick === (at === 'fall' ? 95 : 120)) s.moments.push({ kind: 'hat', what: 'box', weight: 5, power: 1, tick: s.tick + 1, at: s.ride.at })
+    const k = keys(s), input = bigCheese.input!(game, s, w, k), was = s.ride.air, fell = s.fall
+    step(w, s, input)
+    bigCheese.step(game, s, w, input)
+    remember(w, bigCheese, s, k)
+    if (was > 40 && !s.ride.air) landed = s.tick
+    if (fell && !s.fall) over = s.tick
+    if (pressed ? due() : presses(s, landed)) (pressed = true), (film = open())
+  }
+  const first = done(cutFilm(film!))
+  expect(first.great.what).toBe(what)
+  expect(first.track.to).toBeGreaterThanOrEqual(Math.max(landed, over))
+  if (what === 'jump') expect(done(cutFilm(film!.also!)).great.what).toBe('hat')
+}, 60_000)
+const done = <T,>(work: Generator<void, T, void>): T => {
+  for (let x = work.next(); ; x = work.next()) if (x.done) return x.value
+}
+
 // Others draw him, his hats and his cars, throw him about, and lay flamingos in his way. The film has to have all of him in it all the same.
 describe('what one sees of him', () => {
   const filmed = (id: string, hats?: readonly string[]): Film => {

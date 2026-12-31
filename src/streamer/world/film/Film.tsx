@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { createPortal } from 'react-dom'
 import { borrow, type Loan } from '../view'
 import { whereOf } from './card'
-import { cutFilm, type Film as Cut } from './cut'
+import { filmOf, type Film as Cut } from './cut'
 import { make, rest, Stopped, type Made } from './make'
 import { play, watched, type Playing, type Watched } from './play'
 import { replay } from './replay'
@@ -72,8 +72,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     let gone = false
     setFilm(null)
     void (async () => {
-      // Of two things he may have meant one and the other, in turn.
-    const work = tape.also ? cutFilm(n % 2 ? tape.also : tape, n >> 1) : cutFilm(tape, n)
+      const work = filmOf(tape, n)
       try {
         for (let until = performance.now() + 9; !gone;) {
           const x = work.next()

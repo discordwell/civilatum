@@ -1,5 +1,5 @@
 // ?game=streamer&only=world-film: a dozen things that happen on the island, and the film that is made of each.
-//   &clip=fall (scenes.ts), or `bot` whatever the game's own hands do  &cut=0 which cut  &play=bigCheese  &hats=box,party  &strip=1 twenty-four pictures of it on a sheet, in place of the film  &upright=1 for a phone  &n=24
+//   &clip=fall (scenes.ts), or `bot` whatever the game's own hands do  &long=6 pressed after so many seconds  &cut=0 which cut  &play=bigCheese  &hats=box,party  &strip=1 twenty-four pictures of it on a sheet, in place of the film  &upright=1 for a phone  &n=24
 // From a script: film.strip('fall', 0) , film.big('fall', 0, 0.5) one picture in full size, film.times() what it costs.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { GAMES } from '../games'
@@ -7,8 +7,9 @@ import { buildNow } from '../land/build'
 import { painter as paint } from '../draw'
 import { create, step } from '../ride'
 import type { Game, State, World } from '../types'
-import { cutFilm, type Film as Cut } from './cut'
-import { forget, remember, tape, type Tape } from './memory'
+import { filmOf, type Film as Cut } from './cut'
+import { forget, remember, type Tape } from './memory'
+import { asked } from './worth'
 import { make } from './make'
 import { reel } from './reel'
 import { SCENES, spotOf, type Scene } from './scenes'
@@ -23,21 +24,21 @@ async function island(): Promise<{ w: World; game: Game }> {
   const game = await GAMES[query.get('play') ?? 'bigCheese']!()
   return (got = { game, w: buildNow(game.maps?.(0) ?? game.map) })
 }
-/** He plays it, at once. */
+/** He plays it, at once, and presses C at the end of it: `&long=` so many seconds. */
 async function played(id: string): Promise<Tape> {
   const { w, game } = await island()
-  const scene: Scene = SCENES.find((x) => x.id === id) ?? { id, at: 'start', long: Number(query.get('long') ?? 30), keys: () => (s: State) => game.bot(s.game, s, w) }
+  const scene: Scene = SCENES.find((x) => x.id === id) ?? { id, at: 'start', long: 30, keys: () => (s: State) => game.bot(s.game, s, w) }
   forget()
   const s = create(w, { ride: game.ride, seed: 3, at: spotOf(w, scene), found: query.get('hats')?.split(',') ?? scene.hats })
   s.game = game.begin(s, w, 0)
   const keys = scene.keys()
-  for (let i = 0; i < scene.long * 60; i++) {
+  for (let i = 0; i < Number(query.get('long') ?? scene.long) * 60; i++) {
     const k = keys(s, w, i), input = game.input?.(s.game, s, w, k) ?? k
     step(w, s, input)
     game.step(s.game, s, w, input)
     remember(w, game, s, k)
   }
-  return tape()!
+  return asked()!
 }
 function at<T>(work: Generator<void, T, void>): T {
   for (;;) {
@@ -60,7 +61,7 @@ function Clips() {
     const films = new Map<string, Cut>()
     const film = async (id: string, n: number): Promise<Cut> => {
       const key = `${id} ${n}`
-      if (!films.has(key)) films.set(key, at(cutFilm(await played(id), n)))
+      if (!films.has(key)) films.set(key, at(filmOf(await played(id), n)))
       return films.get(key)!
     }
     const says = (f: Cut): string => `${f.great.what} ${f.great.name ?? ''} ${f.great.worth.toFixed(1)}: ${f.shots.map((x) => `${x.kind} ${((x.b - x.a) / 60).toFixed(1)}`).join(', ')}; ${(f.length / 60).toFixed(1)} s`

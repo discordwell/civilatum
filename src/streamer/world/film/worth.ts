@@ -1,5 +1,5 @@
 import { finaleOf } from '../isle/finale/state'
-import { greats, liked, MUCH, type Great } from './best'
+import { apart, greats, liked, MUCH, told, type Great } from './best'
 import { AIR, BACK, FALL, lately, tape, type Tape } from './memory'
 
 /** `what` left out: there is nothing to see, or not yet, and why. */
@@ -27,6 +27,16 @@ export function waiting(): boolean {
   else if (!kept.tape && m.s.tick === m.last && m.last - kept.great.to >= AFTER_IT) kept.tape = tape()
   return !!kept
 }
+/** So long after it is over he still means it, and each second and a half later it is worth half as much. */
+const FRESH = 3 * 60, FADES = 1.5 * 60
+/** What somebody means who has pressed in tick `at`: the fall he was in; or the best of what was not over yet; or, up in the air, what became of that while he waited for the end; or the best of what was only
+ * just over. The hat of a little earlier he does not mean (a stranger pressed right after the best jump of the ride and watched eight seconds of a crash, 2026-12-31). */
+function meant(all: readonly Great[], at: number): Great | undefined {
+  const much = all.filter((g) => g.worth > MUCH), now = much.filter((g) => g.from <= at && g.to + AFTER >= at)
+  const fresh = (g: Great): number => g.worth * 0.5 ** (Math.max(0, at - g.to) / FADES)
+  const best = (list: readonly Great[]): Great | undefined => [...list].sort((a, b) => fresh(b) - fresh(a))[0]
+  return best(now.filter(({ what }) => what === 'fall' || what === 'tip' || what === 'splash')) ?? best(now) ?? much.find((g) => g.from > at) ?? best(much.filter((g) => at - g.to < FRESH))
+}
 /** What whoever asks now gets. Where there are two things he may mean, the other one is every second cut. */
 export function asked(): Tape | null {
   const m = lately(), all = tape(), it = waiting() ? kept : null
@@ -35,11 +45,14 @@ export function asked(): Tape | null {
   const that = it?.tape ?? all
   // In the climb he remembers nothing since.
   if (!all || !that || !m || all.old) return that
-  const great = it?.great ?? greats(m, Math.max(m.first, all.from), m.last).filter((g) => g.worth > MUCH).sort((a, b) => liked(b, m.last) - liked(a, m.last))[0]
+  const much = told(all), just = meant(much, pressed ?? m.last)
+  const great = it?.great ?? much.filter((g) => g.worth > MUCH && (!just || apart(g, just))).sort((a, b) => liked(b, m.last) - liked(a, m.last))[0]
+  const before = great && { ...that, about: great }
+  if (just) return { ...all, about: just, ...(before && apart(great, just) && { also: before }) }
   const age = great ? m.last - great.to : 0
-  if (age < SINCE) return all
-  const just: Tape = { ...all, from: Math.max(all.from, all.to - SINCE) }
-  return it && age < MEANT ? { ...that, also: just } : { ...just, also: that }
+  if (!before || age < SINCE) return { ...all, about: great }
+  const last: Tape = { ...all, from: Math.max(all.from, all.to - SINCE) }
+  return it && age < MEANT ? { ...before, also: last } : { ...last, also: before }
 }
 
 /** Somebody has asked, and there is no film to be had: he is told so, for two seconds and a half. */
@@ -47,7 +60,9 @@ let no: { worth: Worth; till: number } | null = null
 export const refuse = (): void => void (no = { worth: { words: lately() ? 'clip what?' : 'no cameras in here.' }, till: performance.now() + 2500 })
 
 /** He has asked for it before it was over, in the air, or with the hat still on its way to his head: he means that, and the end of it is not there yet. `from`: the tick at which he asked. */
-let waits: { from: number } | null = null, granted = false
+let waits: { from: number } | null = null, granted: number | null = null
+/** The tick in which he pressed for the film he gets now, however long he has waited for it. */
+let pressed: number | null = null
 /** Ticks it takes longer than what it is about, at the most and once it is over; and milliseconds after which the world stands still. */
 const PATIENT = 6.5 * 60, AFTER = 45, STILL = 250
 /** Whether something has begun and is not over yet. */
@@ -59,16 +74,18 @@ function goesOn(): boolean {
 }
 /** Somebody asks for a film. True: not yet. Whoever asks twice gets what there is. */
 export function later(): boolean {
-  const now = granted || waits !== null
-  granted = false
-  waits = !now && goesOn() ? { from: lately()!.last } : null
+  const since = granted ?? waits?.from ?? null
+  granted = null
+  waits = since === null && goesOn() ? { from: lately()!.last } : null
+  pressed = since
   return waits !== null
 }
 /** What he has asked for is over: once, and the next who asks gets it. */
 export function due(): boolean {
   if (!waits || goesOn()) return false
+  granted = waits.from
   waits = null
-  return (granted = true)
+  return true
 }
 const WAIT: Worth = { words: 'wait for it.' }
 
