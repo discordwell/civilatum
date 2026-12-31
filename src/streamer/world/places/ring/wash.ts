@@ -24,7 +24,7 @@ const LOW = HIGH - 0.42, DUCKS = 2.6
 /** From there on one looks in at him: so far before the way in, until he is so far out of it again. */
 const LOOKS = { from: 2.2, to: 5.5 } as const
 /** The eye: so far before him and never nearer to the way out than that; so high; and so far to the side on which the last brush is not. */
-const EYE = { before: 9.4, out: 1.8, high: 1.5, side: 1.3 } as const
+const EYE = { before: 9.4, out: 1.8, high: 1.5, side: 0.4 } as const
 interface WashMe { foam: number; shine: number; inside: boolean; spin: number; fast: number; /** The way he goes through it, clockwise 1: from just before it until he is out. */ way: 0 | 1 | -1; stoop: number; stoopV: number }
 
 export function wash(site: Site): void {
