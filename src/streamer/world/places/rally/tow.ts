@@ -15,19 +15,19 @@ import { STUFF, type Actor, type Rail, type Site, type V3 } from '../../types'
 export const TOW = 'rally.tow'
 const PACE = { walks: 3.1, tow: 6, slides: 11, waits: 1.5 } as const
 /** Metres from one handle to the next, and how high over the way the rope is. */
-const APART = 7.5, HIGH = 5, HANGS = 1.95
+const APART = 7.5, HIGH = 5, HANGS = 2.4
 const STEEL: RGB = [0.34, 0.38, 0.5], YELLOW: RGB = [1, 0.76, 0.1], RED: RGB = [0.94, 0.16, 0.2]
 
 export function tow(site: Site, plank: readonly [V3, V3], points: readonly V3[], slide: Rail): void {
   const rail: Rail = { id: TOW, kind: 'lift', reach: 2.6, speed: 0.2, push: PACE.tow, points }
   site.rail(rail)
   const way = lineOf(rail), down = lineOf(slide), rope = (d: number): V3 => add(onLine(way, d).at, [0, 1, 0], HIGH)
-  // Posts that lean out over it, and the rope from wheel to wheel.
+  // Posts that lean out over it from the left, for the eye is on the other side, and the rope from wheel to wheel.
   site.draw((s) => {
     const n = Math.round(way.long / 1.5)
     for (let i = 0; i < n; i++) line(s, turned([0, 0, 0], 0), rope((way.long * i) / n), rope((way.long * (i + 1)) / n), 0.045, STEEL, 5, STUFF.metal)
     for (const u of [0.04, 0.34, 0.66, 0.97]) {
-      const { at: p, go } = onLine(way, way.long * u), side = unit(cross([go[0], 0, go[2]], [0, 1, 0])), foot = add(add(p, side, 2.1), [0, -1, 0], 1.6), top = add(add(p, side, 1.9), [0, 1, 0], HIGH + 0.5)
+      const { at: p, go } = onLine(way, way.long * u), side = unit(cross([0, 1, 0], [go[0], 0, go[2]])), foot = add(add(p, side, 2.1), [0, -1, 0], 1.6), top = add(add(p, side, 1.9), [0, 1, 0], HIGH + 0.5)
       line(s, turned([0, 0, 0], 0), foot, top, 0.13, RED, 8, STUFF.metal)
       line(s, turned([0, 0, 0], 0), top, add(p, [0, 1, 0], HIGH + 0.25), 0.09, RED, 7, STUFF.metal)
       lathe(s, turned(add(p, [0, 1, 0], HIGH + 0.12), Math.atan2(-go[2], go[0]), Math.PI / 2), [[-0.06, 0.34], [0.06, 0.34]], YELLOW, 14, STUFF.metal)
