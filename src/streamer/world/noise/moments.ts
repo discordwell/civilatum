@@ -33,6 +33,8 @@ export interface Heard {
   far?: number
   send?: number
   weight?: number
+  /** He holds his breath: it waits until everybody comes back in, and counts from there. */
+  back?: boolean
 }
 
 /** What each knows of the one before: so that a row of cones plays the tune, and hats climb. */
@@ -58,7 +60,7 @@ const DUCK: readonly (number | null)[] = [0, 2, 1, null, 0, 1, 2, null, 2, 1, 0,
 /** The note of a chord that is nearest to another, in whatever octave. */
 const nearest = (m: number, chord: readonly number[]): number => m + chord.map((c) => (((c - m) % 12) + 18) % 12 - 6).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
 /** How high a quack is at its highest, as it is made (cast.ts). */
-const QUACKS = 436
+const QUACKS = 261.6
 const him = (w: Wave, gain = 1, after = 0): Heard => ({ w, kind: 'mouth', gain, after, weight: 2 })
 const named = (id: string, take: number, power = 1, gain = 1, more: Partial<Heard> = {}): Heard[] => {
   const w = sound(id, take, power)
@@ -92,19 +94,19 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
       const tone = DUCK[n % DUCK.length]
       if (tone === null || tone === undefined) return []
       const key = (mem.keys ?? [60, 64, 67])[tone]!
-      return [{ w: sound('quack', take)!, kind: 'mouth', gain: n < 4 ? 0.95 : 0.6, rate: mtof(key < 65 ? key + 12 : key) / QUACKS, weight: 1.5 }]
+      return [{ w: sound('quack', take)!, kind: 'mouth', gain: n < 4 ? 0.95 : 0.6, rate: mtof(key > 66 ? key - 12 : key) / QUACKS, weight: 1.5 }]
     }
     case 'wobble': return take % 2 ? [him(squeak('worried', take), 0.55)] : []
-    case 'save': return [...named('save', take, 1, 0.6 + 0.4 * p, { weight: 3 }), ...(p > 0.45 && take % 2 ? [him(squeak(take % 4 === 1 ? 'relieved' : 'happy', take), 0.6, 0.5)] : [])]
+    case 'save': return [...named('save', take, 1, 0.6 + 0.4 * p, { weight: 3, back: true }), ...(p > 0.45 && take % 2 ? [{ ...him(squeak(take % 4 === 1 ? 'relieved' : 'happy', take), 0.6, 0.3), back: true }] : [])]
     case 'fall':
       if (what === 'bonk') return [{ w: knock('pot', 1, take), kind: 'knock', gain: 1, rate: 0.72, weight: 3 }, { w: knock('plank', 1, take), kind: 'knock', gain: 0.9, weight: 3 }, him(squeak('hurt', take), 0.8, 0.05)]
       if (what === 'squash') return [...named('balloon', take, 1, 0.7, { rate: 1.35 }), { w: thunkOn(ride.floor, take), kind: 'ground', gain: 1.5, weight: 3 }]
       if (what === 'drop') return [him(squeak('curious', take), 0.8)]
       if (what === 'splash') return [him(squeak('hurt', take), 0.7)]
-      return [him(squeak('hurt', take), 0.8), ...(what === 'tip' || !what ? named('droop', take, 1, 0.9, { after: 0.12, weight: 2, kind: 'mouth' }) : [])]
+      return [him(squeak('hurt', take), 0.8), ...(what === 'tip' || !what ? named('droop', take, 1, 0.9, { after: 0.12, weight: 2, kind: 'mouth', rate: s.fall?.again ? 1.5 : 1 }) : [])]
     case 'thrown': return [...named('whoosh', take), him(sound('aaah', take)!, 0.9, 0.05)]
-    // It has fallen flat, and it is still spinning when he says he is sorry.
-    case 'coin': return [him(squeak('sorry', take), 0.6, 1.25)]
+    // As long as it spins (ear.ts).
+    case 'coin': return []
     case 'up': return [him(sound('hup', take)!, 0.8), { w: thunkOn(ride.floor, take), kind: 'ground', gain: 0.8, after: 0.12 }]
     case 'splash': return [{ w: knock('water', p, take), kind: 'knock', gain: 0.8 + 0.4 * p, weight: 3 }]
     case 'rail': return what?.includes('wire') || what?.includes('tape') ? named('wire', take, 0.5) : named('whoosh', take, 1, 1.4)

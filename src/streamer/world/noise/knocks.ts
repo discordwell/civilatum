@@ -193,18 +193,17 @@ export const THINGS = {
   stone: (dice, hard) => hit(dice, hard, [[190, 0.05, 0.5], [690, 0.04, 0.5], [1530, 0.03, 0.4], [3100, 0.018, 0.25]], 2, 0.8, 0.6),
   // The seaside, the sea, a puddle.
   water: (dice, hard) => {
-    const sec = 0.5 + 0.9 * hard
-    const out = wave(sec + 0.4)
-    // The slap; the hole that closes over him, with one deep gulp; and then all of it comes down again, in drops, many at once and then fewer and fewer.
-    add(out, shape(pass(hiss(0.5, dice), 'low', (t) => 5200 * Math.exp(-t * 13) + 420), (t) => Math.min(1, t * 160) * Math.exp(-t * 15)), 0, 0.9 + 0.7 * hard)
-    const f = 150 + 60 * dice()
-    add(out, bendy(0.2, (t) => f * (1 + 1.5 * (t / 0.2) ** 2), (t) => hump(t / 0.2) ** 0.8, 0.12), 0.07 + 0.05 * hard, 0.2 + 0.24 * hard)
-    add(out, shape(pass(hiss(sec, dice), 'band', (t) => 2300 - 900 * Math.min(1, t / sec), 0.5), (t) => Math.min(1, t * 12) * Math.exp((-4.6 * t) / sec)), 0.04, 0.2 + 0.12 * hard)
-    for (let i = 0; i < 60 + 110 * hard; i++) {
-      const u = dice() ** 1.7
-      const [hz, t] = [700 + 2600 * dice() ** 1.6, 0.012 + 0.022 * dice()]
-      add(out, bendy(t, (s) => hz * (1 + 0.35 * (s / t)), (s) => Math.min(1, s * 2500) * Math.exp((-5 * s) / t), 0), 0.07 + sec * u, 0.3 * dice() ** 2 * (1 - 0.6 * u))
-    }
+    const sec = 0.5 + 0.8 * hard
+    const out = wave(sec + 0.45)
+    // The slap; the hole that closes over him, with one deep gulp; and then all of it comes down again in handfuls: a hush with holes in it, and few drops one could count.
+    add(out, shape(pass(hiss(0.4, dice), 'low', (t) => 6000 * Math.exp(-t * 11) + 500), (t) => Math.min(1, t * 220) * Math.exp(-t * 17)), 0, 1.1)
+    const handfuls = Array.from({ length: 80 }, () => dice() ** 1.6)
+    const falls = (t: number): number => { const u = t * 46, i = Math.floor(u) % 79; return handfuls[i]! + (handfuls[i + 1]! - handfuls[i]!) * (u - Math.floor(u)) }
+    add(out, shape(pass(pass(hiss(sec + 0.3, dice), 'high', 700), 'low', (t) => 7500 - 3500 * Math.min(1, t / sec)), (t) => Math.min(1, t * 14) * Math.exp((-4.2 * t) / sec) * (0.25 + 0.75 * falls(t))), 0.03, 0.55)
+    const f = 130 + 60 * dice()
+    add(out, bendy(0.17, (t) => f * (1 + 1.7 * (t / 0.17) ** 2), (t) => hump(t / 0.17) ** 0.8, 0), 0.05 + 0.04 * hard, 0.34)
+    for (let i = 0; i < 5 + 4 * hard; i++) { const [hz, t] = [320 + 520 * dice(), 0.03 + 0.04 * dice()]; add(out, bendy(t, (s) => hz * (1 + 0.8 * (s / t)), (s) => hump(s / t), 0), 0.12 + sec * 0.7 * dice(), 0.09 + 0.09 * dice()) }
+    for (let i = 0; i < 30 + 60 * hard; i++) { const u = dice() ** 1.4; add(out, ring(push(0.2, dice, 0.9), [[1500 + 3800 * dice(), 0.006 + 0.01 * dice(), 0.6]], 0.02), 0.09 + sec * u, 1.3 * dice() ** 2.4 * (1 - 0.6 * u)) }
     return out
   },
 } satisfies Record<string, Struck>

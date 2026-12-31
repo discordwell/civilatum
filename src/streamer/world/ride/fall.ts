@@ -72,6 +72,9 @@ const AGAIN = { ...T, lies: 0.02, sits: 0.06, coin: 0.36, heave: 0.2, hop: 0.16 
 const SOON = 20
 const beat = (f: Fall): typeof T => (f.again ? AGAIN : T)
 
+/** Ticks the cheese spins like a coin before it lies: for whoever makes the noise of it. */
+export const spins = (f: Fall): number => Math.round(beat(f).coin / DT)
+
 const at3 = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 const turnOf = (yaw: number, lean: number, turn: number): Tumbler['q'] =>
   times(toQuat(leaning(yaw, lean)), about([0, 0, 1], -turn))

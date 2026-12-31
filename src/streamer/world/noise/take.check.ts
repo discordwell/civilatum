@@ -39,8 +39,12 @@ function keep(name: string, d: Drawn): void {
 }
 
 async function inNode(): Promise<void> {
-  // Some games bring a style sheet along; there is no page here to put it on.
-  registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) })
+  // Some games bring a style sheet along; there is no page here to put it on. And what only a page fetches later (vite's `glob`) is not there.
+  registerHooks({ load: (url, context, next) => {
+    if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true }
+    const it = next(url, context), text = it.source && !url.includes('node_modules') ? String(it.source) : ''
+    return text.includes('import.meta.glob') ? { ...it, source: text.replaceAll('import.meta.glob', '(() => ({}))') } : it
+  } })
   const wa = createRequire(`${process.env.WA ?? `${process.env.HOME}/ear/wa`}/x.js`)('node-web-audio-api') as Record<string, unknown>
   for (const k of ['OfflineAudioContext', 'AudioBuffer', 'AudioContext']) (globalThis as Record<string, unknown>)[k] = wa[k]
   const [{ TAKES, diary }, { buildGraph }] = [await import('./takes'), await import('../../ui/audio/engine')]

@@ -16,11 +16,11 @@ export interface Plan { song: SongId | null; lead: PlayerId; second: PlayerId | 
 type Feel = 'road' | Guest
 
 /** A round: nine times eight bars, and how much of the band. `null`: nobody, and then one hears the wheel, and somebody who picks at the
- * tune. The first is always the first one; after that nobody knows. */
+ * tune; so that one is glad when they are back, and then all of them are. The first is always the first one; after that nobody knows. */
 const ROUNDS: readonly (readonly (readonly [song: SongId | null, full: number])[])[] = [
-  [['A', 1], ['A2', 2], ['B', 3], ['C', 1], ['A', 3], ['D', 2], ['B', 3], ['A2', 4], [null, 0]],
-  [['C', 1], ['A', 2], ['B', 3], ['A2', 3], [null, 0], ['A', 1], ['D', 2], ['B', 4], [null, 0]],
-  [['B', 1], ['A2', 3], ['C', 2], ['B', 3], ['A', 4], ['D', 1], ['A2', 2], [null, 0], ['A', 1]],
+  [['A', 1], ['A2', 2], ['B', 3], [null, 0], ['A2', 4], ['C', 1], ['D', 2], ['B', 3], [null, 0]],
+  [['C', 1], ['A', 2], ['B', 3], [null, 0], ['A', 4], ['D', 2], ['A2', 1], ['B', 4], [null, 0]],
+  [['B', 1], ['A2', 3], [null, 0], ['B', 4], ['C', 1], ['A', 2], ['D', 1], ['A2', 3], [null, 0]],
 ]
 const LONG = 9
 
@@ -35,6 +35,8 @@ const FRONT: Partial<Record<PlayerId, readonly [gain: number, pan: number]>> = {
   pipes: [0.95, -0.1], whistler: [0.9, 0.12], clarinet: [1.05, -0.15], nylon: [1.15, 0.16], marimba: [1.25, 0.2], accordion: [1, -0.2], kazoo: [0.8, -0.2], celesta: [1.1, 0.2], harmonica: [1, -0.25], banjo: [1.1, 0.25],
   pizz: [1.2, 0.1], trumpet: [0.8, 0.2], pan: [1.1, 0.2], surf: [0.8, 0.22], vibes: [1.15, -0.2],
 }
+/** How hard they play when there are so few of them, 0 to 4. */
+const SOFT = [0.8, 0.72, 0.84, 1, 1.1] as const
 const plucks = (id: PlayerId): boolean => ['nylon', 'marimba', 'celesta', 'glock', 'banjo', 'pan', 'vibes', 'pizz'].includes(id)
 /** Swing: where the second half of a beat begins. */
 const SWING: Record<Feel, number> = { road: 0.575, plate: 0.55, trail: 0.63, rally: 0.53, coast: 0.51, flips: 0.52, exit: 0.6 }
@@ -57,7 +59,9 @@ const DRUMS: Record<Feel, Pattern> = {
 }
 
 /** `wish`: for whoever wants to hear one of them alone. */
-export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
+export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
+  let soft = 1
+  const mx: Mixer = { ...desk, play: (w, t, how = {}) => desk.play(w, t, { ...how, gain: (how.gain ?? 1) * soft }) }
   let plan: Plan | null = null
   let feel: Feel = 'road'
   let section = NaN
@@ -65,6 +69,8 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
   let full = 1
   let glad = -1
   let bars = 0
+  let alone = false
+  let fallen = false
   let sky = false
   let rolled = 0
   let was: PlayerId = 'clarinet'
@@ -73,9 +79,12 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
   let shift = 0
 
   const pick = <T,>(list: readonly T[], k: number, what: number): T => list[Math.floor(chance(k + seed * 31, what) * list.length)]!
+  /** The `n`th eight bars. */
+  const eight = (n: number) => { const round = Math.floor(n / LONG); return (round < 1 ? ROUNDS[0]! : pick(ROUNDS, round, 8))[mod(n, LONG)]! }
   function decide(n: number, m: Mood): Plan {
-    const round = Math.floor(n / LONG)
-    const [song, most] = (round < 1 ? ROUNDS[0]! : pick(ROUNDS, round, 8))[mod(n, LONG)]!
+    // He has got up again: nobody is away for a drink then.
+    const [song, most] = fallen && !eight(n)[0] ? (['A', 3] as const) : eight(n)
+    fallen = false
     const own = feel === 'road' ? LEADS : HOME[feel]
     let front = pick(own, n, 1)
     if (front === was) front = own[(own.indexOf(front) + 1) % own.length]!
@@ -155,6 +164,7 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
     glad(t) {
       glad = bars + 5
       full = 4
+      soft = SOFT[4]
       hit('crash', t, 1, 0.8, bars, 0.1)
       hit('thud', t, 1, 1, bars)
     },
@@ -177,6 +187,10 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
         if (m.sung && m.tune !== undefined) plan = { ...(plan ?? decide(section, m)), song: 'A', full: 3 }
         const eager = m.speed < 1.6 ? 0.95 : 1 + 3 * clamp((m.speed - 2.5) / 6.5)
         full = bars < glad ? 4 : Math.min(plan!.full, m.tune !== undefined && m.sung ? Math.max(2.2, eager) : eager)
+        const at = Math.floor(full)
+        soft = SOFT[at]! + (SOFT[Math.min(4, at + 1)]! - SOFT[at]!) * (full - at)
+        // Before all of them come in, all of them stop: one stroke, and whoever has the tune is alone with the wheel.
+        alone = n === 7 && !!plan!.song && full > 1.5 && !m.sung && bars > glad - 4 && eight(section + 1)[1] > 2
       }
       if (!plan) return
       const swing = SWING[feel]
@@ -223,20 +237,23 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
           if (slides) say(who, key - 2, t, slides, gain * 0.6, pan, k, 0.8)
           say(who, key, t + slides, clamp(len * 0.93 - slides, 0.08, 1.1), gain * (i % 8 ? 0.94 : 1.04), pan, k, 2, cents)
           // Whoever blows has somebody beside him who plucks the same notes: that is where they begin, and one hears a band and not a machine.
-          if (!plucks(who) && much > 0.3) say(feel === 'trail' ? 'banjo' : k % 256 < 128 ? 'pizz' : 'nylon', key, t, len, 0.5, -pan, k + 6, 0.9)
-          if (plan.second && much > 0.5) say(plan.second, below(key, c), t + 0.008, len * 0.85, 0.5 * (FRONT[plan.second]?.[0] ?? 0.9) * much, -pan - 0.12, k + 1, 0.8)
+          if (!plucks(who) && much > 0.3 && !alone) say(feel === 'trail' ? 'banjo' : k % 256 < 128 ? 'pizz' : 'nylon', key, t, len, 0.5, -pan, k + 6, 0.9)
+          if (plan.second && much > 0.5 && !alone) say(plan.second, below(key, c), t + 0.008, len * 0.85, 0.5 * (FRONT[plan.second]?.[0] ?? 0.9) * much, -pan - 0.12, k + 1, 0.8)
           if (plan.shine && i % 4 === 0 && full > 2.5 && much > 0.5) say(plan.shine, plan.shine === 'glock' ? key + 12 : key, t, 1, 0.5, 0.35, k + 2, 0.4)
         }
         // Somebody sings along with the road, a third under it.
         const theirs = m.sung && !lost && much > 0.5 && n > 0 ? song.line[n]![e] : null
         if (theirs !== null && theirs !== undefined) say(plan.lead, below(theirs, c), t, Math.min(1, held(song.line[n]!, e) * 2 * sec * 0.9), 0.6 * gain, -0.2, k + 9, 1)
         const answer = song.back[n]![e]
-        if (answer !== null && answer !== undefined && full > 1.2 && much > 0.4 && !lost) say(plan.back, answer + (plan.back === 'glock' ? 12 : 0), t, sec * 1.8, 0.66 * calm, -0.36, k + 3, 0.5)
+        if (answer !== null && answer !== undefined && full > 1.2 && much > 0.4 && !lost && !alone) say(plan.back, answer + (plan.back === 'glock' ? 12 : 0), t, sec * 1.8, 0.66 * calm, -0.36, k + 3, 0.5)
         const long = song.under[n]![e]
-        if (long !== null && long !== undefined && full > 1.8 && !lost) say(plan.under, long + (DOWN[plan.under] ?? 0), t, Math.min(1.2, held(song.under[n]!, e) * 2 * sec * 0.96), (plan.under === 'bows' ? 0.75 : 0.45) * calm, plan.under === 'bows' ? 0 : -0.4, k + 4, 0.5)
+        if (long !== null && long !== undefined && full > 1.8 && !lost && !alone) say(plan.under, long + (DOWN[plan.under] ?? 0), t, Math.min(1.2, held(song.under[n]!, e) * 2 * sec * 0.96), (plan.under === 'bows' ? 0.75 : 0.45) * calm, plan.under === 'bows' ? 0 : -0.4, k + 4, 0.5)
       }
       // ---- and everybody else
-      if (much > 0.12) {
+      if (alone && i > 0) {
+        // Round the corner, and here they are.
+        if (i >= 12) hit(i % 2 ? 'swat' : 'tom', t, 0.4 + 0.14 * (i - 12), 0.6 * much, k + 5, 0.1)
+      } else if (much > 0.12) {
         if (full > 0.9) comp(c, i, t, sec, k, (lost ? 0.7 : 1) * much * calm * (thin ? 0.8 : 1))
         if (!floats) bass(c, next, i, t, sec, k, much)
         if (m.night < 0.7 && !floats) for (const [d, at, hard, gain, from, pan] of DRUMS[feel]) if (full >= from && at.includes(i) && !(plan.song === 'C' && d !== 'thud' && d !== 'rim' && d !== 'seeds' && d !== 'block')) hit(d, t, hard, gain * much, k + at.length * 7, pan)
@@ -260,6 +277,7 @@ export function combo(mx: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
     fall(t) {
       sky = false
       glad = -1
+      fallen = true
       // Somebody has stepped on the cable.
       mx.wind(t, 'band', 0.5)
     },

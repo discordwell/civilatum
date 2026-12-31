@@ -42,11 +42,11 @@ export function always(mx: Mixer) {
       for (const v of [slips, groan]) v.pan(clamp(side, -1, 1) * 0.65, t)
       if (!k && slips.level === 0) slips.end(t), groan.end(t), (slips = groan = null)
     },
-    /** The cheese has fallen over, and its edge runs round and round: `at` is where on the edge it stands, `fast` how fast, `flat` 0 to 1. */
+    /** The cheese has fallen over, and its edge runs round and round: `at` is where on the edge it stands, `fast` how fast, `flat` 0 to 1. Twice a round one hears it: it spins for less than a second. */
     coin(at: number, fast: number, flat: number, k: number, t: number) {
       if (!k && !spin) return
       spin ??= mx.hold(rattly(), t, 'ground')
-      const wow = (0.5 + 0.5 * Math.cos(at)) ** 1.6
+      const wow = (0.5 + 0.5 * Math.cos(2 * at)) ** 1.6
       spin.gain(k * (0.18 + 0.82 * wow) * (1 - 0.55 * flat), t, 0.012)
       spin.rate.setTargetAtTime(0.5 + fast / 14 + 0.16 * wow, t, 0.02)
       spin.pan(0.5 * Math.sin(at), t)

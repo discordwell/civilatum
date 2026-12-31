@@ -81,12 +81,22 @@ export function talk(who: SpeakerId, text: string): Wave {
 
 // ---- animals
 
-/** One quack. `f` how high, `size` how big its bill is, `flat` how much it cares: 0 very much, 1 not at all. */
+/** One quack. `f` how high, `size` how big its bill is, `flat` how much it cares: 0 very much, 1 not at all. Two reeds that snap shut so many times a
+ * second, never evenly, and a bill before them that is one long nose: as a throat with a mouth it had been a radio between two stations. */
+const BILL = [[900, 3, 1], [1650, 4, 1], [2700, 4, 0.6]] as const
 function quack(dice: () => number, f: number, size: number, flat: number, sec = 0.2): Wave {
-  const top = 1 + 0.35 * (1 - flat)
-  return say(`w:18 A:${Math.round(sec * 620)} E:${Math.round(sec * 420)} k:25`, {
-    pitch: [[0, f * 0.8], [0.3, f * top], [1, f * 0.7]], size: size * 1.12, rough: 0.55, tight: 1, breath: 0.14, seed: 1 + Math.floor(dice() * 999),
-  })
+  const [long, eager] = [sec * 1.25, 0.24 + 0.3 * (1 - flat)]
+  const reeds = wave(long + 0.02)
+  for (let t = 0.001, slow = 0; t < long; ) {
+    const u = t / long, i = Math.round(t * RATE)
+    slow += 0.3 * (dice() - 0.5 - slow)
+    const g = 0.8 + 0.4 * dice()
+    for (let j = 0; j < 60 && i + j < reeds.length; j++) reeds[i + j]! += g * (Math.exp(-j / 5) - 0.32 * Math.exp(-j / 16))
+    t += 1 / (f * (0.8 + eager * hump(Math.min(1, u * 1.25 + 0.08)) - 0.22 * u) * (1 + 0.07 * (4 * slow + dice() - 0.5)))
+  }
+  const out = wave(long + 0.05)
+  for (const [hz, q, g] of BILL) add(out, pass(reeds, 'band', (t) => hz * size * (0.86 + 0.2 * hump(Math.min(1, (t / long) * 1.15))), q), 0, g)
+  return shape(out, (t) => Math.min(1, t / 0.012) * (t < long * 0.55 ? 1 : Math.max(0, 1 - (t - long * 0.55) / (long * 0.5)) ** 1.4))
 }
 /** The five who race, each with his own idea of a quack, and how many at a time. */
 const DUCKS = {
@@ -156,8 +166,8 @@ function many(dice: () => number, n: number, spread: number, one: (i: number) =>
 type Voice = (dice: () => number, power: number) => Wave
 export const VOICES_OF = {
   ...DUCKS,
-  quack: (d) => quack(d, 350, 1, 0.3, 0.17),
-  mother: (d) => several(d, [0, 0.24, 0.46], (i) => quack(d, 300 - 14 * i, 0.94, 0.25, 0.17)),
+  quack: (d) => quack(d, 231, 1, 0.3, 0.19),
+  mother: (d) => several(d, [0, 0.24, 0.46], (i) => quack(d, 210 - 10 * i, 0.94, 0.25, 0.18)),
   peep: (d) => { let p = 0; return make(0.16, (t) => ((p += (TAU * (2500 + 900 * hump(t / 0.16)) * (0.97 + 0.06 * d())) / RATE), (Math.sin(p) + 0.25 * Math.sin(2 * p)) * hump(t / 0.16) ** 0.6)) },
   moo: (d) => moo(d, 138, 1.75 + 0.5 * d()),
   /** Greg, dragged from his daisies. */
