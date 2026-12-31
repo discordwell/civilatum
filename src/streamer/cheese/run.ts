@@ -7,12 +7,28 @@ import { cheese, shapeOf, type Rules } from './game'
 
 export const rulesOf = (s: State): Rules => s.game as Rules
 
-/** `from`: somebody who cannot go on as he was begins where he last stood, with all he had found. */
+/** `from`: somebody who cannot go on as he was begins where he last stood, with all he had found, and is whoever he was: whom he has brought home stays there, and he is in the same hands. */
 export function begun(w: World, level: number, from?: State): State {
-  const s = create(w, { seed: 2 + 2 * level, ride: 'wheel', at: from?.safe ?? start(w, shapeOf()), found: from?.found })
-  s.game = cheese.begin(s, w, level, from && {})
+  const was = from && rulesOf(from)
+  // Nobody has touched him yet: then he begins as he does for everybody.
+  const on = was?.film?.woke === 0 ? undefined : from
+  const s = create(w, { seed: 2 + 2 * level, ride: 'wheel', at: on?.safe ?? start(w, shapeOf()), found: from?.found })
+  s.game = cheese.begin(s, w, level, on && did(on))
   s.lit = true
+  if (on) {
+    Object.assign(s, { auto: false, saves: on.saves })
+    // What he has not found out yet he is still told.
+    Object.assign(rulesOf(s), { film: was?.film ? { ...was.film, woke: 1 } : null, won: !!was?.won })
+  }
   return s
+}
+/** What the next one takes over from him, as far as he can still say it. He stands where he stood, and not at the last bend before that. */
+function did(from: State): object {
+  try {
+    return { ...(cheese.keep!(rulesOf(from), from) as object | undefined), beta: undefined, way: 0 }
+  } catch {
+    return {}
+  }
 }
 
 /** Milliseconds of a tick, and the most of them that are made up for in one picture. */

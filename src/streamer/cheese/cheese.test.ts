@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { buildNow } from '../world'
 import { firstOf } from '../world/isle/first/state'
+import { brought } from '../world/isle/lift'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Title } from '../world/places/plate/letters'
 import { find, LONG as DOWN } from '../world/places/runner/line'
@@ -82,6 +83,23 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   Object.assign(broken.ride, { at: null })
   const anew = takeUp(w, { level: 0, s: broken }, fresh, runs)
   expect([anew.tick, anew.hats, anew.ride.at.every(Number.isFinite)]).toEqual([0, ['duck'], true])
+})
+
+// He stood where he had stood, and with the next reload he rolled off by himself, and everybody he had brought home wanted to go there again (2026-12-31).
+it('after something has broken he goes on as whoever he was, and not by himself', () => {
+  const s = begun(w, 0)
+  for (let i = 0; i < 60 * 8; i++) tick(w, s, { drive: 1 })
+  const home = w.actors.map((a) => a.id).find((id) => { cheese.begin(s, w, 0, { brought: [id] }); return brought(s, id) })!
+  Object.assign(rulesOf(s), { won: true })
+  const film = rulesOf(s).film!
+  expect([s.auto, film.woke > 0, film.went, film.jumped]).toEqual([false, true, true, undefined])
+  const [fresh, runs] = [(from?: State) => begun(w, 0, from), (t: State) => tick(w, t, {})]
+  const on = takeUp(w, { level: 0, s: JSON.parse(JSON.stringify(begun(w, 0, s))) as State }, fresh, runs)
+  expect([on.auto, brought(on, home), rulesOf(on).won, rulesOf(on).film?.went]).toEqual([false, true, true, true])
+  for (let i = 0; i < 180; i++) tick(w, on, {})
+  expect(Math.hypot(on.ride.at[0] - s.safe.at[0], on.ride.at[2] - s.safe.at[2]), 'metres he has gone by himself').toBeLessThan(3)
+  // And whom nobody has touched yet still rolls by himself.
+  expect([begun(w, 0, begun(w, 0)).auto, rulesOf(begun(w, 0, begun(w, 0))).film?.woke]).toEqual([true, 0])
 })
 
 it('whoever only holds W has a hat within twenty seconds, something in his cheese within three quarters of a minute, and then somebody who comes along', () => {
