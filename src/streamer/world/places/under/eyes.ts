@@ -12,12 +12,14 @@ interface Room { came: number; cat: CatMe; waves: Wave[] }
 
 /** His own eye, but twelve metres off: nothing stands in its way here, and what it would keep clear of cannot be seen. Nothing is out of the lens: a line is a line. */
 const FAR = 12.5
-function off(eye: Eye): Eye {
-  const d = sub(eye.at, eye.aim), k = FAR / (len(d) || 1)
-  return { ...eye, at: k < 1 ? eye.at : add(eye.aim, d, k), soft: 0 }
+function off(eye: Eye, s: State, came: number): Eye {
+  // He drops in, and it with him: by itself it would come after him when he has landed.
+  const by: V3 = [0, (s.ride.at[1] + 1.95 - eye.aim[1]) * (1 - soft((s.tick - came - 60) / 40)), 0]
+  const d = sub(eye.at, eye.aim), aim = add(eye.aim, by)
+  return { ...eye, at: add(aim, d, Math.max(1, FAR / (len(d) || 1))), aim, soft: 0 }
 }
 const here = (s: State): Room | null => { const me = s.cast.under as Room | undefined; return me?.came ? me : null }
-const own: Lens = { id: 'under.own', ...ROOM, blend: 0.9, eye: (s, _shape, eye) => (here(s) ? off(eye) : null) }
+const own: Lens = { id: 'under.own', ...ROOM, blend: 0.9, eye(s, _shape, eye) { const me = here(s); return me && off(eye, s, me.came) } }
 /** While it sleeps, and he is still near the hole; and later whenever a squeak has found it. */
 const looks: Lens = {
   id: 'under.looks', ...ROOM, blend: 1.1,
@@ -27,7 +29,7 @@ const looks: Lens = {
     const c = me.cat, at = headAt(c), bed = c.seat === 0 && s.ride.at[2] < 214, shown = me.waves.some((v) => { const t = s.tick - comes(v, at); return t > -20 && t < 130 })
     if (!bed && (!shown || len(sub(at, s.ride.at)) > 34)) return null
     const it = wholeOf(c)
-    return glance(off(eye), shape, s.ride.at, it.at, it.size)
+    return glance(off(eye, s, me.came), shape, s.ride.at, it.at, it.size)
   },
 }
 const out = (p: Push, at: V3, a: number, w: number, y: number): V3 => add(add(add(at, p.ahead, a), p.way, w), [0, y, 0])
