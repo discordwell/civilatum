@@ -195,7 +195,10 @@ function made(look: WindowLook): Sink {
   let v = page.v
   look.text.forEach((_, i) => {
     const { text, hand } = written(look, i)
-    v -= write(s, on(page.u, v, 0.1), text, { ...hand, wobble: 0.35, fat: i ? 0.6 : 0.76, colour: INK, stuff: screen, seed: 3 + i }).h + GAP
+    const how = { ...hand, wobble: 0.35, fat: i ? 0.6 : 0.76, colour: INK, stuff: screen, seed: 3 + i }
+    // What runs out over the frame has the night behind it and no sheet: a pale line round each letter.
+    if (look.runs && i === look.text.length - 1) write(s, on(page.u, v, 0.05), text, { ...how, fat: 1.25, colour: white })
+    v -= write(s, on(page.u, v, 0.1), text, how).h + GAP
   })
   return s
 }
