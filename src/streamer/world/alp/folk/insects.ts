@@ -46,7 +46,8 @@ export const LADYBIRD = figure({
 type BeeBone = 'body' | 'belly' | 'head' | Wings
 const FUZZ: readonly Lump<BeeBone>[] = [{ at: [0.08, 0.46, 0], r: [0.27, 0.25, 0.25] }]
 export const BEE = figure({
-  id: 'alp.bee', cell: 0.036, folds: 0.28, reach: 0.95,
+  id: 'alp.bee', cell: 0.036, folds: 0.28, easy: 0.3, // her fur is only in the finest net: she gets that one from four metres on
+  reach: 0.95,
   bones: { body: [0.08, 0.46, 0], belly: [-0.16, 0.42, 0], head: [0.3, 0.42, 0], wingR: [0.1, 0.66, 0.1], wingL: [0.1, 0.66, -0.1] },
   paints: { gold: 0xd99f3c, brown: 0x46301c, tips: 0xf6d98c, black: 0x15100c, iris: 0x2c1a10, glass: 0xd8d0bc, load: 0xe8a81c, vein: 0x5d4a30 },
   skins: [

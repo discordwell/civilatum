@@ -36,6 +36,7 @@ export const TIERS: readonly TierDef[] = [
  * has been until that game is there: the driving engine or the climb. To swap a game, change its word.
  */
 export const ENGINE: Record<BuildId, 'old' | 'world'> = {
+  alp: 'world',
   baseplate: 'old',
   trailWest: 'world',
   carGame: 'world',
@@ -46,7 +47,18 @@ export const ENGINE: Record<BuildId, 'old' | 'world'> = {
   bigCheeseBeta: 'world',
   bigCheese: 'world',
 }
-export const onWorld = (tier: Tier): boolean => ENGINE[TIERS[tier]!.build] === 'world'
+export const onWorld = (tier: Tier): boolean => ENGINE[tierDef(tier).build] === 'world'
+
+/** The finished game: another world, after the last of the ladder. It is no step of that: nothing is built towards it. */
+const ALP: TierDef = { tier: 9, build: 'alp', points: Infinity, title: 'Big Cheese' }
+export const tierDef = (tier: Tier): TierDef => (tier === ALP.tier ? ALP : TIERS[tier]!)
+
+/**
+ * THE SWITCH: which game he goes on with once his game is out (sim/afterwards.ts). 'bigCheese' is 1.0 on the island, until the alp can be played;
+ * then this word is 'alp', and that is all. A run that has gone on already comes over with his hats, and begins where that map begins.
+ */
+export const FINISHED = 'bigCheese' as 'bigCheese' | 'alp'
+export const FINISHED_TIER: Tier = FINISHED === 'alp' ? ALP.tier : 8
 
 /** The order in which the island gets its colours, one place more with every feature tested. */
 export const ISLAND: readonly PlaceId[] = ['plate', 'trail', 'rally', 'coast', 'flips', 'exit', 'heap']
@@ -274,9 +286,19 @@ export const BUILDS: { [K in CarBuild]: CarConfig } & { [K in MouseBuild]: Mouse
     goal: { kind: 'climb' },
     seconds: 240,
   },
+  alp: {
+    id: 'alp',
+    tier: 9,
+    title: 'Big Cheese',
+    tagline: 'a mouse, a cheese, a mountain',
+    features: [], // nothing in it is unfinished
+    course: 'full',
+    goal: { kind: 'climb' },
+    seconds: 240,
+  },
 }
 
-export const buildOfTier = (tier: Tier): BuildConfig => BUILDS[TIERS[tier]!.build]
+export const buildOfTier = (tier: Tier): BuildConfig => BUILDS[tierDef(tier).build]
 
 export const isMouse = (cfg: BuildConfig): cfg is MouseConfig => cfg.tier >= PIVOT
 

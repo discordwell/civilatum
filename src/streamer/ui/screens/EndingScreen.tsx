@@ -1,6 +1,6 @@
-// After the show the run is over (user, 2026-12-19: "let's not have a time limit or fail state": publishing is the only end).
-// First Streamr.tv, where everybody plays his game, until a key; then the picture he posts: the finished game, running, with his
-// name and his face on it, and the receipt of the run. A reload comes back to the page, for as long as he starts no new run.
+// After the show. First Streamr.tv, where everybody plays his game, until a key; then the picture he posts: the finished game, running, with his name and his
+// face on it, and the receipt of the run. From there he goes on with the stream (user, 2026-12-31: "Anyhow, you can continue playing"), or begins a new run. A
+// reload comes back to the page until he has done one of the two.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BUILDS, PIVOT, TIERS } from '../../builds'
 import type { Cover, PlaytestReport } from '../../builds'
@@ -9,7 +9,7 @@ import { drawsGl } from '../../builds/drawsGl'
 import { Logo } from '../../builds/titles/Logo'
 import { ENDINGS } from '../../content/screens'
 import type { EndingText, EndingWhen } from '../../content/screens'
-import { logInForNewRun, useChannel } from '../../identity/record'
+import { useChannel } from '../../identity/record'
 import { AllPlaying, DrawnGame, EndingCard } from '../../launch'
 import type { RunReceipt } from '../../launch'
 import { carried } from '../../sim/systems/build'
@@ -21,7 +21,8 @@ import { gameOut } from '../audio/engine'
 import { FACE_WIDE } from '../desk/grid'
 import { fmtInt, fmtMoney } from '../format'
 import { readBest, sensesClass } from '../save'
-import { newGame, useGame } from '../store'
+import { act, useGame } from '../store'
+import { NewRunAsk, startOver } from './RunMenu'
 import { GATES, useScreenKeys } from './useScreenKeys'
 import './ending.css'
 
@@ -203,13 +204,11 @@ function Finished({ s, seed, mine, onMine }: { s: GameState; seed: number; mine:
 function Card({ s }: { s: GameState }) {
   const { name } = useChannel()
   const [mine, setMine] = useState(false)
-  const again = (): void => {
-    newGame()
-    logInForNewRun()
-  }
+  const [asks, setAsks] = useState(false)
+  const goOn = (): void => act({ type: 'clock/goOn' })
   const ready = useScreenKeys((e) => {
-    // In his own hands Enter is the game's.
-    if (e.key === 'Enter' && !mine) return again(), true
+    // In his own hands Enter is the game's, and on New run, which Tab gets to, it is that one's.
+    if (e.key === 'Enter' && !mine && !asks && !(e.target instanceof HTMLButtonElement)) return goOn(), true
   }, GATES.ending)
   const receipt = runReceipt(s)
   return (
@@ -219,7 +218,9 @@ function Card({ s }: { s: GameState }) {
       name={name}
       ending={pickEnding(s, receipt)}
       receipt={receipt}
-      onNewRun={ready ? again : undefined}
+      onGoOn={ready ? goOn : undefined}
+      onNewRun={ready ? () => setAsks(true) : undefined}
+      asks={asks && <NewRunAsk day={s.clock.day} onStartOver={startOver} onKeep={() => setAsks(false)} />}
     />
   )
 }

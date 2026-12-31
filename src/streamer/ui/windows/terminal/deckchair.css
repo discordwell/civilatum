@@ -1,0 +1,111 @@
+/* Claude in his deck chair (DeckChair.tsx): a card of the work row, and large on the stream. */
+.sm-place.chair {
+  gap: 0;
+  padding: calc(var(--t14) * 0.7) calc(var(--t14) * 0.95) calc(var(--t14) * 0.65);
+  container-type: size;
+  cursor: text;
+  background: linear-gradient(160deg, #20454a, #14282d 62%);
+}
+.dc-in {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 45% minmax(0, 1fr);
+  align-items: center;
+  column-gap: calc(var(--t14) * 0.7);
+}
+.dc-in .dc-him {
+  justify-self: center;
+  max-width: 100%;
+  max-height: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.dc-in .dc-says {
+  max-height: 100%;
+  overflow: hidden;
+  font-weight: 650;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+.sm-place.chair .tm-type,
+.sm-place.chair.focus .tm-type {
+  --lines: 1;
+  margin-top: calc(var(--t14) * 0.45);
+  padding-top: calc(var(--t14) * 0.5);
+}
+/* Too narrow for the two beside each other: what he says stands under him, and what one types to him has two lines, for whoever has to copy it. */
+@container place (max-width: 250px) {
+  .sm-place.chair .tm-type,
+  .sm-place.chair.focus .tm-type {
+    --lines: 2;
+    min-height: 0;
+    line-height: 1.25;
+  }
+  .dc-in {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .dc-in .dc-says {
+    max-height: 5em;
+    text-align: center;
+    line-height: 1.16;
+  }
+}
+.sm-place.chair.small .dc-in {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.dc-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--t20) * 0.9);
+  background: radial-gradient(90% 80% at 40% 18%, #ffd89a 0%, #f0a873 26%, #4f8f96 62%, #1d3f4a 100%);
+}
+.dc-page .dc-him {
+  flex: 0 1 auto;
+  min-height: 0;
+  height: 56%;
+  aspect-ratio: 80 / 66;
+}
+.dc-page .dc-says {
+  position: relative;
+  max-width: min(22em, 86%);
+  padding: 0.6em 0.95em;
+  border-radius: 16px;
+  color: var(--sm-ink);
+  background: var(--sm-porcelain);
+  font: 720 calc(var(--t20) * 1.15) / 1.25 var(--sm-font);
+  text-align: center;
+  text-wrap: balance;
+  animation: dc-says 260ms var(--sm-ease);
+}
+.dc-page .dc-says::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 24px;
+  height: 14px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 30% 100%);
+}
+@keyframes dc-says {
+  from {
+    transform: translateY(8px) scale(0.94);
+    opacity: 0;
+  }
+}
+.dc-page .tm-type {
+  align-self: stretch;
+  padding: calc(var(--t14) * 1.1) calc(var(--t14) * 1.4);
+  background: rgba(8, 24, 30, 0.72);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-page .dc-says {
+    animation: none;
+  }
+}

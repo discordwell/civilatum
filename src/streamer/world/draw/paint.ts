@@ -174,8 +174,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       c.draw(set.copy, see, eye, much, cost, { ...how, dark })
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
-    // The leaves of the alp. The grass asks only for what lies low.
-    if (!what.includes('cover')) map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : 'look', begin, see, eye, much, what === 'what stands', cost)
+    // A tree of the alp: its wood and its leaves.
+    map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost)
     was(what)
     if (!set.land) return
     how.veil?.(false)
@@ -191,6 +191,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.wind.bind(p)
     k.tread.bind(p)
     k.meadow.bind(p)
+    if (p.at('woody')) k.map!.grove?.bind(p)
     bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
     bindTexture(gl, 1, k.sharp.depth)
     bindTexture(gl, 2, k.wide.depth)
@@ -305,6 +306,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         begin(p)
         ground.bind(p, 4)
       }, view, pace.level(), k.cover, cost, was)
+      k.map!.grove?.draw(s, view, pace.level(), (p) => {
+        begin(p)
+        ground.bind(p, 4)
+        k.meadow.bind(p)
+      }, cost)
+      was('the wood')
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
     }
@@ -556,7 +563,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         gl.uniformMatrix4fv(p.at('vp'), false, vp)
         dress(p)
         k.map!.ground.bind(p, 4)
-      }, view, sky.sun, pace.level(), k.cover, cost)
+      }, view, sky.sun, pace.level(), k.cover, cost, !!(look.fine || look.waits))
       was('shadow of what grows')
     }
     alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)

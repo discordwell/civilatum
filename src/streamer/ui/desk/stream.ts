@@ -1,5 +1,6 @@
 // Where things are on the stream, in its own pixels: the one or two that share it, the column a guest and your face have
 // beside them during a call, and your face, cut out, in a corner of the rest. What is under the face makes room for it.
+import { afterwards } from '../../sim/afterwards'
 import { isGamePane, onAir, shownOn } from '../../sim/systems/desk'
 import type { DeskState, PaneId } from '../../sim/systems/desk/types'
 import { termOf } from '../../sim/systems/agents'
@@ -186,4 +187,4 @@ export const signOnChest = (s: GameState): boolean => shownOn(s.desk).length > 1
 
 /** A playtest fills the stream, or Publish does, or the game comes out: the row goes dim, hands off the rest. */
 export const playing = (s: GameState): boolean =>
-  readyShown(s) || s.build.launch !== null || (s.build.playtest !== null && isGamePane(s.desk.focus) && shownOn(s.desk).includes('roblox'))
+  readyShown(s) || s.build.launch !== null || (!afterwards(s) && s.build.playtest !== null && isGamePane(s.desk.focus) && shownOn(s.desk).includes('roblox'))

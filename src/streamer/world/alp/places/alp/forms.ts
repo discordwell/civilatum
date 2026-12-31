@@ -64,9 +64,9 @@ export function silvered(p: V3, n: V3, seed: number, grain: number, wet = 0): RG
   return mix3(mul(c, 0.86 + 0.22 * grain) as RGB, wet > 0 ? mix3(DARK, MOSS, 0.5 + 0.5 * lumps(p, 1.1, seed + 3)) : DARK, Math.max(0, wet) * 0.75 + (grain < 0.12 ? 0.35 : 0))
 }
 
-export interface Split { seed: number; /** How far it is from round to a wedge, 0 to 1. */ wedge?: number; segs?: number; rings?: number; stuff?: number; /** Under so many metres over its lower end it is damp. */ damp?: number; ends?: boolean }
+export interface Split { seed: number; /** How far it is from round to a wedge, 0 to 1. */ wedge?: number; segs?: number; rings?: number; stuff?: number; /** Under so many metres over its lower end it is damp. */ damp?: number; ends?: boolean; /** How crooked it has grown, for how thick it is. */ crooked?: number }
 /** Timber along a line of points, `r` thick at each end: split with wedges and an axe, so it is flat on some sides, has long splinters and a twist, and its ends are where it broke or was cut. */
-export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], { seed, wedge = 0.6, segs = 9, rings = 7, stuff = ALP.beam, damp = 0, ends = true }: Split, sag = 0): void {
+export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], { seed, wedge = 0.6, segs = 9, rings = 7, stuff = ALP.beam, damp = 0, ends = true, crooked = 0.35 }: Split, sag = 0): void {
   const way = sub(to, from), long = Math.hypot(...way), y = unit(way), x0 = unit(Math.abs(y[1]) > 0.85 ? cross(y, [0, 0, 1]) : cross(y, [0, 1, 0])), z0 = cross(x0, y)
   const flat = Array.from({ length: 5 }, (_, i) => ({ a: (i + 0.7 * dice(seed + i * 3)) * 1.2566, d: 1 - wedge * (0.18 + 0.4 * dice(seed * 1.7 + i)) }))
   const rim = (a: number, v: number): number => {
@@ -75,7 +75,7 @@ export function timber(s: Sink, from: V3, to: V3, r: readonly [number, number], 
     return far * (1 + 0.05 * Math.sin(a * 3 + seed + v * 2.3) + 0.06 * hills(v * long * 0.16 + seed, a * 1.3, 3))
   }
   const mid = (v: number): V3 => {
-    const q = add(add(mix3(from, to, v), x0, 0.35 * r[0] * hills(v * 2.3 + seed, 0.5, 5)), z0, 0.35 * r[0] * hills(v * 2.1 - seed, 1.5, 6))
+    const q = add(add(mix3(from, to, v), x0, crooked * r[0] * hills(v * 2.3 + seed, 0.5, 5)), z0, crooked * r[0] * hills(v * 2.1 - seed, 1.5, 6))
     return [q[0], q[1] - sag * 4 * v * (1 - v), q[2]]
   }
   const twist = 0.5 * (dice(seed + 9) - 0.5), foot = Math.min(from[1], to[1])
