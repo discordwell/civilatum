@@ -1,4 +1,4 @@
-import { GAME_GAIN } from '../../ui/audio/engine'
+import { gameOnly } from '../../ui/audio/speakers'
 import { ears, type Hearing } from '../noise/ear'
 import type { Eye, State } from '../types'
 import { FPS, type Film } from './cut'
@@ -45,12 +45,7 @@ export async function soundtrack(film: Film, rest: () => Promise<void>): Promise
   if (typeof OfflineAudioContext === 'undefined') return null
   const long = film.length / FPS
   const ctx = new OfflineAudioContext(2, Math.ceil((long + BEFORE) * RATE), RATE)
-  const gain = ctx.createGain(), limit = ctx.createDynamicsCompressor()
-  gain.gain.value = GAME_GAIN
-  limit.threshold.value = -6
-  limit.ratio.value = 20
-  limit.attack.value = 0.002
-  gain.connect(limit).connect(ctx.destination)
+  const gain = gameOnly(ctx)
   const ear = ears(), r = reel(film), tune = film.tune && conducted(film.tune, { ctx, dest: gain })
   for (let n = 0; n < film.length; n++) {
     const s = r.heard(n)

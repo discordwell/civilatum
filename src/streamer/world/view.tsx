@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Sink } from '../deadwatch/ending/mesh'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Sink } from '../deadwatch/ending/mesh'
 import { useThrows } from './breaks'
 import { painter as paint } from './draw'
 import { besides } from './land/beside'
 import { lens } from './land/lens'
+import { Moving } from './land/kept'
 import { live } from './land/stage'
 import { ears } from './noise'
 import type { Out } from '../../ui/audio/synth'
@@ -14,11 +15,15 @@ import './over.css'
 import './isle/isle.css'
 import './places/plate/opening.css'
 
+const Cannot = lazy(() => import('./Cannot'))
+
 /** What a script on the page may ask of the picture. */
 export interface Lever {
   /** One picture, in the next frame. */
   draw(): void
   cost(): { triangles: number; ms: number }
+  /** What the graphics card has against any program of the painter's: nothing, if all is well. */
+  tries(): string[]
 }
 
 /** `wide` is how wide the box is, in CSS pixels: a mirror wants to know. */
@@ -31,6 +36,8 @@ interface Easel { world: World; canvas: HTMLCanvasElement; painter: ReturnType<t
  * the show that is made of it (launch/island). */
 let parked: (Easel & { timer: number }) | null = null
 const PARKS = 1500
+/** Milliseconds of each picture for an island that grows. */
+const SPARE = 4
 function park(e: Easel): void {
   drop()
   parked = { ...e, timer: window.setTimeout(drop, PARKS) }
@@ -50,7 +57,7 @@ function taken(world: World): Easel | null {
 }
 
 /** A view that is there and can lend its canvas: a second one with all of a map on it would take as much room again, and as long to get ready. */
-const lenders = new Map<World, () => Loan>()
+const lenders = new Map<World['land'], () => Loan>()
 export interface Loan extends Easel {
   /** What is still to be done before its first picture, bit by bit; null if nothing. */
   warming: Generator<void> | null
@@ -59,7 +66,7 @@ export interface Loan extends Easel {
 }
 /** A canvas with this map on it, for whoever draws something else of it for a while (film/): the view that has it stands still until it is back. */
 export function borrow(world: World): Loan {
-  const lent = lenders.get(world)?.()
+  const lent = lenders.get(world.land)?.()
   if (lent) return lent
   const was = taken(world)
   if (was) return { ...was, warming: null, back: () => park(was) }
@@ -71,8 +78,12 @@ export function borrow(world: World): Loan {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, lever, children }: {
+export function WorldView({ world, next, grown, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, lever, children }: {
+  /** Another one begins a new picture; the same island with more on it (land/build.ts `grown`) goes on in this one. */
   world: World
+  /** That island, to be made ready while this one is shown; and it is, and may be handed in as `world`. */
+  next?: World | null
+  grown?: () => void
   frame: (now: number) => State
   eye: (w: World, s: State, wide: number) => Eye
   look?: LookOf
@@ -96,14 +107,15 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
   children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry })
-  now.current = { frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry }
+  const now = useRef({ world, next, grown, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry })
+  now.current = { world, next, grown, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
+  const [cannot, setCannot] = useState(false)
   const throws = useThrows()
   useEffect(() => {
     const holder = box.current!
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
-    const sink = new Sink()
+    const sink = new Moving()
     let [ear, breaks] = [ears(), 0]
     /** What one hears is not worth the game: where it breaks its ears are made anew, and after the third time it goes on in silence. */
     const hears = (...what: Parameters<typeof ear.listen>): void => {
@@ -118,18 +130,20 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       }
     }
     const beside = besides()
-    const was = taken(world)
+    const was = taken(now.current.world)
     let canvas = was?.canvas ?? document.createElement('canvas')
     let painter = was?.painter ?? paint(canvas)
+    if (painter.none) setCannot(true)
     // Strokes and maps are made bit by bit before the first picture.
-    let warming: Generator<void> | null = was ? null : painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+    let warming: Generator<void> | null = was ? null : painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+    let growing: { w: World; work: Generator<void> } | null = null
     let id = 0
     let [asked, last] = [false, 0]
     let over: Shot | null = null
     /** Somebody else draws on it; and it has gone from the page meanwhile. */
     let [lent, gone] = [false, false]
     const lend = (): Loan => {
-      const mine = { world, canvas, painter }
+      const mine = { world: now.current.world, canvas, painter }
       lent = true
       ear.close()
       const left = warming
@@ -140,7 +154,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         holder.prepend(canvas)
       } }
     }
-    lenders.set(world, lend)
+    lenders.set(world.land, lend)
     const start = () => {
       canvas.addEventListener('webglcontextlost', lost)
       holder.prepend(canvas)
@@ -150,7 +164,8 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const old = canvas
       canvas = document.createElement('canvas')
       painter = paint(canvas)
-      warming = painter.warm(world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+      warming = painter.warm(now.current.world, typeof now.current.look === 'function' ? undefined : now.current.look.style)
+      growing = null
       start()
       old.remove()
     }
@@ -162,7 +177,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const { frame, eye, more, him } = now.current
+      const { world, frame, eye, more, him } = now.current
       const s = frame(time)
       const plain = lookOf(now.current.look, s, w)
       const calms = plain.calm ?? calm.matches
@@ -184,7 +199,7 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         more?.(m, s, shot)
         take!.others?.(m)
       } : more
-      const hero = live(sink, world, s, lens(from, w, h), others, take ? (m, _, shot) => take!.him(m, shot) : him, look.style, !!look.inset)
+      const hero = live(sink, world, s, lens(from, w, h), others, take ? (m, _, shot) => take!.him(m, shot) : him, look.style, !!look.inset, painter.cost.level)
       const shot = painter.draw(world, take?.s ?? s, from, sink, hero, { ...look, style: s.style ?? look.style, calm: calms })
       if (shot) now.current.drawn?.(canvas)
       if (shot) show({ s, shot: (over = shot) })
@@ -207,26 +222,37 @@ export function WorldView({ world, frame, eye, look = {}, more, him, sound, talk
         last = time
         asked = false
       }
+      grow()
       id = requestAnimationFrame(loop)
     })
+    /** A little in every picture, and never so much that one sees it. */
+    const grow = (): void => {
+      const { next, grown } = now.current
+      if (!next || next === now.current.world) return
+      if (growing?.w !== next) growing = { w: next, work: painter.grow(next) }
+      const until = performance.now() + SPARE
+      while (performance.now() < until) if (growing.work.next().done) return grown?.()
+    }
     start()
-    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }) }
+    if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)
       ear.close()
       canvas.removeEventListener('webglcontextlost', lost)
-      if (lenders.get(world) === lend) lenders.delete(world)
+      if (lenders.get(world.land) === lend) lenders.delete(world.land)
       if (lever) lever.current = null
       gone = true
       if (lent) return
       canvas.remove()
       if (warming) painter.dispose()
-      else park({ world, canvas, painter })
+      else park({ world: now.current.world, canvas, painter })
     }
-  }, [world, lever])
+    // The same land: it is the same island.
+  }, [world.land, lever])
   const seen = shown && lookOf(look, shown.s, shown.shot.w)
   return <div className="world-view" ref={box}>
+    {cannot && <Suspense fallback={null}><Cannot /></Suspense>}
     {shown && seen && <Suspense fallback={null}>
       {world.map.places.map(({ id, Over }) => Over && <Over key={id} s={shown.s} w={world} shot={shown.shot} look={seen} sound={sound} talking={talking} />)}
     </Suspense>}

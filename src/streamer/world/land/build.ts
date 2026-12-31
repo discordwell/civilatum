@@ -2,7 +2,7 @@ import { FLOATS, mul, Sink, turned, type Frame } from '../../deadwatch/ending/me
 import { fleshed } from '../cast/craft/flesh'
 import { heightAt, Shell, solidIn } from '../solid'
 import { toQuat } from '../ride/turns'
-import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Spot, Still, V3,
+import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Solid, Spot, Still, V3,
   Water, Way, World } from '../types'
 import { BEVEL, Blocks } from './blocks'
 import { deck } from './bridge'
@@ -36,6 +36,16 @@ function raw(map: MapDef, x: number, z: number): number {
   return out
 }
 
+type Grows = (places: readonly Place[]) => Generator<string, World, void>
+/** How a world goes on whose places have not all come yet. */
+const unfinished = new WeakMap<World, Grows>()
+/** The same island with all that was still missing (Place.later), given every place as it is. A new World beside the old one, on the same land: nothing that stood there has moved, or has another number. */
+export function grown(w: World, places: readonly Place[]): Generator<string, World, void> {
+  const more = unfinished.get(w)
+  if (!more) throw new Error(`Nothing of ${w.map.id} is missing`)
+  return more(places)
+}
+
 export function* buildWorld(map: MapDef): Generator<string, World, void> {
   let began = performance.now()
   // It says what it is at: whoever measures it wants to know what holds a frame up.
@@ -62,7 +72,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   }
 
   // Land lower than this needs a bridge: by the sea what is wet, by a river its banks as well.
-  const waters: Water[] = [...(map.waters ?? [])]
+  const waters: Water[] = [...(map.waters ?? []), ...map.places.flatMap((p) => p.waters ?? [])]
   const wet = (x: number, z: number): number => {
     let y = (map.sea ?? -Infinity) + 0.7
     for (const w of map.waters ?? []) if (w.y + BANKS > y && w.inside(x, z)) y = w.y + BANKS
@@ -214,30 +224,54 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const nature = map.build?.(siteOf({ id: map.id, x: 0, z: 0, rx: 0, rz: 0 }, Math.max(0, between)))
   if (nature) for (const _ of nature) yield* rest('nature')
   yield* takeOver('nature')
-  for (const [i, p] of map.places.entries()) {
-    if (p.rx) spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
-    const work = p.build(siteOf(p, i))
+  const sites = new Map<string, Site>()
+  const setDown = function* (p: Place, i: number, what: 'build' | 'more'): Generator<string, void, void> {
+    if (p.rx && what === 'build') spots[p.id] = { at: [p.x, heightAt(land, p.x, p.z) || 0, p.z], yaw: Math.atan2(p.z, -p.x) }
+    // One for both: its dice go on.
+    let site = sites.get(p.id)
+    if (!site) sites.set(p.id, (site = siteOf(p, i)))
+    const work = p[what]?.(site)
     if (work) for (const _ of work) yield* rest(p.id)
     yield* rest(p.id)
     yield* takeOver(`${p.id}, taken over`)
   }
-
-  const cut = stills.all()
-  let blocks = cut.next()
-  while (!blocks.done) {
-    yield* rest('blocks')
-    blocks = cut.next()
+  /** All that comes after those that are built `first`: the others, and what those had left for later. */
+  const theRest = function* (places: readonly Place[]): Generator<string, void, void> {
+    for (const [i, p] of places.entries()) {
+      if (!first.includes(p.id)) yield* setDown(p, i, 'build')
+      yield* setDown(p, i, 'more')
+    }
   }
-  const work = solidIn(land, shell)
-  let solid = work.next()
-  while (!solid.done) {
-    yield* rest('solid')
-    solid = work.next()
+  const finish = function* (places: readonly Place[]): Generator<string, World, void> {
+    const cut = stills.all()
+    let blocks = cut.next()
+    while (!blocks.done) {
+      yield* rest('blocks')
+      blocks = cut.next()
+    }
+    const work = solidIn(land, shell)
+    let solid = work.next()
+    while (!solid.done) {
+      yield* rest('solid')
+      solid = work.next()
+    }
+    // A spot lies on whatever stands there, if one can walk onto it.
+    const lie = ([id, s]: [string, Spot]): [string, Spot] => [id, { ...s, at: [s.at[0], (solid.value as Solid).under(s.at[0], s.at[1] + 2.5, s.at[2])?.y ?? s.at[1], s.at[2]] }]
+    const lying: Record<string, Spot> = Object.fromEntries(Object.entries(spots).map(lie))
+    const w: World = { map: { ...map, places, start: lying.start! }, land, solid: solid.value, blocks: blocks.value, loose: [...loose], actors: [...actors], rails: [...rails], airs: [...airs], waters: [...waters],
+      hats: [...hats], lenses: [...lenses], spots: lying, ways: { ...ways },
+      copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
+    if (places.some((p) => p.later)) unfinished.set(w, function* (all) {
+      began = performance.now()
+      yield* theRest(all)
+      return yield* finish(all)
+    })
+    return w
   }
-  // A spot lies on whatever stands there, if one can walk onto it.
-  for (const s of Object.values(spots)) s.at = [s.at[0], solid.value.under(s.at[0], s.at[1] + 2.5, s.at[2])?.y ?? s.at[1], s.at[2]]
-  return { map: { ...map, start: spots.start }, land, solid: solid.value, blocks: blocks.value, loose, actors, rails, airs, waters, hats, lenses, spots, ways,
-    copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
+  const { places, first = [] } = map
+  for (const [i, p] of places.entries()) if (first.includes(p.id)) yield* setDown(p, i, 'build')
+  if (!places.some((p) => p.later)) yield* theRest(places)
+  return yield* finish(places)
 }
 
 /** All at once: for bots and tests. */

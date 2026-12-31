@@ -70,6 +70,12 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   (`PATIENT`, 14 s). The line that runs out of the window: from 9 hats and 12 things on (16 before).
 - **Why**: on Big Cheese's own page it came 4 to 10 s after the first key, together with the keys for steering and the burst at the end of the road that sings.
 - **Expect**: for somebody new second 11 to 32, when the play of the first minutes gives it its turn (`isle/first`: 14 s after his first key at the earliest, after the shove and the first hat); for the autopilot and older runs second 28 to 54. It changes nothing for how long a run takes.
+## 2026-12-30: what he carries, second round
+
+- **What**: the rubber duck at 99 m of the ring road is gone again: the first hat waits two metres before it now, and the play of the first minutes brings the duck (`streamer/world/isle/first/`). The marker writes 1.45 radians of each turn to both sides of the bottom (0.95 before) and 0.66 m wide (0.54). The storm cloud: 0.4 s after the
+  first ice somebody comes along behind him, 7.5 m/s faster than he is, slips and goes by (`hats/works/slip.ts`); as long as he squeaks, the next one 7 s later. They touch nobody.
+- **Why**: a check: on a lawn one hardly saw that he draws, and nobody ever saw what ice behind him is good for.
+- **Expect**: on the page of its own W alone has a hat after 12 s and the duck after 33. Whoever turns off the road in the first seconds: a hat after 8 to 20 s, a duck after 9 to 42 (eight runs; one had none within 45 s).
 - **What happened**:
 ## 2026-12-30: a road that is only there to be ridden
 
@@ -140,6 +146,11 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **Expect**: whoever looks where he is going is thrown a quarter less often than before the new ride and is up 8 to 20 s sooner. Whoever rides along the middle and never looks at the acts still falls a tenth (beginner) to a fifth (average) more often a minute, but 12 of 40 such
   beginners were at the ring within 90 s, before 4. Below 1.3 it would be a road like every other for whoever looks.
+## 2026-12-30: what he carries, after the check
+
+- **What**: a rubber duck at 99 m of the ring road (where the singing road ends) and a second cowboy hat at 150 m: on Big Cheese's own page whoever holds W has his first gift after 12 s, a hat after 18 and an ox after 19 (before: 75 s without anything). The windsock blows no harder than 9 m/s on the balancing
+  road (15 elsewhere). The party horn clears 24 m (13 before), and racing ducks fly. The red light brakes over 34 ticks instead of at once. A beam holds nobody in whose head has come up into it (`ride/walls.ts`): the hole beside the start took 10 to 13 s, now 2 to 4.
+- **Expect**: three hands for twenty minutes: 2.6, 1.2 and 1.3 falls a minute, without gifts 2.4, 1.2 and 1.4; longest on one spot 7.3, 6.7 and 8.9 s, and 4.5, 8.0 and 9.6 without. The road up with the windsock 67, 45 and 38 s (beginner, average, good), without anything 61, 48 and 42.
 ## 2026-12-30: the end of Big Cheese 1.0 is a minute longer
 
 - **What**: between the top of the climb and the button stands a last window, the first time (`world/isle/finale/`). From the top to the button scripted hands take 61 to 100 s (four runs each of three), where it was 0; somebody who only mashes needs two to three minutes to the turn. How hard the arrow throws him: `HARD` 9.2 the

@@ -10,13 +10,15 @@
 // live, then the dev pages ?only=deadwatch and ?fixture=midRun; every Streamer Mode address carries the senses' fakes,
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
 // not: that one request's failure is the game's to shrug off, and is no failure of the page. For Big Cheese it takes
-// him over with a key, rides, pauses, and opens the page again: he goes on where he was. For the two big games it also
+// him over with a key, rides, waits for the rest of the island, pauses, and opens the page again: he goes on where he was;
+// then again with a gamepad and with a finger. For the two big games it also
 // opens ?game= naming the other one (a built page is one game and must still open its own), and for all of them it
 // fetches the picture the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491).
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright-core'
 
 const [distArg, game, portArg] = process.argv.slice(2)
@@ -68,8 +70,9 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, 
 const problems = []
 
 /** Open one address, run `check` on the page, and keep every failure it meets. */
-async function visit(query, check) {
+async function visit(query, check, init) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  if (init) await page.addInitScript(init)
   const before = problems.length
   const fail = (what) => problems.push(`${query || '(bare)'}: ${what}`)
   let title = ''
@@ -118,28 +121,77 @@ try {
     await visit(`?fixture=midRun&${FAKES}`, async (page, fail) => {
       if ((await phase(page)) !== 'live') fail(`midRun opened on ${await phase(page)}, not live`)
     })
+    // The painter makes a program when it is first needed: a mistake in the one for the arrow, or for 1985, breaks the picture only when that comes.
+    await visit(`?only=world&play=bigCheese&still=1&mute=1&${FAKES}`, async (page, fail) => {
+      await page.waitForFunction(() => window.world?.programs, null, { timeout: 30000 })
+      for (const wrong of await page.evaluate(() => window.world.programs())) fail(wrong.slice(0, 300))
+    })
     await visit(`?game=${other}&${FAKES}`, async (page, fail) => {
       if (!(await page.evaluate(() => typeof window.streamer === 'object'))) fail('?game= started another game')
     })
   } else if (game === 'cheese') {
     const drawn = (page) => page.waitForFunction(() => performance.getEntriesByName('cheese:first').length && window.cheese, null, { timeout: 45000 })
     const at = (page) => page.evaluate(() => [...window.cheese.state().ride.at])
+    // By the game's own clock and by pictures, never by seconds: on a machine that is busy with something else it goes slowly, and is as good.
+    const rides = (page, ticks) => page.evaluate(() => cheese.state().tick).then((from) => page.waitForFunction((till) => cheese.state().tick >= till, from + ticks, { timeout: 60000 }))
+    const pictures = (page, n) => page.evaluate((n) => new Promise((done) => { const next = () => (n-- > 0 ? requestAnimationFrame(next) : done()); next() }), n)
     const metres = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
     await visit('', async (page, fail) => {
       await drawn(page)
+      // What whoever comes by a link waits for. More than asked is no failure, but somebody ought to know: one import too many brings half of the game back (world/README.md, "In two parts").
+      const files = await page.evaluate(() => { const till = performance.getEntriesByName('cheese:first')[0].startTime; return performance.getEntriesByType('resource').filter((r) => r.responseEnd <= till).map((r) => r.name) })
+      const kB = Math.round([base + 'index.html', ...files].filter((f) => f.startsWith(base)).reduce((n, f) => { const what = readFileSync(join(dist, f.slice(base.length))); return n + (/\.(html|js|css)$/.test(f) ? gzipSync(what) : what).length }, 0) / 1000)
+      console.log(`${kB <= 450 ? 'ok  ' : 'NOTE'}  ${kB} kB zipped until the first picture, 450 asked`)
       const from = await at(page)
       await page.keyboard.down('KeyW')
-      await page.waitForTimeout(3000)
+      await rides(page, 180)
       await page.keyboard.up('KeyW')
       const rode = metres(from, await at(page))
-      if (rode < 5) fail(`he rode ${rode.toFixed(1)} m in three seconds`)
+      if (rode < 5) fail(`he rode ${rode.toFixed(1)} m in 180 ticks`)
+      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 45000 }).catch(() => fail('the rest of the island did not come'))
       await page.keyboard.press('Escape')
-      await page.locator('[role=dialog]').waitFor({ timeout: 5000 }).catch(() => fail('Esc opened no pause'))
+      await page.locator('[role=dialog]').waitFor({ timeout: 30000 }).catch(() => fail('Esc opened no pause'))
       const here = await at(page)
       await page.reload()
       await drawn(page)
+      if (await page.locator('[role=dialog]').count()) fail('opened again it was still paused')
       const off = metres(here, await at(page))
       if (off > 25) fail(`opened again he was ${off.toFixed(0)} m away`)
+    })
+    // Start with the stick still pushed forward, as one rides: the pause had taken that for a step to the next button, and A did nothing (2026-12-30).
+    await visit('', async (page, fail) => {
+      await drawn(page)
+      const set = (what) => page.evaluate((what) => Object.assign(pad, what), what)
+      const buttons = (on) => set({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === on, value: Number(i === on) })) })
+      const press = async (i) => { await buttons(i); await pictures(page, 4); await buttons(-1); await pictures(page, 8) }
+      await set({ axes: [0, -1, 0, 0] })
+      await rides(page, 90)
+      // The window comes with the rest of the game.
+      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 })
+      await press(9)
+      const on = await page.evaluate(() => (document.querySelector('[role=dialog]') ? document.activeElement?.textContent : 'no window'))
+      if (on !== 'Go on') fail(`Start: the pad is on "${on}"`)
+      await press(0)
+      if (await page.locator('[role=dialog]').count()) fail('A on "Go on" left the pause open')
+    }, () => {
+      window.pad = { id: 'smoke', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }
+      navigator.getGamepads = () => [window.pad]
+    })
+    // What fingers are to try next is shown by their own stick, and a finger on the side it points to leans him: it had been two pictures, and one of them lay where one jumps (2026-12-30).
+    await visit('', async (page, fail) => {
+      await drawn(page)
+      const finger = (kind, x, y) => page.evaluate(([kind, x, y]) => document.querySelector('.cheese').dispatchEvent(new PointerEvent(kind, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })), [kind, x, y])
+      await finger('pointerdown', 300, 600)
+      await finger('pointermove', 300, 540)
+      await page.waitForFunction(() => document.querySelector('.thumb').dataset.asks === 'lean', null, { timeout: 60000 })
+      await finger('pointerup', 300, 540)
+      // It has grown to its size.
+      await page.waitForTimeout(600)
+      const { x, y, width, height } = await page.locator('.thumb').first().boundingBox()
+      if (x + width > 720) fail('the stick is shown on the side where one jumps')
+      await finger('pointerdown', x + width - 12, y + height / 2)
+      // While he nearly falls the wrong side does nothing, for a second or two.
+      await page.waitForFunction(() => cheese.state().input.lean > 0.3, null, { timeout: 30000 }).catch(() => fail('a finger on the right of the stick it is shown does not lean him'))
     })
   } else {
     await visit('', async (page, fail) => {

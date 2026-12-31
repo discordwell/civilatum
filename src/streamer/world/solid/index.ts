@@ -136,7 +136,7 @@ function solidFrom(land: Land, shell: Shell, { side, half, from, list }: Grid): 
         const o = k * 9
         const [ay, by, cy] = [t[o + 1]!, t[o + 4]!, t[o + 7]!]
         if ((ay > p[1] + r && by > p[1] + r && cy > p[1] + r) || (ay < p[1] - r && by < p[1] - r && cy < p[1] - r)) continue
-        const hit = closest(t, o, p, r)
+        const hit = closest(t, o, p, r, turned[k])
         if (hit) out.push({ ...hit, floor: FLOORS[floor[k]!]! })
       }
     }

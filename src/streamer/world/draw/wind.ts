@@ -10,6 +10,9 @@ const STEP = 5
 /** What has been blown down gets up again in a second: how much of the wind so many seconds ago one still sees. */
 const AFTER = [[0, 1], [0.3, 0.85], [0.6, 0.6], [0.9, 0.35], [1.2, 0.15]] as const
 
+/** The windsock's: metres round him, metres a second it blows and its gusts run, metres from one to the next (times two pi). */
+const SOCK = { far: 60, blows: 11, runs: 27, long: 5.5 }
+
 export const WIND = `
 uniform sampler2D wind;
 uniform vec3 windAt; // its middle; 1 if any air moves in it
@@ -27,10 +30,13 @@ export function wind(gl: WebGL2RenderingContext) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, SIDE, SIDE, 0, gl.RG, gl.FLOAT, data)
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
     gl.texParameteri(gl.TEXTURE_2D, k!, v!)
-  let at: [number, number, number] = [0, 0, 0]
+  let at: [number, number, number] = [0, 0, 0], then = -1
   return {
     follow(w: World, s: State, eye: V3) {
       const [mx, mz] = [Math.round(eye[0] / STEP) * STEP, Math.round(eye[2] / STEP) * STEP]
+      // It blows on for two ticks as it did.
+      if (then >= 0 && s.tick - then < 2 && s.tick >= then && at[0] === mx && at[1] === mz) return
+      then = s.tick
       const from = [mx - (SIDE * STEP) / 2 + STEP / 2, mz - (SIDE * STEP) / 2 + STEP / 2]
       let any = false
       for (const a of w.airs) {
@@ -49,6 +55,21 @@ export function wind(gl: WebGL2RenderingContext) {
           any = true
           data[(j * SIDE + i) * 2] += x
           data[(j * SIDE + i) * 2 + 1] += z
+        }
+      }
+      // The wind that comes along with the windsock on his head (hats/works/air.ts): one sees each gust run ahead of him over the lawn.
+      const sock = s.top?.id === 'windsock' && !s.fall ? s.top.on : 0
+      if (sock > 0.05) {
+        if (!any) data.fill(0)
+        any = true
+        const [hx, , hz] = s.ride.at, [ax, az] = [Math.cos(s.ride.yaw), -Math.sin(s.ride.yaw)]
+        for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
+          const [x, z] = [from[0]! + i * STEP - hx, from[1]! + j * STEP - hz], far = Math.hypot(x, z)
+          if (far > SOCK.far) continue
+          const wave = Math.max(0, Math.sin((x * ax + z * az - (s.tick / 60) * SOCK.runs) / SOCK.long))
+          const k = sock * SOCK.blows * (0.25 + 0.75 * wave * wave) * Math.min(1, (SOCK.far - far) / 15)
+          data[(j * SIDE + i) * 2] += ax * k
+          data[(j * SIDE + i) * 2 + 1] += az * k
         }
       }
       at = [mx, mz, +any]

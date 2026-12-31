@@ -46,7 +46,7 @@ export function* down(gl: GL, m: Sculpt, count: number) {
     roots[i * 12 + 10] = rnd()
     roots[i * 12 + 11] = rnd()
   }
-  const vao = gl.createVertexArray(), vertices = gl.createBuffer()
+  const vao = gl.createVertexArray(), vertices = gl.createBuffer(), six = gl.createBuffer()
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, vertices)
   gl.bufferData(gl.ARRAY_BUFFER, roots, gl.STATIC_DRAW)
@@ -55,11 +55,17 @@ export function* down(gl: GL, m: Sculpt, count: number) {
     gl.vertexAttribPointer(i, size, gl.FLOAT, false, 48, first * 4)
     gl.vertexAttribDivisor(i, 1)
   }
+  // The corners of a fibre by their number, as a list: from gl_VertexID alone Firefox makes one up for every picture.
+  gl.bindBuffer(gl.ARRAY_BUFFER, six)
+  gl.bufferData(gl.ARRAY_BUFFER, Float32Array.of(0, 1, 2, 3, 4, 5), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(4)
+  gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0)
   gl.bindVertexArray(null)
   return {
     count, vao,
     dispose() {
       gl.deleteBuffer(vertices)
+      gl.deleteBuffer(six)
       gl.deleteVertexArray(vao)
     },
   }

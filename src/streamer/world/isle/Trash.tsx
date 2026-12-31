@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
 import { lineOf, linesOf } from './lines'
+import { aparts } from './aparts'
 import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
+import { TrashFoot } from './trashfoot'
 import { PRESS, type Paused, type Room } from './trashkeys'
 
 // The pause: a window called Trash. In it the island from above, painted as far as it is, the folders where they stand, under each
@@ -43,9 +45,7 @@ function freeRoom(back: HTMLElement, face: Look['face']): Room | undefined {
 }
 
 /** His face stands beside a name and not on it. */
-function aside(back: HTMLElement): void {
-  const me = back.querySelector<HTMLElement>('.trash-isle > .trash-him')
-  if (!me) return
+function aside(me: HTMLElement): void {
   const isle = me.parentElement!.getBoundingClientRect()
   const [x, y] = [isle.left + (parseFloat(me.style.left) / 100) * isle.width, isle.top + (parseFloat(me.style.top) / 100) * isle.height]
   const size = me.offsetWidth
@@ -58,8 +58,18 @@ function aside(back: HTMLElement): void {
   me.style.setProperty('--aside', `${Math.round(to - x)}px`)
 }
 
-/** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */
-export const TrashFoot = createContext<FC<{ p: Paused; s: State; press(key: string): void }> | null>(null)
+/** Each gift, and each hat that belongs to no folder, lies where he finds it, or as near to that as there is room: on no name, no hat, no folder, not on him and not on another. */
+function besides(back: HTMLElement): void {
+  const isle = back.querySelector<HTMLElement>('.trash-isle')
+  if (!isle) return
+  const mine = [...isle.querySelectorAll<HTMLElement>('.trash-lone, .trash-gift')]
+  if (!mine.length) return
+  const all = isle.getBoundingClientRect()
+  const taken = [...isle.querySelectorAll<HTMLElement>('.trash-item > span, .trash-hat:not(.trash-lone), .trash-folder, .trash-him')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
+  // Its picture does not fill its corners.
+  const by = aparts(mine.map((e) => ({ x: all.left + (parseFloat(e.style.left) / 100) * all.width, y: all.top + (parseFloat(e.style.top) / 100) * all.height, half: e.offsetWidth * 0.42 })), taken)
+  mine.forEach((e, i) => { [e.style.marginLeft, e.style.marginTop] = by[i]!.map((v) => `${Math.round(v)}px`) as [string, string] })
+}
 
 const giftOf = (id: string): GiftKind => id.split('-')[1] as GiftKind
 const giftsIn = (w: World, s: State): GiftKind[] => w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id }) => giftOf(id))
@@ -90,8 +100,11 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const back = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!back.current) return
-    p.room = freeRoom(back.current, look.face)
-    aside(back.current)
+    const room = freeRoom(back.current, look.face)
+    p.room = room && Foot ? { ...room, bare: true } : room
+    const him = back.current.querySelector<HTMLElement>('.trash-isle > .trash-him')
+    if (him) aside(him)
+    besides(back.current)
   })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
@@ -109,8 +122,10 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
             const open = been.includes(id)
-            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1}
-              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}>
+            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1} aria-disabled={!open || undefined}
+              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}
+              // A gamepad has no double click: what it presses comes without a pointer.
+              onClick={(e) => e.detail === 0 && open && press(PRESS.go + id)}>
               <Folder />
               <span>{halves(place.file)}</span>
               <Hats w={w} s={s} place={id} press={press} />
@@ -150,7 +165,7 @@ const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <
 const Pic: FC<{ src: string | null }> = ({ src }) => <img src={src ?? 'data:,'} alt="" style={src ? undefined : { visibility: 'hidden' }} />
 /** Those he has are there to be clicked: that one is on top then. */
 const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; press(key: string): void }> = ({ w, s, place, loose, press }) => {
-  const mine = w.hats.filter((h, i) => h.place === place && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
+  const mine = w.hats.filter((h, i) => h.place === place && !h.also && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
   if (!mine.length) return null
   const all = mine.map(({ hat, at: [x, , z] }) => <i key={hat} className={loose ? 'trash-hat trash-lone' : 'trash-hat'} data-hat={hat} data-found={s.found.includes(hat) || undefined}
     data-top={s.hats.at(-1) === hat || undefined} style={loose ? { left: at(x), top: at(z) } : undefined}

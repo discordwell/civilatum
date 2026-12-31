@@ -50,21 +50,32 @@ const BANDS: Record<Style, BandId> = { trash: 'organ', '1985': 'beeps', card: 'm
 const CAR_BANDS: Record<Car['model'], BandId> = { wagon: 'none', card: 'mouth', racer: 'march', stunt: 'surf', family: 'radio' }
 const bandOf = (look: Hearing, style: Style, ride: Wheel | Car): BandId =>
   look.band ?? (ride.kind === 'car' && style !== '1985' && style !== 'card' && style !== 'grey' ? CAR_BANDS[ride.model] : BANDS[style])
-/** The bands against each other: a guitar with a spring in it fills everything. */
-const BANDS_AT: Partial<Record<BandId, number>> = { surf: 0.6 }
+/** The bands against each other. */
+const BANDS_AT: Partial<Record<BandId, number>> = { surf: 1.05 }
+/** In a car there is always something that hums and something that rattles: both stand behind the band, or nobody hears that there is one. */
+const CAR = { ground: 0.85, knock: 0.6, mouth: 0.9 } as const
+const MOTORS_AT: Partial<Record<Car['model'], number>> = { racer: 0.5, stunt: 0.45, family: 0.85 }
 /** How loud the music is, when he talks, and how loud everything else is then. */
 const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }
 /** Under the map it is a hall without walls: how much of everything goes into it, and how much is left of the thing itself, so that
  * both together are as loud as it is outside. */
 const HALL = { send: 0.5, dry: 0.42 }
 /** After which moments everybody plays, because it went well. */
-const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-right', 'party', 'strike', 'flag'])
+const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-right', 'party', 'strike', 'flag', 'tune'])
 /** After which the music steps back for a moment, and how far. */
 const DIPS: Record<string, number> = { land: 0.45, bump: 0.5, crash: 0.7, shot: 0.8, bang: 0.8, splash: 0.6, burst: 0.6, slam: 0.6, thrown: 0.4, off: 0.3, roof: 0.6 }
-/** Whoever stands still so long hears where he is, and nobody plays. */
+/** Eighths of the tune that lie on the singing road (places/ring/song.ts). */
+const ROAD = 32
+/** Whoever stands still so long hears where he is, and nobody plays, until he really sets out: bobbing in a river is no reason to strike up. */
 const REST = 5
 /** Seconds a sound is worked out ahead of the moment it is heard. */
 const LEAD = 0.035
+/** Seconds the band is told what comes, before it comes: a wheel keeps on rolling. Then a picture that takes too long is seen, and not heard: nobody comes in late. */
+const TOLD = 0.09
+/** Seconds without a tick, and it is a pause: a fast screen has pictures in which nothing has moved, but not for so long. */
+const PAUSE = 0.06
+/** In a film that is told slowly there is more room between two ticks. */
+const SLOW = 0.2
 const DT = 1 / 60
 
 const mapOf = (s: State): string => `${s.map}/${s.seed}`
@@ -81,6 +92,10 @@ export function ears() {
   /** Where the tune is, in sixteenths, and how far the band has counted. */
   let turned: number | null = null
   let counted = 0
+  /** Where it is now, up to where they have been told already, and how far the road that sings is ahead of it. */
+  let pos = 0
+  let booked: number | null = null
+  let ahead = 0
   const wheels = crank()
   /** Seconds he has not moved. */
   let stood = 0
@@ -104,6 +119,8 @@ export function ears() {
   let sunk = false
   let rode = ''
   let bumped = 0
+  /** Pictures that nobody has heard. */
+  let waits = 0
 
   const silence = (t: number) => {
     if (!r || quiet) return
@@ -127,7 +144,11 @@ export function ears() {
   return {
     /** Once a frame, after the rules. `out` null: nobody is to hear it. */
     listen(s: State, w: World, out: Out | null, look: Hearing = {}) {
-      if (!out) return silence(Math.max(r?.mx.ctx.currentTime ?? 0, lastT))
+      if (!out) {
+        // Browsers open the loudspeakers with the first key: until then there is time to work out what will be wanted.
+        if (++waits === 60) cook(bandOf(look, look.style ?? 'trash', s.ride))
+        return silence(Math.max(r?.mx.ctx.currentTime ?? 0, lastT))
+      }
       const { ctx } = out
       if (r?.dest !== out.dest) {
         silence(ctx.currentTime)
@@ -155,11 +176,16 @@ export function ears() {
       if (ticks === 0) {
         if (look.standing) {
           quiet = false
+          it.awake(now)
           play(it, bandOf(look, look.style ?? 'trash', s.ride), s, moodOf(s, w, s.ride, look, false, 0), now + LEAD, clamp(now - lastT, 0, 0.1))
           lastT = now
-        } else if (now - lastT > 0.2) silence(now)
+        } else if (now - lastT > (clocked ? SLOW : PAUSE)) {
+          it.asleep(now)
+          if (clocked || now - lastT > PAUSE + 0.1) silence(now)
+        }
         return
       }
+      it.awake(now)
       const drift = now + LEAD - (zero + s.tick * DT)
       zero += Math.abs(drift) > 0.05 ? drift : drift * 0.03
       const at = (tick: number) => Math.max(now + 0.003, zero + tick * DT)
@@ -169,13 +195,20 @@ export function ears() {
       quiet = false
 
       const talk = look.talking ? 1 : 0
-      // Somebody else has the tune, a road, a row of flamingos: then the band only keeps the time.
+      // Somebody else has the tune: then the band only keeps the time, if it does not know where in it he is. What only rings in its chord is no tune.
       // Only what he can hear: somewhere on the island somebody always sings.
-      const sung = s.moments.some((m) => (m.kind === 'note' || m.kind === 'plastic' || m.kind === 'letter') && s.tick - m.tick < 70 && Math.hypot(m.at[0] - s.ride.at[0], m.at[2] - s.ride.at[2]) < 30)
+      const sing = s.moments.filter((m) => (m.kind === 'note' || ((m.kind === 'letter' || m.kind === 'plastic') && it.band.id !== 'organ')) && s.tick - m.tick < 70 && Math.hypot(m.at[0] - s.ride.at[0], m.at[2] - s.ride.at[2]) < 30)
+      // The road that knows the tune says where in it he is; after its last plank they go on alone, at once.
+      const knows = sing.filter((m) => m.kind === 'note' && m.what?.split(':')[2]).at(-1)
+      const key = knows ? Number(knows.what!.split(':')[2]) : 0
+      // Under every fourth plank falls the thunk, and there one can set the watch: by whole beats.
+      if (knows && s.tick - knows.tick < ticks && key % 4 === 0) ahead = Math.round((2 * key - pos) / 4) * 4
+      const sung = sing.length > 0 && !(knows && key >= ROAD - 1 && s.tick - knows.tick > 6)
       // Silence comes by itself within three seconds; where everything stands still, at once.
       const word = s.moments.some((m) => m.kind === 'hush' && s.tick - m.tick < 150)
       hushed = look.hush ? hushed + dt : 0
-      for (const k of ['ground', 'knock', 'mouth'] as const) it.mx.buses[k].gain.setTargetAtTime(LEVELS[k] * wishes.noises, t, 0.05)
+      const drives = s.ride.kind === 'car'
+      for (const k of ['ground', 'knock', 'mouth'] as const) it.mx.buses[k].gain.setTargetAtTime(LEVELS[k] * (drives ? CAR[k] : 1) * wishes.noises, t, 0.05)
       it.mx.buses.band.gain.setTargetAtTime(wishes.music * (look.hush ? 0 : talk ? ROOM.talkMusic : sung && it.band.id !== 'organ' && it.band.id !== 'line' ? ROOM.sung : ROOM.music) * (BANDS_AT[it.band.id] ?? 1), t, look.hush ? 0.7 : talk ? 0.12 : sung ? 0.05 : 0.5)
       it.gain.gain.setTargetAtTime(talk ? ROOM.talkRest : 1, t, talk ? 0.12 : 0.5)
       it.dull.frequency.setTargetAtTime(20000 * 0.03 ** clamp(look.dull ?? 0), t, 0.05)
@@ -185,6 +218,7 @@ export function ears() {
       const card = bandOf(look, style, ride) === 'mouth'
       if (!card) mouth = null
       const happened = fresh.take(s)
+      mem.keys = it.band.it?.keys?.() ?? null
       for (const m of happened) {
         const dip = DIPS[m.kind]
         if (dip && !(m.kind === 'land' && m.what && m.what !== 'cheese')) it.mx.dip(at(m.tick), dip * clamp(0.25 + m.power))
@@ -192,7 +226,7 @@ export function ears() {
       }
       const id = hushed > 3 || word || s.frozen ? 'none' : bandOf(look, style, ride)
       const here = hearer(s, look.eye)
-      const mood = moodOf(s, w, ride, look, sung, dt)
+      const mood = moodOf(s, w, ride, look, sung, dt, knows && ahead)
       const under = s.place === 'under'
 
       const rides = ride.kind === 'car' ? ride.model : ride.kind
@@ -339,7 +373,7 @@ export function ears() {
         it.engine?.it.hush(t)
         it.engine = { model: c.model, it: engine(it.mx, c.model) }
       }
-      it.engine.it.drive(c, thrown ? 0 : gas, t, dt)
+      it.engine.it.drive(c, thrown ? 0 : gas, t, dt, MOTORS_AT[c.model])
     }
     // What stands on the roof, and the wood of the wagon, creak as the cheese does, only thicker.
     const lean = c.load ? c.load.danger : c.model === 'wagon' ? clamp(Math.abs(c.roll) * 3) : 0
@@ -415,19 +449,30 @@ export function ears() {
       if (m.stood && m.stood > REST) return wheels.stop()
       const at = wheels.turn(ride.turn, m.speed, m.air > 0, dt)
       if (at) steps(band, at[1], at[0], m, t, dt)
+      else booked = null
       return
     }
-    const pos = counted + (pace !== null ? pace * dt : (Math.abs(ride.v) * dt * 2) / (1.1 + 0.09 * Math.abs(ride.v)))
-    const was = turned ?? pos
-    turned = counted = pos
+    const now = counted + (pace !== null ? pace * dt : (Math.abs(ride.v) * dt * 2) / (1.1 + 0.09 * Math.abs(ride.v)))
+    const was = turned ?? now
+    if (turned === null) booked = null
+    turned = counted = now
     if (pace === null && m.air > 0.12) return
-    steps(band, pos, was, m, t, dt)
+    steps(band, now, was, m, t, dt)
   }
-  function steps(band: Band, pos: number, was: number, m: Mood, t: number, dt: number) {
-    if (pos === was) return
-    const sec = clamp(dt / Math.abs(pos - was), 0.02, 0.6)
-    const [lo, hi] = [Math.min(pos, was), Math.max(pos, was)]
-    for (let k = Math.floor(lo) + 1; k <= Math.floor(hi); k++) band.step({ k, t: Math.max(t - dt * (1 - Math.abs((k - was) / (pos - was))), t - 0.03), sec }, m)
+  function steps(band: Band, now: number, was: number, m: Mood, t: number, dt: number) {
+    pos = now
+    if (now === was) return
+    // Sixteenths a second; backwards nobody is told anything beforehand.
+    const rate = (now - was) / dt
+    const sec = clamp(1 / Math.abs(rate), 0.02, 0.6)
+    if (rate < 0) {
+      booked = null
+      for (let k = Math.floor(now) + 1; k <= Math.floor(was); k++) band.step({ k, t: Math.max(t + (k - now) / rate, t - 0.03), sec }, m)
+      return
+    }
+    const until = now + rate * TOLD
+    for (let k = Math.floor(booked ?? was) + 1; k <= Math.floor(until); k++) band.step({ k, t: Math.max(t + (k - now) / rate, t - 0.03), sec }, m)
+    booked = Math.max(booked ?? until, until)
   }
   /** MOUSE GAME (1): the organ is not there yet, only the tune, a note a turn. */
   function first(it: Rig, s: State, t: number) {
@@ -448,13 +493,13 @@ export function ears() {
     return dropped.k
   }
 
-  function moodOf(s: State, w: World, ride: Wheel | Car, look: Hearing, sung: boolean, dt: number): Mood {
+  function moodOf(s: State, w: World, ride: Wheel | Car, look: Hearing, sung: boolean, dt: number, tune?: number): Mood {
     const air = ride.air / 60
     if (!ride.air) leftAt = ride.at[1]
     up = ride.air ? Math.max(0, ride.at[1] - leftAt) : 0
     return {
       speed: Math.abs(ride.v), danger: ride.kind === 'wheel' ? ride.danger : 0, lean: ride.kind === 'wheel' ? ride.lean : clamp((ride.steer * Math.abs(ride.v)) / 14, -1, 1), air, high: up,
-      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, tick: s.tick, drop: beside(s, w, ride), sung, stood: (stood = Math.abs(ride.v) < 0.5 && !air ? stood + dt : 0),
+      near: nearTo(s, w, ride.at, look), rush: look.rush ?? 0, lost: look.lost ?? 0, night: s.night ?? 0, line: look.line, tick: s.tick, drop: beside(s, w, ride), sung, tune, stood: (stood = Math.abs(ride.v) < (stood > REST ? 1.2 : 0.5) && (!air || stood > REST) ? stood + dt : 0),
     }
   }
 }

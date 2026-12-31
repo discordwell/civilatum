@@ -1,27 +1,42 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { lives, wobble } from '../../cast/craft/alive'
-import { drawRacer, WHO } from '../rally/racerdraw'
-import { SIZES } from '../rally/racers'
+import { drawRacer, SIZES, WHO } from '../rally/racerdraw'
+import { confetti, rays } from '../../isle/finds'
 import { say } from '../../ride'
+import { lastSaid } from '../../ride/moments'
 import { uncut } from '../../draw/kept'
 import { heightAt } from '../../solid'
 import { holds } from '../../solid/cuts'
-import type { Actor, Body, Site, State, World } from '../../types'
+import type { Actor, Body, Site, State, V3, World } from '../../types'
 import { AT as WALL, breakThrough } from './cartons'
 import { along, LONG, whereOn } from './road'
 
 // The five racing ducks have found the ring road: twelve metres a second, and both lanes are theirs. They look straight ahead,
 // go through whatever is closed, and through him. They come with the update `now with ducks`; until then nobody sees them.
 
-interface Duck { /** How fast it falls, through a hole in the road (isle/cursor). */ sinks?: number; s: number; side: number; v: number; y: number; hit: number; spin: number; turn: number }
+interface Duck { /** How fast it falls, through a hole in the road (isle/cursor). */ sinks?: number; s: number; side: number; v: number; y: number; hit: number; spin: number; turn: number;
+  /** Hit so hard that it flies, like a pin: ticks since then, and to which side. */ fly?: { t: number; side: number } | null }
 export interface DucksMe { out: boolean; all: Duck[] }
 const ID = 'ring.ducks'
 /** A lap in a minute and a half. They start half way round, and not all at once. */
 const FAST = 12, FROM = 520, APART = 17, HIT = 55
+/** From so hard on it flies: ticks, how high, how far beside the road; and whoever it comes past within so many metres in its first ticks flies too. */
+const FLY = { hard: 13, long: 104, high: 7.4, wide: 6.4, near: 6.5, next: 5 }
 
 const frame = (d: Duck): Frame => {
-  const p = along(d.s, d.side)
+  const u = d.fly ? d.fly.t / FLY.long : 0, arc = Math.sin(Math.min(1, u) * Math.PI)
+  const p = along(d.s, d.side + (d.fly ? d.fly.side * FLY.wide * arc : 0))
+  // Head over tail, and round, and down on all four again.
+  if (d.fly) return turned([p.x, d.y + 4 * FLY.high * u * (1 - u), p.z], p.yaw + 6.283 * Math.sign(d.fly.side) * u, d.fly.side * 0.7 * arc, 12.566 * u)
   return turned([p.x, d.y, p.z], p.yaw + (d.hit ? d.spin * (d.hit / HIT) ** 2 : 0))
+}
+/** Up it goes, and is quicker than whoever hit it. */
+function launch(s: State, me: DucksMe, i: number): void {
+  const d = me.all[i]!
+  Object.assign(d, { hit: 0, v: Math.max(d.v, FAST) * 1.15, fly: { t: 0, side: Math.sign(d.side || (i % 2 ? 1 : -1)) * (0.45 + 0.3 * (i % 3)) } })
+  say(s, 'quack', 3, frame(d).o, 1, WHO[i])
+  say(s, 'knock', 2, frame(d).o, 0.7, 'pin')
+  if (me.all.every((o) => o.fly)) say(s, 'strike', 5, frame(d).o, 1, 'ducks')
 }
 const gap = (a: number, b: number): number => ((b - a + LONG * 1.5) % LONG) - LONG / 2
 
@@ -43,12 +58,20 @@ export function ducks(site: Site): void {
     }),
     hit(me, i, hard, s) {
       const d = me.all[i]
-      if (hard < 2 || d.hit) return
+      if (hard < 2 || d.hit || d.fly) return
+      if (hard >= FLY.hard) return launch(s, me, i)
       Object.assign(d, { hit: HIT, spin: 6.283 * (i % 2 ? 1 : -1), v: d.v * 0.4 })
       say(s, 'quack', 2, frame(d).o, Math.min(1, hard / 10), WHO[i])
     },
     draw(me, sink, s, shot) {
       if (!me.out) return
+      // Where the first of them was hit it flashes, and paper flies for whoever has them all.
+      const hit = lastSaid(s, 'strike', 'ducks')
+      if (hit && s.tick - hit.tick < 80) {
+        const u = (s.tick - hit.tick) / 80, top: V3 = [hit.at[0], hit.at[1] + 2.5, hit.at[2]]
+        confetti(sink, top, u, hit.tick, 60)
+        rays(sink, top, shot, Math.min(1, u * 2.4), s.tick / 60, 4)
+      }
       me.all.forEach((d, i) => {
         const f = frame(d)
         const far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
@@ -67,6 +90,22 @@ export function ducks(site: Site): void {
 
 function drive(d: Duck, i: number, me: DucksMe, s: State, w: World, him: { s: number; side: number }): void {
   if (d.hit) d.hit--
+  if (d.fly) {
+    d.fly.t++
+    // It takes along whoever stands near it.
+    if (d.fly.t === FLY.next) me.all.forEach((o, j) => {
+      if (!o.fly && Math.hypot(gap(d.s, o.s), o.side - d.side) < FLY.near) launch(s, me, j)
+    })
+    d.s = (d.s + d.v / 60 + LONG) % LONG
+    d.turn += d.v / 60 / 0.4
+    stands(d, w)
+    if (d.fly.t < FLY.long) return
+    // Down again, on its wheels, and as if nothing had been.
+    d.fly = null
+    d.hit = 20
+    d.spin = 0
+    say(s, 'land', 1, frame(d).o, 0.6, 'duck')
+  }
   // They pass each other all the time, and use all of the road for it.
   let want = FAST * (1 + 0.1 * Math.sin(s.tick / 400 + i * 1.9))
   let lane = 2.3 * Math.sin(s.tick / 210 + i * 2.4)
@@ -93,7 +132,11 @@ function drive(d: Duck, i: number, me: DucksMe, s: State, w: World, him: { s: nu
     if (d.y < -30) Object.assign(d, { sinks: undefined, y: 60 })
     return
   }
-  const y = w.solid.under(p.x, d.y + 1.4, p.z)?.y ?? heightAt(w.land, p.x, p.z)
+  stands(d, w)
+}
+/** Up and down with the road. */
+function stands(d: Duck, w: World): void {
+  const p = along(d.s, d.side), y = w.solid.under(p.x, d.y + 1.4, p.z)?.y ?? heightAt(w.land, p.x, p.z)
   d.y += Math.max(-0.2, Math.min(0.2, y - d.y))
 }
 

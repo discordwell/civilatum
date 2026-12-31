@@ -25,7 +25,7 @@ const paintOf = (m: number | null): RGB => (m === null ? [0.93, 0.87, 0.76] : PA
 interface SongMe {
   /** The tick at which each was hit last. */
   hit: number[]
-  /** The plank he was on, or null; how many in a row were clean, and the tick of the last whole tune. */
+  /** The plank whose middle he has passed last, or null while he is not on the road; how many in a row were clean, and the tick of the last whole tune. */
   on: number | null
   clean: number
   sung: number
@@ -53,18 +53,21 @@ export function song(site: Site): void {
       const d = here > LONG / 2 + FROM ? here - LONG : here
       const u = (d - FROM) / GAP
       if (r.kind === 'wheel' && !s.fall && !r.air && Math.abs(side) < 4) ease(r, u, at[0].yaw)
-      const i = Math.floor(u + 0.5)
-      const on = !s.fall && !r.air && Math.abs(side) < 4.1 && i >= 0 && i < PLANKS && Math.abs(u - i) < 0.32 ? i : null
-      if (on === m.on) return
-      m.on = on
-      if (on === null) return
+      // It sounds under the middle of the wheel, where the notch is, and not where he first touches it: or each note comes a third of a beat before the band's.
+      const [was, now] = [m.on, !s.fall && !r.air && Math.abs(side) < 4.1 && u > -1 && u < PLANKS ? Math.floor(u + 0.03) : null]
+      if (now === was) return
+      m.on = now
+      if (now === null) return
+      // Set down on it, he plays the one he has come down on; else the one between here and there.
+      const on = was === null || Math.abs(now - was) > 1 ? (Math.abs(u - Math.round(u)) < 0.32 ? Math.round(u) : -1) : Math.max(was, now)
+      if (on < 0 || on >= PLANKS) return
       const note = NOTES[on]
       m.hit[on] = s.tick
       const v = Math.abs(r.v)
       const right = Math.abs(side) < 2.2
       if (note !== null) {
         // Outside the middle it is the plank's end, and that is out of tune.
-        say(s, 'note', 1, [at[on].x, at[on].y, at[on].z], Math.min(1, v / 8), String(right ? note : note + (side > 0 ? 1 : -1)))
+        say(s, 'note', 1, [at[on].x, at[on].y, at[on].z], Math.min(1, v / 8), `bar:${right ? note : note + (side > 0 ? 1 : -1)}:${on}`)
         m.up.push({ i: on, tick: s.tick })
       } else say(s, 'plank', 1, [at[on].x, at[on].y, at[on].z], Math.min(1, v / 8))
       m.clean = on === 0 ? 1 : right && v > 5.5 && m.clean === on ? on + 1 : 0
@@ -80,7 +83,7 @@ export function song(site: Site): void {
         if (far <= 70 && t >= TREMBLES && (wave < 0 || wave >= WAVE)) still[i](sink)
         else plank(sink, at[i], NOTES[i], t, wave, far)
       }
-      for (const n of m.up) if (s.tick - n.tick < RISES) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot)
+      for (const n of m.up) if (s.tick - n.tick < RISES) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot, add(s.ride.at, [0, 2, 0]))
       cheer(sink, s, shot, (s.tick - m.sung) / 100, m.sung, 5.4, 40)
     },
   }
@@ -116,10 +119,25 @@ function plank(s: Sink, p: { x: number; y: number; z: number; yaw: number }, n: 
   for (const k of [-1, 1]) puff(s, turned(add(f.o, f.z, k * (half - 0.55)), 0), [0.13, 0.13, 0.13], white, 6, 1)
 }
 
+/** So many metres beside him, as one sees it, a note goes by that is nearer to the eye than he is. */
+const CLEAR = 2.6
+/** Never between him and the eye: the page of Big Cheese begins here, and there one wants to see his face. */
+function besides(o: V3, him: V3, shot: Shot): V3 {
+  const to = sub(him, shot.at), far = Math.hypot(...to), way = mul(to, 1 / far), d = sub(o, shot.at)
+  const along = d[0] * way[0] + d[1] * way[1] + d[2] * way[2]
+  if (along > far + 1 || along < 0.5) return o
+  const right = unit(cross(way, [0, 1, 0])), aside = d[0] * right[0] + d[1] * right[1] + d[2] * right[2]
+  // As much nearer as it is, so much larger it looks, and so much less far aside it need be.
+  const least = CLEAR * Math.max(0.35, along / far) * Math.min(1, far + 1 - along)
+  return Math.abs(aside) >= least ? o : add(o, right, (aside < 0 ? -least : least) - aside)
+}
+
 /** An eighth note as tall as he is goes up into the air. */
-function note(s: Sink, p: { x: number; y: number; z: number }, c: RGB, t: number, i: number, shot: Shot): void {
+export function note(s: Sink, p: { x: number; y: number; z: number; yaw?: number }, c: RGB, t: number, i: number, shot: Shot, him?: V3): void {
   const u = (t * 60) / RISES
-  const o: V3 = [p.x + Math.sin(i * 2.4) * 0.8, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + Math.cos(i * 2.4) * 0.8]
+  // From the ends of the planks, left and right by turns: in the middle he rolls. On the rainbow it goes up behind him, where it is told to.
+  const end = (i % 2 ? 1 : -1) * (3.1 + 0.5 * Math.sin(i * 2.4)), [dx, dz] = p.yaw === undefined ? [Math.sin(i * 2.4) * 0.8, Math.cos(i * 2.4) * 0.8] : [Math.sin(p.yaw) * end, Math.cos(p.yaw) * end]
+  const up: V3 = [p.x + dx, p.y + 1 + 4.2 * u ** 0.7 + 0.25 * Math.sin(t * 7), p.z + dz], o = him ? besides(up, him, shot) : up
   const z = unit(sub(shot.at, o))
   const x0 = unit(cross(shot.up, z)), y0 = cross(z, x0)
   const a = 0.18 * Math.sin(t * 6 + i)

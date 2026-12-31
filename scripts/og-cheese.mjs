@@ -46,10 +46,10 @@ const taken = async (width, height, scale, at, options) => {
   return picture
 }
 try {
-  const [from, till, step] = only ? only.split(',').map(Number) : [86, 86, 1]
+  const [from, till, step] = only ? only.split(',').map(Number) : [88, 88, 1]
   for (let at = from; at <= till; at += step) await taken(1200, 630, 1, at, { path: join(out, only ? `og-${at}.jpg` : 'og.jpg'), type: 'jpeg', quality: 90 })
   // He alone, twice as fine, and made small.
-  const him = await taken(1200, 630, 2, from, { type: 'png', clip: { x: 84, y: 132, width: 306, height: 306 } })
+  const him = await taken(1200, 630, 2, from, { type: 'png', clip: { x: 128, y: 106, width: 306, height: 306 } })
   const small = await browser.newPage({ viewport: { width: 180, height: 180 } })
   await small.setContent(`<body style="margin:0"><img width="180" height="180" style="display:block" src="data:image/png;base64,${him.toString('base64')}">`)
   await small.screenshot({ path: join(out, 'icon.png') })
