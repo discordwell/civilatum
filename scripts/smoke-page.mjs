@@ -233,8 +233,9 @@ try {
       await second('[aria-label=Pause]')
       await second('.cheese-foot button:has-text("Start again")')
       await second('.cheese-foot button:has-text("Are you sure?")')
-      await page.waitForFunction((was) => cheese.state() !== was && cheese.state().tick > 5, was, { timeout: 60000 * PATIENCE })
-      if (!(await says(() => cheese.state().input.drive > 0))) fail('he began anew, and the thumb that is still down is no stick any more')
+      await page.waitForFunction((was) => cheese.state() !== was && cheese.state().tick > 12, was, { timeout: 60000 * PATIENCE })
+      // At first he rolls by himself: he is in one's hands when he has been woken.
+      if (!(await says(() => document.querySelector('.thumb').dataset.on === 'true' && cheese.state().game.film?.woke > 0))) fail('he began anew, and the thumb that is still down is no stick any more')
       await touch('touchEnd')
     }, undefined, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   } else {
