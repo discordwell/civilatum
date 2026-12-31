@@ -247,6 +247,7 @@ void main(){
       // Near by it is the dark between the blades; further off one looks at their tips.
       float tips=smoothstep(5.,42.,far), gust=min(length(breeze(G.xz)+windHere(G.xz)*.14),1.);
       vec3 nap=blots(G.xz/2.3), nap2=blots(G.zx/.83);
+      leafy=smoothstep(.84,.96,c.g/max(c.r,.001));
       c=lawn(c,tone)*mix(.72,1.03,tips)*(1.+.24*gust*tips)*(1.+(.34*(nap.b-.5)+.3*(nap2.b-.5)*(1.-smoothstep(20.,70.,far)))*(.5+.5*tips));
       t*=.35;
     }
@@ -356,6 +357,7 @@ void main(){
     // A lawn is no wall: against the sun its blades shine, and at a flat angle one sees their tips.
     float s=max(dot(way,key),0.), slip=slanted(-way.y,4.);
     lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
+    lit=green(lit,sun);
   }
 #endif
 #if !AS_OLD && !AS_GREY
