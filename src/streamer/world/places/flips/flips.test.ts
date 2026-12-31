@@ -26,7 +26,8 @@ it('whoever holds W over the seesaws, from either end, has the anvil, and never 
       if (before > 0) near = Math.min(near, flat(at, lift))
     }
     expect(s.found).toContain('anvil')
-    expect(near).toBeGreaterThan(9)
+    // Eight metres it is with an eye that stands lower and nearer (ride/eye.ts, 2026-12-31).
+    expect(near).toBeGreaterThan(7)
   }
 })
 

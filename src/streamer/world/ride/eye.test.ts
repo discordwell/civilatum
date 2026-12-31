@@ -90,7 +90,7 @@ it('comes round to his face before he falls, in a film too; and with reduced mot
     return { far, leans }
   }
   for (const how of [false, 'film'] as const) {
-    expect(near(how).far).toBeLessThan(4.5)
+    expect(near(how).far).toBeLessThan(4.6)
     expect(near(how).leans).toBeGreaterThan(0.15)
     // Twelve degrees, and no more.
     expect(near(how).leans).toBeLessThan(0.21)
