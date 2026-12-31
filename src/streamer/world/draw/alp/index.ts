@@ -23,7 +23,7 @@ const FLORA = 15, STIR = 7, STEMS = { plants: 6, soil: 9 }
 /**
  * What grows near by throws a shadow with its own outline over the path and over itself (made first by Codex, 2026-12-31): metres to each side of a point so far before the eye, how deep, points across at each quality (0: none), and how far apart the tufts of it stand.
  */
-const SHADE = { half: 17, ahead: 9, deep: 60, dots: [1536, 1024, 0, 0], apart: 0.54 } as const
+const SHADE = { half: 17, ahead: 9, deep: 60, dots: [1536, 1024, 0, 0], apart: 0.66 } as const
 
 /**
  * Blades stand in rings round the eye, each wider apart and broader in the blade than the one before. `blades`: how many a tuft has; `bent`: in how many pieces each; `round`: metres they stand about its middle; `many`: how many of them there are, of all that could be.
@@ -33,7 +33,7 @@ type Rings = readonly Ring[]
 const ring = (apart: number, from: number, to: number, blades: number, bent: number, broad: number, round: number, many = 1, tall = 1): Ring => ({ apart, from, to, blades, bent, broad, round, many, tall })
 /** For each quality, the best first. */
 const HIGH: readonly Rings[] = [
-  [ring(0.36, 0, 11, 7, 5, 1, 0.7), ring(0.54, 9, 26, 7, 3, 1.5, 0.9), ring(1.05, 22, 66, 7, 2, 3, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(5.6, 145, 460, 5, 1, 17, 7)],
+  [ring(0.38, 0, 11, 7, 5, 1, 0.7), ring(0.58, 9, 26, 7, 3, 1.6, 0.9), ring(1.1, 22, 66, 6, 2, 3.5, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(5.6, 145, 460, 5, 1, 17, 7)],
   [ring(0.55, 0, 11, 6, 3, 1.35, 0.8), ring(0.92, 9, 30, 6, 2, 2.3, 1.2), ring(1.9, 25, 84, 6, 1, 5, 2.4), ring(4.6, 72, 420, 5, 1, 13, 5)],
   [ring(0.66, 0, 11, 6, 2, 1.6, 0.8), ring(1.2, 9, 34, 5, 1, 3.2, 1.4), ring(2.6, 28, 110, 5, 1, 7, 3), ring(6, 90, 420, 4, 1, 17, 7)],
   [ring(0.85, 0, 13, 5, 1, 2.2, 1), ring(1.8, 11, 42, 4, 1, 4.6, 2), ring(4.2, 34, 260, 4, 1, 12, 5)],

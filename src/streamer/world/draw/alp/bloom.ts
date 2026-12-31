@@ -50,9 +50,15 @@ void main(){
   // None of them stands right before the lens.
   if(whose.x<1.5) size*=mix(.12,1.,smoothstep(.8,1.5+.22*tall,d));
   tall*=whose.x>1.5?1.:size;
-  float t=min(pos.w,1.);
+  float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
-  vec3 T, stem=stemmed(at,r,k,tall,whose.y*(whose.x>.5?1.25:1.),t,stirred(at),seen,way,T);
+  vec3 T, stem=stemmed(at,r,k,tall,limp,t,stirred(at),seen,way,T);
+  // Its head does not hang over the line to him either.
+  if(whose.x<1.5&&heart.w>.5&&d<30.){
+    vec2 w_;
+    vec3 T_, head=stemmed(at,r,k,tall,limp,1.,stirred(at),seen,w_,T_);
+    stem*=mix(1.,.3,max(sight(at+head.xz).z,sight(at+head.xz*.4).z));
+  }
   if(pos.w>1.5){
     // And its head looks where it likes.
     vec3 to=T*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.;

@@ -111,6 +111,11 @@ void main(){
   vec2 lean=way*.32+wind*.5+push*.8;
 #endif
   lean/=max(1.,length(lean)*.72);
+#ifdef HIGH
+  // A blade that stands beside the line to him and hangs over it lies down as a whole: from joint to joint it is longer than he is broad.
+  vec2 hangs=(lean*1.15+way*bends*.62)*tall;
+  tall*=mix(1.,.14,max(sight(at+hangs).z,max(sight(at+hangs*.62).z,sight(at+hangs*.3).z)));
+#endif
   // It goes up, over, and its tip hangs.
   float u2=up*up, hang=bends*(.34+.66*u2);
   vec2 out_=(lean*(.35+.65*up)*up*1.15+way*bends*u2*.62)*tall;
