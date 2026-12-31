@@ -87,7 +87,7 @@
   animation: sm-title-light 120ms ease-out;
 }
 .sm-flood.launch.climb {
-  background: radial-gradient(80% 95% at 26% 30%, #ffc62a, transparent 75%), radial-gradient(90% 100% at 96% 96%, #e2305e, transparent 78%),
+  background: linear-gradient(rgba(70, 16, 8, 0.62), transparent calc(var(--bar) * 1.9)), radial-gradient(80% 95% at 26% 30%, #ffc62a, transparent 75%), radial-gradient(90% 100% at 96% 96%, #e2305e, transparent 78%),
     linear-gradient(#ff8a16, #ff8a16);
   filter: brightness(calc(0.55 + 0.55 * var(--up)));
 }
@@ -101,7 +101,7 @@
   background: radial-gradient(90% 90% at 40% 40%, #5f8f3f, #1c3316);
 }
 .sm-flood.launch.sky {
-  background: radial-gradient(90% 90% at 40% 40%, #ffd9b0, #8b9fd0 80%);
+  background: linear-gradient(rgba(30, 34, 58, 0.78), transparent calc(var(--bar) * 2.2)), radial-gradient(90% 90% at 40% 40%, #e9c39c, #6f82b4 80%);
 }
 .sm-flood.launch:is(.gold, .out) {
   background: linear-gradient(rgba(92, 22, 0, 0.5), transparent calc(var(--bar) * 1.8)),
