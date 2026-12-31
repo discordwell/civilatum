@@ -2,6 +2,7 @@ import { add, atIn, box, cross, dice, hex, mul, sub, turned, unit, WORLD, type F
 import { at, block, Distant, lathe, puff, tau, tri } from '../../../../roll/props/kit'
 import { kraft } from '../../../things/packing'
 import { STUFF, type Prop } from '../../../types'
+import { binBag } from './bag'
 
 // What a mountain of deleted games is made of besides the games: what lay on his desk and under it, at its true size (a metre is six centimetres). Each lies on y = 0, its broad
 // side up, and is a box or two from far away.
@@ -106,21 +107,11 @@ export const LEFT = {
 
 // ---- and what was thrown after them, at any time
 
-/** A bin bag. Slack, knotted, and as high as three of him. */
-const bag = (seed: number, c: RGB): Junk => junk(`bag.${seed}`, 4, (s) => {
-  const [n, m] = far(s) ? [6, 3] : [14, 8]
-  const p = (i: number, j: number): V3 => {
-    const a = ((i % n) / n) * tau, v = j / m
-    // A sack: broad where it sits, and drawn in at its neck, with folds that run up to that.
-    const r = 3.5 * Math.sin(Math.min(1, v * 1.35 + 0.2) * Math.PI * 0.5) * (v < 0.5 ? 1 : 1 - ((v - 0.5) / 0.5) ** 1.7 * 0.93)
-    const slack = 1 + 0.1 * Math.sin(a * 2 + seed) + 0.07 * Math.sin(a * 5 + v * 7 + seed * 2) + 0.05 * Math.sin(a * 9 - v * 4) * v
-    return [Math.cos(a) * r * slack * 1.12, 3.5 * v ** 1.15 + 0.2 * Math.sin(a * 3 + v * 5 + seed), -Math.sin(a) * r * slack]
-  }
-  const lies = (i: number, j: number): V3 => unit(cross(sub(p(i + 1 + n, j), p(i - 1 + n, j)), sub(p(i, Math.min(m, j + 1)), p(i, Math.max(0, j - 1)))))
-  s.room(n * m * 6)
-  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (const [u, v] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]] as const) s.corner(...p(u, v), ...lies(u, v), c, STUFF.glass)
-  if (!far(s)) for (const k of [-1, 1]) puff(s, at(WORLD, [k * 0.34, 3.75, 0], 0.4, 0, k * 0.6), [0.24, 0.55, 0.13], c, 6, STUFF.glass)
-})
+/** A bin bag, as high as three of him (bag.ts): with all its folds only right beside the road. */
+const bag = (seed: number, c: RGB): Junk => ({ r: 4, prop: { id: `heap.junk.bag.${seed}`, seen: 420, plain: 17, between: { upto: 52, draw: (s) => binBag(s, seed, c, false) }, draw: (s) => binBag(s, seed, c, true), far(s) {
+  const [n, m] = [6, 3], p = (i: number, j: number): V3 => { const a = (i / n) * tau + seed, v = j / m, r = 3.4 * (v < 0.4 ? 1 : 1 - ((v - 0.4) / 0.6) ** 1.7 * 0.93); return [Math.cos(a) * r * 1.1, 3.5 * v ** 1.12, -Math.sin(a) * r] }
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * tau + seed; s.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), unit([Math.cos(a), 0.25 + j * 0.5, -Math.sin(a)]), c, STUFF.gloss) }
+} } })
 const page = (seed: number): Junk => junk(`page.${seed}`, 2.4, (s) => {
   const [nx, nz] = far(s) ? [1, 1] : [4, 3]
   const p = (i: number, j: number): V3 => [(i / nx) * 4 - 2, 0.05 + (far(s) ? 0 : 0.42 * dice(seed * 31 + i * 7 + j) * (i % nx && j % nz ? 0.45 : 1)), (j / nz) * 3 - 1.5]

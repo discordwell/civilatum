@@ -75,7 +75,8 @@ function packBox(s: Sink) {
 }
 
 const stocks = [0xd1cfc5, 0xb3cbe0, 0xd0ae89, 0xc7c6c0, 0x55b476].map(hex)
-export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7, paper = 0, tip = 1) {
+/** `soft`: as it is right before the eye. Each little face is a cushion and no pane, and where two of them meet the paper is worn to a thin bright line. */
+export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7, paper = 0, tip = 1, soft = 0) {
   const stock: RGB = stocks[paper]
   const around = Math.round(1.4 * high)
   const point = (i: number, j: number): V3 => {
@@ -86,9 +87,19 @@ export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7, paper = 0, tip
     return atIn(f, [Math.cos(a) * Math.sin(b) * r, Math.max(0, 0.855 + Math.cos(b) * r), Math.sin(a) * Math.sin(b) * r])
   }
   const middle = atIn(f, [0, 0.855, 0])
+  const worn = mix3(stock, [1, 0.99, 0.95], 0.72), size = Math.hypot(...f.y) || 1
   const fold = (a: V3, b: V3, c: V3, tint: RGB) => {
-    const n = unit(cross(sub(b, a), sub(c, a)))
-    tri(s, a, b, c, dot(n, sub(a, middle)) > 0 ? n : mul(n, -1), tint, STUFF.crumple)
+    const m = unit(cross(sub(b, a), sub(c, a))), n = dot(m, sub(a, middle)) > 0 ? m : mul(m, -1)
+    if (!soft) return tri(s, a, b, c, n, tint, STUFF.crumple)
+    const mid: V3 = mul(add(add(a, b), c), 1 / 3), out = (p: V3, k: number): V3 => unit(add(mul(n, 1 - k), unit(sub(p, middle)), k))
+    // So far from its edges it is the face itself, a little raised.
+    const inner = [a, b, c].map((p): V3 => { const d = sub(mid, p), l = Math.hypot(...d) || 1; return add(add(p, d, Math.min(0.42, (0.05 * size) / l)), n, 0.012 * size) })
+    s.room(21)
+    for (const p of inner) s.corner(p[0], p[1], p[2], ...out(p, 0.34), tint, STUFF.crumple)
+    for (const [i, p] of [a, b, c].entries()) {
+      const j = (i + 1) % 3, q = [a, b, c][j]!, [u, v] = [inner[i]!, inner[j]!]
+      for (const [at_, line] of [[p, true], [q, true], [v, false], [p, true], [v, false], [u, false]] as const) s.corner(at_[0], at_[1], at_[2], ...out(at_, line ? 0.62 : 0.34), line ? worn : tint, STUFF.crumple)
+    }
   }
   // Join the two closest neighbours on the next ring. The diagonal changes with the stagger.
   const back = mix3(stock, white, paper === 4 ? 0.39 : 0.54)

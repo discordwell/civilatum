@@ -1,4 +1,4 @@
-import { along, atIn, box, dice, hex, mix3, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, box, dice, hex, mix3, Sink, stamp, sub, tube, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { block, gold, honey, ink, lathe, line, puff, sides } from '../../../roll/props/kit'
 import { smalls } from '../../things/small'
 import { STUFF, type Prop } from '../../types'
@@ -199,9 +199,26 @@ function undertaker(s: Sink, f: Frame = WORLD): void {
   cutout(s, at(f, [0.34, 0.36, 0]), half, { thick: 0.12, front: dark, edge: dark, bevel: 0.05 })
   lathe(s, at(f, [0.42, 2.1, -0.5], 0, 0, -Math.PI / 2), [[0, 0.05], [0.1, 0.05], [0.12, 0.12], [0.2, 0.12], [0.24, 0.04]], gold, 10, STUFF.gloss)
   // A wreath that somebody has brought too early.
-  for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283; puff(s, at(f, [0.46, 3.05 + Math.sin(a) * 0.36, Math.cos(a) * 0.36], 0, a), [0.09, 0.14, 0.11], i % 4 ? hex(0x4d8a4a) : hex(0xfff1d0), 6) }
+  wreath(s, at(f, [0.46, 3.05, 0]))
   for (const z of [-2.6, 2.6]) pane(s, f, 3, z, 0.72, 1.15, trim, hex(0xb898b4), z > 0 ? 1 : 0)
   battens(s, f, 7)
+}
+
+/** Laurel, tied round a hoop, with three paper roses; it hangs in the middle of its frame and looks along x. */
+function wreath(s: Sink, f: Frame): void {
+  const R = 0.37, n = 30, p = (a: number, r: number, out: number): V3 => atIn(f, [out, Math.sin(a) * r, -Math.cos(a) * r])
+  tube(s, along(Array.from({ length: 15 }, (_, i) => p((i / 14) * 6.2832, R, 0)), () => 0.05, f.x), { c: hex(0x4b3a26), segs: 5 })
+  for (let i = 0; i < n; i++) {
+    // All of them go round the same way, one a little inwards, one outwards, one over the other.
+    const a = (i / n) * 6.2832, side = [-0.5, 0.45, 0.02][i % 3]!, long = 0.27 + 0.07 * dice(i), lift = 0.05 + 0.035 * (i % 3), c = i % 3 === 2 ? hex(0x6aa653) : dice(i * 3) < 0.5 ? hex(0x4d8a4a) : hex(0x3c7746)
+    const q = (u: number, w: number, out: number): V3 => p(a + (u * long * Math.cos(side)) / R + (w * Math.sin(side)) / R, R + u * long * Math.sin(side) - w * Math.cos(side), out)
+    const [foot, tip, rib] = [q(0, 0, lift - 0.03), q(1, 0, lift + 0.02), q(0.48, 0, lift + 0.055)]
+    for (const k of [1, -1]) {
+      const rim = [q(0.24, k * 0.062, lift + 0.015), q(0.6, k * 0.066, lift + 0.02)], look = unit(add(f.x, sub(q(0.4, k * 0.1, 0), q(0.4, 0, 0)), 5)), tint = tinted(c, k > 0 ? 1.12 : 0.86)
+      for (const [b, d, e] of [[foot, rim[0]!, rib], [rim[0]!, rim[1]!, rib], [rim[1]!, tip, rib]] as const) { s.room(3); for (const v of [b, d, e]) s.corner(v[0], v[1], v[2], look[0], look[1], look[2], tint, 0) }
+    }
+  }
+  for (const a of [0.7, 2.6, 4.9]) for (let k = 0; k < 3; k++) lathe(s, at({ ...f, o: p(a, R, 0.09 + k * 0.022) }, [0, 0, 0], k * 1.1, 0, -Math.PI / 2 + 0.12 * (k - 1)), [[0, 0.02], [0.045, 0.105 - k * 0.03], [0.055, 0.098 - k * 0.03]], hex(k === 1 ? 0xffe2ba : 0xfff1d0), 11, 0, 'none')
 }
 
 function saloon(s: Sink, f: Frame = WORLD): void {

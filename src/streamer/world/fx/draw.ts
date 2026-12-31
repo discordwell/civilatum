@@ -14,33 +14,27 @@ const GREY: readonly [RGB, RGB] = [[0.4, 0.4, 0.43], [0.8, 0.8, 0.82]]
 // The solid pieces, as small as they are: a few triangles each, through the sink like everything else that moves. The soft ones are painted
 // by draw/puffs.ts.
 
-/** A chip of card or wood: four faces, no two the same. */
-const SHARD: readonly V3[] = [[0.9, -0.35, 0.1], [-0.55, -0.45, 0.75], [-0.5, -0.4, -0.8], [0.05, 0.85, 0.05]]
-const SPLIT = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]] as const
-/** What crumbles, cheese or stone or earth, has eight, and is nowhere pointed: with four it was a snippet of paper. */
-const CHUNK: readonly V3[] = [[0.85, 0.1, 0.15], [-0.75, -0.15, 0.2], [0.1, 0.7, -0.2], [-0.15, -0.6, 0.1], [0.15, 0.2, 0.8], [-0.1, -0.1, -0.85]]
-const SIDES = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [0, 4, 3], [4, 1, 3], [1, 5, 3], [5, 0, 3]] as const
+/** What crumbles, cheese or stone or earth: a ball of twelve corners and twenty faces, each corner in or out a little, so that it is a lump and has none one could count. Of fewer it was a pyramid, and beside his felt and his
+ * wax those looked like somebody else's (an art director, 2026-12-31). */
+const LUMP: readonly V3[] = (() => {
+  const g = 1.618, k = [0.98, 0.8, 0.9, 1.04, 0.76, 0.94, 0.84, 1, 0.9, 0.78, 1.02, 0.88]
+  return [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map(([x, y, z], i): V3 => { const l = (0.9 * k[i]!) / Math.hypot(x!, y!, z!); return [x! * l, y! * l, z! * l] })
+})()
+const SIDES = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]] as const
+/** A chip of card or wood is flat. */
+const FLAT: V3 = [1.15, 0.36, 0.7]
 function lump(m: Sink, p: Piece, size: number, tint: RGB): void {
-  const f = turned(p.at, p.turn, p.turn * 0.7, p.turn * 1.3), round = p.kind !== 'chip', [LUMP, FACES] = round ? [CHUNK, SIDES] : [SHARD, SPLIT]
-  const at = LUMP.map((q) => { const d = dirIn(f, q); return [p.at[0] + d[0] * size, p.at[1] + d[1] * size, p.at[2] + d[2] * size] as V3 })
-  // So small it lets the light through, like felt: none of its sides is black.
-  const soft = (x: number, y: number, z: number): V3 => unit([x * 0.7, y * 0.7 + 0.9, z * 0.7])
-  for (const [a, b, c] of FACES) {
-    const [A, B, C] = [at[a]!, at[b]!, at[c]!]
-    if (round) {
-      // A crumb has no edges one could see.
-      for (const q of [A, B, C]) {
-        const n = soft((q[0] - p.at[0]) / size, (q[1] - p.at[1]) / size, (q[2] - p.at[2]) / size)
-        m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
-      }
-      continue
-    }
-    const flat = unit(cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]))
-    // Out of it, whichever way round its corners go.
-    const out = flat[0] * (A[0] - p.at[0]) + flat[1] * (A[1] - p.at[1]) + flat[2] * (A[2] - p.at[2]) < 0 ? -1 : 1
-    const n = soft(flat[0] * out, flat[1] * out, flat[2] * out)
-    for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
-  }
+  const f = turned(p.at, p.turn, p.turn * 0.7, p.turn * 1.3), chip = p.kind === 'chip'
+  // Every third crumb of the cheese has half a hole in it: one corner is pressed in, and it is dark down there.
+  const holed = p.kind === 'crumb' && dice(p.born + p.size * 977) < 0.34
+  const at = LUMP.map((q, i): readonly [V3, V3] => {
+    const k = holed && !i ? 0.12 : 1, d = dirIn(f, chip ? [q[0] * FLAT[0], q[1] * FLAT[1], q[2] * FLAT[2]] : [q[0] * k, q[1] * k, q[2] * k])
+    // So small it lets the light through, like felt: none of its sides is black.
+    return [[p.at[0] + d[0] * size, p.at[1] + d[1] * size, p.at[2] + d[2] * size], unit([d[0] * 0.7, d[1] * 0.7 + 0.9, d[2] * 0.7])]
+  })
+  const deep: RGB = [tint[0] * 0.62, tint[1] * 0.42, tint[2] * 0.3]
+  m.room(SIDES.length * 3)
+  for (const face of SIDES) for (const i of face) { const [q, n] = at[i]!; m.corner(q[0], q[1], q[2], n[0], n[1], n[2], holed && !i ? deep : tint, STUFF.cloth) }
 }
 /** A leaf of grass, torn off: it turns as it falls, and the light comes through it. */
 function blade(p: Piece, size: number, tint: RGB): void {
