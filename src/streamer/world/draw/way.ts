@@ -37,7 +37,7 @@ float whole(vec3 m, vec3 x, vec3 y, vec3 z, bool fills){
 export const outOfTheWay = new Set<string>()
 
 /** The same for a box that lies along the axes of the map. `him`: the middle of him, two metres over his foot. */
-export function whole(low: V3, high: V3, him: V3, shot: Shot): number {
+export function whole(low: V3, high: V3, him: V3, shot: Shot, fills = true): number {
   const m: V3 = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], half: V3 = [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2]
   if (Math.max(...half) > HOUSE || (half[1] < 0.2 * (half[0] + half[2]) && low[1] < him[1] - 1.5)) return 0
   const a = sub(him, shot.at), l = Math.hypot(...a) || 0.01, way = mul(a, 1 / l), q = sub(m, shot.at), t = dot(q, way)
@@ -45,7 +45,7 @@ export function whole(low: V3, high: V3, him: V3, shot: Shot): number {
   const right = unit([-a[2], 1e-5, a[0]]), up = cross(right, way), off = sub(q, mul(way, t)), near = t / l
   const along = (d: V3): number => Math.abs(d[0]) * half[0] + Math.abs(d[1]) * half[1] + Math.abs(d[2]) * half[2], [w, h] = [along(right), along(up)]
   if (Math.max(w, h) > 0.25 && Math.abs(dot(off, right)) < 0.8 * w + 0.68 * near && Math.abs(dot(off, up)) < 0.8 * h + 2.06 * near) return 1
-  const p = shot.see(m)
+  const p = fills ? shot.see(m) : null
   if (!p) return 0
   const px = shot.h / (2 * Math.tan(shot.wide / 2) * Math.max(p.far, 0.3)), there = (at: number, by: number, all: number): number => Math.max(0, Math.min(at + by, all) - Math.max(at - by, 0)) / all
   const share = there(p.x, w * px, shot.w) * there(p.y, h * px, shot.h), all = (4 * w * px * h * px) / (shot.w * shot.h)

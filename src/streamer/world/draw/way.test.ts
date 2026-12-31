@@ -20,3 +20,9 @@ test('what stands beside him, behind him or far off stays, and so does a house',
   // A plank on his way to where he is.
   expect(whole([-7, -0.1, -1], [-1, 0.1, 1], him, shot)).toBe(0)
 })
+test('what he can steer to stays, however large it stands beside him', () => {
+  // The anvil of the stunt lot went just when he could have had it (2026-12-31).
+  const anvil = [[-5.4, 0.2, 1.2], [-3.4, 1.8, 2.8]] as const
+  expect(whole(...anvil, him, shot)).toBe(1)
+  expect(whole(...anvil, him, shot, false)).toBe(0)
+})
