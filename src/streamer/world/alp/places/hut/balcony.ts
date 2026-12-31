@@ -111,7 +111,7 @@ function leaning(site: Site): void {
   // Out of the wood and round the corner.
   mouths(site, 'hut.corner.mouth', [{ at: [-41.6, Y, 51.4], yaw: 0, seen: [-46, Y, 50.6], deep: 9, run: 1.5, most: 4.4 }], (s) => s.ride.at[0] < -42 && s.input.lean >= -0.1)
   // At its eastern end he comes round onto it.
-  mouths(site, 'hut.leans.mouth', [{ at: add(a, [0.6, 0, 0]), yaw: Math.PI, seen: [a[0] - 3, Y, a[2]], deep: 17, run: 2, most: 4 }], (s) => s.input.lean > 0.1 || Math.cos(s.ride.yaw) < 0.3)
+  mouths(site, 'hut.leans.mouth', [{ at: add(a, [0.6, 0, 0]), yaw: Math.PI, seen: [a[0] - 3, Y, a[2]], deep: 19, run: 2.5, most: 3.8 }], (s) => s.input.lean > 0.1 || Math.cos(s.ride.yaw) < 0.8)
 }
 
 // ---- the geraniums
