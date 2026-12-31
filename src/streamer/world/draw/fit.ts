@@ -13,7 +13,10 @@ flat PORT vec3 gaze, brim; // of an eye: where it looks, and which way the upper
 flat PORT vec3 hour; // and how far the light in it has gone from where it would be; how much it is the farther one (of his lips: how far he is turned from us)
 `
 
-export const FIT = `
+/** What another painter of the same skin (alp/coat.ts) wants in there: other numbers handed on, what he knows, and what he does with a point before it is placed, with what grows on it, and at the end. */
+export interface Fitting { ports: string; knows: string; bare: string; grows: string; ends: string }
+const plain: Fitting = { ports: vary, knows: '', bare: '', grows: '', ends: '' }
+export const fitted = (own: Fitting) => `
 ${AIR}
 ${names}
 uniform int down;
@@ -28,7 +31,7 @@ layout(location=2) in vec2 part;
 layout(location=3) in vec4 data;
 layout(location=4) in float nth; // which corner of a fibre (down.ts)
 #define PORT out
-${vary}
+${own.ports}
 vec4 act(int i){mat4 f=pose[i];return vec4(f[0].w,f[1].w,f[2].w,f[3].w);}
 float sq(float x){return x*x;}
 // How wide a pixel is in a frame at which the eye looks from there. Pressed flat one of his three axes is next to nothing, and it may be this one.
@@ -81,7 +84,7 @@ vec2 litAt(mat4 f){
   // It is out of the way before he has turned far: at a dozen degrees the lid had half of it.
   return (at-was)*smoothstep(0.,.35,abs(FAR));
 }
-void main(){
+${own.knows}void main(){
   int b=int(part.x);
   K=int(part.y);
   vec3 q=point,n=normal;
@@ -250,7 +253,7 @@ void main(){
     if((K==Glass&&dot(to,normalize(vec3(.807,0.,.59*sign(point.z))))<.3)||(K==Lid&&dot(to,normalize(vec3(.807,0.,.59*sign(data.x))))<.3)) q*=0.;
     if((K==Nose||K==Thread||K==Tooth||K==Brow)&&to.x<-.05) q*=0.;
   }
-  Q=q; D=n;
+${own.bare}  Q=q; D=n;
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
   if(thin>0.&&K==Tape){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
@@ -258,7 +261,7 @@ void main(){
     // Half on edge it was in it here and there, and that was a row of dots (2026-12-31).
     q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*mix(.84-.22*smoothstep(-.12,.08,q.y),1.,smoothstep(.29,.37,abs(dot(n,v))/max(.00001,length(v)*length(n))));
   }
-  if(tufts!=0){
+  ${own.grows}if(tufts!=0){
     // Along his outline the wool stands up in tufts. Each has its place on him and is as long as he is round there: it grows as he turns it to the edge and is gone again before one looks straight at it. So none ever comes or goes.
     float t=float(int(nth+.5)/2)*.5, s=float(int(nth+.5)%2)*2.-1., a=data.z*6.2831853;
     vec3 way=normalize(relative(f,eye)-q);
@@ -311,4 +314,5 @@ void main(){
   gl_Position=vp*vec4(P,1.);
   if(nearer>0.){ vec4 near_=vp*vec4(P+normalize(eye-P)*nearer*length(f[0].xyz),1.); gl_Position.z=near_.z/near_.w*gl_Position.w; }
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
-}`
+${own.ends}}`
+export const FIT = fitted(plain)

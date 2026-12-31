@@ -1,0 +1,92 @@
+import { add, ball, cross, dice, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
+import { lastSeen } from '../ride/lent'
+import { heightAt } from '../solid'
+import type { Actor, Cone, Site, State, World } from '../types'
+import type { GuestActor } from './guest'
+import { slice, string, type Want } from './slice'
+import { ALP } from './stuff'
+
+// Somebody is home. The sun falls on the two of them, a twig comes up beside his door and bends over it, and on that his slice hangs from now on and turns in the wind; round it daisies open one after the other. All of it stays for good: so one sees from afar who lives where, and nobody has written it anywhere.
+
+const wants = (a: LiftActor): Want | null => (a as Partial<GuestActor>).guest?.wants ?? null
+/** Seconds after he is there: the twig comes up, his slice hangs, the first daisy opens, and from one to the next. */
+const T = { twig: 0.25, up: 0.9, hangs: 0.95, blooms: 1.2, each: 0.13 } as const
+const MANY = 13
+
+/** A daisy: a stalk, thin white petals that open, a yellow heart. As high as he is. */
+function daisy(sink: Sink, foot: V3, high: number, open: number, seed: number, t: number): void {
+  const lean = 0.18 * Math.sin(seed * 2.1) + 0.03 * Math.sin(t * 1.4 + seed), way = seed * 2.4, top: V3 = [foot[0] + Math.cos(way) * lean * high, foot[1] + high, foot[2] + Math.sin(way) * lean * high], mid: V3 = [foot[0] + Math.cos(way) * lean * high * 0.3, foot[1] + high * 0.55, foot[2] + Math.sin(way) * lean * high * 0.3]
+  tube(sink, [foot, mid, top].map((o, i): Ring => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: 0.045 - i * 0.007, rz: 0.045 - i * 0.007 })), { c: [0.32, 0.48, 0.17], stuff: ALP.stalk, segs: 6, caps: false })
+  const y = unit([Math.cos(way) * 0.3, 1, Math.sin(way) * 0.3]), x = unit(cross(y, [0, 0, 1])), z = cross(x, y), n = 15, long = 0.42, up = (1 - open) * 1.35 + 0.1
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + seed, d: V3 = [x[0] * Math.cos(a) + z[0] * Math.sin(a), x[1] * Math.cos(a) + z[1] * Math.sin(a), x[2] * Math.cos(a) + z[2] * Math.sin(a)], side = cross(y, d), e = up + 0.12 * Math.sin(i * 2.7 + seed)
+    const p = (u: number, w: number): V3 => add(add(add(top, d, 0.08 + long * u * Math.cos(e) * (0.4 + 0.6 * open)), y, 0.03 + long * u * Math.sin(e) - 0.07 * u * u * open), side, w), nrm = unit(add([y[0] * Math.cos(e), y[1] * Math.cos(e), y[2] * Math.cos(e)], d, -Math.sin(e))), low: V3 = [-nrm[0], -nrm[1], -nrm[2]], c: RGB = [0.78, 0.77, 0.75]
+    const [a1, b1, a2, b2, a3, b3] = [p(0, -0.02), p(0, 0.02), p(0.6, -0.062), p(0.6, 0.062), p(1, -0.03), p(1, 0.03)]
+    sink.quad(a1, b1, b2, a2, nrm, c, ALP.petal); sink.quad(a2, b2, b3, a3, nrm, c, ALP.petal); sink.quad(a2, b2, b1, a1, low, c, ALP.petal); sink.quad(a3, b3, b2, a2, low, c, ALP.petal)
+  }
+  ball(sink, { o: add(top, y, 0.035), x, y, z }, [0.13, 0.075, 0.13], [0.8, 0.58, 0.08], ALP.petal, 10)
+}
+
+/** The twig: out of the ground beside his door, and over it. Its end, for the string. */
+function twig(sink: Sink, foot: V3, over: V3, grown: number): V3 {
+  const n = 12, way = sub(over, foot), at = (u: number): V3 => [foot[0] + way[0] * u ** 1.7, foot[1] + way[1] * Math.sin((u * Math.PI) / 2) * (1 + 0.1 * Math.sin(u * Math.PI)), foot[2] + way[2] * u ** 1.7], all = Array.from({ length: n + 1 }, (_, i) => at((i / n) * grown))
+  tube(sink, all.map((o, i): Ring => { const t = unit(sub(all[Math.min(n, i + 1)]!, all[Math.max(0, i - 1)]!)), x = unit(cross(t, [0.3, 0.1, 1])); return { o, x, z: cross(x, t), rx: 0.085 - 0.055 * (i / n), rz: 0.085 - 0.055 * (i / n) } }), { c: [0.36, 0.26, 0.17], stuff: ALP.bark, segs: 7 })
+  // Leaves in pairs, small towards its end.
+  for (let i = 3; i < n; i += 2) for (const k of [-1, 1]) {
+    const u = (i / n) * grown, o = at(u), t = unit(sub(at(Math.min(1, u + 0.02)), o)), side = unit(cross(t, [0, 1, 0.2])), d = unit(add(add([0, 0, 0], side, k), t, 0.9)), l = 0.46 * (1 - 0.45 * u) * grown, w = cross(d, unit(cross(side, t))), nrm = unit(cross(d, w)), up: V3 = nrm[1] < 0 ? [-nrm[0], -nrm[1], -nrm[2]] : nrm, low: V3 = [-up[0], -up[1], -up[2]], c: RGB = [0.34, 0.52, 0.16]
+    const [a, b, e, f] = [o, add(add(o, d, l * 0.5), w, l * 0.24), add(o, d, l), add(add(o, d, l * 0.5), w, -l * 0.24)]
+    sink.quad(a, b, e, f, up, c, ALP.leaf); sink.quad(f, e, b, a, low, c, ALP.leaf)
+  }
+  return all[n]!
+}
+
+/** For each who is home: from which side one saw it when he came, and where the twig comes up: behind him and away from the mouse, for before him it would stand before their faces. Two angles on the map, and they stay as they are. */
+type Homes = Record<string, readonly [from: number, twig: number]>
+const angle = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
+/** Where it comes up, and where its end hangs. */
+function doorOf(w: World, a: LiftActor, home: V3, twig: number): { foot: V3; over: V3 } {
+  const wide = Math.max(1.5, a.lift.reach ?? 0) + 0.6, x = home[0] + Math.cos(twig) * wide, z = home[2] - Math.sin(twig) * wide, y = w.solid.under(x, home[1] + 1.5, z)?.y
+  return { foot: [x, (y !== undefined && Math.abs(y - home[1]) < 1.4 ? y : home[1]) - 0.1, z], over: [home[0] + (x - home[0]) * 0.55, home[1] + Math.max(a.lift.room ?? 0, a.lift.tall) + 2.2, home[2] + (z - home[2]) * 0.55] }
+}
+
+export function welcomes(site: Site): void {
+  const those = (w: World, s: State): { a: LiftActor; t: number }[] => liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'there' ? [{ a, t: me.got === undefined ? 1e3 : (s.tick - me.since) / 60 }] : [] })
+  let world: World | null = null
+  const actor: Actor<Homes> = {
+    id: 'alp.homes', at: [0, 0, 0], wakes: 1e4, seen: 1e4, roams: true,
+    begin: () => ({}),
+    step(me, s, w) {
+      world = w
+      for (const { a, t } of those(w, s)) {
+        const home = me[a.id] || t < T.twig ? null : goalOf(w, a.lift, s), eye = t < FEAST ? lastSeen(s)?.at : undefined
+        if (!home) continue
+        const from = eye ? angle(home, eye) : a.id.charCodeAt(0) * 2.4
+        me[a.id] = [from, from + (Math.sin(angle(home, s.ride.at) - from) > 0 ? -2.4 : 2.4)]
+      }
+    },
+    // The sun is on the two of them.
+    lights: (_me, s): Cone[] => (world ? those(world, s) : []).flatMap(({ a, t }) => {
+      const k = Math.min(1, t * 1.6, (FEAST + 0.6 - t) * 1.1), home = k > 0 && goalOf(world!, a.lift, s)
+      return home ? [{ at: home, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [2.6 * k, 2 * k, 1.2 * k], air: 0.34 * k }] : []
+    }),
+    draw(me, sink, s, shot, w) {
+      for (const { a, t } of those(w, s)) {
+        const his = me[a.id], home = goalOf(w, a.lift, s), want = wants(a)
+        if (!his || !home || Math.hypot(home[0] - shot.at[0], home[2] - shot.at[2]) > 130) continue
+        const [from, turn] = his, door = doorOf(w, a, home, turn)
+        const u = (t - T.twig) / T.up, grown = u >= 1 ? 1 + 0.05 * Math.exp(-(u - 1) * 5) * Math.sin((u - 1) * 14) : smooth(u), end = grown > 0.03 ? twig(sink, door.foot, door.over, Math.min(1, grown)) : null
+        if (end && want && t > T.hangs) {
+          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 5 * Math.exp(-(t - T.hangs) * 2.2), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
+          slice(sink, f, want, r)
+          string(sink, end, end, f, r)
+        }
+        for (let i = 0; i < MANY; i++) {
+          const q = (n: number): number => dice(a.id.charCodeAt(1) * 31 + i * 5 + n), b = -from + 0.95 + ((i + q(1) * 0.7) / MANY) * (Math.PI * 2 - 1.9), far = (a.lift.reach ?? 1) + 1.4 + q(2) * 1.6, x = home[0] + Math.cos(b) * far, z = home[2] + Math.sin(b) * far, open = smooth((t - T.blooms - i * T.each) / 0.55)
+          if (open > 0.02) daisy(sink, [x, heightAt(w.land, x, z) - 0.05, z], (0.75 + q(3) * 0.7) * (0.5 + 0.5 * open), open, i + a.id.length, s.tick / 60)
+        }
+      }
+    },
+  }
+  site.actor(actor)
+}
