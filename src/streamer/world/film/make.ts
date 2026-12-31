@@ -1,8 +1,9 @@
+import type { Out } from '../../../ui/audio/synth'
 import type { Painter } from '../types'
 import { FPS, type Film } from './cut'
 import { mp4, type PictureTrack, type Sample, type SoundTrack } from './mp4'
 import type { Tape } from './memory'
-import { reel } from './reel'
+import { reel, type Reel } from './reel'
 import { soundtrack } from './sound'
 
 // The film as a file. Where the browser lends its encoders (WebCodecs) it is made as fast as the machine can: picture by picture, never one left out, and put into an
@@ -40,10 +41,18 @@ export interface MakeHow {
   gone(): boolean
   /** The pictures alone: whoever asks puts the sound to them himself (scripts/reel.mjs, where a browser has no AAC). */
   mute?: boolean
+  /** Somebody looks on while it is made: each picture stands on the canvas until this lets the next one come. */
+  shown?(n: number, r: Reel): Promise<void>
+  /** Then what one will hear in the file is worked out meanwhile, a little whenever this lets it. */
+  slack?(): Promise<void>
+  /** Where he hears it, when it is recorded: that goes by the clock of the sound, and nobody else plays it to him. */
+  hears?: Out | null
+  /** Of the film's sixty pictures a second it takes every one, or every second one. */
+  each?: 1 | 2
 }
 
 export async function make(film: Film, easel: Easel, how: MakeHow): Promise<Made> {
-  const quick = await pictureEncoder(how.size, film.length / FPS)
+  const quick = await pictureEncoder(how.size, film.length / FPS, how.each)
   if (how.mute && quick) return encoded(film, easel, how, quick, null)
   const sound = quick && (await soundEncoder())
   // An MP4 without a sound that everybody can play is worse than one that took a while.
@@ -51,12 +60,12 @@ export async function make(film: Film, easel: Easel, how: MakeHow): Promise<Made
   return recorded(film, easel, how)
 }
 
-export async function pictureEncoder([width, height]: MakeHow['size'], seconds: number): Promise<VideoEncoderConfig | null> {
+export async function pictureEncoder([width, height]: MakeHow['size'], seconds: number, each = 1): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null
-  const bitrate = Math.round(Math.min(RICH, MOST / seconds - SOUND))
+  const bitrate = Math.round(Math.min(RICH / each ** 0.6, MOST / seconds - SOUND))
   // High profile, then main, then whatever there is; level 4.2 is 1920 x 1080 sixty times a second.
   for (const codec of ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a', 'avc1.640033', 'avc1.42e033']) {
-    const c: VideoEncoderConfig = { codec, width, height, bitrate, framerate: FPS, bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' } }
+    const c: VideoEncoderConfig = { codec, width, height, bitrate, framerate: FPS / each, bitrateMode: 'variable', latencyMode: 'quality', avc: { format: 'avc' } }
     try {
       if ((await VideoEncoder.isConfigSupported(c)).supported) return c
     } catch {
@@ -81,11 +90,13 @@ const PRIMARIES: Record<string, number> = { bt709: 1, bt470bg: 5, smpte170m: 6 }
 const TRANSFER: Record<string, number> = { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }
 const MATRIX: Record<string, number> = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 }
 
-async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], done, gone }: MakeHow, config: VideoEncoderConfig, tone: AudioEncoderConfig | null): Promise<Made> {
+async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], done, gone, shown, slack, each = 1 }: MakeHow, config: VideoEncoderConfig, tone: AudioEncoderConfig | null): Promise<Made> {
   const failed: { error: Error | null } = { error: null }
   const error = (e: Error): void => void (failed.error ??= e)
   const picture: PictureTrack = { rate: 60000, samples: [], about: new Uint8Array(0), width: w, height: h }
   const pictures: Sample[] = [], unit = picture.rate / FPS
+  /** A cut is a new picture altogether. */
+  const news = new Set([...film.cuts, film.ticks.length].map((n) => Math.ceil(n / each) * each))
   const encoder = new VideoEncoder({
     error,
     output(chunk, meta) {
@@ -95,26 +106,28 @@ async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], d
       if (about?.description) picture.about = bytesOf(about.description)
       const c = about?.colorSpace
       if (c?.matrix) picture.colours = { primaries: PRIMARIES[c.primaries ?? ''] ?? 1, transfer: TRANSFER[c.transfer ?? ''] ?? 1, matrix: MATRIX[c.matrix] ?? 1, full: !!c.fullRange }
-      pictures.push({ data, key: chunk.type === 'key', at: Math.round((chunk.timestamp / 1e6) * FPS) * unit, long: unit })
+      pictures.push({ data, key: chunk.type === 'key', at: Math.round((chunk.timestamp / 1e6) * FPS) * unit, long: unit * each })
     },
   })
   encoder.configure(config)
   try {
     Object.assign(canvas, { width: w, height: h })
-    const r = reel(film)
-    for (let n = 0; n < film.length; n++) {
+    const r = reel(film), meanwhile = slack && tone ? soundtrack(film, slack, 4) : null
+    // Whoever goes before the end does not wait for it.
+    meanwhile?.catch(() => {})
+    for (let n = 0; n < film.length; n += each) {
       if (gone()) throw new Stopped()
       if (failed.error) throw failed.error
       r.draw(painter, n, w, h, { look: { fine: true } })
-      const frame = new VideoFrame(canvas, { timestamp: Math.round((n * 1e6) / FPS), duration: Math.round(1e6 / FPS) })
-      // A cut is a new picture altogether.
-      encoder.encode(frame, { keyFrame: n % (FPS * 2) === 0 || film.cuts.includes(n) || n === film.ticks.length })
+      const frame = new VideoFrame(canvas, { timestamp: Math.round((n * 1e6) / FPS), duration: Math.round((each * 1e6) / FPS) })
+      encoder.encode(frame, { keyFrame: n % (FPS * 2) === 0 || news.has(n) })
       frame.close()
       while (encoder.encodeQueueSize > 6 && !failed.error) await rest()
-      if (n % 3 === 2) await rest()
+      if (shown) await shown(n, r)
+      else if (n % 3 === 2) await rest()
       done(0.05 + (0.8 * n) / film.length)
     }
-    const heard = tone && soundtrack(film, rest)
+    const heard = meanwhile ?? (tone && soundtrack(film, rest))
     await encoder.flush()
     if (failed.error) throw failed.error
     const buffer = await heard
@@ -165,7 +178,7 @@ const THRIFTY = 0.5
 /** What a browser without encoders can record, the best first. */
 const KINDS = ['video/mp4;codecs=avc1.64002a,mp4a.40.2', 'video/mp4;codecs=avc1.42e02a,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
 
-async function recorded(film: Film, { canvas, painter }: Easel, { size: [w, h], done, gone }: MakeHow): Promise<Made> {
+async function recorded(film: Film, { canvas, painter }: Easel, { size: [w, h], done, gone, hears }: MakeHow): Promise<Made> {
   const mimeType = typeof MediaRecorder === 'undefined' ? undefined : KINDS.find((k) => MediaRecorder.isTypeSupported(k))
   if (!mimeType) throw new Error('This browser can neither encode nor record a film.')
   const buffer = await soundtrack(film, rest)
@@ -179,13 +192,21 @@ async function recorded(film: Film, { canvas, painter }: Easel, { size: [w, h], 
   const stream = canvas.captureStream(FPS)
   for (const t of to.stream.getAudioTracks()) stream.addTrack(t)
   const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: Math.min(RICH, MOST / (film.length / FPS) - SOUND) * THRIFTY, audioBitsPerSecond: SOUND })
-  const parts: Blob[] = []
+  const parts: Blob[] = [], aloud = hears && buffer ? hears.ctx.createBufferSource() : null
   recorder.ondataavailable = (e) => parts.push(e.data)
   const ended = new Promise<void>((go, no) => ((recorder.onstop = () => go()), (recorder.onerror = () => no(new Error('The recorder broke off.')))))
+  // Somebody calls, or he looks something up: it goes on where it was.
+  const sees = (): void => {
+    if (recorder.state === 'inactive') return
+    if (document.hidden) void ctx.suspend(), recorder.pause()
+    else void ctx.resume(), recorder.resume()
+  }
   try {
     await ctx.resume()
+    document.addEventListener('visibilitychange', sees)
     recorder.start(1000)
     from.start()
+    if (aloud) Object.assign(aloud, { buffer }).connect(hears!.dest), aloud.start()
     const zero = ctx.currentTime
     // As the sound goes, for it cannot wait.
     for (;;) {
@@ -200,6 +221,8 @@ async function recorded(film: Film, { canvas, painter }: Easel, { size: [w, h], 
     await ended
   } finally {
     if (recorder.state !== 'inactive') recorder.stop()
+    aloud?.stop()
+    document.removeEventListener('visibilitychange', sees)
     for (const t of stream.getTracks()) t.stop()
     void ctx.close()
   }

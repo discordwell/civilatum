@@ -17,12 +17,13 @@ import { asks, Buttons, Hints } from './Hints'
 import { islandOf, restOf } from './island'
 import { asked, fetchPost, fetchSoon, post } from './letters'
 import { Opens, pauseFoot } from './Pause'
-import { begun, rulesOf, tick } from './run'
+import { begun, rulesOf, since, TICK, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
 import './page.css'
 
-const TICK = 1000 / 60
+/** Between two pictures on a phone, in milliseconds: sixty a second are enough where the screen can do twice as many, and it stays cool. */
+const COOL = 8.9
 /** Milliseconds between two savings. */
 const SAVES = 2000
 /** How wide the thumb's stick is, in CSS pixels, and where it may lie, as a part of the picture (page.css). */
@@ -131,15 +132,13 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   // For a script that plays it, and for the tools.
   useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
 
-  const mark = (name: 'film' | 'left' | 'stick', on: boolean | string): void => {
+  const mark = (name: 'film' | 'left' | 'stick' | 'thumbs', on: boolean | string): void => {
     const it = box.current!.dataset
     if (it[name] !== String(on)) it[name] = String(on)
   }
   const frame = (now: number): State => {
     const m = me.current, i = m.hands?.read() ?? {}
-    // The first one a quarter of a tick ahead: then one comes in each picture on a screen of 60 or of 120.
-    // While everything waits a picture comes only now and then, and the eye goes over to him all the same.
-    if (!m.time || m.time < now - (waits() ? 600 : 200)) m.time = now - TICK / 4
+    m.time = since(m.time, now)
     while (m.time + TICK <= now) {
       m.time += TICK
       if (shows.current) continue
@@ -152,6 +151,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
     mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
     mark('stick', free(m.shot, s, set.left))
+    mark('thumbs', hands() === 'fingers')
     m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
       m.saved = now
@@ -164,7 +164,7 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} next={next} grown={grown} waits={waits} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
-        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
+        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry rests={() => (hands() === 'fingers' ? COOL : 0)}
         more={(sink, now, shot) => { me.current.shot = shot; cheese.draw!(rulesOf(now), sink, now, w, shot) }} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
           {Over && here(rulesOf(now)) ? <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense> : rulesOf(now).pause && <Opens p={rulesOf(now).pause!} s={now} next={next} look={look} Foot={Foot} press={press} />}
@@ -197,6 +197,7 @@ function first(): void {
   performance.mark('cheese:first')
   seen()
   window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
+  void import('./fingers').then((m) => m.everyFinger(), () => {})
   window.setTimeout(() => void fetchPost().catch(() => {}), 2500)
   window.setTimeout(() => it.remove(), 700)
 }

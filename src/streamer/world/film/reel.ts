@@ -11,6 +11,9 @@ import { litAt } from './track'
 
 // The film, picture by picture: the run as it stands in it, and the painter with another eye.
 
+/** So many pictures further it is still the same shot: a phone takes every second one, and a slow machine leaves some out. */
+const STEP = 4
+
 export interface DrawHow {
   /** In place of the film's own. */
   eye?: Eye
@@ -79,7 +82,7 @@ export function reel(film: Film): Reel {
           shown.weather = { ...shown.weather, haze: [air.haze[0] + 90, air.haze[1] + 300], low: mix3(air.low, air.top, 0.42) }
         }
         // Whoever was out of the last picture and is in this one (land/stage.ts looks for those only now and then): at a cut everybody is drawn.
-        const cut = n !== last + 1 || film.cuts.includes(n) || !end
+        const cut = n <= last || n > last + STEP || film.cuts.some((c) => c > last && c <= n) || (end >= 0 && last < film.ticks.length)
         last = n
         const hero = live(sink, end >= 0 ? bare : w, s, lens(eye, width, height), (sk, st, shot) => {
           game?.draw?.(st.game, sk, st, w, shot)

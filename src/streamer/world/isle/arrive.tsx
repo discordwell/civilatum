@@ -28,7 +28,8 @@ const css = (c: RGB): string => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 
 
 export const Arrive: FC<{ seen: Seen; s: State; w: World; tint?: Record<string, RGB> }> = ({ seen, s, w, tint }) => {
   const place = seen.card && w.map.places.find((p) => p.id === seen.card!.place)
-  if (!place || s.tick < seen.card!.tick) return null
+  // While it waits for something else to be read it is nowhere: upright it had hung half into the picture from above.
+  if (!place || s.tick <= seen.card!.tick) return null
   const t = s.tick - seen.card!.tick
   const u = Math.min(1, t / 14, (STAYS - t) / 12)
   // In with a small swing, out without one.
