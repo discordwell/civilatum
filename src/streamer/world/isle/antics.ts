@@ -105,7 +105,8 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
 
 export const between = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.4, (a[2] + b[2]) / 2]
 /** From one side of the two, from the other, or from higher up: the first place from which one sees both. Null: from nowhere. */
-export function stand(w: World, a: V3, b: V3): V3 | null {
+/** `faces`: which way `b` is open, if what it sits in goes about by itself (Lift.moves): from behind that one saw a carton and nobody in it. */
+export function stand(w: World, a: V3, b: V3, faces?: number): V3 | null {
   const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
   const far = Math.hypot(dx, dz) || 1
   const mid = between(a, b)
@@ -118,6 +119,7 @@ export function stand(w: World, a: V3, b: V3): V3 | null {
   }
   for (const [side, up, on] of [[1, 1.6, -2], [-1, 1.6, -2], [1, 4.5, -2], [-1, 4.5, -2], [1, 3, 5], [-1, 3, 5]]) {
     const at: V3 = [mid[0] + ((-dz * side) / far) * back + (dx / far) * on, Math.max(a[1], mid[1]) + up, mid[2] + ((dx * side) / far) * back + (dz / far) * on]
+    if (faces !== undefined && Math.cos(Math.atan2(b[2] - at[2], at[0] - b[0]) - faces) < 0.45) continue
     if (clear(at, [a[0], a[1] + 2.4, a[2]]) && clear(at, [b[0], b[1] + 0.5, b[2]])) return at
   }
   return null

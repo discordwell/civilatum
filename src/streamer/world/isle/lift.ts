@@ -183,12 +183,12 @@ export function bringAll(w: World, s: State, ids: readonly string[]): void {
 }
 
 /** Who has been brought where he wanted to be within the last so many ticks, the latest of them: since when, and where he sits down. */
-export function justThere(w: World, s: State, ticks: number): { id: string; since: number; at: V3; tall: number } | null {
-  let last: { id: string; since: number; at: V3; tall: number } | null = null
+export function justThere(w: World, s: State, ticks: number): { id: string; since: number; at: V3; tall: number; /** Which way that is open, if it goes about by itself. */ faces?: number } | null {
+  let last: ReturnType<typeof justThere> = null
   for (const { id, lift: l } of liftsOf(w)) {
     const me = meOf(s, id)
     if (me?.got === undefined || s.tick - me.got >= ticks || me.at[1] < -100 || (last && last.since >= me.got)) continue
-    last = { id, tall: l.room ?? l.tall, since: me.got, at: ((stays) => (stays ? [stays[0], me.at[1], stays[1]] as const : l.lives && me.does === 'there' ? me.at : goalOf(w, l, s) ?? me.at))(staysOf(l, s)) }
+    last = { id, tall: l.room ?? l.tall, since: me.got, faces: l.moves?.(s).yaw, at: ((stays) => (stays ? [stays[0], me.at[1], stays[1]] as const : l.lives && me.does === 'there' ? me.at : goalOf(w, l, s) ?? me.at))(staysOf(l, s)) }
   }
   return last
 }
