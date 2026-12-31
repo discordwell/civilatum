@@ -6,7 +6,7 @@ import { throwHim } from '../../../ride/fling'
 import { loosen } from '../../../ride/loose'
 import type { Actor, RGB, Site, World } from '../../../types'
 import { ALP } from '../../stuff'
-import { cord, lathe, lid, timber } from '../yard/form'
+import { cord, lathe, lid, skin, timber } from '../yard/form'
 import { APPLES } from './apples'
 import { add, along, BASKET, bitAt, clamp, GREAT, LADDER, OTHERS, POLE, POLE_OF, sub, unit, type V3 } from './plan'
 
@@ -49,10 +49,15 @@ function ladder(site: Site): void {
 
 const HIGH = 4.7, WIDE = [2.5, 3.15] as const
 const wicker = ((): ((s: Sink) => void) => {
-  const at = (h: number): number => mix(WIDE[0], WIDE[1], rise(-0.3, 1, h / HIGH)), stakes = 18, rows = 15
+  const at = (h: number): number => mix(WIDE[0], WIDE[1], rise(-0.3, 1, h / HIGH)), stakes = 18, rows = 12
   return (s) => {
-    for (const inside of [false, true]) lathe(s, [0, 0, 0], [0, 1, 0], Array.from({ length: rows * 2 + 1 }, (_, i) => [(i / (rows * 2)) * HIGH, at((i / (rows * 2)) * HIGH) - (inside ? 0.24 : 0) + (i % 2 ? 0.07 : -0.03) * (inside ? -1 : 1)] as const),
-      (u, v, _p, n) => { const k = (0.78 + 0.22 * Math.sin(u * stakes * Math.PI * 2 + Math.floor(v * rows) * Math.PI)) * (0.9 + 0.2 * hash(Math.floor(v * rows), 4)) * (inside ? 0.5 + 0.4 * v : 0.85 + 0.15 * n[1]); return [0.6 * k, 0.45 * k, 0.26 * k] }, ALP.straw, { segs: stakes * 2, inside })
+    // Withies that go in and out between the stakes, each row the other way round.
+    const wall = (nu: number, inside: boolean): void => skin(s, nu, rows * 2, (u, v) => {
+      const a = (u === 1 ? 0 : u) * Math.PI * 2, row = v * rows, k = Math.floor(Math.min(row, rows - 0.01)), over = Math.sin(a * stakes * 0.5 + k * Math.PI), round = Math.sin((row - k) * Math.PI), r = at(v * HIGH) + (inside ? -0.26 : 0) + (inside ? -1 : 1) * (0.05 * round + 0.085 * over * (0.35 + 0.65 * round))
+      return [Math.cos(a) * r, v * HIGH, Math.sin(a) * r]
+    }, { c: (u, v) => { const k = Math.floor(Math.min(v * rows, rows - 0.01)), over = Math.sin(u * Math.PI * stakes + k * Math.PI), tone = (0.62 + 0.3 * over + 0.25 * (hash(k, 4) - 0.5) + 0.16 * Math.sin((v * rows - k) * Math.PI)) * (inside ? 0.35 + 0.5 * v : 1); return [0.72 * tone, 0.53 * tone, 0.3 * tone] }, stuff: ALP.straw, flip: !inside })
+    wall(stakes * 4, false)
+    wall(stakes * 2, true)
     // Its rim is a plait, its handle two withies wound round one another.
     const rim = (r: number, y: number, w: number): V3[] => Array.from({ length: 41 }, (_, i) => { const a = (i / 40) * Math.PI * 2; return [Math.cos(a) * r, y + w * Math.sin(a * 20), Math.sin(a) * r] })
     for (const k of [0, Math.PI]) cord(s, rim(at(HIGH) - 0.1, HIGH + 0.05, 0.1).map((p, i) => add(p, [0, 1, 0], 0.09 * Math.cos(i * 1.6 + k))), 0.17, hex(0x8a6a40), ALP.straw, 6)

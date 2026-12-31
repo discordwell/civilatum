@@ -1,4 +1,4 @@
-import type { Sink } from '../../../../deadwatch/ending/mesh'
+import { atIn, ball, turned, type Sink } from '../../../../deadwatch/ending/mesh'
 import { Distant } from '../../../../roll/props/kit'
 import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride'
@@ -64,7 +64,7 @@ const hangingIn = (w: World): readonly { i: number; at: V3 }[] => {
 
 /** The crown as somebody who has a will of his own: it trembles, and it lets go of what is ripe. */
 export const crown: Actor<CrownMe & { /** Still to fall: when, and which. */ due: { tick: number; i: number }[] }> = {
-  id: CROWN, at: [-188, 80, -30], wakes: 200, seen: 0,
+  id: CROWN, at: [-188, 80, -30], wakes: 200, seen: 150,
   begin: () => ({ shaken: { at: [0, 0, 0], tick: -10000, hard: 0 }, due: [] }),
   step(me, s, w) {
     // Whoever lands hard on it, or right under it.
@@ -82,7 +82,25 @@ export const crown: Actor<CrownMe & { /** Still to fall: when, and which. */ due
       return false
     })
   },
-  draw() {},
+  // And a few leaves let go with it, and take their time.
+  draw({ shaken: { at, tick, hard } }, sink, s) {
+    const t = (s.tick - tick) / 60
+    if (t < 0 || t > 9 || hard < 0.3) return
+    for (let i = 0; i < Math.round(26 * hard); i++) drifts(sink, i, t - 0.5 * hash(i, 11), at, tick)
+  },
+}
+/** One leaf on its way down: it goes to and fro, and turns over at each end. */
+function drifts(s: Sink, i: number, t: number, at: V3, seed: number): void {
+  const n = hash(i, seed), down = t * (2.1 + 1.6 * hash(i, 12)), side = Math.sin(t * (1.7 + n) + i * 2) * 1.7, a = i * 2.4 + 0.5 * Math.sin(t + i), r = 1.5 + 8 * Math.sqrt(hash(i, 13))
+  if (t < 0 || down > 34) return
+  const o: V3 = [at[0] + Math.cos(a) * r + side * Math.cos(i) + t * 0.5, at[1] + 2 + 7 * hash(i, 14) - down, at[2] + Math.sin(a) * r + side * Math.sin(i) + t * 0.35]
+  const f = turned(o, i + t * 0.8, 0.9 * Math.cos(t * (1.7 + n) + i * 2), 0.5 * Math.sin(t * 2.3 + i)), k = 0.62 + 0.25 * n, c: RGB = n > 0.55 ? [0.62, 0.53, 0.16] : [0.34, 0.45, 0.14]
+  const p = (x: number, y: number, z: number): V3 => atIn(f, [x * k, y * k, z * k]), rim = [[-1, 0], [-0.45, 0.42], [0.2, 0.46], [0.75, 0.2], [1.05, 0]] as const
+  s.room(24)
+  for (const q of [-1, 1]) for (let j = 1; j < rim.length; j++) {
+    const [[x0, z0], [x1, z1]] = [rim[j - 1]!, rim[j]!], n3: V3 = [f.y[0] - f.z[0] * q * 0.35, f.y[1] - f.z[1] * q * 0.35, f.y[2] - f.z[2] * q * 0.35]
+    for (const [x, z] of [[x0, 0], [x0, z0], [x1, z1], [x0, 0], [x1, z1], [x1, 0]] as const) s.corner(...p(x, 0.32 * z - 0.16 * x * x, z * q), ...n3, c, ALP.leaf)
+  }
 }
 /** Thud, thud, and one a moment later. */
 function ripe(me: { due: { tick: number; i: number }[] }, s: State, w: World, at: V3, hard: number): void {
@@ -91,3 +109,30 @@ function ripe(me: { due: { tick: number; i: number }[] }, s: State, w: World, at
   const n = Math.min(near.length, hard > 0.7 ? 4 : 3)
   near.slice(0, n).forEach((a, k) => me.due.push({ i: a.i, tick: s.tick + (k === n - 1 && n > 1 ? 96 : 9 + k * 17) }))
 }
+
+/** There is a wasp in one of them. She has eaten herself a door, comes out, goes round it, goes in again. Whoever rolls the apple away has her round his ears for a moment. */
+interface WaspMe { up: number; tick: number }
+const wasp: Actor<WaspMe> = {
+  id: 'tree.wasp', at: WASP, wakes: 60, seen: 40,
+  begin: () => ({ up: 0, tick: 0 }),
+  step(me, s, w) {
+    me.tick = s.tick
+    const i = hers(w), l = s.loose.find((o) => o.i === i)
+    me.up += (+!!(l && Math.hypot(...l.v) > 0.4) - me.up) * (l ? 0.05 : 0.01)
+  },
+  draw(me, sink, s, _shot, w) {
+    const i = hers(w), at = s.loose.find((o) => o.i === i)?.at ?? w.loose[i]?.at
+    if (!at) return
+    const t = me.tick / 60, walk = Math.sin(t * 0.37) * 1.4 + 0.3 * Math.sin(t * 2.9), u = me.up, him = add(s.ride.at, [0, 1, 0], 3)
+    const on: V3 = [at[0] + Math.sin(walk) * 0.5, at[1] + 0.6 * Math.cos(walk * 0.8) + 0.07, at[2] + 0.35 * Math.cos(t * 0.5)], fly: V3 = [him[0] + Math.cos(t * 7) * 1.7, him[1] + 0.5 * Math.sin(t * 5), him[2] + Math.sin(t * 7) * 1.7]
+    const o: V3 = [mix(on[0], fly[0], u), mix(on[1], fly[1], u), mix(on[2], fly[2], u)], f = turned(o, u > 0.3 ? -t * 7 - 1.6 : t * 0.7 + walk, 0, 0.05 * Math.sin(t * 9)), p = (x: number, y = 0, z = 0) => ({ ...f, o: atIn(f, [x, y, z]) })
+    ball(sink, p(0.14), [0.09, 0.08, 0.08], [0.05, 0.04, 0.03], ALP.skin, 8)
+    ball(sink, p(0.27, -0.01), [0.06, 0.07, 0.07], [0.62, 0.45, 0.05], ALP.skin, 8)
+    for (let k = 0; k < 5; k++) ball(sink, p(-0.03 - k * 0.075, -0.015 * k), [0.055, 0.085 - 0.004 * (k - 1.5) ** 2 - (k === 4 ? 0.02 : 0), 0.085 - 0.004 * (k - 1.5) ** 2 - (k === 4 ? 0.02 : 0)], k % 2 ? [0.05, 0.04, 0.03] : [0.72, 0.53, 0.05], ALP.skin, 8)
+    for (const k of [-1, 1]) sink.quad(atIn(f, [0.12, 0.07, 0.03 * k]), atIn(f, [-0.28, 0.1 + 0.1 * u, (0.12 + 0.2 * u) * k]), atIn(f, [-0.33, 0.09 + 0.1 * u, (0.05 + 0.2 * u) * k]), atIn(f, [0.06, 0.07, 0.02 * k]), f.y, [0.6, 0.56, 0.46], ALP.petal)
+  },
+}
+/** Which of all the loose things is hers. */
+const whose = new WeakMap<World, number>()
+const hers = (w: World): number => { let i = whose.get(w); if (i === undefined) whose.set(w, (i = w.loose.findIndex(({ kind: k, at }) => isApple(k) && Math.hypot(at[0] - WASP[0], at[2] - WASP[2]) < 0.1))); return i }
+export const waspIn = (site: Site): void => site.actor(wasp)

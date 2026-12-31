@@ -234,6 +234,19 @@ void main(){
   vec3 P=P_a.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3), m=n, c=C_v;
   float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), px=sizes.z*far;
   way/=max(far,.001);
+  if(P_a.w>2.5){
+    // Honey: the wood behind it through so much of amber, light that has got into it and goes about in there, and the sky on its skin. Its paint says how thick it lies.
+    float thick=C_v.r, face_=max(-dot(way,n),.12), into=max(dot(way,key),0.);
+    vec4 r=about(P,n);
+    float sun=sunbeam(P+n*.05,n);
+    vec3 wood=lin(vec3(.6,.5,.36))*(glow*sun*max(dot(n,key),0.)+dome(n)*r.a*1.2+r.rgb);
+    vec3 lit=wood*exp(-vec3(.12,.95,4.4)*(thick*1.9+.12)/mix(face_,1.,.5));
+    lit+=vec3(.95,.44,.05)*(1.-exp(-thick*2.6))*(glow*(.2*sun+.55*into*into*into)+shade*.24*r.a+glow*.05);
+    float e=1.-face_;
+    lit+=mirrored(reflect(way,n),r,.04)*(.035+.75*e*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),260.)*5.+pow(max(dot(n,halfway(way)),0.),30.)*.12);
+    color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+    return;
+  }
   // Moss is what is greener than bark can be.
   float moss=smoothstep(.02,.12,c.g-max(c.r,c.b)*1.02)*(1.-bare), rough=mix(.2,1.,age)*(1.-bare)*(1.-.75*moss);
   // The thinner the wood the smaller its scales.
