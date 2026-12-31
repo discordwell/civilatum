@@ -8,7 +8,7 @@ import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../ty
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
 import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
-import { kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
+import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -195,6 +195,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (p.at('relief')) {
       bindTexture(gl, RELIEF, k.relief(), gl.TEXTURE_2D_ARRAY)
       p.int('relief', RELIEF)
+    }
+    if (p.at('alpine')) {
+      bindTexture(gl, ALPINE, k.alpine(), gl.TEXTURE_2D_ARRAY)
+      p.int('alpine', ALPINE)
     }
     if (p.at('nearDeep')) {
       bindTexture(gl, METRES, k.sharp.depth)
@@ -479,6 +483,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
     k.tiles()
+    if (style === 'alp') k.alpine()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s, look.many)
@@ -596,7 +601,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.map!.bay.wear(style)
       if (style === 'alp') k.map!.brook?.wear(style)
       yield* k.load()
-      if (style === 'alp') yield* k.alp().load()
+      if (style === 'alp') {
+        yield* k.alp().load()
+        yield* k.carve()
+      }
       yield* k.map!.load()
       if (style === 'alp') yield* k.meadow.load(w)
       yield* k.pools.load(w)

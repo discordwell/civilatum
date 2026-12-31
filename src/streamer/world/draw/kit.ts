@@ -7,6 +7,7 @@ import { alpine } from './alp'
 import { ALP_HEAVEN } from './alp/sky'
 import { meadow } from './alp/meadow'
 import { brooks } from './alp/brook'
+import { tiles as carved } from './alp/tiles'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -76,8 +77,8 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
 export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks> }) {
-  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
-  const crowds = crowd(gl), brook = was?.brook ?? brooks(gl, w)
+  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true, w.map.lays), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
+  const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w)
   return {
     ...parts, crowds, brook, w,
     *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : [])]) yield* p.load() },
@@ -89,8 +90,8 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
   }
 }
 
-/** The slots at which a shadow is read as metres, and what things are made of. */
-export const METRES = 11, RELIEF = 14
+/** The slots at which a shadow is read as metres, what things are made of, and what those of the alp are. */
+export const METRES = 11, RELIEF = 14, ALPINE = 15
 
 export function kit(gl: GL) {
   readyWhole(gl)
@@ -115,6 +116,8 @@ export function kit(gl: GL) {
   let wool: WebGLTexture | null = null
   let alp: ReturnType<typeof alpine> | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
+  /** Only where the alp is drawn: nobody else pays for them. */
+  let alps: WebGLTexture | null = null, carving: ReturnType<typeof carved> | null = null
   const he = skin(gl)
   const parts = {
     skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
@@ -153,6 +156,21 @@ export function kit(gl: GL) {
     /** What only the alp has (draw/alp/), made when somebody first asks for it. */
     alp: () => (alp ??= alpine(gl)),
     relief: () => relief,
+    /** What the things of the alp are made of (alp/tiles.ts): asked for the first time it is painted, in slices or at once. */
+    *carve(): Generator<void, WebGLTexture, void> {
+      while (!alps) {
+        const next = (carving ??= carved(gl)).next()
+        if (next.done) alps = next.value
+        else yield
+      }
+      return alps
+    },
+    alpine(): WebGLTexture {
+      const all = this.carve()
+      let next = all.next()
+      while (!next.done) next = all.next()
+      return next.value
+    },
     tiles() {
       for (const _ of this.load());
       return tiles
@@ -185,6 +203,7 @@ export function kit(gl: GL) {
       gl.deleteTexture(tiles)
       gl.deleteTexture(wool)
       gl.deleteTexture(relief)
+      gl.deleteTexture(alps)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
       for (const p of [...Object.values(flat), ...Object.values(holed), ...[...styles.values()].flatMap(({ above: a, ...s }) => [...Object.values(s), ...Object.values(a ?? {})])]) p?.dispose()

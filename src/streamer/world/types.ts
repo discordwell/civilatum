@@ -300,6 +300,8 @@ export interface MapDef {
   first?: readonly string[]
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
+  /** Says of the corners of a shape how they lie on it, along and across: only the alp wants to know (draw/alp/axes.ts). */
+  lays?(d: Float32Array, n: number): Int16Array
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -570,7 +572,8 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean }
+/** `lays`: what MapDef.lays says of its corners. */
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean; lays?: Int16Array }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
