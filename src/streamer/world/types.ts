@@ -743,6 +743,9 @@ export interface Poise {
   soon?: number
   next: number
   nth?: number
+  /** Seconds this look has lasted, and whether nothing but the time had made him look. */
+  since?: number
+  idle?: boolean
   /** Ticks he has stood there with nobody at the keys. */
   still?: number
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */

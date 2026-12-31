@@ -180,9 +180,9 @@ export function outside(p: Pose, foot: Frame, head: Frame, lid: Frame, grown: re
         const w = add(add(mul(f.x, n[0]), f.y, n[1]), f.z, n[2])
         ;[most, share, out] = [deep, much, unit([dot(w, body.x), dot(w, body.y), dot(w, body.z)])]
       }
-      // Where his head lies over his shoulder the arm comes out from under his chin, and not out of his cheek.
+      // Where his head lies right over his shoulder the arm comes out from under his chin, and not out of his cheek.
       const [a, b, c] = relative(head, atIn(body, mix3(from, mid, 0.62))), k = Math.hypot(a / (SKULL.r[0]! + 0.08), (b - SKULL.at[1]!) / (SKULL.r[1]! + 0.08), c / (SKULL.r[2]! + 0.08))
-      if (k < 1) press(body, [Math.max(0, b - SKULL.at[1]! + SKULL.r[1]!) * Math.min(1, (1 - k) * 5), [0, -1, 0]], 0.4)
+      if (k < 1) press(body, [Math.max(0, b - SKULL.at[1]! + SKULL.r[1]!) * Math.min(1, (1 - k) * 5) * clamp((b + 0.36) * 5), [0, -1, 0]], 0.4)
       // The elbow, the forearm, the palm, the fingers.
       for (const [at, r, much] of [[mid, 0.12, 0.5], [mix3(mid, hand, 0.35), 0.12, 0.68], [mix3(mid, hand, 0.7), 0.12, 0.85], [hand, 0.14, 1], [add(hand, way, 0.12), 0.09, 1], [add(hand, way, 0.23), 0.05, 1]] as const) {
         const world = atIn(body, at)

@@ -69,7 +69,7 @@ function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeo
   moved(w, s, now, near)
   if (s.ride.kind !== 'wheel' || s.fall || s.hang) return
   stepBody(s.ride, now, edgeOf(s, s.ride), was)
-  regards(s, s.ride, now)
+  regards(w, s, s.ride, now)
   blinked(s.ride)
 }
 

@@ -48,7 +48,7 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
 
 /** What his body does by itself (ride/body.ts), and that he looks at you (ride/regard.ts): after whatever one would look round for, and just so, a third of the time. His eyes first, to what comes next
  * and then to you; then his head, all the way, so that one sees both of them; the shoulders last, and hardly: his body rides on. */
-function glances(p: Pose, s: State, r: Wheel, eye: number) {
+function glances(p: Pose, s: State, r: Wheel, eye: number, pitch: number) {
   const { glee, look = 0, looks, fore } = poise(s), free = (1 - clamp(r.danger * 6)) * (1 - ease(r.crouch * 2)), turns = look * free
   p.roll -= fore * 0.34
   p.hands = [0, 1].map((i) => [p.hands[i]![0] - fore * 0.3, p.hands[i]![1], p.hands[i]![2]]) as unknown as Pose['hands']
@@ -62,7 +62,7 @@ function glances(p: Pose, s: State, r: Wheel, eye: number) {
   toward(p, ease(turns * 2.6), { ears: 0.45 })
   // Just saved, he has to breathe out first (balance.ts).
   toward(p, ease(turns * 1.7) * ease((age(s, 'save') - 52) / 14), glee > 0.12 ? FACES.glad : AT_YOU[restOf(r).nth % AT_YOU.length]!)
-  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.08, cock: 0.12 * Math.sign(eye), lift: LOW })
+  toward(p, ease(turns * 1.7), { turn: eye * 0.52, nod: 0.05 + 0.6 * pitch, cock: 0.12 * Math.sign(eye), lift: LOW })
   toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.4 })
 }
 /** What he has to say to you, each after what he was just about (`hums`): nice, isn't it; that was a fine one; watch this; and, are you still there? */
@@ -91,7 +91,7 @@ function asks(p: Pose, s: State) {
 }
 
 /** How he holds himself on top of the cheese, one thing over the other. What comes back: paws that have to be where they are. */
-function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame): Planted | null {
+function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: number, foot: Frame): Planted | null {
   const t = s.tick / 60, v = Math.abs(r.v)
   const { drive } = s.input
   const near = eye < 0 ? 1 : -1
@@ -130,7 +130,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   // Space is down: small, wound up, teeth together, and his eyes on where he wants to go.
   toward(p, ease(r.crouch), { ...FACES.strain, roll: -0.5, up: 0.5, coil: 1, nod: 0.06, slip: 0, shell: -0.06,
     hands: pair(-0.18, -0.02, 0.8), feet: pair(0, 0.075, 0.37), ears: -1, curl: 0.13, lift: -0.21, gaze: [6, 2.4, 0], you: 0 })
-  if (r.air) leaps(p, s, r, eye)
+  if (r.air) leaps(p, s, r, eye, pitch)
   else {
     if (!wet && !r.ring) {
       // Whatever the shoulders do, keep the weight-bearing foot on its mark.
@@ -148,7 +148,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
     lands(p, s)
   }
   if (!r.air) hears(p, s, foot)
-  glances(p, s, r, eye)
+  glances(p, s, r, eye, pitch)
   welcomes(p, s, r, eye)
   return planted
 }
@@ -197,7 +197,9 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     turn: eye * 0.33, nod: 0.07 * Math.sin(s.tick / 6) + 0.05 * Math.min(8, r.air), wobble: r.lean * -0.46 + 0.05 * Math.sin(s.tick / 3.1) * Math.min(1, Math.abs(r.v) / 8),
   })
   const p = standing()
-  const planted = action(p, s, r, w, eye, foot)
+  // How far up from his face whoever looks at him is; in a jump the eye stays down on the ground.
+  const [x, y, z] = relative(upright, shot.at), pitch = clamp(Math.atan2(y - 1.1, Math.hypot(x, z)), -0.6, 0.5)
+  const planted = action(p, s, r, w, eye, pitch, foot)
   if (has('mouseMissing')) return sign(m, s, foot)
   turnsSlowly(m, s, p)
   levels(p, upright, foot)

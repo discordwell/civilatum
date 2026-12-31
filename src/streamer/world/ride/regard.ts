@@ -1,5 +1,5 @@
 import { chance } from '../hero/faces'
-import type { Input, Moment, State, Wheel } from '../types'
+import type { Input, Moment, State, V3, Wheel, World } from '../types'
 import { poise } from './body'
 import { SAID } from './moments'
 import { DT } from './tuning'
@@ -16,8 +16,10 @@ const LOOK = {
   ahead: 0.3, eyes: 0.12,
   /** After something that he has done himself; after something he has heard: first he looks where that was. */
   after: 0.8, soon: 0.1, hears: 0.5,
-  /** Not at every bang: so long he has looked elsewhere before. Metres from him it is any of his business. */
-  apart: 1.6, near: 18,
+  /** Not at every bang: so long he has looked elsewhere before. Metres from him it is any of his business. And whatever comes on top of it, no look gets longer than this. */
+  apart: 1.6, near: 18, most: 1.9,
+  /** Who steers harder than this has to see where he goes; and so has he himself when something stands in his way so many seconds ahead. */
+  steers: 0.4, sees: 1,
 } as const
 /** How hard he has to come down for it, of 1. */
 const LANDS = 0.3
@@ -28,8 +30,8 @@ const some = (seconds: number, n: number): number => seconds * (1 + LOOK.differs
 /** He looks at you in `soon` seconds, for so many. */
 export function regard(r: Wheel, lasts: number = LOOK.after, soon: number = LOOK.soon): void {
   const b = poise(r)
-  if (!b.looks) b.soon = soon
-  b.looks = Math.max(b.looks, lasts)
+  if (!b.looks) Object.assign(b, { soon, since: 0, idle: false })
+  b.looks = Math.max(b.looks, Math.min(lasts, LOOK.most - (b.since ?? 0)))
 }
 /** How far he is with what he does between two looks: which one, how many seconds of it, and of how many. */
 export function restOf(r: Wheel): { nth: number; at: number; of: number } {
@@ -47,8 +49,15 @@ function answers(s: State, r: Wheel, m: Moment): number | null {
   return m.weight >= 2 && far < LOOK.near && restOf(r).at > LOOK.apart ? LOOK.hears : null
 }
 
+/** Something stands in his way. */
+function blocked(w: World, r: Wheel): boolean {
+  const far = Math.sign(r.v) * (1.4 + Math.abs(r.v) * LOOK.sees), from: V3 = [r.at[0], r.at[1] + 1.1, r.at[2]]
+  const hit = w.solid.ray(from, [from[0] + Math.cos(r.yaw) * far, from[1], from[2] - Math.sin(r.yaw) * far])
+  return !!hit && hit.n[1] < 0.5
+}
+
 /** Once a tick, after his body (body.ts). */
-export function regards(s: State, r: Wheel, key: Required<Input>): void {
+export function regards(w: World, s: State, r: Wheel, key: Required<Input>): void {
   const b = poise(r), free = !r.danger && !r.trouble
   // All of the last tick is said by now, whoever said it.
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick >= s.tick - 1; i--) {
@@ -56,11 +65,16 @@ export function regards(s: State, r: Wheel, key: Required<Input>): void {
     if (soon !== null) regard(r, LOOK.after, soon)
   }
   // Who winds up for a jump, or stands about, has other things to do (hero/bored.ts).
-  if (free && !b.looks && !r.air && !key.jump && Math.abs(r.v) > 1.5) b.next -= DT
-  if (b.next <= 0 && !b.looks) regard(r, some(LOOK.lasts, b.nth ?? 0), LOOK.ahead + LOOK.eyes)
+  const steers = Math.abs(key.lean) > LOOK.steers
+  if (free && !b.looks && !r.air && !key.jump && !steers && Math.abs(r.v) > 0.6) b.next -= DT
+  if (b.next <= 0 && !b.looks) {
+    regard(r, some(LOOK.lasts, b.nth ?? 0), LOOK.ahead + LOOK.eyes)
+    b.idle = true
+  }
+  if (b.looks && ((b.idle && steers) || (s.tick % 4 === 0 && Math.abs(r.v) > 2 && !r.air && blocked(w, r)))) b.looks = 0.001
   if (b.looks) {
     if ((b.soon ?? 0) > 0) b.soon = b.soon! - DT
-    else b.looks = Math.max(0, b.looks - DT)
+    else [b.looks, b.since] = [Math.max(0, b.looks - DT), (b.since ?? 0) + DT]
     if (!b.looks) {
       b.nth = (b.nth ?? 0) + 1
       b.next = some(LOOK.rests, b.nth + 0.5)

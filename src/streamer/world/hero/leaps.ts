@@ -26,7 +26,7 @@ function flight(s: State, r: Wheel) {
   return { since, big: Math.max(0.16 + 0.66 * own, clamp((r.air - 26) / 40)) }
 }
 
-export function leaps(p: Pose, s: State, r: Wheel, eye: number) {
+export function leaps(p: Pose, s: State, r: Wheel, eye: number, pitch: number) {
   const { since, big } = flight(s, r), t = s.tick / 60, kick = Math.sin(t * 21)
   // He begins to look down when he hardly rises any more, not when he already falls.
   const grand = ease((big - 0.35) / 0.4), sinks = ease((2.4 - r.vy) / 4)
@@ -38,11 +38,11 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number) {
   // At the top he hangs, a star, and looks at you: the bigger the jump the more of the rest of him has turned to you as well.
   const top = ease((since - 4) / 6)
   toward(p, top * (1 - grand), {
-    yaw: eye * 0.24, turn: eye * 0.54, nod: 0.06, you: 1, up: 1.08 + 0.3 * big, hands: pair(0.05, 0.12 + 0.05 * kick, 1.06), feet: [[-0.16, 0.34 * (0.4 + big), -0.3], [0.2, 0.3 * (0.4 + big), 0.3]],
+    yaw: eye * 0.24, turn: eye * 0.54, nod: 0.02 + pitch, you: 1, up: 1.08 + 0.3 * big, hands: pair(0.05, 0.12 + 0.05 * kick, 1.06), feet: [[-0.16, 0.34 * (0.4 + big), -0.3], [0.2, 0.3 * (0.4 + big), 0.3]],
     toes: [-0.4, 0.3], ears: 0.5, curl: 0.5, lift: -0.2, splay: 0.6,
   })
   toward(p, top * grand, {
-    ...(big >= 1 ? FACES.joy : FACES.glad), yaw: eye * 0.97, hips: eye * 0.8, turn: 0, nod: 0.08, cock: 0.08 * Math.sign(eye), roll: 0.1, up: 1.42,
+    ...(big >= 1 ? FACES.joy : FACES.glad), yaw: eye * 0.97, hips: eye * 0.8, turn: 0, nod: 0.02 + pitch, cock: 0.08 * Math.sign(eye), roll: 0.1, up: 1.42,
     hands: pair(0.3, 0.98 + 0.06 * kick, 1.36), arms: 1.3, feet: [[0.05, 0.5 + 0.1 * kick, -0.66], [0.05, 0.5 - 0.1 * kick, 0.66]], toes: [0.2, 0.2],
     ears: 0.8, splay: 1, curl: 0.6, lift: 0.15, you: 1,
   })
