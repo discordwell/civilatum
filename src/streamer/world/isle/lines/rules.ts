@@ -106,7 +106,9 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     const u = t - me.won, r = s.ride
     def.won?.(s, w, u)
     // He stands there and takes it in: he bows to them, and is glad with whoever looks.
-    if (s.input.drive <= 0) me.keeps = false
+    // Between two presses in the very tick of the last chord is held as well.
+    if (u < 30 && s.input.drive > 0) me.keeps = true
+    else if (u >= 30 && s.input.drive <= 0) me.keeps = false
     if ((u < T.stands || (me.keeps && u < T.keeps)) && r.kind === 'wheel' && !s.fall && !s.rail) {
       Object.assign(r, { v: r.v * 0.84, side: r.side * 0.84, help: 6, lean: r.lean * 0.9 })
       // And nobody has to lift him out of here (ride/safe.ts): with W held he was, after six seconds of it, off the deck.

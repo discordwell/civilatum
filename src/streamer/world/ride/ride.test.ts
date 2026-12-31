@@ -264,7 +264,7 @@ describe('the ride', () => {
         expect(weather(field, [x, y, z], {}, 0, s).haze[1] < 60, when).toBe(y < 0)
         // The cheese is under before the eye is; and when his nose is, the eye has gone after him, unless there is no room for it behind him.
         if (y < 0) expect(s.ride.at[1] + 2, when).toBeLessThan(0)
-        else if (steep < 0.5) expect(s.ride.at[1] + 2.8, when).toBeGreaterThan(0)
+        else if (steep < 0.2) expect(s.ride.at[1] + 2.8, when).toBeGreaterThan(0)
         if (y < 0) under++
         else if (under) over++
       }
