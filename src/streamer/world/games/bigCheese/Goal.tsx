@@ -12,7 +12,7 @@ import { refereeOf } from '../../places/heap/way/acts'
 import { faceOf } from '../../places/heap/way/cloud'
 import { beside, locate, type Here } from '../../places/heap/way/route'
 import { mountain } from '../../places/plate/green'
-import { clamp } from '../../ride/tuning'
+import { clamp, wrap } from '../../ride/tuning'
 import type { Shot, State, V3, World } from '../../types'
 import { hasTheStage } from '../../isle/cursor'
 import { calledBack, inFinale } from '../../isle/finale'
@@ -28,6 +28,8 @@ const NEAR = { on: 6, off: 10, falls: 45 }
 /** Behind his back it changes over to the other side only when that is the shorter way round by so much, and has been for so many ticks: "right, left, right, left, all the time 415 m; probably the beach is exactly behind me,
  * but it does not tell me so. Annoyed, lost" (a stranger, 2026-12-31). */
 const TURNS = 0.35, SURE = 50
+/** Less than so far beside where he looks is straight on, in radians, and more than that is to the side. */
+const ASIDE = [0.2, 0.36] as const
 /** How much of the picture it keeps clear at each side; and under it stands his face. */
 const EDGE = { x: 0.06, top: 0.1, low: 0.46 }
 /** Both ways up end at the ring: it hangs over that, and nothing that is written on it is covered. */
@@ -92,7 +94,7 @@ function upThere(r: Rules, s: State, on: Here | null): Where {
  * goal is (2026-12-29). With somebody on top it is where he wants to go, of two of them the nearer one: "the cake has been riding with me for 90 s and nothing ever says where to"
  * (2026-12-31). But whoever is on his way up the mountain is told how far that is. */
 export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
-  const was = useRef({ on: false, side: 0, other: 0, who: '', tick: 0, to: [0, 0, 0] as V3 }).current
+  const was = useRef({ on: false, side: 0, turns: 0, other: 0, who: '', tick: 0, to: [0, 0, 0] as V3 }).current
   if (s.auto || s.hang || s.place === 'under' || s.fall?.kind === 'drop' || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || homeOf(s)?.sits || climbOf(s) || (inFinale(s) && !calledBack(s)) || (r.open && !r.open.out) || storyOf(s)?.show || hasTheStage(s)) return null
   const p = s.ride.at
   const falls = s.fall || refereeOf(s)?.off
@@ -126,13 +128,16 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   // Beside whatever is there; and where there is no room beside it, under it.
   if (at) for (let k = 0; k < 2; k++) x = clamp(faces.reduce((v, face) => clear(v, y, face, shot), x), low, high)
   for (let k = 0; k < 8 && faces.some((face) => lies(x, y, face, shot)); k++) y += shot.h * 0.06
-  const points = !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
+  // Under two thumbs it hangs in its corner and not over the goal: there it says which way to turn. It had said straight on for whatever was in the picture, and the sea lay to the left ("so it is not true", 2026-12-31).
+  const thumbs = document.querySelector<HTMLElement>('.cheese[data-thumbs=true]'), off = wrap(Math.atan2(p[2] - goal.to[2], goal.to[0] - p[0]) - s.ride.yaw)
+  if (Math.abs(off) < ASIDE[0]) was.turns = 0
+  else if (Math.abs(off) > ASIDE[1] && (!was.turns || Math.abs(off) < 2.6)) was.turns = Math.sign(off)
+  const points = thumbs ? (was.turns ? (was.turns > 0 ? 'left' : 'right') : 'down') : !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
   // The mountain as the jelly has it in its head: as a sign it had been "a green head and shoulders" (a stranger, 2026-12-31).
   const picture = who?.lift.want ? wishPicture(who.id, who.lift.want) : r.beta ? null : wishPicture('up', mountain)
   if (!picture && !r.beta) return null
   // What he wants is on its way into it (isle/wish.ts): there it goes, and then it is there.
-  const thumbs = document.querySelector<HTMLElement>('.cheese[data-thumbs=true]'), corner = thumbs !== null
-  Object.assign(tag, { who: who?.id ?? '', x: corner ? (thumbs.dataset.left === 'true' ? shot.w - 2.6 * CORNER.x : CORNER.x) : x, y: corner ? CORNER.y : y - CORNER.y })
+  Object.assign(tag, { who: who?.id ?? '', x: thumbs ? (thumbs.dataset.left === 'true' ? shot.w - 2.6 * CORNER.x : CORNER.x) : x, y: thumbs ? CORNER.y : y - CORNER.y })
   if (who && !arrived(w, s, who.id)) return null
   return <div key={who?.id ?? 'up'} className="isle-goal" data-points={points} data-who={who?.id} style={{ left: x, top: y }}>
     {picture ? <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></svg>}
