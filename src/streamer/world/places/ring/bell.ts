@@ -1,17 +1,23 @@
-import { atIn, box, hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, hex, mix3, smooth, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, lathe, line, metal, oak, puff, red, sides, teal, wheat, white } from '../../../roll/props/kit'
+import { wears } from '../../hero/worn'
+import { beats, quiet, which, type Beat } from '../../isle/beat'
 import { cheer, confetti, rays } from '../../isle/finds'
 import { mouths } from '../../isle/mouth'
+import { crownOf } from '../../isle/tower'
 import { whatFor } from '../../isle/whatfor'
 import { say } from '../../ride'
-import { STUFF, type Actor, type Body, type Site, type V3 } from '../../types'
+import { regard } from '../../ride/regard'
+import { STUFF, type Actor, type Body, type Site, type State, type V3 } from '../../types'
 import { along } from './road'
 
 // The tower with the bell. A sprung board, and a tin can on a rail: jump on the board and up it goes, a tap 4 m, a held jump 9,
 // one on the thunk all 14. DING. It teaches the thunk to whoever goes right at the first crossing.
 
 const TALL = 14, G = 19
-interface BellMe { on: boolean; y: number; v: number; press: number; rung: number; best: number }
+interface BellMe { on: boolean; y: number; v: number; press: number; rung: number; best: number; /** How often he has rung it; and the second time running it comes off: when, and when it goes home again. */ beat?: Beat; off?: number; home?: number }
+/** Ticks it flies to him, ticks he has it on, and ticks it flies home. */
+const FALLS = 30, WORN = 92, HOME = 44
 
 export function bell(site: Site): void {
   // Its board lies on the inner half of the road: whoever keeps right rolls over it, and wonders. The tower stands beside it.
@@ -27,6 +33,7 @@ export function bell(site: Site): void {
     begin: () => ({ on: false, y: 0, v: 0, press: 0, rung: 0, best: 0 }),
     step(m, s) {
       m.press *= 0.86
+      loose(m, s)
       const [dx, dz] = [s.ride.at[0] - pad.o[0], s.ride.at[2] - pad.o[2]]
       const over = !s.fall && !s.ride.air && Math.abs(dx * pad.x[0] + dz * pad.x[2]) < 1.7 && Math.abs(dx * pad.z[0] + dz * pad.z[2]) < 1.7
       // Only rolled over, the can gives a hop: there is something to find out here.
@@ -44,6 +51,8 @@ export function bell(site: Site): void {
         m.v *= -0.25
         m.rung = s.tick
         say(s, 'ding', 5, atIn(f, [0, TALL, 0]), 1, 'bell')
+        beats((m.beat ??= quiet()), s)
+        if (which(m.beat, 2) === 1 && !s.fall) [m.off, m.home] = [s.tick, 0]
       }
       if (m.y > 0) return
       m.y = 0
@@ -65,8 +74,9 @@ export function bell(site: Site): void {
     draw(m, sink, s, shot) {
       tower(sink, f, pad, m, s.tick)
       const t = (s.tick - m.rung) / 100
-      if (!m.rung || t >= 1) return
       const o = atIn(f, [0, TALL, 0])
+      flies(sink, m, s, o)
+      if (!m.rung || t >= 1 || m.off) return
       rays(sink, o, shot, t, s.tick / 60, 6)
       confetti(sink, o, t, m.rung, 50)
       cheer(sink, s, shot, t, m.rung)
@@ -77,6 +87,44 @@ export function bell(site: Site): void {
   const from = along(985, 3.6)
   site.spot('bell', from.x, from.z, from.yaw)
 }
+
+// ---- the second time it comes off
+
+/** It comes down over his head, and stays there until it has rung itself out. */
+function loose(m: BellMe, s: State): void {
+  if (!m.off) return
+  const t = s.tick - m.off
+  if (!m.home) {
+    if (t === FALLS && !s.fall) say(s, 'clang', 4, s.ride.at, 0.8)
+    if (t < FALLS + WORN && !s.fall && !s.held) return
+    m.home = s.tick
+    say(s, 'popOut', 2, s.ride.at, 1)
+    if (s.ride.kind === 'wheel' && !s.fall) regard(s.ride)
+  } else if (s.tick - m.home >= HOME) {
+    m.off = m.home = 0
+    say(s, 'can', 2, s.ride.at, 0.7)
+  }
+}
+const onHim = (m: BellMe | undefined, s: State): number => (m?.off && !m.home && s.tick - m.off >= FALLS ? s.tick - m.off - FALLS : -1)
+/** Through the air, to him and back. */
+function flies(sink: Sink, m: BellMe, s: State, home: V3): void {
+  if (!m.off || onHim(m, s) >= 0) return
+  const u = m.home ? 1 - (s.tick - m.home) / HOME : (s.tick - m.off) / FALLS, to = add(crownOf(s).o, [0, 1, 0], 0.25), p = mix3(home, to, u), high = m.home ? 5 : 2.5
+  ringer(sink, turned(add(p, [0, 1, 0], high * 4 * u * (1 - u)), u * 4, 0, m.home ? 0 : 6.283 * smooth(u)), 1 + 0.32 * u)
+}
+wears('ring.bell', {
+  pose(p, s) {
+    const m = s.cast.bell as BellMe | undefined, u = onHim(m, s), after = m?.home ? s.tick - m.home : -1
+    if (u >= 0) Object.assign(p, { hands: [[0.3, 0.42, -0.72], [0.3, 0.42, 0.72]], cock: 0.12 * Math.sin(u * 0.5), nod: 0.04 })
+    else if (after >= 0) Object.assign(p, { dizzy: 1 - after / HOME, cock: 0.3 * Math.sin(after * 0.2) })
+  },
+  draw(sink, s, { head }) {
+    const u = onHim(s.cast.bell as BellMe | undefined, s)
+    if (u < 0) return
+    const rings = Math.exp(-u / 32) * 0.11, k = Math.hypot(...head.y)
+    ringer(sink, at({ ...head, o: atIn(head, [0.05, 0.98, 0]) }, [0, 0, 0], 0, rings * Math.sin(u * 1.9), rings * Math.sin(u * 2.3 + 1)), 1.46 * k / 0.81, k)
+  },
+})
 
 const bands = [teal, wheat, gold, hex(0xff8a1e), red]
 function tower(s: Sink, f: Frame, pad: Frame, m: BellMe, tick: number): void {
@@ -106,8 +154,7 @@ function tower(s: Sink, f: Frame, pad: Frame, m: BellMe, tick: number): void {
   const hung = at(f, [0.2, TALL + 0.75, 0], 0, 0, swing)
   line(s, f, [0, TALL - 0.6, 0.0], [0.05, TALL + 1, 0], 0.09, oak, 6)
   line(s, f, [-0.05, TALL + 0.95, 0], [0.35, TALL + 0.95, 0], 0.08, oak, 6)
-  lathe(s, hung, [[-1, 0.86], [-0.88, 0.84], [-0.5, 0.55], [-0.12, 0.42], [0.04, 0.16]], gold, 16, 1)
-  puff(s, at(hung, [Math.sin(swing * 3) * 0.2, -1.02, 0]), [0.17, 0.2, 0.17], ink, 8)
+  if (!m.off) ringer(s, hung)
   // The board one lands on, on two springs, with a target on it.
   const press = m.press * 0.2
   const lid = within(pad, turned([0, 0.22 - press, 0], 0))
@@ -115,6 +162,12 @@ function tower(s: Sink, f: Frame, pad: Frame, m: BellMe, tick: number): void {
   block(s, lid, [1.7, 0.07, 1.7], red, 0.05)
   for (const [r, c, y] of [[1.35, white, 0.075], [0.95, red, 0.085], [0.5, white, 0.095]] as const) lathe(s, at(lid, [0, y, 0]), [[0, r], [0.006, r]], c, 20, 0, 'top')
   line(s, f, [0.9, 0.2, 0], atInv(f, pad), 0.07, metal, 6)
+}
+/** The bell, hanging from its frame's origin; `k`: so much larger. */
+const ringer = (s: Sink, f: Frame, k = 1, own = 1): void => {
+  const q = k / own
+  lathe(s, f, [[-1 * q, 0.86 * q], [-0.88 * q, 0.84 * q], [-0.5 * q, 0.55 * q], [-0.12 * q, 0.42 * q], [0.04 * q, 0.16 * q]], gold, 20, 1)
+  if (own === 1) puff(s, at(f, [0, -1.02 * q, 0]), [0.17 * q, 0.2 * q, 0.17 * q], ink, 8)
 }
 const atInv = (f: Frame, g: Frame): V3 => {
   const d = [g.o[0] - f.o[0], g.o[1] - f.o[1], g.o[2] - f.o[2]]

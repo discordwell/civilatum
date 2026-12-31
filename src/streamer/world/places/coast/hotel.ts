@@ -6,6 +6,7 @@ import { find } from '../../isle/finds'
 import { throwHim } from '../../ride'
 import { say } from '../../ride/moments'
 import { wrap } from '../../ride/tuning'
+import { buoys } from './last/buoys'
 import { STUFF, type Actor, type Body, type Prop, type Rail, type Site, type State, type Wheel } from '../../types'
 import type { Bird } from './flock'
 
@@ -254,6 +255,7 @@ function stand(site: Site): void {
     write(s, { o: [STAND.x, top + 0.98, STAND.z + h + 0.13], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 'LIFEGUARD', { high: 0.5, colour: ink, middle: true })
   }, { seen: 500 })
   site.rail(CHUTE)
+  buoys(site, CHUTE.id, [STAND.x, top, STAND.z])
   find(site, 'viking', STAND.x + 1.1, STAND.z + 1.1, { y: top + 0.86 * 2.75, abs: true })
 }
 export { ID as HOTEL }

@@ -1,10 +1,15 @@
 import { add, along, atIn, hex, mix3, mul, stamp, tube, turned, unit, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { Distant, partOf, puff } from '../../../roll/props/kit'
+import { at, Distant, partOf, puff } from '../../../roll/props/kit'
 import { tyre } from '../../../roll/props/road'
+import { seagull } from '../../cast'
+import { lives } from '../../cast/craft/alive'
+import { sized } from '../../cast/paint'
+import { beats, quiet, which, type Beat } from '../../isle/beat'
+import { say } from '../../ride/moments'
 import { STUFF, type Actor, type Prop, type Site } from '../../types'
 
 // The tree one remembers, on the hill by the bell: a bonsai off somebody's desk, in its pot, and as tall as all the others. One of its branches is still wired. A kite has caught in it, and somebody has
-// hung a tyre on it.
+// hung a tyre on it. In that sits a gull, and waits for somebody to push it.
 
 export const BONSAI = { x: 92, z: 132.5, yaw: 0.35 } as const
 const GLAZE = hex(0x1f7f8e), RIM = hex(0x59b7ba), EARTH = hex(0x5b4030), MOSS = hex(0x86ad3c), BARK = hex(0x8a5a3c), DARK = hex(0x5d3b2c), COPPER = hex(0xd9824a), NEEDLE = hex(0x2f8a55), TIP = hex(0x7cc05a), DEEP = hex(0x14523f)
@@ -20,6 +25,8 @@ const BOUGHS: readonly Bough[] = [
   { from: [0.7, 4, 0.2], to: [0.7, 5, -2.6], pad: [0.8, 5.5, -3], wide: [1.7, 0.75, 1.5] },
   { from: [-0.4, 8.6, 0.1], to: [-0.4, 9, 0.1], pad: [-0.5, 9.5, 0.1], wide: [2.3, 1.15, 1.9] },
 ]
+/** The way the tyre swings, against the pot. */
+const TURNED = 0.9
 /** Where the kite hangs, and where the tyre is tied on. */
 const CAUGHT: V3 = [1.7, 11.2, 0.9], TIED: V3 = [5, 4.6, 1.1]
 
@@ -81,20 +88,34 @@ export function bonsai(site: Site): void {
   const f = turned([x, y, z], yaw)
   // Lying flat it is a ring round its own axis: turned up, it hangs.
   const ring = partOf((s) => tyre(s, { o: [0, -3.1, 0.28], x: WORLD.x, y: [0, 0, -1], z: WORLD.y }))
-  const me: Actor<{ push: number; swing: number; fast: number }> = {
-    id: 'ring.swing', at: [x, y + 4, z], wakes: 90, seen: 130,
-    begin: () => ({ push: 0, swing: 0.12, fast: 0 }),
+  const me: Actor<{ swing: number; fast: number; beat?: Beat }> = {
+    id: 'ring.swing', at: [x, y + 4, z], wakes: 90, seen: 130, sudden: true,
+    begin: () => ({ swing: 0.12, fast: 0 }),
     step(m, s) {
-      // Whoever comes by closely makes it swing; and it never quite stands still.
+      // Whoever comes by closely makes it swing; and it never quite stands still. The second time he has pushed too hard: over the top it goes, and all the way back.
       const p = atIn(f, [TIED[0], 1.4, TIED[2]]), r = s.ride, near = Math.hypot(r.at[0] - p[0], r.at[2] - p[2])
-      if (near < 1.9 && Math.abs(r.at[1] - p[1]) < 2.5) m.fast += (Math.sign(m.fast || 1) * Math.min(1, Math.abs(r.v) / 9) * 2.2 - m.fast) * 0.2
-      m.fast += (-m.swing * 3.6 - m.fast * 0.12 + Math.sin(s.tick / 47) * 0.12) / 60
+      const beat = (m.beat ??= quiet()), t = s.tick - beat.tick
+      if (near < 2.3 && Math.abs(r.at[1] - p[1]) < 2.5 && Math.abs(r.v) > 2 && t > 260) {
+        beats(beat, s)
+        const over = which(beat, 2) === 1
+        // The way he goes, so that it stays beside him for as long as it can.
+        m.fast = (Math.cos(r.yaw - yaw - TURNED) < 0 ? -1 : 1) * (over ? 11.6 : 2.7)
+        say(s, 'whee', 3, p, 1)
+        say(s, over ? 'springs' : 'creak', 2, p, 0.8)
+      }
+      // At its highest it wants more.
+      if (t > 40 && t < 500 && t % 97 === 41) say(s, 'gull', 1, p, 0.8)
+      m.fast += (-m.swing * 3.6 - m.fast * (Math.abs(m.swing) > 1.4 ? 0.5 : 0.16) + Math.sin(s.tick / 47) * 0.12) / 60
       m.swing += m.fast / 60
     },
     draw(m, sink, s) {
-      const tied = atIn(f, TIED), hangs = turned(tied, yaw + 0.9, 0, m.swing), foot = atIn(hangs, [0, -2.35, 0])
+      const tied = atIn(f, TIED), hangs = turned(tied, yaw + TURNED, 0, m.swing), foot = atIn(hangs, [0, -2.35, 0])
       tube(sink, along([add(tied, [0, 0.2, 0]), foot], () => 0.05), { c: hex(0xe8d3a4), segs: 5, caps: false, stuff: cloth })
       stamp(sink, ring, hangs)
+      // It sits in the hole, looks at whoever comes, and has its wings up when it flies.
+      const t = m.beat ? s.tick - m.beat.tick : 1e6, up = Math.min(1, Math.abs(m.fast) / 2.2) * Math.min(1, t / 4), wants = t > 200 && t < 700
+      const sits = at(hangs, [0, -3.66 + (wants ? 0.09 * Math.abs(Math.sin(t * 0.22)) : 0), 0], Math.PI / 2 + (Math.abs(m.swing) > 1.4 ? 0 : 0.2 * Math.sin(s.tick / 60)))
+      seagull(sink, sized(sits, 0.8), { flap: t < 260 ? 0.25 + 0.75 * up : wants ? 0.3 * Math.abs(Math.sin(t * 0.22)) : 0, live: lives(s, m, 5), steal: wants ? 0.35 : 0 })
       kite(sink, atIn(f, CAUGHT), s.tick / 60)
     },
   }

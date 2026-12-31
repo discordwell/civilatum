@@ -1,5 +1,5 @@
 import { add, cross, FLOATS, unit, type Sink } from '../../deadwatch/ending/mesh'
-import { hero as draw, landing, type HeroFrames } from '../hero'
+import { hero as draw, landing, worn, type HeroFrames } from '../hero'
 import { bib } from '../isle/home/bib'
 import { squash } from '../hero/frame'
 import { riders } from '../isle/lift'
@@ -28,6 +28,7 @@ export function himself(sink: Sink, w: World, it: State, shot: Shot, style?: Sty
   const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)
   if (frames.sign && frames.what) write(sink, frames.sign, frames.what, { high: 0.29, wide: 1.03, tall: 0.47, lines: 2 })
   if (frames.body) bib(sink, s, frames.body)
+  worn(sink, s, frames)
   riders(sink, w, s, shot, top)
 }
 /** How much room somebody took up when he was drawn last, and in which picture that was. */

@@ -36,3 +36,4 @@ export function hero(sink: Sink, s: State, w: World, shot: Shot, frames?: HeroFr
 }
 export { mirror, type Expression } from './mirror'
 export { landing, type Below } from './mark'
+export { worn } from './worn'

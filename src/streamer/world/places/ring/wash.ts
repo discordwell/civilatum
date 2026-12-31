@@ -6,6 +6,7 @@ import { say } from '../../ride'
 import { narrow } from '../../ride/narrow'
 import { write } from '../../signs'
 import { STUFF, type Actor, type RGB, type Shot, type Site, type State, type V3 } from '../../types'
+import { washed } from './last/wash'
 import { along, whereOn } from './road'
 
 // The car wash, CARS ONLY. Two brushes as high as a house: the first shoves him to the right, the second to the left. He comes out
@@ -104,6 +105,7 @@ export function wash(site: Site): void {
     },
   }
   site.actor(me)
+  washed(site, [mid.x, y, mid.z])
 }
 
 /** Bristles in rings, a little crooked, so that one sees it turn. */
@@ -122,6 +124,8 @@ function brush(s: Sink, f: Frame, spin: number, c: RGB, far: number): void {
   lathe(s, at(f, [0, 0, 0]), [[0, 0.5], [0.2, 0.42]], ink, 10)
 }
 
+/** As white as foam is in the shade too: it had looked like curlers. */
+const SUDS: RGB = [1.7, 1.72, 1.76]
 /** Foam on all he has on his head, and a beard. */
 function froth(s: Sink, st: State, k: number): void {
   const top = topOf(st)
@@ -133,7 +137,7 @@ function froth(s: Sink, st: State, k: number): void {
     const r = 0.24 + 0.4 * Math.sqrt(i / n)
     const o = add(add(add(top.o, top.y, 0.08 - down), top.x, Math.cos(a) * r), top.z, Math.sin(a) * r)
     const size = (0.2 + 0.09 * Math.sin(i * 5 + wobble)) * Math.min(1, k * 3 + 0.1)
-    if (i / n < k * 1.4) puff(s, turned(o, a), [size, size * 0.9, size], hex(0xffffff), 7)
+    if (i / n < k * 1.4) puff(s, turned(o, a), [size, size * 0.9, size], SUDS, 7)
   }
   // Bubbles that come off.
   for (let i = 0; i < 6; i++) {
