@@ -1,4 +1,5 @@
 // What only the alp has in its picture: its air (block.ts), its peaks (peaks.ts) and the sea of clouds (sea.ts), for the painter (paint.ts). Nothing of it is there while nobody looks at the alp.
+import { sub } from '../../../deadwatch/ending/mesh'
 import type { V3 } from '../../types'
 import type { View } from '../eye'
 import { bindTexture, type GL, type Pass } from '../gpu'
@@ -18,6 +19,8 @@ export function alpine(gl: GL) {
   const small = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
   const air = alpAir(gl), around = peaks(gl, small), clouds = sea(gl), high = veil(gl)
   let loaded = false
+  /** What the picture before this one was taken with. */
+  let was: { view: View; width: number; height: number } | null = null
   return {
     *load(): Generator<void> {
       if (loaded) return
@@ -27,11 +30,15 @@ export function alpine(gl: GL) {
       loaded = true
     },
     /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). */
-    look(view: View, disc: V3, at: number, seconds: number, width: number, height: number, fine: number): void {
+    look(view: View, disc: V3, at: number, seconds: number, width: number, height: number, fine: number, last: WebGLTexture | null): void {
       for (const _ of this.load());
       const { size, steps } = CLOUDS[fine as 0]!
       air.set(at, seconds, 0)
-      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps)) air.set(at, seconds, 1, [1 / width, 1 / height])
+      // How far the eye has turned and gone since the picture before: after a cut that one says nothing.
+      const goes = was && was.width === width && was.height === height ? Math.hypot(...sub(view.ahead, was.view.ahead)) + Math.hypot(...sub(view.at, was.view.at)) * 0.03 : 1
+      const before = goes < 0.12 ? { depth: last, rays: rays(was!.view), eye: was!.view.at, slack: 0.02 + goes * 0.8 } : undefined
+      was = { view, width, height }
+      if (clouds.look(rays(view), disc, Math.ceil(width * size), Math.ceil(height * size), steps, before)) air.set(at, seconds, 1, [1 / width, 1 / height])
     },
     /** Another eye looks (from above, a puddle, a mirror), for which nobody has drawn the clouds. */
     other(at: number, seconds: number): void { air.set(at, seconds, 0) },

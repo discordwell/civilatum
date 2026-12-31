@@ -38,7 +38,7 @@ float alpEdge(vec2 p, out float along){
 /** Now and then a tongue of cloud comes up over the edge, here and there, licks at the turf and goes again: 0 to 1. */
 float alpWisp(float e, float along){
   float t=alpDrift.x*.02, a=sin(along*.071+t*1.7+2.1*sin(along*.029-t*.8)), b=sin(along*.19-t*2.6+1.7*sin(along*.043+t));
-  return smoothstep(.45,1.25,a+.45*b)*alpDrift.z*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.));
+  return smoothstep(.25,1.2,a+.45*b)*alpDrift.z*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.));
 }
 /** The sky of the alp without anything in it. */
 vec3 alpSky(vec3 d){
@@ -55,7 +55,9 @@ vec3 alpSky(vec3 d){
   // The dust throws the light forward: a wide glow, a narrow one, and least of both high up.
   float s=max(dot(d,discNight.xyz),-1.), near_=1.-s;
   float wide=.0085/(.034+near_*(1.+6.*near_))+.0016/(.0065+near_)+.0006/(.0009+near_);
-  return sky+alpFlare.rgb*alpFlare.w*wide*(.3+.7*exp(-up*3.2));
+  // Farther round it the gold turns to rose before the blue has it.
+  float rose=exp(-near_*3.4)*(1.-exp(-near_*16.));
+  return sky+alpFlare.rgb*alpFlare.w*(wide+rose*vec3(.085,.052,.1))*(.3+.7*exp(-up*2.6));
 }
 `
 const RIMS = 24

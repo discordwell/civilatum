@@ -1,6 +1,7 @@
 // The sea of clouds round the alp. It is no picture on a floor: a landscape of cloud with a height at each point (`HILLS`), and how much cloud the sun has to come through to get to a point of it (`THROUGH`), both made once and laid side by
 // side like tiles; it drifts as a whole, so the light in it stays right. In every picture one goes along each line of sight through it, at half the size (`MARCH`), and the sky lays that before its peaks (sky.ts).
 import type { V3 } from '../../types'
+import { NEAR } from '../eye'
 import { bindTexture, floats, FULL, openTexture, pass, target, whole, type GL } from '../gpu'
 import { AIR } from '../light'
 import { LIGHT } from '../shade'
@@ -98,17 +99,34 @@ uniform mat3 rays;
 uniform sampler2D hills, through;
 uniform highp sampler3D fleece;
 uniform float steps;
+uniform highp sampler2D last;  // how far off everything was in the picture before this one
+uniform mat3 rays0;            // and how that was seen
+uniform vec4 eye0;             // from where; the nearest there is, or 0: that picture says nothing about this one
+uniform float slack;           // so much of the picture it may have moved since
 out vec4 color;
 ${LIGHT}
 ${ALP}
 ${MARCHES}
 float ball(float c, float g){ return (1.-g*g)/pow(max(1.+g*g-2.*g*c,1e-3),1.5); }
+/** Whether the pasture covered all of it, here and round about: nobody will see the clouds behind it. */
+bool covered(){
+  if(eye0.w<=0.) return false;
+  for(int i=0;i<9;i++){
+    vec2 q=uv+vec2(i%3-1,i/3-1)*slack;
+    if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) continue;
+    float z=1.-textureLod(last,q,0.).r;
+    // The sky; or something whose foot stands in the clouds: it takes its colour from them (mist.ts).
+    if(z<2e-6||eye0.y+(rays0*vec3(q*2.-1.,1.)).y*eye0.w/z<8.) return false;
+  }
+  return true;
+}
 /** How far over the far clouds a point is that lies t away: they are seen no finer than a dot of the picture is there. */
 float overAll(vec3 p, float t){
   vec2 q=p.xz+alpDrift.xy;
   return p.y-(ALP_SEA.x-ALP_SEA.y)-heave(q)-textureLod(hills,q*ALP_SEA.z,max(log2(t*sizes.z*3./2.34),0.)).r*2.*ALP_SEA.y-banks(hills,p.xz,max(log2(t*sizes.z*9./20.5),1.5));
 }
 void main(){
+  if(covered()){ color=vec4(alpHollow.rgb+alpCrest.rgb*.2,0.); return; }
   color=vec4(0.,0.,0.,1.);
   vec3 d=rays*vec3(uv*2.-1.,1.);
   d/=length(d);
@@ -126,6 +144,9 @@ void main(){
   vec3 sum=vec3(0.);
   float T=1., t=a, mean=0., got=0.;
   float slope=max(-d.y,0.)+.85;
+  // Whoever is in it himself sees white all round: the light there comes from everywhere, a little more from above and from where the sun is.
+  float in0=smoothstep(3.,-5.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
+  vec3 white=alpHollow.rgb*(1.15+.25*d.y)+alpCrest.rgb*(.2+.07*d.y+.3*pow(.5+.5*c,4.));
   for(float i=0.;i<steps&&t<b;i++){
     vec3 p=vec3(off.x+d.x*t,eye.y+d.y*t,off.y+d.z*t);
     float least=1.1+t*.0085, lod=log2(max(t*sizes.z*1.5/2.34,least*.32));
@@ -138,8 +159,8 @@ void main(){
       float along, e=alpEdge(here,along), w=alpWisp(e,along);
       if(w>.01){
         // It climbs the rock, and the higher it gets the less of it there is.
-        float up=w*(44.-hb.x*2.*ALP_SEA.y-heave(p.xz));
-        thin=1.-.86*clamp(p.y-top_,0.,16.)/16.*step(.0,p.y-top_);
+        float up=min(w*1.3,1.)*(70.-hb.x*2.*ALP_SEA.y-heave(p.xz));
+        thin=1.-.9*clamp((p.y-top_)/14.,0.,1.);
         top_+=max(up,0.); over=p.y-top_;
       }
     }
@@ -165,8 +186,9 @@ void main(){
     float wide_=textureLod(hills,q,5.5+max(lod-4.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz), fold_=textureLod(hills,q,3.+max(lod-2.,0.)).r*2.*ALP_SEA.y+LOW+heave(p.xz), open_=clamp(.55+(p.y-wide_)*.042,0.,1.)*clamp(.8+(p.y-fold_)*.075,.3,1.15);
     vec3 lit=alpCrest.rgb*(once*exp(-thick)+.55*often*exp(-thick*.32)+.3*always*exp(-thick*.1))*(.22+.14*min(open_*1.4,1.));
     vec3 dim=mix(alpDeep.rgb,alpHollow.rgb,open_*exp(-into*.05));
+    dens+=.05*in0*thin;
     float gone=1.-exp(-dens*by);
-    sum+=T*gone*(lit+dim);
+    sum+=T*gone*mix(lit+dim,white*(in0>0.?.82+.36*textureLod(fleece,vec3(p.x,p.y*1.4,p.z)/67.+time*vec3(.003,-.006,.002),1.5).r:1.),in0*exp(-max(t-20.,0.)*.012));
     mean+=T*gone*t; got+=T*gone;
     T*=1.-gone;
     if(T<.015) break;
@@ -175,7 +197,8 @@ void main(){
   }
   // Far away nobody sees into it: from here on it is a landscape, and one looks for where it is met.
   if(T>.02&&t<FAR_){
-    t=max(t,60.);
+    // Everybody from the same distance: what had made the near ones smooth would fray the edges here.
+    t=max(min(t,b),60.);
     float before_=t;
     bool met=false;
     for(int i=0;i<36;i++){
@@ -202,11 +225,14 @@ void main(){
       vec3 far_=lit+mix(alpDeep.rgb,alpHollow.rgb,.45+.55*n.y);
       sum+=T*far_; mean+=T*t; got+=T; T=0.;
     }else if(d.y>=0.){ /* Over all of it: the sky. */ }
-    else { mean+=T*FAR_; got+=T; sum+=T*alpHollow.rgb; T=0.; }
+    else{
+      // So far off that nobody finds a hill in it: the light of all of them together.
+      mean+=T*FAR_; got+=T; sum+=T*(alpCrest.rgb*.3*(.8*often+.3+.35*once)+alpHollow.rgb*.75); T=0.;
+    }
   }
   if(d.y<0.&&T>.0){
     // Below all of it is more of it.
-    sum+=T*mix(alpDeep.rgb,alpHollow.rgb,.35); mean+=T*min(b,FAR_); got+=T; T=0.;
+    sum+=T*mix(mix(alpDeep.rgb,alpHollow.rgb,.35),white,in0); mean+=T*min(b,FAR_); got+=T; T=0.;
   }
   if(got>0.){
     float r=mean/got;
@@ -216,6 +242,9 @@ void main(){
   }
   color=vec4(sum,T);
 }`
+
+/** The picture before this one: how far off everything was in it, how it was seen and from where, and how much of a picture it may have moved since. */
+export interface Before { depth: WebGLTexture | null; rays: readonly number[]; eye: V3; slack: number }
 
 export function sea(gl: GL) {
   const rich = floats(gl)
@@ -270,8 +299,8 @@ export function sea(gl: GL) {
       for (const p of [first, wool]) p.dispose()
       made = { hills, through, fleece, march, light, frame }
     },
-    /** The clouds as this eye sees them, at half the size. `sun`: where the light comes from that one sees. False where there are none. */
-    look(rays: readonly number[], sun: V3, w: number, h: number, steps = 56): boolean {
+    /** The clouds as this eye sees them, at half the size. `sun`: where the light comes from that one sees; `before`: the picture before this, if it says anything about this one. False where there are none. */
+    look(rays: readonly number[], sun: V3, w: number, h: number, steps = 56, before?: Before): boolean {
       if (!made || !picture) return false
       const { hills, through, fleece, march, light, frame } = made, key = sun.map((v) => v.toFixed(2)).join()
       if (key !== lit) {
@@ -299,6 +328,16 @@ export function sea(gl: GL) {
       march.int('through', 2)
       march.int('fleece', 3)
       gl.uniform1f(march.at('steps'), steps)
+      if (before) {
+        bindTexture(gl, 4, before.depth)
+        march.int('last', 4)
+        gl.uniformMatrix3fv(march.at('rays0'), false, before.rays)
+        gl.uniform4f(march.at('eye0'), ...before.eye, NEAR)
+        gl.uniform1f(march.at('slack'), before.slack)
+      } else {
+        march.int('last', 1)
+        gl.uniform4f(march.at('eye0'), 0, 0, 0, 0)
+      }
       gl.uniformMatrix3fv(march.at('rays'), false, rays)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       return true
