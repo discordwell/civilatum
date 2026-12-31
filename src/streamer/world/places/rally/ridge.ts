@@ -2,6 +2,7 @@ import { add, box, cross, mul, turned, unit, within, type Frame, type RGB, type 
 import { find } from '../../isle/finds'
 import { lineOf, onLine } from '../../ride/rails'
 import { mouths } from '../../isle/mouth'
+import { tow } from './tow'
 import { sign } from '../../signs'
 import { STUFF, type Rail, type Site } from '../../types'
 import { FOOT, GIANT, LONG, radiusAt, RUBBER } from './giant'
@@ -9,6 +10,7 @@ import { CARPARK } from './land'
 
 // The hard one: up a plank onto the tip of the giant cone, forty metres along its back, which is round under the wheel, a
 // jump onto the edge of its black foot, and along that, twenty metres over the road, to the crown. Down goes a slide.
+// Whoever would rather hold on to something takes the tow (tow.ts).
 
 const PLANK: readonly RGB[] = [[0.91, 0.6, 0.3], [0.85, 0.53, 0.25], [0.94, 0.67, 0.36]]
 const BEAM: RGB = [0.56, 0.29, 0.2], BLUE: RGB = [0.14, 0.45, 0.87], CREAM: RGB = [1, 0.96, 0.843]
@@ -54,7 +56,7 @@ export function buildRidge(site: Site): void {
   }, { solid: true, floor: 'wood', seen: 260 })
 
   foot(site, from, way, rise)
-  mouths(site, 'rally.ridge.mouths', [{ at: [from[0] + 6 * Math.cos(way), from[1] + 2, from[2] - 6 * Math.sin(way)], yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 4.5, most: 7 }])
+  mouths(site, 'rally.ridge.mouths', [{ at: from, yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 5, most: 7 }, { at: [from[0] + 6 * Math.cos(way), from[1] + 2, from[2] - 6 * Math.sin(way)], yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 4.5, most: 7 }])
   site.way({ id: 'up', pull: 3.4, points: [[from[0] - 2 * Math.cos(way), from[1], from[2] + 2 * Math.sin(way)], from, to, [top[0], deck, top[2]]] })
 
   // Where he comes down on the edge of the foot there is a shelf with a board before it, over the road: he has to stop and turn.
@@ -79,6 +81,10 @@ export function buildRidge(site: Site): void {
     points: [e, at(2.2, e[1] - 0.7), at(7, e[1] - 5.4), at(12.5, e[1] - 11.8), at(17.5, e[1] - 17.6, 0.6), at(21.6, e[1] - 21.6, 3), at(23.6, CARPARK.y + 0.4, 6.5), at(23.8, CARPARK.y + 0.1, 10)],
   }
   site.rail(rail)
+  // Up there without falling off it once: from the platform along the back of the cone to the shelf, then on one's own feet along the edge, past the crown, and down.
+  const back = (along: number, y: number): V3 => { const p = ridgeAt(along); return [p[0], p[1] + y, p[2]] }
+  tow(site, [from, to], [[to[0], deck + 0.03, to[2] - 0.2], [top[0] - 0.3, deck + 0.4, top[2] - 1.9], back(33, 0.35), back(24, 0.5), back(15, 0.7), [248.4, 31.7, 59.5], [248.2, 34.7, 53.8], [249.5, 35.2, 51.3], [252.4, 34.9, 51]], rail)
+  site.way({ id: 'edge', pull: 2.6, points: [[250.4, 34.8, 50.8], footAt(-4), footAt(-FOOT.half), at(3, e[1] - 0.8)] })
   const line = lineOf(rail)
   site.draw((s) => {
     const cut = (d: number): V3[] => {

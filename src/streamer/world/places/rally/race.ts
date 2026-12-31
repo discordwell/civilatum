@@ -28,7 +28,7 @@ export interface Race {
 export const noRace = (): Race => ({ is: 'none', since: 0, gone: 0, was: 0, seen: 0, lost: 0, won: false, first: -1, place: 0, from: [] })
 
 /** From behind the zebra to so many metres before the line whoever comes along starts it. */
-const STARTS = [ZEBRA + 2.5, LINE - 12] as const
+const STARTS = [ZEBRA + 2.5, LINE - 5] as const
 /** Ticks of the count at which the duck on the beam pushes each cone, and at which it hits the road. */
 export const PUSHED = [18, 78, 138] as const
 export const FALLS = 54

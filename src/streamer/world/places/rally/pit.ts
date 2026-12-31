@@ -9,6 +9,7 @@ import { CREW, drawCrew } from './crew'
 import { garage } from './garage'
 import { boxAt, inBox, waves } from './lane'
 import { footAt, T, type Pit } from './plan'
+import { FINISH } from './gate'
 import { trackAt } from './line'
 import { racersOf } from './racers'
 
@@ -99,7 +100,7 @@ export function buildPit(site: Site): void {
   site.actor(pit)
   // From the folder over the zebra and round to the left, on to the grid: before him is the line, and behind it the race.
   const grid = trackAt(24, 1.5)
-  mouths(site, 'rally.start.mouth', [{ at: grid.at, yaw: grid.yaw, seen: trackAt(13, -2).at, deep: 32, run: 6 }])
+  mouths(site, 'rally.start.mouth', [{ at: grid.at, yaw: grid.yaw, seen: trackAt(13, -2).at, deep: 32, run: 6 }, { at: trackAt(31, -1).at, yaw: trackAt(31).yaw, seen: FINISH.o, deep: 48, run: 6 }])
   site.lens(overTheCrowd(box))
 }
 
