@@ -88,9 +88,9 @@ function balloon(sink: Sink, hangs: V3, end: V3, says: number, big: number, asid
   const knot: V3 = [o[0] - y[0] * r * 1.14, o[1] - y[1] * r * 1.14, o[2] - y[2] * r * 1.14]
   ball(sink, { ...f, o: knot }, [0.1, 0.09, 0.1], mul(c, 0.8), STUFF.gloss, 6)
   // Light, with a dark edge: that can be read on each of them, in the sun and in the shade of the giant cone (a stranger could not read a dark 3 there).
-  for (const [k, fat, colour] of [[1.05, 1.7, INK], [1.08, 0.8, CREAM]] as const) {
+  for (const [k, fat, colour] of [[1.02, 1.4, INK], [1.05, 0.7, CREAM]] as const) {
     const at: V3 = [o[0] + z[0] * r * k, o[1] + z[1] * r * k, o[2] + z[2] * r * k]
-    write(sink, { ...f, o: at }, String(says), { high: r * 1.12, fat, wobble: 0, colour, seed: says, stuff: STUFF.flat, middle: true })
+    write(sink, { ...f, o: at }, String(says), { high: r * 0.92, fat, wobble: 0, colour, seed: says, stuff: STUFF.flat, middle: true })
   }
   // The string hangs a little.
   let last = knot
