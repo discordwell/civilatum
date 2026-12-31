@@ -37,6 +37,6 @@ export const RAKE = { at: [38, -180.6], yaw: -0.1, long: 31 } as const
 /** The post with the scythe. */
 export const POST = { at: [19.5, -176], yaw: 2.5 } as const
 /** The spring and its trough. */
-export const SPRING = { at: [-91, -213.5], yaw: -0.5 } as const
+export const SPRING = { at: [-99.5, -211.5], yaw: -0.35 } as const
 /** Where the mole is. The second hill is where the rake's handle comes down when it goes all the way over. */
 export const MOLE: readonly (readonly [x: number, z: number])[] = [[1, -177.5], [7.3, -183.7], [-3, -170.5]]
