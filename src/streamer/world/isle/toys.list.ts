@@ -48,7 +48,7 @@ const onPlanks = (s: State): boolean => !s.fall && s.ride.at[1] > 4 && Math.hypo
 export const TOYS: readonly Toy[] = [
   // ---- fliplot final FINAL 2
   { id: 'loop', place: 'flips', at: [LOOP.x, (LOOP.z0 + LOOP.z1) / 2], from: { 'the gate': GATE, 'the slide': [150, LOOP.z0], 'the canvas': [205, -160], 'the back': [240, LOOP.z1] }, in: rail('flips.loop'), gives: 'once round, upside down' },
-  { id: 'cannon', place: 'flips', at: [CANNON.x, CANNON.z], from: { 'the gate': GATE, 'the pins': [PINS.x, PINS.z], 'the loop': [LOOP.x, LOOP.z0], 'the back': [246, -186] }, in: says('loaded'), gives: 'shot over the island to another place' },
+  { id: 'cannon', place: 'flips', at: [CANNON.x, CANNON.z], from: { 'the gate': GATE, 'the pins': [PINS.x, PINS.z], 'the north': [205, -199], 'the back': [246, -186] }, in: says('loaded'), gives: 'shot over the island to another place' },
   { id: 'pins', place: 'flips', at: [PINS_LATER.x + 5, PINS_LATER.z], from: { 'the canvas': [208, PINS.z], 'the gate': GATE, 'the seesaws': [205, SEESAW.z], 'the rim': [254, -132] }, in: says('strike', (m) => m.weight >= 4), gives: 'ten pins as big as cars fly' },
   { id: 'canvas', place: 'flips', at: [CANVAS.x, CANVAS.z], from: { 'the ramp': [165, CANVAS.z - 8], 'the gate': GATE, 'the pins': [PINS.x, PINS.z], 'the loop': [LOOP.x, LOOP.z0] }, in: (s) => s.moments.some((m) => ['trampoline', 'boing'].includes(m.kind) && m.tick >= s.tick - 1 && m.what === 'flips.canvas' && near(m, s)), gives: 'thrown up, higher each time' },
   { id: 'seesaws', place: 'flips', at: [SEESAWS[0].x, SEESAW.z], from: { 'the gate': GATE, 'the west': [160, SEESAW.z] }, in: on(186, 234, SEESAW.z - 1.3, SEESAW.z + 1.3, F + 0.5), gives: 'planks that clap down, the anvil' },
@@ -69,17 +69,16 @@ export const TOYS: readonly Toy[] = [
   { id: 'ox', place: 'ring', at: ring(246, 1.6), from: onRing(246), in: says('toss'), gives: 'tossed high by an ox' },
   { id: 'belt', place: 'ring', at: [-102.2, 171.4], from: { 'the road': [-86, 151], 'the meadow': [-86, 178] }, in: rail('runner.belt'), gives: 'up to the rag road' },
   // ---- the plate
-  { id: 'water', place: 'plate', at: [0, 222], from: { 'the start': [0, 250], 'the side': [18, 240] }, in: (s) => s.ride.at[2] < 210 && Math.abs(s.ride.at[0]) < 4 && !s.fall && s.ride.air < 1, gives: 'a leap over WATER' },
+  { id: 'water', place: 'plate', at: [0, 222], from: { 'the start': [0, 250], 'the side': [-18, 236] }, in: (s) => s.ride.at[2] < 210 && Math.abs(s.ride.at[0]) < 4 && !s.fall && s.ride.air < 1, gives: 'a leap over WATER' },
   { id: 'stairs', place: 'plate', at: [-14, 226], from: { 'the start': [10, 240], 'the road': [10, 212] }, in: on(-34, -18, 222, 230, 6), gives: 'up onto the bricks' },
   { id: 'town', place: 'plate', at: [HOUSES_AT[0]!.x, HOUSES_AT[0]!.z], from: { 'the start': [4, 256], 'the letters': [-2, 246] }, in: says('creak', (m, s) => near(m, s, 12)), gives: 'eleven houses fall, one after the other' },
-  { id: 'shark', place: 'plate', at: [-10, 214.5], from: { 'the road': [2, 196], 'the south': [-6, 240] }, in: says('boing', (m) => m.what === 'shark'), gives: 'a cardboard shark folds round him' },
   // ---- the old west
   { id: 'plank', place: 'trail', at: [-215.9, 82.2], from: { 'the town': [-222, 98], 'the beach': [-229, 86], 'the river': [-226, 70] }, y: 20, in: on(-217, -210, 66, 80, 1.2), gives: 'onto the logs in the river' },
   { id: 'bridge', place: 'trail', at: [-236, 78], from: { 'the road': [-226, 93], 'the beach': [-224, 80] }, in: on(-238.5, -233.5, 38, 72, 1.2), gives: 'the footbridge to THE WEST' },
-  { id: 'backs', place: 'trail', at: [-184, 112], from: { 'the street': [-172, 106], 'the prairie': [-176, 124] }, far: 14, in: on(-212, -183, 109, 115, 8.4), gives: 'over the backs of eight oxen' },
+  { id: 'backs', place: 'trail', at: [-184, 112], from: { 'the street': [-172, 106], 'the prairie': [-176, 124] }, far: 14, in: (s) => on(-212, -183, 109, 115, 8.4)(s) || says('boing', (m) => near(m, s))(s), gives: 'over the backs of eight oxen, or tossed over them' },
   { id: 'river', place: 'trail', at: [-214.5, 77], from: { 'the water': [-203, 72], 'the far bank': [-222, 62] }, y: 1, in: (s) => dry(s) && !s.fall && s.ride.at[1] > 1.4, gives: 'out of the river, up to the town' },
   // ---- flamingos
-  { id: 'pier', place: 'coast', at: [10, -256], from: { 'the sand': [-3, -237], 'the chairs': [24, -236] }, in: on(4, 16, -320, -268, 2.4), gives: 'the pier with the holes, the giant' },
+  { id: 'pier', place: 'coast', at: [10, -256], from: { 'the sand': [-3, -237], 'the chairs': [18, -226] }, in: on(4, 16, -320, -268, 2.4), gives: 'the pier with the holes, the giant' },
   { id: 'chairs', place: 'coast', at: [24, -236], from: { 'the boards': [2, -238], 'the hotel': [8, -224] }, in: says('boing', (m, s) => m.weight >= 3 && near(m, s)), gives: 'thrown from chair to chair' },
   { id: 'row', place: 'coast', at: [-2.4, -217], from: { 'the gate': [0, -190], 'the boards': [14, -212] }, in: says('plastic', (m, s) => near(m, s, 12)), gives: 'a hundred flamingos fall in a row' },
   // ---- last exit

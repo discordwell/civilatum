@@ -21,6 +21,6 @@ export const plate: Place = {
     site.actor(arrow({ title: { at: [TITLE.x, TOP, TITLE.z], look: NORTH + Math.PI }, isBox: (w, i) => w.loose[i].kind.id.startsWith('box '), houses: HOUSES_AT.map((_, i) => `plate.town.${i}`), middle: [WALL.x - 6, TOP, 232] }))
     todo(site, -54, 200)
     mouths(site, 'plate.space.mouths', [{ at: [LANE.x, TOP, LANE.from + 1], yaw: NORTH, seen: [LANE.x, TOP, LANE.edge + 3], deep: 24 }])
-    mouths(site, 'plate.stairs.mouths', [{ at: [STAIRS.x1 + 0.6, TOP, STAIRS.z], yaw: Math.PI, seen: [STAIRS.x1 - 5, TOP, STAIRS.z], deep: 26, most: 7 }])
+    mouths(site, 'plate.stairs.mouths', [{ at: [STAIRS.x1 + 0.6, TOP, STAIRS.z], yaw: Math.PI, seen: [STAIRS.x1 - 5, TOP, STAIRS.z], deep: 32, most: 7 }])
   },
 }

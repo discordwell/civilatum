@@ -19,8 +19,8 @@ export interface Mouth {
   least?: number
 }
 
-/** So far he may look past it, in radians; how sharply it turns him, a tick; so far to either side of its line he is still before the mouth; so many metres straight before it he comes round to, and in the funnel at most. */
-const PAST = 0.52, TURNS = 0.036, CONE = 0.75, STRAIGHT = 5, RUN = 9
+/** So many metres he may look past it, and near it at most so far, in radians; how sharply it turns him, a tick; so far to either side of its line he is still before the mouth; so many metres straight before it he comes round to, and in the funnel at most. */
+const ASIDE = 8.8, PAST = 0.52, TURNS = 0.036, CONE = 0.75, STRAIGHT = 5, RUN = 9
 /** One radian beside where he looks counts like so many metres of way; and the one that has him already has so much less to go. */
 const METRES = 50, KEEPS = 0.4
 /** The bends he makes on his way there, in metres: wide ones while he is far off, never tighter than he can. */
@@ -67,7 +67,7 @@ function mine(s: State, r: Wheel, id: string, cost: number): boolean {
 /** For one tick, for whichever of the mouths of toy `id` is the nearest for him. Returns it with the metres that are left, null when he does not come to any. */
 export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: Mouth; left: number } | null {
   const r = s.ride
-  if (r.kind !== 'wheel' || s.auto || r.air > 2 || r.v < 1 || s.fall || s.held || s.rail || s.hang) return null
+  if (r.kind !== 'wheel' || s.auto || r.wet > 0.5 || r.air > 2 || r.v < 1 || s.fall || s.held || s.rail || s.hang) return null
   const has = r.drawn?.was === id && s.tick - r.drawn.tick < 2
   let best: Mouth | null = null, way = { turn: 0, long: Infinity }, off = 0
   for (const m of mouths) {
@@ -77,7 +77,7 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
     if (m.yaw !== undefined && Math.cos(m.yaw - r.yaw) > 0.2 && (r.at[0] - m.at[0]) * Math.cos(m.yaw) - (r.at[2] - m.at[2]) * Math.sin(m.yaw) > -0.4) continue
     // Once it has him he need not look at it any more: before the mouth of a loop one looks past the loop.
     const looks = Math.abs(wrap(to(r.at, seen) - r.yaw))
-    if (!has && looks > PAST) continue
+    if (!has && looks > Math.min(PAST, ASIDE / d + 0.05)) continue
     const next = route(m, r.at, r.yaw)
     if (next.long < way.long) [best, way, off] = [m, next, looks]
   }
