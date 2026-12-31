@@ -3,10 +3,14 @@ import { bed } from './stream'
 
 // How high the alp lies: a mountain side with four steps in it, from the edge in the south to the wood in the north, and everywhere but there it ends in a cliff over the clouds.
 
-/** The edge: how far out it is, at so many degrees from the east, going round by the south. In the north there is none: there the mountain goes on. */
+/** The edge: how far out it is, at so many degrees from the east, going round by the south. In the north there is none: there a wall of stones ends the pasture, and behind it the mountain goes on (WALL). */
 const RIM: readonly (readonly [at: number, out: number])[] = [
   [0, 296], [12, 304], [24, 296], [38, 272], [52, 250], [66, 236], [80, 226], [90, 230], [100, 238], [114, 246], [128, 252], [142, 260], [156, 272], [170, 284], [184, 296], [197, 318],
-  [208, 390], [220, 620], [320, 620], [328, 420], [336, 344], [346, 318],
+  [208, 390], [220, 620], [300, 620], [309, 480], [317, 366], [325, 304], [334, 284], [342, 288], [351, 293],
+]
+/** Where the pasture ends in the north: a wall of stones without mortar, as high as a man's chest, 17 m for a mouse. From the edge in the west to the edge in the north-east. */
+export const WALL: readonly (readonly [x: number, z: number])[] = [
+  [-336, -156], [-348, -204], [-352, -262], [-342, -312], [-298, -336], [-212, -346], [-110, -340], [-12, -350], [92, -360], [184, -368], [246, -352], [278, -324], [286, -312],
 ]
 const out = around(RIM)
 /** How far from the edge a point is, inland, and below 0 out in the air. */
@@ -17,7 +21,7 @@ export function edge(x: number, z: number): number {
 
 /** From south to north: the yard, the step with tree and mill, the high meadow, rocks and wood; and then nobody gets any further. */
 const STEPS: readonly (readonly [z: number, y: number])[] = [
-  [-384, 176], [-352, 134], [-326, 112], [-300, 103], [-268, 98], [-242, 86], [-222, 77], [-172, 73], [-146, 68], [-104, 57], [-72, 51], [-24, 45], [8, 38], [40, 27], [60, 22.6], [130, 21.4], [190, 23], [240, 17],
+  [-384, 125], [-352, 118], [-326, 110], [-300, 103], [-268, 98], [-242, 86], [-222, 77], [-172, 73], [-146, 68], [-104, 57], [-72, 51], [-24, 45], [8, 38], [40, 27], [60, 22.6], [130, 21.4], [190, 23], [240, 17],
 ]
 /** How high it is at so much from the north, without its humps. */
 export function step(z: number): number {
