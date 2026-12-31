@@ -133,9 +133,9 @@ export function covers(w: World, game: Game<any>) {
         if (!between(foot, size) || goes.of(`${a.id} ${h} ${k}`, ...boxOfOne(foot, size), 'lives') > 0.5) continue
         things.push(alone(`${a.id}: ${it.id}`, (s) => outlineOf(s, herd, k)))
       }
-      for (const [h, { prop, at, n }] of (a.copies?.(me) ?? []).entries()) for (let i = 0; i < n * 12; i += 12) {
+      for (const [h, { prop, at, n, who }] of (a.copies?.(me) ?? []).entries()) for (let i = 0; i < n * 12; i += 12) {
         const f = frame(at, i)
-        if (between(f.o, 6)) copy(`${a.id}: ${prop.id}`, `${a.id} ${h} ${i}`, prop, f, () => stamped(`${a.id}: ${prop.id}`, prop, f))
+        if (between(f.o, 6)) copy(`${a.id}: ${prop.id}`, `${a.id} ${h} ${who ? who[i / 12] : i}`, prop, f, () => stamped(`${a.id}: ${prop.id}`, prop, f))
       }
     }
     carried.clear()

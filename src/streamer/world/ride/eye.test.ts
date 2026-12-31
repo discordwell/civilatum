@@ -82,6 +82,15 @@ it('gives him back when the eye of a place has lost him', () => {
   expect(gone).toBe(0)
 })
 
+it('is about him when a place lends it and does not say so: or nothing would go from before him', () => {
+  // Among the poppies before the mountain stem after stem had gone through the picture (a stranger, 2026-12-31).
+  const from = { at: [0, 6, 14], aim: [0, 1, 0], up: [0, 1, 0], wide: 0.9 } as const, w = field(lens({ eye: () => from })), s = begin(w, 0)
+  let e: Eye | null = null
+  ride(w, s, 60, {}, (now) => { e = now })
+  expect(lentOf(s)).toBe('lent')
+  expect(e!.on).toBeDefined()
+})
+
 it('does not take an eye and give it back within a second, wherever he turns at the edge of its box', () => {
   const w = field(lens({ eye: (s) => ({ at: [s.ride.at[0], 5, 14], aim: him(s), up: [0, 1, 0], wide: 0.9 }) })), s = begin(w, -9)
   let [was, since] = ['', -999]

@@ -1213,7 +1213,7 @@ export interface Wires {
 export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. `same`: they stand as they stood when he was last asked, and nobody has to look at them again. */
-export interface Many { prop: Prop; at: Float32Array; n: number; same?: boolean }
+export interface Many { prop: Prop; at: Float32Array; n: number; same?: boolean; /** Which one each of them is, where not always the same ones come in the same order: what is out of his way is known by it (draw/way.ts). By places/ring/meadow.ts, read by draw/crowd.ts */ who?: Int32Array }
 /** `n` of one figure. `at`: for each of them, bone after bone, the 12 numbers of a frame, sized. `own`: for each its seed, where its eyes go to its left and up, and how far they are shut; `mien` is what all their faces do. */
 export interface Herd { it: Figure; at: Float32Array; own: Float32Array; n: number; mien?: Mien }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */

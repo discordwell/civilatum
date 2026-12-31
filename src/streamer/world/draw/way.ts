@@ -88,7 +88,7 @@ export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot): boolean {
 }
 
 /** So many copies of a kind of things can be out of his way at once. */
-export const GOING = 10
+export const GOING = 14
 /** How far each thing the painter knows by a number or a name of its own has gone: within nine ticks, and at once where there was no picture before this one. */
 export function goings() {
   const all = new Map<unknown, { u: number; is: boolean; tick: number }>()
