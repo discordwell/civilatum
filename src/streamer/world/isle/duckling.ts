@@ -46,14 +46,14 @@ const KIN = {}
 
 /** Where is she? (It had been her and the little ones, and a stranger took it for the picture of whoever sat below it: "50 s I carried a child to another lost child", 2026-12-31.) */
 export function family(s: Sink): void {
-  const f = turned([0, 0, 0], 0), big = at(f, [-0.3, -0.1, 0])
+  const f = turned([0, 0, 0], 0), big = at(f, [-0.33, -0.08, 0])
   puff(s, at(big, [0, -0.12, 0]), [0.36, 0.24, 0.2], yellow, 14)
   puff(s, at(big, [0.24, 0.2, 0]), [0.2, 0.2, 0.17], yellow, 12)
   puff(s, at(big, [0.46, 0.18, 0]), [0.14, 0.065, 0.08], orange, 8)
   puff(s, at(big, [0.29, 0.25, 0.14]), [0.035, 0.05, 0.03], ink, 7)
   // Her bow.
   for (const k of [-1, 1]) puff(s, at(big, [0.2 + k * 0.09, 0.42, 0.04], 0, 0, k * 0.4), [0.1, 0.065, 0.06], bow, 8)
-  write(s, at(f, [0.5, 0.16, 0.12], 0, 0, -0.1), '?', { high: 0.86, colour: INK, fat: 1, middle: true, seed: 3 })
+  write(s, at(f, [0.42, 0.12, 0.12], 0, 0, -0.1), '?', { high: 0.74, colour: INK, fat: 1, middle: true, seed: 3 })
 }
 const bow = hex(0xef273a), yellow = hex(0xffd22e)
 
