@@ -76,7 +76,7 @@ export function wishLarge(sink: Sink, w: World, s: State, shot: Shot, seats: Rea
   const deep = Math.max(0.5, foot.far - NEARER), k = deep / all
   const g = tipped({ o: add(add(add(shot.at, z, -deep), right, (x - shot.w / 2) * k), up, (shot.h / 2 - y) * k), x: right, y: up, z }, side * -0.1)
   // Until it sets out whoever wants it holds it up by its stick: at the ear of the mouse alone it had been taken for a wish of his (a stranger, 2026-12-31).
-  if (u < 0.05 || !flies) stick(sink, g, size * k, add(add(seat.o, right, side * Math.min(0.32, tall * 0.2)), seat.y, tall * 0.42), true)
+  if (u < 0.05 || !flies) stick(sink, g, size * k, add(add(seat.o, right, side * Math.min(0.4, tall * 0.34)), seat.y, tall * 0.24), true)
   roundel(sink, g, size * k)
   stamp(sink, part, { ...g, o: add(g.o, g.z, 0.055 * size * k) }, [size * k * 1.2, size * k * 1.2, size * k * 0.1])
 }
