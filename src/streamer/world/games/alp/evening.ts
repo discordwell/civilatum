@@ -64,13 +64,16 @@ export function step(r: Rules, s: State, w: World): void {
   if (!e || s.ride.kind !== 'wheel') return
   const t = s.tick - e.tick
   if (e.is === 'calls') {
-    if (!great(w)) return next(e, s, 'back')
+    const g = great(w)
+    if (!g) return next(e, s, 'back')
+    // Whoever is over there already needs no lamp to show him where.
+    if (!e.shown && Math.hypot(...[0, 1, 2].map((i) => g.at[i]! - s.ride.at[i]!)) < 40) e.shown = 1
     if (!e.shown) {
       if (t > LAMP.soon && calm(s) && !r.struck?.held && (Math.abs(s.ride.v) < 9 || t > LAMP.late)) { e.shown = s.tick; e.eye = overThere(s, w) }
       return
     }
     const u = s.tick - e.shown
-    if (u === 70) say(s, 'lamp', 3, crownOf(s, great(w)!))
+    if (u === 70) say(s, 'lamp', 3, crownOf(s, g))
     if (u < LAMP.shows) return rests(s, w, HELD)
     if (u === LAMP.shows) lets(s)
     return

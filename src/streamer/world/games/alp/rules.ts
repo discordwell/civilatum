@@ -26,7 +26,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
   bringAll(w, s, was.home ?? [])
   const r: Rules = {
     // Whoever has had the great bell already wakes up in the morning.
-    bells, hour: was.over ? DAY.sunrise : was.hour ?? DAY.sunrise, night: 0, dawn: 0, first: null, struck: null, eve: was.over ? { is: 'night', tick: 0, shown: 1 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0,
+    bells, hour: was.over ? DAY.sunrise : was.hour ?? DAY.sunrise, night: 0, dawn: 0, first: null, struck: null, eve: was.over ? { is: 'night', tick: 0, shown: 1 } : bells.length >= those(w) ? { is: 'calls', tick: 0, shown: 0 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0,
   }
   if (old) {
     if (was.at) {

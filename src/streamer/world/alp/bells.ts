@@ -1,4 +1,4 @@
-import { add, atIn, ball, cross, dirIn, hex, mix3, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, ball, cross, hex, mix3, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { say } from '../ride/moments'
 import type { Actor, Shot, Site, State, World } from '../types'
 import { rang, told } from './now'
@@ -25,8 +25,8 @@ export interface Bell {
   /** It hangs on somebody who moves: where it is now, and which way he looks. Then it hangs from his strap and has no yoke. */
   on?(s: State): { at: V3; yaw: number } | null
 }
-/** `rang`: the tick at which it rang last, 0 never; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
-export interface BellMe { rang: number; swing: number; v: number; clap: number; clapV: number; tied: number }
+/** `rang`: the tick at which it rang last, 0 never; whether he is beside it still: it rings once for each time he comes; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
+export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number }
 export interface BellActor extends Actor<BellMe> { bell: Bell }
 
 /** The twelve, from the deepest note to the highest. */
@@ -139,9 +139,9 @@ const WIND: V3 = unit([0.9, 0, -0.35])
 /** Its tails: from a knot at the crown they hang down and out before the wind, and the wind goes through them in waves. */
 function ribbon(sink: Sink, knot: V3, size: number, t: number, seed: number, grown: number, moves: number): void {
   const gust = 0.55 + 0.3 * Math.sin(t * 0.63 + seed) + 0.15 * Math.sin(t * 1.7 + seed * 2.1), side = unit(cross([0, 1, 0], WIND)), n = 11
-  for (const [tail, long, wide] of [[0, 1.75, 0.15], [1, 1.4, 0.135]] as const) {
+  for (const [tail, long, wide] of [[0, 1.95, 0.17], [1, 1.55, 0.15]] as const) {
     const edge = (u: number): [V3, V3] => {
-      const out = long * size * u * grown, lift = 0.24 + 0.62 * gust - 0.3 * u, wave = Math.sin(u * 7.5 - t * (5.2 + tail) + seed + tail * 1.9) * (0.05 + 0.16 * u) * (0.6 + gust) + moves * 0.4 * u
+      const out = long * size * u * grown, lift = 0.36 + 0.56 * gust - 0.26 * u, wave = Math.sin(u * 7.5 - t * (5.2 + tail) + seed + tail * 1.9) * (0.05 + 0.16 * u) * (0.6 + gust) + moves * 0.4 * u
       const o = add(add(add(knot, WIND, out * lift), [0, -1, 0], out * Math.sqrt(Math.max(0.05, 1 - lift * lift))), side, (wave + (tail ? -0.1 : 0.1) * u) * size)
       // It turns about its own length as it flies.
       const roll = 0.5 * Math.sin(u * 4 - t * 2.6 + seed * 1.3 + tail) + tail * 0.4, across = add([side[0] * Math.sin(roll), Math.cos(roll), side[2] * Math.sin(roll)], WIND, 0.3 * lift), half = wide * size * (u < 0.06 ? 0.45 : 0.5 + 0.08 * u)
@@ -183,7 +183,9 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   }
   if (me.tied) {
     const grown = smooth((s.tick - me.tied) / 60 / 0.5)
-    if (grown > 0.02) ribbon(sink, add(atIn(b.on ? low : still, [0, 0.02 * size, (b.on ? 0.3 : 0.14) * size]), dirIn(f, [0, 0, 1]), 0.02), size * (b.id === GREAT ? 0.7 : 1), s.tick / 60, seedOf(b.id), grown, me.swing)
+    // Round the end of its yoke, on the side to which the wind goes: there nothing is in its way. On a strap it is tied to the front of that.
+    const end = still.x[0] * WIND[0] + still.x[2] * WIND[2] < 0 ? -1 : 1
+    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : atIn(still, [end * 0.5 * size, 0.1 * size, 0]), size * (b.id === GREAT ? 0.7 : 1), s.tick / 60, seedOf(b.id), grown, me.swing)
   }
 }
 
@@ -191,10 +193,12 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
 export function bell(site: Site, b: Bell, rest = false): boolean {
   const size = sizeOf(b), stiff = (70 * 2.2) / size, actor: BellActor = {
     id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480,
-    begin: () => ({ rang: 0, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
+    begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
       const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), far = Math.hypot(...sub(him, o))
-      if (far < REACH + size * 0.4 + (told(s).help?.id === b.id ? told(s).help!.more : 0) && (!me.rang || s.tick - me.rang > 90)) {
+      const reach = REACH + size * 0.4 + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near
+      me.near = far < reach + (me.near ? 0.8 : 0)
+      if (comes && (!me.rang || s.tick - me.rang > 45)) {
         me.rang = s.tick
         // It goes the way he came.
         const yaw = b.on?.(s)?.yaw ?? b.yaw ?? (seedOf(b.id) % 7) * 0.45, goes = Math.cos(r.yaw) * Math.sin(yaw) * Math.sign(r.v || 1) - Math.sin(r.yaw) * Math.cos(yaw) * Math.sign(r.v || 1)

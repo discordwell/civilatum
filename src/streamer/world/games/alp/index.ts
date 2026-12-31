@@ -1,9 +1,10 @@
 import { lightAt } from '../../alp/hours'
+import { stillness } from '../../alp/now'
 import { alp } from '../../alp/map'
-import { pilot } from '../../land/pilot'
 import { himself } from '../../land/stage'
 import type { Game, State } from '../../types'
 import * as air from './air'
+import { hands, type Hands } from './hands'
 import { Over } from './Over'
 import { begin, keep, keys, step } from './rules'
 import type { Rules } from './state'
@@ -17,20 +18,22 @@ export type { Rules } from './state'
 //   rules.ts  the tick, and what is kept    wake.ts     the first minute        day.ts   the hour goes with the bells    struck.ts  a bell has rung, and one looks at it
 //   air.ts    flashes, petals, birds        evening.ts  the great bell          help.ts  whoever tries five times        eye.ts     who has the picture     Over.tsx   title, keys, the strap
 
-/** The autopilot's own memory of the way: beside the state, for it is nobody's business. */
-const hands = new WeakMap<State, ReturnType<typeof pilot>>()
+/** What the autopilot is about: beside the state, for it is nobody's business. */
+const bots = new WeakMap<State, Hands>()
 export const game: Game<Rules> = {
   id: 'alp', title: 'Big Cheese', map: alp, ride: 'wheel', style: 'alp',
   begin: (s, w, _level, kept) => begin(s, w, kept),
   keep, input: keys, step, eye, Over,
-  bot(_r, s, w) {
-    let own = hands.get(s)
-    if (!own) hands.set(s, (own = pilot()))
-    return own(w, s)
+  bot(r, s, w) {
+    let own = bots.get(s)
+    if (!own) bots.set(s, (own = hands('average', s.seed)))
+    return own(r, s, w)
   },
   draw: (_r, sink, s, w, shot) => air.draw(sink, s, w, shot),
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },
   look: (r) => ({ style: 'alp', hour: lightAt(r.hour) }),
+  // The tune gets richer with each bell; while the great one sounds nobody plays.
+  hear: (r, s) => ({ rich: r.eve && r.eve.is !== 'calls' ? 1 : (r.bells.length / 12) ** 0.8, ...(stillness(s) !== null && { hush: true }) }),
   goal: (r, _s) => ({ have: r.bells.length, need: Math.max(12, r.bells.length), done: false, unit: 'bells' }),
   showing: () => [],
 }

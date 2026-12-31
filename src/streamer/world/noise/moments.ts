@@ -6,6 +6,7 @@ import type { Wave } from './dsp'
 import { thunkOn } from './floors'
 import { knock, thingOf } from './knocks'
 import type { Kind } from './mixer'
+import { alpHears } from './alp/bells'
 import { squeak } from './words'
 import { kindOf } from './kinds'
 import { note, PLAYER_IDS, type PlayerId } from './players'
@@ -77,7 +78,8 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
   const take = mem.take++
   const ride = s.ride
   const wheel = ride.kind === 'wheel' ? ride : null
-  const p = clamp(power)
+  const p = clamp(power), here = alpHears(m, s, take)
+  if (here) return here
   switch (m.kind) {
     // ---- the ride
     case 'thunk':

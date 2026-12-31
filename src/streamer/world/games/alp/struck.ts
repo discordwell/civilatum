@@ -15,7 +15,7 @@ const SLOW = 4.8
 
 export function strikes(r: Rules, s: State, w: World, id: string, first: boolean): void {
   const ride = s.ride
-  if (ride.kind !== 'wheel') return
+  if (ride.kind !== 'wheel' || r.struck?.held) return
   if (first) delight(ride, 1)
   if (first && !s.fall) blink(ride, 24, 0.36)
   const stands = first && !s.fall && !s.hang && !s.rail && !s.held && !ride.air && Math.abs(ride.v) < SLOW && id !== GREAT
@@ -58,7 +58,7 @@ export function place(s: State, w: World, id: string): V3 | null {
     const go = unit(sub(mid, o)), p = unit(sub(him, o)), q = unit(sub(it, o)), across = Math.abs(dot(cross([p[0], 0, p[2]], [q[0], 0, q[2]]), [0, 1, 0]))
     const behind = w.solid.ray(o, [o[0] + go[0] * 160, o[1] + go[1] * 160 + 6, o[2] + go[2] * 160]), open = behind ? Math.hypot(...sub(behind.at, o)) / 160 : 1
     const front = Math.cos(a - s.ride.yaw), light = dot(go, unit(sun as V3))
-    const dear = Math.max(0, 0.3 - across) * 3 + (1 - open) * 1.1 + Math.max(0, 0.2 - front) * 0.35 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + (1 - far) * 0.5
+    const dear = Math.max(0, 0.3 - across) * 3 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + (1 - far) * 0.5
     if (!best || dear < best.dear) best = { at: o, dear }
   }
   return best?.at ?? null

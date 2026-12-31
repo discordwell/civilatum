@@ -13,19 +13,21 @@ const BEAM: RGB = [0.44, 0.36, 0.28], ROCK: RGB = [0.5, 0.48, 0.46], LIME: RGB =
 const lamp = (s: { game: unknown; tick: number }): number => { const e = (s.game as { eve?: { is: string; shown: number } | null } | null)?.eve; return !e ? 0 : e.is !== 'calls' ? 1 : e.shown ? Math.max(0, Math.min(1, (s.tick - e.shown - 70) / 40)) : 0 }
 
 export function needle(site: Site): void {
-  const [nx, nz] = NEEDLE, crown: V3 = [nx + 1.5, TOP + 9.1, nz]
+  const [nx, nz] = NEEDLE, crown: V3 = [nx + 1.8, TOP + 7.6, nz]
   if (!bell(site, { id: GREAT, at: crown, note: 0, size: 5, yaw: Math.PI / 2 }, true)) return
   // The needle: rock that gets thinner, and flat on top.
   const ring = (y: number, r: number, c?: RGB): Ring => ({ o: [nx + hills(y / 30, 1, 3) * 4 * Math.min(1, (TOP - y) / 30), y, nz + hills(y / 26, 5, 4) * 4 * Math.min(1, (TOP - y) / 30)], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r * 0.92, c })
-  site.draw((s) => tube(s, [[-60, 34], [-20, 27], [10, 20], [34, 15.5], [52, 13], [66, 11], [76, 9.8], [80.6, 9.4], [TOP, 8.6]].map(([y, r]) => ring(y!, r!)), { c: ROCK, stuff: ALP.rock, segs: 26, wave: (a, i) => 0.11 * Math.sin(a * 3 + i * 1.3) + 0.07 * Math.sin(a * 7 + i * 2.1) + (i > 6 ? -0.05 : 0) }), { solid: true, floor: 'stone', seen: 900 })
+  site.draw((s) => tube(s, [[-60, 34], [-20, 27], [10, 20], [34, 15.5], [52, 13], [TOP - 7, 10.6], [TOP - 1.4, 9.4], [TOP, 8.6]].map(([y, r]) => ring(y!, r!)), { c: ROCK, stuff: ALP.rock, segs: 26, wave: (a, i) => 0.11 * Math.sin(a * 3 + i * 1.3) + 0.07 * Math.sin(a * 7 + i * 2.1) + (i > 6 ? -0.05 : 0) }), { solid: true, floor: 'stone', seen: 900 })
+  // The cap of a tube carries nobody: slabs lie on it.
+  site.draw((s) => { for (let i = 0; i < 4; i++) box(s, turned([nx, TOP - 0.7 + i * 0.004, nz], (i * Math.PI) / 4), [7.9, 0.7, 3.4], ROCK, ALP.rock) }, { solid: true, floor: 'stone', seen: 900 })
   // Its chapel: four white piers, an arch over each side, a roof of shingles, a cross.
   site.draw((s) => {
-    for (const x of [-3.4, 3.4]) for (const z of [-3, 3]) box(s, turned([crown[0] + x, TOP + 4.6, nz + z], 0), [0.55, 4.8, 0.55], LIME, ALP.wall)
-    for (const z of [-3, 3]) box(s, turned([crown[0], TOP + 9.7, nz + z], 0), [3.95, 0.5, 0.5], LIME, ALP.wall)
-    for (const x of [-3.4, 3.4]) box(s, turned([crown[0] + x, TOP + 9.7, nz], 0), [0.5, 0.5, 3.5], BEAM, ALP.beam)
+    for (const x of [-3.9, 3.9]) for (const z of [-3.3, 3.3]) box(s, turned([crown[0] + x, TOP + 3.9, nz + z], 0), [0.55, 4.1, 0.55], LIME, ALP.wall)
+    for (const z of [-3.3, 3.3]) box(s, turned([crown[0], TOP + 8.3, nz + z], 0), [4.45, 0.5, 0.5], LIME, ALP.wall)
+    for (const x of [-3.9, 3.9]) box(s, turned([crown[0] + x, TOP + 8.3, nz], 0), [0.5, 0.5, 3.8], BEAM, ALP.beam)
   }, { solid: true, floor: 'stone', seen: 900 })
   site.draw((s) => {
-    const eave = TOP + 10.1, ridge = TOP + 14.6, [x, z] = [crown[0], nz], n = 0.62
+    const eave = TOP + 8.9, ridge = TOP + 13.4, [x, z] = [crown[0], nz], n = 0.62
     for (const k of [-1, 1]) for (const [dy, dir] of [[0.24, 1], [0, -1]] as const) {
       const a: V3 = [x + k * 4.9, eave - 0.6 + dy, z - 4.4], b: V3 = [x + k * 4.9, eave - 0.6 + dy, z + 4.4], c: V3 = [x, ridge + dy, z + 4.4], d: V3 = [x, ridge + dy, z - 4.4], nrm: V3 = [k * 0.72 * dir, 0.69 * dir, 0]
       if ((k > 0) === (dir > 0)) s.quad(a, d, c, b, nrm, [0.34, 0.3, 0.27], ALP.shingle); else s.quad(a, b, c, d, nrm, [0.34, 0.3, 0.27], ALP.shingle)
@@ -61,7 +63,7 @@ export function needle(site: Site): void {
   site.actor({
     id: 'standin.lamp', at: crown, wakes: 1e4, seen: 1e4, roams: true, begin: () => ({}), step() {},
     lights: (_me, s) => { const k = lamp(s); return k > 0.02 ? [{ at: [crown[0], TOP, nz], r: 9, high: 8, hue: [2.4 * k, 1.4 * k, 0.6 * k], air: 0.1 }] : [] },
-    draw(_me, sink, s, shot) { const k = lamp(s), far = Math.hypot(crown[0] - shot.at[0], crown[2] - shot.at[2]); if (k > 0.02) glow(sink, [crown[0] - 3.1, TOP + 6.4, nz], 0.4 + far * 0.0045, k) },
+    draw(_me, sink, s, shot) { const k = lamp(s), far = Math.hypot(crown[0] - shot.at[0], crown[2] - shot.at[2]); if (k > 0.02) glow(sink, [crown[0] - 3.6, TOP + 5.6, nz + 2.6], 0.4 + far * 0.0045, k) },
   })
 }
 const glow = (sink: Sink, o: V3, r: number, k: number): void => tube(sink, [-1, -0.7, 0, 0.7, 1].map((u): Ring => ({ o: [o[0], o[1] + u * r, o[2]], x: [1, 0, 0], z: [0, 0, 1], rx: r * Math.sqrt(1 - u * u) + 0.001, rz: r * Math.sqrt(1 - u * u) + 0.001 })), { c: [5 * k, 3.2 * k, 1.3 * k], stuff: ALP.glow, segs: 10 })
