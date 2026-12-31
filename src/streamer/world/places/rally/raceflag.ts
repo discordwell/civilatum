@@ -14,7 +14,7 @@ import { trackAt, trackNear, wideAt } from './line'
 import { racersOf } from './racers'
 
 // Whoever leaves the track in a race, or rides round it the wrong way, had been told nothing: fourteen seconds against the traffic (a stranger, 2026-12-31). Now a duck comes running with a flag, stays just
-// before him on the side to which he has to turn, and the arrow on its flag points the way until he is back.
+// before him, and the arrow on its flag points the way until he is back.
 
 interface Flag extends Runner {
   /** Ticks he has been lost, and has been right again; which way it is, as he looks. */
@@ -22,8 +22,10 @@ interface Flag extends Runner {
   right: number
   to: number
 }
-/** Ticks after which it comes, and after which it is content; how far before him it stays, how far round to the side, and metres at which it is left behind. */
-const COMES = 45, CONTENT = 50, LEADS = 6.2, ROUND = 0.62, GONE = 45
+/** Ticks after which it comes, and after which it is content; how far before him it stays, and metres at which it is left behind. */
+const COMES = 45, CONTENT = 50, LEADS = 7.4, GONE = 45
+/** So far round to his right, at least and at most: he is in the left third of the picture, and whoever is on the other side of him is hidden by him (2026-12-31). */
+const ROUND = [0.12, 0.42] as const
 const SIZE = 1.15
 
 /** Where he has to go, if he is lost in a race; null when all is well. The jetty is a short cut and no mistake. */
@@ -48,8 +50,8 @@ export const raceflag: Actor<Flag> = {
     if (goal) me.to = wrap(Math.atan2(r.at[2] - goal[2], goal[0] - r.at[0]) - r.yaw)
     if (me.does === 'gone') {
       if (me.lost < COMES) return
-      // From behind him, on the side to which he has to turn.
-      const p = byHim(s, -7, me.to > 0 ? -3.5 : 3.5), y = floorAt(w, p, 6)
+      // From behind him, on his right.
+      const p = byHim(s, -6, 3.5), y = floorAt(w, p, 6)
       if (y === null) return
       Object.assign(me, { ...lying([p[0], y, p[2]], r.yaw), does: 'runs', v: r.v + 3, since: s.tick })
       return say(s, 'race-flag', 2, me.at, 1)
@@ -65,7 +67,7 @@ export const raceflag: Actor<Flag> = {
       if (me.lost > COMES) me.does = 'runs'
       return void runs(me, me.at, 0, w)
     }
-    const q = r.yaw + clamp(me.to, -ROUND, ROUND), leads = goal ? Math.min(LEADS, flat(goal, r.at) + 2) : LEADS
+    const q = r.yaw + clamp(me.to, -ROUND[1], -ROUND[0]), leads = goal ? Math.min(LEADS, flat(goal, r.at) + 2) : LEADS
     const to: V3 = [r.at[0] + Math.cos(q) * leads, r.at[1], r.at[2] - Math.sin(q) * leads], off = flat(me.at, to)
     runs(me, to, off < 0.4 ? 0 : Math.min(17, Math.abs(r.v) + off * 2.6), w, 0.55)
     if (off < 1.2) me.yaw = wrap(me.yaw + wrap(Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) - me.yaw) * 0.3)
