@@ -1,6 +1,7 @@
 import { add, cross, dice, lerp, mix3, smooth, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { wears } from '../../../hero/worn'
+import { throwHim } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
 import type { Actor, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
@@ -15,7 +16,9 @@ interface HayMe {
   flies: Tuft[]
   /** The tick at which he last got hay on him, and how much of it there is, 0 to 1. */
   on: number; much: number
-  was: V3; rail: boolean; last: number
+  was: V3; last: number
+  /** The rail he was on a tick ago. */
+  rail: string | null
 }
 const ID = 'meadow.hay-flies', LASTS = 2.6, STAYS = 60 * 14
 /** So high over the turf lies the hay of a row, at a point: 0 where there is none. */
@@ -34,14 +37,19 @@ export function answers(site: Site, lies: Lies): void {
   }
   const actor: Actor<HayMe> = {
     id: ID, at: [20, site.land(20, -190), -190], wakes: 230, seen: 230, sudden: true,
-    begin: () => ({ flies: [], on: -1e6, much: 0, was: [0, 0, 0], rail: false, last: 0 }),
+    begin: () => ({ flies: [], on: -1e6, much: 0, was: [0, 0, 0], rail: null, last: 0 }),
     step(me, s, w) {
       const r = s.ride, f = s.fall, [x, y, z] = f?.him.at ?? r.at, fast = Math.hypot(x - me.was[0], y - me.was[1], z - me.was[2]) * 60, way = unit(sub([x, y, z], me.was)), falls = me.was[1] - y
       me.was = [x, y, z]
+      // The bell is as large as he is: it throws him off, out over the clover.
+      if (me.rail === 'meadow.strap' && !s.rail && !f && !s.held) {
+        const [a, b] = [Math.sin(GREG.yaw), Math.cos(GREG.yaw)]
+        throwHim(s, [a * 5.2, 3.2, b * 5.2], true)
+      }
+      me.rail = s.rail?.id ?? null
       if (s.tick - me.on > STAYS) me.much = 0
       if (s.held || fast > 60) return
       if (!f && s.rail?.id === 'meadow.hay') {
-        me.rail = true
         // It is a hundred metres of hay in two seconds: more than that nobody has to see.
         if (s.rail.v > 17) s.rail.v += (17 - s.rail.v) * 0.06
         if (s.tick % 4 === 0) throws(me, s, [x, y + 0.5, z], [way[0] * fast * 0.35, 3 + way[1] * fast * 0.2, way[2] * fast * 0.35], 0.55)

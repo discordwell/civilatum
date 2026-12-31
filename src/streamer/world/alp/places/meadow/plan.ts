@@ -8,7 +8,7 @@ export const FIELD = { x: -8, z: -200, rx: 98, rz: 60 } as const
 /** Greg: the middle of his belly, and the way he looks, over the round and the hut into the sun. The hill behind him reaches up to his rump. */
 export const GREG = { at: [-14, -215], yaw: -1.38 } as const
 /** The spur of the hill that ends at his rump: from, to, and how high it is there. */
-export const SPUR = { from: [10, -251, 89], to: [-16.6, -235.5, 91.4], flat: 3.6, wide: 15 } as const
+export const SPUR = { from: [-21.6, -252, 88.6], to: [-17.2, -230.5, 92.3], flat: 3.4, wide: 14 } as const
 
 /** The clearing of the clocks: its middle, half its length and width, and which way it runs: with the wind, into the sunrise. */
 export const GLADE = { at: [-58, -158], half: [27, 11], way: [0.88, 0.475] } as const

@@ -1,6 +1,7 @@
 import { add, atIn, clamp, cross, dot, hex, Sink, smooth, sub, turned, unit, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { headAt } from '../../../cast/craft/alive'
-import { fleshed } from '../../../cast/craft/flesh'
+import { sculpt } from '../../../cast/craft/figure'
+import { figuresIn, fleshed } from '../../../cast/craft/flesh'
 import { oxen, type Leg } from '../../../cast/figures/ox'
 import { at, sized } from '../../../cast/paint'
 import { soft } from '../../../fx/memory'
@@ -69,12 +70,14 @@ function girth(hull: Sink, f: Frame, along: number, mid: number, ways: readonly 
 
 /** What the place needs to know of him: the crest of his back from his rump to his neck, and the strap over his neck, from its top down his right side to where the bell hangs. */
 export interface Lie { frame: Frame; hull: Sink; crest: V3[]; strap: V3[]; other: V3[]; nostrils: V3 }
-export function lie(site: Pick<Site, 'land'>): Lie {
+export function* lie(site: Pick<Site, 'land'>): Generator<void, Lie> {
   const frame = gregFrame(site), raw = new Sink()
   greg(raw, frame, REST)
+  for (const it of figuresIn(raw)) yield* sculpt(it, 1)
   const hull = new Sink(), made = fleshed(raw)
   hull.data = made.data.slice(0, made.n)
   hull.n = made.n
+  yield
   const crest = Array.from({ length: 13 }, (_, i) => girth(hull, frame, -13.6 + i * 1.86, 6, [0])[0]!)
   // The strap lies where his neck is thinnest behind the ears.
   const NECK = 8.7, down = [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1], strap = girth(hull, frame, NECK, 9, down), other = girth(hull, frame, NECK, 9, down.map((a) => -a))

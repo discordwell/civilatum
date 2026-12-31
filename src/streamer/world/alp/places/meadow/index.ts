@@ -16,14 +16,17 @@ import { post, spring } from './tools'
 export const meadow: Place = {
   id: 'meadow', file: 'meadow', ...FIELD, land, paint, roads, flora,
   *build(site: Site) {
-    ox(site)
+    yield* ox(site)
+    yield
     site.way({ id: 'through', pull: 7, points: THROUGH.map(([x, z]): V3 => [x, site.land(x, z), z]) })
     storm(site)
     site.lure({ id: 'meadow.through', at: [-88, site.land(-88, -172.4), -172.4], way: -0.45, far: 24, hits: 3 })
     site.spot('gate', -66, -184, 0)
     site.spot('view', -66, -184, 0.16)
     site.spot('clocks', -96, -176.5, -0.5)
-    site.spot('hill', -33, -249.5, -0.4)
+    site.spot('hill', -36, -249, 0.1)
+    site.spot('back', -22, -246.4, -1.1)
+    site.lure({ id: 'meadow.greg', at: [-20.2, site.land(-20.2, -243), -243], way: -1.2, far: 24, hits: 2.4 })
     yield
     yield* mownSide(site)
     post(site)
@@ -37,8 +40,8 @@ export const meadow: Place = {
 }
 
 /** Greg, and how one rides him: from the hill onto his rump, along his back, and down the strap to the bell. */
-function ox(site: Site): void {
-  const l = lie(site), f = l.frame
+function* ox(site: Site): Generator<void> {
+  const l = yield* lie(site), f = l.frame
   site.draw((s) => {
     s.room(l.hull.n / 10)
     s.data.set(l.hull.data.subarray(0, l.hull.n), s.n)

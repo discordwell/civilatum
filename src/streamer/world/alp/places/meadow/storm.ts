@@ -1,7 +1,7 @@
 import { add, clamp, cross, dice, lerp, mix3, mul, smooth, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { wears } from '../../../hero/worn'
 import { say } from '../../../ride/moments'
-import { STUFF, type Actor, type Eye, type Shot, type Site, type State, type Wheel, type World } from '../../../types'
+import { STUFF, type Actor, type Eye, type Prop, type Shot, type Site, type State, type Wheel, type World } from '../../../types'
 import { AGAIN, clocksNear, meadowOf } from '../../flora/clocks'
 import { COCK, GLADE, OVER, WIND } from './plan'
 
@@ -9,8 +9,8 @@ import { COCK, GLADE, OVER, WIND } from './plan'
 // meadow's own (alp/flora/clocks.ts, draw/alp/fluff.ts). Here is who sets off whom, and the one of them that takes him along: hold Space in the storm, and it has him by the helmet.
 
 const ID = 'meadow.storm', FLIES = 'meadow.flies'
-/** Metres a second at which it runs from clock to clock: a little faster than he is. And how long after the last one there is still something in the air that could take him, in ticks. */
-const RUNS = 12.5, LASTS = 60 * 7
+/** Metres a second at which it runs from clock to clock: twice as fast as he is, so that he rides into what the ones before him have let go of, with the sun behind it. And how long after the last one there is still something in the air that could take him, in ticks. */
+const RUNS = 19, LASTS = 60 * 7
 /** Ticks he has to hold Space: a jump is over sooner. */
 const HOLDS = 16
 /** The flight: seconds up, seconds in all, metres over the ground at its highest, and how far the keys carry him to the side. */
@@ -30,6 +30,8 @@ export interface StormMe {
   fly: Flight | null
   /** Where he let go of it, for it flies on alone. */
   left: { at: V3; tick: number } | null
+  /** Now, and where he is: for what hangs in the air round him. */
+  now: number; him: V3; dark?: boolean
 }
 
 const clocks = new WeakMap<World['land'], readonly (readonly [x: number, z: number])[]>()
@@ -56,10 +58,10 @@ function runs(me: StormMe, s: State, w: World): void {
     say(s, 'clocks', 3, s.ride.at)
   }
   const t = (s.tick - me.since) / 60
-  if (t * RUNS > GLADE.half[0] * 2.4) return
+  if (t * RUNS > GLADE.half[0] * 3.2) return
   all.forEach(([x, z], i) => {
-    const far = Math.hypot(x - me.at[0], z - me.at[1]), due = far / RUNS + 0.22 * dice(i * 3.1)
-    if (due > t || due < t - 0.5 || !stands(x, z)) return
+    const far = Math.hypot(x - me.at[0], z - me.at[1]), due = far / RUNS + 0.6 * dice(i * 3.1)
+    if (due > t || due < t - 0.9 || !stands(x, z)) return
     // What comes from there blows it away from there, and the wind takes it.
     const l = Math.max(far, 1), v = 3.2 + 3 * dice(i + 7)
     field.bursts.push({ x, z, v: [((x - me.at[0]) / l) * v + WIND[0] * 1.5, ((z - me.at[1]) / l) * v + WIND[1] * 1.5], tick: s.tick })
@@ -118,14 +120,22 @@ export const stormOf = (s: State): StormMe | undefined => s.cast[ID] as StormMe 
 
 const actor = (site: Site): Actor<StormMe> => ({
   id: ID, at: [GLADE.at[0], site.land(...GLADE.at), GLADE.at[1]], wakes: 190, seen: 260,
-  begin: () => ({ since: -1e6, at: [0, 0], held: 0, fly: null, left: null }),
+  begin: () => ({ since: -1e6, at: [0, 0], held: 0, fly: null, left: null, now: 0, him: [0, 0, 0] }),
   step(me, s, w) {
+    me.now = s.tick
+    me.him = s.ride.at
+    me.dark = (s.night ?? 0) > 0.5
+    stalks ??= gladeOf(w).map(([x, z]): V3 => [x, w.solid.under(x, 300, z)?.y ?? 0, z])
     if (me.fly && s.held !== FLIES) me.fly = null
     if (me.fly) return flies(me, s, w)
     runs(me, s, w)
     const r = s.ride, [x, , z] = r.at
     me.held = s.input.jump ? me.held + 1 : 0
     if (me.held >= HOLDS && s.tick - me.since < LASTS && r.kind === 'wheel' && !s.fall && !s.rail && !s.held && inside(x, z, 4)) takes(me, s, w)
+  },
+  copies(me) {
+    const n = me.now - me.since < (STAY + 4) * 60 || me.fly ? hangs(me) : 0
+    return n ? [{ prop: me.dark ? BY_NIGHT : BY_DAY, at: places, n }] : []
   },
   draw(me, sink, s, shot) {
     // The one he has let go of goes on up without him.
@@ -134,6 +144,52 @@ const actor = (site: Site): Actor<StormMe> => ({
     parachute(sink, { o, x: [1, 0, 0], y: unit([0.2 * Math.sin(t * 1.3), 1, 0.2 * Math.cos(t)]), z: [0, 0, 1] }, s, shot, smooth((9 - t) / 2))
   },
 })
+
+// ---- what hangs in the air: beside the hundred that each clock lets go of (they rise out of the picture in a few seconds) some that stay, low, in the sun; and those that go up with him
+
+/** One of them, a hand larger than life. */
+const seed = (id: string, light: number): Prop => {
+  const draws = (hairs: number, wide: number) => (s: Sink): void => {
+    const c: RGB = [1 * light, 0.95 * light, 0.82 * light], long = 0.36, r = 0.21
+    s.room(hairs * 6 + 12)
+    const three = (a: V3, b: V3, e: V3, tint: RGB): void => { for (const [p, q, t] of [[a, b, e], [a, e, b]] as const) for (const o of [p, q, t]) s.corner(o[0], o[1], o[2], 0, 1, 0, tint, STUFF.glow) }
+    three([-0.02, 0.05, 0], [0.02, 0.05, 0], [0, -0.08, 0], [0.34 * light, 0.24 * light, 0.13 * light])
+    three([-0.007, 0.03, 0.004], [0.007, 0.03, -0.004], [0, long, 0], c)
+    for (let i = 0; i < hairs; i++) {
+      const a = (i / hairs) * Math.PI * 2, [x, z] = [Math.cos(a), Math.sin(a)]
+      three([0, long - 0.01, 0], [x * r - z * wide, long + 0.07, z * r + x * wide], [x * r + z * wide, long + 0.085, z * r - x * wide], c)
+    }
+  }
+  return { id, draw: draws(12, 0.018), far: draws(5, 0.05), plain: 16, seen: 90 }
+}
+const BY_DAY = seed('meadow.seed', 1.05), BY_NIGHT = seed('meadow.seed.night', 0.3)
+/** So many over the clearing, and so many round him; and how long those hang there, in seconds. */
+const HANG = 340, WITH = 110, STAY = 13
+const places = new Float32Array((HANG + WITH) * 12)
+let stalks: V3[] | null = null
+function hangs(me: StormMe): number {
+  let n = 0
+  const put = (x: number, y: number, z: number, i: number, t: number, k: number): void => {
+    if (k < 0.02) return
+    // Each turns about its own way, and leans as it swings.
+    const a = i * 2.4 + t * (dice(i + 11) - 0.5) * 1.6, lx = 0.34 * Math.sin(t * (0.8 + dice(i)) + i), lz = 0.34 * Math.cos(t * (0.7 + dice(i + 2)) + i), [c, d] = [Math.cos(a) * k, Math.sin(a) * k]
+    places.set([x, y, z, c, -lx * c - lz * d, d, lx * k, k, lz * k, -d, lx * d - lz * c, c], n++ * 12)
+  }
+  const since = (me.now - me.since) / 60
+  if (stalks?.length && since < STAY + 4) for (let i = 0; i < HANG; i++) {
+    const [x, y, z] = stalks[i % stalks.length]!, t = since - Math.hypot(x - me.at[0], z - me.at[1]) / RUNS - 0.3 - 0.8 * dice(i + 5)
+    if (t < 0 || t > STAY) continue
+    const a = i * 2.399, far = (1.2 + 5.2 * dice(i + 1)) * (1 - Math.exp(-t * 0.9)), h = 2.6 + (4.6 * dice(i + 2) - 1.2) * (1 - Math.exp(-t * 0.8)) + (0.05 + 0.42 * dice(i + 3) ** 2) * t, w = (0.25 + 0.9 * dice(i + 4)) * (t - 1.2 * (1 - Math.exp(-t / 1.2)))
+    put(x + Math.cos(a) * far + WIND[0] * w + 0.5 * Math.sin(t * 0.7 + i), y + h + 0.3 * Math.sin(t * 0.9 + i * 2), z + Math.sin(a) * far + WIND[1] * w + 0.5 * Math.cos(t * 0.6 + i), i, t, (0.8 + 0.5 * dice(i + 6)) * smooth(t * 2) * smooth((STAY - t) / 3))
+  }
+  const f = me.fly
+  if (f) for (let i = 0, t = (me.now - f.tick) / 60; i < WITH; i++) {
+    // They have been let go of as he was; some are quicker than he is, and some stay behind.
+    const a = i * 2.399, far = 1.6 + 11 * Math.sqrt(dice(i + 31)), lags = 1.4 * (dice(i + 32) - 0.45) * t, y = me.him[1] + 2 + 13 * (dice(i + 33) - 0.62) + 0.5 * Math.sin(t * 0.8 + i) - 1.3 * dice(i + 34) * t * smooth((t - 4) / 5)
+    put(me.him[0] + Math.cos(a) * far + WIND[0] * lags + 0.6 * Math.sin(t * 0.6 + i), y, me.him[2] + Math.sin(a) * far + WIND[1] * lags + 0.6 * Math.cos(t * 0.5 + i), i, t, (0.8 + 0.6 * dice(i + 35)) * smooth((t - 0.3 - 1.2 * dice(i + 36)) / 1.2) * smooth((T.long - 0.5 - 3 * dice(i + 37) - t) / 2))
+  }
+  return n
+}
 
 /** Light through silk: how bright a hair is for whoever looks at it, from the sun behind it or from the sky alone. */
 function silk(o: V3, s: State, shot: Shot): number {
@@ -159,8 +215,8 @@ export function parachute(sink: Sink, f: Frame, s: State, shot: Shot, much = 1):
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2 + 0.05 * dice(i), r = (1.62 + 0.24 * dice(i + 3)) * much, lift = 0.42 + 0.2 * dice(i + 9) + 0.05 * Math.sin(t * 5 + i), flat = add(mul(x, Math.cos(a)), z, Math.sin(a))
     const mid = add(add(crown, flat, r * 0.55), y, lift * 0.75), end = add(add(crown, flat, r), y, lift * 0.62 + 0.06 * Math.sin(t * 7 + i * 2))
-    thread(crown, mid, Math.max(0.02, px), Math.max(0.015, px), c)
-    thread(mid, end, Math.max(0.015, px), Math.max(0.006, px * 0.6), c)
+    thread(crown, mid, Math.max(0.014, px), Math.max(0.011, px), c)
+    thread(mid, end, Math.max(0.011, px), Math.max(0.004, px * 0.6), c)
     // Each hair has hairs of its own: they are what the air holds on to.
     for (let j = 1; j < 7; j++) {
       const u = j / 7, o = u < 0.55 ? mix3(crown, mid, u / 0.55) : mix3(mid, end, (u - 0.55) / 0.45), e = add(add(add(o, flat, 0.1), cross(flat, y), (j % 2 ? 1 : -1) * 0.13), y, 0.05)

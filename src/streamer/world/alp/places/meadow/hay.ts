@@ -31,13 +31,13 @@ export interface Laid { /** Pieces of the coat along u and v. */ nu: number; nv:
 export function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 0], wild = 0.7, wide = 0.05, deep = () => 0, under }: Laid): void {
   const [o, p, q] = [shape(0.5, 0.5), shape(0.52, 0.5), shape(0.5, 0.52)], up = cross(sub(q, o), sub(p, o))[1] > 0, at: Coat = up === !under ? shape : (u, v) => shape(u, 1 - v)
   const grid = Array.from({ length: nu + 1 }, (_, i) => Array.from({ length: nv + 1 }, (_, j) => at(i / nu, j / nv)))
-  skin(s, grid, (i, j) => { const k = deep((i + 0.5) / nu, (j + 0.5) / nv), c = mix3(mix3(PALE, GREEN, clamp(0.5 + 0.7 * hills(i / 3.1 + seed, j / 2.3, 4))), DUN, 0.1 + 0.3 * dice(i * 31 + j * 7 + seed)); return mix3(mul(c, 0.78), UNDER, k) as RGB }, ALP.straw, false)
+  skin(s, grid, (i, j) => { const k = deep((i + 0.5) / nu, (j + 0.5) / nv), c = mix3(mix3(PALE, GREEN, clamp(0.5 + 0.7 * hills(i / 3.1 + seed, j / 2.3, 4))), DUN, 0.1 + 0.3 * dice(i * 31 + j * 7 + seed)); return mix3(mul(c, wide > 0.08 ? 1 : 0.88), UNDER, k) as RGB }, ALP.straw, false)
   for (let q = 0; q < many; q++) {
     const n = seed * 991 + q * 7.13, u = dice(n), v = dice(n + 0.37), e = 0.004, p = at(u, v), pu = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), pv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e)))
     const nn = unit(cross(pv, pu)), a = dice(n + 0.71) * Math.PI * 2, along = unit(add(mul(unit(pu), Math.cos(a)), unit(pv), Math.sin(a)))
     const down = add(hangs, nn, -(hangs[0] * nn[0] + hangs[1] * nn[1] + hangs[2] * nn[2])), sticks = dice(n + 0.9) ** 3
     const way = unit(add(add(mul(along, wild), down, 1.1), nn, 0.14 + 0.75 * sticks)), k = deep(u, v)
-    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)), wide * (0.6 + 0.8 * dice(n + 1.7)), mix3(blade(n), UNDER, k * 0.75) as RGB)
+    dry(s, add(p, nn, -0.05), way, add(mul(hangs, 0.9), nn, 0.1), nn, long * (0.45 + 0.9 * dice(n + 1.3)), wide * (0.6 + 0.8 * dice(n + 1.7)), mix3(wide > 0.08 ? mix3(blade(n), PALE, 0.45) : blade(n), UNDER, k * 0.75) as RGB)
   }
 }
 
@@ -86,7 +86,7 @@ export function rack(site: Site, r: Rack, seed: number): void {
     }
   }
   once(site, `rack.${r.id}`, [x, y, z], yaw, 0, (s) => { poles(s); hay(s, 1) }, {
-    far: (s) => { poles(s); hay(s, 0.14) }, plain: 78, seen: 700, floor: 'cloth',
+    far: (s) => { poles(s); hay(s, 0.3) }, plain: 78, seen: 700, floor: 'cloth',
     solid: (s) => {
       const slab = (g: Coat, flip: boolean): void => skin(s, Array.from({ length: 7 }, (_, i) => Array.from({ length: 13 }, (_, j) => g((flip ? 6 - i : i) / 6, j / 12))), PALE, ALP.straw, false)
       slab(outer, false)
@@ -116,7 +116,7 @@ export function row(site: Site, id: string, line: readonly (readonly [x: number,
       return [p[0], site.land(p[0], p[2]) + up - 0.05, p[2]]
     }
     const [mid] = at((from + to) / 2), size = (to - from) * wide * 2, hay = (fine: number) => (s: Sink): void => coat(s, lies, { nu: Math.round((to - from) / (fine > 0.5 ? 0.8 : 2)), nv: fine > 0.5 ? 7 : 4, many: Math.round(size * 30 * fine), long: 1.4, seed: seed * 13 + q, hangs: [0, -0.25, 0], wild: 1.1, wide: fine > 0.5 ? 0.03 : 0.1 })
-    once(site, `row.${id}.${q}`, [mid[0], site.land(mid[0], mid[2]), mid[2]], 0, 0, hay(1), { far: hay(0.1), plain: 36, seen: 320 })
+    once(site, `row.${id}.${q}`, [mid[0], site.land(mid[0], mid[2]), mid[2]], 0, 0, hay(1), { far: hay(0.24), plain: 36, seen: 320 })
   }
 }
 
@@ -127,7 +127,7 @@ export function cock(site: Site, id: string, x: number, z: number, r: number, hi
     return [px, lerp(site.land(px, pz) - 0.1, y + high, Math.sin(u * Math.PI / 2) ** 1.15) + 0.16 * hills(px * 1.3, pz * 1.3, 8) * u, pz]
   }
   const hay = (fine: number) => (s: Sink): void => coat(s, dome, { nu: fine > 0.5 ? 14 : 7, nv: fine > 0.5 ? 30 : 14, many: Math.round(r * r * 60 * fine), long: 2.2, seed, wild: 0.6, wide: fine > 0.5 ? 0.034 : 0.11 })
-  once(site, `cock.${id}`, [x, y, z], 0, 0, hay(1), { far: hay(0.2), plain: 50, seen: 420, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 6 }, (_, i) => Array.from({ length: 13 }, (_, j) => dome(i / 5, j / 12))), PALE, ALP.straw, false) })
+  once(site, `cock.${id}`, [x, y, z], 0, 0, hay(1), { far: hay(0.28), plain: 50, seen: 420, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 6 }, (_, i) => Array.from({ length: 13 }, (_, j) => dome(i / 5, j / 12))), PALE, ALP.straw, false) })
 }
 
 /** The hay that has slid down from the end of a rack, with a hollow along its middle that a hundred mice have worn: `line` is that hollow, from the top down. */
@@ -143,5 +143,5 @@ export function chute(site: Site, line: readonly V3[], seed: number): void {
     return [px, Math.max(lies, high + (b || a > 0.7 ? (0.55 * hills(px / 3.4, pz / 3.4 + seed, 6) + 0.34 * hills(px / 1.5, pz / 1.5 + seed, 7)) * Math.min(1, up) * Math.min(1, b * 4 + 0.2) : 0)), pz]
   }
   const mid = line[Math.floor(line.length / 2)]!, hay = (fine: number) => (s: Sink): void => coat(s, on, { nu: fine > 0.5 ? 40 : 18, nv: fine > 0.5 ? 34 : 14, many: Math.round(17000 * fine), long: 2.3, seed, wild: 0.8, wide: fine > 0.5 ? 0.036 : 0.11, deep: (_u, v) => 0.3 * (1 - smooth(Math.abs(v * 2 - 1) * 3)) })
-  once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.12), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
+  once(site, 'chute', mid, 0, 0, hay(1), { far: hay(0.22), plain: 66, seen: 520, floor: 'cloth', solid: (s) => skin(s, Array.from({ length: 25 }, (_, i) => Array.from({ length: 13 }, (_, j) => on(i / 24, j / 12))), PALE, ALP.straw, false) })
 }

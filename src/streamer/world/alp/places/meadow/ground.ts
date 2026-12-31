@@ -28,7 +28,7 @@ export const roads: readonly Road[] = [
   { id: 'meadow.tunnel', wide: 3.4, paint: run, points: [[-33, -145.8], [-26, -147], [-19, -151.5], [-13, -159], [-10.5, -169], [-14, -179], [-25, -187.5]] },
   // Up through the uncut grass, past the spring, along the hill to his rump; and on to the path up to the rocks.
   { id: 'meadow.top', wide: 3.6, steep: 15, paint: run, points: [[-108, -179], [-101, -190], [-93, -203], [-86, -216], [-70, -229], [-50, -242], [-30, -250], [-8, -251.5], [12, -251.5], [36, -251], [60, -246]] },
-  { id: 'meadow.spur', wide: 4, steep: 15, main: true, paint: run, points: [[-33, -249.5], [-24, -245.5], [-18.5, -240], [-16.6, -235.5]] },
+  { id: 'meadow.spur', wide: 4, steep: 15, main: true, paint: run, points: [[-38, -248.5], [-29, -250.3], [-23.6, -248.6], [-20.4, -243.6], [-18.7, -237.5], [-17.6, -232]] },
 ]
 
 /** Across the clearing nobody has made a path: he goes right through them. */
@@ -36,7 +36,7 @@ export const THROUGH: readonly (readonly [x: number, z: number])[] = [[-86, -171
 const RUNS = -Math.atan2(GLADE.way[1], GLADE.way[0])
 const GLADE_TURF: Sown = { at: GLADE.at, size: GLADE.half, yaw: RUNS, soft: 3, grass: 0.95, thick: 1, damp: 0.5, flowers: 0 }
 /** Forty of them, and thick enough that each hears the next one burst (storm.ts). */
-const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[1] - 3], yaw: RUNS, soft: 2, flowers: { clock: 0.62 } }
+const GLADE_CLOCKS: Sown = { at: GLADE.at, size: [GLADE.half[0] - 2, GLADE.half[1] - 4.5], yaw: RUNS, soft: 1.5, flowers: { clock: 0.7 } }
 const W = FIELD.x - FIELD.rx
 export const flora: readonly Sown[] = [
   // Nobody has a clock beside the clearing: there are forty, and they are in there.
