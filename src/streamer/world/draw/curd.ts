@@ -61,6 +61,32 @@ vec4 holeAt(vec3 p,int surface,out float rim){
   return best;
 }
 
+/**
+ * The outline of his wheel as it stands before the eye: how far a point is inside it, in radii (9: it is nowhere near), and in \`out_\` which way that edge looks. The rind rolls over both shoulders of the wheel, so from
+ * how straight one looks at it there would be four rings of light, and the inner ones look drawn.
+ */
+float outlined(vec3 m,vec3 V,out vec3 out_){
+  out_=vec3(0.,1.,0.);
+  if(K==Crumb||(K==Cheese&&abs(m.z)>.7)) return 9.;
+  mat3 B=mat3(pose[0]);
+  vec3 v=safe(V*B);
+  float r=length(Q.xy), side=sign(Q.z);
+  vec2 a=Q.xy/max(r,.001);
+  // Across the tread, between the two arcs, it is straight.
+  vec2 across=vec2(-v.y,v.x)/max(length(v.xy),.001);
+  float along=dot(Q.xy,across), gap=1.008-abs(along), h=dot(v.xy,a), end=v.z*side;
+  out_=vec3(across*sign(along),0.);
+  if(K==Wax&&h*end<0.){
+    // And round the shoulder that is farther off it goes with the bevel: its middle lies at (.93,.43), and it is .08 round (lip in dairy.ts).
+    vec2 k=vec2(abs(end),abs(h));
+    k/=max(length(k),.0001);
+    gap=min(gap,.081+dot(vec2(.93-r,.43-abs(Q.z)),k));
+    out_=vec3(a*k.x,k.y*side);
+  }
+  out_=safe(B*out_);
+  return max(gap,0.);
+}
+
 vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float px){
   // What is bitten out of its edges (dairy.ts) has the grain of the cut as if that were flat, and no pockets.
   vec3 flat_=vec3((Q.x<0.?-1.:1.)*wedge.y,wedge.x,0.);

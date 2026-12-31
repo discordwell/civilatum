@@ -38,8 +38,31 @@ const HAND = [[105, 97, 21, 21], [97, 129, 19, 19], [92, 157, 18, 18], [85, 183,
   [201, 118, 18, 18], [218, 141, 16, 16], [234, 160, 14, 14], [58, 110, 18, 19], [78, 99, 22, 21], [119, 88, 44, 42], [162, 86, 40, 38]].map(([x, y, a, b]) => [x! + 116, y! + 4, a!, b! * (b! < 22 ? 1.18 : 1)])
 const CHEESE = [[256, 133, 88, 86], [218, 101, 52, 50], [294, 99, 52, 48], [213, 164, 52, 52], [250, 186, 50, 42], [312, 146, 40, 42]]
 const BITES = [[338, 200, 52], [218, 168, 20], [203, 110, 16], [268, 96, 23], [254, 144, 13], [314, 122, 14]]
-const TILES: readonly { readonly balls: readonly (readonly number[])[]; readonly bites?: readonly (readonly number[])[] }[] = [...HEAPS.map((balls) => ({ balls })), { balls: HAND }, { balls: CHEESE, bites: BITES }]
-const MOST = 17
+/** The great ones, one at a time in a sky: a flat foot, and on it something that has grown. */
+const TOWER = [[250, 58, 200, 22], [96, 76, 56, 32], [180, 82, 78, 44], [280, 84, 86, 46], [372, 80, 68, 38], [440, 70, 44, 22], [130, 112, 54, 44], [204, 130, 62, 56], [284, 134, 68, 58], [350, 116, 54, 46],
+  [196, 172, 46, 42], [246, 194, 46, 38], [296, 176, 42, 38], [154, 148, 28, 26], [336, 152, 28, 26], [222, 216, 26, 18], [398, 108, 28, 24], [90, 104, 28, 24]]
+const LEAN = [[262, 56, 208, 18], [70, 66, 46, 18], [140, 74, 64, 28], [216, 84, 72, 40], [300, 92, 80, 50], [384, 88, 72, 44], [446, 74, 40, 24], [262, 126, 56, 46], [332, 148, 64, 56], [394, 132, 52, 46],
+  [318, 190, 48, 40], [366, 184, 42, 36], [274, 164, 34, 30], [420, 110, 34, 30], [180, 108, 38, 30], [346, 214, 28, 20]]
+const TWINS = [[256, 58, 200, 20], [92, 78, 58, 34], [164, 92, 66, 48], [240, 84, 70, 38], [322, 94, 72, 48], [404, 80, 64, 36], [454, 70, 36, 18], [150, 134, 52, 44], [178, 166, 40, 34], [128, 112, 40, 34],
+  [326, 142, 56, 48], [366, 122, 44, 38], [300, 112, 40, 32], [338, 180, 36, 30], [196, 140, 32, 28]]
+/** The banks over the horizon. Each is two tiles long, and its wool runs on from one into the other. */
+const BANK = [[300, 64, 190, 20], [620, 64, 220, 22], [840, 62, 130, 16], [60, 70, 46, 16], [130, 80, 70, 32], [215, 88, 78, 44], [300, 84, 80, 38], [385, 78, 84, 32], [470, 82, 80, 38], [560, 90, 84, 48], [650, 98, 86, 58],
+  [740, 92, 84, 48], [830, 82, 78, 36], [910, 74, 64, 26], [975, 67, 34, 13], [190, 116, 44, 34], [262, 112, 40, 30], [560, 124, 48, 38], [620, 142, 46, 40], [684, 130, 48, 38], [742, 118, 38, 30], [468, 110, 36, 26], [330, 108, 34, 24]]
+const REEF = [[220, 64, 180, 20], [560, 62, 220, 16], [820, 60, 160, 14], [50, 68, 36, 14], [120, 90, 70, 44], [200, 104, 76, 58], [285, 96, 76, 50], [365, 84, 74, 38], [450, 76, 80, 28], [540, 74, 84, 26], [630, 78, 80, 32],
+  [720, 82, 76, 36], [800, 78, 70, 30], [880, 71, 64, 22], [958, 66, 40, 13], [150, 132, 44, 36], [212, 152, 44, 36], [272, 136, 42, 34], [330, 112, 38, 28], [700, 108, 38, 26], [756, 104, 32, 22], [90, 116, 32, 26]]
+const halves = (balls: readonly (readonly number[])[]) => [0, WIDTH].map((from) => ({ from, balls: balls.filter(([x, , r]) => x! + r! > from - 40 && x! - r! < from + WIDTH + 40) }))
+const TILES: readonly { readonly balls: readonly (readonly number[])[]; readonly bites?: readonly (readonly number[])[]; /** So far along its cloud it begins. */ readonly from?: number }[] =
+  [...HEAPS.map((balls) => ({ balls })), { balls: HAND }, { balls: CHEESE, bites: BITES }, { balls: TOWER }, { balls: LEAN }, { balls: TWINS }, ...halves(BANK), ...halves(REEF)]
+const MOST = 20
+/** What the skies of the places are made of (heavens.ts): the tile, from where to where there is something on it and how high its foot lies, in its dots, and how many tiles long it is. */
+export const FORMS = {
+  hand: { tile: 12, from: 148, to: 368, base: 46, long: 1 }, cheese: { tile: 13, from: 162, to: 352, base: 48, long: 1 },
+  tower: { tile: 14, from: 42, to: 482, base: 40, long: 1 }, lean: { tile: 15, from: 26, to: 484, base: 40, long: 1 }, twins: { tile: 16, from: 36, to: 488, base: 40, long: 1 },
+  bank: { tile: 17, from: 16, to: 1008, base: 46, long: 2 }, reef: { tile: 19, from: 16, to: 998, base: 46, long: 2 },
+} as const
+export type Form = keyof typeof FORMS
+/** From this tile on they are two tiles long. */
+export const LONG = FORMS.bank.tile
 
 /** The same outlines, without the wool, for coloured paper and the sixteen-colour machine. */
 export const PATTERN = HEAPS.flat().map((ball) => `vec4(${ball.join(',')})`).join(',\n')
@@ -47,7 +70,7 @@ export const PATTERN = HEAPS.flat().map((ball) => `vec4(${ball.join(',')})`).joi
 const FRAGMENT = `
 uniform vec4 balls[${MOST}]; // middle, radii; 0: no more of them
 uniform vec3 bites[6];
-uniform float seed;
+uniform float seed, from;
 out vec4 color;
 vec2 knots(vec2 p){
   vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973)+seed);
@@ -60,7 +83,7 @@ vec2 fleece(vec2 p){
   return mix(mix(knots(i),knots(i+vec2(1,0)),t.x),mix(knots(i+vec2(0,1)),knots(i+1.),t.x),t.y);
 }
 void main(){
-  vec2 p=gl_FragCoord.xy;
+  vec2 p=gl_FragCoord.xy+vec2(from,0.);
   vec2 bend=fleece(p/35.), nap=fleece(p/12.), fine=fleece(p/4.);
   vec2 q=p+5.*bend+2.4*nap+1.15*fine;
   float outer=1000., total=0.;
@@ -117,14 +140,15 @@ export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   yield
-  for (const [i, { balls, bites = [] }] of TILES.entries()) {
+  for (const [i, { balls, bites = [], from = 0 }] of TILES.entries()) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
     gl.viewport(0, 0, WIDTH, HEIGHT)
     for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(what)
     whole(gl)
     draw.use()
-    gl.uniform1f(draw.at('seed'), (i + 1) * 0.316)
+    gl.uniform1f(draw.at('seed'), (i + 1 - from / WIDTH) * 0.316)
+    gl.uniform1f(draw.at('from'), from)
     gl.uniform4fv(draw.at('balls[0]'), filled(balls, MOST * 4))
     gl.uniform3fv(draw.at('bites[0]'), filled(bites, 18))
     gl.drawArrays(gl.TRIANGLES, 0, 3)

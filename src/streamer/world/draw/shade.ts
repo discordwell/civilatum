@@ -277,6 +277,70 @@ vec3 besideHim(vec3 n, float sun){
   return hue*smoothstep(-.4,.95,dot(n,lantern.xyz))*(1.-.9*sun*smoothstep(-.05,.4,dot(n,key)));
 #endif
 }
+/**
+ * How he wears the sun: he, his cheese, his hats and whoever sits on them, and nothing else. x: which side of him in the picture a point is on, 1 the side towards the sun, -1 the other one; y: how far the
+ * sun stands before the eye, 0 beside us or behind us, 1 in the picture or nearly; z: how far aside of him it stands, 0 straight behind him: there it has no side. \`V\` is towards the eye.
+ */
+vec3 sunward(vec3 n, vec3 V){
+  // From the sun one sees: the one that throws the shadows may stand higher.
+  float ahead=-dot(V,discNight.xyz);
+  vec3 s=discNight.xyz+V*ahead;
+  float aside=length(s);
+  return vec3(dot(n,s)/max(aside,.1),smoothstep(-.12,.5,ahead),aside);
+}
+/** How much of that there is here: none on the plan, on an old machine and in cardboard, where there is no sun, and under water. */
+float worn_(){
+#if AS_GREY || AS_OLD || AS_CARD
+  return 0.;
+#else
+  return lampHue.w<0.?0.:min(bright(low)*5.,1.);
+#endif
+}
+/** The side that is turned from the sun lies in the shade: a third of the light, as one sees it six tenths, and a tenth of it the sky's. \`much\`: how far it goes; his face it leaves alone.
+ * \`r\` is what stands round it: who stands in the shadow of a house where the sky is dark too is dark already, and has next to no side. That goes by the light there is and never by how dark a point is, or the holes in his
+ * cheese would stay as they are while all round them goes down, and be gone. */
+vec3 turnedAway(vec3 lit, vec3 n, vec3 to, vec4 r, float much){
+  float k=max(1.-smoothstep(-.75,.55,to.x),.8-.8*smoothstep(.04,.14,to.z))*(1.-.2*discNight.w);
+  vec3 sky=shade/max(bright(shade),.001);
+  // Whoever has the sun behind him shows us his dark side, all of it.
+  // A tenth as one sees it: of light that is much less, or his cheese would be grey there.
+  float open_=smoothstep(.08,.45,bright(dome(n)*r.a+r.rgb+besideHim(n,0.))*film.x);
+  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.95,mix(.6,.48,to.y),open_);
+  return mix(lit,mix(lit*mix(1.,mix(1.,.82,open_),to.y),dark,k),much*worn_());
+}
+#ifdef FRAGMENT
+/**
+ * How many pixels a point is inside his outline, and how round he is there, in pixels too. \`e\` is how straight one looks at it: on a ball its square grows evenly from the edge, and how fast it does says how large the ball
+ * is. Ask it before anything branches.
+ */
+vec2 inwards(float e){
+  float q=e*e, grows=max(length(vec2(dFdx(q),dFdy(q))),1e-6);
+  return vec2(q/grows,2./grows);
+}
+/**
+ * How much of his outline here has the sun on it: the side towards it; more of it the nearer it stands behind him, and all round where it stands straight behind him. But not on what is as thin as a finger or an arm, \`round_\` pixels:
+ * a line on both sides of that is a drawing.
+ */
+float sunOn(vec3 to, float round_){
+  float near_=(1.-smoothstep(.15,.5,to.z))*smoothstep(-.25,.15,to.x), behind_=1.-smoothstep(.04,.14,to.z);
+  return max(smoothstep(0.,.55,to.x),max(near_,behind_)*smoothstep(10.,30.,round_));
+}
+/** The edge of light on the side towards the sun, where that stands behind him: \`wide\` pixels of a picture 900 high, softer inwards, in the colour of the sun of the place and the hour. */
+vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
+  float much=to.y*sunOn(to,lies.y)*worn_(), night=discNight.w;
+  if(much<=0.) return vec3(0.);
+  // In a picture as small as a tile it is two pixels all the same, and something as thin as his tail has it on half of its side.
+  float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.75,night),.65*lies.y);
+  float in_=1.-smoothstep(.35,1.,lies.x/max(px,.01));
+  float most=max(glow.r,max(glow.g,glow.b));
+  vec3 hue=glow/max(most,1e-4);
+  // Between the sun and the moon nothing shines, for a minute.
+  much*=smoothstep(.03,.4,most);
+  hue=mix(mix(hue,vec3(1.),.07),vec3(.5,.68,1.),night);
+  // In the shade of a house too: somebody who lights a film holds it there.
+  return hue*in_*much*mix(.7,1.,sun)*mix(1.5,1.05,night)*(1.-.5*deepIn(foot.xyz))/film.x;
+}
+#endif
 /** What the one lamp throws on it (Look.lamp). */
 vec3 lamped(vec3 c, vec3 p, vec3 n){
   if(lampAt.w<=0.) return vec3(0.);
