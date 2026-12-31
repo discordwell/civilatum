@@ -1,7 +1,7 @@
 import type { Road, V3, Wheel, World } from '../types'
 import { clamp, wrap } from './tuning'
 
-// Whoever holds no key but W stays on the road he is on: its middle pulls a little. Where it forks the main one wins.
+// Whoever holds no key but W stays on the road he is on: its middle pulls a little. Where it forks the main one wins. Whether it is asked at all says lure.ts.
 
 interface Bit { a: V3; b: V3; half: number; main: boolean; much?: Road['pull'] }
 interface Net { cells: Map<number, Bit[]> }
@@ -32,12 +32,11 @@ function netOf(w: World): Net {
   return net
 }
 
-/** How fast it turns him to the right, in radians a second. */
-export function pull(w: World, r: Wheel): number {
-  if (r.v < 2 || !w.land.road) return 0
-  const near = netOf(w).cells.get(cell(r.at[0]) * 1000 + cell(r.at[2]))
-  if (!near) return 0
-  let [best, to] = [Infinity, 0]
+/** The road he is on: how much it wants to turn him (to the left, in radians, and its middle counts), how far off its own way he looks, and half of its width. */
+export function roadAt(w: World, r: Wheel): { to: number; off: number; half: number } | null {
+  const near = w.land.road && netOf(w).cells.get(cell(r.at[0]) * 1000 + cell(r.at[2]))
+  if (!near) return null
+  let [best, on]: [number, { to: number; off: number; half: number } | null] = [Infinity, null]
   for (const { a, b, half, main, much } of near) {
     const [dx, dz] = [b[0] - a[0], b[2] - a[2]]
     const l = Math.hypot(dx, dz)
@@ -56,7 +55,13 @@ export function pull(w: World, r: Wheel): number {
     const side = Math.sin(along) * ox + Math.cos(along) * oz
     const turn = wrap(along - Math.atan2(side, 9) - r.yaw)
     const cost = Math.abs(turn) * half + off - (main ? half : 0)
-    if (Math.abs(turn) < 0.8 && cost < best) [best, to] = [cost, turn * k]
+    if (Math.abs(turn) < 0.8 && cost < best) [best, on] = [cost, { to: turn * k, off: wrap(along - r.yaw), half }]
   }
-  return best === Infinity ? 0 : clamp(-to * 1.7, -0.62, 0.62) * clamp((r.v - 2) / 3)
+  return on
+}
+
+/** How fast it turns him to the right, in radians a second. */
+export function pull(w: World, r: Wheel): number {
+  const on = r.v < 2 ? null : roadAt(w, r)
+  return on ? clamp(-on.to * 1.7, -0.62, 0.62) * clamp((r.v - 2) / 3) : 0
 }

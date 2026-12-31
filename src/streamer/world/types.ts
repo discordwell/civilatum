@@ -341,6 +341,8 @@ export interface Site {
   air(a: Air): void
   water(w: Water): void
   hat(h: HatSpot): void
+  /** Somebody may want to go there: ride/lure.ts. */
+  lure(l: Lure): void
   lens(l: Lens): void
   /** A point with a name: to start at, to be put back at, to photograph from. */
   spot(name: string, x: number, z: number, yaw: number, y?: number): void
@@ -390,6 +392,19 @@ export interface Rail {
   wide?: number
   /** One can get on at its end too. */
   both?: boolean
+}
+
+/** Something one may want to go to: whoever points at it roughly and holds nothing but W comes to it. Every hat, whoever waits for a lift, every gift, the beginning of every rail and both ends
+ * of a narrow way (`Way.pull`) are ones by themselves; an actor says it with `lure`. */
+export interface Lure {
+  id: string
+  /** Its foot; null while there is nothing to go to. */
+  at: V3 | ((s: State, w: World) => V3 | null)
+  /** The way one has to come in, where that matters. */
+  way?: number
+  /** From so many metres on it draws (26), and so near he has it (1.6). */
+  far?: number
+  hits?: number
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
@@ -483,6 +498,8 @@ export interface Actor<S = unknown> {
   lap?(me: S): V3 | null
   /** It drives on a road: a red light stops it. */
   traffic?: true
+  /** Somebody may want to come to it, there: ride/lure.ts turns the wheel. Null: not now. */
+  lure?(me: S, s: State, w: World): V3 | null
   /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
   where?(me: S, w: World): V3
 }
@@ -544,6 +561,7 @@ export interface World {
   airs: readonly Air[]
   waters: readonly Water[]
   hats: readonly HatSpot[]
+  lures?: readonly Lure[]
   lenses: readonly Lens[]
   spots: Readonly<Record<string, Spot>>
   ways: Readonly<Record<string, Way>>
@@ -635,6 +653,13 @@ export interface Wheel {
   log?: number
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
+  /** A key to the side is down: since when, and how far off the road's way he looked then. */
+  asked?: { tick: number; off: number | null }
+  /** The tick at which he was last steered on purpose; and for how many more he has been steered away from the road, and it lets him. ride/lure.ts */
+  meant?: number
+  own?: number
+  /** What he is pointed at, when that was looked at last, and whether one gets there. */
+  to?: { id: string; tick: number; open: boolean }
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
@@ -955,6 +980,8 @@ export interface Unasked { at: V3; from: V3; since: number }
 
 export interface State {
   map: string
+  /** Who turns the wheel while he holds no key to the side: 'road' alone in a film that was directed before 2026-12-31; left out, what he is pointed at and his own will too (ride/lure.ts). */
+  led?: 'road'
   seed: number
   dice: number
   tick: number

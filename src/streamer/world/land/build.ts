@@ -2,7 +2,7 @@ import { FLOATS, mul, Sink, turned, type Frame } from '../../deadwatch/ending/me
 import { fleshed } from '../cast/craft/flesh'
 import { heightAt, Shell, solidIn } from '../solid'
 import { toQuat } from '../ride/turns'
-import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, MapDef, Place, Prop, Put, Quat, Rail, Site, Solid, Spot, Still, V3,
+import type { Actor, Air, Copies, HatSpot, Land, Lens, LooseKind, Lure, MapDef, Place, Prop, Put, Quat, Rail, Site, Solid, Spot, Still, V3,
   Water, Way, World } from '../types'
 import { BEVEL, Blocks } from './blocks'
 import { deck } from './bridge'
@@ -130,6 +130,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const rails: Rail[] = []
   const airs: Air[] = []
   const hats: HatSpot[] = []
+  const lures: Lure[] = []
   const lenses: Lens[] = []
   const spots: Record<string, Spot> = {}
   const ways: Record<string, Way> = {}
@@ -205,6 +206,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
       air: (a) => { airs.push(a) },
       water: (w) => { waters.push({ box: [p.x - p.rx, p.z - p.rz, p.x + p.rx, p.z + p.rz], ...w }) },
       hat: (h) => { hats.push({ ...h, place: p.id }) },
+      lure: (l) => { lures.push(l) },
       lens: (l) => { lenses.push(l) },
       spot(id, x, z, yaw, y) { spots[name(id)] = { at: [x, y ?? (height(x, z) || 0), z], yaw } },
       way(w) { ways[name(w.id)] = { ...w, id: name(w.id) } },
@@ -261,7 +263,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     const lie = ([id, s]: [string, Spot]): [string, Spot] => [id, { ...s, at: [s.at[0], (solid.value as Solid).under(s.at[0], s.at[1] + 2.5, s.at[2])?.y ?? s.at[1], s.at[2]] }]
     const lying: Record<string, Spot> = Object.fromEntries(Object.entries(spots).map(lie))
     const w: World = { map: { ...map, places, start: lying.start! }, land, solid: solid.value, blocks: blocks.value, loose: [...loose], actors: [...actors], rails: [...rails], airs: [...airs], waters: [...waters],
-      hats: [...hats], lenses: [...lenses], spots: lying, ways: { ...ways }, mark: markOf(loose),
+      hats: [...hats], lures: [...lures], lenses: [...lenses], spots: lying, ways: { ...ways }, mark: markOf(loose),
       copies: [...copies].map(([prop, c]): Copies => ({ prop, n: c.place.length, place: Uint8Array.from(c.place), at: Float32Array.from(c.at) })) }
     if (places.some((p) => p.later)) unfinished.set(w, function* (all) {
       began = performance.now()

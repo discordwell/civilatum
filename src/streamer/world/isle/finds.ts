@@ -51,6 +51,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
   const me: Actor<FindMe> = {
     id: how.also ? `hat-${hat}-2` : `hat-${hat}`, at: how.on ? [0, 0, 0] : at, wakes: roams ? 1e4 : 130, seen: roams ? 1e4 : SEEN,
     begin: () => ({ yaw: how.yaw ?? 0, took: 0, at: how.on ? null : at, glad: 0 }),
+    lure: (m) => (m.took || how.given ? null : m.at),
     step(m, s, w) {
       if (m.took) return
       const gift = how.given?.(s)
