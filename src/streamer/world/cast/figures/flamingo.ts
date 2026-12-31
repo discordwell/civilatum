@@ -1,4 +1,4 @@
-import { clamp, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { clamp, mix3, turned, within, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { through } from '../craft/clay'
 import { figure, FLAMINGO_EYE, show, type Figure, type Mien, type Skin } from '../craft/figure'
 
@@ -83,15 +83,19 @@ function build(id: string, joint: V3, head: V3, turns: number, back: boolean, pa
     }) as unknown as Figure,
   }
 }
-// The same from a hundred metres: tail, body and neck are one line, the rest of the neck and the head another.
-const few = (bone: Bone, points: readonly V3[], r: readonly number[], sides = 6): Part => ({ ...hull, bone, line: { path: (t) => points[Math.round(t * (points.length - 1))]!, r: lerp(...r), steps: points.length - 1, sides } })
+// The same from a hundred metres: tail, body and neck are one line, the rest of the neck and the head another. A line has to go from point to point: one that jumps has no direction, and a tube along it no width.
+const straight = (points: readonly V3[]) => (t: number): V3 => {
+  const u = t * (points.length - 1), i = Math.min(points.length - 2, Math.floor(u)), [a, b] = [points[i]!, points[i + 1]!]
+  return mix3(a, b, u - i)
+}
+const few = (bone: Bone, points: readonly V3[], r: readonly number[], sides = 6): Part => ({ ...hull, bone, line: { path: straight(points), r: lerp(...r), steps: points.length - 1, sides } })
 const hull = { stuff: 'blown', paint: ['pink', 'pale'], worn: 0.12 } as const
 const hulk = (...neck: readonly (readonly [at: V3, r: number])[]): Part => few('body', [[-1.33, 1.56, 0], [-0.98, 1.4, 0], [-0.5, 1.25, 0], [0, 1.18, 0], [0.36, 1.26, 0], ...neck.map(([at]) => at)], [0.02, 0.2, 0.42, 0.48, 0.38, ...neck.map(([, r]) => r)])
 const face = ([x, y]: V3, k = 1): Part[] => [
   few('head', [[x - 0.36 * k, y - 0.02, 0], [x - 0.22 * k, y, 0], [x + 0.06 * k, y, 0], [x + 0.3 * k, y - 0.02, 0]], [0.08, 0.27, 0.33, 0.18]),
-  { stuff: 'blown', paint: ['beak', 'ink'], bone: 'head', patch: (q) => (0.4 - (q[0] - x) * k), line: { path: (t) => ([[x + 0.26 * k, y - 0.05, 0], [x + 0.5 * k, y - 0.1, 0], [x + 0.6 * k, y - 0.42, 0]] as const)[Math.round(t * 2)]!, r: lerp(0.19, 0.15, 0.02), steps: 2, sides: 4 } },
+  { stuff: 'blown', paint: ['beak', 'ink'], bone: 'head', patch: (q) => (0.4 - (q[0] - x) * k), line: { path: straight([[x + 0.26 * k, y - 0.05, 0], [x + 0.5 * k, y - 0.1, 0], [x + 0.6 * k, y - 0.42, 0]]), r: lerp(0.19, 0.15, 0.02), steps: 2, sides: 4 } },
 ]
-const stick = (a: V3, b: V3): Part => ({ stuff: 'wire', paint: 'wire', bone: 'body', line: { path: (t) => (t < 0.5 ? a : b), r: 0.05, steps: 1, sides: 3 } })
+const stick = (a: V3, b: V3): Part => ({ stuff: 'wire', paint: 'wire', bone: 'body', line: { path: straight([a, b]), r: 0.05, steps: 1, sides: 3 } })
 const STICKS = [1, -1].map((k) => stick([0.17 * k - 0.18, -0.14, 0.09 * k], [-0.19 + 0.11 * k, 0.9, 0.09 * k]))
 
 const LEGS = [1, -1].flatMap((k) => [wire([0.17 * k - 0.18, -0.14, 0.09 * k], [-0.19 + 0.11 * k, 1.02, 0.09 * k]), boss(-0.19 + 0.09 * k, 0.09 * k)])

@@ -25,11 +25,13 @@ uniform highp sampler2DShadow wideShade;
 ${DEEP}
 ${RAYS}
 const vec2 RING[8]=vec2[8](vec2(.35,.1),vec2(-.2,.45),vec2(-.6,-.15),vec2(.1,-.68),vec2(.74,-.3),vec2(.5,.66),vec2(-.62,.68),vec2(-.7,-.7));
-vec3 there(vec2 q){ return rays*vec3(q*2.-1.,1.)*metres(q); }
+/** The middle of a dot of the picture. At half its size one is always right between two of them, and would get now the one and now the other: that drew dark level lines over the water. */
+vec2 middle(vec2 q){ vec2 s=vec2(textureSize(depth,0)); return (floor(q*s+.25)+.5)/s; }
+vec3 there(vec2 q){ q=middle(q); return rays*vec3(q*2.-1.,1.)*metres(q); }
 void main(){
   vec2 e=1./size;
-  float far=metres(uv);
-  vec3 p=rays*vec3(uv*2.-1.,1.)*far;
+  float far=metres(middle(uv));
+  vec3 p=there(uv);
   float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
   float shut=0.;
   if(far<130.){

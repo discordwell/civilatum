@@ -3,6 +3,8 @@ import { find } from '../../isle/finds'
 import type { Place, V3 } from '../../types'
 import { bareCoast } from './bare'
 import { boats } from './boats'
+import { runs, surfOf, swellAt } from './bay'
+import { riders } from './breakers'
 import { CLOUDS, clouds } from './clouds'
 import { decor } from './decor'
 import { edge } from './edge'
@@ -17,8 +19,10 @@ import { CHAIR, DOCK, dockY, ON, PALM, WAY, shoreZ } from './plan'
 import { boards, pier } from './pier'
 import { CIRCLE } from './push'
 import { posts, twins } from './row'
+import { anchored, crew, ship } from './ship'
+import { shore } from './shore'
 import { stowaways } from './stowaway'
-import { runs, surf } from './surf'
+import { surf } from './surf'
 import { VIEWS } from './views'
 import { homes, wild } from './wild'
 
@@ -31,6 +35,8 @@ export const coast: Place = {
     yield
     decor(site)
     yield
+    yield* shore(site)
+    yield
     find(site, 'brush', PALM.x, PALM.z, { y: 0.1 })
     find(site, 'sombrero', 0, 0, SOMBRERO)
     // It goes out with every wave and comes in with the next.
@@ -38,7 +44,8 @@ export const coast: Place = {
       if (me.does !== 'waits') return
       const up = Math.max(-1.5, runs(s.tick / 60, -20) - 0.9)
       const [x, z] = [-20 + Math.sin(s.tick * 0.011) * 1.2, shoreZ(-20) + up]
-      me.at = [x, Math.max(0.02, site.land(x, z)) + 0.05, z]
+      // On the water, wherever that is just now, and not over it.
+      me.at = [x, Math.max(site.land(x, z) + 0.02, swellAt(surfOf(s), s.tick / 60, x, z) - 0.04), z]
       me.yaw += 0.012
     } })
     const still: Bird[] = []
@@ -53,7 +60,7 @@ export const coast: Place = {
     const loose = wild(site, yield* homes(site))
     yield
     site.actor(loose.actor)
-    site.actor(surf(site))
+    site.actor(surf())
     const guests = hotel(site)
     yield
     const captains = boats(site)
@@ -62,10 +69,12 @@ export const coast: Place = {
     const one = hill(site)
     edge(site)
     yield
-    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one, drifters]))
+    site.actor(flock(row, twins(site, row), still, [holeBirds, loose.birds, guests, captains, high, one, drifters, riders(site.land), crew]))
     site.lens(CALM(site.land(CHAIR.x, CHAIR.z)))
     site.actor(holes)
     site.actor(giant)
+    anchored(site)
+    site.actor(ship)
     site.rail(NECK)
     site.rail(ALONG)
     for (const l of VIEWS) site.lens(l)

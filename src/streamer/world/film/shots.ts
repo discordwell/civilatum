@@ -4,7 +4,7 @@ import { heightAt } from '../solid'
 import type { Eye, V3, World } from '../types'
 import { moves, seen, stands, type Chunk, type Slab } from './coarse'
 import { crownsNear, through, type Crown } from './crowns'
-import { at3, SIGHTS, STANDS, sunOf, type Track } from './track'
+import { at3, headTo, SIGHTS, STANDS, sunOf, type Track } from './track'
 
 // Where a camera can stand, and how good it is there. A shot is a pure function of the tick, so a picture between two ticks has its own eye too.
 //
@@ -223,12 +223,16 @@ function* plans(k: Track, w: World, kind: Kind, a: number, b: number, mark: numb
       }
       break
     }
-    case 'over':
-      for (const [far, turn, up] of [[4.6, 0.4, 3.4], [4.2, 1.2, 3.8], [5.4, 2, 3], [4.4, 2.8, 3.6]] as const) {
-        const o = s(mid), f = wayAt(k, a), at = by(o, f, Math.cos(turn) * far, side * Math.sin(turn) * far, up)
-        yield { kind, side, base: 1, at: () => at, aim: s, wide: () => angle(3.6, Math.hypot(far, up), 0.55) }
+    case 'over': {
+      // From where his feet are, and steep: so he lies in it as he stood, his head up and his cheese under him.
+      const { ride } = k.stands[Math.min(k.stands.length - 1, Math.round(mid / STANDS))]!
+      const n: V3 = ride.kind === 'wheel' ? ride.up : [0, 1, 0], head = headTo(n, ride.yaw), on = unit(cross(head, n))
+      if (side > 0) for (const [off, high, along] of [[2.7, 6, 0], [3.6, 5.4, 0], [2.9, 5.8, 1.6], [2.9, 5.8, -1.6], [4.4, 4.6, 0.8], [1.6, 6.6, 0]] as const) {
+        const o = s(mid), at = add(add(add(o, head, -off), n, high), on, along)
+        yield { kind, side, base: 1, at: () => at, aim: s, wide: () => angle(4.1, Math.hypot(off, high, along), 0.62) }
       }
       break
+    }
     case 'round':
       for (const [far, from, turn, up] of [[6.2, 0.15, 1.1, -0.7], [6.2, 0.9, -1.2, -0.4], [7, 0.3, 0.8, 0.9]] as const) {
         const d = far * big
@@ -367,7 +371,7 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
       if (s <= -1) continue
       // On the same side of the line as before; not the same kind twice; and at another distance, or the cut is a jump.
       const line = last && last.kind !== 'wide' && kind !== 'wide' && last.side !== p.side ? 0.14 : 0
-      const again = before.some((x) => x.kind === kind) ? 0.22 : 0
+      const again = (before.some((x) => x.kind === kind) ? 0.22 : 0) + (last?.kind === kind && last.b === a ? (last.side === p.side ? 0.6 : 0.2) : 0)
       all.push({ p, score: wish * (0.5 + 0.5 * s) + 0.5 * s - line - again + 0.26 * taste(`${kind} ${p.side} ${i} ${a}`) })
     }
   }
@@ -395,7 +399,8 @@ export function* choose(k: Track, w: World, wants: readonly (readonly [Kind, num
       worst = Math.max(worst, hid)
       if (score - bad <= best.score) break
     }
-    if (score - bad - worst * 0.5 > best.score) best = { p, score: score - bad - worst * 0.5 }
+    const now = score - bad - worst * 0.8
+    if (now > best.score) best = { p, score: now }
     if (i % 2) yield
   }
   const { p, score } = best

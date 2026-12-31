@@ -6,7 +6,7 @@ import { find, rays } from '../../isle/finds'
 import { outNow } from '../../isle/home/out'
 import { youngOf } from '../../isle/home/bib'
 import { brought, type LiftMe } from '../../isle/lift'
-import { clamp } from '../../land/noise'
+import { clamp, rise } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { knock } from '../../ride/wheel'
 import { STUFF, type Actor, type Lens, type Shot, type Site, type State, type V3 } from '../../types'
@@ -25,10 +25,12 @@ const FROM = ['plate', 'trail', 'exit', 'coast', 'flips'] as const
 const EVERY = 60 * 45
 
 interface Mother { side: number; way: 1 | -1; walks: boolean; since: number; yaw: number; step: number; calls: number; n: number; /** The tick at which somebody last ran into her, and how hard. */ hurt: number; hard: number }
-const at = (side: number): V3 => trackAt(START, side).at
+/** She waits a little beside the way that comes in there, and walks round onto the crossing. */
+const ASIDE = 3.4
+const at = (side: number): V3 => trackAt(START + ASIDE * rise(NEAR + 4, NEAR, side), side).at
 
 export function motherStands(site: Site): void {
-  const { at: [x, , z], yaw } = trackAt(START, NEAR)
+  const [x, , z] = at(NEAR), { yaw } = trackAt(START)
   site.spot('mother', x, z, yaw)
   site.spot('duckling', x, z, yaw)
   site.actor(family)
@@ -137,6 +139,8 @@ export const atZebra: Lens = {
 function startled(s: State, by: Racer, many: number): void {
   if (s.ride.kind !== 'wheel' || s.fall) return
   const r = s.ride, from = frameOf(by).x
+  // Only who stands there: whoever rolled across was braked to a walk by it.
+  if (Math.abs(r.v) > 3.4) return
   r.v = clamp(r.v + 1 + 0.22 * many, -3, 3.4)
   knock(s, r, 0.34 * (from[0] * Math.sin(r.yaw) + from[2] * Math.cos(r.yaw)))
 }

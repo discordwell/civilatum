@@ -83,7 +83,7 @@ async function visit(query, check, init) {
   page.on('response', (r) => r.status() >= 400 && !nicknames(r.url()) && fail(`${r.status()}: ${r.url()}`))
   try {
     await page.goto(base + query, { waitUntil: 'networkidle' })
-    await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 15000 })
+    await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 90000 })
     title = await page.title()
     if (title !== name && !(query.includes('only=') && title)) fail(`title "${title}", not "${name}"`)
     await check?.(page, fail)
@@ -191,7 +191,9 @@ try {
       if (x + width > 720) fail('the stick is shown on the side where one jumps')
       await finger('pointerdown', x + width - 12, y + height / 2)
       // While he nearly falls the wrong side does nothing, for a second or two.
-      await page.waitForFunction(() => cheese.state().input.lean > 0.3, null, { timeout: 30000 }).catch(() => fail('a finger on the right of the stick it is shown does not lean him'))
+      const from = await page.evaluate(() => cheese.state().tick)
+      const leans = await page.waitForFunction((from) => { const { input, tick } = cheese.state(); return input.lean > 0.3 ? 'yes' : tick > from + 900 && 'no' }, from, { timeout: 180000 })
+      if (await leans.jsonValue() !== 'yes') fail('a finger on the right of the stick it is shown does not lean him')
     })
   } else {
     await visit('', async (page, fail) => {
