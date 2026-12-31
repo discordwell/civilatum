@@ -158,7 +158,7 @@ void main(){
     float least=1.1+t*.0085, lod=log2(max(t*sizes.z*1.5/2.34,least*.32));
     vec2 q=p.xz*ALP_SEA.z;
     vec2 hb=textureLod(hills,q,max(lod,0.)).rg;
-    float top_=LOW+heave(p.xz)+hb.x*2.*ALP_SEA.y, over=p.y-top_, thin=1.;
+    float top_=LOW+heave(p.xz)+hb.x*2.*ALP_SEA.y, over=p.y-top_, thin=1., ragged=0.;
     vec2 here=eye.xz+d.xz*t;
     float r=length(here), most=1e4;
     if(alpDrift.z>0.&&r>150.&&r<400.){
@@ -169,15 +169,15 @@ void main(){
         // It climbs the rock, and the higher it gets the less of it there is.
         float up=min(w*1.3,1.)*(70.-hb.x*2.*ALP_SEA.y-heave(p.xz));
         thin=1.-.9*clamp((p.y-top_)/14.,0.,1.);
-        top_+=max(up,0.); over=p.y-top_;
+        top_+=max(up,0.); over=p.y-top_; ragged=w;
       }
     }
     // Where it boils its edge is torn.
     float near_=1.-smoothstep(260.,1100.,t);
-    if(near_>0.&&over<6.&&T>.12){
+    if(near_>0.&&over<6.+12.*ragged&&T>.12){
       vec3 w=vec3(p.x,p.y*1.15,p.z);
       float f=textureLod(fleece,w/57.+vec3(0.,-time*.006,0.),max(lod-1.,0.)).r*.65+(t<420.?textureLod(fleece,w/17.+vec3(time*.004,-time*.013,0.),max(lod+.6,0.)).r*.35:.17);
-      over+=(.56-f)*(4.+9.*hb.y)*near_;
+      over+=(.56-f)*(4.+9.*hb.y+34.*ragged)*near_;
     }
     if(over>0.){
       fresh=true;
