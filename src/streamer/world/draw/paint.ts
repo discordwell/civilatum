@@ -402,7 +402,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const old = style === '1985'
     k.cuts.set(s, canvas.height * scale)
     // How many pixels of the canvas one of the picture covers.
-    const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1 / scale
+    const pixel = old ? Math.max(2, Math.round(Math.min(canvas.width, canvas.height) / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
     const sky = weather(w, eye.at, look, s.night, s)

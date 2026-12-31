@@ -1,7 +1,7 @@
 // 1985: the finished picture, small, in the sixteen colours the machine has, and then blown up to big square pixels.
 import { hex } from '../../deadwatch/ending/mesh'
 
-/** About how many rows of pixels it has. */
+/** About how many rows of pixels it has; upright, how many columns: with 83 of those nobody could read anything on a phone. */
 export const ROWS = 150
 
 // A home computer that nobody ever built: gold and green enough for a prairie, and one red for the cheese.
