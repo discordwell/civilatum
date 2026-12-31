@@ -2,7 +2,7 @@ import { drawsGl } from '../builds/drawsGl'
 import type { Loaded } from '../builds/worldGame'
 import { load, loadedAny } from '../builds/worldLoad'
 
-// Three of the show's pictures are of whole worlds: the button on top of his island, that island with everything on it loose, and the finished game. All of it is got ready while he still looks at Publish, the last two
+// Three of the show's pictures are of whole worlds: the button on top of his island, that island with everything on it loose, and the finished game. All of it is got ready from the moment everything is tested, while the last stamps fall and he looks at Publish, the last two
 // with canvases of their own, so that nothing has to be waited for afterwards. Where it is not there, or cannot be drawn, the drawn pictures run (steam/Drawn.tsx).
 
 type Live = typeof import('./steam/Live')
@@ -25,23 +25,41 @@ async function bits<T>(work: Generator<unknown, T, void>, ms: number): Promise<T
 async function get(level: number): Promise<void> {
   const [{ Live, cluttered, finished }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
   const mine: Ready = ready = { g, Live, slop: cluttered(await bits(slopSet(g), 6)), alp: null }
-  await onCard(mine, 'slop', mine.slop.on)
+  await onCard(mine, 'slop', mine.slop)
   const [{ REVEALS }, { buildWorld }] = await Promise.all([import('./steam/Reveal'), import('../builds/worldEngine')])
   const world = await bits(buildWorld(await REVEALS.map()), 6)
   if (ready !== mine) return
   mine.alp = finished(world, g.create)
-  await onCard(mine, 'alp', mine.alp.on)
+  await onCard(mine, 'alp', mine.alp)
 }
-/** A quarter of every picture, whether those take 16 milliseconds or 200: a machine that is slow had never got it done. What is not done when he presses is done during the show (steam/Live.tsx). */
-async function onCard(mine: Ready, name: string, on: { done: boolean; work(until: number): void }): Promise<void> {
+/** Whatever a picture leaves over, and a quarter of it at the least, whether those take 16 milliseconds or 200: a machine that is slow had never got it done. What is not done when he presses is done during the show
+ * (steam/Live.tsx). */
+async function onCard(mine: Ready, name: string, { on, prime }: { on: { done: boolean; work(until: number): void }; prime(): void }): Promise<void> {
   for (let last = performance.now(); !on.done && ready === mine; ) {
-    const now = await new Promise<number>((go) => requestAnimationFrame(go))
-    on.work(performance.now() + Math.min(60, Math.max(4, (now - last) / 4)))
+    const left = await idle(), now = performance.now()
+    on.work(now + (alone ? MOST : Math.min(MOST, Math.max(LEAST, left - 1, (now - last) / 4))))
     last = now
   }
-  if (on.done) performance.mark(`launch.${name}`)
+  if (!on.done || ready !== mine) return
+  // Not while the show runs: it paints its own.
+  if (!shows) prime()
+  performance.mark(`launch.${name}`)
 }
-/** To be called before he can publish: then the show goes on in the picture in which he does. `level`: the round of it he plays. */
+/** Milliseconds at a time. */
+const LEAST = 3, MOST = 50
+/** How many milliseconds nobody else wants now. */
+const idle = (): Promise<number> => new Promise((go) => {
+  if (alone || typeof requestIdleCallback === 'undefined') setTimeout(() => go(0))
+  else requestIdleCallback((d) => go(d.timeRemaining()), { timeout: 60 })
+})
+/** The show runs (steam/Pictures.tsx). */
+let shows = false
+export const showing = (on: boolean): void => void (shows = on)
+/** Nothing else is on the page (part.tsx). */
+let alone = false
+export const hurry = (): void => void (alone = true)
+
+/** To be called as soon as he can publish: then the show goes on in the picture in which he does. `level`: the round of it he plays. */
 export const prepareShow = (level = 0): Promise<void> => (getting ??= (drawsGl() && !isReady()?.alp ? get(level) : Promise.resolve()).finally(() => (getting = null)))
 /** He does something else after all, or it is over: a world on the graphics card is nothing to keep for later. */
 export function dropShow(): void {

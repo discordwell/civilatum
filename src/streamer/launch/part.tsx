@@ -13,7 +13,7 @@ import { LaunchShow } from './LaunchShow'
 import { hats } from '../world/hats'
 import { useStill } from './still'
 import { asksAt, comesOf, launch, showAt } from './timing'
-import { prepareShow } from './ready'
+import { hurry, prepareShow } from './ready'
 import './part.css'
 
 const scenes = ['show', 'site', 'card'] as const
@@ -47,6 +47,7 @@ function Scenes() {
   const [play, setPlay] = useState(params.has('play'))
   const [built, isBuilt] = useState(params.has('drawn'))
   useEffect(() => {
+    hurry()
     if (!built) prepareShow().then(() => isBuilt(true), console.error)
     Object.assign(window, { launchAt: (t: number) => { setPlay(false); seek(t) }, launchCost: async () => (await import('./steam/Live')).cost, launchSound: async () => (await import('./tape')).tape() })
   }, [])

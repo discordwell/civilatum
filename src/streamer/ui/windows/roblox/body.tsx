@@ -29,7 +29,7 @@ import type { Cover } from '../camCover'
 import { mailJustDone } from '../inbox/useInbox'
 import type { BodyProps } from '../types'
 import { installBuildEvents } from './events'
-import { Publish, onPublish } from './Publish'
+import { Publish, onPublish, useShowReady } from './Publish'
 import { askPublish, useAsked } from './publishing'
 import { ahead, bugCount, nothingToTest } from './result'
 import { Passing, Stamps } from './Stamps'
@@ -284,6 +284,7 @@ export default function RobloxBody({ pane, form, focused }: BodyProps) {
   const grown = grownOver(s, pane) && form !== 'whole'
   const cover = camCover(s, pane)
   const asked = useAsked()
+  useShowReady(s)
   // Once it has asked over the stamps of a playtest, Publish stays there.
   const askedOver = useRef<number | null>(null)
   if (over && asked) askedOver.current = over.at

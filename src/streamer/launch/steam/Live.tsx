@@ -38,8 +38,32 @@ function easel(world: World, style: Style, what: 'slop' | 'alp') {
   }
   return it
 }
-export const cluttered = ({ world, dress }: { world: World; dress: (hats: readonly string[]) => SlopSet }) => ({ on: easel(world, 'trash', 'slop'), dress })
-export const finished = (world: World, create: Ready['g']['create']) => ({ on: easel(world, REVEALS.style, 'alp'), shows: REVEALS.director(world, create) })
+/** One picture on a canvas, for a window of `w` by `h`. */
+function picture(sink: Moving, { canvas, painter }: { canvas: HTMLCanvasElement; painter: Painter }, { w: world, s, eye, look, more, him }: Scene, w: number, h: number, scale: number, still: boolean): void {
+  const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
+  const from = performance.now(), hero = live(sink, world, s, lens(eye, w, h), more && ((to, _s, shot) => more(to, shot)), him && ((to, _s, shot) => him(to, shot)), look.style, false, painter.cost.level)
+  painter.draw(world, s, eye, sink, hero, { ...look, calm: still })
+  cost.picture = { what: world.map.id, triangles: painter.cost.triangles, calls: painter.cost.calls, ms: painter.cost.ms, stepMs: performance.now() - from - painter.cost.ms }
+}
+/** With the first picture of a world the last of it goes to the card: it is made small, and before anybody looks (`prime`). */
+const SMALL = [480, 270] as const
+export function cluttered({ world, dress }: { world: World; dress: (hats: readonly string[]) => SlopSet }) {
+  const on = easel(world, 'trash', 'slop')
+  return { on, dress, prime(): void {
+    const set = dress([]), sink = new Moving()
+    // Before the mountain, and from where one sees all of it.
+    for (const t of [launch.check, launch.gone]) picture(sink, on, { w: world, s: set.to(t, t), eye: set.eye(t, 1.78), look: set.look, more: (to, from) => set.more(to, t, t, from) }, ...SMALL, 1, false)
+  } }
+}
+export function finished(world: World, create: Ready['g']['create']) {
+  const on = easel(world, REVEALS.style, 'alp'), shows = REVEALS.director(world, create)
+  return { on, shows, prime(): void {
+    const t = launch.title, { s, eye, look, more } = shows(t, t, 1.78)
+    picture(new Moving(), on, { w: world, s, eye, look: { style: REVEALS.style, ...look }, more }, ...SMALL, 1, false)
+  } }
+}
 /** So much of each picture's time is for what will be seen later: while nothing is seen, and while something is; and the least and the most of it, in milliseconds. */
 const FREE = 0.66, BESIDE = 0.18, LEAST = 3, MOST = 90
 /** A live picture that is not there so soon after its beat has begun comes no more in it: nobody shall see the drawn one turn into it. */
@@ -82,15 +106,10 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       for (const c of holder.querySelectorAll('canvas')) c.style.visibility = c === canvas ? '' : 'hidden'
       if (there !== what) now.current.onShown((there = what))
     }
-    const draw = (canvas: HTMLCanvasElement, painter: Painter, { w: world, s, eye, look, more, him }: Scene): void => {
-      const { w, h, small } = now.current, scale = Math.min(Math.max(1, devicePixelRatio), 2, 2108 / w) * (small ? 0.5 : 1)
-      const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
-      if (!canvas.isConnected) holder.append(canvas)
-      if (canvas.width !== width) canvas.width = width
-      if (canvas.height !== height) canvas.height = height
-      const from = performance.now(), hero = live(sink, world, s, lens(eye, w, h), more && ((to, _s, shot) => more(to, shot)), him && ((to, _s, shot) => him(to, shot)), look.style, false, painter.cost.level)
-      painter.draw(world, s, eye, sink, hero, { ...look, calm: now.current.still })
-      cost.picture = { what: world.map.id, triangles: painter.cost.triangles, calls: painter.cost.calls, ms: painter.cost.ms, stepMs: performance.now() - from - painter.cost.ms }
+    const draw = (on: { canvas: HTMLCanvasElement; painter: Painter }, scene: Scene): void => {
+      const { w, h, small, still } = now.current
+      if (!on.canvas.isConnected) holder.append(on.canvas)
+      picture(sink, on, scene, w, h, Math.min(Math.max(1, devicePixelRatio), 2, 2108 / w) * (small ? 0.5 : 1), still)
     }
     const work = (until: number): void => {
       while (loan?.warming && performance.now() < until) if (loan.warming.next().done) loan.warming = null
@@ -120,14 +139,14 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       if (what === 'button') {
         if (!loan || !button || loan.warming) return
         const s = button.to(t)
-        draw(loan.canvas, loan.painter, { w: g.w, s, eye: button.eye(shape), look: { style: 'trash' }, more: button.more, him: button.him })
+        draw(loan, { w: g.w, s, eye: button.eye(shape), look: { style: 'trash' }, more: button.more, him: button.him })
         return say(what, loan.canvas)
       }
       if (what === 'slop') {
         const { on } = clutter
         if (!on.done) return
         const s = slop.to(t, life), eye = slop.eye(t, shape)
-        draw(on.canvas, on.painter, { w: on.world, s, eye, look: slop.look, more: (to, from) => slop.more(to, t, life, from) })
+        draw(on, { w: on.world, s, eye, look: slop.look, more: (to, from) => slop.more(to, t, life, from) })
         // Not by what the painter hands back: that is for the size its canvas has on the page.
         mark(t < launch.take ? slop.marks(t, FOUND, lens(eye, w, h)) : [])
         return say(what, on.canvas)
@@ -135,7 +154,7 @@ export function Live({ t: second, life, w, h, bw, bh, run, ready, small, still, 
       const { alp } = ready
       if (!alp?.on.done) return
       const { s, eye, look, more } = alp.shows(t, life, shape)
-      draw(alp.on.canvas, alp.on.painter, { w: alp.on.world, s, eye, look: { style: REVEALS.style, ...look }, more })
+      draw(alp.on, { w: alp.on.world, s, eye, look: { style: REVEALS.style, ...look }, more })
       say(what, alp.on.canvas)
     }))
     return () => {

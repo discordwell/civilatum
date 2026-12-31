@@ -3,7 +3,7 @@ import { Breaks } from '../../world/breaks'
 import { drawsGl } from '../../builds/drawsGl'
 import { progress } from '../../builds/titles/frame'
 import type { Run } from '../island/stage'
-import { dropShow, isReady, prepareShow, type Ready } from '../ready'
+import { dropShow, isReady, prepareShow, showing, type Ready } from '../ready'
 import { launch } from '../timing'
 import { Drawn } from './Drawn'
 
@@ -20,7 +20,11 @@ export function Pictures({ t, life, w, h, bw, bh, still, run, late = 0.25 }: { t
   useEffect(() => {
     // A stream that was reloaded stands still until he goes on with it: time enough to build all of it again.
     if (can && late >= 0) prepareShow(run.level).catch(console.error)
-    return dropShow
+    showing(true)
+    return () => {
+      showing(false)
+      dropShow()
+    }
   }, [])
   const what = whatAt(t)
   return <>
