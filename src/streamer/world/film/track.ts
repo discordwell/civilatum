@@ -143,7 +143,7 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     if (i && Math.hypot(...[0, 1, 2].map((k) => feet[i * 3 + k]! - feet[i * 3 - 3 + k]!)) > 5) jumps.push(i)
     if (i % SIGHTS === 0) see.push(sightOf(tape.w, s))
     if (i % STANDS === 0) stands.push(structuredClone(s))
-    own.push(eyeOf(tape.w, s, 1.78, true, tape.game?.eye && ((e) => tape.game!.eye!(s.game, s, tape.w, e, 1.78))))
+    own.push(eyeOf(tape.w, s, 1.78, 'film', tape.game?.eye && ((e) => tape.game!.eye!(s.game, s, tape.w, e, 1.78))))
     for (let k = s.moments.length - 1; k >= 0 && s.moments[k]!.tick === s.tick; k--) moments.push({ ...s.moments[k]! })
     if (i < n - 1 && !r.next()) break
     if (i % 12 === 11) yield

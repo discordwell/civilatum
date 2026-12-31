@@ -107,7 +107,7 @@ const TALL = 9 / 16
 function* onPhone(t: Tape, from: number, to: number): Generator<void, Eye[], void> {
   const r = replay(t, from), out: Eye[] = []
   for (;;) {
-    out.push(eyeOf(t.w, r.s, TALL, true, t.game?.eye && ((e) => t.game!.eye!(r.s.game, r.s, t.w, e, TALL))))
+    out.push(eyeOf(t.w, r.s, TALL, 'film', t.game?.eye && ((e) => t.game!.eye!(r.s.game, r.s, t.w, e, TALL))))
     if (r.s.tick >= to || !r.next()) return out
     if (out.length % 12 === 0) yield
   }

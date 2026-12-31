@@ -266,30 +266,33 @@ function himself(s: State, see: Sight): V3 {
   return on(free < 1 ? 1 + free : VIEW.heart + HEAD)
 }
 
+/** Reduced motion: it only rolls along behind him and answers nothing. In a film it answers, but nothing trembles. */
+export type Calm = boolean | 'film'
+
 /**
  * Where one looks from now. `shape` is how much wider than high the picture is. A game that has an eye of its own (Game.eye)
  * is asked for it with `lend`: over to it and back goes softly, as with the eyes that places lend.
  */
-export function eyeOf(w: World, s: State, shape = 1.78, calm = false, lend?: (own: Eye) => Eye | null): Eye {
+export function eyeOf(w: World, s: State, shape = 1.78, calm: Calm = false, lend?: (own: Eye) => Eye | null): Eye {
   if (s.ride.kind === 'wheel') {
-    const own = shown(w, s, behind(w, s, shape, calm), shape, calm)
-    return lent(w, s, own, shape, calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
+    const own = shown(w, s, behind(w, s, shape, calm), shape, !!calm)
+    return lent(w, s, own, shape, !!calm, lend ? lend({ ...own, shape }) : skyEye(w, s))
   }
   // A car in a loop is seen from the side as well: behind it one would look at its floor.
-  const own = carEye(w, s, shape, calm)
+  const own = carEye(w, s, shape, !!calm)
   const loop = s.rail && railOf(w, s.rail.id)?.kind === 'loop' ? behind(w, s, shape, calm) : undefined
-  return lent(w, s, own, shape, calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
+  return lent(w, s, own, shape, !!calm, lend?.({ ...own, shape }) ?? loop ?? (lend && null))
 }
 
-function behind(w: World, s: State, shape: number, calm: boolean): Eye {
+function behind(w: World, s: State, shape: number, calm: Calm): Eye {
   let c = cams.get(s)
   const gone = c ? s.tick - c.tick : 0
   // A new run, or somebody has set him down somewhere else.
-  if (!c || gone < 0 || gone > 90 || (gone < 9 && apart(middle(s, 0), c.at) > 18)) cams.set(s, (c = begin(s, calm)))
+  if (!c || gone < 0 || gone > 90 || (gone < 9 && apart(middle(s, 0), c.at) > 18)) cams.set(s, (c = begin(s, calm === true)))
   c.shape = shape
   const see = sightOf(w, s)
   // In steps of a few ticks, so that it is the same however often one looks.
-  for (let left = Math.min(gone, 90); left > 0; left -= 3) follow(c, w, s, see, Math.min(3, left) * DT, calm)
+  for (let left = Math.min(gone, 90); left > 0; left -= 3) follow(c, w, s, see, Math.min(3, left) * DT, calm === true)
   c.tick = s.tick
   return place(c, w, s, shape, calm)
 }
@@ -591,7 +594,7 @@ function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   c.free = Math.max(room, near - Math.min(70, VIEW.pulls + VIEW.hurries * late) * dt)
 }
 
-function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
+function place(c: Cam, w: World, s: State, shape: number, calm: Calm): Eye {
   let at = plus(plus(stands(c), c.push), c.dodge)
   if (c.out > 0.01) at = outside(at, s.ride.at, w.map.half, c.out)
   const t = s.tick * DT
@@ -612,7 +615,7 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const past = aside + turns * SHAKES.turn * (far + on)
   const over = mix(c.stand.over + c.gaze + c.grade * on * VIEW.slopes, 0.45, c.down)
   const aim: V3 = [c.at[0] + right[0] * past + f[0] * on, c.at[1] + over - c.drop * 1.9 - c.sky * 2.4 + nod * (far + on), c.at[2] + right[2] * past + f[2] * on]
-  const roll = calm ? 0 : clamp(c.roll + rolls * SHAKES.roll, -LEANS, LEANS)
+  const roll = calm === true ? 0 : clamp(c.roll + rolls * SHAKES.roll, -LEANS, LEANS)
   return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide, near: 1, on: s.fall ? heart(s) : [s.ride.at[0], s.ride.at[1] + VIEW.heart, s.ride.at[2]] }
 }
 

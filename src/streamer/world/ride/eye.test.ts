@@ -75,3 +75,25 @@ it('does not take an eye and give it back within a second, wherever he turns at 
   expect(spans.length, 'it comes and goes').toBeGreaterThan(1)
   expect(Math.min(...spans)).toBeGreaterThanOrEqual(60)
 })
+
+it('comes round to his face before he falls, in a film too; and with reduced motion it stays where it is and leans with nobody', () => {
+  const w = field(), near = (calm: boolean | 'film'): { far: number; leans: number } => {
+    const s = begin(w, -40)
+    let [far, leans] = [99, 0]
+    for (let i = 0; i < 900 && !s.fall; i++) {
+      step(w, s, { drive: 1, lean: i < 120 ? 0 : 1 })
+      const e = eyeOf(w, s, 1.78, calm)
+      far = Math.min(far, Math.hypot(...sub(e.at, him(s))))
+      leans = Math.max(leans, Math.hypot(e.up[0], e.up[2]))
+    }
+    return { far, leans }
+  }
+  for (const how of [false, 'film'] as const) {
+    expect(near(how).far).toBeLessThan(4.5)
+    expect(near(how).leans).toBeGreaterThan(0.15)
+    // Twelve degrees, and no more.
+    expect(near(how).leans).toBeLessThan(0.21)
+  }
+  expect(near(true).far).toBeGreaterThan(5.5)
+  expect(near(true).leans).toBe(0)
+})
