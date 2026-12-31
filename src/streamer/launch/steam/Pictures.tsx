@@ -3,7 +3,7 @@ import { Breaks } from '../../world/breaks'
 import { drawsGl } from '../../builds/drawsGl'
 import { progress } from '../../builds/titles/frame'
 import type { Run } from '../island/stage'
-import { isReady, prepareShow, type Ready } from '../ready'
+import { dropShow, isReady, prepareShow, type Ready } from '../ready'
 import { launch } from '../timing'
 import { Drawn } from './Drawn'
 
@@ -20,13 +20,14 @@ export function Pictures({ t, now, w, h, bw, bh, still, run, late = 0.25 }: { t:
   useEffect(() => {
     // A stream that was reloaded stands still until he goes on with it: time enough to build all of it again.
     if (can && late >= 0 && !ready?.alp) prepareShow(run.level).then(() => set((was) => was ?? isReady()), console.error)
+    return dropShow
   }, [])
   // The button is in the window already, or it is not worth waiting for: from the next picture on it may be there.
   const missed = can && !ready && now - from.current > late && t < launch.upload
   const what = whatAt(t)
   return <>
     {(shown !== what || !can || !ready) && <Drawn t={t}/>}
-    {can && ready && !missed && w > 0 && <Breaks then={() => cannot(false)}><ready.Live t={t} w={w} h={h} bw={bw} bh={bh} run={run} ready={ready} still={still} small={t > (launch.release + launch.turned) / 2} onShown={show} cannot={() => cannot(false)}/></Breaks>}
+    {can && ready && !missed && w > 0 && <Breaks then={() => cannot(false)}><ready.Live t={t} w={w} h={h} bw={bw} bh={bh} run={run} ready={ready} still={still} small={t > (launch.release + launch.turned) / 2} onShown={show}/></Breaks>}
     <Cloud t={t} waits={shown !== 'alp' && can && !!ready && !missed}/>
   </>
 }

@@ -1,37 +1,52 @@
 import { drawsGl } from '../builds/drawsGl'
 import type { Loaded } from '../builds/worldGame'
 import { load, loadedAny } from '../builds/worldLoad'
-import type { World } from '../world/types'
-import type { SlopSet } from './steam/slop/set'
 
-// Three of the show's pictures are of whole worlds: the button on top of his island, that island with everything on it loose, and the finished game. All of it is got ready while he still looks at Publish, so
-// that nothing has to be waited for afterwards. Where it is not there, cannot be drawn, or less motion is asked for, the drawn pictures run (steam/Drawn.tsx).
+// Three of the show's pictures are of whole worlds: the button on top of his island, that island with everything on it loose, and the finished game. All of it is got ready while he still looks at Publish, the last two
+// with canvases of their own, so that nothing has to be waited for afterwards. Where it is not there, or cannot be drawn, the drawn pictures run (steam/Drawn.tsx).
 
-export interface Ready { g: Loaded; Live: typeof import('./steam/Live').Live; slop: (hats: readonly string[]) => SlopSet; alp: World | null }
+type Live = typeof import('./steam/Live')
+export interface Ready { g: Loaded; Live: Live['Live']; slop: ReturnType<Live['cluttered']>; alp: ReturnType<Live['finished']> | null }
 let ready: Ready | null = null
 let getting: Promise<void> | null = null
 
 const rest = (): Promise<void> => new Promise((go) => setTimeout(go))
-/** Bit by bit, never longer than a few milliseconds at a time: the game in the window goes on meanwhile. */
-async function bits<T>(work: Generator<unknown, T, void>): Promise<T> {
+/** Bit by bit, `ms` at a time: the game in the window goes on meanwhile. */
+async function bits<T>(work: Generator<unknown, T, void>, ms: number): Promise<T> {
   for (let since = performance.now(); ;) {
     const x = work.next()
     if (x.done) return x.value
-    if (performance.now() - since < 6) continue
+    if (performance.now() - since < ms) continue
     await rest()
     since = performance.now()
   }
 }
 
 async function get(level: number): Promise<void> {
-  const [{ Live }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
-  const slop = await bits(slopSet(g))
-  ready = { g, Live, slop, alp: null }
+  const [{ Live, cluttered, finished }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
+  const mine: Ready = ready = { g, Live, slop: cluttered(await bits(slopSet(g), 6)), alp: null }
+  await onCard(mine, mine.slop.on)
   const [{ REVEALS }, { buildWorld }] = await Promise.all([import('./steam/Reveal'), import('../builds/worldEngine')])
-  ready.alp = await bits(buildWorld(await REVEALS.map()))
+  const world = await bits(buildWorld(await REVEALS.map()), 6)
+  if (ready !== mine) return
+  mine.alp = finished(world, g.create)
+  await onCard(mine, mine.alp.on)
+}
+/** Some of it with every picture. What is not done when he presses is done during the show (steam/Live.tsx). */
+async function onCard(mine: Ready, on: { done: boolean; work(until: number): void }): Promise<void> {
+  while (!on.done && ready === mine) {
+    on.work(performance.now() + 4)
+    await new Promise((go) => requestAnimationFrame(go))
+  }
 }
 /** To be called before he can publish: then the show goes on in the picture in which he does. `level`: the round of it he plays. */
-export const prepareShow = (level = 0): Promise<void> => (getting ??= drawsGl() && !isReady()?.alp ? get(level).finally(() => (getting = null)) : Promise.resolve().finally(() => (getting = null)))
+export const prepareShow = (level = 0): Promise<void> => (getting ??= (drawsGl() && !isReady()?.alp ? get(level) : Promise.resolve()).finally(() => (getting = null)))
+/** He does something else after all, or it is over: a world on the graphics card is nothing to keep for later. */
+export function dropShow(): void {
+  ready?.slop.on.dispose()
+  ready?.alp?.on.dispose()
+  ready = null
+}
 
 /** What is there of it now. The island in the window is another one as soon as he has played another round. */
 export const isReady = (): Ready | null => (ready && loadedAny('bigCheese') === ready.g ? ready : null)

@@ -1,5 +1,5 @@
-// The live pictures, each of a whole world: the button; all of the slop, and then none; the finished game. The first two are painted on the canvas that was in the window all the time, so that nobody waits for
-// it; the third has one of its own, that is made ready while the others are seen.
+// The live pictures, each of a whole world: the button, on the canvas that was in the window all the time; all of the slop, and then none; the finished game. The other two have canvases of their own, and those are
+// got ready while he still looks at Publish.
 import { useEffect, useRef, useState } from 'react'
 import { useThrows } from '../../world/breaks'
 import { painter as paint } from '../../world/draw'
@@ -7,23 +7,44 @@ import { Moving } from '../../world/land/kept'
 import { lens } from '../../world/land/lens'
 import { live } from '../../world/land/stage'
 import type { Sink } from '../../deadwatch/ending/mesh'
-import type { Eye, Look, Shot, State, World } from '../../world/types'
-import { borrow } from '../../world/view'
+import type { Eye, Look, Shot, State, Style, World } from '../../world/types'
+import { borrow, type Loan } from '../../world/view'
 import { SLOP } from '../../content/steam'
 import { stage, type Run } from '../island/stage'
 import type { Ready } from '../ready'
 import { launch } from '../timing'
 import { FOUND } from './found'
 import { REVEALS } from './Reveal'
-import type { Mark } from './slop/set'
+import type { Mark, SlopSet } from './slop/set'
 
 type Painter = ReturnType<typeof paint>
 interface Scene { w: World; s: State; eye: Eye; look: Look; more?: (sink: Sink, shot: Shot) => void; him?: (sink: Sink, shot: Shot) => void }
+/** What it takes, for whoever measures it (part.tsx, window.launchCost()): our own milliseconds to get the island without its things and the finished game ready, all in all, and what the last picture was. */
+export const cost = { slop: 0, alp: 0, picture: { what: '', triangles: 0, calls: 0, ms: 0, stepMs: 0 } }
+/** A world on a canvas of its own (ready.ts begins with it): `work` does what is still to be done until so late, and then it is `done`. */
+function easel(world: World, style: Style, what: 'slop' | 'alp') {
+  const canvas = document.createElement('canvas'), painter = paint(canvas), left = painter.warm(world, style)
+  const it = {
+    world, canvas, painter, done: !!painter.none,
+    work(until: number): void {
+      const from = performance.now()
+      while (!it.done && performance.now() < until) it.done = !!left.next().done
+      cost[what] += performance.now() - from
+    },
+    dispose(): void {
+      painter.dispose()
+      canvas.remove()
+    },
+  }
+  return it
+}
+export const cluttered = ({ world, dress }: { world: World; dress: (hats: readonly string[]) => SlopSet }) => ({ on: easel(world, 'trash', 'slop'), dress })
+export const finished = (world: World, create: Ready['g']['create']) => ({ on: easel(world, REVEALS.style, 'alp'), shows: REVEALS.director(world, create) })
 /** Milliseconds of a picture for what will be seen later: while nothing is seen, and while something is. */
 const FREE = 11, BESIDE = 3
 const NAMES = [...SLOP.first, SLOP.greg]
 
-export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShown, cannot }: {
+export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShown }: {
   t: number
   /** The window, in CSS pixels: they are painted for that, and what the page gives them is cut out of it. */
   w: number
@@ -39,7 +60,6 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShow
   still: boolean
   /** Which of the pictures is there. */
   onShown: (what: 'button' | 'slop' | 'alp') => void
-  cannot: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [marks, mark] = useState<(Mark | null)[]>([])
@@ -47,77 +67,68 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShow
   now.current = { second, w, h, small, still, onShown }
   const throws = useThrows()
   useEffect(() => {
-    const { g } = ready, holder = box.current!, loan = borrow(g.w)
-    if (loan.painter.none) return cannot()
-    const button = stage(g, run), slop = ready.slop(run.hats.slice(-2)), sink = new Moving()
-    holder.append(loan.canvas)
-    let last: { canvas: HTMLCanvasElement; painter: Painter; shows: ReturnType<typeof REVEALS.director> } | null = null
-    /** What is still to be done on each of the two canvases, bit by bit; the first has two worlds to wear, one after the other. */
-    let first = loan.warming, wears: 'button' | 'slop' = 'button', second2: Generator<void> | null = null, there = ''
-    const say = (what: 'button' | 'slop' | 'alp'): void => {
+    const { g, slop: clutter } = ready, holder = box.current!, slop = clutter.dress(run.hats.slice(-2)), sink = new Moving()
+    /** The canvas that was in the window all the time: he comes down on the button in the picture in which he pressed. */
+    let loan: Loan | null = now.current.second < launch.upload ? borrow(g.w) : null, there = ''
+    const button = loan && stage(g, run)
+    if (loan) holder.append(loan.canvas)
+    const say = (what: 'button' | 'slop' | 'alp', canvas: HTMLCanvasElement): void => {
+      for (const c of holder.querySelectorAll('canvas')) c.style.visibility = c === canvas ? '' : 'hidden'
       if (there !== what) now.current.onShown((there = what))
     }
     const draw = (canvas: HTMLCanvasElement, painter: Painter, { w: world, s, eye, look, more, him }: Scene): void => {
       const { w, h, small } = now.current, scale = Math.min(Math.max(1, devicePixelRatio), 2, 2108 / w) * (small ? 0.5 : 1)
       const [width, height] = [Math.round(w * scale), Math.round(h * scale)]
+      if (!canvas.isConnected) holder.append(canvas)
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
-      const hero = live(sink, world, s, lens(eye, w, h), more && ((to, _s, shot) => more(to, shot)), him && ((to, _s, shot) => him(to, shot)), look.style, false, painter.cost.level)
+      const from = performance.now(), hero = live(sink, world, s, lens(eye, w, h), more && ((to, _s, shot) => more(to, shot)), him && ((to, _s, shot) => him(to, shot)), look.style, false, painter.cost.level)
       painter.draw(world, s, eye, sink, hero, { ...look, calm: now.current.still })
+      cost.picture = { what: world.map.id, triangles: painter.cost.triangles, calls: painter.cost.calls, ms: painter.cost.ms, stepMs: performance.now() - from - painter.cost.ms }
     }
     const work = (until: number): void => {
-      const { second: t } = now.current
-      if (t >= launch.upload && wears === 'button') {
-        wears = 'slop'
-        first = loan.painter.warm(slop.world)
-      }
-      if (!last && ready.alp && t >= launch.upload) {
-        const canvas = document.createElement('canvas'), painter = paint(canvas)
-        canvas.style.visibility = 'hidden'
-        holder.append(canvas)
-        last = { canvas, painter, shows: REVEALS.director(ready.alp, g.create) }
-        second2 = painter.warm(ready.alp, REVEALS.style)
-      }
-      while (performance.now() < until) {
-        if (first) { if (first.next().done) first = null }
-        else if (second2) { if (second2.next().done) second2 = null }
-        else return
-      }
+      while (loan?.warming && performance.now() < until) if (loan.warming.next().done) loan.warming = null
+      if (loan?.warming) return
+      clutter.on.work(until)
+      if (clutter.on.done) ready.alp?.on.work(until)
     }
     let id = requestAnimationFrame(throws(function loop() {
       id = requestAnimationFrame(throws(loop))
       const { second: t, w, h } = now.current, shape = w / h, what = t < launch.upload ? 'button' : t < launch.over ? 'slop' : 'alp'
+      if (loan && t >= launch.upload) {
+        loan.back()
+        loan = null
+      }
       const seen = (what === 'slop' ? t >= launch.check : true) && t < launch.mom
       work(performance.now() + (seen && there === what ? BESIDE : FREE))
       if (!seen) return
-      if (what === 'alp') {
-        if (!last || second2) return
-        const { s, eye, look, more } = last.shows(t, shape)
-        draw(last.canvas, last.painter, { w: ready.alp!, s, eye, look: { style: REVEALS.style, ...look }, more })
-        if (there !== 'alp') {
-          last.canvas.style.visibility = ''
-          loan.canvas.style.visibility = 'hidden'
-        }
-        return say('alp')
-      }
-      if (first || wears !== what) return
       if (what === 'button') {
+        if (!loan || !button || loan.warming) return
         const s = button.to(t)
         draw(loan.canvas, loan.painter, { w: g.w, s, eye: button.eye(shape), look: { style: 'trash' }, more: button.more, him: button.him })
-      } else {
+        return say(what, loan.canvas)
+      }
+      if (what === 'slop') {
+        const { on } = clutter
+        if (!on.done) return
         const s = slop.to(t), eye = slop.eye(t, shape)
-        draw(loan.canvas, loan.painter, { w: slop.world, s, eye, look: slop.look, more: (to, from) => slop.more(to, t, from) })
+        draw(on.canvas, on.painter, { w: on.world, s, eye, look: slop.look, more: (to, from) => slop.more(to, t, from) })
         // Not by what the painter hands back: that is for the size its canvas has on the page.
         mark(t < launch.take ? slop.marks(t, FOUND, lens(eye, w, h)) : [])
+        return say(what, on.canvas)
       }
-      say(what)
+      const last = ready.alp
+      if (!last?.on.done) return
+      const { s, eye, look, more } = last.shows(t, shape)
+      draw(last.on.canvas, last.on.painter, { w: last.on.world, s, eye, look: { style: REVEALS.style, ...look }, more })
+      say(what, last.on.canvas)
     }))
     return () => {
       cancelAnimationFrame(id)
-      loan.canvas.style.visibility = ''
-      loan.back()
-      last?.painter.dispose()
-      last?.canvas.remove()
+      for (const c of holder.querySelectorAll('canvas')) c.style.visibility = ''
+      loan?.back()
+      clutter.on.canvas.remove()
+      ready.alp?.on.canvas.remove()
     }
   }, [])
   return <div className="st-live" ref={box}>

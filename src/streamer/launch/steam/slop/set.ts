@@ -29,8 +29,8 @@ const BEGUN = 1200
 const tickOf = (t: number): number => BEGUN + Math.floor(t * 60)
 /** Seconds in which a piece goes: it swells, and is not there. */
 const GOES = 0.13
-/** Metres from the eye that sees all of it, and how large a thing has to be there to be worth its triangles. */
-const WIDE = { at: [152, 45, 174] as V3, least: 0.0042 }
+/** Metres from the eye that sees all of it, and how large a thing has to be there to be worth its triangles: on the mountain, which one sees from near as well. */
+const WIDE = { at: [152, 45, 174] as V3, least: 0.0042, most: 290 }
 /** Seen from there the mountain would stand in the haze of the open island: here the air is clearer. */
 const AIR = { haze: [240, 1000] } as const
 
@@ -122,12 +122,13 @@ function sizeOf(p: Prop): number {
 
 export type SlopSet = ReturnType<typeof putTogether>
 /** Takes a tenth of a second, bit by bit: before he can press anything (ready.ts). What comes of it wants to know what he has on his head. */
-export function* slopSet(g: Loaded): Generator<void, (hats: readonly string[]) => SlopSet> {
+export function* slopSet(g: Loaded): Generator<void, { world: World; dress: (hats: readonly string[]) => SlopSet }> {
   const { w } = g, land = cleared(w.land)
   yield
   const loose: { kind: LooseKind; at: V3; q: Quat }[] = [], pieces: Piece[] = [], stays: Copies[] = []
   const away = (at: V3): number => Math.hypot(at[0] - WIDE.at[0], at[1] - WIDE.at[1], at[2] - WIDE.at[2])
   const inView = ([x, , z]: V3): boolean => (x - WIDE.at[0] - OUT[0] * 40) * AHEAD[0] + (z - WIDE.at[2] - OUT[2] * 40) * AHEAD[2] > 0
+  const onHeap = (at: V3): boolean => Math.hypot(at[0], at[2]) < FOOT.r
   /** Nothing of the island stands where the finds stand. */
   const taken = ([x, , z]: V3): boolean => {
     const [a, b] = [x - OUT[0] * FAR, z - OUT[2] * FAR]
@@ -141,7 +142,7 @@ export function* slopSet(g: Loaded): Generator<void, (hats: readonly string[]) =
     const kind = kindOf(c, n), r = sizeOf(c.prop)
     for (let i = 0; i < c.n; i++) {
       const f = i * 15, at: V3 = [c.at[f]!, c.at[f + 1]!, c.at[f + 2]!], size = Math.hypot(c.at[f + 6]!, c.at[f + 7]!, c.at[f + 8]!) || 1
-      if (!inView(at) || taken(at) || (r * size) / away(at) < WIDE.least) continue
+      if (!inView(at) || taken(at) || (r * size) / away(at) < WIDE.least * (onHeap(at) ? 1 : 2)) continue
       const it: Loose = { i: loose.length, at, q: turnOf(c.at, f, size), v: [0, 0, 0], w: [0, 0, 0], quiet: 1, size, tint: [c.at[f + 12]!, c.at[f + 13]!, c.at[f + 14]!] }
       loose.push({ kind, at, q: it.q })
       pieces.push({ it, at, size, r: r * size, goes: 0 })
@@ -153,11 +154,11 @@ export function* slopSet(g: Loaded): Generator<void, (hats: readonly string[]) =
   for (const b of w.blocks) {
     const at: V3 = [(b.low[0] + b.high[0]) / 2, (b.low[1] + b.high[1]) / 2, (b.low[2] + b.high[2]) / 2], r = Math.hypot(b.high[0] - at[0], b.high[1] - at[1], b.high[2] - at[2])
     // What lies flat on a road is of the road.
-    if (!inView(at) || taken(at) || r / away(at) < WIDE.least * 1.6 || (b.high[1] - b.low[1] < 0.5 && Math.hypot(at[0], at[2]) < MEADOW)) continue
+    if (!inView(at) || taken(at) || away(at) > WIDE.most || r / away(at) < WIDE.least * 4 || (b.high[1] - b.low[1] < 0.5 && Math.hypot(at[0], at[2]) < MEADOW)) continue
     blocks.push({ b, at, r, goes: 0 })
   }
   // The nearest first, and not one after the other as if counted; then what stands farther off; and of the mountain every third piece stays, and sinks with it.
-  const from = add([OUT[0] * FAR, 0, OUT[2] * FAR], AHEAD, 4), onHeap = (at: V3): boolean => Math.hypot(at[0], at[2]) < FOOT.r
+  const from = add([OUT[0] * FAR, 0, OUT[2] * FAR], AHEAD, 4)
   const all = [...pieces, ...blocks], order = all.map((p, i) => ({ p, key: Math.hypot(p.at[0] - from[0], p.at[2] - from[2]) * 0.6 + 60 * dice(i + 1) + (onHeap(p.at) ? 45 : 0), stays: 'it' in p && onHeap(p.at) && dice(i * 3 + 7) < 0.42 }))
   const going = order.filter((o) => !o.stays).sort((a, b) => a.key - b.key), many = going.length + FINDS.length
   going.forEach(({ p }, i) => { p.goes = goesAt(i + FINDS.length, many) })
@@ -169,7 +170,7 @@ export function* slopSet(g: Loaded): Generator<void, (hats: readonly string[]) =
   })
   const world: World = { ...w, land, blocks: gone, copies: stays, loose, actors: [], waters: w.waters.filter(({ box }) => !!box && Math.hypot((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) > MEADOW), rails: [], airs: [], hats: [], lures: [], lenses: [] }
   delete (world as { mark?: number }).mark
-  return (hats) => putTogether(g, world, w.land, pieces, blocks, hats, many)
+  return { world, dress: (hats) => putTogether(g, world, w.land, pieces, blocks, hats, many) }
 }
 
 const white: RGB = hex(0xfffdf4)

@@ -38,16 +38,16 @@ function vape(s: Sink, f: Frame): void {
 
 /** In the order of the list (content/steam.ts). */
 export const FINDS: readonly Find[] = [
-  { x: -6.2, z: 1.6, turn: 40, half: 1.1, high: 3.5, draw: (s, f, t) => void flamingo(s, f, { seed: 1, nod: 0.06 * Math.sin(t * 2.1), left: 0.4 }) },
-  { x: -4.3, z: 3.6, turn: -24, half: 1.1, high: 3.5, draw: (s, f, t) => void flamingo(s, f, { seed: 4, nod: 0.05 * Math.sin(t * 1.7 + 2), turn: 0.5 }) },
-  { x: -3.1, z: -0.4, turn: 0, half: 0.62, high: 1.5, draw: (s, f) => void cone(s, f) },
-  { x: -1.1, z: 1.5, turn: 24, half: 1.25, high: 1.95, size: 2.2, draw: cubed },
-  { x: 1.7, z: 4, turn: -14, up: 1.1, half: 1.6, high: 2.5, size: 2.8, draw: cubed },
-  { x: 4.7, z: 7.4, turn: -6, half: 1.9, high: 4.5, draw: (s, f) => stamp(s, boarded(), f) },
-  { x: -1.6, z: 7.6, turn: 112, half: 2.6, high: 1.9, draw: vape },
-  { x: -1.5, z: -2.7, turn: 26, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3) }) },
-  { x: 0.5, z: -1.9, turn: -22, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3 + 1), style: 3 }) },
-  { x: 2.7, z: 0.1, turn: -34, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3 + 2), style: 1 }) },
+  { x: -4.5, z: 1.4, turn: 40, half: 1.1, high: 3.5, draw: (s, f, t) => void flamingo(s, f, { seed: 1, nod: 0.06 * Math.sin(t * 2.1), left: 0.4 }) },
+  { x: -2.7, z: 4.4, turn: -24, half: 1.1, high: 3.5, draw: (s, f, t) => void flamingo(s, f, { seed: 4, nod: 0.05 * Math.sin(t * 1.7 + 2), turn: 0.5 }) },
+  { x: -2.3, z: -1.4, turn: 0, half: 0.62, high: 1.5, draw: (s, f) => void cone(s, f) },
+  { x: -0.4, z: 0.8, turn: 24, half: 1.25, high: 1.95, size: 2.2, draw: cubed },
+  { x: 2.2, z: 5, turn: -14, up: 1.5, half: 1.6, high: 2.5, size: 2.8, draw: cubed },
+  { x: 5.7, z: 7, turn: -6, half: 1.9, high: 4.5, draw: (s, f) => stamp(s, boarded(), f) },
+  { x: -5.4, z: 7.6, turn: 104, half: 2.6, high: 1.9, draw: vape },
+  { x: 1.7, z: -1.3, turn: 24, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3) }) },
+  { x: 3.5, z: -0.4, turn: -8, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3 + 1), style: 3 }) },
+  { x: 5.4, z: 0.7, turn: -24, half: 0.95, high: 1.9, draw: (s, f, t) => void duck(s, f, { nod: 0.08 * Math.sin(t * 3 + 2), style: 1 }) },
 ]
 const sign = new Draft()
 const boarded = (): Sink => {
