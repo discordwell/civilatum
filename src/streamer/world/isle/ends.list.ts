@@ -1,6 +1,7 @@
 import { CANNON, CANVAS, F, LOOP, PIPE, SEESAW } from '../places/flips/plan'
 import { exitGoal, exitStart } from '../places/exit/line.hands'
 import { STAND } from '../places/coast/hotel'
+import { WAY } from '../places/coast/plan'
 import { trackAt, trackNear } from '../places/rally/line'
 import { racersOf } from '../places/rally/racers'
 import { along, whereOn } from '../places/ring/road'
@@ -20,6 +21,8 @@ export interface Ride {
   /** Where he begins, and how fast. */
   at(w: World): Spot
   v?: number
+  /** The run in which these hands get there the first time; left out, 1. */
+  seed?: number
   /** The keys of whoever rides it; left out, W. */
   hand?(w: World, seed: number): (s: State) => Input
   /** The tick in which it is over: from there on it has a second and a half. */
@@ -37,7 +40,7 @@ const no = (is: (s: State) => boolean): ((s: State) => boolean) => { let was = f
 
 export const RIDES: readonly Ride[] = [
   { id: 'carpet', at: (w) => on(w, FOOT.x - Math.cos(FOOT.yaw) * 8, FOOT.z + Math.sin(FOOT.yaw) * 8, FOOT.yaw), v: 6, over: (s) => !s.rail && (find(s.ride.at[0], s.ride.at[2])?.s ?? 0) > LONG - 0.6 && s.ride.at[1] > 3 },
-  { id: 'roofs', at: () => exitStart, v: 3, hand: (w, seed) => hand('good', seed, (s) => exitGoal(s) ?? null), over: (s) => lineOf(s, 'exit')?.won === s.tick },
+  { id: 'roofs', at: () => exitStart, v: 3, seed: 2, hand: (w, seed) => hand('good', seed, (s) => exitGoal(s) ?? null), over: (s) => lineOf(s, 'exit')?.won === s.tick },
   { id: 'rainbow', at: spot('ring.rainbow'), v: 6, over: left('ring.rainbow') },
   { id: 'dive', at: (w) => on(w, -84, -285.2, -0.07), v: 5, over: said('splash') },
   { id: 'tow', at: (w) => on(w, 212, 82.4, 0), v: 6, over: left('rally.tow') },
@@ -56,7 +59,7 @@ export const RIDES: readonly Ride[] = [
   { id: 'ox toss', at: ring(222, 1.6), v: 8, over: no((s) => s.moments.some((m) => m.kind === 'toss' && m.tick < s.tick && s.tick - m.tick < 200 && s.ride.kind === 'wheel' && s.ride.air > 0)) },
   { id: 'song', at: ring(24), v: 8, over: no((s) => { const d = whereOn(s.ride.at[0], s.ride.at[2]).s; return d > 38 && d < 91 }) },
   { id: 'cone', at: () => { const p = trackAt(100); return { at: p.at, yaw: p.yaw } }, v: 9, over: no((s) => (s.cast['rally.tip'] as { out: number } | undefined)?.out === s.tick) },
-  { id: 'giant', at: spot('coast.gate'), v: 7, over: left('coast.neck') },
+  { id: 'giant', at: spot('coast.row'), v: 7, hand: () => (s) => { const [x, , z] = s.ride.at, p = WAY.at(WAY.near(x, z).s + 8); return s.held || s.rail || z < -306 ? W : steer(s, [p.x, 0, p.z]) }, over: no((s) => s.rail?.id === 'coast.neck') },
   { id: 'whirlwind', at: (w) => on(w, -186, -147, Math.atan2(-12, -18), 14), v: 7, over: said('whirled') },
   { id: 'train', at: () => GOALS.trail!.start, v: 3, hand: (w, seed) => hand('good', seed, (s) => GOALS.trail!.goal(s, w)), over: (s) => lineOf(s, 'trail')?.won === s.tick },
   { id: 'chute', at: (w) => on(w, STAND.x, STAND.z + 1, Math.PI / 2, 14), v: 3, over: left('coast.chute') },

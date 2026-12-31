@@ -5,7 +5,7 @@ import { STUFF, type RGB, type State, type World } from '../../../types'
 import { AHEAD, behind, FACE, LINE, RIGHT } from '../finish'
 import { board, little, piece, sock, towel } from './linen'
 import type { Me } from './state'
-import { dragged, figures, leans, left, loose } from './took'
+import { dragged, figures, leans, left, shrinks } from './took'
 import { timeOf } from './way'
 
 // Behind the last thread of the rug somebody has hung out his washing, between two rulers. When one comes over it, there hangs how long it took: a sock for each figure, and for the point the
@@ -51,7 +51,7 @@ export function wash(s: Sink, me: Me, state: State, w: World): void {
   const t = state.tick / 60, tips = ([[LINE.left, 0.1], [LINE.right, -0.14]] as const).map(([x, turn]) => stands(x, turn, leans(me, state.tick)))
   for (const f of tips) stamp(s, ruler(), f)
   const tops = tips.map((f) => atIn(f, [0, LINE.high, 0])) as unknown as readonly [V3, V3], place = (x: number) => dragged(me, state, w, x, behind(LINE.far, x, sag(x)), tops)
-  const n = 14, off = loose(me, state.tick), points = Array.from({ length: n + 1 }, (_, i) => place(LINE.left + ((LINE.right - LINE.left) * i) / n).at)
+  const n = 14, points = Array.from({ length: n + 1 }, (_, i) => place(LINE.left + ((LINE.right - LINE.left) * i) / n).at)
   for (let i = 0; i < n; i++) {
     const [a, b] = [points[i]!, points[i + 1]!], x = add(b, a, -1), l = Math.hypot(...x) || 1, go = mul(x, 1 / l), side = unit(cross(go, Math.abs(go[1]) > 0.95 ? AHEAD : [0, 1, 0]))
     box(s, { o: mul(add(a, b), 0.5), x: go, y: cross(side, go), z: side }, [l / 2 + 0.02, 0.035, 0.035], ROPE, STUFF.matt)
@@ -66,10 +66,11 @@ export function wash(s: Sink, me: Me, state: State, w: World): void {
       const y = mul(down, -1), xx = unit(cross(y, Math.abs(down[1]) > 0.9 ? AHEAD : [0, 1, 0])), facing = xx[0] * RIGHT[0] + xx[2] * RIGHT[2] < 0 ? mul(xx, -1) : xx
       f = { o, x: facing, y, z: cross(facing, y) }
     }
-    stamp(s, h.it, f, [h.k, h.k * Math.max(0.04, falls), h.k])
-    for (const side of [-1, 1]) box(s, { ...f, o: add(add(o, f.x, side * h.wide), f.y, 0.02) }, [0.07, 0.26, 0.09], PEGS[(i + (side > 0 ? 1 : 0)) % 3]!, STUFF.gloss)
+    const q = shrinks(me, state.tick)
+    stamp(s, h.it, f, [h.k * q, h.k * q * Math.max(0.04, falls), h.k * q])
+    for (const side of [-1, 1]) box(s, { ...f, o: add(add(o, f.x, side * h.wide * q), f.y, 0.02) }, [0.07 * q, 0.26 * q, 0.09 * q], PEGS[(i + (side > 0 ? 1 : 0)) % 3]!, STUFF.gloss)
   }
-  if (off || !me.took) return
+  if (me.took?.what !== 'sock') return
   const { i, figure } = me.took, at = figures(me)[i]
   if (!at) return
   // Two pegs are left where it hung.

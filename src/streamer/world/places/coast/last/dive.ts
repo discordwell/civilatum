@@ -20,8 +20,6 @@ const SKY = hex(0x36b3dc), STRING = hex(0xfff8e8), DROP = hex(0xe9fbff)
 export function dives(site: Site): void {
   const me: Actor<Dives> = {
     id: ID, at: [-30, 4, -272], wakes: 110, seen: 170, sudden: true,
-    // Nobody steers for it; but whoever says so stays in the picture, large and near as it is (land/stage.ts).
-    lure: () => null,
     begin: () => ({ ...quiet(), up: 0, at: [0, 0, 0], yaw: 0, wet: true }),
     step(m, s, w) {
       const r = s.ride, [x, y, z] = r.at, t = s.tick - m.tick
@@ -34,8 +32,8 @@ export function dives(site: Site): void {
       } else if (s.fall && s.tick - m.up > 400) m.up = 0
       if (m.n < 1 || t > 200) return
       if (t === (which(m, 2) === 0 ? T.comes : COMES)) {
-        // Before him and on his right, where the picture is open: he has come up by now, and looks where he is going.
-        const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], at: [number, number] = [x + c * 5.2 - n * 4.6, z + n * 5.2 + c * 4.6], floor = floorAt(w, ...at)
+        // Before him and well to his right, where the picture is open: he has come up by now, and looks where he is going. Nearer to his way it would be before him in a second, and gone (draw/way.ts).
+        const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], at: [number, number] = [x + c * 7 - n * 6.6, z + n * 7 + c * 6.6], floor = floorAt(w, ...at)
         Object.assign(m, { at: [at[0], floor.y, at[1]], yaw: r.yaw + Math.PI * 0.8, wet: floor.wet })
       }
       if (which(m, 2) === 0) {

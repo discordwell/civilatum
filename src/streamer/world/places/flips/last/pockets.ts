@@ -1,4 +1,4 @@
-import { add, clamp, cross, hex, lerp, mul, smooth, stamp, Sink, turned, unit, type Frame, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, cross, hex, lerp, mul, smooth, stamp, Sink, turned, unit, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { wears } from '../../../hero/worn'
 import { beats, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride/moments'
@@ -52,10 +52,10 @@ export function setPockets(site: Site): void {
 
 // ---- the moth
 
-const WING = hex(0xb7a58c), DUST = hex(0xe3d8c2), DARK = hex(0x4a3f3a)
+const WING: RGB = [1.25, 1.1, 0.88], DUST: RGB = [1.5, 1.4, 1.2], DARK = hex(0x4a3f3a)
 const MOTH = { on: (m: Beat | undefined, s: State): number => (m && m.n > 0 && which(m, 2) === 1 && s.rail?.id !== 'flips.loop' ? s.tick - m.tick : -1) }
 /** Where it is, ahead of him, to his right, and up. */
-const flies = (t: number): V3 => [0.4 + t * 0.026 + 0.35 * Math.sin(t * 0.13), 0.5 + t * 0.012 + 0.45 * Math.sin(t * 0.09), 1.7 + t * 0.016 + 0.3 * Math.sin(t * 0.21)]
+const flies = (t: number): V3 => [0.4 + t * 0.02 + 0.35 * Math.sin(t * 0.13), 0.7 + Math.min(1.3, t * 0.03) + 0.35 * Math.sin(t * 0.09), 1.9 + Math.min(1.1, t * 0.022) + 0.28 * Math.sin(t * 0.21)]
 wears(ID, {
   pose(p, s) {
     const t = MOTH.on(theirs(s), s)
@@ -68,7 +68,7 @@ wears(ID, {
     if (t < 0 || t > FLUTTERS || s.fall) return
     const [a, r, y] = flies(t), [c, n] = [Math.cos(s.ride.yaw), -Math.sin(s.ride.yaw)], o: V3 = [s.ride.at[0] + c * a - n * r, s.ride.at[1] + y, s.ride.at[2] + n * a + c * r]
     const f = turned(o, s.ride.yaw + 0.6 * Math.sin(t * 0.07) - 0.5, 0, 0.35), k = Math.min(1, t / 8) * (t > FLUTTERS - 14 ? (FLUTTERS - t) / 14 : 1), open = 0.2 + 1.15 * Math.abs(Math.sin(t * 0.55))
-    moth(sink, f, 0.62 * k, open)
+    moth(sink, f, 1.05 * k, open)
   },
 })
 function moth(s: Sink, f: Frame, k: number, open: number): void {

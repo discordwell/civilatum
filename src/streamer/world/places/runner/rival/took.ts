@@ -95,7 +95,9 @@ export function leans(me: Me, tick: number): number {
   return t < 0 ? 0 : t < HOLDS ? 0.27 * (t / HOLDS) ** 1.5 : 0.27 * Math.cos((t - HOLDS) * 0.42) * Math.exp(-(t - HOLDS) / 24)
 }
 /** Is it off its rulers? */
-export const loose = (me: Me, tick: number): boolean => me.took?.what === 'line' && tick - me.took.tick >= HOLDS
+const loose = (me: Me, tick: number): boolean => me.took?.what === 'line' && tick - me.took.tick >= HOLDS
+/** So much smaller what hangs on it is once he has it: three metres of socks before his nose are too many. */
+export const shrinks = (me: Me, tick: number): number => (loose(me, tick) ? 1 - 0.42 * smooth((tick - me.took!.tick - HOLDS) / 16) : 1)
 
 /** Where a point of the rope is, `x` metres to the right of its middle, and which way what hangs there hangs: `rests` where it is when nobody has it. */
 export function dragged(me: Me, s: State, w: World, x: number, rests: V3, tops: readonly [V3, V3]): { at: V3; down: V3 | null } {
@@ -105,11 +107,11 @@ export function dragged(me: Me, s: State, w: World, x: number, rests: V3, tops: 
   const neck: V3 = [at[0] + c * 0.35, at[1] + 2.75, at[2] + n * 0.35]
   const held = mix3(rests, add(mix3(neck, tops[side]!, u), [0, -0.5 * u * (1 - u), 0]), smooth(t / 5))
   if (t < HOLDS) return { at: held, down: null }
-  // Behind him it flies, to both sides, so that one sees him between.
-  const wave = 0.22 * u * Math.sin(s.tick * 0.5 - u * 6 + side), back = 3.6 * u, out = k * (0.35 + 1.75 * u ** 0.7 + wave)
-  const flies: V3 = [neck[0] - c * back - n * out, neck[1] - 0.7 * u + wave, neck[2] - n * back + c * out]
+  // It hangs from him to both sides like a garland: behind him it would be between him and whoever looks.
+  const wave = 0.16 * u * Math.sin(s.tick * 0.4 - u * 5 + side), back = 0.9 * u, out = k * (0.3 + 2.7 * u + wave)
+  const flies: V3 = [neck[0] - c * back - n * out, neck[1] - 0.15 - 0.75 * u + 0.25 * u * u + wave - 0.9 * Math.max(0, u - 0.8), neck[2] - n * back + c * out]
   let p = mix3(held, flies, smooth((t - HOLDS) / 13))
-  let down = unit([-c - n * 0.3 * k, -0.5 + wave, -n + c * 0.3 * k])
+  let down = unit([-c * (0.42 + wave) - n * 0.2 * k, -1, -n * (0.42 + wave) + c * 0.2 * k])
   if (it.off) {
     const f = (s.tick - it.off.tick) / 60, floor = heightAt(w.land, p[0], p[2]) + 0.07, y = p[1] - 4 * f * f
     if (y < floor + 0.5) down = unit(mix3([down[0], 0, down[2]], down, clamp((y - floor) * 2)))

@@ -13,13 +13,13 @@ import type { Input, State, World } from '../types'
 import { RIDES, type Ride } from './ends.list'
 
 const [only = '', times = '1', part] = process.argv.slice(2)
-const seed = Number(process.env.SEED ?? 1), FAR = 45
+const asked = Number(process.env.SEED ?? 0), FAR = 45
 const DULL = new Set(['thunk', 'rail', 'pop', 'squeak', 'floor', 'hop', 'plop'])
 const mine = RIDES.filter((r) => !only || only.split(',').some((o) => r.id.startsWith(o)))
 let w: World
 interface Went { lines: string[]; tape: unknown }
 function goes(ride: Ride): Went {
-  const lines: string[] = []
+  const lines: string[] = [], seed = asked || ride.seed || 1
   const at = ride.at(w), s: State = create(w, { seed, ride: 'wheel', at })
   s.ride.v = ride.v ?? 6
   const r: Rules = bigCheese.begin(s, w, 0)
