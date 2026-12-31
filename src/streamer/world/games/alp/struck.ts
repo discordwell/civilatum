@@ -1,5 +1,5 @@
 import { cross, dot, smooth, sub, unit } from '../../../deadwatch/ending/mesh'
-import { bellsOf, GREAT, middleOf } from '../../alp/bells'
+import { bellsOf, GREAT, middleOf, tailOf } from '../../alp/bells'
 import { blink, delight } from '../../ride/body'
 import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import type { Rules, Struck } from './state'
@@ -52,16 +52,24 @@ export function place(s: State, w: World, id: string, towards?: readonly [x: num
   if (!b) return null
   const at = s.ride.at, him: V3 = [at[0], at[1] + HEAD, at[2]], it = middleOf(s, b), size = b.size ?? 2.2, mid: V3 = [(him[0] + it[0]) / 2, (him[1] + it[1]) / 2, (him[2] + it[2]) / 2], apart = Math.hypot(...sub(him, it)), sun = lightAt((s.game as Rules).hour).light.sun ?? [0.6, 0.5, 0.6]
   let best: { at: V3; dear: number } | null = null
-  for (let k = 0; k < 20; k++) for (const up of [-1.4, 0.2, 2]) for (const far of [1, 0.72]) {
-    const a = (k / 20) * Math.PI * 2, d = (7.2 + apart * 0.9 + size * 0.7) * far, o: V3 = [mid[0] + Math.cos(a) * d, mid[1] + up, mid[2] - Math.sin(a) * d], ground = w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -1e3
+  for (let k = 0; k < 40; k++) for (const up of [-1.4, 0.2, 2]) for (const far of [1, 0.72, 1.4]) {
+    const a = (k / 40) * Math.PI * 2, d = (7.2 + apart * 0.9 + size * 0.7) * far, o: V3 = [mid[0] + Math.cos(a) * d, mid[1] + up, mid[2] - Math.sin(a) * d], ground = w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -1e3
     if (ground > o[1] - 0.7 || w.solid.touch(o, 0.6).length || w.solid.ray(o, him) || w.solid.ray(o, it)) continue
     const go = unit(sub(mid, o)), p = unit(sub(him, o)), q = unit(sub(it, o)), across = Math.abs(dot(cross([p[0], 0, p[2]], [q[0], 0, q[2]]), [0, 1, 0]))
     const behind = w.solid.ray(o, [o[0] + go[0] * 160, o[1] + go[1] * 160 + 6, o[2] + go[2] * 160]), open = behind ? Math.hypot(...sub(behind.at, o)) / 160 : 1
+    const tail = sub(tailOf(s, b), o), over = Math.hypot(...tail) < Math.hypot(...sub(him, o)) + 0.5 ? Math.max(0, 0.98 - dot(unit(tail), p)) : 1
     const front = Math.cos(a - s.ride.yaw), light = dot(go, unit(sun as V3))
-    const dear = Math.max(0, 0.3 - across) * 3 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + (1 - far) * 0.5 + (towards ? (1 - (go[0] * towards[0] + go[2] * towards[1])) * 1.4 : 0)
+    const dear = Math.max(0, 0.3 - across) * 3 + Math.max(0, 0.06 - over) * 12 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + Math.abs(1 - far) * 0.5 + (towards ? 2 * hides(w, o, go, it, size, him, towards) : 0)
     if (!best || dear < best.dear) best = { at: o, dear }
   }
   return best?.at ?? null
+}
+
+/** How much of a peak that stands far off in that direction one does not see: something is before it, the bell, he; or it is out of the picture. */
+function hides(w: World, o: V3, go: V3, it: V3, size: number, him: V3, [x, z]: readonly [number, number]): number {
+  const to = unit([x, 0.09, z]), off = (p: V3): number => Math.acos(Math.max(-1, Math.min(1, dot(to, p)))), beside = (p: V3, r: number): number => { const d = sub(p, o), l = Math.hypot(...d); return Math.max(0, r / l + 0.09 - off([d[0] / l, d[1] / l, d[2] / l])) * 5 }
+  const walls = [-0.05, 0, 0.05].filter((k) => w.solid.ray(o, [o[0] + (to[0] - to[2] * k) * 200, o[1] + to[1] * 200, o[2] + (to[2] + to[0] * k) * 200])).length
+  return walls * 0.5 + beside([it[0], it[1] - size * 0.05, it[2]], size * 0.56) + beside(him, 1.5) * 0.7 + Math.max(0, off(go) - 0.5) * 3
 }
 
 /** He and it, and slowly nearer. */

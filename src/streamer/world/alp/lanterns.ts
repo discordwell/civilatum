@@ -1,6 +1,6 @@
-import { ball, dice, tube, turned, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, ball, cross, dice, sub, tube, turned, unit, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
-import type { Actor, Cone, Prop, Site, Spot, State, World } from '../types'
+import type { Actor, Cone, Prop, Shot, Site, Spot, State, World } from '../types'
 import { lit, told } from './now'
 import { ALP } from './stuff'
 
@@ -11,6 +11,8 @@ import { ALP } from './stuff'
 const STAND: readonly (readonly [x: number, z: number, size: number])[] = [
   [247, -262, 1], [228, -318, 0.9], [170, -322, 1], [112, -298, 0.95], [66, -264, 1], [79, -214, 0.9], [40, -181, 1], [14, -146, 0.95], [46, -92, 1], [77, -52, 0.9], [59, -8, 1], [70, 36, 0.95], [36, 66, 1],
 ]
+/** The same without their size: low grass round each. */
+export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.map(([x, z]) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [6, heightAt(w.land, 6, 88), 88], yaw: -Math.PI / 2 }
 /** Ticks after the great bell at which the first one goes on, and from one to the next. */
@@ -45,7 +47,7 @@ const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: numb
 
 /** Between them, low in the grass: each a point that comes and goes. */
 const WORMS = 150
-function worms(sink: Sink, s: State, all: readonly V3[], w: World): void {
+function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): void {
   const [x, , z] = s.ride.at
   all.forEach((a, i) => {
     const b = all[i + 1], much = burns(s, i)
@@ -53,7 +55,12 @@ function worms(sink: Sink, s: State, all: readonly V3[], w: World): void {
     for (let k = 0; k < WORMS / all.length * 2; k++) {
       const q = (n: number): number => dice(i * 97 + k * 7 + n), u = q(1), side = (q(2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, px = a[0] + (b[0] - a[0]) * u + ((b[2] - a[2]) / l) * side, pz = a[2] + (b[2] - a[2]) * u - ((b[0] - a[0]) / l) * side
       const glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.055 + q(5) * 0.03
-      if (glows > 0.08) ball(sink, turned([px, heightAt(w.land, px, pz) + 0.25 + q(6) * 0.5, pz], 0), [r, r, r], [1.1 * glows, 2.6 * glows, 0.5 * glows], ALP.glow, 5)
+      if (glows < 0.08) continue
+      const o: V3 = [px, heightAt(w.land, px, pz) + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.1 * glows, 2.6 * glows, 0.5 * glows]
+      if (far < 14) { ball(sink, turned(o, 0), [r, r, r], c, ALP.glow, 6); continue }
+      // From farther off it is a point of light, turned to whoever looks.
+      const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = r * 1.15
+      sink.quad(add(o, x, -wide), add(o, y, -wide), add(o, x, wide), add(o, y, wide), z, c, ALP.glow)
     }
   })
 }
@@ -61,20 +68,20 @@ function worms(sink: Sink, s: State, all: readonly V3[], w: World): void {
 export function lanterns(site: Site): void {
   const home = STAND.length, at: V3[] = STAND.map(([x, z]) => [x, site.land(x, z), z])
   for (const [x, z, size] of STAND) site.put(LANTERN, x, z, { size, yaw: x * 0.7 })
-  const lights = (s: State, w: World | null): Cone[] => {
+  const lights = (s: State): Cone[] => {
     const [x, , z] = s.ride.at
-    return at.flatMap((o, i) => { const k = burns(s, i); return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] }).concat(w ? [] : [])
+    return at.flatMap((o, i) => { const k = burns(s, i); return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] })
   }
   const actor: Actor<{ home: V3 | null }> = {
     id: 'alp.lanterns', at: [60, 0, -100], wakes: 1e4, seen: 1e4, roams: true,
     begin: () => ({ home: null }),
     step(me, _s, w) { me.home ??= gathersAt(w).at },
-    lights: (me, s) => { const all = lights(s, null), k = burns(s, home); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
+    lights: (me, s) => { const all = lights(s), k = burns(s, home); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
     draw(me, sink, s, shot, w) {
       if (!lit(s)) return
       const all = me.home ? [...at, me.home] : at
       all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.[2] ?? 1; if (k > 0.02) flame(sink, [o[0], o[1] + 1.24 * size, o[2]], size * (1 + Math.max(0, far - 60) * 0.012), k, s.tick / 60, i) })
-      worms(sink, s, all, w)
+      worms(sink, s, all, w, shot)
     },
   }
   site.actor(actor)

@@ -36,6 +36,20 @@ it('a bell rings once for whoever stays under it, and lets him go again', () => 
   expect(s.held ?? null).toBeNull()
 })
 
+// Each place hangs its own, and one had hung just out of his reach (2026-12-31).
+it('every bell rings for whoever stands right under it', () => {
+  for (const { bell: b } of bellsOf(w)) {
+    const { s, r, goes } = begins({ bells: ['yard'], at: [0, 23, 90, 0] })
+    goes({}, () => false, 2)
+    r.bells = []
+    const y = w.solid.under(b.at[0], b.at[1] - (b.size ?? 2.2) * 1.05, b.at[2])?.y
+    expect(y, `${b.id} hangs over something`).toBeDefined()
+    Object.assign(s.ride, { at: [b.at[0], y, b.at[2]], v: 0 })
+    goes({}, () => s.moments.some((m) => m.kind === 'bell' && m.what === b.id), 30)
+    expect(s.moments.some((m) => m.kind === 'bell' && m.what === b.id), b.id).toBe(true)
+  }
+})
+
 it('whoever comes back has his bells, his hats, whoever he has brought home, his hour and his place', () => {
   const kept = { bells: ['yard', 'mill'], hats: [], home: ['snail'], hour: 0.2, at: [120, 20, 120, 1] }, { s, r } = begins(kept)
   expect(r.bells).toEqual(kept.bells)
