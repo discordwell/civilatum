@@ -242,11 +242,11 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
     dust(fx, add(add(add(back(), f.ahead, -0.7 * way), f.up, 0.1), f.right, pm(fx) * 0.25 + outside * 0.25), add(add(mul(f.ahead, r.v * (0.12 + 0.16 * next(fx))), f.right, side), f.up, 0.5 + 0.9 * next(fx)), f.dust, 0.26 + 0.28 * fast + 0.22 * skid, 0.8 + 0.2 * fast + 0.15 * skid, 42 + 14 * fast)
   })
   // From a walk on two or three good ones a second, out from under him to both sides, where one sees them.
-  if (v > 4) owe('puffs', ((2.4 + 1.4 * fast) / 60) * clamp(floor.dust * 3), () => {
+  if (v > 4) owe('puffs', ((2.7 + 1.6 * fast) / 60) * clamp(floor.dust * 3), () => {
     const side = next(fx) < 0.5 - 0.4 * outside ? -1 : 1, at = add(add(add(r.at, f.ahead, (-0.35 - 0.3 * next(fx)) * way), f.up, 0.1), f.right, side * 0.5)
-    // Each is a few lumps, the one that sets out first the largest: a single one is a round spot.
-    const runs = r.v * (0.24 + 0.12 * next(fx)), out = side * (1.2 + 0.9 * next(fx))
-    for (const k of [1, 0.75, 0.55, 0.45]) dust(fx, add(add(at, f.ahead, pm(fx) * 0.22), f.right, side * 0.24 * next(fx)), add(add(mul(f.ahead, runs * (0.8 + 0.4 * next(fx))), f.right, out * (0.6 + 0.6 * next(fx))), f.up, 0.45 + 0.75 * next(fx)), f.dust, (0.17 + 0.05 * fast) * k, 0.95, 50)
+    // Each is a few lumps (one alone is a round spot), and goes along with him for a moment: the eye is before him, and what stays behind at once is behind his wheel.
+    const runs = r.v * (0.62 + 0.25 * next(fx)), out = side * (1.6 + 0.9 * next(fx))
+    for (const k of [1, 0.85, 0.7]) dust(fx, add(add(at, f.ahead, pm(fx) * 0.22), f.right, side * 0.24 * next(fx)), add(add(mul(f.ahead, runs * (0.8 + 0.4 * next(fx))), f.right, out * (0.6 + 0.6 * next(fx))), f.up, 0.45 + 0.75 * next(fx)), f.dust, (0.21 + 0.05 * fast) * k, 0.9, 50)
   })
   owe('bits', floor.bits * (0.42 * fast + 0.12 * clamp(v - 5.5) + 1 * skid * clamp(v / 6) + 0.12 * lies * fast), () => {
     const up = 1 + 2.6 * next(fx) * (0.5 + 0.6 * fast + 0.5 * skid)

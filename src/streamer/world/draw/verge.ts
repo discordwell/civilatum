@@ -65,12 +65,16 @@ vec4 verge(vec3 way, vec3 n, float px, out vec2 lean, out float side, out float 
   }
   float e=max(.009,px*.6);
   lean=clamp(vec2(ledge(q+vec2(e,0.)).x-ledge(q-vec2(e,0.)).x,ledge(q+vec2(0.,e)).x-ledge(q-vec2(0.,e)).x)/(2.*e),-3.,3.)*near_;
+  // The side stands upright, all of it: asked point by point it was a zip of light and dark.
+  lean=mix(lean,vTo*2.4,side);
   if(film.y>.5&&y<-.008){
+    // From before the side, or it lies in its own shadow.
+    vec2 at=q-vTo*.02*side;
     float straight=max(dot(key,n),.12);
     vec2 run=(key.xz-n.xz*straight)/straight;
     for(int i=0;i<${UP};i++){
       float t=-y*(float(i)+.6)/${UP}.;
-      light=min(light,1.-smoothstep(.0,.014,ledge(q+run*t).x-y-t));
+      light=min(light,1.-smoothstep(.0,.014,ledge(at+run*t).x-y-t));
     }
   }
   if(h.z<.5) crack=(1.-smoothstep(.5,1.6,-h.y/max(px,.004)))*smoothstep(-.3*THICK,-.75*THICK,y);

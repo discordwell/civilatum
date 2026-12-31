@@ -296,7 +296,7 @@ void main(){
       // Where it has broken off one sees into it.
       c=mix(c,body_*(.55+.45*blots(vec2(G.x-G.z,G.x+G.z)/.31).g),side);
       // Bits of it, and none of them black: from afar that is pepper.
-      c=mix(c*(1.-.36*bit.z),mix(body_,loose,.3)*1.12*bit.y,bit.x)*(1.-.8*crack);
+      c=mix(c*(1.-.36*bit.z),mix(body_,loose,.3)*1.12*bit.y,bit.x)*(1.-.6*crack);
       n=normalize(n+vec3(dome.x,.15,dome.y)*1.1*bit.x);
     }
 #else

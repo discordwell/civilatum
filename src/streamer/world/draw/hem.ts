@@ -17,14 +17,18 @@ const BLADES: Readonly<Partial<Record<Floor, number>>> = { grass: 0.8, sand: 0.3
 /** Numbers of one: where (x and z, in points of the paint), which way over the edge, its own number; and its colour. */
 const EACH = 5
 
+const ROUND = 8
 const stone = (): number[] => {
-  // A lump, its foot in the ground: two rings of six and a top.
+  // A lump, its foot in the ground: three rings and a top, so that nobody counts its corners.
   const at = (ring: number, i: number): V3 => {
-    const a = ((i + ring * 0.5) / 6) * Math.PI * 2, r = [1, 0.8, 0][ring]!
-    return [Math.cos(a) * r, [-0.25, 0.42, 0.72][ring]!, Math.sin(a) * r]
+    const a = ((i + ring * 0.5) / ROUND) * Math.PI * 2, r = [1, 0.96, 0.62, 0][ring]!
+    return [Math.cos(a) * r, [-0.25, 0.24, 0.6, 0.74][ring]!, Math.sin(a) * r]
   }
   const out: V3[] = []
-  for (let i = 0; i < 6; i++) out.push(at(0, i), at(1, i), at(0, i + 1), at(0, i + 1), at(1, i), at(1, i + 1), at(1, i), at(2, 0), at(1, i + 1))
+  for (let i = 0; i < ROUND; i++) {
+    for (const k of [0, 1]) out.push(at(k, i), at(k + 1, i), at(k, i + 1), at(k, i + 1), at(k + 1, i), at(k + 1, i + 1))
+    out.push(at(2, i), at(3, 0), at(2, i + 1))
+  }
   return out.flat()
 }
 /** Three blades, each bent once: from side to side, up, which one. */

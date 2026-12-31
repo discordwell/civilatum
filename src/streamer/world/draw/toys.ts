@@ -252,7 +252,7 @@ void main(){
     float black_=max(-worn,0.)*(.45+.75*fract(sin(f1.w*12.98+2.)*437.5));
     worn=max(worn,0.);
     vec4 skid=fleece(vec3(W.x*.42+f1.w*.31,W.y*3.4+.5*W.x+f1.w,W.z*.42+f1.w*.17),M);
-    c=mix(c,c*vec3(.2,.17,.2)+.012,.85*smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g)*step(.02,black_));
+    c=mix(c,c*vec3(.3,.19,.12)+vec3(.01,.004,.0),.85*smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g)*step(.02,black_));
     c=mix(c,vec3(bright(c))*1.12+.02,.16*scuff+.62*worn);
     glint=1.-.55*smoothstep(.35,.75,tuft.b)-.4*worn-.3*black_;
     // Dimples as deep as a hair is thick: they break the shine up.

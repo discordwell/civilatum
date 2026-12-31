@@ -431,7 +431,7 @@ float underHim(vec3 p){
   float down=touch.y-p.y, wide=lay.w*lantern.w;
   vec2 o=vec2(dot(q,to)/.98,dot(q,vec2(-to.y,to.x))/1.1)/wide;
   float k=max(1.-dot(o,o),0.), d=dot(q,q)/(lay.w*lay.w);
-  return 1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.16*exp(-1.1*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
+  return 1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
 }
 /** Where he is in the shade it is lighter round him: his lamp shines on it. */
 float besideHisFeet(vec3 p, float sun){

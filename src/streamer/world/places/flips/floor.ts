@@ -58,7 +58,7 @@ function duck(s: Sink, x: number, z: number, looks: number, size: number): void 
   const lies = flat(x, z, looks, 0.016), f = { ...lies, y: mul(lies.y, 1.9) }
   const mid = [0.1, 0.05] as const
   // Oil on asphalt: a dark pool, a thread of colour at its shore, and round it the asphalt is dark with what it has drunk. (With broad violet rings one took it for a hole, or a carpet.)
-  for (const [k, high, c, stuff] of [[0.16, 0, mix3(asphalt(x, z), soot, 0.62), STUFF.road], [0.024, 0.003, [0.36, 0.44, 0.58], STUFF.gloss], [0.012, 0.006, [0.5, 0.36, 0.5], STUFF.gloss], [0, 0.009, [0.17, 0.125, 0.235], STUFF.gloss]] as const) {
+  for (const [k, high, c, stuff] of [[0.16, 0, mix3(asphalt(x, z), soot, 0.62), STUFF.road], [0.024, 0.003, [0.36, 0.44, 0.58], STUFF.gloss], [0.012, 0.006, [0.36, 0.33, 0.42], STUFF.gloss], [0, 0.009, [0.17, 0.125, 0.235], STUFF.gloss]] as const) {
     const n = LEAK.length, at = (i: number): V3 => {
       const a = LEAK[(i + n - 1) % n]!, b = LEAK[i % n]!, d = LEAK[(i + 1) % n]!, [u, v] = [d[0] - a[0], d[1] - a[1]], l = Math.hypot(u, v)
       return atIn(f, [(b[0] + (v / l) * k) * size, (b[1] - (u / l) * k) * size, high])
