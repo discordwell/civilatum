@@ -11,7 +11,8 @@ export const LOT = { x: 194, z: -152, half: [60, 54], round: 30 } as const
 export const RIM = { r: 7, high: 3.6 }
 /** How far out its lip is. */
 export const LIP = Math.sqrt(RIM.r ** 2 - (RIM.r - RIM.high) ** 2)
-export const GATE = { x: 140.4, z: -109.4, wide: 12, yaw: 0.67 }
+/** `more`: so many metres wider on the side from which one comes along the ring road: there the end of the rim stood in the way of whoever turned to the gate as soon as he saw it (2026-12-31). */
+export const GATE = { x: 140.4, z: -109.4, wide: 12, more: 7.5, yaw: 0.67 }
 export const DECK = { x0: 134, x1: 142, z0: -194.5, z1: -146, high: 9 }
 /** Up to the deck, from the gate along the rim. */
 export const UP = { x0: 135.6, x1: 140.8, z0: -116, z1: -146 }

@@ -19,6 +19,7 @@ export function gates(site: Site): void {
     const yaw = TURNED[id] ?? Math.atan2(z, -x)
     gate(site, name, x, z, yaw, COATS[id])
     narrow({ x, z, yaw, wide: 8, long: 2, low: 4.5 })
+    site.lure({ id: `gate-${id}`, at: [x, site.land(x, z), z], way: yaw + Math.PI, far: 40, hits: 3, gate: true })
     site.spot(`gate-${id}`, x - Math.cos(yaw) * 12, z + Math.sin(yaw) * 12, yaw)
   }
   narrow({ x: 0, z: 176, yaw: Math.PI / 2, wide: 9, long: 6, low: 3.7 })

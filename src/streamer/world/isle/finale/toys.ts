@@ -51,13 +51,20 @@ export function hand(me: Finale, c: Cursor, s: State, w: World, d: Deck, at: V3)
     else if (long >= 0 && long < 40) me.press = s.tick
   }
   if (s.tick === me.press + Math.round(DIP.down * 60)) clicks(me, c, s, w, at)
+  if (me.twice !== undefined && s.tick >= me.twice) {
+    me.twice = undefined
+    me.clicks = 2
+    say(s, 'tk', 2, at, 1)
+    hopsOff(me, s)
+  }
 }
 
 function clicks(me: Finale, c: Cursor, s: State, w: World, at: V3): void {
   if (me.on) {
+    // One press is a double click: whoever had pressed once and saw nothing come of it flew away again, for a minute (2026-12-31).
     me.clicks++
     say(s, 'tk', 2, at, 1)
-    if (me.clicks > 1) hopsOff(me, s)
+    me.twice ??= s.tick + 11
     return
   }
   click(c, s, at)

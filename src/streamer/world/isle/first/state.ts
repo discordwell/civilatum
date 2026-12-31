@@ -28,6 +28,10 @@ export interface First {
   comer: Comer | null
   /** Since when nothing has answered him. */
   quiet: number
+  /** For so many ticks he has wanted back, on the mountain: comers/scruff.ts. */
+  backs?: number
+  /** The ticks at which he has fallen back into the sea of late; for how many he has been dry since, how high the sea was, and how far over it he has been: comers/scruff.ts. */
+  dips?: { at: number[]; dry: number; sea: number; high: number }
 }
 /** Something on small feet: where it is, how fast, and what it is about. */
 export interface Runner { does: 'lies' | 'runs' | 'gone'; at: V3; yaw: number; v: number; since: number; hop: number }

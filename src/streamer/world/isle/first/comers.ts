@@ -12,7 +12,7 @@ import { scruff } from './comers/scruff'
 
 export type ComerId = 'ball' | 'car' | 'chick' | 'coin' | 'kite' | 'scruff'
 /** On its way now. `n` is how often this one has come before; `does` and `m` are its own. */
-export interface Comer { kind: ComerId; tick: number; at: V3; yaw: number; v: number; side: 1 | -1; n: number; hop: number; does: string; since: number; m: number; shoves?: boolean; /** The arrow and the way up the mountain: from there to there in its metres (comers/scruff.ts). */ goes?: { how: 'over' | 'up'; d: number; to: number; waits: boolean } }
+export interface Comer { kind: ComerId; tick: number; at: V3; yaw: number; v: number; side: 1 | -1; n: number; hop: number; does: string; since: number; m: number; shoves?: boolean; /** The arrow takes him off the mountain. */ out?: boolean; /** The arrow and the way up the mountain: from there to there in its metres (comers/scruff.ts). */ goes?: { how: 'over' | 'up'; d: number; to: number; waits: boolean } }
 export interface ComerKind {
   /** Is there room for it here? */
   can(s: State, w: World): boolean

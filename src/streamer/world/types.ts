@@ -411,6 +411,8 @@ export interface Lure {
   /** From so many metres on it draws (26), and so near he has it (1.6). */
   far?: number
   hits?: number
+  /** A gate: only for whoever has turned to it himself; and where a wall is in between, the road leads him on and he turns in where it opens. */
+  gate?: boolean
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
@@ -655,7 +657,7 @@ export interface Wheel {
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
-  cliff?: { pushed: number; over: number | null; fast?: number
+  cliff?: { pushed: number; over: number | null; fast?: number; /** Ticks since he was last in the water. */ dry?: number
     /** Into a boat: how fast along x and z, and which way he will face there. */
     onto?: { by: readonly [number, number]; yaw: number } }
   /** How far the log is rolling under him, in deep water and without a ring: 0 to 1. ride/wheel.ts */
@@ -669,6 +671,8 @@ export interface Wheel {
   own?: number
   /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
   to?: { id: string; tick: number; open: boolean; /** What it costs him, in metres. */ cost?: number }
+  /** The gate he has turned to and cannot reach in a straight line; `open` once he can. */
+  wish?: { id: string; at: V3; way: number; tick: number; open?: boolean }
   back?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean

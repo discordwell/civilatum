@@ -218,7 +218,7 @@ export function rimLine(): { x: number; z: number; n: readonly [number, number] 
   }
   // By the west, the north, the east and the south.
   const Q = Math.PI / 2
-  arc(w, s, gate + gap, 2 * Q)
+  arc(w, s, gate + gap + GATE.more / r, 2 * Q)
   arc(w, n, 2 * Q, 3 * Q)
   arc(e, n, 3 * Q, 4 * Q)
   arc(e, s, 0, Q)

@@ -87,11 +87,14 @@ export interface Finale {
   /** It has come by itself once, so that he knows of it; and he has called it himself. */
   shown: boolean
   knows: boolean
+  /** He has had himself set down with S. */
+  sat?: boolean
   off: boolean
   /** The tick at which he has clicked the button on the top of everything twice; the game goes on from there. */
   done: number
-  /** Clicks on that button so far. */
+  /** Clicks on that button so far; and the tick at which the second one of a double click comes by itself. */
   clicks: number
+  twice?: number
 }
 export const begins = (): Finale => ({
   phase: null, tick: 0, open: 0, near: [0, 0, 0], cut: null, down: [0, 0, 0], swats: 0, swat: null, waves: [], stuck: 0, ups: 0, slid: 0, thrown: 0, way: null, left: 0, tug: 0, hats: [], kept: 0,
