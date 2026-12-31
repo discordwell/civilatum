@@ -38,7 +38,7 @@ export interface Fx {
   wake: { tick: number; at: V3; much: number }[]
   /** Numbers that have been thrown, and what is owed of dust, bits and rut from one tick to the next. */
   n: number
-  owes: { dust: number; bits: number; crumbs: number; spray: number; drops: number }
+  owes: { dust: number; puffs: number; bits: number; crumbs: number; spray: number; drops: number }
   /** How long the mark has stood there. */
   marked: number
 }
@@ -61,7 +61,7 @@ export const softOver = (): void => void (softs.length = 0)
 export const PRINTS = 60
 const MOST = { pieces: 260, puffs: 110, ruts: 150, melt: 170 }
 const kept = new WeakMap<State, Fx>()
-export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, prints: [], wake: [], n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
+export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, prints: [], wake: [], n: s.seed * 7, owes: { dust: 0, puffs: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
 /** A mark of somebody else's, in a picture for which the state is a copy: that of the climb (places/heap/climbsigns.ts). */
 export const marked = (s: State, now: Now): void => void kept.set(s, { ...newFx(s), now })
 /** What there is now, for whoever paints it. */

@@ -254,8 +254,8 @@ const PAINTED: Record<Relief, string> = {
   // Where the edge of a floor has broken (verge.ts): no height, but the number of each piece, and how far it is to the next.
   broken: `
   vec2 v=vec2(hills(p,ivec2(23),5),hills(p,ivec2(23),6))-.5;
-  vec4 a=cells(p+.012*v,ivec2(8),71), b=cells(p+.008*v,ivec2(23),72);
-  return vec3(0.,.74*a.w+.26*b.w,min(a.y*2.,1.)); `,
+  vec4 a=cells(p+.01*v,ivec2(8),71);
+  return vec3(0.,a.w,min(a.y*2.,1.)); `,
 }
 
 const FRAGMENT = `

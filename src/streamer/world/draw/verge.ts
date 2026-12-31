@@ -5,12 +5,12 @@ import type { Floor } from '../types'
 import { layerOf, RELIEFS } from './relief'
 
 /** Which lies on which: the higher number on the lower one. Turf grows round a path of earth and hangs over it. */
-const LIES: Readonly<Record<Floor, number>> = {
+export const LIES: Readonly<Record<Floor, number>> = {
   wood: 16, metal: 15, plate: 14, rubber: 13, road: 12, stone: 11, cloth: 10, paper: 9, card: 8, grass: 6, dirt: 5, mud: 4, sand: 3, wet: 2, ice: 1, glass: 1, cloud: 0,
 }
 /** How ragged it breaks (m), and how round its edge is (m). */
 const BREAKS: Readonly<Partial<Record<Floor, readonly [ragged: number, round: number]>>> = {
-  road: [0.34, 0.035], stone: [0.3, 0.04], dirt: [0.4, 0.06], mud: [0.3, 0.07], sand: [0.3, 0.08], grass: [0.34, 0.06], card: [0.2, 0.012], paper: [0.24, 0.01], wood: [0.05, 0.015], metal: [0.02, 0.012], plate: [0.02, 0.012],
+  road: [0.3, 0.03], stone: [0.28, 0.04], dirt: [0.34, 0.05], mud: [0.3, 0.07], sand: [0.3, 0.08], grass: [0.34, 0.06], card: [0.2, 0.012], paper: [0.24, 0.01], wood: [0.05, 0.015], metal: [0.02, 0.012], plate: [0.02, 0.012],
 }
 const list = (of: (f: Floor) => string): string => FLOORS.map(of).join()
 
@@ -21,14 +21,18 @@ export const VERGE = `
 const float LIES[${FLOORS.length}]=float[${FLOORS.length}](${list((f) => `${LIES[f]}.`)});
 const vec2 BREAKS[${FLOORS.length}]=vec2[${FLOORS.length}](${list((f) => `vec2(${(BREAKS[f] ?? [0.2, 0.04]).map((v) => v.toFixed(3)).join()})`)});
 const float THICK=${THICK};
-// The edge near this pixel as a straight line: how far inside the upper floor it is (m), and which way that grows; how it breaks and how round it is; how much is loose there; how fine the tile has to be.
-float vIn, vLoose, vFine;
+// The edge near this pixel as a straight line: how far inside the upper floor it is (m), and which way that grows; how it breaks and how round it is; how much is loose there; how fine the tile has to be; and how far it has come apart, where a path ends (frays.ts).
+float vIn, vLoose, vFine, vFray;
 vec2 vTo, vAt, vHow;
 /** At a point of the map. x: how high whatever lies there is, under the plane of the land; y: metres inside the slab; z: 1, it is the slab, 0, what lies beside it or has drifted over it. */
 vec3 ledge(vec2 q){
   vec4 r=textureLod(relief,vec3(q/${RELIEFS.broken[0].toFixed(1)},${layerOf('broken')}.),vFine);
-  float s=vIn+dot(vTo,q-vAt)+(r.b-.5)*vHow.x, t=clamp(1.-s/vHow.y,0.,1.);
-  float slab=s<=0.?-1.:-vHow.y*(1.-sqrt(max(1.-t*t,0.)))-.02*(1.-smoothstep(.0,.07,r.a))*(1.-smoothstep(.12,.5,s));
+  float s=vIn+dot(vTo,q-vAt)+(r.b-.5)*vHow.x, near_=1.-smoothstep(.1,.55,s);
+  // At its end the pieces drift apart, and here and there one is gone.
+  if(vFray>.01){ near_=max(near_,vFray); s=min(s,r.a*.25+.03-.13*vFray-step(fract(r.b*13.7),.7*vFray-.3)); }
+  float t=clamp(1.-s/vHow.y,0.,1.);
+  // Along its edge it has cracked, and each piece has settled as it liked.
+  float slab=s<=0.?-1.:-vHow.y*(1.-sqrt(max(1.-t*t,0.)))-near_*(.03*(1.-smoothstep(.02,.1,r.a))+.045*fract(r.b*5.3));
   float ground=-THICK*(1.-smoothstep(.1,.75,-s))+vLoose*(1.-smoothstep(-.1,.03+2.2*vLoose,s));
   return ground>slab?vec3(min(ground,0.),s,0.):vec3(slab,s,1.);
 }
@@ -77,12 +81,12 @@ vec3 bits(vec2 q, float off, float px, out vec2 dome){
   vec3 all=vec3(0.,1.,0.);
   dome=vec2(0.);
   vec2 sun=normalize(key.xz+vec2(1e-4,0.));
-  for(int i=0;i<3;i++){
-    float freq=i==0?3.4:i==1?7.7:19., aa=px*freq;
+  for(int i=0;i<2;i++){
+    float freq=i==0?3.4:7.7, aa=px*freq;
     if(aa>.5) continue;
     vec2 pos=q*freq+float(i)*vec2(3.7,9.1);
     vec3 seed=mould(floor(pos)+float(i)*31.);
-    if(seed.z>(i==0?.46:i==1?.5:.3)*exp(-max(off,0.)*(i==0?3.4:i==1?2.8:2.2))) continue;
+    if(seed.z>(i==0?.3:.34)*exp(-max(off,0.)*(i==0?3.4:2.8))) continue;
     vec2 v=fract(pos)-.5-.36*(seed.xy-.5), a=abs(v), b=abs(v+sun*(.1+.14*seed.x));
     float r=.13+.2*seed.x, d=max(max(a.x,a.y*1.15),(a.x+a.y)*.74), k=1.-smoothstep(r-aa,r+aa,d);
     all.z=max(all.z,(1.-smoothstep(r*.8,r*1.1+aa,max(max(b.x,b.y*1.15),(b.x+b.y)*.74)))*(1.-smoothstep(.2,.5,aa)));

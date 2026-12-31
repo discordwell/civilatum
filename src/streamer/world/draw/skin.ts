@@ -59,10 +59,13 @@ function* cut(gl: GL, m: Sculpt) {
   }
 }
 
+/** From so many radians a second on the holes of his cheese smear, at so many all the way: along 20 degrees of its turn. */
+const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
+
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
   const dark = pass(gl, FIT, NOTHING)
-  let figures: readonly Skinned[] = [], drawn = 0, others = 0
+  let figures: readonly Skinned[] = [], drawn = 0, others = 0, turns = 0
   let yarn: WebGLTexture | null = null
 
   function draw(p: Pass, f: Skinned, level: number, cost: Counted, fluffy = false, through = false) {
@@ -133,8 +136,9 @@ export function skin(gl: GL) {
         yield
       }
     },
-    /** Who is in this picture. From number `from` on they are he. */
-    fill(all: readonly Skinned[], from: number) {
+    /** Who is in this picture. From number `from` on they are he, and his wheel turns so fast (radians a second). */
+    fill(all: readonly Skinned[], from: number, whirl = 0) {
+      turns = Math.abs(whirl)
       figures = all
       drawn = all.length
       others = from
@@ -157,6 +161,7 @@ export function skin(gl: GL) {
           gl.uniform1f(p.at('ghost'), ghost)
           gl.uniform1f(p.at('behind'), ghost ? behind : 0)
           gl.uniform1f(p.at('his'), his ? 1 : 0)
+          gl.uniform1f(p.at('whirl'), his ? SMEAR.half * Math.min(1, Math.max(0, (turns - SMEAR.from) / (SMEAR.all - SMEAR.from))) : 0)
           gl.uniform1f(p.at('thin'), cost.level > 2 ? 0.6 : 0)
         }
         begun = true

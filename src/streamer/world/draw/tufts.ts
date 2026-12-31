@@ -6,6 +6,7 @@ import { COVER_DEEP } from './cover'
 import type { View } from './eye'
 import type { GL, Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
+import { HEM_PLACE } from './hem'
 import { BLOTS } from './marks'
 import { FINER } from './paintwork'
 import type { Counted } from './still'
@@ -39,10 +40,14 @@ vec2 breeze(vec2 p){
 
 export const TUFT_VERTEX = `
 ${AIR}
+#ifdef HEM
+${HEM_PLACE}
+#else
 layout(location=0) in vec4 blade; // from side to side, up, which one, and for a flower which part of it
-uniform mat4 vp;
 uniform vec2 corner;
 uniform int across;
+#endif
+uniform mat4 vp;
 uniform vec4 ring;    // metres apart, from, to
 uniform vec2 shape;   // how broad and how tall
 uniform highp sampler2D heights;
@@ -56,10 +61,61 @@ ${COMMON}
 ${WIND}
 ${BREEZE}
 ${TREAD}
+#ifdef HEM
+/** One of those that lie along an edge (hem.ts): a piece that has broken off, or a few blades that lean over it. */
+void edging(){
+  // The edge does not run where the paint has it, but as nothing grows along a ruler (soil.ts).
+  vec2 rough=lies.xy/${FINER}.*lay.y-lay.x;
+  vec2 bent=(vec2(textureLod(marks,vec3(rough/17.,${BLOTS}.),0.).r,textureLod(marks,vec3(rough/71.,${BLOTS}.),0.).b)-.5)*1.1;
+  vec2 g=(lies.xy-bent)/${FINER}., at=g*lay.y-lay.x;
+  float d=length(at-whence(eye).xz), r=lies.w, size=1.-smoothstep(20.,30.,d);
+  if(size<=0.||texelFetch(places,ivec2(floor(g)),0).g>.5||before(vec3(at.x,0.,at.y))<0.) return;
+  int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
+  if(whose<${MOST_PLACES}) size*=smoothstep(0.,1.6,finished(vec3(at.x,0.,at.y),spots[whose]));
+  vec4 b=textureLod(bed,(g+.5)/lay.z,0.);
+  vec3 up=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
+  if(size<.02||up.y<.75) return;
+  ivec2 i=ivec2(floor(g)), m=ivec2(int(lay.z)-1);
+  vec2 u=g-vec2(i);
+  float y=mix(mix(texelFetch(heights,i,0).r,texelFetch(heights,min(i+ivec2(1,0),m),0).r,u.x),
+    mix(texelFetch(heights,min(i+ivec2(0,1),m),0).r,texelFetch(heights,min(i+ivec2(1,1),m),0).r,u.x),u.y)+swell(at);
+  if(cutMany.x>.5&&cutaway(whither(vec3(at.x,y,at.y)),true)) return;
+  vec2 from=at-foot.xz;
+  float near_=(1.-smoothstep(.65,1.25,length(from)/lay.w))*foot.w, turn=r*39.;
+  if(blades){
+    // Towards what they hang over, each a little its own way.
+    float k=fract(r*7.3+shape_.z*.37), a=lies.z+3.1416+(k-.5)*2.6, tall=(.2+.3*fract(r*5.1+shape_.z*.61))*size, h=shape_.y;
+    vec2 to=vec2(cos(a),sin(a)), side=vec2(-to.y,to.x), sway=breeze(at)+windHere(at)*.16;
+    vec2 over=(to*(.35+.75*fract(k*9.7))+sway*.6)*tall*h*h+side*shape_.x*(.011+.006*r)*(1.+d*.05)*(1.-h*h*.7);
+    over+=from/max(length(from),.2)*near_*tall*h;
+    P=vec3(at.x+(fract(turn)-.5)*.16+over.x,y-.02+tall*h*(1.-.35*h)*(1.-.8*near_),at.y+(fract(turn*1.7)-.5)*.16+over.y);
+    N=normalize(up+vec3(to.x,0.,to.y)*.5*h+vec3(side.x,0.,side.y)*shape_.x*.35);
+    vec3 dry=vec3(1.,.87,.57)*(.86+.3*k), c=dye.g>dye.r*1.02?mix(lawn(dye.rgb,.5),dry,step(.72,k)):dry;
+    C=vec4(c*mix(vec3(.68),vec3(1.15,1.12,1.),h),h);
+  }else{
+    // No two alike: broader, flatter, turned; he pushes them aside.
+    float large=(.034+.1*r*r)*size;
+    vec3 q=shape_*vec3(1.+.45*fract(turn),.7+.5*fract(turn*3.1),.75+.4*fract(turn*1.9));
+    q.xz+=.22*vec2(sin(shape_.z*3.+turn),cos(shape_.x*3.+turn*2.));
+    float c=cos(turn), s=sin(turn);
+    vec3 n=normalize(vec3(shape_.x,shape_.y*1.1+.35,shape_.z));
+    P=vec3(at.x,y-.012,at.y)+vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)*large+vec3(from.x,0.,from.y)/max(length(from),.2)*near_*.3;
+    N=normalize(vec3(n.x*c-n.z*s,n.y,n.x*s+n.z*c)+(up-vec3(0.,1.,0.)));
+    vec3 grey=mix(vec3(dot(dye.rgb,GREY3)),dye.rgb,dye.b>dye.r?.25:.85);
+    C=vec4((dye.b>dye.r?grey*vec3(1.75,1.62,1.5):grey*1.08)*(.82+.42*fract(turn*2.3))*mix(.55,1.,smoothstep(-.1,.45,shape_.y)),0.);
+  }
+  P=whither(P); N=turnedBy(N);
+  gl_Position=vp*vec4(P,1.);
+}
+#endif
 vec4 roll(vec2 p){ vec4 q=fract(vec4(p.xyx,p.x+p.y)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);
   P=vec3(0.); C=vec4(0.); N=vec3(0.,1.,0.);
+#ifdef HEM
+  edging();
+  return;
+#else
   vec2 cell=corner+vec2(gl_InstanceID%across,gl_InstanceID/across);
   vec4 r=roll(cell+ring.x*91.);
   vec2 at=(cell+.5+(r.xy-.5)*.95)*ring.x;
@@ -115,9 +171,14 @@ void main(){
   }
   float turn=r.x*6.283+blade.z*2.4;
   vec2 side=vec2(cos(turn),sin(turn));
-  // It lies down where he rolls, and where he has been it is still getting up.
+  // It lies down where he rolls, and where he has been it is still getting up. What is as tall as a flower does before the round of his wheel is over it.
   vec2 from=at-foot.xz;
-  float near_=1.-smoothstep(.35,1.25,length(from)/lay.w), press=max(near_*foot.w,.9*trodden(at,GRASS_UP));
+#ifdef FLOWER
+  const vec2 GIVES=vec2(.8,1.45);
+#else
+  const vec2 GIVES=vec2(.35,1.25);
+#endif
+  float near_=1.-smoothstep(GIVES.x,GIVES.y,length(from)/lay.w), press=max(near_*foot.w,.9*trodden(at,GRASS_UP));
   vec2 blown=windHere(at), sway=breeze(at)+vec2(sin(time*2.6+at.x*1.3+blade.z),cos(time*2.1+at.y*1.1+blade.z*2.))*.05*keyWind.w;
   sway+=blown*.16;
   float flat_=min(length(sway),1.);
@@ -158,6 +219,7 @@ void main(){
   C=vec4(c,up);
   P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);
+#endif
 #endif
 }`
 

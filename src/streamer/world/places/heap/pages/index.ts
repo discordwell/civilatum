@@ -17,7 +17,7 @@ import { HALF, leaf } from './leaf'
 export interface Page { at: V3; out: number; lean: number; seed: number; what: Drawing | null; size: number }
 /** Awake: number, the tick it begins to open and the one it begins to close (0: not yet), and until when it stays open at least. */
 type Awake = [i: number, from: number, shut: number, stays: number]
-export interface Pages { awake: Awake[]; now: number; him: V3; /** The tick of the last wave over the whole mountain; how many have opened since he came. */ wave: number; opened: number }
+export interface Pages { awake: Awake[]; now: number; him: V3; /** Where his wheel stands. */ foot: V3; /** The tick of the last wave over the whole mountain; how many have opened since he came. */ wave: number; opened: number }
 
 /** Metres from him at which one opens and at which it closes; ticks that takes; metres a second the wave runs down the mountain, and ticks they stay open then. */
 const OPENS = 21, SHUTS = 25, UNROLLS = 34, CRUMPLES = 20, RUNS = 24, STAYS = 60 * 17
@@ -33,13 +33,21 @@ function openness([, from, shut]: Awake, tick: number): number {
   const u = clamp((tick - from) / UNROLLS), v = shut ? 1 - clamp((tick - shut) / CRUMPLES) : 1
   return Math.max(0, (1 - (1 - u) ** 3 * Math.cos(u * 5.5)) * v * v * (3 - 2 * v))
 }
+/** Whoever stands before his wheel is knocked over, and lies on its back until he is off it: 0 it stands, 1 it lies. */
+export function knocked({ at, size }: Page, foot: V3): number {
+  if (Math.abs(foot[1] - at[1]) > 3) return 0
+  const u = clamp((Math.hypot(foot[0] - at[0], foot[2] - at[2]) - HALF[0] * 1.1 * size - 0.7) / 1.5)
+  return 1 - u * u * (3 - 2 * u)
+}
+/** How steep one leans that lies on its back; past that it has no upper edge any more. */
+const FLAT = 1.49
 /** Where its middle is, and which way it looks: at `him`, as far as it can turn. */
-function frameOf(p: Page, him: V3, open: number): Frame {
+export function frameOf(p: Page, him: V3, open: number, down = 0): Frame {
   const to = Math.atan2(p.at[2] - him[2], him[0] - p.at[0]), turn = clamp(Math.atan2(Math.sin(to - p.out), Math.cos(to - p.out)), -1.15, 1.15) * Math.min(1, open)
-  const yaw = p.out + turn, up = p.lean + (1 - Math.min(1, open)) * (Math.PI / 2 - p.lean)
+  const yaw = p.out + turn, stands = p.lean + (1 - Math.min(1, open)) * (Math.PI / 2 - p.lean), up = stands + Math.max(0, FLAT - stands) * down
   const z: V3 = [Math.cos(yaw) * Math.cos(up), Math.sin(up), -Math.sin(yaw) * Math.cos(up)], x = up > 1.5 ? ([Math.sin(yaw), 0, Math.cos(yaw)] as V3) : unit(cross([0, 1, 0], z)), y = cross(z, x)
-  // As a ball it lies on its back, open it stands on its lower edge.
-  return { o: add(p.at, [0, 1, 0], (HALF[1] * y[1] * 0.94 * Math.min(1.1, open) + 0.1) * p.size), x, y, z }
+  // As a ball it lies on its back, open it stands on its lower edge; knocked over it is pressed into the rest, or its corners, which curl up, would be half as high as his wheel.
+  return { o: add(p.at, [0, 1, 0], (HALF[1] * y[1] * 0.94 * Math.min(1.1, open) * (1 - down) + 0.1 - 0.26 * down) * p.size), x, y, z }
 }
 
 /** Row, metres from the middle of the road at which it begins, and metres between two of them. */
@@ -118,11 +126,12 @@ export function pages(site: Site, all: readonly Page[]): void {
 
   const actor: Actor<Pages> = {
     id: 'heap.pages', at: [0, 20, 0], wakes: 125, seen: 260, roams: true,
-    begin: () => ({ awake: [], now: 0, him: [0, 7, 160], wave: -REST, opened: 0 }),
+    begin: () => ({ awake: [], now: 0, him: [0, 7, 160], foot: [0, 7, 160], wave: -REST, opened: 0 }),
     step(me, s) {
       const him = s.fall?.him.at ?? s.ride.at
       // They look at whoever looks at them, and that is not he but somebody a little behind him.
       me.him = add(him, [-Math.cos(s.ride.yaw), 0.2, Math.sin(s.ride.yaw)], 9)
+      me.foot = [...s.ride.at]
       me.now = s.tick
       if (due(me, s)) {
         me.wave = s.tick
@@ -162,7 +171,7 @@ export function pages(site: Site, all: readonly Page[]): void {
     draw(me, sink, s, { at: eye }) {
       for (const a of me.awake) if (moves(a, s.tick)) {
         const u = openness(a, s.tick), p = all[a[0]]!
-        leaf(sink, frameOf(p, me.him, u), p.what ? p.seed : p.seed % 4, u, p.what ?? undefined, p.size, Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1], p.at[2] - eye[2]) > PLAIN * p.size)
+        leaf(sink, frameOf(p, me.him, u, knocked(p, me.foot)), p.what ? p.seed : p.seed % 4, u, p.what ?? undefined, p.size, Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1], p.at[2] - eye[2]) > PLAIN * p.size)
       }
     },
     copies(me): readonly Many[] {
@@ -176,7 +185,7 @@ export function pages(site: Site, all: readonly Page[]): void {
         const a = awake.get(i)
         // Until it stirs it is a ball, and once it is open a sheet; in between it is drawn as it is.
         if (!a || me.now < a[1]) put(ballOf(p), still[i]!)
-        else if (!moves(a, me.now)) put(sheetOf(p), twelve(frameOf(p, me.him, 1), p.size))
+        else if (!moves(a, me.now)) put(sheetOf(p), twelve(frameOf(p, me.him, 1, knocked(p, me.foot)), p.size))
       })
       return many
     },

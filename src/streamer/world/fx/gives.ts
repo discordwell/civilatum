@@ -6,7 +6,7 @@ import { headway } from '../ride/splat'
 import { known, TWICE } from '../../roll/knows'
 import { fromThunk, nearThunk, wouldLand } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
-import { CRUMBS, GIVES, RUNS, type Bit, type Gives } from './floors'
+import { CONFETTI, CRUMBS, GIVES, RUNS, type Bit, type Gives } from './floors'
 import { lay, next, pm, puff, rut, throwPiece, type Fx, type Lands } from './memory'
 
 // What he does to the world, tick by tick: the faster, the harder he brakes, the deeper he lies in a bend, the more of it. Everything has
@@ -39,22 +39,27 @@ function meadow(g: Gives, own: RGB): Gives {
 /** In a puddle (Place.pools) it is wet, whatever is under it. The world he is looked at in alone (hero/) has no places. */
 const splashes = (w: World, [x, y, z]: V3): boolean => !!w.map.places?.some(({ pools: p }) => p && Math.abs(y - p.at[1]) < 0.4 && p.deep(x, z) > 0.5)
 /** Where he touches the ground, and which ways lead from there. */
-interface Foot { at: V3; ahead: V3; right: V3; up: V3; floor: Gives; dust: RGB; ground: RGB }
+interface Foot { at: V3; ahead: V3; right: V3; up: V3; floor: Gives; dust: RGB; ground: RGB; /** Paper of a feast lies there too. */ party: boolean }
 function footOf(w: World, r: Wheel): Foot {
   const gives = GIVES[r.wet > 0.05 || splashes(w, r.at) ? 'wet' : r.floor]
   const c = Math.cos(r.yaw), n = Math.sin(r.yaw), [ux, uy, uz] = r.up
   const ahead = unit([c, (-ux * c + uz * n) / Math.max(0.3, uy), -n]), right = unit([n, (-ux * n - uz * c) / Math.max(0.3, uy), c])
   const own = earth(w, r.at)
-  const floor = own && gives.bit === 'blade' ? meadow(gives, own) : gives
+  const floor = own && gives.bit === 'blade' ? meadow(gives, own) : gives, tar = r.floor === 'road' || r.floor === 'rubber'
   const ground = own ?? floor.dark ?? floor.tint ?? [0.72, 0.68, 0.62]
-  return { at: r.at, ahead, right, up: r.up, floor, ground, dust: floor.tint ? (own ? mix3(floor.tint, own, 0.35) : floor.tint) : mix3(ground, WHITE, 0.34) }
+  // Dust is the floor in the light, and never smoke: what is dark blue as tarmac is pale and grey as dust.
+  const dust = floor.tint ? (own && !tar ? mix3(floor.tint, own, 0.35) : floor.tint) : mix3(ground, WHITE, 0.34)
+  return { at: r.at, ahead, right, up: r.up, floor, ground, dust, party: tar && FEASTS.includes(placeOf(w, r.at)) }
 }
+/** Where there is always something to throw confetti for. */
+const FEASTS = ['rally', 'flips']
+const placeOf = ({ land: { half, cell, side, place }, map }: World, [x, , z]: V3): string => map.places?.[place?.[Math.round((z + half) / cell) * side + Math.round((x + half) / cell)] ?? -1]?.id ?? ''
 /** How high the ground is beside his foot, as it slopes there. */
 const level = ({ at, up }: Foot, x: number, z: number): number => at[1] - (up[0] * (x - at[0]) + up[2] * (z - at[2])) / Math.max(0.3, up[1])
 
 /** One solid piece from a point, thrown so. */
 function bit(fx: Fx, f: Foot, kind: Bit, colours: readonly RGB[], at: V3, v: V3, big = 1): void {
-  const [size, life] = { crumb: [0.08, 110], stone: [0.06, 100], blade: [0.17, 46], grain: [0.05, 45], chip: [0.085, 90], spark: [0.06, 26], drop: [0.05, 60], melt: [0.075, 60] }[kind] as [number, number]
+  const [size, life] = { crumb: [0.08, 110], stone: [0.078, 100], blade: [0.19, 46], grain: [0.065, 45], chip: [0.085, 90], spark: [0.06, 26], drop: [0.05, 60], melt: [0.075, 60] }[kind] as [number, number]
   throwPiece(fx, { kind, life: life * (0.7 + 0.6 * next(fx)), at: [...at], v: [...v], size: size * big * (0.6 + 0.9 * next(fx)), tint: colours[Math.floor(next(fx) * colours.length)]!, floor: level(f, at[0] + v[0] * 0.3, at[2] + v[2] * 0.3) })
 }
 const dust = (fx: Fx, at: V3, v: V3, tint: RGB, size: number, thick: number, life = 34): void =>
@@ -82,8 +87,8 @@ function ring(fx: Fx, f: Foot, hard: number): void {
 
 /** How bright a colour is, for the eye. */
 const bright = ([a, b, c]: RGB): number => 0.3 * a + 0.59 * b + 0.11 * c
-/** Dust in a colour one sees there: two steps lighter than the ground, or darker where that is light itself. */
-const against = (f: Foot): RGB => (bright(f.ground) > 0.5 ? mul(mix3(f.ground, [0.42, 0.33, 0.27], 0.35), 0.62) : mix3(f.ground, [1, 0.97, 0.9], 0.82))
+/** Dust one sees there: that of the floor, a step darker where the floor is pale itself; brown it had been smoke, on grey studs. */
+const against = (f: Foot): RGB => (bright(f.ground) > 0.5 ? mul(f.dust, 0.86) : mix3(f.dust, [1, 0.97, 0.9], 0.4))
 
 /** So far (m) a puff gets in 0.3 s for each metre a second it sets out with: the air holds it back (memory.ts). */
 const RUNS_OUT = 0.174
@@ -233,16 +238,22 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
     // Not right at its foot: it would look as if one saw through the cheese.
     dust(fx, add(add(add(back(), f.ahead, -0.7 * way), f.up, 0.1), f.right, pm(fx) * 0.25 + outside * 0.25), add(add(mul(f.ahead, r.v * (0.12 + 0.16 * next(fx))), f.right, side), f.up, 0.5 + 0.9 * next(fx)), f.dust, 0.26 + 0.28 * fast + 0.22 * skid, 0.8 + 0.2 * fast + 0.15 * skid, 42 + 14 * fast)
   })
-  owe('bits', floor.bits * (0.42 * fast + 1 * skid * clamp(v / 6) + 0.12 * lies * fast), () => {
+  // From a walk on two or three good ones a second, out from under him to both sides, where one sees them.
+  if (v > 4) owe('puffs', ((2.1 + 1.5 * fast) / 60) * clamp(floor.dust * 3), () => {
+    const side = next(fx) < 0.5 - 0.4 * outside ? -1 : 1
+    dust(fx, add(add(add(r.at, f.ahead, (-0.25 - 0.3 * next(fx)) * way), f.up, 0.12), f.right, side * (0.5 + 0.1 * next(fx))), add(add(mul(f.ahead, r.v * (0.3 + 0.15 * next(fx))), f.right, side * (0.8 + 0.8 * next(fx))), f.up, 0.7 + 0.5 * next(fx)), f.dust, 0.19 + 0.05 * fast, 1.15, 40)
+  })
+  owe('bits', floor.bits * (0.42 * fast + 0.12 * clamp(v - 5.5) + 1 * skid * clamp(v / 6) + 0.12 * lies * fast), () => {
     const up = 1 + 2.6 * next(fx) * (0.5 + 0.6 * fast + 0.5 * skid)
-    bit(fx, f, floor.bit, floor.colours, add(back(), f.right, pm(fx) * 0.35 + outside * 0.3), add(add(mul(f.ahead, r.v * (0.15 + 0.35 * next(fx)) - way * 1.2), f.right, pm(fx) * 0.9 + outside * (1.4 + 2.6 * next(fx))), f.up, up))
+    const paper = f.party && next(fx) < 0.45
+    bit(fx, f, paper ? 'chip' : floor.bit, paper ? CONFETTI : floor.colours, add(back(), f.right, pm(fx) * 0.35 + outside * 0.3), add(add(mul(f.ahead, r.v * (0.15 + 0.35 * next(fx)) - way * 1.2), f.right, pm(fx) * 0.9 + outside * (1.4 + 2.6 * next(fx))), f.up, up))
   })
   // The low edge scrapes: it is the cheese itself that comes off, the more the nearer he is to going over.
   if (r.danger > 0) owe('crumbs', (0.2 + 0.9 * r.danger) * clamp(v / 4), () => {
     const low = Math.sign(r.lean)
     bit(fx, f, 'crumb', CRUMBS, add(add(back(), f.right, low * 0.45), f.up, 0.08), add(add(mul(f.ahead, r.v * 0.3 * next(fx)), f.right, low * (0.6 + 2 * next(fx))), f.up, 1.2 + 2.2 * next(fx)))
   })
-  if (r.wet > 0.05 || r.floor === 'wet') owe('spray', (0.25 + 0.9 * fast + skid) * clamp((v - 1.5) / 4), () => {
+  if (r.wet > 0.05 || f.floor === GIVES.wet) owe('spray', (0.25 + 0.9 * fast + skid) * clamp((v - 1.5) / 4), () => {
     const side = next(fx) < 0.5 ? -1 : 1
     puff(fx, { life: 24 + 14 * next(fx), at: add(add(back(), f.right, side * 0.4), f.up, 0.12), v: add(add(mul(f.ahead, r.v * 0.3), f.right, side * (1 + 1.8 * next(fx))), f.up, 1.6 + 1.8 * fast), size: 0.16, grows: 0.75, tint: [0.96, 0.99, 1], thick: 0.4 })
   })

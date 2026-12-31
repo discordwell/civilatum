@@ -4,6 +4,7 @@ import { half } from './dairy'
 // Each pocket is a sphere. The sun and the viewer both have to look through its opening.
 export const CURD = `
 uniform vec3 soleA,soleB;
+uniform float whirl; // half the turn over which its holes are drawn out, as in a film; 0: he stands, or rolls slowly
 const vec2 wedge=vec2(${Math.sin(T.wedge)},${Math.cos(T.wedge)});
 const vec3 HOLE_SIDE[12]=vec3[12](
   vec3(-.49,.34,.2),vec3(.115,.615,.132),vec3(.215,.118,.186),vec3(.631,.29,.094),
@@ -59,6 +60,30 @@ vec4 holeAt(vec3 p,int surface,out float rim){
     if(d<rim){rim=d; best=h;}
   }
   return best;
+}
+
+/** How much of the time in which a picture is taken there is a hole here: over so much of the turn as \`whirl\` says each hole comes by, and all of it at once is a streak along its way. */
+float smeared(vec3 p,int surface){
+  float sum=0.;
+  if(surface==0){
+    float side=sign(p.z), r=max(length(p.xy),.02), a=atan(p.x,-p.y);
+    for(int i=0;i<12;i++){
+      vec3 h=side>0.?HOLE_SIDE[i]:HOLE_BACK[i];
+      float c=max(length(h.xy),.02), k=(r*r+c*c-h.z*h.z)/(2.*r*c);
+      if(k>=1.) continue;
+      float half_=acos(max(k,-1.)), off=abs(mod(a-atan(h.x,-h.y)+3.14159,6.28319)-3.14159);
+      sum+=max(min(off+whirl,half_)-max(off-whirl,-half_),0.);
+    }
+  }else if(surface==1){
+    float a=atan(p.x,-p.y);
+    if(a<0.) a+=6.2831853;
+    for(int i=0;i<23;i++){
+      vec3 h=HOLE_TREAD[i];
+      float z=p.z-h.y, half_=sqrt(max(h.z*h.z-z*z,0.)), off=abs(a-h.x);
+      sum+=max(min(off+whirl,half_)-max(off-whirl,-half_),0.);
+    }
+  }
+  return min(sum/(2.*whirl),1.);
 }
 
 /**
@@ -151,6 +176,14 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     lit+=glow*base*(.1*(1.-sun*smoothstep(-.4,.72,l))+.2*lip+.32*worn+.12*edge);
     lit+=glow*sun*(.065+.1*crumbs)*shine(dot(w,hv),33.)*(.4+nap.a);
     lit*=(1.-.27*smoothstep(.836,.89,rind))*falls;
+    // Fast, and the holes run into streaks; how clear each one is still, and how much of the streak there is.
+    float blurs=whirl>0.&&surface<2?smoothstep(.0,.06,whirl):0.;
+    if(blurs>0.){
+      float hollow=smeared(Q,surface);
+      vec3 pit=mix(vec3(.72,.3,.04),vec3(.58,.16,.012),hollow);
+      lit=mix(lit,painted(pit,w,sun*.45,around,.52)*falls*.92+pit*his*besideHim(w,sun)*.3,hollow*.86*blurs);
+      inside*=1.-blurs;
+    }
     if(inside>0.){
       vec3 o=Q-h.xyz;
       float b=dot(o,look);

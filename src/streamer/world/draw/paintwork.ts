@@ -2,7 +2,6 @@
 // asked again in between, so that a road has the edge that was meant and not one of steps.
 import { hex, type RGB } from '../../deadwatch/ending/mesh'
 import { groundAt } from '../land/where'
-import { frays } from './frays'
 import { FLOORS } from '../solid/floors'
 import { breath } from './gpu'
 import { STUFF, type Floor, type World } from '../types'
@@ -40,7 +39,6 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
   const out = new Uint8Array(wide * wide * 4)
   const step = cell / FINER
   const byte = (v: number) => Math.min(255, Math.max(0, v * 255 + 0.5))
-  const ends = frays(w)
   const floorOf = (k: number): number => land.floor[k]! + (land.kept?.[k] ? EARLY : 0)
   /** As whoever built the land asked: the place first, then the island. `u` and `v` count in points of this. */
   const ask = (u: number, v: number): { floor: number; tint?: RGB } => {
@@ -52,7 +50,7 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
     if (land.road) {
       const between = (of: Float32Array): number =>
         (of[k]! * (1 - a + i) + of[k + 1]! * (a - i)) * (1 - b + j) + (of[k + side]! * (1 - a + i) + of[k + side + 1]! * (a - i)) * (b - j)
-      if (between(land.road) + ends.at(x, z) < 0) {
+      if (between(land.road) < 0) {
         const lowest = (of: ArrayLike<number>, list: number[]): number => list.reduce((q, r) => (of[r]! < of[q]! ? r : q))
         const around = [k, k + 1, k + side, k + side + 1]
         // Two roads: on which side of the edge of the earlier ones? Then the floor is that of a corner which is on the same side.
@@ -86,12 +84,12 @@ export function* paintwork(w: World): Generator<void, Paintwork, void> {
       const right = Math.min(i + 1, last)
       const c0 = j * side + i, c1 = j * side + right, c2 = down + i, c3 = down + right
       const mine = all[c0]!
-      const ends_ = ends.near(i * cell - half, j * cell - half, cell * 2), even = !ends_ && evenAt(i, j, mine)
+      const even = evenAt(i, j, mine)
       for (let v = 0; v < (j < last ? FINER : 1); v++) for (let u = 0; u < (i < last ? FINER : 1); u++) {
         const o = ((j * FINER + v) * wide + i * FINER + u) * 4
         let floor = mine
         let own: RGB | undefined
-        if (!even && (u || v || ends_)) {
+        if (!even && (u || v)) {
           const p = ask(i * FINER + u, j * FINER + v)
           floor = p.floor
           own = p.tint

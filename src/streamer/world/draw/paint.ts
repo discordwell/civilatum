@@ -31,7 +31,7 @@ const READY = 300
  * arrow comes after a minute. */
 const TRIES = { cuts: 3, stands: 12, rides: 130, from: 2300 }
 /** Those that are not the same in both sets (kit.ts), what one sees first of it first. */
-const HEAVING = ['land', 'still', 'copy', 'live', 'grass', 'flowers'] as const, CUTTING = ['land', 'still', 'copy', 'live', 'film', 'grass', 'toy', 'water', 'flowers', 'above'] as const satisfies readonly (keyof Programs)[]
+const HEAVING = ['land', 'still', 'copy', 'live', 'grass', 'flowers', 'hem'] as const, CUTTING = ['land', 'still', 'copy', 'live', 'film', 'grass', 'toy', 'water', 'flowers', 'hem', 'above'] as const satisfies readonly (keyof Programs)[]
 /** Metres from the eye at which nothing is sharp through a lens wide open (Eye.soft). In the climb he is fifteen away, and what is close behind him twenty to thirty. */
 const BLURS = 34
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
@@ -282,6 +282,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (p === set.grass) k.grass.draw(p, from, fine, ground.lawn, cost)
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
+    // On the weakest machines the edge that is painted has to do.
+    if (set.hem && fine && !wires) for (const part of [null, ...pieces]) {
+      const from = part ? k.cuts.carried(view, part) : view
+      begin(set.hem, part?.n)
+      ground.bind(set.hem, 4)
+      ground.hem(set.hem, part?.see ?? planes(view.vp), from.at, cost)
+    }
     was('grass and water')
     if (k.live.glass()) {
       // Glass: over whatever one sees through it.
@@ -451,7 +458,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
     k.live.fill(live, hero)
-    k.skin.fill(k.live.skins, k.live.otherSkins())
+    k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0)
     goes.look(s.tick, shotOf(eye, view, width, height))
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)

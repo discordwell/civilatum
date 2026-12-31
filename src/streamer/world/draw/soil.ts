@@ -4,6 +4,7 @@ import { STUFF } from '../types'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, PLIES, SCRAPS, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
+import { FRAYS } from './frays'
 import { layerOf } from './relief'
 import { MATTER } from './matter'
 import { COMMON } from './shade'
@@ -58,6 +59,7 @@ ${CARDBOARD}
 #if !AS_OLD && !AS_CARD && !AS_GREY
 #define SLABS
 ${VERGE}
+${FRAYS}
 #endif
 vec3 tarmac(vec3 c){ return mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12); }
 void main(){
@@ -146,19 +148,29 @@ void main(){
   float left=before(P);
   if(left<0.) ahead=-99.;
   bool raw=ahead<0.;
+  float tar=1.; // so much of a road is road here, and not what has been blown over it
 #ifdef SLABS
   // Here something lies on something else. What one sees may be the other of the two: the ground beside a road, past its edge and below it.
-  bool slab=!raw&&edge<1.3;
+  int end_=0;
+  float fray=raw||far>70.?0.:frayed(G.xz,id,other,end_);
+  // Where a path ends there is something below it everywhere, and not only at its side.
+  if(fray>0.&&id==other){
+    other=ends[end_*3+1].z;
+    beside=ends[end_*3+2].rgb;
+  }
+  bool slab=!raw&&(edge<1.3||fray>0.);
   vec2 lean=vec2(0.), dome=vec2(0.);
   vec3 body_=vec3(0.), bit=vec3(0.,1.,0.), loose=vec3(0.);
-  float side=0., crack=0., beam=1., blown=0.;
+  float side=0., crack=0., beam=1., blown=0., lit_=0.;
   if(slab){
     bool up_=LIES[int(id)]>LIES[int(other)];
+    vFray=fray;
     int over=int(up_?id:other), under=int(up_?other:id);
     vIn=up_?edge:-edge;
     vTo=up_?to:-to;
     vAt=G.xz;
     vHow=BREAKS[over];
+    float near2_=1.-smoothstep(.006,.03,px);
     vFine=max(log2(px*256.),0.);
     // Sand drifts the furthest, turf grows in; rubbish and stone lie where they lie.
     float runs=under==3||under==15?.115:under==1?.075:under==2||under==4?.085:.02;
@@ -167,13 +179,19 @@ void main(){
     loose=up_?beside:c;
     body_=up_?c:beside;
     c=mix(loose,body_,h.x);
+    // The light runs along its lip.
+    float lip=h.x*(1.-smoothstep(vHow.y*.5,vHow.y+.03+px,h.y));
     id=float(h.x>.5?over:under);
     other=float(h.x>.5?under:over);
     edge=abs(h.y);
     beam=h.w;
+    lit_=lip;
     n=normalize(vec3(n.x-lean.x,n.y,n.z-lean.y));
-    if(h.x<.5) bit=bits(G.xz,-h.y,px,dome);
-    else if(under==3||under==15||under==2) blown=smoothstep(.5,.72,blots(G.xz/1.1).g*.5+blots(G.zx/.27).b*.35+.42*exp(-max(h.y,0.)*4.)-.06)*.85;
+    // Along the ground they would be holes in it: there lie some that have a body (hem.ts).
+    if(h.x<.5){ bit=bits(G.xz,-h.y,px,dome); bit.xz*=smoothstep(.1,.32,-dot(way,n)); }
+    // Sand lies in tongues on it, thick at the edge and thin where they end.
+    else if(under==3||under==15||under==2) blown=smoothstep(.0,.34,blots(G.xz/1.7).g*.62+blots(G.zx/.43).b*.3*near2_-.52+.46*exp(-max(h.y,0.)*4.6))*.8;
+    tar=1.-blown;
     // What a slab is made of inside: grit, earth.
     if(over==5||over==12) body_=mix(tarmac(body_),vec3(.66,.62,.57),.35);
     if(over==1) body_=vec3(.47,.33,.21);
@@ -275,7 +293,7 @@ void main(){
     }
 #ifdef SLABS
     if(slab){
-      c=mix(c,loose,blown);
+      c=mix(c*(1.+.4*lit_),loose,blown);
       // Where it has broken off one sees into it.
       c=mix(c,body_*(.62+.5*blots(vec2(G.x-G.z,G.x+G.z)/.31).g),side);
       c=mix(c*(1.-.5*bit.z),body_*bit.y,bit.x)*(1.-.8*crack);
@@ -322,7 +340,7 @@ void main(){
 #endif
   c=lin(c);
 #if AS_TRASH
-  if((id==5.||id==12.)&&!raw) c=tarry(c,P);
+  if((id==5.||id==12.)&&!raw) c=mix(c,tarry(c,P),tar);
 #endif
   float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
 #ifdef SLABS
@@ -362,7 +380,7 @@ void main(){
   }
 #endif
 #if AS_TRASH
-  if((id==5.||id==12.)&&!raw) lit=ashen(lit,sun,P);
+  if((id==5.||id==12.)&&!raw) lit=mix(lit,ashen(lit,sun,P),tar);
 #endif
   // All of it, or a road that shines would shine under him too.
   lit=beamed(lit*besideHisFeet(P,sun)+lamplight(c,P,n),c,P,n)*underHim(P);

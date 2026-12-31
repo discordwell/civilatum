@@ -4,7 +4,10 @@ import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Land, World } from '../types'
 import { seesBox, type Planes } from './eye'
 import { bindTexture, breath, grid, type GL, type Pass } from './gpu'
+import { heightAt } from '../solid'
 import { floorNo } from '../solid/floors'
+import { openEnds } from './frays'
+import { hem } from './hem'
 import { FINER, paintwork } from './paintwork'
 import type { Counted } from './still'
 
@@ -81,6 +84,9 @@ export function ground(gl: GL, w: World) {
   const list = new Float32Array(4 * 4096)
   const sea = gl.createVertexArray()!, water = gl.createBuffer()!
   let wet = 0
+  /** Where paths end; asked once everything stands. */
+  let frays: Float32Array | null = null
+  const edges = hem(gl, half, cell, (x, z) => heightAt(land, x, z))
 
   function* load(): Generator<void> {
     const due = breath()
@@ -110,6 +116,7 @@ export function ground(gl: GL, w: World) {
     const paint = yield* paintwork(w)
     floors = grid(gl, 'rgba8', paint.wide, paint.wide, paint.floors)
     shares = grid(gl, 'rg8', paint.wide, paint.wide, paint.share)
+    yield* edges.lay(paint)
     yards = Math.ceil(paint.wide / YARD)
     lawns = new Uint8Array(yards * yards)
     for (let k = 0; k < paint.wide * paint.wide; k++) if (paint.floors[k * 4 + 3] === GRASS) lawns[Math.floor(k / paint.wide / YARD) * yards + Math.floor((k % paint.wide) / YARD)] = 1
@@ -201,6 +208,8 @@ export function ground(gl: GL, w: World) {
         p.int(name, slot + i)
       })
       p.int('holes', +holes)
+      const ends = p.at('ends[0]')
+      if (ends) gl.uniform4fv(ends, (frays ??= openEnds(w)))
     },
     draw(see: Planes, eye: V3, cost: Counted) {
       let n = 0
@@ -226,6 +235,8 @@ export function ground(gl: GL, w: World) {
       cost.triangles += (n / 4) * SIDE * SIDE * 2
       cost.calls++
     },
+    /** What lies along the edges of roads and paths. The pass is in use, with this bound. */
+    hem: edges.draw,
     /** Whether a blade of grass grows anywhere in that piece of the map. */
     lawn(x0: number, z0: number, x1: number, z1: number): boolean {
       const on = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((((v + half) / cell) * FINER) / YARD)))
@@ -241,6 +252,7 @@ export function ground(gl: GL, w: World) {
       cost.calls++
     },
     dispose() {
+      edges.dispose()
       for (const t of [heights, bed, floors, shares, places]) gl.deleteTexture(t)
       for (const b of [points, index, nodes, water]) gl.deleteBuffer(b)
       gl.deleteVertexArray(vao)
