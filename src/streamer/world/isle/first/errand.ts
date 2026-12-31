@@ -145,7 +145,7 @@ export function stepCarton(me: CartonMe, s: State, w: World, his: LiftMe | undef
       me.at = [from[0], floorAt(w, from, 6)!, from[2]]
     }
     Object.assign(me, { does: 'runs', since: s.tick, v: 2 })
-    return say(s, 'rustle', 3, me.at, 1, 'carton')
+    return say(s, 'crumple', 3, me.at, 1, 'carton')
   }
   if (!isFree(s)) return void (me.v *= 0.85)
   const run: Runner = { does: 'runs', at: me.at, yaw: me.yaw, v: me.v, since: me.since, hop: me.hop }
