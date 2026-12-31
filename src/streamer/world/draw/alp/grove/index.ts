@@ -5,10 +5,12 @@ import { BED, bed, SPRIG, type Bed } from '../../../alp/places/wood/sown'
 import { KINDS, type Kind, type Near, type SprigKind } from '../../../alp/places/wood/sprigs'
 import type { Grove, State, World } from '../../../types'
 import { seesBox, planes, type View } from '../../eye'
-import { bindTexture, pass, type GL, type Pass } from '../../gpu'
+import { SHAFTS } from '../../../alp/places/wood/plan'
+import { bindTexture, pass, type GL, type Pass, type Target } from '../../gpu'
 import type { Counted } from '../../still'
 import { styled } from '../../surface'
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground'
+import { DUST, DUST_FRAGMENT, DUST_VERTEX, PILLAR, pillar, SHAFT_FRAGMENT, SHAFT_VERTEX } from './shafts'
 import { SPRIG_FRAGMENT, SPRIG_VERTEX } from './sprig'
 import { WOODY } from './stuffs'
 import { tiles } from './tiles'
@@ -17,6 +19,8 @@ import { tiles } from './tiles'
 const FINE = [44, 30, 20, 12] as const
 /** So much nearer the finer nets begin and everything ends, and so many of the small ones are left, on a weaker machine. */
 const LESS = [{ near: 1, small: 1 }, { near: 0.7, small: 0.75 }, { near: 0.45, small: 0.55 }, { near: 0.25, small: 0.35 }] as const
+/** Where the picture's depth is read. */
+const DEEP = 9
 /** What covers the ground by the thousand, and lies in squares; everything else is there once and for all. */
 const SMALL = ['star', 'feather', 'sorrel', 'litter'] as const satisfies readonly SprigKind[]
 /** Metres he goes, and how far he turns, until it is looked at anew which of them are in the picture. */
@@ -32,9 +36,12 @@ export function groves(gl: GL, w: World) {
   const buffer = (kind: number, data: Float32Array | Uint16Array): WebGLBuffer => { const b = gl.createBuffer()!; gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); buffers.push(b); return b }
   const array = (): WebGLVertexArrayObject => { const a = gl.createVertexArray()!; gl.bindVertexArray(a); arrays.push(a); return a }
   const attribute = (i: number, size: number, of: number, from: number, each = 0): void => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, of * 4, from * 4); gl.vertexAttribDivisor(i, each) }
-  let programs: { ground: Pass; sprig: Pass } | null = null
-  const all = () => (programs ??= { ground: pass(gl, GROUND_VERTEX, GROUND_FRAGMENT, [...styled('alp'), 'GROUND']), sprig: pass(gl, SPRIG_VERTEX, SPRIG_FRAGMENT, [...styled('alp'), 'SPRIG']) })
-  let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; order: WebGLBuffer } | null = null
+  let programs: { ground: Pass; sprig: Pass; shaft: Pass; dust: Pass } | null = null
+  const all = () => (programs ??= { ground: pass(gl, GROUND_VERTEX, GROUND_FRAGMENT, [...styled('alp'), 'GROUND']), sprig: pass(gl, SPRIG_VERTEX, SPRIG_FRAGMENT, [...styled('alp'), 'SPRIG']),
+    shaft: pass(gl, SHAFT_VERTEX, SHAFT_FRAGMENT, [...styled('alp'), 'SHAFT']), dust: pass(gl, DUST_VERTEX, DUST_FRAGMENT, [...styled('alp'), 'DUST']) })
+  let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject } | null = null
+  /** The picture without its depth: that is read here. */
+  const loose = gl.createFramebuffer()!
   function* load(): Generator<void> {
     all()
     const grove = yield* place!.grove!(w)
@@ -54,8 +61,17 @@ export function groves(gl: GL, w: World) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order)
       if (i % 12 === 11) yield
     }
+    const light = buffer(gl.ARRAY_BUFFER, Float32Array.from(SHAFTS.flat())), pillars = array()
+    attribute(1, 4, 4, 0, 1)
+    buffer(gl.ARRAY_BUFFER, pillar())
+    attribute(0, 2, 2, 0)
+    const grains = array()
+    gl.bindBuffer(gl.ARRAY_BUFFER, light)
+    attribute(1, 4, 4, 0, DUST)
+    buffer(gl.ARRAY_BUFFER, Float32Array.of(0, 1, 2, 3))
+    attribute(0, 1, 1, 0)
     gl.bindVertexArray(null)
-    made = { grove, cloths: list, order }
+    made = { grove, cloths: list, pillars, grains }
     yield* wooden.load()
   }
   let loading: Generator<void> | null = load()
@@ -155,10 +171,54 @@ export function groves(gl: GL, w: World) {
       }
       gl.bindVertexArray(null)
     },
+    /** What one sees in the air, over all that is there: when the picture is settled. */
+    air(view: View, screen: Target, level: number, begin: (p: Pass) => void, cost: Counted): void {
+      if (loading) for (const _ of me.load());
+      if (Math.hypot(view.at[0] + 204, view.at[2] + 216) > 330) return
+      const { pillars, grains } = made!, { shaft, dust } = all()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, loose)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, screen.color, 0)
+      gl.viewport(0, 0, screen.w, screen.h)
+      gl.disable(gl.DEPTH_TEST)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      gl.colorMask(true, true, true, false)
+      const told = (p: Pass): void => {
+        begin(p)
+        bindTexture(gl, DEEP, screen.depth)
+        p.int('depth', DEEP)
+        gl.uniform3fv(p.at('ahead'), view.ahead)
+        gl.uniform3fv(p.at('right'), view.right)
+        gl.uniform3fv(p.at('up'), view.up)
+        gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
+      }
+      told(shaft)
+      gl.uniform1f(shaft.at('steps'), [6, 5, 4, 3][level]!)
+      gl.enable(gl.CULL_FACE)
+      gl.cullFace(gl.FRONT)
+      gl.bindVertexArray(pillars)
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, PILLAR, SHAFTS.length)
+      gl.cullFace(gl.BACK)
+      gl.disable(gl.CULL_FACE)
+      cost.triangles += (PILLAR / 3) * SHAFTS.length
+      cost.calls++
+      if (level < 2) {
+        told(dust)
+        gl.bindVertexArray(grains)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, SHAFTS.length * DUST)
+        cost.triangles += SHAFTS.length * DUST * 2
+        cost.calls++
+      }
+      gl.bindVertexArray(null)
+      gl.colorMask(true, true, true, true)
+      gl.disable(gl.BLEND)
+      gl.enable(gl.DEPTH_TEST)
+    },
     counted,
     tries(): void { all() },
     dispose(): void {
       wooden.dispose()
+      gl.deleteFramebuffer(loose)
       for (const b of buffers) gl.deleteBuffer(b)
       for (const a of arrays) gl.deleteVertexArray(a)
       for (const p of Object.values(programs ?? {})) p.dispose()
