@@ -285,7 +285,7 @@ vec3 sunward(vec3 n, vec3 V){
   float ahead=-dot(V,key);
   vec3 s=key+V*ahead;
   float aside=length(s);
-  return vec3(dot(n,s)/max(aside,.3),smoothstep(-.12,.5,ahead),1.-smoothstep(.12,.42,aside));
+  return vec3(dot(n,s)/max(aside,.1),smoothstep(-.12,.5,ahead),1.-smoothstep(.04,.14,aside));
 }
 /** How much of that there is here: none on the plan, on an old machine and in cardboard, where there is no sun, and under water. */
 float worn_(){

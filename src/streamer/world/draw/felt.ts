@@ -120,6 +120,8 @@ void main(){
   float edge=shine(1.-e,2.7);
   vec3 to=sunward(n,V);
   vec2 lies=inwards(e);
+  // Other mice, and he where there is no sun, have the plain light from behind.
+  float plain_=1.-his*worn_();
   float ao=1.;
   float fuzz=1.;
   vec3 c=brown;
@@ -219,6 +221,7 @@ void main(){
     lit=mix(lit,c*dot(tone,vec3(.34,.53,.13))*vec3(1.09,1.02,.93),.36+.49*dim);
   }
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
+  if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x)*plain_;
   if(K==Hat||K==Badge){
     vec3 reflected=mix(vec3(.333,.111,.043),mix(low,top,sat(R.y)),smoothstep(-.055,.021,R.y));
     lit=mix(lit,reflected,.079+.298*edge);
@@ -282,12 +285,12 @@ void main(){
   float alpha=1.;
   if(fluff>0.){
     // Those that stand up along his outline catch the sun behind him, on its side.
-    lit+=glow*(.05+.16*to.y+.12*edge);
-    alpha=fluff*mix(.32+.68*edge,1.,to.y*sat(to.x)*edge*his);
+    lit+=glow*mix(.05+.16*to.y+.12*edge,.08+.49*sat(-dot(V,key))+.17*edge,plain_);
+    alpha=fluff*mix(.32+.68*edge,1.,to.y*sat(to.x)*edge*(1.-plain_));
   }
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
   lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n)*(K==Glass||K==Nose?.1:1.);
-  bool wool_=K!=Glass&&K!=Nose&&K!=Mouth&&K!=Tongue&&K!=Tooth&&K!=Whisker&&K!=Thread&&K!=Tape;
+  bool wears=K!=Glass&&K!=Nose&&K!=Mouth&&K!=Tongue&&K!=Tooth&&K!=Whisker&&K!=Thread&&K!=Tape;
   // Glass and a wet nose stay dark, and the cheese has had its share (curd.ts).
   if(K!=Glass&&K!=Nose&&K!=Wax&&K!=Cheese&&K!=Crumb&&K!=Mouth&&pale<=0.) {
     lit+=lin(c)*beside*ao*(1.+fibre*fuzz*.6);
@@ -295,10 +298,9 @@ void main(){
     float much=bright(lit)*film.x;
     if(fuzz>0.&&much>.36) lit*=(.36+mix(.42,.6,afar)*(1.-exp((.36-much)/mix(.42,.6,afar))))/much*(1.+fibre*fuzz*.16);
   }
-  if(his>.5&&wool_&&pale<=0.){
+  if(his>.5&&wears&&pale<=0.){
     // The front of his head keeps the light of his lamp; from there it goes over into the shade of his back.
-    bool cheese_=K==Wax||K==Cheese||K==Crumb;
-    float dark=cheese_?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear?.35:K==Stitch?.1:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
+    float dark=K==Wax||K==Cheese||K==Crumb?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear?.35:K==Stitch?.1:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
     lit=turnedAway(lit,to,dark);
     if(K==Ear){
       // The sun comes through them from behind, red and warm, and the wool at their rim and the thread are dark before it.
