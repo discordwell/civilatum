@@ -1,4 +1,4 @@
-import { add, clamp, cross, dice, dot, mix3, mul, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, cross, dice, mix3, mul, sub, unit, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
@@ -37,7 +37,7 @@ function trough(site: Site): void {
   const along = (u: number): number => x0 + (x1 - x0) * u
   thing(site, 'trough', [0, 0, 0], 0, {
     draw(s) {
-      skin(s, 58, 18, (u, v) => across(along(u), v, true), { c: (u, v, p, d) => {
+      skin(s, 58, 18, (u, v) => across(along(u), v, true), { c: (_u, v, p, d) => {
         const wet = Math.abs(p[2] - z) < TROUGH.inner + 0.05 && p[1] < rim - 0.06 ? 1 : rise(rim - 2.6, rim - 0.3, p[1] + 1.6 * hills(p[0] * 0.5, 3, 33)) * 0.35
         const moss = clamp(rise(0.05, 0.5, hills(p[0] * 0.24, v * 5, 34)) * rise(foot + 5, foot + 0.6, p[1]) + (d[1] > 0.7 ? 0.35 * rise(0.2, 0.6, hills(p[0] * 0.5, p[2], 35)) : 0))
         return mul(mix3(mix3(GREY, WET, wet), MOSS, moss * 0.8), 1 + 0.12 * hills(p[0] * 0.3, v * 19, 36))
@@ -70,9 +70,9 @@ const R = 1.62, THICK = 0.42
 function logs(site: Site): void {
   const l = lineOf(CHUTE), n = 11, long = l.long / n
   for (let i = 0; i < n; i++) {
-    const from = i * long - (i ? 0.7 : 0), to = (i + 1) * long, turnsHere = (d: number): Frame => frameAt(d), m = Math.max(4, Math.round((to - from) / 1.7)), up = (u: number): number => 0.16 - 0.3 * u
+    const from = i * long - (i ? 0.7 : 0), to = (i + 1) * long, m = Math.max(4, Math.round((to - from) / 1.7)), up = (u: number): number => 0.16 - 0.3 * u
     const tone = mul(GREY, 0.88 + 0.26 * dice(i + 3))
-    const at = (v: number, a: number, r: number): V3 => { const d = from + (to - from) * v, f = turnsHere(d), g = r > R ? 1 + 0.05 * hills(v * 9 + i * 5, a * 2.2, 41) : 1; return add(add(add(f.o, f.side, Math.sin(a) * r * g), f.up, R - Math.cos(a) * r * g), f.up, up(v) - 0.05) }
+    const at = (v: number, a: number, r: number): V3 => { const d = from + (to - from) * v, f = frameAt(d), g = r > R ? 1 + 0.05 * hills(v * 9 + i * 5, a * 2.2, 41) : 1; return add(add(add(f.o, f.side, Math.sin(a) * r * g), f.up, R - Math.cos(a) * r * g), f.up, up(v) - 0.05) }
     // Its lip is a little higher than half of it.
     const most = Math.PI * 0.54
     site.draw((s) => {
@@ -251,7 +251,6 @@ export function* comes(site: Site): Generator<void, void, void> {
   site.actor(water)
   site.actor(leaf)
   site.actor(dances)
-  void dot
 }
 /** Where along the logs it is over this point of the wall. */
 function nearest(x: number): number {
