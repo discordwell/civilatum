@@ -180,3 +180,13 @@ test('on a beach that is not hers Grandma has the word, and says once more what 
   go(12)
   expect([speaker(w, s)!.a.id, me(s, 'grandma').says !== undefined]).toEqual(['grandma', true])
 })
+
+// "Dummy delivered, stands proudly on top of his box. Hmm: I expected him to go INTO it." (2026-12-31)
+test('the dummy gets into his carton, however high the tower is he jumps down from', () => {
+  const { s, go } = on(975)
+  for (const [nth, id] of ['cake', 'grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
+  const { x, z } = along(985), foot = w.spots['ring.carton']!.at
+  s.ride.at = [x, w.solid.under(x, 40, z)!.y, z]
+  go(120)
+  expect([me(s, 'dummy').does, Math.abs(me(s, 'dummy').at[1] - foot[1]) < 0.5]).toEqual(['there', true])
+})

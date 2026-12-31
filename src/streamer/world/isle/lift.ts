@@ -134,6 +134,8 @@ const T = {
   near: 5, fast: 13, calls: 9, comes: 3, looks: 45, looked: 600,
   /** The very first one he meets shows him how it goes: he cannot wait. */
   first: { near: 7, calls: 16 },
+  /** Whoever never stays behind comes from farther off as well. */
+  sticks: 14,
   sees: 30, hop: 0.46, leave: 0.62,
   /** He sits so long where he fell; and climbs back up so long after the mouse and his hats, and one after the other. */
   sits: 0.75, back: 0.5, next: 9,
@@ -253,7 +255,7 @@ export function lift(l: Lift): LiftActor {
           if (far > T.first.calls) return
           const reach = knows(w, s) ? T : T.first
           now = far < reach.near && Math.abs(r.v) < T.fast
-          if ((!now && (far > reach.calls || me.saw === undefined || s.tick - me.saw > T.looked)) || Math.abs(r.at[1] - me.at[1]) > (l.leaps ?? 5)) return
+          if ((!now && (far > (l.sticks ? Math.max(T.sticks, reach.calls) : reach.calls) || me.saw === undefined || s.tick - me.saw > T.looked)) || Math.abs(r.at[1] - me.at[1]) > (l.leaps ?? 5)) return
         } else if (!now) return
         me.falls = []
         if (pileOf(w, s).length >= MOST) {
@@ -353,7 +355,8 @@ export function lift(l: Lift): LiftActor {
         const d = flat(me.from, to)
         const k = Math.min(1, 9 / (d || 1))
         const [x, z] = [me.from[0] + (to[0] - me.from[0]) * k, me.from[2] + (to[2] - me.from[2]) * k]
-        const y = floorAt(w, [x, me.from[1] + 1, z])
+        // Into his box, and not onto the lid of it: from up there he had come down on that.
+        const y = floorAt(w, [x, l.stays && k === 1 ? goal[1] + 1.5 : me.from[1] + 1, z])
         me.at = [me.from[0] + (x - me.from[0]) * u, me.from[1] + (y - me.from[1]) * u + 1.4 * 4 * u * (1 - u), me.from[2] + (z - me.from[2]) * u]
         me.yaw += turn(Math.atan2(me.from[2] - to[2], to[0] - me.from[0]) - me.yaw) * 0.2
         if (u < 1) return
