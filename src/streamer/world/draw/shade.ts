@@ -438,9 +438,10 @@ vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout
     n=normalize(vec3(m.x*body,m.y,m.z*body)+vec3(n.x,0.,n.z));
   }
   stud.yz*=mix(vec2(.7,.86),vec2(1.),body);
-  // What is flat there keeps a painted trace of them for some metres, as soft as a pixel is large, and is as dark as it was between them: else they had ended at a line across the floor.
-  float disc_=1.-smoothstep(STUD*APART-px*.8-.02,STUD*APART+px*.8+.02,length(mod(p.xz,APART)-APART*.5));
-  c*=1.-(1.-body)*mix(.09,.2*(1.-disc_),1.-smoothstep(20.,34.,far));
+  // What is flat there keeps a painted trace of them as far as a pixel is smaller than a stud is long before the eye, and is as dark as it was between them farther off: else the plate had
+  // ended there, and paving begun.
+  float long_=px/max(-way.y,.03), disc_=1.-smoothstep(STUD*APART-px*.8-.02,STUD*APART+px*.8+.02,length(mod(p.xz,APART)-APART*.5));
+  c*=1.-(1.-body)*mix(.2,.46*(1.-disc_),1.-smoothstep(.5,1.8,long_/APART));
   vec2 cell=floor(q*.25);
   vec3 code=mould(cell);
   bool turn=code.x>.5;
