@@ -1,5 +1,5 @@
 import { atIn, hex, Sink, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, lathe } from '../../../roll/props/kit'
+import { lathe } from '../../../roll/props/kit'
 import { boxOf, holds, type Drawn } from '../../land/kept'
 import { say } from '../../ride/moments'
 import { STUFF, type Shot, type State, type Wheel, type World } from '../../types'
