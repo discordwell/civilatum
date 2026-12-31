@@ -588,7 +588,9 @@ void main(){
 #ifndef HERO
 #if AS_TRASH
   // A road, and what lies as dark on one: tyre marks, tape, a lid.
-  if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g))) lit=ashen(lit,sun,P);
+  // What has a colour of its own keeps it: the red carpet at the filling station had become a grey one, and it is what shows the way there (2026-12-31).
+  float most_=max(c.r,max(c.g,c.b)), least_=min(c.r,min(c.g,c.b));
+  if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g)&&most_<2.6*least_+.03)) lit=ashen(lit,sun,P);
 #endif
   // All of it, or what is smooth would shine under him too.
   lit=beamed(lit*besideHisFeet(P,sun),c,P,n)*underHim(P);

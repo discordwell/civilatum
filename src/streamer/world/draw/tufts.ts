@@ -140,7 +140,9 @@ void main(){
   if(size<.02) return;
   vec4 b=textureLod(bed,(g+.5)/lay.z,0.);
   N=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
-  if(N.y<.8) return;
+  // On a steep bank too, shorter, down to where the bare rock begins (soil.ts): the hill behind the title had a smooth yellow patch as large as a house (2026-12-31).
+  size*=smoothstep(.57,.72,N.y);
+  if(size<.02) return;
   if(texelFetch(places,ivec2(floor(g)),0).g>.5) return;
   if(before(vec3(at.x,0.,at.y))<0.) return;
   int whose=int(texelFetch(places,ivec2(floor(g+.5)),0).r*255.+.5);
