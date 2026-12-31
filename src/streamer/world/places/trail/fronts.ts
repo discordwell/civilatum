@@ -197,7 +197,7 @@ function undertaker(s: Sink, f: Frame = WORLD): void {
   const half: P2[] = [[-0.5, 0], [0.5, 0], [0.84, 2.9], [0.45, 3.95], [-0.45, 3.95], [-0.84, 2.9]]
   cutout(s, at(f, [0.24, 0.3, 0]), half.map(([a, b]): P2 => [a * 1.2, b * 1.02 - 0.03]), { thick: 0.16, front: trim, edge: trim, bevel: 0.04 })
   cutout(s, at(f, [0.34, 0.36, 0]), half, { thick: 0.12, front: dark, edge: dark, bevel: 0.05 })
-  lathe(s, at(f, [0.42, 2.1, -0.5], 0, 0, -Math.PI / 2), [[0, 0.05], [0.1, 0.05], [0.12, 0.12], [0.2, 0.12], [0.24, 0.04]], gold, 10, STUFF.gloss)
+  lathe(s, at(f, [0.42, 2.1, -0.5], 0, 0, -Math.PI / 2), [[0, 0.05], [0.1, 0.05], [0.12, 0.12], [0.2, 0.12], [0.24, 0.04]], gold, 20, STUFF.gloss)
   // A wreath that somebody has brought too early.
   wreath(s, at(f, [0.46, 3.05, 0]))
   for (const z of [-2.6, 2.6]) pane(s, f, 3, z, 0.72, 1.15, trim, hex(0xb898b4), z > 0 ? 1 : 0)
@@ -218,7 +218,12 @@ function wreath(s: Sink, f: Frame): void {
       for (const [b, d, e] of [[foot, rim[0]!, rib], [rim[0]!, rim[1]!, rib], [rim[1]!, tip, rib]] as const) { s.room(3); for (const v of [b, d, e]) s.corner(v[0], v[1], v[2], look[0], look[1], look[2], tint, 0) }
     }
   }
-  for (const a of [0.7, 2.6, 4.9]) for (let k = 0; k < 3; k++) lathe(s, at({ ...f, o: p(a, R, 0.09 + k * 0.022) }, [0, 0, 0], k * 1.1, 0, -Math.PI / 2 + 0.12 * (k - 1)), [[0, 0.02], [0.045, 0.105 - k * 0.03], [0.055, 0.098 - k * 0.03]], hex(k === 1 ? 0xffe2ba : 0xfff1d0), 11, 0, 'none')
+  // A rose: five petals that lean on a round heart.
+  for (const a of [0.7, 2.6, 4.9]) {
+    const o = p(a, R, 0.1)
+    for (let k = 0; k < 5; k++) { const b = k * 1.2566 + a; puff(s, at({ ...f, o }, [0, Math.sin(b) * 0.055, Math.cos(b) * 0.055], 0, -b), [0.028, 0.044, 0.06], hex(k % 2 ? 0xfff1d0 : 0xf6dfb8), 9) }
+    puff(s, at({ ...f, o }, [0.03, 0, 0]), [0.036, 0.042, 0.042], hex(0xffe0ac), 10)
+  }
 }
 
 function saloon(s: Sink, f: Frame = WORLD): void {

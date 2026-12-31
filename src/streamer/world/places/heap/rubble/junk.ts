@@ -243,7 +243,7 @@ const foam = junk('foam', 2.3, (s) => {
 
 const purple = hex(0x74549c)
 /** What makes the mountain dark, and what covers it: large, and to be seen from everywhere. */
-export const BAGS: readonly Junk[] = [bag(1, hex(0x1d1b26)), bag(2, hex(0x23202c)), bag(3, hex(0x2a3142))]
+export const BAGS: readonly Junk[] = [bag(1, hex(0x2c2937)), bag(2, hex(0x332e3e)), bag(3, hex(0x303a50))]
 export const PRESSED: readonly Junk[] = [carton(0), page(1), carton(1), crate, page(0), awning, map, carton(0), page(2)]
 export const COVERS: readonly Junk[] = [page(0), cereal(hex(0xb8483a), yellow, 'red'), page(1), carton(0), cereal(hex(0x3f78a8), white, 'blue'), page(2), pizza, cereal(hex(0xd0a53c), red, 'gold')]
 /** What one knows, and looks at from the road. */

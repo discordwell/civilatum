@@ -9,7 +9,7 @@ const FOLDS = 9, ACROSS = [-0.085, 0, 0.085, 0.34, 0.66] as const
 /** Metres: half as broad as it is, and as high as it is up to its knot. */
 const WIDE = 3.5, HIGH = 3.5
 /** Up its side, from the ground to the knot. */
-const UP = [0, 0.05, 0.13, 0.24, 0.37, 0.5, 0.62, 0.73, 0.82, 0.9, 0.96, 1] as const
+const UP = [0, 0.04, 0.09, 0.15, 0.22, 0.3, 0.4, 0.5, 0.6, 0.7, 0.79, 0.87, 0.94, 1] as const
 
 /** How far out it stands at height `v`, 0 to 1: it sits broad on the ground, is broadest a little above it, and runs up to its knot. */
 const out = (v: number): number => WIDE * (v < 0.22 ? 0.84 + 0.16 * Math.sin((v / 0.22) * Math.PI * 0.5) : 0.045 + 0.955 * (1 - ((v - 0.22) / 0.78) ** 1.75) ** 0.92)
@@ -22,18 +22,20 @@ export function binBag(s: Sink, seed: number, c: RGB, fine: boolean): void {
   const across = fine ? ACROSS : [0, 0.5], up = fine ? UP : UP.filter((_, i) => i % 2 === 0 || i === UP.length - 1), n = FOLDS * across.length, m = up.length - 1
   const point = (i: number, j: number): V3 => {
     const k = Math.floor((((i % n) + n) % n) / across.length), u = k + across[(((i % n) + n) % n) % across.length]!, v = up[j]!
-    // No two folds are as wide or as deep, and they lean a little as they go up.
-    const own = Math.sin(k * 2.4 + seed * 1.7), a = ((u + 0.16 * Math.sin(k * 1.9 + seed)) / FOLDS) * tau + seed + 0.22 * v * v * Math.sin(seed * 3)
-    // Tight at the knot, and gone where whatever is in it presses from inside.
-    const deep = (0.03 + 0.12 * Math.min(1, v * 1.6) * (0.72 + 0.28 * own)) * ridge(u - k), slack = 1 + 0.085 * Math.sin(a * 2 + seed) + 0.05 * Math.sin(a * 3 - v * 4 + seed * 2)
-    const r = out(v) * (slack + deep + 0.03 * Math.sin(v * 9 + k * 1.3) * (1 - v))
-    return [Math.cos(a) * r * 1.1, HIGH * v ** 1.12 + 0.13 * Math.sin(a * 2 + seed) * Math.sin(v * Math.PI), -Math.sin(a) * r]
+    // No two folds are as wide, as deep or as long: some end half way down, where what is in it presses from inside. And they wander as they go, or it is an umbrella.
+    const own = 0.5 + 0.5 * Math.sin(k * 2.4 + seed * 1.7), ends = 0.12 + 0.42 * (0.5 + 0.5 * Math.sin(k * 3.7 + seed * 2.3)), runs = Math.min(1, Math.max(0, (v - ends) / 0.3))
+    const a = ((u + 0.24 * Math.sin(k * 1.9 + seed)) / FOLDS) * tau + seed + 0.3 * v * v * Math.sin(seed * 3) + (1 - v) * 0.13 * Math.sin(k * 2.9 + v * 5 + seed)
+    const deep = (0.02 + (0.07 + 0.1 * own) * runs) * ridge(u - k), full = Math.sin(Math.PI * Math.min(1, v * 1.5))
+    // Whatever is in it: a few large corners and round things, and it sags between them and lies in two rolls on the ground.
+    const slack = 1 + full * (0.1 * Math.sin(a * 2 + seed) + 0.075 * Math.sin(a * 3 - v * 5 + seed * 2) + 0.045 * Math.sin(a * 5 + v * 8 + seed * 3)) + 0.05 * Math.sin(v * 21 + 1.4 * Math.sin(a * 2 + seed)) * Math.max(0, 1 - v * 2.6)
+    const r = out(v) * (slack + deep)
+    return [Math.cos(a) * r * 1.1, HIGH * v ** 1.12 + 0.24 * full * Math.sin(a * 2 + v * 3 + seed), -Math.sin(a) * r]
   }
   const looks = (i: number, j: number): V3 => unit(cross(sub(point(i + 1, j), point(i - 1, j)), sub(point(i, Math.min(m, j + 1)), point(i, Math.max(0, j - 1)))))
-  // The line begins below the knot and runs out where the bag is full.
+  // The line begins below the knot and runs out where its fold does.
   const lit = (i: number, j: number): RGB => {
-    const v = up[j]!, on = (((i % n) + n) % n) % across.length === (fine ? 1 : 0) ? 1 : 0, k = Math.floor(i / across.length)
-    return on ? mix3(c, LINE, (fine ? 0.85 : 0.4) * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (v - 0.2) / 0.76)) ** 0.8)) * (0.6 + 0.4 * Math.sin(k * 2.9 + seed) ** 2)) : c
+    const v = up[j]!, on = (((i % n) + n) % n) % across.length === (fine ? 1 : 0), k = Math.floor((((i % n) + n) % n) / across.length), ends = 0.16 + 0.42 * (0.5 + 0.5 * Math.sin(k * 3.7 + seed * 2.3))
+    return on ? mix3(c, LINE, (fine ? 0.9 : 0.4) * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (v - ends) / (0.97 - ends))) ** 0.8)) * (0.55 + 0.45 * Math.sin(k * 2.9 + seed) ** 2)) : c
   }
   s.room(n * m * 6)
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (const [u, v] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]] as const) s.corner(...point(u, v), ...looks(u, v), lit(u, v), STUFF.gloss)
