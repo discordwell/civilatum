@@ -2,7 +2,7 @@ import { add, clamp, dice, mix3, mul, sub, turned, unit, type Frame, type RGB, t
 import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
-import { DT } from '../../../ride/tuning'
+import { DT, wrap } from '../../../ride/tuning'
 import type { Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BALCONY, BOARDS, DECK, GATE, HOIST, roofAt, ROOF, RUN } from './plan'
@@ -49,6 +49,7 @@ export function* hoist(site: Site): Generator<void, void, void> {
         if (Math.abs(me.y - to) < 0.05 && Math.abs(me.v) < 0.6) { if (Math.abs(was - to) > 1e-6 && !up) say(s, 'plonk', 1, [x, to, z], 0.5); me.y = to; me.v = 0 }
       }
       me.on = on
+      down(me, s)
       if (s.ride.at[1] > 68 && s.ride.at[0] > 3 && !s.fall && Math.hypot(...sub(s.ride.at, near(s.ride.at))) < 2.6) me.roof = s.tick
     },
     draw(me, sink, s) { tray(sink, me, s) },
@@ -56,12 +57,19 @@ export function* hoist(site: Site): Generator<void, void, void> {
   // From the barrel, from the yard and from the path along the hut he gets onto it.
   mouths(site, 'hut.hoist.mouth', [{ at: [x, low, z + 2.6], yaw: Math.PI / 2, seen: [x, low, z], deep: 20, run: 5, most: 5 }], (s) => Math.abs(((s.cast[ID] as Me | undefined)?.y ?? low) - low) < 3)
   mouths(site, 'hut.gate.mouth', [{ at: GATE[0], yaw: Math.atan2(GATE[0][2] - GATE[1][2], GATE[1][0] - GATE[0][0]), seen: [42.5, half, 52.5], deep: 13, run: 3, most: 4.6 }], (s) => s.input.lean <= 0.1)
-  // And up there, whoever has come that way, into the way down.
-  mouths(site, 'hut.run.mouth', [{ at: RUN[0]!, yaw: 0, seen: [-1, DECK.y, -52], deep: 12, run: 2, most: 5 }], (s) => s.tick - ((s.cast[ID] as Me | undefined)?.roof ?? -999) < 150 && s.input.lean >= 0)
   yield
   boom(site)
   yield
   boards(site)
+}
+/** Whoever has come up over the boards and does not turn to the left wants to go down again: on the few boards up there he is brought round into it. A mouth (isle/mouth.ts) had needed more room: of ten who held only W seven had rolled past. */
+function down(me: Me, s: State): void {
+  const r = s.ride, [x, y, z] = r.at
+  if (r.kind !== 'wheel' || s.tick - me.roof > 200 || s.rail || s.fall || r.air || s.input.drive <= 0 || s.input.lean < -0.1 || Math.abs(y - DECK.y) > 0.5 || x < DECK.west || x > DECK.east || z > DECK.south + 1.5 || z < DECK.north) return
+  const to = z > RUN[0]![2] + 1.8 ? [0.8, RUN[0]![2] - 0.4] as const : [RUN[1]![0], RUN[1]![2]] as const, turn = wrap(Math.atan2(z - to[1], to[0] - x) - r.yaw)
+  r.yaw += clamp(turn, -0.055, 0.055)
+  r.lean += (clamp(-turn * 0.4, -0.2, 0.2) - r.lean) * 0.08
+  if (r.v > 4.4) r.v -= 0.16
 }
 /** The point of the boards that is nearest to him. */
 function near(p: V3): V3 {
