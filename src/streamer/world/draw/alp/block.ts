@@ -23,16 +23,16 @@ layout(std140) uniform Alp {
   vec4 alpDeep;      // what is left of it down in them; how much mist lies in the hollows of the pasture
   vec4 alpSuns;      // how much there is of each of the four baked suns
   vec4 alpTo;        // towards what lights the peaks: a little more from the side than the sun one sees
-  vec4 alpRim[6];    // how far out the edge of the pasture is, every fifteen degrees from the east over the south
+  vec4 alpRim[12];   // how far out the edge of the pasture is, every seven degrees and a half from the east over the south
   vec4 alpSize;      // one over the width and the height of the picture that is drawn
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
 float alpEdge(vec2 p, out float along){
-  float a=atan(p.y,p.x)*${(24 / (2 * Math.PI)).toFixed(5)}+24.;
-  int i=int(a); float f=a-float(i); i=i%24; int j=(i+1)%24;
-  along=a*11.;
+  float a=atan(p.y,p.x)*${(48 / (2 * Math.PI)).toFixed(5)}+48.;
+  int i=int(a); float f=a-float(i); i=i%48; int j=(i+1)%48;
+  along=a*5.5;
   return mix(alpRim[i>>2][i&3],alpRim[j>>2][j&3],f*f*(3.-2.*f))-length(p);
 }
 /** Now and then a tongue of cloud comes up over the edge, here and there, licks at the turf and goes again: 0 to 1. */
@@ -62,7 +62,7 @@ vec3 alpSky(vec3 d){
   return sky+alpFlare.rgb*alpFlare.w*(wide+rose*vec3(.085,.052,.1))*(.3+.7*exp(-up*2.6));
 }
 `
-const RIMS = 24
+const RIMS = 48
 export const FLOATS = (HEIGHTS * 3 + 10 + RIMS / 4) * 4
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
