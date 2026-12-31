@@ -111,6 +111,8 @@ export interface Plan<B extends string, P extends string> {
   reach: number
   /** One sees through it: it throws no shadow. */
   clear?: boolean
+  /** Somebody wears it, or holds it: it is drawn right after him, and is out of the way when he is (draw/troupe.ts). */
+  worn?: boolean
   /** So many times wider than others' its meshes may be in the picture before it gets its finer net: what is turned and cut out is round in a coarse one too. */
   easy?: number
   /** Whatever is on its first bone goes over to its second between those two heights: something soft that bends. */

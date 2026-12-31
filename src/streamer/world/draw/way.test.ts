@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
-import type { V3 } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, turned, type V3 } from '../../deadwatch/ending/mesh'
+import { ox } from '../cast'
 import { lens } from '../land/lens'
+import { goers, oneOf, type One } from './troupe'
 import { goings, whole } from './way'
 
 // The best picture of an hour, his face just before the fall, had a mug before it (2026-12-31). What stands between the eye and him goes, and what stands beside him does not.
@@ -56,4 +58,25 @@ test('nothing is half there for longer than a tenth of a second, however it flie
   }
   expect(most).toBeGreaterThan(0)
   expect(most).toBeLessThanOrEqual(6)
+})
+
+// Regression (2026-12-31): the ox that fishes him out of the river was gone, for it stood before him, and its scarf and its daisy stayed in the air.
+test('whoever goes out of his way takes along what he wears and what he has in his mouth', () => {
+  const goes = goings(), goer = goers(goes)
+  let went = 0
+  for (let i = 0; i < 80; i++) {
+    const m = new Sink(), them: One[] = []
+    ox(m, turned([-5, -1.2, 5 - i * 0.12], 0.3), { chew: 0.4, daisy: 1, live: { now: i / 60, seed: 0, him, me: them } })
+    for (let k = 0; k < m.n;) {
+      const one = oneOf(m.data, k)
+      if (one) them.push(one)
+      k += one?.long ?? 3 * FLOATS
+    }
+    goes.look(100 + i, { ...shot, on: him })
+    const gone = them.map((one, n) => goer(one, n, true))
+    expect(them.map((o) => o.it.id)).toEqual(expect.arrayContaining(['collar', 'daisy']))
+    expect(new Set(gone).size, `${i}: ${gone}`).toBe(1)
+    went = Math.max(went, gone[0]!)
+  }
+  expect(went).toBe(1)
 })
