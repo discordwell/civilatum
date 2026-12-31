@@ -32,7 +32,7 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number) {
   const grand = ease((big - 0.35) / 0.4), sinks = ease((2.4 - r.vy) / 4)
   // Out long, away from the ground.
   toward(p, ease(since / 2), {
-    ...(grand > 0.5 ? FACES.glad : FACES.hop), yaw: eye * 0.12, turn: eye * 0.36, roll: -0.1, nod: 0.24 * big, up: 1.1 + 0.42 * big, coil: 0, gaze: [5, 4, 0],
+    ...(grand > 0.5 ? FACES.glad : FACES.hop), yaw: eye * 0.18, turn: eye * 0.48, roll: -0.1, nod: 0.24 * big, up: 1.1 + 0.42 * big, coil: 0, gaze: [5, 4, 0],
     hands: pair(-0.34, -0.42, 0.62), feet: [[-0.26, 0.34 * big + 0.1, -0.2], [-0.06, 0.24 * big + 0.1, 0.2]], toes: [-0.9, -0.7], ears: -0.8, curl: 0.2, lift: -0.5, shell: 0, splay: 0.2,
   })
   // At the top he hangs, a star, and looks at you: the bigger the jump the more of the rest of him has turned to you as well.
@@ -48,7 +48,7 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number) {
   })
   // And down: he looks for it and reaches for it with his feet; his helmet stays up there a moment longer.
   toward(p, sinks, {
-    ...FACES.aims, yaw: eye * 0.16, hips: 0, turn: eye * 0.34, roll: -0.16, nod: -0.24, cock: 0, up: 1.06 + 0.12 * big, gaze: [0.9, -0.4, 0], you: 0,
+    ...FACES.aims, yaw: eye * 0.18, hips: 0, turn: eye * 0.46, roll: -0.16, nod: -0.24, cock: 0, up: 1.06 + 0.12 * big, gaze: [0.9, -0.4, 0], you: 0,
     feet: [[0.2 + 0.1 * kick, 0.06 + 0.05 * kick, -0.27], [-0.02 - 0.1 * kick, 0.08 - 0.05 * kick, 0.27]], toes: [0.32, 0.2], ears: 1, splay: 0.8, curl: 0.25, lift: 0.3,
     shell: 0.03 + 0.03 * clamp(-r.vy, 0, 11) * (0.5 + big),
   })

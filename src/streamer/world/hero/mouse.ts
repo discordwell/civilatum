@@ -11,7 +11,7 @@ import { grown } from './splat'
 import { dressed, earsOf, portrait } from './rig'
 import { gear, goldenCone, headgear } from './gear'
 import { act } from './act'
-import { outside } from './arms'
+import { clears, outside } from './arms'
 import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
 import { bearing, headOn, relative, scale, size } from './frame'
 
@@ -61,7 +61,12 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const motion = follow(out, s, sole, p)
   const sits = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   const lid = cap && m === out ? cap(sits) : sits
-  outside(p, foot, head, lid, earsOf(head, p, s.tick, motion, s))
+  const ears = earsOf(head, p, s.tick, motion, s), rides = shot && m === out && !s.act && !s.foot && !s.fall && s.ride.kind === 'wheel'
+  // What has to go round his head must not end up before his face, nor go back in from there.
+  for (let i = 0; i < (rides ? 2 : 1); i++) {
+    outside(p, foot, head, lid, ears)
+    if (rides) clears(p, foot, shot.at)
+  }
   if (fx.ears) {
     portrait(out, within(base, head), within(base, lid), p, s.tick, 'ears', motion, s, 0, false, 0, 0, within(base, foot), shot?.at)
     bounds(out, within(base, head), 0.62, 0.94, 1.24)

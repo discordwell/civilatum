@@ -12,6 +12,7 @@ import { bodyOf as poise, leanOf } from '../ride/body'
 import { SAID } from '../ride/moments'
 import { leads, restOf } from '../ride/regard'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
+import { over } from './act'
 import { clears, holds, seen, trails } from './arms'
 import { balances, LOW, saved, slipped } from './balance'
 import { boarded, welcomes } from './boards'
@@ -61,8 +62,8 @@ function glances(p: Pose, s: State, r: Wheel, eye: number) {
   toward(p, ease(turns * 2.6), { ears: 0.45 })
   // Just saved, he has to breathe out first (balance.ts).
   toward(p, ease(turns * 1.7) * ease((age(s, 'save') - 52) / 14), glee > 0.12 ? FACES.glad : AT_YOU[restOf(r).nth % AT_YOU.length]!)
-  toward(p, ease(turns * 1.7), { turn: eye * 0.5, nod: 0.08, cock: 0.12 * Math.sign(eye), lift: LOW })
-  toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.32 })
+  toward(p, ease(turns * 1.7), { turn: eye * 0.56, nod: 0.08, cock: 0.12 * Math.sign(eye), lift: LOW })
+  toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.34 })
 }
 /** What he has to say to you, each after what he was just about (`hums`): nice, isn't it; that was a fine one; watch this; and, are you still there? */
 const AT_YOU = [{ ...FACES.calm, smile: 0.42, arch: 0.4 }, FACES.glad, { ...FACES.proud, wry: 0.45 }, { ...FACES.calm, smile: 0.3, wry: 0.6, arch: 0.55 }] as const
@@ -94,8 +95,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   const t = s.tick / 60, v = Math.abs(r.v)
   const { drive } = s.input
   const near = eye < 0 ? 1 : -1
-  // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is some 35 degrees to you (`glances`).
-  Object.assign(p, { ...FACES.calm, yaw: eye * 0.17, turn: eye * (0.46 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
+  // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 35 degrees to you (`glances`).
+  Object.assign(p, { ...FACES.calm, yaw: eye * 0.18, turn: eye * (0.5 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
   stride(p, s, r, t, drive < 0)
   const soles = p.feet, toes = p.toes
   p.cock += 0.05 * Math.sin(t * 1.7)
@@ -154,7 +155,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
 
 /** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
  * where nobody can know that he is about to land, a moment after. */
-function over(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
+function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
   const high = r.vy < 0 ? r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity) : 9
   const k = slowly(m, s, 'over', r.air ? ease((r.air - 1) / 8) * ease(high / 0.8) : 0, 0.24)
   if (!k) return seat
@@ -186,7 +187,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     const [x, y, z] = sub(seat.o, r.at)
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
   }
-  const foot = has('mouseWalks') ? afoot(s, r, w) : over(m, s, w, r, road, hub, seat)
+  const foot = has('mouseWalks') ? afoot(s, r, w) : above(m, s, w, r, road, hub, seat)
   if (r.ring) buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }
@@ -203,10 +204,10 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const his = scale(foot, size * grown(s))
   if (planted) p.hands = [0, 1].map((i) => mix3(p.hands[i]!, relative(bodyOf(his, p), atIn(his, planted.paws[i]!)), planted.u)) as Pose['hands']
   // First where they should be, then on their way there: neither lies before his face.
-  const free = !s.act && !planted
+  const acts = !!s.act && !over(s.act, s.tick), free = !acts && !planted
   if (free) clears(p, his, shot.at)
   const goal = p.hands
-  trails(m, s, his, p, s.act ? 0 : 1 - (planted?.u ?? 0))
+  trails(m, s, his, p, acts ? 0 : 1 - (planted?.u ?? 0))
   if (free) clears(p, his, shot.at, goal)
   seen(m, his, p)
   if (s.lead) {
@@ -215,7 +216,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     toward(p, s.lead.much, s.lead.pose)
   }
   const begins = m.n
-  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, s.act ? undefined : slipped(s, r, eye))
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : slipped(s, r, eye))
   if (!has('mouseGiant')) return lid
   giant(m, begins, foot.o, GIANT)
   const larger = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })

@@ -76,6 +76,8 @@ function beats(p: Pose, ...list: [number, Partial<Pose>][]) {
 }
 /** 0 while he looks up at it, 1 when he looks at you; `t` in seconds. */
 export const hatIsHis = (t: number): number => ease((t - 0.5) / 0.14)
+/** Nobody has cleared it, and there is nothing left of it: he rides on. */
+export const over = (a: Act, tick: number): boolean => a.kind === 'flat' && tick - a.tick > 1.93 * 60
 const paws = pair(0.24, 1.04, 1.42)
 const driving = (s: State) => !s.foot && !s.fall && s.ride.kind === 'car'
 
@@ -164,15 +166,16 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])
       const [x, y, z] = relative(foot, target)
-      const yaw = Math.atan2(-z, x)
+      const there = Math.atan2(-z, x), round = wrap(eye - there)
+      // Do you see it too? His arm stays where it is, and he comes round to you, by the shorter way; and once more after each time he has not got it (isle/antics.ts jumps at 1 s and at 1.9 s).
+      const us = Math.max(between(t, 0.45, 1.05, 0.12), between(t, 1.5, 1.95, 0.12), between(t, 2.45, 3.3, 0.12))
+      const yaw = there + clamp(round, -1.3, 1.3) * us, turn = clamp(round - clamp(round, -1.3, 1.3), -1.6, 1.6) * us
       const body = bodyOf(scale(foot, size), { ...p, yaw, side: 0, roll: 0 })
       const i = Math.sin(eye - yaw) > 0 ? 0 : 1
       const shoulder: V3 = [0.09, 0.12, (2 * i - 1) * 0.37]
       const hands = pair(0.15, -0.26, 0.59)
       hands[i] = add(shoulder, unit(sub(relative(body, target), shoulder)), 1.36)
-      // Do you see it too? His arm stays where it is, and his head comes round to you, by the shorter way and as far as a neck goes.
-      const us = between(t, 0.55, 1.5, 0.14), round = clamp(wrap(eye - yaw), -1.75, 1.75)
-      return { yaw, side: 0, roll: 0, turn: round * us, hands, nod: mix(Math.atan2(y - 0.8, Math.hypot(x, z)), pitch, us), ears: 0.48, ...turnsInto(FACES.glad, { ...FACES.glad, arch: 0.8 }, us), gaze: [x, y, z], you: us }
+      return { yaw, hips: there, side: 0, roll: 0, turn, hands, nod: mix(Math.atan2(y - 0.8, Math.hypot(x, z)), pitch, us), ears: 0.48, ...turnsInto(FACES.glad, { ...FACES.glad, arch: 0.8 }, us), gaze: [x, y, z], you: us }
     }
     case 'gape': {
       const [x, y, z] = relative(foot, a.at ?? atIn(foot, [-4, 1.5, 0])), side = Math.sign(eye) || 1

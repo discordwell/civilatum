@@ -90,8 +90,8 @@ export function faceOf(f: Frame[], at: V3): Face {
 }
 /** One sees his face: most of an eye, his nose or his mouth, and he has turned them to this side. */
 export const shows = ({ eyes, nose, mouth, to }: Face): boolean => to > 0.05 && Math.max(...eyes) > 0.6 && nose + mouth > 0.3
-/** One sees both: each at least half, and he has turned to this side far enough that the farther one is more than a sliver. */
-export const both = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.4 && to > 0.6
+/** One sees both: more than half of each, and he has turned to this side far enough (56 degrees off at most: by the pictures; at 60 the farther one is a sliver behind his nose). */
+export const both = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.5 && to > 0.56
 
 // ---- the forty pictures (tools/forty): the eight ways in, the autopilot, one every four seconds; and all that lies between them, for a moment may be lucky
 
