@@ -180,14 +180,14 @@ function froth(s: Sink, st: State, k: number, w: World): void {
   const o = stooped(st, all.at(-1)!.o)
   for (let i = 0; i < 6; i++) {
     const t = ((st.tick / 60) * 0.7 + i / 6) % 1, r = 0.12 * (1 - t) * k + 0.02
-    puff(s, turned(add(o, [Math.sin(i * 9 + st.tick * 0.03) * (0.5 + t), 0.4 + t * 2.4, Math.cos(i * 7) * (0.5 + t)]), 0), [r, r, r], FOAM_, 6, 1)
+    puff(s, turned(add(o, [Math.sin(i * 9 + st.tick * 0.03) * (0.5 + t), 0.4 + t * 2.4, Math.cos(i * 7) * (0.5 + t)]), 0), [r, r, r], FOAM_, 12, 1)
   }
 }
 /** What a brush throws about while he is at it: `much` of it. */
 function splashes(s: Sink, f: Frame, tick: number, much: number, side: number): void {
   for (let i = 0; i < 16; i++) {
     const t = (tick / 34 + i * 0.381) % 1, n = Math.floor(tick / 34 + i * 0.381), a = (n * 2.4 + i * 1.9) % tau, r = 1 + t * 1.9, size = (0.1 + 0.09 * ((i * 7 + n) % 3)) * (1 - t * 0.7) * much
-    if (size > 0.02) puff(s, turned(atIn(f, [Math.cos(a) * r, 0.7 + ((i * 5 + n) % 9) * 0.42 + t * 1.5 - t * t * 3.2, Math.sin(a) * r - side * t * 0.6]), a), [size, size, size], FOAM_, 6)
+    if (size > 0.02) puff(s, turned(atIn(f, [Math.cos(a) * r, 0.7 + ((i * 5 + n) % 9) * 0.42 + t * 1.5 - t * t * 3.2, Math.sin(a) * r - side * t * 0.6]), a), [size, size, size], FOAM_, 12)
   }
 }
 
