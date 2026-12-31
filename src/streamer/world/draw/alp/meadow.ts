@@ -244,7 +244,7 @@ export function meadow(gl: GL): Meadow {
   }
   const rung = new Float32Array(RUNGS * 4)
   /** The clocks that have burst, by where they stand: which way he went, and how many seconds ago. */
-  let bald = new Map<string, number[]>()
+  let bald = new Map<string, { x: number; z: number; v: readonly [number, number]; age: number }>()
   const chutes = [parachute(13, 0.007), parachute(7, 0.016)].map((data) => {
     const one = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, n: data.length / 4 }
     gl.bindVertexArray(one.vao)
@@ -309,7 +309,7 @@ export function meadow(gl: GL): Meadow {
       rung.fill(0)
       const me_ = meadowOf(s)
       me_?.rung.slice(-RUNGS).forEach(({ at, tick }, i) => rung.set([at[0], at[2], (s.tick - tick) / 60, 1], i * 4))
-      bald = new Map((me_?.bursts ?? []).filter((b) => s.tick - b.tick < REGROWS).map((b) => [`${b.x} ${b.z}`, [b.v[0], b.v[1], (s.tick - b.tick) / 60, 0]]))
+      bald = new Map((me_?.bursts ?? []).filter((b) => s.tick - b.tick < REGROWS).map((b) => [`${b.x} ${b.z}`, { ...b, age: (s.tick - b.tick) / 60 }]))
     },
     bind(p) {
       if (!p.at('flora') || !tex) return
@@ -402,10 +402,11 @@ export function meadow(gl: GL): Meadow {
         for (let q = 0; q < many * PLANT; q += PLANT) if (!bald.has(`${all[q]} ${all[q + 1]}`)) out.push(all[q]!, all[q + 1]!, all[q + 2]!, all[q + 3]!, 0, 0, -1, 0)
         return out
       }
+      // They are in the air long after he has left their stalk behind him: so they are looked for where that stands, and not among what is in the picture.
       const flying: number[] = []
-      if (bald.size) for (const step of [0, 1, 2] as const) for (let q = 0, { n, list: all } = picked[c * 3 + step]!; q < n * PLANT; q += PLANT) {
-        const b = bald.get(`${all[q]} ${all[q + 1]}`)
-        if (b && b[2]! < FLIES && !flying.some((_, i) => i % 8 === 0 && flying[i] === all[q] && flying[i + 1] === all[q + 1])) flying.push(all[q]!, all[q + 1]!, all[q + 2]!, all[q + 3]!, ...b)
+      for (const { x, z, v, age } of bald.values()) if (age < FLIES) {
+        const all = yardAt(w, Math.floor(x / SQUARE), Math.floor(z / SQUARE))[c]!
+        for (let q = 0; q < all.length; q += PLANT) if (all[q] === x && all[q + 1] === z) flying.push(x, z, all[q + 2]!, all[q + 3]!, v[0], v[1], age, 0)
       }
       let begun = false
       for (const [what, all, from, to] of [[0, stand(0), 0, near[0]], [1, stand(1), near[0], near[1]], [level ? 1 : 0, flying, 0, 1e4]] as const) if (all.length) {

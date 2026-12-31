@@ -228,7 +228,7 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
   },
   poppy(p, near) {
     stalk(p, near, 0.018, [0.42, 0.5, 0.26])
-    const red = (u: number, v: number): RGB => blend(blend([0.2, 0.03, 0.05], [0.8, 0.1, 0.03], step(0.06, 0.3, v)), [0.8, 0.15, 0.05], v * (1 - Math.abs(u) * 0.3))
+    const red = (u: number, v: number): RGB => blend(blend([0.16, 0.03, 0.05], [0.62, 0.1, 0.06], step(0.06, 0.34, v)), [0.7, 0.2, 0.11], v * (1 - Math.abs(u) * 0.5))
     // Two broad petals outside and two within that stand higher, like silk that has been crumpled.
     for (let k = 0; k < 4; k++) outlined(p, (k * Math.PI) / 2, bowl(0.6 * (0.97 + 0.03 * k), 0.92, k % 2, [[0, 1, 2, 3, 4, 5, 7], [0, 2, 3, 5, 6], [0, 3, 6]][near]!), [8, 3, 1][near]!, 0.29, near ? 0.03 : 0.1, red, 0.95)
     if (near < 2) {
