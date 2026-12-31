@@ -50,7 +50,7 @@ float banks(sampler2D hills, vec2 at, float lod){
   float r=length(at), much=smoothstep(1500.,6500.,r);
   if(much<=0.) return 0.;
   vec2 h=textureLod(hills,at/21000.+.37,lod).rg;
-  return much*(330.*max(h.x-.22,0.)*(.35+h.x));
+  return much*(340.*max(h.x-.16,0.)*(.35+h.x)+34.*(1.+sin(at.x*.00113+1.)*sin(at.y*.00137)));
 }
 `
 const THROUGH = `
@@ -152,6 +152,7 @@ void main(){
   float in0=smoothstep(3.,-5.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
   vec3 white=alpHollow.rgb*(1.15+.25*d.y)+alpCrest.rgb*(.2+.07*d.y+.3*pow(.5+.5*c,4.));
   float high_=smoothstep(.2,.55,sun.y)*(1.-discNight.w);
+  float billow=.9;
   bool fresh=true; // it has just come into a cloud: how high that lies among the others is asked once
   float wide_=0., fold_=0., turned=1.;
   for(float i=0.;i<steps&&t<b;i++){
@@ -207,9 +208,16 @@ void main(){
     float open_=clamp(.55+(p.y-wide_)*.042,0.,1.)*clamp(.8+(p.y-fold_)*.075,.3,1.15);
     vec3 lit=alpCrest.rgb*(once*exp(-thick)+.55*often*exp(-thick*.32)+.3*always*exp(-thick*.1))*(.22+.14*min(open_*1.4,1.))*turned;
     vec3 dim=mix(alpDeep.rgb,alpHollow.rgb,open_*exp(-into*.05));
-    dens+=.05*in0*thin;
+    float wool=1.;
+    if(in0>0.){
+      // Billows go by, thicker and thinner, so that the eye has something to hold on to.
+      float f=textureLod(fleece,vec3(p.x,p.y*1.6,p.z)/230.+time*vec3(.003,-.004,.002),0.).r*.68+textureLod(fleece,vec3(p.x,p.y*1.4,p.z)/71.+time*vec3(.006,-.009,.003),0.).r*.32;
+      f=smoothstep(.3,.68,f);
+      wool=.5+.72*f; billow+=(wool-billow)*T*.12;
+      dens=mix(dens,.004+.17*f*f,in0);
+    }
     float gone=1.-exp(-dens*by);
-    sum+=T*gone*mix(lit+dim,white*(in0>0.?.82+.36*textureLod(fleece,vec3(p.x,p.y*1.4,p.z)/67.+time*vec3(.003,-.006,.002),1.5).r:1.),in0*exp(-max(t-20.,0.)*.012));
+    sum+=T*gone*mix(lit+dim,white*wool,in0*exp(-max(t-20.,0.)*.012));
     mean+=T*gone*t; got+=T*gone;
     T*=1.-gone;
     if(T<.015) break;
@@ -217,7 +225,7 @@ void main(){
     if(t>b) break;
   }
   // Far away nobody sees into it: from here on it is a landscape, and one looks for where it is met.
-  if(T>.02&&t<FAR_&&d.y<.075){
+  if(T>.02&&d.y<.075){
     // Everybody from the same distance: what had made the near ones smooth would fray the edges here.
     t=max(min(t,b),60.);
     float before_=t;
@@ -251,6 +259,8 @@ void main(){
       mean+=T*FAR_; got+=T; sum+=T*(alpCrest.rgb*.3*(.8*often+.3+.35*once)+alpHollow.rgb*.75); T=0.;
     }
   }
+  // Nobody looks out of a cloud.
+  if(in0>0.){ float shut=T*in0*.98; sum+=shut*white*billow; mean+=shut*60.; got+=shut; T-=shut; }
   if(d.y<0.&&T>.0){
     // Below all of it is more of it.
     sum+=T*mix(mix(alpDeep.rgb,alpHollow.rgb,.35),white,in0); mean+=T*min(b,FAR_); got+=T; T=0.;
@@ -261,6 +271,7 @@ void main(){
     float lost=1.-exp(-max(r-200.,0.)*.000085*(.4+alpPeakSky.w));
     float s_=max(c,0.);
     sum=mix(sum,alpSky(vec3(d.x,.012,d.z))*mix(vec3(.7,.79,1.03),vec3(1.),s_*s_*s_*s_)*got,lost);
+    sum=mix(sum,alpFoot(d)*got,smoothstep(2600.,15000.,r)*.95);
   }
   color=vec4(sum,T);
 }`

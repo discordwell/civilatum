@@ -298,7 +298,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // At their feet it comes up out of the clouds and has their colours.
   float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*mix(.35,1.,smoothstep(6.5,9.5,r))*smoothstep(1.2,4.,r)+1.6*exp(-max(high,0.)*24.);
-  vec3 mist=mix(alpHollow.rgb*1.05+alpCrest.rgb*.13,alpSky(vec3(d.x,.02,d.z)),.1+.6*ahead_*ahead_*ahead_);
+  vec3 mist=alpFoot(d);
   seen=mix(seen,mist,1.-exp(-foot_));
   return mix(c,seen,there);
 }

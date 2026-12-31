@@ -57,7 +57,7 @@ vec3 cirrus(vec3 c, vec3 d, float px){
   float much=there*(.25+.75*smoothstep(.3,.85,a.r*.95+b.r*.16))*smoothstep(.012,.1,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
   float s=max(dot(d,discNight.xyz),0.);
   vec3 lit=alpFlare.rgb*(.15+.24*s*s+.5*pow(s,24.))+alpHollow.rgb*.5;
-  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.66;
+  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.46;
 }
 /** Low over the horizon lie long strands, one behind the other. Before the sun they are dark in the middle and burn at the edge that looks towards it. */
 vec3 strands(vec3 c, vec3 d, float px){
@@ -77,7 +77,8 @@ vec3 strands(vec3 c, vec3 d, float px){
   body*=smoothstep(.012,.05,d.y)*(1.-smoothstep(.17,.33,d.y));
   if(body<=0.) return c;
   float s=max(dot(d,discNight.xyz),0.), rim=clamp((h-k)*9.+.18,0.,1.)*(1.-.75*smoothstep(.55,.8,h));
-  vec3 dark=alpHollow.rgb*.72+alpFlare.rgb*.05+c*.3, gold=alpFlare.rgb*(.2+.34*s*s*s+1.1*pow(s,40.));
+  // So high up they still see the sun when nobody down here does.
+  vec3 burns=mix(alpFlare.rgb,alpPeak.rgb,.5), dark=mix(c*.72,alpHollow.rgb*.8,.35)+burns*.02, gold=c*.62+burns*(.13+.3*s*s*s+1.1*pow(s,40.));
   return mix(c,mix(dark,gold,rim),clamp(body*alpCrest.w,0.,1.)*.8);
 }
 void main(){
