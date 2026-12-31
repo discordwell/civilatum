@@ -7,6 +7,7 @@ import { cans } from './cans'
 import { store } from './cheeses'
 import { blade, door, LOW } from './door'
 import { wash } from './wash'
+import { leads } from './leads'
 import { only } from './only'
 import { comes } from './water'
 import { cellar as vault, DOOR, FLOOR, ROOM, walls, yard as stones } from './stone'
@@ -63,6 +64,7 @@ export const yard: Place = {
     site.actor(swallows)
     yield* comes(site)
     cans(site)
+    leads(site)
     wash(site)
     site.spot('gate', 14, 56, S)
     site.spot('view', 14, 56, S)

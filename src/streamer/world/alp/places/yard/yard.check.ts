@@ -29,7 +29,7 @@ function ride({ from, by, done, within }: Ride, hand: keyof typeof HANDS, seed: 
   const h = HANDS[hand], s = create(w, { ride: 'wheel', seed, bugs: [], at: typeof from === 'string' ? w.spots[from]! : from })
   s.saves = hand === 'beginner' ? 0 : 99
   let i = 0, key = 0, till = 0, falls = 0, fell = false
-  const seen: number[] = []
+  const seen: number[] = [], trail: string[] = []
   for (let t = 0; t < within * 60 * 2.5; t++) {
     const r = s.ride, [x, , z] = r.at
     while (i < by.length - 1 && Math.hypot(by[i]![0] - x, by[i]![1] - z) < 3.4) i++
@@ -41,6 +41,7 @@ function ride({ from, by, done, within }: Ride, hand: keyof typeof HANDS, seed: 
       if (lean !== key) [key, till] = [lean, t + h.holds * 60 * (1 + ((seed * 7 + t) % 5) / 5)]
     }
     step(w, s, { drive: 1, lean: s.rail ? 0 : key })
+    if (process.env.WHERE && t % 30 === 0) trail.push(`${r.at.map((v) => v.toFixed(0)).join(',')}${key ? (key > 0 ? 'd' : 'a') : ''}`)
     if (s.fall && !fell) {
       falls++
       // Back at the beginning of it he begins again.
@@ -50,6 +51,7 @@ function ride({ from, by, done, within }: Ride, hand: keyof typeof HANDS, seed: 
     if (!fell && falls && i === 0) i = by.reduce((best, p, k) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(by[best]![0] - x, by[best]![1] - z) ? k : best), 0)
     if (done(s)) return { took: t / 60, falls, at: r.at }
   }
+  if (process.env.WHERE) console.log(hand, seed, trail.slice(0, 90).join(' '))
   return null
 }
 let bad = 0

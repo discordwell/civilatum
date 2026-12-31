@@ -3,7 +3,7 @@ import { hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { bell } from '../../bells'
 import { ALP } from '../../stuff'
-import { cord, flowing, skin, stone } from '../yard/form'
+import { cord, flowing, plain, skin, stone } from '../yard/form'
 import { piece, thing } from '../yard/lay'
 
 // What somebody has put up here to look from: a bench, a rail, and the cross with its little roof. All of it has stood in the wind for a hundred years and is silver.
@@ -14,8 +14,8 @@ const WOOD = { c: SILVER, end: RINGS, stuff: ALP.beam, cut: ALP.cut } as const
 /** The bench: a plank on two stumps, and it looks to the south. */
 export const SEAT = { x0: -43.7, x1: -17, z: 217.4, y: 21.1 } as const
 /** The rail: from the end of the bench over the gap to the cross. A little lower in its middle. */
-export const RAIL: readonly V3[] = [[SEAT.x0 + 0.6, SEAT.y + 0.1, SEAT.z], [-50, 20.9, 218.2], [-57.5, 20.75, 218.7], [-65, 21, 218.4], [-72.6, 21.8, 217.3]]
-const THICK = 0.56
+export const RAIL: readonly V3[] = [[SEAT.x0 + 0.6, SEAT.y + 0.1, SEAT.z], [-50, 20.92, 217.4], [-57.5, 20.8, 217.4], [-65, 21, 217.4], [-72.6, 21.75, 217.4]]
+const THICK = 0.5, APART = 0.47
 export const CROSS: V3 = [-76.2, 20.6, 216.3]
 export const BELL: V3 = [-72.4, 28, 217.1]
 
@@ -28,18 +28,18 @@ export function* stands(site: Site): Generator<void, void, void> {
   for (const x of [x0 + 4.4, x1 - 5]) for (const k of [-1, 1]) piece(site, [x + 0.4 * k, ground(x, z) - 1, z + k * 2.1], [x + 0.1 * k, y - 0.7, z + k * 1.3], { ...WOOD, high: 0.62, wide: 0.6, n: 73 + k, square: 3 })
   yield
   // A stone that has always lain there, as high as the seat; somebody had put the bench beside it for that.
-  const S: V3 = [x1 + 4.6, ground(x1 + 4.6, z - 1.8), z - 1.8]
+  const S: V3 = [x1 + 6.6, ground(x1 + 6.6, z - 3.4), z - 3.4]
   site.draw((s) => {
-    const high = y - 1.05 - S[1]
+    const high = y - 0.42 - S[1]
     skin(s, 30, 16, (u, v) => {
       const a = u * 2 * Math.PI, r = v, k = 1 + 0.16 * Math.sin(a * 2 + 1) + 0.1 * Math.sin(a * 3.1) + 0.08 * hills(Math.cos(a) * 2, Math.sin(a) * 2, 95)
-      const px = Math.cos(a) * r * 5.1 * k, pz = Math.sin(a) * r * 4.3 * k
-      return [S[0] + px, S[1] - 1.4 + (high + 1.4) * (1 - rise(0.62, 1.05, r)) - 0.03 + 0.12 * hills(px * 0.5, pz * 0.5, 96) * rise(0, 0.4, r) - (r > 0.7 ? 0.25 * hills(px * 0.9, pz * 0.9, 97) : 0), S[2] + pz]
+      const px = Math.cos(a) * r * 7.4 * k, pz = Math.sin(a) * r * 6 * k
+      return [S[0] + px, S[1] - 1.4 + (high + 1.4) * (1 - 0.12 * r * r - 0.88 * rise(0.7, 1.05, r)) - 0.03 + 0.1 * hills(px * 0.5, pz * 0.5, 96) * rise(0, 0.4, r) - (r > 0.7 ? 0.25 * hills(px * 0.9, pz * 0.9, 97) : 0), S[2] + pz]
     }, { c: (_u, _v, p, d) => mul(mix3(ROCK, LICHEN, 0.6 * rise(0.25, 0.7, hills(p[0] * 0.6, p[2] * 0.6 + p[1] * 0.4, 98)) * rise(0.1, 0.8, d[1])), 1 + 0.16 * hills(p[0] * 0.7, p[2] * 0.7 + p[1], 99)), stuff: ALP.rock })
   }, { solid: true, floor: 'stone', seen: 420 })
   // And a root of the pine that stood here once: up over it.
   const foot: V3 = [0, ground(0, 194) + 0.1, 194], up = (x: number, u: number, pz: number): V3 => [x, foot[1] + (y - 1.02 - foot[1]) * u, pz]
-  const line = flowing([[1, foot[1] - 2.2, 188.5], [0.5, foot[1] - 0.85, 192], up(-0.4, 0.13, 197), up(-1.8, 0.38, 202.4), up(-4.6, 0.64, 207.6), up(-8.9, 0.87, 212.2), up(-14.4, 1, 215.6), [-18.4, y - 1.9, 216.6], [-21.6, y - 5, 216.2]], 5)
+  const line = flowing([[1, foot[1] - 2.2, 188.5], [0.5, foot[1] - 0.85, 192], up(-0.4, 0.13, 197), up(-1.8, 0.38, 202.4), up(-4.6, 0.7, 207.6), up(-8.9, 0.96, 212.2), up(-14.4, 1.01, 215.6), [-18.4, y - 1.9, 216.6], [-21.6, y - 5, 216.2]], 5)
   thing(site, 'edge.root', [0, 0, 0], 0, {
     draw(s) {
       cord(s, line, (u) => 1.25 - 0.45 * u + 0.12 * Math.sin(u * 23), weathered(3), ALP.beam, 14)
@@ -59,19 +59,25 @@ export function* stands(site: Site): Generator<void, void, void> {
 }
 function rail(site: Site): void {
   const line = flowing(RAIL, 6), foot = (x: number, z: number): number => Math.max(site.land(x, z) || 0, 8)
-  thing(site, 'edge.rail', [0, 0, 0], 0, { draw: (s) => cord(s, [add(line[0]!, [1.4, -0.12, 0]), ...line, add(line.at(-1)!, [-1.6, 0.05, -0.3])], (u) => THICK - 0.12 * u + 0.05 * Math.sin(u * 40), weathered(11), ALP.beam, 12), solid: (s) => cord(s, line, THICK - 0.05, SILVER, 0, 8), floor: 'wood', seen: 420 })
-  site.way({ id: 'rail', points: line.filter((_, i) => i % 4 === 0).map((p): V3 => add(p, [0, THICK, 0])), pull: 1.8 })
+  // Two poles side by side, and a wheel runs in the groove between them.
+  const pole = (k: number, out: number): V3[] => [add(line[0]!, [1.2 + out * (k > 0 ? 0.7 : 0.2), -0.14, k * APART]), ...line.map((p, i): V3 => add(p, [0, 0.05 * Math.sin(i * 0.9 + k), k * (APART + 0.05 * Math.sin(i * 0.6 + k * 2))])), add(line.at(-1)!, [-1.4 - out * (k > 0 ? 0.3 : 1), 0.05, k * APART])]
+  thing(site, 'edge.rail', [0, 0, 0], 0, {
+    draw(s) { for (const k of [-1, 1]) cord(s, pole(k, 1), (u) => THICK - 0.07 * (k > 0 ? u : 1 - u) + 0.035 * Math.sin(u * 40 + k), weathered(11 + k), ALP.beam, 12) },
+    solid(s) { const p = line.map((q): V3 => add(q, [0, THICK - 0.2, 0])); for (let i = 1; i < p.length; i++) plain(s, p[i - 1]!, p[i]!, 0.14, APART + THICK - 0.12) },
+    floor: 'wood', seen: 420,
+  })
+  site.way({ id: 'rail', points: line.filter((_, i) => i % 4 === 0).map((p): V3 => add(p, [0, THICK, 0])), pull: 1.7 })
   // Its posts: one at each side of the gap, and one that has nothing under it any more.
-  for (const [i, n, deep] of [[2, 81, 0], [line.length - 5, 82, 0]] as const) { const p = line[i]!; piece(site, [p[0] + 0.3, foot(p[0], p[2] + 0.9) - 1.5 - deep, p[2] + 1.02], [p[0], p[1] + 1.5, p[2] + 0.96], { ...WOOD, high: 0.62, wide: 0.6, thin: 0.85, n, square: 3.4 }) }
+  for (const [i, n, deep] of [[2, 81, 0], [line.length - 5, 82, 0]] as const) { const p = line[i]!; piece(site, [p[0] + 0.3, foot(p[0], p[2] + 1.5) - 1.5 - deep, p[2] + 1.6], [p[0], p[1] + 1.5, p[2] + 1.55], { ...WOOD, high: 0.62, wide: 0.6, thin: 0.85, n, square: 3.4 }) }
   const p = line[13]!
-  piece(site, [p[0] + 0.7, p[1] - 6.2, p[2] + 1.2], [p[0], p[1] + 1.3, p[2] + 0.96], { ...WOOD, high: 0.6, wide: 0.58, thin: 0.9, n: 83, square: 3.4 })
+  piece(site, [p[0] + 0.7, p[1] - 6.2, p[2] + 1.75], [p[0], p[1] + 1.3, p[2] + 1.55], { ...WOOD, high: 0.6, wide: 0.58, thin: 0.9, n: 83, square: 3.4 })
   site.draw((s) => {
     // What it stood in still hangs on it.
-    const o: V3 = [p[0] + 0.7, p[1] - 6, p[2] + 1.2]
+    const o: V3 = [p[0] + 0.7, p[1] - 6, p[2] + 1.75]
     stone(s, o, [1.3, 1, 1.2], [0.4, 0.3, 0.19], ALP.soil, 5, 12)
     for (let i = 0; i < 16; i++) { const a = i * 2.4; cord(s, flowing([o, add(o, [Math.cos(a) * 1.1, -0.9, Math.sin(a) * 1.1]), add(o, [Math.cos(a) * 1.5 + dice(i) - 0.5, -2 - 1.6 * dice(i + 4), Math.sin(a) * 1.5])], 3), 0.05, [0.46, 0.38, 0.25], ALP.straw, 4) }
     // Tied on with withies.
-    for (const j of [2, 13, line.length - 5]) { const q = line[j]!; for (let k = 0; k < 4; k++) cord(s, Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 2 * Math.PI; return add(q, [(k - 1.5) * 0.19 + 0.12 * Math.sin(a), Math.sin(a) * 0.72, 0.5 + Math.cos(a) * 1.2]) }), 0.1, [0.36, 0.26, 0.16], ALP.bark, 5) }
+    for (const j of [2, 13, line.length - 5]) { const q = line[j]!; for (let k = 0; k < 4; k++) cord(s, Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 2 * Math.PI; return add(q, [(k - 1.5) * 0.19 + 0.12 * Math.sin(a), Math.sin(a) * 0.68, 0.55 + Math.cos(a) * 1.72]) }), 0.1, [0.36, 0.26, 0.16], ALP.bark, 5) }
   }, { seen: 260 })
 }
 function cross(site: Site): void {

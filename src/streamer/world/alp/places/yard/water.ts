@@ -115,13 +115,15 @@ function bracket(site: Site, x: number, d: number, n: number): void {
 // ---- the board, the post with the bell, and the ladder at the foot
 
 /** From the stones before the door up to the rim: one gets up there without being asked. */
-export const BOARD: readonly [V3, V3] = [[5.2, 22.15, 60.2], [-10.4, 30.1, 74.4]]
+export const BOARD: readonly [V3, V3] = [[8.8, 22.15, 60.8], [-10.4, 30.1, 74.4]]
 export const LADDER: readonly [V3, V3] = [[-41.2, 29.55, 78], [-60.5, 21.6, 79.4]]
 export const BELL: V3 = [-11.2, 35.9, 73.6]
 function boards(site: Site): void {
   const [a, b] = BOARD, f = 0.2
-  piece(site, [a[0], a[1] - f, a[2]], [b[0], b[1] - f, b[2]], { c: [0.5, 0.44, 0.35], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 1.62, square: 9, bow: 0.06, rough: 0.3, n: 21, floor: 'wood' })
-  site.way({ id: 'board', points: [add(a, sub(a, b), 0.12), a, mix3(a, b, 0.5), b, [b[0] - 0.4, TROUGH.rim, 74.15] as V3].map((p, i): V3 => (i ? p : [p[0], 22.2, p[2]])), pull: 3 })
+  // Two of them side by side, and one has slipped a little.
+  const aside = unit(cross([0, 1, 0], sub(b, a)))
+  for (const k of [-1, 1]) { const [o, e] = [a, b].map((p) => add(add(p, aside, k * 1.02), unit(sub(b, a)), k * 0.35)) as [V3, V3]; piece(site, [o[0], o[1] - f, o[2]], [e[0], e[1] - f, e[2]], { c: [0.5, 0.44, 0.35], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 0.99, square: 9, bow: 0.05, rough: 0.3, n: 21 + k * 3, floor: 'wood' }) }
+  site.way({ id: 'board', points: [add(a, sub(a, b), 0.12), a, mix3(a, b, 0.5), b, [b[0] - 0.4, TROUGH.rim, 74.15] as V3].map((p, i): V3 => (i ? p : [p[0], 22.2, p[2]])), pull: 3.6 })
   // The other one has rungs nailed across it: it is for the hens.
   const [p, q] = LADDER, go = unit(sub(q, p))
   piece(site, [q[0], q[1] - f, q[2]], [p[0], p[1] - f, p[2]], { c: [0.42, 0.37, 0.3], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 1.75, square: 9, bow: 0.05, rough: 0.3, n: 22, floor: 'wood' })
