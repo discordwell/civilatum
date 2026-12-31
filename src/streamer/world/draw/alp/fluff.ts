@@ -24,7 +24,7 @@ void main(){
   float d=length(at-eye.xz), y=ground(at), age=burst.z, size=age<0.?ringed(d,r.z):1.;
   if(size<.02) { none(); return; }
   float tall=mix(stands.x,stands.y,k.w);
-  if(g.x>2.) tall*=clamp(g.x*.92/stands.y,.75,1.25);
+  if(g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   vec3 seen=age<0.?sight(at):vec3(0.);
   tall*=age<0.?size*mix(1.,.24,seen.z):1.;
   vec2 way;

@@ -89,6 +89,14 @@ moves a stone in `stones.ts` moves the water with it**. The painter draws it whe
 (`leaps.ts`: a sheet of water in the air, by its edge and its speed), what flies and what hangs in the air (`spray.ts`) is moved on the card by the clock, and costs nothing of our own time. At the lowest quality nothing is copied, and one looks through the water as through a pane.
 `alp/places/brook/brook.check.ts` says with three hands whether one still gets to both bells, over the brook, and out of every pool.
 
+**The way round the alp** (`alp/path.ts`, `alp/ways.ts`, `alp/places/alp/`). The round is said by its corners and how wide it goes round each (`ROUND`, `SHORT`); the rest is worked out: it follows the land without its dents, leans into its bends, and is `steep` at the most. On top of that `swells` lift or lower it, `ponds` make it level, `necks` narrow it. Everything on it is found by metres
+along it, not by the map: `on(site, 508, -11.4, 5.6)` is 508 m on (out of the yard past the garden), 11.4 m to the left, 5.6 m up, and `mark(x, z)` says how far on that is which lies nearest to a point of the map. Whoever moves a corner moves all of that along with it.
+- **A wheel stays on a crest of earth, however sharp, and flies off an edge.** So where it shall lift him the `lip` of the path has a root, a ledge or a log a step before it (`underfoot.ts`): what is 0.3 m high throws him two metres up at ten metres a second. More than 0.38 m on the side somebody comes up from is a wall.
+- **What grows along it** is `alp/flora/between.ts`: a wall of grass here, short turf and a view there, by metres along the round and its side. A place's own list has the last word over it.
+- **Things that lie about** (`wild.ts`, `made.ts`, `stones.ts`): each once, but for stones. Nets with a height and a colour at every point (`forms.ts`: `rock`, `timber`, `limb`, `net`); no `box` that one sees.
+- **The wall** (`wall.ts`) stands by itself wherever `WALL` in `height.ts` runs: courses, slabs, a gap at `GAP`, a stair at its end. The spruce at the gap leads up, and `alp.wall-top` along it.
+- After you put something down beside a path: `alp/places/alp/way.check.ts [way] [seeds]` rides them all, there and back, with three people, in seven seconds: who does not get there, who falls where, where it is slow. `way.test.ts` holds that whoever keeps W down goes round.
+
 **Look at it.** `b serve`, then `tools/tour <you> yard.view look:yard.view map eye:-126,30,280,-126,5,228`: he rolls from the spot, a photograph from it, the map, an eye anywhere. On the page: `world.goto('yard')`, `world.run(600, 'wd')` (or `'bot'`), `world.look('yard.view')`,
 `world.map()`, `world.state()`, `world.cost()`. **After any change to a shader `world.programs()`**: it makes every program there is, of every style and with the arrow about, and says what the card has against them (nothing, if all is well); in play each is made only when it is first needed, and a mistake in one breaks the picture minutes later. `scripts/smoke-page.mjs` asks it before every publish. In Node: `buildNow(MAPS.island)`; `land/land.check.ts` times the building, says what holds a frame up, and rolls along every way (`land/land.check.ts island 5` starts it five times and takes the best: this Mac is never quiet).
 
@@ -120,13 +128,26 @@ place: the edge towards the sun burns, the other side is violet and six tenths a
 Where they hang somebody has composed, for each place (`draw/heavens.ts`): in whatever direction one looks one long bank low over the horizon, one great cloud, and half of what one sees empty; and where a place has a sun that stays, it stands half behind one of them. A line there is a cloud: over
 which point of the horizon, how high its foot, how broad, which shape (`FORMS`). A place without a sky of its own has that of the ring road. From one place to the next they come and go one after the other, so that whoever stops between two has whole ones over him. Two look like something, a hand over the rally road and a bitten cheese where he begins. Wherever something white
 has to be seen against the sky, look once what hangs behind it. The old games keep the rows of clouds they had; 1985, cardboard and the plan have those outlines without the wool. The sun is drawn round wherever it stands in the picture.
+**The air of the alp** (`draw/alp/`, `alp/hours.ts`; only in the style `alp`, everybody else's sky knows nothing of it).
+- **The hour** is one number, 0 to 1: `Look.hour = lightAt(hour)`. It may rest anywhere; composed are `HOURS`: sunrise 0, morning 0.35, evening 0.7, night 1. The game has it in `Rules.hour` (`games/alp`), on the page `world.state().game.hour = 0.7`, and with `world.light({ fine: true })` it is there at once and does not
+  glide (`dusk.ts`). Each is a line of numbers in `DAY`: where the light comes from (`round`, `high`), where one sees the sun or the moon (`seen`), the light on the ground (`light`), and what the sky, the peaks and the clouds want to know (`AlpAir`). How dark it is for whoever lights a lamp: `State.night`.
+- **The sky** is worked out (`scatter.ts`: air, dust and ozone, once scattered) for the height of the sun in `airy`, as a table of fifteen colours in the block `Alp` (`block.ts`); `alpSky(d)` reads it, and `airAt` is that here. So whatever is far away or shines has the right sky by itself. Names in that block begin with `alp`: a name in a
+  uniform block counts for every shader that has the block. Whoever adds a number adds it in both halves of the file (`hours.test.ts` counts them).
+- **The peaks** (`peaks.ts`) are worked out once, while the page loads, into a picture that goes all the way round: which way each point looks, what it is made of, how far off it is, and whether each of four suns (`SUNS`) gets there. Every picture lights that anew. A mountain is a line in `RIDGES`: from where to where, how high one sees both ends,
+  how steep, how ragged. They are miles off and do not move as he rides; what stands behind the wall in the north belongs to them. In the shader: `peaked`.
+- **The sea of clouds** (`sea.ts`) is a landscape of cloud with a height at each point, and with how much cloud the sun has to come through to get there; both lie side by side like tiles and drift. Before the world is drawn one goes along each line of sight through it, at half the size, and nowhere where the pasture covered it in the picture before;
+  the sky lays that before the peaks. **Whatever stands in it with its foot takes its colour from that same picture** (`mist.ts`, which is `hazy` here), so nobody sees where a rock ends and the cloud begins: build as deep down as you like. Its top is at about y = -8 with hills to +5; over the edge a tongue of it comes up now and then (`alpWisp`).
+  Whoever is in it himself sees white.
+- **The film** has a curve of its own (`film.ts` in there). **The lens** is a little open all the time and more when he has stood still for three seconds (`opens`). **Gnats** dance over five spots (`gnats.ts`), pollen hangs over the pasture and not over the clouds.
+- **For a new kind of surface:** `hazy` and `airAt` as everywhere, and at slot 17 lies the picture of the clouds (`laps`). **To look at sky, sea and peaks alone** ask for `world.look({ at, aim, up: [0, 1, 0], wide })` (`wide` is an angle in radians, and without `up` the page stops).
+
 **How he wears the sun** (`draw/shade.ts`: `sunward`, `turnedAway`, `inwards`, `edgeOfLight`): he, his cheese, his hats and whoever sits on them, and nothing else. The side of him in the picture that is turned from the sun is six tenths as bright as the other one, but for his face, which has its lamp (`besideHim`). Where the sun
 stands before the eye he has an edge of light on its side, about five pixels wide at 1600: hairs on his wool, a line on his helmet, on the rind a broad gloss along the outline of the whole wheel (`outlined` in `draw/curd.ts`); and it comes red through his ears. At night the moon does it, thinner and cold. Whoever makes a new stuff that he can wear gets it by himself; what is clear as jelly says so in `toys.ts`.
 **He on the alp** (`draw/alp/{he,coat,pelt,wheel,stuck,worn}.ts`) is the same skin on the same bones with another program: `kit.ts` takes it for the style `alp`, and `felt.ts` knows nothing of it. So nothing of the island changes when one works there, and what changes in `hero/`, `fit.ts` or `mien.ts` holds for both.
 - **All light is that of the stone beside him:** `sunbeam`, `about`, `dome`, and `lamps` for whatever else shines; `shaded` is a sheet of white paper that somebody holds beside him, and does nothing where the sun is. Colours are those of the thing in white daylight, as light, and none is brighter than 0.8. The film draws no line round him there and does not lift him out of the picture.
 - **His hair:** `furAt` (`coat.ts`) says for any point of him which way it lies, how long it is, how far it stands off and whether it is cream; the skin under it is painted by it, and the locks grow by it. A lock is a ribbon of four hairs, lit in the vertex shader. There are 56,000, in no order: of them the first so many are drawn, the smaller he is the fewer and the broader (`LOCKS` in `skin.ts`), so nothing jumps. Where hair grows and how thick is `grown`.
 - **What was sewn on him is not there:** no stitches, no patch, no thread, no cord. Another part of him that has to look different there is moved or hidden in `BARE`.
-- **What sticks to him** (`worn.ts`): wet from water, dust from the path, sawdust in the wood, snow by the rocks, each 0 to 1 and gone again by itself. On the wheel (`stuck.ts`) there are crumbs at the cut for good, and blades, petals and grit from the floor it has rolled over.
+- **What sticks to him** (`worn.ts`): wet from water, dust from the path, each 0 to 1 and gone again by itself; sawdust and snow where a place says that some lies (`lies('snow', x, z, r)`). On the wheel (`stuck.ts`) there are crumbs at the cut for good, and blades, petals and grit from the floor it has rolled over.
 **One thing to look at.** Four rules that the painter keeps by itself:
 - **One writing at a time has the lamp** (`draw/reading.ts`): its board is a third lighter than those of the others, which can be read all the same. It finds what is written in the corners themselves: `write` gives them a stuff of its own (`STUFF.written`, `chalked`). Whoever says a `stuff` there has none of that: `flat` for
   whoever speaks and for a word that jumps out of something, a floor's own paint for what lies on a floor (keep that pale). A game with another style than `trash` has all its writings.
@@ -155,6 +176,35 @@ them once, in the same array, and only say what has touched what. `bodies` are b
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
 at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.
+
+## What things on the alp are made of (`alp/stuff.ts`, `draw/alp/`)
+
+Everything of it lies on one table: `?game=streamer&only=world&map=alp.samples&style=alp`, and `&at=table.beam` (`table.rock`, `table.brass` ...) stands before one of them. `alp/samples.ts` is also where to copy a shape from: `timber`, `lump`, `slab`, `skin` are exported.
+
+**Say `ALP.x` as the last number of a corner and give it a true size; the rest it finds out.** Which way the grain runs, where the ends are and how far it is round is read off the shape (`draw/alp/axes.ts`), for whatever `box`, `tube`, `ball`, `rod`, `stamp` and `skin` put down, in whatever direction it lies. A map asks for that with `lays: axes`.
+
+| for | say | what it wants of the shape |
+|---|---|---|
+| hewn timber; sawn boards | `beam`; `board` | One piece each: a wall is many boards and never one large box. The longest side is the grain, the two small ends show rings by themselves. A board 1.3 to 6 wide and longer than 4 gets two nails at each end: draw none. A beam is best as `timber(...)`, a `tube` with `square: 7` and a little unrest: no edge of a box is straight on the alp |
+| the end of a log, fresh | `cut` | the lids of a `tube` (its middle is the heart), or a flat piece |
+| a roof | `shingle` | One large sloping plane: rows, gaps, the shadow of each row on the next are painted, 4.5 to a row, 2.5 wide. Whatever is smaller than 6.8 is one single shingle: lay a row of those along the eaves, for there one sees that it is thick |
+| a trunk | `bark` | a `tube` from the foot up, wider at the foot |
+| a boulder; a wall; a flagstone | `rock`; `wall`; `flag` | `rock` on anything, best on a `lump`. `wall` is laid stones with joints, for large upright faces; single stones that one can count are `rock`. `flag` is one worn stone, without joints |
+| moss, heaped earth | `moss`, `soil` | any soft shape |
+| brass, iron, tin | `brass`, `iron`, `tin` | round shapes: a flat one shows one piece of sky. Bright where it bends most and looks up |
+| hay and straw, rope | `straw`, `rope` | along the shape. Loose ends as thin tubes of `stalk`. A rope is a round tube or `skin`: three strands are painted round it |
+| petal, leaf, stalk | `petal`, `leaf`, `stalk` | Two skins back to back, 1.5 cm apart: the sun comes through. A leaf's middle rib is yours, its veins are painted |
+| fruit, mushroom; egg, snail; pot; horn, hoof, beak | `skin`; `shell`; `clay`; `horn` | round |
+| fleece, felt; ox; cat; bird | `wool`; `hide`; `fur`; `feather` | For what lies still. Whoever lives is a figure of the workshop (`cast/craft/`) and has its stuffs |
+| old snow; ice; a drop; a flame | `snow`; `ice`; `dew`; `glow` | a drop is a flat ball; it shows the sky upside down |
+
+**What the colour says:** the thing in white daylight, new. Weather is added: silver on timber, algae and moss towards the ground and away from the sun, lichen on stone, rust, lime. So never paint a wet foot or a mossy side. Timber says one thing by its colour: `0x8f8171`, nearly grey, has stood in the rain and is silver; `0xb48b58`, as warm as honey, is under a roof or new, and stays so. The colour of one stuff may change from corner to corner (a poppy's dark heart).
+**What it cannot say:** how old it is, how wet, how much moss. All of that comes from where it stands.
+**What moves** (an actor's `draw`) is written anew in every picture and has only its colour and how it takes the light: a grain would swim on it. What moves as one stiff piece is better a `Prop` with `copies`.
+
+**The ground:** `dirt` is trodden earth: dust, small stones, ruts 1.8 m from the edge of a `road`, damp hollows where the land is a hollow; `mud` never dries. `stone` is living rock, and gravel when its tint is warmer than grey (`[0.66, 0.6, 0.52]`); by a brook gravel is wet by itself. `road` is laid with flagstones, moss and thyme in the joints. Turf steeper than about 37 degrees gives way to rock.
+
+**How it is made:** `draw/alp/tiles.ts` paints seventeen tiles once, on the card, when the alp is first drawn (24 MB, nobody else pays for them); `look.ts` says what each stuff does with them, `floor.ts` the same for the ground, `paths.ts` tells the ground how far inside a path it is and how high the brook stands. A new stuff is a line in `ALP`, a line in `ROWS` and a branch in `ALPINE`. Two or three tiles for a point, never a loop.
 
 ## What every place uses (`isle/`)
 
@@ -489,6 +539,19 @@ What missed the basket, layer on layer: six games, the oldest at the bottom (`LA
 - **Nobody says a sound by the clock that lasts longer than the clock's step:** three oxen who each mooed every 0.7 s were one hum for ever, louder than the band. A thing that comes in a crowd takes turns (`isle/pocket/flock.ts`, `TALK`). `take.check.ts <folder> '^(top|gap)'` lets him stand still with each hat and each gift: there one hears it.
 - `say(s, 'say', 1, at, 1, 'mom: Left, dear.')`: she mumbles the line (mom kid grandma dad man news ducks pegs). A question goes up, CAPITALS are loud.
 - `Game.hear` and `Place.hear` (types.ts, `Sounds`): silence, dull inside something, who plays, the last lap, the lost station, others who drive near by, what his one mouth says.
+## What grows on the alp (`alp/flora/`, `draw/alp/`)
+
+The meadow of the finished game, blade by blade: turf, stands of high grass, twelve flowers, four grasses in ear, clover, moss, stones and leaves of last year. Nobody keeps a list of it but what is said here.
+
+- **Say what grows at your place:** `flora: [...]` in the `Place`, the later line over the earlier one, and yours over the land's own (`alp/flora/sown.ts`). `mown(x, z, rx, rz)`, `high(x, z, r, metres)`, `trodden(...)`, `nothing(...)`, `drift('poppy', x, z, r, many)`, and `one('clock', x, z)` for a single plant exactly there, also on a path.
+  Anything else is a plain `Sown`: how high, how dense, how damp, how many of each, round, square, turned, or a strip `along` a line. What you do not name is worked out from the land: clover where it is low, buttercups where it is damp, asters at the edge (`WHERE` in `grows.ts`). What somebody has composed between the places is `between.ts`.
+- **Under a thing you set down** nothing comes through by itself, as on the island. Under a floor as large as a room say `nothing`.
+- **Who has to know:** `tallAt(w, x, z)` is how high the grass stands there, in metres (it hides him from 4 on); `clocksNear` where the dandelion clocks are.
+- **It answers by itself:** it parts before him and lies flat behind him for some seconds (`draw/alp/stir.ts`, springs round him), heads nod, a clock bursts when he rolls through it and its parachutes go with him (`alp/flora/clocks.ts`, moment `puffs`), and every moment `bell` runs through it as a ring. On the line from the eye to him everything lies down (`sight`, `cleared` in `glsl.ts`): so your own eye may stand in high grass if it says whom it is about (`Eye.on`).
+- **A new plant** is one function in `plants.ts` and a line in `KINDS` or `EARED`: sheets that bend (`leafage.ts`), three times each, from a hand's breadth, from across the path, and from far, where it is a stalk and a spot of colour. Under 1,000, 250 and 25 triangles.
+- **What it costs:** `draw/alp/meadow.check.ts` rides round once in Node and says our own time and the triangles at each quality. `world.cost().parts` has `high grass`, `turf`, `flowers and ears`, `shadow of what grows`. Its numbers for each quality are `HIGH`, `TURF`, `BLOOM` and `SHADE` in `meadow.ts`.
+- **A shader that lies under it** (the soil) asks `sown(p)`, `through_` for the shade of the stands and `stemmy` for the shadow of the single stalk; how the ground looks between the blades and from afar is `sward.ts`, and has the colours of `blades.ts`: change both.
+
 ## What is written (`signs/`)
 
 `?game=streamer&only=world-signs` shows all of it, and one can type.
@@ -548,3 +611,12 @@ Those that somebody has directed, each one idea: `tower achoo publish dad judges
   engine's hands, `s.frozen` stops everybody else, `s.odd` changes his rules.
 - **How hard it is:** a slope across, cobbles (`stone`), a way of 0.9 m, a `wire` with `keen` 0.5 (hardly), 0.75 (one has to do something), 1 (one in ten beginners). Up to 28 degrees he climbs, up to 62 he rolls, above that it is a wall; a step of 0.38 m is a kerb.
 - **After you have built something solid:** `ride.check.ts jolts 60 island` (somebody presses anything for an hour: where does he stick, shake, sink in?) and `ride.check.ts ways 6 island` (people on every road, falls a minute). In 5 s each, `node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/...`.
+
+## The hut on the alp (`alp/places/hut/`)
+
+- **Which file is whose:** `plan.ts` has every number two parts have to agree on (roof, ridge, gutter, barrel, tray, lanes in the wood, rail, line). `timber.ts` shapes wood and stone. `wedge.ts` is the ground and the bank behind the house, `roof.ts` shingles, poles, stones, ridge, chimney and the bell's posts, `walls.ts` stone, timber, windows and the room with the lamp, `balcony.ts` hearts, geraniums, rail, wash and web, `pile.ts` the wood with the way through it, his nest and the chopping place, `run.ts` the way down and the gutter, `barrel.ts`, `hoist.ts` the tray and the boards back up, `lenses.ts` the lent eyes, `ways.ts` who is led along what, the wind on the ridge and how one falls, `details.ts` what hangs on the eastern wall.
+- **Wood is a `Prop`, also when it is there once** (`once` in `timber.ts`): what `site.draw` lays down is painted in the axes of the map and knows no grain. `once` lets you draw in the axes of the map and turns it into a prop whose own x runs along the grain. Colours of wood lose a quarter of their strength there (`QUIET`), for the light up here is warm; when a stuff has its own look, that number is the first to try.
+- **With nothing but W** one goes from the yard (`hut.pile`) through the wood, round the nest, along the balcony, through its gate onto the tray, up to the ridge, down the shingles, along the gutter and into the barrel, 70 seconds, and from there by the tray up again. The ridge itself leads nobody: its bell is the hardest of the twelve. `hut.check.ts [tries] [way]` rides all of it with three pairs of hands, and with W alone; `LOUD=1` says where they come off.
+- **The tray** comes by itself to where he could get on, the yard or the balcony. **The run** is a rail from the boards on the ridge to the end of the gutter; whoever slides down the eastern shingles anywhere else is taken up by it in the gutter (`run.ts`). From its end to the barrel nobody misses.
+- **Whoever leaves the house through the air lands softly** (`ways.ts`), wherever that is.
+- Pictures on the test page need `&style=alp`: it has a look of its own there, the island's.

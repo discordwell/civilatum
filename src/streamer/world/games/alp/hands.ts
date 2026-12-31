@@ -28,7 +28,7 @@ export function aims(r: Rules, s: State, w: World, leaves: ReadonlySet<string> =
   }
   if (on.length) { const l = on[0]!.lift, to = goalOf(w, l, s); if (to) return { what: 'home', id: on[0]!.id, at: to } }
   const far = (p: V3): number => metresTo(w, at, p)
-  const bells = r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id) && !leaves.has(a.bell.id)).map((a): Aim & { far: number } => { const o = middleOf(s, a.bell); return { what: 'bell', id: a.bell.id, at: o, far: far(o) } })
+  const bells = r.eve ? [] : bellsOf(w).filter((a) => a.bell.id !== GREAT && !r.bells.includes(a.bell.id) && !leaves.has(a.bell.id)).map((a): Aim & { far: number } => { const o = middleOf(s, a.bell); return { what: 'bell', id: a.bell.id, at: o, far: far(o) + Math.max(0, o[1] - at[1] - 14) * 5 } })
   const all = [...bells, ...liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'waits' && me.at[1] > -900 && !leaves.has(a.id) ? [{ what: 'guest' as const, id: a.id, at: me.at, far: far(me.at) * 1.1 }] : [] })]
   return all.sort((a, b) => a.far - b.far)[0] ?? null
 }
@@ -62,7 +62,7 @@ export type Skill = keyof typeof SKILLS
 export interface Hands { (r: Rules, s: State, w: World): Input; /** What he is about now, for whoever looks on; and what he has given up. */ aim: Aim | null; gave: string[] }
 export function hands(skill: Skill = 'good', seed = 1): Hands {
   const k = SKILLS[skill], queue: Input[] = [], leaves = new Set<string>()
-  let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], back = 0
+  let n = (seed * 62071 + 11) >>> 0, away = 0, drift = 0, since = 0, beside = 0, about = '', stuck = 0, was: V3 = [0, 0, 0], back = 0
   const dice = (): number => (n = (Math.imul(22695477, n) + 1) >>> 0) / 4294967296
   const me = ((r: Rules, s: State, w: World): Input => {
     if (r.first && r.first.is === 'sleeps') return {}
@@ -71,10 +71,12 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
     const aim = (me.aim = aims(r, s, w, leaves))
     if (!aim && leaves.size) leaves.clear()
     if (!aim) return { drive: s.ride.v < 6 ? 1 : 0 }
-    // After two and a half minutes with one thing he goes on to the next, and comes back to it when there is nothing else.
-    if (aim.id !== about) [about, since] = [aim.id, s.tick]
-    if ((aim.what === 'bell' || aim.what === 'guest') && s.tick - since > 60 * 150) {
+    if (aim.id !== about) [about, since, beside] = [aim.id, s.tick, 0]
+    if (flat(aim.at, s.ride.at) < 45) beside++
+    // After a minute beside one thing, or five on the way to it, he goes on to the next, and comes back to it when there is nothing else.
+    if ((aim.what === 'bell' || aim.what === 'guest') && (beside > 60 * 60 || s.tick - since > 60 * 300)) {
       leaves.add(aim.id)
+      about = ''
       me.gave.push(aim.id)
       if (leaves.size > 5) leaves.clear()
     }

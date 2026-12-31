@@ -5,6 +5,7 @@ import {
   BUGS,
   BUG_IDS,
   CAR_FEATURES,
+  FINISHED_TIER,
   FEATURES,
   FEATURE_IDS,
   ISLAND,
@@ -19,6 +20,7 @@ import {
   tierAt,
 } from '../../../builds'
 import type { BugId, Carried, Department, FeatureId, Moment as DriveMoment, PlaytestInput, PlaytestReport, Tier } from '../../../builds'
+import { afterwards } from '../../afterwards'
 import { chance, pick, randInt } from '../../rng'
 import type { Action, GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
@@ -26,10 +28,11 @@ import { bump, feedAudience, newRound, openMoment, viewerBurst } from '../audien
 import { endStreamSoon, takeScore } from '../clock'
 import { addPane, hasPane, onAir } from '../desk'
 import { light } from '../lights'
+import { seenInGame, standsAt, startsOver, stoodIn } from '../shop'
 import { launch, playersFor } from '../../../launch/timing'
 import { ceremony, reveal, shownTier, tickArrival, titleUp } from './arrival'
 import { BUILD } from './tuning'
-import type { BugStatus, BuildAction, BuildDay, FeatureState, Playtest, TestEnd } from './types'
+import type { BugStatus, BuildAction, BuildDay, BuildState, FeatureState, Playtest, TestEnd } from './types'
 
 export { BUILD }
 export { ceremony, lineAt, onlyWon, shownTier, stampTimes, titleUp, unopened } from './arrival'
@@ -403,9 +406,25 @@ export function unfixedBugs(s: GameState): BugId[] {
   return bugsThatCanShow(s.build.tier, on)
 }
 
+/** Publish is behind him: the show is over, and nothing is left of a playtest, a title or a stamp. */
+export function goesOnBuilt(s: GameState): void {
+  Object.assign(s.build, { launch: null, playtest: null, arrival: null, lastTest: null, stood: null, opened: s.build.tier } satisfies Partial<BuildState>)
+}
+
+/** The finished game, once it is out: he simply plays it, for as long as he likes. */
+function playFinished(s: GameState): void {
+  const b = s.build
+  const seed = randInt(s, 1, 2_000_000_000)
+  b.playtest = { tier: FINISHED_TIER, seed, bugs: [], known: [], sec: 0, moments: 0, returned: [], showed: [], filed: [], kept: null }
+  b.today.playtests++
+  emit(s, { type: 'build/playtest', tier: FINISHED_TIER, seed, bugs: [] })
+  feed(s)
+}
+
 function startPlaytest(s: GameState): void {
   const b = s.build
   if (b.playtest) return refuse(s, 'Already playing.')
+  if (afterwards(s)) return playFinished(s)
   // A new build was waiting for its title: that comes first, and Play once more starts it.
   if (b.arrival && b.arrival.at === null) return reveal(s, b.arrival)
   b.arrival = null
@@ -447,6 +466,8 @@ const MOMENT_VALENCE: Record<DriveMoment['kind'], 1 | -1> = {
   place: 1,
   wow: 1,
   memory: 1,
+  stands: 1,
+  bell: 1,
 }
 
 function playtestMoment(s: GameState, m: DriveMoment): void {
@@ -458,6 +479,10 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
   }
   if (m.kind === 'beat') {
     pt.beat = { beat: m.beat, at: s.clock.sec }
+    return
+  }
+  if (m.kind === 'stands') {
+    if (afterwards(s)) standsAt(s, m.at, m.got)
     return
   }
   if (m.kind === 'memory') {
@@ -472,14 +497,15 @@ function playtestMoment(s: GameState, m: DriveMoment): void {
     pt.kept = buildOfTier(pt.tier).features.filter((f) => !showed.has(f))
   }
   const size = clamp(m.weight, 1, 5)
-  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : m.kind === 'place' ? m.file : m.kind === 'act' || m.kind === 'fall' ? m.act : undefined
+  const about = m.kind === 'gag' || m.kind === 'filed' ? m.bug : m.kind === 'trick' ? m.name : m.kind === 'place' ? m.file : m.kind === 'act' || m.kind === 'fall' ? m.act : m.kind === 'bell' ? m.bell : undefined
   const n = m.kind === 'fall' ? m.metres : m.kind === 'trick' ? m.points : undefined
-  if (m.kind === 'fall') s.build.run.fall = Math.max(s.build.run.fall, m.metres)
+  if (m.kind === 'fall' && !afterwards(s)) s.build.run.fall = Math.max(s.build.run.fall, m.metres)
   if (m.kind === 'hat' && !s.build.hats.includes(m.hat)) s.build.hats.push(m.hat)
-  if (m.kind === 'place' && pt.tier >= PIVOT) s.build.stood = m.at
+  if (m.kind === 'place' && pt.tier >= PIVOT && !afterwards(s)) s.build.stood = m.at
   const seen = openMoment(s, { kind: m.kind, valence: MOMENT_VALENCE[m.kind], size, source: 'roblox', about, n })
   // A fall is the show whatever he does about it: chat loves it at once, and his reaction comes on top.
   if (seen && m.kind === 'fall') bump(s, size, 'fell')
+  if (seen && afterwards(s)) seenInGame(s, m)
   if (m.kind === 'gag') itsBack(s, m.bug)
 }
 
@@ -541,6 +567,11 @@ export const roundOf = (s: GameState, tier: Tier): number => (onWorld(tier) && t
  */
 export function carried(s: GameState, tier: Tier): Carried {
   const { reached, hats, stood, features } = s.build
+  if (afterwards(s)) {
+    // Nobody stands in it whom he has not asked for, and all of it is painted.
+    const own = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s), hats: [...hats], at: stoodIn(s, tier)?.at ?? null }
+    return { ...own, finish: Object.fromEntries([...ISLAND, 'ring'].map((place) => [place, 1])) }
+  }
   const every = { level: reached[tier] ?? 0, memory: s.build.memory[buildOfTier(tier).id], names: inChat(s), unasked: UNASKED[Math.min(s.agents.guys, UNASKED.length - 1)] }
   if (tier < PIVOT) return every
   // It is the same island: 1.0 knows where he has been in the beta.
@@ -622,6 +653,13 @@ function fileReport(s: GameState, r: PlaytestReport, ended: TestEnd = r.endReaso
     at: s.clock.sec,
   }
   emit(s, { type: 'build/report', found, stamped, back, ended })
+  if (afterwards(s)) {
+    if (r.goalReached) {
+      b.reached[pt.tier] = (b.reached[pt.tier] ?? 0) + 1
+      startsOver(s)
+    }
+    return feed(s)
+  }
   const first = r.goalReached && !b.reached[pt.tier]
   if (r.goalReached) {
     b.reached[pt.tier] = (b.reached[pt.tier] ?? 0) + 1
@@ -643,7 +681,7 @@ export const stillNeed = (left: number): string =>
 
 /** Not out yet, every build point, and a clean playtest stamp on every feature of the mouse game; or it would be so with `these` stamped too. */
 export const publishable = (s: GameState, these: readonly FeatureId[] = []): boolean =>
-  s.build.launch === null && s.build.points >= TOTAL_POINTS && unstamped(s).every((f) => these.includes(f))
+  !afterwards(s) && s.build.launch === null && s.build.points >= TOTAL_POINTS && unstamped(s).every((f) => these.includes(f))
 
 /** Publish stands on the stream, alone in its window: nothing asks for anything else now, and nobody leaves. */
 export const readyShown = (s: GameState): boolean =>
@@ -652,7 +690,7 @@ export const readyShown = (s: GameState): boolean =>
 /** The second P. The score is this moment, whatever the clock does during the show. */
 function tryPublish(s: GameState): void {
   const b = s.build
-  if (b.launch) return
+  if (b.launch || afterwards(s)) return
   if (b.points < TOTAL_POINTS) return refuse(s, `VIBESLOP is ${Math.floor((100 * b.points) / TOTAL_POINTS)}% built.`)
   const left = unstamped(s).length
   if (left > 0) return refuse(s, `${stillNeed(left)}.`)

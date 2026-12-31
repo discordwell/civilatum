@@ -31,6 +31,8 @@ export interface BuildViewProps {
   onDrawn?: (canvas: HTMLCanvasElement) => void
   /** Listen to the keyboard; off while another window has the focus. */
   keys?: boolean
+  /** The game is finished: there is nothing in it to report, by key or by click. */
+  finished?: boolean
   /** Let the bot drive, and report the bugs it notices. */
   bot?: boolean
   /**
@@ -181,7 +183,7 @@ export function usePlaytest<S extends PlayState>(
       if (k === 'Escape') e.stopPropagation()
       if (e.repeat) return
       // Alt+B is the desk's: whoever kept the parrot with it had reported a bug as well (a newcomer, 2026-12-29).
-      if (k === 'b' && !e.altKey && !e.ctrlKey && !e.metaKey) run.current.reported = true
+      if (k === 'b' && !p.finished && !e.altKey && !e.ctrlKey && !e.metaKey) run.current.reported = true
       if (k === 'Escape' && !g.keepsEsc?.(s)) stop()
       if (k === 'Enter' && mayLeave(s)) s.closing!.tick = s.tick
       g.onKey?.(k, s, e)
@@ -254,7 +256,8 @@ export function usePlaytest<S extends PlayState>(
       return state()
     },
     report: () => {
-      if (!live.current.props.paused) run.current.reported = true
+      const { paused, finished } = live.current.props
+      if (!paused && !finished) run.current.reported = true
     },
   }
 }

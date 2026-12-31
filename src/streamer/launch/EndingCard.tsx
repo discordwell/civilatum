@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { still } from '../builds/titles'
+import { ENDING_BUTTONS } from '../content/screens'
 import type { EndingText } from '../content/screens'
 import { fmtInt, fmtMoney } from '../ui/format'
 import { YouFace } from '../ui/senses/YouFace'
@@ -35,7 +36,11 @@ export interface EndingCardProps {
   ending: EndingText
   receipt: RunReceipt
   face?: ReactNode
+  /** (user, 2026-12-31) "Anyhow, you can continue playing": the first button, and Enter. */
+  onGoOn?: () => void
   onNewRun?: () => void
+  /** New run has been pressed: what it asks, in the buttons' place. */
+  asks?: ReactNode
   /** He plays it in there: Enter is not for this button then. */
   busy?: boolean
 }
@@ -89,7 +94,7 @@ function Receipt({ r }: { r: RunReceipt }) {
   </aside>
 }
 
-export function EndingCard({ game, name, ending, receipt, face, onNewRun, busy }: EndingCardProps) {
+export function EndingCard({ game, name, ending, receipt, face, onGoOn, onNewRun, asks, busy }: EndingCardProps) {
   return <div className="sm-screen ln-ending" {...useUnit(88)}>
     <div className="ln-capture">
       <div className="ln-live-game">{game}</div>
@@ -105,7 +110,12 @@ export function EndingCard({ game, name, ending, receipt, face, onNewRun, busy }
       <h1>{ending.title}</h1>
       <p>{ending.text}</p>
     </div>
-    <button onClick={onNewRun} aria-disabled={!onNewRun}>New run {!busy && <kbd>Enter</kbd>}</button>
+    <div className="ln-go">
+      {asks || <>
+        <button onClick={onGoOn} aria-disabled={!onGoOn}>{ENDING_BUTTONS.goOn} {!busy && <kbd>Enter</kbd>}</button>
+        <button className="second" onClick={onNewRun} aria-disabled={!onNewRun}>{ENDING_BUTTONS.newRun}</button>
+      </>}
+    </div>
     <Receipt r={receipt}/>
   </div>
 }
