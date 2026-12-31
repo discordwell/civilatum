@@ -1,11 +1,11 @@
 import type { State, V3 } from '../../types'
 
-// A crown of leaves that moves, as a place hands it to the painter (`Place.crown`, draw/alp/crown.ts): handfuls of leaves, and the twigs they grow on.
+// A crown of leaves that moves, as a place hands it to the painter (`Place.crown`, draw/alp/crown.ts): handfuls of leaves, and the wood they grow on, from the roots to the last twig.
 
 /** Numbers to a handful: where it grows; which way, 1 long; how large; metres from the nearest stiff wood; how much it goes along with what gives (`Now.give`, 0 to 1); how open the sky is over it; a number of its own, 0 to 1. */
 export const SPRAY = 11
-/** Numbers to a corner of a twig: where it is; which way it looks; how limp it is there, and how much of it gives. */
-export const TWIG = 8
+/** Numbers to a corner of the wood: where it is; which way it looks; its paint; how old its bark is, 0 a twig to 1 the trunk (over 1: bare wood); metres from the nearest stiff wood, and how much of it gives. */
+export const WOOD = 12
 export interface Now {
   /** How far the end of the branch that gives has gone. */
   give: V3
@@ -14,6 +14,7 @@ export interface Now {
 }
 export interface Crown {
   sprays: Float32Array
-  twigs: { corners: Float32Array; order: Uint32Array }
+  /** Three corners for each triangle; `stiff`: so many of these numbers, from the first, are of wood that stands still. */
+  wood: { corners: Float32Array; order: Uint32Array; stiff: number }
   now(s: State): Now
 }
