@@ -10,8 +10,8 @@ import { beside, clamp, HOLE, HOLLOW, sub, type V3 } from './plan'
 // squeaks one of them opens, and shuts again. At night both are open.
 
 interface OwlMe { turn: number; /** How far each eye is open. */ one: number; two: number; heard: number; night: number; tick: number }
-const BROWN: RGB = hex(0x8a6647), PALE: RGB = hex(0xe6cfa6), WHITE: RGB = hex(0xf2e4c8)
-const HOME = beside(HOLE.h - 1.65, HOLE.round, 1.35), LOOKS = -HOLE.round * (Math.PI / 180)
+const BROWN: RGB = hex(0x8c5f42), PALE: RGB = hex(0xe4c09a), WHITE: RGB = hex(0xf4dfc4)
+const HOME = beside(HOLE.h - 2.02, HOLE.round, 1.4), LOOKS = -HOLE.round * (Math.PI / 180)
 
 const owl: Actor<OwlMe> = {
   id: 'tree.owl', at: HOME, wakes: 70, seen: 90, hears: 26,
@@ -47,7 +47,7 @@ function body(s: Sink, f: Frame, k: number): void {
   skin(s, 52, 34, (u, v) => {
     const w = u * Math.PI * 2, h = v * 2.75 * k, r = 1.16 * Math.sin(Math.PI * (0.2 + 0.66 * v) ** 0.85) * k, step = 0.05 * (1 - ((v * 11 + (Math.floor((u === 1 ? 0 : u) * 26) % 2) * 0.5) % 1))
     return atIn(f, [Math.cos(w) * (r + step) * 0.92, h, Math.sin(w) * (r + step)])
-  }, { c: (u, v) => { const front = 0.5 + 0.5 * Math.cos(u * Math.PI * 2), row = v * 11 + (Math.floor(u * 26) % 2) * 0.5, mid = 1 - Math.abs(((u * 26) % 1) - 0.5) * 2, drop = rise(0.35, 0.8, 1 - Math.abs((row % 1) - 0.45) * 2) * rise(0.15, 0.7, mid) * rise(0.2, 0.55, hash(Math.floor(u * 26), Math.floor(row))); return mixed(mixed(BROWN, PALE, drop * 0.8), mixed(PALE, BROWN, 0.75 * drop), rise(0.45, 0.8, front)) }, stuff: ALP.feather, flip: true })
+  }, { c: (u, v) => { const front = 0.5 + 0.5 * Math.cos(u * Math.PI * 2), row = v * 11 + (Math.floor(u * 26) % 2) * 0.5, mid = 1 - Math.abs(((u * 26) % 1) - 0.5) * 2, drop = rise(0.35, 0.8, 1 - Math.abs((row % 1) - 0.45) * 2) * rise(0.15, 0.7, mid) * rise(0.2, 0.55, hash(Math.floor(u * 26), Math.floor(row))); return mixed(mixed(BROWN, WHITE, drop * 0.85), mixed(WHITE, BROWN, 0.9 * drop * (1 - 0.6 * v * v) + 0.12), rise(0.5, 0.85, front)) }, stuff: ALP.feather, flip: true })
 }
 function face(s: Sink, f: Frame): void {
   const p = (x: number, y: number, z: number): V3 => atIn(f, [x, y, z])
@@ -60,10 +60,10 @@ function face(s: Sink, f: Frame): void {
 /** One of her eyes, `k` on which side: rings of fine feathers round it, the eye itself, and the lid, which comes from above. */
 function eye(s: Sink, f: Frame, k: number, open: number): void {
   const o = atIn(f, [0.78, 0.56, 0.47 * k]), n: V3 = [f.x[0] * 0.93 + f.z[0] * 0.34 * k, f.x[1] * 0.93 + f.z[1] * 0.34 * k, f.x[2] * 0.93 + f.z[2] * 0.34 * k]
-  lathe(s, o, n, [[-0.08, 0.55], [0.08, 0.52], [0.13, 0.36], [0.09, 0.3]], (u) => mixed(WHITE, BROWN, 0.22 + 0.22 * Math.sin(u * 60)), ALP.feather, { segs: 20 })
-  if (open > 0) lathe(s, o, n, [[0.1, 0.3], [0.18, 0.23], [0.215, 0.15], [0.22, 0.145], [0.225, 0.01]], (_u, v) => (v < 0.7 ? hex(0xd9a81c) : [0.015, 0.012, 0.01]), ALP.eye, { segs: 18 })
+  lathe(s, o, n, [[-0.1, 0.5], [0.05, 0.47], [0.11, 0.33], [0.08, 0.24]], (u, v) => mixed(WHITE, BROWN, 0.18 + 0.2 * Math.sin(u * 60) + 0.35 * v), ALP.feather, { segs: 20 })
+  if (open > 0) lathe(s, o, n, [[0.07, 0.25], [0.15, 0.2], [0.185, 0.13], [0.19, 0.125], [0.195, 0.01]], (_u, v) => (v < 0.7 ? hex(0xd9a81c) : [0.015, 0.012, 0.01]), ALP.eye, { segs: 18 })
   const lid = 1 - open
-  if (lid) skin(s, 12, 6, (u, v) => { const a = (u - 0.5) * Math.PI, b = v * lid * 1.9 - 0.95, r = 0.315, y = -b * r, w = Math.sqrt(Math.max(0, r * r - y * y)); return add3(add3(o, mul3(n, 0.12 + 0.12 * Math.cos(a) * (w / r))), add3(mul3(f.y, y), mul3(f.z, Math.sin(a) * w))) }, { c: (_u, v) => mixed(PALE, hex(0x3a2c20), rise(0.82, 0.97, v)), stuff: ALP.feather, flip: true })
+  if (lid) skin(s, 12, 6, (u, v) => { const a = (u - 0.5) * Math.PI, b = v * lid * 1.9 - 0.95, r = 0.262, y = -b * r, w = Math.sqrt(Math.max(0, r * r - y * y)); return add3(add3(o, mul3(n, 0.08 + 0.12 * Math.cos(a) * (w / r))), add3(mul3(f.y, y), mul3(f.z, Math.sin(a) * w))) }, { c: (_u, v) => mixed(mixed(PALE, BROWN, 0.45), hex(0x2a1c14), rise(0.74, 0.9, v)), stuff: ALP.feather, flip: true })
 }
 const mul3 = (p: V3, k: number): V3 => [p[0] * k, p[1] * k, p[2] * k]
 

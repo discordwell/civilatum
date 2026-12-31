@@ -131,7 +131,7 @@ export const roadAt = (u: number): V3 => { const { at, r } = vineAt(u); return [
 
 /** The hollow at the foot of the trunk, and the hole over it where the owl sleeps: which way they look, how high, and half as wide and as high as they are. */
 export const HOLLOW = { round: 176, h: 2.3, wide: 1.5, high: 3.1 } as const
-export const HOLE = { round: 192, h: 11.2, wide: 1.35, high: 1.75 } as const
+export const HOLE = { round: 192, h: 11.2, wide: 1.5, high: 2.1 } as const
 
 // ---- what people have left
 
