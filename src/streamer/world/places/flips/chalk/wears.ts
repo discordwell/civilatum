@@ -81,5 +81,3 @@ export function tower(hats: readonly string[], riders: readonly string[]): numbe
   for (const id of riders) high += folkOf(id).high
   return high * 1.08
 }
-/** For whoever looks at all of them. */
-export const ALL = { lids: Object.keys(LIDS), folk: [...Object.keys(FOLK), 'somebody'] }

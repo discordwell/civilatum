@@ -171,7 +171,7 @@ const END = FOOT + 4 * WIDE, stairs: Thing = {
     if (x > END + 1.6) return
     if (x > END) {
       const up = soft(-x, -END - 1.6, -END - 0.2)
-      d.along = -(END + 0.02 - x) * between(up, 0, 0.4); d.along = Math.max(0, x - END) * between(up, 0, 0.35)
+      d.along = Math.max(0, x - END) * between(up, 0, 0.35)
       d.up = up * 4 * HIGH; d.tilt = (Math.PI / 2) * soft(up, 0, 0.35) * (1 - soft(up, 0.8, 1)); d.eye = 'narrow'; d.bend = 0.3
       return
     }

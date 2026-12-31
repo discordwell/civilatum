@@ -261,7 +261,7 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
     const a = ENDS.from + k * LONG, from = a < 1 ? a : Math.max(a, FAR), to = Math.min(a + LONG - 0.08, a < 1 ? -0.1 : ENDS.to)
     if (to - from < 0.4 || !isWall(from)) return
     dots[0] = from; dots[2] = from + (to - from) * 0.33; dots[4] = from + (to - from) * 0.66; dots[6] = to
-    for (const t of all) for (const [g, h] of t.it.gaps ?? []) if (t.x + g * t.size < to && t.x + h * t.size > from) pen.gap = { from: t.x + g * t.size, to: t.x + h * t.size }
+    for (const t of all) for (const [g, h] of t.it.gaps ?? []) if (t.x + g * t.size < to && t.x + h * t.size > from) pen.gaps.push(t.x + g * t.size, t.x + h * t.size)
     pen.line(dots, 1.7, 0.8)
   }
   /** Puts it there: drawn now, or as it was drawn before, if nothing of it depends on anybody. */

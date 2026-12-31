@@ -30,8 +30,8 @@ export class Pen {
   /** Round holes in the sheet, x, y and r of each: no line goes through them. What stands before something has wiped it. */
   readonly holes = new Float64Array(3 * 8)
   wiped = 0
-  /** Nothing is drawn between these two along the wall, or nothing but there. */
-  gap: { from: number; to: number; only?: boolean } | null = null
+  /** Nothing is drawn between these along the wall: from and to of each. */
+  readonly gaps: number[] = []
   /** And nothing lower than this: whoever is in a hole is behind the edge of it. */
   low = -Infinity
   /** From far away: only the lines that make it what it is, and with half as many corners. */
@@ -49,7 +49,7 @@ export class Pen {
     this.a = this.d = this.size = this.press = 1
     this.b = this.c = this.e = this.f = 0
     this.left = Infinity
-    this.gap = null
+    this.gaps.length = 0
     this.low = -Infinity
     this.plain = false
     this.thick = 1
@@ -81,20 +81,20 @@ export class Pen {
   }
   private out(x: number, y: number): boolean {
     if (y < this.low) return true
-    if (this.gap && (x > this.gap.from && x < this.gap.to) !== !!this.gap.only) return true
+    for (let i = 0; i < this.gaps.length; i += 2) if (x > this.gaps[i]! && x < this.gaps[i + 1]!) return true
     for (let i = 0; i < this.wiped; i += 3) if ((x - this.holes[i]!) ** 2 + (y - this.holes[i + 1]!) ** 2 < this.holes[i + 2]! ** 2) return true
     return false
   }
   /** A line through these points, x and y of each, as one draws it: round. `fat` so many times as thick, `hard` how hard it presses; `sharp`: from point to point, with corners. */
-  line(p: readonly number[], fat = 1, hard = 1, how: { closed?: boolean; sharp?: boolean; even?: boolean } = {}): void {
-    const { closed = false, sharp = false, even = false } = how
+  line(p: readonly number[], fat = 1, hard = 1, how: { sharp?: boolean; even?: boolean } = {}): void {
+    const { sharp = false, even = false } = how
     const { px, py, size, picture } = this, n = p.length >> 1, own = this.nth++
     if (this.left <= 0 || n < 2 || (this.plain && fat * hard < 1.05)) return
     // Its points first, each a little beside where it was in the last picture.
     let m = 0
-    const by = SHIVER * size, fine = size / (this.plain ? FINE * 3 : FINE), spans = closed ? n : n - 1
+    const by = SHIVER * size, fine = size / (this.plain ? FINE * 3 : FINE), spans = n - 1
     for (let i = 0; i < spans; i++) {
-      const next = i + 1 < n ? i + 1 : 0, h = (i ? i - 1 : closed ? n - 1 : 0) * 2, k3 = (closed ? (i + 2) % n : Math.min(n - 1, i + 2)) * 2
+      const next = i + 1, h = (i ? i - 1 : 0) * 2, k3 = Math.min(n - 1, i + 2) * 2
       const x1 = p[i * 2]!, y1 = p[i * 2 + 1]!, x2 = p[next * 2]!, y2 = p[next * 2 + 1]!, x0 = p[h]!, y0 = p[h + 1]!, x3 = p[k3]!, y3 = p[k3 + 1]!
       const parts = sharp ? 1 : Math.min(4, Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * fine)))
       const ax = shake(own, i, picture) * by, ay = shake(own, i + 50, picture) * by, bx = shake(own, next, picture) * by, by_ = shake(own, next + 50, picture) * by
@@ -106,18 +106,15 @@ export class Pen {
         px[m] = this.a * x + this.c * y + this.e + ax * u + bx * t; py[m++] = this.b * x + this.d * y + this.f + ay * u + by_ * t
       }
     }
-    if (closed) { px[m] = px[0]!; py[m++] = py[0]! }
-    else {
-      const x = p[n * 2 - 2]!, y = p[n * 2 - 1]!
-      px[m] = this.x(x, y) + shake(own, n - 1, picture) * by; py[m++] = this.y(x, y) + shake(own, n + 49, picture) * by
-    }
-    const w = ((THICK * fat * Math.sqrt(size * 0.8 + 0.2)) / 2 + THICK * 0.2) * (fat < 5 ? this.thick : 1), checks = this.wiped > 0 || !!this.gap || this.low > -99
+    const lastX = p[n * 2 - 2]!, lastY = p[n * 2 - 1]!
+    px[m] = this.x(lastX, lastY) + shake(own, n - 1, picture) * by; py[m++] = this.y(lastX, lastY) + shake(own, n + 49, picture) * by
+    const w = ((THICK * fat * Math.sqrt(size * 0.8 + 0.2)) / 2 + THICK * 0.2) * (fat < 5 ? this.thick : 1), checks = this.wiped > 0 || this.gaps.length > 0 || this.low > -99
     let lx = 0, ly = 0, rx = 0, ry = 0, was = 0
     for (let i = 0; i < m; i++) {
-      const h = i ? i - 1 : closed ? m - 2 : 0, j = i < m - 1 ? i + 1 : closed ? 1 : i
+      const h = i ? i - 1 : 0, j = i < m - 1 ? i + 1 : i
       const dx = px[j]! - px[h]!, dy = py[j]! - py[h]!, l = Math.sqrt(dx * dx + dy * dy) || 1
       // It is set down thin, pressed, and lifted off.
-      const u = i / (m - 1), swell = closed || even ? 1 : Math.min(1, 0.5 + u * 5, 0.4 + (1 - u) * 4), k = (w * swell * (1 + 0.16 * shake(own, i, 7))) / l
+      const u = i / (m - 1), swell = even ? 1 : Math.min(1, 0.5 + u * 5, 0.4 + (1 - u) * 4), k = (w * swell * (1 + 0.16 * shake(own, i, 7))) / l
       const now = this.press * hard * (0.86 + 0.14 * shake(own, i, 3)) * (0.75 + 0.25 * swell)
       const x = px[i]!, y = py[i]!, x0 = x - dy * k, y0 = y + dx * k, x1 = x + dy * k, y1 = y - dx * k
       if (i && this.left > 0) {
