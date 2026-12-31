@@ -249,13 +249,13 @@ const NO_BOARD = new Set<number>([STUFF.cheese, STUFF.flat, STUFF.water, STUFF.i
 /** So many corners before the words it looks for what they stand on; and how far behind them that may lie, in metres. */
 const BEFORE = 6000, BEHIND = 0.55
 /** How light a colour is, as one sees it. The sun here is a late one and makes most of red (`warm`): a red board under white words is the first to be too light. */
-export const lightOf = ([r, g, b]: RGB, warm = false): number => (warm ? 0.32 : 0.21) * Math.max(r, 0) ** 2.2 + 0.72 * Math.max(g, 0) ** 2.2 + (warm ? 0.04 : 0.07) * Math.max(b, 0) ** 2.2
+export const lightOf = ([r, g, b]: RGB, warm = false): number => (warm ? 0.45 : 0.21) * Math.max(r, 0) ** 2.2 + 0.72 * Math.max(g, 0) ** 2.2 + (warm ? 0.04 : 0.07) * Math.max(b, 0) ** 2.2
 /** So light, of its board, may dark ink be, and so light a board that somebody writes on in chalk: then one is four and a half times as light as the other also in the shade, where the board is held at 0.3 (draw/surface.ts,
  * legible; scripts/signs.mjs counts it). A red or an orange pen is darker on white for it, and a red board under white letters too. */
-const MOST = { ink: 0.07, board: 0.12 }
+const MOST = { ink: 0.07, board: 0.115 }
 const dimmed = (c: RGB, k: number): RGB => { const u = k ** (1 / 2.2); return [c[0] * u, c[1] * u, c[2] * u] }
-/** The corners of the triangle one is at, as they lie in the frame of the words. */
-const flat = new Float64Array(6)
+/** The corners of the triangle one is at, as they lie in the frame of the words; so many points under the words, seven beside each other in three rows, and what is under each. */
+const flat = new Float64Array(6), POINTS = 21, under = new Float64Array(2 * POINTS)
 function inside([a, b, c, d, e, f]: Float64Array, u: number, v: number): boolean {
   const p = (c! - a!) * (v - b!) - (d! - b!) * (u - a!), q = (e! - c!) * (v - d!) - (f! - d!) * (u - c!), r = (a! - e!) * (v - f!) - (b! - f!) * (u - e!)
   return (p >= 0 && q >= 0 && r >= 0) || (p <= 0 && q <= 0 && r <= 0)
@@ -265,12 +265,15 @@ function inside([a, b, c, d, e, f]: Float64Array, u: number, v: number): boolean
  * the board is. Whether the ink is dark, and its colour; null if there is nothing behind them. `all`: the thing is small and round (a can), and what is of the same stuff belongs to it on every side.
  */
 export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: { w: number; h: number }, middle: boolean, colour: RGB, all = false): { dark: boolean; colour: RGB } | null {
-  const l = Math.hypot(...z) || 1, [left, foot] = middle ? [-w / 2, -h / 2] : [0, -h], aside = w * 0.35 + h * 1.5, thin = 0.07 * Math.min(1, h), found: number[] = []
-  // The largest of what is right behind them says how light it is and in which colour; what has another one is its frame, or the wall it hangs on.
-  let largest = 0, light = 0, made = -1, paint: RGB = [0, 0, 0]
+  const l = Math.hypot(...z) || 1, [left, foot] = middle ? [-w / 2, -h / 2] : [0, -h], aside = w * 0.35 + h * 1.5, found: number[] = []
+  // At a few points under the words: what is the nearest behind them there, how near it is, and which triangle.
+  under.fill(-Infinity)
   for (let i = n - 3 * FLOATS, last = Math.max(0, n - BEFORE * FLOATS); i >= last; i -= 3 * FLOATS) {
     const stuff = plainly(d[i + 9]!)
-    if (stuff < 0 || stuff > 49 || stuff % 1 || NO_BOARD.has(stuff) || d[i + 3]! * z[0] + d[i + 4]! * z[1] + d[i + 5]! * z[2] < (all ? 0.4 : 0.9) * l * Math.hypot(d[i + 3]!, d[i + 4]!, d[i + 5]!)) continue
+    if (stuff < 0 || stuff > 49 || stuff % 1 || NO_BOARD.has(stuff)) continue
+    // A cloth has two sides in one place, and one sees either.
+    const turn = d[i + 3]! * z[0] + d[i + 4]! * z[1] + d[i + 5]! * z[2]
+    if ((stuff === STUFF.cloth ? Math.abs(turn) : turn) < (all ? 0.4 : 0.9) * l * Math.hypot(d[i + 3]!, d[i + 4]!, d[i + 5]!)) continue
     let [u0, u1, v0, v1, near, far] = [Infinity, -Infinity, Infinity, -Infinity, -Infinity, Infinity]
     for (let k = 0; k < 3; k++) {
       const c = i + k * FLOATS, [a, b, e] = [d[c]! - o[0], d[c + 1]! - o[1], d[c + 2]! - o[2]], u = a * x[0] + b * x[1] + e * x[2], v = a * y[0] + b * y[1] + e * y[2], deep = (a * z[0] + b * z[1] + e * z[2]) / l
@@ -286,15 +289,16 @@ export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: {
     // So far round them it is still the same board.
     if (near > (all ? 0.3 : 0.06) || far < -BEHIND || u1 < left - aside || u0 > left + w + aside || v1 < foot - h * 1.5 || v0 > foot + h * 2.5) continue
     found.push(i)
-    // How many of a few points under the words lie on it.
-    let covers = 0
-    for (let k = 0; k < 21; k++) covers += +inside(flat, left + (w * ((k % 7) + 0.5)) / 7, foot + (h * (Math.floor(k / 7) + 0.5)) / 3)
-    covers *= Math.exp(-Math.abs(near) / thin)
-    if (covers > largest) {
-      paint = [d[i + 6]!, d[i + 7]!, d[i + 8]!]
-      ;[largest, light, made] = [covers, lightOf(paint), stuff]
+    for (let k = 0; k < POINTS; k++) if (near > under[2 * k]! && inside(flat, left + (w * ((k % 7) + 0.5)) / 7, foot + (h * (Math.floor(k / 7) + 0.5)) / 3)) {
+      under[2 * k] = near
+      under[2 * k + 1] = i
     }
   }
+  // The stuff that is there most often is the board, and its colour what that has on the average; what has another one is its frame, or the wall it hangs on.
+  const often = new Map<number, number[]>()
+  for (let k = 0; k < POINTS; k++) if (under[2 * k]! > -Infinity) { const i = under[2 * k + 1]!, stuff = plainly(d[i + 9]!); often.set(stuff, [...(often.get(stuff) ?? []), i]) }
+  const [made, on] = [...often].reduce((a, b) => (b[1].length > a[1].length ? b : a), [-1, [] as number[]]), largest = on.length
+  const paint: RGB = [6, 7, 8].map((c) => on.reduce((sum, i) => sum + d[i + c]!, 0) / largest) as unknown as RGB, light = lightOf(paint)
   if (!largest) return null
   if (all) {
     found.length = 0

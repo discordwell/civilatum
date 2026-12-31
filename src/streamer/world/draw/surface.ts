@@ -124,7 +124,7 @@ void main(){
 #endif
 #ifndef HERO
   // Whoever checks the signs wants to see what is behind the letters (reading.ts, CHECKED).
-  if(moment.z>.5&&(S==${STUFF.written}.||S==${STUFF.chalked}.||S==${STUFF.marker}.)) gl_Position=vec4(2.,2.,2.,1.);
+  if(moment.z>.5&&(S==${STUFF.written}.||S==${STUFF.chalked}.||S==${STUFF.marker}.||S==${STUFF.written + 50}.||S==${STUFF.chalked + 50}.||S==${STUFF.marker + 50}.)) gl_Position=vec4(2.,2.,2.,1.);
 #endif
 #ifdef HERO
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
@@ -210,7 +210,7 @@ ${READ}
  * What the light is like there, its colour and where it falls, stays.
  */
 vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
-  float now_=readNow(P), least=mix(chalk?.6:.3,chalk?.32:.16,discNight.w)*mix(1.,1.3,now_);
+  float now_=readNow(P), least=mix(chalk?.76:.3,chalk?.4:.165,discNight.w)*mix(1.,1.3,now_);
   float has=bright(lit)/max(bright(c),.002)*film.x, wants=min(least/max(paint,.03),.9), k=wants/max(has,.001);
   return lit*pow(1.+k*k*k*k,.25);
 }
@@ -223,12 +223,13 @@ void main(){
   bool wire=K==WIRE;
   if(wire) K=METAL;
   // It keeps its colour in a plan (kept.ts).
-  bool board=K>199.5; // somebody has written on it (kept.ts)
-  if(board) K-=200.;
+  bool board=K>149.5, own_board=board&&K<199.5; // somebody has written on it, and there it keeps its colour in a plan too (kept.ts)
+  if(board) K-=own_board?150.:200.;
   bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
   if(whole) K-=100.;
   bool kept=K>49.5;
   if(kept) K-=50.;
+  kept=kept||own_board;
   bool liner=K==LINER, marker=K==MARKER, ink=marker||K==WRITTEN, chalk=K==CHALKED;
   if(liner) K=CARD;
   if(ink) K=FLAT;

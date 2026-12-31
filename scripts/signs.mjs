@@ -4,7 +4,7 @@
 //
 //   VITE_GAME=streamer node node_modules/vite/bin/vite.js build --outDir .shots/dist --emptyOutDir && node scripts/signs.mjs .shots/dist [words] [--all] [--light=day,shade,night,sun] [--pictures=.shots/signs] [--style=trash]
 //
-// `words`: only those that say this. The same words on the same thing are looked at once, unless `--all`. `--pictures`: a picture of each that fails, in each light. It is drawn small and at the lowest quality: that is a quarter
+// `words`: only those that say this (a regular expression). The same words on the same thing are looked at once, unless `--all`. `--pictures`: a picture of each that fails, in each light. It is drawn small and at the lowest quality: that is a quarter
 // of a second a picture without a graphics card, and the colours are the same.
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -106,8 +106,9 @@ function apart({ dots, width, height }, ink, whole) {
     if (ink[i]) { if (near(1) === 4) on.push(i) } else if (near(3) && !near(1) && !near(2)) under.push(i)
   }
   // Far fewer than its letters would cover: something stands before it, or it is not there now, and what one sees is another sign far off.
-  if (on.length < width * height * (whole ? 0.002 : 0.01) || under.length < 12) return null
-  const [i, j] = [on, under].map((all) => middle(all.map((k) => bright(dots, k * 3))))
+  if (on.length < width * height * (whole ? 0.004 : 0.01) || under.length < 12) return null
+  // Of the ink the quarter that is farthest from the board: thin strokes are half board in every point.
+  const [all, j] = [on.map((k) => bright(dots, k * 3)).sort((a, b) => a - b), middle(under.map((k) => bright(dots, k * 3)))], i = all[Math.floor(all.length * (middle([...all]) < j ? 0.25 : 0.75))]
   const colour = (all) => '#' + [0, 1, 2].map((c) => Math.round(middle(all.map((k) => dots[k * 3 + c]))).toString(16).padStart(2, '0')).join('')
   return { ratio: (Math.max(i, j) + 0.05) / (Math.min(i, j) + 0.05), ink: colour(on), board: colour(under) }
 }
@@ -141,13 +142,14 @@ try {
     return { ...w, ...w.line, line: undefined, says: w.says ?? '?', place: place?.id ?? 'ring' }
   }))
   const once = new Set()
-  const signs = found.filter((w) => !words || w.says.toLowerCase().includes(words.toLowerCase())).filter((w) => {
+  const signs = found.filter((w) => !words || new RegExp(words, 'i').test(w.says)).filter((w) => {
     const key = `${w.says} ${w.high.toFixed(1)} ${w.out[1] > 0.7}`
     return all || (!once.has(key) && !!once.add(key))
   })
   console.log(`${found.length} writings, ${signs.length} of them to be looked at (${since()} to load)`)
   if (pictures) mkdirSync(pictures, { recursive: true })
-  const list = []
+  const list = [], say = (v) => (v ? `${v.ratio.toFixed(1).padStart(4)} ${v.ink} on ${v.board}` : '   -                   ')
+  const told = ({ sign, by, i }) => `${Object.entries(by).some(([k, v]) => v && v.ratio < ENOUGH[k]) ? 'UNDER' : '     '} ${String(i).padStart(3)} ${lights.map((l) => say(by[l])).join('  ')}  ${sign.place.padEnd(6)} ${JSON.stringify(sign.says).slice(0, 60)} at ${sign.mid.map((v) => v.toFixed(0)).join()}, ${sign.high.toFixed(1)} m high`
   for (const [i, sign] of signs.entries()) {
     const row = { sign, i, by: {} }
     // Where its ink is one picture without it says, in the first light.
@@ -167,17 +169,17 @@ try {
       if (pictures && (fails || args.includes('--each'))) writeFileSync(join(pictures, `${String(i).padStart(3, '0')}-${sign.place}-${sign.says.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 24)}-${light}.png`), png(a))
     }
     list.push(row)
+    // Some minutes for all of them: whoever waits sees those that are under it as they come.
+    if (told(row).startsWith('UNDER')) console.log(told(row))
     if (args.includes('--slow')) console.log(since(), sign.says, JSON.stringify(await p.evaluate(() => { const { triangles, calls, ms, parts } = world.cost(); return { triangles, calls, ms, parts } })))
   }
   // How far it is from what is enough, in the light in which it is farthest from it.
   const worst = ({ by }) => Math.min(...Object.entries(by).map(([k, v]) => (v ? v.ratio / ENOUGH[k] : 9)))
   list.sort((a, b) => worst(a) - worst(b))
-  const say = (v) => (v ? `${v.ratio.toFixed(1).padStart(4)} ${v.ink} on ${v.board}` : '   -                   ')
-  console.log(`          ${lights.map((l) => l.padEnd(24)).join('  ')}  place  what`)
-  for (const { sign, by, i } of list) {
-    const fails = Object.entries(by).some(([k, v]) => v && v.ratio < ENOUGH[k])
-    bad += +fails
-    console.log(`${fails ? 'UNDER' : '     '} ${String(i).padStart(3)} ${lights.map((l) => say(by[l])).join('  ')}  ${sign.place.padEnd(6)} ${JSON.stringify(sign.says).slice(0, 60)} at ${sign.mid.map((v) => v.toFixed(0)).join()}, ${sign.high.toFixed(1)} m high`)
+  console.log(`\n          ${lights.map((l) => l.padEnd(24)).join('  ')}  place  what`)
+  for (const row of list) {
+    bad += +told(row).startsWith('UNDER')
+    console.log(told(row))
   }
   const unseen = list.filter(({ by }) => !Object.values(by).some(Boolean))
   console.log(`${bad} of ${list.length} are under it; ${unseen.length} could not be seen from before them; ${since()}`)

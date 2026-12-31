@@ -36,11 +36,9 @@ export function setScenery(site: Site): void {
       for (const x of [-4.6, 0, 4.6]) block(s, at(f, [x, -1.9, -0.18]), [0.11, 1.7, 0.09], C.blue, 0.03)
       write(s, at(f, [0, 0, 0.12]), 'PIPE (half)', { high: 1.6, wide: 11.6, middle: true })
     }
-    // At the foot of its slope: at its upper edge it had been inside of that, and nobody had ever read it.
-    const f = turned([CANVAS.x + 9.2, F + 0.52, CANVAS.z + CANVAS.half[1] + CANVAS.edge + 0.16], 0, -0.12)
-    block(s, f, [3.1, 0.5, 0.05], C.white, 0.03)
-    write(s, at(f, [0, 0, 0.07]), 'MAX 1 CAR', { high: 0.62, wide: 5.6, middle: true })
   }, { seen: 260 })
+  // Beside the far way up onto the canvas. It had been a board on the edge of that, inside of a ramp, and nobody had ever read it.
+  sign(site, 'MAX 1 CAR', 'red', CANVAS.x + CANVAS.half[0] + 4.6, CANVAS.z + CANVAS.half[1] + 1.2, { yaw: 0.35, seed: 2 })
   frame(site)
 }
 

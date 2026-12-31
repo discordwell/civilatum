@@ -2,6 +2,7 @@ import { dot, FLOATS, sub, unit, type V3 } from '../../deadwatch/ending/mesh'
 import { STUFF, type State, type World } from '../types'
 import { saysAt } from '../signs/names'
 import type { View } from './eye'
+import { KEPT, UNCUT } from './kept'
 
 // One thing to read at a time. Everything here has something written on it, and all of it at once is noise: so on every stretch of road one writing has a little more light on its board than all the
 // others (surface.ts, legible), which can be read all the same when somebody looks at them. Until 2026-12-31 they were pale and half see-through, and a stranger could read none of them. Nobody keeps a list: where something is written is found in the corners themselves, for `write` gives them a stuff of their own (signs/hand.ts). Whoever says a stuff
@@ -9,7 +10,10 @@ import type { View } from './eye'
 
 /** A writing: its middle, which way it looks, how far it reaches from there, half of how wide it is, and how high all of it is. */
 export interface Writing { mid: V3; out: V3; r: number; half: number; high: number; /** The words, where somebody checks them (signs/names.ts); and of several that are one the line with the largest letters, to stand before. */ says?: string; line?: Writing }
-export const isWritten = (stuff: number): boolean => stuff === STUFF.written || stuff === STUFF.chalked || stuff === STUFF.marker
+export const isWritten = (stuff: number): boolean => {
+  const own = stuff >= KEPT && stuff < UNCUT ? stuff - KEPT : stuff
+  return own === STUFF.written || own === STUFF.chalked || own === STUFF.marker
+}
 
 interface Run { from: number; to: number; low: [number, number, number]; high: [number, number, number]; out: [number, number, number] }
 /** Metres from what has been written so far to the corner at `i`. */

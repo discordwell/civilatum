@@ -60,7 +60,7 @@ export const ADS = {
   gravity: { w: 7.4, h: 2.5, back: paper, text: 'GRAVITY', colour: C.red, below: 'proud sponsor since always', look: 'card', sign: 'bolt' },
   knees: { w: 5, h: 1.8, back: C.yellow, text: 'KNEES', colour: ink, below: 'new and used', sign: 'knee' },
   soup: { w: 4.4, h: 1.6, back: teal, text: 'SOUP', colour: paper, sign: 'soup' },
-  tape: { w: 4.8, h: 1.7, back: C.orange, text: 'TAPE', colour: paper, below: 'holds most of it' },
+  tape: { w: 4.8, h: 1.7, back: C.orange, text: 'TAPE', colour: ink, below: 'holds most of it' },
   dave: { w: 3, h: 1.8, back: paper, text: 'Dave', colour: C.red, look: 'card' },
   crumbs: { w: 6.4, h: 2.1, back: C.red, text: 'CRUMB & SONS', colour: paper, sign: 'crumb' },
   ouch: { w: 4.6, h: 1.9, back: paper, text: 'OUCH', colour: teal, below: 'insurance (expired)', sign: 'star' },
