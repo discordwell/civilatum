@@ -1,6 +1,7 @@
 import { add, clamp, cross, dot, mix3, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
 import { moves, seen, stands, type Chunk } from '../film/coarse'
 import { towerHigh } from '../ride/hats'
+import { lastSeen, lentOf } from '../ride/lent'
 import { heightAt } from '../solid'
 import type { Eye, State, V3, World } from '../types'
 import { between } from './antics'
@@ -21,7 +22,9 @@ const ROOM = { tall: { foot: 0.2, head: 0.2 }, wide: { foot: 0.1, head: 0.17 } }
 /** Of its width: so much is kept clear at both sides. */
 const SIDE = 0.05
 /** No lens is narrower, and none is wider, in a wide window and upright. */
-const LENS = [0.5, 1.2, 1.4] as const
+const LENS = [0.62, 1.2, 1.4] as const
+/** By so much a tick it closes and opens at the most, in radians: two who watched a lens that went faster were queasy (2026-12-31). */
+const CLOSES = 0.0055, OPENS = 0.011
 
 /** Where each of them is in it: from -1 to 1, right and up. */
 interface Box { left: number; right: number; low: number; top: number; far: number }
@@ -97,7 +100,7 @@ interface Pair {
   about: Chunk[]; moving: Chunk[]; near: World; hers: World
   /** Where he will stand, and the places it may stand in, the best first; null: they are not worked out yet. */
   he: V3; ways: { o: V3; dear: number }[] | null
-  next: number; cost: number; best: V3 | null; again: number; stirred: boolean; /** So much of a face was hidden there from the beginning. */ hid: number
+  next: number; cost: number; best: V3 | null; again: number; stirred: boolean; /** So much of a face was hidden there from the beginning. */ hid: number; /** As far as the lens is open now. */ wide: number
   /** Where the eye is, where it came from, and since when; and how high he is with whoever still sits on him, a little later than that is so. */
   o: V3 | null; from: V3 | null; went: number; high: number
 }
@@ -124,19 +127,20 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
   const { at, yaw } = s.ride, shape = own.shape ?? 16 / 9, its = there.at, stop = there.mark ? markOf(there.mark) : at
   if (Math.hypot(its[0] - at[0], its[1] - at[1], its[2] - at[2]) > PAIR) return null
   const she: One = { at: its, high: there.tall, half: Math.max(0.55, there.wide), face: [there.tall * 0.4, there.tall] }
-  const tall = HIM.high + towerHigh(s) + (there.mark ? s.load?.tall ?? 0 : 0)
+  const tall = HIM.high + towerHigh(s) + (there.mark ? (s.load?.tall ?? 0) * 0.5 : 0)
   let me = pairs.get(s)
   const age = there.mark ? -1 : s.tick - there.since
   if (me?.who !== there.id || s.tick - me.tick > 90 || s.tick < me.tick) {
     // All that stands there in one tick, and all that moves in the next: together they take as long as a picture. What is said there hangs before the lens, wherever that is, and is in nobody's way.
     const within = (from: number, to: number): World => ({ ...w, loose: from ? w.loose : [], actors: w.actors.filter((a) => { if (a.id === WELCOME) return false; const l = Math.hypot(a.at[0] - its[0], a.at[2] - its[2]); return l >= from && l < to }) })
-    pairs.set(s, { who: there.id, tick: s.tick, age, about: stands(w, between(stop, its), Math.hypot(its[0] - stop[0], its[2] - stop[2]) * 0.6 + 9, new Map()), moving: [], near: within(HERS, PAIR), hers: within(0, HERS), he: stop, ways: null, next: 0, cost: Infinity, best: null, again: 0, stirred: false, hid: 0, o: null, from: null, went: 0, high: tall })
+    pairs.set(s, { who: there.id, tick: s.tick, age, about: stands(w, between(stop, its), Math.hypot(its[0] - stop[0], its[2] - stop[2]) * 0.6 + 9, new Map()), moving: [], near: within(HERS, PAIR), hers: within(0, HERS), he: stop, ways: null, next: 0, cost: Infinity, best: null, again: 0, stirred: false, hid: 0, wide: 0, o: null, from: null, went: 0, high: tall })
     return null
   }
   const gone = Math.max(1, s.tick - me.tick)
   me.tick = s.tick
   me.age = age
-  me.high += (tall - me.high) * (1 - Math.exp(-gone / 14))
+  // At leisure: as she hopped down the lens had closed by twenty-seven degrees in half a second.
+  me.high += (tall - me.high) * (1 - Math.exp(-gone / 34))
   // He rolls on a little before he stands, if nobody has him pull up.
   const on = there.mark ? 0 : (s.ride.v * Math.abs(s.ride.v)) / 9.2, he: One = { ...HIM, at: there.mark ? stop : [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], high: HIM.high + towerHigh(s) }
   const his = there.mark ? wayOf(there.mark.way) : yaw, stirs = (from: Eye): void => void (me!.moving = moves(me!.near, null, s, from, room_, new Set()).map((c) => ({ ...c, data: c.data.slice(c.from, c.to), from: 0, to: c.to - c.from })))
@@ -180,7 +184,11 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     const k = me!.from ? smooth((s.tick - me!.went) / 60 / OVER) : 1, walks = meOf(s, there!.id)?.at
     // Who has to go on foot is in it on the way as well.
     const far = !there!.mark && walks ? Math.hypot(walks[0] - its[0], walks[2] - its[2]) : 0, on: One = far > 1.2 && far < PAIR ? { ...she, at: mix3(its, walks!, 0.5), half: she.half + far / 2 } : she
-    return photo(own, k < 1 ? mix3(me!.from!, me!.o, k) : me!.o, { ...HIM, at, high: me!.high }, on, shape).eye
+    const { eye } = photo(own, k < 1 ? mix3(me!.from!, me!.o, k) : me!.o, { ...HIM, at, high: me!.high }, on, shape)
+    // From another eye the game has just had it goes on from there (ride/lent.ts goes over only from his own).
+    const was = me!.wide || (lentOf(s) === 'game' ? lastSeen(s)?.wide : 0)
+    me!.wide = was ? clampIn(eye.wide, was - CLOSES * gone, was + OPENS * gone) : eye.wide
+    return { ...eye, wide: me!.wide }
   }
 }
 /** The way he will look when he stands. */

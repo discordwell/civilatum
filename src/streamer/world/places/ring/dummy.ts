@@ -90,9 +90,10 @@ export function dummies(site: Site): void {
       if (up) twoFeet(sink, f, step, 2.1)
       if (!me.shut || isOut(s)) return
       // Cellophane, and a bow, until he has seen that he is needed elsewhere (isle/home/signpost.ts).
-      const u = Math.min(1, (s.tick - me.shut) / 14), g = at(f, [0.86, 1.62, 0])
-      for (const k of sides) puff(sink, at(g, [0.02, 1.2 * u, k * 0.3]), [0.05, 0.16 * u, 0.28 * u], gold, 8, 1)
-      box(sink, at(g, [0, 0, 0]), [0.008, 1.5 * u, 0.05], gold)
+      // To one side: across the middle it lay on his face.
+      const u = Math.min(1, (s.tick - me.shut) / 14), g = at(f, [0.86, 1.62, 0]), z = -0.92
+      for (const k of sides) puff(sink, at(g, [0.02, 1.2 * u, z + k * 0.3]), [0.05, 0.16 * u, 0.28 * u], gold, 8, 1)
+      box(sink, at(g, [0, 0, z]), [0.008, 1.5 * u, 0.05], gold)
       box(sink, at(g, [0, 0.9, 0]), [0.008, 0.05, 1.55 * u], gold)
     },
   })
