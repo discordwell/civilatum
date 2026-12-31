@@ -417,11 +417,11 @@ if (what === 'back') {
   // S held, on the level and wherever a road goes up: does one see where he will be?
   const w = buildNow(MAPS.island!), n = Number(most), can: Record<number, Record<string, number>> = { 60: {}, 120: {} }
   places(w, n).forEach((spot, i) => {
-    const s = create(w, { seed: i + 1, ride: 'wheel', at: spot }), run: { at: V3; e: Eye; s: State }[] = []
-    for (let k = 0; k < 300; k++) { step(w, s, { drive: k < 30 ? 1 : -1 }); if (s.fall) break; run.push({ at: s.ride.at, e: eyeOf(w, s, SHAPE), s: k % 6 ? s : structuredClone({ ...s, cast: {}, loose: [], moments: [], game: undefined }) as State }) }
-    for (const t of [60, 120]) run.forEach((k, j) => { const to = run[j + t]; if (j % 6 || !to || k.s.ride.v > -0.8 || Math.hypot(...sub(to.at, k.at)) < 1.5) return; const how = sees(w, k.s, k.e, add(to.at, [0, 0.35, 0])); can[t]![how] = (can[t]![how] ?? 0) + 1 })
+    const s = create(w, { seed: i + 1, ride: 'wheel', at: spot }), run: { at: V3; v: number; e: Eye; s: State }[] = []
+    for (let k = 0; k < 300; k++) { step(w, s, { drive: k < 30 ? 1 : -1 }); if (s.fall) break; run.push({ at: s.ride.at, v: s.ride.v, e: eyeOf(w, s, SHAPE), s: k % 6 ? s : structuredClone({ ...s, cast: {}, loose: [], moments: [], game: undefined }) as State }) }
+    for (const t of [60, 120]) run.forEach((k, j) => { const to = run[j + t]; if (j % 6 || !to || k.v > -0.8 || (run[j - 60]?.v ?? 0) > -0.8 || Math.hypot(...sub(to.at, k.at)) < 1.5) return; const how = sees(w, k.s, k.e, add(to.at, [0, 0.35, 0])); can[t]![how] = (can[t]![how] ?? 0) + 1 })
   })
-  for (const t of [60, 120]) { const c = can[t]!, all = Object.values(c).reduce((p, q) => p + q, 0) || 1; console.log(`where he rolls backwards to in ${t / 60} s: ${['yes', 'out', 'hidden', 'himself'].map((k) => `${{ yes: 'seen', out: 'out of the picture', hidden: 'hidden', himself: 'behind himself' }[k]} ${f(((c[k] ?? 0) / all) * 100, 0)}%`).join(', ')}`) }
+  for (const t of [60, 120]) { const c = can[t]!, all = Object.values(c).reduce((p, q) => p + q, 0) || 1; console.log(`rolling back for a second or longer he sees where he will be in ${t / 60} s: ${['yes', 'out', 'hidden', 'himself'].map((k) => `${{ yes: 'seen', out: 'out of the picture', hidden: 'hidden', himself: 'behind himself' }[k]} ${f(((c[k] ?? 0) / all) * 100, 0)}%`).join(', ')}`) }
 }
 if (what === 'cuts') {
   // An eye that is somewhere else from one picture to the next, and eyes that come and go within a second. With the rules of the game, and the hands of the autopilot and of somebody who goes where he likes.

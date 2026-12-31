@@ -53,7 +53,7 @@ const STANDS = {
   /** Off the ground: down where he has left it, and all of the sky round him. */
   flies: { back: 6.5, up: -0.1, wide: 1.12, round: 0, over: 1, left: 0.16, leans: 0, tilt: 0 },
   /** Backwards: from far enough and high enough that one sees what he rolls into, for that lies this side of him. */
-  backs: { back: 12, up: 4.6, wide: 1.2, round: -0.1, over: -2.8, left: 0.1, leans: 0.1, tilt: 0.06 },
+  backs: { back: 12.5, up: 4.9, wide: 1.2, round: -0.1, over: -2.8, left: 0.1, leans: 0.1, tilt: 0.06 },
   /** All but over: no farther round than this, or left would not be left any more. */
   topples: { back: 4, up: 0.15, wide: 1, round: 0.38, over: 0.35, left: 0.34, leans: 0.42, tilt: 0.19 },
 } satisfies Record<string, Stand>
@@ -338,11 +338,13 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   c.yaw = wrap(c.yaw + c.turning * dt)
 
   const parted = falls ? Math.min(6, apart(heart(s), s.fall!.thing.at)) : 0
-  const far = (falls ? 8 + parted * 0.55 : loop ? 19 : stand.back + Math.abs(bend) * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.9 - r.crouch * 0.5 + (rail ? 3.2 : 0) + Math.max(0, -r.v - 3) * 1.3 * c.much.backs) * (s.feel ?? FEEL).camera
+  // The faster he rolls back the farther off it has to be, to see where.
+  const rolls = Math.max(0, -r.v - 3) * c.much.backs
+  const far = (falls ? 8 + parted * 0.55 : loop ? 19 : stand.back + Math.abs(bend) * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.9 - r.crouch * 0.5 + (rail ? 3.2 : 0) + rolls * 2.2) * (s.feel ?? FEEL).camera
   c.back = ease(c.back, far * (loop ? 1 : view.back), falls || loop || c.view ? 3.5 : mix(4, 9, topples))
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0
-  c.high = stand.up - c.grade * c.back * VIEW.slopes
+  c.high = stand.up + rolls * 0.6 - c.grade * c.back * VIEW.slopes
   c.up = ease(c.up, c.high + c.drop * 2.4 + high * 7 + c.tall * 0.2 + (falls ? 0.9 : 0) + (rail && !loop ? 1 : 0) + (loop ? 0 : view.up), view.up || flies || topples ? 6 : 3.4)
   c.sky = ease(c.sky, high, 3)
   c.wide = ease(c.wide, stand.wide + Math.abs(bend) * VIEW.opens, 6)

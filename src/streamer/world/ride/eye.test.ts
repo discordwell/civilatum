@@ -1,0 +1,77 @@
+import { expect, it } from 'vitest'
+import { cross, dot, sub, unit, WORLD } from '../../deadwatch/ending/mesh'
+import { box } from '../../deadwatch/ending/mesh'
+import { buildNow } from '../land/build'
+import type { Eye, Input, Lens, MapDef, Site, State, V3, World } from '../types'
+import { create, step } from './engine'
+import { eyeOf } from './eye'
+import { lentOf } from './lent'
+import { park } from './park'
+
+// What two strangers wrote down at their first ride (2026-12-31): each time they could not see where they were going.
+
+const field = (build?: (site: Site) => void): World =>
+  buildNow({ ...park, id: 'eye', half: 60, sea: null, land: () => 0, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], build, start: { at: [0, 0, 0], yaw: 0 } } as MapDef)
+const lens = (l: Partial<Lens> & Pick<Lens, 'eye'>) => (site: Site): void => site.lens({ id: 'lent', at: [0, 5, 0], half: [6, 10, 60], blend: 0.5, ...l })
+/** Where a point is in the picture: -1 to 1 from its left and from its foot; null behind the eye. */
+function on(e: Eye, p: V3, shape = 1.78): readonly [number, number] | null {
+  const f = unit(sub(e.aim, e.at)), r = unit(cross(f, e.up)), u = cross(r, f), d = sub(p, e.at), far = dot(d, f) * Math.tan(e.wide / 2)
+  return far > 0 ? [dot(d, r) / far / shape, dot(d, u) / far] : null
+}
+const BESIDE = 4.6
+const inside = (q: readonly [number, number] | null): boolean => !!q && Math.abs(q[0]) < 1 && Math.abs(q[1]) < 1
+const him = (s: State): V3 => [s.ride.at[0], s.ride.at[1] + 2, s.ride.at[2]]
+/** He begins where he looks along x. */
+const begin = (w: World, x: number, z = 0): State => create(w, { seed: 1, ride: 'wheel', at: { at: [x, 0, z], yaw: 0 } })
+function ride(w: World, s: State, n: number, key: Input, each: (e: Eye, i: number) => void = () => {}): void {
+  for (let i = 0; i < n; i++) { step(w, s, key); each(eyeOf(w, s), i) }
+}
+
+it('shows him the ground he rolls back into', () => {
+  const w = field(), s = begin(w, 20), eyes: Eye[] = [], ats: V3[] = []
+  ride(w, s, 60, { drive: 1 })
+  ride(w, s, 360, { drive: -1 }, (e) => { eyes.push(e); ats.push([s.ride.at[0], 0.3, s.ride.at[2]]) })
+  // From a second after he has begun to roll back: where he is a second later.
+  const from = ats.findIndex((p, i) => i > 0 && p[0] < ats[i - 1]![0]) + 60
+  for (let i = from; i + 60 < ats.length; i++) expect(inside(on(eyes[i]!, ats[i + 60]!)), `tick ${i}`).toBe(true)
+})
+
+/** How much of the picture is covered by what stands nearer to the eye than he does, but for the ground. */
+function covered(w: World, e: Eye, far: number): number {
+  const f = unit(sub(e.aim, e.at)), r = unit(cross(f, e.up)), u = cross(r, f), high = Math.tan(e.wide / 2)
+  let n = 0
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 9; j++) {
+    const [a, b] = [((i + 0.5) / 8 - 1) * high * 1.78, (1 - (j + 0.5) / 4.5) * high]
+    const hit = w.solid.ray(e.at, [0, 1, 2].map((k) => e.at[k]! + (f[k]! + r[k]! * a + u[k]! * b) * far) as unknown as V3)
+    if (hit && Math.abs(hit.n[1]) < 0.7) n++
+  }
+  return n / 144
+}
+
+it('does not look past the edge of a board that fills the picture for longer than a moment', () => {
+  // Boards beside the road, one after the other: one saw him all the time, and nothing of where he went.
+  const boards = (site: Site): void => site.draw((o) => { for (const x of [-20, -4, 12]) box(o, { ...WORLD, o: [x, 2.6, BESIDE] }, [2.4, 2.6, 0.12], [1, 1, 1]) }, { solid: true })
+  const w = field(boards), s = begin(w, -40)
+  let [run, most] = [0, 0]
+  ride(w, s, 480, { drive: 1 }, (e) => { most = Math.max(most, (run = covered(w, e, Math.hypot(...sub(him(s), e.at)) - 1.2) > 1 / 8 ? run + 1 : 0)) })
+  expect(most / 60).toBeLessThan(0.2)
+})
+
+it('gives him back when the eye of a place has lost him', () => {
+  // It looks at the sky over there, for as long as he likes.
+  const w = field(lens({ half: [60, 10, 60], eye: () => ({ at: [0, 4, 0], aim: [0, 20, 40], up: [0, 1, 0], wide: 0.9 }) })), s = begin(w, 5)
+  let gone = 0
+  ride(w, s, 240, { drive: 1 }, (e, i) => { if (i > 60 && !inside(on(e, him(s)))) gone++ })
+  expect(gone).toBe(0)
+})
+
+it('does not take an eye and give it back within a second, wherever he turns at the edge of its box', () => {
+  const w = field(lens({ eye: (s) => ({ at: [s.ride.at[0], 5, 14], aim: him(s), up: [0, 1, 0], wide: 0.9 }) })), s = begin(w, -9)
+  let [was, since] = ['', -999]
+  const spans: number[] = []
+  // To and fro over the edge at x = -6.
+  ride(w, s, 60, { drive: 1 })
+  for (let k = 0; k < 14; k++) ride(w, s, 25, { drive: s.ride.at[0] > -6 ? -1 : 1 }, () => { if (lentOf(s) !== was) { spans.push(s.tick - since); [was, since] = [lentOf(s), s.tick] } })
+  expect(spans.length, 'it comes and goes').toBeGreaterThan(1)
+  expect(Math.min(...spans)).toBeGreaterThanOrEqual(60)
+})
