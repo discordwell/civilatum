@@ -92,7 +92,7 @@ const NOSE = 2.15
 const planned = (s: State): boolean => (s.finish?.flips ?? 1) < 0.5
 const place = (s: State): V3 => s.fall?.him.at ?? s.ride.at
 /** From where one looks at him as a rule, behind him and to his right, and past him on his left: there the wall is free, and there it rides. The same for a window that is held upright. */
-const LOOKS = [{ back: 5.4, right: 3.5, past: -1.95, dash: 20 }, { back: 6, right: 1.5, past: -1.75, dash: 16 }] as const
+const LOOKS = [{ back: 5.4, right: 3.5, past: -1.95, dash: 20 }, { back: 6, right: 1.5, past: -2.15, dash: 10 }] as const
 /** Before the gate it runs on ahead, from so many metres on (`dash`), by such a part of what is left: or it would only have come to the edge when he is past it, and wave to nobody. */
 const AHEAD = 0.65
 /** How much of the way he looks is along the wall there: 1 all of it, -1 the other way. */
