@@ -75,6 +75,8 @@ it('nobody is asked for a clip of the title he has just ridden through, while th
   for (let i = 0; i < 60 * 14; i++) {
     const keys = { drive: i < 130 ? 0 : 1, lean: 0, jump: false, squeak: false }
     tick(bare, s, keys)
+    // His letters fly, and that is great.
+    if (i === 300) s.moments.push({ kind: 'letters', weight: 5, power: 1, tick: s.tick, at: s.ride.at })
     remember(bare, cheese, s, keys)
     if (worth()?.what) asked++
   }
