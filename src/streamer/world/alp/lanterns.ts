@@ -24,15 +24,14 @@ function burns(s: State, i: number): number {
   return on * (0.93 + 0.05 * Math.sin(s.tick * 0.21 + i * 2.1) + 0.03 * Math.sin(s.tick * 0.53 + i))
 }
 
-const TIN: RGB = [0.16, 0.15, 0.15], GLASS: RGB = [0.62, 0.66, 0.66], WAX: RGB = [0.72, 0.66, 0.5]
-/** A stable lantern: a foot, a font, four wires, a chimney with holes in it, a ring to carry it by, and glass. */
+const TIN: RGB = [0.16, 0.15, 0.15], WAX: RGB = [0.72, 0.66, 0.5]
+/** A stable lantern: a foot, a font, four wires, a chimney with holes in it, a ring to carry it by. Its glass one does not see: a stuff that only shines at its edges is not there yet. */
 const lantern = (plain: boolean) => (s: Sink): void => {
   const n = plain ? 8 : 20, ring = (y: number, r: number): Ring => ({ o: [0, y, 0], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r }), skin = (rows: readonly (readonly [number, number])[], c: RGB, stuff: number, caps = true): void => tube(s, rows.map(([y, r]) => ring(y, r)), { c, stuff, segs: n, caps })
   skin([[0, 0.86], [0.1, 0.88], [0.18, 0.8], [0.5, 0.78], [0.62, 0.66], [0.7, 0.4], [0.86, 0.36]], TIN, ALP.tin)
   skin([[0.86, 0.22], [1.22, 0.2]], WAX, ALP.skin)
   skin([[2.42, 0.5], [2.52, 0.62], [2.62, 0.6], [2.86, 0.38], [3.1, 0.36], [3.14, 0.46], [3.28, 0.4], [3.36, 0.1]], TIN, ALP.tin)
   if (plain) return
-  skin([[0.82, 0.4], [1.1, 0.58], [1.6, 0.66], [2.1, 0.56], [2.44, 0.42]], GLASS, ALP.glass, false)
   for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4, c = Math.cos(a), z = Math.sin(a), path: V3[] = [[c * 0.76, 0.5, z * 0.76], [c * 0.82, 1.2, z * 0.82], [c * 0.78, 2, z * 0.78], [c * 0.6, 2.54, z * 0.6]]; tube(s, path.map((o) => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: 0.045, rz: 0.045 })), { c: TIN, stuff: ALP.iron, segs: 6 }) }
   const loop: V3[] = Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * Math.PI; return [Math.cos(a) * 0.72, 2.6 + Math.sin(a) * 1.35, 0] })
   tube(s, loop.map((o, i) => { const a = (i / 10) * Math.PI; return { o, x: [Math.cos(a), Math.sin(a), 0], z: [0, 0, 1], rx: 0.04, rz: 0.04 } }), { c: TIN, stuff: ALP.iron, segs: 6 })

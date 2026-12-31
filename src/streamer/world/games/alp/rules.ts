@@ -3,6 +3,7 @@ import { bringAll, brought, justThere } from '../../isle/lift'
 import { haltOf, nextOne } from '../../isle/next'
 import { HALT } from '../../isle/halt'
 import { facesOn } from '../../ride/pen'
+import { standsStill } from '../../ride/lent'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride/moments'
 import type { Input, State, V3, World } from '../../types'
@@ -26,7 +27,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
   bringAll(w, s, was.home ?? [])
   const r: Rules = {
     // Whoever has had the great bell already wakes up in the morning.
-    bells, hour: was.over ? DAY.sunrise : was.hour ?? DAY.sunrise, night: 0, dawn: 0, first: null, struck: null, eve: was.over ? { is: 'night', tick: 0, shown: 1 } : bells.length >= those(w) ? { is: 'calls', tick: 0, shown: 0 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0,
+    bells, hour: was.over ? DAY.sunrise : was.hour ?? DAY.sunrise, night: 0, dawn: 0, first: null, struck: null, eve: was.over ? { is: 'night', tick: 0, shown: 1 } : bells.length >= those(w) ? { is: 'calls', tick: 0, shown: 0 } : null, tries: null, help: null, stood: 0, wind: 0, strap: 0, title: 0, pause: null,
   }
   if (old) {
     if (was.at) {
@@ -60,6 +61,12 @@ const COUNTS = 100
 const ECHOES = [[58, -0.55, -0.83], [128, 0.92, 0.38]] as const
 
 export function step(r: Rules, s: State, w: World, i: Input): void {
+  if (r.pause) {
+    r.pause.n++
+    // He behind it does not stand still.
+    if (s.act) s.act.tick--
+    return standsStill(s)
+  }
   if (r.first) wake.step(r, s, w, i)
   for (const m of [...s.moments]) {
     if (m.kind !== 'bell' || !m.what) continue
@@ -74,9 +81,21 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   // The hour.
   stands(r, s, w)
   if (r.eve?.is === 'night') nights(r, s)
-  else goesTo(r, r.eve ? evening.hour(r.eve) : hourOf(r.bells.length / those(w)), r.eve ? 2 : 1)
+  else if (r.eve) goesTo(r, ...evening.hour(r.eve, s))
+  else goesTo(r, hourOf(r.bells.length / those(w)))
   s.night = lightAt(r.hour).night
   if (r.title && s.tick - r.title > wake.TITLE) r.title = 0
+}
+
+/** P stops everything, and P, Enter or any key with which one plays goes on. */
+export function key(r: Rules, k: string, s: State): void {
+  if (r.pause && /^(p|enter|escape|w|a|s|d|e| |arrow.*)$/i.test(k)) {
+    r.pause = null
+    if (s.act?.kind === 'look') s.act = null
+  } else if (!r.pause && /^p$/i.test(k) && r.first?.is !== 'sleeps') {
+    r.pause = { n: 0 }
+    if (!s.fall && !s.act) s.act = { kind: 'look', tick: s.tick }
+  }
 }
 
 function rung(r: Rules, s: State, w: World, id: string): void {
@@ -92,7 +111,8 @@ function rung(r: Rules, s: State, w: World, id: string): void {
 
 /** Whoever stands still for a while hears where the next one is. */
 function stands(r: Rules, s: State, w: World): void {
-  const still = s.ride.kind === 'wheel' && Math.abs(s.ride.v) < 0.5 && !s.fall && !s.held && !s.hang && !s.ride.air && !r.first?.is.startsWith('s')
+  // Nobody listens while somebody gets off.
+  const still = !justThere(w, s, HALT + 60) && s.ride.kind === 'wheel' && Math.abs(s.ride.v) < 0.5 && !s.fall && !s.held && !s.hang && !s.ride.air && !r.first?.is.startsWith('s')
   r.stood = still ? r.stood + 1 : 0
   if (r.stood === COUNTS && !r.first) r.strap = s.tick
   if (r.strap && s.tick - r.strap > STRAP) r.strap = 0

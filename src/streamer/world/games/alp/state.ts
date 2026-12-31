@@ -41,6 +41,8 @@ export interface Rules extends Told {
   wind: number
   /** Since when the bells on their strap are to be seen; 0: they are not. */
   strap: number
+  /** The world stands still, he looks at you, and the twelve hang there; `n`: for so many steps already. */
+  pause: { n: number } | null
   /** The title is over the picture, since that tick; 0: it is not. */
   title: number
 }

@@ -6,7 +6,7 @@ import type { Game, State } from '../../types'
 import * as air from './air'
 import { hands, type Hands } from './hands'
 import { Over } from './Over'
-import { begin, keep, keys, step } from './rules'
+import { begin, keep, key, keys, step } from './rules'
 import type { Rules } from './state'
 import * as wake from './wake'
 import { eye } from './eye'
@@ -23,7 +23,8 @@ const bots = new WeakMap<State, Hands>()
 export const game: Game<Rules> = {
   id: 'alp', title: 'Big Cheese', map: alp, ride: 'wheel', style: 'alp',
   begin: (s, w, _level, kept) => begin(s, w, kept),
-  keep, input: keys, step, eye, Over,
+  keep, input: keys, step, eye, Over, key,
+  holds: (r) => !!r.pause, esc: (r) => !!r.pause,
   bot(r, s, w) {
     let own = bots.get(s)
     if (!own) bots.set(s, (own = hands('average', s.seed)))

@@ -1,5 +1,6 @@
 import { add, ball, cross, dice, smooth, sub, tube, turned, unit, type Frame, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
+import { lastSeen } from '../ride/lent'
 import { heightAt } from '../solid'
 import type { Actor, Cone, Site, State, World } from '../types'
 import type { GuestActor } from './guest'
@@ -40,45 +41,48 @@ function twig(sink: Sink, foot: V3, over: V3, grown: number): V3 {
   return all[n]!
 }
 
-const homes = new WeakMap<World, Map<string, { foot: V3; over: V3; at: V3 }>>()
-/** Where it comes up: beside his door, on the side on which there is ground. */
-function doorOf(w: World, s: State, a: LiftActor): { foot: V3; over: V3; at: V3 } | null {
-  let all = homes.get(w)
-  if (!all) homes.set(w, (all = new Map()))
-  const had = all.get(a.id), to = goalOf(w, a.lift, s)
-  if (had || !to) return had ?? null
-  const turn = dice(a.id.length * 7 + a.id.charCodeAt(0)) * Math.PI * 2, wide = Math.max(1.9, a.lift.reach ?? 0) + 0.5, high = Math.max(a.lift.room ?? 0, a.lift.tall) + 2.6
-  let best: V3 | null = null
-  for (let k = 0; k < 8 && !best; k++) { const b = turn + (k * Math.PI) / 4, x = to[0] + Math.cos(b) * wide, z = to[2] + Math.sin(b) * wide, y = w.solid.under(x, to[1] + 1.5, z)?.y; if (y !== undefined && Math.abs(y - to[1]) < 1.2) best = [x, y - 0.1, z] }
-  const foot = best ?? [to[0] + Math.cos(turn) * wide, to[1] - 0.1, to[2] + Math.sin(turn) * wide], one = { foot, over: [to[0] + (foot[0] - to[0]) * 0.3, to[1] + high, to[2] + (foot[2] - to[2]) * 0.3] as V3, at: to }
-  all.set(a.id, one)
-  return one
+/** For each who is home: from which side one saw it when he came, and where the twig comes up: behind him and away from the mouse, for before him it would stand before their faces. Two angles on the map, and they stay as they are. */
+type Homes = Record<string, readonly [from: number, twig: number]>
+const angle = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
+/** Where it comes up, and where its end hangs. */
+function doorOf(w: World, a: LiftActor, home: V3, twig: number): { foot: V3; over: V3 } {
+  const wide = Math.max(1.5, a.lift.reach ?? 0) + 0.6, x = home[0] + Math.cos(twig) * wide, z = home[2] - Math.sin(twig) * wide, y = w.solid.under(x, home[1] + 1.5, z)?.y
+  return { foot: [x, (y !== undefined && Math.abs(y - home[1]) < 1.4 ? y : home[1]) - 0.1, z], over: [home[0] + (x - home[0]) * 0.55, home[1] + Math.max(a.lift.room ?? 0, a.lift.tall) + 2.2, home[2] + (z - home[2]) * 0.55] }
 }
 
 export function welcomes(site: Site): void {
   const those = (w: World, s: State): { a: LiftActor; t: number }[] => liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me?.does === 'there' ? [{ a, t: me.got === undefined ? 1e3 : (s.tick - me.since) / 60 }] : [] })
   let world: World | null = null
-  const actor: Actor<{ n: number }> = {
+  const actor: Actor<Homes> = {
     id: 'alp.homes', at: [0, 0, 0], wakes: 1e4, seen: 1e4, roams: true,
-    begin: () => ({ n: 0 }),
-    step(_me, _s, w) { world = w },
+    begin: () => ({}),
+    step(me, s, w) {
+      world = w
+      for (const { a, t } of those(w, s)) {
+        const home = me[a.id] || t < T.twig ? null : goalOf(w, a.lift, s), eye = t < FEAST ? lastSeen(s)?.at : undefined
+        if (!home) continue
+        const from = eye ? angle(home, eye) : a.id.charCodeAt(0) * 2.4
+        me[a.id] = [from, from + (Math.sin(angle(home, s.ride.at) - from) > 0 ? -2.4 : 2.4)]
+      }
+    },
     // The sun is on the two of them.
     lights: (_me, s): Cone[] => (world ? those(world, s) : []).flatMap(({ a, t }) => {
-      const k = Math.min(1, t * 1.6, (FEAST + 0.6 - t) * 1.1), door = k > 0 && doorOf(world!, s, a)
-      return door ? [{ at: door.at, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [2 * k, 1.56 * k, 0.94 * k], air: 0.3 * k }] : []
+      const k = Math.min(1, t * 1.6, (FEAST + 0.6 - t) * 1.1), home = k > 0 && goalOf(world!, a.lift, s)
+      return home ? [{ at: home, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [2.6 * k, 2 * k, 1.2 * k], air: 0.34 * k }] : []
     }),
-    draw(_me, sink, s, shot, w) {
+    draw(me, sink, s, shot, w) {
       for (const { a, t } of those(w, s)) {
-        const door = doorOf(w, s, a), want = wants(a)
-        if (!door || Math.hypot(door.at[0] - shot.at[0], door.at[2] - shot.at[2]) > 130) continue
+        const his = me[a.id], home = goalOf(w, a.lift, s), want = wants(a)
+        if (!his || !home || Math.hypot(home[0] - shot.at[0], home[2] - shot.at[2]) > 130) continue
+        const [from, turn] = his, door = doorOf(w, a, home, turn)
         const u = (t - T.twig) / T.up, grown = u >= 1 ? 1 + 0.05 * Math.exp(-(u - 1) * 5) * Math.sin((u - 1) * 14) : smooth(u), end = grown > 0.03 ? twig(sink, door.foot, door.over, Math.min(1, grown)) : null
         if (end && want && t > T.hangs) {
-          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.5 * Math.sin(now * 0.7 + seed) + 0.25 * Math.sin(now * 1.3 + seed * 2) + 5 * Math.exp(-(t - T.hangs) * 1.6), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], spin + seed, 0, 0.06 * Math.sin(now * 1.9 + seed))
+          const r = 0.52, fell = 1 - Math.exp(-(t - T.hangs) * 6), now = s.tick / 60, seed = a.id.length, spin = 0.45 * Math.sin(now * 0.7 + seed) + 0.2 * Math.sin(now * 1.3 + seed * 2) + 5 * Math.exp(-(t - T.hangs) * 2.2), f: Frame = turned([end[0], end[1] - 0.25 - (r + 0.5) * fell, end[2]], from + Math.PI / 2 + spin, 0, 0.06 * Math.sin(now * 1.9 + seed))
           slice(sink, f, want, r)
           string(sink, end, end, f, r)
         }
         for (let i = 0; i < MANY; i++) {
-          const q = (n: number): number => dice(a.id.charCodeAt(1) * 31 + i * 5 + n), b = (i / MANY) * Math.PI * 2 + q(1) * 0.4, far = (a.lift.reach ?? 1) + 1.4 + q(2) * 1.6, x = door.at[0] + Math.cos(b) * far, z = door.at[2] + Math.sin(b) * far, open = smooth((t - T.blooms - i * T.each) / 0.55)
+          const q = (n: number): number => dice(a.id.charCodeAt(1) * 31 + i * 5 + n), b = -from + 0.95 + ((i + q(1) * 0.7) / MANY) * (Math.PI * 2 - 1.9), far = (a.lift.reach ?? 1) + 1.4 + q(2) * 1.6, x = home[0] + Math.cos(b) * far, z = home[2] + Math.sin(b) * far, open = smooth((t - T.blooms - i * T.each) / 0.55)
           if (open > 0.02) daisy(sink, [x, heightAt(w.land, x, z) - 0.05, z], (0.75 + q(3) * 0.7) * (0.5 + 0.5 * open), open, i + a.id.length, s.tick / 60)
         }
       }

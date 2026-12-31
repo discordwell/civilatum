@@ -1,6 +1,6 @@
 import { mtof, rng } from '../../../../ui/audio/synth'
 import type { Moment, State } from '../../types'
-import { add, grain, level, push, ring, type Mode, type Wave } from '../dsp'
+import { add, grain, level, make, push, ring, TAU, type Mode, type Wave } from '../dsp'
 import type { Heard } from '../moments'
 import { kept } from '../shelf'
 import { squeak } from '../words'
@@ -21,6 +21,10 @@ const bell = (m: number): Wave => kept(`alp.bell.${m}`, () => {
   // Iron on brass: a knock with a dozen short voices of its own.
   return level(add(ring(push(great ? 2.6 : 0.9, dice, 0.2), modes, sec), ring(push(0.4, dice, 0.6), grain(dice, 1500, 9000, 12, 0.05), 0.12), 0, great ? 0.12 : 0.3), great ? -19 : -23)
 })
+const hum = (): Wave => kept('alp.hum', () => level(make(5.2, (t) => {
+  const swell = Math.sin((Math.PI * t) / 5.2) ** 1.5
+  return swell * [[98, 1], [98.7, 0.8], [147.3, 0.5], [196.4, 0.42], [294.8, 0.2], [393.1, 0.1]].reduce((sum, [f, g]) => sum + g! * Math.sin(TAU * f! * t + 0.6 * Math.sin(TAU * 0.7 * t)), 0)
+}), -30))
 /** One stroke of it. */
 function stroke(m: number, gain: number, after: number, far: number, more: Partial<Heard> = {}): Heard {
   const near = CAST.reduce<number>((b, c) => (Math.abs(c - m) < Math.abs(b - m) ? c : b), CAST[1])
@@ -43,6 +47,8 @@ export function alpHears(m: Moment, s: State, take: number): Heard[] | null {
     case 'bell-answers': return SWINGS.slice(0, 3).map(([t, k]) => stroke(noteOf(m), 0.95 * k, t, 1, { send: 0.5 }))
     // Somebody is home: no fanfare, nobody claps. The chord goes up, softly, and he is glad.
     case 'lift-home': return [...[72, 76, 79, 86].map((n, i) => stroke(n, 0.34 - i * 0.03, 0.1 + i * 0.13, 0, { send: 0.35 })), { w: squeak('happy', take), kind: 'mouth', gain: 0.8, after: 0.75 }]
+    // The wire in the evening wind: three strings a little out of tune, that swell and go.
+    case 'hums': return [{ w: hum(), kind: 'knock', gain: 0.55 + 0.3 * m.power, far: 0.35, send: 0.4, weight: 1 }]
     case 'lamp': return [stroke(84, 0.16, 0, 1, { send: 0.8 })]
     case 'great': case 'won': case 'out': case 'lift-lost': return []
   }

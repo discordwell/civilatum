@@ -35,7 +35,7 @@ const Keys: FC<{ what: keyof typeof KEYS }> = ({ what }) => {
 /** Where number `i` hangs on the strap, from its left end, in the units of the drawing; the deepest is the largest. */
 const LONG = 640, hangs = (i: number): { x: number; y: number; k: number } => { const u = (i + 0.7) / 12.4, x = 20 + u * (LONG - 40); return { x, y: 12 + 23 * 4 * u * (1 - u), k: 1.16 - i * 0.036 } }
 const Strap: FC<{ r: Rules; s: State; t: number }> = ({ r, s, t }) => {
-  const u = soft(shown(t, STRAP, 16, 26)), last = r.struck?.first ? r.struck.id : null
+  const u = r.pause ? soft(Math.min(1, t / 16)) : soft(shown(t, STRAP, 16, 26)), last = r.struck?.first ? r.struck.id : null
   return <svg className="alp-strap" viewBox={`0 0 ${LONG} 92`} aria-hidden style={{ transform: `translate(-50%, ${(u - 1) * 104}%)` }}>
     <defs>
       <linearGradient id="alp-brass" x1="0" x2="1"><stop offset="0" stopColor="#7d5a1c" /><stop offset="0.28" stopColor="#f3d68a" /><stop offset="0.45" stopColor="#c9983c" /><stop offset="0.82" stopColor="#8a6322" /><stop offset="1" stopColor="#c08f3a" /></linearGradient>
@@ -59,11 +59,12 @@ const Strap: FC<{ r: Rules; s: State; t: number }> = ({ r, s, t }) => {
 }
 
 export const Over: FC<{ r: Rules; s: State; w: World; shot: Shot; look?: Look; press(key: string): void }> = ({ r, s }) => {
-  const black = Math.max(dark(r, s), shut(r, s)), asked = asks(r, s), title = r.title && s.tick >= r.title ? s.tick - r.title : null, strap = r.strap ? s.tick - r.strap : null
+  const black = Math.max(dark(r, s), shut(r, s)), asked = asks(r, s), title = r.title && s.tick >= r.title ? s.tick - r.title : null, strap = r.pause ? r.pause.n : r.strap ? s.tick - r.strap : null
   return <>
     {black > 0 && <div className="alp-dark" style={{ opacity: black }} />}
-    {title !== null && <Title t={title} />}
-    {asked && <Keys what={asked} />}
+    {r.pause && <div className="alp-pause" />}
+    {title !== null && !r.pause && <Title t={title} />}
+    {asked && !r.pause && <Keys what={asked} />}
     {strap !== null && strap >= 0 && !r.eve?.is.match(/rings|feast/) && <Strap r={r} s={s} t={strap} />}
   </>
 }

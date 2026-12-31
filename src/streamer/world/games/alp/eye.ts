@@ -1,5 +1,5 @@
 import { onwardEye, thereEye } from '../../isle/pair'
-import type { Eye, State, World } from '../../types'
+import type { Eye, State, V3, World } from '../../types'
 import * as evening from './evening'
 import type { Rules } from './state'
 import * as struck from './struck'
@@ -7,5 +7,17 @@ import * as wake from './wake'
 
 /** Who has the picture now, the first who wants it; null: he has it himself. */
 export function eye(r: Rules, s: State, w: World, own: Eye, shape = 16 / 9): Eye | null {
+  if (r.pause) return looksAtYou(s, w, own, shape)
   return (r.first && wake.eye(r.first, s, w, own, shape)) ?? evening.eye(r, s, w, own, shape) ?? (r.struck && struck.eye(r.struck, s, w, own, shape)) ?? onwardEye(w, s, own) ?? thereEye(w, s, own) ?? wake.comesOut(r, s, own)
+}
+
+/** In the pause: his face, from wherever in front of him nothing stands in between. */
+function looksAtYou(s: State, w: World, own: Eye, shape: number): Eye | null {
+  if (s.fall || s.rail || s.held) return null
+  const { at, yaw } = s.ride, face: V3 = [at[0], at[1] + 3, at[2]]
+  for (const [round, off] of [[0.6, 7.4], [-0.6, 7.4], [1.1, 7.4], [-1.1, 7.4], [0.3, 5.4], [1.8, 6], [-1.8, 6]] as const) {
+    const o: V3 = [at[0] + Math.cos(yaw + round) * off, at[1] + 2.3, at[2] - Math.sin(yaw + round) * off]
+    if (!w.solid.ray(o, face) && !w.solid.touch(o, 0.5).length && (w.solid.under(o[0], o[1] + 2, o[2])?.y ?? -99) < o[1] - 0.5) return { ...struck.both(own, o, [[[at[0], at[1] + 2.2, at[2]], 2.9]], shape), soft: 1.7 }
+  }
+  return null
 }
