@@ -261,13 +261,13 @@ export const halted = (s: State): boolean => {
 /** Along the top of a wagon's canvas. */
 export const roof = (s: State, k: number): V3[] | null => {
   const t = train(s), f = t?.f[k + 1]
-  return f ? onTop(f, [[WAGON.long - 0.7, 0], [0, 0.1], [-WAGON.long + 0.8, 0]], roofOf(t!.sag[k]! * 0.8) + 0.12) : null
+  return f ? onTop(f, [[WAGON.long - 0.7, 0], [0, 0.1], [-WAGON.long + 0.8, 0]], roofOf(t!.sag[k]! * 0.8) + 0.16) : null
 }
 /** Along the last one to a little beyond its middle, where he lies while they drive; and where it stands beside the hay, down its side onto that. */
 function overLast(s: State, hay: Frame, out: number): V3[] | null {
   const t = train(s), f = t?.f[3]
   if (!f) return null
-  const y = roofOf(t!.sag[2]! * 0.8) + 0.12, lies = onTop(f, [[WAGON.long - 0.7, 0], [0, 0.1], [-1.5, 0]], y)
+  const y = roofOf(t!.sag[2]! * 0.8) + 0.16, lies = onTop(f, [[WAGON.long - 0.7, 0], [0, 0.1], [-1.5, 0]], y)
   if (out < 0.02) return lies
   const over = atIn(hay, [-1.2, 0.04, 0]), k = Math.sign(dot(sub(over, f.o), f.z)), edge = atIn(f, [-1.7, y - 0.15, 0.95 * k])
   return out < 0.5 ? [...lies, mix3(lies.at(-1)!, edge, out * 2)] : [...lies, edge, mix3(edge, over, out * 2 - 1)]

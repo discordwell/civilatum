@@ -215,7 +215,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   const flat = falls ? 7 : loop ? 5 : 18
   const off = m[1] - c.at[1]
   // Whoever is thrown goes up three times as fast as he jumps, and high over his cheese: a blanket had thrown his head out of the picture.
-  const rise = rail || falls ? 9 : !r.air ? 7 : off < 0 ? 4.5 + Math.abs(off) : 1.2 + 0.35 * off + (r.leapt ? 1.1 * Math.max(0, off - 2.4) : 30 * Math.max(0, off - 0.5))
+  const rise = rail || falls ? 9 : !r.air ? 7 : off < 0 ? 4.5 + Math.abs(off) : 1.2 + 0.35 * off + (r.leapt ? 8 * Math.max(0, off - 1.9) : 30 * Math.max(0, off - 0.5))
   c.at = [ease(c.at[0], m[0], flat), ease(c.at[1], m[1], rise), ease(c.at[2], m[2], flat)]
 
   const face = facing(s)

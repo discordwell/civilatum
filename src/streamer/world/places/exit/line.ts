@@ -119,7 +119,7 @@ function treeHouse(s: Sink): void {
   const trunk: V3[] = [[x - 0.7, HIGH - 0.5, z - 0.6], [x - 0.9, HIGH + 2.4, z - 0.3], [x - 0.6, HIGH + 5, z - 0.8], [x - 1.7, y + 1.6, z - 2.6], [x - 2.3, y + 3.8, z - 3.4]]
   tube(s, along(trunk, (u) => 0.95 - 0.5 * u), { c: bark, segs: 9 })
   for (const [a, b] of [[[x - 0.6, HIGH + 4.2, z - 0.6], [x + 1.6, y - 0.2, z + 2.2]], [[x - 0.7, HIGH + 4, z - 0.4], [x - 1.8, y - 0.2, z + 3.2]], [[x - 0.6, HIGH + 4.6, z - 0.8], [x + 1.8, y - 0.2, z - 3]]] as const) rod(s, WORLD, a as V3, b as V3, 0.24, bark, 7)
-  for (const [dx, dy, dz, r, c] of [[-2.6, 5.2, -4, 2.5, leaf], [-3.6, 3.9, -2, 1.9, leaf], [-1.4, 6.4, -4.6, 1.9, pale], [-3.4, 6.3, -2.9, 1.8, pale], [-2.2, 4.2, -5.9, 1.7, leaf]] as const)
+  for (const [dx, dy, dz, r, c] of [[-3.2, 5.2, -3.9, 2.2, leaf], [-3.6, 3.9, -2, 1.9, leaf], [-2.7, 6.5, -4.3, 1.7, pale], [-3.4, 6.3, -2.9, 1.8, pale], [-2.2, 4.2, -5.9, 1.7, leaf]] as const)
     puff(s, turned([x + dx, y + dy, z + dz], dx), [r, r * 0.82, r], c, 10, STUFF.leaves)
   // The deck: planks across it, none of them as long as the next.
   const n = 13
@@ -214,7 +214,7 @@ const EYES = {
   /** They stand beside the tree, and he goes over onto the deck and away along the wire: one eye for all of it, between the tree and the tower of their luggage, so that neither comes before him. */
   tree: (s: State): Eye => {
     const [x, y, z] = s.ride.at
-    return { at: [TREE.x + 1.1, y + 4.8, z - 8.8], aim: [x - 0.8, y + 0.7, z + 4], up: [0, 1, 0], wide: 0.9, on: [x, y + 1.8, z] }
+    return { at: [TREE.x + 1.8, y + 4.8, z - 8.8], aim: [x - 0.8, y + 0.7, z + 4], up: [0, 1, 0], wide: 0.9, on: [x, y + 1.8, z] }
   },
   wire: from([5.4, 3.1, -8.4], [-0.9, 0.9, 6.4]),
   ridge: from([4.6, 4.2, -8.4], [0.6, 0.6, 5]),
