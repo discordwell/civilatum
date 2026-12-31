@@ -133,6 +133,8 @@ const T = {
   sits: 0.75, back: 0.5, next: 9,
   /** So many falls in a minute are enough, for one a little sooner than for the other. */
   enough: 5, minute: 3600,
+  /** And so far away the mouse may be by then: he still runs after him. */
+  gives: 26,
   walks: 3.2, runs: 7.5, gone: 70,
 }
 const DT = 1 / 60
@@ -370,10 +372,13 @@ export function lift(l: Lift): LiftActor {
       }
       case 'cross': {
         me.yaw += turn(Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) - me.yaw) * 0.2
-        if (t > 1.5) go(me, s, 'walks')
+        // He has said what he thinks of it. If the mouse is still there he comes along all the same.
+        if (t > 1.5) go(me, s, after(me, s, w, T.gives) ? 'comes' : 'walks')
         return
       }
       case 'walks': {
+        // Whoever has turned round for him has him.
+        if (t > 0.5 && after(me, s, w, T.calls)) return go(me, s, 'comes')
         const to = stopOf(me, l, home(w))
         const there = flat(me.at, to) < 1
         if (there || (flat(me.at, r.at) > T.gone && t > 4)) {
@@ -386,6 +391,12 @@ export function lift(l: Lift): LiftActor {
     }
   }
 
+  /** Can he still run after him? And then it all begins anew. */
+  function after(me: LiftMe, s: State, w: World, reach: number): boolean {
+    if (s.ride.kind !== 'wheel' || s.held || flat(s.ride.at, me.at) > reach || Math.abs(s.ride.at[1] - me.at[1]) > 8 || pileOf(w, s).length >= MOST) return false
+    me.falls = []
+    return true
+  }
   function thrown(me: LiftMe, s: State): void {
     // Each in another direction, but not so far that one does not see them all come down round him: from up there they had flown right out of the picture.
     const him = s.fall?.him ?? { at: s.ride.at, v: [0, 0, 0] as V3 }, side = Math.sin(me.nth * 2.1 + s.tick), up = 4.5 + me.nth * 0.5

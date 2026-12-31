@@ -93,6 +93,16 @@ test('whoever was left behind a minute and a quarter ago stands by the road ahea
   }
 })
 
+// "The jelly stands beside me when I leave and does NOT get on. I feel a bit guilty." (the second stranger, 2026-12-31)
+test('whoever has had enough of falling off stamps his foot, and comes along all the same', () => {
+  const { s, go } = on(330, 4)
+  Object.assign(me(s, 'cake'), { does: 'cross', since: s.tick, rode: 1, left: s.tick, falls: Array(9).fill(s.tick), at: [...s.ride.at] })
+  go(60)
+  expect(me(s, 'cake').does).toBe('cross')
+  go(60 * 6, { drive: 1 })
+  expect(me(s, 'cake').does).toBe('rides')
+})
+
 test('the word has whoever is nearest to where he wants to be', () => {
   const { s, go } = on(860)
   for (const [nth, id] of ['grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
