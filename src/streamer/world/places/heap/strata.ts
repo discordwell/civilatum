@@ -7,6 +7,7 @@ import { STUFF, type Floor, type Prop, type Put, type RGB, type Site, type V3 } 
 import { WAY } from './down'
 import { wagon } from './far'
 import { snow } from './snow'
+import { clearOfTea } from './foot'
 import { bear, layerAt, LAYERS, outAt, slopeAt, TERRACE, type Layer } from './shape'
 
 // What the mountain is made of: six layers of what he threw away, the oldest at the bottom. Large pieces, half sunk and leaning
@@ -149,7 +150,7 @@ export function* strata(site: Site, taken: Room[]): Generator<void, Room[], void
         const over = lean[0] + site.dice() * (lean[1] - lean[0])
         const how: Put = { of: layer.id, y: -tall * sunk * (0.8 + site.dice() * 0.4), size: size * (0.88 + site.dice() * 0.28),
           yaw: front === 'z' ? down + Math.PI / 2 : down, tilt: front === 'z' ? [over, (site.dice() - 0.5) * 0.5] : [(site.dice() - 0.5) * 0.5, -over] }
-        if (!WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < r * 0.7 + 3 && p[1] < site.land(x, z) + tall * (1 - sunk) + 1)) site.put(prop, x, z, how)
+        if (!WAY.some((p) => Math.hypot(p[0] - x, p[2] - z) < r * 0.7 + 3 && p[1] < site.land(x, z) + tall * (1 - sunk) + 1) && clearOfTea(x, z)) site.put(prop, x, z, how)
       }
       yield
     }

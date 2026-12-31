@@ -13,7 +13,7 @@ import { spare } from './spare'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
 import { BONES, EYES, GONE, LIT, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
-import { HOUSE, type Goings } from './way'
+import { boxOfOne, HOUSE, type Goings } from './way'
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
@@ -200,7 +200,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
         const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
         // Most are higher than they are wide.
-        const gone = his || !seen || far > goes.far() + size ? 0 : goes.of(who, one.foot, [size * 0.42, 0, 0], [0, size * 0.72, 0], [0, 0, size * 0.42], 'lives')
+        const gone = his || !seen || far > goes.far() + size ? 0 : goes.of(who, ...boxOfOne(one.foot, size), 'lives')
         now.push({ one, level, his, seen, near, gone, huge: size * 0.72 > HOUSE, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
       }
       for (const [i, one] of ones.entries()) place(one, i >= others)

@@ -1,5 +1,6 @@
-import { cross, dot, len, mul, sub, unit, type V3 } from '../../deadwatch/ending/mesh'
-import type { Shot } from '../types'
+import { add, cross, dot, len, mul, sub, unit, type Frame, type V3 } from '../../deadwatch/ending/mesh'
+import { isTree } from '../ride/crowns'
+import type { Prop, Shot } from '../types'
 
 // Nothing stands between the eye and him, and nothing that is nearer than he is fills more than a twelfth of the picture: it goes, and always as a whole. Never a hole in it and never dots. What is smaller than a third of
 // him stays as it is, and covers him: seen through, with the hard edge of his cheese in it, it had looked like glass (the flamingos of the coast, 2026-12-31).
@@ -16,6 +17,10 @@ const FACE = { from: 0.3, up: 0.8, half: 0.4 }
 export const HOUSE = 4.5
 /** So many times as large it may be in the pause: there nobody rolls on, and a crown is no house. */
 const STILL = 3
+/** A tree, a duck in a vehicle, or what no ray finds because it is not solid (a sheet of paper on the mountain): the eye does not go round those, so they go up to this size. Farther than that a box says nothing about where the thing is. */
+export const LARGE = 7.5
+/** A tree beside him is what the island looks like: it goes when it hides him, when the eye stands in its leaves (they begin so far under its middle, in parts of half its height), or when it takes so much of the picture. */
+const CROWN = 0.2, IN = 0.4, LEAVES = -0.5
 /** What is gone comes back only when it is so many metres farther beside him, or fills so much less: else it came and went with every bob of the eye. */
 const BACK = { by: 0.16, share: 0.85 }
 /** Ticks in which it goes, and comes back: longer than a tenth of a second nothing is half there, or it looks like glass (the letters of the title, 2026-12-31). After so many without a picture there is nothing to go on from. */
@@ -25,14 +30,19 @@ const GOES = 5, LOST = 20
 export const outOfTheWay = new Set<string>()
 
 /** What has to go: `all` that hides him or fills the picture; `lure`, he can steer to it: only what hides him, or is right before the lens; `lives`: only what hides him, for the cow at the edge that cannot believe what she
- * sees is why one looks at that picture at all. */
-export type Whose = 'all' | 'lure' | 'lives'
+ * sees is why one looks at that picture at all; `soft`: as all, but however large it is, for the eye does not see it; `tree`. */
+export type Whose = 'all' | 'lure' | 'lives' | 'soft' | 'tree'
+export const whoseIs = (p: Pick<Prop, 'id' | 'solid'>): Whose => (isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
 /** Has it to go? `m` is its middle, the others half of its sides; `him`: the middle of him, two metres over his foot; `was`: it is gone already. */
 export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Whose, was = false): boolean {
+  if (Math.max(len(x), len(y), len(z)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false
+  // The eye stands in it: there is nothing else to see then, wherever its middle is.
+  if (whose !== 'lure' && within(sub(shot.at, m), [x, y, z], was ? 2 * IN : IN) && (whose !== 'tree' || dot(sub(shot.at, m), y) > LEAVES * dot(y, y) * (was ? 1.2 : 1))) return true
   const a = sub(him, shot.at), l = len(a) || 0.01, way = mul(a, 1 / l), q = sub(m, shot.at), t = dot(q, way), axes = [x, y, z]
-  if (t < 0.3) return false
+  // Its middle is beside the lens already, and its side before him: whoever overtakes both (a filing cabinet on wheels, 2026-12-31).
+  if (t < 0.3) return whose !== 'lure' && HIS.some((up) => crosses(shot.at, add(him, [0, 1, 0], up), m, [x, y, z]))
   const along = (d: V3): number => Math.abs(dot(x, d)) + Math.abs(dot(y, d)) + Math.abs(dot(z, d))
-  if (t - 0.35 * along(way) > l - 0.6 || Math.max(...axes.map(len)) > HOUSE * (shot.still ? STILL : 1)) return false
+  if (t - 0.35 * along(way) > l - 0.6) return false
   // What lies there flat and is no higher than his foot is a floor: somebody may be about to roll over it.
   const tall = along([0, 1, 0])
   if (tall < 0.2 * axes.reduce((sum, b) => sum + Math.hypot(b[0], b[2]), 0) && m[1] - tall < him[1] - 1.5) return false
@@ -42,18 +52,43 @@ export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Wh
   if (Math.max(w, h) > FACE.from * near && Math.abs(aside) < 0.8 * w + FACE.half * near + by && Math.abs(over - FACE.up * near) < 0.8 * h + FACE.half * near + by) return true
   if (Math.max(w, h) > THIRD * near && Math.abs(aside) < 0.8 * w + 0.68 * near + by && Math.abs(over) < 0.8 * h + 2.06 * near + by) return true
   // Beside him it stays, however large; but not right before the lens: there a balloon had taken an eighth of the picture.
-  const p = whose === 'all' || (whose === 'lure' && near < LENS) ? shot.see(m) : null
+  const p = whose === 'all' || whose === 'soft' || (whose !== 'lives' && near < LENS) ? shot.see(m) : null
   if (!p) return false
   const px = shot.h / (2 * Math.tan(shot.wide / 2) * Math.max(p.far, 0.3)), there = (at: number, by: number, all: number): number => Math.max(0, Math.min(at + by, all) - Math.max(at - by, 0)) / all
   const share = there(p.x, w * px, shot.w) * there(p.y, h * px, shot.h), all = (4 * w * px * h * px) / (shot.w * shot.h)
-  return share > (share < 0.84 * all && near < 0.82 ? CUT : SHARE) * (was ? BACK.share : 1)
+  return share > (whose === 'tree' ? CROWN : share < 0.84 * all && near < 0.82 ? CUT : SHARE) * (was ? BACK.share : 1)
 }
+/** Of him, over and under his middle, what one has to see. */
+const HIS = [0.9, -0.6] as const
+/** Does the way from one point to the other go through the box, before it is all but there? */
+function crosses(a: V3, b: V3, m: V3, axes: readonly V3[]): boolean {
+  let [from, to] = [0, 0.85]
+  const o = sub(a, m), d = sub(b, a)
+  for (const axis of axes) {
+    const l = len(axis) || 1, p = dot(o, axis) / l, v = dot(d, axis) / l
+    if (Math.abs(v) < 1e-6) { if (Math.abs(p) > l) return false; continue }
+    const [u, w] = [(-l - p) / v, (l - p) / v]
+    ;[from, to] = [Math.max(from, Math.min(u, w)), Math.min(to, Math.max(u, w))]
+  }
+  return from < to
+}
+/** Is it in the box, or so near it? */
+const within = (d: V3, axes: readonly V3[], by: number): boolean => axes.every((a) => { const l = len(a) || 1; return Math.abs(dot(d, a)) / l < l + by })
 /** The same for a box that lies along the axes of the map. */
 export const whole = (low: V3, high: V3, him: V3, shot: Shot, whose: Whose = 'all', was = false): boolean =>
   hides([(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], [(high[0] - low[0]) / 2, 0, 0], [0, (high[1] - low[1]) / 2, 0], [0, 0, (high[2] - low[2]) / 2], him, shot, whose, was)
 
+/** The box of a figure of the workshop that stands there and reaches so far: `foot` is where it stands, or its belly, so the box begins a little under that. It had lain half in the ground, and the upper drawers of
+ * a filing cabinet on wheels stayed before him (2026-12-31). */
+export const boxOfOne = ([x, y, z]: V3, size: number): readonly [V3, V3, V3, V3] => [[x, y + size * 0.3, z], [size * 0.42, 0, 0], [0, size * 0.72, 0], [0, 0, size * 0.42]]
+
+/** For somebody whose drawing is many things in one, sheets that open, letters that hop: this one of them is in his way now, and is left out. `mid` and `half`: its box, in its own frame. */
+export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot, whose: Whose = 'soft'): boolean {
+  return !!shot.on && hides(add(add(add(f.o, f.x, mid[0]), f.y, mid[1]), f.z, mid[2]), mul(f.x, half[0]), mul(f.y, half[1]), mul(f.z, half[2]), shot.on, shot, whose)
+}
+
 /** So many copies of a kind of things can be out of his way at once. */
-export const GOING = 10
+export const GOING = 14
 /** How far each thing the painter knows by a number or a name of its own has gone: within five ticks, and at once where there was no picture before this one. What has begun to go is gone before it comes back. */
 export function goings() {
   const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number }>()

@@ -1,3 +1,4 @@
+import { inHisWay } from '../draw/way'
 import { dice, Sink, stamp, turned, type Frame } from '../../deadwatch/ending/mesh'
 import { say, toFrame, toQuat } from '../ride'
 import { spun } from '../ride/loose'
@@ -89,7 +90,7 @@ export function hopping(id: string, letters: readonly { kind: LooseKind; at: V3;
         }
       })
     },
-    draw(me, sink, s) {
+    draw(me, sink, s, shot) {
       letters.forEach(({ kind, at, yaw }, i) => {
         const part = (parts[i] ??= new Sink())
         if (!part.n) kind.draw(part)
@@ -99,7 +100,8 @@ export function hopping(id: string, letters: readonly { kind: LooseKind; at: V3;
         const [own, flat] = off ? [0, off.squash * 0.7] : hop(t), up = own + (off ? 0 : more?.(s, at) ?? 0)
         const k = 1 - 0.3 * flat, wide = 1 / Math.sqrt(k)
         const f: Frame = off ? toFrame(off.q, off.at) : turned([at[0], at[1] + up - kind.half[1] * (1 - k), at[2]], yaw)
-        stamp(sink, part, f, [wide, k, wide])
+        // It goes from before him (draw/way.ts), and nobody else does it: all of them are one drawing.
+        if (!inHisWay(f, [0, 0, 0], kind.half, shot)) stamp(sink, part, f, [wide, k, wide])
       })
     },
   }

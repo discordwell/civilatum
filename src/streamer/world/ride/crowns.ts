@@ -3,6 +3,7 @@ import type { Prop, State, V3, World } from '../types'
 
 // Where the crowns of the trees are. One rolls through one, and the painter makes it thin before him; but an eye that is in it sees nothing but leaves.
 
+export const isTree = (id: string): boolean => /(tree|poplar|fir)$/i.test(id)
 export interface Crown { x: number; z: number; low: number; high: number; r: number }
 /** How wide a tree is, and from which height on, as it is drawn: from far away it is drawn plain, and just as wide. */
 function shapeOf(prop: Prop): { r: number; low: number; high: number } {
@@ -20,7 +21,7 @@ function shapeOf(prop: Prop): { r: number; low: number; high: number } {
 const all = new WeakMap<World, readonly Crown[]>()
 export function crownsOf(w: World): readonly Crown[] {
   let list = all.get(w)
-  if (!list) all.set(w, list = w.copies.filter((c) => /(tree|poplar|fir)$/i.test(c.prop.id)).flatMap((c) => {
+  if (!list) all.set(w, list = w.copies.filter((c) => isTree(c.prop.id)).flatMap((c) => {
     const { r, low, high } = shapeOf(c.prop)
     return Array.from({ length: c.n }, (_, i): Crown => {
       // A frame, already sized, and three numbers of its tint (types.ts Copies).
