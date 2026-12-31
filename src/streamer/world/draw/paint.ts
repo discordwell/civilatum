@@ -545,6 +545,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine)
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
+    // Water that runs downhill lies over all of that, and shows it.
+    if (style === 'alp') k.map!.brook?.draw(style, s, view, k.screen, fine, (p) => {
+      p.use()
+      dressed(k)(p)
+    }, cost)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft, !!eye.near && !eye.both)
@@ -599,6 +604,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const k = ready(w)
       k.style(style)
       k.map!.bay.wear(style)
+      if (style === 'alp') k.map!.brook?.wear(style)
       yield* k.load()
       if (style === 'alp') yield* k.alp().load()
       yield* k.map!.load()

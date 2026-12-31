@@ -151,7 +151,7 @@ export function ground(gl: GL, w: World) {
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) out.push(x, y, z, ...flow(x, z))
     }
     const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
-    for (const { y, inside, flow, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of w.waters) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
+    for (const { y, inside, flow, own, box: [x0, z0, x1, z1] = [-half, -half, half, half] } of w.waters) if (!own) for (let j = on(z0 - cell); j < on(z1 + cell); j++) {
       for (let i = on(x0 - cell); i < on(x1 + cell); i++) {
         const [x, z] = [i * cell - half, j * cell - half]
         if (![0, 1, 2].some((a) => [0, 1, 2].some((b) => inside(x + (a * cell) / 2, z + (b * cell) / 2)))) continue

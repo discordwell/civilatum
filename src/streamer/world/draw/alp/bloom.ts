@@ -137,8 +137,8 @@ void main(){
       c*=mix(1.,mix(.5,1.3,dot_),near_);
       n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
     }else if(m==5.){
-      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*11./6.2832+floor(v*19.)*.5,v*19.))-.5);
-      c*=mix(1.,mix(1.14,.84,smoothstep(.2,.55,dot_)),near_);
+      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*16./6.2832+floor(v*34.)*.5,v*34.))-.5);
+      c*=mix(1.,mix(1.1,.86,smoothstep(.15,.6,dot_)),near_);
     }
   }
   if(m==0.) wax=.1;
