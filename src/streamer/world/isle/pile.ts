@@ -78,8 +78,9 @@ export interface Word extends On { goal: V3; far: number }
 const TELLS = 6
 /** One aim until it is done: whoever has the word keeps it, however near somebody else's place comes, unless that lies right before them: so near, in metres along the road, or in plain sight. */
 const NEAR = 40, IN_SIGHT = 110
-/** So far from where he wants to be it is not that; and so many ticks between two times at which he says so. */
-const ELSEWHERE = 60, AGAIN = 60 * 9
+/** So far from where he wants to be it is not that, and still farther for whoever has the word, whom tag and arm speak for already: on the way over her own beach the bubble had been taken for the place itself ("that makes three
+ * answers", a stranger, 2026-12-31); and so many ticks between two times at which he says so. */
+const ELSEWHERE = 60, FAR = 220, AGAIN = 60 * 9
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const wantsTo = (w: World, s: State, o: On): Word | null => { const goal = goalOf(w, o.a.lift, s); return goal && { ...o, goal, far: o.a.lift.moves?.(s).runs ? flat(s.ride.at, goal) : metresTo(w, s.ride.at, goal) } }
 /** Who of them has the word, also while they lie round him and climb up again. The tag over the picture is about him, and he points. */
@@ -89,7 +90,7 @@ export function speaker(w: World, s: State): Word | null {
 }
 function givesWord(w: World, s: State, all: readonly On[]): Word | null {
   const can = all.flatMap((o) => wantsTo(w, s, o) ?? []), now = can.find(({ me }) => me.word), least = (of: readonly Word[]): Word | null => of.reduce<Word | null>((b, o) => (b && b.far <= o.far ? b : o), null)
-  const no = can.find((o) => o.me.does === 'rides' && o.far > ELSEWHERE && o.a.lift.almost?.(s, w))
+  const no = can.find((o) => o.me.does === 'rides' && o.far > (o.me.word ? FAR : ELSEWHERE) && o.a.lift.almost?.(s, w))
   if (no && s.tick - (no.me.says ?? -1e6) > AGAIN) {
     no.me.says = s.tick
     say(s, 'lift-wrong', 2, no.me.at, 0.8, no.a.id)
