@@ -1,4 +1,5 @@
 import { add, hex, mul, sub, type Sink } from '../../deadwatch/ending/mesh'
+import { lastSaid } from '../ride/moments'
 import { measure, write } from '../signs'
 import { STUFF, type Shot, type State } from '../types'
 import { toEye } from './bubble'
@@ -14,6 +15,8 @@ const HIGH = 0.036, LEAST = 16, WIDE = 0.66, EDGE = 0.13, MARGIN = 12
 export function whatFor(sink: Sink, s: State, shot: Shot, words: string, u: number): void {
   // While the window hangs over the mountain that is read, and nothing behind it (isle/story, asked here by its place in the state: this file is in the first part of the page).
   if (u <= 0 || u >= 1.25 || (s.cast.story as { show?: unknown } | undefined)?.show) return
+  // Nor over what somebody wants who has just got on (wish.ts).
+  if (s.tick - (lastSaid(s, 'lift-on')?.tick ?? -1e6) < 100) return
   const top = topOf(s), head = add(top.o, top.y, (s.load?.tall ?? 0) + 0.3), p = shot.see(head)
   if (!p) return
   // So near the eye nothing stands before it, and it is not drawn out into streaks as he rolls (draw/rush.ts): "the words are blurred" (a stranger, 2026-12-31). `px`: pixels for a metre there.
