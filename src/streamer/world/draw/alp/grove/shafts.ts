@@ -15,9 +15,11 @@ export const DUST = 90
 export function pillar(): Float32Array {
   const out: number[] = []
   for (let i = 0; i < SIDES; i++) { const [a, b] = [i, i + 1]; out.push(a, 0, b, 0, b, 1, a, 0, b, 1, a, 1) }
+  // It is shut below and above, or whoever looks down through it sees none of its light.
+  for (let i = 1; i < SIDES - 1; i++) out.push(0, 0, i + 1, 0, i, 0, 0, 1, i, 1, i + 1, 1)
   return Float32Array.from(out)
 }
-export const PILLAR = SIDES * 6
+export const PILLAR = SIDES * 6 + (SIDES - 2) * 6
 
 const AXES = `
 void axes(out vec3 to, out vec3 a, out vec3 b){ to=falls_(); a=normalize(vec3(-to.z,0.,to.x)); b=cross(to,a); }
@@ -82,7 +84,7 @@ void main(){
     t+=dt;
   }
   float into=max(dot(way,to),0.), side=.62+1.7*into*into*into*into;
-  float much=sum*dt*.030*side;
+  float much=sum*dt*.034*side;
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
   float cover=1.-exp(-much);

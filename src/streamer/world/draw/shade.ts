@@ -128,12 +128,18 @@ float sunbeam(vec3 p, vec3 n){
   vec3 a=(sunNear*vec4(p+n*sizes.x*(.8+2.2*slant),1.)).xyz;
   // Beyond its reach along the light too: from high up in the sky the ground is too far below it.
   float inner=1.-smoothstep(.9,.985,max(max(abs(a.x),abs(a.y)),abs(a.z)));
-  float sharp=1., wide=1.;
+  float sharp=1., wide=1., wood_=1.;
   if(inner>0.) sharp=softly(a*.5+.5,n);
 #if AS_ALP
   // Under the crowns of the wood the sun is where somebody has let it in, and only what stands near throws a shadow there.
   float roof_=roofed_(p.xz);
-  if(roof_>=1.) return mix(1.,sharp,inner)*shafts_(p);
+  if(roof_>0.){
+    // How far before it whatever is in its way stands: a trunk forty metres off is none.
+    float before_=max(a.z*.5+.5-textureLod(nearDeep,a.xy*.5+.5,0.).r,0.)*${float(2 * SHARP.deep)};
+    float in_=mix(1.,mix(sharp,1.,smoothstep(9.,16.,before_)),inner)*shafts_(p);
+    if(roof_>=1.) return in_;
+    wood_=in_;
+  }
 #endif
   if(inner<1.){
     vec3 b=(sunFar*vec4(p+n*sizes.y*(.7+1.8*slant),1.)).xyz;
@@ -146,7 +152,7 @@ float sunbeam(vec3 p, vec3 n){
   }
   float lit=mix(wide,sharp,inner);
 #if AS_ALP
-  if(roof_>0.) lit=mix(lit,mix(1.,sharp,inner)*shafts_(p),roof_);
+  if(roof_>0.) lit=mix(lit,wood_,roof_);
 #endif
 #ifdef FRAGMENT
   if(film.y>1.5){

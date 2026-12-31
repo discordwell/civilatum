@@ -44,6 +44,10 @@ export const ALP = {
   glow: 81,
   /** The scales of a spruce, and the moss on them: only on what alp/places/wood/bark.ts makes, for where a corner lies stands in its paint. */
   spruce: 82,
+  /** The flesh and the skin of a mushroom; the leaves under its cap (blue in their paint is how near the rim they are); and the inside of a log that has been lying there for forty years (alp/places/wood/log.ts). */
+  fungus: 83, gill: 84, rot: 85,
+  /** The wood cutter's (alp/places/wood/cutter.ts): the end of a trunk with its rings (in the paint: where on it, and how large it is), wood that was split or planed along its grain, sawdust, and a drop of resin with the sun in it. */
+  sawn: 86, split: 87, dust: 88, resin: 89,
 } as const
 export type AlpStuff = keyof typeof ALP
 
@@ -51,5 +55,5 @@ export type AlpStuff = keyof typeof ALP
 export const LIKE: Readonly<Record<AlpStuff, number>> = {
   beam: STUFF.wood, board: STUFF.wood, cut: STUFF.wood, shingle: STUFF.wood, bark: STUFF.wood, rock: STUFF.stone, wall: STUFF.stone, flag: STUFF.stone, soil: STUFF.dirt, moss: STUFF.leaves, straw: STUFF.cloth,
   petal: STUFF.leaves, leaf: STUFF.leaves, stalk: STUFF.leaves, skin: STUFF.gloss, brass: STUFF.metal, iron: STUFF.metal, tin: STUFF.metal, rope: STUFF.cloth, wool: STUFF.fur, feather: STUFF.fur, hide: STUFF.fur, fur: STUFF.fur,
-  horn: STUFF.gloss, eye: STUFF.gloss, snow: STUFF.matt, ice: STUFF.gloss, shell: STUFF.gloss, clay: STUFF.matt, glass: STUFF.glass, dew: STUFF.gloss, glow: STUFF.glow, spruce: STUFF.wood,
+  horn: STUFF.gloss, eye: STUFF.gloss, snow: STUFF.matt, ice: STUFF.gloss, shell: STUFF.gloss, clay: STUFF.matt, glass: STUFF.glass, dew: STUFF.gloss, glow: STUFF.glow, spruce: STUFF.wood, fungus: STUFF.gloss, gill: STUFF.leaves, rot: STUFF.wood, sawn: STUFF.wood, split: STUFF.wood, dust: STUFF.sand, resin: STUFF.gloss,
 }
