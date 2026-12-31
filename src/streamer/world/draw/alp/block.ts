@@ -41,7 +41,7 @@ float alpTongue(float along){
   return smoothstep(.42,1.3,a+.45*b)*alpDrift.z;
 }
 /** And how much of it there is so far from the edge. */
-float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.)); }
+float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/(e<-6.?380.:420.)); }
 /** The sky of the alp without anything in it. */
 vec3 alpSky(vec3 d){
   float up=clamp(d.y,0.,1.), u=sqrt(up)*${HEIGHTS - 1}., i=min(floor(u),${HEIGHTS - 2}.), f=u-i;

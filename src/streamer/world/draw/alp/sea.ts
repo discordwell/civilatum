@@ -139,7 +139,8 @@ void main(){
   float a=eye.y>TOP?(d.y<-1e-4?(TOP-eye.y)/d.y:d.y<.05?1500.:-1.):0.;
   if(a<0.||d.y>.06&&eye.y>TOP) return;
   float b=min(d.y<0.?min((LOW-9.-eye.y)/min(d.y,-1e-5),FAR_):d.y>1e-4?max((TOP-eye.y)/d.y,0.):FAR_,1500.);
-  float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  // Not the same start for all of them, or one saw the steps; and not too different, or one saw that.
+  float dither=.55+.45*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
   vec2 off=eye.xz+alpDrift.xy;
   vec3 sun=discNight.xyz;
   float c=dot(d,sun);
@@ -150,7 +151,7 @@ void main(){
   float slope=max(-d.y,0.)+.85;
   // Whoever is in it himself sees white all round: the light there comes from everywhere, a little more from above and from where the sun is.
   float in0=1.-smoothstep(-5.,3.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
-  vec3 white=alpHollow.rgb*(1.15+.25*d.y)+alpCrest.rgb*(.2+.07*d.y+.3*pow(.5+.5*c,4.));
+  vec3 white=alpHollow.rgb*(1.05+.7*d.y)+alpCrest.rgb*(.24+.2*d.y+.34*pow(.5+.5*c,5.));
   float high_=smoothstep(.2,.55,sun.y)*(1.-discNight.w);
   float billow=.9;
   bool fresh=true; // it has just come into a cloud: how high that lies among the others is asked once
@@ -166,7 +167,7 @@ void main(){
     if(alpDrift.z>0.&&r>150.&&r<400.){
       float along, e=alpEdge(here,along), w=abs(e)<75.?alpWisp(e,along):0.;
       // Where one stands up at the edge it does so steeply, and nobody jumps over it.
-      if(abs(e)<48.&&p.y<36.&&alpTongue(along)>.08) most=max(9.,t*.045);
+      if(abs(e)<48.&&p.y<36.&&alpTongue(along)>.08) most=max(9.,t*.045)*max(76./steps,1.);
       if(w>.01){
         // It climbs the rock, and the higher it gets the less of it there is.
         float up=min(w*1.3,1.)*(70.-hb.x*2.*ALP_SEA.y-heave(p.xz));
@@ -178,7 +179,8 @@ void main(){
     float near_=1.-smoothstep(260.,1100.,t);
     if(near_>0.&&over<6.+12.*ragged&&T>.12){
       vec3 w=vec3(p.x,p.y*1.15,p.z);
-      float f=textureLod(fleece,w/57.+vec3(0.,-time*.006,0.),max(lod-1.,0.)).r*.65+(t<420.?textureLod(fleece,w/17.+vec3(time*.004,-time*.013,0.),max(lod+.6,0.)).r*.35:.17);
+      float f=textureLod(fleece,w/57.+vec3(0.,-time*.006,0.),max(lod-1.,0.)).r*.6+(t<420.?textureLod(fleece,w/17.+vec3(time*.004,-time*.013,0.),max(lod+.6,0.)).r*.4:.19);
+      if(t<230.) f+=(textureLod(fleece,w/6.1+vec3(time*.01,-time*.02,0.),max(lod+1.6,0.)).r-.48)*.26*(1.-t/230.);
       over+=(.56-f)*(4.+9.*hb.y+34.*ragged)*near_;
     }
     if(over>0.){
@@ -189,7 +191,7 @@ void main(){
     }
     // The deeper in, the longer its steps: nothing is as sharp there.
     float into=-over, by=least*(1.+.5*min(into,7.)*.3+.6*dither*step(i,1.));
-    float dens=(.115*smoothstep(0.,5.,into)+.006)*thin;
+    float dens=(.12*smoothstep(0.,4.6,into)+.006)*thin;
     vec4 s=textureLod(through,q,max(lod,0.));
     // How much of it the sun has come through, down here.
     float away=top_-p.y, thick=away<3.?mix(s.x,s.y,clamp(away/3.,0.,1.)):away<8.?mix(s.y,s.z,(away-3.)/5.):mix(s.z,s.w,min((away-8.)/10.,1.4));
@@ -213,7 +215,7 @@ void main(){
       // Billows go by, thicker and thinner, so that the eye has something to hold on to.
       float f=textureLod(fleece,vec3(p.x,p.y*1.6,p.z)/230.+time*vec3(.003,-.004,.002),0.).r*.68+textureLod(fleece,vec3(p.x,p.y*1.4,p.z)/71.+time*vec3(.006,-.009,.003),0.).r*.32;
       f=smoothstep(.3,.68,f);
-      wool=.5+.72*f; billow+=(wool-billow)*T*.12;
+      wool=.32+1.*f; billow+=(wool-billow)*T*.16;
       dens=mix(dens,.004+.17*f*f,in0);
     }
     float gone=1.-exp(-dens*by);
