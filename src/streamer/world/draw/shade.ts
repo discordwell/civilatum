@@ -282,8 +282,9 @@ vec3 besideHim(vec3 n, float sun){
  * sun stands before the eye, 0 beside us or behind us, 1 in the picture or nearly; z: 1 where it stands straight behind him, and has no side. \`V\` is towards the eye.
  */
 vec3 sunward(vec3 n, vec3 V){
-  float ahead=-dot(V,key);
-  vec3 s=key+V*ahead;
+  // From the sun one sees: the one that throws the shadows may stand higher.
+  float ahead=-dot(V,discNight.xyz);
+  vec3 s=discNight.xyz+V*ahead;
   float aside=length(s);
   return vec3(dot(n,s)/max(aside,.1),smoothstep(-.12,.5,ahead),1.-smoothstep(.04,.14,aside));
 }

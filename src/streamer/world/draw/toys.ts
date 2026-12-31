@@ -558,7 +558,7 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
   else{
     lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.6;
     // Whoever is his wears the sun as he does (shade.ts); an eye is glass, and stays dark.
-    if(K!=Eye&&K!=Glass&&K!=Water){ vec3 to=sunward(n,toEye); lit=turnedAway(lit,to,K==Jelly?0.:.6)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,napped>.4?4.+5.*nap.r:7.)); }
+    if(K!=Eye&&K!=Glass&&K!=Water){ vec3 to=sunward(n,toEye); lit=turnedAway(lit,to,K==Jelly?0.:.42)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,napped>.4?4.+5.*nap.r:7.)); }
   }
 #if AS_OLD
   lit=c*(shade+glow*step(.1,l)*sun);

@@ -144,7 +144,7 @@ vec3 composed(vec3 c, vec2 p, vec2 to, float ahead, vec3 lit, vec3 dim, vec3 air
   return c;
 }
 #endif
-float sunAway; // from the sun to this point, in the picture: so it is round wherever it stands in it
+vec2 fromSun; // from the sun to this point, in the picture: so it is round wherever it stands in it
 vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
   vec2 p=vec2(round_,d.y/flat_);
@@ -228,7 +228,7 @@ vec3 heaven(vec3 d, float px){
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
 #else
   // Its core is small, and soft over half of what it measures from the middle to the edge. The moon has an edge.
-  near_=sunAway;
+  near_=length(fromSun);
   float ball=1.-smoothstep(disc*mix(.3,.95,night)-soft*night,disc*mix(.9,1.,night)+soft,near_);
 #endif
 #if !AS_OLD
@@ -250,7 +250,11 @@ vec3 heaven(vec3 d, float px){
   c=mix(c,mix(vec3(16.,12.,7.),vec3(1.7,1.9,2.3),night),ball);
 #endif
   // At night it is the moon, and has its dents.
+#if AS_OLD
   vec2 on=(vec2(turn,p.y-disc_.y/max(length(disc_.xz),.05)))/disc;
+#else
+  vec2 on=fromSun/disc;
+#endif
   float dent=max(1.-smoothstep(.2,.3,length(on-vec2(.3,.25))),
     max(1.-smoothstep(.13,.22,length(on+vec2(.35,.1))),1.-smoothstep(.1,.18,length(on-vec2(-.05,-.45)))));
   c=mix(c,c*.6,dent*ball*night);
@@ -342,6 +346,6 @@ vec3 heaven(vec3 d, float px){
 void main(){
   vec2 at=uv*2.-1., half_=vec2(length(rays[0]),length(rays[1]));
   vec3 sun_=discNight.xyz*rays;
-  sunAway=sun_.z>.01?length((at-sun_.xy/(half_*half_*sun_.z))*half_):9.;
+  fromSun=sun_.z>.01?(at-sun_.xy/(half_*half_*sun_.z))*half_:vec2(9.);
   color=vec4(packed(heaven(normalize(rays*vec3(at,1.)),sizes.z)),SOLID);
 }`
