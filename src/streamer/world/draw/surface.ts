@@ -519,6 +519,9 @@ void main(){
     else
 #endif
     c=mix(c,vec3(bright(c)),.05)+.008;
+#if AS_TRASH && !defined(HERO)
+    if(K==ROAD) c=tarry(c,P);
+#endif
 #ifndef HERO
     if(!screen_&&!arrow_&&!storm&&K!=FLAT) c=yields(c,P);
 #endif
@@ -584,10 +587,10 @@ void main(){
 #ifndef HERO
 #if AS_TRASH
   // A road, and what lies as dark on one: tyre marks, tape, a lid.
-  if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g))) lit=ashen(lit,sun);
+  if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g))) lit=ashen(lit,sun,P);
 #endif
   // All of it, or what is smooth would shine under him too.
-  lit=beamed(lit*underHim(P,sun),c,P,n);
+  lit=beamed(lit*besideHisFeet(P,sun),c,P,n)*underHim(P);
 #else
 #if !AS_OLD
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
@@ -605,7 +608,7 @@ void main(){
     lit+=glow*2.2*sun*smoothstep(.93,1.,fract(h+dot(way.xz,vec2(3.,2.3))))*step(.86,fract(h*17.))*(1.-smoothstep(9.,30.,far));
   }
 #endif
-  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P,sun):1.);
+  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P):1.);
 #ifdef LIVE
   if(said) lit=byTheLight(c);
 #endif

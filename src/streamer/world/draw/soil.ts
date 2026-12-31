@@ -10,6 +10,7 @@ import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 import { TREAD } from './tread'
 import { BREEZE } from './tufts'
+import { VERGE } from './verge'
 import { WIND } from './wind'
 
 export const LAND_VERTEX = `
@@ -53,6 +54,12 @@ ${WIND}
 ${BREEZE}
 ${TREAD}
 ${CARDBOARD}
+// What lies there has a thickness where it ends (verge.ts); on a plan, on cardboard and at home on the first computer a pen went round it.
+#if !AS_OLD && !AS_CARD && !AS_GREY
+#define SLABS
+${VERGE}
+#endif
+vec3 tarmac(vec3 c){ return mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12); }
 void main(){
   vec3 way=P-eye;
   float far=length(way);
@@ -71,9 +78,10 @@ void main(){
   ivec2 m=ivec2((int(lay.z)-1)*${FINER}), o=clamp(ivec2(floor(bent+.5)),ivec2(0),m);
   vec4 f=texelFetch(floors,o,0);
   float id=floor(f.a*255.+.5), other=id, edge=9.;
-  bool verge=texelFetch(shares,o,0).r<.999;
-  vec3 c;
-  if(!verge){
+  bool near_=texelFetch(shares,o,0).r<.999;
+  vec3 c, beside=f.rgb;
+  vec2 to=vec2(0.);
+  if(!near_){
     // The colour runs on softly from point to point.
     ivec2 i=clamp(ivec2(floor(bent)),ivec2(0),m-1);
     vec2 u=clamp(bent-vec2(i),0.,1.);
@@ -82,7 +90,8 @@ void main(){
   }else{
     // Each neighbour has a say, the nearer the more. The floor with the most wins; where two have the same runs the edge.
     vec2 u=bent-vec2(o);
-    vec2 w[3]=vec2[3](.5*(.5-u)*(.5-u),.75-u*u,.5*(.5+u)*(.5+u));
+    vec2 w[3]=vec2[3](.5*(.5-u)*(.5-u),.75-u*u,.5*(.5+u)*(.5+u)), dw[3]=vec2[3](u-.5,-2.*u,u+.5);
+    vec2 grows[3]=vec2[3](vec2(0.),vec2(0.),vec2(0.));
     vec4 sum[3]=vec4[3](vec4(0.),vec4(0.),vec4(0.));
     vec3 who=vec3(-1.), say=vec3(0.);
     for(int j=0;j<3;j++) for(int i=0;i<3;i++){
@@ -90,15 +99,18 @@ void main(){
       vec4 q=texelFetch(floors,at,0);
       vec2 part=texelFetch(shares,at,0).rg;
       float k=floor(q.a*255.+.5), v=w[i].x*w[j].y, own=min(part.r*1.004,1.);
+      vec2 dv=vec2(dw[i].x*w[j].y,w[i].x*dw[j].y);
       int n=k==who.x||who.x<0.?0:k==who.y||who.y<0.?1:2;
       who[n]=k;
       say[n]+=v*own;
+      grows[n]+=dv*own;
       sum[n]+=vec4(q.rgb,1.)*(v+1e-4);
       if(own<1.){
         k=floor(part.g*255.+.5);
         n=k==who.x||who.x<0.?0:k==who.y||who.y<0.?1:2;
         who[n]=k;
         say[n]+=v*(1.-own);
+        grows[n]+=dv*(1.-own);
       }
     }
     // Grass hangs over the edge of whatever it borders on.
@@ -109,7 +121,12 @@ void main(){
     id=who[one];
     other=who[two]<0.?id:who[two];
     c=sum[one].a>0.?sum[one].rgb/sum[one].a:f.rgb;
-    edge=other==id?9.:(say[one]-say[two])*lay.y/1.5/${FINER}.;
+    // How much more it says a metre further in: so far it is to the edge, and there it lies.
+    to=(grows[one]-grows[two])*${FINER}./lay.y;
+    float steep_=length(to);
+    edge=other==id?9.:(say[one]-say[two])/max(steep_,.9);
+    to/=max(steep_,1e-3);
+    if(sum[two].a>0.) beside=sum[two].rgb/sum[two].a;
     // Wet sand dries: there is no line where it stops being wet.
     if((id==15.&&other==3.)||(id==3.&&other==15.)){ c=mix(.5*(c+(sum[two].a>0.?sum[two].rgb/sum[two].a:c)),c,smoothstep(0.,.45,edge)); edge=9.; }
   }
@@ -129,6 +146,39 @@ void main(){
   float left=before(P);
   if(left<0.) ahead=-99.;
   bool raw=ahead<0.;
+#ifdef SLABS
+  // Here something lies on something else. What one sees may be the other of the two: the ground beside a road, past its edge and below it.
+  bool slab=!raw&&edge<1.3;
+  vec2 lean=vec2(0.), dome=vec2(0.);
+  vec3 body_=vec3(0.), bit=vec3(0.,1.,0.), loose=vec3(0.);
+  float side=0., crack=0., beam=1., blown=0.;
+  if(slab){
+    bool up_=LIES[int(id)]>LIES[int(other)];
+    int over=int(up_?id:other), under=int(up_?other:id);
+    vIn=up_?edge:-edge;
+    vTo=up_?to:-to;
+    vAt=G.xz;
+    vHow=BREAKS[over];
+    vFine=max(log2(px*256.),0.);
+    // Sand drifts the furthest, turf grows in; rubbish and stone lie where they lie.
+    float runs=under==3||under==15?.115:under==1?.075:under==2||under==4?.085:.02;
+    vLoose=runs*smoothstep(.42,.66,blots(G.xz/3.1).r*.7+blots(G.zx/1.3).g*.3);
+    vec4 h=verge(way,n,px,lean,side,crack);
+    loose=up_?beside:c;
+    body_=up_?c:beside;
+    c=mix(loose,body_,h.x);
+    id=float(h.x>.5?over:under);
+    other=float(h.x>.5?under:over);
+    edge=abs(h.y);
+    beam=h.w;
+    n=normalize(vec3(n.x-lean.x,n.y,n.z-lean.y));
+    if(h.x<.5) bit=bits(G.xz,-h.y,px,dome);
+    else if(under==3||under==15||under==2) blown=smoothstep(.5,.72,blots(G.xz/1.1).g*.5+blots(G.zx/.27).b*.35+.42*exp(-max(h.y,0.)*4.)-.06)*.85;
+    // What a slab is made of inside: grit, earth.
+    if(over==5||over==12) body_=mix(tarmac(body_),vec3(.66,.62,.57),.35);
+    if(over==1) body_=vec3(.47,.33,.21);
+  }
+#endif
   vec3 stud=vec3(1.);
   vec2 q=G.xz;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
@@ -204,7 +254,7 @@ void main(){
       }
     }
     // Asphalt: grit, patches where it was mended, paler where most have rolled; and gravel before the grass begins.
-    if(id==5.) c=mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12)*(1.+.2*(blots(G.xz/.41).b-.5)*(1.-smoothstep(5.,22.,far))+.14*(blots(G.xz/2.9).g-.5)+.22*(big.b-.5))*(1.+.1*smoothstep(.6,2.4,edge));
+    if(id==5.) c=tarmac(c)*(1.+.2*(blots(G.xz/.41).b-.5)*(1.-smoothstep(5.,22.,far))+.14*(blots(G.xz/2.9).g-.5)+.22*(big.b-.5))*(1.+.1*smoothstep(.6,2.4,edge));
     // Where the sea has just been the sand is dark and holds the sky.
     if(id==3.&&sizes.w>-1e3){
       float damp=1.-smoothstep(.1,.5,P.y-sizes.w+.18*(mid.b-.5)+.06*sin(time*.5+big.r*20.));
@@ -215,34 +265,26 @@ void main(){
     if(id==13.||id==14.) gloss=1.;
     // Water stands on what is flat: a slope that mirrored the sky looked like a hole in the hill.
     if(id==15.){ gloss=.85*smoothstep(.95,.99,n.y); sheen=1.-smoothstep(.05,.42,P.y-max(sizes.w,-9.)+.12*(mid.b-.5)); }
-    bool roadside=(id==5.&&other==1.)||(id==1.&&other==5.);
-#if !AS_OLD && !AS_CARD && !AS_GREY
-    // Individual grains instead of an outline. Gravel ends before the much smaller grains of sand.
-    if(roadside&&edge<.4&&far<23.){
-      float loose=1.-smoothstep(.015,.4,edge);
-      for(int i=0;i<2;i++){
-        float freq=i==0?13.:51.;
-        vec2 pos=G.xz*freq;
-        vec3 seed=mould(floor(pos));
-        vec2 v=fract(pos)-.5-.42*(seed.xy-.5);
-        float r=(.12+.16*seed.x)*loose;
-        float d=length(v*vec2(1.,.81+seed.y*.48));
-        float aa=max(.01,px*freq);
-        float speck=(1.-smoothstep(r-aa,r+aa,d))*step(seed.z,loose*.86);
-        vec3 tint=mix(vec3(.24,.22,.26),vec3(.69,.6,.47),seed.y);
-        c=mix(c,tint*(1.-.51*v.y),speck*(1.-smoothstep(.2,.69,aa)));
-      }
-    }
-    if(!roadside)
-#endif
+#ifndef SLABS
     c=mix(c,c*vec3(.62,.52,.52),line*.7);
+#endif
     // The groove he has left in what is soft.
     if(id==3.||id==2.||id==4.||id==15.){
       float t_=trodden(G.xz,SAND_UP);
       c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
     }
+#ifdef SLABS
+    if(slab){
+      c=mix(c,loose,blown);
+      // Where it has broken off one sees into it.
+      c=mix(c,body_*(.62+.5*blots(vec2(G.x-G.z,G.x+G.z)/.31).g),side);
+      c=mix(c*(1.-.5*bit.z),body_*bit.y,bit.x)*(1.-.8*crack);
+      n=normalize(n+vec3(dome.x,.15,dome.y)*1.1*bit.x);
+    }
+#else
     // And what is lower lies in the shade of what it cuts through.
-    if(id!=1.&&other==1.&&!roadside) c*=1.-.16*(1.-smoothstep(.1,.75,edge));
+    if(id!=1.&&other==1.) c*=1.-.16*(1.-smoothstep(.1,.75,edge));
+#endif
   }
   c*=1.-.2*clamp(b.a*.6,-.35,1.);
 #if AS_STORM
@@ -279,7 +321,13 @@ void main(){
   }
 #endif
   c=lin(c);
+#if AS_TRASH
+  if((id==5.||id==12.)&&!raw) c=tarry(c,P);
+#endif
   float sun=sunbeam(P,K==STUDS?vec3(0.,1.,0.):n)*stud.y;
+#ifdef SLABS
+  sun*=beam;
+#endif
   vec4 r=about(P,n);
   r.a*=stud.z;
   vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05);
@@ -314,10 +362,10 @@ void main(){
   }
 #endif
 #if AS_TRASH
-  if(id==5.&&!raw) lit=ashen(lit,sun);
+  if((id==5.||id==12.)&&!raw) lit=ashen(lit,sun,P);
 #endif
   // All of it, or a road that shines would shine under him too.
-  lit=beamed(lit*underHim(P,sun)+lamplight(c,P,n),c,P,n);
+  lit=beamed(lit*besideHisFeet(P,sun)+lamplight(c,P,n),c,P,n)*underHim(P);
 #if AS_TRASH
   // No streak on the floor is brighter than he is, however low the sun stands; only sand may be as pale as sand is.
   if(!raw&&id!=3.){ float b=bright(lit)*film.x; if(b>.44) lit*=(.44+.16*(1.-exp((.44-b)*3.)))/b; }

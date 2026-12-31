@@ -176,7 +176,7 @@ void main(){
   float sun=sunbeam(P+vec3(0.,.08,0.),vec3(0.,1.,0.));
   vec3 c=lin(C.rgb);
   vec4 r=about(P,vec3(0.,1.,0.));
-  vec3 lit=painted(c,n,sun,r,.5)*mix(underHim(P,sun),1.,.2)+lamplight(c,P,vec3(0.,1.,0.));
+  vec3 lit=(painted(c,n,sun,r,.5)*besideHisFeet(P,sun)+lamplight(c,P,vec3(0.,1.,0.)))*mix(underHim(P),1.,.2);
   // The light comes through the tips when one looks towards the sun.
   float to=max(dot(way,key),0.);
   lit+=c*glow*vec3(1.05,1.,.55)*(.1+1.25*to*to*to)*C.a*C.a*sun;
