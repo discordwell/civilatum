@@ -37,6 +37,10 @@ export const river: Actor<RiverMe> = {
   step(me, s) {
     me.t = s.tick
     const r = s.ride, on = !s.fall && !r.air
+    // Between the raft and the head of the jetty there is half as much room as a cheese takes: the water presses it out to one side. The raft had pressed it in between the legs, one swimmer in fifteen (2026-12-31).
+    const [aside, on_] = [r.at[0] - JETTY[1][0], r.at[2] - JETTY[1][2]]
+    if (on && r.kind === 'wheel' && r.wet > 0.3 && Math.abs(aside) < 2.6 && on_ > -1.6 && on_ < 0.9)
+      r.at = [r.at[0] + (aside < 0 ? -1 : 1) * 1.3 * DT, r.at[1], Math.abs(aside) < JETTY_WIDE / 2 ? Math.min(r.at[2], JETTY[1][2] - 0.15) : r.at[2]]
     for (let i = 0; i < 4; i++) {
       const f = i < 3 ? logAt(me, i).f : raftAt(me)
       const [dx, dz] = [r.at[0] - f.o[0], r.at[2] - f.o[2]]
