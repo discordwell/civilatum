@@ -1,5 +1,6 @@
 import { roll, say } from '../ride'
 import { hatAt } from '../ride/hats'
+import { regard } from '../ride/regard'
 import type { Eye, Input, State, V3, World } from '../types'
 
 // What the autopilot does between two places, so that no ten seconds of it look like the ten before: he hops along, weaves, rides
@@ -91,6 +92,8 @@ export function play(p: Play, s: State, w: World, go: Input, calm: boolean): Inp
   if (age > LONG[what]) {
     p.trick = null
     s.act = null
+    // And, did you see that?
+    if (r.kind === 'wheel') regard(r, 1.2)
     return null
   }
   p.seen = now

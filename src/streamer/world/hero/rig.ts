@@ -59,14 +59,19 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
     ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
   ])
   bone(m, lid, undefined, p.cheeks, red)
-  const wind = s && !s.foot && !s.fall ? clamp((Math.abs(s.ride.v) - 3) / 13) : 0
-  for (const d of sides) {
-    const swing = d < 0 ? motion.earL : motion.earR
-    const ear = earOf(head, d, clamp(p.ears - wind * 0.75, -1.2, 1), p.droop, swing + 0.05 * sin(tick * 0.13 + d) + twitch(tick, d))
+  const ears = earsOf(head, p, tick, motion, s)
+  for (const [i, d] of sides.entries()) {
+    const ear = ears[i]!
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
     else bone(m, f, undefined, 0, motion.belly, +!!s?.gear?.goldPaws, bite)
   }
+}
+
+/** Where his ears are now: what he does with them, the wind, and how far each of them lags behind him. */
+export function earsOf(head: Frame, p: Pose, tick: number, motion: Follow, s?: State): Frame[] {
+  const wind = s && !s.foot && !s.fall ? clamp((Math.abs(s.ride.v) - 3) / 13) : 0
+  return sides.map((d) => earOf(head, d, clamp(p.ears - wind * 0.75, -1.2, 1), p.droop, (d < 0 ? motion.earL : motion.earR) + 0.05 * sin(tick * 0.13 + d) + twitch(tick, d)))
 }
 
 /** Every few seconds one of them flicks, by itself. */
@@ -150,12 +155,12 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
-  // Turned right round it goes round with him.
-  let out = p.yaw * mix(0.35, 1, ease((Math.abs(p.yaw) - 0.9) / 0.8)) + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2)) - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
+  // Turned right round it goes round with him; when he only looks round at you it hardly does, or it would come up before his face.
+  let out = mix(clamp(p.yaw, -0.45, 0.45) * 0.35, p.yaw, ease((Math.abs(p.yaw) - 1.2) / 0.6)) + side * (0.53 + rest + 0.23 * p.lift) * (1 - clamp(Math.abs(lean) * 2.2)) - clamp(lean * 1.7 + p.side * 0.68, -1.1, 1.1) + motion.tailSide
   if (viewer) {
     // Whoever looks at him from behind sees it on the side his face is not on: `line` is the way straight at the eye. On the other it came up before his nose, or between his legs.
     const [vx, , vz] = unit(relative(foot, viewer)), [hx, , hz] = relative(foot, add(foot.o, head.x)), line = Math.atan2(vz, -vx)
-    const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.36 * face
+    const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.62 * face
     out += (face > 0 ? Math.min(0, edge - out) : Math.max(0, edge - out)) * clamp(cos(line) * 2 + 0.3) * clamp(cos(out - line) * 2 + 0.6)
   }
   const yaw = slowly(m, s, 'tail', out, 0.15, true)

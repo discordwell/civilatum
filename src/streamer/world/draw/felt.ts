@@ -68,11 +68,11 @@ vec3 bead(vec3 n,vec3 V,vec3 R,vec3 d,float h){
     // Afraid it is small, with white all round.
     iris*=1.+.42*face.y;
     float r=length(iris);
-    // Amber round a wide black middle, dark at the top where the brow shades it.
-    float ring=smoothstep(.5,.57,r)*(1.-smoothstep(.8,.89,r));
+    // Amber round a wide black middle, dark at the top where the brow shades it; round that a thin dark line, and then white in every mood: by the side on which it is one knows where he looks.
+    float ring=smoothstep(.47,.54,r)*(1.-smoothstep(mix(.77,.8,face.y),mix(.83,.89,face.y),r));
     ring*=.94+.06*sin(64.*atan(iris.y,abs(iris.x)+.0001));
-    glass=mix(glass,mix(vec3(.21,.09,.035),vec3(.67,.35,.1),sat(.42-.8*iris.y)),ring);
-    glass=mix(glass,cream,smoothstep(.93,.98,r)*face.y*.87);
+    glass=mix(glass,mix(vec3(.27,.13,.05),vec3(.74,.42,.14),sat(.5-.75*iris.y)),ring);
+    glass=mix(glass,cream*mix(.7+.3*sat(dot(n,V)*1.6),1.,face.y),smoothstep(mix(.83,.93,face.y),mix(.88,.98,face.y),r)*.87);
     // Stars before them: round and round it goes.
     if(extra.y>0.){
       float wind=sin(atan(iris.y,iris.x+1e-5)*side+r*13.-extra.z*.21), e_=max(fwidth(r)*13.,.12);

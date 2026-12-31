@@ -7,7 +7,7 @@ import { kinds, MARK, STEP, type Model } from '../../../hero/bones'
 // as far as one sees it in a photograph on cardboard. Nothing of it is drawn as it is.
 
 /** Three rows of numbers a corner: where, which way it looks, what colour; and how much it shines. */
-export interface Plain { at: V3; n: V3; c: RGB; shine: number; /** A whisker: it is hardly there. */ loose: boolean }
+export interface Plain { at: V3; n: V3; c: RGB; shine: number; /** A whisker: it is hardly there. */ loose: boolean; /** What it is of (draw/sculpt.ts `cloth`), and which corner of his skin. */ k: number; i: number }
 /** Its axes, where it is, and the four numbers his looks travel in. */
 interface Bone { x: V3; y: V3; z: V3; o: V3; act: readonly [number, number, number, number] }
 export interface Bones { kind: Model; all: Bone[] }
@@ -116,13 +116,13 @@ export function plain({ kind, all }: Bones): Plain[] {
       q = [q[0], q[1] - 0.163 * soft(0.084, 0.416, -Math.sign(b - 2.5) * q[2]), q[2]]
       if (extra[0] < 0.5) {
         const lid = all[1]!, [x, y, z] = within(lid, into(f, q))
-        let push = Math.sqrt(Math.max(0, 0.524 - sq(x) - sq(Math.max(0, y) * 1.17))) - Math.abs(z) + 0.32 * q[0]
+        let push = Math.sqrt(Math.max(0, 0.524 - sq(x) - sq(Math.max(0, y) * 1.17))) + 0.05 + 0.03 * Math.exp(-sq(y * 14)) - Math.abs(z) + 0.32 * q[0]
         push = 0.5 * (push + Math.sqrt(Math.max(0, push * push + 0.004))) * soft(-0.185, -0.038, y)
         f = { ...f, o: f.o.map((o, c) => o + (lid.z[c]! * Math.sign(z) + lid.x[c]! * 0.26) * push) as unknown as V3 }
       }
     }
     if (b === 1) q = [q[0], q[1], q[2] * (1 - 0.11 * soft(0.036, 0.26, 0.057 - q[0]))]
-    return { at: into(f, q), n: looks(f, n), c: paint(k, [p[a]!, p[a + 1]!, p[a + 2]!], u, v), shine: SHINY[k] ?? 0, loose: k === K.Whisker }
+    return { at: into(f, q), n: looks(f, n), c: paint(k, [p[a]!, p[a + 1]!, p[a + 2]!], u, v), shine: SHINY[k] ?? 0, loose: k === K.Whisker, k, i }
   }
   for (let i = part.start; i < part.start + part.n; i++) {
     const at = m.ix[i]!

@@ -33,13 +33,13 @@ export function welcomes(p: Pose, s: State, r: Wheel, eye: number) {
   if (free <= 0) return
   // Eyes shut under it, then up at it, and then at you: did you see who that is?
   toward(p, free * (1 - ease((t - 0.08) / 0.07)), { ...FACES.ouch, nod: -0.1 })
-  const looks = free * between(t, 0.1, 1.7, 0.12), us = ease((t - 0.78) / 0.16)
+  const looks = free * between(t, 0.1, 1.7, 0.12), us = ease((t - 0.6) / 0.14)
   // With somebody heavy up there he cannot throw his head back, or her shoe is in his ear: only his eyes go up. And from right behind him one would see nothing but the lid.
   const back = mix(0.76, 0.2, clamp((heavy - 0.45) * 3)) * (1 - 0.8 * clamp((Math.abs(eye) - 2.4) / 0.4))
   if (!looks) return
   const near = Math.sign(eye) || 1
   toward(p, looks, {
-    ...turnsInto(FACES.whistles, FACES.glad, Math.max(us, ease((t - 0.45) / 0.2) * 0.6)), yaw: eye * mix(0.4, 0.34, us), hips: 0, turn: eye * mix(0.2, 0.5, us), nod: mix(back, 0.1, us), roll: mix(back * 0.25, 0, us),
+    ...turnsInto(FACES.whistles, FACES.glad, Math.max(us, ease((t - 0.38) / 0.18) * 0.6)), yaw: eye * mix(0.4, 0.34, us), hips: 0, turn: eye * mix(0.2, 0.5, us), nod: mix(back, 0.1, us), roll: mix(back * 0.25, 0, us),
     cock: 0.16 * near * us, slip: mix(back * 0.25, 0.05, us), ears: 0.9, gaze: [1.5, 9, 0], you: us, lift: LOW, splay: 0.4,
   })
   // Both hands go up beside his head, and hold on to nothing yet.

@@ -741,10 +741,15 @@ export interface Poise {
   snaps?: number
   /** 1 and slowly down to 0: something has just gone wonderfully well. */
   glee: number
-  /** He looks at you, 0 to 1: for a second after everything that went well, and over his shoulder now and then. Seconds until that is over, and until the next time. */
+  /** He looks at you, 0 to 1. Seconds for which he still does, before that how many until his head follows his eyes; and how many until the next time, and which one that is. By ride/regard.ts. */
   look: number
   looks: number
+  soon?: number
   next: number
+  nth?: number
+  /** Seconds this look has lasted, and whether nothing but the time had made him look. */
+  since?: number
+  idle?: boolean
   /** Ticks he has stood there with nobody at the keys. */
   still?: number
   /** Metres the ground has thrown him up, cheese and all, for whoever looks: the ride goes on below him as if nothing had been. By places/flips/quake.ts, drawn by land/stage.ts, and only in the tick it is from. */
@@ -862,6 +867,8 @@ export interface Fall {
   came?: boolean
   /** He fell only just now: this time it is over quickly. */
   again?: boolean
+  /** Nobody has held a key for a moment since he came to sit: the next one has him up at once. */
+  eased?: boolean
   /** Where one looks at him from while he sits there: the car that fetches him goes round it, and not through it. Written by a game with an eye of its own, read by ride/thrown.ts. */
   eye?: V3
   /** The way his car takes to him: from, past a point beside him, to; how it stood and shall stand; its hops, and the arc of one over all of it. ride/thrown.ts */
