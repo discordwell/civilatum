@@ -471,9 +471,13 @@ Nobody has to do anything on the island:
   side by side from the daisies to the railway, one back more with each, and at night in a heap. The ducklings give him a cardboard 2 for his free place on the grid and run behind him all the way round. The dummy stands at
   every crossing of the ring road before he gets there, and his two boards are right. The pigeon walks ahead of him to the nearest hat he has not found. The green thing's light on the Heap answers each squeak. Number 1 sits
   beside the jury and always gives a 1. It comes back with the next playtest.
+- **The beach** (`world/places/coast/`) has its own hour, a clear morning with the sun low over the sea, and a sea that comes in: every eight seconds a wave stands up, lets the sun through, breaks and runs up the sand. One of them is twice as high as he is and
+  has flamingos standing in it, their heads out; it leaves them on the sand, and all of them look at him. Whoever comes sees one as he arrives and one beside him on the water. They come from the ship out there, `FLAMINGO 40,000 PC`, which loses a carton before each. It pushes no harder than the others.
 - **The long table** under the tree on the ring road has a place for each of them, with his own chair, his plate, and by day what he has left there. At night, and for five minutes after somebody new is home, they sit there
   themselves; until there is a cake eleven cones wait for one, and then they are the band. The small chair on the four books is his: beside it, without a key for a second and a half, he gets down and sits on it, the eye goes round
   the table once, and he stays until something is pressed.
+- **The Heap is paper that missed the basket,** and on every sheet is something the streamer once wanted: `make me a car game`, `the ducks drive`, `not that many`, `ok good. now delete it`. It opens as he rides by, one sheet after the other, and crumples up again behind him.
+  When he goes down on the till receipt all of the mountain opens at once, from the last game back to the first. Nobody has pulled a plug in there either: the screens run, the keyboard glows, and the old mouse on its back beside the pad answers a squeak.
 - **The way up the Heap** is seven balancing acts, one a layer of the trash, about a minute in all: a crooked plate with marbles rolling off it, three planks on barrels, tyres that
   a duck throws over his shoulder and that lean on him as they roll by, gusts (watch the flamingos: they lean before it blows), four canvases with nothing in between, hung crooked,
   so that each throws him over to the side on which it hangs low, a small storm that is glad to see you, rains the road to ice and sneezes, and a plank without an edge, with wind from
@@ -523,7 +527,7 @@ Nobody has to do anything on the island:
   the next tap sets it down, in the sea too, and the last three stay there. It points at what its tip covers in the picture. In the sea in the south-west stands a folder: what falls into that is gone for a minute. Whoever leans too long falls off it, from fifty metres. A long squeak sets you down. The first time it comes by itself. In those rounds the climb ends on the button, as before.
 - **P is a window called Trash**, with what is still in use in its bar: the island, its folders, the hats that are missing. Two clicks on a folder you have been to drop you out
   of the sky over it, Esc shuts it. The stream goes on meanwhile; the test's clock does not.
-- **C is a clip:** the last forty seconds as a short film with other eyes, wide or upright, to save as an MP4, and a photograph (`world/film/`). After something rare a ribbon asks "clip that?". The films to post are directed by hand (`world/film/reels/`, `node scripts/reel.mjs`).
+- **C is a clip:** the last forty seconds as a short film with other eyes, wide or upright, to save as an MP4, and a photograph (`world/film/`). After something rare a ribbon asks "clip that?"; pressed in the middle of a fall it says "wait for it." and comes when he is down. The films to post are directed by hand (`world/film/reels/`, `node scripts/reel.mjs`).
   It works in every game of the open world; the test stands still meanwhile, and chat likes it. The climb and the arcade machines cannot be told: then it is what came before.
 - **The button won**, the game gets an update: `now with ducks`, `now at night`, `now with snow`, and then two of them at once.
 

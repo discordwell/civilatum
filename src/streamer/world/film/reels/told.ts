@@ -4,8 +4,11 @@ import { carded, cardEye, type Card } from '../card'
 import { forget, remember, tape, type Tape } from '../memory'
 import { reel, type Reel } from '../reel'
 import type { Tune } from './tune'
+import { replay } from '../replay'
 import { tracked, type Track } from '../track'
+import { upright } from './eyes'
 import { create, step } from '../../ride/engine'
+import { eyeOf } from '../../ride/eye'
 import type { Eye, Game, Input, Painter, Spot, State, World } from '../../types'
 
 // A film that somebody directs: runs played on purpose, by keys alone, and stretches of them, each seen from a place that was chosen for it. Nothing in it but what the game does with
@@ -38,8 +41,9 @@ export interface Take {
   /** Ticks of its run: the first it shows, and the one after its last. */
   from: number
   to: number
-  /** `t` counts from `from`. `shape`: how much wider than high the picture is. Nobody's words or bubbles are in it, unless it says how near they have to be (`Eye.talk`). */
-  eye(t: number, k: Track, shape: number, w: World): Eye
+  /** `t` counts from `from`. `shape`: how much wider than high the picture is. Nobody's words or bubbles are in it, unless it says how near they have to be (`Eye.talk`).
+   * Left out: what whoever plays it sees, for the best of the island has been given an eye by its builder. */
+  eye?(t: number, k: Track, shape: number, w: World): Eye
 }
 export interface Directed {
   name: string
@@ -98,6 +102,17 @@ export function played(run: Run, w: World, game: Game<any>, each?: (s: State, i:
   return t
 }
 
+/** What whoever plays it on a telephone sees, tick by tick; the wide one is in the track (`own`). */
+const TALL = 9 / 16
+function* onPhone(t: Tape, from: number, to: number): Generator<void, Eye[], void> {
+  const r = replay(t, from), out: Eye[] = []
+  for (;;) {
+    out.push(eyeOf(t.w, r.s, TALL, true, t.game?.eye && ((e) => t.game!.eye!(r.s.game, r.s, t.w, e, TALL))))
+    if (r.s.tick >= to || !r.next()) return out
+    if (out.length % 12 === 0) yield
+  }
+}
+
 const none = { what: 'ride', at: 0, from: 0, to: 0, worth: 0 } as const
 /** So many ticks before a cut are played and drawn for nobody: what he has left behind by then, tracks, dust, a hole in his shape, lives beside the state and comes of being drawn (fx/). */
 const LEAD = 300
@@ -129,7 +144,8 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
     // Told from here it is not what was played: then something is remembered outside of the state.
     if (!track.true) throw new Error(`${d.name}: ${take.run} is not told again as it was played.`)
     last = track.last
-    const seen = (i: number, shape: number): Eye => ({ talk: 0, ...take.eye(Math.max(0, i), track, shape, t.w) })
+    const tall = take.eye ? [] : yield* onPhone(t, take.from, take.to - 1), his = (i: number, all: readonly Eye[]): Eye => all[Math.min(all.length - 1, Math.floor(i))]!
+    const seen = (i: number, shape: number): Eye => ({ talk: 0, ...(take.eye ? take.eye(Math.max(0, i), track, shape, t.w) : his(Math.max(0, i), upright(shape) ? tall : track.own)) })
     const ticksOf = (from: number): Float64Array => Float64Array.from({ length: take.to - from }, (_, i) => from + i)
     const before = parts.at(-1), at = all.length
     cuts.push(at)
@@ -139,12 +155,12 @@ export function* directed(d: Directed, island: (play: string) => { w: World; gam
       Object.assign(film, { ticks: Float64Array.from([...film.ticks, ...ticksOf(take.from)]), cuts: [...film.cuts, was], eye: (i: number, shape: number) => (i < was ? eye(i, shape) : seen(i - was, shape)) })
     } else {
       const lead = Math.min(LEAD, take.from - t.from), ticks = ticksOf(take.from - lead)
-      const film: Film = { tape: t, track: { ...track, from: take.from - lead }, great: none, all: [], shots: [], ticks, cuts: [lead], card: null as unknown as Card, length: ticks.length, shotAt: () => null as never, eye: (i, shape) => seen(i - lead, shape) }
+      const film: Film = { tape: t, track: { ...track, from: take.from - lead, lit: {} }, great: none, all: [], shots: [], ticks, cuts: [lead], card: null as unknown as Card, length: ticks.length, shotAt: () => null as never, eye: (i, shape) => seen(i - lead, shape) }
       parts.push({ at: at - lead, from: at, film })
     }
     yield
   }
-  const end = parts.at(-1)!.film, ticks = Float64Array.from(all), card = yield* carded(end.tape.w, end.tape.game, last!, none)
+  const end = parts.at(-1)!.film, ticks = Float64Array.from(all), card = yield* carded(end.tape.w, end.tape.game, last!, null)
   for (const { film } of parts) {
     const { eye, ticks: { length } } = film
     Object.assign(film, { card, eye: (i: number, shape: number) => (i < length ? eye(i, shape) : cardEye(card, i - length, shape)) })

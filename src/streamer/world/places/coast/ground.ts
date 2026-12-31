@@ -50,7 +50,7 @@ export function land(x: number, z: number, y: number): number {
 export function paint(x: number, z: number, y: number, steep: number): Paint | null {
   const up = z - shoreZ(x)
   if (Math.hypot(x - ROCK.x, z - ROCK.z) < ROCK.r * 1.5) return { floor: 'stone', tint: STONE }
-  if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 3 && y > 1.7) return steep > 1 ? { floor: 'stone', tint: STONE } : { floor: 'grass', tint: GRASS }
+  if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 3 && y > 1.7) return steep > 1 && z < HILL.z - 4 ? { floor: 'stone', tint: STONE } : { floor: 'grass', tint: GRASS }
   if ((z > -191 + hills(x / 24, z / 24, 38) * 8 && y > 4.6) || within(x, z) < 0) return null
   if (up < WETS + hills(x / 9, 0, 36) * 1.1) return { floor: 'wet', tint: WET }
   return { floor: 'sand', tint: y > 4 ? DUNE : SAND }

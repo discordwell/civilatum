@@ -7,7 +7,8 @@
 //                                It also says why, when open() had nothing to give.
 //   worth()                      the same for whoever draws a ribbon of his own: null, or { words, what }, without `what` for a no. Ask a few times a second.
 //   open()                       key C, the ribbon, the button in the pause, a button of the gamepad: what he remembers, or null while that is less than a second and a half (the ribbon says so).
-//                                In the climb and at a machine, which have pictures of their own, it is what was before them.
+//                                In the climb and at a machine, which have pictures of their own, it is what was before them. In the middle of a fall, a flight or a hat it is null too: the
+//                                ribbon says "wait for it." and calls `press` by itself when he is down. Whoever asks a second time gets what there is.
 //                                Hand it to <Film tape={...} close={...} sound={...} />, over everything, position: fixed. While it is there do not step your run and do not
 //                                listen to it; the picture of a WorldView on the same world is borrowed meanwhile (view.tsx `borrow`), and is back when it closes.
 //   forget()                     somebody else plays now, or nobody.
@@ -16,7 +17,7 @@
 import { lazy } from 'react'
 import type { Out } from '../../../ui/audio/synth'
 import { tape, type Tape } from './memory'
-import { refuse } from './worth'
+import { later, refuse } from './worth'
 
 export { forget, remember, touched } from './memory'
 export { worth, type Worth } from './worth'
@@ -27,7 +28,7 @@ export type { Tape } from './memory'
 const LEAST = 90
 export function open(): Tape | null {
   const t = tape()
-  if (t && t.to - t.from >= LEAST) return t
+  if (t && t.to - t.from >= LEAST) return later() ? null : t
   refuse()
   return null
 }

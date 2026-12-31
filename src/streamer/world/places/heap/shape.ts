@@ -24,6 +24,7 @@ export const LAYERS = [
   { id: 'coast', y: 24, tint: [0.98, 0.74, 0.7] }, { id: 'flips', y: 29, tint: [0.36, 0.56, 0.9] }, { id: 'exit', y: 35, tint: [0.72, 0.6, 0.86] },
 ] as const satisfies readonly { id: string; y: number; tint: RGB }[]
 export type Layer = (typeof LAYERS)[number]
+export type LayerId = Layer['id']
 export const layerAt = (y: number): Layer => LAYERS.find((l, i) => y < (LAYERS[i + 1]?.y ?? Infinity)) ?? LAYERS[0]
 
 /** The wide way: from the plate's spoke up to the terrace, by its points. */
@@ -62,6 +63,9 @@ export const wide: Road = {
 /** Where the paper that missed rolls down: a worn gully to the west. */
 export const gully: Road = { id: 'heap.gully', points: [[-33, 38.4, -5], [-40, 34.6, -8], [-66, 21.4, -12], [-91.6, 7, -16]], wide: 7, steep: 40, dish: 1.1,
   paint: { floor: 'paper', tint: [0.86, 0.85, 0.9] } }
+
+/** Before whoever stands at heap.view and looks out: x, z, and how far round that nothing lies that is higher than his wheel. */
+export const VIEW = [-7.5, 33.5, 6.5] as const
 
 /** How far out the slope is at this height. */
 export const slopeAt = (y: number): number => TERRACE.r + ((TERRACE.y - y) * (FOOT.r - TERRACE.r)) / (TERRACE.y - FOOT.y)

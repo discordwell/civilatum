@@ -1,6 +1,7 @@
 import { add, box, clamp, cross, dice, FLOATS, hex, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { line, puff } from '../../../roll/props/kit'
 import { write } from '../../signs'
+import { besides } from '../../signs/besides'
 import { STUFF, type Shot, type State } from '../../types'
 import type { Bits } from './index'
 
@@ -24,9 +25,11 @@ export function drawPops(b: Bits, sink: Sink, s: State, shot: Shot): void {
     if (p.what === 'word') {
       // Up it goes, and stands; the longer it is the smaller it is written.
       const up = 1.5 + 1.5 * (1 - (1 - Math.min(1, u * 3)) ** 3), k = Math.min(1, t / 7) * Math.min(1, (p.long - t) / 9), a = 0.1 * Math.sin(p.tick)
-      const f = { o: add(o, [0, 1, 0], up), x: add(mul(x, Math.cos(a)), y, Math.sin(a)), y: add(mul(y, Math.cos(a)), x, -Math.sin(a)), z }
-      const text = p.text ?? ''
-      write(sink, f, text, { high: (text.length < 5 ? 0.85 : text.length < 12 ? 0.55 : 0.42) * k * p.big, colour: ink, fat: 0.7, middle: true })
+      const text = p.text ?? '', high = (text.length < 5 ? 0.7 : text.length < 12 ? 0.55 : 0.42) * p.big
+      // Never before his face: at the very first keys on the floor three letters had hung there (2026-12-31).
+      const [hx, hy, hz] = s.fall?.him.at ?? s.ride.at, at = besides(add(o, [0, 1, 0], up), [hx, hy + 2, hz], shot, 1.5 + text.length * high * 0.32)
+      const f = { o: at, x: add(mul(x, Math.cos(a)), y, Math.sin(a)), y: add(mul(y, Math.cos(a)), x, -Math.sin(a)), z }
+      write(sink, f, text, { high: high * k, colour: ink, fat: 0.7, middle: true })
     } else if (p.what === 'ring') {
       const r = 0.4 + 2.6 * u * p.big, wide = 0.1 * (1 - u), n = 22
       for (let i = 0; i < n; i++) {

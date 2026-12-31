@@ -5,7 +5,8 @@ import type { Actor, Site, State, V3, Way, World } from '../../types'
 import { BALL, crumpled, flat, meets, onTrack, rolled, trackOf, type Pressed, type Track } from './ball'
 import { knocked, ready, summit } from './beetle'
 import { gateOf } from './gate'
-import { bear } from './shape'
+import { clamp } from '../../ride/tuning'
+import { bear, bearing } from './shape'
 import { bed } from './way/bed'
 
 // Somebody up in the sky throws paper at the basket, and nearly always misses. The mountain is what missed.
@@ -56,9 +57,9 @@ function at(b: NonNullable<Thrown['ball']>, w: World, t: number): Now | null {
   t -= FLIGHT
   if (b.kind === 'in') return null
   if (b.kind === 'him') {
-    // It rolls on over him, and off the edge.
-    const go: V3 = [0, 0, -1]
-    const o: V3 = [b.to[0], b.to[1], b.to[2] - t * 7]
+    // It rolls on over him along the terrace, more or less the way it came; straight on it took him through the wires into the basket (2026-12-30). And not into the bite before the gate.
+    const from = bearing(b.to[0], b.to[2]), r = clamp(Math.hypot(b.to[0], b.to[2]), 25.8, 31.5), k = (from < 180 || (from > 240 && from < 325)) ? 1 : -1, a = ((from * Math.PI) / 180) + (k * t * 7) / r
+    const go: V3 = [Math.cos(a) * k, 0, -Math.sin(a) * k], o: V3 = [Math.sin(a) * r, b.to[1], Math.cos(a) * r]
     const y = heightAt(w.land, o[0], o[2])
     return t > 2.4 ? null : { o: [o[0], (y || o[1]) + BALL, o[2]], go, far: t * 7, v: 7, size: 1 - Math.max(0, t - 1.9) * 2 }
   }
@@ -107,7 +108,7 @@ const actor: Actor<Thrown> = {
       if (me.ball.kind === 'gully' && !me.ball.wet) say(s, 'splash', 1, [-330, 0, -58], 0.8)
       me.ball.wet = true
       me.ball = me.pressed ? me.ball : null
-      if (me.pressed && flat(me.pressed, s, w, me.pressed.from, [0, 0, -1], 99)) me.pressed = me.ball = null
+      if (me.pressed && flat(me.pressed, s, w, me.pressed.from, me.pressed.go, 99)) me.pressed = me.ball = null
       return
     }
     if (me.pressed) {
