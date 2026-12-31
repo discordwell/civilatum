@@ -1,15 +1,16 @@
 // The meadow of the alp: turf, high grass and flowers round the eye, on whatever says that something grows there (alp/flora/). In place of the island's lawn (draw/tufts.ts), and only in the style `alp`.
 import { CORNER, Plant } from '../../alp/flora/leafage'
 import { type Kind, type Near } from '../../alp/flora/plants'
-import { LAYERS, MOST, type Flora } from '../../alp/flora/sown'
+import { FLOWERS, LAYERS, MOST, type Flora } from '../../alp/flora/sown'
 import { ALL, PLANT, tuftsAt, YARD as SQUARE, yardAt } from '../../alp/flora/stands'
 import { AGAIN as REGROWS, meadowOf } from '../../alp/flora/clocks'
 import type { State, World } from '../../types'
 import type { Cover } from '../cover'
-import type { View } from '../eye'
-import { bindTexture, openTexture, pass, type GL, type Pass } from '../gpu'
+import type { V3 } from '../../../deadwatch/ending/mesh'
+import { fromSun, type View } from '../eye'
+import { bindTexture, openTexture, pass, target, type GL, type Pass } from '../gpu'
 import type { Counted } from '../still'
-import { styled } from '../surface'
+import { NOTHING, styled } from '../surface'
 import { tiles, type Field, type Reach } from '../tufts'
 import { BLADE_FRAGMENT, BLADE_VERTEX } from './blades'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
@@ -17,8 +18,12 @@ import { FLIES, FLUFF_FRAGMENT, FLUFF_VERTEX, FLUFFS, parachute } from './fluff'
 import { RUNGS } from './glsl'
 import { stir } from './stir'
 
-/** The slots of the picture of what grows, and of the springs. */
-const FLORA = 15, STIR = 7
+/** The slots of the picture of what grows, of the springs, and of the shadow that what grows throws: the soil has its own things where the plants have a free one. */
+const FLORA = 15, STIR = 7, STEMS = { plants: 6, soil: 9 }
+/**
+ * What grows near by throws a shadow with its own outline over the path and over itself (made first by Codex, 2026-12-31): metres to each side of a point so far before the eye, how deep, points across at each quality (0: none), and how far apart the tufts of it stand.
+ */
+const SHADE = { half: 17, ahead: 9, deep: 60, dots: [1536, 1024, 0, 0], apart: 0.54 } as const
 
 /**
  * Blades stand in rings round the eye, each wider apart and broader in the blade than the one before. `blades`: how many a tuft has; `bent`: in how many pieces each; `round`: metres they stand about its middle; `many`: how many of them there are, of all that could be.
@@ -48,6 +53,13 @@ const BLOOM: readonly { near: readonly [number, number, number]; far: number }[]
 /** What grows in the turf is seen from this much nearer. */
 const NEARER = 0.4
 const LOW = ALL.findIndex((k) => k.id === 'trefoil')
+/** Of an ear the finest net is only for whoever has his nose in it. */
+const EAR = 0.62
+/** From how many metres to how many a net of a kind is drawn. */
+const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [number, number] => {
+  const end = (i: number): number => near[i]! * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : 1)
+  return [step ? end(step - 1) : 0, end(step)]
+}
 const AGAIN = { goes: 1.5, turns: 0.12 }
 
 /** For each square of so many points of the land the most and the least of what a layer has there. */
@@ -63,6 +75,8 @@ export interface Meadow {
   has(w: World): boolean
   /** Before a picture: he has moved. */
   follow(w: World, s: State): void
+  /** The shadow of what grows, before the picture that has it. */
+  shade(w: World, begin: (p: Pass, vp: Float32Array) => void, view: View, sun: V3, level: number, cover: Cover, cost: Counted): void
   /** What a program that asks for it has to be told: the soil too. */
   bind(p: Pass): void
   draw(w: World, begin: (p: Pass) => void, view: View, level: number, cover: Cover, cost: Counted, was: (what: string) => void): void
@@ -72,9 +86,10 @@ export interface Meadow {
 }
 
 export function meadow(gl: GL): Meadow {
-  let made: { turf: Pass; high: Pass; bloom: Pass; fluff: Pass } | null = null
+  let made: { turf: Pass; high: Pass; bloom: Pass; fluff: Pass; darkHigh: Pass; darkBloom: Pass } | null = null
   const programs = () => made ??= {
     turf: pass(gl, BLADE_VERTEX, BLADE_FRAGMENT, [...styled('alp'), 'TURF']), high: pass(gl, BLADE_VERTEX, BLADE_FRAGMENT, [...styled('alp'), 'HIGH']), bloom: pass(gl, BLOOM_VERTEX, BLOOM_FRAGMENT, [...styled('alp'), 'BLOOM']),
+    darkHigh: pass(gl, BLADE_VERTEX, NOTHING, [...styled('alp'), 'HIGH', 'DARK']), darkBloom: pass(gl, BLOOM_VERTEX, NOTHING, [...styled('alp'), 'BLOOM', 'DARK']),
     fluff: pass(gl, FLUFF_VERTEX, FLUFF_FRAGMENT, [...styled('alp'), 'FLUFF']),
   }
   const springs = stir(gl)
@@ -125,6 +140,10 @@ export function meadow(gl: GL): Meadow {
   const picked = Array.from({ length: ALL.length * 3 }, list)
   /** The same for each ring of high grass. */
   const sheaves = Array.from({ length: 5 }, list)
+  /** And those that throw a shadow, by kind, and of the high grass. */
+  const darks = Array.from({ length: ALL.length + 1 }, list)
+  const stems = target(gl, 'shadow')
+  let from: Float32Array | null = null
   let seen: { at: readonly number[]; ahead: readonly number[]; wide: number; level: number } | null = null
   const take = (p: ReturnType<typeof list>, plants: Float32Array, q: number): void => {
     const o = p.n++ * PLANT
@@ -151,7 +170,7 @@ export function meadow(gl: GL): Meadow {
     const { at, ahead, wide } = view
     if (seen && seen.level === level && seen.wide === wide && Math.hypot(at[0] - seen.at[0]!, at[1] - seen.at[1]!, at[2] - seen.at[2]!) < AGAIN.goes && Math.hypot(...ahead.map((v, i) => v - seen!.ahead[i]!)) < AGAIN.turns) return
     seen = { at: [...at], ahead: [...ahead], wide, level }
-    for (const p of [...picked, ...sheaves]) p.n = 0
+    for (const p of [...picked, ...sheaves, ...darks]) p.n = 0
     const { near, far } = BLOOM[level]!, last = near[2], on = (v: number): number => Math.floor(v / SQUARE), l = Math.hypot(ahead[0], ahead[2]) || 1, [ax, az] = [ahead[0] / l, ahead[2] / l]
     // Half the picture's angle, seen from above, and a little more; looking down there are no sides.
     const down = Math.abs(ahead[1]), open = Math.atan(Math.hypot(wide, view.high) * (1 + 2 * down)) + AGAIN.turns, [c, s] = [Math.cos(open), Math.sin(open)], all = open > 1.45 || down > 0.75
@@ -165,9 +184,10 @@ export function meadow(gl: GL): Meadow {
         for (let q = 0; q < plants.length; q += PLANT) {
           const x = plants[q]! - at[0], z = plants[q + 1]! - at[2], d = Math.hypot(x, z)
           if (d > last * k || out(x, z, 2 + AGAIN.goes)) continue
-          for (let step = 0; step < 3; step++) {
+          for (const step of [0, 1, 2] as const) {
             // The painter lets one net go over into the next over some metres: there both are there (blades.ts, `ringed`).
-            if (d > near[step]! * k * 1.04 + AGAIN.goes || (step && d < near[step - 1]! * k * 0.6 - AGAIN.goes) || !near[step]) continue
+            const [begins, ends] = reach(n, step, near)
+            if (d > ends * 1.04 + AGAIN.goes || (step && d < begins * 0.84 - AGAIN.goes) || !ends) continue
             // Far off there are fewer, and each is larger, so that a drift keeps its colour.
             if (step === 2 && plants[q + 2]! > far + (1 - far) * Math.max(0, 1 - (d / k - near[1]) / 16)) continue
             take(picked[n * 3 + step]!, plants, q)
@@ -184,7 +204,16 @@ export function meadow(gl: GL): Meadow {
         if (d < to * 1.04 + AGAIN.goes && d > from * 0.84 - AGAIN.goes && !out(x, z, 4 + AGAIN.goes)) take(sheaves[n]!, tufts, q)
       }
     }
-    for (const { n, list, buffer } of [...picked, ...sheaves]) if (n) {
+    if (SHADE.dots[level]) {
+      // Whoever throws it may stand beside the picture.
+      const [fx, fz] = [at[0] + ax * SHADE.ahead, at[2] + az * SHADE.ahead], reach = SHADE.half + AGAIN.goes
+      for (let j = on(fz - reach); j <= on(fz + reach); j++) for (let i = on(fx - reach); i <= on(fx + reach); i++) {
+        const those = (list: Float32Array, to: number): void => { for (let q = 0; q < list.length; q += PLANT) if (Math.hypot(list[q]! - fx, list[q + 1]! - fz) < reach) take(darks[to]!, list, q) }
+        those(tuftsAt(w, i, j, SHADE.apart), ALL.length)
+        yardAt(w, i, j).forEach((plants, n) => { if (n < LOW) those(plants, n) })
+      }
+    }
+    for (const { n, list, buffer } of [...picked, ...sheaves, ...darks]) if (n) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
       gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, n * PLANT), gl.DYNAMIC_DRAW)
     }
@@ -251,6 +280,16 @@ export function meadow(gl: GL): Meadow {
     }
     flush()
   }
+  /** How a kind stands, for either of its programs. */
+  const stood = (p: Pass, { tall, limp, looks }: Kind, i: number, larger: number): void => {
+    gl.uniform2f(p.at('whose'), i < FLOWERS.length ? 0 : i >= LOW ? 2 : 1, limp)
+    gl.uniform3f(p.at('looks'), ...looks)
+    gl.uniform3f(p.at('stands'), tall[0], tall[1], larger)
+  }
+  const ground = (x: number, z: number): number => {
+    const { side, cell, half, y } = land!, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
+    return y[on(z) * side + on(x)] || 0
+  }
   const me: Meadow = {
     *load(w) {
       if (!w.map.flora || land === w.land) return
@@ -264,6 +303,8 @@ export function meadow(gl: GL): Meadow {
     has: (w) => land === w.land,
     follow(w, s) {
       if (land !== w.land) for (const _ of me.load(w));
+      if (!stems.w) stems.begin(1, 1)
+      from = null
       springs.follow(w, s)
       rung.fill(0)
       const me_ = meadowOf(s)
@@ -275,7 +316,48 @@ export function meadow(gl: GL): Meadow {
       bindTexture(gl, FLORA, tex, gl.TEXTURE_2D_ARRAY)
       p.int('flora', FLORA)
       springs.bind(p, STIR)
+      if (p.at('stems')) {
+        const slot = p.at('cover') ? STEMS.plants : STEMS.soil
+        bindTexture(gl, slot, stems.depth)
+        p.int('stems', slot)
+        gl.uniform1f(p.at('stemsOn'), +!!from)
+        if (from) gl.uniformMatrix4fv(p.at('stemsFrom'), false, from)
+      }
       if (p.at('rungs[0]')) gl.uniform4fv(p.at('rungs[0]'), rung)
+    },
+    shade(w, begin, view, sun, level, cover, cost) {
+      const dots = SHADE.dots[level]!
+      if (!tex || !dots) return
+      gather(w, view, level)
+      const { darkHigh, darkBloom } = programs(), l = Math.hypot(view.ahead[0], view.ahead[2]) || 1, k = SHADE.ahead / l
+      const vp = fromSun(sun, [view.at[0] + view.ahead[0] * k, ground(view.at[0] + view.ahead[0] * k, view.at[2] + view.ahead[2] * k), view.at[2] + view.ahead[2] * k], SHADE.half, SHADE.deep, dots)
+      stems.begin(dots, dots)
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+      gl.enable(gl.DEPTH_TEST)
+      gl.enable(gl.POLYGON_OFFSET_FILL)
+      gl.polygonOffset(1, 2)
+      const ready = (p: Pass): void => {
+        begin(p, vp)
+        me.bind(p)
+        bindTexture(gl, 9, cover.depth)
+        p.int('cover', 9)
+        gl.uniform4f(p.at('covered'), ...cover.at)
+      }
+      if (darks[ALL.length]!.n) {
+        ready(darkHigh)
+        gl.uniform4f(darkHigh.at('ring'), 1, 0, 1e4, 0)
+        gl.uniform4f(darkHigh.at('shape'), 1.7, 1, 1, 0.9)
+        many(tuft(6, 2), darks[ALL.length]!, cost)
+      }
+      ready(darkBloom)
+      gl.uniform4f(darkBloom.at('ring'), 1, 0, 1e4, 0)
+      for (const [i, kind] of ALL.entries()) if (darks[i]!.n) {
+        stood(darkBloom, kind, i, 1)
+        // An ear throws a line and a few specks, whatever it is made of; a clock has its ball only in the last of its nets.
+        many(net(kind, kind.id === 'clock' || i >= FLOWERS.length ? 2 : 1), darks[i]!, cost)
+      }
+      gl.disable(gl.POLYGON_OFFSET_FILL)
+      from = vp
     },
     draw(w, begin, view, level, cover, cost, was) {
       if (!tex) return
@@ -308,11 +390,9 @@ export function meadow(gl: GL): Meadow {
       for (const [i, k] of ALL.entries()) for (const step of [0, 1, 2] as const) {
         const those = picked[i * 3 + step]!
         if (!those.n) continue
-        const low = i >= LOW, one = net(k, step)
-        gl.uniform2f(bloom.at('whose'), i < 12 ? 0 : low ? 2 : 1, k.limp)
-        gl.uniform3f(bloom.at('looks'), ...k.looks)
-        gl.uniform4f(bloom.at('ring'), 1, step ? near[step - 1]! * (low ? NEARER : 1) : 0, near[step]! * (low ? NEARER : 1), i)
-        gl.uniform3f(bloom.at('stands'), k.tall[0], k.tall[1], step === 2 ? 1.7 : 1)
+        const one = net(k, step)
+        stood(bloom, k, i, step === 2 ? 1.7 : 1)
+        gl.uniform4f(bloom.at('ring'), 1, ...reach(i, step, near), i)
         many(one, those, cost)
       }
       was('flowers and ears')
@@ -366,7 +446,8 @@ export function meadow(gl: GL): Meadow {
       gl.deleteBuffer(clocks)
       shapes.clear()
       nets.clear()
-      for (const { buffer } of [...picked, ...sheaves]) gl.deleteBuffer(buffer)
+      for (const { buffer } of [...picked, ...sheaves, ...darks]) gl.deleteBuffer(buffer)
+      stems.dispose()
     },
   }
   return me
