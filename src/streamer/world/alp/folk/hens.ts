@@ -36,9 +36,9 @@ export const hasGrain = (s: State): boolean => ((s.cast[GRAIN] as { till: number
 const DT = 1 / 60
 /** How far each sees him coming, with grain and without, how fast she runs, and what she does when nothing else is on. */
 const TEMPERS: Record<Temper, { grain: number; near: number; runs: number; likes: readonly Does[] }> = {
-  greedy: { grain: 44, near: 5.5, runs: 9.6, likes: ['pecks', 'walks', 'pecks', 'scratches', 'looks', 'walks'] },
-  coward: { grain: 26, near: 0, runs: 9.2, likes: ['stands', 'looks', 'walks', 'pecks', 'bathes', 'looks'] },
-  mad: { grain: 38, near: 11, runs: 10.4, likes: ['walks', 'looks', 'chases', 'scratches', 'bathes', 'walks', 'stands'] },
+  greedy: { grain: 44, near: 5.5, runs: 8, likes: ['pecks', 'walks', 'pecks', 'scratches', 'looks', 'walks'] },
+  coward: { grain: 26, near: 0, runs: 8.8, likes: ['stands', 'looks', 'walks', 'pecks', 'bathes', 'looks'] },
+  mad: { grain: 38, near: 11, runs: 8.3, likes: ['walks', 'looks', 'chases', 'scratches', 'bathes', 'walks', 'stands'] },
 }
 const CHASE = 480
 const LASTS: Record<Does, readonly [number, number]> = { stands: [70, 160], walks: [120, 320], looks: [150, 260], pecks: [110, 200], scratches: [150, 190], bathes: [320, 520], chases: [CHASE, CHASE], forgets: [130, 130], flees: [130, 190] }
@@ -80,9 +80,10 @@ export function hen({ id, at, yaw, temper, dress, range = 30 }: HenLives): Actor
         // She aims at where he will be; the mad one overshoots.
         const lead = clamp(far / 12, 0, 0.7), px = him[0] + Math.cos(s.ride.yaw) * s.ride.v * lead, pz = him[2] - Math.sin(s.ride.yaw) * s.ride.v * lead
         const aim = hunts ? wrap(Math.atan2(-(pz - me.at[2]), px - me.at[0]) - me.yaw) : toGoal
-        v = age < 14 ? 0 : t.runs * (Math.abs(aim) > 1.4 ? 0.45 : 1)
+        // Behind him she is soon, and there she stays, a neck's length off: whoever rides straight on gets away, and does not know it.
+        v = age < 24 ? 0 : (t.runs + (hunts ? clamp((far - 6.5) * 0.5, 0, 3.4) : 0)) * (Math.abs(aim) > 1.4 ? 0.45 : 1)
         heads(aim + (temper === 'mad' ? 0.35 * Math.sin(s.tick * 0.13) : 0), 3.4)
-        if (hunts && far < 3.6 && age > 30 && Math.abs(bears) < 0.9 && s.ride.kind === 'wheel' && !s.held) {
+        if (hunts && far < 3.3 && age > 60 && Math.abs(bears) < 0.9 && s.ride.kind === 'wheel' && !s.held) {
           // She has him: one peck at the cheese, and he flies on.
           const d = unit([dx, 0, dz])
           throwHim(s, [d[0] * 6.5, 4.4, d[2] * 6.5], true)

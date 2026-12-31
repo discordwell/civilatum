@@ -45,6 +45,8 @@ interface Me {
 /** In and out: longer out than in. */
 const breathes = (t: number): number => Math.sin(t * 0.0185 + 0.4 * Math.sin(t * 0.0185))
 const LIFT = 0.17
+/** So far he can turn his head: along his own shoulder, until the eye on that side has whoever sits on his neck. */
+const AROUND = 2.72
 /** How far he has turned round to whoever rang, 0 to 1. */
 function looks(me: Me, t: number): number {
   if (!me.rang) return 0
@@ -60,10 +62,10 @@ function poseOf(me: Me, t: number): GregPose {
   const swallows = me.stops > t ? Math.sin(clamp((me.stops - t - 20) / 60) * Math.PI) : 0
   return {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
-    turn: me.turn + round * 2.35 * me.to, nod: me.nod - 0.12 * swallows - 0.34 * round, tilt: 0.16 * round * me.to,
+    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.24 * round, tilt: 0.1 * round * me.to,
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
     lids: 0.5 - 0.3 * round + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - 170) / 26),
-    left: 0, up: 0.15 * round, earR: me.earR + 0.35 * shiver(fly - 4), earL: me.earL - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round),
+    left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR + 0.35 * shiver(fly - 4), earL: me.earL - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round),
     shiverR: me.where === 0 ? shiver(fly) : 0, shiverL: me.where === 1 ? shiver(fly) : 0, shiverB: me.where === 2 ? shiver(fly) : t - me.on < 8 ? 0.06 * Math.sin(t * 1.7) : 0,
     tail: strike * 1.5, swing: strike * (me.where === 1 ? 1 : -1) * 1.3 * Math.sin(clamp((fly - 14) / 30) * Math.PI), ring: 0.05 * Math.sin(t * 0.09) + 0.22 * open * Math.sin(t * 0.21),
   }
@@ -105,39 +107,44 @@ export function greg(g: Lies): Actor<Me> {
       me.turn = ease(me.turn, near && !rides ? clamp(side, -0.5, 0.5) : 0.12 * Math.sin(s.tick * 0.0031), 0.012)
       me.nod = ease(me.nod, near && !rides && up < 8 ? -0.16 : 0.05 * Math.sin(s.tick * 0.0043), 0.012)
       const rung = lastSaid(s, 'bell', ID)
-      if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c > 0 ? -1 : 1 })
+      if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c > 5 ? -1 : 1 })
     },
     heard(me, s) { me.stops = Math.max(me.stops, s.tick + 70) }, hears: 40,
     draw(me, sink, s) {
       drawGreg(sink, f, poseOf(me, s.tick))
-      const head = headOf(g, me, s.tick)
-      steam(head, s.tick)
+      steam(noseOf(g, me, s.tick), s.tick)
       flyOf(me, s, f, sink)
     },
     body(me) {
       const lifts = LIFT * breathes(me.t), v: V3 = [0, LIFT * (breathes(me.t + 1) - breathes(me.t)) * 60, 0], round = looks(me, me.t)
       const out: Body[] = SPINE.map(([x, y]) => ({ shape: 'ball', f: turned(atIn(f, [x, y + lifts - BACK - 0.04 - (me.t - me.on < 20 ? 0.1 * clamp(1 - Math.abs(x - me.at) / 2.5) : 0), 0]), g.yaw), half: [BACK, BACK, BACK], floor: 'cloth', v }))
       // Neck and head, wherever they are.
-      const p = poseOf(me, me.t), turn = p.turn ?? 0, bow = (k: number, long: number): V3 => [7.6 + Math.cos(turn * k) * long, 0, -Math.sin(turn * k) * long]
-      for (const [k, long, y, r] of [[0.35, 2.6, 15.6, 3], [0.6, 5.4, 17.6, 2.5], [0.85, 9, 18.6, 2.4], [0.95, 12.4, 17.4, 1.7]] as const) { const q = bow(k, long); out.push({ shape: 'ball', f: turned(atIn(f, [q[0], y - 2.2 * round * k, q[2]]), g.yaw), half: [r, r, r], floor: 'cloth' }) }
+      const [neck, throat, poll, nose] = bones(poseOf(me, me.t))
+      const between = (a: V3, b: V3, u: number): V3 => add(a, sub(b, a), u)
+      for (const [q, r] of [[between(neck, throat, 0.35), 3], [between(neck, throat, 1), 2.6], [between(poll, nose, 0.05), 2.3], [between(poll, nose, 0.45), 1.8], [between(poll, nose, 0.85), 1.4]] as const) out.push({ shape: 'ball', f: turned(atIn(f, q), g.yaw), half: [r, r, r], floor: 'cloth' })
       return out
     },
     where: () => add(g.at, [0, 12, 0]),
   }
 }
-/** The same frame the picture has, without a picture. */
-function headOf(g: Lies, me: Me, t: number): Frame {
-  const p = poseOf(me, t), turn = p.turn ?? 0, f = frameOf(g), a = turn * 0.95
-  const o = atIn(f, [7.6 + Math.cos(turn * 0.75) * 13, 16.8 - 3 * looks(me, t) + 6 * (p.nod ?? 0), -Math.sin(turn * 0.75) * 13])
-  return turned(o, g.yaw + a, 0, (p.nod ?? 0) - 0.5)
+/** Where his neck begins and bends, his poll and his nose, from the ground under him, as shapes/ox.ts draws them: without a picture. */
+function bones({ turn = 0, nod = 0 }: GregPose): [V3, V3, V3, V3] {
+  const on = (o: V3, a: number, along: number, up: number): V3 => [o[0] + Math.cos(turn * a) * along, o[1] + up, o[2] - Math.sin(turn * a) * along]
+  const neck: V3 = [7.4, 14.6, 0], throat = on(neck, 0.3, 3.5, 2.6 + 0.9 * nod), poll = on(throat, 0.63, 3, 2.3 + 1.7 * nod)
+  return [neck, throat, poll, on(poll, 1, 7.4, -4.4 + 7 * nod)]
+}
+/** His nose, and the way it points. */
+function noseOf(g: Lies, me: Me, t: number): Frame {
+  const p = poseOf(me, t), nose = bones(p)[3]
+  return turned(atIn(frameOf(g), nose), g.yaw + (p.turn ?? 0), 0, (p.nod ?? 0) - 0.5)
 }
 /** What he breathes out stands in the cold before him. */
-function steam(head: Frame, t: number): void {
+function steam(nose: Frame, t: number): void {
   for (let i = 0; i < 9; i++) {
     const born = Math.floor((t - i * 13) / 13) * 13, age = (t - born) / 60, out = -(breathes(born + 1) - breathes(born)) * 60
     if (out < 0.25 || age > 1.9) continue
-    const k = i % 2 ? 1 : -1, way = add(mix3(head.x, [0, -1, 0], 0.3), head.z, 0.35 * k), far = 3.4 * (1 - Math.exp(-age * 1.3))
-    soft({ at: add(add(add(head.o, head.z, 0.9 * k), way, far), [0, 1, 0], 0.55 * age * age), size: 0.35 + 1.5 * age, tint: [0.96, 0.97, 1], thick: 0.34 * out * (1 - age / 1.9) ** 1.5, odd: dice(born) })
+    const k = i % 2 ? 1 : -1, way = add(mix3(nose.x, [0, -1, 0], 0.3), nose.z, 0.35 * k), far = 3.4 * (1 - Math.exp(-age * 1.3))
+    soft({ at: add(add(add(nose.o, nose.z, 0.9 * k), way, far), [0, 1, 0], 0.55 * age * age), size: 0.35 + 1.5 * age, tint: [0.96, 0.97, 1], thick: 0.34 * out * (1 - age / 1.9) ** 1.5, odd: dice(born) })
   }
 }
 const FLY = hex(0x1b1a1e), GLASS = hex(0xb8c0cc)
@@ -175,14 +182,14 @@ export function layGreg(site: Site, g: Lies): void {
     points: [ground(-58, 0.8), ground(-46, 0.8), ground(-36, 1), ...[...TAIL].reverse().slice(1).map(([p, r]) => on(add(p, [0, 1, 0], r * 0.8))), ...[-11, -7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
   })
   bell(site, { id: ID, at: hookOf(g, { cast: {}, tick: 0 } as unknown as State).at, note: 9, size: 4.2, on: (s) => hookOf(g, s), by: () => on(STRAP_AT) })
-  // When it has rung one sees him from behind his shoulder, and what comes round.
+  // When it has rung: from the sunny side, across him, at what comes round.
   site.lens({
-    id: 'greg.look', at: on([4, 19, 0]), half: [9, 9, 9], blend: 1.2,
+    id: 'greg.look', at: on([4, 19, 0]), half: [9, 9, 9], blend: 1.4,
     eye(s) {
       const me = s.cast[ID] as Me | undefined
-      if (!me || looks(me, s.tick) < 0.12) return null
-      const him = s.ride.at, face = headOf(g, me, s.tick).o, d = unit(sub([face[0], him[1], face[2]], him)), side: V3 = [-d[2] * me.to, 0, d[0] * me.to]
-      return { at: add(add(add(him, d, -6.4), side, 3.1), [0, 1, 0], 3.4), aim: add(add(him, [0, 2.6, 0]), sub(face, him), 0.5), up: [0, 1, 0], wide: 0.95 }
+      if (!me || s.fall || looks(me, s.tick) < 0.1) return null
+      const [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1] - g.at[1]
+      return { at: on([a - 1.2, y + 3.7, c + 8.4 * me.to]), aim: on([a + 2.6, y + 1.7, c - 3 * me.to]), up: [0, 1, 0], wide: 0.98, both: true }
     },
   })
   site.spot('greg', ...((): [number, number, number] => { const p = ground(-62, 0.8); return [p[0], p[2], g.yaw] })())

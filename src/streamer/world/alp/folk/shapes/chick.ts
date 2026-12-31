@@ -13,7 +13,7 @@ const REST: Record<Bone, V3> = { body: [0, 0.9, 0], head: [0.36, 1.3, 0], jaw: [
 const lies = (p: V3): V3 => [-1 + 0.6 * Math.max(0, p[1] - 1.2), -0.45, 0.25 * Math.sign(p[2])]
 /** Down that stands off: a short thick layer, and over it single threads. */
 const fluff = (long: number, every: number): NonNullable<S['grows']> => [
-  { every, way: lies, long, wide: 0.05, lift: 0.75, curl: 0.55, wild: 0.8, wave: 0.2, round: 0.7, root: 0.86, leaf: [0.8, 1, 0] },
+  { every, way: lies, long: long * 1.15, wide: 0.075, lift: 0.7, curl: 0.55, wild: 0.8, wave: 0.2, round: 0.7, root: 0.86, leaf: [0.8, 1, 0] },
   { every: every * 1.9, way: lies, long: long * 1.45, wide: 0.013, lift: 0.95, curl: 0.7, wild: 1, wave: 0.35, round: 0.8, root: 0.95, leaf: [1, 0.8, 0], near: 2 },
 ]
 export const CHICK = figure({

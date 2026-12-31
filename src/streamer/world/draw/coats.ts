@@ -11,6 +11,7 @@ export const COATS = `
 #if AS_ALP
 vec3 along_;      // the way a hair runs here, in the world; nothing where there is none
 float combed_=0.; // how much light runs over it
+vec2 fwidth_=vec2(0.);
 float thin_=0.;   // how much of the sun comes through from behind
 /** Hairs on a skin that lie along w: the wool, drawn out that way. So that nothing is torn where the way turns there are twenty-four ways, and each hair lies between two of them. k: how fine. About 0, from -1 to 1. */
 float strand(vec3 q, vec3 m, vec3 w, float k, float px){
@@ -75,6 +76,7 @@ export const COMBS = `
     }
     float far_=length(along_);
     along_=far_>1e-6?along_/far_:vec3(0.);
+    fwidth_=fwidth(W.xy);
   }
 #endif
 `
@@ -88,16 +90,16 @@ export const COAT_STUFFS = `
     float lies=tuft.r-.5+.6*(tuft.b-.5);
     soft=furry?.7:.45; napped=furry?1.:.5; tight=9.;
     if(leaf){
-      float h=hash(vec2(floor(W.z*977.),3.)), many=furry?6.:6., s=(W.x+.09*sin(W.x*7.+h*40.)+.05*sin(W.x*17.+h*90.))*many+h*41., one=floor(s), f=fract(s)-.5, g=hash(vec2(one,floor(h*313.)));
+      float h=hash(vec2(floor(W.z*977.),3.)), many=furry?11.:8., s=(W.x+.09*sin(W.x*7.+h*40.)+.05*sin(W.x*17.+h*90.))*many+h*41., one=floor(s), f=fract(s)-.5, g=hash(vec2(one,floor(h*313.)));
       float seen=1.-smoothstep(.3,.9,px*many/max(marks_.y,.001)), up=W.y;
       // It is a wisp of so many hairs, each as thin at its end as a hair is, none as long as the next, and between them one sees what lies below.
       float end_=.52+.48*g, thin2=(.3+.24*fract(g*7.3))*(1.-pow(sat((up-.1)/max(end_-.1,.05)),1.7)), away_=abs(f+.12*(g-.5))-thin2;
       cover=up>end_?mix(.45,0.,seen):mix(1.-.6*up,1.-smoothstep(-.06,.06,away_),seen);
       c*=mix(1.,(.74+.52*g)*(1.08-.9*f*f),seen*smoothstep(0.,.25,up));
-      c*=mix(1.,.9+.2*h,smoothstep(0.,.4,up));
+      c*=mix(1.,furry?.9+.2*h:.95+.1*h,smoothstep(0.,.4,up));
       c*=mix(vec3(1.),vec3(1.1,1.08,1.03),smoothstep(.4,1.,up)*(furry?.9:.6));
       vec3 side_=cross(n,along_);
-      n=normalize(n+side_*(f*.5*seen+(h-.5)*.14)+along_*(hash(vec2(h*17.,5.))-.5)*.12);
+      n=normalize(n+side_*(f*.5*seen+(h-.5)*(furry?.14:.07))+along_*(hash(vec2(h*17.,5.))-.5)*(furry?.12:.06));
       open*=mix(.9,1.,smoothstep(0.,.5,up));
       combed_=(furry?.34:.42)*(.6+.6*g*seen);
       thin_=(furry?.9:.5)*smoothstep(.2,1.,up);
@@ -121,7 +123,7 @@ export const COAT_STUFFS = `
       float s=(y*3.1-ax*.8)*9.+h*7., one=floor(s), f=fract(s)-.5, g=hash(vec2(one,floor(h*313.)+step(0.,x))), seen=1.-smoothstep(.2,.7,px*9./wide);
       // How far it is to its rim, and to the round of its end.
       float rim_=1.-max(ax,length(vec2(ax*.9,max(y-.62,0.)*2.5)));
-      float torn=step(.86,g)*smoothstep(.34,.02,rim_);
+      float torn=step(.86,g)*(1.-smoothstep(.02,.34,rim_));
       // Its edge is of single barbs, and thin.
       cover=mix(1.,smoothstep(-.02,.1,rim_-.1*g)*(1.-torn),seen);
       if(worn<0.){
@@ -152,8 +154,9 @@ export const COAT_STUFFS = `
     // Hardly there: each a thread with threads on it, and the light goes round in it.
     float h=hash(vec2(floor(W.z*977.),3.)), leaf=1.-step(8.,marks_.y);
     soft=1.; napped=1.5; tight=7.;
-    float s=W.x*7.+h*23., f=fract(s)-.5, g=hash(vec2(floor(s),floor(h*313.))), seen=leaf*(1.-smoothstep(.3,.8,px*7./max(marks_.y,.001)));
-    if(leaf>.5&&W.y+.5*(g-.3)*smoothstep(.2,1.,W.y)>1.) cover=1.-seen;
+    float s=(W.x+.1*sin(W.x*6.+h*40.))*9.+h*23., f=fract(s)-.5, g=hash(vec2(floor(s),floor(h*313.))), seen=leaf*(1.-smoothstep(.3,.9,px*9./max(marks_.y,.001)));
+    float end_=.4+.6*g, thin2=(.26+.26*fract(g*7.3))*(1.-pow(sat((W.y-.05)/max(end_-.05,.05)),1.4));
+    if(leaf>.5) cover=W.y>end_?mix(.4,0.,seen):mix(1.-.65*W.y,1.-smoothstep(-.07,.07,abs(f+.12*(g-.5))-thin2),seen);
     c*=mix(1.,(.84+.34*g)*(1.05-.8*f*f),seen)*mix(1.,.88+.26*h,leaf);
     c=mix(c,c*vec3(1.1,1.1,1.05)+.02,smoothstep(.4,1.,W.y)*leaf);
     c*=mix(1.,mix(.66,1.06,smoothstep(0.,.6,W.y)),leaf);
@@ -181,25 +184,22 @@ export const COAT_STUFFS = `
     if(marks_.y<8.){ float seen=1.-smoothstep(.15,.5,px/marks_.y); c*=mix(1.,.62+.5*smoothstep(0.,.3,plate)-.12*plate,seen); n=normalize(n+along_*(plate-.4)*.5*seen); }
     else relief=.006*size_*ring_;
   }else if(K==Eyeball){
-    // Under a drop of water that is the front of it lies the iris, a hollow with folds in it; the light that falls in above comes to rest at its lower side.
-    soft=.2; shine=2.6; tight=700.; mirror_=1.; napped=0.;
-    vec3 seen_=normalize(W+vec3(0.,0.,1e-4));
-    vec2 q=W.xy-f1.xy*vec2(.34,.28);
-    // One looks into it, and the farther in the more it moves against the rim.
-    q+=.13*vec2(dot(way,normalize(cross(vec3(0.,1.,0.),N)+1e-4)),-dot(way,vec3(0.,1.,0.)))*step(0.,W.z);
-    float r=length(q), a=atan(q.y,q.x+1e-5), big=worn>.5&&worn<1.5?.78:.8;
-    float fold_=brushed(vec2(a*1.6,r*.22)+.1,px*2.).r, fold2=brushed(vec2(a*4.1,r*.3)+.6,px*4.).b;
-    vec3 iris=lin(A)*(.75+.9*fold_)*(.75+.6*fold2);
-    iris*=mix(1.35,.5,smoothstep(.2,big,r));
-    iris+=lin(A)*vec3(1.2,1.05,.7)*sat(-q.y*1.7+.05)*(1.-smoothstep(big*.75,big,r))*.9*(glow*.4+.2);
-    float wide=f0.y, pupil=worn<.5?r-(.30+.16*wide):worn<1.5?length(max(abs(q)-vec2(.36,.05+.08*wide),0.))-(.1+.05*wide):length(vec2(max(abs(q.y)-.1,0.)*.5,q.x)*vec2(1.,1.))-mix(.10,.36,wide)*sqrt(max(1.-q.y*q.y/.42,0.));
-    iris=mix(vec3(.003,.003,.005),iris,smoothstep(-.02,.035,pupil));
-    vec3 white_=lin(B)*(.8+.3*tuft.r);
-    white_=mix(white_,white_*vec3(.8,.35,.3),.35*smoothstep(.62,.8,nap.r));
-    c=mix(iris,white_,smoothstep(big-.05,big+.06,r));
-    c*=1.-.75*exp(-sq((r-big)/.075));
+    // Under a drop of water lies the iris, a hollow with folds in it, amber below, where the light comes to rest that falls in above; round it a dark ring. One sees into it, and the farther in the more it moves against its rim.
+    soft=.2; shine=.9; tight=420.; mirror_=0.; napped=0.;
+    float edge_=max(length(fwidth_),.006), pin=worn<.5?0.:worn<1.5?1.:2.;
+    vec2 q=W.xy-f1.xy*vec2(.34,.26);
+    q+=.12*vec2(dot(way,normalize(cross(vec3(0.,1.,0.),N)+1e-4)),-way.y)*step(0.,W.z);
+    float r=length(q), turn=atan(q.y,abs(q.x)+1e-4), big=pin==1.?.72:.8, wide=f0.y;
+    float fleck=textureLod(yarn,vec2(turn*.22,r*.042),clamp(log2(edge_*63.),0.,6.)).a, fold_=textureLod(yarn,vec2(turn*.6+.3,r*.09),clamp(log2(edge_*150.),0.,6.)).r;
+    vec3 iris=lin(A)*(.6+.75*fleck+.35*(fold_-.5))*(.72-.62*q.y);
+    iris+=lin(A)*vec3(1.1,1.,.6)*.35*exp(-sq((r-.42)/.12))*sat(.4-q.y);
+    // Round, level as a slot, or upright and as narrow as the light is strong.
+    float pupil=pin==0.?r-(.36+.16*wide):pin==1.?length(vec2(max(abs(q.x)-(.25+.03*wide),0.),q.y*1.17))-(.17+.08*wide):(abs(q.x)-(.045+.5*wide)*sqrt(max(1.-q.y*q.y/.4,0.)))*.8;
+    vec3 ink=vec3(.003,.002,.003);
+    c=mix(ink,iris*(1.-smoothstep(big-.16,big+.01,r)),smoothstep(-edge_-.01,edge_+.01,pupil));
+    c=mix(c,lin(B)*(.55+.5*tuft.r)*mix(vec3(1.),vec3(.9,.5,.44),.4*smoothstep(.6,.8,nap.r)),smoothstep(big-.02,big+.07,r));
     // Its lid shades it.
-    c*=mix(1.,.42,smoothstep(.05,.75,W.y+f0.x*.7));
+    c*=mix(1.,.45,smoothstep(.1,.8,W.y+f0.x*.55));
     open=1.;
 #endif`
 
@@ -218,13 +218,14 @@ export const COMBED = `
     float back_=pow(max(dot(way,key),0.),2.);
     lit+=glow*sqrt(max(c,vec3(0.)))*c*thin_*lit_*(1.3*back_*pow(1.-e,1.4)+.32*sat(.35-l)*(.3+.7*back_))*open;
     if(K==Eyeball){
-      vec3 to_=reflect(way,n), sky_=mirrored(to_,vec4(r.rgb+shade*.05,1.),.06);
-      float cloud_=smoothstep(.45,.7,blots(to_.xz*.22/max(to_.y+.25,.2)+.3).r)*smoothstep(.02,.3,to_.y);
-      sky_=mix(sky_,glow*.55+shade*.8,cloud_*.55);
+      // What it mirrors: a line of mountains, the sky over it, the sun; and whoever stands before it.
+      vec3 to_=reflect(way,n);
+      float crest=.13+.045*sin(9.*to_.x+7.*to_.z)+.022*sin(31.*to_.x+5.*to_.z), over_=smoothstep(crest-.03,crest+.03,to_.y), fr=.06+.7*pow(1.-e,3.);
+      vec3 sky_=mix(r.rgb*.8+shade*.05,airAt(vec3(to_.x,max(to_.y,0.),to_.z))*(.8+.5*to_.y),over_);
       vec4 he_=himIn(P,to_);
-      sky_=mix(sky_,he_.rgb*1.25,he_.a);
-      float fr=.05+.6*pow(1.-e,3.)+.2*he_.a;
-      lit=lit*(1.-fr)+sky_*fr*1.25*smoothstep(1.05,.4,W.y+f0.x*.9);
+      lit=lit*(1.-fr)+sky_*(fr+.09*over_);
+      lit=mix(lit,he_.rgb*.95+lit*.12,he_.a*.8);
+      lit+=glow*pow(max(dot(to_,key),0.),420.)*2.4*sun;
     }
   }
 #endif

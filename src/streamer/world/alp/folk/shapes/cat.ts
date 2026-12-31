@@ -22,7 +22,7 @@ const inFace = (p: V3): V3 => { const d = sub(p, FACE.o); return [dot(d, FACE.x)
 /** As `turned` has it, for a lump that lies as her head does. */
 const lie = [-1.12, 0.1, -0.1] as const
 
-const EYE = (k: 1 | -1): Eye => ({ at: C(0.6, 0.08, 0.47 * k), r: 0.46, out: dirIn(FACE, [1, 0.06, 0.42 * k]), corner: dirIn(FACE, [0.25, -0.26, -k]), high: 0.62, low: 0.5 })
+const EYE = (k: 1 | -1): Eye => ({ at: C(0.56, 0.08, 0.47 * k), r: 0.5, out: dirIn(FACE, [1, 0.06, 0.42 * k]), corner: dirIn(FACE, [0.25, -0.26, -k]), high: 0.62, low: 0.5 })
 const TAIL: readonly V3[] = [[-3.35, 1.15, 0.2], [-3.95, 0.85, 1.1], [-3.75, 0.42, 1.95], [-3.55, -0.7, 2.42], [-3.5, -2.1, 2.5]], END: V3 = [-3.45, -3.7, 2.45]
 const REST: Record<Bone, V3> = {
   body: [0, 1.4, 0], belly: [-0.7, 1.3, 0], head: C(-0.5, -0.3, 0), earR: C(-0.05, 0.78, 0.62), earL: C(-0.05, 0.78, -0.62), lidR: EYE(1).at, lidL: EYE(-1).at, paw: [1.15, 0.55, 1.75], toes: [1.2, -0.95, 2.35],
@@ -40,7 +40,7 @@ const trunk: L[] = [
 const skull: L[] = [
   { at: C(0, 0.05, 0), r: [1.06, 0.95, 1.08], turn: lie }, ...both((k): L[] => [{ at: C(0.25, -0.35, 0.68 * k), r: [0.62, 0.55, 0.5], turn: lie, soft: 0.3 }, { at: C(0.98, -0.42, 0.22 * k), r: [0.36, 0.27, 0.31], turn: lie, soft: 0.12 }, { at: C(0.78, 0.42, 0.5 * k), r: [0.35, 0.2, 0.36], turn: lie, soft: 0.25 }]),
   { at: C(0.4, 0.3, 0), to: C(1.12, -0.14, 0), r: 0.42, thin: 0.23, soft: 0.25 }, { at: C(0.88, -0.68, 0), r: [0.3, 0.19, 0.28], turn: lie, soft: 0.1 },
-  ...both((k): L[] => [{ at: C(0.92, 0.1, 0.56 * k), r: [0.42, 0.33, 0.4], turn: lie, cut: true, soft: 0.16 }]),
+  ...both((k): L[] => [{ at: C(1.04, 0.08, 0.52 * k), r: [0.3, 0.27, 0.36], turn: lie, cut: true, soft: 0.2 }]),
 ]
 /** Stripes round her, as on a mackerel, broken and never two alike; less than nothing: dark. */
 const stripes = (p: V3): number => {
@@ -67,16 +67,16 @@ const ear = (k: 1 | -1): S => ({
     { every: 0.15, way: () => dirIn(FACE, [0.3, 0.9, -0.5 * k]), long: 0.5, wide: 0.035, lift: 0.5, curl: 0.4, root: 0.9, near: 1, where: (p) => { const [a, b] = inFace(p); return a > 0.05 && b < 1.15 ? 0.7 : 0 } },
   ],
 })
-const hair = (long: number, every: number): NonNullable<S['grows']>[number] => ({ every, way: backwards, long, wide: 0.055, lift: 0.24, curl: 0.3, wild: 0.6, round: 0.5, root: 0.86, leaf: [0.7, 1, 0.8, 0], near: 1, where: (_, n) => (n[1] < -0.35 ? 0 : 1) })
+const hair = (long: number, every: number): NonNullable<S['grows']>[number] => ({ every, way: backwards, long, wide: 0.05, lift: 0.22, curl: 0.3, wild: 0.6, round: 0.5, root: 0.86, leaf: [0.7, 1, 0.8, 0], near: 1, where: (_, n) => (n[1] < -0.35 ? 0 : 1) })
 const whisker = (k: number, i: number): Leaf => {
   const o = C(1.12, -0.42 - 0.07 * (i % 3), (0.32 + 0.05 * (i % 2)) * k), d = dirIn(FACE, [0.35 - 0.1 * (i % 2), 0.16 - 0.13 * i, k])
   return { path: (t) => add(add(o, d, 1.75 * t * (0.75 + 0.1 * i)), [0, -0.35, 0], t * t), out: [0, 1, 0], wide: 0.013, leaf: [1, 0.9, 0.6, 0.25], round: 0.9, root: 0.95 }
 }
 export const CAT = figure({
   id: 'cat', cell: 0.17, reach: 5.4, alp: true, deep: 1.6, bones: REST,
-  paints: { grey: 0x8d877c, dark: 0x393430, white: 0xe9e4da, nose: 0xc58a80, inner: 0xc9a093, iris: 0x86a83a, ball: 0x5e7a2c, rim: 0x1c1614 },
+  paints: { grey: 0x8d877c, dark: 0x393430, white: 0xe9e4da, nose: 0xc58a80, inner: 0xc9a093, iris: 0x86a83a, ball: 0x5e7a2c, rim: 0x2e2420 },
   skins: [
-    { stuff: 'coat', paint: ['grey', 'dark', 'white'], bone: 'body', soft: 0.42, lumps: trunk, patch: stripes, band: (p) => (p[2] > 1.2 && p[1] < 0.85 ? Math.min(p[1] - 0.86, 0.05 - Math.max(p[0] + 1.5, -9) * (p[0] < 0 ? 1 : 9)) : 0.5), grows: [hair(0.6, 0.165), { ...hair(0.85, 0.42), wide: 0.035, lift: 0.5, curl: 0.55, near: 2 }] },
+    { stuff: 'coat', paint: ['grey', 'dark', 'white'], bone: 'body', soft: 0.42, lumps: trunk, patch: stripes, band: (p) => (p[2] > 1.2 && p[1] < 0.85 ? Math.min(p[1] - 0.86, 0.05 - Math.max(p[0] + 1.5, -9) * (p[0] < 0 ? 1 : 9)) : 0.5), grows: [hair(0.52, 0.138), { ...hair(0.8, 0.5), wide: 0.035, lift: 0.5, curl: 0.55, near: 2 }] },
     {
       stuff: 'coat', paint: ['grey', 'dark', 'white'], bone: 'head', soft: 0.24, cell: 0.62, lumps: skull, patch: masks, band: whites,
       grows: [{ ...hair(0.3, 0.105), way: faceway, wide: 0.036, long: (p) => 0.24 + 0.28 * smooth((Math.abs(inFace(p)[2]) - 0.6) / 0.4) * smooth((0.35 - inFace(p)[1]) / 0.3), where: (p) => (apart(p) < 0.5 || inFace(p)[0] > 1.26 ? 0 : 1) }],
@@ -85,7 +85,7 @@ export const CAT = figure({
     ...both((k) => eyeOf<Bone, Paint>(EYE(k), FACE.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'ball', skin: 'grey', edge: 'rim', stuff: 'coat', pupil: 2 })),
     { stuff: 'flesh', paint: 'nose', bone: 'head', cell: 0.3, soft: 0.05, worn: 0.6, band: () => 0.03, lumps: [{ at: C(1.27, -0.2, 0), r: [0.1, 0.085, 0.17], turn: lie }, { at: C(1.27, -0.29, 0), r: [0.08, 0.1, 0.07], turn: lie }, ...both((k): L[] => [{ at: C(1.37, -0.225, 0.1 * k), r: [0.05, 0.03, 0.04], turn: lie, cut: true, soft: 0.02 }])] },
     // The line from her nose down and to both sides: she smiles, and does not know it.
-    ...both((k): S[] => [{ stuff: 'flesh', paint: 'rim', bone: 'head', worn: 0.2, band: () => 7, line: { path: (t) => (t < 0.3 ? C(1.31 - 0.1 * t, -0.36 - 0.5 * t, 0.01 * k) : C(1.28 - 0.42 * (t - 0.3), -0.51 - 0.12 * Math.sin((t - 0.3) * 4.4), (0.01 + 0.62 * (t - 0.3)) * k)), r: (t) => 0.02 * (1 - 0.7 * t), steps: 14, sides: 5 } }]),
+    ...both((k): S[] => [{ stuff: 'flesh', paint: 'rim', bone: 'head', worn: 0.2, band: () => 7, line: { path: (t) => (t < 0.3 ? C(1.31 - 0.1 * t, -0.36 - 0.5 * t, 0.01 * k) : C(1.28 - 0.42 * (t - 0.3), -0.51 - 0.12 * Math.sin((t - 0.3) * 4.4), (0.01 + 0.62 * (t - 0.3)) * k)), r: (t) => 0.013 * (1 - 0.6 * t), steps: 14, sides: 5 } }]),
     { stuff: 'coat', paint: 'white', bone: 'head', near: 1, leaves: both((k) => [0, 1, 2, 3, 4].map((i) => whisker(k, i))) },
     // One paw hangs down, as if somebody had forgotten it there.
     {

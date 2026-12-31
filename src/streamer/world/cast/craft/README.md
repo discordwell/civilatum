@@ -66,6 +66,24 @@ A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a lin
 
 `face.dots`: eyes that are two dots of ink and go where he looks (Mom, the pegs). `face.mouth` on beech is painted and on rubber drawn with a marker; `Mien.open` and `smile` move it. With `real` only the mouth is drawn, for his eyes are beads.
 
+## Grown, and not made (`plant.ts`, `draw/coats.ts`): only on the alp
+
+The great ones (`alp/folk/shapes/`) are no toys. A figure of theirs says `alp: true` (nobody makes it on the island, and the island's program knows nothing of its stuffs) and `deep`: how many times as deep as a toy's its folds are.
+
+- `grows` on a skin of lumps plants leaves on it, `every` so many metres: `way` the way they lie, `long`, `wide` (half), `lift` how far they stand off (radians) and `curl` how much of that is gone at the tip, `wave`, `wild`, `where` how many stay, `leaf` its outline, `shaft: true` for a feather. Each follows the body under it and is held by the same bones; `patch` and `band` colour it as a whole, so where two colours meet the edge is one of hair. Two layers are better than one: a dense one that lies, a thin one that does not.
+- `leaves` are set by hand, one by one: the feathers of a wing, lashes, whiskers.
+- The first `way` of a skin is also how the strands run on the skin itself: it is as light as what grows on it, so that a bald place is hair as well, and from far away it is all there is.
+- They count: 1.5 leaves for each `every` squared, three to ten triangles each. In the middle net they are 1.6 times as far apart and as wide, in the coarsest 2.7 times, or gone with `near: 1`.
+
+| `stuff` | what it is | `worn` |
+|---|---|---|
+| `hide`, `coat` | short hair that lies close; long soft fur. Each leaf is a wisp of eight or eleven single hairs | nothing |
+| `feather` | shaft, barbs, a seam in the second paint, a drop of the third at the tip | how wide that seam is; less than nothing: black that shimmers green and violet |
+| `down` | a chick, a hen's belly: the light goes round in it | nothing |
+| `flesh` | bare skin: a nose, a comb. `band` is how wide its grain is, in metres; 7: none | how wet |
+| `hoof` | horn, beak, claw; with a `seam` it lies in plates that wide, as a hen's leg does | how far from its first paint to its second |
+| `eyeball` | a `bead` that mirrors mountains, the sun, and him, whoever stands before it. `Mien.gaze` turns it, `wide` opens the pupil. Lids and lashes: `alp/folk/shapes/eyes.ts` | 0 a round pupil, 1 a level one, 2 an upright one |
+
 ## Hundreds of one
 
 - `herds(me)` of an actor hands the painter all of them at once: the figure, the frames of its bones one after the other, and for each its seed, where its eyes go and how far they are shut (`Herd` in `types.ts`, `places/coast/flock.ts`). No corner of them goes through the sink, so four hundred cost a quarter of a millisecond. Fill the same arrays again in every picture.
