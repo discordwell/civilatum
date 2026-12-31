@@ -46,8 +46,8 @@ const idles = (s: State): boolean => {
   const c = cursorOf(s)
   return !!c?.on && !c.play && !c.chase && !c.glass
 }
-/** So near to where somebody on his hats wants to be, in metres; and so well he has to look that way, as a cosine. */
-const DELIVERS = 130, THAT_WAY = 0.7
+/** So near to where somebody on his hats wants to be, in metres. */
+const DELIVERS = 130
 /** Seconds between two times it fetches him: out of the water it is sooner there. */
 const AGAIN = { dry: 20, wet: 8 }
 /** Whoever holds a key to the side knows where he wants to go. */
@@ -58,7 +58,7 @@ export function lostAt(s: State, w: World, { steered, lifted }: { steered: numbe
   if (s.tick - lifted < 60 * (swims ? AGAIN.wet : AGAIN.dry)) return false
   // With somebody on top who wants to be close by he is on his way, and nobody takes him off it: 25 m before the daisies the arrow had carried an ox back to the ring road, twice.
   const word = swims ? null : speaker(w, s)
-  if (word && flat(r.at, word.goal) < DELIVERS && Math.cos(Math.atan2(r.at[2] - word.goal[2], word.goal[0] - r.at[0]) - r.yaw) > THAT_WAY) return false
+  if (word && flat(r.at, word.goal) < DELIVERS) return false
   // The ring road leads him over its bridges by itself, and the rag road round its bends, each of which has the sea before it; and while the window is open the arrow is up there.
   // At the mountain's foot it has other things to do; but the pond there keeps whoever steers in it for half a minute.
   if (Math.hypot(r.at[0], r.at[2]) < (swims ? 78 : 120) || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false

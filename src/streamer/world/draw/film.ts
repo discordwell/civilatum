@@ -426,6 +426,11 @@ void main(){
 #if AS_TRASH
   // And where next to no light is it is black.
   c=max(c-(1.-c)*(1.-c)*.024*(1.-.6*discNight.w),0.);
+  // Nothing is painted in the colour as it comes out of the tube: one of the three at nought beside another that is full looks like a poster, or like nobody chose it. So each has a part of the strongest, and what is very
+  // pure is a little less bright.
+  float full_=max(max(c.r,c.g),max(c.b,1e-4)), pure_=1.-min(min(c.r,c.g),c.b)/full_;
+  vec3 least_=full_*vec3(.17,.18,.15), h_=clamp(.5+.5*(c-least_)/(full_*.12),0.,1.);
+  c=(mix(least_,c,h_)+full_*.12*h_*(1.-h_))*(1.-.1*smoothstep(.75,1.,pure_)*smoothstep(.35,.9,full_));
 #endif
 #endif
   float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;
