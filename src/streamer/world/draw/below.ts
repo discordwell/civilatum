@@ -35,9 +35,9 @@ void main(){
   if(on_<=0.) discard;
   vec2 q=vec2(dot(d.xz,way.xy),dot(d.xz,vec2(-way.y,way.x)))/lies.w;
   // From above: a wheel on its edge, a helmet, two ears and the tail behind him.
-  float head=length(q)-.5, ears=length(vec2(q.x+.06,abs(q.y)-.66))-.3;
-  float tail=max(abs(q.y-.16*sin(q.x*3.4))-.055,max(q.x+.5,-1.5-q.x));
-  float it=way.z>1.5?box(q,vec2(1.85,.95),.4):min(min(head,ears),way.z>.5?tail:min(box(q,vec2(.98,.4),.12),tail));
+  float head=length(q*vec2(.94,1.))-.56, ears=length(vec2(q.x+.1,abs(q.y)-.74))-.37;
+  float tail=max(abs(q.y-.2*sin(q.x*3.6+1.8))-.05,max(q.x+.5,-1.55-q.x));
+  float it=way.z>1.5?box(q,vec2(1.85,.95),.4):min(min(head,ears),way.z>.5?tail:min(box(q,vec2(.92,.4),.22),tail));
   float in_=1.-smoothstep(-up.w,up.w,it), r=length(q)/(way.z>1.5?2.9:2.1), halo=max(1.-r*r,0.);
   halo*=halo*(1.-in_);
   // Of a bright floor the lamp makes hardly more: of a dark one all there is.

@@ -1,11 +1,11 @@
 import { mul, turned } from '../../../deadwatch/ending/mesh'
 import type { Actor, GiftKind, Site, V3, World } from '../../types'
 import { along } from '../../places/ring/road'
-import { find, shown } from '../finds'
+import { bobs, find, hangs, rayOf, shown, STARRY, stars, type Hangs } from '../finds'
 import { KINDS } from './all'
 import { near, shove } from './rules'
 
-// Where each of the six lies until he comes: it moves by itself, and cannot wait when he is near.
+// Where each of the six lies until he comes: like a hat, in the same light (finds.ts).
 //
 //   gift(site, 'spring', x, z)              on whatever is there
 //   gift(site, 'balloon', x, z, 45)         the highest thing below that height
@@ -13,9 +13,9 @@ import { near, shove } from './rules'
 /** Metres along the ring road (places/ring/road.ts). */
 const WEST = 296
 
-interface Home { yaw: number; glad: number; back: number; y: number | null }
-/** From here it sees him, and hopes; before that it goes round once in six seconds. So much larger it lies there than it is in the gap. */
-const HOPES = 12, ROUND = (Math.PI * 2) / 360, LARGE = 1.3
+interface Home extends Hangs { back: number; y: number | null }
+/** So much larger it lies there than it is in the gap. */
+const LARGE = 1.3
 
 export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: number): void {
   const land = site.land(x, z) || 0, id = `gift-${kind}-${Math.round(x)}-${Math.round(z)}`
@@ -23,28 +23,27 @@ export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: nu
   const at = (me: Home): V3 => [x, me.y ?? land, z]
   site.actor({
     id, at: [x, from ?? land, z], wakes: 120, seen: 190,
-    begin: () => ({ yaw: 0, glad: 0, back: 0, y: null }),
+    begin: () => ({ yaw: 0, caught: 0, back: 0, y: null }),
     lure: (me, s) => (me.y === null || (s.gifts?.away[id] ?? 0) > s.tick ? null : at(me)),
     step(me, s, w: World) {
       me.y ??= w.solid.under(x, from ?? land + 2, z)?.y ?? land
       const away = s.gifts?.away[id]
       if (away !== undefined && away > s.tick) return void (me.back = 0)
       if (away !== undefined && !me.back) me.back = s.tick
-      const r = s.ride, far = Math.hypot(r.at[0] - x, r.at[2] - z)
-      const to = Math.atan2(z - r.at[2], r.at[0] - x) - me.yaw
-      me.yaw += far < HOPES ? Math.atan2(Math.sin(to), Math.cos(to)) * 0.12 : ROUND
-      me.glad += ((far < HOPES ? 1 : 0) - me.glad) * 0.08
+      const r = s.ride
+      hangs(me, s, at(me))
       if (r.kind === 'wheel' && near(s, r, at(me))) shove(s, { kind, home: id, n: 0, tick: s.tick }, at(me))
     },
-    lights: (me, s) => (me.y === null || (s.gifts?.away[id] ?? 0) > s.tick ? [] : [shown(at(me))]),
+    lights: (me, s) => (me.y === null || (s.gifts?.away[id] ?? 0) > s.tick ? [] : [shown(at(me), 1, rayOf(me, s))]),
     draw(me, sink, s, shot) {
       if (me.y === null || (s.gifts?.away[id] ?? 0) > s.tick) return
       const o = at(me), t = s.tick / 60 + x
       const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
       const size = LARGE * (me.back ? Math.min(1, (s.tick - me.back) / 20) : 1) * Math.max(1, Math.min(1.5, far / 50))
-      const mood = { t, s, g: { kind, home: id, n: 0, tick: -1e6 }, stuck: null, glad: me.glad, shot }
-      const up = k.lies ? 0 : (0.3 + 0.06 * Math.sin(t * 1.9)) * (1 - me.glad) + Math.abs(Math.sin(t * 6.2)) * 0.55 * me.glad
+      const mood = { t, s, g: { kind, home: id, n: 0, tick: -1e6 }, stuck: null, glad: me.caught ? Math.min(1, (s.tick - me.caught) / 24) : 0, shot }
+      const up = k.lies ? 0 : 0.34 + bobs(t)
       const f = turned([o[0], o[1] + 0.02 + up, o[2]], me.yaw)
+      if (far < STARRY) stars(sink, o, size * 0.82, t)
       const g = { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }
       if (k.lies) k.lies(sink, g, mood)
       else k.draw(sink, { ...g, o: [g.o[0], g.o[1] - k.foot * size, g.o[2]] }, mood)

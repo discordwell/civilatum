@@ -1,4 +1,4 @@
-import { add, atIn, clamp, cross, hex, mix3, mul, rod, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, cross, hex, mix3, mul, rod, smooth, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { lathe } from '../../../roll/props/kit'
 import { STUFF, type Shot } from '../../types'
 import { cutout, type P2 } from './shape'
@@ -20,22 +20,14 @@ export interface PointerLook {
   tint?: RGB
 }
 
-/** So far it turns over its point at the most: there it stands on it. */
-const OVER = 2.62, STEPS = 24
-/** How far it has to turn over for all of it to be `room` metres (of its own five) and more over its point: the least that does. */
-const overs = Array.from({ length: STEPS + 1 }, (_, i) => { const a = (i / STEPS) * OVER; return { a, low: Math.min(...SHAPE.map(([x, y]) => y * Math.cos(a) + x * Math.sin(a))) } })
-function overFor(room: number): number {
-  const i = overs.findIndex(({ low }) => low >= -room)
-  if (i < 0) return OVER
-  if (!i) return 0
-  const [p, q] = [overs[i - 1]!, overs[i]!]
-  return p.a + (q.a - p.a) * clamp((-room - p.low) / Math.max(1e-4, q.low - p.low))
-}
+/** So far it turns over its point at the most: there it stands on it. As high as `CLEAR` things stand about on the ground: it keeps so far above that, or one sees only its point behind a wall. And within `TURNS` metres it has
+ * turned all the way: half way over it is a white triangle and no arrow. */
+const OVER = 2.62, CLEAR = 2.4, TURNS = 1.3
 /** The frame of the arrow whose point is at `tip`, for an eye at `eye`: x its face, y up along it. */
 export function pointerFrame(tip: V3, eye: V3, ground = -Infinity, size = 1): Frame {
   const x = unit([eye[0] - tip[0], eye[1] - tip[1], eye[2] - tip[2]]), side = unit(cross(x, [0, 1, 1e-4])), up = cross(side, x)
   // From above it is shorter over the ground than it is.
-  const a = overFor((tip[1] - ground - 0.35) / (size * Math.max(0.3, up[1]))), [c, s] = [Math.cos(a), Math.sin(a)]
+  const a = OVER * smooth((5 - (tip[1] - ground - CLEAR) / (size * Math.max(0.3, up[1]))) / TURNS), [c, s] = [Math.cos(a), Math.sin(a)]
   const y: V3 = [up[0] * c + side[0] * s, up[1] * c + side[1] * s, up[2] * c + side[2] * s]
   return { o: tip, x, y, z: cross(x, y) }
 }
