@@ -29,7 +29,7 @@ const NEAR = { on: 6, off: 10, falls: 45 }
  * but it does not tell me so. Annoyed, lost" (a stranger, 2026-12-31). */
 const TURNS = 0.35, SURE = 50
 /** Less than so far beside where he looks is straight on, in radians, and more than that is to the side. */
-const ASIDE = [0.2, 0.36] as const
+const ASIDE = [0.2, 0.36] as const, BEHIND = 2
 /** How much of the picture it keeps clear at each side; and under it stands his face. */
 const EDGE = { x: 0.06, top: 0.1, low: 0.46 }
 /** Both ways up end at the ring: it hangs over that, and nothing that is written on it is covered. */
@@ -131,8 +131,8 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   // Under two thumbs it hangs in its corner and not over the goal: there it says which way to turn. It had said straight on for whatever was in the picture, and the sea lay to the left ("so it is not true", 2026-12-31).
   const thumbs = document.querySelector<HTMLElement>('.cheese[data-thumbs=true]'), off = wrap(Math.atan2(p[2] - goal.to[2], goal.to[0] - p[0]) - s.ride.yaw)
   if (Math.abs(off) < ASIDE[0]) was.turns = 0
-  else if (Math.abs(off) > ASIDE[1] && (!was.turns || Math.abs(off) < 2.6)) was.turns = Math.sign(off)
-  const points = thumbs ? (was.turns ? (was.turns > 0 ? 'left' : 'right') : 'down') : !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
+  else if (Math.abs(off) > ASIDE[1]) was.turns = Math.abs(off) > (was.turns === BEHIND ? 2.2 : 2.6) ? BEHIND : Math.sign(off)
+  const points = thumbs ? (was.turns === BEHIND ? 'back' : was.turns ? (was.turns > 0 ? 'left' : 'right') : 'down') : !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
   // The mountain as the jelly has it in its head: as a sign it had been "a green head and shoulders" (a stranger, 2026-12-31).
   const picture = who?.lift.want ? wishPicture(who.id, who.lift.want) : r.beta ? null : wishPicture('up', mountain)
   if (!picture && !r.beta) return null
