@@ -30,6 +30,10 @@ const KINDS: Record<string, readonly Part[]> = {
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- the alp
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
+  // The high meadow (alp/places/meadow).
+  clocks: [['whoosh', 0.7, 0.55, 0.1], ['gasp', 0.4, 1.2, 0.3]], lofted: [['flap', 0.8, 1.3], ['whoosh', 0.9, 0.8, 0.04], ['whee', 0.5, 1.1, 0.25]], silk: [['flap', 0.4, 1.6]], hayed: [['hiss', 0.14, 0.9], ['flap', 0.2, 1.7]],
+  lark: [['peep', 0.1, 1.9], ['peep', 0.1, 2.2, 0.09], ['peep', 0.09, 2, 0.17], ['peep', 0.1, 2.4, 0.26], ['peep', 0.08, 2.1, 0.35], ['peep', 0.09, 2.3, 0.44]], schnarr: [['clack', 0.14, 2.2], ['clack', 0.12, 2.3, 0.05], ['clack', 0.1, 2.2, 0.1], ['clack', 0.08, 2.4, 0.15]],
+  noses: [['plop', 0.4, 1.5]], rake: [['plank', 0.9, 0.7]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
   bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], howdy: [['cheer', 0.5, 1.1, 0.1]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],

@@ -1,9 +1,15 @@
 import { add, sub, unit } from '../../../../deadwatch/ending/mesh'
 import type { Place, Site, V3 } from '../../../types'
 import { bell } from '../../bells'
-import { flora, land, paint, roads } from './ground'
+import { flora, land, paint, roads, THROUGH } from './ground'
+import { answers } from './answers'
+import { hayAt, mownSide } from './mown'
 import { gregLives, lie, strap } from './ox'
 import { FIELD, SPUR } from './plan'
+import { rake } from './rake'
+import { whoLivesHere } from './small'
+import { storm } from './storm'
+import { post, spring } from './tools'
 
 // The high meadow: the largest open place on the alp and the quietest. Grass, wind, an ox.
 
@@ -11,10 +17,22 @@ export const meadow: Place = {
   id: 'meadow', file: 'meadow', ...FIELD, land, paint, roads, flora,
   *build(site: Site) {
     ox(site)
+    site.way({ id: 'through', pull: 7, points: THROUGH.map(([x, z]): V3 => [x, site.land(x, z), z]) })
+    storm(site)
+    site.lure({ id: 'meadow.through', at: [-88, site.land(-88, -172.4), -172.4], way: -0.45, far: 24, hits: 3 })
     site.spot('gate', -66, -184, 0)
     site.spot('view', -66, -184, 0.16)
+    site.spot('clocks', -96, -176.5, -0.5)
     site.spot('hill', -33, -249.5, -0.4)
     yield
+    yield* mownSide(site)
+    post(site)
+    yield
+    spring(site)
+    yield
+    rake(site)
+    answers(site, hayAt)
+    whoLivesHere(site)
   },
 }
 

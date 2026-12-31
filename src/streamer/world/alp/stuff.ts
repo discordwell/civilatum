@@ -47,7 +47,7 @@ export type AlpStuff = keyof typeof ALP
 
 /** What each is painted as as long as nobody has given it a look of its own. */
 export const LIKE: Readonly<Record<AlpStuff, number>> = {
-  beam: STUFF.wood, board: STUFF.wood, cut: STUFF.wood, shingle: STUFF.wood, bark: STUFF.wood, rock: STUFF.stone, wall: STUFF.stone, flag: STUFF.stone, soil: STUFF.dirt, moss: STUFF.leaves, straw: STUFF.cloth,
+  beam: STUFF.wood, board: STUFF.wood, cut: STUFF.wood, shingle: STUFF.wood, bark: STUFF.wood, rock: STUFF.stone, wall: STUFF.stone, flag: STUFF.stone, soil: STUFF.dirt, moss: STUFF.leaves, straw: STUFF.matt,
   petal: STUFF.leaves, leaf: STUFF.leaves, stalk: STUFF.leaves, skin: STUFF.gloss, brass: STUFF.metal, iron: STUFF.metal, tin: STUFF.metal, rope: STUFF.cloth, wool: STUFF.fur, feather: STUFF.fur, hide: STUFF.fur, fur: STUFF.fur,
   horn: STUFF.gloss, eye: STUFF.gloss, snow: STUFF.matt, ice: STUFF.gloss, shell: STUFF.gloss, clay: STUFF.matt, glass: STUFF.glass, dew: STUFF.gloss, glow: STUFF.glow,
 }
