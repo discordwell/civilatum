@@ -1,6 +1,9 @@
+import { brook } from './brook'
 import type { Place, Site } from '../../types'
 import { BETWEEN } from '../flora/between'
+import { meadow } from '../flora/clocks'
 import { standIn } from '../standins'
+import { hut } from './hut'
 import { edge } from './edge'
 import { cellar, yard } from './yard'
 
@@ -18,9 +21,9 @@ const E = 0, N = Math.PI / 2, W = Math.PI, S = -Math.PI / 2
 export const PLACES: readonly Place[] = [
   // Under the hut, and before it: its ground is not there.
   cellar,
-  plot('hut', 0, 0, 62, 60, [0, -146, S]),
+  hut,
   yard,
-  plot('brook', 214, -90, 66, 170, [196, -6, N]),
+  brook,
   plot('garden', 158, 100, 62, 50, [92, 158, E]),
   plot('hens', -152, 100, 56, 46, [-104, 158, N]),
   edge,
@@ -29,5 +32,5 @@ export const PLACES: readonly Place[] = [
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
-  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build: standIn('alp') },
+  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build(site) { site.actor(meadow); standIn('alp')(site) } },
 ]
