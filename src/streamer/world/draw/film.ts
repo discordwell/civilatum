@@ -316,7 +316,13 @@ void main(){
     float ao=mix(k.r*k.r*.35+k.r*.65,1.,hollow(eye+way*far)?1.:lit*.45);
     c*=mix(vec3(ao*.94,ao*.9+.01,ao*.96+.015),vec3(ao),ao);
     vec3 d=way/length(way);
-    float facing=max(dot(d,key),0.), thick=1.-exp(-min(far,75.)*.017);
+    float facing=max(dot(d,key),0.);
+#if AS_TRASH
+    // The first metres before the lens are clear: a veil over what is near takes the black out of the picture.
+    float thick=1.-exp(-max(min(far,75.)-9.,0.)*.02);
+#else
+    float thick=1.-exp(-min(far,75.)*.017);
+#endif
     if(well.w>0.){
       c*=1.-.12*well.w*(1.-exp(-min(far,40.)*.03));
       c+=well.w*glow*k.g*(.016+.045*facing*facing+.2*pow(facing,6.));
@@ -369,7 +375,13 @@ void main(){
   if(him.z>0.){
     vec2 v=(uv-him.xy)*vec2(size.x/size.y,1.)/him.z;
     float k=exp(-dot(v,v)*.5);
+#if AS_TRASH
+    // On him, that is, and a little off what stands behind him.
+    float his_=1.-clamp(base.a*3.,0.,1.);
+    c=mix(vec3(bright(c)),c,.93+.12*k)*mix(.97-.19*exp(-dot(v,v)*.6),1.1,his_);
+#else
     c=mix(vec3(bright(c)),c,.93+.12*k)*(.95+.15*k);
+#endif
   }
   if(has.z>.5) c+=texture(halo,uv).rgb*(.17+.03*moment.x);
   // Rain, in three depths. Less than nothing: it falls upwards.
@@ -407,6 +419,10 @@ void main(){
   c+=(vec3(-.006,.0,.014)*smoothstep(0.,.03,g)*(1.-smoothstep(0.,.32,g))+vec3(.014,.005,-.018)*smoothstep(.3,.9,g))*(1.-.7*discNight.w);
   c=max(mix(vec3(bright(c)),c,1.+(.17+.03*moment.x)*(1.-smoothstep(.5,1.,g))),0.);
   c=dis(min(c,1.));
+#if AS_TRASH
+  // And where next to no light is it is black.
+  c=max(c-(1.-c)*(1.-c)*.024*(1.-.6*discNight.w),0.);
+#endif
 #endif
   float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;
   color=vec4(c+grain*.012,1.);

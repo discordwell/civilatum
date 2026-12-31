@@ -62,26 +62,32 @@ vec4 holeAt(vec3 p,int surface,out float rim){
 }
 
 vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float px){
+  // What is bitten out of its edges (dairy.ts) has the grain of the cut as if that were flat, and no pockets.
+  vec3 flat_=vec3((Q.x<0.?-1.:1.)*wedge.y,wedge.x,0.);
+  vec3 Q=K==Crumb?Q-flat_*dot(Q,flat_):Q;
   mat3 B=mat3(pose[0]);
   vec3 look=safe(-V*B), light=safe(key*B), hv=safe(V+key);
   float side=abs(Q.z), r=length(Q.xy);
   float edge=shine(1.-sat(dot(n,V)),3.);
   float fine=1.-smoothstep(.004,.022,px);
   float damp=(nap.g-.5)*.08+(fleck.b-.5)*.09;
+  // It is a heavy thing on the ground: bright on top, and darker the lower one looks.
+  float low_=(P.y-pose[0][3].y)/max(length(pose[0][0].xyz),.01), falls=mix(.66,1.,smoothstep(-1.,.4,low_));
   vec3 lit;
-  if(K==Wax||(K==Crumb&&(r>.975||(side>.471&&r>.875)))){
+  if(K==Wax||(K==Crumb&&side>.335&&r>.875)){
     // Broad thumb marks under the polish, and small dents from all he has been over. They turn with it: so what shines breaks up and wanders.
     vec3 thumbs=sin(Q*13.+Q.yzx*5.)*sin(Q.zxy*9.-Q*4.), dents=sin(Q*31.+Q.yzx*11.)*sin(Q.zxy*23.-Q*8.);
     vec3 w=safe(n+safe(B*(thumbs+.001))*.075+safe(B*(dents+.001))*.07+safe(B*(fleck.rgb-.5))*.024);
     float thin=1.-smoothstep(.0,.105,min(detail.y,1.-detail.y)+damp*.18);
     float scratch=smoothstep(.8,.99,nap.r)*smoothstep(.52,.81,fleck.r)*fine;
-    vec3 red=mix(vec3(.364,.008,.01),vec3(.56,.015,.014),.5+dents.x*.2+thumbs.y*.24+damp);
-    red=mix(red,vec3(1.,.25,.045),.39*thin+.59*scratch);
+    vec3 red=mix(vec3(.22,.004,.009),vec3(.36,.007,.013),.5+dents.x*.2+thumbs.y*.24+damp);
+    red=mix(red,vec3(.9,.2,.045),.3*thin+.45*scratch);
     float l=sat(dot(w,key))*sun;
     lit=painted(red,w,sun,around,.85);
     // In shade it stays red wax, and does not turn to plum.
     lit=mix(red*dot(lit/max(red,vec3(.004)),vec3(.5,.35,.15))*vec3(1.12,1.,.9)+red*shade*.16,lit,smoothstep(0.,.4,l));
-    lit+=glow*vec3(.086,.003,.002)*(1.-sat(dot(key,w)));
+    lit+=glow*vec3(.04,.0015,.001)*(1.-sat(dot(key,w)))+red*his*besideHim(w,sun)*.6;
+    lit*=mix(1.,falls,.8);
     vec3 r_=reflect(-V,w);
     lit+=vec3(1.,.86,.74)*bright(mirrored(r_,around,.2))*(.015+.13*edge)+vec3(1.,.9,.78)*bright(top)*around.a*(.05*smoothstep(.35,.8,r_.y)+.3*smoothstep(.8,.96,r_.y));
     lit+=glow*sun*(vec3(.22,.16,.12)*shine(dot(w,hv),26.)+vec3(.55,.47,.4)*shine(dot(w,hv),150.));
@@ -89,6 +95,8 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     int surface=K==Crumb?2:abs(m.z)>.7?0:1;
     float rim;
     vec4 h=holeAt(Q,surface,rim);
+    bool gnawed=K==Crumb&&detail.z>.5;
+    if(gnawed) rim=9.;
     float aa=clamp(px*.53,.0006,.03);
     rim+=.0012*(fleck.g-.5);
     float inside=1.-smoothstep(-aa,aa,rim);
@@ -98,18 +106,25 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     float cut=detail.x>.5?1.:dot(vec2(abs(Q.x),Q.y),wedge.yx);
     float crumbs=surface==2?1.:1.-smoothstep(0.,.038,cut);
     float pore=smoothstep(.11,.45,.54-fleck.g)+smoothstep(.23,.46,.48-nap.g);
-    vec3 base=mix(vec3(1.,.68,.17),vec3(1.,.434,.055),smoothstep(.33,.9,rind));
-    base+=vec3(.03,.11,.08)*crumbs;
-    base*=1.+damp+fine*(.12+.34*crumbs)*(nap.a-.5)-pore*(.17+.19*crumbs);
+    // Where the knife went it is paler and drier than outside, and dark in its inmost corner. Its edges are a little round.
+    vec3 base=surface==2?vec3(.97,.72,.27)*mix(.42,1.,smoothstep(.03,.34,r)):mix(vec3(.6,.335,.055),vec3(.55,.255,.03),smoothstep(.33,.9,rind));
+    // A bite is hollow: its middle lies in its own shade.
+    if(gnawed) base*=mix(vec3(.78,.62,.5),vec3(1.),sq(2.*detail.y-1.));
+    float worn=gnawed?0.:surface==2?1.-smoothstep(0.,.034,min(.485-side,.996-r)):1.-smoothstep(0.,.034,cut);
+    vec3 over_=surface==2?(.485-side<.996-r?vec3(0.,0.,sign(Q.z)):vec3(Q.xy/max(r,.01),0.)):-flat_;
+    base=mix(base,vec3(.95,.7,.3),surface==2?.35*worn:.75*crumbs);
+    base*=1.+damp+fine*(.12+.16*crumbs)*(nap.a-.5)-pore*(.17-.07*crumbs);
     vec3 toward=h.xyz-Q;
     vec3 grain=(nap.rgb-.5)*(.05+.12*crumbs)*fine+(fleck.rgb-.5)*.088;
-    vec3 w=safe(B*(m+grain+safe(toward-m*dot(toward,m))*lip*.79));
+    vec3 w=safe(B*(m+grain+over_*worn*.9+safe(toward-m*dot(toward,m))*lip*.79));
     float l=dot(w,key);
     lit=painted(base,w,sun,around,.85);
-    lit+=glow*vec3(.34,.164,.019)*(1.-sun*smoothstep(-.4,.72,l));
-    lit+=glow*vec3(.175,.115,.03)*(lip+.72*crumbs+edge*.5);
+    // Cheese does not go green under a blue sky.
+    lit=mix(lit,base*dot(lit/max(base,vec3(.004)),vec3(.45,.45,.1))*vec3(1.27,.94,.68),surface==2?.75:.4);
+    lit+=base*his*besideHim(w,sun)*mix(.45,.8,smoothstep(-.4,1.,low_));
+    lit+=glow*base*(.1*(1.-sun*smoothstep(-.4,.72,l))+.2*lip+.32*worn+.12*edge);
     lit+=glow*sun*(.065+.1*crumbs)*shine(dot(w,hv),33.)*(.4+nap.a);
-    lit*=1.-.27*smoothstep(.836,.89,rind);
+    lit*=(1.-.27*smoothstep(.836,.89,rind))*falls;
     if(inside>0.){
       vec3 o=Q-h.xyz;
       float b=dot(o,look);
@@ -123,16 +138,23 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
       float over=surface==1?length(hit.xy)-.996:dot(hit-Q,m);
       float lights=smoothstep(-.02,.025,over)*smoothstep(-.05,.02,dot(light,m))*sun;
       float sky=sat(.36+.4*dot(wall,m)+.6*ww.y);
-      vec3 pit=mix(vec3(1.,.47,.063),vec3(.84,.185,.012),deep);
+      vec3 pit=mix(vec3(.74,.31,.04),vec3(.56,.13,.009),deep);
+      if(surface==2) pit=mix(pit,vec3(.6,.36,.1),.5);
       vec3 pocket=painted(pit,ww,lights,around,.52);
       pocket*=mix(1.,.26+.81*sky,(1.-lights)*smoothstep(.0,.28,deep));
-      pocket+=glow*pit*vec3(.23,.22,.02)*(.23+.77*sky);
+      pocket+=glow*pit*.1*(.23+.77*sky)+pit*his*besideHim(ww,lights)*.35;
       pocket+=glow*lights*.21*shine(dot(ww,hv),35.);
-      pocket+=glow*vec3(.23,.115,.018)*lip*sky;
+      pocket+=glow*base*.2*lip*sky;
+      // Darkest under its upper edge: that is what says that it goes in.
+      vec3 up_=vec3(0.,1.,0.)*B;
+      up_=safe(up_-m*dot(up_,m));
+      pocket*=mix(1.12,.4,smoothstep(-.6,.8,dot(o,up_)/max(h.w,.001)))*falls;
       lit=mix(lit,pocket,inside);
     }
   }
   float d=min(distance(P,soleA),distance(P,soleB));
-  return lit*(1.-.73*exp(-sq(d*8.4))-.23*exp(-sq(d*3.4)));
+  // Where his feet stand, and round them where he keeps the light off.
+  float mid_=distance(P,.5*(soleA+soleB));
+  return lit*(1.-.7*exp(-sq(d*8.4)))*(1.-.3*exp(-sq(d*3.2)))*(1.-.22*exp(-sq(mid_*1.9)));
 }
 `
