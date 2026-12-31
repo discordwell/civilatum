@@ -286,9 +286,12 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   // The name of the place he leaves has nothing to say up there.
   r.seen.card = null
   ends(s)
+  // Onto what is soft there, whatever he still holds: a thumb that lay on the stick had carried him through a cloud and behind a beam.
   const spot = w.spots[`${place.id}.land`]
-  if (spot) fallOnto(s, spot, 20)
+  if (spot) fallOnto(s, spot, 3)
   else fallIn(s, place.x, place.z)
+  // And he looks at whoever has done that to him, all the way down.
+  s.act = { kind: 'look', tick: s.tick, what: 'hi' }
 }
 
 /** Esc shuts the window called Trash, unless that is broken: then it is the way out of the game, as always. */

@@ -86,6 +86,8 @@ export const sky: Actor<SkyMe> = {
     if (at[1] > y + 0.7) return
     // Down. The ground has a hole in his shape, and the rest is a fall like any other.
     s.held = null
+    // Whoever has looked at us on the way has other things to do now.
+    if (s.act?.kind === 'look') s.act = null
     me.down = s.tick
     s.safe = { at: [at[0], y, at[2]], yaw }
     const wet = (waterAt(w, at[0], at[2]) ?? -1e9) >= y
