@@ -10,7 +10,7 @@ import { TICK_SEC } from '../sim/types'
 import type { SensesConfig } from '../sim/systems/senses/types'
 import type { Action, GameEvent, GameState } from '../sim/types'
 import { updatedLine } from './panes'
-import { clearSave, lendDrive, persist, readSave, saveGame } from './save'
+import { clearSave, elsewhere, lendDrive, persist, readSave, saveGame } from './save'
 import { toast } from './toasts'
 import { isDevSession, pickSeed, urlFixture, urlHappening } from './url'
 
@@ -159,6 +159,12 @@ function frame(now: number): void {
 /** A hidden tab stops the frames, so the stream would freeze and snap back: pause it instead, and save it there. */
 function onVisibility(): void {
   if (document.hidden) leaving()
+  else comesBack()
+}
+
+/** Somebody looks at this page again. If the run was streamed on in another one meanwhile, this one begins anew with that. */
+function comesBack(): void {
+  if (!document.hidden && elsewhere()) location.reload()
 }
 
 /** The page is hidden or closed (a reload, a closed tab): the stream waits, saved at this second. */
@@ -178,6 +184,7 @@ export function startTicker(): () => void {
     raf = requestAnimationFrame(frame)
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', leaving)
+    window.addEventListener('focus', comesBack)
   }
   let stopped = false
   return () => {
@@ -187,6 +194,7 @@ export function startTicker(): () => void {
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', leaving)
+      window.removeEventListener('focus', comesBack)
     }
   }
 }

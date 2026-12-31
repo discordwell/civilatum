@@ -275,13 +275,16 @@ try {
       }, undefined, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
       // Whoever taps the link twice has two. The old one wrote its hour-old run over the newer one as soon as it was looked at or shut (2026-12-31). A script's pages all think that they are in front, so they are told.
       tabs: () => visit('', async (page, fail) => {
-        const told = (it, what) => it.evaluate((what) => void dispatchEvent(new Event(what)), what), hats = (it) => it.evaluate(() => cheese.state().found.length)
+        const told = (it, what) => it.evaluate((what) => void dispatchEvent(new Event(what)), what)
+        // By their names: he finds one by himself on the way.
+        const lacks = (it, ...all) => it.evaluate((all) => all.filter((hat) => !cheese.state().found.includes(hat)).join(' and '), all)
         const finds = async (it, hat) => {
           await it.keyboard.down('KeyW')
           await rides(it, 60)
           await it.evaluate((hat) => { const s = cheese.state(); s.found.push(hat); s.hats.push(hat); s.sway.push([0, 0]); s.swayV.push([0, 0]) }, hat)
           await it.keyboard.up('KeyW')
-          await pictures(it, 2)
+          // A real page writes him down as it goes behind; this one, which thinks it is in front, does it every few seconds.
+          await it.waitForFunction((hat) => localStorage.getItem('big-cheese/run')?.includes(`"${hat}"`), hat, { timeout: 20000 * PATIENCE }).catch(() => fail(`he has the ${hat}, and it is not written down`))
         }
         // Whoever is behind draws nothing.
         const behind = async (it) => { await told(it, 'blur'); await it.evaluate(() => { window.requestAnimationFrame = () => 0 }) }
@@ -297,7 +300,7 @@ try {
         await page.keyboard.up('KeyW')
         if (loads > 1) fail(`a second tab loaded itself ${loads} times while he was played in the first one`)
         await behind(page)
-        if (await hats(other) !== 1) fail('a second tab does not begin with the run of the first one')
+        if (await lacks(other, 'duck')) fail('a second tab does not begin with the run of the first one')
         await finds(other, 'party')
         await behind(other)
         // Behind the other one it writes nothing, and looked at it goes on with him as he is now.
@@ -306,13 +309,13 @@ try {
         await told(page, 'focus')
         if (!(await anew)) return fail('the first tab, looked at again, goes on with the run it had, and writes that over the newer one')
         await drawn(page)
-        if (await hats(page) !== 2) fail(`the first tab, looked at again, has ${await hats(page)} of 2 hats`)
-        await finds(page, 'box')
+        if (await lacks(page, 'duck', 'party')) fail(`the first tab, looked at again, lacks the ${await lacks(page, 'duck', 'party')}`)
+        await finds(page, 'crown')
         await told(page, 'blur')
         await other.close()
         await page.reload()
         await drawn(page)
-        if (await hats(page) !== 3) fail(`the second tab was shut, and ${await hats(page)} of 3 hats are left`)
+        if (await lacks(page, 'duck', 'party', 'crown')) fail(`the second tab was shut, and the ${await lacks(page, 'duck', 'party', 'crown')} is gone`)
       }),
       // He had rolled on the first picture for ever (2026-12-31). A page of yesterday that names what a newer version has taken away is fetched anew by itself; and where that does not help it says so.
       lost: () => {

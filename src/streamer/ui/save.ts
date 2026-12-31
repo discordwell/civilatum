@@ -53,15 +53,35 @@ function writeRaw(key: string, value: unknown): boolean {
   try {
     const st = storage()
     if (!st) return false
-    st.setItem(key, JSON.stringify(value))
+    const text = JSON.stringify(value)
+    st.setItem(key, text)
+    if (key === SAVE_KEY) knew = text
     return true
   } catch {
     return false
   }
 }
 
+function textOf(key: string): string | null {
+  try {
+    return storage()?.getItem(key) ?? null
+  } catch {
+    return null
+  }
+}
+/** The run as this page last read or wrote it, and by which every page signs what it writes: two may write the very same. */
+let knew: string | null = null
+const ME = Math.random().toString(36).slice(2)
+/** Another one lies there: he has streamed on in another tab since. That one counts. An old tab had written its own over it as it was shut (2026-12-31; the cheese page has the same, cheese/save.ts). */
+export const elsewhere = (): boolean => {
+  if (isDevSession()) return false
+  const now = textOf(SAVE_KEY)
+  return now !== null && now !== knew
+}
+
 export function clearSave(): void {
   if (isDevSession()) return
+  knew = null
   try {
     storage()?.removeItem(SAVE_KEY)
   } catch {
@@ -119,6 +139,8 @@ interface SaveFile {
   state: GameState
   /** The running playtest's drive, as the Roblox window had it. */
   drive?: PlayState
+  /** Which page has written it. */
+  by?: string
 }
 
 /** The running playtest's drive: the Roblox window's while it shows one, and else as that left it. */
@@ -148,16 +170,18 @@ export type SaveRead =
   // Nothing saved, a save version this build cannot read, or a file that cannot be read or played.
   | { ok: false; reason: 'none' | 'old' | 'corrupt' }
 
-/** Save the run as it stands. True when saved; false when storage refused. */
-export function saveGame(s: GameState, now = Date.now()): boolean {
+/** Save the run as it stands. True when saved; false when storage refused, or when it was played on elsewhere. `sure`: this is the window somebody plays in just now, and whatever lies there is of one nobody looks at. */
+export function saveGame(s: GameState, now = Date.now(), sure = false): boolean {
   const { phase } = s.clock
   lastSaveAt = now
+  if (!sure && elsewhere()) return false
   const file: SaveFile = {
     version: SAVE_VERSION,
     shape: buildShape(),
     info: { day: s.clock.day, phase, savedAt: now },
     // (privacy) No word the player said: the words heard in the stream's last seconds stay out of every save.
     state: { ...s, pending: [], outbox: [], senses: { ...s.senses, heard: [] } },
+    by: ME,
   }
   const pt = s.build.playtest
   const drive = pt && begunDrive(pt)
@@ -213,6 +237,7 @@ function drivable(d: unknown, pt: Playtest | null): PlayState | null {
 
 /** The saved run, or why there is none: nothing saved, saved by a build with another state shape, or unreadable. */
 export function readSave(): SaveRead {
+  knew = textOf(SAVE_KEY)
   const raw = readRaw(SAVE_KEY)
   if (raw === null) return { ok: false, reason: 'none' }
   const refused = (reason: 'old' | 'corrupt'): SaveRead => ({ ok: false, reason })
@@ -281,5 +306,5 @@ export function persist(s: GameState, events: readonly GameEvent[], now = Date.n
     if (ev.type === 'build/published') recordBest(s)
     if (ev.type === 'build/published' || ev.type === 'clock/offline' || ev.type === 'clock/live' || ev.type === 'clock/end') due = true
   }
-  if (due) saveGame(s, now)
+  if (due) saveGame(s, now, typeof document !== 'undefined' && document.hasFocus())
 }
