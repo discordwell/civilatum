@@ -180,6 +180,7 @@ function first(): void {
   performance.mark('cheese:first')
   seen()
   window.setTimeout(() => void fetchClip().catch(() => {}), 1500)
+  void import('./fingers').then((m) => m.everyFinger(), () => {})
   window.setTimeout(() => void fetchPost().catch(() => {}), 2500)
   window.setTimeout(() => it.remove(), 700)
 }

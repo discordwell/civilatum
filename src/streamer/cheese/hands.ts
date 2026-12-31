@@ -40,6 +40,11 @@ export interface Wants {
 /** What whoever plays has still to find out, one thing at a time. */
 export type Asks = 'go' | 'lean' | 'jump'
 interface Finger { does: 'steer' | 'jump'; x: number; y: number; dx: number; dy: number }
+/** Those that were down as somebody else's hands were taken off: he has begun anew under them, and nobody lifts a thumb for that (a stranger steered nothing for two seconds, 2026-12-31). */
+let still = new Map<number, Finger>()
+/** While they are in nobody's hands one may lift all the same. */
+const lifts = (e: PointerEvent): void => void still.delete(e.pointerId)
+const between = (on: boolean): void => { for (const name of ['pointerup', 'pointercancel'] as const) on ? window.addEventListener(name, lifts) : window.removeEventListener(name, lifts) }
 
 export interface HandsOn {
   /** Once a picture. */
@@ -52,7 +57,9 @@ export interface HandsOn {
 }
 export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   const held = new Set<string>()
-  const fingers = new Map<number, Finger>()
+  const fingers = still
+  between(false)
+  still = new Map()
   let squeaks = 0
 
   // ---- keys
@@ -143,6 +150,10 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     }
     ;[f.dx, f.dy] = [dx, dy]
     knob.style.transform = `translate(${dx}px, ${dy}px)`
+  }
+  for (const f of fingers.values()) {
+    show(f.does === 'steer' ? ring : hold, f)
+    if (f.does === 'steer') push(f, f.x + f.dx, f.y + f.dy)
   }
   const end = (e: PointerEvent): void => lift(e.pointerId)
   const never = (e: Event): void => { if (!(e.target as Element).closest?.(UI)) e.preventDefault() }
@@ -247,6 +258,8 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
     squeak: () => { squeaks = 6 },
     off() {
       for (const [on, name, f] of own) on.removeEventListener(name, f)
+      still = fingers
+      between(true)
       ring.remove()
       hold.remove()
     },
