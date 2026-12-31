@@ -285,12 +285,14 @@ function paint(s: Sink, me: CannonState, state: State, eye: V3): void {
   IN(s, at(door, [-0.22, 0, 0], -Math.PI / 2))
   if (t < 50) smoke(s, mouthOf(me), t, eye)
   if (me.game || state.ride.kind !== 'wheel') return
-  // Over its door, turned to whoever looks: where to, and then how long still.
-  const o: V3 = [x - Math.cos(me.yaw) * 1.1, y + 4.1, z + Math.sin(me.yaw) * 1.1], turn = Math.atan2(eye[0] - o[0], eye[2] - o[2])
+  // Before the barrel, on the side of whoever looks, and turned to him: where to, and then how long still.
+  const dx = eye[0] - x, dz = eye[2] - z, far = Math.hypot(dx, dz) || 1, turn = Math.atan2(dx, dz)
+  const front = (up: number): V3 => [x + (dx / far) * 3.1, y + up, z + (dz / far) * 3.1]
   const left = me.load?.who === 'wheel' ? Math.ceil((TAKES.counts - state.tick + me.load.tick) / 34) : 0, beat = left ? ((TAKES.counts - state.tick + me.load!.tick) % 34) / 34 : 0
-  line(s, turned([o[0], y + 1.6, o[2]], 0), [0, 0, 0], [0, 2.4, 0], 0.13, C.steel, 6)
-  stamp(s, plate(nameOf(me)), turned(o, turn, 0, wag * 0.6))
-  if (left) write(s, turned([o[0], o[1] + 2.1, o[2]], turn), String(left), { high: 1.5 + 0.7 * beat, middle: true, colour: C.red, fat: 1.3 })
+  stamp(s, plate(nameOf(me)), turned(front(left ? 1.6 : 3.7), turn - Math.PI / 2, 0, wag * 0.6))
+  // It hangs from the barrel on two cords.
+  for (const k of [-1, 1]) { const o = front((left ? 1.6 : 3.7) + 0.45), hook = atIn(b, [left ? 4 : 6, 0, 0]); line(s, turned([0, 0, 0], 0), [o[0] + Math.cos(turn) * k, o[1], o[2] - Math.sin(turn) * k], hook, 0.03, C.steel, 4) }
+  if (left) write(s, turned(front(3.5), turn), String(left), { high: 1.7 + 0.6 * beat, middle: true, colour: C.yellow, fat: 1.3, stuff: STUFF.screen })
   // Dust and popcorn run into the open door while somebody comes at it.
   else if (state.tick - (me.comes ?? -1e6) < 20) for (let i = 0; i < 14; i++) {
     const u = 1 - (((state.tick * 1.6 + i * 23) % 60) / 60), a = i * 2.4 + u * 5, r = 0.3 + 1.5 * u

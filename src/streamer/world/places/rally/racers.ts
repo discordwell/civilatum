@@ -83,6 +83,8 @@ const ahead = (from: number, to: number): number => ((((to - from) % LAP) + LAP 
 
 export const racers: Actor<Racers> = {
   id: RACERS, at: [220, 5, 108], wakes: 330, seen: 330, traffic: true,
+  // For a race they are set down behind him, and were not in the picture for its first moments.
+  roams: true,
   begin: () => ({
     lap: FIRST, pace: LAP + 230, held: 0, race: noRace(),
     all: WHO.map((who, i): Racer => ({ who, gone: LAP + 230 - (i * LAP) / 5, side: SIZES[who][3], v: EASY, y: 0, vy: 0, fly: null, air: 1, turn: 0, hit: 0, spin: 0, waits: 0, stops: '', seen: false })),
