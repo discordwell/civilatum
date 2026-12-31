@@ -536,8 +536,6 @@ void main(){
   // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
   lit*=1.1;
   lit+=c*(glow*.42+shade*.65)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
-#else
-  lit*=underHim(P,sun);
 #endif
   lit+=lamplight(c,P,n)+lamped(c,P,n);
 #if !AS_OLD
@@ -564,7 +562,11 @@ void main(){
   }
 #endif
 #ifndef HERO
-  lit=beamed(lit,c,P,n);
+#if AS_TRASH
+  if(K==ROAD) lit=ashen(lit,sun);
+#endif
+  // All of it, or what is smooth would shine under him too.
+  lit=beamed(lit*underHim(P,sun),c,P,n);
 #else
 #if !AS_OLD
   // He is the warmest thing in the picture: a rim of light from behind, whichever way he goes.
@@ -581,7 +583,7 @@ void main(){
     lit+=glow*2.2*sun*smoothstep(.93,1.,fract(h+dot(way.xz,vec2(3.,2.3))))*step(.86,fract(h*17.))*(1.-smoothstep(9.,30.,far));
   }
 #endif
-  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
+  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P,sun):1.);
   if(screen_){
     lit=c/film.x*1.08;
     // Glass: at its upper edge the sky lies in it.

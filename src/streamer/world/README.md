@@ -176,6 +176,9 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: wh
 - **His face is one function,** `moved` (`draw/mien.ts`): where a point of his skin is now. Skin, lips, tooth, tongue and whiskers go through it, so nothing comes apart. The mouth is a cut in the skin, and what is under it the jaw. A new number for it comes along with his first bone (`MIEN`, `hero/bones.ts`).
 - **What he hears:** any moment that is not the ride's own, within 22 m: his ears go up and his eyes go there.
 - **Seen through a thing** he is flat and whole (`ghost` in `felt.ts`): there every point is drawn once, by whatever comes first, so near ears and paws come first (`Sculpt.fronts`).
+- **He is the brightest thing in the picture.** His fur is a light caramel, his muzzle, cheeks and belly are cream (`brown`, `cream` in `draw/felt.ts`), the cheese is a step darker (`draw/curd.ts`), and the pure yellow belongs to his helmet alone: nothing else near him has it. A lamp for him and his cheese, and for nothing else,
+  goes along beside the camera (`lantern` in `draw/light.ts`, `besideHim` in `draw/shade.ts`): on the side of the sun, in the sun's colour, gone where the sun itself lights him. Under his cheese it is dark at every hour, and while he flies that dark stays on the ground below him, wider and weaker the higher he is (`touch`, `underHim`).
+  `tsx scripts/bright.mjs <dist> <folder>` takes the forty pictures nobody has chosen and says for each how bright his face is, the wheel, and what stands behind his head. Whoever changes the light of a place or his paint asks it.
 - On the test page `world.look(3)` is the eye one plays with, three times as near to him.
 
 ## The first minutes (`isle/first/`, `isle/bits/`)

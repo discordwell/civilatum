@@ -4,10 +4,13 @@ import { tau, white } from '../../roll/props/kit'
 import { bodiesNear } from '../ride/bodies'
 import { groundAt } from '../ride/ground'
 import { skinAt } from '../ride/water'
-import type { RGB, Sink, State, V3, World } from '../types'
+import { UNCUT } from '../draw/kept'
+import { STUFF, type RGB, type Sink, type State, type V3, type World } from '../types'
 import { ground } from './frame'
 
 const core = hex(0x2a213e), edge = hex(0x68547d)
+/** It is a sign and no thing, and throws no shadow. */
+const SIGN = STUFF.arrow + UNCUT
 
 /** What is painted on the ground lies up to a hand's breadth over it. So much of the way to the eye the ring stands nearer than it seems: over all of that, and in the picture in the same place. */
 const NEARER = 0.03
@@ -20,7 +23,7 @@ export function mark(sink: Sink, at: V3, up: V3, size: number, eye?: V3) {
   if (eye) f.o = mix3(f.o, eye, NEARER)
   const n = 36, wide = eye ? size * (1 - NEARER) : size
   const point = (a: number, r: number) => atIn(f, [wide * Math.sin(a) * r, 0, wide * Math.cos(a) * r])
-  const put = (p: V3, c: RGB) => sink.corner(...p, ...f.y, c, 3)
+  const put = (p: V3, c: RGB) => sink.corner(...p, ...f.y, c, SIGN)
   sink.room(n * 15)
   for (let i = 0; i < n; i++) {
     const a = tau * i / n, b = tau * (i + 1) / n
@@ -36,7 +39,7 @@ export function mark(sink: Sink, at: V3, up: V3, size: number, eye?: V3) {
     put(inner, mid)
     put(y, edge)
     put(next, mid)
-    sink.quad(x, point(a, 1), point(b, 1), y, f.y, white, 3)
+    sink.quad(x, point(a, 1), point(b, 1), y, f.y, white, SIGN)
   }
 }
 

@@ -1,6 +1,8 @@
 // The light and the air: which there is where the eye stands, and the block of numbers every shader reads.
 import { clamp, hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Look, Place, State, Style, Weather, World } from '../types'
+import { bodiesNear } from '../ride/bodies'
+import { groundAt } from '../ride/ground'
 import { waterAt } from '../ride/water'
 import { CUTS } from './cuts'
 import type { GL } from './gpu'
@@ -83,6 +85,7 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
     if (lit.haze) out.haze = [mix(out.haze[0], lit.haze[0], u), mix(out.haze[1], lit.haze[1], u)]
   }
   const mood = MOODS[look.style ?? 'trash'], { weather: other, turned } = look
+  if (mood === film) out.haze = [Math.max(CLEAR, out.haze[0]), out.haze[1]]
   // Late light and long shadows.
   let high = hour ? mix(mood.high, 1, hours) : mood.high
   if (other && turned !== undefined) {
@@ -109,6 +112,32 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
   return { ...out, night, mood: hour?.mood ? { ...mood, ...Object.fromEntries(Object.entries(hour.mood).map(([k, v]) => [k, mix(mood[k as 'sun'], v, hours)])) } : mood }
 }
 
+/** Nothing nearer than this is paler for the air before it. */
+const CLEAR = 40
+/** The lamp that somebody holds for him, beside the camera: so far round towards the side the sun is on, and so high. */
+const BESIDE = 0.7, OVER = 0.61
+/**
+ * Towards that lamp, from him. It is only for him and his cheese and throws no shadow (felt.ts). Straight into the sun or straight away from it there is no side for it to be on: it goes over from one to the other there and
+ * does not jump.
+ */
+export function lantern(eye: V3, him: V3, sun: V3): V3 {
+  const a = Math.atan2(eye[2] - him[2], eye[0] - him[0]), round = Math.sin(Math.atan2(sun[2], sun[0]) - a)
+  const b = a + BESIDE * Math.max(-1, Math.min(1, round * 2.2))
+  return [Math.cos(OVER) * Math.cos(b), Math.sin(OVER), Math.cos(OVER) * Math.sin(b)]
+}
+/**
+ * The dark under his cheese, at every hour and in any shade: the point of the ground straight below it, how dark it is there, and how many times its size. Where it stands it is a small dark oval; the higher it flies the wider and the
+ * weaker, and it stays where he will come down: so a still picture says that he flies.
+ */
+export function touch(w: World, s: State): { at: V3; dark: number; large: number } {
+  const { ride, fall } = s, [x, y, z] = fall && ride.kind === 'wheel' ? fall.thing.at : ride.at
+  // Fallen over it lies there, broad, with its middle a hand above the ground.
+  const flies = ride.air > 0 || !!fall, foot = fall ? 0.5 : 0
+  const level = flies ? groundAt(w, bodiesNear(w, s), x, y + 0.2, z)?.y : y
+  if (level === undefined || (fall && ride.kind === 'car')) return { at: [x, y, z], dark: 0, large: 1 }
+  const high = Math.max(0, y - foot - level)
+  return { at: [x, level, z], dark: high < 3 ? 0.75 - 0.15 * high : 0.3 * Math.exp((3 - high) / 5), large: (fall ? 1.35 : 1) + 0.2 * Math.min(high, 6) }
+}
 /** How much light the film gets. */
 export const exposure = ({ mood, night }: Sky, { blaze = 0 }: Look): number => mix(mood.film, 0.92, smooth(night)) * (1 + 0.12 * blaze)
 
@@ -160,6 +189,8 @@ layout(std140) uniform Air {
   vec4 lampAt;     // one lamp, and how far it reaches (0: none)
   vec4 lampHue;    // the light it gives; how bright the mirror ball on his head is, -1: we are under water
   vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze)
+  vec4 touch;      // the dark under his cheese: the point of the ground straight below it, and how dark it is there
+  vec4 lantern;    // towards the lamp somebody holds for him and his cheese, and for nobody else; and how large that dark is
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
 };
@@ -173,7 +204,7 @@ layout(std140) uniform Air {
 #define WET overhead.w
 ${CUTS}`
 /** Before the places come so many vec4s. */
-const BEAMS = 19
+const BEAMS = 21
 const HEAD = BEAMS + MOST_BEAMS * 2
 const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
 const NO_SEA = -1e6
@@ -244,6 +275,9 @@ export function air(gl: GL): Air {
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
       put(17, lamp?.hue ?? [0, 0, 0], party)
       put(18, [look.blaze ?? 0, 0, 0], 0)
+      const under = touch(w, s)
+      put(19, under.at, under.dark)
+      put(20, lantern(from.at, s.fall?.him.at ?? ride.at, sky.sun), under.large)
       put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
       const beams = [...(look.beam ? [look.beam] : []), ...(look.beams ?? []), ...w.actors.flatMap((a) => (a.shines && s.cast[a.id] !== undefined ? a.shines(s.cast[a.id], s) : []))]
       for (let i = 0; i < MOST_BEAMS; i++) {
