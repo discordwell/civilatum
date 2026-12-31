@@ -10,8 +10,9 @@ import { beside, ROUTE, yawOf } from './route'
 // on which it hangs low, and he has as long as he flies to put that right. Whoever comes down flat is thrown off.
 
 export const K = ACTS.findIndex((a) => a.id === 'bounce')
-const ID = 'heap.way.bounce'
-export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 9.4, more: 1.22, sinks: 9, jolt: 0.5, kick: 4.6, tips: 1.6, saves: 11, past: 0.2, bends: 0.15, keeps: 0.3, turns: 0.6, off: 0.2, flat: 1.45, flops: 0.9, saved: 0.7 }
+export const BOUNCE = 'heap.way.bounce'
+const ID = BOUNCE
+export const T = { first: 190.6, apart: 7.6, half: 2.7, broad: 3.6, up: 9.4, more: 1.22, sinks: 9, jolt: 0.5, kick: 4.6, tips: 1.6, saves: 11, past: 0.2, keeps: 0.3, turns: 0.6, off: 0.2, flat: 1.45, flops: 0.9, saved: 0.7, carries: 4.6, drifts: 1.5, within: 1.5 }
 export const N = 4
 const HIGH = 0.12
 /** How crooked each hangs: its right side low, in radians. */
@@ -36,8 +37,11 @@ interface Me {
   in: boolean
   /** To which side the last one has thrown him over. */
   over: number
-  /** How far over he was on this flight. */
+  /** How far over he was on this flight; and he has brought himself back upright on it. */
   far: number
+  still?: boolean
+  /** Which one he is flying to. */
+  to?: number
   /** He has come down flat on his side: 1 on his right. It throws him off, and not on. */
   flops: number
   /** Space came up while he was in it, or just before. */
@@ -69,7 +73,9 @@ const bounce: Actor<Me> = {
       me.x += (r.v * 0.35) / 60
       r.at = add(add(add(f.o, f.x, me.x), f.z, me.z), [0, 1, 0], -sag(t))
       r.turn += (r.v * 0.35) / 60
+      // It straightens him before it throws him over to the other side: else one sees him hang to the side of the last one, and it asks for the wrong key.
       if (me.flops) r.lean += (me.flops * T.flat - r.lean) * 0.4
+      else r.lean *= 0.72
       if (t < T.sinks) return
       if (!me.flops) return throws(me, s)
       s.held = null
@@ -82,9 +88,17 @@ const bounce: Actor<Me> = {
       else {
         // In the air he does not come upright by himself up here: on he goes to the side to which it has thrown him. As long as the other key is down it brings him back, a little past
         // upright and no farther; and it does not carry him off beside the next one.
+        // Once he is upright it is won, and he may let go of the key.
         const against = clamp(-r.shift * me.over * 1.3), own = 4 * r.shift - 9 * r.lean
-        r.leanV += (against * T.saves * (-T.past * me.over - r.lean) + (1 - against) * r.lean * T.tips * (1 + Math.max(0, r.shift * me.over)) - own - against * 4 * r.leanV) / 60
-        r.yaw += (r.shift * TURN.air * (1 - T.bends)) / 60
+        if (against > 0.2 || me.far > 0.25) me.still ||= r.lean * me.over <= 0.03
+        if (!me.still) r.leanV += (against * T.saves * (-T.past * me.over - r.lean) + (1 - against) * r.lean * T.tips * (1 + Math.max(0, r.shift * me.over)) - own - against * 4 * r.leanV) / 60
+        // And one sees what a key does: it carries him across. Nobody could tell whether A did anything up there (a stranger, 2026-12-31). But never past the canvas he is flying to, by the straight line
+        // from the last one to it: by the road, which bends under him, the very key that saves him had carried him off beside it. Upright again he comes back over its middle: out at its side it throws him harder.
+        const [a, b] = [beside(centre(me.i)), beside(centre(me.to ?? me.i + 1))], way = Math.atan2(a[2] - b[2], b[0] - a[0])
+        const z = (r.at[0] - b[0]) * Math.sin(way) + (r.at[2] - b[2]) * Math.cos(way), goes = me.still ? -2.4 * z : r.shift * T.carries + me.over * T.drifts * (1 - against)
+        const drifts = r.v * Math.sin(wrap(way - r.yaw))
+        r.yaw += (r.shift * TURN.air) / 60
+        r.side += (clamp(goes, (-T.within - z) * 3, (T.within - z) * 3) - drifts - r.side) * 0.16
       }
       me.far = Math.max(me.far, Math.abs(r.lean))
       // Farther than flat he does not go: head down he hung through the canvas. And whoever cannot fall (games/bigCheese/odd.ts) not so far.
@@ -108,6 +122,13 @@ const bounce: Actor<Me> = {
   draw(me, sink, s) { PADS.forEach((f, i) => pad(sink, f, i === me.i ? sag(s.tick - me.tick) : 0, me.x, me.z, i)) },
 }
 
+const kicks = ({ i, z }: Me): number => (HANGS[i]! / 0.2) * T.kick + z * T.jolt
+/** To which side it has thrown him over, or is about to: in the canvas he still hangs over to the side of the last one, and there a stranger had pressed the wrong key (2026-12-31). 0: he is upright. */
+export function leansTo(s: State): number {
+  const me = bounceOf(s)
+  return !me ? 0 : me.in ? Math.sign(kicks(me)) : me.flies && !me.still ? me.over : 0
+}
+
 /** To the next one, or to where the road goes on. */
 function throws(me: Me, s: State): void {
   const r = s.ride
@@ -122,14 +143,14 @@ function throws(me: Me, s: State): void {
   const time = (up + Math.sqrt(Math.max(1, up * up - 2 * G * rise))) / G
   const far = Math.hypot(to[0] - r.at[0], to[2] - r.at[2])
   s.held = null
-  const kick = ((HANGS[me.i]! / 0.2) * T.kick + me.z * T.jolt) * (back ? -1 : 1) * (hard(s, K) / 1.2)
+  const kick = kicks(me) * (back ? -1 : 1) * (hard(s, K) / 1.2)
   me.over = Math.sign(kick) || 1
   Object.assign(r, { vy: up, air: 14, v: far / time, side: 0, crouch: 0, help: 0, soft: undefined,
     lean: r.lean * T.keeps, leanV: kick })
   // It helps him round the bend, but not all the way.
   const there = Math.atan2(r.at[2] - to[2], to[0] - r.at[0])
   r.yaw = there + clamp(wrap(r.yaw - there) * (1 - T.turns), -T.off, T.off)
-  Object.assign(me, { in: false, let: false, flies: true, far: 0 })
+  Object.assign(me, { in: false, let: false, flies: true, far: 0, still: false, to: next })
   say(s, 'boing', high ? 4 : 3, r.at, high ? 0.95 : 0.6, ID)
 }
 
