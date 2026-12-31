@@ -205,7 +205,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   if (free) clears(p, his, shot.at, goal)
   seen(m, his, p)
   const begins = m.n
-  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, s.act ? undefined : slipped(s, r))
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, s.act ? undefined : slipped(s, r, eye))
   if (!has('mouseGiant')) return lid
   giant(m, begins, foot.o, GIANT)
   const larger = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })

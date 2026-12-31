@@ -45,16 +45,16 @@ export function balances(p: Pose, s: State, r: Wheel, eye: number) {
 
 /** Seconds he has been in trouble. One look at it is not enough to be afraid for him: in the second it lasts something new has to happen all the time. */
 const inTrouble = (s: State, r: Wheel): number => (r.trouble ? (s.tick - r.trouble) / 60 : 0)
-/** At half time his helmet slips over one eye, the one on the side to which he is going over. 0 to 1. */
+/** At half time his helmet slips over one eye: the one that is farther from whoever looks, or one would see none. 0 to 1. */
 const slips = (t: number, danger: number): number => ease(Math.max(t - 0.42, danger - 0.42) / 0.12)
 /** How it sits then, for whoever draws it; and saved he pushes it up again. */
-export function slipped(s: State, r: Wheel): ((lid: Frame) => Frame) | undefined {
+export function slipped(s: State, r: Wheel, eye: number): ((lid: Frame) => Frame) | undefined {
   const since = age(s, 'save') / 60, was = lastSaid(s, 'save')
   // How long he had been in trouble the moment knows (ride/wheel.ts).
   const k = r.danger ? slips(inTrouble(s, r), r.danger) * ease(r.danger * 7) : was && since < 0.6 ? slips(was.power * 1.4, 0) * (1 - ease((since - 0.42) / 0.1)) : 0
   if (k <= 0) return undefined
-  const side = r.danger ? Math.sign(r.lean) || 1 : Math.sign(-(r.shift || r.lean)) || 1, jolts = 0.05 * Math.sin(s.tick * 0.75) * r.danger
-  return (lid) => local(lid, [0.05 * k, -0.075 * k, 0.09 * k * side], 0.1 * k * side, (0.42 + jolts) * k * side, -0.2 * k)
+  const side = Math.sign(eye) || 1, jolts = 0.05 * Math.sin(s.tick * 0.75) * r.danger
+  return (lid) => local(lid, [0.07 * k, -0.1 * k, 0.13 * k * side], 0.14 * k * side, (0.66 + jolts) * k * side, -0.16 * k)
 }
 
 /** All but over. He turns to whoever could help him, screams, and rows with both arms; one leg is thrown out, finds the cheese again and loses it again. */
