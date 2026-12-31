@@ -93,14 +93,18 @@ export function axes(d: Float32Array, n: number): Lays {
       for (let k = 0; k < round; k++) sum += far(quad(r, k), quad(r, k) + 5)
       return sum / round
     })
-    const high = steps.reduce((a, b) => a + b, 0), closed = far(quad(0, 0), quad(0, round - 1) + 1) < 1e-4 + girth[0]! * 1e-3 && far(quad(rows - 1, 0) + 5, quad(rows - 1, round - 1) + 2) < 1e-4 + girth[rows]! * 1e-3
+    const high = steps.reduce((a, b) => a + b, 0), closed = round > 4 && far(quad(0, 0), quad(0, round - 1) + 1) <= girth[0]! * 0.06 && far(quad(rows - 1, 0) + 5, quad(rows - 1, round - 1) + 2) <= girth[rows]! * 0.06
     const wide = [...girth].sort((a, b) => a - b)[Math.floor(girth.length / 2)]! || Math.max(...girth), turned = !closed && wide > high, own = number(i)
+    // How far round each of its corners is, as a share of the whole: hewn timber has many of them at its edges and few on its sides.
+    const like = girth.indexOf(wide), share = [0]
+    for (let k = 0; k < round; k++) share.push(share[k]! + (like < rows ? far(quad(like, k), quad(like, k) + 1) : far(quad(like - 1, k) + 5, quad(like - 1, k) + 2)))
+    const whole = share[round]! || 1
     let at = 0
     for (let r = 0; r < rows; r++) {
       if (at > AGAIN) at -= AGAIN
       for (let k = 0; k < round; k++) for (const [c, down, over] of [[0, 0, 0], [1, 0, 1], [2, 1, 1], [3, 0, 0], [4, 1, 1], [5, 1, 0]] as const) {
         // The same share of the way round on every ring: no twist where it is thicker, and one seam from end to end.
-        const across = ((k + over) / round) * wide, along = at + down * steps[r]!
+        const across = like < 0 ? ((k + over) / round) * wide : (share[k + over]! / whole) * wide, along = at + down * steps[r]!
         if (turned) put(quad(r, k) + c, across, along, wide, high, own)
         else put(quad(r, k) + c, along, across, Math.min(high, 127), closed ? -wide : wide, own)
       }

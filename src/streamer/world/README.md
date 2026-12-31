@@ -163,6 +163,35 @@ them once, in the same array, and only say what has touched what. `bodies` are b
 what they are, thing by thing. What moves is drawn three times. Small things (studs, letters) go into a `draw` of their own with a short `seen`. `build` is a generator: `yield` after each part, so that none of them takes more than about 5 ms. What you give to `site.draw` is drawn later, one shape
 at a time: it must not read a variable that has moved on by then, nor leave anything behind that `build` reads. The whole island is built in under 1.5 s.
 
+## What things on the alp are made of (`alp/stuff.ts`, `draw/alp/`)
+
+Everything of it lies on one table: `?game=streamer&only=world&map=alp.samples&style=alp`, and `&at=table.beam` (`table.rock`, `table.brass` ...) stands before one of them. `alp/samples.ts` is also where to copy a shape from: `timber`, `lump`, `slab`, `skin` are exported.
+
+**Say `ALP.x` as the last number of a corner and give it a true size; the rest it finds out.** Which way the grain runs, where the ends are and how far it is round is read off the shape (`draw/alp/axes.ts`), for whatever `box`, `tube`, `ball`, `rod`, `stamp` and `skin` put down, in whatever direction it lies. A map asks for that with `lays: axes`.
+
+| for | say | what it wants of the shape |
+|---|---|---|
+| hewn timber; sawn boards | `beam`; `board` | One piece each: a wall is many boards and never one large box. The longest side is the grain, the two small ends show rings by themselves. A board 1.3 to 6 wide and longer than 4 gets two nails at each end: draw none. A beam is best as `timber(...)`, a `tube` with `square: 7` and a little unrest: no edge of a box is straight on the alp |
+| the end of a log, fresh | `cut` | the lids of a `tube` (its middle is the heart), or a flat piece |
+| a roof | `shingle` | One large sloping plane: rows, gaps, the shadow of each row on the next are painted, 4.5 to a row, 2.5 wide. Whatever is smaller than 6.8 is one single shingle: lay a row of those along the eaves, for there one sees that it is thick |
+| a trunk | `bark` | a `tube` from the foot up, wider at the foot |
+| a boulder; a wall; a flagstone | `rock`; `wall`; `flag` | `rock` on anything, best on a `lump`. `wall` is laid stones with joints, for large upright faces; single stones that one can count are `rock`. `flag` is one worn stone, without joints |
+| moss, heaped earth | `moss`, `soil` | any soft shape |
+| brass, iron, tin | `brass`, `iron`, `tin` | round shapes: a flat one shows one piece of sky. Bright where it bends most and looks up |
+| hay and straw, rope | `straw`, `rope` | along the shape. Loose ends as thin tubes of `stalk`. A rope is a round tube or `skin`: three strands are painted round it |
+| petal, leaf, stalk | `petal`, `leaf`, `stalk` | Two skins back to back, 1.5 cm apart: the sun comes through. A leaf's middle rib is yours, its veins are painted |
+| fruit, mushroom; egg, snail; pot; horn, hoof, beak | `skin`; `shell`; `clay`; `horn` | round |
+| fleece, felt; ox; cat; bird | `wool`; `hide`; `fur`; `feather` | For what lies still. Whoever lives is a figure of the workshop (`cast/craft/`) and has its stuffs |
+| old snow; ice; a drop; a flame | `snow`; `ice`; `dew`; `glow` | a drop is a flat ball; it shows the sky upside down |
+
+**What the colour says:** the thing in white daylight, new. Weather is added: silver on timber, algae and moss towards the ground and away from the sun, lichen on stone, rust, lime. So never paint a wet foot or a mossy side. Timber says one thing by its colour: `0x8f8171`, nearly grey, has stood in the rain and is silver; `0xb48b58`, as warm as honey, is under a roof or new, and stays so. The colour of one stuff may change from corner to corner (a poppy's dark heart).
+**What it cannot say:** how old it is, how wet, how much moss. All of that comes from where it stands.
+**What moves** (an actor's `draw`) is written anew in every picture and has only its colour and how it takes the light: a grain would swim on it. What moves as one stiff piece is better a `Prop` with `copies`.
+
+**The ground:** `dirt` is trodden earth: dust, small stones, ruts 1.8 m from the edge of a `road`, damp hollows where the land is a hollow; `mud` never dries. `stone` is living rock, and gravel when its tint is warmer than grey (`[0.66, 0.6, 0.52]`); by a brook gravel is wet by itself. `road` is laid with flagstones, moss and thyme in the joints. Turf steeper than about 37 degrees gives way to rock.
+
+**How it is made:** `draw/alp/tiles.ts` paints seventeen tiles once, on the card, when the alp is first drawn (24 MB, nobody else pays for them); `look.ts` says what each stuff does with them, `floor.ts` the same for the ground, `paths.ts` tells the ground how far inside a path it is and how high the brook stands. A new stuff is a line in `ALP`, a line in `ROWS` and a branch in `ALPINE`. Two or three tiles for a point, never a loop.
+
 ## What every place uses (`isle/`)
 
 - **Somebody who wants a lift:** `site.actor(lift({ id, at: [x, z, yaw], to: 'coast.grandma', tall, weight, draw, want }))`, `isle/lift.ts`. He waits there, waves, is picked up by whoever passes nearer than 5 m and
