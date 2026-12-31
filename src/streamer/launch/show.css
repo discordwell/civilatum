@@ -16,9 +16,10 @@
 .ln-glass, .ln-over, .ln-phosphor {
   container-type: size;
 }
-/* A size container would hold in what lies over its edge. */
+/* A size container would hold in what lies over its edge. And whoever clicks means the page under it. */
 .ln-over {
   container-type: normal;
+  pointer-events: none;
 }
 .st-page[data-bare] {
   background: none;
