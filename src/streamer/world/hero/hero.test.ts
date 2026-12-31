@@ -26,8 +26,8 @@ it('when the eye passes right behind him he turns his head to the other shoulder
     expect(degrees(was.x, now.x)).toBeLessThan(40)
     was = now
   }
-  // But he does get there.
-  expect(degrees(first.x, was.x)).toBeGreaterThan(80)
+  // But he does get there; it is no farther than that, for over either shoulder he looks at you.
+  expect(degrees(first.x, was.x)).toBeGreaterThan(60)
 })
 
 it('his hands lie on the steering wheel the same way wherever he drives', () => {

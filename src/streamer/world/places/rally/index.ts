@@ -26,6 +26,9 @@ import { protest } from './protest'
 import { seven } from './seven'
 import { buildRidge } from './ridge'
 import { frameOf, racers, racersOf } from './racers'
+import { raceboard } from './raceboard'
+import { raceflag } from './raceflag'
+import { raceplace } from './raceplace'
 import { buildStands } from './stands'
 import { tip } from './tip'
 import { shadows } from './lantern'
@@ -67,7 +70,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
   // For one lap the band is back, and at the end of it out of breath.
   hear: (s) => {
     const r = racersOf(s)?.race
-    return r && (r.is === 'count' || r.is === 'on') ? { band: 'march', rush: rise(LAP - 200, LAP - 60, r.gone) } : null
+    return r && (r.is === 'count' || r.is === 'on' || (r.is === 'after' && !r.came)) ? { band: 'march', rush: rise(LAP - 200, LAP - 60, r.gone) } : null
   },
   *build(site) {
     buildTrack(site, back, !race)
@@ -98,6 +101,9 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(shadows((s) => [...(racersOf(s)?.all ?? []).map((r) => ({ who: r.who, f: frameOf(r) })), ...(s.fall ? [] : [{ who: 'mouse' as const, f: turned(s.ride.at, s.ride.yaw) }])]))
     site.actor(popper)
     site.actor(keeper)
+    site.actor(raceplace)
+    site.actor(raceflag)
+    raceboard(site)
     motherStands(site)
     young(site)
     yield

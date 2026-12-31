@@ -6,7 +6,8 @@ import { step } from '../ride/engine'
 import { act } from './act'
 import { cues, rememberAct } from './cue'
 import { example, shot, world } from './demo'
-import { scale, size } from './frame'
+import { framesOf } from './bones'
+import { relative, scale, size } from './frame'
 import { hero, landing, type HeroFrames } from './index'
 import { live } from '../land/stage'
 
@@ -35,16 +36,14 @@ it('a game can release an act between pictures and reload during the return', ()
 it('the packing surface follows the two paws in world space on a tilted stage', () => {
   const s = example('carry', 0.63, 0, 0)
   const base = s.foot = turned([127, 4, -10], 2.1, -0.41, 0.3)
-  const p = standing()
-  act(s, base, shot, p)
-  const body = bodyOf(scale(base, size), p)
-  const frames: HeroFrames = {}
-  hero(new Sink(), s, world, shot, frames)
-  const tray = frames.carry!
+  const frames: HeroFrames = {}, drawn = new Sink()
+  hero(drawn, s, world, shot, frames)
+  const tray = frames.carry!, bones = framesOf(drawn)!, body = bones[4]!
   expect(len(tray.y)).toBeCloseTo(1)
-  for (const hand of p.hands) {
-    const onTray = atIn(tray, [0, -0.089, hand[2] * size])
-    expect(len(sub(atIn(body, hand), onTray))).toBeCloseTo(0)
+  // Where his paws are in the picture, for he leads them round his ears (arms.ts `outside`).
+  for (const paw of [bones[5]!.o, bones[6]!.o]) {
+    const onTray = atIn(tray, [0, -0.089, relative(body, paw)[2] * size])
+    expect(len(sub(paw, onTray))).toBeCloseTo(0)
   }
 })
 

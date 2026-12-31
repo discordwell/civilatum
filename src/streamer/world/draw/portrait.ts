@@ -112,8 +112,9 @@ function helmet(m: Sculpt, n: number) {
   }, (u, r) => [cos(tau * u) * r, sin(tau * u) * r], false)
   // A strip of dark webbing, riveted through the bottom of the shell.
   m.patch(0, c.Tape, 6, n * 2, (u, v) => {
-    const a = (v - 0.5) * 4.74
-    return [0.144 + u * 0.087 + 0.064 * cos(a), -0.04 - 0.543 * cos(a), 0.698 * sin(a)]
+    // It lies on his wool, all the way round under his chin, as wide as his head is there.
+    const a = (v - 0.5) * 4.74, x = 0.144 + u * 0.087 + 0.064 * cos(a), r = Math.sqrt(1 - sq(x / 0.626)), y = -0.045 - (0.536 * r + 0.024) * cos(a)
+    return [x, y, (0.666 * r * (1 + 0.065 * exp(-sq((y + 0.2) / 0.156))) + 0.026) * sin(a)]
   }, undefined, true)
   for (const d of sides) m.ball(1, c.Hem, n, [0.228, 0.061, d * 0.687], [0.044, 0.044, 0.027])
 }

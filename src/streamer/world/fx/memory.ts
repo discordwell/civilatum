@@ -15,8 +15,11 @@ export interface Rut { tick: number; at: V3; side: V3; deep: number; tint: RGB; 
 export interface Melt { tick: number; at: V3; right: V3; up: V3; half: number; much: number; along: number; cut: boolean; /** On grass: it hangs in the blades, in lumps and threads. */ torn: number }
 /** Where he has come down hard: how much of him it was, and what is in it and round it. */
 export interface Print { tick: number; at: V3; n: V3; yaw: number; hats: readonly string[]; deep: RGB; rim: RGB; torn: number }
-/** The next place on the ground at which the gap comes round, while he crouches: along it from `from` to `to`, best at `best`; how sure, and 1 when it is now. */
-export interface Now { line: V3[]; side: V3; best: number; much: number; hot: number }
+/** The next place on the ground at which the gap comes round, while he crouches: along it from `from` to `to`, best at `best`; how sure, and 1 when it is now. Where something is to be
+ * jumped over, also what comes of it: `lands`, where he would be down if he let go of Space this instant (landing.ts). */
+export interface Now { line: V3[]; side: V3; best: number; much: number; hot: number; lands?: Lands | null; /** Its colour, where the light is another. */ tint?: V3 }
+/** His way through the air, a point every so often, and the last one is where he comes down; which way the ground goes there; whether that is on the other side; how deep he is crouched, 0 to 1. */
+export interface Lands { way: readonly V3[]; ahead: V3; side: V3; over: boolean; full: number }
 
 export interface Fx {
   tick: number
@@ -59,6 +62,8 @@ export const PRINTS = 60
 const MOST = { pieces: 260, puffs: 110, ruts: 150, melt: 170 }
 const kept = new WeakMap<State, Fx>()
 export const newFx = (s: State): Fx => ({ tick: s.tick, was: s.ride.at, yaw: s.ride.yaw, seen: s.tick, pieces: [], puffs: [], ruts: [], warm: 0, melt: [], now: null, prints: [], wake: [], n: s.seed * 7, owes: { dust: 0, bits: 0, crumbs: 0, spray: 0, drops: 0 }, marked: 0 })
+/** A mark of somebody else's, in a picture for which the state is a copy: that of the climb (places/heap/climbsigns.ts). */
+export const marked = (s: State, now: Now): void => void kept.set(s, { ...newFx(s), now })
 /** What there is now, for whoever paints it. */
 export const fxOf = (s: State): Fx | undefined => kept.get(s)
 

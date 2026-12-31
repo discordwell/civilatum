@@ -18,7 +18,7 @@ export function lastSaid(s: State, kind: string, what?: string): Moment | undefi
 /** What the engine says, and what its `power`, 0 to 1, tells. */
 export const SAID = {
   thunk: 'the missing wedge came round (1), or he jumped on it (4)',
-  jump: 'how high he meant it',
+  jump: 'how high he meant it', cocked: 'crouched as deep as he can, on the ground: a jump goes no farther',
   land: 'how hard',
   bump: 'into something, how hard',
   wobble: 'he is about to go over: 1 when it begins',

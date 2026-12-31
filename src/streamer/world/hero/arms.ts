@@ -145,3 +145,63 @@ export function clears(p: Pose, foot: Frame, at: V3, goal?: Pose['hands']) {
     p.hands[i] = hand
   }
 }
+
+/** What an arm goes round: his head, the shell of his helmet and his ears, each as a ball of three radii about its own middle. */
+const SKULL = { at: [0, -0.045, 0], r: [0.63, 0.53, 0.67] }, SHELL = { at: [0, 0, 0], r: [0.755, 0.61, 0.74] }, BRIM = 0.04, EAR = { thick: 0.09, high: 0.52, wide: 0.49 }
+/** How deep a ball of that radius is in there, and which way out is, in the frame of what it is in. */
+function pressed(v: V3, r: number, { at, r: [a, b, c] }: { at: readonly number[]; r: readonly number[] }): [number, V3] {
+  const [x, y, z] = [v[0] - at[0]!, v[1] - at[1]!, v[2] - at[2]!], [p, q, s] = [a! + r, b! + r, c! + r], k = Math.hypot(x / p, y / q, z / s)
+  return k >= 1 ? [0, v] : [(1 - k) * Math.min(p, q, s), unit([x / (p * p) + 1e-4, y / (q * q), z / (s * s)])]
+}
+/** Past an ear an arm goes in front of it, unless it is well behind it already. */
+function beside([x, y, z]: V3, r: number): [number, V3] {
+  const in_ = clamp((1 - Math.hypot(y / EAR.high, z / EAR.wide)) * 5), far = EAR.thick + r, front = x > -0.1
+  return [in_ * Math.max(0, front ? far - x : far * 0.6 + x), [front ? 1 : -1, 0, 0]]
+}
+/** Where the helmet pushes an ear, as draw/fit.ts does it to each of its corners. */
+function pushed(f: Frame, lid: Frame): Frame {
+  const [x, y, z] = relative(lid, f.o), off = Math.sqrt(Math.max(0, 0.524 - x * x - (Math.max(0, y) * 1.17) ** 2)) + 0.05 - Math.abs(z), push = 0.5 * (off + Math.sqrt(Math.max(0, off * off + 0.004)))
+  return { ...f, o: add(add(f.o, lid.z, Math.sign(z) * push), lid.x, 0.26 * push) }
+}
+/** Nothing of his arms is in his head, in his helmet or through an ear, whatever he does: the hand goes out until palm, fingers and forearm lie on it from outside. So a hand he puts up at the brim holds the brim. In every
+ * pose there is, last of all; `hero/through.check.ts` counts what is left. */
+export function outside(p: Pose, foot: Frame, head: Frame, lid: Frame, grown: readonly Frame[]) {
+  const body = bodyOf(foot, p), size = len(body.x), worn = len(sub(lid.o, head.o)) < 0.6 * size
+  const ears = worn ? grown.map((f) => pushed(f, lid)) : grown
+  for (const i of [0, 1] as const) {
+    const d = i * 2 - 1, from = shoulder(d)
+    if (len(sub(atIn(body, p.hands[i]), head.o)) > 2.2 * size) continue
+    let hand = p.hands[i]
+    for (let n = 0; n < 14; n++) {
+      const mid = elbow(from, hand, p.arms, ELBOW(d)), way = unit(sub(hand, mid))
+      let [most, share, out]: [number, number, V3] = [0, 1, [0, 0, 0]]
+      const press = (f: Frame, [deep, n]: [number, V3], much: number) => {
+        if (deep <= most) return
+        const w = add(add(mul(f.x, n[0]), f.y, n[1]), f.z, n[2])
+        ;[most, share, out] = [deep, much, unit([dot(w, body.x), dot(w, body.y), dot(w, body.z)])]
+      }
+      // Where his head lies right over his shoulder the arm comes out from under his chin, and not out of his cheek.
+      const [a, b, c] = relative(head, atIn(body, mix3(from, mid, 0.62))), k = Math.hypot(a / (SKULL.r[0]! + 0.08), (b - SKULL.at[1]!) / (SKULL.r[1]! + 0.08), c / (SKULL.r[2]! + 0.08))
+      if (k < 1) press(body, [Math.max(0, b - SKULL.at[1]! + SKULL.r[1]!) * Math.min(1, (1 - k) * 5) * clamp((b + 0.36) * 5), [0, -1, 0]], 0.4)
+      // The elbow, the forearm, the palm, the fingers.
+      for (const [at, r, much] of [[mid, 0.12, 0.5], [mix3(mid, hand, 0.35), 0.12, 0.68], [mix3(mid, hand, 0.7), 0.12, 0.85], [hand, 0.14, 1], [add(hand, way, 0.12), 0.09, 1], [add(hand, way, 0.23), 0.05, 1]] as const) {
+        const world = atIn(body, at)
+        press(head, pressed(relative(head, world), r, SKULL), much)
+        press(ears[i]!, beside(relative(ears[i]!, world), r * 0.8), much)
+        if (!worn) continue
+        const v = relative(lid, world)
+        const [deep, way] = v[1] > 0 ? pressed(v, r, SHELL) : [0, v]
+        // An arm comes from below: where the helmet has tilted down over his shoulder it goes back under the brim. Only a hand lies on the shell.
+        if (deep) press(lid, much < 0.9 && v[1] + r + BRIM < deep * 2 ? [v[1] + r + BRIM, [0, -1, 0]] : [deep, way], much)
+        // Its brim is a ring: past it, and outside.
+        const a = Math.atan2(v[2] / SHELL.r[2]!, v[0] / SHELL.r[0]!), off = sub(v, [0.738 * Math.cos(a), 0, 0.72 * Math.sin(a)]), near = len(off)
+        if (near < r + BRIM) press(lid, [r + BRIM - near, unit(add(off, [Math.cos(a), 0, Math.sin(a)], 0.12))], much)
+      }
+      if (most < 0.004) break
+      hand = add(hand, out, (most / share) * 0.9)
+      const reach = sub(hand, from), long = len(reach)
+      if (long > 1.5) hand = add(from, reach, 1.5 / long)
+    }
+    p.hands[i] = hand
+  }
+}

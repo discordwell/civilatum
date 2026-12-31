@@ -73,7 +73,7 @@ export function slowly(out: Sink, s: State, name: string, to: number, most: numb
 }
 
 /** So far a part of him turns or moves in one tick at the most, in radians and in his measure. */
-const MOST = { yaw: 0.22, turn: 0.24, hips: 0.26, side: 0.16, roll: 0.16, cock: 0.16, nod: 0.18, fore: 0.12 } as const
+const MOST = { yaw: 0.15, turn: 0.18, hips: 0.26, side: 0.16, roll: 0.16, cock: 0.16, nod: 0.18, fore: 0.12 } as const
 /** Nobody snaps round. The eye passes right behind him and he looks over his other shoulder, S goes down, a fall is over: he gets there, but he turns. How low he is pressed is not
  * among them: a landing shows in the very same picture. */
 export function turnsSlowly(out: Sink, s: State, p: Pose) {
