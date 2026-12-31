@@ -5,6 +5,7 @@ import { ALP, LIKE, type AlpStuff } from '../alp/stuff'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
+import { GROWN, SWAYED } from './alp/grown'
 import { UNCUT } from './kept'
 import { AIR, MOST_PLACES } from './light'
 import { FOLIAGE, HATCH, TILES } from './marks'
@@ -44,6 +45,7 @@ uniform float behind; // drawn as if he stood so many metres nearer: for what on
 #endif
 ${WIND}
 ${TIP}
+${SWAYED}
 out vec3 P,N,C,Q,M;
 flat out vec3 O; // where the foot of a copy stands
 flat out float S,W,own,gone_; // gone_: so much of it is out of his way, 0 to 1 (way.ts)
@@ -73,6 +75,8 @@ void main(){
 #else
   S=floor(tint.a*255.+.5);
   if(S==2.) C=C*2.-1.;
+  bool grown=S==${ALP.grown}.; // alp/grown.ts: where on its leaf it is, and how much it sways
+  if(grown) on=lay_;
 #endif
   W=-1.; L=-1.; gone_=0.;
   O=vec3(1e6);
@@ -95,7 +99,7 @@ void main(){
   if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
-  on*=size;
+  if(!grown) on*=size;
   if(S==${STUFF.leaves}.){
     // Each leaf trembles by itself, at its tip.
     L=tipOf(norm.w);
@@ -109,6 +113,7 @@ void main(){
     p.xz+=blown*.1*up*min(1.,up);
     p.y-=up*over*over*.5;
   }
+  if(grown) p+=swayed(p)*on.w/63.;
   n=ax*n.x+ay*n.y+az*n.z;
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
@@ -118,6 +123,7 @@ void main(){
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
   Q=p; M=n;
+  if(grown) p+=swayed(p)*on.w/63.;
   p.y+=swell(p.xz);
 #endif
   P=p=whither(p); N=turnedBy(n);
@@ -208,6 +214,9 @@ ${MATTER}
 ${CHEESE}
 ${CARDBOARD}
 ${READ}
+#if AS_ALP && !defined(HERO) && !defined(LIVE)
+${GROWN}
+#endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
  * What the light is like there, its colour and where it falls, stays.
@@ -218,6 +227,9 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
   return lit*pow(1.+k*k*k*k,.25);
 }
 void main(){
+#if AS_ALP && !defined(HERO) && !defined(LIVE)
+  if(S==${ALP.grown}.){ grown(); return; }
+#endif
   float K=S, pale=0.;
 #if AS_ALP
   // The alp's own stuffs (alp/stuff.ts). Whichever has no look of its own yet has the island's nearest one.

@@ -1,5 +1,6 @@
 // What every pass needs from WebGL2: programs that compile side by side, pictures to draw into, and corners packed small.
 import { dice, FLOATS } from '../../deadwatch/ending/mesh'
+import { isGrown, readCorner } from '../alp/grown'
 
 export type GL = WebGL2RenderingContext
 
@@ -279,6 +280,7 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array): U
   const out = new ArrayBuffer(corners * PACKED)
   const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
   const byte = (v: number) => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0)
+  const paint = [0, 0, 0], lies = [0, 0, 0, 0]
   for (let i = 0, p = 0, q = 0; i < corners; i++, p += FLOATS, q += PACKED) {
     const w = q >> 2
     f[w] = data[p]!
@@ -295,6 +297,11 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array): U
       u[q + 16 + k] = byte(turn ? (c + 1) / 2 : c)
     }
     u[q + 19] = stuff
+    if (isGrown(data, p)) {
+      readCorner(data, p, paint, lies)
+      for (let k = 0; k < 3; k++) u[q + 16 + k] = byte(paint[k]!)
+      h.set(lies, (q + 20) >> 1)
+    }
   }
   // Quads come as a b c a c d (Sink.quad), with one normal.
   const same = (p: number, q: number, from: number, to: number): boolean => {
@@ -303,7 +310,7 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array): U
   }
   const [us, vs] = [new Float64Array(6), new Float64Array(6)]
   for (let i = 0; i + 5 < corners;) {
-    if (tips && tips[i]! >= 0) {
+    if ((tips && tips[i]! >= 0) || isGrown(data, i * FLOATS)) {
       i += 3
       continue
     }

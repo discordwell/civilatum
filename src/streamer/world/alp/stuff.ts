@@ -42,6 +42,8 @@ export const ALP = {
   dew: 80,
   /** A flame, and what is lit from inside. */
   glow: 81,
+  /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. */
+  grown: 90,
 } as const
 export type AlpStuff = keyof typeof ALP
 
@@ -49,5 +51,5 @@ export type AlpStuff = keyof typeof ALP
 export const LIKE: Readonly<Record<AlpStuff, number>> = {
   beam: STUFF.wood, board: STUFF.wood, cut: STUFF.wood, shingle: STUFF.wood, bark: STUFF.wood, rock: STUFF.stone, wall: STUFF.stone, flag: STUFF.stone, soil: STUFF.dirt, moss: STUFF.leaves, straw: STUFF.cloth,
   petal: STUFF.leaves, leaf: STUFF.leaves, stalk: STUFF.leaves, skin: STUFF.gloss, brass: STUFF.metal, iron: STUFF.metal, tin: STUFF.metal, rope: STUFF.cloth, wool: STUFF.fur, feather: STUFF.fur, hide: STUFF.fur, fur: STUFF.fur,
-  horn: STUFF.gloss, eye: STUFF.gloss, snow: STUFF.matt, ice: STUFF.gloss, shell: STUFF.gloss, clay: STUFF.matt, glass: STUFF.glass, dew: STUFF.gloss, glow: STUFF.glow,
+  horn: STUFF.gloss, eye: STUFF.gloss, snow: STUFF.matt, ice: STUFF.gloss, shell: STUFF.gloss, clay: STUFF.matt, glass: STUFF.glass, dew: STUFF.gloss, glow: STUFF.glow, grown: STUFF.leaves,
 }
