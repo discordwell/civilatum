@@ -1,10 +1,13 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts [seconds] [seed]
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/face.check.ts forty [heap,plate]     the forty pictures that nobody has chosen: in which of them one sees both his eyes, and for how much of the way there.
+//   All eight places take 50 s; one process for each two of them, side by side, 15.
 // How much of his face whoever plays gets to see, as numbers: does an arm, a paw or his tail lie before an eye, his nose or his mouth, and in how many pictures, one a
 // second, are an eye and his nose or mouth to be seen at all. Three people on the ring road (ride/people.ts), and clumsy keys on a bare field; from the eye one plays with,
 // and from the same place on his other side. What is drawn is asked, not the pose: the frames hero() hands to the painter.
 import { add, atIn, cross, dot, len, mix3, mul, Sink, sub, unit, type Frame } from '../../deadwatch/ending/mesh'
 import { buildNow } from '../land/build'
 import { lens } from '../land/lens'
+import { GAMES } from '../games'
 import { MAPS } from '../maps'
 import { create, eyeOf, step } from '../ride'
 import { PEOPLE, person, type Who } from '../ride/people'
@@ -12,7 +15,8 @@ import type { Eye, Input, State, V3, World } from '../types'
 import { framesOf } from './bones'
 import { hero } from './index'
 
-const [seconds = '60', seed = '1'] = process.argv.slice(2)
+const FORTY = process.argv[2] === 'forty'
+const [seconds = '60', seed = '1'] = FORTY ? [] : process.argv.slice(2)
 const TICKS = Number(seconds) * 60
 
 // ---- what is in the way: round things in frames, and arms as strings of balls
@@ -86,6 +90,51 @@ export function faceOf(f: Frame[], at: V3): Face {
 }
 /** One sees his face: most of an eye, his nose or his mouth, and he has turned them to this side. */
 export const shows = ({ eyes, nose, mouth, to }: Face): boolean => to > 0.05 && Math.max(...eyes) > 0.6 && nose + mouth > 0.3
+/** One sees that there are two: more than half of each, 56 degrees off at most. And one sees both of them plainly: two people who were asked, without knowing for what, called the farther one a sliver as long
+ * as he was more than some 39 degrees off (2026-12-31). */
+export const both = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.5 && to > 0.56
+export const plainly = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.75 && to > 0.77
+
+// ---- the forty pictures (tools/forty): the eight ways in, the autopilot, one every four seconds; and all that lies between them, for a moment may be lucky
+
+async function forty(): Promise<void> {
+  const game = (await GAMES.bigCheese!())!, w = buildNow(MAPS.island!)
+  let [n, seen, clear, ticks, all, most] = [0, 0, 0, 0, 0, 0]
+  const by = new Map<string, [seen: number, of: number]>()
+  const only = process.argv[3]?.split(',')
+  for (const g of Object.keys(w.spots).filter((k) => /^[^.]+\.gate$/.test(k))) {
+    if (only && !only.includes(g.split('.')[0]!)) {
+      n += 5
+      continue
+    }
+    const s = create(w, { seed: 1, ride: 'wheel', at: w.spots[g]!, bugs: [], found: [] }), sink = new Sink()
+    s.game = game.begin(s, w, 0)
+    const look = (): Face | null => {
+      const e = eyeOf(w, s, 16 / 9, false, game.eye && ((own) => game.eye!(s.game, s, w, own, 16 / 9)))
+      sink.clear()
+      hero(sink, s, w, lens(e, 1600, 900))
+      const f = framesOf(sink)
+      return f && faceOf(f, e.at)
+    }
+    look()
+    for (let i = 1; i <= 1200; i++) {
+      const key = game.bot(s.game, s, w), input = game.input?.(s.game, s, w, key) ?? key
+      if (!game.holds?.(s.game, s)) step(w, s, input)
+      game.step(s.game, s, w, input)
+      const face = look(), yes = !!face && both(face), plain = !!face && plainly(face), what = doing(s), c = by.get(what) ?? [0, 0]
+      ticks++
+      all += +yes
+      most += +plain
+      by.set(what, [c[0] + +yes, c[1] + 1])
+      if (i % 240) continue
+      n++
+      seen += +yes
+      clear += +plain
+      console.log(`${String(n).padStart(2, '0')}-${g.split('.')[0]}-${i / 60}s`.padEnd(17), plain ? 'both eyes, plainly' : yes ? 'both eyes' : face && shows(face) ? 'one' : '-', `${face ? (Math.acos(Math.min(1, face.to)) * 57.3).toFixed(0) : '?'} degrees away, eyes ${face?.eyes.map((e) => e.toFixed(1)).join(' ')}, ${what}, lean ${((s.ride.kind === 'wheel' ? s.ride.lean : 0) * 57.3).toFixed(0)}${s.act ? `, ${s.act.kind}` : ''}`)
+    }
+  }
+  console.log(`plainly ${clear} and ${most} ticks; both his eyes in ${seen} of ${ticks / 240} pictures, and in ${all} of ${ticks} ticks: ${[...by].sort((a, b) => b[1][1] - a[1][1]).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`)
+}
 
 // ---- the rides
 
@@ -139,6 +188,10 @@ function ride(name: string, w: World, s: State, keys: (s: State, i: number) => I
   }
 }
 
+if (FORTY) {
+  await forty()
+  process.exit()
+}
 const island = buildNow(MAPS.island!)
 const way = island.ways.ring!
 const every = way.points.filter((_, i) => i % Math.max(1, Math.round(way.points.length / 110)) === 0)

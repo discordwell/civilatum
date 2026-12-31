@@ -50,7 +50,8 @@ function loose(f: Frame, s: State, i: number, k: number) {
   const was = fall.lay?.[i] ?? i
   // To both sides of him and past his head, never over his face: from there one looks at him.
   const angle = (was % 2 ? 1 : -1) * (0.4 + 1.6 * ((was * 0.618) % 1)) - headway(fall)
-  const reach = (1.45 + 0.38 * Math.sin(7 * was)) * (1 + 0.3 * Math.min(2, Math.abs(lag)))
+  // And clear of him, for there he sits for a while.
+  const reach = (2.05 + 0.38 * Math.sin(7 * was)) * (1 + 0.3 * Math.min(2, Math.abs(lag)))
   const scatter = ease(fly)
   const off = ease(fly * 6) * (1 - ease(hop))
   const sways = light * Math.min(1, Math.abs(lag)) * 0.5 * Math.sin(gone * 0.07 + i)

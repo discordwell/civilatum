@@ -55,7 +55,7 @@ export const acts = {
 } as const
 
 import { add, atIn, mix3, sub, unit } from '../../deadwatch/ending/mesh'
-import { clamp, ease, mix } from '../../roll/math'
+import { clamp, ease, mix, wrap } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import type { Act, Car, Frame, Shot, State, V3 } from '../types'
@@ -76,6 +76,8 @@ function beats(p: Pose, ...list: [number, Partial<Pose>][]) {
 }
 /** 0 while he looks up at it, 1 when he looks at you; `t` in seconds. */
 export const hatIsHis = (t: number): number => ease((t - 0.5) / 0.14)
+/** Nobody has cleared it, and there is nothing left of it: he rides on. */
+export const over = (a: Act, tick: number): boolean => a.kind === 'flat' && tick - a.tick > 1.93 * 60
 const paws = pair(0.24, 1.04, 1.42)
 const driving = (s: State) => !s.foot && !s.fall && s.ride.kind === 'car'
 
@@ -158,19 +160,22 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       const us = hatIsHis(t)
       // His chest to us, and one hand up beside the brim: never before his face.
       const hands = pair(0.12, 0.05, 0.92)
-      hands[1] = [-0.04, 1.02 + 0.05 * fast * (1 - us), 1.2]
+      hands[1] = [0.4, 1.02 + 0.05 * fast * (1 - us), 1.2]
       return { ...front, ...chest, ...turnsInto(FACES.whistles, FACES.glad, us), hips: eye * 0.5, nod: mix(0.2, pitch, us), cock: 0.1 * (1 - us), ears: 1, gaze: [2, 9, 0], you: us, hands, dizzy: 0 }
     }
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])
       const [x, y, z] = relative(foot, target)
-      const yaw = Math.atan2(-z, x)
+      const there = Math.atan2(-z, x), round = wrap(eye - there)
+      // Do you see it too? His arm stays where it is, and he comes round to you, by the shorter way; and once more after each time he has not got it (isle/antics.ts jumps at 1 s and at 1.9 s).
+      const us = Math.max(between(t, 0.45, 1.05, 0.12), between(t, 1.5, 1.95, 0.12), between(t, 2.45, 3.3, 0.12))
+      const yaw = there + clamp(round, -1.3, 1.3) * us, turn = clamp(round - clamp(round, -1.3, 1.3), -1.6, 1.6) * us
       const body = bodyOf(scale(foot, size), { ...p, yaw, side: 0, roll: 0 })
       const i = Math.sin(eye - yaw) > 0 ? 0 : 1
       const shoulder: V3 = [0.09, 0.12, (2 * i - 1) * 0.37]
       const hands = pair(0.15, -0.26, 0.59)
       hands[i] = add(shoulder, unit(sub(relative(body, target), shoulder)), 1.36)
-      return { yaw, side: 0, roll: 0, turn: 0, hands, nod: Math.atan2(y - 0.8, Math.hypot(x, z)), ears: 0.48, ...FACES.glad, gaze: [x, y, z], you: 0 }
+      return { yaw, hips: there, side: 0, roll: 0, turn, hands, nod: mix(Math.atan2(y - 0.8, Math.hypot(x, z)), pitch, us), ears: 0.48, ...turnsInto(FACES.glad, { ...FACES.glad, arch: 0.8 }, us), gaze: [x, y, z], you: us }
     }
     case 'gape': {
       const [x, y, z] = relative(foot, a.at ?? atIn(foot, [-4, 1.5, 0])), side = Math.sign(eye) || 1
@@ -190,7 +195,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       return { ...face, yaw: eye * 0.26, turn: eye * 0.05, nod: -0.23 * k, roll: -0.78 * k, shut: k, low: 0.5 * k,
         hands: pair(0, -0.46, 0.53), lift: k * 0.62, ears: -k }
     }
-    case 'cheer': return { ...front, ...chest, hands: pair(0, 1.24 + wave * 0.24, 1.22), ...FACES.joy, ears: 1,
+    case 'cheer': return { ...front, ...chest, hands: pair(0.42, 1.2 + wave * 0.24, 1.24), ...FACES.joy, ears: 1,
       nod: pitch + 0.15, shell: Math.abs(wave) * 0.13 }
     case 'cry': return { ...face, ...FACES.sad, nod: pitch + 0.1, hands: pair(0.59, -0.03, 0.14), ears: -0.2, droop: 1, wag: 0 }
     case 'yawn': {
@@ -205,7 +210,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     case 'flee': {
       const back = between(t % 1.7, 0.7, 1.25, 0.15), side = Math.floor(t / 1.7) % 2 ? 1 : -1
       return { roll: -0.2, yaw: eye * 0.3 * (1 - back) + 0.5 * side * back, turn: eye * 0.6 * (1 - back) + 1.25 * side * back, nod: pitch * (1 - back), ...FACES.scream, mouth: 0.85, ears: -1, dizzy: 0, you: 1 - back,
-        hands: [[0.5 + 0.3 * fast, 0.85 + 0.3 * wave, -1.05], [0.5 - 0.3 * fast, 0.85 - 0.3 * wave, 1.05]], lift: 0.5, wag: 1 }
+        hands: [[0.72 + 0.3 * fast, 0.8 + 0.25 * wave, -1.1], [0.72 - 0.3 * fast, 0.8 - 0.25 * wave, 1.1]], lift: 0.5, wag: 1 }
     }
     case 'sit': {
       // He turns to `at`, if he is told where to look; and what he is given he chews.
@@ -249,7 +254,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     case 'hole': return { ...beats(p, [ease(t / 0.1) * (1 - ease((t - 0.15) / 0.07)), { nod: -0.85, turn: 0.35, wide: 0.6 }],
       [between(t, 0.15, 1.4), you], [between(t, 0.3, 1.38), up]), hands: paws, off: between(t, 0.3, 1.38) }
     case 'carry': return { ...free, ...FACES.strain, up: 0.51 + 0.036 * fast, cheeks: 1, nod: 0.21,
-      hands: pair(0.09, 1.62, 1.06), feet: pair(0.04, 0.12, 0.43), ears: -0.78 }
+      hands: pair(0.4, 1.46, 1.24), feet: pair(0.04, 0.12, 0.43), ears: -0.78 }
     case 'shove': {
       const k = ease((t - 0.14) / 0.14)
       return { ...free, roll: 0.19 + 0.91 * k, nod: -0.46 * k, up: 0.57 + 0.24 * k, ...FACES.strain, shut: 0.8, ears: -1,

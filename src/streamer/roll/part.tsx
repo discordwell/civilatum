@@ -8,7 +8,9 @@ import { WORKING } from './bugs'
 import { STARTS } from './course'
 import { create, startAt, step } from './engine'
 import { FeelPanel, read, written } from './feel'
-import { hintsFor, KeyHints, PLAYS, tried } from './hints'
+import { KeyHints, PLAYS } from './hints'
+import { tell, type Tells } from './tells'
+import { seenOf } from '../world/places/heap/inside'
 import { free, IDLE, menuKey, openTitle, wake } from './menu'
 import { switchSound } from './hears'
 import { live } from './sound'
@@ -49,7 +51,7 @@ export default function RollPart() {
   const [open, setOpen] = useState(() => (Object.keys(PANELS) as Panel[]).find((p) => p === query.get('open')) ?? null)
   const [top, setTop] = useState(false)
   const [menu, setMenu] = useState('')
-  const [, setHints] = useState('')
+  const [tells, setTells] = useState<Tells | null>(null)
   const [ear] = useState(() => live())
   const keys = useRef(new Set<string>())
   const time = useRef(0)
@@ -133,21 +135,21 @@ export default function RollPart() {
       time.current += TICK
       if (auto && s.menu && s.menu.age >= IDLE) wake(s)
       const hands = { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') }
-      if (!auto) tried(s, hands)
       step(s, auto ? bot(s) : hands)
       if (loud) ear.tick(s)
     }
     if (!loud) ear.hush()
     setMenu(s.menu?.kind ?? (titled(s) ? 'title' : ''))
-    setHints(hintsFor(s).map((h) => h.say).join() + !s.fall)
+    setTells(auto || s.menu ? null : tell(s, { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') }))
     if (s.goal && !top && s.tick - s.goalTick! > 90) setTop(true)
     if (auto && s.goal && s.tick - s.goalTick! > 480) climb({ seed: setup.seed + 1 })
     return s
   }
 
+  const seen = seenOf(s)
   return <main className="roll">
-    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit press={auto ? undefined : press} lever={lever} /></div>
-    <KeyHints s={s} on={!auto && !menu} />
+    <div className="roll-stage" style={{ width: px('w'), height: px('h') }}><RollView frame={frame} lit press={auto ? undefined : press} lever={lever} />
+      {tells && seen && <KeyHints s={s} shot={seen.shot} tells={tells} />}</div>
     {top && !auto && <p className="roll-top">
       {Math.floor(s.goalTick! / 3600)}:{String(Math.floor(s.goalTick! / 60) % 60).padStart(2, '0')}
       {' '}and {s.falls.length === 1 ? '1 fall' : `${s.falls.length} falls`}. <kbd>R</kbd> again

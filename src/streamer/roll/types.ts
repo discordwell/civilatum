@@ -169,6 +169,7 @@ export interface Fall {
 export interface Moment { tick: number; kind: MomentKind; weight: number; x: number; power: number }
 export type MomentKind =
   | 'thunk' | 'fall' | 'save' | 'goal'
+  | 'cocked' // he is crouched as deep as he can: a jump goes no farther
   | 'land' | 'bonk' | 'boing' | 'honk' | 'splash' | 'cone' | 'case' | 'gust' | 'rail' | 'up'
   // the bugs', all of weight 1 (bugs of State.odd):
   | 'pop' // cheeseShrinks: it has its size again

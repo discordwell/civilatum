@@ -22,8 +22,6 @@
   border-radius: 6px;
   box-shadow: 0 2px #ae8a81;
 }
-.roll .roll-keys { left: 28px; bottom: 26px; gap: 10px 26px }
-.roll .roll-keys li { font-size: 17px }
 /* Under the page's own corner. */
 .roll .roll-pause ul { top: max(7%, 46px + 0.5em) }
 .roll-top {
@@ -87,8 +85,7 @@
 .roll .roll-seed { width: 5em }
 .roll-line { width: 100%; box-sizing: border-box; margin-top: 8px }
 @media (max-width: 620px), (max-height: 420px) {
-  .roll .roll-keys { left: 12px; bottom: 12px; gap: 6px }
-  .roll .roll-keys li, .roll-top { padding: 4px 8px 6px; font-size: 13px }
+  .roll-top { padding: 4px 8px 6px; font-size: 13px }
 }
 
 .roll-wait {

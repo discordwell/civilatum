@@ -141,6 +141,27 @@ it('races round him and not between him and the eye, and it is over on the line'
   expect(hid / all).toBeLessThan(0.15)
 })
 
+// Regression (2026-12-31): whoever came in more than seven seconds after the duck that had won found the cones of the next race falling before him, and was never told what he had come in as.
+it('waits for whoever is late, and gives him his place on the line', () => {
+  const s = create(w, { seed: 3, ride: 'wheel', at: w.spots['rally.start']! })
+  const race = () => racersOf(s)!.race
+  while (racersOf(s)?.race.is !== 'on') step(w, s, { drive: 1 })
+  // A hundred metres before the line, and a duck is home: it is twelve seconds more for him.
+  Object.assign(s.ride, { at: trackAt(LINE - 100).at, yaw: trackAt(LINE - 100).yaw })
+  Object.assign(race(), { gone: LAP - 100, was: trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s })
+  racersOf(s)!.all.forEach((d, i) => (d.gone = race().from[i]! + LAP - (i ? 40 : 1)))
+  let after = 0
+  for (let i = 0; i < 60 * 40 && !race().came; i++) {
+    step(w, s, rolls(s))
+    if (race().is === 'after') after++
+    expect(['on', 'after']).toContain(race().is)
+  }
+  expect(after / 60).toBeGreaterThan(7)
+  expect(race().won).toBe(false)
+  expect(race().home!.indexOf(-1) + 1).toBe(race().place)
+  expect(race().place).toBeGreaterThan(1)
+})
+
 // Regression (a stranger, 2026-12-31): three times at the bridge that is CLOSED, and once in the water beside it.
 it('carries whoever goes for the closed bridge over the hole in it, with nothing but W', () => {
   const s = create(w, { seed: 1, ride: 'wheel', at: { at: trackAt(334, -3).at, yaw: Math.atan2(trackAt(334, -3).at[2] - plankAt(3)[2], plankAt(3)[0] - trackAt(334, -3).at[0]) } })
