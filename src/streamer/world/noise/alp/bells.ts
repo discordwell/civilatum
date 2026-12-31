@@ -18,8 +18,8 @@ const TIERCE: Readonly<Record<number, readonly [times: number, gain: number]>> =
 const tones = (m: number): Tone[] => {
   const [third, much] = TIERCE[m % 12] ?? [1.2, 0.6]
   return [
-    [0.5, 13, 0.24, 0.31], [1, 6.5, 0.72, 0.72], [third, 8, much, 0.9], [1.5, 3.4, 0.3, 1.3], [2, 5, 1.05, 1.35], [2.52, 2.1, 0.34, 2.1], [2.67, 1.8, 0.28, 1.8], [3.01, 3, 0.86, 2.4],
-    [4.09, 2, 0.8, 3.1], [5.26, 1.4, 0.66, 3.7], [6.5, 1, 0.52, 4.6], [7.82, 0.7, 0.42, 5], [9.2, 0.52, 0.34, 6], [10.65, 0.4, 0.28, 7],
+    [0.5, 13, 0.24, 0.31], [1, 6.5, 0.72, 0.72], [third, 8, much, 0.9], [1.5, 3.4, 0.3, 1.3], [2, 5, 1.05, 1.35], [2.52, 2.1, 0.34, 2.1], [2.67, 1.8, 0.28, 1.8], [3.01, 3.4, 1, 2.4], [3.36, 1.5, 0.3, 2.9],
+    [4.09, 2.6, 1, 3.1], [4.55, 1.2, 0.3, 3.3], [5.26, 2, 0.95, 3.7], [6.5, 1.5, 0.85, 4.6], [7.82, 1.15, 0.75, 5], [9.2, 0.9, 0.62, 6], [10.65, 0.7, 0.52, 7], [12.2, 0.55, 0.42, 8],
   ]
 }
 /** When the clapper comes back, and how hard: a bell of this size swings to and fro in three quarters of a second, and he hits both of its sides. */
@@ -34,7 +34,7 @@ function cast(m: number, strokes: readonly (readonly [at: number, hard: number])
     modes.push([own - apart / 2, t * long, gain * (0.8 + 0.4 * dice())], [own + apart / 2, t * long * (0.86 + 0.2 * dice()), gain * less])
   }
   // What is neither tone nor noise: iron on brass, forty tones at once that nobody hears singly.
-  for (let i = 0; i < 26; i++) { const hz = 2600 * 3.4 ** ((i + dice()) / 26); modes.push([hz, (0.16 + 0.3 * dice()) * (3000 / hz) ** 0.8, 0.16 * (0.4 + dice())]) }
+  for (let i = 0; i < 26; i++) { const hz = 2600 * 3.4 ** ((i + dice()) / 26); modes.push([hz, (0.16 + 0.3 * dice()) * (3000 / hz) ** 0.8, 0.24 * (0.4 + dice())]) }
   const blows = wave(strokes.at(-1)![0] + 0.02)
   for (const [at, hard] of strokes) add(blows, push(ms * (1.35 - 0.35 * hard), dice, 0.18), at * (0.97 + 0.06 * dice()), hard)
   return shape(ring(blows, modes, sec), (t) => Math.min(1, (sec - t) / (0.35 * sec)))
@@ -45,7 +45,7 @@ export const bell = (n: number, soft = false): Wave => {
   const i = Math.max(0, Math.min(CHORD_OF_BELLS.length - 1, Math.round(n))), m = CHORD_OF_BELLS[i]!
   return kept(`alp.bell.${i}${soft ? '.soft' : ''}`, () => {
     const dice = rng(1700 + i * 61), sec = (soft ? 3.6 : 7.2) - 0.18 * i
-    return ends(trimmed(level(pass(cast(m, soft ? BRUSHED : STROKES, (soft ? 1.1 : 0.36) * (300 / mtof(m)) ** 0.25, sec, dice), 'high', 90), soft ? -30 : -21, 0.62), 0.0003), 0.0003, 0.05)
+    return ends(trimmed(level(pass(cast(m, soft ? BRUSHED : STROKES, (soft ? 1 : 0.27) * (300 / mtof(m)) ** 0.25, sec, dice), 'high', 90), soft ? -30 : -21, 0.62), 0.0003), 0.0003, 0.05)
   })
 }
 
@@ -60,8 +60,8 @@ export const great = (): Wave => kept('alp.bell.great', () => {
     const long = t * (i === 0 ? 2.3 : i < 5 ? 2.1 : 1.8)
     modes.push([own - apart / 2, long, gain * (i === 0 ? 2.6 : i === 1 ? 1.5 : 1)], [own + apart / 2, long * 0.93, gain * (i < 2 ? 0.75 : 0.6)])
   }
-  for (let i = 0; i < 30; i++) { const hz = 1500 * 4 ** ((i + dice()) / 30); modes.push([hz, (0.3 + 0.7 * dice()) * (2000 / hz) ** 0.9, 0.2 * (0.4 + dice())]) }
-  const blows = add(add(wave(5.4), push(0.5, dice, 0.2), 0, 1), push(0.8, dice, 0.2), 2.65, 0.32)
+  for (let i = 0; i < 30; i++) { const hz = 1500 * 4 ** ((i + dice()) / 30); modes.push([hz, (0.3 + 0.7 * dice()) * (2000 / hz) ** 0.9, 0.34 * (0.4 + dice())]) }
+  const blows = add(add(wave(5.4), push(0.33, dice, 0.2), 0, 1), push(0.55, dice, 0.2), 2.65, 0.32)
   add(blows, push(1.2, dice, 0.2), 5.2, 0.1)
   add(out, ring(blows, modes, sec - HEAVES), HEAVES)
   // The air before it: lower than it is, and gone when it speaks.

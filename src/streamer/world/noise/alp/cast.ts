@@ -25,10 +25,42 @@ const bent = (points: readonly (readonly [u: number, hz: number])[]) => (u: numb
   const [a, b] = [points[i]!, points[i + 1]!], k = Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0] || 1))), s = k * k * (3 - 2 * k)
   return a[1] * (b[1] / a[1]) ** s
 }
-/** The chest it comes out of. */
-const chest = (w: Wave, modes: readonly Mode[], much: number): Wave => add(ring(w, modes.map(([f, t, g]) => [f, t, g * much] as Mode)), w)
-const HEN: readonly Mode[] = [[96, 0.05, 0.03], [170, 0.045, 0.03], [330, 0.03, 0.02]]
 
+/** What is said through a beak: a reed that is never even, breath beside it, and a windpipe that makes three or four of its tones loud. No mouth moves, as it does with people: it is always the same vowel. `rough`: how uneven, 0 to 1 and more; most of it at the beginning, until the reed has found its note. */
+function beak(d: Dice, sec: number, f: (u: number) => number, a: (u: number) => number, pipe: readonly (readonly [hz: number, wide: number, gain: number])[], rough: (u: number) => number, breath: number): Wave {
+  const out = wave(sec), top = Math.floor(7500 / Math.max(...[0, 0.25, 0.5, 0.75, 1].map(f))), amp = new Float32Array(top)
+  let [p, slow, quick, loud, bent] = [0, 0, 0, 1, 1]
+  for (let i = 0; i < out.length; i++) {
+    const u = i / out.length
+    if (i % 32 === 0) {
+      slow += 0.022 * (d() - 0.5 - slow)
+      quick += 0.4 * (d() - 0.5 - quick)
+      const r = rough(u), hz = f(u)
+      loud = Math.max(0, 1 + r * 3.4 * quick)
+      bent = 1 + 0.13 * slow + 0.2 * r * quick
+      // What is high in it goes first: nobody has as much breath at the end as at the beginning.
+      for (let k = 1; k <= top; k++) amp[k - 1] = pipe.reduce((n, [at, wide, g]) => n + g * Math.exp(-(((k * hz - at) / wide) ** 2)), 0.003) * (k * hz > 2000 ? 1.15 - 0.85 * u : 1)
+    }
+    p += (TAU * f(u) * bent) / RATE
+    let v = 0
+    // A bird has two of them, and until both have found the same note one hears it.
+    for (let k = 0; k < top; k++) v += amp[k]! * (Math.sin(p * (k + 1) + k * k * 0.7) + 0.45 * Math.exp(-3 * u) * Math.sin(p * (k + 1) * 1.021 + k))
+    out[i] = v * loud * a(u)
+  }
+  const air = hiss(sec, d)
+  for (const [hz, wide, g] of pipe) add(out, shape(pass(pass(air, 'band', hz, Math.max(0.8, hz / wide / 2)), 'low', hz * 2), (t) => a(t / sec) * (0.4 + rough(t / sec))), 0, breath * g)
+  return out
+}
+/** One cluck: the hollow of her throat, here at 640 Hz, in a hen that fits under an arm at 780. It is no knock: it swells for a twentieth of a second and dies as fast as it came, and that is what one knows it by. What the beak adds is over before that. */
+const cluck = (d: Dice, k: number, rises = 1): Wave => {
+  const [sec, top] = [0.15, 0.05], dies = (t: number, up: number, down: number): number => (t < top ? Math.exp((t - top) * up) : Math.exp((top - t) * down)) * Math.min(1, t / 0.004, (sec - t) / 0.02)
+  let [p, slow] = [0, 0]
+  const way = (t: number): number => 640 * k * (0.965 + 0.05 * hump(Math.min(1, t / 0.11))) * (1 + (rises - 1) * (t / sec))
+  const throat = make(sec, (t) => { slow += 0.04 * (d() - 0.5 - slow); p += (TAU * way(t) * (1 + 2.2 * slow)) / RATE; return (Math.sin(p) + 0.08 * Math.sin(2 * p)) * dies(t, 58, 52) })
+  const breath = shape(add(pass(hiss(sec, d), 'band', way, 4.5), pass(hiss(sec, d), 'band', 178 * k, 2.5), 0, 0.5), (t) => dies(t, 52, 46))
+  const beak = shape(add(pass(hiss(sec, d), 'band', 2010 * k, 4), pass(hiss(sec, d), 'band', 1330 * k, 4), 0, 0.5), (t) => dies(t + 0.012, 80, 85))
+  return add(add(throat, breath, 0, 1.6), beak, 0, 0.5)
+}
 /** One turn of a lark's song: she has a hundred, says each a few times, and goes on to the next without drawing breath. */
 function turn(d: Dice, kind: number): Wave {
   const hi = 3300 + 1700 * d(), lo = 2100 + 700 * d()
@@ -46,17 +78,21 @@ function turn(d: Dice, kind: number): Wave {
     default: { const n = 6 + Math.floor(6 * d()), one = tone(0.019, () => hi * 0.96, (t) => hump(t / 0.019)); return row(n * 0.034 + 0.02, n, (i) => i * 0.034, () => one, (i) => 0.6 + (0.4 * i) / n) }
   }
 }
-/** Wings, so many times a second, that come past: nearer, and lower as soon as they are by. */
-function wings(d: Dice, hz: number, sec: number, uneven: number): Wave {
-  const a = d() * 6, b = d() * 6, near = 0.42 + 0.12 * d()
-  let p = 0
-  const w = make(sec, (t) => {
-    const u = t / sec, x = (u - near) / 0.2, by = 1 - 0.055 * (x / Math.sqrt(1 + x * x)), f = hz * by * (1 + uneven * (Math.sin(TAU * 2.3 * t + a) + 0.6 * Math.sin(TAU * 5.1 * t + b)))
-    p = (p + f / RATE) % 1
-    const beat = p < 0.3 ? Math.sin((Math.PI * p) / 0.3) : -0.43 * Math.sin((Math.PI * (p - 0.3)) / 0.7)
-    return (beat * hump(u) ** 1.5) / (1 + 3.4 * x * x * 0.3)
+/** Wings, so many times a second, that come past: nearer, and lower as soon as they are by. No two strokes are alike, and there is more air in it than tone. */
+export function wings(d: Dice, hz: number, sec: number, uneven: number): Wave {
+  const [a, b, near] = [d() * 6, d() * 6, 0.42 + 0.12 * d()]
+  let [p, loud, long] = [1, 1, 1]
+  const by = (u: number): number => { const x = (u - near) / 0.2; return hump(u) ** 1.4 / (1 + x * x) }
+  const beats = make(sec, (t) => {
+    const x = (t / sec - near) / 0.2, f = hz * (1 - 0.055 * (x / Math.sqrt(1 + x * x))) * (1 + uneven * (Math.sin(TAU * 2.3 * t + a) + 0.6 * Math.sin(TAU * 5.1 * t + b))) * long
+    p += f / RATE
+    if (p >= 1) p -= 1, (loud = 0.55 + 0.9 * d()), (long = 0.982 + 0.036 * d())
+    return loud * (p < 0.3 ? Math.sin((Math.PI * p) / 0.3) : -0.43 * Math.sin((Math.PI * (p - 0.3)) / 0.7)) * by(t / sec)
   })
-  return add(pass(w, 'low', 3400), pass(w, 'band', 720, 1), 0, 0.5)
+  // The air they beat, in time with them.
+  const air = hiss(sec, d), body = add(add(pass(beats, 'low', 1500), pass(beats, 'band', 620, 1.2), 0, 0.9), pass(beats, 'band', 1900, 1), 0, 1.1)
+  for (let i = 0; i < air.length; i++) air[i]! *= Math.abs(beats[i]!) + 0.12 * by(i / air.length)
+  return add(add(body, pass(air, 'band', 2400, 0.6), 0, 0.75), pass(air, 'band', 700, 0.8), 0, 0.5)
 }
 /** Air through two holes as wide as he is. */
 const nostrils = (d: Dice, sec: number, out: boolean): Wave => {
@@ -68,7 +104,7 @@ export const VOICES = {
   // ---- in the air
   lark: { loud: -36, far: 0.7, takes: 18, make: (d, n) => turn(d, n) },
   /** The two notes everybody knows. */
-  cuckoo: { loud: -36, far: 1.6, takes: 2, make: () => { const call = (f: number, sec: number) => tone(sec, (t) => f * (1 - 0.05 * Math.exp(-t * 60) + 0.006 * Math.sin(TAU * 6 * t)), (t) => Math.min(1, t / 0.028) * Math.min(1, (sec - t) / 0.06), [1, 0.1, 0.025]); return add(add(wave(0.62), call(662, 0.15)), call(524, 0.24), 0.32, 0.9) } },
+  cuckoo: { loud: -36, far: 1.6, takes: 2, make: (d) => { const call = (f: number, sec: number) => { const a = (t: number) => Math.min(1, t / 0.022) * Math.min(1, (sec - t) / 0.07) * (0.75 + 0.25 * hump(Math.min(1, t / sec))); return add(tone(sec, (t) => f * (1 - 0.07 * Math.exp(-t * 45) + 0.012 * hump(Math.min(1, t / sec))) * (1 + 0.006 * (d() - 0.5)), a, [1, 0.13, 0.05]), shape(pass(hiss(sec, d), 'band', f * 1.05, 3), a), 0, 0.5) }; return add(add(wave(0.62), call(662, 0.15)), call(524, 0.24), 0.32, 0.9) } },
   swallow: { loud: -41, far: 0.2, takes: 4, make: (d) => {
     const n = 7 + Math.floor(5 * d()), out = wave(1.6)
     let at = 0.01
@@ -82,9 +118,13 @@ export const VOICES = {
     return n % 2 ? add(add(wave(0.45), one(1)), one(0.94), 0.21, 0.8) : one(1.02)
   } },
   crow: { loud: -29, far: 0.6, takes: 3, make: (d) => say('k R:60 a:240 h:40', { pitch: [[0, 330 + 30 * d()], [0.3, 400], [1, 300]], size: 0.95, rough: 0.85, tight: 1, breath: 0.5, seed: 1 + Math.floor(d() * 99) }) },
-  owl: { loud: -35, far: 1.1, takes: 2, make: (d) => {
-    const hoo = (sec: number, f: number, quavers = 0) => add(tone(sec, (t) => f * (1 + 0.035 * hump(t / sec) - 0.03 * (t / sec)), (t) => hump(Math.min(1, t / sec)) ** 0.6 * (quavers ? 0.55 + 0.45 * Math.sin(TAU * quavers * t - 1.5) * Math.max(0, 1 - (t / sec) * 1.4) : 1), [1, 0.14, 0.05]), puff(d, sec, f, 3), 0, 0.12)
-    return add(add(add(wave(5.6), hoo(0.85, 588)), hoo(0.14, 560), 3.3, 0.5), hoo(1.5, 594, 8.5), 3.75, 0.95)
+  /** From very far down, and there is more air in it than voice. */
+  owl: { loud: -34, far: 1.1, takes: 2, make: (d) => {
+    const hoo = (sec: number, f: number, quavers = 0): Wave => {
+      const a = (t: number) => hump(Math.min(1, t / sec)) ** 0.75 * (quavers && t < sec * 0.55 ? 0.25 + 0.75 * Math.max(0, Math.sin(TAU * quavers * t - 0.9)) : 1), w = tone(sec, (t) => f * (0.94 + 0.08 * hump(Math.min(1, t / sec) ** 0.7)) * (1 + 0.004 * (d() - 0.5)), a, [1, 0.22, 0.12, 0.03])
+      return add(w, shape(pass(hiss(sec, d), 'band', f * 1.1, 2.2), a), 0, 0.42)
+    }
+    return add(add(add(wave(5.8), hoo(0.95, 405)), hoo(0.17, 380), 3.3, 0.55), hoo(1.7, 412, 7.2), 3.78, 1)
   } },
   /** Fourteen in half a second, on a dead branch that he has chosen for its sound. */
   woodpecker: { loud: -33, far: 1.2, takes: 3, make: (d) => {
@@ -97,25 +137,30 @@ export const VOICES = {
   grasshopper: { loud: -36, far: 0, takes: 3, make: (d) => add(add(wave(0.4), ring(push(0.4, d), [[2600, 0.012, 1], [900, 0.02, 0.5]], 0.03)), shape(pass(hiss(0.3, d), 'high', 3800), (t) => hump(t / 0.3) * (0.5 + 0.5 * Math.sign(Math.sin(TAU * 58 * t)))), 0.02, 0.3) },
   // ---- on two legs, and as high as a house
   /** One eye, and she does not know what he is. */
-  cluck: { loud: -28, far: 0.12, takes: 5, make: (d, n) => {
-    const k = 0.92 + 0.16 * d()
-    return chest(say(['b O:75 k', 'b o:60 k', 'g O:55 k', 'b O:70 k', 'b o:85 y:30'][n % 5]!, { pitch: [[0, 215 * k], [0.4, 262 * k], [1, (n % 5 === 4 ? 330 : 176) * k]], size: 0.92, tight: 0.95, rough: 0.25, breath: 0.12, seed: n + 1 }), HEN, 1)
-  } },
+  cluck: { loud: -28, far: 0.12, takes: 6, make: (d, n) => cluck(d, 0.93 + 0.14 * d(), n % 6 === 5 ? 1.35 : 0.96) },
   /** Now she knows. */
   bucks: { loud: -26, far: 0.25, takes: 3, make: (d) => {
-    const k = 0.95 + 0.1 * d(), out = wave(2.1), one = (long: number, f: number, up: number) => say(`b O:${long} k`, { pitch: [[0, f * k], [0.35, f * 1.2 * k], [1, f * up * k]], size: 0.9, tight: 1, rough: 0.3, breath: 0.1, seed: Math.floor(d() * 99) })
+    const k = 0.95 + 0.1 * d(), out = wave(2.6), sec = 0.27
     let at = 0
-    for (let i = 0; i < 4; i++) add(out, one(55, 232, 0.8), at, 0.6 + 0.08 * i), (at += 0.2 + 0.05 * d())
-    // Buck, buck, buck, bu-GAWK.
-    add(out, one(50, 250, 1.1), at, 0.8)
-    return chest(add(out, say('g a:330 k', { pitch: [[0, 300 * k], [0.2, 560 * k], [0.6, 520 * k], [1, 330 * k]], size: 0.98, tight: 1, rough: 0.35, breath: 0.15, seed: 7 }), at + 0.13, 1.1), HEN, 1)
+    for (let i = 0; i < 4; i++) add(out, cluck(d, k * (1 + 0.02 * i)), at, 1.5 + 0.3 * i), (at += 0.17 + 0.07 * d())
+    // Buck, buck, buck, bu-GAWK. In that one the throat is too small, and it breaks.
+    const cry = beak(d, sec, bent([[0, 296 * k], [0.1, 318 * k], [0.7, 312 * k], [1, 270 * k]]), (u) => Math.min(1, u / 0.03) * (u < 0.55 ? 1 : Math.max(0, 1 - (u - 0.55) / 0.45) ** 1.4), [[312, 60, 0.12], [628, 110, 1], [940, 140, 0.34], [1420, 420, 0.42], [2150, 420, 0.34], [2900, 380, 0.2]], () => 1.7, 1.4)
+    add(out, pass(pass(cry, 'low', 3300), 'low', 3900), at - 0.03, 0.9)
+    for (let i = 0; i < 3; i++) add(out, cluck(d, k * (0.99 - 0.02 * i)), at + 0.36 + 0.22 * i + 0.06 * d(), 1.3 - 0.3 * i)
+    return out
   } },
   /** To herself, in the sun. */
-  croons: { loud: -34, far: 0, takes: 3, make: (d) => chest(say(`k R:${520 + 300 * d()} o:180`, { pitch: [[0, 178], [0.5, 205], [1, 160]], size: 0.88, tight: 0.7, breath: 0.25, flutter: 21, seed: 3 }), HEN, 0.8) },
+  croons: { loud: -34, far: 0, takes: 3, make: (d) => { const sec = 0.8 + 0.5 * d(), beat = 17 + 4 * d(), k = 0.94 + 0.12 * d(); return beak(d, sec, (u) => k * (318 + 40 * hump(u)), (u) => hump(u) ** 0.6 * (0.35 + 0.65 * Math.max(0, Math.sin(TAU * beat * u * sec)) ** 0.7), [[230, 70, 0.3], [640, 90, 1], [1290, 200, 0.2], [2050, 300, 0.12]], () => 0.8, 0.8) } },
+  /** With his whole body: two short ones to get on his toes, and then one as long as he has breath. The octave over the note is the loud one. */
   cock: { loud: -25, far: 1.4, takes: 2, make: (d) => {
-    const k = 0.97 + 0.06 * d()
-    const w = say('k i:150 k e:190 r i:210 k i:760 a:520 h:60', { pitch: [[0, 330 * k], [0.08, 400 * k], [0.12, 470 * k], [0.22, 520 * k], [0.27, 500 * k], [0.36, 560 * k], [0.42, 620 * k], [0.68, 655 * k], [0.84, 560 * k], [1, 330 * k]], size: 1.02, tight: 1, rough: 0.22, breath: 0.12, shake: [6.5, 14], slow: 1.2, seed: 5 })
-    return chest(w, [[210, 0.04, 0.02], [480, 0.03, 0.02], [1180, 0.02, 0.012]], 1)
+    const k = 0.97 + 0.06 * d(), out = wave(2.6), pipe = [[600, 110, 0.32], [1220, 170, 1], [1830, 190, 0.24], [2440, 160, 0.07], [3660, 260, 0.09]] as const
+    const syllable = (at: number, sec: number, f: readonly (readonly [number, number])[], g: number, rough: (u: number) => number, a: (u: number) => number): void => void add(out, beak(d, sec, bent(f.map(([u, hz]) => [u, hz * k] as const)), (u) => Math.min(1, (u * sec) / 0.012) * a(u), pipe, rough, 0.3), at, g)
+    const dies = (u: number) => Math.exp(-2.6 * u) * Math.min(1, (1 - u) / 0.2)
+    syllable(0, 0.24, [[0, 440], [0.3, 462], [1, 446]], 0.75, () => 1.3, dies)
+    syllable(0.29, 0.17, [[0, 545], [0.5, 580], [1, 566]], 0.7, () => 1, dies)
+    // It is hoarse until it has found its note, holds it, and at the end there is no breath left, only air.
+    syllable(0.5, 1.95, [[0, 560], [0.02, 632], [0.18, 618], [0.6, 612], [0.76, 606], [0.8, 596], [1, 590]], 1, (u) => 1.1 * Math.exp(-u * 5) + 0.1 + (u > 0.78 ? 0.9 : 0), (u) => (u < 0.77 ? 0.92 + 0.08 * Math.sin(u * 40) : 0.3 * Math.exp(-(u - 0.77) * 9) * Math.min(1, (1 - u) / 0.1)))
+    return out
   } },
   chick: { loud: -35, far: 0.15, takes: 5, make: (d, n) => row(0.6, 1 + (n % 3), (i) => i * (0.15 + 0.03 * (n % 2)), () => { const f = 2350 + 500 * d(), sec = 0.085 + 0.03 * d(); return tone(sec, (t) => f * (1.18 - 0.36 * (t / sec) + 0.12 * hump(t / sec)), (t) => hump(t / sec) ** 0.6, [1, 0.3, 0.08]) }) },
   // ---- on four
@@ -132,9 +177,9 @@ export const VOICES = {
   groans: { loud: -29, far: 0.35, takes: 2, make: (d) => add(say('m:420 O:380 m:900 h:300', { pitch: [[0, 62], [0.25, 74 + 6 * d()], [0.6, 66], [1, 48]], size: 0.6, tight: 0.55, breath: 0.35, rough: 0.12, slow: 4, seed: 2 }), nostrils(d, 1.4, true), 1.9, 0.12) },
   /** On its hind legs, and everybody in the rocks is gone. */
   marmot: { loud: -27, far: 1.1, takes: 3, make: (d) => { const sec = 0.2 + 0.04 * d(), f = 2750 * (0.97 + 0.06 * d()); return tone(sec, (t) => f * (1.06 - 0.02 * Math.exp(-t * 90) - 0.22 * (t / sec) ** 2.2), (t) => Math.min(1, t / 0.006) * Math.min(1, (sec - t) / 0.05) * (0.8 + 0.2 * hump(t / sec)), [1, 0.16, 0.05]) } },
-  frog: { loud: -31, far: 0.15, takes: 3, make: (d) => {
-    const n = 15 + Math.floor(5 * d()), k = 0.94 + 0.12 * d()
-    return row(0.8, n, (i) => 0.034 * i + 0.0003 * i * i, () => ring(push(0.7, d, 0.3), [[560 * k, 0.018, 0.7], [1180 * k, 0.014, 1], [2050 * k, 0.008, 0.35]], 0.03), (i) => hump(0.12 + (0.8 * i) / n) ** 0.7)
+  frog: { loud: -30, far: 0.15, takes: 3, make: (d) => {
+    const n = 26 + Math.floor(6 * d()), k = 0.92 + 0.12 * d(), each = 0.0142
+    return pass(row(0.62, n, (i) => each * i * (1 + 0.004 * i) + 0.0008 * d(), () => ring(push(0.35, d, 0.5), [[620 * k, 0.012, 0.35], [1080 * k, 0.011, 0.5], [2020 * k, 0.012, 1], [2380 * k, 0.009, 0.5], [4100 * k, 0.005, 0.25]], 0.02), (i) => Math.min(1, 0.25 + 0.045 * i) * Math.min(1, (n - i) / 3) * (0.85 + 0.3 * d())), 'high', 700)
   } },
   /** He has never been so fast. */
   wheee: { loud: -38, far: 0, takes: 3, make: (d, n) => say('w i:780 h:80', { pitch: [[0, 720], [0.25, 1180 + 90 * n], [0.8, 1260], [1, 900]], size: 2.2, tight: 0.3, breath: 0.45, shake: [7.5, 45], seed: n + 2 + Math.floor(d() * 9) }) },
