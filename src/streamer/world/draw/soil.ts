@@ -11,7 +11,7 @@ import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 import { TREAD } from './tread'
-import { SOWN } from './alp/glsl'
+import { SHADES, SOWN } from './alp/glsl'
 import { SWARD } from './alp/sward'
 import { BREEZE } from './tufts'
 import { VERGE } from './verge'
@@ -66,6 +66,7 @@ ${FRAYS}
 #endif
 #if AS_ALP
 ${SOWN}
+${SHADES}
 ${SWARD}
 ${ALPINE_FLOOR}
 #endif
@@ -401,7 +402,7 @@ void main(){
 #endif
 #if AS_ALP
   // Grass throws its shadow far over the path, for the sun stands low.
-  sun*=raw?1.:flecks(P.xz,through_(P.xz,.05,b.xy));
+  sun*=raw?1.:stemmy(P,flecks(P.xz,through_(P.xz,.05,b.xy)));
 #endif
   vec4 r=about(P,n);
   r.a*=stud.z;

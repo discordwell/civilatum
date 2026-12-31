@@ -537,6 +537,16 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
+    if (style === 'alp' && !look.wires) {
+      const dress = dressed(k)
+      k.meadow.shade(w, (p, vp) => {
+        p.use()
+        gl.uniformMatrix4fv(p.at('vp'), false, vp)
+        dress(p)
+        k.map!.ground.bind(p, 4)
+      }, view, sky.sun, pace.level(), k.cover, cost)
+      was('shadow of what grows')
+    }
     alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
