@@ -119,10 +119,11 @@ function hangs({ of, high, size = 1, always, draw }: Beacon): Actor<BeaconMe> {
       const p = footOf(w), now = s.tick * DT, t = me.gone ? (s.tick - me.gone) * DT : 0, u = 1 - (1 - me.up) ** 3
       // As the wind goes over the island; and off with it.
       const o: V3 = [p[0] + Math.sin(now * 0.43) * 1.4 * u + t * t * 0.75, p[1] + 4 + (high - 4) * u + Math.sin(now * 0.7) * 0.5 + t * 3 + t * t * 1.1, p[2] + Math.cos(now * 0.31) * 1.4 * u + t * t * 0.5]
-      const far = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2])
-      if (far > 420) return
+      const [dx, dz] = [o[0] - shot.at[0], o[2] - shot.at[2]], far = Math.hypot(dx, dz)
+      // Far off, or behind his back.
+      if (far > 420 || (far > 40 && dx * (shot.aim[0] - shot.at[0]) + dz * (shot.aim[2] - shot.at[2]) < 0)) return
       const k = size * (0.25 + 0.75 * u) * clamp((GOES - t) / 2)
-      draw(sink, sized(turned(o, Math.atan2(o[2] - shot.at[2], shot.at[0] - o[0])), k), now)
+      draw(sink, sized(turned(o, Math.atan2(dz, -dx)), k), now)
       // The string: held below, or hanging from it.
       const end: V3 = t ? [o[0] - t * 1.2 + Math.sin(now * 5) * 0.6, o[1] - high * 0.7, o[2] - t] : p
       if (far < 160) line(sink, WORLD, end, [o[0], o[1] - 3 * k, o[2]], 0.045, white, 3)
