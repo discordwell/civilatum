@@ -1,5 +1,6 @@
-import { add, atIn, clamp, dice, mul, Sink, stamp, sub, turned, unit, within, type Frame, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, clamp, dice, FLOATS, mul, Sink, stamp, sub, turned, unit, within, type Frame, type V3 } from '../../deadwatch/ending/mesh'
 import { figure, show } from '../cast/craft/figure'
+import { fleshed } from '../cast/craft/flesh'
 import { wisp } from '../isle/pocket/smoke'
 import { hatOf, LANDS } from '../hero/hats'
 import { topOf } from '../isle/tower'
@@ -8,7 +9,7 @@ import type { Actor, Cone, HatSpot, Site, State } from '../types'
 import { nothing, type Sown } from './flora/sown'
 import './hats/index'
 import { living } from './hats/live'
-import { blade, leafy } from './hats/make'
+import { blade, hilly, leafy } from './hats/make'
 import { lightAt } from './hours'
 
 // Where the hats of the alp lie: each where it would lie, by itself, half in the moss, in a ray of the sun. Nothing turns there, nothing hangs in the air, no star, no arrow. One finds it because it shines a little from within when one comes near. He rolls over it, and it is on his head as if he had
@@ -34,34 +35,34 @@ export interface Lies {
 /** All eighteen, and who left them there. */
 export const LIE: readonly Lies[] = [
   // The yard: she had been mending on the bench. The walnuts are from the winter. Somebody has eaten his bread on the balcony and gone when it began to rain.
-  { hat: 'thimble', at: [-20.4, 54.3], y: 29.5, yaw: 0.8, tips: [0.1, 1.35], deep: 0.02, leaf: null },
-  { hat: 'walnut', at: [39, 97], yaw: 2.2, tips: [0.16, -0.12], deep: 0.05, leaf: 'dry' },
-  { hat: 'gruyere', at: [24, 54.4], y: 46.1, yaw: 0.6, tips: [0, 0], deep: 0, leaf: null },
+  { hat: 'thimble', at: [-20.4, 54.3], y: 29.46, yaw: 0.8, tips: [0.06, 1.69], deep: 0.01, leaf: null },
+  { hat: 'walnut', at: [37, 87], yaw: 2.2, tips: [0.16, -0.12], deep: 0.05, leaf: 'dry' },
+  { hat: 'gruyere', at: [24, 54.4], y: 46, yaw: 0.6, tips: [0, 0], deep: 0, leaf: null },
   // The ridge, out over the clouds: a jackdaw has carried it up, and then it was too large for her nest.
   { hat: 'felt', at: [0, 60.6], y: 89.6, yaw: 2.5, tips: [0.06, 0.1], deep: 0.01, leaf: null },
   // The edge: they had sat here with a bottle, and looked.
-  { hat: 'cork', at: [9.5, 197], yaw: 0.4, tips: [0.1, 1.5], deep: 0.06, leaf: 'green' },
-  { hat: 'daisies', at: [-8, 141], yaw: 1, tips: [0.12, 0.1], deep: 0.02, leaf: null },
+  { hat: 'cork', at: [6.5, 192.5], yaw: 0.4, tips: [0.1, 1.56], deep: 0.06, leaf: 'green' },
+  { hat: 'daisies', at: [1, 149], yaw: 1, tips: [0.12, 0.1], deep: 0.02, leaf: null },
   // The garden.
-  { hat: 'tulip', at: [106, 78], yaw: 0.3, tips: [0.9, 0.5], deep: 0.05, leaf: 'green' },
-  { hat: 'strawberry', at: [132, 118], yaw: 0.5, tips: [0.5, 0.6], deep: 0.07, leaf: 'green' },
-  { hat: 'peapod', at: [178, 128], yaw: 1.1, tips: [0.12, 0], deep: 0.05, leaf: 'green' },
-  { hat: 'snail', at: [203, 34], yaw: 2.6, tips: [0.2, 0.35], deep: 0.05, leaf: 'green' },
+  { hat: 'tulip', at: [94.5, 141], yaw: 0.3, tips: [0.9, 0.5], deep: 0.05, leaf: 'green' },
+  { hat: 'strawberry', at: [131, 167], yaw: 0.5, tips: [0.5, 0.6], deep: 0.07, leaf: 'green' },
+  { hat: 'peapod', at: [191, 153], yaw: 1.1, tips: [0.12, 0], deep: 0.05, leaf: 'green' },
+  { hat: 'snail', at: [233, 38.5], yaw: 2.6, tips: [0.2, 0.35], deep: 0.05, leaf: 'green' },
   // Along the brook, and up to the rocks.
-  { hat: 'bluebell', at: [183, -76], yaw: 0.2, tips: [0.25, 0.3], deep: 0.02, leaf: 'green' },
-  { hat: 'pinecone', at: [96, -284], yaw: 0.9, tips: [1.3, 0.2], deep: 0.08, leaf: 'dry' },
+  { hat: 'bluebell', at: [172.5, -59], yaw: 0.2, tips: [0.25, 0.3], deep: 0.02, leaf: 'green' },
+  { hat: 'pinecone', at: [100.5, -287.5], yaw: 0.9, tips: [1.3, 0.2], deep: 0.08, leaf: 'dry' },
   // The high meadow: the calf had it round her neck in the evening, and not in the morning. The clock stands as it has grown.
-  { hat: 'cowbell', at: [-52, -198], yaw: 0.7, tips: [0.3, 1.15], deep: 0.14, leaf: 'green' },
-  { hat: 'clock', at: [-24, -184], yaw: 0, tips: [0.05, 0.06], deep: 0.05, leaf: 'green' },
+  { hat: 'cowbell', at: [-61.5, -191.5], yaw: 0.7, tips: [0.12, 1.2], deep: 0.05, leaf: 'green' },
+  { hat: 'clock', at: [-24, -185], yaw: 0, tips: [0.05, 0.06], deep: 0.05, leaf: 'green' },
   // Where the wood begins.
-  { hat: 'agaric', at: [-159, -182], yaw: 0.4, tips: [0.1, -0.12], deep: 0.12, leaf: 'dry' },
-  { hat: 'acorn', at: [-206, -140], yaw: 1.4, tips: [0.3, 0.4], deep: 0.03, leaf: 'dry' },
+  { hat: 'agaric', at: [-161.5, -177], yaw: 0.4, tips: [0.1, -0.12], deep: 0.12, leaf: 'dry' },
+  { hat: 'acorn', at: [-203, -139], yaw: 1.4, tips: [0.3, 0.4], deep: 0.03, leaf: 'dry' },
   // Under the tree, and by the hens.
-  { hat: 'husk', at: [-229, -26], yaw: 0.6, tips: [0.15, 0.2], deep: 0.06, leaf: 'dry' },
-  { hat: 'egg', at: [-133, 138], yaw: 2, tips: [0.35, 0.5], deep: 0.04, leaf: 'dry' },
+  { hat: 'husk', at: [-233, -27], yaw: 0.6, tips: [0.15, 0.2], deep: 0.06, leaf: 'dry' },
+  { hat: 'egg', at: [-153.5, 159], yaw: 2, tips: [0.35, 0.5], deep: 0.04, leaf: 'dry' },
 ]
-/** What grows there: short grass that lets one see it, for the high would swallow it. */
-export const CLEAR: readonly Sown[] = LIE.filter((l) => l.y === undefined).map(({ at }): Sown => ({ ...nothing(at[0], at[1], 3.4), grass: 0.42, thick: 0.75, flowers: 0.12, damp: 0.8, soft: 1.8 }))
+/** What grows there: next to nothing under its cushion of moss, and round that short grass that lets one see it from the path, for the high would swallow it. */
+export const CLEAR: readonly Sown[] = LIE.filter((l) => l.y === undefined).flatMap(({ at: [x, z] }): Sown[] => [{ at: [x, z], size: 6.2, soft: 2.6, grass: 0.36, thick: 0.4, flowers: 0.05, damp: 0.1 }, nothing(x, z, 1.35)])
 
 /** From so near it begins to shine, and is at its brightest where he could touch it. */
 const NEAR = 13, WARM: V3 = [2.1, 1.5, 0.78], SEEN = 120
@@ -76,6 +77,19 @@ const leafOf = (id: string, paints: { a: number; b: number }) => figure({
   ],
 })
 const LEAVES = { dry: leafOf('dry', { a: 0xa8692f, b: 0x7a4620 }), green: leafOf('green', { a: 0x7ea23c, b: 0xb7b04a }) }
+/** A cushion of star moss, as broad as he is high: a soft heap, and on it hundreds of small stars that let the sun through. */
+const HEAP = 0.3, heap = (r: number, a: number): number => HEAP * Math.max(0, 1 - (r / (1.25 + 0.16 * Math.sin(a * 3 + 1) + 0.07 * Math.sin(a * 7))) ** 2) ** 0.8 + 0.035 * hilly(3 * r * Math.cos(a), 0, 3 * r * Math.sin(a), 4)
+const STARS = Array.from({ length: 340 }, (_, i) => { const r = 1.24 * Math.sqrt((i + 0.5) / 340), a = i * 2.39996 + 0.4 * dice(i); return { r, a, n: i } })
+const MOSS = figure({
+  id: 'alp moss', cell: 0.08, reach: 1.5, easy: 1, bones: { heap: [0, 0, 0] }, paints: { deep: 0x3f5a1c, green: 0x7fa02e, lime: 0xb4c456 },
+  skins: [
+    { stuff: 'greens', paint: ['deep', 'green'], worn: 1, patch: (p) => 1.1 - 2.2 * p[1], warp: ([x, , z]) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); return [x, heap(r, a) - 0.05, z] }, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 30, rows: [[0, 1.42], [0.1, 1.2], [0.2, 0.95], [0.3, 0.65], [0.4, 0.35], [0.5, 0]] } },
+    ...[0, 1].map((half) => ({
+      stuff: 'greens', paint: ['green', 'lime'], worn: 0.1, patch: (p: V3) => 0.75 + 0.8 * hilly(p[0] * 3, 1, p[2] * 3), near: half as 1,
+      folds: { faces: STARS.filter(({ n }) => n % 2 === half).flatMap(({ r, a, n }) => { const o: V3 = [r * Math.cos(a), heap(r, a) - 0.04, r * Math.sin(a)], high = 0.1 + 0.07 * dice(n + 3); return [0, 1, 2, 3, 4].map((k): readonly [V3, V3, V3] => { const b = (k / 5) * 6.283 + n, c = Math.cos(b), q = Math.sin(b), w = 0.016, l = 0.055 + 0.03 * dice(n * 5 + k); return [[o[0] - q * w, o[1], o[2] + c * w], [o[0] + q * w, o[1], o[2] - c * w], [o[0] + c * l, o[1] + high, o[2] + q * l]] }) }) },
+    } as const)),
+  ],
+})
 /** Ticks in which it turns. */
 const TURNS = 46
 
@@ -86,7 +100,7 @@ function partOf(hat: string, bright = 0): Sink {
   let p = parts.get(key)
   if (!p) {
     parts.set(key, (p = new Sink()))
-    hatOf(hat).draw(p, 0, step ? { blaze: 1 + 0.42 * (step / 6) } : {})
+    hatOf(hat).draw(p, 0, step ? { blaze: 1 + 0.13 * (step / 6) } : {})
   }
   return p
 }
@@ -95,11 +109,17 @@ export function lost(site: Site, l: Lies): void {
   const [x, z] = l.at, y = l.y ?? site.land(x, z), at: V3 = [x, y, z], hat = hatOf(l.hat), [pitch, roll] = l.tips ?? [0, 0], n = dice(x + z * 3)
   const spot: HatSpot = { hat: l.hat, at, climb: l.y !== undefined }
   site.hat(spot)
-  // It lies on whatever of it is lowest when it is tipped over: a ring round its foot and one round its top say how far that is below its foot.
-  const lies = turned([0, 0, 0], l.yaw ?? 0, pitch, roll), wide = ((hat.hollow?.[0]?.[1] ?? 0.24) + 0.02), top = (hat.crown?.[1]?.[1] ?? 0.12)
-  const low = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => { const a = (i * Math.PI) / 4; return [atIn(lies, [Math.cos(a) * wide, 0, Math.sin(a) * wide])[1], atIn(lies, [Math.cos(a) * top, hat.tall, Math.sin(a) * top])[1]] }))
-  const f: Frame = { ...lies, o: add(at, [0, -low - (l.deep ?? 0.04), 0]) }
-  const middle = atIn(f, [0, hat.tall * 0.5, 0]), side = 0.75 + 0.25 * n, a = n * 6.28, lx = x + Math.cos(a) * side, lz = z + Math.sin(a) * side, leafAt: V3 = [lx, l.y ?? site.land(lx, lz), lz]
+  const lies = turned([0, 0, 0], l.yaw ?? 0, pitch, roll), moss = l.y === undefined
+  let set: Frame | null = null
+  /** It lies on whatever of it is lowest as it is tipped over: found when somebody first sees it. */
+  const frame = (): Frame => {
+    if (set) return set
+    const s = fleshed(partOf(l.hat), 0)
+    let low = Infinity
+    for (let i = 0; i < s.n; i += FLOATS) low = Math.min(low, s.data[i]! * lies.x[1] + s.data[i + 1]! * lies.y[1] + s.data[i + 2]! * lies.z[1])
+    return (set = { ...lies, o: add(at, [0, -low - (l.deep ?? 0.04) + (moss ? HEAP - 0.03 : 0), 0]) })
+  }
+  const side = (moss ? 1.25 : 0.7) + 0.25 * n, a = n * 6.28, lx = x + Math.cos(a) * side, lz = z + Math.sin(a) * side, leafAt: V3 = [lx, l.y ?? site.land(lx, lz), lz]
   const me: Actor<Me> = {
     id: `alp.hat.${l.hat}`, at, wakes: 140, seen: SEEN,
     begin: () => ({ took: 0, from: null, glows: 0 }),
@@ -119,11 +139,12 @@ export function lost(site: Site, l: Lies): void {
     // The ray of sun it lies in: by day a little more of it than round about; when he is near all the more, and by night only then.
     lights(m, s) {
       if (m.took) return []
-      const day = 1 - (s.night ?? 0), k = 0.16 * day + 0.5 * m.glows
+      const day = 1 - (s.night ?? 0), k = 0.08 * day + 0.34 * m.glows
       return [{ at, r: 1.25, high: 4.2, hue: mul(WARM, k), air: 0, rises: true } satisfies Cone]
     },
     draw(m, sink, s, shot) {
-      const since = m.took ? s.tick - m.took : -1
+      const since = m.took ? s.tick - m.took : -1, f = frame()
+      if (moss) show(sink, MOSS, { heap: turned([x, y, z], n * 6) })
       if (l.leaf) {
         // It turns over once, as if somebody had breathed on it, and lies on its other side.
         const u = clamp((since - 3) / TURNS), over = u * u * (3 - 2 * u), g = turned(add(leafAt, [0.5 * over * Math.cos(a), 0.035 + 0.55 * Math.sin(Math.PI * u), 0.5 * over * Math.sin(a)]), n * 9 + 0.5 * over, 0.1, 0.06 + Math.PI * over)
@@ -135,7 +156,7 @@ export function lost(site: Site, l: Lies): void {
       }
       const breath = m.glows * (0.8 + 0.2 * Math.sin(s.tick * 0.07))
       stamp(sink, partOf(l.hat, breath), f)
-      sunray(s, middle, n)
+      sunray(s, atIn(f, [0, hat.tall * 0.5, 0]), n)
     },
   }
   site.actor(me)

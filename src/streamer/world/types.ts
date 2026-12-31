@@ -473,7 +473,8 @@ export interface HatMove { speed?: number; lean?: number; turn?: number; thunk?:
   /** Which way is up, as the hat sees it: for water. Written by hero/hats.ts. */ up?: V3
   /** Its paints so many times as bright: what is more than white is a light of its own (draw/toys.ts). Written by isle/finds.ts. */ blaze?: number
   /** What has become of it, whatever that is: how bald the clock is, how far the cone is open. And how hard he has just come down, how wet he is, and how dark it is, each 0 to 1. By alp/hats/live.ts */
-  own?: number; lands?: number; wet?: number; dark?: number }
+  own?: number; lands?: number; wet?: number; dark?: number
+  /** Another one sits on it: a stalk bends aside. Written by hero/hats.ts. */ under?: boolean }
 export interface Hat {
   id: string
   /** In its own frame: the origin sits on the head, y up, facing +x. `t` in seconds; a number for `move` is his speed. */
