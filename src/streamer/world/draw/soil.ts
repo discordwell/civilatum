@@ -279,7 +279,12 @@ void main(){
     // Where a gust runs over it one sees the pale side of the grass.
     if(id==1.) {
       // Near by it is the dark between the blades; further off one looks at their tips.
+#if AS_ALP
+      // (The alp's turf is laid over all this. A card hands a shader sixteen pictures and no more, and its ground needs fifteen: that of the wind is not among them, nor what things of the island are made of.)
+      float tips=smoothstep(5.,42.,far), gust=min(length(breeze(G.xz)),1.);
+#else
       float tips=smoothstep(5.,42.,far), gust=min(length(breeze(G.xz)+windHere(G.xz)*.14),1.);
+#endif
       vec3 nap=blots(G.xz/2.3), nap2=blots(G.zx/.83);
       leafy=smoothstep(.84,.96,c.g/max(c.r,.001));
       c=lawn(c,tone)*mix(.72,1.03,tips)*(1.+.24*gust*tips)*(1.+(.34*(nap.b-.5)+.3*(nap2.b-.5)*(1.-smoothstep(20.,70.,far)))*(.5+.5*tips));
@@ -365,7 +370,7 @@ void main(){
 #endif
 #if AS_CARD
   matter(raw||id==1.?FLAT:CARD,q,vec4(0.),0.,P,far,n,c,how);
-#elif !AS_OLD && !AS_GREY
+#elif !AS_OLD && !AS_GREY && !AS_ALP
   vec3 dx=dFdx(G), dy=dFdy(G), px_=dFdx(P), py_=dFdy(P);
   matter(raw||pile||(K==STUDS&&n.y<.55)?FLAT:K,q,vec4(0.),0.,P,far,n,c,how);
   if(pile&&!raw){
