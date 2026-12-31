@@ -1,7 +1,7 @@
 import { add, clamp, cross, mix3, mul, sub, unit, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills } from '../../../land/noise'
 import { say } from '../../../ride/moments'
-import type { Actor, Site } from '../../../types'
+import { STUFF, type Actor, type Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, sags } from './form'
 import { piece } from './lay'
@@ -61,8 +61,8 @@ const cloths: Actor<WashMe> = {
     })
   },
 }
-/** Thin, and the light comes through. */
-const CLOTH = ALP.petal
+/** Thin, and the light comes through. The alp has no linen of its own yet. */
+const CLOTH = STUFF.cloth
 export function wash(site: Site): void {
   for (const [p, n] of [[A, 1], [B, 2]] as const) piece(site, [p[0], site.land(p[0], p[2]) - 1, p[2]], [p[0] + 0.2, p[1] + 1.1, p[2] - 0.1], { c: GREY, end: RINGS, stuff: ALP.beam, cut: ALP.cut, high: 0.62, wide: 0.6, thin: 0.75, n: 60 + n, square: 2.6 })
   site.draw((s) => {

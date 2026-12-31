@@ -1,6 +1,7 @@
 // How the paint looks: every still thing, every copy, everything that moves, and he. The land and the water have a front
 // of their own (soil.ts, waves.ts). Written for the owner's Mac too: no pow, sqrt or log of less than nothing, and
 // nothing that can be zero is normalized.
+import { ALP } from '../alp/stuff'
 import { ALPINE, ALPINE_LIVE } from './alp/look'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'

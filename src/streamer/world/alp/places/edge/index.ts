@@ -1,20 +1,28 @@
-import { hills, rise } from '../../../land/noise'
 import type { Place } from '../../../types'
+import { drift, high, mown } from '../../flora/sown'
+import { fetched } from './fetched'
+import { only } from '../yard/only'
+import { lie } from './land'
+import { rest } from './rests'
+import { stands } from './things'
 
-// Where the alp ends. The meadow goes down to it as to a gate, so that from the door one sees over it: cloud, and nothing before that. .drafts/streamer/units/finished/yard.md
+// Where the alp ends: a bench for people who look, a rail over the abyss, a wayside cross. .drafts/streamer/units/finished/yard.md
 
 const S = -Math.PI / 2
-/** The middle of the way down, where it is at z. */
-const middle = (z: number): number => 4 + 5 * Math.sin((z - 120) / 26) * rise(120, 150, z) * rise(230, 190, z)
 export const edge: Place = {
-  id: 'edge', file: 'edge', x: 0, z: 172, rx: 78, rz: 72,
-  land(x, z, y) {
-    const wide = rise(58, 15, Math.abs(x - middle(z)) + 4 * hills(x / 14, z / 14, 91))
-    // The hump that was there, and then deeper with every step.
-    return y - (7.2 * rise(112, 200, z) + 2.4 * rise(178, 204, z)) * wide
-  },
-  build(site) {
+  id: 'edge', file: 'edge', x: -10, z: 172, rx: 88, rz: 72,
+  land: lie,
+  // Up here the wind keeps it short; what likes to look down grows at the rim.
+  flora: [
+    { ...mown(-14, 206, 66, 27), damp: 0.4, flowers: only({ daisy: 0.16, clover: 0.12, dandelion: 0.05, clock: 0.05, bellflower: 0.05, aster: 0.08 }) },
+    { ...high(-24, 168, [13, 17], 7), soft: 5 }, { ...high(38, 172, [15, 18], 6.5), soft: 5 },
+    drift('bellflower', 17, 211, 12, 0.9), drift('aster', 4, 221, 9, 0.8), drift('bellflower', -30, 226, 9, 0.8), drift('aster', -68, 208, 11, 0.8), drift('clock', 25, 194, 9, 0.7), drift('daisy', -16, 200, 10, 0.8), drift('buttercup', -46, 202, 11, 0.6),
+  ],
+  *build(site) {
+    yield* stands(site)
+    rest(site)
+    site.actor(fetched)
     site.spot('gate', 2, 160, S)
-    site.spot('view', 2, 160, S)
+    site.spot('view', 10, 199, S)
   },
 }

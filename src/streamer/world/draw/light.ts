@@ -79,9 +79,12 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
   for (const place of w.map.places) {
     const { light, now, timeless } = place
     if (!light) continue
+    // One that has a light only now and then (the cellar of the alp, while he is in it) has none the rest of the time, nor any hour of its own.
+    const here = s && now ? now(s) : null
+    if (now && !here && !Object.keys(light).length) continue
     const u = (look.lit?.[place.id] ?? nearOf(place, at)) * (!hour ? 1 : timeless ? (1 - (hour.over ?? 0)) * (timeless === 'day' ? 1 - hour.night : 1) : hour.own)
     if (!u) continue
-    const own = s && now ? { ...light, ...now(s) } : light
+    const own = here ? { ...light, ...here } : light
     if (own.flat) out.flat = own.flat * u
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.

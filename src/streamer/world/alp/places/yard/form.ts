@@ -156,11 +156,11 @@ export function stone(s: Sink, o: V3, r: V3, c: RGB, stuff: number, n: number, s
     }
     return [o[0] + d[0] * r[0] * k, o[1] + d[1] * r[1] * k, o[2] + d[2] * r[2] * k]
   }
-  skin(s, segs, Math.max(4, Math.round(segs * 0.6)), at, { c: (_u, _v, p, d) => mul(c, (0.82 + 0.18 * d[1]) * (1 + 0.1 * hills(p[0], p[2] + p[1], n))), stuff, flip: true })
+  skin(s, segs, Math.max(4, Math.round(segs * 0.6)), at, { c: (_u, _v, p, d) => mul(c, (0.82 + 0.18 * d[1]) * (1 + 0.1 * hills(p[0], p[2] + p[1], n))), stuff })
 }
 
 /** A line of points with a skin round it: a rope, a pipe, a branch, a handle. `r` by how far along it is. */
-export function cord(s: Sink, line: readonly V3[], r: number | ((u: number) => number), c: RGB, stuff: number, segs = 7): void {
+export function cord(s: Sink, line: readonly V3[], r: number | ((u: number) => number), c: Cover['c'], stuff: number, segs = 7): void {
   const m = line.length - 1
   let x: V3 = [0.31, 0.02, 0.95]
   const frames = line.map((o, i) => {
