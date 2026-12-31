@@ -1,8 +1,10 @@
+import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import { fleshed } from '../cast/craft/flesh'
 import { say } from '../ride/moments'
 import { waterAt } from '../ride/water'
 import { wrap } from '../ride/tuning'
-import type { State, V3, World } from '../types'
-import { HALT, ONWARD, STAYS } from './halt'
+import type { Prop, State, V3, World } from '../types'
+import { HALT, ONWARD, SEEN, STAYS } from './halt'
 import { goalOf, highAt, justThere, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
 import { pileOf, rolls } from './pile'
 import { metresTo, nextTo, onTheWay } from './route'
@@ -38,11 +40,68 @@ function whom(w: World, s: State, last: string, home: V3): { a: LiftActor; me: L
   }).filter(({ dear }) => dear < 6).sort((a, b) => a.dear - b.dear)
 }
 
+/** From behind the mouse's shoulder: so far behind him, to his right, and so high over his foot. There one sees who it is (pair.ts). */
+const SHOULDER = { back: 6.7, right: 1.9, up: 3.1 }
+export function shoulder(at: V3, to: V3, k = 1): V3 {
+  const a = Math.atan2(to[2] - at[2], to[0] - at[0]), [c, n] = [Math.cos(a), Math.sin(a)]
+  return [at[0] - c * SHOULDER.back * k - n * SHOULDER.right, at[1] + SHOULDER.up, at[2] - n * SHOULDER.back * k + c * SHOULDER.right]
+}
+
+/** What is drawn there and not solid, so that no ray knows of it: poppies as high as a house. The next one had stood right behind them (a stranger, 2026-12-31). */
+interface Stands { x: number; y: number; z: number; high: number; r: number }
+/** How high each kind of thing is, and how far it reaches round its middle: measured once. */
+const sizes = new Map<string, { high: number; r: number }>()
+const REACH = 62, part = new Sink()
+function sizeOf(prop: Prop): { high: number; r: number } {
+  part.clear()
+  ;(prop.far ?? prop.draw)(part)
+  const { data, n } = fleshed(part, 'outline')
+  let [high, r] = [0, 0]
+  for (let i = 0; i < n; i += FLOATS) [high, r] = [Math.max(high, data[i + 1]!), Math.max(r, Math.hypot(data[i]!, data[i + 2]!))]
+  return { high, r }
+}
+/** All that there are copies of: what stands there for good, and what somebody moves (the meadow whose flowers look at him). */
+interface Kind { prop: Prop; at: Float32Array; steps: number[] }
+const kinds = (w: World, s: State): Kind[] => [
+  ...w.copies.map(({ prop, at, n }) => ({ prop, at, steps: Array.from({ length: n }, (_, i) => i * 15) })),
+  ...w.actors.flatMap((a) => (s.cast[a.id] === undefined || !a.copies ? [] : a.copies(s.cast[a.id]).map(({ prop, at, n }) => ({ prop, at, steps: Array.from({ length: n }, (_, i) => i * 12) })))),
+]
+const near = (at: Float32Array, i: number, from: V3): boolean => Math.hypot(at[i]! - from[0], at[i + 2]! - from[2]) < REACH
+/** The next kind that stands about there and has not been measured yet: one in a tick, while one looks at the two of them. */
+function measures(w: World, s: State): boolean {
+  const next = kinds(w, s).find((c) => !sizes.has(c.prop.id) && c.steps.some((i) => near(c.at, i, s.ride.at)))
+  if (next) sizes.set(next.prop.id, sizeOf(next.prop))
+  return !!next
+}
+function about(w: World, s: State): Stands[] {
+  return kinds(w, s).flatMap((c) => {
+    const size = sizes.get(c.prop.id)
+    if (!size || size.high < 1.2) return []
+    return c.steps.filter((i) => near(c.at, i, s.ride.at)).map((i): Stands => {
+      const k = Math.hypot(c.at[i + 6]!, c.at[i + 7]!, c.at[i + 8]!)
+      return { x: c.at[i]!, y: c.at[i + 1]!, z: c.at[i + 2]!, high: size.high * k * 0.92, r: size.r * k * 0.75 }
+    })
+  })
+}
+/** Does one see that one from there, and what he thinks of over his head? */
+function seen(w: World, all: readonly Stands[], eye: V3, o: V3, tall: number): boolean {
+  return [tall * 0.6, tall + 1.6].every((h) => {
+    const to = over(o, h), [dx, dz] = [to[0] - eye[0], to[2] - eye[2]], l = dx * dx + dz * dz
+    return !w.solid.ray(eye, to) && all.every(({ x, y, z, high, r }) => {
+      const u = ((x - eye[0]) * dx + (z - eye[2]) * dz) / l
+      if (u < 0.1 || u > 1 || Math.hypot(eye[0] + dx * u - x, eye[2] + dz * u - z) > r) return true
+      const at = eye[1] + (to[1] - eye[1]) * u
+      return at > y + high || at < y - 0.5
+    })
+  })
+}
+
 /** Where he stands: on level, dry ground that one can roll straight to from here, in sight, beside a road that leads where he wants to be. */
-function where(w: World, s: State, goal: V3, home: V3): { at: V3; yaw: number } | null {
+function where(w: World, s: State, goal: V3, home: V3, tall: number): { at: V3; yaw: number } | null {
   const { at } = s.ride, on = onTheWay(w, at, goal, 34), to = Math.atan2(on[2] - at[2], on[0] - at[0]), others = liftsOf(w).flatMap(({ id }) => { const me = meOf(s, id); return me && me.does !== 'rides' && me.at[1] > -100 ? [me.at] : [] })
   const tries = FAR.flatMap((d, i) => [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, 3].map((k) => ({ d, a: to + k, dear: Math.abs(k) + i * 0.16 }))).sort((a, b) => a.dear - b.dear)
-  for (const wide of [BESIDE, 60]) for (const { d, a } of tries) {
+  const all = about(w, s)
+  for (const clear of [true, false]) for (const wide of [BESIDE, 60]) for (const { d, a } of tries) {
     const x = at[0] + Math.cos(a) * d, z = at[2] + Math.sin(a) * d, g = w.solid.under(x, at[1] + 7, z)
     if (!g || Math.abs(g.y - at[1]) > 7 || g.n[1] < 0.95 || (waterAt(w, x, z) ?? -1e3) > g.y - 0.3) continue
     const o: V3 = [x, g.y, z]
@@ -50,7 +109,7 @@ function where(w: World, s: State, goal: V3, home: V3): { at: V3; yaw: number } 
     // Past whoever has just sat down, and not over him.
     const u = Math.max(0, Math.min(1, ((home[0] - at[0]) * (x - at[0]) + (home[2] - at[2]) * (z - at[2])) / (d * d)))
     if (Math.hypot(at[0] + (x - at[0]) * u - home[0], at[2] + (z - at[2]) * u - home[2]) < 2.2) continue
-    if (w.solid.touch(over(o, 1.6), 1.1).length || w.solid.ray(over(o, 0.4), over(o, 5)) || w.solid.ray(over(at, 3.4), over(o, 1.9)) || !rolls(w, at, o)) continue
+    if (w.solid.touch(over(o, 1.6), 1.1).length || w.solid.ray(over(o, 0.4), over(o, 5)) || w.solid.ray(over(at, 3.4), over(o, 1.9)) || !rolls(w, at, o) || (clear && !seen(w, all, shoulder(at, o), o, tall))) continue
     return { at: o, yaw: Math.atan2(z - at[2], at[0] - x) }
   }
   return null
@@ -65,6 +124,7 @@ export function sendsNext(me: NextMe, w: World, s: State): void {
   const there = justThere(w, s, HALT)
   if (there && !there.mark && (there.id !== me.last || there.since !== me.since)) Object.assign(me, { last: there.id, since: there.since, next: '', tick: 0 })
   const age = s.tick - me.since
+  if (me.last && !me.next && age < COMES) measures(w, s)
   // He is seen now, and calls.
   if (me.next && age === ONWARD) say(s, 'lift-calls', 2, meOf(s, me.next)!.at, 1, me.next)
   // Grandma sails down by herself.
@@ -73,14 +133,17 @@ export function sendsNext(me: NextMe, w: World, s: State): void {
   if (!me.last || me.next || age < COMES || age > GIVES_UP || (age - COMES) % TRIES || s.auto || s.fall || s.held || s.rail || s.place === 'under' || pileOf(w, s).length) return
   // Whoever is still to come by himself does that (isle/first/gran.ts).
   if ((s.cast.first as { on?: boolean; had?: Record<string, number> } | undefined)?.on && (s.cast.first as { had: Record<string, number> }).had.waves === undefined) return
+  while (measures(w, s));
   const home = meOf(s, me.last)!.at
   for (const { a, me: his, goal } of whom(w, s, me.last, home)) {
-    const spot = where(w, s, goal, home), high = highAt(a.lift)
+    const high = highAt(a.lift), spot = where(w, s, goal, home, high + a.lift.tall)
     if (!spot) continue
     Object.assign(his, { does: 'waits', since: s.tick, at: over(spot.at, high), yaw: spot.yaw, falls: [], saw: undefined, full: undefined, stop: { ...spot, n: (his.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
     return void Object.assign(me, { next: a.id, tick: s.tick })
   }
 }
+/** For how long the keys are not his. */
+export const haltOf = (s: State): number => (nextOne(s) ? ONWARD + SEEN : HALT)
 /** Whom he is to turn to while he stands there. */
 export function nextOne(s: State): V3 | null {
   const me = s.cast.stops as NextMe | undefined, his = me?.next ? meOf(s, me.next) : undefined

@@ -66,7 +66,7 @@ const lies = (x: number, y: number, face: { at: V3; r: number }, shot: Shot): bo
 const FIRST_MINUTE = 3600
 /** With nobody on his hats the mountain has a tag only when it means something to him: "nobody on my head, a tag, mountain, 935 m, and it stands at 805 for eight seconds of dark road: why there?" (a stranger, 2026-12-31). For so many
  * ticks after the window "Trash", which is about what lies on its top; and while he steers for it, for so many ticks already, from so near, and for a while after that. */
-const TRASH = 540, STEERS = { ticks: 45, near: 235, wide: 0.5, stays: 200 }
+const TRASH = 540, STEERS = { ticks: 150, near: 200, wide: 0.35, stays: 200 }
 /** What is up there, for whoever has not been on the way yet: nobody has ever left such a button alone. */
 const WHY = 'do not press'
 /** So near to where somebody on his hats wants to be both of them see it. */

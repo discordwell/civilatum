@@ -49,7 +49,8 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   begins(level)
   let seen = rooms.get(w)
   if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))
-  const now = ++seen.picture, eyes = shot.on
+  // A picture that is about two of them has been chosen so that nothing stands before them (isle/pair.ts); Grandma had come and gone at the long table meanwhile.
+  const now = ++seen.picture, eyes = shot.also ? undefined : shot.on
   const gone = new Set(outOfTheWay)
   outOfTheWay.clear()
   /** Between the eye and him, or so near to the eye that it fills the picture. But what he can steer to does not go for that: the anvil beside him was not there any more just when he could have had it (2026-12-31). */

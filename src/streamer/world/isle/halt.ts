@@ -12,6 +12,8 @@ import type { State, V3, Wheel, World } from '../types'
 export const HALT = 240
 /** After so many of them one looks at whoever waits for him next, if there is somebody (next.ts), and until so many after he has his keys again. */
 export const ONWARD = 176, STAYS = 66
+/** And then the keys are his again sooner: so many ticks after one has seen that one. */
+export const SEEN = 24
 /** `State.held` while he pulls up. */
 export const PULLS_UP = 'stop'
 /** The bend to where he will stand: its points, one about every half metre; how far along it he is, in metres, and how fast; how long it is, and since when. */

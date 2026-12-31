@@ -36,10 +36,18 @@ const middle = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] 
 
 /** An actor of its own: what is said hangs right before the lens, and with that in one box the painter had left Grandma out as something that stands in the way. */
 export const WELCOME = 'welcome'
-export const welcome: Actor<number> = {
+export const welcome: Actor<{ on: V3 | null; r: number; since: number }> = {
   id: WELCOME, at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
-  begin: () => 0,
-  step() {},
+  begin: () => ({ on: null, r: 0, since: 0 }),
+  step(me, s, w) {
+    const there = justThere(w, s, HALT)
+    Object.assign(me, there && !there.mark && !s.auto ? { on: there.at, r: there.wide, since: there.since } : { on: null })
+  },
+  // Somebody has put a lamp over whoever is there: the dummy had stood in the dark of his box, and Grandma's face in her own shade.
+  lights(me, s) {
+    const t = (s.tick - me.since) / 60, k = Math.min(1, t * 3, (HALT / 60 - t) * 1.5)
+    return me.on && k > 0 ? [{ at: me.on, r: 1.5 + me.r * 1.3, high: 9, hue: [1.5 * k, 1.24 * k, 0.86 * k], air: 0.1 }] : []
+  },
   draw(_me, sink, s, shot, w) {
     // In a film too, but for a title.
     if (shot.talk === 0) return

@@ -8,7 +8,7 @@ import type { Eye, State, V3, World } from '../types'
 import { between } from './antics'
 import { HALT, markOf, ONWARD, STAYS } from './halt'
 import { justThere, meOf } from './lift'
-import { nextOne } from './next'
+import { nextOne, shoulder } from './next'
 import { WELCOME } from './welcome'
 
 // He who has brought somebody and that one, in one picture for as long as it lasts, their faces and nothing before them: "Grandma gets to her deck chair, and the picture looks through the legs of a bench" (a stranger,
@@ -197,8 +197,8 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     return { ...eye, wide: me!.wide, also: its }
   }
 }
-/** Behind his shoulder: so far behind him, to his right, and so high over his foot; so wide a lens at least; and he has turned away from that one by more than so much, or is all but there, and has his own eye back. */
-const OVER_HIM = { back: 6.7, right: 1.9, up: 3.1, wide: 0.95, off: 0.75, near: 10 }
+/** Behind his shoulder: so wide a lens at least; and he has turned away from that one by more than so much, or is all but there, and has his own eye back. */
+const OVER_HIM = { wide: 0.95, off: 0.75, near: 10 }
 /**
  * And then whom he could take next: he from behind on the left, and on the right somebody who waves. Not softly but with a cut, for from before the two of them to there it is half round him: "after her nobody says why" (a stranger,
  * 2026-12-31), and with his own eye that one had stood behind his hat, or beside the picture for as long as it took to come round.
@@ -208,10 +208,10 @@ export function onwardEye(w: World, s: State, own: Eye): Eye | null {
   if (!to || age < ONWARD) return null
   const { at, yaw } = s.ride, far = Math.hypot(to[0] - at[0], to[2] - at[2]), a = Math.atan2(at[2] - to[2], to[0] - at[0])
   if (age > HALT && (Math.abs(wrap(yaw - a)) > OVER_HIM.off || far < OVER_HIM.near)) return null
-  const [c, n] = [Math.cos(a), -Math.sin(a)], from: V3 = [at[0], at[1] + 2.4, at[2]]
+  const from: V3 = [at[0], at[1] + 2.4, at[2]]
   // As far behind him as there is room.
   for (const k of [1, 0.8, 0.62]) {
-    const x = at[0] - c * OVER_HIM.back * k - n * OVER_HIM.right, z = at[2] - n * OVER_HIM.back * k + c * OVER_HIM.right, o: V3 = [x, Math.max(at[1] + OVER_HIM.up, heightAt(w.land, x, z) + 1.4), z]
+    const [x, y, z] = shoulder(at, to, k), o: V3 = [x, Math.max(y, heightAt(w.land, x, z) + 1.4), z]
     if (past(sightOf(w, s), from, o) < 1 || w.solid.touch(o, 0.5).length) continue
     const { eye } = photo(own, o, { ...HIM, at, high: HIM.high + towerHigh(s) }, { at: to, high: 3, half: 1.6, face: [0, 1] }, own.shape ?? 16 / 9)
     return { ...eye, wide: Math.max(eye.wide, OVER_HIM.wide), also: to }

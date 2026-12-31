@@ -214,9 +214,9 @@ const LONG_WAY = 70, FLAT = 34
 const HANGS = 24
 
 /** Does he stand between the two, seen from above? */
-function before([x, , z]: V3, eye: V3, to: V3): boolean {
+function before([x, , z]: V3, eye: V3, to: V3, wide = 2.2): boolean {
   const [dx, dz] = [to[0] - eye[0], to[2] - eye[2]], l = dx * dx + dz * dz || 1, u = ((x - eye[0]) * dx + (z - eye[2]) * dz) / l
-  return u > 0 && u < 0.85 && Math.hypot(eye[0] + dx * u - x, eye[2] + dz * u - z) < 2.2
+  return u > 0 && u < 0.85 && Math.hypot(eye[0] + dx * u - x, eye[2] + dz * u - z) < wide
 }
 
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
@@ -226,7 +226,7 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     if (far > 130) return
     // An ox right before the lens is all one sees: "the bull's giant snout covers the left third, pity in just this moment".
     // And in a picture that is about two of them none stands before either: a tail had lain across the mother duck's eye.
-    if (kin === 'herd' && ((shot.also && (far < Math.hypot(him[0] - shot.at[0], him[2] - shot.at[2]) + 2.2 || before(d.at, shot.at, shot.also))) || far < 5 || before(d.at, shot.at, him) || before(d.at, shot.at, shot.aim))) return
+    if (kin === 'herd' && ((shot.also && (far < Math.hypot(him[0] - shot.at[0], him[2] - shot.at[2]) + 2.2 || before(d.at, shot.at, shot.also, 4.5))) || far < 5 || before(d.at, shot.at, him) || before(d.at, shot.at, shot.aim))) return
     const age = s.tick - d.tick, left = d.leaves ? d.leaves - s.tick : 1e9
     const size = (kin === 'herd' ? 0.92 : 1.28) * Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
     if (size <= 0.02) return

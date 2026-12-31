@@ -23,7 +23,7 @@ import { awake, chaseKeys, cursorOf, waits } from '../../isle/cursor'
 import { HALT } from '../../isle/eyes'
 import * as play from '../../isle/first'
 import { bringAll, brought, justThere } from '../../isle/lift'
-import { nextOne } from '../../isle/next'
+import { haltOf, nextOne } from '../../isle/next'
 import { begins, ending, type End } from './end'
 import { after, before, odd, shows, type Odd } from './odd'
 import * as painting from './paint'
@@ -179,7 +179,7 @@ export const input = (r: Rules, s: State, w: World, i: Input): Input => play.key
 const keys = (r: Rules, s: State, w: World, i: Input): Input => (r.stands && s.tick - r.stands < STANDS ? {} : s.inside ? i : inFinale(s) ? finaleKeys(s, i) : before(r.odd, s, halts(s, w) ?? i))
 /** The bus stops: whoever has just been brought where he wanted to be gets off, and one sees him sit down. Then the keys are his again. */
 function halts(s: State, w: World): Input | null {
-  if (s.fall || s.held || !justThere(w, s, HALT)) return null
+  if (s.fall || s.held || !justThere(w, s, haltOf(s))) return null
   return Math.abs(s.ride.v) > 0.5 ? { drive: -Math.sign(s.ride.v) } : {}
 }
 

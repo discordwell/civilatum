@@ -8,7 +8,8 @@ import { bubble, bubbleAt, toEye } from './bubble'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
 import { waitsFor } from './first/state'
-import { asideOf, HALT, markOf, PULLS_UP, pullsUp, rollsUp, standsFast, type Mark } from './halt'
+import { asideOf, markOf, PULLS_UP, pullsUp, rollsUp, standsFast, type Mark } from './halt'
+import { haltOf } from './next'
 import { full as noRoom, MOST, onTop, pileOf, seatsOf, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
@@ -550,7 +551,7 @@ export function lift(l: Lift): LiftActor {
       stepPile(w, s)
       // Whoever had him pull up is not up there any more.
       if (s.held === PULLS_UP && !liftsOf(w).some((a) => { const o = meOf(s, a.id); return o?.does === 'rides' && !!o.mark })) s.held = null
-      const there = justThere(w, s, HALT), his = there && !there.mark ? meOf(s, there.id)! : null
+      const there = justThere(w, s, haltOf(s)), his = there && !there.mark ? meOf(s, there.id)! : null
       if (his) his.stood = standsFast(s, his.stood)
     },
     where: (me) => me.at,
