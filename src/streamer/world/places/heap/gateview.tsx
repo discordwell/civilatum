@@ -1,28 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Out } from '../../../../ui/audio/synth'
 import { KeyHints } from '../../../roll/hints'
-import { hush, tell } from '../../../roll/tells'
+import { toldNow } from '../../../roll/tells'
 import { live } from '../../../roll/sound'
 import { ClimbOver } from '../../../roll/over'
-import { useHands } from '../../hands'
 import type { Look, Shot, State } from '../../types'
 import { gateOf } from './gate'
 import { seenOf } from './inside'
 import { WayKeys } from './way/WayKeys'
 import './gateview.css'
 
-/** In a window narrower than this, in CSS pixels, nobody plays: it is a small picture of the game. */
-const SMALL = 420
-
 interface Props { s: State; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }
 
 export default function GateView({ s, shot, look, sound, talking = false }: Props) {
-  const me = gateOf(s), climb = me?.climb, held = useHands() !== 'keys'
+  const me = gateOf(s)
   useEar(s, sound, talking)
-  // What he is told, for the keys here and for the painter (climbsigns.ts). The autopilot is told nothing, nor whoever sees it in a small picture.
-  const tells = climb && !s.auto && !climb.menu && (held || shot.w > SMALL) ? tell(climb, s.input) : (climb && hush(climb), null)
   if (!me?.climb) return me?.glide ? null : <WayKeys s={s} shot={shot} />
-  const seen = seenOf(me.climb)
+  const seen = seenOf(me.climb), tells = toldNow(me.climb)
   return <>
     {seen && <div className="gate-climb"><ClimbOver s={me.climb} {...seen} w={shot.w} h={shot.h} face={look.face} press={look.press} /></div>}
     {seen && tells && <KeyHints s={me.climb} shot={seen.shot} tells={tells} />}

@@ -62,7 +62,7 @@ function sheet(s: Sink, f: Frame, row: readonly number[], t: number): void {
   const [x, y] = [-0.85, 0.62]
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 2 * Math.PI + t * 0.25, b = a + 0.26, r = 1.62, p = (q: number, l: number): V3 => atIn(on, [x + Math.cos(q) * l, y + Math.sin(q) * l, 0.002])
-    s.quad(p(a, 0.2), p(a, r), p(b, r), p(b, 0.2), on.z, i % 2 ? hex(0xffe08a) : GOLD, STUFF.flat)
+    s.quad(p(a, 0.2), p(a, r), p(b, r), p(b, 0.2), on.z, i % 2 ? hex(0x9adcf5) : hex(0x4fb2e8), STUFF.flat)
   }
   const hop = Math.abs(Math.sin(t * 5)) * 0.08
   face(s, on, named(row[0]!), x, y + hop, 1.08, 0.02)

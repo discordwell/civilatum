@@ -357,7 +357,7 @@ export function puffs(gl: GL) {
       }
       if (fx.now) {
         gl.uniform3f(k.floor.at('now'), fx.now.best, fx.now.hot, 1)
-        const gold = GOLD.map((c) => c * (fx.now!.bright ?? 1)), n = strip(fx.now, gold)
+        const gold = fx.now.tint ?? GOLD, n = strip(fx.now, gold)
         send(k.flat, g, n * FLOOR)
         gl.drawArrays(gl.TRIANGLES, 0, n)
         const { lands, much } = fx.now

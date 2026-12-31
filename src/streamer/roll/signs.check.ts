@@ -1,4 +1,4 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/roll/signs.check.ts [climbs]
+// node node_modules/tsx/dist/cli.mjs src/streamer/roll/signs.check.ts [climbs] [first seed]
 // Somebody who has never been in the wire basket and does what the picture tells him, and nothing else: how often he falls, by what was told until 2026-12-31 and by what tells.ts
 // tells. He does not know which way A and D go there, seen from the side; out of habit he steers as he did on the way up; he answers as late as the beginner of people.ts.
 // The same seeds have the same whims in both. How clumsy he is was fitted to the old signs alone, by the half hour of a stranger (17 falls in one climb, 7 of them jumps, too short,
@@ -10,7 +10,7 @@ import { teller, type Tells } from './tells'
 import { PEOPLE, T } from './tuning'
 import type { Input, State } from './types'
 
-const climbs = Number(process.argv[2] ?? 20), LIMIT = 300 * 60
+const climbs = Number(process.argv[2] ?? 20), first = Number(process.argv[3] ?? 1), LIMIT = 300 * 60
 const p = PEOPLE.beginner
 
 /** As it was: the key under him once he was in danger, for his first four saves; Space in words, and nothing of how far. */
@@ -69,7 +69,7 @@ function stranger(seed: number) {
 const table: string[][] = [['', 'up %', 'median s', 'falls', 'tipped over', 'too short', 'full crouches']]
 for (const [name, make] of [['before', before], ['now', () => teller({ lean: 0, jump: 0 })]] as const) {
   const all = Array.from({ length: climbs }, (_, i) => {
-    const s = create({ seed: i + 1 }), hand = stranger(i + 1), tell = make()
+    const s = create({ seed: first + i }), hand = stranger(first + i), tell = make()
     let [keys, short, full, since] = [{} as Input, 0, 0, 0]
     while (!s.goal && s.tick < LIMIT) {
       const tells = tell.look(s, keys)
@@ -81,7 +81,7 @@ for (const [name, make] of [['before', before], ['now', () => teller({ lean: 0, 
       if (s.falls.length === n) continue
       const missed = s.misses.reduce((a, b) => a + b, 0) > m
       short += +missed
-      if (process.env.V) console.log(name, `climb ${i + 1}, ${(s.tick / 60).toFixed(0)} s, x ${s.falls.at(-1)!.from.toFixed(1)}: ${missed ? 'too short' : 'tipped over'}, told for ${(since / 60).toFixed(1)} s, lean ${lay.toFixed(1)}`)
+      if (process.env.V) console.log(name, `climb ${first + i}, ${(s.tick / 60).toFixed(0)} s, x ${s.falls.at(-1)!.from.toFixed(1)}: ${missed ? 'too short' : 'tipped over'}, told for ${(since / 60).toFixed(1)} s, lean ${lay.toFixed(1)}`)
     }
     return { s, short, full }
   })

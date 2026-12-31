@@ -9,7 +9,7 @@ import { STARTS } from './course'
 import { create, startAt, step } from './engine'
 import { FeelPanel, read, written } from './feel'
 import { KeyHints, PLAYS } from './hints'
-import { hush, tell, type Tells } from './tells'
+import { tell, type Tells } from './tells'
 import { seenOf } from '../world/places/heap/inside'
 import { free, IDLE, menuKey, openTitle, wake } from './menu'
 import { switchSound } from './hears'
@@ -140,7 +140,6 @@ export default function RollPart() {
     }
     if (!loud) ear.hush()
     setMenu(s.menu?.kind ?? (titled(s) ? 'title' : ''))
-    if (auto || s.menu) hush(s)
     setTells(auto || s.menu ? null : tell(s, { drive: has('W', 'Up') - has('S', 'Down'), lean: has('D', 'Right') - has('A', 'Left'), jump: k.has('Space') }))
     if (s.goal && !top && s.tick - s.goalTick! > 90) setTop(true)
     if (auto && s.goal && s.tick - s.goalTick! > 480) climb({ seed: setup.seed + 1 })

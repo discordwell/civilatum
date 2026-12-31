@@ -13,6 +13,7 @@ import { spread, TALL } from './letters'
 import { wrap } from './math'
 import { perch, point, spotAt } from './model'
 import { headOf } from './mouse'
+import { teller } from './tells'
 import { asksOver } from './places'
 import { speaker } from './said'
 import { tumbling } from './tumble'
@@ -400,4 +401,21 @@ it('no word stands over him, however he is thrown about', () => {
     }
   }
   expect([...said].sort()).toEqual(expect.arrayContaining(['AGAIN', 'BOING', 'HONK', 'SPLASH', 'THUNK', '−']))
+})
+
+// It said "hold" right where letting go of Space takes him up onto the red rail (2026-12-31).
+it('whoever lets go of Space where the climb tells him to is over every gap, and is told before it is too late', () => {
+  const c = courseOf({ course: 'full' })
+  for (const gap of c.gaps) {
+    const s = startAt({ seed: 3 }, gap.from - 9), one = teller({ lean: 0, jump: 0 })
+    let [jump, told] = [false, 0]
+    s.speed = PACE
+    while (!s.fall && s.x < gap.to + 0.5) {
+      const { space } = one.look(s, { drive: 1, jump })
+      if (space === 'go' && !told) told = gap.from - s.x
+      jump = space === 'hold' && !told
+      step(s, { drive: 1, jump, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0 })
+    }
+    expect({ at: gap.from, fell: !!s.fall, told: told > 0.5 }).toEqual({ at: gap.from, fell: false, told: true })
+  }
 })

@@ -60,10 +60,8 @@ export function landing(s: State, leap: Leap): Lands {
     // The canvas throws him on: he has come down on it all the same.
     if (copy.fall || (jumped && copy.moments.some((m) => m.kind === 'land' || m.kind === 'boing'))) break
   }
-  const past = leap.gap ? courseOf(s).gaps.find((g) => g.from === leap.edge)!.to : leap.edge
-  const on = copy.moments.some((m) => m.kind === 'boing')
-  const at = copy.fall ? Math.min(copy.fall.from, past) : copy.x
-  return { x: at, z: copy.z, height: copy.fall ? s.height : copy.height, over: !copy.fall && (on || copy.x > past), full, thunk: copy.thunkJumps > s.thunkJumps, way }
+  // Whatever carries him past the edge is over it: the far side, the canvas, and the red rail over the road's gap, which lies before the far side (until that counted, it told him to hold on right on the beat).
+  return { x: copy.fall ? copy.fall.from : copy.x, z: copy.z, height: copy.fall ? s.height : copy.height, over: !copy.fall && copy.x > leap.edge, full, thunk: copy.thunkJumps > s.thunkJumps, way }
 }
 
 const NONE: Tells = { lean: 0, much: 0, down: false, space: '', spot: null, lands: null }
@@ -136,14 +134,16 @@ export function teller(knows: Knows) {
 }
 
 const one = teller(known)
-const told = new WeakMap<State, Tells>()
-/** What the hands at this page are to be told now. Whoever plays asks in every picture, and the painters show what he was told last (`toldNow`). */
+const told = new WeakMap<State, { tick: number; tells: Tells }>()
+/** What the hands at this page are to be told now. Whoever draws the climb asks for it in every picture, and all who show it take it from `toldNow`. */
 export function tell(s: State, input: Input): Tells {
   const { lean, jump } = known, tells = one.look(s, input)
   if (known.lean !== lean || known.jump !== jump) remember(known)
-  told.set(s, tells)
+  told.set(s, { tick: s.tick, tells })
   return tells
 }
-export const toldNow = (s: State): Tells | undefined => told.get(s)
-/** Nobody's hands are on it: the autopilot has it. */
-export const hush = (s: State): void => void told.delete(s)
+/** What he was told in this picture; nothing, when it is the autopilot that plays, or a picture too small to play in. */
+export function toldNow(s: State): Tells | null {
+  const last = told.get(s)
+  return last?.tick === s.tick ? last.tells : null
+}

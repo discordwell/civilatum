@@ -12,7 +12,7 @@ import { CLIMB } from './shape'
 // What the climb tells somebody new (roll/tells.ts), in the picture: the strip on which he lets go of Space, how far that takes him, and which way he wants to lean himself.
 
 /** It comes in over so many metres of his way, and is so wide to either side of its middle. */
-const FADES = 2.2, HALF = 0.72
+const FADES = 2.2, HALF = 0.9
 const lifted = ([x, y, z]: V3): V3 => [x, y + CLIMB, z]
 
 export function markOf(c: Climb, { spot, space, lands }: Tells): Now | null {
@@ -31,7 +31,7 @@ export function markOf(c: Climb, { spot, space, lands }: Tells): Now | null {
     const [a, b] = top ? [at(lands.x - wide, 0), at(lands.x + wide, 0)] : [at(lands.x - wide, floor(course, lands.x - wide)), at(lands.x + wide, floor(course, lands.x + wide))]
     goes = { way, ahead: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], side: across(lands.x, 1.25), over: lands.over, full: c.charge }
   }
-  return { line, side: across((spot.from + spot.to) / 2, HALF), best: 0.5, much: clamp(1 - (till - 5.5) / FADES), hot: inside && space === 'go' ? 1 : 0.62, bright: 1.7, lands: goes }
+  return { line, side: across((spot.from + spot.to) / 2, HALF), best: 0.5, much: clamp(1 - (till - 5.5) / FADES), hot: inside && space === 'go' ? 1 : 0.62, tint: [1.9, 1.12, 0.12], lands: goes }
 }
 
 /** He knows which way it goes: he looks there, his arms reach for it, and he throws himself over that way, a little before the key would. `lean` 1 is up the way, to the right in the picture. */
