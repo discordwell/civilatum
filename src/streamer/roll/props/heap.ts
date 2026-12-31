@@ -90,23 +90,31 @@ export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7, paper = 0, tip
   const worn = mix3(stock, [1, 0.99, 0.95], 0.72), size = Math.hypot(...f.y) || 1
   const fold = (a: V3, b: V3, c: V3, tint: RGB) => {
     const m = unit(cross(sub(b, a), sub(c, a))), n = dot(m, sub(a, middle)) > 0 ? m : mul(m, -1)
-    if (!soft) return tri(s, a, b, c, n, tint, STUFF.crumple)
+    if (s instanceof Distant) return tri(s, a, b, c, n, tint, STUFF.crumple)
     const mid: V3 = mul(add(add(a, b), c), 1 / 3), out = (p: V3, k: number): V3 => unit(add(mul(n, 1 - k), unit(sub(p, middle)), k))
+    if (!soft) {
+      s.room(3)
+      for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], ...out(p, 0.62), tint, STUFF.crumple)
+      return
+    }
+    // A fold that stands out is worn, the more the sharper it is; one that goes in is dark.
+    const far = [a, b, c].map((p) => Math.hypot(...sub(p, middle)) / size), crease = (i: number, j: number): RGB => { const d = (far[i]! + far[j]!) / 2 - far[3 - i - j]!; return d > 0 ? mix3(tint, worn, Math.min(1, d * 5.5)) : mul(tint, 1 + Math.max(-0.3, d * 1.6)) }
     // So far from its edges it is the face itself, a little raised.
-    const inner = [a, b, c].map((p): V3 => { const d = sub(mid, p), l = Math.hypot(...d) || 1; return add(add(p, d, Math.min(0.42, (0.05 * size) / l)), n, 0.012 * size) })
+    const inner = [a, b, c].map((p): V3 => { const d = sub(mid, p), l = Math.hypot(...d) || 1; return add(add(p, d, Math.min(0.4, ((0.03 + 0.03 * dice(seed + p[0] * 31 + p[2] * 17)) * size) / l)), n, 0.012 * size) })
     s.room(21)
-    for (const p of inner) s.corner(p[0], p[1], p[2], ...out(p, 0.34), tint, STUFF.crumple)
+    for (const p of inner) s.corner(p[0], p[1], p[2], ...out(p, 0.42), tint, STUFF.crumple)
     for (const [i, p] of [a, b, c].entries()) {
-      const j = (i + 1) % 3, q = [a, b, c][j]!, [u, v] = [inner[i]!, inner[j]!]
-      for (const [at_, line] of [[p, true], [q, true], [v, false], [p, true], [v, false], [u, false]] as const) s.corner(at_[0], at_[1], at_[2], ...out(at_, line ? 0.62 : 0.34), line ? worn : tint, STUFF.crumple)
+      const j = (i + 1) % 3, q = [a, b, c][j]!, own = crease(i, j), [u, v] = [inner[i]!, inner[j]!]
+      for (const [at_, line] of [[p, true], [q, true], [v, false], [p, true], [v, false], [u, false]] as const) s.corner(at_[0], at_[1], at_[2], ...out(at_, line ? 0.8 : 0.42), line ? own : tint, STUFF.crumple)
     }
   }
   // Join the two closest neighbours on the next ring. The diagonal changes with the stagger.
   const back = mix3(stock, white, paper === 4 ? 0.39 : 0.54)
   for (let j = 0; j < high; j++) for (let i = 0; i < around; i++) {
-    const turn = paper === 4
+    // (The back of the sheet is white, and shows in a few faces: from afar.)
+    const turn = s instanceof Distant && paper === 4
       ? i % 4 === 1 && j === Math.round(high * (i % 3 === 1 ? 0.31 : 0.43))
-      : dice(i * 31 + j + seed) < 0.047
+      : s instanceof Distant && dice(i * 31 + j + seed) < 0.047
     if (j) fold(point(i, j), point(i + 1, j), point(i + j % 2, j + 1), turn ? back : stock)
     if (j < high - 1) fold(point(i + 1 - j % 2, j), point(i, j + 1), point(i + 1, j + 1), stock)
   }
