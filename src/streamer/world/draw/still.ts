@@ -22,10 +22,11 @@ export interface Counted { triangles: number; calls: number }
 /** All the triangles of the map that are there once. */
 export function blocks(gl: GL, list: readonly Block[]) {
   const made: ({ vao: WebGLVertexArrayObject; vbo: WebGLBuffer; n: number } | null)[] = list.map(() => null)
-  const says: Writing[] = []
+  const found: Writing[] = []
+  let said: { n: number; all: Writing[] } = { n: 0, all: [] }
   const make = (i: number) => {
     const { data } = list[i]!
-    says.push(...writings(data, 0, data.length))
+    found.push(...writings(data, 0, data.length))
     const vao = gl.createVertexArray()!, vbo = gl.createBuffer()!
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
@@ -34,8 +35,8 @@ export function blocks(gl: GL, list: readonly Block[]) {
     return (made[i] = { vao, vbo, n: data.length / FLOATS })
   }
   return {
-    /** All that is written on them, as far as they are on the card. */
-    says,
+    /** All that is written on them, as far as they are on the card. A name that goes on in the next square of the map is one. */
+    says: (): readonly Writing[] => (said.n === found.length ? said : (said = { n: found.length, all: joined(found, 0.35) })).all,
     *load(): Generator<void> {
       for (let i = 0; i < list.length; i++) {
         made[i] ?? make(i)

@@ -396,7 +396,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
     // The old games have a writing on everything, and that is their joke: only here it is one at a time.
     const reading = style === 'trash' ? reads(w, s, view, function* (): Generator<Writing> {
-      yield* k.map!.blocks.says
+      yield* k.map!.blocks.says()
       yield* k.map!.copies.says()
       yield* k.map!.loose.says(0.9)
       yield* k.live.says()
