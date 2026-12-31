@@ -8,9 +8,9 @@ const RIM: readonly (readonly [at: number, out: number])[] = [
   [0, 296], [12, 304], [24, 296], [38, 284], [46, 280], [52, 264], [66, 236], [80, 226], [90, 230], [100, 238], [114, 246], [128, 252], [142, 262], [156, 284], [170, 284], [184, 296], [197, 318],
   [208, 390], [220, 620], [300, 620], [309, 480], [317, 366], [325, 304], [334, 284], [342, 288], [351, 293],
 ]
-/** Where the pasture ends in the north: a wall of stones without mortar, as high as a man's chest, 17 m for a mouse. From the edge in the west to the edge in the north-east. */
+/** Where the pasture ends in the north: a wall of stones without mortar, as high as a man's chest, 17 m for a mouse. From the edge in the west to the edge in the north-east, where it turns the corner. */
 export const WALL: readonly (readonly [x: number, z: number])[] = [
-  [-336, -156], [-348, -204], [-352, -262], [-342, -312], [-298, -336], [-212, -346], [-110, -340], [-12, -350], [92, -360], [184, -368], [246, -352], [278, -324], [286, -312],
+  [-336, -156], [-348, -204], [-352, -262], [-342, -312], [-298, -336], [-212, -346], [-110, -340], [-12, -350], [92, -360], [184, -368], [246, -352], [268, -340], [278, -322], [276, -304], [268, -288],
 ]
 const out = around(RIM)
 /** How far from the edge a point is, inland, and below 0 out in the air. */
