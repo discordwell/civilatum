@@ -107,7 +107,7 @@ function ridden(w: World, ride: string): { spells: Spell[]; looks: Record<Shape,
       if (s.tick % EVERY || s.tick - first < 30) continue
       const l = looks[it.shape], c = s.held ? null : it.ask(it.s, e, SHAPES[it.shape])
       l.n++
-      if (process.env.TRACE && c && Math.abs(s.tick - Number(process.env.TRACE)) < 50) console.log(s.tick, it.shape, `hid ${c.hid.toFixed(2)} ${c.by} | near ${c.near.toFixed(2)} ${c.what} | v ${s.ride.v.toFixed(1)}${s.fall ? ' fall' : ''} ${lentOf(it.s)}`)
+      if (process.env.TRACE && c && Math.abs(s.tick - Number(process.env.TRACE)) < 50) console.log(s.tick, it.shape, `hid ${c.hid.toFixed(2)} ${c.by} | near ${c.near.toFixed(2)} ${c.what} | v ${s.ride.v.toFixed(1)}${s.fall ? ' fall' : ''} ${lentOf(it.s)} | eye ${e.at.map((v) => v.toFixed(1)).join(' ')} him ${s.ride.at.map((v) => v.toFixed(1)).join(' ')}`)
       const what = !c ? '' : c.hid > HID ? `hidden by ${c.by}` : c.near > NEAR ? `before the lens: ${c.what}` : ''
       if (c && c.hid > HID) l.hid++
       else if (what) l.near++
