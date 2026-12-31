@@ -214,7 +214,7 @@ const LONG_WAY = 70, FLAT = 34
 const HANGS = 24
 
 /** Does he stand between the two, seen from above? */
-function before([x, , z]: V3, eye: V3, to: V3, wide = 2.2): boolean {
+export function before([x, , z]: V3, eye: V3, to: V3, wide = 2.2): boolean {
   const [dx, dz] = [to[0] - eye[0], to[2] - eye[2]], l = dx * dx + dz * dz || 1, u = ((x - eye[0]) * dx + (z - eye[2]) * dz) / l
   return u > 0 && u < 0.85 && Math.hypot(eye[0] + dx * u - x, eye[2] + dz * u - z) < wide
 }

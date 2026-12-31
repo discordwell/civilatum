@@ -155,7 +155,7 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     const { eye } = photo(own, o, he, she, shape), all = [...me!.about, ...me!.moving, ...moves(me!.hers, null, s, eye, room_, new Set())]
     const face = ({ at: p, face: [low, top] }: One, half: number): ReturnType<typeof seen> => seen(eye, all, { foot: [p[0], p[1] + low, p[2]], top: [p[0], p[1] + top, p[2]], half, under: 0 }, shape)
     const [a, b] = [face(he, 0.7), face(she, Math.max(0.3, she.half * 0.5))]
-    return { hid: Math.max(a.hid, b.hid), more: Math.max(0, b.near - 0.12) * 1.5 + (under(w, [he.at[0], he.at[1] + 2.3, he.at[2]], o) || under(w, [its[0], its[1] + there.tall * 0.7, its[2]], o) ? 1 : 0) + Math.max(0, lawn(w, eye, shape) - GRASS) * 1.2 }
+    return { hid: Math.max(a.hid, b.hid), more: Math.max(0, b.near - 0.12) * 3 + (under(w, [he.at[0], he.at[1] + 2.3, he.at[2]], o) || under(w, [its[0], its[1] + there.tall * 0.7, its[2]], o) ? 1 : 0) + Math.max(0, lawn(w, eye, shape) - GRASS) * 1.2 }
   }
   // The jelly is off long before that: he stays in the picture alone, and looks after it.
   const hers = meOf(s, there.id)!.at, left = !there.mark && Math.hypot(hers[0] - its[0], hers[1] - its[1], hers[2] - its[2]) > LEFT

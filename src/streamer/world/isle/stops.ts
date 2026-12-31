@@ -6,6 +6,7 @@ import { isFree } from './first/feet'
 import { waitsFor } from './first/state'
 import { highAt, liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
 import { nobody, sendsNext, type NextMe } from './next'
+import { before } from './pocket/flock'
 import { netOf, nextTo } from './route'
 
 // Nobody gets lost. Whoever has fallen off too often stands at the next corner already, and waves; and whoever was passed by stands by the road again some minutes later, a little ahead of the mouse, wherever that is,
@@ -38,9 +39,13 @@ export const stops: Actor<NextMe> = {
     bringsBack(w, s)
   },
   draw(_me, sink, s, shot, w) {
+    const him = s.fall?.him.at ?? s.ride.at
     for (const { id, lift: l } of liftsOf(w)) {
-      const stop = meOf(s, id)?.stop
-      if (stop && flat(stop.at, shot.at) < 200) stopSign(sink, stop, l)
+      const me = meOf(s, id), stop = me?.stop
+      if (!stop || flat(stop.at, shot.at) > 200) continue
+      // Whoever has just got on there has left it behind, right before the lens (a stranger, 2026-12-31).
+      if (me.does !== 'waits' && me.does !== 'walks' && before(stop.at, shot.at, him)) continue
+      stopSign(sink, stop, l)
     }
   },
 }

@@ -129,8 +129,9 @@ export interface LiftMe {
   /** The ticks at which he fell lately, and how often in all. */
   falls: number[]
   down: number
-  /** Nearly there: the mouse pulls up at his place (halt.ts). */
+  /** Nearly there: the mouse pulls up at his place (halt.ts). Until there is a way to roll in: how near he has come to it, and when. */
   mark?: Mark | null
+  close?: { far: number; tick: number } | null
   /** Where he comes down there; and where the mouse stands meanwhile (halt.ts). */
   lands?: V3
   stood?: V3
@@ -233,6 +234,9 @@ export function feastOf(me: LiftMe, s: State): number | null {
 }
 /** Where he goes back to, if nobody has taken him along: his place, or the last stop by the road. */
 export const stopOf = (me: LiftMe, l: Lift, home: V3): V3 => (me.stop ? add(me.stop.at, [0, 1, 0], highAt(l)) : home)
+/** From so far off he pulls up, whoever it is, if there is a way to roll in: past a mother duck at sixteen metres the tag had said 0 m, and nobody got off (a stranger, 2026-12-31). Every so many ticks he looks for one; and if there is
+ * none, whoever sits up there goes the rest on foot, from this part of `Lift.near`, or as soon as he leaves again or has not come nearer for so many ticks. */
+const PULLS = { from: 18, each: 6, off: 0.55, waits: 80 } as const
 /** How high he waits there: the sign with BUS on it ends here (stops.ts). */
 export const highAt = (l: Lift): number => (l.perches ? SIGN : l.waits?.high ?? 0)
 const SIGN = 2.84
@@ -351,11 +355,11 @@ export function lift(l: Lift): LiftActor {
       case 'rides': {
         if (s.fall) return thrown(me, s)
         me.at = seatsOf(w, s).get(l.id)?.o ?? me.at
-        const goal = goalOf(w, l, s)
+        const goal = goalOf(w, l, s), near = l.near ?? 9
         if (!goal) return
         const off = (): void => {
           say(s, 'lift-there', 4, me.at, 1, l.id)
-          me.mark = null
+          me.mark = me.close = null
           me.got = s.tick
           me.stood = undefined
           hop(me, s, 'leaves')
@@ -366,14 +370,18 @@ export function lift(l: Lift): LiftActor {
         if (me.mark) {
           if (rollsUp(s, me.mark)) return off()
         // One after the other, and nobody gets off inside the mountain on top of which he wants to be.
-        } else if (flat(r.at, goal) < (l.near ?? 9) && Math.abs(r.at[1] - goal[1]) < 16 && !s.held && !s.rail && !liftsOf(w).some((a) => { const o = meOf(s, a.id); return o?.does === 'leaves' && s.tick - o.since < 16 })) {
-          const stays = staysOf(l, s)
+        } else if (flat(r.at, goal) < Math.max(near, PULLS.from) && Math.abs(r.at[1] - goal[1]) < 16 && !s.held && !s.rail && !liftsOf(w).some((a) => { const o = meOf(s, a.id); return o?.does === 'leaves' && s.tick - o.since < 16 })) {
+          const stays = staysOf(l, s), far = flat(r.at, goal)
+          if (!me.close || far < me.close.far - 0.1) me.close = { far, tick: s.tick }
           // He stands already, for somebody else has just got off here.
-          me.mark = s.auto || justThere(w, s, FEAST * 60) ? null : pullsUp(w, s, stays ? [stays[0], goal[1], stays[1]] : goal, l.reach ?? l.tall * 0.42, l.room ?? l.tall, stays?.[2], !!l.moves)
-          if (!me.mark) return off()
-          s.held = PULLS_UP
-          me.looks = stays ? undefined : asideOf(w, goal, markOf(me.mark))
-        }
+          const stands = !!s.auto || !!justThere(w, s, FEAST * 60)
+          if (!stands && s.tick % PULLS.each === 0) me.mark = pullsUp(w, s, stays ? [stays[0], goal[1], stays[1]] : goal, l.reach ?? l.tall * 0.42, l.room ?? l.tall, stays?.[2], !!l.moves)
+          if (me.mark) {
+            s.held = PULLS_UP
+            me.looks = stays ? undefined : asideOf(w, goal, markOf(me.mark))
+          // Not from here: a little nearer, or once more when he is back from what he has bumped into. The cake had got off fourteen metres from its table because there was a bench in the way, and the two of them were no picture (a stranger, 2026-12-31).
+          } else if (far < near && (stands || far < near * PULLS.off || s.tick - me.close.tick > PULLS.waits || (far > near * 0.9 && far > me.close.far + 0.5))) return off()
+        } else me.close = null
         if (s.tick % 6) return
         if (me.word && s.aim?.id === l.id) return aim(me, s, s.aim.to)
         // The others look where it goes.

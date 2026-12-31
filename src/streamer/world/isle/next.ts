@@ -41,7 +41,7 @@ function whom(w: World, s: State, last: string, home: V3): { a: LiftActor; me: L
 }
 
 /** From behind the mouse's shoulder: so far behind him, beside him (`side`: 1 to his right, -1 to his left), and so high over his foot. There one sees who it is (pair.ts). */
-const SHOULDER = { back: 6.7, beside: 2.3, up: 3.1 }
+const SHOULDER = { back: 6.7, beside: 2.7, up: 3.1 }
 export function shoulder(at: V3, to: V3, k = 1, side = 1): V3 {
   const a = Math.atan2(to[2] - at[2], to[0] - at[0]), [c, n] = [Math.cos(a), Math.sin(a)], r = SHOULDER.beside * side
   return [at[0] - c * SHOULDER.back * k - n * r, at[1] + SHOULDER.up, at[2] - n * SHOULDER.back * k + c * r]

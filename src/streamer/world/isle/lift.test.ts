@@ -92,6 +92,8 @@ test('whoever was left behind a minute and a quarter ago stands by the road ahea
   for (const far of [60, 960]) {
     const { s, go } = on(far, 6)
     Object.assign(me(s, 'cake'), { rode: 1, left: s.tick - 75 * 60 })
+    // The dummy would get on first, and be brought home just as this one comes.
+    Object.assign(me(s, 'dummy'), { does: 'there', since: -1e6 })
     let ticks = 0
     for (; ticks < 60 * 50 && me(s, 'cake').does !== 'hops'; ticks++) {
       // Round the island on the ring road.
@@ -237,6 +239,29 @@ test('there is one aim: whoever rolls where it points sees the metres go down an
   }
 })
 
+// "It says 0 m while nothing happens and I drive past" (a stranger, 2026-12-31): it was sixteen metres to the mother duck by then, and twenty-five before the number moved.
+test('in plain sight of the place the number is true to a few metres for whoever rolls away from it, too', () => {
+  const { s, go } = on(300, 6), at = [...s.ride.at] as V3, goal: V3 = [at[0] - Math.cos(s.ride.yaw) * 9, at[1], at[2] + Math.sin(s.ride.yaw) * 9]
+  Object.assign(me(s, 'dummy'), { does: 'rides', nth: 0, since: s.tick, rode: 1 })
+  const l = liftsOf(w).find(({ id }) => id === 'dummy')!.lift, was = [l.to, l.near, l.moves] as const
+  Object.assign(l, { to: goal, near: 0.1, moves: undefined })
+  try {
+    go(1)
+    s.aim = { id: 'dummy', goal, to: goal, straight: true, far: 9, left: 0, off: 0 }
+    let [off, seen] = [0, 0]
+    for (let i = 0; i < 150; i++) {
+      // Nobody pulls up in this one.
+      Object.assign(me(s, 'dummy'), { mark: null })
+      go(1, { drive: 1 })
+      if (!s.aim?.straight || i < 12) continue
+      seen++
+      off = Math.max(off, Math.hypot(s.ride.at[0] - goal[0], s.ride.at[2] - goal[2]) - s.aim.left)
+    }
+    expect(seen).toBeGreaterThan(60)
+    expect(off).toBeLessThan(8)
+  } finally { Object.assign(l, { to: was[0], near: was[1], moves: was[2] }) }
+})
+
 // "The tag: flower, beach, flower, beach" (2026-12-31).
 test('whoever has the word keeps it when somebody else comes a little nearer to his goal, and gives it up to one whose place is right there', () => {
   const { s, go } = on(300, 6)
@@ -325,6 +350,19 @@ test.each([['a window', 16 / 9], ['an upright phone', 390 / 700]])('he who has b
     expect(all, id).toBeGreaterThan(100)
     expect(out / all, `${id} from ${side}`).toBeLessThan(0.1)
   }
+})
+
+// The cake got off fourteen metres from its table, for there he had bumped into a bench and could not roll in: "the lantern covers a third of the picture, he is small" (a stranger, 2026-12-31).
+test('whoever cannot pull up yet rolls on with that one still on top, and does so from nearer', () => {
+  const { s, go } = on(330)
+  s.ride = { ...(s.ride as Wheel), at: [18.8, w.solid.under(18.8, 9, -184.1)!.y, -184.1], yaw: -0.25, v: -2.5 }
+  Object.assign(me(s, 'cake'), { does: 'rides', nth: 0, since: s.tick, rode: 1 })
+  go(1)
+  expect(me(s, 'cake').does).toBe('rides')
+  for (let i = 0; i < 60 * 8 && me(s, 'cake').does === 'rides'; i++) go(1, { drive: 1 })
+  const goal = w.spots[liftsOf(w).find(({ id }) => id === 'cake')!.lift.to as string]!.at
+  expect(me(s, 'cake').got).toBeDefined()
+  expect(Math.hypot(s.ride.at[0] - goal[0], s.ride.at[2] - goal[2])).toBeLessThan(8)
 })
 
 // In the middle of her jump she was not there for a third of a second: she comes past between him and the eye, and what does that is left out of the picture (draw/way.ts).

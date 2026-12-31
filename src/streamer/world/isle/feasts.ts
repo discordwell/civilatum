@@ -37,8 +37,8 @@ export const GOES = LEAPS.goes, LANDED = LEAPS.there
 
 // ---- the duckling: its mother throws it up into the air, and once more, and counts (welcome.ts)
 
-/** Seconds of a throw, and how high each is; then it hops to its place behind her. */
-const THROW = 0.72, HIGH = [2.4, 3.4, 4.6, 1.5] as const
+/** Seconds of a throw, and how high each is; then it hops to its place behind her. No higher than the mouse with his hats: at four and a half metres only its feet had been in the picture that is about it (a stranger, 2026-12-31). */
+const THROW = 0.72, HIGH = [1, 1.5, 1.8, 0.8] as const
 /** How high over her head it is, how far round, which throw it is; and `home` 0 to 1 on its way to its place. */
 export function thrownUp(t: number): { up: number; turn: number; n: number; home: number } {
   const n = Math.min(HIGH.length - 1, Math.floor(t / THROW)), u = t / THROW - n

@@ -106,6 +106,8 @@ function givesWord(w: World, s: State, all: readonly On[]): Word | null {
 const AHEAD = 20, HERE = 30, STRAIGHT = [100, 120] as const
 /** Metres in a tenth of a second that are more than he can have rolled: then the net of roads has found another way, and he has not moved. Ticks for which it has to get farther until it says so. */
 const LEAPS = 2.5, WRONG = 150
+/** And by so many metres it may say too little where he can roll straight there. */
+const LATE = 5
 /** Where it goes on from here. The tag had pointed right and her parasol left, for each had looked at another point of the way; 395 m had become 460 at the turn it had shown itself, and 150 had become 145, 150, 155 while he
  * went the right way (a stranger, 2026-12-31). */
 function aims(w: World, s: State, o: Word | null): Aim | null {
@@ -117,7 +119,8 @@ function aims(w: World, s: State, o: Word | null): Aim | null {
   const off = leaps ? was.off : by > 0.05 ? Math.min(WRONG + 60, was.off + TELLS) : Math.max(0, was.off - 2 * TELLS)
   // On the right way it shrinks as he rolls, faster or slower until it is true; the wrong way it waits until there is no doubt.
   const told = leaps ? was.left : by < 0 ? was.left + by * (was.left / Math.max(1, was.far)) : off > WRONG ? was.left + by : was.left
-  return { id: o.a.id, goal, to: straight ? goal : onTheWay(w, at, goal, AHEAD), straight, far, left: Math.max(0, told > far ? Math.max(far, told - 4) : told), off }
+  // In plain sight of it nobody believes a number that waits: past the mother duck it had said 0 m for four seconds, from sixteen metres to twenty-five (a stranger, 2026-12-31).
+  return { id: o.a.id, goal, to: straight ? goal : onTheWay(w, at, goal, AHEAD), straight, far, left: Math.max(0, straight ? far - LATE : 0, told > far ? Math.max(far, told - 4) : told), off }
 }
 /** Can one roll straight there: ground all the way, nothing in between, no water? */
 export function rolls(w: World, from: V3, to: V3): boolean {
