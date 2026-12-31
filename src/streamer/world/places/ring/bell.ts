@@ -8,7 +8,7 @@ import { crownOf } from '../../isle/tower'
 import { whatFor } from '../../isle/whatfor'
 import { say } from '../../ride'
 import { regard } from '../../ride/regard'
-import { STUFF, type Actor, type Body, type Site, type State, type V3 } from '../../types'
+import { STUFF, type Actor, type Body, type RGB, type Site, type State, type V3 } from '../../types'
 import { along } from './road'
 
 // The tower with the bell. A sprung board, and a tin can on a rail: jump on the board and up it goes, a tap 4 m, a held jump 9,
@@ -162,10 +162,13 @@ function tower(s: Sink, f: Frame, pad: Frame, m: BellMe, tick: number): void {
   for (const [r, c, y] of [[1.35, white, 0.075], [0.95, red, 0.085], [0.5, white, 0.095]] as const) lathe(s, at(lid, [0, y, 0]), [[0, r], [0.006, r]], c, 20, 0, 'top')
   line(s, f, [0.9, 0.2, 0], atInv(f, pad), 0.07, metal, 6)
 }
+const BRASS = hex(0xd98f12)
+const SHAPE: readonly (readonly [y: number, r: number, c?: RGB])[] = [[-1, 0.88], [-0.95, 0.9], [-0.89, 0.86], [-0.86, 0.8, BRASS], [-0.81, 0.77], [-0.68, 0.67], [-0.52, 0.6], [-0.36, 0.56], [-0.32, 0.55, BRASS], [-0.27, 0.54], [-0.14, 0.49], [-0.04, 0.4], [0.03, 0.25], [0.05, 0.12, BRASS], [0.1, 0.1], [0.14, 0.16], [0.2, 0.15], [0.25, 0.05]]
 /** The bell, hanging from its frame's origin; `k`: so much larger. */
 const ringer = (s: Sink, f: Frame, k = 1, own = 1): void => {
   const q = k / own
-  lathe(s, f, [[-1 * q, 0.86 * q], [-0.88 * q, 0.84 * q], [-0.5 * q, 0.55 * q], [-0.12 * q, 0.42 * q], [0.04 * q, 0.16 * q]], gold, 20, 1)
+  // A lip, a waist, a shoulder and a knob: seen from near by a plain cone was a lampshade.
+  lathe(s, f, SHAPE.map(([y, r, c]): [number, number, RGB] => [y * q, r * q, c ?? gold]), gold, own === 1 && k === 1 ? 16 : 30, STUFF.gloss)
   if (own === 1) puff(s, at(f, [0, -1.02 * q, 0]), [0.17 * q, 0.2 * q, 0.17 * q], ink, 8)
 }
 const atInv = (f: Frame, g: Frame): V3 => {

@@ -91,15 +91,15 @@ function opens(s: Sink, crown: V3, back: V3, ahead: V3, floor: number, t: number
   const settles = smooth((t - T.on) / 7), u = smooth((t - T.goes) / (T.gone - T.goes)), rests = 1 + 0.03 * Math.sin(t * 0.5), low = crown[1] - floor - 0.5
   const f: Frame = { ...turned(add(add(crown, up, 0.34 + 2.6 * u), ahead, -0.05 - 6.5 * u * u), 0.3, 0.5 * u, -0.9 * u) }
   const hem = lerp(-1.1, -low, settles) * (1 - 0.6 * u), wide = lerp(2.2, 1.55, settles) * rests + 0.9 * u
-  dome(s, f, [[0.02, 0.1], [0.3, 0.09], [0.58, -0.01], [0.82, -0.24], [0.94, -0.52], [1 + 0.4 * u, -0.85 * (1 - 0.5 * u)], [lerp(1.6, 1.12, settles), hem * 0.62], [wide, hem]], [RED, CREAM], 6, 0.2, STUFF.cloth)
+  dome(s, f, [[0.02, 0.1], [0.3, 0.09], [0.56, -0.01], [0.77, -0.24], [0.86, -0.52], [0.92 + 0.4 * u, -0.85 * (1 - 0.5 * u)], [lerp(1.6, 1.12, settles), hem * 0.62], [wide, hem]], [RED, CREAM], 6, 0.2, STUFF.cloth)
 }
 
 const PAPERS = [0xff5d8f, 0xffc531, 0x35c4b5, 0xff5d8f, 0xf7f0dc, 0x8b5cf6].map(hex)
-/** Paper on a toothpick, and he holds it out to the side on which one sees it. */
+/** Paper on a toothpick, and he holds it out to the side on which one sees it: over his head the name of the place lies on it as he comes down (a stranger needed three pictures to see what it was, 2026-12-31). */
 function drink(s: Sink, hand: V3, ahead: V3, t: number): void {
   if (t < U.up || t > U.gone) return
-  const u = Math.max(0, (t - U.goes) / (U.gone - U.goes)), right: V3 = [-ahead[2], 0, ahead[0]], up = unit(add(add([0, 1, 0], ahead, 0.1 + 0.05 * Math.sin(t * 0.2)), right, 0.62 + 0.08 * Math.sin(t * 0.13))), rise = smooth((t - U.up) / 8), o = add(add(hand, [0, 1, 0], 5.5 * u * u), ahead, -5 * u * u)
-  const tip = add(o, up, 0.35 + 1.45 * rise), open = smooth((t - U.open) / 6), turns = smooth((t - U.turns) / 5) * (1 + 0.25 * Math.exp(-Math.max(0, t - U.turns) / 5) * Math.sin(t))
+  const u = Math.max(0, (t - U.goes) / (U.gone - U.goes)), right: V3 = [-ahead[2], 0, ahead[0]], up = unit(add(add([0, 1, 0], ahead, 0.1 + 0.05 * Math.sin(t * 0.2)), right, 1.05 + 0.1 * Math.sin(t * 0.13))), rise = smooth((t - U.up) / 8), o = add(add(hand, [0, 1, 0], 5.5 * u * u), ahead, -5 * u * u)
+  const tip = add(o, up, 0.35 + 1.5 * rise), open = smooth((t - U.open) / 6), turns = smooth((t - U.turns) / 5) * (1 + 0.25 * Math.exp(-Math.max(0, t - U.turns) / 5) * Math.sin(t))
   line(s, turned([0, 0, 0], 0), add(o, up, -0.35), add(tip, up, 0.22), 0.045, hex(0xf0cf98), 6, STUFF.wood)
   const r = 0.12 + 1.3 * open, y = lerp(-0.42, 0.6, turns), side = unit(cross(ahead, up)), g: Frame = { o: tip, x: cross(up, side), y: up, z: side }
   dome(s, turned2(g, t * 0.02 + u * 9), [[0.02, 0], [r * 0.34, y * 0.24], [r * 0.7, y * 0.6], [r, y]], PAPERS, 6, 0.08, STUFF.paper)

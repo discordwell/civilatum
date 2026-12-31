@@ -50,7 +50,7 @@ wears(ID, {
   },
   draw(sink, s, { head, body }) {
     const m = theirs(s), t = since(s), k = charge(t)
-    if (!m || t < 0 || t > ZAP + DOWN + 8) return
+    if (!m || t < 0 || t > ZAP + DOWN + 22) return
     const dir = (v: V3, f: Frame): V3 => add(add(mul(f.x, v[0]), f.y, v[1]), f.z, v[2])
     if (k > 0.02) {
       for (const [i, v] of HAIRS.entries()) {
@@ -68,7 +68,7 @@ wears(ID, {
       const { at, yaw } = s.ride, c = Math.cos(yaw), n = -Math.sin(yaw), o: V3 = [at[0] + c * 2.6 - n * 2.2, at[1], at[2] + n * 2.6 + c * 2.2], from = add(head.o, dir([0.3, 0.5, 0.3], head))
       for (let i = 0; i < 3; i++) zig(sink, from, add(o, [Math.sin(i * 9) * 0.5, 0, Math.cos(i * 7) * 0.5]), 0.075 * (1 - (t - ZAP) / 12), i ? BLUE : BOLT, t * 3 + i, 7)
     }
-    if (which(m, 2) === 1) for (const [i, at] of STICK.entries()) { const u = (t - at) / 8, pops = ZAP + i * 5; if (t < pops) sticks(sink, head, body, u, i, t) }
+    if (which(m, 2) === 1) for (const [i, at] of STICK.entries()) { const u = (t - at) / 8, pops = ZAP + i * 5; if (t < pops) sticks(sink, head, body, u, i, t); else if (t < pops + RAGS) bursts(sink, head, i, t - pops) }
   },
 })
 function hair(s: Sink, o: V3, d: V3, long: number, w: number): void {
@@ -83,6 +83,16 @@ function zig(s: Sink, a: V3, b: V3, r: number, c: RGB, seed: number, n = 4): voi
     const p: V3 = [a[0] + (b[0] - a[0]) * u + k(1), a[1] + (b[1] - a[1]) * u + k(2), a[2] + (b[2] - a[2]) * u + k(3)]
     line(s, turned([0, 0, 0], 0), last, p, r, c, 4, STUFF.glow)
     last = p
+  }
+}
+/** One after the other they burst: there are rags in the air for so many ticks. */
+const RAGS = 16
+function bursts(s: Sink, head: Frame, i: number, t: number): void {
+  const p = PLACES[i]!, o = add(add(add(head.o, head.x, p[0]), head.y, p[1]), head.z, p[2]), u = t / RAGS
+  for (let j = 0; j < 9; j++) {
+    const a = j * 2.4 + i, b = ((j * 0.618) % 1) * 2 - 1, d = unit([Math.cos(a) * (1 - b * b), b, Math.sin(a) * (1 - b * b)]), f = add(add(o, d, 0.45 + 1.5 * (1 - (1 - u) ** 2)), [0, 1, 0], -1.1 * u * u), r = 0.26 * (1 - u), e = unit(cross(d, [0.3, 1, 0.2])), g = cross(e, d)
+    s.room(3)
+    for (const v of [add(f, e, r), add(f, g, r * 1.4), add(add(f, e, -r), g, -r * 0.6)]) s.corner(v[0], v[1], v[2], d[0], d[1], d[2], SKINS[i]!, STUFF.gloss)
   }
 }
 const SKINS = [0xffc531, 0xff6fa8, 0x46c7e8].map(hex)
