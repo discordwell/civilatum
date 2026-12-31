@@ -208,10 +208,10 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       if (!programs.has(key)) programs.set(key, pass(gl, VERTEX, FRAGMENT, cut ? [...styled(style), 'CUT'] : styled(style)))
       return programs.get(key)!
     },
-    /** The water itself, over the ground that is there already. `cut`: the arrow has something in its hand (cuts.ts). */
-    draw(style: Style, cut: boolean, begin: (p: Pass) => void, view: View, width: number, height: number, s: State, cost: Counted) {
+    /** The water itself, over the ground that is there already. `cut`: whether the arrow has something in its hand there (cuts.ts). */
+    draw(style: Style, cut: (low: V3, high: V3) => boolean, begin: (p: Pass) => void, view: View, width: number, height: number, s: State, cost: Counted) {
       if (!of || !me.on) return
-      const p = this.program(style, cut)
+      const p = this.program(style, cut(...of.box))
       begin(p)
       const { at: [x, y, z], yaw, long, wide } = of.it
       bindTexture(gl, 9, of.deep)

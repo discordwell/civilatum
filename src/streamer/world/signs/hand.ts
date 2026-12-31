@@ -29,6 +29,7 @@ export interface Hand {
   long?: number
   /** 0 near by, 1 from far away, 2 where nobody can read it any more. */
   far?: 0 | 1 | 2
+  /** Left out, it waits for its turn to be read (draw/reading.ts); whoever says a stuff here can always be read: `flat` for whoever speaks, or a floor's own paint. */
   stuff?: number
 }
 export interface Written { w: number; h: number; lines: readonly string[]; high: number }
@@ -240,7 +241,7 @@ function script(text: string, hand: Hand): Script {
 export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
   const { l, at } = script(text, hand)
   const { colour = INK, long = 1 } = hand
-  const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.matt : STUFF.flat)
+  const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.chalked : STUFF.written)
   const lift = 0.008 + l.unit * 0.05
   const { o, x: fx, y: fy } = f, [nx, ny, nz] = f.z
   // Of a marker one sees how it runs dry across the nib: that is told instead of its blue.

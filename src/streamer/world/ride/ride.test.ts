@@ -165,7 +165,7 @@ describe('the ride', () => {
       step(field, s, {})
       Object.assign(s.ride, { at: [x, 0, 0], v: 7, lean })
       beginFall(field, s, kind)
-      const over = (): boolean => Math.min(s.ride.at[0], s.fall?.him.at[0] ?? 1, s.fall?.thing.at[0] ?? 1) < 0
+      const over = (): boolean => Math.min(s.ride.at[0], s.fall?.him.at[0] ?? 1, s.fall?.thing.at[0] ?? 1, s.fall?.show?.at[0] ?? 1) < 0
       let through = over()
       for (let i = 0; i < 400 && s.fall; i++) {
         step(field, s, {})
@@ -175,6 +175,28 @@ describe('the ride', () => {
     }
   })
   // The cheese is 2 m high and rolls in under a bridge as low as that; he on top of it stood in the bridge, and so did the eye (2026-12-29).
+  it('shows him a cheese that slides on when he falls, through no wall, and is where the rules have it before he is on it', () => {
+    const wall: MapDef = {
+      ...small({ id: 'wall' }),
+      places: [{ id: 'wall', file: 'wall', x: 0, z: 0, rx: 30, rz: 30, build: (site) => site.draw((s) => box(s, turned([4, 1.5, 0], 0), [0.4, 1.5, 12], [1, 1, 1]), { solid: true, floor: 'card' }) }],
+    }
+    for (const [map, from] of [[small({}), -20], [wall, 1.2]] as const) for (const side of [1, -1]) {
+      const field = buildNow(map), s = create(field, { seed: 1, ride: 'wheel', at: { at: [from, 0, 0], yaw: 0 } })
+      Object.assign(s.ride, { v: 9, lean: 1.2 * side, leanV: side })
+      beginFall(field, s, 'tip')
+      let [far, seen]: [number, Fall | null] = [0, null]
+      for (let i = 0; i < 200 && s.fall; i++) {
+        step(field, s, {})
+        if (!s.fall) break
+        seen = s.fall
+        far = Math.max(far, s.fall.show!.at[0] - from)
+      }
+      expect(s.fall, 'he is on it again').toBeNull()
+      expect(Math.hypot(...[0, 1, 2].map((k) => seen!.show!.at[k]! - seen!.thing.at[k]!))).toBeLessThan(0.02)
+      if (map.id === 'wall') expect(from + far).toBeLessThan(3.4)
+      else expect(far).toBeGreaterThan(2.6)
+    }
+  })
   it('sets him up again beside a low bridge that his cheese has rolled under, and not inside it', () => {
     const low = (site: Site) => site.draw((o) => box(o, turned([0, 2.5, 0], 0), [1, 0.5, 20], [1, 1, 1]), { solid: true })
     const field = buildNow(small({ land: () => 0, build: low }))

@@ -45,8 +45,8 @@ function drawingOf(what: Drawing, seed: number): Sink {
 export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawing, size = 1, far = s instanceof Distant): void {
   const p = points(seed, open, far && open > 0.9), c = papers[seed % papers.length]!
   const { o, x, y, z } = f
-  const corner = (q: V3, n: V3, tint: RGB): void => s.corner(o[0] + (x[0] * q[0] + y[0] * q[1] + z[0] * q[2]) * size, o[1] + (x[1] * q[0] + y[1] * q[1] + z[1] * q[2]) * size, o[2] + (x[2] * q[0] + y[2] * q[1] + z[2] * q[2]) * size,
-    x[0] * n[0] + y[0] * n[1] + z[0] * n[2], x[1] * n[0] + y[1] * n[1] + z[1] * n[2], x[2] * n[0] + y[2] * n[1] + z[2] * n[2], tint, STUFF.paper)
+  const corner = (q: V3, n: V3, tint: RGB, stuff: number = STUFF.paper): void => s.corner(o[0] + (x[0] * q[0] + y[0] * q[1] + z[0] * q[2]) * size, o[1] + (x[1] * q[0] + y[1] * q[1] + z[1] * q[2]) * size, o[2] + (x[2] * q[0] + y[2] * q[1] + z[2] * q[2]) * size,
+    x[0] * n[0] + y[0] * n[1] + z[0] * n[2], x[1] * n[0] + y[1] * n[1] + z[1] * n[2], x[2] * n[0] + y[2] * n[1] + z[2] * n[2], tint, stuff)
   const at = (i: number, j: number): V3 => p[j * (NX + 1) + i]!, [di, dj] = far ? [NX / 2, NY / 2] : [1, 1]
   s.room((NX / di) * (NY / dj) * 6)
   for (let j = 0; j < NY; j += dj) for (let i = 0; i < NX; i += di) {
@@ -90,6 +90,6 @@ export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawi
   s.room(n / FLOATS)
   for (let i = 0; i < n; i += FLOATS) {
     const [q, m] = on(data[i]!, data[i + 1]!, 0.03)
-    corner(q, m, [data[i + 6]!, data[i + 7]!, data[i + 8]!])
+    corner(q, m, [data[i + 6]!, data[i + 7]!, data[i + 8]!], data[i + 9] === STUFF.written ? STUFF.written : STUFF.paper)
   }
 }

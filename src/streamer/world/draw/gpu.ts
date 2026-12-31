@@ -5,6 +5,8 @@ export type GL = WebGL2RenderingContext
 
 export interface Pass {
   use(): void
+  /** Whether it is compiled: asked without waiting for it. */
+  ready(): boolean
   at(name: string): WebGLUniformLocation | null
   /** Tells it a whole number, a slot of a picture mostly. It remembers what it has been told: most of what every program was told in every picture was what it knew. */
   int(name: string, v: number): void
@@ -13,6 +15,9 @@ export interface Pass {
 
 /** Every program of a canvas that is not thrown away yet, and what the card has against it. */
 const made = new WeakMap<GL, Map<WebGLProgram, () => string | null>>()
+const firsts = new WeakMap<GL, number>()
+/** How many of them have drawn. */
+export const drawnWith = (gl: GL): number => firsts.get(gl) ?? 0
 /** What the card has against any of them: nothing, if all is well. Waits until they are compiled. */
 export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap((trouble) => trouble() ?? [])
 
@@ -35,6 +40,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
     return seen.get(name)!
   }
   let known = false
+  const asks = gl.getExtension('KHR_parallel_shader_compile')
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
   if (!made.has(gl)) made.set(gl, new Map())
@@ -43,6 +49,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
     use() {
       if (!known) {
         known = true
+        firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
         if (wrong) throw new Error(wrong)
         for (const p of parts) gl.deleteShader(p)
@@ -53,6 +60,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
       }
       gl.useProgram(id)
     },
+    ready: () => known || !asks || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR),
     at,
     int(name, v) {
       if (told.get(name) === v) return

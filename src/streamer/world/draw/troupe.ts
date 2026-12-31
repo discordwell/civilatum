@@ -125,11 +125,12 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
     for (const { level: less, part } of LEANER) own[less] = laid(lean(data.length / NUMBERS, (i, a) => data[i * NUMBERS + AT.place + a]!, ix, it.reach * part, kind).lies)
     yield
   }
-  function draw(p: Pass, { it, first, n }: Band, level: number, cost: Counted): void {
+  function draw(p: Pass, { it, first, n, his }: Band, level: number, cost: Counted): void {
     // The best there is by now.
     const own = nets[it.n], one = own?.[level] ?? own?.[1] ?? own?.[0]
     if (!one) return
     p.int('first', first)
+    gl.uniform4f(p.at('round_'), ...it.bones[it.names[0]!]!, his ? 0 : it.reach)
     gl.bindVertexArray(one.vao)
     gl.drawElementsInstanced(gl.TRIANGLES, one.n, gl.UNSIGNED_INT, 0, n)
     cost.triangles += (one.n / 3) * n

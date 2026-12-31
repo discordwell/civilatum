@@ -11,6 +11,7 @@ import { frameOf } from '../ride/cars'
 import { spray } from '../ride/spray'
 import { write } from '../signs/hand'
 import { drawUnasked } from '../unasked'
+import { outOfTheWay, whole } from '../draw/way'
 import type { Shot, State, Style, V3, World } from '../types'
 import { begins, boxOf, keep } from './kept'
 import { boxSeen } from './lens'
@@ -47,7 +48,10 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   begins(level)
   let seen = rooms.get(w)
   if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))
-  const now = ++seen.picture
+  const now = ++seen.picture, eyes = shot.on
+  outOfTheWay.clear()
+  /** Between the eye and him, or so near to the eye that it fills the picture. But what he can steer to does not go for that: the anvil beside him was not there any more just when he could have had it (2026-12-31). */
+  const hides = eyes && ((it: { n: number; low: V3; high: V3 }, fills: boolean): boolean => it.n > 0 && whole(it.low, it.high, eyes, shot, fills) > 0.5)
   for (const [i, a] of w.actors.entries()) {
     const me = s.cast[a.id]
     if (me === undefined || far(a.at, shot.at) >= (a.seen ?? a.wakes ?? 120) + 60) continue
@@ -60,7 +64,8 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
       if (sink.n > from) room = !last || now - last.at > 3 ? boxOf(sink.data, from, sink.n) : last
     } else {
       // Out of sight he is drawn as he is now, not as he was: only so one knows where he has got to.
-      const it = keep(a, me, sink, s, shot, w, away)
+      const goes = hides && ((it: { n: number; low: V3; high: V3 }): boolean => hides(it, !a.lure)), it = keep(a, me, sink, s, shot, w, away, goes)
+      if (goes?.(it)) outOfTheWay.add(a.id)
       if (it.n) room = it
     }
     // Whoever has nothing to show now may have in the next picture.

@@ -2,6 +2,7 @@
 // only the last pass makes a picture of it (film.ts). Here is the sun with its soft shadow, the sky with what stands in its way, what the ground and the
 // neighbours throw back, the air, and the grey plan of what is not finished.
 import { STUDS, STUFF } from '../types'
+import { CONED } from './cones'
 import { SHARP } from './eye'
 import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
@@ -231,9 +232,28 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
   tint=mix(tint*tint,vec3(1.,.95,.8),.05);
   return (c*.55+vec3(.12))*tint*k*step(.12,fract(h*13.))*(.35+.65*max(dot(n,-d),0.))*(1.-smoothstep(12.,34.,r))*9.*lampHue.w;
 }
+${CONED}
+/**
+ * Nothing near him is redder or brighter than he is: what stands within eight metres of him and is not he gives way a little, and has all of its colour again as he goes. \`c\` is paint, as light. What can be picked
+ * up stays the brightest thing there is: it hangs in a cone of its own (cones.ts).
+ */
+vec3 yields(vec3 c, vec3 p){
+#if AS_TRASH
+  float k=1.-smoothstep(6.,10.,length(p-foot.xyz-vec3(0.,1.6,0.)));
+  if(k<=0.) return c;
+  for(int i=0;i<2;i++) if(cones[i*2].w>0.&&cones[i*2].w<3.&&p.y>cones[i*2].y+.05) k*=smoothstep(.8,1.3,length(p.xz-cones[i*2].xz)/cones[i*2].w);
+  // Red, and not pink: a flamingo that is not pink is none.
+  float red=smoothstep(.12,.45,c.r-max(c.g,c.b))*(1.-smoothstep(.03,.1,c.b-c.g));
+  c=mix(c,mix(vec3(bright(c)),c,.94)*.74,k*red);
+  float b=bright(c);
+  return c*mix(1.,min(1.,(.52+.55*max(b-.52,0.))/max(b,.01)),k);
+#else
+  return c;
+#endif
+}
 /** What the lamp on his helmet throws on it, at night: a pool on the road 25 m long, brighter in its middle, and a little round his feet. */
 vec3 lamplight(vec3 c, vec3 p, vec3 n){
-  vec3 party=mirrorball(c,p,n);
+  vec3 party=mirrorball(c,p,n)+coned(c,p,n);
   if(tide.w<=0.) return party;
   vec2 to=vec2(cos(tide.z),-sin(tide.z));
   vec3 d=p-foot.xyz-vec3(to.x*.5,3.,to.y*.5);

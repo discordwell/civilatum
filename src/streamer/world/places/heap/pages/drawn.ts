@@ -70,5 +70,5 @@ export function draw(s: Sink, { text, doodle, no }: Drawing, seed: number): void
     if (text) for (let i = from; i < s.n; i += 10) [s.data[i], s.data[i + 1]] = [s.data[i]! * 0.8 - 0.85, s.data[i + 1]! * 0.8]
     if (no) for (const line of DOODLES.cross) stroke(s, line, red, 0.1)
   }
-  if (text) write(s, { o: [doodle ? 1.25 : 0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, text, { high: doodle ? 0.75 : 1, wide: doodle ? 1.6 : 3.9, tall: 2.7, lines: 3, seed, fat: 0.62, colour: doodle ? blue : ink, stuff: STUFF.paper })
+  if (text) write(s, { o: [doodle ? 1.25 : 0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, text, { high: doodle ? 0.75 : 1, wide: doodle ? 1.6 : 3.9, tall: 2.7, lines: 3, seed, fat: 0.62, colour: doodle ? blue : ink })
 }

@@ -109,9 +109,24 @@ export interface Chase {
   /** How far the eye has gone round him, 0 behind him to 1 before him, and on which side of him it goes. */
   round: number
   side: 1 | -1
-  /** The tick at which he was in its door, at which it shut, and at which it opened again; from where one sees that, ahead of it, up and to its right;
-   * and how far its point may come through the flap, for there he is. */
-  folder: { at: V3; yaw: number; got: number; in: number; shut: number; open: number; from: V3; near?: number } | null
+  folder: Folder | null
+}
+export interface Folder {
+  at: V3
+  yaw: number
+  got: number
+  /** The tick at which he was in its door, at which it shut, and at which it opened again. */
+  in: number
+  shut: number
+  open: number
+  /** From where one sees that, ahead of it, up and to its right; and as he rolls on, for how many metres of that the eye may go back with him (view.ts `backs`): so far nothing is in its way. */
+  from: V3
+  room?: number
+  /** How far its point may come through the flap, for there he is. */
+  near?: number
+  /** Since when the eye is on its way back to him; `cuts`: there is no way round him, and it is there at once. */
+  left?: number
+  cuts?: boolean
 }
 
 export const AWAY: V3 = [0, 260, 0]
@@ -119,6 +134,8 @@ export const begins = (): Cursor => ({
   on: false, at: AWAY, over: 0, here: 0, move: null, press: -999, holds: false, play: null, boxes: [], things: [], rang: [], sunk: null, shy: -999, pokes: [], glass: null, menu: null,
   scroll: null, rest: 0, next: 0, did: [], chase: null, won: 0, again: false, home: 0, tag: null, feels: null, brink: -999, n: 0,
 })
+/** The folder in which the chase ends, as long as it stands there. */
+export const folderOf = (s: State): Folder | null => cursorOf(s)?.chase?.folder ?? null
 export const cursorOf = (s: State): Cursor | undefined => s.cast[CURSOR] as Cursor | undefined
 
 export const secs = (s: State, since: number): number => (s.tick - since) / 60

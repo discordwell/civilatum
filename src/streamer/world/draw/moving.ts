@@ -6,6 +6,7 @@ import { STUFF } from '../types'
 import { Moving, type Drawn } from '../land/kept'
 import { seesBox, type Planes } from './eye'
 import type { GL } from './gpu'
+import { writings, type Writing } from './reading'
 import { skinned, type Skinned } from './skin'
 import type { Counted } from './still'
 import { oneOf, type One } from './troupe'
@@ -21,12 +22,12 @@ type Point = [number, number, number]
 interface Box { low: Point; high: Point }
 /** One drawing, sorted: where its plain triangles are (from number to number) and how many corners they have, a box round each bit of them and one round all, and who in it has bones. `glass`: from which corner to which of
  * them there are panes, pair by pair. */
-interface Sorted extends Box { runs: number[]; n: number; bits: Box[]; glass: number[]; ones: One[]; skins: Skinned[] }
+interface Sorted extends Box { runs: number[]; n: number; bits: Box[]; glass: number[]; ones: One[]; skins: Skinned[]; /** What is written on it. */ says: Writing[] }
 /** Where it lies on the card: from which corner, with how much room; which drawing it is, and since when everybody lies as he does. */
 interface Part extends Sorted { at: number; room: number; made: number; era: number }
 
 const box = (): Box => ({ low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity] })
-const sorted = (): Sorted => ({ ...box(), runs: [], n: 0, bits: [], glass: [], ones: [], skins: [] })
+const sorted = (): Sorted => ({ ...box(), runs: [], n: 0, bits: [], glass: [], ones: [], skins: [], says: [] })
 
 /** Sorts what lies between two numbers of a sink. */
 function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
@@ -57,6 +58,8 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
   lay(to)
   into.ones.length = ones
   into.skins.length = skins
+  into.says = []
+  for (let r = 0; r < runs.length; r += 2) into.says.push(...writings(d, runs[r]!, runs[r + 1]!))
   low.fill(Infinity)
   high.fill(-Infinity)
   // Bit by bit, on through the runs.
@@ -232,6 +235,11 @@ export function moving(gl: GL) {
     ones, skins,
     others: () => others,
     otherSkins: () => otherSkins,
+    /** All that is written on whatever moves. */
+    *says(): Generator<Writing> {
+      for (const p of shown) yield* p.says
+      yield* fresh.says
+    },
     /** Something moves; and he is there. */
     some: () => shown.length > 0 || fresh.n > 0 || others > 0 || otherSkins > 0,
     he: () => him.n > 0 || ones.length > others || skins.length > otherSkins,

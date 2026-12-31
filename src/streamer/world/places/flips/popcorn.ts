@@ -14,7 +14,7 @@ import { SPOT } from './sky-car'
 
 /** How far from the middle the rings lie, and how many leaves each has. */
 const RINGS = [[18.5, 6], [25.5, 8], [33, 8], [41, 10], [49, 10], [57.5, 12]] as const
-const MANY = 470
+const MANY = 155
 /** Nothing lies on what is painted there, nor where the road comes down to the floor. */
 const PAINTED: readonly (readonly [x: number, z: number, far: number])[] = [[164.4, -128.6, 5.5], [159.5, -132.5, 4], [169, -124.5, 4], [185, -164.5, 4.6], [178, -140, 4], [146, -114, 15]]
 /** Where he rolls they make way: so near his wheel. */

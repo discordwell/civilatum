@@ -1,4 +1,5 @@
 import { cubeHigh, GIANT, tumbled } from './odd'
+import { age } from './leaps'
 import { size } from './frame'
 import { grown } from './splat'
 import { clamp, ease, mix, wrap } from '../../roll/math'
@@ -36,13 +37,15 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   const stance = walks ? 0.25 : clamp(radius * 0.46, 0.123, 0.25)
   // At speed he bounds over the missing slice, tucking both feet up.
   // At a standstill he can still balance across its two corners.
-  const hop = whole || big ? 0 : ease((0.53 - dist) / 0.49) * ease((Math.abs(r.v) - 1) / 2) * clamp(r.radius / size - 0.46)
+  // Just down from a jump his own weight holds him: both feet stay where they are, or he hovers over it.
+  const sticks = r.air ? 0 : 1 - ease((age(s, 'land') - 12) / 8)
+  const hop = whole || big ? 0 : ease((0.53 - dist) / 0.49) * ease((Math.abs(r.v) - 1) / 2) * clamp(r.radius / size - 0.46) * (1 - sticks)
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const plant = i === weight
     const at = plant ? mark(j) : mix(mark(j - 1), mark(j + 1), ease(u))
     const amount = mix(pace, 1, across)
-    const high = plant ? 0 : Math.sin(Math.PI * u) * amount
+    const high = plant ? 0 : Math.sin(Math.PI * u) * amount * (1 - 0.85 * sticks)
     const reach = 1 - 0.59 * hop - high * across * 0.24
     const angle = (a - at) * amount * reach * (backwards ? -1 : 1)
     const lift = 0.067 + high * 0.37 + hop * 0.195

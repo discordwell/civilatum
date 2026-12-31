@@ -33,6 +33,8 @@ const CARTON: LooseKind = {
 const FAST = 6.6
 /** How often it has been put up again; the tick at which it came down, 0 while it stands; and how fast he was. */
 interface WallMe { times: number; broken: number; how: number; push: { v: number; aside: number } | null }
+/** Whether it stands there now. For whoever looks at him from the other side of it (isle/cursor/eye.ts). */
+export const walled = (s: State): boolean => !(s.cast.cartons as WallMe | undefined)?.broken
 /** Somebody else goes through it: so fast along the ring, so far to the right of its middle. */
 export function breakThrough(s: State, v: number, aside: number): void {
   const me = s.cast.cartons as WallMe | undefined

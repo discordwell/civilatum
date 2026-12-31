@@ -1,12 +1,14 @@
 import { add, atIn, clamp, cross, dice, dot, hex, mix3, mul, sub, turned, unit, within, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { white } from '../../../roll/props/kit'
 import { INK } from '../../signs'
-import { STUFF, type Shot, type State } from '../../types'
+import { weather } from '../../draw/light'
+import { STUFF, type Shot, type State, type World } from '../../types'
+import { hourOf, lightAt } from '../story/hour'
 import { manila } from '../../things/packing'
 import { DOOR, flap, folderGate, HINGE, OPEN, worn } from '../folder'
 import { arrowIn, ease, SHAPE, TALL } from './arrow'
 import { FOLDS } from './chase'
-import { secs, type Chase } from './state'
+import { secs, type Folder } from './state'
 
 // The end of the chase: he is through the folder, its flap falls, and the arrow runs into it at full speed. Its head comes through, barbs and all, right behind his back, and there it is stuck: the flap is torn
 // open round it, the folder rocks, scraps fly. It pulls, once, twice, and with all it has; then it hangs its head.
@@ -18,6 +20,16 @@ const MIDST = unit([(SHAPE[1]![0] + SHAPE[6]![0]) / 2, (SHAPE[1]![1] + SHAPE[6]!
 /** Metres over the road at which it strikes, and where the tear begins and ends. */
 const HIGH = 3.45, TEAR = [1, 5.9] as const
 const torn: RGB = hex(0xfff0c8), hole: RGB = hex(0x54301f)
+/** With the sun behind it the folder is one grey block. Then the light comes through where it is torn, and stands in the edges of the paper: what is dark in the sun shines in the shade. */
+const through: RGB = hex(0xffa53c), rims: RGB = hex(0xffe2a0), moonlit: RGB = hex(0x7f95e6)
+/** How much of that there is, 0 to 1, with the hour that is now; and in which colour. */
+function backlit(s: State, w: World, f: Frame): { much: number; light: RGB; rim: RGB } {
+  const day = (s.game as { day?: { now: number } | null } | null | undefined)?.day, hour = day ? lightAt(hourOf(s, day.now)) : null
+  if (!hour) return { much: 0, light: hole, rim: torn }
+  // Some places have a sun of their own.
+  const much = clamp((0.27 - dot(f.x, weather(w, f.o, { hour }, s.night, s).sun)) / 0.2), by = clamp(s.night ?? 0)
+  return { much, light: mix3(hole, mix3(through, moonlit, by), much), rim: mix3(torn, mix3(rims, moonlit, by), much) }
+}
 
 /** 0, up to 1 and back to 0 within `long` seconds: slowly up, and quickly back. */
 const tug = (t: number, long: number): number => (t <= 0 || t >= long ? 0 : t < long * 0.72 ? ease(t / (long * 0.72)) : 1 - ease((t - long * 0.72) / (long * 0.28)))
@@ -30,7 +42,7 @@ function pulls(h: number): { back: number; hangs: number } {
 const rings = (h: number, fast: number, dies: number): number => Math.exp(-h * dies) * Math.cos(h * fast)
 
 /** All of it, from the tick on in which the flap begins to fall. */
-export function drawStuck(s: Sink, st: State, folder: NonNullable<Chase['folder']>, from: V3, shot: Shot): void {
+export function drawStuck(s: Sink, st: State, w: World, folder: Folder, from: V3, shot: Shot): void {
   const k = secs(st, folder.shut), h = k - FOLDS.hits, { back, hangs } = pulls(h)
   // The whole folder rocks on its foot, away from what has run into it, and back with every pull.
   const rocks = h < 0 ? 0 : 0.1 * Math.exp(-h * 2.4) * Math.sin(h * 11 + 0.5) - 0.035 * back
@@ -40,7 +52,7 @@ export function drawStuck(s: Sink, st: State, folder: NonNullable<Chase['folder'
   const opens = folder.open ? ease(secs(st, folder.open) / 0.3) : 0
   if (h < 0) flap(s, f, clamp(k / FOLDS.flap) ** 2)
   else {
-    ragged(s, f, 1 - opens, 0.95 * (1 + 0.35 * rings(h, 29, 5)) - 1.75 * back - 0.25 * hangs, h)
+    ragged(s, st, w, f, 1 - opens, 0.95 * (1 + 0.35 * rings(h, 29, 5)) - 1.75 * back - 0.25 * hangs, h)
     scraps(s, f, h)
     sheets(s, f, h)
   }
@@ -68,7 +80,8 @@ const atFrom = (f: Frame, p: V3): V3 => { const d = sub(p, f.o); return [dot(d, 
 const turnedTo = (f: Frame) => (v: V3): V3 => add(add(mul(f.x, v[0]), f.y, v[1]), f.z, v[2])
 
 /** The flap with the tear in it, pushed out by so much round that; `down` as in folder.ts. */
-function ragged(s: Sink, f: Frame, down: number, out: number, h: number): void {
+function ragged(s: Sink, st: State, w: World, f: Frame, down: number, out: number, h: number): void {
+  const { much, light, rim } = backlit(st, w, f)
   const a = (1 - down) * 1.35, [c, n] = [Math.cos(a), Math.sin(a)]
   const y: V3 = add(mul(f.y, c), f.x, n), x: V3 = add(mul(f.x, c), f.y, -n), hung: Frame = { o: atIn(f, [HINGE, OPEN, 0]), x, y, z: f.z }
   const bulge = (u: number, v: number): number => {
@@ -96,7 +109,7 @@ function ragged(s: Sink, f: Frame, down: number, out: number, h: number): void {
     // In strips, or the flap that bulges between the two would hide it.
     for (let j = 0; j < STRIPS; j++) {
       const at = ([a, b]: [number, number], [c, d]: [number, number], u: number): V3 => p(a + (c - a) * u, b + (d - b) * u, 0.3)
-      s.quad(at(a0, b0, j / STRIPS), at(a0, b0, (j + 1) / STRIPS), at(a1, b1, (j + 1) / STRIPS), at(a1, b1, j / STRIPS), x, hole, STUFF.flat)
+      s.quad(at(a0, b0, j / STRIPS), at(a0, b0, (j + 1) / STRIPS), at(a1, b1, (j + 1) / STRIPS), at(a1, b1, j / STRIPS), x, light, STUFF.flat)
     }
     for (const [k, r0, r1] of [[-1, a0, a1], [1, b0, b1]] as const) {
       const long = (0.95 + 1.05 * dice(i * 7 + k * 3)) * opens, stands = 0.55 + 0.5 * dice(i * 3 + k) + 0.12 * rings(h, 24, 2) * (i % 2 ? 1 : -1)
@@ -104,14 +117,14 @@ function ragged(s: Sink, f: Frame, down: number, out: number, h: number): void {
       const [q0, q1] = [p(...r0, 0.3), p(...r1, 0.3)], top = p(mid[0] + k * long * Math.cos(stands), mid[1], 0.3 + long * Math.sin(stands))
       const m = unit(cross(sub(q1, q0), sub(top, q0))), face = dot(m, sub(q0, p(0, mid[1], 0.6))) > 0 ? mul(m, -1) : m
       // To whoever looks its raw inner side, and the outer one to the flap.
-      triangle(s, q0, q1, top, face, torn)
+      triangle(s, q0, q1, top, face, rim, much > 0.5 ? STUFF.flat : STUFF.folder)
       triangle(s, q0, q1, top, mul(face, -1), manila)
     }
   }
 }
-function triangle(s: Sink, a: V3, b: V3, c: V3, n: V3, tint: RGB): void {
+function triangle(s: Sink, a: V3, b: V3, c: V3, n: V3, tint: RGB, stuff: number = STUFF.folder): void {
   s.room(3)
-  for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], tint, STUFF.folder)
+  for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], n[0], n[1], n[2], tint, stuff)
 }
 
 /** What was the middle of it flies past him. */

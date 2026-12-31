@@ -1,7 +1,8 @@
-import { add, atIn, clamp, dice, hex, mix3, mul, smooth, stamp, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, dice, hex, mix3, mul, smooth, stamp, sub, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, gold, green, line, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
 import { CLOUD, HEARTH, tuft } from '../../cast/figures'
 import { find } from '../../isle/finds'
+import { drip, wisp } from '../../isle/pocket/smoke'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
@@ -189,19 +190,15 @@ function breath(s: Sink, st: State) {
     const z = (c * 2 - 1) * wide
     const long = (flow < 0 ? 1.7 : 3.2) * Math.abs(flow) * Math.sin(u * Math.PI)
     if (long < 0.2) continue
-    // Pointed at both ends, and flat.
-    const w = (i % 5 ? 0.05 : 0.03) * Math.abs(flow)
-    const bow = Math.sin(i + x * 0.12) * 0.3
-    const p = (d: number, q: number): V3 => atIn(f0, [x + d * long, y, z * (1 + d * long * 0.012) + bow * (1 - d * d) + q])
-    s.room(6)
-    for (const q of [p(-1, 0), p(0, w), p(1, 0), p(-1, 0), p(1, 0), p(0, -w)]) s.corner(...q, 0, 1, 0, i % 3 ? [1, 0.93, 0.8] : wheat, STUFF.flat)
+    const bow = Math.sin(i + x * 0.12) * 0.3, o = atIn(f0, [x, y + 0.06, z + bow])
+    wisp(o, sub(atIn(f0, [x + long, y + 0.06, z * (1 + long * 0.012) + bow]), o), (i % 5 ? 0.1 : 0.06) * Math.abs(flow), i % 3 ? [1, 0.93, 0.8] : wheat, 0.85)
   }
   // It rains out of it, all round, and nowhere else.
   for (let i = 0; i < 34; i++) {
     const a = 0.75 + dice(i + 50) * 4.8
     const u = (st.tick * 0.028 + dice(i + 90)) % 1
     const p = atIn(f0, [Math.cos(a) * 18.5, 6.4 * (1 - u), Math.sin(a) * 21])
-    line(s, WORLD0, [p[0], p[1] + 0.35, p[2]], [p[0], p[1] - 0.35, p[2]], 0.025, RAIN, 3)
+    drip(p, DOWN, 0.9)
   }
   // Two cans and a bush belong to nobody: they roll with every breath.
   for (const [i, z, far, r] of [[0, -3.5, 30, 0.2], [1, 2.5, 33, 0.2], [2, 5.5, 36, 0.55]] as const) {
@@ -218,8 +215,7 @@ function breath(s: Sink, st: State) {
     }
   }
 }
-const WORLD0 = turned([0, 0, 0], 0)
-const RAIN = hex(0xa9b8f2)
+const DOWN: V3 = [0, -1, 0]
 
 // ---- what is in it
 

@@ -59,7 +59,7 @@ function hull(s: Sink): void {
   s.quad(at(0, -1, -1.5, 0.82), at(0, 1, -1.5, 0.82), at(0, 1, railAt(0), 1), at(0, -1, railAt(0), 1), [-1, 0, 0], NAVY, STUFF.card)
   for (let k = 0; k < steps; k++) s.quad(at(k, 1, DECK, 0.98), at(k + 1, 1, DECK, 0.98), at(k + 1, -1, DECK, 0.98), at(k, -1, DECK, 0.98), [0, 1, 0], DECKS, STUFF.wood)
   // As large as somebody writes who is afraid that it is not read.
-  write(s, { o: [-3.6, 2.15, WIDE * 1.02 + 0.06], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 'FLAMINGO 40,000 PC', { high: 3.7, colour: LETTERS, middle: true, stuff: STUFF.matt })
+  write(s, { o: [-3.6, 2.15, WIDE * 1.02 + 0.06], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 'FLAMINGO 40,000 PC', { high: 3.7, colour: LETTERS, middle: true })
   HEAPS.forEach((many, i) => {
     for (let j = 0; j < many; j++) for (const z of j === many - 1 || i === 0 || i === HEAPS.length - 1 ? [2.4, -2.4] : [2.4]) {
       const k = i * 7 + j * 3 + (z > 0 ? 0 : 50)
