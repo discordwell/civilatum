@@ -51,7 +51,7 @@ vec4 fleece(vec3 q,vec3 d){
   a/=max(dot(a,vec3(1.)),.0001);
   return texture(yarn,q.yz)*a.x+texture(yarn,q.zx)*a.y+texture(yarn,q.xy)*a.z;
 }
-vec3 brown=vec3(.673,.393,.228), cream=vec3(1.,.901,.686), rose=vec3(1.,.514,.455);
+vec3 brown=vec3(.79,.5,.3), cream=vec3(1.,.95,.855), rose=vec3(1.,.55,.48);
 vec3 thread=vec3(.174,.065,.075);
 vec3 flash=vec3(1.,.986,.916);
 
@@ -124,13 +124,14 @@ void main(){
   if(K==Face){
     vec3 Q=detail.xyz;
     float z=abs(Q.z);
-    float snout=(.009-Q.y-.182*smoothstep(.128,.366,z)+.032*sin(z*17.)+grain);
-    float mask=smoothstep(-.053,.046,snout)*smoothstep(.21,.52,Q.x+grain);
+    // His muzzle and his cheeks, up to under his eyes and far round to the sides: of all that he is this is the brightest, from wherever one looks.
+    float snout=(.065-Q.y-.105*smoothstep(.14,.42,z)+.024*sin(z*17.)+grain);
+    float mask=smoothstep(-.05,.045,snout)*smoothstep(.03,.27,Q.x+grain);
     c=mix(c,cream,mask);
     float blush=spot((vec2(z,Q.y)-vec2(.443,-.199))*vec2(8.,13.))*smoothstep(.17,.51,Q.x);
-    c=mix(c,rose,blush*.86);
+    c=mix(c,rose,blush*.6);
     float socket=spot(vec2((z-.364)*5.7,Q.y*5.8))*smoothstep(.31,.47,Q.x);
-    ao-=.79*socket+.21*smoothstep(.148,.32,Q.y);
+    ao-=.5*socket+.21*smoothstep(.148,.32,Q.y);
     float chin=spot(vec2(z*11.,(Q.y+.348)*22.));
     ao-=.24*chin;
     float whiskers=0.;
@@ -150,7 +151,7 @@ void main(){
     c=mix(c,mix(vec3(.892,.32,.31),vec3(1.,.63,.55),detail.x),inner);
     ao-=.21*(1.-smoothstep(.0,.098,abs(detail.x-.832)))*inner;
   }else if(K==Coat){
-    c=mix(c,cream,smoothstep(.277,.367,Q.x+grain-Q.y*.15));
+    c=mix(c,cream,smoothstep(.17,.26,Q.x+grain-Q.y*.15));
   }else if(K==Paw||K==Finger) c=rose;
   else if(K==Cord) c=mix(brown,rose,smoothstep(.8,1.8,detail.x));
   else if(K==Wool) ao=mix(.84+.16*smoothstep(.05,.73,detail.x),1.,detail.z); // where it runs into the chest it is lit as the chest is
@@ -158,13 +159,14 @@ void main(){
   else if(K==Brow){ c=vec3(.255,.105,.061); fuzz=.72; }
   else if(K==Stitch||K==Seam) c=vec3(1.,.75,.482);
   else if(K==Collar) { c=brown; ao=1.; }
-  else if(K==Patch) c=vec3(.78,.52,.3);
+  else if(K==Patch) c=vec3(.93,.74,.54);
   else if(K==Tooth) c=flash;
   else if(K==Mouth) c=vec3(.42,.06,.075);
   else if(K==Tongue) c=vec3(.994,.264,.287);
   else if(K==Tape||K==Hem) c=vec3(.28,.126,.088);
-  else if(K==Hat||K==Cheese||K==Crumb) c=vec3(1.,.762,.068);
-  else if(K==Wax) c=vec3(.89,.11,.06);
+  else if(K==Hat) c=vec3(1.,.82,.09); // the only pure yellow there is
+  else if(K==Cheese||K==Crumb) c=vec3(.9,.64,.2);
+  else if(K==Wax) c=vec3(.7,.08,.09);
   else if(K==Badge){
     float r=length(detail.xy);
     c=mix(vec3(.924,.077,.048),flash,max(bolt(detail.xy),smoothstep(.89,.917,r+grain*.13)));
@@ -192,11 +194,16 @@ void main(){
     color=vec4(packed(lin(flat_)/film.x),ghost);
     return;
   }
+  // It is his face that lamp is held for: there it is strongest, and stays a little in the sun too, where the brim and the strap throw their shadows.
+  // The smaller he is in the picture the more of it he needs: near by the same light would burn his cheeks white.
+  bool looks_=K==Face||K==Lid;
+  float afar=smoothstep(.004,.011,length(P-eye)*sizes.z/max(length(pose[0][0].xyz),.01));
+  vec3 beside=his*besideHim(n,sun*(looks_?.7:1.))*(looks_?mix(1.45,2.1,afar):.8);
   vec3 cloth=painted(c,n,sun);
   vec3 ambient=mix(shade,glow,.47+.29*n.y);
-  vec3 lit=mix(cloth,c*ambient*(.935+.23*l+.138*n.y),.63);
+  vec3 lit=mix(cloth,c*ambient*(.9+.28*l+.18*n.y),.46);
   lit+=c*vec3(.165,.098,.048)*sat(-n.y);
-  lit*=ao*(1.+fibre*fuzz*.45);
+  lit*=ao*(1.+fibre*fuzz*.6);
   lit+=edge*mix(low,glow,.64)*(.134+.21*fuzz)*(.67+1.05*sat(-dot(V,key)));
   if(K==Wool) lit+=vec3(.042,.025,.003)*sat(-n.y);
   if(K==Paw||K==Finger) lit+=vec3(.079,.04,.004)*sat(-n.y);
@@ -204,7 +211,8 @@ void main(){
     // In shade he is the friendliest thing there is: his wool keeps its own colour, however green the lawn and however blue the sky.
     vec3 tone=lit/max(c,vec3(.02));
     float dim=1.-sun*smoothstep(-.1,.45,l);
-    lit=mix(lit,c*dot(tone,vec3(.34,.53,.13))*vec3(1.11,1.02,.91),.85*dim);
+    // And in an orange sun too it stays more its own than anything else does.
+    lit=mix(lit,c*dot(tone,vec3(.34,.53,.13))*vec3(1.09,1.02,.93),.36+.49*dim);
   }
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
   if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x);
@@ -212,7 +220,7 @@ void main(){
     vec3 reflected=mix(vec3(.333,.111,.043),mix(low,top,sat(R.y)),smoothstep(-.055,.021,R.y));
     lit=mix(lit,reflected,.079+.298*edge);
     // In the shade yellow goes towards orange, not towards green, however blue the sky is.
-    if(K==Hat) lit*=mix(vec3(1.13,.83,.5),vec3(1.,.95,.86),smoothstep(.45,.95,lit.r));
+    if(K==Hat) lit*=mix(vec3(1.08,.9,.5),vec3(1.,.97,.84),smoothstep(.45,.95,lit.r));
     lit+=flash*(shine(h,48.)*.21+shine(h,208.)*.83)*sun*(K==Badge?.46:1.);
     lit+=flash*(.14+.071*nap.a)*smoothstep(.65,.75,R.y);
     // Hairline scuffs turn white only when the sky hits them.
@@ -246,7 +254,7 @@ void main(){
     lit+=vec3(.12,.01,.02)*detail.z;
   }
   if(K==Glass||K==Nose) lit=bead(n,V,R,d,h);
-  if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese||K==Crumb){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
+  if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
   // The lamp on his helmet; and where somebody else's light falls it falls on him too, but for his eyes and his nose: they are glass, and stay dark.
   vec3 lamp=vec3(0.);
   if(K!=Glass&&K!=Nose) lamp=beamed(lamplight(lin(c),P,n),lin(c),P,n);
@@ -273,6 +281,13 @@ void main(){
   }
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
   lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n)*(K==Glass||K==Nose?.1:1.);
+  // Glass and a wet nose stay dark, and the cheese has had its share (curd.ts).
+  if(K!=Glass&&K!=Nose&&K!=Wax&&K!=Cheese&&K!=Crumb&&K!=Mouth&&pale<=0.) {
+    lit+=lin(c)*beside*ao*(1.+fibre*fuzz*.6);
+    // White wool is still wool: the brighter it is the less it gains, or his cheeks and his belly would be holes in the picture.
+    float much=bright(lit)*film.x;
+    if(fuzz>0.&&much>.36) lit*=(.36+mix(.42,.6,afar)*(1.-exp((.36-much)/mix(.42,.6,afar))))/much*(1.+fibre*fuzz*.16);
+  }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.
   if(ghost>0.&&(K==Glass||K==Nose)) here=max(here,.92);

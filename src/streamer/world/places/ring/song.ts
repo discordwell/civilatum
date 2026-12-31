@@ -1,4 +1,4 @@
-import { add, box, cross, hex, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, box, cross, hex, len, mul, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { block, ink, puff, white } from '../../../roll/props/kit'
 import { TUNE } from '../../../roll/music'
 import { laid } from '../../cast/paint'
@@ -133,7 +133,9 @@ export function note(s: Sink, p: { x: number; y: number; z: number; yaw?: number
   const x0 = unit(cross(shot.up, z)), y0 = cross(z, x0)
   const a = 0.18 * Math.sin(t * 6 + i)
   const x = add(mul(x0, Math.cos(a)), y0, Math.sin(a)), y = add(mul(y0, Math.cos(a)), x0, -Math.sin(a))
-  const k = Math.min(1, t * 9) * Math.min(1, (1 - u) * 5) * 0.8
+  // Nearer to the eye than he is it would stand there half as high as the picture, before where he is going (2026-12-30): none looks larger than beside him.
+  const nearer = him ? Math.min(1, len(sub(o, shot.at)) / len(sub(him, shot.at))) : 1
+  const k = Math.min(1, t * 9) * Math.min(1, (1 - u) * 5) * 0.8 * nearer
   for (const [fat, tint, back] of [[0.1, ink, -0.03], [0, c, 0]] as const) {
     const at = (u1: number, v: number): V3 => add(add(add(o, x, u1 * k), y, v * k), z, back)
     s.room(48)

@@ -66,7 +66,7 @@ const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-r
 /** After which the music steps back for a moment, and how far. */
 const DIPS: Record<string, number> = { land: 0.45, bump: 0.5, crash: 0.7, shot: 0.8, bang: 0.8, splash: 0.6, burst: 0.6, slam: 0.6, thrown: 0.4, off: 0.3, roof: 0.6 }
 /** Seconds he holds his breath after a save, at least and at most: until the beat that lies in between, and if none does, so long. Whoever saves himself again within so many ticks has got used to it. */
-const HELD = { least: 0.32, most: 0.66, else: 0.38, again: 270 }
+const HELD = { least: 0.44, most: 0.72, else: 0.48, again: 270 }
 /** Eighths of the tune that lie on the singing road (places/ring/song.ts). */
 const ROAD = 32
 /** Whoever stands still so long hears where he is, and nobody plays, until he really sets out: bobbing in a river is no reason to strike up. */
@@ -314,7 +314,8 @@ export function ears() {
   // ---- on the cheese
 
   function wheel(it: Rig, s: State, r: Wheel, t: number, dt: number) {
-    const riding = !s.fall
+    // In a machine his cheese is in the slot and he stands on the buttons: its speed is only kept there (2026-12-31).
+    const riding = !s.fall && !s.inside && !s.foot
     const down = riding && !r.air
     const v = Math.abs(r.v)
     const dry = 1 - 0.85 * clamp(r.wet)

@@ -32,7 +32,9 @@ interface TrainMe { d: number; v: number; sag: number[]; sagV: number[]; on: num
    * has just got on. */
   halts: number; passes: number; stays: number
   /** His speed is counted from the wagon: he has been on one, and has touched nothing else since. */
-  along: boolean }
+  along: boolean
+  /** The wagon he was on last, and the tick at which a rope tripped him up there. */
+  last?: number; trip?: number }
 
 interface Track { at: Float32Array; n: number; long: number }
 const tracks = new WeakMap<World, Track>()
@@ -157,9 +159,13 @@ const actor: Actor<TrainMe> = {
       hammock(s, me.f[me.on + 1]!)
       if (onLine(s)) settles(s, me)
     }
+    if (me.on >= 0) me.last = me.on
+    // A rope has tripped him up (ropes.ts): he comes down on the same roof again. That hop had counted for rolling off its end, and the last hoop threw him beside the train (2026-12-31).
+    const trips = !!me.trip && s.tick - me.trip < 70 && !!r.air && !s.fall && me.last !== undefined
+    if (trips) returns(s, me.f[me.last! + 1]!, me.v)
     // On the line there are roofs to jump to, and canvas throws whoever jumps off it.
     if (was >= 0 && springs(s) && s.moments.some((m) => m.tick === s.tick && m.kind === 'jump')) r.vy += 2.6
-    if (me.on < 0 && r.air && !s.fall && me.along && springs(s)) {
+    if (me.on < 0 && r.air && !s.fall && !trips && me.along && springs(s)) {
       // The last hoop of a roof is a spring: whoever rolls off its end the right way is thrown over to the next.
       if (was >= 0 && r.vy < 2.4 && -speedOf(s, me.f[was + 1]!.x) > HELPS.from && Math.abs(asideFrom(s, me.f[was + 1]!)) < 1.7) {
         r.vy = Math.max(5.8, throws(s, me))
@@ -167,7 +173,7 @@ const actor: Actor<TrainMe> = {
       }
       reaches(s, me)
     }
-    if (me.on < 0 && r.air && !s.fall && me.along && me.v > 0.8 && hopsOn(s)) returns(s, me.f[3]!, me.v)
+    if (me.on < 0 && r.air && !s.fall && !trips && me.along && me.v > 0.8 && hopsOn(s)) returns(s, me.f[3]!, me.v)
     for (let k = 0; k < 3; k++) {
       // Slowly, or it would fall away under him.
       me.sagV[k] = me.sagV[k]! + (((me.on === k ? 0.26 : 0) - me.sag[k]!) * 42 - me.sagV[k]! * 7) / 60

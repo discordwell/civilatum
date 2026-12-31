@@ -73,7 +73,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   spray(sink, s, w)
   fx(sink, s, w, shot.at, style)
   drawCarried(sink, s, shot)
-  landing(sink, s, w)
+  landing(sink, s, w, shot.at)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)
   else himself(sink, w, s, shot, style)

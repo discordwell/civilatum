@@ -117,7 +117,8 @@ function placesLater(game: Game | null): Plugin {
     resolveId(source, importer) {
       if (game === 'cheese' && source === '../places' && /\/src\/streamer\/world\/land\/(island|nature)\.ts$/.test(importer ?? '')) return resolve(root, 'src/streamer/world/places/first.ts')
       if (game === 'cheese' && HIM.some(([what, whom]) => what.test(source) && whom.test(importer ?? ''))) return resolve(root, 'src/streamer/cheese/himLater.ts')
-      if (game === 'cheese' && source === './big' && /\/src\/streamer\/cheese\/(game|island|Hints|Cheese)\.tsx?$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/bigLater.ts')
+      // For everybody on the page but the one that fetches it: whoever took it at once brought half of the game into the first picture.
+      if (game === 'cheese' && source === './big' && /\/src\/streamer\/cheese\/(?!bigLater)\w+\.tsx?$/.test(importer ?? '')) return resolve(root, 'src/streamer/cheese/bigLater.ts')
     },
     transform: (_, id) => (game === 'cheese' && /\/src\/streamer\/.*\.tsx?$/.test(id) && !id.endsWith('/cheese/main.tsx') ? { moduleSideEffects: false } : null),
   }
