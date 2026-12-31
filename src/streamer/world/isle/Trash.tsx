@@ -123,7 +123,6 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
       <div className="trash-scroll">
         <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle">
           {isle && <Paper of={isle} />}
-          <Ink s={s} />
           {FOLDERS.map((id) => {
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
@@ -141,6 +140,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
             onPointerDown={(e) => e.stopPropagation()} onClick={() => goes('heap')}><Hats w={w} s={s} place="heap" press={wears('heap')} />{picked === 'heap' && GO}</button>
           <Hats w={w} s={s} place="ring" loose press={press} />
           <Gifts w={w} s={s} />
+          <Ink s={s} />
           {!down && <i className="trash-him" style={{ left: at(him[0]), top: at(him[2]) }}><Face /></i>}
         </div></div>
         <div className="trash-under">
@@ -192,14 +192,14 @@ const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; /** Null: t
 const Gifts: FC<{ w: World; s: State }> = ({ w, s }) => <>{w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id, at: [x, , z] }) =>
   <i key={id} className="trash-gift" data-away={(s.gifts?.away[id] ?? 0) > s.tick || undefined} style={{ left: at(x), top: at(z) }}><Pic src={giftPicture(giftOf(id))} /></i>)}</>
 
-/** The line of his marker: what he has drawn on the island one sees from here. */
+/** The line of his marker: what he has drawn on the island one sees from here, over the hats that are missing, and so thin that a face in a meadow is one. */
 const Ink: FC<{ s: State }> = ({ s }) => {
   const d = (s.gifts?.ink ?? []).map(([, ...p]) => {
     const out: string[] = []
     for (let i = 0; i + 2 < p.length; i += 3) out.push(`${p[i]!.toFixed(1)} ${p[i + 2]!.toFixed(1)}`)
     return out.length > 1 ? `M${out.join('L')}` : ''
   }).join('')
-  return d ? <svg className="trash-ink" viewBox={`${-SHOWN} ${-SHOWN} ${2 * SHOWN} ${2 * SHOWN}`} aria-hidden><path d={d} /></svg> : null
+  return d ? <svg className="trash-ink" viewBox={`${-SHOWN} ${-SHOWN} ${2 * SHOWN} ${2 * SHOWN}`} aria-hidden><path d={d} /><path d={d} /></svg> : null
 }
 
 /** The strip of rind of a line (isle/lines): as many bites of it are red as he ever had bars, once he has tried; whole, it has its light on. */
