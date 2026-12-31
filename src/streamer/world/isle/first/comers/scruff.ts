@@ -17,7 +17,7 @@ import { DOWN, go, press } from '../../cursor/hand'
 import { drawTag } from '../../cursor/menu'
 import { speaker } from '../../pile'
 import { storyOf } from '../../story/story'
-import { firstOf } from '../state'
+import { firstOf, type First } from '../state'
 import type { Comer, ComerKind } from '../comers'
 import { onALine } from '../../lines/plays'
 import { byHim, flat, isFree } from '../feet'
@@ -48,6 +48,19 @@ const idles = (s: State): boolean => {
 }
 /** So near to where somebody on his hats wants to be, in metres. */
 const DELIVERS = 130
+/** He has come out of the sea and fallen back into it, so often within so many ticks: under the cliff by the race track that went on for seventy-seven seconds (a player, 2026-12-31).
+ * Whoever only swims, or rolls in and out of it on a beach, is where he wants to be: he has to have been so many metres over it. */
+const DIPS = { many: 3, within: 60 * 50, dry: 24, high: 1.4 }
+type Dips = NonNullable<First['dips']>
+export function dips(s: State, had: Dips = { at: [], dry: 0, sea: 0, high: 0 }): Dips {
+  if (s.ride.kind !== 'wheel') return had
+  const { at, wet } = s.ride
+  if (wet <= 0.4) return { ...had, dry: had.dry + 1, high: Math.max(had.high, at[1] - had.sea) }
+  const again = had.dry > DIPS.dry && had.high > DIPS.high
+  return { at: again ? [...had.at.filter((t) => s.tick - t < DIPS.within), s.tick] : had.at, dry: 0, sea: at[1], high: 0 }
+}
+export const drowns = (s: State, had: Dips | undefined): boolean =>
+  !!had && had.at.length >= DIPS.many && s.tick - had.at[had.at.length - DIPS.many]! < DIPS.within && idles(s) && isFreeOrSwims(s) && (s.ride as Wheel).wet > 0.4
 /** Whoever holds a key to the side knows where he wants to go. */
 export function lostAt(s: State, w: World, { steered, lifted }: { steered: number; lifted: number }): boolean {
   if (!idles(s) || !isFreeOrSwims(s) || s.place === 'coast' || s.place === 'heap' || s.tick - lifted < 60 * 20) return false

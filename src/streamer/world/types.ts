@@ -655,7 +655,7 @@ export interface Wheel {
   /** A wall turns it along itself: radians a second to the right, soon gone. */
   nudge: number
   /** In his swimming ring at the foot of a cliff: how long he has pushed; and then, thrown up, over which height he goes inland, and how fast. */
-  cliff?: { pushed: number; over: number | null; fast?: number
+  cliff?: { pushed: number; over: number | null; fast?: number; /** Ticks since he was last in the water. */ dry?: number
     /** Into a boat: how fast along x and z, and which way he will face there. */
     onto?: { by: readonly [number, number]; yaw: number } }
   /** How far the log is rolling under him, in deep water and without a ring: 0 to 1. ride/wheel.ts */

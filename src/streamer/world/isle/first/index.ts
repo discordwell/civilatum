@@ -5,7 +5,7 @@ import { cursorOf } from '../cursor/state'
 import { storyOf } from '../story/story'
 import { answers } from './answers'
 import { choose, COMERS, comes, type ComerId } from './comers'
-import { helps, lostAt, wantsBack } from './comers/scruff'
+import { dips, drowns, helps, lostAt, wantsBack } from './comers/scruff'
 import { drawDuck, hides, stepDuck } from './duck'
 import { isFree } from './feet'
 import { nearKeys, stepNear } from './near'
@@ -74,6 +74,7 @@ export function send(s: State, w: World, kind: ComerId): void {
 function looks(me: Me, s: State): void {
   if (Math.abs(s.input.lean) > 0.1 || s.input.drive < 0) me.steered = s.tick
   me.backs = wantsBack(s) ? (me.backs ?? 0) + 1 : 0
+  me.dips = dips(s, me.dips)
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick >= s.tick - 1; i--) {
     const m = s.moments[i]!
     if (answers(m, s.ride.at)) me.quiet = s.tick
@@ -116,6 +117,7 @@ function fetches(me: Me, s: State, w: World, wanted: () => boolean): boolean {
   if (s.auto) return true
   if (s.tick % 6 || !wanted()) return false
   me.lifted = s.tick
+  me.dips = undefined
   me.comer = comes('scruff', me.came, s, w)
   me.came = [...me.came, 'scruff'].slice(-24)
   return true
@@ -124,7 +126,7 @@ const helped = (me: Me, s: State, w: World): void => void fetches(me, s, w, () =
 
 /** Nobody is left alone for long. */
 function company(me: Me, s: State, w: World): void {
-  if (fetches(me, s, w, () => helps(s) || (s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)))) return
+  if (fetches(me, s, w, () => helps(s) || drowns(s, me.dips) || (s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)))) return
   const since = (s.tick - me.woke) / 60, patient = PATIENT.find(([till]) => since < till)![1]
   if (s.tick - me.quiet < patient * 60 || s.tick % 10 || !isFree(s) || s.ride.air || busy(s) || me.duck || me.near) return
   // Its turn is now, and it is on its way: nothing else gets between.
