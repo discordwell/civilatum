@@ -40,8 +40,8 @@ export const lying = (at: V3, yaw = 0): Runner => ({ does: 'lies', at, yaw, v: 0
 
 export const firstOf = (s: State): First | undefined => s.cast[FIRST] as First | undefined
 
-/** Seconds from the one before it to each. */
-const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 1, waves: 2.6, window: 3.4, gift: 3.5, arrow: 12 }
+/** Seconds from the one before it to each. The hat waits until one has seen the two of them (isle/halt.ts): it had written its name over what the dummy says (2026-12-31). */
+const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 4.1, waves: 1.2, window: 3.4, gift: 3.5, arrow: 12 }
 /** So long whoever has the stage may wait for a good moment before the next one is let on; and that long when he is already on his way, the window, and the hat, which comes all the same. */
 const GIVES_UP = 14, ON_HIS_WAY = 26, WAITS = 22, COMES = 3.2
 /** By then, in seconds of the run, and so long after his first key, somebody comes who wants something of him, whether he has nearly fallen or not (a stranger: "from that moment on I had something to do and wanted to do it",

@@ -1,11 +1,12 @@
 import { add, clamp, cross, dot, mix3, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
 import { moves, seen, stands, type Chunk } from '../film/coarse'
 import { towerHigh } from '../ride/hats'
-import { past, sightOf } from '../ride/sight'
+import { heightAt } from '../solid'
 import type { Eye, State, V3, World } from '../types'
 import { between } from './antics'
 import { HALT, markOf } from './halt'
 import { justThere, meOf } from './lift'
+import { WELCOME } from './welcome'
 
 // He who has brought somebody and that one, in one picture for as long as it lasts, their faces and nothing before them: "Grandma gets to her deck chair, and the picture looks through the legs of a bench" (a stranger,
 // 2026-12-31). While he still pulls up (halt.ts) it looks for the place from which the two of them make the best picture: both large, on an upright phone too, where there is no room for two beside each other and one of them
@@ -96,13 +97,15 @@ interface Pair {
   about: Chunk[]; moving: Chunk[]; near: World; hers: World
   /** Where he will stand, and the places it may stand in, the best first; null: they are not worked out yet. */
   he: V3; ways: { o: V3; dear: number }[] | null
-  next: number; cost: number; best: V3 | null; again: number; stirred: boolean
+  next: number; cost: number; best: V3 | null; again: number; stirred: boolean; /** So much of a face was hidden there from the beginning. */ hid: number
   /** Where the eye is, where it came from, and since when; and how high he is with whoever still sits on him, a little later than that is so. */
   o: V3 | null; from: V3 | null; went: number; high: number
 }
 const pairs = new WeakMap<State, Pair>()
 const room_ = new Sink()
 
+/** Whether there is a hill in between: all else that is drawn it asks for itself. Not what is solid: her chair is that as soon as she sits in it, and the eye had gone round to the back of her sign because of it (2026-12-31). */
+const under = (w: World, a: V3, b: V3): boolean => [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].some((u) => { const p = mix3(a, b, u); return heightAt(w.land, p[0], p[2]) > p[1] })
 /** How much of its lower half is ground that lies near: a picture of a lawn. */
 function lawn(w: World, eye: Eye, shape: number): number {
   const f = unit(sub(eye.aim, eye.at)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f), t = Math.tan(eye.wide / 2)
@@ -125,9 +128,9 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
   let me = pairs.get(s)
   const age = there.mark ? -1 : s.tick - there.since
   if (me?.who !== there.id || s.tick - me.tick > 90 || s.tick < me.tick) {
-    // All that stands there in one tick, and all that moves in the next: together they take as long as a picture.
-    const within = (from: number, to: number): World => ({ ...w, loose: from ? w.loose : [], actors: w.actors.filter((a) => { const l = Math.hypot(a.at[0] - its[0], a.at[2] - its[2]); return l >= from && l < to }) })
-    pairs.set(s, { who: there.id, tick: s.tick, age, about: stands(w, between(stop, its), Math.hypot(its[0] - stop[0], its[2] - stop[2]) * 0.6 + 9, new Map()), moving: [], near: within(HERS, PAIR), hers: within(0, HERS), he: stop, ways: null, next: 0, cost: Infinity, best: null, again: 0, stirred: false, o: null, from: null, went: 0, high: tall })
+    // All that stands there in one tick, and all that moves in the next: together they take as long as a picture. What is said there hangs before the lens, wherever that is, and is in nobody's way.
+    const within = (from: number, to: number): World => ({ ...w, loose: from ? w.loose : [], actors: w.actors.filter((a) => { if (a.id === WELCOME) return false; const l = Math.hypot(a.at[0] - its[0], a.at[2] - its[2]); return l >= from && l < to }) })
+    pairs.set(s, { who: there.id, tick: s.tick, age, about: stands(w, between(stop, its), Math.hypot(its[0] - stop[0], its[2] - stop[2]) * 0.6 + 9, new Map()), moving: [], near: within(HERS, PAIR), hers: within(0, HERS), he: stop, ways: null, next: 0, cost: Infinity, best: null, again: 0, stirred: false, hid: 0, o: null, from: null, went: 0, high: tall })
     return null
   }
   const gone = Math.max(1, s.tick - me.tick)
@@ -136,22 +139,23 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
   me.high += (tall - me.high) * (1 - Math.exp(-gone / 14))
   // He rolls on a little before he stands, if nobody has him pull up.
   const on = there.mark ? 0 : (s.ride.v * Math.abs(s.ride.v)) / 9.2, he: One = { ...HIM, at: there.mark ? stop : [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], high: HIM.high + towerHigh(s) }
-  const his = there.mark ? wayOf(there.mark.way) : yaw, stirs = (): void => void (me!.moving = moves(me!.near, null, s, own, room_, new Set()).map((c) => ({ ...c, data: c.data.slice(c.from, c.to), from: 0, to: c.to - c.from })))
-  /** What one does not see of the two faces from there, 0 to 1, and more when half of the picture is grass. */
-  const hides = (o: V3): number => {
+  const his = there.mark ? wayOf(there.mark.way) : yaw, stirs = (from: Eye): void => void (me!.moving = moves(me!.near, null, s, from, room_, new Set()).map((c) => ({ ...c, data: c.data.slice(c.from, c.to), from: 0, to: c.to - c.from })))
+  /** What one does not see of the two faces from there, 0 to 1; and what else is wrong with it: something large right before the lens, a hill in between, half of the picture grass. */
+  const looks = (o: V3): { hid: number; more: number } => {
     const { eye } = photo(own, o, he, she, shape), all = [...me!.about, ...me!.moving, ...moves(me!.hers, null, s, eye, room_, new Set())]
     const face = ({ at: p, face: [low, top] }: One, half: number): ReturnType<typeof seen> => seen(eye, all, { foot: [p[0], p[1] + low, p[2]], top: [p[0], p[1] + top, p[2]], half, under: 0 }, shape)
     const [a, b] = [face(he, 0.7), face(she, Math.max(0.3, she.half * 0.5))]
-    return Math.max(a.hid, b.hid) + Math.max(0, b.near - 0.12) * 1.5 + (past(sightOf(w, s), [he.at[0], he.at[1] + 2.3, he.at[2]], o) < 1 ? 1 : 0) + Math.max(0, lawn(w, eye, shape) - GRASS) * 1.2
+    return { hid: Math.max(a.hid, b.hid), more: Math.max(0, b.near - 0.12) * 1.5 + (under(w, [he.at[0], he.at[1] + 2.3, he.at[2]], o) || under(w, [its[0], its[1] + there.tall * 0.7, its[2]], o) ? 1 : 0) + Math.max(0, lawn(w, eye, shape) - GRASS) * 1.2 }
   }
   if (me.o && me.again < AGAIN.length && age > AGAIN[me.again]!) {
     me.again++
-    stirs()
-    if (hides(me.o) > HIDDEN) Object.assign(me, { ways: null, stirred: true, next: 0, cost: Infinity, best: null })
+    // As it looks from there: what hangs before one's own eye had lain right across this one.
+    stirs(photo(own, me.o, he, she, shape).eye)
+    if (looks(me.o).hid > HIDDEN + me.hid) Object.assign(me, { ways: null, stirred: true, next: 0, cost: Infinity, best: null })
   }
   if (!me.ways) {
     // A tick for each of the two: together they take as long as a picture.
-    if (!me.stirred) return stirs(), me.stirred = true, me.o && kept()
+    if (!me.stirred) return stirs(own), me.stirred = true, me.o && kept()
     me.stirred = false
     const away = Math.atan2(its[2] - he.at[2], its[0] - he.at[0]), here = Math.atan2(own.at[2] - its[2], own.at[0] - its[0])
     me.ways = ROUND.flatMap((k) => [k, -k]).flatMap((k) => FAR.flatMap((far) => UP.map((up) => {
@@ -165,8 +169,8 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     const { o, dear: least } = me.ways[me.next++]!
     // Over the grass, and not in it.
     if ((w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -99) > o[1] - 0.28 * (1 + she.high) || w.solid.touch(o, 0.55).length) continue
-    const cost = least + hides(o) * 1.4 + (goesPast(o, [he.at[0], he.at[1] + 3, he.at[2]], its, there.tall) ? 0.3 : 0)
-    if (cost < me.cost) [me.cost, me.best] = [cost, o]
+    const { hid, more } = looks(o), cost = least + (hid + more) * 1.4 + (goesPast(o, [he.at[0], he.at[1] + 3, he.at[2]], its, there.tall) ? 0.3 : 0)
+    if (cost < me.cost) [me.cost, me.best, me.hid] = [cost, o, hid]
   }
   if (me.best && me.best !== me.o && (good() || me.next >= me.ways.length)) Object.assign(me, { from: me.o, o: me.best, went: s.tick, next: me.ways.length })
   return kept()

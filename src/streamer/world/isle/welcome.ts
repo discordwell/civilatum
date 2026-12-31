@@ -31,8 +31,9 @@ const part = (t: number, [from, to]: readonly [number, number]): number => (t - 
 const middle = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 
 /** An actor of its own: what is said hangs right before the lens, and with that in one box the painter had left Grandma out as something that stands in the way. */
+export const WELCOME = 'welcome'
 export const welcome: Actor<number> = {
-  id: 'welcome', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
+  id: WELCOME, at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
   begin: () => 0,
   step() {},
   draw(_me, sink, s, shot, w) {
