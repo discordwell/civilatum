@@ -49,6 +49,9 @@ export const ground = { land, paint }
 /** Up its back: trodden by whoever goes up there to see to the roof. */
 export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[31, -158], [14, -157], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
 
+/** And from the path beside the house to the hole in the wood: narrow, for only one goes there. (Straight before the hole the board to the bench of the yard goes by.) It leads nobody: the rail round the corner does, and a road would call him back out of the wood. */
+export const into: Road = { id: 'hut.in', wide: 3, steep: 16, pull: () => 0, paint: { floor: 'dirt', tint: [0.6, 0.48, 0.33] }, points: [[-79, 50.5], [-72, 48.2], [-62, 47.2], [-52, 47.8]] }
+
 /** Its sides are laid of stones without mortar, the largest below, course upon course, and between them grows what always grows there. */
 export function* wedge(site: Site): Generator<void, void, void> {
   const all: { o: V3; r: V3; yaw: number; roll: number; seed: number }[] = []
