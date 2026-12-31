@@ -110,6 +110,12 @@ export class Shape {
     if (this.carve) d = Math.max(d, this.carve([x, y, z]))
     return this.rough ? d + this.rough([x, y, z]) : d
   }
+  /** The same without what melts between them: how far it is to the nearest lump as it was. Next to a crease that grows less fast than one goes. */
+  bare(x: number, y: number, z: number): number {
+    let d = Infinity
+    for (const m of this.lumps) { const e = away(m, x, y, z); d = m.cut ? Math.max(d, -e) : Math.min(d, e) }
+    return d
+  }
   /** Which way out of it is there, asked at four corners round that point. */
   slope(x: number, y: number, z: number, e = 0.004): V3 {
     const a = this.at(x + e, y - e, z - e), b = this.at(x - e, y - e, z + e), c = this.at(x - e, y + e, z - e), d = this.at(x + e, y + e, z + e), k = 1 / (4 * e)
@@ -145,8 +151,8 @@ export class Shape {
 /** What a skin wants to know of each of its points. */
 export interface Coat { stuff: number; paints: number; wrap(p: V3): V3; marks(p: V3): readonly number[] }
 
-/** Puts a net over a shape, `cell` metres wide, and pulls it tight. */
-export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Generator<void> {
+/** Puts a net over a shape, `cell` metres wide, and pulls it tight. `lies`: its pattern is no place but a way: how the hair runs there (plant.ts). */
+export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat, lies?: (p: V3, out: V3) => V3): Generator<void> {
   const [low, high] = shape.room(), h = cell, o = low.map((v) => v - 1.6 * h) as unknown as V3
   const [nx, ny, nz] = [0, 1, 2].map((a) => Math.ceil((high[a]! - low[a]! + 3.2 * h) / h) + 1) as unknown as V3
   const f = new Float32Array(nx * ny * nz)
@@ -189,7 +195,8 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat): Gener
       q = add(q, g, -Math.max(-h, Math.min(h, shape.at(...q))) / Math.max(0.5, dot(g, g)))
       const { bones, weights } = shape.held(...q)
       of[at] = first + n++
-      into.corner(q, unit(g), bones, weights, coat, coat.wrap(q), coat.marks(q))
+      const out = unit(g)
+      into.corner(q, out, bones, weights, coat, lies ? unit(lies(q, out)) : coat.wrap(q), coat.marks(q))
     }
     if (k % 3 === 2) yield
   }
@@ -354,19 +361,28 @@ export function bend(d: Float32Array, from: number, till: number, low: number, h
   }
 }
 
-/** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made. */
-export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[]): Generator<void> {
+/** A corner of a lock (plant.ts) whose shade is still to be asked for: the first of each says less than this, the others take what that one got, and each is so much lighter as it lies higher. */
+export const FIRST = -10
+/** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made; `deep`: folds so many times as deep as a toy's, of somebody whose lumps
+ * run into one another over metres: there one asks how much nearer they all are than they were on the skin. */
+export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[], deep = 0): Generator<void> {
   const some = Math.min(700, Math.ceil(4000 / Math.max(1, all.length)))
-  for (let i = from, n = 0; i < to; i += NUMBERS, n++) {
-    if (n % some === some - 1) yield
-    if (d[i + AT.open] !== 1) continue
+  let n = 0, lock = 1
+  for (let i = from; i < to; i += NUMBERS) {
+    const is = d[i + AT.open]!, own = is < 0 ? (is < FIRST ? FIRST - is : -is) : 1
+    if (is !== 1 && is >= 0) continue
+    if (is < 0 && is >= FIRST) { d[i + AT.open] = lock * own; continue }
+    if (n++ % some === some - 1) yield
     let open = 1
-    for (const h of [0.05, 0.13, 0.28]) {
-      const p: V3 = [d[i]! + d[i + 3]! * h, d[i + 1]! + d[i + 4]! * h, d[i + 2]! + d[i + 5]! * h]
+    let on = 0
+    if (deep) { on = Infinity; for (const s of all) if (s.near(d[i]!, d[i + 1]!, d[i + 2]!, 0.5 * deep)) on = Math.min(on, s.bare(d[i]!, d[i + 1]!, d[i + 2]!)) }
+    for (const one of [0.05, 0.13, 0.28]) {
+      const h = one * (deep || 1), p: V3 = [d[i]! + d[i + 3]! * h, d[i + 1]! + d[i + 4]! * h, d[i + 2]! + d[i + 5]! * h]
       let least = Infinity
-      for (const s of all) if (s.near(...p, h)) least = Math.min(least, s.at(...p))
+      for (const s of all) if (s.near(...p, h)) least = Math.min(least, deep ? s.bare(...p) - on : s.at(...p))
       open *= 0.45 + 0.55 * Math.max(0, Math.min(1, least / h + 0.12))
     }
-    d[i + AT.open] = open
+    if (is < 0) lock = open
+    d[i + AT.open] = open * own
   }
 }

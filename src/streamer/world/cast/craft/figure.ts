@@ -7,6 +7,7 @@
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, turn, warp, type Coat, type Flat, type Folds, type Lump, type Mesh, type Sheet } from './clay'
+import { COATED, plant, type Planted } from './plant'
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
@@ -15,10 +16,13 @@ import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, 
  * from its second paint to its third as one walks round it.
  * The second row came with the odd ones (draw/oddstuff.ts): `cotton` wool that light goes through, `glaze` fired clay, `jelly` out of a mould, `tinplate` what toys are printed on, `ply` a
  * painted board, `paper` that has been crumpled. From `cloth` on they came with the hats (draw/stuffs.ts), and their pattern lies on them as the figure stands.
+ * The last row is grown and not made, and there only on the alp (draw/coats.ts): `hide` short hair that lies flat, `coat` long soft fur, `feather`, `down`; `flesh` bare and wet skin: a nose, a comb; `hoof` whatever
+ * is of horn: hoof, beak, claw; `eyeball` an eye one can see oneself in.
  */
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
   'cotton', 'glaze', 'jelly', 'tinplate', 'ply', 'paper',
-  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water'] as const
+  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water',
+  'hide', 'coat', 'feather', 'down', 'flesh', 'hoof', 'eyeball'] as const
 export type Stuff = typeof STUFFS[number]
 
 /** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */
@@ -37,6 +41,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   /** It is there twice: once more on the other side (z), on the bones whose names end in L instead of R. */
   pair?: boolean
   lumps?: readonly Lump<B>[]
+  /** What grows on its lumps, one layer over the other. */
+  grows?: readonly Planted[]
   /** How far its lumps run into each other, in metres. */
   soft?: number
   /** Added to how far one is from the skin: dents and folds. */
@@ -113,6 +119,10 @@ export interface Plan<B extends string, P extends string> {
   clear?: boolean
   /** So many times wider than others' its meshes may be in the picture before it gets its finer net: what is turned and cut out is round in a coarse one too. */
   easy?: number
+  /** Its folds are so many times as deep as a toy's of four metres, and so far one looks for what shades them. */
+  deep?: number
+  /** He lives on the alp, and nobody makes him anywhere else. */
+  alp?: boolean
   /** Whatever is on its first bone goes over to its second between those two heights: something soft that bends. */
   bends?: readonly [from: number, to: number]
 }
@@ -147,6 +157,10 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
     hold: s.hold && ((p) => { const [a, b, w] = s.hold!(flip(p)); return [bone(a), bone(b), w] }),
     lumps: s.lumps?.map((l) => ({ ...l, at: flip(l.at), to: l.to && flip(l.to), bone: bone(l.bone), turn: l.turn && [-l.turn[0], -(l.turn[1] ?? 0), l.turn[2] ?? 0] as const })),
     limb: s.limb && { ...s.limb, bones: s.limb.bones.map(bone) as unknown as readonly [B, B, B] },
+    grows: s.grows?.map((g) => ({
+      ...g, way: (p: V3, n: V3) => flip(g.way(flip(p), flip(n))), where: g.where && ((p: V3, n: V3) => g.where!(flip(p), flip(n))),
+      ...Object.fromEntries((['long', 'wide', 'lift', 'curl'] as const).map((k) => { const v = g[k]; return [k, typeof v === 'function' ? (p: V3) => v(flip(p)) : v] })),
+    } as Planted)),
     line: s.line && { ...s.line, path: (t) => flip(s.line!.path(t)), flat: s.line.flat && ((t) => flip(s.line!.flat!(t))) },
     lathe: s.lathe && { ...s.lathe, at: flip(s.lathe.at), axis: flip(s.lathe.axis) },
     sheet: s.sheet && { ...s.sheet, at: flip(s.sheet.at), out: flip(s.sheet.out), up: s.sheet.up && flip(s.sheet.up), outline: s.sheet.outline.map(([x, y]) => [-x, y] as const).reverse() },
@@ -190,7 +204,9 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
       wrap: (p) => (one.up ? [dot(sub(p, middle), x), dot(sub(p, middle), y), dot(sub(p, middle), z)] : [p[0] - middle[0], p[1], p[2] - middle[2]]),
       marks: (p) => [one.patch?.(p) ?? 9, one.seam?.(p) ?? 9, one.band?.(p) ?? 9, one.stuff === 'knit' || (one.stuff === 'yarn' && shape) ? stitches : typeof worn === 'function' ? worn(p) : worn],
     }
-    if (shape) yield* melt(heap, shape, it.cell * (one.cell ?? 1) * COARSER[level]!, coat)
+    const grows = shape && level !== AFAR ? one.grows?.filter((g) => !g.near || level >= g.near) ?? [] : []
+    if (shape) yield* melt(heap, shape, it.cell * (one.cell ?? 1) * COARSER[level]!, grows.length ? { ...coat, marks: (p) => { const m = [...coat.marks(p)]; m[1] = COATED; return m } } : coat, one.grows?.[0]?.way)
+    for (const g of grows) yield* plant(heap, shape!, g, level, coat)
     if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18, 4][level]!, sides(18), coat, one.limb.flush)
     if (one.line) {
       const { path, r, steps, closed } = one.line
@@ -210,7 +226,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     yield
   }
   const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: Uint32Array.from(heap.ix) }
-  for (const { table, from, to } of made) yield* fold(mesh.data, from, to, shapes.get(table)!)
+  for (const { table, from, to } of made) yield* fold(mesh.data, from, to, shapes.get(table)!, it.deep)
   if (it.bends) for (const { from, to, stiff } of made) if (!stiff) bend(mesh.data, from, to, ...it.bends)
   return (it.meshes[level] = mesh)
 }

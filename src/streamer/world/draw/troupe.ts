@@ -53,12 +53,13 @@ const LAMP = LIT - PAINTS
 /** Math.hypot is ten times as slow, and there are hundreds of them. */
 const long = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z)
 /** Where its eyes and its mouth are, and whose ground it stands on. */
-function faceOf(r: Float32Array, { face }: Figure, x: number, z: number): void {
+function faceOf(r: Float32Array, { face, deep = 0, cell }: Figure, x: number, z: number): void {
   const at = face?.at, mouth = face?.mouth
   let i = EYES * 4
   r[i++] = at?.[0] ?? 0; r[i++] = at?.[1] ?? 0; r[i++] = at?.[2] ?? 0; r[i++] = x
   r[i++] = face?.size ?? 0; r[i++] = (face?.tall ?? 0) * (face?.dots ? -1 : 1); r[i++] = face?.out ?? 0; r[i++] = z
-  r[i++] = mouth?.at[0] ?? 0; r[i++] = mouth?.at[1] ?? 0; r[i++] = mouth?.at[2] ?? 0; r[i] = (mouth?.wide ?? 0) * (face?.real ? -1 : 1)
+  // Whoever has folds of his own has no painted mouth: there stands how much coarser he throws his shadow than he is.
+  r[i++] = mouth?.at[0] ?? (deep && cell * 0.8); r[i++] = mouth?.at[1] ?? 0; r[i++] = mouth?.at[2] ?? 0; r[i] = (mouth?.wide ?? 0) * (face?.real ? -1 : 1)
 }
 
 /** Whoever begins at number `at` of a sink, if somebody does. */
@@ -87,11 +88,14 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   /** Which nets the last picture could have used, and the finest that anybody will want. */
   const missed = new Map<string, readonly [Figure, number]>()
   let finest = 2, left = true
+  /** Whoever lives on the alp is made there and nowhere else. */
+  let alp = false
+  const here = (it: Figure): boolean => alp || !it.alp
   /** The next net to make: one that is missed, or else any, the coarser first. */
   function next(): Generator<void> | null {
     const lacks = (it: Figure, level: number): boolean => level <= finest && !nets[it.n]?.[level]
     for (const level of [1, 2]) for (const [it, l] of missed.values()) if (l === level && lacks(it, l)) return net(it, l)
-    for (const level of [1, 2]) for (const it of FIGURES) if (lacks(it, level)) return net(it, level)
+    for (const level of [1, 2]) for (const it of FIGURES) if (here(it) && lacks(it, level)) return net(it, level)
     left = false
     return null
   }
@@ -169,9 +173,12 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0)
   }
   return {
+    /** Which world this is, before `load`. */
+    lives(where: string): void { alp = where.startsWith('alp') },
     /** Makes everybody as one sees him from afar. The finer nets are made while pictures are being drawn, a little in each, and first of all those that are missed. */
     *load(): Generator<void> {
       for (const it of FIGURES) {
+        if (!here(it)) continue
         yield* net(it, 0)
         if (it.afar) yield* net(it, AFAR)
       }
