@@ -149,6 +149,11 @@ export function* flora(w: World): Generator<void, Flora, void> {
   made.set(land, all)
   return all
 }
+/** How high the grass stands at a point, in metres: for the ear (it rustles from two metres on), and for whoever wants to know whether somebody is hidden in it. */
+export function tallAt(w: World, x: number, z: number): number {
+  const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
+  return (floraOf(w).layers[(on(z) * side + on(x)) * 4]! / 255) * MOST
+}
 /** All at once: for the rules, who have to know where something stands, and for tests. */
 export function floraOf(w: World): Flora {
   const work = flora(w)

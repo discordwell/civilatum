@@ -19,7 +19,7 @@ export const BETWEEN: readonly Sown[] = [
   stand(EAST, -1, 6.6, 9), stand(EAST, 1, 5.2, 6),
   drift('buttercup', 128, 164, 9, 0.7), drift('sorrel', 112, 180, 9, 0.6), drift('bellflower', 134, 184, 6, 0.6), drift('plantain', 104, 160, 7, 0.7), drift('clock', 121, 165.4, 5, 0.6), drift('daisy', 150, 169, 6, 0.8),
   stand(SUNWARD, -1, 5.6, 8, 5.2), stand(SUNWARD, 1, 4.6, 8, 5.4),
-  { ...drift('buttercup', 0, 0, 3, 0.75), along: beside(SUNWARD, -6.2) }, one('clock', 74.6, 116.9), one('clock', 75.3, 117.9), one('clock', 118.4, 169.6), one('clock', 119.6, 170.9), drift('clock', 72, 108.4, 3, 0.9), drift('poppy', 63, 116.5, 5, 0.8), drift('bellflower', 74, 124, 5, 0.6), drift('daisy', 57, 111, 5, 0.9), drift('clover', 79, 113.6, 4, 0.8),
+  { ...drift('buttercup', 0, 0, 3, 0.75), along: beside(SUNWARD, -6.2) }, one('clock', 75.2, 115.4), one('clock', 77.8, 116.1), one('clock', 118.6, 172.1), one('clock', 120.4, 173.9), drift('clock', 72, 108.4, 3, 0.9), drift('poppy', 63, 116.5, 5, 0.8), drift('bellflower', 74, 124, 5, 0.6), drift('daisy', 57, 111, 5, 0.9), drift('clover', 79, 113.6, 4, 0.8),
   // And what grows in each place until somebody builds it and says it better.
   mown(-6, 100, 58, 38), trodden(0, 96, 46, 14),
   high(-8, -214, [92, 30], 7), high(-20, -170, [70, 16], 5.6), drift('sorrel', -40, -206, 26, 0.6), drift('yarrow', 30, -212, 22, 0.55), drift('buttercup', -8, -176, 24, 0.6), drift('clock', -36, -187, 12, 0.6), drift('bellflower', 48, -180, 16, 0.5),

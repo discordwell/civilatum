@@ -60,7 +60,8 @@ void main(){
   P+=A*o.x+axis*o.y+B*o.z;
   P_m=vec4(P,pos.w);
   float through=age<0.||age<1.5?through_(P.xz,P.y-y,vec2(0.)):1.;
-  S_g=through*sunbeam(P,vec3(0.,1.,0.));
+  // White silk is never dark against the sky, not even in the shade.
+  S_g=max(through*sunbeam(P,vec3(0.,1.,0.)),.3);
   gl_Position=vp*vec4(P,1.);
 }`
 

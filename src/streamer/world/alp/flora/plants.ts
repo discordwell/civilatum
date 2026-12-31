@@ -290,9 +290,9 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
 }
 
 /** Grasses in ear, and what grows in the turf. */
-export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'trefoil', 'moss'] as const
+export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'trefoil', 'moss', 'stone', 'litter'] as const
 export type Other = (typeof OTHERS)[number]
-const EARS: Record<Other, (p: Plant, near: Near) => void> = {
+const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) => void> = {
   // Meadow grass: whorls of threads, and at their ends small spikelets that hang.
   panicle(p, near) {
     stalk(p, near, 0.02, [0.46, 0.54, 0.24], [0.6, 0.54, 0.32], 1, 0.18)
@@ -352,13 +352,32 @@ const EARS: Record<Other, (p: Plant, near: Near) => void> = {
   },
 }
 
+// What lies between the plants is made as they are, and lies where the turf is low.
+const LITTER: Record<'stone' | 'litter', (p: Plant, near: Near) => void> = {
+  // A small stone with a cap of lichen: no two sides of it are alike, and it is sunk in up to a third.
+  stone(p, near) {
+    p.sheet((u, v) => {
+      const a = u * Math.PI, b = v * Math.PI * 0.62, k = 1 + 0.16 * Math.sin(a * 2 + 1) + 0.09 * Math.sin(a * 5 + v * 7) + 0.07 * Math.cos(v * 9 + a * 3), r = Math.sin(b) * 0.3 * k
+      return [Math.cos(a) * r * 1.25, 0.19 * Math.cos(b) * k + 0.01, -Math.sin(a) * r]
+    }, { part: 'leaf', net: [[13, 8, 5][near]!, [7, 4, 2][near]!], at: 0, thin: 0.01, colour: (u, v) => {
+      const lichen = step(0.25, 0.6, 0.5 + 0.5 * Math.sin(u * 9 + v * 13) * Math.cos(v * 11 - u * 5)) * step(0.9, 0.3, v)
+      return blend(blend([0.42, 0.41, 0.39], [0.54, 0.53, 0.5], 0.5 + 0.5 * Math.sin(u * 7 + 2)), [0.58, 0.58, 0.36], lichen * 0.7)
+    } })
+  },
+  // A leaf of last year that has curled up, and a twig beside it.
+  litter(p, near) {
+    p.sheet((u, v) => { const w = 0.17 * Math.sin(Math.PI * mix(0.06, 0.97, v)), curl = u * 1.15; return [0.62 * (v - 0.5), 0.05 + 0.13 * (1 - Math.cos(curl)) + 0.12 * (v - 0.4) ** 2, w * Math.sin(curl)] }, { part: 'leaf', net: [near ? 2 : 6, [8, 4, 2][near]!], colour: (u, v) => blend([0.5, 0.34, 0.17], [0.4, 0.24, 0.13], Math.abs(u) * 0.6 + 0.4 * v), at: 0, thin: 0.5 })
+    if (near < 2) p.sheet((u, v) => { const r = 0.024 * (1 - 0.6 * v); return [0.95 * v - 0.5, 0.05 + 0.05 * Math.sin(v * 5) + Math.cos(u * Math.PI) * r, 0.34 - 0.3 * v + 0.05 * Math.sin(v * 9) + Math.sin(u * Math.PI) * r] }, { part: 'leaf', net: [near ? 3 : 4, near ? 2 : 5], colour: [0.33, 0.26, 0.2], at: 0, thin: 0.02 })
+  },
+}
+
 /** How a kind stands: metres from one to the next where it is densest, how high it is (from, to), how much of the wind it takes, where its head looks (up, to the sun, any way), and how large its head is where it stands far off. */
 export interface Kind { id: Flower | Other; draw: (p: Plant, near: Near) => void; apart: number; tall: readonly [number, number]; limp: number; looks: readonly [up: number, sun: number, any: number] }
 const kind = (id: Flower, apart: number, tall: readonly [number, number], limp: number, looks: Kind['looks']): Kind => ({ id, draw: HEADS[id], apart, tall, limp, looks })
-const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: EARS[id], apart, tall, limp, looks: [1, 0, 0.2] })
+const other = (id: Other, apart: number, tall: readonly [number, number], limp: number): Kind => ({ id, draw: { ...EARS, ...LITTER }[id], apart, tall, limp, looks: [1, 0, 0.2] })
 export const KINDS: readonly Kind[] = [
   kind('daisy', 0.62, [1.2, 1.9], 0.5, [1, 0.75, 0.5]), kind('clover', 0.95, [1.7, 3], 0.5, [1, 0.15, 0.35]), kind('dandelion', 1.5, [1.6, 3.4], 0.6, [1, 0.6, 0.35]), kind('clock', 1.9, [2.3, 3.5], 0.22, [1, 0, 0.2]),
   kind('buttercup', 1.05, [3.4, 6], 1, [1, 0.45, 0.5]), kind('bellflower', 1.05, [2.6, 4.6], 0.9, [1, 0, 0.1]), kind('yarrow', 1.7, [4.2, 6.6], 0.6, [1, 0.1, 0.15]), kind('plantain', 1.1, [2.6, 4.6], 0.8, [1, 0, 0.12]),
   kind('poppy', 1.5, [4.4, 7], 1.1, [1, 0.7, 0.6]), kind('cornflower', 1.4, [4.4, 6.8], 0.9, [1, 0.45, 0.5]), kind('sorrel', 1.7, [5.4, 8], 0.8, [1, 0, 0.1]), kind('aster', 0.85, [1.3, 2.4], 0.4, [1, 0.8, 0.45]),
 ]
-export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 1.9, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0)]
+export const EARED: readonly Kind[] = [other('panicle', 0.72, [5, 9], 1.2), other('timothy', 1.35, [4.6, 7.8], 0.9), other('quaking', 1.5, [3, 5], 1.2), other('straw', 1.9, [4, 7], 0.8), other('trefoil', 0.36, [1, 1], 0), other('moss', 1.1, [1, 1], 0), other('stone', 2.3, [1, 1], 0), other('litter', 3.4, [1, 1], 0)]
