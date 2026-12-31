@@ -34,7 +34,9 @@ test('in the pause a tree before him goes too, and beside him it stays', () => {
 })
 // The second one's picture 23 (2026-12-31): flamingos of glass before his cheese.
 test('what is smaller than a third of him stays before him, and what is larger is gone within nine ticks and stays gone', () => {
-  expect(box([-2, 1.9, 0], 0.4)).toBe(false)
+  expect(box([-2, 1.2, 0], 0.4)).toBe(false)
+  // But none stays before his face.
+  expect(box([-2, 2.9, 0], 0.4)).toBe(true)
   const all = goings(), at = (tick: number, z: number): number => { all.look(tick, { ...shot, on: him }); return all.of('bird', [-3, 1.5, z], [0.5, 0, 0], [0, 1.1, 0], [0, 0, 0.5], 'lives') }
   expect([at(100, 3), at(102, 0), at(105, 0), at(111, 0), at(112, 0)].map((u) => +u.toFixed(2))).toEqual([0, 0.22, 0.56, 1, 1])
   // At the edge of where it hides him it does not come and go.

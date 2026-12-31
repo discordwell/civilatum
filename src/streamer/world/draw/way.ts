@@ -10,6 +10,8 @@ const SHARE = 0.083, CUT = 0.026
 const LENS = 0.6
 /** He with his wheel is four metres high. Half of what a third of that is: whatever looks no larger beside him stays. */
 const THIRD = 0.62
+/** But not before his face: there it goes from so large on. How far over his middle that is, and half of how large. */
+const FACE = { from: 0.3, up: 0.8, half: 0.4 }
 /** Metres of half its size from which on it is a house: those stay, and the eye goes round them (ride/sight.ts). */
 export const HOUSE = 4.5
 /** So many times as large it may be in the pause: there nobody rolls on, and a crown is no house. */
@@ -36,7 +38,9 @@ export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Wh
   if (tall < 0.2 * axes.reduce((sum, b) => sum + Math.hypot(b[0], b[2]), 0) && m[1] - tall < him[1] - 1.5) return false
   const right = unit([-a[2], 1e-5, a[0]]), up = cross(right, way), off = sub(q, mul(way, t)), near = t / l, [w, h] = [along(right), along(up)], by = was ? BACK.by : 0
   // He and his wheel are there: half a metre to each side of his middle, and two up and down.
-  if (Math.max(w, h) > THIRD * near && Math.abs(dot(off, right)) < 0.8 * w + 0.68 * near + by && Math.abs(dot(off, up)) < 0.8 * h + 2.06 * near + by) return true
+  const aside = dot(off, right), over = dot(off, up)
+  if (Math.max(w, h) > FACE.from * near && Math.abs(aside) < 0.8 * w + FACE.half * near + by && Math.abs(over - FACE.up * near) < 0.8 * h + FACE.half * near + by) return true
+  if (Math.max(w, h) > THIRD * near && Math.abs(aside) < 0.8 * w + 0.68 * near + by && Math.abs(over) < 0.8 * h + 2.06 * near + by) return true
   // Beside him it stays, however large; but not right before the lens: there a balloon had taken an eighth of the picture.
   const p = whose === 'all' || (whose === 'lure' && near < LENS) ? shot.see(m) : null
   if (!p) return false
