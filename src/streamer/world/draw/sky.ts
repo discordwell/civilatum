@@ -34,7 +34,8 @@ ${HEAVEN}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
 ${UNDERSKY}
-// The nearer row. From left to right within its share of the sky, breadth, height above the sea,
+#if !AS_TRASH
+// The old games keep two rows of clouds. The nearer one: from left to right within its share of the sky, breadth, height above the sea,
 // and how cloudy it has to be before this one comes out. The units are degrees.
 const vec4 NEARBY[12]=vec4[12](
   vec4(11,21,10,16),vec4(18,17,10,54),vec4(13,24,14,53),vec4(11,18,10,24),
@@ -109,7 +110,7 @@ vec3 rowOfClouds(vec3 c, vec2 p, bool distant, vec3 light_, vec3 lit, vec3 dim, 
   return mix(c,tuft,w.a*t.show*.98*(1.-glare));
 }
 #endif
-#if AS_TRASH
+#else
 /** The clouds somebody has composed for this place (heavens.ts), from the farthest to the nearest. \`to\`: from the point to the sun, as angles; \`ahead\`: 1 where one looks towards it, -1 where it is behind one's back. */
 vec3 composed(vec3 c, vec2 p, vec2 to, float ahead, vec3 lit, vec3 dim, vec3 air, float px){
   float off=length(to);
@@ -322,13 +323,13 @@ vec3 heaven(vec3 d, float px){
     float rain=smoothstep(.05,.88,abs(lowRain.w));
     lit=mix(lit,low*.68+shade*.72,rain);
     dim=mix(dim,top*.43+shade*.21,rain);
-    float glare=(1.-smoothstep(.025,.11,near_))*.71;
-    // The far row drifts more slowly, and moves less as he rides. Only the view changes, never the seed.
-    float shift=dot(eye.xz,vec2(-d.z,d.x))*.00064+drift;
     vec3 air=airAt(vec3(d.x,.05,d.z));
 #if AS_TRASH
     c=composed(c,p,vec2(turn,disc_.y/max(length(disc_.xz),.05)-p.y),cos(turn),lit,dim,air,px);
 #else
+    float glare=(1.-smoothstep(.025,.11,near_))*.71;
+    // The far row drifts more slowly, and moves less as he rides. Only the view changes, never the seed.
+    float shift=dot(eye.xz,vec2(-d.z,d.x))*.00064+drift;
     c=rowOfClouds(c,p+vec2(shift*.46,0.),true,l,lit,dim,air,px,glare);
     c=rowOfClouds(c,p+vec2(shift-.07+eye.z*.001,0.),false,l,lit,dim,air,px,glare);
 #endif

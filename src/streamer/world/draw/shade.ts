@@ -301,8 +301,10 @@ vec3 turnedAway(vec3 lit, vec3 to, float much){
   vec3 sky=shade/max(bright(shade),.001);
   // Whoever has the sun behind him shows us his dark side, all of it.
   // A tenth as one sees it: of light that is much less, or his cheese would be grey there.
-  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.4,.3,to.y);
-  return mix(lit,mix(lit*mix(1.,.62,to.y),dark,k),much*worn_());
+  // Who stands in the shadow of a house is dark already, and has next to no side.
+  float open_=smoothstep(.015,.16,bright(lit)*film.x);
+  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.8,mix(.47,.42,to.y),open_);
+  return mix(lit,mix(lit*mix(1.,mix(.92,.68,open_),to.y),dark,k),much*worn_());
 }
 #ifdef FRAGMENT
 /**
@@ -317,13 +319,13 @@ vec2 inwards(float e){
 vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
   float much=to.y*max(smoothstep(0.,.55,to.x),to.z)*worn_(), night=discNight.w;
   if(much<=0.) return vec3(0.);
-  // In a picture as small as a tile it is two pixels all the same, and on something thin less than half of that.
-  float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.6,night),.4*lies.y);
-  float in_=1.-smoothstep(.25,1.,lies.x/max(px,.01));
+  // In a picture as small as a tile it is two pixels all the same, and something as thin as his tail has it on half of its side.
+  float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.6,night),.65*lies.y);
+  float in_=1.-smoothstep(.35,1.,lies.x/max(px,.01));
   vec3 hue=glow/max(max(glow.r,max(glow.g,glow.b)),1e-4);
   hue=mix(mix(hue,vec3(1.),.07),vec3(.5,.68,1.),night);
   // In the shade of a house too: somebody who lights a film holds it there.
-  return hue*in_*much*mix(.7,1.,sun)*mix(1.4,.55,night)*(1.-.5*deepIn(foot.xyz))/film.x;
+  return hue*in_*much*mix(.7,1.,sun)*mix(1.5,.55,night)*(1.-.5*deepIn(foot.xyz))/film.x;
 }
 #endif
 /** What the one lamp throws on it (Look.lamp). */

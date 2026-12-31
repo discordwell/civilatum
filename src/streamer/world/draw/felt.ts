@@ -282,7 +282,7 @@ void main(){
   float alpha=1.;
   if(fluff>0.){
     // Those that stand up along his outline catch the sun behind him, on its side.
-    lit+=glow*(.05+.12*edge);
+    lit+=glow*(.05+.16*to.y+.12*edge);
     alpha=fluff*mix(.32+.68*edge,1.,to.y*sat(to.x)*edge*his);
   }
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
@@ -298,7 +298,7 @@ void main(){
   if(his>.5&&wool_&&pale<=0.){
     // The front of his head keeps the light of his lamp; from there it goes over into the shade of his back.
     bool cheese_=K==Wax||K==Cheese||K==Crumb;
-    float dark=cheese_?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear||K==Stitch?.35:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
+    float dark=cheese_?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear?.35:K==Stitch?.1:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
     lit=turnedAway(lit,to,dark);
     if(K==Ear){
       // The sun comes through them from behind, red and warm, and the wool at their rim and the thread are dark before it.
@@ -307,7 +307,7 @@ void main(){
     }
     // On wool the edge is made of hairs: it ends at each of them somewhere else.
     // Inside an ear there are folds, and none of them is his outline.
-    if(ghost<=0.&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=edgeOfLight(fluff>0.?vec2(9.*e*e,99.):lies,to,sun,fuzz>0.?4.+5.5*nap.r:5.)*(1.-dived);
+    if(ghost<=0.&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=edgeOfLight(fluff>0.?vec2(6.*e*e,99.):lies,to,sun,fuzz>0.?5.+5.5*nap.r:K==Crumb?2.5:7.)*(1.-dived);
   }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.

@@ -17,7 +17,7 @@ const RING: readonly Hung[] = [
 /** Where a place has a sun that stays, it stands half behind one of them. */
 const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
   // Over where he begins hangs a cheese that somebody has bitten into.
-  plate: RING.map((c) => (c.form === 'twins' ? { form: 'cheese', at: 227, foot: 5, wide: 13 } : c)),
+  plate: RING.map((c) => (c.form === 'twins' ? { form: 'cheese', at: 227, foot: 6, wide: 9 } : c)),
   // The sun at 190, 7 high.
   trail: [
     { form: 'bank', at: 193, foot: 2.9, wide: 46 }, { form: 'lean', at: 165, foot: 5.4, wide: 21, turned: true },
@@ -44,7 +44,7 @@ const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
   // The sun at 43, 18 high. Over the road back to the mountain somebody waves.
   rally: [
     { form: 'reef', at: 16, foot: 0.8, wide: 42 }, { form: 'tower', at: 51, foot: 8.2, wide: 23, turned: true },
-    { form: 'hand', at: 313, foot: 3.8, wide: 11 }, { form: 'bank', at: 289, foot: 0.7, wide: 42 },
+    { form: 'hand', at: 313, foot: 3.6, wide: 7.5 }, { form: 'bank', at: 289, foot: 0.7, wide: 42 },
     { form: 'twins', at: 205, foot: 5.2, wide: 20 }, { form: 'bank', at: 180, foot: 0.7, wide: 40, turned: true },
   ],
 }

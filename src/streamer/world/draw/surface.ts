@@ -579,7 +579,7 @@ void main(){
 #if !AS_OLD
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*.18+shade*.6)*(.55+.45*n.y)*.7;
-  if(K!=FLAT&&K!=GLOW&&!screen_) lit=turnedAway(lit,to,.8)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,5.));
+  if(K!=FLAT&&K!=GLOW&&!screen_) lit=turnedAway(lit,to,.8)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,7.));
 #endif
 #endif
 #if defined(LIVE) && !defined(HERO) && !AS_OLD
