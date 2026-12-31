@@ -15,9 +15,10 @@ const BASE = -7.22
 const RIM = BASE + 6.4
 /** How large a triangle is that does for the whole island, in square metres. */
 const LARGE = 0.47
-/** In the climb: up to so many metres one sees every fold and crumb, and from how far on only what is large. Whoever is asleep up there is all there up to so many, and beyond that what is
+/** In the climb: up to so many metres one sees every fold and crumb, all of the floor on which he is and the next one (24 until 2026-12-31: then the barrels beside him had eight corners); and
+ * from how far on only what is large. Whoever is asleep up there is all there up to so many, and beyond that what is
  * larger than so many square metres of him: they were 80,000 triangles in every picture that had the Heap in it. */
-const CLOSE = 24, HALF = { upto: 110, least: 0.02 }, DOZES = { all: 60, least: 0.12 }
+const CLOSE = 46, HALF = { upto: 110, least: 0.02 }, DOZES = { all: 60, least: 0.12 }
 /** The climb's things that move, as they stand while nobody is in there. */
 export const ASLEEP = 'heap.asleep'
 

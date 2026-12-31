@@ -69,6 +69,10 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   const [fresh, runs] = [(from?: State) => begun(w, 0, from), (t: State) => tick(w, t, {})]
   const on = takeUp(w, { level: 0, s: kept() }, fresh, runs)
   expect([on.tick, on.fall?.tick, on.found]).toEqual([s.tick, s.fall!.tick, ['duck']])
+  // What he has knocked over lies there still, if the island is the same; if something new stands on it the numbers are others, and a cone would lie where a can had been (2026-12-31).
+  expect(kept().loose.length).toBeGreaterThan(0)
+  expect(on.loose.map((l) => l.i)).toEqual(kept().loose.map((l) => l.i))
+  expect(takeUp(w, { level: 0, s: { ...kept(), of: 1 } }, fresh, runs).loose).toEqual([])
   const paused = kept()
   cheese.key!(rulesOf(paused), 'p', paused, w)
   expect(rulesOf(paused).pause).not.toBeNull()
