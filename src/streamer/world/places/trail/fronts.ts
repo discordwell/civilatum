@@ -101,17 +101,19 @@ function battens(s: Sink, f: Frame, high: number): void {
   for (const side of sides) slab(s, f, [-0.32, high * 0.46, side * 2.9], [0.12, high * 0.46, 0.2], raw)
   for (const y of [high * 0.16, high * 0.8]) slab(s, f, [-0.32, y, 0], [0.1, 0.18, 2.7], tinted(raw, 0.9))
 }
-/** What the crate it came out of says on its other side, for whoever looks behind it. It was set up the wrong way round. */
-const says = (id: string, y: number, text: string, under: string): Prop => ({
+/** What the crate it came out of says on its other side, for whoever looks behind it. It was set up the wrong way round. On its paper label: on the dark boards nobody could read it. `up`: so far above the
+ * name the other line is, for a batten goes across. */
+const says = (id: string, y: number, text: string, under: string, up = 1.15): Prop => ({
   id: `back ${id}`, seen: 60, plain: 60,
   draw(s) {
-    const g = at(WORLD, [-0.23, y, 0], -Math.PI / 2)
-    words(s, at(g, [0, 0.4, 0], 0, 0, Math.PI), text, { high: 1.15, colour: ink, wide: 5.2 })
-    words(s, at(g, [0, 1.7, 0], 0, 0, Math.PI), under, { high: 0.5, colour: ink, wide: 5 })
+    const g = at(WORLD, [-0.245, y, 0], -Math.PI / 2, 0, 0)
+    box(s, at(g, [0, up / 2 - 0.08, -0.012]), [2.62, up / 2 + 0.62, 0.012], hex(0xf3e3c0), STUFF.paper)
+    words(s, at(g, [0, 0, 0.012], 0, 0, Math.PI), text, { high: 1.1, colour: ink, wide: 4.7 })
+    words(s, at(g, [0, up, 0.012], 0, 0, Math.PI), under, { high: 0.5, colour: ink, wide: 4.7 })
   },
 })
 export const BACKS: Partial<Record<string, Prop>> = {
-  hotel: says('hotel', 6.3, 'PEACHES', 'THIS SIDE UP'), undertaker: says('undertaker', 3.5, 'PRUNES', 'KEEP DRY'), saloon: says('saloon', 3.5, 'ORANGES', 'FRAGILE'),
+  hotel: says('hotel', 6.3, 'PEACHES', 'THIS SIDE UP', 1.6), undertaker: says('undertaker', 3.85, 'PRUNES', 'KEEP DRY'), saloon: says('saloon', 3.85, 'ORANGES', 'FRAGILE'),
 }
 
 export const HIGH = { hotel: 10.6, bank: 9, undertaker: 9.8, saloon: 9.4 } as const

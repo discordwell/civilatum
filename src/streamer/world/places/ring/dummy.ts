@@ -117,7 +117,9 @@ function carton(s: Sink): void {
   }
   pad(0, 3.16, 0.5, 0.2)
   box(s, at(back, [0, 1.7, 0.03]), [1.6, 1.6, 0.02], ink, STUFF.flat)
-  write(s, at(f, [0.89, 3.2, 0], Math.PI / 2, -0.02), '1x HUMAN', { high: 0.3, fat: 0.6 })
+  // A label across the slit: on the foam alone half of it hung before the dark.
+  box(s, at(f, [0.88, 3.2, 0], Math.PI / 2), [0.98, 0.2, 0.012], hex(0xf6ecd2), STUFF.paper)
+  write(s, at(f, [0.895, 3.2, 0], Math.PI / 2, 0), '1x HUMAN', { high: 0.26, fat: 0.6 })
   for (const k of sides) {
     const g = at(f, [0.15, 2.2, k * 1.82], k > 0 ? 0 : Math.PI)
     write(s, g, '1x HUMAN', { high: 0.26, wide: 1.2, fat: 0.6, seed: 3 + k })
