@@ -51,7 +51,8 @@ export function lostAt(s: State, w: World, { steered, lifted }: { steered: numbe
 }
 /** On the mountain it has something to do for him: over the spot, or up to where he was. */
 export function helps(s: State): boolean {
-  if (!idles(s) || !isFree(s) || s.ride.air || storyOf(s)?.show) return false
+  // Nor while he has it in his own hand (isle/finale).
+  if (!idles(s) || cursorOf(s)!.hand || !isFree(s) || s.ride.air || storyOf(s)?.show) return false
   return !!asks(s) || (offers(s) && flat(MAT.at, s.ride.at) < MAT.near)
 }
 /** The doormat (places/heap/mat.ts): half of it along x and z; at its upper end the arrow waits, where whoever stands on it sees it; from so near it waits over it, and so far off or so far up the road it has waited in vain. */
