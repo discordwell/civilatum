@@ -296,8 +296,10 @@ export function cardState(card: Card, s: State, n: number, shape = 16 / 9): Stat
   const moments = [
     ...title.map((_, i) => say(landed(i), 'letter', 0.55, String(i))), say(HIS, 'land', 0.9), say(HIS + 5, 'enough', 0.8), say(TELLS, 'box', 0.5),
   ].filter((m) => m.tick <= tick)
+  // His balloon is over him there too, and not where he had it last: its string had hung down behind the title.
+  const gifts = s.gifts?.float ? { ...s.gifts, float: { ...s.gifts.float, at: add(add(spot, at.x, 1.9 + 0.16 * Math.sin(n / 17)), [0, 1, 0], 4.5), v: [0, 0, 0] as V3 } } : s.gifts
   return {
-    ...s, tick, ride, moments, fall: null, rail: null, held: null, foot: null, rider: null, load: null, acting: undefined, act: left > 0 ? null : { kind: 'cheer', tick: s.tick + 1 + HIS },
+    ...s, tick, ride, moments, ...(gifts && { gifts }), fall: null, rail: null, held: null, foot: null, rider: null, load: null, acting: undefined, act: left > 0 ? null : { kind: 'cheer', tick: s.tick + 1 + HIS },
     sway: s.sway.map(([a, b]) => [a * 0.3 * Math.max(0, left / HIS), b * 0.3 * Math.max(0, left / HIS)]), slick: undefined,
   }
 }
