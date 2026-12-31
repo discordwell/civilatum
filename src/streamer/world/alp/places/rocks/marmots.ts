@@ -1,0 +1,101 @@
+import { ball, turned, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { lives } from '../../../cast/craft/alive'
+import { marmot } from '../../../cast/figures/marmot'
+import { clamp, mix, rise } from '../../../land/noise'
+import { smoke } from '../../../isle/pocket/smoke'
+import { say } from '../../../ride/moments'
+import { wrap } from '../../../ride/tuning'
+import type { Body, Prop, Site, State } from '../../../types'
+import { ALP } from '../../stuff'
+import { MOUND, RUNS } from './plan'
+import { lumps, skin } from './skin'
+
+// The marmots on the brow: one of them always stands and looks. When he comes into sight that one whistles, and they are gone, plop, plop, plop. Whoever then waits has one of them behind him.
+
+/** Where each has its door, and how large it is; the first is the one who watches. */
+const HOMES: readonly (readonly [x: number, z: number, size: number])[] = [[117.5, -268.5, 1], [98.6, -262.5, 0.94], [111.8, -260.5, 1.04], [104.4, -256.5, 0.9], [97.4, -253, 0.98], [110.4, -251.8, 0.95], [91.4, -266.5, 0.86]]
+const EARTH: RGB = [0.45, 0.35, 0.25], PALE: RGB = [0.6, 0.5, 0.38]
+/** What they have dug out, trodden flat, and the hole in the middle of it. */
+const heap = (r: number, high: number, hole: number, seed: number) => (s: Parameters<Prop['draw']>[0]): void => {
+  const [n, m] = [30, 13], points: V3[] = []
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2, u = j / m, d = mix(r * (1 + 0.16 * Math.sin(a * 2 + seed) + 0.07 * Math.sin(a * 5 - seed)), hole, u), p: V3 = [Math.cos(a) * d, 0, Math.sin(a) * d], lip = hole ? 1 - 0.55 * rise(0.86, 1, u) : 1
+    points.push([p[0], high * (1 - (1 - rise(0, 0.9, u))) * lip - 0.25 * (1 - rise(0, 0.12, u)) + 0.09 * lumps([p[0] + seed * 9, 0, p[2]], 1.1, seed) * rise(0, 0.2, u), p[2]])
+  }
+  if (hole) for (let j = 1; j <= 4; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, d = hole * (1 - 0.12 * j); points.push([Math.cos(a) * d, high * 0.45 - j * 0.7, Math.sin(a) * d]) }
+  skin(s, points, n + 1, (_p, _n, i, j) => { const k = j > m ? 0.42 - 0.09 * (j - m) : 0.92 + 0.16 * Math.sin(i * 1.7 + j), pale = j > m ? 0 : rise(0.3, 0.9, j / m); return [mix(EARTH[0], PALE[0], pale) * k, mix(EARTH[1], PALE[1], pale) * k, mix(EARTH[2], PALE[2], pale) * k] }, ALP.soil, { round: true, turn: true })
+}
+const DOORS: readonly Prop[] = HOMES.map(([, , size], i) => ({ id: `burrow${i}`, seen: 260, draw: heap(3.9 * size, 0.95, 1.75 * size, i + 1) }))
+const KICKER: Prop = { id: 'mound', seen: 400, draw: heap(5.6, 1.9, 0, 21) }
+
+/** How far each is out of its hole, 0 to 1, and where it wants to be; how long until it moves; the tick of the last whistle; how long he has been waiting, and who looks at his back. */
+interface Me { up: number[]; to: number[]; wait: number[]; sang: number; calm: number; behind: number; fled: number }
+export function marmots(site: Site): void {
+  HOMES.forEach(([x, z], i) => site.put(DOORS[i]!, x, z, { y: 0.05, yaw: i * 1.3 }))
+  site.put(KICKER, MOUND.x, MOUND.z, { y: 0 })
+  const ground = HOMES.map(([x, z]) => site.land(x, z)), mid: V3 = [105, ground[3]!, -260], leaps = RUNS.near(MOUND.x, MOUND.z).s
+  /** How long a row of them takes to go: ticks from one to the next. */
+  const PLOP = 6
+  const flees = (me: Me, s: State, order: (i: number) => number, each = PLOP): void => {
+    const turns = HOMES.map((_, i) => i).sort((a, b) => order(a) - order(b))
+    turns.forEach((i, k) => { if (me.to[i]) { me.to[i] = 0; me.wait[i] = 8 + k * each } })
+    me.fled = s.tick
+  }
+  site.actor<Me>({
+    id: 'rocks.marmots', at: mid, wakes: 260, seen: 320,
+    begin: () => ({ up: HOMES.map((_, i) => (i < 5 ? 1 : 0)), to: HOMES.map((_, i) => (i < 5 ? 1 : 0)), wait: HOMES.map(() => 0), sang: -9999, calm: 0, behind: -1, fled: -9999 }),
+    step(me, s) {
+      const p = s.fall?.him.at ?? s.ride.at, far = Math.hypot(p[0] - mid[0], p[2] - mid[2]), sledge = s.rail?.id === 'rocks.sledge' ? s.rail.along : -1
+      const from = (i: number): number => Math.hypot(p[0] - HOMES[i]![0], p[2] - HOMES[i]![1])
+      if (sledge > 0) {
+        // They have seen a sledge before. They all stand, and look, until it is there.
+        if (sledge < leaps - 26 && sledge > 20) me.to.forEach((t, i) => { if (!t) { me.to[i] = 1; me.wait[i] = 10 + ((i * 37) % 50) } })
+        if (sledge > leaps - 44 && s.tick - me.sang > 400) { me.sang = s.tick; say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot') }
+        if (sledge > leaps - 24 && me.to.some(Boolean)) { flees(me, s, (i) => -HOMES[i]![1] - (i ? 0 : 99), 5); me.wait = me.wait.map((w) => Math.max(1, w - 6)) }
+        me.behind = -1
+      } else if (me.to.some(Boolean) && me.behind < 0) {
+        if (far < 40) {
+          me.sang = s.tick
+          say(s, 'whistle', 2, [HOMES[0]![0], ground[0]! + 7, HOMES[0]![1]], 0.9, 'marmot')
+          flees(me, s, from)
+        }
+      } else if (me.behind < 0) {
+        me.calm = Math.abs(s.ride.v) < 1.2 && far < 34 && !s.fall ? me.calm + 1 : 0
+        if (me.calm > 240) {
+          // Behind his back, as near as can be.
+          let best = 99
+          HOMES.forEach((_, i) => { const a = Math.abs(wrap(Math.atan2(p[2] - HOMES[i]![1], HOMES[i]![0] - p[0]) - s.ride.yaw)), d = from(i); if (d > 4.5 && d < 26 && a > 1.7 && d < best) [best, me.behind] = [d, i] })
+          if (me.behind < 0) HOMES.forEach((_, i) => { const d = from(i); if (d > 6 && d < best) [best, me.behind] = [d, i] })
+          if (me.behind >= 0) { me.to[me.behind] = 1; me.wait[me.behind] = 1; me.calm = 0 }
+        } else if (far > 52 && s.tick - me.fled > 240) HOMES.forEach((_, i) => { if (i < 5) { me.to[i] = 1; me.wait[i] = 20 + i * 45 } })
+      } else {
+        // It has looked at him long enough, or he has moved.
+        const i = me.behind, a = Math.abs(wrap(Math.atan2(p[2] - HOMES[i]![1], HOMES[i]![0] - p[0]) - s.ride.yaw))
+        if (Math.abs(s.ride.v) > 2 || (me.up[i]! > 0.9 && a < 0.7 && ++me.calm > 26) || from(i) < 4) { me.to[i] = 0; me.wait[i] = 2; me.behind = -1; me.calm = 0 }
+      }
+      me.up = me.up.map((u, i) => {
+        if (me.wait[i]! > 0) { me.wait[i]!--; if (!me.wait[i]) { const [x, z] = HOMES[i]!; if (!me.to[i]) say(s, 'plop', 1, [x, ground[i]! + 1, z], 0.5 + 0.1 * (i % 3), 'marmot') } return u }
+        // Down like a stone; up as somebody comes up who is not sure.
+        return me.to[i] ? Math.min(1, u + (u < 0.42 || i !== me.behind ? 0.028 : 0.012)) : Math.max(0, u - 0.075)
+      })
+    },
+    draw(me, sink, s) {
+      HOMES.forEach(([x, z, size], i) => {
+        const u = me.up[i]!
+        if (u > 0) {
+          const out = me.to[i] ? rise(0, 1, u) + 0.03 * Math.sin(clamp(u) * Math.PI) : u * u, high = 8.2 * size, k = size
+          const seen = Math.atan2(-(s.ride.at[2] - z), s.ride.at[0] - x), own = [-1.1, -2.2, -0.5, -1.7, -2.6, -0.9, 2.8][i]!, near = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z), yaw = own + clamp(wrap(seen - own), -1.2, 1.2) * (1 - rise(60, 110, near)) * 0.8
+          const f = turned([x, ground[i]! + 0.35 - high * (1 - out), z], yaw), sings = i ? 0 : clamp(1 - Math.abs(s.tick - me.sang - 12) / 14)
+          marmot(sink, { ...f, x: [f.x[0] * k, f.x[1] * k, f.x[2] * k], y: [f.y[0] * k, f.y[1] * k, f.y[2] * k], z: [f.z[0] * k, f.z[1] * k, f.z[2] * k] }, { tall: 1 - rise(28, 70, near), calls: sings, live: lives(s, me, i) })
+        }
+        // A little earth comes after whoever has gone.
+        if (!me.to[i] && u < 0.5 && s.tick - me.fled < 160) {
+          const t = clamp((0.5 - u) * 2) * 0.5 + 0.02, gone = clamp((s.tick - me.fled) / 160)
+          for (let q = 0; q < 5; q++) { const a = q * 1.26 + i; smoke([x + Math.cos(a) * (1.2 + 2.2 * gone), ground[i]! + 0.9 + 1.4 * t - gone, z + Math.sin(a) * (1.2 + 2.2 * gone)], 0.5 + 1.1 * gone, PALE, 0.34 * (1 - gone), q + i) }
+          if (gone < 0.4) for (let q = 0; q < 4; q++) { const a = q * 1.7 + i * 2, v = gone * 2.6; ball(sink, turned([x + Math.cos(a) * v * 1.4, ground[i]! + 0.8 + v * 2.6 - v * v * 3, z + Math.sin(a) * v * 1.4], a), [0.13, 0.1, 0.12], EARTH, ALP.soil, 6) }
+        }
+      })
+    },
+    body: (me): Body[] => HOMES.flatMap(([x, z, size], i): Body[] => (me.up[i]! > 0.6 ? [{ shape: 'post', f: turned([x, ground[i]! + 3.4 * size, z], 0), half: [1.5 * size, 3.4 * size, 1.5 * size], floor: 'cloth', gives: true }] : [])),
+  })
+}

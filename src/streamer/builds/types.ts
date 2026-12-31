@@ -8,11 +8,11 @@ import type { Quat, Vec3 } from './math'
 import type { ChaseView } from './picture'
 
 /** The project's tier, 0 (an empty baseplate) to 8 (the release). The economy's build points pick it. */
-export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | /** The finished game (ladder.ts FINISHED): nobody builds it any more. */ 9
 
 /** One build per tier: the car prototypes, then the mouse. */
 export type CarBuild = 'baseplate' | 'trailWest' | 'carGame' | 'coneRally' | 'flipLot' | 'lastExit'
-export type MouseBuild = 'mouseGame' | 'bigCheeseBeta' | 'bigCheese'
+export type MouseBuild = 'mouseGame' | 'bigCheeseBeta' | 'bigCheese' | 'alp'
 export type BuildId = CarBuild | MouseBuild
 
 /** A feature: what a terminal builds, what holds bugs, what a playtest stamps. */
@@ -438,7 +438,7 @@ export type Moment =
   | { kind: 'emptyBaseplate'; t: number; weight: number }
   /** The mouse fell this far. */
   /** `act`: which act of the way up the mountain has thrown him off (world/places/heap/way/). */
-  | { kind: 'fall'; t: number; metres: number; weight: number; act?: string }
+  | { kind: 'fall'; t: number; metres: number; weight: number; act?: string; /** Over which place of the map. */ where?: string }
   /** He comes into one of them for the first time in this playtest. */
   | { kind: 'act'; t: number; act: string; weight: number }
   /** It wobbled, and did not fall. */
@@ -448,11 +448,15 @@ export type Moment =
   /** He found a hat, which is his from now on. */
   | { kind: 'hat'; t: number; hat: string; weight: number }
   /** He came to a place of the open world for the first time in this playtest; `file` is its name in the trash. */
-  | { kind: 'place'; t: number; file: string; at: Spot; weight: number }
+  | { kind: 'place'; t: number; file: string; /** Its id on the map. */ where?: string; at: Spot; weight: number }
+  /** One of the bells of the finished game has rung (a Moment of the world with the kind 'bell'); `bell` is where it hangs. */
+  | { kind: 'bell'; t: number; bell: string; weight: number }
   /** Something else worth a look: the open world has more of them than chat has words for. */
   | { kind: 'wow'; t: number; weight: number }
   /** Nobody sees this: what the game wants to have again in its next playtest (world/types.ts Game keep). */
   | { kind: 'memory'; t: number; memory: unknown; weight: 0 }
+  /** Nor this: where he stands in the finished game and how far he has got, for the next time he plays it. */
+  | { kind: 'stands'; t: number; at: Spot; got: GoalProgress; weight: 0 }
 
 /** A line the HUD shows for a moment. */
 export interface Toast {
@@ -641,6 +645,8 @@ export interface WorldTest extends TestState {
   wowAt: number
   /** What the game last wanted to have again, as JSON. */
   memory: string
+  /** Where the run was last told that he stands. */
+  stood?: Spot['at']
   /** How often he has got somewhere (Game.marks), as far as the stream knows. */
   marks?: number
 }

@@ -5,18 +5,43 @@ import { hats } from '../hats'
 import { top } from '../hats/sunday'
 import { lastSaid } from '../ride/moments'
 import { headway } from '../ride/splat'
-import type { Frame, Hat, HatMove, State } from '../types'
+import type { Frame, Hat, HatMove, Profile, State } from '../types'
 import { swimming } from './water'
 import { scale, size, zero } from './frame'
 
 /** The top hat is the beetle's own and none of the thirty: he gives it away (places/heap/beetle.ts). */
 let [byName, known]: [Map<string, Hat>, readonly Hat[]] = [new Map(), []]
+/** Those of another world than the island: they come with it (alp/hats/index.ts). */
+const others = new Map<string, Hat>()
+export const brings = (more: readonly Hat[]): void => { for (const h of more) others.set(h.id, h) }
 /** A hat by its name; a name that nobody has drawn gets one of the thirty, always the same. */
 export function hatOf(id: string): Hat {
   // On Big Cheese's own page they come after the first picture (cheese/himLater.ts).
   if (known !== hats) [byName, known] = [new Map([...hats, top].map((h) => [h.id, h])), hats]
-  return byName.get(id) ?? hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
+  return byName.get(id) ?? others.get(id) ?? hats[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % hats.length]!
 }
+/** The crown of his helmet, for whatever is hollow and sits on it: a ball as round as that. */
+const HELMET: Profile = Array.from({ length: 9 }, (_, i) => { const d = i * 0.05; return [d, Math.sqrt(2 * 1.1 * d - d * d)] as const })
+const wide = (p: Profile, far: number): number => {
+  const i = p.findIndex(([d]) => d >= far)
+  if (i < 1) return p[i < 0 ? p.length - 1 : 0]![1]
+  const [[a, r], [b, q]] = [p[i - 1]!, p[i]!]
+  return r + ((q - r) * (far - a)) / (b - a || 1)
+}
+/** How far a hollow hat comes down over the one below it, or over his helmet, before the two touch. */
+export function sinks(under: Hat | null, over: Hat): number {
+  const crown = under ? under.crown : HELMET, hollow = over.hollow
+  if (!crown || !hollow) return 0
+  const deep = hollow.at(-1)![0]
+  let s = 0
+  for (let next = 0.01; next <= deep; next += 0.01) {
+    for (let d = 0; d <= next; d += 0.02) if (wide(crown, d) > wide(hollow, next - d)) return s
+    s = next
+  }
+  return s
+}
+/** How much higher than the foot of a hat the next one has its own. */
+export const rises = (hat: Hat, next?: Hat): number => hat.tall - 0.02 - (next ? sinks(hat, next) : 0)
 /** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */
 export const LANDS = 24
 /** One that somebody throws over to him takes longer: one is to see what it is (isle/cursor/prize.ts). */
@@ -96,6 +121,7 @@ export function tower(m: Sink, s: State, lid: Frame) {
   const n = s.hats.length - Number(!!flies && s.tick - flies.tick < landsIn(flies.what!) && s.hats.at(-1) === flies.what)
   let trail = 0
   const r = s.ride, swims = !s.fall && !s.foot && r.kind === 'wheel' && ((r.ring ?? 0) > 0 || r.wet > 0.8)
+  if (n) o = atIn(base, [0, -sinks(null, hatOf(s.hats[0])), 0])
   const leans = (i: number): Frame => {
     const [x, z] = s.sway[i] ?? [0, 0]
     return within(base, turned(zero, Math.sin(i * 4) * 0.35, clamp(z, -1, 1), clamp(-x, -1, 1)))
@@ -111,7 +137,7 @@ export function tower(m: Sink, s: State, lid: Frame) {
     const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk)), lies = s.fall ? loose(here, s, i, k) : here
     const up = unit([lies.x[1], lies.y[1], lies.z[1]])
     work.clear()
-    hat.draw(work, s.tick / 60, { ...move, up, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
+    hat.draw(work, s.tick / 60, { ...move, ...hat.knows?.(s), up, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
     if (swims && r.kind === 'wheel') {
       const width = 1.42 * k
       stamp(m, work, swimming(s, r, i, k, hat.tall, trail + width / 2), k)
@@ -119,7 +145,7 @@ export function tower(m: Sink, s: State, lid: Frame) {
       continue
     }
     stamp(m, work, lies)
-    o = atIn(here, [0, hat.tall - 0.02, 0])
+    o = atIn(here, [0, rises(hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined), 0])
   }
   return o
 }

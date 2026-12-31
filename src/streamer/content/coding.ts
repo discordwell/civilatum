@@ -1737,7 +1737,7 @@ export const EVENT_REPLIES: Record<ReplyEvent, string[]> = {
 }
 
 /** A new build is there. */
-export const TIER_REPLIES: Record<Tier, string> = {
+export const TIER_REPLIES: Partial<Record<Tier, string>> = {
   0: 'Baseplate: an empty grey plate and a spawn pad. There is nothing to play yet.',
   1: 'Trail West is playable: one wagon, 16 colours, two oxen. The oxen are ready.',
   2: 'CAR GAME (1) is playable: a grey box, four wheels, a flag 90 m away.',

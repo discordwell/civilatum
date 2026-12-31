@@ -43,6 +43,7 @@ export const AUDIENCE = {
   // ---- content (stream.md 3): each source's value a second at full share ----
   chatValue: 0.3, // just chatting
   inboxValue: 0.2, // mail is dull
+  shopValue: 0.6, // what people write about his game: chat reads along
   codeBase: 0.25,
   codeFresh: 1, // code = 0.25 + 1.0 x novelty
   codeWearSec: 300, // novelty x e^(-share dt / 300) while on stream
@@ -101,6 +102,13 @@ export const AUDIENCE = {
    * falls off now and then. Regression (three newcomers, 2026-12-29): a second look at a game took interest from 50 to 30 while one played well and answered
    * everybody, and the bar read as "stop playing this". (user, 2026-12-20) "TOTALLY FINE AND GOOD EMERGENT GAMEPLAY".
    */
+  /**
+   * The finished game, once it is out and he goes on (sim/afterwards.ts): (user, 2026-12-31) "super polished and people like watching". Played it is the best there
+   * is on the desk, and stays so: whoever plays it, says something now and then and has a face holds chat over 95; in silence and with no face about 80. On
+   * autopilot it is a good evening and no more.
+   */
+  finishedPlayed: 6,
+  finishedWatched: 1.6,
   gamePlayed: 1.5,
   gamePlayedSec: 10,
   /**
@@ -219,6 +227,8 @@ export const AUDIENCE = {
    */
   deadStreamFans: 0.2,
   fanCap: 250_000,
+  /** Once his game is out: everybody plays it, and the best days begin. */
+  fanCapAfter: 1_000_000,
   fanFloor: 2_000,
   startFans: 40_000,
   /**

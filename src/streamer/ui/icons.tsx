@@ -62,6 +62,12 @@ const PATHS = {
       <circle cx="8" cy="8" r="2" fill="currentColor" />
     </>
   ),
+  shop: (
+    <>
+      <path {...S} d="M4.6 7.5h7.2l1.4 5a1 1 0 0 1-1 1.3H4.2a1 1 0 0 1-1-1.3Z" />
+      <path {...S} d="M5 7.3a3.2 3.6 0 0 1 6.4 0M3.6 11.6 1 8.4" />
+    </>
+  ),
   bolt: <path d="M9.3 1.3 3.3 9.3H8l-1.3 5.4 6-8H8Z" fill="currentColor" />,
 } satisfies Record<string, ReactElement>
 

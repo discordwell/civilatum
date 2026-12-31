@@ -1,0 +1,215 @@
+// His coat, as it grows. For any point of him: which way the hair lies there, how long it is, how far it stands off, and what colour. The same is asked by the locks that lie on him (below) and by the skin under them
+// (he.ts), so that the one goes on where the other ends. And the locks themselves: ribbons of a few hairs each, turned to whoever looks, lit where they stand.
+import { fitted } from '../fit'
+import { cloth as c } from '../sculpt'
+import { COMMON } from '../shade'
+
+/** Hairs side by side on one lock. */
+export const STRANDS = 4
+
+/** What goes from the corners of him to the points of the picture. Of a lock \`Q\` is nothing, \`D\` the light of the sky where it stands, \`strand\` its colour and how much sun it has. */
+export const PORTS = `
+PORT vec3 P,N,Q,D,comb,fluff;
+PORT vec4 detail,strand;
+flat PORT int K;
+flat PORT vec4 face, mood; // mood: red in the face, stars before his eyes, the tick, how much the farther eye it is
+flat PORT vec4 looks_, lid_, sill_; // of an eye: where it looks, the plane of the upper lid and of the lower one; and in the fourth numbers how far the light in it has gone
+`
+
+export const SHADED = `
+/** Somebody holds a sheet of white paper beside whoever lights a film for him: in the shade there is a little of the warm sun on him after all, and one always sees his face. Where the sun is it does nothing. */
+vec3 shaded(vec3 n,float sun){
+  vec3 hue=mix(glow*.3+vec3(bright(shade))*.34,shade*.2+vec3(.02,.018,.016),discNight.w);
+  return hue*(.35+.65*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.92*sun*smoothstep(-.15,.4,dot(n,key)));
+}
+`
+
+export const COAT = `
+uniform vec4 upon;     // what is on him: wet, dusty, sawdust, snow, 0 to 1 each (worn.ts)
+struct Fur{ vec3 way; float long_,lift,wide,cream; };
+/** r: the place on him while he does nothing; n: which way the skin looks; along: how far down a limb; j: a number of its own, about 0. */
+Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
+  Fur h=Fur(vec3(-1.,0.,0.),.1,.42,.0084,0.);
+  float z=abs(r.z), side=r.z<0.?-1.:1.;
+  if(b==0&&(K==Face||K==Lid)){
+    // Away from the tip of his nose, over the forehead and the cheeks, and there it hangs.
+    h.way=r-vec3(.93,-.12,0.);
+    float cheek=smoothstep(.26,.46,z)*(1.-smoothstep(-.12,.14,r.y))*(1.-smoothstep(.3,.6,r.x)), chin=(1.-smoothstep(-.5,-.34,r.y));
+    h.way.y-=.5*cheek+.5*chin*(1.-smoothstep(.1,.5,r.x));
+    h.long_=mix(.13,.062,smoothstep(.22,.66,r.x))+.08*cheek+.045*chin*(1.-smoothstep(.3,.62,r.x));
+    h.lift=mix(.17,.4,cheek)+.12*chin;
+    // Round the eyes it is short and leaves them free.
+    vec3 v=r-vec3(.5,.004,.367*side);
+    float e=length(v*vec3(.55,1.,1.)), k=smoothstep(.17,.34,e);
+    h.way=mix(v/max(e,.01)*1.2+h.way*.3,h.way,k);
+    h.long_*=mix(.2,1.,k);
+    h.lift*=mix(.5,1.,k);
+    // Nothing hangs into his mouth.
+    float lips=(1.-smoothstep(.03,.13,abs(r.y-LIP+.02)))*(1.-smoothstep(MOUTH*.95,MOUTH*1.35,z))*smoothstep(.3,.5,r.x);
+    h.long_*=1.-.74*lips; h.lift*=1.-.6*lips;
+    // Under the strap it is pressed down.
+    float off=r.x-.187+.117*r.y, press=smoothstep(-.1,-.045,off)*(1.-smoothstep(.02,.055,off))*step(r.y,.3);
+    // What grows before it ends where the leather begins: one sees all of it, from the helmet down under his chin.
+    if(off>-.02&&r.y<.3) h.long_=min(h.long_,max(.012,off-.028));
+    h.long_*=1.-.7*press; h.lift*=1.-.8*press;
+    float snout=.065-r.y-.105*smoothstep(.14,.42,z)+j*.11;
+    h.cream=smoothstep(-.05,.045,snout)*smoothstep(.03,.27,r.x+j*.13);
+    h.wide=mix(.0078,.0052,max(smoothstep(.3,.66,r.x),1.-k));
+  }else if(K==Collar){
+    h.way=vec3(.12,-1.,0.); h.long_=.13; h.lift=.5; h.cream=smoothstep(.1,.24,r.x+j*.14);
+  }else if(K==Coat){
+    float front=smoothstep(.05,.34,r.x), low_=(1.-smoothstep(-.42,-.1,r.y));
+    h.way=vec3(.22*front-.25*(1.-front)*low_,-1.,.12*side*low_);
+    h.long_=mix(.12,.15,front)+.035*low_;
+    h.lift=mix(.24,.42,front);
+    h.cream=smoothstep(.16,.27,r.x+j*.13-r.y*.15);
+  }else if(K==Wool){
+    h.way=vec3(1.,0.,0.); h.long_=mix(.12,.05,clamp(along*.6,0.,1.)); h.lift=.24; h.wide=.0072;
+  }else if(K==Ear){
+    h.way=r-vec3(0.,-.36,b==2?.24:-.24);
+    float rim=smoothstep(.8,.95,at.x);
+    h.long_=.03+.014*rim; h.lift=.24; h.wide=.0036;
+  }else if(K==Cord){
+    h.way=vec3(1.,0.,0.); h.long_=mix(.14,.028,smoothstep(.8,4.2,along)); h.lift=.3; h.wide=mix(.009,.004,smoothstep(1.,4.5,along));
+  }else if(K==Brow){
+    h.way=vec3(-.25,.2,side); h.long_=.036; h.lift=.3; h.wide=.0042;
+  }else{
+    h.way=vec3(1.,0.,0.); h.long_=.026; h.lift=.16; h.wide=.004;
+  }
+  h.way-=n*dot(n,h.way);
+  h.way/=max(length(h.way),1e-4);
+  return h;
+}
+/** The colour of a hair, as light: the coat of a wood mouse, tawny, with darker ones among it and a darker back; cream below. \`own\`: which of all the hairs it is. */
+vec3 tawny(vec3 r,int b,float own,float cream){
+  float back=K==Coat?(1.-smoothstep(-.4,-.12,r.x))*(1.-.6*smoothstep(.1,.34,abs(r.z))):b==0&&K==Face?(1.-smoothstep(.02,.16,abs(r.z)))*smoothstep(.1,.3,r.y):0.;
+  vec3 brown=mix(vec3(.31,.142,.05),vec3(.55,.29,.118),own);
+  brown=mix(brown,vec3(.12,.058,.027),step(.9,own)*.12);
+  brown*=1.-.34*back;
+  if(K==Ear) brown=mix(brown,vec3(.52,.3,.17),.5);
+  if(K==Brow) brown=mix(vec3(.045,.021,.011),vec3(.12,.06,.028),own);
+  if(K==Cord) brown=mix(brown,vec3(.2,.1,.07),.5);
+  return mix(brown,mix(vec3(.72,.62,.47),vec3(.8,.74,.62),own),cream);
+}
+`
+
+/** Whether there is hair at all, and how much of it, for the choice of the roots. */
+const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 1.5], [c.Brow, 5], [c.Cord, 0.8]])
+/** How thick it stands: what is it, on which bone, where in that bone's frame, and how far along a limb or how far out on an ear. */
+export function grown(kind: number, _bone: number, x: number, y: number, z: number, along: number, over = 0): number {
+  const much = WOOL.get(kind) ?? 0
+  if (kind === c.Face) {
+    // Nothing on his nose, nothing in his eyes, and what is under the helmet nobody sees.
+    if (y > 0.36 || Math.hypot(x - 0.5, y, Math.abs(z) - 0.367) < 0.2) return 0
+    // Round his eyes and on his muzzle it is short, and there are more of them.
+    return much * (x > 0.5 || Math.hypot(x - 0.5, y, Math.abs(z) - 0.367) < 0.33 ? 2.1 : 1)
+  }
+  // Inside an ear is skin. At its root and on its rim there is some.
+  if (kind === c.Ear) return over > 0.5 && along < 0.88 ? 0 : much
+  if (kind === c.Cord) return along < 3.6 ? much * 2.6 : 0
+  if (kind === c.Coat) return y > 0.46 ? 0 : much
+  return much
+}
+
+const KNOWS = `
+${COMMON}
+${COAT}
+uniform int locks;     // 1: what is drawn now are his locks
+uniform float fewer;   // of all the locks there are this part is drawn, and each is so much broader
+uniform vec4 breeze;   // the wind where he is, over the land: which way, how hard; how much dew there is
+float some(float n){ return fract(sin(n*91.3458)*47453.5453); }
+const vec3 DENT=vec3(.36,.42,-.5);
+`
+
+/** What was sewn is not there: an animal has no seam round its ears. And somebody has once dropped his helmet. */
+const BARE = `
+  if(K==Stitch||K==Seam||K==Patch) q*=0.;
+  // His lips are no thread: they lie in the hair.
+  if(K==Thread) q-=normalize(n)*.0092;
+  if(b==1&&(K==Hat||K==Badge)){
+    vec3 to=q-DENT;
+    float deep=.05*exp(-dot(to,to)/.034), more=.012*exp(-dot(q-vec3(-.3,.45,.42),q-vec3(-.3,.45,.42))/.012);
+    vec3 grad=-deep*to/.017-more*(q-vec3(-.3,.45,.42))/.006, m=normalize(n);
+    q-=m*(deep+more);
+    n=normalize(m+(grad-m*dot(m,grad)));
+  }
+  // The strap lies in a furrow of his coat, and what grows before it falls over it.
+  if(K==Tape){ float up=(1.-smoothstep(.02,.2,q.y)); q.yz=vec2(-.045,0.)+(q.yz-vec2(-.045,0.))*(1.-.006*up); }
+  if(K==Tooth) q+=vec3(-.012,.013,0.);
+  if((K==Glass||K==Lid)&&face.x>.5){
+    // Shut, an eye is no ball that stands out: it lies flat under its lids.
+    Bead e=bead_(K==Glass?sign(point.z):sign(data.x));
+    q-=e.out_*max(dot(q-e.o,e.out_),0.)*.42*smoothstep(.5,1.,face.x);
+  }
+  // Claws, small ones: his fingers end narrower than fingers do.
+  if(K==Finger&&data.y>.8) q-=normalize(n)*.013*smoothstep(.8,.97,data.y)*(1.-smoothstep(.975,1.,data.y));
+  if((b==7||b==8)&&K==Paw&&point.x>.262) q.x+=(point.x-.262)*.7;
+  vec3 rest_=b==0&&K==Face?detail.xyz:q, way_=vec3(1.,0.,0.);
+  Fur fur_;
+  if(K==Face||K==Coat||K==Collar||K==Wool||K==Ear||K==Cord||K==Brow||K==Lid||K==Paw||K==Finger){
+    fur_=furAt(rest_,normalize(n),data.x,data.xy,b,locks!=0?data.w-.5:0.);
+    way_=fur_.way;
+  }
+  comb=mat3(f)*way_;
+`
+const GROWS = `if(locks!=0){
+    int corner=int(nth+.5);
+    float t=float(corner/2)*.5, s=float(corner%2)*2.-1., a=data.z*6.2831853, own=some(data.z+data.w*3.1), wet=upon.x;
+    vec3 n_=normalize(n), aside=cross(n_,way_), waves=sin(rest_.zxy*31.+rest_.yzx*15.)+.45*sin(rest_.yzx*67.-rest_.xyz*36.);
+    // Whoever stands beside each other bends the same way: that is what makes a coat of hairs.
+    vec3 way=normalize(way_+aside*(dot(waves,vec3(.15,.13,.1))+(data.z-.5)*mix(.34,.18,wet))+way_*.0001);
+    // One in eight is a guard hair: longer than the rest, thin, and it stands off. By those his outline is soft.
+    float guard=step(.88,data.w)*(1.-.8*wet)*(K==Ear||K==Brow||K==Paw?.4:1.), long_=fur_.long_*(.62+.62*own)*(1.+.42*guard), lift=(fur_.lift*(.8+.3*data.w+.2*waves.y)+.2*guard)*(1.-.6*wet);
+    // Up from the skin and then over: a lock is bent.
+    vec3 hang=lagsIn(f), out_=way*(t*.86+.14*t*t)+n_*lift*t*(1.12-.62*t)+aside*.16*cos(a*2.)*t*t;
+    // The wind goes over him in gusts, and what lies in its way stands up.
+    vec3 air_=transpose(mat3(f))*vec3(breeze.x,0.,breeze.y)/max(length(f[0].xyz),1e-4);
+    float gust=breeze.z*(.55+.45*sin(time*2.3+dot(f[3].xyz+q,vec3(1.7,.6,1.3))))*(1.+.35*sin(time*11.+a));
+    hang+=(air_+n_*.45*max(0.,-dot(air_,way)))*gust*.5;
+    hang-=n_*min(0.,dot(n_,hang));
+    q+=long_*(out_-n_*.09+hang*t*t);
+    vec3 v=transpose(mat3(f))*(eye-f[3].xyz)-q*dot(f[0].xyz,f[0].xyz), along_=way*(.86+.28*t)+n_*lift*(1.12-1.24*t)+hang*2.*t, turned_=cross(v,along_), across=turned_/max(length(turned_),1e-6);
+    // Not quite to us: each lies as it lies.
+    across=normalize(across+aside*.55*sign(dot(across,aside)+1e-5));
+    float px=pixelOf(f,v), wide=fur_.wide*(.8+.4*data.z)*(1.-.35*wet)*(1.-.55*guard)/sqrt(max(fewer,.02));
+    // Early and late some of them carry a drop of dew at their tip.
+    float drop=step(fract(data.w*97.31),.011*alpDeep.w*(1.-discNight.w)*(1.-smoothstep(.0022,.0034,px)))*(K==Face?step(rest_.x,.3):K==Coat||K==Collar?1.:0.);
+    q+=(max(long_,.045)-long_)*drop*(way*t+n_*.3*t);
+    wide=mix(wide,.0095,drop);
+    q+=across*s*max(wide*(1.-.72*t*t*(1.-drop)),px*.8);
+    comb=mat3(f)*along_;
+    // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
+    fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
+    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.),own);
+    detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
+    if(K==Coat||K==Collar){
+      // What of his chest is inside his head would grow into his open mouth.
+      vec3 in_=relative(pose[0],(f*vec4(point,1.)).xyz);
+      vec3 e_=(in_-vec3(.02,-.05,0.))/vec3(.6,.5+.2*gapes()*step(in_.y,-.1),.6);
+      if(dot(e_,e_)<1.) q=vec3(0.);
+    }
+    if(down<0&&b<2) q=vec3(0.);
+    if(b>=abs(down)) q=vec3(0.);
+  }else `
+const ENDS = `
+  mood=vec4(colour.y,extra.y,extra.z,hour.z);
+  looks_=vec4(gaze,hour.x);
+  if(K==Glass){ Bead e=bead_(sign(point.z)); float a=lids().y; sill=-(e.up*cos(a)-e.out_*sin(a)); }
+  lid_=vec4(brim,hour.y);
+  sill_=vec4(sill,0.);
+  if(locks!=0){
+    // Each lock is lit where it stands, and as a whole.
+    // Hair that stands out over his outline is seen from its side: it is lit as what one sees of him there.
+    vec3 n_=N/max(length(N),1e-6), V_=normalize(eye-P);
+    n_=normalize(n_+V_*max(.12-dot(n_,V_),0.)*1.25);
+    N=n_;
+    float sun=sunbeam(P+n_*.02,n_);
+    vec4 r=about(P,n_);
+    Q=vec3(0.);
+    D=dome(n_)*r.a+r.rgb;
+    strand.a=sun;
+  }
+`
+export const COAT_VERTEX = fitted({
+  // What the skin hands on by these names stays here, and goes on packed (ENDS).
+  ports: `${PORTS}vec4 colour,extra;\nvec3 gaze,brim,hour,sill;\n`, knows: KNOWS, bare: BARE, grows: GROWS, ends: ENDS })
