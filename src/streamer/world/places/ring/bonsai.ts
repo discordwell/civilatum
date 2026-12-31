@@ -1,0 +1,113 @@
+import { add, along, atIn, hex, mix3, mul, stamp, tube, turned, unit, WORLD, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { Distant, partOf, puff } from '../../../roll/props/kit'
+import { tyre } from '../../../roll/props/road'
+import { STUFF, type Actor, type Prop, type Site } from '../../types'
+
+// The tree one remembers, on the hill by the bell: a bonsai off somebody's desk, in its pot, and as tall as all the others. One of its branches is still wired. A kite has caught in it, and somebody has
+// hung a tyre on it.
+
+export const BONSAI = { x: 92, z: 132.5, yaw: 0.35 } as const
+const GLAZE = hex(0x1f7f8e), RIM = hex(0x59b7ba), EARTH = hex(0x5b4030), MOSS = hex(0x86ad3c), BARK = hex(0x8a5a3c), DARK = hex(0x5d3b2c), COPPER = hex(0xd9824a), NEEDLE = hex(0x2f8a55), TIP = hex(0x7cc05a), DEEP = hex(0x14523f)
+const { gloss, dirt, leaves, cloth, metal, rubber, matt } = STUFF
+
+/** The trunk in its bows, and the branches: each goes from a point of it out to a pillow of leaves. */
+const TRUNK: readonly V3[] = [[-0.9, 1.4, 0], [-0.55, 2.5, 0.1], [0.75, 3.9, 0.2], [1.15, 5.1, 0], [0.3, 6.5, -0.2], [-0.55, 7.7, 0], [-0.35, 8.8, 0.1]]
+interface Bough { from: V3; to: V3; pad: V3; wide: V3 }
+const BOUGHS: readonly Bough[] = [
+  { from: [0.9, 4.2, 0.2], to: [4.4, 4.6, 0.9], pad: [5.2, 5.1, 1], wide: [2.5, 0.95, 2] },
+  { from: [0.95, 5.3, 0], to: [-2.6, 5.6, -0.7], pad: [-3.7, 6.2, -0.8], wide: [2.4, 0.95, 1.9] },
+  { from: [0.2, 6.6, -0.2], to: [2.6, 7.4, 0.4], pad: [3, 7.9, 0.3], wide: [1.9, 0.85, 1.6] },
+  { from: [0.7, 4, 0.2], to: [0.7, 5, -2.6], pad: [0.8, 5.5, -3], wide: [1.7, 0.75, 1.5] },
+  { from: [-0.4, 8.6, 0.1], to: [-0.4, 9, 0.1], pad: [-0.5, 9.5, 0.1], wide: [2.3, 1.15, 1.9] },
+]
+/** Where the kite hangs, and where the tyre is tied on. */
+const CAUGHT: V3 = [1.7, 11.2, 0.9], TIED: V3 = [5, 4.6, 1.1]
+
+/** A pillow of needles: dark below, light where the sun comes on it. */
+function pillow(s: Sink, { pad, wide }: Bough, n: number): void {
+  const lump = (o: V3, r: V3, light: number): void => {
+    const from = s.n
+    puff(s, turned(o, 0), r, NEEDLE, n, leaves)
+    for (let i = from; i < s.n; i += 10) {
+      const u = Math.min(1, Math.max(0, ((s.data[i + 1]! - pad[1]) / wide[1] + 0.8) / 1.7 + light)), c: RGB = mix3(DEEP, u > 0.5 ? mix3(NEEDLE, TIP, (u - 0.5) * 2) : NEEDLE, Math.min(1, u * 2))
+      s.data[i + 6] = c[0]; s.data[i + 7] = c[1]; s.data[i + 8] = c[2]
+    }
+  }
+  lump(pad, wide, 0)
+  lump(add(pad, [wide[0] * 0.46, 0.35 * wide[1], wide[2] * 0.3]), mul(wide, 0.56), 0.08)
+  lump(add(pad, [-wide[0] * 0.5, 0.25 * wide[1], -wide[2] * 0.26]), mul(wide, 0.6), 0.04)
+}
+/** The pot: a box with round corners, `r` wide at its rim. */
+function pot(s: Sink, n: number): void {
+  const row = (y: number, k: number, c?: RGB) => ({ o: [0, y, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 3.6 * k, rz: 2.5 * k, ...(c && { c }) })
+  tube(s, [row(0.32, 0.8), row(1.25, 0.97, RIM), row(1.26, 1.06), row(1.62, 1.06), row(1.64, 0.96, GLAZE), row(1.4, 0.94)], { c: GLAZE, segs: n, square: 4, stuff: gloss, caps: false })
+  tube(s, [row(1.44, 0.95), row(1.62, 0.6, MOSS), row(1.75, 0.12)], { c: EARTH, segs: n, square: 4, stuff: dirt })
+  for (const x of [-1, 1]) for (const z of [-1, 1]) puff(s, turned([x * 2.2, 0.2, z * 1.4], 0), [0.6, 0.42, 0.45], GLAZE, 8, gloss)
+}
+const tree = (s: Sink): void => {
+  const fine = !(s instanceof Distant), n = fine ? 10 : 6
+  pot(s, fine ? 24 : 10)
+  tube(s, along(TRUNK, (u) => 0.92 * (1 - u) ** 0.8 + 0.16, [1, 0, 0]), { c: BARK, segs: n, stuff: matt })
+  if (fine) for (const [a, x, z] of [[0.4, 0.9, 0.7], [2.2, -1.9, 0.9], [3.9, -1.7, -0.9], [5.3, 0.3, -1]] as const)
+    tube(s, along([[-0.8, 2.1, 0], [x * 0.6 - 0.4, 1.72, z * 0.6], [x, 1.55, z]], (u) => 0.36 - 0.26 * u, [Math.cos(a), 0, 0.3]), { c: DARK, segs: 6, caps: false, stuff: matt })
+  for (const b of BOUGHS) {
+    const mid = add(mix3(b.from, b.to, 0.5), [0, 0.35, 0])
+    tube(s, along([b.from, mid, b.to, b.pad], (u) => 0.32 - 0.2 * u, [0, 1, 0]), { c: BARK, segs: fine ? 6 : 4, caps: false, stuff: matt })
+    pillow(s, b, fine ? 11 : 7)
+  }
+  if (!fine) return
+  // The wire that is to teach the lowest branch.
+  const { from, to } = BOUGHS[0]!, way = unit(add(to, from, -1)), side = unit([way[2], 0, -way[0]]), up: V3 = [0, 1, 0]
+  tube(s, along(Array.from({ length: 41 }, (_, i): V3 => {
+    const u = i / 40, a = u * 36, r = 0.36 - 0.12 * u, o = add(mix3(from, to, u), [0, 0.7 * u * (1 - u) * 2, 0])
+    return add(add(o, up, Math.cos(a) * r), side, Math.sin(a) * r)
+  }), () => 0.045, up), { c: COPPER, segs: 4, caps: false, stuff: metal })
+}
+const prop: Prop = {
+  // Not "tree": where one of those has its crown the eye makes way (ride/crowns.ts), and this one's would begin in its pot.
+  id: 'ring.bonsai', plain: 42, seen: 420, floor: 'wood', draw: tree, far: tree,
+  solid(s) {
+    const row = (y: number, k: number) => ({ o: [0, y, 0] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 3.7 * k, rz: 2.6 * k })
+    tube(s, [row(0, 1), row(1.62, 1)], { c: GLAZE, segs: 10, square: 4 })
+    tube(s, along(TRUNK.slice(0, 4), () => 0.7), { c: BARK, segs: 6 })
+  },
+}
+
+const RED = hex(0xef4335), GOLD = hex(0xffc62e), SAIL = [RED, GOLD, hex(0x2f7fd6), hex(0xfff3dc)] as const
+export function bonsai(site: Site): void {
+  const { x, z, yaw } = BONSAI
+  const y = Math.min(...[[-3, -2], [3, -2], [3, 2], [-3, 2]].map(([a, b]) => site.land(x + a!, z + b!))) - 0.05
+  site.put(prop, x, z, { yaw, y, abs: true })
+  const f = turned([x, y, z], yaw)
+  // Lying flat it is a ring round its own axis: turned up, it hangs.
+  const ring = partOf((s) => tyre(s, { o: [0, -3.1, 0.28], x: WORLD.x, y: [0, 0, -1], z: WORLD.y }))
+  const me: Actor<{ push: number; swing: number; fast: number }> = {
+    id: 'ring.swing', at: [x, y + 4, z], wakes: 90, seen: 130,
+    begin: () => ({ push: 0, swing: 0.12, fast: 0 }),
+    step(m, s) {
+      // Whoever comes by closely makes it swing; and it never quite stands still.
+      const p = atIn(f, [TIED[0], 1.4, TIED[2]]), r = s.ride, near = Math.hypot(r.at[0] - p[0], r.at[2] - p[2])
+      if (near < 1.9 && Math.abs(r.at[1] - p[1]) < 2.5) m.fast += (Math.sign(m.fast || 1) * Math.min(1, Math.abs(r.v) / 9) * 2.2 - m.fast) * 0.2
+      m.fast += (-m.swing * 3.6 - m.fast * 0.12 + Math.sin(s.tick / 47) * 0.12) / 60
+      m.swing += m.fast / 60
+    },
+    draw(m, sink, s) {
+      const tied = atIn(f, TIED), hangs = turned(tied, yaw + 0.9, 0, m.swing), foot = atIn(hangs, [0, -2.35, 0])
+      tube(sink, along([add(tied, [0, 0.2, 0]), foot], () => 0.05), { c: hex(0xe8d3a4), segs: 5, caps: false, stuff: cloth })
+      stamp(sink, ring, hangs)
+      kite(sink, atIn(f, CAUGHT), s.tick / 60)
+    },
+  }
+  site.actor(me)
+}
+/** Four fields of cloth on a cross of straws, and a tail that has not given up. */
+function kite(s: Sink, o: V3, t: number): void {
+  const f = turned(o, 0.9 + 0.05 * Math.sin(t * 2.1), -0.35, 0.45 + 0.04 * Math.sin(t * 2.9)), p = (u: number, v: number, w = 0): V3 => atIn(f, [w * 1.5, v * 1.5, u * 1.5])
+  const [top, low, left, right, mid] = [p(0, 1.5), p(0, -2.3), p(-1.3, 0.3), p(1.3, 0.3), p(0, 0.25, 0.16 + 0.05 * Math.sin(t * 5))]
+  s.room(12)
+  for (const [i, [a, b]] of ([[top, right], [right, low], [low, left], [left, top]] as const).entries()) for (const q of [mid, a, b]) s.corner(q[0], q[1], q[2], f.x[0], f.x[1], f.x[2], SAIL[i]!, cloth)
+  for (const [a, b] of [[top, low], [left, right]] as const) tube(s, along([a, add(mid, f.x, -0.05), b], () => 0.045, f.x), { c: hex(0xf6ead0), segs: 4, caps: false, stuff: rubber })
+  const tail = Array.from({ length: 9 }, (_, i): V3 => { const u = i / 8; return add(low, [0.8 * u * 3.4 + 0.25 * Math.sin(t * 5 - i) * u, -u * 1.5 + 0.35 * Math.sin(t * 4.2 - i * 0.9) * u, 0.6 * u * 3.4 + 0.5 * Math.sin(t * 4.7 - i * 1.1) * u]) })
+  tube(s, along(tail, () => 0.035, [0, 1, 0]), { c: hex(0xf6ead0), segs: 4, caps: false, stuff: cloth })
+  for (let i = 2; i < 9; i += 2) for (const k of [-1, 1]) { const q = tail[i]!, c = SAIL[(i / 2) % 3]!; s.room(3); for (const v of [q, add(q, [0.1 * k, 0.32, 0.34 * k]), add(q, [0.1 * k, -0.24, 0.4 * k])]) s.corner(v[0], v[1], v[2], 0.6, 0.5, 0.6, c, cloth) }
+}

@@ -42,6 +42,8 @@ export interface Lift {
   want?(sink: Sink): void
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
   bubble?: number
+  /** From so many metres one sees it (default 75): nearer where it would hang before something larger. By places/flips/box.ts. */
+  thinks?: number
   /** Another way of getting on. True: now. Left out: whoever passes nearer than 4 m and slower than 10 m/s has him on top. */
   boards?(me: LiftMe, s: State, w: World, far: number): boolean
   /** Something of his own, each tick, wherever he is. While he waits he may walk about: write `me.at` and `me.yaw`. */
@@ -466,7 +468,7 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
     const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
   }
-  if (!l.want || far > 75 || asleep > 0.5) return
+  if (!l.want || far > (l.thinks ?? 75) || asleep > 0.5) return
   // What he wants shows while he waits, and once more when he has got on.
   const popped = me.does === 'waits' ? clamp((75 - far) / 12) : shows(me, s)
   if (popped > 0.02) bubble(sink, overHim(l, at), shot, l.want, popped, s.tick * DT)

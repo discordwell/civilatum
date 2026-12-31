@@ -1,6 +1,6 @@
 import { down } from './down'
 import { wool } from './wool'
-import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
+import { FLOATS } from '../../deadwatch/ending/mesh'
 import { kinds, MARK, MIEN, STEP, type Model } from '../hero/bones'
 import type { View } from './eye'
 import { FIT } from './fit'
@@ -11,8 +11,29 @@ import type { Counted } from './still'
 import { NOTHING } from './surface'
 
 const counts = { mouse: 40, portrait: 4, ears: 4, wheel: 1, whole: 1 }
-/** `pale`: above 0 he is only a picture of himself, as he was on his best run, and so much of it is there. */
-type Figure = { kind: Model; his: boolean; pale: number; frames: Float32Array; mien: Float32Array }
+/** Somebody made of one skin, as he was drawn: the frames of his bones, what his face does, and how many numbers of a sink they took. `pale`: above 0 he is only a picture of himself,
+ * as he was on his best run, and so much of it is there. */
+export interface Skinned { kind: Model; frames: Float32Array; mien: Float32Array; pale: number; long: number }
+/** Whoever begins at number `i` of a sink, if somebody does. */
+export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | null {
+  const kind = kinds[MARK - d[i + 9]!]
+  if (!kind) return null
+  const a = was?.frames ?? new Float32Array(640), mien = was?.mien ?? new Float32Array(MIEN), pale = d[i + FLOATS + 9]!
+  for (let k = 0; k < MIEN; k++) mien[k] = d[i + (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3)]!
+  for (let b = 0; b < counts[kind]; b++, i += 6 * FLOATS) {
+    const j = b * 16
+    for (let k = 0; k < 3; k++) {
+      const o = d[i + k]!
+      a[j + k] = (d[i + FLOATS + k]! - o) / STEP
+      a[j + 4 + k] = (d[i + 3 * FLOATS + k]! - o) / STEP
+      a[j + 8 + k] = (d[i + 4 * FLOATS + k]! - o) / STEP
+      a[j + 12 + k] = o
+      a[j + 4 * k + 3] = d[i + 6 + k]!
+    }
+    a[j + 15] = d[i + FLOATS + 6]!
+  }
+  return { kind, frames: a, mien, pale, long: counts[kind] * 6 * FLOATS }
+}
 
 function* cut(gl: GL, m: Sculpt) {
   const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 2240) : null
@@ -41,11 +62,10 @@ function* cut(gl: GL, m: Sculpt) {
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
   const dark = pass(gl, FIT, NOTHING)
-  const figures: Figure[] = []
-  let drawn = 0
+  let figures: readonly Skinned[] = [], drawn = 0, others = 0
   let yarn: WebGLTexture | null = null
 
-  function draw(p: Pass, f: Figure, level: number, cost: Counted, fluffy = false, through = false) {
+  function draw(p: Pass, f: Skinned, level: number, cost: Counted, fluffy = false, through = false) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
@@ -113,34 +133,11 @@ export function skin(gl: GL) {
         yield
       }
     },
-    fill(m: Sink, first: number) {
-      const d = m.data
-      drawn = 0
-      for (let i = 0; i < m.n;) {
-        if (d[i + 9]! > MARK || d[i + 9]! <= MARK - kinds.length) {
-          i += 3 * FLOATS
-          continue
-        }
-        const kind = kinds[MARK - d[i + 9]!]!
-        const f = figures[drawn++] ??= { frames: new Float32Array(640), mien: new Float32Array(MIEN), his: false, pale: 0, kind }
-        f.kind = kind
-        f.his = i >= first * FLOATS
-        f.pale = d[i + FLOATS + 9]!
-        const a = f.frames
-        for (let k = 0; k < MIEN; k++) f.mien[k] = d[i + (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3)]!
-        for (let b = 0; b < counts[kind]; b++, i += 6 * FLOATS) {
-          const j = b * 16
-          for (let k = 0; k < 3; k++) {
-            const o = d[i + k]!
-            a[j + k] = (d[i + FLOATS + k]! - o) / STEP
-            a[j + 4 + k] = (d[i + 3 * FLOATS + k]! - o) / STEP
-            a[j + 8 + k] = (d[i + 4 * FLOATS + k]! - o) / STEP
-            a[j + 12 + k] = o
-            a[j + 4 * k + 3] = d[i + 6 + k]!
-          }
-          a[j + 15] = d[i + FLOATS + 6]!
-        }
-      }
+    /** Who is in this picture. From number `from` on they are he. */
+    fill(all: readonly Skinned[], from: number) {
+      figures = all
+      drawn = all.length
+      others = from
     },
     shadow(vp: Float32Array, cost: Counted) {
       if (!drawn) return
@@ -153,7 +150,7 @@ export function skin(gl: GL) {
       let begun = false
       for (let i = 0; i < drawn; i++) {
         const f = figures[i]!
-        if (f.his !== his || f.pale) continue
+        if (i >= others !== his || f.pale) continue
         if (!begun) {
           begin(p)
           wear(p)

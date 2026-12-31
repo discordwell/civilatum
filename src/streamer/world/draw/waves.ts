@@ -79,7 +79,7 @@ void main(){
   body*=light_*1.25;
   vec3 c=mix(body,sand,exp(-path*vec3(1.25,.38,.3)));
   // The sky lies on it, the more the flatter one looks, and the sun in pieces.
-  float fresnel=.03+.97*pow(1.-max(dot(n,-way),0.),5.);
+  float fresnel=.03+.97*slanted(-dot(n,way),5.);
   vec3 back=reflect(way,n);
   back.y=abs(back.y)+.02;
   c=mix(c,airAt(normalize(back))*(.45+.55*r.a),min(fresnel,.55)*mix(1.,.5,smoothstep(40.,260.,far)));

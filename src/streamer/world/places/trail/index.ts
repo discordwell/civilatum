@@ -1,6 +1,7 @@
 import { withLine } from '../../isle/lines'
 import type { Place, Site, V3 } from '../../types'
-import { down, land, paint, RECT, roads } from './ground'
+import { bareTrail } from './bare'
+import { down } from './ground'
 import { herd } from './herd'
 import { theLine } from './line'
 import { BRIDGE } from './low'
@@ -37,10 +38,7 @@ function points(site: Site): void {
 
 /** trail_west_OLD: gold prairie in long waves, a river, a wooden town, and oxen who do not swim. Over the footbridge lies the West. */
 export const trail: Place = withLine({
-  id: 'trail', file: 'trail_west_OLD', ...RECT, roads, land, paint,
-  // It has been sundown here since 1985: down the street one looks beside the sun, and it is in the river. The disc stands lower than its light.
-  timeless: true, light: { top: [0.2, 0.52, 0.8], low: [1, 0.85, 0.56], glow: [1.24, 0.98, 0.7], shade: [0.74, 0.62, 0.86], sun: [-0.98, 0.76, -0.17], disc: [-0.98, 0.125, -0.17],
-    haze: [90, 520], clouds: 0.4 },
+  ...bareTrail,
   *build(site: Site) {
     const parts: ((site: Site) => ReturnType<Place['build']>)[] = [scenery, town, tower, herd, train, west, theLine, points]
     for (const part of parts) {

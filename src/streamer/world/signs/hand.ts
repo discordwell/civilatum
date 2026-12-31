@@ -219,26 +219,50 @@ function drawn(l: Laid, hand: Hand, line: (pen: Pen, letter: number) => void, da
   })
 }
 
+/** What has been written, as it lies on the grid of its text: three numbers a corner, the third where across the nib it is, 0 to 1. Most of it is there in every picture, and the pen takes longer than all the rest. */
+interface Script { l: Laid; at: Float64Array }
+const scripts = new Map<string, Script>()
+/** So many are remembered: a clock writes something else every second. */
+const MANY = 600
+function script(text: string, hand: Hand): Script {
+  const { high, seed, wobble, wide, tall, lines, crowd, middle, fat, long, far } = hand
+  const key = [text, high, seed, wobble, wide, tall, lines, crowd, middle, fat, long, far].join('|')
+  let it = scripts.get(key)
+  if (!it) {
+    if (scripts.size >= MANY) scripts.clear()
+    const l = laid(text, hand)
+    scripts.set(key, it = { l, at: penned(l, hand) })
+  }
+  return it
+}
+
 /** Writes on a surface: the frame lies in it, x to the right as one reads, y up, z towards whoever reads. */
 export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
-  const l = laid(text, hand)
+  const { l, at } = script(text, hand)
   const { colour = INK, long = 1 } = hand
   const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.matt : STUFF.flat)
   const lift = 0.008 + l.unit * 0.05
-  const [nx, ny, nz] = f.z
-  const put = ([x, y]: P, across = 0.5) => {
-    const u = x * l.unit, v = y * l.unit * long
-    sink.corner(f.o[0] + f.x[0] * u + f.y[0] * v + nx * lift, f.o[1] + f.x[1] * u + f.y[1] * v + ny * lift, f.o[2] + f.x[2] * u + f.y[2] * v + nz * lift, nx, ny, nz,
-      stuff === STUFF.marker ? [colour[0], colour[1], across] : colour, stuff)
+  const { o, x: fx, y: fy } = f, [nx, ny, nz] = f.z
+  // Of a marker one sees how it runs dry across the nib: that is told instead of its blue.
+  const across: [number, number, number] | null = stuff === STUFF.marker ? [colour[0], colour[1], 0.5] : null
+  sink.room(at.length / 3)
+  for (let i = 0; i < at.length; i += 3) {
+    const u = at[i] * l.unit, v = at[i + 1] * l.unit * long
+    if (across) across[2] = at[i + 2]
+    sink.corner(o[0] + fx[0] * u + fy[0] * v + nx * lift, o[1] + fx[1] * u + fy[1] * v + ny * lift, o[2] + fx[2] * u + fy[2] * v + nz * lift, nx, ny, nz, across ?? colour, stuff)
   }
+  return l
+}
+
+function penned(l: Laid, hand: Hand): Float64Array {
+  const out: number[] = []
+  const put = ([x, y]: P, across = 0.5) => out.push(x, y, across)
   const tri = (a: P, b: P, c: P) => {
-    sink.room(3)
     put(a)
     put(b)
     put(c)
   }
   const band = (a: P, b: P, c: P, d: P) => {
-    sink.room(6)
     put(b, 1)
     put(d, 1)
     put(c, 0)
@@ -299,7 +323,7 @@ export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
     tri(a, b, c)
     tri(a, c, d)
   } : undefined)
-  return l
+  return Float64Array.from(out)
 }
 
 /** The same lines for a drawing in HTML, a letter after the other: paths of a pen `pen` thick with round ends, y down, their middle at 0. */

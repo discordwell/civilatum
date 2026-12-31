@@ -6,7 +6,7 @@ import { fallIn } from '../../isle/sky'
 import { say } from '../../ride'
 import { lastSaid } from '../../ride/moments'
 import type { Actor, Look, Place, State, V3 } from '../../types'
-import { TOP } from '../plate/ground'
+import { bareUnder } from './bare'
 import { cover } from './floor'
 import { Dark } from './Over'
 import { BOXES, DEEP, HOLE, LAST, LOST } from './plan'
@@ -133,8 +133,7 @@ const night = { top: [0.006, 0.012, 0.01], low: [0.004, 0.01, 0.008], glow: [1.0
 export const underLook = (s: State): Look | null => (isUnder(s) ? { weather: night } : null)
 
 export const under: Place = {
-  id: ID, file: 'New Folder', x: 0, z: 235, rx: 74, rz: 64, y: [DEEP - 100, DEEP + 100],
-  holes: [[HOLE.x, HOLE.z, TOP - 0.18]],
+  ...bareUnder,
   build(site) {
     cover(site, enter)
     for (const b of BOXES) if (b !== LAST) site.draw((s) => box(s, turned(b.at, 0), b.half, hex(0)), { solid: 'only', floor: 'plate' })

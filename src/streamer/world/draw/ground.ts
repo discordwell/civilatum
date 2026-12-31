@@ -4,13 +4,18 @@ import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Land, World } from '../types'
 import { seesBox, type Planes } from './eye'
 import { bindTexture, breath, grid, type GL, type Pass } from './gpu'
-import { paintwork } from './paintwork'
+import { floorNo } from '../solid/floors'
+import { FINER, paintwork } from './paintwork'
 import type { Counted } from './still'
 
 /** Steps on a side of a square, and up to how many metres the finest are used; each coarser one twice as far. */
 const SIDE = 8, FINE = 88
 /** Metres under the sea at which nobody looks for the bottom any more. */
 const SUNK = 1.2
+
+/** Points of the paint on a side of the squares of which it is known whether any grass grows there. */
+const YARD = 16
+const GRASS = floorNo('grass')
 
 interface Square { level: number; x: number; z: number; low: number; high: number; below: Square[] }
 
@@ -56,6 +61,7 @@ export function ground(gl: GL, w: World) {
   const { side, cell, half } = land
   let heights: WebGLTexture | null = null, bed: WebGLTexture | null = null, floors: WebGLTexture | null = null, places: WebGLTexture | null = null, shares: WebGLTexture | null = null
   let roots: Square[] = []
+  let lawns = new Uint8Array(0), yards = 0
   // A height that is not a number is a hole. The squares round it are left out pixel by pixel, and need some height until then.
   const high = land.y.slice()
   const open = new Uint8Array(side * side)
@@ -104,6 +110,9 @@ export function ground(gl: GL, w: World) {
     const paint = yield* paintwork(w)
     floors = grid(gl, 'rgba8', paint.wide, paint.wide, paint.floors)
     shares = grid(gl, 'rg8', paint.wide, paint.wide, paint.share)
+    yards = Math.ceil(paint.wide / YARD)
+    lawns = new Uint8Array(yards * yards)
+    for (let k = 0; k < paint.wide * paint.wide; k++) if (paint.floors[k * 4 + 3] === GRASS) lawns[Math.floor(k / paint.wide / YARD) * yards + Math.floor((k % paint.wide) / YARD)] = 1
     yield
     roots = squares({ ...land, y: high }, open)
     const xy: number[] = [], order: number[] = []
@@ -212,6 +221,13 @@ export function ground(gl: GL, w: World) {
       gl.drawElementsInstanced(gl.TRIANGLES, SIDE * SIDE * 6, gl.UNSIGNED_SHORT, 0, n / 4)
       cost.triangles += (n / 4) * SIDE * SIDE * 2
       cost.calls++
+    },
+    /** Whether a blade of grass grows anywhere in that piece of the map. */
+    lawn(x0: number, z0: number, x1: number, z1: number): boolean {
+      const on = (v: number): number => Math.min(yards - 1, Math.max(0, Math.floor((((v + half) / cell) * FINER) / YARD)))
+      const [i0, i1, j1] = [on(x0), on(x1), on(z1)]
+      for (let j = on(z0); j <= j1; j++) for (let i = i0; i <= i1; i++) if (lawns[j * yards + i]) return true
+      return false
     },
     flood(cost: Counted) {
       if (!wet) return

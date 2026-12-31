@@ -6,11 +6,10 @@ import { point, stand } from '../model'
 import { at } from '../toys'
 import { T } from '../tuning'
 import type { State, Thing } from '../types'
-import { cloud as thunder } from '../props/storm'
+import { scowl } from '../../world/cast/figures'
+import { sized } from '../../world/cast/paint'
 import { slab, streak, type Part } from './draw'
-import { model, put, toy } from './fit'
-
-let dark: Float32Array, light: Float32Array
+import { sees } from './folk'
 
 /** Where he is along the way, in a fall too: there he does not come to where he goes on before he is there. */
 function whereabouts(s: State) {
@@ -51,14 +50,12 @@ export const storm: Part = {
   },
   things: {
     cloud: {
-      draw(m, _f, t, _l, s) {
+      draw(m, _f, t, l, s) {
         const k = cloud(s, t)
         if (!k.size) return
         const u = s.gust ? ((s.tick - s.gust.tick) / 60 - T.gust.warn) : 2
         const flash = ease((u + 0.1) / 0.1) * (1 - ease(u / 0.45))
-        dark ??= model(thunder)
-        light ??= model(q => thunder(q, undefined, 1))
-        toy(m, flash ? model(q => put(q, dark, light, flash)) : dark, at(k.f, [0, -1.16 * k.size, 0], -0.38), 0.92 * k.size)
+        scowl(m, sized(at(k.f, [0, -1.16 * k.size, 0], -0.38), 0.92 * k.size), { flash, live: sees(s, s.things.indexOf(l)) })
       },
       over(m, _f, t, _l, s) {
         const k = cloud(s, t)

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
 import { lineOf, linesOf } from './lines'
@@ -6,6 +6,7 @@ import { aparts } from './aparts'
 import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
+import { TrashFoot } from './trashfoot'
 import { PRESS, type Paused, type Room } from './trashkeys'
 
 // The pause: a window called Trash. In it the island from above, painted as far as it is, the folders where they stand, under each
@@ -44,9 +45,7 @@ function freeRoom(back: HTMLElement, face: Look['face']): Room | undefined {
 }
 
 /** His face stands beside a name and not on it. */
-function aside(back: HTMLElement): void {
-  const me = back.querySelector<HTMLElement>('.trash-isle > .trash-him')
-  if (!me) return
+function aside(me: HTMLElement): void {
   const isle = me.parentElement!.getBoundingClientRect()
   const [x, y] = [isle.left + (parseFloat(me.style.left) / 100) * isle.width, isle.top + (parseFloat(me.style.top) / 100) * isle.height]
   const size = me.offsetWidth
@@ -71,9 +70,6 @@ function besides(back: HTMLElement): void {
   const by = aparts(mine.map((e) => ({ x: all.left + (parseFloat(e.style.left) / 100) * all.width, y: all.top + (parseFloat(e.style.top) / 100) * all.height, half: e.offsetWidth * 0.42 })), taken)
   mine.forEach((e, i) => { [e.style.marginLeft, e.style.marginTop] = by[i]!.map((v) => `${Math.round(v)}px`) as [string, string] })
 }
-
-/** What stands along the foot of the window instead of its three buttons, for a page that has no desk round it (cheese/). */
-export const TrashFoot = createContext<FC<{ p: Paused; s: State; press(key: string): void }> | null>(null)
 
 const giftOf = (id: string): GiftKind => id.split('-')[1] as GiftKind
 const giftsIn = (w: World, s: State): GiftKind[] => w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id }) => giftOf(id))
@@ -104,8 +100,10 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const back = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!back.current) return
-    p.room = freeRoom(back.current, look.face)
-    aside(back.current)
+    const room = freeRoom(back.current, look.face)
+    p.room = room && Foot ? { ...room, bare: true } : room
+    const him = back.current.querySelector<HTMLElement>('.trash-isle > .trash-him')
+    if (him) aside(him)
     besides(back.current)
   })
   const him = s.fall?.him.at ?? s.ride.at
@@ -124,8 +122,10 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
             const open = been.includes(id)
-            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1}
-              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}>
+            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1} aria-disabled={!open || undefined}
+              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}
+              // A gamepad has no double click: what it presses comes without a pointer.
+              onClick={(e) => e.detail === 0 && open && press(PRESS.go + id)}>
               <Folder />
               <span>{halves(place.file)}</span>
               <Hats w={w} s={s} place={id} press={press} />

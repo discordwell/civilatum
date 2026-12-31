@@ -44,9 +44,14 @@ function Finger({ k }: { k: KeyName }) {
       <g className={`cap-goes cap-${k}`}><circle cx="20" cy="20" r="9.5" className="cap-knob" /></g>
       <path d="M14.5 7L20 1.5L25.5 7Z" transform={`rotate(${way} 20 20)`} className="cap-arrow" />
     </> : k === 'Space' ? <><circle cx="20" cy="20" r="17" className="cap-fills" /><circle cx="20" cy="20" r="9.5" className="cap-knob" /></>
-      : k === 'E' ? <path d="M9 16v8h6l8 7V9l-8 7zM28 14q4 6 0 12M32 10q7 10 0 20" className="cap-line" /> : <path d="M11 11l18 18M29 11L11 29" className="cap-line" />}
+      : k === 'E' ? <Eek /> : <path d="M11 11l18 18M29 11L11 29" className="cap-line" />}
   </svg>
 }
+
+/** The button he squeaks with: what he says, and not a loudspeaker, which everywhere else turns the sound off. */
+export const Eek = () => <svg viewBox="0 0 40 40" className="cap-eek" aria-hidden>
+  <path d="M20 5C31 5 37.5 11 37.5 18.5S31 32 20 32q-2 0-4-.3L8.5 37l1.3-7.6C5 27 2.5 23 2.5 18.5 2.5 11 9 5 20 5Z" />
+  <text x="20" y="23.5" textAnchor="middle">eek!</text></svg>
 
 /** A key as one sees it, or what does the same in the hands he is in. */
 export function Cap({ k, children, ...rest }: { k: KeyName } & HTMLAttributes<HTMLElement>) {
