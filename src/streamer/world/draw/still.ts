@@ -4,7 +4,7 @@ import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
 import { type Block, type Copies, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
-import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
+import { corners, grid, openTexture, pack, PACKED, type GL, type Pass } from './gpu'
 import { lean } from './lean'
 import { MOST_PLACES } from './light'
 import { shaped, type Shape, type Tips } from './shapes'
@@ -280,8 +280,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
     /** Sends the rows of copies `from` to `upto`. */
     sent(upto = all, from = 0) {
       const first = Math.floor(from / ROW), end = Math.max(first + 1, Math.ceil(upto / ROW))
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, texture)
+      openTexture(gl, texture)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
@@ -325,8 +324,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
       const thin = p.at('airy')
+      let was = -1
       for (let i = 0; i < runs.length; i += 4) {
-        if (thin) gl.uniform1f(thin, +airy[i / 4]!)
+        if (thin && was !== +airy[i / 4]!) gl.uniform1f(thin, (was = +airy[i / 4]!))
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
         gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
         gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)

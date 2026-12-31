@@ -1,4 +1,4 @@
-import type { GL } from './gpu'
+import { openTexture, type GL } from './gpu'
 
 /** A handful of wool brushed in several directions. Lay a shadow alongside
  * each strand. Another channel keeps the little craters left by the needle. */
@@ -54,7 +54,7 @@ export function* wool(gl: GL): Generator<void, WebGLTexture> {
     data[i + 3] = rnd() * 255
   }
   const texture = gl.createTexture()!
-  gl.bindTexture(gl.TEXTURE_2D, texture)
+  openTexture(gl, texture)
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, data)
   gl.generateMipmap(gl.TEXTURE_2D)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)

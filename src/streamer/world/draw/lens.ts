@@ -29,7 +29,7 @@ export function lens(gl: GL) {
   const one = () => gl.drawArrays(gl.TRIANGLES, 0, 3)
   const read = (to: Pass, name: string, slot: number, tex: WebGLTexture | null) => {
     bindTexture(gl, slot, tex)
-    gl.uniform1i(to.at(name), slot)
+    to.int(name, slot)
   }
   return {
     corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,

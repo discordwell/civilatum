@@ -75,7 +75,7 @@ export function over(gl: GL) {
     gl.bindVertexArray(vao)
   }
   const draw = (what: number): void => {
-    gl.uniform1i(thing.at('what'), what)
+    thing.int('what', what)
     gl.drawArrays(gl.TRIANGLES, 0, corners)
   }
   return {
@@ -156,9 +156,9 @@ export function over(gl: GL) {
       whole(gl)
       laid.use()
       bindTexture(gl, 1, sheet.color)
-      gl.uniform1i(laid.at('sheet'), 1)
+      laid.int('sheet', 1)
       bindTexture(gl, 2, picture)
-      gl.uniform1i(laid.at('picture'), 2)
+      laid.int('picture', 2)
       gl.uniform2f(laid.at('used'), a / sheet.w, b / sheet.h)
       gl.uniform2f(laid.at('size'), width, height)
       gl.uniform1f(laid.at('solid'), solid)

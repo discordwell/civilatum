@@ -122,7 +122,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
-      gl.uniform1i(set.copy.at('frames'), 9)
+      set.copy.int('frames', 9)
     }
     for (const c of [map.copies, map.loose]) {
       frames(c.frames())
@@ -146,18 +146,18 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     bindTexture(gl, 1, k.sharp.depth)
     bindTexture(gl, 2, k.wide.depth)
     bindTexture(gl, 3, k.moving.depth)
-    for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) gl.uniform1i(p.at(name), i)
+    for (const [i, name] of ['marks', 'nearShade', 'wideShade', 'liveShade'].entries()) p.int(name, i)
     if (p.at('relief')) {
       bindTexture(gl, RELIEF, k.relief(), gl.TEXTURE_2D_ARRAY)
-      gl.uniform1i(p.at('relief'), RELIEF)
+      p.int('relief', RELIEF)
     }
     if (p.at('nearDeep')) {
       bindTexture(gl, METRES, k.sharp.depth)
-      gl.uniform1i(p.at('nearDeep'), METRES)
+      p.int('nearDeep', METRES)
     }
     if (p.at('above')) {
       bindTexture(gl, 12, k.above.picture)
-      gl.uniform1i(p.at('above'), 12)
+      p.int('above', 12)
     }
   }
 
@@ -218,7 +218,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const from = part ? k.cuts.carried(view, part) : view
       ground.bind(p, 4)
       bindTexture(gl, 9, k.cover.depth)
-      gl.uniform1i(p.at('cover'), 9)
+      p.int('cover', 9)
       gl.uniform4f(p.at('covered'), ...k.cover.at)
       if (p === set.grass) k.grass.draw(p, from, fine, ground.lawn, cost)
       else k.grass.flowers(p, from, ground.lawn, cost)
@@ -342,7 +342,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const all = { layer: screen.color, depth: screen.depth, corners: k.lens.corners(), soft: k.lens.soft(), halo: k.lens.halo() }
     for (const [i, [name, tex]] of Object.entries(all).entries()) {
       bindTexture(gl, i + 1, tex)
-      gl.uniform1i(film.at(name), i + 1)
+      film.int(name, i + 1)
     }
     gl.uniform2f(film.at('size'), width, height)
     gl.uniform1f(film.at('near'), NEAR)
@@ -435,13 +435,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.few.begin(width, height)
       set.colours.use()
       bindTexture(gl, 1, k.done.color)
-      gl.uniform1i(set.colours.at('layer'), 1)
+      set.colours.int('layer', 1)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(0, 0, canvas.width, canvas.height)
       set.tube.use()
       bindTexture(gl, 1, k.few.color)
-      gl.uniform1i(set.tube.at('layer'), 1)
+      set.tube.int('layer', 1)
       gl.uniform1f(set.tube.at('pixel'), pixel)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     } else {

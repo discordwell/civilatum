@@ -6,6 +6,8 @@ export type GL = WebGL2RenderingContext
 export interface Pass {
   use(): void
   at(name: string): WebGLUniformLocation | null
+  /** Tells it a whole number, a slot of a picture mostly. It remembers what it has been told: most of what every program was told in every picture was what it knew. */
+  int(name: string, v: number): void
   dispose(): void
 }
 
@@ -27,7 +29,11 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
     return sh
   })
   gl.linkProgram(id)
-  const seen = new Map<string, WebGLUniformLocation | null>()
+  const seen = new Map<string, WebGLUniformLocation | null>(), told = new Map<string, number>()
+  const at = (name: string): WebGLUniformLocation | null => {
+    if (!seen.has(name)) seen.set(name, gl.getUniformLocation(id, name))
+    return seen.get(name)!
+  }
   let known = false
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
@@ -47,9 +53,11 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
       }
       gl.useProgram(id)
     },
-    at(name) {
-      if (!seen.has(name)) seen.set(name, gl.getUniformLocation(id, name))
-      return seen.get(name)!
+    at,
+    int(name, v) {
+      if (told.get(name) === v) return
+      told.set(name, v)
+      gl.uniform1i(at(name), v)
     },
     dispose() {
       made.get(gl)?.delete(id)
@@ -146,9 +154,8 @@ export function target(gl: GL, what: Kept): Target {
         me.w = w
         me.h = h
         gl.bindFramebuffer(gl.FRAMEBUFFER, plain)
-        gl.activeTexture(gl.TEXTURE0)
         for (const tex of [depth, color]) if (tex) {
-          gl.bindTexture(t, tex)
+          openTexture(gl, tex)
           gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
           gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
           const filter = tex === color || what === 'shadow' ? gl.LINEAR : gl.NEAREST
@@ -206,10 +213,22 @@ export function target(gl: GL, what: Kept): Target {
   return me
 }
 
-export const bindTexture = (gl: GL, slot: number, tex: WebGLTexture | null, kind: number = gl.TEXTURE_2D): void => {
+/** What lies in the slots of each canvas, by kind of picture. Nobody binds one past the next two. */
+const slots = new WeakMap<GL, Map<number, WebGLTexture | null>>()
+const put = (gl: GL, slot: number, tex: WebGLTexture | null, kind: number, open: boolean): void => {
+  let lies = slots.get(gl)
+  if (!lies) slots.set(gl, (lies = new Map()))
+  const key = kind * 32 + slot, there = lies.get(key) === tex
+  if (there && !open) return
   gl.activeTexture(gl.TEXTURE0 + slot)
+  if (there) return
   gl.bindTexture(kind, tex)
+  lies.set(key, tex)
 }
+/** For whoever draws with it. The programs of a picture share most of theirs: what lies there already is not laid there again. */
+export const bindTexture = (gl: GL, slot: number, tex: WebGLTexture | null, kind: number = gl.TEXTURE_2D): void => put(gl, slot, tex, kind, false)
+/** For whoever writes into it now. */
+export const openTexture = (gl: GL, tex: WebGLTexture | null, kind: number = gl.TEXTURE_2D): void => put(gl, 0, tex, kind, true)
 
 /** Numbers as a picture, one texel for each point of a grid. */
 export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rg8' | 'rgba8' | 'rgba32f', w: number, h: number, data: Float32Array | Uint8Array, soft = false): WebGLTexture {
@@ -219,8 +238,7 @@ export function grid(gl: GL, format: 'r32f' | 'rgba16f' | 'r8' | 'rg8' | 'rgba8'
     r32f: [gl.R32F, gl.RED, gl.FLOAT], rgba16f: [gl.RGBA16F, gl.RGBA, gl.FLOAT],
     r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE], rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT],
   }[format]
-  gl.activeTexture(gl.TEXTURE0)
-  gl.bindTexture(t, tex)
+  openTexture(gl, tex)
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
   gl.texImage2D(t, 0, inner!, w, h, 0, outer!, type!, data)
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)

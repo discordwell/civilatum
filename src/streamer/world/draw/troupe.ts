@@ -7,7 +7,7 @@ import { AFAR, coloursOf, COARSER, FIGURES, MOST_PAINTS, SAID, sculpt, type Figu
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Herd } from '../types'
 import { sees, SHARP, type Planes, type View } from './eye'
-import { bindTexture, pass, type GL, type Pass } from './gpu'
+import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
 import { lean } from './lean'
 import { spare } from './spare'
 import type { Counted } from './still'
@@ -129,7 +129,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
     // The best there is by now.
     const own = nets[it.n], one = own?.[level] ?? own?.[1] ?? own?.[0]
     if (!one) return
-    gl.uniform1i(p.at('first'), first)
+    p.int('first', first)
     gl.bindVertexArray(one.vao)
     gl.drawElementsInstanced(gl.TRIANGLES, one.n, gl.UNSIGNED_INT, 0, n)
     cost.triangles += (one.n / 3) * n
@@ -141,13 +141,13 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       gl.deleteTexture(picture)
       picture = gl.createTexture()
       high = Math.max(32, rows * 2)
-      bindTexture(gl, RIG, picture)
+      openTexture(gl, picture)
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, ROW, high)
       // Filled at once: a browser would do it by itself before the first few rows, and says so.
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW, high, gl.RGBA, gl.FLOAT, new Float32Array(ROW * high * 4))
       for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, what, how)
     }
-    bindTexture(gl, RIG, picture)
+    openTexture(gl, picture)
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW, rows, gl.RGBA, gl.FLOAT, numbers.subarray(0, rows * ROW * 4))
   }
   return {
@@ -226,8 +226,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       if (!bands.length) return
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
-      gl.uniform1i(dark.at('piece'), 0)
-      gl.uniform1i(dark.at('rig'), RIG)
+      dark.int('piece', 0)
+      dark.int('rig', RIG)
       bindTexture(gl, RIG, picture)
       for (const b of bands) if (!b.it.clear && (wide ? b.cast : b.near)) {
         const { it, level } = b
@@ -242,8 +242,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       begin(p)
       bindTexture(gl, RIG, picture)
       bindTexture(gl, YARN, yarn())
-      gl.uniform1i(p.at('rig'), RIG)
-      gl.uniform1i(p.at('yarn'), YARN)
+      p.int('rig', RIG)
+      p.int('yarn', YARN)
       gl.uniform1f(p.at('ghost'), ghost)
       gl.uniform1f(p.at('behind'), behind)
       gl.uniform1f(p.at('his'), his ? 1 : 0)

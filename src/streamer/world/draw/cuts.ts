@@ -238,7 +238,7 @@ export function cutter(gl: GL) {
       return { ...view, at: eye, right: to(view.right), up: to(view.up), ahead: to(view.ahead) }
     },
     /** Which of them the pass in use draws; 0 the world. */
-    only: (p: Pass, n: number) => gl.uniform1i(p.at('piece'), n),
+    only: (p: Pass, n: number) => p.int('piece', n),
     dispose: () => gl.deleteBuffer(buffer),
   }
 }

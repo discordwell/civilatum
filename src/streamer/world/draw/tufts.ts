@@ -268,15 +268,30 @@ export function tufts(gl: GL) {
     gl.uniform4f(p.at('ring'), ring.apart, ring.from, ring.to, 0)
     gl.uniform2f(p.at('shape'), ring.broad, ring.tall)
     gl.bindVertexArray(what.vao)
-    for (const { x0, z0, wide, deep } of tiles(view, ring)) {
-      // The ground is asked a step of its paint further, and each of them stands anywhere in its square.
-      if (!lawn(x0 * ring.apart - 1, z0 * ring.apart - 1, (x0 + wide) * ring.apart + 1, (z0 + deep) * ring.apart + 1)) continue
+    // What lies side by side in a row is drawn as one.
+    let row: Field | null = null
+    const flush = (): void => {
+      if (!row) return
+      const { x0, z0, wide, deep } = row
       gl.uniform2f(p.at('corner'), x0, z0)
-      gl.uniform1i(p.at('across'), wide)
+      p.int('across', wide)
       gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, wide * deep)
       cost.triangles += (what.n / 3) * wide * deep
       cost.calls++
+      row = null
     }
+    for (const one of tiles(view, ring)) {
+      const { x0, z0, wide, deep } = one
+      // The ground is asked a step of its paint further, and each of them stands anywhere in its square.
+      if (!lawn(x0 * ring.apart - 1, z0 * ring.apart - 1, (x0 + wide) * ring.apart + 1, (z0 + deep) * ring.apart + 1)) continue
+      const was = row as Field | null
+      if (was && was.z0 === z0 && was.deep === deep && was.x0 + was.wide === x0) was.wide += wide
+      else {
+        flush()
+        row = { x0, z0, wide, deep }
+      }
+    }
+    flush()
   }
   return {
     /** Before the eye. The pass is in use, with what it asks of the land bound. */

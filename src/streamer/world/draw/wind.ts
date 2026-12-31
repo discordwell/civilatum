@@ -1,6 +1,5 @@
 import type { State, V3, World } from '../types'
-import type { Pass } from './gpu'
-import { bindTexture } from './gpu'
+import { bindTexture, openTexture, type Pass } from './gpu'
 
 // The moving air round the eye (World.airs: gusts, fans, a storm that breathes), as a small picture of metres a second, so that
 // one sees the grass lie down before it pushes him.
@@ -26,7 +25,7 @@ vec2 windHere(vec2 p){
 export function wind(gl: WebGL2RenderingContext) {
   const tex = gl.createTexture()
   const data = new Float32Array(SIDE * SIDE * 2)
-  bindTexture(gl, 0, tex)
+  openTexture(gl, tex)
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, SIDE, SIDE, 0, gl.RG, gl.FLOAT, data)
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
     gl.texParameteri(gl.TEXTURE_2D, k!, v!)
@@ -74,13 +73,13 @@ export function wind(gl: WebGL2RenderingContext) {
       }
       at = [mx, mz, +any]
       if (!any) return
-      bindTexture(gl, 10, tex)
+      openTexture(gl, tex)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIDE, SIDE, gl.RG, gl.FLOAT, data)
     },
     bind(p: Pass) {
       if (!p.at('wind')) return
       bindTexture(gl, 10, tex)
-      gl.uniform1i(p.at('wind'), 10)
+      p.int('wind', 10)
       gl.uniform3f(p.at('windAt'), ...at)
     },
     /**
@@ -90,7 +89,7 @@ export function wind(gl: WebGL2RenderingContext) {
     calm(p: Pass) {
       if (!p.at('wind')) return
       bindTexture(gl, 10, tex)
-      gl.uniform1i(p.at('wind'), 10)
+      p.int('wind', 10)
     },
     dispose() { gl.deleteTexture(tex) },
   }
