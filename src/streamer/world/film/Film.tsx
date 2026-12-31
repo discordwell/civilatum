@@ -37,7 +37,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
   const [broken, setBroken] = useState(false)
   /** The files that are there already, and what is being made. */
   const files = useRef(new Map<string, Made>())
-  const job = useRef(0), tried = useRef(new Set<string>()), making = useRef<Watched | null>(null)
+  const job = useRef(0), torn = useRef(new Set<string>()), making = useRef<Watched | null>(null)
   const [phone] = useState(() => sends('video/mp4'))
   /** What he has pressed before it was there; and whether by then it was too long ago. */
   const [wants, setWants] = useState<Wants | null>(null), wanted = useRef(wants), [late, setLate] = useState(false)
@@ -87,8 +87,8 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
 
   const makes = saving !== null && 'u' in saving
   const key = keyOf(n, upright), had = files.current.get(key) ?? null
-  /** Once for each: he watches it being made. A browser forgets a tap after a few seconds, and the sheet opens for nobody who has pressed longer ago than that: so it has to be there before he presses. */
-  const first = phone && !!film && lent && !shoots && !broken && !had && !tried.current.has(key)
+  /** He watches it being made, if that has not gone wrong once. A browser forgets a tap after a few seconds, and the sheet opens for nobody who has pressed longer ago than that: so it has to be there before he presses. */
+  const first = phone && !!film && lent && !shoots && !broken && !had && !torn.current.has(key)
   useEffect(() => {
     const it = loan.current
     if (!it || !lent || !film || makes || first || shoots || broken) return
@@ -137,7 +137,8 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     } catch (e) {
       if (e instanceof Stopped || job.current !== mine) return
       console.error(e)
-      // He has not asked for it, and need not know. When he does it is tried again.
+      // He has not asked for it, and need not know: he sees it as ever. When he asks it is tried again.
+      torn.current.add(keyOf(n, upright))
       setSaving(wanted.current ? { failed: true } : null)
       want(null)
     } finally {
@@ -146,9 +147,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     }
   }, [film, n, upright, phone, goes])
   useEffect(() => {
-    if (!first) return
-    tried.current.add(key)
-    void run(true)
+    if (first) void run(true)
   }, [first, key, run])
   const asks = (what: Wants): void => {
     if (!film) return
@@ -158,7 +157,7 @@ export default function Film({ tape, close, sound, photo = false }: FilmProps) {
     else void run(false)
   }
 
-  const acts = { close, main: () => asks(phone ? 'send' : 'save'), save: () => asks('save'), next: () => other(() => setN(n + 1)), turn: () => other(() => setUpright(!upright)), photo: () => playing.current && other(() => setShoots(playing.current!.now())) }
+  const acts = { close, main: () => asks(phone ? 'send' : 'save'), save: () => asks('save'), next: () => other(() => { setFilm(null); setN(n + 1) }), turn: () => other(() => setUpright(!upright)), photo: () => playing.current && other(() => setShoots(playing.current!.now())) }
   const now = useRef({ acts, shoots })
   now.current = { acts, shoots }
   useEffect(() => {
