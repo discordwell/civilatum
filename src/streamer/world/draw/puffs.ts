@@ -114,7 +114,7 @@ void shaft(float world){
   if(rises){
     float a=tint.a*body*(1.-up)*(1.-.25*up)*smoothstep(0.,.07,up)*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
     if(a<.004) discard;
-    color=vec4(packed(vec3(1.3,.8,.2)),min(a,.8));
+    color=vec4(packed(vec3(1.5,.78,.26)),min(a,.8));
     return;
   }
   // Its edge is that of a lamp and not that of smoke, and nothing drifts in it: with dust it looked like fog.
@@ -250,7 +250,9 @@ export function puffs(gl: GL) {
     // Light in the air is behind all that floats in it.
     for (const { at: [x, y, z], r, high, hue, air, rises } of cones) {
       const mid = [x, y + high / 2, z], k = far(mid), clear = k < his - 0.5 ? Math.min(1, Math.max(0, beside(mid, k) - r * 0.6)) : 1
-      if (air * clear > 0.02) put(mid, r * 1.12, hue, air * clear, [0, high / 2, 0], KIND.shaft + (rises ? 1 : 0))
+      // From near by one sees the thing itself: there it would be a fog.
+      const thin = rises ? Math.min(1, Math.max(0.3, (k - 3) / 11)) : 1
+      if (air * clear > 0.02) put(mid, r * 1.12, hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : 0))
     }
     const list = [...fx.puffs, ...softNow()].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
