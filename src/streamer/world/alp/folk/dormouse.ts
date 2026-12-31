@@ -49,7 +49,7 @@ export const DORMOUSE_FIGURE = figure({
     handR: [0, 0, 0], handL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
   paints: { coat: 0xa9794a, belly: 0xeadfca, tips: 0xd8ae78, pink: 0xd9a08e, nose: 0xb0675f, black: 0x1c1210, lid: 0xb98c5e, white: 0xffffff },
   skins: [
-    { stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.2, patch: pale, lumps: BODY, hair: { many: 4800, long: tall, wide: 0.027, stands: 0.34, wild: 0.34,
+    { stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.2, patch: pale, lumps: BODY, hair: { many: 5600, long: tall, wide: 0.027, stands: 0.34, wild: 0.34, dense: (p) => (p[0] > 1.05 ? 3 : 1),
       way: (p) => (p[0] > 0.9 ? add(p, [NOSE[0] - 0.05, NOSE[1] - 0.02, 0], -1) : [-1, -0.32, 0]) } },
     { stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.08, lumps: tail, hair: { many: 1700, long: (p) => 0.19 + 0.05 * Math.sin(p[0] * 3) - 0.05 * clamp(p[0] + 0.7), wide: 0.028, stands: 0.62, wild: 0.4, way: () => [-1, 0, 0] } },
     { stuff: 'pelt', paint: ['coat', 'belly'], pair: true, limb: { bones: ['armR', 'armR2', 'armR3'], long: 0.5, r: (t) => 0.115 - 0.055 * t }, hair: { many: 200, long: 0.085, wide: 0.024, stands: 0.3, way: () => [0, 1, 0] } },

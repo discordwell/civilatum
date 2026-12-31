@@ -387,17 +387,19 @@ export interface Hair {
   wild?: number
   /** How far its tip bends back to the skin, 0 to 1 (default 0.4). */
   bends?: number
+  /** Where it stands so many times as thick as elsewhere: short hair has to, or one sees each of them. */
+  dense?: (p: V3) => number
   /** `hair` a blade that ends in a point, `quill` round and stiff, `feather` broad with a round end. */
   form?: 'hair' | 'quill' | 'feather'
 }
 const ROOT = 0.34
 /** Lets hair grow on the triangles `from` to `till` of a net that is finished and shaded. */
-export function* sprout(into: Heap, from: number, till: number, { many, long, wide, way, stands = 0.35, wild = 0.25, bends = 0.4, form = 'hair' }: Hair, level: number): Generator<void> {
+export function* sprout(into: Heap, from: number, till: number, { many, long, wide, way, stands = 0.35, wild = 0.25, bends = 0.4, dense, form = 'hair' }: Hair, level: number): Generator<void> {
   const d = into.data, { ix } = into, n = (till - from) / 3, areas = new Float32Array(n), at = (i: number, k: number): V3 => [d[i * NUMBERS + k]!, d[i * NUMBERS + k + 1]!, d[i * NUMBERS + k + 2]!]
   let sum = 0
   for (let i = 0; i < n; i++) {
     const a = at(ix[from + i * 3]!, 0)
-    areas[i] = sum += len(cross(sub(at(ix[from + i * 3 + 1]!, 0), a), sub(at(ix[from + i * 3 + 2]!, 0), a)))
+    areas[i] = sum += len(cross(sub(at(ix[from + i * 3 + 1]!, 0), a), sub(at(ix[from + i * 3 + 2]!, 0), a))) * (dense?.(a) ?? 1)
   }
   if (!sum) return
   let seed = 7331 + from
@@ -428,7 +430,7 @@ export function* sprout(into: Heap, from: number, till: number, { many, long, wi
       into.corner(lift ? add(q, unit(cross(first, side)), lift) : q, form === 'quill' ? unit(add(add(mul(side, x), out, lift ? 1 : -0.25), first, 0.2 * t)) : form === 'feather' ? unit(add(face, side, x * 0.35)) : face,
         bones, weights, coat, [t, own, x], marks, Math.min(0.995, open * (ROOT + (1 - ROOT) * Math.min(1, t * 1.6))))
     }
-    const half = broad * 0.5 * (0.75 + 0.5 * dice())
+    const half = (form === 'hair' ? Math.min(broad, tall * 0.34) : broad) * 0.5 * (0.75 + 0.5 * dice())
     if (form === 'feather') {
       for (const [t, b] of level > 1 ? [[0, 0.3], [0.45, 0.95], [0.8, 0.92], [0.95, 0.5]] as const : [[0, 0.4], [0.7, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b) }
       put(1.02, 0, half)

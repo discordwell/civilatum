@@ -63,3 +63,10 @@ export function framed(o: V3, x: V3, up: V3 = [0, 1, 0]): Frame {
 /** A circle, or an egg, as the outline of a `sheet`. */
 export const round = (rx: number, ry: number, n = 22, dent = 0): readonly (readonly [number, number])[] =>
   Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * rx * (1 + dent * Math.sin(a)), Math.sin(a) * ry] as const })
+/** A leg of two bones, `a` and `b` long: from its root to where its foot has to be, its knee pushed towards `way`. Too far away it is stretched, and does not get there. */
+export function legged(from: V3, to: V3, a: number, b: number, way: V3): { upper: Frame; lower: Frame; end: V3 } {
+  const d = sub(to, from), l = Math.max(Math.abs(a - b) + 0.01, Math.min(a + b - 0.002, len(d))), x = unit(d), k = (a * a - b * b + l * l) / (2 * l), h = Math.sqrt(Math.max(0, a * a - k * k))
+  const side0 = add(way, x, -(way[0] * x[0] + way[1] * x[1] + way[2] * x[2])), side = unit(len(side0) > 1e-3 ? side0 : [x[1], -x[0], 0.01])
+  const knee = add(add(from, x, k), side, h), end = add(from, x, l)
+  return { upper: framed(from, sub(knee, from), side), lower: framed(knee, sub(end, knee), side), end }
+}
