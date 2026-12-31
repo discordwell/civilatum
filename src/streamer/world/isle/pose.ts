@@ -35,6 +35,8 @@ export interface LiftPose {
   /** How often he has fallen on this ride, and whatever his own `step` keeps in `me.own`. */
   falls: number
   own?: unknown
+  /** He has just been brought where he wanted to be: seconds since then, as long as that is a feast (feasts.ts). */
+  feast?: number | null
   /** It is night, and he sleeps where he stands: 0 to 1. */
   asleep?: number
   /** His head whom he is waiting for or runs after, as a point in this one's own frame; and something that is his alone from picture to picture (cast/craft/alive.ts). */

@@ -1,3 +1,5 @@
+// tsx src/streamer/world/isle/lift.each.check.ts near [who]: somebody rides at each of them with nothing but W, from 15 m, out of eight directions, straight at him and 10 and 20 degrees beside
+// him: in how many of these tries has he him on top six seconds later?
 // tsx src/streamer/world/isle/lift.each.check.ts [who] [seed]: somebody takes each passenger where he points: does he get on, how long does it take, how often do they fall, and where
 // does it stick? He who steers looks at nothing but the way the passenger turns.
 import { bigCheese } from '../games/bigCheese'
@@ -8,23 +10,45 @@ import { wrap } from '../ride/tuning'
 import type { Input } from '../types'
 import { liftsOf, type LiftMe } from './lift'
 
-const [only, seed = '1'] = process.argv.slice(2)
+const near = process.argv[2] === 'near', [only, seed = '1'] = process.argv.slice(near ? 3 : 2)
 const w = buildNow(bigCheese.map)
-for (const { id, lift: l } of liftsOf(w)) {
+if (near) for (const { id } of liftsOf(w)) {
+  if ((only && !id.startsWith(only)) || id.startsWith('stowaway') || /^ox[0-5]/.test(id)) continue
+  const row: string[] = []
+  for (const off of [0, 10, 20]) {
+    let [tries, on] = [0, 0]
+    for (let k = 0; k < 8; k++) {
+      const s = create(w, { seed: Number(seed) + k, ride: 'wheel', found: id === 'duck-one' ? ['cone'] : ['cowboy'] })
+      s.game = bigCheese.begin(s, w, 0)
+      Object.assign(s.cast.first as object, { on: false })
+      for (let i = 0; i < 3; i++) step(w, s)
+      // Somebody has been on his hats before: the first one is easier.
+      Object.assign(s.cast['stowaway-6'] as object, { rode: 1 })
+      const at = (s.cast[id] as LiftMe).at, a = (k / 8) * Math.PI * 2, x = at[0] + Math.cos(a) * 15, z = at[2] - Math.sin(a) * 15, g = w.solid.under(x, at[1] + 6, z)
+      if (!g || g.y < 0.2 || Math.abs(g.y - at[1]) > 7) continue
+      tries++
+      Object.assign(s.ride, { at: [x, g.y, z], yaw: a + Math.PI + ((off * Math.PI) / 180) * (k % 2 ? 1 : -1), v: 6 })
+      for (let i = 0; i < 360 && !['hops', 'rides'].includes((s.cast[id] as LiftMe).does); i++) (step(w, s, { drive: 1 }), bigCheese.step(s.game as Rules, s, w, {}))
+      if (['hops', 'rides'].includes((s.cast[id] as LiftMe).does)) on++
+    }
+    row.push(`${on} of ${tries}`)
+  }
+  console.log(`${id.padEnd(16)} straight ${row[0]}, 10 degrees off ${row[1]}, 20 degrees off ${row[2]}`)
+} else for (const { id, lift: l } of liftsOf(w)) {
   if (only && !id.startsWith(only)) continue
   const s = create(w, { seed: Number(seed), ride: 'wheel', found: ['cowboy', 'duck'] })
   s.game = bigCheese.begin(s, w, 0)
   step(w, s)
   // From where the nearest road runs past him, twelve metres before he stands there.
-  let near = { d: Infinity, x: 0, z: 0, yaw: 0, y: 0 }
+  let road = { d: Infinity, x: 0, z: 0, yaw: 0, y: 0 }
   const at = (s.cast[id] as LiftMe).at
   for (const way of Object.values(w.ways)) way.points.forEach((p, i) => {
     const q = way.points[i + 1]
     const d = Math.hypot(p[0] - at[0], p[2] - at[2])
-    if (q && d < near.d && Math.abs(p[1] - at[1]) < 3) near = { d, x: p[0], z: p[2], y: p[1], yaw: Math.atan2(p[2] - q[2], q[0] - p[0]) }
+    if (q && d < road.d && Math.abs(p[1] - at[1]) < 3) road = { d, x: p[0], z: p[2], y: p[1], yaw: Math.atan2(p[2] - q[2], q[0] - p[0]) }
   })
-  Object.assign(s.ride, { at: [near.x - Math.cos(near.yaw) * 12, 0, near.z + Math.sin(near.yaw) * 12], yaw: near.yaw })
-  s.ride.at = [s.ride.at[0], w.solid.under(s.ride.at[0], near.y + 4, s.ride.at[2])?.y ?? near.y, s.ride.at[2]]
+  Object.assign(s.ride, { at: [road.x - Math.cos(road.yaw) * 12, 0, road.z + Math.sin(road.yaw) * 12], yaw: road.yaw })
+  s.ride.at = [s.ride.at[0], w.solid.under(s.ride.at[0], road.y + 4, s.ride.at[2])?.y ?? road.y, s.ride.at[2]]
   let [falls, on, stuck, from, aside, side] = [0, 0, 0, s.tick, 0, 1]
   const where: string[] = []
   let was = s.ride.at

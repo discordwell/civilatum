@@ -5,6 +5,7 @@ import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
 import type { Actor, Frame, Quat, Shot, Spot, State, V3, World } from '../types'
 import { bubble, bubbleAt } from './bubble'
+import { feastOf } from './feasts'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
 import { full, MOST, pileOf, seatsOf, speaker, stepPile } from './pile'
@@ -169,7 +170,7 @@ export function justThere(w: World, s: State, ticks: number): { id: string; sinc
   for (const { id, lift: l } of liftsOf(w)) {
     const me = meOf(s, id)
     if (me?.got === undefined || s.tick - me.got >= ticks || me.at[1] < -100 || (last && last.since >= me.got)) continue
-    last = { id, since: me.got, at: l.stays ? [l.stays[0], me.at[1], l.stays[1]] : goalOf(w, l) ?? me.at }
+    last = { id, since: me.got, at: l.stays ? [l.stays[0], me.at[1], l.stays[1]] : l.lives && me.does === 'there' ? me.at : goalOf(w, l) ?? me.at }
   }
   return last
 }
@@ -531,7 +532,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     does: me.does === 'comes' ? 'runs' : refuses ? 'cross' : me.does, t: refuses ? (s.tick - me.full!) * DT : t, now: s.tick * DT, wave: me.does === 'comes' || (me.does === 'waits' && near < T.sees && !asleep) ? 1 : 0, asleep,
     point: points ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
-    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me,
+    high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me, feast: feastOf(me, s),
     him: me.does === 'rides' || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), l.size ?? 1),
   }
   part.clear()

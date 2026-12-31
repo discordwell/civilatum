@@ -65,7 +65,7 @@ function ahead(w: World, s: State, others: readonly V3[]): { at: V3; yaw: number
     // On his right, where he sees him before he is there.
     for (const side of [1, -1]) for (const off of BESIDE) {
       const q: V3 = [p[0] - (z / l) * side * off, p[1], p[2] + (x / l) * side * off], g = w.solid.under(q[0], p[1] + 2.5, q[2])
-      if (!g || Math.abs(g.y - p[1]) > 1.4 || g.n[1] < 0.95 || waterAt(w, q[0], q[2]) !== null || onRoad(w, q) || others.some((o) => flat(o, q) < 14)) continue
+      if (!g || Math.abs(g.y - p[1]) > 1.4 || g.n[1] < 0.95 || (waterAt(w, q[0], q[2]) ?? -1e3) > g.y - 0.3 || onRoad(w, q) || others.some((o) => flat(o, q) < 14)) continue
       const o: V3 = [q[0], g.y, q[2]], over = (a: V3, h: number): V3 => [a[0], a[1] + h, a[2]]
       if ([1, 2.8].some((h) => w.solid.ray(over(p, h), over(o, h))) || w.solid.ray(over(o, 0.4), over(o, 6))) continue
       if (flat(o, at) < HIDES && !w.solid.ray(over(at, 3.4), over(o, 2))) continue

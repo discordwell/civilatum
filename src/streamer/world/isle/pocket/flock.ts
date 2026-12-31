@@ -99,8 +99,19 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     f.path.push([...[him[0], y, him[2]].map((v) => Math.round(v * 100) / 100), s.tick])
     if (f.path.length > LONG) f.path.shift()
   }
-  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
+  const called = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
+    // The first ox has taken to him, and stays as long as the hat is on his head at all, whatever lies on top of it.
+    const calls = called || (i === 0 && kin === 'herd' && s.hats.includes('cowboy'))
+    // Lost, out of the world or far behind: he comes after him out of the sky, as soon as there is somewhere to come down.
+    if (calls && kin === 'herd' && !s.fall && !s.held && s.ride.kind === 'wheel' && !s.ride.air && (d.at[1] < -60 || Math.hypot(d.at[0] - him[0], d.at[2] - him[2]) > 90)) {
+      const { ahead, right } = ways(s.ride), side = Math.sign(ROWS[kin][i]![1]) || 1, x = him[0] + ahead[0] * 7 + right[0] * side * 5, z = him[2] + ahead[2] * 7 + right[2] * side * 5
+      const ground = w.solid.under(x, him[1] + 3, z)?.y
+      if (ground !== undefined && Math.abs(ground - him[1]) < 3) {
+        Object.assign(d, { at: [x, him[1] + 34, z], vy: 0, up: LONG_WAY + 1, leaves: 0 })
+        say(s, 'moo', 2, d.at, 0.9, 'ox')
+      }
+    }
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
     // He has fallen: they stand where they are, and look. And whoever has come down on his belly lies there for a moment.
@@ -146,9 +157,9 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     } else if (d.up !== undefined) d.up++
     d.at = [d.at[0], ny, d.at[2]]
   })
-  if (calls && !s.fall) talks(s, f, kin)
-  f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && d.at[1] > -60)
-  if (!f.all.length && !calls) g[kin] = null
+  if ((called || f.all.some((d) => !d.leaves)) && !s.fall) talks(s, f, kin)
+  f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && (kin === 'herd' ? d.at[1] > -900 : d.at[1] > -60))
+  if (!f.all.length && !called) g[kin] = null
 }
 
 function talks(s: State, f: Flock, kin: Kin): void {

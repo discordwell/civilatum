@@ -2,10 +2,12 @@ import { hex, turned, within, type Frame, type Sink } from '../../../deadwatch/e
 import { block, box, ink, lathe, metal, white } from '../../cast/paint'
 import { duckling as chick, mother } from '../../cast'
 import { lives, wobble } from '../../cast/craft/alive'
-import { find, rays } from '../../isle/finds'
+import { counted, FEAST, feastOf, thrownUp } from '../../isle/feasts'
+import { confetti, find, rays } from '../../isle/finds'
 import { outNow } from '../../isle/home/out'
 import { youngOf } from '../../isle/home/bib'
 import { brought, type LiftMe } from '../../isle/lift'
+import { rides } from '../../isle/pile'
 import { clamp, rise } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { knock } from '../../ride/wheel'
@@ -22,7 +24,7 @@ export const MOTHER = 'rally.mother'
 const [NEAR, FAR] = [-9.6, 9.2]
 const [START, SLOW] = [ZEBRA + 1, 2.2]
 const FROM = ['plate', 'trail', 'exit', 'coast', 'flips'] as const
-const EVERY = 60 * 45
+const EVERY = 60 * 45, CALLS = 60 * 7
 
 interface Mother { side: number; way: 1 | -1; walks: boolean; since: number; yaw: number; step: number; calls: number; n: number; /** The tick at which somebody last ran into her, and how hard. */ hurt: number; hard: number }
 /** She waits a little beside the way that comes in there, and walks round onto the crossing. */
@@ -42,19 +44,42 @@ const family: Actor<Mother> = {
   begin: () => ({ side: NEAR, way: 1, walks: false, since: 0, yaw: trackAt(START).yaw - Math.PI / 2, step: 0, calls: 0, n: 0, hurt: -1e6, hard: 0 }),
   step(me, s) {
     const mine = FROM.filter((id) => brought(s, `duckling-${id}`))
-    me.n = mine.length
-    // Hers are drawn behind her from now on, and not where they got off.
+    me.n = 0
+    // Whoever has just come she throws up into the air for joy; and from then on he is drawn behind her, and not where he got off.
     for (const id of mine) {
-      const c = s.cast[`duckling-${id}`] as LiftMe
-      c.at = [c.at[0], -500, c.at[2]]
+      const c = s.cast[`duckling-${id}`] as LiftMe, t = feastOf(c, s)
+      if (t === null) {
+        me.n++
+        c.at = [c.at[0], -500, c.at[2]]
+        continue
+      }
+      const o = at(me.side), { up, turn, n, home } = thrownUp(t), row = rowAt(me, mine.length), was = thrownUp(Math.max(0, t - 1 / 60)).n
+      if (t < 1 / 60) c.from = c.at
+      // From where he has landed onto her head, up and down, and to his place.
+      const k = clamp(t / 0.16), head: V3 = [o[0], o[1] + 1.95 + up, o[2]], on: V3 = [c.from[0] + (head[0] - c.from[0]) * k, c.from[1] + (head[1] - c.from[1]) * k, c.from[2] + (head[2] - c.from[2]) * k]
+      c.at = home ? [on[0] + (row[0] - on[0]) * home, on[1] + (row[1] - on[1]) * home + 1.2 * 4 * home * (1 - home), on[2] + (row[2] - on[2]) * home] : on
+      c.yaw = home ? me.yaw : me.yaw + turn
+      c.v = [0, 0, 0]
+      c.own = { ...(c.own as object | undefined), joy: home > 0.95 ? 0 : 1 }
+      if (n !== was || t < 1 / 60) {
+        me.calls = 1
+        say(s, 'ducklingUp', n ? 2 : 4, c.at, 0.5 + n * 0.15, id)
+      }
+      if (mine.length === FROM.length && t < 1 / 60) say(s, 'party', 5, o, 1, 'ducklings')
     }
     me.calls = Math.max(0, me.calls - 1 / 40)
+    // One of hers is on its way: she calls, and he hears from which side; and it answers.
+    if (s.tick % CALLS === 0 && !s.fall && FROM.some((id) => rides(s, `duckling-${id}`))) {
+      const o = at(me.side), [dx, dz] = [o[0] - s.ride.at[0], o[2] - s.ride.at[2]], far = Math.hypot(dx, dz), k = Math.min(1, 20 / far)
+      me.calls = 1
+      if (far > 12) say(s, 'quack', 2, [s.ride.at[0] + dx * k, s.ride.at[1] + 2, s.ride.at[2] + dz * k], 0.9, 'mother')
+    }
     const t = s.tick - me.since
     const free = (racersOf(s)?.all ?? []).every((r) => {
       const d = (ZEBRA - placeOf(r) + LAP) % LAP
       return d > 24 || r.v < 0.5
     })
-    if (!me.walks && me.n && t > EVERY && free && racersOf(s)?.race.is === 'none') {
+    if (!me.walks && me.n && me.n === mine.length && t > EVERY && free && racersOf(s)?.race.is === 'none') {
       me.walks = true
       say(s, 'quack', 2, at(me.side), 0.6)
     }
@@ -81,7 +106,7 @@ const family: Actor<Mother> = {
     me.calls = 1
     say(s, 'quack', 2, at(me.side), 0.9)
   },
-  draw(me, sink, s) {
+  draw(me, sink, s, shot) {
     // In the evening she and hers are at the long table.
     if (outNow(s, `duckling-${FROM.find((id) => brought(s, `duckling-${id}`))}`)) return
     const o = at(clamp(me.side, NEAR, FAR))
@@ -90,15 +115,23 @@ const family: Actor<Mother> = {
     const t = s.tick / 60
     const counts = !me.walks && !look ? Math.sin(Math.floor((t * 1.1) % 6) * 0.5 - 1.2) * 0.8 : 0
     mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, live: lives(s, me, 0), squash: wobble((s.tick - me.hurt) / 60, me.hard) })
+    // How many she has again.
+    const mine = FROM.filter((id) => brought(s, `duckling-${id}`)), last = mine.reduce((most, id) => { const c = s.cast[`duckling-${id}`] as LiftMe, t = feastOf(c, s); return t !== null && t < most ? t : most }, FEAST)
+    if (last < FEAST) {
+      const [dx, dz] = [shot.at[0] - o[0], shot.at[2] - o[2]], l = Math.hypot(dx, dz) || 1
+      counted(sink, [o[0] - (dz / l) * 2.6 - (dx / l) * 0.6, o[1], o[2] + (dx / l) * 2.6 - (dz / l) * 0.6], Math.atan2(-dz, dx), mine.length, FROM.length, last)
+      if (last > 1.45) confetti(sink, [o[0], o[1] + 2.4, o[2]], (last - 1.45) / 1.6, mine.length, mine.length === FROM.length ? 110 : 34)
+    }
     // Beside his place on the grid, or behind him all the way round (isle/home/race.ts).
     if (youngOf(s)?.on) return
     for (let i = 1; i <= me.n; i++) {
-      const behind = me.walks ? clamp(me.side - me.way * i * 1.25, NEAR - 1, FAR + 1) : me.side - me.way * (0.4 + i * 1.05)
-      const c = at(behind)
+      const c = rowAt(me, i)
       chick(sink, turned([c[0], c[1], c[2]], me.yaw), { index: i, step: me.walks ? me.step * 1.8 : 0, look: headTo(c, me.yaw, s.ride.at, me.calls > 0), call: me.calls > 0.2 ? 1 : 0, live: lives(s, me, i) })
     }
   },
 }
+/** Where the `i`th of hers stands, or walks. */
+const rowAt = (me: Mother, i: number): V3 => at(me.walks ? clamp(me.side - me.way * i * 1.25, NEAR - 1, FAR + 1) : me.side - me.way * (0.4 + i * 1.05))
 const add1 = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]]
 function headTo(o: V3, yaw: number, to: V3, does: boolean): number {
   if (!does) return 0

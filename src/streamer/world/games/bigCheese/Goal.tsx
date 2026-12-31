@@ -115,8 +115,9 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   for (let k = 0; k < 8 && faces.some((face) => lies(x, y, face, shot)); k++) y += shot.h * 0.06
   const points = !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
   const picture = who?.lift.want && wishPicture(who.id, who.lift.want)
+  if (who && !picture) return null
   return <div key={who?.id ?? 'up'} className="isle-goal" data-points={points} data-who={who?.id} style={{ left: x, top: y }}>
-    {who ? picture && <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden>
+    {picture ? <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden>
       {r.beta
         ? <><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></>
         : <><path d="M3 17h14l-2-5H5z" fill="#c9bfd0" /><circle cx="10" cy="8" r="5" fill="#1dc471" /></>}

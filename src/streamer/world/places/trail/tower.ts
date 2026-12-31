@@ -2,9 +2,11 @@ import { hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../dea
 import { puff, teal, white } from '../../../roll/props/kit'
 import { lives } from '../../cast/craft/alive'
 import { bubble } from '../../isle/bubble'
+import { feastOf, petals, rollsAbout } from '../../isle/feasts'
 import { find } from '../../isle/finds'
 import { backs, board, lies, loaf } from '../../isle/home/oxen'
 import { brought, lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
+import { hop } from '../../isle/pocket/hop'
 import { say } from '../../ride'
 import { dampen, smooth, wrap } from './sums'
 import type { Actor, Body, Lens, Site, State } from '../../types'
@@ -276,11 +278,30 @@ function rider(sink: Sink, p: LiftPose, i: number): void {
     }
     case 'sits': return ox(sink, f, { ...more, sit: 1, lids: 0.7, nod: -0.15, chew })
     case 'cross': return ox(sink, f, { ...more, lids: 0.75, nod: 0.25, look: Math.sin(p.t * 9) * 0.35, ears: -1 })
-    case 'there': return loaf(sink, f, p, i)
+    case 'there': {
+      const t = p.feast ?? null
+      if (t === null) return loaf(sink, f, p, i)
+      // On his back, all four legs in the air.
+      const { flat, roll, kicks } = rollsAbout(t), high = OX.loaf * (1 - Math.cos(roll)) / 2 + (t < 0.35 ? 0.5 * Math.sin((t / 0.35) * Math.PI) : 0)
+      petals(sink, f.o, t, i)
+      return ox(sink, at(f, [0, high, 0], 0, roll), { ...more, daisy: t > 3, sit: 1, flat, lids: kicks > 0.5 ? 0.95 : 0, ears: 1, nod: 0.1 + kicks * 0.3 * Math.sin(p.now * 9), look: kicks * 0.4 * Math.sin(p.now * 7), tilt: kicks * 0.25 * Math.sin(p.now * 17), tail: Math.sin(p.now * 24), chew: t > 3 ? chew : 0 })
+    }
     default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 })
   }
 }
 
+/** First of all he rolls in them; then he lies where the others lie. */
+function rolls(id: string): ReturnType<typeof lies> {
+  const goes = lies(id)
+  return (me, s, w) => {
+    const t = feastOf(me, s)
+    if (t === null) return goes(me, s, w)
+    if (t < 1 / 60) (say(s, 'land', 3, me.at, 1, 'ox'), hop(w, s, me.at, 11, 4.5))
+    if (Math.abs(t - 1.2) < 1 / 120 || Math.abs(t - 2.5) < 1 / 120) say(s, 'moo', 2, me.at, 0.9, 'ox')
+    me.v = [0, 0, 0]
+    return true
+  }
+}
 /** Where his hat is, first; and himself, when he lies there. */
 function bodies(me: LiftMe, i: number): readonly Body[] {
   const there = me.does === 'there'
@@ -307,7 +328,7 @@ export function tower(site: Site): void {
   site.actor(greg)
   board(site)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, weight: 6, lives: lies(oxId(i)),
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, weight: 6, lives: rolls(oxId(i)),
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined

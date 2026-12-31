@@ -1,6 +1,7 @@
 import { Sink, stamp, turned, type V3 } from '../../../deadwatch/ending/mesh'
 import { chick, family, MOTHER } from '../../isle/duckling'
 import { lift, type LiftMe } from '../../isle/lift'
+import { MOST, pileOf } from '../../isle/pile'
 import { say } from '../../ride/moments'
 import { blastOf, fly, type Blast } from '../../games/carGame/blast'
 import type { Actor, LooseKind, Site, World } from '../../types'
@@ -32,7 +33,7 @@ export const goesOff = (x: number, z: number): Actor<{ blast: Blast | null; tick
   draw() {},
 })
 
-// One of the forty boxes says DUCK. It peeps when somebody comes near, and when the wall is down he stands there and shakes himself.
+// One of the forty boxes says DUCK. It peeps when somebody comes near, and as soon as somebody has knocked it down he is out of it and after him.
 
 export const DUCK: LooseKind = box('DUCK', 1)
 const numbers = new WeakMap<World, number>()
@@ -41,13 +42,14 @@ const boxOf = (w: World): number => {
   if (i === undefined) numbers.set(w, i = w.loose.findIndex((l) => l.kind === DUCK))
   return i
 }
-interface Own { out: boolean; peep: number }
+/** `flew`: the tick at which his box was first knocked about. */
+interface Own { out: boolean; peep: number; flew?: number }
 const own = (me: LiftMe): Own => (me.own ??= { out: false, peep: 0 } satisfies Own) as Own
 
 export function boxed(site: Site, x: number, z: number): void {
   const a = lift({
     id: 'duckling-plate', at: [x, z, Math.PI / 2], y: 0.05, to: MOTHER, party: 'ducklings', sticks: true, tall: 0.62, weight: 0.3, draw: chick, want: family,
-    ready: (me, s) => own(me).out && s.tick - own(me).peep > 40,
+    ready: (me, s) => own(me).out && s.tick - own(me).peep > 12,
     step(me, s, w) {
       const o = own(me)
       if (o.out || me.does !== 'waits') return
@@ -55,12 +57,15 @@ export function boxed(site: Site, x: number, z: number): void {
       const moved = s.loose.find((l) => l.i === i)
       const at = moved?.at ?? w.loose[i].at
       me.at = [at[0], at[1] - 0.35, at[2]]
-      if (moved && !moved.held && moved.quiet >= 10) {
-        // It has come to rest: he climbs out beside it.
+      if (!moved || moved.held) o.flew = 0
+      else o.flew ||= s.tick
+      if (o.flew && s.tick - o.flew > 26) {
+        // He does not wait until it has come to rest: whoever has let him out is long gone by then. Out he is, and after him.
         o.out = true
         o.peep = s.tick
-        me.at = [at[0] + 1.3, TOP, at[2] + 0.6]
+        me.at = [at[0] + 1.3, w.solid.under(at[0] + 1.3, at[1] + 1, at[2] + 0.6)?.y ?? TOP, at[2] + 0.6]
         say(s, 'peep', 3, me.at, 1, 'duckling')
+        if (Math.hypot(me.at[0] - s.ride.at[0], me.at[2] - s.ride.at[2]) < 26 && pileOf(w, s).length < MOST) Object.assign(me, { does: 'comes', since: s.tick, falls: [] } satisfies Partial<LiftMe>)
       } else if (Math.hypot(at[0] - s.ride.at[0], at[2] - s.ride.at[2]) < 15 && s.tick - o.peep > 75) {
         o.peep = s.tick
         say(s, 'peep', 1, at, 0.6, 'duckling')

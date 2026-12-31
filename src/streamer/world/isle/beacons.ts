@@ -16,7 +16,7 @@ import { parasol } from './people/granny'
 // view of it, and they have nothing to do with each other", 2026-12-31.)
 
 /** For whom, by the beginning of their ids; metres over the ground; and what it is, with its middle in the origin of a frame that looks along +x at whoever comes. */
-interface Beacon { of: string; high: number; draw(s: Sink, f: Frame, now: number): void }
+interface Beacon { of: string; high: number; /** She waits for them from the beginning, and shows it. */ always?: true; draw(s: Sink, f: Frame, now: number): void }
 const HATS = [teal, pink, gold] as const, STRAY = [violet, gold, teal, pink] as const
 const BEACONS: readonly Beacon[] = [
   {
@@ -46,7 +46,7 @@ const BEACONS: readonly Beacon[] = [
       })
     },
   },
-  { of: 'duckling-', high: 19, draw: (s, f, now) => void mother(s, sized(at(f, [0, -3.4, 0], 0.3 * Math.sin(now * 0.5), 0.1 * Math.sin(now * 1.1)), 3), { call: Math.max(0, Math.sin(now * 2.2)), look: 0.4 * Math.sin(now * 0.7) }) },
+  { of: 'duckling-', high: 19, always: true, draw: (s, f, now) => void mother(s, sized(at(f, [0, -3.4, 0], 0.3 * Math.sin(now * 0.5), 0.1 * Math.sin(now * 1.1)), 3), { call: Math.max(0, Math.sin(now * 2.2)), look: 0.4 * Math.sin(now * 0.7) }) },
   {
     // A kite in the shape of him, with a tail.
     of: 'dummy', high: 22,
@@ -90,7 +90,7 @@ interface BeaconMe { up: number; gone: number }
 export function beacons(site: Site): void {
   for (const b of BEACONS) site.actor(hangs(b))
 }
-function hangs({ of, high, draw }: Beacon): Actor<BeaconMe> {
+function hangs({ of, high, always, draw }: Beacon): Actor<BeaconMe> {
   const mine = (w: World): ReturnType<typeof liftsOf> => liftsOf(w).filter(({ id }) => id.startsWith(of))
   let foot: V3 | null = null
   const footOf = (w: World): V3 => {
@@ -107,7 +107,7 @@ function hangs({ of, high, draw }: Beacon): Actor<BeaconMe> {
         if (s.tick - me.gone > GOES * 60) Object.assign(me, { up: 0, gone: 0 })
         return
       }
-      const all = mine(w).map(({ id }) => meOf(s, id)), waits = all.some((m) => m && m.rode !== undefined && m.does !== 'there' && m.does !== 'leaves')
+      const all = mine(w).map(({ id }) => meOf(s, id)), waits = all.some((m) => m && (always || m.rode !== undefined) && m.does !== 'there' && m.does !== 'leaves')
       if (waits) me.up = Math.min(1, me.up + DT / RISES)
       else if (me.up) {
         me.gone = s.tick

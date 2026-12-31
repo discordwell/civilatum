@@ -63,7 +63,7 @@ export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room
 }
 
 /** Ticks for which he stops where he has brought somebody: one sees her get into her chair. */
-export const HALT = 150
+export const HALT = 240
 const halts = new WeakMap<State, { since: number; at: V3 | null }>()
 /** From one side, he who has brought her and she who is there; null when nothing of it is new, or it cannot be seen. */
 function thereEye(w: World, s: State, own: Eye): Eye | null {

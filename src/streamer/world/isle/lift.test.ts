@@ -78,7 +78,7 @@ test('the first one who asks jumps on at once, the green jelly too, however fast
 
 // "Two who asked me, both lost without a word." - "Grandma is off and stays behind among the papers." (2026-12-31)
 test('whoever is left behind stands by the road again within four minutes, ahead of him and near it, and gets on', () => {
-  for (const far of [60, 420, 760]) {
+  for (const far of [60, 960]) {
     const { s, go } = on(far, 6)
     Object.assign(me(s, 'cake'), { does: 'cross', since: s.tick, rode: 1, left: s.tick, at: [...s.ride.at] })
     let ticks = 0
@@ -87,7 +87,8 @@ test('whoever is left behind stands by the road again within four minutes, ahead
       const p = along(whereOn(s.ride.at[0], s.ride.at[2]).s + 9)
       go(1, steer(s, [p.x, 0, p.z]))
     }
-    expect(me(s, 'cake').does, `from ${far} m, after ${ticks / 60} s`).toBe('hops')
+    // At a bus stop, and not at home on its table, where he may come by as well.
+    expect([me(s, 'cake').does, !!me(s, 'cake').stop], `from ${far} m, after ${ticks / 60} s`).toEqual(['hops', true])
   }
 })
 

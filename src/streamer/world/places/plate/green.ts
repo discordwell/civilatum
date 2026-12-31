@@ -3,6 +3,8 @@ import { green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
 import { flops, jelly, sways } from '../../cast/figures'
 import { bubble } from '../../isle/bubble'
+import { feastOf, LANDED, leapsUp, trail } from '../../isle/feasts'
+import { confetti, rays } from '../../isle/finds'
 import { answers } from '../../isle/home/answers'
 import { outNow } from '../../isle/home/out'
 import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
@@ -64,6 +66,17 @@ export function greenThing(site: Site, x: number, z: number): void {
       [0.06 * Math.sin(p.now * 5.1) - 0.012 * p.v + 0.05 * p.danger * Math.sin(p.now * 47), 0.05 * Math.sin(p.now * 6.3) - 0.8 * p.lean, 0.03 * Math.sin(p.now * 3.7)]),
     rooted: true, ready: (me, s) => !!me.stop || (!own(me).faint && s.tick - own(me).left > own(me).long),
     step(me, s, w) { if (me.does === 'waits') alone(me, s, w) },
+    // Up to the light that is as green as it is, and one sees it go.
+    lives(me, s) {
+      const t = feastOf(me, s), up = perch()
+      if (t === null || !up) return false
+      if (t === 0) Object.assign(me, { from: me.at, dark: true })
+      const was = Math.floor((t - 1 / 60) * 60), { at: p, flies } = leapsUp(t, me.from, up)
+      if (was < 81 && t >= 1.35) say(s, 'jellyGoes', 4, me.at, 1, 'green')
+      if (was < LANDED * 60 && t >= LANDED) say(s, 'jellyThere', 5, up, 1, 'green')
+      Object.assign(me, { at: p, yaw: flies ? 0.25 : me.yaw, v: [0, 0, 0] })
+      return true
+    },
     heard(me, s) {
       const o = own(me)
       if (me.does !== 'waits' || o.faint || s.tick - o.left < o.long) return
@@ -72,6 +85,8 @@ export function greenThing(site: Site, x: number, z: number): void {
   })
   const drawn = actor.draw.bind(actor)
   let top: V3 | null = null
+  /** Beside the button. */
+  const perch = (): V3 | null => top && [top[0] - 2.1, top[1] + 0.12, top[2] - 2]
   const stepped = actor.step.bind(actor)
   actor.step = (me, s, w) => {
     top ??= w.spots['heap.top']?.at ?? null
@@ -80,8 +95,19 @@ export function greenThing(site: Site, x: number, z: number): void {
   actor.draw = (me, sink, s, shot, w) => {
     // Brought to the gate it goes on by itself, and sits up there beside the button for good.
     if (me.does === 'there' && outNow(s, 'green')) return
-    if (me.does === 'there' && top && s.tick - me.since > 70) {
-      const f = turned([top[0] - 2.1, top[1] + 0.12, top[2] - 2], 0.25)
+    const t = feastOf(me, s), up = perch()
+    if (t !== null && up) {
+      const { squash, flies } = leapsUp(t, me.from, up), k = 1 - 0.28 * flies, f = turned(me.at, me.yaw, 0, flies > 0 && flies < 1 ? -0.5 * (1 - flies) : 0)
+      trail(sink, t, me.from, up)
+      if (t > LANDED) {
+        const on: V3 = [up[0], up[1] + 1, up[2]]
+        rays(sink, on, shot, (t - LANDED) / 1.25, s.tick / 60, 7)
+        confetti(sink, on, (t - LANDED) / 1.25, me.since, 50)
+      }
+      return jelly(sink, { ...f, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) }, squash, [0.12 * Math.sin(t * 9), 0.08 * Math.sin(t * 11)])
+    }
+    if (me.does === 'there' && up) {
+      const f = turned(up, 0.25)
       return jelly(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40), [0.05 * Math.sin(s.tick / 31), 0.04 * Math.sin(s.tick / 23)])
     }
     if (me.does !== 'waits' || me.at[1] < -900) return drawn(me, sink, s, shot, w)
