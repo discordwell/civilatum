@@ -12,6 +12,7 @@ import { full as noRoom, MOST, onTop, pileOf, seatsOf, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
+import { wishLarge } from './wish'
 
 // Who wants a lift. He stands by the road, dressed for where he is going, and waves. Whoever rolls by nearer than 5 m has him on top of all the hats, and of everybody who sits there already
 // (pile.ts); whoever has looked at him and goes by a little farther off has him behind him, running, with his arms up. Up there he points: with his whole body along the road, turning in
@@ -141,7 +142,7 @@ const T = {
   first: { near: 7, calls: 16 },
   /** Whoever never stays behind comes from farther off as well. */
   sticks: 14,
-  sees: 30, hop: 0.46, leave: 0.62,
+  sees: 30, waves: 110, hop: 0.46, leave: 0.62,
   /** He sits so long where he fell; and climbs back up so long after the mouse and his hats, and one after the other. */
   sits: 0.75, back: 0.5, next: 9,
   /** So many falls in a minute are enough, for one a little sooner than for the other. */
@@ -151,6 +152,8 @@ const T = {
   walks: 3.2, runs: 7.5, gone: 70,
 }
 const DT = 1 / 60
+/** From so far off he looks at him and waves: from very far whoever has sat up there already, and was lost. */
+const sees = (me: LiftMe): number => (me.rode === undefined ? T.sees : T.waves)
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -246,7 +249,7 @@ export function lift(l: Lift): LiftActor {
     switch (me.does) {
       case 'waits': {
         const far = flat(r.at, me.at)
-        if (far < T.sees) me.yaw += turn(Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) - me.yaw) * 0.12
+        if (far < sees(me)) me.yaw += turn(Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) - me.yaw) * 0.12
         else me.yaw += turn((me.stop?.yaw ?? l.at[2]) - me.yaw) * 0.04
         if (far < T.sees !== me.lost > 0) {
           me.lost = far < T.sees ? 1 : 0
@@ -280,9 +283,8 @@ export function lift(l: Lift): LiftActor {
         const far = flat(r.at, me.at)
         const full = pileOf(w, s).length >= MOST
         if (!wheel || s.held || far > 40 || full) {
-          me.left = s.tick
           // A duckling does not let him go any more.
-          return go(me, s, l.sticks && !full ? 'runs' : 'walks')
+          return l.sticks && !full ? go(me, s, 'runs') : stays(me, s)
         }
         if (!s.fall && t > 0.4 && (t > T.comes || far < 4.4)) return board(me, s, w)
         return walk(me, w, r.at, far > 2.6 ? Math.min(20, Math.abs(r.v) + 4.5) : 0)
@@ -335,7 +337,6 @@ export function lift(l: Lift): LiftActor {
         }
         if (me.falls.length >= enough(l)) {
           say(s, 'lift-cross', 3, me.at, 1, l.id)
-          me.left = s.tick
           return go(me, s, 'cross')
         }
         return go(me, s, 'runs')
@@ -395,7 +396,7 @@ export function lift(l: Lift): LiftActor {
       case 'cross': {
         me.yaw += turn(Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) - me.yaw) * 0.2
         // He has said what he thinks of it. If the mouse is still there he comes along all the same.
-        if (t > 1.5) go(me, s, after(me, s, w, T.gives) ? 'comes' : 'walks')
+        if (t > 1.5) after(me, s, w, T.gives) ? go(me, s, 'comes') : stays(me, s)
         return
       }
       case 'walks': {
@@ -413,6 +414,13 @@ export function lift(l: Lift): LiftActor {
     }
   }
 
+  /** He is left behind. Whoever had sat up there calls after him once: "the arrow took the green cube off my head while the picture swung round, and nobody ever said a word about it. The first thing in this game that made me
+   * sad" (a stranger, 2026-12-31). For whoever turns the mouse's head: moment `lift-lost`, there where he stands. */
+  function stays(me: LiftMe, s: State): void {
+    me.left = s.tick
+    if (me.rode !== undefined) say(s, 'lift-lost', 3, me.at, 1, l.id)
+    go(me, s, 'walks')
+  }
   /** Can he still run after him? And then it all begins anew. */
   function after(me: LiftMe, s: State, w: World, reach: number): boolean {
     if (s.ride.kind !== 'wheel' || s.held || flat(s.ride.at, me.at) > reach || Math.abs(s.ride.at[1] - me.at[1]) > 8 || pileOf(w, s).length >= MOST) return false
@@ -520,16 +528,20 @@ function walk(me: LiftMe, w: World, to: V3, speed: number): void {
 export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): void {
   if (!s.rider || s.fall) return
   const rules = topOf(s).o, by: V3 = [top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], seats = seatsOf(w, s)
+  let head = top
   for (const { a, me } of pileOf(w, s)) {
     const seat = me.does === 'rides' ? seats.get(a.id) : undefined
-    if (seat) show(w, a.lift, me, add(seat.o, by), sink, s, shot, seat)
+    if (!seat) continue
+    show(w, a.lift, me, add(seat.o, by), sink, s, shot, seat)
+    head = add(add(seat.o, by), seat.y, a.lift.tall)
   }
+  wishLarge(sink, w, s, shot, head)
 }
 
-/** Once more, when he has got on, he shows what he wants: so far it has popped up, 0 to 1. Not while somebody sits on him. */
-const shows = (w: World, me: LiftMe, s: State): number => {
-  const pops = (t: number): number => (t < 2.2 ? clamp(Math.min(t * 5, (2.2 - t) * 4)) : 0), again = pops((s.tick - (me.says ?? -1e6)) * DT)
-  return me.does !== 'rides' ? 0 : again || (pileOf(w, s).some((o) => o.me.nth > me.nth) ? 0 : pops((s.tick - me.since) * DT))
+/** Up there he shows what he wants when he says it once more: so far it has popped up, 0 to 1. (As he gets on it is large, and becomes the tag: wish.ts.) */
+const shows = (me: LiftMe, s: State): number => {
+  const t = (s.tick - (me.says ?? -1e6)) * DT
+  return me.does === 'rides' && t < 2.2 ? clamp(Math.min(t * 5, (2.2 - t) * 4)) : 0
 }
 /** And while he waits, from so far away. */
 const thinks = (l: Lift, far: number): number => (far > (l.thinks ?? 75) ? 0 : clamp((75 - far) / 12))
@@ -541,10 +553,10 @@ const besideHim = (l: Lift, at: V3, shot: Shot): V3 => add(add(at, [0, 1, 0], l.
 export function wishesAt(w: World, s: State, shot: Shot): { at: V3; r: number }[] {
   return liftsOf(w).flatMap(({ lift: l, id }) => {
     const me = meOf(s, id)
-    if (me && onTop(me) && !(shows(w, me, s) > 0.02)) return [{ at: add(me.at, [0, 1, 0], l.tall * 0.5), r: Math.max(0.8, l.tall * 0.62) }]
+    if (me && onTop(me) && !(shows(me, s) > 0.02)) return [{ at: add(me.at, [0, 1, 0], l.tall * 0.5), r: Math.max(0.8, l.tall * 0.62) }]
     if (!l.want || !me || me.at[1] < -100) return []
     const far = Math.hypot(me.at[0] - shot.at[0], me.at[1] - shot.at[1], me.at[2] - shot.at[2])
-    return (me.does === 'waits' ? thinks(l, far) : s.fall ? 0 : shows(w, me, s)) > 0.02 ? [bubbleAt(me.does === 'rides' ? besideHim(l, me.at, shot) : overHim(l, me.at), shot)] : []
+    return (me.does === 'waits' ? thinks(l, far) : s.fall ? 0 : shows(me, s)) > 0.02 ? [bubbleAt(me.does === 'rides' ? besideHim(l, me.at, shot) : overHim(l, me.at), shot)] : []
   })
 }
 
@@ -596,7 +608,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   const refuses = me.does === 'waits' && me.full !== undefined && s.tick - me.full < NO_ROOM
   const pose: LiftPose = {
     // For whom there is no room he shakes his head.
-    does: me.does === 'comes' ? 'runs' : refuses ? 'cross' : me.does, t: refuses ? (s.tick - me.full!) * DT : t, now: s.tick * DT, wave: me.does === 'comes' || (me.does === 'waits' && near < T.sees && !asleep) ? 1 : 0, asleep,
+    does: me.does === 'comes' ? 'runs' : refuses ? 'cross' : me.does, t: refuses ? (s.tick - me.full!) * DT : t, now: s.tick * DT, wave: me.does === 'comes' || (me.does === 'waits' && near < sees(me) && !asleep) ? 1 : 0, asleep,
     point: points ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
     high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me, feast: feastOf(me, s),
@@ -610,7 +622,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
   }
   if (!l.want || asleep > 0.5) return
-  // What he wants shows while he waits, and once more when he has got on.
-  const popped = me.does === 'waits' ? thinks(l, far) : shows(w, me, s)
+  // What he wants shows while he waits, and when he says it once more.
+  const popped = me.does === 'waits' ? thinks(l, far) : shows(me, s)
   if (popped > 0.02) bubble(sink, top ? besideHim(l, at, shot) : overHim(l, at), shot, refuses ? noRoom : l.want, popped, s.tick * DT, undefined, me.does === 'waits' ? add(r.at, [0, 1.8, 0]) : undefined)
 }

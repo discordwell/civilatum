@@ -10,6 +10,7 @@ import { INK, write } from '../signs'
 import { STUFF, type Actor, type Site, type State, type World } from '../types'
 import { goalOf, liftsOf, meOf } from './lift'
 import { parasol } from './people/granny'
+import { blinks } from './wish'
 
 // Where somebody is expected one sees it over the trees: what he has had in his bubble all the time hangs there in the sky, as large as a house, on a string. It goes up as soon as he sits on top of
 // the hats, and when he is there somebody lets go of the string. (A stranger had ridden a cake to a fountain of confetti that belonged to a jump: "a party wish and a fountain of confetti in
@@ -123,7 +124,8 @@ function hangs({ of, high, size = 1, always, draw }: Beacon): Actor<BeaconMe> {
       const [dx, dz] = [o[0] - shot.at[0], o[2] - shot.at[2]], far = Math.hypot(dx, dz)
       // Far off, or behind his back.
       if (far > 420 || (far > 40 && dx * (shot.aim[0] - shot.at[0]) + dz * (shot.aim[2] - shot.at[2]) < 0)) return
-      const k = size * (0.25 + 0.75 * u) * clamp((GOES - t) / 2)
+      const k = size * (0.25 + 0.75 * u) * clamp((GOES - t) / 2) * blinks(w, s, of)
+      if (!k) return
       draw(sink, sized(turned(o, Math.atan2(dz, -dx)), k), now)
       // The string: held below, or hanging from it.
       const end: V3 = t ? [o[0] - t * 1.2 + Math.sin(now * 5) * 0.6, o[1] - high * 0.7, o[2] - t] : p

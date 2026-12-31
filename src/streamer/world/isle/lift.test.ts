@@ -245,3 +245,20 @@ test('whoever has the word keeps it when somebody else comes a little nearer to 
   go(12)
   expect(s.aim!.id).toBe('dummy')
 })
+
+// "I turn round, stumble, stand up again: only the brown box is on my head. Did it fall? Did the cursor delete it? Nobody told me, there was no goodbye and no way to look for it. That made me sad" (a stranger, 2026-12-31)
+test('whoever is lost calls once, and soon stands beside the road ahead of him, waving', () => {
+  const { s, go } = on(330, 6)
+  Object.assign(me(s, 'cake'), { does: 'cross', since: s.tick - 120, rode: 1, falls: Array(9).fill(s.tick), at: [s.ride.at[0], s.ride.at[1], s.ride.at[2] + 30] })
+  let calls = 0
+  for (let i = 0; i < 60 * 14 && !me(s, 'cake').stop; i++) {
+    const p = along(whereOn(s.ride.at[0], s.ride.at[2]).s + 9)
+    go(1, steer(s, [p.x, 0, p.z], 7))
+    calls += s.moments.filter((m) => m.tick === s.tick && m.kind === 'lift-lost').length
+  }
+  const { at, does } = me(s, 'cake'), here = whereOn(s.ride.at[0], s.ride.at[2]).s
+  expect([calls, does]).toEqual([1, 'waits'])
+  const ahead = whereOn(at[0], at[2]).s - here
+  expect(ahead).toBeGreaterThan(40)
+  expect(ahead).toBeLessThan(170)
+})

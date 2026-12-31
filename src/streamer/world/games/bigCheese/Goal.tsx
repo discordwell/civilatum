@@ -4,6 +4,7 @@ import { firstOf } from '../../isle/first/state'
 import { HALT } from '../../isle/eyes'
 import { justThere, liftsOf, wishesAt, type LiftActor } from '../../isle/lift'
 import { wishPicture } from '../../isle/pictures'
+import { arrived, tag } from '../../isle/wish'
 import { headAt } from '../../places/heap/beetle'
 import { climbOf, CLIMBS, TOP as BUTTON } from '../../places/heap/gate'
 import { RING, TERRACE } from '../../places/heap/shape'
@@ -53,6 +54,8 @@ function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: S
   return x > p.x + by || x < p.x - 1.7 * by ? x : p.x + by
 }
 
+/** Under two thumbs it has a corner to itself (cheese/page.css): where its picture is there, in CSS pixels, and how far over its point it is anywhere else. */
+const CORNER = { x: 34, y: 28 }
 /** Does the tag lie on that? */
 const lies = (x: number, y: number, face: { at: V3; r: number }, shot: Shot): boolean => Math.abs(clear(x, y, face, shot) - x) > 1
 
@@ -124,6 +127,10 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   // The mountain as the jelly has it in its head: as a sign it had been "a green head and shoulders" (a stranger, 2026-12-31).
   const picture = who?.lift.want ? wishPicture(who.id, who.lift.want) : r.beta ? null : wishPicture('up', mountain)
   if (!picture && !r.beta) return null
+  // What he wants is on its way into it (isle/wish.ts): there it goes, and then it is there.
+  const thumbs = document.querySelector<HTMLElement>('.cheese[data-thumbs=true]'), corner = thumbs !== null
+  Object.assign(tag, { who: who?.id ?? '', x: corner ? (thumbs.dataset.left === 'true' ? shot.w - 2.6 * CORNER.x : CORNER.x) : x, y: corner ? CORNER.y : y - CORNER.y })
+  if (who && !arrived(w, s, who.id)) return null
   return <div key={who?.id ?? 'up'} className="isle-goal" data-points={points} data-who={who?.id} style={{ left: x, top: y }}>
     {picture ? <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></svg>}
     {Math.round(goal.far / 5) * 5} m
