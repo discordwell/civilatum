@@ -97,6 +97,7 @@ async function visit(query, check, init, how) {
     page.removeAllListeners() // what closing the page aborts is no failure of the page
     await page.close()
     console.log(`${problems.length === before ? 'ok  ' : 'FAIL'}  ${base}${query}  "${title}"`)
+    for (const what of problems.slice(before)) console.log(`      ${what.slice(0, 400)}`)
   }
 }
 
