@@ -40,6 +40,8 @@ export function run(site: Site): void {
       if (s.rail?.id === RAIL) {
         const { along } = s.rail
         pace(s, along, l.long)
+        // Out of its end he comes in its middle.
+        if (along > l.long - 14) s.rail.aside = (s.rail.aside ?? 0) * 0.93
         me.was = s.tick
         const row = Math.floor(along / 2.6)
         // Every shingle clatters; in the gutter the water flies.
@@ -57,9 +59,14 @@ export function run(site: Site): void {
         say(s, 'whee', 3, r.at)
         say(s, 'fling', 3, r.at, 1, 'gutter')
       }
-      // In the air his way goes to the middle of the barrel, unless he steers somewhere else.
-      if (me.out && s.tick - me.out < 150 && r.air && !s.fall && y > BARREL.rim - 1) {
-        if (Math.abs(s.input.lean) < 0.6) r.side += (clamp((BARREL.x - x) * 2.2, -3, 3) * -Math.sign(Math.sin(r.yaw) || 1) - r.side) * 0.12
+      // In the air his way goes to the middle of the barrel.
+      // (The end of the gutter is an edge like any other: he had hung from it by his paws.)
+      if (me.out && s.tick - me.out < 150 && (r.air || s.tick - me.out < 20) && !s.fall && y > BARREL.rim - 1) {
+        r.air = Math.max(r.air, 14)
+        r.soft = true
+// (Whoever held a key had flown past it.)
+        Object.assign(r, { side: 0, v: LEAVES / Math.max(0.5, Math.abs(Math.sin(r.yaw))), at: [x + (BARREL.x - x) * 0.09, y, z] })
+        r.yaw += (-Math.PI / 2 - r.yaw) * 0.12
       } else if (me.out && !r.air) me.out = 0
       // Whoever comes sliding down the shingles anywhere else is in the gutter too.
       if (!s.fall && !s.held && !s.hang && x > 50.6 && x < 57.4 && z > GUTTER.north + 1 && z < GUTTER.south - 3 && y < gutterAt(z) + 3.4 && y > gutterAt(z) - 0.8) {
