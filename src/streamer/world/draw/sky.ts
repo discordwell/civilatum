@@ -36,7 +36,7 @@ vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
 const vec4 NEARBY[12]=vec4[12](
   vec4(11,21,10,16),vec4(18,17,10,54),vec4(13,24,14,53),vec4(11,18,10,24),
   vec4(15,30,13,20),vec4(19,20, 9,36),vec4(13,25,12,49),vec4(11,18,8.6,17),
-  vec4(15,23,14,31),vec4(13,17, 9,19),vec4(15,18, 9,29),vec4(12,20,14,51)
+  vec4(18,23,14,31),vec4(13,17, 9,19),vec4(15,18, 9,29),vec4(12,20,14,51)
 );
 // One tile across each interval, well clear of both ends. The wind moves the whole row, never its identity.
 struct Tuft { vec2 q; float width, turn, show; int layer; };
@@ -49,6 +49,19 @@ Tuft cloudAt(vec2 p, bool distant){
   vec3 luck=fract((i+1.)*vec3(.618,.382,.731));
   if(distant) place=vec4(6.+8.*luck.z,7.+5.*luck.x,6.+2.4*luck.y,18.+50.*fract(.43*i+.42));
   float show=smoothstep(place.w*.01-.13,place.w*.01+.04,topClouds.w);
+#if !AS_CARD && !AS_OLD && !AS_GREY
+  // Two of them look like something, each only over the place it belongs to: a hand over the rally road, a bitten cheese where he begins. Whoever rides on finds a cloud like any other there.
+  if(!distant&&(id==10||id==7)&&show>0.){
+    bool hand=id==10;
+    float off_=distance(eye.xz,hand?vec2(215.,110.):vec2(0.,235.))/(hand?110.:58.);
+    if(off_<1.25){
+      float broad=(hand?17.:20.)*TAU/360.;
+      vec2 at=vec2(fract(x)*TAU/count-(hand?15.:17.)*TAU/360.,p.y-(hand?6.8:6.2)*TAU/360.)/broad;
+      return Tuft(at*vec2(1.,2.),broad,1.,1.-smoothstep(1.,1.25,off_),hand?12:13);
+    }
+    show*=smoothstep(1.25,1.5,off_);
+  }
+#endif
   float width=place.y*TAU/360.;
   vec2 q=vec2(fract(x)*TAU/count-place.x*TAU/360.,p.y-place.z*TAU/360.)/width;
   float flip_=(id/6)%2==0?1.:-1.;
@@ -106,6 +119,12 @@ vec3 heaven(vec3 d, float px){
   px*=1.2;
 #if AS_GREY
   vec3 c=mix(low,top,smoothstep(0.,.8,up));
+  // On the plan somebody has only marked where the clouds go.
+  Tuft t=cloudAt(p,false);
+  if(max(abs(t.q.x),abs(t.q.y))<.5){
+    float line=1.-abs(2.*textureLod(wool,vec3(t.q+.5,float(t.layer)),2.6).a-1.);
+    c*=1.-.17*smoothstep(.3,.75,line);
+  }
   return mix(c,top*.86,(1.-smoothstep(px*.6,px*1.4,abs(d.y)))*.7);
 #elif AS_CARD
   // A wall in somebody's room, and clouds of cardboard on strings.
@@ -243,6 +262,8 @@ vec3 heaven(vec3 d, float px){
     float red=(1.-smoothstep(.19,1.25,low.g))*smoothstep(.45,1.1,low.r);
     vec3 lit=mix(vec3(3.8,3.04,2.3),vec3(4.7,1.35,.48),red);
     vec3 dim=mix(vec3(.86,.83,1.02),vec3(.93,.21,.41),red);
+    // Each place has its own sun, and the wool its colour.
+    lit*=mix(vec3(1.),glow/max(bright(glow),.05),.45*(1.-red)*(1.-night));
     lit=mix(lit,vec3(.48,.62,1.12),night);
     dim=mix(dim,vec3(.055,.072,.22),night);
 #if AS_SUNSET

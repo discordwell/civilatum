@@ -33,11 +33,20 @@ const HEAPS = [
     [290, 79, 74, 46], [185, 84, 69, 48], [117, 75, 48, 29]],
 ] as const
 
+/** Two that look like something, and nobody says so: a hand, and a cheese somebody has bitten into. Its bites are what is gone from it: middle and radius; the small ones are holes, and do not go through. */
+const HAND = [[105, 97, 21, 21], [97, 129, 19, 19], [92, 157, 18, 18], [85, 183, 16, 16], [130, 137, 21, 21], [130, 168, 20, 20], [130, 196, 18, 18], [167, 131, 20, 20], [176, 160, 19, 19], [186, 186, 16, 16],
+  [201, 118, 18, 18], [218, 141, 16, 16], [234, 160, 14, 14], [58, 110, 18, 19], [78, 99, 22, 21], [119, 88, 44, 42], [162, 86, 40, 38]].map(([x, y, a, b]) => [x! + 116, y! + 4, a!, b! * (b! < 22 ? 1.18 : 1)])
+const CHEESE = [[256, 133, 88, 86], [218, 101, 52, 50], [294, 99, 52, 48], [213, 164, 52, 52], [250, 186, 50, 42], [312, 146, 40, 42]]
+const BITES = [[338, 200, 52], [218, 168, 20], [203, 110, 16], [268, 96, 23], [254, 144, 13], [314, 122, 14]]
+const TILES: readonly { readonly balls: readonly (readonly number[])[]; readonly bites?: readonly (readonly number[])[] }[] = [...HEAPS.map((balls) => ({ balls })), { balls: HAND }, { balls: CHEESE, bites: BITES }]
+const MOST = 17
+
 /** The same outlines, without the wool, for coloured paper and the sixteen-colour machine. */
 export const PATTERN = HEAPS.flat().map((ball) => `vec4(${ball.join(',')})`).join(',\n')
 
 const FRAGMENT = `
-uniform vec4 balls[7];
+uniform vec4 balls[${MOST}]; // middle, radii; 0: no more of them
+uniform vec3 bites[6];
 uniform float seed;
 out vec4 color;
 vec2 knots(vec2 p){
@@ -56,8 +65,9 @@ void main(){
   vec2 q=p+5.*bend+2.4*nap+1.15*fine;
   float outer=1000., total=0.;
   vec3 n=vec3(0.);
-  for(int i=0;i<7;i++){
+  for(int i=0;i<${MOST};i++){
     vec4 ball=balls[i];
+    if(ball.z<=0.) break;
     vec2 v=(q-ball.xy)/ball.zw;
     float d=(length(v)-1.)*ball.w;
     outer=min(outer,d);
@@ -67,6 +77,20 @@ void main(){
     total+=weight;
   }
   n/=max(total,.0001);
+  float hole=0.;
+  for(int i=0;i<6;i++){
+    vec3 bite=bites[i];
+    if(bite.z<=0.) break;
+    vec2 v=q-bite.xy;
+    float in_=bite.z-length(v), dip=smoothstep(-4.,5.,in_);
+    if(bite.z>30.){ // all the way through
+      outer=max(outer,in_);
+      n.xy-=v/max(length(v),1.)*.6*smoothstep(-22.,0.,in_);
+    }else{
+      hole=max(hole,dip);
+      n.xy=mix(n.xy,-v/bite.z*.95,dip);
+    }
+  }
   // Wisps swept along the surface, with shorter curls crossing them. A few run on past the edge.
   vec2 comb=p+vec2(6.,10.)*fleece(p/46.+2.)+nap*1.3;
   vec2 strands=fleece(vec2((comb.x+comb.y*.4)/19.,(comb.y-comb.x*.4)*.69));
@@ -77,22 +101,24 @@ void main(){
   cover=max(cover,.65*smoothstep(.64,1.4,fibre)*(1.-smoothstep(1.,13.,outer)));
   // A fold where two balls meet. Store the slope, the light left in the folds and the coverage.
   float fold=1.-min(length(n),1.);
-  float wool=.64-.69*fold+.061*bend.x+.046*nap.y+.052*fine.x+.078*fibre;
+  float wool=.64-.69*fold+.061*bend.x+.046*nap.y+.052*fine.x+.078*fibre-.34*hole;
   color=vec4(.5+.5*n.xy,wool,cover);
 }`
+
+const filled = (rows: readonly (readonly number[])[], n: number): number[] => { const all = rows.flat(); return [...all, ...Array<number>(n - all.length).fill(0)] }
 
 export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
   const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!
   const draw = pass(gl, FULL, FRAGMENT, ['CLOUDS'])
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(t, tex)
-  gl.texStorage3D(t, Math.log2(WIDTH) + 1, gl.RGBA8, WIDTH, HEIGHT, HEAPS.length)
+  gl.texStorage3D(t, Math.log2(WIDTH) + 1, gl.RGBA8, WIDTH, HEIGHT, TILES.length)
   gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   yield
-  for (const [i, balls] of HEAPS.entries()) {
+  for (const [i, { balls, bites = [] }] of TILES.entries()) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
     gl.viewport(0, 0, WIDTH, HEIGHT)
@@ -100,7 +126,8 @@ export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
     whole(gl)
     draw.use()
     gl.uniform1f(draw.at('seed'), (i + 1) * 0.316)
-    gl.uniform4fv(draw.at('balls[0]'), balls.flat())
+    gl.uniform4fv(draw.at('balls[0]'), filled(balls, MOST * 4))
+    gl.uniform3fv(draw.at('bites[0]'), filled(bites, 18))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     yield
   }
