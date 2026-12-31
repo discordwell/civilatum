@@ -22,8 +22,8 @@ const EACH = 5, LATE = 20
 /** So many ticks are kept, and for each of them so many numbers: where along the wall in a wide window and in one that is held upright; how high, how fast up, how far down in his knees; how fast along the wall,
  * near a fall, loud; Seen.fall; and the way he looked. */
 const KEPT = 40, WHAT = 10
-/** Ticks for which one sees it turn round. */
-const TURNS = 9
+/** Ticks for which one sees it turn round, and squeak. */
+const TURNS = 9, CRIES = 22
 /** Metres from the wall at which it is there, at which it is gone, and from which on nobody pays for anything. */
 const NEAR = 40, GONE = 47, NOTHING = 60
 /** And so far along it to either side the other drawings are there, plain ones from the second on. */
@@ -47,6 +47,8 @@ export interface OutsideMe {
   /** Since which tick it is drawn, 0: not at all; and since when he stands, 0: he does not. */
   on: number
   stood: number
+  /** When he squeaked last: one sees it for as long as it takes to see it, however short it was. */
+  cried: number
   /** The way he looks, along the wall. */
   dir: 1 | -1
   tracks: [wide: Track, tall: Track]
@@ -154,7 +156,7 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
   const pen = new Pen(laysOn(lie, () => sink)), seen: Seen = { up: 0, vy: 0, crouch: 0, v: 0, danger: 0, squeak: 0, fall: 0 }
   return {
     id: 'flips.outside', at: [GATE.x, F, GATE.z], wakes: 190, sudden: true,
-    begin: () => ({ log: nums(KEPT * WHAT), on: 0, stood: 0, dir: 1, tracks: [track(), track()] }),
+    begin: () => ({ log: nums(KEPT * WHAT), on: 0, stood: 0, cried: -99, dir: 1, tracks: [track(), track()] }),
     step(me, s, w) {
       const p = place(s), r = s.ride, off = edge(p[0], p[2]), { log, tracks } = me
       if (off > NOTHING || off < 0 || r.kind !== 'wheel' || planned(s)) return void (me.on = 0)
@@ -166,8 +168,9 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
       // So far ahead of him that one sees it; and that changes only while he rolls, and slowly.
       const k = fresh ? 1 : s.tick % 4 ? 0 : 0.13 * Math.min(1, Math.abs(r.v) / 5)
       tracks.forEach((t, i) => goes(t, s, [p[0], p[2]], near.x, LOOKS[i]!, k, me.dir))
+      if (s.input.squeak) me.cried = s.tick
       const high = r.air > 3 && !s.fall ? Math.max(0, p[1] - heightAt(w.land, p[0], p[2])) : 0
-      const now = [tracks[0].x, tracks[1].x, high * 0.8, r.vy, r.crouch, r.v * Math.sign(along), r.danger, s.input.squeak ? 1 : 0, fallOf(s), me.dir].map(short)
+      const now = [tracks[0].x, tracks[1].x, high * 1.1, r.vy, r.crouch, r.v * Math.sign(along), r.danger, s.tick - me.cried < CRIES ? 1 : 0, fallOf(s), me.dir].map(short)
       if (fresh) {
         Object.assign(me, { on: s.tick, stood: 0 })
         for (let i = 0; i < KEPT; i++) now.forEach((v, j) => { log[i * WHAT + j] = j < 2 || j === 9 ? v : 0 })

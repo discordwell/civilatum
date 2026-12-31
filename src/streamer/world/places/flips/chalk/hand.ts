@@ -28,7 +28,7 @@ export class Pen {
   /** So many metres of line are left in it: whatever is only just being drawn ends there. */
   left = Infinity
   /** Round holes in the sheet, x, y and r of each: no line goes through them. What stands before something has wiped it. */
-  readonly holes = new Float64Array(3 * 8)
+  readonly holes = new Float64Array(3 * 12)
   wiped = 0
   /** Nothing is drawn between these along the wall: from and to of each. */
   readonly gaps: number[] = []

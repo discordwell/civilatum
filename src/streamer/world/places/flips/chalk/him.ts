@@ -131,7 +131,13 @@ const SOLE = [-0.14, 0.03, 0.08, 0.13, 0.34, 0.04, 0.1, 0, -0.14, 0.03]
 
 /** His head, its middle at the origin: helmet, ears, face, and whatever he has on. */
 export function head(p: Pen, d: Doing, hats: readonly string[], riders: readonly string[], sway: number): void {
-  const wide = d.eye === 'wide'
+  const wide = d.eye === 'wide', kept = p.wiped
+  // Whatever is on his head is on its head, and whoever sits on that as well: each a little farther over than the one below. They come first, and his ears and his helmet keep out of the lowest: all of it
+  // drawn over all of it had been a tangle (a stranger, 2026-12-31).
+  let y = 0.5, over = 0, n = 0
+  for (const id of hats) { p.push(over, y, -sway * n * 0.05); const high = lid(p, id) * 0.96; if (!n) { p.wipe(0, 0.16, 0.42); p.wipe(0, Math.min(0.55, high * 0.6), Math.min(0.5, 0.2 + high * 0.3)) } p.pop(); y += high; over += sway * n++ * 0.03 }
+  for (const id of riders) { p.push(over, y, -sway * n * 0.05); const high = sits(p, id) * 0.96; if (!n) p.wipe(0, 0.45, 0.6); p.pop(); y += high; over += sway * n++ * 0.03 }
+  const bare = n === 0
   if (d.front) {
     // He looks at us: two ears, two eyes, a nose in the middle.
     for (const k of [-1, 1]) p.bow(k * 0.66, 0.52 + d.ears * 0.1, 0.44, k > 0 ? -1.4 : 0.5, k > 0 ? 2.65 : 4.55, 1.6)
@@ -147,10 +153,10 @@ export function head(p: Pen, d: Doing, hats: readonly string[], riders: readonly
     p.line(BOLT_FRONT, 1.5, 1, { sharp: true })
   } else {
     // The far ear looks out behind the near one.
-    p.bow(0.16, 0.74 + d.ears * 0.06, 0.32, -0.1, 2.3, 1, 0.75)
+    if (bare) p.bow(0.16, 0.74 + d.ears * 0.06, 0.32, -0.1, 2.3, 1, 0.75)
     p.push(-0.34, 0.34, d.ears * 0.55)
     p.bow(-0.1, 0.36, 0.5, -0.5, 4.3, 1.7)
-    p.scribble(-0.36, 0.14, 0.42, 0.46, 6, 1.5, 0.4)
+    if (bare) p.scribble(-0.36, 0.14, 0.42, 0.46, 6, 1.5, 0.4)
     p.pop()
     p.scribble(-0.42, 0.1, 0.84, 0.4, 7, 1.7, 0.42)
     p.line(DOME, 1.8)
@@ -171,13 +177,7 @@ export function head(p: Pen, d: Doing, hats: readonly string[], riders: readonly
       for (let i = 1; i < n; i++) { p.line([x + (w * i) / n, y, x + (w * i) / n, y + h], keys && i % 3 ? 2 : 0.8, 1, { sharp: true }) }
     }
   }
-  // Whatever is on his head is on its head, and whoever sits on that as well: each a little farther over than the one below.
-  let y = 0.47, over = 0
-  p.push(0, 0)
-  let n = 0
-  for (const id of hats) { p.push(over, y, -sway * n * 0.05); y += lid(p, id) * 0.96; p.pop(); over += sway * n++ * 0.03 }
-  for (const id of riders) { p.push(over, y, -sway * n * 0.05); y += sits(p, id) * 0.96; p.pop(); over += sway * n++ * 0.03 }
-  p.pop()
+  p.wiped = kept
 }
 const TOOTH = [0.72, -0.34, 0.71, -0.47, 0.61, -0.46, 0.61, -0.32], BOLT_FRONT = [0.06, 0.44, -0.07, 0.27, 0.07, 0.27, -0.04, 0.1]
 function eyes(p: Pen, x: number, y: number, how: Doing['eye'], k: number): void {
