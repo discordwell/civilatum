@@ -27,7 +27,8 @@ function climbs(me: Finale, s: State, room: number, shape: number): Wish {
   // First all of it, from the far side of nothing; then to him, or as soon as he sets out.
   const sets = Math.abs(u - HOME) > 3
   if (v < 0 && t < (sets ? OPENS.straight : OPENS.empty + 0.5) && !me.ups) {
-    if (t < OPENS.clicks) return { at: at(HOME - 7, SILL.v + 3, 21), aim: at(HOME - 1, SILL.v + 5.5, 0), wide: 0.95, soon: 9, along: 0 }
+    // It goes back as the arrow comes to click: then there is room for it.
+    if (t < OPENS.clicks - 0.3) return { at: at(HOME - 7, SILL.v + 3, 21), aim: at(HOME - 1, SILL.v + 5.5, 0), wide: 0.95, soon: 9, along: 0 }
     // All of it, in a picture that is held upright too.
     return { at: at(5, SILL.v + 13, 84 * Math.max(1, 1.12 / shape)), aim: at(1, -3.5, 0), wide: 0.9, soon: 3.4, along: 0 }
   }

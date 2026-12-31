@@ -18,12 +18,15 @@ import { FINALE, to, type Finale, type Swat } from './state'
 
 /** As large as it is here: to a button of this window as an arrow is to a button on a desk. */
 export const SIZE = 2.4
-/** Seconds after he is out: the arrow is there, it clicks, and the window is open; it takes hold of a corner, and sets it straight; it goes to the button that says Empty. */
-export const OPENS = { comes: 0.35, clicks: 0.85, corner: 1.9, takes: 2.25, straight: 2.95, looks: 3.2, empty: 4 } as const
+/** Seconds after he is out: the arrow is there, it clicks, and the window grows until it stands; it takes hold of a corner, and sets it straight; it goes to the button that says Empty. As large as a
+ * church it takes its time, and one sees it beside him: in a third of a second it had been half a button before the lens (2026-12-31). */
+export const OPENS = { comes: 0.35, clicks: 0.85, stands: 2.1, corner: 2.35, takes: 2.7, straight: 3.4, looks: 3.65, empty: 4.4 } as const
 /** So crooked it hangs at first, in radians. */
 const CROOKED = 0.03
 export const crooked = (me: Finale, s: State): number => CROOKED * (1 - smooth((secs(s, me.open) - OPENS.takes - 0.1) / (OPENS.straight - OPENS.takes - 0.1)))
 export const isOpen = (me: Finale, s: State): boolean => me.open > 0 && secs(s, me.open) >= OPENS.clicks
+/** Its sill is where he stands, and he can go. */
+export const stands = (me: Finale, s: State): boolean => me.open > 0 && secs(s, me.open) >= OPENS.stands - 0.1
 
 const EMPTY: V3 = at(BUTTONS.Empty.u + 6, BUTTONS.Empty.v + 5, 7), CORNER: readonly [number, number] = [-LOOK.wide / 2 + 3, LOOK.high / 2 - 3]
 
