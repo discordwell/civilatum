@@ -27,10 +27,10 @@ const T = {
 /** Whoever wanted in at a gate and has a wall before him keeps to the road, and turns in where it opens: so many ticks he means it, so far to the side it may lie then, and so fast he turns. The half-hour
  * player never got into the skate park, "the one place I wanted most": of twelve who turned to its gate once one or two got in (2026-12-31). */
 const GATE = { means: 420, side: 2, most: 1.35, way: 1.6, cone: 0.8, miss: 15, sees: 14, near: 10, sharp: 2.2 }
-/** Whoever has steered goes his own way: so many ticks have to pass until a road may have him again, and it has to run his way, all but so many radians; `soon`, if he was steered nearer to its way than he had looked
+/** Whoever has steered goes his own way: so many ticks have to pass until a road may have him again (twice as many, and an average hand ran head on into what stands beside it twice as often), and it has to run his way, all but so many radians; `soon`, if he was steered nearer to its way than he had looked
  * before: he wants to be on it. And he wanted into a gate, a tunnel or a ramp if it lay so far to
  * the side the hand points to. */
-const OWN = { rests: 150, along: 0.2, soon: 40, wants: 0.08 }
+const OWN = { rests: 75, along: 0.2, soon: 40, wants: 0.08 }
 
 /** One radian beside where he looks counts like so many metres of way, here and for the toys; and whoever has him already counts so much of his. */
 export const METRES = 50, KEEPS = 0.4

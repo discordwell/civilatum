@@ -118,7 +118,7 @@ it('never turns him against a thumb that points to a side, however little, and t
 // "I steer left and land right, back on the very road I had left": whoever wanted off the road is off it, with a tap of a key too.
 it('leaves him the way he was given once he has let go', () => {
   // Where the road does not bend his way, and no hat and no toy lies before him, which he may have.
-  for (const at0 of [400, 680, 840, 940]) for (const [ticks, input] of [[8, { drive: 1, lean: 1 }], [60, thumb(12)]] as const) {
+  for (const at0 of [400, 540, 680, 940]) for (const [ticks, input] of [[8, { drive: 1, lean: 1 }], [60, thumb(12)]] as const) {
     const p = along(at0), s = at([p.x, w.solid.under(p.x, 60, p.z)!.y, p.z], p.yaw)
     s.tick = 60 * 60 * 3
     goes(s, 30, { drive: 1 })
@@ -126,7 +126,8 @@ it('leaves him the way he was given once he has let go', () => {
     goes(s, ticks, input)
     goes(s, 15, { drive: 1 })
     const given = turned(s, from)
-    goes(s, 90, { drive: 1 })
+    // A little is a lane; more, and no road has him again.
+    goes(s, ticks < 20 ? 50 : 90, { drive: 1 })
     expect(given, `at ${at0}, ${ticks} ticks`).toBeGreaterThan(4)
     expect(Math.abs(turned(s, from) - given), `at ${at0}, ${ticks} ticks`).toBeLessThan(6)
   }
