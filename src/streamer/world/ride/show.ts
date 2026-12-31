@@ -43,6 +43,8 @@ const T = {
   last: 0.5,
   /** Before he falls far it is never nearer to him than this. */
   room: 4.2,
+  /** Ticks until it turns after him as fast as it can: it does not begin with a jerk. */
+  turns: 10,
   /** So long he may be behind something, in ticks; and so long after he lies still it stays where it is, in seconds. */
   waits: 5,
   stays: 0.15,
@@ -100,10 +102,11 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
     at = mix3(him, at, c.free)
   }
   // It turns after him a little late, and sooner the nearer it is.
-  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13)))
+  const begins = clamp((s.tick - f.tick) / T.turns)
+  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13) * begins))
   const far = Math.hypot(...sub(him, at))
   const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(7.5 / Math.max(far, 1), 0.5, own.wide), shape)
-  const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : [0, 1, 0]
+  const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
   return { at, aim, up, wide: mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), on: him }
 }
 
@@ -124,7 +127,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     c = shows.get(s)!
   }
   if (gone === 0) return c.eye
-  const dt = Math.min(gone, 90) * DT
+  // In the first picture of it no time has gone by yet: or all that goes softly would be over in it.
+  const ticks = gone > 90 ? 1 : gone, dt = ticks * DT
   c.tick = s.tick
   if (s.hang) {
     const eye = beside(s, s.hang, shape)
@@ -143,7 +147,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   if (stays && c.k > 0) {
     c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)
-    c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + gone : 0
+    c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + ticks : 0
     if (c.hid <= T.waits) return c.eye
   }
   c.k = calm ? 0 : Math.max(0, c.k - dt / (c.hid > T.waits ? T.there : T.back))
