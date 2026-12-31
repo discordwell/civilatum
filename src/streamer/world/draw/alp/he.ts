@@ -279,6 +279,8 @@ void main(){
     float soft=detail.x*(1.+t), ends=.66+.34*own, thick=mix(.5,.2,t)*(1.-smoothstep(ends-.5,ends,t));
     float one=1.-smoothstep(thick-soft*.6,thick+soft*.6,abs(fract(x)-.5)), many=min(thick*1.9,1.);
     float alpha=mix(one,many,smoothstep(.45,1.1,soft))*(1.-.35*t)*clamp((fluff.x-1.6)*2.5,.12,1.);
+    // From farther off the down on the edge of an ear is no row of dots: it is not seen at all.
+    if(K==Ear) alpha*=1.-smoothstep(1.3,2.8,detail.x);
     if(alpha<(K==Ear?.1:.24)) discard;
     vec3 n=safe(N), T=safe(comb+cross(n,comb)*(own-.5)*.3);
     vec3 c=strand.rgb*(.72+.56*own);
