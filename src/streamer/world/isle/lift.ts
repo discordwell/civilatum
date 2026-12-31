@@ -387,6 +387,9 @@ export function lift(l: Lift): LiftActor {
           return go(me, s, 'waits')
         }
         if (l.lives?.(me, s, w)) return
+        // He is in it, and it takes him along on its feet.
+        const goes = l.moves?.(s)
+        if (goes && (goes.runs || Math.abs(goes.at[1] - me.at[1]) > 0.3) && flat(me.at, goes.at) < 1.2) return void Object.assign(me, { at: goes.at, yaw: goes.yaw, v: [0, 0, 0] })
         const goal = goalOf(w, l, s), stays = staysOf(l, s)
         const [x, z, yaw] = stays ?? [goal?.[0] ?? me.at[0], goal?.[2] ?? me.at[2], me.yaw]
         const rest: V3 = stays || !l.party || !me.nth ? [x, me.at[1], z] : add([x, me.at[1], z], [Math.cos(me.nth * 2.4), 0, Math.sin(me.nth * 2.4)], 1.4)

@@ -4,6 +4,7 @@ import { waterAt } from '../../ride/water'
 import type { Spot, State, V3, World } from '../../types'
 import type { LiftMe } from '../lift'
 import { onTop } from '../pile'
+import { offRoad } from '../stops'
 import { BOX } from './box'
 import { byHim, flat, floorAt, isFree, runs } from './feet'
 import { firstOf, lying, waitsFor, type Runner } from './state'
@@ -20,7 +21,7 @@ export const POST = { s: 113, side: 2.6 }, HOME = { s: 173.5, side: -8.2 } as co
 export const TALL = 3.46
 
 /** The carton. `runs`: on its feet. `went`: the tick at which it was seen to that he sees it from where he got on, 0: not yet. `near`: as near as he has been to it since then, and when. `shut`: he is in it, since then. */
-export interface CartonMe extends Omit<Runner, 'does'> { does: 'stands' | 'runs'; went: number; near: number; when: number; shut: number }
+export interface CartonMe extends Omit<Runner, 'does'> { does: 'stands' | 'runs'; went: number; near: number; when: number; shut: number; /** Beside the road, where it went with him in it. */ aside?: V3 }
 export const cartonOf = (s: State): CartonMe | undefined => s.cast[CARTON] as CartonMe | undefined
 /** On its outer side, where one looks as one comes round the bend, and open to whoever comes. */
 export function homeOf(land: (x: number, z: number) => number): Spot {
@@ -119,12 +120,12 @@ export function stepCarton(me: CartonMe, s: State, w: World, his: LiftMe | undef
   hatOnTop(me, s)
   if (!his) return
   if (his.does === 'leaves' || his.does === 'there') {
-    Object.assign(me, { does: 'stands', v: 0 })
+    if (!me.shut) Object.assign(me, { does: 'stands', v: 0 })
     if (!me.shut && his.does === 'there' && flat(his.at, me.at) < 0.9) {
       me.shut = s.tick
       say(s, 'clack', 4, me.at, 1, FIRST_ONE)
     }
-    return
+    return makesWay(me, s, w)
   }
   // Only for somebody new: for everybody else it stands where it stands.
   if (his.rode === undefined || !onTop(his) || !waitsFor(s, 'brought')) return
@@ -152,6 +153,28 @@ export function stepCarton(me: CartonMe, s: State, w: World, his: LiftMe | undef
   const run: Runner = { does: 'runs', at: me.at, yaw: me.yaw, v: me.v, since: me.since, hop: me.hop }
   runs(run, far > 16 ? byHim(s, 9, 3) : at, far > STOPS ? Math.min(19, Math.max(0, s.ride.v) + 6.5) : 0, w)
   Object.assign(me, { at: run.at, yaw: run.yaw, v: run.v, hop: run.hop })
+}
+/** Ticks for which one sees that he fits, until the wheel goes on: then it is in the way, and one sees it go. So near to a road it is that; and so fast it trips aside. */
+const FITS = 190, WIDE = 2.4, TRIPS = 6.5
+/** It has come to him along his road and stands in the middle of it, with the dummy in it: it gets up once more and goes aside. Whoever only held W had ridden into it and stuck for three seconds (2026-12-31). */
+function makesWay(me: CartonMe, s: State, w: World): void {
+  if (!me.shut || s.tick - me.shut < FITS || flat(me.at, s.ride.at) > 30) return void (me.does === 'runs' && Object.assign(me, { does: 'stands', v: 0 }))
+  if (me.does === 'stands') {
+    if (me.aside || offRoad(w, me.at) >= WIDE) return
+    // The nearest place beside the road, and not past him.
+    const { at } = s.ride, places = [4, 5.5, 7, 9].flatMap((d) => [0, 1, 2, 3, 4, 5, 6, 7].map((k): V3 => [me.at[0] + Math.cos((k * Math.PI) / 4) * d, me.at[1], me.at[2] + Math.sin((k * Math.PI) / 4) * d]))
+    const free = ([x, y, z]: V3): boolean => {
+      const g = floorAt(w, [x, y, z], 1.6)
+      return g !== null && (waterAt(w, x, z) ?? -99) < g - 0.2 && offRoad(w, [x, g, z]) >= WIDE && flat([x, g, z], at) > 5 && !w.solid.touch([x, g + 2.2, z], 1.9).length
+    }
+    me.aside = places.find(free) ?? me.at
+    return void Object.assign(me, { does: 'runs', since: s.tick, v: 1 })
+  }
+  const run: Runner = { does: 'runs', at: me.at, yaw: me.yaw, v: me.v, since: me.since, hop: me.hop }
+  runs(run, me.aside!, TRIPS, w)
+  // Its open side stays where it was, to him: it goes sideways.
+  Object.assign(me, { at: run.at, v: run.v, hop: run.hop })
+  if (flat(me.at, me.aside!) < 0.2) Object.assign(me, { does: 'stands', v: 0 })
 }
 /** The first hat sits on it and looks about, until he has earned it. */
 function hatOnTop(me: CartonMe, s: State): void {

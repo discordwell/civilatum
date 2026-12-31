@@ -3,6 +3,8 @@ import { Arrive } from '../../isle/arrive'
 import { inFinale } from '../../isle/finale'
 import { FinaleKeys } from '../../isle/finale/FinaleKeys'
 import { COATS } from '../../isle/coats'
+import { HALT } from '../../isle/eyes'
+import { justThere } from '../../isle/lift'
 import { storyOf } from '../../isle/story'
 import { StoryPress } from '../../isle/story/Press'
 import { Trash, usePainted } from '../../isle/Trash'
@@ -25,7 +27,8 @@ const Kick: FC<{ s: State; shot: Shot }> = ({ s, shot }) => {
 export const Over: FC<{ r: Rules; s: State; w: World; shot: Shot; look?: Look; press(key: string): void }> = ({ r, s, w, shot, look = {}, press }) => {
   usePainted(w, s, look, false)
   return <>
-    {r.open && !r.pause && <OpeningOver o={r.open} s={s} shot={shot} press={press} />}
+    {/* While somebody gets off the keys do nothing. */}
+    {r.open && !r.pause && !justThere(w, s, HALT) && <OpeningOver o={r.open} s={s} shot={shot} press={press} />}
     {r.whirl?.at ? <Kick s={s} shot={shot} /> : null}
     {storyOf(s)?.show && !r.pause && <StoryPress s={s} shot={shot} press={press} />}
     <Goal r={r} s={s} w={w} shot={shot} />

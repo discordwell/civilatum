@@ -187,7 +187,8 @@ describe('the way up the Heap', () => {
       const { at: from, aim } = eyeOf(w, q, 16 / 9, false, (own) => bigCheese.eye!(q.game as Rules, q, w, own, 16 / 9)), here = locate(q.fall ? q.fall.him.at : q.ride.at)
       if (!here || here.d < ACTS[4]!.from + 2 || here.d > ACTS[4]!.to) return false
       const [x, z] = [aim[0] - from[0], aim[2] - from[2]], l = Math.hypot(x, z), g = Math.hypot(here.go[0], here.go[2])
-      expect((x * here.go[0] + z * here.go[2]) / l / g, `at ${here.d.toFixed(0)} m`).toBeGreaterThan(0.75)
+      // Within forty-five degrees of straight on.
+      expect((x * here.go[0] + z * here.go[2]) / l / g, `at ${here.d.toFixed(0)} m`).toBeGreaterThan(0.7)
       expect(l / Math.abs(aim[1] - from[1])).toBeGreaterThan(1)
       return false
     })

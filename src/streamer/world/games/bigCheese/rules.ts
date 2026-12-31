@@ -15,6 +15,7 @@ import * as opening from '../../places/plate/opening'
 import { onTrack } from '../../places/heap/ball'
 import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
+import { facesOn } from '../../ride/pen'
 import { newWheel } from '../../ride/state'
 import { clamp } from '../../ride/tuning'
 import { ends, finaleHands, finaleKeys, finaleOf, inFinale, owns, rises } from '../../isle/finale'
@@ -207,6 +208,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   // The name of a place waits until the window over the mountain has been read, and the first time until that has been there at all: it had come twice, before and after it. Whoever is somewhere else by then gets none.
   if (r.seen.card && (storyOf(s)?.show || justThere(w, s, HALT) || play.waitsFor(s, 'window'))) r.seen.card = s.place === r.seen.card.place ? { ...r.seen.card, tick: s.tick + 1 } : null
   gets(r, s)
+  if (s.tick - (justThere(w, s, HALT)?.since ?? s.tick) > 70) facesOn(w, s)
   itches((r.whirl ??= whirl()), s, w, !r.open && !s.auto && s.place !== 'heap' && !climbOf(s) && !inFinale(s) && !storyOf(s)?.show)
   if (r.day) ages(r.day, r, s)
   s.night = darkOf(s, r.day ? lightAt(r.day.now).night : ownNight(r.level))

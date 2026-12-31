@@ -191,6 +191,23 @@ it('somebody wants something of him before twenty seconds are over, whatever he 
 }, 60_000)
 
 // "He falls off; the arrow takes him by the ear, I was at 65 m and am put down at 105. First time I say oh come on." Six times in ninety seconds (a stranger, 2026-12-31).
+// His carton comes to him along the road and stands in the middle of it: whoever simply held W on rode into it, with the dummy in it whom he had just brought, and stuck there for three seconds (2026-12-31).
+it('after the first one is home the road goes on, and his carton does not stand in it', () => {
+  for (const waits of [0, 45, 135]) {
+    const s = create(w, { seed: 1, ride: 'wheel' }), r = (s.game = bigCheese.begin(s, w, 0)) as Rules
+    let [since, stood] = [0, 0]
+    while (s.tick < waits + 60 * 32 && (!since || s.tick < since + 480)) {
+      const keys = bigCheese.input!(r, s, w, s.tick < waits ? {} : { drive: 1 })
+      step(w, s, keys)
+      bigCheese.step(r, s, w, keys)
+      since ||= meOf(s, 'dummy')?.got ?? 0
+      if (since && s.tick > since + 260 && Math.abs(s.ride.v) < 1.5) stood++
+    }
+    expect(since, `keys from ${waits}`).toBeGreaterThan(0)
+    expect(stood, `keys from ${waits}`).toBeLessThan(20)
+  }
+})
+
 it('out of the river the arrow never sets him down farther from where the ox on his head wants to go', () => {
   const goal = w.spots['trail.daisies']!.at, wet: string[] = [], farther: string[] = []
   for (const [x, z] of [[-196, 60], [-205, 66], [-214, 72], [-190, 52], [-222, 82]] as const) {
