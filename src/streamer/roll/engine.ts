@@ -142,6 +142,8 @@ function miss(s: State, gap: Gap) {
   const i = courseOf(s).gaps.indexOf(gap)
   s.misses[i]++
   s.x = Math.min(s.x, gap.to)
+  // All the way down is a joke for once. From then on something is there under it that throws him back: 55 s and four tries for one gap, "from the second on it was spite" (a stranger, 2026-12-31).
+  if (gap.fall === 'drop' && s.misses[i] > 1) return begin(s, 'slip', 'spring')
   if (gap.fall !== 'slip') return begin(s, gap.fall)
   begin(s, 'slip', s.course === 'test' ? 'void' : gap.deep > 1 ? 'ox' : 'tyres')
 }
