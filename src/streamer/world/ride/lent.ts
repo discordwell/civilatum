@@ -1,6 +1,6 @@
 import { heightAt } from '../solid'
 import type { Eye, Lens, State, V3, World } from '../types'
-import { towerHigh } from './hats'
+import { closes, FRAME, leastOf, shareOf, whole } from './frame'
 import { around, round, type Round } from './round'
 import { alone } from './show'
 import { past, sightOf } from './sight'
@@ -27,11 +27,13 @@ const LEAST = 0.7
 const LOSES = 0.35
 /** Farther than this, in metres, it does not go over softly. */
 const CUT = 45
+/** So many seconds he may be small in it, and in so many more it has closed on him. */
+const SMALL = 1.3, CLOSES = 0.7
 /** In a narrow window he is never farther from its middle than this (1 is its edge). */
 const INSIDE = 0.56
 /** And with an eye that knows the shape of the window no farther than this. */
 const ROOM = 0.8
-interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks one has not seen him with it, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null }
+interface Lent { on: On | null; tick: number; since: number; blend: number; idle: number; last: Eye; off: Apart; /** For how many ticks one has not seen him with it, and which lens has lost him so for good, until he has left its box. */ gone: number; lost: Lens | null; /** For how many seconds he has been small in it. */ small: number }
 interface Apart { at: V3; aim: V3; up: V3; wide: number; round?: Round | null }
 const all = new WeakMap<State, Lent>()
 /** What one saw a moment ago, whoever lent it. */
@@ -73,15 +75,16 @@ function over(w: World, e: Eye, him: V3): Eye {
   const y = heightAt(w.land, e.at[0], e.at[2]) + LEAST
   return y > e.at[1] && him[1] > heightAt(w.land, him[0], him[2]) - 1 ? { ...e, at: [e.at[0], y, e.at[2]] } : e
 }
-/** All of him, from the foot of the cheese to the top of his hats: an eye that comes near him, or one that a place makes out of his own and lifts, looks down just far enough for that. */
-function whole(w: World, own: Eye, s: State): Eye {
+/** All of him is in it, from the foot of the cheese to the top of his hats, for every eye that comes near him and for one that a place makes out of his own and lifts. */
+function framed(w: World, own: Eye, s: State): Eye {
   const e = own.near ? over(w, own, where(s)) : own
-  if (!e.near || s.fall || s.hang || s.held || s.rail || s.ride.kind !== 'wheel') return e
-  const { at, lean } = s.ride, [x, y, z] = sub(e.aim, e.at), flat = Math.hypot(x, z), far = Math.hypot(at[0] - e.at[0], at[2] - e.at[2])
-  if (far < 1 || flat < 0.1) return e
-  const half = (e.wide / 2) * 0.95, looks = Math.atan2(y, flat), foot = Math.atan2(at[1] - e.at[1], far), top = Math.atan2(at[1] + 3.7 * Math.cos(lean) + towerHigh(s) - e.at[1], far)
-  const by = Math.min(looks - half - foot, looks + half - top)
-  return by > 0 ? { ...e, aim: [e.aim[0], e.at[1] + Math.tan(looks - by) * flat, e.aim[2]] } : e
+  return !e.near || !rides(s) ? e : whole(e, s)
+}
+const rides = (s: State): boolean => !s.fall && !s.hang && !s.held && !s.rail && !s.foot && s.ride.kind === 'wheel'
+/** A view in which he is small is for a moment: then it closes on him, whoever has lent it. Not one that is about somebody else as well (Eye.both). */
+function near(e: Eye, s: State, shape: number, small: number): Eye {
+  const u = clamp((small - SMALL) / CLOSES)
+  return u ? closes(e, s, leastOf(shape) * 1.1, u * u * (3 - 2 * u)) : e
 }
 
 function lens(w: World, s: State, idle: number, shape: number, his: Eye, lost: Lens | null): { lens: On; eye: Eye } | null {
@@ -118,7 +121,7 @@ const open = (w: World, s: State, a: Eye, b: Eye): boolean => past(sightOf(w, s)
 const where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
 /** `own` is what he would see without; `game` what the game lends, which goes before any place. */
 export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean, game?: Eye | null): Eye {
-  if (!w.lenses.length && game === undefined) return whole(w, own, s)
+  if (!w.lenses.length && game === undefined) return framed(w, own, s)
   const was = all.get(s)
   const tick = s.tick + (stood.get(s) ?? 0)
   const gone = was ? tick - was.tick : Infinity
@@ -138,7 +141,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   if (now && now.lens !== 'game' && !s.held && !s.rail && (!shows(now.eye, heart, shape) || (past(see, heart, now.eye.at) < 1 && past(see, heart, own.at) === 1))) {
     if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
   } else out = 0
-  const to = whole(w, now?.eye ?? own, s)
+  const to = framed(w, now?.eye ?? own, s)
   const fresh = !was || gone < 0 || gone > 90
   let { since, blend, off } = fresh ? { since: 0, blend: 0, off: null as unknown as Apart } : was
   if (!fresh && now?.lens !== (was.on ?? undefined)) {
@@ -157,6 +160,10 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   const u = blend ? clamp((tick - since) * DT / blend) : 1
   const k = 1 - u * u * (3 - 2 * u)
   const eye = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
-  all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last: eye, off, gone: out, lost })
-  return eye
+  // Small from the first picture on, as somebody finds him who has only just come: then it has closed already.
+  const his = rides(s) && !eye.both && !eye.still && (eye.near || (now && now.lens !== 'game')) ? shareOf(eye, s) : null
+  const small = his === null ? 0 : fresh ? (his < FRAME.small ? SMALL + CLOSES : 0) : clamp(was.small + (his < FRAME.small ? 1 : his > leastOf(shape) ? -1 : 0) * gone * DT, 0, SMALL + CLOSES)
+  const last = near(eye, s, shape, small)
+  all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last, off, gone: out, lost, small })
+  return last
 }

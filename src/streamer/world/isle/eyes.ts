@@ -11,12 +11,12 @@ import { skyEye } from './sky'
 import { topOf } from './tower'
 import type { Room } from './trashkeys'
 
-/** A postcard: the eye goes back and up and opens, and he sits small in the corner of it. With a folder behind it, it only opens. */
+/** A postcard: the eye goes back and up and opens a little, and there is land all round him. With a folder behind it, it only opens. */
 function wider(w: World, s: State, eye: Eye, card: number): Eye {
   const him = s.ride.at
   const [x, z] = [eye.at[0] - him[0], eye.at[2] - him[2]]
-  const back = (u: number): V3 => [him[0] + x * (1 + 0.32 * u), eye.at[1] + 2.4 * u, him[2] + z * (1 + 0.32 * u)]
-  return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.12 * card }
+  const back = (u: number): V3 => [him[0] + x * (1 + 0.2 * u), eye.at[1] + 2 * u, him[2] + z * (1 + 0.2 * u)]
+  return { ...eye, at: back(w.solid.ray([him[0], him[1] + 2.2, him[2]], back(1.15)) ? 0 : card), aim: [eye.aim[0] - x * 0.6 * card, eye.aim[1] + 0.8 * card, eye.aim[2] - z * 0.6 * card], wide: eye.wide + 0.06 * card }
 }
 
 /** What he takes up in the pause, in metres: his cheese and the sign beside him; from the ground to over the sign; and how far to the right of him its middle is. */
@@ -114,7 +114,7 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
   const t = (s.tick - there.since) / 60, u = clamp((t - 0.7) / 1.1), k = u * u * (3 - 2 * u) * clamp(0.78 - there.tall * 0.24, 0.2, 0.62), mid = between(at, there.at), to: V3 = [there.at[0], there.at[1] + Math.max(0.7, there.tall * 0.75), there.at[2]]
   // Not after somebody who flies off.
   const far = Math.hypot(there.at[0] - at[0], there.at[1] - at[1], there.at[2] - at[2]), in_ = k * clamp((28 - far) / 9)
-  return { ...own, at: mix3(here.at, to, in_), aim: mix3(mid, to, Math.min(1, in_ * 1.3)), up: [0, 1, 0], wide: 0.9, on: at }
+  return { ...own, at: mix3(here.at, to, in_), aim: mix3(mid, to, Math.min(1, in_ * 1.3)), up: [0, 1, 0], wide: 0.9, on: at, both: true }
 }
 
 /** So deep the cheese is under, and the water is about to come to his face: then the eye goes down after him, and up again a little before that. From above his face had been a grey ghost under the water for as

@@ -1,7 +1,8 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/eye.check.ts forty|rides|danger|air|tower|before|falls|back|cuts [seconds, or places]     SHAPE=0.46 a phone, 1.565 the window on the desk (346 x 221)
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/eye.check.ts forty|framed|rides|danger|air|tower|before|falls|back|cuts [seconds, minutes or places]     SHAPE=0.46 a phone, 1.565 the window on the desk (346 x 221)
 //   rides: WAY=ring,gully only these roads, WHY=1 why one does not see where he will be in two seconds
 // What the eye behind him makes of the game, as numbers: whoever changes ride/eye.ts lays them beside those from before.
 // forty:  the forty moments that nobody has chosen (the eight ways in, the autopilot, every four seconds): where he stands in the picture, how large, and what is behind his head.
+// framed: how large he is in the picture, foot and ears, and the lines at his nose and helmet: over the forty and so many minutes of a beginner (framed.check.ts).
 // rides:  three people on the island's roads: does one see where he will be in one second and in two, how fast and how evenly does the picture turn, how far does it lean.
 // danger: he goes over, to either side and at three speeds, and is saved or not: how near, from which side, and whether left on the screen is still left.
 // before: three roads and eight times somebody who goes wherever he likes: for how long something nearer than he covers more than an eighth of the picture, and what.
@@ -19,6 +20,7 @@ import { STUFF, type Eye, type Input, type Land, type LooseKind, type State, typ
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { beginFall } from './fall'
+import { framed } from './framed.check'
 import { lentOf } from './lent'
 import { PEOPLE, person, type Who } from './people'
 import { past, sightOf } from './sight'
@@ -73,6 +75,7 @@ function sees(w: World, s: State, e: Eye, p: V3): 'yes' | 'out' | 'hidden' | 'hi
   return Math.hypot(vx - ux * t, vy - uy * t) < size * 0.16 && q.far > a.far ? 'himself' : 'yes'
 }
 
+if (what === 'framed') await framed(Number(process.argv[3] ?? 20))
 if (what === 'forty') {
   const game = (await GAMES.bigCheese!())!, w = buildNow(MAPS.island!)
   console.log(`${'picture'.padEnd(18)} m/s  lean   air  over | head x   y   high  | over the horizon, behind his head | the eye: back   up  lens  pitch`)
