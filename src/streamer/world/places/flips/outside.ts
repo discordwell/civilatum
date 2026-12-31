@@ -52,9 +52,10 @@ export interface OutsideMe {
   tracks: [wide: Track, tall: Track]
 }
 
-/** On the near part from the gate back, on the far part from the gate on. */
+/** On the near part from the gate back, on the far part from the gate on. From the ring road one sees best what is third to sixth on the near part: before the second there are daisies, and beside the first he is in the way
+ * himself (a stranger had missed the shark there, 2026-12-31). */
 const { loop, shark, holes, stairs, gap } = first, { cat, canvas, bricks, pipe, washing, piano, ramp, wiped, fan } = second
-const ORDER: readonly (readonly Thing[])[] = [[shark, piano, loop, holes, cat, washing, bricks, canvas, ramp, pipe, gap, wiped, stairs, fan], [holes, bricks, cat, ramp, shark, canvas, loop, washing, piano, wiped, pipe, stairs]]
+const ORDER: readonly (readonly Thing[])[] = [[cat, holes, loop, shark, piano, washing, bricks, canvas, ramp, pipe, gap, wiped, stairs, fan], [holes, bricks, cat, ramp, shark, canvas, loop, washing, piano, wiped, pipe, stairs]]
 /** Where the first of them ends: before that it needs room for itself. In the size of what is drawn. */
 const FREE = 3.6
 /** Metres from one of them to the next: there it stands when he stands, and does what it likes. */
