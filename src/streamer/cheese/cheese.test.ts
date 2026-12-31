@@ -117,8 +117,8 @@ it('out of the pause the eye goes round him', () => {
   }
   const go = (n: number): number => Math.min(...Array.from({ length: n }, () => { tick(w, s, { drive: 1 }); return far() }))
   go(1300)
-  // How far off it is changes with what he does; six metres it is as a rule.
-  const near = Math.min(far(), 6) * 0.75
+  // Six metres off it is as a rule, and a little under four where something stands in its way: but never over his head.
+  const near = 3.5
   cheese.key!(rulesOf(s), 'p', s, w)
   expect(go(90)).toBeGreaterThan(near)
   cheese.key!(rulesOf(s), PRESS.resume, s, w)
