@@ -174,7 +174,7 @@ const beeNear = (s: Sink): void => {
 /** From afar a grain of gold with the sun in it. */
 const beeFar = (s: Sink): void => ball(s, turned([-0.05, 0, 0], 0), [0.24, 0.13, 0.13], hex(0xf0c060), ALP.wool, 6)
 const BEE: Prop = { id: 'alp bee', draw: beeNear, far: beeFar, plain: 26, seen: 190 }
-const MANY = 110
+const MANY = 84
 interface BeesMe { /** The tick at which somebody squeaked, and where he is now. */ cross: number; him: V3; tick: number; night: number; hums: number }
 /** Where bee number `i` is, and which way she looks. */
 function flies(i: number, t: number, out: Float64Array): number {
@@ -214,7 +214,7 @@ const bees: Actor<BeesMe> = {
           p[0] = mix(p[0]!, me.him[0] + Math.cos(q) * r, e); p[1] = mix(p[1]!, me.him[1] + 0.5 + Math.sin(q * 1.3 + i) * 1.4, e); p[2] = mix(p[2]!, me.him[2] + Math.sin(q) * r, e)
         } else if (d < 6) { const m = (6 - d) * 0.75 / d; p[0]! += dx * m; p[1]! += dy * m; p[2]! += dz * m }
       }
-      const x = unit([b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]! + 1e-6]), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), big = 0.92 + 0.2 * hash(i, 8)
+      const x = unit([b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]! + 1e-6]), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), big = 0.76 + 0.2 * hash(i, 8)
       places.set([a[0]!, a[1]!, a[2]!, x[0] * big, x[1] * big, x[2] * big, y[0] * big, y[1] * big, y[2] * big, z[0] * big, z[1] * big, z[2] * big], k++ * 12)
     }
     return [{ prop: BEE, at: places, n: k }]

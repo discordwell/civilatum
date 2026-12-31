@@ -328,6 +328,8 @@ export function crowns(gl: GL, w: World) {
   }
   const nets: Net[] = [], cells: Cell[] = []
   let leaves: WebGLVertexArrayObject | null = null, wood: WebGLVertexArrayObject | null = null, list: WebGLBuffer | null = null
+  /** Of all its wood, and of what stands still of it: the middle of a ball round it, and how large that is. */
+  const round: { mid: V3; r: number }[] = []
   const buffers: WebGLBuffer[] = []
   const buffer = (data: Float32Array | Uint32Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
     const b = gl.createBuffer()!
@@ -399,6 +401,13 @@ export function crowns(gl: GL, w: World) {
       gl.enableVertexAttribArray(i)
       gl.vertexAttribDivisor(i, 1)
     }
+    const { corners, order, stiff } = crown.wood
+    for (const upto of [order.length, stiff]) {
+      const [low, high] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]
+      for (let i = 0; i < upto; i++) for (let a = 0; a < 3; a++) { const v = corners[order[i]! * WOOD + a]!; low[a] = Math.min(low[a]!, v); high[a] = Math.max(high[a]!, v) }
+      round.push({ mid: low.map((v, a) => (v + high[a]!) / 2) as unknown as V3, r: Math.hypot(...low.map((v, a) => (high[a]! - v) / 2)) })
+    }
+    yield
     wood = gl.createVertexArray()
     gl.bindVertexArray(wood)
     buffer(crown.wood.corners)
@@ -458,6 +467,8 @@ export function crowns(gl: GL, w: World) {
         if (what === 'above') return
       }
       const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : p.wood, n = what === 'look' ? crown.wood.order.length : crown.wood.stiff
+      const { mid, r } = round[what === 'look' ? 0 : 1]!
+      if (!sees(see, ...mid, r)) return
       told(q)
       if (what === 'look') {
         bindTexture(gl, SCALES, scales.picture())

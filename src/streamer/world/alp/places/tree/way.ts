@@ -166,7 +166,7 @@ function walks(s: State, shape: number): Eye | null {
   if (s.rail || s.fall) return null
   const { at } = s.ride, a = topAt(BELL, ON), b = topAt(BELL, END), w = sub(b, a), l = Math.hypot(w[0], w[2]), u = ((at[0] - a[0]) * w[0] + (at[2] - a[2]) * w[2]) / (l * l), off = Math.abs((at[0] - a[0]) * w[2] - (at[2] - a[2]) * w[0]) / l
   // Thrown, one sees him from out over the valley, with the whole tree behind him.
-  if (s.held === TWIG) { const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], from = add(add(b, x, shape < 1 ? 7 : 4.5), z, shape < 1 ? 8 : 9.5); return { at: [from[0], b[1] + 1.5, from[2]], aim: [mix(b[0], at[0], 0.8), mix(b[1], at[1], 0.75) + 1.6, mix(b[2], at[2], 0.8)], up: [0, 1, 0], wide: 0.95, on: add(at, [0, 2, 0]) } }
+  if (s.held === TWIG) { const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], from = add(add(b, x, shape < 1 ? 7 : 3.6), z, shape < 1 ? 7 : 7.6); return { at: [from[0], b[1] + 1.5, from[2]], aim: [mix(b[0], at[0], 0.8), mix(b[1], at[1], 0.75) + 1.6, mix(b[2], at[2], 0.8)], up: [0, 1, 0], wide: 0.95, on: add(at, [0, 2, 0]) } }
   if ((u < 0.02 || u > 1.15 || off > 3 || at[1] < 64)) return null
   const x: V3 = [w[0] / l, 0, w[2] / l], z: V3 = [-x[2], 0, x[0]], back = shape < 1 ? 11 : 9.4
   return { at: add(add(add(at, x, -back * 0.74), z, back * 0.5), [0, 1, 0], 4), aim: add(add(at, x, 4), [0, 1, 0], 1.7), up: [0, 1, 0], wide: 0.92, on: add(at, [0, 2, 0]) }
