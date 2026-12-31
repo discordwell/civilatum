@@ -63,11 +63,11 @@ const GAP = 0.7, KEPT = 150
 /** How far the beak of the first one is behind him when it begins, and later; so near she has him. The others come after her, to one side and to the other. Her beak is so far before her. */
 const FAR = 5, NEAR = 1.9, HAS = 0.6, BEAK = 3.4, BEHIND = [0, 4.6, 8.4] as const, ASIDE = [0, 1.5, -1.6] as const
 /** They stand there for so long before they come: one sees that it was a mistake. */
-const STARTS = 0.75
+const STARTS = 0.55
 /** There is room for one in the hatch: so many ticks two of them are stuck in it. */
 const JAM = 50
 /** How fast they are at least and at most, on the ground, on the ladder, in the house. */
-const SPEED = [[5, 13.6], [3.4, 9.6], [3.4, 9.4]] as const
+const SPEED = [[5, 15], [3.4, 9.8], [3.4, 9.6]] as const
 
 /** The part of the yard in which they walk about. */
 const ROAM = { x0: -151, x1: -113, z0: 101, z1: 135 } as const
@@ -200,7 +200,7 @@ const toward = (a: Now, b: Now, k: number): Now => { const out = { ...a }; for (
 const LOOKS = [{ x: -3.5, z: -1.7, yaw: -0.18, up: -1.5, ahead: 0.7 }, { x: -3.9, z: 1.6, yaw: 0.2, up: 0.1, ahead: 0.8 }, { x: -5.4, z: 0, yaw: 0, up: 1.35, ahead: 1.6 }] as const
 
 function idle(me: Flock, s: State, w: World, him: V3): void {
-  const inn = within(him[0], him[2]) > 0 && him[1] < GROUND + 5 && !s.fall, stalk_ = inn && Math.hypot(him[0] - TROUGH.x, him[2] - TROUGH.z) < 30 && Math.abs(s.ride.v) > 0.5
+  const inn = within(him[0], him[2]) > 0 && him[1] < GROUND + 5 && !s.fall, stalk_ = inn && Math.hypot(him[0] - TROUGH.x, him[2] - TROUGH.z) < 52 && Math.abs(s.ride.v) > 1.5
   for (const [i, h] of me.hens.entries()) {
     const far = Math.hypot(him[0] - h.x, him[2] - h.z)
     let now: Partial<Now> = {}, v = 0
@@ -224,16 +224,17 @@ function idle(me: Flock, s: State, w: World, him: V3): void {
         v = waits ? 0 : 2.6
         if (Math.hypot(to[0] - h.x, to[1] - h.z) < 1.3) { h.back++; const n = DOWN[h.back]; h.level = to[2] && n ? Math.min(to[2], n[2] === 1 ? 1 : to[2]) : 0; if (h.back === 4) h.level = 0 }
       }
-    } else if (inn && far < 24 && h.does !== 'looks' && h.does !== 'stalks' && h.level === 0) does(h, s, 'looks', 1.1 + 0.3 * i)
+    } else if (inn && far < 32 && h.does !== 'looks' && h.does !== 'stalks' && h.level === 0) does(h, s, 'looks', 0.5 + 0.25 * i)
     else if (h.does === 'looks') {
       now = eyed(h, him, s, i)
-      if (s.tick > h.till) { if (stalk_ && far > 7) does(h, s, 'stalks', 6); else if (!inn || far > 24) next(h, i, s, me.hens); else does(h, s, 'looks', 2) }
+      if (s.tick > h.till) { if (stalk_ && far > 7) does(h, s, 'stalks', 6); else if (!inn || far > 32) next(h, i, s, me.hens); else does(h, s, 'looks', 2) }
     } else if (h.does === 'stalks') {
-      // He goes to the grain. That is theirs.
-      turns(h, Math.atan2(h.z - him[2] - i * 2, him[0] - h.x), 1.8)
-      v = far > 8 + i * 3 ? 5.4 : 0
+      // He goes to the grain. That is theirs: they fall in behind him, one after the other.
+      const back = 7 + i * 3.4, [x, z] = [him[0] - Math.cos(s.ride.yaw) * back - Math.sin(s.ride.yaw) * (i - 1) * 2, him[2] + Math.sin(s.ride.yaw) * back - Math.cos(s.ride.yaw) * (i - 1) * 2], d = Math.hypot(x - h.x, z - h.z)
+      turns(h, d > 2 ? Math.atan2(h.z - z, x - h.x) : Math.atan2(h.z - him[2], him[0] - h.x), 3.4)
+      v = far < 6.5 ? 0 : clamp(d * 1.3, 0, 7.8)
       now = { up: -0.7, ahead: 0.5, nod: 0.1 }
-      if (!stalk_ || s.tick > h.till) does(h, s, 'looks', 1.4)
+      if (!stalk_ || s.tick > h.till) does(h, s, 'looks', 0.6)
     } else if (h.does === 'walks') {
       const [x, z] = h.to
       turns(h, Math.atan2(h.z - z, x - h.x), 1.3)
