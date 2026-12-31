@@ -374,6 +374,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
+    k.map!.copies.steps(eye.at, s.fall ? s.fall.him.at : s.ride.kind === 'wheel' && s.ride.danger > 0.05 ? [s.ride.at[0], s.ride.at[1] + 2, s.ride.at[2]] : null, s.tick)
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)

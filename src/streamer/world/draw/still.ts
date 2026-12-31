@@ -70,6 +70,9 @@ interface Stand { from: number; to: number; x: number; y: number; z: number; r: 
 /** Metres of a square in which they are asked together, and how many at the most. */
 const YARD = 28, MANY = 24
 const PLAINLY: RGB = [1, 1, 1]
+/** Who steps aside for him: how large at least and at the most (m, half), and in how many ticks he is gone and back. */
+const BY = { least: 0.45, most: 3.4, goes: 8, back: 18 }
+const clamp = (x: number): number => Math.min(1, Math.max(0, x))
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -168,6 +171,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
   }
   const runs: number[] = []
   const airy: boolean[] = []
+  /** Who has stepped out of the picture: how much of him is still there, 0 to 1, and how large he is else (the nine numbers of his axes). */
+  const stepped = new Map<number, { k: number; own: Float32Array }>()
+  let stepsAt = 0
   return {
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
@@ -199,6 +205,41 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       }
       if (other) encircle(kinds.find((k) => i < k.from + k.n)!, i)
       return other
+    },
+    /** Whatever small thing (a mug, a sign) stands between the eye and him makes itself small, all of it and in a few ticks, and is there again when it is in nobody's way: `him` is null
+     * as long as he is in no danger. Bigger things the eye goes round by itself (ride/eye.ts). `tick` as the state counts. */
+    steps(eye: V3, him: V3 | null, tick: number) {
+      if (!him && !stepped.size) return void (stepsAt = tick)
+      finish()
+      const gone = Math.max(0, Math.min(10, tick - stepsAt))
+      stepsAt = tick
+      const hides = new Set<number>()
+      if (him) {
+        const d = [him[0] - eye[0], him[1] - eye[1], him[2] - eye[2]] as const, long = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1
+        for (const k of kinds) for (const t of k.r < BY.least || k.r > BY.most ? [] : k.stands) {
+          if (Math.hypot(t.x - him[0], t.z - him[2]) > t.r + 14) continue
+          for (let i = t.from; i < t.to; i++) {
+            const j = i * 4, [x, y, z, r] = [round[j]! - eye[0], round[j + 1]! - eye[1], round[j + 2]! - eye[2], round[j + 3]!]
+            const u = (x * d[0] + y * d[1] + z * d[2]) / long
+            // What is before the lens counts as well; what he is at himself does not.
+            if (u < -0.1 || u > 0.86 || r < BY.least || r > BY.most) continue
+            if (Math.hypot(x - d[0] * u, y - d[1] * u, z - d[2] * u) < r * 0.8 + 0.75 * Math.max(0.35, u)) hides.add(i)
+          }
+        }
+      }
+      for (const i of hides) if (!stepped.has(i)) stepped.set(i, { k: 1, own: frames.slice(i * 16 + 3, i * 16 + 12) })
+      let [first, last] = [Infinity, -1]
+      for (const [i, it] of stepped) {
+        const was = it.k
+        it.k = clamp(it.k + (hides.has(i) ? -gone / BY.goes : gone / BY.back))
+        if (it.k === was && it.k < 1) continue
+        const size = Math.max(0.002, it.k * it.k * (3 - 2 * it.k))
+        for (let a = 0; a < 9; a++) frames[i * 16 + 3 + a] = it.own[a]! * size
+        first = Math.min(first, i)
+        last = Math.max(last, i)
+        if (it.k === 1) stepped.delete(i)
+      }
+      if (last >= 0) this.sent(last + 1, first)
     },
     /** Sends the rows of copies `from` to `upto`. */
     sent(upto = all, from = 0) {

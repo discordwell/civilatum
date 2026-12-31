@@ -2,7 +2,9 @@ import { clamp, ease, mix } from '../../roll/math'
 import { between, pair, toward, type Pose } from '../../roll/pose'
 import { bodyOf as poise } from '../ride/body'
 import { edgeOf } from '../ride/wheel'
-import type { State, V3, Wheel } from '../types'
+import { local } from '../../roll/head'
+import { lastSaid } from '../ride/moments'
+import type { Frame, State, V3, Wheel } from '../types'
 import { holds } from './arms'
 import { FACES } from './faces'
 import { age } from './leaps'
@@ -38,28 +40,45 @@ export function balances(p: Pose, s: State, r: Wheel, eye: number) {
   // Deep in a bend, and it holds: did you see that?
   const proud = ease((k - 0.42) / 0.14) * (1 - ease((k - 0.86) / 0.08)) * ease(1.3 - Math.abs(r.leanV) * 1.5) * clamp((Math.abs(r.v) - 5) / 2)
   toward(p, proud, { ...FACES.proud, wry: -0.5 * Math.sign(eye), yaw: eye * 0.2, turn: eye * 0.44, you: 1, ears: 0.1, lift: LOW })
-  topples(p, r, eye, t)
+  topples(p, s, r, eye, t)
 }
 
-/** All but over. He turns to whoever could help him, arms and one leg thrown out, and screams. */
-function topples(p: Pose, r: Wheel, eye: number, t: number) {
+/** Seconds he has been in trouble. One look at it is not enough to be afraid for him: in the second it lasts something new has to happen all the time. */
+const inTrouble = (s: State, r: Wheel): number => (r.trouble ? (s.tick - r.trouble) / 60 : 0)
+/** At half time his helmet slips over one eye, the one on the side to which he is going over. 0 to 1. */
+const slips = (t: number, danger: number): number => ease(Math.max(t - 0.42, danger - 0.42) / 0.12)
+/** How it sits then, for whoever draws it; and saved he pushes it up again. */
+export function slipped(s: State, r: Wheel): ((lid: Frame) => Frame) | undefined {
+  const since = age(s, 'save') / 60, was = lastSaid(s, 'save')
+  // How long he had been in trouble the moment knows (ride/wheel.ts).
+  const k = r.danger ? slips(inTrouble(s, r), r.danger) * ease(r.danger * 7) : was && since < 0.6 ? slips(was.power * 1.4, 0) * (1 - ease((since - 0.42) / 0.1)) : 0
+  if (k <= 0) return undefined
+  const side = r.danger ? Math.sign(r.lean) || 1 : Math.sign(-(r.shift || r.lean)) || 1, jolts = 0.05 * Math.sin(s.tick * 0.75) * r.danger
+  return (lid) => local(lid, [0.05 * k, -0.075 * k, 0.09 * k * side], 0.1 * k * side, (0.42 + jolts) * k * side, -0.2 * k)
+}
+
+/** All but over. He turns to whoever could help him, screams, and rows with both arms; one leg is thrown out, finds the cheese again and loses it again. */
+function topples(p: Pose, s: State, r: Wheel, eye: number, t: number) {
   const u = ease(r.danger * 7)
   if (!u) return
-  const side = Math.sign(r.lean) || 1, rock = Math.sin(t * 17), mill = Math.sin(t * 22), late = ease((r.danger - 0.55) * 3)
-  const free = side > 0 ? 0 : 1
+  const side = Math.sign(r.lean) || 1, rock = Math.sin(t * 17), late = ease((r.danger - 0.55) * 3), been = inTrouble(s, r)
+  // Twice round in a second, and quicker at the end; the one arm when the other is down.
+  const row = been * (12.6 + 5 * late), free = side > 0 ? 0 : 1
   toward(p, u, {
-    ...FACES.scream, yaw: eye * 0.56, turn: eye * 0.42, roll: 0.06, nod: 0, cock: 0.1 * side + 0.05 * rock,
-    side: -r.lean * 0.8 + 0.08 * rock, fore: 0, up: 0.72, ears: 1, splay: 1, shell: 0.09 + 0.05 * rock, slip: 0.1,
+    ...FACES.scream, yaw: eye * 0.56, turn: eye * 0.42, roll: 0.06 - 0.12 * Math.cos(row), nod: 0, cock: 0.1 * side + 0.05 * rock,
+    side: -r.lean * 0.8 + 0.16 * Math.sin(row) * side, fore: 0, up: 0.72 + 0.07 * Math.sin(row * 2), ears: 1, splay: 1, shell: 0.09 + 0.05 * rock, slip: 0.1,
     // Down there it goes; and then at you.
     gaze: [1.5, -2, side * 3], you: ease(Math.sin(t * 5.2) * 2 + 0.9 + late),
     // Seen from behind his tail hangs down: up it would stand right before his face.
     curl: 0.14, lift: mix(0.45, -0.95, clamp((Math.abs(eye) - 1) / 0.6)) + clamp(r.leanV * side * 0.12, -0.15, 0.27), wag: 0.75 - 0.6 * late, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
   })
-  const swing = 0.5 * mill * (1 - 0.6 * late), high = 0.7 + swing, low = 0.02 - swing
-  holds(p, u, eye, { left: side > 0 ? high : low, right: side > 0 ? low : high, far: 1.26, back: 0, tilt: r.lean + p.side })
-  const kick: V3 = [-0.3, 0.42 + 0.1 * rock, -side * 0.8]
-  p.feet[free] = p.feet[free].map((v, i) => mix(v, kick[i]!, u)) as unknown as V3
-  p.toes[free] = mix(p.toes[free], -0.69, u)
+  const swing = 0.95 * Math.sin(row), high = 0.55 + swing, low = 0.05 - swing * 0.8
+  holds(p, u, eye, { left: side > 0 ? high : low, right: side > 0 ? low : high, far: 1.26, back: 0.55 * Math.cos(row), tilt: r.lean + p.side })
+  // The leg on the high side: out it goes, down on the rind, and it slips off again.
+  const beat = (been % 0.62) / 0.62, off = ease(beat / 0.16) * (1 - ease((beat - 0.62) / 0.16)) * (1 - late) + late
+  const kick: V3 = [-0.3 + 0.22 * Math.sin(row), 0.42 + 0.1 * rock, -side * 0.8]
+  p.feet[free] = p.feet[free].map((v, i) => mix(v, mix([0.3, 0.1, -side * 0.34][i]!, kick[i]!, off), u)) as unknown as V3
+  p.toes[free] = mix(p.toes[free], mix(0.35, -0.69, off), u)
 }
 
 /** Saved. For a moment nothing moves; then he breathes out, to you, each time a little differently; unless he is at it again already. */
@@ -74,7 +93,8 @@ export function saved(p: Pose, s: State, r: Wheel, eye: number) {
   toward(p, u, { ...FACES.phew, cheeks: 1.2 * (1 - out), shut: 0.35 + 0.5 * Math.sin(Math.PI * out), smile: mix(-0.5, 0.1, out), pucker: 1 - 0.75 * ease((since - 0.8) / 0.25),
     yaw: eye * 0.26, turn: eye * 0.42, nod: 0.12 - 0.16 * out, cock: 0.12 * near, ears: -0.3, droop: 0.4 * out, you: 1, lift: LOW })
   p.up += (0.07 - 0.15 * out) * u
-  const far = near > 0 ? 0 : 1, way = Math.round((s.tick - since * 60) / 7) % 3
+  // If it had slipped over his eye, it is the helmet he sees to first.
+  const far = near > 0 ? 0 : 1, way = slips((lastSaid(s, 'save')?.power ?? 0) * 1.4, 0) > 0.5 ? 2 : Math.round((s.tick - since * 60) / 7) % 3
   const paws = pair(0.12, -0.3 - 0.05 * out, 0.66)
   // The far paw on his heart, or up at the helmet that has slipped; or both just hang.
   if (way === 1) paws[far] = [0.46, 0.06 + 0.04 * Math.sin(since * 26), -near * 0.1]

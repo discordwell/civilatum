@@ -179,7 +179,7 @@ function land(w: World, s: State, r: Wheel, on: Rest): void {
   }
   if (hard > LAND.hard && on.floor !== 'cloud' && !soft && !s.odd?.sure) return beginFall(w, s, 'squash')
   if (hard > 2) say(s, 'land', hard > 9 ? 2 : 1, r.at, clamp(hard / 12))
-  if (hard > 1) press(r, clamp(0.25 + hard / 12))
+  if (hard > 1) press(r, clamp(0.25 + hard / 12), hard)
   if (hard > BLINK.from) blink(r, BLINK.least + BLINK.more * clamp((hard - BLINK.from) / 7), BLINK.rate)
   if (late && !across) {
     const off = fromThunk(r)
