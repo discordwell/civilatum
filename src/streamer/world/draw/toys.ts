@@ -7,6 +7,7 @@ import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
 import { COMMON } from './shade'
 import { STUFFED, STUFFING } from './stuffs'
+import { WHOLE } from './way'
 import { CARDBOARD } from './surface'
 
 /** A row of the picture of bones: what the face does (2), where its eyes and its mouth are (3), its colours, and then three texels a bone. */
@@ -27,7 +28,7 @@ PORT float open_;
 flat PORT int K,row_;
 flat PORT vec3 A,B,C;
 flat PORT vec4 D;   // whose ground it stands on
-flat PORT float also;
+flat PORT float also, gone_;   // gone_: so much of him is out of the mouse's way, 0 to 1 (way.ts)
 `
 const kinds = STUFFS.map((name, i) => `const int ${name[0]!.toUpperCase()}${name.slice(1)}=${i};`).join('\n')
 
@@ -44,6 +45,8 @@ uniform highp sampler2D rig;
 uniform int first;
 uniform float behind; // drawn as if he stood so many metres nearer (fit.ts)
 uniform mat4 vp;
+uniform vec4 round_; // where his body is as he was made, and how far he reaches from there; 0: he is the mouse's own
+${WHOLE}
 #define PORT out
 ${share}
 void bone(int row, float i, float w, inout vec4 a, inout vec4 b, inout vec4 c){
@@ -74,6 +77,15 @@ void main(){
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
   D=vec4(0.,0.,0.,1.);
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(foot_-spots[i].xy)<spots[i].z*.8) D=spots[i];
+  gone_=0.;
+  if(round_.w>0.){
+    vec4 u=vec4(0.), v=u, w=u;
+    bone(row,0.,1.,u,v,w);
+    vec4 m=vec4(round_.xyz,1.);
+    float k=round_.w*length(vec3(u.x,v.x,w.x));
+    // Most are higher than they are wide.
+    gone_=whole(whither(vec3(dot(u,m),dot(v,m),dot(w,m))),vec3(k*.42,0.,0.),vec3(0.,k*.72,0.),vec3(0.,0.,k*.42),false);
+  }
   P=whither(P); N=turnedBy(N);
   gl_Position=vp*vec4(P,1.);
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
@@ -185,13 +197,10 @@ void main(){
   if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble, of water in a bowl only the far one, and its top
   if(K==Water&&M.y<.5&&dot(N,P-eye)<0.) discard;
   float cover=1.;
-  if(K==Blown&&his<.5){
-    // Whoever stands about in hundreds goes thin where he is behind them, as a bush does (surface.ts).
-    float gone=thinned(P);
-    if(gone>0.){
-      if(film.y<.5||SOLID<.5){ if(gone>grainy()) discard; }
-      else { cover=floor((1.-gone)*4.+grainy())*.25; if(cover<=0.) discard; }
-    }
+  if(gone_>0.){
+    // Out of his way as a whole, in four steps and never in dots (surface.ts).
+    if(film.y<.5||SOLID<.5){ if(gone_>.5) discard; }
+    else { cover=floor((1.-gone_)*4.+.5)*.25; if(cover<=0.) discard; }
   }
   vec3 n=N/max(length(N),1e-6), way=P-eye;
   float far=length(way);
@@ -501,6 +510,7 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
 #if AS_CARD
   c=lin(cardboard(K<Cloth?dis(c):paint,flatten(Q,n),0.)); shine=0.; mirror_=0.; if(odd_) own_=vec3(0.);
 #endif
+  if(his<.5) c=yields(c,P);
   if(WET>0.){ shine=max(shine,WET*smoothstep(.2,.8,n.y)); tight=mix(tight,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
   // The sun gets into wool that has a lamp in it before it is stopped: so its shadow, thrown by a coarser net of itself, does not lie on it in corners.
   float sun=K==Cotton&&marks_.w>0.?woolsun(P+n*.12*size_,n):sunbeam(P,n);

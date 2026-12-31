@@ -29,7 +29,7 @@ export function drawPops(b: Bits, sink: Sink, s: State, shot: Shot): void {
       // Never before his face: at the very first keys on the floor three letters had hung there (2026-12-31).
       const [hx, hy, hz] = s.fall?.him.at ?? s.ride.at, at = besides(add(o, [0, 1, 0], up), [hx, hy + 2, hz], shot, 1.5 + text.length * high * 0.32)
       const f = { o: at, x: add(mul(x, Math.cos(a)), y, Math.sin(a)), y: add(mul(y, Math.cos(a)), x, -Math.sin(a)), z }
-      write(sink, f, text, { high: high * k, colour: ink, fat: 0.7, middle: true })
+      write(sink, f, text, { high: high * k, colour: ink, fat: 0.7, middle: true, stuff: STUFF.flat })
     } else if (p.what === 'ring') {
       const r = 0.4 + 2.6 * u * p.big, wide = 0.1 * (1 - u), n = 22
       for (let i = 0; i < n; i++) {
