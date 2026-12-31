@@ -520,6 +520,9 @@ void main(){
     else
 #endif
     c=mix(c,vec3(bright(c)),.05)+.008;
+#if AS_TRASH && !defined(HERO)
+    if(K==ROAD) c=tarry(c,P);
+#endif
 #ifndef HERO
     if(!screen_&&!arrow_&&!storm&&K!=FLAT) c=yields(c,P);
 #endif
@@ -585,10 +588,12 @@ void main(){
 #ifndef HERO
 #if AS_TRASH
   // A road, and what lies as dark on one: tyre marks, tape, a lid.
-  if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g))) lit=ashen(lit,sun);
+  // What has a colour of its own keeps it: the red carpet at the filling station had become a grey one, and it is what shows the way there (2026-12-31).
+  float most_=max(c.r,max(c.g,c.b)), least_=min(c.r,min(c.g,c.b));
+  if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g)&&most_<2.6*least_+.03)) lit=ashen(lit,sun,P);
 #endif
   // All of it, or what is smooth would shine under him too.
-  lit=beamed(lit*underHim(P,sun),c,P,n);
+  lit=beamed(lit*besideHisFeet(P,sun),c,P,n)*underHim(P);
 #else
 #if !AS_OLD
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
@@ -610,7 +615,7 @@ void main(){
   // Paper stands in the light as everything does; but whoever says something in the shade or at night is to be read there too.
   if(said) lit=mix(lit,byTheLight(c),.58); else
 #endif
-  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P,sun):1.);
+  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P):1.);
 #ifndef HERO
   // No lamp outshines him either while he is under it.
   if(K==GLOW) lit=yields(c,P)/film.x*1.9*mix(.62,1.,smoothstep(6.,10.,length(P-foot.xyz)));

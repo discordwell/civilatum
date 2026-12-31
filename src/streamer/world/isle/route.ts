@@ -1,3 +1,4 @@
+import { waterAt } from '../ride/water'
 import type { V3, World } from '../types'
 
 // The roads as a net: how far it is from anywhere to a point, and which way one has to go. Passengers point along it, the
@@ -139,15 +140,49 @@ export function farTo(w: World, at: V3, goal: V3): number {
   const i = nearest(netOf(w), at[0], at[1], at[2], LOST)
   return i < 0 || straight < 30 ? straight : Math.max(straight, fieldTo(w, goal).cost[i])
 }
-/** The same in metres as one rolls them: for whoever reads it. By whichever road is best for him, and not by the nearest: out on a meadow that is now this one and now that one, and the
- * number had jumped from 395 to 260 and back. A metre beside the roads counts for more than one on them: else it took a short cut nobody points out, and grew with every metre he went on by the road. */
-const BESIDE = 2.4
-export function metresTo(w: World, at: V3, goal: V3): number {
-  const net = netOf(w), straight = Math.hypot(goal[0] - at[0], goal[2] - at[2]), { metres } = fieldTo(w, goal), r = Math.ceil(LOST / CELL)
-  let best = Infinity
-  if (straight >= 30) for (let cx = -r; cx <= r; cx++) for (let cz = -r; cz <= r; cz++) for (const i of net.cells.get(key(at[0] + cx * CELL, at[2] + cz * CELL)) ?? [])
-    best = Math.min(best, metres[i] + Math.hypot((net.x[i] - at[0]) * BESIDE, (net.y[i] - at[1]) * 2, (net.z[i] - at[2]) * BESIDE))
-  return best === Infinity ? straight : Math.max(straight, best)
+/** The way there for whoever reads a number and follows an arrow: metres as one rolls them, and the point to look at, `ahead` metres on. Both begin at the same point of the same road: whichever is best for
+ * him, and not the nearest, for out on a meadow that is now this one and now that one, and the number had jumped from 395 to 260 and back. They had been worked out apart from each other: round the loop
+ * behind the fort the arrow said straight on, and the number climbed from 620 to 720 ("I feel sent wrong", a stranger, 2026-12-31). A metre beside the roads counts for more than one on them; and
+ * one has to be able to roll to where it begins. `last`: where it began before, for two that are as good. */
+const BESIDE = 2.4, STAYS = 12, TRIES = 6
+export interface Way { to: V3; metres: number; from: number }
+export function wayTo(w: World, at: V3, goal: V3, ahead: number, last = -1): Way {
+  const net = netOf(w), straight_ = Math.hypot(goal[0] - at[0], goal[2] - at[2]), { cost, metres } = fieldTo(w, goal), r = Math.ceil(LOST / CELL)
+  if (straight_ < Math.max(30, ahead * 1.6)) return { to: goal, metres: straight_, from: -1 }
+  const all: { i: number; far: number; off: number }[] = []
+  let near = { i: -1, far: Infinity, off: Infinity }
+  for (let cx = -r; cx <= r; cx++) for (let cz = -r; cz <= r; cz++) for (const i of net.cells.get(key(at[0] + cx * CELL, at[2] + cz * CELL)) ?? []) {
+    const off = Math.hypot((net.x[i] - at[0]) * BESIDE, (net.y[i] - at[1]) * 2, (net.z[i] - at[2]) * BESIDE), one = { i, off, far: metres[i] + off }
+    if (one.far === Infinity || off > LOST * BESIDE) continue
+    all.push(one)
+    if (off < near.off) near = one
+  }
+  if (near.i < 0) return { to: goal, metres: straight_, from: -1 }
+  // The best few, no two of them from the same stretch: the first to which one can roll.
+  const worth = (o: { i: number; far: number }): number => o.far - (last >= 0 && Math.hypot(net.x[o.i] - net.x[last], net.z[o.i] - net.z[last]) < 14 ? STAYS : 0), tried: number[] = []
+  let best = near
+  for (const o of all.sort((a, b) => worth(a) - worth(b))) {
+    if (worth(o) >= worth(near) || tried.length === TRIES) break
+    if (tried.some((j) => Math.hypot(net.x[o.i] - net.x[j], net.z[o.i] - net.z[j]) < 9)) continue
+    tried.push(o.i)
+    if (!rolls(w, at, [net.x[o.i], net.y[o.i], net.z[o.i]])) continue
+    best = o
+    break
+  }
+  return { to: along(w, net, cost, best.i, at, goal, ahead), metres: Math.max(straight_, best.far), from: best.i }
+}
+export const metresTo = (w: World, at: V3, goal: V3): number => wayTo(w, at, goal, 0).metres
+/** Can one roll straight there: ground all the way, nothing in between, no water? */
+export function rolls(w: World, from: V3, to: V3): boolean {
+  const d = Math.hypot(to[0] - from[0], to[2] - from[2]), n = Math.ceil(d / 4)
+  let y = from[1]
+  for (let i = 1; i < n; i++) {
+    const u = i / n, x = from[0] + (to[0] - from[0]) * u, z = from[2] + (to[2] - from[2]) * u, g = w.solid.under(x, y + 2.4, z), water = waterAt(w, x, z)
+    if (!g || Math.abs(g.y - y) > 2.2 || (water !== null && water > g.y + 0.3)) return false
+    y = g.y
+  }
+  const u = Math.max(0, 1 - 6 / d)
+  return !w.solid.ray([from[0], from[1] + 2, from[2]], [from[0] + (to[0] - from[0]) * u, from[1] + 2 + (to[1] - from[1]) * u, from[2] + (to[2] - from[2]) * u])
 }
 
 /** Whether he rolls straight there and nothing solid is in between: at the height of his axle, on both sides of him. */
@@ -168,6 +203,10 @@ export function onTheWay(w: World, at: V3, goal: V3, ahead = 14): V3 {
   let i = nearest(net, at[0], at[1], at[2], LOST)
   const { cost: d } = fieldTo(w, goal)
   if (i < 0 || d[i] === Infinity) return goal
+  return along(w, net, d, i, at, goal, ahead)
+}
+/** From point `i` of the net on, by what each of them costs. */
+function along(w: World, net: Net, d: Float32Array, i: number, at: V3, goal: V3, ahead: number): V3 {
   if (Math.hypot(net.x[i] - at[0], net.z[i] - at[2]) > ahead) return [net.x[i], net.y[i], net.z[i]]
   const way: V3[] = []
   for (let gone = 0; gone < ahead;) {

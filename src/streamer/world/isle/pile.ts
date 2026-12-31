@@ -4,10 +4,9 @@ import { follows, shoveOf } from '../ride/hats'
 import { say } from '../ride/moments'
 import { DT } from '../ride/tuning'
 import { INK, write } from '../signs'
-import { waterAt } from '../ride/water'
 import type { Aim, Frame, State, V3, World } from '../types'
 import { goalOf, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
-import { metresTo, onTheWay } from './route'
+import { metresTo, rolls, wayTo } from './route'
 import { topOf } from './tower'
 
 // Whoever gets on sits on whoever is there already, on top of all the hats: Grandma on a cake on an ox on a cardboard box. Each hangs over a little later than the one below him. When somebody gets
@@ -111,27 +110,17 @@ const LEAPS = 2.5, WRONG = 150
 function aims(w: World, s: State, o: Word | null): Aim | null {
   if (!o) return null
   const { at } = s.ride, { goal } = o, was = s.aim?.id === o.a.id ? s.aim : null, d = flat(at, goal)
-  const straight = !!o.a.lift.moves?.(s).runs || d < HERE || (d < STRAIGHT[was?.straight ? 1 : 0] && rolls(w, at, goal)), far = straight ? d : o.far
-  if (!was) return { id: o.a.id, goal, to: straight ? goal : onTheWay(w, at, goal, AHEAD), straight, far, left: far, off: 0 }
+  // In the air, or beside his cheese, nothing of that changes.
+  if (was && (s.fall || (s.ride.kind === 'wheel' && s.ride.air))) return was
+  const straight = !!o.a.lift.moves?.(s).runs || d < HERE || (d < STRAIGHT[was?.straight ? 1 : 0] && rolls(w, at, goal))
+  const { to, metres: far, from } = straight ? { to: goal, metres: d, from: undefined } : wayTo(w, at, goal, AHEAD, was?.from)
+  if (!was) return { id: o.a.id, goal, to, straight, far, left: far, off: 0, from }
   const by = far - was.far, leaps = Math.abs(by) > LEAPS + (Math.abs(s.ride.v) * TELLS) / 60
   const off = leaps ? was.off : by > 0.05 ? Math.min(WRONG + 60, was.off + TELLS) : Math.max(0, was.off - 2 * TELLS)
   // On the right way it shrinks as he rolls, faster or slower until it is true; the wrong way it waits until there is no doubt.
   const told = leaps ? was.left : by < 0 ? was.left + by * (was.left / Math.max(1, was.far)) : off > WRONG ? was.left + by : was.left
-  return { id: o.a.id, goal, to: straight ? goal : onTheWay(w, at, goal, AHEAD), straight, far, left: Math.max(0, told > far ? Math.max(far, told - 4) : told), off }
+  return { id: o.a.id, goal, to, straight, far, from, left: Math.max(0, told > far ? Math.max(far, told - 4) : told), off }
 }
-/** Can one roll straight there: ground all the way, nothing in between, no water? */
-function rolls(w: World, from: V3, to: V3): boolean {
-  const d = flat(from, to), n = Math.ceil(d / 4)
-  let y = from[1]
-  for (let i = 1; i < n; i++) {
-    const u = i / n, x = from[0] + (to[0] - from[0]) * u, z = from[2] + (to[2] - from[2]) * u, g = w.solid.under(x, y + 2.4, z), water = waterAt(w, x, z)
-    if (!g || Math.abs(g.y - y) > 2.2 || (water !== null && water > g.y + 0.3)) return false
-    y = g.y
-  }
-  const u = Math.max(0, 1 - 6 / d)
-  return !w.solid.ray([from[0], from[1] + 2, from[2]], [from[0] + (to[0] - from[0]) * u, from[1] + 2 + (to[1] - from[1]) * u, from[2] + (to[2] - from[2]) * u])
-}
-
 /** Six of them on a wheel, and that is all: what somebody thinks for whom there is no room. */
 export function full(s: Sink): void {
   const f = turned([0, 0, 0], 0)

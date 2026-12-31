@@ -215,7 +215,7 @@ vec3 heaven(vec3 d, float px){
   vec3 c=airAt(d);
 #if AS_SUNSET
   // From gold over rose to violet, in soft bands as a brush leaves them.
-  float h=clamp(d.y*1.9+.04+(blots(vec2(round_*.4,d.y*2.)).r-.5)*.05,0.,1.);
+  float h=clamp(d.y*1.9+.04+(blots(vec2(round_*3./TAU,d.y*2.)).r-.5)*.05,0.,1.);
   c=mix(mix(low*1.25,vec3(.95,.13,.16),smoothstep(0.,.45,h)),top,smoothstep(.3,.95,h));
   c+=vec3(1.3,.55,.12)*facing*facing*facing*facing*.8*(1.-h)*(1.-h);
   float disc=.15;
@@ -261,11 +261,13 @@ vec3 heaven(vec3 d, float px){
   c=mix(c,c*.6,dent*ball*night);
 #endif
   if(night>0.){
-    // Stars: many small, a few that one would steer by.
+    // Stars: many small, a few that one would steer by. Due west the way round begins again: so many of them, and of the Milky Way's blots, fit into it exactly. It had ended there in a straight line from
+    // top to bottom (a stranger, 2026-12-31).
     for(int i=0;i<2;i++){
       float f0=float(i);
-      vec2 q=vec2(round_,p.y)*(i==0?38.:15.)+f0*7., cell=floor(q), f=fract(q)-.5;
-      float h=hash(cell.x*7.3+cell.y*131.7+f0*17.);
+      float many=i==0?239.:94.;
+      vec2 q=vec2(round_,p.y)*many/TAU+f0*7., cell=floor(q), f=fract(q)-.5;
+      float h=hash(mod(cell.x,many)*7.3+cell.y*131.7+f0*17.);
       f-=vec2(fract(h*31.),fract(h*57.))*.7-.35;
       float r=length(f)/(i==0?.045:.034);
       float star=exp(-r*r*1.2)+.03/(r*r+.7);
@@ -273,8 +275,8 @@ vec3 heaven(vec3 d, float px){
         (.45+.55*fract(h*13.))*(.75+.25*sin(time*2.+h*40.))*(i==0?.55:1.7);
     }
     // The band of the Milky Way.
-    float way=abs(d.x*.52+d.y*.45-d.z*.72+(blots(p*.7).r-.5)*.3);
-    c+=vec3(.05,.06,.12)*night*(1.-smoothstep(0.,.42,way))*blots(p*1.7).g*1.2;
+    float way=abs(d.x*.52+d.y*.45-d.z*.72+(blots(p*4./TAU).r-.5)*.3);
+    c+=vec3(.05,.06,.12)*night*(1.-smoothstep(0.,.42,way))*blots(p*11./TAU).g*1.2;
   }
 #if AS_OLD
   vec2 sunward=vec2(24.*sin(turn),19.);

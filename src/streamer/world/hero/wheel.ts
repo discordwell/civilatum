@@ -19,7 +19,7 @@ import { balances, LOW, saved, slipped } from './balance'
 import { boarded, welcomes } from './boards'
 import { bird } from './bird'
 import { bone, bounds } from './bones'
-import { bored, hums, recovers, type Planted } from './bored'
+import { bored, hums, recovers, type Idles } from './bored'
 import { FACES } from './faces'
 import { bearing, ground, part, relative, scale, size } from './frame'
 import { age, lands, leaps } from './leaps'
@@ -91,8 +91,8 @@ function asks(p: Pose, s: State) {
   toward(p, between(t, 1, 44, 6), { ...FACES.alarm, turn: 1.05 * Math.sin(t * 0.17), nod: 0.2, ears: 0.5, wide: 0.45, gaze: [2, 0.8, -4 * Math.sin(t * 0.17)] })
 }
 
-/** How he holds himself on top of the cheese, one thing over the other. What comes back: paws that have to be where they are. */
-function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: number, foot: Frame): Planted | null {
+/** How he holds himself on top of the cheese, one thing over the other. What comes back: paws that have to be where they are, and what else his idea wants. */
+function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: number, foot: Frame): Idles {
   const t = s.tick / 60, v = Math.abs(r.v)
   const { drive } = s.input
   const near = eye < 0 ? 1 : -1
@@ -103,7 +103,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
   hums(p, t, eye, r.turn, restOf(r), clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
-  const planted = v < 0.25 && !drive && !r.air ? bored(p, (poise(s).still ?? 0) / 60, eye) : null
+  const idles = v < 0.25 && !drive && !r.air ? bored(p, s, r, Math.min(poise(s).still ?? 0, Math.max(0, age(s, 'up') - 190)), poise(s).idea ?? 0, eye) : {}
   if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, yaw: eye * 0.24, turn: eye * 0.44, roll: -0.42, fore: 0.2, nod: 0.06, ears: -0.8, lift: 0.32 })
   if (drive < 0) toward(p, -drive * clamp(v), { ...FACES.strain,
     yaw: eye * 0.76, hips: -near * Math.PI, turn: eye * 0.12, roll: -0.42, fore: -0.16, nod: 0.02,
@@ -133,7 +133,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
     hands: pair(-0.18, -0.02, 0.8), feet: pair(0, 0.075, 0.37), ears: -1, curl: 0.13, lift: -0.21, gaze: [6, 2.4, 0], you: 0 })
   if (r.air) leaps(p, s, r, eye, pitch)
   else {
-    if (!wet && !r.ring) {
+    if (!wet && !r.ring && !idles.steps) {
       // Whatever the shoulders do, keep the weight-bearing foot on its mark.
       for (const i of [0, 1] as const) {
         if (r.danger && (i ? 1 : -1) * r.lean < 0) continue
@@ -151,7 +151,16 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
   welcomes(p, s, r, eye)
-  return planted
+  return idles
+}
+
+/** Past 35 degrees beside whoever looks, his head goes only a part of the way that his body goes: from there on his nose comes before his farther eye (an art director, 2026-12-31). And down to an eye that is
+ * lower than he is he looks a little, or it sees his chin; and up to one that is higher, or his brim and his brows make a cross face of it. The more he carries on his head the less, for all of that leans with it. */
+const ASIDE = 35 * Math.PI / 180, GOES = 0.35, MEETS = 0.45
+function keepsHisFace(p: Pose, eye: number, pitch: number, hats: number) {
+  const off = wrap(eye - p.yaw - p.turn), over = Math.abs(off) - ASIDE
+  if (over > 0) p.turn += Math.sign(off) * over * (1 - GOES) * (1 - ease((Math.abs(off) - 2) / 0.8))
+  p.nod += (MEETS * pitch) / (1 + 0.3 * hats)
 }
 
 /** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
@@ -200,7 +209,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const p = standing()
   // How far up from his face whoever looks at him is; in a jump the eye stays down on the ground.
   const [x, y, z] = relative(upright, shot.at), pitch = clamp(Math.atan2(y - 1.1, Math.hypot(x, z)), -0.6, 0.5)
-  const planted = action(p, s, r, w, eye, pitch, foot)
+  const { planted, cap, star, steps } = action(p, s, r, w, eye, pitch, foot)
+  if (!r.air && !steps) keepsHisFace(p, eye, pitch, s.hats.length)
   if (has('mouseMissing')) return sign(m, s, foot)
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
@@ -219,8 +229,9 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     toward(p, s.lead.much, s.lead.pose)
   }
   const begins = m.n
-  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : slipped(s, r, eye))
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye))
   glint(m, lid, cocked(s), shot.at)
+  if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0)
   if (!has('mouseGiant')) return lid
   giant(m, begins, foot.o, GIANT)
   const larger = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })

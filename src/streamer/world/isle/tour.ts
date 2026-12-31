@@ -363,11 +363,8 @@ function act(t: Tour, leg: Leg, s: State): Input | null {
     case 'jump':
       return age < (what === 'jump' ? 34 : 8) ? { ...steer(s, go, leg.speed), jump: true } : over()
     case 'view': {
-      // He stops, looks, yawns: a postcard.
-      if (age < 70) return Math.abs(s.ride.v) > 0.6 ? { drive: -1 } : {}
-      if (age === 70) s.act = { kind: 'yawn', tick: s.tick }
-      if (age < 230) return {}
-      s.act = null
+      // He stops: a postcard. What he does there is what he does wherever he stands (hero/bored.ts); it had been the same yawn each time.
+      if (age < 230) return age < 70 && Math.abs(s.ride.v) > 0.6 ? { drive: -1 } : {}
       return over()
     }
     default:

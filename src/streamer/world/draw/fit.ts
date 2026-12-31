@@ -6,18 +6,20 @@ import { names } from './sculpt'
 export const vary = `
 PORT vec3 P,N,Q,D;
 PORT vec4 detail;
-PORT float fluff;
+PORT vec3 fluff; // of what is laid over him softly: how much of it there is, above 1 for a tuft; across it, -1 to 1; and how far out
 flat PORT int K;
 flat PORT vec4 face, colour, extra;
 flat PORT vec3 gaze, brim; // of an eye: where it looks, and which way the upper lid lies
+flat PORT vec3 hour; // and how far the light in it has gone from where it would be; how much it is the farther one (of his lips: how far he is turned from us)
 `
 
 export const FIT = `
 ${AIR}
 ${names}
 uniform int down;
+uniform int tufts; // 1: not his down, but the tufts along his outline
 uniform int nearest; // only what of him is on this side, before the rest of him
-uniform float thin; // where no edge is smoothed: half as many pixels wide his whiskers are at least, or they break up into dots
+uniform float thin; // where no edge is smoothed: the strap of his helmet lies under his skin where it would be thinner than that
 uniform float behind; // drawn as if he stood so many metres nearer: for what one sees of him through things
 uniform mat4 vp, pose[40];
 layout(location=0) in vec3 point;
@@ -43,6 +45,42 @@ vec3 relative(mat4 f,vec3 point_){
 }
 ${MIEN}
 ${FACE}
+// Which way he has moved a moment ago, turned round, over the land: his whiskers and his tufts hang back by that (hero/springs.ts).
+vec3 lagsIn(mat4 f){ return transpose(mat3(f))*act(4).yzw/max(.00001,length(f[0].xyz)); }
+const vec3 PAD=vec3(.7,-.2,.266);
+/** Where a whisker is, \`v\` of its way out: from the pad beside his nose it goes off to the side, a good 28 degrees from the skin, then back, and hangs a little at its end. \`d\`: which side, \`j\`: which of the three. */
+vec3 whisker(float d,float j,float v,mat4 f){
+  vec3 root=PAD*vec3(1.,1.,d), q=root+vec3(-.012*abs(j)-(.12+.06*j)*v-.34*v*v,.036*j-(.07+.03*abs(j))*v+(.02+.25*j*(1.-.75*max(0.,d*FAR)))*v*v,d*(.012*j+(1.-.07*abs(j))*v-.08*v*v));
+  q+=moved(root,0.)-root+vec3(0.,.02,.05*d)*gapes();
+  q.y+=v*v*(.032*sin(extra.z*.22+d*3.+j)+extra.w);
+  q+=lagsIn(f)*v*v*.22;
+  // None lies across an eye, from wherever one looks: it bends round under it. In the picture only: towards whoever looks it stays where it is.
+  Bead e=bead_(d);
+  vec3 to=relative(f,eye)-e.o, off=q-e.o, way=to/max(length(to),.0001), right=cross(vec3(0.,1.,0.),way);
+  right/=max(length(right),.0001);
+  vec3 up=cross(way,right);
+  float aside=dot(off,right), over=dot(off,up)+.232*e.big*exp(-9.*sq(aside));
+  return q-up*.5*(over+sqrt(over*over+.002))*(1.-smoothstep(.26,.6,abs(aside)))*smoothstep(0.,.1,dot(off,way))*smoothstep(0.,.3,v)*(1.-max(0.,d*FAR));
+}
+/** The light in his eyes stands at the same hour in both. Where in the farther one his lid would lie over it, or his forehead, it goes from there in both of them. */
+vec2 litAt(mat4 f){
+  if(FAR==0.) return vec2(0.);
+  Bead e=bead_(sign(FAR));
+  float a=lids().x;
+  vec3 V=normalize(eye-(f*vec4(e.o,1.)).xyz), right=normalize(cross(vec3(0.,1.,0.),V)), up_=cross(V,right), H=normalize(V+key), lid=normalize(mat3(f)*(e.up*cos(a)-e.out_*sin(a)));
+  vec3 l=vec3(dot(lid,right),dot(lid,up_),dot(lid,V));
+  // As it stands in bead() (felt.ts).
+  vec2 was=vec2(clamp(dot(H,right),-.36,.36),clamp(dot(H,up_),.26,.42)), at=was;
+  float in_=sign(dot(right,mat3(f)*vec3(0.,0.,-FAR)));
+  at.x-=in_*max(0.,at.x*in_-.1);
+  for(int i=0;i<4;i++){
+    float under=dot(vec3(at,sqrt(max(0.,1.-dot(at,at)))),l)+.3;
+    at-=l.xy*max(0.,under)/max(dot(l.xy,l.xy),.2);
+    at*=min(1.,.6/max(length(at),.001));
+  }
+  // It is out of the way before he has turned far: at a dozen degrees the lid had half of it.
+  return (at-was)*smoothstep(0.,.35,abs(FAR));
+}
 void main(){
   int b=int(part.x);
   K=int(part.y);
@@ -50,7 +88,9 @@ void main(){
   mat4 f=pose[b];
   detail=data;
   face=act(0); colour=act(1); extra=act(2);
-  float tick=extra.z;
+  float tick=extra.z, nearer=0.;
+  hour=vec3(0.,0.,abs(FAR));
+  fluff=vec3(0.);
   if(K==Coat||b==4&&(K==Patch||K==Stitch)){
     float coil=act(4).x, swing=act(3).y;
     q.y*=1.-.22*coil+swing;
@@ -125,10 +165,11 @@ void main(){
     }else if(K==Glass){
       float d=sign(q.z);
       Bead e=bead_(d);
-      q=e.o+(q-vec3(.508,.004,.367*d))*(1.+.07*face.y);
+      q=e.o+(q-vec3(.508,.004,.367*d))*e.big;
       gaze=gazes(e,f,d);
       float a=lids().x;
       brim=normalize(e.up*cos(a)-e.out_*sin(a));
+      hour=vec3(litAt(f),max(0.,d*FAR));
     }else if(K==Lid){
       // A half ball that turns about the line from one corner of the eye to the other, and tilts with the brows.
       float d=sign(data.x), lower=abs(data.x)>1.5?1.:0.;
@@ -142,7 +183,7 @@ void main(){
       q.xy=turn*q.xy; n.xy=turn*n.xy;
       q.zy=lean*q.zy; n.zy=lean*n.zy;
       mat3 way=mat3(e.out_,e.up,e.side);
-      q=e.o+way*(q*vec3(.179,.19,.179)*(1.+.07*face.y));
+      q=e.o+way*(q*vec3(.179,.19,.179)*e.big);
       n=way*n;
     }else if(K==Tape){
       float up=smoothstep(.13,.32,q.y);
@@ -152,24 +193,29 @@ void main(){
       // Has the helmet left him, the strap goes with it.
       q=mix(on,relative(f,(pose[1]*vec4(q-vec3(-.039,.251,0.),1.)).xyz),smoothstep(.42,.6,length(cap)));
     }else if(K==Brow){
-      float d=sign(q.z), lift=.034*face.y-.04*face.x+.01*sin(tick*.082+d)+.075*ARCH+.05*WRY*d;
-      lift+=(BROW+max(BROW,0.)*.2+face.y*.6)*(.5-data.y)*.13+.03*min(BROW,0.);
+      // The farther one one sees from its end: tilted as the other one it was a bar that stuck in his eye. It comes a little to the front, over that eye, and lies flatter.
+      float d=sign(q.z), far_=max(0.,d*FAR), frown=BROW*(1.-.65*far_), lift=.03*far_+.034*face.y-.04*face.x+.01*sin(tick*.082+d)+.075*ARCH+.05*WRY*d;
+      lift+=(frown+max(frown,0.)*.2+face.y*.6*(1.-.5*far_))*(.5-data.y)*.13+.03*min(frown,0.);
+      q+=far_*vec3(.03,0.,-.075*d);
+      // Drawn down over an eye that has grown it would be behind it.
+      lift=mix(lift,max(lift,.05),clamp(face.y*1.4,0.,1.));
       q.z-=.03*d*max(0.,-BROW);
       q.y+=lift;
       q.x-=lift*.55;
-    }else if(K==Nose) q.y+=.009*sin(tick*.73)*smoothstep(-.2,.65,cos(tick*.107));
+    }else if(K==Nose){
+      q=cheated(q,point);
+      q.y+=.009*sin(tick*.73)*smoothstep(-.2,.65,cos(tick*.107));
+    }
     else if(K==Whisker){
-      vec3 root=vec3(.681,-.249,.249*sign(q.z));
-      q+=moved(root,0.)-root+vec3(0.,.02,.05*sign(q.z))*gapes();
-      q.y+=data.y*data.y*(.032*sin(tick*.22+q.z*3.)+extra.w);
-      // None lies across an eye, from wherever one looks: it bends round under it.
-      Bead e=bead_(sign(point.z));
-      vec3 to=relative(f,eye)-e.o, off=q-e.o;
-      vec3 way=to/max(length(to),.0001), right=cross(vec3(0.,1.,0.),way);
-      right/=max(length(right),.0001);
-      vec3 up=cross(way,right);
-      float under=-.236*exp(-17.3*sq(dot(off,right)));
-      q+=up*min(0.,under-dot(off,up))*smoothstep(0.,.06,dot(off,way));
+      // A ribbon that turns to whoever looks, a pixel and a half wide at the least; where it would be thinner there is less of it, and at its tip nothing.
+      float d=sign(q.z), v=data.y;
+      vec3 a=whisker(d,data.z,v,f), b=whisker(d,data.z,v+.03,f), to=relative(f,eye)-a, across=cross(b-a,to);
+      float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), wide=.0044*(1.-.55*v)*smoothstep(-.012,.02,v);
+      q=a+across/max(length(across),1e-6)*data.x*max(wide,.75*px);
+      n=normalize(to);
+      fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),.42,1.)*(1.-smoothstep(.68,1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
+      // On the side one looks at nothing of him lies before it: it has come out of his skin and does not go back in.
+      nearer=.3*smoothstep(-.02,.3,dot(normalize(vec3(.75,-.1,.65*d)),normalize(relative(f,eye)-PAD*vec3(1.,1.,d))));
     }else if(K==Thread||K==Tooth||K==Tongue||K==Mouth) mouthed(q,n);
   }
   if(b==0&&K!=Wax&&K!=Cheese&&K!=Crumb&&extra.x>1.5&&K!=Glass&&K!=Lid){
@@ -206,20 +252,30 @@ void main(){
   }
   Q=q; D=n;
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
-  if(thin>0.&&(K==Whisker||K==Tape)){
+  if(thin>0.&&K==Tape){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
-    if(K==Whisker){
-      // As thick as they have to be for one pixel; where that is half as thick again as they are they were black strokes across his face (2026-12-31), and draw in instead.
-      float px=pixelOf(f,v)*thin;
-      q+=n*max(0.,px-.006*(1.-.88*data.y));
-      q=mix(q,vec3(.6,-.249,.249*sign(q.z)),smoothstep(.0078,.0106,px));
-    }
     // Seen on its edge the strap is thinner than any pixel: there it lies under his skin.
     // Half on edge it was in it here and there, and that was a row of dots (2026-12-31).
-    else q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*mix(.84-.22*smoothstep(-.12,.08,q.y),1.,smoothstep(.29,.37,abs(dot(n,v))/max(.00001,length(v)*length(n))));
+    q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*mix(.84-.22*smoothstep(-.12,.08,q.y),1.,smoothstep(.29,.37,abs(dot(n,v))/max(.00001,length(v)*length(n))));
   }
-  fluff=0.;
-  if(down!=0){
+  if(tufts!=0){
+    // Along his outline the wool stands up in tufts. Each has its place on him and is as long as he is round there: it grows as he turns it to the edge and is gone again before one looks straight at it. So none ever comes or goes.
+    float t=float(int(nth+.5)/2)*.5, s=float(int(nth+.5)%2)*2.-1., a=data.z*6.2831853;
+    vec3 way=normalize(relative(f,eye)-q);
+    float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), c=dot(normalize(n),way), edge=smoothstep(-.45,-.15,c)*(1.-smoothstep(.16,.5,c));
+    // From the front the strap is the outline of his cheeks: over it they had made a dotted line of it.
+    if(K==Face&&q.x>.05) edge*=1.-smoothstep(.74,.9,way.x);
+    // Combed back and down on his head, down on his chest, and along what is long.
+    vec3 comb=(b==0||K==Collar?vec3(-.7,-.6,0.):b>=9?vec3(1.,0.,0.):vec3(-.1,-1.,0.))+.75*vec3(cos(a),sin(a),sin(3.*a)), hang=lagsIn(f);
+    comb-=n*dot(n,comb);
+    hang-=n*min(0.,dot(n,hang));
+    float long_=(.03+.036*data.w*data.w)*edge;
+    vec3 out_=n*.95+comb*.25, side=cross(way,out_+t*comb*.5);
+    q+=long_*(out_*(t-.16)+t*t*(comb*.5+hang));
+    q+=side/max(length(side),1e-5)*s*max(.0095,1.1*px)*(1.-.8*t)*min(1.,edge*1.3);
+    fluff=vec3(1.+(.95-.45*t)*smoothstep(.3,.8,edge),s,t*edge*edge);
+    if(b>=abs(down)) q=vec3(0.);
+  }else if(down!=0){
     int corner=int(nth+.5);
     float t=float(corner/2)*.5;
     float s=float(corner%2)*2.-1.;
@@ -232,7 +288,7 @@ void main(){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
     vec3 side=cross(v,n+tangent);
     q+=side/max(length(side),.00001)*s*max(.001,pixelOf(f,v)*.53)*(1.-.86*t);
-    fluff=(.73-.39*t)*(.69+.31*data.z);
+    fluff=vec3((.73-.39*t)*(.69+.31*data.z),0.,t);
     if(b>=abs(down)||(down<0&&b<2)) q=vec3(0.);
   }
   P=(f*vec4(q,1.)).xyz;
@@ -253,5 +309,6 @@ void main(){
     N=mix(N,delta*width*2.15,blend*.89);
   }
   gl_Position=vp*vec4(P,1.);
+  if(nearer>0.){ vec4 near_=vp*vec4(P+normalize(eye-P)*nearer*length(f[0].xyz),1.); gl_Position.z=near_.z/near_.w*gl_Position.w; }
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 }`
