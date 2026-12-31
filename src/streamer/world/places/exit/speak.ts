@@ -64,7 +64,7 @@ function placed(shot: Shot, s: State, l: Line, o: V3, deep: number, wide: number
   const taken: Lies[] = [{ x: shot.w * 0.885, y: shot.h * 0.76, w: shot.w * 0.115, h: shot.h * 0.24 }]
   const him = shot.see(add(s.fall ? s.fall.him.at : s.ride.at, [0, s.fall ? 0.5 : 2, 0]))
   // Room round him: from his hat to the ground.
-  if (him) taken.push({ x: him.x, y: him.y, w: (1.5 * px) / him.far, h: (2.4 * px) / him.far })
+  if (him) taken.push({ x: him.x, y: him.y, w: (1.12 * px) / him.far, h: (2.2 * px) / him.far })
   // And room beside what is written, for the tail of the sheet.
   taken.push(...boards(shot, 9))
   // Whoever has just come takes what is left.
