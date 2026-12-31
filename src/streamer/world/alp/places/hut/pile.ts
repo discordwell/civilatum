@@ -1,6 +1,7 @@
 import { add, clamp, dice, mix3, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
+import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { narrow } from '../../../ride/narrow'
 import { DT } from '../../../ride/tuning'
@@ -135,10 +136,15 @@ const NEST: V3 = [-45.5, LANES.nest, PILE.north + 4.6]
 /** Round his nest: on this he goes by himself, at a walk. */
 const TURN = 'hut.turn'
 const turnRail: Rail = { id: TURN, kind: 'slide', reach: 1.5, speed: 0.6, push: 3.6, both: true, floor: 'wood', points: [[LANES.wall, laneUp(-1.2) + 0.02, -1.2], [LANES.wall, LANES.nest + 0.02, -3.4], [-44.3, LANES.nest + 0.02, -5.2], [-45.55, LANES.nest + 0.02, -6.1], [-46.8, LANES.nest + 0.02, -5.2], [LANES.out, LANES.nest + 0.02, -3.4], [LANES.out, laneOn(-1.2) + 0.02, -1.2]] }
+const IN: readonly V3[] = [[-53, 22.45, 47.9], [-49.4, 22.55, 48.3], [-46.6, 22.65, 48.3], [-44.6, 22.75, 47], [LANES.wall, laneUp(44.6) + 0.02, 44.6], [LANES.wall, laneUp(42) + 0.02, 42]]
+const corner: Rail = { id: 'hut.in', kind: 'slide', reach: 1.7, speed: 0.6, push: 4.4, floor: 'dirt', points: IN }
 /** So that nobody sees it from outside: he is in there. */
 const inside = ([x, , z]: V3): boolean => x < PILE.wall + 0.3 && x > PILE.x && z > PILE.north && z < PILE.south + 1
 interface Me { since: number; been: boolean }
 function life(site: Site): void {
+  // Whoever comes along the path is taken round the corner and in: between the wood and the board that leads up to the bench there is no room for more.
+  site.rail(corner)
+  mouths(site, 'hut.pile.mouth', [{ at: IN[0]!, yaw: 0, seen: [IN[0]![0] + 2, IN[0]![1], IN[0]![2]], deep: 22, run: 4, most: 5 }], (s) => s.ride.at[0] < IN[0]![0] + 0.5)
   site.rail(turnRail)
   narrow({ x: (LANES.wall + LANES.out) / 2, z: (PILE.north + PILE.south) / 2, yaw: Math.PI / 2, wide: 6.4, long: PILE.south - PILE.north, low: 4.6 })
   site.actor<Me>({
@@ -164,8 +170,8 @@ function life(site: Site): void {
         { at: [NEST[0], NEST[1], NEST[2]], r: 2.9, high: 12, hue: [2.5 * k + 0.12, 2.05 * k + 0.14, 1.45 * k + 0.2], air: 0.22 * k }]
     },
     draw(me, sink, s) {
-      beetle(sink, s)
       if (!me.since) return
+      beetle(sink, s)
       // The day stands in every gap, and dust in the day.
       const k = Math.min(1, (s.tick - me.since) / 40) * (1 - 0.85 * (s.night ?? 0))
       for (const [i, [z, y, r]] of HOLES.entries()) {
@@ -253,7 +259,7 @@ function* yard(site: Site): Generator<void, void, void> {
     yield
   }
   // The block, and the axe.
-  const b: V3 = [-60, site.land(-60, 36), 36]
+  const b: V3 = [-66, site.land(-66, 34), 34]
   once(site, 'block', [b[0], b[1] + 3.4, b[2]], 0, Math.PI / 2, (s) => {
     const rows = [[-0.5, 4.7], [0.5, 4], [5, 3.6], [6.7, 3.65]].map(([y, r]) => Array.from({ length: 16 }, (_, j): V3 => { const a = -(j / 16) * Math.PI * 2, k = r! * (1 + 0.07 * Math.sin(a * 5) + 0.05 * hills(j, y!, 86)); return [b[0] + Math.cos(a) * k, b[1] + y!, b[2] + Math.sin(a) * k] }))
     skin(s, rows, BARK, ALP.bark)
@@ -267,7 +273,7 @@ function* yard(site: Site): Generator<void, void, void> {
     cap(s, blade(0.9, 0.72, 0.46), h.y, [0.27, 0.26, 0.25], ALP.iron)
   }, { solid: true, floor: 'metal', seen: 400 })
   // What he has split today and not stacked.
-  const loose: Log[] = Array.from({ length: 26 }, (_, i): Log => { const px = -57.5 - 6 * dice(i), pz = 41 + (dice(i + 3) - 0.5) * 9 - (i > 17 ? 34 : 0); return { o: [px, site.land(px, pz) + 0.75 + (i % 5 === 0 ? 1.3 : 0), pz], w: 0.85, h: 0.8, long: 3.9, seed: 7000 + i, grey: 0.05 } })
+  const loose: Log[] = Array.from({ length: 26 }, (_, i): Log => { const px = -57.5 - 6 * dice(i), pz = 36.5 + (dice(i + 3) - 0.5) * 9 - (i > 17 ? 30 : 0); return { o: [px, site.land(px, pz) + 0.75 + (i % 5 === 0 ? 1.3 : 0), pz], w: 0.85, h: 0.8, long: 3.9, seed: 7000 + i, grey: 0.05 } })
   for (const l of loose) site.put({ id: 'hut.log', seen: 260, floor: 'wood', solid: (s) => hewn(s, turned([0, 0, 0], 0), { half: [1.9, 0.6, 0.65], c: GREY, seed: 1, every: 9, rough: 0 }), draw: (s) => log(s, turned([0, 0, 0], 0), { ...l, o: [0, 0, 0] }) }, l.o[0], l.o[2], { y: l.o[1], abs: true, yaw: dice(l.seed) * 6.28 })
   yield
 }
