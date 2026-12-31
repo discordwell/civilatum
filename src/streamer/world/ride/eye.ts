@@ -375,7 +375,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const parted = falls ? Math.min(6, apart(heart(s), s.fall!.thing.at)) : 0
   // The faster he rolls back the farther off it has to be, to see where.
   const rolls = Math.max(0, -r.v - 3) * c.much.backs
-  const far = (falls ? 6.6 + parted * 0.55 : loop ? 19 : stand.back + c.winds * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.55 - r.crouch * 0.5 + (rail ? 2.6 : 0) + rolls * 0.9) * (s.feel ?? FEEL).camera
+  const far = (falls ? (s.fall!.shot || s.fall!.caught ? 8 : 6.6) + parted * 0.55 : loop ? 19 : stand.back + c.winds * VIEW.bends + c.drop * 2.4 * (1 - topples) + c.tall * 0.55 - r.crouch * 0.5 + (rail ? 2.6 : 0) + rolls * 0.9) * (s.feel ?? FEEL).camera
   c.back = ease(c.back, far * (loop ? 1 : closer(c, view)), falls || loop ? 3.5 : mix(2, 9, topples))
   // High up in the air it looks down past him, at where he is going to land.
   const high = falls && s.fall!.shot || r.soft ? clamp((m[1] - (w.solid.under(m[0], m[1], m[2])?.y ?? 0) - 8) / 20) : 0

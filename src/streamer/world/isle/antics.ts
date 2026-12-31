@@ -134,5 +134,8 @@ export function gazeEye(p: Play | undefined, s: State, own: Eye): Eye | null {
   const mid = between(a, b)
   const at = p.gaze.eye
   const mix = (p: V3, q: V3): V3 => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]
-  return { ...own, at: mix(own.at, at), aim: mix(own.aim, mid), up: [0, 1, 0], wide: own.wide + (0.9 - own.wide) * u, on: a }
+  // Round him and not through him: the straight way there had whirled the picture right round in a few ticks.
+  const [r0, r1] = [Math.hypot(own.at[0] - a[0], own.at[2] - a[2]), Math.hypot(at[0] - a[0], at[2] - a[2])], from = Math.atan2(own.at[2] - a[2], own.at[0] - a[0]), turn = Math.atan2(at[2] - a[2], at[0] - a[0]) - from
+  const round = from + Math.atan2(Math.sin(turn), Math.cos(turn)) * u, far = r0 + (r1 - r0) * u, goes: V3 = [a[0] + Math.cos(round) * far, own.at[1] + (at[1] - own.at[1]) * u, a[2] + Math.sin(round) * far]
+  return { ...own, at: goes, aim: mix(own.aim, mid), up: [0, 1, 0], wide: own.wide + (0.9 - own.wide) * u, on: a }
 }
