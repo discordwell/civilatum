@@ -41,7 +41,7 @@ const shows = new WeakMap<State, Show>()
 const T = {
   /** Seconds to him and back. */
   there: 0.3,
-  back: 0.8,
+  back: 1.1,
   round: 0.8,
   wide: 1.02,
   /** From here on, metres, it goes after him; so many metres behind him and above it is then, and for the last half second. */
@@ -134,7 +134,7 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
   // However fast he goes, all of him stays in it: it closes no more than it has turned after him.
   const [a, h] = [sub(aim, at), sub(him, at)], off = Math.acos(clamp((a[0] * h[0] + a[1] * h[1] + a[2] * h[2]) / (Math.hypot(...a) * Math.hypot(...h) || 1), -1, 1))
-  return { at, aim, up, wide: Math.max(mix(c.eye.wide, wide, 1 - Math.exp(-dt * 7.5)), Math.min(own.wide, 2 * (off + (T.tall * 0.6) / Math.max(far, 1)))), on: him }
+  return { at, aim, up, wide: Math.max(mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), Math.min(own.wide, 2 * (off + (T.tall * 0.6) / Math.max(far, 1)))), on: him }
 }
 
 /** It has gone down after him, and is not back yet. */

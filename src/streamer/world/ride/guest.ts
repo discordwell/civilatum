@@ -9,10 +9,10 @@ import { DT, clamp, wrap } from './tuning'
 // stays like that until he has looked up at them. It closes the lens and moves with him; it does not turn. Then it goes back to where it would be by now.
 
 const T = {
-  /** Seconds before the jump, as far as one can tell; the lens closes in so many; after so many from the jump on it lets go, and in so many it is back. */
-  before: 0.25, closes: 0.5, holds: 0.86, back: 0.8,
+  /** Seconds before the jump, as far as one can tell; the lens closes in so many, and has begun a little before the jump; after so many from the jump on it lets go, and in so many it is back. */
+  before: 0.25, closes: 0.7, holds: 0.95, back: 1.1,
   /** He may have turned right round meanwhile: it comes after him by no more than so many radians a second, and the last of it softly. */
-  whirls: 1.9, softly: 3.2,
+  whirls: 1.4, softly: 3.2,
   /** While it lasts it turns by no more than this, in radians a second. */
   turns: 0.06,
   /** Of the height, his head and whoever sits on it, but the foot of his wheel stays in the picture; from here on up it is his head. */
@@ -74,7 +74,7 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   const t = me.jumps === null ? -1 : (s.tick - me.jumps) * DT
   if (me.left === null && (!free || (me.jumps === null ? !who : t > T.holds))) me.left = s.tick
   const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (free ? T.back : T.back / 3))
-  me.k = me.left === null ? Math.max(me.k, smooth(t / T.closes)) : me.k
+  me.k = me.left === null ? Math.max(me.k, smooth((t + 0.12) / T.closes)) : me.k
   const k = me.k * (1 - lets), dt = gone * DT
   // It stops where it was, and goes on by a few degrees at the most.
   const [dy, dp] = [wrap(yaw - me.yaw), pitch - me.pitch], far = Math.hypot(dy, dp)

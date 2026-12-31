@@ -12,8 +12,8 @@ const TRICKS: readonly Trick[] = ['hops', 'weaves', 'wakes', 'high', 'ring']
 const LONG: Record<Trick, number> = { hops: 150, weaves: 200, ring: 170, wakes: 100, high: 80 }
 /** Ticks without anything to look at after which he does something; ticks between two hats he looks at. */
 const QUIET = 240, HATS = 45 * 60
-/** The ticks of it: he stands; reaches; the two jumps; how it makes him feel; and on. */
-const GAZE = { stands: 70, jumps: [130, 185], sad: 250, over: 350, goes: 84 } as const
+/** The ticks of it: he stands; reaches; the two jumps; how it makes him feel; and on. And how far round him the eye goes for it, in radians, and how many times as far off. */
+const GAZE = { stands: 70, jumps: [130, 185], sad: 250, over: 350, goes: 84, round: 0.8, far: 1.45 } as const
 
 export interface Play {
   /** The tick at which something last happened that one can see. */
@@ -137,6 +137,7 @@ export function gazeEye(p: Play | undefined, s: State, own: Eye): Eye | null {
   const mix = (p: V3, q: V3): V3 => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u]
   // Round him and not through him: the straight way there had whirled the picture right round in a few ticks.
   const [r0, r1] = [Math.hypot(own.at[0] - a[0], own.at[2] - a[2]), Math.hypot(at[0] - a[0], at[2] - a[2])], from = Math.atan2(own.at[2] - a[2], own.at[0] - a[0]), turn = Math.atan2(at[2] - a[2], at[0] - a[0]) - from
-  const round = from + Math.atan2(Math.sin(turn), Math.cos(turn)) * u, far = r0 + (r1 - r0) * u, goes: V3 = [a[0] + Math.cos(round) * far, own.at[1] + (at[1] - own.at[1]) * u, a[2] + Math.sin(round) * far]
+  // And not half round him, nor so far off that he is lost: he stands there and has hardly moved.
+  const way = Math.atan2(Math.sin(turn), Math.cos(turn)), round = from + Math.max(-GAZE.round, Math.min(GAZE.round, way)) * u, far = r0 + (Math.min(r1, r0 * GAZE.far) - r0) * u, goes: V3 = [a[0] + Math.cos(round) * far, own.at[1] + (at[1] - own.at[1]) * u, a[2] + Math.sin(round) * far]
   return { ...own, at: goes, aim: mix(own.aim, mid), up: [0, 1, 0], wide: own.wide + (0.9 - own.wide) * u, on: a }
 }
