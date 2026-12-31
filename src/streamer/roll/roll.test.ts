@@ -419,3 +419,15 @@ it('whoever lets go of Space where the climb tells him to is over every gap, and
     expect({ at: gap.from, fell: !!s.fall, told: told > 0.5 }).toEqual({ at: gap.from, fell: false, told: true })
   }
 })
+
+// It said "let go" as soon as Space was down, and whoever did hopped before the parked car for ever (2026-12-31).
+it('whoever stands before the parked car and does what the climb tells him is over it', () => {
+  const s = startAt({ seed: 3 }, 82), one = teller({ lean: 2, jump: 2 })
+  let jump = false
+  while (s.x < 92.5 && s.tick < 60 * 12) {
+    const { space } = one.look(s, { drive: 1, jump })
+    jump = space === 'hold'
+    step(s, { drive: 1, jump, lean: Math.abs(s.lean) > 0.2 ? -Math.sign(s.lean) : 0 })
+  }
+  expect({ over: s.x > 92, falls: s.falls.length }).toEqual({ over: true, falls: 0 })
+})

@@ -60,8 +60,10 @@ export function landing(s: State, leap: Leap): Lands {
     // The canvas throws him on: he has come down on it all the same.
     if (copy.fall || (jumped && copy.moments.some((m) => m.kind === 'land' || m.kind === 'boing'))) break
   }
+  // Before a car or a kerb his jump has to begin so far from it (bot.ts `leapsOf`): short of its front he is where he was, and has only hopped.
+  const past = leap.gap ? leap.edge : leap.edge + T.front + 0.15
   // Whatever carries him past the edge is over it: the far side, the canvas, and the red rail over the road's gap, which lies before the far side (until that counted, it told him to hold on right on the beat).
-  return { x: copy.fall ? copy.fall.from : copy.x, z: copy.z, height: copy.fall ? s.height : copy.height, over: !copy.fall && copy.x > leap.edge, full, thunk: copy.thunkJumps > s.thunkJumps, way }
+  return { x: copy.fall ? copy.fall.from : copy.x, z: copy.z, height: copy.fall ? s.height : copy.height, over: !copy.fall && copy.x > past, full, thunk: copy.thunkJumps > s.thunkJumps, way }
 }
 
 const NONE: Tells = { lean: 0, much: 0, down: false, space: '', spot: null, lands: null }
@@ -75,7 +77,7 @@ export function teller(knows: Knows) {
   let lean: Tells['lean'] = 0
   let [answered, aims, will, next] = [false, -1, 0, 0]
   let now: Tells = NONE
-  let [lands, looks] = [null as Lands | null, 0]
+  let [lands, looks, bumps, bumped] = [null as Lands | null, 0, 0, 0]
   const missed = (s: State): number => s.misses.reduce((a, b) => a + b, 0)
 
   function begins(s: State): void {
@@ -106,13 +108,20 @@ export function teller(knows: Knows) {
     const leaps = leapsOf(courseOf(s)), n = leaps.findIndex((l) => s.x < l.edge), leap = leaps[n]
     // Over the gap he had aimed at, and on the ground again: well done. A kerb, and the canvas that catches every hop, are no proof.
     if (aims >= 0 && !s.air && !s.jumping && s.x > leaps[aims]!.edge) [knows.jump, aims] = [knows.jump + +(leaps[aims]!.need > 0.15 && leaps[aims]!.gap), -1]
-    if (knows.jump >= TWICE || !leap || s.air || s.jumping || s.speed < 0.5 || leap.edge - s.x > SEEN) return none
-    const spot = spotOf(leap)
+    // Run into the same thing twice, and not come down from a jump since: whatever he knows, now he needs it.
+    if (s.landed > s.stopped) bumps = 0
+    else if (s.stopped !== bumped && s.stopped > 0) [bumps, bumped] = [bumps + 1, s.stopped]
+    if ((knows.jump >= TWICE && bumps < 2) || !leap || s.air || s.jumping || leap.edge - s.x > SEEN) return none
+    // From standing he gets onto a car, and over nothing else.
+    const slow = s.speed < 1.5
+    if (slow && (leap.gap || leap.edge - s.x > 2.5)) return none
+    const spot = slow ? null : spotOf(leap)
+    if (!s.charge && !spot) return { space: 'hold', spot, lands: null }
     // So early that his hand is down in time for all of the crouch.
-    if (!s.charge) return { space: spot.from - s.x < s.speed * (s.feel.crouch + EARLY) ? 'hold' : 'soon', spot, lands: null }
+    if (!s.charge) return { space: spot!.from - s.x < s.speed * (s.feel.crouch + EARLY) ? 'hold' : 'soon', spot, lands: null }
     aims = n
     if (s.tick >= looks || !lands) [lands, looks] = [landing(s, leap), s.tick + 2]
-    return { space: s.x >= spot.from && lands.over ? 'go' : 'hold', spot, lands }
+    return { space: (!spot || s.x >= spot.from) && lands.over ? 'go' : 'hold', spot, lands }
   }
 
   return {
