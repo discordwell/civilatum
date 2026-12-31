@@ -12,7 +12,7 @@ const OVER = [25, 0.42] as const
 const FORE = [15, 0.5] as const
 const SQUASH = [21, 0.4] as const
 const DENT = [25, 0.41] as const
-/** The cheese stays flat for so many ticks before it comes back up, at so many m/s it is as flat as it gets, and what somebody who jumps on makes of it. */
+/** The cheese stays flat for so many ticks before it comes back up; at so many m/s it is as flat as `dent` 1 says, and it never gets flatter than this. */
 const FLAT = { stays: 4, hard: 9, most: 1.1 }
 /** Saved: for so many ticks it goes upright by itself, much quicker than the ride does, and past it; and so hard it is thrown (radians a second for each of its lean). */
 const SNAP = { ticks: 15, spring: [20, 0.55] as const, throws: 3.4 }

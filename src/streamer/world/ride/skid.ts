@@ -73,11 +73,11 @@ export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f:
   const tilt = t < catches ? mix(Math.PI / 2 - Math.abs(c.lean), Math.PI / 2 - lies, 0.24) : mix(Math.PI / 2 - T.lies, high * (1 - u) ** 0.72, rears)
   c.lean = c.side * (Math.PI / 2 - tilt)
   const round = t < catches ? 1.6 + v * 0.12 : u < 1 ? T.round[0] + (T.round[1] - T.round[0]) * u * u : 0
-  const before_ = Math.floor(c.yaw / Math.PI)
+  const half = Math.floor(c.yaw / Math.PI)
   c.yaw -= c.side * round * DT
   c.turn += t < catches ? (v / r.radius) * DT * 0.6 : -round * Math.cos(tilt) * DT * 0.93
   // Each time its edge comes round it strikes the ground.
-  c.clacks = u > 0 && u < 1 && Math.floor(c.yaw / Math.PI) !== before_ ? (1 - u) ** 0.5 : 0
+  c.clacks = u > 0 && u < 1 && Math.floor(c.yaw / Math.PI) !== half ? (1 - u) ** 0.5 : 0
   // ---- up and down
   const h = hubHeight(c.lean) * r.radius
   const ground = groundAt(w, near, free.at[0], c.foot[1] + WHEEL.climb, free.at[2])

@@ -44,7 +44,7 @@ function footOf(w: World, r: Wheel): Foot {
   const ahead = unit([c, (-ux * c + uz * n) / Math.max(0.3, uy), -n]), right = unit([n, (-ux * n - uz * c) / Math.max(0.3, uy), c])
   const own = earth(w, r.at)
   const floor = own && gives.bit === 'blade' ? meadow(gives, own) : gives
-  const ground = own ?? floor.tint ?? [0.72, 0.68, 0.62]
+  const ground = own ?? floor.dark ?? floor.tint ?? [0.72, 0.68, 0.62]
   return { at: r.at, ahead, right, up: r.up, floor, ground, dust: floor.tint ? (own ? mix3(floor.tint, own, 0.35) : floor.tint) : mix3(ground, WHITE, 0.34) }
 }
 /** How high the ground is beside his foot, as it slopes there. */
@@ -103,19 +103,20 @@ function thump(fx: Fx, f: Foot, hard: number, v0: number): void {
   }
 }
 
-/** Over on its side it goes on, and what it goes over shows it: a dark streak, dust to both sides, sods or stones; and where its edge strikes, a little of all that. */
+/** Torn out of a lawn; and what a cheese that lies on its side leaves of the light where it has gone over something soft. */
 const SODS: readonly RGB[] = [[0.36, 0.25, 0.17], [0.27, 0.19, 0.13], [0.45, 0.32, 0.2]], TORN: RGB = [0.3, 0.24, 0.2]
-function skids(fx: Fx, w: World, s: State, ticks: number): void {
+/** Over on its side it goes on (ride/skid.ts), and what it goes over shows it: a dark streak, dust to both sides, sods or stones; and where its edge strikes, a little dust. */
+function drags(fx: Fx, w: World, s: State, ticks: number): void {
   const c = s.fall?.show, r = s.ride
   if (!c || r.kind !== 'wheel') return
   const f = { ...footOf(w, r), at: c.foot }, { bit: kind, colours, bits } = f.floor, v = Math.hypot(c.v[0], c.v[2])
   if (kind === 'drop') return
-  const grass = kind === 'blade', soft = grass || kind === 'grain' || f.floor.track > 0
+  const soft = kind === 'blade' || kind === 'grain' || f.floor.track > 0
   if (c.scrapes > 0.08) {
     const way: V3 = v > 0.3 ? [c.v[0] / v, 0, c.v[2] / v] : f.ahead, side: V3 = [-way[2], 0, way[0]], last = fx.ruts.at(-1)
     const far = last ? Math.hypot(last.at[0] - c.foot[0], last.at[2] - c.foot[2]) : Infinity
     if (far > STEP * 0.7) rut(fx, { tick: s.tick, at: add(c.foot, f.up, 0.014), side: mul(side, 0.3 + 0.34 * c.scrapes), deep: clamp(0.35 + c.scrapes), tint: soft ? TORN : SMEAR, stays: f.floor.stays + 1, cut: far > 1.4 })
-    /** Somewhere on the way it has come since the last picture: all in one point they would be a ball. */
+    // Somewhere on the way it has come since the last picture: all in one point they would be a ball.
     const back = (): V3 => add(c.foot, c.v, (-ticks / 60) * next(fx))
     fx.owes.dust = Math.min(fx.owes.dust + ticks * 1.6 * c.scrapes, 9)
     for (; fx.owes.dust >= 1; fx.owes.dust--) {
@@ -210,7 +211,7 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   const fast = clamp((v - 4.5) / 8.5, 0, 1.2), lies = clamp(Math.abs(r.lean) / 0.6)
   const outside = -Math.sign(r.lean) * clamp(skid * 1.6 + lies * fast)
   melts(fx, s, r, f, outside, ticks)
-  skids(fx, w, s, ticks)
+  drags(fx, w, s, ticks)
   if (s.fall || s.held || s.rail || r.air || r.wet > 0.6) return
   const moved = add(r.at, fx.was, -1)
   const back = (): V3 => add(add(r.at, moved, -next(fx)), f.ahead, -0.42 * way)
