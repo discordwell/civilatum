@@ -452,7 +452,9 @@ function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
 }
 
 function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
-  let at = plus(plus(stands(c), c.push), c.dodge)
+  // It goes down with him where the ground takes his weight (ride/body.ts), and back up past it as his cheese does.
+  const dips = calm || s.fall || s.ride.kind !== 'wheel' ? 0 : -0.15 * (s.ride.body?.dent ?? 0)
+  let at = plus(plus(plus(stands(c), c.push), c.dodge), [0, dips, 0])
   if (c.out > 0.01) at = outside(at, s.ride.at, w.map.half, c.out)
   const t = s.tick * DT
   // It trembles by turning, a little all the time when he is very fast, and more on something rough.
@@ -470,7 +472,7 @@ function place(c: Cam, w: World, s: State, shape: number, calm: boolean): Eye {
   const aside = c.left * half * clamp((shape - 0.8) / 0.7)
   const on = s.fall ? 0.5 : VIEW.ahead * clamp(far / c.back)
   const beside = aside + turns * SHAKES.turn * (far + on)
-  const aim: V3 = [c.at[0] + right[0] * beside + f[0] * on, c.at[1] + VIEW.over - c.drop * 1.5 - c.sky * 2.4 + nod * (far + on), c.at[2] + right[2] * beside + f[2] * on]
+  const aim: V3 = [c.at[0] + right[0] * beside + f[0] * on, c.at[1] + VIEW.over + dips - c.drop * 1.5 - c.sky * 2.4 + nod * (far + on), c.at[2] + right[2] * beside + f[2] * on]
   const roll = calm ? 0 : c.roll + rolls * SHAKES.roll
   return { at, aim, up: [right[0] * roll, 1, right[2] * roll], wide, on: s.fall ? heart(s) : [s.ride.at[0], s.ride.at[1] + VIEW.heart, s.ride.at[2]] }
 }

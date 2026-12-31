@@ -8,11 +8,12 @@ import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import { drawStuck, roundAt } from '../isle/pocket/draw'
-import { bodyOf as poise } from '../ride/body'
+import { bodyOf as poise, leanOf } from '../ride/body'
 import { SAID } from '../ride/moments'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { clears, holds, seen, trails } from './arms'
-import { balances, LOW, saved } from './balance'
+import { balances, LOW, saved, slipped } from './balance'
+import { boarded, welcomes } from './boards'
 import { bird } from './bird'
 import { bone, bounds } from './bones'
 import { bored, hums, recovers, type Planted } from './bored'
@@ -142,6 +143,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
+  welcomes(p, s, r, eye)
   return planted
 }
 
@@ -151,20 +153,21 @@ function over(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, se
   const high = r.vy < 0 ? r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity) : 9
   const k = slowly(m, s, 'over', r.air ? ease((r.air - 1) / 8) * ease(high / 0.8) : 0, 0.24)
   if (!k) return seat
-  const f = local(road, WORLD.o, 0, r.lean * (1 - k))
+  const f = local(road, WORLD.o, 0, leanOf(r) * (1 - k))
   return { ...f, o: mix3(seat.o, add(hub.o, road.y, Math.hypot(...sub(seat.o, hub.o))), k) }
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
   const road = ground(r.at, r.yaw, r.up)
-  const tilt = r.lean
+  // Out of trouble it snaps upright (ride/body.ts).
+  const tilt = leanOf(r)
   // Into the gap it sinks a little, and over what sticks in there it climbs.
   const rim = r.radius * (Math.cos(tilt) * roundAt(s, r) + Math.abs(Math.sin(tilt)) * 0.45)
   const has = (bug: string) => s.bugs.includes(bug)
   const turn = has('cubeWheel') ? tumbled(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
-  // Hard on the ground it gives, and springs back.
-  const { dent } = poise(s), flat = 1 - 0.13 * dent, fat = 1 + 0.07 * dent
+  // Hard on the ground it gives, a quarter of its height, and swings back past round; and a little under whoever jumps on.
+  const dent = poise(s).dent + boarded(s), flat = 1 - 0.25 * dent, fat = 1 + 0.12 * dent
   if (dent) Object.assign(hub, { o: local(road, [0, (has('cubeWheel') ? cubeHigh(r, turn) : rim) * flat, 0], 0, tilt).o, x: mul(hub.x, fat), y: mul(hub.y, flat), z: mul(hub.z, fat) })
   const from = m.n
   // Kicked round under him it whirls about its own height, quickest in the middle.
@@ -207,7 +210,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     toward(p, s.lead.much, s.lead.pose)
   }
   const begins = m.n
-  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)
+  const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, s.act ? undefined : slipped(s, r, eye))
   if (!has('mouseGiant')) return lid
   giant(m, begins, foot.o, GIANT)
   const larger = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })

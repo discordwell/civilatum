@@ -7,6 +7,7 @@ import { frameOf } from '../ride/cars'
 import { towerHigh } from '../ride/hats'
 import { eyeOf } from '../ride/eye'
 import { sightOf, type Sight } from '../ride/sight'
+import { cheeseOf } from '../ride/skid'
 import type { CarModel, Eye, Game, Moment, State, V3, World } from '../types'
 import { highOf } from './coarse'
 import { replay } from './replay'
@@ -130,7 +131,7 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     const on = stood(s)
     him.set(fall ? on(0) : on(Math.min(tall / 2, 2.4 + Math.max(0, tall - 4.8) * 0.35) + 0.1), i * 3)
     head.set(fall ? on(0.35) : on(ride.kind === 'wheel' ? 2.95 : 2.5), i * 3)
-    thing.set(fall ? fall.thing.at : on(1), i * 3)
+    thing.set(fall ? cheeseOf(s, fall).at : on(1), i * 3)
     top.set(on(fall ? 0.9 : tall), i * 3)
     // The near wheels of a car are nearer than its middle, and so lower in the picture.
     foot.set(on(fall ? -0.6 : ride.kind === 'car' ? -0.8 : 0), i * 3)

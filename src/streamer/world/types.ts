@@ -724,6 +724,13 @@ export interface Poise {
   /** The cheese itself: as flat as it gets from a hard landing at 1, and below 0 it springs back past round. */
   dent: number
   dentV: number
+  /** Ticks it still stays as flat as `deep` says, before it comes back up. */
+  flat?: number
+  deep?: number
+  /** Just saved, it snaps upright and past it: what that adds to its lean for whoever looks (`leanOf`), how fast, and for how many more ticks. */
+  back?: number
+  backV?: number
+  snaps?: number
   /** 1 and slowly down to 0: something has just gone wonderfully well. */
   glee: number
   /** He looks at you, 0 to 1: for a second after everything that went well, and over his shoulder now and then. Seconds until that is over, and until the next time. */
@@ -862,6 +869,12 @@ export interface Fall {
   hit?: { tick: number; high: number; how: 'puff' | 'flat' | 'shape' | 'hole'; at: V3; n: V3 }
   /** Something soft has him (ride/fling.ts `catchHim`): from where, and to where. */
   caught?: { from: V3; at: V3; tick: number }
+  /** The cheese as one sees it, which weighs something: it skids, rocks like a coin, lies there like a stone, and is where `thing` is before he has it. Only for the eye: no rule reads it. Its
+   * middle and how it is turned; how fast it slides and is slowed, and falls; `out` how far its middle comes over as it goes down; `home` where it has to get to; `foot` the ground under
+   * its middle; `scrapes` 0 to 1 how hard it drags over it, `clacks` more than 0 in the tick in which its edge strikes, 1 as it slams down, `rings` the tick at which it caught and began to run round; `left` what was between the two when he took it; `now` the
+   * tick it is from, and `lay` where the other one was then. Ask `skidOf(s)`, ride/skid.ts */
+  show?: { tick: number; at: V3; q: Quat; v: V3; brakes: number; vy: number; yaw: number; lean: number; turn: number; side: number; scrapes: number; clacks: number; rings: number
+    out: readonly [x: number, z: number]; home: V3; foot: V3; left?: { by: V3; q: Quat }; now: number; lay: V3 }
 }
 export interface Tumbler { at: V3; q: Quat; v: V3; w: V3 }
 export interface Loose {
