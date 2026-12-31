@@ -4,6 +4,7 @@ import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
 import { alpine } from './alp'
+import { crowns } from './alp/crown'
 import { ALP_HEAVEN } from './alp/sky'
 import { meadow } from './alp/meadow'
 import { clouds } from './clouds'
@@ -75,7 +76,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
 export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays> }) {
-  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
+  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w), crown: crowns(gl, w) }
   const crowds = crowd(gl)
   return {
     ...parts, crowds, w,
@@ -170,6 +171,7 @@ export function kit(gl: GL) {
         }
         this.map?.bay.tries(style)
       }
+      this.map?.crown.tries()
       parts.meadow.tries()
       return troubles(gl)
     },

@@ -1,3 +1,4 @@
+import type { Crown } from './alp/flora/leaves'
 import type { Flora, Sown } from './alp/flora/sown'
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
@@ -196,6 +197,8 @@ export interface Place {
   later?: boolean
   /** On the alp: what grows here, where it is to be something else than the land's own. alp/flora/sown.ts */
   flora?: readonly Sown[]
+  /** On the alp: a crown of leaves that moves, worked out a little at a time. By alp/places/tree, drawn by draw/alp/crown.ts. */
+  crown?(): Generator<void, Crown>
 }
 /** Of a place all that is known without what stands on it, and who lives there. */
 export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'takes' | 'hear' | 'leads' | 'later'>

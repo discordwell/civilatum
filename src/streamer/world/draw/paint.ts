@@ -172,6 +172,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       c.draw(set.copy, see, eye, much, cost, { ...how, dark })
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
+    // The leaves of the alp. The grass asks only for what lies low.
+    if (!what.includes('cover')) map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : 'look', begin, see, eye, much, what === 'what stands', cost)
     was(what)
     if (!set.land) return
     how.veil?.(false)
@@ -476,6 +478,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
     if (style === 'alp') k.meadow.follow(w, s)
+    k.map!.crown.follow(s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0)
     goes.look(s.tick, shotOf(eye, view, width, height))
