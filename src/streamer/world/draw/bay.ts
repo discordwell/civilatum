@@ -18,27 +18,30 @@ export function bays(gl: GL, w: World) {
     if (!programs.has(key)) programs.set(key, pass(gl, bayVertex(bay!.shape), bayFragment(bay!.shape), [...styled(style), ...(cut ? ['CUT'] : []), 'BAY']))
     return programs.get(key)!
   }
+  /** Its net goes to the card with the first who asks for it: a film, whose canvas nobody warms, had shown a beach without a sea (2026-12-31). */
+  const finish = (): void => {
+    if (!bay || many) return
+    const net = bay.net()
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, points)
+    gl.bufferData(gl.ARRAY_BUFFER, net.points, gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, net.order, gl.STATIC_DRAW)
+    gl.bindVertexArray(null)
+    many = net.order.length
+  }
   return {
     /** The style of the next pictures. Asked for early, it compiles beside the others. */
     wear(style: Style) { if (bay) of(worn = style, false) },
     /** Both of its programs in this style, for whoever wants to know whether the card takes them (kit.ts). */
     tries(style: Style) { if (bay) for (const cut of [false, true]) of(style, cut) },
-    *load(): Generator<void> {
-      if (!bay) return
-      const net = bay.net()
-      gl.bindVertexArray(vao)
-      gl.bindBuffer(gl.ARRAY_BUFFER, points)
-      gl.bufferData(gl.ARRAY_BUFFER, net.points, gl.STATIC_DRAW)
-      gl.enableVertexAttribArray(0)
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index)
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, net.order, gl.STATIC_DRAW)
-      gl.bindVertexArray(null)
-      many = net.order.length
-    },
+    *load(): Generator<void> { finish() },
     /** `begin` gives a program what they all get. */
     draw(s: State, cut: boolean, see: Planes, begin: (p: Pass) => void, cost: Counted) {
-      if (!bay || !many || !seesBox(see, [bay.box[0], -2, bay.box[1]], [bay.box[2], 5, bay.box[3]])) return
+      if (!bay || !seesBox(see, [bay.box[0], -2, bay.box[1]], [bay.box[2], 5, bay.box[3]])) return
+      finish()
       const p = of(worn, cut)
       begin(p)
       gl.uniform4f(p.at('bayNow'), ...bay.numbers(s))
