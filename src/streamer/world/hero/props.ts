@@ -1,8 +1,8 @@
-import { atIn, box, hex, mix3 } from '../../deadwatch/ending/mesh'
+import { atIn, box, hex, mix3, turned } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
 import type { Pose } from '../../roll/pose'
 import { block, ink, oak, white } from '../../roll/props/kit'
-import type { Frame, Sink } from '../types'
+import { STUFF, type Frame, type Sink, type V3 } from '../types'
 import { scale, size } from './frame'
 import { small } from './round'
 
@@ -39,6 +39,15 @@ export function signFrame(m: Sink, body: Frame, p: Pose, k: number) {
 export function carryFrame(body: Frame, p: Pose) {
   const o = atIn(body, mix3(p.hands[0], p.hands[1], 0.5))
   return local(scale({ ...body, o }, 1 / size), [0, 0.089, 0])
+}
+
+const [curd, hollow, rind] = [hex(0xf3b63a), hex(0xb8701c), hex(0xb3141f)]
+/** What he has broken off his cheese, between his two paws: a soft corner of it with a hole and some of the rind. */
+export function morsel(m: Sink, a: V3, b: V3, k: number, front: V3) {
+  const o = mix3(a, b, 0.5), f = scale(turned([o[0] + front[0] * 0.12, o[1] + front[1] * 0.12 + 0.05, o[2] + front[2] * 0.12], 0.6, 0.3, 0.4), k)
+  block(m, f, [0.15, 0.115, 0.13], curd, 0.055, STUFF.cheese)
+  block(m, local(f, [-0.135, 0, 0]), [0.034, 0.122, 0.137], rind, 0.03, STUFF.gloss)
+  for (const [x, y, z, r] of [[0.03, 0.02, 0.118, 0.052], [0.128, -0.03, -0.03, 0.045], [-0.01, 0.1, -0.03, 0.05], [0.02, -0.02, -0.118, 0.045]] as const) small(m, local(f, [x, y, z]), [r, r, r], hollow, 0, 10)
 }
 
 const blue = hex(0x32cafa)

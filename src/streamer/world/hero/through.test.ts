@@ -12,7 +12,7 @@ import { deep } from './through'
 // An art director had looked at forty pictures nobody had chosen: fingers came through his helmet, his helmet through his ear, and at the end of a fall he showed us his back (2026-12-31).
 
 it('no hand is in his helmet, and no ear, whatever he does and to whichever side he leans', () => {
-  for (const pose of ['Wobble', 'Lean', 'Yawn', 'yawn', 'flee', 'hang', 'cheer', 'Crouch']) for (const lean of [-0.35, 0.35]) for (let t = 0.12; t < 3; t += 0.4) {
+  for (const pose of ['Wobble', 'Lean', 'crane', 'snack', 'tail', 'toss', 'polish', 'knock', 'yawn', 'flee', 'hang', 'cheer', 'Crouch']) for (const lean of [-0.35, 0.35]) for (let t = 0.12; t < 3; t += 0.4) {
     const found = deep(new Sink(), example(pose, t, lean, 0), world, camera(-0.93, 0.2)), when = `${pose}, leaning ${lean}, after ${t.toFixed(2)} s`
     if (!found) continue
     expect(found['hand in helmet'], when).toBeLessThan(0.05)

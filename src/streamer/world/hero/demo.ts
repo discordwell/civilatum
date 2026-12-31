@@ -8,6 +8,7 @@ import { expressions } from './mirror'
 import { acts, kinds } from './act'
 import { beats, route } from './tumble'
 import { hats } from '../hats'
+import { firstOf, IDEAS, type Idling } from './bored'
 
 const cars: Record<string, CarModel> = {
   'Trail West': 'wagon', 'Box car': 'card', 'Cone Rally': 'racer', 'Flip Lot': 'stunt', 'Last Exit': 'family',
@@ -21,7 +22,8 @@ export const groups: Record<string, string[]> = {
   Mirror: [...expressions],
   'Wheel & water': ['Cylinder', 'Whole', 'Ring', 'Swimming hats', 'Flamingo', 'Landing mark'],
   Riding: ['Trot', 'Wobble', 'Crouch', 'Jump', 'Thunk', 'Landing', 'Lean', 'Push', 'Brake',
-  'Swim', 'Wire', 'Uphill', 'Idle', 'View', 'Look back', 'Knock', 'Yawn'],
+  'Swim', 'Wire', 'Uphill', 'Idle'],
+  Standing: Object.keys(IDEAS).filter((k) => k !== 'yawn'),
   Falls: beats, Garage: Object.keys(cars),
 }
 export const poses = Object.values(groups).flat()
@@ -195,8 +197,15 @@ export function example(pose: string, t: number, lean: number, count: number, ri
     default:
       r.v = 0
       r.turn = 1.29
-      s.tick = Math.round(60 * ({ View: 2.4, 'Look back': 4.9, Knock: 7.5, Yawn: 10.5 }[pose] ?? 0) + (t % (pose === 'Yawn' ? 0.5 : 1.35)) * 60)
-      r.body = { ...newPoise(), still: s.tick }
+      if (pose in IDEAS) {
+        // Since he stopped, at a moment at which this is what comes to his mind; two of them never come first.
+        const last = { knock: 'snack', whistle: 'toss' }[pose as string] as Idling | undefined
+        let stopped = 1
+        while (firstOf(stopped) !== (last ?? pose)) stopped++
+        const still = Math.round(60 * (0.8 + (last ? IDEAS[last].long + 1.7 : 0) + (t % IDEAS[pose as Idling].long)))
+        s.tick = stopped + still
+        r.body = { ...newPoise(), still }
+      } else r.body = { ...newPoise(), still: s.tick }
   }
   return s
 }

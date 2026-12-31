@@ -1,6 +1,6 @@
 import { bounds } from './bones'
 import { add, along, atIn, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
-import { crumb, local, pink } from '../../roll/head'
+import { local, pink } from '../../roll/head'
 import { bodyOf } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import { standing, type Pose } from '../../roll/pose'
@@ -12,7 +12,7 @@ import { dressed, earsOf, portrait } from './rig'
 import { gear, goldenCone, headgear, lidOn } from './gear'
 import { act } from './act'
 import { clears, outside } from './arms'
-import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
+import { carryFrame, cave, drop, morsel, signFrame, type HeroFrames } from './props'
 import { bearing, headOn, relative, scale, size } from './frame'
 
 // When he's a golden cone, or just a tail on the Cone Rally podium, there's no body to attach the cord to.
@@ -85,7 +85,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const from = m === work && shot ? relative(base, shot.at) : shot?.at
   portrait(m, head, lid, p, s.tick, 'mouse', motion, s, fx.red, !!fx.ears, 0, fx.bite, foot, from)
   dressed(m, s, foot, body, head, p, tailSide, motion, fx.sign, from)
-  if (p.crumb > 0.05) crumb(m, atIn(body, p.hands[0]), atIn(body, p.hands[1]), p.crumb, body.x)
+  if (p.crumb > 0.05) morsel(m, atIn(body, p.hands[0]), atIn(body, p.hands[1]), p.crumb, body.x)
   if (fx.sign) {
     frames.sign = signFrame(m, body, p, fx.sign)
     frames.what = fx.what
