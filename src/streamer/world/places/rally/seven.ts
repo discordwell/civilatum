@@ -1,4 +1,5 @@
-import { Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { atIn, Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
+import { tri } from '../../../roll/props/kit'
 import { INK, write } from '../../signs'
 import { blank } from '../../cast/figures/cone'
 import { box, sized } from '../../cast/paint'
@@ -128,7 +129,10 @@ function saying(moved: number): Sink {
 const K = 1.95
 /** What is stuck on it. */
 function paint(s: Sink, says: string): void {
-  write(s, slant(0.7 * K, 0.315 * K), '7', { high: 0.98, seed: 7, colour: INK, fat: 0.72 })
+  // On a round of white tape, as a racing car has it: half on orange and half on white it was gone at night.
+  const on = slant(0.7 * K, 0.33 * K)
+  for (let i = 0; i < 20; i++) tri(s, on.o, ...([i, i + 1].map((k) => atIn(on, [Math.cos(k * Math.PI / 10) * 0.64, Math.sin(k * Math.PI / 10) * 0.64, 0])) as [V3, V3]), on.z, [0.98, 0.95, 0.88], STUFF.paper)
+  write(s, on, '7', { high: 0.98, seed: 7, colour: INK, fat: 0.72 })
   // The strip of tape round its foot.
   const g = slant(0.3 * K, 0.435 * K)
   box(s, { ...g, o: g.o }, [0.95, 0.17, 0.012], [0.96, 0.89, 0.67], STUFF.paper)
