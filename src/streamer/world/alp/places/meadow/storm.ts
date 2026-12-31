@@ -125,7 +125,7 @@ const actor = (site: Site): Actor<StormMe> => ({
     me.now = s.tick
     me.him = s.ride.at
     me.dark = (s.night ?? 0) > 0.5
-    stalks ??= gladeOf(w).map(([x, z]): V3 => [x, w.solid.under(x, 300, z)?.y ?? 0, z])
+    if (stalks?.land !== w.land) stalks = { land: w.land, at: gladeOf(w).map(([x, z]): V3 => [x, w.solid.under(x, 300, z)?.y ?? 0, z]) }
     if (me.fly && s.held !== FLIES) me.fly = null
     if (me.fly) return flies(me, s, w)
     runs(me, s, w)
@@ -166,7 +166,8 @@ const BY_DAY = seed('meadow.seed', 1.05), BY_NIGHT = seed('meadow.seed.night', 0
 /** So many over the clearing, and so many round him; and how long those hang there, in seconds. */
 const HANG = 340, WITH = 110, STAY = 13
 const places = new Float32Array((HANG + WITH) * 12)
-let stalks: V3[] | null = null
+/** Where they stand, of the land he is on. */
+let stalks: { land: World['land']; at: V3[] } | null = null
 function hangs(me: StormMe): number {
   let n = 0
   const put = (x: number, y: number, z: number, i: number, t: number, k: number): void => {
@@ -176,8 +177,8 @@ function hangs(me: StormMe): number {
     places.set([x, y, z, c, -lx * c - lz * d, d, lx * k, k, lz * k, -d, lx * d - lz * c, c], n++ * 12)
   }
   const since = (me.now - me.since) / 60
-  if (stalks?.length && since < STAY + 4) for (let i = 0; i < HANG; i++) {
-    const [x, y, z] = stalks[i % stalks.length]!, t = since - Math.hypot(x - me.at[0], z - me.at[1]) / RUNS - 0.3 - 0.8 * dice(i + 5)
+  if (stalks?.at.length && since < STAY + 4) for (let i = 0; i < HANG; i++) {
+    const [x, y, z] = stalks.at[i % stalks.at.length]!, t = since - Math.hypot(x - me.at[0], z - me.at[1]) / RUNS - 0.3 - 0.8 * dice(i + 5)
     if (t < 0 || t > STAY) continue
     const a = i * 2.399, far = (1.2 + 5.2 * dice(i + 1)) * (1 - Math.exp(-t * 0.9)), h = 2.6 + (4.6 * dice(i + 2) - 1.2) * (1 - Math.exp(-t * 0.8)) + (0.05 + 0.42 * dice(i + 3) ** 2) * t, w = (0.25 + 0.9 * dice(i + 4)) * (t - 1.2 * (1 - Math.exp(-t / 1.2)))
     put(x + Math.cos(a) * far + WIND[0] * w + 0.5 * Math.sin(t * 0.7 + i), y + h + 0.3 * Math.sin(t * 0.9 + i * 2), z + Math.sin(a) * far + WIND[1] * w + 0.5 * Math.cos(t * 0.6 + i), i, t, (0.8 + 0.5 * dice(i + 6)) * smooth(t * 2) * smooth((STAY - t) / 3))
