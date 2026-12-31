@@ -6,6 +6,8 @@ import { CONED } from './cones'
 import { SHARP } from './eye'
 import { MOST_BEAMS } from './light'
 import { BLOTS, TILES } from './marks'
+import { ALP } from './alp/block'
+import { MISTY } from './alp/mist'
 
 const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 const stuffs = Object.entries(STUFF).map(([name, n]) => `const float ${name.toUpperCase()}=${n}.;`).join('\n')
@@ -22,6 +24,10 @@ float bright(vec3 c){ return dot(c,vec3(.25,.65,.1)); }
 
 /** What the sky is in one direction, without its clouds and its sun. What is far away turns into it. */
 export const HEAVEN = `
+#if AS_ALP
+${ALP}
+vec3 airAt(vec3 d){ return alpSky(d); }
+#else
 vec3 airAt(vec3 d){
   float up=max(d.y,0.), s=max(dot(d,discNight.xyz),0.);
   // Pale at its foot, and there a breath of gold; between the two it stays blue.
@@ -39,6 +45,7 @@ vec3 airAt(vec3 d){
 #endif
   return c;
 }
+#endif
 `
 
 /** What all of them share: names for the materials, the tiles of strokes, light and shadow, haze, and the grey plan of a place. */
@@ -377,6 +384,10 @@ vec3 lamped(vec3 c, vec3 p, vec3 n){
   return c*lampHue.xyz*k*k*(.25+.75*max(dot(n,d/r)*.8+.2,0.))/(1.+r*r*.06);
 }
 /** Far things pale, into the very air that stands behind them; least of all what stands high. */
+#if AS_ALP
+${MISTY}
+vec3 hazy(vec3 c, float far, vec3 way, float y){ return misty(c,far,way,y); }
+#else
 vec3 hazy(vec3 c, float far, vec3 way, float y){
   float t=max(far-glowFrom.w,0.)/max(shadeTo.w-glowFrom.w,1.), thin=exp(-max(y-max(sizes.w,-3.)-12.,0.)/70.);
 #if AS_GREY || AS_CARD || AS_OLD
@@ -386,6 +397,7 @@ vec3 hazy(vec3 c, float far, vec3 way, float y){
   float f=1.-exp(-1.5*t*(.35+.65*thin)*(1.-.4*smoothstep(35.,90.,eye.y))-max(far-40.,0.)*.0004*thin);
   return mix(c,airAt(vec3(way.x,max(way.y,0.)*.35+.015,way.z)),clamp(f,0.,.97));
 }
+#endif
 /** Metres that the colour has run past here, over a place that is being finished; less than nothing: still a plan. */
 float finished(vec3 p, vec4 spot){
   if(spot.w>=1.) return 99.;
