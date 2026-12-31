@@ -1,7 +1,6 @@
 import { hills, rise } from '../../../land/noise'
 import type { Place, Weather } from '../../../types'
 import { drift, high, mown, trodden } from '../../flora/sown'
-import { layCat } from '../../folk'
 import { bench, BENCH } from './bench'
 import { swallows } from './birds'
 import { cans } from './cans'
@@ -63,7 +62,6 @@ export const yard: Place = {
     yield* stones(site)
     site.actor(door)
     yield* bench(site)
-    layCat(site, { at: [-26.5, BENCH.seat, BENCH.z1 - 1.95], yaw: 0 })
     site.actor(swallows)
     yield* comes(site)
     cans(site)
