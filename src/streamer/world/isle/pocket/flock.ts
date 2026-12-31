@@ -109,7 +109,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     // He has fallen: they stand where they are, and look. And whoever has come down on his belly lies there for a moment.
     const flat = d.flat !== undefined && s.tick - d.flat < FLAT
     let to: readonly number[] | null = s.fall || d.leaves || age < 26 || flat ? null : placeOf(f, i, w, ROWS[kin], s.tick)
-    if (kin === 'herd' && to && stays(d, i, s, w, (to = ashore(d, s, w, to)))) to = null
+    if (kin === 'herd' && to && stays(d, i, s, w, (to = ashore(d, i, s, w, to)))) to = null
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)
@@ -138,7 +138,9 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     d.vy = Math.max(-16, d.vy - 20 * DT)
     let ny = d.at[1] + d.vy * DT
     const ground = w.solid.under(d.at[0], d.at[1] + 1.2, d.at[2])?.y ?? -Infinity
-    const floor = Math.max(ground, afloat(w, d.at[0], d.at[2], kin === 'herd') - 0.12)
+    let floor = Math.max(ground, afloat(w, d.at[0], d.at[2], kin === 'herd') - 0.12)
+    // In a bank and not in a hole: up onto it.
+    if (floor === -Infinity) floor = w.solid.under(d.at[0], d.at[1] + 40, d.at[2])?.y ?? floor
     // Where all at once there is nothing under him he hangs in the air for a moment too long, as he himself does.
     if (floor === -Infinity && (d.up ?? 0) < HANGS) [ny, d.vy] = [d.at[1], 0]
     if (ny <= floor) {
