@@ -1,3 +1,4 @@
+import { Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
@@ -5,6 +6,7 @@ import { lift, liftsOf, meOf, type Lift } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
 import type { Site, State, V3, World } from '../../types'
 import { DORMOUSE } from './dormouse'
+import { fetcher } from './fetch'
 import { FROG, JUMP, type Jumps } from './frog'
 import { HEDGEHOG } from './hedgehog'
 import { MARMOT, type Watch } from './marmot'
@@ -119,16 +121,30 @@ const DOES: Readonly<Record<Who, Partial<Lift>>> = {
 }
 const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: DORMOUSE, hedgehog: HEDGEHOG, marmot: MARMOT }
 
+/** How far each of them has turned to his right up there, where the eye is: so one sees a face and no back. The snail least, for he wants the wind in his. */
+const TURNED: Readonly<Record<Who, number>> = { snail: 0.8, dormouse: 1.15, frog: 1, hedgehog: 1.15, marmot: 0.75 }
+const part = new Sink()
+function aside(by: number, draw: Lift['draw']): Lift['draw'] {
+  return (sink, p) => {
+    if (p.does !== 'rides' || p.wrong > 0.5) return draw(sink, p)
+    part.clear()
+    // The tower leans to his own side as far as he has not turned away from it.
+    draw(part, { ...p, lean: p.lean * Math.cos(by) })
+    stamp(sink, part, turned([0, 0, 0], -by))
+  }
+}
+
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {
   for (const id of Object.keys(HOMES) as Who[]) {
     const [x, z, yaw] = HOMES[id], does = DOES[id]
     site.spot(`${id}.home`, x, z, yaw)
     site.spot(id, ...(does.at ?? LOOK[id].at))
-    site.actor(lift({ ...LOOK[id], ...does, to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } }))
+    site.actor(lift({ ...LOOK[id], ...does, draw: aside(TURNED[id], LOOK[id].draw), to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } }))
   }
 }
 /** Everybody of the mouse's own size, and whoever is smaller. */
 export function folk(site: Site): void {
   passengers(site)
+  fetcher(site)
 }

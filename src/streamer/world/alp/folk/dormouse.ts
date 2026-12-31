@@ -207,7 +207,7 @@ const joints: Record<Bone, V3> = {
 
 const HAZEL = figure({
   id: 'alp.dormouse', cell: 0.143, reach: 3.4, bones: joints,
-  paints: { gold: 0xb98a4c, tips: 0xe3bd84, cream: 0xccc4a7, nut: 0x84502f, sable: 0x231418,
+  paints: { gold: 0xc9964c, tips: 0xefca8c, cream: 0xccc4a7, nut: 0x84502f, sable: 0x231418,
     rose: 0xc47b61, nose: 0x9d4b40, root: 0x502528, pad: 0xcc917d, tip: 0x85502c },
   skins: [back, brush, ...features, ...foot(false), ...foot(true)],
 })

@@ -6,7 +6,7 @@
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sprout, sweep, turn, warp, type Coat, type Flat, type Folds, type Hair, type Lump, type Mesh, type Sheet } from './clay'
+import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sprout, sweep, turn, vanes, warp, type Coat, type Flat, type Folds, type Hair, type Vane, type Lump, type Mesh, type Sheet } from './clay'
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
@@ -28,7 +28,7 @@ export type Stuff = typeof STUFFS[number]
 export const FLAMINGO_EYE = 0.135
 
 type Of<T> = T | ((p: V3) => number)
-/** One skin. One of `lumps`, `limb`, `line`, `lathe`, `sheet`, `bead` and `folds` says what shape it has. */
+/** One skin. One of `lumps`, `limb`, `line`, `lathe`, `sheet`, `bead`, `vanes` and `folds` says what shape it has. */
 export interface Skin<B extends string = string, P extends string = string> {
   stuff: Stuff
   /** Its colour; where `patch` is less than nothing the second one, and where `band` is the third. */
@@ -60,6 +60,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   bead?: { at: V3; r: V3 | number; out: V3 }
   /** Little faces with sharp edges between them, for paper: its seam is the nearest fold, and `worn` a number of its own for each face. */
   folds?: Folds
+  /** Flight feathers, each a vane with a shaft. */
+  vanes?: readonly Vane[]
   /** Bent after it was made: a brim turned up, a dent, folds. Its marks and its pattern go with it. */
   warp?: (p: V3) => V3
   /** Metres to a line on it: a seam, the ridge of a mould, a groove. On one side of it more than nothing, on the other less. */
@@ -156,6 +158,7 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
     lathe: s.lathe && { ...s.lathe, at: flip(s.lathe.at), axis: flip(s.lathe.axis) },
     sheet: s.sheet && { ...s.sheet, at: flip(s.sheet.at), out: flip(s.sheet.out), up: s.sheet.up && flip(s.sheet.up), outline: s.sheet.outline.map(([x, y]) => [-x, y] as const).reverse() },
     bead: s.bead && { ...s.bead, at: flip(s.bead.at), out: flip(s.bead.out) },
+    vanes: s.vanes?.map((v) => ({ ...v, at: flip(v.at), to: flip(v.to), up: flip(v.up) })),
     hair: s.hair && { ...s.hair, way: (p, n) => flip(s.hair!.way(flip(p), flip(n))), dense: at(s.hair.dense), long: typeof s.hair.long === 'function' ? at(s.hair.long)! : s.hair.long, stands: typeof s.hair.stands === 'function' ? at(s.hair.stands) : s.hair.stands },
     warp: s.warp && ((p) => flip(s.warp!(flip(p)))), also: s.also && { bone: bone(s.also.bone), by: at(s.also.by)! },
   }
@@ -208,6 +211,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     }
     if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp || one.hold ? 0 : level < 2 ? 2 : 1)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
+    if (one.vanes) vanes(heap, one.vanes, boneOf(own), coat, level)
     if (one.folds) creased(heap, one.folds, boneOf(own), coat)
     const { also } = one, held = one.hold ?? (also && ((p: V3) => [own, also.bone, also.by(p)] as const))
     if (held) hold(heap, from, (p) => { const [a, b, w] = held(p); return [boneOf(a), boneOf(b), w] })
