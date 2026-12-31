@@ -63,7 +63,7 @@ const LOW = ALL.findIndex((k) => k.id === 'trefoil')
 const EAR = 0.62
 /** From how many metres to how many a net of a kind is drawn. */
 const reach = (n: number, step: 0 | 1 | 2, near: readonly number[]): [number, number] => {
-  const end = (i: number): number => near[i]! * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : 1)
+  const end = (i: number): number => near[i]! * (n >= LOW ? NEARER : n >= FLOWERS.length && !i ? EAR : i ? 1 : ALL[n]!.fine ?? 1)
   return [step ? end(step - 1) : 0, end(step)]
 }
 const AGAIN = { goes: 1.2, turns: 0.12 }

@@ -121,8 +121,8 @@ void main(){
   if(near_>0.){
     if(m==1.){
       // Fine folds run along a petal, and near its foot it is thicker.
-      float f=cos(u*25.)*.5+cos(u*47.+1.)*.25;
-      c*=1.+near_*.07*f;
+      float f=cos(u*25.+v*1.5)*.5+cos(u*47.+1.-v*2.)*.3;
+      c*=1.+near_*.13*f*(1.-.5*v);
       thin*=mix(.75,1.,smoothstep(0.,.4,v));
     }else if(m==2.){
       float rib=1.-smoothstep(.02,.09,abs(u)), veins=smoothstep(.72,1.,cos((v*2.2-abs(u)*.8)*26.));
@@ -146,7 +146,12 @@ void main(){
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
   vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
-  if(m==1.) l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
+  if(m==1.){
+    l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
+    // However red it is, some of the other light comes through: pure red has no folds and no form.
+    float most=max(gone.r,max(gone.g,gone.b));
+    gone=mix(gone,vec3(most),.045)*mix(1.,.62,smoothstep(.75,1.,1.-min(gone.g,gone.b)/max(most,.001))*step(gone.b,gone.r));
+  }
   vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
   if(m==4.){
     // Hairs and spikelets: against the sun they burn, whatever way they lie.
