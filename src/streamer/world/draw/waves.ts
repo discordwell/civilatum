@@ -50,16 +50,18 @@ void main(){
   gl_Position=vp*vec4(P,1.);
 }`
 
-export const bayFragment = (shape: string): string => WATER_FRAGMENT.replace('//BAY', `uniform vec4 bayNow;\n${FADE}${shape}`)
+export const bayFragment = (shape: string): string => water(`uniform vec4 bayNow;\n${FADE}${shape}`)
 
-export const WATER_FRAGMENT = `
+/** Water, everywhere the same. `bay`: what a sea adds to it whose waves stand up. It is handed in, and does not take the place of a comment: the build takes those out of every program, and
+ * on Big Cheese's own page the sea could not be drawn (2026-12-31). */
+const water = (bay: string): string => `
 ${AIR}
 in vec3 P;
 in vec2 F;
 #ifdef BAY
 in vec3 N;
 in vec4 how; // foam; light it lets through; metres behind the edge of what runs up the sand; how much of a great one
-//BAY
+${bay}
 #endif
 uniform sampler2D bed, floors;
 uniform float ends;
@@ -210,3 +212,4 @@ void main(){
   color=vec4(packed(c),SOLID);
 #endif
 }`
+export const WATER_FRAGMENT = water('')

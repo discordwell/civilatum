@@ -13,5 +13,5 @@ export const wave: Directed = {
       keys: () => () => ({ drive: 1 }),
     },
   },
-  takes: [{ run: 'shore', from: 1290, to: 1760 }],
+  takes: [{ run: 'shore', from: 1096, to: 1500 }],
 }
