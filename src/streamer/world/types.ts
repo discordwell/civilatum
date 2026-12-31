@@ -1042,6 +1042,8 @@ export interface Aim {
   far: number
   left: number
   off: number
+  /** The point of the net of roads at which that way begins (isle/route.ts). */
+  from?: number
 }
 export interface State {
   map: string
