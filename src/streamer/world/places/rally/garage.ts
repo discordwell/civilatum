@@ -93,12 +93,12 @@ function crane(site: Site, f: Frame, on: (x: number, z: number, up?: number) => 
   const foot = on(-6.6, 4.9), base: V3 = [-6.6, foot[1] - f.o[1], 4.9]
   site.draw((s) => {
     for (const k of sides) {
-      const from: V3 = [base[0] + k * 0.75, base[1] - 0.2, base[2] - k * 0.75], to: V3 = [base[0] - k * 0.12, 7.35, base[2] + k * 0.12]
+      const from: V3 = [base[0] + k * 0.75, base[1] - 0.2, base[2] - k * 0.75], to: V3 = [base[0] - k * 0.12, JIB[1] + 0.2, base[2] + k * 0.12]
       line(s, f, from, to, 0.13, k > 0 ? PENCIL : hex(0xd8432f), 6, STUFF.wood)
-      line(s, f, to, [to[0] - k * 0.05, 7.72, to[2] + k * 0.05], 0.13, [0.93, 0.74, 0.5], 6, STUFF.wood)
+      line(s, f, to, [to[0] - k * 0.05, JIB[1] + 0.57, to[2] + k * 0.05], 0.13, [0.93, 0.74, 0.5], 6, STUFF.wood)
     }
-    const d: V3 = [JIB[0] - base[0], JIB[1] - 6.75, JIB[2] - base[2]], long = Math.hypot(...d), yaw = Math.atan2(-d[2], d[0]), rise = Math.asin(d[1] / long)
-    const g = within(f, turned([base[0], 6.75, base[2]], yaw, 0, rise))
+    const d: V3 = [JIB[0] - base[0], 0.4, JIB[2] - base[2]], long = Math.hypot(...d), yaw = Math.atan2(-d[2], d[0]), rise = Math.asin(d[1] / long)
+    const g = within(f, turned([base[0], JIB[1] - 0.4, base[2]], yaw, 0, rise))
     block(s, within(g, turned([long / 2 - 0.7, 0.16, 0], 0)), [long / 2 + 0.95, 0.045, 0.42], RULER, 0.02, STUFF.wood)
     // Its lines, a centimetre apart, and every fifth one longer.
     for (let i = 0; i * 0.167 < long + 1.4; i++) box(s, within(g, turned([-1.4 + i * 0.167, 0.112, i % 5 ? -0.32 : -0.26], 0)), [0.009, 0.004, i % 5 ? 0.09 : 0.15], INK, STUFF.flat)

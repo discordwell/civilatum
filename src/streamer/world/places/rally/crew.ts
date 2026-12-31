@@ -32,8 +32,8 @@ export const CREW: readonly Hand[] = [
 ]
 /** Where the used one comes to lie, and where the new one stands and waits. */
 const USED: V3 = [8.7, 0.5, -4.4], FRESH: readonly [number, number] = [-1.1, 4.9]
-/** The tip of the crane: a ruler over the box. */
-export const JIB: V3 = [-0.1, 7.15, 0.1]
+/** The tip of the crane: a ruler over the box, so high that somebody on top of his hats still has room under it. */
+export const JIB: V3 = [-0.1, 9.7, 0.1]
 
 const LOLLY = hex(0xe9c58c), STOP = hex(0xef273a), GO = hex(0x1dc471), STRING = hex(0xf4ead2), STEEL = hex(0xb9c4d2), WOOL = hex(0xfffdf6), STRAW = hex(0xff6882)
 const sign = (text: string, c: typeof STOP) => partOf((s) => {
