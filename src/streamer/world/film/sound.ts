@@ -1,5 +1,7 @@
 import { gameOnly } from '../../ui/audio/speakers'
+import { ear as climbEar } from '../../roll/sound'
 import { ears, type Hearing } from '../noise/ear'
+import { climbOf } from '../places/heap/gate'
 import type { Eye, State } from '../types'
 import { FPS, type Film } from './cut'
 import { reel } from './reel'
@@ -46,14 +48,17 @@ export async function soundtrack(film: Film, rest: () => Promise<void>, many = 2
   const long = film.length / FPS
   const ctx = new OfflineAudioContext(2, Math.ceil((long + BEFORE) * RATE), RATE)
   const gain = gameOnly(ctx)
-  const ear = ears(), r = reel(film), tune = film.tune && conducted(film.tune, { ctx, dest: gain })
+  const ear = ears(), inside = climbEar(), r = reel(film), tune = film.tune && conducted(film.tune, { ctx, dest: gain })
   for (let n = 0; n < film.length; n++) {
-    const s = r.heard(n)
-    ear.listen(s, film.tape.w, { ctx, dest: gain }, { ...hearing(film, s, n, film.eye(n, 16 / 9)), clock: Math.max(0, BEFORE - LEAD + n / FPS) })
+    const s = r.heard(n), clock = Math.max(0, BEFORE - LEAD + n / FPS), climb = n < film.ticks.length ? climbOf(s) : null
+    // In the wastebasket one hears the climb and its own tune, and nothing of the island (places/heap/gateview.tsx).
+    if (climb) inside.tick(climb, { ctx, dest: gain }, clock)
+    else inside.hush(clock), ear.listen(s, film.tape.w, { ctx, dest: gain }, { ...hearing(film, s, n, film.eye(n, 16 / 9)), clock })
     tune?.at(n, Math.max(0, BEFORE - LEAD + n / FPS), s)
     if (n % many === many - 1) await rest()
   }
   ear.close()
+  inside.close()
   const raw = await ctx.startRendering()
   const out = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil(long * RATE), sampleRate: RATE })
   const from = Math.round(BEFORE * RATE)

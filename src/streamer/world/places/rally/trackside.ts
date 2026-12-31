@@ -45,16 +45,17 @@ const BALES: readonly (readonly [s: number, side: number, turn: number, up?: num
 const BOARDS: readonly (readonly [s: number, side: number, wide: number, text: string, c: RGB, ink: RGB, slant?: number])[] = [
   [122, -13.4, 3.1, 'DUCK TAPE', hex(0xffc21a), INK], [131, -13.6, 3, 'BREAD. feed a driver', white, hex(0xd8202f)], [246, -10.4, 2.9, 'your ad here (cone)', white, INK], [280, 13, 2.8, 'SOAP', hex(0x35a9f0), white],
   [318, 13, 2.9, 'BUZZ. it buzzes', hex(0xffc21a), INK], [366, 9.6, 2.9, 'WET SEA', hex(0x2374de), white], [414, 12.6, 2.7, 'NO FEET', hex(0xef273a), white], [532, -10.4, 2.8, 'QUACK oil', hex(0x1d9a58), white],
-  [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -14.2, 3, 'more cones', ORANGE, white],
+  [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, INK], [668, -14.2, 3, 'more cones', ORANGE, INK],
 ]
 const boardOf = (i: number, text: string, wide: number, c: RGB, ink: RGB): Prop => ({
   // Not by its words: whatever is called a tree gets a crown (ride/crowns.ts).
   id: `rally.board.${i}`, seen: 150, plain: 40,
   draw(s) {
-    const f = turned([0, 2.95, 0], 0, 0, 0.09)
+    // So high that its lower line looks out over the tyres before it, also from as low as the hub of his wheel.
+    const f = turned([0, 3.6, 0], 0, 0, 0.09)
     block(s, f, [0.055, 0.92, wide], c, 0.03, STUFF.card)
     for (const k of sides) {
-      box(s, turned([-0.17, 1.7, k * (wide - 0.5)], 0), [0.07, 1.95, 0.095], WOOD, STUFF.wood)
+      box(s, turned([-0.2, 2, k * (wide - 0.5)], 0), [0.07, 2.3, 0.095], WOOD, STUFF.wood)
       if (!(s instanceof Distant)) box(s, within(f, turned([0.06, 0.45, k * (wide - 0.5)], 0, k * 0.15)), [0.012, 0.13, 0.4], hex(0xe9cf9a), STUFF.tape)
     }
     write(s, { o: atIn(f, [0.075, 0, 0]), x: [-f.z[0], -f.z[1], -f.z[2]], y: f.y, z: f.x }, text, { high: text.length > 14 ? 0.62 : 0.95, wide: wide * 1.8, colour: ink, wobble: 0.8, seed: text.length, fat: 0.6, far: s instanceof Distant ? 1 : 0 })
@@ -122,10 +123,10 @@ export function trackside(site: Site): void {
   const post = trackAt(21.5, 11.6)
   site.put(calculator, post.at[0], post.at[2], { yaw: Math.atan2(post.at[2] - 88, 172 - post.at[0]) })
   const high = (s0: number, side: number, y: number): V3 => { const [x, , z] = trackAt(s0, side).at; return [x, site.land(x, z) + y, z] }
-  // From the beam of the gate to the sticks behind the grid, and over the way into the pit. Those there are higher: whoever looks into it over his shoulder (pit.ts) looked through a flag.
-  const beam = (z: number): V3 => atIn(FINISH, [-0.3, 8.2, z]), poles: V3[] = [high(18, -9.6, 0), high(18, 9.6, 0), high(25, 20.4, 0), high(20, 30, 0)], tall = [6.6, 6.6, 9.4, 9.4]
+  // From the beam of the gate to the sticks behind the grid, from there along the road to two more, and over the way into the pit. None goes across the road: one had hung before the name of the race for whoever stood on the grid. Those there are higher: whoever looks into it over his shoulder (pit.ts) looked through a flag.
+  const beam = (z: number): V3 => atIn(FINISH, [-0.3, 8.2, z]), poles: V3[] = [high(18, -9.6, 0), high(18, 9.6, 0), high(25, 20.4, 0), high(20, 30, 0), high(6, -11.4, 0), high(6, 11.4, 0)], tall = [6.6, 6.6, 9.4, 9.4, 5.6, 5.6]
   const from = (i: number): V3 => add(poles[i]!, [0, 1, 0], tall[i]! - 0.1)
-  const hung: Hung[] = [{ a: beam(-8.6), b: from(0), sag: 1.6, seed: 1 }, { a: beam(8.6), b: from(1), sag: 1.6, seed: 2 }, { a: from(0), b: from(1), sag: 1.3, seed: 3 }, { a: from(2), b: from(3), sag: 0.8, seed: 0 }]
+  const hung: Hung[] = [{ a: beam(-8.6), b: from(0), sag: 1.6, seed: 1 }, { a: beam(8.6), b: from(1), sag: 1.6, seed: 2 }, { a: from(0), b: from(4), sag: 0.9, seed: 3 }, { a: from(1), b: from(5), sag: 0.9, seed: 1 }, { a: from(2), b: from(3), sag: 0.8, seed: 0 }]
   site.draw((s) => {
     for (const [i, p] of poles.entries()) { line(s, turned([0, 0, 0], 0), add(p, [0, 1, 0], -0.4), add(p, [0, 1, 0], tall[i]!), 0.09, hex(0xff6882), 7, STUFF.gloss); lathe(s, turned(add(p, [0, 1, 0], tall[i]!), 0), [[0, 0.13], [0.2, 0.1]], hex(0xffc21a), 8, STUFF.gloss, 'top') }
     for (const h of hung) strung(s, h)

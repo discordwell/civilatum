@@ -42,9 +42,12 @@ const LUMPS: readonly (readonly [x: number, y: number, z: number, r: number, c: 
   [-0.85, 0.5, 0.42, 0.62, 0], [-0.78, 0.42, -0.5, 0.6, 2], [-0.1, 0.82, 0, 0.66, 1], [-0.35, 0.62, 0.72, 0.46, 1], [-0.3, 0.6, -0.76, 0.46, 0],
   [-1.32, 0.06, 0.1, 0.52, 2], [-0.95, -0.06, 0.82, 0.44, 0], [-0.95, -0.06, -0.82, 0.44, 2], [0.12, 0.1, 0.98, 0.42, 0], [0.12, 0.1, -0.98, 0.42, 0], [0.5, 0.66, 0.36, 0.42, 1], [0.5, 0.66, -0.36, 0.42, 1],
 ]
+/** Where its mouth is the wool is pressed in, or it hangs into the mouth from above and below and of the mouth there are only splinters left (an art director, 2026-12-31). */
+const pressed = (p: V3): number => (p[0] < 0.9 ? 0 : 0.115 * Math.exp(-((((p[1] - MOUTH[1]) / 0.29) ** 2 + (p[2] / 0.42) ** 2) ** 2)))
+const woolly = fluff(1, 0.045)
 const skins: readonly Skin<Bone, Paint>[] = [
   ...loose<Bone, Paint>({
-    ...wool, paint: ['wool', 'light', 'dark'], bone: 'body', soft: 0.035, rough: fluff(1, 0.045),
+    ...wool, paint: ['wool', 'light', 'dark'], bone: 'body', soft: 0.035, rough: (p) => woolly(p) + pressed(p),
     ...shaded<Bone>([
       { lump: { at: [0, 0.1, 0], r: [1.16, 0.84, 0.98] }, shade: 0 },
       // Below it is flat and dark, for that is where the rain is.
@@ -106,7 +109,7 @@ export function smallStorm(s: Sink, f: Frame, { t, target, glad, flash = 0, slee
   const head = at(g, HEAD, yaw, 0, pitch), of = (o: V3, x = 0, y = 0, z = 0): V3 => [o[0] - HEAD[0] + x, o[1] - HEAD[1] + y, o[2] + z]
   const breath = 1 + 0.018 * Math.sin(t * 2.1), step = Math.sin(t * 13) * glad, wag = Math.sin(t * (4 + 15 * glad)) * (0.2 + 0.75 * glad)
   const open = Math.max(glad * (0.75 + 0.25 * Math.sin(t * 13)) * (1 - sleeps) * (1 - ah), 0.9 * ah, 2.1 * choo)
-  const mouth = at(head, of(MOUTH, -0.02 * open, -0.02 * open)), brow = (k: number) => at(head, of(BROW, 0.01 * glad, 0.045 * glad, k < 0 ? -2 * BROW[2] : 0), 0, k * 0.16 * glad)
+  const mouth = at(head, of(MOUTH, 0.03 - 0.02 * open, -0.02 * open)), brow = (k: number) => at(head, of(BROW, 0.01 * glad, 0.045 * glad, k < 0 ? -2 * BROW[2] : 0), 0, k * 0.16 * glad)
   const ear = (k: number) => at(g, [EAR[0], EAR[1] + 0.2 * glad, EAR[2] * k], 0, 0.5 * k + 0.1 * Math.sin(t * 13 + k) * glad)
   const paw = (o: V3, k: number, by: number) => at(g, [o[0], o[1] + by, o[2] * k])
   show(s, SMALL_STORM, {

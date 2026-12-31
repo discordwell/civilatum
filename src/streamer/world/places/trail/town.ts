@@ -9,6 +9,8 @@ import { words } from './words'
 // which is the street. The game sets down the same. The four houses are in fronts.ts.
 
 export const red = hex(0xb5432f), wheat = hex(0xf5c257), river = hex(0x1fb8c4), canvas = hex(0xfff1cd)
+/** What a sign is painted on, a little paler than wheat (an art director's number, 2026-12-31). */
+const signboard = hex(0xe8c48a)
 const raw = hex(0xc98a4b)
 const WOOD = STUFF.wood
 
@@ -43,10 +45,10 @@ export function gate(s: Sink, f: Frame = WORLD, wings: readonly [number, number]
     }
   }
   beam(s, f, [0, 9.2, -5.6], [0, 9.2, 5.6], 0.34, raw)
-  slab(s, f, [0, 7.4, 0], [0.16, 1.15, 4.1], red)
+  slab(s, f, [0, 7.4, 0], [0.16, 1.15, 4.1], tinted(red, 0.66))
   for (const y of [6.2, 8.6]) slab(s, f, [0, y, 0], [0.22, 0.12, 4.25], canvas)
   for (const z of [-3.2, 3.2]) beam(s, f, [0, 9.2, z], [0, 8.6, z], 0.07, ink)
-  for (const way of [f, at(f, [0, 0, 0], Math.PI)]) words(s, faceOf(way, [0.18, 7.4, 0]), 'FORT SUNDOWN', { high: 1.15, colour: wheat, wide: 7.7, lines: 1 })
+  for (const way of [f, at(f, [0, 0, 0], Math.PI)]) words(s, faceOf(way, [0.18, 7.4, 0]), 'FORT SUNDOWN', { high: 1.15, colour: canvas, wide: 7.7, lines: 1 })
   // The skull every such gate has is a pair of horns on a biscuit.
   for (const x of sides) {
     const g = at(f, [x * 0.36, 10, 0], x > 0 ? 0 : Math.PI)
@@ -79,7 +81,7 @@ export function shed(s: Sink, f: Frame = WORLD, name = 'HATS', c: RGB = red): vo
     // The gable, and the board with its name.
     for (let i = 0; i < 4; i++) slab(s, g, [0, high + 0.3 + i * 0.6, 0], [0.09, 0.3, (wide + 0.1) * (1 - (i + 0.35) / 4.4)], tinted(c, i % 2 ? 0.92 : 1))
     slab(s, g, [0, high - 0.05, 0], [0.16, 0.16, wide + 0.3], canvas)
-    slab(s, at(g, [0.24, high + 0.95, 0], 0, 0.03), [0, 0, 0], [0.07, 0.72, 2.35], wheat)
+    slab(s, at(g, [0.24, high + 0.95, 0], 0, 0.03), [0, 0, 0], [0.07, 0.72, 2.35], signboard)
     words(s, at(faceOf(g, [0.33, high + 0.95, 0]), [0, 0, 0], 0, 0, -0.03), name, { high: 0.95, colour: ink, wide: 4.2 })
   }
 }
@@ -94,9 +96,9 @@ export function porch(s: Sink, f: Frame = WORLD): void {
   for (const x of sides) {
     const g = at(f, [x * (long + 0.05), 0, 0], x > 0 ? 0 : Math.PI)
     // Above the two roofs, where everybody reads it.
-    slab(s, g, [0, 6.95, 0], [0.08, 1, 1.8], wheat)
-    for (const z of [-0.5, 0.5]) slab(s, g, [-0.12, 5.52, z], [0.06, 1, 0.08], raw)
-    words(s, faceOf(g, [0.1, 6.95, 0]), 'EVERYTHING MUST GO WEST', { high: 0.5, colour: ink, wide: 3.3, lines: 3 })
+    slab(s, g, [0, 6.5, 0], [0.08, 1, 1.8], signboard)
+    for (const z of [-0.5, 0.5]) slab(s, g, [-0.12, 5.3, z], [0.06, 0.95, 0.08], raw)
+    words(s, faceOf(g, [0.1, 6.5, 0]), 'EVERYTHING MUST GO WEST', { high: 0.5, colour: ink, wide: 3.3, lines: 3 })
   }
   // His counter, a till on it, and a bell.
   slab(s, f, [long - 1.1, high + 0.42, 0], [0.32, 0.42, 1.05], red)

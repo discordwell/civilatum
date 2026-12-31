@@ -104,6 +104,8 @@ function used(s: Sink): void {
   // The stamp, a little askew, and not everywhere on the paper.
   const a = -0.07, [c, n] = [Math.cos(a), Math.sin(a)], x = add(mul(front.x, c), front.y, n), y = add(mul(front.y, c), front.x, -n)
   const o = on(20.6, 24.6, THICK / 2 + 0.06)
+  // It is on a label: on the brown of the folder nobody could read it.
+  { const p = (u: number, v: number): V3 => add(add(add(o, x, u * 5.8), y, v * 1.5), front.z, -0.02); s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), front.z, cream, STUFF.paper) }
   write(s, { o, x, y, z: front.z }, 'DELETED', { high: 1.75, wide: 9.6, seed: 9, fat: 0.95, wobble: 0.2, colour: stamped })
   for (const [u, v, w, h] of [[0, 1.5, 5.9, 0.14], [0, -1.5, 5.9, 0.14], [-5.8, 0, 0.14, 1.6], [5.8, 0, 0.14, 1.6]] as const) box(s, { o: add(add(o, x, u), y, v), x, y, z: front.z }, [w, h, 0.02], stamped, STUFF.folder)
   // Between its eyes: somebody meant to look at it once more.
@@ -139,7 +141,8 @@ function stuffed(s: Sink): void {
     for (let i = 0; i < 6; i++) { const y = h * (0.72 - i * 0.28), p = (u: number, v: number): V3 => atIn(g, [u * w * 0.92, y + v * 0.045, 0]); s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), g.z, hex(0x9ab0c9), STUFF.paper) }
   }
   ruled(chart, 4, 4.4)
-  write(s, { ...back(chart), o: atIn(back(chart), [0, 1.2, 0.03]) }, 'other side', { high: 1.5, wide: 6.8, lines: 2, seed: 3, colour: stamped })
+  // In one line along its upper edge: below it other papers stand before it.
+  write(s, { ...back(chart), o: atIn(back(chart), [0, 3.35, 0.03]) }, 'other side', { high: 1.15, wide: 7.2, lines: 1, seed: 3, colour: stamped })
   // It went well for a while.
   for (const [i, k] of [0.5, 0.9, 1.5, 2.1, 0.25].entries()) face(chart, -2.6 + i * 1.3, -0.4 + k, 0.42, k, i === 4 ? stamped : hex(0x4f8fc4), STUFF.paper)
   const photo = sheet(36.6, 0.2, 4.6, 1.2, 3.1, 3.5, hex(0xe9e4d8), STUFF.gloss)

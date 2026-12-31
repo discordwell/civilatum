@@ -56,7 +56,7 @@ export const STUFF = {
   liner: 47, marker: 48, rubber: 49,
   /** A sheet of ice on the ground (hats/works/voice.ts), only for what moves: the length of the normal is how far from its edge one is, 0 to 1. */
   ice: 6,
-  /** What somebody has written on something (signs/hand.ts), dark, and light: like `flat` and like `matt`, but one of them at a time can be read, and the others are pale (draw/reading.ts). */
+  /** What somebody has written on something (signs/hand.ts), dark, and light: like `matt`, and the one that is to be read now has more light on its board (draw/reading.ts). */
   written: 7, chalked: 8,
 } as const
 type Stuffs = typeof STUFF
@@ -939,7 +939,7 @@ export interface Gear {
 
 /** What may stick in the gap of his cheese. isle/pocket/ */
 export type GiftKind = 'spring' | 'firework' | 'balloon' | 'pen' | 'duck' | 'brick'
-/** One of them: which, and from where on the map it is. `n` is its own count (turns, pushes left, ink left). */
+/** One of them: which, and from where on the map it is. `n` is its own count (turns, pushes left, metres written). */
 export interface Gift { kind: GiftKind; home: string; n: number; tick: number }
 /** Lying about, or flying: written by isle/pocket/rules.ts. */
 export interface Strewn extends Gift { at: V3; q: Quat; v: V3; w: V3 }
@@ -961,7 +961,7 @@ export interface Gifts {
   known?: string[]
   /** The balloon: where it is, and how fast. */
   float?: { at: V3; v: V3 } | null
-  /** Dashes on the ground: x, y, z and x, y, z of each, and the tick at which it was drawn. */
+  /** The line of the marker, stretch after stretch: the tick at which each was done (below 0: he is at it), and then x, y, z of its points. */
   ink?: number[][]
   /** The ducklings that have come along, and the oxen; and the way he has gone, a point every so often. */
   flock?: Flock | null
@@ -1152,7 +1152,8 @@ export interface State {
 // ---- the picture
 
 /** `trash` is Big Cheese. The others are the early games, each as finished as it was. */
-export type Style = 'trash' | '1985' | 'card' | 'toy' | 'sunset' | 'storm' | 'grey'
+/** `alp`: the finished game's. It has all of `trash` in it and goes on from there (draw/surface.ts, `styled`). */
+export type Style = 'trash' | '1985' | 'card' | 'toy' | 'sunset' | 'storm' | 'grey' | 'alp'
 export interface Look {
   style?: Style
   /** For each place 0, a grey plan of itself, to 1, all of it. Left out: 1. */
@@ -1241,6 +1242,8 @@ export interface Eye {
   still?: boolean
   /** It is about somebody else as well, and he may be small in it for as long as it lasts: nothing closes on him (ride/lent.ts), and what lies far behind him stays sharp (draw/lens.ts). isle/eyes.ts, isle/story/view.ts, places/exit/film.ts */
   both?: boolean
+  /** Whoever else has to be seen in such a picture: nobody who only comes along stands before that one (isle/pocket/flock.ts), and what he thinks of is large (isle/lift.ts). isle/pair.ts */
+  also?: V3
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
   soft?: number
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says

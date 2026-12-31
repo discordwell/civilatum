@@ -33,7 +33,8 @@ export function wornFolder(site: Site): void {
     }
     // Two stamps of the post, and what somebody wrote who had looked into it.
     const mark = (x: number, y: number, turn: number, text: string, wide: number, c: RGB): void => {
-      const g = page(x, y, turn), h = 0.36
+      const g = page(x, y, turn), h = 0.36, Q = (u: number, v: number): V3 => atIn(g, [u * wide, v * h, 0.008])
+      s.quad(Q(-1, -1), Q(1, -1), Q(1, 1), Q(-1, 1), g.z, bone, STUFF.paper)
       for (const [ax, ay, w, k] of [[0, h, wide, 0.035], [0, -h, wide, 0.035], [-wide, 0, 0.035, h], [wide, 0, 0.035, h]] as const) {
         const P = (u: number, v: number): V3 => atIn(g, [ax + u * w, ay + v * k, 0.012])
         s.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), g.z, c, STUFF.paper)
@@ -42,16 +43,21 @@ export function wornFolder(site: Site): void {
     }
     mark(-5.6, 5.4, 0.16, 'RETURNED', 1.3, stamp_)
     mark(5.7, 5.3, -0.1, '1985', 0.8, ink)
+    // What somebody has written is on a label of its own: ink on brown nobody could read as soon as that lay in the shade.
+    const label = (g: Frame, wide: number, high: number, c: RGB): void => { const P = (u: number, v: number): V3 => atIn(g, [u * wide, v * high, -0.004]); s.quad(P(-1, -0.96), P(0.98, -1), P(1, 1), P(-0.99, 0.95), g.z, c, STUFF.paper) }
+    label(page(-5.7, 3.9, 0.05), 1.5, 0.56, tape)
     words(s, page(-5.7, 3.9, 0.05), 'still smells of ox', { high: 0.34, colour: ink, wide: 2.6 })
     // And on its back, for whoever leaves: how often somebody has said so.
     const back = (x: number, y: number, turn = 0): Frame => at(at(f, [-0.735 - y * 0.02, y, 0], -Math.PI / 2, 0.02), [x, 0, 0], 0, 0, turn)
+    label(back(-5.65, 5.2, 0.04), 1.6, 0.72, bone)
+    label(back(5.6, 3.05, -0.05), 1.55, 0.82, tape)
     words(s, back(-5.65, 5.2, 0.04), 'leaving for good', { high: 0.46, colour: ink, wide: 2.7, lines: 2 })
     for (let k = 0; k < 14; k++) {
       const [five, one] = [Math.floor(k / 5), k % 5], x = -6.6 + five * 0.85 + one * 0.16, y = 3.7 - (five % 2) * 0.05
       const g = one === 4 ? back(-6.6 + five * 0.85 + 0.24, y, -1.15) : back(x, y, (dice(k) - 0.5) * 0.2), P = (u: number, v: number): V3 => atIn(g, [u, v, 0.012])
       s.quad(P(-0.03, -0.34), P(0.03, -0.34), P(0.03, 0.34), P(-0.03, 0.34), g.z, ink, STUFF.paper)
     }
-    words(s, back(5.6, 5.2, -0.05), 'mind the ox', { high: 0.56, colour: stamp_, wide: 2.8 })
+    words(s, back(5.6, 3.05, -0.05), 'mind the ox', { high: 0.56, colour: stamp_, wide: 2.8 })
     for (const [x, y, turn, long] of [[5.9, 1.6, 0.6, 2.4], [5.3, 1.9, -0.9, 2], [-5.4, 1.5, 0.15, 2.6]] as const) {
       const g = back(x, y, turn), P = (u: number, v: number): V3 => atIn(g, [u * long / 2, v * 0.21, 0.014])
       s.quad(P(-1, -1), P(1, -0.9), P(1, 1), P(-1, 0.9), g.z, tape, STUFF.paper)

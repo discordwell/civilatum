@@ -1,4 +1,4 @@
-import { smooth, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { smooth, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
 import { startAt } from '../../../roll/engine'
 import { local } from '../../../roll/head'
 import { hourAt, lampAt } from '../../../roll/hours'
@@ -13,6 +13,7 @@ import { tell, toldNow, type Tells } from '../../../roll/tells'
 import { T } from '../../../roll/tuning'
 import type { Look as ClimbLook, Shot as ClimbShot, State as Climb } from '../../../roll/types'
 import { mouse, ON_CHEESE } from '../../hero/mouse'
+import { viewOf } from '../../draw/eye'
 import { crumbs } from '../../fx/landing'
 import { marked } from '../../fx/memory'
 import { glint } from '../../hero/glint'
@@ -53,6 +54,11 @@ const TAKES = 3.5
 /** How much larger he is in the climb than out there: one looks at him from nearer, and all his poses are made for it. */
 const TALL = 1 / ON_CHEESE
 
+/** A film has an eye of its own (film/reel.ts), and whoever turns to whoever looks turns to that. */
+function through(shot: ClimbShot, eye: Eye, aspect: number): ClimbShot {
+  const down = ([x, y, z]: V3): V3 => [x, y - CLIMB, z], at = { at: down(eye.at), aim: down(eye.aim), up: eye.up, wide: eye.wide }
+  return { ...shot, lens: at, vp: viewOf(at, aspect).vp, eye: unit([0, 1, 2].map((k) => at.at[k]! - at.aim[k]!) as unknown as V3) }
+}
 function seen(c: Climb, s: State, look: Look, w: number, h: number): { eye: Eye; look: Partial<Look>; shot: ClimbShot; mine: ClimbLook } {
   const mine = told(s, look, w, h)
   const see = eyes.get(c)?.see ?? lens()
@@ -141,13 +147,14 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
       him: (m, shot) => hero(m, w, big, shot, look.style),
     }
   }
-  const { eye, look: light, shot, mine } = seen(c, s, look, wide, high)
+  const filmed = look.lit ? own() : null, { eye, look: light, shot: his, mine } = seen(c, s, look, wide, high), shot = filmed ? through(his, filmed, wide / high) : his
+  if (filmed) light.weather = { ...look.weather, ...hourAt(c, 0, Math.atan2(filmed.at[0], filmed.at[2])) }
   last.set(s, { eye, look: light, at: s.ride.at })
   const [x, y, z, dark] = tread(c)
   const him: V3 = c.fall ? lift(shot.aim) : [x, y + CLIMB, z]
   // The roll page asks for itself: there the island thinks the autopilot has him. In a window as narrow as that nobody plays with keys: it is a small picture of the game.
-  if (!s.auto && !c.menu && (hands() !== 'keys' || wide > SMALL)) tell(c, s.input)
-  const tells = toldNow(c), mark = tells && markOf(c, tells)
+  if (!filmed && !s.auto && !c.menu && (hands() !== 'keys' || wide > SMALL)) tell(c, s.input)
+  const tells = filmed ? null : toldNow(c), mark = tells && markOf(c, tells)
   const it: State = { ...s, night: (s.night ?? 0) + shot.night, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } }
   if (mark) marked(it, mark)
   return {

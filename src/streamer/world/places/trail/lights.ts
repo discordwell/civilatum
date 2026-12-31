@@ -10,10 +10,10 @@ import { leanOf, leant, TOWN, type TownMe } from './rise'
 
 const wire = hex(0x2f5a3c), socket = hex(0x24462f)
 const AMBER: RGB = [2.3, 1.45, 0.55], PAINTS: readonly RGB[] = [AMBER, [2.2, 0.55, 0.3], AMBER, [0.5, 1.6, 1.3], AMBER, [2.3, 1.7, 0.5]]
-/** From a point of one house, in its frame, to a point of the next; how far it hangs through, and how many lights there are on it. */
+/** (Over EVERYTHING MUST GO WEST it is nearly straight: it had hung before the last word.) From a point of one house, in its frame, to a point of the next; how far it hangs through, and how many lights there are on it. */
 type End = readonly [house: House | 'hats' | 'pianos', y: number, z: number]
 const CHAINS: readonly (readonly [from: End, to: End, sag: number, n: number])[] = [
-  [['bank', 7.2, -3.8], ['saloon', 7.7, 3.9], 1.5, 8], [['saloon', 9.3, 0], ['undertaker', 9.1, 2.4], 2.1, 13], [['undertaker', 7.8, -4], ['hotel', 9.3, -3.9], 1.9, 13], [['undertaker', 7.8, -4.1], ['hats', 7.9, 0], 0.9, 6], [['hats', 7.9, 0], ['pianos', 7.9, 0], 1.3, 7], [['pianos', 7.9, 0], ['hotel', 9.3, -4], 0.9, 6],
+  [['bank', 7.2, -3.8], ['saloon', 7.7, 3.9], 1.5, 8], [['saloon', 9.3, 0], ['undertaker', 9.1, 2.4], 2.1, 13], [['undertaker', 7.8, -4], ['hotel', 9.3, -3.9], 1.9, 13], [['undertaker', 7.8, -4.1], ['hats', 8.2, 0], 0.3, 6], [['hats', 8.2, 0], ['pianos', 8.2, 0], 0.12, 7], [['pianos', 7.9, 0], ['hotel', 9.3, -4], 0.9, 6],
 ]
 
 export function fairyLights(site: Site, houses: Readonly<Record<House | 'hats' | 'pianos', Frame>>): void {

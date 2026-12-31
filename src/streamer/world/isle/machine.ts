@@ -318,7 +318,7 @@ function cabinet(s: Sink, f: Frame, { side, trim, name }: Coat, game: Coin, t: n
   const board = at(f, [1.2, 5.24, 0], Math.PI / 2)
   s.quad(atIn(board, [-1.5, -0.34, 0]), atIn(board, [1.5, -0.34, 0]), atIn(board, [1.5, 0.34, 0]), atIn(board, [-1.5, 0.34, 0]), board.z, me.wins ? hex(0xfff0a8) : white, STUFF.glow)
   if (far < 110) {
-    write(s, board, name, { high: 0.46, wide: 2.8, lines: 1, colour: dark, fat: 0.62 })
+    write(s, board, name, { high: 0.46, wide: 2.8, lines: 1, colour: dark, fat: 0.78 })
     write(s, at(f, [1.35, 2.62, 0], Math.PI / 2, 0), 'INSERT COIN', { high: 0.17, colour: white, fat: 0.7 })
   }
   // A lamp on its head: it stays on when its game was played to the end.

@@ -113,6 +113,8 @@ function* station(site: Site): Generator<void, void, void> {
   site.draw((s) => priceSolid(s, p), { solid: 'only', floor: 'metal' })
   site.draw((s) => {
     loo(s, LOO_AT, null)
+    // On a sheet of paper: on the plum of its wall nobody could read it in the shade.
+    box(s, at(LOO_AT, [1.505, 2.35, 1.5], Math.PI / 2), [0.5, 0.47, 0.008], white, STUFF.paper)
     write(s, at(LOO_AT, [1.52, 2.35, 1.5], Math.PI / 2), 'out of\norder\n(works)', { high: 0.21, colour: ink, fat: 0.62, middle: true, seed: 6 })
   }, { seen: 260 })
   site.draw((s) => looWalls(s, LOO_AT), { solid: 'only', floor: 'metal' })

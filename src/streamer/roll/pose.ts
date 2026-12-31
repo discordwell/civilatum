@@ -242,6 +242,22 @@ function eating(t: number): Partial<Pose> {
     shut: 0.45, turn: EYE.turn * 0.5 }
 }
 
+/** Three ducks have liked it (things.ts `judge`): as soon as he is down he bows, and rolls on while he does. */
+function honoured(p: Pose, s: State) {
+  if (!s.jury || s.landed < s.jury.tick || s.reset > s.jury.tick || s.jury.marks.reduce((a, b) => a + b, 0) < 24) return
+  const t = (s.tick - s.landed) / 60, u = between(t, 0.2, 1.35, 0.2) * (s.peril ? 0 : 1), deep = between(t, 0.34, 1.05, 0.22)
+  toward(p, u, { ...FACES.proud, yaw: US * 0.62, turn: EYE.turn * 0.4, nod: 0.12 - 0.42 * deep, roll: -0.86 * deep, shut: 0.25 + 0.75 * deep, ears: 0.3 - 0.9 * deep, lift: 0.6 * deep, hands: [[0.42, -0.22, 0.12], [-0.35, 0.34 + 0.2 * deep, 0.96]], arms: 1.1 })
+}
+/** They have not. He is on his cheese again, and there it still hangs: he looks at it; it is what he thinks it is; and he looks at you. */
+function sentenced(p: Pose, s: State) {
+  if (!s.jury || s.reset < s.jury.tick) return
+  const t = (s.tick - s.reset) / 60, looks = between(t, 0.3, 1.22, 0.14), you = between(t, 1.12, 3.2, 0.14) * (s.air ? 0 : 1)
+  toward(p, looks, { ...FACES.unsure, dizzy: 0, wide: 0.4, yaw: -0.5, turn: 0.12, nod: 0.36 + 0.03 * Math.sin(t * 9), cock: 0.2, ears: 0.8, up: p.up + 0.06, gaze: [9, 3.4, -2], you: 0, hands: pair(0.34, -0.1, 0.56) })
+  // It takes a moment, and then the air goes out of him.
+  const sinks = ease((t - 1.75) / 0.3)
+  toward(p, you, { ...FACES.sheepish, dizzy: 0, yaw: US * 0.72, ...EYE, cock: -0.14 - 0.14 * sinks, ears: -0.2 - 0.7 * sinks, droop: 0.7 * sinks, you: 1, up: p.up - 0.02 - 0.12 * sinks, slip: 0.1 - 0.24 * sinks, hands: pair(0.3 - 0.16 * sinks, -0.16 - 0.16 * sinks, 0.6) })
+}
+
 /** The button is down: he looks at you, and then it takes hold of him. */
 function dancing(p: Pose, age: number) {
   toward(p, ease((age - 0.12) / 0.2), { ...FACES.glad, you: 1, yaw: US, ...EYE, hips: 0, roll: 0, mouth: 0.5, wide: 0.5, ears: 0.6, hands: pair(0.4, 0.1, 0.5) })
@@ -314,6 +330,8 @@ export function riding(s: State): Pose {
   }
   // Just back on it, he still sees stars.
   toward(p, 1 - ease((s.tick - s.reset - 8) / 22), { dizzy: 1, cock: 0.3 * Math.sin((s.tick - s.reset) / 5), slip: 0.2 })
+  honoured(p, s)
+  sentenced(p, s)
   if (s.goal) dancing(p, (s.tick - s.goalTick!) / 60)
   return p
 }

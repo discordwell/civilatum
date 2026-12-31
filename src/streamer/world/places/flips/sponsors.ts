@@ -1,6 +1,7 @@
 import { atIn, dice, mix3, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, lathe } from '../../../roll/props/kit'
 import { write } from '../../signs'
+import { lightOf } from '../../signs/hand'
 import { screw } from '../../things/wear'
 import { STUFF, type Site } from '../../types'
 import { DECK, DOWN, F, kick, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, slide, UP } from './plan'
@@ -45,7 +46,7 @@ function small(s: Sink, h: Hung, seed: number): void {
   const a = h.ad, f = board(h), { mid, room } = roomOf(a)
   if (a.look === 'card') for (const u of [-0.93, 0.93]) for (const v of [-0.86, 0.86]) screw(s, { ...f, o: atIn(f, [0, 0, 0.012]) }, (u * a.w) / 2, (v * a.h) / 2, 0.07)
   else for (const u of [-0.88, 0.88]) { const g = at(f, [(u * a.w) / 2, a.h * 0.47, 0.02], 0, 0, u * 0.4), q = (i: number, j: number): V3 => atIn(g, [i * 0.42, j * 0.13, 0]); s.quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), f.z, C.yellow, STUFF.tape) }
-  if (a.below) write(s, at(f, [mid, -a.h * 0.28, 0.016]), a.below, { high: a.h * 0.2, wide: room, lines: 1, middle: true, colour: ink, seed: seed + 3 })
+  if (a.below) write(s, at(f, [mid, -a.h * 0.28, 0.016]), a.below, { high: a.h * 0.2, wide: room, lines: 1, middle: true, colour: lightOf(a.back) < 0.25 ? paper : ink, seed: seed + 3 })
 }
 /** Hangs up a few that are near each other. */
 export function hang(site: Site, all: readonly Hung[], seen = 120): void {
@@ -59,7 +60,7 @@ export const ADS = {
   gravity: { w: 7.4, h: 2.5, back: paper, text: 'GRAVITY', colour: C.red, below: 'proud sponsor since always', look: 'card', sign: 'bolt' },
   knees: { w: 5, h: 1.8, back: C.yellow, text: 'KNEES', colour: ink, below: 'new and used', sign: 'knee' },
   soup: { w: 4.4, h: 1.6, back: teal, text: 'SOUP', colour: paper, sign: 'soup' },
-  tape: { w: 4.8, h: 1.7, back: C.orange, text: 'TAPE', colour: paper, below: 'holds most of it' },
+  tape: { w: 4.8, h: 1.7, back: C.orange, text: 'TAPE', colour: ink, below: 'holds most of it' },
   dave: { w: 3, h: 1.8, back: paper, text: 'Dave', colour: C.red, look: 'card' },
   crumbs: { w: 6.4, h: 2.1, back: C.red, text: 'CRUMB & SONS', colour: paper, sign: 'crumb' },
   ouch: { w: 4.6, h: 1.9, back: paper, text: 'OUCH', colour: teal, below: 'insurance (expired)', sign: 'star' },
@@ -83,8 +84,8 @@ function plywood(s: Sink, wall: Frame, long: number, high: (x: number) => number
   for (let i = 0; i < long / 2.2; i++) {
     const x = (0.1 + 0.8 * dice(seed + i * 5)) * long, h = high(x)
     if (h < 1.6) continue
-    const y = 0.4 + (h - 1.1) * dice(seed + i * 9), w = 0.3 + 0.8 * dice(seed + i * 3), k = 0.18 + 0.5 * dice(seed + i * 7), g = at(wall, [x, y, 0.014], 0, 0, (dice(seed + i) - 0.5) * 0.5)
-    // Glue and the back of the paper.
+    const y = 0.4 + (h - 1.1) * dice(seed + i * 9), w = 0.3 + 0.8 * dice(seed + i * 3), k = 0.18 + 0.5 * dice(seed + i * 7), g = at(wall, [x, y, 0.014 + 0.005 * (i % 9)], 0, 0, (dice(seed + i) - 0.5) * 0.5)
+    // Glue and the back of the paper, each a little before the last one: in one plane two of them were a comb.
     const p = (u: number, v: number): V3 => atIn(g, [u * w, v * k, 0]), n = 7
     for (let j = 0; j < n; j++) s.quad(p(-1 + (2 * j) / n, -0.6 - 0.4 * dice(seed + i * 11 + j)), p(-1 + (2 * (j + 1)) / n, -0.6 - 0.4 * dice(seed + i * 11 + j + 1)), p(-1 + (2 * (j + 1)) / n, 0.5 + 0.5 * dice(seed + i * 13 + j + 1)), p(-1 + (2 * j) / n, 0.5 + 0.5 * dice(seed + i * 13 + j)), g.z, i % 3 ? mix3(C.deep, paper, 0.45) : paper, STUFF.crumple)
   }

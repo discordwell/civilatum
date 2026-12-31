@@ -124,18 +124,27 @@ export function drawStory(sink: Sink, s: State, shot: Shot): void {
   if (hand) drawHand(sink, scene, hand)
 }
 
-/** Where in the picture the buttons of the window are that hangs before the others, in CSS pixels: from its left upper corner, for whoever has a mouse or a finger. None while it opens or folds. */
-export function buttonsIn(s: State, shot: Shot): { name: string; x: number; y: number; w: number; h: number }[] {
+/** Where in the picture, in CSS pixels from its left upper corner. */
+export interface Box { x: number; y: number; w: number; h: number }
+/** What a part of a window takes of the picture, `u` and `v` from the middle of the window. */
+function boxOf(scene: Scene, shot: Shot, p: Pane, n: number, [u, v, a, b]: readonly [number, number, number, number]): Box | null {
+  const at = [[-a, b], [a, b], [a, -b], [-a, -b]].map(([x, y]) => shot.see(on(scene, beside(scene, p) + u + x!, (p.dv ?? 0) * scene.look.high + v + y!, n * scene.look.high * 0.09)))
+  if (at.some((q) => !q)) return null
+  const [xs, ys] = [at.map((q) => q!.x), at.map((q) => q!.y)], [x, y] = [Math.min(...xs), Math.min(...ys)]
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
+}
+/** Where the buttons of the window are that hangs before the others, for whoever has a mouse or a finger. None while it opens or folds. */
+export function buttonsIn(s: State, shot: Shot): (Box & { name: string })[] {
   const scene = sceneOf(s, shot, shot.w / shot.h)
   if (!scene) return []
   const { look, script: { panes }, t } = scene, n = panes.map((p) => paneAt(p, t).open > 0.95).lastIndexOf(true), p = panes[n]
   if (!p || t > p.shuts - PRESSED) return []
-  return Object.entries(partsOf(look)).flatMap(([name, { u, v, a, b }]) => {
-    const at = [[-a, b], [a, b], [a, -b], [-a, -b]].map(([x, y]) => shot.see(on(scene, beside(scene, p) + u + x!, (p.dv ?? 0) * look.high + v + y!, n * look.high * 0.09)))
-    if (at.some((q) => !q)) return []
-    const [xs, ys] = [at.map((q) => q!.x), at.map((q) => q!.y)], [x, y] = [Math.min(...xs), Math.min(...ys)]
-    return [{ name, x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }]
-  })
+  return Object.entries(partsOf(look)).flatMap(([name, { u, v, a, b }]) => { const box = boxOf(scene, shot, p, n, [u, v, a, b]); return box ? [{ name, ...box }] : [] })
+}
+/** Where the windows are, each of them that is open: nothing else that wants to be read lies on them. */
+export function windowsIn(s: State, shot: Shot): Box[] {
+  const scene = sceneOf(s, shot, shot.w / shot.h)
+  return scene ? scene.script.panes.flatMap((p, n) => (paneAt(p, scene.t).open > 0.05 ? boxOf(scene, shot, p, n, [0, 0, scene.look.wide / 2, scene.look.high / 2]) ?? [] : [])) : []
 }
 
 // ---- the eye

@@ -2,7 +2,7 @@ import { mix3, Sink } from '../../deadwatch/ending/mesh'
 import { weather } from '../draw/light'
 import { lens } from '../land/lens'
 import { live } from '../land/stage'
-import type { Eye, Look, Painter, Shot, State } from '../types'
+import type { Eye, Look, Painter, Shot, State, Take } from '../types'
 import { between } from './between'
 import { cardLamp, cardState, drawCard } from './card'
 import type { Film } from './cut'
@@ -86,12 +86,17 @@ export function reel(film: Film): Reel {
         // Whoever was out of the last picture and is in this one (land/stage.ts looks for those only now and then): at a cut everybody is drawn.
         const cut = n <= last || n > last + STEP || film.cuts.some((c) => c > last && c <= n) || (end >= 0 && last < film.ticks.length)
         last = n
+        // In the climb he, whoever is about there, and the light are what the climb says (places/heap/inside.ts); only the eye is ours.
+        let take: Take | null = null
+        if (end < 0) for (const p of w.map.places) take ??= p.takes?.(w, s, () => eye, shown, width, height) ?? null
+        Object.assign(shown, take?.look)
         const hero = live(sink, end >= 0 ? bare : w, s, lens(eye, width, height), (sk, st, shot) => {
           game?.draw?.(st.game, sk, st, w, shot)
+          take?.others?.(sk)
           if (end >= 0) drawCard(film.card, sk, st, end, width / height)
           more?.(sk, st, shot)
-        }, game?.hero && ((sk, st, shot) => game.hero!(st.game, sk, st, w, shot)), shown.style, cut)
-        return painter.draw(w, s, eye, sink, hero, shown)
+        }, take ? (sk, _, shot) => take.him(sk, shot) : game?.hero && ((sk, st, shot) => game.hero!(st.game, sk, st, w, shot)), shown.style, cut)
+        return painter.draw(w, take?.s ?? s, eye, sink, hero, shown)
       } finally {
         if (own) wears(s, own)
       }

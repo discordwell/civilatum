@@ -1,4 +1,4 @@
-import { along, atIn, box, dice, hex, mix3, Sink, stamp, tube, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, box, dice, hex, mix3, Sink, stamp, sub, tube, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { block, gold, honey, ink, lathe, line, puff, sides } from '../../../roll/props/kit'
 import { smalls } from '../../things/small'
 import { STUFF, type Prop } from '../../types'
@@ -101,17 +101,19 @@ function battens(s: Sink, f: Frame, high: number): void {
   for (const side of sides) slab(s, f, [-0.32, high * 0.46, side * 2.9], [0.12, high * 0.46, 0.2], raw)
   for (const y of [high * 0.16, high * 0.8]) slab(s, f, [-0.32, y, 0], [0.1, 0.18, 2.7], tinted(raw, 0.9))
 }
-/** What the crate it came out of says on its other side, for whoever looks behind it. It was set up the wrong way round. */
-const says = (id: string, y: number, text: string, under: string): Prop => ({
+/** What the crate it came out of says on its other side, for whoever looks behind it. It was set up the wrong way round. On its paper label: on the dark boards nobody could read it. `up`: so far above the
+ * name the other line is, for a batten goes across. */
+const says = (id: string, y: number, text: string, under: string, up = 1.15): Prop => ({
   id: `back ${id}`, seen: 60, plain: 60,
   draw(s) {
-    const g = at(WORLD, [-0.23, y, 0], -Math.PI / 2)
-    words(s, at(g, [0, 0.4, 0], 0, 0, Math.PI), text, { high: 1.15, colour: ink, wide: 5.2 })
-    words(s, at(g, [0, 1.7, 0], 0, 0, Math.PI), under, { high: 0.5, colour: ink, wide: 5 })
+    const g = at(WORLD, [-0.245, y, 0], -Math.PI / 2, 0, 0)
+    box(s, at(g, [0, up / 2 - 0.08, -0.012]), [2.62, up / 2 + 0.62, 0.012], hex(0xf3e3c0), STUFF.paper)
+    words(s, at(g, [0, 0, 0.012], 0, 0, Math.PI), text, { high: 1.1, colour: ink, wide: 4.7 })
+    words(s, at(g, [0, up, 0.012], 0, 0, Math.PI), under, { high: 0.5, colour: ink, wide: 4.7 })
   },
 })
 export const BACKS: Partial<Record<string, Prop>> = {
-  hotel: says('hotel', 6.3, 'PEACHES', 'THIS SIDE UP'), undertaker: says('undertaker', 3.5, 'PRUNES', 'KEEP DRY'), saloon: says('saloon', 3.5, 'ORANGES', 'FRAGILE'),
+  hotel: says('hotel', 6.3, 'PEACHES', 'THIS SIDE UP', 1.6), undertaker: says('undertaker', 3.85, 'PRUNES', 'KEEP DRY'), saloon: says('saloon', 3.85, 'ORANGES', 'FRAGILE'),
 }
 
 export const HIGH = { hotel: 10.6, bank: 9, undertaker: 9.8, saloon: 9.4 } as const
@@ -197,11 +199,39 @@ function undertaker(s: Sink, f: Frame = WORLD): void {
   const half: P2[] = [[-0.5, 0], [0.5, 0], [0.84, 2.9], [0.45, 3.95], [-0.45, 3.95], [-0.84, 2.9]]
   cutout(s, at(f, [0.24, 0.3, 0]), half.map(([a, b]): P2 => [a * 1.2, b * 1.02 - 0.03]), { thick: 0.16, front: trim, edge: trim, bevel: 0.04 })
   cutout(s, at(f, [0.34, 0.36, 0]), half, { thick: 0.12, front: dark, edge: dark, bevel: 0.05 })
-  lathe(s, at(f, [0.42, 2.1, -0.5], 0, 0, -Math.PI / 2), [[0, 0.05], [0.1, 0.05], [0.12, 0.12], [0.2, 0.12], [0.24, 0.04]], gold, 10, STUFF.gloss)
+  lathe(s, at(f, [0.42, 2.1, -0.5], 0, 0, -Math.PI / 2), [[0, 0.05], [0.1, 0.05], [0.12, 0.12], [0.2, 0.12], [0.24, 0.04]], gold, 20, STUFF.gloss)
   // A wreath that somebody has brought too early.
-  for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283; puff(s, at(f, [0.46, 3.05 + Math.sin(a) * 0.36, Math.cos(a) * 0.36], 0, a), [0.09, 0.14, 0.11], i % 4 ? hex(0x4d8a4a) : hex(0xfff1d0), 6) }
+  wreath(s, at(f, [0.46, 3.05, 0]))
   for (const z of [-2.6, 2.6]) pane(s, f, 3, z, 0.72, 1.15, trim, hex(0xb898b4), z > 0 ? 1 : 0)
   battens(s, f, 7)
+}
+
+/** Laurel, tied round a hoop, with three paper roses; it hangs in the middle of its frame and looks along x. */
+function wreath(s: Sink, f: Frame): void {
+  const R = 0.37, n = 30, p = (a: number, r: number, out: number): V3 => atIn(f, [out, Math.sin(a) * r, -Math.cos(a) * r])
+  tube(s, along(Array.from({ length: 15 }, (_, i) => p((i / 14) * 6.2832, R, 0)), () => 0.05, f.x), { c: hex(0x4b3a26), segs: 5 })
+  for (let i = 0; i < n; i++) {
+    // All of them go round the same way, one a little inwards, one outwards, one over the other.
+    const a = (i / n) * 6.2832, side = [-0.5, 0.45, 0.02][i % 3]!, long = 0.27 + 0.07 * dice(i), lift = 0.05 + 0.035 * (i % 3), c = i % 3 === 2 ? hex(0x6aa653) : dice(i * 3) < 0.5 ? hex(0x4d8a4a) : hex(0x3c7746)
+    const q = (u: number, w: number, out: number): V3 => p(a + (u * long * Math.cos(side)) / R + (w * Math.sin(side)) / R, R + u * long * Math.sin(side) - w * Math.cos(side), out)
+    // Pointed at both ends, bent along its middle and hollow to both sides, and none of that has an edge.
+    const at_ = (j: number, k: number): readonly [V3, V3] => {
+      const u = j / 7, broad = 0.07 * Math.sin(Math.PI * u ** 0.8) * k, bow = Math.sin(Math.PI * u), o = q(u, broad, lift - 0.03 + 0.05 * u + bow * (k ? 0.022 : 0.045))
+      const across = sub(q(u, 0.1, 0), q(u, 0, 0)), on = sub(q(u + 0.1, 0, 0), q(u - 0.1, 0, 0))
+      return [o, unit(add(add(f.x, across, k * 5.5), on, (u - 0.45) * 6))]
+    }
+    for (const k of [1, -1]) for (let j = 0; j < 7; j++) {
+      const [e, g, h, l] = [at_(j, 0), at_(j + 1, 0), at_(j + 1, k), at_(j, k)], dim = (v: number): RGB => tinted(c, (k > 0 ? 1.08 : 0.9) * (0.82 + 0.3 * (v / 7)))
+      s.room(6)
+      for (const [[v, n], row] of [[e, j], [g, j + 1], [h, j + 1], [e, j], [h, j + 1], [l, j]] as const) s.corner(v[0], v[1], v[2], n[0], n[1], n[2], dim(row), 0)
+    }
+  }
+  // A rose: five petals that lean on a round heart.
+  for (const a of [0.7, 2.6, 4.9]) {
+    const o = p(a, R, 0.1)
+    for (let k = 0; k < 5; k++) { const b = k * 1.2566 + a; puff(s, at({ ...f, o }, [0, Math.sin(b) * 0.055, Math.cos(b) * 0.055], 0, -b), [0.028, 0.044, 0.06], hex(k % 2 ? 0xfff1d0 : 0xf6dfb8), 14) }
+    puff(s, at({ ...f, o }, [0.03, 0, 0]), [0.036, 0.042, 0.042], hex(0xffe0ac), 14)
+  }
 }
 
 function saloon(s: Sink, f: Frame = WORLD): void {

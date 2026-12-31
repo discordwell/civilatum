@@ -6,6 +6,8 @@ import { lastSaid } from '../ride/moments'
 import type { Actor, Cone, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
 import { hatOf, LANDS, landsIn } from '../hero/hats'
+import { HALT, ONWARD } from './halt'
+import { justThere } from './lift'
 import { named } from './story/words'
 import { topOf } from './tower'
 import { whatFor } from './whatfor'
@@ -107,8 +109,12 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
       if (m.at && !how.given) hangs(m, s, m.at)
     },
     lights: (m, s) => (m.took || how.given || !m.at ? [] : [shown(m.at, (how.large ?? LARGE) / LARGE, rayOf(m, s))]),
-    draw(m, sink, s, shot) {
-      if (m.took) return s.tick - m.took < landsIn(hat) + GLORY * 2.2 && m.took <= s.tick ? glory(sink, s, m, hat, shot, how) : undefined
+    draw(m, sink, s, shot, w) {
+      if (m.took) {
+        // It thanks him while one still looks at him and whoever he has brought home: how it is called is said after what that one says (welcome.ts), and not over it.
+        const there = s.tick - m.took < HALT * 2 ? justThere(w, s, HALT * 2) : null, till = there && m.took < there.since + ONWARD ? there.since + ONWARD : 0
+        return s.tick - Math.max(m.took, till - landsIn(hat)) < landsIn(hat) + GLORY * 2.2 && m.took <= s.tick ? glory(sink, s, m, hat, shot, how, till) : undefined
+      }
       if (!how.given) return m.at ? lie(sink, s, m, hat, m.at, shot, how.large, how.lies) : undefined
       if (how.on || how.anywhere || Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < SEEN + 60) how.draws?.(sink, s, shot)
     },
@@ -144,7 +150,7 @@ function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, larg
 }
 const live = new Sink()
 /** The second that belongs to him: it flies up and comes down on top, rays stand behind him, paper rains. */
-function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, { large = LARGE, shines, blaze }: FindHow): void {
+function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, { large = LARGE, shines, blaze }: FindHow, till: number): void {
   const t = st.tick - m.took, lands = landsIn(hat)
   const from = m.at!
   const top = topOf(st)
@@ -158,7 +164,7 @@ function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, { large =
   }
   cheer(s, st, shot, Math.max(0, (t - lands + 4) / GLORY), m.took, undefined, undefined, shines)
   // "The carton has jumped on my head. It looks at me out of two holes. What does IT want? It has not said." It is a hat, and has the name of its file (a stranger, 2026-12-31).
-  whatFor(s, st, shot, named(hat) ?? hat, (t - lands + 4) / (GLORY * 1.7))
+  whatFor(s, st, shot, named(hat) ?? hat, (Math.min(t - lands, st.tick - till) + 4) / (GLORY * 1.7))
 }
 /** One hat of its kind, for whoever shows one before it is his (`draws`). */
 export const shows = (s: Sink, hat: string, f: Frame, k: number, { blaze }: FindHow): void => stamp(s, partOf(hat, blaze), f, k)
@@ -176,6 +182,7 @@ export type Shine = readonly [RGB, RGB]
 const GOLD: Shine = [hex(0xffe27a), hex(0xfff6cf)]
 /** A wheel of light behind somebody, which opens, turns and folds up again. */
 export function rays(s: Sink, o: V3, shot: Shot, u: number, now: number, large = 4.6, [sunny, pale]: Shine = GOLD): void {
+  if (u <= 0 || u >= 1) return
   const back = unit(sub(o, shot.at))
   const x = unit(cross(back, shot.up))
   const y = cross(x, back)

@@ -251,6 +251,8 @@ function stand(site: Site): void {
       }
     }
     for (const [z, high] of [[-7.5, 6.5], [-14.5, 3.1]] as const) for (const x of sides) line(s, f, [x * 1.1, 0.2, z], [x * 0.8, high, z], 0.09, paint, 6)
+    // On a board of its own: it had hung in the air before the sea.
+    block(s, turned([STAND.x, top + 0.98, STAND.z + h + 0.09], 0), [1.95, 0.42, 0.035], white, 0.03, STUFF.wood)
     write(s, { o: [STAND.x, top + 0.98, STAND.z + h + 0.13], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, 'LIFEGUARD', { high: 0.5, colour: ink, middle: true })
   }, { seen: 500 })
   site.rail(CHUTE)

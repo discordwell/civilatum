@@ -46,7 +46,8 @@
 .trash-gift img { width: 100%; height: 100%; display: block }
 .trash-gift[data-away] img { opacity: 0.35 }
 .trash-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
-.trash-ink path { fill: none; stroke: #ff2d87; stroke-width: 4.5; stroke-linecap: round }
+.trash-ink path { fill: none; stroke: #ff2d87; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.trash-ink path:first-child { stroke: #fff6fb; stroke-width: 5.4; opacity: 0.85 }
 .trash-hat[data-hat=tinier] { width: 0.55em; height: 0.55em }
 .trash-lone { position: absolute; transform: translate(calc(-50% + var(--aside, 0px)), -50%) }
 .trash-win .trash-bin { transform: translate(-50%, 10%) }

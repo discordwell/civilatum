@@ -2,7 +2,7 @@ import { hex, turned, within, type Frame, type Sink } from '../../../deadwatch/e
 import { block, box, ink, lathe, metal, white } from '../../cast/paint'
 import { duckling as chick, mother } from '../../cast'
 import { lives, wobble } from '../../cast/craft/alive'
-import { counted, thrownUp } from '../../isle/feasts'
+import { thrownUp } from '../../isle/feasts'
 import { confetti, find, rays } from '../../isle/finds'
 import { outNow } from '../../isle/home/out'
 import { youngOf } from '../../isle/home/bib'
@@ -86,7 +86,8 @@ const family: Actor<Mother> = {
     const turnTo = (a: number) => { me.yaw += Math.atan2(Math.sin(a - me.yaw), Math.cos(a - me.yaw)) * 0.12 }
     if (!me.walks) {
       const o = at(me.side), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]]
-      turnTo(Math.hypot(dx, dz) < 14 ? Math.atan2(-dz, dx) : trackAt(START).yaw + (me.way > 0 ? -1 : 1) * Math.PI / 2)
+      // For the picture of it she turns past him to whoever looks at the two of them (isle/halt.ts).
+      turnTo(newest(s)?.looks ?? (Math.hypot(dx, dz) < 14 ? Math.atan2(-dz, dx) : trackAt(START).yaw + (me.way > 0 ? -1 : 1) * Math.PI / 2))
       return
     }
     me.side += me.way * SLOW / 60
@@ -110,16 +111,14 @@ const family: Actor<Mother> = {
     // In the evening she and hers are at the long table.
     if (outNow(s, `duckling-${FROM.find((id) => brought(s, `duckling-${id}`))}`)) return
     const o = at(clamp(me.side, NEAR, FAR))
-    const look = headTo(o, me.yaw, s.ride.at, me.calls > 0 || Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]) < 9)
+    const poses = newest(s)?.looks !== undefined, look = poses ? 0 : headTo(o, me.yaw, s.ride.at, me.calls > 0 || Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]) < 9)
     // Nobody there: she counts them, from left to right, and once more.
     const t = s.tick / 60
-    const counts = !me.walks && !look ? Math.sin(Math.floor((t * 1.1) % 6) * 0.5 - 1.2) * 0.8 : 0
-    mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, live: lives(s, me, 0), squash: wobble((s.tick - me.hurt) / 60, me.hard) })
+    const counts = !me.walks && !look && !poses ? Math.sin(Math.floor((t * 1.1) % 6) * 0.5 - 1.2) * 0.8 : 0
+    mother(sink, turned(o, me.yaw), { step: me.walks ? me.step : 0, look: look || counts, call: me.calls > 0.2 ? Math.abs(Math.sin(me.calls * 9)) : 0, live: poses ? { ...lives(s, me, 0), him: null } : lives(s, me, 0), squash: wobble((s.tick - me.hurt) / 60, me.hard) })
     // How many she has again.
     const mine = FROM.filter((id) => brought(s, `duckling-${id}`)), last = mine.reduce((most, id) => { const c = s.cast[`duckling-${id}`] as LiftMe, t = feastOf(c, s); return t !== null && t < most ? t : most }, FEAST)
     if (last < FEAST) {
-      const [dx, dz] = [shot.at[0] - o[0], shot.at[2] - o[2]], l = Math.hypot(dx, dz) || 1
-      counted(sink, [o[0] - (dz / l) * 2.6 - (dx / l) * 0.6, o[1], o[2] + (dx / l) * 2.6 - (dz / l) * 0.6], Math.atan2(-dz, dx), mine.length, FROM.length, last)
       if (last > 1.45) confetti(sink, [o[0], o[1] + 2.4, o[2]], (last - 1.45) / 1.6, mine.length, mine.length === FROM.length ? 110 : 34)
     }
     // Beside his place on the grid, or behind him all the way round (isle/home/race.ts).
@@ -130,6 +129,8 @@ const family: Actor<Mother> = {
     }
   },
 }
+/** Whoever has just come. */
+const newest = (s: State): LiftMe | undefined => FROM.map((id) => s.cast[`duckling-${id}`] as LiftMe | undefined).find((c) => c && feastOf(c, s) !== null)
 /** Where the `i`th of hers stands, or walks. */
 const rowAt = (me: Mother, i: number): V3 => at(me.walks ? clamp(me.side - me.way * i * 1.25, NEAR - 1, FAR + 1) : me.side - me.way * (0.4 + i * 1.05))
 const add1 = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]]

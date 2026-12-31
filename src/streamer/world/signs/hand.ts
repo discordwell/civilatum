@@ -1,11 +1,14 @@
-import { dice, hex, type Frame, type RGB, type Sink } from '../../deadwatch/ending/mesh'
+import { dice, dot, FLOATS, hex, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { BOARD, plainly } from '../draw/kept'
 import { STUFF } from '../types'
 import { glyph, type Stroke } from './glyphs'
 
 // One tired person with one marker pen wrote everything on the island. No letter comes out twice the same, the line climbs a
 // little, and where the room runs out the last letters get narrow.
 
-export const INK = hex(0x302035), CHALK = hex(0xfff5d7), RED = hex(0xd8202f)
+export const INK = hex(0x1f1830), CHALK = hex(0xfff5d7)
+/** Red to write with: as light as other reds are it was gone from a white board as soon as that lay in the shade. */
+export const RED = hex(0xa50f1f)
 
 export interface Hand {
   /** How high a capital is, in metres. It gets smaller if the text does not fit into `wide`, `tall` and `lines`. */
@@ -237,11 +240,105 @@ function script(text: string, hand: Hand): Script {
   return it
 }
 
+/** For whoever checks what is written (signs/names.ts): it is told each text with its corners. */
+export const PEN: { hears: ((text: string, at: Float64Array, long: number) => void) | null } = { hears: null }
+
+/** What nobody writes on; and what somebody writes on that is no board: it has its own light, day and night, or a pattern for a colour. */
+const NOTHING = new Set<number>([STUFF.written, STUFF.chalked, STUFF.marker, STUFF.shade, STUFF.nothing, STUFF.cutting, STUFF.arrow, STUFF.cloud, STUFF.cloudlit])
+const OWN_LIGHT = new Set<number>([STUFF.flat, STUFF.glow, STUFF.screen, STUFF.pane, STUFF.window, STUFF.cheese, STUFF.water, STUFF.ice, STUFF.studs])
+/** So many corners before the words it looks for what they stand on, and so many triangles more once it has found some of it: that has been drawn right before them, and whoever moves is drawn anew in every picture. And how far behind
+ * them it may lie, in metres. */
+const BEFORE = 24000, MORE = 300, BEHIND = 0.55
+/** How light a colour is, as one sees it. The sun here is a late one and makes most of red (`warm`): a red board under white words is the first to be too light. */
+export const lightOf = ([r, g, b]: RGB, warm = false): number => (warm ? 0.45 : 0.21) * Math.max(r, 0) ** 2.2 + 0.72 * Math.max(g, 0) ** 2.2 + (warm ? 0.04 : 0.07) * Math.max(b, 0) ** 2.2
+/** So light, of its board, may dark ink be, and so light a board that somebody writes on in chalk: then one is four and a half times as light as the other also in the shade, where the board is held at 0.3 (draw/surface.ts,
+ * legible; scripts/signs.mjs counts it). A red or an orange pen is darker on white for it, and a red board under white letters too. */
+const MOST = { ink: 0.07, board: 0.073 }
+const dimmed = (c: RGB, k: number): RGB => { const u = k ** (1 / 2.2); return [c[0] * u, c[1] * u, c[2] * u] }
+/** The corners of the triangle one is at, as they lie in the frame of the words; so many points under the words, seven beside each other in three rows, and what is under each. */
+const flat = new Float64Array(6), POINTS = 21, under = new Float64Array(2 * POINTS)
+function inside([a, b, c, d, e, f]: Float64Array, u: number, v: number): boolean {
+  const p = (c! - a!) * (v - b!) - (d! - b!) * (u - a!), q = (e! - c!) * (v - d!) - (f! - d!) * (u - c!), r = (a! - e!) * (v - f!) - (b! - f!) * (u - e!)
+  return (p >= 0 && q >= 0 && r >= 0) || (p <= 0 && q <= 0 && r <= 0)
+}
+/**
+ * What the words stand on: whatever has just been drawn behind them and looks the same way. If it is lighter than their ink it becomes a board, all of it (draw/kept.ts), and the ink is dark enough for it; if the ink is the lighter one
+ * the board is. Whether the ink is dark, and its colour; null if there is nothing behind them. `all`: the thing is small and round (a can), and what is of the same stuff belongs to it on every side.
+ */
+export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: { w: number; h: number }, middle: boolean, colour: RGB, all = false): { dark: boolean; colour: RGB } | null {
+  const l = Math.hypot(...z) || 1, [left, foot] = middle ? [-w / 2, -h / 2] : [0, -h], aside = w * 0.35 + h * 1.5, found: number[] = []
+  // At a few points under the words: what is the nearest behind them there, how near it is, and which triangle.
+  under.fill(-Infinity)
+  const reach = all ? 9 : BEHIND, [ox, oy, oz] = o, [xx, xy, xz] = x, [yx, yy, yz] = y, zx = z[0] / l, zy = z[1] / l, zz = z[2] / l
+  let since = 0
+  for (let i = n - 3 * FLOATS, last = Math.max(0, n - BEFORE * FLOATS); i >= last; i -= 3 * FLOATS) {
+    if (!all && found.length && ++since > MORE) break
+    const raw = d[i + 9]!, deep = (d[i]! - ox) * zx + (d[i + 1]! - oy) * zy + (d[i + 2]! - oz) * zz
+    // Most of what comes along here lies somewhere else.
+    if (raw < 0 || deep > reach || deep < -reach) continue
+    const stuff = plainly(raw)
+    if (stuff > 49 || stuff % 1 || NOTHING.has(stuff)) continue
+    // A cloth has two sides in one place, and one sees either.
+    const nx = d[i + 3]!, ny = d[i + 4]!, nz = d[i + 5]!, turn = nx * zx + ny * zy + nz * zz
+    if ((stuff === STUFF.cloth ? Math.abs(turn) : turn) < (all ? 0.4 : 0.9) * Math.sqrt(nx * nx + ny * ny + nz * nz)) continue
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, near = -Infinity, far = Infinity
+    for (let k = 0; k < 3; k++) {
+      const c = i + k * FLOATS, a = d[c]! - ox, b = d[c + 1]! - oy, e = d[c + 2]! - oz, u = a * xx + b * xy + e * xz, v = a * yx + b * yy + e * yz, w_ = a * zx + b * zy + e * zz
+      flat[2 * k] = u
+      flat[2 * k + 1] = v
+      if (u < u0) u0 = u
+      if (u > u1) u1 = u
+      if (v < v0) v0 = v
+      if (v > v1) v1 = v
+      if (w_ > near) near = w_
+      if (w_ < far) far = w_
+    }
+    // So far round them it is still the same board.
+    if (near > (all ? 0.3 : 0.06) || far < -BEHIND || u1 < left - aside || u0 > left + w + aside || v1 < foot - h * 1.5 || v0 > foot + h * 2.5) continue
+    found.push(i)
+    since = 0
+    for (let k = 0; k < POINTS; k++) if (near > under[2 * k]! && inside(flat, left + (w * ((k % 7) + 0.5)) / 7, foot + (h * (Math.floor(k / 7) + 0.5)) / 3)) {
+      under[2 * k] = near
+      under[2 * k + 1] = i
+    }
+  }
+  // The stuff that is there most often is the board, and its colour what that has on the average; what has another one is its frame, or the wall it hangs on.
+  const often = new Map<number, number[]>()
+  for (let k = 0; k < POINTS; k++) if (under[2 * k]! > -Infinity) { const i = under[2 * k + 1]!, stuff = plainly(d[i + 9]!); often.set(stuff, [...(often.get(stuff) ?? []), i]) }
+  const [made, on] = [...often].reduce((a, b) => (b[1].length > a[1].length ? b : a), [-1, [] as number[]]), largest = on.length
+  const paint: RGB = [6, 7, 8].map((c) => on.reduce((sum, i) => sum + d[i + c]!, 0) / largest) as unknown as RGB, light = lightOf(paint)
+  if (!largest) return null
+  const ink = lightOf(colour), dark = light > ink * 1.01
+  // A painted face that takes no light has the light it was painted with. Under white words it takes it, or at night it would be as light as they are.
+  if (OWN_LIGHT.has(made) && (dark || made !== STUFF.flat)) return { dark, colour: dark && ink > light * MOST.ink ? dimmed(colour, (light * MOST.ink) / ink) : colour }
+  if (all) {
+    found.length = 0
+    for (let i = 0; i < n; i += 3 * FLOATS) if (plainly(d[i + 9]!) === made) found.push(i)
+  }
+  const least = light * 0.45, fades = Math.min(1, MOST.board / lightOf(paint, true))
+  for (const i of found) {
+    const own: RGB = [d[i + 6]!, d[i + 7]!, d[i + 8]!]
+    if (lightOf(own) < least || dot(own, paint) < (all ? 0.93 : 0.985) * Math.hypot(...own) * Math.hypot(...paint)) continue
+    for (let c = i; c < i + 3 * FLOATS; c += FLOATS) {
+      if (dark) { if (d[c + 9]! < BOARD) d[c + 9] = d[c + 9]! + BOARD } else {
+        if (fades < 1) d.set(dimmed([d[c + 6]!, d[c + 7]!, d[c + 8]!], fades), c + 6)
+        if (d[c + 9] === STUFF.flat) d[c + 9] = STUFF.matt
+      }
+    }
+  }
+  return { dark, colour: dark && ink > light * MOST.ink ? dimmed(colour, (light * MOST.ink) / ink) : colour }
+}
+
 /** Writes on a surface: the frame lies in it, x to the right as one reads, y up, z towards whoever reads. */
 export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
   const { l, at } = script(text, hand)
-  const { colour = INK, long = 1 } = hand
-  const stuff = hand.stuff ?? (colour[0] + colour[1] + colour[2] > 1.3 ? STUFF.chalked : STUFF.written)
+  PEN.hears?.(text, at, hand.long ?? 1)
+  const { long = 1 } = hand
+  const own = hand.stuff === undefined || hand.stuff === STUFF.marker, on = own ? onBoard(sink, f, l, hand.middle ?? true, hand.colour ?? INK) : null
+  // Drawn by itself, and laid on its board later: a grey or a white one is chalk, a coloured one a pen on something light.
+  const own_ = hand.colour ?? INK, how = lightOf(own_), pen = how < 0.18 || (how < 0.45 && Math.max(...own_) - Math.min(...own_) > 0.4)
+  const dark = on?.dark ?? pen, colour = on?.colour ?? (own && dark && how > MOST.ink ? dimmed(own_, MOST.ink / how) : own_)
+  const stuff = !own ? hand.stuff! : !dark ? STUFF.chalked : hand.stuff ?? STUFF.written
   const lift = 0.008 + l.unit * 0.05
   const { o, x: fx, y: fy } = f, [nx, ny, nz] = f.z
   // Of a marker one sees how it runs dry across the nib: that is told instead of its blue.
@@ -326,6 +423,18 @@ function penned(l: Laid, hand: Hand): Float64Array {
   } : undefined)
   return Float64Array.from(out)
 }
+
+/** A patch of fresh tar where `write` is to write in white on a floor: asphalt with the sun on it is too light for that. */
+export function tar(sink: Sink, f: Frame, text: string, hand: Hand): void {
+  const { w, h, high } = measure(text, hand), n = 18, by = high * 0.55
+  const rim = (i: number): V3 => {
+    const a = ((i % n) / n) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), k = (1 + 0.09 * Math.sin((i % n) * 2.4 + w)) / (Math.abs(c) ** 5 + Math.abs(d) ** 5) ** 0.2, [u, v] = [c * k * (w / 2 + by), d * k * (h / 2 + by)]
+    return [0, 1, 2].map((q) => f.o[q]! + f.x[q]! * u + f.y[q]! * v) as unknown as V3
+  }
+  sink.room(n * 3)
+  for (let i = 0; i < n; i++) for (const p of [f.o, rim(i), rim(i + 1)]) sink.corner(p[0], p[1], p[2], f.z[0], f.z[1], f.z[2], TAR, STUFF.matt)
+}
+const TAR: RGB = [0.13, 0.125, 0.18]
 
 /** The same lines for a drawing in HTML, a letter after the other: paths of a pen `pen` thick with round ends, y down, their middle at 0. */
 export function traced(text: string, hand: Hand): Written & { pen: number; paths: string[] } {

@@ -98,6 +98,8 @@ export interface Cut {
   lip?: Tint
   /** Rounded lip and parting line on moulded lettering. */
   mould?: boolean
+  /** Its back is another sheet, of this stuff, and as round at its edge as the front (moulded lettering). */
+  rear?: { c: RGB; stuff: number }
   /** What the faces and the edges are made of. */
   stuff?: number
   side?: number
@@ -117,7 +119,8 @@ export function cutout(s: Sink, f: Frame, outline: readonly P2[], o: Cut): void 
     for (const q of tris) s.corner(...p(q, x), ...n, tintAt(c, q[0], q[1]), stuff)
   }
   flat(faces, h, f.x, o.front)
-  if (o.back !== undefined || !bevel) flat(fill(outline, holes), -h, mul(f.x, -1), o.back ?? o.front)
+  if (o.rear && bevel) { s.room(faces.length); for (const q of faces) s.corner(...p(q, -h), ...mul(f.x, -1), o.rear.c, o.rear.stuff) }
+  else if (o.back !== undefined || !bevel) flat(fill(outline, holes), -h, mul(f.x, -1), o.back ?? o.front)
   else flat(fill(outline, holes), -h, mul(f.x, -1), o.edge)
   for (const [k, ring] of rings.entries()) for (let i = 0; i < ring.length; i++) {
     const [a, b] = [ring[i], ring[(i + 1) % ring.length]]
@@ -138,7 +141,7 @@ export function cutout(s: Sink, f: Frame, outline: readonly P2[], o: Cut): void 
     const near = h - bevel
     const row = (x: number, t: number) => [mix3(p(a, x), p(c, x), t), mix3(p(b, x), p(d, x), t)]
     const [u, v] = row(0, -0.082)
-    s.quad(p(a, -h), p(b, -h), p(b, -0.025), p(a, -0.025), out, edge, side)
+    s.quad(p(a, o.rear ? -near : -h), p(b, o.rear ? -near : -h), p(b, -0.025), p(a, -0.025), out, edge, side)
     s.quad(p(a, -0.025), p(b, -0.025), v, u, unit(add(out, f.x, -0.41)), mul(edge, 0.73), side)
     s.quad(u, v, p(b, 0.016), p(a, 0.016), unit(add(out, f.x, 0.58)), mix3(edge, lip, 0.33), side)
     s.quad(p(a, 0.016), p(b, 0.016), p(b, near), p(a, near), out, edge, side)
@@ -156,6 +159,11 @@ export function cutout(s: Sink, f: Frame, outline: readonly P2[], o: Cut): void 
     const normal = across.map(n => unit(add(n, f.x)))
     round(start, middle, across, normal, mix3(lip, edge, 0.34))
     round(middle, front, normal, [f.x, f.x], lip)
+    if (o.rear) {
+      const behind = mul(f.x, -1), [low, half, high] = [row(-near, 0), row(-near - bevel * Math.SQRT1_2, 1 - Math.SQRT1_2), row(-h, 1)], bent = across.map((n) => unit(add(n, behind)))
+      round(half, low, bent, across, mul(edge, 0.94))
+      round(high, half, [behind, behind], bent, edge)
+    }
     // Pinholes exposed by the cutter. A dark hollow with a lit lower rim.
     if (k && l > 0.035 && dice(i + 4 * k) > 0.24) {
       const r = Math.min(l * 0.28, 0.01 + 0.025 * dice(i + 7))

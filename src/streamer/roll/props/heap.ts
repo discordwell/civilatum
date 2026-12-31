@@ -75,7 +75,35 @@ function packBox(s: Sink) {
 }
 
 const stocks = [0xd1cfc5, 0xb3cbe0, 0xd0ae89, 0xc7c6c0, 0x55b476].map(hex)
-export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7, paper = 0, tip = 1) {
+/**
+ * The same as it is right before the eye (`fine` 1; less of it further off): no faces at all, but large folds that run round it every way, sharp where they stand out and worn white there, dark where they go in. The finer creases are the paper's own (STUFF.crumple).
+ */
+function crumpledBall(s: Sink, f: typeof WORLD, seed: number, stock: RGB, fine: number): void {
+  const n = Math.round(38 * fine), m = Math.round(22 * fine), waves = Array.from({ length: 7 }, (_, k) => {
+    const [a, h] = [dice(seed * 17 + k * 3) * tau, dice(seed * 17 + k * 3 + 1) * 2 - 1], l = Math.sqrt(1 - h * h)
+    return { x: Math.cos(a) * l, y: h, z: Math.sin(a) * l, often: 0.9 + k * 0.42, deep: 0.095 - k * 0.009, from: dice(seed * 17 + k * 3 + 2) }
+  })
+  // How far out it is in a direction, and how sharp a fold stands out there (over 0) or goes in.
+  const ball = (x: number, y: number, z: number): readonly [r: number, fold: number] => {
+    let r = 0.84, fold = 0
+    for (const w of waves) { const t = (x * w.x + y * w.y + z * w.z) * w.often + w.from, u = 1 - 4 * Math.abs(t - Math.floor(t) - 0.5); r += w.deep * u; fold += Math.sign(u) * Math.max(0, Math.abs(u) - 0.72) * 3.5 * (w.deep / 0.085) }
+    return [r, fold]
+  }
+  const local = (a: number, b: number): readonly [V3, number] => { const [x, y, z] = [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)], [r, fold] = ball(x, y, z); return [[x * r, Math.max(-0.855, y * r), z * r], fold] }
+  const ring = Array.from({ length: (m + 1) * n }, (_, k) => {
+    const a = ((k % n) / n) * tau, b = Math.max(0.02, Math.min(Math.PI - 0.02, (Math.floor(k / n) / m) * Math.PI)), e = 0.045, [q, fold] = local(a, b)
+    const side = sub(local(a + e, b)[0], local(a - e, b)[0]), down = sub(local(a, b + e)[0], local(a, b - e)[0]), c = cross(side, down), out = dot(c, q) < 0 ? -1 : 1, l = (Math.hypot(...c) || 1) * out
+    const c1 = fold > 0 ? mix3(stock, [1, 0.99, 0.95], Math.min(0.42, fold * 0.36)) : mul(stock, 1 + Math.max(-0.26, fold * 0.24))
+    return { at: atIn(f, [q[0], 0.855 + q[1], q[2]]), n: unit(add(add(mul(f.x, c[0] / l), f.y, c[1] / l), f.z, c[2] / l)), c: c1 }
+  })
+  s.room(m * n * 6)
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (const [u, v] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]] as const) {
+    const p = ring[v * n + (u % n)]!
+    s.corner(p.at[0], p.at[1], p.at[2], p.n[0], p.n[1], p.n[2], p.c, STUFF.crumple)
+  }
+}
+/** `soft`: right before the eye, 1, or not far off, a half: a ball without faces. */
+export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7, paper = 0, tip = 1, soft = 0) {
   const stock: RGB = stocks[paper]
   const around = Math.round(1.4 * high)
   const point = (i: number, j: number): V3 => {
@@ -87,15 +115,20 @@ export function paperBall(s: Sink, f = WORLD, seed = 0, high = 7, paper = 0, tip
   }
   const middle = atIn(f, [0, 0.855, 0])
   const fold = (a: V3, b: V3, c: V3, tint: RGB) => {
-    const n = unit(cross(sub(b, a), sub(c, a)))
-    tri(s, a, b, c, dot(n, sub(a, middle)) > 0 ? n : mul(n, -1), tint, STUFF.crumple)
+    const m = unit(cross(sub(b, a), sub(c, a))), n = dot(m, sub(a, middle)) > 0 ? m : mul(m, -1)
+    if (s instanceof Distant) return tri(s, a, b, c, n, tint, STUFF.crumple)
+    // Its faces bend towards each other.
+    s.room(3)
+    for (const p of [a, b, c]) s.corner(p[0], p[1], p[2], ...unit(add(mul(n, 0.38), unit(sub(p, middle)), 0.62)), tint, STUFF.crumple)
   }
   // Join the two closest neighbours on the next ring. The diagonal changes with the stagger.
   const back = mix3(stock, white, paper === 4 ? 0.39 : 0.54)
-  for (let j = 0; j < high; j++) for (let i = 0; i < around; i++) {
-    const turn = paper === 4
+  if (soft) crumpledBall(s, f, seed, stock, soft)
+  else for (let j = 0; j < high; j++) for (let i = 0; i < around; i++) {
+    // (The back of the sheet is white, and shows in a few faces: from afar.)
+    const turn = s instanceof Distant && paper === 4
       ? i % 4 === 1 && j === Math.round(high * (i % 3 === 1 ? 0.31 : 0.43))
-      : dice(i * 31 + j + seed) < 0.047
+      : s instanceof Distant && dice(i * 31 + j + seed) < 0.047
     if (j) fold(point(i, j), point(i + 1, j), point(i + j % 2, j + 1), turn ? back : stock)
     if (j < high - 1) fold(point(i + 1 - j % 2, j), point(i, j + 1), point(i + 1, j + 1), stock)
   }

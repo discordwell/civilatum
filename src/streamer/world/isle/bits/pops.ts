@@ -1,4 +1,4 @@
-import { add, box, clamp, cross, dice, FLOATS, hex, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, cross, dice, FLOATS, hex, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { line, puff } from '../../../roll/props/kit'
 import { write } from '../../signs'
 import { besides } from '../../signs/besides'
@@ -57,7 +57,7 @@ export function drawPops(b: Bits, sink: Sink, s: State, shot: Shot): void {
       // As many as it says, in a row, one after the other.
       for (let i = 0; i < (p.n ?? 4); i++) {
         const v = clamp((t - i * 4) / 26), at = add(add(o, x, (i - ((p.n ?? 4) - 1) / 2) * 0.42), [0, 1, 0], 0.15 + 5 * v * (1 - v) * 0.9), k = v > 0 && v < 1 ? 0.13 : 0
-        if (k) box(sink, turned(at, i + t * 0.2, t * 0.16), [k, k * 0.8, k], crumb, STUFF.gloss)
+        if (k) puff(sink, turned(at, i + t * 0.2, t * 0.16), [k, k * 0.8, k], crumb, 7, STUFF.gloss, 4)
       }
     }
   }

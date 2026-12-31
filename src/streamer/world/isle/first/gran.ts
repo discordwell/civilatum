@@ -1,20 +1,19 @@
+import { THROWN } from '../../hero/knitted'
 import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
 import { along, whereOn } from '../../places/ring/road'
 import type { State, V3, World } from '../../types'
-import type { Lift, LiftMe } from '../lift'
+import { HALT } from '../halt'
+import { justThere, type Lift, type LiftMe } from '../lift'
 import { byHim, flat, isFree } from './feet'
-import { metresTo } from '../route'
-import { firstOf, had, turnOf, waitsFor } from './state'
+import { had, turnOf, waitsFor } from './state'
 import { clearAhead } from './toys'
 
-// Grandma does not wait at one stop until somebody happens to come by: the first time she comes to where he is. Down out of the sky she sails, under her parasol, a little ahead of him
+// Grandma does not wait at one stop until somebody happens to come by: the first time she comes to where he is, as soon as he has brought the dummy home. Down out of the sky she sails, under her parasol, a little ahead of him
 // and beside his road, and there she stands and waves.
 
 /** Seconds she sails, from so high up; and so many metres ahead of where he will be by then. */
 const SAILS = 2.9, HIGH = 26, AHEAD = 15
-/** Metres along the road to her beach from which on she thinks of it, and seconds after he has brought the first one home at which she comes wherever he is. */
-const NEARBY = 450, LATE = 24
 /** Out of the way until then. */
 const AWAY: V3 = [2400, 40, 2400]
 /** How often she tries. */
@@ -67,14 +66,25 @@ export const sails: NonNullable<Lift['step']> = (me: LiftMe, s: State, w: World)
     if (flat(me.at, s.ride.at) < 45) return
     me.at = AWAY
   }
-  // Her beach is a long way off, and the first errand was a short one: she comes when she has half of it behind her already, or when nobody has wanted anything of him for long enough.
-  if (turnOf(s, 'waves') && s.tick - (firstOf(s)?.had.brought ?? 0) < LATE * 60 && metresTo(w, s.ride.at, w.spots['coast.grandma']!.at) > NEARBY) return
-  if (s.tick % 6 || !turnOf(s, 'waves') || !isFree(s) || s.ride.air || !clearAhead(s, SAILS + 2)) return
+  // One looks at the dummy and him first; and when he may roll on she is all but down.
+  if (s.tick % 6 || justThere(w, s, HALT - SAILS * 60 * 0.55) || !turnOf(s, 'waves') || !isFree(s) || s.ride.air || !clearAhead(s, SAILS + 2)) return
   const to = lands(s, w)
   if (!to) return
   me.own = { sail: { tick: s.tick, to, n: (sail?.n ?? 0) + 1 } }
   me.at = [to[0], to[1] + HIGH, to[2]]
   say(s, 'whee', 2, me.at, 0.7)
+}
+/** Ticks for which he does. */
+const SHOWS = 100
+/** She throws him what she has been knitting (hero/knitted.ts); and as soon as it is on he shows everybody. */
+export function warms(me: LiftMe, s: State): void {
+  if (me.got === undefined) return
+  const t = s.tick - me.since, on = Math.round(THROWN.on * 60)
+  if (t === Math.round(THROWN.goes * 60)) say(s, 'toss', 2, me.at, 0.6, 'grandma')
+  if (t === on + SHOWS && s.act?.kind === 'tada' && s.act.tick === s.tick - SHOWS) s.act = null
+  if (t !== on) return
+  say(s, 'warm', 3, s.ride.at, 1, 'grandma')
+  if (!s.fall && !s.held && !s.auto) s.act = { kind: 'tada', tick: s.tick }
 }
 /** How far her parasol is open: 1 in the air, and then it shuts. */
 export const parasolOf = (own: unknown, tick: number): number => {
