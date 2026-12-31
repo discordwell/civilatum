@@ -16,12 +16,11 @@ import { handsOn } from './hands'
 import { asks, Buttons, Hints } from './Hints'
 import { islandOf, restOf } from './island'
 import { asked, fetchPost, fetchSoon, post } from './letters'
-import { begun, rulesOf, tick } from './run'
+import { begun, rulesOf, since, TICK, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
 import './page.css'
 
-const TICK = 1000 / 60
 /** Between two pictures on a phone, in milliseconds: sixty a second are enough where the screen can do twice as many, and it stays cool. */
 const COOL = 8.9
 /** Milliseconds between two savings. */
@@ -124,8 +123,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
   }
   const frame = (now: number): State => {
     const m = me.current, i = m.hands?.read() ?? {}
-    // The first one a quarter of a tick ahead: then one comes in each picture on a screen of 60 or of 120.
-    if (!m.time || m.time < now - 200) m.time = now - TICK / 4
+    m.time = since(m.time, now)
     while (m.time + TICK <= now) {
       m.time += TICK
       if (shows.current) continue

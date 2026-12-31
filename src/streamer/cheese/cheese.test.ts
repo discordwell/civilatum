@@ -8,7 +8,7 @@ import { eyeOf } from '../world/ride'
 import type { State } from '../world/types'
 import { cheese } from './game'
 import { asks } from './Hints'
-import { begun, rulesOf, tick } from './run'
+import { begun, rulesOf, since, TICK, tick } from './run'
 import { takeUp } from './save'
 
 // The first minute of the page is made of what others own: the title of the plate, stood across the ring road, and the road that sings behind it.
@@ -123,4 +123,17 @@ it('out of the pause the eye goes round him', () => {
   cheese.key!(rulesOf(s), PRESS.resume, s, w)
   expect(rulesOf(s).pause).toBe(null)
   expect(go(90)).toBeGreaterThan(before * 0.75)
+})
+
+it('he goes on however slow the machine is, and never leaps', () => {
+  const second = (gap: number): number => {
+    let [was, ticks] = [0, 0]
+    for (let now = 5000; now < 15000; now += gap) for (was = since(was, now); was + TICK <= now; was += TICK) ticks++
+    return ticks / 10
+  }
+  for (const gap of [1000 / 120, 1000 / 60, 100, 190]) expect(second(gap)).toBeGreaterThan(58)
+  expect(second(250)).toBeGreaterThan(40)
+  expect(second(1000)).toBeGreaterThan(8)
+  // Back from another app after an hour: a fifth of a second, and not all of it.
+  expect((3.6e6 - since(5000, 3.6e6)) / TICK).toBeLessThanOrEqual(12.01)
 })
