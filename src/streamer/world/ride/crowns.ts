@@ -62,3 +62,12 @@ export function outOfLeaves(w: World, at: V3): V3 | null {
   }
   return out
 }
+/** Whether there are leaves between the two, or the second one is in some. */
+export function inLeaves(w: World, a: V3, b: V3): boolean {
+  const [dx, dz] = [b[0] - a[0], b[2] - a[2]], l = dx * dx + dz * dz || 1
+  return crownsOf(w).some(({ x, z, low, high, r }) => {
+    if (Math.abs(x - a[0]) > r + 20 || Math.abs(z - a[2]) > r + 20) return false
+    const u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / l)), y = a[1] + (b[1] - a[1]) * u
+    return Math.hypot(a[0] + dx * u - x, a[2] + dz * u - z) < r && y > low - 0.3 && y < high
+  })
+}

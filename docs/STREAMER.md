@@ -512,7 +512,7 @@ Nobody has to do anything on the island:
 - **The deleted games** stand in their places as arcade machines. The cheese is the coin: roll into the slot and you play it, and its
   goal or Esc brings you back. It counts for nothing on the stream, but the round is saved with the playtest.
 - **"mouse" is still in use** (1.0). Soon after the first hat a white arrow opens the Heap's menu and chooses `Empty Trash`, and over it a window opens as wide as the mountain: "The trash cannot be emptied. "mouse" is still in use." The arrow
-  turns round and looks at you. Every hat and everybody you bring home comes on that list, what is new by its name, and the window comes back, at most every two and a half minutes, with an arrow that has less patience each time. With nine hats and some of them home it names every one, far out of the
+  turns round and looks at you. Every hat and everybody you bring home comes on that list, what is new by its name, and the window comes back every two to four minutes, with an arrow that has less patience each time. With nine hats and some of them home it names every one, far out of the
   window. It hangs over everything but him, as a window does.
 - **The hour goes with what you have done** (1.0, until the button is pressed for the first time): early sun at the start, noon at the first place, afternoon at the second, a red evening while the
   arrow hunts you, then night, with lamps in the windows and everybody asleep beside a lantern; up the Heap you climb into the next morning, and whoever falls down it has his afternoon back. The stunt lot and the storm keep their own light.

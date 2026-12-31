@@ -28,6 +28,7 @@ export type Floor =
   | 'wet' | 'cloud'
 export interface Paint { floor: Floor; tint?: RGB }
 
+/** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 8 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
 /** The tenth number of a Sink's corner: how the painter lights a surface. The first five are the oldest, 6 to 9 are free, 10 to 19 are the pale ones; from 50 on it keeps its colour where
 /** The tenth number of a Sink's corner: how the painter lights a surface. 7 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
  * the place is still a plan (draw/kept.ts). */
@@ -39,11 +40,11 @@ export const STUFF = {
   cloud: 35, cloudlit: 36,
   /** Of the wastebasket: metal, but where Eye.open says so it is not in the picture between him and whoever looks. Its shadow stays. By roll/heap/cage.ts. */
   wire: 5,
-  /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
-   * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   /** What a screen shows, wherever it stands: it has its own light, day and night, hardly pales with distance and throws no shadow. `pane`: the same as glass one sees through a
    * little. By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
+  /** A shadow on what hangs over the picture (Look.over), and only there: it darkens what is there already. */
+  shade: 9,
   /** A window with somebody behind it: as it is painted by day, and at night most of them have a light on. */
   window: 42,
   /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
@@ -1126,12 +1127,11 @@ export interface Look {
   /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.
    * `much` 0 to 1. Written by places/heap, read by draw/. */
   well?: { wide: number; dark: number; light: number; much: number }
-  /** What stands still (Still.name) and is not there now. Written by places/heap, read by draw/. */
-  gone?: string
   /** Lines of light in a black room. Written by places/under, read by draw/wire.ts. */
   wires?: Wires | null
-  /** Something hangs over all of the picture but him, seen from that eye. By isle/story, read by draw/. */
-  over?: (eye: Eye, shape: number) => Hung | null
+  /** What hangs over the picture, before all of the world and only behind him: drawn into a Sink as it stands in the world, for whoever looks. It is laid over the finished picture as sharp
+   * as the screen is, at every quality (draw/over.ts). Of STUFF it knows `screen`, `pane` and `shade`. By isle/story. */
+  over?: (sink: Sink, shot: Shot) => void
 }
 /** What is drawn as lines of light and nothing else, and what lights it: a line is dark until something has touched it, or a sound runs over it. By places/under, read by draw/wire.ts. */
 export interface Wires {
@@ -1144,8 +1144,6 @@ export interface Wires {
   /** Sounds that run out from a point, seconds ago; the last three. */
   waves: readonly { at: V3; age: number }[]
 }
-/** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
-export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }

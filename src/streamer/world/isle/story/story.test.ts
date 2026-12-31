@@ -1,16 +1,20 @@
 import { beforeAll, expect, test } from 'vitest'
+import { viewOf } from '../../draw/eye'
 import { bigCheese, bigCheeseBeta } from '../../games/bigCheese'
 import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
-import { create, step } from '../../ride'
+import { create, eyeOf, step } from '../../ride'
 import { mend } from '../../saved'
 import type { Game, Input, State, World } from '../../types'
 import { cursorOf } from '../cursor'
 import { beside } from '../../places/heap/way/route'
 import { liftsOf, type LiftMe } from '../lift'
+import { towerOf } from '../tower'
 import { climbs, HOURS, morning } from './hour'
+import { SCRIPTS, handAt, paneAt } from './script'
+import { open, storyOf } from './story'
+import { handOf, LEAF, sceneOf } from './view'
 import { inUse, sentence } from './words'
-import { storyOf } from './story'
 
 let w: World
 beforeAll(() => { w = buildNow(bigCheese.map) })
@@ -153,4 +157,40 @@ test('whoever comes down the mountain again has the light back that he set out i
   expect((down.game as Rules).day!.now).toBe(HOURS.afternoon)
 
   for (let up = 0; up <= 1; up += 0.01) expect(Object.values(HOURS)).toContain(climbs(morning(), HOURS.afternoon, up))
+})
+
+// Whoever steered had the window at a quarter of the picture's width, for its size followed the room beside his hats from one picture to the next; and the arrow stood behind his hat just as it came to his
+// name (a check, 2026-12-30). The eye, the cheese and the hats all have a hand in how much room there is, each from a folder of its own.
+test('whoever swings about can go on reading: the window keeps its size, and the arrow is not behind his hats', () => {
+  for (const [seed, hats] of [[1, ['box']], [2, ['party', 'crown', 'duck']], [3, ['party', 'crown', 'duck', 'bowler', 'pancakes', 'cone']]] as const) for (const shape of [16 / 9, 0.46]) {
+    const s = onTheRing(bigCheese)
+    Object.assign(s, { found: [...hats], hats: [...hats], sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
+    const eye = () => eyeOf(w, s, shape, false, (own) => bigCheese.eye!(s.game as Rules, s, w, own, shape))
+    for (let i = 0; i < 60; i++) { run(bigCheese, s, 1, { drive: 1 }); eye() }
+    open(storyOf(s)!, s, 'first')
+    let [looks, hid, was] = [0, 0, 0]
+    while (storyOf(s)!.show) {
+      const t = s.tick / 60 + seed
+      run(bigCheese, s, 1, { drive: 1, lean: Math.sin(t * 2.1) > 0.5 ? 1 : Math.sin(t * 1.7) < -0.6 ? -1 : 0 })
+      const e = eye(), v = viewOf(e, shape), scene = sceneOf(s, e, shape)
+      if (!scene || s.fall || !scene.script.panes.some((p) => paneAt(p, scene.t).open > 0.99)) continue
+      const put = (p: readonly number[]): [number, number, number] => { const d = p.map((x, i) => x - e.at[i]!), on = (a: readonly number[]): number => d[0]! * a[0]! + d[1]! * a[1]! + d[2]! * a[2]!, far = on(v.ahead); return [on(v.right) / far / v.wide, on(v.up) / far / v.high, far] }
+      const side = (k: number): number => put([0, 1, 2].map((i) => scene.f.o[i]! + (scene.f.x[i]! * k * scene.wide) / 2))[0]
+      const width = (side(1) - side(-1)) / 2
+      expect(width, `hats ${hats.length}, ${shape.toFixed(2)}, after ${scene.t.toFixed(1)} s`).toBeGreaterThan(shape > 1 ? 0.33 : 0.45)
+      if (was) expect(Math.abs(width - was), `it jumps after ${scene.t.toFixed(1)} s`).toBeLessThan(0.02)
+      was = width
+      const hand = handOf(scene, s, e)
+      if (!hand?.before || handAt(SCRIPTS.first, scene.t).u < 1) continue
+      const him = towerOf(s).map((f) => put(f.o)), behind = LEAF.filter(([x, y]) => {
+        const q = put([0, 1, 2].map((i) => hand.point[i]! + (hand.right[i]! * x + hand.up[i]! * y) * hand.k))
+        return him.some((p) => Math.hypot((p[0] - q[0]) * v.wide, (p[1] - q[1]) * v.high) < 0.45 / p[2])
+      })
+      looks++
+      if (behind.length > 2) hid++
+    }
+    expect(looks).toBeGreaterThan(200)
+    // Upright there is no room beside a tall tower.
+    expect(hid, `behind his ${hats.length} hats, ${shape.toFixed(2)}`).toBeLessThan(looks * (shape > 1 ? 0.05 : 0.15))
+  }
 })
