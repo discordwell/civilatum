@@ -19,15 +19,24 @@ const SPLIT = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]] as const
 const CHUNK: readonly V3[] = [[0.85, 0.1, 0.15], [-0.75, -0.15, 0.2], [0.1, 0.7, -0.2], [-0.15, -0.6, 0.1], [0.15, 0.2, 0.8], [-0.1, -0.1, -0.85]]
 const SIDES = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [0, 4, 3], [4, 1, 3], [1, 5, 3], [5, 0, 3]] as const
 function lump(m: Sink, p: Piece, size: number, tint: RGB): void {
-  const f = turned(p.at, p.turn, p.turn * 0.7, p.turn * 1.3), [LUMP, FACES] = p.kind === 'chip' ? [SHARD, SPLIT] : [CHUNK, SIDES]
+  const f = turned(p.at, p.turn, p.turn * 0.7, p.turn * 1.3), round = p.kind !== 'chip', [LUMP, FACES] = round ? [CHUNK, SIDES] : [SHARD, SPLIT]
   const at = LUMP.map((q) => { const d = dirIn(f, q); return [p.at[0] + d[0] * size, p.at[1] + d[1] * size, p.at[2] + d[2] * size] as V3 })
+  // So small it lets the light through, like felt: none of its sides is black.
+  const soft = (x: number, y: number, z: number): V3 => unit([x * 0.7, y * 0.7 + 0.9, z * 0.7])
   for (const [a, b, c] of FACES) {
     const [A, B, C] = [at[a]!, at[b]!, at[c]!]
+    if (round) {
+      // A crumb has no edges one could see.
+      for (const q of [A, B, C]) {
+        const n = soft((q[0] - p.at[0]) / size, (q[1] - p.at[1]) / size, (q[2] - p.at[2]) / size)
+        m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
+      }
+      continue
+    }
     const flat = unit(cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C[0] - A[0], C[1] - A[1], C[2] - A[2]]))
     // Out of it, whichever way round its corners go.
     const out = flat[0] * (A[0] - p.at[0]) + flat[1] * (A[1] - p.at[1]) + flat[2] * (A[2] - p.at[2]) < 0 ? -1 : 1
-    // So small it lets the light through, like felt: none of its sides is black.
-    const n = unit([flat[0] * out * 0.7, flat[1] * out * 0.7 + 0.9, flat[2] * out * 0.7])
+    const n = soft(flat[0] * out, flat[1] * out, flat[2] * out)
     for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
   }
 }

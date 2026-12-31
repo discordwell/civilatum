@@ -90,22 +90,22 @@ const RUNS_OUT = 0.174
 function thump(fx: Fx, f: Foot, hard: number, v0: number): void {
   // Some of his own speed goes with it, or he is out of it before one has seen it.
   const along = mul(f.ahead, v0 * 0.8)
-  const tint = against(f), wide = 1.3 + 1.3 * hard, soft = f.floor.bit === 'drop' ? 0 : 1, n = Math.round((12 + 16 * hard) * soft)
+  const tint = against(f), wide = 1.2 + 1.4 * hard, n = f.floor.bit === 'drop' ? 0 : Math.round(9 + 19 * hard)
   for (const [k, low] of [[1, 0.13], [0.62, 0.2]] as const) for (let i = 0; i < n * k; i++) {
     const a = ((i + next(fx) * 0.6) / (n * k)) * 6.283, way = add(mul(f.ahead, Math.cos(a)), f.right, Math.sin(a))
     const v = ((wide * k * (0.9 + 0.2 * next(fx)) - 0.45) / RUNS_OUT)
-    dust(fx, add(add(f.at, way, 0.45), f.up, low), add(add(mul(way, v), along, 1), f.up, 0.25 + 0.45 * next(fx)), tint, 0.24 + 0.2 * hard, 1.4 + 0.8 * hard, 38)
+    dust(fx, add(add(f.at, way, 0.45), f.up, low), add(add(mul(way, v), along, 1), f.up, 0.25 + 0.45 * next(fx)), tint, 0.15 + 0.28 * hard, 0.8 + 1.3 * hard, 28 + 10 * hard)
   }
   // The cheese itself: a few good crumbs hop out to the sides, and hop once more.
   const many = hard < 0.25 ? 2 : Math.round(4 + 6 * hard)
   for (let i = 0; i < many; i++) {
     const a = ((i + next(fx) * 0.8) / many) * 6.283, way = add(mul(f.ahead, Math.cos(a)), f.right, Math.sin(a)), out = 1.2 + 1.7 * next(fx)
-    bit(fx, f, 'crumb', CRUMBS, add(add(f.at, way, 0.5), f.up, 0.12), add(add(mul(way, out), along, 0.75), f.up, 2.6 + 2.4 * hard * (0.5 + 0.7 * next(fx))), 1.2)
+    bit(fx, f, 'crumb', CRUMBS, add(add(f.at, way, 0.5), f.up, 0.12), add(add(mul(way, out), along, 0.75), f.up, 2.6 + 2.4 * hard * (0.5 + 0.7 * next(fx))), 1)
   }
 }
 
 /** Torn out of a lawn; and what a cheese that lies on its side leaves of the light where it has gone over something soft. */
-const SODS: readonly RGB[] = [[0.25, 0.16, 0.1], [0.19, 0.12, 0.08], [0.31, 0.21, 0.13]], TORN: RGB = [0.46, 0.38, 0.32], SCUFF: RGB = [0.4, 0.36, 0.4]
+const SODS: readonly RGB[] = [[0.25, 0.16, 0.1], [0.19, 0.12, 0.08], [0.31, 0.21, 0.13]], TORN: RGB = [0.46, 0.38, 0.32], SCUFF: RGB = [0.6, 0.56, 0.58]
 /** Over on its side it goes on (ride/skid.ts), and what it goes over shows it: a dark streak, dust to both sides, sods or stones; and where its edge strikes, a little dust. */
 function drags(fx: Fx, w: World, s: State, ticks: number): void {
   const c = skidOf(s), r = s.ride
@@ -128,10 +128,11 @@ function drags(fx: Fx, w: World, s: State, ticks: number): void {
     for (; fx.owes.bits >= 1; fx.owes.bits--) {
       const a = pm(fx), sod = soft && next(fx) < 0.55, crumb = !sod && next(fx) < 0.4
       bit(fx, f, sod ? 'stone' : crumb ? 'crumb' : kind, sod ? SODS : crumb ? CRUMBS : colours, add(add(add(back(), way, 0.6), side, a * 0.6), f.up, 0.1),
-        add(add(mul(way, v * (0.35 + 0.5 * next(fx))), side, a * 2.6), f.up, 1.4 + 2.6 * next(fx)), sod ? 1.3 : 1)
+        add(add(mul(way, v * (0.35 + 0.5 * next(fx))), side, a * 2.6), f.up, 1.4 + 2.6 * next(fx)), sod ? 1.1 : 0.85)
     }
   }
-  if (c.clacks > 0) for (let i = 0; i < 5; i++) {
+  if (c.clacks === 1) thump(fx, f, 0.4, v)
+  else if (c.clacks > 0) for (let i = 0; i < 5; i++) {
     const a = c.yaw + pm(fx) * 0.7, way: V3 = [Math.sin(a), 0, Math.cos(a)]
     dust(fx, add(add(c.foot, way, 0.95), f.up, 0.08), add(mul(way, 1.6 + next(fx)), f.up, 0.3), against(f), 0.15, 0.6 * c.clacks, 20)
   }

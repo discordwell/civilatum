@@ -6,24 +6,28 @@ import { DT, WHEEL, clamp } from './tuning'
 import { NONE, about, between, hubHeight, leaning, times, tipped, toQuat, unit } from './turns'
 
 // What one sees of the cheese in a fall. Where it lies for the rules, and when he has it again, is in fall.ts, and that wheel stops in its tracks: it weighs nothing. This one weighs
-// something. It goes on as fast as it went, on its side, and leaves a dark streak; its edge catches, it rears up and runs down like a coin somebody has dropped; and by the time he lays
-// his paws on it, it is where the other one is. Nothing in the rules reads it. It lives in the state, so that a film tells it again.
+// something. It goes on as fast as it went, on its side, and leaves a dark streak; it runs out, rocks like a coin somebody has dropped, never far off the ground, and lies there like a stone; and by
+// the time he stands on it, it is where the other one is. Nothing in the rules reads it. It lives in the state, so that a film tells it again.
 
 export type Show = NonNullable<Fall['show']>
 
 const T = {
   /** Seconds it skids, whatever its speed, how many of them when he fell only just now, and never farther than this (m). */
   skids: 0.78, soon: 0.36, most: 4.2,
-  /** Seconds until its edge catches, and from there until it lies; and the same soon after another fall. */
-  catches: 0.4, wobbles: 0.78, soonCatches: 0.16, soonWobbles: 0.42,
-  /** How far it lies over when it skids; how high it rears up when it catches, in radians off the ground, and in how many seconds. */
-  lies: 1.42, rears: 0.62, up: 0.13,
+  /** Seconds until it has nearly run out and begins to rock, and from there until it lies dead still; and the same soon after another fall. */
+  catches: 0.4, wobbles: 0.66, soonCatches: 0.16, soonWobbles: 0.38,
+  /** How far it lies over when it skids; how far off the ground its one edge comes when it rocks, in radians, and in how many seconds. No higher: at twice that it hung over its own shadow, and
+   * whoever saw it said a balloon (2026-12-31). What is heavy stays down. */
+  lies: 1.45, rears: 0.2, up: 0.1,
   /** The coin: turns of its edge, radians a second, first and last. */
-  round: [6.5, 34],
+  round: [8, 34],
   g: 27,
   /** From here on it finds its way to where the other one lies: how much of the way in a tick, at most; and how much of that it goes round instead of straight. */
-  homes: 0.042, bends: 0.75,
+  homes: 0.018, bends: 0.3,
 } as const
+
+/** Ticks until it is down on its side. */
+const SLAMS = 5
 
 const poseOf = (yaw: number, lean: number, turn: number): Quat => times(toQuat(leaning(yaw, lean)), about([0, 0, 1], -turn))
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
@@ -82,19 +86,19 @@ export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f:
   const lies = T.lies + (Math.abs(f.alone.v) > 2 && t < catches ? 0.05 * Math.sin(t * 95) * clamp(v / 6) : 0)
   const high = T.rears * (0.55 + 0.45 * clamp(Math.hypot(...c.out) + v / 6))
   // First down on its side; then up on its edge, and round and round, flatter and quicker.
-  const tilt = t < catches ? mix(Math.PI / 2 - Math.abs(c.lean), Math.PI / 2 - lies, 0.24) : mix(Math.PI / 2 - T.lies, high * (1 - u) ** 0.72, rears)
+  const tilt = t < catches ? mix(Math.PI / 2 - Math.abs(c.lean), Math.PI / 2 - lies, 0.24) : mix(Math.PI / 2 - T.lies, high * (1 - u) ** 0.85, rears)
   c.lean = c.side * (Math.PI / 2 - tilt)
   const round = t < catches ? 1.6 + v * 0.12 : u < 1 ? T.round[0] + (T.round[1] - T.round[0]) * u * u : 0
   const half = Math.floor(c.yaw / Math.PI)
   c.yaw -= c.side * round * DT
   // Its edge runs round, and it itself hardly turns: so something heavy goes down.
   c.turn += t < catches ? (v / r.radius) * DT * 0.6 : round * Math.cos(tilt) * DT * 0.86
-  // Each time its edge comes round it strikes the ground.
-  c.clacks = u > 0 && u < 1 && Math.floor(c.yaw / Math.PI) !== half ? (1 - u) ** 0.5 : 0
+  // It slams down on its side; and each time its edge comes round it strikes the ground again.
+  c.clacks = s.tick === c.tick + SLAMS ? 1 : u > 0 && u < 1 && Math.floor(c.yaw / Math.PI) !== half ? (1 - u) ** 0.5 : 0
   // ---- up and down
   const h = hubHeight(c.lean) * r.radius
   const ground = groundAt(w, near, free.at[0], c.foot[1] + WHEEL.climb, free.at[2])
-  if (t >= catches && c.rings > s.tick) (c.rings = s.tick), (c.vy = 1.1 * clamp(v / 5) + 0.3)
+  if (t >= catches && c.rings > s.tick) c.rings = s.tick
   c.vy -= T.g * DT
   const floor = (ground?.y ?? -Infinity) + h
   let y = c.at[1] + c.vy * DT
@@ -114,7 +118,7 @@ function joins(s: State, f: Fall, c: Show): void {
   const { q: [x, y, z, w] } = f.thing
   // Measured once: the other one turns under his paws meanwhile, and asked anew each tick for the shorter way round it would change its mind.
   c.left ??= { by: [c.at[0] - f.thing.at[0], c.at[1] - f.thing.at[1], c.at[2] - f.thing.at[2]], q: times([-x, -y, -z, w], c.q) }
-  const u = clamp((s.tick - f.heave + 1) / Math.max(1, (f.on - f.heave) * 0.5)), k = 1 - u * u * (3 - 2 * u)
+  const u = clamp((s.tick - f.heave + 1) / Math.max(1, (f.on - f.heave) * 0.85)), k = 1 - u * u * (3 - 2 * u)
   c.at = [f.thing.at[0] + c.left.by[0] * k, f.thing.at[1] + c.left.by[1] * k, f.thing.at[2] + c.left.by[2] * k]
   c.q = times(f.thing.q, between(NONE, c.left.q, k))
   c.scrapes = c.clacks = 0
