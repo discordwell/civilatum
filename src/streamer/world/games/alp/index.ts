@@ -33,8 +33,9 @@ export const game: Game<Rules> = {
   draw: (_r, sink, s, w, shot) => air.draw(sink, s, w, shot),
   hero(r, sink, s, w, shot) { if (!r.first || !wake.hero(r.first, sink, s, w, shot)) himself(sink, w, s, shot, 'alp') },
   look(r, s, w) {
-    const hour = lightAt(r.hour), sun = hour.light.sun && wake.sunOf(r.first, s, w, hour.light.sun)
-    return { style: 'alp', hour: sun ? { ...hour, light: { ...hour.light, sun } } : hour }
+    const hour = lightAt(r.hour), { sun, glow } = hour.light, blade = sun && wake.sunOf(r.first, s, w, sun)
+    // Out of the dark one sees it brighter than it is.
+    return { style: 'alp', hour: blade && glow ? { ...hour, light: { ...hour.light, sun: blade, glow: [glow[0] * 1.7, glow[1] * 1.6, glow[2] * 1.4] } } : hour }
   },
   // The tune gets richer with each bell; while the great one sounds nobody plays.
   hear: (r, s) => ({ rich: r.eve && r.eve.is !== 'calls' ? 1 : (r.bells.length / 12) ** 0.8, ...(stillness(s) !== null && { hush: true }) }),
