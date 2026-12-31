@@ -12,11 +12,14 @@ const GREY: readonly [RGB, RGB] = [[0.4, 0.4, 0.43], [0.8, 0.8, 0.82]]
 // The solid pieces, as small as they are: a few triangles each, through the sink like everything else that moves. The soft ones are painted
 // by draw/puffs.ts.
 
-/** A crumb: four faces, no two the same. */
-const LUMP: readonly V3[] = [[0.9, -0.35, 0.1], [-0.55, -0.45, 0.75], [-0.5, -0.4, -0.8], [0.05, 0.85, 0.05]]
-const FACES = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]] as const
+/** A bit of stone or card: four faces, no two the same. */
+const SHARD: readonly V3[] = [[0.9, -0.35, 0.1], [-0.55, -0.45, 0.75], [-0.5, -0.4, -0.8], [0.05, 0.85, 0.05]]
+const SPLIT = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]] as const
+/** One of cheese has eight: torn off, and nowhere pointed; with four it was a snippet of paper. */
+const CHUNK: readonly V3[] = [[0.85, 0.1, 0.15], [-0.75, -0.15, 0.2], [0.1, 0.7, -0.2], [-0.15, -0.6, 0.1], [0.15, 0.2, 0.8], [-0.1, -0.1, -0.85]]
+const SIDES = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [0, 4, 3], [4, 1, 3], [1, 5, 3], [5, 0, 3]] as const
 function lump(m: Sink, p: Piece, size: number, tint: RGB): void {
-  const f = turned(p.at, p.turn, p.turn * 0.7, p.turn * 1.3)
+  const f = turned(p.at, p.turn, p.turn * 0.7, p.turn * 1.3), [LUMP, FACES] = p.kind === 'crumb' ? [CHUNK, SIDES] : [SHARD, SPLIT]
   const at = LUMP.map((q) => { const d = dirIn(f, q); return [p.at[0] + d[0] * size, p.at[1] + d[1] * size, p.at[2] + d[2] * size] as V3 })
   for (const [a, b, c] of FACES) {
     const [A, B, C] = [at[a]!, at[b]!, at[c]!]

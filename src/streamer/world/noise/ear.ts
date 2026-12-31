@@ -297,7 +297,9 @@ export function ears() {
     const dry = 1 - 0.85 * clamp(r.wet)
     it.roll.on(r.floor, riding ? r.v : 0, down ? dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
     // It slips when he brakes, or when a bend is too much for it (Wheel.skid).
-    it.skids.slide(r.floor, down ? (r.skid ?? 0) * 6.5 * dry : 0, v, t, clamp(-r.lean, -1, 1) * 0.3)
+    // On its side after a fall it drags over the ground (ride/skid.ts).
+    const drags = s.fall?.show?.scrapes ?? 0
+    it.skids.slide(r.floor, drags ? drags * 7 : down ? (r.skid ?? 0) * 6.5 * dry : 0, drags ? 9 * drags : v, t, clamp(-r.lean, -1, 1) * 0.3)
     it.always.lean(riding ? clamp((Math.max(Math.abs(r.lean) * 0.9, r.danger) - 0.3) / 0.7) : 0, r.lean, t)
     // Out of the sky he falls without his wheel: wind, and a whistle that sinks with him.
     const sky = s.held === 'sky' && s.fall ? s.fall.him : null
@@ -336,18 +338,20 @@ export function ears() {
     lay = r.turn
     // It lies down like a coin: wow, wow, wowowow.
     const f = s.fall
-    const coin = f && f.kind !== 'thrown' && s.tick >= f.alone.coin
-    const u = coin ? (s.tick - f.alone.coin) / 60 / 1.9 : 1
+    // As one sees it, if one sees it (ride/skid.ts): first it skids, and rings only when its edge has caught.
+    const rolls = f?.show ? { yaw: f.show.yaw, coin: f.show.rings } : f?.alone
+    const coin = f && rolls && f.kind !== 'thrown' && s.tick >= rolls.coin
+    const u = coin ? (s.tick - rolls.coin) / 60 / 1.9 : 1
     if (coin && u < 1) {
-      const fast = Math.abs(wrap(f.alone.yaw - coinAt)) / dt
-      it.always.coin(f.alone.yaw, clamp(fast, 0, 40), u, 1, t)
-      if (u > 0.94 && notes !== f.alone.coin) (notes = f.alone.coin), it.mx.play(thunkOn(r.floor, 3), t + 0.1, { kind: 'ground', gain: 0.8, rate: 1.25 })
+      const fast = Math.abs(wrap(rolls.yaw - coinAt)) / dt
+      it.always.coin(rolls.yaw, clamp(fast, 0, 40), u, 1, t)
+      if (u > 0.94 && notes !== rolls.coin) (notes = rolls.coin), it.mx.play(thunkOn(r.floor, 3), t + 0.1, { kind: 'ground', gain: 0.8, rate: 1.25 })
     } else {
       it.always.coin(0, 0, 0, 0, t)
       // Before it falls over it still rolls, alone.
       if (f && !coin && f.kind !== 'thrown') it.roll.on(r.floor, f.alone.v, Math.abs(f.thing.v[1]) < 2 ? 0.7 : 0, 0, t)
     }
-    if (coin) coinAt = f.alone.yaw
+    if (coin) coinAt = rolls.yaw
     // One squeak, for ever, and never in time with the tune.
     if (s.bugs.includes('squeakLoop') && s.tick % 37 < Math.round(dt * 60)) it.mx.play(squeak('hello', 0), t, { kind: 'mouth', gain: 0.9 })
     // He runs after it.

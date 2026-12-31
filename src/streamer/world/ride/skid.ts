@@ -1,0 +1,110 @@
+import type { Fall, Quat, State, V3, Wheel, World } from '../types'
+import type { Near } from './bodies'
+import { groundAt } from './ground'
+import { aside, before } from './room'
+import { DT, WHEEL, clamp } from './tuning'
+import { about, between, hubHeight, leaning, times, tipped, toQuat, unit } from './turns'
+
+// What one sees of the cheese in a fall. Where it lies for the rules, and when he has it again, is in fall.ts, and that wheel stops in its tracks: it weighs nothing. This one weighs
+// something. It goes on as fast as it went, on its side, and leaves a dark streak; its edge catches, it rears up and runs down like a coin somebody has dropped; and by the time he lays
+// his paws on it, it is where the other one is. Nothing in the rules reads it. It lives in the state, so that a film tells it again.
+
+export type Show = NonNullable<Fall['show']>
+
+const T = {
+  /** Seconds it skids, whatever its speed, how many of them when he fell only just now, and never farther than this (m). */
+  skids: 0.78, soon: 0.36, most: 4.2,
+  /** Seconds until its edge catches, and from there until it lies; and the same soon after another fall. */
+  catches: 0.4, wobbles: 0.78, soonCatches: 0.16, soonWobbles: 0.42,
+  /** How far it lies over when it skids; how high it rears up when it catches, in radians off the ground, and in how many seconds. */
+  lies: 1.42, rears: 0.62, up: 0.13,
+  /** The coin: turns of its edge, radians a second, first and last. */
+  round: [6.5, 34],
+  g: 27,
+  /** From here on it finds its way to where the other one lies: how much of the way in a tick, at most; and how much of that it goes round instead of straight. */
+  homes: 0.042, bends: 0.75,
+} as const
+
+const poseOf = (yaw: number, lean: number, turn: number): Quat => times(toQuat(leaning(yaw, lean)), about([0, 0, 1], -turn))
+const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
+
+/** He is off it: from where one saw it last (`from`), leaning like that, and as fast as it went. */
+export function skids(s: State, f: Fall, r: Wheel, from: V3, v: V3): void {
+  const fast = Math.hypot(v[0], v[2]), time = f.again ? T.soon : T.skids
+  const most = Math.min(fast, (2 * T.most) / time)
+  const k = fast ? most / fast : 0
+  f.show = {
+    tick: s.tick, at: from, q: poseOf(f.alone.yaw, f.alone.lean, f.alone.turn), v: [v[0] * k, 0, v[2] * k], brakes: most / time, vy: 0,
+    yaw: f.alone.yaw, lean: f.alone.lean, turn: f.alone.turn, side: Math.sign(f.alone.lean) || 1, scrapes: 0, clacks: 0, rings: 1e9,
+    out: [f.thing.at[0] - from[0], f.thing.at[2] - from[2]], home: f.thing.at, foot: [from[0], from[1] - hubHeight(f.alone.lean) * r.radius, from[2]],
+  }
+}
+
+export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
+  const c = f.show
+  if (!c) return
+  // It comes to him out of the sky, or lies in the water: there is only the one.
+  if (f.wet || f.came) return void (f.show = undefined)
+  const t = (s.tick - c.tick) * DT
+  if (s.tick >= f.heave) return joins(s, f, c)
+  const [catches, wobbles] = f.again ? [T.soonCatches, T.soonWobbles] : [T.catches, T.wobbles]
+  const was = c.at
+  // ---- along the ground
+  const v = Math.hypot(c.v[0], c.v[2]), slower = v ? Math.max(0, v - c.brakes * DT) / v : 0
+  c.v = [c.v[0] * slower, 0, c.v[2] * slower]
+  // It leans about its low edge: its middle comes over to that side as it goes down.
+  const over = Math.min(1, DT / (catches * 0.7)) * (t < catches * 0.7 ? 1 : 0)
+  let [dx, dz] = [c.v[0] * DT + c.out[0] * over, c.v[2] * DT + c.out[1] * over]
+  c.home = [c.home[0] + (f.thing.at[0] - c.home[0]) * 0.08, f.thing.at[1], c.home[2] + (f.thing.at[2] - c.home[2]) * 0.08]
+  const homes = T.homes * clamp((t - catches) / 0.3) * (f.again ? 2 : 1)
+  const [hx, hz] = [c.home[0] - c.at[0], c.home[2] - c.at[2]]
+  // Round to him and not straight, the way a coin runs.
+  const bends = T.bends * c.side * clamp(1.6 - t / (catches + wobbles) * 1.6)
+  dx += (hx + hz * bends) * homes
+  dz += (hz - hx * bends) * homes
+  const to = before(w, near, c.at, [c.at[0] + dx, c.at[1], c.at[2] + dz])
+  const free = aside(w, near, to, c.q, r.radius)
+  if (free.n && c.v[0] * free.n[0] + c.v[2] * free.n[2] < 0) c.v = [c.v[0] * -0.3, 0, c.v[2] * -0.3]
+  // ---- how it lies
+  const u = clamp((t - catches) / wobbles), rears = clamp((t - catches) / T.up)
+  const lies = T.lies + (Math.abs(f.alone.v) > 2 && t < catches ? 0.05 * Math.sin(t * 95) * clamp(v / 6) : 0)
+  const high = T.rears * (0.55 + 0.45 * clamp(Math.hypot(...c.out) + v / 6))
+  // First down on its side; then up on its edge, and round and round, flatter and quicker.
+  const tilt = t < catches ? mix(Math.PI / 2 - Math.abs(c.lean), Math.PI / 2 - lies, 0.24) : mix(Math.PI / 2 - T.lies, high * (1 - u) ** 0.72, rears)
+  c.lean = c.side * (Math.PI / 2 - tilt)
+  const round = t < catches ? 1.6 + v * 0.12 : u < 1 ? T.round[0] + (T.round[1] - T.round[0]) * u * u : 0
+  const before_ = Math.floor(c.yaw / Math.PI)
+  c.yaw -= c.side * round * DT
+  c.turn += t < catches ? (v / r.radius) * DT * 0.6 : -round * Math.cos(tilt) * DT * 0.93
+  // Each time its edge comes round it strikes the ground.
+  c.clacks = u > 0 && u < 1 && Math.floor(c.yaw / Math.PI) !== before_ ? (1 - u) ** 0.5 : 0
+  // ---- up and down
+  const h = hubHeight(c.lean) * r.radius
+  const ground = groundAt(w, near, free.at[0], c.foot[1] + WHEEL.climb, free.at[2])
+  if (t >= catches && c.rings > s.tick) (c.rings = s.tick), (c.vy = 2.4 * clamp(v / 5) + 0.5)
+  c.vy -= T.g * DT
+  const floor = (ground?.y ?? -Infinity) + h
+  let y = c.at[1] + c.vy * DT
+  if (y <= floor) [y, c.vy] = [Math.min(floor, c.at[1] + 14 * DT), 0]
+  c.at = [free.at[0], y, free.at[2]]
+  const q = poseOf(c.yaw, c.lean, c.turn), n = ground?.n ?? [0, 1, 0]
+  // As flat as the ground is there.
+  const k = clamp(1 - tilt * 1.5)
+  c.q = ground && y - floor < 0.3 ? times(tipped(unit([n[0] * k, 1 - k + n[1] * k, n[2] * k])), q) : q
+  c.foot = [c.at[0], c.at[1] - h, c.at[2]]
+  // How hard it scrapes: as long as it is down and goes sideways over the ground.
+  c.scrapes = y - floor < 0.08 ? clamp((flat(was, c.at) / DT - 0.8) / 4) * (t < catches ? 1 : 0.6 * (1 - u)) : 0
+}
+
+/** He has his paws on it: what is left between the two is gone before it stands. */
+function joins(s: State, f: Fall, c: Show): void {
+  c.left ??= { by: [c.at[0] - f.thing.at[0], c.at[1] - f.thing.at[1], c.at[2] - f.thing.at[2]], q: c.q }
+  const u = clamp((s.tick - f.heave + 1) / Math.max(1, (f.on - f.heave) * 0.5)), k = 1 - u * u * (3 - 2 * u)
+  c.at = [f.thing.at[0] + c.left.by[0] * k, f.thing.at[1] + c.left.by[1] * k, f.thing.at[2] + c.left.by[2] * k]
+  c.q = between(f.thing.q, c.left.q, k * k)
+  c.scrapes = c.clacks = 0
+}
+const mix = (a: number, b: number, u: number): number => a + (b - a) * u
+
+/** The cheese as one sees it while he is off it. */
+export const cheeseOf = (f: Fall): Pick<Fall['thing'], 'at' | 'q'> => f.show ?? f.thing

@@ -78,6 +78,63 @@ function ring(fx: Fx, f: Foot, hard: number): void {
   if (hard > 0.3) many('crumb', Math.round(9 * hard), CRUMBS, 2 + 2 * hard)
 }
 
+/** How bright a colour is, for the eye. */
+const bright = ([a, b, c]: RGB): number => 0.3 * a + 0.59 * b + 0.11 * c
+/** Dust in a colour one sees there: two steps lighter than the ground, or darker where that is light itself. */
+const against = (f: Foot): RGB => (bright(f.ground) > 0.5 ? mul(mix3(f.ground, [0.42, 0.33, 0.27], 0.35), 0.62) : mix3(f.ground, [1, 0.96, 0.88], 0.7))
+
+/** So far (m) a puff gets in 0.3 s for each metre a second it sets out with: the air holds it back (memory.ts). */
+const RUNS_OUT = 0.174
+/** He is down: all his weight goes into the ground, and out from under him runs a ring, low and quick, to two and a half times his radius in 0.3 s. The harder the wider and the thicker. */
+function thump(fx: Fx, f: Foot, hard: number, v0: number): void {
+  // Some of his own speed goes with it, or he is out of it before one has seen it.
+  const along = mul(f.ahead, v0 * 0.8)
+  const tint = against(f), wide = 1.3 + 1.3 * hard, soft = f.floor.bit === 'drop' ? 0 : 1, n = Math.round((12 + 16 * hard) * soft)
+  for (const [k, low] of [[1, 0.13], [0.62, 0.2]] as const) for (let i = 0; i < n * k; i++) {
+    const a = ((i + next(fx) * 0.6) / (n * k)) * 6.283, way = add(mul(f.ahead, Math.cos(a)), f.right, Math.sin(a))
+    const v = ((wide * k * (0.9 + 0.2 * next(fx)) - 0.45) / RUNS_OUT)
+    dust(fx, add(add(f.at, way, 0.45), f.up, low), add(add(mul(way, v), along, 1), f.up, 0.25 + 0.45 * next(fx)), tint, 0.21 + 0.17 * hard, 0.95 + 0.4 * hard, 33)
+  }
+  // The cheese itself: a few good crumbs hop out to the sides, and hop once more.
+  const many = hard < 0.25 ? 2 : Math.round(4 + 6 * hard)
+  for (let i = 0; i < many; i++) {
+    const a = ((i + next(fx) * 0.8) / many) * 6.283, way = add(mul(f.ahead, Math.cos(a)), f.right, Math.sin(a)), out = 1.2 + 1.7 * next(fx)
+    bit(fx, f, 'crumb', CRUMBS, add(add(f.at, way, 0.5), f.up, 0.12), add(add(mul(way, out), along, 0.75), f.up, 2.6 + 2.4 * hard * (0.5 + 0.7 * next(fx))), 1.5)
+  }
+}
+
+/** Over on its side it goes on, and what it goes over shows it: a dark streak, dust to both sides, sods or stones; and where its edge strikes, a little of all that. */
+const SODS: readonly RGB[] = [[0.36, 0.25, 0.17], [0.27, 0.19, 0.13], [0.45, 0.32, 0.2]], TORN: RGB = [0.3, 0.24, 0.2]
+function skids(fx: Fx, w: World, s: State, ticks: number): void {
+  const c = s.fall?.show, r = s.ride
+  if (!c || r.kind !== 'wheel') return
+  const f = { ...footOf(w, r), at: c.foot }, { bit: kind, colours, bits } = f.floor, v = Math.hypot(c.v[0], c.v[2])
+  if (kind === 'drop') return
+  const grass = kind === 'blade', soft = grass || kind === 'grain' || f.floor.track > 0
+  if (c.scrapes > 0.08) {
+    const way: V3 = v > 0.3 ? [c.v[0] / v, 0, c.v[2] / v] : f.ahead, side: V3 = [-way[2], 0, way[0]], last = fx.ruts.at(-1)
+    const far = last ? Math.hypot(last.at[0] - c.foot[0], last.at[2] - c.foot[2]) : Infinity
+    if (far > STEP * 0.7) rut(fx, { tick: s.tick, at: add(c.foot, f.up, 0.014), side: mul(side, 0.3 + 0.34 * c.scrapes), deep: clamp(0.35 + c.scrapes), tint: soft ? TORN : SMEAR, stays: f.floor.stays + 1, cut: far > 1.4 })
+    /** Somewhere on the way it has come since the last picture: all in one point they would be a ball. */
+    const back = (): V3 => add(c.foot, c.v, (-ticks / 60) * next(fx))
+    fx.owes.dust = Math.min(fx.owes.dust + ticks * 1.6 * c.scrapes, 9)
+    for (; fx.owes.dust >= 1; fx.owes.dust--) {
+      const a = pm(fx)
+      dust(fx, add(add(back(), side, a * 0.95), f.up, 0.08), add(add(mul(way, v * (0.3 + 0.5 * next(fx))), side, a * 3), f.up, 0.4 + 0.9 * next(fx)), against(f), 0.13 + 0.09 * next(fx), 0.8 * Math.max(0.5, Math.min(1, f.floor.dust + 0.3)), 26)
+    }
+    fx.owes.bits = Math.min(fx.owes.bits + ticks * (0.9 + bits) * c.scrapes, 9)
+    for (; fx.owes.bits >= 1; fx.owes.bits--) {
+      const a = pm(fx), sod = soft && next(fx) < 0.55, crumb = !sod && next(fx) < 0.4
+      bit(fx, f, sod ? 'stone' : crumb ? 'crumb' : kind, sod ? SODS : crumb ? CRUMBS : colours, add(add(add(back(), way, 0.6), side, a * 0.6), f.up, 0.1),
+        add(add(mul(way, v * (0.35 + 0.5 * next(fx))), side, a * 2.6), f.up, 1.4 + 2.6 * next(fx)), sod ? 1.7 : 1.2)
+    }
+  }
+  if (c.clacks > 0) for (let i = 0; i < 5; i++) {
+    const a = c.yaw + pm(fx) * 0.7, way: V3 = [Math.sin(a), 0, Math.cos(a)]
+    dust(fx, add(add(c.foot, way, 0.95), f.up, 0.08), add(mul(way, 1.6 + next(fx)), f.up, 0.3), against(f), 0.15, 0.6 * c.clacks, 20)
+  }
+}
+
 /** A letter as tall as a house comes down flat, its middle at `at`: from under it dust is pressed out to all sides. */
 function thud(fx: Fx, f: Foot, at: V3): void {
   for (let i = 0; i < 20; i++) {
@@ -109,7 +166,7 @@ function lands(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
 function heard(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
   const p = clamp(m.power)
   const own = m.what === undefined
-  if (m.kind === 'land' && own) ring(fx, f, p)
+  if (m.kind === 'land' && own) (thump(fx, f, p, s.ride.v), ring(fx, f, p * 0.35))
   else if (m.kind === 'land') ring(fx, { ...f, at: [m.at[0], m.at[1] - (m.what === 'him' ? 0.45 : 0.9), m.at[2]] }, p * 0.5)
   else if (m.kind === 'letter') thud(fx, f, m.at)
   else if (m.kind === 'jump') ring(fx, f, 0.12 + 0.2 * p)
@@ -153,6 +210,7 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   const fast = clamp((v - 4.5) / 8.5, 0, 1.2), lies = clamp(Math.abs(r.lean) / 0.6)
   const outside = -Math.sign(r.lean) * clamp(skid * 1.6 + lies * fast)
   melts(fx, s, r, f, outside, ticks)
+  skids(fx, w, s, ticks)
   if (s.fall || s.held || s.rail || r.air || r.wet > 0.6) return
   const moved = add(r.at, fx.was, -1)
   const back = (): V3 => add(add(r.at, moved, -next(fx)), f.ahead, -0.42 * way)

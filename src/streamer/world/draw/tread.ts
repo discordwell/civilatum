@@ -90,6 +90,17 @@ export function tread(gl: GL) {
       }
       holds(s)
       press(s)
+      // On its side it lies the grass down as wide as it is (ride/skid.ts).
+      const lying = s.fall?.show
+      if (lying && tick !== last.tick) {
+        const rows = new Set<number>(), [cx, , cz] = lying.foot, R = 1.05
+        for (let j = Math.floor((cz - R) / STEP); j <= (cz + R) / STEP; j++) for (let i = Math.floor((cx - R) / STEP); i <= (cx + R) / STEP; i++) {
+          if (Math.hypot((i + 0.5) * STEP - cx, (j + 0.5) * STEP - cz) > R) continue
+          data[wrap(j) * DOTS + wrap(i)] = tick / 60
+          rows.add(wrap(j))
+        }
+        upload(rows)
+      }
       const far = Math.hypot(x - last.x, z - last.z)
       if (tick === last.tick || ride.air > 2 || s.fall) {
         if (ride.air > 2 || s.fall) last = { w, tick, x, z }
