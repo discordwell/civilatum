@@ -15,7 +15,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 
 - **What** (`streamer/world/isle/first/`, `isle/{pile,stops,route}.ts`, `isle/story/`, `film/worth.ts`): the first passenger is the dummy, by 18 s at the latest (`BY`), 113 m along the ring; his carton stands at 173 m, or 40 to 96 m before
   whoever is somewhere else, and gets up after 5 s without coming nearer. The window over the mountain 24 s -> from 3.4 s after he got on, or 2 s after the first hat, and for 6.5 s -> 3 s. Grandma 8 s after the duck -> 3 s, once her beach is under 450 m or 24 s after the
-  first one is home. Who has the word loses it no more to somebody 40 m nearer, only to one whose place is under 40 m away or in plain sight; the metres grow only after 2.5 s the wrong way, and one beside the roads counts 1.7. Whoever was lost stands at the next corner after 4 s (70).
+  first one is home. Who has the word loses it no more to somebody 40 m nearer, only to one whose place is under 40 m away or in plain sight; the metres grow only after 2.5 s the wrong way, and one beside the roads counts 2.6. Whoever was lost stands at the next corner after 4 s (70).
   "clip that?" not in the first 40 s of somebody new.
 - **Why**: two strangers: nobody wanted anything of him for more than a minute, the first errand was 390 to 560 m, tag and passenger pointed two ways.
 - **Measured** (`isle/first/hands.check.ts 3`, eight hands, 24 rides): somebody on top by 20 s 3 -> 24, brought by 60 s 0 -> 24, the window by 35 s 15 -> 23, asked for a clip before 40 s 24 -> 0. `isle/lift.check.ts 6 6`: brought in six minutes, W alone 0.5 -> 1.8, a beginner
