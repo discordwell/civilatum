@@ -2,7 +2,7 @@ import { add, atIn, ball, box as cube, hex, mul, turned } from '../../../deadwat
 import { white } from '../../../roll/props/kit'
 import { blow, gust, hop } from '../../isle/pocket/hop'
 import { ways } from '../../isle/pocket/kind'
-import { smoke } from '../../isle/pocket/smoke'
+import { smoke, wisp } from '../../isle/pocket/smoke'
 import { refereeOf } from '../../places/heap/way/acts'
 import { say } from '../../ride/moments'
 import { DT, clamp } from '../../ride/tuning'
@@ -30,7 +30,7 @@ export const propeller: Work = {
       const a = i * 2.4, u = (s.tick / 26 + i * 0.37) % 1, r = 1 + 0.5 * u
       const o = add(top.o, [Math.cos(a) * r, -0.3 - 3.6 * u, Math.sin(a) * r])
       const long = 0.42 * me.on * Math.sin(u * Math.PI)
-      ball(sink, { o, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0.025, long, 0.025], white, STUFF.flat, 5)
+      wisp(o, [0, -long, 0], 0.05, white, 0.8)
     }
   },
 }

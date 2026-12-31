@@ -1,6 +1,6 @@
 import { smallStorm } from '../../../cast/figures'
-import { partOf, piece, WORLD } from '../../../cast/paint'
-import { add, box, cross, hex, mix3, mul, stamp, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
+import { drip, splash } from '../../../isle/pocket/smoke'
+import { add, cross, hex, mix3, mul, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
 import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
 import { STUFF, type Actor, type Site, type State, type V3 } from '../../../types'
@@ -84,33 +84,30 @@ const cloud: Actor<Me> = {
       t, target: me.glad > 0.1 ? him : undefined, glad: me.glad, sleeps: Math.max(0, 1 - me.glad * 6),
       flash: Math.max(0, 1 - (s.tick - me.flash) / 14), ah, choo,
     })
-    if (since < 0.6) spray(sink, me, him, since)
+    if (since < 0.6) spray(me, him, since)
     if (me.glad < 0.2) return
     for (let i = 0; i < 46; i++) {
       const u = (i * 0.618 + s.tick * 0.03) % 1
       const a = i * 2.4, q = Math.sqrt((i * 0.37) % 1) * 1.9
       const mid = mix3(me.at, s.ride.at, u * 0.8)
       const y = me.at[1] - 0.8 - u * (me.at[1] - s.ride.at[1] - 0.7)
-      rain(sink, turned([mid[0] + Math.cos(a) * q, y, mid[2] + Math.sin(a) * q], 0, 0.07, 0.12),
-        0.82 + (i % 4) * 0.1)
+      drip([mid[0] + Math.cos(a) * q, y, mid[2] + Math.sin(a) * q], [0.12, -1, 0.07], 0.34 + (i % 4) * 0.07, me.glad)
     }
   },
 }
-/** What it sneezes: a cone of drops out of its mouth, past him. */
-function spray(s: Sink, { at, yaw }: Me, him: V3, t: number): void {
+/** What it sneezes: water, torn into rags and drops, out of its mouth and past him. */
+function spray({ at, yaw }: Me, him: V3, t: number): void {
   const mouth = add(at, [Math.cos(yaw), -0.3, -Math.sin(yaw)], 1.6)
   const way = unit(sub(him, mouth)), side = unit(cross(way, [0, 1, 0])), up = cross(side, way)
-  for (let i = 0; i < 40; i++) {
-    const a = i * 2.4, wide = Math.sqrt((i * 0.618) % 1), v = 11 + 7 * ((i * 0.37) % 1)
-    const d = v * t * (1 - 0.35 * t), r = wide * (0.25 + d * 0.3)
-    const p = add(add(add(mouth, way, d), side, Math.cos(a) * r), up, Math.sin(a) * r - 3 * t * t)
-    const k = (0.09 + 0.05 * (i % 3)) * (1 - t / 0.6)
-    stamp(s, sprayDrops[i % 3 ? 1 : 0], { o: p, x: way, y: up, z: side }, k)
+  for (let i = 0; i < 34; i++) {
+    const a = i * 2.4, wide = Math.sqrt((i * 0.618) % 1), v = 11 + 7 * ((i * 0.37) % 1), born = 0.1 * ((i * 0.29) % 1), age = t - born, u = age / (0.6 - born)
+    if (u <= 0) continue
+    const d = v * age * (1 - 0.35 * age), r = wide * (0.25 + d * 0.3)
+    const p = add(add(add(mouth, way, d), side, Math.cos(a) * r), up, Math.sin(a) * r - 3 * age * age)
+    splash(p, add(add(mul(way, v * (1 - 0.7 * age)), side, Math.cos(a) * wide * 3), up, Math.sin(a) * wide * 3), 0.16 + 0.5 * u, (0.34 + 0.3 * ((i * 0.53) % 1)) * (1 - u) ** 0.8, i)
   }
 }
-const drop = hex(0xcfeaff), wet = hex(0x56688f), ice = hex(0x8fa6cf), shine = hex(0xd9e8fb)
-const rain = piece((s, f) => box(s, f, [0.01, 0.104, 0.01], hex(0x8bc6ea), 3))
-const sprayDrops = [shine, drop].map(c => partOf(s => box(s, WORLD, [2.1, 0.55, 0.55], c, 3)))
+const wet = hex(0x56688f), ice = hex(0x8fa6cf), shine = hex(0xd9e8fb)
 let land: Site['land'] = () => 0
 /** A puddle that lies as the ground lies. */
 function puddle(s: Sink, at: V3, r: number, u: number): void {

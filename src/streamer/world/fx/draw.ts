@@ -2,6 +2,7 @@ import { cross, dice, dirIn, hex, turned, unit, type Frame, type RGB, type Sink,
 import { T } from '../../roll/tuning'
 import { wrap } from '../ride/tuning'
 import { STUFF, type State, type Style, type Wheel, type World } from '../types'
+import { flake, splash } from '../isle/pocket/smoke'
 import { edgeAt, gives } from './gives'
 import { PRINTS, stepFx, type Piece } from './memory'
 import { print } from './print'
@@ -28,15 +29,10 @@ function lump(m: Sink, p: Piece, size: number, tint: RGB): void {
     for (const q of [A, B, C]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
   }
 }
-/** A leaf of grass, bent. */
-function blade(m: Sink, p: Piece, size: number, tint: RGB): void {
-  const f: Frame = p.lies ? turned(p.at, p.turn) : turned(p.at, p.turn, p.turn * 0.9, p.turn * 0.6)
-  const at = (q: V3): V3 => { const d = dirIn(f, q); return [p.at[0] + d[0] * size, p.at[1] + d[1] * size, p.at[2] + d[2] * size] }
-  const [a, b, c, d] = [at([-1, 0, -0.1]), at([-1, 0, 0.1]), at([0, 0.22, 0.13]), at([1.1, 0, 0])]
-  const k = f.y[1] < 0 ? -0.4 : 0.4
-  // The light goes through it, as through the grass it was: never black, whichever way it turns.
-  const n = unit([f.y[0] * k, f.y[1] * k + 0.8, f.y[2] * k])
-  for (const q of [a, b, c, a, c, d]) m.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.leaves)
+/** A leaf of grass, torn off: it turns as it falls, and the light comes through it. */
+function blade(p: Piece, size: number, tint: RGB): void {
+  const f: Frame = p.lies ? turned(p.at, p.turn) : turned(p.at, p.turn, p.turn * 0.9, p.turn * 0.6), k = size * 1.05
+  flake(p.at, [f.x[0] * k, f.x[1] * k, f.x[2] * k], size * 0.17, p.lies ? 0.25 : p.turn * 0.35, tint)
 }
 /** Drawn out along the way it flies: a spark, a drop. */
 function streak(m: Sink, p: Piece, size: number, tint: RGB, stuff: number, long: number): void {
@@ -108,10 +104,10 @@ export function fx(m: Sink, s: State, w: World, eye: V3, style?: Style): void {
     if (size <= 0) continue
     const k = (p.tint[0] + p.tint[1] + p.tint[2]) / 3
     const tint: RGB = grey ? [k * 0.4 + 0.5, k * 0.4 + 0.5, k * 0.4 + 0.52] : p.tint
-    if (p.kind === 'blade') blade(m, p, size, tint)
+    if (p.kind === 'blade') blade(p, size, tint)
     else if (p.kind === 'spark') streak(m, p, size * 0.7, tint, STUFF.glow, 0.5)
     else if (p.kind === 'melt') p.lies ? lump(m, p, size * 0.8, tint) : streak(m, p, size, tint, STUFF.gloss, 0.07)
-    else if (p.kind === 'drop') streak(m, p, size, tint, STUFF.flat, 0.16)
+    else if (p.kind === 'drop') splash(p.at, p.v, size * 1.5, 0.62, p.turn * 97)
     else lump(m, p, size, tint)
   }
 }
