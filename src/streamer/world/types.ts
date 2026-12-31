@@ -481,7 +481,14 @@ export interface Hat {
   weight: number
   /** How much it gives when he lands: 0 iron, 1 wool. */
   soft?: number
+  /** What it knows of him besides (HatMove `own`): the hats of the alp remember what has become of them. By alp/hats/, asked by hero/hats.ts. */
+  knows?(s: State): HatMove
+  /** How far it is open from below, and what its top is like: so many metres up from its rim, or down from its top, it is so wide. What is hollow comes down over what fits into it (hero/hats.ts `sinks`). By alp/hats/ */
+  hollow?: Profile
+  crown?: Profile
 }
+/** Metres up or down, and half the width there; from the rim or the top on. */
+export type Profile = readonly (readonly [far: number, r: number])[]
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
 export interface HatSpot {
   hat: string
