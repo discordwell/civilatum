@@ -90,8 +90,9 @@ const [WIDE, HIGH, UP] = [1.12, 0.84, 3.35]
 function flag(s: Sink, me: Flag, st: State, shot: Shot, hops: number): void {
   const t = st.tick / 60, sway = Math.sin(t * 5) * 0.12
   const z = unit([shot.at[0] - me.at[0], 0, shot.at[2] - me.at[2]]), x = unit(cross([0, 1, 0], z)), y: V3 = unit([x[0] * sway, 1, x[2] * sway])
-  const foot: V3 = [me.at[0] + x[0] * 0.75, me.at[1] + 0.7 + hops, me.at[2] + x[2] * 0.75]
-  const o: V3 = [foot[0] + y[0] * (UP - 0.7), foot[1] + y[1] * (UP - 0.7), foot[2] + y[2] * (UP - 0.7)]
+  // In its wing, upright, and the cloth flies off it over its head.
+  const foot: V3 = [me.at[0] - x[0] * 0.82, me.at[1] + 0.7 + hops, me.at[2] - x[2] * 0.82]
+  const o = [0, 1, 2].map((k) => foot[k]! + y[k]! * (UP - 0.7) + x[k]! * WIDE) as unknown as V3
   line(s, turned([0, 0, 0], 0), foot, [o[0] + y[0] * HIGH - x[0] * WIDE, o[1] + y[1] * HIGH, o[2] + y[2] * HIGH - x[2] * WIDE], 0.05, POLE, 6, STUFF.wood)
   // It flaps, a little: what is on it goes along.
   const wave = (u: number): number => 0.1 * Math.sin(u * 2.4 - t * 9) * (u + 1) * 0.5

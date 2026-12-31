@@ -66,7 +66,7 @@ function sheet(s: Sink, f: Frame, row: readonly number[], t: number): void {
   }
   const hop = Math.abs(Math.sin(t * 5)) * 0.08
   face(s, on, named(row[0]!), x, y + hop, 1.08, 0.02)
-  write(s, within(on, turned([1.62, 0.66, 0.02], 0)), '1', { high: 2.2, fat: 1.25, colour: INK, seed: 1, middle: true, stuff: STUFF.flat })
+  write(s, within(on, turned([1.5, 0.62, 0.02], 0)), '1', { high: 1.9, fat: 1.25, colour: INK, seed: 1, middle: true, stuff: STUFF.flat })
   for (const [k, i] of row.slice(1).entries()) {
     const at = (k - 2) * 1.02, his = i === HE
     if (his) disc(s, on, at, -1.34, 0.62, SHELL, 0.004)

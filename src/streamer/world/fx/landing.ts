@@ -16,6 +16,6 @@ export function crumbs(m: Sink, { way, over, full }: Lands, much: number, eye: V
     const near = Math.min(1, Math.max(0, (Math.hypot(x - eye[0], y - eye[1], z - eye[2]) - 2) / 3))
     const r = SIZE * (1 - 0.45 * u) * much * near * (over ? 1 : 0.8) * (full >= 1 ? 1.2 : 1)
     // As high as the middle of his cheese goes.
-    if (r > 0.01) ball(m, turned([x, y + 1, z], i), [r, r, r], over ? GOOD : SHORT, STUFF.glow, 8)
+    if (r > 0.01) ball(m, turned([x, y + 1, z], i), [r, r, r], over ? GOOD : SHORT, STUFF.glow, 12)
   }
 }
