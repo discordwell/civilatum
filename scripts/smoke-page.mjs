@@ -285,15 +285,17 @@ try {
           await it.keyboard.up('KeyW')
           await pictures(it, 2)
         }
+        // Whoever is behind draws nothing.
+        const behind = async (it) => { await told(it, 'blur'); await it.evaluate(() => { window.requestAnimationFrame = () => 0 }) }
         await drawn(page)
         await finds(page, 'duck')
-        await told(page, 'blur')
+        await behind(page)
         const other = await page.context().newPage()
         await other.goto(base)
         await drawn(other)
         if (await hats(other) !== 1) fail('a second tab does not begin with the run of the first one')
         await finds(other, 'party')
-        await told(other, 'blur')
+        await behind(other)
         // Behind the other one it writes nothing, and looked at it goes on with him as he is now.
         await told(page, 'pagehide')
         await Promise.all([page.waitForEvent('load', { timeout: 60000 * PATIENCE }), told(page, 'focus')])
@@ -305,7 +307,7 @@ try {
         await page.reload()
         await drawn(page)
         if (await hats(page) !== 3) fail(`the second tab was shut, and ${await hats(page)} of 3 hats are left`)
-      }),
+      }, () => localStorage.setItem('big-cheese/set', '{"picture":"faster"}')),
       // He had rolled on the first picture for ever (2026-12-31). A page of yesterday that names what a newer version has taken away is fetched anew by itself; and where that does not help it says so.
       lost: () => {
         let [asked, gone] = [0, false]

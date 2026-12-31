@@ -81,9 +81,9 @@
           location.reload()
         }).catch(otherwise)
       }
-      /** The page's own script or its looks: until they are there, and main.tsx takes this away. */
-      function lost({ target }) {
-        if (target.tagName !== 'SCRIPT' && target.rel !== 'stylesheet') return
+      /** The page's own script or its looks, and nobody else's: until they are there, and main.tsx takes this away. */
+      function lost({ target: { type, rel, src, href } }) {
+        if ((type !== 'module' && rel !== 'stylesheet') || !(src || href).startsWith(location.origin)) return
         removeEventListener('error', lost, true)
         anew(() => sorry('It did not load.'))
       }

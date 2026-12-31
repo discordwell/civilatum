@@ -41,6 +41,9 @@ function free(shot: Shot | null, { ride: { at } }: State, left: boolean): keyof 
   return is(LIES.home) ? 'home' : is(LIES.beside) ? 'beside' : 'nowhere'
 }
 
+/** Whoever has tapped the link twice has two of him. The run is kept by the page in which he is played, from the first touch until somebody looks away; and whoever looks at one again goes on in it with what he has played in the other one meanwhile. */
+let played = false
+
 // It begins before React does.
 const last = kept()
 void islandOf(last?.level ?? 0, !!last || !!asked()).catch(() => {})
@@ -112,21 +115,19 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   // While he plays it becomes another one, and no key he holds may be let go for that.
   const on = useRef(w)
   on.current = w
-  // Whoever has tapped the link twice has two of him. The run is kept by the page in which he is played, from the first touch until somebody looks away; and whoever looks at one again goes on in it with what he has played in the other one meanwhile.
-  const played = useRef(false)
   const save = useCallback((): void => {
     // Nobody has touched him yet: whoever comes back sees the beginning again.
-    if (played.current && rulesOf(s).film?.woke !== 0) keep({ level, s })
+    if (played && rulesOf(s).film?.woke !== 0) keep({ level, s })
   }, [s, level])
   const plays = useCallback((): void => {
-    if (played.current) return
-    played.current = true
+    if (played) return
+    played = true
     if (elsewhere()) takesOver()
     else save()
   }, [save])
   const leaves = useCallback((): void => {
     save()
-    played.current = false
+    played = false
   }, [save])
   const press = useCallback((key: string): void => {
     plays()
