@@ -85,10 +85,11 @@ export interface Finale {
   /** The pointer is his, from the moment the window is gone; how long he has squeaked for it; and he has come off it, and has to go away from it once before he can get on again. */
   own: boolean
   /** The button on the top is still to be pressed. Over that the arrow lies still, `docked`, and has its tail up, `nods` 0 to 1; ticks he has steered it away from there, and when it has let go of him;
-   * and when he has last pressed a key. */
+   * when he has last pressed a key; and since when it lies there. */
   first?: boolean
   docked?: boolean
   nods?: number
+  lain?: number
   leans?: number
   let?: number
   used?: number

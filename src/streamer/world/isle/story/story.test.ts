@@ -228,7 +228,7 @@ test('whoever swings about can go on reading: the window keeps its size, and the
       if (behind.length > 2) hid++
     }
     expect(looks).toBeGreaterThan(100)
-    // Upright there is no room beside a tall tower, and he stands larger than he did.
-    expect(hid, `behind his ${hats.length} hats, ${shape.toFixed(2)}`).toBeLessThan(looks * (shape > 1 ? 0.05 : 0.2))
+    // Upright there is no room beside a tall tower; he stands larger than he did, and turns more sharply.
+    expect(hid, `behind his ${hats.length} hats, ${shape.toFixed(2)}`).toBeLessThan(looks * (shape > 1 ? 0.05 : 0.25))
   }
 })

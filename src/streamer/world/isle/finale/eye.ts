@@ -41,10 +41,10 @@ function climbs(me: Finale, s: State, room: number, shape: number): Wish {
 
 /** Over the button that is still to be pressed: from where one reads what is written on it, and the arrow and his face are over that. To its reader's right, and to him, on the ground. */
 const READS = { right: [-0.987, 0, 0.16] as V3, here: [-0.16, 0, -0.987] as V3 }
-function pressing(him: V3, there: number, room: number): Wish {
-  const to = (right: number, here: number, y: number): V3 => add(add(add(TOP, READS.right, right), READS.here, here), [0, 1, 0], y)
+export function pressing(him: V3, there: number, shape: number, tall = 0): Wish {
+  const to = (right: number, here: number, y: number): V3 => add(add(add(TOP, READS.right, right), READS.here, here), [0, 1, 0], y), room = clamp((shape - 0.5) / 1.1)
   // On its way there it goes round him, and looks at him.
-  return { at: to(lerp(-3, -0.8, room), lerp(13, 10.5, room), lerp(8.8, 6.6, room)), aim: mix3(add(him, [0, 1, 0]), to(lerp(1.4, 2.4, room), -4, lerp(3.6, 3, room)), smooth(there * 1.1 - 0.1)), wide: 0.94, soon: 2.6, along: 0, off: 14 }
+  return { at: to(lerp(-2.4, -0.8, room), lerp(11, 10.5, room) + tall * lerp(0.2, 0.42, room), lerp(7.6, 6.6, room) + tall * 0.12), aim: mix3(add(him, [0, 1, 0]), to(lerp(1.5, 2.4, room), -4, lerp(4.2, 3, room) + tall * 0.26), smooth(there * 1.1 - 0.1)), wide: 0.94, soon: 2.6, along: 0, off: 14 }
 }
 
 function wish(me: Finale, s: State, shape: number): Wish | null {
@@ -87,7 +87,7 @@ function wish(me: Finale, s: State, shape: number): Wish | null {
     case 'lands':
     case 'hops': {
       if (!d) return null
-      if (me.docked && me.phase !== 'lands' && (me.phase === 'hops' || (me.nods ?? 0) > 0.05)) return pressing(him, me.phase === 'hops' ? 1 : me.nods ?? 0, clamp((shape - 0.5) / 1.1))
+      if (me.docked && me.phase !== 'lands' && (me.phase === 'hops' || (me.nods ?? 0) > 0.05)) return pressing(him, me.phase === 'hops' ? 1 : me.nods ?? 0, shape, towerHigh(s))
       const v = Math.abs(me.fly.v) / 46, far = me.phase === 'folds' ? 1 : v, high = me.has?.is === 'carries' ? 5 : 0
       const [c, n] = [Math.cos(d.yaw), Math.sin(d.yaw)], to = (a: number, r: number, y: number): V3 => [d.at[0] + c * a + n * r, d.at[1] + y, d.at[2] - n * a + c * r]
       const own: Wish = { at: to(-15.5 - 4 * far - high, 3.6, 8.6 + 1.6 * far + high), aim: to(8 + 9 * far, 0.8, -1.6 - 3 * far), wide: 0.98 + 0.12 * far, soon: me.phase === 'folds' ? 2.4 : 4, along: 1 }
