@@ -8,11 +8,11 @@ import { kite } from './comers/kite'
 import { scruff } from './comers/scruff'
 
 // What comes to him when nothing else does. Whichever way he goes: a ball of paper overtakes him, a toy car wants to race, a duckling comes along, a coin rolls beside him and falls
-// over, a kite made of a newspaper swoops down, and where he is about to roll into the sea the arrow has him by the scruff.
+// over, a kite made of a newspaper swoops down, and where he is about to roll into the sea the arrow has him by the scruff; on the mountain it helps him up.
 
 export type ComerId = 'ball' | 'car' | 'chick' | 'coin' | 'kite' | 'scruff'
 /** On its way now. `n` is how often this one has come before; `does` and `m` are its own. */
-export interface Comer { kind: ComerId; tick: number; at: V3; yaw: number; v: number; side: 1 | -1; n: number; hop: number; does: string; since: number; m: number; shoves?: boolean }
+export interface Comer { kind: ComerId; tick: number; at: V3; yaw: number; v: number; side: 1 | -1; n: number; hop: number; does: string; since: number; m: number; shoves?: boolean; /** The arrow and the way up the mountain: from there to there in its metres (comers/scruff.ts). */ goes?: { how: 'over' | 'up'; d: number; to: number; waits: boolean } }
 export interface ComerKind {
   /** Is there room for it here? */
   can(s: State, w: World): boolean
