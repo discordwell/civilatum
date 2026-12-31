@@ -7,7 +7,7 @@ import type { Actor, Frame, Quat, Shot, Spot, State, V3, World } from '../types'
 import { bubble, bubbleAt } from './bubble'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
-import { full, MOST, pileOf, seatsOf, speaker, stepPile } from './pile'
+import { full, MOST, onTop, pileOf, seatsOf, speaker, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
@@ -194,6 +194,8 @@ function looks(w: World, s: State, me: LiftMe, tall: number): boolean {
   const { at, yaw } = s.ride
   return Math.cos(Math.atan2(at[2] - me.at[2], me.at[0] - at[0]) - yaw) > 0.45 && !w.solid.ray([at[0], at[1] + 3.2, at[2]], [me.at[0], me.at[1] + tall + 0.4, me.at[2]])
 }
+/** His place in the ring round the mouse, so that no two of them stand in one another. */
+const round = (nth: number, far: number): [x: number, z: number] => [Math.cos(nth * 2.4 + 0.6) * far, Math.sin(nth * 2.4 + 0.6) * far]
 /** How many falls in a minute he puts up with. */
 const enough = (l: Lift): number => (l.sticks ? Infinity : T.enough + ([...l.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 3))
 
@@ -239,6 +241,7 @@ export function lift(l: Lift): LiftActor {
         if (!wheel || s.fall || s.held || (l.ready && !l.ready(me, s))) return
         let now = !!l.boards?.(me, s, w, far)
         if (!l.boards) {
+          if (far > T.first.calls) return
           const reach = knows(w, s) ? T : T.first
           now = far < reach.near && Math.abs(r.v) < T.fast
           if ((!now && (far > reach.calls || me.saw === undefined || s.tick - me.saw > T.looked)) || Math.abs(r.at[1] - me.at[1]) > (l.leaps ?? 5)) return
@@ -323,7 +326,8 @@ export function lift(l: Lift): LiftActor {
           me.from = me.at
         }
         const late = l.sticks && ready && far > 5
-        walk(me, w, to, far > 2.6 ? (late ? Math.min(20, v + 5) : T.runs) : 0)
+        const [dx, dz] = round(me.nth, 2.4)
+        walk(me, w, late ? to : [to[0] + dx, to[1], to[2] + dz], late ? Math.min(20, v + 5) : T.runs)
         if (!ready || (late && t < 8)) return
         // The lowest one first; but nobody waits for ever for somebody who does not come.
         for (const o of pileOf(w, s)) if (o.me !== me && ((o.me.does === 'hops' && s.tick - o.me.since < T.next) || (o.me.nth < me.nth && ['runs', 'sits', 'flies'].includes(o.me.does) && t < 4))) return
@@ -381,9 +385,10 @@ export function lift(l: Lift): LiftActor {
   }
 
   function thrown(me: LiftMe, s: State): void {
-    const from = s.fall?.him.v ?? [0, 0, 0]
-    const side = Math.sin(me.nth * 2.1 + s.tick)
-    me.v = [from[0] * 0.8 + side * 1.4, 6 + me.nth * 0.5, from[2] * 0.8 + Math.cos(me.nth * 2.1 + s.tick) * 1.4]
+    // Each in another direction, but not so far that one does not see them all come down round him: from up there they had flown right out of the picture.
+    const him = s.fall?.him ?? { at: s.ride.at, v: [0, 0, 0] as V3 }, side = Math.sin(me.nth * 2.1 + s.tick), up = 4.5 + me.nth * 0.5
+    const t = (up + Math.sqrt(up * up + 44 * Math.max(0.5, me.at[1] - him.at[1] + 0.6))) / 22, [dx, dz] = round(me.nth, 2.6 + (me.nth % 3) * 0.8)
+    me.v = [(him.at[0] + him.v[0] * t * 0.55 + dx - me.at[0]) / t, up, (him.at[2] + him.v[2] * t * 0.55 + dz - me.at[2]) / t]
     me.w = [side * 5, 2, 5]
     me.q = [0, 0, 0, 1]
     me.falls = [...me.falls.filter((f) => s.tick - f < T.minute), s.tick]
@@ -480,7 +485,7 @@ const overHim = (l: Lift, at: V3): V3 => add(at, [0, 1, 0], l.bubble ?? l.tall +
 export function wishesAt(w: World, s: State, shot: Shot): { at: V3; r: number }[] {
   return liftsOf(w).flatMap(({ lift: l, id }) => {
     const me = meOf(s, id)
-    if (me?.does === 'rides' && !s.fall && !(shows(w, me, s) > 0.02)) return [{ at: add(me.at, [0, 1, 0], l.tall * 0.5), r: Math.max(0.8, l.tall * 0.62) }]
+    if (me && onTop(me) && !(shows(w, me, s) > 0.02)) return [{ at: add(me.at, [0, 1, 0], l.tall * 0.5), r: Math.max(0.8, l.tall * 0.62) }]
     if (!l.want || !me || me.at[1] < -100) return []
     const far = Math.hypot(me.at[0] - shot.at[0], me.at[1] - shot.at[1], me.at[2] - shot.at[2])
     return (me.does === 'waits' ? thinks(l, far) : s.fall ? 0 : shows(w, me, s)) > 0.02 ? [bubbleAt(overHim(l, me.at), shot)] : []
@@ -510,7 +515,6 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     const x = add(base.x, y, -d)
     const n = Math.hypot(...x) || 1
     const ahead = mul(x, 1 / n)
-    // Where it is not straight on he leans over that way, before the crossing and in it.
     f = { o: at, x: ahead, y, z: [ahead[1] * y[2] - ahead[2] * y[1], ahead[2] * y[0] - ahead[0] * y[2], ahead[0] * y[1] - ahead[1] * y[0]] }
   } else if (spin) {
     const q = toFrame(me.q, at)
@@ -527,6 +531,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     f = { o: add(add(at, [0, 1, 0], l.tall * 0.5 * rolls), y, -l.tall * 0.5 * rolls), x, y, z }
   }
   const points = !!top && me.wrong < 0.5 && speaker(w, s)?.me === me
+  // Where it is not straight on he leans over that way, before the crossing and in it.
   if (points && f.y[1] > 0.5) {
     const k = LEANS * clamp(Math.abs(turn(me.yaw - r.yaw)) / 0.9), y = unit(add(f.y, f.x, k)), x = unit(add(f.x, f.y, -k))
     f = { ...f, x, y }

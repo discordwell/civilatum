@@ -43,7 +43,7 @@ export function seatsOf(w: World, s: State): Map<string, Frame> {
   return out
 }
 
-/** Once a tick, after all of them. */
+/** Once a tick, after all of them. The more there are the less each of them weighs: a tower of six is a feast and no punishment. */
 export function stepPile(w: World, s: State): void {
   const all = pileOf(w, s), up = all.filter(({ me }) => me.does === 'rides'), shove = shoveOf(s)
   let [tall, weight, high]: [number, number, number] = [0, 0, 0], under: readonly [number, number] = s.sway.at(-1) ?? [0, 0]
@@ -64,7 +64,7 @@ export function stepPile(w: World, s: State): void {
     tall += a.lift.tall
     weight += a.lift.weight
   })
-  s.load = weight ? { tall, weight } : null
+  s.load = weight ? { tall, weight: weight / Math.sqrt(up.length) } : null
   const top = all.at(-1)
   s.rider = top ? partyOf(top.a.lift) : null
 }
@@ -78,7 +78,8 @@ export function speaker(w: World, s: State): Word | null {
   if (last && last.tick === s.tick) return last.word
   let word: Word | null = null
   for (const { a, me } of pileOf(w, s)) {
-    const goal = me.does === 'rides' ? goalOf(w, a.lift) : null, far = goal ? metresTo(w, s.ride.at, goal) : 0
+    // Also while they lie round him and climb up again.
+    const goal = goalOf(w, a.lift), far = goal ? metresTo(w, s.ride.at, goal) : 0
     if (goal && (!word || far < word.far)) word = { a, me, goal, far }
   }
   words.set(s, { tick: s.tick, word })
