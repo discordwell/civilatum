@@ -1,6 +1,7 @@
 import type { Place, Site } from '../../types'
 import { BETWEEN } from '../flora/between'
 import { standIn } from '../standins'
+import { meadow } from './meadow'
 
 // Each place in a folder of its own. Of two that overlap the first one has the ground. Until somebody has built one it is here, and has only its name, its middle and where one stands to look at it.
 
@@ -22,7 +23,7 @@ export const PLACES: readonly Place[] = [
   plot('edge', 0, 192, 72, 38, [2, 160, S]),
   plot('tree', -190, -26, 62, 62, [-238, -50, E]),
   plot('wood', -204, -216, 84, 84, [-156, -170, W]),
-  plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
+  meadow,
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
   { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build: standIn('alp') },
