@@ -7,26 +7,36 @@ import type { V3 } from '../../types'
 /** Ticks between two of them, metres of a step, radians of a lean. */
 export const EVERY = 12
 const STEP = 0.2, TILT = 0.12
-/** Numbers a moment has in `LineMe.now`: x, y, z in steps, the lean in its own, and 1 while he lies. */
+/** Numbers a moment has in `LineMe.now`: x, y, z in steps, the lean in its own, and 1 while he lies, with twice the number of what carries him (0 the ground, else that piece and one): then the place is
+ * in the frame of that. */
 export const WIDTH = 5
 /** So long a run is remembered, in moments. */
 export const MOST = 5 * 150
 
-export function note(now: number[], at: V3, lean: number, lies: boolean): void {
+export function note(now: number[], at: V3, lean: number, lies: boolean, on = 0): void {
   if (now.length >= MOST * WIDTH) return
   // `+ 0`: there is a zero below nothing, and it does not come back as one.
   const whole = (v: number): number => Math.round(v) + 0
-  now.push(whole(at[0] / STEP), whole(at[1] / STEP), whole(at[2] / STEP), whole(Math.max(-1.3, Math.min(1.3, lean)) / TILT), lies ? 1 : 0)
+  now.push(whole(at[0] / STEP), whole(at[1] / STEP), whole(at[2] / STEP), whole(Math.max(-1.3, Math.min(1.3, lean)) / TILT), (lies ? 1 : 0) + 2 * on)
 }
 
-export interface Seen { at: V3; lean: number; lies: boolean; yaw: number; gone: number }
+/** `on`: what carried him, and `at` and `yaw` in the frame of that. `from` and `to`: where he came onto it and where he leaves it, if that is less than half a second away. */
+export interface Seen { at: V3; lean: number; lies: boolean; yaw: number; gone: number; on: number; from: Turn | null; to: Turn | null }
+/** Where he goes over from one thing to another: `at` on this one, `there` on the other; and how far off it is, 0 to 1 at half a second. */
+export interface Turn { at: V3; on: number; there: V3; far: number }
+const SOON = 2.5
 /** Where he was `t` ticks after it began, and how far he had rolled by then. Null once it is over. */
 export function seenAt(run: readonly number[], t: number): Seen | null {
   const n = run.length / WIDTH
   const u = t / EVERY
   const i = Math.floor(u)
   if (i < 0 || i >= n - 1) return null
-  const get = (j: number, k: number): number => run[Math.max(0, Math.min(n - 1, j)) * WIDTH + k]!
+  const on = run[i * WIDTH + 4]! >> 1
+  // Of the moments next to it only those count in which the same thing carried him.
+  let [first, last] = [i, i]
+  while (first > 0 && run[(first - 1) * WIDTH + 4]! >> 1 === on) first--
+  while (last < n - 1 && run[(last + 1) * WIDTH + 4]! >> 1 === on) last++
+  const get = (j: number, k: number): number => run[Math.max(first, Math.min(last, j)) * WIDTH + k]!
   // Through the points, softly.
   const smooth = (k: number, v: number): number => {
     const [a, b, c, d] = [get(i - 1, k), get(i, k), get(i + 1, k), get(i + 2, k)]
@@ -37,16 +47,18 @@ export function seenAt(run: readonly number[], t: number): Seen | null {
   const here = at(v)
   let yaw = 0
   // The way he goes; standing, the way he went last.
-  for (let j = i; j >= 0; j--) {
+  for (let j = i; j >= first; j--) {
     const [x, z] = [get(j + 2, 0) - get(j - 1, 0), get(j + 2, 2) - get(j - 1, 2)]
     if (Math.hypot(x, z) * STEP < 0.5) continue
     yaw = Math.atan2(-z, x)
     break
   }
+  const place = (j: number): V3 => [run[j * WIDTH]! * STEP, run[j * WIDTH + 1]! * STEP, run[j * WIDTH + 2]! * STEP]
+  const turn = (here: number, there: number, far: number): Turn | null => (there < 0 || there >= n || far >= SOON ? null : { at: place(here), on: run[there * WIDTH + 4]! >> 1, there: place(there), far: Math.max(0, far / SOON) })
   let gone = 0
-  for (let j = 1; j <= i; j++) gone += Math.hypot(get(j, 0) - get(j - 1, 0), get(j, 2) - get(j - 1, 2)) * STEP
+  for (let j = 1; j <= i; j++) if (run[j * WIDTH + 4]! >> 1 === run[(j - 1) * WIDTH + 4]! >> 1) gone += Math.hypot(run[j * WIDTH]! - run[(j - 1) * WIDTH]!, run[j * WIDTH + 2]! - run[(j - 1) * WIDTH + 2]!) * STEP
   gone += Math.hypot(here[0] - get(i, 0) * STEP, here[2] - get(i, 2) * STEP)
-  return { at: here, lean: (get(i, 3) + (get(i + 1, 3) - get(i, 3)) * v) * TILT, lies: get(i, 4) > 0, yaw, gone }
+  return { at: here, lean: (get(i, 3) + (get(i + 1, 3) - get(i, 3)) * v) * TILT, lies: (get(i, 4) & 1) > 0, yaw, gone, on, from: turn(first, first - 1, u - first), to: turn(last, last + 1, last - u) }
 }
 
 // ---- as letters

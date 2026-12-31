@@ -1,6 +1,7 @@
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
+import type { Pose } from '../roll/pose'
 import type { Figure, Mien } from './cast/craft/figure'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
@@ -322,8 +323,8 @@ export interface Put {
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
  * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
 export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number
-  /** Look.gone may name it, and then it is not there: somebody else draws it now. By places/heap. */
-  name?: string
+  /** It is there only while this holds, and else somebody draws it who moves it. By places/heap, read by draw/paint.ts. */
+  there?: (s: State) => boolean
   /** It lies flat on the ground: nobody would miss its shadow, and it is not drawn for one. By places/plate, read by draw/still.ts. */
   flat?: boolean }
 
@@ -341,6 +342,8 @@ export interface Site {
   air(a: Air): void
   water(w: Water): void
   hat(h: HatSpot): void
+  /** Somebody may want to go there: ride/lure.ts. */
+  lure(l: Lure): void
   lens(l: Lens): void
   /** A point with a name: to start at, to be put back at, to photograph from. */
   spot(name: string, x: number, z: number, yaw: number, y?: number): void
@@ -390,6 +393,21 @@ export interface Rail {
   wide?: number
   /** One can get on at its end too. */
   both?: boolean
+  /** What he rolls on there. Left out: a wire, a tube, a lift and a cannon are metal, whatever else carries him is smooth as a road. */
+  floor?: Floor
+}
+
+/** Something one may want to go to: whoever points at it roughly and holds nothing but W comes to it. Every hat, whoever waits for a lift, every gift, the beginning of every rail and both ends
+ * of a narrow way (`Way.pull`) are ones by themselves; an actor says it with `lure`. */
+export interface Lure {
+  id: string
+  /** Its foot; null while there is nothing to go to. */
+  at: V3 | ((s: State, w: World) => V3 | null)
+  /** The way one has to come in, where that matters. */
+  way?: number
+  /** From so many metres on it draws (26), and so near he has it (1.6). */
+  far?: number
+  hits?: number
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
@@ -483,6 +501,8 @@ export interface Actor<S = unknown> {
   lap?(me: S): V3 | null
   /** It drives on a road: a red light stops it. */
   traffic?: true
+  /** Somebody may want to come to it, there: ride/lure.ts turns the wheel. Null: not now. */
+  lure?(me: S, s: State, w: World): V3 | null
   /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
   where?(me: S, w: World): V3
 }
@@ -506,7 +526,7 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; name?: string; flat?: boolean }
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -544,6 +564,7 @@ export interface World {
   airs: readonly Air[]
   waters: readonly Water[]
   hats: readonly HatSpot[]
+  lures?: readonly Lure[]
   lenses: readonly Lens[]
   spots: Readonly<Record<string, Spot>>
   ways: Readonly<Record<string, Way>>
@@ -635,6 +656,14 @@ export interface Wheel {
   log?: number
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
+  /** A key to the side is down: since when, and how far off the road's way he looked then. */
+  asked?: { tick: number; off: number | null }
+  /** The tick at which he was last steered on purpose; and for how many more he has been steered away from the road, and it lets him. ride/lure.ts */
+  meant?: number
+  own?: number
+  /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
+  to?: { id: string; tick: number; open: boolean }
+  back?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
@@ -955,6 +984,8 @@ export interface Unasked { at: V3; from: V3; since: number }
 
 export interface State {
   map: string
+  /** Who turns the wheel while he holds no key to the side: 'road' alone in a film that was directed before 2026-12-31; left out, what he is pointed at and his own will too (ride/lure.ts). */
+  led?: 'road'
   seed: number
   dice: number
   tick: number
@@ -1021,6 +1052,8 @@ export interface State {
   night?: number
   /** How much larger he is drawn, for one picture and never saved: places/heap/inside.ts, for the climb. */
   tall?: number
+  /** So much of another pose he still has, 0 to 1, for one picture and never saved: places/heap/inside.ts, where the climb hands him over. */
+  lead?: { pose: Pose; much: number } | null
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */

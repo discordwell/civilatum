@@ -85,7 +85,7 @@ export function rainbow(site: Site): void {
     const go = unit(add(at[Math.min(i + 1, at.length - 1)]!, at[Math.max(i - 1, 0)]!, -1)), right = unit(cross(go, [0, 1, 0]))
     return unit(add(mul(unit(cross(right, go)), Math.cos(bank[i]!)), right, Math.sin(bank[i]!)))
   })
-  const rail: Rail = { id: RAINBOW, kind: 'slide', points: at, ups, reach: 1.9, speed: 2, push: 10.5, wide: HALF - WIDE / 2, both: true }
+  const rail: Rail = { id: RAINBOW, kind: 'slide', floor: 'cloth', points: at, ups, reach: 1.9, speed: 2, push: 10.5, wide: HALF - WIDE / 2, both: true }
   site.rail(rail)
   const line = lineOf(rail), n = Math.round(line.long / PIECE)
   const frames = Array.from({ length: n }, (_, i): Frame => {

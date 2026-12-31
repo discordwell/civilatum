@@ -13,7 +13,7 @@ import { rolling } from './rolling'
 
 export type BandId = NonNullable<Sounds['band']>
 /** What brings the whole island to -16 LUFS on the desk's bus. */
-const LOUD = 1.45
+const LOUD = 1.5
 /** Seconds without a picture after which it falls silent by itself, on the audio clock: a page that stands still cannot say so, and what is held then stood on as one frozen tone. */
 const ALONE = 0.35
 /** Straight up to a half, and never over three quarters: after the desk's own limiter that is 1 dB under full. */

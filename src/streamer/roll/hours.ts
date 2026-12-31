@@ -48,6 +48,17 @@ const HOURS: Hour[] = [
   { x: 258, ahead: 124, high: 10, glow: [0.94, 0.58, 0.46], shade: [0.38, 0.42, 0.86], top: hex(0x0a1248), low: hex(0xe89482), haze: [80, 540], clouds: 0.7 },
 ]
 
+/** All that an hour is as one row of numbers, so that two can be mixed. */
+const row = (h: Hour): number[] => [h.ahead, h.high, h.clouds, h.rain ?? 0, ...h.haze, ...h.glow, ...h.shade, ...h.top, ...h.low]
+const mixed = (a: readonly number[], b: readonly number[], u: number): number[] => a.map((v, i) => mix(v, b[i], u))
+const ROWS = HOURS.map(row)
+function hour(x: number): number[] {
+  const i = Math.max(1, HOURS.findIndex((h) => h.x > x) === -1 ? HOURS.length - 1 : HOURS.findIndex((h) => h.x > x))
+  return mixed(ROWS[i - 1], ROWS[i], ease(clamp((x - HOURS[i - 1].x) / (HOURS[i].x - HOURS[i - 1].x))))
+}
+/** The button is down, and the sun comes round to where one sees his face. */
+const DAWN = row({ x: 0, ahead: 52, high: 24, glow: [1.12, 0.8, 0.56], shade: [0.46, 0.47, 0.84], top: hex(0x22307e), low: hex(0xffbe92), haze: [80, 540], clouds: 0.7 })
+
 /** Where the way is as high as this. */
 function levelAt(c: Course, up: number): number {
   let [a, b] = [0, c.long]
@@ -60,20 +71,20 @@ function levelAt(c: Course, up: number): number {
 }
 /** Seconds before and after over which a change of the light is spread in a fall. */
 const SOFT = 0.3
-/** What of the day it is `t` seconds into a fall. Down he falls through the hours to where he is caught, and from there they go on to where he sits up: whatever throws him about
- * in between is no later and no earlier. A short fall is still the same hour. */
-function hourOf(c: Course, f: Fall, t: number): number {
+/** How far down the day he is `t` seconds into a fall, in metres of the way. Down one turn or less it is the same hour still, for he is up again in a moment; a long way he falls through
+ * all of them to where he is caught. Whatever throws him about from there on is no later and no earlier. */
+function falls(c: Course, f: Fall, t: number): number {
   if (f.kind === 'up') return mix(f.from, f.to, ease(t / f.seat))
-  const down = Math.min(f.from, levelAt(c, along(f.mouse, Math.min(t, f.hit)).up))
-  return mix(mix(f.from, down, ease((f.deep - 2) / 3) * ease(t / 0.4)), f.to, ease((t - f.hit) / (f.seat - f.hit)))
+  return mix(f.from, Math.min(f.from, levelAt(c, along(f.mouse, Math.min(t, f.hit)).up)), ease((f.deep - 7) / 4) * ease(t / 0.4))
 }
-/** Where he is in the day, in metres of the way, and how far round the Heap. */
-function now(s: State): { x: number; turn: number } {
-  const c = courseOf(s), f = s.fall
-  if (!f) return { x: s.x, turn: c.shape.bearing(s.x) }
-  const wide = Math.max(0, Math.min(SOFT, f.time, f.last - f.time))
-  const x = [-1, -0.5, 0, 0.5, 1].reduce((sum, k) => sum + hourOf(c, f, f.time + k * wide), 0) / 5
-  return { x, turn: mix(c.shape.bearing(f.from), along(f.mouse, f.time).turn, ease(f.time / 0.3)) }
+/** The light in a fall: by the time he rolls again it is that of the place where he does, and it goes there straight and not through the hours between. */
+function light(c: Course, f: Fall): number[] {
+  const wide = Math.max(0, Math.min(SOFT, f.time, f.last - f.time)), sum = new Array(ROWS[0].length).fill(0) as number[]
+  for (const k of [-1, -0.5, 0, 0.5, 1]) {
+    const t = f.time + k * wide
+    mixed(hour(falls(c, f, t)), hour(f.to), f.kind === 'up' ? 0 : ease((t - f.hit) / (f.last - f.hit))).forEach((v, i) => { sum[i] += v / 5 })
+  }
+  return sum
 }
 
 /** How bright the lightning is now: with the blow of a gust (heap/storm.ts). */
@@ -84,7 +95,7 @@ const flash = ({ gust, tick }: State): number => {
 }
 /** The one lamp there is to be seen from here, in the climb's own heights: a lantern in the tent, the lightning under the cloud, and the button on the top. */
 export function lampAt(s: State, lit: boolean): { at: V3; hue: RGB; reach: number } | null {
-  const { x } = now(s), c = courseOf(s)
+  const c = courseOf(s), x = s.fall ? falls(c, s.fall, s.fall.time) : s.x
   if (x > 184 && x < 206) {
     const flicker = 1 + 0.05 * Math.sin(s.tick * 0.31) + 0.04 * Math.sin(s.tick * 0.83)
     const k = ease((x - 184) / 5) * ease((206 - x) / 5) * flicker
@@ -94,20 +105,22 @@ export function lampAt(s: State, lit: boolean): { at: V3; hue: RGB; reach: numbe
   if (bolt > 0.01) return { at: point(c, x, floor(c, x) + 6.4, 1.6), hue: [5 * bolt, 5.4 * bolt, 8 * bolt], reach: 17 }
   if (!lit || x < 226) return null
   const beat = 1 + 0.12 * Math.sin(s.tick / 19), k = ease((x - 226) / 14) * beat
-  return { at: point(c, 257.1, floor(c, 257.1) + 1.7), hue: [0.6 * k, 3.9 * k, 1.3 * k], reach: 13 }
+  // As he presses it, it lights what it lies on and hardly him: his face has the sun by then.
+  const under = 1 - 0.72 * risen(s)
+  return { at: point(c, 257.1, floor(c, 257.1) + 1.7), hue: [0.6 * k * under, 3.9 * k * under, 1.3 * k * under], reach: 13 }
 }
 
 /** The light at this place of the way, as Look.weather wants it. With the whole Heap in the picture (`far`, Shot.far) the sun comes round to our side of it. */
 export function hourAt(s: State, far = 0) {
-  const { x, turn } = now(s)
-  const i = Math.max(1, HOURS.findIndex((h) => h.x > x) === -1 ? HOURS.length - 1 : HOURS.findIndex((h) => h.x > x))
-  const [a, b] = [HOURS[i - 1], HOURS[i]]
-  const u = ease(clamp((x - a.x) / (b.x - a.x)))
-  const n = (k: 'ahead' | 'high' | 'clouds') => mix(a[k], b[k], u)
-  const v = (k: 'glow' | 'shade' | 'top' | 'low'): RGB => [0, 1, 2].map((j) => mix(a[k][j], b[k][j], u)) as unknown as RGB
-  const round = turn + (mix(n('ahead'), 38, far) * Math.PI) / 180
-  const sun: V3 = [Math.sin(round), Math.tan((n('high') * Math.PI) / 180), Math.cos(round)]
+  const c = courseOf(s), f = s.fall
+  const turn = f ? mix(c.shape.bearing(f.from), along(f.mouse, f.time).turn, ease(f.time / 0.3)) : c.shape.bearing(s.x)
+  const now = f ? light(c, f) : hour(s.x)
+  const [ahead, high, clouds, rain, near, haze, ...rest] = s.goal && c.id === 'full' ? mixed(now, DAWN, risen(s)) : now
+  const [glow, shade, top, low] = [0, 3, 6, 9].map((i) => rest.slice(i, i + 3) as unknown as RGB)
+  const round = turn + (mix(ahead, 38, far) * Math.PI) / 180
+  const sun: V3 = [Math.sin(round), Math.tan((high * Math.PI) / 180), Math.cos(round)]
   const bolt = flash(s)
-  return { sun, glow: v('glow'), shade: v('shade').map((k, i) => k * (1 + bolt * (0.5 + 0.12 * i))) as unknown as RGB, top: v('top'), low: v('low'), clouds: n('clouds'),
-    haze: [mix(a.haze[0], b.haze[0], u), mix(a.haze[1], b.haze[1], u)] as const, rain: mix(a.rain ?? 0, b.rain ?? 0, u) }
+  return { sun, glow, shade: shade.map((k, i) => k * (1 + bolt * (0.5 + 0.12 * i))) as unknown as RGB, top, low, clouds, haze: [near, haze] as const, rain }
 }
+/** How far that sun has come. */
+const risen = (s: State): number => (s.goal ? ease(((s.tick - s.goalTick!) / 60 - 0.15) / 1.2) : 0)

@@ -49,7 +49,7 @@ export const family: Part = {
     for (const k of [0, 1, 2, 3]) rod(m, atIn(f, [0.19 * Math.cos(k * 1.571 + 0.4), 0.08, 0.19 * Math.sin(k * 1.571 + 0.4)]), atIn(f, [0.16 * Math.cos(k * 1.571 + 0.4), 0.72, 0.16 * Math.sin(k * 1.571 + 0.4)]), 0.022, hex(0x3d3650), 0, 5)
   },
   things: {
-    suitcase: { draw(m, _f, t, l, s) {
+    suitcase: { rests: (l) => !l.vy && !l.va, draw(m, _f, t, l, s) {
       if (l.gone) return
       const n = s.things.indexOf(l) % 3
       const mesh = bags[n] ??= model(q => suitcase(q, undefined, n))
