@@ -11,7 +11,7 @@ const TUBE = 20
 /** Wide enough for a tail nobody has measured: a turned-up edge, and then narrower and narrower. */
 const radius = (u: number): number => (u < 0.12 ? 0.165 + 0.018 * Math.sin((u / 0.12) * Math.PI) : 0.15 - 0.045 * u)
 export const WARMER = figure({
-  id: 'warmer', cell: 0.05, reach: 0.9, bones: Object.fromEntries(JOINTS.map((k, i) => [k, [i * STEP, 0, 0]])) as unknown as Record<Joint, V3>, paints: { wool: 0x0a9b9a, cream: 0xfff3dc, red: 0xe8344a },
+  id: 'warmer', cell: 0.05, reach: 1, bones: Object.fromEntries(JOINTS.map((k, i) => [k, [i * STEP, 0, 0]])) as unknown as Record<Joint, V3>, paints: { wool: 0x0a9b9a, cream: 0xfff3dc, red: 0xe8344a },
   skins: [
     // Three stripes, for she had some left.
     { stuff: 'knit', paint: ['wool', 'cream'], bone: 'a', hold: holds, gauge: 0.052, up: [1, 0, 0], patch: ([x]) => Math.min(...[0.42, 0.68, 0.94].map((m) => Math.abs(x - m * LONG) - 0.055)),

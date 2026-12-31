@@ -26,7 +26,7 @@ const SIDE = 0.05
 /** No lens is narrower, and none is wider, in a wide window and upright. */
 const LENS = [0.62, 1.2, 1.4] as const
 /** By so much a tick it closes and opens at the most, in radians: two who watched a lens that went faster were queasy (2026-12-31). */
-const CLOSES = 0.0055, OPENS = 0.011
+const CLOSES = 0.0048, OPENS = 0.011
 
 /** Where each of them is in it: from -1 to 1, right and up. */
 interface Box { left: number; right: number; low: number; top: number; far: number }
