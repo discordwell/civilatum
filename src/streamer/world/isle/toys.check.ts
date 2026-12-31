@@ -14,7 +14,7 @@ import { TOYS, type Toy } from './toys.list'
 
 const [only = '', many = '10', loud = '', part] = process.argv.slice(2)
 const HANDS = ['W', '20 deg', 'hands'] as const
-const LONG = 10 * 60, FAR = 25, GONE = 38, THERE = 5, ROLLS = 100
+const LONG = 10 * 60, FAR = 25, GONE = 14, THERE = 5, ROLLS = 100
 /** Who only holds W does nearly the same each time. */
 const tries = (hand: (typeof HANDS)[number]): number => (hand === 'hands' ? Number(many) : Math.max(2, Math.ceil(Number(many) * 0.4)))
 
@@ -38,12 +38,12 @@ function ride(w: World, toy: Toy, from: readonly [number, number], hand: (typeof
     // He steers for it until he is there, and then he rolls on; if nothing has come of it he turns round and has another go.
     const off = Math.hypot(s.ride.at[0] - ax, s.ride.at[2] - az)
     if (off < THERE && s.tick - there > ROLLS * 2) there = s.tick
-    const keys = hand === 'hands' && s.tick - there > ROLLS ? eyes(s) : { drive: 1 }
+    const keys = hand === 'hands' && s.tick - there > ROLLS && !toy.on?.(s) ? eyes(s) : { drive: 1 }
     const now = bigCheese.input!(r, s, w, keys)
     if (!bigCheese.holds!(r, s)) step(w, s, now)
     bigCheese.step(r, s, w, now)
     if (s.moments.some((m) => m.tick === s.tick && m.kind === 'fall')) falls++
-    if (Math.hypot(s.ride.at[0] - ax, s.ride.at[2] - az) > GONE && !s.held && !s.rail) break
+    if (Math.hypot(s.ride.at[0] - ax, s.ride.at[2] - az) > Math.max(FAR, far) + GONE && !s.held && !s.rail) break
     if (toy.in(s, w)) return { in: true, secs: (s.tick - begun) / 60, falls, end: '' }
   }
   return { in: false, secs: 0, falls, end: `${s.ride.at.map((v) => v.toFixed(0)).join(' ')}${s.held ? ` held ${s.held}` : ''}${s.fall ? ' fallen' : ''}` }

@@ -1,5 +1,5 @@
 import { CANNON, CANVAS, F, LOOP, PINS, PINS_LATER, PIPE, SEESAW, SEESAWS, UP } from '../places/flips/plan'
-import { plankAt, PLANKS } from '../places/rally/jetty'
+import { JETTY, plankAt, PLANKS } from '../places/rally/jetty'
 import { trackAt, trackNear, TUNNEL } from '../places/rally/line'
 import { LINE } from '../places/rally/gate'
 import { racersOf } from '../places/rally/racers'
@@ -20,6 +20,8 @@ export interface Toy {
   far?: number
   y?: number
   before?(s: State, w: World): void
+  /** He is on it already and has only to roll on, which he sees: a plank, a bridge. */
+  on?(s: State): boolean
   /** He is in it. */
   in(s: State, w: World): boolean
   /** What he gets of it, in a few words. */
@@ -37,6 +39,7 @@ const flat = (s: number, side = 0): P => { const { at } = trackAt(s, side); retu
 const ring = (s: number, side = 0): P => { const p = along(s, side); return [p.x, p.z] }
 const onRing = (s: number, side = 0): Record<string, P> => ({ 'the road': ring(s - 40, 0), 'the road back': ring(s + 40, 0) })
 const GATE: P = [143, -111]
+const onPlanks = (s: State): boolean => !s.fall && s.ride.at[1] > 4 && Math.hypot(s.ride.at[0] - 272.5, s.ride.at[2] - 136.5) < 26 && Math.abs((s.ride.at[0] - 288.6) * Math.sin(JETTY.yaw) + (s.ride.at[2] - 158.4) * Math.cos(JETTY.yaw)) < 2
 
 export const TOYS: readonly Toy[] = [
   // ---- fliplot final FINAL 2
@@ -51,8 +54,8 @@ export const TOYS: readonly Toy[] = [
   { id: 'race', place: 'rally', at: flat(LINE), far: 48, from: { 'the grid': flat(6), 'the folder': [150, 79] }, in: (s) => ['count', 'on'].includes(racersOf(s)?.race.is ?? ''), gives: 'a lap against five ducks' },
   { id: 'pit', place: 'rally', at: flat(34, 25.5), from: { 'the lane': flat(14, 19), 'the track': flat(8, 2) }, in: says('pitstop'), gives: 'a new wheel in 1.80 s' },
   { id: 'cone', place: 'rally', at: flat(TUNNEL.mouth), from: { 'the track': flat(105) }, y: 60, in: (s) => { const t = trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]); return t.s > TUNNEL.mouth + 8 && t.s < TUNNEL.tip && Math.abs(t.side) < 7 }, gives: 'through the giant cone and over the gap' },
-  { id: 'closed', place: 'rally', at: [plankAt(0)[0], plankAt(0)[2]], from: { 'the track': flat(330), 'the track back': flat(386), 'the grass': flat(372, 14) }, in: (s) => { const p = plankAt(PLANKS - 1); return !s.fall && dry(s) && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 5 }, gives: 'over the pond, barely' },
-  { id: 'slide', place: 'rally', at: [220.5, 82], from: { 'the pit': flat(50, 22), 'the track': flat(30, 0), 'the gate': flat(6, 0), 'the hill': flat(110, 8) }, y: 40, in: (s) => s.ride.at[1] > 17 && s.ride.at[0] > 219 && s.ride.at[0] < 265 && s.ride.at[2] > 74 && s.ride.at[2] < 92, gives: 'onto the giant cone, down the blue slide' },
+  { id: 'closed', place: 'rally', at: [plankAt(0)[0], plankAt(0)[2]], from: { 'the track': flat(330), 'the track back': flat(374, -1), 'the verge': flat(334, -7) }, on: onPlanks, in: (s) => { const p = plankAt(Math.floor(PLANKS / 2) + 5); return !s.fall && s.ride.at[1] > 4 && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 3 }, gives: 'over the pond, over the hole, barely' },
+  { id: 'slide', place: 'rally', at: [220.5, 82], from: { 'the pit': flat(50, 22), 'the meadow': [216, 110] }, y: 40, on: (s) => s.ride.at[1] > 11 && s.ride.at[0] > 220, in: (s) => s.ride.at[1] > 16.4 && s.ride.at[0] > 219 && s.ride.at[0] < 265 && s.ride.at[2] > 74 && s.ride.at[2] < 92, gives: 'onto the giant cone, down the blue slide' },
   // ---- the ring road
   { id: 'rainbow', place: 'ring', at: [-14, 143], from: { 'the road': [6, 160], 'the road back': [-40, 160], 'the meadow': [-20, 120] }, in: rail('ring.rainbow'), gives: 'over the meadow, seven stripes, seven tones' },
   { id: 'bell', place: 'ring', at: ring(1012, 3.6), from: onRing(1012), in: says('ding'), gives: 'one hits the bell' },

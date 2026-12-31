@@ -1,6 +1,8 @@
 import { add, box, cross, mul, turned, unit, within, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { find } from '../../isle/finds'
 import { lineOf, onLine } from '../../ride/rails'
+import { mouths } from '../../isle/mouth'
+import { sign } from '../../signs'
 import { STUFF, type Rail, type Site } from '../../types'
 import { FOOT, GIANT, LONG, radiusAt, RUBBER } from './giant'
 import { CARPARK } from './land'
@@ -51,6 +53,10 @@ export function buildRidge(site: Site): void {
     }
   }, { solid: true, floor: 'wood', seen: 260 })
 
+  foot(site, from, way, rise)
+  mouths(site, 'rally.ridge.mouths', [{ at: [from[0] + 6 * Math.cos(way), from[1] + 2, from[2] - 6 * Math.sin(way)], yaw: way, seen: [from[0] + 3 * Math.cos(way), from[1], from[2] - 3 * Math.sin(way)], deep: 27, run: 4.5, most: 7 }])
+  site.way({ id: 'up', pull: 3.4, points: [[from[0] - 2 * Math.cos(way), from[1], from[2] + 2 * Math.sin(way)], from, to, [top[0], deck, top[2]]] })
+
   // Where he comes down on the edge of the foot there is a shelf with a board before it, over the road: he has to stop and turn.
   site.draw((s) => {
     const f = turned(footAt(0), GIANT_YAW)
@@ -94,6 +100,25 @@ export function buildRidge(site: Site): void {
     legs(s, site, line)
   }, { seen: 500 })
 }
+/** A wide foot: it takes whoever comes from either side, and a board says what there is up there. */
+function foot(site: Site, from: V3, way: number, rise: number): void {
+  const [c, n] = [Math.cos(way), -Math.sin(way)], long = 7, out = 3.4
+  const at = (d: number, side: number, up: number): V3 => { const x = from[0] + c * d - n * side, z = from[2] + n * d + c * side; return [x, up, z] }
+  site.draw((s) => {
+    const N = 7, high = (d: number): number => from[1] + Math.tan(rise) * d
+    for (let i = 0; i < N; i++) for (const k of [-1, 1]) {
+      const [a, b] = [(long * i) / N, (long * (i + 1)) / N], w = (d: number): number => 1.15 + out * (1 - 0.35 * (d / long))
+      const low = (d: number): number => { const p = at(d, k * w(d), 0); return site.land(p[0], p[2]) - 0.04 }
+      const [p, q, r, t] = [at(a, k * 1.1, high(a)), at(b, k * 1.1, high(b)), at(b, k * w(b), low(b)), at(a, k * w(a), low(a))]
+      const up = unit(cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [t[0] - p[0], t[1] - p[1], t[2] - p[2]])), nrm = up[1] < 0 ? mul(up, -1) : up
+      s.quad(p, q, r, t, nrm, PLANK[(i + 1) % 3]!, STUFF.wood)
+      if (i === N - 1) s.quad(q, r, [r[0], r[1] - 0.6, r[2]], [q[0], r[1] - 0.6, q[2]], [c, 0, n], BEAM, STUFF.wood)
+    }
+  }, { solid: true, floor: 'wood', seen: 260 })
+  const post = at(-1.2, 5.6, 0)
+  sign(site, 'slide', 'arrow', post[0], post[2], { yaw: way + Math.PI - 0.5, high: 0.8 })
+}
+
 /** Half the length of the platform. */
 const DECK = 1.7
 const GIANT_YAW = Math.atan2(-GIANT.x[2], GIANT.x[0])

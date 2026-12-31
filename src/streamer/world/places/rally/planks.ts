@@ -1,4 +1,8 @@
 import { box, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { mouths } from '../../isle/mouth'
+import { delight } from '../../ride/body'
+import { say } from '../../ride/moments'
+import { clamp, wrap } from '../../ride/tuning'
 import { sign } from '../../signs'
 import { RALLY_CONE } from './cones'
 import { STUFF, type Actor, type Body, type Site } from '../../types'
@@ -6,15 +10,15 @@ import { JETTY, PLANKS, plank, plankAt } from './jetty'
 import { POND } from './land'
 import { trackAt } from './line'
 
-// The jetty on the island. Each plank falls into the pond a moment after the wheel has come onto it: whoever goes on stays dry,
-// whoever brakes to be careful does not. In the middle some are missing. They float home while he is away.
+// The jetty on the island, CLOSED. Whoever goes for it gets over it, barely: each plank falls into the pond a moment after the wheel has come onto it, the last one before the hole in the middle throws him over that,
+// and when he is across the rest goes too. Whoever brakes to be careful gets wet. They float home while he is away.
 
 const HOLDS = 46, FALLS = 30, HOME = 60 * 9
 /** These have been gone for a long time. */
 const middle = Math.floor(PLANKS / 2)
 const gone = (i: number): boolean => i >= middle - 1 && i < middle + 2
 
-interface Planks { /** The tick at which each was stepped on, 0 for not. */ trod: number[]; last: number; /** He is in the water: then they are not there for him, or he would knock his head on them. */ under: boolean; near: boolean }
+interface Planks { /** The tick at which each was stepped on, 0 for not. */ trod: number[]; last: number; /** He is in the water: then they are not there for him, or he would knock his head on them. */ under: boolean; near: boolean; /** The tick at which he was over: now it is closed. */ over?: number }
 const frames: readonly Frame[] = Array.from({ length: PLANKS }, (_, i) => turned(plankAt(i), JETTY.yaw, 0, Math.atan((JETTY.to[1] - JETTY.from[1]) / JETTY.long)))
 const G = 14
 
@@ -38,6 +42,22 @@ export const planks: Actor<Planks> = {
     me.under = r.at[1] < 4
     me.near = Math.abs(off) < 12 && along > -12 && along < JETTY.long + 12
     if (on && !r.air && !gone(i) && !me.trod[i] && Math.abs(r.at[1] - plankAt(i)[1]) < 0.4) me.trod[i] = s.tick
+    if (on && !r.air && r.kind === 'wheel' && r.v > 0) {
+      // It is two metres wide, and he looks at nothing but the other side.
+      r.help = Math.max(r.help, 5)
+      if (Math.abs(s.input.lean) < 0.3) r.yaw += clamp(wrap(JETTY.yaw + Math.atan2(off, 5) - r.yaw) * 0.2, -0.05, 0.05)
+      if (i === middle - 2 && r.v > 3) {
+        Object.assign(r, { vy: 6.4, v: Math.max(r.v, 8.2), air: 14, soft: true })
+        say(s, 'boing', 3, r.at, 0.7, planks.id)
+      }
+    }
+    // The other shore.
+    if (along > JETTY.long - 0.6 && along < JETTY.long + 5 && Math.abs(off) < 3 && s.tick - me.last < 40 && s.tick - (me.over ?? -1e6) > 600) {
+      me.over = s.tick
+      for (const k of me.trod.keys()) if (!me.trod[k]) me.trod[k] = s.tick - HOLDS + (PLANKS - k) * 3
+      if (r.kind === 'wheel') delight(r, 1)
+      say(s, 'closed', 4, r.at, 1, planks.id)
+    }
     // Everybody home, one after the other, from the shore.
     if (s.tick - me.last > HOME && s.tick % 7 === 0) {
       const k = me.trod.findIndex((t) => t > 0)
@@ -68,6 +88,10 @@ function partOf(i: number): Sink {
 /** CLOSED, and seven cones in a row to make sure. */
 export function closeJetty(site: Site): void {
   site.actor(planks)
+  // From the road, from the way back, and over the grass.
+  mouths(site, 'rally.planks.mouths', [{ at: [JETTY.from[0], JETTY.from[1], JETTY.from[2]], yaw: JETTY.yaw, seen: plankAt(5), deep: 34, run: 5 }])
+  const out = plankAt(PLANKS + 5)
+  sign(site, 'NOW it is closed', 'yellow', out[0] - 2.6, out[2] + 1.2, { yaw: JETTY.yaw + Math.PI + 0.35, high: 0.62 })
   const t = trackAt(362, -8.6)
   sign(site, 'CLOSED', 'yellow', t.at[0] - 0.4, t.at[2] - 3.4, { yaw: JETTY.yaw + Math.PI - 0.5 })
   for (let i = 0; i < 7; i++) {
