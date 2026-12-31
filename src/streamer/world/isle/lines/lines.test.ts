@@ -88,8 +88,9 @@ describe('the lines', () => {
   it('whoever has done it stays on his mark, W held or not', () => {
     for (const drive of [0, 1]) {
       const s = at('exit', 7, atIn(ridge, [0, 0.05, 3]), Math.atan2(-ridge.z[2], ridge.z[0]), 2), l = lineOf(s, 'exit')!
-      for (let i = 0; i < 400 && !l.won; i++) step(w, s, { drive: Math.abs(s.ride.v) < 3 ? 1 : 0 })
-      lets(s, 3.5, { drive })
+      for (let i = 0; i < 400 && !l.won; i++) step(w, s, { drive: drive || Math.abs(s.ride.v) < 3 ? 1 : 0 })
+      // As long as he holds it: whoever is not moving for five seconds had been lifted out as if he were stuck.
+      lets(s, drive ? 9 : 3.5, { drive })
       const [x, , z] = into(top, s.ride.at)
       expect([l.won > 0, Math.hypot(x + 1, z - 0.35) < 0.5], `W ${drive}: ${x.toFixed(2)}, ${z.toFixed(2)}`).toEqual([true, true])
     }

@@ -109,6 +109,8 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     if (s.input.drive <= 0) me.keeps = false
     if ((u < T.stands || (me.keeps && u < T.keeps)) && r.kind === 'wheel' && !s.fall && !s.rail) {
       Object.assign(r, { v: r.v * 0.84, side: r.side * 0.84, help: 6, lean: r.lean * 0.9 })
+      // And nobody has to lift him out of here (ride/safe.ts): with W held he was, after six seconds of it, off the deck.
+      if (r.kind === 'wheel') r.stuck = 0
       // Not quite straight at the eye: one sees his face and the cheese's too.
       const [to, aside] = u < T.bows ? [def.crowd, 0] as const : [def.faces, 0.45] as const
       const off = wrap(Math.atan2(r.at[2] - to[2], to[0] - r.at[0]) + aside - r.yaw)
