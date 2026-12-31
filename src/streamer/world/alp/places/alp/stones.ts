@@ -1,7 +1,7 @@
-import { dice, turned, WORLD, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { dice, WORLD, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Prop, Site } from '../../../types'
 import { rock } from './forms'
-import { mark, on } from './on'
+import { on } from './on'
 
 // Stones that come through the turf, and those that feet have kicked out of the path: gneiss, with two hundred years of lichen on it. As large as a house for him, or as a chair.
 
@@ -27,7 +27,22 @@ export function some(site: Site, s: number, right: number, size: number, many: n
     if (site.road(px, pz) > k + 0.5) stone(site, px, pz, k, n + i * 13, 0.2)
   }
 }
+/** Where they lie: so far along the round and beside it, how large the largest is, how many. Nowhere in a row, and long stretches have none. */
+const LIE: readonly (readonly [s: number, right: number, size: number, many: number])[] = [
+  [112, 10, 2.6, 4], [156, -8.6, 2.2, 3], [178, 8.2, 3.6, 5], [256, 9.5, 1.6, 4], [281, -9.4, 3.4, 5], [349, -7.4, 1.5, 3], [404, 9.6, 2.4, 3], [446, -8.8, 3.8, 5], [492, 9.4, 2, 3], [550, 10, 3.2, 5], [591, -7.8, 2.2, 4], [682, 8.4, 2.6, 4], [742, -8, 1.4, 3],
+  [949, -9.4, 2.8, 4], [1050, 11.4, 4.8, 7], [1077, 8.6, 2, 4], [1112, -8.4, 2.6, 5], [1147, 8.6, 1.8, 3], [1178, -8.2, 3, 4], [1256, 8.2, 2.2, 3], [1283, 9.4, 3.4, 5], [1330, -7.6, 1.6, 3], [1371, 9.4, 2.8, 4], [1538, -8.2, 2, 4], [1584, 8.4, 1.7, 3],
+]
 export function stones(site: Site): void {
-  some(site, mark(100, 168), 9, 3.4, 5, 3)
+  for (const [i, [s, right, size, many]] of LIE.entries()) some(site, s, right, size, many, 3 + i * 17)
 }
-void turned
+
+/** What the wheels and hooves have kicked out of the path, and what the rain has washed to its edges: grit and pebbles, of which one sees the nearest hundred. */
+const PEBBLES: readonly Prop[] = [[1, 0.62, 0.8], [0.8, 0.7, 0.9], [1.2, 0.5, 0.74]].map(([x, y, z], i) => ({ id: `alp.pebble.${i}`, seen: 46, draw: (s) => rock(s, WORLD, [x!, y!, z!], 31 + i * 5, { net: [9, 6], faces: 6, mossy: 0 }) }))
+export function grit(site: Site, long: number): void {
+  for (let i = 0; i < long * 1.15; i++) {
+    const s = (i / 1.15) + dice(i * 1.3), side = dice(i * 2.9) > 0.5 ? 1 : -1, out = 4.75 - 2.6 * dice(i * 3.7) ** 1.7, middle = dice(i * 4.3) > 0.86, k = middle ? 0.05 + 0.07 * dice(i) : 0.06 + 0.24 * dice(i * 5.1) ** 3
+    const h = on(site, s, middle ? (dice(i * 6.1) - 0.5) * 5 : side * out)
+    if (site.road(h.at[0], h.at[2]) > 0.8) continue
+    site.put(PEBBLES[i % 3]!, h.at[0], h.at[2], { size: k, y: k * 0.22, yaw: dice(i * 7.3) * 6.28, tint: TINTS[i % 4]! })
+  }
+}

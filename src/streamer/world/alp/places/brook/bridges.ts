@@ -8,8 +8,8 @@ import { BLACK, aged, beam, board, GREEN, moss } from './timber'
 
 /** From where to where each goes, over which one stands on it, and half as wide as it is. */
 export const BRIDGES: readonly { id: string; a: V3; b: V3; half: number }[] = [
-  { id: 'brook.bridge', a: [229.4, 41.9, 2.4], b: [248.8, 41.9, -6.4], half: 2.6 },
-  { id: 'brook.lower', a: [253.2, 27.9, 56.4], b: [274.8, 27.9, 47.4], half: 2.3 },
+  { id: 'brook.bridge', a: [229.4, 38.6, 2.4], b: [248.8, 38.6, -6.4], half: 2.6 },
+  { id: 'brook.lower', a: [253.2, 23.2, 56.4], b: [274.8, 23.2, 47.4], half: 2.3 },
 ]
 const up: V3 = [0, 1, 0]
 function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number, land: (x: number, z: number) => number): void {
@@ -33,7 +33,7 @@ function bridge(s: Sink, { a, b, half }: (typeof BRIDGES)[number], seed: number,
 }
 
 /** The trunk across the gorge: a young spruce that came down one winter, its bark half gone, moss where it is damp, stubs of its branches; it is thinner over there. */
-export const TRUNK: readonly V3[] = [[170.6, 70.2, -136.6], [181, 70.4, -138.6], [192, 69.9, -141], [203, 69.2, -143.6], [213.4, 68.8, -146]]
+export const TRUNK: readonly V3[] = [[170.8, 67.75, -160.6], [180, 68.6, -158], [189, 69, -155.4], [198, 69.2, -152.8], [206.8, 69.35, -150.2]]
 function trunk(s: Sink): void {
   const n = 34, m = 14, at = (u: number): V3 => { const f = u * (TRUNK.length - 1), i = Math.min(TRUNK.length - 2, Math.floor(f)); return mix3(TRUNK[i]!, TRUNK[i + 1]!, f - i) }, go = unit([TRUNK.at(-1)![0] - TRUNK[0]![0], -0.03, TRUNK.at(-1)![2] - TRUNK[0]![2]]), side = unit(cross(go, up)), top = cross(side, go)
   const r = (u: number): number => 1.32 - 0.42 * u + 0.9 * Math.exp(-u * 22), rows = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => {

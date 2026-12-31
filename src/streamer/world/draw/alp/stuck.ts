@@ -9,6 +9,7 @@ import type { GL, Pass } from '../gpu'
 import { AIR } from '../light'
 import { COMMON } from '../shade'
 import type { Counted } from '../still'
+import { SHADED } from './coat'
 
 const HALF = 0.485
 /** How many of each there can be. */
@@ -60,6 +61,7 @@ void main(){
 export const STUCK_FRAGMENT = `
 ${AIR}
 ${COMMON}
+${SHADED}
 in vec3 P,N,L;
 flat in vec4 it;
 out vec4 color;
@@ -84,7 +86,8 @@ void main(){
     // Drawn out into fine lines from where it grew, and a little bruised.
     c*=.84+.16*sin(L.y*21.+sin(L.x*3.))*(1.-smoothstep(.2,1.,L.x))-.2*(1.-smoothstep(-1.,-.4,L.x));
   }
-  vec3 lit=painted(c,n,sun,r,soft);
+  // They lie on his cheese, and it throws its own colour at them.
+  vec3 lit=painted(c,n,sun,r,soft)+c*(shaded(n,sun)*.62+(glow*.1+shade*.12)*vec3(1.,.66,.24));
   float back=max(-dot(n,key),0.);
   // What is thin lets the sun through.
   if(kind>1.5) lit+=c*glow*vec3(1.1,1.15,.55)*back*sunbeam(P+key*.12,key)*.8;
@@ -95,7 +98,7 @@ void main(){
 
 /** A pebble: an octahedron cut finer twice, and then bitten here and there. */
 function lump(): number[] {
-  const out: number[] = [], bump = ([x, y, z]: V3): V3 => { const k = 1 + 0.22 * Math.sin(x * 4.1 + 1) * Math.cos(y * 3.7) + 0.16 * Math.sin(z * 6.3 + x * 5); return [x * k, y * k, z * k] }
+  const out: number[] = [], bump = ([x, y, z]: V3): V3 => { const k = 1 + 0.14 * Math.sin(x * 2.9 + 1) * Math.cos(y * 2.3) + 0.09 * Math.sin(z * 3.7 + x * 3); return [x * k, y * k, z * k] }
   const ends: V3[] = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]
   const cut = (a: V3, b: V3, c: V3, deep: number): void => {
     if (!deep) { for (const p of [a, b, c]) out.push(...bump(p)); return }

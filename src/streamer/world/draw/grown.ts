@@ -45,7 +45,7 @@ export const GROWN = `
       c*=1.-.24*deep_;
     }else{
       c*=.90+.20*tuft.r;
-      relief=.006*smoothstep(.62,.9,nap.r)*(1.-smoothstep(.004,.02,px));
+      relief=.0022*smoothstep(.55,.95,nap.r)*(1.-smoothstep(.004,.02,px));
     }
     rough_=.02; wavy=.10;
     glint=(.55+.75*smoothstep(.3,.7,tuft.b))*(1.-.55*deep_);

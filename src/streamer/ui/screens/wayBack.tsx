@@ -4,6 +4,7 @@
 // costs nothing to play, so the night says both, with Deadwatch's key, and how far the climb has come against the
 // critical audience (money criticalFans()) while the channel is under it.
 import { WAY_BACK_TEXT as W } from '../../content/screens'
+import { afterwards } from '../../sim/afterwards'
 import { criticalFans } from '../../sim/systems/money'
 import type { GameState } from '../../sim/types'
 import { fmtInt } from '../format'
@@ -18,8 +19,8 @@ const fill = (t: string, v: Record<string, string>): string => t.replace(/\{(\w+
 function lead(s: GameState, critical: number): string | null {
   const a = s.audience.today
   const fans = Math.round(a.closeFans - a.openFans)
-  if (s.clock.endedBy === 'dead') return `${fans < 0 ? `${fill(W.fans, { fans: fmtInt(-fans) })} ` : ''}${W.kept}`
-  if (a.closeFans >= critical) return null
+  if (s.clock.endedBy === 'dead') return `${fans < 0 ? `${fill(W.fans, { fans: fmtInt(-fans) })} ` : ''}${afterwards(s) ? W.keptAfter : W.kept}`
+  if (afterwards(s) || a.closeFans >= critical) return null
   return fans > 0 ? fill(W.came, { fans: fmtInt(fans) }) : W.cameNone
 }
 
@@ -32,7 +33,7 @@ export function WayBack({ s }: { s: GameState }) {
   return (
     <p className="back" data-way-back>
       {said}{' '}
-      {fans < need && (
+      {fans < need && !afterwards(s) && (
         <span data-climb title={fill(W.climbWhy, v)}>
           {fill(W.climb, v)}{' '}
         </span>

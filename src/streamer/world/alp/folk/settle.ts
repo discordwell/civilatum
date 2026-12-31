@@ -2,12 +2,13 @@ import { Sink, stamp, turned } from '../../../deadwatch/ending/mesh'
 import { edge } from '../height'
 import { say } from '../../ride/moments'
 import type { LiftMe } from '../../isle/lift'
-import { lift, liftsOf, meOf, type Lift } from '../../isle/lift'
+import { liftsOf, meOf, type Lift } from '../../isle/lift'
 import { pileOf } from '../../isle/pile'
 import type { Site, State, V3, World } from '../../types'
 import { colony, crowds } from './crowds'
 import { DORMOUSE } from './dormouse'
 import { fetcher } from './fetch'
+import { guest, type Guest } from '../guest'
 import { flyers } from './flyers'
 import { FROG, JUMP, type Jumps } from './frog'
 import { HEDGEHOG } from './hedgehog'
@@ -138,13 +139,21 @@ function aside(by: number, draw: Lift['draw']): Lift['draw'] {
   }
 }
 
+/** What each wants, burnt into a slice of a branch, and where that hangs on him: how far ahead his neck is, how high, how broad (alp/guest.ts). */
+const HANGS: Readonly<Record<Who, Pick<Guest, 'wants' | 'neck' | 'slice' | 'hangs'>>> = {
+  snail: { wants: 'lettuce', neck: [0.98, 0.78, 0.2], slice: 0.33 }, frog: { wants: 'pond', neck: [0.62, 0.66, 0.36], slice: 0.33 }, dormouse: { wants: 'hollow', neck: [0.7, 0.72, 0.34], slice: 0.36 },
+  hedgehog: { wants: 'hedge', neck: [0.8, 0.86, 0.34], slice: 0.38 }, marmot: { wants: 'rocks', neck: [0.36, 1.9, 0.36], slice: 0.42 },
+}
 /** All who want to be taken somewhere. One line in the builder of the alp. */
 export function passengers(site: Site): void {
   for (const id of Object.keys(HOMES) as Who[]) {
     const [x, z, yaw] = HOMES[id], does = DOES[id]
+    // (`awake`: he sleeps at night as everybody does, but nobody up here has a lamp of his own for it.)
     site.spot(`${id}.home`, x, z, yaw)
     site.spot(id, ...(does.at ?? LOOK[id].at))
-    site.actor(lift({ ...LOOK[id], ...does, draw: aside(TURNED[id], LOOK[id].draw), to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } }))
+    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } })
+    it.lift.draw = aside(TURNED[id], it.lift.draw)
+    site.actor(it)
   }
 }
 /** Everybody of the mouse's own size, and whoever is smaller. */

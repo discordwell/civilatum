@@ -47,6 +47,36 @@
 .sm-stack.two {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+/* Once his game is out the games share a narrow place. */
+.sm-row-work.after .sm-stack .sm-tile b {
+  font-size: calc(var(--t14) * 1.12);
+}
+/* Sums are longer in these days, and a stamp stands beside them. */
+.sm-row-work.after .sm-stack .sm-tile strong {
+  font-size: calc(var(--t14) * 1.25);
+}
+/* Two by two there is width for a name in two lines. */
+.sm-row-work.after .sm-stack.two .sm-tile b {
+  -webkit-line-clamp: 2;
+  line-height: 1.1;
+}
+.sm-row-work.after .sm-stack.two .sm-tile .in {
+  left: 9px;
+  right: 6px;
+}
+/* A guest at the door: the games are squares, and the page keeps the width for its numbers. */
+.sm-row-work.after:has(> .sm-squares) > .sm-place.shop {
+  flex-grow: 1.6;
+}
+.sm-row-work.after:has(> .sm-squares) > .sm-place.chair {
+  flex-grow: 0.85;
+}
+/* And in a small window it has room for a name and no more. */
+@container (max-width: 190px) {
+  .sm-row-work.after .sm-stack .sm-tile .in small {
+    display: none;
+  }
+}
 /* An odd one out has the width of both. */
 .sm-stack.two > :last-child:nth-child(odd):not(.sm-strip),
 .sm-stack.two > :nth-child(odd):has(+ .sm-strip) {

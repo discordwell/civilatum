@@ -96,15 +96,15 @@ function* boards(site: Site): Generator<void, void, void> {
 }
 /** Somebody has leant a long plank there to dry. */
 function leaning(site: Site): void {
-  const [a, b] = LEANS, onto: readonly [V3, V3] = [[b[0] + 1.6, TOP + 0.26, b[2] + 0.1], [-12.4, TOP + 0.12, front - 0.2]]
+  const [a, b] = LEANS, onto: readonly [V3, V3] = [[b[0] + 1.8, TOP + 0.26, b[2] + 0.2], [-13, TOP + 0.12, front - 0.1]]
   for (const [i, [p, q]] of [[a, b] as const, onto].entries()) {
-    const { f, half, yaw, roll } = between(p, q), g: Frame = { ...f, o: add(f.o, f.y, -0.2) }, w = i ? 1.2 : 1.42
-    once(site, 'leans', g.o, yaw, roll, (s) => hewn(s, g, { half: [half + 0.6, 0.2, w], c: i ? SILVER : [0.6, 0.5, 0.37], seed: 77 + i, stuff: ALP.board, e: 0.06, bow: i ? 0 : -0.2, every: 3, ragged: 0.25 }), { seen: 500 })
+    const { f, half, yaw, roll } = between(p, q), g: Frame = { ...f, o: add(f.o, f.y, -0.2) }, w = i ? 1.45 : 2.1
+    for (const k of i ? [0] : [1, -1]) once(site, 'leans', g.o, yaw, roll, (s) => hewn(s, { ...g, o: place(g, [0.5 * k, 0, k * 1.06]) }, { half: [half + 0.6, 0.2, i ? w : 1.02], c: i ? SILVER : each([0.6, 0.52, 0.41], k + 4), seed: 77 + i + k, stuff: ALP.board, e: 0.06, bow: i ? 0 : -0.2, every: 3, ragged: 0.25 }), { seen: 500 })
     site.draw((s) => s.quad(place(f, [-half - 0.5, 0, -w]), place(f, [half + 0.5, 0, -w]), place(f, [half + 0.5, 0, w]), place(f, [-half - 0.5, 0, w]), f.y, GREY, ALP.board), { solid: 'only', floor: 'wood', airy: true })
   }
   // They lie on a pole from the rail to a peg in the wall.
   site.draw((s) => pole(s, turned([b[0] - 1.2, TOP - 0.44, 53], Math.PI / 2, 0, 0.012), { half: 5, r: [0.42, 0.34], c: GREY, seed: 6, sides: 8, crook: 0.12, stuff: ALP.bark }), { seen: 400 })
-  site.way({ id: 'hut.leans', pull: 2.9, points: [add(a, sub(a, b), 0.03), a, b, ...onto, [-15, TOP + 0.02, front]] })
+  site.way({ id: 'hut.leans', pull: 3.6, points: [add(a, sub(a, b), 0.03), a, b, ...onto, [-15, TOP + 0.02, front]] })
   // Along the top of the rail he goes as on any narrow way.
   site.way({ id: 'hut.rail', pull: 2.1, points: [[W - 1.4, TOP + 0.02, front], [21, TOP + 0.02, front], [-12, TOP + 0.02, front], [-21, TOP + 0.02, front], [-W + 0.4, TOP + 0.02, front]] })
   site.way({ id: 'hut.balcony', pull: 5.4, points: [[LANES.out, Y + 0.1, 44], [LANES.out + 0.5, Y + 0.05, 48.2], [-44, Y + 0.02, 50.4], [-38, Y + 0.02, 52.2], [-20, Y + 0.02, 53.6], [0, Y + 0.02, 54], [12, Y + 0.02, 52.4], [20, Y + 0.02, 51], [33, Y + 0.02, 50.6]] })

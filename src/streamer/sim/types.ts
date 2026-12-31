@@ -37,6 +37,7 @@ interface Systems {
   lights: Owned<'lights', import('./systems/lights/types').LightsTypes>
   intro: Owned<'intro', import('./systems/intro/types').IntroTypes>
   stuff: Owned<'stuff', import('./systems/stuff/types').StuffTypes>
+  shop: Owned<'shop', import('./systems/shop/types').ShopTypes>
 }
 
 export type SystemId = keyof Systems

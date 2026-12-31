@@ -85,6 +85,13 @@ export function run(site: Site): void {
         if (y < BARREL.water) continue
         soft({ at: [GUTTER.x + 0.16 * Math.sin(i * 7), y, GUTTER.south + 0.4 + fall * 1.1], size: 0.2 + 0.12 * t, tint: WATERY, thick: 0.85 - 0.5 * t, odd: (i * 0.618) % 1, way: [0, -0.35 - 1.5 * t, 0.16], kind: 'water' })
       }
+      // And in it: flakes of light that run down, and a leaf now and then.
+      const near = s.ride.at[1] > 55 && s.ride.at[0] > 34
+      if (near) for (let i = 0; i < 40; i++) {
+        const z = GUTTER.north + ((dice(i) + s.tick * DT * 0.034 * (0.8 + 0.5 * dice(i + 3))) % 1) * (GUTTER.south - GUTTER.north), w = 0.75 * Math.sin(i * 7.3 + z * 0.35)
+        if (Math.abs(z - s.ride.at[2]) > 34) continue
+        soft({ at: [GUTTER.x + w, gutterAt(z) + 0.36, z], size: 0.07 + 0.09 * dice(i + 5), tint: WATERY, thick: 0.3 + 0.4 * dice(i + 9), odd: dice(i), way: [0, -0.01, 0.35 + 0.5 * dice(i + 1)], kind: 'water' })
+      }
       if (!on || !wet(s.ride.at[2])) return
       // Two wings of water beside the wheel, and a tail behind it.
       const { at } = s.ride, k = clamp(on.v / 12)
@@ -123,7 +130,7 @@ export function* gutter(site: Site): Generator<void, void, void> {
     // The water that is always in it.
     for (let i = 0, z: number = north + 1; z < south; i++, z += 4) {
       const e = Math.min(south + 0.2, z + 4), w = (q: number): number => 0.92 + 0.22 * hills(q / 6, 3, 92)
-      s.quad([x - w(z), gutterAt(z) + 0.3, z], [x + w(z), gutterAt(z) + 0.3, z], [x + w(e), gutterAt(e) + 0.3, e], [x - w(e), gutterAt(e) + 0.3, e], [0, 1, 0.03], [0.44, 0.6, 0.6], STUFF.water)
+      s.quad([x - w(z), gutterAt(z) + 0.3, z], [x + w(z), gutterAt(z) + 0.3, z], [x + w(e), gutterAt(e) + 0.3, e], [x - w(e), gutterAt(e) + 0.3, e], [0, 1, 0.03], [0.17, 0.23, 0.22], STUFF.gloss)
     }
   }, { seen: 300 })
   site.draw((s) => {
@@ -153,7 +160,7 @@ function bend(site: Site): void {
     cap(s, [...rows[0]!].reverse(), unit(add(pts[0]!, pts[1]!, -1)), CUT, ALP.cut)
     cap(s, rows[12]!, unit(add(pts[12]!, pts[11]!, -1)), CUT, ALP.cut)
   }, { solid: true, floor: 'wood', seen: 500 })
-  const all: readonly (readonly [d: number, off: number, big: number])[] = [[13, 3.6, 1.5], [19, -3.5, 1.9], [26, 3.7, 2.2], [27.6, -3.4, 1.2], [33.5, 3.5, 1.4], [36, -5.4, 2], [43, -5.6, 1.7], [50, 3.6, 1.7], [58, 3.8, 1.3], [58.5, -5.6, 1.9]]
+  const all: readonly (readonly [d: number, off: number, big: number])[] = [[13, 4.2, 1.5], [18, -4.2, 1.9], [26, 4.6, 2.2], [27.6, -3.6, 1.2], [33.5, 4, 1.5], [36, -5.6, 2], [43, -5.8, 1.7], [50, 4.2, 1.7], [58, 4.3, 1.4], [58.5, -5.8, 1.9]]
   site.draw((s) => all.forEach(([d, off, big], i) => stone(s, flatOn(side(d, off, big * 0.42), unit([ROOF.fall, 1, 0]), i), [big * 1.15, big * 0.7, big], each(mix3(ROCK, WARM, dice(i + 3)), i, 0.15), i + 400, { fine: 13 })), { solid: true, floor: 'stone', seen: 480 })
   void pole
   void between

@@ -1,6 +1,6 @@
 // tsx src/streamer/world/games/alp/whole.check.ts [good|average|beginner|all] [seed] [v]
 // The whole of the game, from the dark in the cellar to the night after the great bell, played by three pairs of hands: when they are out in the sun, when each bell rings, who is brought home, when the great one rings, and when they are all together in the yard. `v` says what happens as it happens.
-// It fails when somebody cannot get through. Whatever hangs higher than these hands can climb has a check of its own in its place; here they are set down beside it after two and a half minutes, and it says so.
+// It fails when somebody cannot get through. Whatever hangs higher than these hands can climb has a check of its own in its place; here they are set down beside it after a minute, and it says so.
 import { bellsOf, GREAT, middleOf } from '../../alp/bells'
 import { liftsOf } from '../../isle/lift'
 import { buildNow } from '../../land/build'
@@ -14,7 +14,8 @@ const MOST = 60 * 60 * 40
 let failed = false
 function play(skill: Skill): void {
   const s: State = create(w, { seed: Number(seed), ride: 'wheel' }), r = (s.game = game.begin(s, w, 0)) as Rules, me = hands(skill, Number(seed)), says: string[] = [], began = performance.now()
-  let [falls, was, helped, end, lost]: [number, string, string[], number, number] = [0, '', [], 0, 0]
+  let [falls, was, end, lost] = [0, '', 0, 0]
+  const helped = new Set<string>()
   const tells = (what: string): void => { says.push(`${clock(s.tick)} ${what}`); if (v) console.log(`${skill} ${clock(s.tick)} ${what} at ${s.ride.at.map(Math.round)}`) }
   for (; s.tick < MOST && !end; ) {
     const gave = me.gave.length, keys = game.input!(r, s, w, me(r, s, w))
@@ -22,7 +23,7 @@ function play(skill: Skill): void {
     game.step(r, s, w, keys)
     // He has given up: somebody lifts him up beside it.
     const id = me.gave.length > gave ? me.gave.at(-1)! : null, b = id && bellsOf(w).find((a) => a.bell.id === id)?.bell
-    if (b) { const o = middleOf(s, b); helped.push(id); Object.assign(s.ride, { at: [o[0] + 1.6, (w.solid.under(o[0] + 1.6, o[1], o[2])?.y ?? o[1] - 3), o[2]], v: 0, lean: 0 }) }
+    if (b) { const o = middleOf(s, b); helped.add(id); s.fall = null; s.rail = null; Object.assign(s.ride, { at: [o[0], w.solid.under(o[0], o[1] - 1, o[2])?.y ?? o[1] - 3, o[2]], v: 0, vy: 0, air: 0, lean: 0, leanV: 0 }) }
     if (s.fall?.tick === s.tick) falls++
     if (s.lost === s.tick) lost++
     for (const m of s.moments) if (m.tick === s.tick) {
@@ -36,7 +37,8 @@ function play(skill: Skill): void {
     if (now === 'night' && s.night! > 0.97) end = s.tick
   }
   const home = liftsOf(w).filter((a) => (s.cast[a.id] as { does?: string })?.does === 'there').length, all = bellsOf(w).filter((a) => a.bell.id !== GREAT).length
-  console.log(`${skill}: ${end ? `night at ${clock(end)}` : `NOT THROUGH after ${clock(s.tick)}, about ${me.aim?.what} ${me.aim?.id}`}; ${r.bells.length} of ${all} bells, ${home} brought home, fell ${falls} times, set back ${lost}; lifted up to ${helped.length ? helped.join(', ') : 'none'}; ${((performance.now() - began) / s.tick).toFixed(3)} ms a tick`)
+  if (!end) console.log('   held', s.held, 'struck', JSON.stringify(r.struck), 'at', s.ride.at.map(Math.round).join(), 'v', s.ride.v.toFixed(1), 'fall', s.fall?.kind, 'rail', s.rail?.id, 'hang', !!s.hang, 'aim', JSON.stringify(me.aim))
+  console.log(`${skill}: ${end ? `night at ${clock(end)}` : `NOT THROUGH after ${clock(s.tick)}, about ${me.aim?.what} ${me.aim?.id}`}; ${r.bells.length} of ${all} bells, ${home} brought home, fell ${falls} times, set back ${lost}; lifted up to ${helped.size ? [...helped].join(', ') : 'none'}; ${((performance.now() - began) / s.tick).toFixed(3)} ms a tick`)
   if (!v) console.log('   ' + says.join(' · '))
   if (!end) failed = true
 }

@@ -5,7 +5,7 @@ import { BUG_IDS, BUGS } from './bugs'
 import { botInput } from './bot'
 import { BuildView, type BuildViewHandle } from './BuildView'
 import { keyDriver } from './keyDriver'
-import { BUILDS, FEATURES, TIERS } from './ladder'
+import { FEATURES, TIERS, buildOfTier } from './ladder'
 import { bugsOnScreen, isClimb, isWorld, playtestReport } from './playtest'
 import type { BugId, Cover, DriveInput, DriveState, FeatureId, PackCommand, PlayState, PlaytestReport, Tier } from './types'
 import './part.css'
@@ -32,7 +32,7 @@ interface PageParams {
 export function readParams(search: string): PageParams {
   const q = new URLSearchParams(search)
   const t = q.get('tier') ?? '1'
-  const byId = TIERS.find((x) => x.build === t)
+  const byId = t === 'alp' ? { tier: 9 } : TIERS.find((x) => x.build === t) // the finished game is on no step of the ladder
   const n = Number(t)
   const tier = (byId?.tier ?? (Number.isInteger(n) && n >= 0 && n < TIERS.length ? n : 1)) as Tier
   const raw = q.get('bugs') ?? ''
@@ -91,7 +91,7 @@ export default function BuildsPart() {
   const [, setTick] = useState(0)
   const view = useRef<BuildViewHandle>(null)
   const plan = useRef<{ stop: () => void; take: () => { at: number; key: string; down: boolean }[] } | null>(null)
-  const cfg = BUILDS[TIERS[params.tier]!.build]
+  const cfg = buildOfTier(params.tier)
   const input = useMemo(() => ({ tier: params.tier, seed: params.seed, bugs: params.bugs, level: params.level }), [params])
 
   const change = (next: Partial<PageParams>) => {

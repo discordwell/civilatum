@@ -11,7 +11,7 @@ import { sea } from './sea'
 import { veil } from './veil'
 
 /** How large the picture of the clouds is, of the whole one, and how many steps a line of sight goes in it; by how fine the picture may be (pace.ts). */
-const CLOUDS = [{ size: 0.3, steps: 26 }, { size: 0.4, steps: 40 }, { size: 0.5, steps: 60 }] as const
+const CLOUDS = [{ size: 0.3, steps: 34 }, { size: 0.4, steps: 52 }, { size: 0.5, steps: 76 }] as const
 
 /** Where the picture of the clouds lies for every program: behind all the slots the others have. */
 const LAPS = 17
