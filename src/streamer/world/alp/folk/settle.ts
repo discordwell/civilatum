@@ -17,10 +17,11 @@ import { SNAIL } from './snail'
 
 // Who of them waits where, where he wants to be, and what each does by himself. How they look is in their own files; how anybody gets on and rides is that of everybody (isle/lift.ts).
 //
-// Where he wants to be is a spot called `snail.home`, `frog.home`, `dormouse.home`, `hedgehog.home` or `marmot.home`, set by whoever builds that place, under whatever place it is. Until there is one it is here.
+// Where he wants to be is a spot called `snail.home`, `frog.home`, `dormouse.home`, `hedgehog.home` or `marmot.home`, set by whoever builds that place, under whatever place it is. Until there is one it is here. It has to be within
+// fifteen metres of a path, or have one of its own: whoever is taken there is led along the paths (isle/route.ts).
 
 const HOMES = {
-  snail: [146, 96, Math.PI], frog: [196, -224, Math.PI], dormouse: [-184, -18, Math.PI], hedgehog: [-176, -198, 0], marmot: [122, -296, -Math.PI / 2],
+  snail: [106, 138, -0.5], frog: [156, -166, 0], dormouse: [-223, -34, Math.PI], hedgehog: [-168, -184, -0.6], marmot: [122, -296, -Math.PI / 2],
 } as const satisfies Record<string, readonly [x: number, z: number, yaw: number]>
 type Who = keyof typeof HOMES
 

@@ -8,6 +8,7 @@ import type { Prop, Site, State, World } from '../../types'
 import { PIECES } from '../stream'
 import { ALP } from '../stuff'
 import { ANT } from './insects'
+import { skinOf } from './kit'
 import { marmot } from './marmot'
 import { looking, Pen, rolled } from './pen'
 
@@ -60,7 +61,10 @@ function ants(site: Site, n: number): void {
     herds: (me) => [walk(me)],
     copies: (me) => { walk(me); return loads.filter((l) => l.n) },
   })
+  let walked = -1
   function walk(me: AntsMe) {
+    if (walked === me.tick) return pen.herd
+    walked = me.tick
     pen.n = 0
     for (const l of loads) l.n = 0
     if (!line.length) return pen.done()
@@ -87,6 +91,9 @@ const BACK: readonly Lump<'body' | 'rear' | 'head'>[] = [
   { at: [1.5, 0, 0], to: [0.4, 0.04, 0], r: 0.42, thin: 0.56, bone: 'head', soft: 0.3 }, { at: [0.4, 0.04, 0], to: [-0.8, 0.02, 0], r: 0.56, thin: 0.42, bone: 'body', soft: 0.3 }, { at: [-0.8, 0.02, 0], to: [-2.05, 0, 0], r: 0.42, thin: 0.15, bone: 'rear', soft: 0.3 }, { at: [1.86, -0.03, 0], r: [0.42, 0.27, 0.27], bone: 'head', soft: 0.2 },
 ]
 const DOTS = Array.from({ length: 34 }, (_, i) => [1.2 - 3 * dice(i + 1), 0.62 * (dice(i + 40) - 0.25), 0.045 + 0.035 * dice(i + 80), i % 3] as const)
+const flank = skinOf(BACK, 0.3)
+/** A point of his side, as thin as he is made afterwards. */
+const side = (x: number, y: number, k: number): V3 => { const p = flank([x, y * 0.8, 2 * k], [0, 0, -k]); return [p[0], p[1] * 1.12, p[2] * 0.66 - 0.004 * k] }
 const fin = (at_: V3, out: V3, up: V3, wide: number, high: number, n = 14) => ({ at: at_, out, up, thick: 0.03, outline: Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * wide * (1 + 0.3 * Math.sin(a)), Math.sin(a) * high] as const }) })
 export const TROUT = figure({
   id: 'alp.trout', cell: 0.12, reach: 2.9,
@@ -95,11 +102,12 @@ export const TROUT = figure({
   skins: [
     { stuff: 'wetskin', paint: ['back', 'amber', 'dark'], bone: 'body', soft: 0.3, warp: (p) => [p[0], p[1] * 1.12, p[2] * 0.66], lumps: BACK, patch: (p) => p[1] - 0.02 - 0.06 * Math.sin(p[0] * 3), band: (p) => Math.min(...DOTS.filter((d) => d[3] < 2).map(([x, y, r]) => Math.hypot(p[0] - x, p[1] - y - 0.1, (Math.abs(p[2]) - 0.38) * 0.3) - r)) },
     { stuff: 'wetskin', paint: 'belly', bone: 'body', soft: 0.3, cell: 1.1, warp: (p) => [p[0], p[1] * 1.12 - 0.012, p[2] * 0.664], lumps: BACK, carve: (p) => p[1] + 0.2 - 0.05 * p[0] },
-    ...DOTS.filter((d) => d[3] === 2).flatMap(([x, y, r]) => [1, -1].map((k) => ({ stuff: 'wetskin', paint: 'red', bone: x > 0.4 ? 'head' : x < -0.8 ? 'rear' : 'body', near: 1, bead: { at: [x, y * 0.7, k * 0.36 * Math.sqrt(Math.max(0.1, 1 - (y * 1.4) ** 2)) * (x < -0.9 ? 0.62 : 1)] as V3, r: [r, r, 0.02] as V3, out: [0, 0.1, k] as V3 } } as const))),
+    // The red ones have a pale ring, and are few.
+    ...DOTS.filter((d) => d[3] === 2).flatMap(([x, y, r]) => [1, -1].map((k) => ({ stuff: 'wetskin', paint: 'red', bone: x > 0.4 ? 'head' : x < -0.8 ? 'rear' : 'body', near: 1, bead: { at: side(x, y, k), r: [r, r, 0.012] as V3, out: [0, 0.35 * y, k] as V3 } } as const))),
     { stuff: 'pearl', paint: ['back', 'iris'], bone: 'head', pair: true, table: 'eye', bead: { at: [1.82, 0.09, 0.165], r: [0.1, 0.1, 0.05], out: [0.25, 0.1, 1] } },
     { stuff: 'dark', paint: 'black', bone: 'head', pair: true, near: 1, line: { path: (t) => [2.24 - 0.55 * t, -0.08 - 0.05 * t, 0.03 + 0.155 * Math.sqrt(t)], r: 0.012, steps: 8, sides: 5 } },
     { stuff: 'wing', paint: 'amber', bone: 'tail', sheet: { ...fin([-2.35, 0, 0], [0, 0, 1], [0, 1, 0], 0.36, 0.62), outline: [[0.42, 0.1], [0.05, 0.36], [-0.42, 0.64], [-0.3, 0.3], [-0.26, 0], [-0.3, -0.3], [-0.42, -0.64], [0.05, -0.36], [0.42, -0.1]] as const } },
-    { stuff: 'wing', paint: 'back', bone: 'body', sheet: fin([-0.1, 0.68, 0], [0, 0, 1], [-0.4, 1, 0], 0.4, 0.26) },
+    { stuff: 'wing', paint: 'back', bone: 'body', sheet: fin([-0.05, 0.72, 0], [0, 0, 1], [-0.5, 1, 0], 0.34, 0.24) },
     { stuff: 'wing', paint: 'amber', bone: 'rear', sheet: fin([-1.25, -0.42, 0], [0, 0, 1], [0.4, 1, 0], 0.2, 0.26) },
     { stuff: 'wing', paint: 'amber', bone: 'finR', pair: true, sheet: fin([0.88, -0.36, 0.42], [0.1, 0.8, 0.5], [0.7, 0.3, -1], 0.13, 0.32) },
   ],

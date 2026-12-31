@@ -72,7 +72,7 @@ const BLADE = figure({
   bones: Object.fromEntries(Array.from({ length: PIECES }, (_, i) => [`b${i}`, [0, (i * BLADE_LONG) / PIECES, 0]])) as unknown as Record<'b0', V3>,
   paints: { green: 0x6f9a36, pale: 0x9dba58 },
   skins: [{ stuff: 'wing', paint: ['green', 'pale'], patch: (p) => Math.abs(p[2]) - 0.02, seam: (p) => Math.abs(Math.abs(p[2]) - 0.07) + 0.004, warp: (p) => [p[0] + 0.5 * Math.abs(p[2]), p[1], p[2]],
-    line: { path: (t) => [0, BLADE_LONG * t, 0], r: 0.014, flat: (t) => [0, 0, 0.15 * Math.sin(Math.PI * Math.min(1, 0.32 + 0.68 * t)) ** 0.8 * (t > 0.995 ? 0.02 : 1)], steps: 18, sides: 6 },
+    line: { path: (t) => [0, BLADE_LONG * t, 0], r: 0.014, flat: (t) => [0, 0, 0.115 * Math.sin(Math.PI * Math.min(1, 0.32 + 0.68 * t)) ** 0.8 * (t > 0.995 ? 0.02 : 1)], steps: 18, sides: 6 },
     hold: ((p: V3) => { const u = clamp((p[1] / BLADE_LONG) * PIECES - 0.5, 0, PIECES - 1), i = Math.min(PIECES - 2, Math.floor(u)); return [`b${i}`, `b${i + 1}`, u - i] }) as never }],
 })
 const between = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
@@ -130,7 +130,7 @@ export function life(): Actor<LifeMe> {
       blades.put(out[0]!, (n) => out[+n.slice(1)]!, k)
       return { out, tip: o }
     })
-    const line = lines[a]!, flat = (k: number): V3 => [feet[k]![0], feet[k]![1], feet[k]![2]], size = 1
+    const line = lines[a]!, flat = (k: number): V3 => [feet[k]![0], feet[k]![1], feet[k]![2]], size = 0.8
     let f: Frame, open = 0, wings = 0, shut = 0
     if (t < 7.6) {
       // On its upper side, her head to the tip; and there, round once, for there is no more of it.

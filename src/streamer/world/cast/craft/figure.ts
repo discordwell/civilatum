@@ -116,6 +116,8 @@ export interface Plan<B extends string, P extends string> {
   cell: number
   /** Half its size round its first bone, as far as anything of it can reach: what is out of sight is not drawn. */
   reach: number
+  /** Its folds are dark from so many times the usual distance on (default 1, made for somebody of two metres): for whoever is as small as a bee, or all of him is a fold. */
+  folds?: number
   /** One sees through it: it throws no shadow. */
   clear?: boolean
   /** So many times wider than others' its meshes may be in the picture before it gets its finer net: what is turned and cut out is round in a coarse one too. */
@@ -217,10 +219,10 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     if (held) hold(heap, from, (p) => { const [a, b, w] = held(p); return [boneOf(a), boneOf(b), w] })
     if (one.warp) warp(heap.data, from, heap.n, one.warp)
     made.push({ table, from, to: heap.n, stiff: one.stiff })
-    if (one.hair && level && level < AFAR) hairy.push({ hair: one.hair, from: first, till: heap.ix.length })
+    if (one.hair && level < AFAR && level > (one.hair.sheer ? 1 : 0)) hairy.push({ hair: one.hair, from: first, till: heap.ix.length })
     yield
   }
-  for (const { table, from, to } of made) yield* fold(heap.data, from, to, shapes.get(table)!)
+  for (const { table, from, to } of made) yield* fold(heap.data, from, to, shapes.get(table)!, it.folds)
   for (const { hair, from, till } of hairy) yield* sprout(heap, from, till, hair, level)
   const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: Uint32Array.from(heap.ix) }
   if (it.bends) for (const { from, to, stiff } of made) if (!stiff) bend(mesh.data, from, to, ...it.bends)

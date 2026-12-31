@@ -21,7 +21,7 @@ const caseR = (side: 1 | -1): Skin<'body' | 'head' | 'eyes' | 'caseR' | 'caseL' 
   patch: (p) => Math.min(...SPOTS.map(([x, y, z]) => Math.hypot(p[0] - x, p[1] - y, Math.abs(p[2]) - z))) - 0.125 - 0.012 * Math.sin(p[0] * 19), seam: (p) => Math.abs(p[2]) - 0.012, worn: 0,
 })
 export const LADYBIRD = figure({
-  id: 'alp.ladybird', cell: 0.05, reach: 1.1,
+  id: 'alp.ladybird', cell: 0.05, folds: 0.4, reach: 1.1,
   bones: { body: [0, 0, 0], head: [0.42, 0.34, 0], eyes: [0.42, 0.34, 0], caseR: [0.4, 0.66, 0.05], caseL: [0.4, 0.66, -0.05], wingR: [0.3, 0.6, 0.1], wingL: [0.3, 0.6, -0.1] },
   paints: { red: 0xc22a17, black: 0x17120f, white: 0xf0e8d6, iris: 0x2a1a10, glass: 0xcdbf9e, vein: 0x5a4a34 },
   skins: [
@@ -46,14 +46,14 @@ export const LADYBIRD = figure({
 type BeeBone = 'body' | 'belly' | 'head' | Wings
 const FUZZ: readonly Lump<BeeBone>[] = [{ at: [0.08, 0.46, 0], r: [0.27, 0.25, 0.25] }]
 export const BEE = figure({
-  id: 'alp.bee', cell: 0.036, reach: 0.95,
+  id: 'alp.bee', cell: 0.036, folds: 0.28, reach: 0.95,
   bones: { body: [0.08, 0.46, 0], belly: [-0.16, 0.42, 0], head: [0.3, 0.42, 0], wingR: [0.1, 0.66, 0.1], wingL: [0.1, 0.66, -0.1] },
   paints: { gold: 0xd99f3c, brown: 0x46301c, tips: 0xf6d98c, black: 0x15100c, iris: 0x2c1a10, glass: 0xd8d0bc, load: 0xe8a81c, vein: 0x5d4a30 },
   skins: [
-    { stuff: 'pelt', paint: ['gold', 'gold', 'tips'], bone: 'body', soft: 0.05, lumps: FUZZ, hair: { many: 1300, long: 0.12, wide: 0.021, stands: 0.62, wild: 0.5, way: () => [-1, 0.2, 0] } },
+    { stuff: 'pelt', paint: ['gold', 'gold', 'tips'], bone: 'body', soft: 0.05, lumps: FUZZ, hair: { sheer: true, many: 1300, long: 0.12, wide: 0.021, stands: 0.62, wild: 0.5, way: () => [-1, 0.2, 0] } },
     // Rings, brown and gold, each a little hairy.
-    { stuff: 'pelt', paint: ['gold', 'brown', 'tips'], bone: 'belly', soft: 0.05, patch: (p) => Math.sin((p[0] + 0.02) * 31) * 0.05 + 0.012 + (p[0] + 0.2) * 0.05, lumps: [{ at: [-0.36, 0.38, 0], r: [0.34, 0.22, 0.225], turn: [0, 0, 0.22] }], hair: { many: 700, long: 0.06, wide: 0.015, stands: 0.35, wild: 0.3, way: () => [-1, 0, 0] } },
-    { stuff: 'pelt', paint: ['brown', 'brown', 'tips'], bone: 'head', soft: 0.05, lumps: [{ at: [0.38, 0.4, 0], r: [0.13, 0.17, 0.18] }], hair: { many: 170, long: 0.055, wide: 0.014, stands: 0.6, wild: 0.4, way: (p) => [-1, p[1] - 0.4, p[2]] } },
+    { stuff: 'pelt', paint: ['gold', 'brown', 'tips'], bone: 'belly', soft: 0.05, patch: (p) => Math.sin((p[0] + 0.02) * 31) * 0.05 + 0.012 + (p[0] + 0.2) * 0.05, lumps: [{ at: [-0.36, 0.38, 0], r: [0.34, 0.22, 0.225], turn: [0, 0, 0.22] }], hair: { sheer: true, many: 700, long: 0.06, wide: 0.015, stands: 0.35, wild: 0.3, way: () => [-1, 0, 0] } },
+    { stuff: 'pelt', paint: ['brown', 'brown', 'tips'], bone: 'head', soft: 0.05, lumps: [{ at: [0.38, 0.4, 0], r: [0.13, 0.17, 0.18] }], hair: { sheer: true, many: 170, long: 0.055, wide: 0.014, stands: 0.6, wild: 0.4, way: (p) => [-1, p[1] - 0.4, p[2]] } },
     { stuff: 'pearl', paint: ['brown', 'iris'], bone: 'head', pair: true, table: 'eye', worn: -1, bead: { at: [0.42, 0.44, 0.115], r: [0.075, 0.11, 0.065], out: [0.62, 0.12, 0.76] } },
     feelers('head', 'black', [0.49, 0.45, 0.04], [0.8, 0.55, 0.4], 0.22, 0.013),
     ...legs('body', 'black', [[0.2, 0.12], [0.06, 0.15], [-0.08, 0.13]], 0.26, 0.3, 0.026, [0.6, 0, -0.7]),
@@ -91,11 +91,11 @@ function butterfly({ id, paints, patch, band, size }: Kind) {
       seam: (p) => { const a = Math.atan2(p[0], p[2] + 0.02), n = (hind ? 5.4 : 6.2) * a; return Math.abs(n - Math.round(n)) * Math.hypot(p[0], p[2]) * 0.16 } }
   }
   return figure({
-    id, cell: 0.055, reach: 1.35 * size,
+    id, cell: 0.055, folds: 0.25, reach: 1.35 * size,
     bones: { body: [0, 0.5, 0], foreR: [0.06, 0.52, 0.03], foreL: [0.06, 0.52, -0.03], hindR: [-0.02, 0.51, 0.03], hindL: [-0.02, 0.51, -0.03] },
     paints,
     skins: [
-      { stuff: 'pelt', paint: ['body', 'body', 'tips'], bone: 'body', soft: 0.05, cell: 0.6, lumps: [{ at: [0.06, 0.5, 0], r: [0.16, 0.085, 0.085] }, { at: [-0.1, 0.49, 0], to: [-0.56, 0.44, 0], r: 0.058, thin: 0.035 }, { at: [0.24, 0.51, 0], r: 0.072 }], hair: { many: 260, long: 0.07, wide: 0.013, stands: 0.5, wild: 0.4, way: () => [-1, 0, 0] } },
+      { stuff: 'pelt', paint: ['body', 'body', 'tips'], bone: 'body', soft: 0.05, cell: 0.6, lumps: [{ at: [0.06, 0.5, 0], r: [0.16, 0.085, 0.085] }, { at: [-0.1, 0.49, 0], to: [-0.56, 0.44, 0], r: 0.058, thin: 0.035 }, { at: [0.24, 0.51, 0], r: 0.072 }], hair: { sheer: true, many: 260, long: 0.07, wide: 0.013, stands: 0.5, wild: 0.4, way: () => [-1, 0, 0] } },
       { stuff: 'pearl', paint: ['body', 'iris'], bone: 'body', pair: true, table: 'eye', worn: -1, bead: { at: [0.275, 0.525, 0.052], r: [0.04, 0.045, 0.034], out: [0.5, 0.1, 0.8] } },
       feelers('body', 'black', [0.29, 0.56, 0.02], [0.8, 0.5, 0.42], 0.42, 0.009, 2.4),
       ...legs('body', 'black', [[0.12, 0.05], [0.02, 0.05]], 0.46, 0.2, 0.011, [0.6, -0.3]),
@@ -131,7 +131,7 @@ type Hop = 'body' | 'head' | 'thighR' | 'thighL' | 'shinR' | 'shinL'
 const LONG: readonly Lump<Hop>[] = [{ at: [0.22, 0.52, 0], r: [0.26, 0.2, 0.15] }, { at: [-0.1, 0.5, 0], to: [-0.95, 0.42, 0], r: 0.15, thin: 0.06 }], MUG: readonly Lump<Hop>[] = [{ at: [0.52, 0.52, 0], r: [0.17, 0.22, 0.145], bone: 'head', turn: [0, 0, 0.35] }, { at: [0.6, 0.38, 0], r: [0.08, 0.11, 0.09], bone: 'head' }]
 const mug = skinOf(MUG, 0.08)
 export const GRASSHOPPER = figure({
-  id: 'alp.grasshopper', cell: 0.045, reach: 1.3,
+  id: 'alp.grasshopper', cell: 0.045, folds: 0.4, reach: 1.3,
   bones: { body: [0, 0, 0], head: [0.4, 0.5, 0], thighR: [0, 0, 0], thighL: [0, 0, 0], shinR: [0, 0, 0], shinL: [0, 0, 0] },
   paints: { green: 0x6f9a35, pale: 0xc2c878, brown: 0x7c5a30, black: 0x18140e, iris: 0x6a3a18 },
   skins: [
@@ -149,7 +149,7 @@ export const GRASSHOPPER = figure({
 // ---- the ant
 
 export const ANT = figure({
-  id: 'alp.ant', cell: 0.03, reach: 0.62,
+  id: 'alp.ant', cell: 0.03, folds: 0.2, reach: 0.62,
   bones: { body: [0, 0.2, 0], legsR: [0, 0.2, 0], legsL: [0, 0.2, 0] },
   paints: { brown: 0x4a2314, black: 0x1a100c, iris: 0x120c0a },
   skins: [

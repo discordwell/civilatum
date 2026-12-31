@@ -17,7 +17,7 @@ const vanes = (n: number, from: V3, to: V3, first: V3, last: V3, long: (u: numbe
 type SwallowBone = 'body' | 'head' | 'bill' | 'w1R' | 'w1L' | 'w2R' | 'w2L' | 'tail'
 const blue = ['blue', 'cream', 'gloss'] as const
 export const SWALLOW = figure({
-  id: 'alp.swallow', cell: 0.062, reach: 2.6,
+  id: 'alp.swallow', cell: 0.062, folds: 0.6, reach: 2.6,
   bones: { body: [0, 0.4, 0], head: [0.72, 0.46, 0], bill: [0.98, 0.42, 0], w1R: SHOULDER, w1L: [SHOULDER[0], SHOULDER[1], -SHOULDER[2]], w2R: ELBOW, w2L: [ELBOW[0], ELBOW[1], -ELBOW[2]], tail: [-0.6, 0.38, 0] },
   paints: { blue: 0x1d2a4e, cream: 0xeadcc4, gloss: 0x3f63b4, rust: 0x9a4322, horn: 0x17161a, gape: 0xe0a13a, iris: 0x1a100c },
   skins: [

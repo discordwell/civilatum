@@ -354,14 +354,15 @@ export function bend(d: Float32Array, from: number, till: number, low: number, h
   }
 }
 
-/** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made. */
-export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[]): Generator<void> {
+/** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made; `deep`: so many times the usual is what counts as near. */
+export function* fold(d: Float32Array, from: number, to: number, all: readonly Shape[], deep = 1): Generator<void> {
   const some = Math.min(700, Math.ceil(4000 / Math.max(1, all.length)))
   for (let i = from, n = 0; i < to; i += NUMBERS, n++) {
     if (n % some === some - 1) yield
     if (d[i + AT.open] !== 1) continue
     let open = 1
-    for (const h of [0.05, 0.13, 0.28]) {
+    for (const far of [0.05, 0.13, 0.28]) {
+      const h = far * deep
       const p: V3 = [d[i]! + d[i + 3]! * h, d[i + 1]! + d[i + 4]! * h, d[i + 2]! + d[i + 5]! * h]
       let least = Infinity
       for (const s of all) if (s.near(...p, h)) least = Math.min(least, s.at(...p))
@@ -389,6 +390,8 @@ export interface Hair {
   bends?: number
   /** Where it stands so many times as thick as elsewhere: short hair has to, or one sees each of them. */
   dense?: (p: V3) => number
+  /** Only in the finest net, and it throws no shadow: on somebody smaller than a hand it would lie on himself. */
+  sheer?: boolean
   /** `hair` a blade that ends in a point, `quill` round and stiff, `feather` broad with a round end. */
   form?: 'hair' | 'quill' | 'feather'
 }
