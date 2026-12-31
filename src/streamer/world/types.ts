@@ -30,6 +30,8 @@ export type Floor =
   | 'rubber' | 'ice' | 'glass'
   /** Sand the sea has just left, firm and fast; and what clouds are made of, soft and without a sound. */
   | 'wet' | 'cloud'
+  /** Old snow, coarse and wet. By alp/places/rocks. */
+  | 'snow'
 export interface Paint { floor: Floor; tint?: RGB }
 
 /** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 8 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
@@ -692,6 +694,8 @@ export interface Wheel {
   /** 0 upright, 1 flat down and ready to jump. */
   crouch: number
   radius: number
+  /** So many metres of that are snow that sticks to it. By alp/places/rocks/roll.ts, drawn by hero/snowed.ts. */
+  snow?: number
   /** From 0 to 1: how near he is to going over. */
   danger: number
   // From here on written by ride/wheel.ts, and there to be read.

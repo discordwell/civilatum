@@ -14,6 +14,7 @@ import { HOUSE, ROOF } from './hens/plan'
 import { cellar, yard } from './yard'
 import { tree } from './tree'
 import { between } from './alp'
+import { rocks } from './rocks'
 
 // Each place in a folder of its own. Of two that overlap the first one has the ground. Until somebody has built one it is here, and has only its name, its middle and where one stands to look at it.
 
@@ -50,7 +51,7 @@ export const PLACES: readonly Place[] = [
   tree,
   wood,
   highMeadow,
-  plot('rocks', 132, -304, 104, 58, [84, -272, E]),
+  rocks,
   // All that lies between them.
   // And what the game sets down itself (alp/game.ts).
   { ...between, flora: [...(between.flora ?? []), ...SOWN], *build(site) { site.actor(meadow); yield* between.build(site) ?? []; folk(site); gameOf(site) } },

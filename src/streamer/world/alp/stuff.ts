@@ -44,5 +44,7 @@ export const ALP = {
   spruce: 82,
   /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. */
   grown: 83,
+  /** What the rocks up there are of, as they were folded, with the lichen of a thousand years (draw/alp/high.ts, with snow and ice). Any other stone is `rock`. */
+  gneiss: 84,
 } as const
 export type AlpStuff = keyof typeof ALP
