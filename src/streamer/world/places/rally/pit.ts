@@ -2,6 +2,7 @@ import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mes
 import { clamp, rise } from '../../land/noise'
 import { mouths } from '../../isle/mouth'
 import { delight } from '../../ride/body'
+import { towerHigh } from '../../ride/hats'
 import { say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
 import type { Actor, Eye, Lens, Site, State } from '../../types'
@@ -20,6 +21,9 @@ export const PIT = 'rally.pit'
 export const pitOf = (s: State): Pit | undefined => s.cast[PIT] as Pit | undefined
 /** They leave whoever has just been here alone for so many ticks. */
 const AGAIN = 60 * 14
+/** They have a hook for him and whoever sits on him, as long as all that is not higher than so many metres: then their ruler is in its way. (It had been for him alone, and since passengers come along by themselves
+ * hardly anybody would have seen them again, 2026-12-31.) */
+const TALLEST = 5
 /** How fast he is out of it; and for so many ticks he rolls that much faster on what they have given him (ride/wheel.ts), and it melts. */
 const OUT = 13, HOT = 60 * 30
 /** Seconds until he stands in the box, 0 while he does, and null when he is not on his way there: for whoever wants to be seen behind it. */
@@ -46,7 +50,7 @@ export function buildPit(site: Site): void {
     step(me, s, w) {
       const r = s.ride, t = s.tick - me.since
       if (me.does === 'waits') {
-        const left = waves(w, s, box), rests = s.tick - me.left < AGAIN || racersOf(s)?.race.is === 'on' || !!s.load
+        const left = waves(w, s, box), rests = s.tick - me.left < AGAIN || racersOf(s)?.race.is === 'on' || (s.load?.tall ?? 0) > TALLEST
         me.to = left
         const comes = left !== null && left > 0 && left < 26 && !rests
         me.ready += ((comes ? 1 : 0) - me.ready) * 0.09
@@ -116,10 +120,11 @@ const overTheCrowd = (box: Frame): Lens => ({
     const { ahead } = inBox(box, s.ride.at), t = stops ? s.tick - me.since : since < 46 ? T.off + since : 0, there = stops || since < 46
     if (!there && (me.to === null || me.to <= 0 || me.to > 22 || me.ready < 0.05)) return null
     // Slowly nearer while they work, and up and after him as he goes.
-    const near = rise(0, T.sits, t), on = clamp(ahead, -2, 9)
+    const near = rise(0, T.sits, t), on = clamp(ahead, -2, 9), tall = Math.min(7, towerHigh(s))
     // More behind him than beside him: from the stand it was three cuts in a second, and he had lost left and right by it (a stranger, 2026-12-31).
-    const at = atIn(box, [-8.6 + near * 0.8 + on * 0.75, 5.1 + on * 0.16, -5.7 + near * 0.4]), aim = atIn(box, [1.5 + on, 3, 0.9])
+    // And over the duck with the drink, whose straw had stood before the lens like a mast.
+    const at = atIn(box, [-9 + near * 0.9 + on * 0.75, 6 + on * 0.1, -2.7 - near * 0.5]), aim = atIn(box, [1.5 + on, 2.6 + tall * 0.42, 0.5])
     const k = there ? 1 : rise(22, 3, me.to!), mix = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
-    return { at: mix(own.at, at), aim: mix(own.aim, aim), up: [0, 1, 0], wide: own.wide + (0.84 - own.wide) * k, on: [s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]] }
+    return { at: mix(own.at, at), aim: mix(own.aim, aim), up: [0, 1, 0], wide: own.wide + (0.84 + tall * 0.035 - own.wide) * k, on: [s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]] }
   },
 })

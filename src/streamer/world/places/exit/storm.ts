@@ -19,6 +19,9 @@ export interface StormPose {
   brow: number
   /** The bubble at its nose: its size in metres. */
   bubble: number
+  /** It is glad with somebody, and out of practice: 0 to 1, a mouth like a bowl from cheek to cheek, and none too straight. And how hard it laughs: its eyes go shut, its cheeks up. */
+  glad?: number
+  laughs?: number
 }
 export const ASLEEP: StormPose = { full: 0, open: [0, 0], look: [0, 0], mouth: 1, brow: 0, bubble: 0 }
 
@@ -33,11 +36,11 @@ const sized = (g: Frame, x: number, y = x, z = x): Frame => ({ o: g.o, x: mul(g.
 /** Its face comes round to its right by so much, and so many metres out: its side is wider than its front, and its cheeks are not to be in it. */
 const ROUND = { by: 1.42, out: 5.6 }
 /** A cloud wears its face wherever it likes: where it is when it has come round by `u`, 0 to 1, wide awake. */
-export function comesRound(f: Frame, pose: StormPose, u: number): [face: Frame, pose: StormPose] {
+export function comesRound(f: Frame, pose: StormPose, u: number, glad = 0, laughs = 0): [face: Frame, pose: StormPose] {
   if (!u) return [f, pose]
   const mix = (a: number, b: number): number => a + (b - a) * u
   return [at(at(f, [0, 0, 0], -ROUND.by * u), [ROUND.out * u, 1.5 * u, 0]),
-    { ...pose, open: [Math.max(pose.open[0], 1.22 * u), 1.22 * u], look: [mix(pose.look[0], 0.12), mix(pose.look[1], 0.05)], brow: Math.max(pose.brow, u * 0.9), mouth: mix(pose.mouth, 0.42), bubble: pose.bubble * (1 - u) }]
+    { ...pose, open: [Math.max(pose.open[0], 1.22 * u), 1.22 * u], look: [mix(pose.look[0], 0.12), mix(pose.look[1], 0.05)], brow: Math.max(pose.brow, u * 0.9), mouth: mix(pose.mouth, 0.42), bubble: pose.bubble * (1 - u), glad, laughs }]
 }
 /** All of it. `lit`: how bright the lamp in it shines through. `face`: where it wears its face, if not in front. */
 export function storm(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0, inside = false, lit = 0.5, face = f): void {
@@ -50,24 +53,33 @@ export function storm(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0, in
   stormThroat(s, at(f, [0.5 * full, 0, 0]), 1 + 0.04 * full, glows)
   // Its face takes a short throat along, whole between its lips, for it does not lie on the ground there: else one sees the desert through its mouth.
   if (face !== f) {
-    const high = 0.3 + 5.4 * pose.mouth, { o, x, y, z } = at(face, [8.2 + 0.9 * full, 0.8 * full + high / 2, 0])
-    stormThroat(s, { o, x: mul(x, 0.5), y: mul(y, high / 12), z: mul(z, 0.38 + 0.7 * pose.mouth) }, 1, glows)
+    const { glad = 0 } = pose, bowl = GRIN.high * (0.12 + 0.88 * glad), shut = 0.3 + 5.4 * pose.mouth
+    // Under a grin it hangs from the upper lip, and its upper half is behind that.
+    const high = glad ? bowl * 1.86 : shut, mid = glad ? GRIN.top : shut / 2
+    const { o, x, y, z } = at(face, [8.2 + 0.9 * full, 0.8 * full + mid, 0], 0, glad && GRIN.leans)
+    stormThroat(s, { o, x: mul(x, 0.5), y: mul(y, high / 12), z: mul(z, glad ? 1.06 * (0.5 + 0.5 * glad) : 0.38 + 0.7 * pose.mouth) }, 1, glows)
   }
 }
 
+/** So many metres over the ground its upper lip lies when it grins, how deep the bowl under it is, and how crooked: it has not done this for years. */
+const GRIN = { top: 6.1, high: 5, leans: 0.07 }
 /** Its face alone, 24 m wide and 20 high: cheeks, muzzle, nose, eyes. The mouth's middle is at x 16.4, on the ground. */
 export function stormFace(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0, lit = 0.5): void {
-  const { full, open, look, mouth, brow, bubble } = pose, wide = 0.35 + 0.65 * mouth
+  const { full, open, look, mouth, brow, bubble, glad = 0, laughs = 0 } = pose, wide = 0.35 + 0.65 * mouth, up = 1.5 * glad + 1.1 * laughs
   // What it breathes in goes into its cheeks, and as it goes out its lips flutter.
   const fat = 1 + 0.13 * full, flutter = full < 0.7 && full > 0.05 ? Math.sin(tick * 0.9) : 0
   // At rest its brows hang down outside, as a sleeper's do; surprised they are up, and level.
   const browOf = (k: number) => sized(at(f, [14.4, 17.5 + brow * (brow < 0 ? 1.3 : 0.6), k * 5.2], k * -0.2, k * (0.2 + brow * (brow < 0 ? 0.6 : -0.32))), 1)
   stormMask(s, {
-    face: sized(f, 1), cheekR: sized(at(f, [10.6, 5.1, 9.4 + 0.3 * full]), fat), cheekL: sized(at(f, [10.6, 5.1, -9.4 - 0.3 * full]), fat), muzzle: sized(at(f, [13, 7.9 - (1 - mouth) * 2.4, 0]), 1),
-    lip: sized(at(f, [16.7, 0, 0.04 * flutter]), 1 + 0.03 * flutter, (0.3 + 5.4 * mouth) / 5.7 * (1 - 0.02 * flutter), wide + 0.012 * flutter), nose: sized(at(f, [17.2, 9.3, 0]), 1, 1 + 0.07 * full, 1 + 0.09 * full), browR: browOf(1), browL: browOf(-1),
+    face: sized(f, 1), cheekR: sized(at(f, [10.6, 5.1 + up, 9.4 + 0.3 * full]), fat), cheekL: sized(at(f, [10.6, 5.1 + up, -9.4 - 0.3 * full]), fat), muzzle: sized(at(f, [13, 7.9 - (1 - mouth) * 2.4 + 1.6 * glad, 0]), 1),
+    // The arch of its lips turned over is a grin.
+    lip: glad ? sized(at(f, [16.9, GRIN.top, 0], 0, Math.PI + GRIN.leans), 1, (GRIN.high * (0.12 + 0.88 * glad)) / 5.7, 0.6 + 0.56 * glad)
+      : sized(at(f, [16.7, 0, 0.04 * flutter]), 1 + 0.03 * flutter, (0.3 + 5.4 * mouth) / 5.7 * (1 - 0.02 * flutter), wide + 0.012 * flutter), nose: sized(at(f, [17.2, 9.3, 0]), 1, 1 + 0.07 * full, 1 + 0.09 * full), browR: browOf(1), browL: browOf(-1),
   }, lit)
   if (bubble > 0.05) soap(s, ((g) => ({ o: g.o, x: mul(g.x, bubble), y: mul(g.y, bubble), z: mul(g.z, bubble) }))(at(f, [19.6 + bubble * 0.82, 8.5 - bubble * 0.35, 1.2 + bubble * 0.3])))
-  sides.forEach((k, i) => stormEye(s, at(f, [14.4, 13.4, k * 5.2], k * -0.2), k, { shut: Math.max(0, 1 - open[i]!), wide: Math.max(0, open[i]! - 1), gaze: [-look[0], look[1]], seed: 5 }))
+  // Laughing it has them shut, and the bow of the lid stands on its head.
+  if (laughs > 0.5) sides.forEach((k) => stormEye(s, at(f, [14.4, 13.8, k * 5.2], k * -0.2, Math.PI), -k, { shut: 1, seed: 5 }))
+  else sides.forEach((k, i) => stormEye(s, at(f, [14.4, 13.4, k * 5.2], k * -0.2), k, { shut: Math.max(0, 1 - open[i]!, laughs), wide: Math.max(0, open[i]! - 1), gaze: [-look[0], look[1]], seed: 5 }))
 }
 
 /** A bolt from a to b, `fat` metres wide, broken as `seed` says. */

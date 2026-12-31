@@ -15,6 +15,12 @@ const STEPS = 20
 /** How high its canvas is in the middle when it sags this much. */
 export const roofOf = (sag: number): number => WAGON.roof - WAGON.dip * Math.round(Math.min(1, Math.max(0, sag)) * STEPS) / STEPS
 
+/** The canvas as it is drawn (`coveredWagon`), from its middle out: how high it is `x` metres along it and `z` beside its middle. */
+export function canvasAt(sag: number, x: number, z: number): number {
+  const u = x / 4.39, dip = Math.exp(-u * u * 6) * Math.round(Math.min(1, Math.max(0, sag)) * STEPS) / STEPS, hoop = 1 - 0.05 * Math.abs(Math.sin(u * 2 * Math.PI))
+  const y = Math.sqrt(Math.max(0, 1 - (z / ((2.01 + 0.18 * dip) * hoop)) ** 2))
+  return 2.66 + 2.39 * y * hoop - 1.35 * dip * y * y
+}
 /** `sag` 0 to 1: how far somebody's weight presses the canvas down. `turn`: how far its wheels have turned, in radians. */
 export function wagon(s: Sink, f: Frame = WORLD, sag = 0, simple = false, turn = 0): void {
   if (simple) return put(s, part('wagon far', plainWagon), f)

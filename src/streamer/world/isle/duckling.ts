@@ -1,7 +1,8 @@
 import { hex, turned, type Frame, type Sink } from '../../deadwatch/ending/mesh'
-import { at, ink, orange, puff, white } from '../../roll/props/kit'
+import { at, ink, orange, puff } from '../../roll/props/kit'
 import { duck } from '../cast'
 import { sized } from '../cast/paint'
+import { INK, write } from '../signs'
 import type { Site } from '../types'
 import { lift, type Lift, type LiftPose } from './lift'
 
@@ -23,7 +24,9 @@ export function chick(s: Sink, p: LiftPose): void {
   const walks = p.does === 'runs' || p.does === 'walks' || p.does === 'leaves'
   const step = p.now * 13 + p.nth * 1.3
   const waddle = walks ? Math.sin(step) * 0.22 : 0
-  const flap = p.does === 'hops' || p.does === 'flies' || p.high > 0 ? Math.abs(Math.sin(p.now * 30)) : p.wave * Math.abs(Math.sin(p.now * 11)) * 0.7 + p.danger
+  // In the air over its mother's head: places/rally/zebra.ts.
+  const joy = p.does === 'there' ? (p.own as { joy?: number } | undefined)?.joy ?? 0 : 0
+  const flap = joy ? 0.5 + 0.5 * Math.abs(Math.sin(p.now * 22)) : p.does === 'hops' || p.does === 'flies' || p.high > 0 ? Math.abs(Math.sin(p.now * 30)) : p.wave * Math.abs(Math.sin(p.now * 11)) * 0.7 + p.danger
   const hop = p.does === 'waits' && p.wave ? Math.abs(Math.sin(p.now * 7)) * 0.16 : 0
   const foot = (side: number): Frame => {
     const kick = walks ? Math.max(0, Math.sin(step + (side > 0 ? Math.PI : 0))) * 0.09 : 0
@@ -32,7 +35,7 @@ export function chick(s: Sink, p: LiftPose): void {
   const sits = p.does === 'rides', seed = p.seed ?? p.nth
   // In a bend he leans the wrong way, all five of them do.
   const body = sized(at(turned([0, hop, 0], 0), [-0.02, sits ? 0 : 0.09, 0], 0, waddle + p.lean * -1.2, 0), SMALL)
-  const open = p.does === 'waits' && p.wave ? Math.max(0, Math.sin(p.now * 9)) : p.does === 'flies' ? 1 : 0
+  const open = joy ? 1 : p.does === 'waits' && p.wave ? Math.max(0, Math.sin(p.now * 9)) : p.does === 'flies' ? 1 : 0
   duck(s, body, {
     small: true, flap: Math.min(1, flap) * 0.55, wave: 0, quack: open, sleep: p.asleep, nod: p.asleep ? -0.3 : 0.08 * Math.sin(p.now * 2 + p.nth),
     feet: sits ? undefined : [foot(1), foot(-1)], squash: p.does === 'hops' ? -0.12 : 0,
@@ -42,23 +45,19 @@ export function chick(s: Sink, p: LiftPose): void {
 }
 const KIN = {}
 
-const yellow = hex(0xffe07a)
-/** Mother and the four others, as he has them in his head. */
+/** Where is she? (It had been her and the little ones, and a stranger took it for the picture of whoever sat below it: "50 s I carried a child to another lost child", 2026-12-31.) */
 export function family(s: Sink): void {
-  const f = turned([0, 0, 0], 0)
-  const big = at(f, [-0.16, -0.05, 0])
-  puff(s, at(big, [0, -0.12, 0]), [0.36, 0.22, 0.2], white, 12)
-  puff(s, at(big, [0.24, 0.2, 0]), [0.17, 0.17, 0.16], white, 10)
-  puff(s, at(big, [0.43, 0.18, 0]), [0.12, 0.05, 0.08], orange, 6)
-  puff(s, at(big, [0.29, 0.25, 0.14]), [0.03, 0.045, 0.03], ink, 6)
-  puff(s, at(big, [0.24, 0.38, 0]), [0.11, 0.05, 0.08], hex(0xef273a), 6)
-  for (let i = 0; i < 2; i++) {
-    const g = at(f, [0.24 + i * 0.22, -0.27, 0.1])
-    puff(s, g, [0.09, 0.07, 0.06], yellow, 7)
-    puff(s, at(g, [0.06, 0.09, 0]), [0.055, 0.055, 0.05], yellow, 7)
-  }
+  const f = turned([0, 0, 0], 0), big = at(f, [-0.33, -0.08, 0])
+  puff(s, at(big, [0, -0.12, 0]), [0.36, 0.24, 0.2], yellow, 14)
+  puff(s, at(big, [0.24, 0.2, 0]), [0.2, 0.2, 0.17], yellow, 12)
+  puff(s, at(big, [0.46, 0.18, 0]), [0.14, 0.065, 0.08], orange, 8)
+  puff(s, at(big, [0.29, 0.25, 0.14]), [0.035, 0.05, 0.03], ink, 7)
+  // Her bow.
+  for (const k of [-1, 1]) puff(s, at(big, [0.2 + k * 0.09, 0.42, 0.04], 0, 0, k * 0.4), [0.1, 0.065, 0.06], bow, 8)
+  write(s, at(f, [0.42, 0.12, 0.12], 0, 0, -0.1), '?', { high: 0.74, colour: INK, fat: 1, middle: true, seed: 3 })
 }
+const bow = hex(0xef273a), yellow = hex(0xffd22e)
 
 const PLACES = ['plate', 'trail', 'exit', 'coast', 'flips']
 export const duckling = (site: Site, place: string, x: number, z: number, yaw: number, more: Partial<Lift> = {}): void =>
-  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, party: 'ducklings', tall: 0.62, weight: 0.3, draw: (sink, p) => chick(sink, { ...p, seed: PLACES.indexOf(place) }), want: family, ...more }))
+  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, near: 12, party: 'ducklings', sticks: true, tall: 0.62, room: 1.9, weight: 0.3, draw: (sink, p) => chick(sink, { ...p, seed: PLACES.indexOf(place) }), want: family, ...more }))

@@ -6,7 +6,7 @@ import type { Actor, Body, Shot, Sink, State, V3 } from '../../types'
 // to where it goes on.
 
 /** `go`: metres a second along x and z since `hit`, from there. */
-export interface Thrown { hit: number; from: V3; go: readonly [x: number, z: number] | null; face: number | null }
+export interface Thrown { hit: number; from: V3; go: readonly [x: number, z: number] | null; face: number | null; /** And so fast up. */ up?: number }
 export const quiet = (): Thrown => ({ hit: 0, from: [0, 0, 0], go: null, face: null })
 
 /** To this point, and `over` metres above the higher of the two on the way. `face`: which way he looks when he lands; left out, the way he flies. */
@@ -15,8 +15,9 @@ export function throwTo(me: Thrown, s: State, to: V3, over: number, face: number
   const top = Math.max(at[1], to[1]) + over
   const time = Math.sqrt((2 * (top - at[1])) / G) + Math.sqrt((2 * (top - to[1])) / G)
   const go = [(to[0] - at[0]) / time, (to[2] - at[2]) / time] as const
-  throwHim(s, [go[0], Math.sqrt(2 * G * (top - at[1])), go[1]], true)
-  Object.assign(me, { hit: s.tick, from: at, go, face })
+  const up = Math.sqrt(2 * G * (top - at[1]))
+  throwHim(s, [go[0], up, go[1]], true)
+  Object.assign(me, { hit: s.tick, from: at, go, up, face })
 }
 /** Each tick: whether he is still in the air, where it holds him to his way and turns him. */
 export function flies(me: Thrown, s: State): boolean {
@@ -34,7 +35,10 @@ export function flies(me: Thrown, s: State): boolean {
   // No wind and no key takes him from his way, or lays him on his side.
   if (r.kind === 'wheel') Object.assign(r, { lean: r.lean * 0.9, leanV: r.leanV * 0.7 })
   const t = (s.tick - me.hit) * DT
-  r.at = [me.from[0] + gx * t, r.at[1], me.from[2] + gz * t]
+  // Nor from its height: the ride brakes whoever goes up, and off the ox he had come down three metres before the raft (2026-12-31).
+  const { up } = me
+  r.at = [me.from[0] + gx * t, up === undefined ? r.at[1] : me.from[1] + up * t - (G * t * t) / 2, me.from[2] + gz * t]
+  if (up !== undefined) r.vy = up - G * t
   Object.assign(r, { v: gx * c - gz * n, side: gx * n + gz * c })
   return true
 }

@@ -15,7 +15,9 @@ const KINDS: Record<string, readonly Part[]> = {
   topple: [['box'], ['box', 0.8, 0.9, 0.12], ['box', 0.9, 1.1, 0.27], ['sack', 0.8, 0.8, 0.4]], burst: [['box', 1.2], ['box', 1, 0.85, 0.05], ['box', 0.9, 1.15, 0.11], ['crump', 1, 1, 0.08], ['box', 0.7, 0.95, 0.22], ['box', 0.5, 1.2, 0.36]],
   pins: [['pin'], ['pin', 0.9, 1.06, 0.05], ['pin', 0.9, 0.93, 0.11], ['pin', 0.8, 1.1, 0.19], ['pin', 0.7, 0.97, 0.3], ['pin', 0.6, 1.03, 0.46]], strike: [['cheer', 1, 1, 0.1], ['wedding', 0.7, 1, 0.15]], totter: [['creak', 0.5, 1.4]],
   ding: [['tonk', 0.9, 2.6], ['bell', 0.9, 0.8, 0.02]], clink: [['coin', 0.7, 1.15]], strikes: [['tape', 0.4, 1.9], ['hiss', 0.7, 1.5, 0.05]], buzz: [['hiss', 0.22, 2.1]], revs: [['tape', 0.7, 1.3], ['tape', 0.7, 1.6, 0.12], ['hiss', 0.4, 1.5, 0.22]], can: [['can', 0.7]], party: [['cork'], ['cheer', 1, 1, 0.1], ['wedding', 0.8, 1, 0.25]], machine: [['insert', 1.2]],
-  'lift-on': [['hop', 1], ['yay', 0.55, 1.15, 0.15]], 'lift-back': [['hop', 0.7]], 'lift-wrong': [['uhoh', 0.6, 1.1]], 'lift-right': [['yay', 0.5, 1.2]],
+  'lift-on': [['hop', 1], ['yay', 0.55, 1.15, 0.15]], 'lift-comes': [['hup', 0.7, 1.2], ['hop', 0.4, 1.4, 0.2], ['hop', 0.4, 1.5, 0.36], ['hop', 0.4, 1.6, 0.5]], 'lift-full': [['uhoh', 0.7, 1.35]],
+  jellyGoes: [['boing', 1.1, 0.8], ['whoosh', 1, 1.1, 0.04], ['whee', 0.6, 1.3, 0.08]], jellyThere: [['plop', 1, 0.8], ['tadaa', 0.8, 1.1, 0.05]], ducklingUp: [['quack', 0.7, 1.1], ['whee', 0.5, 1.5, 0.05]], kiss: [['plop', 0.6, 1.7]],
+  'lift-back': [['hop', 0.7]], 'lift-wrong': [['uhoh', 0.6, 1.1]], 'lift-right': [['yay', 0.5, 1.2]],
   // ---- the ride
   brink: [['gasp', 0.55, 1.25], ['creak', 0.7, 1.5, 0.02]], carve: [['whoosh', 0.45, 1.25]], swoop: [['whoosh', 0.9, 1.1], ['whee', 0.4, 1.15, 0.05]], now: [['tk', 0.8, 1.7]],
   twirl: [['whoosh', 0.8, 1.7], ['whoosh', 0.5, 2.1, 0.16]], twirled: [['tonk', 0.8, 1.6], ['whee', 0.5, 1.25, 0.04]], across: [['creak', 0.9, 0.9], ['oof', 0.6, 1.1, 0.03]],

@@ -46,8 +46,10 @@ export function everyFinger(): () => void {
     e.preventDefault()
     e.stopImmediatePropagation()
   }
-  // A phone that was taken out of one's hand tells of no finger any more.
-  const none = (): void => {
+  // A phone that was taken out of one's hand tells of no finger any more. (A button that loses the focus says `blur` here too, and with that the thumb on the stick was forgotten: every other tap of the right one did
+  // nothing, 2026-12-31.)
+  const none = (e: Event): void => {
+    if (e.target !== window && e.target !== document) return
     fingers.clear()
     for (const id of [...looks.keys()]) lets(id)
   }

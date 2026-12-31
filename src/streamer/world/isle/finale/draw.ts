@@ -91,10 +91,10 @@ function closes(s: Sink, f: Frame, u: number, v: number, w: number, k: number): 
   }
 }
 
-/** So far it is there: it springs up from a line, and folds back into one. */
+/** So far it is there: it grows from a line high over him, up and down to where he stands, and folds back into one. */
 function unfolded(me: Finale, s: State): number {
-  const u = clamp((secs(s, me.open) - OPENS.clicks) / UNFOLDS)
-  return (u < 1 ? 1 - (1 - u) ** 3 + 0.08 * Math.sin(u * Math.PI) : 1) * folded(me, s)
+  const u = clamp((secs(s, me.open) - OPENS.clicks) / (OPENS.stands - OPENS.clicks))
+  return (smooth(u) + 0.05 * Math.sin(Math.max(0, u - 0.6) * 2.5 * Math.PI)) * folded(me, s)
 }
 /** It trembles when the arrow has run into it. */
 const shakes = (me: Finale, s: State): number => (me.stuck ? Math.exp(-secs(s, me.stuck) * 5) * Math.sin(secs(s, me.stuck) * 46) * 0.5 : 0)

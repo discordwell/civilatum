@@ -6,7 +6,7 @@ import { STUFF } from '../types'
 import { Moving, type Drawn } from '../land/kept'
 import { seesBox, type Planes } from './eye'
 import type { GL } from './gpu'
-import { writings, type Writing } from './reading'
+import { isWritten, writings, type Writing } from './reading'
 import { skinned, type Skinned } from './skin'
 import type { Counted } from './still'
 import { oneOf, type One } from './troupe'
@@ -32,7 +32,7 @@ const sorted = (): Sorted => ({ ...box(), runs: [], n: 0, bits: [], glass: [], o
 /** Sorts what lies between two numbers of a sink. */
 function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
   const { runs, bits, glass, low, high } = into
-  let [ones, skins, plain] = [0, 0, from]
+  let [ones, skins, plain, written] = [0, 0, from, false]
   runs.length = glass.length = into.n = 0
   const lay = (until: number): void => {
     if (until <= plain) return
@@ -46,6 +46,7 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
     if (one) into.ones[ones++] = one
     if (skin) into.skins[skins++] = skin
     const long = one?.long ?? skin?.long
+    written ||= !long && isWritten(d[i + FLOATS - 1]!)
     if (d[i + FLOATS - 1] === STUFF.pane) {
       const at = into.n + (i - plain) / FLOATS
       if (glass.at(-1) === at) glass[glass.length - 1] = at + 3
@@ -59,7 +60,7 @@ function sort(d: Float32Array, from: number, to: number, into: Sorted): void {
   into.ones.length = ones
   into.skins.length = skins
   into.says = []
-  for (let r = 0; r < runs.length; r += 2) into.says.push(...writings(d, runs[r]!, runs[r + 1]!))
+  if (written) for (let r = 0; r < runs.length; r += 2) into.says.push(...writings(d, runs[r]!, runs[r + 1]!))
   low.fill(Infinity)
   high.fill(-Infinity)
   // Bit by bit, on through the runs.

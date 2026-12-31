@@ -1,5 +1,5 @@
 import { add, atIn, box, dot, hex, lerp, mix3, smooth, sub, turned, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { line as rod, oak, sides, white } from '../../../roll/props/kit'
+import { line as rod, oak, sides, wheat, white } from '../../../roll/props/kit'
 import { line, lineOf, onTop, playing, type LineMe, type Piece, type Room } from '../../isle/lines'
 import { groove, hollow, plank as worn } from '../../isle/lines/soft'
 import { flies, quiet, spring, throwTo, type Thrown } from '../../isle/lines/spring'
@@ -9,7 +9,7 @@ import { at } from './bake'
 import { HILL, TRACK } from './ground'
 import { OX } from './oxen'
 import { HATS, peg } from './pegs'
-import { gangway, gangwaySolid, roofOf, WAGON } from './river'
+import { canvasAt, gangway, gangwaySolid, roofOf, WAGON } from './river'
 import { JETTY, JETTY_WIDE, logAt, LOGS, RAFT, raftAt, river, type RiverMe } from './logs'
 import { canvas } from './town'
 import { LIFT, pad, RIM, rim, TOWER, towerFrame, struts, towerSolid, waterTower, works } from './watertower'
@@ -80,8 +80,12 @@ export function flings(me: GetsUp, s: State, y: number): void {
   throwTo(me.way, s, RAFT.at, FLING.over, RAFT.yaw)
   say(s, 'boing', 4, r.at, 1)
 }
-/** So much higher than he stands he is then. */
-export const rises = (me: GetsUp, tick: number): number | null => (!me.up ? null : me.way.go ? 0.9 * Math.max(0, 1 - (tick - me.up - FLING.waits) / 50) : -0.32 * Math.min(1, (tick - me.up) / 10))
+/** So much higher than he stands he is then. He gets up right behind whoever he throws, and not through him: every fifth had bumped his head on the ox (2026-12-31). */
+export const rises = (me: GetsUp, tick: number): number | null => {
+  if (!me.up) return null
+  const low = -0.32 * Math.min(1, (tick - me.up) / 10), u = tick - me.up - FLING.waits
+  return me.way.go ? low + (0.9 * Math.max(0, 1 - u / 50) - low) * Math.min(1, Math.max(0, u / 6)) : low
+}
 
 // ---- a blanket
 
@@ -184,8 +188,14 @@ export const jetty = JETTY[0]
 function pier(s: Sink, solid = false): void {
   const [a, b] = JETTY, flat = Math.hypot(b[0] - a[0], b[2] - a[2]), long = Math.hypot(flat, b[1] - a[1])
   const f = turned(a, Math.atan2(a[2] - b[2], b[0] - a[0]), 0, Math.atan2(b[1] - a[1], flat))
-  if (solid) return gangwaySolid(s, f, long, JETTY_WIDE)
+  // Nobody swims in between its legs: whoever did had his cheese in the planks for the whole length of it (2026-12-31).
+  if (solid) return box(s, at(f, [long / 2, -1.8, 0]), [long / 2 + 0.12, 1.8, JETTY_WIDE / 2], white)
   gangway(s, f, long, JETTY_WIDE)
+  // One sees why: boards along its legs, for the boats.
+  for (const [y, tone] of [[-0.62, 1], [-1.12, 0.86]] as const) {
+    for (const z of sides) box(s, at(f, [long / 2 + 1.6, y, 1.6 * z], 0, 0, 0.004 * z), [long / 2 - 1.5, 0.2, 0.06], mix3(oak, wheat, tone - 0.6), STUFF.wood)
+    box(s, at(f, [long - 0.05, y - 0.03, 0], 0, 0.01), [0.06, 0.2, 1.58], mix3(oak, wheat, tone - 0.55), STUFF.wood)
+  }
   for (const x of [5, 10, long - 0.4]) for (const z of sides) rod(s, WORLD, atIn(f, [x, 0.5, 1.55 * z]), atIn(f, [x, -3.4, 1.65 * z]), 0.15, oak, 6)
 }
 const room = (f: Frame, half: V3): Room => ({ f, half })
@@ -217,7 +227,7 @@ export function theLine(site: Site): void {
     id: 'trail', voice: 'trail', at: [-212, 6, 98], reach: 70, crowd: CROWD, faces: FRONT, mark: atIn(rim, [-0.2, 0, 1.3]),
     pieces: [
       { rooms: [room(at(plank, [(long + OUT) / 2, 0.5, 0]), [(long - OUT) / 2 + 0.4, 1, 1.9])], wide: 0.42, rind: (s, _w, out) => overPlatform(s, plank, long, out), leads: FREE, comes: under, rest: 7, on: () => atIn(plank, [long + 4, 0, 0]), eye: EYES.start },
-      ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, carries: (s) => train(s)?.f[k + 1] ?? null, wide: 0.3, rind: (s, _w, out) => (k < 2 ? roof(s, k) : overLast(s, hay, out)), leads: FREE, ...(k === 2 && { comes: halted }), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),
+      ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, carries: (s) => train(s)?.f[k + 1] ?? null, wide: 0.3, rind: (s, _w, out) => (k < 2 ? roof(s, k) : overLast(s, hay, out)), over: (s) => onCanvas(s, k), leads: FREE, ...(k === 2 && { comes: halted }), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),
       { rooms: [room(at(hay, [0, 0.5, 0]), [HAY.half[0] + 0.3, 0.8, HAY.half[2] + 0.3])], wide: 0.42, rind: () => onTop(hay, [[-1.4, 0.1], [0, -0.1], [1.5, 0]], 0.02), leads: FREE, on: () => [ROW.x - 6 * ROW.gap, top, ROW.z], eye: EYES.hay },
       { who: 'trail.herd', of: (i) => i > 0, wide: 0.24, rind: (s) => backs(s), on: () => [ROW.x, top, ROW.z], eye: EYES.backs },
       { who: 'trail.logs', of: (i) => i === 3, again: true, wide: 0.42, rind: (s) => (riverOf(s) ? onTop(raftAt(riverOf(s)!), [[-3, 0.2], [0, -0.1], [3.1, 0]], RAFT.half[1] + 0.04) : null), on: (s) => (riverOf(s) ? logAt(riverOf(s)!, 0).f.o : null), eye: (s) => (s.ride.air > 24 ? EYES.backs(s) : EYES.logs(s)) },
@@ -263,6 +273,16 @@ export const halted = (s: State): boolean => {
 export const roof = (s: State, k: number): V3[] | null => {
   const t = train(s), f = t?.f[k + 1]
   return f ? onTop(f, [[WAGON.long - 0.7, 0], [0, 0.1], [-WAGON.long + 0.8, 0]], roofOf(t!.sag[k]! * 0.8) + 0.16) : null
+}
+/** A point of the strip, down onto the canvas: beyond that it hangs over to wherever it goes on. */
+function onCanvas(s: State, k: number): ((p: V3) => V3) | null {
+  const t = train(s), f = t?.f[k + 1]
+  if (!f) return null
+  const sag = t!.sag[k]! * 0.8
+  return (p) => {
+    const d = sub(p, f.o), [x, y, z] = [dot(d, f.x), dot(d, f.y), dot(d, f.z)], on = canvasAt(sag, x, z) + 0.012
+    return Math.abs(x) > WAGON.long || Math.abs(z) > 1.5 || y < on - 1 || y > on + 0.7 ? p : add(p, f.y, on - y)
+  }
 }
 /** Along the last one to a little beyond its middle, where he lies while they drive; and where it stands beside the hay, down its side onto that. */
 function overLast(s: State, hay: Frame, out: number): V3[] | null {

@@ -5,7 +5,7 @@ import { fleshed } from '../cast/craft/flesh'
 import { BEVEL } from '../land/blocks'
 import type { Prop } from '../types'
 import { boughs, grows, leaves, under, type Boughs, type Thick } from './crown'
-import { writings, type Writing } from './reading'
+import { isWritten, writings, type Writing } from './reading'
 
 /** From so many times its size away its plain version will do. */
 const PLAIN = 13
@@ -15,7 +15,7 @@ const LEAFY = [7, 16, 42] as const
 const BUSH = 3, SPARSE = { every: 6, metres: 14 }
 
 /** How it looks from up to so many times its size away, the nearest first: which corners of the mesh; `and` what is drawn with them. */
-export interface Shape { first: number; n: number; upto: number; and?: readonly [first: number, n: number] }
+export interface Shape { first: number; n: number; upto: number; and?: readonly [first: number, n: number]; /** So many of them throw a shadow: what is written on it comes last. */ solid: number }
 export interface Shaped {
   shapes: Shape[]
   /** How large it is round a point of its axis, and how high that lies. */
@@ -35,10 +35,22 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
     mesh.data.set(data, mesh.n)
     mesh.n += data.length
   }
+  /** How many corners of each run throw a shadow: what somebody has written on it is laid behind them. */
+  const solids = new Map<number, number>()
   const run = (draw: () => void): [number, number] => {
-    const first = mesh.n / FLOATS
+    const from = mesh.n, first = from / FLOATS
     draw()
-    return [first, mesh.n / FLOATS - first]
+    const all = mesh.data.slice(from, mesh.n), written = (i: number): boolean => isWritten(all[i + FLOATS - 1]!)
+    let to = from
+    for (const last of [false, true]) {
+      if (last) solids.set(first, (to - from) / FLOATS)
+      if (last && to === mesh.n) break
+      for (let i = 0; i < all.length; i += FLOATS * 3) if (written(i) === last) {
+        mesh.data.set(all.subarray(i, i + FLOATS * 3), to)
+        to += FLOATS * 3
+      }
+    }
+    return [first, (mesh.n - from) / FLOATS]
   }
   const near = run(() => {
     const s = new Sink()
@@ -71,7 +83,7 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
     between.draw(s)
     lay(s.data.subarray(0, s.n))
   })
-  const shape = ([first, n]: readonly [number, number], upto = Infinity, and?: Shape['and']): Shape => ({ first, n, upto, and })
+  const shape = ([first, n]: readonly [number, number], upto = Infinity, and?: Shape['and']): Shape => ({ first, n, upto, and, solid: solids.get(first) ?? n })
   const wood = boughs(mesh.data, ...near)
   if (middling) return { r, middle, box, says, shapes: [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(middling, r ? between.upto / r : 0), shape(far)] }
   if (!grows(wood)) return { r, middle, box, says, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(far)] : [shape(near)] }

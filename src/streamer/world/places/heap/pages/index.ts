@@ -113,6 +113,8 @@ export function pages(site: Site, all: readonly Page[]): void {
   const still = all.map((p) => twelve(frameOf(p, p.at, 0), p.size))
   const many = kinds.map((prop) => ({ prop, at: new Float32Array(all.filter((p) => ballOf(p) === prop || sheetOf(p) === prop).length * 12), n: 0 }))
   const manyOf = new Map(many.map((m) => [m.prop, m]))
+  /** When they were last asked where they are: those that only turn after him do that every other tick. */
+  let shown: { by: Pages; tick: number } | null = null
 
   const actor: Actor<Pages> = {
     id: 'heap.pages', at: [0, 20, 0], wakes: 125, seen: 260, roams: true,
@@ -164,6 +166,9 @@ export function pages(site: Site, all: readonly Page[]): void {
       }
     },
     copies(me): readonly Many[] {
+      const since = shown?.by === me ? me.now - shown.tick : -1
+      if ((since === 0 || since === 1) && !me.awake.some((a) => moves(a, me.now) || moves(a, me.now - since))) return many.map((m) => ({ ...m, same: true }))
+      shown = { by: me, tick: me.now }
       for (const m of many) m.n = 0
       const put = (prop: Prop, at: readonly number[]): void => { const m = manyOf.get(prop)!; m.at.set(at, m.n++ * 12) }
       const awake = new Map(me.awake.map((a) => [a[0], a]))

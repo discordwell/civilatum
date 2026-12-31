@@ -24,7 +24,7 @@ const RINGS: readonly Ring[] = [
   { apart: 0.42, from: 9.5, to: 30, blades: 5, bent: 1, broad: 1.9, tall: 1.05, least: 2 },
   { apart: 0.95, from: 26, to: 68, blades: 5, bent: 1, broad: 4.2, tall: 1.15, least: 2 },
   { apart: 0.36, from: 0, to: 14, blades: 5, bent: 1, broad: 1.7, tall: 1.05, least: 0 },
-  { apart: 0.75, from: 12, to: 36, blades: 5, bent: 1, broad: 3.4, tall: 1.1, least: 1 },
+  { apart: 0.75, from: 12, to: 36, blades: 5, bent: 1, broad: 3.4, tall: 1.1, least: 0 },
 ]
 const FLOWERS: Ring = { apart: 1, from: 0, to: 38, blades: 1, bent: 1, broad: 1, tall: 1, least: 1 }
 /** Metres before the eye round which the ground is asked whether anything grows there, and how far. */
@@ -268,15 +268,30 @@ export function tufts(gl: GL) {
     gl.uniform4f(p.at('ring'), ring.apart, ring.from, ring.to, 0)
     gl.uniform2f(p.at('shape'), ring.broad, ring.tall)
     gl.bindVertexArray(what.vao)
-    for (const { x0, z0, wide, deep } of tiles(view, ring)) {
-      // The ground is asked a step of its paint further, and each of them stands anywhere in its square.
-      if (!lawn(x0 * ring.apart - 1, z0 * ring.apart - 1, (x0 + wide) * ring.apart + 1, (z0 + deep) * ring.apart + 1)) continue
+    // What lies side by side in a row is drawn as one.
+    let row: Field | null = null
+    const flush = (): void => {
+      if (!row) return
+      const { x0, z0, wide, deep } = row
       gl.uniform2f(p.at('corner'), x0, z0)
-      gl.uniform1i(p.at('across'), wide)
+      p.int('across', wide)
       gl.drawArraysInstanced(gl.TRIANGLES, 0, what.n, wide * deep)
       cost.triangles += (what.n / 3) * wide * deep
       cost.calls++
+      row = null
     }
+    for (const one of tiles(view, ring)) {
+      const { x0, z0, wide, deep } = one
+      // The ground is asked a step of its paint further, and each of them stands anywhere in its square.
+      if (!lawn(x0 * ring.apart - 1, z0 * ring.apart - 1, (x0 + wide) * ring.apart + 1, (z0 + deep) * ring.apart + 1)) continue
+      const was = row as Field | null
+      if (was && was.z0 === z0 && was.deep === deep && was.x0 + was.wide === x0) was.wide += wide
+      else {
+        flush()
+        row = { x0, z0, wide, deep }
+      }
+    }
+    flush()
   }
   return {
     /** Before the eye. The pass is in use, with what it asks of the land bound. */

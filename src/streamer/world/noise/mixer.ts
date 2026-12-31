@@ -63,11 +63,27 @@ export function bufferOf(w: Wave, rate = RATE): AudioBuffer {
   return b
 }
 
-/** The same wave, but where the loudspeakers have it already: there is only one of each. A worker has no loudspeakers. */
+/** Whether the numbers of a buffer are gone for whoever holds them, as soon as it is played: so in Firefox, as the rules for sound have it, and not in Chrome and Safari. Nobody says so; it has to be tried. */
+let takes: boolean | undefined
+function takesAway(): boolean {
+  if (takes !== undefined) return takes
+  try {
+    const b = new AudioBuffer({ length: 8, sampleRate: RATE, numberOfChannels: 1 }), data = b.getChannelData(0), src = new OfflineAudioContext(1, 8, RATE).createBufferSource()
+    src.buffer = b
+    src.start()
+    return (takes = data.length === 0)
+  } catch {
+    return (takes = true)
+  }
+}
+/** The same wave, but where the loudspeakers have it already: there is only one of each. A worker has no loudspeakers; and in Firefox there are two, for there it had been empty after its first note, and all of
+ * the game was silent (2026-12-31). */
 export function housed(w: Wave): Wave {
   if (typeof AudioBuffer === 'undefined' || w.length < 2) return w
-  const data = bufferOf(w).getChannelData(0) as Wave
-  buffers.set(data, bufferOf(w))
+  const b = bufferOf(w)
+  if (takesAway()) return w
+  const data = b.getChannelData(0) as Wave
+  buffers.set(data, b)
   return data
 }
 

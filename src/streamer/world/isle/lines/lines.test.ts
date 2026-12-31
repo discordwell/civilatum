@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
-import { atIn, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { houseFrame } from '../../places/exit/home'
-import { board as billboard } from '../../places/exit/line'
+import { board as billboard, ridge, SPRING, top } from '../../places/exit/line'
+import { STORM } from '../../places/exit/sleeper'
 import { HILL } from '../../places/trail/ground'
+import { ROW } from '../../places/trail/line'
+import { JETTY, RAFT } from '../../places/trail/logs'
 import { LIFT } from '../../places/trail/watertower'
-import { board, create, step } from '../../ride'
+import { board, create, eyeOf, step } from '../../ride'
 import type { Input, State } from '../../types'
 import { GOALS } from './goals'
 import { hand } from './hands'
 import { lineOf } from './index'
 import { MOST, note, pack, unpack, WIDTH } from './track'
+
+const into = (f: Frame, p: V3): V3 => { const d = p.map((v, k) => v - f.o[k]!); return [f.x, f.y, f.z].map((a) => d.reduce((sum, v, k) => sum + v * a[k]!, 0)) as unknown as V3 }
 
 describe('his best run', () => {
   /** 90 seconds of somebody who wanders, hops and falls. */
@@ -79,6 +84,61 @@ describe('the lines', () => {
     expect(got).toEqual([true, true, true, true])
   }, 60000)
 
+  // With W held he had crept off the deck in his own triumph, behind the board with his time (2026-12-31).
+  it('whoever has done it stays on his mark, W held or not', () => {
+    for (const drive of [0, 1]) {
+      const s = at('exit', 7, atIn(ridge, [0, 0.05, 3]), Math.atan2(-ridge.z[2], ridge.z[0]), 2), l = lineOf(s, 'exit')!
+      for (let i = 0; i < 400 && !l.won; i++) step(w, s, { drive: Math.abs(s.ride.v) < 3 ? 1 : 0 })
+      // As long as he holds it: whoever is not moving for five seconds had been lifted out as if he were stuck.
+      lets(s, drive ? 9 : 3.5, { drive })
+      const [x, , z] = into(top, s.ride.at)
+      expect([l.won > 0, Math.hypot(x + 1, z - 0.35) < 0.5], `W ${drive}: ${x.toFixed(2)}, ${z.toFixed(2)}`).toEqual([true, true])
+    }
+  }, 30000)
+  // The eye had been in the cheek of the storm behind whoever came to the trampoline along its face, and for a quarter of a second after it had thrown him (2026-12-31).
+  it('the eye keeps out of the face of the storm', () => {
+    let there = 0
+    for (const far of [15, 18, 21, 24]) for (const round of [2.49, 2.618]) {
+      const [x, y, z] = SPRING.at, o: V3 = [x + Math.cos(round) * far, y + 0.4, z - Math.sin(round) * far]
+      const s = create(w, { seed: 1, ride: 'wheel', at: { at: o, yaw: round + Math.PI } }), sp = () => s.cast['exit.spring'] as { hit: number } | undefined
+      s.saves = 99
+      for (let i = 0; i < 700 && !(sp()?.hit && s.tick - sp()!.hit > 60); i++) {
+        const off = Math.atan2(s.ride.at[2] - z, x - s.ride.at[0]) - s.ride.yaw, a = Math.atan2(Math.sin(off), Math.cos(off))
+        step(w, s, sp()?.hit ? {} : { drive: 1, lean: Math.abs(a) > 0.12 ? -Math.sign(a) : 0 })
+        const eye = eyeOf(w, s, 1.78, false, (own) => own).at
+        if (!sp()?.hit) continue
+        for (const [cx, cy, cz, rx, ry, rz] of [[10.6, 5.1, 9.4, 6.2, 5.4, 5.3], [13, 7.9, 3, 4.5, 3.1, 4]] as const) {
+          const [ex, ey, ez] = into(turned(STORM.at, STORM.yaw), eye)
+          expect(Math.hypot((ex - cx) / rx, (ey - cy) / ry, (ez - cz) / rz), `from ${far} m, tick ${s.tick}: the eye in its face`).toBeGreaterThan(1)
+        }
+      }
+      there += Number(!!sp()?.hit)
+    }
+    // Not everybody gets there: the storm lies in the way, and somebody waves at him from beside it.
+    expect(there).toBeGreaterThan(3)
+  }, 30000)
+  // Sixteen of forty had come down three metres before the raft, or had bumped their heads on the ox (2026-12-31).
+  it('the ox throws whoever sits on him onto the raft, wherever on him he sits', () => {
+    for (const [x, z, drive] of [[-1.1, -0.9, 0], [1.1, 0.8, -1], [0.9, 0.2, 1], [-0.8, 0.9, 1], [0, 0, 0]] as const) {
+      const s = at('trail', 6, [ROW.x + x, 10, ROW.z + z], 0.4), gets = () => (s.cast['trail.herd'] as { gets: { way: { hit: number } } }).gets.way.hit
+      for (let i = 0; i < 420 && (!gets() || s.tick < gets() + 30 || s.ride.air); i++) step(w, s, { drive: gets() ? drive : 0 })
+      expect([!!gets(), s.fall, Math.hypot(s.ride.at[0] - RAFT.at[0], s.ride.at[2] - RAFT.at[2]) < 1.6], `from ${x}, ${z}: ${s.ride.at.map((v) => v.toFixed(1))}`).toEqual([true, null, true])
+    }
+  }, 30000)
+  // Whoever had fallen in beside the raft swam along between the legs of the jetty, his cheese in its planks (2026-12-31).
+  it('nobody swims through the jetty', () => {
+    const [x, , z] = JETTY[1]
+    for (const [dx, dz, yaw] of [[-0.6, -0.6, -Math.PI / 2], [0.4, -0.5, -1.2], [-3.4, 3, 0], [3.4, 4, Math.PI]] as const) {
+      const s = create(w, { seed: 2, ride: 'wheel', at: { at: [x + dx, 0, z + dz], yaw } })
+      for (let i = 0; i < 20; i++) step(w, s)
+      Object.assign(s.ride, { at: [x + dx, -0.6, z + dz], yaw, v: 0, vy: 0, wet: 1 })
+      for (let i = 0; i < 300; i++) {
+        step(w, s, { drive: 1 })
+        const [px, py, pz] = s.ride.at, deck = JETTY[1][1] + ((JETTY[0][1] - JETTY[1][1]) * (pz - z)) / (JETTY[0][2] - z)
+        expect(!s.fall && Math.abs(px - x) < 1.1 && pz > z + 0.6 && pz < z + 9 && py < deck - 0.4 && py + 2 > deck, `tick ${i}: ${px.toFixed(1)}, ${py.toFixed(1)}, ${pz.toFixed(1)}`).toBe(false)
+      }
+    }
+  }, 30000)
   // The old telephone wires begin on the same roof: the tune had died on them after eight seconds, high up in the air (2026-12-30).
   it('only the ground pulls the plug, and not another wire', () => {
     const s = at('exit', 2, [-178, 19.1, -159], 2.5)

@@ -4,7 +4,7 @@ import { useEars } from '../../roll/hears'
 import { useHands } from '../hands'
 import { lineOf, linesOf } from './lines'
 import { aparts } from './aparts'
-import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
+import { giftPicture, hatPicture, islandPicture, paintOn, REACH, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
 import { Bar } from './TrashBar'
@@ -19,6 +19,8 @@ import { PRESS, type Paused, type Room } from './trashkeys'
 const FOLDERS = ['plate', 'trail', 'exit', 'coast', 'flips', 'rally'] as const
 const at = (v: number): string => `${(((v + SHOWN) / (2 * SHOWN)) * 100).toFixed(2)}%`
 
+/** Lower than this it is a tile (trash.css). */
+const TILE = 330
 /** The streamer's question from chat stands over the face: so high, in CSS pixels. */
 const SAYS = 64
 /** Of all that neither the window nor the streamer's face covers, the part in which he can be largest: he is about as wide as three quarters of his height. */
@@ -46,18 +48,14 @@ function freeRoom(back: HTMLElement, face: Look['face']): Room | undefined {
   return best
 }
 
-/** His face stands beside a name and not on it. */
+/** His face stands beside a name and not on it, on whichever side of it is nearest: pushed past the whole of a long one, on a phone, he had stood on the mountain and was in the west (a stranger, 2026-12-31). */
 function aside(me: HTMLElement): void {
-  const isle = me.parentElement!.getBoundingClientRect()
-  const [x, y] = [isle.left + (parseFloat(me.style.left) / 100) * isle.width, isle.top + (parseFloat(me.style.top) / 100) * isle.height]
-  const size = me.offsetWidth
-  let to = x
-  for (const name of me.parentElement!.querySelectorAll('.trash-item > span')) {
-    const { left, right, top, bottom } = name.getBoundingClientRect()
-    if (left === right || y - size > bottom || y + size * 0.3 < top || to + size / 2 < left || to - size / 2 > right) continue
-    to = to < (left + right) / 2 ? left - size / 2 : right + size / 2
-  }
-  me.style.setProperty('--aside', `${Math.round(to - x)}px`)
+  const isle = me.parentElement!.getBoundingClientRect(), size = me.offsetWidth
+  const tags = [...me.parentElement!.querySelectorAll('.trash-item > span, .trash-item > .trash-hats')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
+  // Seven tenths of its height are over the place where he is (trash.css).
+  const [[x, y]] = aparts([{ x: isle.left + (parseFloat(me.style.left) / 100) * isle.width, y: isle.top + (parseFloat(me.style.top) / 100) * isle.height - size * 0.2, half: size * 0.45 }], tags) as [[number, number]]
+  me.style.setProperty('--aside', `${Math.round(x)}px`)
+  me.style.setProperty('--over', `${Math.round(y)}px`)
 }
 
 /** Each gift, and each hat that belongs to no folder, lies where he finds it, or as near to that as there is room: on no name, no hat, no folder, not on him and not on another. */
@@ -108,7 +106,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   useLayoutEffect(() => {
     if (!back.current) return
     const room = freeRoom(back.current, look.face)
-    p.room = room && Foot ? { ...room, bare: true } : room
+    p.room = room && { ...room, bare: !!Foot, tile: back.current.clientHeight < TILE }
     const him = back.current.querySelector<HTMLElement>('.trash-isle > .trash-him')
     if (him) aside(him)
     besides(back.current)
@@ -117,7 +115,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const down = him[1] > 1200
   const many = Math.max(1, p.windows), isle = islandPicture(w, look.finish)
   // What stands in the window over the mountain, as it is now (isle/story).
-  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order, s.found) : null
+  const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order, s.found).replace(/"[^"]*"/g, (name) => name.replaceAll(' ', '\u00a0')) : null
   return <div className="trash-back" ref={back}>
     {Array.from({ length: many - 1 }, (_, i) => <div key={i} className="trash-win trash-ghost" style={{ ['--i' as string]: i }}><Bar /></div>)}
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
@@ -169,11 +167,13 @@ function halves(file: string): ReactNode {
   return two ? <><b>{two[1]}</b> <b>{two[2]}</b></> : <b>{file}</b>
 }
 
+/** It hangs out of the island's square on each side, over the sea of the window. */
+const OUT = (REACH / SHOWN - 1) * 50
 /** The island, on a canvas of this window's own. */
 const Paper: FC<{ of: HTMLCanvasElement }> = ({ of }) => {
   const own = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => own.current!.getContext('2d')!.drawImage(of, 0, 0), [of])
-  return <canvas className="trash-paper" ref={own} width={of.width} height={of.height} aria-hidden />
+  return <canvas className="trash-paper" style={{ left: `${-OUT}%`, top: `${-OUT}%`, width: `${100 + 2 * OUT}%` }} ref={own} width={of.width} height={of.height} aria-hidden />
 }
 /** Its place is there before it is painted. */
 const Pic: FC<{ src: string | null }> = ({ src }) => <img src={src ?? 'data:,'} alt="" style={src ? undefined : { visibility: 'hidden' }} />

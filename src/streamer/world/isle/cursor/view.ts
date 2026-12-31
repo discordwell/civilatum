@@ -42,10 +42,13 @@ export const backs = ([ahead, up, right]: V3, on: number): V3 => (Math.abs(right
 
 /** Everything that stands or lies about within `far` metres, awake or not, for an eye that is not to be in it and wants to see past it: each as a post as wide as it is. */
 export function clutter(w: World, s: State, at: V3, far: number): Crown[] {
-  const folk = w.actors.filter((a) => a.id !== CURSOR && flat(a.at, at) < far).flatMap((a): Crown[] => {
-    const bodies = a.body?.(s.cast[a.id] ?? a.begin(() => 0.5)) ?? []
+  const folk = w.actors.flatMap((a): Crown[] => {
+    // Where he is now: whoever can be taken along is written down with no height at all, and so a cake on its table was in nobody's way, and stood before his face (2026-12-31).
+    const me = s.cast[a.id] ?? a.begin(() => 0.5), is = a.where?.(me, w) ?? a.at, there: V3 = is[1] < -900 ? [is[0], w.solid.under(is[0], 1e3, is[2])?.y ?? at[1], is[2]] : is
+    if (a.id === CURSOR || flat(there, at) >= far) return []
+    const bodies = a.body?.(me) ?? []
     // Whoever has no body is a hat, or as large as one.
-    if (!bodies.length) return [{ x: a.at[0], z: a.at[2], low: a.at[1] - 1, high: a.at[1] + 3.2, r: 1.4 }]
+    if (!bodies.length) return [{ x: there[0], z: there[2], low: there[1] - 1, high: there[1] + 3.2, r: 1.4 }]
     return bodies.map(({ f: { o, x, y, z }, half: [a, b, c], shape }) => {
       const wide = (k: 0 | 1 | 2): number => (shape === 'ball' ? a : Math.abs(x[k]) * a + Math.abs(y[k]) * b + Math.abs(z[k]) * (shape === 'post' ? a : c))
       return { x: o[0], z: o[2], low: o[1] - wide(1), high: o[1] + wide(1), r: Math.min(4, Math.max(wide(0), wide(2))) }

@@ -26,6 +26,7 @@ export function stowaways(): Actor[] {
     // It waits where nobody looks.
     draw: (s, p) => (p.does === 'waits' ? undefined : draw(s, p.does === 'there' || p.does === 'rides' ? Math.sin(p.now * 0.7) * 0.5 : p.now * 9, Math.sin(p.now * 0.7 + 0.9))),
     boards(me: LiftMe, s: State) {
+      if (s.rider) return false
       const { at, yaw, v } = s.ride
       const leaves = Math.abs(at[0]) < 9 && at[2] > -188 && at[2] < -181 && -Math.sin(yaw) * v > 2
       const row = flockOf(s)?.row
@@ -47,7 +48,6 @@ export function stowaways(): Actor[] {
       me.yaw = yaw + Math.PI / 2
       me.does = 'there'
       me.since = s.tick
-      s.rider = null
     },
   }))
 }

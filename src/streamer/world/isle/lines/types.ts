@@ -16,6 +16,8 @@ export interface Piece {
   /** The strip of red rind that shows where it goes on: along these points, on what lies there or moves. It unrolls when he is on the piece before; the
    * first one's lies there always. `out`: how far the end of it has rolled out over to what comes, 0 to 1 (`comes`). */
   rind?: (s: State, w: World, out: number) => readonly V3[] | null
+  /** Where what it lies on is not flat: puts a point of the strip onto that. Null: it is flat now. */
+  over?: (s: State) => ((p: V3) => V3) | null
   /** So wide, in metres; a wire has a thin one. */
   wide?: number
   /** W alone goes along it, no faster than this. Whoever steers goes where he likes. */

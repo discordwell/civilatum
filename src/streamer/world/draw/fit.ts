@@ -200,9 +200,15 @@ void main(){
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
   if(thin>0.&&(K==Whisker||K==Tape)){
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
-    if(K==Whisker) q+=n*max(0.,pixelOf(f,v)*thin-.006*(1.-.88*data.y));
+    if(K==Whisker){
+      // As thick as they have to be for one pixel; where that is half as thick again as they are they were black strokes across his face (2026-12-31), and draw in instead.
+      float px=pixelOf(f,v)*thin;
+      q+=n*max(0.,px-.006*(1.-.88*data.y));
+      q=mix(q,vec3(.6,-.249,.249*sign(q.z)),smoothstep(.0078,.0106,px));
+    }
     // Seen on its edge the strap is thinner than any pixel: there it lies under his skin.
-    else q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*(.84+.16*smoothstep(.15,.4,abs(dot(n,v))/max(.00001,length(v)*length(n))));
+    // Half on edge it was in it here and there, and that was a row of dots (2026-12-31).
+    else q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*mix(.84-.22*smoothstep(-.12,.08,q.y),1.,smoothstep(.29,.37,abs(dot(n,v))/max(.00001,length(v)*length(n))));
   }
   fluff=0.;
   if(down!=0){

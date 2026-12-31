@@ -15,6 +15,8 @@ import { down, MANY, OX, newRow, poseOf, sneeze, stepRow, type Post, type Row, t
 // always late. Those asleep on one leg only open an eye.
 
 export const FLOCK = 'coast.flock'
+/** Of the beach, where most of them stand. */
+const MIDDLE: V3 = [-20, 2, -262]
 /** How long they look, and how long a head takes to get there. */
 const LOOKS = 300, TURNS = 7
 /** So many ticks after all the others the late one notices; and so far ahead of him it stands, that he may see it. */
@@ -158,8 +160,14 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
     to.at.set([...f.o, ...f.x, ...mul(f.y, tall), ...f.z], to.n++ * 12)
   }
 
+  /** From so many metres away one does not see that they are where they were some ticks ago. */
+  const HOLDS = [[240, 6], [120, 3]] as const
+  let laid: { by: Flock; tick: number } | null = null
   /** Every one of them, where it is now. */
   function all(me: Flock): void {
+    const far = Math.hypot(me.him[0] - MIDDLE[0], me.him[2] - MIDDLE[2]), hold = HOLDS.find(([from]) => far > from)?.[1] ?? 1, since = laid?.by === me ? me.tick - laid.tick : -1
+    if (since >= 0 && since < hold) return
+    laid = { by: me, tick: me.tick }
     for (const p of pens) p.n = 0
     for (const t of things) t.n = 0
     mice = 0
@@ -186,7 +194,7 @@ export function flock(posts: readonly Post[], pairs: readonly Twin[], still: rea
   }
 
   return {
-    id: FLOCK, at: [-20, 2, -262], wakes: 1200, seen: 1200, hears: 115,
+    id: FLOCK, at: MIDDLE, wakes: 1200, seen: 1200, hears: 115,
     begin: () => ({ row: newRow(), from: 0, to: 0, him: [0, 0, 0], tick: 0, night: false, still: 0, calls: [], back: 0, pushes: [], bow: null }),
     step(me, s, w: World) {
       const at = s.fall ? s.fall.him.at : s.ride.at

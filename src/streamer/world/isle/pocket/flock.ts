@@ -105,9 +105,20 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   }
   // One looks at him from beside the road, and at what has just come after him through the flap (isle/cursor/view.ts): there nobody stands before him.
   const it = folderOf(s), alone = it?.in ? -Math.sign(it.from[2]) : 0
-  const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
+  const called = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
     if (s.held === SKY && s.fall && !d.leaves) return outOfTheSky(d, i, s, w, s.fall, kin)
+    // The first ox has taken to him, and stays as long as the hat is on his head at all, whatever lies on top of it.
+    const calls = called || (i === 0 && kin === 'herd' && s.hats.includes('cowboy'))
+    // Lost, out of the world or far behind: he comes after him out of the sky, as soon as there is somewhere to come down.
+    if (calls && kin === 'herd' && !s.fall && !s.held && s.ride.kind === 'wheel' && !s.ride.air && (d.at[1] < -60 || Math.hypot(d.at[0] - him[0], d.at[2] - him[2]) > 90)) {
+      const { ahead, right } = ways(s.ride), side = Math.sign(ROWS[kin][i]![1]) || 1, x = him[0] + ahead[0] * 7 + right[0] * side * 5, z = him[2] + ahead[2] * 7 + right[2] * side * 5
+      const ground = w.solid.under(x, him[1] + 3, z)?.y
+      if (ground !== undefined && Math.abs(ground - him[1]) < 3) {
+        Object.assign(d, { at: [x, him[1] + 34, z], vy: 0, up: LONG_WAY + 1, leaves: 0 })
+        say(s, 'moo', 2, d.at, 0.9, 'ox')
+      }
+    }
     // It only has to be on top again.
     d.leaves = calls ? 0 : d.leaves || s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
@@ -167,9 +178,9 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     // Whoever stands stands on all fours.
     if (kin === 'herd' && d.v < 0.7) d.hop += (Math.round(d.hop * 2) / 2 - d.hop) * 0.12
   })
-  if (calls && !s.fall) talks(s, f, kin)
-  f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && d.at[1] > -60)
-  if (!f.all.length && !calls) g[kin] = null
+  if ((called || f.all.some((d) => !d.leaves)) && !s.fall) talks(s, f, kin)
+  f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && (kin === 'herd' ? d.at[1] > -900 : d.at[1] > -60))
+  if (!f.all.length && !called) g[kin] = null
 }
 
 /** He falls out of the sky, and they with him, each in his place round him. */
@@ -202,11 +213,19 @@ const LONG_WAY = 70, FLAT = 34
 /** Ticks: as long as the arrow lets him stand on nothing (isle/cursor/boxes.ts). */
 const HANGS = 24
 
+/** Does he stand between the two, seen from above? */
+function before([x, , z]: V3, eye: V3, to: V3): boolean {
+  const [dx, dz] = [to[0] - eye[0], to[2] - eye[2]], l = dx * dx + dz * dz || 1, u = ((x - eye[0]) * dx + (z - eye[2]) * dz) / l
+  return u > 0 && u < 0.85 && Math.hypot(eye[0] + dx * u - x, eye[2] + dz * u - z) < 2.2
+}
+
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
   const him = s.fall?.him.at ?? s.ride.at
   for (const kin of ['flock', 'herd'] as const) s.gifts?.[kin]?.all.forEach((d: Me, i) => {
     const far = Math.hypot(d.at[0] - shot.at[0], d.at[1] - shot.at[1], d.at[2] - shot.at[2])
     if (far > 130) return
+    // An ox right before the lens is all one sees: "the bull's giant snout covers the left third, pity in just this moment".
+    if (kin === 'herd' && (far < 5 || before(d.at, shot.at, him) || before(d.at, shot.at, shot.aim))) return
     const age = s.tick - d.tick, left = d.leaves ? d.leaves - s.tick : 1e9
     const size = (kin === 'herd' ? 0.92 : 1.28) * Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
     if (size <= 0.02) return

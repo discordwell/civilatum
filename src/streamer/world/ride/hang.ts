@@ -107,6 +107,8 @@ function chance(s: State): number {
   return x - Math.floor(x)
 }
 
+/** Something lets him sink no faster than this (Carry.falls: a balloon): no edge is any danger to him, and his cheese stays with him. */
+const floating = (s: State): boolean => (s.carry?.falls ?? Infinity) <= 3
 /** Whether he may hang now, at all. */
 const may = (s: State, r: Wheel): boolean => !s.held && !s.rail && !s.hang && !s.inside && !(s.carry?.saves && !s.carry.saved) && !s.frozen && !s.odd?.g && !s.odd?.sure && !r.wet && !r.ring && r.radius > 0.8 && r.radius < 1.3
   && Math.abs(r.v) < T.fast && Math.abs(r.side) < 4 && s.tick - (s.hung ?? -HANG.rests) >= HANG.rests
@@ -124,6 +126,7 @@ export function catches(w: World, s: State, r: Wheel, near: readonly Near[]): bo
 
 /** He has rolled off it, or jumped too short, and falls past the edge: he reaches for it. */
 export function reaches(w: World, s: State, r: Wheel, near: readonly Near[], sheer = false): boolean {
+  if (floating(s)) return false
   // Whoever brakes or steers does not want to go over, and one would land well: there it is no holding up.
   const tries = s.input.drive < 0 || firm(s.input.lean) !== 0
   const deep = sheer || tries ? T.tips : T.rolls
@@ -325,8 +328,18 @@ function up(s: State, r: Wheel, h: Hang): void {
   say(s, 'save', 3, at, 1, 'hang')
 }
 
+/** It has him by the cheese, and he has the cheese: off it slides with him, and down they float. */
+function floats(s: State, r: Wheel, h: Hang): void {
+  const at: V3 = [h.edge[0] + h.out[0] * 1.35, h.edge[1] - 0.4, h.edge[2] + h.out[1] * 1.35]
+  s.hang = s.held = null
+  Object.assign(r, newWheel({ at, yaw: Math.atan2(-h.out[1], h.out[0]) }), { radius: r.radius, whole: r.whole, turn: turned(h), v: 2.5, vy: 3.4, air: 14, flow: r.flow, body: r.body })
+  delight(r, 1)
+  say(s, 'hop', 2, at, 1)
+}
+
 /** And he falls after all, with the look still on his face; the cheese rocks back, thinks about it, and comes after him. */
 function falls(s: State, r: Wheel, h: Hang): void {
+  if (floating(s)) return floats(s, r, h)
   const [him, { thing }] = [middleOf(h, s.tick), held(h, s.tick)]
   const yaw = edgeways(h.out)
   s.hang = s.held = null

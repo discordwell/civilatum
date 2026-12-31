@@ -8,7 +8,7 @@ import type { View } from './eye'
 
 /** A writing: its middle, which way it looks, how far it reaches from there, half of how wide it is, and how high all of it is. */
 export interface Writing { mid: V3; out: V3; r: number; half: number; high: number }
-const isWritten = (stuff: number): boolean => stuff === STUFF.written || stuff === STUFF.chalked || stuff === STUFF.marker
+export const isWritten = (stuff: number): boolean => stuff === STUFF.written || stuff === STUFF.chalked || stuff === STUFF.marker
 
 interface Run { low: [number, number, number]; high: [number, number, number]; out: [number, number, number] }
 /** Metres from what has been written so far to the corner at `i`. */
@@ -72,6 +72,8 @@ export function placed({ mid, out, r, half, high }: Writing, d: ArrayLike<number
 const PALE = 0.5
 /** Ticks one is read at least before a better one takes over, how much better that has to be before and after, and how long it takes. */
 const LEAST = 150, MUCH = 2.6, BETTER = 1.35, FADES = 18
+/** Every so many ticks it looks for a better one: hundreds of writings are asked for that. */
+const LOOKS = 5
 /** So much of the picture's height it has to be to be read, and from how much on it is no better for being larger. */
 const SMALL = 0.022, ENOUGH = 0.16
 
@@ -103,8 +105,11 @@ export function reads(w: World, s: State, view: View, all: () => Iterable<Writin
   let me = kept.get(s)
   const gone = me ? s.tick - me.tick : -1
   if (me && gone === 0) return me
-  if (!me || gone < 0 || gone > 40) kept.set(s, (me = { now: null, was: null, u: 1, pale: PALE, tick: s.tick, since: -1e6 }))
+  const anew = !me || gone < 0 || gone > 40
+  if (!me || anew) kept.set(s, (me = { now: null, was: null, u: 1, pale: PALE, tick: s.tick, since: -1e6 }))
   me.tick = s.tick
+  me.u = Math.min(1, me.u + Math.max(0, gone) / FADES)
+  if (!anew && Math.floor(s.tick / LOOKS) === Math.floor((s.tick - gone) / LOOKS)) return me
   const him: V3 = s.fall?.him.at ?? [s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]], mine = me.now ? legible(me.now, view, him) : 0
   const best: [number, Writing][] = []
   const least = mine * (s.tick - me.since < LEAST ? MUCH : BETTER)
@@ -121,7 +126,6 @@ export function reads(w: World, s: State, view: View, all: () => Iterable<Writin
   const next = best.find(([, o]) => same(me!.now, o) || !w.solid.ray(view.at, [o.mid[0] + o.out[0] * 0.4, o.mid[1] + o.out[1] * 0.4, o.mid[2] + o.out[2] * 0.4]))?.[1]
   if (next && !same(me.now, next)) Object.assign(me, { was: me.now, now: next, since: s.tick, u: me.now || gone >= 0 && gone <= 40 ? 0 : 1 })
   else if (!mine && me.now) Object.assign(me, { was: me.now, now: null, since: s.tick, u: 0 })
-  me.u = Math.min(1, me.u + Math.max(0, gone) / FADES)
   return me
 }
 

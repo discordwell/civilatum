@@ -2,9 +2,11 @@ import { hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../dea
 import { puff, teal, white } from '../../../roll/props/kit'
 import { lives } from '../../cast/craft/alive'
 import { bubble } from '../../isle/bubble'
+import { petals, rollsAbout } from '../../isle/feasts'
 import { find } from '../../isle/finds'
 import { backs, board, lies, loaf } from '../../isle/home/oxen'
-import { lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
+import { brought, feastOf, lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
+import { hop } from '../../isle/pocket/hop'
 import { say } from '../../ride'
 import { dampen, smooth, wrap } from './sums'
 import type { Actor, Body, Lens, Site, State } from '../../types'
@@ -16,8 +18,8 @@ import { roofOf, wagon, WAGON } from './river'
 import { STAGE } from './scenery'
 
 // The wagon that stands in the river, with seven oxen on it, one on the other. Greg is the one at the bottom. They look where he
-// looks, each a fifth of a second after the one below him. Whoever stands still on the landing stage gets the topmost of them on his
-// head, and he wants to the daisies.
+// looks, each a fifth of a second after the one below him. Whoever comes onto the landing stage gets the topmost of them on his
+// head, and he wants to the daisies. Whoever goes on standing there gets the next one as well, on top of that, as long as there is room.
 
 const SPOT: V3 = [-210, -2.72, 64], YAW = (158 * Math.PI) / 180
 export const HERD = 7
@@ -162,9 +164,9 @@ const greg: Actor<TowerMe> = {
       }
       ox(sink, g, p)
     })
-    // The topmost one says what he wants, and does not say please.
+    // The topmost one says what he wants, and does not say please. (The others only think it: `thinks`.)
     const top = now[now.length - 1]
-    if (top && d < 62 && s.rider === null && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60, undefined, [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]])
+    if (top && d < 62 && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60, undefined, [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]])
   },
 }
 /** A daisy, flat, 1 m. */
@@ -276,11 +278,30 @@ function rider(sink: Sink, p: LiftPose, i: number): void {
     }
     case 'sits': return ox(sink, f, { ...more, sit: 1, lids: 0.7, nod: -0.15, chew })
     case 'cross': return ox(sink, f, { ...more, lids: 0.75, nod: 0.25, look: Math.sin(p.t * 9) * 0.35, ears: -1 })
-    case 'there': return loaf(sink, f, p, i)
+    case 'there': {
+      const t = p.feast ?? null
+      if (t === null) return loaf(sink, f, p, i)
+      // On his back, all four legs in the air.
+      const { flat, roll, kicks } = rollsAbout(t), legs = kicks > 0.35, high = (legs ? OX.back : OX.loaf) * (1 - Math.cos(roll)) / 2 + (t < 0.35 ? 0.5 * Math.sin((t / 0.35) * Math.PI) : 0)
+      petals(sink, f.o, t, i)
+      return ox(sink, at(f, [0, high, 0], 0, roll), { ...more, daisy: t > 3, sit: legs ? 0 : 1, flat: legs ? 0 : flat, step: p.now * 15, stride: legs ? 1 : 0, lids: kicks > 0.5 ? 0.95 : 0, ears: 1, nod: 0.1 + kicks * 0.3 * Math.sin(p.now * 9), look: kicks * 0.4 * Math.sin(p.now * 7), tilt: kicks * 0.25 * Math.sin(p.now * 17), tail: Math.sin(p.now * 24), chew: t > 3 ? chew : 0 })
+    }
     default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 })
   }
 }
 
+/** First of all he rolls in them; then he lies where the others lie. */
+function rolls(id: string): ReturnType<typeof lies> {
+  const goes = lies(id)
+  return (me, s, w) => {
+    const t = feastOf(me, s)
+    if (t === null) return goes(me, s, w)
+    if (t < 1 / 60) (say(s, 'land', 3, me.at, 1, 'ox'), hop(w, s, me.at, 11, 4.5))
+    if (Math.abs(t - 1.2) < 1 / 120 || Math.abs(t - 2.5) < 1 / 120) say(s, 'moo', 2, me.at, 0.9, 'ox')
+    me.v = [0, 0, 0]
+    return true
+  }
+}
 /** Where his hat is, first; and himself, when he lies there. */
 function bodies(me: LiftMe, i: number): readonly Body[] {
   const there = me.does === 'there'
@@ -296,7 +317,7 @@ const beside: Lens = {
   id: 'trail.stage', at: [-212, 3, 71], half: [6.5, 4.5, 8.5], blend: 1.1,
   eye(s) {
     const o = s.fall ? s.fall.him.at : s.ride.at
-    const high = s.rider ? 1.7 : 0
+    const high = Math.min(4, s.load?.tall ?? 0)
     return { at: [o[0] - 13.3, Math.max(o[1], 1) + 4.8 + high, o[2] + 7], aim: [o[0] + 3.4, Math.max(o[1], 1) + 3 + high, o[2] + 0.9], up: [0, 1, 0], wide: 0.92 }
   },
 }
@@ -307,15 +328,15 @@ export function tower(site: Site): void {
   site.actor(greg)
   board(site)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, tall: OX.on, weight: 6, lives: lies(oxId(i)),
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, want: wants, thinks: 0, weight: 6, lives: rolls(oxId(i)),
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined
       const r = s.ride
       if (!t || t.free || r.kind !== 'wheel' || t.stack[t.stack.length - 1] !== i) return false
-      const near = Math.hypot(r.at[0] - STAGE.at[0], r.at[2] - STAGE.at[2]) < 3.6 && Math.abs(r.at[1] - STAGE.at[1]) < 0.9
-      t.stands = near && Math.abs(r.v) < 1.4 ? t.stands + 1 : 0
-      if (t.stands < 90) return false
+      const far = Math.hypot(r.at[0] - STAGE.at[0], r.at[2] - STAGE.at[2]), first = t.stack.length + Array.from({ length: HERD }, (_, k) => brought(s, oxId(k))).filter(Boolean).length === HERD
+      t.stands = far < 3.6 && Math.abs(r.at[1] - STAGE.at[1]) < 0.9 && Math.abs(r.v) < 1.4 ? t.stands + 1 : 0
+      if (first ? far > 5 || Math.abs(r.v) > 13 || Math.abs(r.at[1] - STAGE.at[1]) > 3 : t.stands < 75) return false
       t.stands = 0
       return true
     },

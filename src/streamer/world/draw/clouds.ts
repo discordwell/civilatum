@@ -1,5 +1,5 @@
 // A tray of little handfuls of cotton. Made once, like the relief of the cardboard, then lit in sky.ts.
-import { FULL, pass, whole, type GL } from './gpu'
+import { FULL, openTexture, pass, whole, type GL } from './gpu'
 
 const WIDTH = 512, HEIGHT = 256
 
@@ -110,8 +110,7 @@ const filled = (rows: readonly (readonly number[])[], n: number): number[] => { 
 export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
   const t = gl.TEXTURE_2D_ARRAY, tex = gl.createTexture()!, frame = gl.createFramebuffer()!
   const draw = pass(gl, FULL, FRAGMENT, ['CLOUDS'])
-  gl.activeTexture(gl.TEXTURE0)
-  gl.bindTexture(t, tex)
+  openTexture(gl, tex, t)
   gl.texStorage3D(t, Math.log2(WIDTH) + 1, gl.RGBA8, WIDTH, HEIGHT, TILES.length)
   gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
@@ -134,8 +133,7 @@ export function* clouds(gl: GL): Generator<void, WebGLTexture, void> {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null)
   gl.deleteFramebuffer(frame)
   draw.dispose()
-  gl.activeTexture(gl.TEXTURE0)
-  gl.bindTexture(t, tex)
+  openTexture(gl, tex, t)
   gl.generateMipmap(t)
   return tex
 }

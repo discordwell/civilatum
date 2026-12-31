@@ -5,7 +5,7 @@ import { say } from '../../ride/moments'
 import { drop } from '../../ride/spray'
 import { clamp } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
-import type { Look, State, Wheel } from '../../types'
+import type { State, Wheel } from '../../types'
 import { bubble, visitors } from './deep'
 import { eases, type Work } from './work'
 
@@ -41,15 +41,8 @@ export const fish: Work = {
       if (top.o[1] + 4.5 * u > s.ride.at[1] + me.n - 0.1) continue
       bubble(sink, add(top.o, [Math.cos(a + u * 3) * (0.2 + 0.4 * u), 4.5 * u, Math.sin(a + u * 3) * (0.2 + 0.4 * u)]), k, shot.at)
     }
-    visitors(sink, top.o, s.ride.at[1] + me.n, s.tick / 60, clamp((s.tick - me.tick) / 260))
+    visitors(sink, top.o, s.ride.at[1] + me.n, s.tick / 60, clamp((s.tick - me.tick) / 260), shot.at)
   },
-}
-/** Whether the eye has gone under after him: isle/eyes.ts says it with every picture. */
-export const eyeUnder = new WeakMap<State, boolean>()
-/** Down there all that is far is green, and one does not see far; near by everything has its own colours, and the light has come through waves (draw/shade.ts, lamplight). */
-export function sunkLook(s: State): Look | null {
-  if (!sunk(s) || !eyeUnder.get(s)) return null
-  return { weather: { top: [0.04, 0.5, 0.62], low: [0.1, 0.56, 0.62], sun: [0.25, 1, 0.2], glow: [0.92, 1.02, 1.1], shade: [0.5, 0.72, 0.8], haze: [7, 50], clouds: -0.25, rain: 0 } }
 }
 
 /** A duck cannot sink, and is quicker than anybody. */

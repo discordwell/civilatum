@@ -2,6 +2,7 @@ import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mes
 import { puff, wheat } from '../../../roll/props/kit'
 import { headAt } from '../../cast/craft/alive'
 import { brought, lately } from '../lift'
+import { rides } from '../pile'
 import { say } from '../../ride/moments'
 import type { Actor, Beam, Body, Many, Prop, Site } from '../../types'
 import { boards, drawBand, plays, type BandMe } from './band'
@@ -69,7 +70,7 @@ export function home(site: Site): void {
     },
     draw(b, sink, s, shot) {
       const me = homeOf(s), him = s.fall?.him.at ?? s.ride.at
-      if (me) drawBand(sink, { f, me, b, tick: s.tick, him: [him[0] - of[0], 0, him[2] - of[2]], head: headAt(s), carries: s.rider === 'cake' })
+      if (me) drawBand(sink, { f, me, b, tick: s.tick, him: [him[0] - of[0], 0, him[2] - of[2]], head: headAt(s), carries: rides(s, 'cake') })
     },
   } satisfies Actor<BandMe>)
 }

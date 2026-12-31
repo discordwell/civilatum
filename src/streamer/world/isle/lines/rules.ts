@@ -106,16 +106,20 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     const u = t - me.won, r = s.ride
     def.won?.(s, w, u)
     // He stands there and takes it in: he bows to them, and is glad with whoever looks.
-    if (s.input.drive <= 0) me.keeps = false
+    // Between two presses in the very tick of the last chord is held as well.
+    if (u < 30 && s.input.drive > 0) me.keeps = true
+    else if (u >= 30 && s.input.drive <= 0) me.keeps = false
     if ((u < T.stands || (me.keeps && u < T.keeps)) && r.kind === 'wheel' && !s.fall && !s.rail) {
       Object.assign(r, { v: r.v * 0.84, side: r.side * 0.84, help: 6, lean: r.lean * 0.9 })
+      // And nobody has to lift him out of here (ride/safe.ts): with W held he was, after six seconds of it, off the deck.
+      if (r.kind === 'wheel') r.stuck = 0
       // Not quite straight at the eye: one sees his face and the cheese's too.
       const [to, aside] = u < T.bows ? [def.crowd, 0] as const : [def.faces, 0.45] as const
       const off = wrap(Math.atan2(r.at[2] - to[2], to[0] - r.at[0]) + aside - r.yaw)
       r.yaw = wrap(r.yaw + clamp(off, -0.8, 0.8) * 0.11)
       if (u === 44 || u === T.bows + 16) s.act = { kind: u === 44 ? 'bow' : 'cheer', tick: t }
-      // There is a place for that.
-      const mark = def.mark, k = u < 60 ? 0.07 : 0
+      // There is a place for that, and he keeps it: with W held he had crept off the deck in his own triumph (2026-12-31).
+      const mark = def.mark, k = 0.07
       if (mark) r.at = [r.at[0] + (mark[0] - r.at[0]) * k, r.at[1], r.at[2] + (mark[2] - r.at[2]) * k]
     }
     if ((u === T.bows || u === T.stands) && (s.act?.kind === 'bow' || s.act?.kind === 'cheer')) s.act = null

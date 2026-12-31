@@ -1,4 +1,4 @@
-import { AIR, DANGER, FALL, FALLS, HATS, V, X, Y, Z, type Told } from './memory'
+import { AIR, DANGER, FALL, FALLS, HATS, V, X, Y, Z, type Tape, type Told } from './memory'
 
 // What was great in the last forty seconds. The game says some of it itself (State.moments), the rest one sees in the numbers: the longest flight, the deepest
 // fall, the narrowest save.
@@ -24,6 +24,10 @@ export interface Great {
 }
 /** How much one would like a film of it who asks at `now`: the greatest, but rather one that has just been. */
 export const liked = (g: Great, now: number): number => g.worth * (0.62 + 0.38 * Math.exp(-(now - g.at) / (16 * 60)))
+/** Two things of which one film does not tell both: a bang, the flight and the landing are one. */
+export const apart = (a: Great, b: Great): boolean => a.at < b.from - SEC || a.at > b.to + SEC
+/** All of a tape that has something before it. */
+export const told = (t: Tape): Great[] => greats(t, Math.min(t.from + 1.5 * SEC, t.to), t.to)
 /** Less than this is nothing much. */
 export const MUCH = 1.9
 interface Lately { at(tick: number): Float64Array; moments: readonly Told[] }

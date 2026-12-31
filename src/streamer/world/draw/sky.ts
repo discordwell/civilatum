@@ -4,6 +4,7 @@ import { AIR } from './light'
 import { BLOTS, HATCH, TILES } from './marks'
 import { HEAVEN, LIGHT } from './shade'
 import { STUFF } from '../types'
+import { UNDERSKY } from './undersky'
 
 /** Behind everything that has been drawn. */
 export const SKY_VERTEX = `
@@ -31,6 +32,7 @@ ${LIGHT}
 ${HEAVEN}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
+${UNDERSKY}
 // The nearer row. From left to right within its share of the sky, breadth, height above the sea,
 // and how cloudy it has to be before this one comes out. The units are degrees.
 const vec4 NEARBY[12]=vec4[12](
@@ -239,24 +241,12 @@ vec3 heaven(vec3 d, float px){
   c=mix(c,mix(dim,bright_,step(b.y,0.)),step(b.x,0.));
 #else
   if(d.y<0.&&.2+topClouds.w*.8>.05){
-    vec3 air=airAt(vec3(d.x,.05,d.z));
-    vec3 lit=mix(glow,vec3(bright(glow)),.45)*.92+shade*.4, dim=mix(shade*1.15+low*.18,air,.2);
-    lit=mix(lit,shade*.75,night); dim=mix(dim,mix(top,shade,.3),night);
+    vec3 lit, dim, air;
+    clouded(d,lit,dim,air);
 #if AS_SUNSET
     lit=vec3(2.1,.95,.42); dim=vec3(.42,.12,.26);
 #endif
-    // Beyond the edge of the world, a sea of clouds far below, each with a lit side.
-    float down=max(-d.y,1e-5), t=(eye.y+90.)/max(down,.004), lod=clamp(log2(max(t*px/down*.5,1.)),0.,7.);
-    vec2 on=(eye.xz+d.xz*t)/560.+drift*.5, to=disc_.xz*(.05/max(length(disc_.xz),1e-4));
-    vec2 bent=on+(textureLod(marks,vec3(on*.41,${BLOTS}.),lod).rg-.5)*.35;
-    vec3 u=textureLod(marks,vec3(bent,${BLOTS}.),lod).rgb;
-    vec3 v=textureLod(marks,vec3(bent*3.1+.3,${BLOTS}.),min(lod+1.6,8.)).rgb;
-    vec3 w=textureLod(marks,vec3(bent+to,${BLOTS}.),lod).rgb;
-    float high=u.r*.6+u.g*.25+v.b*.15, slope=high-(w.r*.6+w.g*.25+v.b*.15);
-    vec3 sheet=mix(mix(dim*.75,low,.2),lit*vec3(1.,.93,.82),smoothstep(-.12,.2,slope+(high-.5)*.45));
-    // Between them it is deep.
-    sheet=mix(mix(top,low,.45)*.8,sheet,smoothstep(.24,.5,high));
-    c=mix(c,sheet,smoothstep(.0,.22,down)*.9);
+    c=undersky(c,d,px,lit,dim);
   }
   // Late in the day thin strands lie before the sun, low over the horizon, and burn. Above them it stays empty.
   float late=(1.-smoothstep(.08,.3,disc_.y))*(1.-night)*min(topClouds.w*2.,1.);

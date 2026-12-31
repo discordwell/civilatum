@@ -6,6 +6,7 @@ import { clamp } from '../../ride/tuning'
 import { frameOf, rests, smalls } from '../../things/small'
 import { STUFF, type Prop, type Shot, type Site } from '../../types'
 import { flat } from '../first/feet'
+import { smoke } from '../pocket/smoke'
 
 // Four things that are too large to fly off, or do something by themselves: a mug, spectacles in the sun, headphones that somebody has not switched off, and the one computer mouse.
 
@@ -25,6 +26,11 @@ function stands(sink: Sink, name: string, f: Frame, shot: Shot): void {
 /** Where one of them stands: `plate` is the height of the toy plate, if it is on that. */
 type Where = readonly [x: number, z: number, yaw: number, plate?: number]
 const stood = (site: Site, name: string, [x, z, yaw, plate]: Where): Frame => frameOf(rests(site, smalls[name]!, x, z, yaw, plate))
+/** Something high on a small foot stands nearly upright on a slope, pressed into the turf on its upper side: along the slope it leaned as if it would fall (2026-12-31). */
+function upright(site: Site, name: string, where: Where): Frame {
+  const [x, z, how] = rests(site, smalls[name]!, ...where), [over = 0, along = 0] = how.tilt ?? [], foot = smalls[name]!.half[0] * 0.8
+  return frameOf([x, z, { ...how, y: how.y - foot * 0.45 * Math.tan(Math.hypot(over, along)), tilt: [over * 0.2, along * 0.2] }])
+}
 const lain = new Map<string, Prop>()
 /** What never moves belongs to the map, not to its actor: then the grass keeps away from it (draw/cover.ts). One rolls over it. */
 function lies(site: Site, name: string, [x, z, yaw, plate]: Where): Frame {
@@ -34,7 +40,7 @@ function lies(site: Site, name: string, [x, z, yaw, plate]: Where): Frame {
 }
 /** He runs into it: it rings like a bell, a note higher each time, and what is left in it slops over. */
 export function mug(site: Site, ...where: Where): void {
-  const f = stood(site, 'mug', where), { o } = f, [x, y, z] = o
+  const f = upright(site, 'mug', where), { o } = f, [x, y, z] = o
   site.actor<{ rings: number; n: number }>({
     id: `bit-mug-${Math.round(x)}-${Math.round(z)}`, at: o, wakes: 40, seen: 130,
     begin: () => ({ rings: -1e6, n: 0 }),
@@ -63,7 +69,7 @@ export function mug(site: Site, ...where: Where): void {
     },
   })
 }
-const tea = hex(0x8a4d22), paper = hex(0xe3bf3f), burnt = hex(0x2a201c), smoke = hex(0xd8d2ca), hot = hex(0xffe9b0)
+const tea = hex(0x8a4d22), paper = hex(0xe3bf3f), burnt = hex(0x2a201c), grey = hex(0xd8d2ca), hot = hex(0xffe9b0)
 
 /** The sun goes through them, and behind them it has been burning a hole into somebody's note for a while. When he is in the light it stops. */
 export function spectacles(site: Site, ...where: Where): void {
@@ -95,9 +101,10 @@ export function spectacles(site: Site, ...where: Where): void {
       ringed(r * 1.25 * k, 0.045, mix3(paper, burnt, 0.6), STUFF.matt)
       ringed(r * k, 0.052, burnt, STUFF.matt)
       if (lit) ringed(0.07, 0.06, mul(hot, 1.6), STUFF.glow)
-      if (lit) for (let i = 0; i < 5; i++) {
-        const u = (s.tick / 110 + i / 5) % 1, w = 0.08 + 0.2 * u
-        puff(sink, turned(add(spot, [Math.sin(u * 5 + i) * 0.25 * u, 0.15 + u * 2.6, Math.cos(u * 4 + i * 2) * 0.2 * u]), 0), [w * (1 - u), w * (1 - u), w * (1 - u)], smoke, 8)
+      if (lit) for (let i = 0; i < 9; i++) {
+        // A thread of it, thin where it begins, that spreads and is gone.
+        const u = (s.tick / 170 + i / 9) % 1, sway = 0.5 * u * u
+        smoke(add(spot, [Math.sin(u * 5 + s.tick / 70) * sway, 0.12 + u * 3, Math.cos(u * 4 + s.tick / 90) * sway * 0.8]), 0.09 + 0.42 * u, grey, 0.5 * (1 - u) * Math.min(1, u * 8), i)
       }
     },
   })

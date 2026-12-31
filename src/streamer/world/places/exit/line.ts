@@ -41,6 +41,8 @@ const RIDGE_PIECE = 6
 const SLOPE = 9
 const RIDGE = { x: 1.5, y: 8.74, from: -6.7, to: 2.2, wide: 0.72 }
 const TOP = { x: 1.9, y: 8.74, z: 4.4, half: [2.3, 0.1, 2.3] as V3 }
+/** Where he stands in the end: beside the chair, on whose back his time hangs, and before nothing of it. */
+const MARK: V3 = [-1, 0, 0.35]
 export const ridge: Frame = at(houseFrame, [RIDGE.x, RIDGE.y, (RIDGE.from + RIDGE.to) / 2])
 export const top: Frame = at(houseFrame, [TOP.x, TOP.y, TOP.z])
 /** The pole half way, and the arm at the gable: one wire, that bends at both. */
@@ -265,7 +267,7 @@ export function theLine(site: Site): void {
   sign(site, 'NO GROWN-UPS', 'card', ...xz(atIn(deck, [-0.7, 0, -3.1])), { yaw: 0, y: TREE.top + 1.55, abs: true, high: 0.2, wide: 1.5, post: 0 })
   const canopy = canopyFrame
   line(site, {
-    id: 'exit', voice: 'exit', at: [-203, HIGH, -132], reach: 62, crowd: CROWD, faces: FRONT,
+    id: 'exit', voice: 'exit', at: [-203, HIGH, -132], reach: 62, crowd: CROWD, faces: FRONT, mark: atIn(top, MARK),
     pieces: [
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02), leads: 99,
         on: () => atIn(canopy, [0, 7, -2]) },

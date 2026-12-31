@@ -1,10 +1,13 @@
-import { add, cross, dot, FLOATS, Sink, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { add, box, cross, dot, FLOATS, Sink, stamp, sub, unit, WORLD } from '../../deadwatch/ending/mesh'
 import { fleshed, outlineOf } from '../cast/craft/flesh'
+import { hero } from '../hero'
+import { framesOf } from '../hero/bones'
 import { drawCarried } from '../isle/pocket'
 import { lens } from '../land/lens'
 import { himself } from '../land/stage'
 import { frameOf } from '../ride/cars'
 import { eachLoose } from '../ride/loose'
+import { cheeseOf } from '../ride/skid'
 import type { Eye, Game, Prop, State, V3, World } from '../types'
 
 // A picture before it is painted: so many cells across and down, and in each how far away is what one sees there. What the rules call solid is not what fills a
@@ -115,6 +118,22 @@ export function moves(w: World, game: Game<any> | null, s: State, eye: Eye, sink
   done()
   return [...others, ...ends.slice(1).map((to, i) => chunk(sink.data, ends[i]!, to))]
 }
+/** His cheese, while it goes its own way: it too can lie before him. */
+export function wheelOf(s: State): Chunk | null {
+  if (!s.fall) return null
+  const own = new Sink()
+  box(own, { ...WORLD, o: cheeseOf(s, s.fall).at }, [0.75, 0.75, 0.75], [1, 1, 1])
+  return chunk(own.data, 0, own.n)
+}
+/** How far his face is turned to whoever looks from there: 1 he looks right at him, 0 one sees it from the side, and below that the back of his head. He himself turns round to an eye, so each has to be asked.
+ * 1 too where he sits in something and is not drawn by his bones. */
+export function faces(w: World, s: State, eye: Eye, sink: Sink): number {
+  sink.clear()
+  // As a copy: his head turns no faster than a head does (hero/springs.ts), and he has not looked at the one before this one.
+  hero(sink, { ...s }, w, lens(eye, 1920, 1080))
+  const head = framesOf(sink)?.[0]
+  return head ? dot(unit(head.x), unit(sub(eye.at, head.o))) : 1
+}
 /** He, for the time being: as high as from his soles to the top of his last hat, and so wide; `under` metres of it, what he rides, are wider. */
 export interface Slab { foot: V3; top: V3; half: number; under: number }
 const board = new Float32Array(FLOATS * 12)
@@ -222,6 +241,8 @@ export interface Seen {
   near: number
   /** How much of what is higher than his feet is no farther than he is by half: a wall beside him, a crowd. */
   full: number
+  /** How much of the picture he is. */
+  large: number
 }
 /** What he is like in a picture of these. */
 export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 / 9): Seen {
@@ -239,9 +260,9 @@ export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 
     over++
     if (z < far * 1.5 && !him[i]) full++
   }
-  return { hid: all ? hid / all : 1, near: near / world.length, full: over ? full / over : 0 }
+  return { hid: all ? hid / all : 1, near: near / world.length, full: over ? full / over : 0, large: all / him.length }
 }
-/** Who of those who move is in a picture, in so much of it from the top down. */
+/** Who of those who move is in a picture, in so much of it from the top down: with any corner of his, for a car up in the sky is no larger than that, and one looks at it all the same. */
 export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number): string[] {
   const sink = new Sink(), shot = lens(eye, 1080 * shape, 1080)
   return w.actors.filter((a) => {
@@ -249,7 +270,12 @@ export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number)
     if (me === undefined) return false
     sink.clear()
     a.draw(me, sink, s, shot, w)
-    return sink.n > 0 && filled(eye, [flesh(sink, 0) ?? chunk(sink.data, 0, sink.n)], shape, rows) > 0.0005
+    const { data, from, to } = flesh(sink, 0) ?? { data: sink.data, from: 0, to: sink.n }
+    for (let i = from; i < to; i += FLOATS * 3) {
+      const p = shot.see([data[i]!, data[i + 1]!, data[i + 2]!])
+      if (p && p.x > 0 && p.x < shot.w && p.y > 0 && p.y < rows * shot.h) return true
+    }
+    return false
   }).map((a) => a.id)
 }
 /** How much of so much of a picture, from the top down, is filled with these. */
