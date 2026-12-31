@@ -81,7 +81,7 @@ export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f:
   // ---- up and down
   const h = hubHeight(c.lean) * r.radius
   const ground = groundAt(w, near, free.at[0], c.foot[1] + WHEEL.climb, free.at[2])
-  if (t >= catches && c.rings > s.tick) (c.rings = s.tick), (c.vy = 2.4 * clamp(v / 5) + 0.5)
+  if (t >= catches && c.rings > s.tick) (c.rings = s.tick), (c.vy = 1.1 * clamp(v / 5) + 0.3)
   c.vy -= T.g * DT
   const floor = (ground?.y ?? -Infinity) + h
   let y = c.at[1] + c.vy * DT

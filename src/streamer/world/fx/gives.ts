@@ -81,7 +81,7 @@ function ring(fx: Fx, f: Foot, hard: number): void {
 /** How bright a colour is, for the eye. */
 const bright = ([a, b, c]: RGB): number => 0.3 * a + 0.59 * b + 0.11 * c
 /** Dust in a colour one sees there: two steps lighter than the ground, or darker where that is light itself. */
-const against = (f: Foot): RGB => (bright(f.ground) > 0.5 ? mul(mix3(f.ground, [0.42, 0.33, 0.27], 0.35), 0.62) : mix3(f.ground, [1, 0.96, 0.88], 0.7))
+const against = (f: Foot): RGB => (bright(f.ground) > 0.5 ? mul(mix3(f.ground, [0.42, 0.33, 0.27], 0.35), 0.62) : mix3(f.ground, [1, 0.97, 0.9], 0.82))
 
 /** So far (m) a puff gets in 0.3 s for each metre a second it sets out with: the air holds it back (memory.ts). */
 const RUNS_OUT = 0.174
@@ -93,18 +93,18 @@ function thump(fx: Fx, f: Foot, hard: number, v0: number): void {
   for (const [k, low] of [[1, 0.13], [0.62, 0.2]] as const) for (let i = 0; i < n * k; i++) {
     const a = ((i + next(fx) * 0.6) / (n * k)) * 6.283, way = add(mul(f.ahead, Math.cos(a)), f.right, Math.sin(a))
     const v = ((wide * k * (0.9 + 0.2 * next(fx)) - 0.45) / RUNS_OUT)
-    dust(fx, add(add(f.at, way, 0.45), f.up, low), add(add(mul(way, v), along, 1), f.up, 0.25 + 0.45 * next(fx)), tint, 0.21 + 0.17 * hard, 0.95 + 0.4 * hard, 33)
+    dust(fx, add(add(f.at, way, 0.45), f.up, low), add(add(mul(way, v), along, 1), f.up, 0.25 + 0.45 * next(fx)), tint, 0.24 + 0.2 * hard, 1.4 + 0.8 * hard, 38)
   }
   // The cheese itself: a few good crumbs hop out to the sides, and hop once more.
   const many = hard < 0.25 ? 2 : Math.round(4 + 6 * hard)
   for (let i = 0; i < many; i++) {
     const a = ((i + next(fx) * 0.8) / many) * 6.283, way = add(mul(f.ahead, Math.cos(a)), f.right, Math.sin(a)), out = 1.2 + 1.7 * next(fx)
-    bit(fx, f, 'crumb', CRUMBS, add(add(f.at, way, 0.5), f.up, 0.12), add(add(mul(way, out), along, 0.75), f.up, 2.6 + 2.4 * hard * (0.5 + 0.7 * next(fx))), 1.5)
+    bit(fx, f, 'crumb', CRUMBS, add(add(f.at, way, 0.5), f.up, 0.12), add(add(mul(way, out), along, 0.75), f.up, 2.6 + 2.4 * hard * (0.5 + 0.7 * next(fx))), 1.2)
   }
 }
 
 /** Torn out of a lawn; and what a cheese that lies on its side leaves of the light where it has gone over something soft. */
-const SODS: readonly RGB[] = [[0.36, 0.25, 0.17], [0.27, 0.19, 0.13], [0.45, 0.32, 0.2]], TORN: RGB = [0.3, 0.24, 0.2]
+const SODS: readonly RGB[] = [[0.25, 0.16, 0.1], [0.19, 0.12, 0.08], [0.31, 0.21, 0.13]], TORN: RGB = [0.46, 0.38, 0.32], SCUFF: RGB = [0.4, 0.36, 0.4]
 /** Over on its side it goes on (ride/skid.ts), and what it goes over shows it: a dark streak, dust to both sides, sods or stones; and where its edge strikes, a little dust. */
 function drags(fx: Fx, w: World, s: State, ticks: number): void {
   const c = s.fall?.show, r = s.ride
@@ -115,7 +115,7 @@ function drags(fx: Fx, w: World, s: State, ticks: number): void {
   if (c.scrapes > 0.08) {
     const way: V3 = v > 0.3 ? [c.v[0] / v, 0, c.v[2] / v] : f.ahead, side: V3 = [-way[2], 0, way[0]], last = fx.ruts.at(-1)
     const far = last ? Math.hypot(last.at[0] - c.foot[0], last.at[2] - c.foot[2]) : Infinity
-    if (far > STEP * 0.7) rut(fx, { tick: s.tick, at: add(c.foot, f.up, 0.014), side: mul(side, 0.3 + 0.34 * c.scrapes), deep: clamp(0.35 + c.scrapes), tint: soft ? TORN : SMEAR, stays: f.floor.stays + 1, cut: far > 1.4 })
+    if (far > STEP * 0.7) rut(fx, { tick: s.tick, at: add(c.foot, f.up, 0.014), side: mul(side, 0.52 + 0.1 * c.scrapes), deep: far > 1.4 ? 0 : clamp(0.2 + c.scrapes), tint: soft ? TORN : SCUFF, stays: f.floor.stays + 1, cut: far > 1.4 })
     // Somewhere on the way it has come since the last picture: all in one point they would be a ball.
     const back = (): V3 => add(c.foot, c.v, (-ticks / 60) * next(fx))
     fx.owes.dust = Math.min(fx.owes.dust + ticks * 1.6 * c.scrapes, 9)
@@ -127,7 +127,7 @@ function drags(fx: Fx, w: World, s: State, ticks: number): void {
     for (; fx.owes.bits >= 1; fx.owes.bits--) {
       const a = pm(fx), sod = soft && next(fx) < 0.55, crumb = !sod && next(fx) < 0.4
       bit(fx, f, sod ? 'stone' : crumb ? 'crumb' : kind, sod ? SODS : crumb ? CRUMBS : colours, add(add(add(back(), way, 0.6), side, a * 0.6), f.up, 0.1),
-        add(add(mul(way, v * (0.35 + 0.5 * next(fx))), side, a * 2.6), f.up, 1.4 + 2.6 * next(fx)), sod ? 1.7 : 1.2)
+        add(add(mul(way, v * (0.35 + 0.5 * next(fx))), side, a * 2.6), f.up, 1.4 + 2.6 * next(fx)), sod ? 1.3 : 1)
     }
   }
   if (c.clacks > 0) for (let i = 0; i < 5; i++) {
