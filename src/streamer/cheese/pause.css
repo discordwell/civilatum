@@ -74,7 +74,8 @@
 }
 @container cheese (max-height: 330px) and (max-width: 520px) {
   .cheese .trash-back { font-size: 10px }
-  .cheese .trash-win { left: 2cqw; width: 78cqw }
+  /* A third of it is his: he looks at whoever has stopped him. */
+  .cheese .trash-win { left: 2cqw; width: 65cqw }
   .cheese .cheese-foot { width: 8.8em; gap: 0.3em; padding: 0.3em 0.4em; border-left-width: 2px }
   /* A tile is played with a mouse: its buttons need not be as large as a thumb, but all of them there. */
   .cheese .cheese-foot button { min-height: 0; height: 2.35em; padding: 0 0.3em; font-size: 0.95em; line-height: 1 }

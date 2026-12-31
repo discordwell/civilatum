@@ -24,7 +24,9 @@ const TAKES = { wide: 4.1, tall: 5, right: 0.7 }
 const CROWN = 4.5
 /** The picture is at least so many metres high there, so that he does not fill it; and of its height the eye is so far away, for from nearer whatever
  * stands at the edge of it is drawn out. */
-const HIGH = 9.4, FAR = 1.4
+const HIGH = 9.4, TILE = 6, FAR = 1.4
+/** Without the sign he takes up no more than his arms do. */
+const broad = (room: Room): number => (room.bare ? 3.1 : TAKES.wide)
 
 /** From `o`, so that so much of him is in the middle of this part of the picture; from too near he is larger than it. */
 function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room, shape: number, over: V3 = [0, 0, 0]): Eye {
@@ -34,7 +36,7 @@ function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room,
   const leans = over[2] * x - over[0] * z
   const beside = room.x + room.w / 2 - 0.5
   // At the edge he takes up more room than in the middle.
-  const high = Math.min(Math.max(wants, ((TAKES.wide + Math.abs(leans)) * (1 + (beside * shape * (wants / l)) ** 2)) / (room.w * shape)), l * 1.3)
+  const high = Math.min(Math.max(wants, ((broad(room) + Math.abs(leans)) * (1 + (beside * shape * (wants / l)) ** 2)) / (room.w * shape)), l * 1.3)
   const right0 = (room.bare ? 0 : TAKES.right) + leans / 2
   const mid: V3 = [him[0] - z * right0, him[1] + Math.max(Math.min(tall, high * room.h) / 2, CROWN - (high * room.h) / 2), him[2] + x * right0]
   // How far beside the middle of the picture and above it, a metre before the eye.
@@ -51,7 +53,7 @@ export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room
   const { at, yaw } = s.ride
   const top = topOf(s).o, over: V3 = [top[0] - at[0], 0, top[2] - at[2]]
   const tall = Math.max(TAKES.tall, top[1] - at[1] + (s.load?.tall ?? 0) + 0.4)
-  const high = Math.min(15, Math.max(HIGH, TAKES.wide / (room.w * shape), tall / room.h))
+  const high = Math.min(15, Math.max(room.tile ? TILE : HIGH, broad(room) / (room.w * shape), tall / room.h))
   // Lying or falling he is seen from where one saw him.
   if (s.fall) return into(own, own.at, s.fall.him.at, TAKES.tall, high, room, shape)
   const o = freeFrom(w, s, own, high * FAR, (from) => into(own, from, at, tall, high, room, shape, over), shape, tall)

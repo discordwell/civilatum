@@ -20,6 +20,8 @@ import './trash.css'
 const FOLDERS = ['plate', 'trail', 'exit', 'coast', 'flips', 'rally'] as const
 const at = (v: number): string => `${(((v + SHOWN) / (2 * SHOWN)) * 100).toFixed(2)}%`
 
+/** Lower than this it is a tile (trash.css). */
+const TILE = 330
 /** The streamer's question from chat stands over the face: so high, in CSS pixels. */
 const SAYS = 64
 /** Of all that neither the window nor the streamer's face covers, the part in which he can be largest: he is about as wide as three quarters of his height. */
@@ -109,7 +111,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   useLayoutEffect(() => {
     if (!back.current) return
     const room = freeRoom(back.current, look.face)
-    p.room = room && { ...room, bare: !!Foot }
+    p.room = room && { ...room, bare: !!Foot, tile: back.current.clientHeight < TILE }
     const him = back.current.querySelector<HTMLElement>('.trash-isle > .trash-him')
     if (him) aside(him)
     besides(back.current)
