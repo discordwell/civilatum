@@ -1,4 +1,4 @@
-import { box, cross, dice, FLOATS, hex, sub, turned, unit, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { add, box, cross, dice, dot, FLOATS, hex, mul, sub, turned, unit, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { floor, width } from '../course'
 import { TAU, wrap } from '../math'
 import { spotAt, stand } from '../model'
@@ -11,6 +11,7 @@ import { cone, roadSign, tyre } from '../props/road'
 import { barrel, plank, wagonWheel } from '../props/trail'
 import { above } from '../shape'
 import { at } from '../toys'
+import { smalls } from '../../world/things/small'
 import { STUFF } from '../../world/types'
 import type { Course, SectionId } from '../types'
 import { model, toy } from './fit'
@@ -56,40 +57,84 @@ function fold(x: number, h: number) {
   const a = Math.sin(x * 0.74 + 0.9 * Math.sin(h * 0.52 + x * 0.3)), b = Math.sin(x * 1.9 - h * 0.7 + 1.2 * Math.sin(h * 0.9 + x * 0.5)), k = Math.sin(h * 1.25 - x * 0.6 + Math.sin(x * 1.1))
   return 0.34 * a + 0.17 * b * (0.6 + 0.4 * a) + 0.15 * k + 0.3
 }
+/** Where the way gets narrower the wall comes out with it, metre by metre: a step would be a slit one sees through. */
+function inset(c: Course, u: number) {
+  const k = Math.floor(u), at = (i: number) => Math.max(5.8, (width(c, i - 1) + width(c, i) + width(c, i + 1)) / 3 + 3.7)
+  return at(k) + (at(k + 1) - at(k)) * (u - k)
+}
+/** From how far under the way it hangs to how far over it. */
+const hangs = (c: Course, x: number): [low: number, high: number] => [x < 101 ? -8 : -4.8, above(c.shape, x) < 236 ? 3.4 : 0.2]
+/** A point of the wall behind the way, so high over that. */
+function wall(c: Course, x: number, u: number, h: number): V3 {
+  const [low, high] = hangs(c, x)
+  const back = inset(c, u) - 0.52 * (high - h) / (high - low)
+  return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + fold(u, h), floor(c, u) + h])
+}
+/** Up there it lies back to the foot of the next turn, or over the middle of it all: from above nobody looks into the Heap. `k`: 0 at its edge, 3 at the back. */
+function shelf(c: Course, x: number, u: number, k: number): V3 {
+  const edge = wall(c, x, u, hangs(c, x)[1]), r = Math.hypot(edge[0], edge[2]), way = Math.max(0, r - (k / 3) * (above(c.shape, x) < 236 ? 5.2 : 9)) / r
+  return [edge[0] * way, edge[1] + (!k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
+}
 export function lining(m: Sink, c: Course, x: number) {
-  // Where the way gets narrower the wall comes out with it, metre by metre: a step would be a slit one sees through.
-  const inset = (k: number) => Math.max(5.8, (width(c, k - 1) + width(c, k) + width(c, k + 1)) / 3 + 3.7)
-  const low = x < 101 ? -8 : -4.8, high = above(c.shape, x) < 236 ? 3.4 : 0.2
   // From afar it has the same folds in larger steps: a smooth one ran through whatever lies on it.
-  const [across, up] = m instanceof Distant ? [1, Math.round((high - low) / 2.4)] : [3, Math.round((high - low) / 0.7)]
-  const at = (u: number, h: number): V3 => {
-    const d = u - x
-    const back = inset(x) + (inset(x + 1) - inset(x)) * d - 0.52 * (high - h) / (high - low)
-    return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + fold(u, h), floor(c, u) + h])
-  }
+  const [low, high] = hangs(c, x), [across, up] = m instanceof Distant ? [1, Math.round((high - low) / 2.4)] : [3, Math.round((high - low) / 0.7)]
   const lies = (u: number, h: number): V3 => {
     const e = 0.12
-    return unit(cross(sub(at(u + e, h), at(u - e, h)), sub(at(u, h + e), at(u, h - e))))
+    return unit(cross(sub(wall(c, x, u + e, h), wall(c, x, u - e, h)), sub(wall(c, x, u, h + e), wall(c, x, u, h - e))))
   }
   for (let i = 0; i < across; i++) for (let j = 0; j < up; j++) {
     const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => {
       const [u, h] = [x + (a / across) * 1.02, low + (b / up) * (high - low)]
-      return { o: at(u, h), n: lies(u, h) }
+      return { o: wall(c, x, u, h), n: lies(u, h) }
     })
     m.room(6)
     for (const k of [0, 1, 2, 0, 2, 3]) m.corner(...p[k].o, ...p[k].n, bag[(x * 3 + i + j * 2) % 3 < 0 ? 0 : (x * 3 + i + j * 2) % 3], STUFF.glass)
   }
-  // And up there it lies back to the foot of the next turn, or over the middle of it all: from above nobody looks into the Heap.
-  const deep = above(c.shape, x) < 236 ? 5.2 : 9
-  const lies_ = (u: number, k: number): V3 => {
-    const edge = at(u, high), r = Math.hypot(edge[0], edge[2]), way = Math.max(0, r - (k / 3) * deep) / r
-    return [edge[0] * way, edge[1] + (!k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
-  }
   for (let i = 0; i < across; i++) for (let k = 0; k < 3; k++) {
     const [a, b] = [x + (i / across) * 1.02, x + ((i + 1) / across) * 1.02]
-    const [p, q, r, t] = [lies_(a, k), lies_(b, k), lies_(b, k + 1), lies_(a, k + 1)]
+    const [p, q, r, t] = [shelf(c, x, a, k), shelf(c, x, b, k), shelf(c, x, b, k + 1), shelf(c, x, a, k + 1)]
     const n = unit(cross(sub(q, p), sub(t, p)))
     m.quad(p, q, r, t, n[1] < 0 ? [-n[0], -n[1], -n[2]] : n, bag[(k + i) % 3], STUFF.glass)
+  }
+}
+
+/** What else is in the bin: where the road and the ramps go by the wall it is large and dark, and somebody works at that desk. On the shelf it lies so many metres in from its edge; on the
+ * wall it sticks so high, with its back to it. `yaw`: how far it is turned on what it lies on. */
+const THROWN: readonly { x: number; what: string; shelf?: number; wall?: number; yaw?: number; size?: number }[] = [
+  { x: 68.6, what: 'mug', shelf: 0.9, yaw: 0.6 },
+  { x: 73.4, what: 'noteWhy', wall: 2.5, yaw: 0.12, size: 1.25 },
+  { x: 77.6, what: 'crushedCan', shelf: 1.1, yaw: 0.5 },
+  { x: 81.8, what: 'pencil', shelf: 0.5, yaw: 0.25 },
+  { x: 85.4, what: 'can', shelf: 1, yaw: 2.6 },
+  { x: 87.6, what: 'crushedCan', shelf: 1.3, yaw: 2.2 },
+  { x: 92.2, what: 'noteFix', wall: 2.4, yaw: -0.16, size: 1.25 },
+  { x: 95.6, what: 'headphones', shelf: 1.5, yaw: 2 },
+  { x: 100.4, what: 'mug', shelf: 1, yaw: 2.4 },
+  { x: 104.8, what: 'cracker', shelf: 0.6, yaw: 0.4 },
+  { x: 109, what: 'noteEggs', wall: 2.3, yaw: 0.2, size: 1.25 },
+  { x: 113.2, what: 'can', shelf: 0.9, yaw: 1 },
+  { x: 122.4, what: 'spectacles', shelf: 1, yaw: 1.9 },
+  { x: 127, what: 'noteClaude', wall: 2.6, yaw: -0.1, size: 1.25 },
+  { x: 134.6, what: 'crushedCan', shelf: 1, yaw: 1.4 },
+  { x: 140.4, what: 'mug', shelf: 1.1, yaw: 3.4 },
+  { x: 148.8, what: 'noteWhy', wall: 2.5, yaw: -0.2, size: 1.25 },
+  { x: 153.6, what: 'can', shelf: 0.9, yaw: 0.2 },
+  { x: 158.4, what: 'pencilStub', shelf: 0.6, yaw: 0.5 },
+  { x: 163.8, what: 'noteFix', wall: 2.4, yaw: 0.14, size: 1.25 },
+  { x: 170.6, what: 'crushedCan', shelf: 1, yaw: 2.9 },
+]
+/** Nobody gets nearer to them than eight metres, and the lens is soft there: only of the mug one sees that it is round. */
+const makes = new Map(THROWN.map(({ what }): [string, Make] => [what, (s) => (what === 'mug' ? smalls[what].draw : smalls[what].far)(s)]))
+export function thrown(m: Sink, c: Course, x: number) {
+  if (m instanceof Distant) return
+  for (const t of THROWN) if (Math.floor(t.x) === x) {
+    const e = 0.5
+    const p = (u: number, v: number) => t.wall === undefined ? shelf(c, x, u, (t.shelf! + v) * 0.58) : wall(c, x, u, t.wall + v)
+    // On three points of what is under it: a fold may stand up between them.
+    const along = sub(p(t.x + e, 0), p(t.x - e, 0)), across = sub(p(t.x, e), p(t.x, -e))
+    const n = unit(cross(along, across)), up = mul(n, (t.wall === undefined ? n[1] < 0 : dot(n, stand(c, t.x).z) < 0) ? -1 : 1)
+    const f: Frame = { o: add(p(t.x, 0), up, 0.06), x: unit(along), y: up, z: cross(unit(along), up) }
+    junk(m, makes.get(t.what)!, at(f, [0, 0, 0], t.yaw), t.size ?? 1)
   }
 }
 

@@ -29,7 +29,7 @@ export interface Move { from: V3; to: V3; over: number; turned: number; since: n
 /** Something it has let fall in his way. */
 export interface Dropped { kind: number; copy: number; at: V3; yaw: number; size: number; tick: number; is: 'held' | 'falls' | 'lies' | 'home'; v: number; y: number; box: string }
 /** What it is doing: which of its plays, since when, and what that needs to know. */
-export interface Play { kind: string; since: number; at: V3; yaw: number; n: number; m?: number; spots?: V3[]; id?: string; /** He is on what it carries: from which side one sees that (eye.ts). */ seen?: 1 | -1 }
+export interface Play { kind: string; since: number; at: V3; yaw: number; n: number; m?: number; spots?: V3[]; id?: string; /** He is on what it carries: from which side one sees that (eye.ts). */ seen?: number }
 
 export interface Cursor {
   /** It is only awake where a game wants it (games/bigCheese). */
@@ -109,8 +109,9 @@ export interface Chase {
   /** How far the eye has gone round him, 0 behind him to 1 before him, and on which side of him it goes. */
   round: number
   side: 1 | -1
-  /** The tick at which he was in its door, at which it shut, and at which it opened again. */
-  folder: { at: V3; yaw: number; got: number; in: number; shut: number; open: number } | null
+  /** The tick at which he was in its door, at which it shut, and at which it opened again; from where one sees that, ahead of it, up and to its right;
+   * and how far its point may come through the flap, for there he is. */
+  folder: { at: V3; yaw: number; got: number; in: number; shut: number; open: number; from: V3; near?: number } | null
 }
 
 export const AWAY: V3 = [0, 260, 0]

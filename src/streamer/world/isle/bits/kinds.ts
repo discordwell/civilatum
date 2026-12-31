@@ -83,7 +83,8 @@ export const BITS = {
   },
   paperClip: plain('paperClip', { mass: 0.01, bounce: 0.3, noise: 'spring' }, (h) => {
     say(h.s, 'note', 2, h.l.at, 1, `spring:${TONES[rung(h) % TONES.length]! - 12}`)
-    pop(h, { what: 'ring', big: 0.7 })
+    // A ring that ran off was a riddle to whoever plays without sound, four times in ten minutes (2026-12-31).
+    pop(h, { what: 'word', text: third(h.n) ? 'ting!' : 'ting', big: 0.8 })
     h.l.v = [h.l.v[0], Math.max(h.l.v[1], third(h.n) ? 13 : 7.5), h.l.v[2]]
   }),
   /** Under his wheel it turns like a log, and off he goes. */

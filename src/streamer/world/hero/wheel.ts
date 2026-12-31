@@ -201,6 +201,11 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   trails(m, s, his, p, s.act ? 0 : 1 - (planted?.u ?? 0))
   if (free) clears(p, his, shot.at, goal)
   seen(m, his, p)
+  if (s.lead) {
+    // Round by the shorter way.
+    for (const k of ['yaw', 'hips'] as const) p[k] = s.lead.pose[k] + wrap(p[k] - s.lead.pose[k])
+    toward(p, s.lead.much, s.lead.pose)
+  }
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames)
   if (!has('mouseGiant')) return lid

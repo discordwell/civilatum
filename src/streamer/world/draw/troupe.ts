@@ -43,7 +43,7 @@ export interface One { it: Figure; row: Float32Array; foot: V3; size: number; lo
 /** `near`: his shadow falls where the sharp one is drawn; `cast`: one sees it where only the wide one is. */
 interface Placed { one: One; level: number; his: boolean; seen: boolean; near: boolean; cast: boolean }
 /** Where one looks from, and what for: `him` who is in the middle of the sharp shadow, `sun` the way to it. */
-export interface Looked { view: View; see: Planes; height: number; him: V3; sun: V3; /** The machine cannot keep up: nothing in its finest net. */ slow: boolean }
+export interface Looked { view: View; see: Planes; height: number; him: V3; sun: V3; /** The machine cannot keep up: nothing in its finest net. */ slow: boolean; /** From so many metres on the lens is so soft that the same will do (still.ts Much). */ blurs?: number }
 
 /** In the fourth number of this colour of a row stands how bright the lamp in it is, or its eyes are (`Mien`); in that of the others whether it is kept or uncut (figure.ts `MARK`). */
 const LAMP = LIT - PAINTS
@@ -159,7 +159,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       }
     },
     /** Who is in this picture. From number `others` on they belong to him. `herds` do not come through the sink. */
-    fill(ones: readonly One[], others: number, { view, see, height, him, sun, slow }: Looked, herds: readonly Herd[] = []): void {
+    fill(ones: readonly One[], others: number, { view, see, height, him, sun, slow, blurs = Infinity }: Looked, herds: readonly Herd[] = []): void {
       const begun = performance.now()
       if (finest !== (slow ? 1 : 2)) [finest, left] = [slow ? 1 : 2, true]
       if (missed.size) more.now(Math.max(pictures++ < FEW ? FIRST : MISSED, Math.min(250, (begun - last) / 10)))
@@ -171,17 +171,17 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       /** Is he large enough to be seen, in which net, and by whom? */
       const place = (one: One, his: boolean): void => {
         const { it, foot: [x, y, z], size } = one
-        const far = long(x - view.at[0], y - view.at[1], z - view.at[2])
+        const far = long(x - view.at[0], y - view.at[1], z - view.at[2]), soft = far > blurs, easy = slow || soft
         const px = (size * height) / (view.high * Math.max(far - size * 0.5, 0.05))
         if (px < SPECK) return
         // How many pixels one mesh of a net is wide there.
-        const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar ? MODEST : 1)
-        const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (slow ? TINIER : TINY) ? AFAR : mesh > FAIR && !slow ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
+        const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar || soft ? MODEST : 1)
+        const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
         const seen = sees(see, x, y, z, size)
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
         const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
-        now.push({ one, level, his, seen, near, cast: far < size * (it.afar ? (slow ? FLOCK.darker : FLOCK.dark) : slow ? DARKER : DARK) })
+        now.push({ one, level, his, seen, near, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
       }
       for (const [i, one] of ones.entries()) place(one, i >= others)
       for (const { it, at, own, n: many, mien = {} } of herds) {

@@ -11,6 +11,8 @@ export interface Draw {
   /** `eye` points to where it is seen from (Shot). */
   draw(m: Sink, f: Frame, t: Thing, l: Live, s: State, look: Look, distant?: boolean, eye?: V3): void
   over?(m: Sink, f: Frame, t: Thing, l: Live, s: State): void
+  /** It lies as `l` says and does nothing by the clock: as long as that is so the same drawing will do. */
+  rests?(l: Live, s: State, t: Thing): boolean
 }
 export interface Part {
   id: SectionId

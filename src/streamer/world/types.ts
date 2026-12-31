@@ -1,6 +1,7 @@
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
+import type { Pose } from '../roll/pose'
 import type { Figure, Mien } from './cast/craft/figure'
 
 // What the parts of the world tell each other. What stands still is in a World, built once from a MapDef. What changes
@@ -27,6 +28,7 @@ export type Floor =
   | 'wet' | 'cloud'
 export interface Paint { floor: Floor; tint?: RGB }
 
+/** The tenth number of a Sink's corner: how the painter lights a surface. 6 to 8 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
 /** The tenth number of a Sink's corner: how the painter lights a surface. The first five are the oldest, 6 to 9 are free, 10 to 19 are the pale ones; from 50 on it keeps its colour where
 /** The tenth number of a Sink's corner: how the painter lights a surface. 7 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
  * the place is still a plan (draw/kept.ts). */
@@ -38,11 +40,11 @@ export const STUFF = {
   cloud: 35, cloudlit: 36,
   /** Of the wastebasket: metal, but where Eye.open says so it is not in the picture between him and whoever looks. Its shadow stays. By roll/heap/cage.ts. */
   wire: 5,
-  /** What a screen shows, wherever it stands: it has its own light, day and night, and hardly pales with distance. `pane`: the same as glass one sees through a little.
-   * By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   /** What a screen shows, wherever it stands: it has its own light, day and night, hardly pales with distance and throws no shadow. `pane`: the same as glass one sees through a
    * little. By isle/story, read by draw/. (37 to 39 are isle/cursor's.) */
   screen: 40, pane: 41,
+  /** A shadow on what hangs over the picture (Look.over), and only there: it darkens what is there already. */
+  shade: 9,
   /** A window with somebody behind it: as it is painted by day, and at night most of them have a light on. */
   window: 42,
   /** The checks that are under every picture, where the world has been cut out; and whatever is the arrow's own or lies in such a cut: it is painted as it is and
@@ -222,6 +224,8 @@ export interface Sounds {
   mouth?: { kind: string; tick: number; till: number; loud: number; many: number; gear?: number } | null
   /** `band: 'line'`: so many of its bars and voices, and when the newest came, the plug was pulled, the last chord was played (ticks, 0 for not). isle/lines */
   line?: { voice: 'exit' | 'trail'; got: number; of: number; came: number; off: number; won: number; seed: number }
+  /** A cat purrs there: so loud, 0 to 1. By places/under, noise/always.ts. */
+  purr?: { at: V3; much: number } | null
   /** Others who drive: the two nearest are heard. */
   motors?: readonly { id: string; motor: 'racer' | 'stunt' | 'family'; at: V3; v: number }[]
 }
@@ -320,8 +324,8 @@ export interface Put {
 /** Shapes that are there once, in the axes of the map. `only` solid: a shape one bumps into and does not see. `airy`: the eye looks through it, and
  * need not make way for it: something narrow one goes under. What one sees of it is a Prop without `solid`, which goes thin before him. */
 export interface Still { solid?: boolean | 'only'; airy?: boolean; floor?: Floor; seen?: number
-  /** Look.gone may name it, and then it is not there: somebody else draws it now. By places/heap. */
-  name?: string
+  /** It is there only while this holds, and else somebody draws it who moves it. By places/heap, read by draw/paint.ts. */
+  there?: (s: State) => boolean
   /** It lies flat on the ground: nobody would miss its shadow, and it is not drawn for one. By places/plate, read by draw/still.ts. */
   flat?: boolean }
 
@@ -339,6 +343,8 @@ export interface Site {
   air(a: Air): void
   water(w: Water): void
   hat(h: HatSpot): void
+  /** Somebody may want to go there: ride/lure.ts. */
+  lure(l: Lure): void
   lens(l: Lens): void
   /** A point with a name: to start at, to be put back at, to photograph from. */
   spot(name: string, x: number, z: number, yaw: number, y?: number): void
@@ -388,6 +394,21 @@ export interface Rail {
   wide?: number
   /** One can get on at its end too. */
   both?: boolean
+  /** What he rolls on there. Left out: a wire, a tube, a lift and a cannon are metal, whatever else carries him is smooth as a road. */
+  floor?: Floor
+}
+
+/** Something one may want to go to: whoever points at it roughly and holds nothing but W comes to it. Every hat, whoever waits for a lift, every gift, the beginning of every rail and both ends
+ * of a narrow way (`Way.pull`) are ones by themselves; an actor says it with `lure`. */
+export interface Lure {
+  id: string
+  /** Its foot; null while there is nothing to go to. */
+  at: V3 | ((s: State, w: World) => V3 | null)
+  /** The way one has to come in, where that matters. */
+  way?: number
+  /** From so many metres on it draws (26), and so near he has it (1.6). */
+  far?: number
+  hits?: number
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
@@ -481,6 +502,8 @@ export interface Actor<S = unknown> {
   lap?(me: S): V3 | null
   /** It drives on a road: a red light stops it. */
   traffic?: true
+  /** Somebody may want to come to it, there: ride/lure.ts turns the wheel. Null: not now. */
+  lure?(me: S, s: State, w: World): V3 | null
   /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
   where?(me: S, w: World): V3
 }
@@ -504,7 +527,7 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; name?: string; flat?: boolean }
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -542,6 +565,7 @@ export interface World {
   airs: readonly Air[]
   waters: readonly Water[]
   hats: readonly HatSpot[]
+  lures?: readonly Lure[]
   lenses: readonly Lens[]
   spots: Readonly<Record<string, Spot>>
   ways: Readonly<Record<string, Way>>
@@ -633,6 +657,14 @@ export interface Wheel {
   log?: number
   /** Hands off in the water: the way to the nearest beach, east and south. */
   home?: readonly [number, number] | null
+  /** A key to the side is down: since when, and how far off the road's way he looked then. */
+  asked?: { tick: number; off: number | null }
+  /** The tick at which he was last steered on purpose; and for how many more he has been steered away from the road, and it lets him. ride/lure.ts */
+  meant?: number
+  own?: number
+  /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
+  to?: { id: string; tick: number; open: boolean }
+  back?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
@@ -953,6 +985,8 @@ export interface Unasked { at: V3; from: V3; since: number }
 
 export interface State {
   map: string
+  /** Who turns the wheel while he holds no key to the side: 'road' alone in a film that was directed before 2026-12-31; left out, what he is pointed at and his own will too (ride/lure.ts). */
+  led?: 'road'
   seed: number
   dice: number
   tick: number
@@ -1019,6 +1053,8 @@ export interface State {
   night?: number
   /** How much larger he is drawn, for one picture and never saved: places/heap/inside.ts, for the climb. */
   tall?: number
+  /** So much of another pose he still has, 0 to 1, for one picture and never saved: places/heap/inside.ts, where the climb hands him over. */
+  lead?: { pose: Pose; much: number } | null
   /** Another style for everything, now: 1985, while he is behind the bank's door. places/trail/bank.ts */
   style?: Style | null
   /** Rules a bug or a game changes for the wheel, for as long as it likes: ride/wheel.ts reads them. `g` 0.3 is the moon; `sure` he cannot fall. */
@@ -1091,13 +1127,23 @@ export interface Look {
   /** He is in a basket round the middle of the map: so wide; below `dark` hardly any sky gets to him, above `light` all of it; the sun falls through it in shafts, and dust hangs in them.
    * `much` 0 to 1. Written by places/heap, read by draw/. */
   well?: { wide: number; dark: number; light: number; much: number }
-  /** What stands still (Still.name) and is not there now. Written by places/heap, read by draw/. */
-  gone?: string
-  /** Something hangs over all of the picture but him, seen from that eye. By isle/story, read by draw/. */
-  over?: (eye: Eye, shape: number) => Hung | null
+  /** Lines of light in a black room. Written by places/under, read by draw/wire.ts. */
+  wires?: Wires | null
+  /** What hangs over the picture, before all of the world and only behind him: drawn into a Sink as it stands in the world, for whoever looks. It is laid over the finished picture as sharp
+   * as the screen is, at every quality (draw/over.ts). Of STUFF it knows `screen`, `pane` and `shade`. By isle/story. */
+  over?: (sink: Sink, shot: Shot) => void
 }
-/** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
-export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
+/** What is drawn as lines of light and nothing else, and what lights it: a line is dark until something has touched it, or a sound runs over it. By places/under, read by draw/wire.ts. */
+export interface Wires {
+  /** The same numbers are sent to the graphics card once (draw/wire.ts, `LINE_NUMBERS`); they stand in the world, in a frame of their own (16 numbers), or upright at a point and turned to the eye. */
+  lines: readonly { data: Float32Array; frame?: Float32Array; at?: V3 }[]
+  /** Black, with lines round them; three rows of four numbers for each bone. `eye` is one that shines: where it looks on its own face, how wide its pupil is, how far it is open; how brightly, and on which side of the nose. */
+  bodies: readonly { mesh: { data: Float32Array; ix: Uint32Array }; bones: Float32Array; eye?: { gaze: readonly [x: number, y: number, pupil: number, open: number]; shines: number; side: 1 | -1 }; /** It has no lines: it only hides what is behind it. */ blind?: boolean; /** Seconds a sound shows it (draw/wire.ts `LIT`). */ lasts?: number }[]
+  /** Where something was touched, how far that lights, seconds ago, and how brightly. */
+  touches: readonly { at: V3; far: number; age: number; much?: number }[]
+  /** Sounds that run out from a point, seconds ago; the last three. */
+  waves: readonly { at: V3; age: number }[]
+}
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }

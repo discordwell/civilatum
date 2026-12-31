@@ -9,6 +9,7 @@ import { ease } from '../../cursor/arrow'
 import { DOWN, go, press } from '../../cursor/hand'
 import { storyOf } from '../../story/story'
 import type { Comer, ComerKind } from '../comers'
+import { onALine } from '../../lines/plays'
 import { byHim, flat, isFree } from '../feet'
 import { now, secs } from './move'
 
@@ -30,12 +31,13 @@ export function lostAt(s: State, w: World, { steered, thrown, lifted }: { steere
   const c = cursorOf(s)
   if (!c?.on || c.play || c.chase || c.glass || !isFreeOrSwims(s) || s.place === 'coast' || s.tick - lifted < 60 * 20) return false
   const r = s.ride as Wheel
-  if (s.place === 'heap') return thrown >= THROWS && !r.air
+  // Whoever is trying is not taken from it: "NO!! That was my mountain" (a stranger at 280 m, 2026-12-31).
+  if (s.place === 'heap') return thrown >= THROWS && s.tick - steered > 60 * 60 && !r.air
   // The ring road leads him over its bridges by itself, and the rag road round its bends, each of which has the sea before it; and while the window is open the arrow is up there.
   if (Math.hypot(r.at[0], r.at[2]) < 120 || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
   return r.wet > 0.5 ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)
 }
-const isFreeOrSwims = (s: State): boolean => isFree(s) || (s.ride.kind === 'wheel' && s.ride.wet >= 0.3 && !s.fall && !s.held && !s.rail)
+const isFreeOrSwims = (s: State): boolean => isFree(s) || (s.ride.kind === 'wheel' && s.ride.wet >= 0.3 && !onALine(s) && !s.fall && !s.held && !s.rail)
 
 /** Back on the ring road, where he is nearest to it, and on he goes the way he went. */
 function home(s: State, w: World): { at: V3; yaw: number } {

@@ -99,11 +99,11 @@ export function blocks(gl: GL, list: readonly Block[]) {
         yield
       }
     },
-    /** `dark`: for a shadow. `gone`: whoever has this name is not there. */
-    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0] }: Much, cost: Counted, { dark = false, gone }: { dark?: boolean; gone?: string } = {}) {
+    /** `dark`: for a shadow. `gone`: who is not there. */
+    draw(p: Pass, see: Planes, eye: V3, { seen, grain: [least, each] = [0, 0] }: Much, cost: Counted, { dark = false, gone }: { dark?: boolean; gone?: readonly Block[] } = {}) {
       let place = NaN
       list.forEach((b, i) => {
-        if ((b.flat && dark) || (gone && b.name === gone)) return
+        if ((b.flat && dark) || gone?.includes(b)) return
         const dx = Math.max(b.low[0] - eye[0], 0, eye[0] - b.high[0]), dz = Math.max(b.low[2] - eye[2], 0, eye[2] - b.high[2])
         const away = dx * dx + dz * dz
         if (away > (b.seen * seen) ** 2 || !seesBox(see, b.low, b.high)) return
@@ -283,7 +283,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain: sharp, seen, blurs = Infinity }: Much, cost: Counted, { dark = false, most = Infinity }: { dark?: boolean; most?: number } = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity }: Much, cost: Counted, { dark = false, most = Infinity }: { dark?: boolean; most?: number } = {}) {
       if (!all) return
       finish()
       runs.length = airy.length = 0
@@ -299,9 +299,9 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
             if (far > (k.seen || !k.r ? reach : (reach * r) / k.r) + r || !sees(see, x, y, z, r)) continue
-            const plain = far > blurs ? sharp / 2 : sharp
+            const soon = (far > blurs ? plain / 2 : plain) * r
             let q = 0
-            while (far > shapes[q]!.upto * plain * r) q++
+            while (far > shapes[q]!.upto * soon) q++
             who[some] = i
             which[some++] = q
           }

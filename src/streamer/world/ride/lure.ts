@@ -1,0 +1,147 @@
+import type { State, V3, Wheel, World } from '../types'
+import { farther, pull, roadAt } from './pull'
+import type { On } from './pull'
+import { clamp, wrap } from './tuning'
+import { waterAt } from './water'
+
+// He goes where one points him (two strangers at their first ride, 2026-12-31: "what lies beside a road I can only reach by stopping and turning on the spot"). Three things may turn the
+// wheel while no key to the side is held, and the first that has something to say does:
+//   1. what he is pointed at: a hat, somebody who waits, the mouth of a loop, the foot of a plank (Actor.lure, Site.lure, and by themselves every rail and every narrow way);
+//   2. nobody, for as long as he has just been steered away from the road he was on, if there is somewhere to go;
+//   3. the road (pull.ts); and whoever did not steer himself and was drawn off it is brought back to it, a little farther on.
+
+const T = {
+  /** Metres from which on something draws, and so near he has it. */
+  far: 26, hits: 1.6,
+  /** So far off the way he looks, in radians, and off the line he is on, in metres. Whoever has not steered for so many ticks only gets what lies in his way. */
+  cone: 0.52, miss: 11, idle: 480, idly: { cone: 0.3, miss: 2.4 },
+  turn: 2.8, most: 0.95,
+  /** Ticks until he looks again whether one gets there. */
+  looks: 8,
+  /** Metres farther on he comes back to the road. */
+  back: 34,
+}
+/** A key counts once it was held for so many ticks; he wants off a road when he then points so far away from it, and farther than before; and so many ticks it lets him. */
+const OWN = { held: 4, off: 0.26, more: 0.1, ticks: 240, back: 0.1 }
+
+interface Mouth { id: string; at: V3; way?: number; far?: number; hits?: number }
+interface All { still: readonly Mouth[]; actors: readonly World['actors'][number][] }
+const known = new WeakMap<World, All>()
+/** All that never moves, once; and who may be one. */
+function allOf(w: World): All {
+  let all = known.get(w)
+  if (all) return all
+  const still: Mouth[] = []
+  const mouth = (id: string, a: V3 | undefined, b: V3 | undefined): void => { if (a && b) still.push({ id, at: a, way: Math.atan2(a[2] - b[2], b[0] - a[0]) }) }
+  for (const r of w.rails) {
+    if (r.kind === 'lift') continue
+    mouth(`rail ${r.id}`, r.points[0], r.points[1])
+    if (r.both) mouth(`rail ${r.id} back`, r.points.at(-1), r.points.at(-2))
+  }
+  for (const v of Object.values(w.ways)) if (v.pull && v.pull < 6) {
+    mouth(`way ${v.id}`, v.points[0], v.points[1])
+    mouth(`way ${v.id} back`, v.points.at(-1), v.points.at(-2))
+  }
+  known.set(w, (all = { still: [...still, ...(w.lures ?? []).filter((l) => typeof l.at !== 'function') as Mouth[]], actors: w.actors.filter((a) => a.lure) }))
+  return all
+}
+
+/** The one he is pointed at best, or null. */
+function chosen(w: World, s: State, r: Wheel): Mouth | null {
+  const { still, actors } = allOf(w), meant = s.tick - (r.meant ?? -1e6) < T.idle, { cone, miss } = meant ? T : T.idly
+  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+  let [best, least]: [Mouth | null, number] = [null, Infinity]
+  const asks = (m: Mouth): void => {
+    const dx = m.at[0] - r.at[0], dz = m.at[2] - r.at[2], far = m.far ?? T.far
+    if (Math.abs(dx) > far || Math.abs(dz) > far) return
+    const along = dx * c + dz * n, d = Math.hypot(dx, dz)
+    if (along < 0.5 || d > far || d < (m.hits ?? T.hits) || Math.abs(m.at[1] - r.at[1]) > 2 + d * 0.16) return
+    const aside = Math.abs(dx * n - dz * c), a = Math.atan2(aside, along)
+    // Near by he may be farther off it.
+    if (aside > miss || a > cone * (1 + clamp((12 - d) / 12) * 0.8)) return
+    if (m.way !== undefined && Math.abs(wrap(m.way - r.yaw)) > 1.15) return
+    const cost = a * 12 + d * 0.2 - (r.to?.id === m.id ? 4 : 0)
+    if (cost < least) [best, least] = [m, cost]
+  }
+  for (const m of still) asks(m)
+  for (const l of w.lures ?? []) if (typeof l.at === 'function') {
+    const at = l.at(s, w)
+    if (at) asks({ ...l, at })
+  }
+  for (const a of actors) {
+    const me = s.cast[a.id], at = me === undefined ? null : a.lure!(me as never, s, w)
+    if (at) asks({ id: a.id, at })
+  }
+  return best
+}
+
+/** Can he roll there: ground all the way, nothing in between, no deep water? */
+function open(w: World, from: V3, to: V3, short = 0): boolean {
+  const d = Math.hypot(to[0] - from[0], to[2] - from[2]), end = Math.max(0.1, 1 - short / (d || 1))
+  for (const k of [0.25, 0.5, 0.75, 1]) {
+    const u = k * end, [x, y, z] = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u, from[2] + (to[2] - from[2]) * u]
+    const g = w.solid.under(x, y + 1.8, z), water = waterAt(w, x, z)
+    if (!g || g.y < y - 1.5 || (water !== null && water > g.y + 0.6)) return false
+  }
+  const u = Math.max(0, end - 1.4 / (d || 1))
+  return !w.solid.ray([from[0], from[1] + 1.1, from[2]], [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 1.1, from[2] + (to[2] - from[2]) * u])
+}
+
+/** To what he is pointed at: radians a second to the right, or null where that is nothing. */
+function lured(w: World, s: State, r: Wheel): number | null {
+  const m = r.v < 1.5 || r.wet > 0.3 ? null : chosen(w, s, r)
+  if (!m) {
+    r.to = undefined
+    return null
+  }
+  if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits) }
+  if (!r.to.open) return null
+  if (s.tick - (r.meant ?? -1e6) >= T.idle && !r.back) {
+    const road = roadAt(w, r)
+    if (road) r.back = farther(road, r.at, T.back)
+  }
+  // What has a mouth he comes to from in front of it.
+  const d = Math.hypot(m.at[0] - r.at[0], m.at[2] - r.at[2]), lead = m.way === undefined ? 0 : d < 3 ? -4 : Math.min(9, (d - 3) * 0.5)
+  const [x, z] = [m.at[0] - Math.cos(m.way ?? 0) * lead, m.at[2] + Math.sin(m.way ?? 0) * lead]
+  return towards(r, x, z)
+}
+const towards = (r: Wheel, x: number, z: number): number => clamp(-wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw) * T.turn, -T.most, T.most)
+
+/** A key to the side is held. */
+export function steered(w: World, s: State, r: Wheel): void {
+  r.asked ??= { tick: s.tick, off: roadAt(w, r)?.off ?? null }
+  if (s.tick - r.asked.tick >= OWN.held) [r.meant, r.back] = [s.tick, undefined]
+}
+
+/** None is held, and he rolls on: radians a second to the right. */
+export function led(w: World, s: State, r: Wheel): number {
+  // The autopilot knows where it wants to go, and a film stays what it was directed to be.
+  if (s.led === 'road' || s.auto) return pull(w, r)
+  if (r.asked) {
+    const { tick, off: was } = r.asked, road = roadAt(w, r)
+    r.asked = undefined
+    r.own = road && s.tick - tick >= OWN.held && Math.abs(road.off) > OWN.off && Math.abs(road.off) > Math.abs(was ?? 0) + OWN.more && leaves(w, r, road) ? OWN.ticks : 0
+  }
+  const to = lured(w, s, r)
+  if (to !== null) return to
+  if (r.back) {
+    const [x, y, z] = r.back
+    if (!roadAt(w, r) && Math.hypot(x - r.at[0], z - r.at[2]) > 2 && Math.abs(y - r.at[1]) < 8) return towards(r, x, z)
+    r.back = undefined
+  }
+  if (!r.own) return pull(w, r)
+  r.own--
+  // It runs his way again.
+  const road = roadAt(w, r)
+  if (road && Math.abs(road.off) < OWN.back) r.own = 0
+  return 0
+}
+/** Beside the road, where he would leave it, there is somewhere to go: not over an edge, and not into the water. */
+function leaves(w: World, r: Wheel, road: Pick<On, 'off' | 'half'>): boolean {
+  const far = Math.min(16, (road.half + 2.5) / Math.max(0.3, Math.sin(Math.abs(road.off))))
+  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+  return [0.5, 1].every((k) => {
+    const [x, z] = [r.at[0] + c * far * k, r.at[2] + n * far * k], g = w.solid.under(x, r.at[1] + 2.5, z), water = waterAt(w, x, z)
+    return !!g && g.y > r.at[1] - 1.8 && (water === null || water < g.y + 0.6)
+  })
+}

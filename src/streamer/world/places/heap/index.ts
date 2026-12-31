@@ -1,5 +1,6 @@
 import { soon } from '../../soon'
 import type { Place, Site } from '../../types'
+import { awake } from './awake'
 import { bareHeap } from './bare'
 import { bear } from './shape'
 import { basket } from './basket'
@@ -92,5 +93,6 @@ export const heap: Place = {
     }
     yield
     beacon(site)
+    awake(site)
   },
 }

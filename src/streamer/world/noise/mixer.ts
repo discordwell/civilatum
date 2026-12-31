@@ -162,13 +162,15 @@ export function mixer({ ctx, dest }: Out) {
     return g
   }
   const all = bus(1, dest)
+  /** Everything but who has a mouth: what stops when he holds his breath, echoes too. */
+  const rest = bus(1, all)
   /** What makes room in the band for whatever happens. */
-  const duck = bus(1, all)
-  const buses = { ground: bus(LEVELS.ground, all), knock: bus(LEVELS.knock, all), mouth: bus(LEVELS.mouth, all), band: bus(1, duck) }
+  const duck = bus(1, rest)
+  const buses = { ground: bus(LEVELS.ground, rest), knock: bus(LEVELS.knock, rest), mouth: bus(LEVELS.mouth, all), band: bus(1, duck) }
   const room = ctx.createConvolver()
   room.normalize = false
   room.buffer = openAir(ctx.sampleRate)
-  room.connect(all)
+  room.connect(rest)
   // The band stands in a hall of its own, on the island too: without one it sounds like a toy. What is low stays out of it.
   const hall = ctx.createConvolver()
   hall.normalize = false
@@ -176,7 +178,7 @@ export function mixer({ ctx, dest }: Out) {
   const door = ctx.createBiquadFilter()
   door.type = 'highpass'
   door.frequency.value = 320
-  duck.connect(door).connect(hall).connect(bus(HALL, all))
+  duck.connect(door).connect(hall).connect(bus(HALL, rest))
   // Under a bridge, in a pipe, in the car wash: near walls that answer at once. Shut until somebody is in there.
   const cave = ctx.createConvolver()
   cave.normalize = false
@@ -184,7 +186,7 @@ export function mixer({ ctx, dest }: Out) {
   const mouthOf = bus(0, cave)
   for (const b of [buses.ground, buses.knock, buses.mouth]) b.connect(mouthOf)
   duck.connect(gain(0.4, mouthOf))
-  cave.connect(all)
+  cave.connect(rest)
   let inside = 0
   let voices: Sounding[] = []
   /** The most there ever were at once, for whoever checks it. */
@@ -325,6 +327,11 @@ export function mixer({ ctx, dest }: Out) {
     dip(t: number, k: number, sec = 0.07) {
       duck.gain.setTargetAtTime(1 - k, t, 0.012)
       duck.gain.setTargetAtTime(1, t + sec, sec > 0.2 ? 0.02 : 0.16)
+    },
+    /** Not a sound but his own, from `t` until then. */
+    breath(t: number, until: number) {
+      rest.gain.setTargetAtTime(0, t, 0.018)
+      rest.gain.setTargetAtTime(1, until - 0.005, 0.002)
     },
     /** All of a kind run down at once. */
     wind(t: number, kind: Kind, sec: number) {

@@ -89,8 +89,8 @@ const round = ((): { points: V3[]; ups: V3[] } => {
 })()
 /** Who is fast enough is carried round. Who is not rolls up a little way and back out again. */
 export const LOOPS: readonly Rail[] = [
-  { id: 'flips.loop', kind: 'loop', reach: 2.4, speed: 10, push: 15, ...round },
-  { id: 'flips.loop.slow', kind: 'loop', reach: 2.4, speed: 2, ...round },
+  { id: 'flips.loop', kind: 'loop', floor: 'wood', reach: 2.4, speed: 10, push: 15, ...round },
+  { id: 'flips.loop.slow', kind: 'loop', floor: 'wood', reach: 2.4, speed: 2, ...round },
 ]
 
 /** Whoever was too slow for it rolls back out, W or no W, and looks at you. */

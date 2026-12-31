@@ -19,6 +19,7 @@ export const acts = {
     'hat',     // Up at what he has on his head, out of the corners of his eyes: it stays where it is. Then at you.
     'under',   // At what he stands on: down before his feet, and a little to both sides. isle/finale
     'point',   // Points at act.at in world space.
+    'gape',    // Round to act.at he turns, by the side one sees his face from, and leans away from it: that was close.
     'sign',    // Raises a board with act.what on it in marker pen. Without it both paws go up under a sign the game draws itself.
     'breath',  // Full cheeks. Redder every second.
     'shrug',   // Palms up.
@@ -170,6 +171,12 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       const hands = pair(0.15, -0.26, 0.59)
       hands[i] = add(shoulder, unit(sub(relative(body, target), shoulder)), 1.36)
       return { yaw, side: 0, roll: 0, turn: 0, hands, nod: Math.atan2(y - 0.8, Math.hypot(x, z)), ears: 0.48, ...FACES.glad, gaze: [x, y, z], you: 0 }
+    }
+    case 'gape': {
+      const [x, y, z] = relative(foot, a.at ?? atIn(foot, [-4, 1.5, 0])), side = Math.sign(eye) || 1
+      const to = clamp(side * Math.abs(Math.atan2(-z, x)), -2.7, 2.7), shy = 0.04 * Math.sin(31 * t)
+      return { yaw: to * 0.62, hips: to * 0.5, turn: clamp(to * 0.38, -1.1, 1.1), nod: clamp(Math.atan2(y - 0.8, Math.hypot(x, z)), -0.3, 0.5), roll: 0.3, side: shy, cock: 0, slip: 0, dizzy: 0,
+        ...FACES.scream, mouth: 0.8, gaze: [x, y, z], you: 0, ears: 1, hands: pair(0.52, 0.72 + shy, 0.5), lift: 0.9, wag: 0.1 }
     }
     case 'sign':
       if (!a.what) return { ...face, yaw: 0, turn: eye * 0.3, hands: pair(0.4, 1.68, 1.02), up: 0.72 + 0.02 * wave,

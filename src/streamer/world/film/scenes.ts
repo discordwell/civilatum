@@ -68,6 +68,8 @@ export const SCENES: readonly Scene[] = [
   // From so high that he meets somebody on the way down (isle/meets).
   { id: 'meets', at: [-73, 236, 30, 31.5], hats: ['cowboy'], long: 13, keys: () => (s) => ({ drive: 1, squeak: !!s.hang }) },
   { id: 'town', at: 'trail', long: 6.4, keys: () => () => W },
+  // The last square in the black room: he stops on it.
+  { id: 'paw', at: [-30.5, 231, 180, 1601.5], long: 13, keys: () => (_s, _w, i) => ({ drive: i < 60 ? 1 : i < 90 ? -1 : 0 }) },
   { id: 'beach', at: 'coast.row', long: 16, keys: along('coast.along') },
 ]
 

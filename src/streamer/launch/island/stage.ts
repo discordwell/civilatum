@@ -1,6 +1,6 @@
 import { add, hex, mix3, Sink, smooth, turned, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import type { Loaded } from '../../builds/worldGame'
-import { publishButton } from '../../roll/props/summit'
+import { T } from '../../roll/tuning'
 import { hero } from '../../world/hero'
 import { squash } from '../../world/hero/frame'
 import { say } from '../../world/ride'
@@ -20,8 +20,8 @@ import { mice, pile } from './mice'
 
 export interface Run { seed: number; hats: readonly string[]; names?: readonly string[] }
 
-/** The button is so much higher before it is pressed. */
-const DOWN = 0.57
+/** The button is so much higher before it is pressed. It is the one of the climb, and goes down under him by itself (places/heap/gate.ts). */
+const DOWN = T.button
 /** Seconds of the jump out of which he comes down on it, and of the one that Greg gives him. */
 const THROWN = 0.95
 
@@ -95,8 +95,6 @@ export function stage({ w, create, step }: Loaded, run: Run) {
       return { style: 'trash', many: all?.(now, eye), weather: airAt(now, w), blaze: now < launch.slam ? 0 : out(over(now, launch.slam, 0.12)) }
     },
     more(sink: Sink, shot: Shot): void {
-      const a = round(0.4)
-      publishButton(sink, turned([TOP[0], TOP[1] - 0.51, TOP[2]], Math.atan2(Math.cos(a), Math.sin(a))), 1, smooth(over(now, 0.1, launch.press - 0.1)))
       rings(sink, now)
       sunburst(sink, now)
       wedges(sink, now)

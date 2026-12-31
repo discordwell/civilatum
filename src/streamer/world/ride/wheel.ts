@@ -9,7 +9,7 @@ import { groundAt } from './ground'
 import { catches } from './hang'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
-import { pull } from './pull'
+import { led, steered } from './lure'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
 import type { Rest } from './rest'
@@ -73,6 +73,8 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
   r.drove = key.drive
 }
 
+/** From here on he is steered, and nothing else has a say in it. */
+const HELD = 0.3
 /** Over water too deep to stand in there is nothing to rest on. */
 const AFLOAT: Rest = { y: 0, slope: 0, cross: 0, floor: 'plate', lip: 0, hollow: 0 }
 
@@ -93,13 +95,15 @@ function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readon
   let turn = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * back * holds
     + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
   turn = clamp(turn, -TURN.most, TURN.most) * f.turn
-  if (Math.abs(key.lean) < 0.1) {
+  // A thumb that means straight on is a little aside: the less he leans, the more he is led.
+  const free = clamp((HELD - Math.abs(key.lean)) / (HELD - 0.1))
+  if (free) {
     // The log rocks under him and does not turn him: else it throws him facing out to sea.
-    turn *= 1 - 0.8 * r.wet
-    turn += settle(r, on) + (key.drive > 0 ? pull(w, r) : 0)
-    const past = key.drive > 0 ? round(w, near, r, on) : 0
+    turn *= 1 - 0.8 * r.wet * free
+    turn += (settle(r, on) + (key.drive > 0 ? led(w, s, r) : 0)) * free
+    const past = free === 1 && key.drive > 0 ? round(w, near, r, on) : 0
     if (past) r.nudge += (past - r.nudge) * 0.2
-  }
+  } else steered(w, s, r)
   const brakes = key.drive * r.v < 0 && Math.abs(r.v) > 1.5 ? Math.abs(key.drive) * clamp(Math.abs(r.v) / 7) : 0
   r.skid = (r.skid ?? 0) + (Math.max(brakes, clamp((Math.abs(turn * r.v) - SKID.from) / SKID.over)) * (1 - r.wet) - (r.skid ?? 0)) * 0.3
   const grip = Math.min(floor.grip, wetAt(s, r.at))
