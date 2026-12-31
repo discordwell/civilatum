@@ -1885,3 +1885,14 @@ which jokes came back.
 ## 2026-12-22: the log begins
 
 What stood before this day, and why, is in the git history of the tuning files and of `docs/BALANCE.md`.
+
+## 2026-12-31: one of them turns the wheel
+
+- **What** (`ride/lure.ts`, `isle/mouth.ts`): what he is pointed at (hats, gifts, riders, rails) and the mouths of the toys had been built at the same time and both turned him. Now both make their offers in the same metres (way to go, 50 for each radian
+  he looks past it, 10 more for a rail or a narrow way that nobody has named), the smaller one has him, and whoever has him counts his own as 0.4 of it. While a toy has him no road pulls.
+- **Why**: a hat before a loop is to be had first, and then the loop; and nobody is to be pulled two ways.
+- **Measured**: `isle/toys.check.ts`: nine of ten beginners get into 64 of 74 (30 before there were mouths, 66 with the mouths alone). `ride/lure.check.ts`: 25 ticks of a key and then W: 79 % leave the road (70 before the mouths); only W: 20 % off it (20);
+  what lies 20 degrees beside: 59 % (57).
+- **Expect**: nobody notices.
+- **What happened**:
+
