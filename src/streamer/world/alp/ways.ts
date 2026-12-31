@@ -48,9 +48,9 @@ const round: Road = { id: 'round', wide: 9, loop: true, main: true, paint: soil,
 /** Past the hut, on its sunny side: the shortest way down, and for the brave. First the rain has washed it out, as deep as he is high, and one can swing up its walls; then somebody's stick lies across it, and it throws him over that; and then it goes straight at the trough. */
 export const SHORT = track({
   open: true, wide: 6.5, steep: 16, fast: 11,
-  corners: [[28, -194, 0.1], [36, -166, 26], [18, -134, 24], [40, -104, 26], [68, -78, 24], [69, -30, 40], [66, 22, 60], [52, 62, 40], [24, 88, 0.1]],
-  swells: [{ at: [26, -140], high: -2.7, before: 22, after: 52 }, { at: [69, -34], high: 1.3, before: 11, after: 13, lip: true }, { at: [66, 14], high: 1.1, before: 11, after: 14, lip: true }],
-  necks: [{ at: [32, -118], wide: 4.4, long: 52 }],
+  corners: [[28, -194, 0.1], [44, -166, 26], [33, -134, 26], [47, -104, 26], [70, -78, 24], [70, -40, 40], [66, 0, 60], [62, 34, 50], [44, 70, 40], [24, 88, 0.1]],
+  swells: [{ at: [35, -140], high: -2.7, before: 22, after: 52 }, { at: [69.5, -34], high: 1.3, before: 11, after: 13, lip: true }, { at: [65, 10], high: 1.1, before: 11, after: 14, lip: true }],
+  necks: [{ at: [40, -118], wide: 4.4, long: 52 }],
 })
 export const ROADS: readonly Road[] = [
   round,
