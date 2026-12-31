@@ -3,6 +3,7 @@ import { duckling } from '../../isle/duckling'
 import { find } from '../../isle/finds'
 import { withLine } from '../../isle/lines'
 import { machine } from '../../isle/machine'
+import { mouths } from '../../isle/mouth'
 import type { Place, Site, V3 } from '../../types'
 import { bareExit } from './bare'
 import { theBeach } from './beach'
@@ -15,7 +16,7 @@ import { theGate } from './gate'
 import { by, HIGH, YAW } from './ground'
 import { home } from './home'
 import { theLead } from './lead'
-import { theLine } from './line'
+import { board, SPRING, theLine } from './line'
 import { theLights } from './lights'
 import { LINE } from './loop'
 import { nothing } from './nothing'
@@ -70,6 +71,9 @@ function spots(site: Site) {
   site.spot('wires', ...by(54, 13.4), YAW, HIGH + 7)
   site.spot('land', -213, -153, 0)
   site.way({ id: 'loop', loop: true, points: LINE.map(([x, z]): V3 => [x, site.land(x, z), z]) })
+  // Its long picture of a beach leans on the ground: that is the way up to the wires.
+  mouths(site, 'exit.mouths', [{ at: board.o, yaw: Math.atan2(-board.x[2], board.x[0]), seen: atIn(board, [3, 0, 0]), deep: 26, run: 6 }])
+  mouths(site, 'exit.spring.mouths', [{ at: SPRING.at, deep: 16 }])
   // Up the billboard, over the edge of the roof, and through the snoring to the end; back on the other side of the road.
   const on = (along: number, right: number, up = 0): V3 => {
     const [x, z] = by(along, right)

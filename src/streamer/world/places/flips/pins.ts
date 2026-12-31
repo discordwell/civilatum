@@ -5,7 +5,7 @@ import { speedOf } from '../../ride/cars'
 import { say } from '../../ride/moments'
 import { about, times, toFrame } from '../../ride/turns'
 import type { Actor, Loose, LooseKind, Quat, Site, State, World } from '../../types'
-import { F, pins, PINS } from './plan'
+import { F, pins, PINS, PINS_LATER } from './plan'
 import { beatOf, hopAt } from './quake'
 import { C } from './shapes'
 
@@ -21,11 +21,11 @@ export const BIGPIN: LooseKind = {
 
 const T = {
   /** So hard a hit is a blow, m/s; how far it reaches, and how far it runs in a tick. */
-  hard: 8, wide: 12, runs: 0.4,
+  hard: 5.5, wide: 12, runs: 0.4,
   /** So fast all ten fall. */
   strike: 17,
   /** Ticks after the last hit until they begin to hop back, one so long after the other, and how long each hop takes; and how far off he has to be. */
-  waits: 420, next: 8, hop: 34, far: 17,
+  waits: 240, next: 3, hop: 22, far: 17,
   /** The late one stands there so long before it wobbles, and wobbles so long. */
   thinks: 34, wobbles: 62,
 }
@@ -33,6 +33,10 @@ export interface PinsState {
   /** Those that have been hit, by their number among the loose things, and when. */
   hit: Record<number, number>
   last: number
+  /** He has hit one himself since all ten stood. */
+  his?: boolean
+  /** The fastest he has been in the last few ticks. */
+  came?: { v: V3; tick: number }
   late: { i: number; at: number } | null
   /** Hit hard, the blow runs through all of them from here, and lifts one after the other. `spares` are those it forgets: the harder it was, the fewer. */
   blow: { at: number; x: number; z: number; v: V3; spares: number[] } | null
@@ -69,16 +73,20 @@ export const pinsActor: Actor<PinsState> = {
   begin: NEW,
   step(me, s, w) {
     const him = s.fall?.him.at ?? s.ride.at
-    const v = moves(s)
+    // As fast as he came: the first pin has taken half of it before anybody asks.
+    const now = moves(s), kept = me.came && s.tick - me.came.tick < 9 && Math.hypot(...me.came.v) > Math.hypot(...now), v = kept ? me.came!.v : now
+    if (!kept) me.came = { v: now, tick: s.tick }
     for (const l of s.loose) {
       if (w.loose[l.i].kind !== BIGPIN || me.hit[l.i] !== undefined || me.hops?.i === l.i || me.late?.i === l.i || l.quiet >= 16) continue
       if (Math.hypot(...l.v) < 1.6) continue
       const near = Math.hypot(l.at[0] - him[0], l.at[2] - him[2]) < 5.5
-      if (!Object.keys(me.hit).length) {
-        const fast = Math.hypot(...v)
-        say(s, 'strike', near && fast > T.hard ? 4 : 2, l.at, clamp(fast / 22), 'flips.pins')
+      const fast = Math.hypot(...v), his = near && fast > T.hard
+      // The first that falls, and his own first one: whatever had knocked one over before him had taken the strike away from him.
+      if (!Object.keys(me.hit).length || (his && !me.his)) {
+        say(s, 'strike', his ? 4 : 2, l.at, clamp(fast / 22), 'flips.pins')
         // The late one is one of the last row.
-        if (near && fast > T.hard) {
+        if (his) {
+          me.his = true
           const first = Math.floor(roll(l.i, s.tick, 9) * 4), flat = Math.hypot(v[0], v[2]), n = flat > T.strike ? 1 : flat > 12.5 ? 2 : 3
           // Of the ten he has run into.
           const ten = Math.floor(numbers(w).indexOf(l.i) / 10) * 10
@@ -92,8 +100,9 @@ export const pinsActor: Actor<PinsState> = {
     falls(me, s, w)
     // Home again.
     const down = numbers(w).filter((i) => me.hit[i] !== undefined)
+    if (!down.length) me.his = false
     if (me.hops) hop(me, s, w)
-    else if (down.length && s.tick - me.last > T.waits && Math.hypot(him[0] - PINS.x - 6, him[2] - PINS.z) > T.far) {
+    else if (down.length && s.tick - me.last > T.waits && Math.hypot(him[0] - w.loose[down[0]].at[0], him[2] - w.loose[down[0]].at[2]) > T.far) {
       const l = s.loose.find((o) => o.i === down[0])
       if (l) me.hops = { i: l.i, from: l.at, q: l.q, at: s.tick + T.next }
       else delete me.hit[down[0]]
@@ -219,7 +228,7 @@ function hop(me: PinsState, s: State, w: World): void {
   l.quiet = 16
 }
 
-export function setPins(site: Site): void {
-  for (const [x, z] of pins()) site.loose(BIGPIN, x, z)
+export const setPins = (later: boolean) => (site: Site): void => {
+  for (const [x, z] of pins(PINS.x, later ? PINS_LATER.z : PINS.z)) site.loose(BIGPIN, x, z)
   site.actor(pinsActor)
 }

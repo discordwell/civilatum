@@ -7,6 +7,7 @@ import { waterAt } from './water'
 // He goes where one points him (two strangers at their first ride, 2026-12-31: "what lies beside a road I can only reach by stopping and turning on the spot"). Three things may turn the
 // wheel while no key to the side is held, and the first that has something to say does:
 //   1. what he is pointed at: a hat, somebody who waits, the mouth of a loop, the foot of a plank (Actor.lure, Site.lure, and by themselves every rail and every narrow way);
+//      or a toy, which knows best how one gets into it, and turns the wheel itself (isle/mouth.ts): the two make their offers in the same metres, and the smaller one has him;
 //   2. nobody, for as long as he has just been steered away from the road he was on, if there is somewhere to go;
 //   3. the road (pull.ts); and whoever did not steer himself and was drawn off it is brought back to it, a little farther on.
 
@@ -24,7 +25,12 @@ const T = {
 /** A key counts once it was held for so many ticks; he wants off a road when he then points so far away from it, and farther than before; and so many ticks it lets him. */
 const OWN = { held: 4, off: 0.26, more: 0.1, ticks: 240, back: 0.1 }
 
-interface Mouth { id: string; at: V3; way?: number; far?: number; hits?: number }
+/** One radian beside where he looks counts like so many metres of way, here and for the toys; and whoever has him already counts so much of his. */
+export const METRES = 50, KEEPS = 0.4
+/** What is a mouth only by itself comes after whoever says that it is one: so many metres. */
+const PLAIN = 10
+
+interface Mouth { id: string; at: V3; way?: number; far?: number; hits?: number; plain?: boolean }
 interface All { still: readonly Mouth[]; actors: readonly World['actors'][number][] }
 const known = new WeakMap<World, All>()
 /** All that never moves, once; and who may be one. */
@@ -32,7 +38,7 @@ function allOf(w: World): All {
   let all = known.get(w)
   if (all) return all
   const still: Mouth[] = []
-  const mouth = (id: string, a: V3 | undefined, b: V3 | undefined): void => { if (a && b) still.push({ id, at: a, way: Math.atan2(a[2] - b[2], b[0] - a[0]) }) }
+  const mouth = (id: string, a: V3 | undefined, b: V3 | undefined): void => { if (a && b) still.push({ id, at: a, way: Math.atan2(a[2] - b[2], b[0] - a[0]), plain: true }) }
   for (const r of w.rails) {
     if (r.kind === 'lift') continue
     mouth(`rail ${r.id}`, r.points[0], r.points[1])
@@ -46,8 +52,8 @@ function allOf(w: World): All {
   return all
 }
 
-/** The one he is pointed at best, or null. */
-function chosen(w: World, s: State, r: Wheel): Mouth | null {
+/** The one he is pointed at best, and what that would cost him; or null. */
+function chosen(w: World, s: State, r: Wheel): { m: Mouth; cost: number } | null {
   const { still, actors } = allOf(w), meant = s.tick - (r.meant ?? -1e6) < T.idle, { cone, miss } = meant ? T : T.idly
   const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   let [best, least]: [Mouth | null, number] = [null, Infinity]
@@ -60,7 +66,7 @@ function chosen(w: World, s: State, r: Wheel): Mouth | null {
     // Near by he may be farther off it.
     if (aside > miss || a > cone * (1 + clamp((12 - d) / 12) * 0.8)) return
     if (m.way !== undefined && Math.abs(wrap(m.way - r.yaw)) > 1.15) return
-    const cost = a * 12 + d * 0.2 - (r.to?.id === m.id ? 4 : 0)
+    const cost = (d + a * METRES + (m.plain ? PLAIN : 0)) * (r.to?.id === m.id ? KEEPS : 1)
     if (cost < least) [best, least] = [m, cost]
   }
   for (const m of still) asks(m)
@@ -72,7 +78,7 @@ function chosen(w: World, s: State, r: Wheel): Mouth | null {
     const me = s.cast[a.id], at = me === undefined ? null : a.lure!(me as never, s, w)
     if (at) asks({ id: a.id, at })
   }
-  return best
+  return best && { m: best, cost: least }
 }
 
 /** Can he roll there: ground all the way, nothing in between, no deep water? */
@@ -89,13 +95,16 @@ function open(w: World, from: V3, to: V3, short = 0): boolean {
 
 /** To what he is pointed at: radians a second to the right, or null where that is nothing. */
 function lured(w: World, s: State, r: Wheel): number | null {
-  const m = r.v < 1.5 || r.wet > 0.3 ? null : chosen(w, s, r)
-  if (!m) {
+  const is = r.v < 1.5 || r.wet > 0.3 ? null : chosen(w, s, r)
+  if (!is) {
     r.to = undefined
     return null
   }
-  if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits) }
+  const { m, cost } = is
+  if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits), cost }
+  r.to.cost = cost
   if (!r.to.open) return null
+  if (offered(s, r) < cost) return 0
   if (s.tick - (r.meant ?? -1e6) >= T.idle && !r.back) {
     const road = roadAt(w, r)
     if (road) r.back = farther(road, r.at, T.back)
@@ -105,6 +114,10 @@ function lured(w: World, s: State, r: Wheel): number | null {
   const [x, z] = [m.at[0] - Math.cos(m.way ?? 0) * lead, m.at[2] + Math.sin(m.way ?? 0) * lead]
   return towards(r, x, z)
 }
+/** The best that a toy offers him now, in metres. */
+const offered = (s: State, r: Wheel): number => (r.drawn && r.drawn.tick >= s.tick - 1 ? r.drawn.cost : Infinity)
+/** What he is being turned to, as whoever else would like to have him has to beat it. */
+export const wanted = (s: State, r: Wheel): number => (r.to?.open && s.tick - r.to.tick <= T.looks ? r.to.cost ?? Infinity : Infinity)
 const towards = (r: Wheel, x: number, z: number): number => clamp(-wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw) * T.turn, -T.most, T.most)
 
 /** A key to the side is held. */
@@ -124,6 +137,8 @@ export function led(w: World, s: State, r: Wheel): number {
   }
   const to = lured(w, s, r)
   if (to !== null) return to
+  // A toy has him: no road pulls him out of its mouth.
+  if (r.drawn?.was && offered(s, r) < Infinity) return 0
   if (r.back) {
     const [x, y, z] = r.back
     if (!roadAt(w, r) && Math.hypot(x - r.at[0], z - r.at[2]) > 2 && Math.abs(y - r.at[1]) < 8) return towards(r, x, z)

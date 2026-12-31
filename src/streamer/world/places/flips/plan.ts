@@ -26,12 +26,16 @@ export const PIPE_LIP = PIPE.flat + PIPE.r * Math.sin((PIPE.steep * Math.PI) / 1
 export const PIPE_HIGH = PIPE.r * (1 - Math.cos((PIPE.steep * Math.PI) / 180))
 export const CANNON = { x: 214, z: -174, turn: 5 }
 export const BOX = { x: 186, z: -174 }
+/** Years later somebody has pushed it aside to the canvas: it had stood in the way from the gate to the loop. */
+export const BOX_LATER = { x: 177.5, z: -160.5 }
 /** Behind the rim, or one would drive into it. */
 export const BOARD = { x: 262, z: -150, wide: 16, high: 9, foot: 4.4 }
 /** The lift keeps to this line. */
 export const LANE = { z: -162, x0: 152, x1: 246 }
 /** The first pin, and four rows behind it. */
 export const PINS = { x: 230, z: -150, row: 4, side: 4.4 }
+/** Years later they stand where whoever comes off the last seesaw rolls right into them, and he comes off it holding nothing but W. */
+export const PINS_LATER = { ...PINS, z: -141 }
 export const SEESAWS = [{ x: 194, long: 12 }, { x: 212, long: 10 }, { x: 228, long: 8 }] as const
 export const SEESAW = { z: -136, wide: 2, high: 1.1 }
 /** Put up later: a board to the first of them, whose near end an anvil on its far one holds up in the air; and how much wider the pipe's south deck is. */

@@ -1,5 +1,5 @@
 import { clamp, ease, wrap } from '../../../roll/math'
-import { BALCONY, BOX, CANNON, CANVAS, DECK, DOWN, edge, F, LOOP, PINS, PIPE, PIPE_LIP, RAMP, RUNUP, SEESAW, SEESAWS } from '../../places/flips/plan'
+import { BALCONY, BOX, CANNON, CANVAS, DECK, DOWN, edge, F, LOOP, PINS, PINS_LATER, PIPE, PIPE_LIP, RAMP, RUNUP, SEESAW, SEESAWS } from '../../places/flips/plan'
 import type { Actor, State, V3 } from '../../types'
 import { paint } from './juror'
 import type { Wish } from './wish'
@@ -53,7 +53,9 @@ const HALFPIPE: Box = [PIPE.x0 - 1, PIPE.z - PIPE_LIP - PIPE.deck, PIPE.x1 + 1, 
 /** What stands on the floor where its cart would like to go. */
 const BLOCKED: readonly Box[] = [
   [DECK.x0, DECK.z0, DECK.x1, DECK.z1 + 2], ...[DOWN.line, DOWN.loop].map((z): Box => [DOWN.x0, z - DOWN.half, DOWN.x1, z + DOWN.half]), [RAMP.x0, RAMP.z - 4.4, RAMP.x1, RAMP.z + 4.4],
-  [CANVAS.x - 17.5, CANVAS.z - 6, CANVAS.x + 17.5, CANVAS.z + 6], [PINS.x - 1.5, PINS.z - 7.8, PINS.x + 13.5, PINS.z + 7.8],
+  [CANVAS.x - 17.5, CANVAS.z - 9.6, CANVAS.x + 17.5, CANVAS.z + 9.6],
+  // Where the pins stand in the game, and where they stand years later on the island; and as far from them as its deck is long: it had thrown them down before he came (2026-12-31).
+  [PINS.x - 5.5, PINS.z - 7.8, PINS.x + 13.5, PINS_LATER.z + 11.5],
   [LOOP.x - 10, LOOP.z0 - 2.4, LOOP.x + 10, LOOP.z1 + 2.4], [CANNON.x - 5, CANNON.z - 5, CANNON.x + 5, CANNON.z + 5],
   [BOX.x - 2, BOX.z - 1.5, BOX.x + 2, BOX.z + 1.5], HALFPIPE,
   [RUNUP.x0, SEESAW.z - 1.2, SEESAWS[2].x + 4, SEESAW.z + 1.2],

@@ -13,6 +13,8 @@ import './games/lastExit/over.css'
 import './games/coneRally/over.css'
 import './over.css'
 import './isle/isle.css'
+// Not from Trash.tsx: whoever stops in the first moment sees its window before that has come, and in Node, where the checks play, nobody can read a stylesheet.
+import './isle/trash.css'
 import './places/plate/opening.css'
 
 const Cannot = lazy(() => import('./Cannot'))

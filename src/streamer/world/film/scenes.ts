@@ -48,8 +48,8 @@ export const SCENES: readonly Scene[] = [
   { id: 'cannon', at: 'flips.cannon', hats: ['propeller'], long: 24, keys: () => () => W },
   { id: 'flamingo', at: 'coast.pier', hats: ['top'], long: 14, keys: () => () => W },
   { id: 'hat', at: [-6, 246, 100], long: 14, keys: () => (s) => ({ drive: 1, lean: s.ride.at[2] > 205 ? Math.sign(Math.sin(s.ride.yaw - Math.atan2(s.ride.at[2] - 203, -s.ride.at[0]))) * (Math.abs(Math.sin(s.ride.yaw - Math.atan2(s.ride.at[2] - 203, -s.ride.at[0]))) > 0.08 ? 1 : 0) : 0 }) },
-  // He stands on the place that is free on the grid, and the ducks come.
-  { id: 'ducks', at: [161.56, 116.51, 67.9], hats: ['light'], long: 24, keys: along('rally.lap', (s) => ((s.cast['rally.ducks'] as { race: { is: string } } | undefined)?.race.is === 'on' ? null : {})) },
+  // He rolls up to the line, and the ducks come.
+  { id: 'ducks', at: [161.56, 116.51, 67.9], hats: ['light'], long: 24, keys: along('rally.lap', () => null) },
   // Off the edge of the plate, into the sea.
   { id: 'splash', at: [-14, 256, -90], hats: ['top'], long: 15, keys: () => () => W },
   { id: 'beetle', at: 'heap.foot', long: 30, keys: along('heap.wide') },

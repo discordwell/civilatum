@@ -128,7 +128,8 @@ export const atZebra: Lens = {
   id: 'rally.zebra', at: at(0), half: [13, 6, 13], blend: 1.2,
   eye(s) {
     const m = racersOf(s), p = s.ride.at
-    if (!m?.held || ((s.cast[LIGHT_ID] as Light | undefined)?.stood ?? 0) < STANDS || s.ride.kind !== 'wheel' || s.fall || !waitingOf(s).length) return null
+    // Only while he stands there: whoever rolls on has his eye behind him, for a fork is before him.
+    if (!m?.held || Math.abs(s.ride.v) > 1.7 || ((s.cast[LIGHT_ID] as Light | undefined)?.stood ?? 0) < STANDS || s.ride.kind !== 'wheel' || s.fall || !waitingOf(s).length) return null
     const { side } = trackNear(p[0], p[2], p[1])
     const from = trackAt(ZEBRA + 7, side * 0.25 - 13).at, to = trackAt(ZEBRA - 5.3, side * 0.25 - 4.4).at
     return { at: [from[0], from[1] + 5.4, from[2]], aim: [to[0], to[1] + 5.7, to[2]], up: [0, 1, 0], wide: 0.92, on: [p[0], p[1] + 1.9, p[2]] }

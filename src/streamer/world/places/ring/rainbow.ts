@@ -1,5 +1,6 @@
 import { add, clamp, cross, dot, hex, lerp, mul, smooth, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { hash } from '../../land/noise'
+import { mouths } from '../../isle/mouth'
 import { say } from '../../ride'
 import { delight } from '../../ride/body'
 import { onLine, railOf, lineOf } from '../../ride/rails'
@@ -87,7 +88,9 @@ export function rainbow(site: Site): void {
   })
   const rail: Rail = { id: RAINBOW, kind: 'slide', floor: 'cloth', points: at, ups, reach: 1.9, speed: 2, push: 10.5, wide: HALF - WIDE / 2, both: true }
   site.rail(rail)
-  const line = lineOf(rail), n = Math.round(line.long / PIECE)
+  const line = lineOf(rail), n = Math.round(line.long / PIECE), [a, b] = [onLine(line, 0), onLine(line, line.long)]
+  // Only whoever has turned off the road for it: with nothing but W on the way from the plate to the mountain one looks past it by twenty degrees, and goes to the mountain (heap.test.ts).
+  mouths(site, 'ring.rainbow.mouths', [{ at: a.at, yaw: Math.atan2(-a.go[2], a.go[0]), deep: 21, run: 6 }, { at: b.at, yaw: Math.atan2(b.go[2], -b.go[0]), deep: 21, run: 6 }], (s) => Math.cos(s.ride.yaw) < -0.5 || Math.cos(s.ride.yaw) > 0.3 || Math.abs(s.ride.at[0]) > 11)
   const frames = Array.from({ length: n }, (_, i): Frame => {
     const { at: o, go, up } = onLine(line, ((i + 0.5) / n) * line.long)
     return { o, x: mul(go, line.long / n / PIECE), y: up, z: cross(go, up) }

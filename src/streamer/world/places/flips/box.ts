@@ -8,7 +8,7 @@ import { say } from '../../ride/moments'
 import { INK, RED, write } from '../../signs'
 import { STUFF, type Actor, type Body, type Site, type State } from '../../types'
 import { canvas, givesAt, type CanvasState } from './canvas'
-import { BOX, F } from './plan'
+import { BOX, BOX_LATER, F } from './plan'
 import { beatOf, hopAt } from './quake'
 import { C } from './shapes'
 
@@ -19,7 +19,7 @@ export interface BoxState { dial: number; hit: number }
 const HALF: V3 = [1.5, 2, 1]
 const STEP = [12, 17, 22, 27, 30]
 
-export const box: Actor<BoxState> = {
+const cupboardAt = (BOX: Readonly<{ x: number; z: number }>): Actor<BoxState> => ({
   id: 'flips.box', at: [BOX.x, F, BOX.z], wakes: 400,
   begin: () => ({ dial: STEP[0], hit: -999 }),
   body: (): readonly Body[] => [{ shape: 'box', f: turned([BOX.x, F + HALF[1], BOX.z], 0), half: HALF, floor: 'wood' }],
@@ -35,8 +35,9 @@ export const box: Actor<BoxState> = {
     me.dial = next ?? STEP[0]
     say(s, 'dial', 3, [BOX.x, F + 3, BOX.z], me.dial / 30, box.id)
   },
-  draw(me, sink, s) { paint(sink, me, s) },
-}
+  draw(me, sink, s) { paint(sink, me, s, BOX) },
+})
+export const box = cupboardAt(BOX)
 
 /** Where the dial's hand points: 1 to 5 as it was printed, and beyond that as somebody went on by hand. */
 const angle = (n: number): number => Math.PI * (n < 5 ? 1.17 - 0.13 * n : 0.52 - 0.0268 * (n - 5))
@@ -68,7 +69,7 @@ function cupboard(): Sink {
   return s
 }
 
-function paint(s: Sink, me: BoxState, state: State): void {
+function paint(s: Sink, me: BoxState, state: State, BOX: Readonly<{ x: number; z: number }>): void {
   const t = state.tick - me.hit
   const wave = hopAt(beatOf(state), BOX.x, BOX.z, 0.4), hop = hops(t) + wave.up
   const lean = t < 60 ? Math.sin(t * 0.5) * Math.exp(-t / 16) * 0.16 : 0
@@ -89,15 +90,16 @@ function paint(s: Sink, me: BoxState, state: State): void {
 const hops = (t: number): number => (t < 46 ? Math.abs(Math.sin((t / 46) * Math.PI * 2)) * Math.exp(-t / 22) * 1.1 : 0)
 
 export function setBox(site: Site, later: boolean): void {
-  site.actor(box)
-  if (!later) return
+  if (!later) return site.actor(box)
+  const { x, z } = BOX_LATER
+  site.actor(cupboardAt(BOX_LATER))
   // On top of it sits somebody who wants to be a jury. A bump shakes it down onto whoever it was, or he stops beside it.
   const since = (s: State): number => s.tick - ((s.cast[box.id] as BoxState | undefined)?.hit ?? -999)
-  duckling(site, 'flips', BOX.x, BOX.z, -Math.PI / 2, {
+  duckling(site, 'flips', x, z, -Math.PI / 2, {
     // From farther off it would hang in the loop, right before the sun.
     thinks: 30, y: 4.04, boards: (_me, s, _w, far) => far < 4.6 && (Math.abs(s.ride.v) < 3.5 || since(s) < 30),
     step(me, s) {
-      if (me.does === 'waits') me.at = [BOX.x, F + 4.04 + hops(since(s) - 2) * 1.3 + hopAt(beatOf(s), BOX.x, BOX.z, 0.9).up, BOX.z]
+      if (me.does === 'waits') me.at = [x, F + 4.04 + hops(since(s) - 2) * 1.3 + hopAt(beatOf(s), x, z, 0.9).up, z]
     },
   })
   site.actor(biscuit)
@@ -107,7 +109,7 @@ export function setBox(site: Site, later: boolean): void {
 interface BiscuitState { from: V3 | null; mark: number; since: number }
 const FAIR = [3, 2, 6, 1, 4]
 const biscuit: Actor<BiscuitState> = {
-  id: 'flips.biscuit', at: [BOX.x, F, BOX.z], wakes: 1e4, seen: 1e4,
+  id: 'flips.biscuit', at: [BOX_LATER.x, F, BOX_LATER.z], wakes: 1e4, seen: 1e4,
   begin: () => ({ from: null, mark: 0, since: -999 }),
   step(me, s) {
     if (s.fall && !me.from) me.from = s.fall.from.at
