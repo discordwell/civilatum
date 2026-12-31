@@ -1,14 +1,15 @@
 import { add, clamp, cross, dot, hex, mix3, mul, sub, turned, unit, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { kept, uncut } from '../../draw/kept'
 import { FLOORS, heightAt } from '../../solid'
+import { leaning } from '../../ride/turns'
 import { STUFF, type Shot, type State, type World } from '../../types'
 import { marked } from '../../places/plate/pointer'
-import { flap, folderGate } from '../folder'
+import { flap, folderGate, worn } from '../folder'
 import { SKY } from '../sky'
 import { topOf } from '../tower'
-import { arrow, arrowFrame, arrowIn, ease, SHAPE, shadowOn, TALL, type ArrowLook } from './arrow'
+import { arrow, arrowFrame, ease, SHAPE, shadowOn, TALL, type ArrowLook } from './arrow'
 import { aboard, cutOf } from './boxes'
-import { actOf, FOLDS } from './chase'
+import { actOf } from './chase'
 import { deckShadow, drawDeck, type Deck } from './deck'
 import { drawGlass } from './glass'
 import { holding, pageBar, runway } from './grip'
@@ -17,6 +18,7 @@ import { drawMenu, drawTag } from './menu'
 import { aloneHigh, NOTICE } from './plays'
 import { ants, drawRim } from './rim'
 import { CURSOR, flat, secs, type Cursor, type Play } from './state'
+import { drawStuck } from './stuck'
 import { beforeIt, drawThing, KINDS } from './things'
 
 // All of it that one sees, but what the painter does with the boxes themselves (draw/cuts.ts).
@@ -64,31 +66,23 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   if (play?.kind === 'click') circles(sink, w, play.at, secs(s, play.since))
   if (s.held === SKY && me.sunk) sheet(sink, s, me)
   const { chase } = me
-  let stuck = false
   if (chase && actOf(chase) === 'over') shadowOn(sink, me.at, heights(w, s.ride.at[1] + 2), shot, 1.25)
-  if (chase?.folder) {
+  const stuck = !!chase?.folder?.shut && !chase.folder.open
+  if (chase?.folder?.shut) drawStuck(sink, s, chase.folder, me.at, shot)
+  else if (chase?.folder) {
     // It unfolds out of the ground.
-    const { at, yaw, shut, open } = chase.folder, up = ease(secs(s, chase.tick) / 0.35) || (shut ? 1 : 0)
-    const f = turned(at, yaw), g = { ...f, y: mul(f.y, shut ? 1 : Math.max(0.02, up)) }
-    folderGate(sink, g)
-    const k = secs(s, shut), hit = Math.max(0, k - FOLDS.hits)
-    if (up >= 1 || shut) flap(sink, f, !shut ? 0 : open ? 1 - ease(secs(s, open) / 0.3) : clamp(k / FOLDS.flap) ** 2 - (hit ? 0.12 * Math.exp(-hit * 5) * Math.cos(hit * 26) : 0))
-    // It has come at full speed, and is stuck in it: its point looks out on this side.
-    stuck = !!shut && !open
-    if (stuck && k > 0.2) {
-      // Askew, so that one sees its face and not its edge; most of it is still behind the flap.
-      const far = hit ? 2.5 - 0.5 * clamp((hit - 1.4) / 0.4) + 0.16 * Math.sin(hit * 31) * Math.exp(-hit * 2) : -26 + 28.5 * clamp((k - 0.2) / (FOLDS.hits - 0.2)) ** 2
-      const wag = hit ? 0.2 * Math.sin(hit * 24) * Math.exp(-hit * 2.2) + (hit > 1.3 ? 0.07 * Math.sin(hit * 40) : 0) : 0
-      const y = unit(add(add(mul(f.x, 0.62), f.z, -0.55 + wag), f.y, -0.3 + wag)), tip = add(add(add(at, f.x, far - 0.95), f.z, -0.9), f.y, 2.7)
-      const eye = sub(shot.at, tip), face = unit(add(eye, y, -dot(eye, y)))
-      arrowIn(sink, { o: tip, x: face, y, z: cross(face, y) }, { press: 0 })
+    const { at, yaw } = chase.folder, up = ease(secs(s, chase.tick) / 0.35), f = turned(at, yaw)
+    folderGate(sink, { ...f, y: mul(f.y, Math.max(0.02, up)) })
+    if (up >= 1) {
+      worn(sink, f)
+      flap(sink, f, 0)
     }
   }
   if (me.menu) drawMenu(sink, s, me.menu)
-  // He alone is marked, his hats and all: it grows down from its hand.
-  if (play?.kind === 'fetch' && s.held === CURSOR) {
-    const { at, yaw } = s.ride, u = ease((secs(s, play.since) - 0.24) / 0.26), high = aloneHigh(s) / 2
-    marked(sink, turned([at[0], at[1] + high * (2 - u), at[2]], yaw), [1.5 * u, high * u, 1.3 * u], t, blue)
+  // He alone is marked, his hats and all: it grows up round him from his feet, and leans as he does.
+  if (play?.kind === 'fetch' && s.held === CURSOR && s.ride.kind === 'wheel') {
+    const { at, yaw, lean } = s.ride, u = ease((secs(s, play.since) - 0.24) / 0.26), high = (aloneHigh(s) / 2) * (0.25 + 0.75 * u), f = leaning(yaw, lean)
+    marked(sink, { ...f, o: add(at, f.y, high) }, [1.5, high, s.load ? 1.6 : 1.3], t, blue)
   }
   if (me.tag && !s.fall) {
     const [x, , z] = s.ride.at

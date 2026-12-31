@@ -8,7 +8,7 @@ import { menuBodies, stepMenu } from './menu'
 import { stepPlay } from './plays'
 import { stepRings } from './rings'
 import { stepScroll } from './scroll'
-import { AWAY, begins, CURSOR, flat, secs, type Cursor } from './state'
+import { AWAY, begins, CURSOR, cursorOf, flat, secs, type Cursor } from './state'
 import { stepThings, thingBody } from './things'
 import { turned } from '../../../deadwatch/ending/mesh'
 import { jambs } from '../folder'
@@ -22,7 +22,7 @@ import { stepMind } from './mind'
 //   plays.ts    what it does, by the clock           things.ts  what it takes and lets fall
 //   menu.ts     the menu that falls down             scroll.ts  the page is pulled away under him
 //   glass.ts    too much at once                     mind.ts    when it comes, and what it thinks of
-//   chase.ts    it is after him, half way round the ring road (ringroad.ts)
+//   chase.ts    it is after him, half way round the ring road (ringroad.ts); stuck.ts  how that ends: its head in the flap of a folder
 //   feels.ts    what he makes of it                  eye.ts aloft.ts  from where one sees it (view.ts: what stands in the eye's way)
 //   deck.ts    it lies on the air, and somebody stands on it (isle/finale has it in `hand` then)
 //   arrow.ts grip.ts rim.ts draw.ts                  how all of that looks (grip.ts: the scroll bar); the boxes themselves are the painter's (draw/cuts.ts)
@@ -38,6 +38,11 @@ export { hunt } from './chase'
 /** So much on its mind at once: what it is doing, what it has cut out, and whoever has poked it in the last three seconds. */
 const load = (me: Cursor, s: State): number => Number(!!me.play) + Number(me.boxes.some((b) => b.is === 'gone' || b.is === 'carried')) + me.pokes.filter((t) => s.tick - t < 180).length
 const THREE = 3
+/** One looks at it and at nothing else: it is after him, it has the page by its scroll bar, or its menu stands there. Then nothing else is written over the picture. */
+export function hasTheStage(s: State): boolean {
+  const me = cursorOf(s)
+  return !!me?.on && (!!me.chase || !!me.menu || me.play?.kind === 'scroll')
+}
 function poked(me: Cursor, s: State, w: World): void {
   if (me.glass || me.here < 1) return
   // In somebody else's hand it only starts (isle/finale).

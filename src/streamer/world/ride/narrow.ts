@@ -36,6 +36,12 @@ export function tight(w: World, at: V3, near = 19): { u: number; low: number } {
   return { u: most, low }
 }
 
+/** There is a roof over it, or over what lies less than `near` metres before it: a car wash, a gate, a shed. */
+export const roofed = (w: World, at: V3, near: number): boolean => allOf(w).some((n) => {
+  const [ahead, aside] = within(n, at)
+  return n.low !== undefined && Math.abs(ahead) < n.long / 2 + near && Math.abs(aside) < n.wide / 2 + near
+})
+
 /** The one that `at` is in. */
 export const inside = (w: World, at: V3): Narrow | null => allOf(w).find((n) => {
   const [ahead, aside] = within(n, at)
