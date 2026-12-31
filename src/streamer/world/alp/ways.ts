@@ -52,11 +52,13 @@ export const SHORT = track({
   swells: [{ at: [35, -140], high: -2.7, before: 22, after: 52 }, { at: [69.5, -34], high: 1.3, before: 11, after: 13, lip: true }, { at: [65, 10], high: 1.1, before: 11, after: 14, lip: true }],
   necks: [{ at: [40, -118], wide: 4.4, long: 52 }],
 })
+/** From between ox and wood up to the gap in the wall. */
+export const TO_WALL: readonly (readonly [x: number, z: number])[] = [[-112, -178], [-117, -206], [-108, -234], [-118, -262], [-107, -290], [-115, -316], [-112, -336], [-110, -352]]
 export const ROADS: readonly Road[] = [
   round,
   { id: 'short', wide: 6.5, steep: 17, paint: earth, points: SHORT.points, banks: SHORT.banks, wides: SHORT.wides },
   // Up through the grass to where the wall has fallen down.
-  { id: 'to-wall', wide: 5, steep: 15, paint: earth, points: [[-112, -178], [-117, -206], [-108, -234], [-118, -262], [-107, -290], [-115, -316], [-112, -336], [-110, -352]] },
+  { id: 'to-wall', wide: 5, steep: 15, paint: earth, points: TO_WALL },
   // Out to where one sees everything.
   { id: 'to-edge', wide: 6, paint: earth, points: [[0, 92], [-4, 122], [8, 152], [2, 184], [-2, 204]] },
   // Up to the last snow and the cableway.

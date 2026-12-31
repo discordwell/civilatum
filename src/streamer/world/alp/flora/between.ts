@@ -1,5 +1,5 @@
 import { besides } from '../path'
-import { ROUND } from '../ways'
+import { ROUND, SHORT, TO_WALL } from '../ways'
 import { drift, high, mown, one, trodden, type Flower, type Sown } from './sown'
 
 // What somebody has composed along the round, between the places. Grass is what opens a view here and closes it again: for a while it stands like a wood on one side, then on the other, once it closes over one's head, and then there is nothing but short turf and the sky. Whatever is not in here grows as
@@ -20,6 +20,11 @@ const by = (flower: Flower, s: number, right: number, r: number, many = 0.8): So
 
 /** A clock that he cannot miss: it stands right at the edge of the path. */
 const clock = (s: number, right: number): Sown => { const { x, z } = besides(ROUND, s, right); return one('clock', x, z) }
+
+/** Where feet and hooves go nothing stands: a strip down its middle, here wider and there narrower. The other paths are narrower, and so is that. */
+const bare = (points: Line, size: number): Sown[] => Array.from({ length: Math.ceil((points.length - 1) / 6) }, (_, i): Sown => { const along = points.slice(i * 6, i * 6 + 7); return { at: along[0]!, size, along, soft: 1.2, thick: 0 } })
+const PATHS: readonly Sown[] = [...bare(SHORT.points.filter((_, i) => i % 4 === 0).map(([x, , z]) => [x, z] as const), 2.7), ...bare(TO_WALL, 2.3)]
+const TRODDEN: readonly Sown[] = Array.from({ length: Math.ceil(ROUND.long / 44) }, (_, i): Sown => { const along = line(i * 44 - 4, i * 44 + 48, 0.35 * Math.sin(i * 2.1)); return { at: along[0]!, size: 3.75 + 0.5 * Math.sin(i * 1.7), along, soft: 1.5, thick: 0 } })
 
 export const BETWEEN: readonly Sown[] = [
   // What grows in each place until somebody builds it and says it better.
@@ -59,4 +64,5 @@ export const BETWEEN: readonly Sown[] = [
   open(1456, 1522, LEFT, 15, 0.6), open(1462, 1520, RIGHT, 24, 0.7), by('clover', 1476, -8, 8), by('yarrow', 1494, 9, 7, 0.7), by('plantain', 1508, 8, 6, 0.8),
   // And between two walls again, back to where people live.
   stand(1532, 1562, RIGHT, 6, 9), stand(1540, 1570, LEFT, 5, 8), by('poppy', 1548, 8, 7, 0.8), by('daisy', 1574, -8, 8, 0.9),
+  ...TRODDEN, ...PATHS,
 ]
