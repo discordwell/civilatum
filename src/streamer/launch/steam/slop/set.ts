@@ -2,7 +2,7 @@ import { add, ball, cross, FLOATS, hex, Sink, smooth, turned, unit, type Frame, 
 import type { Loaded } from '../../../builds/worldGame'
 import { newWheel } from '../../../world/ride/state'
 import { floorNo } from '../../../world/solid/floors'
-import { STUFF, type Block, type Copies, type Eye, type Land, type Loose, type LooseKind, type Many, type Prop, type Quat, type Shot, type State, type World } from '../../../world/types'
+import { STUFF, type Block, type Copies, type Eye, type Land, type Look, type Loose, type LooseKind, type Many, type Prop, type Quat, type Shot, type State, type World } from '../../../world/types'
 import { greg } from '../../island/ox'
 import { goesAt, launch } from '../../timing'
 import { FINDS } from './finds'
@@ -30,7 +30,9 @@ const tickOf = (t: number): number => BEGUN + Math.floor(t * 60)
 /** Seconds in which a piece goes: it swells, and is not there. */
 const GOES = 0.13
 /** Metres from the eye that sees all of it, and how large a thing has to be there to be worth its triangles. */
-const WIDE = { at: [172, 50, 196] as V3, least: 0.0042 }
+const WIDE = { at: [152, 45, 174] as V3, least: 0.0042 }
+/** Seen from there the mountain would stand in the haze of the open island: here the air is clearer. */
+const AIR = { haze: [240, 1000] } as const
 
 export interface Mark { x: number; y: number; w: number; h: number }
 interface Piece { it: Loose; at: V3; size: number; r: number; /** The second at which it goes; never: it lies on the mountain, and sinks with it. */ goes: number }
@@ -186,7 +188,6 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
   const finds = FINDS.map((f, i) => ({ f, goes: goesAt([1, 2, 0, 3, 4, 5, 6, 7, 8, 9][i]!, many), at: spot(f.x, f.z, f.up) }))
   /** Pieces before this one are gone, from the last picture. */
   let done = 0, sunk = NaN, was = -1
-  const head: V3 = spot(OX.x, OX.z, 1.9)
 
   /** How high the mountain still stands, of all that it was: it takes a breath, and goes together like a cake. */
   const stands = (t: number): number => {
@@ -216,19 +217,20 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
     over.n = k > 0 ? 1 : 0
     const at = spot(HE.x, HE.z), quiet = t > launch.sunk + 0.1
     // He stands half to us, and when nothing else is left he looks at the ox.
-    s.ride = { ...newWheel({ at, yaw: FACES + 34 * RAD }), turn: 2.1 + 0.06 * Math.sin(t * 2.4), v: 0.2 }
-    s.act = quiet ? { kind: 'look', tick: tickOf(launch.sunk + 0.1), at: head } : t > launch.take + 1.5 ? { kind: 'look', tick: tickOf(launch.take + 1.5), at: [0, 40, 0] } : null
+    const to = spot(OX.x, OX.z), turns = smooth((t - launch.sunk - 0.55) / 0.3), other = Math.atan2(at[2] - to[2], to[0] - at[0]), yaw = FACES + 34 * RAD
+    s.ride = { ...newWheel({ at, yaw: yaw + Math.atan2(Math.sin(other - yaw), Math.cos(other - yaw)) * turns }), turn: 2.1 + 0.06 * Math.sin(t * 2.4), v: 0.2 }
+    s.act = quiet && !turns ? { kind: 'look', tick: tickOf(launch.sunk) } : null
     return s
   }
 
   const eyes = (t: number, shape: number): Eye => {
     const drift = smooth((t - launch.check) / 3)
     // Along the finds; at Greg; at them again as the first ones go; and up and back, until one sees all of it.
-    const line: Eye = eye(spot(-1.4 + 1 * drift, -13.4, 2.7), spot(-0.2 + 0.7 * drift, 6, 4.7), 0.86)
+    const line: Eye = eye(spot(-1.3 + 0.8 * drift, -10.6, 2.3), spot(0.9 + 0.5 * drift, 6, 3.5), 0.86)
     const ox: Eye = eye(spot(OX.x + 0.4, OX.z - 7.4, 2.1), spot(OX.x + 1.5, OX.z, 1.75), 0.66)
-    const first: Eye = eye(spot(-1.2, -9.5, 2.3), spot(0.4, 6, 3.6), 0.86)
-    const all: Eye = eye(WIDE.at, [6, 15, -4], 0.72)
-    const both: Eye = eye(spot(10, -7.2, 1.7), spot(12.3, 4, 3.1), 0.82)
+    const first: Eye = eye(spot(-1.6, -9.4, 2.2), spot(0.2, 6, 3.3), 0.86)
+    const all: Eye = eye(WIDE.at, [8, 15, -6], 0.76)
+    const both: Eye = eye(spot(10.2, -7.6, 1.7), spot(12.6, 4, 3), 0.84)
     if (t < launch.greg - 0.2) return fit(line, shape)
     if (t < launch.take + 0.25) return fit(between(line, ox, smooth((t - launch.greg + 0.2) / 0.34)), shape)
     if (t < launch.sunk + 0.28) return fit(between(between(ox, first, smooth((t - launch.take - 0.25) / 0.4)), all, smooth((t - launch.take - 1.5) / 1.5)), shape)
@@ -237,7 +239,7 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
     return { ...e, at: add(e.at, [0, 1, 0], lift), aim: add(e.aim, [0, 1, 0], lift * 1.5) }
   }
   return {
-    world, to, eye: eyes, many: [over] as readonly Many[],
+    world, to, eye: eyes, look: { style: 'trash', many: [over], weather: AIR } as Look,
     more(sink: Sink, t: number, shot: Shot): void {
       for (const { f, at, goes } of finds) {
         const k = swells(t - goes) * (f.size ?? 1)
@@ -248,8 +250,8 @@ function putTogether({ create }: Loaded, world: World, old: Land, pieces: Piece[
         if (goes > t) break
         if (t - goes < PUFF && r / Math.hypot(at[0] - shot.at[0], at[1] - shot.at[1], at[2] - shot.at[2]) > 0.012) puff(sink, at, Math.min(5, r * 0.8), t - goes)
       }
-      const o = spot(OX.x, OX.z), looks = t < launch.take + 0.6 || t > launch.sunk
-      greg(sink, turned(o, FACES + (t < launch.take + 0.6 ? 26 : 44) * RAD), t, looks && t < launch.take + 0.6 ? shot.at : null)
+      const o = spot(OX.x, OX.z)
+      greg(sink, turned(o, FACES + (t < launch.take + 0.6 ? 26 : -38) * RAD), t, t < launch.take + 0.6 ? shot.at : null)
     },
     /** Where in the picture each of those is that have been found by then, the last one only while he is looked at. */
     marks(t: number, found: readonly number[], shot: Shot): (Mark | null)[] {

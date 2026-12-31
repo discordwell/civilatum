@@ -47,7 +47,7 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, onShown, cann
   useEffect(() => {
     const { g } = ready, holder = box.current!, loan = borrow(g.w)
     if (loan.painter.none) return cannot()
-    const button = stage(g, run), slop = ready.slop(run.hats.slice(-4)), sink = new Moving()
+    const button = stage(g, run), slop = ready.slop(run.hats.slice(-2)), sink = new Moving()
     holder.append(loan.canvas)
     let last: { canvas: HTMLCanvasElement; painter: Painter; shows: ReturnType<typeof REVEALS.director> } | null = null
     /** What is still to be done on each of the two canvases, bit by bit; the first has two worlds to wear, one after the other. */
@@ -103,7 +103,7 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, onShown, cann
         const s = button.to(t)
         draw(loan.canvas, loan.painter, { w: g.w, s, eye: button.eye(shape), look: { style: 'trash' }, more: button.more, him: button.him })
       } else {
-        const s = slop.to(t), shot = draw(loan.canvas, loan.painter, { w: slop.world, s, eye: slop.eye(t, shape), look: { style: 'trash', many: slop.many }, more: (to, from) => slop.more(to, t, from) })
+        const s = slop.to(t), shot = draw(loan.canvas, loan.painter, { w: slop.world, s, eye: slop.eye(t, shape), look: slop.look, more: (to, from) => slop.more(to, t, from) })
         mark(shot && t < launch.take ? slop.marks(t, FOUND, shot) : [])
       }
       say(what)

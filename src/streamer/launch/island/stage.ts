@@ -40,7 +40,8 @@ function rings(sink: Sink, t: number): void {
 
 export function stage({ w, create, step }: Loaded, run: Run) {
   const s: State = create(w, { seed: run.seed, bugs: [], ride: 'wheel', at: { at: TOP, yaw: FACES }, found: run.hats })
-  Object.assign(s, { auto: true, held: 'launch', place: 'heap', act: null, gear: { head: 'helmet' } })
+  // He has had his hats for a while: in the first seconds each says what it is called, and all of them at once are a black smear.
+  Object.assign(s, { auto: true, held: 'launch', place: 'heap', act: null, gear: { head: 'helmet' }, tick: 1200 })
   const tower = towerHigh(s)
   let now = 0, begun = false
   /** The tick at which it began. The island's own clock only goes on: where a script jumps to another second, this one moves. */

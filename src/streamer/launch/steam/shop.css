@@ -366,6 +366,7 @@
 }
 .st-marks {
   position: absolute;
+  z-index: 1;
 }
 /* Four corners round what has been found, and its name on them. */
 .st-marks > div {

@@ -61,7 +61,7 @@ function leftAt(t: number): number {
 export function Left({ t }: { t: number }) {
   if (t < launch.take + 0.75 || t > launch.opens) return null
   const n = leftAt(t)
-  return <div className="st-left" style={{ opacity: Math.min(1, (t - launch.take - 0.75) * 5) * (1 - progress(t, launch.opens - 0.4, 0.3)) }}><strong>{fmtInt(n)}</strong></div>
+  return <div className="st-left" style={{ opacity: Math.min(1, (t - launch.take - 1.1) * 5) * (1 - progress(t, launch.opens - 0.4, 0.3)) }}><strong>{fmtInt(n)}</strong></div>
 }
 
 export function Check({ t, asks, waited, onPress }: { t: number; asks: Button | null; waited: number; onPress?: () => void }) {
@@ -71,7 +71,7 @@ export function Check({ t, asks, waited, onPress }: { t: number; asks: Button | 
   const left = pressed ? Math.floor(SEEN_ROWS * (1 - progress(t, launch.take + 0.2, 0.55))) : SEEN_ROWS
   const spared = t >= launch.unticks
   return <main className="st-check">
-    <div className="st-found"><strong>{fmtInt(spared ? SLOP.found - 1 : foundBy(t))}</strong><span>pieces of slop found</span></div>
+    <div className="st-found" style={{ opacity: 1 - progress(t, launch.take + 0.55, 0.2) }}><strong>{fmtInt(spared ? SLOP.found - 1 : foundBy(t))}</strong><span>pieces of slop found</span></div>
     <div className="st-list"><ul style={{ transform: `translateY(${Math.min(0, SEEN_ROWS - low) * ROW}px)`, height: rows.length * ROW }}>
       {rows.slice(first, Math.ceil(low)).map((file, i) => {
         const n = first + i, greg = n === GREG && t >= launch.greg - 0.05
