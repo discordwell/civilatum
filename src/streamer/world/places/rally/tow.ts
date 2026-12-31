@@ -3,8 +3,10 @@ import { at, block, lathe, line } from '../../../roll/props/kit'
 import { duck } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
+import { mouths } from '../../isle/mouth'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
+import { trackAt } from './line'
 import { STUFF, type Actor, type Rail, type Site, type V3 } from '../../types'
 
 // The ducks want to slide, and nobody walks forty metres along the back of a cone for that: so there is a tow, as on a ski slope, from the platform on its tip up to the edge of its foot. It takes whoever rolls
@@ -44,10 +46,15 @@ export function tow(site: Site, plank: readonly [V3, V3], points: readonly V3[],
     const { at: p, go } = onLine(down, down.long * (does === 3 ? u * u * 0.6 + u * 0.4 : 1))
     return { f: turned(p, Math.atan2(-go[2], go[0]), 0, does === 3 ? Math.asin(Math.max(-1, Math.min(1, go[1]))) : 0), does, u }
   }
+  // Down there he rolls on to the road the way everybody drives, and not across it into the tyres and the sea.
+  const on = trackAt(446, 2)
+  mouths(site, 'rally.slide.out', [{ at: on.at, yaw: on.yaw, seen: [286.6, 6, 92], deep: 27, run: 6 }])
   const ducks: Actor<Record<string, never>> = {
     id: 'rally.sliders', at: points[3]!, wakes: 170, seen: 260,
     begin: () => ({}),
     step(_me, s) {
+      // On its last metres the slide runs out in sand: at 25 m/s he had flown over the car park and into the tyres on the far side of the road.
+      if (s.rail?.id === slide.id && s.rail.along > down.long - 13 && s.rail.v > 12) s.rail.v -= 0.9
       for (const k of [0, 1]) {
         const now = where(s.tick / 60 + (k * all) / 2), was = where((s.tick - 1) / 60 + (k * all) / 2)
         if (now.does === 3 && was.does === 2) say(s, 'quack', 1, now.f.o, 0.8, 'one')
