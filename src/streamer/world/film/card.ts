@@ -1,5 +1,6 @@
 import { add, atIn, box, clamp, cross, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import { CARS } from '../ride/cars'
+import { AT as BAR } from '../isle/cursor/bar'
 import { confetti } from '../isle/finds'
 import { KINDS, LETTER, ROW } from '../places/plate/title'
 import { towerHigh } from '../ride/hats'
@@ -157,8 +158,9 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
   const sun = sunOf(w, game, s, near), noon = Math.atan2(sun[2], sun[0]), low = Math.hypot(sun[0], sun[2])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
   const title = w.loose.find((l) => l.kind === KINDS[2])?.at
-  // The basket on the mountain: thin wire, and so hardly any of a picture, but one looks there and not at the letters.
+  // The basket on the mountain, and the scroll bar far out in the sea: thin, and so hardly any of a picture, but one looks there and not at the letters.
   const heap = w.map.places.find((p) => p.id === 'heap'), basket = heap ? [[-24, 0], [24, 0], [0, -24], [0, 24]].map(([x, z]): V3 => [heap.x + x!, 58, heap.z + z!]) : []
+  const bar = [4, 26, 48, 70, 92].map((y): V3 => [BAR[0], y, BAR[2]])
   const all: { at: Frame; cost: number }[] = []
   const out = Math.hypot(near[0], near[2]) || 1, mid = c.lies.high / 2
   const eyes = (at: Frame): { e: Eye; shape: number }[] => SEEN.map(({ n, shape }) => ({ e: cardEye({ ...c, at }, n, shape), shape }))
@@ -173,7 +175,7 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
       if (e.at[1] < land(e.at[0], e.at[2]) + 6) behind += 1
       // The island has the same title on it, larger.
       if (title && inPicture(e, title, shape)) words = 0.25
-      if (basket.some((p) => inPicture(e, p, shape, 500))) wire = 0.7
+      if (basket.some((p) => inPicture(e, p, shape, 500)) || bar.some((p) => inPicture(e, p, shape, 900))) wire = 0.7
     }
     all.push({ at, cost: behind * 6 + words + wire + Math.abs(Math.cos(turn) * low - LIT) * 1.2 + Math.abs(up - 45) * 0.004 + away * 0.002 })
     if (++i % 12 === 0) yield
