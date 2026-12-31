@@ -27,8 +27,8 @@ const paper = hex(0xfffaf0), edge = hex(0x302035), WORD = 'eek!'
 const LASTS = 42, HIGH = 0.036, LEAST = 13
 export function cry(sink: Sink, s: State, shot: Shot): void {
   const t = since(s)
-  // Where nobody talks, at the end of a film, he does not either; and in the black room the squeak itself is to be seen (places/under).
-  if (t < 0 || t >= LASTS || shot.talk === 0 || s.place === 'under' || s.held === 'sky') return
+  // Also in a film in which nobody else has a word (Eye.talk): what looks round there looks round for this. In the black room the squeak itself is to be seen (places/under).
+  if (t < 0 || t >= LASTS || s.place === 'under' || s.held === 'sky') return
   const head = s.fall ? add(s.fall.him.at, [0, 1, 0], 0.5) : add(s.ride.at, s.ride.kind === 'wheel' ? s.ride.up : [0, 1, 0], 2.7), p = shot.see(head)
   if (!p || p.x < 0 || p.x > shot.w || p.y < 0 || p.y > shot.h) return
   // Three metres before the eye nothing stands before it. `px`: pixels for a metre there, `his`: where he is.
