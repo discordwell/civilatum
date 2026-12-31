@@ -222,7 +222,8 @@ void main(){
   // Everything but the grass is painted in alp/floor.ts.
   // Where it is too steep for turf the rock comes through it, first here and there and then all over.
   if(!raw&&id<4.5&&id>.5&&n.y<.86){
-    float bare_=.8-n.y+.17*(mid.b-.5)+.12*(blots(vec2(P.x-P.z,P.y*2.3)/5.).g-.5)+.08*(blots(G.zx/1.1).b-.5);
+    // In outcrops, and not in crumbs.
+    float bare_=.775-n.y+.22*(mid.r-.5)+.12*(big.b-.5)+.05*(blots(vec2(P.x-P.z,P.y*2.3)/5.).g-.5);
     if(bare_>0.){ id=6.; c=vec3(.56,.55,.54); }
   }
   bool alp_=!raw&&id!=1.;

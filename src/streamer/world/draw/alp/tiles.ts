@@ -321,12 +321,12 @@ const PAINTED: Record<Tile, string> = {
   float scratch=soft(s.x,.0045)*taper(s.y);
   vec2 to;
   vec4 c=cells(p+.03*(cloud_-.5),ivec2(7),22,to), pits=cells(p,ivec2(38),25);
-  float dent=1.-smoothstep(0.,.75,c.x), pit=step(.82,pits.w)*(1.-smoothstep(.1,.36,pits.x));
+  float dent=1.-smoothstep(0.,.75,c.x), pit=step(.94,pits.w)*(1.-smoothstep(.06,.3,pits.x))*smoothstep(.5,.62,rough(p,ivec2(5),31));
   return vec3(-.02*dent*c.z+.004*(fine-.5)-.0016*scratch-.006*pit,clamp(.5+.95*(cloud_-.5)+.6*(fine-.5),0.,1.),clamp(.5+.34*scratch-.45*pit+.3*(fine-.5),0.,1.));`,
 
   straw: `
   float tone=0., h=0.;
-  for(int i=0;i<110;i++){
+  for(int i=0;i<150;i++){
     vec3 r=rnd(ivec2(i,3),ivec2(997),5), s=rnd(ivec2(i,7),ivec2(997),5);
     float a=(s.x-.5)*(i%7==0?1.9:.36), l=mix(.6,1.5,s.y);
     vec2 d=vec2(cos(a),sin(a)), o=(fract(p-r.xy+.5)-.5)*z;
@@ -334,7 +334,7 @@ const PAINTED: Record<Tile, string> = {
     o-=d*clamp(t,-l,l);
     o+=vec2(-d.y,d.x)*.03*sin(t*2.+r.z*6.);
     float r_=.016+.022*s.z, x=length(o)/r_, on_=1.-smoothstep(.88,1.02,x);
-    float top_=.012+float(i)/110.*.07+.026*sqrt(max(1.-x*x,0.));
+    float top_=.012+float(i)/150.*.07+.026*sqrt(max(1.-x*x,0.));
     // A knee here and there, and each is lighter along its middle.
     float knee=1.-smoothstep(.0,.03,abs(fract(t*.8+r.z)-.5));
     if(on_>.3&&top_>h){ h=top_; tone=.34+.6*r.z-.22*x*x-.16*knee; }

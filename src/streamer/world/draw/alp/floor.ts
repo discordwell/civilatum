@@ -24,11 +24,14 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     float k_=smoothstep(-.1,.1,(1.-smoothstep(.5,.86,N0.y))-.5+(v.a-t.a)*.8);
     n=normalize(mix(tilted(n,leans(t,T_ROCK)+leans(f,T_GRIT)*.8*near_,qx,qy,px,py),tilted(n,leans(v,T_ROCK),wx,wy,px,py),k_));
     t=mix(t,v,k_);
-    vec4 l=k_<.5?alps(T_LICHEN,q,qx,qy,1.2):alps(T_LICHEN,w,wx,wy,1.2);
-    c*=mix(vec3(1.1,1.,.86),vec3(.9,.96,1.04),big.r)*mix(.55,1.4,smoothstep(.14,.86,t.b))*(1.+.9*fine);
+    // Seven times as large once more: shelves and shades, so that no cliff is a wallpaper.
+    vec4 g=k_<.5?alps(T_ROCK,q.yx,qx.yx,qy.yx,7.3):alps(T_ROCK,w*vec2(.55,1.)+big.rg*3.,wx*vec2(.55,1.),wy*vec2(.55,1.),7.3);
+    n=k_<.5?tilted(n,leans(g,T_ROCK).yx*.7,qx,qy,px,py):tilted(n,leans(g,T_ROCK)*.7,wx,wy,px,py);
+    vec4 l=k_<.5?alps(T_LICHEN,q,qx,qy,2.):alps(T_LICHEN,w,wx,wy,2.);
+    c*=mix(vec3(1.1,1.,.86),vec3(.9,.96,1.04),big.r)*mix(.55,1.4,smoothstep(.14,.86,t.b*.6+g.b*.4+.3*(g.b-.5)))*(1.+.9*fine);
     float r_=0.;
-    c=lichened(c,l,.5*smoothstep(.36,.66,big.g*.5+mid.b*.5),.8,r_);
-    float moss_=smoothstep(.45,.75,(1.-t.a)*.7+.6*(mid.g-.5)+.5*exp(-max(edge,0.)*1.4)+.2*(big.b-.5));
+    c=lichened(c,l,.56*smoothstep(.44,.7,big.g*.5+mid.g*.5),.1,r_);
+    float moss_=smoothstep(.45,.75,((1.-t.a)*.4+(1.-g.a)*.35)*(1.-.4*k_)+.7*(mid.g-.5)+.5*exp(-max(edge,0.)*1.4)+.5*(big.b-.5));
     vec4 m=alps(T_MOSS,q,qx,qy,1.);
     c=mix(c,mix(vec3(.1,.15,.04),vec3(.45,.52,.15),smoothstep(.12,.8,m.b)),moss_*.92);
     open_*=mix(.45,1.,smoothstep(.1,.5,t.a));
@@ -87,12 +90,12 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     float crossing=inset-1.78+.64*(mid.r-.5)+.18*(mid.b-.5)+.1*(t.b-.4), worn_rut=smoothstep(.2,.6,big.g+.29*(mid.b-.2))*trodden_*(1.-smoothstep(3.,3.6,inset));
     float furrow=(1.-smoothstep(.14,.56,abs(crossing)))*worn_rut, ridge=worn_rut*(1.-smoothstep(.04,.24,abs(abs(crossing)-.5)));
     vec2 across_=vec2(dFdx(inset),dFdy(inset)), rut=runs(px*across_.x+py*across_.y,N0,qx,qy,px,py);
-    float low_=clamp(.4*hollow_+.6*(big.r-.5)+.5*(mid.g-.5)+.35*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.26*furrow+(id==4.?.55:0.),-.6,1.);
-    float dust_=(1.-smoothstep(-.12,.2,low_+.3*side))*(.55+.45*trodden_), damp_=smoothstep(.12,.38,low_);
+    float low_=clamp(.5*hollow_+.5*(big.r-.5)+.42*(mid.g-.5)+.3*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.12*furrow-.17+(id==4.?.6:0.),-.6,1.);
+    float dust_=(1.-smoothstep(-.2,.12,low_+.2*side))*(.6+.4*trodden_), damp_=smoothstep(.04,.34,low_);
     water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b));
     float stone_=step(.8,t.b), rough_=mix(1.,.45,dust_);
     n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*1.5*step(1e-4,length(rut)),qx,qy,px,py);
-    vec3 dry=c*vec3(1.22,1.2,1.16)+.03, wet2=c*vec3(.5,.46,.42);
+    vec3 dry=c*vec3(1.14,1.2,1.26)+.03, wet2=c*vec3(.5,.46,.42);
     vec3 col=mix(c*.86,dry,dust_)*(1.+(.9*(min(t.b,.8)-.42)+.5*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
     vec3 who=whoIs(vec2(floor(t.b*200.),floor(q.x/4.5)+7.*floor(q.y/4.5)));
