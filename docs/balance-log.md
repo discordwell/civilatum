@@ -16,12 +16,15 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What**: passengers at once 1 -> 6 (`MOST` in `world/isle/pile.ts`). On top from 3.8 m at up to 10 m/s -> 5 m at up to 13 m/s; whoever was looked at
   and passed within 9 m now runs after him for 3 s; the very first one 7 m, and 16 m (`T` in `isle/lift.ts`). The jelly, the ducklings and the oxen had
   rules of their own (stand still for 1.5 s, drive slowly, bump the box) and have none any more; an ox gets on as soon as one is on the landing stage, the
-  next after 1.25 s of standing there. Falls in a minute after which a passenger has had enough: 3 -> 5 to 7, for ducklings never. Left behind, he stands
+  next after 1.25 s of standing there. Falls in a minute after which a passenger has had enough: 3 -> 5 to 7, for ducklings never, and if the mouse is within 26 m he comes along all the same. Left behind, he stands
   at the road ahead after 70 s (after 150 s if he was only passed), one every 20 s (`isle/stops.ts`). A halt where somebody gets off 2.5 -> 4 s.
 - **Why**: two strangers' diaries (2026-12-31): "I TOUCH HER, she doesn't get on", 27 s of steering for a cake, "two who asked me, both lost without a word".
 - **Expect**: in ten minutes on Big Cheese's own page (`isle/lift.check.ts 10 10`), asked / got on / there, before -> after:
-@@TABLE@@
-  A tower of six is heavy (`heavy` in `ride/wheel.ts` stops at 1.3, as before): he rolls up to 17 percent slower and wobbles more slowly.
+  somebody who only holds W 5.0 / 1.1 / 0.1 -> 4.7 / 3.4 / 1.0; a beginner 6.1 / 2.8 / 2.1 -> 5.7 / 5.7 / 4.4 (nine rides of ten have six on; the tenth
+  spends its time on the mountain); somebody average 5.6 / 2.9 / 2.6 -> 6.0 / 6.0 / 5.8. Seconds of steering for each: 12, 19 and 17 -> 4, 5 and 4. Whoever is
+  lost stands by the road again after 79 s at the latest. Falls a ride: a beginner 7.5 -> 5.4, average 4.8 -> 3.0.
+  What they weigh is divided by the root of how many they are (`stepPile`), and `heavy` in `ride/wheel.ts` stops at 1.3 as before: with a tower he rolls
+  up to 17 percent slower and wobbles more slowly. The autopilot carries five at a time now and takes about a tenth longer for its round.
 - **What happened**: open.
 
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
