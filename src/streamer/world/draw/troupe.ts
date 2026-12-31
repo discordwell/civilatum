@@ -59,7 +59,7 @@ function faceOf(r: Float32Array, { face, deep = 0, cell }: Figure, x: number, z:
   r[i++] = at?.[0] ?? 0; r[i++] = at?.[1] ?? 0; r[i++] = at?.[2] ?? 0; r[i++] = x
   r[i++] = face?.size ?? 0; r[i++] = (face?.tall ?? 0) * (face?.dots ? -1 : 1); r[i++] = face?.out ?? 0; r[i++] = z
   // Whoever has folds of his own has no painted mouth: there stands how much coarser he throws his shadow than he is.
-  r[i++] = mouth?.at[0] ?? (deep && cell * 0.8); r[i++] = mouth?.at[1] ?? 0; r[i++] = mouth?.at[2] ?? 0; r[i] = (mouth?.wide ?? 0) * (face?.real ? -1 : 1)
+  r[i++] = mouth?.at[0] ?? (deep && cell * 1.1); r[i++] = mouth?.at[1] ?? 0; r[i++] = mouth?.at[2] ?? 0; r[i] = (mouth?.wide ?? 0) * (face?.real ? -1 : 1)
 }
 
 /** Whoever begins at number `at` of a sink, if somebody does. */

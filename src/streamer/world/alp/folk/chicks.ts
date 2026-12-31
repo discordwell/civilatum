@@ -12,7 +12,7 @@ import { drawChick } from './shapes/chick'
 interface One { at: [number, number, number]; yaw: number; v: number; step: number; /** The tick at which it last fell over, and which way. */ fell: number; side: number; next: number; peeps: number }
 interface Me { all: One[]; t: number }
 const COUNT = 5, DT = 1 / 60, DOWN = 74, ROW = 2.5
-const night = (s: State): boolean => ((s as { night?: number }).night ?? 0) > 0.6
+const night = (s: State): boolean => (s.night ?? 0) > 0.6
 const under = (w: World, x: number, y: number, z: number): number => w.solid.under(x, y + 1.6, z)?.y ?? y
 
 export function chicks({ at, home = at, range = 60 }: { at: V3; home?: V3; range?: number }): Actor<Me> {

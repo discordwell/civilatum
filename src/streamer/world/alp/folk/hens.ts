@@ -190,8 +190,8 @@ function bodies([x, y, z]: readonly number[], yaw: number, low = 0, speed = 0): 
 
 interface CockMe { crows: number; heard: number; turn: number; eye: 1 | -1; next: number }
 const CROW = 190
-/** He stands on something high. When the sun comes, when a bell rings, or when it has been quiet for too long, he crows, with all of him. `sun`: how high it is, if somebody knows (0 night to 1). */
-export function cock({ at, yaw, sun }: { at: V3; yaw: number; sun?(s: State): number }): Actor<CockMe> {
+/** He stands on something high. When the sun comes, when a bell rings, or when it has been quiet for too long, he crows, with all of him. */
+export function cock({ at, yaw }: { at: V3; yaw: number }): Actor<CockMe> {
   const f = turned(at, yaw), beak = add(add(at, f.x, 3), [0, 6.6, 0])
   let was = 1
   return {
@@ -199,7 +199,7 @@ export function cock({ at, yaw, sun }: { at: V3; yaw: number; sun?(s: State): nu
     begin: () => ({ crows: 40, heard: 0, turn: 0, eye: 1, next: 900 }),
     step(me, s) {
       const him = s.ride.at, dx = him[0] - at[0], dz = him[2] - at[2], far = Math.hypot(dx, dz), bears = wrap(Math.atan2(-dz, dx) - yaw), age = s.tick - me.crows
-      const now = sun?.(s) ?? 1, up = now > 0.05 && was <= 0.05, rang = lastSaid(s, 'bell')
+      const now = 1 - (s.night ?? 0), up = now > 0.4 && was <= 0.4, rang = lastSaid(s, 'bell')
       was = now
       // Every bell is his affair; but he waits until one hears him.
       const bell = !!rang && rang.tick > me.heard && s.tick - rang.tick > 70

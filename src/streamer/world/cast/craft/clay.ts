@@ -155,7 +155,7 @@ export interface Coat { stuff: number; paints: number; wrap(p: V3): V3; marks(p:
 export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat, lies?: (p: V3, out: V3) => V3): Generator<void> {
   const [low, high] = shape.room(), h = cell, o = low.map((v) => v - 1.6 * h) as unknown as V3
   const [nx, ny, nz] = [0, 1, 2].map((a) => Math.ceil((high[a]! - low[a]! + 3.2 * h) / h) + 1) as unknown as V3
-  const f = new Float32Array(nx * ny * nz)
+  const f = new Float32Array(nx * ny * nz), huge = nx * ny * shape.lumps.length > 3e4 // an ox of forty lumps and thirty metres: then each slab is work enough for one go
   for (let k = 0, at = 0; k < nz; k++) {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx;) {
       const d = shape.at(o[0] + i * h, o[1] + j * h, o[2] + k * h)
@@ -164,7 +164,7 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat, lies?:
       // Far from the skin the next ones are far from it too.
       for (let far = Math.floor((Math.abs(d) * 0.55) / h) - 1; far > 0 && i < nx; far--, i++) f[at++] = d
     }
-    if (k % 6 === 5) yield
+    if (huge || k % 6 === 5) yield
   }
   const first = into.next, of = new Int32Array(nx * ny * nz).fill(-1), row = nx, slab = nx * ny
   const corners = [0, 1, row, row + 1, slab, slab + 1, slab + row, slab + row + 1]
@@ -198,7 +198,7 @@ export function* melt(into: Heap, shape: Shape, cell: number, coat: Coat, lies?:
       const out = unit(g)
       into.corner(q, out, bones, weights, coat, lies ? unit(lies(q, out)) : coat.wrap(q), coat.marks(q))
     }
-    if (k % 3 === 2) yield
+    if (huge || k % 3 === 2) yield
   }
   const quad = (a: number, b: number, c: number, d: number, flip: boolean): void => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return

@@ -2,13 +2,13 @@ import { add, atIn, box, clamp, dice, hex, len, mix3, sub, turned, unit, type Fr
 import { soft } from '../../fx/memory'
 import { rise } from '../../land/noise'
 import { lastSaid, say } from '../../ride/moments'
-import type { Actor, Body, Site, State } from '../../types'
+import type { Actor, Body, Paint, Site, State } from '../../types'
 import { bell } from '../bells'
 import { drawGreg, gregSolid, HOOK, TAIL, topAt, type GregPose } from './shapes/ox'
 
 // Greg. He lies, he chews, he looks. What he looks like is in shapes/ox.ts.
 //
-//   land: (x, z, y) => gregsBank(GREG)(x, z, y)      in the place: the bank behind him, over which one gets to his tail
+//   ...gregsBank(GREG)                               in the place, its `land` and `paint`: the bank behind him, over which one gets to his tail
 //   layGreg(site, GREG)                              in its `build`: he himself, what one can stand on, the way over his back, the bell, the eye for his look
 //
 // or `site.actor(greg({ at, yaw }))`, him alone.
@@ -20,15 +20,21 @@ const frameOf = ({ at, yaw }: Lies): Frame => turned(at, yaw)
 const inside = ({ at, yaw }: Lies, x: number, z: number): [along: number, aside: number] => { const dx = x - at[0], dz = z - at[2]; return [dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * Math.sin(yaw) + dz * Math.cos(yaw)] }
 
 /** The bank he leans on with his back end: eleven metres of turf, up in thirty, broad enough for whoever does not look. Then comes his tail. */
-export const gregsBank = (g: Lies) => (x: number, z: number, y: number): number => {
-  const [a, c] = inside(g, x, z)
-  if (a < -64 || a > -6 || Math.abs(c) > 34) return y
-  const up = rise(-60, -24, a) * (1 - rise(-19, -9, a)), side = 1 - rise(4.5, 21, Math.abs(c - 0.8))
-  const top = g.at[1] + 11.1 * up
-  return y + Math.max(0, top - y) * side * (up > 0 ? 1 : 0)
+export const gregsBank = (g: Lies) => {
+  const much = (x: number, z: number): number => {
+    const [a, c] = inside(g, x, z)
+    return a < -64 || a > 2 || Math.abs(c) > 34 ? 0 : rise(-60, -24, a) * (1 - rise(-20, 0, a)) * (1 - rise(4, 28, Math.abs(c - 0.8)))
+  }
+  return {
+    land: (x: number, z: number, y: number): number => { const k = much(x, z); return k ? y + Math.max(0, g.at[1] + 11.1 - y) * k : y },
+    /** It is turf to its foot, however steep. */
+    paint: (x: number, z: number): Paint | null => (much(x, z) > 0.02 ? { floor: 'grass', tint: [0.38, 0.57, 0.21] } : null),
+  }
 }
 
 const T = { chew: 54, swallow: 170, round: 210, stares: 300, back: 170 }
+/** From the bell on until he turns away again. */
+const LOOKED = 45 + T.round + T.stares + 30
 interface Me {
   /** His jaw: how far this mouthful is chewed, to which side; and the tick until which he has stopped. */
   chews: number; side: 1 | -1; stops: number; left: number
@@ -62,7 +68,7 @@ function poseOf(me: Me, t: number): GregPose {
   const swallows = me.stops > t ? Math.sin(clamp((me.stops - t - 20) / 60) * Math.PI) : 0
   return {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
-    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.24 * round, tilt: 0.1 * round * me.to,
+    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round, tilt: 0.06 * round * me.to,
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
     lids: 0.5 - 0.3 * round + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - 170) / 26),
     left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR + 0.35 * shiver(fly - 4), earL: me.earL - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round),
@@ -100,6 +106,9 @@ export function greg(g: Lies): Actor<Me> {
         if (s.tick - me.on > 90) say(s, 'warm-back', 1, s.ride.at)
         Object.assign(me, { on: s.tick, at: a })
       }
+      // Once it has rung nobody rolls on over his neck before he has been looked at: with W held he comes to rest at the strap, and whoever steers there goes at a walk. (A wall had turned him along itself and down the side.)
+      // S, and he is free.
+      if (rides && me.rang && s.tick - me.rang < LOOKED && a > 1 && s.input.drive >= 0) s.ride.v = Math.min(s.ride.v, s.input.lean ? 0.9 : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
       // One ear each for whatever makes a noise; his head follows only so far.
       const near = him < 46 && Math.hypot(s.ride.v, s.ride.vy) > 0.6, side = Math.atan2(-c, a - 14), ease = (v: number, to: number, k: number) => v + (to - v) * k
       me.earR = ease(me.earR, near ? clamp(Math.cos(side + 1.2) * 1.1, -1, 1) : 0.1 * Math.sin(s.tick * 0.011), 0.09)
@@ -107,7 +116,7 @@ export function greg(g: Lies): Actor<Me> {
       me.turn = ease(me.turn, near && !rides ? clamp(side, -0.5, 0.5) : 0.12 * Math.sin(s.tick * 0.0031), 0.012)
       me.nod = ease(me.nod, near && !rides && up < 8 ? -0.16 : 0.05 * Math.sin(s.tick * 0.0043), 0.012)
       const rung = lastSaid(s, 'bell', ID)
-      if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c > 5 ? -1 : 1 })
+      if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c < -5 ? 1 : -1 })
     },
     heard(me, s) { me.stops = Math.max(me.stops, s.tick + 70) }, hears: 40,
     draw(me, sink, s) {
@@ -182,14 +191,14 @@ export function layGreg(site: Site, g: Lies): void {
     points: [ground(-58, 0.8), ground(-46, 0.8), ground(-36, 1), ...[...TAIL].reverse().slice(1).map(([p, r]) => on(add(p, [0, 1, 0], r * 0.8))), ...[-11, -7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
   })
   bell(site, { id: ID, at: hookOf(g, { cast: {}, tick: 0 } as unknown as State).at, note: 9, size: 4.2, on: (s) => hookOf(g, s), by: () => on(STRAP_AT) })
-  // When it has rung: from the sunny side, across him, at what comes round.
+  // When it has rung: over him, at the face that comes round.
   site.lens({
     id: 'greg.look', at: on([4, 19, 0]), half: [9, 9, 9], blend: 1.4,
     eye(s) {
       const me = s.cast[ID] as Me | undefined
       if (!me || s.fall || looks(me, s.tick) < 0.1) return null
       const [a, c] = inside(g, s.ride.at[0], s.ride.at[2]), y = s.ride.at[1] - g.at[1]
-      return { at: on([a - 1.2, y + 3.7, c + 8.4 * me.to]), aim: on([a + 2.6, y + 1.7, c - 3 * me.to]), up: [0, 1, 0], wide: 0.98, both: true }
+      return { at: on([a - 9.4, y + 3.9, c + 4.2 * me.to]), aim: on([a + 2.4, y + 1.9, c - 2.7 * me.to]), up: [0, 1, 0], wide: 0.92, both: true }
     },
   })
   site.spot('greg', ...((): [number, number, number] => { const p = ground(-62, 0.8); return [p[0], p[2], g.yaw] })())

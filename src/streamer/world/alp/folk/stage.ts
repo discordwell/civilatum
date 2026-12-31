@@ -24,7 +24,7 @@ const poser = (id: string, at: [number, number, number], yaw: number, draw: (s: 
 const flat = (x: number, z: number): number => 20 + hills(x / 40, z / 40, 5) * 0.7
 /** One who does what he does, far from the others. */
 const GREG = { at: [-60, flat(-60, -90), -90] as V3, yaw: -0.35 }, bank = gregsBank(GREG)
-const land = (x: number, z: number): number => bank(x, z, flat(x, z))
+const land = (x: number, z: number): number => bank.land(x, z, flat(x, z))
 export const stage: MapDef = {
   id: 'alp.folk', half: 256, sea: null, land, paint: () => ({ floor: 'grass', tint: [0.42, 0.6, 0.22] }), weather: alp.weather, start: { at: [40, 21, 30], yaw: 2 },
   places: [{

@@ -234,7 +234,7 @@ const strap: S[] = [
 ]
 
 export const GREG = figure({
-  id: 'greg', cell: 0.56, reach: 24, alp: true, deep: 7, bones: REST,
+  id: 'greg', cell: 0.56, reach: 24, easy: 1.7, alp: true, deep: 7, bones: REST,
   paints: { hide: 0x874e2c, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xd9b98c, nose: 0x9c6258, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0xb98d38, leather: 0x6d4022, iris: 0x96602c },
   skins: [
     { stuff: 'hide', paint: ['hide', 'cream'], bone: 'body', soft: 1.6, lumps: trunk, rough: ribs, patch: (p) => p[1] - 3 - 0.5 * Math.sin(p[0] * 0.9) - 3 * smooth((p[0] - 8) / 3) * smooth((4 - Math.abs(p[2])) / 3), grows: pelt },

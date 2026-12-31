@@ -49,7 +49,7 @@ export function* plant(into: Heap, shape: Shape, how: Planted, level: number, co
   yield* melt(roots, shape, every, plain)
   const d = roots.data, cols = how.shaft ? 3 : 2
   for (let i = 0, at = 0; at < roots.n; i++, at += NUMBERS) {
-    if (i % 90 === 89) yield
+    if (i % 50 === 49) yield
     let p: V3 = [d[at]!, d[at + 1]!, d[at + 2]!], n: V3 = [d[at + 3]!, d[at + 4]!, d[at + 5]!]
     if (how.where && how.where(p, n) <= roll(i, 1)) continue
     const lies = (out: V3): V3 | null => { const w = how.way(p, out), flat = add(w, out, -dot(w, out)); return len(flat) > 1e-4 ? unit(flat) : null }
