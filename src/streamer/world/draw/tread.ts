@@ -1,4 +1,5 @@
 import type { State, World } from '../types'
+import { cheeseOf } from '../ride/skid'
 import { headway } from '../ride/splat'
 import { within } from '../fx/print'
 import { bindTexture, type GL, type Pass } from './gpu'
@@ -81,11 +82,12 @@ export function tread(gl: GL) {
   /** The tick at which what lies there after a fall was pressed down last. */
   let lay = 0
   /** He and his wheel lie in the grass: the blades lie down round them, or one sees neither. */
-  const lies = (w: World, { fall: f, tick }: State): void => {
+  const lies = (w: World, s: State): void => {
+    const { fall: f, tick } = s
     if (!f || (tick >= lay && tick < lay + 5)) return
     lay = tick
     const rows = new Set<number>()
-    for (const [[x, y, z], wide] of [[f.thing.at, 2.1], [f.him.at, 1.3]] as const) {
+    for (const [[x, y, z], wide] of [[cheeseOf(s, f).at, 2.1], [f.him.at, 1.3]] as const) {
       const ground = w.solid.under(x, y + 0.6, z)?.y ?? -Infinity
       if (y - ground > 1.5) continue
       for (let j = Math.floor((z - wide) / STEP); j <= (z + wide) / STEP; j++) for (let i = Math.floor((x - wide) / STEP); i <= (x + wide) / STEP; i++) {

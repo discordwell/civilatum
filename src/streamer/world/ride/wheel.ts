@@ -1,7 +1,7 @@
 import type { Input, State, V3, Wheel, World } from '../types'
 import { windAt } from './air'
 import type { Near } from './bodies'
-import { blink, delight, dtOf } from './body'
+import { blink, delight, dtOf, snap } from './body'
 import { roll } from './dice'
 import { beginFall } from './fall'
 import { ebb, flow, flowing, gentle } from './flow'
@@ -290,6 +290,7 @@ function trouble(s: State, r: Wheel, edge: number): void {
     s.saves = (s.saves ?? 0) + 1
     if (deep > SAVE.close) flow(s, r)
     delight(r, 0.3 + deep)
+    snap(r)
     say(s, 'save', 3, r.at, clamp(Math.max(took / 1.4, deep)))
   } else if (r.leanV * r.lean > 0) r.brink = Math.max(deep, r.danger)
   else if ((r.brink ?? 0) > SAVE.close) {

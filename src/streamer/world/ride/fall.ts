@@ -8,6 +8,7 @@ import { stays } from './hang'
 import { heaves } from './heave'
 import { say } from './moments'
 import { aside, before, headroom, open, round, walks } from './room'
+import { moved, skids, stepSkid } from './skid'
 import { lies, rings, splats } from './splat'
 import { newWheel } from './state'
 import { DRIVE, DT, SEA, clamp, wrap } from './tuning'
@@ -127,6 +128,9 @@ export function beginFall(w: World, s: State, kind: Fall['kind']): void {
     ...(r.fell !== undefined && s.tick - r.fell < SOON / DT ? { again: true } : null),
   }
   s.fall = fall
+  // One has seen it stand right under him, however far it leaned (hero/wheel.ts), and there it begins to slide.
+  if (kind === 'tip') skids(s, fall, r, before(w, near, stands, [r.at[0], f.o[1], r.at[2]]), [ahead[0] * v + right[0] * r.side, 0, ahead[2] * v + right[2] * r.side])
+  if (r.body) Object.assign(r.body, { dent: 0, dentV: 0, flat: 0, back: 0, backV: 0, snaps: 0 })
   Object.assign(r, { v: 0, side: 0, vy: 0, crouch: 0, wait: null, trouble: 0, danger: 0, air: 0, lean: 0, leanV: 0, help: 0, fell: s.tick, flow: undefined, twirl: undefined, twirls: undefined, deep: undefined, stood: undefined })
   say(s, 'fall', kind === 'tip' ? 2 : 3, f.o, clamp(Math.abs(v) / 10), kind)
 }
@@ -138,6 +142,7 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   const r = s.ride
   if (r.kind === 'car') return stepThrown(w, s, r, s.input, near)
   const t = (s.tick - f.tick) * DT
+  moved(s, f)
   if (f.shot) return flying(s, r, f)
   if (f.caught && s.tick < f.up) return caught(s, r, f)
   // Off a cliff he hangs there first, and looks at you. By his paws he has done that already.
@@ -150,6 +155,9 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   if (f.wet && s.tick >= f.up) under(f)
   else if (s.tick >= f.heave) heaves(w, s, near, r, f, beat(f))
   else if (!f.slipped || !stays(s, f, r.radius)) rollAlone(w, s, near, r, f)
+  // Those that roll on alone first go down like that too, from where they are.
+  if (!f.show && !f.wet && !f.came && f.alone.coin === s.tick) skids(s, f, r, f.thing.at, f.thing.v)
+  stepSkid(w, s, near, r, f)
   r.at = [f.him.at[0], f.him.at[1] - T.middle, f.him.at[2]]
   if (s.tick >= f.on) return backOn(w, s, near, r, f)
   if (t > T.end && f.on === LATER) f.still = f.up = f.heave = s.tick, (f.on = s.tick + Math.round((beat(f).heave + beat(f).hop) / DT))
