@@ -41,8 +41,8 @@ export interface Charm {
   dips: number[]; dipV: number[]
 }
 
-/** Metres within which they watch him; so near he may come, and so fast, before it is too much; and nearer than that he may not come at all. */
-const SEES = 36, NEAR = 13, FAST = 5, TOUCH = 3.4
+/** Metres within which they watch him; so near he may come before it is too much, on the ground and for each metre a second he is fast, and how fast that is at least; and nearer than that he may not come at all. */
+const SEES = 36, NEAR = 7, EACH = 1.6, FAST = 4, TOUCH = 3.4
 /** Metres from which on he is gone; and ticks after which whoever stands still is a thing. */
 const GONE = 42, STILL = 240
 /** A bound: ticks, how high it goes, and for how much of it he beats his wings. */
@@ -81,9 +81,9 @@ export function finches(site: Site, id: string, seats: readonly V3[], yaws: read
   /** All of them at once. */
   function burst(me: Charm, s: State): void {
     const him = himOf(s), { yaw, v } = s.ride, sun = lightAt((s.game as { hour?: number } | null)?.hour ?? 0).light.sun!, flat = Math.hypot(sun[0], sun[2]) || 1
-    const ahead = 9 + clamp(v, 0, 12) * 0.9, over: V3 = [him[0] + Math.cos(yaw) * ahead, Math.max(him[1], mid[1] - 4.5) + 4.4, him[2] - Math.sin(yaw) * ahead]
+    const ahead = 7.5 + clamp(v, 0, 12) * 0.9, over: V3 = [him[0] + Math.cos(yaw) * ahead, him[1] + 5.4, him[2] - Math.sin(yaw) * ahead]
     const into = (far: number, up: number): V3 => [over[0] + (sun[0] / flat) * far, over[1] + up, over[2] + (sun[2] / flat) * far]
-    Object.assign(me, { up: s.tick, aims: [over, into(17, 2.6), into(38, 7)], back: 0, still: 0 })
+    Object.assign(me, { up: s.tick, aims: [over, into(18, 3.4), into(40, 9)], back: 0, still: 0 })
     say(s, 'finches-up', 3, mid)
     for (const [i, b] of me.birds.entries()) {
       if (b.does === 'away') continue
@@ -150,9 +150,9 @@ export function finches(site: Site, id: string, seats: readonly V3[], yaws: read
         me.dips[k]! += me.dipV[k]! / 60
       }
       me.downs = me.downs.filter((d) => t - d.tick < FLOATS)
-      const near = Math.min(...me.birds.map((b) => (b.does === 'away' || b.does === 'starts' || b.does === 'rides' ? 99 : away(b.at, him))))
-      if ((near < NEAR && fast > FAST) || (near < TOUCH && fast > 0.8) || (me.birds.some((b) => b.does === 'rides') && fast > 0.9)) burst(me, s)
-      const far = away(mid, him), calm = me.up > 0 && t - me.up > 170 && (far > GONE || me.still > STILL || (t - me.up > 900 && fast < 4 && far > NEAR))
+      const near = Math.min(...me.birds.map((b) => (b.does === 'away' || b.does === 'starts' || b.does === 'rides' ? 99 : Math.hypot(b.at[0] - him[0], b.at[2] - him[2], Math.max(0, b.at[1] - him[1] - 9)))))
+      if ((near < NEAR + EACH * Math.min(fast, 11) && fast > FAST) || (near < TOUCH && fast > 0.8) || (me.birds.some((b) => b.does === 'rides') && fast > 0.9)) burst(me, s)
+      const far = away(mid, him), calm = me.up > 0 && t - me.up > 170 && (far > GONE || me.still > STILL || (t - me.up > 900 && fast < 4 && far > 14))
       if (!calm) me.back = 0
       else if (!me.back) me.back = t
       for (const [i, b] of me.birds.entries()) {

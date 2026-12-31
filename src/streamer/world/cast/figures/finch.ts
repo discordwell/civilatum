@@ -73,9 +73,12 @@ const FOLDED: readonly Part[] = [
   ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.12 - 0.015 * k, -0.115 + 0.062 * k], [-0.6 + 0.045 * k, 0.0 + 0.043 * k], 0.024 - 0.006 * k, 0.03 + 0.009 * k, { wide: 0.062 + 0.006 * most(0, k - 2), paint: ['black', 'yellow', 'white'], patch: (l) => l - 0.33 + 0.01 * k, band: (l) => 0.66 - 0.055 * k - l })),
   // The row that covers them: yellow, and black where it begins.
   ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.22 - 0.008 * k, -0.14 + 0.062 * k], [-0.09 + 0.012 * k, -0.135 + 0.066 * k], 0.006, 0.066 + 0.006 * k, { wide: 0.056, paint: ['black', 'yellow', 'yellow'], patch: (l) => 0.12 - l, blunt: true })),
-  // And small ones over those, up to his shoulder.
-  ...[0, 1, 2, 3, 4].map((k) => lies([0.3, -0.115 + 0.07 * k], [0.06, -0.12 + 0.072 * k], 0, 0.079 + 0.005 * k, { wide: 0.056, paint: ['black', 'black', 'black'], near: 1, blunt: true })),
-  ...[0, 1, 2, 3].map((k) => lies([0.36, -0.075 + 0.075 * k], [0.165, -0.085 + 0.078 * k], 0, 0.084 + 0.005 * k, { wide: 0.058, paint: ['black', 'tawny', 'black'], patch: (l) => l - 0.05, blunt: true })),
+  // And small ones over those, up to his shoulder: too small to be feathers of their own.
+  {
+    stuff: 'plumage', paint: ['black', 'tawny'], bone: 'foldR', pair: true, soft: 0.07, cell: 0.85, up: [-1, 0.06, 0], round: [0.1, 0.05, 0], worn: (p) => rows(p) * 1.35,
+    patch: (p) => least(0.335 - p[0] - 0.25 * Math.abs(p[1] - 0.02), 0.185 - p[1]),
+    lumps: [{ at: [0.21, 0.02, 0.292], r: [0.17, 0.205, 0.128] }, { at: [0.1, 0.035, 0.31], r: [0.13, 0.19, 0.115] }],
+  },
 ]
 /** To the back and out: which way a feather of a stretched wing points, `a` radians from straight back. */
 const fan = (a: number): V3 => [-Math.cos(a), 0, Math.sin(a)]
@@ -107,7 +110,7 @@ const claw = (a: number, long: number): Part => ({ stuff: 'hoof', paint: ['leg',
 export const FINCH = figure({
   id: 'goldfinch', alp: true, cell: 0.04, reach: 1.95,
   bones: { body: [0, 0, 0], head: NECK, jaw: h(0.17, -0.055), tail: TAIL, foldR: [0.3, 0.1, 0.3], foldL: [0.3, 0.1, -0.3], armR: [0, 0, 0], armL: [0, 0, 0], handR: WRIST, handL: [WRIST[0], WRIST[1], -WRIST[2]], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { tawny: 0xa97b4c, white: 0xf1e9da, black: 0x17141a, red: 0xb51a14, yellow: 0xf2bd16, bill: 0xe6cdb4, horn: 0x4a3b38, leg: 0xb98872, brown: 0x3a2013 },
+  paints: { tawny: 0xa97b4c, white: 0xf1e9da, black: 0x17141a, red: 0xb51a14, yellow: 0xf2bd16, bill: 0xf2d8bf, horn: 0x4a3b38, leg: 0xb98872, brown: 0x3a2013 },
   skins: [
     {
       stuff: 'plumage', paint: ['tawny', 'white', 'black'], bone: 'body', soft: 0.12, up: [-1, 0.06, 0], round: [0.1, 0.05, 0], patch: white, seam: mask, band: black, worn: rows,
@@ -128,7 +131,7 @@ export const FINCH = figure({
     { stuff: 'hoof', paint: ['bill', 'horn'], bone: 'head', worn: (p) => 0.75 * smooth((p[0] - HEAD[0] - 0.3 + 1.2 * most(0, p[1] - HEAD[1] + 0.05)) / 0.15), line: { path: through([h(0.17, -0.02), h(0.27, -0.035), h(0.36, -0.058), h(0.435, -0.085)]), r: (t) => 0.082 * (1 - t) ** 0.8 + 0.004, wide: () => 0.86, steps: 12, sides: 14 } },
     { stuff: 'hoof', paint: ['bill', 'horn'], bone: 'jaw', worn: (p) => 0.6 * smooth((p[0] - HEAD[0] - 0.31) / 0.12), line: { path: through([h(0.16, -0.075), h(0.25, -0.083), h(0.33, -0.086), h(0.405, -0.088)]), r: (t) => 0.056 * (1 - t) ** 0.8 + 0.003, wide: () => 0.95, steps: 9, sides: 12 } },
     { stuff: 'dark', paint: 'horn', bone: 'head', pair: true, near: 1, bead: { at: h(0.245, 0.018, 0.045), r: [0.016, 0.009, 0.007], out: [0.4, 0.5, 0.75] } },
-    { stuff: 'pearl', paint: ['black', 'brown'], bone: 'head', pair: true, worn: -1, bead: { at: h(0.102, 0.04, 0.192), r: [0.058, 0.057, 0.046], out: EYE } },
+    { stuff: 'pearl', paint: ['black', 'brown'], bone: 'head', pair: true, worn: -1, bead: { at: h(0.1, 0.04, 0.184), r: [0.058, 0.057, 0.04], out: EYE } },
     ...TAILED, ...FOLDED, ...STRETCHED,
     { stuff: 'hoof', paint: ['leg', 'horn'], bone: 'footR', pair: true, worn: 0.1, seam: () => 0.035, line: { path: through([[0, 0.03, 0], [-0.03, 0.16, 0.0], [-0.02, 0.3, 0.0]]), r: (t) => 0.021 + 0.03 * t ** 5, steps: 6, sides: 8 } },
     ...[-0.4, 0.02, 0.44].map((a) => claw(a, 0.21)), claw(Math.PI, 0.17),
