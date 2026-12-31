@@ -50,5 +50,7 @@ export const ALP = {
   sawn: 87, split: 88, dust: 89, resin: 90,
   /** The soft needles of a larch. */
   tuft: 91,
+  /** Needles that somebody has piled up. */
+  duff: 92,
 } as const
 export type AlpStuff = keyof typeof ALP

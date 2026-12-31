@@ -162,6 +162,19 @@ vec3 sawdust(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
   vec4 r=about(P,n);
   return softlit(lin(c),n,way,sun,r,.55);
 }
+/** Needles on a heap, seen from three sides at once: where it is steep they hang down it. */
+vec3 piled(vec3 P, vec3 n, vec3 paint, vec3 way, float px){
+  float up_=smoothstep(.75,.95,n.y), fine=1.-smoothstep(.015,.12,px);
+  vec4 a=tiled(P.xz,${TILE.needles}.,${METRES.needles.toFixed(1)}), b=tiled(vec2(P.x-P.z,P.y*1.3)*.72+.2,${TILE.needles}.,${METRES.needles.toFixed(1)});
+  vec4 t=a.b*up_+.1>b.b*(1.-up_)+.12*blots(P.xz/3.).g?a:b;
+  vec3 c=mix(vec3(.31,.21,.15),vec3(.56,.335,.19),smoothstep(.1,.85,t.a+.35*(blots(P.xz/4.+P.y*.1).r-.5)));
+  c=mix(c,vec3(.66,.49,.30),step(.86,t.a)*.8);
+  c*=paint*2.3*mix(.9,mix(.2,1.2,smoothstep(.05,.8,t.b)),fine);
+  n=normalize(n+fine*1.1*vec3(t.r*2.-1.,.25*(t.b-.5),t.g*2.-1.));
+  float sun=sunbeam(P,n);
+  vec4 r=about(P,n);
+  return softlit(lin(c),n,way,sun,r,.3);
+}
 /** A drop of resin: the sun is in it. */
 vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
   float e=1.-max(dot(n,-way),0.), sun=sunbeam(P+n*.1,vec3(0.,1.,0.));
@@ -176,7 +189,7 @@ vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
 /** In draw/surface.ts, before anything of the island's is asked. */
 export const WOODSTUFF = `
 bool wooden(out vec4 color){
-  if(S<${ALP.spruce}.||S>${ALP.tuft}.) return false;
+  if(S<${ALP.spruce}.||S>${ALP.duff}.) return false;
   vec3 way=P-eye, n=N/max(length(N),1e-5), lit;
   float far=length(way), px=sizes.z*far;
   way/=max(far,.001);
@@ -189,6 +202,7 @@ bool wooden(out vec4 color){
   else if(S==${ALP.split}.) lit=splits(P,n,on.z>.01?on.xy:flatten(Q,M),C,own,way,px);
   else if(S==${ALP.dust}.) lit=sawdust(P,n,C,way,px);
   else if(S==${ALP.resin}.) lit=amber(P,n,C,way);
+  else if(S==${ALP.duff}.) lit=piled(P,n,C,way,px);
   else {
     if(dot(n,way)>0.) n=-n;
     lit=softlit(lin(C),n,way,sunbeam(P,vec3(0.,1.,0.)),about(P,vec3(0.,1.,0.)),.9);

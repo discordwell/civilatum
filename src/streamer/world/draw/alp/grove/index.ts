@@ -10,6 +10,8 @@ import { bindTexture, pass, type GL, type Pass, type Target } from '../../gpu'
 import type { Counted } from '../../still'
 import { styled } from '../../surface'
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground'
+import { alarmed } from '../../../alp/places/wood/anthill'
+import { ants } from './ants'
 import { DUST, DUST_FRAGMENT, DUST_VERTEX, PILLAR, pillar, SHAFT_FRAGMENT, SHAFT_VERTEX } from './shafts'
 import { SPRIG_FRAGMENT, SPRIG_VERTEX } from './sprig'
 import { WOODY } from './stuffs'
@@ -41,7 +43,7 @@ export function groves(gl: GL, w: World) {
   let programs: { ground: Pass; sprig: Pass; shaft: Pass; dust: Pass } | null = null
   const all = () => (programs ??= { ground: pass(gl, GROUND_VERTEX, GROUND_FRAGMENT, [...styled('alp'), 'GROUND']), sprig: pass(gl, SPRIG_VERTEX, SPRIG_FRAGMENT, [...styled('alp'), 'SPRIG']),
     shaft: pass(gl, SHAFT_VERTEX, SHAFT_FRAGMENT, [...styled('alp'), 'SHAFT']), dust: pass(gl, DUST_VERTEX, DUST_FRAGMENT, [...styled('alp'), 'DUST']) })
-  let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject; web: ReturnType<typeof spun> } | null = null
+  let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject; web: ReturnType<typeof spun>; ants: ReturnType<typeof ants> } | null = null
   /** The picture without its depth: that is read here. */
   const loose = gl.createFramebuffer()!
   function* load(): Generator<void> {
@@ -73,7 +75,7 @@ export function groves(gl: GL, w: World) {
     buffer(gl.ARRAY_BUFFER, Float32Array.of(0, 1, 2, 3))
     attribute(0, 1, 1, 0)
     gl.bindVertexArray(null)
-    made = { grove, cloths: list, pillars, grains, web: spun(gl, grove.web) }
+    made = { grove, cloths: list, pillars, grains, web: spun(gl, grove.web), ants: ants(gl, grove.ants, grove.hill) }
     yield* wooden.load()
   }
   let loading: Generator<void> | null = load()
@@ -141,7 +143,7 @@ export function groves(gl: GL, w: World) {
       p.int('woody', WOODY)
     },
     /** What hides and is hidden. `begin` gives a program what they all get. */
-    draw(_s: State, view: View, level: number, begin: (p: Pass) => void, cost: Counted): void {
+    draw(s: State, view: View, level: number, begin: (p: Pass) => void, cost: Counted): void {
       if (loading) for (const _ of me.load());
       const { grove, cloths } = made!, see = planes(view.vp), { ground } = all(), [x, , z] = view.at
       const { floor } = grove
@@ -172,6 +174,7 @@ export function groves(gl: GL, w: World) {
         counted[`${kind} ${near}`] = [n, (one.n / 3) * n]
       }
       gl.bindVertexArray(null)
+      made!.ants.draw(alarmed(s), view, begin, level, cost)
     },
     /** What one sees in the air, over all that is there: when the picture is settled. */
     air(s: State, view: View, screen: Target, level: number, begin: (p: Pass) => void, cost: Counted): void {
@@ -218,10 +221,11 @@ export function groves(gl: GL, w: World) {
       gl.enable(gl.DEPTH_TEST)
     },
     counted,
-    tries(): void { all(); made?.web.tries() },
+    tries(): void { all(); made?.web.tries(); made?.ants.tries() },
     dispose(): void {
       wooden.dispose()
       made?.web.dispose()
+      made?.ants.dispose()
       gl.deleteFramebuffer(loose)
       for (const b of buffers) gl.deleteBuffer(b)
       for (const a of arrays) gl.deleteVertexArray(a)

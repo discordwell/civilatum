@@ -29,6 +29,9 @@ const KINDS: Record<string, readonly Part[]> = {
   pancake: [['sack', 1.5, 0.7], ['flap', 1, 0.7, 0.01], ['plank', 0.8, 0.6, 0.01]], peel: [['flap', 0.7, 1.4], ['creak', 0.5, 1.7, 0.08]], rounds: [['cork', 0.9, 1.1]],
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- the alp
+  // (The wood: a mushroom, the larch that lets go, the web that has him, its drops, and how it lets him down; a cone from branch to branch and on the ground; the ants; the squirrel.)
+  mushroom: [['boing', 0.55, 0.8], ['plop', 0.5, 0.7, 0.02]], larch: [['creak', 1, 0.7], ['boing', 0.9, 0.55, 0.14], ['whoosh', 1.3, 0.9, 0.16]], web: [['boing', 0.8, 1.5], ['hiss', 0.3, 2, 0.02]], dew: [['drip', 0.5, 2.2], ['drip', 0.4, 2.6, 0.05], ['drip', 0.4, 2.4, 0.11], ['drip', 0.35, 2.9, 0.16], ['drip', 0.3, 2.7, 0.24], ['water', 0.3, 1.7, 0.1]],
+  lets: [['boing', 0.4, 1.9]], knock: [['tonk', 0.35, 0.9]], cone: [['sack', 0.7, 1.2], ['tonk', 0.5, 0.8, 0.02], ['tonk', 0.25, 0.9, 0.7]], ants: [['hiss', 0.14, 2.6]], squirrel: [['tk', 0.5, 1.4], ['tk', 0.5, 1.5, 0.09], ['tk', 0.45, 1.4, 0.17]],
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
   // Those who live there (alp/folk/), until each has a voice of his own.
   'frog-hops': [['whoosh', 0.35, 1.5]], 'frog-lands': [['plop', 0.7, 0.8]], ouch: [['peep', 0.5, 1.25]], grasshopper: [['hiss', 0.14, 2.2]], trout: [['whoosh', 0.3, 1.6]], nestlings: [['peep', 0.35, 1.5], ['peep', 0.3, 1.6, 0.07], ['peep', 0.35, 1.45, 0.15], ['peep', 0.3, 1.65, 0.24]],

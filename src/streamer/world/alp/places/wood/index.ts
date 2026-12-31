@@ -1,19 +1,22 @@
 import type { Grove, Place, Site, World } from '../../../types'
 import { nothing } from '../../flora/sown'
+import { anthill, colony, lies } from './anthill'
 import { roots, trunk } from './bark'
 import { land, PATHS } from './land'
 import { larch } from './larch'
 import { hollow, log } from './log'
 import { mushrooms } from './mushrooms'
+import { cones, drops } from './cones'
 import { cutter } from './cutter'
-import { carpet, floor } from './floor'
+import { carpet, floor, ground } from './floor'
 import { HEDGEHOG, ROOFS, TRUNKS, WOOD } from './plan'
 import { standing } from './sown'
+import { squirrels } from './squirrel'
 import { threads, web } from './web'
 
 function* grove({ land }: World): Generator<void, Grove> {
   const on = yield* floor(land)
-  return { floor: on, standing: yield* standing(land, on), web: threads() }
+  return { floor: on, standing: yield* standing(land, on), web: threads(), ants: colony(), hill: lies(ground(land).y) }
 }
 
 export const wood: Place = {
@@ -33,8 +36,11 @@ export const wood: Place = {
     mushrooms(site)
     yield
     yield* cutter(site)
+    anthill(site)
     web(site)
     larch(site)
+    cones(site)
+    squirrels(site, drops)
     yield
     site.spot('hedgehog.home', HEDGEHOG.x, HEDGEHOG.z, HEDGEHOG.yaw)
     site.spot('gate', -156, -170, Math.PI)
