@@ -179,11 +179,19 @@ function talks(s: State, f: Flock, kin: Kin): void {
 /** Ticks he has to have been in the air to come down on his belly, and for which he lies there. */
 const LONG_WAY = 70, FLAT = 34
 
+/** Does he stand between the two, seen from above? */
+function before([x, , z]: V3, eye: V3, to: V3): boolean {
+  const [dx, dz] = [to[0] - eye[0], to[2] - eye[2]], l = dx * dx + dz * dz || 1, u = ((x - eye[0]) * dx + (z - eye[2]) * dz) / l
+  return u > 0 && u < 0.85 && Math.hypot(eye[0] + dx * u - x, eye[2] + dz * u - z) < 2.2
+}
+
 export function drawFlock(sink: Sink, s: State, shot: Shot): void {
   const him = s.fall?.him.at ?? s.ride.at
   for (const kin of ['flock', 'herd'] as const) s.gifts?.[kin]?.all.forEach((d: Me, i) => {
     const far = Math.hypot(d.at[0] - shot.at[0], d.at[1] - shot.at[1], d.at[2] - shot.at[2])
     if (far > 130) return
+    // An ox right before the lens is all one sees: "the bull's giant snout covers the left third, pity in just this moment".
+    if (kin === 'herd' && (far < 5 || before(d.at, shot.at, him) || before(d.at, shot.at, shot.aim))) return
     const age = s.tick - d.tick, left = d.leaves ? d.leaves - s.tick : 1e9
     const size = (kin === 'herd' ? 0.92 : 1.28) * Math.min(1, age / 12, left / 14) * (age < 24 ? 1 + 0.35 * Math.sin((age / 24) * Math.PI) : 1)
     if (size <= 0.02) return

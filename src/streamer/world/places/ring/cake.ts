@@ -43,12 +43,17 @@ function cake(s: Sink, o: V3, slip: number, dents: number, flame: { lean: number
   puff(s, at(fire, [0, 0.12 * flame.tall, 0]), [0.055, 0.12 * flame.tall, 0.055], white, 6, STUFF.glow)
 }
 
-/** The party as a cake has it in its head: hats, eyes, a table. */
+/** The party as a cake has it in its head: a table, somebody in a paper hat on each side, and in the middle of it all the cake. (It had been three cones, and a stranger took it to the stands
+ * of the race, where a hundred of them sit: "three cones on a bench is exactly what it thinks of! ... but nothing happens", 2026-12-31.) */
 function wanted(s: Sink): void {
   const f = turned([0, 0, 0], 0)
   box(s, at(f, [0, -0.3, 0]), [0.62, 0.05, 0.2], white)
   for (const x of [-0.5, 0.5]) box(s, at(f, [x, -0.45, 0]), [0.04, 0.14, 0.1], oak)
-  for (const [i, x] of [-0.42, 0, 0.42].entries()) {
+  // Itself, larger than anybody.
+  for (const [r, y, h, c] of [[0.25, -0.25, 0.17, rose], [0.18, -0.08, 0.15, cream], [0.11, 0.07, 0.12, teal]] as const) lathe(s, at(f, [0, y, 0.16]), [[0, r], [h, r * 0.97], [h + 0.01, r * 0.9]], c, 16)
+  line(s, f, [0, 0.19, 0.16], [0, 0.34, 0.16], 0.025, white, 5)
+  puff(s, at(f, [0, 0.4, 0.16]), [0.045, 0.075, 0.045], gold, 7)
+  for (const [i, x] of [-0.46, 0.46].entries()) {
     const g = at(f, [x, -0.12, -0.2])
     lathe(s, g, [[0, 0.19], [0.17, 0.13, white], [0.26, 0.1], [0.42, 0.03]], hex(0xff6018), 9)
     for (const k of sides) {
