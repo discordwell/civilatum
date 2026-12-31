@@ -179,8 +179,9 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     lit+=glow*sun*(.065+.1*crumbs)*shine(dot(w,hv),33.)*(.4+nap.a);
     lit*=(1.-.27*smoothstep(.836,.89,rind))*falls;
     if(blurs>0.){
-      vec3 pit=mix(vec3(.66,.25,.03),vec3(.5,.115,.008),hollow);
-      lit=mix(lit,painted(pit,w,sun*.5,around,.52)*falls+pit*his*besideHim(w,sun)*.3,smoothstep(0.,.8,hollow)*.95*blurs);
+      // Hollow all the same: dark in its middle and light where it runs out.
+      vec3 pit=mix(vec3(.6,.21,.022),vec3(.5,.165,.015),smoothstep(.15,.85,hollow));
+      lit=mix(lit,painted(pit,w,sun*.5,around,.52)*falls+pit*his*besideHim(w,sun)*.3,smoothstep(.04,.6,hollow)*blurs);
       inside*=1.-blurs;
     }
     if(inside>0.){

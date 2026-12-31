@@ -48,9 +48,12 @@ function footOf(w: World, r: Wheel): Foot {
   const floor = own && gives.bit === 'blade' ? meadow(gives, own) : gives, tar = r.floor === 'road' || r.floor === 'rubber'
   const ground = own ?? floor.dark ?? floor.tint ?? [0.72, 0.68, 0.62]
   // Dust is the floor in the light, and never smoke: what is dark blue as tarmac is pale and grey as dust.
-  const dust = floor.tint ? (own && !tar ? mix3(floor.tint, own, 0.35) : floor.tint) : mix3(ground, WHITE, 0.34)
+  // (And lighter than that floor: a cloud takes half the light, and in the sun it had been as bright as what it lay on, and not there.)
+  const dust = mul(floor.tint ? (own && !tar ? mix3(floor.tint, own, 0.35) : floor.tint) : mix3(ground, WHITE, 0.34), LIGHT)
   return { at: r.at, ahead, right, up: r.up, floor, ground, dust, party: tar && FEASTS.includes(placeOf(w, r.at)) }
 }
+/** How much lighter dust is than its floor. */
+const LIGHT = 1.2
 /** Where there is always something to throw confetti for. */
 const FEASTS = ['rally', 'flips']
 const placeOf = ({ land: { half, cell, side, place }, map }: World, [x, , z]: V3): string => map.places?.[place?.[Math.round((z + half) / cell) * side + Math.round((x + half) / cell)] ?? -1]?.id ?? ''
@@ -240,8 +243,10 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   })
   // From a walk on two or three good ones a second, out from under him to both sides, where one sees them.
   if (v > 4) owe('puffs', ((2.4 + 1.4 * fast) / 60) * clamp(floor.dust * 3), () => {
-    const side = next(fx) < 0.5 - 0.4 * outside ? -1 : 1
-    dust(fx, add(add(add(r.at, f.ahead, (-0.25 - 0.3 * next(fx)) * way), f.up, 0.12), f.right, side * (0.5 + 0.1 * next(fx))), add(add(mul(f.ahead, r.v * (0.42 + 0.2 * next(fx))), f.right, side * (1.7 + 1.1 * next(fx))), f.up, 0.8 + 0.5 * next(fx)), f.dust, 0.2 + 0.05 * fast, 1.6, 52)
+    const side = next(fx) < 0.5 - 0.4 * outside ? -1 : 1, at = add(add(add(r.at, f.ahead, (-0.35 - 0.3 * next(fx)) * way), f.up, 0.1), f.right, side * 0.5)
+    // Each is a few lumps, the one that sets out first the largest: a single one is a round spot.
+    const runs = r.v * (0.24 + 0.12 * next(fx)), out = side * (1.2 + 0.9 * next(fx))
+    for (const k of [1, 0.75, 0.55, 0.45]) dust(fx, add(add(at, f.ahead, pm(fx) * 0.22), f.right, side * 0.24 * next(fx)), add(add(mul(f.ahead, runs * (0.8 + 0.4 * next(fx))), f.right, out * (0.6 + 0.6 * next(fx))), f.up, 0.45 + 0.75 * next(fx)), f.dust, (0.17 + 0.05 * fast) * k, 0.95, 50)
   })
   owe('bits', floor.bits * (0.42 * fast + 0.12 * clamp(v - 5.5) + 1 * skid * clamp(v / 6) + 0.12 * lies * fast), () => {
     const up = 1 + 2.6 * next(fx) * (0.5 + 0.6 * fast + 0.5 * skid)
