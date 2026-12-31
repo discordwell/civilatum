@@ -36,7 +36,7 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number, pitch: number) {
   const throws = ease(since / 5)
   toward(p, ease(since / 2), {
     ...(grand > 0.5 ? FACES.glad : FACES.hop), yaw: eye * 0.2, turn: eye * 0.48, roll: -0.16, nod: 0.24 * big, up: 1.02 + 0.3 * big, coil: 0, gaze: [5, 4, 0],
-    hands: pair(mix(-0.4, 0.2, throws), mix(-0.5, 0.42 + 0.3 * big, throws), 0.86), feet: [[-0.42, 0.26 + 0.1 * big, -0.17], [0.24, 0.62 + 0.16 * big, 0.2]], toes: [-1.1, 0.1], ears: -0.9, curl: 0.12, lift: -0.65, wag: 0.2, shell: 0, splay: 0.2,
+    hands: pair(mix(-0.4, 0.2, throws), mix(-0.5, 0.42 + 0.26 * big, throws), 1), feet: [[-0.42, 0.26 + 0.1 * big, -0.17], [0.24, 0.62 + 0.16 * big, 0.2]], toes: [-1.1, 0.1], ears: -0.9, curl: 0.12, lift: -0.65, wag: 0.2, shell: 0, splay: 0.2,
   })
   // On the way up his legs run on, on nothing, and his arms beat like wings that do not carry; the tail goes round behind him.
   const runs = ease((since - 5) / 5), a = t * 17, beat = Math.sin(t * 25)

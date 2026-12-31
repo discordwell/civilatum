@@ -74,7 +74,8 @@ const crane: Idea = { long: 3.1, level: true, plays(p, t, me) {
 const snack: Idea = { long: 3.4, plays(p, t, me) {
   const { eye, near } = me, looks = between(t, 0, 0.62, 0.14), down = between(t, 0.55, 1.12, 0.14), tears = Math.max(0, 1 - Math.abs(t - 0.98) / 0.09), eats = between(t, 1.1, 2.12, 0.12), caught = between(t, 2.08, 2.68, 0.06), hides = ease((t - 2.6) / 0.16) * ease((3.4 - t) / 0.2)
   toward(p, looks, { ...FACES.unsure, smile: -0.2, yaw: eye * 0.4, turn: eye * (t < 0.32 ? 0.95 : 0.1), nod: 0.06, ears: 0.8, gaze: [t < 0.32 ? -1 : 4, 1, near * 2], hands: pair(0.4, 0.02, 0.16), you: 0 })
-  toward(p, down, { ...FACES.strain, yaw: eye * 0.3, hips: eye * 0.2, roll: -0.42 + 0.3 * tears, coil: 0.25, up: 0.5 + 0.1 * tears, fore: -0.06, turn: eye * 0.12, nod: -0.3, gaze: [0.5, 0, 0.3 * near], you: 0, ears: -0.3, lift: 0.6, wag: 1 })
+  // Not a hard face, he is up to something: with his brows down he looked as if he meant it badly.
+  toward(p, down, { ...FACES.sheepish, brow: 0.15, smile: 0.45, low: 0.45, wry: 0.5 * near, grit: 0.5 * tears, yaw: eye * 0.3, hips: eye * 0.2, roll: -0.42 + 0.3 * tears, coil: 0.25, up: 0.5 + 0.1 * tears, fore: -0.06, turn: eye * 0.12, nod: -0.3, gaze: [0.5, 0, 0.3 * near], you: 0, ears: -0.3, lift: 0.6, wag: 1 })
   const chews = Math.sin(t * 34)
   toward(p, eats, { ...FACES.glad, shut: 0.75, low: 0.7, mouth: 0.26 + 0.2 * chews, cheeks: 0.9 + 0.3 * chews, yaw: eye * 0.36, turn: eye * 0.44, nod: -0.02 + 0.03 * chews, ears: 0.2 + 0.1 * chews, hands: pair(0.56, 0.24 + 0.02 * chews, 0.13), wag: 1, lift: 0.4, you: 0 })
   // Not a muscle moves.
@@ -111,7 +112,7 @@ const toss: Idea = { long: 3.3, free: true, plays(p, t, me) {
   if (since >= 0) {
     // Dark. Then a paw comes, and pushes it up; and there you are.
     const knock = Math.exp(-since * 9) * Math.cos(since * 24), dark = 1 - ease((t - DOWN - 0.8) / 0.2), much = ease((3.3 - t) / 0.2)
-    toward(p, much, { ...turnsInto(FACES.sheepish, FACES.unsure, dark), yaw: eye * 0.36, turn: eye * 0.44, nod: 0.03 - 0.14 * knock, cock: 0.16 * near * dark, slip: -0.66 * dark, shell: -0.09 * dark, up: 0.54 - 0.16 * knock, coil: 0.4 * Math.max(0, knock), ears: -0.6 * dark + 0.3, hands: pair(0.12, -0.05, 0.86), splay: 0.7 * dark, you: 1 })
+    toward(p, much, { ...turnsInto(FACES.sheepish, FACES.unsure, dark), yaw: eye * 0.36, turn: eye * 0.44, nod: 0.03 - 0.14 * knock, cock: 0.16 * near * dark, slip: -0.6 * dark, shell: -0.03 * dark, up: 0.54 - 0.16 * knock, coil: 0.4 * Math.max(0, knock), ears: -0.6 * dark + 0.3, hands: pair(0.12, -0.05, 0.86), splay: 0.7 * dark, you: 1 })
     toward(p, finds, { hands: both(me, [0.12, -0.2, near * 0.66], [0.52, 0.72 + 0.16 * (1 - dark), -near * 0.5]), arms: 1.1 })
   }
   if (!up) return
@@ -124,7 +125,7 @@ const polish: Idea = { long: 3.4, plays(p, t, me) {
   const { eye, near } = me, bends = between(t, 0.08, 2.55, 0.22), breath = between(t, 0.3, 0.72, 0.1), rubs = between(t, 0.72, 1.7, 0.12), looks = between(t, 1.66, 2.3, 0.12), slips = between(t, 2.26, 2.62, 0.05), a = t * 21
   toward(p, bends, { ...FACES.calm, yaw: eye * 0.42, hips: eye * 0.24, roll: -0.34, coil: 0.12, fore: -0.08, up: 0.58, turn: eye * 0.16, nod: -0.22, ears: 0.2, gaze: [0.35, 0, near * 0.6], lift: 0.5, wag: 0.5, you: 0 })
   toward(p, breath, { mouth: 0.4, pucker: 0.9, cheeks: 0.7 * between(t, 0.26, 0.46, 0.08), arch: 0.5, nod: -0.32 })
-  toward(p, rubs, { ...FACES.works, wry: 0.7 * near, side: 0.05 * Math.sin(a), nod: -0.24 + 0.03 * Math.sin(a) })
+  toward(p, rubs, { ...FACES.works, brow: -0.25, smile: -0.2, wry: 0.7 * near, side: 0.05 * Math.sin(a), nod: -0.24 + 0.03 * Math.sin(a) })
   // This side; the other side; that smile.
   toward(p, looks, { ...FACES.glad, mouth: 0.3, arch: 0.7, nod: -0.36, cock: 0.3 * near * Math.sin((t - 1.66) * 9), up: 0.5, ears: 0.6 })
   toward(p, slips, { ...FACES.alarm, wide: 1, mouth: 0.4, roll: -0.62, up: 0.42, nod: 0.1, ears: 1, wag: 1, lift: 1 })

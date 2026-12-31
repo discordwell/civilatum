@@ -10,8 +10,8 @@ import type { State, Wheel } from '../types'
 
 export const spread = 1.16, squash = 0.45
 
-/** Radians before and after the middle of the gap from which on he is off it, seconds that takes at the least; how high his feet go, and how high all of him. */
-const HOP = { wide: 0.62, lasts: 0.18, feet: 0.36, body: 0.27 }
+/** Radians before and after the middle of the gap from which on he is off it, seconds that takes at the least; how high his feet go; and he himself a little higher, or they would be in his belly. */
+const HOP = { wide: 0.62, lasts: 0.18, feet: 0.36, body: 0.4 }
 
 // Eight footprints in the cheese's own frame. Skip the ninth where the slice
 // is missing. During stance the same point on the rind stays under the heel.
