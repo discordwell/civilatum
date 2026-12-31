@@ -1,4 +1,4 @@
-import { add, clamp, dice, mix3, mul, Sink, stamp, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
@@ -11,7 +11,7 @@ export const FLOOR = 22.4
 /** The way out: from where to where, how high at its sides and in its middle, and how deep the wall is. */
 export const DOOR = { from: 9, to: 19, side: 36.6, top: 39.6, in: 41, out: 48.3 } as const
 export const ROOM = { x0: -18, x1: 38, z0: -40, z1: 41, spring: 30.4, crown: 41.4 } as const
-const LIME: RGB = [0.66, 0.63, 0.56], BARE: RGB = [0.42, 0.4, 0.37], DAMP: RGB = [0.27, 0.29, 0.2], GREY: RGB = [0.52, 0.485, 0.42]
+const LIME: RGB = [0.7, 0.68, 0.63], BARE: RGB = [0.42, 0.4, 0.37], DAMP: RGB = [0.27, 0.29, 0.2], GREY: RGB = [0.52, 0.485, 0.42]
 
 const midX = (DOOR.from + DOOR.to) / 2, halfX = (DOOR.to - DOOR.from) / 2
 /** How high the opening is there. */
@@ -39,27 +39,13 @@ function cut(s: Sink, p: readonly [V3, V3, V3, V3], deep: number, n: number): vo
 }
 
 export function* walls(site: Site): Generator<void, void, void> {
-  // The wall to the south: lime and rubble in three pieces round its door, and in it the stones, each another, as they came out of the brook. Where the lime has held they are only bumps under it.
-  const face = (x: number, y: number): V3 => [x, y, DOOR.out + 0.5 * bulge(x, y) + 0.02]
+  // The wall to the south, in three pieces round its door. Its stones are the painter's (ALP.wall): courses of them, each another; here is only how the whole of it bulges, and where the lime has held.
+  const face = (x: number, y: number): V3 => [x, y, DOOR.out + 0.8 * bulge(x, y) + 0.05]
   const wall = (x0: number, x1: number, low: (x: number) => number, nu: number, nv: number) => (s: Sink): void =>
     skin(s, nu, nv, (u, v) => { const x = x0 + (x1 - x0) * u, y = low(x) + (46.4 - low(x)) * v; return face(x, y) }, { c: (_u, _v, p) => mul(washed(p[0], p[1], 48, 1), 0.98), stuff: ALP.wall })
   site.draw(wall(-42.4, DOOR.from - 0.9, () => 20.5, 44, 22), { floor: 'stone', seen: 600 })
   site.draw(wall(DOOR.to + 0.9, 42.4, () => 20.5, 20, 22), { floor: 'stone', seen: 600 })
   site.draw(wall(DOOR.from - 0.9, DOOR.to + 0.9, (x) => arch(clamp(x, DOOR.from, DOOR.to)) + 0.9, 14, 8), { floor: 'stone', seen: 600 })
-  yield
-  // They lie on their flat sides: so all of it is made in a wall half as long again, and drawn out.
-  const FLAT = 1.5, rubble = paving([-42 / FLAT, -46, 42 / FLAT, -21.6], 2.35, 0.2, 31, (u, z) => { const x = u * FLAT; return x > DOOR.from - 3.6 && x < DOOR.to + 3.6 && -z < arch(clamp(x, DOOR.from, DOOR.to)) + 3.2 ? 0 : 1 }).map(({ at, round }) => ({ at: [at[0] * FLAT, at[1]] as Point, round: round.map(([x, z]): Point => [x * FLAT, z]) }))
-  for (let i = 0; i < rubble.length; i += 24) {
-    site.draw((s) => {
-      const flat = new Sink()
-      rubble.slice(i, i + 24).forEach(({ at: [x, z], round }, k) => {
-        const n = i + k, c = washed(x, -z, 48, 1), bare = clamp((LIME[0] - c[0]) / (LIME[0] - BARE[0])), own: RGB = dice(n) < 0.3 ? [0.5, 0.45, 0.36] : dice(n) < 0.6 ? [0.44, 0.44, 0.43] : [0.54, 0.5, 0.42]
-        slab(flat, round, [x, 0.02 + 0.45 * bulge(x, -z), z], 0.06 + 0.22 * bare + 0.08 * dice(n + 4), [0.05 * (dice(n + 1) - 0.5), 0.05 * (dice(n + 2) - 0.5)], mix3(c, mul(own, 0.9), 0.75 * bare), ALP.wall, n)
-      })
-      stamp(s, flat, { o: [0, 0, DOOR.out - 0.02], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] })
-    }, { floor: 'stone', seen: 420 })
-    yield
-  }
   yield
   // Plain to bump into.
   site.draw((s) => {
@@ -88,7 +74,7 @@ export function* walls(site: Site): Generator<void, void, void> {
   yield
   // The way through it: its sides and what is over one's head, white, rubbed grey at the height of a hip and a milk can.
   site.draw((s) => {
-    const deep = (u: number): number => DOOR.out + 0.3 + (DOOR.in - DOOR.out - 0.6) * u, pale = (_u: number, _v: number, p: V3): RGB => mul(washed(p[0] + 40, p[1], p[2], 0.6), 1 - 0.22 * Math.exp(-(((p[1] - 27) / 2.6) ** 2)))
+    const deep = (u: number): number => DOOR.out + 0.3 + (DOOR.in - DOOR.out - 0.6) * u, pale = (_u: number, _v: number, p: V3): RGB => mul(washed(p[0] + 40, p[1] + 4, p[2], 0), 1 - 0.22 * Math.exp(-(((p[1] - 27) / 2.6) ** 2)))
     skin(s, 5, 9, (u, v) => { const y = 21.5 + (DOOR.side - 21.5) * v; return [DOOR.from + 0.12 * hills(u * 3, y * 0.6, 81) - 0.05, y, deep(u)] }, { c: pale, stuff: ALP.wall })
     skin(s, 5, 9, (u, v) => { const y = 21.5 + (DOOR.side - 21.5) * v; return [DOOR.to - 0.12 * hills(u * 3, y * 0.6, 82) + 0.05, y, deep(u)] }, { c: pale, stuff: ALP.wall, flip: true })
     skin(s, 5, 12, (u, v) => { const a = Math.PI * v; return [midX - Math.cos(a) * halfX, DOOR.side + Math.sin(a) * (DOOR.top - DOOR.side), deep(u)] }, { c: pale, stuff: ALP.wall })
@@ -103,7 +89,7 @@ export function* walls(site: Site): Generator<void, void, void> {
 /** The cellar's own stone: what is under one's wheel, the vault and its four arches. */
 export function* cellar(site: Site): Generator<void, void, void> {
   const { x0, x1, z0, z1, spring, crown } = ROOM, mid = (x0 + x1) / 2, half = (x1 - x0) / 2
-  const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8, p[2], 0.75), [0.36, 0.35, 0.32], 0.6 * rise(31, 41, p[1])), 0.72)
+  const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8 + 6, p[2], 0), [0.36, 0.34, 0.31], 0.6 * rise(31, 41, p[1])), 0.72)
   const stones = paving([x0 - 1, z0 - 1, x1 + 1, z1 + 1.2], 6.4, 0.16, 11)
   for (let i = 0; i < stones.length; i += 24) {
     site.draw((s) => stones.slice(i, i + 24).forEach(({ at, round }, k) => slab(s, round, [at[0], FLOOR - 0.12, at[1]], 0.1, [0.004 * (dice(i + k) - 0.5), 0.004 * (dice(i + k + 9) - 0.5)], mul(GREY, 0.86 + 0.26 * dice(i + k + 3)), ALP.flag, i + k)), { floor: 'stone', seen: 120, flat: true })
