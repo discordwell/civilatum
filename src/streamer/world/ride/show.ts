@@ -128,7 +128,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   }
   if (gone === 0) return c.eye
   // In the first picture of it no time has gone by yet: or all that goes softly would be over in it.
-  const ticks = gone > 90 ? 1 : gone, dt = ticks * DT
+  const ticks = gone < 0 || gone > 90 ? 1 : gone, dt = ticks * DT
   c.tick = s.tick
   if (s.hang) {
     const eye = beside(s, s.hang, shape)
