@@ -302,7 +302,9 @@ try {
         await behind(other)
         // Behind the other one it writes nothing, and looked at it goes on with him as he is now.
         await told(page, 'pagehide')
-        await Promise.all([page.waitForEvent('load', { timeout: 60000 * PATIENCE }), told(page, 'focus')])
+        const anew = page.waitForEvent('load', { timeout: 20000 * PATIENCE }).then(() => true, () => false)
+        await told(page, 'focus')
+        if (!(await anew)) return fail('the first tab, looked at again, goes on with the run it had, and writes that over the newer one')
         await drawn(page)
         if (await hats(page) !== 2) fail(`the first tab, looked at again, has ${await hats(page)} of 2 hats`)
         await finds(page, 'box')
