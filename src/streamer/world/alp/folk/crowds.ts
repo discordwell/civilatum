@@ -7,6 +7,7 @@ import { say } from '../../ride/moments'
 import type { Prop, Site, State, World } from '../../types'
 import { along, middle } from '../stream'
 import { ALP } from '../stuff'
+import { ROADS as PATHS } from '../ways'
 import { ANT } from './insects'
 import { skinOf } from './kit'
 import { marmot } from './marmot'
@@ -38,15 +39,26 @@ const LOADS: readonly Load[] = [
   ['egg', 0xf0eadb, ALP.shell, (s, c) => sheet(s, (u, v) => { const [x, y, z] = egg(0.26, 0.16, 0.16)(u, v); return [x, y + 0.14, z] }, 9, 6, c, ALP.shell)],
 ]
 const PROPS: readonly Prop[] = LOADS.map(([id, colour, , draw]) => ({ id: `alp.load.${id}`, seen: 60, draw: (s) => draw(s, hex(colour)) }))
-/** Their roads: over a path, where one has to see them. From, to. */
-const ROADS: readonly (readonly [V3, V3])[] = [[[-16, 0, 139], [22, 0, 133]], [[-170, 0, -190], [-146, 0, -164]], [[108, 0, 152], [120, 0, 184]]]
+/** Their roads: along a path of ours and slowly over it, on bare earth, where one has to see them: which path, from and to so many metres along it, and how far beside its middle at either end. */
+const ROADS: readonly (readonly [path: string, from: number, to: number, aside: number])[] = [['to-edge', 32, 66, 2.3], ['round', 846, 880, -3.4], ['round', 88, 124, 3.4]]
+/** A point of a path, so many metres along it and beside its middle. */
+function onPath(id: string, along_: number, aside: number): V3 {
+  const p = PATHS.find((r) => r.id === id)!.points as readonly (readonly [number, number])[]
+  let left = along_
+  for (let i = 1; i < p.length; i++) {
+    const [a, b] = [p[i - 1]!, p[i]!], l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (left <= l || i === p.length - 1) { const u = left / l; return [a[0] + (b[0] - a[0]) * u - ((b[1] - a[1]) / l) * aside, 0, a[1] + (b[1] - a[1]) * u + ((b[0] - a[0]) / l) * aside] }
+    left -= l
+  }
+  return [0, 0, 0]
+}
 const ANTS = 26, STRIDE = 1.15
 interface AntsMe { tick: number; him: V3 }
 function ants(site: Site, n: number): void {
-  const [from, to] = ROADS[n]!, dx = to[0] - from[0], dz = to[2] - from[2], long = Math.hypot(dx, dz), pen = new Pen(ANT as unknown as Figure), loads = PROPS.map((prop) => ({ prop, at: new Float32Array(ANTS * 12) as Float32Array, n: 0 }))
+  const [path, first, last, aside] = ROADS[n]!, from = onPath(path, first, -aside), to = onPath(path, last, aside), dx = to[0] - from[0], dz = to[2] - from[2], long = Math.hypot(dx, dz), pen = new Pen(ANT as unknown as Figure), loads = PROPS.map((prop) => ({ prop, at: new Float32Array(ANTS * 12) as Float32Array, n: 0 }))
   let world: World | null = null
   const line: { x: number; y: number; z: number }[] = []
-  const lay = (w: World): void => { for (let i = 0; i <= 60; i++) { const u = i / 60, k = Math.sin(u * 9 + n) * 0.7 + Math.sin(u * 23) * 0.25, x = from[0] + dx * u - (dz / long) * k, z = from[2] + dz * u + (dx / long) * k; line.push({ x, y: w.solid.under(x, 300, z)?.y ?? 0, z }) } }
+  const lay = (w: World): void => { for (let i = 0; i <= 60; i++) { const u = i / 60, k = Math.sin(u * 9 + n) * 0.5 + Math.sin(u * 23) * 0.2, [x, , z] = onPath(path, first + (last - first) * u, aside * (2 * u - 1) + k); line.push({ x, y: w.solid.under(x, 300, z)?.y ?? 0, z }) } }
   const place = (d: number, side: number, him: V3): V3 => {
     const u = clamp(d / long, 0, 0.9999) * 60, i = Math.floor(u), a = line[i]!, b = line[i + 1]!, k = u - i, p: V3 = [a.x + (b.x - a.x) * k - (dz / long) * side, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k + (dx / long) * side]
     // He stands on their road: then it goes round him.
