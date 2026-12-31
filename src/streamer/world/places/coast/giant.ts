@@ -27,7 +27,8 @@ type P2 = readonly [number, number]
 interface Pose { neck: readonly P2[]; pitch: number; jaw: number }
 
 const UP: Pose = { neck: [[5.2, 14.3], [5.9, 16.3], [5.5, 18.4], [4.5, 20.4], [4.1, 22.4], [4.6, 24.3], [5.9, 25.3]], pitch: 0, jaw: 0 }
-const DOWN: Pose = { neck: [[5.2, 14.3], [8.0, 14.2], [8.4, 11.2], [5.4, 9.1], [2.9, 7.0], [1.9, 4.6], [2.7, 2.6]], pitch: 0.47, jaw: 1.02 }
+// In a wide bow: it is nearly two metres thick, and in a tighter one its skin went through itself and stood out over the hat like a torn flap.
+const DOWN: Pose = { neck: [[5.2, 14.3], [8.3, 14.9], [10.3, 12.4], [8.7, 9.5], [5.2, 8.0], [2.2, 5.4], [2.7, 2.6]], pitch: 0.47, jaw: 1.02 }
 const HIGH: Pose = { neck: [[5.2, 14.3], [6.6, 16.2], [8, 18.2], [9.3, 20.2], [10.6, 22.2], [12, 24], [13.6, 25.4]], pitch: 0.73, jaw: 0 }
 /** On its back in the sea it lifts its head and looks at you, past its belly and over its toes. */
 const PEEKS: Pose = { neck: [[5.2, 14.3], [6.2, 16.4], [6.9, 18.7], [7.9, 20.8], [9.3, 22.1], [10.6, 22.1], [11.2, 21.2]], pitch: -1.36, jaw: 0 }

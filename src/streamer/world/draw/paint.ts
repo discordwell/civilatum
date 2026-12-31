@@ -198,6 +198,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     ground.bind(set.water, 4)
     ground.flood(cost)
     heaven(set, begin, view)
+    k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
+      begin(p)
+      gl.uniform1f(p.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
+      foams(gl, p, s)
+      ground.bind(p, 4)
+    }, cost)
     if (screen === k.screen) k.pools.draw(style, k.cuts.busy(), begin, view, width, height, s, cost)
     if (meadow) for (const part of [null, ...pieces]) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
       begin(p, part?.n)
@@ -354,6 +360,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
     const sky = weather(w, eye.at, look, s.night, s)
+    k.map!.bay.wear(style)
     k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
@@ -453,6 +460,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost()) return
       const k = ready(w)
       k.style(style)
+      k.map!.bay.wear(style)
       yield* k.load()
       yield* k.map!.load()
       yield* k.pools.load(w)

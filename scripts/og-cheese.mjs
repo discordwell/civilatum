@@ -39,6 +39,13 @@ const taken = async (width, height, scale, at, options) => {
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
   await page.addStyleTag({ content: '#boot, .cheese-buttons, .cheese-hint, .isle-goal { display: none !important }' })
   await page.waitForFunction(() => { pictures(1); return performance.getEntriesByName('cheese:first').length }, null, { polling: 20 })
+  // The first seconds of whoever comes by a link have only half of the island. Here all of it is waited for, and then he begins again: a rainbow stands behind the title.
+  await page.waitForFunction(() => { pictures(2); return !cheese.world.map.places.some((p) => p.later) }, null, { polling: 20, timeout: 120000 })
+  await page.keyboard.press('p')
+  await page.evaluate(() => pictures(12))
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await page.getByRole('button', { name: 'Are you sure?' }).click()
+  await page.waitForFunction(() => { pictures(1); return cheese.state().tick < 40 && !document.querySelector('[role=dialog]') }, null, { polling: 20, timeout: 60000 })
   // So many ticks of the run: the warming up takes as many pictures as it takes.
   await page.evaluate((till) => { while (cheese.state().tick < till) pictures(1) }, at)
   const picture = await page.screenshot(options)
@@ -46,7 +53,7 @@ const taken = async (width, height, scale, at, options) => {
   return picture
 }
 try {
-  const [from, till, step] = only ? only.split(',').map(Number) : [88, 88, 1]
+  const [from, till, step] = only ? only.split(',').map(Number) : [90, 90, 1]
   for (let at = from; at <= till; at += step) await taken(1200, 630, 1, at, { path: join(out, only ? `og-${at}.jpg` : 'og.jpg'), type: 'jpeg', quality: 90 })
   // He alone, twice as fine, and made small.
   const him = await taken(1200, 630, 2, from, { type: 'png', clip: { x: 128, y: 106, width: 306, height: 306 } })

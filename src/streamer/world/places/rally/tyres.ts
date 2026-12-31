@@ -13,10 +13,10 @@ const stack = (s: Sink, colour: readonly [number, number, number]) => {
         i === 1 ? colour : i ? hex(0x33374e) : tyreBlack, 32, STUFF.rubber, 'loop')
 }
 const stackOf = (id: string, colour: readonly [number, number, number]): Prop => ({
-  id: `rally.tyres.${id}`, plain: 23, draw: (s) => stack(s, colour),
+  id: `rally.tyres.${id}`, plain: 27, draw: (s) => stack(s, colour),
   far(s) {
     lathe(s, turned([0, 0, 0], 0), [[0, R * 0.92], [H * 0.3, R], [H * 0.95, R * 0.94, colour],
-      [H * 1.3, R], [H * 1.95, R * 0.94], [H * 2.4, R], [H * 3, R * 0.88]], tyreBlack, 10, STUFF.rubber, 'top')
+      [H * 1.3, R], [H * 1.95, R * 0.94], [H * 2.4, R], [H * 3, R * 0.88]], tyreBlack, 13, STUFF.rubber, 'top')
   },
   seen: 420,
 })
@@ -37,7 +37,12 @@ export function tyreWall(site: Site, s0: number, s1: number, side: (u: number) =
     const k = Math.max(1, far.findIndex((v) => v >= d - 1e-6))
     return mix3(line[k - 1], line[k], (d - far[k - 1]) / (far[k] - far[k - 1]))
   })
-  for (const [i, [x, y, z]] of spots.entries()) site.put(kinds[i & 1], x, z, { y: y - 0.05, abs: true, yaw: i * 1.7 })
+  for (const [i, [x, y, z]] of spots.entries()) {
+    site.put(kinds[i & 1], x, z, { y: y - 0.05, abs: true, yaw: i * 1.7 })
+    // Where the ground falls away under their edge there are three more below: they hung over it (2026-12-30).
+    const low = Math.min(...[0, 1, 2, 3, 4, 5].map((k) => site.land(x + Math.cos(k * 1.05) * R, z + Math.sin(k * 1.05) * R)))
+    if (y - low > 0.3) site.put(kinds[i & 1], x, z, { y: y - 0.05 - H * 3, abs: true, yaw: i * 1.7 + 0.6 })
+  }
   site.draw((s) => {
     for (let i = 1; i < spots.length; i++) {
       const [a, b] = [spots[i - 1], spots[i]]

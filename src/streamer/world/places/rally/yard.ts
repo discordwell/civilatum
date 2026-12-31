@@ -1,4 +1,4 @@
-import { turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { dice, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { roadside } from '../../../roll/props/road'
 import { block, Distant, lathe, red, tyreBlack, white } from '../../../roll/props/kit'
 import { INK, sign, write } from '../../signs'
@@ -107,6 +107,26 @@ export function buildYard(site: Site, race: boolean): void {
       const kind = side > 0 && i === 1 ? BUS : i === 4 || (side > 0 && i === 3) ? VAN : CAR
       site.loose(kind, x + side * 11.6, z - 15 + i * 5, { yaw: side > 0 ? Math.PI : 0 })
     }
+    // Whose each is, and what they have lost there.
+    site.draw((s) => {
+      const OIL: RGB = [0.13, 0.13, 0.2], PAINT: RGB = [0.86, 0.84, 0.78]
+      for (const [side, i, text] of [[-1, 0, 'duck'], [-1, 1, 'duck'], [-1, 2, 'duck'], [-1, 4, 'van'], [-1, 5, 'guest'], [-1, 6, 'mouse'], [1, 0, 'duck'], [1, 2, 'cone'], [1, 3, 'van'], [1, 4, 'nobody']] as const)
+        write(s, { o: [x + side * 6.4, y + 0.075, z - 15 + i * 5], x: [0, 0, side], y: [side, 0, 0], z: [0, 1, 0] }, text, { high: 0.95, colour: PAINT, seed: i + side, wobble: 0.7, fat: 0.5 })
+      write(s, { o: [x, y + 0.075, z + 9], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, 'FULL', { high: 2.6, colour: PAINT, seed: 3, wobble: 0.6, fat: 0.6 })
+      for (let i = 0; i < 26; i++) {
+        const [a, b] = [x - 14 + dice(i) * 28, z - 17 + dice(i + 40) * 34], r = 0.25 + dice(i + 80) * 0.8, n = 11
+        s.room(n * 3)
+        for (let k = 0; k < n; k++) for (const [t, m] of [[0, 0], [k + 1, 1], [k, 1]] as const) {
+          const q = (t / n) * 6.2832, far = m * r * (0.8 + 0.25 * dice(i * 7 + (t % n)))
+          s.corner(a + Math.cos(q) * far, y + 0.03, b + Math.sin(q) * far * 0.8, 0, 1, 0, OIL, i % 3 ? STUFF.matt : STUFF.gloss)
+        }
+      }
+      // Somebody has turned round here, and round.
+      for (const [r, a0, a1] of [[5.2, 0.3, 5.1], [6.3, 0.4, 5.3]] as const) for (let k = 0; k < 26; k++) {
+        const at = (u: number, w: number): V3 => { const q = a0 + (a1 - a0) * u, m = r * (1 - 0.13 * u) + w; return [x + Math.cos(q) * m, y + 0.034, z - 4 + Math.sin(q) * m] }
+        s.quad(at(k / 26, -0.11), at((k + 1) / 26, -0.11), at((k + 1) / 26, 0.11), at(k / 26, 0.11), [0, 1, 0], [0.17, 0.18, 0.26], STUFF.matt)
+      }
+    }, { seen: 130, flat: true })
     sign(site, 'BUS', 'yellow', x + 5.5, z - 18.5, { yaw: -Math.PI / 2, under: 'no' })
   }
   // The bridge.

@@ -56,6 +56,8 @@
 .film-ribbon kbd { padding: 0.15em 0.4em; font: 800 0.7em/1 'Archivo Variable', system-ui, sans-serif; background: #fffaf0; border: 2px solid #302035; border-radius: 5px }
 @media (pointer: coarse) { .film-ribbon kbd { display: none } }
 @keyframes film-ribbon { 0% { transform: translateY(-160%) rotate(-9deg); opacity: 0 } 9%, 92% { transform: rotate(-2deg); opacity: 1 } 100% { transform: translateY(-160%) rotate(4deg); opacity: 0 } }
+@keyframes film-ribbon-in { 0% { transform: translateY(-160%) rotate(-9deg); opacity: 0 } 100% { transform: rotate(-2deg); opacity: 1 } }
+.film-ribbon.film-ribbon[data-stays] { animation: film-ribbon-in 0.36s cubic-bezier(0.2, 1.5, 0.5, 1) both }
 @media (prefers-reduced-motion: reduce) { .film-ribbon, .film-flash, .film-hint { animation-duration: 0.01s, 0.01s, 0.01s } .film-ribbon { animation: none } }
 
 /* A phone lying: there is no room under it, so they stand beside it. */

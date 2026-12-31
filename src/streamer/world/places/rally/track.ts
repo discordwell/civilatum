@@ -39,6 +39,13 @@ function strip(s: Sink, s0: number, s1: number, step: number, wide: (s: number) 
   }
 }
 
+/** The road in the giant cone, so many metres into it: all the light there is comes through its orange walls, and some of it falls out of its mouth. Brighter than paint can be, for no
+ * sun gets there and the painter knows nothing of the walls' light; every other board a little darker, or it is one flat red. */
+const lamplit = (along: number): RGB => {
+  const k = Math.min(1, Math.max(0, (along + 8) / 13)), light = (1 + 0.55 * k) * (Math.round(along / 2) % 2 ? 0.94 : 1.04)
+  return [(0.5 + 0.62 * k) * light, (0.42 + 0.24 * k) * light, (0.5 - 0.02 * k) * light]
+}
+
 /** Bent, so that it leaves at 20 degrees. */
 export const kickerAt = (s: number): number => KICKER.high * Math.max(0, Math.min(1, (s - KICKER.from) / KICKER.long)) ** 1.456
 /** In cup 2 the one kicker they made stands on the other side: at `s` of the road, as if it stood here. */
@@ -51,6 +58,11 @@ export const landingAt = (s: number): number => 7.9 - 1.4 * Math.min(1, Math.max
 const crate: Prop = {
   id: 'rally.crate', floor: 'wood', seen: 420, solid: (s) => box(s, turned([0, 1, 0], 0), [1, 1, 1], PLANK[0]),
   plain: 16,
+  // From afar a box with two boards across it: a hundred of them stand in one wall.
+  far(s) {
+    box(s, turned([0, 1, 0], 0), [0.95, 0.99, 0.95], [0.71, 0.6, 0.45], STUFF.wood)
+    for (const y of [0.13, 1.87]) box(s, turned([0, y, 0], 0), [1, 0.13, 1], [0.78, 0.68, 0.53], STUFF.wood)
+  },
   draw(s) {
     const f = turned([0, 1, 0], 0)
     if (!(s instanceof Distant)) {
@@ -99,9 +111,10 @@ const kicker = (back: boolean): Actor<null> => ({
   },
 })
 
-export function buildTrack(site: Site, back: boolean): void {
+/** `lit`: the sun of this place shines through the cone (giant.ts `SUN`); a race has a light of its own. */
+export function buildTrack(site: Site, back: boolean, lit: boolean): void {
   site.actor(kicker(back))
-  site.put({ id: 'rally.mouth', plain: 62, seen: 900, draw: s => mouthpiece(s, SOFT) },
+  site.put({ id: 'rally.mouth', plain: 62, seen: 900, draw: s => mouthpiece(s, SOFT, lit) },
     GIANT.o[0], GIANT.o[2], { y: GIANT.o[1], abs: true })
   site.draw((s) => {
     giantOutside(s, LONG)
@@ -111,7 +124,7 @@ export function buildTrack(site: Site, back: boolean): void {
 
   const seen = 500
   site.draw((s) => strip(s, TUNNEL.mouth - 8, TUNNEL.tip, 2, (at) => (at < TUNNEL.mouth ? 7 : floorAt(at) + 0.2 + (TUNNEL.tip - at) * 0.018),
-    (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
+    (at) => (at < TUNNEL.mouth - 7 ? -0.05 : 0.03), (i) => (lit ? lamplit(i * 2 - 8) : BLUE), STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   // Wide again only outside: one would see it through the rubber.
   site.draw((s) => strip(s, TUNNEL.tip, GAP.from, 2, () => 5.7, () => 0.03, () => BLUE, STUFF.road, 1.2), { solid: true, floor: 'road', seen })
   const [k0, k1] = back ? [GAP.to, GAP.to + KICKER.long] : [KICKER.from, GAP.from]

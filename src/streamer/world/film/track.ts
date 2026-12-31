@@ -1,7 +1,8 @@
-import { Sink, WORLD, type Frame } from '../../deadwatch/ending/mesh'
+import { add, clamp, cross, Sink, unit, WORLD, type Frame } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
-import { weather } from '../draw/light'
+import { nearOf, weather } from '../draw/light'
 import { ground } from '../hero/frame'
+import { middleOf } from '../ride/hang'
 import { frameOf } from '../ride/cars'
 import { towerHigh } from '../ride/hats'
 import { eyeOf } from '../ride/eye'
@@ -39,6 +40,8 @@ export interface Track {
   stands: State[]
   /** What he saw himself. */
   own: Eye[]
+  /** How much there is where he is of each place's own light, tick by tick, evened out: he flies from an evening into a noon in a second, and a cut is no sunrise. Of a place that is not in it there is as much as the eye is near to it. */
+  lit: Readonly<Record<string, Float64Array>>
   /** The ticks at which he was suddenly somewhere else. */
   jumps: number[]
   moments: Moment[]
@@ -52,6 +55,9 @@ export interface Track {
 export const SIGHTS = 5, STANDS = 10
 /** Where the light comes from there and then: the hour of the day has a say in it, and that a game knows (Game.look). */
 export const sunOf = (w: World, game: Game<any> | null, s: State, at: V3): V3 => weather(w, at, game?.look?.(s.game, s, w, 1920) ?? {}, s.night).sun
+/** Ticks over which the light of one place goes over into that of the next (`Track.lit`). */
+const DUSK = 80
+export const litAt = ({ lit }: Track, t: number): Record<string, number> => Object.fromEntries(Object.entries(lit).map(([id, u]) => [id, u[Math.max(0, Math.min(u.length - 1, Math.round(t)))]!]))
 /** How high a picture has to be for each of his cars: they are longer than they are high. */
 const CARS: Readonly<Record<CarModel, number>> = { wagon: 7.4, card: 5.2, racer: 4.6, stunt: 5.4, family: 6.6 }
 
@@ -64,14 +70,25 @@ export const at3 = (a: Float64Array, i: number): V3 => {
 }
 
 /** Where he is from his soles up, as hero/ draws him: a flamingo's neck throws him right round his cheese, and a ball of paper takes him with it. */
-function stood({ ride, fall, act }: State): (h: number) => V3 {
-  // As flat as paper he lies on whatever has rolled over him (land/stage.ts `press`).
-  if (act?.kind === 'sticker' && ride.kind === 'wheel') return (h) => [0, 1, 2].map((k) => ride.at[k]! + ride.up[k]! * h * 0.1) as unknown as V3
+function stood({ ride, fall, act, hang, tick }: State): (h: number) => V3 {
+  // As flat as paper he lies on his side on whatever he was rolled over on (land/stage.ts `press`): his head is to the left of where he was going.
+  if (act?.kind === 'sticker' && ride.kind === 'wheel') {
+    const left = headTo(ride.up, ride.yaw)
+    return (h) => add(add(ride.at, left, (h - LIES.from) * LIES.wide), ride.up, 0.12)
+  }
+  if (hang && !fall) {
+    const middle = middleOf(hang, tick)
+    return (h) => add(middle, [0, 1, 0], (h - 1.9) * 0.6)
+  }
   const f: Frame = fall ? { ...WORLD, o: fall.him.at } : ride.kind === 'car' ? frameOf(ride) : ground(ride.at, ride.yaw, ride.up)
   if (fall || ride.kind === 'car') return (h) => [f.o[0] + f.y[0] * h, f.o[1] + f.y[1] * h, f.o[2] + f.y[2] * h]
   const hub = local(f, [0, ride.radius, 0], 0, ride.lean)
   return (h) => [0, 1, 2].map((k) => hub.o[k]! + hub.y[k]! * (h - ride.radius)) as unknown as V3
 }
+
+/** Where the top of his head points to as he lies there flat; and which height of him is where he stood, and how much wider he has got (land/stage.ts `press`). */
+export const headTo = (up: V3, yaw: number): V3 => cross(up, unit(cross([Math.sin(yaw), 0, Math.cos(yaw)], up).map((v) => -v) as unknown as V3))
+const LIES = { from: 1.6, wide: 1.18 } as const
 
 /** Evened out over so many ticks to each side, but never over a jump. */
 export function even(a: Float64Array, wide: number, size: number, jumps: readonly number[] = [], high = wide): Float64Array {
@@ -103,6 +120,7 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
   const high = new Float32Array(n), speed = new Float32Array(n), fell = new Uint8Array(n)
   const see: Sight[] = [], stands: State[] = [], own: Eye[] = [], jumps: number[] = [], moments: Moment[] = []
   const face = new Float64Array(n * 2), work = new Sink()
+  const lamps = tape.w.map.places.filter((p) => p.light).map((p) => ({ p, u: new Float64Array(n) }))
   let load = 0
   for (let i = 0; i < n; i++) {
     const { s } = r
@@ -117,6 +135,7 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     // The near wheels of a car are nearer than its middle, and so lower in the picture.
     foot.set(on(fall ? -0.6 : ride.kind === 'car' ? -0.8 : 0), i * 3)
     feet.set(ride.at, i * 3)
+    for (const { p, u } of lamps) u[i] = nearOf(p, fall?.him.at ?? ride.at)
     high[i] = fall ? 1.6 : tall
     speed[i] = fall ? Math.hypot(...fall.him.v) : Math.hypot(ride.v, ride.vy)
     fell[i] = fall ? 1 : 0
@@ -141,5 +160,6 @@ export function* tracked(tape: Tape, from: number, to: number): Generator<void, 
     way[i * 2] = (l ? dx / l : 0) * u + face[i * 2]! * (1 - u)
     way[i * 2 + 1] = (l ? dz / l : 0) * u + face[i * 2 + 1]! * (1 - u)
   }
-  return { tape, from, to, him: even(him, 2, 3, jumps, 2), head, thing: even(thing, 4, 3, jumps), top, foot, soft, way: even(way, 22, 2, jumps), high, speed, fell, see, stands, own, jumps, moments, first, last: r.s, true: r.true }
+  const lit = Object.fromEntries(lamps.map(({ p, u }) => [p.id, u.some((x) => x !== u[0]) ? even(u, DUSK, 1, jumps).map((x) => clamp(x)) : u]))
+  return { tape, from, to, lit, him: even(him, 2, 3, jumps, 2), head, thing: even(thing, 4, 3, jumps), top, foot, soft, way: even(way, 22, 2, jumps), high, speed, fell, see, stands, own, jumps, moments, first, last: r.s, true: r.true }
 }
