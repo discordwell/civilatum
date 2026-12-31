@@ -1,28 +1,31 @@
-import { add, atIn, stamp, turned, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../../roll/math'
 import { at, lathe, line, partOf, puff } from '../../../roll/props/kit'
 import { piece } from '../../cast/paint'
 import { LATER } from '../../ride/fall'
 import { quatOf } from '../../ride/loose'
+import { draws, type Mouth } from '../../isle/mouth'
 import { say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
 import { spun } from '../../ride/turns'
-import { write } from '../../signs'
+import { board, write } from '../../signs'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
 import { CANNON, CANVAS, F } from './plan'
 import { C } from './shapes'
 
 // The cannon. In at the round door at its back, or from above into its mouth. The door shuts, a second of nothing, BANG.
-// On the island its barrel goes round like the hand of a clock, clack, four seconds at each place, and shoots him there: the
-// cheese first, then he behind it; at the top he catches up with it, and comes down on it.
+// On the island its barrel goes round like the hand of a clock, clack, four seconds at each place, and the board on it says which one that is. Whoever comes at it finds its door turned to
+// him, from wherever he comes, and is sucked in; then it swings round, three, two, one, and shoots him there: the cheese first, then he behind it; at the top he catches up with it, and comes down on it.
 
 export const BARREL = { long: 9, inside: 1.8, tilt: (55 * Math.PI) / 180, pivot: 2.1 }
 const HOLDS = 60
 /** Who flies falls like this: he alone, and a car. */
 const FALLS = { him: 17, car: 16 }
 /** Where the hand of the clock stops: something soft at each. */
-const ROUND = ['plate.land', 'rally.land', 'coast.land', 'heap.land', 'trail.land'] as const
+const ROUND = [['plate.land', 'CAR GAME (1)'], ['rally.land', 'cone rally'], ['coast.land', 'flamingos'], ['heap.land', 'the Trash'], ['trail.land', 'trail_west_OLD']] as const
 const STOPS = 240
+/** On the island: it turns its door to whoever is so near and comes at it, takes him in from so near, and counts for so many ticks. */
+const TAKES = { deep: 24, near: 6.4, counts: 102 } as const
 /** How far A and D carry him to either side on the way, in metres. */
 const ASIDE = 15
 
@@ -40,6 +43,8 @@ export interface CannonState {
   fly: { since: number; long: number; from: V3; to: V3; high: number; aside: number; sideV: number; yaw: number } | null
   /** Until he has rolled again he keeps his feet. */
   sure: boolean
+  /** The tick at which somebody last came at its door. */
+  comes?: number
 }
 const PIVOT: V3 = [CANNON.x, F + BARREL.pivot, CANNON.z]
 export const barrelOf = (me: CannonState): Frame => turned(PIVOT, me.yaw, 0, BARREL.tilt)
@@ -60,9 +65,26 @@ function speed(from: V3, to: V3, short: number, g: number): number {
 /** What it points at now. */
 function target(me: CannonState, s: State, w: World): { to: V3; short: number } {
   if (me.game) return { to: me.game.aim, short: me.game.short ?? 5 }
-  const all = ROUND.filter((name) => w.spots[name])
+  const all = ROUND.filter(([name]) => w.spots[name])
   const canvas: V3 = [CANVAS.x, F + CANVAS.high, CANVAS.z]
-  return { to: all.length ? w.spots[all[me.hand % all.length]].at : canvas, short: 0 }
+  return { to: all.length ? w.spots[all[me.hand % all.length][0]].at : canvas, short: 0 }
+}
+
+/** What the board says: the place it shoots at next. */
+const nameOf = (me: CannonState): string => ROUND[me.hand % ROUND.length][1]
+/** Its door as whoever comes from `at` finds it. */
+const door = (at: V3): Mouth => {
+  const yaw = Math.atan2(at[2] - PIVOT[2], PIVOT[0] - at[0])
+  return { at: [PIVOT[0] - Math.cos(yaw) * 2.6, F, PIVOT[2] + Math.sin(yaw) * 2.6], yaw, seen: [PIVOT[0], F, PIVOT[2]], deep: TAKES.deep, least: 6 }
+}
+/** Swings the barrel round, one tick of it. */
+function swings(me: CannonState, s: State, yaw: number, most: number): void {
+  const off = wrap(yaw - me.yaw)
+  if (Math.abs(off) > most && Math.abs(off) <= most * 2) {
+    me.clack = s.tick
+    if (!me.game) say(s, 'clack', 1, PIVOT, 1, cannon.id)
+  }
+  me.yaw = wrap(me.yaw + clamp(off, -most, most))
 }
 
 export const cannon: Actor<CannonState> = {
@@ -81,15 +103,20 @@ export const cannon: Actor<CannonState> = {
     }
     if (me.load) return loaded(me, s, w)
     if (Math.hypot(s.ride.at[0] - PIVOT[0], s.ride.at[2] - PIVOT[2]) > 260) return
+    if (!me.game && s.tick - me.fired > 90 && s.ride.kind === 'wheel') {
+      const comes = draws(s, cannon.id, [door(s.ride.at)])
+      if (comes) {
+        me.comes = s.tick
+        swings(me, s, comes.mouth.yaw!, 0.11)
+        // The last metres it draws like a vacuum cleaner.
+        if (comes.left < TAKES.near) s.ride.v += clamp(10 - s.ride.v, 0, 0.3)
+        if (comes.left < 1.6) return take(me, s, w, 'wheel', s.ride.at)
+        return
+      }
+    }
     if (!me.game && s.tick % STOPS === 0) me.hand++
     const { to } = target(me, s, w)
-    const off = wrap(Math.atan2(-(to[2] - PIVOT[2]), to[0] - PIVOT[0]) - me.yaw)
-    const turn = me.game ? 0.02 : 0.085
-    if (Math.abs(off) > turn && Math.abs(off) <= turn * 2) {
-      me.clack = s.tick
-      if (!me.game) say(s, 'clack', 1, PIVOT, 1, cannon.id)
-    }
-    me.yaw = wrap(me.yaw + clamp(off, -turn, turn))
+    swings(me, s, Math.atan2(-(to[2] - PIVOT[2]), to[0] - PIVOT[0]), me.game ? 0.02 : 0.085)
     if (s.held || s.tick - me.fired < 90) return
     if (s.fall) {
       // Into its mouth, which draws him in.
@@ -121,8 +148,14 @@ function take(me: CannonState, s: State, w: World, who: 'him' | 'car' | 'wheel',
   say(s, 'loaded', 3, from, 1, cannon.id)
 }
 
+/** So long it takes from the door to the bang. */
+const holds = (me: CannonState): number => (me.load?.who === 'wheel' && !me.game ? TAKES.counts : HOLDS)
 function loaded(me: CannonState, s: State, w: World): void {
   const load = me.load!, t = s.tick - load.tick
+  if (load.who === 'wheel' && !me.game && t > 14) {
+    swings(me, s, Math.atan2(-(load.to[2] - PIVOT[2]), load.to[0] - PIVOT[0]), 0.085)
+    if (t % 34 === 0 && t < TAKES.counts) say(s, 'tonk', 2, PIVOT, 0.6 + t / 250)
+  }
   const f = barrelOf(me), m = mouthOf(me)
   // He alone looks out of its mouth; with the cheese he is down in its round end.
   const inside: V3 = load.who === 'him' ? atIn(f, [BARREL.long - 0.75, 0, 0]) : load.who === 'car' ? atIn(f, [2, 0, 0]) : [PIVOT[0], F + 0.1, PIVOT[2]]
@@ -131,7 +164,7 @@ function loaded(me: CannonState, s: State, w: World): void {
   const him = load.who === 'him' && s.fall ? s.fall.him : null
   if (him) Object.assign(him, { at: p, v: [0, 0, 0], w: [0, 0, 0], q: quatOf(turned(p, me.yaw)) })
   else s.ride.at = p
-  if (t < HOLDS) return
+  if (t < holds(me)) return
   me.load = null
   me.fired = s.tick
   say(s, 'bang', 5, m, 1, cannon.id)
@@ -236,7 +269,7 @@ function paint(s: Sink, me: CannonState, state: State, eye: V3): void {
   const t = state.tick - me.fired
   // It kicks back, and its mouth swells as the shot goes through. Coming to a stop it wags.
   const kick = t < 40 ? Math.exp(-t / 7) * 1.1 : 0
-  const swell = me.load ? Math.max(0, state.tick - me.load.tick - HOLDS + 12) : 0
+  const swell = me.load ? Math.max(0, state.tick - me.load.tick - holds(me) + 12) : 0
   const wag = state.tick - me.clack < 50 ? Math.sin((state.tick - me.clack) * 0.7) * Math.exp(-(state.tick - me.clack) / 9) * 0.05 : 0
   const b = at(f, [-kick, 0, 0], wag)
   const [x, y, z] = PIVOT
@@ -251,6 +284,28 @@ function paint(s: Sink, me: CannonState, state: State, eye: V3): void {
   stamp(s, gun.hatch, door)
   IN(s, at(door, [-0.22, 0, 0], -Math.PI / 2))
   if (t < 50) smoke(s, mouthOf(me), t, eye)
+  if (me.game || state.ride.kind !== 'wheel') return
+  // Over its door, turned to whoever looks: where to, and then how long still.
+  const o: V3 = [x - Math.cos(me.yaw) * 1.1, y + 4.1, z + Math.sin(me.yaw) * 1.1], turn = Math.atan2(eye[0] - o[0], eye[2] - o[2])
+  const left = me.load?.who === 'wheel' ? Math.ceil((TAKES.counts - state.tick + me.load.tick) / 34) : 0, beat = left ? ((TAKES.counts - state.tick + me.load!.tick) % 34) / 34 : 0
+  line(s, turned([o[0], y + 1.6, o[2]], 0), [0, 0, 0], [0, 2.4, 0], 0.13, C.steel, 6)
+  stamp(s, plate(nameOf(me)), turned(o, turn, 0, wag * 0.6))
+  if (left) write(s, turned([o[0], o[1] + 2.1, o[2]], turn), String(left), { high: 1.5 + 0.7 * beat, middle: true, colour: C.red, fat: 1.3 })
+  // Dust and popcorn run into the open door while somebody comes at it.
+  else if (state.tick - (me.comes ?? -1e6) < 20) for (let i = 0; i < 14; i++) {
+    const u = 1 - (((state.tick * 1.6 + i * 23) % 60) / 60), a = i * 2.4 + u * 5, r = 0.3 + 1.5 * u
+    smokeBall(s, turned([x - Math.cos(me.yaw) * (2.6 + 6 * u) + Math.sin(me.yaw) * Math.cos(a) * r, y - 0.4 + Math.sin(a) * r, z + Math.sin(me.yaw) * (2.6 + 6 * u) + Math.cos(me.yaw) * Math.cos(a) * r], a), 0.05 + 0.12 * u)
+  }
+}
+const plates = new Map<string, Sink>()
+/** The board with a name on it, made once for each. */
+function plate(name: string): Sink {
+  let s = plates.get(name)
+  if (!s) {
+    plates.set(name, (s = new Sink()))
+    board(`next: ${name}`, 'arrow', { high: 0.62, post: 0 }).draw(s)
+  }
+  return s
 }
 /** Where the eye goes through it, it makes room. */
 function smoke(s: Sink, m: V3, t: number, eye: V3): void {

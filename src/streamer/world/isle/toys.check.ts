@@ -1,6 +1,6 @@
 // tsx src/streamer/world/isle/toys.check.ts [place or toy] [tries] [v]: does whoever points roughly at a toy and rolls on get into it, the first time? For each toy and each side one comes
-// from, 25 m before it: `W` looks at it and only holds W; `20 deg` looks past it by twenty degrees and only holds W; `hands` looks past it as far, and steers for what he sees with a beginner's
-// hands. How many of the tries are in it within 10 s, before they have gone past it for good, how long that took, and how often it threw them. `v` says what became of each try that is not.
+// from, 25 m before it: `W` looks at it and only holds W; `20 deg` looks past it by twenty degrees and only holds W; `hands` looks past it as far, steers for what he sees with a beginner's
+// hands until he is there, and rolls on. How many of the tries are in it within 10 s, before they have gone past it for good, how long that took, and how often it threw them. `v` says what became of each try that is not.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +14,7 @@ import { TOYS, type Toy } from './toys.list'
 
 const [only = '', many = '10', loud = '', part] = process.argv.slice(2)
 const HANDS = ['W', '20 deg', 'hands'] as const
-const LONG = 10 * 60, FAR = 25, GONE = 38
+const LONG = 10 * 60, FAR = 25, GONE = 38, THERE = 5, ROLLS = 100
 /** Who only holds W does nearly the same each time. */
 const tries = (hand: (typeof HANDS)[number]): number => (hand === 'hands' ? Number(many) : Math.max(2, Math.ceil(Number(many) * 0.4)))
 
@@ -32,10 +32,13 @@ function ride(w: World, toy: Toy, from: readonly [number, number], hand: (typeof
   s.game = r
   toy.before?.(s, w)
   const eyes = person('beginner', seed, { points: [toy.at], leaps: [], loop: false })
-  let falls = 0
+  let [falls, there] = [0, -1e6]
   const begun = s.tick
   while (s.tick - begun < LONG) {
-    const keys = hand === 'hands' ? eyes(s) : { drive: 1 }
+    // He steers for it until he is there, and then he rolls on; if nothing has come of it he turns round and has another go.
+    const off = Math.hypot(s.ride.at[0] - ax, s.ride.at[2] - az)
+    if (off < THERE && s.tick - there > ROLLS * 2) there = s.tick
+    const keys = hand === 'hands' && s.tick - there > ROLLS ? eyes(s) : { drive: 1 }
     const now = bigCheese.input!(r, s, w, keys)
     if (!bigCheese.holds!(r, s)) step(w, s, now)
     bigCheese.step(r, s, w, now)

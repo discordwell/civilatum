@@ -1,0 +1,107 @@
+import { clamp, wrap } from '../ride/tuning'
+import type { Site, State, V3, Wheel, World } from '../types'
+
+// The last metres into a toy. Whoever comes rolling at what he sees of it is turned before its mouth and goes in straight, as a ball does that runs over the rim of a funnel. It is far less
+// than he would have to steer himself, and nobody who steers away from it, stands, or looks elsewhere is touched.
+
+export interface Mouth {
+  /** Where one goes in, and which way; without one it is open to all sides: pins, a trampoline. */
+  at: V3
+  yaw?: number
+  /** What he looks at when he wants to be in it, on the ground, if that is not the mouth itself: the middle of a loop. */
+  seen?: V3
+  /** From so many metres before it on. */
+  deep: number
+  /** So many metres of straight way he has before it, at most: fewer where there is something in the way. */
+  run?: number
+  /** At most this fast he comes to it, and at least; m/s. */
+  most?: number
+  least?: number
+}
+
+/** So far he may look past it, in radians; how sharply it turns him, a tick; so far to either side of its line he is still before the mouth; so many metres straight before it he comes round to, and in the funnel at most. */
+const PAST = 0.52, TURNS = 0.036, CONE = 0.75, STRAIGHT = 5, RUN = 9
+/** One radian beside where he looks counts like so many metres of way; and the one that has him already has so much less to go. */
+const METRES = 50, KEEPS = 0.4
+/** The bends he makes on his way there, in metres: wide ones while he is far off, never tighter than he can. */
+const bend = (d: number): number => clamp(d * 0.3, 3.9, 8)
+
+const to = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
+const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
+const round = (a: number): number => { const u = ((a % TAU) + TAU) % TAU; return u > TAU - 0.06 ? 0 : u }
+const TAU = Math.PI * 2
+
+/** The shortest way for a wheel from where it is, as it stands, into the mouth, as that lies: a bend, a straight piece, a bend (Dubins, 1957). How far round to the left the first bend goes, and how long all of it is. */
+function route(m: Mouth, at: V3, yaw: number): { turn: number; long: number } {
+  const d0 = far(m.at, at), ahead = to(at, m.at)
+  if (m.yaw === undefined) { const turn = wrap(ahead - yaw); return { turn, long: d0 + 5 * Math.abs(turn) } }
+  const before = (run: number): V3 => [m.at[0] - Math.cos(m.yaw!) * run, m.at[1], m.at[2] + Math.sin(m.yaw!) * run]
+  const aside = Math.abs(wrap(m.yaw - ahead))
+  // More or less before it already he runs into it as down a funnel: a wheel that is out by a hand's breadth right before it shall not make a round for that.
+  if (aside < CONE) { const turn = wrap(to(at, before(Math.min(d0 * 0.45, m.run ?? RUN))) - yaw); return { turn, long: d0 + 5 * (Math.abs(turn) + aside) } }
+  const run = Math.min(m.run ?? STRAIGHT, STRAIGHT), goal = before(run)
+  const r = bend(d0), d = far(at, goal) / r, way = to(at, goal), a = yaw - way, b = m.yaw - way
+  const [sa, sb, ca, cb, cab] = [Math.sin(a), Math.sin(b), Math.cos(a), Math.cos(b), Math.cos(a - b)]
+  let best = { turn: wrap(way - yaw), long: Infinity }
+  const word = (left: 1 | -1, first: number, straight: number, last: number): void => {
+    const long = (round(first) + straight + round(last)) * r + run
+    if (long < best.long) best = { turn: left * round(first), long }
+  }
+  const [ll, rr, lr, rl] = [2 + d * d - 2 * cab + 2 * d * (sa - sb), 2 + d * d - 2 * cab + 2 * d * (sb - sa), d * d - 2 + 2 * cab + 2 * d * (sa + sb), d * d - 2 + 2 * cab - 2 * d * (sa + sb)]
+  if (ll >= 0) { const u = Math.atan2(cb - ca, d + sa - sb); word(1, u - a, Math.sqrt(ll), b - u) }
+  if (rr >= 0) { const u = Math.atan2(ca - cb, d - sa + sb); word(-1, a - u, Math.sqrt(rr), u - b) }
+  if (lr >= 0) { const p = Math.sqrt(lr), u = Math.atan2(-ca - cb, d + sa + sb) - Math.atan2(-2, p); word(1, u - a, p, u - b) }
+  if (rl >= 0) { const p = Math.sqrt(rl), u = Math.atan2(ca + cb, d - sa - sb) - Math.atan2(2, p); word(-1, a - u, p, b - u) }
+  return best
+}
+
+/** Of all toys that would have him only one does: the one he looks at, and of two in one line the nearer. Each makes its offer every tick; who had the best one in the last draws him in this. */
+function mine(s: State, r: Wheel, id: string, cost: number): boolean {
+  const old = r.drawn
+  if (old?.tick !== s.tick) r.drawn = { tick: s.tick, id, cost, was: old?.tick === s.tick - 1 ? old.id : '' }
+  const now = r.drawn!
+  if (cost < now.cost) Object.assign(now, { id, cost })
+  return now.was === id
+}
+
+/** For one tick, for whichever of the mouths of toy `id` is the nearest for him. Returns it with the metres that are left, null when he does not come to any. */
+export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: Mouth; left: number } | null {
+  const r = s.ride
+  if (r.kind !== 'wheel' || r.air > 2 || r.v < 1 || s.fall || s.held || s.rail || s.hang) return null
+  const has = r.drawn?.was === id && s.tick - r.drawn.tick < 2
+  let best: Mouth | null = null, way = { turn: 0, long: Infinity }, off = 0
+  for (const m of mouths) {
+    const seen = m.seen ?? m.at, d = far(seen, r.at)
+    if (d > m.deep || Math.abs(r.at[1] - m.at[1]) > 2.5) continue
+    // He is in, and rolls on.
+    if (m.yaw !== undefined && Math.cos(m.yaw - r.yaw) > 0.2 && (r.at[0] - m.at[0]) * Math.cos(m.yaw) - (r.at[2] - m.at[2]) * Math.sin(m.yaw) > -0.4) continue
+    // Once it has him he need not look at it any more: before the mouth of a loop one looks past the loop.
+    const looks = Math.abs(wrap(to(r.at, seen) - r.yaw))
+    if (!has && looks > PAST) continue
+    const next = route(m, r.at, r.yaw)
+    if (next.long < way.long) [best, way, off] = [m, next, looks]
+  }
+  // Three times as long as straight ahead: that is no way any more, he has missed it.
+  if (!best || (has && way.long > 60) || !mine(s, r, id, has ? way.long * KEEPS : way.long + off * METRES)) return null
+  const { turn } = way
+  // A key to the other side, and he goes his own way.
+  if (Math.abs(s.input.lean) > 0.5 && Math.abs(turn) > 0.12 && s.input.lean * turn > 0) return null
+  const most = Math.min(TURNS, (r.v / 60 / bend(far(best.at, r.at))) * 1.15), by = clamp(turn * 0.2, -most, most)
+  r.yaw = wrap(r.yaw + by)
+  // He leans into it, as if he had done it.
+  r.lean += (clamp(-by * 9, -0.24, 0.24) - r.lean) * 0.06
+  if (best.most && r.v > best.most) r.v -= 0.12
+  if (best.least && r.v < best.least) r.v += 0.12
+  return { mouth: best, left: far(best.at, r.at) }
+}
+
+/** Mouths that do nothing but that. `when`: not always, for whoever is closed now and then. */
+export function mouths(site: Site, id: string, all: readonly Mouth[], when?: (s: State, w: World) => boolean): void {
+  const [x, y, z] = all[0]!.seen ?? all[0]!.at
+  site.actor<Record<string, never>>({
+    id, at: [x, y, z], wakes: Math.max(...all.map((m) => m.deep)) + 20,
+    begin: () => ({}),
+    step(_me, s, w) { if (!when || when(s, w)) draws(s, id, all) },
+    draw() {},
+  })
+}

@@ -58,7 +58,7 @@ export const seesaws: Actor<SeesawState> = {
     // Without the anvil the other end comes up under him at once.
     if (s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'hat' && m.what === 'anvil')) {
       me.w[0] = -3
-      if (!s.fall) Object.assign(r, { vy: 8.4, air: 14 })
+      if (!s.fall) Object.assign(r, { vy: 11.5, v: Math.max(r.v, 8.6), air: 14, help: 90, soft: true })
       me.threw = s.tick
       say(s, 'boing', 4, r.at, 0.6, seesaws.id)
     }

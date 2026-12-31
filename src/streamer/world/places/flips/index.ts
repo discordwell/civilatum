@@ -4,13 +4,13 @@ import { setBalcony } from './balcony'
 import { bareFlips, EVENING, STUCK } from './bare'
 import { setBox } from './box'
 import { setCannon } from './cannon'
-import { setCanvas } from './canvas'
+import { setCanvas, setSkirt } from './canvas'
 import { setJury } from './jury'
 import { setCrowd } from './crowd'
 import { setFlood } from './flood'
 import { setLeft } from './left'
-import { deck, loop, pipe, ramp, rim } from './lot'
-import { BOX, CANVAS, DECK, F, LOOP, MACHINE, PIPE, RAMP } from './plan'
+import { apron, deck, loop, pipe, ramp, rim } from './lot'
+import { BOX_LATER, CANVAS, DECK, F, LOOP, MACHINE, PIPE, RAMP } from './plan'
 import { setChalk, setFloor } from './floor'
 import { setMarks } from './marks'
 import { setPins } from './pins'
@@ -23,8 +23,8 @@ import { setSponsors } from './sponsors'
 import { setToys } from './toys'
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
-const FIRST = [rim, deck, ramp, loop, pipe, setCanvas, setPins, setCannon, setToys, setScenery, setFloor, setMarks, setSponsors, setRim, setFlood]
-const SINCE = [setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft]
+const first = (later: boolean) => [rim, deck, ramp, loop(later), pipe, setCanvas, setPins(later), setCannon, setToys, setScenery, setFloor, setMarks(later), setSponsors, setRim, setFlood]
+const SINCE = [setSkirt, apron, setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft]
 
 const lot = (later: boolean): Place => ({
   ...bareFlips, ...(later ? { now: (s: State) => evening(s, STUCK.disc!) } : { light: EVENING }),
@@ -32,7 +32,7 @@ const lot = (later: boolean): Place => ({
     site.actor(rimGuard)
     site.actor(bestBoard)
     setBox(site, later)
-    for (const part of later ? [...FIRST, ...SINCE] : FIRST) {
+    for (const part of [...first(later), ...(later ? SINCE : [])]) {
       part(site)
       yield
     }
@@ -48,7 +48,7 @@ const lot = (later: boolean): Place => ({
     site.spot('cannon', 223, -185.4, -2.24, F)
     // Its postcard: from inside the gate, the lot with the sun behind it.
     site.spot('view', 163, -127, 0.5, F)
-    site.spot('duckling', BOX.x, BOX.z + 4, Math.PI / 2, F)
+    site.spot('duckling', BOX_LATER.x, BOX_LATER.z - 4, Math.PI / 2, F)
     site.spot('machine', MACHINE.x, MACHINE.z, MACHINE.yaw, F)
     // In at the gate, along the pipe, past the canvas, the pins, the cannon and the loop, and back: 45 s.
     site.way({ id: 'tour', speed: 6, points: ([[143, -111], [152, -121], [163, -134], [176, -139.2], [196, -139.2], [212, -140.5], [218.5, -148], [219, -160], [207, -165], [198, -170], [193, -181], [180, -183], [179.8, -172], [179, -164], [174.5, -156], [174.5, -149],

@@ -1,5 +1,6 @@
 import { add, box, cross, mix3, rod, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { STUFF, type Actor, type Rail, type Site } from '../../types'
+import { mouths, type Mouth } from '../../isle/mouth'
+import { STUFF, type Actor, type Prop, type Rail, type Site } from '../../types'
 import { DECK, DOWN, F, GATE, kick, LOOP, LOT, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, RIM, slide, UP } from './plan'
 import { arrows, C, closeBy, fittings, lattice, patch, slab, stops, strut, way, type Stop } from './shapes'
 
@@ -61,6 +62,18 @@ export function deck(site: Site): void {
   }
 }
 
+/** The way up to the deck had turned its side to the lot: an apron, from the floor up onto its first eight metres. */
+export function apron(site: Site): void {
+  const [n, long, out] = [8, 8, 5.4], high = (z: number): number => (DECK.high * (UP.z0 - z)) / (UP.z0 - UP.z1)
+  site.draw((s) => {
+    const p = (i: number, u: number): V3 => { const z = UP.z0 - (long * i) / n; return [UP.x1 - 0.05 + out * u, F + 0.02 + high(z) * (1 - u), z] }
+    for (let i = 0; i < n; i++) for (const [a, b] of [[0, 0.5], [0.5, 1]] as const)
+      s.quad(p(i, a), p(i, b), p(i + 1, b), p(i + 1, a), unitUp(high(UP.z0 - (long * (i + 0.5)) / n) / out), i % 2 ? C.blue : C.pale, STUFF.wood)
+    s.quad(p(n, 0), p(n, 1), [p(n, 1)[0], F - 0.2, p(n, 1)[2]], [p(n, 0)[0], F - 0.2, p(n, 0)[2]], [0, 0, -1], C.deep, STUFF.wood)
+  }, { solid: true, floor: 'wood' })
+}
+const unitUp = (m: number): V3 => { const l = Math.hypot(m, 1, 0.2); return [m / l, 1 / l, 0.2 / l] }
+
 export function ramp(site: Site): void {
   const st = straight(RAMP.x0, RAMP.x1, RAMP.z, 16, kick)
   site.draw((s) => way(s, st, { half: RAMP.half, down: F - 0.2, lip: true }), { solid: true, floor: 'wood' })
@@ -93,6 +106,13 @@ export const LOOPS: readonly Rail[] = [
   { id: 'flips.loop.slow', kind: 'loop', reach: 2.4, speed: 2, ...round },
 ]
 
+/** Years later it takes whoever comes, from both its ends and as slowly as he likes: he rolls at eight, and nobody has ever got into it from the floor (a stranger, 2026-12-31). */
+const TAKES: Rail = { id: 'flips.loop', kind: 'loop', reach: 2.8, speed: 1.5, push: 15, both: true, ...round }
+const MIDDLE: V3 = [LOOP.x, F, (LOOP.z0 + LOOP.z1) / 2]
+const MOUTHS: readonly Mouth[] = [
+  { at: [LOOP.x - 9, F, LOOP.z0], yaw: 0, seen: MIDDLE, deep: 27, least: 6 },
+  { at: [LOOP.x + 9, F, LOOP.z1], yaw: Math.PI, seen: MIDDLE, deep: 27, least: 6 },
+]
 /** Whoever was too slow for it rolls back out, W or no W, and looks at you. */
 const tooSlow: Actor<{ back: boolean }> = {
   id: 'flips.slow', at: [LOOP.x, F, LOOP.z0], wakes: 60,
@@ -105,9 +125,14 @@ const tooSlow: Actor<{ back: boolean }> = {
   draw() {},
 }
 
-export function loop(site: Site): void {
-  for (const r of LOOPS) site.rail(r)
-  site.actor(tooSlow)
+export const loop = (later: boolean) => (site: Site): void => {
+  if (later) {
+    site.rail(TAKES)
+    mouths(site, 'flips.loop.mouths', MOUTHS)
+  } else {
+    for (const r of LOOPS) site.rail(r)
+    site.actor(tooSlow)
+  }
   const st = stops(round.points, round.ups)
   site.draw((s) => {
     way(s, st, { half: LOOP.wide / 2, thick: 0.35, under: C.dark })
@@ -120,6 +145,7 @@ export function loop(site: Site): void {
     fittings(s, st, LOOP.wide / 2)
     arrows(s, st, [2, 6, 36], 1.2, 0.9)
   })
+  if (later) return legs(site)
   // Two legs hold it up from outside, clear of the way in and the way out.
   site.draw((s) => {
     for (const k of [-1, 1]) {
@@ -130,6 +156,26 @@ export function loop(site: Site): void {
       slab(s, Math.min(x, x - k * 1.6), Math.max(x, x - k * 1.6), F + LOOP.r - 0.35, F + LOOP.r + 0.35, z - 0.35, z + 0.35, C.red)
     }
   }, { solid: true, floor: 'metal' })
+}
+
+/** On the island nothing red stands beside its mouths: each leg goes up behind it, on the side where nobody comes from, and is thin when he is behind it. */
+const LEG: Prop = {
+  id: 'loop-leg', floor: 'metal', seen: 400,
+  // Its foot is in the origin; the loop hangs from its arm, four metres and a half along x.
+  draw(s) {
+    const high = LOOP.r + 1.2
+    slab(s, -0.9, 0.9, -0.2, 0.35, -0.9, 0.9, C.dark)
+    slab(s, -0.3, 0.3, 0.3, high, -0.3, 0.3, C.red)
+    slab(s, -0.3, 4.6, high - 0.55, high, -0.26, 0.26, C.red)
+    strut(s, [0, high - 2.6, 0], [2.4, high - 0.4, 0], 0.17, C.red, STUFF.metal)
+  },
+}
+function legs(site: Site): void {
+  // Its back to the north for the way in, to the south-east for the way out.
+  for (const [x, z, yaw] of [[LOOP.x - LOOP.r - 0.6, LOOP.z0 - 5.6, -Math.PI / 2], [LOOP.x + LOOP.r + 0.6, LOOP.z0 - 5.6, -Math.PI / 2]] as const) {
+    site.put(LEG, x, z, { yaw })
+    site.draw((s) => slab(s, x - 0.35, x + 0.35, F - 0.2, F + LOOP.r, z - 0.35, z + 0.35, C.red), { solid: 'only', floor: 'metal', airy: true })
+  }
 }
 
 // ---- the rim

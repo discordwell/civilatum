@@ -31,7 +31,7 @@ export interface IslandJury extends Jury {
 }
 
 /** Beside the canvas, before the car that they mark. On the other side of it one rolls over the seesaws, and has the eye behind him there. */
-const HOME: V3 = [196, F + 5, -161]
+const HOME: V3 = [196, F + 5, -163.4]
 /** Where the eye is, about (ride/eye.ts): so far behind him and round to his right, and it comes round after him so soon; and so much
  * room they leave it on both sides, near him and for each metre behind him. */
 const EYE = { back: 15, round: 0.35, soon: 0.05, room: 6, more: 0.25 }
