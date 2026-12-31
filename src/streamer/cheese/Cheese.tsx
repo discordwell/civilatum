@@ -53,6 +53,8 @@ export function Cheese() {
     if (!now?.next) return
     // Whoever has begun again meanwhile has them already.
     if (!here(rulesOf(now.s))) whole(now.s, now.next, now.level)
+    // Whatever was there from the beginning has kept its number (land/build.ts).
+    now.s.of = now.next.mark
     setOn((is.current = { ...now, w: now.next, next: null }))
   }, [])
   const again = useMemo(() => () => {
