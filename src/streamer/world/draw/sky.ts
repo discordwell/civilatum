@@ -335,6 +335,9 @@ vec3 heaven(vec3 d, float px){
     dim=mix(dim,top*.43+shade*.21,rain);
     vec3 air=airAt(vec3(d.x,.05,d.z));
 #if AS_TRASH
+    // Between the sun and the moon nothing shines on them.
+    float shines=smoothstep(.02,.22,bright(glow));
+    lit=mix(mix(air,top,.4)*.7,lit,shines); dim=mix(mix(air,top,.6)*.45,dim,shines);
     c=composed(c,p,vec2(turn,disc_.y/max(length(disc_.xz),.05)-p.y),cos(turn),lit,dim,air,px);
 #else
     float glare=(1.-smoothstep(.025,.11,near_))*.71;

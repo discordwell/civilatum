@@ -302,7 +302,10 @@ void main(){
     // The front of his head keeps the light of his lamp; from there it goes over into the shade of his back.
     bool wheel_=K==Wax||K==Cheese||K==Crumb;
     float dark=wheel_?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear?.35:K==Stitch?.1:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
-    lit=turnedAway(lit,to,dark);
+    vec3 was_=lit;
+    lit=turnedAway(lit,n,to,round_,dark);
+    // Cheese in the shade is a deeper orange, and never brown.
+    if(K==Cheese||K==Crumb) lit*=mix(vec3(1.),vec3(1.16,1.02,.35),sat(1.6-1.6*bright(lit)/max(bright(was_),1e-5)));
     float rolled=1.;
     if(K==Ear){
       // The sun comes through them from behind, red at the root and clearer towards its side, and the wool at their rim and the thread are dark before it.
@@ -325,7 +328,8 @@ void main(){
       float broad=.42*(.12+.88*abs(dot(safe(pose[0][2].xyz),V)))*length(pose[0][0].xyz)/max(length(eye-P)*sizes.z,1e-5);
       vec3 gloss=edgeOfLight(vec2(in_,broad),round_,sun,7.)*smoothstep(-1.2,1.6,in_)+edgeOfLight(vec2(in_,99.),round_,sun,12.)*vec3(.5,.09,.03);
       lit+=gloss*(.3+.7*smoothstep(-.05,.7,round_.x))*(K==Wax?1.:.55)*(1.-dived);
-    }else if(ghost<=0.&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=rolled*edgeOfLight(fluff>0.?vec2(4.5*e*e,99.):lies,to,sun,fuzz>0.?6.5+6.*nap.r:7.)*(1.-dived);
+    // On what is thin, his tail, his toes, it keeps more of the sun's colour, or it is white paint; and on a seam or a brow there is none.
+    }else if(ghost<=0.&&K!=Brow&&K!=Seam&&K!=Stitch&&K!=Patch&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=rolled*(K==Cord||K==Paw||K==Finger?.6:1.)*edgeOfLight(fluff>0.?vec2(4.5*e*e,99.):lies,to,sun,fuzz>0.?6.5+6.*nap.r:7.)*(1.-dived);
   }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.

@@ -296,16 +296,17 @@ float worn_(){
   return lampHue.w<0.?0.:min(bright(low)*5.,1.);
 #endif
 }
-/** The side that is turned from the sun lies in the shade: a third of the light, as one sees it six tenths, and a tenth of it the sky's. \`much\`: how far it goes; his face it leaves alone. */
-vec3 turnedAway(vec3 lit, vec3 to, float much){
+/** The side that is turned from the sun lies in the shade: a third of the light, as one sees it six tenths, and a tenth of it the sky's. \`much\`: how far it goes; his face it leaves alone.
+ * \`r\` is what stands round it: who stands in the shadow of a house where the sky is dark too is dark already, and has next to no side. That goes by the light there is and never by how dark a point is, or the holes in his
+ * cheese would stay as they are while all round them goes down, and be gone. */
+vec3 turnedAway(vec3 lit, vec3 n, vec3 to, vec4 r, float much){
   float k=max(1.-smoothstep(-.75,.55,to.x),.8-.8*smoothstep(.04,.14,to.z))*(1.-.2*discNight.w);
   vec3 sky=shade/max(bright(shade),.001);
   // Whoever has the sun behind him shows us his dark side, all of it.
   // A tenth as one sees it: of light that is much less, or his cheese would be grey there.
-  // Who stands in the shadow of a house is dark already, and has next to no side.
-  float open_=smoothstep(.02,.24,bright(lit)*film.x);
-  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.95,mix(.34,.25,to.y),open_);
-  return mix(lit,mix(lit*mix(1.,mix(1.,.68,open_),to.y),dark,k),much*worn_());
+  float open_=smoothstep(.08,.45,bright(dome(n)*r.a+r.rgb+besideHim(n,0.))*film.x);
+  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.95,mix(.6,.48,to.y),open_);
+  return mix(lit,mix(lit*mix(1.,mix(1.,.82,open_),to.y),dark,k),much*worn_());
 }
 #ifdef FRAGMENT
 /**
@@ -331,7 +332,10 @@ vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
   // In a picture as small as a tile it is two pixels all the same, and something as thin as his tail has it on half of its side.
   float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.75,night),.65*lies.y);
   float in_=1.-smoothstep(.35,1.,lies.x/max(px,.01));
-  vec3 hue=glow/max(max(glow.r,max(glow.g,glow.b)),1e-4);
+  float most=max(glow.r,max(glow.g,glow.b));
+  vec3 hue=glow/max(most,1e-4);
+  // Between the sun and the moon nothing shines, for a minute.
+  much*=smoothstep(.03,.4,most);
   hue=mix(mix(hue,vec3(1.),.07),vec3(.5,.68,1.),night);
   // In the shade of a house too: somebody who lights a film holds it there.
   return hue*in_*much*mix(.7,1.,sun)*mix(1.5,1.05,night)*(1.-.5*deepIn(foot.xyz))/film.x;
