@@ -143,7 +143,8 @@ try {
   }))
   const once = new Set()
   const signs = found.filter((w) => !words || new RegExp(words, 'i').test(w.says)).filter((w) => {
-    const key = `${w.says} ${w.high.toFixed(1)} ${w.out[1] > 0.7}`
+    // (What it says nobody knows of a few that lie across the edge of a block: those are all looked at.)
+    const key = `${w.says.includes('?') ? w.mid.map(Math.round) : w.says} ${w.high.toFixed(1)} ${w.out[1] > 0.7}`
     return all || (!once.has(key) && !!once.add(key))
   })
   console.log(`${found.length} writings, ${signs.length} of them to be looked at (${since()} to load)`)

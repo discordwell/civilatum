@@ -61,9 +61,9 @@ export const duck = hat('duck', 1.138, 0.49, 0.6, {
   cell: 0.05, reach: 1.2, paints: { cork: 0xc98f56, brass: 0xe8b13a, mat: 0x11808c, foam: 0xfff3dc },
   skins: [
     // It sits on its bath mat: yellow on the yellow of the helmet, the two of them had been one lump.
-    { stuff: 'knit', paint: ['mat', 'foam'], gauge: 0.07, patch: (p) => Math.abs(Math.hypot(p[0], p[2]) - 0.5) - 0.032, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 34, rows: [[0.004, 0], [0.004, 0.32], [0.004, 0.57], [0.03, 0.625], [0.075, 0.62], [0.095, 0.56], [0.1, 0.32], [0.1, 0]] },
-      // Soft, and so it hangs down a little over whatever it lies on.
-      warp: ([x, y, z]: V3): V3 => [x, y - 0.26 * (x * x + z * z), z] },
+    { stuff: 'knit', paint: ['mat', 'foam'], gauge: 0.07, patch: (p) => Math.abs(Math.hypot(p[0], p[2]) - 0.43) - 0.032, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 34, rows: [[0.004, 0], [0.004, 0.3], [0.004, 0.5], [0.03, 0.55], [0.07, 0.545], [0.09, 0.49], [0.095, 0.3], [0.095, 0]] },
+      // Soft: its edge hangs, but not as deep as what the hat below it needs (hats.test.ts).
+      warp: ([x, y, z]: V3): V3 => [x, y - 0.07 * (x * x + z * z), z] },
     { stuff: 'cake', paint: ['cork', 'cork'], worn: 0.6, lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 24, rows: [[0, 0], [0, 0.24], [0.012, 0.252], [0.075, 0.268], [0.09, 0.255], [0.09, 0]] } },
     { stuff: 'wire', paint: 'brass', lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 14, rows: [[0.084, 0.03], [1.115, 0.03], [1.12, 0.055], [1.13, 0.05], [1.138, 0.02], [1.138, 0]] } },
   ],

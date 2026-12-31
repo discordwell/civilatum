@@ -21,7 +21,7 @@ function tree(s: Sink, f: Frame, text: string): void {
     cutout(s, g, crown, { thick: 0.2, front: leaf, back: mul(leaf, 0.92), edge: torn, stuff: STUFF.liner, side: STUFF.card })
     // Half of it on either side of the other sheet, which goes through the middle and had stood before a letter.
     const cut = text.includes(' ') ? text.indexOf(' ') : text.length / 2, halves = [text.slice(0, cut), text.slice(cut).trim()]
-    for (const back of [false, true]) for (const [i, half] of halves.entries()) word(s, page(g, [back ? -0.11 : 0.11, 2.6, (i ? -1 : 1) * (back ? -1 : 1) * (text.length > 5 ? 1.02 : 0.88)], back), half, text.length > 5 ? 0.6 : 0.95, undefined, Infinity, i + 4)
+    for (const back of [false, true]) for (const [i, half] of halves.entries()) word(s, page(g, [back ? -0.11 : 0.11, 2.4, (i ? -1 : 1) * (back ? -1 : 1) * (text.length > 5 ? 0.9 : 0.8)], back), half, text.length > 5 ? 0.44 : 0.82, undefined, Infinity, i + 4)
   }
 }
 

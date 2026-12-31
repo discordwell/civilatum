@@ -243,9 +243,9 @@ function script(text: string, hand: Hand): Script {
 /** For whoever checks what is written (signs/names.ts): it is told each text with its corners. */
 export const PEN: { hears: ((text: string, at: Float64Array, long: number) => void) | null } = { hears: null }
 
-/** What is no board, whatever is written on it: it has its own light, or none, or it is the ground. */
-const NO_BOARD = new Set<number>([STUFF.cheese, STUFF.flat, STUFF.water, STUFF.ice, STUFF.written, STUFF.chalked, STUFF.marker, STUFF.shade, STUFF.studs, STUFF.glow, STUFF.screen, STUFF.pane, STUFF.window, STUFF.nothing, STUFF.cutting, STUFF.arrow,
-  STUFF.cloud, STUFF.cloudlit])
+/** What nobody writes on; and what somebody writes on that is no board: it has its own light, day and night, or a pattern for a colour. */
+const NOTHING = new Set<number>([STUFF.written, STUFF.chalked, STUFF.marker, STUFF.shade, STUFF.nothing, STUFF.cutting, STUFF.arrow, STUFF.cloud, STUFF.cloudlit])
+const OWN_LIGHT = new Set<number>([STUFF.flat, STUFF.glow, STUFF.screen, STUFF.pane, STUFF.window, STUFF.cheese, STUFF.water, STUFF.ice, STUFF.studs])
 /** So many corners before the words it looks for what they stand on, and so many triangles more once it has found some of it: that has been drawn right before them, and whoever moves is drawn anew in every picture. And how far behind
  * them it may lie, in metres. */
 const BEFORE = 6000, MORE = 300, BEHIND = 0.55
@@ -277,7 +277,7 @@ export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: {
     // Most of what comes along here lies somewhere else.
     if (raw < 0 || deep > reach || deep < -reach) continue
     const stuff = plainly(raw)
-    if (stuff > 49 || stuff % 1 || NO_BOARD.has(stuff)) continue
+    if (stuff > 49 || stuff % 1 || NOTHING.has(stuff)) continue
     // A cloth has two sides in one place, and one sees either.
     const nx = d[i + 3]!, ny = d[i + 4]!, nz = d[i + 5]!, turn = nx * zx + ny * zy + nz * zz
     if ((stuff === STUFF.cloth ? Math.abs(turn) : turn) < (all ? 0.4 : 0.9) * Math.sqrt(nx * nx + ny * ny + nz * nz)) continue
@@ -308,11 +308,14 @@ export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: {
   const [made, on] = [...often].reduce((a, b) => (b[1].length > a[1].length ? b : a), [-1, [] as number[]]), largest = on.length
   const paint: RGB = [6, 7, 8].map((c) => on.reduce((sum, i) => sum + d[i + c]!, 0) / largest) as unknown as RGB, light = lightOf(paint)
   if (!largest) return null
+  const ink = lightOf(colour), dark = light > ink * 1.01
+  // A painted face that takes no light has the light it was painted with; only under white words it is made darker as any other.
+  if (OWN_LIGHT.has(made) && (dark || made !== STUFF.flat)) return { dark, colour: dark && ink > light * MOST.ink ? dimmed(colour, (light * MOST.ink) / ink) : colour }
   if (all) {
     found.length = 0
     for (let i = 0; i < n; i += 3 * FLOATS) if (plainly(d[i + 9]!) === made) found.push(i)
   }
-  const ink = lightOf(colour), dark = light > ink, least = light * 0.45, fades = Math.min(1, MOST.board / lightOf(paint, true))
+  const least = light * 0.45, fades = Math.min(1, MOST.board / lightOf(paint, true))
   for (const i of found) {
     const own: RGB = [d[i + 6]!, d[i + 7]!, d[i + 8]!]
     if (lightOf(own) < least || dot(own, paint) < (all ? 0.93 : 0.985) * Math.hypot(...own) * Math.hypot(...paint)) continue

@@ -212,17 +212,23 @@ function wreath(s: Sink, f: Frame): void {
     // All of them go round the same way, one a little inwards, one outwards, one over the other.
     const a = (i / n) * 6.2832, side = [-0.5, 0.45, 0.02][i % 3]!, long = 0.27 + 0.07 * dice(i), lift = 0.05 + 0.035 * (i % 3), c = i % 3 === 2 ? hex(0x6aa653) : dice(i * 3) < 0.5 ? hex(0x4d8a4a) : hex(0x3c7746)
     const q = (u: number, w: number, out: number): V3 => p(a + (u * long * Math.cos(side)) / R + (w * Math.sin(side)) / R, R + u * long * Math.sin(side) - w * Math.cos(side), out)
-    const [foot, tip, rib] = [q(0, 0, lift - 0.03), q(1, 0, lift + 0.02), q(0.48, 0, lift + 0.055)]
-    for (const k of [1, -1]) {
-      const rim = [q(0.24, k * 0.062, lift + 0.015), q(0.6, k * 0.066, lift + 0.02)], look = unit(add(f.x, sub(q(0.4, k * 0.1, 0), q(0.4, 0, 0)), 5)), tint = tinted(c, k > 0 ? 1.12 : 0.86)
-      for (const [b, d, e] of [[foot, rim[0]!, rib], [rim[0]!, rim[1]!, rib], [rim[1]!, tip, rib]] as const) { s.room(3); for (const v of [b, d, e]) s.corner(v[0], v[1], v[2], look[0], look[1], look[2], tint, 0) }
+    // Pointed at both ends, bent along its middle and hollow to both sides, and none of that has an edge.
+    const at_ = (j: number, k: number): readonly [V3, V3] => {
+      const u = j / 7, broad = 0.07 * Math.sin(Math.PI * u ** 0.8) * k, bow = Math.sin(Math.PI * u), o = q(u, broad, lift - 0.03 + 0.05 * u + bow * (k ? 0.022 : 0.045))
+      const across = sub(q(u, 0.1, 0), q(u, 0, 0)), on = sub(q(u + 0.1, 0, 0), q(u - 0.1, 0, 0))
+      return [o, unit(add(add(f.x, across, k * 5.5), on, (u - 0.45) * 6))]
+    }
+    for (const k of [1, -1]) for (let j = 0; j < 7; j++) {
+      const [e, g, h, l] = [at_(j, 0), at_(j + 1, 0), at_(j + 1, k), at_(j, k)], dim = (v: number): RGB => tinted(c, (k > 0 ? 1.08 : 0.9) * (0.82 + 0.3 * (v / 7)))
+      s.room(6)
+      for (const [[v, n], row] of [[e, j], [g, j + 1], [h, j + 1], [e, j], [h, j + 1], [l, j]] as const) s.corner(v[0], v[1], v[2], n[0], n[1], n[2], dim(row), 0)
     }
   }
   // A rose: five petals that lean on a round heart.
   for (const a of [0.7, 2.6, 4.9]) {
     const o = p(a, R, 0.1)
-    for (let k = 0; k < 5; k++) { const b = k * 1.2566 + a; puff(s, at({ ...f, o }, [0, Math.sin(b) * 0.055, Math.cos(b) * 0.055], 0, -b), [0.028, 0.044, 0.06], hex(k % 2 ? 0xfff1d0 : 0xf6dfb8), 9) }
-    puff(s, at({ ...f, o }, [0.03, 0, 0]), [0.036, 0.042, 0.042], hex(0xffe0ac), 10)
+    for (let k = 0; k < 5; k++) { const b = k * 1.2566 + a; puff(s, at({ ...f, o }, [0, Math.sin(b) * 0.055, Math.cos(b) * 0.055], 0, -b), [0.028, 0.044, 0.06], hex(k % 2 ? 0xfff1d0 : 0xf6dfb8), 14) }
+    puff(s, at({ ...f, o }, [0.03, 0, 0]), [0.036, 0.042, 0.042], hex(0xffe0ac), 14)
   }
 }
 

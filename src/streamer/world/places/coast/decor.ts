@@ -1,6 +1,6 @@
 import { kraft, staple, strip } from '../../things/packing'
 import { add, box, cross, hex, mul, sub, turned, unit, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { block, face, ink, tri } from '../../../roll/props/kit'
+import { at, block, face, ink, puff, tri } from '../../../roll/props/kit'
 import { hash } from '../../land/noise'
 import { sign, write } from '../../signs'
 import { STUFF, type Site } from '../../types'
@@ -65,7 +65,8 @@ function carton(s: Sink, site: Site): void {
     const [r, a1] = [2.2 + hash(k, 1, 91) * 4.4, hash(k, 2, 91) * 2.6 - 0.5]
     const [px, pz] = [x + Math.cos(a1) * r * 1.1, z + Math.sin(a1) * r]
     const g = turned([px, site.land(px, pz) + 0.07, pz], hash(k, 3, 91) * 6, hash(k, 4, 91) * 2, hash(k, 5, 91) * 2)
-    block(s, g, [0.17, 0.09, 0.09], FOAM, 0.05, STUFF.paper)
+    // A peanut of foam: two lumps that have run into one another.
+    for (const u of [-1, 1]) puff(s, at(g, [u * 0.085, 0, u * 0.02]), [0.115, 0.09, 0.09], FOAM, 9, STUFF.paper, 5)
   }
 }
 

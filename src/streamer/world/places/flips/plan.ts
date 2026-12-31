@@ -30,7 +30,8 @@ export const BOX = { x: 186, z: -174 }
 /** Years later somebody has pushed it aside to the canvas: it had stood in the way from the gate to the loop. */
 export const BOX_LATER = { x: 177.5, z: -160.5 }
 /** Behind the rim, or one would drive into it. */
-export const BOARD = { x: 262, z: -150, wide: 16, high: 9, foot: 4.4 }
+/** (Its foot so high that its lowest line, the score, looks out over the pins: 2026-12-31.) */
+export const BOARD = { x: 262, z: -150, wide: 16, high: 9, foot: 7.2 }
 /** The lift keeps to this line. */
 export const LANE = { z: -162, x0: 152, x1: 246 }
 /** The first pin, and four rows behind it. */

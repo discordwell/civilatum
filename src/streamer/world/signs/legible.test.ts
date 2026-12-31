@@ -46,6 +46,15 @@ describe('what is written can be read in the shade too', () => {
     expect(wall.word.stuff).toBe(STUFF.chalked)
   })
 
+  it('white words stay white on a green face that takes no light, whatever is behind that', () => {
+    const s = new Sink()
+    s.quad([-5, -2, -0.05], [5, -2, -0.05], [5, 2, -0.05], [-5, 2, -0.05], [0, 0, 1], CHALK, STUFF.metal)
+    s.quad([-4, -1, 0], [4, -1, 0], [4, 1, 0], [-4, 1, 0], [0, 0, 1], hex(0x11915b), STUFF.flat)
+    write(s, WALL, 'LAST EXIT', { high: 0.9, colour: CHALK })
+    expect(corners(s).at(-1)).toMatchObject({ stuff: STUFF.chalked })
+    expect(lightOf(corners(s).at(-1)!.c)).toBeGreaterThan(0.8)
+  })
+
   it('the wall that a board hangs on stays what it is', () => {
     const s = new Sink(), teal = hex(0x2a8f95)
     s.quad([-9, -3, -0.1], [9, -3, -0.1], [9, 3, -0.1], [-9, 3, -0.1], [0, 0, 1], teal, STUFF.wood)
