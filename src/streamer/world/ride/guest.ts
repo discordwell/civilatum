@@ -11,6 +11,8 @@ import { DT, clamp, wrap } from './tuning'
 const T = {
   /** Seconds before the jump, as far as one can tell; the lens closes in so many; after so many from the jump on it lets go, and in so many it is back. */
   before: 0.25, closes: 0.42, holds: 0.86, back: 0.8,
+  /** He may have turned right round meanwhile: it comes after him by no more than so many radians a second, and the last of it softly. */
+  whirls: 1.9, softly: 3.2,
   /** While it lasts it turns by no more than this, in radians a second. */
   turns: 0.06,
   /** Of the height, his head and whoever sits on it, but the foot of his wheel stays in the picture; from here on up it is his head. */
@@ -20,7 +22,7 @@ const T = {
   /** Nearer than this, in metres, and slower than that they get on by themselves; whoever comes running jumps from here (isle/lift.ts). */
   near: 5.4, fast: 13, runs: 4.8,
 } as const
-interface Guest { tick: number; id: string; /** The tick of the jump; null as long as one only thinks that it comes. */ jumps: number | null; since: number; /** When it let go, and how far in it was then. */ left: number | null; yaw: number; pitch: number; k: number; tall: number }
+interface Guest { tick: number; id: string; /** The tick of the jump; null as long as one only thinks that it comes. */ jumps: number | null; since: number; /** When it let go, and how far in it was then. */ left: number | null; turning: number; yaw: number; pitch: number; k: number; tall: number }
 const guests = new WeakMap<State, Guest>()
 const smooth = (u: number): number => { const v = clamp(u); return v * v * (3 - 2 * v) }
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
@@ -59,7 +61,7 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   const [ax, ay, az] = sub(e.aim, e.at), yaw = Math.atan2(-az, ax), pitch = Math.atan2(ay, Math.hypot(ax, az))
   if (!me) {
     if (!who) return e
-    guests.set(s, (me = { tick: s.tick, id: who.id, jumps: who.jumps, since: s.tick, left: null, yaw, pitch, k: 0, tall: who.tall }))
+    guests.set(s, (me = { tick: s.tick, id: who.id, jumps: who.jumps, since: s.tick, left: null, turning: 0, yaw, pitch, k: 0, tall: who.tall }))
   }
   me.tick = s.tick
   if (who && who.id === me.id && me.left === null) me.jumps ??= who.jumps
@@ -69,15 +71,18 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   expects(s, me.jumps === null ? (who && me.left === null ? me.tall : 0) : (s.cast[me.id] as LiftMe | undefined)?.does === 'hops' ? me.tall : 0)
   const t = me.jumps === null ? -1 : (s.tick - me.jumps) * DT
   if (me.left === null && (!free || (me.jumps === null ? !who : t > T.holds))) me.left = s.tick
-  const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (free ? T.back : T.back / 2))
-  if (lets >= 1) return guests.delete(s), e
+  const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (s.fall ? T.back / 2 : T.back))
   me.k = me.left === null ? Math.max(me.k, smooth(t / T.closes)) : me.k
   const k = me.k * (1 - lets), dt = gone * DT
   // It stops where it was, and goes on by a few degrees at the most.
-  const [dy, dp] = [wrap(yaw - me.yaw), pitch - me.pitch], far = Math.hypot(dy, dp), step = me.left === null ? Math.min(1, (T.turns * dt) / (far || 1)) : 0
-  me.yaw = wrap(me.yaw + dy * step)
-  me.pitch += dp * step
-  const [y, p] = [me.yaw + wrap(yaw - me.yaw) * lets, mix(me.pitch, pitch, lets)]
+  const [dy, dp] = [wrap(yaw - me.yaw), pitch - me.pitch], far = Math.hypot(dy, dp)
+  if (lets >= 1 && far < 0.012) return guests.delete(s), e
+  // And then after him: faster and faster, and slower again before it is there.
+  me.turning = me.left === null ? T.turns : Math.min(me.turning + 7 * dt, T.whirls * (1 + lets * (s.tick - me.left) * DT * 0.4), far * T.softly + 0.02)
+  const by = Math.min(1, (me.turning * dt) / (far || 1))
+  me.yaw = wrap(me.yaw + dy * by)
+  me.pitch += dp * by
+  const [y, p] = [me.yaw, me.pitch]
   const axes = (ahead: V3): [V3, V3, V3] => { const right = unit(cross(ahead, e.up)); return [ahead, right, cross(right, ahead)] }
   const head = along(s, 2.7), d = sub(head, e.at), [f0, r0, u0] = axes(unit([ax, ay, az])), deep = dot(d, f0)
   if (deep < 1) return e
