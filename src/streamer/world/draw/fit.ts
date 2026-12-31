@@ -193,8 +193,12 @@ void main(){
       // Has the helmet left him, the strap goes with it.
       q=mix(on,relative(f,(pose[1]*vec4(q-vec3(-.039,.251,0.),1.)).xyz),smoothstep(.42,.6,length(cap)));
     }else if(K==Brow){
-      float d=sign(q.z), lift=.034*face.y-.04*face.x+.01*sin(tick*.082+d)+.075*ARCH+.05*WRY*d;
-      lift+=(BROW+max(BROW,0.)*.2+face.y*.6)*(.5-data.y)*.13+.03*min(BROW,0.);
+      // The farther one one sees from its end: tilted as the other one it was a bar that stuck in his eye. It comes a little to the front, over that eye, and lies flatter.
+      float d=sign(q.z), far_=max(0.,d*FAR), frown=BROW*(1.-.65*far_), lift=.03*far_+.034*face.y-.04*face.x+.01*sin(tick*.082+d)+.075*ARCH+.05*WRY*d;
+      lift+=(frown+max(frown,0.)*.2+face.y*.6*(1.-.5*far_))*(.5-data.y)*.13+.03*min(frown,0.);
+      q+=far_*vec3(.03,0.,-.075*d);
+      // Drawn down over an eye that has grown it would be behind it.
+      lift=mix(lift,max(lift,.05),clamp(face.y*1.4,0.,1.));
       q.z-=.03*d*max(0.,-BROW);
       q.y+=lift;
       q.x-=lift*.55;
@@ -265,7 +269,7 @@ void main(){
     vec3 comb=(b==0||K==Collar?vec3(-.7,-.6,0.):b>=9?vec3(1.,0.,0.):vec3(-.1,-1.,0.))+.75*vec3(cos(a),sin(a),sin(3.*a)), hang=lagsIn(f);
     comb-=n*dot(n,comb);
     hang-=n*min(0.,dot(n,hang));
-    float long_=(.03+.052*data.w*data.w)*edge;
+    float long_=(.03+.036*data.w*data.w)*edge;
     vec3 out_=n*.95+comb*.25, side=cross(way,out_+t*comb*.5);
     q+=long_*(out_*(t-.16)+t*t*(comb*.5+hang));
     q+=side/max(length(side),1e-5)*s*max(.0095,1.1*px)*(1.-.8*t)*min(1.,edge*1.3);
