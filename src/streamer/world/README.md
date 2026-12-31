@@ -336,7 +336,7 @@ What missed the basket, layer on layer: six games, the oldest at the bottom (`LA
 
 ## The films somebody posts (`film/reels/`)
 
-Seven that somebody has directed, each one idea: `flamingos cardboard pointer road balance table minute`. `?game=streamer&only=world-film&reel=road` plays one (`&upright=1` for a phone, `&strip=24` as a sheet), `node scripts/reel.mjs <dist> road [upright]` makes the MP4, `all` makes all of them.
+Eleven that somebody has directed, each one idea: `flamingos cardboard pointer road balance table rainbow pitstop prompts wave minute`. A take without an eye of its own shows what whoever plays sees: where a builder has given his place a good one (`site.lens`), three lines make a film. `?game=streamer&only=world-film&reel=road` plays one (`&upright=1` for a phone, `&strip=24` as a sheet), `node scripts/reel.mjs <dist> road [upright]` makes the MP4, `all` makes all of them.
 
 - **A film is runs and takes** (`told.ts`): a run is a spot, hats, a seed and keys by the tick; a take is a stretch of it and an eye for each tick. Nothing in it but what the game does with these keys, a tick for a picture, never slower. The tape, the painter and the MP4 are those of C.
 - **When you have changed the island or the ride** a run may have become another one: `Run.meets` says which moments the film is about, and when. `reels.test.ts` fails then, and the script says which moment is missing and where the nearest one is. Play it anew: change its keys until the moment is there, or its ticks.
