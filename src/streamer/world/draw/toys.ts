@@ -182,9 +182,6 @@ vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
 void main(){
   bool odd_=K>=Cotton&&K<Cloth, cut_=also>99.5, kept_=mod(also,100.)>49.5, storm_=cut_&&kept_; // the storm itself is never eaten by the storm
   if(his<.5&&!cut_&&cutaway(P)) discard;
-#ifdef CUT
-  if(his<.5&&(hides(P)||dodges(P)>grainy())) discard;
-#endif
   if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble, of water in a bowl only the far one, and its top
   if(K==Water&&M.y<.5&&dot(N,P-eye)<0.) discard;
   float cover=1.;
