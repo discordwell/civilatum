@@ -38,7 +38,8 @@ export const first: Actor<Me> = {
   id: FIRST, at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
   begin: begins,
   step(me, s, w) {
-    if (!me.woke) return
+    // In the beta there is no play, and nobody comes to him; but on the mountain the arrow helps him there too.
+    if (!me.woke) return helped(me, s, w)
     looks(me, s)
     if (me.on) plays(me, s, w)
     company(me, s, w)
@@ -105,19 +106,24 @@ function plays(me: Me, s: State, w: World): void {
   cues(me, s)
 }
 
-/** Nobody is left alone for long. */
-function company(me: Me, s: State, w: World): void {
+/** The arrow is on its way to him, or has him; or it is wanted. True: then nobody else comes. */
+function fetches(me: Me, s: State, w: World, wanted: () => boolean): boolean {
   if (me.comer) {
-    if (COMERS[me.comer.kind].step(me.comer, s, w)) return
+    if (COMERS[me.comer.kind].step(me.comer, s, w)) return true
     me.comer = null
   }
-  if (s.auto) return
-  if (s.tick % 6 === 0 && (helps(s) || (s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)))) {
-    me.lifted = s.tick
-    me.comer = comes('scruff', me.came, s, w)
-    me.came = [...me.came, 'scruff'].slice(-24)
-    return
-  }
+  if (s.auto) return true
+  if (s.tick % 6 || !wanted()) return false
+  me.lifted = s.tick
+  me.comer = comes('scruff', me.came, s, w)
+  me.came = [...me.came, 'scruff'].slice(-24)
+  return true
+}
+const helped = (me: Me, s: State, w: World): void => void fetches(me, s, w, () => helps(s))
+
+/** Nobody is left alone for long. */
+function company(me: Me, s: State, w: World): void {
+  if (fetches(me, s, w, () => helps(s) || (s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)))) return
   const since = (s.tick - me.woke) / 60, patient = PATIENT.find(([till]) => since < till)![1]
   if (s.tick - me.quiet < patient * 60 || s.tick % 10 || !isFree(s) || s.ride.air || busy(s) || me.duck || me.near) return
   // Its turn is now, and it is on its way: nothing else gets between.

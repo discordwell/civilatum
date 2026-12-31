@@ -74,7 +74,7 @@ const referee: Actor<Me> = {
       if (!s.fall) {
         me.best = ACTS.reduce((at, { from }) => (here.d >= from - 2.4 ? Math.max(at, from - 2.4) : at), me.best)
         if (here.d > JOY.from && here.d < JOY.to) joys(s, s.ride, here)
-        rights(s.ride, me.again)
+        if (!steersNot(s, me)) rights(s.ride, me.again)
       }
       if (here.d > ACTS[0]!.from - 4 && here.d < ACTS[2]!.to && !s.fall) lively(s, s.ride)
       if (here.d > ACTS[0]!.from && !s.fall) straightens(s, s.ride, k, yawOf(onTrack(ROUTE, here.d + 2.5).go), here.aside)

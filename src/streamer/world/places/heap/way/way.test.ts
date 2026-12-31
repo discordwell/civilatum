@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { bigCheese } from '../../../games/bigCheese'
+import { bigCheese, bigCheeseBeta } from '../../../games/bigCheese'
 import type { Rules } from '../../../games/bigCheese/rules'
 import { cursorOf } from '../../../isle/cursor'
 import { begin as plays } from '../../../isle/first'
@@ -18,10 +18,10 @@ let w: World
 beforeAll(() => { w = buildNow(bigCheese.map) })
 
 /** Somebody new in Big Cheese 1.0, so many metres along the way up. */
-function at(d: number, seed = 1, aside = 0, yaw = yawOf(onTrack(ROUTE, d).go)): State {
-  const s = create(w, { seed, ride: 'wheel', at: { at: beside(d, aside, 0.1), yaw } })
-  s.game = bigCheese.begin(s, w, 0)
-  plays(s, false)
+function at(d: number, seed = 1, game = bigCheese): State {
+  const s = create(w, { seed, ride: 'wheel', at: { at: beside(d, 0, 0.1), yaw: yawOf(onTrack(ROUTE, d).go) } })
+  s.game = game.begin(s, w, 0)
+  if (game === bigCheese) plays(s, false)
   s.ride.v = 6
   return s
 }
@@ -52,10 +52,11 @@ describe('the way up the Heap', () => {
   })
 
   // The arrow took whoever had fallen three times without steering 400 m away, down to the road: "NO! That was my mountain, the highest I ever was."
-  it('is never taken from him: with W alone he is no farther back than a few metres after any fall, and in the end the arrow holds him until he steers', () => {
-    const s = at(14)
+  // And nobody is carried to the top: "You'll have to set it up so the challenge is balancing." (user, 2026-12-29)
+  it.each([['1.0', bigCheese, 1], ['1.0', bigCheese, 5], ['the beta', bigCheeseBeta, 5]] as const)('is never taken from him, in %s: with W alone he is no farther back than a few metres after any fall, and in the end the arrow holds him until he steers', (_, game, seed) => {
+    const s = at(14, seed, game)
     let far = 0
-    const held = run(s, { drive: 1 }, 120, (q) => {
+    const held = run(s, { drive: 1 }, 150, (q) => {
       const d = along(q)
       if (!q.fall && !q.held && !q.ride.air) {
         expect(far - d, `had got to ${far.toFixed(0)} m`).toBeLessThan(14)
