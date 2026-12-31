@@ -1,4 +1,5 @@
-// The sky, for the direction one looks in: big drawn clouds, a sun one feels, and in each style another heaven.
+// The sky, for the direction one looks in: clouds of cotton wool low over the horizon, nothing above them, a sun one feels, and in each style another heaven.
+import { BANK, FOOT, REACH } from './clouds'
 import { AIR } from './light'
 import { BLOTS, HATCH, TILES } from './marks'
 import { HEAVEN, LIGHT } from './shade'
@@ -19,7 +20,10 @@ ${AIR}
 in vec2 uv;
 uniform mat3 rays;    // to the right edge, to the upper edge, ahead
 uniform sampler2DArray marks;
+uniform sampler2DArray wool; // the clouds (clouds.ts)
 out vec4 color;
+/** Which of them hang in each of the three rings, one after the other: the nine large ones, fourteen, and thirty small ones. In any quarter of the sky there are no two alike. */
+const int HANGS[53]=int[53](7,13,12,2,8,0,9,1,5, 6,3,10,15,11,4,3,6,14,10,3,11,4,6, 0,9,2,3,10,5,4,8,0,9,7,6,1,5,11,12,3,7,2,10,5,4,8,12,0,2,6,1,11,12);
 const float TAU=6.2831853;
 #if AS_OLD
 #define SOLID 0.
@@ -30,73 +34,32 @@ ${LIGHT}
 ${HEAVEN}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
-/** One ring of clouds round the whole sky: how far to the edge of the nearest (less than nothing: in it), and to that of its bright side. z: which one, w: its middle. */
-vec4 ring(vec2 p, float many, float seed, float base, float rise, float size, float part, vec2 sunward){
-  float wide=TAU/many;
-  float at=floor(p.x/wide);
-  vec4 best=vec4(9.,9.,0.,0.);
-  for(int j=-1;j<=1;j++){
-    float id=mod(at+float(j),many)+seed*31.;
-    if(hash(id*3.1)>part) continue;
-    float s=size*(.62+.7*hash(id*5.3));
-    float mid=(at+float(j)+.5+(hash(id*7.7)-.5)*.4)*wide;
-    vec2 q=(p-vec2(mid,base+rise*hash(id*2.3)))/s;
-    if(abs(q.x)>1.9||q.y>1.6||q.y<-.3) continue;
-    float d=9.,b=9.;
-    for(int i=0;i<6;i++){
-      float u=float(i)/5.-.5, r=(.24+.3*hash(id*11.+float(i)*1.7))*(1.12-1.15*abs(u));
-      vec2 o=vec2(u*2.15+(hash(id+float(i)*3.3)-.5)*.16,r*.62);
-      d=min(d,length(q-o)-r);
-      b=min(b,length(q-o-sunward*r*.3)-r*.8);
-    }
-    // They stand on their own air.
-    float under=-q.y-.012*sin(q.x*13.+id);
-    d=max(d,under);
-    if(d*s<best.x) best=vec4(d*s,b*s,id,mid);
-  }
-  return best;
-}
 /**
- * Clouds with a body: heaps of balls whose edges the wind has frayed, lit from where the sun is. How much of one is here (w), and what it looks like.
- * l is towards the sun as somebody sees it who looks at the cloud: right, up, and to himself.
+ * One of the rings of clouds round the whole sky, and what hangs there: how it looks in light from the right, from the left and from above, and how deep in the wool one is (clouds.ts). Each
+ * cloud has a part of the ring to itself, so one look is enough. at: how large it is (0: there is none), where its middle is. blur: from how much smaller a picture it is taken: 3 and more
+ * have no fibres.
  */
-vec4 heaps(vec2 p, float many, float seed, float base, float rise, float size, float part, vec3 l, vec3 lit, vec3 dim, vec3 air){
-  float wide=TAU/many, at=floor(p.x/wide);
-  vec4 all_=vec4(0.);
-  for(int j=-1;j<=1;j++){
-    float id=mod(at+float(j),many)+seed*31.;
-    if(hash(id*3.1)>part) continue;
-    float s=size*(.6+.8*hash(id*5.3)), mid=(at+float(j)+.5+(hash(id*7.7)-.5)*.5)*wide;
-    vec2 q=(p-vec2(mid,base+rise*hash(id*2.3)))/s;
-    if(abs(q.x)>2.3||q.y>1.9||q.y<-.5) continue;
-    vec3 w1=blots(q*vec2(.13,.17)+id*.37), w2=blots(q*.31+id*.11);
-    q+=(w1.rg-.5)*vec2(.34,.2)+(w2.gb-.5)*.09;
-    float d=9., sum=1e-4;
-    vec3 n=vec3(0.);
-    for(int i=0;i<9;i++){
-      float f=float(i), k=hash(id*11.+f*1.7), u=i<6?f/5.-.5:(f-6.)*.3-.3, r=(.25+.27*k)*(1.15-1.25*abs(u));
-      vec2 o=vec2(u*2.15+(hash(id+f*3.3)-.5)*.2,i<6?r*.55:.34+.3*k);
-      vec2 v=(q-o)/r;
-      float a=dot(v,v);
-      d=min(d,(sqrt(a+1e-6)-1.)*r);
-      if(a<1.35){ float h=sqrt(max(1.-a,0.)), e=exp((h*r+o.y*.25)*11.); n+=vec3(v,h)*e; sum+=e; }
-    }
-    n/=sum;
-    d=max(d,-(q.y+.02+.12*(w2.r-.5))*.7);
-    float fray=.025+.09*smoothstep(.4,.8,w1.g)+.07*(1.-smoothstep(0.,.45,q.y));
-    float here=1.-smoothstep(-fray,fray*.6,d);
-    if(here<=0.) continue;
-    float up=clamp(q.y*.9,0.,1.);
-    float light_=smoothstep(-.55,.85,dot(n,l)+(w2.b-.5)*.3)*(.62+.38*up);
-    // Against the sun their edges burn and their middle is in the shade.
-    float rim=exp(min(d,0.)*7.)*max(-l.z,0.);
-    vec3 c=mix(dim*(1.-.5*max(-l.z,0.)),lit,light_)+lit*rim*(.35+.5*w2.g);
-    c=mix(c,mix(air,dim,.5),(1.-up)*.3);
-    // Where they are thin the light is in them.
-    c=mix(lit*.92,c,smoothstep(.1,.95,here));
-    all_=vec4(all_.a>0.?mix(all_.rgb,c,here):c,max(all_.a,here));
-  }
-  return all_;
+vec4 hung(vec2 p, int ring, float base, float rise, float size, float part, float px, float blur, out vec2 at){
+  float many=ring==0?9.:ring==1?14.:30., wide=TAU/many, id=mod(floor(p.x/wide),many), own=id+float(ring)*37.;
+  at=vec2(0.);
+  if(hash(own*3.1+2.)>part) return vec4(0.);
+  float s=min(size*(ring==2?.55+.95*hash(own*5.3):.74+.52*hash(own*5.3)),wide*.5), mid=(floor(p.x/wide)+.5)*wide+(hash(own*7.7)-.5)*1.9*(wide*.5-s);
+  vec2 q=(p-vec2(mid,base+rise*hash(own*2.3)))/s;
+  float turn=hash(own*9.1)<.5?-1.:1.;
+  vec2 to=vec2(q.x*.5*turn+.5,q.y+${FOOT});
+  if(abs(q.x)>=1.||to.y<=0.||to.y>=1.) return vec4(0.);
+  at=vec2(s,mid);
+  vec4 w=textureLod(wool,vec3(to,float(HANGS[int(id)+(ring==0?0:ring==1?9:23)])),max(log2(px/s*256.),blur));
+  return turn<0.?w.grba:w;
+}
+/** Wool in the light. l is towards the sun as somebody sees it who looks at the cloud: right, up, and to himself. How much of it is here (w): its edge is a few points wide, px of its own size each. */
+vec4 wooly(vec4 w, float px, vec3 l, vec3 lit, vec3 dim){
+  vec3 s=l*l;
+  float day=s.x*(l.x>0.?w.r:w.g)+s.y*w.b+(l.z>0.?s.z*1.2*sqrt(w.r*w.g):0.), all_=(w.r+w.g+w.b)/3.;
+  // Against the sun it is in its own shade, and burns where it is thin.
+  float side=(s.x*(l.x>0.?w.r:w.g)+s.y*w.b)/max(s.x+s.y,.05), thin=(1.-smoothstep(.5,.97,w.a))*max(-l.z,0.)*(.12+1.3*side);
+  float e=min(px*2.3*.5/${REACH},.42);
+  return vec4(mix(dim*(.62+.6*all_),lit,smoothstep(.06,.86,day))+lit*thin*.55,smoothstep(.5-e,.5+e,w.a));
 }
 vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
@@ -113,19 +76,26 @@ vec3 heaven(vec3 d, float px){
   px*=1.2;
 #if AS_GREY
   vec3 c=mix(low,top,smoothstep(0.,.8,up));
+  // On the plan there are clouds too: somebody has marked where they go.
+  vec2 at;
+  vec4 w=hung(p,1,.13,.09,.17,.62,px,2.6,at);
+  if(at.x>0.){ float k=(w.a-.5)*2.*${REACH}*at.x; c*=1.-.035*step(0.,k)-.16*(1.-smoothstep(px*.6,px*1.6,abs(k-px))); }
   return mix(c,top*.86,(1.-smoothstep(px*.6,px*1.4,abs(d.y)))*.7);
 #elif AS_CARD
   // A wall in somebody's room, and clouds of cardboard on strings.
   vec3 c=mix(low,top,smoothstep(-.1,.7,up))*(.97+.06*texture(marks,vec3(p*1.3,${BLOTS}.)).g);
-  vec4 k=ring(p+vec2(sin(time*.5)*.002,0.),11.,3.,.13,.13,.1,min(topClouds.w*1.25,1.),vec2(0.,.75));
-  vec4 fall=ring(p+vec2(-.02,.024),11.,3.,.13,.13,.1,min(topClouds.w*1.25,1.),vec2(0.,.75));
-  c*=1.-.3*(1.-smoothstep(-.02,.014,fall.x));
-  float string_=(1.-smoothstep(px*.5,px*1.5,abs(p.x-k.w)))*step(.13,p.y)*step(k.x,8.);
+  vec2 at, at2;
+  float hang_=min(topClouds.w*1.25,1.), sway=sin(time*.5)*.002;
+  // k: how far from the cut, less than nothing in the card.
+  vec4 w=hung(p+vec2(sway,0.),1,.14,.12,.19,hang_,px,1.5,at), fall=hung(p+vec2(-.02,.024),1,.14,.12,.19,hang_,px,4.,at2);
+  float k=at.x>0.?(.5-w.a)*2.*${REACH}*at.x:9.;
+  c*=1.-.3*smoothstep(.35,.75,fall.a);
+  float string_=(1.-smoothstep(px*.5,px*1.5,abs(p.x+sway-at.y)))*step(.2,p.y)*step(1e-4,at.x);
   c=mix(c,vec3(.15,.11,.11),string_*.7);
   vec3 kraft=vec3(.86,.68,.47)*(1.-.12*texture(marks,vec3(p*9.,${TILES[STUFF.card]![0]}.)).r);
   float pen=smoothstep(.25,.6,texture(marks,vec3((p.xy+p.yx*.3)*3.2,${HATCH}.)).r);
-  kraft=mix(kraft,vec3(.98,.97,.94),pen*step(k.x,-.012)*.92);
-  c=mix(c,lin(kraft)*1.25,1.-smoothstep(-px,px,k.x));
+  kraft=mix(kraft,vec3(.98,.97,.94),pen*step(k,-.0095)*.92);
+  c=mix(c,lin(kraft)*1.25,1.-smoothstep(-px,px,k));
   float disc=length(vec2(turn,p.y-disc_.y/max(length(disc_.xz),.05)*.55));
   c=mix(c,lin(vec3(1.,.77,.2)*(.9+.1*pen))*1.4,1.-smoothstep(.07-px,.07+px,disc));
   return c;
@@ -133,16 +103,14 @@ vec3 heaven(vec3 d, float px){
   vec3 lowD=dis(low), topD=dis(top);
   vec3 fire=mix(lowD,vec3(1.,.72,.42),facing*facing*.7);
   vec3 c=mix(fire,mix(lowD,topD,.7),smoothstep(-.02,.24,d.y));
-  // A wall of cloud, one bank over the other, and it comes nearer.
+  // A ceiling of wool, one bank before the other, and it comes nearer. What light there is comes from under it.
   for(int i=0;i<5;i++){
-    float f=float(i), many=34.-f*5.;
-    float x=round_*many/TAU+f*3.7+time*(.006+.007*f);
-    float a=fract(x)-.5, b=fract(x*1.62+.3)-.5;
-    float hang=max(sqrt(max(.25-a*a,0.)),sqrt(max(.25-b*b,0.))*.8)*(.05+.028*f);
-    float edge=p.y-(.055+.085*f+.022*f*f-hang+.02*sin(round_*3.+f*2.))+(blots(p*2.3+f).b-.5)*.03;
-    vec3 body=mix(lowD,topD,.55+.13*f)*(1.-.1*f), lit=mix(lowD,vec3(1.,.72,.5),.25-.05*f)*(1.-.12*f);
-    vec3 bank=mix(mix(body,lit,.75),body,smoothstep(0.,.05+.03*f,edge));
-    c=mix(c,bank,smoothstep(-px-.006,px+.006,edge));
+    float f=float(i), s=.17+.085*f;
+    vec2 q=vec2(round_*(i==1||i==4?-1.:1.)/TAU*floor(TAU/s*.36+.5)+f*.37+time*(.0012+.0014*f),${1 - FOOT - 0.02}-(p.y-(.03+.06*f+.026*f*f))/s*.8);
+    vec4 w=q.y<0.?vec4(.2,.2,.1,1.):textureLod(wool,vec3(q.x,min(q.y,.999),${BANK}.),max(log2(px/s*256.),0.));
+    float deep=smoothstep(.1,.75,q.y), under=smoothstep(.45,.95,w.b)*deep, e=min(px/s*2.3*.5/${REACH},.42);
+    vec3 body=mix(lowD,topD,.6+.12*f)*(1.-.1*f), lit=mix(lowD,vec3(1.,.72,.5),.3-.05*f+.4*facing*facing)*(1.-.1*f);
+    c=mix(c,mix(body*(.5+.45*deep+.35*(w.r+w.g-.9)),lit,under*(.85-.08*f)),smoothstep(.5-e,.5+e,w.a));
   }
   float bolt=step(.965,hash(floor(time*3.)))*step(.3,fract(time*9.))*keyWind.w;
   return lin(c+vec3(.35,.3,.45)*bolt*step(1.,keyWind.w))*1.1;
@@ -201,22 +169,24 @@ vec3 heaven(vec3 d, float px){
     }
     // The band of the Milky Way.
     float way=abs(d.x*.52+d.y*.45-d.z*.72+(blots(p*.7).r-.5)*.3);
-    c+=vec3(.05,.06,.12)*night*(1.-smoothstep(0.,.42,way))*blots(p*1.7).g*1.2;
+    c+=vec3(.05,.06,.12)*night*(1.-smoothstep(0.,.42,way))*blots(p*1.7).g*.85;
   }
   float part=.2+topClouds.w*.8;
 #if AS_OLD
-  vec2 sunward=vec2(clamp(turn*1.6,-1.,1.)*.8,.75);
-  vec4 a=ring(p+vec2(drift*.5,0.),23.,1.,.012,.05,.075,part,sunward);
-  vec4 b=ring(p+vec2(drift,0.),7.,2.,.1,.12,.25,part*.85,sunward);
+  // Two colours a cloud, and no fibre: it is 1985.
   vec3 bright_=vec3(1.,.98,.9), dim=mix(mix(low,top,.3),shade,.35);
-  c=mix(c,bright_,step(a.x,0.));
-  c=mix(c,mix(dim,bright_,step(b.y,0.)),step(b.x,0.));
+  for(int i=2;i>=0;i--){
+    vec2 at;
+    vec4 w=hung(p+vec2(drift,0.),i,i==2?.012:i==1?.08:.15,.06,i==2?.075:i==1?.14:.24,part,px,3.,at);
+    if(w.a>.5) c=i==2||max(w.b,turn>0.?w.r:w.g)>.46?bright_:dim;
+  }
 #else
   float el=disc_.y;
   vec3 l=normalize(vec3(sin(turn)*(1.-el*.5),max(el,.12)+.25,-cos(turn)*(1.-el*.4)));
   vec3 air=airAt(vec3(d.x,.05,d.z));
-  vec3 lit=mix(glow,vec3(bright(glow)),.45)*.92+shade*.4, dim=mix(shade*1.15+low*.18,air,.2);
-  lit=mix(lit,shade*.75,night); dim=mix(dim,mix(top,shade,.3),night);
+  vec3 lit=mix(glow,vec3(bright(glow)),.2+.3*smoothstep(.1,.4,el))*.92+shade*.4, dim=mix(shade*1.15+low*.18,air,.2);
+  // Pale before the stars.
+  lit=mix(lit,mix(vec3(bright(shade)),shade,.4)*6.,night); dim=mix(dim,mix(top,shade,.7)*1.9,night);
 #if AS_SUNSET
   lit=vec3(2.1,.95,.42); dim=vec3(.42,.12,.26);
 #endif
@@ -232,25 +202,22 @@ vec3 heaven(vec3 d, float px){
     sheet=mix(mix(top,low,.45)*.8,sheet,smoothstep(.24,.5,high));
     c=mix(c,sheet,smoothstep(.0,.22,down)*.9);
   }
-  // High up, thin and torn.
-  vec2 v=d.xz/(d.y+.22);
-  vec3 torn=blots(v*.13+drift);
-  float thin=smoothstep(.5,.92,blots(v*vec2(.13,.24)+torn.gb*.22+drift).r*.55+blots(v*vec2(.45,.8)+torn.bg*.3+drift*2.).g*.3+torn.r*.2)*smoothstep(.1,.4,d.y)*clamp(part*3.,0.,1.);
-  c=mix(c,mix(c,lit,.6),thin*.5*(1.-night));
-  // Before the sun a field of small ones in rows, that comes together at the horizon: dark bellies, and their edges towards it burn.
-  float before_=smoothstep(.3,.95,dot(normalize(vec2(d.x,d.z)+1e-4),normalize(disc_.xz+1e-4)))*(1.-night)*clamp(part*1.6,0.,1.);
-  if(before_>0.){
-    vec2 to=normalize(disc_.xz+1e-4), w=d.xz/(max(d.y,0.)+.05);
-    vec2 row=vec2(dot(w,vec2(-to.y,to.x))*.035,dot(w,to)*.105-drift*2.);
-    row+=(blots(row*.7).rg-.5)*.16;
-    float h=blots(row).r*.55+blots(row*2.7+.4).g*.3+blots(row*6.1+.1).b*.15, sunward=blots(row+vec2(0.,.05)).r*.55+blots((row+vec2(0.,.05))*2.7+.4).g*.3+.075;
-    float body=smoothstep(.47,.6,h)*smoothstep(.03,.12,d.y)*(1.-smoothstep(.34,.62,d.y));
-    c=mix(c,mix(mix(dim,air,.35),lit*vec3(1.2,1.,.74)+glow*.22*facing,smoothstep(-.04,.12,h-sunward)),body*before_*.8);
-  }
-  vec4 a=heaps(p+vec2(drift*.5,0.),19.,1.,.0,.05,.1,part,l,lit,dim,air);
-  c=mix(c,mix(a.rgb,air,.5),a.a*.9);
-  vec4 b=heaps(p+vec2(drift,0.),7.,2.,.1,.14,.25,part*.9,l,lit,dim,air);
-  c=mix(c,mix(b.rgb,air,.12),b.a*.995);
+  // All of them drift as one, or two that are alike would meet.
+  vec2 q=p+vec2(drift,0.), at;
+  float heavy=max(smoothstep(.6,1.,topClouds.w),min(abs(lowRain.w)*1.4,1.)), more=1.+.35*heavy;
+  lit=mix(lit,dim*1.15,.8*heavy); dim*=1.-.45*heavy;
+  // Of plastic where everything is a toy.
+#if AS_TOY
+  const float SMOOTH=3.;
+#else
+  const float SMOOTH=0.;
+#endif
+  vec4 w=hung(q,2,.0,.065,.085*more,part*.85,px,SMOOTH,at);
+  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.42),w.a); }
+  w=hung(q,1,.07,.08,.15*more,part*.9,px,SMOOTH,at);
+  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.18),w.a); }
+  w=hung(q,0,.12,.07,.285*more,part,px,SMOOTH,at);
+  if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.05),w.a); }
 #endif
   return c;
 #endif
