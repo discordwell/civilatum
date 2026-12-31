@@ -85,6 +85,8 @@ const QUIET = 0.68
 /** So near to the end of the wall it comes: its nose is there. */
 const NOSE = 2.15
 
+/** As long as the park is a grey plan of itself nobody has drawn on it, and nobody has hung up a lamp. */
+const planned = (s: State): boolean => (s.finish?.flips ?? 1) < 0.5
 const place = (s: State): V3 => s.fall?.him.at ?? s.ride.at
 /** From where one looks at him as a rule, behind him and to his right, and past him on his left: there the wall is free, and there it rides. The same for a window that is held upright. */
 const LOOKS = [{ back: 5.4, right: 3.5, past: -1.95, dash: 20 }, { back: 6, right: 1.5, past: -1.75, dash: 16 }] as const
@@ -154,7 +156,7 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
     begin: () => ({ log: nums(KEPT * WHAT), on: 0, stood: 0, dir: 1, tracks: [track(), track()] }),
     step(me, s, w) {
       const p = place(s), r = s.ride, off = edge(p[0], p[2]), { log, tracks } = me
-      if (off > NOTHING || off < 0 || r.kind !== 'wheel') return void (me.on = 0)
+      if (off > NOTHING || off < 0 || r.kind !== 'wheel' || planned(s)) return void (me.on = 0)
       const near = nearest(p[0], p[2], tracks[0].x)
       if (near.far > (me.on ? GONE : NEAR)) return void (me.on = 0)
       const fresh = !me.on || tracks[0].x < 1 !== near.x < 1, along = alongIt(r.yaw, near.x)
@@ -279,7 +281,7 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
     begin: () => ({}), step() {},
     draw(_me, sink, s, shot) {
       const [ex, , ez] = shot.at, far = edge(ex, ez)
-      if (far > NOTHING || far < 0) return
+      if (far > NOTHING || far < 0 || planned(s)) return
       const it = s.cast['flips.outside'] as OutsideMe | undefined, eye = nearest(ex, ez, it?.tracks[0].x ?? 0), n = Math.floor(s.tick / EACH / 2), which = n % DRAWN
       const x = it?.on ? stands(it, s.tick, shot) : NaN, dir = it && it.log[row(s.tick - LATE) + 9]! < 0 ? -1 : 1
       all.forEach((t, i) => {
@@ -335,7 +337,7 @@ const bulbs = (lie: Lie): Actor<Record<string, never>> => {
     },
     draw(_me, sink, s, shot) {
       const [ex, , ez] = shot.at, far = edge(ex, ez)
-      if (far > NOTHING || far < 0) return
+      if (far > NOTHING || far < 0 || planned(s)) return
       const run = Math.floor(s.tick / ticks)
       for (const { i, at: [x, y, z], go, out } of all) {
         const away = Math.hypot(x - ex, z - ez)
