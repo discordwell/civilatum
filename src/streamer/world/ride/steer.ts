@@ -20,8 +20,8 @@ const HELD = 0.3
 const GRIP = { little: 0.9, all: 0.65 }
 /** But whoever goes on pointing means to go past: so many ticks it holds him, a thumb a little aside and all of it, and then it lets go over so many. */
 const LETS = { little: 60, all: 26, over: 16 }
-/** And it turns him so many times as fast as the hand does, and so many radians a second more, at most: a little stays a little. */
-const HELPS = { times: 1.3, more: 0.3 }
+/** And it turns him so many times as fast as the hand does, and so many radians a second more, at most, for a hand from a quarter to a half on: a little stays a little. */
+const HELPS = { times: 1.4, more: 0.35 }
 /** A hand that points to a side means what stands there, up to so far beside where he looks, in radians: the farther aside, the more of a hand it takes. */
 export const means = (lean: number): number => 0.5 + 0.9 * clamp((Math.abs(lean) - 0.1) / 0.4)
 
@@ -29,7 +29,7 @@ export const means = (lean: number): number => 0.5 + 0.9 * clamp((Math.abs(lean)
  * for so many ticks he has looked into it by now, null: he does not. */
 export function joined(own: number, to: number, hand: Hand, much: number, looks: number | null): number {
   const there = to * hand > 0 === own * hand > 0 ? to : 0
-  if (Math.abs(there) > Math.abs(own)) return hand * Math.min(Math.abs(there), Math.abs(own) * HELPS.times + HELPS.more)
+  if (Math.abs(there) > Math.abs(own)) return hand * Math.min(Math.abs(there), Math.abs(own) * HELPS.times + HELPS.more * clamp((Math.abs(much) - 0.2) / 0.3))
   if (looks === null) return own
   const all = clamp((Math.abs(much) - 0.3) / 0.6), mix = (a: { little: number; all: number }): number => a.little + (a.all - a.little) * all
   return own + (there - own) * mix(GRIP) * (1 - clamp((looks - mix(LETS)) / LETS.over))

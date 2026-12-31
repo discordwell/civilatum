@@ -27,9 +27,10 @@ const T = {
 /** Whoever wanted in at a gate and has a wall before him keeps to the road, and turns in where it opens: so many ticks he means it, so far to the side it may lie then, and so fast he turns. The half-hour
  * player never got into the skate park, "the one place I wanted most": of twelve who turned to its gate once one or two got in (2026-12-31). */
 const GATE = { means: 420, side: 2, most: 1.35, way: 1.6, cone: 0.8, miss: 15, sees: 14, near: 10, sharp: 2.2 }
-/** Whoever has steered goes his own way: so many ticks have to pass until a road may have him again, and it has to run his way, all but so many radians; and he wanted into a gate, a tunnel or a ramp if it lay so far to
+/** Whoever has steered goes his own way: so many ticks have to pass until a road may have him again, and it has to run his way, all but so many radians; `soon`, where he was steered to point along it, within `points`: he
+ * wants to be on it. And he wanted into a gate, a tunnel or a ramp if it lay so far to
  * the side the hand points to. */
-const OWN = { rests: 150, along: 0.2, wants: 0.08 }
+const OWN = { rests: 150, along: 0.2, soon: 40, points: 0.1, wants: 0.08 }
 
 /** One radian beside where he looks counts like so many metres of way, here and for the toys; and whoever has him already counts so much of his. */
 export const METRES = 50, KEEPS = 0.4
@@ -118,7 +119,7 @@ function lured(w: World, s: State, r: Wheel, hand: Hand): number | null {
   if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits), cost, ...(r.to?.id === m.id && { by: r.to.by, in: r.to.in }) }
   r.to.cost = cost
   // He goes on meaning it when something has pushed him off his way to it.
-  if (m.gate) r.wish = { id: m.id, at: m.at, way: m.way ?? r.yaw, tick: s.tick, open: r.to.open || undefined }
+  if (m.gate && !hand) r.wish = { id: m.id, at: m.at, way: m.way ?? r.yaw, tick: s.tick, open: r.to.open || undefined }
   if (!r.to.open) {
     if (!m.gate) return null
     // He keeps the way he was given, unless that is where the wall stands: then the road leads him along it.
@@ -173,8 +174,9 @@ function goes(w: World, s: State, r: Wheel): number {
   // The autopilot knows where it wants to go.
   const aim = s.aim?.to
   if (s.auto) return pull(w, r)
-  // Just let go: beside an edge or the water the road holds him, and there is no other way to give him.
-  if (r.own === s.tick - 1) {
+  // As long as he is on a road and his way goes from it over an edge or into the water it holds him: just let go, and six times a second after that. Beside the bridge at the western gate every other one had rolled into
+  // the river.
+  if (r.own !== undefined && (s.tick - r.own) % 10 === 1) {
     const road = roadAt(w, r)
     if (road && !leaves(w, r, road)) r.own = undefined
   }
@@ -197,8 +199,8 @@ function goes(w: World, s: State, r: Wheel): number {
   }
   if (r.own !== undefined) {
     // On the mountain the road has him again at once, as long as he points along it: there is nowhere else to go.
-    const road = s.tick - r.own < (s.place === 'heap' ? 1 : OWN.rests) ? null : roadAt(w, r)
-    if (!road || Math.abs(road.off) > OWN.along) return 0
+    const since = s.tick - r.own, road = since < (s.place === 'heap' ? 1 : OWN.soon) ? null : roadAt(w, r), off = Math.abs(road?.off ?? 9)
+    if (off > OWN.along || (off > OWN.points && since < OWN.rests && s.place !== 'heap')) return 0
     r.own = undefined
   }
   return pull(w, r, aim)
