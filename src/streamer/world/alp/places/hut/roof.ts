@@ -146,7 +146,7 @@ function* ridge(site: Site): Generator<void, void, void> {
     for (let i = 0; i < 26; i++) {
       const z = north + 2 + i * 3.9 + dice(i) * 2, side = dice(i * 3) > 0.35 ? -1 : 1
       if (z > gap - 1 && z < on + 1) continue
-      moss(s, turned([side * (1.05 + 0.5 * dice(i + 7)), roofAt(1.4) + 0.55, z], i), 0.6 + 0.7 * dice(i + 2), 0.42, i, each(MOSS, i, 0.2))
+      moss(s, turned([side * (1.05 + 0.5 * dice(i + 7)), roofAt(1.4) + 0.55, z], i), 0.8 + 1 * dice(i + 2), 0.34, i, each(MOSS, i, 0.2))
     }
   }, { seen: 200 })
   yield
@@ -205,7 +205,7 @@ function smoke(site: Site): void {
   site.actor<{ off: number }>({
     id: 'hut.smoke', at: [x, top + 14, z], wakes: 420, seen: 700, begin: () => ({ off: 0 }),
     // Whoever goes through it parts it.
-    step(me, s) { const near = Math.hypot(s.ride.at[0] - x, s.ride.at[1] + 2 - top, s.ride.at[2] - z) < 7 ? 1 : 0; me.off += (near - me.off) * 0.03 },
+    step(me, s) { const near = Math.hypot(s.ride.at[0] - x, s.ride.at[1] + 2 - top, s.ride.at[2] - z) < 9.5 ? 1 : 0; me.off += (near - me.off) * 0.03 },
     draw(me, _sink, s) {
       for (let i = 0; i < N; i++) {
         const u = (s.tick / 60 / LIVES + i / N) % 1, own = dice(i * 3), high = 30 * u ** 0.86, bends = u * u

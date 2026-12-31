@@ -21,7 +21,7 @@ export const hut: Place = {
   land: ground.land, paint: ground.paint, roads: [up], flora,
   *build(site) {
     site.spot('gate', -1, -146, S)
-    site.spot('view', 0, -112, S)
+    site.spot('view', 0, WEDGE.head - 8, S)
     site.spot('head', 0, WEDGE.head - 16, S)
     site.spot('ridge', 0, -50, S, 90)
     site.spot('bell', 0, 16, S, TRUNK.y)
