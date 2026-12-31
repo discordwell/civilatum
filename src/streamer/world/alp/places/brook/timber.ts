@@ -85,7 +85,7 @@ export function stones(s: Sink, { o, x, y, z }: Frame, long: number, high: numbe
 /** Half a trunk, hollowed out, from `a` to `b` (the lowest points of its hollow): bark below, the adze's marks inside, and black where the water runs. */
 export const HOLLOW = { in: 1.45, out: 1.98 } as const
 export function trough(s: Sink, a: V3, b: V3, seed: number, more = 0.7): void {
-  const x = unit(sub(b, a)), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), long = Math.hypot(...sub(b, a)) + more, n = Math.max(2, Math.round(long / 2.2)), many = 9
+  const x = unit(sub(b, a)), z = unit(cross(x, [0, 1, 0])), y = cross(z, x), long = Math.hypot(...sub(b, a)) + more, n = Math.max(2, Math.round(long / 1.7)), many = 13
   const c = aged(seed, 0.05, 0.95), rings: { p: V3; n: V3; c: RGB }[][] = []
   for (let i = 0; i <= n; i++) {
     const u = (i / n) * long - more * 0.5, k = 1 + 0.05 * (1 - i / n), o = add(add(a, x, u), y, HOLLOW.in), row: { p: V3; n: V3; c: RGB }[] = []

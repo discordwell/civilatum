@@ -6,7 +6,7 @@ import { crownOf } from '../../../isle/tower'
 import { clamp, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
-import type { Site } from '../../../types'
+import type { Many, Prop, Site } from '../../../types'
 import { metreAt, middle, POND } from '../../stream'
 import { ALP } from '../../stuff'
 import { sheet } from './plants'
@@ -47,11 +47,24 @@ function trout(s: Sink, f: Frame, beats: number, much: number, seed: number): vo
   fin(at(-0.95, -0.34, 0), at(-1.35, -0.62, 0), at(-1.4, -0.24, 0), amber)
   for (const k of [1, -1]) { const o = at(1.72, 0.1, 0.235 * k); tube(s, [0, 0.03].map((d) => ({ o: add(o, f.z, d * k), x: f.x, z: f.y, rx: 0.075 - d, rz: 0.075 - d })), { c: [0.75, 0.55, 0.15], stuff: ALP.eye, segs: 8 }); tube(s, [0.03, 0.045].map((d) => ({ o: add(o, f.z, d * k), x: f.x, z: f.y, rx: 0.036, rz: 0.036 })), { c: [0.02, 0.02, 0.02], stuff: ALP.eye, segs: 6 }) }
 }
+const HERE: Frame = { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, POSES = 8
+/** One beat of its tail in eight pictures, at rest and in a hurry: the painter sets them down as copies, and none of them costs our own time. */
+const swims = [0.8, 1.7].map((much, k) => Array.from({ length: POSES }, (_, i): Prop => ({ id: `trout.${k}.${i}`, seen: 90, draw: (s) => trout(s, HERE, (i / POSES) * Math.PI * 2, much, 3) })))
+/** So many of one kind, each at its own frame. */
+const numbers = (f: Frame): number[] => [...f.o, ...f.x, ...f.y, ...f.z]
+function sorted(all: readonly (readonly [Prop, Frame])[]): Many[] {
+  const by = new Map<Prop, number[]>()
+  for (const [prop, f] of all) by.set(prop, [...(by.get(prop) ?? []), ...numbers(f)])
+  return [...by].map(([prop, at]) => ({ prop, at: Float32Array.from(at), n: at.length / 12 }))
+}
+const pose = (list: readonly Prop[], beat: number): Prop => list[((Math.floor((beat / (Math.PI * 2)) * POSES) % POSES) + POSES) % POSES]!
 function fishes(site: Site): void {
-  site.actor<{ all: Fish[] }>({
+  site.actor<{ all: Fish[]; tick: number }>({
     id: 'brook.trout', at: [225, 50, -80], wakes: 300, seen: 300,
-    begin: (d) => ({ all: homes.map(({ x, z, yaw }) => ({ x, z, yaw, v: 0, shy: 0, to: [x, z] as const, leap: 0, next: Math.floor(d() * 500) + 60 })) }),
-    step({ all }, s) {
+    begin: (d) => ({ tick: 0, all: homes.map(({ x, z, yaw }) => ({ x, z, yaw, v: 0, shy: 0, to: [x, z] as const, leap: 0, next: Math.floor(d() * 500) + 60 })) }),
+    step(me, s) {
+      const { all } = me
+      me.tick = s.tick
       const [hx, hy, hz] = s.fall?.him.at ?? s.ride.at
       for (const [i, f] of all.entries()) {
         const home = homes[i]!, far = Math.hypot(hx - f.x, hz - f.z)
@@ -67,14 +80,12 @@ function fishes(site: Site): void {
         if (PLACES[i]![3] && s.tick > f.next && !shy && Math.abs(wrap(home.yaw - f.yaw)) < 0.2) { f.leap = s.tick; say(s, 'splash', 0, [f.x, home.y, f.z], 0.3) }
       }
     },
-    draw({ all }, sink, s, shot) {
-      for (const [i, f] of all.entries()) {
-        const home = homes[i]!
-        if (Math.hypot(f.x - shot.at[0], f.z - shot.at[2]) > 75) continue
-        if (f.leap) { const g = air(f, home, s.tick); trout(sink, g, s.tick * 0.55, 1.6, i); continue }
-        trout(sink, turned([f.x, home.y - Math.min(1.25, home.deep * 0.5) + 0.08 * Math.sin(s.tick / 50 + i), f.z], f.yaw), s.tick * (0.13 + f.v * 0.05), 0.7 + Math.min(1, f.v * 0.2), i)
-      }
-    },
+    copies: ({ all, tick }) => sorted(all.map((f, i): [Prop, Frame] => {
+      const home = homes[i]!
+      if (f.leap) return [pose(swims[1]!, tick * 0.55), air(f, home, tick)]
+      return [pose(swims[f.v > 2 ? 1 : 0]!, tick * (0.13 + Math.min(4, f.v) * 0.1) + i * 1.3), turned([f.x, home.y - Math.min(1.25, home.deep * 0.5) + 0.08 * Math.sin(tick / 50 + i), f.z], f.yaw)]
+    })),
+    draw() {},
   })
 }
 /** Where it is in its leap: up the brook, over, and in again with its nose first. */
@@ -93,7 +104,7 @@ function dragonfly(s: Sink, f: Frame, t: number, still: number, seed: number): v
   for (let i = 0; i < 4; i++) { const x = -0.18 - i * 0.17; tube(s, [0, 0.05].map((d) => ({ o: add(add(f.o, f.x, x - d), f.y, -0.1 * x * x), x: f.y, z: f.z, rx: 0.052, rz: 0.052 })), { c: BLACK, stuff: ALP.skin, segs: 6, caps: false }) }
   for (const k of [1, -1]) tube(s, [0, 0.07].map((d) => ({ o: add(add(add(f.o, f.x, 0.34), f.z, k * (0.05 + d)), f.y, 0.03), x: f.x, z: f.y, rx: 0.075 - d * 0.4, rz: 0.085 - d * 0.4 })), { c: [0.2, 0.42, 0.3], stuff: ALP.eye, segs: 7 })
   for (const k of [1, -1]) for (const [j, x] of [0.13, -0.02].entries()) {
-    const beat = still > 0.5 ? 0.12 + 0.06 * Math.sin(t * 1.7) - (j ? 0.1 : 0) : 0.55 * Math.sin(t * 47 + j * 2.2), back = j ? -0.22 : 0.1 - still * 0.3, out = unit(add(add(mul(f.z, k * Math.cos(beat)), f.y, Math.sin(beat)), f.x, back))
+    const beat = still > 0.5 ? 0.14 - (j ? 0.1 : 0) : 0.55 * Math.sin(t + j * 2.2), back = j ? -0.22 : 0.1 - still * 0.3, out = unit(add(add(mul(f.z, k * Math.cos(beat)), f.y, Math.sin(beat)), f.x, back))
     sheet(s, (u, v) => add(add(add(f.o, f.x, x), add(mul(out, 0.05 + 0.84 * v), f.y, 0.07)), f.x, u * 0.115 * Math.sin(Math.PI * Math.min(0.62, 0.12 + v * 0.55)) - 0.02), 1, 3, (_, v) => (v > 0.8 ? [0.3, 0.3, 0.32] : [0.66, 0.74, 0.76]), ALP.petal)
   }
 }
@@ -103,27 +114,28 @@ function darts(i: number, t: number): { at: V3; yaw: number } {
   const [a, b] = [at(k), at(k + 1)]
   return { at: add(mix3(a, b, u), [0.06 * Math.sin(t * 5 + i), 0.09 * Math.sin(t * 7.3 + i), 0.05 * Math.cos(t * 6)]), yaw: Math.atan2(a[2] - b[2], b[0] - a[0]) + (u < 0.05 ? 0.5 * Math.sin(t * 1.3 + i) : 0) }
 }
+const flits = [0, 1].map((k) => Array.from({ length: POSES }, (_, i): Prop => ({ id: `dragonfly.${k}.${i}`, seen: 70, draw: (s) => dragonfly(s, HERE, (i / POSES) * Math.PI * 2, 0, k) }))), rests: Prop = { id: 'dragonfly.rests', seen: 70, draw: (s) => dragonfly(s, HERE, 0, 1, 0) }
 function dragonflies(site: Site): void {
   // Whoever stands still by the pond for a while has one on his helmet.
-  site.actor<{ still: number; sits: number }>({
+  site.actor<{ still: number; sits: number; tick: number; /** The crown of his helmet, while one comes down on it. */ on: number[] | null }>({
     id: 'brook.dragonfly', at: [POND.x - 14, POND.y, POND.z], wakes: 130, seen: 130,
-    begin: () => ({ still: 0, sits: 0 }),
+    begin: () => ({ still: 0, sits: 0, tick: 0, on: null }),
     step(me, s) {
       const r = s.ride, near = r.kind === 'wheel' && !s.fall && !s.held && Math.abs(r.v) < 0.35 && !r.air && Math.hypot(r.at[0] - POND.x, r.at[2] - POND.z) < 19
       me.still = near ? me.still + 1 : 0
       const was = me.sits
       me.sits = clamp(me.sits + (me.still > 150 ? 1 / 55 : -1 / 22))
       if (me.sits === 1 && was < 1 && !s.act) s.act = { kind: 'up', tick: s.tick }
+      me.tick = s.tick
+      me.on = me.sits ? numbers(crownOf(s)) : null
     },
-    draw(me, sink, s, shot) {
-      for (let i = 0; i < OVER.length; i++) {
-        const t = s.tick / 60, { at, yaw } = darts(i, t)
-        if (Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) > 60) continue
-        if (i || !me.sits) { dragonfly(sink, turned(at, yaw, 0, 0.1), t, 0, i); continue }
-        const top = crownOf(s), u = rise(0, 1, me.sits), o = add(top.o, top.y, 0.16)
-        dragonfly(sink, u > 0.98 ? { o, x: top.x, y: top.y, z: top.z } : turned(add(mix3(at, o, u), up, 1.2 * Math.sin(u * Math.PI)), yaw), t, u > 0.98 ? 1 : 0, i)
-      }
-    },
+    copies: ({ tick, sits, on }) => sorted(OVER.map((_, i): [Prop, Frame] => {
+      const { at, yaw } = darts(i, tick / 60), flies = pose(flits[i % 2]!, tick * 0.78 + i * 2)
+      if (i || !on) return [flies, turned(at, yaw, 0, 0.1)]
+      const v = (k: number): V3 => [on[k]!, on[k + 1]!, on[k + 2]!], top: Frame = { o: v(0), x: v(3), y: v(6), z: v(9) }, u = rise(0, 1, sits), o = add(top.o, top.y, 0.16)
+      return u > 0.98 ? [rests, { ...top, o }] : [flies, turned(add(mix3(at, o, u), up, 1.2 * Math.sin(u * Math.PI)), yaw)]
+    })),
+    draw() {},
   })
 }
 

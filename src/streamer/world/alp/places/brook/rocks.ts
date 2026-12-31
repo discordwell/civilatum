@@ -139,11 +139,12 @@ function broken(x: number, y: number, seed: number): { own: number; edge: number
 export function face(a: number, y: number, top: number): number {
   const t = (a * Math.PI) / 180, on = t * POOL.r, u = clamp((y - POOL.y) / Math.max(top - POOL.y, 1))
   // It has broken into blocks, no two of them alike, along cracks that go down to the left and to the right; each large one into smaller ones, and what stood loose has fallen.
-  const wide = broken(on / 5.6 + y * 0.03 + lumps(on * 0.12, y * 0.12, 3, 21) * 0.5, y / 4.3 - on * 0.03, 23), small = broken(on / 1.9 + 7, y / 1.35 + on * 0.06, 24)
-  let r = POOL.r + 0.9 + u * 1.7 - wide.own * 2.1 + 0.9 + (wide.lean * 0.9) - small.own * 0.55 + 0.95 * (1 - rise(0, 0.16, wide.edge)) + 0.26 * (1 - rise(0, 0.15, small.edge)) + rough([on * 0.5, y * 0.5, 1], 0.9, 25) * 0.4
+  const bent = lumps(on * 0.1, y * 0.1, 3, 21), wide = broken(on / (6.4 + 1.6 * bent) + y * 0.05, y / 5.2 - on * 0.05 + bent * 0.6, 23), small = broken(on / 2.3 + 7 + y * 0.12, y / 1.7 + on * 0.1, 24), tiny = broken(on / 0.9, y / 0.7, 25)
+  const cut = 1.5 * wide.own + 2.3 * wide.lean + (wide.own > 0.45 ? 0.55 * small.own + 0.9 * small.lean : 0.3 * small.lean) + 0.13 * tiny.own
+  let r = POOL.r + 1.5 + u * 1.7 - cut + 0.5 * (1 - rise(0, 0.05, wide.edge)) + (wide.own > 0.45 ? 0.2 * (1 - rise(0, 0.07, small.edge)) : 0) + rough([on * 0.5, y * 0.5, 1], 1.1, 25) * 0.22
   // Behind the fall it is hollow, and in the hollow runs the ledge; before that the rock comes forward under it.
   const c = Math.exp(-(((a - 270) / 26) ** 2)), low = ledge(a), way = rise(LEDGE.from - 7, LEDGE.from + 5, a) * (1 - rise(LEDGE.to - 5, LEDGE.to + 7, a))
-  if (y > low) r = Math.max(r + (c * 4.4 + way * LEDGE.wide * (1 - c * 0.6)) * (1 - rise(low + 6.2, low + 10.4, y)), mix(0, POOL.r + 3.3 + c * 2.6, way * (1 - rise(low + 5, low + 6.4, y))))
+  if (y > low) r = Math.max(r + (c * 4.4 + way * LEDGE.wide * (1 - c * 0.6)) * (1 - rise(low + 6.2, low + 10.4, y)), way * (1 - rise(low + 5, low + 6.4, y)) > 0.5 ? POOL.r + 3.5 + c * 2.6 - 0.35 * cut : 0)
   else r = mix(r, Math.min(r, POOL.r + 0.5 + 0.25 * lumps(on * 0.6, y, 2, 31)), way)
   return r - c * rise(0.86, 1, u) * 1.4
 }
@@ -171,7 +172,7 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
     const p = rows[i]![j]!, q = normal(i, j), near = Math.exp(-((Math.hypot(p[0] - POOL.x, p[2] - (POOL.z - POOL.r)) / 9) ** 2))
     const inwards = Math.hypot(p[0] - POOL.x, p[2] - POOL.z), out = [rows[i]![Math.max(0, j - 2)]!, rows[i]![Math.min(M, j + 2)]!, rows[Math.max(0, i - 2)]![j]!, rows[Math.min(n, i + 2)]![j]!].reduce((sum, o) => sum + inwards - Math.hypot(o[0] - POOL.x, o[2] - POOL.z), 0) / 4
     // What lies back in a crack is dark, an edge that stands out is pale.
-    const k = clamp(1.02 - out * 0.62, 0.34, 1.2), moss = rise(0.1, 0.75, q[1]) * 1.1 + rough(p, 0.45, 27) * 0.9 + near * 0.35 - 0.55
+    const k = clamp(1.02 - out * 0.62, 0.34, 1.2), moss = rise(0.3, 0.8, q[1]) * 1.15 + rough(p, 0.3, 27) * 0.75 + near * 0.3 - 0.78 + 0.3 * rise(POOL.lip - 5, POOL.lip + 2, p[1])
     const c = mul(granite([p[0] * 0.55, p[1] * 0.55, p[2] * 0.55], q, 29, near > 0.4 ? 0 : 1), k * mix(1, 0.8, near))
     return { p, n: q, m: moss, c: moss > 0 ? mix3(c, mul(MOSS[Math.floor(clamp(1.5 + rough(p, 1.1, 28) * 3, 0, 2.99))]!, 0.8 + 0.35 * dice(p[0] * 9 + p[1] * 7)), clamp(moss * 5)) : c }
   }
@@ -182,7 +183,7 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
     for (const t of [[0, 2, 1], [0, 3, 2]] as const) {
       const green = t.reduce<number>((sum, q) => sum + quad[q]!.m, 0) > 0.25, [a, b, c] = t.map((q) => quad[q]!.p) as [V3, V3, V3], g = cross(sub(b, a), sub(c, a)), side = dot(g, quad[t[0]]!.n) < 0 ? -1 : 1, own = unit(mul(g, side))
       // Broken rock has edges; only under moss it is round.
-      for (const q of t) { const { p, n: k, c: colour } = quad[q]!, m = green ? k : unit(add(mul(k, 0.35), own, 0.65)); s.corner(p[0], p[1], p[2], m[0], m[1], m[2], colour, green ? ALP.moss : ALP.rock) }
+      for (const q of t) { const { p, n: k, c: colour } = quad[q]!, m = green ? k : unit(add(mul(k, 0.25), own, 0.75)); s.corner(p[0], p[1], p[2], m[0], m[1], m[2], colour, green ? ALP.moss : ALP.rock) }
     }
   }
 }
@@ -198,7 +199,7 @@ export function* rocks(site: Site): Generator<void> {
   // Pebbles: thick where the water is shallow and slow, along both edges, and a few in the deep.
   for (let i = 0; i < 1500; i++) {
     const run = site.dice() < 0.1 ? 0 : 1, m = middle(run, site.dice() * LONG[run]), out = (site.dice() * 2 - 1) * (m.wide + 1.6), [x, z] = [m.x + m.way[1] * out, m.z - m.way[0] * out], b = along(run, x, z), edge = b.d / b.wide
-    if (site.dice() > (edge > 0.62 ? 0.5 : 0.16) || (run && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r * 0.7)) continue
+    if (STONES.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 1.2) || site.dice() > (edge > 0.62 ? 0.6 : 0.2) || (run && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r * 0.7)) continue
     site.put(PEBBLES[Math.floor(site.dice() * 4)]!, x, z, { yaw: site.dice() * 6.28, size: 0.7 + site.dice() * 0.9, y: -0.03 })
     if (i % 200 === 0) yield
   }

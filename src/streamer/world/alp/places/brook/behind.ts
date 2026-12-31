@@ -22,13 +22,13 @@ export function behind(site: Site): void {
       return { at: from, aim: [hx + go * 2.4, hy + 2.3, hz + 4.4], up: [0, 1, 0], wide: 1.15 }
     },
   })
-  // The wheel, from up the brook, against the light.
+  // In the wheel it goes up with him, outside of the boards and down the brook from him: he in the sun, the drops, the dark wall, and the peaks that come up behind the roof.
   site.lens({
-    id: 'brook.wheel', at: WHEEL.at, half: [16, 18, 16], blend: 0.8,
+    id: 'brook.wheel', at: WHEEL.at, half: [18, 20, 18], blend: 0.8,
     eye(s) {
       if (s.held !== 'brook.wheel') return null
-      const [x0, y0, z0] = WHEEL.at, { axis, down } = WHEEL, him = s.ride.at, high = Math.max(0, (him[1] - y0 + 11) / 22), from: V3 = [x0 + axis[0] * 17 - down[0] * (9 - 5 * high), y0 - 6.5 + 12 * high, z0 + axis[2] * 17 - down[2] * (9 - 5 * high)]
-      return { at: from, aim: [him[0] * 0.65 + x0 * 0.35, him[1] * 0.65 + (y0 + 1) * 0.35 + 1.4, him[2] * 0.65 + z0 * 0.35], up: [0, 1, 0], wide: 1.0 }
+      const { axis, down, at: [, y0] } = WHEEL, [x, y, z] = s.ride.at, high = Math.max(0, Math.min(1, (y - y0 + 11) / 20)), out = 8.2 - 1.4 * high, on = 6.6 - 2.2 * high
+      return { at: [x + axis[0] * out + down[0] * on, Math.max(50.6, y + 2.2 - 1.6 * high), z + axis[2] * out + down[2] * on], aim: [x - down[0] * 1.6, y + 2.5 + 0.5 * high, z - down[2] * 1.6], up: [0, 1, 0], wide: 1.0 }
     },
   })
 }
