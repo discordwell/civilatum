@@ -132,7 +132,7 @@ export function wash(site: Site): void {
       const from = way > 0 ? Math.max(out + EYE.out, here + EYE.before) : Math.min(out - EYE.out, here - EYE.before), p = along(from, EYE.side * -Math.sign(BRUSHES[way > 0 ? 1 : 0].side))
       const eye: V3 = [p.x, site.land(p.x, p.z) + EYE.high, p.z], tall = towerHigh(s), high = 3.6 + tall * Math.min(1, s.stoop ?? 1)
       // He grows as he comes; the lens opens by a few degrees on the way, so slowly that nothing zooms, until all of them are in it who are up again behind the sign.
-      const far = Math.hypot(him[0] - eye[0], him[2] - eye[2]), share = 0.62 - 0.16 * Math.min(1, Math.max(0, far / EYE.before - 1))
+      const far = Math.hypot(him[0] - eye[0], him[2] - eye[2]), share = 0.62 - 0.26 * Math.min(1, Math.max(0, far / EYE.before - 1))
       const wide = Math.min(1.25, Math.max(0.5, 2 * Math.atan((3.9 + tall) / 2 / (shape < 1 ? share * 0.84 : share) / far)))
       return { at: eye, aim: [him[0], him[1] + high * 0.52 + 0.2, him[2]], up: [0, 1, 0], wide, near: 1, on: [him[0], him[1] + 1.95, him[2]] }
     },
