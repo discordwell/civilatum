@@ -58,6 +58,37 @@
       @keyframes by { from { transform: translate3d(0, 24vh, 58vh) rotateX(-90deg) translateY(0) } to { transform: translate3d(0, 24vh, 58vh) rotateX(-90deg) translateY(-170vh) } }
       @media (prefers-reduced-motion: reduce) { #boot * { animation: none !important } }
     </style>
+    <!-- What the page says when it cannot be stands here and not in its script, for that may be what does not come. -->
+    <script>
+      /** Said over everything, with the one thing to do about it. */
+      function sorry(words, first) {
+        const p = document.createElement('p'), again = document.createElement('button')
+        p.className = 'sorry'
+        again.textContent = 'Again'
+        again.onclick = () => {
+          first?.()
+          location.reload()
+        }
+        p.append(words, document.createElement('br'), again)
+        document.body.append(p)
+      }
+      /** Something it is made of does not come. Mostly this page is an old one, and a newer one has taken that away: then it is fetched anew, once. */
+      function anew(otherwise) {
+        if (Date.now() - (history.state?.anew ?? 0) < 6e5) return otherwise()
+        fetch(location.pathname + location.search, { cache: 'reload' }).then((it) => {
+          if (!it.ok) return otherwise()
+          history.replaceState({ anew: Date.now() }, '')
+          location.reload()
+        }).catch(otherwise)
+      }
+      /** The page's own script or its looks: until they are there, and main.tsx takes this away. */
+      function lost({ target }) {
+        if (target.tagName !== 'SCRIPT' && target.rel !== 'stylesheet') return
+        removeEventListener('error', lost, true)
+        anew(() => sorry('It did not load.'))
+      }
+      addEventListener('error', lost, true)
+    </script>
   </head>
   <body>
     <div id="root"></div>

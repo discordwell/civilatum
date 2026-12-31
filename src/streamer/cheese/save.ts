@@ -6,38 +6,57 @@ import { wishes, type Wishes } from '../world/wishes'
 
 // What this browser keeps: the run as it stands, and what one has chosen in the pause. Nothing of it goes anywhere.
 
-const RUN = 'big-cheese/run', SET = 'big-cheese/set'
+const RUN = 'big-cheese/run', SET = 'big-cheese/set', ASIDE = 'big-cheese/aside'
 
-function read(key: string): unknown {
+const raw = (key: string): string | null => {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null')
+    return localStorage.getItem(key)
   } catch {
     return null
   }
 }
-function write(key: string, what: unknown): void {
+function read(key: string): unknown {
   try {
-    localStorage.setItem(key, JSON.stringify(what))
+    return JSON.parse(raw(key) ?? 'null')
+  } catch {
+    return null
+  }
+}
+function write(key: string, text: string | null): boolean {
+  try {
+    text === null ? localStorage.removeItem(key) : localStorage.setItem(key, text)
+    return true
   } catch {
     // Full, or shut: then he begins anew next time.
+    return false
   }
 }
 
 /** A run and how often the button on the top has been reached before it. */
 export interface Kept { level: number; s: State }
+/** The run as this page last read or wrote it. */
+let knew: string | null = null
+/** Another one lies there: he has been played on in another tab since. That one counts, and this page writes nothing over it: an old tab had taken three hats away as it was shut (2026-12-31). */
+export const elsewhere = (): boolean => { const now = raw(RUN); return now !== null && now !== knew }
 /** A millimetre is as good as thirteen digits, and a quarter of their room. */
-export const keep = (k: Kept): void => write(RUN, shorter({ ...k, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3))
-export function forget(): void {
-  try {
-    localStorage.removeItem(RUN)
-  } catch {
-    // Shut: there is nothing to forget.
-  }
+export function keep(k: Kept): void {
+  if (elsewhere()) return
+  const text = JSON.stringify(shorter({ ...k, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3))
+  if (write(RUN, text)) knew = text
+}
+/** With this one nobody can begin. It lies beside, for whoever wants to know why, until another one does. */
+export function putAside(): void {
+  if (elsewhere()) return
+  const was = raw(RUN)
+  write(RUN, null)
+  if (was) write(ASIDE, was)
 }
 export function kept(): Kept | null {
+  knew = raw(RUN)
   const k = read(RUN) as Kept | null
-  if (!k || typeof k.level !== 'number' || !k.s?.ride || !k.s.map) return null
-  return k
+  if (k && Number.isInteger(k.level) && k.level >= 0 && k.s?.ride && k.s.map && Array.isArray(k.s.found ?? [])) return k
+  putAside()
+  return null
 }
 
 /**
@@ -65,5 +84,5 @@ export const set: Set = Object.assign(wishes, { left: false })
 Object.assign(set, read(SET))
 export function choose(what: Partial<Set>): void {
   Object.assign(set, what)
-  write(SET, set)
+  write(SET, JSON.stringify(set))
 }
