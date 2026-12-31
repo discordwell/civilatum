@@ -50,7 +50,7 @@ vec3 threads(vec3 c,vec3 n,vec3 T,vec3 V,float sun,vec3 sky,float t,float own){
   lit+=glow*on*c*.62*pow(sqrt(max(0.,1.-b*b)),17.)*t;
   // Before the sun: a seam of gold.
   float ahead=pow(sat(dot(-V,key)*.62+.38),3.), rim=pow(1.-sat(abs(nv)),1.35);
-  lit+=glow*(.4+.6*sun)*(c*2.1+vec3(.42,.24,.09))*ahead*rim*(.2+2.*t*t)*sinV*worn_();
+  lit+=glow*(.4+.6*sun)*(c*2.4+vec3(.62,.36,.13))*ahead*rim*(.2+2.3*t*t)*sinV*worn_();
   return lit;
 }
 /** How his own shape keeps the sky off him. */
@@ -303,7 +303,7 @@ void main(){
   bool woolly=K==Face||K==Coat||K==Collar||K==Wool||K==Brow||K==Lid;
   float inner=0., bald=0., along_=0., turn_=0.;
   vec2 many=vec2(14.,1.7);
-  if(K==Ear) inner=(1.-smoothstep(.8,.92,detail.x))*smoothstep(.47,.52,detail.y);
+  if(K==Ear) inner=(1.-smoothstep(.9,.985,detail.x))*smoothstep(.47,.52,detail.y);
   if(K==Cord) bald=smoothstep(1.6,4.,detail.x);
   if(K==Paw) bald=smoothstep(-.2,.04,Q.x+.35*max(-Q.y,0.));
   if(K==Finger) bald=1.;

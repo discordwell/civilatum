@@ -145,7 +145,7 @@ vec3 wheeled(vec3 n,vec3 m,vec3 V,float sun,vec4 around,vec3 lamp_,float px){
   }
   // Snow and sawdust stick to what is damp and has been on the ground: the rind and what lies between, hardly to its sides, and in no hole.
   float took=(1.-hollow_)*(K==Wax||(K!=Crumb&&abs(m.z)<.7)?1.:K==Crumb?.15:.75*smoothstep(.62,.88,r));
-  float sticks=smoothstep(.52,.7,tiny.b+.35*(mid.b-.5));
+  float sticks=smoothstep(.6,.72,all3(Q*24.,m).b+.4*(mid.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px);
   lit=mix(lit,painted(vec3(.78,.8,.83),n,sun,around,.7)+lamp_*.8,upon.w*took*smoothstep(.45,.75,mid.b+.25*tiny.b)*.9);
   lit=mix(lit,painted(vec3(.72,.5,.27),n,sun,around,.3),upon.z*took*sticks*.7);
   float d=min(distance(P,soleA),distance(P,soleB)), mid_=distance(P,.5*(soleA+soleB));

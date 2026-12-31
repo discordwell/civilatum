@@ -98,7 +98,7 @@ void main(){
 
 /** A pebble: an octahedron cut finer twice, and then bitten here and there. */
 function lump(): number[] {
-  const out: number[] = [], bump = ([x, y, z]: V3): V3 => { const k = 1 + 0.22 * Math.sin(x * 4.1 + 1) * Math.cos(y * 3.7) + 0.16 * Math.sin(z * 6.3 + x * 5); return [x * k, y * k, z * k] }
+  const out: number[] = [], bump = ([x, y, z]: V3): V3 => { const k = 1 + 0.14 * Math.sin(x * 2.9 + 1) * Math.cos(y * 2.3) + 0.09 * Math.sin(z * 3.7 + x * 3); return [x * k, y * k, z * k] }
   const ends: V3[] = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]
   const cut = (a: V3, b: V3, c: V3, deep: number): void => {
     if (!deep) { for (const p of [a, b, c]) out.push(...bump(p)); return }
