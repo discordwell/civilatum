@@ -5,6 +5,7 @@ import type { Foot } from '../world/isle/trashfoot'
 import { PRESS } from '../world/isle/trashkeys'
 import { clip } from './clip'
 import { choose, set } from './save'
+import './pause.css'
 
 const PICTURES = { auto: 'by itself', better: 'better', faster: 'faster' } as const
 const NEXT = { auto: 'better', better: 'faster', faster: 'auto' } as const

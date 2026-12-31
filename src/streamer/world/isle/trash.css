@@ -1,0 +1,90 @@
+/* The pause: a window called Trash. It leaves the lower right corner to the streamer's face, and beside it so much room that he and his sign fit in (eyes.ts). */
+.trash-back { position: absolute; inset: 0; container: trash / size; background: linear-gradient(90deg, rgb(24 16 30 / 0.42) 62%, rgb(24 16 30 / 0.14) 80%); font: 700 max(11px, min(12.5px, 2.2cqh), 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
+.trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;
+  background: #fffaf0; border: 3px solid #302035; border-radius: 12px; box-shadow: 0 8px 0 rgb(24 16 30 / 0.4) }
+.trash-win header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.5em 0.6em 0.5em 1em; background: #ffc93a; border-bottom: 3px solid #302035; font-size: 1.15em }
+.trash-win header span { flex: 1; min-width: 0; margin: 0 0.8em 0 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; opacity: 0.82 }
+.trash-win button { font: inherit; color: inherit; cursor: pointer }
+.trash-win header button { width: 1.9em; height: 1.9em; padding: 0.4em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px }
+.trash-win header button:hover { background: #ef273a; color: #fff }
+.trash-scroll { flex: 1; min-height: 0; overflow-y: scroll; background: #050807 }
+/* Everything fits, and yet there is a bar: somebody will want to know why. */
+.trash-scroll::-webkit-scrollbar { width: 1.15em; background: #f7e7c3; border-left: 3px solid #302035 }
+.trash-scroll::-webkit-scrollbar-thumb { background: #ffc93a; border: 2px solid #302035; border-left-width: 5px; border-radius: 6px }
+/* All of the island at once: as big as the window has room for, and the sea goes on beside it. */
+.trash-map { display: flex; align-items: center; justify-content: center; height: 100%; container-type: size; background: #339edb }
+.trash-isle { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; background: #339edb center / 100% 100% }
+.trash-win .trash-item { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.3em 0.4em; transform: translate(-50%, -34%); background: none; border: 0; border-radius: 8px; white-space: nowrap }
+.trash-item > span { padding: 0.15em 0.5em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px; font-size: 0.86em }
+/* It lies so far down that its hats would hang out of the window; and he begins right below its middle, where he would stand on its name. */
+.trash-win .trash-item[data-place=plate] { transform: translate(-50%, -84%) }
+.trash-win .trash-item[data-open]:hover { background: rgb(255 255 255 / 0.3) }
+.trash-win .trash-item[data-picked] { background: rgb(35 116 222 / 0.35) }
+.trash-item[data-picked] > span { background: #2374de; color: #fff }
+/* What the next tap does stands on what is picked, below everything. */
+.trash-win .trash-item > em { order: 9; margin: 0.15em 0 0; padding: 0.3em 0.8em 0.35em; color: #302035; background: #ffc93a; border: 2px solid #302035; border-radius: 6px; box-shadow: 0 2px 0 #302035; opacity: 1; white-space: nowrap; animation: trash-go 0.2s cubic-bezier(0.2, 1.7, 0.5, 1) both }
+.trash-win .trash-item[data-picked] { z-index: 4 }
+@keyframes trash-go { from { scale: 0.5; opacity: 0 } }
+.trash-folder { width: 3.1em; height: auto }
+.trash-item:not([data-open]) .trash-folder { opacity: 0.62 }
+.trash-hats { display: flex; gap: 0.1em }
+.trash-hat { display: block; width: 2.3em; height: 2.3em }
+.trash-rind { display: block; width: 5.4em; height: 1.3em; margin-top: 0.1em }
+.trash-hat img { width: 100%; height: 100%; display: block }
+/* Missing: the hat itself in pale grey, with its line round it, so that it is a hat on grass, on sand and on the sea. */
+.trash-hat:not([data-found]) img { filter: grayscale(1) contrast(0.32) brightness(1.5) }
+/* Those he has he can put on top. */
+.trash-hat[data-found] { cursor: pointer; border-radius: 50%; transition: scale 0.12s, translate 0.12s }
+.trash-hat[data-found]:hover { scale: 1.35; translate: 0 -0.2em; z-index: 3 }
+/* Its ring takes nothing from the name above it. */
+.trash-hat[data-top] { background: #fffaf0; box-shadow: 0 0 0 0.14em #302035, 0 0 0 0.34em #ffc93a; scale: 1.15; z-index: 2 }
+.trash-item .trash-hat[data-top] { translate: 0 0.38em }
+.trash-item > span { position: relative; z-index: 3 }
+.trash-gift { position: absolute; width: 1.9em; height: 1.9em; transform: translate(-50%, -50%); pointer-events: none }
+.trash-gift img { width: 100%; height: 100%; display: block }
+.trash-gift[data-away] img { opacity: 0.35 }
+.trash-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.trash-ink path { fill: none; stroke: #ff2d87; stroke-width: 4.5; stroke-linecap: round }
+.trash-hat[data-hat=tinier] { width: 0.55em; height: 0.55em }
+.trash-lone { position: absolute; transform: translate(calc(-50% + var(--aside, 0px)), -50%) }
+.trash-win .trash-bin { transform: translate(-50%, 10%) }
+.trash-him { position: absolute; width: 2.5em; height: 2.5em; transform: translate(calc(-50% + var(--aside, 0px)), -70%); pointer-events: none; animation: trash-him 0.9s ease-in-out infinite alternate }
+.trash-him svg { width: 100%; height: 100%; display: block; overflow: visible }
+@keyframes trash-him { to { translate: 0 -0.35em } }
+@media (prefers-reduced-motion: reduce) { .trash-him, .trash-win .trash-item > em { animation: none } }
+.trash-under { position: relative; height: 62%; background: #050807 }
+.trash-under .trash-item > span { background: none; border-color: #39ff88; color: #39ff88 }
+.trash-under .trash-hat:not([data-found]) img { filter: grayscale(1) brightness(1.6); opacity: 0.5 }
+.trash-wires { position: absolute; inset: 0; width: 100%; height: 100% }
+.trash-win footer { flex: none; display: flex; gap: 0.6em; padding: 0.6em 0.8em; background: #f7e7c3; border-top: 3px solid #302035 }
+.trash-win footer button { padding: 0.45em 1em; white-space: nowrap; background: #fffaf0; border: 2px solid #302035; border-radius: 8px; box-shadow: 0 2px 0 #302035 }
+.trash-win footer button:hover { background: #fff; translate: 0 -1px }
+.trash-win footer button:active { translate: 0 2px; box-shadow: none }
+.trash-win footer .trash-go { background: #ffc93a }
+.trash-item b { font-weight: inherit; white-space: nowrap }
+/* Two thirds of the stream or half of it: long names in two lines, so that they are large enough to read. */
+@container trash (max-width: 760px) {
+  .trash-win .trash-item > span { width: min-content; white-space: normal; font-size: 0.95em; line-height: 1.05; text-align: center }
+  .trash-item b { display: inline-block }
+}
+/* Half of it: all three buttons in one row. */
+@container trash (max-width: 640px) { .trash-win footer { gap: 0.4em; padding: 0.6em 0.5em } .trash-win footer button { padding: 0.45em 0.6em } }
+/* So small that the names would lie on each other: only the one under the pointer has its name, and all the room is the island's. */
+@container trash (max-height: 330px) {
+  .trash-win { left: calc(2cqw + var(--i) * 1.5cqw); top: calc(3cqh + var(--i) * 1.6cqh); height: 93cqh; border-width: 2px; border-radius: 8px }
+  .trash-win header { padding: 0.15em 0.25em 0.15em 0.7em; border-bottom-width: 2px; font-size: 1em }
+  .trash-win header:has(span) b { display: none }
+  .trash-win header span { margin: 0 0.3em 0 0; font-size: 0.84em; opacity: 1 }
+  .trash-win header button { width: 1.6em; height: 1.6em; padding: 0.3em; border-width: 1.5px }
+  .trash-win footer { gap: 0.3em; padding: 0.3em; border-top-width: 2px }
+  .trash-win footer button { padding: 0.2em 0.32em; border-width: 1.5px; border-radius: 5px; font-size: 0.8em }
+  .trash-win .trash-item, .trash-win .trash-item[data-place=plate] { gap: 0; padding: 0.15em; transform: translate(-50%, -50%) }
+  .trash-win .trash-item > span { display: none; position: absolute; top: 100%; z-index: 2; border-width: 1.5px }
+  .trash-win .trash-item:hover > span, .trash-win .trash-item[data-picked] > span { display: block }
+  .trash-folder { width: 2em }
+  .trash-hat { width: 1.15em; height: 1.15em }
+  .trash-hats { gap: 0; margin-top: -0.2em }
+  .trash-rind { width: 3.4em; height: 0.8em }
+  .trash-him { width: 1.8em; height: 1.8em }
+}
+.trash-win em { margin-left: 0.3em; font-style: normal; opacity: 0.6 }

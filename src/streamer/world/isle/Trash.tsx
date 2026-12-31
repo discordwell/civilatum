@@ -9,6 +9,7 @@ import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
 import { TrashFoot } from './trashfoot'
 import { PRESS, type Paused, type Room } from './trashkeys'
+import './trash.css'
 
 // The pause: a window called Trash. In it the island from above, painted as far as it is, the folders where they stand, under each
 // one the hats of that place, grey while they are missing; a click, and it is on top of the others. There are no numbers and no list. The window has a scroll bar although
