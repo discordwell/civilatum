@@ -95,6 +95,12 @@ const foot = (site: Site, d: number): number => [-9, -3, 3, 9].reduce((n, k) => 
 /** Over the slabs. */
 const TOP = MANY * COURSE + 1.06
 
+/** A joint in it, so far along and so high: where that is, and which way one looks out of it. */
+export function holeAt(site: Site, along: number, up: number): { at: V3; yaw: number } {
+  const { x, z, yaw } = wallAt(along), out = lerp(FOOT, HEAD, up / (MANY * COURSE)) - 0.2
+  return { at: [x + Math.sin(yaw) * out, foot(site, along) + up, z + Math.cos(yaw) * out], yaw: yaw - Math.PI / 2 }
+}
+
 /** The spruce that has broken it: it lies along the wall, its splintered end in the moss by the gap, its top on the slabs. So whoever dares gets up there, and then it goes along the top, three hundred metres, with everything one knows below him. */
 function* trunk(site: Site): Generator<void, void, void> {
   const from = GAP_AT + 15, long = 100, OVER = 0.56, ENDS = 0.65

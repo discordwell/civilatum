@@ -3,16 +3,18 @@ import { hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { DITCH } from '../../ways'
+import { near, type Track } from '../../path'
+import { DITCH, PUDDLE, SHORT } from '../../ways'
 import { barky, DARK, GREY, HONEY, limb, lumps, MOSS, net, rock, timber, weathered } from './forms'
 import { mark, on } from './on'
+import { stone } from './stones'
 import { strip } from './wild'
 
 // What lies in the path itself and is felt. A wheel stays on a crest that is only earth; an edge lets it go. So wherever the way down shall lift him there is a thing with an edge, as there is on any path in the mountains: living rock that comes through,
 // a root behind which the earth has stayed, a log somebody has laid across against the rain. Whoever comes up from below finds each of them in two steps that a wheel can climb (0.38 m, ride/tuning.ts).
 
 /** Its edge stands at `s`, where one goes down with the sun; before it the ledge comes out of the earth over so many metres, `high` over the path at its edge. */
-interface Ledge { s: number; n: number; high: number; run?: number; wide?: number; half?: number }
+interface Ledge { s: number; n: number; high: number; run?: number; wide?: number; half?: number; /** On which path, if not on the round. */ of?: Track }
 
 /** Living rock through the path, worn smooth in its middle: a low shoulder that the wheel meets and that lifts it, a slope up to an edge, and there it has broken off in two steps. */
 export function ledge(site: Site, { s: edge, n, high, run = 5.5, wide = 11 }: Ledge): void {
@@ -33,10 +35,10 @@ export function ledge(site: Site, { s: edge, n, high, run = 5.5, wide = 11 }: Le
 }
 
 /** A root right across, as thick as his wheel is wide, the earth behind it washed up to its back. */
-export function root(site: Site, { s: edge, n, high, half = 6.5 }: Ledge, lean = 0): void {
+export function root(site: Site, { s: edge, n, high, half = 6.5, of }: Ledge, lean = 0): void {
   site.draw((s) => {
     const points = Array.from({ length: 9 }, (_, i): V3 => {
-      const k = i / 8 - 0.5, { at } = on(site, edge + lean * k * 2 + 0.5 * hills(i * 0.9, n, 31), k * 2 * half)
+      const k = i / 8 - 0.5, { at } = on(site, edge + lean * k * 2 + 0.5 * hills(i * 0.9, n, 31), k * 2 * half, 0, of)
       return [at[0], at[1] + high * (1 - rise(0.36, 0.5, Math.abs(k)) * 2.2) - high * 0.9, at[2]]
     })
     limb(s, points, (v) => high * (1.08 - 0.45 * v), { seed: n, segs: 12, rings: 26, lump: 0.1, colour: (u, v, p, nn) => mix3(barky(n, 0.12)(u, v, p, nn), [0.52, 0.42, 0.32], 0.6 * (1 - rise(0.1, 0.35, Math.abs(v - 0.5))) * Math.max(0, nn[1])) })
@@ -99,6 +101,16 @@ export function plank(site: Site, middle: number, long: number, n: number): void
   }, { solid: true, floor: 'wood', seen: 170 })
 }
 
+/** What a hand cart has left when the wet place was wetter still, and what the sun has baked since: two grooves with their lips squeezed up, that run apart and together. They are to be seen and not to be felt. */
+export function ruts(site: Site, from: number, to: number, n: number): void {
+  const across = [[-1.05, -0.1], [-0.8, 0.05], [-0.62, 0.13], [-0.5, 0.12], [-0.4, 0.03], [-0.2, 0.015], [0, 0.02], [0.2, 0.015], [0.4, 0.04], [0.52, 0.13], [0.66, 0.11], [0.84, 0.03], [1.05, -0.1]] as const, steps = Math.round((to - from) / 0.45)
+  for (const side of [-1, 1]) site.draw((s) => net(s, across.length - 1, steps, (u, v) => {
+    const [x, up] = across[Math.round(u * (across.length - 1))]!, s0 = lerp(from, to, v), ends = rise(0, 0.12, v) * (1 - rise(0.88, 1, v)), { at } = on(site, s0, side * 2.15 + 0.35 * hills(s0 / 9, n, 121) + x * (1 + 0.12 * hills(s0 / 1.7, side, 122)))
+    const crumbled = 0.65 + 0.5 * hills(s0 / 0.8, side * 3 + Math.sign(x), 123)
+    return [at[0], at[1] + (up > 0.045 ? up * crumbled : up) * ends - 0.06 * (1 - ends) + 0.012 * hills(s0 * 3, x * 4, 124), at[2]]
+  }, { stuff: ALP.soil, turn: true, colour: (_u, _v, p) => mul([0.46, 0.36, 0.27], 0.93 + 0.14 * lumps(p, 0.6, n)) as RGB }), { seen: 90, flat: true })
+}
+
 /** A gutter hewn out of half a log and let into the path, so that what comes from the spring goes over it and not down it. */
 export function gutter(site: Site, s0: number, slant: number, n: number): void {
   const half = 6.6, points = [0, 1, 2, 3, 4, 5, 6].map((i) => on(site, s0 + slant * (i / 6 - 0.5), (i / 6 - 0.5) * 2 * half))
@@ -121,16 +133,37 @@ export function underfoot(site: Site): void {
   // Along the wood they come one after the other.
   drum(site, mark(-158, -170), [2.7, 2.3, 2.6, 2.1, 2.5, 2.2, 2.9, 2.2, 2.4], 20)
   plank(site, mark(...DITCH), 14.5, 3)
+  ruts(site, mark(...PUDDLE) - 34, mark(...PUDDLE) - 9.5, 5)
+  ruts(site, mark(...PUDDLE) + 10, mark(...PUDDLE) + 30, 8)
   bough(site, mark(-116, -177))
 }
-/** The wood cutter's stick, of hazel: he has leant it on a stone while he drank, and it has slid down. It lies across the short way, two metres up, and the root before it throws whoever comes fast enough over it. On its left one gets past. */
-export function stick(site: Site, at: (along: number, right: number, up: number) => V3): void {
+/** The wood cutter's stick, of hazel: he has leant it on a stone while he drank, and it has slid down. It lies across the short way, its tip in the earth, and the root before it throws whoever comes down over it; whoever comes up rolls over the tip. */
+function stick(site: Site, s0: number): void {
+  const at = (along: number, right: number, up: number): V3 => on(site, s0 + along, right, up, SHORT).at
   site.draw((s) => {
-    const line = [at(0, 11.5, 3.1), at(0.6, 5, 2.1), at(1.1, -0.2, 1.25), at(1.7, -5.2, 0.35)]
-    limb(s, line, (v) => 0.42 - 0.08 * v, { seed: 21, segs: 13, rings: 40, lump: 0.05, stuff: ALP.beam, colour: (u, v, p, n) => { const cut = v < 0.2 && Math.sin(v * 160 + u * 6.28) > 0.2; return cut ? [0.66, 0.52, 0.34] : mix3([0.42, 0.3, 0.2], [0.5, 0.42, 0.34], 0.5 + 0.5 * lumps(p, 0.7, 4) + 0.2 * n[1]) } })
+    const line = [at(0, 12.5, 3.3), at(0.5, 8, 1.9), at(1, 4, 0.72), at(1.5, 0.6, -0.12), at(2.1, -3.6, -0.3)]
+    limb(s, line, (v) => 0.44 - 0.09 * v, { seed: 21, segs: 13, rings: 40, lump: 0.05, stuff: ALP.beam, colour: (u, v, p, n) => { const cut = v < 0.2 && Math.sin(v * 160 + u * 6.28) > 0.2; return cut ? [0.66, 0.52, 0.34] : mix3([0.42, 0.3, 0.2], [0.5, 0.42, 0.34], 0.5 + 0.5 * lumps(p, 0.7, 4) + 0.2 * n[1]) } })
     rock(s, turned(at(0.2, 9.2, 0.6), 1.1), [2.4, 2.3, 2.1], 152, { net: [22, 14], mossy: 0.5 })
   }, { solid: true, floor: 'wood', seen: 170 })
 }
+/** The short way down, as the rain has left it: stones washed clean in its bed, roots that hang out of its walls, and at its end the leap. */
+export function gully(site: Site): void {
+  const from = near(SHORT, 32, -160), to = near(SHORT, 52, -92), leap = near(SHORT, 66, 14)
+  for (let i = 0; i < 26; i++) {
+    const s = from + (to - from) * dice(i * 1.9 + 3), side = dice(i * 3.3) > 0.5 ? 1 : -1, h = on(site, s, side * (3.5 + 1.2 * dice(i * 2.7)), 0, SHORT)
+    stone(site, h.at[0], h.at[2], 0.35 + 0.75 * dice(i * 4.1) ** 2, 700 + i * 3, 0.1)
+  }
+  site.draw((s) => {
+    for (let i = 0; i < 9; i++) {
+      const s0 = from + 8 + (to - from - 12) * (i / 9) + 3 * dice(i), side = i % 2 ? 1 : -1, at = (along: number, right: number, up: number): V3 => on(site, s0 + along, side * right, up, SHORT).at, down = 1.2 + 1.6 * dice(i + 4)
+      const top = at(0, 5.4, 0), knee = at(0.6, 3.9, 0), foot = at(1.4, 3.3, 0)
+      limb(s, [add(top, [0, -0.3, 0]), [knee[0], top[1] + 0.1, knee[2]], [foot[0], top[1] - down, foot[2]]], (v) => 0.2 * (1 - 0.8 * v), { seed: 90 + i, segs: 7, rings: 9, colour: barky(90 + i, 0.1) })
+    }
+  }, { seen: 110 })
+  root(site, { s: leap - 1.4, n: 95, high: 0.34, half: 5, of: SHORT }, 0.8)
+  stick(site, leap + 4.5)
+}
+
 /** A branch of a larch that the last storm has laid beside the path: its thin end on the ground, its thick one on a stone. Whoever steers at it rides up along it, and at its end there is nothing any more. */
 function bough(site: Site, s0: number): void {
   const at = (along: number, right: number, up: number): V3 => on(site, s0 + along, right, up).at

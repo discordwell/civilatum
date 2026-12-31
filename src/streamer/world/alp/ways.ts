@@ -8,7 +8,7 @@ const EARTH: RGB = [0.62, 0.5, 0.38]
 const earth: Paint = { floor: 'dirt', tint: EARTH }
 /** What the round is made of from place to place: brown with needles along the wood, dark where the wet stands, pale where the wind dries it, grey with grit beside the brook. Where, how far that goes, and its colour. */
 const SOILS: readonly (readonly [x: number, z: number, r: number, tint: RGB])[] = [
-  [-178, -166, 62, [0.5, 0.36, 0.25]], [233, 122, 26, [0.42, 0.33, 0.25]], [238, 84, 14, [0.47, 0.37, 0.27]], [172, 188, 60, [0.72, 0.6, 0.46]], [188, -34, 46, [0.58, 0.52, 0.44]], [134, -134, 34, [0.5, 0.42, 0.29]],
+  [-178, -166, 62, [0.47, 0.37, 0.27]], [233, 122, 26, [0.42, 0.33, 0.25]], [238, 84, 14, [0.47, 0.37, 0.27]], [172, 188, 60, [0.72, 0.6, 0.46]], [188, -34, 46, [0.58, 0.52, 0.44]], [134, -134, 34, [0.5, 0.42, 0.29]],
   [-262, -124, 34, [0.68, 0.55, 0.42]], [-252, 24, 44, [0.66, 0.53, 0.42]], [-196, 146, 50, [0.7, 0.59, 0.46]], [0, 94, 60, [0.64, 0.56, 0.46]],
 ]
 const soil = (x: number, z: number): Paint => {

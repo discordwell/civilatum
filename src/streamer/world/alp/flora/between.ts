@@ -14,7 +14,7 @@ const RIGHT = 1, LEFT = -1
 /** High grass from the edge of the path on, so deep and so high. */
 const stand = (from: number, to: number, side: -1 | 1, grass: number, deep = 9, off = 5.4): Sown => { const along = line(from, to, side * (off + deep / 2)); return { at: along[0]!, size: deep / 2, along, soft: 1.6, grass, thick: 1 } }
 /** Short turf, and nothing that one could not look over. */
-const open = (from: number, to: number, side: -1 | 1, deep = 26, grass = 0.55, flowers?: Sown['flowers']): Sown => { const along = line(from, to, side * (3 + deep / 2)); return { at: along[0]!, size: deep / 2, along, soft: 3, grass, thick: 1, flowers } }
+const open = (from: number, to: number, side: -1 | 1, deep = 26, grass = 0.55, flowers?: Sown['flowers'], off = 3): Sown => { const along = line(from, to, side * (off + deep / 2)); return { at: along[0]!, size: deep / 2, along, soft: 3, grass, thick: 1, flowers } }
 /** Flowers so far beside it. */
 const by = (flower: Flower, s: number, right: number, r: number, many = 0.8): Sown => { const { x, z } = besides(ROUND, s, right); return drift(flower, x, z, r, many) }
 
@@ -34,8 +34,8 @@ export const BETWEEN: readonly Sown[] = [
   stand(404, 470, LEFT, 7.6, 14), by('bellflower', 440, -8, 8, 0.6), by('yarrow', 458, -8, 6, 0.6),
   { ...open(492, 540, LEFT, 16, 0.6), damp: 1 }, by('buttercup', 520, -9, 7, 0.9), by('clover', 536, -7, 6, 0.8),
   open(540, 586, RIGHT, 14, 0.6), stand(546, 584, LEFT, 5.2, 9), by('poppy', 566, -9, 8, 0.9), by('cornflower', 556, -8, 7, 0.7), by('daisy', 574, 9, 8, 0.9), open(588, 606, LEFT, 20, 0.6),
-  // Here it closes over him.
-  stand(604, 668, LEFT, 11.5, 13, 2.6), stand(604, 668, RIGHT, 11.5, 13, 2.6),
+  // Here it closes over him; from the right, where the sun comes up, the light falls in through it.
+  stand(604, 668, LEFT, 11.8, 14, 2.6), stand(604, 668, RIGHT, 9.6, 5, 2.6), open(600, 672, RIGHT, 16, 0.7, undefined, 8.4),
   // And lets him out: the hut below, the clouds behind it, and before him the high meadow.
   open(674, 742, LEFT, 30, 0.6, 0.7), open(676, 730, RIGHT, 14, 0.7), by('daisy', 690, -9, 9), by('clover', 706, 8, 7), by('aster', 722, -10, 8, 0.7),
   // Between ox and wood one sees how far down it goes.
