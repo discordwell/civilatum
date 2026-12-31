@@ -1,5 +1,4 @@
 import { lightAt } from '../../alp/hours'
-import '../../alp/hats'
 import { alp } from '../../alp/map'
 import { pilot } from '../../land/pilot'
 import type { Game, State } from '../../types'
