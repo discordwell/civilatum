@@ -8,7 +8,7 @@ export const half = 0.485
 /** Half as wide as the strip between its rinds. */
 const TREAD = 0.34
 /** Somebody has been at the two edges of the cut with his teeth: where across the strip each bite is, how wide, and how deep in radians. So the gap is no seat and no doorway, and where it stands on the ground it has no ruler's edge. */
-const BITES = [[[-0.215, 0.113, 0.13], [0.004, 0.107, 0.19], [0.217, 0.111, 0.15]], [[-0.166, 0.163, 0.19], [0.16, 0.166, 0.16]]] as const
+const BITES = [[[-0.215, 0.113, 0.1], [0.004, 0.107, 0.155], [0.217, 0.111, 0.12]], [[-0.166, 0.163, 0.16], [0.16, 0.166, 0.13]]] as const
 const bitten = (end: number, z: number): number =>
   BITES[end]!.reduce((most, [at, wide, deep]) => Math.max(most, deep * Math.sqrt(Math.max(0, 1 - ((z - at) / wide) ** 2))), 0)
 /** As far as that goes in along the strip, it goes three quarters as far down the face of the cut. */
@@ -72,7 +72,7 @@ export function* dairy(m: Sculpt, whole: boolean) {
       const [x, y] = [0, 1].map((k) => (1 - u) ** 2 * p[k]! + 2 * u * (1 - u) * (0.35 * (p[k]! + r[k]!) / 2 + 0.65 * q[k]!) + u * u * r[k]!) as [number, number]
       return [-way * x, y, z]
     }
-    m.patch(0, c.Crumb, [2, 3, 6][m.level]!, across, scoop, () => [0, 0, 1], false, (u, v) => {
+    m.patch(0, c.Crumb, [2, 3, 6][m.level]!, across, scoop, (u) => [0, u, 1], false, (u, v) => {
       const e = 0.004, x = sub(scoop(Math.min(1, u + e), v), scoop(Math.max(0, u - e), v)), z = sub(scoop(u, Math.min(1, v + e)), scoop(u, Math.max(0, v - e)))
       const n = cross(x, z), l = Math.hypot(...n)
       // Where two bites meet there is only an edge.

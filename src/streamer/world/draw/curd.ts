@@ -72,7 +72,7 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
   float fine=1.-smoothstep(.004,.022,px);
   float damp=(nap.g-.5)*.08+(fleck.b-.5)*.09;
   // It is a heavy thing on the ground: bright on top, and darker the lower one looks.
-  float low_=(P.y-pose[0][3].y)/max(length(pose[0][0].xyz),.01), falls=mix(.6,1.,smoothstep(-1.,.55,low_));
+  float low_=(P.y-pose[0][3].y)/max(length(pose[0][0].xyz),.01), falls=mix(.66,1.,smoothstep(-1.,.4,low_));
   vec3 lit;
   if(K==Wax||(K==Crumb&&side>.335&&r>.875)){
     // Broad thumb marks under the polish, and small dents from all he has been over. They turn with it: so what shines breaks up and wanders.
@@ -107,18 +107,20 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     float crumbs=surface==2?1.:1.-smoothstep(0.,.038,cut);
     float pore=smoothstep(.11,.45,.54-fleck.g)+smoothstep(.23,.46,.48-nap.g);
     // Where the knife went it is paler and drier than outside, and dark in its inmost corner. Its edges are a little round.
-    vec3 base=surface==2?vec3(.93,.68,.27)*mix(.42,1.,smoothstep(.03,.34,r)):mix(vec3(.57,.3,.075),vec3(.5,.213,.038),smoothstep(.33,.9,rind));
+    vec3 base=surface==2?vec3(.97,.72,.27)*mix(.42,1.,smoothstep(.03,.34,r)):mix(vec3(.6,.335,.055),vec3(.55,.255,.03),smoothstep(.33,.9,rind));
+    // A bite is hollow: its middle lies in its own shade.
+    if(gnawed) base*=mix(vec3(.78,.62,.5),vec3(1.),sq(2.*detail.y-1.));
     float worn=gnawed?0.:surface==2?1.-smoothstep(0.,.034,min(.485-side,.996-r)):1.-smoothstep(0.,.034,cut);
     vec3 over_=surface==2?(.485-side<.996-r?vec3(0.,0.,sign(Q.z)):vec3(Q.xy/max(r,.01),0.)):-flat_;
     base=mix(base,vec3(.95,.7,.3),surface==2?.35*worn:.75*crumbs);
-    base*=1.+damp+fine*(.12+.34*crumbs)*(nap.a-.5)-pore*(.17+.19*crumbs);
+    base*=1.+damp+fine*(.12+.16*crumbs)*(nap.a-.5)-pore*(.17-.07*crumbs);
     vec3 toward=h.xyz-Q;
     vec3 grain=(nap.rgb-.5)*(.05+.12*crumbs)*fine+(fleck.rgb-.5)*.088;
     vec3 w=safe(B*(m+grain+over_*worn*.9+safe(toward-m*dot(toward,m))*lip*.79));
     float l=dot(w,key);
     lit=painted(base,w,sun,around,.85);
     // Cheese does not go green under a blue sky.
-    lit=mix(lit,base*dot(lit/max(base,vec3(.004)),vec3(.45,.45,.1))*vec3(1.15,.955,.82),surface==2?.7:.35);
+    lit=mix(lit,base*dot(lit/max(base,vec3(.004)),vec3(.45,.45,.1))*vec3(1.27,.94,.68),surface==2?.75:.4);
     lit+=base*his*besideHim(w,sun)*mix(.45,.8,smoothstep(-.4,1.,low_));
     lit+=glow*base*(.1*(1.-sun*smoothstep(-.4,.72,l))+.2*lip+.32*worn+.12*edge);
     lit+=glow*sun*(.065+.1*crumbs)*shine(dot(w,hv),33.)*(.4+nap.a);

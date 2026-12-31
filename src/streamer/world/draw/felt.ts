@@ -51,7 +51,7 @@ vec4 fleece(vec3 q,vec3 d){
   a/=max(dot(a,vec3(1.)),.0001);
   return texture(yarn,q.yz)*a.x+texture(yarn,q.zx)*a.y+texture(yarn,q.xy)*a.z;
 }
-vec3 brown=vec3(.835,.535,.32), cream=vec3(1.,.95,.855), rose=vec3(1.,.55,.48);
+vec3 brown=vec3(.79,.5,.3), cream=vec3(1.,.95,.855), rose=vec3(1.,.55,.48);
 vec3 thread=vec3(.174,.065,.075);
 vec3 flash=vec3(1.,.986,.916);
 
@@ -195,13 +195,15 @@ void main(){
     return;
   }
   // It is his face that lamp is held for: there it is strongest, and stays a little in the sun too, where the brim and the strap throw their shadows.
+  // The smaller he is in the picture the more of it he needs: near by the same light would burn his cheeks white.
   bool looks_=K==Face||K==Lid;
-  vec3 beside=his*besideHim(n,sun*(looks_?.7:1.))*(looks_?1.5:.8);
+  float afar=smoothstep(.004,.011,length(P-eye)*sizes.z/max(length(pose[0][0].xyz),.01));
+  vec3 beside=his*besideHim(n,sun*(looks_?.7:1.))*(looks_?mix(1.45,2.1,afar):.8);
   vec3 cloth=painted(c,n,sun);
   vec3 ambient=mix(shade,glow,.47+.29*n.y);
-  vec3 lit=mix(cloth,c*ambient*(.935+.23*l+.138*n.y),.52);
+  vec3 lit=mix(cloth,c*ambient*(.9+.28*l+.18*n.y),.46);
   lit+=c*vec3(.165,.098,.048)*sat(-n.y);
-  lit*=ao*(1.+fibre*fuzz*.45);
+  lit*=ao*(1.+fibre*fuzz*.6);
   lit+=edge*mix(low,glow,.64)*(.134+.21*fuzz)*(.67+1.05*sat(-dot(V,key)));
   if(K==Wool) lit+=vec3(.042,.025,.003)*sat(-n.y);
   if(K==Paw||K==Finger) lit+=vec3(.079,.04,.004)*sat(-n.y);
@@ -284,7 +286,7 @@ void main(){
     lit+=lin(c)*beside*ao*(1.+fibre*fuzz*.6);
     // White wool is still wool: the brighter it is the less it gains, or his cheeks and his belly would be holes in the picture.
     float much=bright(lit)*film.x;
-    if(fuzz>0.&&much>.36) lit*=(.36+.42*(1.-exp((.36-much)/.42)))/much*(1.+fibre*fuzz*.16);
+    if(fuzz>0.&&much>.36) lit*=(.36+mix(.42,.6,afar)*(1.-exp((.36-much)/mix(.42,.6,afar))))/much*(1.+fibre*fuzz*.16);
   }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.

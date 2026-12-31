@@ -160,8 +160,8 @@ vec4 about(vec3 p, vec3 n){
   float lid=smoothstep(.15,1.,textureLod(above,uv,2.).a-q.y);
   float open_=(1.-.105*shut)*(1.-.5*lid);
 #if AS_TRASH
-  // At its foot, a hand high, everything that stands on something is dark: right beside it lies the ground.
-  if(film.y>1.5&&n.y<.6) open_*=1.-.6*(1.-abs(n.y))*exp(-max(p.y-textureLod(above,uv,0.).a,0.)*5.);
+  // At its foot, a hand high, everything that stands on something is dark: right beside it lies the ground. (Under a roof that is what one sees from above, and nobody's foot.)
+  if(film.y>1.5&&n.y<.6) open_*=1.-.6*(1.-abs(n.y))*exp(-abs(p.y-textureLod(above,uv,0.).a)*5.);
 #endif
   vec4 near_=textureLod(above,uv,4.3);
   // Under a red bridge it is red, over a lawn green from below.
@@ -250,11 +250,12 @@ vec3 lamplight(vec3 c, vec3 p, vec3 n){
 vec3 besideHim(vec3 n, float sun){
 #if AS_GREY || AS_OLD
   return vec3(0.);
-#endif
+#else
   vec3 hue=mix(glow*.5+shade*.12,vec3(.62,.47,.33),discNight.w);
   // Not all of its colour: in an orange evening a white cheek is to stay a white one.
   hue=mix(hue,vec3(bright(hue)),.5);
   return hue*smoothstep(-.4,.95,dot(n,lantern.xyz))*(1.-.9*sun*smoothstep(-.05,.4,dot(n,key)));
+#endif
 }
 /** What the one lamp throws on it (Look.lamp). */
 vec3 lamped(vec3 c, vec3 p, vec3 n){
@@ -306,7 +307,7 @@ float underHim(vec3 p, float sun){
   vec2 o=vec2(dot(q,to)/.98,dot(q,vec2(-to.y,to.x))/1.1)/wide;
   float k=max(1.-dot(o,o),0.), d=dot(q,q)/(lay.w*lay.w);
   vec3 to_=p-foot.xyz;
-  float dark=1.-(touch.w*k*k*(1.6-.6*k)+.16*exp(-1.1*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
+  float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.16*exp(-1.1*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
   float lamp=.65*(1.-sun)*exp(-dot(to_,to_)*.04);
   // Only where he is in the shade himself, and not in the shadow he throws.
   if(lamp>.01) lamp*=1.-texture(nearShade,(sunNear*vec4(foot.xyz+vec3(0.,2.,0.)+key*4.,1.)).xyz*.5+.5);
