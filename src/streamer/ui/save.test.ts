@@ -14,7 +14,7 @@ import { TICK_SEC } from '../sim/types'
 import type { GameState } from '../sim/types'
 import { buildNow } from '../world/land/build'
 import { create, step as ride } from '../world/ride/engine'
-import { SAVE_KEY, begunDrive, lendDrive, persist, readBest, readSave, saveGame, sensesClass } from './save'
+import { SAVE_KEY, begunDrive, elsewhere, lendDrive, persist, readBest, readSave, saveGame, sensesClass } from './save'
 
 let kept: Map<string, string>
 beforeEach(() => {
@@ -211,3 +211,20 @@ it('a run saved on the old desk opens on this one, with what viewers saw on the 
     lent: null,
   })
 }, 60_000)
+
+// Somebody opened the game in a second tab, streamed on there, and shut the first one: that one saved its old run over the new one (2026-12-31).
+it('an older tab writes nothing over the run that was streamed on in another one, but the one he plays in does', () => {
+  const s = fixtureState('agents')
+  expect(saveGame(s)).toBe(true)
+  const mine = kept.get(SAVE_KEY)!
+  // The other tab takes it up and goes on.
+  const file = JSON.parse(mine) as { state: GameState; info: { day: number }; by: string }
+  const theirs = JSON.stringify({ ...file, by: 'another', state: { ...file.state, seed: file.state.seed + 1 } })
+  kept.set(SAVE_KEY, theirs)
+  expect([saveGame(s), kept.get(SAVE_KEY) === theirs, elsewhere()]).toEqual([false, true, true])
+  // Looked at again it loads what lies there, and from then on it is its own.
+  expect(readSave().ok).toBe(true)
+  expect([elsewhere(), saveGame(s)]).toEqual([false, true])
+  kept.set(SAVE_KEY, theirs)
+  expect([saveGame(s, Date.now(), true), kept.get(SAVE_KEY) === theirs]).toEqual([true, false])
+})
