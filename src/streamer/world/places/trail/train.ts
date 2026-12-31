@@ -162,7 +162,7 @@ const actor: Actor<TrainMe> = {
     if (me.on < 0 && r.air && !s.fall && me.along && springs(s)) {
       // The last hoop of a roof is a spring: whoever rolls off its end the right way is thrown over to the next.
       if (was >= 0 && r.vy < 2.4 && -speedOf(s, me.f[was + 1]!.x) > HELPS.from && Math.abs(asideFrom(s, me.f[was + 1]!)) < 1.7) {
-        r.vy = 5.8
+        r.vy = Math.max(5.8, throws(s, me))
         say(s, 'boing', 1, r.at, 0.4)
       }
       reaches(s, me)
@@ -229,7 +229,11 @@ const actor: Actor<TrainMe> = {
 function settles(s: State, me: TrainMe): void {
   // Where it stands beside the hay he gets off over its side.
   if (me.on < 2 || Math.abs(me.v) > 0.6) groove(s, me.f[me.on + 1]!.z, asideFrom(s, me.f[me.on + 1]!), 1.15)
-  if (me.on === 2) return hollow(s, me.f[3]!, me.f[3]!.o, me.v > 0.8 ? 1.7 : 0.6)
+  if (me.on === 2) {
+    // Round as it is he does not go over on the spot, only off its edge.
+    if (s.ride.kind === 'wheel') s.ride.help = Math.max(s.ride.help, 4)
+    return hollow(s, me.f[3]!, me.f[3]!.o, me.v > 0.8 ? 1.7 : 0.6)
+  }
   if (justCame(s) && Math.abs(s.ride.v) > 1.5) s.ride.v *= 0.9
 }
 /** On the line, between two roofs: whoever has jumped off in the right place at about the right speed gets there, and to the middle of it. */
@@ -244,6 +248,13 @@ function reaches(s: State, me: TrainMe): void {
   const need = ahead / Math.max(0.12, left)
   if (need > fast && need < HELPS.most) push(s, f.x, -(need - fast))
   push(s, f.z, clamp(-asideFrom(s, f) / Math.max(0.25, left) - speedOf(s, f.z), -0.8, 0.8))
+}
+/** So hard it has to throw him, m/s, that he gets there however slowly he rolled off: some do, and had come down between the two. */
+function throws(s: State, me: TrainMe): number {
+  const r = s.ride, f = me.f[nextRoof(s) + 1]
+  if (!f) return 0
+  const ahead = (r.at[0] - f.o[0]) * f.x[0] + (r.at[2] - f.o[2]) * f.x[2] - (WAGON.long - HELPS.on), t = Math.max(0.1, ahead) / clamp(-1.6 * speedOf(s, f.x), 6.2, 8)
+  return Math.min(10, (G * t) / 2 - (r.at[1] - f.o[1] - roofOf(0)) / t)
 }
 /** In the air over a wagon that drives round a bend: it stays under him. */
 function returns(s: State, f: Frame, v: number): void {

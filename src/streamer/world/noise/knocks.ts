@@ -30,6 +30,9 @@ function settling(dice: () => number, sec: number, first: number, n: number, one
 }
 const dust = (dice: () => number, sec: number, hz: number, gain: number, q = 0.8): Wave =>
   shape(pass(hiss(sec, dice), 'band', hz, q), (t) => gain * Math.min(1, t * 400) * Math.exp((-5 * t) / sec))
+/** Two hard things touch: what is neither the one nor the other. */
+const crack = (dice: () => number, sec: number, low: number, high: number): Wave =>
+  shape(pass(pass(hiss(sec, dice), 'high', low), 'low', high), (t) => Math.min(1, t * 1250) * Math.exp((-6.9 * t) / sec))
 /** Something bends: a tone that goes from here to there and shakes. */
 const bendy = (sec: number, f: (t: number) => number, a: (t: number) => number, more = 0.3): Wave => {
   let p = 0
@@ -41,8 +44,7 @@ const bendy = (sec: number, f: (t: number) => number, a: (t: number) => number, 
 
 /** What a thing is made of: the same tree each time, another plank of it. */
 const MADE = {
-  card: (d: () => number) => grain(d, 105, 2600, 13, 0.1, 0.55, 0.42), wood: (d: () => number) => grain(d, 190, 5200, 15, 0.15, 0.75, 0.42),
-  shell: (d: () => number) => grain(d, 180, 3600, 11, 0.15, 0.6, 0.5), sheet: (d: () => number) => grain(d, 110, 3900, 14, 0.13, 0.55, 0.5),
+  card: (d: () => number) => grain(d, 105, 2600, 13, 0.1, 0.55, 0.42), shell: (d: () => number) => grain(d, 180, 3600, 11, 0.15, 0.6, 0.5),
 }
 const CONE: Mode[] = [[205, 0.12, 0.3], [432, 0.13, 0.7], [790, 0.09, 0.55], [1310, 0.05, 0.3]]
 const PIN: Mode[] = [[640, 0.1, 0.5], [1190, 0.11, 0.7], [2310, 0.06, 0.35], [3480, 0.03, 0.14]]
@@ -52,8 +54,6 @@ const SIGN: Mode[] = [[212, 1, 0.5], [347, 1.1, 0.6], [583, 1, 0.5], [871, 0.8, 
 const GLASS: Mode[] = [[1870, 0.35, 0.5], [3140, 0.28, 0.4], [4720, 0.22, 0.32], [6900, 0.15, 0.2]]
 const BRICK: Mode[] = [[460, 0.07, 0.6], [1030, 0.055, 0.6], [1840, 0.035, 0.3], [3050, 0.018, 0.12]]
 const CAN: Mode[] = [[560, 0.09, 0.3], [905, 0.16, 0.5], [1650, 0.13, 0.42], [2890, 0.1, 0.3], [4300, 0.06, 0.18]]
-const PLANK: Mode[] = [[196, 0.17, 0.5], [447, 0.15, 0.7], [1010, 0.08, 0.45], [1830, 0.04, 0.2]]
-const DOOR: Mode[] = [[98, 0.16, 0.35], [186, 0.17, 0.6], [330, 0.15, 0.7], [610, 0.05, 0.35]]
 const POT: Mode[] = [[498, 0.5, 0.5], [1207, 0.45, 0.4], [2140, 0.35, 0.3], [3380, 0.22, 0.2]]
 const FENCE: Mode[] = [[330, 0.1, 0.6], [742, 0.08, 0.55], [1480, 0.04, 0.25]]
 
@@ -135,9 +135,12 @@ export const THINGS = {
     return add(out, reed(0.15, 1.2, 0.72), 0.17 + 0.1 * hard, 0.5)
   },
   door: (dice, hard) => {
-    const out = wave(0.5)
-    add(out, hit(dice, hard, [...DOOR, ...MADE.sheet(dice)], 1.7, 0.8, 0.6), 0.001, 1.5)
-    for (const at of [0.001, 0.032 + 0.012 * dice()]) add(out, hit(dice, 1, [[1650, 0.018, 0.5], [2750, 0.014, 0.4], [4200, 0.01, 0.2]], 0.6, 0.4), at, 0.35)
+    const out = wave(0.6)
+    // The air in the car, its floor and roof, the tin; and the lock says ka-chunk.
+    add(out, shape(pass(pass(hiss(0.3, dice), 'low', 330), 'high', 50), (t) => Math.min(1, t * 700) * Math.exp(-t * 30)), 0.006, 1.2)
+    add(out, ring(push(3, dice, 0.6), grain(dice, 90, 900, 9, 0.12, 0.5, 0.5), 0.2), 0.006, 1.1)
+    add(out, ring(push(1.8, dice, 0.7), grain(dice, 170, 1500, 11, 0.09, 0.6, 0.3), 0.15), 0.004, 1.2)
+    for (const [at, g] of [[0.001, 0.28], [0.03 + 0.01 * dice(), 0.4]] as const) add(out, add(ring(push(0.45, dice, 0.7), grain(dice, 1100, 7000, 11, 0.05, 0.4, 0.15), 0.06), crack(dice, 0.016, 1200, 8000), 0, 0.5), at, g)
     // The window is loose.
     if (hard > 0.4) for (let i = 0; i < 5; i++) add(out, push(0.8, dice), 0.07 + i * 0.023, 2 * 0.6 ** i)
     return out
@@ -151,7 +154,8 @@ export const THINGS = {
     }, 0.5, 0.72)
   },
   can: (dice, hard) => settling(dice, 0.85, 0.11, 5, () => hit(dice, hard, CAN, 0.8, 0.3), 0.62, 0.86),
-  plank: (dice, hard) => settling(dice, 0.4, 0.09, 2, () => add(hit(dice, hard, [...PLANK, ...MADE.wood(dice)], 1.4, 0.55, 0.5), dust(dice, 0.03, 2300, 0.05, 0.5)), 0.4),
+  // One end, the other end, and once more: sixteen heights at once, and none of them is a note.
+  plank: (dice, hard) => pass(settling(dice, 0.5, 0.085, 3, () => add(ring(push(0.9 - 0.4 * hard, dice, 0.6), grain(dice, 170, 6500, 16, 0.07, 0.45, 0.25), 0.1), crack(dice, 0.02, 500, 6500), 0, 0.6), 0.62, 0.8), 'low', 3600),
   case: (dice, hard) => {
     const out = wave(0.45)
     add(out, hit(dice, hard, [[102, 0.14, 0.4], [180, 0.13, 0.6], [310, 0.12, 0.7], [560, 0.07, 0.4]], 2.8, 1.4), 0.001, 1.5)
@@ -193,18 +197,17 @@ export const THINGS = {
   stone: (dice, hard) => hit(dice, hard, [[190, 0.05, 0.5], [690, 0.04, 0.5], [1530, 0.03, 0.4], [3100, 0.018, 0.25]], 2, 0.8, 0.6),
   // The seaside, the sea, a puddle.
   water: (dice, hard) => {
-    const sec = 0.5 + 0.9 * hard
-    const out = wave(sec + 0.4)
-    // The slap; the hole that closes over him, with one deep gulp; and then all of it comes down again, in drops, many at once and then fewer and fewer.
-    add(out, shape(pass(hiss(0.5, dice), 'low', (t) => 5200 * Math.exp(-t * 13) + 420), (t) => Math.min(1, t * 160) * Math.exp(-t * 15)), 0, 0.9 + 0.7 * hard)
-    const f = 150 + 60 * dice()
-    add(out, bendy(0.2, (t) => f * (1 + 1.5 * (t / 0.2) ** 2), (t) => hump(t / 0.2) ** 0.8, 0.12), 0.07 + 0.05 * hard, 0.2 + 0.24 * hard)
-    add(out, shape(pass(hiss(sec, dice), 'band', (t) => 2300 - 900 * Math.min(1, t / sec), 0.5), (t) => Math.min(1, t * 12) * Math.exp((-4.6 * t) / sec)), 0.04, 0.2 + 0.12 * hard)
-    for (let i = 0; i < 60 + 110 * hard; i++) {
-      const u = dice() ** 1.7
-      const [hz, t] = [700 + 2600 * dice() ** 1.6, 0.012 + 0.022 * dice()]
-      add(out, bendy(t, (s) => hz * (1 + 0.35 * (s / t)), (s) => Math.min(1, s * 2500) * Math.exp((-5 * s) / t), 0), 0.07 + sec * u, 0.3 * dice() ** 2 * (1 - 0.6 * u))
-    }
+    const sec = 0.5 + 0.8 * hard
+    const out = wave(sec + 0.45)
+    // The slap; the hole that closes over him, with one deep gulp; and then all of it comes down again in handfuls: a hush with holes in it, and few drops one could count.
+    add(out, shape(pass(hiss(0.4, dice), 'low', (t) => 6000 * Math.exp(-t * 11) + 500), (t) => Math.min(1, t * 220) * Math.exp(-t * 17)), 0, 1.1)
+    const handfuls = Array.from({ length: 80 }, () => dice() ** 1.6)
+    const falls = (t: number): number => { const u = t * 46, i = Math.floor(u) % 79; return handfuls[i]! + (handfuls[i + 1]! - handfuls[i]!) * (u - Math.floor(u)) }
+    add(out, shape(pass(pass(hiss(sec + 0.3, dice), 'high', 700), 'low', (t) => 7500 - 3500 * Math.min(1, t / sec)), (t) => Math.min(1, t * 14) * Math.exp((-4.2 * t) / sec) * (0.25 + 0.75 * falls(t))), 0.03, 0.55)
+    const f = 130 + 60 * dice()
+    add(out, bendy(0.17, (t) => f * (1 + 1.7 * (t / 0.17) ** 2), (t) => hump(t / 0.17) ** 0.8, 0), 0.05 + 0.04 * hard, 0.34)
+    for (let i = 0; i < 5 + 4 * hard; i++) { const [hz, t] = [320 + 520 * dice(), 0.03 + 0.04 * dice()]; add(out, bendy(t, (s) => hz * (1 + 0.8 * (s / t)), (s) => hump(s / t), 0), 0.12 + sec * 0.7 * dice(), 0.09 + 0.09 * dice()) }
+    for (let i = 0; i < 30 + 60 * hard; i++) { const u = dice() ** 1.4; add(out, ring(push(0.2, dice, 0.9), [[1500 + 3800 * dice(), 0.006 + 0.01 * dice(), 0.6]], 0.02), 0.09 + sec * u, 1.3 * dice() ** 2.4 * (1 - 0.6 * u)) }
     return out
   },
 } satisfies Record<string, Struck>

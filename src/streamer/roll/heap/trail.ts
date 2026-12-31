@@ -27,7 +27,7 @@ export const trail: Part = {
   },
   set: river,
   things: {
-    canvas: { draw(m, _f, t, l, s) {
+    canvas: { rests: (l, s) => s.tick - l.hit > 20, draw(m, _f, t, l, s) {
       const c = courseOf(s)
       const long = t.long - HEM
       const cloth = (sag: number) => fit(c, t.x + HEM + long / 2, model(q => coveredWagon(q, undefined, sag, 1)),

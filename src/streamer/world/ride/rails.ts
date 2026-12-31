@@ -187,7 +187,7 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     wheel.turn += on.v * DT
     wheel.v = on.v
     wheel.vy = 0
-    wheel.floor = r.kind === 'wire' ? 'metal' : 'plate'
+    wheel.floor = r.floor ?? (r.kind === 'slide' || r.kind === 'loop' ? 'road' : 'metal')
   } else if (ride.kind === 'car') {
     ride.v = on.v
     ride.roll *= 0.9

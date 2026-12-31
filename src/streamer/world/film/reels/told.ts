@@ -84,6 +84,7 @@ function misses({ meets }: Run, came: readonly { kind: string; tick: number }[])
 export function played(run: Run, w: World, game: Game<any>, each?: (s: State, i: number) => void): Tape {
   forget()
   const s = create(w, { ride: game.ride, seed: run.seed ?? 3, at: spotOf(w, run), found: run.hats })
+  s.led = 'road'
   s.game = game.begin(s, w, run.level ?? 0, run.kept)
   run.set?.(s, w)
   const keys = run.keys(w), came: { kind: string; tick: number }[] = []

@@ -9,21 +9,28 @@ export interface Piece {
   /** The tops of what somebody carries about: these of his bodies (Actor.body), all of them without `of`. */
   who?: string
   of?: (body: number) => boolean
+  /** What carries him on it and is somewhere else each time: his best run is kept as he was on that, and rolls on it the next time too. */
+  carries?: (s: State) => Frame | null
   /** Rails: between so many metres of each. */
   rail?: { id: string; from?: number; to?: number }
   /** The strip of red rind that shows where it goes on: along these points, on what lies there or moves. It unrolls when he is on the piece before; the
-   * first one's lies there always. */
-  rind?: (s: State, w: World) => readonly V3[] | null
+   * first one's lies there always. `out`: how far the end of it has rolled out over to what comes, 0 to 1 (`comes`). */
+  rind?: (s: State, w: World, out: number) => readonly V3[] | null
   /** So wide, in metres; a wire has a thin one. */
   wide?: number
-  /** So many metres of it are still rolled up at its end. */
-  roll?: (s: State) => number
+  /** W alone goes along it, no faster than this. Whoever steers goes where he likes. */
+  leads?: number
+  /** It goes on to something that drives up: whether that is there now. Until it is, `rest` metres of the strip lie rolled up at its end, and whoever is led along it comes to stand before them. */
+  comes?: (s: State) => boolean
+  rest?: number
   /** Hands off he turns to this point, so that W alone goes on. */
   on?: (s: State, w: World) => V3 | null
   /** Whoever comes off it can begin again on it, and not only on the one before the last: there is a way up to it, and none near to those before. */
   again?: true
   /** Where one sees him from on it. */
   eye?: (s: State, own: Eye, shape: number) => Eye | null
+  /** And it stays there, though somebody drives through between the two for a moment: his own eye would see less. */
+  steady?: true
 }
 
 /** Who plays here, the first one first: noise/line.ts. */
@@ -44,6 +51,8 @@ export interface LineDef {
   won?: (s: State, w: World, t: number) => void
   /** What is different here once somebody has done it: `t` seconds since then. */
   after?: (sink: Sink, s: State, t: number) => void
+  /** On its last piece: where a strip of cardboard hangs with how long it took him, x to the right as one reads and z towards whoever does. */
+  time?: Frame
   /** And the light that throws. */
   shines?: () => readonly Beam[]
   /** What is to be seen while it plays, besides the strips. */
@@ -76,12 +85,16 @@ export interface LineMe {
   sat: number
   /** For so many ticks he has been on the first piece. */
   first: number
+  /** How far the strip of each piece has rolled out (`Piece.comes`), 0 to 1. And while the one he is on has not: where its roll lies, which way it would roll, and half its height. */
+  out: number[]
+  roll: { at: V3; yaw: number; r: number } | null
   /** This run, five times a second (track.ts), and the best one, packed. */
   now: number[]
   best: string
   /** The most bars he ever had. */
   most: number
-  /** How long the best one took, in ticks; and the tick at which it was done for the first time, which is for good. 0 never. */
+  /** How long the last whole one took, in ticks, and the best; and the tick at which it was done for the first time, which is for good. 0 never. */
+  last: number
   took: number
   done: number
 }

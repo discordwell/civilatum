@@ -7,6 +7,7 @@ import { press } from './heap/tower'
 import { litter } from './litter'
 import { ease } from './math'
 import { rider } from './rider'
+import { T } from './tuning'
 import type { Look, Shot, State } from './types'
 
 // Who moves in the climb. The Heap itself stands in the island (world/places/heap/basket.ts), and the island's painter draws all of it.
@@ -25,6 +26,6 @@ export function himself(m: Sink, s: State, look: Look) {
   accents(m, s)
   if (s.course !== 'full' || s.x <= 255 || s.fall || s.air) return
   // Up onto the button, and down with it.
-  const lift = ease((s.x - 255.35) / 0.63) * 0.37 * (1 - press(s, look))
+  const lift = ease((s.x - 255.35) / 0.63) * T.button * (1 - press(s, look))
   for (let i = from + 1; i < m.n; i += FLOATS) m.data[i] += lift
 }

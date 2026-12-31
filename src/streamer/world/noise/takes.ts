@@ -13,6 +13,7 @@ import { create, eyeOf, step } from '../ride'
 import { diceOf } from '../ride/dice'
 import { DEEP } from '../places/under/plan'
 import type { GiftKind, Input, Spot, State, Wheel, World } from '../types'
+import { RATE } from './dsp'
 import { bufferOf } from './mixer'
 import { FLOOR_IDS } from './floors'
 import { run, scene, type Told } from './scenes'
@@ -126,6 +127,8 @@ export const TAKES: readonly Take[] = [
   // One ride is one ride: three more of each, for whoever compares.
   ...Object.entries(FROM).flatMap(([id, from]) => [6, 7, 8].map((seed): Take => ({ name: `more.${id}.${seed}`, sec: 60, draw: (o) => trip(o, { from, sec: 58, seed }) }))),
   { name: 'up', sec: 60, draw: (o) => trip(o, { from: 'heap.foot', sec: 58, keys: pilot(), hats: ['box', 'party', 'duck'] }) },
+  // Whoever leans right after the road that sings: eight seconds at one speed.
+  { name: 'belt', sec: 14, draw: (o) => trip(o, { from: 'runner.foot', sec: 13, keys: () => ({ drive: 1 }) }) },
   { name: 'first', sec: 30, draw: (o) => played(o, 'bigCheese', 29) },
   { name: 'falls', sec: 60, draw: (o) => trip(o, { from: FROM.ring, sec: 58, keys: tipsy(false) }) },
   { name: 'saves', sec: 60, draw: (o) => trip(o, { from: FROM.ring, sec: 58, keys: tipsy(true) }) },
@@ -143,15 +146,22 @@ export const TAKES: readonly Take[] = [
   // Each hat uppermost and each thing in the gap: he rolls, squeaks, stops. Whatever goes on by itself then is heard in the second half.
   ...HATS.map(({ id }): Take => ({ name: `top.${id}`, sec: 40, draw: (o) => trip(o, { from: FROM.ring, sec: 39, hats: [id], keys: stops(14) }) })),
   ...(Object.keys(KINDS) as GiftKind[]).map((kind): Take => ({ name: `gap.${kind}`, sec: 40, draw: (o) => trip(o, { from: FROM.ring, sec: 39, keys: stops(14), each: (s, w, i) => void (i === 60 && stick(s, w, s.ride as Wheel, { kind, home: 'here', n: 0, tick: s.tick })) }) })),
+  // And as long as he rolls with it: once a turn it says something.
+  ...(['none', ...Object.keys(KINDS)] as (GiftKind | 'none')[]).map((kind): Take => ({ name: `with.${kind}`, sec: 40, draw: (o) => trip(o, { from: FROM.ring, sec: 38, keys: pilot(), each: (s, w, i) => void (i === 60 && kind !== 'none' && stick(s, w, s.ride as Wheel, { kind, home: 'here', n: 0, tick: s.tick })) }) })),
   // Twenty minutes of the autopilot, two at a time and each with another hat uppermost, and now and then he squeaks: whatever sticks or rings on is still there in the two seconds after each.
   ...Array.from({ length: 10 }, (_, k): Take => ({ name: `long.${k}`, sec: 122, draw: (o) => trip(o, { from: FROM.ring, skip: 120 * k, sec: 119.9, seed: 11, hats: ['box', 'duck', TOPS[k]!], keys: squeaks() }) })),
   ...Object.keys(GAMES).map((id): Take => ({ name: `game.${id}`, sec: 47, draw: (o) => played(o, id, 45) })),
   ...FLOOR_IDS.map((f): Take => ({ name: `floor.${f}`, sec: 6, draw: (o) => scene(o, 'wheel', (t) => (t < 5.6 ? { v: 3 + 1.4 * t, lean: 0, floor: f } : null), { band: 'none' }) })),
   ...FLOOR_IDS.map((f): Take => ({ name: `under.${f}`, sec: 16, draw: (o) => scene(o, 'wheel', (t) => (t < 15 ? { v: 7.6, lean: 0, floor: f } : null), {}) })),
-  ...SOUND_IDS.map(({ id, group }): Take => ({ name: `one.${id}`, sec: 2.5, draw: ({ ctx, dest }) => {
-    const src = ctx.createBufferSource()
-    src.buffer = bufferOf(sound(`${group}.${id}`)!)
-    src.connect(dest)
-    src.start(0.1)
+  // As one meets it in play, and as any ear needs it that is to say what it is: three times, never quite the same.
+  ...SOUND_IDS.map(({ id, group }): Take => ({ name: `one.${id}`, sec: 7, draw: ({ ctx, dest }) => {
+    let at = 0.1
+    for (const [take, power] of [[0, 1], [1, 0.6], [2, 1]] as const) {
+      const w = sound(`${group}.${id}`, take, power)!, src = ctx.createBufferSource()
+      src.buffer = bufferOf(w)
+      src.connect(dest)
+      src.start(at)
+      at += Math.max(0.55, w.length / RATE + 0.25)
+    }
   } })),
 ]

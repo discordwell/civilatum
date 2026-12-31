@@ -55,6 +55,9 @@ it('whoever presses right for a moment where it ends is on the belt again', () =
   ;(s.ride as Wheel).v = 8
   for (let i = 0; i < 60 * 12 && !s.rail; i++) step(w, s, { drive: 1, lean: i > 5 && i < 30 ? 1 : 0 })
   expect(s.rail?.id).toBe('runner.belt')
+  // And it sounds like one (noise/rolling.ts).
+  step(w, s, { drive: 1 })
+  expect((s.ride as Wheel).floor).toBe('rubber')
 })
 
 /** On the road, so far along and so far beside its middle. */

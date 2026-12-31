@@ -3,7 +3,7 @@
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
-import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
+import type { Block, Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
 import { bindTexture, whole, type GL, type Pass } from './gpu'
@@ -22,6 +22,8 @@ import { grows, middle } from './tufts'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
+/** Metres from the eye at which nothing is sharp through a lens wide open (Eye.soft). In the climb he is fifteen away, and what is close behind him twenty to thirty. */
+const BLURS = 34
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
@@ -77,8 +79,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing()
-  /** What stands still and is not there in this picture (Look.gone). */
-  let gone: string | undefined
+  /** What stands still and is not there in this picture (Still.there). */
+  let gone: readonly Block[] = []
   let all: Kit | null = null
   /** What `grow` has made ready and nobody has seen yet. */
   let next: ReturnType<typeof mapped> | null = null
@@ -366,8 +368,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
-    if (gone !== look.gone) k.shadowed = null
-    gone = look.gone
+    const away = w.blocks.filter((b) => b.there && !b.there(s))
+    if (away.length !== gone.length || away.some((b, i) => b !== gone[i])) k.shadowed = null
+    gone = away
     const old = style === '1985'
     k.cuts.set(s, canvas.height * scale)
     // How many pixels of the canvas one of the picture covers.
@@ -384,7 +387,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tread.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins())
-    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2 }, herdsOf(w, s))
+    const blurs = (eye.soft ?? 0) > 1 ? BLURS : undefined
+    k.troupe.fill(k.live.ones, k.live.others(), { view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs }, herdsOf(w, s))
     const over = look.over?.(eye, width / height) ?? null
     // Something hangs over the picture (Look.over), or there is glass: only what stands about makes room for that. The ground, the grass and the water stay as cheap as they are.
     const cuts = k.cuts.busy(), every = k.style(style, cuts), room = !cuts && (over || k.live.glass()) ? k.style(style, true) : null
@@ -424,7 +428,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
     // Out of the lens nobody sees a single leaf.
-    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, plain: much.plain / 2 } : much, meadow, old, over,
+    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, { ...much, blurs }, meadow, old, over,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
