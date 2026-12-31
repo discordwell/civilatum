@@ -172,6 +172,8 @@ function heard(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
   if (m.kind === 'land' && own) (thump(fx, f, p, s.ride.v), ring(fx, f, p * 0.35))
   else if (m.kind === 'land') ring(fx, { ...f, at: [m.at[0], m.at[1] - (m.what === 'him' ? 0.45 : 0.9), m.at[2]] }, p * 0.5)
   else if (m.kind === 'letter') thud(fx, f, m.at)
+  // Somebody heavy has jumped onto his head (isle/lift.ts): all the way down through him into the ground.
+  else if (m.kind === 'lift-on' && p > 0.8) thump(fx, f, 0.35, s.ride.v)
   else if (m.kind === 'jump') ring(fx, f, 0.12 + 0.2 * p)
   else if (m.kind === 'twirl') for (let i = 0; i < 9; i++) {
     // What it flings off as it whirls goes round with it.

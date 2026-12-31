@@ -54,7 +54,7 @@ export function slipped(s: State, r: Wheel, eye: number): ((lid: Frame) => Frame
   const k = r.trouble ? slips(inTrouble(s, r), r.danger) : was && since < 0.6 ? slips(was.power * 1.4, 0) * (1 - ease((since - 0.42) / 0.1)) : 0
   if (k <= 0) return undefined
   const side = Math.sign(eye) || 1, jolts = 0.05 * Math.sin(s.tick * 0.75) * r.danger
-  return (lid) => local(lid, [0.07 * k, -0.1 * k, 0.13 * k * side], 0.14 * k * side, (0.66 + jolts) * k * side, -0.16 * k)
+  return (lid) => local(lid, [0.03 * k, -0.03 * k, 0.12 * k * side], 0.1 * k * side, (0.52 + jolts) * k * side, -0.06 * k)
 }
 
 /** All but over. He turns to whoever could help him, screams, and rows with both arms; one leg is thrown out, finds the cheese again and loses it again. */

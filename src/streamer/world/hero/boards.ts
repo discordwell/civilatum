@@ -18,7 +18,7 @@ const sinks = (t: number): number => (t < 0.05 ? 0.7 + 6 * t : Math.exp(-(t - 0.
 /** How flat that makes the cheese (Poise.dent). */
 export const boarded = (s: State): number => {
   const [t, heavy] = since(s)
-  return t < 0.6 ? 0.55 * heavy * sinks(t) : 0
+  return t < 0.6 ? 0.9 * heavy * sinks(t) : 0
 }
 
 export function welcomes(p: Pose, s: State, r: Wheel, eye: number) {
@@ -28,7 +28,8 @@ export function welcomes(p: Pose, s: State, r: Wheel, eye: number) {
   const free = (1 - clamp(r.danger * 5)) * (r.air ? 0.4 : 1), down = sinks(t) * (0.5 + 0.5 * heavy)
   p.up -= 0.3 * down
   p.shell -= 0.1 * down
-  p.ears = mix(p.ears, -0.8, clamp(down))
+  // Flat back under a duckling; under Grandma they stay out of the way of her shoes.
+  p.ears = mix(p.ears, mix(-0.8, 0.9, clamp((heavy - 0.45) * 3)), clamp(down))
   if (free <= 0) return
   // Eyes shut under it, then up at it, and then at you: did you see who that is?
   toward(p, free * (1 - ease((t - 0.08) / 0.07)), { ...FACES.ouch, nod: -0.1 })
