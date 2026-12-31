@@ -1,8 +1,10 @@
 // The soft things: dust, spray, wind, the smear a skid leaves, and the bright strip where the gap comes round. All of it out of fx/, laid into the light of the
 // picture after the world and he are in it, and before the lens looks at it (paint.ts): thin where it touches something, never before his face.
-import type { V3 } from '../../deadwatch/ending/mesh'
-import { fxOf, softNow, type Fx, type Lands } from '../fx/memory'
+import { cross, unit, type V3 } from '../../deadwatch/ending/mesh'
+import { fxOf, shadowNow, softNow, type Fx, type Lands } from '../fx/memory'
+import type { Below } from '../hero/mark'
 import type { Cone, State } from '../types'
+import { below, GOLD as LEARNS } from './below'
 import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
 import { AIR } from './light'
@@ -162,7 +164,7 @@ in float deep;
 uniform highp sampler2D depth;
 uniform sampler2DArray marks;
 uniform vec2 size;
-uniform vec3 now;    // where in the strip it is best; how hot it is; 1 for the strip, 0 for a rut, 2 for the ring where he comes down
+uniform vec3 now;    // where in the strip it is best; how hot it is; 1 for the strip, 0 for a rut
 out vec4 color;
 ${LIGHT}
 void main(){
@@ -170,14 +172,6 @@ void main(){
   // Only on the ground itself: over it stand blades, and whatever has been rolled there since. The light of the strip lies on nothing else at all: it had been a plate over the foot of his cheese.
   float a=tint.a*(now.z>0.?1.-smoothstep(.03+.006*deep,.08+.02*deep,abs(world-deep)):1.-smoothstep(.25+.03*deep,.6+.07*deep,abs(world-deep)));
   float x=abs(q.y);
-  if(now.z>1.5){
-    // As large as his cheese lies: a ring, and what is in it paler; crouched all the way there is a second one round it.
-    float r=length(vec2(q.x*2.-1.,q.y));
-    float ring=smoothstep(.56,.62,r)*(1.-smoothstep(.72,.78,r)), more=smoothstep(.88,.91,r)*(1.-smoothstep(.96,1.,r))*now.x;
-    a*=clamp(ring+more+(1.-smoothstep(.5,.6,r))*(.18+.3*now.y),0.,1.);
-    color=vec4(packed(lin(mix(tint.rgb,vec3(1.,1.,.92),.5*now.y))*(1.1+1.2*now.y)),a);
-    return;
-  }
   if(now.z>0.){
     // A warm pool of light without an edge, brightest where the gap comes down.
     float along_=1.-smoothstep(0.,1.,abs(q.x-now.x)/max(q.x<now.x?now.x:1.-now.x,.05)), across=1.-x*x;
@@ -199,7 +193,7 @@ const MOST = 480
 const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
 export interface Shades { sharp: Target; tiles(): WebGLTexture | null }
-/** The colour of the strip and of the ring. */
+/** The colour of the strip. */
 const GOLD = [1, 0.66, 0.3]
 /** How high over his foot it may be before him: over that is he himself. */
 const FACE = 1.1
@@ -229,7 +223,7 @@ export function puffs(gl: GL) {
       gl.bindVertexArray(null)
       return { vao, vbo }
     }
-    return { frame: gl.createFramebuffer(), four, air, floor, melt, soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
+    return { frame: gl.createFramebuffer(), four, air, floor, melt, below: below(gl), soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
       run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [2, 12]], 0) }
   }
   const d = new Float32Array(SOFT * MOST), g = new Float32Array(MELTS * 6 * 170)
@@ -294,12 +288,8 @@ export function puffs(gl: GL) {
     }
     return n
   }
-  /** Where he comes down: a square on the ground, as the shader wants it, for a ring in it. */
-  const RING = 1.25
-  function round({ way, ahead, side }: Lands): V3[] {
-    const at = way.at(-1)!
-    return Array.from({ length: 7 }, (_, i): V3 => { const d = (i / 3 - 1) * RING; return [at[0] + ahead[0] * d, at[1] + ahead[1] * d, at[2] + ahead[2] * d] })
-  }
+  /** Where he would come down if he let go now: there his shadow lies already, in the light of the strip. */
+  const lies = ({ way, ahead, side, full }: Lands, much: number): Below => ({ at: way.at(-1)!, n: unit(cross(side, ahead)), yaw: Math.atan2(-ahead[2], ahead[0]), form: 'rides', high: full >= 1 ? 0 : 1.5, much })
   function strip({ line, side, much }: Pick<NonNullable<Fx['now']>, 'line' | 'side' | 'much'>, c: readonly number[]): number {
     let n = 0
     for (let i = 1; i < line.length; i++) {
@@ -312,8 +302,8 @@ export function puffs(gl: GL) {
 
   return {
     draw(from: Shades, s: State, view: View, screen: Target, cones: readonly Cone[] = []) {
-      const fx = fxOf(s)
-      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !cones.length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
+      const fx = fxOf(s), under = shadowNow()
+      if (!under && (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !cones.length && !fx.now && Math.abs(s.ride.v) < WIND.from))) return
       const k = (made ??= make())
       const strokes = from.tiles()
       // The same picture without its depth: that is read here.
@@ -337,8 +327,9 @@ export function puffs(gl: GL) {
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW, 0, n)
       }
-      const ruts = floors(fx, s.tick)
-      if (ruts || fx.now) begin(k.floor)
+      if (under) k.below.draw(under, view, screen, s.night ?? 0)
+      const ruts = fx ? floors(fx, s.tick) : 0
+      if (ruts || fx?.now) begin(k.floor)
       if (ruts) {
         gl.uniform3f(k.floor.at('now'), 0, 0, 0)
         send(k.flat, g, ruts * FLOOR)
@@ -346,29 +337,24 @@ export function puffs(gl: GL) {
         gl.drawArrays(gl.TRIANGLES, 0, ruts)
       }
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-      const runs = smear(g, fx, s.tick)
+      const runs = fx ? smear(g, fx, s.tick) : 0
       if (runs) {
         begin(k.melt)
         bindTexture(gl, 3, from.sharp.depth)
         k.melt.int('nearShade', 3)
         send(k.run, g, runs * MELTS)
         gl.drawArrays(gl.TRIANGLES, 0, runs)
-        if (fx.now) begin(k.floor)
+        if (fx?.now) begin(k.floor)
       }
-      if (fx.now) {
+      if (fx?.now) {
         gl.uniform3f(k.floor.at('now'), fx.now.best, fx.now.hot, 1)
         const gold = fx.now.tint ?? GOLD, n = strip(fx.now, gold)
         send(k.flat, g, n * FLOOR)
         gl.drawArrays(gl.TRIANGLES, 0, n)
         const { lands, much } = fx.now
-        if (lands?.over) {
-          gl.uniform3f(k.floor.at('now'), lands.full >= 1 ? 1 : 0, fx.now.hot >= 1 ? 1 : 0.25, 2)
-          const m = strip({ line: round(lands), side: lands.side, much }, gold)
-          send(k.flat, g, m * FLOOR)
-          gl.drawArrays(gl.TRIANGLES, 0, m)
-        }
+        if (lands?.over) k.below.draw(lies(lands, much), view, screen, 0, LEARNS)
       }
-      const n = gather(fx, s, view, cones)
+      const n = fx ? gather(fx, s, view, cones) : 0
       if (n) {
         begin(k.air)
         bindTexture(gl, 3, from.sharp.depth)
@@ -382,7 +368,7 @@ export function puffs(gl: GL) {
       gl.colorMask(true, true, true, true)
     },
     /** Compiled before he raises the first dust. */
-    ready() { made ??= make() },
+    ready() { (made ??= make()).below.ready() },
     dispose() {
       if (!made) return
       for (const { vao, vbo } of [made.soft, made.flat, made.run]) {
@@ -392,6 +378,7 @@ export function puffs(gl: GL) {
       gl.deleteFramebuffer(made.frame)
       gl.deleteBuffer(made.four)
       made.air.dispose()
+      made.below.dispose()
       made.floor.dispose()
       made.melt.dispose()
       made = null

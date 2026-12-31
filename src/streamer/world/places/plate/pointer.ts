@@ -3,8 +3,8 @@ import { lathe } from '../../../roll/props/kit'
 import { STUFF, type Shot } from '../../types'
 import { cutout, type P2 } from './shape'
 
-// The arrow of a computer, five metres tall. It hangs in the world as it hangs on a desk: its point up and to the left, turned to
-// whoever looks, white with an ink line. The lower its point has to go, the flatter it lies.
+// The arrow of a computer, five metres tall. It hangs in the world as it hangs on a desk: its point up and to the left, its face to whoever looks, white with an ink line. The lower its point has to go, the
+// further it turns over that, and at last stands on it: it had lain down instead, and from as low as he is one saw two loose white triangles of it (an art director's picture 06, 2026-12-31).
 
 const UNIT = 5 / 19.2
 const SHAPE: readonly P2[] = ([[0, 0], [0, -16.6], [3.9, -12.9], [6.6, -19.2], [9.3, -18.1], [6.7, -11.95], [12, -11.95]] as const).map(([x, y]) => [x * UNIT, y * UNIT] as const)
@@ -15,20 +15,28 @@ export interface PointerLook {
   size?: number
   /** Pressed: 0 to 1, just now. */
   press?: number
-  /** The height of the ground under it; it lies down rather than go through it. */
+  /** The height of the ground under it; it turns over its point rather than go through it. */
   ground?: number
   tint?: RGB
 }
 
-/** The frame of the arrow whose point is at `tip`, for an eye at `eye`. */
+/** So far it turns over its point at the most: there it stands on it. */
+const OVER = 2.62, STEPS = 24
+/** How far it has to turn over for all of it to be `room` metres (of its own five) and more over its point: the least that does. */
+const overs = Array.from({ length: STEPS + 1 }, (_, i) => { const a = (i / STEPS) * OVER; return { a, low: Math.min(...SHAPE.map(([x, y]) => y * Math.cos(a) + x * Math.sin(a))) } })
+function overFor(room: number): number {
+  const i = overs.findIndex(({ low }) => low >= -room)
+  if (i < 0) return OVER
+  if (!i) return 0
+  const [p, q] = [overs[i - 1]!, overs[i]!]
+  return p.a + (q.a - p.a) * clamp((-room - p.low) / Math.max(1e-4, q.low - p.low))
+}
+/** The frame of the arrow whose point is at `tip`, for an eye at `eye`: x its face, y up along it. */
 export function pointerFrame(tip: V3, eye: V3, ground = -Infinity, size = 1): Frame {
-  const flat = unit([eye[0] - tip[0], 0, eye[2] - tip[2]])
-  // From far above one looks down on it: then it lies like the desk under it.
-  const above = Math.atan2(eye[1] - tip[1], Math.hypot(eye[0] - tip[0], eye[2] - tip[2]))
-  const room = clamp((tip[1] - ground - 0.35) / (5 * size), 0.1, 0.97)
-  const e = Math.max(Math.acos(room), clamp(above, 0, 1.4) * 0.8)
-  const x: V3 = [flat[0] * Math.cos(e), Math.sin(e), flat[2] * Math.cos(e)]
-  const y: V3 = [-flat[0] * Math.sin(e), Math.cos(e), -flat[2] * Math.sin(e)]
+  const x = unit([eye[0] - tip[0], eye[1] - tip[1], eye[2] - tip[2]]), side = unit(cross(x, [0, 1, 1e-4])), up = cross(side, x)
+  // From above it is shorter over the ground than it is.
+  const a = overFor((tip[1] - ground - 0.35) / (size * Math.max(0.3, up[1]))), [c, s] = [Math.cos(a), Math.sin(a)]
+  const y: V3 = [up[0] * c + side[0] * s, up[1] * c + side[1] * s, up[2] * c + side[2] * s]
   return { o: tip, x, y, z: cross(x, y) }
 }
 

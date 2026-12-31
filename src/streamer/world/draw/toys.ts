@@ -199,7 +199,7 @@ void main(){
   }
   bool odd_=K>=Cotton&&K<Cloth, cut_=also>99.5, kept_=mod(also,100.)>49.5, storm_=cut_&&kept_; // the storm itself is never eaten by the storm
   if(his<.5&&!cut_&&cutaway(P)) discard;
-  if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble, of water in a bowl only the far one, and its top
+  if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bowl or a bubble, of water in a bowl only the far one, and its top
   if(K==Water&&M.y<.5&&dot(N,P-eye)<0.) discard;
   float cover=1.;
   if(gone_>0.){
@@ -211,6 +211,18 @@ void main(){
   float far=length(way);
   way/=max(far,.001);
   if(!gl_FrontFacing&&dot(n,way)>0.) n=-n;
+  // A bubble is as round as can be, however coarse its net: that is only the box it lies in. film_: where on it one looks, from -1 to 1 across and up, and how much of it a pixel is.
+  vec3 film_=vec3(0.);
+  if(K==Soap){
+    vec4 a=texelFetch(rig,ivec2(${BONES},row_),0), b=texelFetch(rig,ivec2(${BONES}+1,row_),0), c_=texelFetch(rig,ivec2(${BONES}+2,row_),0);
+    vec3 to=vec3(a.w,b.w,c_.w)-eye, beside=normalize(vec3(-way.z,0.,way.x)+1e-5);
+    float R=.93*length(vec3(a.x,b.x,c_.x)), t=dot(to,way);
+    vec3 o=way*t-to;
+    film_=vec3(dot(o,beside),dot(o,cross(beside,way)),sizes.z*far)/max(R,1e-4);
+    float in_=1.-dot(film_.xy,film_.xy);
+    if(in_<-2.5*film_.z) discard;
+    n=normalize(o-way*R*sqrt(max(in_,0.)));
+  }
   px_=dFdx(P); py_=dFdy(P);
   vec3 dQx=dFdx(Q), dQy=dFdy(Q);
   float size_=max(length(px_),1e-7)/max(length(dQx),1e-6); // so many times as large as he was made
@@ -597,14 +609,18 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
     if(his>.5||film.y<.5){ if(cover<.5) discard; cover=1.; }
     else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
   }
-  if(K==Soap&&his<.5){
-    // One looks through a bubble: only its rim and what is mirrored in it are there, in all colours.
-    float rim_=pow(1.-e,2.4);
-    lit=mix(lit,(glow*.5+shade)*(.75+.35*cos(vec3(0.,2.1,4.2)+e*9.+W.y*4.)),.55*rim_+.2);
-    lit=max(lit,(glow*.3+shade*.6)*.6); // never darker than the day
-    cover=sat(.3+.9*rim_+.9*pow(max(dot(n,halfway(way)),0.),90.));
-    if(film.y<.5){ if(cover<grainy()) discard; cover=1.; }
-    else { cover=floor(cover*4.+grainy())*.25; if(cover<=0.) discard; }
+  if(K==Soap){
+    // One looks through it: there is only its thin rim, in all colours, a window that shines in it, and that window once more, small and upside down, on its far side. No dots.
+    float r=length(film_.xy), way_=atan(film_.y,film_.x), rim_=smoothstep(.8,.97,r);
+    vec2 q=mat2(.76,.65,-.65,.76)*(film_.xy-vec2(-.42,.46))/vec2(.24,.13), p=mat2(.76,.65,-.65,.76)*(film_.xy-vec2(.46,-.48))/vec2(.13,.07);
+    float bright_=max(1.-smoothstep(.7,1.,length(q)),.8*(1.-smoothstep(.6,1.,length(p))));
+    vec3 hue=.72+.28*cos(vec3(0.,2.1,4.2)+way_*1.5+r*7.+time*.6);
+    lit=mix((glow*.45+shade*1.1)*hue,glow*.9+shade*1.6,bright_);
+    cover=max(max(rim_*.95,bright_),.3*smoothstep(.55,.8,r))*(1.-smoothstep(1.-1.2*film_.z,1.+1.2*film_.z,r));
+    if(his<.5){
+      if(film.y<.5){ if(cover<.5) discard; cover=1.; }
+      else { cover=floor(cover*4.+.5)*.25; if(cover<=0.) discard; }
+    }else if(cover<.5) discard;
   }
   // The picture knows by its fourth number where he is, and whoever belongs to him (surface.ts).
 #if AS_OLD

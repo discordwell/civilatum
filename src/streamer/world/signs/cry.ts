@@ -1,6 +1,7 @@
-import { add, dot, hex, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { STUFF, type RGB, type Shot, type State } from '../types'
-import { disc, LINE, PAPER, SMALL, toEye } from '../isle/bubble'
+import { add, dot, hex, sub, type Sink } from '../../deadwatch/ending/mesh'
+import { STUFF, type Shot, type State } from '../types'
+import { SMALL, toEye } from '../isle/bubble'
+import { sheet } from '../isle/paper'
 import { EEK, spoken, squeaked } from '../isle/word'
 import { measure, write } from './hand'
 
@@ -34,14 +35,8 @@ export function cry(sink: Sink, s: State, shot: Shot): void {
   const { yaw } = s.ride, looks = dot([Math.cos(yaw), 0, -Math.sin(yaw)], f.x) < -0.15 ? -1 : 1, away = 0.8 * his + a * px
   const fits = (d: number): boolean => p.x + d * away - a * px > 6 && p.x + d * away + a * px < shot.w - 6, side = fits(looks) || !fits(-looks) ? looks : -looks
   const o = add(add(f.o, f.x, (side * away) / px), f.y, Math.min(0.6 * his, p.y - b * px - 6) / px)
-  const at = (u: number, v: number, out: number): V3 => add(add(add(o, f.x, u * side), f.y, v), f.z, out)
-  const sheet = (grow: number, c: RGB, out: number): void => {
-    disc(sink, { o: at(0, 0, out), x: mul(f.x, (a + grow) / (b + grow)), y: f.y, z: f.z }, b + grow, c, 0, 26)
-    // Its tail, down to his mouth.
-    sink.room(1)
-    for (const v of [at(-a * 0.15 + grow, -b * 0.7, out), at(-a * 0.8 - grow, -b * 0.35, out), at(-a * 0.98 - grow * 1.3, -b * 1.5 - grow * 1.8, out)]) sink.corner(...v, ...f.z, c, STUFF.flat)
-  }
-  sheet(k * 0.11, LINE, -k * 0.05)
-  sheet(0, PAPER, 0)
-  write(sink, { ...f, o: at(0, 0, k * 0.05) }, WORD, { high: k, colour: INKED, fat: 0.9, stuff: STUFF.flat, seed: 5 })
+  // Its tail goes down to his mouth.
+  const r = b * 0.72
+  sheet(sink, { ...f, o }, a - r, b - r, r, k * 0.09, { tip: [-side * a * 0.98, -b * 1.5], root: -side * a * 0.4, half: k * 0.3, beside: false })
+  write(sink, { ...f, o: add(o, f.z, k * 0.05) }, WORD, { high: k, colour: INKED, fat: 0.9, stuff: STUFF.flat, seed: 5 })
 }

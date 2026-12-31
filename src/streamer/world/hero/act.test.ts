@@ -74,15 +74,14 @@ it('the outgoing sign keeps its lettering while he starts the next act', () => {
   expect(len(frames.sign!.x)).toBeCloseTo(cues(s).leave)
 })
 
-it('the landing mark waits for half a second of flight even when the ride began with grace ticks', () => {
+it('his shadow waits for him on the ground while he flies, also when the ride began with grace ticks, and not over a bump', () => {
   const s = example('Landing mark', 1, 0, 0)
-  const m = new Sink()
-  s.moments.push({ kind: 'jump', tick: s.tick - 30, at: [0, 0, 0], weight: 1, power: 1 })
-  landing(m, s, world)
-  expect(m.n).toBe(0)
-  s.tick++
-  landing(m, s, world)
-  expect(m.n).toBeGreaterThan(0)
+  s.moments.push({ kind: 'jump', tick: s.tick - 8, at: [0, 0, 0], weight: 1, power: 1 })
+  expect(landing(s, world)).toBeNull()
+  s.moments.at(-1)!.tick -= 20
+  const it = landing(s, world)!
+  expect(it.much).toBeGreaterThan(0.5)
+  expect(it.at[1]).toBeLessThan(s.ride.at[1])
 })
 
 it('whoever is flattened without a word for how long is paper for a second and then rides on', () => {
