@@ -55,7 +55,7 @@ export const acts = {
 } as const
 
 import { add, atIn, mix3, sub, unit } from '../../deadwatch/ending/mesh'
-import { clamp, ease, mix } from '../../roll/math'
+import { clamp, ease, mix, wrap } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import type { Act, Car, Frame, Shot, State, V3 } from '../types'
@@ -170,7 +170,9 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       const shoulder: V3 = [0.09, 0.12, (2 * i - 1) * 0.37]
       const hands = pair(0.15, -0.26, 0.59)
       hands[i] = add(shoulder, unit(sub(relative(body, target), shoulder)), 1.36)
-      return { yaw, side: 0, roll: 0, turn: 0, hands, nod: Math.atan2(y - 0.8, Math.hypot(x, z)), ears: 0.48, ...FACES.glad, gaze: [x, y, z], you: 0 }
+      // Do you see it too? His arm stays where it is, and his head comes round to you, by the shorter way and as far as a neck goes.
+      const us = between(t, 0.55, 1.5, 0.14), round = clamp(wrap(eye - yaw), -1.75, 1.75)
+      return { yaw, side: 0, roll: 0, turn: round * us, hands, nod: mix(Math.atan2(y - 0.8, Math.hypot(x, z)), pitch, us), ears: 0.48, ...turnsInto(FACES.glad, { ...FACES.glad, arch: 0.8 }, us), gaze: [x, y, z], you: us }
     }
     case 'gape': {
       const [x, y, z] = relative(foot, a.at ?? atIn(foot, [-4, 1.5, 0])), side = Math.sign(eye) || 1

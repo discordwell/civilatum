@@ -12,6 +12,7 @@ import { stepHats } from './hats'
 import { stepLoose } from './loose'
 import { say } from './moments'
 import { stepRail } from './rails'
+import { regards } from './regard'
 import { keepSafe, stepPlace } from './safe'
 import { edgeOf, stepWheel } from './wheel'
 
@@ -68,6 +69,7 @@ function ridden(w: World, s: State, now: Required<Input>, near: ReturnType<typeo
   moved(w, s, now, near)
   if (s.ride.kind !== 'wheel' || s.fall || s.hang) return
   stepBody(s.ride, now, edgeOf(s, s.ride), was)
+  regards(s, s.ride, now)
   blinked(s.ride)
 }
 

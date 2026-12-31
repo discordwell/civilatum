@@ -1,7 +1,7 @@
 import { add, cross, len, mix3, turned, unit } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU } from '../../roll/math'
 import { pair, standing, toward, type Pose } from '../../roll/pose'
-import { CAP, PEELS, capOff, headway } from '../ride/splat'
+import { CAP, PEELS, capOff, capOn, falls, headway } from '../ride/splat'
 import { along } from '../ride/turns'
 import type { Fall, Frame, State, V3 } from '../types'
 
@@ -71,24 +71,41 @@ export function lies(p: Pose, s: State, f: Fall): Lies | null {
   return { foot: stands(1, add(h.at, n, 0.03 + 0.8 * Math.sin(Math.PI * out))), press: [1, Math.max(0.05, high), 1], gone: peeks <= 0 }
 }
 
-/** It flies off, comes down on its round side, and rings and rocks until he has fetched it. */
+/** So high over his head it goes, in so many ticks. */
+const UP = { high: 2.1, ticks: 30 }
+const rises = (ticks: number): number => UP.high * (1 - (1 - clamp(ticks / UP.ticks)) ** 2)
+
+/** It flies off. After a plain fall straight up, once over, and down on him where he sits, over his eyes (hero/fall.ts); else it comes down beside him on its round side, and rings and rocks
+ * until he has fetched it. */
 export function cap(s: State, f: Fall): ((lid: Frame) => Frame) | undefined {
-  const gone = s.held ? -1 : s.tick - capOff(f)
-  if (gone < 0) return undefined
-  const back = ease((s.tick - f.up + 5) / 13)
-  if (back >= 1) return undefined
-  return (lid) => {
-    const k = len(lid.x), u = clamp(gone / CAP), a = headway(f) + (f.hit && f.hit.how !== 'puff' ? 0.62 : 2.1)
-    const floor = f.hit ? add(f.hit.at, [0, 1, 0], 0.36) : add(f.him.at, [0, 1, 0], -0.22)
-    // From high up it is thrown on over his head: never across his face.
-    const far = f.hit && f.hit.how !== 'puff' ? 2.1 : 1.3
-    const rest: V3 = [floor[0] + Math.cos(a) * far, floor[1], floor[2] - Math.sin(a) * far]
-    const off = (1 - (1 - Math.min(1, u * 1.1)) ** 2.4) * (1 - back)
-    const o = add(mix3(lid.o, rest, off), [0, 1, 0], 1.7 * Math.sin(Math.PI * u) * (1 - back) + 0.9 * Math.sin(Math.PI * back))
-    const rocks = u < 1 ? 0 : 0.62 * Math.exp(-(gone - CAP) / 16) * Math.sin((gone - CAP) * (0.55 + 0.012 * (gone - CAP)))
-    const yaw = Math.atan2(lid.z[0], lid.z[2])
-    const f1 = turned(o, yaw + (gone * 0.09) * (1 - back), Math.PI * off + (u < 1 ? TAU * u : 0) + rocks, rocks * 0.7)
-    return { o: f1.o, x: scaled(f1.x, k), y: scaled(f1.y, k), z: scaled(f1.z, k) }
-  }
+  const gone = s.held ? -1 : s.tick - capOff(f), back = ease((s.tick - f.up + 5) / 13)
+  if (gone < 0 || back >= 1 || s.tick >= capOn(f)) return undefined
+  return falls(f) ? (lid) => above(lid, f, s.tick, back) : (lid) => beside(lid, f, gone, back)
+}
+
+function above(lid: Frame, f: Fall, tick: number, back: number): Frame {
+  const k = len(lid.x), off = capOff(f), down = clamp((tick - f.still) / (capOn(f) - f.still))
+  // Down as things fall, and turned over by then.
+  const high = rises(Math.min(tick, f.still) - off) * (1 - down * down) * (1 - back), way = 0.5 * clamp((Math.min(tick, f.still) - off) / UP.ticks), over = TAU * mix(way, 1, down)
+  const over_: V3 = [f.him.at[0], f.him.at[1] + 0.75, f.him.at[2]]
+  const o = add(mix3(lid.o, over_, ease((tick - off) / 6) * (1 - ease(Math.max(down * 1.3 - 0.3, back)))), [0, 1, 0], high)
+  const f1 = turned(o, Math.atan2(lid.z[0], lid.z[2]) + 0.5 * Math.sin(over), over * (1 - back), 0.35 * Math.sin(over) * (1 - back))
+  return { o: f1.o, x: scaled(f1.x, k), y: scaled(f1.y, k), z: scaled(f1.z, k) }
+}
+
+function beside(lid: Frame, f: Fall, gone: number, back: number): Frame {
+  const k = len(lid.x), u = clamp(gone / CAP), a = headway(f) + (f.hit && f.hit.how !== 'puff' ? 0.62 : 2.1)
+  const floor = f.hit ? add(f.hit.at, [0, 1, 0], 0.36) : add(f.him.at, [0, 1, 0], -0.22)
+  // From high up it is thrown on over his head: never across his face.
+  const far = f.hit && f.hit.how !== 'puff' ? 2.1 : 1.3
+  const rest: V3 = [floor[0] + Math.cos(a) * far, floor[1], floor[2] - Math.sin(a) * far]
+  const off = (1 - (1 - Math.min(1, u * 1.1)) ** 2.4) * (1 - back)
+  // Whoever had lost it on the way down already sees it come from up there.
+  const late = f.hit && f.hit.how !== 'puff' && f.kind !== 'drop' ? rises(f.hit.tick - f.tick - 4) * (1 - ease(gone / 12)) : 0
+  const o = add(mix3(lid.o, rest, off), [0, 1, 0], late + 1.7 * Math.sin(Math.PI * u) * (1 - back) + 0.9 * Math.sin(Math.PI * back))
+  const rocks = u < 1 ? 0 : 0.62 * Math.exp(-(gone - CAP) / 16) * Math.sin((gone - CAP) * (0.55 + 0.012 * (gone - CAP)))
+  const yaw = Math.atan2(lid.z[0], lid.z[2])
+  const f1 = turned(o, yaw + (gone * 0.09) * (1 - back), Math.PI * off + (u < 1 ? TAU * u : 0) + rocks, rocks * 0.7)
+  return { o: f1.o, x: scaled(f1.x, k), y: scaled(f1.y, k), z: scaled(f1.z, k) }
 }
 const scaled = (v: V3, k: number): V3 => [v[0] * k, v[1] * k, v[2] * k]

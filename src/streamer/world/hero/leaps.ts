@@ -35,10 +35,10 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number) {
     ...(grand > 0.5 ? FACES.glad : FACES.hop), yaw: eye * 0.12, turn: eye * 0.36, roll: -0.1, nod: 0.24 * big, up: 1.1 + 0.42 * big, coil: 0, gaze: [5, 4, 0],
     hands: pair(-0.34, -0.42, 0.62), feet: [[-0.26, 0.34 * big + 0.1, -0.2], [-0.06, 0.24 * big + 0.1, 0.2]], toes: [-0.9, -0.7], ears: -0.8, curl: 0.2, lift: -0.5, shell: 0, splay: 0.2,
   })
-  // At the top he hangs, a star: the bigger the jump the more of him has turned to you.
+  // At the top he hangs, a star, and looks at you: the bigger the jump the more of the rest of him has turned to you as well.
   const top = ease((since - 4) / 6)
   toward(p, top * (1 - grand), {
-    yaw: eye * 0.16, turn: eye * 0.42, nod: 0.06, up: 1.08 + 0.3 * big, hands: pair(0.05, 0.12 + 0.05 * kick, 1.06), feet: [[-0.16, 0.34 * (0.4 + big), -0.3], [0.2, 0.3 * (0.4 + big), 0.3]],
+    yaw: eye * 0.24, turn: eye * 0.54, nod: 0.06, you: 1, up: 1.08 + 0.3 * big, hands: pair(0.05, 0.12 + 0.05 * kick, 1.06), feet: [[-0.16, 0.34 * (0.4 + big), -0.3], [0.2, 0.3 * (0.4 + big), 0.3]],
     toes: [-0.4, 0.3], ears: 0.5, curl: 0.5, lift: -0.2, splay: 0.6,
   })
   toward(p, top * grand, {

@@ -23,9 +23,13 @@ export function capOff(f: Fall): number {
   if (f.wet || f.caught || f.shot || f.hit?.how === 'hole') return 1e9
   return f.kind === 'drop' || f.kind === 'squash' || (f.hit && f.hit.how !== 'puff') ? f.hit?.tick ?? 1e9 : f.tick + 4
 }
+/** After a plain fall it goes straight up, and comes down on him where he sits. From high up, or when he fell only just now, it lies beside him. */
+export const falls = (f: Fall): boolean => !f.again && !f.wet && !f.caught && !f.shot && f.kind !== 'thrown' && (!f.hit || f.hit.how === 'puff')
+/** The tick at which he has it over his eyes; far in the future as long as nobody knows. */
+export const capOn = (f: Fall): number => (falls(f) && f.still < 1e8 ? f.still + 15 : 1e9)
 /** What one hears of all that. */
 export function rings(s: State, f: Fall): void {
-  if (s.tick === capOff(f) + CAP && s.tick < f.up + 4) say(s, 'lid', 1, f.hit?.at ?? f.him.at)
+  if (s.tick === (falls(f) ? capOn(f) : capOff(f) + CAP) && s.tick < f.up + 4) say(s, 'lid', 1, f.hit?.at ?? f.him.at)
   if (!f.hit || f.hit.how === 'puff') return
   if (f.hit.how === 'flat' && s.tick === f.up - PEELS.flat) say(s, 'peel', 1, f.hit.at)
   if (f.hit.how !== 'shape' && s.tick === f.up - 5) say(s, 'rounds', 1, f.hit.at)

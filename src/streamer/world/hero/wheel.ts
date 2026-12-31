@@ -10,6 +10,7 @@ import { T } from '../../roll/tuning'
 import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise, leanOf } from '../ride/body'
 import { SAID } from '../ride/moments'
+import { leads, restOf } from '../ride/regard'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { clears, holds, seen, trails } from './arms'
 import { balances, LOW, saved, slipped } from './balance'
@@ -44,20 +45,27 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number) {
   bounds(m, f, 1, 1, 0.51)
 }
 
-/** What his body does by itself (ride/body.ts): whenever something went well, and over his shoulder now and then, he looks at you. Eyes first, then the head, the shoulders last. */
+/** What his body does by itself (ride/body.ts), and that he looks at you (ride/regard.ts): after whatever one would look round for, and just so, a third of the time. His eyes first, to what comes next
+ * and then to you; then his head, all the way, so that one sees both of them; the shoulders last, and hardly: his body rides on. */
 function glances(p: Pose, s: State, r: Wheel, eye: number) {
-  const { glee, look = 0, fore } = poise(s), turns = look * (1 - clamp(r.danger * 6))
+  const { glee, look = 0, looks, fore } = poise(s), free = (1 - clamp(r.danger * 6)) * (1 - ease(r.crouch * 2)), turns = look * free
   p.roll -= fore * 0.34
   p.hands = [0, 1].map((i) => [p.hands[i]![0] - fore * 0.3, p.hands[i]![1], p.hands[i]![2]]) as unknown as Pose['hands']
   // Off the ground he has turned to you already, all of him (leaps.ts).
-  if (turns <= 0 || r.air) return
-  p.you = Math.max(p.you, ease(turns * 3))
+  if (!free || r.air) return
+  const first = leads(r)
+  if (first === 1) toward(p, free, { gaze: [7, 1.4, 5 * Math.sign(r.lean) * clamp(Math.abs(r.lean) * 6)], you: 0, wide: Math.max(p.wide, 0.12) })
+  // Back to the road his eyes go first as well.
+  if (first === 2 || looks) toward(p, free, { you: 1 })
+  if (turns <= 0) return
   toward(p, ease(turns * 2.6), { ears: 0.45 })
   // Just saved, he has to breathe out first (balance.ts).
-  toward(p, ease(turns * 1.7) * ease((age(s, 'save') - 52) / 14), glee > 0.12 ? FACES.glad : FACES.calm)
+  toward(p, ease(turns * 1.7) * ease((age(s, 'save') - 52) / 14), glee > 0.12 ? FACES.glad : AT_YOU[restOf(r).nth % AT_YOU.length]!)
   toward(p, ease(turns * 1.7), { turn: eye * 0.5, nod: 0.08, cock: 0.12 * Math.sign(eye), lift: LOW })
   toward(p, ease(turns * 1.7 - 0.7), { yaw: eye * 0.32 })
 }
+/** What he has to say to you, each after what he was just about (`hums`): nice, isn't it; that was a fine one; watch this; and, are you still there? */
+const AT_YOU = [{ ...FACES.calm, smile: 0.42, arch: 0.4 }, FACES.glad, { ...FACES.proud, wry: 0.45 }, { ...FACES.calm, smile: 0.3, wry: 0.6, arch: 0.55 }] as const
 
 /** Something rings, honks or quacks near him: his ears go up before the rest of him knows, and his eyes go there. What he does himself he does not hear. */
 function hears(p: Pose, s: State, foot: Frame) {
@@ -92,10 +100,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, foot: Frame)
   const soles = p.feet, toes = p.toes
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
-  // Now and then only his eyes go to you, and back to the road.
-  p.you = between((t + 1.7 * Math.sin(t * 0.13)) % 4.6, 2.2, 3, 0.07)
-  p.arch = 0.4 * p.you
-  hums(p, t, eye, r.turn, clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
+  hums(p, t, eye, r.turn, restOf(r), clamp((v - 2) / 2) * (1 - ease((Math.abs(r.lean) - 0.05) / 0.12)) * (1 - clamp((v - 10) / 2)))
   const planted = v < 0.25 && !drive && !r.air ? bored(p, (poise(s).still ?? 0) / 60, eye) : null
   if (drive > 0) toward(p, ease((2.6 - r.v) / 2.2), { ...FACES.strain, yaw: eye * 0.24, turn: eye * 0.4, roll: -0.42, fore: 0.2, nod: 0.06, ears: -0.8, lift: 0.32 })
   if (drive < 0) toward(p, -drive * clamp(v), { ...FACES.strain,

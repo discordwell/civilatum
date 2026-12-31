@@ -35,9 +35,11 @@ const T = {
   /** In the water only his helmet looks out. */
   dips: 0.45,
   round: 0.42,
-  /** Seconds he lies there before he sits up, and sits there before he runs. */
+  /** Seconds he lies there before he sits up, and sits there before he runs: his helmet comes down over his eyes, he pushes it up, and for 0.6 s he looks at you (hero/fall.ts). */
   lies: 0.1,
-  sits: 0.25,
+  sits: 0.98,
+  /** Who lets go of the keys and presses one again has seen enough of it: so many ticks, and he is up. */
+  hurry: 5,
   /** He runs so fast, or faster, the farther it is: about so many seconds. */
   run: 7.5,
   swim: 4,
@@ -143,6 +145,7 @@ export function stepFall(w: World, s: State, near: readonly Near[]): void {
   if (r.kind === 'car') return stepThrown(w, s, r, s.input, near)
   const t = (s.tick - f.tick) * DT
   moved(s, f)
+  hurries(s, f)
   if (f.shot) return flying(s, r, f)
   if (f.caught && s.tick < f.up) return caught(s, r, f)
   // Off a cliff he hangs there first, and looks at you. By his paws he has done that already.
@@ -222,9 +225,15 @@ function rests(s: State, f: Fall): void {
     f.on = f.up + Math.round((beat(f).hop + 0.12) / DT)
     return
   }
-  // Whoever has flown far and long sits there less long.
-  const flew = (s.tick - f.tick) * DT
-  f.up = s.tick + Math.round((beat(f).lies + beat(f).sits * (f.kind === 'tip' || f.kind === 'splash' ? 0.75 : 1.15) * clamp(1 - (flew - 0.62) * 4, 0.2, 1)) / DT)
+  f.up = s.tick + Math.round((beat(f).lies + beat(f).sits) / DT)
+}
+
+/** A key, pressed anew while he sits there. */
+function hurries(s: State, f: Fall): void {
+  if (s.tick >= f.up - T.hurry || f.still > s.tick || f.wet || (f.hit && f.hit.how !== 'puff')) return
+  const { drive, lean, jump } = s.input
+  if (!drive && !lean && !jump) f.eased = true
+  else if (f.eased) f.up = s.tick + T.hurry
 }
 
 /** He has his paws on it, as soon as it has nearly spun down. */

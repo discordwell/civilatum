@@ -1,23 +1,23 @@
 import { ease } from '../../roll/math'
 import { between, pair, toward, type Pose } from '../../roll/pose'
 import type { V3 } from '../types'
-import { chance, FACES } from './faces'
+import { FACES } from './faces'
 
 const TAU = 2 * Math.PI
 /** Paws that have to be somewhere: how much, and where, seen from the place he stands on. */
 export interface Planted { u: number; paws: [V3, V3] }
 
-/** Rolling along, and nothing happens: every few seconds he finds some small thing to do, for himself, and never the same twice running. `turns`: how far the cheese has rolled round. */
-export function hums(p: Pose, t: number, eye: number, turns: number, much: number) {
-  const n = Math.floor(t / 3.7), a = t - n * 3.7, u = much * between(a, 0.25, 3.3, 0.35), beat = Math.sin(turns * 2)
+/** Rolling along, and nothing happens: between two looks at you (`rest`, ride/regard.ts) he finds some small thing to do, for himself, and the next look is about that. `turns`: how far the
+ * cheese has rolled round. */
+export function hums(p: Pose, t: number, eye: number, turns: number, rest: { nth: number; at: number; of: number }, much: number) {
+  const u = much * between(rest.at, 0.2, rest.of + 0.2, 0.35), beat = Math.sin(turns * 2), which = rest.nth % 4
   if (u <= 0) return
-  const which = (n + Math.floor(chance(Math.floor(n / 3)) * 4)) % 4
   // The tune the cheese plays (noise/): he whistles it.
   if (which === 0) toward(p, u, { ...FACES.whistles, nod: p.nod + 0.07 * beat, cock: p.cock + 0.09 * Math.sin(turns), ears: 0.2 + 0.2 * beat, up: p.up + 0.03 * beat })
   // Clouds.
   else if (which === 1) toward(p, u, { ...FACES.glad, mouth: 0.14, nod: 0.24, turn: eye * 0.42, gaze: [3, 5, 0], ears: 0.35 })
-  // It is going well, isn't it? With his whole face, for a moment.
-  else if (which === 2) toward(p, u * between(a, 0.5, 2.4, 0.3), { ...FACES.glad, turn: eye * 0.5, nod: 0.06, cock: 0.14 * Math.sign(eye), you: 1, ears: 0.4 })
+  // Down at what he stands on: it runs.
+  else if (which === 2) toward(p, u, { ...FACES.calm, smile: 0.3, arch: 0.3, turn: eye * 0.3, nod: -0.16 + 0.03 * beat, gaze: [1.3, -0.5, 0], ears: 0.15 })
   // Something smells.
   else toward(p, u, { ...FACES.calm, arch: 0.5, pucker: 0.3 + 0.25 * Math.sin(t * 19), nod: 0.14 + 0.03 * Math.sin(t * 19), turn: eye * 0.32, ears: 0.5, gaze: [4, 1.6, 0] })
 }
