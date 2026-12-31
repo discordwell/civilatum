@@ -3,6 +3,7 @@ import { clamp, hex, smooth, type RGB, type V3 } from '../../deadwatch/ending/me
 import type { Eye, Look, Place, State, Style, Weather, World } from '../types'
 import { bodiesNear } from '../ride/bodies'
 import { groundAt } from '../ride/ground'
+import { cheeseOf } from '../ride/skid'
 import { waterAt } from '../ride/water'
 import { conesOf, MOST_CONES } from './cones'
 import { CUTS } from './cuts'
@@ -132,7 +133,7 @@ export function lantern(eye: V3, him: V3, sun: V3): V3 {
  * weaker, and it stays where he will come down: so a still picture says that he flies.
  */
 export function touch(w: World, s: State): { at: V3; dark: number; large: number } {
-  const { ride, fall } = s, [x, y, z] = fall && ride.kind === 'wheel' ? fall.thing.at : ride.at
+  const { ride, fall } = s, [x, y, z] = fall && ride.kind === 'wheel' ? cheeseOf(s, fall).at : ride.at
   // Fallen over it lies there, broad, with its middle a hand above the ground.
   const flies = ride.air > 0 || !!fall, foot = fall ? 0.5 : 0
   const level = flies ? groundAt(w, bodiesNear(w, s), x, y + 0.2, z)?.y : y
