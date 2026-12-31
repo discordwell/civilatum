@@ -16,7 +16,7 @@ const ID = 'hut.barrel'
 const T = { down: 0.32, up: 0.95, there: 1.3, soon: 1.9, lifts: 2.9, over: 0.55 }
 /** `since`: the tick he fell in, 0 for not; `goes`: the tick at which it lifts him out; `leaf`: how long he still has it on his head. */
 interface Me { since: number; goes: number; leaf: number; hard: number; yaw: number }
-const OUT = ((): V3 => unit([HOIST.x - BARREL.x, 0, HOIST.z + 13 - BARREL.z]))(), FACES = Math.PI / 2
+const OUT = ((): V3 => unit([HOIST.x - BARREL.x, 0, HOIST.z + 13 - BARREL.z]))(), FACES = Math.PI / 2, LOOKS = -1.35
 const age = (me: Me, s: State): number => (me.since ? (s.tick - me.since) * DT : -1)
 
 /** How high the water stands there now, over its level. */
@@ -71,9 +71,9 @@ export function barrel(site: Site): void {
           return
         }
       }
-      // He turns to where it goes on.
-      const turn = Math.atan2(Math.sin(FACES - r.yaw), Math.cos(FACES - r.yaw))
-      if (t > T.down) r.yaw += clamp(turn, -0.12, 0.12)
+      // He comes up as he went down, his face to whoever looks; and turns to where it goes on as it lifts him.
+      const to = me.goes ? FACES : LOOKS, turn = Math.atan2(Math.sin(to - r.yaw), Math.cos(to - r.yaw))
+      if (t > T.down) r.yaw += clamp(turn, -0.13, 0.13)
     },
     draw(me, sink, s) {
       water(sink, me, s)
@@ -87,20 +87,20 @@ export function barrel(site: Site): void {
     },
   })
   site.lens({
-    id: ID, at: [BARREL.x, BARREL.water + 6, BARREL.z], half: [9, 22, 14], blend: 0.5,
+    id: ID, at: [BARREL.x, BARREL.water + 6, BARREL.z], half: [9, 26, 15], blend: 0.5,
     eye(s, shape): Eye | null {
       const me = s.cast[ID] as Me | undefined
-      if (!me || !(s.held === ID || (s.ride.air > 6 && s.ride.at[2] > 62 && s.ride.at[1] > BARREL.rim))) return null
-      // From before it, a little above the rim: he comes down into the picture, and comes up in it.
-      const back = shape < 1 ? 15 : 11.5
-      return { at: [BARREL.x + OUT[0] * back + 5.2, BARREL.rim + 3.4, BARREL.z + OUT[2] * back - 1], aim: [BARREL.x, BARREL.rim + 1.9 + 0.35 * clamp(s.ride.at[1] - BARREL.rim - 2, 0, 12), BARREL.z], up: [0, 1, 0], wide: 0.95, both: true }
+      if (!me || !(s.held === ID || (s.ride.air > 40 && s.ride.at[2] > 68 && s.ride.at[1] > BARREL.rim))) return null
+      // From the meadow before it, over the rim: behind it stand the corner of the house and the gutter he has come out of. He falls into the picture, and comes up in it.
+      const high = clamp(s.ride.at[1] - BARREL.rim - 1, 0, 14), narrow = shape < 1
+      return { at: [BARREL.x - 5.6, BARREL.rim + 4.6, BARREL.z + (narrow ? 20 : 15.5)], aim: [BARREL.x + 0.4, BARREL.rim + 1.7 + 0.42 * high, BARREL.z], up: [0, 1, 0], wide: 0.66 + 0.02 * high, both: true }
     },
   })
 }
-const WATER: RGB = [0.2, 0.31, 0.27]
+const WATER: RGB = [0.09, 0.12, 0.09]
 function water(sink: Sink, me: Me, s: State): void {
   const y = level(me, s), rows: V3[][] = [0, 0.22, 0.45, 0.68, 0.86, 1].map((u) => Array.from({ length: 22 }, (_, j): V3 => { const a = (j / 22) * Math.PI * 2, r = u * (BARREL.r - 0.35); return [BARREL.x + Math.cos(a) * r, Math.max(y + wave(me, s, r, a), BARREL.foot + 3), BARREL.z + Math.sin(a) * r] }))
-  skin(sink, rows, WATER, STUFF.water)
+  skin(sink, rows, WATER, STUFF.gloss)
   for (let i = 0; i < 4; i++) {
     const a = i * 2.2 + s.tick * 0.0016 * (i % 2 ? 1 : -0.7), r = 1.6 + 0.8 * i
     if (i === 0 && me.leaf) continue

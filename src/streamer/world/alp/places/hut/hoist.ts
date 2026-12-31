@@ -57,7 +57,7 @@ export function* hoist(site: Site): Generator<void, void, void> {
   mouths(site, 'hut.hoist.mouth', [{ at: [x, low, z + 2.6], yaw: Math.PI / 2, seen: [x, low, z], deep: 20, run: 5, most: 5 }], (s) => Math.abs(((s.cast[ID] as Me | undefined)?.y ?? low) - low) < 3)
   mouths(site, 'hut.gate.mouth', [{ at: GATE[0], yaw: Math.atan2(GATE[0][2] - GATE[1][2], GATE[1][0] - GATE[0][0]), seen: [42.5, half, 52.5], deep: 13, run: 3, most: 4.6 }], (s) => s.input.lean <= 0.1)
   // And up there, whoever has come that way, into the way down.
-  mouths(site, 'hut.run.mouth', [{ at: RUN[0]!, yaw: 0, deep: 9, run: 2, most: 5 }], (s) => s.tick - ((s.cast[ID] as Me | undefined)?.roof ?? -999) < 150 && s.input.lean >= 0)
+  mouths(site, 'hut.run.mouth', [{ at: RUN[0]!, yaw: 0, seen: [-1, DECK.y, -52], deep: 12, run: 2, most: 5 }], (s) => s.tick - ((s.cast[ID] as Me | undefined)?.roof ?? -999) < 150 && s.input.lean >= 0)
   yield
   boom(site)
   yield
@@ -124,18 +124,20 @@ function boards(site: Site): void {
   const land: V3 = [x, high, z - 2.6], all: readonly (readonly [V3, V3])[] = [[land, [x, BOARDS[0]![1], BOARDS[0]![2] - 1.5]], ...BOARDS.slice(1).map((b, i) => [BOARDS[i]!, b] as const)]
   for (const [i, [a, b]] of all.entries()) {
     const { f, half, yaw, roll } = between(a, b), g: Frame = { ...f, o: add(f.o, f.y, -0.2 - 0.03 * (i % 2)) }
-    for (const k of [1, -1]) once(site, 'walk', f.o, yaw, roll, (s) => hewn(s, { ...g, o: place(g, [0.4 * (dice(i + k) - 0.5), 0, k * 0.76]) }, { half: [half + 0.7, 0.2, 0.73], c: each(i === 3 && k > 0 ? FRESH : SILVER, i * 2 + k), seed: i * 5 + k, stuff: ALP.board, e: 0.05, every: 3, ragged: 0.2 }), { seen: 700 })
-    site.draw((s) => s.quad(place(f, [-half - 0.6, 0, -1.5]), place(f, [half + 0.6, 0, -1.5]), place(f, [half + 0.6, 0, 1.5]), place(f, [-half - 0.6, 0, 1.5]), f.y, SILVER, ALP.board), { solid: 'only', floor: 'wood' })
+    for (const k of [0, 1.48, -1.48]) once(site, 'walk', f.o, yaw, roll, (s) => hewn(s, { ...g, o: place(g, [0.4 * (dice(i + k) - 0.5), 0, k]) }, { half: [half + 0.7, 0.2, 0.73], c: each(i === 3 && k > 0 ? FRESH : SILVER, i * 2 + k), seed: i * 5 + k, stuff: ALP.board, e: 0.05, every: 3, ragged: 0.2 }), { seen: 700 })
+    site.draw((s) => s.quad(place(f, [-half - 0.6, 0, -2.2]), place(f, [half + 0.6, 0, -2.2]), place(f, [half + 0.6, 0, 2.2]), place(f, [-half - 0.6, 0, 2.2]), f.y, SILVER, ALP.board), { solid: 'only', floor: 'wood' })
+    // A lath along each side, so that neither a bundle nor a foot slips off it.
+    if (i) for (const k of [1, -1]) once(site, 'lath', f.o, yaw, roll, (s) => hewn(s, { ...f, o: place(f, [0, 0.24, k * 2.08]) }, { half: [half - (i > 4 ? 2.4 : 0.2), 0.26, 0.12], c: each(GREY, i * 3 + k), seed: i * 3 + k, e: 0.05, rough: 0.03, bow: 0.05 }), { seen: 300, floor: 'wood', solid: (s) => { for (const q of [1, -1]) s.quad(place(f, [-half, -0.3, k * 2.08 + q * 0.12]), place(f, [half - (i > 4 ? 3 : 0), -0.3, k * 2.08 + q * 0.12]), place(f, [half - (i > 4 ? 3 : 0), 0.95, k * 2.08 + q * 0.12]), place(f, [-half, 0.95, k * 2.08 + q * 0.12]), [f.z[0] * q, f.z[1] * q, f.z[2] * q], GREY, ALP.board) } })
     if (i) site.draw((s) => {
       const n = Math.max(3, Math.round(half / 3.4))
       for (let j = 0; j < n; j++) {
         const p = place(g, [-half + 1 + (j * (half * 2 - 2)) / (n - 1), -0.2, 0])
-        for (const k of [1.25, -1.25]) { const q: V3 = [p[0] + k * 0.95, p[1] - 0.05, p[2] + k * 0.34], h = q[1] - roofAt(q[0]) - 0.4; if (h > 0.3) hewn(s, turned([q[0], q[1] - h / 2, q[2]], 0, 0, Math.PI / 2), { half: [h / 2, 0.24, 0.24], c: each(GREY, j + k), seed: j, every: 9, e: 0.05 }) }
-        hewn(s, turned([p[0], p[1] - 0.16, p[2]], yaw + Math.PI / 2), { half: [1.8, 0.16, 0.22], c: each(GREY, j + 7), seed: j + 2, every: 9, e: 0.04 })
+        for (const k of [1.9, -1.9]) { const q: V3 = [p[0] + k * 0.95, p[1] - 0.05, p[2] + k * 0.34], h = q[1] - roofAt(q[0]) - 0.4; if (h > 0.3) hewn(s, turned([q[0], q[1] - h / 2, q[2]], 0, 0, Math.PI / 2), { half: [h / 2, 0.24, 0.24], c: each(GREY, j + k), seed: j, every: 9, e: 0.05 }) }
+        hewn(s, turned([p[0], p[1] - 0.16, p[2]], yaw + Math.PI / 2), { half: [2.4, 0.16, 0.22], c: each(GREY, j + 7), seed: j + 2, every: 9, e: 0.04 })
       }
     }, { seen: 260 })
   }
-  site.way({ id: 'hut.boards', pull: 3, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
+  site.way({ id: 'hut.boards', pull: 4.4, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
 }
 void mul
 export type { State }

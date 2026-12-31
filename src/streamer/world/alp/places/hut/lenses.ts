@@ -1,7 +1,7 @@
 import { clamp } from '../../../../deadwatch/ending/mesh'
 import { rise } from '../../../land/noise'
 import type { Eye, Site, State, V3 } from '../../../types'
-import { BARREL, DECK, PLANK, WEDGE } from './plan'
+import { DECK, ROOF, roofAt, WEDGE } from './plan'
 import { RAIL } from './run'
 
 // From where one looks at it, where his own eye would see less: over the head of the wedge the roof lies there like a hill, down the run one flies behind him, and in the wood the eye keeps close.
@@ -16,10 +16,9 @@ function postcard(site: Site): void {
       const [x, y, z] = s.ride.at, r = s.ride
       if (r.kind !== 'wheel' || Math.sin(r.yaw) > -0.35 || s.fall || s.hang) return null
       const narrow = shape < 1, u = rise(from, from + 14, z) * (1 - rise(to - 9, to, z))
-      return { ...own, at: mix(own.at, [x - 3.2, Math.max(y + 7.6, 96), z - (narrow ? 15 : 12.5)], u), aim: mix(own.aim, [x + 1.6, y + 1.2, z + 15], u), wide: own.wide + ((narrow ? 1.15 : 1.02) - own.wide) * u, both: true }
+      return { ...own, at: mix(own.at, [x - 5.4, Math.max(y + 7.2, 95.6), z - (narrow ? 14 : 11.5)], u), aim: mix(own.aim, [x + 1.4, y + 1.4, z + 15], u), wide: own.wide + ((narrow ? 1.15 : 1.02) - own.wide) * u, both: true }
     },
   })
-  void PLANK
 }
 /** Down the shingles low behind him, and wider the faster he is; in the gutter a hand over the water; out of its end the eye stays up there for a moment and looks after him. */
 function chase(site: Site): void {
@@ -29,11 +28,12 @@ function chase(site: Site): void {
       const r = s.ride
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return null
       const [x, y, z] = r.at, [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], fast = clamp(Math.abs(r.v) / 15), wet = z > -6
-      const back = wet ? 6.6 : 7.4, up = wet ? 2.7 : 4.1, side = wet ? 0 : 1.6
-      return { ...own, at: [x - c * back - n * side, y + up, z - n * back + c * side], aim: [x + c * 6, y + (wet ? 1.7 : 0.9), z + n * 6], wide: 1 + 0.24 * fast, up: [-0.12 * r.lean * n, 1, 0.12 * r.lean * c] }
+const back = wet ? 6.4 : 7.6, ex = x - c * back, ez = z - n * back, up = wet ? y + 2.7 : Math.max(y + 4.2, (ex < 7 ? DECK.y : roofAt(ex) + ROOF.lies) + 2.6)
+      // In the bend he lies far over, and the picture a little with him.
+      const over = 0.16 * r.lean
+      return { ...own, at: [ex, up, ez], aim: [x + c * 6, y + (wet ? 1.7 : 0.7), z + n * 6], wide: 1 + 0.26 * fast, up: [n * over, 1, -c * over] }
     },
   })
-  void BARREL
 }
 export function lenses(site: Site): void {
   postcard(site)
