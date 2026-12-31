@@ -297,7 +297,8 @@ float thinned(vec3 p){
   float l=max(length(a),.01), t=dot(q,a)/l;
   if(t<.2||t>l-1.1) return 0.;
   float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
-  return k*.84;
+  // What lies lower than his wheel hides nothing of him from an eye that is higher: the canvas of the wagon he had landed on had a hole in it (2026-12-31).
+  return k*.84*(eye.y>foot.y?smoothstep(-.3,-.02,p.y-foot.y):1.);
 }
 float gridline(vec2 p, float wide){
   vec2 w=max(fwidth(p),1e-5);
