@@ -10,6 +10,7 @@ import { Sculpt } from './sculpt'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
 
+const NOBODY = new Float32Array(16)
 const counts = { mouse: 40, portrait: 4, ears: 4, wheel: 1, whole: 1 }
 /** Somebody made of one skin, as he was drawn: the frames of his bones, what his face does, and how many numbers of a sink they took. `pale`: above 0 he is only a picture of himself,
  * as he was on his best run, and so much of it is there. */
@@ -71,6 +72,8 @@ export function skin(gl: GL) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
+    // Who is only a head has no chest, and that is where the wind is that whiskers and tufts hang back in.
+    if (counts[f.kind] === 4) gl.uniformMatrix4fv(p.at('pose[4]'), false, NOBODY)
     gl.uniform4fv(p.at('mien[0]'), f.mien)
     gl.bindVertexArray(model.vao)
     const some = (r: { start: number; n: number }) => {

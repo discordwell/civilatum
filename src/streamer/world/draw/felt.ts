@@ -122,6 +122,7 @@ void main(){
   float edge=shine(1.-e,2.7)*(K==Thread?1.-.9*hour.z:1.);
   vec3 to=sunward(n,V);
   vec2 lies=inwards(e);
+  float hairs=3.*fwidth(fluff.y); // of a tuft: how many of its hairs a pixel is broad
   // Other mice, and he where there is no sun, have the plain light from behind.
   float plain_=1.-his*worn_();
   float ao=1.;
@@ -292,7 +293,7 @@ void main(){
   if(K==Whisker) alpha=fluff.x;
   else if(fluff.x>1.){
     // Near by one sees that it is a few hairs that come together at the root.
-    float x=(fluff.y*.5+.5)*3., soft=2.*fwidth(x), hair=1.-.8*fluff.z, strands=1.-smoothstep(hair-soft,hair+soft,2.*abs(fract(x)-.5));
+    float x=(fluff.y*.5+.5)*3., soft=hairs, hair=1.-.8*fluff.z, strands=1.-smoothstep(hair-soft,hair+soft,2.*abs(fract(x)-.5));
     alpha=(fluff.x-1.)*mix(strands,1.,smoothstep(.5,1.3,soft));
     lit+=glow*(.05+.16*to.y)*fluff.z;
   }else if(fluff.x>0.){

@@ -56,7 +56,9 @@ vec3 whisker(float d,float j,float v,mat4 f){
   q+=lagsIn(f)*v*v*.22;
   // None lies across an eye, from wherever one looks: it bends round under it. In the picture only: towards whoever looks it stays where it is.
   Bead e=bead_(d);
-  vec3 to=relative(f,eye)-e.o, off=q-e.o, way=normalize(to), right=normalize(cross(vec3(0.,1.,0.),way)), up=cross(way,right);
+  vec3 to=relative(f,eye)-e.o, off=q-e.o, way=to/max(length(to),.0001), right=cross(vec3(0.,1.,0.),way);
+  right/=max(length(right),.0001);
+  vec3 up=cross(way,right);
   float aside=dot(off,right), over=dot(off,up)+.232*e.big*exp(-9.*sq(aside));
   return q-up*.5*(over+sqrt(over*over+.002))*(1.-smoothstep(.26,.6,abs(aside)))*smoothstep(0.,.1,dot(off,way))*smoothstep(0.,.3,v)*(1.-max(0.,d*FAR));
 }
