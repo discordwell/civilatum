@@ -11,7 +11,7 @@ import type { First, Rules } from './state'
 // The first minute. It is dark. A hundred cheeses stand there, and one of them opens its eyes: he has slept in the gap of his. He climbs up, stretches, puts his helmet on, rolls off the shelf, and stands in the aisle; at its other end a door is ajar. The first key moves him. Outside it is
 // morning, and there the title stands for as long as one needs to read it. Whoever presses a key before that has him standing in the aisle at once.
 //
-// The cellar is that of the place `yard`, its light and its door too. Where he sleeps (`bed`, on the shelf; the way his cheese shows its face), where he stands then (`aisle`, the way to the door) and where he is out (`door`) is in alp/game.ts, unless the place says it itself. Without a cellar he sleeps where the map begins.
+// The cellar is that of the place `yard`, its light and its door too. Where he sleeps (`bed`, on the shelf; the way his cheese shows its face), where he stands then (`aisle`, the way to the door) and where he is out (`door`) is what the place says (`yard.bed` and so on). Without a cellar he sleeps where the map begins.
 
 /** Ticks: the eyes open; the cheese waddles to the edge of its shelf; steps off it; is down; out of it he comes up behind it; stands on it and stretches; bends down for his helmet; has it; rolls round; and stands there. */
 const T = { dark: 22, light: 92, eyes: 84, walks: 196, drops: 268, down: 288, up: 322, stands: 370, bows: 452, helmet: 494, goes: 532, there: 622 } as const

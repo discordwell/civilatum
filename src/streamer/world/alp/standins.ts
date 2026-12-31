@@ -6,7 +6,7 @@ import { ALP } from './stuff'
 // Stand-ins: the great things of the alp at their true size, as rough as they can be, so that whoever builds something else has them in his picture and knows how large everything is. Each goes as soon as its place has the real one: take its line out of
 // STAND, and nothing else needs to change.
 
-const GREY = hex(0x8f8a82), TIMBER = hex(0x8d7a64), ROOF = hex(0x77736c), BARK = hex(0x6b5442), NEEDLES = hex(0x1f4a2c), LEAVES = hex(0x5d8a34), HIDE = hex(0x7a3b22), CREAM = hex(0xe9dfcb)
+const GREY = hex(0x8f8a82), TIMBER = hex(0x8d7a64), ROOF = hex(0x77736c), BARK = hex(0x6b5442), NEEDLES = hex(0x1f4a2c), LEAVES = hex(0x5d8a34), CREAM = hex(0xe9dfcb)
 const at = (o: V3, yaw = 0) => turned(o, yaw)
 const ring = (o: V3, r: number): Ring => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r })
 const solid = { solid: true } as const
@@ -23,36 +23,6 @@ function spruce(site: Site, x: number, z: number, r: number, high: number): void
       tube(s, [ring([x, y + h - w * 0.5, z], w), ring([x, y + h + w * 0.55, z], w * 0.12)], { c: mix3(NEEDLES, LEAVES, 0.12 * dice(n + i)), stuff: ALP.moss, segs: 14, wave: (a, k) => (k ? 0 : 0.2 * Math.sin(a * 7 + i)) })
     }
   }, { seen: 900 })
-}
-function appleTree(site: Site): void {
-  const [x, z] = [-190, -26], y = site.land(x, z)
-  site.draw((s) => {
-    tube(s, ([[-2, 0, 5.4], [3, 0.4, 3.6], [14, 2, 2.9], [26, 5, 2.6], [40, 9, 1.4]] as const).map(([h, o, r]) => ring([x + o, y + h, z + o * 0.5], r)), { c: BARK, stuff: ALP.bark, segs: 16, wave: (a, i) => (i ? 0.08 : 0.3) * Math.sin(a * 5) })
-    // The one the line from the hut's balcony is tied to.
-    tube(s, ([[x + 3, y + 14, z + 2, 1.5], [x + 24, 61, z + 5, 1], [-140, 62, -20, 0.6], [-134, 63, -17, 0.4]] as const).map(([a, b, c, r]) => ({ o: [a, b, c] as V3, x: [0, 0, 1] as V3, z: [0, 1, 0] as V3, rx: r, rz: r })), { c: BARK, stuff: ALP.bark, segs: 10 })
-    for (const [a, l] of [[0.4, 34], [2.3, 30], [3.9, 36], [5.4, 28]] as const) {
-      const o: V3 = [x + 4, y + 22, z + 2], end: V3 = [x + 4 + Math.cos(a) * l, y + 34, z + 2 + Math.sin(a) * l]
-      const go = sub(end, o), side = unit([go[2], 0, -go[0]])
-      tube(s, [0, 0.5, 1].map((u) => ({ o: add(add(o, go, u), [0, 1, 0], u * 4), x: side, z: [0, 1, 0] as V3, rx: 1.7 - u * 1.2, rz: 1.7 - u * 1.2 })), { c: BARK, stuff: ALP.bark, segs: 10 })
-    }
-  }, { ...solid, floor: 'wood', seen: 700 })
-  site.draw((s) => {
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4, r = 8 + 30 * Math.sqrt(dice(i + 3)), k = 9 + 6 * dice(i)
-      ball(s, at([x + 4 + Math.cos(a) * r, y + 46 + 22 * dice(i + 9) * (1 - r / 60), z + 2 + Math.sin(a) * r]), [k, k * 0.75, k], mix3(LEAVES, NEEDLES, 0.4 * dice(i + 5)), ALP.moss, 12)
-    }
-  }, { seen: 700 })
-}
-function greg(site: Site): void {
-  const [x, z] = [-14, -206], y = site.land(x, z), f = turned([x, y, z], -0.35)
-  const p = (a: number, b: number, c: number): V3 => add(add(add(f.o, f.x, a), f.y, b), f.z, c)
-  site.draw((s) => {
-    ball(s, { ...f, o: p(0, 7.5, 0) }, [15, 10.5, 9], HIDE, ALP.hide, 24)
-    ball(s, { ...f, o: p(13, 12, 0) }, [7, 6, 5.4], HIDE, ALP.hide, 18)
-    ball(s, { ...f, o: p(20, 13.5, 0) }, [5.4, 4.2, 4], HIDE, ALP.hide, 18)
-    ball(s, { ...f, o: p(24.4, 12, 0) }, [3, 2.6, 3], CREAM, ALP.hide, 14)
-    for (const k of [1, -1]) tube(s, [p(19, 17, 3 * k), p(19, 19, 7 * k), p(20.4, 22, 8 * k)].map((o, i) => ({ o, x: f.x, z: f.y, rx: 0.9 - i * 0.38, rz: 0.9 - i * 0.38 })), { c: CREAM, stuff: ALP.horn, segs: 8 })
-  }, { ...solid, floor: 'cloth', seen: 600 })
 }
 function mill(site: Site): void {
   site.draw((s) => {
@@ -78,7 +48,6 @@ function wall(site: Site): void {
 
 const STAND: Readonly<Record<string, (site: Site) => void>> = {
   alp: wall,
-  tree: appleTree, meadow: greg, brook: mill,
   wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-60, -336, 5.4, 250], [10, -344, 5, 240], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
 }
 /** What stands for a place that is not built yet. */

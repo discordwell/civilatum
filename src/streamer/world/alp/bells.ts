@@ -24,6 +24,8 @@ export interface Bell {
   yaw?: number
   /** It hangs on somebody who moves: where it is now, and which way he looks. Then it hangs from his strap and has no yoke. */
   on?(s: State): { at: V3; yaw: number } | null
+  /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts */
+  by?(s: State): V3
 }
 /** `rang`: the tick at which it rang last, 0 never; whether he is beside it still: it rings once for each time he comes; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
 export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number }
@@ -202,8 +204,9 @@ export function bell(site: Site, b: Bell, rest = false): boolean {
     id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
-      const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), up = o[1] - him[1], far = Math.hypot(him[0] - o[0], Math.max(0, Math.abs(up) - (up > 0 ? STRETCH : 0)), him[2] - o[2])
-      const reach = REACH + size * 0.4 + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near
+      const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), from = b.by?.(s), up = o[1] - him[1]
+      const far = from ? Math.hypot(...sub(r.at, from)) : Math.hypot(him[0] - o[0], Math.max(0, Math.abs(up) - (up > 0 ? STRETCH : 0)), him[2] - o[2])
+      const reach = REACH + (from ? 0 : size * 0.4) + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near
       me.near = far < reach + (me.near ? 0.8 : 0)
       if (comes && (!me.rang || s.tick - me.rang > 45)) {
         me.rang = s.tick

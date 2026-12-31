@@ -4,10 +4,12 @@ import { BALCONY, COTE, DECK, HOIST, LANES, WEDGE } from './plan'
 import { balcony } from './balcony'
 import { barrel, staves } from './barrel'
 import { hoist } from './hoist'
+import { lenses } from './lenses'
 import { pile } from './pile'
 import { roof } from './roof'
 import { gutter, run } from './run'
 import { walls } from './walls'
+import { ways } from './ways'
 import { ground, up, wedge } from './wedge'
 
 // The hut: a mountain one lives in. plan.ts says how large everything is, timber.ts what it is made of; each of the others is a part of it.
@@ -19,7 +21,7 @@ export const hut: Place = {
   *build(site) {
     site.spot('gate', -1, -146, S)
     site.spot('view', 0, -112, S)
-    site.spot('head', 0, WEDGE.head - 4, S)
+    site.spot('head', 0, WEDGE.head - 16, S)
     site.spot('ridge', 0, -50, S, 90)
     site.spot('yard', 0, 62, N)
     site.spot('pile', -43.9, 54, N)
@@ -40,6 +42,8 @@ export const hut: Place = {
     yield* staves(site)
     yield* hoist(site)
     yield
-    bell(site, { id: 'hut', at: [0, COTE.high - 1, COTE.z], note: 11, size: 3 })
+    lenses(site)
+    ways(site)
+    bell(site, { id: 'hut', at: [0, COTE.high - 1.3, COTE.z], note: 11, size: 3 })
   },
 }

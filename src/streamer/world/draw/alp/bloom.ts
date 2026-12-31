@@ -47,10 +47,18 @@ void main(){
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
+  // None of them stands right before the lens.
+  if(whose.x<1.5) size*=mix(.12,1.,smoothstep(.8,1.5+.22*tall,d));
   tall*=whose.x>1.5?1.:size;
-  float t=min(pos.w,1.);
+  float t=min(pos.w,1.), limp=whose.y*(whose.x>.5?1.25:1.);
   vec2 way;
-  vec3 T, stem=stemmed(at,r,k,tall,whose.y*(whose.x>.5?1.25:1.),t,stirred(at),seen,way,T);
+  vec3 T, stem=stemmed(at,r,k,tall,limp,t,stirred(at),seen,way,T);
+  // Its head does not hang over the line to him either.
+  if(whose.x<1.5&&heart.w>.5&&d<30.){
+    vec2 w_;
+    vec3 T_, head=stemmed(at,r,k,tall,limp,1.,stirred(at),seen,w_,T_);
+    stem*=mix(1.,.3,max(sight(at+head.xz).z,sight(at+head.xz*.4).z));
+  }
   if(pos.w>1.5){
     // And its head looks where it likes.
     vec3 to=T*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.;
@@ -74,9 +82,16 @@ void main(){
   else o*=grows;
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
   vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
+  if(whose.x<1.5) P=cleared(P,y);
+#ifdef DARK
+  P_m=N_t=C_a=Q_s=vec4(0.); lies_=vec2(0.); own_=0.;
+  gl_Position=vp*vec4(P,1.);
+  return;
+#else
   float up=P.y-y, over_=max(g.x*.9-up,0.);
   float through=mix(through_(P.xz,up,b2),1.,whose.x<.5?.25*step(.95,t):0.);
-  if(whose.x>1.5) through=flecks(at,through);
+  if(whose.x>1.5) through=stemmy(P+key*.2,flecks(at,through));
+  else through*=mix(.62,1.,stemmy(P+key*.55,.8));
   float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.));
   P_m=vec4(P,norm.w);
   N_t=vec4(N,tint.a);
@@ -85,6 +100,7 @@ void main(){
   lies_=lies;
   own_=k.x;
   gl_Position=vp*vec4(P,1.);
+#endif
 }`
 
 export const BLOOM_FRAGMENT = `
@@ -121,14 +137,16 @@ void main(){
       c*=mix(1.,mix(.5,1.3,dot_),near_);
       n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
     }else if(m==5.){
-      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*9./6.2832+floor(v*13.)*.5,v*13.))-.5);
-      c*=mix(1.,mix(1.2,.74,smoothstep(.15,.55,dot_)),near_);
+      float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*11./6.2832+floor(v*19.)*.5,v*19.))-.5);
+      c*=mix(1.,mix(1.14,.84,smoothstep(.2,.55,dot_)),near_);
     }
   }
   if(m==0.) wax=.1;
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
-  vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*1.15:sieved(l);
+  // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
+  vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  if(m==1.) l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
   vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
   if(m==4.){
     // Hairs and spikelets: against the sun they burn, whatever way they lie.

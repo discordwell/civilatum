@@ -273,8 +273,9 @@ export const TIP = 'float tipOf(float own){ return own<0.?clamp((-own*127.-1.)/1
  * A Sink's corners in less room. The cheese keeps in its paint where on the cheese one is, from -1 to 1. And every flat quad gets coordinates of its own, for grain, flutes and
  * whatever else has a direction: metres along its longer side and across it, and how long and wide it is. What is no flat quad has a length of 0, and an edge that box() or
  * block() has rounded is less than 0 wide. `tips`: for each corner how far along its leaf it lies, less than nothing for all that is no leaf.
+ * `lays`: on the alp that is known already, five numbers a corner (alp/axes.ts), and only there.
  */
-export function pack(data: Float32Array, floats: number, tips?: Float32Array): Uint8Array {
+export function pack(data: Float32Array, floats: number, tips?: Float32Array, lays?: Int16Array): Uint8Array {
   const corners = floats / FLOATS
   const out = new ArrayBuffer(corners * PACKED)
   const f = new Float32Array(out), b = new Int8Array(out), u = new Uint8Array(out), h = new Int16Array(out)
@@ -295,6 +296,14 @@ export function pack(data: Float32Array, floats: number, tips?: Float32Array): U
       u[q + 16 + k] = byte(turn ? (c + 1) / 2 : c)
     }
     u[q + 19] = stuff
+  }
+  if (lays) {
+    for (let i = 0, q = 0; i < corners; i++, q += PACKED) {
+      if (tips && tips[i]! >= 0) continue
+      b[q + 15] = lays[i * 5 + 4]!
+      for (let k = 0; k < 4; k++) h[(q + 20) / 2 + k] = lays[i * 5 + k]!
+    }
+    return u
   }
   // Quads come as a b c a c d (Sink.quad), with one normal.
   const same = (p: number, q: number, from: number, to: number): boolean => {

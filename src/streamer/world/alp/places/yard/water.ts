@@ -4,8 +4,8 @@ import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import type { Actor, Rail, Site, State } from '../../../types'
-import { bell } from '../../bells'
 import { ALP } from '../../stuff'
+import { lantern } from './cheeses'
 import { cord, lid, plain, skin, stone } from './form'
 import { piece, thing } from './lay'
 
@@ -24,9 +24,9 @@ const bed = (x: number): number => x < HOLLOW.slant ? BED + (TROUGH.rim - 0.02 -
 /** Once over it: up one side, over the rim, through the hollow and down the other. */
 function across(x: number, v: number, fine: boolean): V3 {
   const { rim, foot, half, inner, z } = TROUGH, b = bed(x), n = 18, i = v * n
-  const side = i < n / 2 ? -1 : 1, k = Math.min(i, n - i), axe = fine ? 0.1 * hills(x * 0.5, side * 3 + k * 0.9, 31) + 0.05 * hills(x * 1.4, side * 5 + k, 32) : 0
+  const side = i < n / 2 ? -1 : 1, k = Math.min(i, n - i), axe = fine ? 0.24 * hills(x * 0.17, side * 3 + k * 0.6, 30) + 0.13 * hills(x * 0.6, side * 3 + k * 1.1, 31) + 0.05 * hills(x * 1.5, side * 5 + k, 32) : 0
   // 0 to 4 outside, 4 to 6 the rim, 6 to 9 inside.
-  const O = [[0, foot], [half * 0.62, foot + 0.35], [half * 0.92, foot + 2], [half + 0.1, foot + 4.6], [half, rim - 0.12]] as const
+  const O = [[0, foot], [half * 0.56, foot + 0.4], [half * 0.9, foot + 2.1], [half + 0.12, foot + 4.7], [half - 0.12, rim - 0.12]] as const
   let [w, y] = [0, 0]
   if (k <= 4) { const a = Math.min(3, Math.floor(k)), u = k - a; [w, y] = [O[a]![0] + (O[a + 1]![0] - O[a]![0]) * u, O[a]![1] + (O[a + 1]![1] - O[a]![1]) * u] }
   else if (k <= 6) { const u = (k - 4) / 2; [w, y] = [half - 0.08 - (half - inner - 0.1) * u, rim + (u > 0.1 && u < 0.9 ? 0.03 : -0.04)] }
@@ -38,7 +38,7 @@ function trough(site: Site): void {
   const along = (u: number): number => x0 + (x1 - x0) * u
   thing(site, 'trough', [0, 0, 0], 0, {
     draw(s) {
-      skin(s, 44, 18, (u, v) => across(along(u), v, true), { c: (u, v, p, d) => {
+      skin(s, 58, 18, (u, v) => across(along(u), v, true), { c: (u, v, p, d) => {
         const wet = Math.abs(p[2] - z) < TROUGH.inner + 0.05 && p[1] < rim - 0.06 ? 1 : rise(rim - 2.6, rim - 0.3, p[1] + 1.6 * hills(p[0] * 0.5, 3, 33)) * 0.35
         const moss = clamp(rise(0.05, 0.5, hills(p[0] * 0.24, v * 5, 34)) * rise(foot + 5, foot + 0.6, p[1]) + (d[1] > 0.7 ? 0.35 * rise(0.2, 0.6, hills(p[0] * 0.5, p[2], 35)) : 0))
         return mul(mix3(mix3(GREY, WET, wet), MOSS, moss * 0.8), 1 + 0.12 * hills(p[0] * 0.3, v * 19, 36))
@@ -46,7 +46,7 @@ function trough(site: Site): void {
       for (const [x, k] of [[x0, -1], [x1, 1]] as const) lid(s, Array.from({ length: 19 }, (_, i) => across(x, i / 18, true)).filter((_, i) => i <= 5 || i >= 13), [k, 0, 0], RINGS, ALP.board)
     },
     solid(s) {
-      skin(s, 14, 18, (u, v) => across(along(u), v, false), { c: GREY, stuff: 0 })
+      skin(s, 14, 18, (u, v) => across(along(u), v, false), { c: GREY, stuff: 0, flip: true })
       for (const [x, k] of [[x0, -1], [x1, 1]] as const) lid(s, Array.from({ length: 19 }, (_, i) => across(x, i / 18, false)).filter((_, i) => i <= 5 || i >= 13), [k, 0, 0], RINGS, 0)
     },
     floor: 'wood', seen: 500,
@@ -83,7 +83,7 @@ function logs(site: Site): void {
       for (const v of [0, 1]) skin(s, 11, 1, (u, w) => at(v, (u * 2 - 1) * most, R + THICK * w), { c: RINGS, stuff: ALP.cut, flip: v > 0 })
     }, { floor: 'wood', seen: 420 })
     // Plain below, for whoever comes against it from outside; he himself is on its line.
-    site.draw((s) => skin(s, 6, Math.ceil(m / 2), (u, v) => at(v, (u * 2 - 1) * most, R + THICK), { c: tone, stuff: 0 }), { solid: 'only', floor: 'wood', airy: true })
+    site.draw((s) => skin(s, 6, Math.ceil(m / 2), (u, v) => at(v, (u * 2 - 1) * most, R + THICK), { c: tone, stuff: 0, flip: true }), { solid: 'only', floor: 'wood', airy: true })
   }
 }
 interface Frame { o: V3; go: V3; side: V3; up: V3 }
@@ -115,13 +115,15 @@ function bracket(site: Site, x: number, d: number, n: number): void {
 // ---- the board, the post with the bell, and the ladder at the foot
 
 /** From the stones before the door up to the rim: one gets up there without being asked. */
-export const BOARD: readonly [V3, V3] = [[6.2, 22.15, 60.6], [-8.6, 29.72, 74.5]]
+export const BOARD: readonly [V3, V3] = [[8.8, 22.15, 60.8], [-10.4, 30.1, 74.4]]
 export const LADDER: readonly [V3, V3] = [[-41.2, 29.55, 78], [-60.5, 21.6, 79.4]]
-export const BELL: V3 = [-9.2, 35.9, 73.5]
+export const BELL: V3 = [-11.2, 35.9, 73.6]
 function boards(site: Site): void {
   const [a, b] = BOARD, f = 0.2
-  piece(site, [a[0], a[1] - f, a[2]], [b[0], b[1] - f, b[2]], { c: [0.5, 0.44, 0.35], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 1.62, square: 9, bow: 0.06, rough: 0.3, n: 21, floor: 'wood' })
-  site.way({ id: 'board', points: [add(a, sub(a, b), 0.12), a, mix3(a, b, 0.5), b, [b[0] - 0.4, TROUGH.rim, 74.15] as V3].map((p, i): V3 => (i ? p : [p[0], 22.2, p[2]])), pull: 3 })
+  // Two of them side by side, and one has slipped a little.
+  const aside = unit(cross([0, 1, 0], sub(b, a)))
+  for (const k of [-1, 1]) { const [o, e] = [a, b].map((p) => add(add(p, aside, k * 1.02), unit(sub(b, a)), k * 0.35)) as [V3, V3]; piece(site, [o[0], o[1] - f, o[2]], [e[0], e[1] - f, e[2]], { c: [0.5, 0.44, 0.35], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 0.99, square: 9, bow: 0.05, rough: 0.3, n: 21 + k * 3, floor: 'wood' }) }
+  site.way({ id: 'board', points: [add(a, sub(a, b), 0.12), a, mix3(a, b, 0.5), b, [b[0] - 0.4, TROUGH.rim, 74.15] as V3].map((p, i): V3 => (i ? p : [p[0], 22.2, p[2]])), pull: 3.6 })
   // The other one has rungs nailed across it: it is for the hens.
   const [p, q] = LADDER, go = unit(sub(q, p))
   piece(site, [q[0], q[1] - f, q[2]], [p[0], p[1] - f, p[2]], { c: [0.42, 0.37, 0.3], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 1.75, square: 9, bow: 0.05, rough: 0.3, n: 22, floor: 'wood' })
@@ -129,14 +131,15 @@ function boards(site: Site): void {
   site.way({ id: 'ladder', points: [p, mix3(p, q, 0.5), q, add(q, go, 3)].map((v, i): V3 => (i === 3 ? [v[0], q[1], v[2]] : v)), pull: 3 })
 }
 function post(site: Site): void {
-  const { z } = TROUGH, x = -6.2, y = 32.1
+  const { z } = TROUGH, x = -4.7, y = 32.1
   for (const k of [-1, 1]) piece(site, [x, 21.4, z + k * 5.5], [x + 0.1 * k, k < 0 ? 38.6 : 34.6, z + k * 5.42], { ...BEAM, high: 0.72, wide: 0.7, thin: 0.86, n: 31 + k, rough: 0.6, solid: true })
   piece(site, [x + 0.05, y, z - 6.6], [x - 0.05, y, z + 6.7], { ...BEAM, high: 0.5, wide: 0.5, n: 33, solid: false })
   // An arm, with a strut under it, and there the bell hangs.
   piece(site, [x + 1.3, 37.2, z - 5.05], [BELL[0] - 1.1, 37.05, BELL[2] + 0.08], { ...BEAM, high: 0.4, wide: 0.42, n: 34, solid: false })
-  piece(site, [x - 0.3, 34.4, z - 5.2], [x - 2.1, 36.75, z - 4.85], { ...BEAM, high: 0.26, wide: 0.26, n: 35, solid: false })
+  piece(site, [x - 0.3, 33.9, z - 5.3], [x - 3.2, 36.75, z - 4.75], { ...BEAM, high: 0.26, wide: 0.26, n: 35, solid: false })
   site.draw((s) => cord(s, Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [BELL[0] + 0.08 * Math.sin(a * 2), BELL[1] + 0.62 + Math.cos(a) * 0.86, BELL[2] + Math.sin(a) * 0.5] as V3 }), 0.11, [0.24, 0.15, 0.09], ALP.wool, 6), { seen: 200 })
-  bell(site, { id: 'yard', at: BELL, note: 0, size: 2.6 })
+  // Its bell hangs in the cellar door now (doorbell.ts); here a lantern, for the evening.
+  thing(site, 'yard.lantern', [BELL[0], BELL[1] + 0.2, BELL[2]], 0.4, { draw: (s) => lantern(s), seen: 200 })
 }
 
 // ---- what moves
@@ -233,9 +236,9 @@ export function* comes(site: Site): Generator<void, void, void> {
   yield
   logs(site)
   yield
-  for (const [d, lean, n] of [[19, 0.4, 1], [36, -0.5, 2], [55, 0.6, 3], [76, 1.2, 4], [126, 0.6, 5], [136, 0.9, 6], [148, 0.9, 7]] as const) fork(site, d, lean, n)
+  for (const [d, lean, n] of [[19, 0.4, 1], [36, -0.5, 2], [55, 0.6, 3], [76, 1.2, 4], [136, 0.9, 6], [148, 0.9, 7]] as const) fork(site, d, lean, n)
   yield
-  for (const x of [-40, -27.5, -15]) bracket(site, x, nearest(x), Math.abs(Math.round(x)))
+  for (const x of [-40, -27.5, -15, -5]) bracket(site, x, nearest(x), Math.abs(Math.round(x)))
   boards(site)
   post(site)
   site.rail(CHUTE)
@@ -248,6 +251,6 @@ export function* comes(site: Site): Generator<void, void, void> {
 function nearest(x: number): number {
   const l = lineOf(CHUTE)
   let best = 0
-  for (let d = 80; d < 125; d += 0.5) if (Math.abs(onLine(l, d).at[0] - x) < Math.abs(onLine(l, best).at[0] - x)) best = d
+  for (let d = 80; d < 130; d += 0.5) if (Math.abs(onLine(l, d).at[0] - x) < Math.abs(onLine(l, best).at[0] - x)) best = d
   return best
 }
