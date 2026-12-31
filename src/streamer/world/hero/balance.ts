@@ -70,7 +70,7 @@ function topples(p: Pose, s: State, r: Wheel, eye: number, t: number) {
     // Down there it goes; and then at you.
     gaze: [1.5, -2, side * 3], you: ease(Math.sin(t * 5.2) * 2 + 0.9 + late),
     // Seen from behind his tail hangs down: up it would stand right before his face.
-    curl: 0.14, lift: mix(0.45, -0.95, clamp((Math.abs(eye) - 1) / 0.6)) + clamp(r.leanV * side * 0.12, -0.15, 0.27), wag: 0.75 - 0.6 * late, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
+    curl: 0.14, lift: mix(0.05, -0.95, clamp((Math.abs(eye) - 1) / 0.6)) + clamp(r.leanV * side * 0.12, -0.15, 0.2), wag: 0.75 - 0.6 * late, feet: pair(0.02, 0.086, 0.21), toes: [0, 0],
   })
   const swing = 0.95 * Math.sin(row), high = 0.55 + swing, low = 0.05 - swing * 0.8
   holds(p, u, eye, { left: side > 0 ? high : low, right: side > 0 ? low : high, far: 1.26, back: 0.55 * Math.cos(row), tilt: r.lean + p.side })

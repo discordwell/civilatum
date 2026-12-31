@@ -3,7 +3,7 @@ import type { Near } from './bodies'
 import { groundAt } from './ground'
 import { aside, before } from './room'
 import { DT, WHEEL, clamp } from './tuning'
-import { about, between, hubHeight, leaning, times, tipped, toQuat, unit } from './turns'
+import { NONE, about, between, hubHeight, leaning, times, tipped, toQuat, unit } from './turns'
 
 // What one sees of the cheese in a fall. Where it lies for the rules, and when he has it again, is in fall.ts, and that wheel stops in its tracks: it weighs nothing. This one weighs
 // something. It goes on as fast as it went, on its side, and leaves a dark streak; its edge catches, it rears up and runs down like a coin somebody has dropped; and by the time he lays
@@ -75,7 +75,8 @@ export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f:
   const round = t < catches ? 1.6 + v * 0.12 : u < 1 ? T.round[0] + (T.round[1] - T.round[0]) * u * u : 0
   const half = Math.floor(c.yaw / Math.PI)
   c.yaw -= c.side * round * DT
-  c.turn += t < catches ? (v / r.radius) * DT * 0.6 : -round * Math.cos(tilt) * DT * 0.93
+  // Its edge runs round, and it itself hardly turns: so something heavy goes down.
+  c.turn += t < catches ? (v / r.radius) * DT * 0.6 : round * Math.cos(tilt) * DT * 0.86
   // Each time its edge comes round it strikes the ground.
   c.clacks = u > 0 && u < 1 && Math.floor(c.yaw / Math.PI) !== half ? (1 - u) ** 0.5 : 0
   // ---- up and down
@@ -98,10 +99,12 @@ export function stepSkid(w: World, s: State, near: readonly Near[], r: Wheel, f:
 
 /** He has his paws on it: what is left between the two is gone before it stands. */
 function joins(s: State, f: Fall, c: Show): void {
-  c.left ??= { by: [c.at[0] - f.thing.at[0], c.at[1] - f.thing.at[1], c.at[2] - f.thing.at[2]], q: c.q }
+  const { q: [x, y, z, w] } = f.thing
+  // Measured once: the other one turns under his paws meanwhile, and asked anew each tick for the shorter way round it would change its mind.
+  c.left ??= { by: [c.at[0] - f.thing.at[0], c.at[1] - f.thing.at[1], c.at[2] - f.thing.at[2]], q: times([-x, -y, -z, w], c.q) }
   const u = clamp((s.tick - f.heave + 1) / Math.max(1, (f.on - f.heave) * 0.5)), k = 1 - u * u * (3 - 2 * u)
   c.at = [f.thing.at[0] + c.left.by[0] * k, f.thing.at[1] + c.left.by[1] * k, f.thing.at[2] + c.left.by[2] * k]
-  c.q = between(f.thing.q, c.left.q, k * k)
+  c.q = times(f.thing.q, between(NONE, c.left.q, k))
   c.scrapes = c.clacks = 0
 }
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
