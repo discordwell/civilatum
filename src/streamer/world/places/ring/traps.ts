@@ -5,17 +5,17 @@ import { say } from '../../ride'
 import { STUFF, type Actor, type Site, type State } from '../../types'
 
 // Eleven seconds of road at the foot of the mountain, between the bottle and the box, on which nothing happened (a stranger, 2026-12-31). Somebody has thrown away his mousetraps there, and they are still
-// set. Each of them hears him come and cannot wait: it goes off too early, every time by a little less, and jumps as he goes by; and the last one, the largest, has rusted. (Behind him nobody would see it: the
-// eye is only six metres back.) They lie beside the road and nobody is ever caught.
+// set. Each of them hears him come and cannot wait: it goes off too early, every time by a little less; and the last one, the largest, has rusted. (Behind him nobody would see it: the
+// eye is only six metres back.) They lean on the bank on the sunny side, where he is never in front of them: on the mountain's side a stranger had taken them for crates. Nobody is ever caught.
 
 /** Round the middle of the map, as the road goes there: so far out, in degrees from east to south, from the bottle on. */
-const OUT = 94.2, FROM = 146, STEP = -6.3, MANY = 7
+const OUT = 102.7, FROM = 146, STEP = -6.3, MANY = 7
 /** Metres he has still to go when each of them snaps, the first and the last but one, and the rusty one; and how far off the road's middle he may be. */
-const EARLY = [4.8, 1.7, 9] as const, ASIDE = 9
+const EARLY = [13, 7, 17] as const, ASIDE = 9
 /** Of the one that has rusted: how much larger, and seconds in which its bar gets up, stands, and falls back. */
 const OLD = 2.3, SLOW = [1.5, 0.55, 0.22] as const
 /** They lean towards the road at least so far, in radians. */
-const LEANS = 0.55
+const LEANS = 0.45
 /** Up it goes, m/s, and is pulled down again. */
 const HOP = 6.4, G = 17
 
@@ -65,9 +65,9 @@ function hop(t: number, i: number): { up: number; turn: number } {
 
 export function traps(site: Site): void {
   const all: Trap[] = Array.from({ length: MANY }, (_, i) => {
-    const angle = ((FROM + STEP * i) * Math.PI) / 180, old = i === MANY - 1, out = OUT + (old ? -0.7 : i % 2 ? 0.1 : -0.25), [c, n] = [Math.cos(angle), Math.sin(angle)]
-    const size = old ? OLD : 1.35, x = c * out, z = n * out, yaw = -angle + ((i % 3) - 1) * 0.2, [cx, cz] = [Math.cos(yaw), -Math.sin(yaw)], half = 0.85 * size
-    // Its cheese towards the road, its other end up the slope: lying flat it is a plank, and nobody sees what it is.
+    const angle = ((FROM + STEP * i) * Math.PI) / 180, old = i === MANY - 1, out = OUT + (old ? 0.6 : i % 2 ? 0.1 : -0.15), [c, n] = [Math.cos(angle), Math.sin(angle)]
+    const size = old ? OLD : 1.35, x = c * out, z = n * out, yaw = Math.PI - angle + 0.85 + ((i % 3) - 1) * 0.15, [cx, cz] = [Math.cos(yaw), -Math.sin(yaw)], half = 0.85 * size
+    // Its cheese towards whoever comes, its other end up the slope: lying flat it is a plank, and nobody sees what it is.
     const foot = site.land(x + cx * half, z + cz * half), back = site.land(x - cx * half, z - cz * half), tilt = Math.min(0.75, Math.max(LEANS, Math.atan2(back - foot, half * 2))), [ct, st] = [Math.cos(tilt), Math.sin(tilt)]
     const at: V3 = [x, foot + st * half, z], f: Frame = { o: at, x: [cx * ct, -st, cz * ct], y: [cx * st, ct, cz * st], z: [-cz, 0, cx] }
     return { angle, at, size, f }
