@@ -26,13 +26,13 @@ const CREST: readonly (readonly [along: number, high: number])[] = [[-64, 0], [-
 /** The bank he leans on with his back end: thirteen metres of turf, broad enough for whoever does not look. Then comes his tail. */
 export const gregsBank = (g: Lies) => {
   const high = (x: number, z: number): number => {
-    const [a, c] = inside(g, x, z), aside = Math.abs(c - 0.8), end = -16.4 - 0.9 * Math.max(0, aside - 3)
+    const [a, c] = inside(g, x, z), aside = Math.abs(c - 0.8), wide = rise(3, 11, aside)
     if (a < -64 || a > 0 || aside > 32) return 0
     let i = 1
     while (i < CREST.length - 1 && CREST[i]![0] < a) i++
     const [[p, q], [u, v]] = [CREST[i - 1]!, CREST[i]!]
-    // Beside him it ends sooner, for there lie his legs.
-    return (q + (v - q) * clamp((a - p) / (u - p))) * (1 - rise(4, 28, aside)) * (1 - rise(end, end + 11, a))
+    // Beside him it ends sooner, for there lie his legs, and nowhere so steep that no grass holds.
+    return (q + (v - q) * clamp((a - p) / (u - p))) * (1 - rise(4, 28, aside)) * (1 - rise(-16.4 - 17 * wide, -5.4 - 6 * wide, a))
   }
   const [mx, mz] = [g.at[0] - Math.cos(g.yaw) * 36, g.at[2] + Math.sin(g.yaw) * 36], way = (a: number, c = 0.8): readonly [number, number] => { const [cy, sy] = [Math.cos(g.yaw), Math.sin(g.yaw)]; return [g.at[0] + cy * a + sy * c, g.at[2] - sy * a + cy * c] }
   return {

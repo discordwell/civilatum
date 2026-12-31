@@ -2,6 +2,7 @@ import { brook } from './brook'
 import type { Place, Site, V3 } from '../../types'
 import { BETWEEN } from '../flora/between'
 import { meadow } from '../flora/clocks'
+import { mown, trodden } from '../flora/sown'
 import { chicks, cock, gregsBank, hen, layGreg } from '../folk'
 import { land } from '../height'
 import { standIn } from '../standins'
@@ -40,7 +41,8 @@ export const PLACES: readonly Place[] = [
   yard,
   brook,
   plot('garden', 158, 100, 62, 50, [92, 158, E]),
-  plot('hens', -152, 100, 56, 46, [-104, 158, N], flock),
+  // Where hens go nothing gets a chance to grow.
+  plot('hens', -152, 100, 56, 46, [-104, 158, N], flock, { flora: [mown(-152, 102, 52, 42), trodden(-152, 104, 34, 26)] }),
   edge,
   plot('tree', -190, -26, 62, 62, [-238, -50, E]),
   plot('wood', -204, -216, 84, 84, [-156, -170, W]),
