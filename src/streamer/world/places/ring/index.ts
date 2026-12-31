@@ -15,7 +15,8 @@ import { beach, granny, GRANNY } from '../../isle/people'
 import { gifts } from '../../isle/pocket'
 import { stops } from '../../isle/stops'
 import { story } from '../../isle/story'
-import type { Place } from '../../types'
+import { waterAt } from '../../ride/water'
+import type { Place, State, World } from '../../types'
 import { CHAIR } from '../coast/plan'
 import { bell } from './bell'
 import { bonsai } from './bonsai'
@@ -33,6 +34,12 @@ import { rainbow } from './rainbow'
 import { speed } from './speed'
 import { sprinkler } from './sprinkler'
 import { wash } from './wash'
+
+/** Down at the sea, wherever that is. "For the third time I bring grandma to a beach with sand, sea and sun, and for the third time she stays sitting. What does she want?!" (2026-12-31) */
+const atTheSea = (s: State, w: World): boolean => s.ride.at[1] < 5 && [[20, 0], [-20, 0], [0, 20], [0, -20]].some(([x, z]) => {
+  const p = [s.ride.at[0] + x!, s.ride.at[2] + z!] as const, water = waterAt(w, ...p)
+  return water !== null && water < 0.5 && (w.solid.under(p[0], s.ride.at[1] + 3, p[1])?.y ?? -9) < water - 0.4
+})
 
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
 export const ring: Place = {
@@ -75,6 +82,7 @@ export const ring: Place = {
     beacons(site)
     site.actor(stops)
     prize(site)
-    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails }))
+    // From the foot of her hill she goes up by herself: with W alone he slides off it into the sea, twenty metres from her chair (2026-12-31).
+    site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', near: 18, stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails, almost: atTheSea }))
   },
 }

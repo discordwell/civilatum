@@ -74,6 +74,8 @@ export function stepPile(w: World, s: State): void {
 export interface Word extends On { goal: V3; far: number }
 /** So much nearer another one has to be before he gets the word: between two who were as far the tag had gone to and fro. */
 const NEARER = 40
+/** So far from where he wants to be it is not that; and so many ticks between two times at which he says so. */
+const ELSEWHERE = 60, AGAIN = 60 * 9
 const wantsTo = (w: World, s: State, o: On): Word | null => { const goal = goalOf(w, o.a.lift); return goal && { ...o, goal, far: metresTo(w, s.ride.at, goal) } }
 /** Who of them has the word: whoever has the shortest way, also while they lie round him and climb up again. The tag over the picture is about him, and he points. */
 export function speaker(w: World, s: State): Word | null {
@@ -83,7 +85,13 @@ export function speaker(w: World, s: State): Word | null {
 /** Six times a second. */
 function givesWord(w: World, s: State, all: readonly On[]): void {
   const can = all.flatMap((o) => wantsTo(w, s, o) ?? []), now = can.find(({ me }) => me.word), best = can.reduce<Word | null>((b, o) => (b && b.far <= o.far ? b : o), null)
-  if (best && !(now && now.far < best.far + NEARER)) for (const { me } of all) me.word = me === best.me
+  const no = can.find((o) => o.me.does === 'rides' && o.far > ELSEWHERE && o.a.lift.almost?.(s, w))
+  if (no && s.tick - (no.me.says ?? -1e6) > AGAIN) {
+    no.me.says = s.tick
+    say(s, 'lift-wrong', 2, no.me.at, 0.8, no.a.id)
+  }
+  const next = no ?? (now && best && now.far < best.far + NEARER ? now : best)
+  if (next) for (const { me } of all) me.word = me === next.me
 }
 
 /** Six of them on a wheel, and that is all: what somebody thinks for whom there is no room. */

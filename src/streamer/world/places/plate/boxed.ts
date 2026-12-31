@@ -48,7 +48,7 @@ const own = (me: LiftMe): Own => (me.own ??= { out: false, peep: 0 } satisfies O
 
 export function boxed(site: Site, x: number, z: number): void {
   const a = lift({
-    id: 'duckling-plate', at: [x, z, Math.PI / 2], y: 0.05, to: MOTHER, party: 'ducklings', sticks: true, tall: 0.62, room: 1.9, weight: 0.3, draw: chick, want: family,
+    id: 'duckling-plate', at: [x, z, Math.PI / 2], y: 0.05, to: MOTHER, near: 12, party: 'ducklings', sticks: true, tall: 0.62, room: 1.9, weight: 0.3, draw: chick, want: family,
     ready: (me, s) => own(me).out && s.tick - own(me).peep > 12,
     step(me, s, w) {
       const o = own(me)

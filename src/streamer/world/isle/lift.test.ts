@@ -168,3 +168,15 @@ test('the arrow does not carry him off who has somebody on top and is nearly the
   }
   expect(lost).toEqual([true, false])
 })
+
+// "For the third time I bring grandma to a beach with sand, sea and sun, and for the third time she stays sitting. What does she want?!" (2026-12-31)
+test('on a beach that is not hers Grandma has the word, and says once more what she means', () => {
+  const { s, go } = on(860)
+  for (const [nth, id] of ['grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick - 600, rode: 1 })
+  go(12)
+  expect([speaker(w, s)!.a.id, me(s, 'grandma').says]).toEqual(['dummy', undefined])
+  // The beach beyond the old west.
+  s.ride.at = [-270, w.solid.under(-270, 60, 156)!.y, 156]
+  go(12)
+  expect([speaker(w, s)!.a.id, me(s, 'grandma').says !== undefined]).toEqual(['grandma', true])
+})

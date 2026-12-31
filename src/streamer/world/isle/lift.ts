@@ -46,6 +46,8 @@ export interface Lift {
   awake?: boolean
   /** The picture in his bubble, drawn flat round the origin, 1 m wide and high, looking along +z. */
   want?(sink: Sink): void
+  /** Here one could take it for where he wants to be: any beach will do, one thinks. Then he gets the word, and says once more what he means. */
+  almost?(s: State, w: World): boolean
   /** How high above his foot the bubble hangs (default `tall` + 1.1). */
   bubble?: number
   /** From so many metres one sees it (default 75): nearer where it would hang before something larger. By places/flips/box.ts. */
@@ -94,6 +96,8 @@ export interface LiftMe {
   full?: number
   /** He has the word: the tag over the picture is about him (pile.ts). */
   word?: boolean
+  /** The tick at which he said once more what he wants. */
+  says?: number
   /** Since when he has been left behind or passed by, and where he waits since then. stops.ts */
   left?: number
   stop?: Stop | null
@@ -490,8 +494,8 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): voi
 
 /** Once more, when he has got on, he shows what he wants: so far it has popped up, 0 to 1. Not while somebody sits on him. */
 const shows = (w: World, me: LiftMe, s: State): number => {
-  const t = (s.tick - me.since) * DT
-  return me.does === 'rides' && t < 2.2 && !pileOf(w, s).some((o) => o.me.nth > me.nth) ? clamp(Math.min(t * 5, (2.2 - t) * 4)) : 0
+  const pops = (t: number): number => (t < 2.2 ? clamp(Math.min(t * 5, (2.2 - t) * 4)) : 0), again = pops((s.tick - (me.says ?? -1e6)) * DT)
+  return me.does !== 'rides' ? 0 : again || (pileOf(w, s).some((o) => o.me.nth > me.nth) ? 0 : pops((s.tick - me.since) * DT))
 }
 /** And while he waits, from so far away. */
 const thinks = (l: Lift, far: number): number => (far > (l.thinks ?? 75) ? 0 : clamp((75 - far) / 12))
