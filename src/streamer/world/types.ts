@@ -225,6 +225,8 @@ export interface Sounds {
   dull?: number
   /** The rules stand still, and it is no pause: a title. The band plays on. */
   standing?: boolean
+  /** So much of the band there is at most, 0 one of them alone, 1 everybody. By games/alp: with each bell there is more of it. noise/combo.ts */
+  rich?: number
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
@@ -1122,6 +1124,8 @@ export interface State {
   found: string[]
   /** Who sits on top of it all. */
   rider: string | null
+  /** Whoever is home comes there, by the ids of the lifts, and stays as long as this stands. By games/alp, read by isle/lift.ts */
+  called?: Readonly<Record<string, Spot>> | null
   /** Where whoever has the word up there wants to go from here: for the tag, for who points, and for whatever would turn him. isle/pile.ts, ten times a second */
   aim?: Aim | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */

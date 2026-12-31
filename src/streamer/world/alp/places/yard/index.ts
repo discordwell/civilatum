@@ -1,11 +1,12 @@
+import { mix3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import type { Place, Weather } from '../../../types'
 import { bench, cat } from './bench'
 import { cans } from './cans'
-import { store } from './cheeses'
+import { HIS, store } from './cheeses'
 import { blade, door, LOW } from './door'
 import { wash } from './wash'
-import { comes } from './water'
+import { BOARD, comes, TROUGH } from './water'
 import { cellar as vault, DOOR, FLOOR, ROOM, walls, yard as stones } from './stone'
 
 // Where it begins: the cellar he wakes in, its door, and the flagstones before the hut. .drafts/streamer/units/finished/yard.md
@@ -54,5 +55,12 @@ export const yard: Place = {
     wash(site)
     site.spot('gate', 14, 56, S)
     site.spot('view', 14, 56, S)
+    // What the first minute asks for (games/alp/wake.ts): where he sleeps and to which side his cheese shows its face, where he stands then, and where he is out; and whoever only holds W finds the door.
+    site.spot('bed', HIS.x + 0.1, HIS.z, 0, HIS.y)
+    site.spot('aisle', 9, -28.5, S, FLOOR)
+    site.spot('door', 14, DOOR.out + 4, S, FLOOR)
+    // It goes on up the board to the first bell.
+    const [low, high] = BOARD
+    site.way({ id: 'yard.out', pull: 7, points: [[9, FLOOR, -34], [9, FLOOR, -8], [11.5, FLOOR, 10], [15.6, FLOOR, 24], [16.6, FLOOR, 33], [15.6, FLOOR, 41], [13.6, 22.2, 47.6], [11, 22.2, 52.8], low, mix3(low, high, 0.5), high, [high[0] - 2.2, TROUGH.rim, 74.15], [-9.4, TROUGH.rim, 74.15], [-15, TROUGH.rim, 74.15]] })
   },
 }

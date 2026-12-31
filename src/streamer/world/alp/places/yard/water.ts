@@ -115,9 +115,11 @@ function bracket(site: Site, x: number, d: number, n: number): void {
 // ---- the board, the post with the bell, and the ladder at the foot
 
 /** From the stones before the door up to the rim: one gets up there without being asked. */
-export const BOARD: readonly [V3, V3] = [[6.2, 22.15, 60.6], [-8.6, 29.72, 74.5]]
+// Straight on from the door, and past the post with the bell: it had stood in the middle of it.
+export const BOARD: readonly [V3, V3] = [[8.2, 22.15, 57.6], [-3.6, 29.72, 73.7]]
 export const LADDER: readonly [V3, V3] = [[-41.2, 29.55, 78], [-60.5, 21.6, 79.4]]
-export const BELL: V3 = [-9.2, 35.9, 73.5]
+/** On the side of the post from which he comes up: whoever has made it up the board has it, and nobody has to balance for the first one. */
+export const BELL: V3 = [-3.2, 35.9, 73.5]
 function boards(site: Site): void {
   const [a, b] = BOARD, f = 0.2
   piece(site, [a[0], a[1] - f, a[2]], [b[0], b[1] - f, b[2]], { c: [0.5, 0.44, 0.35], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 1.62, square: 9, bow: 0.06, rough: 0.3, n: 21, floor: 'wood' })
@@ -133,8 +135,8 @@ function post(site: Site): void {
   for (const k of [-1, 1]) piece(site, [x, 21.4, z + k * 5.5], [x + 0.1 * k, k < 0 ? 38.6 : 34.6, z + k * 5.42], { ...BEAM, high: 0.72, wide: 0.7, thin: 0.86, n: 31 + k, rough: 0.6, solid: true })
   piece(site, [x + 0.05, y, z - 6.6], [x - 0.05, y, z + 6.7], { ...BEAM, high: 0.5, wide: 0.5, n: 33, solid: false })
   // An arm, with a strut under it, and there the bell hangs.
-  piece(site, [x + 1.3, 37.2, z - 5.05], [BELL[0] - 1.1, 37.05, BELL[2] + 0.08], { ...BEAM, high: 0.4, wide: 0.42, n: 34, solid: false })
-  piece(site, [x - 0.3, 34.4, z - 5.2], [x - 2.1, 36.75, z - 4.85], { ...BEAM, high: 0.26, wide: 0.26, n: 35, solid: false })
+  piece(site, [x - 1.3, 37.2, z - 5.05], [BELL[0] + 1.1, 37.05, BELL[2] + 0.08], { ...BEAM, high: 0.4, wide: 0.42, n: 34, solid: false })
+  piece(site, [x + 0.3, 34.4, z - 5.2], [x + 2.1, 36.75, z - 4.85], { ...BEAM, high: 0.26, wide: 0.26, n: 35, solid: false })
   site.draw((s) => cord(s, Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [BELL[0] + 0.08 * Math.sin(a * 2), BELL[1] + 0.62 + Math.cos(a) * 0.86, BELL[2] + Math.sin(a) * 0.5] as V3 }), 0.11, [0.24, 0.15, 0.09], ALP.wool, 6), { seen: 200 })
   bell(site, { id: 'yard', at: BELL, note: 0, size: 2.6 })
 }

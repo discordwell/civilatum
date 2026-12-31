@@ -2,6 +2,7 @@ import { brook } from './brook'
 import type { Place, Site } from '../../types'
 import { BETWEEN } from '../flora/between'
 import { meadow } from '../flora/clocks'
+import { gameOf } from '../game'
 import { standIn } from '../standins'
 import { hut } from './hut'
 import { edge } from './edge'
@@ -32,5 +33,5 @@ export const PLACES: readonly Place[] = [
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
-  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build(site) { site.actor(meadow); standIn('alp')(site) } },
+  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build(site) { site.actor(meadow); standIn('alp')(site); gameOf(site) } },
 ]
