@@ -6,7 +6,7 @@ import { cursorOf, secs } from './state'
 // Far out in the sea, before the edge of it, stands the scroll bar of the world. How high its handle is tells how high he is: at the bottom by the water, at the top with the
 // basket on the Heap. When the hand pulls the page away under him it goes along. Whoever swims out there and squeaks wants to be chased again.
 
-const AT: V3 = [371, 0, -26]
+export const AT: V3 = [371, 0, -26]
 const HIGH = 92, WIDE = 6, DEEP = 2.6, BUTTON = 11, HANDLE = 17
 /** The height at which he is at the top of the page. */
 const TOP = 76

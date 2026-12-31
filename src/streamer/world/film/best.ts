@@ -95,6 +95,8 @@ export function greats(m: Lately, from: number, to: number): Great[] {
       out.push({ what: 'save', at, from: Math.max(from, at - 45), to: k.tick, worth: 1.7 + 1.5 * k.power + Math.min(1, v / 14) + 0.12 * m.at(at)[HATS]! })
     // Each is found once, and a jump there is every minute.
     } else if (k.kind === 'hat') out.push({ what: 'hat', at: Math.min(to, k.tick + LANDS), from: k.tick, to: k.tick + 70, worth: 5.6, name: k.what })
+    // Whoever is pushed off a table by a cat has been looked at by it for a while (places/under).
+    else if (k.kind === 'paw-off') out.push({ what: 'thing', at: k.tick, from: k.tick - 345, to: k.tick + 125, worth: 6, name: k.kind })
     else if (k.weight >= 3 && !SEEN.test(k.kind)) {
       const until = k.weight > 3 ? UNTIL[k.kind] : undefined, over = until && m.moments.find((o) => o.kind === until && o.tick > k.tick && o.tick < k.tick + 5 * SEC)
       out.push({

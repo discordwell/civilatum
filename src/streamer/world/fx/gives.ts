@@ -78,7 +78,7 @@ function ring(fx: Fx, f: Foot, hard: number): void {
   if (hard > 0.3) many('crumb', Math.round(9 * hard), CRUMBS, 2 + 2 * hard)
 }
 
-/** A letter as tall as a house comes down flat, its middle at `at`: from under it dust is pressed out to all sides. */
+/** A letter as tall as a house comes down flat, its middle at `at`, or something runs into a folder: from under it dust is pressed out to all sides. */
 function thud(fx: Fx, f: Foot, at: V3): void {
   for (let i = 0; i < 20; i++) {
     const a = ((i + next(fx) * 0.8) / 20) * 6.283, way: V3 = [Math.cos(a), 0, Math.sin(a)]
@@ -111,7 +111,7 @@ function heard(fx: Fx, w: World, f: Foot, s: State, m: Moment): void {
   const own = m.what === undefined
   if (m.kind === 'land' && own) ring(fx, f, p)
   else if (m.kind === 'land') ring(fx, { ...f, at: [m.at[0], m.at[1] - (m.what === 'him' ? 0.45 : 0.9), m.at[2]] }, p * 0.5)
-  else if (m.kind === 'letter') thud(fx, f, m.at)
+  else if (m.kind === 'letter' || m.kind === 'splat') thud(fx, f, m.at)
   else if (m.kind === 'jump') ring(fx, f, 0.12 + 0.2 * p)
   else if (m.kind === 'twirl') for (let i = 0; i < 9; i++) {
     // What it flings off as it whirls goes round with it.
