@@ -14,7 +14,7 @@ export const tufted: Thick = (kind, _, x, y, z, along) => {
   if (kind === c.Coat) return y > 0.42 ? 0 : 1
   if (kind === c.Wool) return along < 1.5 ? 0.7 : 0
   if (kind === c.Cord) return along < 1.6 ? 2.2 : 0
-  if (kind !== c.Face || x > 0.56 || Math.abs(x - 0.2 - 0.06 * Math.sign(-y)) < 0.075 || Math.hypot(x - 0.48, y, Math.abs(z) - 0.35) < 0.3) return 0
+  if (kind !== c.Face || x > 0.56 || Math.abs(x - 0.2 - 0.06 * Math.sign(-y)) < 0.1 || Math.hypot(x - 0.48, y, Math.abs(z) - 0.35) < 0.3) return 0
   return y > 0.3 ? 0.5 : 1.5
 }
 

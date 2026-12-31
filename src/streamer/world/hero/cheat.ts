@@ -12,7 +12,7 @@ export const EYE = { at: [0.484, 0.004, 0.349] as V3, r: 0.185 }, NOSE = { at: [
 const FUR = 0.12, MOST = { side: 0.19, down: 0.15 }
 const RAD = Math.PI / 180
 /** Degrees beside his nose from which on it begins, and at which it is all there; and those at which that eye goes behind his head, and nothing is left to be done. */
-const FROM = [13, 31], TILL = [62, 88]
+const FROM = [9, 26], TILL = [62, 88]
 
 /** `far`: which eye is farther off, + the right one, and how much of the cheat there is; `side` and `down`: so far his muzzle goes. */
 export interface Cheat { far: number; side: number; down: number }

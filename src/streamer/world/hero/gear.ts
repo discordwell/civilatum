@@ -66,9 +66,9 @@ const kit: Record<CarModel, NonNullable<Gear['head']>> = {
 const BACK = 0.14
 /** And when he raises his brows they push it up in front, by as much again. */
 const back = (p: Pose): number => BACK * (1 + clamp(p.wide * 0.8 + p.arch * 0.45 + Math.max(0, p.brow) * 0.2)) * (1 - clamp(-p.slip / 0.3))
-export const lidOn = (head: Frame, p: Pose): Frame => local(lidOf(head, p), [-0.45 * back(p), 0.08 * back(p), 0], 0, 0, back(p))
+export const lidOn = (head: Frame, p: Pose, tips = back(p)): Frame => local(lidOf(head, p), [-0.45 * tips, 0.08 * tips, 0], 0, 0, tips)
 /** What stands on it stands upright, so high over its rim. */
-const onTop = (lid: Frame, p: Pose, x: number, y: number): Frame => at(lid, [x, y, 0], 0, 0, -back(p))
+const onTop = (lid: Frame, p: Pose, x: number, y: number, tips = back(p)): Frame => at(lid, [x, y, 0], 0, 0, -tips)
 
 export function headgear(s: State) {
   return s.gear?.head ?? (s.ride.kind === 'car' ? kit[s.ride.model] : 'helmet')
@@ -119,7 +119,7 @@ export function gear(m: Sink, s: State, head: Frame, lid: Frame, body: Frame, p:
   if (kind === 'box') return cardboard(m, head, s, breath, full)
   if (kind === 'cowboy') {
     stamp(m, cowboy, lid)
-    return onTop(lid, p, 0, 0.74)
+    return onTop(lid, p, 0, 0.74, 0)
   }
   if (kind === 'bare') return onTop(lid, p, 0.04, 0.26)
   if (s.gear?.dents) stamp(m, patched[Math.min(3, s.gear.dents)]!, lid, 1.02)

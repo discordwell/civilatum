@@ -59,7 +59,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const head = headOn(foot, p)
   frames.body = body
   const motion = follow(out, s, sole, p)
-  const sits = local(lidOn(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
+  const sits = local(lidOn(head, p, headgear(s) === 'cowboy' ? 0 : undefined), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   const lid = cap && m === out ? cap(sits) : sits
   const ears = earsOf(head, p, s.tick, motion, s), rides = shot && m === out && !s.act && !s.foot && !s.fall && s.ride.kind === 'wheel'
   // What has to go round his head must not end up before his face, nor go back in from there.

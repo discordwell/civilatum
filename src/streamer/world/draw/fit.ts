@@ -264,7 +264,7 @@ void main(){
     vec3 out_=n*.95+comb*.25, side=cross(way,out_+t*comb*.5);
     q+=long_*(out_*(t-.16)+t*t*(comb*.5+hang));
     q+=side/max(length(side),1e-5)*s*max(.0115,1.1*px)*(1.-.8*t)*min(1.,edge*1.6);
-    fluff=vec3(1.+(.95-.45*t)*smoothstep(.12,.6,edge),s,t*mix(.35,1.,edge));
+    fluff=vec3(1.+(.95-.45*t)*smoothstep(.12,.6,edge),s,t*edge*edge);
     if(b>=abs(down)) q=vec3(0.);
   }else if(down!=0){
     int corner=int(nth+.5);
