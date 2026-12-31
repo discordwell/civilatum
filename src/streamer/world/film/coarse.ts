@@ -262,7 +262,7 @@ export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 
   }
   return { hid: all ? hid / all : 1, near: near / world.length, full: over ? full / over : 0, large: all / him.length }
 }
-/** Who of those who move is in a picture, in so much of it from the top down. */
+/** Who of those who move is in a picture, in so much of it from the top down: with any corner of his, for a car up in the sky is no larger than that, and one looks at it all the same. */
 export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number): string[] {
   const sink = new Sink(), shot = lens(eye, 1080 * shape, 1080)
   return w.actors.filter((a) => {
@@ -270,7 +270,12 @@ export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number)
     if (me === undefined) return false
     sink.clear()
     a.draw(me, sink, s, shot, w)
-    return sink.n > 0 && filled(eye, [flesh(sink, 0) ?? chunk(sink.data, 0, sink.n)], shape, rows) > 0.0005
+    const { data, from, to } = flesh(sink, 0) ?? { data: sink.data, from: 0, to: sink.n }
+    for (let i = from; i < to; i += FLOATS * 3) {
+      const p = shot.see([data[i]!, data[i + 1]!, data[i + 2]!])
+      if (p && p.x > 0 && p.x < shot.w && p.y > 0 && p.y < rows * shot.h) return true
+    }
+    return false
   }).map((a) => a.id)
 }
 /** How much of so much of a picture, from the top down, is filled with these. */
