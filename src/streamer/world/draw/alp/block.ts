@@ -22,6 +22,7 @@ layout(std140) uniform Alp {
   vec4 alpDeep;      // what is left of it down in them; how much mist lies in the hollows of the pasture
   vec4 alpSuns;      // how much there is of each of the four baked suns
   vec4 alpTo;        // towards what lights the peaks: a little more from the side than the sun one sees
+  vec4 alpSize;      // one over the width and the height of the picture that is drawn
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
@@ -39,11 +40,11 @@ vec3 alpSky(vec3 d){
   vec3 sky=max(p[1]+c*.5*(p[2]-p[0])+c*c*(.5*(p[2]+p[0])-p[1]),0.);
   // The dust throws the light forward: a wide glow, a narrow one, and least of both high up.
   float s=max(dot(d,discNight.xyz),-1.), near_=1.-s;
-  float wide=.0115/(.04+near_)+.0019/(.0065+near_)+.00072/(.0009+near_);
+  float wide=.0085/(.034+near_*(1.+6.*near_))+.0016/(.0065+near_)+.0006/(.0009+near_);
   return sky+alpFlare.rgb*alpFlare.w*wide*(.3+.7*exp(-up*3.2));
 }
 `
-const FLOATS = (HEIGHTS * 3 + 9) * 4
+const FLOATS = (HEIGHTS * 3 + 10) * 4
 
 /** The table for one hour. */
 export function table({ airy, bright, tint, full }: Pick<AlpAir, 'airy' | 'bright' | 'tint' | 'full'>): RGB[] {
@@ -65,8 +66,8 @@ export function alpAir(gl: GL) {
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
   let was = NaN
   return {
-    /** `at`: the hour. `seconds`: how long the clouds have drifted. `seen`: 1 if the sea has been drawn for the eye that looks now. */
-    set(at: number, seconds: number, seen: number): void {
+    /** `at`: the hour. `seconds`: how long the clouds have drifted. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
+    set(at: number, seconds: number, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }
       const o = HEIGHTS * 3
       if (at !== was) {
@@ -81,12 +82,13 @@ export function alpAir(gl: GL) {
         const much = sunsAt(at), to = SUNS.reduce((sum, s, i) => sum.map((v, k) => v + s[k as 0] * much[i as 0]) as unknown as V3, [0, 0, 0] as V3), l = Math.hypot(...to) || 1
         d.set(much, (o + 6) * 4)
         put(o + 7, [to[0] / l, to[1] / l, to[2] / l], 0)
-        d[(o + 8) * 4 + 2] = a.wisps
+        d[(o + 9) * 4 + 2] = a.wisps
         was = at
       }
-      d[(o + 8) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
-      d[(o + 8) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
-      d[(o + 8) * 4 + 3] = seen
+      d.set(size, (o + 8) * 4)
+      d[(o + 9) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
+      d[(o + 9) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
+      d[(o + 9) * 4 + 3] = seen
       gl.bindBufferBase(gl.UNIFORM_BUFFER, SLOT, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },

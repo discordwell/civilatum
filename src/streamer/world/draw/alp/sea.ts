@@ -107,7 +107,7 @@ void main(){
   color=vec4(0.,0.,0.,1.);
   vec3 d=rays*vec3(uv*2.-1.,1.);
   d/=length(d);
-  const float LOW=ALP_SEA.x-ALP_SEA.y, TOP=ALP_SEA.x+ALP_SEA.y+15., FAR_=16000.;
+  const float LOW=ALP_SEA.x-ALP_SEA.y, TOP=ALP_SEA.x+ALP_SEA.y+15., FAR_=42000.;
   float a=eye.y>TOP?(d.y<-1e-4?(TOP-eye.y)/d.y:d.y<.05?1500.:-1.):0.;
   if(a<0.||d.y>.06&&eye.y>TOP) return;
   float b=min(d.y<0.?min((LOW-9.-eye.y)/min(d.y,-1e-5),FAR_):d.y>1e-4?max((TOP-eye.y)/d.y,0.):FAR_,1500.);
@@ -161,13 +161,13 @@ void main(){
     t=max(t,60.);
     float was=0., before_=t;
     bool met=false;
-    for(int i=0;i<34;i++){
+    for(int i=0;i<38;i++){
       vec3 p=eye+d*t;
       vec2 q=(p.xz+alpDrift.xy)*ALP_SEA.z;
       float lod=log2(max(t*sizes.z*2.2/2.34,1.)), over=p.y-LOW-heave(p.xz+alpDrift.xy)-textureLod(hills,q,lod).r*2.*ALP_SEA.y-banks(hills,p.xz,max(log2(t*sizes.z*2.2/20.5),0.));
       if(over<0.){ if(i>0) t=mix(before_,t,was/max(was-over,1e-3)); met=true; break; }
       was=over; before_=t;
-      t+=max(over*.9,t*.085);
+      t+=max(over*.9,t*.1);
       if(t>FAR_) break;
     }
     if(met){
