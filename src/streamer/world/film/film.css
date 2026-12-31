@@ -43,7 +43,7 @@
   .film[data-phone] .film-do[data-main='true'] + .film-do { flex: 1 0 26% }
   .film[data-phone] .film-do { flex: 1 0 auto }
 }
-@media (max-width: 520px) { .film-stage { width: min(100cqw, (100cqh - 8.4em) * var(--w) / var(--h)) } .film-photo .film-stage { width: min(100cqw, (100cqh - 13em) * var(--w) / var(--h)) } }
+@media (max-width: 520px) { .film-stage { width: min(100cqw, (100cqh - 8.4em) * var(--w) / var(--h)) } .film-photo .film-stage { width: min(100cqw, (100cqh - 14.2em) * var(--w) / var(--h)) } }
 @media (prefers-reduced-motion: reduce) { .film-stage, .film-wait, .film .film-do[data-calls] { animation: none } }
 
 /* ---- the photograph */
