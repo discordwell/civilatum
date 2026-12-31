@@ -50,6 +50,8 @@ export default function Photo({ tape, state, easel, upright, line, turn: turned,
   const [face, setFace] = useState(() => (state.fall || state.act ? 0 : 1))
   const [soft, setSoft] = useState(true)
   const [flash, setFlash] = useState(0)
+  /** He has found out that one can go round him. */
+  const [goes, finds] = useState(false)
   const [thumbs, setThumbs] = useState<(string | null)[]>(() => FACES.map(() => null))
   const lensOf = useRef<Soft | null>(null)
   const [first] = useState((): Turn => ({ yaw: state.ride.yaw + (state.fall ? 0.5 : 0.62), up: 0.06, far: FAR.first + towerHigh(state) * 1.3 }))
@@ -63,7 +65,12 @@ export default function Photo({ tape, state, easel, upright, line, turn: turned,
     const { kind, after } = FACES[i]!
     return kind ? { ...state, act: { kind, tick: state.tick - after }, acting: undefined } : state
   }
-  const middle: V3 = state.fall ? add(state.fall.him.at, [0, 1, 0], 0.2) : add(state.ride.at, [0, 1, 0], state.ride.kind === 'wheel' ? 1.85 + towerHigh(state) * 0.42 : 1.9)
+  /** On his wheel it is on the way from its foot to his head: he leans, and had stood at the edge of the picture from every side but one. */
+  const upon = (): V3 => {
+    const { at } = state.ride, top = crownOf(state).o, high = 1.85 + towerHigh(state) * 0.42, k = clamp(high / Math.max(1, top[1] - at[1]))
+    return [at[0] + (top[0] - at[0]) * k, at[1] + high, at[2] + (top[2] - at[2]) * k]
+  }
+  const middle = useMemo((): V3 => (state.fall ? add(state.fall.him.at, [0, 1, 0], 0.2) : state.ride.kind === 'wheel' ? upon() : add(state.ride.at, [0, 1, 0], 1.9)), [state])
   const eyeOf = ({ yaw, up, far }: Turn, wide = WIDE): Eye => {
     const way: V3 = [Math.cos(yaw) * Math.cos(up), Math.sin(up), -Math.sin(yaw) * Math.cos(up)]
     // Not into the ground: it goes along it. And not through a wall: it comes nearer.
@@ -237,6 +244,7 @@ export default function Photo({ tape, state, easel, upright, line, turn: turned,
       onPointerMove={(e) => {
         const was = fingers.current.get(e.pointerId)
         if (!was) return
+        finds(true)
         const wide = apart()
         fingers.current.set(e.pointerId, [e.clientX, e.clientY])
         if (fingers.current.size > 1) return go(0, 0, wide / Math.max(20, apart()))
@@ -244,7 +252,7 @@ export default function Photo({ tape, state, easel, upright, line, turn: turned,
         go(-(e.clientX - was[0]) * k, (e.clientY - was[1]) * k)
       }}
       onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)}>
-      <p className="film-hint">drag to go round him</p>
+      {!goes && <p className="film-hint">drag to go round him</p>}
       {flash > 0 && <div key={flash} className="film-flash" />}
     </div>
     <div className="film-faces" role="group" aria-label="His face">
@@ -259,6 +267,7 @@ export default function Photo({ tape, state, easel, upright, line, turn: turned,
       <Do act={acts.soft} hint="B" on={soft}>Soft</Do>
       <Do act={acts.turn} hint="U">{upright ? 'Wide' : 'Upright'}</Do>
       <Do act={acts.back} hint="Esc">{back ? 'The film' : 'Close'}</Do>
+      {back && <Do act={close}>Close</Do>}
     </div>
   </div>
 }

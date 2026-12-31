@@ -29,7 +29,8 @@
 @media (pointer: coarse) { .film .film-do kbd { display: none } }
 .film .film-do[data-calls] { animation: film-calls 0.5s ease-in-out infinite alternate }
 @keyframes film-calls { to { scale: 1.05; background: #ffe27a } }
-/* Under a thumb. */
+/* Under a thumb, and not where one wipes the page away. */
+.film[data-phone] { padding-bottom: max(18px, env(safe-area-inset-bottom)) }
 .film[data-phone] .film-do { min-height: 46px; justify-content: center }
 .film[data-phone] .film-do[data-main='true'] svg { width: 1.25em; height: 1.25em }
 /* A phone upright: the first is as wide as all of it, the others share a row. */
