@@ -61,6 +61,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const motion = follow(out, s, sole, p)
   const sits = local(lidOn(head, p, headgear(s) === 'cowboy' ? 0 : undefined), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   const lid = cap && m === out ? cap(sits) : sits
+  Object.assign(frames, { head, lid })
   const ears = earsOf(head, p, s.tick, motion, s), rides = shot && m === out && !s.act && !s.foot && !s.fall && s.ride.kind === 'wheel'
   // What has to go round his head must not end up before his face, nor go back in from there.
   for (let i = 0; i < (rides ? 2 : 1); i++) {
@@ -100,6 +101,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
     if (frames.carry) frames.carry = here(frames.carry)
     if (frames.mouth) frames.mouth = here(frames.mouth)
     if (frames.sign) frames.sign = here(frames.sign)
+    Object.assign(frames, { head: here(head), lid: here(lid) })
   }
   reins?.(bodyOf(scale(base, heroSize), p))
   return top

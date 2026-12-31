@@ -1,0 +1,210 @@
+// The grass of the alp, blade by blade: turf where it is mown, and high grass in stands. Nobody keeps a list of them: each comes from its place on the map alone, so it is always the same one there (as draw/tufts.ts does it on the island).
+import { AIR } from '../light'
+import { COVER_DEEP } from '../cover'
+import { COMMON } from '../shade'
+import { WIND } from '../wind'
+import { BLOTS } from '../marks'
+import { MOVED, SOWN } from './glsl'
+
+/** What a vertex of the meadow needs before it knows what it is: where in the picture's rings it stands, and on what. */
+export const PLACED = `
+${AIR}
+uniform mat4 vp;
+uniform vec2 corner;
+uniform int across;
+uniform vec4 ring;    // metres apart, from, to; a number of its own for each ring
+uniform highp sampler2D heights;
+uniform sampler2D bed;
+uniform highp sampler2D cover;
+uniform vec4 covered; // its middle, half a side, the lowest height it knows
+${COMMON}
+${WIND}
+${SOWN}
+${MOVED}
+vec4 roll(vec2 p){ vec4 q=fract(vec4(p.xyx,p.x+p.y)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
+/** One ring goes over into the next one by one: each has a distance of its own at which it is gone. */
+float ringed(float d, float own){
+  float in_=ring.y<=0.?1.:smoothstep(ring.y*(.84+.3*own)-.02,ring.y*(.94+.3*own),d);
+  return in_*(1.-smoothstep(ring.z*(.62+.3*own),ring.z*(.74+.3*own),d));
+}
+float ground(vec2 p){
+  vec2 g=clamp((p+lay.x)/lay.y,vec2(0.),vec2(lay.z-1.001)), u=fract(g);
+  ivec2 i=ivec2(g);
+  return mix(mix(texelFetch(heights,i,0).r,texelFetch(heights,i+ivec2(1,0),0).r,u.x),mix(texelFetch(heights,i+ivec2(0,1),0).r,texelFetch(heights,i+ivec2(1,1),0).r,u.x),u.y);
+}
+/** How high it may be there: not through what lies on it. */
+float room(vec2 p, float y){
+  vec2 v=(p-covered.xy)/covered.z*.5+.5;
+  if(max(abs(v.x-.5),abs(v.y-.5))>.49) return 99.;
+  vec2 w=vec2(.16,-.1)/covered.z;
+  return min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w-y;
+}
+/** How much light of the sky is left between so many metres of grass over a point. */
+float under_(float over, float thick){ return .14+.86*exp(-max(over,0.)*.36*thick); }
+`
+
+export const BLADE_VERTEX = `
+layout(location=0) in vec4 blade; // from side to side, up, which one of its tuft, 0
+#ifdef HIGH
+layout(location=4) in vec4 plant; // where its tuft stands, and two dice of that (alp/flora/stands.ts)
+#endif
+uniform vec4 shape;   // how broad, how tall, how many of them there are, how far they stand round their middle
+${PLACED}
+out vec4 P_u, N_v, S_s, C_a;
+flat out vec2 own_;
+void none(){ gl_Position=vec4(2.,2.,2.,1.); P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.); }
+void main(){
+#ifdef HIGH
+  vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+blade.z*13.);
+  vec2 mid=plant.xy,
+#else
+  vec2 cell=corner+vec2(gl_InstanceID%across,gl_InstanceID/across);
+  vec4 r=roll(cell+ring.w*91.), k=roll(cell*1.7+blade.z*13.+ring.w*37.);
+  vec2 mid=(cell+.5+(r.xy-.5)*.96)*ring.x,
+#endif
+  at=mid+(k.xy-.5)*shape.w;
+  float d=length(at-eye.xz), size=ringed(d,r.z);
+  if(size<.02||max(abs(at.x),abs(at.y))>lay.x-2.) { none(); return; }
+  vec4 g=sown(at);
+  vec3 big=textureLod(marks,vec3(at/61.,${BLOTS}.),0.).rgb, small=textureLod(marks,vec3(at/9.,${BLOTS}.),0.).rgb;
+  float tall, broad, bends, px=sizes.z*d;
+#ifdef HIGH
+  if(g.x<1.05||k.z>shape.z*g.y) { none(); return; }
+  // A few stand over the others; most are lower, and the lowest make it dense at its foot.
+  float over=k.w*k.w;
+  tall=g.x*mix(.42,1.,1.-over)*mix(.86,1.12,r.w)*smoothstep(1.05,2.,g.x);
+  broad=mix(.036,.082,k.z*k.z)*(.8+.35*small.r);
+  bends=.18+.62*k.x*k.x+.2*over;
+#else
+  // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
+  float worn=smoothstep(-.9,.9,g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2);
+  if(g.y*worn*shape.z<k.z||g.x>3.6+k.x) { none(); return; }
+  tall=min(g.x,1.05)*mix(.5,1.15,k.w*k.w*.7+.3*r.w)*mix(.6,1.,worn)*(.75+.5*small.r);
+  broad=mix(.022,.046,k.x);
+  bends=.2+.7*k.y*k.y;
+#endif
+  tall*=size*shape.y;
+  float y=ground(at);
+  // In the way of whoever looks at him, and right before the lens.
+  vec3 seen=sight(at);
+  vec4 st=stirred(at);
+  vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
+  tall*=smoothstep(.62,.74,sqrt(max(1.-dot(b2,b2),0.)));
+#ifdef HIGH
+  tall*=mix(1.,.16,seen.z)*smoothstep(.5,1.6,d);
+#else
+  tall*=mix(1.,.6,seen.z);
+#endif
+  if(tall<.05||room(at,y)<min(tall,.8)*1.1) { none(); return; }
+  float turn=k.y*6.2832+r.w*3., up=blade.y, side=blade.x;
+  vec2 way=vec2(cos(turn),sin(turn));
+  vec2 wind=blown(at,k.w)+rung_(at);
+  float flat_=clamp(st.z,0.,1.)*.93;
+  vec2 push=st.xy*1.25+seen.xy*.9;
+#ifdef HIGH
+  vec2 lean=way*(.07+.2*k.z)+wind*.62+push;
+#else
+  vec2 lean=way*.32+wind*.5+push*.8;
+#endif
+  lean/=max(1.,length(lean)*.72);
+  // It goes up, over, and its tip hangs.
+  float u2=up*up, hang=bends*(.34+.66*u2);
+  vec2 out_=(lean*(.35+.65*up)*up*1.15+way*bends*u2*.62)*tall;
+  float high=tall*(up-(.2*dot(lean,lean)+.36*bends*bends)*u2*up-.12*bends*u2)*(1.-flat_);
+  out_*=1.+.45*flat_;
+  // The way it goes there: by its own rule once more, a little further.
+  vec3 T=normalize(vec3((lean*(.35+1.3*up)*1.15+way*bends*up*1.24),1.)*vec3(1.,1.,(1.-flat_)*max(1.-3.*(.2*dot(lean,lean)+.36*bends*bends)*u2-.24*bends*up,.06))).xzy;
+  // Its face turns a little as it goes up.
+  float t2=turn+1.57+(k.w-.5)*2.2*up+(r.x-.5)*1.4;
+  vec3 S=vec3(cos(t2),0.,sin(t2));
+  S=normalize(S-T*dot(S,T));
+  vec3 N=cross(S,T);
+  float w=max(broad*shape.x,px*.62)*min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
+  vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
+  // What light there is: the sun past houses and trees, then through the grass; the sky between the blades.
+  float over_=max(g.x*.9-high,0.);
+#ifdef HIGH
+  float through=through_(P.xz,high,b2), sun=through*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
+#else
+  float through=flecks(at,through_(P.xz,high,b2)), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,smoothstep(2.5,.8,g.x));
+#endif
+  // Fresh or parched, blue or yellow in its green, straw of last year.
+  float dry=smoothstep(.62,.2,g.z)*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
+#ifdef HIGH
+  vec3 c=mix(vec3(.27,.42,.13),vec3(.45,.56,.17),clamp(own*.8+dry*.5,0.,1.));
+  c=mix(c,vec3(.24,.41,.21),step(.8,fract(own*5.7))*.75);
+  float straw=step(.9-.16*clamp(dry,0.,1.),fract(own*11.3+k.x));
+#else
+  vec3 c=mix(vec3(.25,.42,.12),vec3(.43,.55,.17),clamp(own*.7+dry*.6,0.,1.));
+  float straw=step(.93-.12*clamp(dry,0.,1.),fract(own*11.3+k.x));
+#endif
+  c=mix(c,vec3(.72,.6,.36),straw*.85);
+  // Pale at its foot, where no light comes, and the last hand's breadth of the tip is often dry.
+  c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
+  c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.45,fract(own*3.3))*.7);
+  P_u=vec4(P,up);
+  N_v=vec4(N,side);
+  S_s=vec4(S,sun);
+  C_a=vec4(c,open_);
+  own_=vec2(tall,k.z*61.+r.y*17.);
+  gl_Position=vp*vec4(P,1.);
+}`
+
+/** How a leaf takes the light, for blades and for plants: \`c\` its paint as light, \`thin\` how much of it goes through, \`n\` the side one sees. */
+export const LEAFLIGHT = `
+/** The colour of the light that has been through it: what is green lets yellow green through and holds back the blue. */
+vec3 sieved(vec3 c){ return pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5); }
+vec3 leafed(vec3 c, vec3 gone, vec3 n, vec3 way, float sun, float open_, float thin, float wax){
+  float l=dot(n,key), into=max(dot(way,key),0.);
+  vec3 front=c*max(l,0.)*(1.-.35*thin);
+  // Against the sun most of it comes straight on: that is why grass burns when one looks into the light.
+  float i2=into*into;
+  vec3 back=gone*max(-l*.82+.18,0.)*thin*(.68+2.1*i2*i2);
+  vec3 h=halfway(way);
+  float shine=pow(max(dot(n,h),0.),34.)*wax*(.25+.75*pow(1.-max(dot(-way,n),0.),3.));
+  vec3 lit=glow*sun*(front+back+vec3(shine));
+  // The sky from above, and what the others throw back: green from all sides.
+  vec3 sky=shade*(.62+.38*n.y)*open_, round_=(glow*.16*sun+shade*.12)*vec3(.5,.62,.2)*open_;
+  return lit+c*(sky+round_)+gone*thin*shade*.22*open_+wax*.05*shade*pow(1.-max(dot(-way,n),0.),4.)*open_;
+}
+`
+
+export const BLADE_FRAGMENT = `
+${AIR}
+in vec4 P_u, N_v, S_s, C_a;
+flat in vec2 own_;
+out vec4 color;
+${COMMON}
+${LEAFLIGHT}
+void main(){
+  vec3 P=P_u.xyz, way=P-eye, c=C_a.rgb;
+  float far=length(way), u=P_u.w, v=N_v.w, px=sizes.z*far;
+  way/=max(far,.001);
+  // It is folded along its rib: one half looks a little this way, the other that.
+  vec3 n=N_v.xyz+S_s.xyz*v*.55;
+  n/=max(length(n),1e-3);
+  if(dot(n,way)>0.) n=-n;
+  float near_=1.-smoothstep(.004,.022,px);
+  float rib=1.-smoothstep(.07,.2,abs(v));
+  if(near_>0.){
+    float a=abs(v), veins=.5+.5*cos(a*31.4);
+    c*=1.+near_*(.2*rib-.1*(1.-veins)*(1.-rib)+.12*smoothstep(.86,1.,a));
+  }
+  vec3 l=lin(c), t=sieved(l);
+  vec3 lit=leafed(l,t,n,way,S_s.w,C_a.a,mix(.95,.6,rib*near_),.16);
+  // Dew: here and there a drop hangs on it, and in one of them stands the sun.
+  if(far<16.){
+    float at=u*own_.x*3.1+own_.y, id=floor(at);
+    vec2 h=fract(sin(vec2(id*12.99+own_.y,id*78.2+own_.y*3.))*43758.5);
+    if(h.x>.8&&u>.2){
+      vec2 o=vec2((fract(at)-.5)/3.1,(v-(h.y-.5)*1.1)*.035);
+      float R=.011+.012*h.y, q=length(o)/R;
+      float in_=1.-smoothstep(1.-px/R*.5,1.+px/R*.5,q);
+      vec2 s=o/R;
+      float up_=s.x, spark=exp(-dot(s-vec2(.35,.3),s-vec2(.35,.3))*26.), low_=smoothstep(.1,-.8,up_);
+      vec3 drop=mix(lit*.8,airAt(vec3(way.x,.4,way.z))*.6,.35)+glow*S_s.w*(t*2.4*low_+vec3(9.)*spark);
+      lit=mix(lit,drop,in_*(1.-smoothstep(9.,16.,far)));
+    }
+  }
+  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+}`

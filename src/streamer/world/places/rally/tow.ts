@@ -6,6 +6,8 @@ import { sized } from '../../cast/paint'
 import { mouths } from '../../isle/mouth'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
+import { bar } from './last/tow'
+import { charged } from './last/sparks'
 import { trackAt } from './line'
 import { STUFF, type Actor, type Rail, type Site, type V3 } from '../../types'
 
@@ -82,9 +84,11 @@ export function tow(site: Site, plank: readonly [V3, V3], points: readonly V3[],
     },
   }
   site.actor(ducks)
+  bar(site, TOW, rope(way.long), STEEL, handle)
+  charged(site, slide.id, slide.points.at(-1)!)
 }
-let bar: Sink | null = null
+let grip: Sink | null = null
 function handle(): Sink {
-  if (!bar) block((bar = new Sink()), turned([0, 0, 0], 0), [0.07, 0.07, 0.62], YELLOW, 0.05, STUFF.gloss)
-  return bar
+  if (!grip) block((grip = new Sink()), turned([0, 0, 0], 0), [0.07, 0.07, 0.62], YELLOW, 0.05, STUFF.gloss)
+  return grip
 }

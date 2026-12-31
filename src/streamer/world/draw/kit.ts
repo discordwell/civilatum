@@ -3,6 +3,10 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
+import { alpine } from './alp'
+import { ALP_HEAVEN } from './alp/sky'
+import { meadow } from './alp/meadow'
+import { brooks } from './alp/brook'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -37,8 +41,8 @@ import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 import { wire } from './wire'
 
-/** A hobby room, a plan and a home computer have no grass. */
-const BARE: readonly Style[] = ['grey', 'card', '1985']
+/** A hobby room, a plan and a home computer have no grass, and the alp has its own (alp/). */
+const BARE: readonly Style[] = ['grey', 'card', '1985', 'alp']
 
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
@@ -61,7 +65,7 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
     flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
     hem: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'HEM']),
-    sky: plain?.sky ?? pass(gl, SKY_VERTEX, SKY, s),
+    sky: plain?.sky ?? pass(gl, SKY_VERTEX, style === 'alp' ? ALP_HEAVEN : SKY, s),
     motes: plain ? plain.motes : ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
     above: fromAbove(gl, s, FINER),
@@ -71,15 +75,16 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 }
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
-export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays> }) {
+export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks> }) {
   const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
-  const crowds = crowd(gl)
+  const crowds = crowd(gl), brook = was?.brook ?? brooks(gl, w)
   return {
-    ...parts, crowds, w,
-    *load(): Generator<void> { for (const p of Object.values(parts)) yield* p.load() },
+    ...parts, crowds, brook, w,
+    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : [])]) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
+      if (ground) brook?.dispose()
     },
   }
 }
@@ -108,10 +113,11 @@ export function kit(gl: GL) {
   gl.bindSampler(METRES, plain)
   const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
   let wool: WebGLTexture | null = null
+  let alp: ReturnType<typeof alpine> | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -144,6 +150,8 @@ export function kit(gl: GL) {
       }
     },
     wool: () => wool,
+    /** What only the alp has (draw/alp/), made when somebody first asks for it. */
+    alp: () => (alp ??= alpine(gl)),
     relief: () => relief,
     tiles() {
       for (const _ of this.load());
@@ -163,7 +171,9 @@ export function kit(gl: GL) {
           parts.pools.program(style, cut)
         }
         this.map?.bay.tries(style)
+        if (style === 'alp') this.map?.brook?.wear(style)
       }
+      parts.meadow.tries()
       return troubles(gl)
     },
     map: null as ReturnType<typeof mapped> | null,
@@ -171,6 +181,7 @@ export function kit(gl: GL) {
     shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string; /** Pictures for which the shadow of what moves in it will still do. */ waits: number } | null,
     dispose() {
       this.map?.dispose()
+      alp?.dispose()
       gl.deleteTexture(tiles)
       gl.deleteTexture(wool)
       gl.deleteTexture(relief)

@@ -1,0 +1,402 @@
+// The mountains all round the alp. They are so far away that nothing of them moves as he rides, so they are worked out once, while the page loads, into a picture that goes all the way round: for each of its points which way
+// the slope looks, what it is made of (wood, meadow, rock, snow), how far off it is, and which of four suns gets there. What light that makes is counted anew in every picture (`peaked`), so every hour has its own.
+//
+// How: first a map of their heights as somebody sees it who turns round in the middle (`POLAR`: each column one direction, each row one distance), then for each point of that the steepest angle up to there (`STEEPEST`), in which
+// one finds with ten looks what a line of sight meets (`ROUND`), and from there once more towards each sun (`LIT`). Lengths are kilometres here and heights are over the clouds.
+import { SUNS } from '../../alp/hours'
+import { floats, FULL, openTexture, bindTexture, pass, whole, type GL, type Pass } from '../gpu'
+
+/** Points of the picture to half a turn, and from its foot to its top; and of the map of heights, from near to far. */
+const FINE = { wide: 4096, high: 640, deep: 1024 }, COARSE = { wide: 2048, high: 320, deep: 512 }
+const NEAR = 0.42, FAR = 72, FOOT = -0.02
+const RAD = Math.PI / 180
+
+/** A ridge from one point to another: where each lies (degrees from the east over the south, kilometres) and how high one sees it (degrees); how steep it falls away from there; and how ragged it is. */
+type Ridge = readonly [a: number, ra: number, ea: number, b: number, rb: number, eb: number, steep: number, ragged: number]
+const RIDGES: readonly Ridge[] = [
+  // The one everybody would draw: four edges that lean together, and a shoulder to each side.
+  [80, 10, 14.6, 80.6, 9.6, 12.2, 2.5, 0.2], [80, 10, 14.6, 76.4, 10.3, 8.6, 2.3, 0.35], [80, 10, 14.6, 84.6, 10.5, 9.4, 2.3, 0.35], [80.6, 9.6, 12.2, 83, 8.2, 5.2, 1.9, 0.4], [80, 10, 14.6, 79, 11.8, 9, 2, 0.3],
+  [76.4, 10.3, 8.6, 70, 11, 6.2, 1.6, 0.7], [70, 11, 6.2, 64, 12.5, 4.1, 1.3, 0.7], [84.6, 10.5, 9.4, 90, 11.4, 7.4, 1.6, 0.7], [90, 11.4, 7.4, 95, 12, 8.2, 1.7, 0.7], [95, 12, 8.2, 102, 13, 5, 1.3, 0.7],
+  // Before the sun: low, far, one behind the other, and a gap where it comes up.
+  [8, 26, 4.4, 17, 28, 5.6, 1.1, 0.7], [17, 28, 5.6, 27, 30, 3.4, 1, 0.7], [27, 30, 3.4, 36, 33, 1.7, 0.8, 0.6], [44, 33, 1.8, 52, 30, 3.6, 0.9, 0.6], [52, 30, 3.6, 60, 27, 2.4, 0.9, 0.6],
+  [20, 17, 2.3, 31, 18, 1.3, 0.7, 0.5], [47, 19, 1.4, 59, 17, 2.5, 0.7, 0.5],
+  // Hills with woods on them that stand out of the clouds like islands.
+  [2, 4.6, 5.2, 9, 5.4, 3.2, 0.7, 0.4], [9, 5.4, 3.2, 16, 6.4, 1, 0.5, 0.4], [55, 6.4, 1.2, 61, 6, 2.3, 0.5, 0.4], [61, 6, 2.3, 68, 6.8, 0.8, 0.5, 0.4], [104, 5.2, 1.6, 110, 5, 3.7, 0.6, 0.4], [110, 5, 3.7, 119, 5.8, 1.4, 0.55, 0.4],
+  // The great white one in the south-west, with ice down to the clouds.
+  [120, 17, 6.4, 131, 16, 10.2, 0.95, 0.4], [131, 16, 10.2, 145, 15.5, 13.1, 0.95, 0.3], [145, 15.5, 13.1, 159, 16, 10.6, 0.95, 0.35], [159, 16, 10.6, 169, 17, 6.6, 1, 0.5], [145, 15.5, 13.1, 141, 12.4, 5.5, 0.9, 0.3], [159, 16, 10.6, 156, 12.6, 4, 0.9, 0.35],
+  [169, 17, 6.6, 178, 19, 8.2, 1.2, 0.7], [178, 19, 8.2, 187, 20, 5.8, 1.1, 0.7], [187, 20, 5.8, 196, 20, 9.4, 1.3, 0.6], [196, 20, 9.4, 206, 19, 5.6, 1.2, 0.7], [206, 19, 5.6, 214, 17, 7.4, 1.2, 0.7], [214, 17, 7.4, 224, 15, 5, 1.1, 0.6],
+  // The mountain the alp lies on.
+  [221, 5.6, 13.5, 232, 5.2, 24, 1.5, 0.6], [232, 5.2, 24, 246, 5.2, 29, 1.7, 0.7], [246, 5.2, 29, 262, 5.4, 38.5, 1.9, 0.6], [262, 5.4, 38.5, 276, 5.5, 32, 1.8, 0.7], [276, 5.5, 32, 291, 5.3, 28.5, 1.7, 0.8], [291, 5.3, 28.5, 306, 5.4, 20, 1.5, 0.7],
+  [306, 5.4, 20, 322, 6, 10, 1.2, 0.6], [262, 5.4, 38.5, 259, 3.9, 27, 1.5, 0.5], [291, 5.3, 28.5, 288, 4, 23.5, 1.3, 0.5], [232, 5.2, 24, 236, 4, 20.5, 1.2, 0.5],
+  // Needles in the north-east.
+  [330, 9.5, 6.5, 338, 9, 12.2, 2.2, 1.3], [338, 9, 12.2, 344, 9.4, 9.4, 2.2, 1.4], [344, 9.4, 9.4, 350, 9.8, 12.6, 2.3, 1.3], [350, 9.8, 12.6, 358, 11, 6.4, 1.8, 1.2],
+]
+const list = RIDGES.map(([a, ra, ea, b, rb, eb, steep, ragged]) => {
+  const p = (az: number, r: number): string => `${(Math.cos(az * RAD) * r).toFixed(3)},${(Math.sin(az * RAD) * r).toFixed(3)}`
+  return [`vec4(${p(a, ra)},${p(b, rb)})`, `vec4(${(Math.tan(ea * RAD) * ra).toFixed(3)},${(Math.tan(eb * RAD) * rb).toFixed(3)},${steep.toFixed(2)},${ragged.toFixed(2)})`]
+})
+
+/** Where a direction lies in the picture, for whoever makes it and for whoever looks at it. */
+const LIES = `
+const float PI_=3.14159265;
+/** The tangent of the height its upper edge has in this direction: in the north the mountain is near. */
+float lid_(float round_){ float n=abs(mod(round_-4.68+PI_,2.*PI_)-PI_); return mix(.92,.31,smoothstep(.78,1.24,n)); }
+`
+const HEIGHTS = `
+const int MANY=${RIDGES.length};
+const vec4 LINE[MANY]=vec4[MANY](${list.map((l) => l[0]).join()});
+const vec4 HOW[MANY]=vec4[MANY](${list.map((l) => l[1]).join()});
+const float NEAR_=${NEAR.toFixed(3)}, LOG_=${Math.log(FAR / NEAR).toFixed(6)};
+vec2 toss(vec2 p){ vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973)); a+=dot(a,a.yzx+33.33); return fract((a.xx+a.yz)*a.zy); }
+float soft_(vec2 p){
+  vec2 i=floor(p), f=p-i, u=f*f*f*(f*(f*6.-15.)+10.);
+  vec2 a=toss(i)*2.-1., b=toss(i+vec2(1.,0.))*2.-1., c=toss(i+vec2(0.,1.))*2.-1., d=toss(i+1.)*2.-1.;
+  return mix(mix(dot(a,f),dot(b,f-vec2(1.,0.)),u.x),mix(dot(c,f-vec2(0.,1.)),dot(d,f-1.),u.x),u.y);
+}
+float ridged(vec2 p){ float s=0., a=.5, w=1.; for(int i=0;i<4;i++){ float n=1.-abs(soft_(p))*1.7; n*=n; s+=n*a*w; w=clamp(n*1.4,0.,1.); a*=.5; p=p*2.07+17.3; } return s; }
+/** Steep at its ridge, flatter and flatter to its foot. */
+const float FALLS_=1.9;
+float falls_(float top_, float by){ return top_*pow(max(1.-by/(top_*FALLS_),0.),FALLS_); }
+/** The great shapes: the highest of all ridges here. */
+float massif(vec2 p, out float crest_){
+  // No edge of a mountain is straight.
+  vec2 q=p+.32*vec2(soft_(p*.55+3.1),soft_(p*.55+9.7))+.1*vec2(soft_(p*1.9+1.7),soft_(p*1.9+5.3));
+  float h=-.3; crest_=0.;
+  for(int i=0;i<MANY;i++){
+    vec4 s=LINE[i], k=HOW[i];
+    vec2 ab=s.zw-s.xy, o=q-s.xy;
+    float l=length(ab), t=clamp(dot(o,ab)/(l*l),0.,1.), d=length(o-ab*t);
+    float top_=mix(k.x,k.y,t);
+    if(d*k.z>top_*FALLS_) continue;
+    float along=t*l+float(i)*7.3, mid=t*(1.-t)*4.;
+    // Between its two ends a ridge sags and has teeth.
+    top_*=1.-.1*mid+(.13*soft_(vec2(along*1.1,float(i)))+.055*soft_(vec2(along*3.3,float(i)+.5)))*k.w*min(mid*3.,1.);
+    float m=falls_(top_,d*k.z), e=clamp(.5+.5*(h-m)/.05,0.,1.);
+    crest_=mix(m/top_,crest_,e);
+    h=mix(m,h,e)+.05*e*(1.-e);
+  }
+  float r=length(p), a=atan(p.y,p.x);
+  // The slope behind the pasture, up to the foot of its own walls.
+  float n=abs(mod(a-4.7+PI_,2.*PI_)-PI_), up=.01+.33*(r-.42)+.065*(r-.42)*(r-.42)+(.09*soft_(p*1.3)+.04*soft_(p*3.1))*smoothstep(.5,1.4,r);
+  h=max(h,mix(-.3,up,(1.-smoothstep(.62,1.02,n+.08*soft_(vec2(r*2.,a*3.))))*(1.-smoothstep(3.4,5.,r))));
+  // Far behind all of them, the others.
+  h=max(h,(ridged(p*.085+4.)*3.3-.75)*smoothstep(30.,46.,r)*(.8+.35*soft_(p*.03)));
+  return h;
+}
+float massif(vec2 p){ float c; return massif(p,c); }
+/** Water runs down and makes furrows, and smaller ones into those: waves whose crests run downhill, each point of a loose grid with its own. The height, and how that grows. */
+vec3 rills(vec2 p, vec2 across){
+  vec2 i=floor(p), f=p-i;
+  vec4 s=vec4(0.);
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec2 o=vec2(x,y), c=o+toss(i+o)-f;
+    float w=exp(-dot(c,c)*3.), a=dot(c,across)*5.4;
+    s+=vec4(cos(a),sin(a)*across*5.4,1.)*w;
+  }
+  return s.xyz/s.w;
+}
+/** How high it is at a point, in all detail that one sees from here: z of what comes out is how deep in a furrow, -1 to 1. */
+float ground_(vec2 p, float px, out float furrow){
+  float e=.05, crest_, h=massif(p,crest_);
+  vec2 g=vec2(massif(p+vec2(e,0.))-h,massif(p+vec2(0.,e))-h)/e;
+  furrow=0.;
+  // The crest itself they leave whole.
+  float amp=.17*smoothstep(.02,1.1,h)*(1.-.66*smoothstep(.76,1.,crest_)), often=1.35, rest=1.;
+  for(int i=0;i<7;i++){
+    if(1./often<px*2.5) break;
+    float l=length(g);
+    vec2 across=l>1e-4?vec2(-g.y,g.x)/l:vec2(1.,0.);
+    vec3 r=rills(p*often,across);
+    float a=amp*smoothstep(.0,.5,l);
+    h+=a*r.x; g+=a*often*r.yz;
+    furrow+=r.x*rest*smoothstep(.0,.5,l)*.5; rest*=.62;
+    amp*=.47; often*=2.03;
+  }
+  // Rock breaks into steps.
+  float steep_=length(g), n=soft_(p*26.)*.5+soft_(p*61.)*.25;
+  h+=.012*n*smoothstep(.4,1.4,steep_);
+  return h;
+}
+/** Whether wood grows here, 0 to 1. */
+float woods(vec2 p, float h, float steep_){ return smoothstep(.12,-.06,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.)))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
+/** Spruces: each a cone. */
+float spruces(vec2 p, out float own){
+  const float APART=118.;
+  vec2 q=p*APART, i=floor(q), f=q-i;
+  float h=0.; own=.5;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec2 o=vec2(x,y), t=toss(i+o), c=o+t-f;
+    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.55);
+    if(m>h){ h=m; own=fract(t.x*31.7+t.y*13.3); }
+  }
+  return h*.03;
+}
+`
+const POLAR = `
+in vec2 uv;
+uniform float half_;
+out vec4 color;
+${LIES}
+${HEIGHTS}
+void main(){
+  float a=(half_+uv.x)*PI_, r=NEAR_*exp(uv.y*LOG_), px=r*PI_/${FINE.wide}.;
+  vec2 p=vec2(cos(a),sin(a))*r;
+  float furrow, h=ground_(p,px,furrow);
+  if(r<7.){
+    float e=.03, f_, own, g=length(vec2(massif(p+vec2(e,0.))-massif(p),massif(p+vec2(0.,e))-massif(p)))/e;
+    h+=spruces(p,own)*woods(p,h,g)*(1.-smoothstep(5.,7.,r));
+  }
+  color=vec4(h);
+}`
+/** Of each point the steepest one up to it: every pass looks twice as far back. */
+const STEEPEST = `
+uniform highp sampler2D from;
+uniform int back;     // 0: from heights to tangents
+uniform highp sampler2DArray polar;
+uniform int half_;
+out vec4 color;
+const float NEAR_=${NEAR.toFixed(3)}, LOG_=${Math.log(FAR / NEAR).toFixed(6)};
+void main(){
+  ivec2 at=ivec2(gl_FragCoord.xy);
+  if(back==0){ float r=NEAR_*exp((float(at.y)+.5)/float(textureSize(polar,0).y)*LOG_); color=vec4(texelFetch(polar,ivec3(at,half_),0).r/r); return; }
+  float a=texelFetch(from,at,0).r;
+  color=vec4(at.y>=back?max(a,texelFetch(from,at-ivec2(0,back),0).r):a);
+}`
+const FINDS = `
+uniform highp sampler2DArray polar;
+uniform highp sampler2D steepest;
+uniform int half_;
+/** The first thing a line of sight meets in column x that rises with the tangent t: how far off, less than nothing if it is the sky. */
+float meets(int x, float t){
+  int deep=textureSize(polar,0).y, lo=0, hi=deep-1;
+  if(texelFetch(steepest,ivec2(x,hi),0).r<t) return -1.;
+  for(int i=0;i<11;i++){ if(lo>=hi) break; int m=(lo+hi)/2; if(texelFetch(steepest,ivec2(x,m),0).r>=t) hi=m; else lo=m+1; }
+  if(hi==0) return NEAR_;
+  float r1=NEAR_*exp((float(hi)+.5)/float(deep)*LOG_), r0=NEAR_*exp((float(hi)-.5)/float(deep)*LOG_);
+  float h1=texelFetch(polar,ivec3(x,hi,half_),0).r-t*r1, h0=texelFetch(polar,ivec3(x,hi-1,half_),0).r-t*r0;
+  return mix(r0,r1,clamp(h0/min(h0-h1,-1e-6),0.,1.));
+}
+`
+const ROUND = `
+in vec2 uv;
+out vec4 color;
+uniform vec2 size;
+${LIES}
+${HEIGHTS}
+${FINDS}
+void main(){
+  float a=(float(half_)+uv.x)*PI_, t=mix(${FOOT},lid_(a),uv.y), r=meets(int(gl_FragCoord.x),t);
+  float over_=0.;
+  if(r<0.){
+    // The sky right over a crest has what the crest is made of: whatever lies between the two in the picture is then half a crest and no line round it.
+    float crest_=texelFetch(steepest,ivec2(int(gl_FragCoord.x),textureSize(polar,0).y-1),0).r-.0004, step_=(lid_(a)-(${FOOT}))/size.y;
+    if(t-crest_>step_*4.){ color=vec4(.5,.5,.5,0.); return; }
+    over_=1.; t=crest_; r=meets(int(gl_FragCoord.x),t);
+    if(r<0.){ color=vec4(.5,.5,.5,0.); return; }
+  }
+  vec2 d=vec2(cos(a),sin(a)), p=d*r;
+  float px=r*PI_/size.x, e=max(px*1.2,.0025), f0, f1, own=.5, h=t*r;
+  float h0=ground_(p,px,f0);
+  vec2 g=vec2(ground_(p+vec2(e,0.),px,f1)-h0,ground_(p+vec2(0.,e),px,f1)-h0)/e;
+  float steep_=length(g), wood=woods(p,h,steep_);
+  vec3 n=normalize(vec3(-g.x,1.,-g.y));
+  // From wood over meadow and rock to snow it is one scale, so that whatever lies between two of them is a mixture of these.
+  float line=1.12+.2*soft_(p*.6)+.12*soft_(p*2.7)+.05*soft_(p*9.);
+  float lies=(h-line)*1.1+(n.y-.6)*1.7-f0*.42+.2*soft_(p*21.)+.1*soft_(p*55.);
+  // On ice and high up it holds on steeper walls; and a wall that is really steep is bare.
+  float snow=smoothstep(-.05,.2,lies+smoothstep(2.,3.6,h)*.35)*smoothstep(.17,.33,n.y+.07*soft_(p*13.));
+  // Layers, each of another thickness, bent as the rock was.
+  float lay=h+.16*soft_(p*1.1)+.05*soft_(p*3.7), bands=soft_(vec2(lay*17.,1.3))+.6*soft_(vec2(lay*53.,4.1+p.x*.3)), rock=.52+.13*bands+.1*soft_(p*30.)-.08*f0;
+  float green=(1.-smoothstep(.7,1.15,steep_+.4*soft_(p*8.)))*(1.-smoothstep(-.12,.16,h-line+.12));
+  float stuff=mix(rock,.27+.04*soft_(p*14.),green);
+  if(r<7.&&wood>.02){
+    float w=wood*(1.-smoothstep(5.,7.,r)), o_, c=spruces(p,own), cx=spruces(p+vec2(e,0.),o_), cy=spruces(p+vec2(0.,e),o_);
+    vec3 m=normalize(vec3(-(cx-c)/e-g.x,1.1,-(cy-c)/e-g.y));
+    n=normalize(mix(n,m,w));
+    stuff=mix(stuff,.015+.1*own+.055*clamp(c/.02,0.,1.),smoothstep(.15,.5,w));
+  }else if(wood>.02) stuff=mix(stuff,.06+.05*soft_(p*40.)+.03*f0,smoothstep(.2,.6,wood+.3*soft_(p*22.)));
+  stuff=mix(stuff,1.,snow);
+  color=vec4(n.xz*.5+.5,stuff,over_>.5?0.:.5+.5*log(r/NEAR_)/LOG_);
+}`
+const LIT = `
+in vec2 uv;
+out vec4 color;
+uniform highp sampler2D around;
+uniform vec3 suns[4];
+${LIES}
+const float NEAR_=${NEAR.toFixed(3)}, LOG_=${Math.log(FAR / NEAR).toFixed(6)};
+uniform highp sampler2DArray polar;
+uniform int half_;
+float heightAt(vec2 p){
+  float r=length(p), a=atan(p.y,p.x); if(a<0.) a+=2.*PI_;
+  ivec3 s=textureSize(polar,0);
+  vec2 q=vec2(a/PI_*float(s.x)-.5,log(max(r,NEAR_)/NEAR_)/LOG_*float(s.y)-.5);
+  if(q.y>float(s.y-1)) return -1.;
+  ivec2 i=ivec2(floor(q)); vec2 f=q-floor(q);
+  float h[4];
+  for(int k=0;k<4;k++){ int x=(i.x+(k&1)+2*s.x)%(2*s.x); h[k]=texelFetch(polar,ivec3(x%s.x,clamp(i.y+(k>>1),0,s.y-1),x/s.x),0).r; }
+  return mix(mix(h[0],h[1],f.x),mix(h[2],h[3],f.x),f.y);
+}
+void main(){
+  vec4 m=texelFetch(around,ivec2(gl_FragCoord.xy),0);
+  if(m.a<.25){ color=vec4(1.); return; }
+  float a=(float(half_)+uv.x)*PI_, r=NEAR_*exp((m.a*2.-1.)*LOG_), t=mix(${FOOT},lid_(a),uv.y);
+  vec2 n=m.rg*2.-1.;
+  // The number for how far off it is has 128 steps only: it begins a little before and above the slope.
+  vec3 p=vec3(cos(a)*r,t*r,sin(a)*r)*.985+vec3(n.x,.6,n.y)*.012*r*.35;
+  p.y=max(p.y,heightAt(p.xz)+.006*r*.3);
+  float gets[4];
+  for(int k=0;k<4;k++){
+    float lit=1., s=.03+.004*r;
+    for(int i=0;i<44;i++){
+      vec3 q=p+suns[k]*s;
+      if(q.y>5.2) break;
+      lit=min(lit,.5+(q.y-heightAt(q.xz))/(s*.02+.012));
+      if(lit<=0.) break;
+      s*=1.135;
+    }
+    gets[k]=clamp(lit,0.,1.);
+  }
+  color=vec4(gets[0],gets[1],gets[2],gets[3]);
+}`
+
+/** What the painter's sky says to it: the peaks in the direction \`d\`, over what the sky is there. It wants AIR, LIGHT and ALP before it. */
+export const PEAKED = `
+uniform highp sampler2DArray around, sunlit; // the picture that goes round, and which suns get there
+${LIES}
+vec3 peaked(vec3 c, vec3 d, float px){
+  float flat_=max(length(d.xz),1e-3), t=d.y/flat_, a=atan(d.z,d.x); if(a<0.) a+=2.*PI_;
+  float v=(t-(${FOOT}))/(lid_(a)-(${FOOT}));
+  if(v<0.||v>.998||t>.95) return c;
+  float x=a/PI_, half_=min(floor(x),1.);
+  vec3 q=vec3(clamp(x-half_,.5/${FINE.wide}.,1.-.5/${FINE.wide}.),v,half_);
+  vec4 m=textureLod(around,q,0.), s=textureLod(sunlit,q,0.);
+  float there=smoothstep(.1,.4,m.a);
+  if(there<=0.) return c;
+  float r=${NEAR}*exp(max(max(m.a,there<1.?.8:0.)*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
+  vec3 n=vec3(m.r*2.-1.,0.,m.g*2.-1.);
+  n.y=sqrt(max(1.-dot(n,n),.02));
+  // What it is made of.
+  float k=m.b;
+  vec3 wood=mix(vec3(.008,.015,.011),vec3(.034,.05,.024),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.085,.084,.092),vec3(.27,.25,.24),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
+  vec3 paint=mix(mix(wood,meadow,smoothstep(.17,.26,k)),mix(rock,snow,smoothstep(.7,.92,k)),smoothstep(.28,.4,k));
+  float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
+  // The shadow of the earth climbs up them, soft at its edge.
+  if(alpPeak.w>0.) sun_*=smoothstep(-.35,.55,(high-alpPeak.w*(18.+r))/.9);
+  float l=dot(n,alpTo.xyz);
+  // Snow is not a wall: light goes into it and comes out round the corner.
+  float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
+  vec3 lit=paint*(alpPeak.rgb*sun_*falls+alpPeakSky.rgb*(.62+.38*n.y)+(alpPeak.rgb*.05+alpPeakSky.rgb*.12)*(1.-n.y));
+  // Between them and us lies the air: blue in the shade, and towards the sun it is light itself.
+  float ahead_=max(dot(d,discNight.xyz),0.);
+  vec3 air=alpSky(vec3(d.x,max(d.y,.0)*.6+.012,d.z))*mix(vec3(.62,.74,1.02),vec3(1.),ahead_*ahead_*ahead_*ahead_);
+  float thick=alpPeakSky.w*(r*.021*exp(-high*.28)+.0016*r*r*.12);
+  thick+=alpPeakSky.w*.3*exp(-high*1.3)*smoothstep(1.6,9.,r);
+  vec3 seen=mix(lit,air,1.-exp(-thick));
+  // At their feet it comes up out of the clouds and has their colours.
+  float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*smoothstep(1.2,6.,r)+1.6*exp(-max(high,0.)*24.);
+  vec3 mist=mix(alpHollow.rgb*1.05+alpCrest.rgb*.13,alpSky(vec3(d.x,.02,d.z)),.1+.6*ahead_*ahead_*ahead_);
+  seen=mix(seen,mist,1.-exp(-foot_));
+  return mix(c,seen,there);
+}
+`
+
+export interface Peaks { around: WebGLTexture | null; sunlit: WebGLTexture | null; load(): Generator<void>; dispose(): void }
+/** \`small\`: for a phone, a quarter of it. */
+export function peaks(gl: GL, small = false): Peaks {
+  const { wide, high, deep } = small ? COARSE : FINE
+  const layers = (inner: number, w: number, h: number, n: number, filter: number): WebGLTexture => {
+    const tex = gl.createTexture()!, t = gl.TEXTURE_2D_ARRAY
+    openTexture(gl, tex, t)
+    gl.texStorage3D(t, 1, inner, w, h, n)
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(t, k, v)
+    return tex
+  }
+  const me: Peaks = {
+    around: null, sunlit: null,
+    *load() {
+      if (me.around || !floats(gl)) return
+      const frame = gl.createFramebuffer(), polar = layers(gl.R16F, wide, deep, 2, gl.NEAREST)
+      const around = layers(gl.RGBA8, wide, high, 2, gl.LINEAR), sunlit = layers(gl.RGBA4, wide, high, 2, gl.LINEAR)
+      const two = [0, 1].map(() => {
+        const tex = gl.createTexture()!, t = gl.TEXTURE_2D
+        openTexture(gl, tex)
+        gl.texStorage2D(t, 1, gl.R16F, wide, deep)
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(t, k, v)
+        return tex
+      })
+      // The second one reads the first through a plain picture of one half.
+      const plain = gl.createTexture()!
+      openTexture(gl, plain)
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, wide, high)
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v)
+      const all = { polar: pass(gl, FULL, POLAR), steepest: pass(gl, FULL, STEEPEST), round: pass(gl, FULL, ROUND), lit: pass(gl, FULL, LIT) }
+      while (!Object.values(all).every((p) => p.ready())) yield
+      /** A piece of a picture at a time, so that nobody waits for it. */
+      const slices = function* (p: Pass, to: () => void, w: number, h: number, many: number, dress: () => void): Generator<void> {
+        for (let i = 0; i < many; i++) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+          to()
+          gl.viewport(0, 0, w, h)
+          gl.disable(gl.DEPTH_TEST)
+          gl.disable(gl.BLEND)
+          gl.enable(gl.SCISSOR_TEST)
+          gl.scissor(Math.floor((i * w) / many), 0, Math.ceil(w / many) + 1, h)
+          whole(gl)
+          p.use()
+          dress()
+          gl.drawArrays(gl.TRIANGLES, 0, 3)
+          gl.disable(gl.SCISSOR_TEST)
+          yield
+        }
+      }
+      const layer = (tex: WebGLTexture, n: number) => () => gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, n)
+      const flat = (tex: WebGLTexture) => () => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+      const polarTo = (p: Pass, half: number): void => {
+        bindTexture(gl, 1, polar, gl.TEXTURE_2D_ARRAY)
+        p.int('polar', 1)
+        gl.uniform1i(p.at('half_'), half)
+      }
+      for (const n of [0, 1]) yield* slices(all.polar, layer(polar, n), wide, deep, 12, () => gl.uniform1f(all.polar.at('half_'), n))
+      for (const n of [0, 1]) {
+        let from = 0
+        for (let back = 0; back < deep; back = back ? back * 2 : 1) {
+          yield* slices(all.steepest, flat(two[1 - from]!), wide, deep, 1, () => {
+            polarTo(all.steepest, n)
+            bindTexture(gl, 2, two[from]!)
+            all.steepest.int('from', 2)
+            gl.uniform1i(all.steepest.at('back'), back)
+          })
+          from = 1 - from
+        }
+        yield* slices(all.round, layer(around, n), wide, high, 16, () => {
+          polarTo(all.round, n)
+          bindTexture(gl, 2, two[from]!)
+          all.round.int('steepest', 2)
+          gl.uniform2f(all.round.at('size'), wide, high)
+        })
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+        layer(around, n)()
+        openTexture(gl, plain)
+        gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, wide, high)
+        yield* slices(all.lit, layer(sunlit, n), wide, high, 12, () => {
+          polarTo(all.lit, n)
+          bindTexture(gl, 2, plain)
+          all.lit.int('around', 2)
+          gl.uniform3fv(all.lit.at('suns'), SUNS.flat())
+        })
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.deleteFramebuffer(frame)
+      for (const t of [polar, plain, ...two]) gl.deleteTexture(t)
+      for (const p of Object.values(all)) p.dispose()
+      Object.assign(me, { around, sunlit })
+    },
+    dispose() {
+      gl.deleteTexture(me.around)
+      gl.deleteTexture(me.sunlit)
+      me.around = me.sunlit = null
+    },
+  }
+  return me
+}
