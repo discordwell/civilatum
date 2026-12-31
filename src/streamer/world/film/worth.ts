@@ -16,8 +16,8 @@ let whose: unknown = null
 /** What it was said of, and the film of it once so much has come after it as belongs to it: for so many ticks one can still have it, long after he has forgotten the rest. */
 let kept: { great: Great; tape: Tape | null } | null = null
 const AFTER_IT = 4 * 60, KEEPS = 150 * 60
-/** Whoever presses by himself means what he has just seen, however little that was, and not the great thing of half a minute ago: ducks ran after her, he hung on a wall by his cheese, and both were shown how he had
- * found a hat (two strangers, 2026-12-31). Only what it has asked about he still means for a little longer. */
+/** Whoever presses by himself means what he has just seen, however little that was, and not the great thing of half a minute ago: ducks ran after him, he hung on a wall by his cheese, and both times one was shown how he
+ * had found a hat (two strangers, 2026-12-31). Only what it has asked about he still means for a little longer. */
 const SINCE = 14 * 60, MEANT = 20 * 60
 /** There is a film of something rare that nobody has looked at yet: the clapper says so. */
 export function waiting(): boolean {

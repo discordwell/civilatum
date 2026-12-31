@@ -22,7 +22,7 @@ import { at3, STANDS } from './track'
 // throws dice of his own, breaks that, and sees nothing of it where he works.
 const w = buildNow(bigCheese.map)
 describe('what he remembers', () => {
-  // She was three times too late for it, and then there was nothing of it any more (a stranger on a phone, 2026-12-31).
+  // Three times the thumb was too late for it, and then there was nothing of it any more (a stranger on a phone, 2026-12-31).
   it('something rare is asked about for longer than a thumb needs, and can be had for a good while after that', () => {
     const s = create(w, { ride: 'wheel', seed: 4, at: w.spots['ring.bell'] })
     forget()
@@ -45,7 +45,7 @@ describe('what he remembers', () => {
     play(60)
     expect(tape()!.from).toBeGreaterThan(at)
     expect(waiting()).toBe(true)
-    // By now she means what has just been, and the hat is the other cut.
+    // By now one means what has just been, and the hat is the other cut.
     const { also: that, ...just } = open()!
     expect([just.to, just.from > at]).toEqual([s.tick, true])
     expect(that!.from).toBeLessThan(at)

@@ -207,7 +207,7 @@ try {
       await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE })
       const screen = await page.context().newCDPSession(page)
       const touch = (type, ...touchPoints) => screen.send('Input.dispatchTouchEvent', { type, touchPoints })
-      const stick = { id: 1, x: 90, y: 640 }
+      const stick = { id: 1, x: 90, y: 585 }
       const second = async (what) => {
         const box = await page.locator(what).first().boundingBox({ timeout: 30000 * PATIENCE })
         const at = { id: 2, x: box.x + box.width / 2, y: box.y + box.height / 2 }
@@ -216,7 +216,8 @@ try {
         await pictures(page, 2)
       }
       const says = (f) => page.evaluate(f)
-      await touch('touchStart', stick)
+      await touch('touchStart', { ...stick, y: 640 })
+      await touch('touchMove', stick)
       await pictures(page, 2)
       await second('[aria-label=Pause]')
       if (!(await page.locator('[role=dialog]').count())) return fail('a second finger on the pause does nothing')
@@ -227,6 +228,13 @@ try {
       if (!(await says(() => document.querySelector('[data-place=rally]')?.textContent.includes('go there')))) fail('a folder that is picked does not say what the next tap does')
       await second('[data-place=rally]')
       if (!(await says(() => !document.querySelector('[role=dialog]') && cheese.state().held === 'sky'))) fail('the second tap on a folder does not take him there')
+      // He begins anew under a thumb that is down, and nobody lifts it for that: it was no stick any more, and for two seconds he did nothing.
+      const was = await page.evaluateHandle(() => cheese.state())
+      await second('[aria-label=Pause]')
+      await second('.cheese-foot button:has-text("Start again")')
+      await second('.cheese-foot button:has-text("Are you sure?")')
+      await page.waitForFunction((was) => cheese.state() !== was && cheese.state().tick > 5, was, { timeout: 60000 * PATIENCE })
+      if (!(await says(() => cheese.state().input.drive > 0))) fail('he began anew, and the thumb that is still down is no stick any more')
       await touch('touchEnd')
     }, undefined, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   } else {
