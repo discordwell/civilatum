@@ -75,10 +75,10 @@ function goesOn(): boolean {
   const m = lately()
   if (!m || m.s.tick !== m.last || performance.now() - m.ran > STILL) return false
   if (waits && m.last - waits.from > PATIENT) return false
-  // What begins only after he has pressed he does not wait for: whoever goes on jumping would do so for ever.
+  // What begins only after he has pressed he does not wait for: whoever goes on jumping would do so for ever. But who has pressed in the air sees him land, and roll on.
   const at = waits?.from ?? m.last, end = until(m, at)
   if (end === m.last && (m.at(end)[AIR] || m.at(end)[FALL])) return true
-  return greats(m, Math.max(m.first, m.last - 12 * 60), m.last).some((g) => g.from <= end && g.worth >= MUCH && (g.goes || (g.worth >= 3 && g.to + (g.what === 'thing' || g.what === 'hat' ? 0 : AFTER) > m.last)))
+  return greats(m, Math.max(m.first, m.last - 12 * 60), m.last).some((g) => g.from <= end && g.worth >= MUCH && (g.goes || ((waits || g.worth >= 3) && g.to + (g.what === 'thing' || g.what === 'hat' ? 0 : AFTER) > m.last)))
 }
 /** Somebody asks for a film. True: not yet. Whoever asks twice gets what there is. */
 export function later(): boolean {
