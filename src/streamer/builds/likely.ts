@@ -277,3 +277,17 @@ function happens(s: WorldTest, kind: Happens, weight: number, metres: number): v
   } else if (kind === 'trick') moment(s, { kind, t, name: 'flip', points: 100, weight })
   else moment(s, { kind, t, weight })
 }
+
+/** What is likely to happen in the next `sec` seconds of it, for whoever plays it with no end in sight (sim/leisure.ts). */
+export function likelyMoments(tier: Tier, dice: { rng: number }, sec: number): Moment[] {
+  const of = buildOfTier(tier).id === 'alp' ? LIKELY.bigCheese! : rowOf(tier) // the alp has not been measured yet
+  const out: Moment[] = []
+  for (const [kind, [perMin, weight]] of Object.entries(of.told) as [Happens, readonly [number, number]][]) {
+    if (nextRand(dice) >= (perMin * sec) / 60) continue
+    const metres = Math.round(nextRand(dice) * of.metres[2] * 20) / 10
+    if (kind === 'fall') out.push({ kind, t: 0, metres, weight })
+    else if (kind === 'trick') out.push({ kind, t: 0, name: 'flip', points: 100, weight })
+    else out.push({ kind, t: 0, weight })
+  }
+  return out
+}

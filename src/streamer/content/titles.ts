@@ -3,6 +3,7 @@
 // over 120 characters, so the pinned row scrolls a long one. A real title of his carries its source in a comment;
 // the rest are ours, in his style.
 
+import { AFTER_TITLES } from './after'
 import { DAY_ONE_TITLE } from './chat'
 
 /** The owner's three stages, by the build's tier: up to the first car the novelty, then the long middle, then Big Cheese. */
@@ -86,6 +87,9 @@ const EVENT_TITLES: Title[] = [
 ]
 
 export const stageOfTier = (tier: number): TitleStage => (tier <= 2 ? 'novelty' : tier <= 6 ? 'middle' : 'playtest')
+
+/** His game is out, and this is the so-manyth day after that (0 is the first): one after the other, whatever else is so. */
+export const titleAfter = (nth: number, day: number): string => AFTER_TITLES[nth % AFTER_TITLES.length]!.replace('{day}', String(day))
 
 /**
  * Today's title, picked as the stream goes live: an event's title if one applies (the day after a dead stream, a day

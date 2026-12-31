@@ -1,13 +1,11 @@
-import { ALP } from '../../alp/stuff'
 import { BLOTS } from '../marks'
 
-// What lies highest on the alp, for draw/surface.ts: gneiss with its layers and its lichen (`rock`), old snow (`snow`) and ice (`ice`), each as deep as one can look into it. By places/rocks; the job `matter` has all other stuffs, and may put a better one in the place of any of these.
+// Old snow and ice (ALP.snow, ALP.ice), as deep as one can look into them, for draw/surface.ts: all other stuffs are in look.ts. By places/rocks.
 //
-// What one can say with the paint: `rock`: how light the stone is and which way it leans, as everywhere. `snow` and `ice`: neutral is snow that light falls on; the more blue there is in it (blue less red), the deeper one looks into it.
+// What one can say with the paint: neutral is snow that light falls on; the more blue there is in it (blue less red), the deeper one looks into it.
 
-/** Which of them a thing is of, before surface.ts has turned its number into one of the island's. Asks for COMMON before it. */
+/** Asks for COMMON before it. */
 export const HIGH = `
-const float ALP_ROCK=${ALP.rock}., ALP_SNOW=${ALP.snow}., ALP_ICE=${ALP.ice}., ALP_SHADE=${ALP.shade}.;
 vec3 hash3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
 /** A tile from three sides, for what has no sides of its own. */
 vec3 allRound(vec3 p, vec3 m){
@@ -22,53 +20,6 @@ vec3 embossed(vec3 n, vec3 p, float h){
   float det=dot(dx,a);
   vec3 g=sign(det)*(dFdx(h)*a+dFdy(h)*b);
   return normalize(max(abs(det),1e-9)*n-g*min(1.,abs(det)*.7/max(length(g),1e-9)));
-}
-/** Round patches that grow on a stone, some large and some small: how far inside one is (below 0: outside), and which. */
-vec2 patches(vec3 p, float many, out vec3 who){
-  vec3 i=floor(p-.5);
-  float best=-9.; who=vec3(0.);
-  for(int k=0;k<8;k++){
-    vec3 o=i+vec3(k&1,(k>>1)&1,(k>>2)&1), h=hash3(o+17.);
-    vec3 g=hash3(o*1.7+3.1);
-    if(g.x>many) continue;
-    float r=mix(.16,.52,g.y*g.y), d=r-length(p-o-.5-(h-.5)*.7);
-    if(d>best){ best=d; who=h.zxy; }
-  }
-  return vec2(best,who.x);
-}
-/** Gneiss: it was mud once and has been folded. Light and dark layers, mica that flashes, veins of quartz, and on it what grows a millimetre in a year. */
-void gneiss(vec3 p, vec3 m, vec3 P, float far, inout vec3 n, inout vec3 c, inout vec4 how){
-  float near_=1.-smoothstep(9.,34.,far), close_=1.-smoothstep(2.5,11.,far);
-  vec3 wide=allRound(p/6.3,m), mid=allRound(p/1.9,m), small=allRound(p/.47,m);
-  float lies=dot(p,vec3(.22,.95,.19))+1.7*(wide.r-.5)+.34*(mid.g-.5);
-  vec3 layer=textureLod(marks,vec3(lies*.43,.3+wide.b*.1,${BLOTS}.),clamp(far*.03,0.,4.)).rgb, leaf_=textureLod(marks,vec3(lies*1.9,.7+mid.b*.08,${BLOTS}.),clamp(1.+far*.09,0.,6.)).rgb;
-  float dark=smoothstep(.53,.68,layer.r)*.6+smoothstep(.56,.7,leaf_.g)*.34*near_, vein=smoothstep(.69,.76,layer.b)*smoothstep(.35,.6,mid.r);
-  vec3 paint=c;
-  c*=mix(1.12,.6,dark)*(.86+.3*wide.g);
-  c=mix(c,c*vec3(1.1,1.,.86),smoothstep(.45,.7,wide.b)*.7);
-  c=mix(c,vec3(.78,.76,.72),vein*.72);
-  // Salt and pepper, close by.
-  c*=1.+close_*((small.r-.5)*.34+(allRound(p/.13,m).g-.5)*.6)+near_*(mid.b-.5)*.22;
-  // Rain has run down it for ten thousand years.
-  float runs=blots(vec2((P.x-P.z)*.31,P.y*.035)).r;
-  c*=1.-.26*smoothstep(.5,.72,runs)*(1.-smoothstep(.2,.7,abs(n.y)));
-  float up=.03*(leaf_.g-.5)*near_+.022*(small.g-.5)*close_+.09*(mid.r-.5)*near_-.04*dark*near_;
-  // Lichen, where the sky can see it: the map of yellow with its black borders, mint, white, and a little orange.
-  float open_=smoothstep(-.35,.45,n.y+.5*(wide.g-.5))*.85+.1;
-  vec3 who, who2;
-  vec3 bent=p+(small-.5)*.34+(mid-.5)*.5;
-  float a=patches(bent/2.6,.62*open_,who).x*2.6, b=patches(bent/.93+9.,.55*open_,who2).x*.93;
-  if(b>a){ a=b; who=who2; }
-  float on_=smoothstep(-.02-far*.0012,.05+far*.003,a);
-  if(on_>0.){
-    float crumbs=near_*(small.b-.5);
-    vec3 map_=mix(vec3(.6,.62,.17),vec3(.7,.71,.26),small.g)*(1.-.75*smoothstep(.52,.6,allRound(p/.21,m).r)*close_);
-    vec3 grows=who.y<.42?mix(map_,vec3(.09,.09,.08),(1.-smoothstep(.02,.13,a))*.9):who.y<.7?mix(vec3(.55,.65,.55),vec3(.66,.73,.63),smoothstep(0.,.3,a)):who.y<.92?mix(vec3(.72,.72,.68),vec3(.5,.51,.48),smoothstep(.1,.42,a)):vec3(.76,.4,.1);
-    c=mix(c,grows*(1.+.5*crumbs),on_*(.78+.2*close_));
-    up+=on_*(.018+.03*crumbs)*close_;
-  }
-  n=embossed(n,P,up);
-  how=vec4(.16+.5*(1.-on_)*smoothstep(.6,.75,small.r)*close_,18.,.16,0.);
 }
 /** Snow of last winter: coarse as salt, grey from the dust of the whole spring, and dished by the sun. \`deep\`: how far one looks into it. */
 void firn(vec3 p, vec3 m, vec3 P, float far, float deep, inout vec3 n, inout vec3 c, inout vec4 how){

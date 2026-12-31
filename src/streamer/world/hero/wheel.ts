@@ -81,7 +81,8 @@ function hears(p: Pose, s: State, foot: Frame) {
   let [u, at]: [number, V3 | null] = [0, null]
   for (let i = s.moments.length - 1; i >= 0 && s.tick - s.moments[i]!.tick < 44; i--) {
     const e = s.moments[i]!
-    if (e.kind in SAID || len(sub(e.at, foot.o)) > 22) continue
+    // A bell one hears from the other end of the alp.
+    if (e.kind in SAID || (len(sub(e.at, foot.o)) > 22 && !e.kind.startsWith('bell-'))) continue
     // One noise after the other: the ears stay up.
     const k = between(s.tick - e.tick, 0, 44, 5)
     if (k > u) [u, at] = [k, e.at]

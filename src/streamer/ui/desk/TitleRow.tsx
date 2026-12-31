@@ -3,7 +3,8 @@
 // look.md keeps that for the rainbow names alone.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { pickTitle, stageOfTier } from '../../content/titles'
+import { pickTitle, stageOfTier, titleAfter } from '../../content/titles'
+import { afterwards } from '../../sim/afterwards'
 import type { GameState } from '../../sim/types'
 import { onEvents, useGame } from '../store'
 
@@ -19,6 +20,7 @@ const picked = new Map<string, string>()
 const keyOf = (s: GameState): string => `${s.seed}:${s.clock.day}`
 
 function pick(s: GameState): string {
+  if (afterwards(s)) return titleAfter(s.clock.day - s.shop.from!, s.clock.day)
   const broke = s.money.balance < 20
   const event = s.clock.deadStreak > 0 ? 'afterDeadStream' : broke ? 'broke' : null
   return pickTitle(s.clock.day, stageOfTier(s.audience.inputs.tier), event)

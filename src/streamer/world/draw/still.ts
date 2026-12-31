@@ -2,7 +2,7 @@
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
-import type { Block, Copies, LooseKind, Quat, State, World } from '../types'
+import type { Block, Copies, LooseKind, MapDef, Quat, State, World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, openTexture, pack, PACKED, type GL, type Pass } from './gpu'
 import { lean } from './lean'
@@ -57,10 +57,10 @@ export function blocks(gl: GL, list: readonly Block[]) {
     return { on, first: on.used - n, n }
   }
   const make = (i: number): Made => {
-    const { data } = list[i]!
+    const { data, lays } = list[i]!
     due -= data.length / FLOATS
     found.push(...writings(data, 0, data.length))
-    return (made[i]![0] = lay(pack(data, data.length)))
+    return (made[i]![0] = lay(pack(data, data.length, undefined, lays)))
   }
   /** Draws all that has been noted. */
   const flush = (cost: Counted): void => {
@@ -76,7 +76,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
   const wanted = new Set<number>()
   function* coarser(which: number): Generator<void> {
     wanted.delete(which)
-    const i = Math.floor(which / GRAINS.length), grain = which % GRAINS.length, { data } = list[i]!, n = data.length / FLOATS
+    const i = Math.floor(which / GRAINS.length), grain = which % GRAINS.length, { data, lays } = list[i]!, n = data.length / FLOATS
     if (made[i]![grain + 1]) return
     const { lies, whose } = lean(n, (k, a) => data[k * FLOATS + a]!, Uint32Array.from({ length: n }, (_, k) => k), GRAINS[grain]!)
     yield
@@ -85,7 +85,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
       return
     }
     // What else a corner knows it keeps: which way it looks, its colour, and where on its board it is.
-    const all = pack(data, data.length), out = new Uint8Array(lies.length * PACKED), places = new Float32Array(out.buffer)
+    const all = pack(data, data.length, undefined, lays), out = new Uint8Array(lies.length * PACKED), places = new Float32Array(out.buffer)
     for (let c = 0; c < lies.length; c++) {
       const own = (whose[Math.floor(c / 3)]! * 3 + (c % 3)) * PACKED
       out.set(all.subarray(own, own + PACKED), c * PACKED)
@@ -164,7 +164,7 @@ export interface Drawing { dark?: boolean; most?: number; goes?: Goings; veil?: 
 /** So many copies of others there have been: each has a number of its own among all of them. */
 let known = 0
 /** Every prop once, and where its copies stand. `stays`: nobody ever moves one of them. */
-export function copies(gl: GL, list: readonly Copies[], stays = false) {
+export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: MapDef['lays']) {
   const all = list.reduce((sum, c) => sum + c.n, 0), own = known, away = new Float32Array(GOING * 2)
   known += all
   const rows = Math.max(1, Math.ceil(all / ROW))
@@ -237,10 +237,11 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
     const some = 6000 * FLOATS
     const along = new Float32Array(mesh.n / FLOATS).fill(-1)
     for (const [at, tip] of tips) along.set(tip, at)
+    const lays = axes?.(mesh.data, mesh.n)
     for (let i = 0; i < mesh.n; i += some) {
       const n = Math.min(some, mesh.n - i)
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-      gl.bufferSubData(gl.ARRAY_BUFFER, (i / FLOATS) * PACKED, pack(mesh.data.subarray(i, i + n), n, along.subarray(i / FLOATS)))
+      gl.bufferSubData(gl.ARRAY_BUFFER, (i / FLOATS) * PACKED, pack(mesh.data.subarray(i, i + n), n, along.subarray(i / FLOATS), lays?.subarray((i / FLOATS) * 5)))
       yield
     }
     gl.bindVertexArray(vao)
@@ -403,7 +404,7 @@ export function loose(gl: GL, w: World) {
   const all = copies(gl, kinds.map(({ kind: { id, draw, far, seen, plain }, who }) => ({
     prop: { id, draw, far, seen, plain }, n: who.length, place: new Uint8Array(who.length).fill(255),
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
-  })))
+  })), false, w.map.lays)
   let moved = new Set<number>()
   /** Whoever lies as he lay in the last picture, and as large: nearly all of them. */
   const lay = new Map<number, { at: V3; q: Quat; k: number; tint?: RGB }>()
