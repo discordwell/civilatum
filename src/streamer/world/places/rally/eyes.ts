@@ -22,7 +22,7 @@ export const throughCone: Lens = {
     if (here < IN || here > OUT || p[1] < highAt(here) - 1 || Math.abs(side) > 6 || !along(s, trackAt(here).yaw)) return null
     const tall = towerHigh(s)
     // It falls back when he flies.
-    const back = 10.5 + rise(KICKER.from, GAP.from + 4, here) * 3.6 - rise(GAP.from + 7, OUT, here) * 4.2 + Math.min(4, tall * 0.8)
+    const back = 9.2 + rise(KICKER.from, GAP.from + 4, here) * 3.6 - rise(GAP.from + 7, OUT, here) * 4.2 + Math.min(4, tall * 0.8)
     const from = here - back
     // To his right as far as the rubber lets it, and then over the lip of the kicker, and further out.
     const thin = rise(TUNNEL.mouth - 6, TUNNEL.tip, from), free = rise(TUNNEL.tip, GAP.from + 6, from)
@@ -31,8 +31,8 @@ export const throughCone: Lens = {
     const over = rise(TUNNEL.tip - 1, GAP.from, from) * 3
     const look = trackAt(here + 5, side * 0.8 + 2.4 + rise(KICKER.from, OUT, here) * 1.2).at
     return {
-      at: [x, highAt(from) + mix(4.6, 3.1, thin) + over, z],
-      aim: [look[0], p[1] + 1.5 + tall * 0.4, look[2]],
+      at: [x, highAt(from) + mix(2.4, 2.2, thin) + over, z],
+      aim: [look[0], p[1] + 2.1 + tall * 0.4, look[2]],
       up: [0, 1, 0], wide: 0.9 + rise(KICKER.from, OUT, here) * 0.1, on: [p[0], p[1] + 1.9, p[2]],
     }
   },

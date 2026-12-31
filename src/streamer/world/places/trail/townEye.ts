@@ -30,13 +30,14 @@ export function townEye(site: Site, porch: number): void {
   /** Where the eye wants to be, and what it wants to look at. */
   const wants = (p: V3, yaw: number, fast: number): { o: V3; aim: V3 } => {
     const a = yaw - o.yaw, [dx, dz] = [Math.cos(a), -Math.sin(a)]
-    const back = 10.4 + fast * 0.2
-    let [x, y, z] = [p[0] - dx * back - dz * 2.4, 4, p[2] - dz * back + dx * 2.4]
+    // Low and near: "nearly a post: him bigger" (an art director, 2026-12-31).
+    const back = 8.4 + fast * 0.2
+    let [x, y, z] = [p[0] - dx * back - dz * 2.4, 2.1, p[2] - dz * back + dx * 2.4]
     if (Math.abs(x) < END || (x < END && p[0] > END)) {
       // It stands in a shed, or looks out of one: under the beam.
       const lane = (p[2] > 0 ? 1 : -1) * LANE
       z = lane + clamp(z - lane, -IN, IN)
-      y = 3.3
+      y = 2
       x = Math.min(x, p[0] > END ? END - 0.8 : x)
     } else z = clamp(z, SOUTH, NORTH)
     const near = Math.hypot(x - p[0], z - p[2])
