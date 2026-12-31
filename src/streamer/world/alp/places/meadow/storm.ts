@@ -246,8 +246,8 @@ function eye(s: State, shape: number): Eye | null {
   if (!f) return null
   const t = (s.tick - f.tick) / 60, at = s.ride.at, { way } = along(f, t), right: V3 = [-way[2], 0, way[0]]
   const u = smooth((t - 0.9) / 3.4), off = smooth((T.long - t) / 2.4), narrow = shape < 1 ? 1.35 : 1
-  const far = lerp(6.2, 10.5, u * off) * narrow, side = lerp(-1.6, -3.4, u) + 1.4 * Math.sin(t * 0.35), up = lerp(0.9, 2.6, u) + 2.4 * smooth((t - 5) / 4) * off
-  return { at: add(add(add(at, way, -far), right, side), [0, 1, 0], 2 + up), aim: add(add(at, way, 3 * u), [0, 1, 0], 3.6 - 1.1 * u), up: [0, 1, 0], wide: lerp(0.86, 0.98, u), on: add(at, [0, 2.4, 0]), both: true }
+  const far = lerp(7.8, 10.5, u * off) * narrow, side = lerp(-1.6, -3.4, u) + 1.4 * Math.sin(t * 0.35), up = lerp(0.9, 2.6, u) + 2.4 * smooth((t - 5) / 4) * off
+  return { at: add(add(add(at, way, -far), right, side), [0, 1, 0], 2 + up), aim: add(add(at, way, 3 * u), [0, 1, 0], 2.7 - 0.2 * u), up: [0, 1, 0], wide: lerp(0.86, 0.98, u), on: add(at, [0, 2.4, 0]), both: true }
 }
 
 export function storm(site: Site): void {
