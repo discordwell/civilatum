@@ -11,6 +11,7 @@ import { kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { exposure, weather, type Seen } from './light'
 import { drawMotes } from './motes'
+import { inDanger } from '../land/aside'
 import { TINY } from './moving'
 import { ROWS } from './old'
 import { BEST, easing } from './pace'
@@ -374,7 +375,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.tiles()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
-    k.map!.copies.steps(eye.at, s.fall ? s.fall.him.at : s.ride.kind === 'wheel' && s.ride.danger > 0.05 ? [s.ride.at[0], s.ride.at[1] + 2, s.ride.at[2]] : null, s.tick)
+    k.map!.copies.steps(eye.at, inDanger(s), s.tick)
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)

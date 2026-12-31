@@ -481,6 +481,8 @@ export interface Actor<S = unknown> {
   lap?(me: S): V3 | null
   /** It drives on a road: a red light stops it. */
   traffic?: true
+  /** A thing and nobody: while he is about to fall, or falls, it makes itself small if it stands before the eye. land/aside.ts */
+  yields?: true
   /** Where it is now, for whoever goes about without a body. By places/exit, read by ride/cast.ts. */
   where?(me: S, w: World): V3
 }

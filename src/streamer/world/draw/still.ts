@@ -1,6 +1,7 @@
 // What stands still: blocks of the map, each uploaded once, and the copies of props, of which only a short list of who
 // is in the picture goes to the graphics card each frame.
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
+import { BY, goesOn, inTheWay, sizeOf, type Danger } from '../land/aside'
 import { room, ROOM } from '../ride/careye'
 import { type Block, type Copies, type Quat, type State, type World } from '../types'
 import { sees, seesBox, type Planes } from './eye'
@@ -70,9 +71,6 @@ interface Stand { from: number; to: number; x: number; y: number; z: number; r: 
 /** Metres of a square in which they are asked together, and how many at the most. */
 const YARD = 28, MANY = 24
 const PLAINLY: RGB = [1, 1, 1]
-/** Who steps aside for him: how large at least and at the most (m, half), and in how many ticks he is gone and back. */
-const BY = { least: 0.45, most: 3.4, goes: 8, back: 18 }
-const clamp = (x: number): number => Math.min(1, Math.max(0, x))
 /** Nobody's ground is -1 to the shaders. */
 const whose = (place: number) => (place < MOST_PLACES ? place : -1)
 
@@ -208,44 +206,34 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       if (other) encircle(kinds.find((k) => i < k.from + k.n)!, i)
       return other
     },
-    /** Whatever small thing (a mug, a sign) stands between the eye and him makes itself small, all of it and in a few ticks, and is there again when it is in nobody's way: `him` is null
-     * as long as he is in no danger. Bigger things the eye goes round by itself (ride/eye.ts). `tick` as the state counts. */
-    steps(eye: V3, him: V3 | null, tick: number) {
+    /** Whoever is in the way of the eye while he is in danger (land/aside.ts) makes himself small, and is there again when that is over: then `him` is null. `tick` as the state counts. */
+    steps(eye: V3, him: Danger | null, tick: number) {
       if (!him && !stepped.size) return void (stepsAt = tick)
       finish()
-      const gone = Math.max(0, Math.min(10, tick - stepsAt))
+      const ticks = Math.max(0, Math.min(10, tick - stepsAt))
       stepsAt = tick
-      // Who is in the way it looks for every fourth tick; they go and come in every picture.
       if (!him) hides.clear()
+      // It looks for them every fourth tick; they go and come in every picture.
       else if (tick - looked >= 4 || tick < looked) {
         looked = tick
-        hides.clear()
-        const [dx, dy, dz] = [him[0] - eye[0], him[1] - eye[1], him[2] - eye[2]] as const, long = dx * dx + dy * dy + dz * dz || 1
         small ??= kinds.filter((k) => k.r >= BY.least && k.r <= BY.most).flatMap((k) => k.stands)
         for (const t of small) {
-          const ax = t.x - him[0], az = t.z - him[2], near = t.r + 14
+          const ax = t.x - him.at[0], az = t.z - him.at[2], near = t.r + 14
           if (ax * ax + az * az > near * near) continue
-          for (let i = t.from; i < t.to; i++) {
-            const j = i * 4, x = round[j]! - eye[0], y = round[j + 1]! - eye[1], z = round[j + 2]! - eye[2], r = round[j + 3]!
-            const u = (x * dx + y * dy + z * dz) / long
-            // What is before the lens counts as well; what he is at himself does not.
-            if (u < -0.1 || u > 0.86 || r < BY.least || r > BY.most) continue
-            const bx = x - dx * u, by = y - dy * u, bz = z - dz * u, room = r * 0.8 + 0.75 * Math.max(0.35, u)
-            if (bx * bx + by * by + bz * bz < room * room) hides.add(i)
-          }
+          for (let i = t.from; i < t.to; i++) if (inTheWay(eye, him, round[i * 4]!, round[i * 4 + 1]!, round[i * 4 + 2]!, round[i * 4 + 3]!)) hides.add(i)
         }
       }
       for (const i of hides) if (!stepped.has(i)) stepped.set(i, { k: 1, own: frames.slice(i * 16 + 3, i * 16 + 12) })
       let [first, last] = [Infinity, -1]
       for (const [i, it] of stepped) {
         const was = it.k
-        it.k = clamp(it.k + (hides.has(i) ? -gone / BY.goes : gone / BY.back))
+        it.k = goesOn(it.k, hides.has(i), ticks)
         if (it.k === was && it.k < 1) continue
-        const size = Math.max(0.002, it.k * it.k * (3 - 2 * it.k))
+        const size = Math.max(0.002, sizeOf(it.k))
         for (let a = 0; a < 9; a++) frames[i * 16 + 3 + a] = it.own[a]! * size
         first = Math.min(first, i)
         last = Math.max(last, i)
-        if (it.k === 1) stepped.delete(i)
+        if (it.k === 1 && !hides.has(i)) stepped.delete(i)
       }
       if (last >= 0) this.sent(last + 1, first)
     },

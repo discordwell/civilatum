@@ -36,7 +36,7 @@ function lies(site: Site, name: string, [x, z, yaw, plate]: Where): Frame {
 export function mug(site: Site, ...where: Where): void {
   const f = stood(site, 'mug', where), { o } = f, [x, y, z] = o
   site.actor<{ rings: number; n: number }>({
-    id: `bit-mug-${Math.round(x)}-${Math.round(z)}`, at: o, wakes: 40, seen: 130,
+    id: `bit-mug-${Math.round(x)}-${Math.round(z)}`, at: o, wakes: 40, seen: 130, yields: true,
     begin: () => ({ rings: -1e6, n: 0 }),
     step() {},
     body: () => [{ shape: 'post', f: { ...f, o: add(o, f.y, 0.8) }, half: [0.7, 0.8, 0.7], floor: 'stone', bounce: 0.35 }],

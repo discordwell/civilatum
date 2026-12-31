@@ -12,6 +12,7 @@ import { spray } from '../ride/spray'
 import { write } from '../signs/hand'
 import { drawUnasked } from '../unasked'
 import type { Shot, State, Style, V3, World } from '../types'
+import { makesWay, shrinks } from './aside'
 import { begins, boxOf, keep } from './kept'
 import { boxSeen } from './lens'
 
@@ -47,14 +48,20 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   begins(level)
   let seen = rooms.get(w)
   if (!seen) rooms.set(w, (seen = { picture: 0, of: new Map() }))
-  const now = ++seen.picture
+  const now = ++seen.picture, left = all ? null : makesWay(w, s, shot.at)
   for (const [i, a] of w.actors.entries()) {
     const me = s.cast[a.id]
     if (me === undefined || far(a.at, shot.at) >= (a.seen ?? a.wakes ?? 120) + 60) continue
     const last = seen.of.get(a.id), away = !all && !a.roams && !!last && !inSight(last, shot)
     if (away && now - last.at < AGAIN * (level > 1 ? 2 : 1) + (i % 5)) continue
     let room: { low: V3; high: V3 } | null = null
-    if (a.roams) {
+    const k = left && !away ? left(a, last) : 1
+    if (k < 1 && last) {
+      const from = sink.n
+      if (k > 0) a.draw(me, sink, s, shot, w)
+      shrinks(sink, from, k, last)
+      room = last
+    } else if (a.roams) {
       const from = sink.n
       a.draw(me, sink, s, shot, w)
       if (sink.n > from) room = !last || now - last.at > 3 ? boxOf(sink.data, from, sink.n) : last
