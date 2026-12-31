@@ -34,6 +34,10 @@ const WHERE: Readonly<Record<Flower, readonly [wide: number, share: number, many
   cornflower: [22, 0.2, 0.5, (h) => h.hem * (1 - rise(-30, 20, -h.north - 60)) * (1 - h.damp)],
   sorrel: [29, 0.36, 0.5, (h) => h.stand * 0.8 + 0.3 * h.hem],
   aster: [14, 0.38, 0.7, (h) => Math.max(1 - rise(5, 22, h.rim), 0.5 * rise(220, 290, h.north) * h.low) * (1 - rise(1.2, 2.4, h.grass))],
+  gentian: [9, 0.5, 0, () => 0],
+  edelweiss: [9, 0.5, 0, () => 0],
+  campion: [9, 0.5, 0, () => 0],
+  houseleek: [9, 0.5, 0, () => 0],
 }
 
 /** Rows of soft hills, 0 to 1, made once: looked up they are ten times as quick as worked out, and nobody sees that they come again after 256 steps. */

@@ -81,16 +81,6 @@ function mill(site: Site): void {
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; box(s, { o: [213, 52 + Math.sin(a) * 9.6, -56 + Math.cos(a) * 9.6], x: [1, 0, 0], y: [0, Math.sin(a), Math.cos(a)], z: [0, Math.cos(a), -Math.sin(a)] }, [1.6, 1.4, 0.2], TIMBER, ALP.board) }
   }, { ...solid, floor: 'wood', seen: 600 })
 }
-/** The needle in the clouds with its chapel. */
-function needle(site: Site): void {
-  const [x, z] = [352, -196]
-  site.draw((s) => {
-    tube(s, ([[-60, 26], [-8, 19], [20, 14], [44, 10], [58, 8.5], [60, 7]] as const).map(([y, r]) => ring([x, y, z], r)), { c: GREY, stuff: ALP.rock, segs: 22, wave: (a, i) => 0.13 * Math.sin(a * 3 + i * 1.3) + 0.08 * Math.sin(a * 7 - i) })
-    box(s, at([x, 64.5, z]), [3.4, 4.5, 4], CREAM, ALP.wall)
-    s.room(12)
-    for (const k of [1, -1]) s.quad([x - 4.4 * k, 68.4, z - 5], [x, 73, z - 5], [x, 73, z + 5], [x - 4.4 * k, 68.4, z + 5], unit([-k, 1, 0]), ROOF, ALP.shingle)
-  }, { ...solid, floor: 'stone', seen: 1200 })
-}
 /** The wall in the north. */
 function wall(site: Site): void {
   site.draw((s) => {
@@ -106,7 +96,7 @@ function wall(site: Site): void {
 
 const STAND: Readonly<Record<string, (site: Site) => void>> = {
   alp: wall,
-  hut, tree: appleTree, meadow: greg, brook: mill, rocks: needle,
+  hut, tree: appleTree, meadow: greg, brook: mill,
   wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-60, -336, 5.4, 250], [10, -344, 5, 240], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
 }
 /** What stands for a place that is not built yet. */

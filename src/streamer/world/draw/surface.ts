@@ -2,6 +2,7 @@
 // of their own (soil.ts, waves.ts). Written for the owner's Mac too: no pow, sqrt or log of less than nothing, and
 // nothing that can be zero is normalized.
 import { ALP, LIKE, type AlpStuff } from '../alp/stuff'
+import { HIGH } from './alp/high'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
@@ -208,6 +209,9 @@ ${MATTER}
 ${CHEESE}
 ${CARDBOARD}
 ${READ}
+#if AS_ALP
+${HIGH}
+#endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
  * What the light is like there, its colour and where it falls, stays.
@@ -220,8 +224,10 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
 void main(){
   float K=S, pale=0.;
 #if AS_ALP
+  float alp_=K; // which stuff of the alp it is: rock, snow and ice are in alp/high.ts
   // The alp's own stuffs (alp/stuff.ts). Whichever has no look of its own yet has the island's nearest one.
   if(K>49.5&&K<99.5) K=${(Object.keys(ALP) as AlpStuff[]).map((k) => `K==${ALP[k]}.?${LIKE[k]}.:`).join('')}0.;
+  if(alp_==ALP_ROCK) K=MATT;
 #endif
   // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
@@ -508,6 +514,11 @@ void main(){
 #endif
   if(!raw&&kind==CRUMPLE&&c.r>c.g*.82) c*=mix(vec3(.51,.735,1.),vec3(1.),clamp(how.x*25.,0.,1.));
 #endif
+#if AS_ALP && !defined(HERO)
+  float deep_=clamp((C.b-C.r)*2.4,0.,1.);
+  if(alp_==ALP_ROCK) gneiss(q3,m3,P,far,n,c,how);
+  if(alp_==ALP_SNOW) firn(q3,m3,P,far,deep_,n,c,how);
+#endif
   // Rain makes everything that lies open shine.
   if(WET>0.) { how.x=max(how.x,1.1*WET*smoothstep(.3,.9,n.y)); how.y=mix(how.y,70.,WET); c*=1.-.22*WET*max(n.y,0.); }
 #if AS_TOY
@@ -602,6 +613,13 @@ void main(){
     vec3 tone_=K==METAL?c*1.6:vec3(1.);
     lit+=glow*tone_*shine*how.x*sun*(K==METAL?.55:.3);
     lit+=mirrored(reflect(way,n),r,.5/how.y*10.)*tone_*how.x*(K==METAL?.45:fresnel*.8);
+  }
+#endif
+#if AS_ALP && !defined(HERO)
+  if(alp_==ALP_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
+  if(alp_==ALP_ICE){
+    float body; lit=iceLit(c,n,P,way,sun,r,body);
+    if(film.y>.5){ cover=max(floor(body*4.+grainy()*.9),1.)*.25; }
   }
 #endif
 #ifndef HERO

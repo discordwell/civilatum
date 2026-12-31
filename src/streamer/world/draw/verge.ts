@@ -6,7 +6,7 @@ import { layerOf, RELIEFS } from './relief'
 
 /** Which lies on which: the higher number on the lower one. Turf grows round a path of earth and hangs over it. */
 export const LIES: Readonly<Record<Floor, number>> = {
-  wood: 16, metal: 15, plate: 14, rubber: 13, road: 12, stone: 11, cloth: 10, paper: 9, card: 8, grass: 6, dirt: 5, mud: 4, sand: 3, wet: 2, ice: 1, glass: 1, cloud: 0,
+  wood: 16, metal: 15, plate: 14, rubber: 13, road: 12, stone: 11, cloth: 10, paper: 9, card: 8, grass: 6, dirt: 5, mud: 4, sand: 3, wet: 2, ice: 1, glass: 1, cloud: 0, snow: 17,
 }
 /** How ragged it breaks (m), and how round its edge is (m). */
 const BREAKS: Readonly<Partial<Record<Floor, readonly [ragged: number, round: number]>>> = {

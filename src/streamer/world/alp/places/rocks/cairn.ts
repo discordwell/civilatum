@@ -1,0 +1,102 @@
+import { add, tube, turned, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { clamp } from '../../../land/noise'
+import { say } from '../../../ride/moments'
+import { wrap } from '../../../ride/tuning'
+import type { Body, Many, Prop, Site, State } from '../../../types'
+import { bell } from '../../bells'
+import { ALP } from '../../stuff'
+import { lumps, stone, type Stone } from './skin'
+
+// Nine stones, one on the other, each put there by somebody who had come up. They lie round in a spiral, each a sixth of a turn further than the one below, and as each leans a little one can ride up on them: from stone to stone, and each gives under him.
+
+export const CAIRN = { x: 141, z: -274, y: 99.4 } as const
+const TURN = Math.PI / 3, FIRST = (278 + 30) * (Math.PI / 180), LEANS = 0.2, STEP = 0.22
+interface Slab { f: Frame; half: V3; round: number; /** The angle of its middle, and how far from the axis one rides on it. */ a: number; r: number; high: number }
+const SLABS: readonly Slab[] = (() => {
+  const out: Slab[] = []
+  let high = CAIRN.y + 0.2 + 0.1 * 6.4
+  for (let i = 0; i < 9; i++) {
+    const r = 6.4 - 0.43 * i, a = FIRST + i * TURN
+    if (i) high += LEANS * 0.5 * (r + 0.43 + r) + STEP
+    const thick = i ? 0.2 * r + 0.55 : 1.6, back = 0.34 * r, out_ = r + 1.2, ahead = r * 0.5 + (i < 8 ? 1.7 : 1.2), behind = r * 0.5 + 0.12
+    const v = (out_ - back) / 2, u = (ahead - behind) / 2, f0 = turned([0, 0, 0], Math.atan2(-Math.cos(a), -Math.sin(a)), 0, Math.atan(LEANS))
+    // Its middle: from the axis so far out, so far on; and its top goes through (r, high).
+    const o: V3 = [CAIRN.x + Math.cos(a) * v - Math.sin(a) * u, high + LEANS * u, CAIRN.z + Math.sin(a) * v + Math.cos(a) * u]
+    out.push({ f: { ...f0, o: add(o, f0.y, -thick / 2) }, half: [(ahead + behind) / 2, thick / 2, (out_ + back) / 2], round: 24 - i, a, r, high })
+  }
+  return out
+})()
+/** The way up, a point every ten degrees. */
+const WAY: readonly V3[] = [[CAIRN.x - 16, CAIRN.y, CAIRN.z - 12], [CAIRN.x - 10.5, CAIRN.y, CAIRN.z - 8.9], [CAIRN.x - 5, CAIRN.y, CAIRN.z - 6.9], ...SLABS.flatMap(({ a, r, high }, i) => [-25, -15, -5, 5, 15, 25].map((d): V3 => { const b = a + (d * Math.PI) / 180, k = r - (0.43 * d) / 60; return [CAIRN.x + Math.cos(b) * k, high + LEANS * k * Math.sin((d * Math.PI) / 180) + (i ? 0 : 0), CAIRN.z + Math.sin(b) * k] }))]
+const SKIN: RGB = [0.52, 0.51, 0.49]
+const slab = ({ half: [x, y, z], round }: Slab, i: number): Stone => ({ seed: 300 + i * 17, r: [x * 1.02, y * 1.02, z * 1.02], round, rough: 0.34,
+  planes: [[[1, 0, 0], 1], [[-1, 0, 0], 1], [[0, 1, 0], 1], [[0, -1, 0], 1], [[0, 0, 1], 1], [[0, 0, -1], 1], [[1, 0, 1], 1.18 + 0.1 * Math.sin(i * 3)], [[-1, 0, 1], 1.22 + 0.1 * Math.sin(i * 5)], [[1, 0, -1], 1.15], [[-1, 0, -1], 1.14], [[1, 0.35, 0.3], 1.05], [[-0.3, -0.5, 1], 1.02]] })
+const PROPS: readonly Prop[] = SLABS.map((it, i) => ({
+  id: `cairn${i}`, seen: 900,
+  draw: (s) => stone(s, slab(it, i), 14, (p, n) => { const k = 0.9 + 0.14 * lumps(p, 2.6, i) + 0.07 * n[1] + 0.12 * (((i * 7) % 5) / 4 - 0.5); return [SKIN[0] * k, SKIN[1] * k, SKIN[2] * k] }, ALP.rock),
+  far: (s) => stone(s, slab(it, i), 5, SKIN, ALP.rock),
+}))
+/** How each has tipped, along and across, and how fast; and on which he is. */
+interface Me { tips: [number, number, number, number][]; on: number }
+const tipped = ({ f }: Slab, [a, b]: readonly number[]): Frame => {
+  const y = add(add(f.y, f.x, a!), f.z, b!), l = Math.hypot(...y), up: V3 = [y[0] / l, y[1] / l, y[2] / l], x = add(f.x, up, -(f.x[0] * up[0] + f.x[1] * up[1] + f.x[2] * up[2])), k = Math.hypot(...x), ax: V3 = [x[0] / k, x[1] / k, x[2] / k]
+  return { o: f.o, x: ax, y: up, z: [ax[1] * up[2] - ax[2] * up[1], ax[2] * up[0] - ax[0] * up[2], ax[0] * up[1] - ax[1] * up[0]] }
+}
+export function cairn(site: Site): void {
+  site.actor<Me>({
+    id: 'rocks.cairn', at: [CAIRN.x, CAIRN.y + 5, CAIRN.z], wakes: 500, seen: 900,
+    begin: () => ({ tips: SLABS.map(() => [0, 0, 0, 0]), on: -1 }),
+    step(me, s) {
+      const on = under(me, s)
+      if (on !== me.on && on >= 0) say(s, 'knock', 1, SLABS[on]!.f.o, 0.35 + 0.05 * on, 'stone')
+      me.on = on
+      if (on >= 0) leads(s, on)
+      me.tips.forEach((t, i) => {
+        const { f, half } = SLABS[i]!
+        let [a, b] = [0, 0]
+        if (i === on) {
+          const d: V3 = [s.ride.at[0] - f.o[0], s.ride.at[1] - f.o[1], s.ride.at[2] - f.o[2]]
+          // It gives towards where he stands, those higher up more.
+          a = (0.02 + 0.003 * i) * clamp((d[0] * f.x[0] + d[1] * f.x[1] + d[2] * f.x[2]) / half[0], -1, 1)
+          b = (0.028 + 0.004 * i) * clamp((d[0] * f.z[0] + d[1] * f.z[1] + d[2] * f.z[2]) / half[2], -1, 1)
+        }
+        t[2] += ((a - t[0]) * 90 - 7 * t[2]) / 60
+        t[3] += ((b - t[1]) * 90 - 7 * t[3]) / 60
+        t[0] += t[2] / 60
+        t[1] += t[3] / 60
+      })
+    },
+    draw() {},
+    copies: (me) => me.tips.map((t, i): Many => { const f = tipped(SLABS[i]!, t); return { prop: PROPS[i]!, n: 1, at: Float32Array.from([...f.o, ...f.x, ...f.y, ...f.z]) } as unknown as Many }),
+    body: (me): Body[] => me.tips.map((t, i) => ({ shape: 'box', f: tipped(SLABS[i]!, t), half: SLABS[i]!.half, floor: 'stone' })),
+  })
+  site.way({ id: 'cairn', points: WAY, pull: 2.2 })
+  // Two sticks of larch, wedged between the last stones, and the bell between them.
+  const { high } = SLABS[8]!, o: V3 = [CAIRN.x, high + 5.3, CAIRN.z], bark: RGB = [0.42, 0.36, 0.3]
+  site.draw((s) => {
+    for (const [x, z, k] of [[1.9, -1.1, 0.4], [-1.7, -1.5, 0.35], [-0.2, 2, 0.32]] as const) tube(s, [0, 0.3, 0.6, 0.85, 1.12].map((u, i) => ({ o: [o[0] + x * (1 - u) + 0.1 * Math.sin(i * 2 + x), high - 0.5 + (o[1] - high + 0.7) * u, o[2] + z * (1 - u) + 0.1 * Math.cos(i * 3)] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: k * (0.75 - 0.35 * u), rz: k * (0.75 - 0.35 * u) })), { c: bark, stuff: ALP.bark, segs: 9, wave: (a, i) => 0.12 * Math.sin(a * 3 + i) })
+    tube(s, [-0.35, -0.1, 0.15].map((y) => ({ o: [o[0], o[1] + y, o[2]] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.3, rz: 0.3 })), { c: [0.6, 0.5, 0.36], stuff: ALP.rope, segs: 10 })
+  }, { seen: 500 })
+  bell(site, { id: 'cairn', at: [o[0], o[1] - 0.3, o[2]], note: 10 })
+}
+/** Up there everybody goes at a walk, and round: hands off he follows the stones, and whoever steers does it himself. */
+function leads(s: State, on: number): void {
+  const r = s.ride
+  if (r.kind !== 'wheel' || r.v < 0.3) return
+  const { a, r: far } = SLABS[on]!, b = Math.atan2(r.at[2] - CAIRN.z, r.at[0] - CAIRN.x), d = wrap(b - a), going = Math.cos(r.yaw) * -Math.sin(b) - Math.sin(r.yaw) * Math.cos(b)
+  const most = on === 8 && d > 0.1 ? 1.3 : 3.5
+  if (r.v > most) r.v += (most - r.v) * 0.09
+  // Down again he goes as he likes.
+  if (s.input.lean < -0.1 || going < 0.2) return
+  const off = Math.hypot(r.at[0] - CAIRN.x, r.at[2] - CAIRN.z) - (far - 0.43 * clamp(d / TURN + 0.0, -0.5, 0.5)), want = wrap(-Math.atan2(Math.cos(b), -Math.sin(b)) - clamp(off * 0.45, -0.7, 0.7) - r.yaw)
+  r.yaw += clamp(want * 0.12, -0.034, 0.034) * clamp(r.v)
+}
+function under(me: Me, s: State): number {
+  if (s.fall || s.ride.air) return -1
+  const [x, y, z] = s.ride.at
+  for (let i = 8; i >= 0; i--) {
+    const { f, half } = SLABS[i]!, d: V3 = [x - f.o[0], y - f.o[1], z - f.o[2]], on = (a: V3): number => d[0] * a[0] + d[1] * a[1] + d[2] * a[2]
+    if (Math.abs(on(f.x)) < half[0] && Math.abs(on(f.z)) < half[2] && Math.abs(on(f.y) - half[1]) < 0.7) return i
+  }
+  return -1
+}
