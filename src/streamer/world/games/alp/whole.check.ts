@@ -1,13 +1,13 @@
 // tsx src/streamer/world/games/alp/whole.check.ts [good|average|beginner|all] [seed] [v]
 // The whole of the game, from the dark in the cellar to the night after the great bell, played by three pairs of hands: when they are out in the sun, when each bell rings, who is brought home, when the great one rings, and when they are all together in the yard. `v` says what happens as it happens.
 // It fails when somebody cannot get through. Whatever hangs higher than these hands can climb has a check of its own in its place; here they are set down beside it after a minute, and it says so.
-import { bellsOf, GREAT, middleOf } from '../../alp/bells'
+import { bellsOf, GREAT } from '../../alp/bells'
 import { liftsOf } from '../../isle/lift'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { State } from '../../types'
 import { game, type Rules } from '.'
-import { hands, SKILLS, type Skill } from './hands'
+import { hands, SKILLS, stand, type Skill } from './hands'
 
 const [who = 'all', seed = '1', v] = process.argv.slice(2), w = buildNow(game.map), clock = (t: number): string => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`
 const MOST = 60 * 60 * 40
@@ -23,7 +23,7 @@ function play(skill: Skill): void {
     game.step(r, s, w, keys)
     // He has given up: somebody lifts him up beside it.
     const id = me.gave.length > gave ? me.gave.at(-1)! : null, b = id && bellsOf(w).find((a) => a.bell.id === id)?.bell
-    if (b) { const o = middleOf(s, b); helped.add(id); s.fall = null; s.rail = null; Object.assign(s.ride, { at: [o[0], w.solid.under(o[0], o[1] - 1, o[2])?.y ?? o[1] - 3, o[2]], v: 0, vy: 0, air: 0, lean: 0, leanV: 0 }) }
+    if (b) { helped.add(id); s.fall = null; s.rail = null; Object.assign(s.ride, { at: stand(w, s, b), v: 0, vy: 0, air: 0, lean: 0, leanV: 0 }) }
     if (s.fall?.tick === s.tick) falls++
     if (s.lost === s.tick) lost++
     for (const m of s.moments) if (m.tick === s.tick) {

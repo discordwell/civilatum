@@ -2,16 +2,12 @@ import type { Site } from '../types'
 import { mown, type Sown } from './flora/sown'
 import { BESIDE, homeLantern, lanterns } from './lanterns'
 import { welcomes } from './homes'
-import { DOOR, FLOOR, ROOM } from './places/yard/stone'
 import { needle } from './standins/needle'
 import { posts, WHERE } from './standins/posts'
 
-// All that the game of the alp (games/alp/) sets down itself, in no place's name: the way out of the cellar, the lanterns of the way home, what stays where somebody lives, and stand-ins for whatever its places have not made yet. It comes last of all, so that it sees what is there.
+// All that the game of the alp (games/alp/) sets down itself, in no place's name: the lanterns of the way home, what stays where somebody lives, and stand-ins for whatever its places have not made yet. It comes last of all, so that it sees what is there.
 
-const MID = (DOOR.from + DOOR.to) / 2
 export function gameOf(site: Site): void {
-  // Whoever only holds W comes out through the door, under the bell that hangs in it, and down to where one sees everything.
-  site.way({ id: 'out', pull: 6, points: ([[8, ROOM.z0 + 6], [8, -14], [10, 12], [MID, 34], [MID, 46], [MID, 58], [11, 74], [4, 88], [0, 96]] as const).map(([x, z]) => [x, FLOOR, z] as const) })
   lanterns(site)
   homeLantern(site, 6, 90)
   welcomes(site)

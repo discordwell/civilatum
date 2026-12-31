@@ -5,7 +5,7 @@ import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input, State, World } from '../../types'
 import { game, type Rules } from '.'
-import { hands } from './hands'
+import { hands, stand } from './hands'
 
 const w: World = buildNow(game.map)
 function begins(kept?: unknown): { s: State; r: Rules; goes(keys: Input | 'hands', until: () => boolean, most: number): number } {
@@ -42,9 +42,7 @@ it('every bell rings for whoever stands right under it', () => {
     const { s, r, goes } = begins({ bells: ['yard'], at: [0, 23, 90, 0] })
     goes({}, () => false, 2)
     r.bells = []
-    const y = w.solid.under(b.at[0], b.at[1] - (b.size ?? 2.2) * 1.05, b.at[2])?.y
-    expect(y, `${b.id} hangs over something`).toBeDefined()
-    Object.assign(s.ride, { at: [b.at[0], y, b.at[2]], v: 0 })
+    Object.assign(s.ride, { at: stand(w, s, b), v: 0 })
     goes({}, () => s.moments.some((m) => m.kind === 'bell' && m.what === b.id), 30)
     expect(s.moments.some((m) => m.kind === 'bell' && m.what === b.id), b.id).toBe(true)
   }
