@@ -1,6 +1,6 @@
 import { say } from '../../ride/moments'
 import { gateOf } from '../../places/heap/gate'
-import { ACTS, rampHalf } from '../../places/heap/way/acts'
+import { ACTS, rampHalf, refereeOf } from '../../places/heap/way/acts'
 import { beside, locate } from '../../places/heap/way/route'
 import type { State, V3, World } from '../../types'
 import { drop, mark, putBack } from './boxes'
@@ -8,9 +8,11 @@ import { go } from './hand'
 import { DOWN, type Cursor } from './state'
 
 // The last act of the way up in 1.0, the ramp out over nothing: there it is again. Plank after plank turns blue under him, and goes as soon as he is off it. It never gets as far as
-// he is, and what is behind him is back before he could need it: the way is as hard as it was.
+// he is, and what is behind him is back before he could need it: the way is as hard as it was. A fine joke, once: whoever has fallen out there has all of it until he is past ("three falls of four, because
+// it pulls the road from under me", a stranger, 2026-12-31).
 
 const RAMP = ACTS.at(-1)!
+const fellThere = (s: State): boolean => (refereeOf(s)?.falls[ACTS.length - 1] ?? 0) > 0
 /** How long a plank is, how far behind him it goes, how long that takes, and for how long it is gone. */
 const LONG = 2.9, BEHIND = 4.2, NOTICE = 0.5, GONE = 4
 const name = (n: number): string => `r${n}`
@@ -18,7 +20,7 @@ const name = (n: number): string => `r${n}`
 /** True while it is at it. */
 export function stepRamp(me: Cursor, s: State, w: World): boolean {
   const r = s.ride, here = r.kind === 'wheel' && r.at[1] > 30 && !s.held && !gateOf(s)?.shut ? locate(r.at, 5) : null
-  const on = !!here && !s.fall && here.d > RAMP.from + 1 && here.d < RAMP.to + 6
+  const on = !!here && !s.fall && !fellThere(s) && here.d > RAMP.from + 1 && here.d < RAMP.to + 6
   if (!on) {
     if (!me.boxes.some((b) => b.id[0] === 'r')) return false
     // He is off it: all of it is there again.
