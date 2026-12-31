@@ -83,7 +83,7 @@ void mouthed(inout vec3 q,inout vec3 n){
     vec3 a=felt_(q,0.), b=felt_(q,1.);
     q=mix(a,b,data.y);
     // How far in it goes: shut, or with his teeth together, hardly at all; and only a little open it is dark right behind his lips, or from the side one sees through him there.
-    float in_=.004+mix(.02,.36,smoothstep(.2,.7,g)*(1.-.96*GRIT))*pow(max(0.,sin(3.14159*data.y)),.75)*pow(max(0.,1.-data.x*data.x),.4);
+    float in_=.004+mix(.02,.36,smoothstep(.2,.5,g)*(1.-.96*GRIT))*pow(max(0.,sin(3.14159*data.y)),.75)*pow(max(0.,1.-data.x*data.x),.4);
     q.x-=in_;
     q=cheated(q,from-vec3(in_,0.,0.));
     n=normalize(vec3(.35+sin(3.14159*data.y),-cos(3.14159*data.y),-.8*data.x));
@@ -99,7 +99,7 @@ void mouthed(inout vec3 q,inout vec3 n){
     // It lies in the jaw and goes down with it; its tip comes up when he calls out.
     float tip=smoothstep(-.2,1.,q.x);
     q.y-=.13*exp(-sq(q.z/.12))*smoothstep(-.2,.6,q.y);
-    q=vec3(.565,-.3,0.)+q*vec3(.2,.045,.13*(1.-.35*PUCKER))*mix(.2,1.,smoothstep(.2,.6,g));
+    q=vec3(.565,-.3,0.)+q*vec3(.2,.045,.13*(1.-.35*PUCKER))*mix(.2,1.,smoothstep(.2,.38,g));
     q.y+=.05*tip*g;
     q.xy=swung(q.xy,jaw()*.93);
     q=cheated(q,vec3(.6,-.3,0.));
