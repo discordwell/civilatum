@@ -1,8 +1,8 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/roll/signs.check.ts [climbs] [first seed]
 // Somebody who has never been in the wire basket and does what the picture tells him, and nothing else: how often he falls, by what was told until 2026-12-31 and by what tells.ts
 // tells. He does not know which way A and D go there, seen from the side; out of habit he steers as he did on the way up; he answers as late as the beginner of people.ts.
-// The same seeds have the same whims in both. How clumsy he is was fitted to the old signs alone, by the half hour of a stranger (17 falls in one climb, 7 of them jumps, too short,
-// too soon or not made at all). `V=1` lists where he fell.
+// The same seeds have the same whims in both. How clumsy he is was set by the old signs alone, after the half hour of a stranger (17 falls in one climb, 7 of them jumps, too short,
+// too soon or not made at all); he is still gentler than that one was, 7 falls. `V=1` lists where he fell.
 import { leapsOf, jumpAt } from './bot'
 import { courseOf } from './course'
 import { create, step } from './engine'
