@@ -34,19 +34,20 @@ const shapes = new WeakMap<Prop, { r: number; high: number }>()
 /** All that has been set down or lies loose within `far` metres and is as high as a table, trees and all, each as a post as wide as it is: for an eye that wants to see past it. What is not solid goes thin before him
  * (types.ts Prop), and stands there again as soon as he is not behind it. */
 export function standsNear(w: World, s: State, at: V3, far: number): readonly Crown[] {
-  const moved = new Map(s.loose.map((l) => [l.i, l.at])), near = (x: number, z: number): boolean => Math.hypot(x - at[0], z - at[2]) < far
-  const loose = w.loose.flatMap(({ kind, at: home }, i): Crown[] => {
+  const out: Crown[] = [], moved = new Map(s.loose.map((l) => [l.i, l.at])), near = (x: number, z: number): boolean => (x - at[0]) ** 2 + (z - at[2]) ** 2 < far * far
+  w.loose.forEach(({ kind, at: home }, i) => {
     const [x, y, z] = moved.get(i) ?? home, [a, high, b] = kind.half
-    return high < 0.4 || !near(x, z) ? [] : [{ x, z, low: y - high, high: y + high, r: Math.max(a, b) }]
+    if (high >= 0.4 && near(x, z)) out.push({ x, z, low: y - high, high: y + high, r: Math.max(a, b) })
   })
-  return loose.concat(w.copies.flatMap(({ prop, at: all, n }) => Array.from({ length: n }, (_, i) => i * 15).flatMap((k): Crown[] => {
+  for (const { prop, at: all, n } of w.copies) for (let k = 0; k < n * 15; k += 15) {
     const [x, y, z] = [all[k]!, all[k + 1]!, all[k + 2]!]
-    if (!near(x, z)) return []
+    if (!near(x, z)) continue
     let shape = shapes.get(prop)
     if (!shape) shapes.set(prop, (shape = shapeOf(prop)))
     const size = Math.hypot(all[k + 6]!, all[k + 7]!, all[k + 8]!), high = shape.high * size
-    return high < 0.8 ? [] : [{ x, z, low: y, high: y + high, r: shape.r * size }]
-  })))
+    if (high >= 0.8) out.push({ x, z, low: y, high: y + high, r: shape.r * size })
+  }
+  return out
 }
 /** So much room it wants to the leaves, in metres. */
 const ROOM = 0.7

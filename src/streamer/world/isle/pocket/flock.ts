@@ -6,6 +6,7 @@ import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
 import { waterAt } from '../../ride/water'
 import { DT, clamp, wrap } from '../../ride/tuning'
+import { folderOf } from '../cursor/state'
 import type { Flock, Shot, State, V3, Wheel, World } from '../../types'
 import { hop } from './hop'
 import { ways } from './kind'
@@ -59,9 +60,9 @@ export function call(s: State, r: Wheel, kin: Kin = 'flock'): void {
   f.all.push({ at: [r.at[0] + ahead[0] * a + right[0] * b, r.at[1], r.at[2] + ahead[2] * a + right[2] * b], yaw: r.yaw + side * 1.6, v: 0, hop: 0, vy: 6, tick: s.tick, leaves: 0 })
 }
 
-/** Where he belongs now: null as long as he who leads them has not gone that far. */
-function placeOf(f: Flock, i: number, w: World, row: Row, tick: number): number[] | null {
-  const [behind, aside] = row[i]!, before = Math.max(0, -behind)
+/** Where he belongs now: null as long as he who leads them has not gone that far. `alone`: on this side of him only, 1 his right, and those who have their place on the other one behind them. */
+function placeOf(f: Flock, i: number, w: World, row: Row, tick: number, alone = 0): number[] | null {
+  const [behind, own] = row[i]!, aside = !alone || Math.sign(own) === alone ? own : -own * 1.9, before = Math.max(0, -behind)
   const k = Math.max(1, f.path.length - 1 - Math.round((behind + before) / POINT))
   const [a, b] = [f.path[k - 1], f.path[k]]
   if (!a || !b) return null
@@ -99,13 +100,15 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     f.path.push([...[him[0], y, him[2]].map((v) => Math.round(v * 100) / 100), s.tick])
     if (f.path.length > LONG) f.path.shift()
   }
+  // One looks at him from beside the road, and at what has just come after him through the flap (isle/cursor/view.ts): there nobody stands before him.
+  const it = folderOf(s), alone = it?.in ? -Math.sign(it.from[2]) : 0
   const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
     // He has fallen: they stand where they are, and look. And whoever has come down on his belly lies there for a moment.
     const flat = d.flat !== undefined && s.tick - d.flat < FLAT
-    const to = s.fall || d.leaves || age < 26 || flat ? null : placeOf(f, i, w, ROWS[kin], s.tick)
+    const to = s.fall || d.leaves || age < 26 || flat ? null : placeOf(f, i, w, ROWS[kin], s.tick, alone)
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)

@@ -6,7 +6,7 @@ import type { Piece } from './cuts'
 import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
-import { bindTexture, whole, type GL, type Pass } from './gpu'
+import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
 import { kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { exposure, weather, type Seen } from './light'
@@ -22,6 +22,8 @@ import { grows, middle } from './tufts'
 
 /** Ticks after which the programs that can cut the world are made, where there is somebody who does that. */
 const READY = 300
+/** So many pictures lie between two of them that draw for the first time: while he stands or lies there, and while he rides; and he rides without them so long. The arrow comes after a minute. */
+const TRIES = { rests: 12, rides: 130, from: 2300 }
 /** From so many metres in front of him something hides him; and how much of him one sees through it. */
 const THROUGH = 1.3, GHOST = 0.42
 /** The line round him: 0 thin and in his own colours (cream in a tile), 1 none, 2 cream paper. `&edge=` in the address tries the others. */
@@ -100,6 +102,26 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       all.above.forget()
     }
     return all
+  }
+
+  /** Whoever has drawn once with the programs that can cut, by style and name; and how many pictures ago the last one was. */
+  const tried = new Set<string>()
+  let rests = 0
+  /**
+   * A card has a program ready only when it has drawn with it: on a card that knew none of them the first click of the arrow stopped the picture for 0.6 s (2026-12-30). So each of them draws one
+   * ordinary picture first, one after the other, while nothing is cut: that looks the same, and each takes only its own moment, the first ones while he stands still.
+   */
+  function tries(k: Kit, style: Style, set: Programs, s: State): Programs {
+    const can = k.style(style, true), stands = !!s.fall || Math.abs(s.ride.v) < 0.5
+    if (++rests < (stands ? TRIES.rests : s.tick < TRIES.from ? Infinity : TRIES.rides)) return set
+    const name = (Object.keys(can) as (keyof Programs)[]).find((n) => {
+      const p = can[n]
+      return p && !tried.has(`${style} ${n}`) && ('use' in p ? p.fresh() : Object.values(p).every((q) => q?.fresh()))
+    })
+    if (!name) return set
+    tried.add(`${style} ${name}`)
+    rests = 0
+    return { ...set, [name]: can[name] }
   }
 
   /** All that stands still, for one matrix; and crowds, if they are wanted. `what` it is for. */
@@ -209,13 +231,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     ground.bind(set.water, 4)
     ground.flood(cost)
     heaven(set, begin, view)
-    k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
+    k.map!.bay.draw(s, k.cuts.at, planes(view.vp), (p) => {
       begin(p)
       gl.uniform1f(p.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, p, s)
       ground.bind(p, 4)
     }, cost)
-    if (screen === k.screen) k.pools.draw(style, k.cuts.busy(), begin, view, width, height, s, cost)
+    if (screen === k.screen) k.pools.draw(style, k.cuts.at, begin, view, width, height, s, cost)
     if (meadow) for (const part of [null, ...pieces]) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
       begin(p, part?.n)
       const from = part ? k.cuts.carried(view, part) : view
@@ -356,7 +378,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
-    const begun = performance.now()
+    const begun = performance.now(), knew = drawnWith(gl)
     const { samples, scale, fine, much } = look.fine ? BEST : pace.now(begun)
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
@@ -383,9 +405,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const over = look.over?.(eye, width / height) ?? null
     // Something hangs over the picture (Look.over), or there is glass: only what stands about makes room for that. The ground, the grass and the water stay as cheap as they are.
     const cuts = k.cuts.busy(), every = k.style(style, cuts), room = !cuts && (over || k.live.glass()) ? k.style(style, true) : null
-    const set = room ? { ...every, still: room.still, copy: room.copy, live: room.live, toy: room.toy } : every
-    // Made while nobody waits for them: the arrow shows what it is about to do for a second and a half.
-    if (s.cast.cursor && s.tick > READY) k.style(style, true)
+    const drawn = room ? { ...every, still: room.still, copy: room.copy, live: room.live, toy: room.toy } : every
+    const set = !cuts && !room && s.cast.cursor && s.tick > READY ? tries(k, style, drawn, s) : drawn
     const always = '__play' in window
     const dark = shadows(gl, k, sky, view, s.ride.at, fine, cost, !!look.well)
     const [x, z] = middle(eye.at, view.ahead)
@@ -445,6 +466,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       finish(k, set, view, k.screen, through, him, streaks, canvas.width, canvas.height)
     }
     const css = canvas.clientWidth || canvas.width
+    if (drawnWith(gl) > knew) pace.news()
     if (look.inset) mirror(k, set, w, s, look, sky, dark, canvas.width / css)
     cost.ms = performance.now() - begun
     return shotOf(eye, view, css, canvas.clientHeight || canvas.height)

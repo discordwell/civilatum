@@ -5,7 +5,7 @@ import { hatAt, take } from '../ride/hats'
 import { lastSaid } from '../ride/moments'
 import type { Actor, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
-import { hatOf, LANDS } from '../hero/hats'
+import { hatOf, LANDS, landsIn } from '../hero/hats'
 import { topOf } from './tower'
 
 // A hat in the world. It lies there larger than on his head, with a white edge like a sticker's, turns its face to whoever
@@ -20,7 +20,7 @@ import { topOf } from './tower'
 const LARGE = 1.75
 /** It sees him from here, and cannot wait from here. */
 const SEES = 40, HOPES = 13
-const GLORY = 66
+const GLORY = 42
 /** What lies there is drawn from so far away. */
 const SEEN = 200
 
@@ -35,11 +35,18 @@ export interface FindHow {
   climb?: boolean
   /** One more of it: it has its own place somewhere else, and that is where the window called Trash shows it. */
   also?: boolean
+  /** The paper edge round it, and the light behind him when he has it, if they are not white and golden: white on white nobody sees it. */
+  edge?: RGB
+  shines?: Shine
+  /** So many times as bright until it sits on his head: the hand of the arrow is white in any light, as that is (HatMove). */
+  blaze?: number
   /** It does not lie there: it is given to him, from that point, in the tick in which this says one, wherever he is then. `draws` shows it until then. */
   given?(s: State): V3 | null
   /** Somebody lives in it and moves as it lies there: drawn anew in every picture, in a space of its own that is `f` in the world. */
   lies?(part: Sink, s: State, f: Frame): void
   draws?(sink: Sink, s: State, shot: Shot): void
+  /** That is not at its place, but wherever he is. */
+  anywhere?: boolean
 }
 
 export function find(site: Site, hat: string, x: number, z: number, how: FindHow = {}): void {
@@ -72,21 +79,22 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
       m.glad += ((far < HOPES ? 1 : 0) - m.glad) * 0.08
     },
     draw(m, sink, s, shot) {
-      if (m.took) return s.tick - m.took < GLORY && m.took <= s.tick ? glory(sink, s, m, hat, shot, how.large) : undefined
+      if (m.took) return s.tick - m.took < landsIn(hat) + GLORY && m.took <= s.tick ? glory(sink, s, m, hat, shot, how) : undefined
       if (!how.given) return m.at ? lie(sink, s, m, hat, m.at, shot, how.large, how.lies) : undefined
-      if (how.on || Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < SEEN + 60) how.draws?.(sink, s, shot)
+      if (how.on || how.anywhere || Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < SEEN + 60) how.draws?.(sink, s, shot)
     },
   }
   site.actor(me)
 }
 
 const parts = new Map<string, Sink>()
-function partOf(hat: string): Sink {
-  let p = parts.get(hat)
+function partOf(hat: string, blaze?: number): Sink {
+  const key = blaze ? `${hat} ${blaze}` : hat
+  let p = parts.get(key)
   // One that is not there yet is not kept.
   if (!p?.n) {
-    parts.set(hat, p = new Sink())
-    hatOf(hat).draw(p)
+    parts.set(key, p = new Sink())
+    hatOf(hat).draw(p, 0, { blaze })
   }
   return p
 }
@@ -181,33 +189,36 @@ function put(s: Sink, p: Sink, f: Frame, k: number, all?: RGB, eye?: V3): void {
 }
 
 /** The second that belongs to him: it flies up and comes down on top, rays stand behind him, paper rains. */
-function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, large = LARGE): void {
-  const t = st.tick - m.took
+function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, { large = LARGE, edge, shines, blaze }: FindHow): void {
+  const t = st.tick - m.took, lands = landsIn(hat)
   const from = m.at!
   const top = topOf(st)
-  if (t < LANDS) {
-    const u = t / LANDS
+  if (t < lands) {
+    const u = t / lands
     const to = add(top.o, top.y, -hatOf(hat).tall)
-    const o: V3 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 2.4 * 4 * u * (1 - u), from[2] + (to[2] - from[2]) * u]
+    const o: V3 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + (lands > LANDS ? 0.9 : 2.4) * 4 * u * (1 - u), from[2] + (to[2] - from[2]) * u]
     const f = within({ ...top, o }, turned([0, 0, 0], u * u * 14, 0, Math.sin(u * 9) * 0.4 * (1 - u)))
     const k = large + (1 - large) * u
-    sticker(s, partOf(hat), f, k, shot, Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]))
+    sticker(s, partOf(hat, blaze), f, k, shot, Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), edge)
   }
-  const u = Math.max(0, (t - LANDS + 4) / (GLORY - LANDS))
-  cheer(s, st, shot, u, m.took)
+  cheer(s, st, shot, Math.max(0, (t - lands + 4) / GLORY), m.took, undefined, undefined, shines)
 }
+/** One hat of its kind as a sticker, for whoever shows one before it is his (`draws`). */
+export const shows = (s: Sink, hat: string, f: Frame, k: number, shot: Shot, { edge, blaze }: FindHow): void => sticker(s, partOf(hat, blaze), f, k, shot, Math.hypot(...sub(f.o, shot.at)), edge)
 
 /** He is the king of the world: rays behind him, paper over him. `u` goes from 0 to 1. */
-export function cheer(s: Sink, st: State, shot: Shot, u: number, seed: number, large = 4.6, n = 26): void {
+export function cheer(s: Sink, st: State, shot: Shot, u: number, seed: number, large = 4.6, n = 26, shines?: Shine): void {
   if (u <= 0 || u >= 1) return
   const top = topOf(st)
-  rays(s, add(top.o, [0, 1, 0], -0.9), shot, u, st.tick / 60, large)
+  rays(s, add(top.o, [0, 1, 0], -0.9), shot, u, st.tick / 60, large, shines)
   confetti(s, add(top.o, [0, 1, 0], 0.1), u, seed, n)
 }
 
-const sunny = hex(0xffe27a), pale = hex(0xfff6cf)
+/** One ray and the next. */
+export type Shine = readonly [RGB, RGB]
+const GOLD: Shine = [hex(0xffe27a), hex(0xfff6cf)]
 /** A wheel of light behind somebody, which opens, turns and folds up again. */
-export function rays(s: Sink, o: V3, shot: Shot, u: number, now: number, large = 4.6): void {
+export function rays(s: Sink, o: V3, shot: Shot, u: number, now: number, large = 4.6, [sunny, pale]: Shine = GOLD): void {
   const back = unit(sub(o, shot.at))
   const x = unit(cross(back, shot.up))
   const y = cross(x, back)

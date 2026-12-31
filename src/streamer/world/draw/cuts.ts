@@ -220,7 +220,7 @@ export function cutter(gl: GL) {
   gl.bindBuffer(gl.UNIFORM_BUFFER, buffer)
   gl.bufferData(gl.UNIFORM_BUFFER, d.byteLength, gl.DYNAMIC_DRAW)
   let gone = '', busy = false
-  let all: readonly Cut[] = []
+  let all: readonly Cut[] = [], heaves: NonNullable<State['rings']> = []
   return {
     /** Once a picture, before anything is drawn. `high`: how many pixels high it is. */
     set(s: State, high: number) {
@@ -229,7 +229,7 @@ export function cutter(gl: GL) {
         const [by, turn] = [c.moved?.by ?? [0, 0, 0], c.moved?.turn ?? 0]
         d.set([...c.at, c.blue, ...c.half, c.gone ? (c.thing ? 2 : 1) : 0, Math.cos(c.yaw), Math.sin(c.yaw), Math.cos(turn), Math.sin(turn), ...by, c.at[1] - c.floor + 0.4], i * 16)
       })
-      const rings = (s.rings ?? []).slice(-MOST_RINGS)
+      const rings = heaves = (s.rings ?? []).slice(-MOST_RINGS)
       rings.forEach(({ at, tick }, i) => {
         const { r, high } = ringAt((s.tick - tick) / 60)
         d.set([at[0], at[2], r, high], MOST_CUTS * 16 + i * 4)
@@ -243,6 +243,12 @@ export function cutter(gl: GL) {
     },
     /** Something is marked, cut out or heaving: this picture takes the programs that can do that. */
     busy: () => busy,
+    /** And whether any of it is there, in that part of the map: a water of its own (bay.ts, pools.ts) at the other end of the island needs no program for it. The first click by the plate had
+     * waited for both of those (2026-12-30). */
+    at: ([x0, , z0]: V3, [x1, , z1]: V3): boolean => {
+      const near = (x: number, z: number, by: number): boolean => x > x0 - by && x < x1 + by && z > z0 - by && z < z1 + by
+      return all.some(({ at, half, moved }) => near(at[0], at[2], half[0] + half[2]) || (!!moved && near(at[0] + moved.by[0], at[2] + moved.by[2], half[0] + half[2]))) || heaves.some(({ at }) => near(at[0], at[2], RING.far))
+    },
     /** What is gone now, in a word: a shadow that was drawn when it was another one is an old one. */
     gone: () => gone,
     /** Every piece that is somewhere else, and where the eye would be if it had been carried along. */

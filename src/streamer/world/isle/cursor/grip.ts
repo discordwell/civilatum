@@ -11,12 +11,13 @@ import { grounded, type Play } from './state'
 
 const track: RGB = hex(0xe4e8f0), rim: RGB = hex(0x15131f), button: RGB = hex(0xfafbfd), blue: RGB = hex(0x1b5cff), pale: RGB = hex(0x9db9ff), white: RGB = [1, 1, 1]
 
-/** Metres before the eye at which it hangs; all else in half heights of the picture: how far from the right edge its middle is, half its width and height, half a button, half the handle. */
-const DEEP = 4.4, EDGE = 0.19, WIDE = 0.062, TALL = 0.8, BUTTON = 0.062, HANDLE = 0.15
+/** Metres before the eye at which it hangs: nearer than any bush by the road, or that stood before it for a second at a time (2026-12-30). All else in half heights of the picture: how far from
+ * the right edge its middle is, half its width and height, half a button, half the handle. */
+const DEEP = 1.15, EDGE = 0.19, WIDE = 0.062, TALL = 0.8, BUTTON = 0.062, HANDLE = 0.15
 /** Where the handle is at first and at last: the streamer's face lies over the lower right corner. */
 const FROM = 0.5, TO = -0.24
-/** Of the picture's height, how long the arrow is that holds it; and so far before it that none of it goes through the bar. */
-const ARROW = 0.36, CLEAR = 0.9
+/** Of the picture's height, how long the arrow is that holds it; and so far before it, as a part of DEEP, that none of it goes through the bar. */
+const ARROW = 0.36, CLEAR = 0.2
 
 export interface Held { tip: V3; /** Its size there (arrow.ts), for one that is so long as it should be in the picture. */ long: number }
 /** Draws the bar, and says where the point of the arrow is that has hold of it. `t` seconds since it came. */
@@ -25,27 +26,27 @@ export function pageBar(s: Sink, shot: Shot, t: number): Held {
   const h = DEEP * Math.tan(shot.wide / 2), wide = h * (shot.w / shot.h)
   const shows = ease(t / 0.24) - ease((t - RUNS - 0.12) / 0.26)
   const mid = wide - EDGE * h + (1 - shows) * 0.5 * h
-  // What is `near` metres before the rest lies right over it for whoever looks, and not a little beside it.
+  // What is a little before the rest, by `near` of DEEP, lies right over it for whoever looks, and not a little beside it.
   const p = (x: number, y: number, near: number): V3 => {
-    const k = (DEEP - near) / DEEP
+    const k = 1 - near
     return add(add(add(shot.at, back, -DEEP * k), right, (mid + x * h) * k), up, y * h * k)
   }
   const face = (x: number, y0: number, y1: number, near: number, c: RGB): void => s.quad(p(-x, y0, near), p(x, y0, near), p(x, y1, near), p(-x, y1, near), back, c, STUFF.arrow)
   const holds = t > 0.35 && t < RUNS + 0.1, y = lerp(FROM, TO, ran(t) / FAR), line = 0.013
   face(WIDE + line, -TALL - line, TALL + line, 0, rim)
-  face(WIDE, -TALL, TALL, 0.01, track)
+  face(WIDE, -TALL, TALL, 0.002, track)
   for (const k of [-1, 1]) {
     const o = k * (TALL - BUTTON)
-    face(WIDE, o - BUTTON - line, o + BUTTON + line, 0.02, rim)
-    face(WIDE, o - BUTTON + (k > 0 ? 0 : -line), o + BUTTON + (k > 0 ? line : 0), 0.03, button)
+    face(WIDE, o - BUTTON - line, o + BUTTON + line, 0.004, rim)
+    face(WIDE, o - BUTTON + (k > 0 ? 0 : -line), o + BUTTON + (k > 0 ? line : 0), 0.006, button)
     s.room(3)
-    for (const [x, v] of [[-0.03, -0.015], [0.03, -0.015], [0, 0.022]] as const) s.corner(...p(x * k, o + v * k, 0.04), ...back, rim, STUFF.arrow)
+    for (const [x, v] of [[-0.03, -0.015], [0.03, -0.015], [0, 0.022]] as const) s.corner(...p(x * k, o + v * k, 0.008), ...back, rim, STUFF.arrow)
   }
-  face(WIDE, y - HANDLE - line, y + HANDLE + line, 0.02, rim)
-  face(WIDE - line * 0.4, y - HANDLE, y + HANDLE, 0.03, holds ? blue : hex(0x8c96ab))
-  for (const k of [-1, 0, 1]) face(WIDE * 0.5, y + k * 0.032 - 0.006, y + k * 0.032 + 0.006, 0.04, holds ? white : rim)
+  face(WIDE, y - HANDLE - line, y + HANDLE + line, 0.004, rim)
+  face(WIDE - line * 0.4, y - HANDLE, y + HANDLE, 0.006, holds ? blue : hex(0x8c96ab))
+  for (const k of [-1, 0, 1]) face(WIDE * 0.5, y + k * 0.032 - 0.006, y + k * 0.032 + 0.006, 0.008, holds ? white : rim)
   // In a narrow picture it leaves him his room.
-  return { tip: p(-0.004, y - HANDLE * 0.45, CLEAR), long: (Math.min(ARROW, (0.3 * shot.w) / shot.h) * 2 * h * (DEEP - CLEAR)) / DEEP }
+  return { tip: p(-0.004, y - HANDLE * 0.45, CLEAR), long: Math.min(ARROW, (0.3 * shot.w) / shot.h) * 2 * h * (1 - CLEAR) }
 }
 /** From where it was over to the handle, and back into the world when it has done. */
 export const holding = (t: number): number => dart((t - 0.08) / 0.24) - ease((t - RUNS - 0.12) / 0.3)

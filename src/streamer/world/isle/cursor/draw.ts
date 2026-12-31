@@ -68,7 +68,7 @@ export function drawCursor(me: Cursor, sink: Sink, s: State, w: World, shot: Sho
   const { chase } = me
   if (chase && actOf(chase) === 'over') shadowOn(sink, me.at, heights(w, s.ride.at[1] + 2), shot, 1.25)
   const stuck = !!chase?.folder?.shut && !chase.folder.open
-  if (chase?.folder?.shut) drawStuck(sink, s, chase.folder, me.at, shot)
+  if (chase?.folder?.shut) drawStuck(sink, s, w, chase.folder, me.at, shot)
   else if (chase?.folder) {
     // It unfolds out of the ground.
     const { at, yaw } = chase.folder, up = ease(secs(s, chase.tick) / 0.35), f = turned(at, yaw)

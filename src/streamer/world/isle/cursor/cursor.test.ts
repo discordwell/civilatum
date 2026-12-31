@@ -15,6 +15,7 @@ import { stop } from './plays'
 import { crownsOf } from '../../ride/crowns'
 import { standing } from './things'
 import { cutOf, erase, mark, carry } from './boxes'
+import { clutter, free } from './view'
 
 const w = buildNow(bigCheese.map)
 /** He rolls along the ring, and has been about for a while. */
@@ -132,6 +133,32 @@ describe('the arrow', () => {
     expect(me.won).toBe(1)
     run(s, 120, { drive: 1 })
     expect(s.hats).toContain('glove')
+  })
+
+  // Where its folder stands grows a meadow, lie things of isle/bits and rise slopes, and none of those knows of the eye beside it. The flowers stood before the arrow, the eye was in a mug as the
+  // prize came, and under the ground; and on the way there each piece of road it took turned all of the picture blue, for the eye was on it (2026-12-30).
+  it.each([['where flowers stand on both sides', 572], ['beside the mug', 905], ['on the slope', 675]])('one sees how it ends: %s', (_, at) => {
+    const s = rolls(at), me = cursorOf(s)!, meadow = w.actors.find((a) => a.id === 'meadow')!
+    expect(hunt(me, s)).toBe(true)
+    Object.assign(me.chase!, { i: ACTS.findIndex(([name]) => name === 'eaten'), tick: s.tick + 1 })
+    let stuck = 0
+    for (let i = 0; i < 60 * 60 && me.chase; i++) {
+      run(s, 1, { drive: 1 })
+      const { at: eye } = eyeOf(w, s, 16 / 9, false, (own) => bigCheese.eye!(s.game as never, s, w, own, 16 / 9)), f = me.chase?.folder
+      for (const c of s.cuts ?? []) if (c.blue > 0 && c.id.startsWith('e')) {
+        const [x, z] = [eye[0] - c.at[0], eye[2] - c.at[2]], [k, n] = [Math.cos(c.yaw), Math.sin(c.yaw)]
+        expect(Math.abs(x * k - z * n) < c.half[0] && Math.abs(x * n + z * k) < c.half[2], `the eye in a blue box, tick ${s.tick}`).toBe(false)
+      }
+      if (!f?.shut || f.left) continue
+      stuck++
+      expect(free(w, clutter(w, s, eye, 14).map((c) => ({ ...c, r: c.r - 1 })), eye), `the eye in the open, tick ${s.tick}`).toBe(true)
+      if (stuck % 60) continue
+      // A frame of 12 numbers each: how upright it stands.
+      const upright = meadow.copies!(s.cast.meadow as never).flatMap(({ at: d, n }) => Array.from({ length: n }, (_, k) => k * 12)
+        .filter((k) => Math.hypot(d[k]! - f.at[0], d[k + 2]! - f.at[2]) < 16).map((k) => d[k + 7]! / Math.hypot(d[k + 6]!, d[k + 7]!, d[k + 8]!)))
+      expect(Math.max(0, ...upright), 'the highest flower round it').toBeLessThan(0.5)
+    }
+    expect(stuck).toBeGreaterThan(200)
   })
 
   // The eye of the ride, the window over the mountain and the chase all ask where the crowns are, and the numbers of a tree are written in land/build.ts: read in steps of 12 and not of 15, four of

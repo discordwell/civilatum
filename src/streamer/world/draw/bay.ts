@@ -1,6 +1,6 @@
 // A bay whose sea has a shape (Place.bay): waves one stands before. The same water as everywhere (waves.ts), on a net that moves, and where the sun is behind a wave one sees
 // through it: so it comes after the sky, over whatever is in the water.
-import type { State, Style, World } from '../types'
+import type { State, Style, V3, World } from '../types'
 import { seesBox, type Planes } from './eye'
 import { pass, type GL, type Pass } from './gpu'
 import { styled } from './surface'
@@ -37,9 +37,11 @@ export function bays(gl: GL, w: World) {
       many = net.order.length
     },
     /** `begin` gives a program what they all get. */
-    draw(s: State, cut: boolean, see: Planes, begin: (p: Pass) => void, cost: Counted) {
-      if (!bay || !many || !seesBox(see, [bay.box[0], -2, bay.box[1]], [bay.box[2], 5, bay.box[3]])) return
-      const p = of(worn, cut)
+    draw(s: State, cut: (low: V3, high: V3) => boolean, see: Planes, begin: (p: Pass) => void, cost: Counted) {
+      if (!bay || !many) return
+      const low: V3 = [bay.box[0], -2, bay.box[1]], high: V3 = [bay.box[2], 5, bay.box[3]]
+      if (!seesBox(see, low, high)) return
+      const p = of(worn, cut(low, high))
       begin(p)
       gl.uniform4f(p.at('bayNow'), ...bay.numbers(s))
       gl.enable(gl.BLEND)

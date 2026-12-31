@@ -23,6 +23,9 @@ const SLOW = 19.5, MANY = 45, REST = 20000
 const FIRST = { skip: 6, many: 12, until: 2400 }
 /** Whoever takes longer than this for a picture has slept, or is far too slow: once it is sleep, so many times in a row it is not. The first pictures, while things still load, do not count. */
 const LONG = { ms: 160, row: 2, skip: 4 }
+/** Pictures that are not looked at after one in which a program has drawn for the first time (gpu.ts): the card stops for that, once, and it says nothing about how fast it is. Two of those in a
+ * row, and the quality had gone down to the last, for which every program had to be made ready once more (2026-12-30). */
+const NEW = 3
 const KEPT = 'streamer/picture', DAYS = 5
 
 /** What is held in a hand begins in the middle: found out from above it would stand still for its first two seconds. */
@@ -41,11 +44,13 @@ function remember(level: number) {
 export function easing() {
   // &quality=0 to 3 holds it there, for whoever measures.
   const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
-  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0
+  let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
   let gaps: number[] = []
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
     level: () => level,
+    /** In this picture something was drawn for the first time. */
+    news() { news = NEW },
     /** Called for each picture, with the time. */
     now(time: number) {
       if (wishes.picture !== 'auto') return STEPS[(level = wishes.picture === 'better' ? 0 : LAST)]!
@@ -54,6 +59,11 @@ export function easing() {
       if (held) return STEPS[level]!
       // A page that is driven by a script is not looked at.
       if ('__play' in window) return STEPS[level]!
+      if (news > 0) {
+        news--
+        row = 0
+        return STEPS[level]!
+      }
       if (gap > LONG.ms) {
         gaps = []
         if (++pictures > LONG.skip && ++row >= LONG.row && level < LAST && document.visibilityState === 'visible') {

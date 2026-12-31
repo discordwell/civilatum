@@ -5,12 +5,17 @@ export type GL = WebGL2RenderingContext
 
 export interface Pass {
   use(): void
+  /** Nothing has been drawn with it yet, and the card has it ready: asked without waiting for it. */
+  fresh(): boolean
   at(name: string): WebGLUniformLocation | null
   dispose(): void
 }
 
 /** Every program of a canvas that is not thrown away yet, and what the card has against it. */
 const made = new WeakMap<GL, Map<WebGLProgram, () => string | null>>()
+const firsts = new WeakMap<GL, number>()
+/** How many of them have drawn. */
+export const drawnWith = (gl: GL): number => firsts.get(gl) ?? 0
 /** What the card has against any of them: nothing, if all is well. Waits until they are compiled. */
 export const troubles = (gl: GL): string[] => [...made.get(gl)?.values() ?? []].flatMap((trouble) => trouble() ?? [])
 
@@ -29,6 +34,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
   gl.linkProgram(id)
   const seen = new Map<string, WebGLUniformLocation | null>()
   let known = false
+  const asks = gl.getExtension('KHR_parallel_shader_compile')
   const trouble = (): string | null => (gl.getProgramParameter(id, gl.LINK_STATUS) || gl.isContextLost() ? null
     : `the painter (${defines.at(-1)}): ${[...parts.map((p) => gl.getShaderInfoLog(p)), gl.getProgramInfoLog(id)].join(' ').replace(/\s+/g, ' ')}`)
   if (!made.has(gl)) made.set(gl, new Map())
@@ -37,6 +43,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
     use() {
       if (!known) {
         known = true
+        firsts.set(gl, drawnWith(gl) + 1)
         const wrong = trouble()
         if (wrong) throw new Error(wrong)
         for (const p of parts) gl.deleteShader(p)
@@ -47,6 +54,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
       }
       gl.useProgram(id)
     },
+    fresh: () => !known && (!asks || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR)),
     at(name) {
       if (!seen.has(name)) seen.set(name, gl.getUniformLocation(id, name))
       return seen.get(name)!
