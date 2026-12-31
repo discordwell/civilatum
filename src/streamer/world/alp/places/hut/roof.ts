@@ -1,9 +1,10 @@
 import { add, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { CHIMNEY, COTE, DECK, onRoof, PITCH, PLANK, ROOF, roofAt, ROUND, SLOPE, TRUNK } from './plan'
-import { between, cap, DARK, each, flatOn, FRESH, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
+import { between, cap, CUT, DARK, each, flatOn, FRESH, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
 
 // The roof: split larch shingles, three layers of them, and what holds them down. Twelve hundred of them, and no two are alike. On its ridge a hewn trunk, the boards of whoever mends it, the chimney, and at the end over the yard a bell.
 
@@ -84,7 +85,7 @@ function* planes(site: Site): Generator<void, void, void> {
       for (const q of [1, -1]) s.quad([0, 0.03, z * q], [0, -0.35, z * q], [l, -0.35, z * q], [l, 0.03, z * q], [0, 0, q], GREY, ALP.board)
       for (let n = 0; n < 14; n++) {
         const at = -54 + (n * 108) / 13, out = 1.2 * dice(n + k)
-        hewn(s, { o: [(l - 1.6 - out) / 2 + 0.6, -1.75, at], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { half: [(l - 1.6 - out) / 2, 1.35, 1.1], c: each(mix3(HONEY, GREY, 0.3), n + 60), seed: n + 70 * k, every: 14, end: mix3(HONEY, GREY, 0.45) })
+        hewn(s, { o: [(l - 1.6 - out) / 2 + 0.6, -1.75, at], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { half: [(l - 1.6 - out) / 2, 1.35, 1.1], c: each(mix3(HONEY, GREY, 0.3), n + 60), seed: n + 70 * k, every: 14, end: CUT })
       }
       // The boards along the gable, that keep the wind from getting under it.
       for (const q of [1, -1]) hewn(s, { o: [l / 2 + 0.6, -0.9, q * 58.15], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, { half: [l / 2 + 0.4, 1.5, 0.28], c: each(q > 0 ? [0.36, 0.25, 0.16] : GREY, q + k * 3), seed: 90 + q + k * 5, e: 0.08, every: 7, stuff: ALP.board })
@@ -194,6 +195,22 @@ function chimney(site: Site): void {
     for (let i = 0; i < 12; i++) { const a = i * 2.4, q: V3 = [x + Math.cos(a) * (half + 0.9), 0, z + Math.sin(a) * (half + 0.9)]; moss(s, flatOn([q[0], roofAt(q[0]) + 0.62, q[2]], unit([Math.sign(q[0]) * ROOF.fall, 1, 0])), 0.7 + 0.5 * dice(i), 0.4, i + 80, each(MOSS, i + 9, 0.2)) }
   }, { solid: true, floor: 'stone', seen: 900 })
 }
+/** A thread of smoke: somebody has made fire in there this morning. It goes up straight at first, and then the wind has it. */
+function smoke(site: Site): void {
+  const { x, z, top } = CHIMNEY, N = 46, LIVES = 17
+  site.actor<{ off: number }>({
+    id: 'hut.smoke', at: [x, top + 14, z], wakes: 420, seen: 700, begin: () => ({ off: 0 }),
+    // Whoever goes through it parts it.
+    step(me, s) { const near = Math.hypot(s.ride.at[0] - x, s.ride.at[1] + 2 - top, s.ride.at[2] - z) < 7 ? 1 : 0; me.off += (near - me.off) * 0.03 },
+    draw(me, _sink, s) {
+      for (let i = 0; i < N; i++) {
+        const u = (s.tick / 60 / LIVES + i / N) % 1, own = dice(i * 3), high = 30 * u ** 0.86, bends = u * u
+        const at: V3 = [x - 26 * bends + (0.5 + 3 * u) * Math.sin(s.tick * 0.006 + u * 9) + me.off * 2.4 * (own - 0.5) * 2, top - 1.6 + high, z - 9 * bends + (0.4 + 2.2 * u) * Math.cos(s.tick * 0.005 + u * 7 + 1)]
+        soft({ at, size: 0.75 + 4.6 * u, tint: [0.8, 0.82, 0.88], thick: 0.62 * Math.min(1, u * 14) * (1 - u) ** 1.4, odd: own })
+      }
+    },
+  })
+}
 /** Two posts, a beam, and a little roof of its own. */
 function cote(site: Site): void {
   const { z, half, high } = COTE
@@ -229,6 +246,7 @@ export function* roof(site: Site): Generator<void, void, void> {
   yield
   yield* ridge(site)
   chimney(site)
+  smoke(site)
   yield
   cote(site)
   plank(site)

@@ -8,7 +8,7 @@ import { DT, G } from '../../../ride/tuning'
 import { STUFF, type Rail, type Site, type State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BARREL, GUTTER, gutterAt, ROOF, roofAt, RUN } from './plan'
-import { between, cap, DARK, each, flatOn, GREY, HONEY, MOSS, moss, once, paler, pole, SILVER, skin, stone, ROCK, WARM } from './timber'
+import { between, cap, CUT, DARK, each, flatOn, GREY, HONEY, MOSS, moss, once, paler, pole, SILVER, skin, stone, ROCK, WARM } from './timber'
 
 // The bob run: down the shingles between the stones, round the bend where a crooked trunk lies, over the eave into the gutter, eighty metres of it with a finger of water, and out of its end into the air. Below stands the barrel.
 
@@ -106,7 +106,7 @@ function trough(s: Sink, step: number, fine: number, moved: number): void {
 }
 /** Its end: a half moon. */
 function cap2(s: Sink, row: readonly V3[], fine: number, n: V3): void {
-  for (let j = 0; j < fine; j++) s.quad(row[j]!, row[j + 1]!, row[2 * fine - j]!, row[2 * fine + 1 - j]!, n, mix3(HONEY, GREY, 0.45), ALP.cut)
+  for (let j = 0; j < fine; j++) s.quad(row[j]!, row[j + 1]!, row[2 * fine - j]!, row[2 * fine + 1 - j]!, n, CUT, ALP.cut)
 }
 export function* gutter(site: Site): Generator<void, void, void> {
   const { x, north, south } = GUTTER, mid: V3 = [x, 61, (north + south) / 2]
@@ -143,8 +143,8 @@ function bend(site: Site): void {
     const pts = Array.from({ length: 13 }, (_, i) => side(from + ((to - from) * i) / 12, -2.7 - 0.5 * Math.sin((i / 12) * Math.PI), 0.75))
     const rows = pts.map((p, i) => { const go = unit(add(pts[Math.min(12, i + 1)]!, pts[Math.max(0, i - 1)]!, -1)), out = unit([go[2], 0, -go[0]]), up: V3 = unit([-go[1] * go[0], 1, -go[1] * go[2]]), w = 1.25 - 0.03 * i + 0.06 * Math.sin(i * 3); return Array.from({ length: 11 }, (_, c): V3 => { const b = (c / 11) * Math.PI * 2; return add(add(p, up, Math.cos(b) * w), out, Math.sin(b) * -w) }) })
     skin(s, rows, each(SILVER, 4), ALP.beam)
-    cap(s, [...rows[0]!].reverse(), unit(add(pts[0]!, pts[1]!, -1)), mix3(HONEY, GREY, 0.3), ALP.cut)
-    cap(s, rows[12]!, unit(add(pts[12]!, pts[11]!, -1)), mix3(HONEY, GREY, 0.3), ALP.cut)
+    cap(s, [...rows[0]!].reverse(), unit(add(pts[0]!, pts[1]!, -1)), CUT, ALP.cut)
+    cap(s, rows[12]!, unit(add(pts[12]!, pts[11]!, -1)), CUT, ALP.cut)
   }, { solid: true, floor: 'wood', seen: 500 })
   const all: readonly (readonly [d: number, off: number, big: number])[] = [[13, 3.6, 1.5], [19, -3.5, 1.9], [26, 3.7, 2.2], [27.6, -3.4, 1.2], [33.5, 3.5, 1.4], [36, -5.4, 2], [43, -5.6, 1.7], [50, 3.6, 1.7], [58, 3.8, 1.3], [58.5, -5.6, 1.9]]
   site.draw((s) => all.forEach(([d, off, big], i) => stone(s, flatOn(side(d, off, big * 0.42), unit([ROOF.fall, 1, 0]), i), [big * 1.15, big * 0.7, big], each(mix3(ROCK, WARM, dice(i + 3)), i, 0.15), i + 400, { fine: 13 })), { solid: true, floor: 'stone', seen: 480 })

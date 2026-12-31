@@ -32,7 +32,7 @@ const land = (x: number, z: number, y: number): number => {
   }
   return wedgeAt(x, z, out)
 }
-const turf: RGB = [0.4, 0.58, 0.2], shady: RGB = [0.27, 0.42, 0.18], rock: RGB = [0.5, 0.49, 0.47]
+const turf: RGB = [0.4, 0.58, 0.2], shady: RGB = [0.27, 0.42, 0.18], rock: RGB = [0.3, 0.285, 0.25]
 function paint(x: number, z: number, _y: number, steep: number): Paint | null {
   if (Math.abs(x) < WALL.x && Math.abs(z) < WALL.z) return { floor: 'dirt', tint: [0.4, 0.34, 0.27] }
   if (z < WEDGE.head + 17 && z > WEDGE.foot && Math.abs(x) < 40) {
@@ -56,24 +56,22 @@ export function* wedge(site: Site): Generator<void, void, void> {
       const tall = 2.7 - 1.25 * ((y - low) / Math.max(1, high - low)) + 0.5 * dice(row * 3 + face)
       for (let u = from + dice(row + face) * 2, i = 0; u < to; i++) {
         const seed = Math.round(face * 100) + row * 97 + i, long = tall * (0.95 + 1.1 * dice(seed)), p = at(u + long / 2, y + tall / 2)
-        if (p) all.push({ o: p, r: [long * 0.53, tall * 0.54, 1.15 + 0.35 * dice(seed + 1)], yaw: face + 0.12 * (dice(seed + 2) - 0.5), roll: 0.07 * (dice(seed + 3) - 0.5), seed })
+        if (p) all.push({ o: p, r: [long * 0.62, tall * 0.68, 1.35 + 0.4 * dice(seed + 1)], yaw: face + 0.12 * (dice(seed + 2) - 0.5), roll: 0.07 * (dice(seed + 3) - 0.5), seed })
         u += long
       }
       y += tall
     }
   }
-  // A stone lies there only where the side of the wedge stands out of the ground, and ends under the turf.
-  const side = (k: 1 | -1) => (z: number, y: number): V3 | null => {
-    const c = crest(z)
-    if (y > c.y - 1.2 || z > WEDGE.head + 1) return null
-    const x = c.x + k * (c.half + (c.y - 0.6 - y) / SIDE)
-    return site.land(x + k * 3, z) > y + 0.6 ? null : [x - k * 0.75, y, z]
+  // From the turf outwards to where the ground is as low as the stone: there it lies, half in the slope. It ends under the turf, and where the wedge comes out of the meadow.
+  const out = (from: V3, dx: number, dz: number, y: number): V3 | null => {
+    for (let d = 0; d < 34; d += 0.25) if (site.land(from[0] + dx * d, from[2] + dz * d) < y) return d < 0.3 || site.land(from[0] + dx * (d + 3.4), from[2] + dz * (d + 3.4)) > y - 1.2 ? null : [from[0] + dx * (d - 0.35), y, from[2] + dz * (d - 0.35)]
+    return null
   }
-  lay(side(1), WEDGE.foot + 4, WEDGE.head + 2, 58, 85, 0)
-  lay(side(-1), WEDGE.foot + 4, WEDGE.head + 2, 52, 85, Math.PI)
+  const side = (k: 1 | -1) => (z: number, y: number): V3 | null => { const c = crest(Math.min(z, WEDGE.head)); return z > WEDGE.head + 2.5 || y > c.y - 0.5 ? null : out([c.x + k * (c.half - 1.5), y, z], k, 0, y) }
+  lay(side(1), WEDGE.foot + 4, WEDGE.head + 4, 57, 86, 0)
+  lay(side(-1), WEDGE.foot + 4, WEDGE.head + 4, 53, 86, Math.PI)
   yield
-  const head = crest(WEDGE.head)
-  lay((x, y) => { const z = WEDGE.head + (head.y - 0.6 - y) / HEAD, wide = head.half + (head.y - 0.6 - y) / SIDE; return y > head.y - 1 || Math.abs(x) > wide || site.land(x, z + 3) > y + 0.8 ? null : [x, y, z - 0.6] }, -26, 26, 50, 85, Math.PI / 2)
+  lay((x, y) => (y > WEDGE.top - 0.5 ? null : out([x, y, WEDGE.head - 1], 0, 1, y)), -24, 24, 52, 86, -Math.PI / 2)
   yield
   for (let from = 0; from < all.length; from += 30) {
     const some = all.slice(from, from + 30)

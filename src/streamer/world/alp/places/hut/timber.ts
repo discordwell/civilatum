@@ -5,7 +5,7 @@ import { ALP } from '../../stuff'
 
 // What a hut is made of, shaped as an axe and a hundred winters leave it: nothing is a box. Everything of wood lies along the x of its own frame, for that way its grain runs.
 
-export const SILVER: RGB = [0.57, 0.545, 0.5], GREY: RGB = [0.47, 0.445, 0.41], HONEY: RGB = [0.56, 0.42, 0.27], BURNT: RGB = [0.33, 0.215, 0.14], DARK: RGB = [0.1, 0.08, 0.065], FRESH: RGB = [0.7, 0.55, 0.36],
+export const SILVER: RGB = [0.57, 0.545, 0.5], GREY: RGB = [0.47, 0.445, 0.41], HONEY: RGB = [0.53, 0.42, 0.3], BURNT: RGB = [0.29, 0.215, 0.165], CUT: RGB = [0.46, 0.395, 0.32], DARK: RGB = [0.1, 0.08, 0.065], FRESH: RGB = [0.68, 0.55, 0.39],
   ROCK: RGB = [0.49, 0.485, 0.47], WARM: RGB = [0.56, 0.51, 0.44], LIME: RGB = [0.77, 0.75, 0.7], MOSS: RGB = [0.27, 0.36, 0.11], BARK: RGB = [0.31, 0.22, 0.16]
 export const paler = (c: RGB, k: number): RGB => [clamp(c[0] * k, 0.02, 0.85), clamp(c[1] * k, 0.02, 0.85), clamp(c[2] * k, 0.02, 0.85)]
 /** The same colour, a little lighter or darker for each. */
@@ -44,7 +44,7 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
 export function cap(s: Sink, ring: readonly V3[], n: V3, c: RGB, stuff: number): void {
   const mid = mul(ring.reduce((sum, p) => add(sum, p), [0, 0, 0] as V3), 1 / ring.length)
   s.room(ring.length * 3)
-  ring.forEach((p, i) => { for (const q of [mid, p, ring[(i + 1) % ring.length]!]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, stuff) })
+  ring.forEach((p, i) => { for (const q of [p, ring[(i + 1) % ring.length]!, mid]) s.corner(q[0], q[1], q[2], n[0], n[1], n[2], c, stuff) })
 }
 export const place = (f: Frame, [x, y, z]: V3): V3 => [f.o[0] + f.x[0] * x + f.y[0] * y + f.z[0] * z, f.o[1] + f.x[1] * x + f.y[1] * y + f.z[1] * z, f.o[2] + f.x[2] * x + f.y[2] * y + f.z[2] * z]
 const all = (f: Frame, rows: readonly (readonly V3[])[]): V3[][] => rows.map((r) => r.map((p) => place(f, p)))
@@ -82,7 +82,7 @@ export function between(a: V3, b: V3, up: V3 = [0, 1, 0]): { f: Frame; half: num
 
 /** What is cut with an axe or a saw: half of its length, height and width; `e` how much its edges are worn, `rough` how uneven the axe has left it, `bow` how far it has bent. */
 export interface Hewn { half: V3; c: RGB; seed: number; stuff?: number; e?: number; rough?: number; bow?: number; every?: number; end?: RGB; endStuff?: number; /** Its ends are not cut off square. */ ragged?: number; /** Hollowed or bent up across it. */ cup?: number }
-export function hewn(s: Sink, f: Frame, { half: [l, h, w], c, seed, stuff = ALP.beam, e = 0.16, rough = 0.05, bow = 0, every = 3.4, end = mix3(c, HONEY, 0.25), endStuff = ALP.cut, ragged = 0, cup = 0 }: Hewn): void {
+export function hewn(s: Sink, f: Frame, { half: [l, h, w], c, seed, stuff = ALP.beam, e = 0.16, rough = 0.05, bow = 0, every = 3.4, end = mix3(c, CUT, 0.6), endStuff = ALP.cut, ragged = 0, cup = 0 }: Hewn): void {
   const n = Math.max(1, Math.round((l * 2) / every)), rows: V3[][] = []
   const ey = Math.min(e, h * 0.45), ez = Math.min(e, w * 0.45)
   for (let i = 0; i <= n; i++) {
@@ -98,7 +98,7 @@ export function hewn(s: Sink, f: Frame, { half: [l, h, w], c, seed, stuff = ALP.
 }
 /** A trunk that has only lost its bark: from thick to thin, a little crooked, with the stumps of its branches. */
 export interface Round { half: number; r: readonly [number, number]; c: RGB; seed: number; stuff?: number; sides?: number; crook?: number; knots?: number; every?: number; end?: RGB }
-export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, sides = 9, crook = 0.3, knots = 5, every = 4, end = mix3(c, HONEY, 0.3) }: Round): void {
+export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, sides = 9, crook = 0.3, knots = 5, every = 4, end = mix3(c, CUT, 0.7) }: Round): void {
   const n = Math.max(1, Math.round((half * 2) / every)), rows: V3[][] = []
   const middle = (x: number): readonly [number, number] => [crook * hills(x / 13, seed, 8), crook * hills(x / 13, seed + 9, 8)]
   for (let i = 0; i <= n; i++) {
