@@ -41,7 +41,7 @@ const STICK = 1.85
 /** The stick of an ice lolly, glued to its back. It goes towards the hand that holds it up, and `there`: as far as that. */
 export function stick(s: Sink, f: Frame, r: number, hand: V3, there = false): void {
   if (r < 0.01) return
-  const down = sub(hand, f.o), flat = sub(down, mul(f.z, dot(down, f.z))), way = unit(flat), long = there ? Math.max(STICK, Math.hypot(...flat) / r) : STICK, from = add(f.o, f.z, -THICK * 2.5 * r), wide = cross(f.z, way)
+  const down = sub(hand, f.o), flat = sub(down, mul(f.z, dot(down, f.z))), way = unit(flat), long = there ? Math.hypot(...flat) / r : STICK, from = add(f.o, f.z, -THICK * 2.5 * r), wide = cross(f.z, way)
   for (const [thick, back, c] of [[0.1, 0, WOOD], [0.1, 0.05, CORE]] as const) {
     const o = add(from, f.z, -back * r), p = (u: number, v: number): V3 => add(add(o, way, u * r), wide, v * r)
     s.quad(p(0.3, -thick), p(0.3, thick), p(long, thick), p(long, -thick), f.z, c, STUFF.matt)

@@ -71,12 +71,13 @@ export function wishLarge(sink: Sink, w: World, s: State, shot: Shot, seats: Rea
   // Beside him and whoever sits there, its lower edge a hand over where his ears end; and smaller where there is less room than that.
   const near = EDGE + (shot.w < shot.h && side > 0 ? BUTTONS : 0), room = (side > 0 ? shot.w - near - foot.x : foot.x - EDGE) - ear
   const wide = Math.min((R.small + (R.large - R.small) * much) * Math.min(shot.h, most), Math.max(LEAST, room / 2.1)), size = wide * pop * (1 - (flies ? 0.72 : 1) * u), x0 = foot.x + side * (ear + wide), x1 = side > 0 ? Math.min(shot.w - near - wide * 1.1, x0) : Math.max(EDGE + wide * 1.1, x0), y0 = Math.max(EDGE + wide * 1.1, foot.y - wide - OVER * px)
-  // Up first, and then over: so it crosses nobody's face on its way to the tag.
-  const x = flies ? x1 + (tag.x - x1) * u * u : x1, y = flies ? y0 + (tag.y - y0) * (1 - (1 - u) * (1 - u)) : y0
+  // He raises it from his side, and without a tag takes it down again. To the tag it goes up first, and then over: so it crosses nobody's face on its way there.
+  const hand = add(add(seat.o, right, side * Math.min(0.4, tall * 0.34)), seat.y, tall * 0.24), from = shot.see(hand) ?? foot, held = Math.min(1, pop) * (flies ? 1 : 1 - u)
+  const x = flies && u > 0 ? x1 + (tag.x - x1) * u * u : from.x + (x1 - from.x) * held, y = flies && u > 0 ? y0 + (tag.y - y0) * (1 - (1 - u) * (1 - u)) : from.y + (y0 - from.y) * held
   const deep = Math.max(0.5, foot.far - NEARER), k = deep / all
   const g = tipped({ o: add(add(add(shot.at, z, -deep), right, (x - shot.w / 2) * k), up, (shot.h / 2 - y) * k), x: right, y: up, z }, side * -0.1)
   // Until it sets out whoever wants it holds it up by its stick: at the ear of the mouse alone it had been taken for a wish of his (a stranger, 2026-12-31).
-  if (u < 0.05 || !flies) stick(sink, g, size * k, add(add(seat.o, right, side * Math.min(0.4, tall * 0.34)), seat.y, tall * 0.24), true)
+  if (u < 0.05 || !flies) stick(sink, g, size * k, hand, true)
   roundel(sink, g, size * k)
   stamp(sink, part, { ...g, o: add(g.o, g.z, 0.055 * size * k) }, [size * k * 1.2, size * k * 1.2, size * k * 0.1])
 }

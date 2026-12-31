@@ -76,7 +76,7 @@ it('the outgoing sign keeps its lettering while he starts the next act', () => {
 
 it('his shadow waits for him on the ground while he flies, also when the ride began with grace ticks, and not over a bump', () => {
   const s = example('Landing mark', 1, 0, 0)
-  s.moments.push({ kind: 'jump', tick: s.tick - 8, at: [0, 0, 0], weight: 1, power: 1 })
+  s.moments.push({ kind: 'jump', tick: s.tick - 4, at: [0, 0, 0], weight: 1, power: 1 })
   expect(landing(s, world)).toBeNull()
   s.moments.at(-1)!.tick -= 20
   const it = landing(s, world)!
