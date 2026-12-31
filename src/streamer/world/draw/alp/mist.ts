@@ -21,6 +21,7 @@ vec3 misty(vec3 c, float far, vec3 way, float y){
     float in_=1.-exp(-min(through,far)*.05-max(into,0.)*.16), up=clamp(1.-into*.07,0.,1.);
     float side=max(dot(way,discNight.xyz),0.);
     vec3 cloud=mix(alpDeep.rgb,alpHollow.rgb,.35+.65*up)+alpCrest.rgb*(.1+.4*side*side)*up*up;
+    if(eye.y<top_) cloud=alpHollow.rgb*(1.15+.25*way.y)+alpCrest.rgb*(.2+.07*way.y+.3*pow(.5+.5*dot(way,discNight.xyz),4.));
 #ifdef FRAGMENT
     // What the eye sees there is the cloud before it, and that has been drawn already: so nobody sees where the rock ends and the sea begins.
     if(alpDrift.w>0.){

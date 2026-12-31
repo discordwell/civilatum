@@ -346,7 +346,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (set.motes && fine > 1) {
       begin(set.motes)
       gl.colorMask(true, true, true, false)
-      drawMotes(gl, set.motes, view, cost)
+      drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined)
       gl.colorMask(true, true, true, true)
     }
     was('he')
@@ -537,7 +537,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
-    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine)
+    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Water that runs downhill lies over all of that, and shows it.
@@ -547,7 +547,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }, cost)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
-    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft, !!eye.near && !eye.both)
+    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     if (set.colours && set.tube) {
