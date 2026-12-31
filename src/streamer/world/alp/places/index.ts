@@ -1,6 +1,5 @@
 import { brook } from './brook'
 import type { Place, Site } from '../../types'
-import { BETWEEN } from '../flora/between'
 import { meadow } from '../flora/clocks'
 import { gameOf } from '../game'
 import { standIn } from '../standins'
@@ -8,6 +7,7 @@ import { hut } from './hut'
 import { edge } from './edge'
 import { cellar, yard } from './yard'
 import { tree } from './tree'
+import { between } from './alp'
 
 // Each place in a folder of its own. Of two that overlap the first one has the ground. Until somebody has built one it is here, and has only its name, its middle and where one stands to look at it.
 
@@ -34,5 +34,6 @@ export const PLACES: readonly Place[] = [
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
-  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build(site) { site.actor(meadow); standIn('alp')(site); gameOf(site) } },
+  // And what the game sets down itself (alp/game.ts).
+  { ...between, *build(site) { site.actor(meadow); yield* between.build(site) ?? []; gameOf(site) } },
 ]
