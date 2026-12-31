@@ -1,8 +1,11 @@
 import { expect, test } from 'vitest'
 import { bigCheese } from '../games/bigCheese'
 import type { Rules } from '../games/bigCheese/rules'
+import { shotOf, viewOf } from '../draw/eye'
 import { buildNow } from '../land/build'
-import { create, step } from '../ride'
+import { Moving } from '../land/kept'
+import { live } from '../land/stage'
+import { create, eyeOf, step } from '../ride'
 import { mend } from '../saved'
 import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
@@ -189,4 +192,20 @@ test('the dummy gets into his carton, however high the tower is he jumps down fr
   s.ride.at = [x, w.solid.under(x, 40, z)!.y, z]
   go(120)
   expect([me(s, 'dummy').does, Math.abs(me(s, 'dummy').at[1] - foot[1]) < 0.5]).toEqual(['there', true])
+})
+
+// Up there he is drawn with the mouse, and by himself he had nothing to show: that was kept for a fifth of a second after he had come off, in every fall (2026-12-31).
+test('whoever comes off is in the very next picture', () => {
+  const { s, go } = on(330)
+  Object.assign(me(s, 'cake'), { does: 'rides', nth: 0, since: s.tick, rode: 1 })
+  const picture = (): Moving => {
+    const eye = eyeOf(w, s, 1.78), sink = new Moving()
+    live(sink, w, s, shotOf(eye, viewOf(eye, 1.78), 1000, 560))
+    return sink
+  }
+  for (let i = 0; i < 9; i++) (go(1), picture())
+  const at: V3 = [s.ride.at[0] + Math.cos(s.ride.yaw) * 4, s.ride.at[1], s.ride.at[2] - Math.sin(s.ride.yaw) * 4]
+  Object.assign(me(s, 'cake'), { does: 'sits', since: s.tick, at })
+  go(1)
+  expect(picture().kept.some(({ low, high }) => Math.hypot((low[0] + high[0]) / 2 - at[0], (low[2] + high[2]) / 2 - at[2]) < 1 && high[1] - low[1] > 1)).toBe(true)
 })
