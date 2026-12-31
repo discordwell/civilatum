@@ -27,14 +27,23 @@
 /* What fills up while it is being made is not waiting for anybody. */
 .film .film-do:disabled:not(:has(> i)) { opacity: 0.5 }
 @media (pointer: coarse) { .film .film-do kbd { display: none } }
+.film .film-do[data-calls] { animation: film-calls 0.5s ease-in-out infinite alternate }
+@keyframes film-calls { to { scale: 1.05; background: #ffe27a } }
+/* Under a thumb. */
+.film[data-phone] .film-do { min-height: 46px; justify-content: center }
+.film[data-phone] .film-do[data-main='true'] svg { width: 1.25em; height: 1.25em }
 /* A phone upright: the first is as wide as all of it, the others share a row. */
 @container (max-width: 520px) {
   .film-bar { width: 100%; gap: 0.6em 0.4em }
   .film .film-do { padding: 0.45em 0.7em; min-height: 2.9em }
   .film .film-do[data-main='true'] { flex: 1 0 100% }
+  /* What sends it, and what keeps it beside it. */
+  .film[data-phone] .film-do[data-main='true'] { flex: 1 0 62%; font-size: 1.25em }
+  .film[data-phone] .film-do[data-main='true'] + .film-do { flex: 1 0 26% }
+  .film[data-phone] .film-do { flex: 1 0 auto }
 }
 @media (max-width: 520px) { .film-stage { width: min(100cqw, (100cqh - 8.4em) * var(--w) / var(--h)) } .film-photo .film-stage { width: min(100cqw, (100cqh - 13em) * var(--w) / var(--h)) } }
-@media (prefers-reduced-motion: reduce) { .film-stage, .film-wait { animation: none } }
+@media (prefers-reduced-motion: reduce) { .film-stage, .film-wait, .film .film-do[data-calls] { animation: none } }
 
 /* ---- the photograph */
 .film-photo .film-stage { width: min(100cqw, (100cqh - 9.2em) * var(--w) / var(--h)); touch-action: none; cursor: grab }
@@ -51,14 +60,14 @@
 
 /* ---- the ribbon */
 .film-ribbon.film-ribbon { display: inline-flex; align-items: center; gap: 0.55em; padding: 0.35em 0.8em 0.4em 0.6em; color: #302035; background: #ffdf4a; border: 2.5px solid #302035; border-radius: 7px; box-shadow: 0 4px 0 rgb(48 32 53 / 0.35); cursor: pointer; white-space: nowrap;
-  font: 900 clamp(14px, 2vmin + 5px, 21px)/1.05 'Recursive Variable', 'Archivo Variable', system-ui, sans-serif; animation: film-ribbon 4s cubic-bezier(0.2, 1.5, 0.5, 1) both }
+  font: 900 clamp(14px, 2vmin + 5px, 21px)/1.05 'Recursive Variable', 'Archivo Variable', system-ui, sans-serif; animation: film-ribbon-in 0.36s cubic-bezier(0.2, 1.5, 0.5, 1) both }
 .film-ribbon svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round }
 .film-ribbon kbd { padding: 0.15em 0.4em; font: 800 0.7em/1 'Archivo Variable', system-ui, sans-serif; background: #fffaf0; border: 2px solid #302035; border-radius: 5px }
 @media (pointer: coarse) { .film-ribbon kbd { display: none } }
-@keyframes film-ribbon { 0% { transform: translateY(-160%) rotate(-9deg); opacity: 0 } 9%, 92% { transform: rotate(-2deg); opacity: 1 } 100% { transform: translateY(-160%) rotate(4deg); opacity: 0 } }
 @keyframes film-ribbon-in { 0% { transform: translateY(-160%) rotate(-9deg); opacity: 0 } 100% { transform: rotate(-2deg); opacity: 1 } }
-.film-ribbon.film-ribbon[data-stays] { animation: film-ribbon-in 0.36s cubic-bezier(0.2, 1.5, 0.5, 1) both }
-@media (prefers-reduced-motion: reduce) { .film-ribbon, .film-flash, .film-hint { animation-duration: 0.01s, 0.01s, 0.01s } .film-ribbon { animation: none } }
+@keyframes film-ribbon-out { 0% { transform: rotate(-2deg); opacity: 1 } 100% { transform: translateY(-160%) rotate(4deg); opacity: 0 } }
+.film-ribbon.film-ribbon[data-goes] { animation: film-ribbon-out 0.26s ease-in both }
+@media (prefers-reduced-motion: reduce) { .film-flash, .film-hint { animation-duration: 0.01s, 0.01s } .film-ribbon.film-ribbon { animation: none } }
 
 /* A phone lying: there is no room under it, so they stand beside it. */
 @media (max-height: 460px) and (orientation: landscape) {
@@ -66,6 +75,8 @@
   .film-stage { width: min(100cqw - 9.6em, 100cqh * var(--w) / var(--h)) }
   .film-bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch }
   .film .film-do { min-height: 2.3em; justify-content: center }
+  .film[data-phone] .film-do { min-height: 44px; padding-block: 0.2em }
+  .film[data-phone] .film-do[data-main='true'] { min-height: 58px; font-size: 1.25em }
   .film-photo .film-stage { width: min(100cqw - 14em, 100cqh * var(--w) / var(--h)) }
   .film-faces { flex-direction: column; max-height: 100%; overflow: auto; order: -1 }
 }

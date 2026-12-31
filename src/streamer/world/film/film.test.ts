@@ -11,7 +11,7 @@ import { Sink } from '../../deadwatch/ending/mesh'
 import { cardEye, cardState, lineOf } from './card'
 import { cutFilm, FPS, type Film } from './cut'
 import { open } from '.'
-import { due } from './worth'
+import { due, waiting, worth } from './worth'
 import { forget, remember, tape, touched } from './memory'
 import { clock } from './play'
 import { replay } from './replay'
@@ -22,6 +22,37 @@ import { at3, STANDS } from './track'
 // throws dice of his own, breaks that, and sees nothing of it where he works.
 const w = buildNow(bigCheese.map)
 describe('what he remembers', () => {
+  // She was three times too late for it, and then there was nothing of it any more (a stranger on a phone, 2026-12-31).
+  it('something rare is asked about for longer than a thumb needs, and can be had for a good while after that', () => {
+    const s = create(w, { ride: 'wheel', seed: 4, at: w.spots['ring.bell'] })
+    forget()
+    let asks = 0
+    const play = (seconds: number): void => {
+      for (let i = 0; i < seconds * 60; i++) {
+        step(w, s, {})
+        remember(w, null, s, {})
+        if (i % 12) continue
+        waiting()
+        if (worth()?.words === 'clip that?') asks += 12
+      }
+    }
+    play(3)
+    const at = s.tick + 1
+    s.moments.push({ kind: 'hat', what: 'box', weight: 5, power: 1, tick: at, at: s.ride.at })
+    play(12)
+    expect(asks / 60).toBeGreaterThanOrEqual(4)
+    expect(waiting()).toBe(true)
+    play(60)
+    expect(tape()!.from).toBeGreaterThan(at)
+    expect(waiting()).toBe(true)
+    const t = open()!
+    expect(t.from).toBeLessThan(at)
+    expect(t.moments.some((m) => m.kind === 'hat')).toBe(true)
+    // He has had it: the next one is of now.
+    expect(waiting()).toBe(false)
+    expect(open()!.to).toBe(s.tick)
+  }, 30_000)
+
   it('of the climb nothing can be told: the film is about what was before it, for as long as he climbs', () => {
     const s = create(w, { ride: 'wheel', seed: 4, at: w.spots['ring.bell'] })
     const game = (s.game = bigCheese.begin(s, w, 0)) as Rules

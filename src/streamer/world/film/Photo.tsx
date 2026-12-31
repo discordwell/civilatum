@@ -7,9 +7,11 @@ import { past, sightOf } from '../ride/sight'
 import { crownOf } from '../isle/tower'
 import { heightAt } from '../solid'
 import type { Eye, Look, State, V3 } from '../types'
-import { Do, download, share } from './Film'
+import { whereOf } from './card'
+import { Do, Up } from './Film'
 import { fileName, type Easel } from './make'
 import type { Tape } from './memory'
+import { copies, copy, download, sends, share } from './send'
 import { softener, type Soft } from './soft'
 
 // The photograph: everything stands still, one goes round him, picks his face, and presses.
@@ -22,23 +24,29 @@ const FACES: readonly { name: string; kind: string | null; after: number }[] = [
 const FAR = { least: 2.6, most: 70, first: 7.4 }
 /** Twice full HD; and what a phone has to make do with if its graphics card gives no more. */
 const SIZES = [[3840, 2160], [2560, 1440], [1920, 1080]] as const
+/** For a hand: what goes through every messenger, and is there at once. */
+const HAND = [[2560, 1440], [1920, 1080]] as const
+/** Milliseconds nothing has moved. */
+const STILL = 420
 const SOFT = 0.03, WIDE = 0.62
 
 interface Turn { yaw: number; up: number; far: number }
 
-export default function Photo({ tape, state, easel, upright, turn: turned, close, back }: {
+export default function Photo({ tape, state, easel, upright, line, turn: turned, close, back }: {
   tape: Tape
   /** The run as it stands in the picture. */
   state: State
   easel: Easel
   upright: boolean
+  /** What goes with it when it is sent: what the film says about that moment. */
+  line?: string
   turn(): void
   close(): void
   /** To the film; left out, there is none. */
   back?(): void
 }) {
   const { w, game } = tape
-  const stage = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null), fingers = useRef(new Map<number, readonly [number, number]>())
   const [face, setFace] = useState(() => (state.fall || state.act ? 0 : 1))
   const [soft, setSoft] = useState(true)
   const [flash, setFlash] = useState(0)
@@ -89,8 +97,7 @@ export default function Photo({ tape, state, easel, upright, turn: turned, close
     return lensOf.current.canvas
   }
 
-  const now = useRef({ take, shown: null as HTMLCanvasElement | null })
-  now.current.take = take
+  const now = useRef({ take, picture: null! as (type: 'image/png' | 'image/jpeg', sizes?: readonly (readonly [number, number])[]) => Promise<Blob> })
   dirty.current = true
   useEffect(() => {
     lensOf.current = softener()
@@ -141,27 +148,59 @@ export default function Photo({ tape, state, easel, upright, turn: turned, close
     const t = at.current
     at.current = { yaw: t.yaw + yaw, up: clamp(t.up + up, -0.5, 1.45), far: clamp(t.far * far, FAR.least, FAR.most) }
     dirty.current = true
+    changed()
   }
-  const press = async (): Promise<void> => {
-    setFlash((f) => f + 1)
-    for (const [long, short] of SIZES) {
+  /** All of it as a file, as large as the graphics card gives it. */
+  const picture = async (type: 'image/png' | 'image/jpeg', sizes: readonly (readonly [number, number])[] = SIZES): Promise<Blob> => {
+    for (const [long, short] of sizes) {
       const shown = take(upright ? short : long, upright ? long : short)
       const blob = await new Promise<Blob | null>((done) => {
         try {
-          shown.toBlob(done, 'image/png')
+          shown.toBlob(done, type, 0.92)
         } catch {
           done(null)
         }
       })
       dirty.current = true
-      if (!blob || blob.size < 2000) continue
-      const name = fileName(tape, FACES[face]!.name, 'png'), file = new File([blob], name, { type: blob.type })
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) return share(file)
-      return download(blob, name)
+      if (blob && blob.size >= 2000) return blob
     }
+    throw new Error('The graphics card gives no picture.')
+  }
+  now.current = { take, picture }
+  const [phone] = useState(() => sends('image/jpeg'))
+  /** What he has done to it, counted; and the picture of it, taken as soon as his finger is still: so the phone's sheet opens with the tap. */
+  const changes = useRef({ n: 0, at: 0 }), ready = useRef<{ n: number; blob: Blob } | null>(null), painted = thumbs.every(Boolean)
+  const changed = (): void => { changes.current = { n: changes.current.n + 1, at: performance.now() } }
+  useEffect(changed, [face, soft, upright])
+  useEffect(() => {
+    if (!phone || !painted) return
+    let busy = false
+    const id = window.setInterval(() => {
+      const { n, at } = changes.current
+      if (busy || ready.current?.n === n || performance.now() - at < STILL || fingers.current.size) return
+      busy = true
+      void now.current.picture('image/jpeg', HAND).then((blob) => { ready.current = { n, blob } }, () => {}).finally(() => { busy = false })
+    }, 120)
+    return () => clearInterval(id)
+  }, [phone, painted])
+  /** What has become of it, for as long as it stands on the button. */
+  const [did, tell] = useState<{ what: 'copied' | 'late' } | null>(null)
+  useEffect(() => {
+    if (did?.what !== 'copied') return
+    const id = window.setTimeout(tell, 1800, null)
+    return () => clearTimeout(id)
+  }, [did])
+  const press = async (what: 'send' | 'save' | 'copy'): Promise<void> => {
+    setFlash((f) => f + 1)
+    if (what === 'copy') return copy(picture('image/png', SIZES.slice(-1))).then(() => tell({ what: 'copied' }), console.error)
+    const has = ready.current?.n === changes.current.n ? ready.current.blob : null
+    const blob = has ?? (await picture(phone ? 'image/jpeg' : 'image/png', phone ? HAND : SIZES)), name = fileName(tape, FACES[face]!.name, phone ? 'jpg' : 'png')
+    if (what === 'save') return download(blob, name)
+    const how = await share(new File([blob], name, { type: blob.type }), `${line ?? ''} https://${whereOf(game)}/`.trim(), !!has)
+    tell(how === 'late' ? { what: how } : null)
   }
 
-  const acts = { press: () => void press(), soft: () => setSoft(!soft), turn: turned, back: back ?? close, face: setFace, go }
+  const acts = { press: () => void press(phone ? 'send' : 'save').catch(console.error), save: () => void press('save').catch(console.error), copy: () => { if (copies()) void press('copy') }, soft: () => setSoft(!soft), turn: turned, back: back ?? close, face: setFace, go }
   const live_ = useRef(acts)
   live_.current = acts
   useEffect(() => {
@@ -172,7 +211,7 @@ export default function Photo({ tape, state, easel, upright, turn: turned, close
       const step: Record<string, () => void> = {
         ArrowLeft: () => a.go(-0.09, 0), ArrowRight: () => a.go(0.09, 0), ArrowUp: () => a.go(0, 0.06), ArrowDown: () => a.go(0, -0.06), a: () => a.go(-0.09, 0), d: () => a.go(0.09, 0), w: () => a.go(0, 0, 0.93), s: () => a.go(0, 0, 1.075), '+': () => a.go(0, 0, 0.93), '-': () => a.go(0, 0, 1.075),
       }
-      const once: Record<string, () => void> = { Enter: a.press, b: a.soft, u: a.turn, Escape: a.back, p: a.back }
+      const once: Record<string, () => void> = { Enter: a.press, c: a.copy, b: a.soft, u: a.turn, Escape: a.back, p: a.back }
       const n = Number(k)
       const act = step[k] ?? (e.repeat ? undefined : once[k] ?? (n >= 1 && n <= FACES.length ? () => a.face(n - 1) : undefined))
       if (!act) return
@@ -184,7 +223,6 @@ export default function Photo({ tape, state, easel, upright, turn: turned, close
   }, [])
 
   // One finger or the mouse goes round him; two, or the wheel, nearer and farther.
-  const fingers = useRef(new Map<number, readonly [number, number]>())
   const apart = (): number => { const [a, b] = [...fingers.current.values()]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0 }
   useEffect(() => {
     const box = stage.current!
@@ -193,7 +231,7 @@ export default function Photo({ tape, state, easel, upright, turn: turned, close
     return () => box.removeEventListener('wheel', wheel)
   }, [])
 
-  return <div className="film film-photo" data-upright={upright} role="dialog" aria-label="A photograph">
+  return <div className="film film-photo" data-upright={upright} data-phone={phone || undefined} role="dialog" aria-label="A photograph">
     <div className="film-stage" ref={stage}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, [e.clientX, e.clientY]) }}
       onPointerMove={(e) => {
@@ -215,7 +253,9 @@ export default function Photo({ tape, state, easel, upright, turn: turned, close
       </button>)}
     </div>
     <div className="film-bar">
-      <Do act={acts.press} main hint="Enter">Take it</Do>
+      {phone && <Do act={acts.press} main calls={did?.what === 'late'}><Up />Send</Do>}
+      <Do act={acts.save} main={!phone} hint="Enter">Save</Do>
+      {!phone && copies() && <Do act={acts.copy} hint="C">{did?.what === 'copied' ? 'Copied' : 'Copy'}</Do>}
       <Do act={acts.soft} hint="B" on={soft}>Soft</Do>
       <Do act={acts.turn} hint="U">{upright ? 'Wide' : 'Upright'}</Do>
       <Do act={acts.back} hint="Esc">{back ? 'The film' : 'Close'}</Do>
