@@ -117,7 +117,9 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   const pop = Math.min(1, t / 7, left / 6)
   // As high as so much of the picture, however far away he is.
   const k = far * near * Math.tan(shot.wide / 2) * 2 * 0.036 * pop * (1.12 - 0.12 * Math.min(1, t / 12))
-  const hand = { high: k, wide: k * 13, lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
+  // Beside the mouse is only so much room: there it breaks sooner, rather than that it hangs far over whoever says it on a long tail.
+  const him = himOn(st, shot), at = shot.see(his), room = him && at ? (at.x < him.x + him.w / 2 ? him.x : shot.w - him.x - him.w) - 24 : Infinity
+  const hand = { high: k, wide: k * Math.max(5.4, Math.min(13, room / (shot.h * 0.036) - 2.6)), lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
   const { w, h } = measure(l.text, hand)
   const [a, b, r] = [w / 2 + k * 0.35, h / 2 + k * 0.2, k * 0.55]
   const g = toEye(add(mouth, [0, 1, 0], b + r + k * 1.5), shot)
@@ -130,7 +132,6 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   const { x: cx, y: cy } = shot.see(o)!, px = shot.h / (2 * Math.tan(shot.wide / 2) * far * near)
   // It points at his mouth and ends a hand before it, and it lies neither across what is written there nor across the mouse.
   const [mx, my] = [dot(tip, f.x), dot(tip, f.y)], short = (0.35 * near) / Math.max(0.01, Math.hypot(mx, my)), to = Math.min(Math.max(0, 1 - short), until(cx, cy, mx * px, -my * px, shot))
-  const mouse = himOn(st, shot)
   /** Its tail, so much of the way to his mouth: from below, from above or from its side. */
   const tailed = (u: number): { tx: number; ty: number; beside: boolean; way: number; root: number } | null => {
     const [tx, ty] = [mx * u, my * u], beside = Math.abs(ty) < b + r
@@ -138,9 +139,9 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
     return { tx, ty, beside, way: beside ? Math.sign(tx) : Math.sign(ty), root: beside ? Math.max(-b, Math.min(b, ty)) * 0.8 : Math.max(-a, Math.min(a, tx)) * 0.8 }
   }
   /** Each of its two sides, in the picture: does one of them go over the mouse? */
-  const crosses = ({ tx, ty, beside, way, root }: NonNullable<ReturnType<typeof tailed>>): boolean => !!mouse && [-1, 1].some((q) => {
+  const crosses = ({ tx, ty, beside, way, root }: NonNullable<ReturnType<typeof tailed>>): boolean => !!him && [-1, 1].some((q) => {
     const from = beside ? [way * (a + r * 0.6), root + q * k * 0.55] : [root + q * k * 0.55, way * (b + r * 0.6)]
-    return across(mouse, { x: cx + from[0]! * px, y: cy - from[1]! * px }, { x: cx + tx * px, y: cy - ty * px })
+    return across(him, { x: cx + from[0]! * px, y: cy - from[1]! * px }, { x: cx + tx * px, y: cy - ty * px })
   })
   // Shorter, as long as it goes over him; and none at all rather than that.
   let u = to, tail = tailed(u)
