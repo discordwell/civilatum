@@ -9,10 +9,10 @@ import { FORMS, type Form } from './clouds'
 interface Hung { form: Form; at: number; foot: number; wide: number; turned?: true }
 /** Wherever no place has a sky of its own: the ring road, the mountain, the road. The sun goes over it with the hours, and the gaps lie so that it is now behind something and now free. */
 const RING: readonly Hung[] = [
-  { form: 'bank', at: 10, foot: 0.7, wide: 44 }, { form: 'tower', at: 37, foot: 3.4, wide: 20 },
-  { form: 'reef', at: 139, foot: 0.8, wide: 40 }, { form: 'lean', at: 117, foot: 5.2, wide: 21 },
-  { form: 'bank', at: 197, foot: 0.8, wide: 46, turned: true }, { form: 'twins', at: 224, foot: 4, wide: 19 },
-  { form: 'reef', at: 291, foot: 0.7, wide: 39, turned: true }, { form: 'tower', at: 313, foot: 4.4, wide: 21, turned: true },
+  { form: 'bank', at: 10, foot: 0.7, wide: 39 }, { form: 'tower', at: 29, foot: 3.4, wide: 20 },
+  { form: 'reef', at: 139, foot: 0.8, wide: 37 }, { form: 'lean', at: 122, foot: 5.2, wide: 20 },
+  { form: 'bank', at: 197, foot: 0.8, wide: 40, turned: true }, { form: 'twins', at: 215, foot: 4, wide: 19 },
+  { form: 'reef', at: 291, foot: 0.7, wide: 36, turned: true }, { form: 'tower', at: 307, foot: 4.4, wide: 20, turned: true },
 ]
 /** Where a place has a sun that stays, it stands half behind one of them. */
 const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
@@ -20,37 +20,37 @@ const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
   plate: RING.map((c) => (c.form === 'twins' ? { form: 'cheese', at: 227, foot: 6, wide: 9 } : c)),
   // The sun at 190, 7 high.
   trail: [
-    { form: 'bank', at: 193, foot: 2.9, wide: 46 }, { form: 'lean', at: 165, foot: 5.4, wide: 21, turned: true },
-    { form: 'reef', at: 292, foot: 0.8, wide: 40 }, { form: 'tower', at: 269, foot: 4.2, wide: 21 },
-    { form: 'twins', at: 20, foot: 5, wide: 20 }, { form: 'bank', at: 47, foot: 0.8, wide: 42, turned: true },
+    { form: 'bank', at: 193, foot: 2.9, wide: 40 }, { form: 'lean', at: 165, foot: 5.4, wide: 21, turned: true },
+    { form: 'reef', at: 292, foot: 0.8, wide: 38 }, { form: 'tower', at: 274, foot: 4.2, wide: 21 },
+    { form: 'twins', at: 20, foot: 5, wide: 20 }, { form: 'bank', at: 42, foot: 0.8, wide: 38, turned: true },
   ],
   // The sun at 243, 11 high.
   exit: [
-    { form: 'bank', at: 229, foot: 1, wide: 48, turned: true }, { form: 'lean', at: 252, foot: 4.6, wide: 22, turned: true },
-    { form: 'reef', at: 332, foot: 0.8, wide: 42 }, { form: 'tower', at: 356, foot: 3.8, wide: 21 },
-    { form: 'twins', at: 82, foot: 5.4, wide: 21 }, { form: 'bank', at: 108, foot: 0.7, wide: 42 },
+    { form: 'bank', at: 233, foot: 1, wide: 41, turned: true }, { form: 'lean', at: 252, foot: 4.6, wide: 22, turned: true },
+    { form: 'reef', at: 332, foot: 0.8, wide: 38 }, { form: 'tower', at: 350, foot: 3.8, wide: 21 },
+    { form: 'twins', at: 82, foot: 5.4, wide: 21 }, { form: 'bank', at: 101, foot: 0.7, wide: 38 },
   ],
   // The sun at 249, 12 high.
   coast: [
-    { form: 'reef', at: 282, foot: 0.6, wide: 42 }, { form: 'tower', at: 241, foot: 4.4, wide: 23 },
-    { form: 'bank', at: 58, foot: 0.7, wide: 42 }, { form: 'lean', at: 85, foot: 4.8, wide: 20 },
-    { form: 'twins', at: 152, foot: 5.6, wide: 20 }, { form: 'reef', at: 175, foot: 0.8, wide: 36, turned: true },
+    { form: 'reef', at: 280, foot: 0.6, wide: 39 }, { form: 'tower', at: 241, foot: 4.4, wide: 23 },
+    { form: 'bank', at: 58, foot: 0.7, wide: 39 }, { form: 'lean', at: 77, foot: 4.8, wide: 20 },
+    { form: 'twins', at: 152, foot: 5.6, wide: 20 }, { form: 'reef', at: 168, foot: 0.8, wide: 36, turned: true },
   ],
   // The sun at 303, 3.5 high, in the blue hour: next to nothing in the sky.
   flips: [
-    { form: 'bank', at: 297, foot: -0.7, wide: 46 }, { form: 'tower', at: 328, foot: 4.4, wide: 19 },
-    { form: 'lean', at: 118, foot: 5, wide: 20 }, { form: 'reef', at: 146, foot: 0.7, wide: 40 },
+    { form: 'bank', at: 300, foot: -0.7, wide: 40 }, { form: 'tower', at: 326, foot: 4.4, wide: 19 },
+    { form: 'lean', at: 118, foot: 5, wide: 20 }, { form: 'reef', at: 138, foot: 0.7, wide: 38 },
   ],
   // The sun at 43, 18 high. Over the road back to the mountain somebody waves.
   rally: [
-    { form: 'reef', at: 16, foot: 0.8, wide: 42 }, { form: 'tower', at: 51, foot: 8.2, wide: 23, turned: true },
-    { form: 'hand', at: 313, foot: 3.6, wide: 7.5 }, { form: 'bank', at: 289, foot: 0.7, wide: 42 },
-    { form: 'twins', at: 205, foot: 5.2, wide: 20 }, { form: 'bank', at: 180, foot: 0.7, wide: 40, turned: true },
+    { form: 'reef', at: 24, foot: 0.8, wide: 39 }, { form: 'tower', at: 51, foot: 8.2, wide: 23, turned: true },
+    { form: 'hand', at: 313, foot: 3.6, wide: 7.5 }, { form: 'bank', at: 293, foot: 0.7, wide: 38 },
+    { form: 'twins', at: 205, foot: 5.2, wide: 20 }, { form: 'bank', at: 187, foot: 0.7, wide: 38, turned: true },
   ],
 }
 
-/** So many can hang there at once: those of the place he leaves and those of the one he comes to. */
-export const MOST_SKIES = 16
+/** So many can hang there at once: those of the ring road, and of the two places between which he is (heavens.test.ts). */
+export const MOST_SKIES = 24
 const RAD = Math.PI / 180
 
 /** All that hangs in the sky over `at`: the middle of each as an angle and as the tangent of its height, how broad its tile is (less than nothing: turned round), and which tile and, behind the point, how much of it is there.
