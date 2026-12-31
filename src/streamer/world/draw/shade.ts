@@ -95,8 +95,11 @@ float softly(vec3 uv, vec3 n){
     if(d<uv.z+dot(tilt,o)-.0004){ sum+=d; n_+=1.; }
   }
   float plain=tap(nearShade,uv-vec3(0.,0.,.00012),1./${float(SHARP.texels)});
+  float gap=max(uv.z-(n_>0.?sum/n_:textureLod(nearDeep,uv.xy,0.).r),0.)*${float(2 * SHARP.deep)};
+  // A thread far off throws no line: the edge of a cloth 26 m away had been a zip of stripes down the side of a bath tub.
+  plain=mix(plain,1.,smoothstep(2.5,9.,gap));
   if(n_==0.) return plain;
-  float gap=max(uv.z-sum/n_,0.)*${float(2 * SHARP.deep)}, wide=clamp(gap*.024,.018,.17)/${float(2 * SHARP.half)};
+  float wide=clamp(gap*.024,.018,.17)/${float(2 * SHARP.half)};
   float lit=0.;
   for(int i=0;i<16;i++){
     vec2 o=spin*DISC[i]*wide*1.1;
@@ -422,7 +425,8 @@ vec3 mould(vec2 p){
 // The seam lies on the plate below the studs. Look for it where the ray hit, never at the top of the ray. laid: the bricks are things of their own already, with joints and colours
 // (places/plate/floor.ts), and only their studs are missing.
 vec3 plate(vec3 p, vec3 way, float far, float px, bool laid, inout vec3 n, inout vec3 c, inout float polish, out vec2 q){
-  float body=1.-smoothstep(16.,40.,far);
+  // From twelve metres on they sink into it, and at twenty it is flat: farther off nobody sees a stud, only that half the picture flickers.
+  float body=1.-smoothstep(12.,20.,far);
   vec3 stud=vec3(1.);
   q=p.xz;
   float bed=1.;

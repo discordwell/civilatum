@@ -4,6 +4,7 @@ import { hash } from '../../land/noise'
 import { say } from '../../ride'
 import { sign } from '../../signs'
 import { basalt, bush, granite, shale } from '../../things/grove'
+import { pennant } from '../../things/pennant'
 import { STUFF, type Actor, type Frame, type Prop, type RGB, type Site, type State, type V3 } from '../../types'
 import { FROM, HALF, LONG, on, point, rimAt } from './line'
 
@@ -89,7 +90,7 @@ export function beside(site: Site): void {
           }
           const s0 = all[i]!.s
           if (n || s0 < WASHING[0] || s0 > WASHING[1]) {
-            flat([add(o, x, -0.36), add(o, x, 0.36), add(o, down, 0.85)], FLAGS[(n * 2 + i * 3 + k) % FLAGS.length]!, STUFF.cloth)
+            pennant(sink, add(o, x, -0.36), add(o, x, 0.36), out, 0.85, FLAGS[(n * 2 + i * 3 + k) % FLAGS.length]!, n * 97 + i * 3 + k, t, blown * 0.8)
             continue
           }
           const c = LINEN[(i * 5 + k * 2) % LINEN.length]!, at = (a: number, b: number): V3 => add(add(o, x, a * 1.3), down, b * 1.3)

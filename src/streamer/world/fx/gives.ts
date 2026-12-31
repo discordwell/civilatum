@@ -298,9 +298,10 @@ function tread(fx: Fx, s: State, r: Wheel, f: Foot, skid: number): void {
 }
 
 /**
- * Crouched, he can see where the gap comes round next: there on the ground lies a bright strip, and he who lets go of Space when he is on it
+ * Crouched, he can see where the gap comes round next: there the ground is lit, and he who lets go of Space when he is on it
  * flies. It is laid out from how fast he is now, and stays where it is as he comes to it.
  */
+const SOFT = 0.55
 function mark(fx: Fx, w: World, s: State, r: Wheel, ticks: number): void {
   const on = !s.fall && !s.held && !s.rail && !r.air && !r.whole && !r.wet && r.v > 1.5 && !s.odd?.noJump && (r.wait || (s.input.jump && r.crouch > 0.12))
   fx.marked = on ? Math.min(12, fx.marked + ticks) : 0
@@ -313,9 +314,9 @@ function mark(fx: Fx, w: World, s: State, r: Wheel, ticks: number): void {
   const [from, till] = [(-to - early) * r.v, (-to + late) * r.v]
   const line: V3[] = []
   for (let i = 0; i <= 8; i++) {
-    const d = from + ((till - from) * i) / 8
+    const d = from - SOFT + ((till - from + 2 * SOFT) * i) / 8
     const [x, z] = [r.at[0] + c * d, r.at[2] + n * d]
     line.push([x, (w.solid.under(x, r.at[1] + 1.2, z)?.y ?? r.at[1]) + 0.02, z])
   }
-  fx.now = { line, side: [-n * 0.72, 0, c * 0.72], best: early / (early + late), much: fx.marked / 12, hot: -to < early ? 1 : clamp(1 - (-to - early) / 0.5) * 0.5 }
+  fx.now = { line, side: [-n * 0.85, 0, c * 0.85], best: (early * r.v + SOFT) / (till - from + 2 * SOFT), much: fx.marked / 12, hot: -to < early ? 1 : clamp(1 - (-to - early) / 0.5) * 0.5 }
 }

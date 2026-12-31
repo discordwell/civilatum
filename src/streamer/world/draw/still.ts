@@ -329,10 +329,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
             const soon = (far > blurs ? plain / 2 : plain) * r
             let q = 0
             while (far > shapes[q]!.upto * soon) q++
-            if (far - r < near && gone < GOING) {
+            if (goes && far - r < near && gone < GOING) {
               const f = i * 16, { mid, half } = k.box, axis = (a: number, by: number): V3 => [frames[f + 3 + a * 3]! * by, frames[f + 4 + a * 3]! * by, frames[f + 5 + a * 3]! * by]
               const [mx, my, mz] = [axis(0, mid[0]!), axis(1, mid[1]!), axis(2, mid[2]!)]
-              const u = goes!.of(own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), 'all')
+              const u = goes.of(own + i, [frames[f]! + mx[0] + my[0] + mz[0], frames[f + 1]! + mx[1] + my[1] + mz[1], frames[f + 2]! + mx[2] + my[2] + mz[2]], axis(0, half[0]!), axis(1, half[1]!), axis(2, half[2]!), 'all')
               if (u) {
                 away[gone * 2] = i + 1
                 away[gone++ * 2 + 1] = u
