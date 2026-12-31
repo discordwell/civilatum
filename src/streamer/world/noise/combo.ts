@@ -202,10 +202,13 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       const floats = m.air > 0.12
       const cents = m.danger ** 2 * 45 * Math.sin(straight * 17) - 20 * m.danger * Math.sign(m.lean)
       if (!plan.song && full < 4) {
-        // They have gone for a drink, and one of them has stayed: he picks at the tune, a few notes and a pause. In the last bars somebody taps his foot.
-        const key = i % 2 === 0 && n % 2 === 0 && n < 6 && i < 12 ? SONGS.A.line[n]![i >> 1] : null
+        // They have gone for a drink, and one of them has stayed: he plays the tune to himself, his thumb the bass, and where it takes a breath the strings between.
+        // In the last bars somebody taps his foot.
+        const c = CHORD[SONGS.A.chords[n]![i < 8 ? 0 : 1]], key = i % 2 === 0 && (n % 2 === 0 ? i < 12 : i > 8) ? SONGS.A.line[n]![i >> 1] : null
+        on = c
         if (key !== null && key !== undefined) say(m.night > 0.6 ? 'celesta' : 'nylon', key, t, sec * 5, 0.95 * much, 0.12, k, 1.5)
-        if (n < 6 && n % 2 === 0 && i === 0) say('upright', CHORD[SONGS.A.chords[n]![0]].root + 12, t, 1, 0.5 * much, -0.05, k, 1)
+        else if (i % 4 === 2 || (n % 2 && i % 4 === 0 && i)) say('nylon', c.tones[(i >> 1) % 3]! + 12, t, sec * 4, 0.42 * much, 0.05, k + 1, 0.8)
+        if (i % 8 === 0) say('nylon', (i ? fifthOf(c) : c.root) + (c.root < 33 ? 36 : 24), t, sec * 7, 0.6 * much, -0.05, k + 2, 1)
         if (n >= 5 && m.night < 0.6) {
           if (i === 4 || i === 12) hit('hands', t, 0.4, 0.5 * much, k, 0.15)
           if (n >= 6 && (i === 0 || i === 8)) hit('thud', t, 0.5, 0.8 * much, k)

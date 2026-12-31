@@ -54,7 +54,7 @@ const bandOf = (look: Hearing, style: Style, ride: Wheel | Car): BandId =>
 /** The bands against each other. */
 const BANDS_AT: Partial<Record<BandId, number>> = { surf: 1.05 }
 /** In a car there is always something that hums and something that rattles: both stand behind the band, or nobody hears that there is one. */
-const CAR = { ground: 0.85, knock: 0.6, mouth: 0.9 } as const
+const CAR = { ground: 0.75, knock: 0.55, mouth: 0.74 } as const
 const MOTORS_AT: Partial<Record<Car['model'], number>> = { racer: 0.5, stunt: 0.45, family: 0.85 }
 /** How loud the music is, when he talks, and how loud everything else is then. */
 const ROOM = { music: 1, sung: 0.18, talkMusic: 0.22, talkRest: 0.55 }

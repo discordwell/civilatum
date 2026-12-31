@@ -188,9 +188,11 @@ export function strummed(notes: readonly number[], up: boolean, take = 0): Wave 
 }
 export const chucked = (take = 0): Wave => kept(`chuck.${((take % 3) + 3) % 3}`, () => ends(level(van.chuck(rng(((take % 3) + 3) % 3 + 40)), -37, 0.5), 0.0005, 0.01))
 const thinned = new Map<Wave, Wave>()
-/** Out of a small loudspeaker behind a grille, on the medium wave. */
+/** A small loudspeaker behind a grille: no bass, no silk, and a nose. Of a good car: one likes to leave it on. */
+const grille = (w: Wave): Wave => add(pass(pass(w, 'high', 190), 'low', 5600), pass(w, 'band', 1500, 0.7), 0, 0.5)
+/** Out of it, on the medium wave. */
 export function thin(w: Wave): Wave {
   let done = thinned.get(w)
-  if (!done) thinned.set(w, (done = drive(pass(pass(pass(w, 'high', 280), 'low', 3900), 'band', 1250, 0.35), 1.15).map((v) => v * 0.95)))
+  if (!done) thinned.set(w, (done = drive(grille(w), 1.1).map((v) => v * 0.8)))
   return done
 }

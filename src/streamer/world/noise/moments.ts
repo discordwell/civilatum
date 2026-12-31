@@ -41,14 +41,14 @@ export interface Heard {
 export interface Memory {
   take: number
   row: { tick: number; n: number }
-  /** The duck in the gap of the cheese: when it was pressed flat last, and how often without a pause. */
-  duck: { tick: number; n: number }
+  /** What is in the gap of the cheese: when it was pressed flat last, and how often without a pause. */
+  gap: { tick: number; n: number }
   /** The last of the plastic birds, and how many before it without a pause. */
   birds: { tick: number; n: number }
   /** The chord the band is on, for whoever rings by himself and is to ring in it. */
   keys?: readonly number[] | null
 }
-export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 }, duck: { tick: -999, n: 0 }, birds: { tick: -999, n: 0 } })
+export const memory = (): Memory => ({ take: 0, row: { tick: -999, n: 0 }, gap: { tick: -999, n: 0 }, birds: { tick: -999, n: 0 } })
 
 /** What a car says when he presses the horn, by notes: how it is tuned tells what it is worth. */
 const HORNS: Record<Exclude<Car['model'], 'card' | 'wagon'>, readonly number[]> = { racer: [77, 81], stunt: [60, 64, 67], family: [65, 68] }
@@ -61,6 +61,9 @@ const DUCK: readonly (number | null)[] = [0, 2, 1, null, 0, 1, 2, null, 2, 1, 0,
 const nearest = (m: number, chord: readonly number[]): number => m + chord.map((c) => (((c - m) % 12) + 18) % 12 - 6).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
 /** How high a quack is at its highest, as it is made (cast.ts). */
 const QUACKS = 261.6
+/** Whatever else is in the gap says its word at every turn too, and has the same trouble: after four of them more softly, and only at these. */
+const STILL = [true, false, false, true, false, true, false, false] as const
+const pressed = (mem: Memory, tick: number): number => (mem.gap = { tick, n: tick - mem.gap.tick < 240 ? mem.gap.n + 1 : 0 }).n
 const him = (w: Wave, gain = 1, after = 0): Heard => ({ w, kind: 'mouth', gain, after, weight: 2 })
 const named = (id: string, take: number, power = 1, gain = 1, more: Partial<Heard> = {}): Heard[] => {
   const w = sound(id, take, power)
@@ -90,11 +93,16 @@ export function heardOf(m: Moment, s: State, mem: Memory, honk: (notes: readonly
     // Once a turn it is pressed flat (isle/pocket/duck.ts). It has learnt to do it with the band, and is not always in the mood.
     case 'quack': {
       if (what || m.weight > 1 || s.gifts?.in?.kind !== 'duck') break
-      const n = (mem.duck = { tick: m.tick, n: m.tick - mem.duck.tick < 240 ? mem.duck.n + 1 : 0 }).n
+      const n = pressed(mem, m.tick)
       const tone = DUCK[n % DUCK.length]
       if (tone === null || tone === undefined) return []
       const key = (mem.keys ?? [60, 64, 67])[tone]!
       return [{ w: sound('quack', take)!, kind: 'mouth', gain: n < 4 ? 0.95 : 0.6, rate: mtof(key > 66 ? key - 12 : key) / QUACKS, weight: 1.5 }]
+    }
+    case 'kadunk': case 'sproing': case 'rub': case 'scribble': {
+      if (m.weight > 1 || !s.gifts?.in) break
+      const n = pressed(mem, m.tick)
+      return n > 3 && !STILL[n % STILL.length] ? [] : kindOf(m, mem, take)!.map((h) => ({ ...h, gain: h.gain! * (n < 4 ? 1 : 0.4) }))
     }
     case 'wobble': return take % 2 ? [him(squeak('worried', take), 0.55)] : []
     case 'save': return [...named('save', take, 1, 0.6 + 0.4 * p, { weight: 3, back: true }), ...(p > 0.45 && take % 2 ? [{ ...him(squeak(take % 4 === 1 ? 'relieved' : 'happy', take), 0.6, 0.3), back: true }] : [])]
