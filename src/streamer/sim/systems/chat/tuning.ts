@@ -48,6 +48,8 @@ export const CHAT = {
   /** This share of the sentences is about nothing on the stream: more of them the duller it is. */
   anytime: { hyped: 0.12, fine: 0.27, bored: 0.42, leaving: 0.25 },
   /** Of those, the ones somebody answers, and how long the answer takes. */
+  /** Once his game is out: so much of what they say of themselves is about that. */
+  ofFame: 0.55,
   exchanges: 0.35,
   replyDelay: [1.2, 2.8] as const,
   /** After he talked, for this long, this share is about what he said. */

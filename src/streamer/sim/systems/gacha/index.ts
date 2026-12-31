@@ -6,6 +6,7 @@ import type { BigWin } from '../../../gacha/bigwin'
 import { computerOff } from '../happening/off'
 import { NEAR_MISS, SLOT_TABLE, autoDue, createMachine, dropRate, land, spin } from '../../../gacha/engine'
 import type { GachaDrop, Side } from '../../../gacha/types'
+import { afterwards } from '../../afterwards'
 import type { GameState, System } from '../../types'
 import { emit } from '../../util'
 import { AUDIENCE, feedAudience, openMoment, stakeHeat } from '../audience'
@@ -248,7 +249,7 @@ export const gachaSystem: System = {
         if (!a.on) g.own = null
         return true
       case 'gacha/buyAuto':
-        if (!g.autoOwned) g.autoOwned = charge(s, GACHA.autoPrice, 'autoSpin')
+        if (!g.autoOwned && !afterwards(s)) g.autoOwned = charge(s, GACHA.autoPrice, 'autoSpin')
         return true
       default:
         return false
