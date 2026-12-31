@@ -22,7 +22,7 @@ const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
   trail: [
     { form: 'bank', at: 193, foot: 2.9, wide: 40 }, { form: 'lean', at: 165, foot: 5.4, wide: 21, turned: true },
     { form: 'reef', at: 292, foot: 0.8, wide: 38 }, { form: 'tower', at: 274, foot: 4.2, wide: 21 },
-    { form: 'twins', at: 20, foot: 5, wide: 20 }, { form: 'bank', at: 42, foot: 0.8, wide: 38, turned: true },
+    { form: 'twins', at: 36, foot: 5, wide: 20 }, { form: 'bank', at: 58, foot: 0.8, wide: 38, turned: true },
   ],
   // The sun at 243, 11 high.
   exit: [
@@ -30,15 +30,15 @@ const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
     { form: 'reef', at: 332, foot: 0.8, wide: 38 }, { form: 'tower', at: 350, foot: 3.8, wide: 21 },
     { form: 'twins', at: 82, foot: 5.4, wide: 21 }, { form: 'bank', at: 101, foot: 0.7, wide: 38 },
   ],
-  // The sun at 249, 12 high.
+  // The sun at 249, 12 high. To its left the ship smokes: before a cloud that is a hole in it.
   coast: [
-    { form: 'reef', at: 280, foot: 0.6, wide: 39 }, { form: 'tower', at: 241, foot: 4.4, wide: 23 },
+    { form: 'reef', at: 283, foot: 0.6, wide: 39 }, { form: 'tower', at: 258, foot: 6, wide: 21, turned: true },
     { form: 'bank', at: 58, foot: 0.7, wide: 39 }, { form: 'lean', at: 77, foot: 4.8, wide: 20 },
     { form: 'twins', at: 152, foot: 5.6, wide: 20 }, { form: 'reef', at: 168, foot: 0.8, wide: 36, turned: true },
   ],
-  // The sun at 303, 3.5 high, in the blue hour: next to nothing in the sky.
+  // The sun at 303, 3.5 high, in the blue hour: next to nothing in the sky. Right of the sun stands the cannon, and a cloud over that is its smoke.
   flips: [
-    { form: 'bank', at: 300, foot: -0.7, wide: 40 }, { form: 'tower', at: 326, foot: 4.4, wide: 19 },
+    { form: 'bank', at: 300, foot: -0.7, wide: 40 }, { form: 'tower', at: 279, foot: 4.4, wide: 19 },
     { form: 'lean', at: 118, foot: 5, wide: 20 }, { form: 'reef', at: 138, foot: 0.7, wide: 38 },
   ],
   // The sun at 43, 18 high. Over the road back to the mountain somebody waves.

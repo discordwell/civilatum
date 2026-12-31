@@ -127,11 +127,11 @@ vec3 composed(vec3 c, vec2 p, vec2 to, float ahead, vec3 lit, vec3 dim, vec3 air
     vec2 uv=vec2((q.x*hand_+.5)*long_,q.y+.5);
     float half_=min(floor(uv.x),long_-1.);
     vec4 w=textureLod(wool,vec3(uv.x-half_,uv.y,tile+half_),log2(max(1.,px*512.*long_/wide)));
-    // Where another place begins it wears thin from its edges, as clouds do.
-    float there=smoothstep(0.,.35,w.a-1.15*(1.-min(fract(h.w)*1.0102,1.)));
-    if(there<=0.) continue;
     vec2 n=(w.rg*2.-1.)*vec2(hand_,1.);
-    float front=sqrt(max(0.,1.-dot(n,n))), fold=w.b-.64;
+    float front=sqrt(max(0.,1.-dot(n,n))), fold=w.b-.64, gone=1.-min(fract(h.w)*1.0102,1.);
+    // Where another place begins it wears away from its edges and out of its folds, until only the middles of its lumps are left, as clouds do. Never thin all over: that is a ghost of one.
+    float there=w.a*(gone<=0.?1.:smoothstep(0.,.16,w.a*(.3+.45*smoothstep(.3,1.,front)+.4*smoothstep(-.3,.1,fold))-1.2*gone));
+    if(there<=0.) continue;
     float turned=smoothstep(-.42,.62,dot(n,l.xy)+l.z*front+.3*q.y+fold);
     vec3 tuft=mix(dim,lit,turned)*max(.4,1.+fold*.9);
     // Before the sun its edge burns, and the thin wool there lets the light through.

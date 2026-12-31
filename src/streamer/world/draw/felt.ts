@@ -303,22 +303,27 @@ void main(){
     bool wheel_=K==Wax||K==Cheese||K==Crumb;
     float dark=wheel_?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear?.35:K==Stitch?.1:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
     lit=turnedAway(lit,to,dark);
+    float rolled=1.;
     if(K==Ear){
       // The sun comes through them from behind, red at the root and clearer towards its side, and the wool at their rim and the thread are dark before it.
       float through=to.y*worn_()*(1.-discNight.w)*(1.-dived), skin_=1.-smoothstep(.53,.87,detail.x+grain*.6);
       vec3 root=(P-pose[dot(P-pose[0][3].xyz,pose[0][2].xyz)<0.?2:3][3].xyz)/max(length(pose[0][0].xyz),.01), across=discNight.xyz-V*dot(V,discNight.xyz);
       float clear_=smoothstep(-.36,.36,dot(root,across)/max(length(across),.1)+.38*Q.y+grain);
-      vec3 coral=mix(vec3(1.05,.1,.055),vec3(2.2,.42,.14),clear_)*(.92+.17*detail.x+.68*fibre)/film.x;
+      vec3 coral=mix(vec3(1.25,.12,.065),vec3(2.6,.5,.17),clear_)*(.92+.17*detail.x+.68*fibre)/film.x;
       lit=mix(lit*(1.-.3*through*(1.-skin_)),coral,through*skin_*.72);
+      // Its rim is a roll, and that has a bright side everywhere: only the outer one is his outline.
+      rolled=smoothstep(.35,.8,clear_);
     }
     // On wool the edge is made of hairs: it ends at each of them somewhere else.
     // Inside an ear there are folds, and none of them is his outline.
     if(ghost<=0.&&wheel_){
-      // On the rind it is a gloss that runs along the round, and broad; on the cheese beside it half of that.
+      // On the rind it is a gloss that runs along the round: a thin line of sun in the red it has lit, thinner to both ends. Not on the outermost pixel: so bright a one has steps, however fine the picture is.
       vec3 out_;
       float in_=outlined(d,V,out_)*length(pose[0][0].xyz)/max(length(eye-P)*sizes.z,1e-5);
-      lit+=edgeOfLight(vec2(in_,99.),sunward(out_,V),sun,9.)*(K==Wax?1.:.6)*(1.-dived);
-    }else if(ghost<=0.&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=edgeOfLight(fluff>0.?vec2(6.*e*e,99.):lies,to,sun,fuzz>0.?5.+5.5*nap.r:7.)*(1.-dived);
+      vec3 round_=sunward(out_,V);
+      vec3 gloss=edgeOfLight(vec2(in_,99.),round_,sun,5.5)*smoothstep(-1.2,1.6,in_)+edgeOfLight(vec2(in_,99.),round_,sun,12.)*vec3(.5,.09,.03);
+      lit+=gloss*smoothstep(.1,.9,max(round_.x,round_.z))*(K==Wax?1.:.55)*(1.-dived);
+    }else if(ghost<=0.&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=rolled*edgeOfLight(fluff>0.?vec2(6.*e*e,99.):lies,to,sun,fuzz>0.?5.+5.5*nap.r:7.)*(1.-dived);
   }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.
