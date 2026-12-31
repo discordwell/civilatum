@@ -98,6 +98,8 @@ void main(){
   vec3 N_=N/max(length(N),.05);
   n=N_+vec3(lean.x,0.,lean.y)*mix(1.,1.5,wall);
   n/=max(length(n),.05);
+  // The side that is turned away from the sun is in its own shade, and there one sees through it: the thinner, the brighter. In every style, for the last line needs it.
+  float away=fade(.45,-.35,dot(N_,key)), against=max(dot(way,normalize(vec3(key.x,key.y*.35,key.z))),0.);
 #endif
   float sun=sunbeam(P,vec3(0.,1.,0.));
   vec4 r=about(P,vec3(0.,1.,0.));
@@ -123,8 +125,6 @@ void main(){
 #endif
   body*=light_*1.25;
 #ifdef BAY
-  // The side that is turned away from the sun is in its own shade, and there one sees through it: the thinner, the brighter.
-  float away=fade(.45,-.35,dot(N_,key)), against=max(dot(way,normalize(vec3(key.x,key.y*.35,key.z))),0.);
   body*=1.-.6*away*mix(1.-how.y,.75,how.w);
   float veins=.72+.56*blots(vec2(P.x*.21,P.y*.5+P.z*.08-time*.05)).g;
   // Right under the crest it is thin, and as green as a bottle.
