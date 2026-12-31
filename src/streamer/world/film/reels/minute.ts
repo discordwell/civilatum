@@ -71,7 +71,7 @@ export const minute: Directed = {
     } },
     with_('page', 262, 362, [{ t: 262, round: 72, far: 6.6, up: 0.3, over: 0.2 }, { t: 362, round: 50, far: 6, up: 0.3, over: 0.2 }], 1),
     // The first who wants something of him gets on, his arms out.
-    with_('page', 728, 828, [{ t: 728, round: 78, far: 8.6, up: 1.3, over: 0.4 }, { t: 828, round: 42, far: 7.4, up: 1.2, over: 0.8 }]),
+    with_('page', 728, 828, [{ t: 728, round: 74, far: 10.6, up: 0.9, over: 0.9 }, { t: 828, round: 40, far: 10, up: 0.7, over: 1.5 }]),
     out(road, 'down', 906, 1106),
     out(flamingos, 'beach', 80, 205),
     out(cardboard, 'off', 183, 258),
