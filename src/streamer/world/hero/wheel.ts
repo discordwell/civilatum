@@ -155,12 +155,12 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
 }
 
 /** Past 35 degrees beside whoever looks, his head goes only a part of the way that his body goes: from there on his nose comes before his farther eye (an art director, 2026-12-31). And down to an eye that is
- * lower than he is he looks a little, or it sees his chin. */
-const ASIDE = 35 * Math.PI / 180, GOES = 0.35, DOWN = 0.45
-function keepsHisFace(p: Pose, eye: number, pitch: number) {
+ * lower than he is he looks a little, or it sees his chin; and up to one that is higher, or his brim and his brows make a cross face of it. The more he carries on his head the less, for all of that leans with it. */
+const ASIDE = 35 * Math.PI / 180, GOES = 0.35, MEETS = 0.45
+function keepsHisFace(p: Pose, eye: number, pitch: number, hats: number) {
   const off = wrap(eye - p.yaw - p.turn), over = Math.abs(off) - ASIDE
   if (over > 0) p.turn += Math.sign(off) * over * (1 - GOES) * (1 - ease((Math.abs(off) - 2) / 0.8))
-  p.nod += DOWN * Math.min(0, pitch)
+  p.nod += (MEETS * pitch) / (1 + 0.3 * hats)
 }
 
 /** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
@@ -210,7 +210,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // How far up from his face whoever looks at him is; in a jump the eye stays down on the ground.
   const [x, y, z] = relative(upright, shot.at), pitch = clamp(Math.atan2(y - 1.1, Math.hypot(x, z)), -0.6, 0.5)
   const { planted, cap, star, steps } = action(p, s, r, w, eye, pitch, foot)
-  if (!r.air && !steps) keepsHisFace(p, eye, pitch)
+  if (!r.air && !steps) keepsHisFace(p, eye, pitch, s.hats.length)
   if (has('mouseMissing')) return sign(m, s, foot)
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
