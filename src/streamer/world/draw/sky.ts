@@ -308,6 +308,7 @@ vec3 heaven(vec3 d, float px){
     vec3 dim=mix(vec3(.86,.83,1.02),vec3(.93,.21,.41),red);
     // Whoever looks against the sun by day sees pale wool and not a grey one.
 #if AS_TRASH
+    lit*=mix(.78,1.,red);
     dim=mix(vec3(.68,.58,.84),dim,red);
 #else
     dim*=1.+.5*max(cos(turn),0.)*(1.-red);
