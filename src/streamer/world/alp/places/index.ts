@@ -3,6 +3,7 @@ import type { Place, Site } from '../../types'
 import { BETWEEN } from '../flora/between'
 import { meadow } from '../flora/clocks'
 import { standIn } from '../standins'
+import { hut } from './hut'
 
 // Each place in a folder of its own. Of two that overlap the first one has the ground. Until somebody has built one it is here, and has only its name, its middle and where one stands to look at it.
 
@@ -16,7 +17,7 @@ const plot = (id: string, x: number, z: number, rx: number, rz: number, view: re
 })
 const E = 0, N = Math.PI / 2, W = Math.PI, S = -Math.PI / 2
 export const PLACES: readonly Place[] = [
-  plot('hut', 0, 0, 62, 60, [0, -146, S]),
+  hut,
   plot('yard', 0, 100, 80, 44, [14, 66, S]),
   brook,
   plot('garden', 158, 100, 62, 50, [92, 158, E]),
