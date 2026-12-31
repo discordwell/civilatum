@@ -2,7 +2,7 @@ import type { Rules as Big } from '../world/games/bigCheese/rules'
 import { stepOut } from '../world/isle/machine'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Eye, Game, Input, State, World } from '../world/types'
-import { big, looksOn, wakes } from './big'
+import { big, here, looksOn, wakes } from './big'
 import * as film from './film'
 
 // Big Cheese 1.0 as its own page plays it: the same game, and another first minute.
@@ -63,7 +63,8 @@ export const cheese: Game<Rules> = {
   eye(r, s, w, own, shape = 16 / 9) {
     const now = big.eye!(r, s, w, own, shape)
     eyes.set(s, { own: now ?? own, shape })
-    return r.pause || !r.film ? now : film.eye(r.film, s, now ?? own, shape) ?? now
+    // Whoever is stopped before the pause has an eye of its own stands as he was.
+    return (r.pause && here(r)) || !r.film ? now : film.eye(r.film, s, now ?? own, shape) ?? now
   },
 }
 

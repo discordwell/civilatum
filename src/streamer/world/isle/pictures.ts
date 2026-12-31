@@ -1,4 +1,4 @@
-import { FLOATS, Sink, turned, stamp, type Frame } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
 import { sculpt } from '../cast/craft/figure'
 import { figuresIn, fleshed } from '../cast/craft/flesh'
 import { hatOf } from '../hero/hats'
@@ -6,186 +6,227 @@ import { STUFF, type GiftKind, type RGB, type World } from '../types'
 import { alone } from './pocket/draw'
 
 // Small pictures for what lies over the world, made once and kept: the island from above, and each hat by itself. Drawn here
-// by hand, triangle by triangle, for a second picture on the graphics card would cost more than all of this. All of them together
-// take a second, so they are painted bit by bit (`paintOn`), ahead of time while there is nothing else to do; whoever asks for one
-// that is not done gets null. (The first Esc had stood still for that second, 2026-12-30.)
+// by hand, triangle by triangle, for a second picture on the graphics card would cost more than all of this. They are painted bit by bit (`paintOn`), ahead of
+// time; whoever asks for one that is not done gets null. (The first Esc had stood still for the second that all of them took; and then whoever pressed it within the first ten seconds, or on a
+// slow phone, saw an empty sea, 2026-12-30. So the island comes first, in a fiftieth of a second, then every hat out of the coarse net that the world has of it anyway, and then the fine ones.)
 
-/** `url` once it is painted. */
-interface Picture { url: string | null; go: Generator<void, string> }
-const goOn = (p: Picture, till: () => boolean): boolean => {
-  while (p.url === null && !till()) {
+/** `is` once it is painted. */
+interface Picture<T> { is: T | null; go: Generator<void, T> }
+const goOn = <T,>(p: Picture<T>, till: () => boolean): boolean => {
+  while (p.is === null && !till()) {
     const { done, value } = p.go.next()
-    if (done) p.url = value
+    if (done) p.is = value
   }
-  return p.url !== null
+  return p.is !== null
 }
 
-const canvasOf = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+const canvasOf = (n: number, reads = false): [HTMLCanvasElement, CanvasRenderingContext2D] => {
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  return [c, c.getContext('2d')!]
+  c.width = c.height = n
+  return [c, c.getContext('2d', { willReadFrequently: reads })!]
 }
 
-const maps = new WeakMap<World, Map<string, Picture>>()
-const SEA: readonly RGB[] = [[0.2, 0.62, 0.86], [0.36, 0.78, 0.9], [0.62, 0.9, 0.92]]
-/** Metres round the middle that the picture shows. */
+const maps = new WeakMap<World, Map<string, Picture<HTMLCanvasElement>>>()
+/** Deep, not so deep and shallow, 0 to 255; and the line where the land ends. */
+const SEA: readonly RGB[] = [[51, 158, 219], [92, 199, 230], [158, 230, 235]], SHORE: RGB = [48, 32, 54]
+/** Metres round the middle that the picture shows, and points it is wide. */
 export const SHOWN = 340
-/** The island as it is now, places that nobody has painted yet in grey. `large`: for a window that fills the page. */
-function island(w: World, finish: Readonly<Record<string, number>> = {}, large = false): Picture {
+const WIDE = 896
+/** The island as it is now, places that nobody has painted yet in grey. */
+function island(w: World, finish: Readonly<Record<string, number>> = {}): Picture<HTMLCanvasElement> {
   const grey = w.map.places.map((p) => (finish[p.id] ?? 1) < 0.5)
-  const name = grey.map(Number).join('') + (large ? ' large' : '')
+  const name = grey.map(Number).join('')
   let all = maps.get(w)
   if (!all) maps.set(w, (all = new Map()))
   let it = all.get(name)
-  if (!it) all.set(name, (it = { url: null, go: fromAbove(w, grey, large) }))
+  if (!it) all.set(name, (it = { is: null, go: fromAbove(w, grey) }))
   return it
 }
-/** Its address, or null while it is not painted yet. */
-export const islandPicture = (...of: Parameters<typeof island>): string | null => island(...of).url
-function* fromAbove(w: World, grey: readonly boolean[], large: boolean): Generator<void, string> {
-  const { land, map } = w
-  const n = large ? 896 : 512
-  const [c, g] = canvasOf(n, n)
-  const out = g.createImageData(n, n)
-  const at = (x: number, z: number): number => {
-    const i = Math.max(0, Math.min(land.side - 1, Math.round((x + land.half) / land.cell)))
-    const j = Math.max(0, Math.min(land.side - 1, Math.round((z + land.half) / land.cell)))
-    return j * land.side + i
-  }
-  const sea = map.sea ?? -1e9
-  /** Between the points of the land's grid, where the picture is finer than that: `of` numbers a point, the one at `k` of them. */
-  const between = (from: Float32Array, x: number, z: number, of = 1, k = 0): number => {
-    if (!large) return from[at(x, z) * of + k]!
-    const [u, v] = [Math.max(0, Math.min(land.side - 1.001, (x + land.half) / land.cell)), Math.max(0, Math.min(land.side - 1.001, (z + land.half) / land.cell))]
-    const [i, j] = [Math.floor(u), Math.floor(v)], q = j * land.side + i
-    const [p, r] = [u - i, v - j], [a, b, c, d] = [q, q + 1, q + land.side, q + land.side + 1].map((m) => from[m * of + k]!) as [number, number, number, number]
-    return (a * (1 - p) + b * p) * (1 - r) + (c * (1 - p) + d * p) * r
-  }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const [x, z] = [((i + 0.5) / n * 2 - 1) * SHOWN, ((j + 0.5) / n * 2 - 1) * SHOWN]
-    const k = at(x, z)
-    const high = between(land.y, x, z), y = Number.isNaN(high) ? 40 : high
-    const river = w.waters.some((q) => q.y > y && q.inside(x, z))
-    let c3: RGB
-    if (y < sea || river) c3 = river ? SEA[1] : SEA[y > -1.2 ? 2 : y > -4 ? 1 : 0]
-    else {
-      const road = land.road ? land.road[k] : 9
-      c3 = [between(land.tint, x, z, 3), between(land.tint, x, z, 3, 1), between(land.tint, x, z, 3, 2)]
-      if (grey[land.place[k]]) {
-        const v = 0.7 + 0.12 * (c3[0] + c3[1] + c3[2]) / 3 - (road < 0 ? 0.16 : 0) + ((Math.floor(x / 8) + Math.floor(z / 8)) % 2 ? 0.03 : 0)
-        c3 = [v * 0.97, v * 0.985, v * 1.03]
+/** What it is painted on, or null while it is not. */
+export const islandPicture = (...of: Parameters<typeof island>): HTMLCanvasElement | null => island(...of).is
+function* fromAbove({ land, map, waters }: World, grey: readonly boolean[]): Generator<void, HTMLCanvasElement> {
+  // Its colours, a point of the picture for each of the land's; the browser draws them as large as they have to be. (A loop within a generator is never made fast.)
+  const { side, cell, half, y, tint, road, place } = land
+  const from = Math.max(0, Math.floor((half - SHOWN) / cell) - 1), n = side - 2 * from
+  const [dry, d] = canvasOf(n), colours = d.createImageData(n, n)
+  const colour = (j: number): void => {
+    for (let i = 0; i < n; i++) {
+      const [u, v] = [from + i, from + j], k = v * side + u, to = (j * n + i) * 4
+      let [r, g, b] = [tint[k * 3]!, tint[k * 3 + 1]!, tint[k * 3 + 2]!]
+      if (grey[place[k]!]) {
+        const c = 0.7 + 0.04 * (r + g + b) - ((road ? road[k]! : 9) < 0 ? 0.16 : 0) + ((Math.floor((u * cell - half) / 8) + Math.floor((v * cell - half) / 8)) % 2 ? 0.03 : 0)
+        ;[r, g, b] = [c * 0.97, c * 0.985, c * 1.03]
       }
-      // Lit from the upper left, so that hills stand up; and a line where the land ends.
-      const [a, b] = [between(land.y, x - 3, z - 3), between(land.y, x + 3, z + 3)]
-      const lit = Math.max(0.72, Math.min(1.24, 1 + (b - a || 0) * 0.05))
-      c3 = [c3[0] * lit, c3[1] * lit, c3[2] * lit]
-      const by = large ? 1.5 : 2
-      if (Math.min(between(land.y, x - by, z), between(land.y, x + by, z), between(land.y, x, z - by), between(land.y, x, z + by)) < sea) c3 = [0.19, 0.125, 0.21]
+      // Lit from the upper left, so that hills stand up.
+      const [a, c] = [Math.min(u, v, 2), Math.min(side - 1 - u, side - 1 - v, 2)].map((m) => m * (side + 1)) as [number, number]
+      const lit = 255 * Math.max(0.72, Math.min(1.24, 1 + (y[k + c]! - y[k - a]! || 0) * 0.04))
+      colours.data[to] = r * lit
+      colours.data[to + 1] = g * lit
+      colours.data[to + 2] = b * lit
+      colours.data[to + 3] = 255
     }
-    for (let k3 = 0; k3 < 3; k3++) out.data[(j * n + i) * 4 + k3] = Math.min(255, c3[k3] * 255)
-    out.data[(j * n + i) * 4 + 3] = 255
-    if (i % 448 === 447) yield
+  }
+  for (let j = 0; j < n; j++) {
+    colour(j)
+    if (j % 32 === 31) yield
+  }
+  d.putImageData(colours, 0, 0)
+  // Over that the water, and a line where the land ends: both are as fine as the picture is.
+  const high = new Float32Array(WIDE * WIDE), metre = WIDE / (2 * SHOWN)
+  const at = (i: number): number => (i + 0.5) / metre - SHOWN
+  const rise = (j: number): void => {
+    const v = Math.max(0, Math.min(side - 1.001, (at(j) + half) / cell)), q = Math.floor(v), r = v - q
+    for (let i = 0; i < WIDE; i++) {
+      const u = Math.max(0, Math.min(side - 1.001, (at(i) + half) / cell)), p = Math.floor(u), k = q * side + p
+      const h = (y[k]! * (1 - r) + y[k + side]! * r) * (1 - u + p) + (y[k + 1]! * (1 - r) + y[k + side + 1]! * r) * (u - p)
+      // Where there is a hole in the land there is no sea.
+      high[j * WIDE + i] = h === h ? h : 40
+    }
+  }
+  for (let j = 0; j < WIDE; j++) {
+    rise(j)
+    if (j % 32 === 31) yield
+  }
+  const [wet, g] = canvasOf(WIDE), water = g.createImageData(WIDE, WIDE), sea = map.sea ?? -1e9, by = Math.round(1.5 * metre)
+  const flood = (j: number): void => {
+    const z = at(j), here = waters.filter(({ box }) => !box || (z >= box[1] && z <= box[3]))
+    const near = [-by, by, j < by ? 0 : -by * WIDE, j + by < WIDE ? by * WIDE : 0]
+    for (let i = 0; i < WIDE; i++) {
+      const k = j * WIDE + i, h = high[k]!
+      let c = null
+      if (here.some((q) => q.y > h && q.inside(at(i), z))) c = SEA[1]!
+      else if (h < sea) c = SEA[h > -1.2 ? 2 : h > -4 ? 1 : 0]!
+      else for (const m of near) if (high[k + m]! < sea) c = SHORE
+      if (!c) continue
+      water.data[k * 4] = c[0]
+      water.data[k * 4 + 1] = c[1]
+      water.data[k * 4 + 2] = c[2]
+      water.data[k * 4 + 3] = 255
+    }
+  }
+  for (let j = 0; j < WIDE; j++) {
+    flood(j)
+    if (j % 32 === 31) yield
+  }
+  g.putImageData(water, 0, 0)
+  yield
+  const point = cell * metre, corner = (from * cell - half + SHOWN) * metre - point / 2
+  g.globalCompositeOperation = 'destination-over'
+  g.drawImage(dry, corner, corner, n * point, n * point)
+  return wet
+}
+
+const small = new Map<string, Picture<string>>()
+/** As it looks on a sticker, with an ink line round it; out of its coarsest net, or out of a finer one. */
+function one(name: string, fine: number, draw: (s: Sink) => void): Picture<string> {
+  let it = small.get(`${name} ${fine}`)
+  if (!it) {
+    const s = new Sink()
+    draw(s)
+    small.set(`${name} ${fine}`, (it = { is: null, go: sticker(s, fine) }))
+  }
+  return it
+}
+const hat = (id: string, fine: number): Picture<string> => one(id, fine, (s) => hatOf(id).draw(s))
+/** One of the six that stick in the gap (isle/pocket/). */
+const gift = (kind: GiftKind, fine: number): Picture<string> => one(`gift ${kind}`, fine, (s) => alone(s, kind))
+/** The best there is by now. */
+export const hatPicture = (id: string): string | null => hat(id, 1).is ?? hat(id, 0).is
+export const giftPicture = (kind: GiftKind): string | null => gift(kind, 1).is ?? gift(kind, 0).is
+
+/** Goes on painting whatever the window of the pause shows, until `till` says stop. True when all of it is done. */
+export function paintOn(w: World, gifts: readonly GiftKind[], finish: Readonly<Record<string, number>> | undefined, till: () => boolean): boolean {
+  if (!goOn(island(w, finish), till)) return false
+  for (const fine of [0, 1]) {
+    for (const h of w.hats) if (!goOn(hat(h.hat, fine), till)) return false
+    for (const k of gifts) if (!goOn(gift(k, fine), till)) return false
+  }
+  return true
+}
+
+/** So many points wide it is, painted twice as fine, and so thick its line is there. */
+const STICKER = 72, FINE = STICKER * 2, LINE = 4
+/** It is seen from one side, and from a little above. */
+const [SIDE_C, SIDE_S, UP_C, UP_S] = [Math.cos(1.05), Math.sin(1.05), Math.cos(0.32), Math.sin(0.32)]
+/** Anything small, fitted into its square. */
+function* sticker(one: Sink, fine: number): Generator<void, string> {
+  // The nets too are made bit by bit: the storm cloud's alone takes a tenth of a second.
+  for (const it of figuresIn(one)) yield* sculpt(it, fine)
+  const { data, n } = fleshed(one, fine)
+  yield
+  const depth = new Float32Array(FINE * FINE).fill(-1e9), rgba = new Uint8ClampedArray(FINE * FINE * 4)
+  print(data, n, depth, rgba)
+  yield
+  outlined(depth, rgba)
+  // Four points become one: that is all the smoothing it needs.
+  const [c, g] = canvasOf(STICKER, true), out = g.createImageData(STICKER, STICKER)
+  for (let y = 0; y < STICKER; y++) for (let x = 0; x < STICKER; x++) {
+    const to = (y * STICKER + x) * 4, a = (y * 2 * FINE + x * 2) * 4
+    let [r, gr, b, full] = [0, 0, 0, 0]
+    for (const k of [a, a + 4, a + FINE * 4, a + FINE * 4 + 4]) if (rgba[k + 3]) {
+      r += rgba[k]!
+      gr += rgba[k + 1]!
+      b += rgba[k + 2]!
+      full++
+    }
+    if (full) out.data.set([r / full, gr / full, b / full, (full * 255) / 4], to)
   }
   g.putImageData(out, 0, 0)
   return c.toDataURL()
 }
 
-const small = new Map<string, Picture>()
-const INK: RGB = [0.19, 0.125, 0.21]
-/** As it looks on a sticker: 72 points wide, with an ink line round it. */
-function one(name: string, draw: (s: Sink) => void): Picture {
-  let it = small.get(name)
-  if (!it) {
-    const s = new Sink()
-    draw(s)
-    small.set(name, (it = { url: null, go: sticker(s, 72) }))
-  }
-  return it
-}
-const hat = (id: string): Picture => one(id, (s) => hatOf(id).draw(s))
-/** One of the six that stick in the gap (isle/pocket/). */
-const gift = (kind: GiftKind): Picture => one(`gift ${kind}`, (s) => alone(s, kind))
-export const hatPicture = (id: string): string | null => hat(id).url
-export const giftPicture = (kind: GiftKind): string | null => gift(kind).url
-
-/** Goes on painting whatever the window of the pause shows, until `till` says stop. True when all of it is done. */
-export function paintOn(w: World, gifts: readonly GiftKind[], finish: Readonly<Record<string, number>> | undefined, large: boolean, till: () => boolean): boolean {
-  if (!goOn(island(w, finish, large), till)) return false
-  for (const h of w.hats) if (!goOn(hat(h.hat), till)) return false
-  for (const k of gifts) if (!goOn(gift(k), till)) return false
-  return true
-}
-
-/** Anything small, seen from a little above and one side, fitted into a square of `n` points. */
-function* sticker(one: Sink, n: number): Generator<void, string> {
-  const all = new Sink()
-  const f: Frame = turned([0, 0, 0], -1.05)
-  // The fine nets too are made bit by bit: the storm cloud's alone takes a third of a second.
-  for (const it of figuresIn(one)) yield* sculpt(it, 2)
-  stamp(all, fleshed(one, 2), f)
-  yield
-  // The picture looks along -z and 18 degrees down.
-  const [cy, sy] = [Math.cos(0.32), Math.sin(0.32)]
-  const d = all.data
-  const [px, py, pz] = [new Float32Array(all.n / FLOATS), new Float32Array(all.n / FLOATS), new Float32Array(all.n / FLOATS)]
+/** Its triangles, each in one colour. */
+function print(d: Float32Array, n: number, depth: Float32Array, rgba: Uint8ClampedArray): void {
+  const p = new Float32Array((n / FLOATS) * 3)
   let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9]
-  for (let i = 0, q = 0; q < all.n; i++, q += FLOATS) {
-    px[i] = d[q]
-    py[i] = d[q + 1] * cy - d[q + 2] * sy
-    pz[i] = d[q + 2] * cy + d[q + 1] * sy
-    x0 = Math.min(x0, px[i])
-    x1 = Math.max(x1, px[i])
-    y0 = Math.min(y0, py[i])
-    y1 = Math.max(y1, py[i])
+  for (let i = 0, q = 0; q < n; i += 3, q += FLOATS) {
+    const z = SIDE_S * d[q]! + SIDE_C * d[q + 2]!, x = SIDE_C * d[q]! - SIDE_S * d[q + 2]!, y = d[q + 1]! * UP_C - z * UP_S
+    p[i] = x
+    p[i + 1] = y
+    p[i + 2] = z * UP_C + d[q + 1]! * UP_S
+    x0 = Math.min(x0, x)
+    x1 = Math.max(x1, x)
+    y0 = Math.min(y0, y)
+    y1 = Math.max(y1, y)
   }
-  // Twice as fine, and made smaller at the end: that is all the smoothing it needs.
-  const m = n * 2
-  const k = (m - 14) / Math.max(x1 - x0, y1 - y0, 0.2)
-  const depth = new Float32Array(m * m).fill(-1e9)
-  const rgb = new Float32Array(m * m * 3)
-  const X = (i: number): number => m / 2 + (px[i] - (x0 + x1) / 2) * k
-  const Y = (i: number): number => m / 2 - (py[i] - (y0 + y1) / 2) * k
-  for (let t = 0; t < px.length; t += 3) {
-    if (t % 3000 === 2997) yield
-    const [ax, ay, bx, by, cx, cy2] = [X(t), Y(t), X(t + 1), Y(t + 1), X(t + 2), Y(t + 2)]
-    const area = (bx - ax) * (cy2 - ay) - (by - ay) * (cx - ax)
+  const k = (FINE - 2 * LINE - 6) / Math.max(x1 - x0, y1 - y0, 0.2)
+  for (let i = 0; i < p.length; i += 3) {
+    p[i] = FINE / 2 + (p[i]! - (x0 + x1) / 2) * k
+    p[i + 1] = FINE / 2 - (p[i + 1]! - (y0 + y1) / 2) * k
+  }
+  for (let t = 0, q = 0; t < p.length; t += 9, q += 3 * FLOATS) {
+    const ax = p[t]!, ay = p[t + 1]!, bx = p[t + 3]!, by = p[t + 4]!, cx = p[t + 6]!, cy = p[t + 7]!
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
     if (Math.abs(area) < 1e-6) continue
-    const q = t * FLOATS
+    const nz = SIDE_S * d[q + 3]! + SIDE_C * d[q + 5]!, stuff = d[q + 9]!
     // Through glass one looks: only its far side is painted.
-    if (d[q + 9] === STUFF.glass && d[q + 5]! * cy + d[q + 4]! * sy > 0) continue
-    const lit = Math.max(0, d[q + 3] * -0.4 + d[q + 4] * 0.75 + d[q + 5] * 0.55)
-    const own = d[q + 9] === 3 || d[q + 9] === 33 ? 1 : 0.66 + 0.42 * Math.min(1, lit * 1.3)
-    for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy2) - 0.5)); y <= Math.min(m - 1, Math.max(ay, by, cy2) - 0.5); y++)
-      for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)); x <= Math.min(m - 1, Math.max(ax, bx, cx) - 0.5); x++) {
-        const [u, v] = [((x + 0.5 - ax) * (cy2 - ay) - (y + 0.5 - ay) * (cx - ax)) / area, ((bx - ax) * (y + 0.5 - ay) - (by - ay) * (x + 0.5 - ax)) / area]
-        if (u < 0 || v < 0 || u + v > 1) continue
-        const z = pz[t] + (pz[t + 1] - pz[t]) * u + (pz[t + 2] - pz[t]) * v
-        const at = y * m + x
-        if (z <= depth[at]) continue
-        depth[at] = z
-        for (let c = 0; c < 3; c++) rgb[at * 3 + c] = d[q + 6 + c] * own
-      }
-  }
-  const [big, g] = canvasOf(m, m)
-  const out = g.createImageData(m, m)
-  const R = 4
-  for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) {
-    const at = y * m + x
-    if (x === 0 && y % 24 === 0) yield
-    let c: RGB | null = null
-    if (depth[at] > -1e8) c = [rgb[at * 3], rgb[at * 3 + 1], rgb[at * 3 + 2]]
-    else {
-      search: for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++)
-        if (u * u + v * v <= R * R && depth[(y + v) * m + x + u] > -1e8 && x + u >= 0 && x + u < m) { c = INK; break search }
+    if (stuff === STUFF.glass && nz * UP_C + d[q + 4]! * UP_S > 0) continue
+    const lit = Math.max(0, (SIDE_C * d[q + 3]! - SIDE_S * d[q + 5]!) * -0.4 + d[q + 4]! * 0.75 + nz * 0.55)
+    const own = 255 * (stuff === 3 || stuff === 33 ? 1 : 0.66 + 0.42 * Math.min(1, lit * 1.3))
+    const right = Math.min(FINE - 1, Math.max(ax, bx, cx) - 0.5), foot = Math.min(FINE - 1, Math.max(ay, by, cy) - 0.5)
+    for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)); y <= foot; y++) for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)); x <= right; x++) {
+      const u = ((x + 0.5 - ax) * (cy - ay) - (y + 0.5 - ay) * (cx - ax)) / area, v = ((bx - ax) * (y + 0.5 - ay) - (by - ay) * (x + 0.5 - ax)) / area
+      if (u < 0 || v < 0 || u + v > 1) continue
+      const z = p[t + 2]! + (p[t + 5]! - p[t + 2]!) * u + (p[t + 8]! - p[t + 2]!) * v, at = y * FINE + x
+      if (z <= depth[at]!) continue
+      depth[at] = z
+      for (let c = 0; c < 3; c++) rgba[at * 4 + c] = d[q + 6 + c]! * own
+      rgba[at * 4 + 3] = 255
     }
-    if (!c) continue
-    for (let i = 0; i < 3; i++) out.data[at * 4 + i] = Math.min(255, c[i] * 255)
-    out.data[at * 4 + 3] = 255
   }
-  g.putImageData(out, 0, 0)
-  const [small, h] = canvasOf(n, n)
-  h.imageSmoothingQuality = 'high'
-  h.drawImage(big, 0, 0, n, n)
-  return small.toDataURL()
+}
+
+/** Ink, `LINE` points out from wherever it ends. */
+function outlined(depth: Float32Array, rgba: Uint8ClampedArray): void {
+  const is = (at: number): boolean => depth[at]! > -1e8
+  for (let y = LINE; y < FINE - LINE; y++) for (let x = LINE; x < FINE - LINE; x++) {
+    const at = y * FINE + x
+    if (!is(at) || (is(at - 1) && is(at + 1) && is(at - FINE) && is(at + FINE))) continue
+    for (let v = -LINE; v <= LINE; v++) for (let u = -LINE; u <= LINE; u++) {
+      const to = at + v * FINE + u
+      if (u * u + v * v > LINE * LINE || is(to)) continue
+      rgba.set(SHORE, to * 4)
+      rgba[to * 4 + 3] = 255
+    }
+  }
 }

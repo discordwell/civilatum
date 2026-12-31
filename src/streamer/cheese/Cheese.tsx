@@ -7,15 +7,16 @@ import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
 import { meOf } from '../world/places/runner/rival/state'
 import { CANNOT } from '../world/sorry'
-import type { State, World } from '../world/types'
+import type { Shot, State, World } from '../world/types'
 import { WorldView } from '../world/view'
-import { here, pauseFoot } from './big'
+import { here } from './big'
 import { clip, fetchClip, type Tape } from './clip'
 import { cheese, whole } from './game'
 import { handsOn } from './hands'
 import { asks, Buttons, Hints } from './Hints'
 import { islandOf, restOf } from './island'
 import { asked, fetchPost, fetchSoon, post } from './letters'
+import { Opens, pauseFoot } from './Pause'
 import { begun, rulesOf, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
@@ -24,6 +25,8 @@ import './page.css'
 const TICK = 1000 / 60
 /** Milliseconds between two savings. */
 const SAVES = 2000
+/** Of the picture's width: so near its edge he is where a thumb lies. */
+const BESIDE = 0.27
 
 // It begins before React does.
 const last = kept()
@@ -38,16 +41,18 @@ export function Cheese() {
       const fresh = (old?: State): State => begun(w, level, old)
       const s = (sent && post()?.visits(w, level, from, sent)) || takeUp(w, from, fresh, (t) => tick(w, t, {}))
       if (hats.length) Object.assign(s, { hats, found: hats, sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
-      return { w, level, s, run: (was?.run ?? 0) + 1 }
+      return { w, next: was?.w === w ? was.next : null, level, s, run: (was?.run ?? 0) + 1 }
     }), failed)
   }, [])
   useEffect(() => begin(last?.level ?? 0, last, [], asked()), [begin])
-  const w = on?.w
-  useEffect(() => {
-    if (w) void shown.then(() => restOf(w)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
-  }, [w])
   const is = useRef(on)
   is.current = on
+  /** He has been stopped, and what the window of the pause shows is still being built. */
+  const waits = useCallback((): boolean => { const r = is.current && rulesOf(is.current.s); return !!r?.pause && !here(r) }, [])
+  const w = on?.w
+  useEffect(() => {
+    if (w) void shown.then(() => restOf(w, waits)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
+  }, [w, waits])
   const grown = useCallback(() => {
     const now = is.current
     if (!now?.next) return
@@ -67,14 +72,14 @@ export function Cheese() {
     if (!on || broke.current.length > 3) return sorry('It broke.', forget)
     setOn({ ...on, s: begun(on.w, on.level, on.s), run: on.run + 1 })
   }
-  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} s={on.s} level={on.level} again={again} /></Breaks>
+  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} waits={waits} s={on.s} level={on.level} again={again} /></Breaks>
 }
 
-function Play({ w, next, grown, s, level, again }: { w: World; next?: World | null; grown(): void; s: State; level: number; again(): void }) {
+function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: World | null; grown(): void; waits(): boolean; s: State; level: number; again(): void }) {
   const box = useRef<HTMLDivElement>(null)
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [loud] = useState(speakers)
-  const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
+  const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null, shot: null as Shot | null })
   // While he plays it becomes another one, and no key he holds may be let go for that.
   const on = useRef(w)
   on.current = w
@@ -114,7 +119,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
   // For a script that plays it, and for the tools.
   useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
 
-  const mark = (name: 'film' | 'left', on: boolean): void => {
+  const mark = (name: 'film' | 'left' | 'beside', on: boolean): void => {
     const it = box.current!.dataset
     if (it[name] !== String(on)) it[name] = String(on)
   }
@@ -133,6 +138,9 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     const { film } = rulesOf(s)
     mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
+    // Is he where the thumb's stick would lie?
+    const x = m.shot && (m.shot.see(s.ride.at)?.x ?? 0) / m.shot.w
+    mark('beside', !!x && (set.left ? 1 - x : x) < BESIDE)
     m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
       m.saved = now
@@ -140,19 +148,19 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     }
     return s
   }
-  const Foot = useMemo(() => (here(rulesOf(s)) ? pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }) : null), [again, s, level, film, w])
+  const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
   const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
-      <WorldView world={w} next={next} grown={grown} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
+      <WorldView world={w} next={next} grown={grown} waits={waits} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
-        {(now, shot, look) => <>
-          {Over && here(rulesOf(now)) && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}
+        {(now, shot, look) => (me.current.shot = shot, <>
+          {Over && here(rulesOf(now)) ? <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense> : rulesOf(now).pause && <Opens s={now} Foot={Foot} press={press} />}
           <Hints r={rulesOf(now)} s={now} />
           {!tape && !rulesOf(now).pause && sends(now)}
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
-        </>}
+        </>)}
       </WorldView>
       {tape && Film && <Suspense fallback={null}><Film tape={tape} close={() => setTape(null)} sound={loud.out} /></Suspense>}
     </TrashFoot.Provider>
