@@ -30,6 +30,8 @@ export { FIRST, firstOf, had, turnOf, waitsFor } from './state'
 const PATIENT = [[5.5 * 60, 4.6], [10 * 60, 11], [Infinity, 26]] as const
 /** Seconds after the title in which he nearly falls at the latest: then a ball of paper sees to it. And after which the title is no longer waited for. */
 const NEAR_BY = 4.5, TITLE_BY = 8
+/** Seconds of silence after which one of them comes even while he has somebody to bring. */
+const SILENT = 6.2
 /** Up the mountain and under the map something of its own goes on, and nobody has to come. */
 const busy = (s: State): boolean => s.place === 'under' || (s.place === 'heap' && s.ride.at[1] > 11.5)
 
@@ -116,7 +118,9 @@ function plays(me: Me, s: State, w: World): void {
 /** The arrow is on its way to him, or has him; or it is wanted. True: then nobody else comes. */
 function fetches(me: Me, s: State, w: World, wanted: () => boolean): boolean {
   if (me.comer) {
-    if (COMERS[me.comer.kind].step(me.comer, s, w)) return true
+    // Whoever keeps him company is no reason to leave him in the water.
+    const drowns = me.comer.kind !== 'scruff' && !s.auto && s.ride.kind === 'wheel' && s.ride.wet > 0.5 && s.tick % 6 === 0 && wanted()
+    if (!drowns && COMERS[me.comer.kind].step(me.comer, s, w)) return true
     me.comer = null
   }
   if (s.auto) return true
@@ -134,7 +138,7 @@ function company(me: Me, s: State, w: World): void {
   const since = (s.tick - me.woke) / 60, patient = PATIENT.find(([till]) => since < till)![1]
   if (s.tick - me.quiet < patient * 60 || s.tick % 10 || !isFree(s) || s.ride.air || busy(s) || me.duck || me.near) return
   // Its turn is now, and it is on its way: nothing else gets between. Nor while he has somebody to bring, unless that takes long.
-  if (me.on && ((me.stage && s.tick - me.due < 60 * 3) || me.stage === 'rider' || (me.had.rider && !me.had.brought && arrives(s) < 14))) return
+  if (me.on && ((me.stage && s.tick - me.due < 60 * 3) || me.stage === 'rider' || (me.had.rider && !me.had.brought && arrives(s) < 14 && s.tick - me.quiet < SILENT * 60))) return
   const kind = choose(me.came, s, w)
   if (!kind) return
   me.comer = comes(kind, me.came, s, w)

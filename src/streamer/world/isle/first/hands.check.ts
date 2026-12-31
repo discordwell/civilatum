@@ -1,5 +1,5 @@
 // tsx src/streamer/world/isle/first/hands.check.ts [seeds] [hand] [seed]: eight pairs of hands on the page of its own, each in its first ninety seconds: when somebody has got on and who, how
-// far that one wants to go, when he is there, when the window over the mountain has come, when it asks "clip that?", the longest time in which nothing answered, and whether anybody was in the
+// far that one wants to go, when he is there, when the window over the mountain has come, when it asks "clip that?", and in the first minute the longest time in which nothing answered, and how long anybody was in the
 // sea. Seconds from the opening of the page; whoever stands first has pressed once and let go. With a hand and a seed: that one ride, line by line.
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -111,7 +111,8 @@ function ride(w: World, hand: Hand, seed: number): Ride {
       if (/cheer|glory|allbars|flock|brink|shoved|chomp|topples|splash|startled/.test(m.kind)) say(m.kind)
       answered ||= answers(m, s.ride.at)
     }
-    if (s.ride.kind === 'wheel' && s.ride.wet > 0.5) out.sea++
+    // The first minute only: whoever steers into it later has meant it.
+    if (s.tick < 3600 && s.ride.kind === 'wheel' && s.ride.wet > 0.5) out.sea++
     since = answered || s.fall || s.held || s.rail || shown || played ? 0 : since + 1
     if (s.tick < 3600) out.quiet = Math.max(out.quiet, since / 60)
   }
