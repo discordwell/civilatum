@@ -1,6 +1,7 @@
 // Whoever has hardly changed on the screen keeps what was drawn of him. A hundred people, machines and hats move a little all the time, most of them far
 // away: drawing each anew in every picture took 6 to 14 ms of our own time. Now each is drawn again when he would be about a pixel behind.
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import { soft, softNow, type Soft } from '../fx/memory'
 import type { Actor, Shot, State, V3, World } from '../types'
 
 /** Pixels of a picture 1080 high that somebody may be behind, and the most ticks he keeps a drawing. */
@@ -24,7 +25,7 @@ const LOOKED = 64, FEW = 0.08
 interface Box { low: V3; high: V3 }
 
 /** What was drawn of him: `made` times now, in that tick, good for so many of them; and the box round it. */
-export interface Drawn extends Box { data: Float32Array; n: number; made: number; tick: number; every: number }
+export interface Drawn extends Box { data: Float32Array; n: number; made: number; tick: number; every: number; /** The soft things he said with it: they are for one picture only, and had been missing in all in which he kept his drawing (2026-12-31). */ softs?: readonly Soft[] }
 /** A sink that is made into a picture: whoever keeps his drawing is not in it but in `kept`, so that nobody copies him, and the painter leaves him where he is (draw/moving.ts). */
 export class Moving extends Sink {
   kept: Drawn[] = []
@@ -101,8 +102,11 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   if (!all) drawn.set(s, (all = new Map()))
   const was = all.get(a.id)
   const age = was ? s.tick - was.tick : -1
-  if (was && !anew && age >= 0 && (age < was.every || (was.every > 2 && spent > EASY[level]![2] && age < was.every * PATIENT))) return put(sink, was)
-  const begun = performance.now()
+  if (was && !anew && age >= 0 && (age < was.every || (was.every > 2 && spent > EASY[level]![2] && age < was.every * PATIENT))) {
+    was.softs?.forEach(soft)
+    return put(sink, was)
+  }
+  const begun = performance.now(), said = softNow().length
   desk.clear()
   a.draw(me, desk, s, shot, w)
   const { n } = desk, box = boxOf(desk.data, 0, n)
@@ -111,6 +115,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(desk.data.subarray(0, n))
   now.n = n
+  now.softs = softNow().slice(said)
   now.made++
   now.tick = s.tick
   Object.assign(now, box)
