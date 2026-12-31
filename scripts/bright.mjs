@@ -1,7 +1,7 @@
-// tsx scripts/bright.mjs <dist> <out folder> [--pics=1,5,24] [--only=places,near,strips,old] [--strips=jump] [--size=1600x900] [--query=&style=toy]
+// tsx scripts/bright.mjs <dist> <out folder> [--pics=1,5,24] [--only=places,near,strips,old] [--strips=jump] [--size=1600x900] [--query=&style=toy] [--own=moments.json]
 // tsx scripts/bright.mjs --count <folder of forty pictures> <where.json>
 // Is he the brightest thing there? The forty pictures nobody has chosen (eight ways in, the autopilot, the game's own camera, at 4, 8, 12, 16 and 20 seconds), the six portraits and the four strips, and for each of
-// the forty: how bright his face is, the side of his wheel that one sees, and what stands behind his head, of 255. `ok`: his face at least 1.3 times as bright as both. The skin of his face and the side of the cheese are
+// the forty: how bright his face is, the side of his wheel that one sees, and what stands behind his head, of 255, the middle one of many points each: so neither his strap and his whiskers count nor the holes in the cheese. `ok`: his face at least 1.3 times as bright as both. The skin of his face and the side of the cheese are
 // thrown into the picture with the very frames he was drawn with, and what is he and what is not says the picture's own fourth number (film.ts). Where all that lies is kept in where.json: the moments are always the
 // same, so the pictures of any other version can be counted with it too, without drawing them anew.
 import { execFileSync } from 'node:child_process'
@@ -15,7 +15,7 @@ import { portrait } from '../src/streamer/world/draw/portrait'
 import { T } from '../src/streamer/roll/tuning'
 
 // Points of the skin of his face, under the brim and in front, as it was sculpted, and not where his eyes and his nose are, for they are of black glass; and of the cheese: its two sides without the holes and the gap, and its tread.
-const m = new Sculpt(0)
+const m = new Sculpt(1)
 for (const _ of portrait(m));
 const face = []
 for (let i = 0; i < m.used; i += 12) {
@@ -125,12 +125,12 @@ export function count(folder, where, say) {
   for (const f of readdirSync(folder).filter((f) => f.endsWith('.jpg')).sort()) {
     const id = basename(f, '.jpg'), it = where[id]
     if (!it) continue
-    const { w, h, g } = gray(join(folder, f)), mean = (points) => points.reduce((sum, [x, y]) => sum + g[Math.min(h - 1, Math.floor(y * h)) * w + Math.min(w - 1, Math.floor(x * w))], 0) / Math.max(1, points.length)
+    const { w, h, g } = gray(join(folder, f)), mid = (points) => points.map(([x, y]) => g[Math.min(h - 1, Math.floor(y * h)) * w + Math.min(w - 1, Math.floor(x * w))]).sort((a, b) => a - b)[points.length >> 1] ?? 0
     const bins = new Uint32Array(256)
     for (const l of g) bins[Math.round(l)]++
     let dark = 0
     for (let c = 0; dark < 255 && (c += bins[dark]) < g.length * 0.02; dark++);
-    const one = { id, face: mean(it.face), wheel: mean(it.side.length > 12 ? it.side : it.tread), behind: mean(it.behind), dark, seen: it.face.length }
+    const one = { id, face: mid(it.face), wheel: mid(it.side.length > 12 ? it.side : it.tread), behind: mid(it.behind), dark, seen: it.face.length }
     one.ok = one.face >= 1.3 * one.wheel && one.face >= 1.3 * one.behind
     all.push(one)
     say([id.padEnd(15), 'face', v(one.face), ' wheel', v(one.wheel), ' behind', v(one.behind), '  times', (one.face / one.wheel).toFixed(2), (one.face / one.behind).toFixed(2), '  darkest', v(dark), ' points', v(one.seen), it.air ? ' air' : '', one.ok ? ' ok' : ''].join(' '))
@@ -143,7 +143,7 @@ export function count(folder, where, say) {
 export async function round(browser, base, out, args, told) {
 const opt = (name, or) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const where = {}, began = Date.now(), say = (...a) => told(`${((Date.now() - began) / 1000).toFixed(0)}s ${a.join(' ')}`)
-const only = opt('only', opt('pics') ? 'places' : opt('strips') ? 'strips' : 'places,near,strips').split(','), pics = opt('pics')?.split(',').map(Number)
+const only = opt('only', opt('pics') ? 'places' : opt('strips') ? 'strips' : opt('own') ? '' : 'places,near,strips').split(','), pics = opt('pics')?.split(',').map(Number)
 const strips = opt('strips')?.split(','), [W, H] = opt('size', '1600x900').split('x').map(Number), query = opt('query', ''), contexts = []
 const open = async (more = '', play = 'bigCheese') => {
   const context = await browser.newContext({ viewport: { width: W, height: H } })
@@ -153,7 +153,7 @@ const open = async (more = '', play = 'bigCheese') => {
   p.setDefaultTimeout(400000)
   p.on('pageerror', (e) => say('PAGE ERROR', e.message.slice(0, 300)))
   p.on('console', (e) => e.type() === 'error' && say('console', e.text().slice(0, 300)))
-  await p.goto(`${base}?only=world&play=${play}&still=1&mute=1&bare=1&quality=0${query}${more}&voice=fake&speech=fake&camera=fake`)
+  await p.goto(`${base}?only=world${more}&play=${play}&still=1&mute=1&bare=1&quality=0${query}&voice=fake&speech=fake&camera=fake`)
   await p.waitForFunction(() => window.world?.state?.(), null)
   await p.waitForFunction(() => { world.run(1, ''); return world.cost().triangles > 0 }, null, { polling: 1000 })
   await p.evaluate(() => {
@@ -230,6 +230,15 @@ try {
     }
     await p.context().close()
     say(play)
+  }
+  // Moments of one's own: a file with [name, more for the address, what to do on the page (close_ is an eye beside him), size] for each.
+  if (opt('own')) for (const [name, more, does, size] of JSON.parse(readFileSync(resolve(opt('own')), 'utf8'))) {
+    const p = await open(more, /&play=(\w+)/.exec(more)?.[1])
+    if (size) await p.setViewportSize({ width: size[0], height: size[1] })
+    await p.evaluate(does)
+    await shot(p, `own/${name}`)
+    await p.context().close()
+    say(name)
   }
   if (jobs.length) {
     const p = await open()

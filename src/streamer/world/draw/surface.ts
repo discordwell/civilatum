@@ -563,7 +563,8 @@ void main(){
 #endif
 #ifndef HERO
 #if AS_TRASH
-  if(K==ROAD) lit=ashen(lit,sun);
+  // A road, and what lies as dark on one: tyre marks, tape, a lid.
+  if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g))) lit=ashen(lit,sun);
 #endif
   // All of it, or what is smooth would shine under him too.
   lit=beamed(lit*underHim(P,sun),c,P,n);

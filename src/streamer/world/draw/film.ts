@@ -421,7 +421,7 @@ void main(){
   c=dis(min(c,1.));
 #if AS_TRASH
   // And where next to no light is it is black.
-  c=max(c-(1.-c)*(1.-c)*.036*(1.-.6*discNight.w),0.);
+  c=max(c-(1.-c)*(1.-c)*.024*(1.-.6*discNight.w),0.);
 #endif
 #endif
   float grain=fract(52.9829*fract(dot(gl_FragCoord.xy+floor(time*24.)*5.588,vec2(.06711056,.00583715))))-.5;

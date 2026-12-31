@@ -51,7 +51,7 @@ vec4 fleece(vec3 q,vec3 d){
   a/=max(dot(a,vec3(1.)),.0001);
   return texture(yarn,q.yz)*a.x+texture(yarn,q.zx)*a.y+texture(yarn,q.xy)*a.z;
 }
-vec3 brown=vec3(.81,.54,.345), cream=vec3(1.,.965,.89), rose=vec3(1.,.55,.48);
+vec3 brown=vec3(.835,.535,.32), cream=vec3(1.,.95,.855), rose=vec3(1.,.55,.48);
 vec3 thread=vec3(.174,.065,.075);
 vec3 flash=vec3(1.,.986,.916);
 
@@ -125,7 +125,7 @@ void main(){
     vec3 Q=detail.xyz;
     float z=abs(Q.z);
     // His muzzle and his cheeks, up to under his eyes and far round to the sides: of all that he is this is the brightest, from wherever one looks.
-    float snout=(.05-Q.y-.12*smoothstep(.14,.42,z)+.024*sin(z*17.)+grain);
+    float snout=(.065-Q.y-.105*smoothstep(.14,.42,z)+.024*sin(z*17.)+grain);
     float mask=smoothstep(-.05,.045,snout)*smoothstep(.03,.27,Q.x+grain);
     c=mix(c,cream,mask);
     float blush=spot((vec2(z,Q.y)-vec2(.443,-.199))*vec2(8.,13.))*smoothstep(.17,.51,Q.x);
@@ -196,7 +196,7 @@ void main(){
   }
   // It is his face that lamp is held for: there it is strongest, and stays a little in the sun too, where the brim and the strap throw their shadows.
   bool looks_=K==Face||K==Lid;
-  vec3 beside=his*besideHim(n,sun*(looks_?.7:1.))*(looks_?1.5:1.);
+  vec3 beside=his*besideHim(n,sun*(looks_?.7:1.))*(looks_?1.5:.8);
   vec3 cloth=painted(c,n,sun);
   vec3 ambient=mix(shade,glow,.47+.29*n.y);
   vec3 lit=mix(cloth,c*ambient*(.935+.23*l+.138*n.y),.52);
@@ -280,7 +280,12 @@ void main(){
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
   lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n)*(K==Glass||K==Nose?.1:1.);
   // Glass and a wet nose stay dark, and the cheese has had its share (curd.ts).
-  if(K!=Glass&&K!=Nose&&K!=Wax&&K!=Cheese&&K!=Crumb&&K!=Mouth&&pale<=0.) lit+=lin(c)*beside*ao*(1.+fibre*fuzz*.45);
+  if(K!=Glass&&K!=Nose&&K!=Wax&&K!=Cheese&&K!=Crumb&&K!=Mouth&&pale<=0.) {
+    lit+=lin(c)*beside*ao*(1.+fibre*fuzz*.6);
+    // White wool is still wool: the brighter it is the less it gains, or his cheeks and his belly would be holes in the picture.
+    float much=bright(lit)*film.x;
+    if(fuzz>0.&&much>.36) lit*=(.36+.42*(1.-exp((.36-much)/.42)))/much*(1.+fibre*fuzz*.16);
+  }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.
   if(ghost>0.&&(K==Glass||K==Nose)) here=max(here,.92);
