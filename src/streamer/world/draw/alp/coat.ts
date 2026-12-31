@@ -171,6 +171,11 @@ const GROWS = `if(locks!=0){
     fluff=vec3(2.,s,t);
     strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.),own);
     detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
+    if(K==Coat||K==Collar){
+      // What of his chest is inside his head would grow into his open mouth.
+      vec3 in_=relative(pose[0],(f*vec4(point,1.)).xyz);
+      if(in_.x>.02&&in_.y>-.6&&abs(in_.z)<.42) q=vec3(0.);
+    }
     if(down<0&&b<2) q=vec3(0.);
     if(b>=abs(down)) q=vec3(0.);
   }else `
