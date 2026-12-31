@@ -1,14 +1,17 @@
 import { hills, rise } from '../../../land/noise'
 import type { Place, Weather } from '../../../types'
 import { drift, high, mown, trodden } from '../../flora/sown'
-import { bench, cat } from './bench'
+import { layCat } from '../../folk'
+import { bench, BENCH } from './bench'
 import { swallows } from './birds'
 import { cans } from './cans'
-import { store } from './cheeses'
+import { HIS, store } from './cheeses'
 import { blade, door, LOW } from './door'
 import { wash } from './wash'
+import { hangs } from './lamp'
 import { leads } from './leads'
 import { only } from './only'
+import { doorbell } from './doorbell'
 import { comes } from './water'
 import { cellar as vault, DOOR, FLOOR, ROOM, walls, yard as stones } from './stone'
 
@@ -60,13 +63,20 @@ export const yard: Place = {
     yield* stones(site)
     site.actor(door)
     yield* bench(site)
-    site.actor(cat)
+    layCat(site, { at: [-26.5, BENCH.seat, BENCH.z1 - 1.95], yaw: 0 })
     site.actor(swallows)
     yield* comes(site)
     cans(site)
     leads(site)
+    hangs(site)
     wash(site)
     site.spot('gate', 14, 56, S)
     site.spot('view', 14, 56, S)
+    // What the first minute asks for (games/alp/wake.ts): where he sleeps and to which side his cheese shows its face, where he stands then, and where he is out; and whoever only holds W finds the door.
+    site.spot('bed', HIS.x + 0.1, HIS.z, 0, HIS.y)
+    site.spot('aisle', 9, -28.5, S, FLOOR)
+    site.spot('door', 14, DOOR.out + 4, S, FLOOR)
+    site.way({ id: 'yard.out', pull: 7, points: [[9, FLOOR, -34], [9, FLOOR, -6], [10.5, FLOOR, 16], [13.4, FLOOR, 32], [14.2, FLOOR, 42], [14, 22.2, 51]] })
+    doorbell(site)
   },
 }

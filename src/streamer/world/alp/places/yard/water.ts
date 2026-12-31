@@ -4,8 +4,8 @@ import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import type { Actor, Rail, Site, State } from '../../../types'
-import { bell } from '../../bells'
 import { ALP } from '../../stuff'
+import { lantern } from './cheeses'
 import { cord, lid, plain, skin, stone } from './form'
 import { piece, thing } from './lay'
 
@@ -138,7 +138,8 @@ function post(site: Site): void {
   piece(site, [x + 1.3, 37.2, z - 5.05], [BELL[0] - 1.1, 37.05, BELL[2] + 0.08], { ...BEAM, high: 0.4, wide: 0.42, n: 34, solid: false })
   piece(site, [x - 0.3, 33.9, z - 5.3], [x - 3.2, 36.75, z - 4.75], { ...BEAM, high: 0.26, wide: 0.26, n: 35, solid: false })
   site.draw((s) => cord(s, Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [BELL[0] + 0.08 * Math.sin(a * 2), BELL[1] + 0.62 + Math.cos(a) * 0.86, BELL[2] + Math.sin(a) * 0.5] as V3 }), 0.11, [0.24, 0.15, 0.09], ALP.wool, 6), { seen: 200 })
-  bell(site, { id: 'yard', at: BELL, note: 0, size: 2.6 })
+  // Its bell hangs in the cellar door now (doorbell.ts); here a lantern, for the evening.
+  thing(site, 'yard.lantern', [BELL[0], BELL[1] + 0.2, BELL[2]], 0.4, { draw: (s) => lantern(s), seen: 200 })
 }
 
 // ---- what moves

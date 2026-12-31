@@ -1,6 +1,5 @@
 import type { Place } from '../../../types'
 import { drift, high, mown } from '../../flora/sown'
-import { fetched } from './fetched'
 import { only } from '../yard/only'
 import { lie } from './land'
 import { rest } from './rests'
@@ -21,7 +20,6 @@ export const edge: Place = {
   *build(site) {
     yield* stands(site)
     rest(site)
-    site.actor(fetched)
     site.spot('gate', 2, 160, S)
     site.spot('view', 10, 199, S)
   },

@@ -1,10 +1,11 @@
 import { clamp, hills, mix, rise } from '../../../land/noise'
 import { heightAt } from '../../../solid'
 import type { Land, Stream, V3 } from '../../../types'
-import { along, LONG, middle, POOL, speed, type Brook } from '../../stream'
+import { along, inPond, LONG, middle, POND, POOL, speed, type Brook } from '../../stream'
 import { leaps } from './leaps'
 import { SAYS } from './says'
 import { drops, mists } from './spray'
+import { races } from './races'
 import { STONES, type Stone } from './stones'
 
 // How the brook runs. Worked out once, from its bed and from the stones in it, as pictures from above that the painter reads (draw/alp/brook.ts): which way the water goes at each point and how fast, where foam is made and where that has got to
@@ -18,7 +19,11 @@ const NET = 0.75, TILE = 24
 const G = 14.5
 
 const byte = (v: number): number => (v < 0 ? 0 : v > 255 ? 255 : v)
-const at = (x: number, z: number): Brook => { const [a, b] = [along(0, x, z), along(1, x, z)]; return z < POOL.z - POOL.r - 4.4 && a.d < Infinity ? a : b }
+/** Farther than this from its middle nobody here wants to know anything. */
+const MOST = 24
+/** The pond is one of its pools, in which nothing goes anywhere. */
+const still = (d: number): Brook => ({ d, aside: d, y: POND.y, even: POND.y, wide: POND.r + 0.4, deep: 30, i: 8, run: 1, x: 0, z: 1 })
+const at = (x: number, z: number): Brook => Math.abs(x - POND.x) < 11 && Math.abs(z - POND.z) < 11 ? still(inPond(x, z)) : along(z < POOL.z - POOL.r - 0.2 ? 0 : 1, x, z, MOST)
 
 /** Which stones are near a square of 6 m. */
 function sorted(): (x: number, z: number) => readonly Stone[] {
@@ -31,21 +36,36 @@ function sorted(): (x: number, z: number) => readonly Stone[] {
   return (x, z) => all.get(key(x, z)) ?? []
 }
 
+/** What each metre of the two lines knows: how steeply it goes down there, how fast, how far it is since the last step, and how long the waves are that stand there. */
+const metres = ([0, 1] as const).map((run) => {
+  const n = LONG[run] + 1, steep = new Float32Array(n), since = new Float32Array(n).fill(99), wave = new Float32Array(n)
+  for (let k = 0; k < n; k++) {
+    steep[k] = Math.max(0, middle(run, k - 1.2).y - middle(run, k + 1.2).y) / 2.4
+    for (let d = 1; d < 14 && since[k] === 99 && k - d - 1.2 > 0; d++) if (middle(run, k - d - 1.2).y - middle(run, k - d + 1.2).y > 1) since[k] = d
+    const m = middle(run, k), v = speed({ d: 0, aside: 0, y: m.y, even: 0, wide: m.wide, deep: m.deep, i: k, run, x: 0, z: 1 })
+    wave[k] = clamp((2 * Math.PI * Math.min(4, v + 2) ** 2) / G, 1.2, 4.2)
+  }
+  return { n, steep, since, wave }
+})
+const of = (list: Float32Array, i: number): number => { const k = Math.max(0, Math.min(list.length - 2, Math.floor(i))); return mix(list[k]!, list[k + 1]!, clamp(i - k)) }
+/** How far it goes down there, within two and a half metres. */
+const falls = (b: Brook): number => of(metres[b.run]!.steep, b.i) * 2.4
+
 /** The height of its skin with everything that stands in it: tongues between the stones of a step, waves that stand behind them, a cushion before each stone and a hollow behind it. */
 function skin(b: Brook, near: readonly Stone[], x: number, z: number): number {
-  const k = Math.max(1, Math.min(LONG[b.run] - 2, b.i)), steep = (middle(b.run, k - 1.2).y - middle(b.run, k + 1.2).y) / 2.4, v = speed(b) + steep * 1.5
-  let y = b.y + hills(x / 1.5, z / 1.5, 31) * Math.min(0.55, steep * 0.8) + hills(x / 0.7, z / 0.7, 33) * Math.min(0.22, steep * 0.32)
-  // How far it is since it came down the last step: there the water stands in waves, each as long as it is fast, lower and lower.
-  let since = 99
-  for (let d = 1.2; d < 14; d += 1.2) if (k > d + 1.2 && middle(b.run, k - d - 1.2).y - middle(b.run, k - d + 1.2).y > 1) { since = d; break }
-  if (since < 14 && b.run) {
-    const long = clamp((2 * Math.PI * Math.min(4, v + 2) ** 2) / G, 1.2, 4.2)
-    y += 0.24 * Math.exp(-since / 4.2) * Math.cos((since / long) * 2 * Math.PI + 1.3 + b.aside * 0.55 + hills(x / 2, z / 2, 34) * 1.4) * (1 - clamp(b.d / b.wide) ** 3)
-  }
+  const { steep: slopes, since: far_, wave } = metres[b.run]!, steep = of(slopes, b.i), since = of(far_, b.i)
+  let y = b.y
+  if (steep > 0.05) y += hills(x / 1.5, z / 1.5, 31) * Math.min(0.55, steep * 0.8) + hills(x / 0.7, z / 0.7, 33) * Math.min(0.22, steep * 0.32)
+  // Under a step the water stands in waves, each as long as it is fast, lower and lower.
+  if (since < 14 && b.run) y += 0.24 * Math.exp(-since / 4.2) * Math.cos((since / of(wave, b.i)) * 2 * Math.PI + 1.3 + b.aside * 0.55 + hills(x / 2, z / 2, 34) * 1.4) * (1 - clamp(b.d / b.wide) ** 3)
+  let quick = -1
   for (const s of near) {
-    const dx = x - s.x, dz = z - s.z, far = Math.hypot(dx, dz) - s.r * 0.85
-    if (far > 7 || far < -0.6) continue
-    const go = dx * b.x + dz * b.z, side = Math.abs(dx * b.z - dz * b.x), quick = clamp(v / 3.2)
+    const dx = x - s.x, dz = z - s.z, dd = dx * dx + dz * dz
+    if (dd > (7 + s.r) ** 2) continue
+    const far = Math.sqrt(dd) - s.r * 0.85
+    if (far < -0.6) continue
+    if (quick < 0) quick = clamp((speed(b) + steep * 1.5) / 3.2)
+    const go = dx * b.x + dz * b.z, side = Math.abs(dx * b.z - dz * b.x)
     // Before it a cushion, and at both its shoulders the arms of a wave that go down the brook with it.
     if (go < 0) y += 0.17 * quick * Math.exp(-far * 1.7)
     const arm = side - s.r * 0.8 - go * 0.42
@@ -55,7 +75,14 @@ function skin(b: Brook, near: readonly Stone[], x: number, z: number): number {
   return y
 }
 
+/** Says when it has been at it for three milliseconds and ought to let go. */
+function breath(): () => boolean {
+  let since = performance.now()
+  return () => { const now = performance.now(), so = now - since > 3; if (so) since = now; return so }
+}
+
 export function* made(land: Land): Generator<void, Stream> {
+  const tired = breath()
   const stones = sorted()
   // ---- the current, on the coarse net: a stream that has to get past every stone on one side of it or the other
   const [w, h] = [Math.ceil((FAR_X - X) / ROUGH), Math.ceil((FAR_Z - Z) / ROUGH)], n = w * h
@@ -77,15 +104,15 @@ export function* made(land: Land): Generator<void, Stream> {
         wet.push(k)
       }
     }
-    if (j % 40 === 0) yield
+    if (tired()) yield
   }
   for (let turn = 0; turn < 90; turn++) {
     for (const k of wet) way[k] = way[k]! + 1.6 * ((way[k - 1]! + way[k + 1]! + way[k - w]! + way[k + w]!) / 4 - way[k]!)
-    if (turn % 8 === 0) yield
+    if (tired()) yield
   }
   for (const k of wet) {
-    const [x, z] = [X + (k % w) * ROUGH, Z + Math.floor(k / w) * ROUGH], b = at(x, z), slope = Math.max(1, Math.min(LONG[b.run] - 2, b.i))
-    const fall = middle(b.run, slope - 1.2).y - middle(b.run, slope + 1.2).y, quick = speed({ ...b, d: b.d * 0.5 }) * 2 * b.wide
+    if (!(k & 31) && tired()) yield
+    const [x, z] = [X + (k % w) * ROUGH, Z + Math.floor(k / w) * ROUGH], b = at(x, z), fall = falls(b), quick = speed({ ...b, d: b.d * 0.5 }) * 2 * b.wide
     let [a, c] = [((way[k + w]! - way[k - w]!) / (2 * ROUGH)) * -quick, ((way[k + 1]! - way[k - 1]!) / (2 * ROUGH)) * quick]
     // It has to go down the brook on the whole; which of the two signs that is the banks know.
     if (a * b.x + c * b.z < 0) [a, c] = [-a, -c]
@@ -100,12 +127,12 @@ export function* made(land: Land): Generator<void, Stream> {
       }
     }
     // In the round pool the fall drives it round.
-    const px = x - POOL.x, pz = z - (POOL.z - 9), r = Math.hypot(px, pz)
+    const px = x - POOL.x, pz = z - (POOL.z - 9.8), r = Math.hypot(px, pz)
     if (b.run && Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 1) {
       const out = Math.exp(-r / 7) * 3.4, round = (px > 0 ? 1 : -1) * 0.9 * Math.exp(-((r - 11) ** 2) / 18)
       a += (px / (r + 0.5)) * out - (pz / (r + 0.5)) * round
       c += (pz / (r + 0.5)) * out + (px / (r + 0.5)) * round
-      source[k] = Math.max(source[k]!, 1.5 * Math.exp(-((r / 4.6) ** 2)))
+      source[k] = Math.max(source[k]!, 1.35 * Math.exp(-((r / 3.4) ** 2)))
     }
     const v = Math.hypot(a, c), most = 7.2, less = (v > most ? most / v : 1) * (1 - calm * 0.86)
     const whirl = calm * 0.7
@@ -125,7 +152,7 @@ export function* made(land: Land): Generator<void, Stream> {
       next[k] = Math.min(1.3, was * 0.925 + source[k]! * 0.24)
     }
     ;[foam, next] = [next, foam]
-    if (turn % 5 === 0) yield
+    if (tired()) yield
   }
   // ---- the pictures
   const [wide, high] = [Math.ceil((FAR_X - X) / FINE), Math.ceil((FAR_Z - Z) / FINE)], runs = new Uint8Array(wide * high * 4).fill(128), lies = new Uint8Array(wide * high * 4).fill(128), tall = new Float32Array(wide * high)
@@ -149,9 +176,10 @@ export function* made(land: Land): Generator<void, Stream> {
       lies[k * 4 + 2] = byte(SAYS.deep * (b.y - heightAt(land, x, z)))
       lies[k * 4 + 3] = byte(255 * rise(b.wide - 3.5, b.wide + 1, b.d))
     }
-    if (j % 24 === 0) yield
+    if (tired()) yield
   }
   for (const k of here) {
+    if (!(k & 1023) && tired()) yield
     const [i, j] = [k % wide, Math.floor(k / wide)]
     if (i < 1 || j < 1 || i > wide - 2 || j > high - 2) continue
     lies[k * 4] = byte(128 + (SAYS.steep * (tall[k + 1]! - tall[k - 1]!)) / (2 * FINE))
@@ -168,10 +196,10 @@ export function* made(land: Land): Generator<void, Stream> {
       // Under the fall all of the wall is wet, as high as its spray goes.
       const fall = b.run ? Math.exp(-((Math.hypot(x - POOL.x, z - (POOL.z - 13)) / 9) ** 2)) : 0
       wets[k] = b.y
-      wets[k + 1] = (0.45 + rough * 1.5 + fall * 9) * (1 - rise(b.wide + 0.6, b.wide + 3.4 + fall * 6, b.d))
+      wets[k + 1] = (0.32 + rough * 1.15 + fall * 9) * (1 - rise(b.wide + 0.6, b.wide + 3.4 + fall * 6, b.d))
       wets[k + 2] = b.d < b.wide + 1.5 ? 0.35 + 0.65 * clamp(speed(b) / 3) : 0
     }
-    if (j % 30 === 0) yield
+    if (tired()) yield
   }
   // ---- its skin
   const nets: Stream['nets'][number][] = [], side = Math.round(TILE / NET)
@@ -182,7 +210,7 @@ export function* made(land: Land): Generator<void, Stream> {
     for (let j = 0; j <= side; j++) for (let i = 0; i <= side; i++) {
       const [x, z] = [bx + i * NET, bz + j * NET], b = at(x, z)
       if (b.d > b.wide + 2.2 || b.i <= 0.02 || b.i >= LONG[b.run] - 0.02) continue
-      const y = skin(b, stones(x, z), x, z), e = 0.4, fall = middle(b.run, b.i - 1.2).y - middle(b.run, b.i + 1.2).y
+      const y = skin(b, stones(x, z), x, z), e = 0.4, fall = falls(b)
       numbers[j * (side + 1) + i] = points.length / 6
       points.push(x, y, z, clamp((at(x + e, z).y - at(x - e, z).y) / (2 * e), -2, 2), clamp((at(x, z + e).y - at(x, z - e).y) / (2 * e), -2, 2), clamp((fall - 0.3) * 0.8))
       for (const [a, v] of [x, y, z].entries()) [low[a], top[a]] = [Math.min(low[a]!, v), Math.max(top[a]!, v)]
@@ -200,7 +228,7 @@ export function* made(land: Land): Generator<void, Stream> {
     if (lists[0]!.length) nets.push({ low, high: top, points: Float32Array.from(points), near: lists[0]!, far: lists[1]! })
     yield
   }
-  return { map: { x: X, z: Z, cell: FINE, wide, high, runs, lies }, wets: { wide: pw, high: ph, data: wets }, nets, leaps: leaps(), drops: drops(), mists: mists() }
+  return { map: { x: X, z: Z, cell: FINE, wide, high, runs, lies }, wets: { wide: pw, high: ph, data: wets }, nets, races: races(), leaps: leaps(), drops: drops(), mists: mists() }
 }
 export type Made = Stream
 export const BOX: readonly [V3, V3] = [[X, 0, Z], [FAR_X, 110, FAR_Z]]

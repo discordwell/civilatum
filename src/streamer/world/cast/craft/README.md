@@ -62,9 +62,42 @@ their own that is `clear`. A paint brighter than white shines by itself, in any 
 
 `seam`, `patch` and `band` are metres to a line on the skin, more than nothing on one side and less on the other: the second colour lies where `patch` is below 0, the third where `band` is. **They must not jump:** where a function goes from 9 to -9 there is a seam. To end one, make it thinner (`ends_` in `ox.ts`); for two at once take the nearer, with the product of the signs (`both`).
 A stripe narrower than a mesh is lost, for marks are read at the corners: let one run right across (`whirl.ts`).
+**Whoever lives on the alp is grown and not made** (`draw/grown.ts`, only in the style `alp`: elsewhere they are black, so nobody of the island is of these):
+
+| `stuff` | what it is | what it does with the marks |
+|---|---|---|
+| `pelt` | short wool, and with `hair` a coat; without it bare skin (a paw, an ear) | its third paint is that of the tips; on a hair of it `worn` is 2 and more |
+| `wetskin` | a snail, a frog, a nose: light goes in, the sky lies on it; its three paints run into each other | `worn` is how wide its grain is, in metres, 0: smooth |
+| `conch` | the house of a snail, as a `line` that winds: rings of growth across it, bands along it (second paint) | `worn` is how old it is there: down to its third paint |
+| `quill`, `plume` | with `hair` in the form of that name: rings in the third paint; feathers, on which the third paint shimmers | |
+| `chitin` | lacquered armour | `seam` is a groove, `worn` is how matt |
+| `wing` | dust or glass, the sun comes through | `seam` is a vein, `worn` is how much one sees through it |
+| `pearl` | a `bead` that is an animal's eye: lids of its first paint, iris of its second | `worn` 0 a round pupil, 1 a bar, -1 nothing but pupil; `Mien.smile` shuts one eye of the two |
+
+`hair: { many, long, wide, way, stands, form }` on any skin lets hair, quills or feathers grow out of it (`sprout` in `clay.ts`), each a blade of its own on the bones that hold the skin there, spread evenly. `way(p)` says which way it lies: on a head away from the nose. In the finest net it is three triangles a hair, in the middle one a third as many of one each,
+from afar none: 5,000 of 2.7 cm make a coat for somebody of two metres.
+
 A new stuff is a name in `STUFFS` (`figure.ts`), a branch in `toys.ts` and a line in `PLAIN` (`flesh.ts`). No program of its own: Windows compiles for a second each.
 
 `face.dots`: eyes that are two dots of ink and go where he looks (Mom, the pegs). `face.mouth` on beech is painted and on rubber drawn with a marker; `Mien.open` and `smile` move it. With `real` only the mouth is drawn, for his eyes are beads.
+
+## Grown, and not made (`plant.ts`, `draw/coats.ts`): only on the alp
+
+The great ones (`alp/folk/shapes/`) are no toys. A figure of theirs says `alp: true` (nobody makes it on the island, and the island's program knows nothing of its stuffs) and `deep`: how many times as deep as a toy's its folds are.
+
+- `grows` on a skin of lumps plants leaves on it, `every` so many metres: `way` the way they lie, `long`, `wide` (half), `lift` how far they stand off (radians) and `curl` how much of that is gone at the tip, `wave`, `wild`, `where` how many stay, `leaf` its outline, `shaft: true` for a feather. Each follows the body under it and is held by the same bones; `patch` and `band` colour it as a whole, so where two colours meet the edge is one of hair. Two layers are better than one: a dense one that lies, a thin one that does not.
+- `leaves` are set by hand, one by one: the feathers of a wing, lashes, whiskers.
+- The first `way` of a skin is also how the strands run on the skin itself: it is as light as what grows on it, so that a bald place is hair as well, and from far away it is all there is.
+- They count: 1.5 leaves for each `every` squared, three to ten triangles each. In the middle net they are 1.6 times as far apart and as wide, in the coarsest 2.7 times, or gone with `near: 1`.
+
+| `stuff` | what it is | `worn` |
+|---|---|---|
+| `hide`, `coat` | short hair that lies close; long soft fur. Each leaf is a wisp of eight or eleven single hairs | nothing |
+| `feather` | shaft, barbs, a seam in the second paint, a drop of the third at the tip | how wide that seam is; less than nothing: black that shimmers green and violet |
+| `down` | a chick, a hen's belly: the light goes round in it | nothing |
+| `flesh` | bare skin: a nose, a comb. `band` is how wide its grain is, in metres; 7: none | how wet |
+| `hoof` | horn, beak, claw; with a `seam` it lies in plates that wide, as a hen's leg does | how far from its first paint to its second |
+| `eyeball` | a `bead` that mirrors mountains, the sun, and him, whoever stands before it. `Mien.gaze` turns it, `wide` opens the pupil. Lids and lashes: `alp/folk/shapes/eyes.ts` | 0 a round pupil, 1 a level one, 2 an upright one |
 
 ## Hundreds of one
 
