@@ -411,6 +411,8 @@ export interface Lure {
   /** From so many metres on it draws (26), and so near he has it (1.6). */
   far?: number
   hits?: number
+  /** A gate: only for whoever has turned to it himself; and where a wall is in between, the road leads him on and he turns in where it opens. */
+  gate?: boolean
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
@@ -669,6 +671,8 @@ export interface Wheel {
   own?: number
   /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
   to?: { id: string; tick: number; open: boolean; /** What it costs him, in metres. */ cost?: number }
+  /** The gate he has turned to and cannot reach in a straight line; `open` once he can. */
+  wish?: { id: string; at: V3; way: number; tick: number; open?: boolean }
   back?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean

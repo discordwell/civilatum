@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { bigCheese } from '../games/bigCheese'
 import { buildNow } from '../land/build'
-import { along } from '../places/ring/road'
+import { GATES } from '../places/ring/gates'
+import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { create, step } from '.'
 import { roadAt } from './pull'
@@ -41,4 +42,24 @@ it('brings whoever points roughly at a hat and holds only W to it', () => {
   goes(s, 6, { drive: 1, lean: 1 })
   goes(s, 300, { drive: 1 })
   expect(s.found).toContain('cowboy')
+})
+
+// "I never got into the skate park, the one place I wanted most": road and slope carried him past its gate, and the end of its rim stood in the way of whoever turned to it as soon as he saw it (a player,
+// 2026-12-31).
+it('takes whoever turns to a gate in at it, and leads whoever only holds W past it', () => {
+  for (const [id, , x, z] of GATES) if (id !== 'plate') for (const way of [1, -1]) for (const sees of [null, 0.3, 0.6]) {
+    const p = along(whereOn(x, z).s - way * 34, 0.8 * way), s = at([p.x, w.solid.under(p.x, 60, p.z)!.y, p.z], p.yaw + (way < 0 ? Math.PI : 0))
+    // Not on his first minute any more, or the arrow has him.
+    s.tick = 60 * 60 * 3
+    let [keys, near] = [0, Infinity]
+    for (let i = 0; i < 600; i++) {
+      const r = s.ride, off = Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw, aside = Math.atan2(Math.sin(off), Math.cos(off))
+      const turns = sees !== null && keys < 36 && (keys > 0 || Math.abs(aside) > sees) && Math.abs(aside) > 0.14
+      if (turns) keys++
+      step(w, s, { drive: 1, lean: turns ? -Math.sign(aside) : 0 })
+      near = Math.min(near, Math.hypot(x - s.ride.at[0], z - s.ride.at[2]))
+    }
+    if (sees === null) expect(near, `${id}, ${way}, only W`).toBeGreaterThan(6)
+    else expect(near, `${id}, ${way}, turns when it is ${sees} beside him`).toBeLessThan(4.5)
+  }
 })

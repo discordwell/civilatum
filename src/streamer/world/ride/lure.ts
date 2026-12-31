@@ -23,6 +23,9 @@ const T = {
   back: 34,
 }
 /** A key counts once it was held for so many ticks; he wants off a road when he then points so far away from it, and farther than before; and so many ticks it lets him. */
+/** Whoever wanted in at a gate and has a wall before him keeps to the road, and turns in where it opens: so many ticks he means it, so far to the side it may lie then, and so fast he turns. The half-hour
+ * player never got into the skate park, "the one place I wanted most": of twelve who turned to its gate once one or two got in (2026-12-31). */
+const GATE = { means: 420, side: 2, most: 1.35, way: 1.6, cone: 0.8, miss: 15 }
 const OWN = { held: 4, off: 0.26, more: 0.1, ticks: 240, back: 0.1 }
 
 /** One radian beside where he looks counts like so many metres of way, here and for the toys; and whoever has him already counts so much of his. */
@@ -30,7 +33,7 @@ export const METRES = 50, KEEPS = 0.4
 /** What is a mouth only by itself comes after whoever says that it is one: so many metres. */
 const PLAIN = 10
 
-interface Mouth { id: string; at: V3; way?: number; far?: number; hits?: number; plain?: boolean }
+interface Mouth { id: string; at: V3; way?: number; far?: number; hits?: number; plain?: boolean; gate?: boolean }
 interface All { still: readonly Mouth[]; actors: readonly World['actors'][number][] }
 const known = new WeakMap<World, All>()
 /** All that never moves, once; and who may be one. */
@@ -61,11 +64,12 @@ function chosen(w: World, s: State, r: Wheel): { m: Mouth; cost: number } | null
     const dx = m.at[0] - r.at[0], dz = m.at[2] - r.at[2], far = m.far ?? T.far
     if (Math.abs(dx) > far || Math.abs(dz) > far) return
     const along = dx * c + dz * n, d = Math.hypot(dx, dz)
+    if (m.gate && !meant) return
     if (along < 0.5 || d > far || d < (m.hits ?? T.hits) || Math.abs(m.at[1] - r.at[1]) > 2 + d * 0.16) return
     const aside = Math.abs(dx * n - dz * c), a = Math.atan2(aside, along)
     // Near by he may be farther off it.
-    if (aside > miss || a > cone * (1 + clamp((12 - d) / 12) * 0.8)) return
-    if (m.way !== undefined && Math.abs(wrap(m.way - r.yaw)) > 1.15) return
+    if (aside > (m.gate ? GATE.miss : miss) || a > (m.gate ? GATE.cone : cone) * (1 + clamp((12 - d) / 12) * 0.8)) return
+    if (m.way !== undefined && Math.abs(wrap(m.way - r.yaw)) > (m.gate ? GATE.way : 1.15)) return
     const cost = (d + a * METRES + (m.plain ? PLAIN : 0)) * (r.to?.id === m.id ? KEEPS : 1)
     if (cost < least) [best, least] = [m, cost]
   }
@@ -103,7 +107,10 @@ function lured(w: World, s: State, r: Wheel): number | null {
   const { m, cost } = is
   if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits), cost }
   r.to.cost = cost
-  if (!r.to.open) return null
+  if (!r.to.open) {
+    if (m.gate) [r.wish, r.own] = [{ id: m.id, at: m.at, way: m.way ?? r.yaw, tick: s.tick }, 0]
+    return null
+  }
   if (offered(s, r) < cost) return 0
   if (s.tick - (r.meant ?? -1e6) >= T.idle && !r.back) {
     const road = roadAt(w, r)
@@ -114,16 +121,29 @@ function lured(w: World, s: State, r: Wheel): number | null {
   const [x, z] = [m.at[0] - Math.cos(m.way ?? 0) * lead, m.at[2] + Math.sin(m.way ?? 0) * lead]
   return towards(r, x, z)
 }
+/** In at the gate he wanted, once nothing is in between. */
+function turnsIn(w: World, s: State, r: Wheel): number | null {
+  const wish = r.wish
+  if (!wish) return null
+  const [dx, dz] = [wish.at[0] - r.at[0], wish.at[2] - r.at[2]], d = Math.hypot(dx, dz)
+  if (d < 4 || s.tick - wish.tick > GATE.means || (dx * Math.cos(wish.way) - dz * Math.sin(wish.way) < 0 && wish.open)) {
+    r.wish = undefined
+    return null
+  }
+  const lead = Math.min(6, d * 0.35), [x, z] = [wish.at[0] - Math.cos(wish.way) * lead, wish.at[2] + Math.sin(wish.way) * lead]
+  if (!wish.open && s.tick % 3 === 0 && Math.abs(wrap(Math.atan2(-dz, dx) - r.yaw)) < GATE.side && open(w, r.at, wish.at, 3)) wish.open = true
+  return wish.open ? towards(r, x, z, GATE.most) : null
+}
 /** The best that a toy offers him now, in metres. */
 const offered = (s: State, r: Wheel): number => (r.drawn && r.drawn.tick >= s.tick - 1 ? r.drawn.cost : Infinity)
 /** What he is being turned to, as whoever else would like to have him has to beat it. */
 export const wanted = (s: State, r: Wheel): number => (r.to?.open && s.tick - r.to.tick <= T.looks ? r.to.cost ?? Infinity : Infinity)
-const towards = (r: Wheel, x: number, z: number): number => clamp(-wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw) * T.turn, -T.most, T.most)
+const towards = (r: Wheel, x: number, z: number, most = T.most): number => clamp(-wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw) * T.turn, -most, most)
 
 /** A key to the side is held. */
 export function steered(w: World, s: State, r: Wheel): void {
   r.asked ??= { tick: s.tick, off: roadAt(w, r)?.off ?? null }
-  if (s.tick - r.asked.tick >= OWN.held) [r.meant, r.back] = [s.tick, undefined]
+  if (s.tick - r.asked.tick >= OWN.held) [r.meant, r.back, r.wish] = [s.tick, undefined, undefined]
 }
 
 /** None is held, and he rolls on: radians a second to the right. */
@@ -137,6 +157,8 @@ export function led(w: World, s: State, r: Wheel): number {
   }
   const to = lured(w, s, r)
   if (to !== null) return to
+  const into = turnsIn(w, s, r)
+  if (into !== null) return into
   // A toy has him: no road pulls him out of its mouth.
   if (r.drawn?.was && offered(s, r) < Infinity) return 0
   if (r.back) {
