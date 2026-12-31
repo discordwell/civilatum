@@ -198,11 +198,12 @@ void main(){
   float px=r*PI_/size.x, e=max(px*1.2,.0025), f0, f1, own=.5, h=t*r;
   float h0=ground_(p,px,f0);
   vec2 g=vec2(ground_(p+vec2(e,0.),px,f1)-h0,ground_(p+vec2(0.,e),px,f1)-h0)/e;
-  float steep_=length(g), wood=woods(p,h,steep_);
+  // On the ranges far behind nobody sees a wood: there it had stood before them like a saw.
+  float distant=smoothstep(13.,21.,r), steep_=length(g), wood=woods(p,h,steep_)*(1.-distant);
   vec3 n=normalize(vec3(-g.x,1.,-g.y));
   // From wood over meadow and rock to snow it is one scale, so that whatever lies between two of them is a mixture of these.
   float line=1.12+.2*soft_(p*.6)+.12*soft_(p*2.7)+.05*soft_(p*9.);
-  float lies=(h-line)*1.1+(n.y-.6)*1.7-f0*.42+.2*soft_(p*21.)+.1*soft_(p*55.);
+  float lies=(h-line)*1.1+(n.y-.6)*1.7-f0*.42*(1.-.6*distant)+.35*distant+.2*soft_(p*21.)+.1*soft_(p*55.);
   // On ice and high up it holds on steeper walls; and a wall that is really steep is bare.
   float snow=smoothstep(-.05,.2,lies+smoothstep(2.,3.6,h)*.35)*smoothstep(.17,.33,n.y+.07*soft_(p*13.));
   // Layers, each of another thickness, bent as the rock was.
