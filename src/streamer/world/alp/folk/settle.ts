@@ -142,9 +142,10 @@ function aside(by: number, draw: Lift['draw']): Lift['draw'] {
 export function passengers(site: Site): void {
   for (const id of Object.keys(HOMES) as Who[]) {
     const [x, z, yaw] = HOMES[id], does = DOES[id]
+    // (`awake`: he sleeps at night as everybody does, but nobody up here has a lamp of his own for it.)
     site.spot(`${id}.home`, x, z, yaw)
     site.spot(id, ...(does.at ?? LOOK[id].at))
-    site.actor(lift({ ...LOOK[id], ...does, draw: aside(TURNED[id], LOOK[id].draw), to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } }))
+    site.actor(lift({ ...LOOK[id], ...does, draw: aside(TURNED[id], LOOK[id].draw), to: `alp.${id}.home`, awake: true, step(me, s, w) { finds(w); does.step?.(me, s, w) } }))
   }
 }
 /** Everybody of the mouse's own size, and whoever is smaller. */
