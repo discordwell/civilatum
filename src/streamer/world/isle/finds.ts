@@ -7,7 +7,9 @@ import { lastSaid } from '../ride/moments'
 import type { Actor, Cone, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
 import { hatOf, LANDS, landsIn } from '../hero/hats'
+import { named } from './story/words'
 import { topOf } from './tower'
+import { whatFor } from './whatfor'
 
 // A hat in the world. It hangs there larger than on his head, in a small warm cone of light and with a thin white edge, and turns slowly; whoever comes near sees its
 // face, and it hops. He rolls through it: up it flies, spinning, and down onto the others, and for a second he is the king of the world.
@@ -83,7 +85,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
     },
     lights: (m) => (m.took || how.given || !m.at ? [] : [shown(m.at, (how.large ?? LARGE) / LARGE)]),
     draw(m, sink, s, shot) {
-      if (m.took) return s.tick - m.took < landsIn(hat) + GLORY && m.took <= s.tick ? glory(sink, s, m, hat, shot, how) : undefined
+      if (m.took) return s.tick - m.took < landsIn(hat) + GLORY * 2.2 && m.took <= s.tick ? glory(sink, s, m, hat, shot, how) : undefined
       if (!how.given) return m.at ? lie(sink, s, m, hat, m.at, shot, how.large, how.lies) : undefined
       if (how.on || how.anywhere || Math.hypot(at[0] - shot.at[0], at[2] - shot.at[2]) < SEEN + 60) how.draws?.(sink, s, shot)
     },
@@ -207,6 +209,8 @@ function glory(s: Sink, st: State, m: FindMe, hat: string, shot: Shot, { large =
     sticker(s, partOf(hat, blaze), f, k, shot, Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), edge)
   }
   cheer(s, st, shot, Math.max(0, (t - lands + 4) / GLORY), m.took, undefined, undefined, shines)
+  // "The carton has jumped on my head. It looks at me out of two holes. What does IT want? It has not said." It is a hat, and has the name of its file (a stranger, 2026-12-31).
+  whatFor(s, st, shot, named(hat) ?? hat, (t - lands + 4) / (GLORY * 1.7))
 }
 /** One hat of its kind as a sticker, for whoever shows one before it is his (`draws`). */
 export const shows = (s: Sink, hat: string, f: Frame, k: number, shot: Shot, { edge, blaze }: FindHow): void => sticker(s, partOf(hat, blaze), f, k, shot, Math.hypot(...sub(f.o, shot.at)), edge)

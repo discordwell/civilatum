@@ -43,8 +43,9 @@ const GIVES_UP = 14, ON_HIS_WAY = 26, WAITS = 22, COMES = 5
 /** By then, in seconds of the run, and so long after his first key, somebody comes who wants something of him, whether he has nearly fallen or not (a stranger: "from that moment on I had something to do and wanted to do it",
  * and it had been after 92 s, 2026-12-31). */
 const WANTED = { by: 13, woke: 2 }
-/** While he has him on top nobody else comes but the window over the mountain: a breath after he has got on, if it is over before he is there; and in any case so long after, and then he brings him afterwards. */
-const BREATH = 3.4, WINDOW = 9, LATEST = 10
+/** While he has him on top nobody else comes but the window over the mountain: a breath after he has got on, if so many seconds are left until he is there that it has gone by then (else it comes after that); and in any case
+ * so long after, unless he is all but there. */
+const BREATH = 3.4, WINDOW = 6.5, LATEST = 19
 
 /** It is on from the first key: the autopilot is nobody new, and neither is a run that was saved before there was a play, which has one that never begins (saved.ts). */
 const goesOn = (me?: First): me is First => !!me?.on && !!me.woke
@@ -75,7 +76,7 @@ export function cues(me: First, s: State, left: number): void {
     return
   }
   if (me.had.brought === undefined) {
-    const shows = me.had.window === undefined && since('rider') > BREATH && (left > WINDOW || (toIt(s) && left > 4) || (since('rider') > LATEST && left > 6))
+    const shows = me.had.window === undefined && since('rider') > BREATH && (left > WINDOW || (toIt(s) && left > 4) || (since('rider') > LATEST && left > 2.5))
     if (shows !== (me.stage === 'window')) goes(shows ? 'window' : null)
     return
   }

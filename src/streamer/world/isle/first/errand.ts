@@ -13,8 +13,9 @@ import { firstOf, lying, waitsFor, type Runner } from './state'
 // small feet and comes to him. So it takes nobody more than a minute (places/ring/dummy.ts draws both of them).
 
 export const FIRST_ONE = 'dummy', CARTON = 'carton'
-/** Metres along the ring from the plate's crossing, and to the right of its middle: where he stands, and his carton. */
-export const POST = { s: 106, side: 2.6 }, HOME = { s: 169, side: -8.4 } as const
+/** Metres along the ring from the plate's crossing, and to the right of its middle: where he stands, so far behind the last plank that the rays for the tune are over when he jumps (they had covered him, "and his thought is gone too",
+ * a stranger, 2026-12-31), and his carton. */
+export const POST = { s: 113, side: 2.6 }, HOME = { s: 173.5, side: -8.2 } as const
 /** How high the carton is: on it sits the first hat (box.ts). */
 export const TALL = 3.46
 
