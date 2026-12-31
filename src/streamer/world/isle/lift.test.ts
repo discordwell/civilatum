@@ -1,0 +1,100 @@
+import { expect, test } from 'vitest'
+import { bigCheese } from '../games/bigCheese'
+import type { Rules } from '../games/bigCheese/rules'
+import { buildNow } from '../land/build'
+import { create, step } from '../ride'
+import { along, whereOn } from '../places/ring/road'
+import type { Input, State, V3, Wheel } from '../types'
+import { liftsOf, type LiftMe } from './lift'
+import { MOST, pileOf, seatsOf, speaker } from './pile'
+import { steer } from './steer'
+
+const w = buildNow(bigCheese.map)
+const me = (s: State, id: string): LiftMe => s.cast[id] as LiftMe
+/** On the ring road, so many metres along it, at that pace. */
+function on(far: number, v = 0): { s: State; go(n: number, keys?: Input): void } {
+  const { x, z, yaw } = along(far), s = create(w, { seed: 3, ride: 'wheel', at: { at: [x, w.solid.under(x, 40, z)!.y, z], yaw } })
+  const r = (s.game = bigCheese.begin(s, w, 0)) as Rules
+  r.open = null
+  ;(s.ride as Wheel).v = v
+  const go = (n: number, keys: Input = {}): void => {
+    for (let i = 0; i < n; i++) {
+      const now = bigCheese.input!(r, s, w, keys)
+      step(w, s, now)
+      bigCheese.step(r, s, w, now)
+    }
+  }
+  go(2)
+  Object.assign(s.cast.first as object, { on: false })
+  return { s, go }
+}
+/** He waits so many metres ahead of him and so many to his right. */
+function waits(s: State, id: string, ahead: number, right: number): void {
+  const { at, yaw } = s.ride, x = at[0] + Math.cos(yaw) * ahead + Math.sin(yaw) * right, z = at[2] - Math.sin(yaw) * ahead + Math.cos(yaw) * right
+  Object.assign(me(s, id), { does: 'waits', at: [x, w.solid.under(x, at[1] + 4, z)!.y, z] as V3, stop: { at: [x, at[1], z], yaw: 0, n: 0, tick: s.tick } })
+}
+
+// "I roll past grandma a hand's breadth away, I TOUCH HER, she doesn't get on. I suppose because the cake sits on top, one at a time? SAD" (a stranger's first ride, 2026-12-31).
+test('whoever waits gets on although somebody sits there already, and is on top of him', () => {
+  const { s, go } = on(330, 8)
+  waits(s, 'cake', 8, 3)
+  waits(s, 'grandma', 24, -4)
+  go(260, { drive: 1 })
+  expect(pileOf(w, s).map(({ a, me: m }) => [a.id, m.does])).toEqual([['cake', 'rides'], ['grandma', 'rides']])
+  const seats = seatsOf(w, s), tall = liftsOf(w).find((a) => a.id === 'cake')!.lift.tall
+  expect(Math.hypot(...[0, 1, 2].map((k) => seats.get('grandma')!.o[k]! - seats.get('cake')!.o[k]!))).toBeCloseTo(tall, 1)
+  expect(s.load!.tall).toBeCloseTo(tall + 2.3, 1)
+})
+
+test('six are enough: the seventh stays where he is and says so, until somebody has got off; and whoever sat above him comes down', () => {
+  const { s, go } = on(330)
+  const six = ['ox0', 'ox1', 'ox2', 'cake', 'duck-one', 'green']
+  expect(six.length).toBe(MOST)
+  six.forEach((id, nth) => Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 }))
+  go(2)
+  waits(s, 'grandma', 3, 2)
+  go(90)
+  expect([me(s, 'grandma').does, s.moments.some((m) => m.kind === 'lift-full' && m.what === 'grandma')]).toEqual(['waits', true])
+  const high = me(s, 'green').up!
+  Object.assign(me(s, 'ox1'), { does: 'there', got: s.tick })
+  go(4)
+  expect(me(s, 'green').up).toBeLessThan(high)
+  go(60)
+  expect(me(s, 'green').up).toBeCloseTo(high - liftsOf(w).find((a) => a.id === 'ox1')!.lift.tall, 1)
+  go(60 * 12)
+  expect(me(s, 'grandma').does).toBe('rides')
+})
+
+// "The jelly does not follow. It asked for something, I came, nothing. It taught me the wrong thing first." (2026-12-31)
+test('the first one who asks jumps on at once, the green jelly too, however fast one comes', () => {
+  const [x, z] = liftsOf(w).find((a) => a.id === 'green')!.lift.at
+  for (const v of [2, 7, 11]) {
+    const s = create(w, { seed: 2, ride: 'wheel', at: { at: [x - 6, w.solid.under(x - 6, 20, z + 16)!.y, z + 16], yaw: Math.PI / 2 } })
+    ;(s.ride as Wheel).v = v
+    for (let i = 0; i < 60 * 6 && me(s, 'green')?.does !== 'rides'; i++) step(w, s, { drive: s.ride.v < v ? 1 : 0 })
+    expect([v, me(s, 'green').does]).toEqual([v, 'rides'])
+  }
+})
+
+// "Two who asked me, both lost without a word." - "Grandma is off and stays behind among the papers." (2026-12-31)
+test('whoever is left behind stands by the road again within four minutes, ahead of him and near it, and gets on', () => {
+  for (const far of [60, 420, 760]) {
+    const { s, go } = on(far, 6)
+    Object.assign(me(s, 'cake'), { does: 'cross', since: s.tick, rode: 1, left: s.tick, at: [...s.ride.at] })
+    let ticks = 0
+    for (; ticks < 60 * 240 && me(s, 'cake').does !== 'hops'; ticks++) {
+      // Round the island on the ring road.
+      const p = along(whereOn(s.ride.at[0], s.ride.at[2]).s + 9)
+      go(1, steer(s, [p.x, 0, p.z]))
+    }
+    expect(me(s, 'cake').does, `from ${far} m, after ${ticks / 60} s`).toBe('hops')
+  }
+})
+
+test('the word has whoever is nearest to where he wants to be', () => {
+  const { s, go } = on(860)
+  for (const [nth, id] of ['grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
+  go(12)
+  expect(speaker(w, s)!.a.id).toBe('dummy')
+  expect(speaker(w, s)!.far).toBeLessThan(260)
+})

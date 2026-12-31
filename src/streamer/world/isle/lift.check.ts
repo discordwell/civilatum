@@ -47,7 +47,7 @@ function ride(w: World, hand: Hand, seed: number, minutes: number): Ride {
   // Where people want to: the places one sees from afar, and now and then the mountain.
   const places = w.map.places.map((p) => w.spots[`${p.id}.gate`] ?? w.spots[`${p.id}.view`]).filter((p) => p && p.at[1] > 0)
   let place = places[Math.floor(dice() * places.length)]!.at, till = 0, mood = 0, follows = true, aim: V3 = s.ride.at
-  let wants: { id: string; since: number } | null = null
+  let wants = null as { id: string; since: number } | null
   const tired = new Map<string, number>()
   const goes = person(hand === 'W' ? 'beginner' : hand, seed + 1, route, false, () => -wrap(Math.atan2(s.ride.at[2] - aim[2], aim[0] - s.ride.at[0]) - s.ride.yaw))
   const thinks = (): void => {

@@ -60,4 +60,4 @@ export function family(s: Sink): void {
 
 const PLACES = ['plate', 'trail', 'exit', 'coast', 'flips']
 export const duckling = (site: Site, place: string, x: number, z: number, yaw: number, more: Partial<Lift> = {}): void =>
-  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, party: 'ducklings', tall: 0.62, weight: 0.3, draw: (sink, p) => chick(sink, { ...p, seed: PLACES.indexOf(place) }), want: family, ...more }))
+  site.actor(lift({ id: `duckling-${place}`, at: [x, z, yaw], to: MOTHER, party: 'ducklings', sticks: true, tall: 0.62, weight: 0.3, draw: (sink, p) => chick(sink, { ...p, seed: PLACES.indexOf(place) }), want: family, ...more }))

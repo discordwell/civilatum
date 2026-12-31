@@ -5,17 +5,18 @@ import { flops, jelly, sways } from '../../cast/figures'
 import { bubble } from '../../isle/bubble'
 import { answers } from '../../isle/home/answers'
 import { outNow } from '../../isle/home/out'
-import { lift, type LiftMe } from '../../isle/lift'
+import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { STUFF, type Site, type State, type World } from '../../types'
 import { TOP } from './ground'
 
-// The green thing on its pad: a cube of jelly, two metres each way, no face. Its one idea: somebody is coming. It is afraid of anything fast.
-// It wants to the top of the mountain, for the light up there is green too, and gets on only with somebody who comes slowly and waits.
+// The green thing on its pad: a cube of jelly, two metres each way, no face. Its one idea: somebody is coming. It is afraid of whoever comes flying at it, and of nobody else.
+// It wants to the top of the mountain, for the light up there is green too. (It had got on only with somebody who came slowly and waited, and for a stranger that was the first of all who
+// wanted to come along: "It taught me the wrong thing first", 2026-12-31.)
 
 const SIDE = 2, PAD_TOP = 0.65
 /** Metres and metres a second: what frightens it, and what does not. */
-const FEAR = { near: 11, fast: 4 } as const, TRUST = { near: 4.2, slow: 3, waits: 1.5 } as const
+const FEAR = { near: 11, fast: 13 } as const, FOUND = 9
 const FAINTS = 10
 
 interface Own {
@@ -29,14 +30,15 @@ interface Own {
   /** The tick at which it fainted, 0 for not; which way over. */
   faint: number
   way: number
-  /** Ticks he has stood by it, slowly. */
-  trust: number
   side: 1 | -1
   /** He was away and has come back: it hides behind the pole. */
   hides: boolean
   gone: boolean
   y: number
 }
+
+/** It has no feet: whoever it runs after hears it hop. How high it is just now, 0 to 1. */
+const runs = (p: LiftPose): number => (p.does === 'runs' || p.does === 'walks' ? Math.abs(Math.sin(p.now * 8)) : 0)
 
 /** The mountain and the light on its top, as it has them in its head. */
 export function mountain(s: Sink): void {
@@ -58,9 +60,9 @@ export function greenThing(site: Site, x: number, z: number): void {
   const actor = lift({
     id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE, weight: 2, bubble: 2.9, want: mountain,
     // Up there it shakes all the more the nearer they are to going over, and its top is always a little behind.
-    draw: (s, p) => jelly(s, turned([0, 0, 0], 0), p.does === 'rides' ? clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4) : 0,
+    draw: (s, p) => jelly(s, turned([0, runs(p) * 1.1, 0], 0), p.does !== 'rides' ? runs(p) * -0.3 + (runs(p) ? 0.12 : 0) : clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4),
       [0.06 * Math.sin(p.now * 5.1) - 0.012 * p.v + 0.05 * p.danger * Math.sin(p.now * 47), 0.05 * Math.sin(p.now * 6.3) - 0.8 * p.lean, 0.03 * Math.sin(p.now * 3.7)]),
-    boards: (me) => own(me).trust > TRUST.waits * 60,
+    rooted: true, ready: (me, s) => !!me.stop || (!own(me).faint && s.tick - own(me).left > own(me).long),
     step(me, s, w) { if (me.does === 'waits') alone(me, s, w) },
     heard(me, s) {
       const o = own(me)
@@ -109,7 +111,7 @@ export function greenThing(site: Site, x: number, z: number): void {
   answers(site)
 
   function own(me: LiftMe): Own {
-    return (me.own ??= { from: me.at, to: me.at, left: -99, long: 1, high: 0, fled: 0, faint: 0, way: 0, trust: 0, side: 1, hides: false, gone: false, y } satisfies Own) as Own
+    return (me.own ??= { from: me.at, to: me.at, left: -99, long: 1, high: 0, fled: 0, faint: 0, way: 0, side: 1, hides: false, gone: false, y } satisfies Own) as Own
   }
   function hop(me: LiftMe, o: Own, s: State, to: V3, long: number, high: number): void {
     Object.assign(o, { from: me.at, to, left: s.tick, long, high })
@@ -136,8 +138,6 @@ export function greenThing(site: Site, x: number, z: number): void {
       if (s.tick - o.faint > FAINTS * 60) Object.assign(o, { faint: 0, fled: 0 })
       return
     }
-    // Slowly, and he waits: that is somebody one can trust.
-    o.trust = far < TRUST.near && fast < TRUST.slow ? o.trust + 1 : Math.max(0, o.trust - 3)
     const comes = (dx * Math.cos(r.yaw) - dz * Math.sin(r.yaw)) * r.v < 0
     if (far < FEAR.near && fast > FEAR.fast && comes) {
       const away = Math.atan2(-dz, -dx)
@@ -159,11 +159,11 @@ export function greenThing(site: Site, x: number, z: number): void {
       const to: V3 = [px + Math.cos(a) * 1.5, y, pz + Math.sin(a) * 1.5]
       const off = Math.hypot(to[0] - me.at[0], to[2] - me.at[2])
       if (off > 0.35) hop(me, o, s, to, off > 2 ? 22 : 12, off > 2 ? 1.1 : 0.3)
-      if (o.trust > 40) o.hides = false
+      if (far < FOUND) o.hides = false
       me.yaw = -a
       return
     }
-    if (still || o.trust > 10 || s.tick - o.left < o.long + 26) return
+    if (still || far < FOUND || s.tick - o.left < o.long + 26) return
     // Home first, and then from one side of its pad to the other and back.
     const home = Math.hypot(me.at[0] - x, me.at[2] - z) > 3
     o.side = me.at[0] > x ? -1 : 1

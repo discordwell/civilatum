@@ -1,4 +1,5 @@
 import { deep, lampLight } from '../../hats/works'
+import { beacons } from '../../isle/beacons'
 import { strewn } from '../../isle/bits/where'
 import { cursor } from '../../isle/cursor'
 import { scrollBar } from '../../isle/cursor/bar'
@@ -70,6 +71,7 @@ export const ring: Place = {
     strewn(site)
     ducks(site)
     scrollBar(site)
+    beacons(site)
     prize(site)
     site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails }))
   },

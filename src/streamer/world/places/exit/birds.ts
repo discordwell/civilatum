@@ -165,7 +165,7 @@ export function theWires(site: Site): void {
   const last = poleFrames[2]!, top = POLES[2]![1]
   const [x, z] = by(20, 9)
   const sits = atIn(last, [0.1, 0, 0.82])
-  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: leads }))
+  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, rooted: true, leaps: 12, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: leads }))
   prints(site)
   // The cloud sits on the end of its lead.
   const hat = atIn(last, [0.25, 0, -0.35])

@@ -4,7 +4,7 @@ import { lives } from '../../cast/craft/alive'
 import { bubble } from '../../isle/bubble'
 import { find } from '../../isle/finds'
 import { backs, board, lies, loaf } from '../../isle/home/oxen'
-import { lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
+import { brought, lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride'
 import { dampen, smooth, wrap } from './sums'
 import type { Actor, Body, Lens, Site, State } from '../../types'
@@ -16,8 +16,8 @@ import { roofOf, wagon, WAGON } from './river'
 import { STAGE } from './scenery'
 
 // The wagon that stands in the river, with seven oxen on it, one on the other. Greg is the one at the bottom. They look where he
-// looks, each a fifth of a second after the one below him. Whoever stands still on the landing stage gets the topmost of them on his
-// head, and he wants to the daisies.
+// looks, each a fifth of a second after the one below him. Whoever comes onto the landing stage gets the topmost of them on his
+// head, and he wants to the daisies. Whoever goes on standing there gets the next one as well, on top of that, as long as there is room.
 
 const SPOT: V3 = [-210, -2.72, 64], YAW = (158 * Math.PI) / 180
 export const HERD = 7
@@ -164,7 +164,7 @@ const greg: Actor<TowerMe> = {
     })
     // The topmost one says what he wants, and does not say please.
     const top = now[now.length - 1]
-    if (top && d < 62 && s.rider === null && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60)
+    if (top && d < 62 && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60)
   },
 }
 /** A daisy, flat, 1 m. */
@@ -296,7 +296,7 @@ const beside: Lens = {
   id: 'trail.stage', at: [-212, 3, 71], half: [6.5, 4.5, 8.5], blend: 1.1,
   eye(s) {
     const o = s.fall ? s.fall.him.at : s.ride.at
-    const high = s.rider ? 1.7 : 0
+    const high = Math.min(4, s.load?.tall ?? 0)
     return { at: [o[0] - 13.3, Math.max(o[1], 1) + 4.8 + high, o[2] + 7], aim: [o[0] + 3.4, Math.max(o[1], 1) + 3 + high, o[2] + 0.9], up: [0, 1, 0], wide: 0.92 }
   },
 }
@@ -307,15 +307,15 @@ export function tower(site: Site): void {
   site.actor(greg)
   board(site)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, tall: OX.on, weight: 6, lives: lies(oxId(i)),
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, weight: 6, lives: lies(oxId(i)),
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined
       const r = s.ride
       if (!t || t.free || r.kind !== 'wheel' || t.stack[t.stack.length - 1] !== i) return false
-      const near = Math.hypot(r.at[0] - STAGE.at[0], r.at[2] - STAGE.at[2]) < 3.6 && Math.abs(r.at[1] - STAGE.at[1]) < 0.9
-      t.stands = near && Math.abs(r.v) < 1.4 ? t.stands + 1 : 0
-      if (t.stands < 90) return false
+      const far = Math.hypot(r.at[0] - STAGE.at[0], r.at[2] - STAGE.at[2]), first = t.stack.length + Array.from({ length: HERD }, (_, k) => brought(s, oxId(k))).filter(Boolean).length === HERD
+      t.stands = far < 3.6 && Math.abs(r.at[1] - STAGE.at[1]) < 0.9 && Math.abs(r.v) < 1.4 ? t.stands + 1 : 0
+      if (first ? far > 5 || Math.abs(r.v) > 13 || Math.abs(r.at[1] - STAGE.at[1]) > 3 : t.stands < 75) return false
       t.stands = 0
       return true
     },

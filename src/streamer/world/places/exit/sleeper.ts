@@ -2,6 +2,7 @@ import { add, atIn, clamp, dice, hex, mix3, mul, smooth, stamp, turned, type Fra
 import { at, gold, green, line, oak, puff, red, sides, tau, wheat, white } from '../../../roll/props/kit'
 import { CLOUD, HEARTH, tuft } from '../../cast/figures'
 import { find } from '../../isle/finds'
+import { rides } from '../../isle/pile'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
 import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
@@ -60,7 +61,7 @@ const sleeper: Actor<SleeperMe> = {
     me.eye += ((sees ? 1 : 0) - me.eye) * 0.16
     const r = s.ride
     const p = local(s.fall ? s.fall.him.at : r.at)
-    me.hides += ((s.rider === 'grandma' && Math.hypot(p[0], p[2]) < 60 ? 1 : 0) - me.hides) * 0.05
+    me.hides += ((rides(s, 'grandma') && Math.hypot(p[0], p[2]) < 60 ? 1 : 0) - me.hides) * 0.05
     me.turns += clamp((triumphs(s) ? 1 : 0) - me.turns, -0.016, 0.03)
     draws(me, s, p, flow)
     if (me.into) within(me, s, w, p)

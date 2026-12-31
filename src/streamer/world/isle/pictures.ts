@@ -94,12 +94,12 @@ function* fromAbove(w: World, grey: readonly boolean[], large: boolean): Generat
 const small = new Map<string, Picture>()
 const INK: RGB = [0.19, 0.125, 0.21]
 /** As it looks on a sticker: 72 points wide, with an ink line round it. */
-function one(name: string, draw: (s: Sink) => void): Picture {
+function one(name: string, draw: (s: Sink) => void, front = false): Picture {
   let it = small.get(name)
   if (!it) {
     const s = new Sink()
     draw(s)
-    small.set(name, (it = { url: null, go: sticker(s, 72) }))
+    small.set(name, (it = { url: null, go: sticker(s, 72, front) }))
   }
   return it
 }
@@ -108,6 +108,12 @@ const hat = (id: string): Picture => one(id, (s) => hatOf(id).draw(s))
 const gift = (kind: GiftKind): Picture => one(`gift ${kind}`, (s) => alone(s, kind))
 export const hatPicture = (id: string): string | null => hat(id).url
 export const giftPicture = (kind: GiftKind): string | null => gift(kind).url
+/** What somebody thinks of in his bubble (Lift.want), from the front: painted by whoever asks for it, a little in each picture, until it is there. */
+export function wishPicture(id: string, want: (s: Sink) => void): string | null {
+  const it = one(`wish ${id}`, want, true), till = performance.now() + 3
+  goOn(it, () => performance.now() > till)
+  return it.url
+}
 
 /** Goes on painting whatever the window of the pause shows, until `till` says stop. True when all of it is done. */
 export function paintOn(w: World, gifts: readonly GiftKind[], finish: Readonly<Record<string, number>> | undefined, large: boolean, till: () => boolean): boolean {
@@ -117,16 +123,16 @@ export function paintOn(w: World, gifts: readonly GiftKind[], finish: Readonly<R
   return true
 }
 
-/** Anything small, seen from a little above and one side, fitted into a square of `n` points. */
-function* sticker(one: Sink, n: number): Generator<void, string> {
+/** Anything small, seen from a little above and one side, or from the `front`, fitted into a square of `n` points. */
+function* sticker(one: Sink, n: number, front = false): Generator<void, string> {
   const all = new Sink()
-  const f: Frame = turned([0, 0, 0], -1.05)
+  const f: Frame = turned([0, 0, 0], front ? 0 : -1.05)
   // The fine nets too are made bit by bit: the storm cloud's alone takes a third of a second.
   for (const it of figuresIn(one)) yield* sculpt(it, 2)
   stamp(all, fleshed(one, 2), f)
   yield
   // The picture looks along -z and 18 degrees down.
-  const [cy, sy] = [Math.cos(0.32), Math.sin(0.32)]
+  const down = front ? 0 : 0.32, [cy, sy] = [Math.cos(down), Math.sin(down)]
   const d = all.data
   const [px, py, pz] = [new Float32Array(all.n / FLOATS), new Float32Array(all.n / FLOATS), new Float32Array(all.n / FLOATS)]
   let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9]

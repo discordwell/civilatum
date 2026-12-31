@@ -1,0 +1,94 @@
+import { add, dirIn, turned, unit, type Sink } from '../../deadwatch/ending/mesh'
+import { at, blue, gold, lathe, pink, puff, red, teal, violet, white } from '../../roll/props/kit'
+import { follows, shoveOf } from '../ride/hats'
+import { say } from '../ride/moments'
+import { DT } from '../ride/tuning'
+import { INK, write } from '../signs'
+import type { Frame, State, V3, World } from '../types'
+import { goalOf, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
+import { metresTo } from './route'
+import { topOf } from './tower'
+
+// Whoever gets on sits on whoever is there already, on top of all the hats: Grandma on a cake on an ox on a cardboard box. Each hangs over a little later than the one below him. When somebody gets
+// off, those above him come down one with a plop. All of them want to be somewhere; the word has whoever is nearest to it.
+
+/** So many are enough, and the next one says so. */
+export const MOST = 6
+/** How far each leans with his own sway, and how fast one comes down into the gap below him, in metres a second and second. */
+const HANGS = 0.3, DROPS = 30
+
+export interface On { a: LiftActor; me: LiftMe }
+/** All who belong up there, from the bottom up: also those who are in the air, or on their feet behind him. */
+export const pileOf = (w: World, s: State): On[] => liftsOf(w).flatMap((a) => { const me = meOf(s, a.id); return me && onTop(me) ? [{ a, me }] : [] }).sort((a, b) => a.me.nth - b.me.nth)
+const TOP: readonly string[] = ['hops', 'rides', 'flies', 'sits', 'runs']
+export const onTop = (me?: LiftMe): boolean => !!me && TOP.includes(me.does)
+/** Does he sit up there now? */
+export const rides = (s: State, id: string): boolean => meOf(s, id)?.does === 'rides'
+const sit = ({ me }: On): boolean => me.does === 'rides' || me.does === 'hops'
+
+/** Where each of them sits: x the way the mouse looks, y up through him. */
+export function seatsOf(w: World, s: State): Map<string, Frame> {
+  const out = new Map<string, Frame>()
+  let f = topOf(s), high = 0
+  for (const { a, me } of pileOf(w, s).filter(sit)) {
+    const [ahead, right] = me.sway ?? [0, 0], y = unit(dirIn(f, [ahead * HANGS, 1, right * HANGS])), x = unit(add(f.x, y, -(f.x[0] * y[0] + f.x[1] * y[1] + f.x[2] * y[2])))
+    const z: V3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
+    // In the air he counts as sitting: whoever comes after him sits on him.
+    const gap = me.does === 'rides' ? Math.max(0, (me.up ?? 0) - high) : 0
+    const seat: Frame = { o: add(f.o, f.y, gap), x, y, z }
+    out.set(a.id, seat)
+    high += gap + a.lift.tall
+    f = { ...seat, o: add(seat.o, y, a.lift.tall) }
+  }
+  return out
+}
+
+/** Once a tick, after all of them. */
+export function stepPile(w: World, s: State): void {
+  const all = pileOf(w, s), up = all.filter(({ me }) => me.does === 'rides'), shove = shoveOf(s)
+  let [tall, weight, high]: [number, number, number] = [0, 0, 0], under: readonly [number, number] = s.sway.at(-1) ?? [0, 0]
+  up.forEach(({ a, me }, i) => {
+    const was = me.up ?? 0
+    if (was > high + 0.001) {
+      me.upV = (me.upV ?? 0) + DROPS * DT
+      me.up = Math.max(high, was - me.upV * DT)
+      if (me.up === high) {
+        me.squash = 1
+        me.upV = 0
+        say(s, 'plop', 2, me.at, 0.6, a.id)
+      }
+    } else [me.up, me.upV] = [high, 0]
+    follows((me.sway ??= [0, 0]), (me.swayV ??= [0, 0]), s.sway.length + i, under, shove)
+    under = me.sway
+    high = me.up + a.lift.tall
+    tall += a.lift.tall
+    weight += a.lift.weight
+  })
+  s.load = weight ? { tall, weight } : null
+  const top = all.at(-1)
+  s.rider = top ? partyOf(top.a.lift) : null
+}
+
+/** `far`: metres along the roads. */
+export interface Word extends On { goal: V3; far: number }
+const words = new WeakMap<State, { tick: number; word: Word | null }>()
+/** Who of them has the word: whoever has the shortest way. The label over the picture is about him, and he points. */
+export function speaker(w: World, s: State): Word | null {
+  const last = words.get(s)
+  if (last && last.tick === s.tick) return last.word
+  let word: Word | null = null
+  for (const { a, me } of pileOf(w, s)) {
+    const goal = me.does === 'rides' ? goalOf(w, a.lift) : null, far = goal ? metresTo(w, s.ride.at, goal) : 0
+    if (goal && (!word || far < word.far)) word = { a, me, goal, far }
+  }
+  words.set(s, { tick: s.tick, word })
+  return word
+}
+
+/** Six of them on a wheel, and that is all: what somebody thinks for whom there is no room. */
+export function full(s: Sink): void {
+  const f = turned([0, 0, 0], 0)
+  lathe(s, at(f, [-0.42, -0.5, 0], 0, Math.PI / 2), [[0, 0.17, gold], [0.05, 0.17]], gold, 14)
+  for (let i = 0; i < MOST; i++) puff(s, at(f, [-0.42 + 0.05 * Math.sin(i * 1.9), -0.23 + i * 0.165, 0]), [0.12, 0.085, 0.08], [red, teal, pink, blue, violet, white][i]!, 9)
+  write(s, at(f, [0.18, 0.02, 0.02], 0, 0, 0.1), 'full', { high: 0.36, colour: INK, fat: 0.8, seed: 6, middle: true })
+}
