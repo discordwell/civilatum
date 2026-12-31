@@ -159,8 +159,6 @@ export interface Place {
   /** It is only between these heights (`under`). Left out: at every height. */
   y?: readonly [low: number, high: number]
   light?: Partial<Weather>
-  /** Its light is the same at every hour: the sunset at the lot, the storm that never left. */
-  timeless?: boolean
   /** What is different about its light just now: the sun of the lot hops off the sea. By places/flips, read by draw/light.ts. */
   now?(s: State): Partial<Weather> | null
   /** Its light is the same at every hour: the sunset at the lot, the storm that never left. `'day'`: at every hour of the day, and at night it is night there too: the morning at the beach. */

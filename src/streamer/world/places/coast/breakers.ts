@@ -3,7 +3,7 @@ import { puff } from '../../../roll/props/kit'
 import { hash, mix, rise } from '../../land/noise'
 import { TALL } from '../../cast/figures/flamingo'
 import { STUFF, type State } from '../../types'
-import { WAVE, surfOf, until, offAt, runs, grown, swellAt, type Great } from './bay'
+import { grown, HIGH, offAt, runs, surfOf, swellAt, until, WAVE, type Great } from './bay'
 import type { Bird } from './flock'
 import { shoreZ } from './plan'
 

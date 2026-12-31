@@ -9,7 +9,8 @@ import { shoreZ } from './plan'
 /** One every so many seconds, and how much later it comes for each metre further east, counted from `from`. */
 export const WAVE = { every: 8, lag: 0.006, from: -60, up: 2, back: 2.4, far: 8.6 } as const
 /** How high the others are, and that one. */
-const LOW = 0.62, HIGH = 2.75
+const LOW = 0.62
+export const HIGH = 2.75
 
 /** What the surf has to remember: which wave is the great one, since when, and which of them has left somebody on the sand. */
 export interface Great { tick: number; great: number; since: number; left: number; /** When the large one came: something fell into the sea. */ big: number }
