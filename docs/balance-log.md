@@ -11,6 +11,29 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-31: the mountain is his
+
+- **What** (`streamer/world/places/heap/way/`, `isle/first/comers/scruff.ts`, `isle/cursor/ramp.ts`):
+  - A fall on the way up sets him back 5 m, or to the plank or the canvas he was on (before: to where the act begins, up to 36 m). For 2.5 s nothing hits him, and what pushes comes back between the first second and then (`SPARES`). He gets up with his face up the road.
+  - The arrow takes nobody down any more (before: 400 m, after three falls without a key to the side). At the fifth fall within 12 m and 90 s it lifts him 8 m on; whoever has never steered and falls three times in the storm or on the ramp hangs from it until he does; from the doormat it takes him up to the highest act he has been in.
+  - Second fall near the same spot, and not only in the same act: the push a third weaker, for whoever steers (`hard`), and he rights himself sooner (`rights`).
+  - The first slope: W is led along it (`LED` 34 degrees, before from the foot on not), a kerb outside, the crooked plate pushes 0.4 of what it did as long as he has not been past it (`SWAYS`), and he leans no farther than 0.86 of the edge there (`LEANS`).
+  - Tyres keep 0.95 m off the middle of the road (`side`). The first gust of all has 1.5 s more notice (`news`). In the air over the canvases a key carries him aside, 4.6 m/s at most and never past the next one (`carries`, `within`).
+- **Why**: two strangers played for the first time (2026-12-31), and it was here that both would have closed the tab: the first slope, seven falls in 40 s; the arrow, 280 m from the top to 695.
+- **Expect**: beginners are up in half the time and fall a third as often. Nothing changes for who is good at it. With W alone one sees five acts.
+- **Measured** (`way.check.ts 10`, rebuilt for this: in the real Big Cheese 1.0 with all that comes to him, from the doormat to the ring; `stranger` looks once in 55 to 100 ticks, `W` holds W and nothing else):
+
+  | | before | now |
+  |---|---|---|
+  | W | 10 of 10 carried off after 21 s, from 66 m; 3 falls, all on the first slope | nobody carried off; 8 falls, none on the first slope, then he hangs from the arrow in the storm, at 232 m of 291 |
+  | stranger | 82 s, 8.5 falls, at one spot 2.6 (most 4), back 36 m at most | 58 s, 5.1, 1.1 (2), 11 m |
+  | beginner | 103 s, 11.1 falls, 3.5 (5), 44 m | 55 s, 3.7, 1.3 (2), 9 m |
+  | beginner who looks away | 116 s, 12.5 falls, 3.7 (9), 2 of 10 carried off | 70 s, 7.3, 2.0 (4), 11 m, none |
+  | average | 44 s, 0.4 falls | 42 s, 0.3 |
+  | good | 43 s, none | 43 s, 0.1 |
+  | over the canvases forward is not up in the picture (stranger) | 28% of the time | never |
+- **What happened**:
+
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
 
 - **What** (`isle/lines/`, `places/exit/`, `places/trail/`):

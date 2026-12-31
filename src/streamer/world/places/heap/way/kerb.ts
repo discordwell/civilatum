@@ -41,7 +41,8 @@ export function kerb(site: Site): void {
   site.draw((s) => frames.forEach((f, i) => block(s, f, [LONG / 2 - 0.02, HIGH, HALF], COLOURS[i % COLOURS.length]!, 0.06, STUFF.gloss)), { seen: 260 })
   site.draw((s) => frames.forEach((f, i) => {
     for (const x of [-0.72, -0.24, 0.24, 0.72]) for (const z of [-0.23, 0.23]) rod(s, atIn(f, [x, HIGH, z]), atIn(f, [x, HIGH + 0.11, z]), 0.15, COLOURS[i % COLOURS.length]!, STUFF.gloss, 10)
-  }), { seen: 60 })
+    // They throw no shadow: nobody sees it, and it was half of what the kerb cost.
+  }), { seen: 60, flat: true })
   // One wall for whoever rolls along it: no corner of one of them stops him.
   site.draw((s) => frames.forEach((f) => box(s, f, [LONG / 2 + 0.06, HIGH + 0.05, HALF], COLOURS[0]!)), { solid: 'only', floor: 'rubber' })
 }
