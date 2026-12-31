@@ -65,6 +65,9 @@ const HERE = 13, OVER_IT = 30, ON_THE_ROAD = 24
 /** From so far away it hangs over the place as well, if he sees what is in the sky there and the road is not much longer than straight on: it had pointed to the left of a hill he looked at. */
 const SEEN = 120, LONGER = 1.6
 
+/** Where the way up ends: the jelly's goal (places/plate/green.ts). */
+const UP_THERE = 'heap.gate'
+
 /** What the tag hangs over, how far it still is, and what is on it: what somebody on top of his hats thinks of, or the light on the mountain. */
 interface Where { to: V3; left: number; far: number; who: LiftActor | null }
 function wantsTo(w: World, s: State): Where | null {
@@ -99,7 +102,8 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   if (!guest && !on && first?.on && s.tick - (first.woke || s.tick) < FIRST_MINUTE) return null
   // Somebody is just getting off: that is what there is to be seen now.
   if (justThere(w, s, HALT)) return null
-  const goal = guest ?? upThere(r, s, on), { left, who } = goal
+  // The jelly wants up there too: by the way the mountain has, and not by the shortest road round it. At the foot it had said 345 m and pointed away from it.
+  const up = upThere(r, s, on), goal = guest?.who?.lift.to === UP_THERE ? { ...up, far: up.left, who: guest.who } : guest ?? up, { left, who } = goal
   if (!who && left < THERE) return null
   // The point on the road goes from one stone to the next: the tag glides after it.
   const old = was.who === (who?.id ?? '') && s.tick - was.tick < 30
