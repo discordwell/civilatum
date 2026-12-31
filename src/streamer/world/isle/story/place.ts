@@ -86,19 +86,18 @@ function fits(v: View, room: Room, size: number, side: 1 | -1, wants: number): F
     const [[l0, t0], [l1], [r0], [r1], [, t1]] = [at(-SHAPE / 2, 0.5), at(-SHAPE / 2, -0.5), at(SHAPE / 2 + ARROW.over, 0.5), at(SHAPE / 2 + ARROW.over, -0.5), at(SHAPE / 2, 0.5)] as const
     return [Math.min(l0, l1), Math.max(r0, r1), Math.max(t0, t1)]
   }
-  /** Where one of its two edges is just there. */
-  const where = (edge: 0 | 1, to: number): number => {
-    let off = 0
-    for (let i = 0; i < 5; i++) {
+  /** Where one of its two edges is just there, sought from `off` on in so many steps. */
+  const where = (edge: 0 | 1, to: number, off: number, steps: number): number => {
+    for (let i = 0; i < steps; i++) {
       const x = edges(off)[edge]
       off = clamp(off + ((x - to) * v.wide) / (1 + (x * v.wide) ** 2), -end, end)
     }
     return off
   }
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     // As large in the picture as ever, also for an eye that looks down on him while he falls.
     high = size * clamp(flat + v.ahead[1] * mid(), 0.4, 2.5)
-    ;[least, most] = [where(1, room.right), where(0, room.left)]
+    ;[least, most] = [where(1, room.right, least, i ? 1 : 4), where(0, room.left, most, i ? 1 : 4)]
     off = side > 0 ? Math.max(least, Math.min(most, wants)) : Math.min(most, Math.max(least, wants))
     down = clamp(down + (edges(off)[2] - PAGE.top) * v.high, 0, 3)
   }
@@ -118,7 +117,7 @@ function sizeOf(v: View, hats: Hats, side: 1 | -1): number {
   let [low, high] = [over ? LEAST.over : LEAST.beside, 1]
   const goes = (size: number): boolean => { const wish = size * likes(v), { least, most, down } = fits(v, roomOf(v, hats, side, wish), wish, side, 0); return least <= most + 0.002 && (!over || down < NEAR * wish) }
   if (goes(high)) return high
-  for (let i = 0; i < 6; i++) if (goes((low + high) / 2)) low = (low + high) / 2; else high = (low + high) / 2
+  for (let i = 0; i < 5; i++) if (goes((low + high) / 2)) low = (low + high) / 2; else high = (low + high) / 2
   return low
 }
 
@@ -155,7 +154,8 @@ function pastFor(s: State, own: Eye, shape: number, side: 1 | -1): number {
   let past = 0
   for (let i = 0; i < 3; i++) {
     const eye = looksPast(own, past), v = viewOf(eye, shape), high = likes(v), { least, most } = fits(v, roomOf(v, hatsOf(s, eye, v), side, high), high, side, 0)
-    past = clamp(past + side * -Math.max(0, least - most), -PAST, PAST)
+    if (least <= most) break
+    past = clamp(past + side * (most - least), -PAST, PAST)
   }
   return past
 }

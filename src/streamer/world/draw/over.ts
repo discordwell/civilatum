@@ -89,17 +89,21 @@ export function over(gl: GL) {
         sheet = null
         return
       }
-      let [x0, y0, x1, y1, far, behind] = [1, 1, -1, -1, 0, false]
-      for (let i = 0, d = sink.data; i < sink.n; i += FLOATS) {
-        const [x, y, z] = [d[i]!, d[i + 1]!, d[i + 2]!], row = (r: number): number => vp[r]! * x + vp[4 + r]! * y + vp[8 + r]! * z + vp[12 + r]!
-        const w = row(3)
-        if (w < NEAR) { behind = true; continue }
-        const [u, v] = [row(0) / w, row(1) / w]
-        x0 = Math.min(x0, u)
-        x1 = Math.max(x1, u)
-        y0 = Math.min(y0, v)
-        y1 = Math.max(y1, v)
-        far = Math.max(far, w)
+      // Many corners, in every picture: so all by hand.
+      const [m0, m1, , m3, m4, m5, , m7, m8, m9, , m11, m12, m13, , m15] = vp, d = sink.data
+      let x0 = 1, y0 = 1, x1 = -1, y1 = -1, far = 0, behind = false
+      for (let i = 0; i < sink.n; i += FLOATS) {
+        const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!, w = m3! * x + m7! * y + m11! * z + m15!
+        if (w < NEAR) {
+          behind = true
+          continue
+        }
+        const u = (m0! * x + m4! * y + m8! * z + m12!) / w, v = (m1! * x + m5! * y + m9! * z + m13!) / w
+        if (u < x0) x0 = u
+        if (u > x1) x1 = u
+        if (v < y0) y0 = v
+        if (v > y1) y1 = v
+        if (w > far) far = w
       }
       part = behind ? [-1, -1, 1, 1] : [Math.max(-1, x0), Math.max(-1, y0), Math.min(1, x1), Math.min(1, y1)]
       deep = 1 - NEAR / Math.max(far * 1.02, 1)
