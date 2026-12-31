@@ -14,21 +14,19 @@ const whatAt = (t: number): What => (t < launch.upload ? 'button' : t < launch.o
 /** `w` and `h`: the window; `bw` and `bh`: what the page gives the picture of it. */
 export function Pictures({ t, now, w, h, bw, bh, still, run, late = 0.25 }: { t: number; now: number; w: number; h: number; bw: number; bh: number; still: boolean; run: Run & { level?: number }; late?: number }) {
   const [can, cannot] = useState(drawsGl)
-  const [ready, set] = useState<Ready | null>(() => (can && late >= 0 ? isReady() : null))
   const [shown, show] = useState<What | null>(null)
-  const from = useRef(now)
+  // As soon as the first of them is there: the others follow while it is seen.
+  const got = useRef<Ready | null>(null), ready = (got.current ??= can && late >= 0 ? isReady() : null)
   useEffect(() => {
     // A stream that was reloaded stands still until he goes on with it: time enough to build all of it again.
-    if (can && late >= 0 && !ready?.alp) prepareShow(run.level).then(() => set((was) => was ?? isReady()), console.error)
+    if (can && late >= 0) prepareShow(run.level).catch(console.error)
     return dropShow
   }, [])
-  // The button is in the window already, or it is not worth waiting for: from the next picture on it may be there.
-  const missed = can && !ready && now - from.current > late && t < launch.upload
   const what = whatAt(t)
   return <>
     {(shown !== what || !can || !ready) && <Drawn t={t}/>}
-    {can && ready && !missed && w > 0 && <Breaks then={() => cannot(false)}><ready.Live t={t} w={w} h={h} bw={bw} bh={bh} run={run} ready={ready} still={still} small={t > (launch.release + launch.turned) / 2} onShown={show}/></Breaks>}
-    <Cloud t={t} waits={shown !== 'alp' && can && !!ready && !missed}/>
+    {can && ready && w > 0 && <Breaks then={() => cannot(false)}><ready.Live t={t} w={w} h={h} bw={bw} bh={bh} run={run} ready={ready} still={still} small={t > (launch.release + launch.turned) / 2} late={late} onShown={show}/></Breaks>}
+    <Cloud t={t} waits={shown !== 'alp' && can && !!ready}/>
   </>
 }
 

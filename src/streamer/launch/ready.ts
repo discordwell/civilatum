@@ -25,19 +25,21 @@ async function bits<T>(work: Generator<unknown, T, void>, ms: number): Promise<T
 async function get(level: number): Promise<void> {
   const [{ Live, cluttered, finished }, { slopSet }, g] = await Promise.all([import('./steam/Live'), import('./steam/slop/set'), load('bigCheese', level, rest)])
   const mine: Ready = ready = { g, Live, slop: cluttered(await bits(slopSet(g), 6)), alp: null }
-  await onCard(mine, mine.slop.on)
+  await onCard(mine, 'slop', mine.slop.on)
   const [{ REVEALS }, { buildWorld }] = await Promise.all([import('./steam/Reveal'), import('../builds/worldEngine')])
   const world = await bits(buildWorld(await REVEALS.map()), 6)
   if (ready !== mine) return
   mine.alp = finished(world, g.create)
-  await onCard(mine, mine.alp.on)
+  await onCard(mine, 'alp', mine.alp.on)
 }
-/** Some of it with every picture. What is not done when he presses is done during the show (steam/Live.tsx). */
-async function onCard(mine: Ready, on: { done: boolean; work(until: number): void }): Promise<void> {
-  while (!on.done && ready === mine) {
-    on.work(performance.now() + 4)
-    await new Promise((go) => requestAnimationFrame(go))
+/** A quarter of every picture, whether those take 16 milliseconds or 200: a machine that is slow had never got it done. What is not done when he presses is done during the show (steam/Live.tsx). */
+async function onCard(mine: Ready, name: string, on: { done: boolean; work(until: number): void }): Promise<void> {
+  for (let last = performance.now(); !on.done && ready === mine; ) {
+    const now = await new Promise<number>((go) => requestAnimationFrame(go))
+    on.work(performance.now() + Math.min(60, Math.max(4, (now - last) / 4)))
+    last = now
   }
+  if (on.done) performance.mark(`launch.${name}`)
 }
 /** To be called before he can publish: then the show goes on in the picture in which he does. `level`: the round of it he plays. */
 export const prepareShow = (level = 0): Promise<void> => (getting ??= (drawsGl() && !isReady()?.alp ? get(level) : Promise.resolve()).finally(() => (getting = null)))

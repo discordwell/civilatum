@@ -1,5 +1,6 @@
 // ?game=streamer&only=launch&scene=show|site|card&at=28&name=...&size=small|huge&solo&play&still&hats=9&drawn
-// The show is on the island, once that is built; `drawn` is the one without it. window.launchCost() says what the live ones take. window.launchAt(9.2) goes to a second, and what is played from there waits for its buttons.
+// The show is on the island, once that is built; `drawn` is the one without it. window.launchCost() says what the live ones take, window.launchSound() is all of its sound as a file (film.mjs).
+// window.launchAt(9.2) goes to a second, and what is played from there waits for its buttons.
 // H hides the controls. Play goes from Publish into the directory. Any key there brings up the ending.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { TitleCard, still } from '../builds/titles'
@@ -47,7 +48,7 @@ function Scenes() {
   const [built, isBuilt] = useState(params.has('drawn'))
   useEffect(() => {
     if (!built) prepareShow().then(() => isBuilt(true), console.error)
-    Object.assign(window, { launchAt: (t: number) => { setPlay(false); seek(t) }, launchCost: async () => (await import('./steam/Live')).cost })
+    Object.assign(window, { launchAt: (t: number) => { setPlay(false); seek(t) }, launchCost: async () => (await import('./steam/Live')).cost, launchSound: async () => (await import('./tape')).tape() })
   }, [])
   const [name, rename] = useState(params.get('name') || DEFAULT_CHANNEL)
   const [size, resize] = useState(initialSize)

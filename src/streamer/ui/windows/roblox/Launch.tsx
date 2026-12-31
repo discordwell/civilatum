@@ -51,7 +51,7 @@ export function Launch({ s, out }: { s: GameState; out: Out }) {
 
 /** The room: its light is what the picture has. Dim beside the page, green while it goes, white over the clouds, out while nothing happens; it warms while they roll in, holds its breath, and is gold. */
 const ROOM = [
-  [0, 'gold'], [launch.upload, 'page'], [launch.take, 'green'], [launch.over, 'sky'], [launch.back, 'page'], [launch.turned, 'none'], [launch.ding, 'page'], [launch.rolls, 'climb'], [launch.halts, 'stuck'], [launch.slam + 0.16, 'gold'], [launch.cut, 'out'],
+  [0, 'gold'], [launch.upload, 'page'], [launch.take + 0.05, 'green'], [launch.over, 'sky'], [launch.back, 'page'], [launch.turned, 'none'], [launch.ding, 'page'], [launch.rolls, 'climb'], [launch.halts, 'stuck'], [launch.slam + 0.16, 'gold'], [launch.cut, 'out'],
 ] as const
 export function LaunchLight({ s }: { s: GameState }) {
   const { launch: out } = s.build

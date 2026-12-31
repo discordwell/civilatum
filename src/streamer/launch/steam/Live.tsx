@@ -40,11 +40,13 @@ function easel(world: World, style: Style, what: 'slop' | 'alp') {
 }
 export const cluttered = ({ world, dress }: { world: World; dress: (hats: readonly string[]) => SlopSet }) => ({ on: easel(world, 'trash', 'slop'), dress })
 export const finished = (world: World, create: Ready['g']['create']) => ({ on: easel(world, REVEALS.style, 'alp'), shows: REVEALS.director(world, create) })
-/** Milliseconds of a picture for what will be seen later: while nothing is seen, and while something is. */
-const FREE = 11, BESIDE = 3
+/** So much of each picture's time is for what will be seen later: while nothing is seen, and while something is; and the least and the most of it, in milliseconds. */
+const FREE = 0.66, BESIDE = 0.18, LEAST = 3, MOST = 90
+/** A live picture that is not there so soon after its beat has begun comes no more in it: nobody shall see the drawn one turn into it. */
+const LATE = 0.5
 const NAMES = [...SLOP.first, SLOP.greg]
 
-export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShown }: {
+export function Live({ t: second, w, h, bw, bh, run, ready, small, still, late, onShown }: {
   t: number
   /** The window, in CSS pixels: they are painted for that, and what the page gives them is cut out of it. */
   w: number
@@ -58,6 +60,8 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShow
   small: boolean
   /** For who wants less motion: nothing in it moves by itself. */
   still: boolean
+  /** Seconds of the show it may be late, counted from where it was opened: a stream that a reload brought back stands still meanwhile. */
+  late: number
   /** Which of the pictures is there. */
   onShown: (what: 'button' | 'slop' | 'alp') => void
 }) {
@@ -92,16 +96,21 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShow
       clutter.on.work(until)
       if (clutter.on.done) ready.alp?.on.work(until)
     }
-    let id = requestAnimationFrame(throws(function loop() {
+    const opened = now.current.second
+    let last = performance.now()
+    let id = requestAnimationFrame(throws(function loop(time) {
       id = requestAnimationFrame(throws(loop))
+      const took = Math.max(0, time - last)
+      last = time
       const { second: t, w, h } = now.current, shape = w / h, what = t < launch.upload ? 'button' : t < launch.over ? 'slop' : 'alp'
       if (loan && t >= launch.upload) {
         loan.back()
         loan = null
       }
       const seen = (what === 'slop' ? t >= launch.check : true) && t < launch.mom
-      work(performance.now() + (seen && there === what ? BESIDE : FREE))
-      if (!seen) return
+      work(performance.now() + Math.min(MOST, Math.max(LEAST, took * (seen && there === what ? BESIDE : FREE))))
+      const begun = what === 'button' ? 0 : what === 'slop' ? launch.check : launch.over + 1.6 // the cloud is thick for as long
+      if (!seen || (there !== what && t > begun + LATE && t > opened + late)) return
       if (what === 'button') {
         if (!loan || !button || loan.warming) return
         const s = button.to(t)
@@ -117,11 +126,11 @@ export function Live({ t: second, w, h, bw, bh, run, ready, small, still, onShow
         mark(t < launch.take ? slop.marks(t, FOUND, lens(eye, w, h)) : [])
         return say(what, on.canvas)
       }
-      const last = ready.alp
-      if (!last?.on.done) return
-      const { s, eye, look, more } = last.shows(t, shape)
-      draw(last.on.canvas, last.on.painter, { w: last.on.world, s, eye, look: { style: REVEALS.style, ...look }, more })
-      say(what, last.on.canvas)
+      const { alp } = ready
+      if (!alp?.on.done) return
+      const { s, eye, look, more } = alp.shows(t, shape)
+      draw(alp.on.canvas, alp.on.painter, { w: alp.on.world, s, eye, look: { style: REVEALS.style, ...look }, more })
+      say(what, alp.on.canvas)
     }))
     return () => {
       cancelAnimationFrame(id)

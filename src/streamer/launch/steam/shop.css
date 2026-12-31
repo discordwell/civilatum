@@ -398,6 +398,8 @@
   animation-duration: 240ms;
 }
 .st-marks > [data-greg] b {
+  left: auto;
+  right: 0;
   font-size: calc(var(--k, 1) * 34px);
 }
 .st-cloud {
