@@ -310,7 +310,7 @@ const LIT: RGB = [2.6, 1.7, 0.75], DIM: RGB = [0.42, 0.17, 0.05], CORD: RGB = [0
 /** Metres from one bulb to the next, how large they are, ticks until the next one is bright, and every how many-th is. */
 const BULBS = { apart: 1.25, r: 0.115, ticks: 7, nth: 4 } as const
 /** What the bright ones throw on boards and grass: three pools that run along with them, those round it; so wide, and how bright. */
-const POOL = { many: 3, r: 3.4, hue: [2.3, 1.35, 0.55] as V3 } as const
+const POOL = { many: 3, r: 3.4, hue: [1.9, 1.05, 0.42] as V3 } as const
 /** The bulbs along its edge: every fourth is bright, and the bright ones run to the gate from both sides. */
 const bulbs = (lie: Lie): Actor<Record<string, never>> => {
   const { apart, r: R, ticks, nth } = BULBS
