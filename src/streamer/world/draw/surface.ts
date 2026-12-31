@@ -1,6 +1,7 @@
 // How the paint looks: every still thing, every copy, everything that moves, and he. The land and the water have a front
 // of their own (soil.ts, waves.ts). Written for the owner's Mac too: no pow, sqrt or log of less than nothing, and
 // nothing that can be zero is normalized.
+import { ALP, LIKE, type AlpStuff } from '../alp/stuff'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
@@ -218,6 +219,10 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
 }
 void main(){
   float K=S, pale=0.;
+#if AS_ALP
+  // The alp's own stuffs (alp/stuff.ts). Whichever has no look of its own yet has the island's nearest one.
+  if(K>49.5&&K<99.5) K=${(Object.keys(ALP) as AlpStuff[]).map((k) => `K==${ALP[k]}.?${LIKE[k]}.:`).join('')}0.;
+#endif
   // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
   if(screen_) K=FLAT;
