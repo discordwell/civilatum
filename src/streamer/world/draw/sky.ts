@@ -78,7 +78,7 @@ vec4 wooly(vec4 w, float px, vec3 l, vec3 lit, vec3 dim){
   // Against the sun it is in its own shade, and burns where it is thin.
   float side=(s.x*(l.x>0.?w.r:w.g)+s.y*w.b)/max(s.x+s.y,.05), thin=(1.-smoothstep(.5,.97,w.a))*max(-l.z,0.)*(.12+1.3*side);
   float e=min(px*2.3*.5/${REACH},.42);
-  return vec4(mix(dim*(.62+.6*all_),lit,smoothstep(.06,.86,day))+lit*thin*.55,smoothstep(.5-e,.5+e,w.a));
+  return vec4(mix(dim*(.62+.6*all_),lit,smoothstep(.12,.9,day))+lit*thin*.55,smoothstep(.5-e,.5+e,w.a));
 }
 vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
@@ -203,7 +203,9 @@ vec3 heaven(vec3 d, float px){
   float el=disc_.y;
   vec3 l=normalize(vec3(sin(turn)*(1.-el*.5),max(el,.12)+.25,-cos(turn)*(1.-el*.4)));
   vec3 air=airAt(vec3(d.x,.05,d.z));
-  vec3 lit=mix(glow,vec3(bright(glow)),.2+.3*smoothstep(.1,.4,el))*.92+shade*.4, dim=mix(shade*1.15+low*.18,air,.2);
+  // The lower the sun, the more gold is in their light and the more violet in their shade.
+  float late=1.-smoothstep(.1,.32,el);
+  vec3 lit=mix(glow,vec3(bright(glow)),.45-.3*late)*(.92+.12*late)+shade*(.4-.2*late), dim=mix(shade*1.15+low*.18,air,.2);
   // Pale before the stars.
   lit=mix(lit,mix(vec3(bright(shade)),shade,.4)*4.8,night); dim=mix(dim,mix(top,shade,.7)*1.9,night);
 #if AS_SUNSET
@@ -213,8 +215,8 @@ vec3 heaven(vec3 d, float px){
   vec2 by=vec2(drift,0.);
   vec3 at;
   float heavy=max(smoothstep(.5,1.,topClouds.w),min(abs(lowRain.w)*1.4,1.)), more=1.+.35*heavy;
-  dim=mix(dim,lit*vec3(.48,.49,.57),.6*(1.-heavy)*(1.-night));
-  lit=mix(lit,dim*1.15,.8*heavy); dim*=1.-.45*heavy;
+  dim=mix(dim*(1.-.1*late),lit*vec3(.48,.49,.57),.6*(1.-heavy)*(1.-night)*(1.-.75*late));
+  lit=mix(lit,dim*1.15,(.8-.35*late)*heavy); dim*=1.-.45*heavy;
   if(d.y<.02&&part>.05){
     // Where the world ends one looks down over its edge, and there it goes on: a sea of wool, one row of lumps behind the other.
     for(int i=3;i>=0;i--){
