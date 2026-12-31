@@ -122,6 +122,26 @@ test('whoever only holds W on the way to the button is over it long enough to cl
   expect(until(s, () => me.on !== 'button', () => ({ drive: 1 }), 20)).toBeGreaterThan(2.5)
 })
 
+// Two minutes and eleven seconds somebody flew about over the island, tried every key, and did not get off it; and had pressed the button once, and seen nothing come of it (2026-12-31).
+test('whoever flies about is brought to the button, one press of it is enough, and S sets him down once the pointer is his', () => {
+  const s = begun(0, top), me = finaleOf(s)!
+  until(s, () => me.phase === 'flies', () => finaleHands(s))
+  for (const keys of [{ drive: 1, lean: 1 }, { drive: -1 }] as const) {
+    for (let i = 0; i < 60 * 12; i++) tick(s, { drive: 1, lean: i < 200 ? 1 : 0 })
+    expect(until(s, () => me.on === 'button', () => keys, 60), JSON.stringify(keys)).toBeLessThan(40)
+  }
+  for (let i = 0; i < 12; i++) tick(s, { jump: i < 6 })
+  expect(until(s, () => me.done > 0, () => ({}), 5)).toBeLessThan(3)
+  const later = begun(1), his = finaleOf(later)!
+  Object.assign(later.ride, { at: [...w.spots['ring.bell']!.at], yaw: w.spots['ring.bell']!.yaw })
+  rules(later).open = null
+  for (let i = 0; i < 30; i++) tick(later, {})
+  until(later, () => his.phase === 'flies', () => ({ squeak: !his.phase, drive: his.phase === 'lies' ? 1 : 0 }), 12)
+  for (let i = 0; i < 180; i++) tick(later, { drive: 1 })
+  expect(until(later, () => later.held === null, () => ({ drive: -1 }), 12)).toBeLessThan(8)
+  expect(later.fall).toBe(null)
+})
+
 // It went round for ever: down the glass, up, over the edge, thirteen times.
 test('whoever holds one key down gets as far as the turn all the same', () => {
   const s = begun(0, top), me = finaleOf(s)!
