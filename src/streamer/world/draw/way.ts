@@ -27,7 +27,7 @@ float whole(vec3 m, vec3 x, vec3 y, vec3 z){
   vec4 c=vp*vec4(m,1.);
   vec2 big=vec2(wide*length(vec3(vp[0][0],vp[1][0],vp[2][0])),high*length(vec3(vp[0][1],vp[1][1],vp[2][1])))/max(c.w,.3), at=c.xy/max(c.w,.3);
   vec2 there=max(min(at+big,1.)-max(at-big,-1.),0.)*.5;
-  float share=there.x*there.y, cut_=smoothstep(.1,.22,1.-share/max(big.x*big.y,1e-4))*(1.-smoothstep(.65,.8,near_));
+  float share=there.x*there.y, cut_=smoothstep(.1,.22,1.-share/max(big.x*big.y,1e-4))*(1.-smoothstep(.75,.9,near_));
   return max(hides_,smoothstep(mix(${SHARE[0].toFixed(3)},${CUT[0].toFixed(3)},cut_),mix(${SHARE[1].toFixed(3)},${CUT[1].toFixed(3)},cut_),share));
 }`
 
@@ -44,5 +44,5 @@ export function whole(low: V3, high: V3, him: V3, shot: Shot): number {
   if (!p) return 0
   const px = shot.h / (2 * Math.tan(shot.wide / 2) * Math.max(p.far, 0.3)), there = (at: number, by: number, all: number): number => Math.max(0, Math.min(at + by, all) - Math.max(at - by, 0)) / all
   const share = there(p.x, w * px, shot.w) * there(p.y, h * px, shot.h), all = (4 * w * px * h * px) / (shot.w * shot.h)
-  return share > (share < 0.84 * all && near < 0.7 ? CUT : SHARE)[1] ? 1 : 0
+  return share > (share < 0.84 * all && near < 0.82 ? CUT : SHARE)[1] ? 1 : 0
 }
