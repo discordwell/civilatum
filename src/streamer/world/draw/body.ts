@@ -90,5 +90,5 @@ export function* body(m: Sculpt) {
         () => 0.005, WORLD.x)
     }
   }
-  m.part('mouse', 0)
+  m.part('mouse', m.whiskers.n)
 }

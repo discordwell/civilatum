@@ -23,6 +23,8 @@ export class Sculpt {
   parts = {} as Record<Model, Range>
   /** What lies before the rest of him, if it is on this side: ears and paws. For what one sees of him through things (skin.ts). */
   fronts: Range[] = []
+  /** His whiskers, before everything else: they are as thin as a pixel and drawn like his down, over what is there already. */
+  whiskers: Range = { start: 0, n: 0 }
   constructor(readonly level: number) {
     const room = [14000, 36000, 100000][level]!
     this.p = new Float32Array(room * 12)

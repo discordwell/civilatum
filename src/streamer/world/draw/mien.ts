@@ -14,6 +14,10 @@ uniform vec4 mien[3];
 #define GRIT mien[2].x
 #define SPLAY mien[2].y
 #define BENDS mien[2].zw
+// How he is drawn from three quarters (hero/cheat.ts): which eye is the farther one and how much of all that there is, and how far his muzzle goes to the near side and down.
+#define FAR colour.z
+#define ASIDE colour.w
+#define DOWN_ act(3).x
 `
 
 export const FACE = `
@@ -25,8 +29,13 @@ vec2 swung(vec2 q,float a){ vec2 d=q-HINGE, c=vec2(cos(a),sin(a)); return vec2(c
 float jaw(){ float g=gapes(); return -(.43*g+.06*PUCKER)*(1.+.1*sin(extra.z*.9)*smoothstep(.8,1.,g)); }
 /** The opening between its corners, 1 in the middle. */
 float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }
-/** lower: 1 for what belongs to the jaw. */
-vec3 moved(vec3 q,float lower){
+/** His muzzle, turned a little more to us than his head is: his nose all the way, his lips half. \`from\`: where that point lies when he does nothing. */
+vec3 cheated(vec3 q,vec3 from){
+  float front=smoothstep(.36,.84,from.x);
+  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
+}
+/** lower: 1 for what belongs to the jaw. Before his muzzle is turned (cheated below). */
+vec3 felt_(vec3 q,float lower){
   float side=q.z<0.?-1.:1., z=abs(q.z), rest=q.z, front=smoothstep(.08,.4,q.x), g=gapes();
   float grin=face.w+WRY*side*.55, up=max(grin,0.);
   float y=q.y;
@@ -52,6 +61,7 @@ vec3 moved(vec3 q,float lower){
   if(lower>.5) q.xy=swung(q.xy,jaw()*w);
   return q;
 }
+vec3 moved(vec3 q,float lower){ return cheated(felt_(q,lower),q); }
 /** And which way it looks there: from two points beside it. */
 void skin(inout vec3 q,inout vec3 n,float lower){
   vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), b=cross(n,t);
@@ -68,9 +78,12 @@ void mouthed(inout vec3 q,inout vec3 n){
   vec2 uv=vec2(0.);
   if(K==Mouth){
     uv=vec2(data.x,(1.-2.*data.y)*sqrt(max(0.,1.-data.x*data.x)));
-    vec3 a=moved(q,0.), b=moved(q,1.);
+    vec3 a=felt_(q,0.), b=felt_(q,1.);
     q=mix(a,b,data.y);
-    q.x-=.004+(.36-.345*GRIT)*pow(max(0.,sin(3.14159*data.y)),.75)*pow(max(0.,1.-data.x*data.x),.4);
+    // How far in it goes: shut, or with his teeth together, hardly at all.
+    float in_=.004+mix(.02,.36,smoothstep(0.,.3,g)*(1.-.96*GRIT))*pow(max(0.,sin(3.14159*data.y)),.75)*pow(max(0.,1.-data.x*data.x),.4);
+    q.x-=in_;
+    q=cheated(q,from-vec3(in_,0.,0.));
     n=normalize(vec3(.35+sin(3.14159*data.y),-cos(3.14159*data.y),-.8*data.x));
   }else if(K==Thread){
     // A felt lip that rolls round the edge. The more he opens it the thinner it is drawn.
@@ -84,9 +97,10 @@ void mouthed(inout vec3 q,inout vec3 n){
     // It lies in the jaw and goes down with it; its tip comes up when he calls out.
     float tip=smoothstep(-.2,1.,q.x);
     q.y-=.13*exp(-sq(q.z/.12))*smoothstep(-.2,.6,q.y);
-    q=vec3(.565,-.3,0.)+q*vec3(.2,.045,.13*(1.-.35*PUCKER));
+    q=vec3(.565,-.3,0.)+q*vec3(.2,.045,.13*(1.-.35*PUCKER))*mix(.2,1.,smoothstep(.0,.12,g));
     q.y+=.05*tip*g;
     q.xy=swung(q.xy,jaw()*.93);
+    q=cheated(q,vec3(.6,-.3,0.));
     n.xy=mat2(cos(jaw()),sin(jaw()),-sin(jaw()),cos(jaw()))*n.xy;
   }
   if(bite>0.){
@@ -97,14 +111,18 @@ void mouthed(inout vec3 q,inout vec3 n){
     q=mix(q,center+bowl,bite);
   }
 }
-/** The eye on one side of him: its middle, and three axes: out of the head, up, and to its side. */
-struct Bead { vec3 o,out_,up,side; };
+/** The eye on one side of him: its middle, and three axes: out of the head, up, and to its side; and how large it is. */
+struct Bead { vec3 o,out_,up,side; float big; };
 Bead bead_(float d){
   Bead e;
-  e.out_=normalize(vec3(.807,0.,.59*d));
+  float far_=max(0.,d*FAR);
+  e.o=vec3(.508,.004+.022*far_,.367*d)+normalize(vec3(.807,0.,.59*d))*(-.03+.024*face.y-.03*face.x);
+  // The farther one is turned to us with its lids, or one would look along their hinge, and the upper one would hang before it like a flap.
+  float turn_=d*(.631-.5*far_);
+  e.out_=vec3(cos(turn_),0.,sin(turn_));
   e.up=vec3(0.,1.,0.);
   e.side=cross(e.out_,e.up);
-  e.o=vec3(.508,.004,.367*d)+e.out_*(-.03+.024*face.y-.03*face.x);
+  e.big=(1.+.07*face.y)*(1.-.09*far_);
   return e;
 }
 /** How high the edge of the upper lid stands in front, and of the lower one, in radians over the middle of the eye. Closed they meet; pushed up from below, in a bow. */
@@ -112,11 +130,13 @@ vec2 lids(){
   float shut=clamp(face.x,0.,1.), lower=clamp(LOWS,0.,1.), meet=mix(-.3,.42,lower);
   return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));
 }
-/** The two eyes look at one point, and nobody squints: no further out of its socket than an eye goes, and never so far from whoever looks at him that he does not see all of the iris. */
+/** The two eyes look at one point, and nobody squints: no further out of its socket than an eye goes, and never so far from whoever looks at him that he does not see all of the iris. The farther
+ * one is turned 17 degrees more to us than the other, or there would be no white on its outer side. */
 vec3 gazes(Bead e,mat4 f,float d){
   vec3 to=normalize(LOOKS-e.o);
   float a=acos(clamp(dot(to,e.out_),-1.,1.));
-  const float SOCKET=.8, SEEN=.5;
+  const float SOCKET=.8;
+  float SEEN=mix(.5,d*FAR>0.?.1:.4,abs(FAR));
   if(a>SOCKET) to=normalize(e.out_*sin(a-SOCKET)+to*sin(SOCKET));
   vec3 v=normalize(relative(f,eye)-e.o);
   float b=acos(clamp(dot(to,v),-1.,1.));

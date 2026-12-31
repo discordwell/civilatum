@@ -1,6 +1,6 @@
 import { bounds } from './bones'
 import { add, along, atIn, mul, Sink, stamp, tube, within, WORLD } from '../../deadwatch/ending/mesh'
-import { crumb, lidOf, local, pink } from '../../roll/head'
+import { crumb, local, pink } from '../../roll/head'
 import { bodyOf } from '../../roll/mouse'
 import { clamp } from '../../roll/math'
 import { standing, type Pose } from '../../roll/pose'
@@ -9,7 +9,7 @@ import { bird } from './bird'
 import { follow } from './springs'
 import { grown } from './splat'
 import { dressed, earsOf, portrait } from './rig'
-import { gear, goldenCone, headgear } from './gear'
+import { gear, goldenCone, headgear, lidOn } from './gear'
 import { act } from './act'
 import { clears, outside } from './arms'
 import { carryFrame, cave, drop, signFrame, type HeroFrames } from './props'
@@ -59,7 +59,7 @@ export function mouse(out: Sink, s: State, sole: Frame, p: Pose, tailSide: numbe
   const head = headOn(foot, p)
   frames.body = body
   const motion = follow(out, s, sole, p)
-  const sits = local(lidOf(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
+  const sits = local(lidOn(head, p), [0, motion.lid, 0], 0, motion.lid * 0.59, motion.lid * 0.91)
   const lid = cap && m === out ? cap(sits) : sits
   const ears = earsOf(head, p, s.tick, motion, s), rides = shot && m === out && !s.act && !s.foot && !s.fall && s.ride.kind === 'wheel'
   // What has to go round his head must not end up before his face, nor go back in from there.
