@@ -5,7 +5,7 @@
 //   nut      how polished, 0 to 1; -1 a cup       mushroom 0 its skin, 1 crumbs of what it grew in, -1 gills
 //   berry    how ripe: under 0 it has no pips      silver   how black it has gone, 0 to 1; its dimples where `band` is under 1
 //   brass    how black, 0 to 1                     cork     how burnt, 0 to 1
-//   scale    how far out on it, 0 to 1             shelled  0 an egg, 1 a snail's house
+//   scale    how far out on it, 0 to 1             shelled  0 an egg, 1 a snail's house; there `band` over 15 is 20 and the way round its tube
 //   felted   how rubbed, 0 to 1                    plume    0 barbs, 1 its shaft
 //   rind     0 the cheese, 1 its rind              down     nothing; its `band` is when it flies away, 0 to 1 (toys.ts, the vertex; Mien.lit says how many have)
 //
@@ -161,9 +161,9 @@ export const FINERY = `
         float week=W.y*34.+2.*tuft.r, line_=.5+.5*sin(week*6.2832/3.)*.6+.4*sin(week*2.7), s=clear(.03,px);
         c*=(.9+.16*line_*s)*(.9+.16*tuft.r);
         relief=.0012*line_*s; wavy=.05;
-        if(marks_.z<2.){
+        if(marks_.z>15.){
           // Five bands along it, dark brown, the middle ones broader; they do not quite go into the seam.
-          float a=atan(W.z,W.x+1e-5), r=length(W.xz), b=0.;
+          float a=marks_.z-20., r=length(W.xz), b=0.;
           for(int i=0;i<5;i++){ float at_=-.95+.47*float(i)+(i==4?.1:0.), wide=i==2||i==3?.15:i==1?.11:.06, d=abs(a-at_), e=max(fwidth(a),.02); b=max(b,1.-smoothstep(wide-e,wide+e,d+.03*(tuft.r-.5))); }
           c=mix(c,lin(C)*(.8+.4*tuft.r)*(.9+.2*line_*s),b*smoothstep(.012,.05,r)); third=b;
         }

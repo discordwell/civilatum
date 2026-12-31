@@ -12,11 +12,9 @@ export interface Fits {
   hollow?: Profile
   /** From its top down, half its width outside: what goes up into a hollow one above it. */
   crown?: Profile
-  /** What it knows of him besides what every hat knows (HatMove): what has become of it, how wet he is. */
-  knows?: Hat['knows']
 }
 const metres = (p?: Profile): Profile | undefined => p?.map(([y, r]) => [y * scale, r * scale] as const)
-export const fits = (it: Hat, { hollow, crown, knows }: Fits): Hat => ({ ...it, hollow: metres(hollow), crown: metres(crown), knows })
+export const fits = (it: Hat, { hollow, crown }: Fits): Hat => ({ ...it, hollow: metres(hollow), crown: metres(crown) })
 /** A ball's top, `r` round and so deep. */
 export const domed = (r: number, deep: number): Profile => Array.from({ length: 9 }, (_, i) => { const d = (deep * i) / 8; return [d, Math.sqrt(Math.max(0, 2 * r * d - d * d))] as const })
 
