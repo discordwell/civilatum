@@ -152,7 +152,9 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     rim+=.0012*(fleck.g-.5);
     float inside=1.-smoothstep(-aa,aa,rim);
     // The larger the hole, the rounder its rim.
-    float lip=1.-smoothstep(0.,.014+.17*h.w,abs(rim));
+    // Fast, and the holes run into streaks: how far they have, and how much of a streak there is. No rim is left of them then.
+    float blurs=surface<2?smoothstep(0.,.1,whirl):0., hollow=blurs>0.?smeared(Q,surface):0.;
+    float lip=(1.-smoothstep(0.,.014+.17*h.w,abs(rim)))*(1.-blurs);
     float rind=surface==1?side*2.67:surface==2?max(r,side*1.85):r;
     float cut=detail.x>.5?1.:dot(vec2(abs(Q.x),Q.y),wedge.yx);
     float crumbs=surface==2?1.:1.-smoothstep(0.,.038,cut);
@@ -176,12 +178,9 @@ vec3 dairy(vec3 n,vec3 m,vec3 V,float sun,vec4 nap,vec4 fleck,vec4 around,float 
     lit+=glow*base*(.1*(1.-sun*smoothstep(-.4,.72,l))+.2*lip+.32*worn+.12*edge);
     lit+=glow*sun*(.065+.1*crumbs)*shine(dot(w,hv),33.)*(.4+nap.a);
     lit*=(1.-.27*smoothstep(.836,.89,rind))*falls;
-    // Fast, and the holes run into streaks; how clear each one is still, and how much of the streak there is.
-    float blurs=whirl>0.&&surface<2?smoothstep(.0,.06,whirl):0.;
     if(blurs>0.){
-      float hollow=smeared(Q,surface);
-      vec3 pit=mix(vec3(.72,.3,.04),vec3(.58,.16,.012),hollow);
-      lit=mix(lit,painted(pit,w,sun*.45,around,.52)*falls*.92+pit*his*besideHim(w,sun)*.3,hollow*.86*blurs);
+      vec3 pit=mix(vec3(.66,.25,.03),vec3(.5,.115,.008),hollow);
+      lit=mix(lit,painted(pit,w,sun*.5,around,.52)*falls+pit*his*besideHim(w,sun)*.3,smoothstep(0.,.8,hollow)*.95*blurs);
       inside*=1.-blurs;
     }
     if(inside>0.){

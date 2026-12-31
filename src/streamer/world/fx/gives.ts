@@ -241,7 +241,7 @@ export function gives(fx: Fx, w: World, s: State, ticks: number): void {
   // From a walk on two or three good ones a second, out from under him to both sides, where one sees them.
   if (v > 4) owe('puffs', ((2.1 + 1.5 * fast) / 60) * clamp(floor.dust * 3), () => {
     const side = next(fx) < 0.5 - 0.4 * outside ? -1 : 1
-    dust(fx, add(add(add(r.at, f.ahead, (-0.25 - 0.3 * next(fx)) * way), f.up, 0.12), f.right, side * (0.5 + 0.1 * next(fx))), add(add(mul(f.ahead, r.v * (0.3 + 0.15 * next(fx))), f.right, side * (0.8 + 0.8 * next(fx))), f.up, 0.7 + 0.5 * next(fx)), f.dust, 0.19 + 0.05 * fast, 1.15, 40)
+    dust(fx, add(add(add(r.at, f.ahead, (-0.25 - 0.3 * next(fx)) * way), f.up, 0.12), f.right, side * (0.5 + 0.1 * next(fx))), add(add(mul(f.ahead, r.v * (0.42 + 0.2 * next(fx))), f.right, side * (1.7 + 1.1 * next(fx))), f.up, 0.8 + 0.5 * next(fx)), f.dust, 0.2 + 0.05 * fast, 1.5, 40)
   })
   owe('bits', floor.bits * (0.42 * fast + 0.12 * clamp(v - 5.5) + 1 * skid * clamp(v / 6) + 0.12 * lies * fast), () => {
     const up = 1 + 2.6 * next(fx) * (0.5 + 0.6 * fast + 0.5 * skid)
