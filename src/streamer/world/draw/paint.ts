@@ -539,7 +539,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         gl.uniformMatrix4fv(p.at('vp'), false, vp)
         dress(p)
         k.map!.ground.bind(p, 4)
-      }, view, sky.sun, pace.level(), k.cover, cost)
+      }, view, sky.sun, pace.level(), k.cover, cost, !!(look.fine || look.waits))
       was('shadow of what grows')
     }
     alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine)
