@@ -19,12 +19,12 @@ const WIDE = 2.02, POINT = 0.92
 export function figures({ last, before, other }: Pick<Me, 'last' | 'before' | 'other'>): Figure[] {
   if (!last) return []
   const k = other ? 1 : BIG, text = [...timeOf(last.ticks)], of = (c: string): number => (c === '.' ? POINT : WIDE) * k
-  let x = (other ? 3.4 : before ? -1.6 : 0.1) - text.reduce((a, c) => a + of(c), 0) / 2
+  let x = (other ? 3.4 : before ? -1.1 : 1.5) - text.reduce((a, c) => a + of(c), 0) / 2
   return text.map((c, i) => { x += of(c); return { i, c, at: x - of(c) / 2 - (c === '.' ? 0.1 : 0.32) * k, wide: (c === '.' ? 0.18 : 0.44) * k, k } })
 }
 
 /** Ticks he wears the sock; ticks the rulers hold the line, and for how many he drags it behind him. */
-const WORN = 84, HOLDS = 15, DRAGS = 100
+const WORN = 84, HOLDS = 15, DRAGS = 88
 /** So far before the line his nose is in it; beside this there is none; and nobody who flies over it. */
 const NOSE = 0.8, ENDS = 6.2
 
@@ -118,12 +118,12 @@ export function dragged(me: Me, s: State, w: World, x: number, rests: V3, tops: 
   const held = mix3(rests, add(mix3(neck, tops[side]!, u), [0, -0.5 * u * (1 - u), 0]), smooth(t / 5))
   if (t < HOLDS) return { at: held, down: null }
   // It hangs from him to both sides like a garland: behind him it would be between him and whoever looks.
-  const wave = 0.16 * u * Math.sin(s.tick * 0.4 - u * 5 + side), back = 0.9 * u, out = k * (0.3 + 2.7 * u + wave)
-  const flies: V3 = [neck[0] - c * back - n * out, neck[1] - 0.15 - 0.75 * u + 0.25 * u * u + wave - 0.9 * Math.max(0, u - 0.8), neck[2] - n * back + c * out]
+  const wave = 0.16 * u * Math.sin(s.tick * 0.4 - u * 5 + side), v = Math.min(u, 0.7), ends = u - v, back = 0.9 * v, out = k * (0.75 + 2.5 * v + 0.6 * ends + wave)
+  const flies: V3 = [neck[0] - c * back - n * out, neck[1] - 0.15 - 0.5 * v + wave - 3.4 * ends, neck[2] - n * back + c * out]
   let p = mix3(held, flies, smooth((t - HOLDS) / 13))
   let down = unit([-c * (0.42 + wave) - n * 0.2 * k, -1, -n * (0.42 + wave) + c * 0.2 * k])
   if (it.off) {
-    const f = (s.tick - it.off.tick) / 60, floor = heightAt(w.land, p[0], p[2]) + 0.07, y = p[1] - 4 * f * f
+    const f = (s.tick - it.off.tick) / 60, floor = heightAt(w.land, p[0], p[2]) + 0.07, y = p[1] - 7.5 * f * f
     if (y < floor + 0.5) down = unit(mix3([down[0], 0, down[2]], down, clamp((y - floor) * 2)))
     p = [p[0] + c * it.off.v * 0.25 * Math.min(f, 0.7), Math.max(floor, y), p[2] + n * it.off.v * 0.25 * Math.min(f, 0.7)]
   }

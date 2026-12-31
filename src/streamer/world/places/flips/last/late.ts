@@ -60,7 +60,7 @@ wears(ID, {
     const m = theirs(s), t = since(m, s)
     if (!m || t < 0) return
     const yaw = s.ride.yaw, ahead: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)]
-    if (which(m, 2) === 0) opens(sink, lid.o, body.o, ahead, s.ride.at[1], t)
+    if (which(m, 2) === 0) opens(sink, lid.o, body, ahead, s.ride.at[1], t)
     else drink(sink, add(add(body.o, ahead, 0.42), unit(body.z), 0.5), ahead, t)
   },
 })
@@ -77,14 +77,15 @@ function dome(s: Sink, f: Frame, line_: readonly (readonly [r: number, y: number
 }
 const profile = (r: number, high: number, flat: number, n = 6): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * (Math.PI / 2); return [Math.max(0.02, Math.sin(a) * r), high * (Math.cos(a) ** flat)] })
 
-function opens(s: Sink, crown: V3, back: V3, ahead: V3, floor: number, t: number): void {
+function opens(s: Sink, crown: V3, body: Frame, ahead: V3, floor: number, t: number): void {
   if (t < T.out || t > T.gone) return
   const up: V3 = [0, 1, 0], wobble = 0.12 * Math.sin(t * 0.3)
   if (t < T.on) {
     const open = smooth((t - T.out - 4) / (T.open - T.out - 5)), k = open * (1 + 0.18 * Math.exp(-Math.max(0, t - T.open) / 6) * Math.sin(t * 0.8)), high = t < T.open ? 2.3 * smooth((t - T.out) / 10) : lerp(2.3, 0.25, smooth((t - T.open) / (T.on - T.open)) ** 1.4)
     const o = add(add(crown, up, high), ahead, -0.5 + 0.4 * wobble), r = 0.25 + 1.95 * k, tall = 1.35 - 0.3 * k
     dome(s, turned(o, 0.3 + t * 0.01, wobble, 0.1), profile(r, tall, 0.8).map(([x, y]) => [x, y - tall * 0.4]), [RED, CREAM], 6, 0.22, STUFF.cloth)
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3; line(s, turned([0, 0, 0], 0), add(add(o, [Math.cos(a), 0, Math.sin(a)], r * 0.98), up, -tall * 0.4), add(back, up, 0.25), 0.02, STRING, 3) }
+    // To his shoulders from behind, round his head and not through it.
+    if (k > 0.5) for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, side = unit([-ahead[2], 0, ahead[0]]), d = Math.cos(a) * side[0] + Math.sin(a) * side[2] < 0 ? -1 : 1, back = add(add(body.o, side, d * 0.66), ahead, -0.42); line(s, turned([0, 0, 0], 0), add(add(o, [Math.cos(a), 0, Math.sin(a)], r * 0.98), up, -tall * 0.4), add(back, up, 0.12), 0.02, STRING, 3) }
     return
   }
   // It lies over him: a hill with two ears. Then the wind takes it off him, back over whoever looks.
@@ -95,13 +96,13 @@ function opens(s: Sink, crown: V3, back: V3, ahead: V3, floor: number, t: number
 }
 
 const PAPERS = [0xff5d8f, 0xffc531, 0x35c4b5, 0xff5d8f, 0xf7f0dc, 0x8b5cf6].map(hex)
-/** Paper on a toothpick, and he holds it out to the side on which one sees it: over his head the name of the place lies on it as he comes down (a stranger needed three pictures to see what it was, 2026-12-31). */
+/** Paper on a toothpick, close over his right ear: any higher and the name of the place lies on it as he comes down (a stranger needed three pictures to see what it was, 2026-12-31). */
 function drink(s: Sink, hand: V3, ahead: V3, t: number): void {
   if (t < U.up || t > U.gone) return
-  const u = Math.max(0, (t - U.goes) / (U.gone - U.goes)), right: V3 = [-ahead[2], 0, ahead[0]], up = unit(add(add([0, 1, 0], ahead, 0.1 + 0.05 * Math.sin(t * 0.2)), right, 1.05 + 0.1 * Math.sin(t * 0.13))), rise = smooth((t - U.up) / 8), o = add(add(hand, [0, 1, 0], 5.5 * u * u), ahead, -5 * u * u)
-  const tip = add(o, up, 0.35 + 1.5 * rise), open = smooth((t - U.open) / 6), turns = smooth((t - U.turns) / 5) * (1 + 0.25 * Math.exp(-Math.max(0, t - U.turns) / 5) * Math.sin(t))
+  const u = Math.max(0, (t - U.goes) / (U.gone - U.goes)), right: V3 = [-ahead[2], 0, ahead[0]], up = unit(add(add([0, 1, 0], ahead, 0.1 + 0.05 * Math.sin(t * 0.2)), right, 0.62 + 0.08 * Math.sin(t * 0.13))), rise = smooth((t - U.up) / 8), o = add(add(hand, [0, 1, 0], 5.5 * u * u), ahead, -5 * u * u)
+  const tip = add(o, up, 0.3 + 1.02 * rise), open = smooth((t - U.open) / 6), turns = smooth((t - U.turns) / 5) * (1 + 0.25 * Math.exp(-Math.max(0, t - U.turns) / 5) * Math.sin(t))
   line(s, turned([0, 0, 0], 0), add(o, up, -0.35), add(tip, up, 0.22), 0.045, hex(0xf0cf98), 6, STUFF.wood)
-  const r = 0.12 + 1.3 * open, y = lerp(-0.42, 0.6, turns), side = unit(cross(ahead, up)), g: Frame = { o: tip, x: cross(up, side), y: up, z: side }
+  const r = 0.12 + 1.12 * open, y = lerp(-0.42, 0.6, turns), side = unit(cross(ahead, up)), g: Frame = { o: tip, x: cross(up, side), y: up, z: side }
   dome(s, turned2(g, t * 0.02 + u * 9), [[0.02, 0], [r * 0.34, y * 0.24], [r * 0.7, y * 0.6], [r, y]], PAPERS, 6, 0.08, STUFF.paper)
 }
 const turned2 = (f: Frame, a: number): Frame => ({ ...f, x: add(mul(f.x, Math.cos(a)), f.z, Math.sin(a)), z: add(mul(f.z, Math.cos(a)), f.x, -Math.sin(a)) })

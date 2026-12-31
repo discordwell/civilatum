@@ -207,10 +207,10 @@ line(site, { id: 'rally', voice: 'exit', at: [215, 4, 110], reach: 60, crowd: wh
 | loop | what he has in his pockets, and a mug | a moth |
 | half pipe | a bowling ball comes after him and misses the pins | and does not |
 | cannon | the parachute opens when he is down | an umbrella out of a drink |
-| tow, blue slide | the bar has his helmet over his eyes; his hair stands on end | the bar has his helmet; three balloons stick to him |
+| tow, blue slide | the bar has his helmet, and up it goes; his hair stands on end | the bar has pulled his helmet over his eyes; three balloons stick to him |
 | pit stop | a duck has not let go of the hose | one nut is left, and it is faster than he is |
 | diving board, lifeguard's slide | a flamingo dives after him; a lifebuoy | that one has a balloon; four of them |
-| bell, swing, ox, whirlwind | all the way up; the gull flies out of its tyre; a daisy; an ox flies round him | the bell comes down over his head; over the top; all of the hay; three oxen |
+| bell, swing, ox, whirlwind | all the way up; the gull flies out of its tyre; a daisy; an ox flies round him | the bell comes down over his head; over the top, and the gull comes down on its head; all of the hay; three oxen |
 
 - **One of your own:** an `Actor` with a `Beat` (`begin: quiet`), its id ending in `.last`. In the tick in which the ride is over `if (!beats(me, s)) return`; `which(me, 2)` says which it is this time, `since(me, s)` for how long. It moves nobody and nothing he can bump into: `ends.test.ts` rides with it and without it and compares every tick.
 - **What is on him or goes along with him** is drawn by `wears(id, { pose, draw })` (`hero/worn.ts`), with where his head, his helmet and his chest are in this picture; `pose` changes some numbers of his pose (`slip` and `shell` are his helmet). What an actor draws beside him is drawn out into streaks as he rolls (`draw/rush.ts`), so whatever keeps up with him belongs there too.

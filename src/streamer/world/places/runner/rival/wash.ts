@@ -23,7 +23,7 @@ function hung(me: Me, tick: number): Hung[] {
   if (me.best && (!me.last || me.before)) {
     // While he rides his best one waits for him there. Beside somebody else's there is only room for a small one.
     const now = !!me.last?.ticks && me.last.ticks <= me.best, shown = now ? me.before : me.best, k = o ? 0.72 : 1
-    if (shown) out.push({ at: o ? -1.6 : me.last ? 5 : 0, wide: 1.1 * k, k, since: me.last ? me.last.tick + 26 : -1e6, it: piece(`towel ${shown} ${now}`, (s) => towel(s, timeOf(shown), now)) })
+    if (shown) out.push({ at: o ? -1.6 : me.last ? 5.3 : 0, wide: 1.1 * k, k, since: me.last ? me.last.tick + 26 : -1e6, it: piece(`towel ${shown} ${now}`, (s) => towel(s, timeOf(shown), now)) })
   }
   return out.filter((h) => tick >= h.since)
 }

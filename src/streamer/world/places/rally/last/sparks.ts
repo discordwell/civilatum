@@ -33,7 +33,7 @@ export function charged(site: Site, id: string, at: V3): void {
   site.actor(me)
 }
 
-const HAIR = hex(0xb06a30), TIP = hex(0xf3cf9a), BOLT = hex(0xfff6b0), BLUE = hex(0xbfe4ff)
+const SMOKE = hex(0x6d6878), HAIR = hex(0xb06a30), TIP = hex(0xf3cf9a), BOLT = hex(0xfff6b0), BLUE = hex(0xbfe4ff)
 /** Which way each hair stands, on the ball of his head: up under the helmet, round the back, and off his cheeks. */
 const HAIRS: readonly V3[] = Array.from({ length: 64 }, (_, i): V3 => { const y = 1 - (2 * (i + 0.5)) / 64, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r] })
   .filter(([x, y, z]) => y > -0.45 && !(x > 0.35 && y < 0.42) && !(Math.abs(z) > 0.8 && y < 0.5 && y > -0.1))
@@ -67,6 +67,12 @@ wears(ID, {
     if (t >= ZAP && t < ZAP + 9) {
       const { at, yaw } = s.ride, c = Math.cos(yaw), n = -Math.sin(yaw), o: V3 = [at[0] + c * 2.6 - n * 2.2, at[1], at[2] + n * 2.6 + c * 2.2], from = add(head.o, dir([0.3, 0.5, 0.3], head))
       for (let i = 0; i < 3; i++) zig(sink, from, add(o, [Math.sin(i * 9) * 0.5, 0, Math.cos(i * 7) * 0.5]), 0.075 * (1 - (t - ZAP) / 12), i ? BLUE : BOLT, t * 3 + i, 7)
+    }
+    if (t >= ZAP && t < ZAP + 34) {
+      // Where it has gone to earth: a flash, and a little smoke.
+      const { at, yaw } = s.ride, c = Math.cos(yaw), n = -Math.sin(yaw), u = (t - ZAP) / 34, gone = s.ride.v * (t - ZAP) / 60, o: V3 = [at[0] + c * (2.6 - gone) - n * 2.2, at[1], at[2] + n * (2.6 - gone) + c * 2.2]
+      if (u < 0.35) for (let i = 0; i < 7; i++) { const a = i * 0.9 + t; zig(sink, add(o, [0, 1, 0], 0.1), add(o, [Math.cos(a) * 0.9, 0.35 + 0.5 * ((i * 0.618) % 1), Math.sin(a) * 0.9]), 0.05, i % 2 ? BOLT : BLUE, i + t, 2) }
+      for (let i = 0; i < 4; i++) { const r = (0.16 + 0.3 * u) * (1 - u) ** 0.5; ball(sink, turned(add(o, [Math.sin(i * 2) * 0.3, 0.2 + (0.9 + 0.4 * i) * u, Math.cos(i * 2.6) * 0.3]), i), [r, r, r], SMOKE, STUFF.matt, 9) }
     }
     if (which(m, 2) === 1) for (const [i, at] of STICK.entries()) { const u = (t - at) / 8, pops = ZAP + i * 5; if (t < pops) sticks(sink, head, body, u, i, t); else if (t < pops + RAGS) bursts(sink, head, i, t - pops) }
   },

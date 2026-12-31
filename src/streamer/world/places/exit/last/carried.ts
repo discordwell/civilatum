@@ -43,7 +43,7 @@ wears(ID, {
     if (!m || t < 0 || t > GOES + 50) return
     const n = which(m, 2) === 0 ? 1 : 3, { at } = s.ride, gone = smooth(Math.max(0, t - GOES) / 50), k = Math.min(1, t / 14)
     for (let i = 0; i < n; i++) {
-      const a = (t / ROUND) * 6.2832 + (i / n) * 6.2832 + 1, out = 2.7 + gone * FAR * 0.4, y = 2.1 + 0.5 * Math.sin(t * 0.07 + i * 2) + gone * 16
+      const a = (t / ROUND) * 6.2832 + (i / n) * 6.2832 + 1, out = 3 + gone * FAR * 0.4, y = 2.1 + 0.5 * Math.sin(t * 0.07 + i * 2) + gone * 16
       // Between him and whoever looks it goes by low, before his wheel and not before his face.
       const [ex, ez] = [shot.at[0] - at[0], shot.at[2] - at[2]], before = Math.max(0, (Math.cos(a) * ex - Math.sin(a) * ez) / (Math.hypot(ex, ez) || 1))
       const o: V3 = [at[0] + Math.cos(a) * out, at[1] + y - 2.3 * smooth(before * 1.4) * (1 - gone), at[2] - Math.sin(a) * out]

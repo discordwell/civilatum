@@ -6,11 +6,11 @@ import { beats, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride/moments'
 import { STUFF, type Actor, type Site, type State } from '../../../types'
 
-// Everybody who has ever been on a ski tow knows what the bar does when one lets go of it: it swings after him. The first time his helmet is over his eyes; the second time it takes that along, and up it goes with
-// everything that sits on it.
+// Everybody who has ever been on a ski tow knows what the bar does when one lets go of it: it swings after him. The first time it takes his helmet along, and up that goes with everything that sits on it; the second time
+// it is over his eyes. (The other way round nobody saw it: a second later he has the crown.)
 
 interface Bar extends Beat { yaw: number }
-const ID = 'rally.tow.last', HITS = 15, LONG = 2.7
+const ID = 'rally.tow.last', HITS = 15, LONG = 2.4
 const theirs = (s: State): Bar | undefined => s.cast[ID] as Bar | undefined
 const since = (s: State): number => { const m = theirs(s); return m && m.n > 0 && !s.fall ? s.tick - m.tick : -1 }
 /** How far it swings after him, and back. */
@@ -31,7 +31,7 @@ export function bar(site: Site, id: string, hook: V3, steel: readonly [number, n
         m.yaw = r.yaw
       }
       if (t === HITS && !s.fall) say(s, 'lid', 3, r.at, 1)
-      if (t === HITS + TOSSED && which(m, 2) === 1 && !s.fall) say(s, 'tonk', 2, r.at, 0.8)
+      if (t === HITS + TOSSED && which(m, 2) === 0 && !s.fall) say(s, 'tonk', 2, r.at, 0.8)
     },
     draw(m, sink, s) {
       const t = s.tick - m.tick
@@ -50,7 +50,7 @@ wears(ID, {
     const nods = Math.exp(-t / 9)
     p.nod -= 0.5 * nods
     p.roll -= 0.3 * nods
-    if (which(m, 2) === 0) {
+    if (which(m, 2) === 1) {
       // Down over his eyes it is, until he has pushed it up again.
       const k = smooth(clamp(t / 4)) * (1 - smooth((t - 62) / 9)), lifts = smooth((t - 48) / 10) * (1 - smooth((t - 76) / 10))
       p.slip -= 0.62 * k
