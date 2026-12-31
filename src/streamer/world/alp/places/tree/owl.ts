@@ -71,7 +71,7 @@ export function lives(site: Site): void {
   site.actor(owl)
   // Where the dormouse wants to be: in the hollow, on the moss.
   const home = beside(0, HOLLOW.round, 0.4)
-  site.spot('dormouse', home[0], home[2], LOOKS)
+  site.spot('dormouse.home', home[0], home[2], LOOKS)
   // It is soft in there: moss in cushions, and what somebody has carried in and eaten.
   site.draw((s) => {
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.5 + 0.52 * Math.sqrt(i) * 0.9, x = home[0] + Math.cos(a) * r, z = home[2] + Math.sin(a) * r, k = 0.75 + 0.35 * hash(i, 1); skin(s, 14, 7, (u, v) => { const w = u * Math.PI * 2, b = v * Math.PI * 0.5; return [x + Math.cos(w) * Math.sin(b) * k * (1 + 0.1 * Math.sin(w * 3 + i)), site.land(x, z) - 0.12 + Math.cos(b) * 0.42 * k, z + Math.sin(w) * Math.sin(b) * k] }, { c: (u, v) => mul3([0.27, 0.36, 0.12], 0.8 + 0.3 * hash(Math.floor(u * 14) + i, Math.floor(v * 7))), stuff: ALP.moss, flip: true }) }

@@ -6,7 +6,7 @@ import { loosen } from '../../../ride/loose'
 import type { Actor, LooseKind, RGB, Site, State, World } from '../../../types'
 import { ALP } from '../../stuff'
 import type { Grown } from './grow'
-import { add, sub, type V3 } from './plan'
+import { add, PIVOT, sub, type V3 } from './plan'
 import { CROWN, shake, type CrownMe } from './shaken'
 import { rings } from './wood'
 
@@ -67,7 +67,9 @@ export const crown: Actor<CrownMe & { /** Still to fall: when, and which. */ due
   id: CROWN, at: [-188, 80, -30], wakes: 200, seen: 150,
   begin: () => ({ shaken: { at: [0, 0, 0], tick: -10000, hard: 0 }, due: [] }),
   step(me, s, w) {
-    // Whoever lands hard on it, or right under it.
+    // The swing pulls at its limb, and the twig that has thrown him whips back.
+    for (const m of s.moments) if (m.tick === s.tick && ((m.kind === 'swing-end' && m.power > 0.62) || m.kind === 'twig-throws')) ripe(me, s, w, m.kind === 'swing-end' ? PIVOT : m.at, 0.5)
+    // Whoever lands hard on it, or bumps into it.
     for (const m of s.moments) if (m.tick === s.tick && (m.kind === 'land' || m.kind === 'fall' || m.kind === 'bump') && m.power > 0.34 && Math.hypot(m.at[0] + 189, m.at[2] + 31) < 44 && m.at[1] > 58) {
       shake(s, m.at, clamp(0.35 + m.power * 0.7))
       ripe(me, s, w, m.at, m.power)
