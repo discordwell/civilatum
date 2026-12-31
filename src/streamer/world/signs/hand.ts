@@ -247,12 +247,12 @@ export const PEN: { hears: ((text: string, at: Float64Array, long: number) => vo
 const NO_BOARD = new Set<number>([STUFF.cheese, STUFF.flat, STUFF.water, STUFF.ice, STUFF.written, STUFF.chalked, STUFF.marker, STUFF.shade, STUFF.studs, STUFF.glow, STUFF.screen, STUFF.pane, STUFF.window, STUFF.nothing, STUFF.cutting, STUFF.arrow,
   STUFF.cloud, STUFF.cloudlit])
 /** So many corners before the words it looks for what they stand on; and how far behind them that may lie, in metres. */
-const BEFORE = 6000, BEHIND = 0.35
-/** How light a colour is, as one sees it. */
-export const lightOf = ([r, g, b]: RGB): number => 0.21 * Math.max(r, 0) ** 2.2 + 0.72 * Math.max(g, 0) ** 2.2 + 0.07 * Math.max(b, 0) ** 2.2
+const BEFORE = 6000, BEHIND = 0.55
+/** How light a colour is, as one sees it. The sun here is a late one and makes most of red (`warm`): a red board under white words is the first to be too light. */
+export const lightOf = ([r, g, b]: RGB, warm = false): number => (warm ? 0.32 : 0.21) * Math.max(r, 0) ** 2.2 + 0.72 * Math.max(g, 0) ** 2.2 + (warm ? 0.04 : 0.07) * Math.max(b, 0) ** 2.2
 /** So light, of its board, may dark ink be, and so light a board that somebody writes on in chalk: then one is four and a half times as light as the other also in the shade, where the board is held at 0.3 (draw/surface.ts,
  * legible; scripts/signs.mjs counts it). A red or an orange pen is darker on white for it, and a red board under white letters too. */
-const MOST = { ink: 0.07, board: 0.14 }
+const MOST = { ink: 0.07, board: 0.12 }
 const dimmed = (c: RGB, k: number): RGB => { const u = k ** (1 / 2.2); return [c[0] * u, c[1] * u, c[2] * u] }
 /** The corners of the triangle one is at, as they lie in the frame of the words. */
 const flat = new Float64Array(6)
@@ -265,12 +265,12 @@ function inside([a, b, c, d, e, f]: Float64Array, u: number, v: number): boolean
  * the board is. Whether the ink is dark, and its colour; null if there is nothing behind them. `all`: the thing is small and round (a can), and what is of the same stuff belongs to it on every side.
  */
 export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: { w: number; h: number }, middle: boolean, colour: RGB, all = false): { dark: boolean; colour: RGB } | null {
-  const l = Math.hypot(...z) || 1, [left, foot] = middle ? [-w / 2, -h / 2] : [0, -h], aside = w * 0.35 + h * 1.5, found: number[] = []
+  const l = Math.hypot(...z) || 1, [left, foot] = middle ? [-w / 2, -h / 2] : [0, -h], aside = w * 0.35 + h * 1.5, thin = 0.07 * Math.min(1, h), found: number[] = []
   // The largest of what is right behind them says how light it is and in which colour; what has another one is its frame, or the wall it hangs on.
   let largest = 0, light = 0, made = -1, paint: RGB = [0, 0, 0]
   for (let i = n - 3 * FLOATS, last = Math.max(0, n - BEFORE * FLOATS); i >= last; i -= 3 * FLOATS) {
     const stuff = plainly(d[i + 9]!)
-    if (stuff < 0 || stuff > 49 || stuff % 1 || NO_BOARD.has(stuff) || (d[i + 3]! * z[0] + d[i + 4]! * z[1] + d[i + 5]! * z[2]) / l < 0.9) continue
+    if (stuff < 0 || stuff > 49 || stuff % 1 || NO_BOARD.has(stuff) || d[i + 3]! * z[0] + d[i + 4]! * z[1] + d[i + 5]! * z[2] < (all ? 0.4 : 0.9) * l * Math.hypot(d[i + 3]!, d[i + 4]!, d[i + 5]!)) continue
     let [u0, u1, v0, v1, near, far] = [Infinity, -Infinity, Infinity, -Infinity, -Infinity, Infinity]
     for (let k = 0; k < 3; k++) {
       const c = i + k * FLOATS, [a, b, e] = [d[c]! - o[0], d[c + 1]! - o[1], d[c + 2]! - o[2]], u = a * x[0] + b * x[1] + e * x[2], v = a * y[0] + b * y[1] + e * y[2], deep = (a * z[0] + b * z[1] + e * z[2]) / l
@@ -284,12 +284,12 @@ export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: {
       far = Math.min(far, deep)
     }
     // So far round them it is still the same board.
-    if (near > 0.06 || far < -BEHIND || u1 < left - aside || u0 > left + w + aside || v1 < foot - h * 1.5 || v0 > foot + h * 2.5) continue
+    if (near > (all ? 0.3 : 0.06) || far < -BEHIND || u1 < left - aside || u0 > left + w + aside || v1 < foot - h * 1.5 || v0 > foot + h * 2.5) continue
     found.push(i)
     // How many of a few points under the words lie on it.
     let covers = 0
     for (let k = 0; k < 21; k++) covers += +inside(flat, left + (w * ((k % 7) + 0.5)) / 7, foot + (h * (Math.floor(k / 7) + 0.5)) / 3)
-    covers *= Math.exp(near / 0.03)
+    covers *= Math.exp(-Math.abs(near) / thin)
     if (covers > largest) {
       paint = [d[i + 6]!, d[i + 7]!, d[i + 8]!]
       ;[largest, light, made] = [covers, lightOf(paint), stuff]
@@ -300,10 +300,10 @@ export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: {
     found.length = 0
     for (let i = 0; i < n; i += 3 * FLOATS) if (plainly(d[i + 9]!) === made) found.push(i)
   }
-  const ink = lightOf(colour), dark = light > ink, least = light * 0.45, fades = Math.min(1, MOST.board / light)
+  const ink = lightOf(colour), dark = light > ink, least = light * 0.45, fades = Math.min(1, MOST.board / lightOf(paint, true))
   for (const i of found) {
     const own: RGB = [d[i + 6]!, d[i + 7]!, d[i + 8]!]
-    if (lightOf(own) < least || dot(own, paint) < 0.985 * Math.hypot(...own) * Math.hypot(...paint)) continue
+    if (lightOf(own) < least || dot(own, paint) < (all ? 0.93 : 0.985) * Math.hypot(...own) * Math.hypot(...paint)) continue
     for (let c = i; c < i + 3 * FLOATS; c += FLOATS) {
       if (dark) { if (d[c + 9]! < BOARD) d[c + 9] = d[c + 9]! + BOARD } else if (fades < 1) d.set(dimmed([d[c + 6]!, d[c + 7]!, d[c + 8]!], fades), c + 6)
     }
@@ -317,7 +317,9 @@ export function write(sink: Sink, f: Frame, text: string, hand: Hand): Written {
   PEN.hears?.(text, at, hand.long ?? 1)
   const { long = 1 } = hand
   const own = hand.stuff === undefined || hand.stuff === STUFF.marker, on = own ? onBoard(sink, f, l, hand.middle ?? true, hand.colour ?? INK) : null
-  const colour = on?.colour ?? hand.colour ?? INK, dark = on?.dark ?? lightOf(colour) < 0.18
+  // Drawn by itself, and laid on its board later: a grey or a white one is chalk, a coloured one a pen on something light.
+  const own_ = hand.colour ?? INK, how = lightOf(own_), pen = how < 0.18 || (how < 0.45 && Math.max(...own_) - Math.min(...own_) > 0.4)
+  const dark = on?.dark ?? pen, colour = on?.colour ?? (own && dark && how > MOST.ink ? dimmed(own_, MOST.ink / how) : own_)
   const stuff = !own ? hand.stuff! : !dark ? STUFF.chalked : hand.stuff ?? STUFF.written
   const lift = 0.008 + l.unit * 0.05
   const { o, x: fx, y: fy } = f, [nx, ny, nz] = f.z

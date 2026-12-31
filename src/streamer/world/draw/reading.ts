@@ -8,7 +8,7 @@ import type { View } from './eye'
 // there writes something that is always there, as whoever speaks does.
 
 /** A writing: its middle, which way it looks, how far it reaches from there, half of how wide it is, and how high all of it is. */
-export interface Writing { mid: V3; out: V3; r: number; half: number; high: number; /** The words, where somebody checks them (signs/names.ts). */ says?: string }
+export interface Writing { mid: V3; out: V3; r: number; half: number; high: number; /** The words, where somebody checks them (signs/names.ts); and of several that are one the line with the largest letters, to stand before. */ says?: string; line?: Writing }
 export const isWritten = (stuff: number): boolean => stuff === STUFF.written || stuff === STUFF.chalked || stuff === STUFF.marker
 
 interface Run { from: number; to: number; low: [number, number, number]; high: [number, number, number]; out: [number, number, number] }
@@ -59,14 +59,15 @@ function both(a: Writing, b: Writing, gap: number): Writing | null {
   if (dot(a.out, b.out) < 0.75) return null
   const d = sub(b.mid, a.mid), l = Math.hypot(a.out[0], a.out[2]) || 1, side: V3 = [a.out[2] / l, 0, -a.out[0] / l], u = dot(d, side), near = gap * Math.max(0.3, Math.min(a.high, b.high))
   if (Math.abs(dot(d, a.out)) > 0.6 || Math.abs(u) > a.half + b.half + near || Math.abs(d[1]) > (a.high + b.high) / 2 + near) return null
+  const [p, q] = [a.line ?? a, b.line ?? b], line = a.says === undefined ? undefined : q.high > p.high ? q : p
   const [x0, x1] = [Math.min(-a.half, u - b.half), Math.max(a.half, u + b.half)], [y0, y1] = [Math.min(-a.high / 2, d[1] - b.high / 2), Math.max(a.high / 2, d[1] + b.high / 2)], x = (x0 + x1) / 2
-  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0, says: a.says && b.says && a.says !== b.says && a.says !== '?' && b.says !== '?' ? `${a.says} | ${b.says}` : a.says === '?' ? b.says : a.says }
+  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0, says: a.says && b.says && a.says !== b.says && a.says !== '?' && b.says !== '?' ? `${a.says} | ${b.says}` : a.says === '?' ? b.says : a.says, line }
 }
 /** The same writing in the frame of a copy: twelve numbers from `f` on, o, x, y and z, sized. */
-export function placed({ mid, out, r, half, high, says }: Writing, d: ArrayLike<number>, f: number): Writing {
+export function placed({ mid, out, r, half, high, says, line }: Writing, d: ArrayLike<number>, f: number): Writing {
   const at = (v: V3, o: number): V3 => [0, 1, 2].map((a) => o * d[f + a]! + v[0] * d[f + 3 + a]! + v[1] * d[f + 6 + a]! + v[2] * d[f + 9 + a]!) as unknown as V3
   const k = Math.hypot(d[f + 6]!, d[f + 7]!, d[f + 8]!)
-  return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, half: half * k, high: high * k, says }
+  return { mid: at(mid, 1), out: unit(at(out, 0)), r: r * k, half: half * k, high: high * k, says, line: line && placed(line, d, f) }
 }
 
 /** Ticks one is read at least before a better one takes over, how much better that has to be before and after, and how long it takes. */
