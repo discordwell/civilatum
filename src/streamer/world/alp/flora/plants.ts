@@ -30,8 +30,8 @@ function dome(p: Plant, near: Near, r: number, high: number, colour: (v: number)
   p.sheet((u, v) => { const a = (v * Math.PI) / 2; return [Math.cos(u * Math.PI) * r * Math.cos(a), y + high * Math.sin(a), -Math.sin(u * Math.PI) * r * Math.cos(a)] }, { part, net: [[12, 7, 5][near]!, [4, 2, 1][near]!], colour: (_, v) => colour(v), thin: 0.1 })
 }
 /** Petals in a ring: `many` of them, from `inner` to `outer`, `lift` how they rise, `droop` how they come down again. */
-function ring(p: Plant, near: Near, many: number, inner: number, outer: number, wide: number, { lift = 0.1, droop = 0, y = 0, turn = 0, notch = 0, blunt = 0.6, fold = 0.25, colour, seed = 1, uneven = 0.12, across = 2, along = [3, 2, 1] as readonly number[], thin = 0.85, from }: {
-  lift?: number; droop?: number; y?: number; turn?: number; notch?: number; blunt?: number; fold?: number; colour: (u: number, v: number) => RGB; seed?: number; uneven?: number; across?: number; along?: readonly number[]; thin?: number; from?: P3
+function ring(p: Plant, near: Near, many: number, inner: number, outer: number, wide: number, { lift = 0.1, droop = 0, y = 0, turn = 0, notch = 0, blunt = 0.6, tip = 0.45, fold = 0.25, colour, seed = 1, uneven = 0.12, across = 2, along = [3, 2, 1] as readonly number[], thin = 0.85, from }: {
+  lift?: number; droop?: number; y?: number; turn?: number; notch?: number; blunt?: number; /** How broad it still is at its end, of its breadth. */ tip?: number; fold?: number; colour: (u: number, v: number) => RGB; seed?: number; uneven?: number; across?: number; along?: readonly number[]; thin?: number; from?: P3
 }): void {
   const roll = dice(seed)
   for (let i = 0; i < many; i++) {
@@ -39,7 +39,7 @@ function ring(p: Plant, near: Near, many: number, inner: number, outer: number, 
     const f = outward({
       turn: turn + ((i + b * uneven * 2.4) / many) * TAU, from: from ?? [0, y, 0], fold: fold * (1 + c), twist: near ? 0 : c * 0.7,
       along: (v) => [inner + long * v * Math.cos(lift * 0.6), long * (lift * v - droop * v * v) + c * uneven * long * v * 0.6],
-      wide: (v) => wide * Math.sin(Math.PI * Math.min(1, mix(0.12, 0.5, Math.min(1, v / blunt)))) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - blunt) / (1.001 - blunt)) ** 2)),
+      wide: (v) => wide * Math.sin(Math.PI * Math.min(1, mix(0.12, 0.5, Math.min(1, v / blunt)))) * Math.sqrt(Math.max(0, 1 - (1 - tip * tip) * Math.max(0, (v - blunt) / (1 - blunt)) ** 2)),
     })
     p.sheet(notch ? (u, v) => { const q = f(u, v), k = 1 - notch * step(0.7, 1, v) * (1 - Math.abs(u)); return [q[0] * k, q[1], q[2] * k] } : f, { part: 'petal', net: [near === 2 ? 1 : across, along[near]!], colour, thin })
   }
@@ -47,7 +47,9 @@ function ring(p: Plant, near: Near, many: number, inner: number, outer: number, 
 /** The green cup under a head. */
 function cup(p: Plant, near: Near, r: number, deep: number, colour: RGB = LEAF, open = 1): void {
   if (near === 2) return
-  p.sheet((u, v) => { const k = Math.sin((v * Math.PI) / 2) ** open; return [Math.cos(u * Math.PI) * r * k, -deep * (1 - v), Math.sin(u * Math.PI) * r * k] }, { part: 'leaf', net: [near ? 5 : 9, 2], colour: (_, v) => blend(colour, DEEP, 0.5 - 0.5 * v), thin: 0.2 })
+  p.sheet((u, v) => { const k = Math.sin((v * Math.PI) / 2) ** open; return [Math.cos(u * Math.PI) * r * k, -deep * (1 - v), Math.sin(u * Math.PI) * r * k] }, { part: 'leaf', net: [near ? 6 : 12, near ? 1 : 2], colour: (_, v) => blend(colour, DEEP, 0.5 - 0.5 * v), thin: 0.3 })
+  // Its small leaves lie along the petals.
+  if (near === 0) for (let i = 0; i < 13; i++) { const a = i * 0.4833; spike(p, [Math.cos(a) * r * 0.8, -0.012, Math.sin(a) * r * 0.8], [Math.cos(a) * 0.93, 0.36, Math.sin(a) * 0.93], r * 0.75, r * 0.17, () => blend(colour, PALE, 0.35), { part: 'leaf', thin: 0.35 }) }
 }
 /** Points on a ball or a dome that are nowhere crowded. */
 const spread = (n: number, from = 0, to = 1): P3[] => Array.from({ length: n }, (_, i) => {
@@ -55,7 +57,7 @@ const spread = (n: number, from = 0, to = 1): P3[] => Array.from({ length: n }, 
   return [Math.cos(a) * r, y, Math.sin(a) * r]
 })
 /** A small thing that points outwards along `d`: a floret, a seed. */
-function spike(p: Plant, from: P3, d: P3, long: number, wide: number, colour: (u: number, v: number) => RGB, how: { part?: 'petal' | 'hair' | 'seed'; at?: number; along?: number; thin?: number; blunt?: boolean } = {}): void {
+function spike(p: Plant, from: P3, d: P3, long: number, wide: number, colour: (u: number, v: number) => RGB, how: { part?: 'petal' | 'leaf' | 'hair' | 'seed'; at?: number; along?: number; thin?: number; blunt?: boolean } = {}): void {
   const s: P3 = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [-d[2], 0, d[0]], l = Math.hypot(...s) || 1
   p.sheet((u, v) => {
     const w = wide * (how.blunt ? mix(0.5, 1, v) : Math.sin(Math.PI * mix(0.2, 1, v))) * u
@@ -74,7 +76,7 @@ function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: nu
 const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
   daisy(p, near) {
     stalk(p, near, 0.015, [0.42, 0.5, 0.24], [0.5, 0.48, 0.3])
-    cup(p, near, 0.12, 0.07)
+    cup(p, near, 0.082, 0.055)
     const petal = (_: number, v: number): RGB => blend(WHITE, [0.86, 0.62, 0.7], step(0.75, 1, v) * 0.5)
     ring(p, near, [21, 13, 7][near]!, 0.07, 0.3, [0.034, 0.055, 0.1][near]!, { lift: 0.28, droop: 0.26, colour: petal, seed: 3, blunt: 0.72 })
     if (near === 0) ring(p, near, 17, 0.07, 0.275, 0.032, { lift: 0.5, droop: 0.36, colour: petal, seed: 4, blunt: 0.72, turn: 0.15, y: 0.01 })
@@ -83,10 +85,12 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
   },
   clover(p, near) {
     stalk(p, near, 0.02, STALK, [0.5, 0.46, 0.28])
-    const n = [64, 26, 9][near]!
-    for (const [i, [x, y, z]] of spread(n, 0, 0.78).entries()) {
-      const up = Math.max(0, y), d: P3 = [x * 0.9, y * 0.75 + 0.5, z * 0.9], l = Math.hypot(...d)
-      spike(p, [x * 0.1, 0.12 + y * 0.12, z * 0.1], [d[0] / l, d[1] / l, d[2] / l], 0.17 + 0.02 * (i % 3), [0.03, 0.045, 0.09][near]!, (_, v) => blend([0.86, 0.66, 0.74], [0.72, 0.24, 0.46], v * (0.65 + 0.35 * up)), { along: near ? 1 : 2 })
+    // Within it a ball, so that no light comes through its middle, and round that some hundred small tubes that stand up a little.
+    if (near < 2) p.sheet((u, v) => { const a = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * 0.13 * Math.cos(a), 0.13 + 0.13 * Math.sin(a), -Math.sin(u * Math.PI) * 0.13 * Math.cos(a)] }, { part: 'seed', net: [near ? 5 : 8, near ? 3 : 5], colour: (_, v) => blend([0.5, 0.42, 0.4], [0.6, 0.26, 0.42], v), thin: 0.1 })
+    const n = [120, 44, 12][near]!
+    for (const [i, [x, y, z]] of spread(n, 0, 0.86).entries()) {
+      const d: P3 = [x * 0.95, y * 0.8 + 0.42, z * 0.95], l = Math.hypot(...d)
+      spike(p, [x * 0.1, 0.13 + y * 0.1, z * 0.1], [d[0] / l, d[1] / l, d[2] / l], [0.125, 0.13, 0.17][near]! + 0.016 * (i % 3), [0.019, 0.032, 0.085][near]!, (_, v) => blend([0.84, 0.7, 0.74], blend([0.74, 0.36, 0.55], [0.66, 0.2, 0.44], (i % 5) / 4), v), { along: near ? 1 : 2 })
     }
     if (near < 2) {
       for (const [t, a] of [[0.35, 0.6], [0.6, 2.9], [0.86, 4.9]] as const) {
@@ -106,10 +110,11 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
     rows.forEach(([many, a, b, lift], i) => ring(p, near, many, a, b, [0.024, 0.045, 0.16][near]!, { lift, droop: 0.1, colour: sun, seed: 11 + i, blunt: 0.9, turn: i * 0.13, uneven: 0.2, across: 1, along: [2, 1, 1] }))
     if (near < 2) for (let i = 0; i < 6; i++) leaf(p, near, 0, i * 1.05 + 0.3, 1.7 + (i % 3) * 0.35, 0.3, { rise: 0.55, hang: 0.5, teeth: near ? 0 : 0.62, colour: [0.27, 0.45, 0.15] })
   },
-  // Only its stalk, its bald middle and its leaves: its parachutes are things of their own (draw/alp/clocks.ts).
+  // Its stalk, its bald middle and its leaves. Its parachutes are things of their own (draw/alp/fluff.ts), but for far off, where it is a pale ball.
   clock(p, near) {
     stalk(p, near, 0.034, [0.52, 0.5, 0.32], [0.56, 0.52, 0.36])
     dome(p, near, 0.075, 0.07, () => [0.78, 0.74, 0.6])
+    if (near === 2) for (const [x, y, z] of spread(16)) spike(p, [0, 0.02, 0], [x, y, z], 0.42, 0.13, () => [0.8, 0.8, 0.78], { part: 'hair', blunt: true, along: 1, thin: 0.8 })
     cup(p, near, 0.075, 0.07, [0.5, 0.5, 0.32])
     if (near < 2) {
       for (let i = 0; i < 8; i++) spike(p, [Math.cos(i * 0.785) * 0.06, -0.03, Math.sin(i * 0.785) * 0.06], [Math.cos(i * 0.785) * 0.45, -0.89, Math.sin(i * 0.785) * 0.45], 0.2, 0.022, () => [0.46, 0.5, 0.26], { part: 'hair', thin: 0.4 })
@@ -243,24 +248,24 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
       const roll = dice(seed)
       for (let i = 0; i < many; i++) {
         const v = (i + 0.5) / many, a = i * 2.39996, r = 0.075 * (1 - 0.4 * v), c: P3 = [from[0] + d[0] * long * v + Math.cos(a) * r, from[1] + d[1] * long * v + (roll() - 0.5) * 0.05, from[2] + d[2] * long * v + Math.sin(a) * r]
-        const w = (near === 0 ? 0.055 : near === 1 ? 0.085 : 0.2) * (0.8 + 0.4 * roll()), t = blend([0.66, 0.2, 0.14], [0.68, 0.46, 0.2], roll()), k = roll() * 3
-        p.sheet((u, q) => { const h = Math.sin(Math.PI * q); return [c[0] + Math.cos(k + a) * u * w * h, c[1] + (q - 0.5) * w * 2, c[2] + Math.sin(k + a) * u * w * h] }, { part: 'petal', net: [1, 2], colour: t, at, thin: 0.85 })
+        const w = (near === 0 ? 0.04 : near === 1 ? 0.065 : 0.17) * (0.75 + 0.5 * roll()), t = blend([0.66, 0.2, 0.14], [0.68, 0.46, 0.2], roll()), k = roll() * 3
+        p.sheet((u, q) => { const h = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)) * (near ? 1 : 0.92); return [c[0] + Math.cos(k + a) * u * w * h, c[1] + (q - 0.5) * w * 2, c[2] + Math.sin(k + a) * u * w * h] }, { part: 'petal', net: [near === 0 ? 2 : 1, near === 0 ? 4 : near === 1 ? 3 : 2], colour: (u, q) => blend(t, [0.72, 0.42, 0.24], 0.45 * Math.abs(u) + 0.2 * q), at, thin: 0.85 })
       }
     }
     const up: P3 = [0, 1, 0]
-    seeds(0.72, [0, 0, 0], up, 2.1, [54, 24, 7][near]!, 21)
+    seeds(0.72, [0, 0, 0], up, 2.1, [70, 26, 7][near]!, 21)
     if (near < 2) {
       for (let i = 0; i < 5; i++) {
         const a = i * 2.2, d: P3 = [Math.cos(a) * 0.42, 0.9, Math.sin(a) * 0.42], long = 1.05 - i * 0.13
         branch(p, near, 0.6 + i * 0.07, [d[0] * long, d[1] * long, d[2] * long], 0.014, rust)
-        seeds(0.6 + i * 0.07, [d[0] * 0.12, d[1] * 0.12, d[2] * 0.12], d, long, near ? 9 : 22, 30 + i)
+        seeds(0.6 + i * 0.07, [d[0] * 0.12, d[1] * 0.12, d[2] * 0.12], d, long, near ? 8 : 26, 30 + i)
       }
       for (let i = 0; i < 4; i++) leaf(p, near, 0.03 + i * 0.1, i * 1.8, 1.7 - i * 0.28, 0.2, { rise: 0.8, hang: 0.5, colour: [0.3, 0.45, 0.16] })
     }
   },
   aster(p, near) {
     stalk(p, near, 0.018, [0.42, 0.48, 0.28], [0.44, 0.4, 0.3])
-    cup(p, near, 0.15, 0.1)
+    cup(p, near, 0.1, 0.075)
     const violet = (_: number, v: number): RGB => blend([0.62, 0.5, 0.78], [0.44, 0.32, 0.7], v)
     ring(p, near, [26, 15, 7][near]!, 0.1, 0.45, [0.036, 0.06, 0.14][near]!, { lift: 0.24, droop: 0.24, colour: violet, seed: 17, blunt: 0.7 })
     if (near === 0) ring(p, near, 16, 0.1, 0.41, 0.034, { lift: 0.42, droop: 0.34, colour: violet, seed: 18, blunt: 0.7, y: 0.012 })
