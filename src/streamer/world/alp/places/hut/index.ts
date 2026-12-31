@@ -19,7 +19,7 @@ export const hut: Place = {
   *build(site) {
     site.spot('gate', -1, -146, S)
     site.spot('view', 0, -112, S)
-    site.spot('head', 0, WEDGE.head - 4, S)
+    site.spot('head', 0, WEDGE.head - 16, S)
     site.spot('ridge', 0, -50, S, 90)
     site.spot('yard', 0, 62, N)
     site.spot('pile', -43.9, 54, N)

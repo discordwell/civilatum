@@ -27,7 +27,7 @@ function shingles(k: Side): Shingle[] {
   const out: Shingle[] = []
   for (let row = 0, u = SLOPE + 0.7; u > 1.6; row++, u -= COURSE) for (let z = ROOF.north - 0.4 - dice(row * 9 + k), n = 0; z < ROOF.south + 0.3; n++) {
     const seed = row * 131 + n * 7 + (k > 0 ? 0 : 5000), wide = 1.7 + 1.7 * dice(seed) ** 0.8, mid = z + wide / 2, fresh = mended(k, u, mid) || dice(seed * 5) > 0.988
-    out.push({ u: u + 0.5 * (dice(seed + 1) - 0.5), z: mid, wide: wide - 0.07 - 0.16 * dice(seed + 2), long: 7.2 + 0.8 * dice(seed + 3), seed, curl: fresh ? 0.02 : 0.1 * dice(seed + 4) ** 2 + (dice(seed + 6) > 0.93 ? 0.25 : 0),
+    out.push({ u: u + 0.5 * (dice(seed + 1) - 0.5), z: mid, wide: wide - 0.07 - 0.16 * dice(seed + 2), long: Math.min(7.2 + 0.8 * dice(seed + 3), u - 0.1), seed, curl: fresh ? 0.02 : 0.1 * dice(seed + 4) ** 2 + (dice(seed + 6) > 0.93 ? 0.25 : 0),
       skew: 0.05 * (dice(seed + 5) - 0.5), split: !fresh && dice(seed + 7) > 0.9, c: fresh ? each(FRESH, seed, 0.12) : tintOf(k, u, mid, seed) })
     z += wide
   }

@@ -1,6 +1,7 @@
 import { add, clamp, dice, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { hills, rise } from '../../../land/noise'
+import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { DT } from '../../../ride/tuning'
 import type { Prop, Rail, Site, State } from '../../../types'
@@ -63,7 +64,7 @@ function* boards(site: Site): Generator<void, void, void> {
     yield
   }
   once(site, 'stand', [0, 60, front], 0, Math.PI / 2, (s) => {
-    for (const x of [W, 21, -21, -W]) { const top = roofAt(x) - (Math.abs(x) > 30 ? 8.7 : 6), low = Y - 2.6; hewn(s, turned([x, (top + low) / 2, front - 0.95], 0, 0, Math.PI / 2), { half: [(top - low) / 2, 0.85, 0.85], c: each(mix3(BURNT, SILVER, 0.35), x), seed: x, e: 0.22, every: 3 }) }
+    for (const x of [W, 21, -21, -W]) { const top = Math.abs(x) > 30 ? roofAt(x) - 8.7 : TOP - 0.42, low = Y - 2.6; hewn(s, turned([x, (top + low) / 2, Math.abs(x) > 30 ? front - 0.95 : front], 0, 0, Math.PI / 2), { half: [(top - low) / 2, 0.75, Math.abs(x) > 30 ? 0.75 : 0.5], c: each(mix3(BURNT, SILVER, 0.35), x), seed: x, e: 0.22, every: 3 }) }
   }, { seen: 800, floor: 'wood', solid: true })
   yield
   // To roll on, and to bump into.
@@ -83,10 +84,12 @@ function leaning(site: Site): void {
   const [a, b] = LEANS, { f, half, yaw, roll } = between(a, b), g: Frame = { ...f, o: add(f.o, f.y, -0.2) }
   once(site, 'leans', g.o, yaw, roll, (s) => hewn(s, g, { half: [half + 0.7, 0.2, 1.45], c: [0.6, 0.5, 0.37], seed: 77, stuff: ALP.board, e: 0.06, bow: -0.25, every: 3, ragged: 0.25 }), { seen: 500 })
   site.draw((s) => s.quad(place(f, [-half - 0.5, 0, -1.45]), place(f, [half + 0.5, 0, -1.45]), place(f, [half + 0.5, 0, 1.45]), place(f, [-half - 0.5, 0, 1.45]), f.y, GREY, ALP.board), { solid: 'only', floor: 'wood', airy: true })
-  site.way({ id: 'hut.leans', pull: 2.9, points: [add(a, sub(a, b), 0.03), a, b] })
+  site.way({ id: 'hut.leans', pull: 2.9, points: [add(a, sub(a, b), 0.03), a, b, [-9, TOP + 0.02, front]] })
   // Along the top of the rail he goes as on any narrow way.
   site.way({ id: 'hut.rail', pull: 2.1, points: [[W - 1.4, TOP + 0.02, front], [21, TOP + 0.02, front], [-5, TOP + 0.02, front], [-21, TOP + 0.02, front], [-W + 0.4, TOP + 0.02, front]] })
-  site.way({ id: 'hut.balcony', pull: 7, points: [[LANES.out, Y + 0.1, 44], [LANES.out + 0.5, Y + 0.05, 48.2], [-44, Y + 0.02, 50.6], [-38, Y + 0.02, 52.6], [0, Y + 0.02, 52.8], [30, Y + 0.02, 52.6]] })
+  site.way({ id: 'hut.balcony', pull: 5.4, points: [[LANES.out, Y + 0.1, 44], [LANES.out + 0.5, Y + 0.05, 48.2], [-44, Y + 0.02, 50.4], [-38, Y + 0.02, 52.2], [-20, Y + 0.02, 53.6], [0, Y + 0.02, 54], [12, Y + 0.02, 52.4], [20, Y + 0.02, 51], [34, Y + 0.02, 50.8]] })
+  // At its eastern end he comes round onto it.
+  mouths(site, 'hut.leans.mouth', [{ at: add(a, [0.6, 0, 0]), yaw: Math.PI, seen: a, deep: 15, run: 2, most: 4.6 }])
 }
 
 // ---- the geraniums
@@ -253,7 +256,7 @@ function* left(site: Site): Generator<void, void, void> {
     skin(s, [hole(1.08, 1.5), hole(0.98, 1.62), hole(0.86, 1.5)], paler(c, 1.12), ALP.board)
     cap(s, hole(0.92, 1.53), f.y, [0.05, 0.04, 0.035], ALP.board)
   }
-  for (const [i, [x, z, a]] of ([[4.6, 51.2, 1.42], [8.1, 51.7, 1.78]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, z], a), [2.7, 0.8, 1.1], GREY, 1, { flat: 0, fine: 8 }) })
+  for (const [i, [x, z, a]] of ([[-3.6, 49.7, 0.05], [-4.3, 51.9, -0.16]] as const).entries()) once(site, 'clog', [x, Y, z], a, 0, (s) => clog(s, turned([x, Y + 0.02, z], a), i), { seen: 200, floor: 'wood', solid: (s) => stone(s, turned([x, Y + 0.8, z], a), [2.7, 0.8, 1.1], GREY, 1, { flat: 0, fine: 8 }) })
   yield
   // A broom of birch twigs against the wall, and a strap for a cow bell on its peg.
   const b = between([-37.6, Y + 5.6, 50.4], [-36.4, Y + 21, BACK + 0.4])
@@ -277,7 +280,7 @@ function* left(site: Site): Generator<void, void, void> {
 }
 /** Between the post and the beam over it: a web, and the night's dew on it. She sits in its middle until somebody comes. */
 function web(site: Site): void {
-  const c: V3 = [-24.6, TOP + 6.4, front - 0.9], N = 15, R = 3.3, far = (i: number): number => R * (0.86 + 0.24 * dice(i * 3)), at = (i: number, r: number): V3 => { const a = (i / N) * Math.PI * 2 + 0.12 * Math.sin(i * 5); return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + 0.1 * Math.sin(r)] }
+  const c: V3 = [-37.1, TOP + 5.6, front - 0.95], N = 15, R = 3.3, far = (i: number): number => R * (0.86 + 0.24 * dice(i * 3)), at = (i: number, r: number): V3 => { const a = (i / N) * Math.PI * 2 + 0.12 * Math.sin(i * 5); return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + 0.1 * Math.sin(r)] }
   const thread = (s: Sink, a: V3, b: V3, w = 0.016): void => { const d = unit(sub(b, a)), n: V3 = [-d[1] * w, d[0] * w, 0]; s.quad(add(a, n, -1), add(b, n, -1), add(b, n), add(a, n), [0, 0, 1], [0.76, 0.79, 0.83], ALP.dew); s.quad(add(a, [0, 0, w], -1), add(b, [0, 0, w], -1), add(b, [0, 0, w]), add(a, [0, 0, w]), [0, 1, 0], [0.76, 0.79, 0.83], ALP.dew) }
   site.draw((s) => {
     for (let i = 0; i < N; i++) thread(s, at(i, 0.12), at(i, far(i) + 0.5))

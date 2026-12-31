@@ -265,8 +265,12 @@ void main(){
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-  // A flag has a back.
+  // A flag has a back; and so have a petal and a leaf.
+#if AS_ALP
+  if(dot(n,way)>0. && (K==CLOTH||S==${ALP.petal}.||S==${ALP.leaf}.)) n=-n;
+#else
   if(dot(n,way)>0. && K==CLOTH) n=-n;
+#endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   if(marker) c=vec3(C.rg,C.r*1.14);
 #ifdef LIVE

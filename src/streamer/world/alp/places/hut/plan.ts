@@ -50,7 +50,7 @@ export const HOIST = { x: 45.6, z: 64, low: 23, high: 70.6 } as const
 export const BOARDS: readonly V3[] = [[45.6, roofAt(45.6) + 1.75, 56.5], [38.7, roofAt(38.7) + 1.75, 35.4], [31.8, roofAt(31.8) + 1.75, 16.4], [24.9, roofAt(24.9) + 1.75, -2.7], [18, roofAt(18) + 1.75, -21.8], [3.5, 89.68, -44.7]]
 
 /** The board that leans on the rail of the balcony, and the line for the wash, from the post at its western end over to the apple tree. */
-export const LEANS: readonly [V3, V3] = [[37, BALCONY.y + 0.1, 51.6], [-5, BALCONY.rail + 0.12, 56.7]]
+export const LEANS: readonly [V3, V3] = [[35.6, BALCONY.y + 0.1, 54.7], [-5, BALCONY.rail + 0.12, 57.3]]
 export const LINE: readonly [V3, V3] = [[-41.6, BALCONY.rail + 0.25, 57.4], [-140, 62, -20]]
 export const SAG = 9
 export const lineAt = (u: number): V3 => [LINE[0][0] + (LINE[1][0] - LINE[0][0]) * u, LINE[0][1] + (LINE[1][1] - LINE[0][1]) * u - SAG * 4 * u * (1 - u), LINE[0][2] + (LINE[1][2] - LINE[0][2]) * u]
