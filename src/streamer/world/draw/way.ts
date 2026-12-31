@@ -10,6 +10,8 @@ const SHARE = [0.079, 0.083] as const, CUT = [0.023, 0.026] as const
 const LENS = 0.6
 /** Metres of half its size from which on it is a house: those stay, and the eye goes round them (ride/sight.ts). */
 const HOUSE = 4.5
+/** So many times as large it may be in the pause: there nobody rolls on, and a crown is no house. */
+const STILL = 3
 
 /** `m` is the middle of the thing, the others half of its sides: how much of it is gone, 0 to 1. `fills`: also when it only fills the picture. Whoever lives does not go for that: the cow at the edge that
  * cannot believe what she sees is why one looks at that picture at all. Needs AIR and `vp`. */
@@ -19,7 +21,7 @@ float whole(vec3 m, vec3 x, vec3 y, vec3 z, bool fills){
   vec3 a=heart.xyz-eye, q=m-eye;
   float l=max(length(a),.01), t=dot(q,a)/l;
   vec3 half_=vec3(length(x),length(y),length(z));
-  if(t<.3||t-.35*(abs(dot(x,a))+abs(dot(y,a))+abs(dot(z,a)))/l>l-.6||max(half_.x,max(half_.y,half_.z))>${HOUSE.toFixed(1)}) return 0.;
+  if(t<.3||t-.35*(abs(dot(x,a))+abs(dot(y,a))+abs(dot(z,a)))/l>l-.6||max(half_.x,max(half_.y,half_.z))>${HOUSE.toFixed(1)}*(heart.w>2.5?${STILL.toFixed(1)}:1.)) return 0.;
   // What lies there flat and is no higher than his foot is a floor: somebody may be about to roll over it.
   vec3 tall_=vec3(abs(x.y)+abs(y.y)+abs(z.y),length(x.xz)+length(y.xz)+length(z.xz),0.);
   if(tall_.x<.2*tall_.y&&m.y-tall_.x<foot.y+.4) return 0.;
@@ -41,7 +43,7 @@ export const outOfTheWay = new Set<string>()
 /** The same for a box that lies along the axes of the map. `him`: the middle of him, two metres over his foot. */
 export function whole(low: V3, high: V3, him: V3, shot: Shot, fills = true): number {
   const m: V3 = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], half: V3 = [(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2]
-  if (Math.max(...half) > HOUSE || (half[1] < 0.2 * (half[0] + half[2]) && low[1] < him[1] - 1.5)) return 0
+  if (Math.max(...half) > HOUSE * (shot.still ? STILL : 1) || (half[1] < 0.2 * (half[0] + half[2]) && low[1] < him[1] - 1.5)) return 0
   const a = sub(him, shot.at), l = Math.hypot(...a) || 0.01, way = mul(a, 1 / l), q = sub(m, shot.at), t = dot(q, way)
   if (t < 0.3 || t - 0.35 * (Math.abs(way[0]) * half[0] + Math.abs(way[1]) * half[1] + Math.abs(way[2]) * half[2]) > l - 0.6) return 0
   const right = unit([-a[2], 1e-5, a[0]]), up = cross(right, way), off = sub(q, mul(way, t)), near = t / l

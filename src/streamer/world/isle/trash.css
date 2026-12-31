@@ -3,18 +3,19 @@
 .trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;
   background: #fffaf0; border: 3px solid #302035; border-radius: 12px; box-shadow: 0 8px 0 rgb(24 16 30 / 0.4) }
 .trash-win header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.5em 0.6em 0.5em 1em; background: #ffc93a; border-bottom: 3px solid #302035; font-size: 1.15em }
-.trash-win header span { flex: 1; min-width: 0; margin: 0 0.8em 0 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; opacity: 0.82 }
+.trash-win header span { flex: 1; min-width: 0; margin: 0 0.8em 0 1.1em; font-size: 0.9em; line-height: 1.2; text-wrap: balance; opacity: 0.82 }
 .trash-win button { font: inherit; color: inherit; cursor: pointer }
 .trash-win header button { width: 1.9em; height: 1.9em; padding: 0.4em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px }
 .trash-win header button:hover { background: #ef273a; color: #fff }
-.trash-scroll { flex: 1; min-height: 0; overflow-y: scroll; background: #050807 }
+/* No colour of its own: the map has one, and what lies below it. With one Chromium took all of it, also what is not to be seen, for a wall before the picture, and upright there was a pale box where he stands (2026-12-31). */
+.trash-scroll { flex: 1; min-height: 0; overflow-y: scroll }
 /* Everything fits, and yet there is a bar: somebody will want to know why. */
 .trash-scroll::-webkit-scrollbar { width: 1.15em; background: #f7e7c3; border-left: 3px solid #302035 }
 .trash-scroll::-webkit-scrollbar-thumb { background: #ffc93a; border: 2px solid #302035; border-left-width: 5px; border-radius: 6px }
 /* All of the island at once: as big as the window has room for, and the sea goes on beside it. */
-.trash-map { display: flex; align-items: center; justify-content: center; height: 100%; container-type: size; background: #339edb }
+.trash-map { display: flex; align-items: center; justify-content: center; height: 100%; overflow: clip; container-type: size; background: #339edb }
 .trash-isle { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1 }
-.trash-paper { position: absolute; inset: 0; width: 100%; height: 100% }
+.trash-paper { position: absolute; aspect-ratio: 1 }
 .trash-win .trash-item { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.3em 0.4em; transform: translate(-50%, -34%); background: none; border: 0; border-radius: 8px; white-space: nowrap }
 .trash-item > span { padding: 0.15em 0.5em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px; font-size: 0.86em }
 /* It lies so far down that its hats would hang out of the window; and he begins right below its middle, where he would stand on its name. */
@@ -49,7 +50,7 @@
 .trash-hat[data-hat=tinier] { width: 0.55em; height: 0.55em }
 .trash-lone { position: absolute; transform: translate(calc(-50% + var(--aside, 0px)), -50%) }
 .trash-win .trash-bin { transform: translate(-50%, 10%) }
-.trash-him { position: absolute; width: 2.5em; height: 2.5em; transform: translate(calc(-50% + var(--aside, 0px)), -70%); pointer-events: none; animation: trash-him 0.9s ease-in-out infinite alternate }
+.trash-him { position: absolute; width: 2.5em; height: 2.5em; transform: translate(calc(-50% + var(--aside, 0px)), calc(-70% + var(--over, 0px))); pointer-events: none; animation: trash-him 0.9s ease-in-out infinite alternate }
 .trash-him svg { width: 100%; height: 100%; display: block; overflow: visible }
 @keyframes trash-him { to { translate: 0 -0.35em } }
 @media (prefers-reduced-motion: reduce) { .trash-him, .trash-win .trash-item > em { animation: none } }

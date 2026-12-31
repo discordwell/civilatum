@@ -186,7 +186,7 @@ layout(std140) uniform Air {
   vec4 sizes;      // a texel of the near and of the wide shadow, a pixel at a metre, the sea
   vec4 lay;        // the land: half its side, a cell, points on a side; how broad he is
   vec4 discNight;  // towards the sun one sees; 1 at night
-  vec4 heart;      // what has to stay in sight; 1 if anything has, and more where the wires before it are gone (to 2: all)
+  vec4 heart;      // what has to stay in sight; 1 if anything has, and more where the wires before it are gone (to 2: all); 3 while time stands still
   vec4 eaten;      // the storm's front: where in x, which way (0: there is none), metres of grey, metres over which its squares drop out
   vec4 tide;       // how high the water stands where he is; how flat the sun is pressed; the way he faces, and how bright the lamp on his helmet is
   vec4 overhead;   // the picture of the world from above: its middle in x and z, half a side (0: there is none); how wet everything is
@@ -268,7 +268,7 @@ export function air(gl: GL): Air {
       const wet = s.fall?.him.at ?? ride.at
       const l = Math.hypot(...disc) || 1
       put(9, [disc[0] / l, disc[1] / l, disc[2] / l], sky.night)
-      put(10, from.on ?? [0, 0, 0], from.on ? 1 + (from.open ?? 0) : 0)
+      put(10, from.on ?? [0, 0, 0], from.on ? (from.still ? 3 : 1 + (from.open ?? 0)) : 0)
       const { front } = look
       put(11, front ? [front.x, front.way, front.grey ?? 45] : [0, 0, 1], front?.drops ?? 20)
       // At night, on the cheese, his lamp is lit.

@@ -1190,6 +1190,8 @@ export interface Eye {
   near?: number
   /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts */
   open?: number
+  /** Time stands still, and one looks at him alone: nothing needs a tree now, and what is before him goes also when it is as large as a house (draw/way.ts). isle/eyes.ts */
+  still?: boolean
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
   soft?: number
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says

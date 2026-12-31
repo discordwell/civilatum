@@ -8,7 +8,9 @@ import type { Actor, Input, State } from '../types'
 import { lens } from '../land/lens'
 import { hero } from '../hero'
 import { Sink } from '../../deadwatch/ending/mesh'
-import { cardEye, cardState, lineOf } from './card'
+import { weather } from '../draw/light'
+import { carded, cardEye, cardState, lineOf } from './card'
+import { faces } from './coarse'
 import { cutFilm, FPS, type Film } from './cut'
 import { open } from '.'
 import { due, waiting, worth } from './worth'
@@ -148,6 +150,35 @@ it('whoever asks in the middle of a fall has all of it, and whoever asks twice h
   expect(open()?.to).toBe(s.tick)
 }, 60_000)
 
+// Right after the best jump of her ride a stranger pressed C and watched a crash of before; in a fall two others were told of the hat they had found before it (2026-12-31).
+it.each([
+  ['after a landing', 'ring.bell', 'jump', (s: State) => ({ drive: 1, jump: s.tick > 300 && s.tick < 340 }), (s: State, landed: number) => landed > 0 && s.tick === landed + 60],
+  ['in a fall', 'fall', 'fall', (s: State) => ({ drive: s.tick > 20 ? 1 : 0 }), (s: State) => !!s.fall],
+  ['in the air, just over an edge', 'fall', 'fall', (s: State) => ({ drive: s.tick > 20 ? 1 : 0 }), (s: State) => s.tick > 100 && s.ride.air > 3 && !s.fall],
+  ['after a hat', 'ring.bell', 'hat', () => ({ drive: 1 }), (s: State) => s.tick === 220],
+] as const)('whoever presses %s means that, and the hat of before is another cut', (_, at, what, keys, presses) => {
+  forget()
+  const s = create(w, { ride: 'wheel', seed: 3, at: w.spots[at] ?? spotOf(w, SCENES.find((x) => x.id === at)!) }), game = (s.game = bigCheese.begin(s, w, 0)) as Rules
+  let landed = 0, over = 0, film: ReturnType<typeof open> = null
+  for (let pressed = false; !film && s.tick < 900;) {
+    if (s.tick === (at === 'fall' ? 95 : 120)) s.moments.push({ kind: 'hat', what: 'box', weight: 5, power: 1, tick: s.tick + 1, at: s.ride.at })
+    const k = keys(s), input = bigCheese.input!(game, s, w, k), was = s.ride.air, fell = s.fall
+    step(w, s, input)
+    bigCheese.step(game, s, w, input)
+    remember(w, bigCheese, s, k)
+    if (was > 40 && !s.ride.air) landed = s.tick
+    if (fell && !s.fall) over = s.tick
+    if (pressed ? due() : presses(s, landed)) (pressed = true), (film = open())
+  }
+  const first = done(cutFilm(film!))
+  expect(first.great.what).toBe(what)
+  expect(first.track.to).toBeGreaterThanOrEqual(Math.max(landed, over))
+  if (what === 'jump') expect(done(cutFilm(film!.also!)).great.what).toBe('hat')
+}, 60_000)
+const done = <T,>(work: Generator<void, T, void>): T => {
+  for (let x = work.next(); ; x = work.next()) if (x.done) return x.value
+}
+
 // Others draw him, his hats and his cars, throw him about, and lay flamingos in his way. The film has to have all of him in it all the same.
 describe('what one sees of him', () => {
   const filmed = (id: string, hats?: readonly string[]): Film => {
@@ -167,6 +198,21 @@ describe('what one sees of him', () => {
     return x.value
   }
 
+  // The top of his helmet, his behind, a cheese as large as the picture, and then for four seconds an island on which nothing happened any more (2026-12-31).
+  it('near him in a long fall one sees his face, and the film is over soon after he is up', () => {
+    const { shots, track, tape: { w: at } } = filmed('meets'), sink = new Sink(), away: string[] = []
+    const near = shots.filter((x) => /^(look|down)$/.test(x.kind))
+    expect(near.length).toBeGreaterThan(0)
+    for (const x of near) for (let i = Math.ceil(x.a / STANDS); i * STANDS < x.b; i++) if (faces(at, track.stands[i]!, x.eye(i * STANDS, 16 / 9), sink) < 0) away.push(`${x.kind} ${i * STANDS}`)
+    expect(away).toEqual([])
+    expect(track.fell.length - 1 - track.fell.lastIndexOf(1)).toBeLessThan(60)
+  }, 60_000)
+
+  it('another cut of the same thing is another film, from its first shot to its last', () => {
+    const { tape: of, shots } = filmed('title'), other = done(cutFilm(of, 1)).shots
+    expect(other.filter((x) => shots.some((y) => y.kind === x.kind && y.a < x.b && y.b > x.a)).length).toBeLessThan(2)
+  }, 60_000)
+
   it('all eight hats are on the last card, lying and upright', () => {
     const { card, track } = filmed('nothing', ['box', 'party', 'crown', 'duck', 'bowl', 'cowboy', 'viking', 'top'])
     for (const [width, height] of [[1920, 1080], [1080, 1920]] as const) {
@@ -175,6 +221,19 @@ describe('what one sees of him', () => {
       expect(top.y).toBeGreaterThan(0)
       expect(top.x).toBeGreaterThan(0)
       expect(top.x).toBeLessThan(width)
+    }
+  }, 60_000)
+
+  // At the cliff of the desert they were brown on brown: the camera stood so far off that it had the sun of the next place (2026-12-31).
+  it('the letters of the card have the light in their face, however far off one stands for his hats', () => {
+    for (const [x, z] of [[-215, -211], [-30, 168], [190, -190]] as const) {
+      const s = create(w, { ride: 'wheel', seed: 3, at: { at: [x, w.solid.under(x, 90, z)!.y, z], yaw: 0 }, found: ['box', 'party', 'crown', 'cowboy', 'top', 'duck'] })
+      s.game = bigCheese.begin(s, w, 0)
+      const card = done(carded(w, bigCheese, s, null))
+      for (const shape of [16 / 9, 9 / 16]) {
+        const { sun } = weather(w, cardEye(card, 222, shape).at, { ...bigCheese.look!(s.game as Rules, s, w, 1920), lit: card.lit }, s.night)
+        expect(sun[0] * card.at.z[0] + sun[2] * card.at.z[2], `${x}, ${z}, ${shape}`).toBeGreaterThan(0.3)
+      }
     }
   }, 60_000)
 

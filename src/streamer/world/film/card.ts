@@ -1,4 +1,5 @@
 import { add, atIn, box, clamp, cross, hex, mul, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
+import { nearOf } from '../draw/light'
 import { CARS } from '../ride/cars'
 import { AT as BAR } from '../isle/cursor/bar'
 import { confetti } from '../isle/finds'
@@ -30,6 +31,11 @@ export interface Card {
   broad: number
   /** What was funny about it. */
   line: string
+  /** It is 1985, with a hundred and fifty rows of points and sixteen colours: the shelf is of one of them, or one reads its pattern and not the address. */
+  old: boolean
+  /** How much there is of each place's light where it stands. The camera is so far from it, with a tower of hats and upright, that the sun of the next place had shone on the backs of the letters: brown on brown (a stranger at
+   * the cliff of the desert, 2026-12-31). */
+  lit: Readonly<Record<string, number>>
   /** Whom of the island's one does not see on it: they would be behind the letters. */
   without: string[]
 }
@@ -131,11 +137,14 @@ const half = (c: Setting): number => c.wide / 2 + OVER
 
 /** All of it for one shape of picture. The smaller he is, the smaller are the letters: one is to know him on a telephone. */
 function setting(game: Game<any> | null, tall: number, upright: boolean, line: string, where: string): Setting {
-  const u = clamp(upright ? tall / 13 : tall / 7, upright ? 0.5 : 0.7, 1), t = titled(game, upright, u), w = (t.wide / 2 + OVER) * 2
+  const u = clamp(upright ? tall / 13 : tall / 7, upright ? 0.5 : 0.7, 1), cheese = !game || game.ride === 'wheel', own = titled(game, upright, u)
+  // The address is what the card is for. Short titles stand on a shelf that is wide enough for it.
+  const reads = cheese ? 0.88 : 1.6, t = cheese || upright ? own : { ...own, wide: Math.max(own.wide, measure(where, { high: reads * u }).w + 1.5 * u - 2 * OVER) }
+  const w = (t.wide / 2 + OVER) * 2
   // On a telephone it is two short lines for one long one.
   const site = where.indexOf('/')
   const says: readonly (readonly [text: string, high: number, colour: RGB])[] = upright ? [[line, 1.45, RED], [where.slice(0, site), 1.7, INK], [where.slice(site), 1.7, INK]]
-    : [[line, 0.95, RED], [where, 0.88, INK]]
+    : [[line, 0.95, RED], [where, reads, INK]]
   const lines: Setting['lines'] = []
   let [y, from] = [upright ? -0.62 * u : -0.42 * u, TELLS]
   for (const [text, high, colour] of says) if (text) {
@@ -155,9 +164,8 @@ const BESIDE = 12
 /** Lying and upright, when he is down on it and at its very end: the eye goes a good way round it, and one place is good for all of it. */
 const SEEN = ([16 / 9, 9 / 16] as const).flatMap((shape) => [HIS, 222].map((n) => ({ n, shape })))
 /** Where the light comes from the side and from before, and only the sky is behind it: as high up as it needs to have nothing behind it, and in the background the sea rather than the mountain. */
-function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' | 'without'>): Generator<void, Frame, void> {
+function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' | 'lit' | 'without'>): Generator<void, Frame, void> {
   const near = s.ride.at
-  const sun = sunOf(w, game, s, near), noon = Math.atan2(sun[2], sun[0]), low = Math.hypot(sun[0], sun[2])
   const land = (x: number, z: number): number => Math.max(heightAt(w.land, x, z) || 0, w.map.sea ?? -99)
   const title = w.loose.find((l) => l.kind === KINDS[2])?.at
   // The basket on the mountain, and the scroll bar far out in the sea: thin, and so hardly any of a picture, but one looks there and not at the letters.
@@ -168,9 +176,10 @@ function* stage(w: World, game: Game<any> | null, s: State, c: Omit<Card, 'at' |
   const eyes = (at: Frame): { e: Eye; shape: number }[] => SEEN.map(({ n, shape }) => ({ e: cardEye({ ...c, at }, n, shape), shape }))
   let i = 0
   for (const away of [0, 45]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4]) for (const up of [30, 45, 62, 85, 120]) {
-    const o: V3 = [near[0] * (1 + away / out), 0, near[2] * (1 + away / out)]
+    const x = near[0] * (1 + away / out), y = near[2] * (1 + away / out), o: V3 = [x, land(x, y) + up, y]
+    const sun = sunOf(w, game, s, o), noon = Math.atan2(sun[2], sun[0]), low = Math.hypot(sun[0], sun[2])
     const z: V3 = [Math.cos(noon + turn), 0, Math.sin(noon + turn)]
-    const at: Frame = { o: [o[0], land(o[0], o[2]) + up, o[2]], x: cross([0, 1, 0], z), y: [0, 1, 0], z }
+    const at: Frame = { o, x: cross([0, 1, 0], z), y: [0, 1, 0], z }
     if (w.solid.touch(add(at.o, [0, 1, 0], mid), Math.max(mid, c.lies.wide / 2)).length) continue
     let [behind, words, wire] = [0, 0, 0]
     for (const { e, shape } of eyes(at)) {
@@ -226,8 +235,8 @@ export function* carded(w: World, game: Game<any> | null, s: State, g: Great | n
   const wheel = s.ride.kind === 'wheel', line = g ? lineOf(g, s) : '', where = whereOf(game)
   // His arms are up, and he has just jumped onto it.
   const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
-  const c = { tall, broad, line, lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }
-  const card = { ...c, at: yield* stage(w, game, s, c) }
+  const c = { tall, broad, line, old: game?.style === '1985', lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }
+  const at = yield* stage(w, game, s, c), card = { ...c, at, lit: Object.fromEntries(w.map.places.filter((p) => p.light).map((p) => [p.id, nearOf(p, at.o)])) }
   // Whoever flies about there, an arrow, a window, a flamingo of thirty metres: the title is not the place for them.
   const without: string[] = []
   for (const { n, shape } of SEEN) {
@@ -262,7 +271,7 @@ function farOf({ tall, broad }: Pick<Card, 'tall' | 'broad'>, c: Setting, shape:
   }
   return far
 }
-export function cardEye(card: Omit<Card, 'without'>, n: number, shape: number): Eye {
+export function cardEye(card: Omit<Card, 'lit' | 'without'>, n: number, shape: number): Eye {
   const { at, tall } = card, c = settingOf(card, shape)
   // All of it fits, he with all his hats too; and it comes a little nearer while one reads.
   const far = farOf(card, c, shape) * (1.05 - 0.05 * smooth(n / 200))
@@ -286,11 +295,13 @@ export function cardState(card: Card, s: State, n: number, shape = 16 / 9): Stat
   const left = HIS - n
   const flat = add(mul(at.x, -0.72), at.z, 0.69)
   const yaw = Math.atan2(-flat[2], flat[0])
-  const spot = add(atIn(at, his), [0, 1, 0], Math.max(0, left > 0 ? drop(left) : drop(left) * 0.8))
+  // A car stands behind the front of the letters with all of it: its shadow had made two words of TRAIL.
+  const [x, , z] = s.ride.kind === 'car' ? CARS[s.ride.model].wheels[0]! : [0, 0, 0], back = x ? (Math.abs(x) + 1) * 0.69 + (Math.abs(z) + 0.3) * 0.72 - 0.8 : 0
+  const spot = add(atIn(at, [his[0], his[1], his[2] - back]), [0, 1, 0], Math.max(0, left > 0 ? drop(left) : drop(left) * 0.8))
   const crouch = left > 0 ? 0 : 0.75 * Math.exp(left / 5)
   const ride: State['ride'] = s.ride.kind === 'wheel'
     ? { ...newWheel({ at: spot, yaw }), radius: s.ride.radius, turn: 1.05, air: left > 0 ? 30 : 0, vy: left > 0 ? -8 : 0, crouch }
-    : { ...s.ride, at: spot, yaw, pitch: 0, roll: 0, v: 0, side: 0, vy: 0, steer: 0, crouch, air: left > 0 ? 20 : 0, over: 0, burst: 0, drift: 0 }
+    : { ...s.ride, at: spot, yaw, pitch: 0, roll: 0, v: 0, side: 0, vy: 0, steer: 0, crouch, air: left > 0 ? 20 : 0, over: 0, burst: 0, drift: 0, ox: undefined }
   const tick = s.tick + n + 1
   const say = (when: number, kind: string, power: number, what?: string): Moment => ({ tick: s.tick + 1 + when, kind, weight: 3, at: spot, power, ...(what === undefined ? null : { what }) })
   const moments = [
@@ -310,11 +321,11 @@ const partOf = ({ id, draw }: Stands): Sink => {
   if (!p) parts.set(id, (p = new Sink())), draw(p)
   return p
 }
-const BROWN = hex(0xd8a066), DARK = hex(0xb97f49)
+const BROWN = hex(0xd8a066), DARK = hex(0xb97f49), SAND = hex(0xf8da4e)
 
 /** The letters, the shelf and what is written on it. */
 export function drawCard(card: Card, sink: Sink, s: State, n: number, shape: number): void {
-  const { at } = card, c = settingOf(card, shape), { title, front, lines } = c
+  const { at } = card, c = settingOf(card, shape), { title, front, lines } = c, [side, stuff] = card.old ? [SAND, STUFF.flat] as const : [BROWN, STUFF.card] as const
   // The letters look along their own x.
   title.forEach((t, i) => {
     const left = landed(i) - n
@@ -330,12 +341,12 @@ export function drawCard(card: Card, sink: Sink, s: State, n: number, shape: num
   const swing = 1 - smooth(clamp((n - 6) / 16)) * (1 + 0.12 * Math.sin(clamp((n - 6) / 30) * Math.PI * 3) * (1 - clamp((n - 6) / 30)))
   const a = swing * 1.45
   const down: Frame = { o: atIn(at, [0, -0.2, DEEP]), x: at.x, y: add(mul(at.y, Math.cos(a)), at.z, -Math.sin(a)), z: add(mul(at.z, Math.cos(a)), at.y, Math.sin(a)) }
-  box(sink, { ...down, o: atIn(down, [0, -front / 2, 0]) }, [long, front / 2, 0.09], BROWN, STUFF.card)
-  box(sink, { ...down, o: atIn(down, [0, -front + 0.12, 0.02]) }, [long - 0.1, 0.1, 0.09], DARK, STUFF.card)
+  box(sink, { ...down, o: atIn(down, [0, -front / 2, 0]) }, [long, front / 2, 0.09], side, stuff)
+  box(sink, { ...down, o: atIn(down, [0, -front + 0.12, 0.02]) }, [long - 0.1, 0.1, 0.09], DARK, stuff)
   // Written letter by letter, as he does it.
   for (const { text, high, top, from, colour } of lines) {
     const now = text.slice(0, Math.max(0, Math.ceil((n - from) * 1.6)))
-    if (now.trim()) write(sink, { ...down, o: atIn(down, [-measure(text, { high }).w / 2, top, 0.1]) }, now, { high, colour, middle: false, seed: 4, wobble: 0.7, fat: 0.62, stuff: STUFF.flat })
+    if (now.trim()) write(sink, { ...down, o: atIn(down, [-measure(text, { high }).w / 2, top, 0.1]) }, now, { high, colour, middle: false, seed: 4, wobble: card.old ? 0 : 0.7, fat: card.old ? 0.72 : 0.62, stuff: STUFF.flat })
   }
   confetti(sink, add(s.ride.at, [0, 1, 0], 4.2), clamp((n - HIS) / 110), 11, 34)
 }
