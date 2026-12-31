@@ -1,11 +1,12 @@
-// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/eye.check.ts forty|rides|danger|air|tower|before|falls|back|cuts [seconds, or places]     SHAPE=0.46 a phone, 1.565 the window on the desk (346 x 221)
+// node node_modules/tsx/dist/cli.mjs src/streamer/world/ride/eye.check.ts forty|framed|rides|danger|air|tower|before|falls|back|cuts [seconds, minutes or places]     SHAPE=0.46 a phone, 1.565 the window on the desk (346 x 221)
 //   rides: WAY=ring,gully only these roads, WHY=1 why one does not see where he will be in two seconds
 // What the eye behind him makes of the game, as numbers: whoever changes ride/eye.ts lays them beside those from before.
 // forty:  the forty moments that nobody has chosen (the eight ways in, the autopilot, every four seconds): where he stands in the picture, how large, and what is behind his head.
+// framed: how large he is in the picture, foot and ears, and the lines at his nose and helmet: over the forty and so many minutes of a beginner (framed.check.ts).
 // rides:  three people on the island's roads: does one see where he will be in one second and in two, how fast and how evenly does the picture turn, how far does it lean.
 // danger: he goes over, to either side and at three speeds, and is saved or not: how near, from which side, and whether left on the screen is still left.
 // before: three roads and eight times somebody who goes wherever he likes: for how long something nearer than he covers more than an eighth of the picture, and what.
-// falls:  from so many places: is he in the picture until he sits on his cheese again. back: S held: does one see where he rolls to. cuts: an eye that jumps, or comes and goes within a second.
+// falls:  from so many places: is he in the picture until he sits on his cheese again, and how large. back: S held: does one see where he rolls to. cuts: an eye that jumps, or comes and goes within a second.
 // tower:  with none, four, seven and ten hats: is the top of them in the picture, and the foot of the cheese, in a window, on the desk and on a phone.
 // air:    a tap, a jump, and off a roof: how high he is over the horizon, and whether one sees the ground he comes down on.
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
@@ -19,6 +20,7 @@ import { STUFF, type Eye, type Input, type Land, type LooseKind, type State, typ
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { beginFall } from './fall'
+import { aloneOf, framed } from './framed.check'
 import { lentOf } from './lent'
 import { PEOPLE, person, type Who } from './people'
 import { past, sightOf } from './sight'
@@ -73,6 +75,7 @@ function sees(w: World, s: State, e: Eye, p: V3): 'yes' | 'out' | 'hidden' | 'hi
   return Math.hypot(vx - ux * t, vy - uy * t) < size * 0.16 && q.far > a.far ? 'himself' : 'yes'
 }
 
+if (what === 'framed') await framed(Number(process.argv[3] ?? 20))
 if (what === 'forty') {
   const game = (await GAMES.bigCheese!())!, w = buildNow(MAPS.island!)
   console.log(`${'picture'.padEnd(18)} m/s  lean   air  over | head x   y   high  | over the horizon, behind his head | the eye: back   up  lens  pitch`)
@@ -397,6 +400,7 @@ function seen(w: World, s: State, e: Eye): 'yes' | 'not in it' | 'at its edge' |
 if (what === 'falls') {
   const w = buildNow(MAPS.island!), n = Number(most)
   const by: Record<string, Record<string, number>> = {}, worst: string[] = []
+  const large: Record<string, { share: number; to: number }[]> = {}
   let again = 0
   places(w, n).forEach((spot, i) => {
     const s = create(w, { seed: i + 1, ride: 'wheel', at: spot }), r = s.ride as Wheel
@@ -409,11 +413,14 @@ if (what === 'falls') {
       if (!fl) after++
       const when = !fl ? 'on it again' : s.tick < fl.still ? 'flies' : s.tick < fl.up ? 'lies' : 'runs'
       ;(by[when] ??= {})[how] = (by[when]![how] ?? 0) + 1
+      const his = fl && k % 4 === 0 && how === 'yes' ? aloneOf(w, s, e) : null
+      if (his) (large[when === 'lies' && fl!.up - s.tick < 12 ? 'before he runs' : when] ??= []).push(his)
       if (how === 'not in it' || how === 'hidden') gone++
     }
     if (gone > 20) { again++; worst.push(`${gone} ticks from ${spot.at.map((q) => f(q, 0)).join(' ')}`) }
   })
   for (const [when, c] of Object.entries(by)) { const all = Object.values(c).reduce((p, q) => p + q, 0); console.log(when.padEnd(12), Object.entries(c).map(([k, v]) => `${k} ${f((v / all) * 100)}%`).join(', ')) }
+  for (const [when, l] of Object.entries(large)) { const o = l.map((x) => x.share).sort((p, q) => p - q), at = (u: number): string => `${f(o[Math.floor(o.length * u)]! * 100, 0)}%`; console.log(when.padEnd(15), `he alone takes ${at(0.5)} of the height (${at(0.1)} to ${at(0.9)}), and has turned his face to one in ${f((l.filter((x) => x.to > 0.3).length / l.length) * 100, 0)}%`) }
   console.log(`in ${again} of ${n} falls one does not see him for more than a third of a second: ${worst.slice(0, 8).join('; ')}`)
 }
 if (what === 'back') {

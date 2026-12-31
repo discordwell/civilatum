@@ -228,7 +228,7 @@ const smooth = (u: number): number => { const v = Math.max(0, Math.min(1, u)); r
 
 // ---- how it looks: 3.2 m wide, 5.3 high, 2.4 deep, looking along +x
 
-/** What one bumps into: two sides, a back, the ledge, and the rails. */
+/** What one bumps into: two sides, a back, the ledge, all that is over it, and the rails. */
 function shape(s: Sink, f: Frame): void {
   const c: RGB = [1, 1, 1]
   for (const k of sides) {
@@ -240,6 +240,10 @@ function shape(s: Sink, f: Frame): void {
   }
   box(s, at(f, [-0.95, 2.6, 0]), [0.2, 2.6, 1.6], c)
   box(s, at(f, [0.75, LEDGE - 0.12, 0]), [1.0, 0.12, 1.6], c)
+  // It is not hollow, behind the glass and in the slot: backwards he had rolled in under the ledge, and the eye behind him had stood in there and seen a brown wall (2026-12-31).
+  // Whoever rolls in forwards is taken before he touches that.
+  box(s, at(f, [-0.25, (LEDGE + 5.2) / 2, 0]), [0.7, (5.2 - LEDGE) / 2, 1.3], c)
+  box(s, at(f, [0.25, LEDGE / 2 - 0.12, 0]), [1.05, LEDGE / 2 - 0.12, 0.72], c)
 }
 const rail = (k: number): [V3, V3] => [[MOUTH, 0.42, k * 0.72], [6.2, 0.42, k * 2.05]]
 /**

@@ -190,6 +190,6 @@ function round(own: Eye, on: V3, by: number, up: number): Eye {
   const [c, n] = [Math.cos(by), Math.sin(by)]
   const spin = (p: V3): V3 => { const [x, z] = [p[0] - on[0], p[2] - on[2]]; return [on[0] + x * c + z * n, p[1], on[2] + z * c - x * n] }
   const at = spin(own.at), aim = spin(own.aim), l = Math.hypot(aim[0] - at[0], aim[2] - at[2])
-  return { ...own, at: [at[0], at[1] - up * 6, at[2]], aim: [aim[0], aim[1] - up * 6 + Math.tan(up) * l, aim[2]], wide: own.wide * (1 + up * 0.7), up: spun(own.up, c, n) }
+  return { ...own, both: true, at: [at[0], at[1] - up * 6, at[2]], aim: [aim[0], aim[1] - up * 6 + Math.tan(up) * l, aim[2]], wide: own.wide * (1 + up * 0.7), up: spun(own.up, c, n) }
 }
 const spun = ([x, y, z]: V3, c: number, n: number): V3 => [x * c + z * n, y, z * c - x * n]

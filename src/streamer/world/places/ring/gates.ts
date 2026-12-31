@@ -3,7 +3,7 @@ import { COATS } from '../../isle/coats'
 import { gate } from '../../isle/folder'
 import { narrow } from '../../ride/narrow'
 import type { Site } from '../../types'
-import { bar, onTheBar } from './bar'
+import { bar, onTheBar, watched } from './bar'
 
 /** The six folders, 11 m outside the ring: where, and the way out of the place, towards the Heap. */
 export const GATES = [
@@ -26,4 +26,5 @@ export function gates(site: Site): void {
   const hung = turned([0, site.land(0, 176), 176], Math.PI / 2)
   site.actor(bar(hung))
   onTheBar(site, hung)
+  site.lens(watched(hung))
 }

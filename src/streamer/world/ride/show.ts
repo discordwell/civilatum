@@ -1,16 +1,17 @@
 import type { Eye, Fall, Hang, State, V3, World } from '../types'
 import { fit, lastSeen } from './lent'
 import { past, sightOf } from './sight'
-import { DT, clamp } from './tuning'
+import { DT, clamp, wrap } from './tuning'
 import { faceAt, HANG, middleOf } from './hang'
 import { around, round, type Round } from './round'
+import { cheeseOf } from './skid'
 import { headway, untilDown } from './splat'
 import { along } from './turns'
 import { waterAt } from './water'
 
 // The eye when he and his cheese have parted, or are about to. While he hangs by his paws (ride/hang.ts) it is right beside him, a little below, with everything he
-// could fall into behind him. When he falls it stays where it was and only turns; but when he falls far it dives after him and looks down past his face at what is
-// coming, and for the last moment it is quite near. It wraps the eye behind him (ride/eye.ts), which goes on by itself all the time, and gives back to it softly.
+// could fall into behind him. When he falls it stays where it was, turns after him and closes on him, and there it stays until he has got up and turned to his wheel: he sits there and looks at whoever
+// has seen it. When he falls far it dives after him and looks down past his face at what is coming, and for the last moment it is quite near. It wraps the eye behind him (ride/eye.ts), which goes on by itself all the time, and gives back to it softly.
 
 interface Show {
   tick: number
@@ -24,8 +25,11 @@ interface Show {
   off: V3 | null
   /** How much of the way from him to there is free: it comes nearer quickly and goes back at leisure, and jumps neither way. */
   free: number
-  /** Ticks for which he has been hidden from there. */
+  /** Ticks for which he has been hidden from there; and whether it has given him back for that. */
   hid: number
+  lost?: boolean
+  /** Where he was when it last looked. */
+  him?: V3
   /** Where it was when it began to give him back; and how far round him his own is, if the straight way there goes through him. */
   gives?: Eye | null
   round?: Round | null
@@ -37,10 +41,12 @@ interface Show {
   goes?: Round
 }
 const shows = new WeakMap<State, Show>()
+/** So many metres between two looks he does not fall. */
+const ELSEWHERE = 12
 const T = {
   /** Seconds to him and back. */
   there: 0.3,
-  back: 0.8,
+  back: 1.1,
   round: 0.8,
   wide: 1.02,
   /** From here on, metres, it goes after him; so many metres behind him and above it is then, and for the last half second. */
@@ -48,13 +54,21 @@ const T = {
   after: [2.1, 4.5],
   close: [1.6, 2.9],
   last: 0.5,
-  /** Before he falls far it is never nearer to him than this. */
+  /** Before he falls far it is never nearer to him than this; and it does not let him get farther away than that. */
   room: 4.2,
+  leash: 7.5,
+  /** His wheel comes down beside him, and must not lie before his face: so far round him from it, in radians, as long as it is so near to him; and so fast it goes there. */
+  clear: 0.95,
+  beside: 3.4,
+  rounds: 1.5,
+  /** From his soles to his ears he is so many metres, lying or sitting, and takes so much of the height; but no lens is narrower than this. */
+  tall: 1.6,
+  fills: 0.45,
+  narrow: 0.36,
   /** Ticks until it turns after him as fast as it can: it does not begin with a jerk. */
   turns: 10,
-  /** So long he may be behind something, in ticks; and so long after he lies still it stays where it is, in seconds. */
+  /** So long he may be behind something, in ticks. */
   waits: 5,
-  stays: 0.15,
 } as const
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u
 const mix3 = (a: V3, b: V3, u: number): V3 => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
@@ -87,9 +101,18 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
   // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
   const [x, z] = [c.held[0] - him[0], c.held[2] - him[2]], away = Math.hypot(x, z)
-  if (!c.off && away < T.room && away > 0.1) {
-    const k = 1 + (T.room / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
+  if (!c.off && (away < T.room || away > T.leash) && away > 0.1) {
+    const k = 1 + (clamp(away, T.room, T.leash) / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
     if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
+  }
+  // Out from behind his wheel.
+  const it = cheeseOf(s, f).at, [hx, hz] = [c.held[0] - him[0], c.held[2] - him[2]], [ix, iz] = [it[0] - him[0], it[2] - him[2]]
+  if (!c.off && Math.hypot(ix, iz) < T.beside && Math.hypot(ix, iz) > 0.2) {
+    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), miss = T.clear - Math.abs(off)
+    if (miss > 0) {
+      const by = (Math.sign(off) || 1) * Math.min(miss, T.rounds * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
+      if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
+    }
   }
   let at = c.held
   let near = 0
@@ -110,11 +133,13 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   }
   // It turns after him a little late, and sooner the nearer it is.
   const begins = clamp((s.tick - f.tick) / T.turns)
-  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13) * begins))
+  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
   const far = Math.hypot(...sub(him, at))
-  const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(7.5 / Math.max(far, 1), 0.5, own.wide), shape)
+  const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(2 * Math.atan(T.tall / T.fills / 2 / Math.max(far, 1)), T.narrow, own.wide), shape)
   const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
-  return { at, aim, up, wide: mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), on: him }
+  // However fast he goes, all of him stays in it: it closes no more than it has turned after him.
+  const [a, h] = [sub(aim, at), sub(him, at)], off = Math.acos(clamp((a[0] * h[0] + a[1] * h[1] + a[2] * h[2]) / (Math.hypot(...a) * Math.hypot(...h) || 1), -1, 1))
+  return { at, aim, up, wide: Math.max(mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), Math.min(own.wide, 2 * (off + (T.tall * 0.6) / Math.max(far, 1)))), on: him }
 }
 
 /** It has gone down after him, and is not back yet. */
@@ -129,6 +154,10 @@ const falls = (s: State): Fall | null => (s.fall && s.ride.kind === 'wheel' && !
 export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean): Eye {
   const f = falls(s)
   let c = shows.get(s)
+  // Somebody has set him down somewhere else in the middle of his fall, out of the water and up on the road again: it is there at once, and does not fly after him through the hill.
+  const now = f?.him.at ?? s.ride.at
+  if (c?.him && s.tick - c.tick < 9 && Math.hypot(...sub(now, c.him)) > ELSEWHERE) shows.delete(s), (c = undefined)
+  if (c) c.him = now
   const gone = c ? s.tick - c.tick : Infinity
   if (!c || gone < 0 || gone > 90) {
     if (!s.hang && !f) return own
@@ -160,14 +189,16 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     c.hung = { eye: c.eye, tick: s.tick }
     return c.eye
   }
-  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined })
-  // It stays until he is up and runs; with something in between it gives him back at once.
-  const stays = f && s.tick < Math.min(f.up, f.still + T.stays / DT + (f.hit && f.hit.how !== 'puff' ? 600 : 0))
+  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false })
+  // It stays until he is up and runs, for he has something to say about it (hero/fall.ts); with something in between it gives him back at once.
+  const stays = f && s.tick < f.up && !c.lost
   if (stays && c.k > 0) {
     c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)
     c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + ticks : 0
     if (c.hid <= T.waits) return c.eye
+    // And not again in this fall, or it would go to and fro.
+    c.lost = true
   }
   if (c.hung) {
     const u = 1 - smooth(clamp((s.tick - c.hung.tick) * DT / T.round))
