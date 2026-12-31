@@ -1,0 +1,45 @@
+import type { State, V3, Wheel, World } from '../types'
+import type { Near } from './bodies'
+import { crossing, groundAt, touching } from './ground'
+import { clamp, DT, wrap } from './tuning'
+import { waterAt } from './water'
+
+// Whoever holds nothing but W in a corner turns round by himself to where it is open. Between the fronts of the western town he had rolled to and fro for fifteen seconds and more, and the
+// rescue out of the sky (safe.ts) never came, for he did move (2026-12-31).
+
+/** Ticks he has got nowhere, bumping into something all the time; so many metres are somewhere; and so fast he turns. */
+const PEN = { ticks: 130, bumps: 50, away: 3, turn: 2.6, tries: 150 }
+/** How far it has to be open, or else that far; how wide, on either side of him; and how much higher or lower the ground may be from one step to the next. */
+const OPEN = { far: [6.5, 3.4], wide: 0.7, step: 1.3 }
+
+/** Which way it is open, the nearest to where he looks; not straight on, where he has been trying. */
+function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefined): number | null {
+  const [x, y, z] = r.at
+  for (const far of OPEN.far) for (let k = 3; k <= 8; k++) for (const side of [1, -1]) {
+    const a = wrap(r.yaw + (side * k * Math.PI) / 8), [c, n] = [Math.cos(a), -Math.sin(a)], on = (d: number, up: number): V3 => [x + c * d, up, z + n * d]
+    if ((not !== undefined && Math.abs(wrap(a - not)) < 0.5) || crossing(w, near, on(0, y + 1.1), on(far, y + 1.1))) continue
+    let foot = y, goes = true
+    for (let d = 1.4; d <= far && goes; d += 1) {
+      const g = groundAt(w, near, x + c * d, foot + 1.6, z + n * d), water = waterAt(w, x + c * d, z + n * d)
+      goes = !!g && Math.abs(g.y - foot) < OPEN.step && (water === null || water < g.y + 0.5) && !touching(w, near, on(d, g.y + 1.1), OPEN.wide).some((t) => t.n[1] < 0.6)
+      if (g) foot = g.y
+    }
+    if (goes) return a
+  }
+  return null
+}
+
+export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], drives: boolean, blocked: boolean): void {
+  if (!drives || r.air > 12 || r.wet > 0.3 || r.cliff || s.rail || s.held || s.carry) return void (r.pen = undefined)
+  const p = (r.pen ??= { at: [r.at[0], r.at[2]], ticks: 0, bump: s.tick })
+  if (blocked) p.bump = s.tick
+  if (Math.hypot(r.at[0] - p.at[0], r.at[2] - p.at[1]) > PEN.away || (p.to === undefined && s.tick - p.bump > PEN.bumps)) return void (r.pen = undefined)
+  if (++p.ticks < PEN.ticks) return
+  // That was no way out either: another one.
+  if (p.to === undefined || (p.ticks - PEN.ticks) % PEN.tries === PEN.tries - 1) p.to = openWay(w, near, r, p.to) ?? undefined
+  if (p.to === undefined) return
+  const off = wrap(p.to - r.yaw)
+  r.yaw = wrap(r.yaw + clamp(off, -PEN.turn * DT, PEN.turn * DT))
+  // Neither the road behind the wall nor what lies there takes him back into it.
+  r.own = 90
+}
