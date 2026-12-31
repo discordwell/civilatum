@@ -48,7 +48,7 @@ vec3 ringed(vec2 p, vec2 to, float far){
  * sees others, and they move as he does. p is where one looks, how far round and how steep, and to is the same way on the map. at: how large it is there (0: there is none), and how far to the side of its middle and over its foot one looks.
  * blur: from how much smaller a picture it is taken: from 3 on they have no fibres.
  */
-vec4 hung(vec2 p, vec2 to, vec2 by, int ring, float base, float rise, float size, float part, float px, float blur, out vec3 at){
+vec4 tuft(vec2 p, vec2 to, vec2 by, int ring, float base, float rise, float size, float part, float px, float blur, out vec3 at){
   float far=ring==0?760.:ring==1?950.:1600.;
   vec3 there=ringed(p,to,far);
   p=there.xy+by;
@@ -97,7 +97,7 @@ vec3 heaven(vec3 d, float px){
   vec3 c=mix(low,top,smoothstep(0.,.8,up));
   // On the plan there are clouds too: somebody has marked where they go.
   vec3 at;
-  vec4 w=hung(p,to,vec2(0.),1,.13,.09,.17,.62,px,2.6,at);
+  vec4 w=tuft(p,to,vec2(0.),1,.13,.09,.17,.62,px,2.6,at);
   if(at.x>0.){ float k=(w.a-.5)*2.*${REACH}*at.x; c*=1.-.035*step(0.,k)-.16*(1.-smoothstep(px*.6,px*1.6,abs(k-px))); }
   return mix(c,top*.86,(1.-smoothstep(px*.6,px*1.4,abs(d.y)))*.7);
 #elif AS_CARD
@@ -106,7 +106,7 @@ vec3 heaven(vec3 d, float px){
   vec3 at, at2;
   float hang_=min(topClouds.w*1.25,1.), sway=sin(time*.5)*.002;
   // k: how far from the cut, less than nothing in the card.
-  vec4 w=hung(p,to,vec2(sway,0.),1,.14,.12,.19,hang_,px,1.5,at), fall=hung(p,to,vec2(-.02,.024),1,.14,.12,.19,hang_,px,4.,at2);
+  vec4 w=tuft(p,to,vec2(sway,0.),1,.14,.12,.19,hang_,px,1.5,at), fall=tuft(p,to,vec2(-.02,.024),1,.14,.12,.19,hang_,px,4.,at2);
   float k=at.x>0.?(.5-w.a)*2.*${REACH}*at.x:9.;
   c*=1.-.3*smoothstep(.35,.75,fall.a);
   float string_=(1.-smoothstep(px*.5,px*1.5,abs(at.y)))*step(1e-4,at.x)*step(at.x*.2,at.z);
@@ -196,7 +196,7 @@ vec3 heaven(vec3 d, float px){
   vec3 bright_=vec3(1.,.98,.9), dim=mix(mix(low,top,.3),shade,.35);
   for(int i=2;i>=0;i--){
     vec3 at;
-    vec4 w=hung(p,to,vec2(drift,0.),i,i==2?.012:i==1?.08:.15,.06,i==2?.075:i==1?.14:.24,part,px,3.,at);
+    vec4 w=tuft(p,to,vec2(drift,0.),i,i==2?.012:i==1?.08:.15,.06,i==2?.075:i==1?.14:.24,part,px,3.,at);
     if(w.a>.5) c=i==2||max(w.b,turn>0.?w.r:w.g)>.46?bright_:dim;
   }
 #else
@@ -237,11 +237,11 @@ vec3 heaven(vec3 d, float px){
 #else
   const float SMOOTH=0.;
 #endif
-  vec4 w=hung(p,to,by,2,.0,.065,.085*more,part*.55,px,SMOOTH,at);
+  vec4 w=tuft(p,to,by,2,.0,.065,.085*more,part*.55,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.42),w.a); }
-  w=hung(p,to,by,1,.07,.08,.15*more,part*.7,px,SMOOTH,at);
+  w=tuft(p,to,by,1,.07,.08,.15*more,part*.7,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.18),w.a); }
-  w=hung(p,to,by,0,.12,.07,.285*more,part,px,SMOOTH,at);
+  w=tuft(p,to,by,0,.12,.07,.285*more,part,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.05),w.a); }
 #endif
   return c;
