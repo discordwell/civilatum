@@ -205,7 +205,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       ground.bind(set.water, 4)
       ground.flood(cost)
     }
-    heaven(set, begin, view)
+    heaven(k, set, begin, view)
     k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), view.at, (p) => {
       begin(p)
       gl.uniform1f(p.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
@@ -262,8 +262,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   }
 
   /** The sky, behind everything there is already. */
-  function heaven(set: Programs, begin: (p: Pass) => void, view: View) {
+  function heaven(k: Kit, set: Programs, begin: (p: Pass) => void, view: View) {
     begin(set.sky)
+    if (set.sky.at('wool')) {
+      bindTexture(gl, 9, k.wool(), gl.TEXTURE_2D_ARRAY)
+      set.sky.int('wool', 9)
+    }
     gl.uniformMatrix3fv(set.sky.at('rays'), false, rays(view))
     gl.depthFunc(gl.LEQUAL)
     whole(gl)
@@ -298,7 +302,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     was('puddles: what moves')
     standing('puddles', k, set, view.vp, view.at, PLAINER, false, dress, undefined, see)
-    heaven(set, begin, view)
+    heaven(k, set, begin, view)
     if (k.live.he()) he(k, set, begin, s, view, height, 0)
     was('puddles: he')
     gl.disable(gl.SCISSOR_TEST)

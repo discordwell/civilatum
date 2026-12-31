@@ -5,7 +5,7 @@ import { BLOTS } from './marks'
 export const UNDERSKY = `
 vec3 undersky(vec3 c, vec3 d, float px, vec3 lit, vec3 dim){
   float down=max(-d.y,0.), t=(eye.y+90.)/max(down,.004), lod=clamp(log2(max(t*px/max(down,.004)*.5,1.)),0.,7.);
-  vec2 on=(eye.xz+d.xz*t)/560.+time*.0008, to=normalize(discNight.xz+1e-4)*.05;
+  vec2 on=(eye.xz+d.xz*t)/560.+time*.0008, to=discNight.xz*(.05/max(length(discNight.xz),1e-4));
   vec2 bent=on+(textureLod(marks,vec3(on*.41,${BLOTS}.),lod).rg-.5)*.35;
   vec3 u=textureLod(marks,vec3(bent,${BLOTS}.),lod).rgb, v=textureLod(marks,vec3(bent*3.1+.3,${BLOTS}.),min(lod+1.6,8.)).rgb, w=textureLod(marks,vec3(bent+to,${BLOTS}.),lod).rgb;
   float high=u.r*.6+u.g*.25+v.b*.15, slope=high-(w.r*.6+w.g*.25+v.b*.15);

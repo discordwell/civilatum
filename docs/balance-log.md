@@ -18,7 +18,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   - whoever let go of a key held for four ticks or more and then points 0.26 rad off the road's way, and farther than when he pressed it, is not pulled back for four seconds (or until the road runs his way again), unless an edge or water is beside the road;
   - whoever has not steered for eight seconds gets only what is within 0.3 rad and 2.4 m of his way, and is brought back to the road 34 m on;
   - a thumb or a stick up to 0.3 aside is led in part, before only up to 0.1.
-  - On the mountain the arrow takes nobody down who has held a key to the side within the last minute (before: three falls since the last such key were enough).
+  - On the mountain the arrow takes nobody down who has held a key to the side within the last minute (before: three falls since the last such key were enough). The same day it stopped taking anybody down at all: "the mountain is his".
 - **Why**: two strangers at their first ride: "what lies beside a road I can only reach by stopping and turning on the spot", seven times in ten minutes; "NO!! That was my mountain".
 - **Measured** (`ride/lure.check.ts`): 25 ticks of a key and then W: 70 % leave the road within five seconds, 26 before; only W: 20 % off it for more than two of ten seconds, 20 before; from 24 m away and 20 degrees beside something 57 % get it, 9 before; 10 degrees, 61 and 17. First minutes, W alone: the first gift after 18 s, 30 before.
 - **Expect**: more hats, gifts and riders in the first ten minutes, fewer who give up on one.
@@ -48,6 +48,29 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   Where they come off: exit (53 falls in 100 runs) second wire 38 %, ridge 30, first wire 26, mattress 6. Trail (17 in 100): last wagon 35 %, logs 29, oxen 24, first wagon 6, raft 6. Four hundred runs of trail before it had other shares each time: oxen 46 %, logs 32, last wagon 33 at the most.
 - **Expect**: a beginner falls where there is nothing under him but a wire, and nowhere else twice. These average and good hands hardly ever fall on exit: they see at once and steer exactly. What is left for whoever is good is the number on the carton and the pale one.
 - **Not known**: how often people fall off the wire. `BLOWS` is the number for it.
+
+## 2026-12-31: the mountain is his
+
+- **What** (`streamer/world/places/heap/way/`, `isle/first/comers/scruff.ts`, `isle/cursor/ramp.ts`):
+  - A fall on the way up sets him back 5 m, or to the plank or the canvas he was on (before: to where the act begins, up to 36 m). For 2.5 s nothing hits him, and what pushes comes back between the first second and then (`SPARES`). He gets up, and hauls himself up by his paws, with his face up the road.
+  - The arrow takes nobody down any more (before: 400 m, after three falls without a key to the side). At the fifth fall within 12 m and 90 s it lifts him 8 m on; whoever has never steered and falls three times in the storm or on the ramp hangs from it until he does; from the doormat it takes him up to the highest act he has been in.
+  - Second fall near the same spot, and not only in the same act: the push a third weaker, for whoever steers (`hard`), and he rights himself sooner (`rights`).
+  - The first slope: W is led along it (`LED` 34 degrees, before from the foot on not), a kerb outside, the crooked plate pushes 0.4 of what it did as long as he has not been past it (`SWAYS`), and he leans no farther than 0.86 of the edge there (`LEANS`).
+  - Tyres keep 0.95 m off the middle of the road (`side`). The first gust of all has 1.5 s more notice (`news`). In the air over the canvases a key carries him aside, 4.6 m/s at most, never past the next one (`carries`, `within` 1.5 m), and back over its middle once he is upright;
+    that is as hard as it was: of 280 taps of the right key, begun and held at every moment of the second and third flight, 70 end in a fall (62 before), those under 0.3 s or in the last third of a second. The very first tyre only rolls by, on his right. The beetle's ball leaps over whoever is only just up again.
+- **Why**: two strangers played for the first time (2026-12-31), and it was here that both would have closed the tab: the first slope, seven falls in 40 s; the arrow, 280 m from the top to 695.
+- **Expect**: beginners are up in half the time and fall a third as often; whoever looks away now and then falls half as often. Nothing changes for who is good at it. With W alone one sees five acts.
+- **Measured** (`way.check.ts 10`, rebuilt for this: in the real Big Cheese 1.0 with all that comes to him, from the doormat to the ring; `stranger` looks once in 55 to 100 ticks, `W` holds W and nothing else):
+
+  | | before | now |
+  |---|---|---|
+  | W | 10 of 10 carried off after 21 s, from 66 m; 3 falls, all on the first slope | nobody carried off; 7.7 falls, none on the first slope, then he hangs from the arrow in the storm, at 232 m of 291 |
+  | stranger | 82 s, 8.5 falls, at one spot 2.6 (most 4), back 36 m at most | 54 s, 4.5, 1.0 (1), 8 m |
+  | beginner | 103 s, 11.1 falls, 3.5 (5), 44 m | 52 s, 3.3, 1.1 (2), 10 m |
+  | beginner who looks away | 116 s, 12.5 falls, 3.7 (9), 2 of 10 carried off | 69 s, 6.8, 2.1 (5), 19 m, none |
+  | average | 44 s, 0.4 falls | 43 s, 0.2 |
+  | good | 43 s, none | 43 s, none (and none in 40 climbs) |
+  | over the canvases forward is not up in the picture (stranger) | 28% of the time | never |
 - **What happened**:
 
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over

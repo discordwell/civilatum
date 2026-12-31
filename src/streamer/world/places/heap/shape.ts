@@ -39,6 +39,8 @@ const wideAt = (b: number): number => {
   }
   return TERRACE.y
 }
+/** The bearing at which the first slope is over: a little before the planks. */
+const LED = 34
 /** What it is made of changes with the layer it goes through. */
 const FLOORS = {
   plate: { floor: 'plate', tint: [0.7, 0.76, 0.84] }, trail: { floor: 'wood', tint: [0.9, 0.64, 0.36] }, rally: { floor: 'road', tint: [0.4, 0.4, 0.5] },
@@ -48,8 +50,8 @@ export const wide: Road = {
   id: 'heap.wide', points: WIDE, wide: 8, wides: [8, 8, 8, 7.6, 7.4, 7.4, 7.6, 7.6, 7.4, 7.2, 7.2, 7.2, 7, 7, 7, 7, 7],
   // At the bottom somebody has put a brick under it (way/crooked.ts).
   banks: [0, 0, 0, 7, 14, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], steep: 9, main: true,
-  // Up to the foot of the mountain whoever does not steer is led. From there on he is not.
-  pull: (x, z) => (outAt(x, z) < 88 ? 0.06 : 1),
+  // Up the first slope whoever does not steer is led, as on every road. From where the first thing wants to tip him over he is not.
+  pull: (x, z) => (outAt(x, z) < 88 && bearing(x, z) > LED ? 0.06 : 1),
   gone: (x, z) => slid(bearing(x, z), outAt(x, z)) > 0.5,
   // Where one may roll is there to be seen before the mountain has its colours: a newcomer was thrown off "the middle of a slope" (2026-12-29).
   kept: true,
