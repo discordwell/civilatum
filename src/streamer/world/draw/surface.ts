@@ -282,6 +282,17 @@ void main(){
     } else { cover=floor(body*4.+grainy())*.25; if(cover<=0.) discard; }
   }
 #endif
+#if defined(LIVE) && !defined(HERO)
+  // Chalk on boards (places/flips/chalk): C.g is how hard it was pressed, and the length of its normal, .5 to 1, goes from one side of the stroke to the other. It stays on what stands out of the wood.
+  if(K==FLAT&&C.b<0.){
+    vec2 on_=vec2(dot(P.xz,vec2(-n.z,n.x)),P.y);
+    float side=abs(length(N)*4.-3.), rough=mix(.3,1.,smoothstep(.2,.7,C.g));
+    float body=C.g*(1.5-1.1*side*side)+rough*((blots(on_/vec2(.42,1.1)).r-.5)*1.3+(blots(on_/.19).g-.5)*1.1)-.12*rough+(blots(on_/vec2(7.3,3.1)).b-.5)*(1.-rough)*.5;
+    cover=floor(clamp(body,0.,1.)*4.+grainy())*.25;
+    if(cover<=0.||(film.y<.5&&cover<.5)) discard;
+    c=vec3(.9,.94,1.)*C.r;
+  }
+#endif
   vec3 at=P;
 #ifndef HERO
   bool leafy=K==LEAVES||K==CLOTH;
