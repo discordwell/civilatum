@@ -1,9 +1,10 @@
-import { add, ball, cross, dice, hex, len, mul, rod, sub, turned, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { add, ball, dice, hex, len, mul, rod, sub, turned } from '../../../deadwatch/ending/mesh'
 import { sized } from '../../cast/paint'
 import { kept } from '../../draw/kept'
 import { slab } from '../../signs/cut'
 import { kraft } from '../../things/packing'
-import { STUFF, type Actor, type Prop, type RGB, type Shot, type Site, type V3 } from '../../types'
+import { STUFF, type Actor, type Prop, type RGB, type Site, type V3 } from '../../types'
+import { glows } from './glows'
 import { printed, upperEdge } from './sides'
 import { beside } from './way/route'
 import { coloured } from './way/coloured'
@@ -13,20 +14,6 @@ import { coloured } from './way/coloured'
 /** As light: over 1 it shines past its edge. */
 const SHINES: readonly RGB[] = [[2.7, 1.8, 0.6], [2.9, 0.6, 0.35], [0.4, 2.3, 0.9], [0.6, 1.3, 2.9], [2.7, 1.2, 0.2]]
 const GLASS = [0xffc23a, 0xe8392e, 0x2fae5c, 0x2f7de0, 0xff8a1f].map(hex)
-const HALF = 0.16, STAYS = 0.0032
-
-/** Lights at these points, `much` of 0 to 1. With `running`, the tick, one after the other goes bright, in their order, `by` at a time. */
-export function glows(sink: Sink, shot: Shot, at: readonly V3[], much: number, running: number | null, by = 1, tints: readonly RGB[] = [SHINES[0]!]): void {
-  sink.room(at.length * 6)
-  const n = Math.ceil(at.length / by)
-  at.forEach((o, i) => {
-    const to = sub(shot.at, o), far = len(to), z = mul(to, 1 / (far || 1)), k0 = Math.floor(i / by)
-    const wave = running === null ? 0.7 : Math.max(0.22, 1 - (((running / 5 - k0) % Math.min(n, 9)) + Math.min(n, 9)) % Math.min(n, 9) * 0.3)
-    const k = Math.max(HALF, far * STAYS) * (0.8 + 0.7 * wave), x = mul(unit(cross([0, 1, 0], z)), k), y = mul(cross(z, unit(x)), k), c = mul(tints[i % tints.length]!, much * wave)
-    const p = (u: number, v: number): V3 => add(add(add(o, x, u), y, v), z, 0.3)
-    sink.quad(p(-1, 0), p(0, -1), p(1, 0), p(0, 1), z, c, STUFF.glow)
-  })
-}
 
 /** The posts along the outside of the way, in metres along it: drinking straws. Before them two tall ones, one on each side of where it begins. */
 const POSTS = [33, 41, 49, 57, 65] as const, ASIDE = 5.7, HIGH = 4.6

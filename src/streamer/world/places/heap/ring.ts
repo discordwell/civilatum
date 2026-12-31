@@ -117,8 +117,8 @@ const partOf = (id: string): Sink => {
 
 /** How long a hat is in the air on its way back to him, in ticks. */
 const FLIGHT = 46
-/** A strip of it hangs across the hole, the sticky side to whoever comes, right over his helmet: so high over what he rolls on is its middle, half of how high it is, and how far it hangs through. */
-const STRIP = { over: 3.95, half: 0.42, sags: 0.3 } as const
+/** A strip of it hangs across the hole, the sticky side to whoever comes, over his helmet and before his hats: so high over what he rolls on is its middle (the ramp climbs there: lower, it lies before his head as he goes on), half of how high it is, and how far it hangs through. */
+const STRIP = { over: 4.4, half: 0.42, sags: 0.3 } as const
 const REACH = (() => { const up = RING.at[1] + STRIP.over + STRIP.sags - mid; return Math.sqrt(RING.hole ** 2 - up ** 2) - 0.02 })()
 
 /** How far it is pulled along with him, in metres: as long as it holds his hats, and then to and fro. */

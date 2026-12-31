@@ -94,7 +94,7 @@ const some = ({ weather, well, lamp }: Partial<Look>, u: number): Partial<Look> 
 })
 
 /** The eye looks up at the strip and goes through the ring under it and all that hangs on it, so high over what he rolls on: from the tick on in which they stick to it. */
-const BELOW = 2.35
+const BELOW = 2.2
 function under({ at: [x, y, z], ...eye }: Eye, age: number): Eye {
   const [c, n] = [Math.cos(RING.yaw), Math.sin(RING.yaw)], [dx, dz] = [x - RING.at[0], z - RING.at[2]], past = dx * c - dz * n, aside = dx * n + dz * c
   // And right through its middle, or its wall fills half of the picture.
