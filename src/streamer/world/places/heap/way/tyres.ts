@@ -141,4 +141,6 @@ function spot(t: Rolls): V3 {
   return beside(t.d, t.aside + (t.hit ? Math.sign(t.v) * Math.abs(t.off) : t.off), T.r + 4 * T.high * u * (1 - u) - fell * 0.55)
 }
 export const rolling = (site: Site): void => site.actor(tyres)
+/** One leans on him just now: to which side, 1 to his right; 0 none. */
+export const leansOn = (s: State): number => { const on = (s.cast['heap.way.tyres'] as Me | undefined)?.on; return on && s.tick < on.till ? on.side : 0 }
 export const tyresOf = (s: State): readonly Rolls[] => (s.cast['heap.way.tyres'] as Me | undefined)?.all ?? []

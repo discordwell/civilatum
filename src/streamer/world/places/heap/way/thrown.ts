@@ -82,7 +82,7 @@ export function begin(s: State, act: number, catcher: number, soft: V3, gives: n
 export function onward(off: Off, seat: V3, yaw: number, radius: number): void {
   const { leaves, lands } = off, on = off.him[2]!.a, beside = off.it[2]!.a
   const back = Math.hypot(seat[0] - on[0], seat[2] - on[2]), down = Math.max(0, on[1] - seat[1] - T.middle)
-  const sits = leaves + 0.95 + back * 0.013 + 0.3 * Math.sqrt((2 * down) / T.g)
+  const sits = leaves + 0.95 + back * 0.013 + 0.6 * Math.sqrt((2 * down) / T.g)
   const scoop = sits + T.sits, last = scoop + T.rolls
   const sat = add(seat, [0, 1, 0], T.middle)
   const behind = add(add(seat, [Math.cos(yaw), 0, -Math.sin(yaw)], -2.7), [0, 1, 0], 1)

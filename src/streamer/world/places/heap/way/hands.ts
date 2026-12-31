@@ -1,4 +1,5 @@
 import { clamp, G, TURN, wrap } from '../../../ride/tuning'
+import { edgeOf } from '../../../ride/wheel'
 import type { Input, State } from '../../../types'
 import { onTrack } from '../ball'
 import { beetleOf } from '../beetle'
@@ -9,7 +10,7 @@ import { gustOf } from './gusts'
 import { breezeOf } from './high'
 import { type Here, locate, ROUTE, yawOf } from './route'
 import { SHOWS } from './spots'
-import { tyresOf } from './tyres'
+import { leansOn, tyresOf } from './tyres'
 
 // What somebody sees who goes up here, and hands that do what is right: the autopilot has them, and the people of the check see with these eyes.
 
@@ -97,9 +98,12 @@ export function climbs(s: State, helps = false): Input | null {
 
 /** From here on whoever comes up for the first time sees his keys, before anything has pushed him; until he is over the planks. */
 const FIRST = { from: 60, to: ACTS[1]!.to + 1 }
+/** So far over, as a part of the lean at which he goes over by himself, the key that brings him upright goes before any other. */
+const OVER = 0.55
 /** To which side what is here will push him in a moment, or is pushing him: 1 to the right, -1 to the left, 0 nothing, or one cannot say. */
 function comes(s: State, d: number): number {
   const id = ACTS[actAt(d)]?.id
+  if (id === 'tyres') return leansOn(s)
   if (id === 'gusts') return gustOf(s).lean > 0.25 ? gustOf(s).side : 0
   if (id === 'ramp') return breezeOf(s).scraps > 0.3 ? breezeOf(s).side : 0
   if (id === 'cloud') return cold(s).ah > 0.4 || cold(s).since < 0.5 ? 1 : 0
@@ -114,11 +118,13 @@ export function needs(s: State): number | null {
   // It holds him and waits: one, and the other.
   if (holdsHim(s)) return s.tick % 80 < 40 ? -1 : 1
   if (me.off || s.fall || (s.held && s.held !== BOUNCE)) return null
-  const d = locate(r.at, 8)?.d ?? 0, k = actAt(d), first = me.knows < 2 && d > FIRST.from && d < FIRST.to
+  const here = locate(r.at, 8), d = here?.d ?? 0, k = actAt(d), first = me.knows < 2 && d > FIRST.from && d < FIRST.to
   const push = k >= me.knows ? comes(s, d) : 0
   const now = first || push || (k >= me.knows && k > 0 && r.trouble > 0) || (d > 0 && me.again >= SHOWS) || (me.act >= 0 && me.alone && s.tick - me.steered >= 60 * 60)
-  if (!now) return null
-  if (push) return -push
+  if (!now || !here) return null
+  // About to go over there is only one right key, wherever the road goes: he hung far to the left, and A had been lit ("I did what the yellow key told me", a stranger, 2026-12-31).
+  if (Math.abs(r.lean) > OVER * edgeOf(s, r)) return -Math.sign(r.lean)
+  if (push) return -push * (Math.cos(r.yaw - here.yaw) < 0 ? -1 : 1)
   const off = sees(s)
   return off === null ? null : Math.abs(off) < 0.1 ? 0 : Math.sign(off)
 }

@@ -73,7 +73,9 @@ const bounce: Actor<Me> = {
       me.x += (r.v * 0.35) / 60
       r.at = add(add(add(f.o, f.x, me.x), f.z, me.z), [0, 1, 0], -sag(t))
       r.turn += (r.v * 0.35) / 60
+      // It straightens him before it throws him over to the other side: else one sees him hang to the side of the last one, and it asks for the wrong key.
       if (me.flops) r.lean += (me.flops * T.flat - r.lean) * 0.4
+      else r.lean *= 0.72
       if (t < T.sinks) return
       if (!me.flops) return throws(me, s)
       s.held = null

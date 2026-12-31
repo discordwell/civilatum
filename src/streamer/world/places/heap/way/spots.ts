@@ -68,12 +68,15 @@ export const lifted = (s: State): void => {
   if (me) Object.assign(me, { spills: [], again: 0, alone: 0, rose: s.tick })
 }
 
-/** Where somebody comes down who wants off something with nothing under it: beside it, on the mountain's outer side, where he can stand. */
+/** Where somebody comes down who wants off: below where he was, in the meadow at the mountain's foot; so far from its middle. In the rubble half way down there was a beam or a sheet before his face. */
+const MEADOW = [93, 97, 101, 90] as const
 export function offIt(w: World, here: Here): Seat {
-  const out = Math.atan2(-here.go[0], -here.go[2])
-  for (const far of [13, 16, 20, 24]) {
-    const p = beside(here.d, far), g = w.solid.under(p[0], here.at[1] + 1, p[2])
-    if (g && g.n[1] > 0.8) return { d: here.d, at: [p[0], g.y, p[2]], yaw: out }
+  const { at: [x, y, z], go } = here, out = Math.atan2(-go[0], -go[2]), [c, n] = [Math.cos(out), -Math.sin(out)]
+  for (const r of MEADOW) {
+    // Straight out until he is so far from the middle.
+    const b = x * c + z * n, far = -b + Math.sqrt(Math.max(0, b * b - x * x - z * z + r * r))
+    const p: V3 = [x + c * far, y, z + n * far], g = w.solid.under(p[0], y + 1, p[2])
+    if (g && g.n[1] > 0.9 && g.y > 2 && g.y < 11 && !w.solid.touch([p[0], g.y + 1.6, p[2]], 1.2).length) return { d: here.d, at: [p[0], g.y, p[2]], yaw: out }
   }
   return seat(JOY.kerb)
 }

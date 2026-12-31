@@ -7,7 +7,8 @@ import { begin as plays } from '../../../isle/first'
 import { buildNow } from '../../../land/build'
 import { lens } from '../../../land/lens'
 import { create, eyeOf, step } from '../../../ride'
-import type { Input, State, World } from '../../../types'
+import { edgeOf } from '../../../ride/wheel'
+import type { Input, State, Wheel, World } from '../../../types'
 import { onTrack, trackOf } from '../ball'
 import { ballAt, beetleOf } from '../beetle'
 import { ACTS, refereeOf } from './acts'
@@ -189,6 +190,22 @@ describe('the way up the Heap', () => {
     run(s, { drive: 1 }, 4, (q) => !!refereeOf(q)!.off)
     run(s, { drive: 1 }, 5, (q) => !refereeOf(q)!.off)
     expect(Math.abs(along(s) - centre(2))).toBeLessThan(2)
+  })
+
+  // He hung far over to the left, and A was lit: "I did what the yellow key told me. NOT FAIR" (the same one).
+  it('never lights the key that would throw him', () => {
+    let seen = 0
+    for (const seed of [1, 2, 3]) {
+      const s = at(60, seed)
+      run(s, { drive: 1 }, 45, (q) => {
+        const key = needs(q), r = q.ride as Wheel
+        if (key === null || q.held || Math.abs(r.lean) < 0.75 * edgeOf(q, r)) return false
+        seen++
+        expect(key, `tick ${q.tick}, at ${along(q).toFixed(0)} m, leans ${r.lean.toFixed(2)}`).toBe(-Math.sign(r.lean))
+        return false
+      })
+    }
+    expect(seen).toBeGreaterThan(100)
   })
 
   // It had stood there, as large as he is, before whoever began right at the planks (a picture, 2026-12-31).
