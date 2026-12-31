@@ -230,7 +230,7 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
     stalk(p, near, 0.018, [0.42, 0.5, 0.26])
     const red = (u: number, v: number): RGB => blend(blend([0.16, 0.03, 0.05], [0.62, 0.1, 0.06], step(0.06, 0.34, v)), [0.7, 0.2, 0.11], v * (1 - Math.abs(u) * 0.5))
     // Two broad petals outside and two within that stand higher, like silk that has been crumpled.
-    for (let k = 0; k < 4; k++) outlined(p, (k * Math.PI) / 2, bowl(0.6 * (0.97 + 0.03 * k), 0.92, k % 2, [[0, 1, 2, 3, 4, 5, 7], [0, 2, 3, 5, 6], [0, 3, 6]][near]!), [8, 3, 1][near]!, 0.29, near ? 0.03 : 0.1, red, 0.95)
+    for (let k = 0; k < 4; k++) outlined(p, (k * Math.PI) / 2, bowl(0.6 * (0.97 + 0.03 * k), 0.92, k % 2, [[0, 1, 2, 3, 4, 5, 7], [0, 1, 2, 3, 5, 7], [0, 3, 6]][near]!), [8, 4, 1][near]!, 0.29, near ? 0.06 : 0.1, red, 0.95)
     if (near < 2) {
       dome(p, 1, 0.075, 0.15, (v) => blend([0.34, 0.42, 0.2], [0.44, 0.48, 0.28], v), 0, 'seed')
       const n = near ? 9 : 24
@@ -345,10 +345,13 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
       trefoil(p, near, 0, to, 0.15 + 0.07 * roll(), roll() * TAU, 0.05)
     }
   },
-  // A cushion: many small stars that point outwards.
+  // A cushion of three humps, close as velvet: short stars that stand so near to one another that one sees no ground between them.
   moss(p, near) {
-    p.sheet((u, v) => { const a = (v * Math.PI) / 2; return [Math.cos(u * Math.PI) * 0.42 * Math.cos(a), 0.2 * Math.sin(a) - 0.02, -Math.sin(u * Math.PI) * 0.36 * Math.cos(a)] }, { part: 'seed', net: [[12, 7, 5][near]!, [4, 2, 1][near]!], colour: (_, v) => blend([0.16, 0.24, 0.07], [0.3, 0.42, 0.1], v), at: 0, thin: 0.2 })
-    if (near < 2) for (const [i, [x, y, z]] of spread(near ? 46 : 150, 0, 0.5).entries()) spike(p, [x * 0.41, y * 0.19 - 0.02, z * 0.35], [x * 0.5, 0.75, z * 0.5], (near ? 0.11 : 0.075) * (0.8 + 0.4 * ((i * 0.37) % 1)), near ? 0.026 : 0.014, (_, v) => blend([0.26, 0.38, 0.09], [0.52, 0.6, 0.17], v), { part: 'hair', at: 0, along: 1, thin: 0.6 })
+    const roll = dice(63)
+    for (const [ox, oz, k] of [[0, 0, 1], [0.34, 0.12, 0.68], [-0.2, 0.3, 0.58]].slice(0, near === 2 ? 1 : 3) as [number, number, number][]) {
+      p.sheet((u, v) => { const a = (v * Math.PI) / 2; return [ox + Math.cos(u * Math.PI) * 0.36 * k * Math.cos(a), 0.15 * k * Math.sin(a) - 0.02, oz - Math.sin(u * Math.PI) * 0.32 * k * Math.cos(a)] }, { part: 'hair', net: [[10, 6, 5][near]!, [3, 2, 1][near]!], colour: (_, v) => blend([0.2, 0.29, 0.08], [0.36, 0.48, 0.13], v), at: 0, thin: 0.3 })
+      if (near < 2) for (const [x, y, z] of spread(Math.round((near ? 80 : 300) * k), 0, 0.5)) spike(p, [ox + x * 0.35 * k, y * 0.145 * k - 0.02, oz + z * 0.31 * k], [x * 0.6 + (roll() - 0.5) * 0.5, 0.7, z * 0.6 + (roll() - 0.5) * 0.5], (near ? 0.08 : 0.07) * (0.6 + 0.8 * roll()), near ? 0.016 : 0.008, (_, v) => blend([0.3, 0.42, 0.1], [0.5, 0.6, 0.18], v), { part: 'hair', at: 0, along: 1, thin: 0.7 })
+    }
   },
 }
 

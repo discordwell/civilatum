@@ -47,7 +47,7 @@ const TURF: readonly Rings[] = [
 
 /** For each quality: up to how many metres the finest net of a plant is drawn, the second and the last; and how many of them there are far off. */
 const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [
-  { near: [6.5, 15, 120], far: 0.3 }, { near: [0, 13, 80], far: 0.3 }, { near: [0, 8, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
+  { near: [6.5, 15, 120], far: 0.3 }, { near: [3.5, 12, 80], far: 0.3 }, { near: [0, 9, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
 ]
 /** The far rings of high grass are kept in squares so many times as large. */
 const BROAD = 4
