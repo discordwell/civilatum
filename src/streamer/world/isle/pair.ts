@@ -107,6 +107,8 @@ interface Pair {
   next: number; cost: number; best: V3 | null; again: number; stirred: boolean; /** So much of a face was hidden there from the beginning. */ hid: number; /** As far as the lens is open now. */ wide: number
   /** Where the eye is, where it came from, and since when; and how high he is with whoever still sits on him, a little later than that is so. */
   o: V3 | null; from: V3 | null; went: number; high: number
+  /** Over which shoulder of his it looks at whoever is next, and how near behind him. */
+  onward?: { side: number; k: number }
 }
 const pairs = new WeakMap<State, Pair>()
 const room_ = new Sink()
@@ -208,15 +210,33 @@ export function onwardEye(w: World, s: State, own: Eye): Eye | null {
   if (!to || age < ONWARD) return null
   const { at, yaw } = s.ride, far = Math.hypot(to[0] - at[0], to[2] - at[2]), a = Math.atan2(at[2] - to[2], to[0] - at[0])
   if (age > HALT && (Math.abs(wrap(yaw - a)) > OVER_HIM.off || far < OVER_HIM.near)) return null
-  const from: V3 = [at[0], at[1] + 2.4, at[2]]
-  // As far behind him as there is room.
-  for (const k of [1, 0.8, 0.62]) {
-    const [x, y, z] = shoulder(at, to, k), o: V3 = [x, Math.max(y, heightAt(w.land, x, z) + 1.4), z]
-    if (past(sightOf(w, s), from, o) < 1 || w.solid.touch(o, 0.5).length) continue
-    const { eye } = photo(own, o, { ...HIM, at, high: HIM.high + towerHigh(s) }, { at: to, high: 3, half: 1.6, face: [0, 1] }, own.shape ?? 16 / 9)
+  const shape = own.shape ?? 16 / 9, he: One = { ...HIM, at, high: HIM.high + towerHigh(s) }, him: One = { at: to, high: 3, half: 1.6, face: [0, 1] }, me = pairs.get(s)
+  const over = (side: number, k: number): Eye | null => {
+    const [x, y, z] = shoulder(at, to, k, side), o: V3 = [x, Math.max(y, heightAt(w.land, x, z) + 1.4), z]
+    if (past(sightOf(w, s), [at[0], at[1] + 2.4, at[2]], o) < 1 || w.solid.touch(o, 0.5).length) return null
+    const { eye } = photo(own, o, he, him, shape)
     return { ...eye, wide: Math.max(eye.wide, OVER_HIM.wide), also: to }
   }
-  return null
+  /** How much of the two of them somebody covers who still stands there: a duck as large as a car had sat right before the lens. */
+  const covered = (eye: Eye): number => {
+    const all = me ? [...me.about, ...me.moving, ...moves(me.hers, null, s, eye, room_, new Set())] : []
+    const see = (p: V3, low: number, top: number): ReturnType<typeof seen> => seen(eye, all, { foot: [p[0], p[1] + low, p[2]], top: [p[0], p[1] + top, p[2]], half: 0.7, under: 0 }, shape)
+    const his = see(at, 0.6, 3.7)
+    // Whoever is next, and what he thinks of over his head, count for more: they are what it is about.
+    return his.hid + Math.max(0, his.near - 0.12) + see(to, 0.1, 1.2).hid * 1.5 + see(to, 1.4, 4.2).hid * 1.5
+  }
+  // Once, as it cuts there: as far behind him as there is room, and over that shoulder over which one sees both.
+  const kept = me?.onward && over(me.onward.side, me.onward.k)
+  if (kept) return kept
+  let best: { eye: Eye; dear: number } | null = null
+  for (const side of [1, -1]) for (const k of [1, 0.8, 0.62]) {
+    const eye = over(side, k)
+    if (!eye) continue
+    const dear = covered(eye) + (side < 0 ? 0.12 : 0) + (1 - k) * 0.3
+    if (!best || dear < best.dear) { best = { eye, dear }; if (me) me.onward = { side, k } }
+    break
+  }
+  return best?.eye ?? null
 }
 /** The way he will look when he stands. */
 const wayOf = (way: readonly V3[]): number => { const [a, b] = [way.at(-2)!, way.at(-1)!]; return Math.atan2(a[2] - b[2], b[0] - a[0]) }

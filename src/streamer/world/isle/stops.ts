@@ -102,14 +102,16 @@ export function offRoad({ land }: World, [x, , z]: V3): number {
 /** Nobody waits in the middle of another road. */
 const onRoad = (w: World, p: V3): boolean => offRoad(w, p) < 0.5
 
+/** So long are the posts of a sign that somebody small stands on: it ends where his feet are (lift.ts `highAt`). With the long ones he had stood in the middle of BUS. */
+const LOW = 0.97
 const signs = new Map<string, Sink>()
 /** The sign beside him, its face to whoever comes; and what he has brought for the wait. */
 function stopSign(sink: Sink, { at, yaw, n }: Stop, { waits, perches }: Lift): void {
-  const text = NO[Math.min(n, NO.length - 1)]!
-  let sign = signs.get(text)
+  const text = NO[Math.min(n, NO.length - 1)]!, post = perches ? LOW : 2.1, key = `${post} ${text}`
+  let sign = signs.get(key)
   if (!sign) {
-    signs.set(text, (sign = new Sink()))
-    board('BUS', 'green', { under: text, high: 0.7, post: 2.1 }).draw(sign)
+    signs.set(key, (sign = new Sink()))
+    board('BUS', 'green', { under: text, high: 0.7, post }).draw(sign)
   }
   const f = turned(at, yaw)
   // Beside him, or under him.

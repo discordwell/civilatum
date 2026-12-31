@@ -14,8 +14,8 @@ import { metresTo, nextTo, onTheWay } from './route'
 
 /** Ticks after somebody has got off at which the next one is there: behind the light, and behind whoever looks. If there was no room, so often once more, for so long. */
 const COMES = 66, TRIES = 24, GIVES_UP = 60 * 9
-/** So far off he stands, the best first, in metres; so near to a road, at best; and so far from everybody else who waits. */
-const FAR = [24, 28, 20, 34, 42, 50, 57], BESIDE = 9, APART = 12
+/** So far off he stands, the best first, in metres: whoever is small nearer, for on a phone a duckling at thirty metres is a dot. So near to a road, at best; and so far from everybody else who waits. */
+const FAR = { small: [16, 19, 23, 28, 34, 42, 50], large: [22, 26, 19, 32, 40, 48, 56] } as const, SMALL = 1.7, BESIDE = 9, APART = 12
 /** So many are home before those come to the road who have a place of their own to be found at (Lift.rooted). */
 const FOUND = 4
 /** Whoever has one of these as his way there has one that is worth it, in metres. */
@@ -40,11 +40,11 @@ function whom(w: World, s: State, last: string, home: V3): { a: LiftActor; me: L
   }).filter(({ dear }) => dear < 6).sort((a, b) => a.dear - b.dear)
 }
 
-/** From behind the mouse's shoulder: so far behind him, to his right, and so high over his foot. There one sees who it is (pair.ts). */
-const SHOULDER = { back: 6.7, right: 1.9, up: 3.1 }
-export function shoulder(at: V3, to: V3, k = 1): V3 {
-  const a = Math.atan2(to[2] - at[2], to[0] - at[0]), [c, n] = [Math.cos(a), Math.sin(a)]
-  return [at[0] - c * SHOULDER.back * k - n * SHOULDER.right, at[1] + SHOULDER.up, at[2] - n * SHOULDER.back * k + c * SHOULDER.right]
+/** From behind the mouse's shoulder: so far behind him, beside him (`side`: 1 to his right, -1 to his left), and so high over his foot. There one sees who it is (pair.ts). */
+const SHOULDER = { back: 6.7, beside: 2.3, up: 3.1 }
+export function shoulder(at: V3, to: V3, k = 1, side = 1): V3 {
+  const a = Math.atan2(to[2] - at[2], to[0] - at[0]), [c, n] = [Math.cos(a), Math.sin(a)], r = SHOULDER.beside * side
+  return [at[0] - c * SHOULDER.back * k - n * r, at[1] + SHOULDER.up, at[2] - n * SHOULDER.back * k + c * r]
 }
 
 /** What is drawn there and not solid, so that no ray knows of it: poppies as high as a house. The next one had stood right behind them (a stranger, 2026-12-31). */
@@ -85,7 +85,7 @@ function about(w: World, s: State): Stands[] {
 }
 /** Does one see that one from there, and what he thinks of over his head? */
 function seen(w: World, all: readonly Stands[], eye: V3, o: V3, tall: number): boolean {
-  return [tall * 0.6, tall + 1.6].every((h) => {
+  return [tall * 0.6, tall + 1.2, tall + 3].every((h) => {
     const to = over(o, h), [dx, dz] = [to[0] - eye[0], to[2] - eye[2]], l = dx * dx + dz * dz
     return !w.solid.ray(eye, to) && all.every(({ x, y, z, high, r }) => {
       const u = ((x - eye[0]) * dx + (z - eye[2]) * dz) / l
@@ -97,9 +97,9 @@ function seen(w: World, all: readonly Stands[], eye: V3, o: V3, tall: number): b
 }
 
 /** Where he stands: on level, dry ground that one can roll straight to from here, in sight, beside a road that leads where he wants to be. */
-function where(w: World, s: State, goal: V3, home: V3, tall: number): { at: V3; yaw: number } | null {
-  const { at } = s.ride, on = onTheWay(w, at, goal, 34), to = Math.atan2(on[2] - at[2], on[0] - at[0]), others = liftsOf(w).flatMap(({ id }) => { const me = meOf(s, id); return me && me.does !== 'rides' && me.at[1] > -100 ? [me.at] : [] })
-  const tries = FAR.flatMap((d, i) => [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, 3].map((k) => ({ d, a: to + k, dear: Math.abs(k) + i * 0.16 }))).sort((a, b) => a.dear - b.dear)
+function where(w: World, s: State, goal: V3, home: V3, high: number, size: number): { at: V3; yaw: number } | null {
+  const { at } = s.ride, tall = high + size, on = onTheWay(w, at, goal, 34), to = Math.atan2(on[2] - at[2], on[0] - at[0]), others = liftsOf(w).flatMap(({ id }) => { const me = meOf(s, id); return me && me.does !== 'rides' && me.at[1] > -100 ? [me.at] : [] })
+  const tries = FAR[size < SMALL ? 'small' : 'large'].flatMap((d, i) => [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, 3].map((k) => ({ d, a: to + k, dear: Math.abs(k) + i * 0.16 }))).sort((a, b) => a.dear - b.dear)
   const all = about(w, s)
   for (const clear of [true, false]) for (const wide of [BESIDE, 60]) for (const { d, a } of tries) {
     const x = at[0] + Math.cos(a) * d, z = at[2] + Math.sin(a) * d, g = w.solid.under(x, at[1] + 7, z)
@@ -136,7 +136,7 @@ export function sendsNext(me: NextMe, w: World, s: State): void {
   while (measures(w, s));
   const home = meOf(s, me.last)!.at
   for (const { a, me: his, goal } of whom(w, s, me.last, home)) {
-    const high = highAt(a.lift), spot = where(w, s, goal, home, high + a.lift.tall)
+    const high = highAt(a.lift), spot = where(w, s, goal, home, high, a.lift.tall)
     if (!spot) continue
     Object.assign(his, { does: 'waits', since: s.tick, at: over(spot.at, high), yaw: spot.yaw, falls: [], saw: undefined, full: undefined, stop: { ...spot, n: (his.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
     return void Object.assign(me, { next: a.id, tick: s.tick })
