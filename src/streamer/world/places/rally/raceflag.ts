@@ -100,7 +100,7 @@ function flag(s: Sink, me: Flag, st: State, shot: Shot, hops: number): void {
   for (let i = 0; i < n; i++) {
     const [a, b] = [(i / n) * 2 - 1, ((i + 1) / n) * 2 - 1]
     s.quad(at(a, -1), at(b, -1), at(b, 1), at(a, 1), z, CLOTH, STUFF.flat)
-    s.quad(at(a, 1), at(b, 1), at(b, -1), at(a, -1), mul(z, -1), CLOTH, STUFF.cloth)
+    s.quad(at(a, 1, -0.03), at(b, 1, -0.03), at(b, -1, -0.03), at(a, -1, -0.03), mul(z, -1), CLOTH, STUFF.cloth)
   }
   // Which way that is in the picture: 0 straight on, to the left above it.
   const ahead = unit(sub(st.ride.at, shot.at)), way = st.ride.yaw + me.to, turn = wrap(way - Math.atan2(-ahead[2], ahead[0]))
