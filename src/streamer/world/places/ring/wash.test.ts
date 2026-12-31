@@ -62,3 +62,16 @@ test('nobody gets into a brush, however he steers', () => {
     expect(near, `steers at ${from}`).toBeGreaterThan(1.5)
   }
 }, 20000)
+test('it takes him along: whoever steers in there comes out at the other end, and has not fallen', () => {
+  for (const way of [1, -1] as const) for (const lean of [-1, 1]) {
+    let [most, last, falls, from] = [0, 0, 0, 0]
+    through(way, 16 / 9, (s, _e, here) => {
+      from ||= here
+      last = here
+      if (Math.abs(here - from) > 5) most = Math.max(most, Math.abs(whereOn(s.ride.at[0], s.ride.at[2]).side))
+      if (s.fall) falls++
+    }, (i) => ({ drive: 1, lean: i > 95 && i < 150 ? lean : 0 }))
+    expect(way > 0 ? last > OUT - 1 : last < IN + 1, `way ${way}, steers ${lean}: got to ${last.toFixed(0)}`).toBe(true)
+    expect([falls, most < 2.4]).toEqual([0, true])
+  }
+}, 20000)

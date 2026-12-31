@@ -24,6 +24,8 @@ const FOAM = 20 * 60, SHINE = 60 * 60
 const THICK = 1.9, PUSHES = 13
 /** So many metres over the road are free under the signs, and a little less, for Grandma holds up her parasol; and so far before the first and behind the last one they duck. */
 const LOW = HIGH - 0.8, DUCKS = 3.8
+/** What takes him along: so far beside the middle he may be, in metres; how fast it runs; how fast it turns him, in radians a tick, and draws him back, by so many metres at the most. */
+const BELT = { wide: 0.9, runs: 6, turns: 0.07, pulls: 1 } as const
 /** From there on one looks in at him: so far before the way in, until he is so far out of it again. */
 const LOOKS = { from: 2.2, to: 5.5 } as const
 /** The eye: so far before him and never nearer to the way out than that; so high; and so far to the side on which the last brush is not. */
@@ -99,6 +101,13 @@ export function wash(site: Site): void {
       }
       m.inside = inside
       if (!inside || r.kind !== 'wheel') return
+      // As in every car wash it takes him along, and nobody steers: one looks at him from before, where his left is on the right, and whoever steered was behind a brush at once (a stranger, 2026-12-31).
+      if (m.way) {
+        const p = along(here), off = p.yaw + (m.way < 0 ? Math.PI : 0) - r.yaw, aside = side - Math.max(-BELT.wide, Math.min(BELT.wide, side)), by = -Math.max(-BELT.pulls, Math.min(BELT.pulls, aside)) / 60 * 6
+        r.yaw += Math.max(-BELT.turns, Math.min(BELT.turns, Math.atan2(Math.sin(off), Math.cos(off)) * 0.2))
+        r.at = [r.at[0] + Math.sin(p.yaw) * by, r.at[1], r.at[2] + Math.cos(p.yaw) * by]
+        if (s.input.drive >= 0 && r.v >= 0 && r.v < BELT.runs) r.v += 0.12
+      }
       const forth = Math.cos(along(here).yaw - r.yaw) > 0 ? 1 : -1
       for (const b of BRUSHES) {
         // Nobody gets into one: whoever steered into it had stood there as a ghost behind its bristles (a stranger, 2026-12-31).
@@ -175,8 +184,10 @@ function froth(s: Sink, st: State, k: number, w: World): void {
   // Between two hats, on the last of them, and on every head above that.
   const all = [...towerOf(st), ...pile], wobble = st.tick * 0.05
   all.forEach((f, i) => {
-    const o = stooped(st, f.o), top = i === all.length - 1
-    ;(top ? HEAP : RIM).forEach(([aside, round, up, size], j) => {
+    // On his bare helmet it lies higher and closer together, or it hung over his eyes.
+    const top = i === all.length - 1, bare = all.length === 1, o = add(stooped(st, f.o), f.y, bare ? 0.2 : 0), close = bare ? 0.68 : 1
+    ;(top ? HEAP : RIM).forEach(([aside_, round, up, size], j) => {
+      const aside = aside_ * close
       // It goes lump by lump, the smallest first, and trembles.
       const left = Math.min(1, Math.max(0, k * 1.35 - (j % 5) * 0.07) * 3), r = size * left * (1 + 0.06 * Math.sin(j * 5 + i + wobble))
       if (r > 0.02) puff(s, turned(add(add(add(o, f.y, up * left), f.x, Math.cos(round + i) * aside), f.z, Math.sin(round + i) * aside), round), [r, r * 0.88, r], FOAM_, 8)
