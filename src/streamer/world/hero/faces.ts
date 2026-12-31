@@ -10,6 +10,10 @@ export const chance = (n: number): number => {
   return x - Math.floor(x)
 }
 
+/** From the one face to the other, 0 to 1. */
+export const turnsInto = (from: Face, to: Face, k: number): Face =>
+  Object.fromEntries(Object.entries(from).map(([part, much]) => [part, much + (to[part as keyof Face] - much) * k])) as unknown as Face
+
 /** What he feels, as one face each: all of it, so that one goes over into the other. `smile` is on top of the one he has by himself (rig.ts). */
 export const FACES = {
   calm: face({ shut: 0.06, low: 0.18, smile: 0.12 }),

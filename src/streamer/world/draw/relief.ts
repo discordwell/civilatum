@@ -1,6 +1,6 @@
 // What things are made of, close to: for each material a tile with the slope of its height in red and green, how light it is in blue and how much it shines in alpha. The graphics
 // card paints them once, while the page loads, so each may be as rich as one likes; its smaller copies level out by themselves, and nothing glitters far away.
-import { FULL, pass, type GL } from './gpu'
+import { FULL, pass, whole, type GL } from './gpu'
 
 /** Each tile: metres it covers, and the steepest slope it can keep (1 is 45 degrees; the less, the finer the steps). In the order of the stack. */
 export const RELIEFS = {
@@ -290,7 +290,7 @@ export function reliefs(gl: GL, side = 1024) {
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i)
       gl.viewport(0, 0, side, side)
       for (const what of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE]) gl.disable(what)
-      gl.bindVertexArray(null)
+      whole(gl)
       program.use()
       gl.uniform1i(program.at('layer'), i)
       gl.uniform1f(program.at('dot_'), 1 / side)

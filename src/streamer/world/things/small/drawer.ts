@@ -49,7 +49,7 @@ export const batteryLying = small('batteryLying', [0.84, 0.3, 0.32], (s, far) =>
 
 /** He thinks with his teeth. */
 function lid(s: Sink, far: boolean): void {
-  const n = far ? 9 : 20, blue = hex(0x24447a), part = new Sink()
+  const n = far ? 9 : 20, blue = hex(0x2d5ea3), part = new Sink()
   // Along x: its closed end at 0, its mouth at 0.88.
   const bite = ([x, y, z]: V3): V3 => {
     const flat = Math.exp(-(((x - 0.13) / 0.09) ** 2)), dents = [[0.07, 0.4], [0.13, -0.5], [0.17, 0.9], [0.22, 0.1], [0.1, 2.9], [0.18, 2.5], [0.24, 3.4]].reduce((d, [at, a]) => {
@@ -59,7 +59,7 @@ function lid(s: Sink, far: boolean): void {
     return [x, y * (1 - 0.38 * flat) * k, z * (1 + 0.16 * flat) * k]
   }
   const rows = (far ? [[0, 0], [0, 0.05], [0.13, 0.056], [0.3, 0.07], [0.8, 0.084], [0.88, 0.09], [0.88, 0.07], [0.4, 0]] : [[0.012, 0], [0.012, 0.016], [0.002, 0.02], [0, 0.044], [0.01, 0.054], ...Array.from({ length: 11 }, (_, i) => [0.03 + i * 0.026, 0.056 + i * 0.0014]), [0.5, 0.078], [0.8, 0.084], [0.805, 0.089], [0.87, 0.09], [0.88, 0.086], [0.88, 0.076], [0.874, 0.072], [0.4, 0.062], [0.4, 0]]) as [number, number][]
-  const wear = worn(blue, { under: hex(0x6d8bb8), rubbed: 0.7, dirt: hex(0x101a30), blots: 0.1, size: 0.12, dust: 0.08 })
+  const wear = worn(blue, { under: hex(0x86a6d2), rubbed: 0.7, dirt: hex(0x1a2c4e), blots: 0.1, size: 0.12, dust: 0.08 })
   const c = (p: V3, q: V3, deep: number): RGB => {
     // Bent plastic goes pale.
     const pale = clamp(Math.abs(deep) * 6) * smooth((0.32 - p[0]) / 0.1)
@@ -73,35 +73,31 @@ function lid(s: Sink, far: boolean): void {
 }
 export const penLid = small('penLid', [0.88, 0.2, 0.22], lid, { floor: 'rubber' })
 
-/** Broken in two. One half has rolled away. */
-function crayon(s: Sink, far: boolean): void {
-  const wax = hex(0xa62c2a), R = 0.066, n = far ? 8 : 18, up = { ...LYING, x: [0, 0, 1] as V3, y: [1, 0, 0] as V3, z: [0, 1, 0] as V3 }
-  const skin = worn(wax, { under: hex(0xcf6a58), rubbed: 1, dirt: hex(0x4a1515), dirty: 0.8, blots: 0.12, size: 0.06, dust: 0.08 }), fresh = worn(hex(0xc4554a), { blots: 0.25, size: 0.02, dust: 0 })
-  const paper = worn(hex(0xc2a06a), { under: hex(0xe2cfa6), rubbed: 1, dirt: hex(0x6d3f1e), blots: 0.1, size: 0.12, dust: 0.08 }), band = worn(hex(0x57261d), { under: hex(0xa8764f), blots: 0.14, size: 0.1 })
-  const half = (tip: boolean): Sink => {
-    const part = new Sink(), long = tip ? 0.37 : 0.4
-    // The break is at 0, rough; the other end is its point, or its flat foot.
-    const rows = (tip ? [[0, 0], [0, 0.03], [0, R * 0.8], [0.004, R], [long - 0.12, R], [long - 0.115, R * 0.86], [long - 0.02, 0.028], [long, 0.02], [long + 0.003, 0]] : [[0, 0], [0, 0.03], [0, R * 0.8], [0.004, R], [long - 0.01, R], [long, R - 0.01], [long, 0]]) as [number, number][]
-    const body = moved(turnedOn(rows, n), ([x, y, z]): V3 => {
-      // Drawn with, always held the same way: its point is flat on one side.
-      const flat = tip && y > long - 0.06 ? 0.55 * clamp((x + 0.03) / 0.06) * clamp((y - long + 0.06) / 0.05) * 0.04 : 0
-      return [x - 0, y < 0.005 ? (blot([x, 0, z], 0.026, tip ? 1 : 4) - 0.5) * 0.05 + x * 0.25 : y - flat, z]
-    })
-    paint(part, placed(body, up), (p, q, deep) => (p[0] < 0.012 ? fresh : skin)(p, q, deep), { soft: 38 })
-    const torn = (a: number) => 0.045 + 0.035 * Math.sin(a * 2 + 1) + 0.02 * Math.sin(a * 7) + 0.012 * Math.sin(a * 15), end = tip ? long - 0.15 : long - 0.035
-    const sleeve = net(far ? n : 30, far ? 1 : 7, (u, v) => {
-      const a = u * TAU, k = Math.round(v * (far ? 1 : 7)), low = torn(a), y = far ? [low, end][k]! : [low, low + 0.012, end - 0.1, end - 0.099, end - 0.06, end - 0.059, end - 0.002, end][k]!, r = R + 0.004 + (!far && k === 0 ? 0.008 * (1 + Math.sin(a * 5)) : 0) - (k === 7 ? 0.004 : 0)
-      return [Math.sin(a) * r, y, Math.cos(a) * r]
-    }, { round: true })
-    paint(part, placed(sleeve, up), (p, q, deep) => (!far && p[0] > end - 0.0995 && p[0] < end - 0.0595 ? band : paper)(p, q, deep), { stuff: STUFF.paper, soft: 50 })
-    if (far) paint(part, placed(turnedOn([[end - 0.1, R + 0.008], [end - 0.055, R + 0.008]], n), up), band, { stuff: STUFF.paper, soft: 50 })
-    return part
-  }
-  laid(s, half(true), turned([0.09, 0, 0.02], -0.12, 0.6, 0))
-  laid(s, half(false), turned([-0.02, 0, 0.09], Math.PI - 0.62, 2, 0))
-  if (!far) for (const [x, z, k] of [[0.03, 0.09, 1.2], [0.07, 0.16, 0.7], [0.0, -0.05, 0.9]] as const) paint(s, moved(turnedOn([[0, 0], [0, 0.012 * k], [0.012 * k, 0.014 * k], [0.02 * k, 0]], 5), ([a, b, d]) => [a + x + b * 0.4, b, d + z]), fresh, { soft: 30 })
+/** Broken in two: `tip` is the half with the point, the other one has its flat foot. Each is a thing of its own, for they fly off to different sides. */
+const crayon = (tip: boolean) => (s: Sink, far: boolean): void => {
+  const wax = hex(0xd0432f), R = 0.066, n = far ? 8 : 18, up = { ...LYING, x: [0, 0, 1] as V3, y: [1, 0, 0] as V3, z: [0, 1, 0] as V3 }
+  const skin = worn(wax, { under: hex(0xe58a6c), rubbed: 1, dirt: hex(0x6e1f18), dirty: 0.8, blots: 0.12, size: 0.06, dust: 0.08 }), fresh = worn(hex(0xe07058), { blots: 0.25, size: 0.02, dust: 0 })
+  const paper = worn(hex(0xe0b95c), { under: hex(0xf0dcae), rubbed: 1, dirt: hex(0x6d3f1e), blots: 0.1, size: 0.12, dust: 0.08 }), band = worn(hex(0x57261d), { under: hex(0xa8764f), blots: 0.14, size: 0.1 })
+  const part = new Sink(), long = tip ? 0.37 : 0.4
+  // The break is at 0, rough; the other end is its point, or its flat foot.
+  const rows = (tip ? [[0, 0], [0, 0.03], [0, R * 0.8], [0.004, R], [long - 0.12, R], [long - 0.115, R * 0.86], [long - 0.02, 0.028], [long, 0.02], [long + 0.003, 0]] : [[0, 0], [0, 0.03], [0, R * 0.8], [0.004, R], [long - 0.01, R], [long, R - 0.01], [long, 0]]) as [number, number][]
+  const body = moved(turnedOn(rows, n), ([x, y, z]): V3 => {
+    // Drawn with, always held the same way: its point is flat on one side.
+    const flat = tip && y > long - 0.06 ? 0.55 * clamp((x + 0.03) / 0.06) * clamp((y - long + 0.06) / 0.05) * 0.04 : 0
+    return [x - 0, y < 0.005 ? (blot([x, 0, z], 0.026, tip ? 1 : 4) - 0.5) * 0.05 + x * 0.25 : y - flat, z]
+  })
+  paint(part, placed(body, up), (p, q, deep) => (p[0] < 0.012 ? fresh : skin)(p, q, deep), { soft: 38 })
+  const torn = (a: number) => 0.045 + 0.035 * Math.sin(a * 2 + 1) + 0.02 * Math.sin(a * 7) + 0.012 * Math.sin(a * 15), end = tip ? long - 0.15 : long - 0.035
+  const sleeve = net(far ? n : 30, far ? 1 : 7, (u, v) => {
+    const a = u * TAU, k = Math.round(v * (far ? 1 : 7)), low = torn(a), y = far ? [low, end][k]! : [low, low + 0.012, end - 0.1, end - 0.099, end - 0.06, end - 0.059, end - 0.002, end][k]!, r = R + 0.004 + (!far && k === 0 ? 0.008 * (1 + Math.sin(a * 5)) : 0) - (k === 7 ? 0.004 : 0)
+    return [Math.sin(a) * r, y, Math.cos(a) * r]
+  }, { round: true })
+  paint(part, placed(sleeve, up), (p, q, deep) => (!far && p[0] > end - 0.0995 && p[0] < end - 0.0595 ? band : paper)(p, q, deep), { stuff: STUFF.paper, soft: 50 })
+  if (far) paint(part, placed(turnedOn([[end - 0.1, R + 0.008], [end - 0.055, R + 0.008]], n), up), band, { stuff: STUFF.paper, soft: 50 })
+  laid(s, part, turned([tip ? -0.185 : -0.2, 0, 0], 0, tip ? 0.6 : 2, 0))
 }
-export const crayonBroken = small('crayon', [0.82, 0.14, 0.38], crayon, { floor: 'rubber' })
+export const crayonTip = small('crayon', [0.38, 0.14, 0.15], crayon(true), { floor: 'rubber' })
+export const crayonEnd = small('crayonEnd', [0.41, 0.14, 0.15], crayon(false), { floor: 'rubber' })
 
 /** OOPS: half of it is gone, like most of what it took away. */
 function eraser(s: Sink, far: boolean): void {
@@ -119,13 +115,8 @@ function eraser(s: Sink, far: boolean): void {
   const card = drawnAlong([[-0.27, H, 0], [-0.264, H, 0], [-0.26, H, 0], [-0.1, H, 0], [0.02, H, 0], [0.1, H, 0]], rounded(W + 0.007, H + 0.006, 0.022, far ? 1 : 6), { open: true })
   paint(s, moved(card, ([x, y, z]) => [x > 0.05 ? cut(y, z) : x, Math.max(0, y), z]), (p, q, deep) => (p[0] < -0.262 && !far ? hex(0xa59e8c) : blue(p, q, deep)), { stuff: STUFF.card, soft: 40 })
   printed(s, onPlane({ o: [-0.09, 2 * H + 0.006, 0.0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'OOPS', { high: 0.1, fat: 0.95, wobble: 0.25, seed: 4, lift: far ? 0.007 : 0.004, colour: hex(0xd8cfb8), fine: far ? 0.07 : 0.035, far: far ? 1 : 0, shade: (p) => mix3(hex(0xd8cfb8), hex(0x34587f), smooth((blot(p, 0.07, 9) - 0.42 + (p[0] + 0.1) * 0.9) / 0.16)) })
-  if (far) return
-  for (const [x, z, a, k] of [[0.45, 0.16, 0.4, 1], [0.52, 0.02, 1.9, 0.7], [0.4, -0.2, 2.6, 0.85], [0.47, 0.27, 1.2, 0.55]] as const) {
-    const worm = smoothLine([[-0.05, 0.011, 0], [-0.02, 0.013, 0.012], [0.02, 0.012, -0.006], [0.05, 0.01, 0.008]], 9)
-    paint(s, placed(drawnAlong(worm, ring(0.012, 5), { size: (u) => 0.25 + 1.0 * Math.sin(u * Math.PI) ** 0.7, twist: (u) => u * 5 }), turned([x, 0, z], a), k), worn(hex(0x6a6668), { under: hex(0x9a9590), blots: 0.3, size: 0.02, dust: 0 }), { soft: 60 })
-  }
 }
-export const rubberUsed = small('rubber', [0.92, 0.186, 0.5], eraser, { floor: 'rubber' })
+export const rubberUsed = small('rubber', [0.71, 0.186, 0.33], eraser, { floor: 'rubber' })
 
 /** Old ivory, or what passed for it. Two sides that face each other make seven. */
 const PIPS: Readonly<Record<number, readonly P2[]>> = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, 1], [1, 1], [-1, -1], [1, -1]], 5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], 6: [[-1, 1], [-1, 0], [-1, -1], [1, 1], [1, 0], [1, -1]] }
@@ -200,9 +191,11 @@ function stick(s: Sink, far: boolean): void {
   paint(s, ribbon, tape, { stuff: STUFF.paper, soft: 50 })
   if (!far) paint(s, turnedOut(moved(ribbon, ([x, y, z]) => [x, y - 0.002, z])), tone(hex(0xb3a27a), 0.9), { stuff: STUFF.paper, soft: 50 })
   printed(s, onPlane({ o: [-0.22, 0.136, 0.0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), 'final', { high: 0.115, fat: 0.75, wobble: 0.6, seed: 9, lift: far ? 0.008 : 0.004, colour: hex(0x2c2a35) })
-  // Its cap, beside it, with the open side this way.
-  const cap = new Sink()
-  paint(cap, hollow(far ? [[0, 1], [0.28, 1]] : [[0, 0.86], [0.01, 0.95], [0.035, 1], [0.28, 1]], 0.13, 0.064, 0.032, 0.016, n), (p, q, deep) => (p[0] < 0.279 && Math.abs(p[2]) < 0.1145 && Math.abs(p[1]) < 0.0485 && p[0] > 0.014 ? hex(0x1b1c20) : shell(p, q, deep)), { stuff: STUFF.gloss, soft: 40 })
-  laid(s, cap, turned([0.1, 0, 0.27], -1.15, 0, 0))
 }
-export const memoryStick = small('memoryStick', [0.86, 0.16, 0.85], stick, { floor: 'rubber' })
+export const memoryStick = small('memoryStick', [0.86, 0.16, 0.42], stick, { floor: 'rubber' })
+/** Its cap. One sees into it. */
+export const stickCap = small('stickCap', [0.28, 0.13, 0.26], (s, far) => {
+  const shell = worn(hex(0x35373f), { under: hex(0x7c7d82), rubbed: 1, dirt: hex(0x16171c), blots: 0.12, size: 0.14, dust: 0.1 }), cap = new Sink()
+  paint(cap, hollow(far ? [[0, 1], [0.28, 1]] : [[0, 0.86], [0.01, 0.95], [0.035, 1], [0.28, 1]], 0.13, 0.064, 0.032, 0.016, far ? 1 : 3), (p, q, deep) => (p[0] < 0.279 && Math.abs(p[2]) < 0.1145 && Math.abs(p[1]) < 0.0485 && p[0] > 0.014 ? hex(0x1b1c20) : shell(p, q, deep)), { stuff: STUFF.gloss, soft: 40 })
+  laid(s, cap, turned([-0.14, 0, 0], 0))
+}, { floor: 'rubber' })

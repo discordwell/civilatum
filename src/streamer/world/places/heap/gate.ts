@@ -10,7 +10,7 @@ import type { State as Climb } from '../../../roll/types'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride'
 import type { Actor, Input, State, V3, Wheel } from '../../types'
-import { clamp, mix3, smooth } from '../../../deadwatch/ending/mesh'
+import { clamp, mix3, smooth, unit } from '../../../deadwatch/ending/mesh'
 import { notYet, stuck } from './ring'
 import { onTrack, trackOf, type Track } from './ball'
 import { bear, bearing, CLIMB, RAMP, RING } from './shape'
@@ -162,7 +162,9 @@ function glides(me: Gate, s: State, g: NonNullable<Gate['glide']>): void {
   // On his way out he turns round first, and until he has it rolls backwards.
   const round = Math.PI * smooth((IN.long - g.d - 0.2) / 3.4), yaw = g.to === 'in' ? heading : heading + round
   const rolls = g.v / 60 / r.radius * (g.to === 'in' ? 1 + (g.more ?? 0) * r.radius : -Math.cos(round))
-  Object.assign(r, { at: [at[0] + g.off[0] * near, at[1] + g.off[1] * near, at[2] + g.off[2] * near], yaw, v: g.v, lean: 0, leanV: 0, vy: 0, air: 0, turn: r.turn + rolls })
+  // Upright on what he rolls on: nobody else says so while he is held, and he had come in leaning as he had been at the ring.
+  const up = unit(mix3(r.up, unit([-go[0] * go[1], 1 - go[1] * go[1], -go[2] * go[1]]), 0.12))
+  Object.assign(r, { up, at: [at[0] + g.off[0] * near, at[1] + g.off[1] * near, at[2] + g.off[2] * near], yaw, v: g.v, lean: 0, leanV: 0, vy: 0, air: 0, turn: r.turn + rolls })
   if (g.to === 'in' ? g.d < IN.long : g.d > 2.4) return
   me.glide = null
   if (g.to === 'in') return enters(me, s)

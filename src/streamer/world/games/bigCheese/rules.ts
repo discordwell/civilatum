@@ -12,7 +12,6 @@ import { heightAt } from '../../solid'
 import type { Input, State, V3, Wheel, World } from '../../types'
 import { climbFrom, climbKeys, climbOf, climbShows, gateOf, partOf, shut, TOP } from '../../places/heap/gate'
 import * as opening from '../../places/plate/opening'
-import { goesUp } from '../../places/heap/way/hands'
 import { onTrack } from '../../places/heap/ball'
 import { ACTS } from '../../places/heap/way/acts'
 import { beside, locate, ROUTE, yawOf } from '../../places/heap/way/route'
@@ -274,7 +273,7 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (k === PRESS.empty) return empty(r.pause, s)
   // The hat he has clicked goes on top, and he looks up at it.
   if (k.startsWith(PRESS.wear)) {
-    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'lookUp', tick: s.tick }
+    if (choose(s, k.slice(PRESS.wear.length))) s.act = { kind: 'hat', tick: s.tick }
     return
   }
   if (!k.startsWith(PRESS.go)) return
@@ -295,7 +294,7 @@ const pause = (r: Rules): void => void (r.pause = { windows: 1, sure: 0 })
 function resume(r: Rules, s: State): void {
   if (r.odd.stuck && r.pause) return void (r.pause.windows = Math.min(12, r.pause.windows + 1))
   r.pause = null
-  if (s.act && ['shrug', 'sign', 'lookUp'].includes(s.act.kind)) s.act = null
+  if (s.act && ['shrug', 'sign', 'hat'].includes(s.act.kind)) s.act = null
 }
 /** Are you sure? He is not; and pressed again he says so. */
 function empty(p: Paused, s: State): void {
@@ -313,7 +312,7 @@ export function bot(r: Rules, s: State, w: World): Input {
   const round = (r.tour ??= setOut(s.seed))
   const keys = tour(round, s, w)
   // Up the mountain it takes other hands. He is on his way as long as they have him.
-  const up = goesUp(s)
+  const up = w.map.places.find((p) => p.id === 'heap')?.leads?.(s)
   if (up) round.since = s.tick
   return up ? { ...up, squeak: keys.squeak } : keys
 }

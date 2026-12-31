@@ -65,35 +65,34 @@ function inset(c: Course, u: number) {
 /** From how far under the way it hangs to how far over it. */
 const hangs = (c: Course, x: number): [low: number, high: number] => [x < 101 ? -8 : -4.8, above(c.shape, x) < 236 ? 3.4 : 0.2]
 /** A point of the wall behind the way, so high over that. */
-function wall(c: Course, x: number, u: number, h: number, smooth = false): V3 {
+function wall(c: Course, x: number, u: number, h: number): V3 {
   const [low, high] = hangs(c, x)
   const back = inset(c, u) - 0.52 * (high - h) / (high - low)
-  return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + (smooth ? 0 : fold(u, h)), floor(c, u) + h])
+  return spotAt([c.shape.bearing(u), c.shape.rad(u) - back + fold(u, h), floor(c, u) + h])
 }
 /** Up there it lies back to the foot of the next turn, or over the middle of it all: from above nobody looks into the Heap. `k`: 0 at its edge, 3 at the back. */
-function shelf(c: Course, x: number, u: number, k: number, smooth = false): V3 {
-  const edge = wall(c, x, u, hangs(c, x)[1], smooth), r = Math.hypot(edge[0], edge[2]), way = Math.max(0, r - (k / 3) * (above(c.shape, x) < 236 ? 5.2 : 9)) / r
-  return [edge[0] * way, edge[1] + (smooth || !k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
+function shelf(c: Course, x: number, u: number, k: number): V3 {
+  const edge = wall(c, x, u, hangs(c, x)[1]), r = Math.hypot(edge[0], edge[2]), way = Math.max(0, r - (k / 3) * (above(c.shape, x) < 236 ? 5.2 : 9)) / r
+  return [edge[0] * way, edge[1] + (!k ? 0 : 0.35 * fold(u * 1.4 + k * 2.2, k * 1.7) - 0.1), edge[2] * way]
 }
 export function lining(m: Sink, c: Course, x: number) {
-  const [low, high] = hangs(c, x), far = m instanceof Distant
-  const [across, up] = far ? [1, 1] : [3, Math.round((high - low) / 0.7)]
+  // From afar it has the same folds in larger steps: a smooth one ran through whatever lies on it.
+  const [low, high] = hangs(c, x), [across, up] = m instanceof Distant ? [1, Math.round((high - low) / 2.4)] : [3, Math.round((high - low) / 0.7)]
   const lies = (u: number, h: number): V3 => {
     const e = 0.12
     return unit(cross(sub(wall(c, x, u + e, h), wall(c, x, u - e, h)), sub(wall(c, x, u, h + e), wall(c, x, u, h - e))))
   }
-  const face = stand(c, x).z
   for (let i = 0; i < across; i++) for (let j = 0; j < up; j++) {
     const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => {
       const [u, h] = [x + (a / across) * 1.02, low + (b / up) * (high - low)]
-      return { o: wall(c, x, u, h, far), n: far ? face : lies(u, h) }
+      return { o: wall(c, x, u, h), n: lies(u, h) }
     })
     m.room(6)
     for (const k of [0, 1, 2, 0, 2, 3]) m.corner(...p[k].o, ...p[k].n, bag[(x * 3 + i + j * 2) % 3 < 0 ? 0 : (x * 3 + i + j * 2) % 3], STUFF.glass)
   }
   for (let i = 0; i < across; i++) for (let k = 0; k < 3; k++) {
     const [a, b] = [x + (i / across) * 1.02, x + ((i + 1) / across) * 1.02]
-    const [p, q, r, t] = [shelf(c, x, a, k, far), shelf(c, x, b, k, far), shelf(c, x, b, k + 1, far), shelf(c, x, a, k + 1, far)]
+    const [p, q, r, t] = [shelf(c, x, a, k), shelf(c, x, b, k), shelf(c, x, b, k + 1), shelf(c, x, a, k + 1)]
     const n = unit(cross(sub(q, p), sub(t, p)))
     m.quad(p, q, r, t, n[1] < 0 ? [-n[0], -n[1], -n[2]] : n, bag[(k + i) % 3], STUFF.glass)
   }

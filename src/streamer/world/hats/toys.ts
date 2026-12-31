@@ -45,12 +45,14 @@ export const wind = hat('windsock', 1.249, 0.73, 0.4, {
     { stuff: 'wire', paint: 'pole', bone: 'ring', line: { path: (t) => [-0.244, 0.96 + 0.226 * Math.sin(t * tau), 0.226 * Math.cos(t * tau)], r: 0.016, steps: 40, sides: 7, closed: true } },
     { stuff: 'cloth', paint: ['orange', 'white'], worn: 0.022, patch: (p) => Math.sin((p[1] / 1.5) * Math.PI * 5) * 0.09, seam: (p) => Math.abs(p[2]) + (p[0] < 0 ? 0.004 : 9), limb: { bones: ['mouth', 'belly', 'tail'], long: 1.5, r: (t) => 0.228 - 0.115 * t, flush: true } },
   ],
-}, ({ hat: f, t, m: { speed = 0, lean = 0, works = 0 } }) => {
+}, ({ hat, t, m: { speed = 0, lean = 0, works = 0 } }) => {
+  // At work the wind comes from behind him: round it goes on its pole, and points ahead.
+  const f = at(hat, WORLD.o, Math.PI * smooth(works * 1.4))
   const out = clamp(Math.abs(speed) / 7 + works), flaps = (u: number) => Math.sin(t * (5 + 4 * out) - u * 6)
   const p = (u: number): V3 => [-0.244 - (0.84 + 0.64 * out) * u, 0.96 - (0.678 - 0.626 * out) * u * u + 0.1 * u * flaps(u), -lean * 0.55 * u + 0.06 * flaps(u + 0.3) * u]
   // Its middle is where the two ends point to.
-  const [mouth, belly, tail] = bow(p(0), p(0.5), p(1)).map((g) => within(f, g))
-  return { bones: { mouth, belly, tail } }
+  const [mouth, belly, tail] = bow(p(0), p(0.5), p(1)).map((g) => within(f, g)), ring = at(f, [-0.244, 0.96, 0])
+  return { bones: { mouth, belly, tail, ring, ...({ hat: f } as object) } }
 })
 
 /** One of the race's, half as large (cast/figures/duck.ts): it squeaks when he does, and its own squeak blows it up. Its head stays where it is, for the next hat stands on it: on
@@ -122,7 +124,7 @@ export const disco = hat('disco', 1.237, 1, 0.05, {
 
 /** A tin box with paper stars on it, a spring, and a little man with a wooden head and wool behind his ears, who has been in there for years. */
 export const jack = hat('jack', 1.47, 0.99, 0.15, {
-  yaw: 0.45 - tau / 4, cell: 0.05, reach: 1.5, bones: { head: [0, 0, 0], coil: [0, 0, 0], crank: [0, 0.306, 0] },
+  yaw: 0.45 - tau / 4, cell: 0.05, reach: 2.8, bones: { head: [0, 0, 0], coil: [0, 0, 0], crank: [0, 0.306, 0] },
   paints: { blue: 0x2c7be0, red: 0xd8283c, gold: 0xf4b820, lemon: 0xffe45e, dark: 0x1f1a30, face: 0xffe6c4, nose: 0xee2436, wool: 0xff7f9c, steel: 0xb8c2d0, ink: INK },
   skins: [
     { stuff: 'tin', paint: 'blue', soft: 0.01, worn: (p) => 0.42 * bump(Math.abs(p[0]) - 0.44, 0.03) * bump(Math.abs(p[2]) - 0.48, 0.03) + 0.06, lumps: [{ at: [0, 0.33, 0], r: [0.44, 0.27, 0.48], box: 0.02 }] },
@@ -147,13 +149,14 @@ export const jack = hat('jack', 1.47, 0.99, 0.15, {
     { stuff: 'wire', paint: 'steel', bone: 'crank', line: { path: through([0, 0.306, -0.47], [0, 0.306, -0.6], [0, 0.32, -0.63], [0, 0.45, -0.635], [0, 0.48, -0.66], [0, 0.48, -0.7]), r: 0.022, steps: 22, sides: 8 } },
     { stuff: 'wood', paint: 'red', worn: 0.35, up: [0, 0, 1], bone: 'crank', lathe: { at: [0, 0.48, -0.69], axis: [0, 0, -1], sides: 16, rows: [[0, 0.03], [0.01, 0.05], [0.08, 0.062], [0.13, 0.045], [0.135, 0]] } },
   ],
-}, ({ hat: f, t, m: { works } }) => {
-  // On top of all he waits in there for the landing.
+}, ({ hat: f, t, m: { works, look = 0 } }) => {
+  // On top of all he waits in there for the landing, and then he is out as far as his spring lets him, twice his size and beside himself.
   const a = works === undefined ? (t + 0.26) % 2.6 : 0.9, up = works ?? smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
-  const y = 0.27 + up * (0.78 + 0.063 * Math.sin(16 * a))
+  const far = works ? works * (0.72 + 0.24 * Math.sin(t * 21) * works) : 0, sway = works ? 0.5 * works * Math.sin(t * 9) : 0
+  const y = 0.27 + up * (0.78 + 0.063 * Math.sin(16 * a)) + far
   // Clear the lip before leaning forward, so his nose never sticks through the side.
-  const lean = 0.03 + smooth((y - 0.669) / 0.35) * 0.21, o: V3 = [lean, y, 0.07 * Math.sin(t * 9)]
-  const head = at(f, o, 0, -0.2 * Math.cos(t * 14), -0.12), foot: V3 = [0.06, 0.2, 0], long = mix3(foot, o, 0.86)
+  const lean = 0.03 + smooth((y - 0.669) / 0.35) * 0.21, o: V3 = [lean, y, 0.07 * Math.sin(t * 9) + sway * 0.8]
+  const head = sized(at(f, o, look * up, -0.2 * Math.cos(t * 14) + sway * 0.5, -0.12), 1 + 0.8 * (works ?? 0)), foot: V3 = [0.06, 0.2, 0], long = mix3(foot, o, 0.86)
   const coil = { o: at(f, foot).o, x: f.x, z: f.z, y: dirIn(f, sub(long, foot)) }
   return { bones: { head, coil, crank: at(f, [0, 0.306, 0], 0, 0, t * 4) } }
 })

@@ -14,8 +14,9 @@ export const acts = {
     'climb',   // Alternate paws, opposite feet.
   ],
   'Looks & signs': [
-    'look',    // Looks straight at the player.
+    'look',    // Looks straight at the player. With act.what 'hi' he waves as well, and neither paw is before his face.
     'lookUp',  // Follows the car that never came down.
+    'hat',     // Up at what he has on his head, out of the corners of his eyes: it stays where it is. Then at you.
     'under',   // At what he stands on: down before his feet, and a little to both sides. isle/finale
     'point',   // Points at act.at in world space.
     'sign',    // Raises a board with act.what on it in marker pen. Without it both paws go up under a sign the game draws itself.
@@ -58,7 +59,7 @@ import { bodyOf } from '../../roll/mouse'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import type { Act, Car, Frame, Shot, State, V3 } from '../types'
 import { cues } from './cue'
-import { FACES } from './faces'
+import { FACES, turnsInto } from './faces'
 import { bearing, relative, scale, size } from './frame'
 
 export const kinds: string[] = Object.values(acts).flat()
@@ -72,6 +73,8 @@ function beats(p: Pose, ...list: [number, Partial<Pose>][]) {
   for (const [k, to] of list) toward(q, k, to)
   return q
 }
+/** 0 while he looks up at it, 1 when he looks at you; `t` in seconds. */
+export const hatIsHis = (t: number): number => ease((t - 0.5) / 0.14)
 const paws = pair(0.24, 1.04, 1.42)
 const driving = (s: State) => !s.foot && !s.fall && s.ride.kind === 'car'
 
@@ -137,9 +140,22 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
         hands: [[0.89, 0.85 + 0.57 * k, -0.61], [0.89, 0.85 - 0.57 * k, 0.61]],
         feet: [[0.71, 0.18 - 0.36 * k, -0.43], [0.71, 0.18 + 0.36 * k, 0.43]], toes: [1.18, 1.18], lift: -0.42 }
     }
-    case 'look': return { ...front, ...FACES.calm, ears: 0.34, wag: 0, dizzy: 0, shell: 0 }
+    case 'look': {
+      const look = { ...front, ...FACES.calm, ears: 0.34, wag: 0, dizzy: 0, shell: 0 }
+      if (a.what !== 'hi') return look
+      // The paw that is nearer to us, beside his ear and not before it.
+      const wags = Math.sin(13 * t), left = Math.sin(eye) > 0, up: V3 = [0.2, 0.86 + 0.2 * wags, 1.42 - 0.1 * wags], out: V3 = [0.12, 0.02, 1.16]
+      return { ...look, ...chest, ...FACES.glad, ears: 0.6, cock: 0.1 * wags, hands: left ? [[up[0], up[1], -up[2]], out] : [[out[0], out[1], -out[2]], up] }
+    }
     case 'lookUp': return { ...FACES.whistles, roll: 0.13, yaw: eye * 0.15, hips: eye * 0.15, turn: 0, cock: 0, dizzy: 0, nod: 0.96, wide: 0.6, ears: 1, gaze: [2, 9, 0], you: 0 }
     case 'under': return { roll: -0.2, yaw: eye * 0.3, hips: eye * 0.3, turn: eye * 0.12 + 0.3 * Math.sin(2.6 * t), nod: -0.86, cock: 0, dizzy: 0, ...FACES.alarm, wide: 0.7, ears: 0.6, lift: 0.3, gaze: [1.4, -2, 0], you: 0 }
+    case 'hat': {
+      const us = hatIsHis(t)
+      // His chest to us, and one hand up beside the brim: never before his face.
+      const hands = pair(0.12, 0.05, 0.92)
+      hands[1] = [-0.04, 1.02 + 0.05 * fast * (1 - us), 1.2]
+      return { ...front, ...chest, ...turnsInto(FACES.whistles, FACES.glad, us), hips: eye * 0.5, nod: mix(0.2, pitch, us), cock: 0.1 * (1 - us), ears: 1, gaze: [2, 9, 0], you: us, hands, dizzy: 0 }
+    }
     case 'point': {
       const target = a.at ?? atIn(foot, [4, 2, 0])
       const [x, y, z] = relative(foot, target)

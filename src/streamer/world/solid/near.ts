@@ -5,9 +5,9 @@ const dot = (ax: number, ay: number, az: number, bx: number, by: number, bz: num
 /**
  * Where the ball at `p` with radius `r` touches the triangle whose nine numbers begin at `t[k]`: the nearest point, the way
  * out from it to the ball's middle, and how deep it is. A triangle has two sides: the ball is pushed back to the one its
- * middle is on.
+ * middle is on. `turned`: its painted side is the one from which its corners go round to the right.
  */
-export function closest(t: Float32Array | Float64Array, k: number, p: V3, r: number): Omit<Contact, 'floor'> | null {
+export function closest(t: Float32Array | Float64Array, k: number, p: V3, r: number, turned = 0): Omit<Contact, 'floor'> | null {
   const [ax, ay, az] = [t[k]!, t[k + 1]!, t[k + 2]!]
   const [ux, uy, uz] = [t[k + 3]! - ax, t[k + 4]! - ay, t[k + 5]! - az]
   const [vx, vy, vz] = [t[k + 6]! - ax, t[k + 7]! - ay, t[k + 8]! - az]
@@ -37,7 +37,7 @@ export function closest(t: Float32Array | Float64Array, k: number, p: V3, r: num
   const [ex, ey, ez] = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]
   const far = Math.sqrt(dot(ex, ey, ez, ex, ey, ez))
   if (far >= r) return null
-  const wall = Math.abs(ny) < 0.6 ? plan(t, k, p, off < 0 ? [-nx, -nz] : [nx, nz]) : undefined
+  const wall = Math.abs(ny) < 0.6 ? { ...plan(t, k, p, off < 0 ? [-nx, -nz] : [nx, nz]), back: off < 0 !== turned > 0 } : undefined
   if (far > 1e-5) return { at, n: [ex / far, ey / far, ez / far], deep: r - far, wall }
   return { at, n: ny < 0 ? [-nx, -ny, -nz] : [nx, ny, nz], deep: r, wall }
 }
@@ -46,7 +46,7 @@ export function closest(t: Float32Array | Float64Array, k: number, p: V3, r: num
  * A wall as one sees it from above: a line. The edge on top of it may go up or down and does not matter: whoever rolls along
  * a ramp touches the side of it, and not the higher end in front of him.
  */
-function plan(t: Float32Array | Float64Array, k: number, p: V3, face: readonly [number, number]): Contact['wall'] {
+function plan(t: Float32Array | Float64Array, k: number, p: V3, face: readonly [number, number]): Omit<NonNullable<Contact['wall']>, 'back'> {
   const l = Math.hypot(face[0], face[1])
   const [nx, nz] = [face[0] / l, face[1] / l]
   // Along the wall, for each corner and for him.

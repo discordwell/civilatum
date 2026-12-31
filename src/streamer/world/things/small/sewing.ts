@@ -51,6 +51,6 @@ function band(s: Sink, far: boolean): void {
     const u = i / n, a = u * TAU, t = twist(u), over = Math.exp(-(((u - 0.5) / 0.09) ** 2))
     return [0.44 * Math.sin(a) + 0.05 * Math.cos(2 * a), 0.028 * Math.abs(Math.cos(t)) + 0.01 * Math.abs(Math.sin(t)) + over * 0.052, 0.27 * Math.sin(2 * a + 0.35) + 0.07 * Math.cos(a)]
   })
-  paint(s, drawnAlong(line, rounded(0.0095, 0.027, 0.006, far ? 0 : 1), { loop: true, twist }), worn(hex(0xa3522f), { under: hex(0xc98a5e), rubbed: 0.8, dirt: hex(0x54281a), blots: 0.16, size: 0.12, dust: 0.1 }), { soft: 60 })
+  paint(s, drawnAlong(line, rounded(0.0095, 0.027, 0.006, far ? 0 : 1), { loop: true, twist }), worn(hex(0xcf5b3c), { under: hex(0xe29a78), rubbed: 0.8, dirt: hex(0x7a3420), blots: 0.16, size: 0.12, dust: 0.1 }), { soft: 60 })
 }
 export const elasticBand = small('elasticBand', [0.98, 0.1, 0.72], band, { floor: 'rubber' })

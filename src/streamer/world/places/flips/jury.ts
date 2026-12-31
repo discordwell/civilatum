@@ -6,6 +6,7 @@ import { crate } from '../../isle/home/fourth'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Site, State, V3 } from '../../types'
 import { edge, F, GATE } from './plan'
+import { beatOf, passes } from './quake'
 import { HOP, SPOT, height, type SkyCarState } from './sky-car'
 
 // Years later the three of the jury still sit on their lift. Nobody has told them that the game is deleted. They mark the car that
@@ -68,6 +69,10 @@ export const islandJury: Actor<IslandJury> = {
   heard(me, s) { show(me, s.tick, [10, 5, 0], 6); me.cards[2]!.at = s.tick },
   step(me, s, w) {
     lead(me, s)
+    if (passes(beatOf(s), me.at[0], me.at[2])) {
+      for (const [i, d] of me.ducks.entries()) d.hopV = 4.4 + i * 0.5
+      me.swayV += 0.01
+    }
     jury.step(me, s, w)
   },
   draw: (me, sink, s, shot, w) => jury.draw(me, sink, s, shot, w),
@@ -84,8 +89,8 @@ function lead(me: IslandJury, s: State): void {
   if (!near && gate > 40) me.away = true
   else if (me.away && gate < 26) {
     me.away = false
+    // They stay where they are: he shall see the lot and not three ducks.
     me.cards = [{ mark: 10, at: s.tick + 30, till: s.tick + 200 }, null, { mark: 0, at: s.tick, till: s.tick + 190 }]
-    me.seen = s.tick
   }
   const looks = s.tick - me.seen < 260
   const sky = car && height(car)

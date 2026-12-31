@@ -85,10 +85,11 @@ function* build(c: Course) {
         cut(() => fill(m, i))
         yield
       }
+      // In pieces, each a third of the way round: what is a floor further up needs none of its folds.
+      for (let a = -6; a < 236; a += 11) cut(() => { for (let x = a; x < Math.min(a + 11, 236); x++) lining(m, c, x) })
       for (let a = -6; a < 236; a += 3) {
         cut(() => {
           for (let x = a; x < Math.min(236, a + 3); x++) {
-            lining(m, c, x)
             flank(m, c, x, sectionAt(c, x).id)
             thrown(m, c, x)
           }

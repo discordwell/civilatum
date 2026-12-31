@@ -188,6 +188,8 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
         return code ? !!all : all
       },
       cost: () => ({ ...lever.current?.cost(), built }),
+      /** Every program of the painter's, made at once: what the card has against any of them. */
+      programs: () => lever.current!.tries(),
       /** The window over the mountain, now, and what the arrow does with it (isle/story): 'first', 'twice', 'waits', 'cross', 'three', 'end'. */
       tell: (how?: How) => opens(tells(run.current), run.current, how),
       world,

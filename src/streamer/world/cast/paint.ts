@@ -7,7 +7,10 @@ export const halfPi = Math.PI / 2, yellow = hex(0xffcc19), aqua = hex(0x5ae4f1)
 export interface View { far?: number }
 
 /** The same place, everything in it larger. */
-export const sized = (f: Frame, k: number): Frame => ({ o: f.o, x: mul(f.x, k), y: mul(f.y, k), z: mul(f.z, k) })
+export const sized = (f: Frame, k: number | V3): Frame => {
+  const [a, b, c] = typeof k === 'number' ? [k, k, k] : k
+  return { o: f.o, x: mul(f.x, a), y: mul(f.y, b), z: mul(f.z, c) }
+}
 
 // Cache rigid pieces only. Keep a tight copy, not one full-size streaming buffer per piece.
 const scratch = new Sink()

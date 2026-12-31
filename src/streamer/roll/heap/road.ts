@@ -1,13 +1,18 @@
-import { box, dice, hex } from '../../deadwatch/ending/mesh'
+import { box, dice, hex, type V3 } from '../../deadwatch/ending/mesh'
 import { courseOf, gapAt } from '../course'
 import { along, clamp } from '../math'
-import { boxCar, cone } from '../props/road'
+import { cone } from '../props/road'
+import { tinCar } from '../../world/cast/figures'
+import { sized } from '../../world/cast/paint'
 import { STUFF } from '../../world/types'
 import { at } from '../toys'
 import { lip, lying, profile, slab, streak, type Part } from './draw'
-import { fit, model, put, toy } from './fit'
+import { sees } from './folk'
+import { model, toy } from './fit'
 
-let car: Float32Array, honk: Float32Array, orange: Float32Array
+let orange: Float32Array
+/** How the car is pressed, and where its cabin is: ahead of where it was made, and shorter. */
+export const FLAT: V3 = [1.035, 0.65, 1.17], CAB = [0.4, 0.86] as const
 
 export const road: Part = {
   id: 'road',
@@ -46,27 +51,11 @@ export const road: Part = {
       const turn = dice(Math.round(t.x * 10)) - 0.5
       toy(m, orange, at(lying(c, t.x, 0.1, -2.98), [0.5, 0, 0], turn, 0, 1.5 + turn * 0.3), 0.89)
     } },
-    car: { rests: (l, s) => s.tick - l.hit > 42, draw(m, _f, t, l, s) {
-      const c = courseOf(s)
-      const make = (hit: number) => {
-        const shape = fit(c, t.x + 3, model(q => boxCar(q, undefined, hit * 0.3, hit, 0, 1)),
-          (x, y, z) => [x, y * 0.6, t.z + z * 1.09])
-        return model(q => {
-          put(q, shape)
-          profile(t, (a, b, h, end, i, closed) => {
-            const k = hit * 0.024
-            const paint = i === 2 || i === 4 ? 0x37608b : 0xf22737
-            slab(q, c, a, b, t.z - t.wide, t.z + t.wide, h - k, 0.14, paint, 0xdd1a34, 1, end - k, closed)
-            if (i > 1 && i < 5) for (const side of [-1, 1]) {
-              const z = t.z + side * 1.62
-              slab(q, c, a, b, z - 0.115, z + 0.115, h + 0.012 - k, 0.1, 0xff4851, 0xe61736, 1, end + 0.012 - k)
-            }
-          })
-        })
-      }
+    // The old car (world/cast/figures/tincar.ts), pressed so flat that its bonnet and its roof are where he rolls over it (course.ts `tops`).
+    car: { draw(m, f, t, l, s) {
       const age = (s.tick - l.hit) / 60
       const hit = age > 0.7 ? 0 : Math.sin(Math.min(1, age * 6) * Math.PI / 2) * clamp(1.6 - age * 2.5)
-      put(m, car ??= make(0), honk ??= make(1), hit)
+      tinCar(m, sized(f, FLAT), { honk: hit, hit: hit * 0.12, roof: CAB, live: sees(s, s.things.indexOf(l)) })
     } },
     rail: { still: true, draw(m, _f, t, _l, s) {
       const c = courseOf(s)

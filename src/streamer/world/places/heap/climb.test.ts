@@ -72,12 +72,11 @@ test('nothing about him jumps where the climb takes him over from the island, no
     return [cheese.o, cheese.x, he[0]!.o, he[0]!.x, shot.at]
   }
   /** The most that any of it goes off the line it was on, from one tick to the next. */
-  const jumps = (s: State, keys: (s: State) => Input, over: (s: State) => boolean, ticks: number): number => {
-    let [most, on, was] = [0, 0, [] as V3[][]]
-    while (on < ticks) {
+  const jumps = (s: State, keys: (s: State) => Input, over: (s: State) => boolean, done: (s: State) => boolean): number => {
+    let [most, on, was] = [0, false, [] as V3[][]]
+    for (let left = 2000; left > 0 && !(on && done(s)); left--) {
       step(w, s, keys(s))
-      if (!on && !over(s)) continue
-      on++
+      if (!(on ||= over(s))) continue
       const now = seen(s), [p, q] = was
       if (p && q) now.forEach((v, i) => (most = Math.max(most, len(sub(sub(v, p[i]!), sub(p[i]!, q[i]!))))))
       was = [now, ...was].slice(0, 2)
@@ -88,7 +87,7 @@ test('nothing about him jumps where the climb takes him over from the island, no
   climbFrom(top, 6)
   // From the middle of his dance on.
   const dances = (s: State): boolean => !!climbOf(s)?.goal && climbOf(s)!.tick - climbOf(s)!.goalTick! > 100
-  expect(jumps(top, (s) => (climbOf(s) ? bot(climbOf(s)!) : {}), dances, 160)).toBeLessThan(0.15)
+  expect(jumps(top, (s) => (climbOf(s) ? bot(climbOf(s)!) : {}), dances, (s) => s.tick - (gateOf(s)?.top ?? s.tick) > 110)).toBeLessThan(0.15)
   expect(climbOf(top)).toBeNull()
   // They stay awake in there until he is far away.
   expect(someone(top)).toBe(true)
@@ -97,7 +96,7 @@ test('nothing about him jumps where the climb takes him over from the island, no
   expect(someone(top)).toBe(false)
   const gate = create(w, { ride: 'wheel', seed: 3 })
   Object.assign(gate.ride, { at: [-29.5, 44.4, 6.2], yaw: -1 })
-  expect(jumps(gate, () => ({ drive: 1 }), (s) => (gateOf(s)?.glide?.d ?? 0) > 28, 120)).toBeLessThan(0.2)
+  expect(jumps(gate, () => ({ drive: 1 }), (s) => (gateOf(s)?.glide?.d ?? 0) > 28, (s) => (climbOf(s)?.x ?? 0) > 1)).toBeLessThan(0.2)
   expect(climbOf(gate)).not.toBeNull()
 })
 
