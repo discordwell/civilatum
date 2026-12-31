@@ -5,7 +5,7 @@ import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input, State, V3, World } from '../../types'
 import { game, type Rules } from '.'
-import { hands } from './hands'
+import { hands, stand } from './hands'
 
 const w: World = buildNow(game.map)
 function begins(kept?: unknown): { s: State; r: Rules; goes(keys: Input | 'hands', until: () => boolean, most: number): number } {
@@ -17,10 +17,13 @@ function begins(kept?: unknown): { s: State; r: Rules; goes(keys: Input | 'hands
   } }
 }
 
-it('the first key wakes him, and W alone takes him out of the cellar and to the first bell in half a minute', () => {
+// No key had ended the film: the engine's keys are taken from him while he sleeps, and the rules had looked at those (2026-12-31).
+it('the first key wakes him at once, and W alone takes him out of the cellar and to the first bell in half a minute', () => {
   const { r, goes } = begins()
   expect(goes({}, () => false, 60)).toBe(60)
   expect(r.first?.is).toBe('sleeps')
+  goes({ drive: 1 }, () => false, 2)
+  expect(r.first?.is).not.toBe('sleeps')
   expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
 })
 
@@ -43,18 +46,16 @@ it('every bell rings for whoever stands right under it', () => {
     const { s, r, goes } = begins({ bells: ['yard'], at: [0, 23, 90, 0] })
     goes({}, () => false, 2)
     r.bells = []
-    // Right under it, or on the end of whatever it hangs out over.
-    const under = (r: number, a: number): V3 => { const [x, z] = [b.at[0] + r * Math.cos(a), b.at[2] + r * Math.sin(a)]; return [x, w.solid.under(x, b.at[1] - (b.size ?? 2.2) * 1.05, z)?.y ?? -99, z] }
-    const at = [0, 1, 2].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => under(r, (k * Math.PI) / 4))).find((p) => b.at[1] - p[1] < 9)
-    expect(at, `${b.id} hangs over something`).toBeDefined()
-    Object.assign(s.ride, { at, v: 0 })
+    Object.assign(s.ride, { at: stand(w, s, b), v: 0 })
     goes({}, () => s.moments.some((m) => m.kind === 'bell' && m.what === b.id), 30)
     expect(s.moments.some((m) => m.kind === 'bell' && m.what === b.id), b.id).toBe(true)
   }
 })
 
 it('whoever comes back has his bells, his hats, whoever he has brought home, his hour and his place', () => {
-  const kept = { bells: ['yard', 'mill'], hats: [], home: ['snail'], hour: 0.2, at: [120, 20, 120, 1] }, { s, r } = begins(kept)
+  const kept = { bells: ['yard', 'mill'], hats: ['cork', 'duck'], home: ['snail'], hour: 0.2, at: [120, 20, 120, 1] }, { s, r } = begins(kept)
+  // A rubber duck is of the island, and stays there.
+  expect(s.hats).toEqual(['cork'])
   expect(r.bells).toEqual(kept.bells)
   expect(brought(s, 'snail')).toBe(true)
   expect(game.keep!(r, s)).toMatchObject({ bells: kept.bells, home: ['snail'], hour: 0.2 })

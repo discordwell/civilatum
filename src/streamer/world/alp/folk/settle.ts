@@ -124,6 +124,8 @@ const DOES: Readonly<Record<Who, Partial<Lift>>> = {
     lives(me, s) { const own = (me.own ??= { at: -1e6 }) as Watch; if (s.tick - me.since === 100 || (flat(s.ride.at, me.at) < 26 && s.tick - own.at > 900)) { own.at = s.tick; own.sees = s.ride.at; say(s, 'marmot-whistles', 3, me.at, 1, 'marmot') } return false },
   },
 }
+/** Where each of them waits, and where he wants to be: there the grass is low (alp/game.ts), or nobody would see him in it, nor what he wants. */
+export const STANDS: readonly (readonly [x: number, z: number])[] = (Object.keys(HOMES) as Who[]).flatMap((id) => [DOES[id].at, HOMES[id]].flatMap((p) => (p ? [[p[0], p[1]] as const] : [])))
 const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: DORMOUSE, hedgehog: HEDGEHOG, marmot: MARMOT }
 
 /** How far each of them has turned to his right up there, where the eye is: so one sees a face and no back. The snail least, for he wants the wind in his. */
