@@ -227,7 +227,9 @@ export interface Bay {
 /** What a game or a place asks of the ears, all of it optional; from 0 to 1 where it is a number. Read by noise/ear.ts. */
 export interface Sounds {
   /** Who plays. Left out, the style of the game says it; near a place the organ gets that place's instrument by itself. */
-  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'line' | 'none'
+  band?: 'organ' | 'march' | 'surf' | 'radio' | 'beeps' | 'mouth' | 'thunk' | 'line' | 'alp' | 'none'
+  /** `band: 'alp'`: how many of the twelve bells have rung. With each one more joins in. noise/alp/band.ts */
+  bells?: number
   /** Silence is better: the music leaves within three seconds, and comes back when this is gone. */
   hush?: boolean
   /** Inside something, or under water. */
@@ -643,7 +645,8 @@ export interface World {
   ways: Readonly<Record<string, Way>>
 }
 
-export interface Ground { y: number; n: V3; floor: Floor }
+/** `stuff`: what it is made of (STUFF, alp/stuff.ts), where it is something that was built; the land has none. For noise/. */
+export interface Ground { y: number; n: V3; floor: Floor; stuff?: number }
 export interface Contact {
   at: V3
   n: V3
