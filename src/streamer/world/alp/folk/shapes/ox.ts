@@ -154,7 +154,7 @@ const hairAt = (p: V3): number => { const [a, , c] = inHead(p), e = Math.hypot(a
 
 /** His eyes lie at the sides of his head and look ahead a little; he is half asleep. */
 const eyeAt = (k: 1 | -1): Eye => ({ at: H(EYE.a, EYE.b, EYE.c * k), r: EYE.r, out: dirIn(HEAD, [0.42, 0.2, k]), corner: dirIn(HEAD, [1, 0.42, 0]), high: 0.26, low: 0.44 })
-const eye = (k: 1 | -1): S[] => eyeOf<Bone, Paint>(eyeAt(k), HEAD.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'tip', skin: 'hide', edge: 'dark', stuff: 'hide', pupil: 1, lashes: 0.95 })
+const eye = (k: 1 | -1): S[] => eyeOf<Bone, Paint>(eyeAt(k), HEAD.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'tip', skin: 'hide', edge: 'dark', stuff: 'hide', pupil: 1, lashes: 0.95, hair: { way: faceway, long: 0.3, wide: 0.07, many: 46 } })
 
 const ear = (k: 1 | -1): S => ({
   stuff: 'hide', paint: ['hide', 'dark'], bone: k > 0 ? 'earR' : 'earL', cell: 0.4, soft: 0.3, patch: (p) => { const [a, , c] = inHead(p); return Math.abs(c) > 2.5 && a > 1.32 ? -1 : 1 },

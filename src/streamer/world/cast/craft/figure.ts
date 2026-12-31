@@ -6,7 +6,7 @@
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, turn, warp, type Coat, type Flat, type Folds, type Lump, type Mesh, type Sheet } from './clay'
+import { AT, bead, bend, creased, fold, Heap, hold, limb, melt, NUMBERS, Shape, slab, sweep, turn, warp, type Coat, type Flat, type Folds, type Lump, type Mesh, type Sheet } from './clay'
 import { COATED, leaves, plant, type Leaf, type Planted } from './plant'
 
 /**
@@ -43,6 +43,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   lumps?: readonly Lump<B>[]
   /** What grows on its lumps, one layer over the other. */
   grows?: readonly Planted[]
+  /** `hide` and `coat` where nothing is planted: the way its strands run. */
+  lies?: (p: V3) => V3
   /** Or leaf by leaf, set by hand: the feathers of a wing, lashes. */
   leaves?: readonly Leaf[]
   /** How far its lumps run into each other, in metres. */
@@ -155,7 +157,7 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
   const bone = <T extends B | undefined>(b: T): T => b?.replace(/R(\d?)$/, 'L$1') as T
   const at = (f?: (p: V3) => number) => f && ((p: V3) => f(flip(p)))
   return {
-    ...s, pair: false, bone: bone(s.bone), seam: at(s.seam), patch: at(s.patch), band: at(s.band), rough: at(s.rough), carve: at(s.carve), worn: typeof s.worn === 'function' ? at(s.worn) : s.worn, round: s.round && flip(s.round),
+    ...s, pair: false, bone: bone(s.bone), seam: at(s.seam), lies: s.lies && ((p: V3) => flip(s.lies!(flip(p)))), patch: at(s.patch), band: at(s.band), rough: at(s.rough), carve: at(s.carve), worn: typeof s.worn === 'function' ? at(s.worn) : s.worn, round: s.round && flip(s.round),
     hold: s.hold && ((p) => { const [a, b, w] = s.hold!(flip(p)); return [bone(a), bone(b), w] }),
     lumps: s.lumps?.map((l) => ({ ...l, at: flip(l.at), to: l.to && flip(l.to), bone: bone(l.bone), turn: l.turn && [-l.turn[0], -(l.turn[1] ?? 0), l.turn[2] ?? 0] as const })),
     limb: s.limb && { ...s.limb, bones: s.limb.bones.map(bone) as unknown as readonly [B, B, B] },
@@ -223,6 +225,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     if (one.sheet) slab(heap, level || one.sheet.outline.length < 13 ? one.sheet : { ...one.sheet, outline: one.sheet.outline.filter((_, i) => i % 2 === 0) }, boneOf(own), coat, one.sheet.bulge || one.warp || one.hold ? 0 : level < 2 ? 2 : 1)
     if (one.bead) bead(heap, one.bead.at, typeof one.bead.r === 'number' ? [one.bead.r, one.bead.r, one.bead.r] : one.bead.r, one.bead.out, sides(22), boneOf(own), coat)
     if (one.folds) creased(heap, one.folds, boneOf(own), coat)
+    if (one.lies) for (let i = from; i < heap.n; i += NUMBERS) heap.data.set(unit(one.lies([heap.data[i]!, heap.data[i + 1]!, heap.data[i + 2]!])), i + AT.wrap)
     const { also } = one, held = one.hold ?? (also && ((p: V3) => [own, also.bone, also.by(p)] as const))
     if (held) hold(heap, from, (p) => { const [a, b, w] = held(p); return [boneOf(a), boneOf(b), w] })
     if (one.warp) warp(heap.data, from, heap.n, one.warp)

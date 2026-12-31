@@ -84,8 +84,8 @@ export const CAT = figure({
       grows: [{ ...hair(0.3, 0.105), way: faceway, wide: 0.036, long: (p) => 0.24 + 0.28 * smooth((Math.abs(inFace(p)[2]) - 0.6) / 0.4) * smooth((0.35 - inFace(p)[1]) / 0.3), where: (p) => (apart(p) < 0.5 || inFace(p)[0] > 1.26 ? 0 : 1) }],
     },
     ear(1), ear(-1),
-    ...both((k) => eyeOf<Bone, Paint>(EYE(k), FACE.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'ball', skin: 'grey', edge: 'rim', stuff: 'coat', pupil: 2 })),
-    { stuff: 'flesh', paint: 'nose', bone: 'head', cell: 0.3, soft: 0.05, worn: 0.6, band: () => 0.03, lumps: [{ at: C(1.27, -0.2, 0), r: [0.1, 0.085, 0.17], turn: lie }, { at: C(1.27, -0.29, 0), r: [0.08, 0.1, 0.07], turn: lie }, ...both((k): L[] => [{ at: C(1.37, -0.225, 0.1 * k), r: [0.05, 0.03, 0.04], turn: lie, cut: true, soft: 0.02 }])] },
+    ...both((k) => eyeOf<Bone, Paint>(EYE(k), FACE.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'ball', skin: 'grey', edge: 'rim', stuff: 'coat', pupil: 2, hair: { way: faceway, long: 0.24, wide: 0.036, many: 70 } })),
+    { stuff: 'flesh', paint: 'nose', bone: 'head', cell: 0.2, soft: 0.06, worn: 0.6, band: () => 0.014, lumps: [{ at: C(1.27, -0.2, 0), r: [0.1, 0.085, 0.17], turn: lie }, { at: C(1.27, -0.29, 0), r: [0.08, 0.1, 0.07], turn: lie }, ...both((k): L[] => [{ at: C(1.37, -0.225, 0.1 * k), r: [0.05, 0.03, 0.04], turn: lie, cut: true, soft: 0.02 }])] },
     // The line from her nose down and to both sides: she smiles, and does not know it.
     ...both((k): S[] => [{ stuff: 'flesh', paint: 'rim', bone: 'head', worn: 0.2, band: () => 7, line: { path: (t) => (t < 0.3 ? C(1.31 - 0.1 * t, -0.36 - 0.5 * t, 0.01 * k) : C(1.28 - 0.42 * (t - 0.3), -0.51 - 0.12 * Math.sin((t - 0.3) * 4.4), (0.01 + 0.62 * (t - 0.3)) * k)), r: (t) => 0.013 * (1 - 0.6 * t), steps: 14, sides: 5 } }]),
     { stuff: 'coat', paint: 'white', bone: 'head', near: 1, leaves: both((k) => [0, 1, 2, 3, 4].map((i) => whisker(k, i))) },

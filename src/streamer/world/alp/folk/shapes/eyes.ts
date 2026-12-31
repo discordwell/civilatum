@@ -22,6 +22,8 @@ export interface Lids<B extends string, P extends string> {
   pupil: 0 | 1 | 2
   /** How long its lashes are, in parts of its radius. */
   lashes?: number
+  /** The hair on its lids: which way it lies, how long, half as wide, and how many tufts to a lid. */
+  hair?: { way(p: V3): V3; long: number; wide: number; many: number }
 }
 /** The line its lids turn about. */
 export const hinge = ({ out, corner }: Eye): V3 => { const o = unit(out); return unit(add(corner, o, -dot(corner, o))) }
@@ -45,10 +47,19 @@ export function eyeOf<B extends string, P extends string>(e: Eye, up: V3, l: Lid
       return { path: (u: number) => add(add(p, a, long * u), up, long * (-0.35 * u + 0.6 * u * u)), out: up, wide: r * 0.045, leaf: [1, 0.9, 0.6, 0], round: 0.9 }
     }),
   }] : []
+  // Its lids are of the same hair as the rest of its face, or there are two smooth balls in it as soon as they are shut.
+  const { hair } = l, tufts = (bone: B, from: number, to: number, out_: number, side: number): Skin<B, P>[] => (!hair ? [] : [{
+    stuff: l.stuff, paint: l.skin, bone, near: 1 as const,
+    leaves: Array.from({ length: hair.many }, (_, i) => {
+      const u = (i * 0.618034) % 1, v = (i + 0.5) / hair.many, w = (0.1 + 0.8 * u) * Math.PI, b = ahead + way * side * (from + (to - from) * v), d = add(add([0, 0, 0], axis, -Math.cos(w)), add(mul(x, Math.cos(b)), z, Math.sin(b)), Math.sin(w)), lies = hair.way(add(e.at, d, r)), flat = unit(add(lies, d, -dot(lies, d)))
+      return { path: (t: number) => add(e.at, unit(add(d, flat, (t * hair.long) / r)), r * (out_ + 0.02 + 0.07 * Math.sin(t * 2.2))), out: d, wide: hair.wide * (0.8 + 0.4 * u), leaf: [0.7, 1, 0.8, 0], round: 0.4, root: 0.9 }
+    }),
+  }])
   return [
+    ...tufts(l.lid, high + 0.14, 1.9, 1.08, 1), ...tufts(under, low + 0.12, 1.5, 1.03, -1),
     { stuff: 'eyeball', paint: [l.iris, l.white], bone: l.head, worn: l.pupil, bead: { at: e.at, r, out } },
-    { stuff: l.stuff, paint: l.skin, bone: l.lid, up: axis, lathe: { at: e.at, axis, rows: ball(r * 1.08), sides: 20, arc: arc(high, 2.9) } },
-    { stuff: l.stuff, paint: l.skin, bone: under, up: axis, lathe: { at: e.at, axis, rows: ball(r * 1.03), sides: 16, arc: arc(-2.8, -low) } },
+    { stuff: l.stuff, paint: l.skin, bone: l.lid, up: axis, lies: hair?.way, lathe: { at: e.at, axis, rows: ball(r * 1.08), sides: 20, arc: arc(high, 2.9) } },
+    { stuff: l.stuff, paint: l.skin, bone: under, up: axis, lies: hair?.way, lathe: { at: e.at, axis, rows: ball(r * 1.03), sides: 16, arc: arc(-2.8, -low) } },
     { stuff: 'flesh', paint: l.edge, bone: l.lid, worn: 0.6, band: () => 7, line: { path: rim(high, r * 1.055), r: r * 0.036, steps: 24, sides: 6 } },
     { stuff: 'flesh', paint: l.edge, bone: under, worn: 1, band: () => 7, line: { path: rim(-low, r * 1.02), r: r * 0.034, steps: 24, sides: 6 } },
     ...lashes,
