@@ -1,7 +1,7 @@
 import { add, cross, dice, hex, mul, smooth, stamp, turned, unit, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { at, line, partOf, puff, white } from '../../../../roll/props/kit'
 import { wears } from '../../../hero/worn'
-import { beats, quiet, which, type Beat } from '../../../isle/beat'
+import { beats, nearer, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride'
 import { regard } from '../../../ride/regard'
 import { write } from '../../../signs'
@@ -50,7 +50,7 @@ export function washed(site: Site, mid: V3): void {
   }
   site.actor(me)
   // With him: what does not roll along with the eye is drawn out into streaks (draw/rush.ts).
-  wears(`${ID}.foam`, { draw(sink, s) { const m = theirs(s); if (m && which(m, 2) === 1 && !s.fall) foamy(sink, s, site, s.tick - m.tick) } })
+  wears(`${ID}.foam`, { draw(sink, s, _at, shot) { const m = theirs(s); if (m && which(m, 2) === 1 && !s.fall) foamy(sink, s, site, s.tick - m.tick, BESIDE[1] * nearer(shot)) } })
 }
 
 // ---- the tree
@@ -94,10 +94,10 @@ wears(ID, {
 // ---- the foam
 
 const FOAMY: RGB = [1.02, 1.04, 1.1], SHADE: RGB = [0.74, 0.86, 1], DARK = hex(0x33405a)
-function foamy(s: Sink, st: State, site: Site, t: number): void {
+function foamy(s: Sink, st: State, site: Site, t: number, aside: number): void {
   const r = st.ride
   if (r.kind !== 'wheel' || t < 0 || t > FOAM + BURSTS) return
-  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], goes = 1 - 0.35 * smooth(t / FOAM), x = r.at[0] + c * BESIDE[0] * goes - n * BESIDE[1], z = r.at[2] + n * BESIDE[0] * goes + c * BESIDE[1], y = Math.max(site.land(x, z), r.at[1] - 1)
+  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], goes = 1 - 0.35 * smooth(t / FOAM), x = r.at[0] + c * BESIDE[0] * goes - n * aside, z = r.at[2] + n * BESIDE[0] * goes + c * aside, y = Math.max(site.land(x, z), r.at[1] - 1)
   const f = turned([x, y, z], r.yaw, 0.05 * Math.sin(t * 0.2)), k = Math.min(1, t / 9) * (1 + 0.12 * Math.exp(-t / 8) * Math.sin(t * 0.7))
   if (t < FOAM) {
     const wob = (i: number): number => 1 + 0.07 * Math.sin(t * 0.22 + i * 1.9)

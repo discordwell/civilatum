@@ -6,7 +6,7 @@ import { blank } from '../../../cast/figures/cone'
 import { sized } from '../../../cast/paint'
 import { FACES } from '../../../hero/faces'
 import { wears } from '../../../hero/worn'
-import { beats, quiet, which, type Beat } from '../../../isle/beat'
+import { beats, nearer, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride/moments'
 import { smalls } from '../../../things/small'
 import { STUFF, type Actor, type Site, type State } from '../../../types'
@@ -56,13 +56,13 @@ wears(ID, {
     if (!m || t < 0 || s.fall) return
     if (which(m, 2) === 1 && t > 18 && t < NUT) Object.assign(p, { ...(t > 60 ? FACES.unsure : {}), gaze: [2.2 + t * 0.02, -1.4, 1.5], you: 0 })
   },
-  draw(sink, s) {
-    const m = theirs(s), t = m && m.n > 0 ? s.tick - m.tick : -1, r = s.ride
+  draw(sink, s, _at, shot) {
+    const m = theirs(s), t = m && m.n > 0 ? s.tick - m.tick : -1, r = s.ride, near = nearer(shot)
     if (!m || t < 0 || s.fall || r.kind !== 'wheel') return
     const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], on = (a: number, b: number, y: number): V3 => [r.at[0] + c * a - n * b, r.at[1] + y, r.at[2] + n * a + c * b]
     if (which(m, 2) === 0) {
       if (m.left || t > DRAGS) return
-      const [a, b] = place(t), bounce = Math.abs(Math.sin(t * 0.33)) * 0.34, f = turned(on(a, b, 0.04 + bounce), r.yaw + 1.05 + 0.2 * Math.sin(t * 0.21), 0.16 * Math.sin(t * 0.27), 0.4 + 0.14 * Math.sin(t * 0.33))
+      const [a, wide] = place(t), b = wide * near, bounce = Math.abs(Math.sin(t * 0.33)) * 0.34, f = turned(on(a, b, 0.04 + bounce), r.yaw + 1.05 + 0.2 * Math.sin(t * 0.21), 0.16 * Math.sin(t * 0.27), 0.4 + 0.14 * Math.sin(t * 0.33))
       const d = duck(sink, sized(f, 0.86), { flap: 0.6 + 0.4 * Math.sin(t * 0.9), quack: 0.35, nod: -0.25, live: lives(s, m, 27), mien: { wide: 1, brow: 0.7 } })
       blank(sink, sized({ ...d.crown, o: add(d.crown.o, d.crown.y, -0.1) }, 0.4))
       // The hose is as tight as a string.
@@ -75,7 +75,7 @@ wears(ID, {
     nut ??= new Sink()
     if (!nut.n) smalls.nut!.draw(nut)
     // On its edge past him, and then round and round until it lies.
-    const k = 3.4, a = -4 + t * 0.115 - Math.max(0, t - 74) * 0.075, b = 1.9 + 0.25 * Math.sin(t * 0.05), falls = clamp((t - 66) / 60), tip = (1 - falls) ** 1.6, spin = t * 0.34, high = 0.15 * k * tip + 0.02
+    const k = 3.4, a = -4 + t * 0.115 - Math.max(0, t - 74) * 0.075, b = (1.9 + 0.25 * Math.sin(t * 0.05)) * near, falls = clamp((t - 66) / 60), tip = (1 - falls) ** 1.6, spin = t * 0.34, high = 0.15 * k * tip + 0.02
     const roll: Frame = { o: on(a, b, high + (t < 60 ? 0.12 * Math.abs(Math.sin(t * 0.2)) : 0)), x: [c, 0, n], y: [0, 1, 0], z: [-n, 0, c] }, way = falls > 0 ? spin * 0.6 : 0
     // Its axis: across the road while it rolls, and up once it lies.
     const axis: V3 = falls >= 1 ? [0, 1, 0] : [(-n * Math.cos(way) + c * Math.sin(way)) * tip, Math.sqrt(Math.max(0, 1 - tip * tip)), (c * Math.cos(way) + n * Math.sin(way)) * tip]

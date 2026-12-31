@@ -28,7 +28,7 @@ export function himself(sink: Sink, w: World, it: State, shot: Shot, style?: Sty
   const top = draw(sink, style === 'grey' && !s.style ? { ...s, style } : s, w, shot, frames)
   if (frames.sign && frames.what) write(sink, frames.sign, frames.what, { high: 0.29, wide: 1.03, tall: 0.47, lines: 2 })
   if (frames.body) bib(sink, s, frames.body)
-  worn(sink, s, frames)
+  worn(sink, s, frames, shot)
   riders(sink, w, s, shot, top)
 }
 /** How much room somebody took up when he was drawn last, and in which picture that was. */

@@ -1,7 +1,7 @@
 import { add, ball, clamp, cross, hex, lerp, smooth, turned, type Frame, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { line, puff } from '../../../../roll/props/kit'
 import { flamingo } from '../../../cast'
-import { beats, quiet, which, type Beat } from '../../../isle/beat'
+import { beats, nearer, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride/moments'
 import { waterAt } from '../../../ride/water'
 import { STUFF, type Actor, type Site, type World } from '../../../types'
@@ -14,7 +14,8 @@ const ID = 'coast.dive.last', FROM = { x: -66, z: -286.5 } as const
 const T = { comes: 40, in: 76, lands: 118, stays: 60 * 40 } as const
 /** The one with the balloon is seen from so many ticks on. */
 const COMES = 32
-const HIGH = 17, TALL = 2.85
+/** Which way it looks, against his own; and so far to his right it comes down. */
+const LOOKS = Math.PI * 0.8, ASIDE = 5.9, HIGH = 17, TALL = 2.85
 const SKY = hex(0x36b3dc), STRING = hex(0xfff8e8), DROP = hex(0xe9fbff)
 
 export function dives(site: Site): void {
@@ -33,28 +34,29 @@ export function dives(site: Site): void {
       if (m.n < 1 || t > 200) return
       if (t === (which(m, 2) === 0 ? T.comes : COMES)) {
         // Before him and well to his right, where the picture is open: he has come up by now, and looks where he is going. Nearer to his way it would be before him in a second, and gone (draw/way.ts).
-        const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], at: [number, number] = [x + c * 6 - n * 5.9, z + n * 6 + c * 5.9], floor = floorAt(w, ...at)
-        Object.assign(m, { at: [at[0], floor.y, at[1]], yaw: r.yaw + Math.PI * 0.8, wet: floor.wet })
+        const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], at: [number, number] = [x + c * 6 - n * ASIDE, z + n * 6 + c * ASIDE], floor = floorAt(w, ...at)
+        Object.assign(m, { at: [at[0], floor.y, at[1]], yaw: r.yaw + LOOKS, wet: floor.wet })
       }
       if (which(m, 2) === 0) {
         if (t === T.comes) say(s, 'whee', 1, add(m.at, [0, HIGH, 0]), 0.6)
         if (t === T.in) say(s, 'plonk', 3, m.at, 1), say(s, 'wave', 1, m.at, 1)
       } else if (t === T.lands) say(s, 'plastic', 2, m.at, 0.5)
     },
-    draw(m, sink, s) {
+    draw(m, sink, s, shot) {
       const t = s.tick - m.tick
       if (m.n < 1 || t < 0 || t > T.stays) return
+      const his = m.yaw - LOOKS, less = ASIDE * (1 - nearer(shot)), place = add(m.at, [Math.sin(his), 0, Math.cos(his)], -less)
       const goes = smooth((t - T.stays + 60) / 60), bob = m.wet ? 0.07 * Math.sin(s.tick / 23) : 0
       if (which(m, 2) === 0) {
         if (t < T.comes) return
         // As stiff as it is in the sand, and turned over once.
         const u = clamp((t - T.comes) / (T.in - T.comes)), after = Math.max(0, t - T.in), feet = lerp(HIGH, 1.62, u * u) + bob - 3 * goes + 0.35 * Math.exp(-after / 9) * Math.sin(after * 0.5), lean = after ? 0.22 + 0.5 * Math.exp(-after / 16) * Math.sin(after * 0.34) : Math.PI * 0.35 * (1 - u)
-        flamingo(sink, upside(add(m.at, [0, feet, 0]), m.yaw, lean), { seed: 5 })
-        if (after && after < 44) splash(sink, m.at, after, m.wet)
+        flamingo(sink, upside(add(place, [0, feet, 0]), m.yaw, lean), { seed: 5 })
+        if (after && after < 44) splash(sink, place, after, m.wet)
         return
       }
       if (t < COMES) return
-      const u = smooth(clamp((t - COMES) / (T.lands - COMES))), after = Math.max(0, t - T.lands), o = add(m.at, [0, lerp(12, m.wet ? -0.75 : -0.1, u) + bob - 3 * goes, (1 - u) * -3])
+      const u = smooth(clamp((t - COMES) / (T.lands - COMES))), after = Math.max(0, t - T.lands), o = add(place, [0, lerp(12, m.wet ? -0.75 : -0.1, u) + bob - 3 * goes, (1 - u) * -3])
       // It looks round at him once it stands there.
       flamingo(sink, turned(o, m.yaw, 0.12 * Math.sin(t * 0.06) * (1 - u) + 0.1 * Math.exp(-after / 14) * Math.sin(after * 0.4)), { turn: 0.9 * smooth((after - 18) / 10), seed: 2, left: 0.6 * smooth((after - 14) / 8) })
       const k = 1 - smooth((after - 70) / 80), hand = add(o, [0, TALL * 0.93, 0]), top = add(hand, [0.5 * Math.sin(t * 0.05), 3.3 + (1 - k) * 14, 0.4 * Math.cos(t * 0.04)])

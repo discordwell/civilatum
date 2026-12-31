@@ -1,6 +1,6 @@
 import { add, clamp, cross, hex, lerp, mul, smooth, stamp, Sink, turned, unit, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { wears } from '../../../hero/worn'
-import { beats, quiet, which, type Beat } from '../../../isle/beat'
+import { beats, nearer, quiet, which, type Beat } from '../../../isle/beat'
 import { say } from '../../../ride/moments'
 import { smalls } from '../../../things/small'
 import { STUFF, type Actor, type Site, type State } from '../../../types'
@@ -35,7 +35,7 @@ export function setPockets(site: Site): void {
       if (which(m, 2) !== 0 || t > 330) return
       for (const [name, x, z, after] of THINGS) if (t === Math.round(after + DROPS)) say(s, name === 'mug' ? 'clang' : name === 'match' ? 'tk' : 'clink', name === 'mug' ? 3 : 1, [LOOP.x + x, F, LOOP.z1 + z], name === 'mug' ? 0.7 : 0.8)
     },
-    draw(m, sink, s) {
+    draw(m, sink, s, shot) {
       const t = s.tick - m.tick
       if (m.n < 1 || which(m, 2) !== 0 || t > LIES || t < 0) return
       for (const [i, [name, x, z, after, hops]] of THINGS.entries()) {
@@ -43,7 +43,7 @@ export function setPockets(site: Site): void {
         if (u < 0) continue
         const down = Math.min(1, u), high = u < 1 ? HIGH * (1 - down * down) : hops * (4 * v * (1 - v) + 0.35 * 4 * w * (1 - w)), over = 1 - smooth(v), spin = u < 1 ? u * 9 + i : i + 9 + 3 * over
         const size = name === 'mug' ? 1 : 1.9, roll = name === 'mug' ? over * 6.283 * u : over * u * 7
-        stamp(sink, part(name), turned([LOOP.x + lerp(1.5, x, down) + 0.8 * v, F + high + (over && u < 1 ? 0.3 : 0.02), LOOP.z1 + z * down + 0.2 * v], spin, roll, roll * 0.6), size)
+        stamp(sink, part(name), turned([LOOP.x + lerp(1.5, x, down) + 0.8 * v, F + high + (over && u < 1 ? 0.3 : 0.02), LOOP.z1 + z * nearer(shot) * down + 0.2 * v], spin, roll, roll * 0.6), size)
       }
     },
   }
