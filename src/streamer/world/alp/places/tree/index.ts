@@ -8,6 +8,7 @@ import { nothing, mown, trodden, type Sown } from '../../flora/sown'
 import { BASKET, FLIES, FOOT, HIVES, PIVOT, TREE, VIEW } from './plan'
 import { crownOf, giveOf } from './shaken'
 import { hang } from './swing'
+import { things } from './things'
 import { trunk } from './trunk'
 import { backOf, vine } from './vine'
 import { bare, ways } from './way'
@@ -76,6 +77,7 @@ export const tree: Place = {
     yield
     hang(site)
     yield
+    yield* things(site)
     site.actor(shakes)
     hangApples(site, yield* grow())
     yield

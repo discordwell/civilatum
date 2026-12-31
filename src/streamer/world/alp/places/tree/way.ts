@@ -5,12 +5,12 @@ import { poise } from '../../../ride/body'
 import { board } from '../../../ride/fling'
 import type { Actor, Body, Eye, Frame, RGB, Site, State } from '../../../types'
 import { bell, BELLS, type BellMe } from '../../bells'
-import { add, axis, BELL, bitAt, FOOT, GIVES, longOf, LOW, mul, OVER, RUNG, sub, topAt, unit, type V3 } from './plan'
+import { add, axis, BELL, bitAt, FOOT, GIVES, longOf, LOW, mul, OVER, POLE_OF, sub, topAt, unit, type V3 } from './plan'
 import { giveOf, shake, TWIG, type Gives } from './shaken'
 import { BARE, backOf } from './vine'
 import type { Net } from './wood'
 
-// The way up, and the ride down. Up: along the back of the honeysuckle, twice and a half round the trunk, out onto the low limb, over the last rung of the ladder to the limb with the bell, and out on that until it gives. When the bell rings the twig has bent
+// The way up, and the ride down. Up: along the back of the honeysuckle, twice and a half round the trunk, out onto the low limb, over a pole of the ladder to the limb with the bell, and out on that until it gives. When the bell rings the twig has bent
 // under him like a board over water, and it throws him back: he turns in the air, comes down on the limb, and goes down it and round and round the trunk, and out between the roots.
 
 type Land = (x: number, z: number) => number
@@ -21,7 +21,7 @@ const FROM = GIVE - 3, ON = 12.4
 
 const steps = (a: number, b: number, by: number): number[] => { const n = Math.max(1, Math.round(Math.abs(b - a) / by)); return Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)) }
 /** The way up as far as the limb with the bell: round the trunk he goes as on a rail, for nobody can turn a wheel as short as that; but he has to keep upright, and W and S are his (`climber`). */
-export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1), topAt(LOW, 7.6), ...[0.02, 0.35, 0.65, 0.98].map((u) => add(RUNG[0], sub(RUNG[1], RUNG[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
+export const wayUp = (land: Land): V3[] => [...backOf(land).slice(1), topAt(LOW, 7.6), ...[0.02, 0.35, 0.65, 0.98].map((u) => add(POLE_OF[0], sub(POLE_OF[1], POLE_OF[0]), u)), topAt(BELL, ON + 1.8), topAt(BELL, ON + 4)]
 /** And down: the limb, over its foot, and the honeysuckle from its end to its beginning. */
 export function wayDown(land: Land): V3[] {
   const vine = backOf(land), out = steps(FROM, 6, 2).map((d) => topAt(BELL, d))
@@ -187,7 +187,7 @@ export function ways(site: Site): void {
   site.draw((s) => {
     floor(s, backOf(site.land), () => 0.78)
     floor(s, steps(3.5, 12.5, 0.8).map((d) => topAt(LOW, d)), () => 0.85)
-    floor(s, [add(RUNG[0], sub(RUNG[1], RUNG[0]), -0.06), RUNG[0], RUNG[1], add(RUNG[0], sub(RUNG[1], RUNG[0]), 1.08)], () => 0.5, 0.05)
+    floor(s, [add(POLE_OF[0], sub(POLE_OF[1], POLE_OF[0]), -0.06), POLE_OF[0], POLE_OF[1], add(POLE_OF[0], sub(POLE_OF[1], POLE_OF[0]), 1.08)], () => 0.5, 0.05)
     floor(s, steps(2, GIVE + 0.3, 0.8).map((d) => topAt(BELL, d)), (i) => mix(0.95, 0.62, rise(10, 44, i)))
   }, { solid: 'only', floor: 'wood' })
   site.rail({ id: UP, kind: 'slide', points: up, reach: 2.2, speed: 0.8, keen: 0.22, floor: 'wood' })

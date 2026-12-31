@@ -137,10 +137,11 @@ export const HOLE = { round: 192, h: 11.2, wide: 1.35, high: 1.75 } as const
 
 /** The forked pole: its foot, and where the limb lies in it. */
 export const POLE = { foot: [-219.6, 0, -6.6], top: [-216.6, 85.2, -10.9] } as const satisfies Record<string, V3>
-/** The ladder leans in the fork between the low limb and the one with the bell: its last rung lies across both, from one to the other. */
-export const RUNG: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
-export const LADDER = { foot: [-171.4, 0, -16.6], half: 3.3 } as const
-export const BASKET: V3 = [-201, 0, 6]
+/** The ladder: somebody has laid it from the bank into the tree. One of its poles lies over the low limb and ends on the one with the bell: on that one gets across. From where to where that is; and how far it goes on beyond, down to the bank. */
+export const POLE_OF: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
+export const LADDER = { beyond: 1.1, down: 70, wide: 5.2, foot: 6.2, r: 0.46 } as const
+/** Where whoever lets go of the swing at its highest comes down. */
+export const BASKET: V3 = [-188.5, 0, 4]
 /** The bee hives, on two beams, their boards to the sun. */
 export const HIVES = { x: -161, z: 13, yaw: -Math.PI / 4 } as const
 export { add, clamp, cross, dot, mul, sub, unit, type V3 }
