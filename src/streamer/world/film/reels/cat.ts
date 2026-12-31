@@ -30,14 +30,14 @@ export const cat: Directed = {
     // An ear has turned.
     { run: 'bed', from: SECOND - 4, to: SECOND + 112, eye: (t, _k, shape) => {
       const u = ease(t, 0, 130)
-      return upright(shape) ? sharp(p(mix(37.6, 36.6, u), mix(6, 5.6, u), mix(179.4, 182.4, u)), p(31.6, 2.6, 202), 0.86) : sharp(p(mix(35.6, 35, u), 4.4, mix(180.2, 181.8, u)), p(mix(33.8, 33.4, u), 2.9, 200), mix(0.64, 0.6, u))
+      return upright(shape) ? sharp(p(37.2, 5.6, mix(178.6, 179.6, u)), p(34.2, 2.4, 201), 1.02) : sharp(p(mix(35.6, 35.3, u), 4.4, mix(180.2, 180.9, u)), p(mix(33.8, 33.9, u), 2.9, 200), mix(0.65, 0.62, u))
     } },
     // It is somewhere else, and has never looked at him.
-    { run: 'ledge', from: NEAR - 18, to: NEAR + 70, eye: (_t, _k, shape) => (upright(shape) ? sharp(p(-12.6, 5.2, 234.8), p(-22.6, 4, 226.8), 0.86) : sharp(p(-11.4, 4.8, 233.6), p(-22.4, 3.9, 227), 0.68)) },
+    { run: 'ledge', from: NEAR - 18, to: NEAR + 70, eye: (_t, _k, shape) => (upright(shape) ? sharp(p(-11.8, 5.2, 235.2), p(-22, 3.6, 227.6), 1.02) : sharp(p(-11.4, 4.8, 233.6), p(-22.4, 3.9, 227), 0.68)) },
     // The last square. He has a hat, and is proud; and then both eyes come up over the edge.
     { run: 'last', from: HAT + 70, to: OFF + 10, eye: (t, _k, shape) => {
-      const u = ease(t, 0, 200), v = ease(t, 250, 380)
-      return upright(shape) ? sharp(p(mix(-23.4, -24.6, u), 5.2, mix(229.4, 231.8, v)), p(-37, 4.2, mix(229.7, 231.8, v)), 0.8) : sharp(p(mix(-25.2, -26.4, u), 4.7, mix(229.9, 232, v)), p(-37, 3.9, mix(229.6, 231.3, v)), 0.7)
+      const u = ease(t, 0, 200), v = ease(t, 200, 335)
+      return upright(shape) ? sharp(p(mix(-23.4, -24.6, u), 5.2, mix(229.4, 232.6, v)), p(-37, 4.2, mix(229.9, 233, v)), 0.86) : sharp(p(mix(-25.2, -26.4, u), 4.7, mix(229.9, 232, v)), p(-37, 3.9, mix(229.6, 231.3, v)), 0.7)
     } },
     // From below it looks after him, and is smaller and smaller.
     { run: 'last', from: OFF + 10, to: SKY - 24, eye: (t, k, shape) => {
