@@ -502,7 +502,9 @@ Nobody has to do anything on the island:
   he stops, looks at it and looks at you. Nothing is counted (`world/isle/bits/`).
 - **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once.
-- **The stunt lot** has a car that has never come down. It lands every five and a half seconds, first of all just after you come in at the gate, and then the whole lot is one drum: a wave runs out, and popcorn, pins, letters, bucket, the crowd on the rim and you hop as it
+- **One thing to look at.** One sign at a time can be read, the others are pale until it is their turn; what stands between you and the mouse is gone as a whole; nothing near him is redder or brighter than he is; and what he can pick up
+  hangs in a small warm cone of light.
+- **The stunt lot** is the only place where it is the blue hour: the last of the sun is stuck in the loop, and the masts lay three white pools of light on the floor. It has a car that has never come down. It lands every five and a half seconds, first of all just after you come in at the gate, and then the whole lot is one drum: a wave runs out, and popcorn, pins, letters, bucket, the crowd on the rim and you hop as it
   comes by, and last the sun, off the sea. It is a sight and changes nothing about the ride. The dial of BOUNCE makes it higher. The crowd of clothes pegs follows the car with their heads, and looks at you when you do something.
 - **The meadow** between the places watches him: its flowers are taller than he is and turn their faces after him. A sprinkler has been left on in it, and a note says that the rainbow is no longer solid. It is: he rolls over it, a note
   a stripe, Space hops on it, and behind him it falls as drops. On the hill by the bell stands somebody's bonsai, with a kite in it and a swing.
