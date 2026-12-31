@@ -9,6 +9,7 @@ import { drawCarried } from '../isle/pocket'
 import { carFx } from '../ride/carfx'
 import { frameOf } from '../ride/cars'
 import { spray } from '../ride/spray'
+import { cry } from '../signs/cry'
 import { write } from '../signs/hand'
 import { drawUnasked } from '../unasked'
 import { outOfTheWay, whole } from '../draw/way'
@@ -79,6 +80,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   fx(sink, s, w, shot.at, style)
   drawCarried(sink, s, shot)
   landing(sink, s, w, shot.at)
+  cry(sink, s, shot)
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)
   else himself(sink, w, s, shot, style)

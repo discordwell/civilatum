@@ -11,6 +11,16 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-31: one of them turns the wheel
+
+- **What** (`ride/lure.ts`, `isle/mouth.ts`): what he is pointed at (hats, gifts, riders, rails) and the mouths of the toys had been built at the same time and both turned him. Now both make their offers in the same metres (way to go, 50 for each radian
+  he looks past it, 10 more for a rail or a narrow way that nobody has named), the smaller one has him, and whoever has him counts his own as 0.4 of it. While a toy has him no road pulls.
+- **Why**: a hat before a loop is to be had first, and then the loop; and nobody is to be pulled two ways.
+- **Measured**: `isle/toys.check.ts`: nine of ten beginners get into 64 of 74 (30 before there were mouths, 66 with the mouths alone). `ride/lure.check.ts`: 25 ticks of a key and then W: 79 % leave the road (70 before the mouths); only W: 20 % off it (20);
+  what lies 20 degrees beside: 59 % (57).
+- **Expect**: nobody notices.
+- **What happened**:
+
 ## 2026-12-31: the arrow strikes beside him
 
 - **What** (`streamer/world/isle/cursor/chase.ts`): while one looks at him from behind it takes no road away any more; it strikes beside him, 11 m ahead and 4.9 m to his right and to his left in turn, and 3.8 m of the ground there are gone for 9 s (`STAB`). The end is 1.4 s longer (`FOLDS`): its hand flies over to him, and until he has it he strolls, 1.1 m/s and then up to 4.
@@ -1885,14 +1895,3 @@ which jokes came back.
 ## 2026-12-22: the log begins
 
 What stood before this day, and why, is in the git history of the tuning files and of `docs/BALANCE.md`.
-
-## 2026-12-31: one of them turns the wheel
-
-- **What** (`ride/lure.ts`, `isle/mouth.ts`): what he is pointed at (hats, gifts, riders, rails) and the mouths of the toys had been built at the same time and both turned him. Now both make their offers in the same metres (way to go, 50 for each radian
-  he looks past it, 10 more for a rail or a narrow way that nobody has named), the smaller one has him, and whoever has him counts his own as 0.4 of it. While a toy has him no road pulls.
-- **Why**: a hat before a loop is to be had first, and then the loop; and nobody is to be pulled two ways.
-- **Measured**: `isle/toys.check.ts`: nine of ten beginners get into 64 of 74 (30 before there were mouths, 66 with the mouths alone). `ride/lure.check.ts`: 25 ticks of a key and then W: 79 % leave the road (70 before the mouths); only W: 20 % off it (20);
-  what lies 20 degrees beside: 59 % (57).
-- **Expect**: nobody notices.
-- **What happened**:
-
