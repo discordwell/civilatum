@@ -379,7 +379,7 @@ void main(){
   if(him.z>0.){
     vec2 v=(uv-him.xy)*vec2(size.x/size.y,1.)/him.z;
     float k=exp(-dot(v,v)*.5);
-#if AS_TRASH
+#if AS_TRASH && !AS_ALP
     // On him, that is, and a little off what stands behind him.
     float his_=1.-clamp(base.a*3.,0.,1.);
     c=mix(vec3(bright(c)),c,.93+.12*k)*mix(.97-.19*exp(-dot(v,v)*.6),1.1,his_);

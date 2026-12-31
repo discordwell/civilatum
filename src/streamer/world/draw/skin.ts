@@ -1,3 +1,6 @@
+import { grown } from './alp/coat'
+import { pelt } from './alp/pelt'
+import type { Worn } from './alp/worn'
 import { down, tufted } from './down'
 import { wool } from './wool'
 import { FLOATS } from '../../deadwatch/ending/mesh'
@@ -64,14 +67,20 @@ function* cut(gl: GL, m: Sculpt) {
 /** From so many radians a second on the holes of his cheese smear, at so many all the way: along 20 degrees of its turn. */
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
 
+/** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality. */
+const LOCKS = { most: 38000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1] } as const
+
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
   const dark = pass(gl, FIT, NOTHING)
   let figures: readonly Skinned[] = [], drawn = 0, others = 0, turns = 0
   let yarn: WebGLTexture | null = null
+  /** Only on the alp. */
+  let coat: { fur: WebGLTexture; locks: ReturnType<typeof down> extends Generator<void, infer T> ? T : never } | null = null
+  let on: Worn = { wet: 0, dust: 0, chips: 0, snow: 0 }
 
   /** `soft`: what is laid over him when he is there: his whiskers and tufts (1), and all his down (2). */
-  function draw(p: Pass, f: Skinned, level: number, cost: Counted, soft: 0 | 1 | 2 = 0, through = false) {
+  function draw(p: Pass, f: Skinned, level: number, cost: Counted, soft: 0 | 1 | 2 = 0, through = false, locks = 0) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
@@ -91,13 +100,20 @@ export function skin(gl: GL) {
       p.int('nearest', 0)
     }
     some({ start, n })
-    if (!soft || counts[f.kind] === 1) return
+    if (counts[f.kind] === 1 || (!soft && !locks)) return
     gl.enable(gl.BLEND)
     // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
     const { fibres, tufts } = model
     p.int('down', f.kind === 'ears' ? -4 : counts[f.kind])
-    for (const those of [soft > 1 && fibres, f.kind !== 'ears' && tufts]) {
+    if (locks && coat) {
+      p.int('locks', 1)
+      gl.bindVertexArray(coat.locks.vao)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, locks)
+      cost.triangles += locks * 4
+      cost.calls++
+      p.int('locks', 0)
+    } else for (const those of [soft > 1 && fibres, f.kind !== 'ears' && tufts]) {
       if (!those) continue
       p.int('tufts', Number(those === tufts))
       // What stands out from him is as near as he is: without a depth of its own the lens had blurred it away with what lies behind him.
@@ -134,13 +150,37 @@ export function skin(gl: GL) {
     }
     return size * height / (view.high * Math.max(far, 0.01))
   }
+  /** Whether this is the program in which he is alive (alp/he.ts). */
+  const lives = (p: Pass): boolean => !!p.at('fewer')
   function wear(p: Pass) {
+    if (lives(p)) {
+      if (!coat) for (const _ of coats());
+      bindTexture(gl, 8, coat!.fur)
+      p.int('pelt', 8)
+      gl.uniform4f(p.at('upon'), on.wet, on.dust, on.chips, on.snow)
+      gl.uniform4f(p.at('breeze'), 0.94, 0.34, 0.34, 0)
+      return
+    }
     bindTexture(gl, 8, yarn)
     p.int('yarn', 8)
+  }
+  function* coats(): Generator<void> {
+    if (coat) return
+    const fur = yield* pelt(gl)
+    const m = new Sculpt(2)
+    yield* pattern(m)
+    coat = { fur, locks: yield* down(gl, m, LOCKS.most, grown) }
+  }
+  /** How many locks lie on him, so large and at such a quality; and tells the program. */
+  function combed(p: Pass, px: number, level: number): number {
+    const part = Math.max(LOCKS.least, Math.min(1, (px / LOCKS.all) ** LOCKS.power)) * LOCKS.level[level as 0]!
+    gl.uniform1f(p.at('fewer'), part)
+    return Math.round(LOCKS.most * part)
   }
   return {
     /** The brushed wool, for whoever is made of some too (troupe.ts). */
     yarn: () => yarn,
+    coats,
     *load(): Generator<void> {
       if (!yarn) yarn = yield* wool(gl)
       while (stock.length < 3) {
@@ -151,11 +191,21 @@ export function skin(gl: GL) {
       }
     },
     /** Who is in this picture. From number `from` on they are he, and his wheel turns so fast (radians a second). */
-    fill(all: readonly Skinned[], from: number, whirl = 0) {
+    fill(all: readonly Skinned[], from: number, whirl = 0, wears?: Worn) {
+      if (wears) on = wears
       turns = Math.abs(whirl)
       figures = all
       drawn = all.length
       others = from
+    },
+    /** The frame of his own cheese, if it is large enough in the picture for one to see what sticks to it. */
+    wheel(view: View, height: number): Float32Array | null {
+      for (let i = others; i < drawn; i++) {
+        const { kind, frames: a, pale } = figures[i]!
+        if ((kind !== 'wheel' && kind !== 'whole') || pale) continue
+        return Math.hypot(a[0]!, a[1]!, a[2]!) * height / (view.high * Math.max(0.01, Math.hypot(a[12]! - view.at[0], a[13]! - view.at[1], a[14]! - view.at[2]))) > 90 ? a : null
+      }
+      return null
     },
     shadow(vp: Float32Array, cost: Counted) {
       if (!drawn) return
@@ -181,6 +231,11 @@ export function skin(gl: GL) {
         begun = true
         const px = ready(p, i, view, height)
         const close = counts[f.kind] === 1 ? 550 : 390
+        if (lives(p) && !ghost) {
+          const hairs = counts[f.kind] === 1 ? 0 : combed(p, px, cost.level)
+          draw(p, f, px < 60 || (cost.level >= 2 && px < 200) ? 0 : px > close * 0.8 ? 2 : 1, cost, 1, false, hairs)
+          continue
+        }
         // On a slow machine he goes without his down, but close by his outline stays round.
         // Through a thing he is flat: there the coarse one has the same outline, but for a pixel.
         draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, ghost ? 0 : cost.level < 2 ? 2 : 1, !!ghost && px > 60)
@@ -217,6 +272,8 @@ export function skin(gl: GL) {
       for (const model of stock) model.dispose()
       dark.dispose()
       gl.deleteTexture(yarn)
+      coat?.locks.dispose()
+      gl.deleteTexture(coat?.fur ?? null)
     },
   }
 }

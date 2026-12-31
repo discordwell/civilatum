@@ -4,7 +4,9 @@ import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
 import { alpine } from './alp'
+import { COAT_FRAGMENT, COAT_VERTEX } from './alp/he'
 import { ALP_HEAVEN } from './alp/sky'
+import { stuck, STUCK_FRAGMENT, STUCK_VERTEX } from './alp/stuck'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -44,6 +46,8 @@ const BARE: readonly Style[] = ['grey', 'card', '1985']
 
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
+  /** What sticks to his cheese, on the alp (alp/stuck.ts). */
+  stuck: Pass | null
   /** Not in every style, nor on every card. */
   grass: Pass | null; flowers: Pass | null; hem: Pass | null; motes: Pass | null; above: ReturnType<typeof fromAbove>; colours: Pass | null; tube: Pass | null
 }
@@ -55,8 +59,9 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     still: pass(gl, VERTEX, FRAGMENT, s),
     copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
-    skin: plain?.skin ?? pass(gl, FIT, FELT, s),
+    skin: plain?.skin ?? (style === 'alp' ? pass(gl, COAT_VERTEX, COAT_FRAGMENT, s) : pass(gl, FIT, FELT, s)),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
+    stuck: plain ? plain.stuck : style === 'alp' ? pass(gl, STUCK_VERTEX, STUCK_FRAGMENT, s) : null,
     him: plain?.him ?? pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
@@ -114,7 +119,7 @@ export function kit(gl: GL) {
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
