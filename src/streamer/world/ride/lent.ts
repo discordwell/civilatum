@@ -14,6 +14,8 @@ import { drowned } from './water'
 
 type On = Lens | 'game'
 const GAME = 0.6
+/** To one that is about two of them, for he stands there and nobody is in a hurry. */
+const SLOW = 0.75
 /** No place does it in less, and a long way takes longer: so many metres a second, on the whole. */
 const SOFT = 0.5, PACE = 22
 /** And so many seconds more, if it goes half round him on its way. */
@@ -155,7 +157,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
     const by = (now?.lens ?? was.on)!
     // Somebody has set him down somewhere else, in the sky or in a room: a cut.
     const far = Math.hypot(was.last.at[0] - to.at[0], was.last.at[1] - to.at[1], was.last.at[2] - to.at[2])
-    blend = calm || far > CUT || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? GAME : by.blend && Math.max(SOFT, by.blend, far / PACE)
+    blend = calm || far > CUT || (by !== 'game' && by.clear && !open(w, s, was.last, to)) ? 0 : by === 'game' ? (now?.eye.both ? SLOW : GAME) : by.blend && Math.max(SOFT, by.blend, far / PACE)
     since = tick
     off = { at: sub(was.last.at, to.at), aim: sub(was.last.aim, to.aim), up: sub(was.last.up, to.up), wide: was.last.wide - to.wide, round: blend ? round(w, s, where(s), was.last.at, to.at) : null }
     if (off.round) blend = Math.max(GAME, blend) + (ROUND * Math.min(Math.PI, Math.abs(off.round.turn))) / Math.PI
