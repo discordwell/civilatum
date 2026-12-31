@@ -1,5 +1,6 @@
 import type { Eye, Site, State, V3, World } from '../../../types'
 import { heart } from '../../../ride/fall'
+import { holds } from '../../../ride/frame'
 import { clamp } from '../../../ride/tuning'
 import { ACTS, refereeOf } from './acts'
 import { beside, type Here, locate } from './route'
@@ -10,7 +11,7 @@ import { along, type Off } from './thrown'
 /** The band of the tape measure hangs over the road here, by metres along: the eye keeps so far from it, or there is nothing else in the picture. */
 const TAPE = { at: 107.5, room: 8 }
 /** So far out and so high the eye stands. */
-const EYE = { out: 18.5, up: 3.9 }
+const EYE = { out: 13, up: 2.8 }
 
 /** Where else it may stand if something is between it and him there: so much farther along, out and up. */
 const ELSE = [[0, 0, 0], [5, 0, 0], [-5, 0, 0], [0, -5, 2], [0, -6, 6], [8, -4, 2], [-8, -4, 2], [5, -8, 6], [-5, -8, 6], [0, -9, 9], [10, -10, 4], [-10, -10, 4]] as const
@@ -52,8 +53,10 @@ function hops(him: V3, here: Here): Eye {
 export function eye(s: State): Eye | null {
   const him = heart(s), here = locate(him, 40)
   if (!here) return null
-  if (here.d > BOUNCE.from + HOPS.from && here.d < BOUNCE.to + HOPS.to && Math.abs(here.aside) < HOPS.aside && Math.abs(him[1] - here.at[1]) < 12 && s.ride.kind === 'wheel') return hops(him, here)
+  // Whoever is thrown keeps the eye he has until it is over, wherever he flies past: it had gone over from beside him to behind him in the middle of it.
   const off = refereeOf(s)?.off as Off | null | undefined
+  const over = off && s.fall ? ACTS[off.act] === BOUNCE : here.d > BOUNCE.from + HOPS.from && here.d < BOUNCE.to + HOPS.to
+  if (over && Math.abs(here.aside) < HOPS.aside && Math.abs(him[1] - here.at[1]) < 12 && s.ride.kind === 'wheel') return hops(him, here)
   if (!off || !s.fall || (s.tick - off.tick) / 60 > off.scoop) return null
   // Until he is in it one sees what he is falling into.
   const t = (s.tick - off.tick) / 60
@@ -62,6 +65,9 @@ export function eye(s: State): Eye | null {
   // Whom it throws on down comes out here, under the eye: it goes back before him, and looks at him alone.
   const out = clamp((here.aside - 8.5) / 6) * Number(t > off.leaves), [on, far, up] = off.from ?? [0, 0, 0]
   const aim: V3 = [(mid[0] + him[0]) / 2, mid[1] * 0.42 + him[1] * 0.58 + 0.3 - 1.7 * falls, (mid[2] + him[2]) / 2]
-  return { at: stands(off, here.d, [on, far + 10 * out, up + 1.5 * out]), aim: aim.map((v, i) => v + (him[i]! - v) * out) as unknown as V3, up: [0, 1, 0], wide: 0.82 }
+  // Once he lies there it closes on him: from out here he had been a hundred pixels high, and the junk the hero of it (an art director, 2026-12-31).
+  const lies = clamp((t - off.leaves - 0.2) / 0.7), looks = lies * lies * (3 - 2 * lies)
+  const eye: Eye = { at: stands(off, here.d, [on, far + 10 * out, up + 1.5 * out]), aim: aim.map((v, i) => v + (him[i]! - v) * Math.max(out, looks * 0.75)) as unknown as V3, up: [0, 1, 0], wide: 0.82 - 0.24 * looks }
+  return holds(eye, him, 1.2, 0.8)
 }
 export const watched = (site: Site): void => site.lens({ id: 'heap.way.eye', at: [0, 30, 0], half: [95, 40, 95], blend: 0.32, eye: (s) => eye(s) })

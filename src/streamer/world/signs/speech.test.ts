@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest'
 import { Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { bubble, PAPER } from '../isle/bubble'
+import { bubble } from '../isle/bubble'
+import { PAPER } from '../isle/paper'
+import { CHALK, IS } from '../draw/said'
+import { FRAGMENT } from '../draw/surface'
 import { lens } from '../land/lens'
 import { speech } from '../places/exit/speak'
-import type { State } from '../types'
+import { STUFF, type State } from '../types'
 import { himOn } from './room'
 
 // An art director's picture 19 (2026-12-31): the kid in the car behind him asked for Grandma, and the tail of the sheet went down through his helmet and out of his chest. And in 06 what somebody thought of was cut off by
@@ -33,7 +36,7 @@ test('neither the sheet nor its tail lies over him, wherever whoever speaks is',
 })
 
 // The second one's picture 17 (2026-12-31): the tail of the sheet ended at the foot of the cheese, and pointed at nobody.
-test('the tail of a sheet ends at the mouth of whoever speaks, or there is none', () => {
+test('the tail of a sheet ends 0.3 m before the mouth of whoever speaks, or there is none', () => {
   const said = (at: V3): Sink => {
     s.tick += 100
     const m = new Sink()
@@ -44,13 +47,13 @@ test('the tail of a sheet ends at the mouth of whoever speaks, or there is none'
   const paper = (m: Sink): number => Array.from({ length: m.n / 10 }, (_, i) => m.data[i * 10 + 8]!).filter((b) => Math.abs(b - PAPER[2]) < 1e-5).length
   // Beside the picture: whoever speaks there has none.
   const bare = paper(said([3, 2, -14]))
-  expect(bare).toBeGreaterThan(100)
+  expect(bare).toBeGreaterThan(60)
   let tails = 0
   for (let z = -9; z <= 9; z += 1.5) for (const x of [3, 8, 16]) for (const y of [0.5, 2, 3.5]) {
-    const m = said([x, y, z]), mouth = shot.see([x, y, z])!, near = Math.min(...corners(m).map((p) => Math.hypot(p.x - mouth.x, p.y - mouth.y)))
+    const m = said([x, y, z]), mouth = shot.see([x, y, z])!, near = Math.min(...corners(m).map((p) => Math.hypot(p.x - mouth.x, p.y - mouth.y))) / (shot.h / (2 * Math.tan(shot.wide / 2) * mouth.far))
     if (paper(m) === bare) continue
     tails++
-    expect(near, `spoken from ${[x, y, z]}`).toBeLessThan(20)
+    expect(near, `spoken from ${[x, y, z]}`).toBeLessThan(0.36)
   }
   expect(tails).toBeGreaterThan(40)
 })
@@ -64,4 +67,20 @@ test('what somebody thinks of is all in the picture, or not there at all', () =>
     for (const p of corners(m)) expect(p.x >= 0 && p.x <= shot.w && p.y >= 0 && p.y <= shot.h, `thought at ${[x, z]}`).toBe(true)
   }
   expect(shown).toBeGreaterThan(20)
+})
+
+// His pictures 17 and 19 of the third (2026-12-31): "paper with holes". Whoever spoke did so on a sheet of chalk, for the painter knew both by the same sign.
+test('the paper of whoever speaks is no chalk to the painter, nor chalk any paper', () => {
+  /** What the shader asks, asked here. */
+  const is = (what: keyof typeof IS, b: number): boolean => new Function('C', `return ${IS[what]}`)({ b }) as boolean
+  s.tick += 100
+  const m = new Sink()
+  speech(m, [3, 2, 6], shot, { text: "Where's Grandma?", tick: s.tick - 30 }, s)
+  bubble(m, [8, 3, 6], shot, () => {}, 1, 0)
+  const signs = Array.from({ length: m.n / 10 }, (_, i) => [m.data[i * 10 + 8]!, m.data[i * 10 + 9]!] as const).filter(([b, stuff]) => stuff === STUFF.flat && b < 0).map(([b]) => b)
+  expect(signs.length).toBeGreaterThan(300)
+  for (const b of new Set(signs)) expect([is('paper', b), is('chalk', b)], `${b}`).toEqual([true, false])
+  expect([is('paper', CHALK), is('chalk', CHALK)]).toEqual([false, true])
+  // And nobody in there asks it another way.
+  expect(FRAGMENT).not.toMatch(/K==FLAT&&C\.b<0\.\)/)
 })

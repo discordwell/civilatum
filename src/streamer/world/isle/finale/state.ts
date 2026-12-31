@@ -60,9 +60,10 @@ export interface Finale {
   /** Since when Space is down. */
   hold: number
   on: string | null
-  /** Since when it points at that; and he has moved it by himself. */
+  /** Since when it points at that; and he has moved it by himself; and a key was down a tick ago. */
   since: number
   moved: boolean
+  keyed?: boolean
   /** Since when a small window stands before the large one: "mouse" is still in use. */
   asked: number
   /** What it says, and where it stands: to the right, up, and before the large one. */
@@ -72,8 +73,8 @@ export interface Finale {
   shut: number
   /** So far from the mountain the colours have run by now, and whoever lives there has said something. */
   ran: number
-  /** Over the island: where the middle of its back is, the way it goes and how fast, and how fast it goes up. */
-  fly: { at: V3; yaw: number; v: number; vy: number }
+  /** Over the island: where the middle of its back is, the way it goes and how fast, and how fast it goes up, and to its right. */
+  fly: { at: V3; yaw: number; v: number; vy: number; side?: number }
   /** What it has in its hand there: the box it draws or carries, from where it was drawn, and how far its middle is from the tip. */
   has: { id: string; from: V3; yaw: number; off: V3; is: 'draws' | 'carries' } | null
   /** The boxes he has set down somewhere, the oldest first. */
@@ -81,8 +82,17 @@ export interface Finale {
   n: number
   /** When the folder in the sea has swallowed something last. */
   fed: number
-  /** The pointer is his; how long he has squeaked for it; and he has come off it, and has to go away from it once before he can get on again. */
+  /** The pointer is his, from the moment the window is gone; how long he has squeaked for it; and he has come off it, and has to go away from it once before he can get on again. */
   own: boolean
+  /** The button on the top is still to be pressed. Over that the arrow lies still, `docked`, and has its tail up, `nods` 0 to 1; ticks he has steered it away from there, and when it has let go of him;
+   * when he has last pressed a key; and since when it lies there. */
+  first?: boolean
+  docked?: boolean
+  nods?: number
+  lain?: number
+  leans?: number
+  let?: number
+  used?: number
   calls: number
   /** It has come by itself once, so that he knows of it; and he has called it himself. */
   shown: boolean

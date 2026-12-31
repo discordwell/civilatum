@@ -37,6 +37,7 @@ import { buildTray } from './tray'
 import { buildTrees } from './trees'
 import { buildYard } from './yard'
 import { motherStands } from './zebra'
+import { mouths } from '../../isle/mouth'
 import { GAP, LAP, stretch, trackAt, TUNNEL, UNDER } from './line'
 
 const flat = ({ at, yaw }: Spot): [number, number, number] => [at[0], at[2], yaw]
@@ -48,6 +49,8 @@ function ways(site: Site): void {
   // Through the giant cone and up the kicker there is no road of the land's: whoever only holds W is led here as well, and over the gap.
   const s = [...Array.from({ length: (GAP.from - TUNNEL.mouth + 10) / 2 + 1 }, (_, i) => TUNNEL.mouth - 10 + i * 2), GAP.to + 1, GAP.to + 12, GAP.to + 26]
   site.way({ id: 'leap', pull: 12, points: s.map((v) => { const { at } = trackAt(v); return [at[0], at[1] + (v <= GAP.from ? kickerAt(v) : 0), at[2]] }) })
+  // As high as a house, and one sees it from everywhere: whoever comes at it from the meadow or from the grid gets round to where it opens (a stranger missed it three times, 2026-12-31).
+  mouths(site, 'rally.cone.mouths', [{ at: trackAt(TUNNEL.mouth - 4).at, yaw: trackAt(TUNNEL.mouth).yaw, seen: trackAt(TUNNEL.mouth).at, deep: 36, run: 9 }])
   site.way({ id: 'jetty', points: [trackAt(352, -3).at, on(291, 161), ...Array.from({ length: PLANKS }, (_, i) => plankAt(i)), on(252, 107.4), trackAt(UNDER.from + 14).at] })
   // Over the zebra, up the straight, through the cone, over the gap, round the pond, under the bridge, and out by the infield.
   const cross = (side: number) => trackAt(ZEBRA, side).at

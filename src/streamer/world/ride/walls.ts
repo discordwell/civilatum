@@ -9,6 +9,7 @@ import { touching } from './ground'
 import { say } from './moments'
 import { goes } from './room'
 import { gentle } from './flow'
+import { handOf } from './steer'
 import { DT, KIND, WALL, WHEEL, clamp } from './tuning'
 
 // What the wheel cannot roll up: it is pushed out of it, level. Five balls make up its shape, a front, a back, a low middle, a
@@ -116,15 +117,18 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   if (hit.who) struck(w, s, hit.who, through ? into * 2 : into)
   if (s.fall || s.rail || s.held) return true
   if (into > 1) say(s, 'bump', into > 5 ? 2 : 1, hit.at, clamp(into / 8))
-  const facing = -ahead * Math.sign(r.v || 1)
+  // Pushed back by somebody who drives at him he still goes the way he pedals, and round it: a toy car had shoved him before it along the road for a quarter of a minute (2026-12-31).
+  const way = its && s.input.drive * r.v < 0 ? Math.sign(s.input.drive) : Math.sign(r.v || 1)
+  const facing = -ahead * way
   // In the water he leans on it and pushes.
   if (r.wet > 0.4) {
     r.v *= facing > 0.5 ? 0.6 : 0.97
     r.nudge += facing > 0.5 ? 0 : (Math.sign(right || 1) * 2 - r.nudge) * 0.3
     return facing > 0.4
   }
-  // In a corner he stays with the way he has begun to turn.
-  const turn = Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
+  // In a corner he stays with the way he has begun to turn; and straight into a wall he turns to the side the hand points to.
+  const hand = handOf(s.input.lean)
+  const turn = facing > 0.97 && hand ? hand : Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
   if (facing > 0.85 && into > 1.6) {
     if (into > (WALL.bonk + KIND.bonk * gentle(s)) * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives && !through) {
       beginFall(w, s, 'bonk')
@@ -140,7 +144,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
     return true
   }
   // At an angle: round it goes, and on along the wall.
-  if (hit.end * Math.sign(r.v || 1) >= 0) {
+  if (hit.end * way >= 0) {
     const want = turn * Math.min(WALL.along, (Math.asin(clamp(facing)) + 0.1) * 9)
     r.nudge += (want - r.nudge) * 0.35
   }

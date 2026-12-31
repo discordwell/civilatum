@@ -11,6 +11,7 @@ import { STEP, TIP } from './gpu'
 import { GOING } from './way'
 import { MATTER } from './matter'
 import { UNREAD } from './reading'
+import { IS } from './said'
 import { COMMON } from './shade'
 import { WIND } from './wind'
 
@@ -247,8 +248,8 @@ void main(){
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   if(marker) c=vec3(C.rg,C.r*1.14);
 #ifdef LIVE
-  // The paper of a bubble, and the line round it: also of whoever sits on his hats.
-  bool said=K==FLAT&&C.b<0.;
+  // The paper on which somebody says or wants something: also of whoever sits on his hats.
+  bool said=K==FLAT&&${IS.paper};
   if(said) c.b=-C.b;
 #endif
 #if defined(LIVE) && !defined(HERO)
@@ -286,7 +287,7 @@ void main(){
 #endif
 #if defined(LIVE) && !defined(HERO)
   // Chalk on boards (places/flips/chalk): C.g is how hard it was pressed, and the length of its normal, .5 to 1, goes from one side of the stroke to the other. It stays on what stands out of the wood.
-  if(K==FLAT&&C.b<0.){
+  if(K==FLAT&&${IS.chalk}){
     vec2 on_=vec2(dot(P.xz,vec2(-n.z,n.x)),P.y);
     float side=abs(length(N)*4.-3.), rough=mix(.3,1.,smoothstep(.2,.7,C.g));
     float body=C.g*(1.5-1.1*side*side)+rough*((blots(on_/vec2(.42,1.1)).r-.5)*1.3+(blots(on_/.19).g-.5)*1.1)-.12*rough+(blots(on_/vec2(5.3,.6)).r-.5)*(1.-rough)*.7;
@@ -605,10 +606,11 @@ void main(){
     lit+=glow*2.2*sun*smoothstep(.93,1.,fract(h+dot(way.xz,vec2(3.,2.3))))*step(.86,fract(h*17.))*(1.-smoothstep(9.,30.,far));
   }
 #endif
-  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P,sun):1.);
 #ifdef LIVE
-  if(said) lit=byTheLight(c);
+  // Paper stands in the light as everything does; but whoever says something in the shade or at night is to be read there too.
+  if(said) lit=mix(lit,byTheLight(c),.58); else
 #endif
+  if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P,sun):1.);
 #ifndef HERO
   // No lamp outshines him either while he is under it.
   if(K==GLOW) lit=yields(c,P)/film.x*1.9*mix(.62,1.,smoothstep(6.,10.,length(P-foot.xyz)));

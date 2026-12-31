@@ -1,19 +1,34 @@
 import { expect, it } from 'vitest'
-import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
-import type { V3 } from '../types'
-import { mark } from './mark'
+import { bigCheese } from '../games/bigCheese'
+import { buildNow } from '../land/build'
+import { along } from '../places/ring/road'
+import { create, step } from '../ride'
+import type { Wheel } from '../types'
+import { landing } from './mark'
 
-it('lies over the letters painted on the floor, and in the picture where he will come down', () => {
-  const eye: V3 = [-7, 3.4, 5], at: V3 = [1, 0, -1], ring = new Sink(), flat = new Sink()
-  mark(ring, at, [0, 1, 0], 1, eye)
-  mark(flat, at, [0, 1, 0], 1)
-  expect(ring.n).toBe(flat.n)
-  for (let i = 0; i < ring.n; i += FLOATS) {
-    const [p, q] = [ring, flat].map((s) => [0, 1, 2].map((k) => s.data[i + k]! - eye[k]!)) as [number[], number[]]
-    const near = Math.hypot(...p), far = Math.hypot(...q)
-    // The same way from the eye.
-    for (let k = 0; k < 3; k++) expect(p[k]! / near).toBeCloseTo(q[k]! / far, 4)
-    // What is painted there lies up to 10 cm over the floor.
-    expect(near).toBeLessThan((far * (eye[1] - at[1] - 0.1)) / (eye[1] - at[1] - 0.026))
+const w = buildNow(bigCheese.map)
+
+// The shadow works his flight out for itself, by the numbers of the ride: whoever changes how he flies hears of it here. In a gap, and on a road, one steers by it.
+it('his shadow lies where he comes down', () => {
+  let jumps = 0
+  for (const [far, v, crouch] of [[330, 8, 30], [120, 9.5, 12], [500, 6, 30], [40, 11, 30]] as const) {
+    const { x, z, yaw } = along(far), s = create(w, { seed: 3, ride: 'wheel', at: { at: [x, w.solid.under(x, 40, z)!.y, z], yaw } }), r = s.ride as Wheel
+    r.v = v
+    for (let i = 0; i < 40; i++) step(w, s, { drive: 1 })
+    for (let i = 0; i < crouch; i++) step(w, s, { drive: 1, jump: true })
+    for (let i = 0; i < 60 && !r.air; i++) step(w, s, { drive: 1 })
+    const said: [number, number][] = []
+    let up = 0
+    while (r.air && up++ < 200) {
+      const it = landing(s, w)
+      // From when it has run out from under him.
+      if (it && up > 22) said.push([it.at[0], it.at[2]])
+      step(w, s, { drive: 1 })
+    }
+    if (!said.length || s.fall) continue
+    jumps++
+    const { at } = r
+    for (const [a, b] of said) expect(Math.hypot(a - at[0], b - at[2]), `${far} m along the ring at ${v}`).toBeLessThan(1)
   }
+  expect(jumps).toBeGreaterThan(2)
 })

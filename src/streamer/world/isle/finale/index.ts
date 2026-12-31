@@ -39,9 +39,9 @@ export function rises(s: State): void {
   me.open = Math.max(1, s.tick)
   to(me, s, 'climb')
 }
-/** The pointer is his from here on. */
-export function owns(s: State): void {
-  mine(s).own = true
+/** The pointer is his from here on; `first`: the button is still to be pressed. */
+export function owns(s: State, first?: boolean): void {
+  Object.assign(mine(s), { own: true, first })
 }
 /** Until the window is there nobody rolls: under him is a button, and round that nothing. */
 export function finaleKeys(s: State, i: Input): Input {
@@ -55,10 +55,10 @@ export function finaleHears(s: State): Sounds | null {
 }
 /** It has the picture: nothing else is to be said or shown now. */
 export const inFinale = (s: State): boolean => !!finaleOf(s)?.phase
-/** He flies about, and the button on the mountain is far behind him: then he is told where it is. */
+/** The pointer is his, and the button on the mountain is still to be pressed: then he is told where it is, as long as he is not there. */
 export const calledBack = (s: State): boolean => {
   const me = finaleOf(s)
-  return me?.phase === 'flies' && !me.own && Math.hypot(me.fly.at[0] - TOP[0], me.fly.at[2] - TOP[2]) > 130
+  return !!me?.first && !me.on && !me.docked && Math.hypot(s.ride.at[0] - TOP[0], s.ride.at[2] - TOP[2]) > (me.phase ? 60 : 12)
 }
 /** It is over: whatever it had in its hand is put back, and it goes. Whoever leaves in the middle of it finds everything in colour, and the window again when he comes back. */
 export function ends(s: State): void {

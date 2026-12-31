@@ -1,5 +1,6 @@
 import { atIn, box, hex, mul, turned, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, line, puff, red, sides, white } from '../../../roll/props/kit'
+import { mouths } from '../../isle/mouth'
 import { gift } from '../../isle/pocket/home'
 import { STUFF, type Site } from '../../types'
 
@@ -34,6 +35,8 @@ export function dive(site: Site): void {
   }, { seen: 420 })
   site.draw((s) => box(s, at(f, [long / 2 - 0.1, -0.12, 0]), [long / 2 + 0.1, 0.12, half], white), { solid: 'only', floor: 'wood' })
   site.way({ id: 'coast.dive', pull: half * 2, points: [atIn(f, [-BOARD.balloon - 1, 0.06, 0]), atIn(f, [0, 0.06, 0]), atIn(f, [long, 0, 0])] })
+  // Up it from the hill and from the way that comes round it. The film of it is older (State.led).
+  mouths(site, 'coast.dive.mouths', [{ at: atIn(f, [-0.8, 0, 0]), yaw, seen: atIn(f, [3, 0, 0]), deep: 26, run: 5, most: 7 }, { at: atIn(f, [6, 0, 0]), yaw, deep: 9, run: 5, most: 7 }], (s) => !s.led)
   const o = atIn(f, [-BOARD.balloon, 0, 0])
   gift(site, 'balloon', o[0], o[2])
 }

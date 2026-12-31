@@ -120,10 +120,22 @@ describe('the ride', () => {
     expect((s.ride as Wheel).wet).toBeGreaterThan(0)
     expect(top - from).toBeGreaterThan(0.6)
   })
+  // A toy car on the ring road had met him head on and shoved him before it for as long as he held W (2026-12-31).
+  it('goes round whoever drives slowly at him, with W alone', () => {
+    const cart: Actor<{ x: number }> = {
+      id: 'cart', at: [8, 0, 0], wakes: 90, begin: () => ({ x: 8 }), step(me) { me.x -= 1.6 / 60 }, draw() {},
+      body: (me) => [{ shape: 'box', f: { ...WORLD, o: [me.x, 1.2, 0] }, half: [1.6, 1.2, 1.1], floor: 'metal', v: [-1.6, 0, 0] }],
+    }
+    const field = buildNow(small({ places: [{ id: 'cart', file: 'cart', x: 0, z: 0, rx: 30, rz: 30, build: (site) => site.actor(cart) }] })), s = create(field, { seed: 1, ride: 'wheel', at: { at: [0, 0, 0], yaw: 0 } })
+    s.saves = 99
+    for (let i = 0; i < 240; i++) step(field, s, { drive: 1 })
+    // It has driven on, and he is not before it any more.
+    expect(Math.abs(s.ride.at[2])).toBeGreaterThan(3)
+  })
   // One long run of somebody who falls a lot, for three things that must never be seen in it.
   it('takes nobody through a wall when he falls, lifts the cheese before he is on it, and never leaves a wall before the eye', () => {
     let [falls, heaves, hid] = [0, 0, 0]
-    for (let seed = 1; seed <= 6; seed++) {
+    for (let seed = 1; seed <= 10; seed++) {
       const s = create(w, { seed, ride: 'wheel', at: w.spots['park.kerbs']! })
       // Nobody helps this one (ride/flow.ts `gentle`): he is to fall.
       s.saves = 99

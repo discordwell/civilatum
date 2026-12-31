@@ -198,6 +198,7 @@ layout(std140) uniform Air {
   vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze); how far it has gone over from the writing before to the one that is read now, and how pale all others are; the fourth: leaves right before the eye are not there (Eye.near)
   vec4 touch;      // the dark under his cheese: the point of the ground straight below it, and how dark it is there
   vec4 lantern;    // towards the lamp somebody holds for him and his cheese, and for nobody else; and how large that dark is
+  vec4 sunray;     // a ray of sun that runs through one of the lights from above: through which one, how far it is, 0 to 1, and which way
   vec4 cones[${MOST_CONES * 2}]; // light from above, two for each (cones.ts)
   vec4 reads[2];   // the writing that is read now and the one before: the middle, and how far it reaches (reading.ts)
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
@@ -214,7 +215,7 @@ layout(std140) uniform Air {
 #define WET overhead.w
 ${CUTS}`
 /** Before the places come so many vec4s. */
-const CONES = 21, READS = CONES + MOST_CONES * 2, BEAMS = READS + 2
+const CONES = 22, READS = CONES + MOST_CONES * 2, BEAMS = READS + 2
 const HEAD = BEAMS + MOST_BEAMS * 2
 const SKIES = HEAD + MOST_PLACES
 const FLOATS = 32 + (SKIES + MOST_SKIES) * 4
@@ -294,7 +295,9 @@ export function air(gl: GL): Air {
       put(READS, reading?.now?.mid ?? [0, 0, 0], reading?.now?.r ?? -1)
       put(READS + 1, reading?.was?.mid ?? [0, 0, 0], reading?.was?.r ?? -1)
       put(15, well ? [well.wide, well.dark, well.light] : [0, 0, 1], well?.much ?? 0)
-      const lights = conesOf(w, s)
+      const lights = conesOf(w, s), caught = lights.findIndex((c) => c.flash), away = Math.hypot(from.aim[0] - from.at[0], from.aim[2] - from.at[2]) || 1
+      // Across the picture, whoever looks from wherever.
+      put(21, [caught, lights[caught]?.flash ?? 0, (from.at[2] - from.aim[2]) / away], (from.aim[0] - from.at[0]) / away)
       for (let i = 0; i < MOST_CONES; i++) {
         const { at = [0, 0, 0], r = 0, hue = [0, 0, 0], high = 1 } = lights[i] ?? {}
         put(CONES + i * 2, at, r)

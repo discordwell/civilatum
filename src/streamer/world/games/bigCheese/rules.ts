@@ -73,6 +73,8 @@ interface Kept {
   way?: number
   /** He was at the top already, and the window stood there. */
   top?: boolean
+  /** The window is gone and the pointer his, and he has not pressed the button yet. */
+  yours?: boolean
   /** Which of the two builds it was, and which places had their colour. */
   beta?: boolean
   painted?: string[]
@@ -81,7 +83,7 @@ interface Kept {
   whirl?: Whirl
 }
 const inColour = (s: State): string[] => Object.entries(s.finish ?? {}).flatMap(([id, u]) => (u >= 1 ? [id] : []))
-export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, whirl: r.whirl, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : r.way ? { way: r.way } : null) })
+export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, whirl: r.whirl, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : finaleOf(s)?.first ? { yours: true } : r.way ? { way: r.way } : null) })
 /** Ticks for which whoever has come out of the sky thinks of the mountain. */
 export const THINKS = 320
 /** The last window stands there, or he is on the arrow already. */
@@ -147,7 +149,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   const last = (kept ?? {}) as Partial<Kept>
   // What the beta has left is only where he has been.
   const mine = last.beta === undefined || last.beta === beta
-  const { brought: there = [], part, way = 0, top } = mine ? last : {}
+  const { brought: there = [], part, way = 0, top, yours } = mine ? last : {}
   const { seen = [] } = last
   if (beta) shut(s)
   else tells(s, last.story)
@@ -155,7 +157,7 @@ export function begin(s: State, w: World, level: number, beta: boolean, kept?: u
   bringAll(w, s, there)
   awake(s)
   // Back to where he was in the climb.
-  if (!beta && level) owns(s)
+  if (!beta && (level || yours)) owns(s, yours && !level)
   if (!beta && top && !level) comesOut(s)
   else if (!beta && part !== undefined) climbFrom(s, part)
   else if (way) onTheWay(s, way)
@@ -227,7 +229,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
     return
   }
   // Whoever had reached the button before there was a last window has the pointer as well.
-  if (r.won && !s.auto && !finaleOf(s)?.own) owns(s)
+  if (r.won && !s.auto && (!finaleOf(s)?.own || finaleOf(s)?.first)) owns(s)
   // On the top of everything, by the climb and not out of the sky. The first time the arrow is there before him (isle/finale), and the button comes after that; but not for the
   // autopilot, which would give away how it ends.
   if (!r.beta && !r.won && gateOf(s)?.top === s.tick) {

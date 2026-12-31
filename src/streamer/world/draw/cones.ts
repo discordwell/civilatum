@@ -34,6 +34,7 @@ export function conesOf(w: World, s: State): readonly Cone[] {
 export const CONED = `
 vec3 coned(vec3 c, vec3 p, vec3 n){
   vec3 sum=vec3(0.);
+  float ray=0.;
   for(int i=0;i<${MOST_CONES};i++){
     vec4 a=cones[i*2], b=cones[i*2+1];
     if(a.w<=0.) break;
@@ -44,6 +45,13 @@ vec3 coned(vec3 c, vec3 p, vec3 n){
     vec3 to=vec3(-d.x,b.w-d.y,-d.z);
     // Its rim is soft, and there is a little more of it in the middle.
     sum+=b.rgb*(1.-smoothstep(.62,1.12,r))*(1.-.3*r)*(.3+.7*max(dot(n,to)/max(length(to),.01),0.));
+    // Once, as he comes near, it catches the sun: a slanting ray goes across it from one side to the other, on the thing itself brighter than on the ground.
+    if(int(sunray.x+.5)==i&&sunray.y>0.){
+      float off=dot(d.xz,sunray.zw)/a.w+.4*d.y/a.w-mix(-1.2,1.7,sunray.y), band=exp(-off*off*26.)*smoothstep(.1,.5,d.y);
+      sum+=vec3(5.,4.,2.5)*band;
+      // And what flashes is the sun, whatever colour the thing is: on a brown hat nobody had seen its brown grow lighter.
+      ray+=band*(.35+.65*max(dot(n,key),0.));
+    }
   }
-  return c*sum;
+  return c*sum+vec3(2.7,2.1,1.2)*ray;
 }`

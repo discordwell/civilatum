@@ -533,15 +533,14 @@ function walk(me: LiftMe, w: World, to: V3, speed: number): void {
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture. */
 export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): void {
   if (!s.rider || s.fall) return
-  const rules = topOf(s).o, by: V3 = [top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], seats = seatsOf(w, s)
-  let head = top
+  const rules = topOf(s).o, by: V3 = [top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], seats = seatsOf(w, s), drawn = new Map<string, Frame>()
   for (const { a, me } of pileOf(w, s)) {
     const seat = me.does === 'rides' ? seats.get(a.id) : undefined
     if (!seat) continue
+    drawn.set(a.id, { ...seat, o: add(seat.o, by) })
     show(w, a.lift, me, add(seat.o, by), sink, s, shot, seat)
-    head = add(add(seat.o, by), seat.y, a.lift.tall)
   }
-  wishLarge(sink, w, s, shot, head)
+  wishLarge(sink, w, s, shot, drawn)
 }
 
 /** Up there he shows what he wants when he says it once more: so far it has popped up, 0 to 1. (As he gets on it is large, and becomes the tag: wish.ts.) */
