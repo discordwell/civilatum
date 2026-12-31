@@ -9,7 +9,7 @@ import { at } from './bake'
 import { HILL, TRACK } from './ground'
 import { OX } from './oxen'
 import { HATS, peg } from './pegs'
-import { gangway, gangwaySolid, roofOf, WAGON } from './river'
+import { canvasAt, gangway, gangwaySolid, roofOf, WAGON } from './river'
 import { JETTY, JETTY_WIDE, logAt, LOGS, RAFT, raftAt, river, type RiverMe } from './logs'
 import { canvas } from './town'
 import { LIFT, pad, RIM, rim, TOWER, towerFrame, towerSolid, waterTower, works } from './watertower'
@@ -226,7 +226,7 @@ export function theLine(site: Site): void {
     id: 'trail', voice: 'trail', at: [-212, 6, 98], reach: 70, crowd: CROWD, faces: FRONT, mark: atIn(rim, [-0.2, 0, 1.3]),
     pieces: [
       { rooms: [room(at(plank, [(long + OUT) / 2, 0.5, 0]), [(long - OUT) / 2 + 0.4, 1, 1.9])], wide: 0.42, rind: (s, _w, out) => overPlatform(s, plank, long, out), leads: FREE, comes: under, rest: 7, on: () => atIn(plank, [long + 4, 0, 0]), eye: EYES.start },
-      ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, carries: (s) => train(s)?.f[k + 1] ?? null, wide: 0.3, rind: (s, _w, out) => (k < 2 ? roof(s, k) : overLast(s, hay, out)), leads: FREE, ...(k === 2 && { comes: halted }), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),
+      ...[0, 1, 2].map((k): Piece => ({ who: 'trail.train', of: (i) => i > k * 4 + 1 && i < k * 4 + 5, carries: (s) => train(s)?.f[k + 1] ?? null, wide: 0.3, rind: (s, _w, out) => (k < 2 ? roof(s, k) : overLast(s, hay, out)), over: (s) => onCanvas(s, k), leads: FREE, ...(k === 2 && { comes: halted }), on: (s) => (k < 2 ? roof(s, k + 1)?.[1] ?? null : halted(s) ? hay.o : null) })),
       { rooms: [room(at(hay, [0, 0.5, 0]), [HAY.half[0] + 0.3, 0.8, HAY.half[2] + 0.3])], wide: 0.42, rind: () => onTop(hay, [[-1.4, 0.1], [0, -0.1], [1.5, 0]], 0.02), leads: FREE, on: () => [ROW.x - 6 * ROW.gap, top, ROW.z], eye: EYES.hay },
       { who: 'trail.herd', of: (i) => i > 0, wide: 0.24, rind: (s) => backs(s), on: () => [ROW.x, top, ROW.z], eye: EYES.backs },
       { who: 'trail.logs', of: (i) => i === 3, again: true, wide: 0.42, rind: (s) => (riverOf(s) ? onTop(raftAt(riverOf(s)!), [[-3, 0.2], [0, -0.1], [3.1, 0]], RAFT.half[1] + 0.04) : null), on: (s) => (riverOf(s) ? logAt(riverOf(s)!, 0).f.o : null), eye: (s) => (s.ride.air > 24 ? EYES.backs(s) : EYES.logs(s)) },
@@ -272,6 +272,16 @@ export const halted = (s: State): boolean => {
 export const roof = (s: State, k: number): V3[] | null => {
   const t = train(s), f = t?.f[k + 1]
   return f ? onTop(f, [[WAGON.long - 0.7, 0], [0, 0.1], [-WAGON.long + 0.8, 0]], roofOf(t!.sag[k]! * 0.8) + 0.16) : null
+}
+/** A point of the strip, down onto the canvas: beyond that it hangs over to wherever it goes on. */
+function onCanvas(s: State, k: number): ((p: V3) => V3) | null {
+  const t = train(s), f = t?.f[k + 1]
+  if (!f) return null
+  const sag = t!.sag[k]! * 0.8
+  return (p) => {
+    const d = sub(p, f.o), [x, y, z] = [dot(d, f.x), dot(d, f.y), dot(d, f.z)], on = canvasAt(sag, x, z) + 0.012
+    return Math.abs(x) > WAGON.long || Math.abs(z) > 1.5 || y < on - 1 || y > on + 0.7 ? p : add(p, f.y, on - y)
+  }
 }
 /** Along the last one to a little beyond its middle, where he lies while they drive; and where it stands beside the hay, down its side onto that. */
 function overLast(s: State, hay: Frame, out: number): V3[] | null {
