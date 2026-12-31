@@ -34,7 +34,7 @@ export const ox: Directed = {
   },
   takes: [
     // Beside him like a large dog.
-    { run: 'bank', from: 166, to: 236, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: 6, far: 11.5, up: -0.2, wide: 0.8, ahead: 0.5, over: 1.8 }, { t: 70, round: 14, far: 10.4, up: -0.3, wide: 0.8, ahead: 0.5, over: 1.8 }], t))) },
+    { run: 'bank', from: 98, to: 164, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: -34, far: 10.4, up: 0.1, wide: 0.86, ahead: 0.5, over: 1.8 }, { t: 66, round: -38, far: 9.8, up: 0, wide: 0.86, ahead: 0.5, over: 1.8 }], t))) },
     // In he goes.
     { run: 'bank', from: 292, to: 366, eye: (_t, _k, shape) => (upright(shape) ? eye([-205, 2.2, 66], [-206, 4.4, 80], 1.1) : eye([-205, 2.4, 67], [-206.4, 4.8, 82], 0.95)) },
     // The water; what is written there; you.
@@ -43,7 +43,7 @@ export const ox: Directed = {
       return upright(shape) ? eye([-221, 8.6, 90.6], [mix(-207, -206.4, u), 5.6, 80.6], 0.72) : eye([mix(-219.6, -219, u), 8, mix(88.6, 88.2, u)], [-206, 5.5, 80.4], 0.7)
     } },
     // Into the evening.
-    { run: 'river', from: 178, to: 312, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: 122, far: 11.6, up: 0.6, wide: 0.86, over: 1.6 }, { t: 134, round: 166, far: 11.8, up: 0.7, wide: 0.86, over: 1.6 }], t))) },
+    { run: 'river', from: 178, to: 312, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: 156, far: 12, up: 0.8, wide: 0.86, over: 1.6 }, { t: 134, round: 176, far: 11.6, up: 0.6, wide: 0.86, over: 1.6 }], t))) },
     // He is there already.
     { run: 'beach', from: 212, to: 372, eye: (t, _k, shape) => {
       const u = ease(t, 0, 150)
