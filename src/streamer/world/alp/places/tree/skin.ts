@@ -22,14 +22,15 @@ export function* skin(far: Far, low: V3, high: V3, cell: number): Generator<void
   for (let k = 0; k < nz - 1; k += BLOCK) for (let j = 0; j < ny - 1; j += BLOCK) for (let i = 0; i < nx - 1; i += BLOCK) {
     const h = BLOCK / 2, m = far(low[0] + (i + h) * cell, low[1] + (j + h) * cell, low[2] + (k + h) * cell)
     if (Math.abs(m) < reach) busy.push(i, j, k)
-    if (++work % 250 === 0) yield
+    if (++work % 200 === 0) yield
   }
+  const v = new Float64Array(8)
   // A corner in each cube the surface goes through: the middle of where it cuts its edges.
   for (let b = 0; b < busy.length; b += 3) {
     for (let c = 0; c < BLOCK ** 3; c++) {
-      const i = busy[b]! + (c % BLOCK), j = busy[b + 1]! + ((c >> 2) % BLOCK), k = busy[b + 2]! + (c >> 4), v: number[] = []
+      const i = busy[b]! + (c % BLOCK), j = busy[b + 1]! + ((c >> 2) % BLOCK), k = busy[b + 2]! + (c >> 4)
       let below = 0
-      for (let q = 0; q < 8; q++) { const w = value(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2)); v.push(w); if (w < 0) below++ }
+      for (let q = 0; q < 8; q++) { const w = value(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2)); v[q] = w; if (w < 0) below++ }
       if (!below || below === 8) continue
       let [x, y, z, n] = [0, 0, 0, 0]
       for (let q = 0; q < 8; q++) for (let a = 0; a < 3; a++) {
@@ -42,7 +43,7 @@ export function* skin(far: Far, low: V3, high: V3, cell: number): Generator<void
       who[id(i, j, k)] = at.length / 3
       at.push(low[0] + (i + x / n) * cell, low[1] + (j + y / n) * cell, low[2] + (k + z / n) * cell)
     }
-    if (b % 60 === 0) yield
+    if (b % 21 === 0) yield
   }
   // Round each edge that it cuts stand four of them.
   for (let b = 0; b < busy.length; b += 3) {
@@ -59,7 +60,7 @@ export function* skin(far: Far, low: V3, high: V3, cell: number): Generator<void
         else order.push(s[0]!, s[2]!, s[1]!, s[0]!, s[3]!, s[2]!)
       }
     }
-    if (b % 300 === 0) yield
+    if (b % 150 === 0) yield
   }
   return { at: Float32Array.from(at), n: at.length / 3, order: Uint32Array.from(order), many: order.length / 3 }
 }

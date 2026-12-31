@@ -194,6 +194,8 @@ out vec3 P_;
 #else
 out vec4 P_a;
 out vec3 N_v, C_v, Q_v;
+out float gone_;
+uniform float looks;
 #endif
 void main(){
   vec3 P=pos;
@@ -207,6 +209,13 @@ void main(){
   // Never thinner than half a pixel.
   if(tint.a<.2) P+=norm*max(sizes.z*length(P-eye)*.42-.05,0.);
   P_a=vec4(P,tint.a);
+  gone_=0.;
+  // A thin branch that would lie before him is not there while it does.
+  if(heart.w>.5&&looks>.5&&tint.a<.7){
+    vec3 h=heart.xyz-eye, to=P-eye;
+    float l=max(length(h),.1), a=dot(to,h)/l, off=length(to-h/l*a);
+    gone_=(1.-smoothstep(1.5+.05*a,2.6+.05*a,off))*step(.2,a)*(1.-smoothstep(l*.86,l*.98,a));
+  }
   N_v=norm;
   C_v=tint.rgb;
   Q_v=pos;
@@ -217,6 +226,7 @@ const WOOD_FRAGMENT = `
 ${AIR}
 in vec4 P_a;
 in vec3 N_v, C_v, Q_v;
+in float gone_;
 out vec4 color;
 ${COMMON}
 ${BARKED}
@@ -238,8 +248,11 @@ void main(){
   vec3 d=blots(vec2(Q_v.x*.9+Q_v.z*.5,Q_v.y*.8+Q_v.z*.6)*.93), g=blots(vec2(Q_v.x*.7-Q_v.z*.8,Q_v.y+Q_v.z*.2)*2.9);
   float lies=smoothstep(.5,.72,d.g*.55+g.r*.3+a.g*.25)*(.45+.55*deep)*(1.-moss)*(1.-bare)*smoothstep(.12,.4,age);
   wood=mix(wood,mix(vec3(.5,.52,.43),vec3(.6,.48,.2),smoothstep(.62,.7,a.b))*(.78+.44*g.b),lies*.62);
+  // Deep in a hollow nothing grows, and nobody sees what is there.
+  float shut=smoothstep(.02,.11,bright(C_v));
+  wood=mix(c,wood,shut);
   // Moss fills the cracks first, and then covers the scales.
-  float fur=smoothstep(.25,.75,moss*1.25-.35*h.x+.25*(b.g-.5));
+  float fur=smoothstep(.25,.75,moss*1.25-.35*h.x+.25*(b.g-.5))*shut;
   vec3 green_=mix(vec3(.17,.25,.07),vec3(.4,.46,.13),clamp(b.g*.9+.3*(f.g-.5)+.15*up,0.,1.));
   // Bare wood is silver, with lines of honey along its grain.
   c=mix(wood,green_,fur);
@@ -249,14 +262,16 @@ void main(){
   c=lin(c);
   float sun=sunbeam(P,m);
   vec4 r=about(P,m);
-  r.a*=dark;
+  r.a*=dark*mix(.12,1.,shut);
+  sun*=mix(.4,1.,shut);
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
   lit+=c*dark*(shade*vec3(.42,.42,.36)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
-  color=vec4(packed(hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y)),SOLID);
+  // In four steps, as everything goes that is in his way (surface.ts).
+  color=vec4(packed(hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y)),gone_>0.?floor((1.-gone_)*4.+.5)*.25:SOLID);
 }`
 /** How low the lowest thing over each spot is, for the grass (cover.ts). */
 const LOWEST = `

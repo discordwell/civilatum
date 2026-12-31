@@ -143,5 +143,5 @@ export const LADDER = { beyond: 1.1, down: 70, wide: 5.2, foot: 6.2, r: 0.46 } a
 /** Where whoever lets go of the swing at its highest comes down. */
 export const BASKET: V3 = [-188.5, 0, 4]
 /** The bee hives, on two beams, their boards to the sun. */
-export const HIVES = { x: -161, z: 13, yaw: -Math.PI / 4 } as const
+export const HIVES = { x: -161, z: 13, yaw: -70 * DEG } as const
 export { add, clamp, cross, dot, mul, sub, unit, type V3 }

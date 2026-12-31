@@ -60,6 +60,10 @@ const KINDS: Record<string, readonly Part[]> = {
   window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
   // ---- the black room (places/under): it hardly makes a sound
   'cat-wakes': [['flap', 0.22, 0.6]], 'cat-soft': [['sack', 0.45, 0.7]], paw: [['sack', 0.5, 1.35]], 'paw-shoves': [['creak', 0.7, 0.62], ['creak', 0.5, 0.8, 0.7]], 'paw-off': [['whoosh', 0.9, 0.75], ['uhoh', 0.7, 1.15, 0.12]],
+  // ---- the old apple tree (alp/places/tree): what it has until the alp has sounds of its own
+  'swing-on': [['creak', 0.7, 0.7], ['hup', 0.6, 1.2, 0.1]], 'swing-end': [['creak', 0.5, 0.55]], 'swing-off': [['whoosh', 1.1, 0.8], ['whee', 0.6, 1.05, 0.1]],
+  'twig-bends': [['creak', 0.9, 0.9], ['creak', 0.7, 1.3, 0.25]], 'twig-throws': [['spring', 0.9, 0.8], ['whoosh', 1.1, 1, 0.03], ['whee', 0.6, 1.15, 0.1]], apple: [['flap', 0.5, 1.4]],
+  basket: [['sack', 1.2, 0.8], ['creak', 0.8, 1.2, 0.05]], pours: [['creak', 0.9, 0.8], ['sack', 0.7, 0.9, 0.1]], honey: [['plop', 0.5, 0.6]], bees: [['hiss', 0.6, 1.9], ['balloon', 0.3, 1.7, 0.05]], hum: [['hiss', 0.12, 2.2]], owl: [['coo', 0.5, 0.7]],
   // ---- the race, and the family
   'bridge-closed': [['plank', 0.9, 0.7], ['water', 0.8, 0.9, 0.12], ['cheer', 0.6, 1.1, 0.3]],
   dropped: [['quack', 0.8, 1.2], ['case', 0.6, 1.3, 0.05]], hooked: [['clack', 0.8, 1.4], ['whoosh', 0.5, 1.3, 0.04]], 'hat-back': [['plop', 0.8, 1.2], ['save', 0.4, 1.3, 0.06]], cakeGoes: [['cork', 1, 0.8], ['tadaa', 0.7, 1.2, 0.05]],
