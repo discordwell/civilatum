@@ -1,6 +1,5 @@
 import { add, ball, box, dice, hex, mix3, mul, sub, tube, turned, unit, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import type { Site } from '../types'
-import { WALL } from './height'
 import { ALP } from './stuff'
 
 // Stand-ins: the great things of the alp at their true size, as rough as they can be, so that whoever builds something else has them in his picture and knows how large everything is. Each goes as soon as its place has the real one: take its line out of
@@ -91,23 +90,9 @@ function needle(site: Site): void {
     for (const k of [1, -1]) s.quad([x - 4.4 * k, 68.4, z - 5], [x, 73, z - 5], [x, 73, z + 5], [x - 4.4 * k, 68.4, z + 5], unit([-k, 1, 0]), ROOF, ALP.shingle)
   }, { ...solid, floor: 'stone', seen: 1200 })
 }
-/** The wall in the north. */
-function wall(site: Site): void {
-  site.draw((s) => {
-    for (let i = 1; i < WALL.length; i++) {
-      const [ax, az] = WALL[i - 1]!, [bx, bz] = WALL[i]!, l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 12)
-      for (let k = 0; k < n; k++) {
-        const u = (k + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, h = 8 + 0.9 * dice(i * 31 + k)
-        box(s, turned([x, site.land(x, z) + h - 1.5, z], Math.atan2(az - bz, bx - ax)), [l / n / 2 + 0.3, h, 2.6 + 0.4 * dice(i + k * 7)], GREY, ALP.wall)
-      }
-    }
-  }, { ...solid, floor: 'stone', seen: 900 })
-}
-
 const STAND: Readonly<Record<string, (site: Site) => void>> = {
-  alp: wall,
   hut, tree: appleTree, meadow: greg, brook: mill, rocks: needle,
-  wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-60, -336, 5.4, 250], [10, -344, 5, 240], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
+  wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
 }
 /** What stands for a place that is not built yet. */
 export const standIn = (id: string) => (site: Site): void => STAND[id]?.(site)

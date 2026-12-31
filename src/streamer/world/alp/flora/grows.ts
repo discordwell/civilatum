@@ -125,7 +125,8 @@ export function* flora(w: World): Generator<void, Flora, void> {
     if (j % 4 === 3) yield
   }
   // And what somebody has said about it.
-  for (const said of w.map.places.flatMap((p) => p.flora ?? [])) {
+  // First what lies between the places, for each of them has the last word where it is.
+  for (const said of [...w.map.places].sort((a, b) => Number(!!a.rx) - Number(!!b.rx)).flatMap((p) => p.flora ?? [])) {
     const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), [x0, z0, x1, z1] = reach(said)
     for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) {
       const u = holds(said, i * cell - half, j * cell - half), o = (j * side + i) * 4
