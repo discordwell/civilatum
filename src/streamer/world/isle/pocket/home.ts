@@ -1,7 +1,7 @@
 import { mul, turned } from '../../../deadwatch/ending/mesh'
 import type { Actor, GiftKind, Site, V3, World } from '../../types'
 import { along } from '../../places/ring/road'
-import { find } from '../finds'
+import { find, shown } from '../finds'
 import { KINDS } from './all'
 import { near, shove } from './rules'
 
@@ -14,8 +14,8 @@ import { near, shove } from './rules'
 const WEST = 150
 
 interface Home { yaw: number; glad: number; back: number; y: number | null }
-/** It sees him from here, and hopes from here. So much larger it lies there than it is in the gap. */
-const SEES = 40, HOPES = 12, LARGE = 1.3
+/** From here it sees him, and hopes; before that it goes round once in six seconds. So much larger it lies there than it is in the gap. */
+const HOPES = 12, ROUND = (Math.PI * 2) / 360, LARGE = 1.3
 
 export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: number): void {
   const land = site.land(x, z) || 0, id = `gift-${kind}-${Math.round(x)}-${Math.round(z)}`
@@ -30,19 +30,19 @@ export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: nu
       if (away !== undefined && away > s.tick) return void (me.back = 0)
       if (away !== undefined && !me.back) me.back = s.tick
       const r = s.ride, far = Math.hypot(r.at[0] - x, r.at[2] - z)
-      const want = far < SEES ? Math.atan2(z - r.at[2], r.at[0] - x) : me.yaw + 0.005
-      me.yaw += Math.atan2(Math.sin(want - me.yaw), Math.cos(want - me.yaw)) * 0.12
+      const to = Math.atan2(z - r.at[2], r.at[0] - x) - me.yaw
+      me.yaw += far < HOPES ? Math.atan2(Math.sin(to), Math.cos(to)) * 0.12 : ROUND
       me.glad += ((far < HOPES ? 1 : 0) - me.glad) * 0.08
       if (r.kind === 'wheel' && near(s, r, at(me))) shove(s, { kind, home: id, n: 0, tick: s.tick }, at(me))
     },
+    lights: (me, s) => (me.y === null || (s.gifts?.away[id] ?? 0) > s.tick ? [] : [shown(at(me))]),
     draw(me, sink, s, shot) {
       if (me.y === null || (s.gifts?.away[id] ?? 0) > s.tick) return
       const o = at(me), t = s.tick / 60 + x
       const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
       const size = LARGE * (me.back ? Math.min(1, (s.tick - me.back) / 20) : 1) * Math.max(1, Math.min(1.5, far / 50))
       const mood = { t, s, g: { kind, home: id, n: 0, tick: -1e6 }, stuck: null, glad: me.glad, shot }
-      const beat = (t % 2.6) / 0.45
-      const up = k.lies ? 0 : (beat < 1 ? Math.sin(beat * Math.PI) * 0.3 : 0) * (1 - me.glad) + Math.abs(Math.sin(t * 6.2)) * 0.55 * me.glad
+      const up = k.lies ? 0 : (0.3 + 0.06 * Math.sin(t * 1.9)) * (1 - me.glad) + Math.abs(Math.sin(t * 6.2)) * 0.55 * me.glad
       const f = turned([o[0], o[1] + 0.02 + up, o[2]], me.yaw)
       const g = { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }
       if (k.lies) k.lies(sink, g, mood)
