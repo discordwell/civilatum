@@ -1,4 +1,4 @@
-import { add, atIn, dice, lerp, mix3, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, cross, dice, lerp, mix3, mul, sub, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import type { Prop, Site } from '../../../types'
@@ -43,12 +43,19 @@ export function gate(site: Site, s0: number): void {
   }, { solid: true, floor: 'wood', seen: 260 })
   /** The frame of the leaf: along it from the hinge to the catch, turned by so much. */
   const across = Math.atan2(hinge[2] - catches[2], catches[0] - hinge[0]), frame = (open: number): Frame => turned([hinge[0], ground, hinge[2]], across + open)
-  const RING: V3 = [6.4, 9.4, 0], over = add(stay, [0.4, 12.2, 0]), taut = (open: number): number => Math.hypot(...sub(atIn(frame(open), RING), over)), closed = taut(0), hung = one(LEAF), weight = one(WEIGHT)
+  const RING: V3 = [6.4, 9.4, 0], over = add(stay, [0.4, 12.2, 0]), taut = (open: number): number => Math.hypot(...sub(atIn(frame(open), RING), over)), closed = taut(0), hung = one(LEAF), weight = one(WEIGHT), chain = { prop: LINK, at: new Float32Array(64 * 12), n: 0 }
   /** The stone at its end rises as the gate goes open. */
   const stoneAt = (me: GateMe): V3 => [over[0] + 0.12 * me.v, over[1] - 5.4 + (taut(me.shows) - closed) * 0.8, over[2] + 0.75]
   site.actor<GateMe>({
     id: 'alp.gate', at, wakes: 70, seen: 260, begin: () => ({ open: 0, v: 0, shut: -999, shows: 0 }),
-    copies: (me) => { hung.set(frame(me.shows)); weight.set(turned(stoneAt(me), 0.12 * me.v)); return [hung, weight] },
+    copies(me) {
+      const stone = stoneAt(me)
+      hung.set(frame(me.shows))
+      weight.set(turned(stone, 0.12 * me.v))
+      // From a ring on the leaf over a fork on the third post, and down to the stone.
+      chain.n = links(chain.at, links(chain.at, 0, atIn(frame(me.shows), RING), over, 1.3), add(over, [0, 0, 0.75]), add(stone, [0, 0.9, 0]), 0)
+      return [hung, weight, chain]
+    },
     step(me, s) {
       const { ride: r } = s, f = frame(me.open), d: V3 = [r.at[0] - f.o[0], 0, r.at[2] - f.o[2]], along = d[0] * f.x[0] + d[2] * f.x[2], side = d[0] * f.z[0] + d[2] * f.z[2], reach = 0.75 + GATE.half
       if (!s.fall && r.at[1] < ground + 9 && along > 0.4 && along < GATE.long + 0.6 && Math.abs(side) < reach) {
@@ -74,22 +81,22 @@ export function gate(site: Site, s0: number): void {
       const since = s.tick - me.shut
       me.shows = me.open + (since < 26 ? 0.006 * Math.sin(since * 1.4) * (1 - since / 26) : 0)
     },
-    draw(me, s) {
-      // The chain: from a ring on the leaf over a fork on the third post, and down to the stone.
-      links(s, atIn(frame(me.shows), RING), over, 1.3)
-      links(s, add(over, [0, 0, 0.75]), add(stoneAt(me), [0, 0.9, 0]), 0)
-    },
+    draw() {},
   })
 }
-/** A chain of so many links as fit, sagging: each a flat ring, every other one on its edge. */
-function links(s: Sink, a: V3, b: V3, sag: number): void {
-  const long = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), many = Math.max(2, Math.round(long / 0.62)), at = (v: number): V3 => { const p = mix3(a, b, v); return [p[0], p[1] - sag * 4 * v * (1 - v), p[2]] }
+/** One link of a chain, along x, flat. */
+const LINK: Prop = { id: 'alp.link', seen: 90, draw: (s) => limb(s, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k): V3 => [Math.cos(k * 0.7854) * 0.42, 0, Math.sin(k * 0.7854) * 0.2]), () => 0.075, { seed: 1, segs: 5, rings: 12, stuff: ALP.iron, lump: 0, colour: IRON }) }
+/** Lays so many links as fit from a to b, sagging, every other one on its edge, from the `n`th on; and says how many lie there then. */
+function links(at: Float32Array, n: number, a: V3, b: V3, sag: number): number {
+  const many = Math.min(at.length / 12 - n, Math.max(2, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.62)))
+  const on_ = (v: number): V3 => { const p = mix3(a, b, v); return [p[0], p[1] - sag * 4 * v * (1 - v), p[2]] }
   for (let i = 0; i < many; i++) {
-    const p = at((i + 0.5) / many), q = at((i + 1) / many), way = [q[0] - p[0], q[1] - p[1], q[2] - p[2]] as const, flat = i % 2, l = Math.hypot(...way) || 1, x: V3 = [way[0] / l, way[1] / l, way[2] / l], side: V3 = flat ? [-x[2], 0, x[0]] : [-x[0] * x[1], x[0] * x[0] + x[2] * x[2], -x[2] * x[1]], w = Math.hypot(...side)
-    // Straight down it has no side of its own.
-    const z: V3 = w > 0.05 ? mul(side, 1 / w) : flat ? [1, 0, 0] : [0, 0, 1]
-    limb(s, [0, 1, 2, 3, 4, 5, 6].map((k) => add(add(p, x, Math.cos(k * 1.0472) * 0.42), z, Math.sin(k * 1.0472) * 0.2)), () => 0.075, { seed: i, segs: 4, rings: 8, stuff: ALP.iron, lump: 0, colour: IRON })
+    const p = on_((i + 0.5) / many), x = unit(sub(on_((i + 1) / many), on_(i / many)))
+    // Level across it; straight down it has no side of its own.
+    const side: V3 = Math.abs(x[1]) > 0.97 ? [0, 0, 1] : unit([-x[2], 0, x[0]]), up = cross(side, x), [y, z] = i % 2 ? [up, side] : [side, mul(up, -1)]
+    at.set([...p, ...x, ...y, ...z], (n + i) * 12)
   }
+  return n + many
 }
 
 // ---- the spring
