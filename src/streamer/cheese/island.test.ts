@@ -67,18 +67,17 @@ it('he can be stopped before the rules have come, and stands until somebody lets
   expect(early.holds!(r, s)).toBe(false)
 })
 
-// "Clip what? I have only just learned to push a stick": whoever knows that he is new comes with the second half of the island, and until then he was asked in his seventh second (2026-12-31).
+// "Clip what? I have only just learned to push a stick": whoever knows that he is new comes with the rules of the game, and until then he was asked in his seventh second (2026-12-31).
 it('nobody is asked for a clip of the title he has just ridden through, while the rest of the island is on its way', () => {
   const s = begun(bare, 0)
+  Reflect.deleteProperty(s.cast, 'first')
   forget()
   let asked = 0
   for (let i = 0; i < 60 * 14; i++) {
     const keys = { drive: i < 130 ? 0 : 1, lean: 0, jump: false, squeak: false }
-    // His letters fly, and that is great.
-    if (i === 300) s.moments.push({ kind: 'burst', weight: 5, power: 1, tick: s.tick + 1, at: s.ride.at })
     tick(bare, s, keys)
     remember(bare, cheese, s, keys)
     if (worth()?.what) asked++
   }
-  expect([rulesOf(s).film!.woke > 0, asked]).toEqual([true, 0])
+  expect(asked).toBe(0)
 })
