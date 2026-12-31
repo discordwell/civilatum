@@ -8,7 +8,7 @@ import type { Actor, Many, Prop, Rail, Site } from '../../../types'
 import { bell } from '../../bells'
 import { poleAt, POLES } from './beds'
 import { CROWS, HIP, NECK } from './crow'
-import { AHEAD, CAN, CROW, dir, put, RUN } from './lay'
+import { AHEAD, CAN, CROW, dir, from, ground, put, RUN } from './lay'
 import { parasol, stalk } from './leaves'
 import { armAt, BRIM, FOOT, hatAt, him } from './scarecrow'
 import { inCan, THROUGH } from './tools'
@@ -16,14 +16,14 @@ import { inCan, THROUGH } from './tools'
 // What there is to do in the garden: a leaf throws him up onto the string, along that he balances to the scarecrow's arm, where a crow makes room for him, one step at a time; and on top of the hat hangs the bell.
 
 /** The twelve numbers of a frame that is turned by `yaw`, nodded and rolled, and squeezed along its height. */
-function frame(o: V3, yaw: number, nod = 0, roll = 0, size = 1, squeeze = 1): number[] {
+export function frame(o: V3, yaw: number, nod = 0, roll = 0, size = 1, squeeze = 1): number[] {
   const [cy, sy, cn, sn, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(nod), Math.sin(nod), Math.cos(roll), Math.sin(roll)]
   // x ahead, y up, z to the right: nodding turns ahead down, rolling turns up to the right.
   const ahead: V3 = [cy * cn, -sn, -sy * cn], right: V3 = [sy, 0, cy], up: V3 = [cy * sn, cn, -sy * sn]
   const y: V3 = [up[0] * cr + right[0] * sr, up[1] * cr, up[2] * cr + right[2] * sr], z: V3 = [right[0] * cr - up[0] * sr, -up[1] * sr, right[2] * cr - up[2] * sr]
   return [...o, ...ahead.map((v) => v * size), ...y.map((v) => v * size * squeeze), ...z.map((v) => v * size)]
 }
-const copy = (prop: Prop, numbers: readonly number[][]): Many => ({ prop, at: Float32Array.from(numbers.flat()), n: numbers.length })
+export const copy = (prop: Prop, numbers: readonly number[][]): Many => ({ prop, at: Float32Array.from(numbers.flat()), n: numbers.length })
 
 // ---- the string
 
@@ -162,6 +162,29 @@ function pose(me: CrowMe): Many[] {
   return [copy(CROWS.body, [body]), copy(CROWS.head, [frame(at(NECK), yaw + me.turn, me.nod + 0.05 * Math.sin(me.steps * 4))]), copy(CROWS.foot, feet)]
 }
 
+// ---- the furrow
+
+/** It is a groove, and a wheel stays in a groove: hands off he goes round its bends. Whoever steers goes where he likes. */
+const groove: Actor<Record<string, never>> = {
+  id: 'garden.groove', at: put(-6, 24), wakes: 70, seen: 1,
+  begin: () => ({}),
+  step(_me, s) {
+    const r = s.ride
+    if (r.kind !== 'wheel' || r.air || s.rail || s.fall || s.held || r.v < 3 || Math.abs(s.input.lean ?? 0) > 0.1) return
+    const [a, b] = from(r.at[0], r.at[2]), ahead = 2.5 + r.v * 0.35
+    if (a < RUN[2]![0] || a > RUN.at(-1)![0] || Math.abs(r.at[1] - ground(a, b)) > 1.2) return
+    // The nearest point of its middle, and from there the one he will be at in a moment.
+    let [far, at, along] = [Infinity, 0, 0]
+    for (let i = 1; i < RUN.length; i++) { const [[p, q], [e, f]] = [RUN[i - 1]!, RUN[i]!], [x, y] = [e - p, f - q], u = clamp(((a - p) * x + (b - q) * y) / (x * x + y * y)), d = Math.hypot(p + x * u - a, q + y * u - b); if (d < far) [far, at, along] = [d, i, u] }
+    if (far > 5.2) return
+    let left = ahead, i = at, u = along
+    for (;;) { const [[p, q], [e, f]] = [RUN[i - 1]!, RUN[i]!], l = Math.hypot(e - p, f - q); if (left < l * (1 - u) || i === RUN.length - 1) { u = clamp(u + left / l); break } left -= l * (1 - u); i++; u = 0 }
+    const [[p, q], [e, f]] = [RUN[i - 1]!, RUN[i]!], to = put(p + (e - p) * u, q + (f - q) * u), off = wrap(Math.atan2(r.at[2] - to[2], to[0] - r.at[0]) - r.yaw)
+    if (Math.abs(off) < 1) r.yaw = wrap(r.yaw + clamp(off * 0.12, -0.022, 0.022))
+  },
+  draw() {},
+}
+
 // ---- the can
 
 /** `last`: the tick at which it has thundered; `since`: since when he is in it. */
@@ -184,6 +207,7 @@ export function play(site: Site): void {
   site.actor(leaper)
   site.actor(crow)
   site.actor(drum)
+  site.actor(groove)
   // Along his arm, up over the shoulder onto the brim, and there he is under the bell.
   const arm = [CROW.reach, 9, 6, 4.4].map((t) => him(t, armAt(t) + 0.05)), brim = [BRIM * 0.92, 2.5].map((t) => him(t, hatAt(t, 0) + 0.05))
   site.way({ id: 'garden.arm', pull: 2.1, points: [...arm, ...brim] })

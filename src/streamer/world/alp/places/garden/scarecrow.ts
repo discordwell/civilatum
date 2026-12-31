@@ -9,7 +9,7 @@ import { stalk } from './leaves'
 
 // The scarecrow: a cross of poles, an old coat, straw in its sleeves, a sack for a head and a felt hat that somebody's grandfather wore to church. Nothing in this garden is afraid of him.
 
-const COAT: RGB = [0.27, 0.235, 0.16], LINING: RGB = [0.32, 0.2, 0.13], HAT: RGB = [0.22, 0.17, 0.12], BAND: RGB = [0.4, 0.12, 0.09], SACK: RGB = [0.6, 0.5, 0.34], STRAW: RGB = [0.72, 0.58, 0.3]
+const COAT: RGB = [0.34, 0.3, 0.2], LINING: RGB = [0.32, 0.2, 0.13], HAT: RGB = [0.3, 0.225, 0.15], BAND: RGB = [0.4, 0.12, 0.09], SACK: RGB = [0.6, 0.5, 0.34], STRAW: RGB = [0.72, 0.58, 0.3]
 /** Where his pole comes out of the earth; and a point of him: `t` metres to the right of it as one comes from the gate, up, and `s` metres behind it. */
 export const FOOT: V3 = (() => { const [x, z] = on(CROW.s, CROW.t); return [x, ground(CROW.s, CROW.t) - 0.2, z] })()
 export const him = (t: number, y: number, s = 0): V3 => { const d = dir(s, 0, t); return [FOOT[0] + d[0], FOOT[1] + y, FOOT[2] + d[2]] }

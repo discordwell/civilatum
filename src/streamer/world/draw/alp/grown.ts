@@ -230,11 +230,11 @@ void grown(){
   }
   if(kind==FELT_){
     // An old coat: threads over and under each other, worn thin and pale where it is rubbed, with fluff on it.
-    vec2 w=q*7.; float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
+    vec2 w=q*vec2(23.,21.); float s=1.-smoothstep(.2,.5,max(fwidth(w.x),fwidth(w.y)));
     vec2 f=fract(w)-.5; float over=step(.5,fract((floor(w.x)+floor(w.y))*.5));
     float h=mix(1.-3.6*f.y*f.y,1.-3.6*f.x*f.x,over);
-    c*=mix(1.,.62+.5*h,s);
-    tilt=(over>.5?vec2(-f.x,0.):vec2(0.,-f.y))*1.1*s+hilly(q/1.3,vec3(1.,0.,0.)).xy/1.3*.1;
+    c*=mix(1.,.72+.4*h,s);
+    tilt=(over>.5?vec2(-f.x,0.):vec2(0.,-f.y))*.7*s+hilly(q/1.3,vec3(1.,0.,0.)).xy/1.3*.1;
     c*=.82+.36*a.r;
     c=mix(c,vec3(bright(c))*vec3(1.5,1.4,1.2)+.02,smoothstep(.5,.75,a.g*.7+b.b*.4)*.6);
   }else if(kind==SACKING_){
@@ -293,7 +293,7 @@ void grown(){
     lit+=l*(sky+(glow*.12*sun+shade*.1)*vec3(.5,.62,.2)*open_*step(.5,thin))+gone*thin*shade*.24*open_;
     lit+=mirrored(reflect(way,n),r,.25)*wax*(kind==TIN_?.42+.5*fresnel:.5*fresnel)*(kind==TIN_?l*1.5:vec3(1.))*open_;
     // Hairs along its edge hold the light, most of all against the sun.
-    lit+=(l*.6+.05)*how.w*pow(e,3.)*(shade*.5*open_+glow*sun*(.25+1.9*i2*i2));
+    lit+=(l*.6+(kind==FELT_||kind==SACKING_?.11:.05))*how.w*pow(e,3.)*(shade*.5*open_+glow*sun*(.25+1.9*i2*i2));
     if(kind==BERRY_||kind==ROOT_||kind==GOURD_){
       // Juice: at its edge, where it is thin, the sun behind it comes through.
       float past=sunbeam(P+key*1.6,key);

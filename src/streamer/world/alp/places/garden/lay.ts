@@ -30,14 +30,16 @@ export const BEDS = {
   berries: { s: [6, 44], t: [-38.4, -8.4], apart: 9.6, high: 1, lies: 0.6 },
 } as const satisfies Record<string, Bed>
 
-/** The furrow he rides in: a line of points, from the gate round behind the salad, through the carrots and under the pumpkins to the can. How deep it is and how wide. */
-export const RUN: readonly (readonly [s: number, t: number])[] = [[-49, 1], [-46.6, 7.5], [-43.6, 14.6], [-38.4, 21.4], [-31, 25.6], [-22, 26.2], [-13.5, 22.8], [-5, 20.6], [3, 22.6], [10, 27], [18, 28.8], [25.4, 25.2], [31, 18.2], [35.4, 14.5]]
+/** The furrow he rides in: a line of points, no bend of it tighter than whoever only holds W can take, from the gate round behind the salad, through the carrots and under the pumpkins to the can. How deep it is and how wide. */
+export const RUN: readonly (readonly [s: number, t: number])[] = [[-49, 1], [-46.6, 7.5], [-43.6, 14.6], [-38.4, 21.4], [-31, 25.6], [-22, 26.2], [-13.5, 23.6], [-5, 21.6], [3, 22.8], [9, 25.2], [14, 26], [19.5, 25.3], [25.2, 22.9], [30.3, 19.6], [33.8, 16.6]]
+/** It has been dug on under the can and out to the path, or he would come out below the bed. */
+const TROUGH: typeof RUN = [...RUN, [39.8, 10.7], [44.6, 5.6]]
 export const FURROW = { deep: 1.5, wide: 4 } as const
 /** Metres from the middle of that line. */
 export function besideRun(s: number, t: number): number {
   let far = Infinity
-  for (let i = 1; i < RUN.length; i++) {
-    const [[a, b], [c, d]] = [RUN[i - 1]!, RUN[i]!], [x, y] = [c - a, d - b], u = Math.min(1, Math.max(0, ((s - a) * x + (t - b) * y) / (x * x + y * y)))
+  for (let i = 1; i < TROUGH.length; i++) {
+    const [[a, b], [c, d]] = [TROUGH[i - 1]!, TROUGH[i]!], [x, y] = [c - a, d - b], u = Math.min(1, Math.max(0, ((s - a) * x + (t - b) * y) / (x * x + y * y)))
     far = Math.min(far, Math.hypot(a + x * u - s, b + y * u - t))
   }
   return far
@@ -76,4 +78,4 @@ export const put = (s: number, t: number, up = 0): V3 => { const [x, z] = on(s, 
 /** The scarecrow: where his pole stands, and how high over the earth there his arms are (their upper side) and the brim of his hat at its crown. */
 export const CROW = { s: 14, t: -1.2, arm: 16.4, reach: 11.8, brim: 17.7 } as const
 /** The can, on its side: the middle of its mouth, the way through it, how long it is and how wide inside. */
-export const CAN = { s: 36.2, t: 13.8, ds: 0.77, dt: -0.638, long: 7.4, r: 2.75 } as const
+export const CAN = { s: 34.6, t: 15.9, ds: 0.707, dt: -0.707, long: 7.4, r: 2.75 } as const

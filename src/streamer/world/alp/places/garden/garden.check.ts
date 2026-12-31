@@ -62,9 +62,9 @@ if (what === 'bell' || what === 'all') table('bell', (who, seed) => {
   }
   return { t: play(s, 150, hand(who, seed, goal), (q) => !!(q.cast['bell.garden'] as BellMe | undefined)?.rang, falls), falls }
 })
-if (what === 'W' || what === 'all') for (const [spot, yaw] of [['garden.view', AHEAD], ['garden.gate', AHEAD], ['garden.run', AHEAD - 0.6]] as const) {
-  const s = begin(spot, 1, 6), way: string[] = []
+if (what === 'W' || what === 'all') for (const [spot, yaw] of [['garden.view', AHEAD], ['garden.gate', AHEAD], ['garden.run', AHEAD - 0.6], ['garden.run', AHEAD - 1.1]] as const) {
+  const s = begin(spot, 1, 5), way: string[] = []
   s.ride.yaw = yaw
-  for (let i = 0; i < 12; i++) { play(s, 1, () => ({ drive: 1 }), () => false); way.push(`${place(s.ride.at)}${s.fall ? '!' : ''}${s.rail ? '~' : ''}`) }
+  for (let i = 0; i < 15; i++) { play(s, 1, () => ({ drive: 1 }), () => false); way.push(`${place(s.ride.at)}${s.fall ? '!' : ''}${s.rail ? '~' : ''}`) }
   console.log(`W     from ${spot}: ${way.join('  ')}`)
 }

@@ -8,6 +8,7 @@ import { AHEAD, from, G, level, on, path } from './lay'
 import { litter } from './litter'
 import { play } from './play'
 import { scarecrow } from './scarecrow'
+import { small } from './small'
 import { tools } from './tools'
 
 // The kitchen garden: for a mouse a jungle in rows. .drafts/streamer/units/finished/garden.md
@@ -35,6 +36,7 @@ export const garden: Place = {
     yield* tools(site)
     yield* litter(site)
     play(site)
+    small(site)
     const [vx, vz] = on(-74, 1)
     site.spot('gate', ...on(-46, 0), AHEAD)
     site.spot('view', vx, vz, AHEAD)

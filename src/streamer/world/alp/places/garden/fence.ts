@@ -27,7 +27,7 @@ function run(site: Site, a: readonly [number, number], b: readonly [number, numb
   for (let d = 0.9, i = 0; d < long; d += 1.45 + gap * (0.6 + 0.8 * site.dice()), i++) {
     if (site.dice() < gone) continue
     const p = pickets[Math.floor(site.dice() * pickets.length)]!, [x, y, z] = at(d, -0.35, 0.32 * side)
-    site.put(p, x, z, { y, abs: true, yaw, tilt: [0.035 * (site.dice() - 0.5), Math.PI / 2 + 0.05 * (site.dice() - 0.5)], size: k * (0.95 + 0.1 * site.dice()) })
+    site.put(p, x, z, { y, abs: true, yaw, tilt: [0.035 * (site.dice() - 0.5), Math.PI / 2 + 0.05 * (site.dice() - 0.5)], size: k * (0.86 + 0.24 * site.dice()) })
   }
   const n = Math.max(1, Math.round(long / 16.5)), each_ = long / n
   for (let i = 0; i <= n; i++) {
@@ -52,12 +52,12 @@ function gate(site: Site): void {
       // Two straps of iron round the post.
       for (const h of [2.7, 8]) hewn(s, { ...WORLD, o: L(1.6, h, 0.34) }, { half: [2.3, 0.22, 0.06], c: [0.23, 0.16, 0.12], seed: h, stuff: ALP.iron, e: 0.04, rough: 0.02, endStuff: ALP.iron })
     },
-  }, x, z, { y: foot(-G.s, -GATE), abs: true, yaw: AHEAD + Math.PI + 0.5 })
+  }, x, z, { y: foot(-G.s, -GATE), abs: true, yaw: AHEAD + Math.PI / 2 + 0.42 })
 }
 export function* fence(site: Site): Generator<void, void, void> {
   const { s, t } = G, o = 0.8
-  run(site, [-s - o, -t - o], [-s - o, -GATE], 1, 0.62, 0.02, 1)
-  run(site, [-s - o, GATE], [-s - o, t + o], 1, 0.62, 0.02, 1)
+  run(site, [-s - o, -t - o], [-s - o, -GATE], 0.8, 0.62, 0.02, 1)
+  run(site, [-s - o, GATE], [-s - o, t + o], 0.8, 0.62, 0.02, 1)
   yield
   run(site, [-s - o, t + o], [s + o, t + o], 0.96, 0.8, 0.03, 1)
   yield
