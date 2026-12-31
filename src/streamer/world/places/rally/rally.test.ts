@@ -166,3 +166,13 @@ it('gives back the hat that the hook takes, also when he lies in the road by the
     expect(s.hats).toEqual(['box', 'anvil'])
   }
 })
+
+// Between the roof of the blue car and the canvas over it he rolled round and round, and W never got him out (2026-12-31): the hem of the tent hung lower than he is high.
+it('whoever has got onto the roof of the car under the tent gets off it again with W', () => {
+  for (let k = 0; k < 6; k++) {
+    const s = create(w, { seed: k + 1, ride: 'wheel', at: { at: [176, 8.2, 153], yaw: k } })
+    s.ride.at = [176, 8.2, 153]
+    while (s.tick < 60 * 6 && Math.hypot(s.ride.at[0] - 176, s.ride.at[2] - 153) < 6) step(w, s, { drive: 1 })
+    expect(Math.hypot(s.ride.at[0] - 176, s.ride.at[2] - 153), `facing ${k}`).toBeGreaterThan(5.9)
+  }
+})

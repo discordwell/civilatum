@@ -4,6 +4,7 @@ import { CLOUD, HEARTH, tuft } from '../../cast/figures'
 import { find } from '../../isle/finds'
 import { rides } from '../../isle/pile'
 import { drip, wisp } from '../../isle/pocket/smoke'
+import { fit, shows } from '../../ride/lent'
 import { say } from '../../ride/moments'
 import { hobbs } from '../../things'
 import { lineOf } from '../../isle/lines'
@@ -26,7 +27,10 @@ const local = (p: V3): V3 => {
   const [x, y, z] = [p[0] - STORM.at[0], p[1] - STORM.at[1], p[2] - STORM.at[2]]
   return [x * f0.x[0] + z * f0.x[2], y, x * f0.z[0] + z * f0.z[2]]
 }
-const T = { stays: 8, tickle: 1.5, eye: 2.5, again: 7 }
+const T = { stays: 8, tickle: 0.5, eye: 2.5, again: 7 }
+/** How it sneezes him out, in seconds: it draws him up from wherever he stands, there he hangs as long as it has to, and out with him; and where he hangs, and where its lips are, in its own frame.
+ * He had been here in one picture and seventeen metres away in the next, and the eye flew after him through the inside of a cloud (2026-12-31). */
+const ACHOO = { up: 0.5, hangs: 0.55, out: 0.26, at: [12.5, 1.5, -0.8], lips: [18.5, 2.4, 0], flies: 2.15 } as const
 /** Its left eye, in its own frame, and half its size. */
 const EYE = [15.5, 13.6, -5.2] as const, BIG = 2.9
 /** One is in it from here on, metres before its middle, until one is out here again. */
@@ -41,6 +45,8 @@ export interface SleeperMe {
   into: number
   tickle: number
   sneezed: number
+  /** Since when it has him, and from where, in its own frame. */
+  has: { tick: number; from: V3; yaw: number } | null
   /** How far its left eye is open, its brow, and the bubble at its nose. */
   eye: number
   bubble: number
@@ -52,7 +58,7 @@ export interface SleeperMe {
 
 const sleeper: Actor<SleeperMe> = {
   id: 'storm', at: STORM.at, wakes: 190, seen: 430,
-  begin: () => ({ heard: 0, bumped: 0, where: STORM.at, into: 0, tickle: 0, sneezed: -1e6, eye: 0, bubble: 0, hides: 0, turns: 0 }),
+  begin: () => ({ heard: 0, bumped: 0, where: STORM.at, into: 0, tickle: 0, sneezed: -1e6, has: null, eye: 0, bubble: 0, hides: 0, turns: 0 }),
   step(me, s, w) {
     const { t, flow } = breathAt(s.tick * DT)
     if (Math.round(t * 60) === 1) say(s, 'snore', 1, atIn(f0, [18, 6, 0]), 1)
@@ -66,7 +72,9 @@ const sleeper: Actor<SleeperMe> = {
     me.hides += ((rides(s, 'grandma') && Math.hypot(p[0], p[2]) < 60 ? 1 : 0) - me.hides) * 0.05
     me.turns += clamp((triumphs(s) ? 1 : 0) - me.turns, -0.016, 0.03)
     draws(me, s, p, flow)
-    if (me.into) within(me, s, w, p)
+    if (me.has) achoo(me, s)
+    else if (me.into) within(me, s, p)
+    gust(me, s, p)
   },
   // From wherever on the road one sees its face: whoever tries it once from the gate and nothing happens does not try again.
   hears: 135,
@@ -100,7 +108,7 @@ const sleeper: Actor<SleeperMe> = {
   },
   draw(me, s, st, shot) {
     const { full } = breathAt(st.tick * DT)
-    const tickled = me.tickle ? Math.min(1, (st.tick - me.tickle) / (T.tickle * 60)) : 0
+    const tickled = me.tickle ? Math.min(1, (st.tick - me.tickle) / ((T.tickle + ACHOO.up + ACHOO.hangs) * 60)) : 0
     const since = (st.tick - me.sneezed) * DT
     const blown = since >= 0 && since < 0.5 ? 1 - since / 0.5 : 0
     const twitch = tickled ? Math.sin(st.tick * 0.8) * 0.06 : 0
@@ -125,6 +133,7 @@ const sleeper: Actor<SleeperMe> = {
       bolt(s, top, add(me.where, [Math.sin(st.tick * 0.9) * 1.2, 0, Math.cos(st.tick * 0.7) * 1.2]), 0.42, Math.floor(st.tick / 5))
     }
     breath(s, st)
+    if (since >= 0 && since < 0.9) blast(s, since)
     if (eye[0] < 45) mows(s, st)
   },
 }
@@ -165,7 +174,7 @@ function draws(me: SleeperMe, s: State, [x, y, z]: V3, flow: number) {
   }
 }
 
-function within(me: SleeperMe, s: State, _w: World, [x]: V3) {
+function within(me: SleeperMe, s: State, [x, y, z]: V3) {
   const r = s.ride
   // Its breath moves one to and fro at its lips: that is neither in nor out.
   const inIt = x < OUT && x > -12
@@ -175,19 +184,63 @@ function within(me: SleeperMe, s: State, _w: World, [x]: V3) {
   }
   if (!me.tickle && s.tick - me.into > T.stays * 60) me.tickle = s.tick
   if (!me.tickle) return
+  // It waits until he is up again.
+  if (s.fall) return void me.tickle++
   if (s.tick === me.tickle + 6) say(s, 'tickle', 2, atIn(f0, [18, 9, 0]), 1)
-  if (s.tick - me.tickle < T.tickle * 60) return
-  me.tickle = 0
-  me.into = 0
+  const long = (s.tick - me.tickle) * DT
+  if (long < T.tickle) return
+  if (inIt && r.kind === 'wheel' && !s.held && !s.rail) {
+    me.has = { tick: s.tick, from: [x, y, z], yaw: r.yaw }
+    s.held = 'storm'
+  } else if (long >= T.tickle + ACHOO.up + ACHOO.hangs) sneezes(me, s)
+}
+
+function sneezes(me: SleeperMe, s: State) {
+  me.tickle = me.into = 0
   me.sneezed = s.tick
   say(s, 'sneeze', 5, atIn(f0, [18, 3, 0]), 1)
-  if (r.kind !== 'wheel' || s.fall) return
-  // Out, over the road, and down into the sand.
-  const from = atIn(f0, [18.5, 2.4, 0])
-  const [dx, dz] = [SPIT[0] - from[0], SPIT[1] - from[2]]
-  const far = Math.hypot(dx, dz)
-  const t = 2.15
-  Object.assign(r, { at: from, yaw: Math.atan2(-dz, dx), v: far / t, side: 0, vy: 14.5 * t * 0.5 - 1.1, air: 20, lean: 0.2, leanV: 2.4, crouch: 0, wait: null, help: 60 })
+}
+
+/** Up, and he hangs there with his face to the light; out over the road, and down into the sand. */
+function achoo(me: SleeperMe, s: State) {
+  const r = s.ride, { tick, from, yaw } = me.has!, t = (s.tick - tick) * DT
+  if (r.kind !== 'wheel' || s.held !== 'storm') return void (me.has = null)
+  const lips = atIn(f0, ACHOO.lips), [dx, dz] = [SPIT[0] - lips[0], SPIT[1] - lips[2]], out = Math.atan2(-dz, dx)
+  const u = smooth(t / ACHOO.up), blows = (t - ACHOO.up - ACHOO.hangs) / ACHOO.out
+  const shivers = blows < 0 ? 0.09 * u * Math.sin(s.tick * 1.9) : 0
+  const at = blows < 0 ? mix3(from, ACHOO.at, u) : mix3(ACHOO.at, ACHOO.lips, Math.min(1, blows) ** 1.25)
+  Object.assign(r, { at: atIn(f0, [at[0] + shivers, at[1] + shivers * 0.6, at[2]]), yaw: yaw + Math.atan2(Math.sin(out - yaw), Math.cos(out - yaw)) * u, v: 0, side: 0, vy: 0, air: 9, crouch: 0, wait: null })
+  r.lean = 0.22 * u * Math.sin(s.tick * 0.23)
+  r.leanV = 0
+  r.turn += 0.05 + 0.3 * u
+  if (blows >= 0 && me.tickle) sneezes(me, s)
+  if (blows < 1) return
+  me.has = s.held = null
+  Object.assign(r, { at: lips, yaw: out, v: Math.hypot(dx, dz) / ACHOO.flies, side: 0, vy: 14.5 * ACHOO.flies * 0.5 - 1.1, air: 20, lean: 0.2, leanV: 2.4, help: 60 })
+}
+
+/** Whoever stands before its mouth just then is blown down the road. */
+function gust(me: SleeperMe, s: State, [x, y, z]: V3) {
+  const u = (s.tick - me.sneezed) / 42, r = s.ride
+  if (u < 0 || u > 1 || s.fall || s.held || s.rail || r.kind !== 'wheel' || r.air || x < 15 || x > 52 || y > 6 || Math.abs(z) > 5 + (x - 16) * 0.35) return
+  r.at = add(r.at, ahead, 19 * (1 - u) * DT)
+}
+
+/** What comes out with him: wind, dust that it drives over the sand, and it had a cold. */
+function blast(s: Sink, since: number) {
+  for (let i = 0; i < 46; i++) {
+    const [a, b, c] = [dice(i * 3 + 200), dice(i * 3 + 201), dice(i * 3 + 202)], t = since - a * 0.22, gone = t / 0.6
+    if (gone < 0 || gone > 1) continue
+    // Fast at its lips, and slower and slower.
+    const far = 15 + 34 * (1 - (1 - gone) ** 2.2), wide = 2.6 + (far - 15) * 0.34, z = (c * 2 - 1) * wide, fades = 1 - gone * gone
+    if (i % 3 === 2) {
+      const y = 1 + b * 4.4 + 3.2 * gone - 8 * gone * gone
+      if (y > 0.1) drip(atIn(f0, [far, y, z * 0.8]), sub(atIn(f0, [far + 3, y + 1 - 4 * gone, z * 0.8 * (1 + 3 / far)]), atIn(f0, [far, y, z * 0.8])), 1.7 * fades)
+      continue
+    }
+    const y = i % 3 ? 0.12 + 0.3 * b : 0.8 + b * (3.6 + (far - 15) * 0.12), long = (6.5 - 3.5 * gone) * fades, o = atIn(f0, [far, y, z])
+    wisp(o, sub(atIn(f0, [far + long, y, z * (1 + long / (far + 4))]), o), (i % 3 ? 0.26 : 0.16) * fades, i % 3 ? [1, 0.93, 0.8] : wheat, 0.95 * fades)
+  }
 }
 
 // ---- its breath: streaks of dust, cans, a bush, that go to and fro with it
@@ -272,11 +325,19 @@ export function theStorm(site: Site): void {
     for (const [x, z2, r] of [[0.5, -6.6, 0.4], [3.4, -5.9, -0.5]] as const) line(s, f0, [x, 0, z2], [x + r, 5.4, z2 + 0.6], 0.15, oak, 9)
   }, { solid: true, floor: 'wood', seen: 120 })
   site.actor(sleeper)
+  // It sneezes: one sees that from the road, all of its face, and him in its mouth; he comes at one, and over one.
+  site.lens({ id: 'exit.achoo', at: atIn(f0, [22, 6, 8]), half: [44, 20, 44], blend: 0, eye(s, shape) {
+    const me = s.cast.storm as SleeperMe | undefined, since = me ? (s.tick - me.sneezed) * DT : 9
+    if (!me?.has && !(since >= 0 && since < ACHOO.out + 0.95 && !s.fall && s.ride.kind === 'wheel' && s.ride.air)) return null
+    const e = { at: atIn(f0, [46, 7, 15]), aim: atIn(f0, [15, 8.4, 0.4]), up: [0, 1, 0] as V3, wide: fit(0.84, shape) }
+    return me?.has || shows(e, add(s.ride.at, [0, 4.4, 0]), shape) ? e : null
+  } })
   // In there the eye goes in behind him, through its mouth, and stays under its roof.
   site.lens({ id: 'exit.inside', at: atIn(f0, [2, 4, 0]), half: [21, 7, 21], blend: 0.7, eye(s) {
     const him = s.fall ? s.fall.him.at : add(s.ride.at, [0, 1.9, 0])
     const [x, y, z] = local(him)
-    if (!(s.cast.storm as SleeperMe | undefined)?.into || x > OUT || x < -12 || Math.abs(z) > 10 || y > 9) return null
+    const me = s.cast.storm as SleeperMe | undefined
+    if (!me?.into || me.has || x > OUT || x < -12 || Math.abs(z) > 10 || y > 9) return null
     const back = Math.min(x + 8.4, 19)
     const [wide, high] = roomAt(back)
     const most = Math.max(0.8, wide - 2.6)

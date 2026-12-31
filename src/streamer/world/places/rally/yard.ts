@@ -48,7 +48,8 @@ const podium: Prop = {
 const tent: Prop = {
   id: 'rally.tent', solid: true, floor: 'cloth', seen: 400,
   draw(s) {
-    const [x, z, h, top] = [4.6, 3.6, 3, 5.2]
+    // So high that he fits under it with his hats, and on the roof of the car too: there he had rolled round and round with his head through the canvas, and W never got him out (2026-12-31).
+    const [x, z, h, top] = [4.6, 3.6, 5.5, 8]
     for (const a of [-1, 1]) for (const b of [-1, 1]) block(s, turned([a * x, h / 2, b * z], 0), [0.1, h / 2, 0.1], white, 0.02, STUFF.metal)
     const p = (a: number, b: number): V3 => [a * x * 1.08, h, b * z * 1.1]
     const o: V3 = [0, top, 0]
