@@ -214,7 +214,7 @@ const EYES = {
   /** They stand beside the tree, and he goes over onto the deck and away along the wire: one eye for all of it, between the tree and the tower of their luggage, so that neither comes before him. */
   tree: (s: State): Eye => {
     const [x, y, z] = s.ride.at
-    return { at: [TREE.x + 1.8, y + 4.8, z - 8.8], aim: [x - 0.8, y + 0.7, z + 4], up: [0, 1, 0], wide: 0.9, on: [x, y + 1.8, z] }
+    return { at: [TREE.x + 1.1, y + 4.8, z - 8.8], aim: [x - 0.8, y + 0.7, z + 4], up: [0, 1, 0], wide: 0.9, on: [x, y + 1.8, z] }
   },
   wire: from([5.4, 3.1, -8.4], [-0.9, 0.9, 6.4]),
   ridge: from([4.6, 4.2, -8.4], [0.6, 0.6, 5]),
@@ -236,7 +236,7 @@ const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 
 const lineOf3 = () => railLine(RAILING)
 
 /** How hard the breath of the storm leans on whoever is on the wire: out, and in; how much of it there is up to the pole and beyond; and so much of it is left each time he has fallen, for whoever needs a few tries. */
-const BLOWS = { out: 2.9, in: 1.6, near: 0.75, far: 0.9, eases: 0.75 }
+const BLOWS = { out: 2.9, in: 1.6, near: 0.55, far: 1, eases: 0.75 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
@@ -270,8 +270,8 @@ export function theLine(site: Site): void {
       { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02), leads: 99,
         on: () => atIn(canopy, [0, 7, -2]) },
       { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: (s, _w, out) => overRoof(s, out), leads: GRAVEL, comes: waits, rest: ROLL.rest, on: (s) => mattress(s) ?? atIn(canopy, [ROLL.x, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
-      { who: 'family', of: (i) => i < 4 || i === 5, carries: (s) => { const f = them(s); return f ? frameOf(f) : null }, wide: 0.3, rind: (s, _w, out) => soft(s, out), leads: SOFTLY, comes: atTree, on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s, 25) ? EYES.tree(s) : null) },
-      { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), leads: SOFTLY, on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.tree },
+      { who: 'family', of: (i) => i < 4 || i === 5, carries: (s) => { const f = them(s); return f ? frameOf(f) : null }, wide: 0.3, rind: (s, _w, out) => soft(s, out), leads: SOFTLY, comes: atTree, on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s, 25) ? EYES.tree(s) : null), steady: true },
+      { rooms: [room(at(deck, [0, 0.6, 0]), [3, 0.9, 5])], wide: 0.42, rind: () => onTop(deck, [[2.5, -0.6], [1.4, -0.2], [0.55, 1.2], [0.4, 4.5]], 0.02), leads: SOFTLY, on: (s) => add(FROM, [0, 0, Math.hypot(s.ride.at[0] - FROM[0], s.ride.at[2] - FROM[2]) > 1.3 ? 0 : 3]), eye: EYES.tree, steady: true },
       { rail: { id: RAIL, to: HALF }, wide: 0.12, rind: WIRE_RIND(0.4, HALF - 0.6), eye: EYES.wire },
       { rail: { id: RAIL, from: HALF }, wide: 0.12, rind: WIRE_RIND(HALF + 0.6, HALF + 13), eye: EYES.wire },
       { rooms: [room(at(ridge, [0, 0.6, -0.4]), [RIDGE.wide + 0.4, 0.9, (RIDGE.to - RIDGE.from) / 2])], wide: 0.24, rind: () => onTop(ridge, [[0, -4.2], [0, 0], [0, 4.2]], 0.01), on: () => atIn(top, [-0.4, 0, 0]), eye: EYES.ridge },

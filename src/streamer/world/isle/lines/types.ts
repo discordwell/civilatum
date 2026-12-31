@@ -29,6 +29,8 @@ export interface Piece {
   again?: true
   /** Where one sees him from on it. */
   eye?: (s: State, own: Eye, shape: number) => Eye | null
+  /** And it stays there, though somebody drives through between the two for a moment: his own eye would see less. */
+  steady?: true
 }
 
 /** Who plays here, the first one first: noise/line.ts. */

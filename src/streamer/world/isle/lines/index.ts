@@ -44,7 +44,7 @@ export function line(site: Site, def: LineDef): void {
       if (!me?.got || me.off || me.on < 0 || s.fall || i !== (me.won ? def.pieces.length - 1 : Math.min(me.on, me.got - 1))) return null
       return q.eye!(s, own!, shape!)
     }
-    site.lens({ id: `line.${def.id}.${i}`, at: def.at, half: [def.reach, 60, def.reach], blend: 1.1, clear: true, eye: q.eye.length > 1 ? (s, shape, own) => lends(s, own, shape) : (s) => lends(s) })
+    site.lens({ id: `line.${def.id}.${i}`, at: def.at, half: [def.reach, 60, def.reach], blend: 1.1, clear: !q.steady, eye: q.eye.length > 1 ? (s, shape, own) => lends(s, own, shape) : (s) => lends(s) })
   })
 }
 
