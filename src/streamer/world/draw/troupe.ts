@@ -12,8 +12,8 @@ import { lean } from './lean'
 import { spare } from './spare'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
-import { HOUSE, type Goings } from './way'
 import { BONES, EYES, GONE, LIT, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
+import { HOUSE, type Goings } from './way'
 
 /** A net is fine enough while its meshes are so many pixels wide: then one sees that he is round. For the middle one, and for the coarsest. */
 const FAIR = 17, FAR = 12
@@ -228,7 +228,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
           one.it = it
           one.foot = [x, y, z]
           one.size = it.reach * Math.max(long(at[from + 3]!, at[from + 4]!, at[from + 5]!), long(at[from + 6]!, at[from + 7]!, at[from + 8]!))
-          place(one, false, h * 1e5 + k)
+          // Below nothing: from there up the copies are counted (still.ts).
+          place(one, false, -1 - h * 1e5 - k)
         }
       }
       now.sort((a, b) => +a.his - +b.his || a.one.it.n - b.one.it.n || a.level - b.level || +b.seen - +a.seen || +b.near - +a.near || +b.cast - +a.cast || +b.huge - +a.huge || +a.edge - +b.edge)

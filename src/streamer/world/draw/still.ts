@@ -1,6 +1,5 @@
 // What stands still: blocks of the map, each uploaded once, and the copies of props, of which only a short list of who
 // is in the picture goes to the graphics card each frame.
-import { GOING, HOUSE, type Goings } from './way'
 import { FLOATS, Sink, type RGB, type V3 } from '../../deadwatch/ending/mesh'
 import { room, ROOM } from '../ride/careye'
 import type { Block, Copies, LooseKind, Quat, State, World } from '../types'
@@ -11,6 +10,7 @@ import { MOST_PLACES } from './light'
 import { joined, placed, writings, type Writing } from './reading'
 import { shaped, type Shape, type Shaped, type Tips } from './shapes'
 import { spare } from './spare'
+import { GOING, HOUSE, type Goings } from './way'
 
 /** Metres a thing is still drawn at for each metre of its size. */
 export const SEEN = 95
