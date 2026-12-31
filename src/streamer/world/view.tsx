@@ -11,6 +11,7 @@ import type { Out } from '../../ui/audio/synth'
 import type { Eye, Look, Shot, Sounds, State, Take, World } from './types'
 import './games/lastExit/over.css'
 import './games/coneRally/over.css'
+import './games/alp/over.css'
 import './over.css'
 import './isle/isle.css'
 // Not from Trash.tsx: whoever stops in the first moment sees its window before that has come, and in Node, where the checks play, nobody can read a stylesheet.

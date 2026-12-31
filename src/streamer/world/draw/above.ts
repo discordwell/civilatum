@@ -1,5 +1,6 @@
 // The world round the eye as it looks from straight above: what light comes from each spot, and how high it is. From its smaller and softer copies every shader reads how much
 // of the sky stands open over a point, and in which colour the ground and the neighbours throw light back at it (shade.ts, `about`). It is kept for some metres.
+import { ALP } from '../alp/stuff'
 import { AIR, MOST_PLACES } from './light'
 import { floats, openTexture, pass, target, type GL, type Pass } from './gpu'
 import { COMMON } from './shade'
@@ -24,6 +25,10 @@ ${COMMON}
 ${LIT}
 void main(){
   float K=S>199.5?S-200.:S>149.5?S-150.:S>49.5?S-50.:S;
+#if AS_ALP
+  // The alp's own stuffs begin at 50, and none of them is the island's: its cut wood had been taken for cheese, and thrown yellow light at whatever stood beside it (2026-12-31).
+  if(S>49.5&&S<99.5) K=S==${ALP.glow}.?GLOW:MATT;
+#endif
   vec3 c=K==CHEESE?vec3(1.,.72,.12):C;
 #if AS_GREY
   c=vec3(dot(c,GREY3));

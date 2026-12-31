@@ -15,7 +15,7 @@ interface Shingle { u: number; z: number; wide: number; long: number; seed: numb
 
 /** The side where the sun and the rain come from is silver, the other one brown and green; under the chimney and at the eave there is moss. New ones are as yellow as honey. */
 function tintOf(k: Side, u: number, z: number, n: number): RGB {
-  const old = mix3(SILVER, k > 0 ? [0.5, 0.45, 0.38] : [0.4, 0.38, 0.31], 0.5 + 0.5 * blots(z / 19, u / 23, 31))
+  const old = mix3([0.7, 0.68, 0.64], k > 0 ? [0.58, 0.53, 0.46] : [0.5, 0.48, 0.41], 0.5 + 0.5 * blots(z / 19, u / 23, 31))
   const damp = Math.max(0, blots(z / 13 + k * 9, u / 15, 33) - (k > 0 ? 0.52 : 0.2)) * (0.4 + 0.6 * rise(0.2, 1, u / SLOPE))
   const dark = dice(n * 1.7) > 0.9 ? 0.76 : 1
   return paler(mix3(old, [0.27, 0.32, 0.16], Math.min(0.75, damp * 1.5)), dark * (0.86 + 0.26 * dice(n * 2.3)))
@@ -27,7 +27,7 @@ function shingles(k: Side): Shingle[] {
   const out: Shingle[] = []
   for (let row = 0, u = SLOPE + 0.7; u > 1.6; row++, u -= COURSE) for (let z = ROOF.north - 0.4 - dice(row * 9 + k), n = 0; z < ROOF.south + 0.3; n++) {
     const seed = row * 131 + n * 7 + (k > 0 ? 0 : 5000), wide = 1.7 + 1.7 * dice(seed) ** 0.8, mid = z + wide / 2, fresh = mended(k, u, mid) || dice(seed * 5) > 0.988
-    out.push({ u: u + 0.5 * (dice(seed + 1) - 0.5), z: mid, wide: wide - 0.07 - 0.16 * dice(seed + 2), long: 7.2 + 0.8 * dice(seed + 3), seed, curl: fresh ? 0.02 : 0.1 * dice(seed + 4) ** 2 + (dice(seed + 6) > 0.93 ? 0.25 : 0),
+    out.push({ u: u + 0.5 * (dice(seed + 1) - 0.5), z: mid, wide: wide - 0.07 - 0.16 * dice(seed + 2), long: Math.min(7.2 + 0.8 * dice(seed + 3), u - 0.1), seed, curl: fresh ? 0.02 : 0.1 * dice(seed + 4) ** 2 + (dice(seed + 6) > 0.93 ? 0.25 : 0),
       skew: 0.05 * (dice(seed + 5) - 0.5), split: !fresh && dice(seed + 7) > 0.9, c: fresh ? each(FRESH, seed, 0.12) : tintOf(k, u, mid, seed) })
     z += wide
   }
@@ -136,7 +136,7 @@ function lies(site: Site, at: V3, n: V3, r: V3, turn: number, seed: number): voi
 function* ridge(site: Site): Generator<void, void, void> {
   const { y, half, north, gap, on, south } = TRUNK
   // Two trunks, squared with the axe on three sides. Nobody has walked here for years, but for whoever hung the bell.
-  for (const [a, b, seed] of [[north, gap, 3], [on, 34, 5], [33.4, south, 8]] as const) {
+  for (const [a, b, seed] of [[north, gap, 3], [on, 36, 5], [35.4, south, 8]] as const) {
     const o: V3 = [0, y - 1, (a + b) / 2]
     once(site, 'ridge', o, -Math.PI / 2, 0, (s) => hewn(s, turned(o, -Math.PI / 2), { half: [(b - a) / 2, 1, half], c: each(SILVER, seed, 0.08), seed, e: 0.24, rough: 0.09, every: 2.6 }),
       { seen: 900, floor: 'wood', solid: (s) => hewn(s, turned(o, -Math.PI / 2), { half: [(b - a) / 2, 1, half], c: SILVER, seed, e: 0.1, rough: 0, every: 200 }) })
@@ -149,6 +149,8 @@ function* ridge(site: Site): Generator<void, void, void> {
     }
   }, { seen: 200 })
   yield
+  // At its very end over the yard a block is pinned across it: from there one looks, and does not go on.
+  site.draw((s) => { hewn(s, turned([0, y + 0.42, south - 0.9], 0), { half: [1.15, 0.42, 0.42], c: each(SILVER, 9), seed: 9, e: 0.16 }) }, { solid: true, floor: 'wood', seen: 500 })
   // The boards the roofers stand on: they lie across it, on two trestles, and none is as long as the next.
   const { west, east, north: from, south: to } = DECK, wide = (east - west) / 2, mid = (east + west) / 2
   const boards = Math.round((to - from) / 3)
@@ -167,9 +169,9 @@ function* ridge(site: Site): Generator<void, void, void> {
   // Past the chimney.
   for (let i = 1; i < ROUND.length; i++) {
     const [a, b] = [ROUND[i - 1]!, ROUND[i]!], { f, half: h, yaw, roll } = between(a, b), g: Frame = { ...f, o: add(f.o, [0, -0.2 + (i === 2 ? 0.02 : 0), 0]) }, l = h + 1.1
-    once(site, 'round', g.o, yaw, roll, (s) => hewn(s, g, { half: [l, 0.2, 1.05], c: each(i === 2 ? FRESH : SILVER, i + 3), seed: i + 60, e: 0.05, stuff: ALP.board, ragged: 0.15 }), { seen: 500, floor: 'wood', solid: true })
+    once(site, 'round', g.o, yaw, roll, (s) => hewn(s, g, { half: [l, 0.2, 0.92], c: each(i === 2 ? FRESH : SILVER, i + 3), seed: i + 60, e: 0.05, stuff: ALP.board, ragged: 0.15 }), { seen: 500, floor: 'wood', solid: true })
   }
-  site.draw((s) => { for (const z of [-8.6, 0.6]) { hewn(s, turned([-3, DECK.y - 0.75, z], 0), { half: [2.6, 0.35, 0.4], c: GREY, seed: z }); const { f, half: h } = between([-5.2, DECK.y - 0.9, z], [-4.6, roofAt(4.6) + 0.3, z]); hewn(s, f, { half: [h, 0.35, 0.35], c: GREY, seed: z + 1 }) } }, { seen: 400 })
+  site.draw((s) => { for (const z of [-9, 1]) { hewn(s, turned([-3, DECK.y - 0.75, z], 0), { half: [2.6, 0.35, 0.4], c: GREY, seed: z }); const { f, half: h } = between([-5.2, DECK.y - 0.9, z], [-4.6, roofAt(4.6) + 0.3, z]); hewn(s, f, { half: [h, 0.35, 0.35], c: GREY, seed: z + 1 }) } }, { seen: 400 })
 }
 function chimney(site: Site): void {
   const { x, z, half, top } = CHIMNEY

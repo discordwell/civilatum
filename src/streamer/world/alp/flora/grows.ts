@@ -124,8 +124,8 @@ export function* flora(w: World): Generator<void, Flora, void> {
     row(j)
     if (j % 4 === 3) yield
   }
-  // And what somebody has said about it.
-  for (const said of w.map.places.flatMap((p) => p.flora ?? [])) {
+  // And what somebody has said about it: first for all that lies between the places, then each place for itself.
+  for (const said of [...w.map.places].sort((a, b) => +!!a.rx - +!!b.rx).flatMap((p) => p.flora ?? [])) if (!said.one) {
     const on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell))), [x0, z0, x1, z1] = reach(said)
     for (let j = on(z0); j <= on(z1); j++) for (let i = on(x0); i <= on(x1); i++) {
       const u = holds(said, i * cell - half, j * cell - half), o = (j * side + i) * 4
@@ -148,6 +148,11 @@ export function* flora(w: World): Generator<void, Flora, void> {
   const all: Flora = { layers }
   made.set(land, all)
   return all
+}
+/** How high the grass stands at a point, in metres: for the ear (it rustles from two metres on), and for whoever wants to know whether somebody is hidden in it. */
+export function tallAt(w: World, x: number, z: number): number {
+  const { side, cell, half } = w.land, on = (v: number): number => Math.min(side - 1, Math.max(0, Math.round((v + half) / cell)))
+  return (floraOf(w).layers[(on(z) * side + on(x)) * 4]! / 255) * MOST
 }
 /** All at once: for the rules, who have to know where something stands, and for tests. */
 export function floraOf(w: World): Flora {
