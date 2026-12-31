@@ -1,5 +1,6 @@
 import type { Rules } from '../../games/bigCheese/rules'
 import { stick } from '../../isle/pocket'
+import { HOURS } from '../../isle/story/hour'
 import { wrap } from '../../ride/tuning'
 import type { Input, State, Wheel, World } from '../../types'
 import { ease, eye, goes, mix, mix3, upright } from './eyes'
@@ -10,9 +11,9 @@ import type { Directed } from './told'
 /** Where he draws it: how large, and which way its crown points. */
 const FACE = face(192, -62, 27, 330)
 
-/** It is morning, nobody wants a lift, and there is a marker in his cheese. */
-const inked = (s: State, w: World): void => {
-  ;(s.game as Rules).day!.now = 0.3
+/** It is morning (and noon when he is done), nobody wants a lift, and there is a marker in his cheese. */
+const inked = (s: State, w: World, now = 0.3): void => {
+  ;(s.game as Rules).day!.now = now
   stick(s, w, s.ride as Wheel, { kind: 'pen', home: 'gift-pen-20-240', n: 0, tick: 0 })
 }
 /** Along a line with bends in it: as fast as they let him, and never across a corner. */
@@ -51,16 +52,16 @@ export const marker: Directed = {
     },
     draws: {
       at: [from[0], from[1], degrees(Math.atan2(from[1] - next[1], next[0] - from[0]))], long: STANDS + 240, seed: 1, kept, meets: [],
-      set: (s, w) => { inked(s, w); Object.assign(s.ride, { v: 4 }) }, keys: () => traces(FACE, 10),
+      set: (s, w) => { inked(s, w, HOURS.noon); Object.assign(s.ride, { v: 4 }) }, keys: () => traces(FACE, 10),
     },
   },
   takes: [
     // What sticks in his cheese, and what comes of it.
     { run: 'sees', from: 150, to: 222, eye: (t, k, shape, w) => goes(w, k, t, { t, round: mix(-128, -112, ease(t, 0, 72)), far: upright(shape) ? 6.4 : 5.6, up: -0.7, wide: upright(shape) ? 1.02 : 0.9, ahead: 0.2, over: -0.5 }) },
     { run: 'brick', from: 158, to: 202, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 34, far: 8.6, up: 2.6, wide: upright(shape) ? 1.05 : 0.92, ahead: -1.8, over: 0 }) },
-    { run: 'bow', from: 410, to: 466, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 40, far: 8.6, up: 4.6, wide: upright(shape) ? 1.1 : 0.98, ahead: -1.6, over: -0.4 }) },
+    { run: 'bow', from: 414, to: 462, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 40, far: 8.6, up: 4.6, wide: upright(shape) ? 1.1 : 0.98, ahead: -1.6, over: -0.4 }) },
     // He sees it: the line, what he stands on, you.
-    { run: 'sees', from: 524, to: 652, eye: (t, k, shape, w) => goes(w, k, t, { t, round: -58, far: upright(shape) ? 7.6 : 6.4, up: 1.3, wide: upright(shape) ? 1 : 0.86, ahead: upright(shape) ? -0.5 : -1.5, over: 0.8 }) },
+    { run: 'sees', from: 544, to: 656, eye: (t, k, shape, w) => goes(w, k, t, { t, round: -58, far: upright(shape) ? 7.6 : 6.4, up: 1.3, wide: upright(shape) ? 1 : 0.86, ahead: upright(shape) ? -0.5 : -1.5, over: 0.8 }) },
     { run: 'draws', from: 5230, to: 5282, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 140, far: 8.6, up: 1.5, wide: upright(shape) ? 1.1 : 0.98, ahead: 1.5, over: 0 }) },
     // Up, and up, and there it is.
     { run: 'draws', from: STANDS - 146, to: STANDS + 36, eye: (t, k, shape, w) => {

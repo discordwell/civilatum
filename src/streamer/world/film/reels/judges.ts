@@ -56,13 +56,13 @@ export const judges: Directed = {
       return upright(shape) ? inside([mix(24.4, 22.6, u), 59, mix(-3.6, -11, u)], aim, mix(0.78, 0.72, u)) : inside([mix(24.4, 22.6, u), 59, mix(-3.6, -11, u)], aim, mix(0.66, 0.58, u))
     } },
     // The second one. By a hand; down past a storey; and up again.
-    { run: 'climb', from: SHORT - 46, to: UP - 12, eye: (t, k, shape) => {
-      const aim = mix3([-3.4, 55.6, -11.4], near(k, t, 7), 0.55)
-      return upright(shape) ? inside([-10.6, 55.4, -22.6], aim, 1.06) : inside([-10.8, 55.2, -22.2], aim, 0.9)
+    { run: 'climb', from: SHORT - 46, to: UP - 38, eye: (t, k, shape) => {
+      const aim = mix3([-3.4, 55.6, -11.4], near(k, t, 7), 0.68)
+      return upright(shape) ? inside([-10.6, 55.4, -22.6], aim, 1) : inside([-10.8, 55.2, -22.2], aim, 0.8)
     } },
-    // They are of one mind.
-    { run: 'climb', from: UP - 12, to: UP + 36, eye: (_t, _k, shape) => (upright(shape) ? inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.68) : inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.52)) },
+    // They think it over, and are of one mind.
+    { run: 'climb', from: UP - 38, to: UP + 34, eye: (_t, _k, shape) => (upright(shape) ? inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.68) : inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.52)) },
     // He looks at it; and at you.
-    { run: 'climb', from: UP + 36, to: UP + 152, eye: (_t, _k, shape) => (upright(shape) ? inside([1.6, 59.2, -20.8], [2.7, 59, -12.3], 0.66) : inside([1.8, 59.2, -20.4], [2.4, 59, -12.3], 0.54)) },
+    { run: 'climb', from: UP + 34, to: UP + 150, eye: (_t, _k, shape) => (upright(shape) ? inside([1.6, 59.2, -20.8], [2.7, 59, -12.3], 0.66) : inside([1.8, 59.2, -20.4], [2.4, 59, -12.3], 0.54)) },
   ],
 }

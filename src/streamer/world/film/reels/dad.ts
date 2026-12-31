@@ -42,20 +42,20 @@ export const dad: Directed = {
     },
   },
   takes: [
-    // From the roof of the filling station: over its edge, and down onto theirs.
+    // From the filling station's roof: over its edge, and down onto theirs.
     { run: 'roof', from: 486, to: LANDS + 5, eye: (t, k, shape) => {
-      const h = at3(k.head, t), f = wagon(k, 0)
-      return eye(atIn(f, upright(shape) ? [8.6, 9.2, 7.6] : [7.4, 9, 6.6]), mix3(h, atIn(f, [-0.6, 7.6, 0]), 0.55), upright(shape) ? 0.92 : 0.8, { talk: 40 })
+      const f = wagon(k, 0), aim = mix3(at3(k.head, t), atIn(f, [-0.6, 7.4, 0]), 0.55)
+      return upright(shape) ? eye(atIn(f, [8.6, 9.3, 7.6]), aim, 0.92, { talk: 40 }) : eye(atIn(f, [7.4, 9.1, 6.6]), aim, 0.8, { talk: 40 })
     } },
     // Something has come down on it. It is not the first time.
-    { run: 'roof', from: LANDS + 5, to: LANDS + 90, eye: (t, k, shape) => (upright(shape) ? beside(k, t, [8, 3.9, 2.6], [-0.4, 4, 0.8], 0.8, { talk: 40 }) : beside(k, t, [7.4, 3.7, 2.4], [-0.4, 3.7, 0.8], 0.66, { talk: 40 })) },
+    { run: 'roof', from: LANDS + 5, to: LANDS + 90, eye: (t, k, shape) => (upright(shape) ? beside(k, t, [7.4, 3.7, 3], [-0.7, 3.4, 1.1], 0.66, { talk: 40 }) : beside(k, t, [6.9, 3.6, 3], [-0.7, 3.5, 1.2], 0.54, { talk: 40 })) },
     // They drive, and he with them. A suitcase goes, and somebody has seen it. (Before them, on the road: beside it run the telephone wires.)
     { run: 'roof', from: LANDS + 90, to: ANSWER + 134, eye: (t, k, shape) => {
       const u = ease(t, 0, 270)
-      return upright(shape) ? beside(k, t, [mix(11.2, 9.8, u), 5.8, mix(4.9, 4.6, u)], [-0.7, 6, 0.4], 1, { talk: 40 }) : beside(k, t, [mix(10, 8.6, u), 5.4, mix(4.8, 4.5, u)], [-0.7, 6, 0.4], 0.94, { talk: 40 })
+      return upright(shape) ? beside(k, t, [mix(9.4, 8.6, u), 5.8, 5], [-0.7, 6, 0.4], 1.12, { talk: 40 }) : beside(k, t, [mix(8.4, 7.6, u), 5.5, mix(5, 4.9, u)], [-0.8, 6, 0.4], 1.02, { talk: 40 })
     } },
     { run: 'roof', from: TREE - 92, to: TREE - 4, eye: (_t, _k, shape) => (upright(shape) ? eye([-233.2, 20.1, -138.2], [-236.3, 19.8, -139.85], 0.72, { talk: 0 }) : eye([-233.4, 20.1, -138.6], [-236.2, 19.8, -139.75], 0.6, { talk: 0 })) },
-    // Over his shoulder: who comes, and does not see him, and who does.
-    { run: 'roof', from: TREE - 4, to: TREE + 146, eye: (_t, _k, shape) => (upright(shape) ? eye([-239.4, 21.2, -136.3], [-231.6, 20.9, -142.4], 0.74, { talk: 0 }) : eye([-239.2, 21, -136.5], [-231.6, 20.9, -142.8], 0.6, { talk: 0 })) },
+    // Beside him: who comes, and does not see him, and who does.
+    { run: 'roof', from: TREE - 4, to: TREE + 146, eye: (_t, _k, shape) => (upright(shape) ? eye([-238.2, 21.3, -134.6], [-233.3, 20.8, -141.6], 0.78, { talk: 0 }) : eye([-236.9, 20.9, -135], [-233.3, 20.7, -141.4], 0.62, { talk: 0 })) },
   ],
 }
