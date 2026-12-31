@@ -42,8 +42,9 @@ export const ALP = {
   dew: 80,
   /** A flame, and what is lit from inside. */
   glow: 81,
-  /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. */
-  grown: 90,
+  /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. The packing of corners knows it on the island too, so it has a
+   * number that no stuff of the island gets, whatever has been added to it (draw/kept.ts). */
+  grown: 250,
 } as const
 export type AlpStuff = keyof typeof ALP
 
