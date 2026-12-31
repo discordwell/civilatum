@@ -5,7 +5,7 @@ import { heap, type Lying } from '../../isle/bits'
 import { INK, write } from '../../signs'
 import { smalls } from '../../things/small'
 import { STUFF, type LooseKind, type Prop, type Site } from '../../types'
-import { GATE } from './gate'
+import { FINISH } from './gate'
 import { LAP, trackAt } from './line'
 
 // What stands beside the track. Whoever paid for the boards has never been here.
@@ -121,8 +121,8 @@ export function trackside(site: Site): void {
   site.draw((s) => {
     const high = (s0: number, side: number, y: number): V3 => { const [x, , z] = trackAt(s0, side).at; return [x, site.land(x, z) + y, z] }
     // From the beam of the gate to the sticks behind the grid, and over the way into the pit.
-    const beam = (z: number): V3 => atIn(GATE, [-0.3, 8.2, z])
-    const poles: V3[] = [high(LAP - 38, -9.4, 0), high(LAP - 38, 10, 0), high(25, 20.4, 0), high(20, 30, 0)]
+    const beam = (z: number): V3 => atIn(FINISH, [-0.3, 8.2, z])
+    const poles: V3[] = [high(18, -9.6, 0), high(18, 9.6, 0), high(25, 20.4, 0), high(20, 30, 0)]
     for (const p of poles) { line(s, turned([0, 0, 0], 0), add(p, [0, 1, 0], -0.4), add(p, [0, 1, 0], 6.6), 0.09, hex(0xff6882), 7, STUFF.gloss); lathe(s, turned(add(p, [0, 1, 0], 6.6), 0), [[0, 0.13], [0.2, 0.1]], hex(0xffc21a), 8, STUFF.gloss, 'top') }
     bunting(s, beam(-8.6), add(poles[0]!, [0, 1, 0], 6.5), 1.6, 1)
     bunting(s, beam(8.6), add(poles[1]!, [0, 1, 0], 6.5), 1.6, 2)

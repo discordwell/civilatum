@@ -1,11 +1,7 @@
-import { add } from '../../../deadwatch/ending/mesh'
 import { clamp, mix, rise } from '../../land/noise'
 import { towerHigh } from '../../ride/hats'
 import type { Eye, Lens, State, V3 } from '../../types'
 import { GAP, highAt, KICKER, trackAt, trackNear, TUNNEL, UNDER } from './line'
-import { GRID } from './marks'
-import { HIS } from './race'
-import { racersOf } from './racers'
 import { onTray } from './tray'
 
 // The eyes this place lends. The common one stands to the side of him, and the giant cone gets narrower until there is no side left:
@@ -39,16 +35,6 @@ export const throughCone: Lens = {
       aim: [look[0], p[1] + 1.5 + tall * 0.4, look[2]],
       up: [0, 1, 0], wide: 0.9 + rise(KICKER.from, OUT, here) * 0.1, on: [p[0], p[1] + 1.9, p[2]],
     }
-  },
-}
-
-/** On his square, while they come round and the cones fall: up to the beam, where somebody is about to push them. */
-export const onTheGrid: Lens = {
-  id: 'rally.grid', at: add(trackAt(...GRID[HIS]).at, [0, 2, 0]), half: [7, 5, 7], blend: 1.3,
-  eye(s, _shape, own): Eye | null {
-    const is = racersOf(s)?.race.is
-    if ((is !== 'gather' && is !== 'count') || s.fall || s.ride.kind !== 'wheel') return null
-    return { ...own, at: [own.at[0], own.at[1] - 0.6, own.at[2]], aim: [own.aim[0], own.aim[1] + 1.5, own.aim[2]], wide: Math.max(own.wide, 1.02) }
   },
 }
 

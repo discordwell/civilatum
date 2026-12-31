@@ -1,6 +1,7 @@
 import { CANNON, CANVAS, F, LOOP, PINS, PINS_LATER, PIPE, SEESAW, SEESAWS, UP } from '../places/flips/plan'
 import { plankAt, PLANKS } from '../places/rally/jetty'
 import { trackAt, trackNear, TUNNEL } from '../places/rally/line'
+import { LINE } from '../places/rally/gate'
 import { racersOf } from '../places/rally/racers'
 import { along } from '../places/ring/road'
 import type { Moment, State, World } from '../types'
@@ -45,9 +46,9 @@ export const TOYS: readonly Toy[] = [
   { id: 'canvas', place: 'flips', at: [CANVAS.x, CANVAS.z], from: { 'the ramp': [165, CANVAS.z - 8], 'the gate': GATE, 'the pins': [PINS.x, PINS.z], 'the loop': [LOOP.x, LOOP.z0] }, in: (s) => s.moments.some((m) => ['trampoline', 'boing'].includes(m.kind) && m.tick >= s.tick - 1 && m.what === 'flips.canvas' && near(m, s)), gives: 'thrown up, higher each time' },
   { id: 'seesaws', place: 'flips', at: [SEESAWS[0].x, SEESAW.z], from: { 'the gate': GATE, 'the west': [160, SEESAW.z] }, in: on(186, 234, SEESAW.z - 1.3, SEESAW.z + 1.3, F + 0.5), gives: 'planks that clap down, the anvil' },
   { id: 'pipe', place: 'flips', at: [PIPE.x0 + 8, PIPE.z], from: { 'the gate': GATE, 'the west': [150, PIPE.z - 6] }, in: on(PIPE.x0 + 3, PIPE.x1, PIPE.z - 9, PIPE.z + 9, F - 0.5), gives: 'to and fro, the jack in the box' },
-  { id: 'deck', place: 'flips', at: [(UP.x0 + UP.x1) / 2, UP.z0 - 4], from: { 'the lot': [168, -128], 'the road': [120, -92] }, in: on(UP.x0 - 0.5, UP.x1 + 0.5, UP.z1, UP.z0, F + 2), gives: 'up to the slides' },
+  { id: 'deck', place: 'flips', at: [(UP.x0 + UP.x1) / 2, UP.z0 - 4], from: { 'the lot': [168, -128], 'the door': [149, -112] }, in: on(UP.x0 - 0.5, UP.x1 + 0.5, UP.z1, UP.z0, F + 2), gives: 'up to the slides' },
   // ---- cone rally
-  { id: 'race', place: 'rally', at: flat(0), from: { 'the grid': flat(-40), 'the folder': [150, 79] }, in: (s) => ['count', 'on'].includes(racersOf(s)?.race.is ?? ''), gives: 'a lap against five ducks' },
+  { id: 'race', place: 'rally', at: flat(LINE), far: 48, from: { 'the grid': flat(6), 'the folder': [150, 79] }, in: (s) => ['count', 'on'].includes(racersOf(s)?.race.is ?? ''), gives: 'a lap against five ducks' },
   { id: 'pit', place: 'rally', at: flat(34, 25.5), from: { 'the lane': flat(14, 19), 'the track': flat(8, 2) }, in: says('pitstop'), gives: 'a new wheel in 1.80 s' },
   { id: 'cone', place: 'rally', at: flat(TUNNEL.mouth), from: { 'the track': flat(105) }, y: 60, in: (s) => { const t = trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]); return t.s > TUNNEL.mouth + 8 && t.s < TUNNEL.tip && Math.abs(t.side) < 7 }, gives: 'through the giant cone and over the gap' },
   { id: 'closed', place: 'rally', at: [plankAt(0)[0], plankAt(0)[2]], from: { 'the track': flat(330), 'the track back': flat(386), 'the grass': flat(372, 14) }, in: (s) => { const p = plankAt(PLANKS - 1); return !s.fall && dry(s) && Math.hypot(s.ride.at[0] - p[0], s.ride.at[2] - p[2]) < 5 }, gives: 'over the pond, barely' },

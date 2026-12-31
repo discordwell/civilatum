@@ -7,6 +7,7 @@ import { say } from '../../ride/moments'
 import type { Actor, State, V3, World } from '../../types'
 import { STUFF } from '../../types'
 import { LAP, highAt, trackAt, trackNear } from './line'
+import { LINE } from './gate'
 import { GRID } from './marks'
 
 // Number 7 is a cone. DO NOT MOVE, it says on it. Nobody has ever seen it move. Once it has stood behind him it stands behind
@@ -45,7 +46,8 @@ function stands(w: World, x: number, from: number, z: number): V3 | null {
   return !g || g.n[1] < 0.8 || g.y < (w.map.sea ?? -99) + 0.4 ? null : [x, g.y, z]
 }
 
-const first = trackAt(...GRID[6])
+/** Its own square on the grid. */
+const HOME = LINE + GRID[6][0], first = trackAt(HOME, GRID[6][1])
 /** Whoever rolls into it knocks it over, and it slides out of his way: it was a wall that lay down when it had stopped him, and then he rolled through it (2026-12-30). */
 function bowled(me: Seven, s: State): void {
   const r = s.ride, [dx, dz] = [me.at[0] - r.at[0], me.at[2] - r.at[2]], [fx, fz] = [Math.cos(r.yaw) * Math.sign(r.v), -Math.sin(r.yaw) * Math.sign(r.v)]
@@ -59,7 +61,7 @@ function bowled(me: Seven, s: State): void {
 
 export const seven: Actor<Seven> = {
   id: SEVEN, at: first.at, wakes: 1e4, seen: 1e4,
-  begin: () => ({ at: [first.at[0], highAt(GRID[6][0]), first.at[2]], yaw: first.yaw + Math.PI, down: 0, comes: false, still: 0, hidden: 0 }),
+  begin: () => ({ at: [first.at[0], highAt(HOME), first.at[2]], yaw: first.yaw + Math.PI, down: 0, comes: false, still: 0, hidden: 0 }),
   step(me, s, w) {
     const r = s.ride, crash = !!s.fall || !!s.held || !!s.rail
     me.still = Math.abs(r.v) < 0.35 && !r.air && !crash ? me.still + 1 : 0

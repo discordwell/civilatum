@@ -1,5 +1,6 @@
 import { atIn, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { clamp, rise } from '../../land/noise'
+import { mouths } from '../../isle/mouth'
 import { delight } from '../../ride/body'
 import { say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
@@ -8,6 +9,7 @@ import { CREW, drawCrew } from './crew'
 import { garage } from './garage'
 import { boxAt, inBox, waves } from './lane'
 import { footAt, T, type Pit } from './plan'
+import { trackAt } from './line'
 import { racersOf } from './racers'
 
 // THE PIT STOP. Six rubber ducks who take racing very seriously. Whoever rolls into their box is stopped, hung up on a hook, given a new wheel (it is the same
@@ -17,8 +19,8 @@ export const PIT = 'rally.pit'
 export const pitOf = (s: State): Pit | undefined => s.cast[PIT] as Pit | undefined
 /** They leave whoever has just been here alone for so many ticks. */
 const AGAIN = 60 * 14
-/** How fast he is out of it. */
-const OUT = 13
+/** How fast he is out of it; and for so many ticks he rolls that much faster on what they have given him (ride/wheel.ts), and it melts. */
+const OUT = 13, HOT = 60 * 30
 /** Seconds until he stands in the box, 0 while he does, and null when he is not on his way there: for whoever wants to be seen behind it. */
 export function showtime(s: State): number | null {
   const me = pitOf(s), r = s.ride
@@ -77,7 +79,7 @@ export function buildPit(site: Site): void {
       if (t === T.go) say(s, 'ding', 2, r.at, 1)
       if (t < T.off) return
       s.held = s.foot = s.act = null
-      const off = { ...newWheel({ at: box.o, yaw }), radius: r.radius, whole: r.whole, v: OUT, help: 60 }
+      const off = { ...newWheel({ at: box.o, yaw }), radius: r.radius, whole: r.whole, v: OUT, help: 60, hot: HOT }
       s.ride = off
       Object.assign(me, { does: 'waits', left: s.tick, n: me.n + 1, ready: 1 })
       delight(off, 1)
@@ -95,6 +97,9 @@ export function buildPit(site: Site): void {
     },
   }
   site.actor(pit)
+  // From the folder over the zebra and round to the left, on to the grid: before him is the line, and behind it the race.
+  const grid = trackAt(24, 1.5)
+  mouths(site, 'rally.start.mouth', [{ at: grid.at, yaw: grid.yaw, seen: trackAt(13, -2).at, deep: 32, run: 6 }])
   site.lens(overTheCrowd(box))
 }
 

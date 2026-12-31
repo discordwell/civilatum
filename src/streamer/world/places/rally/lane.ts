@@ -1,16 +1,18 @@
 import { turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../land/noise'
 import type { Road, Site, State, V3, World } from '../../types'
-import { trackAt } from './line'
+import { trackAt, trackNear } from './line'
 
 // The pit lane: over the zebra, round behind the crowd, past the box before the giant cone, and back on to the straight where the first bend begins.
-// Whoever holds W and nothing else is waved in, and goes on from there up the hill, through the cone and over the gap.
+// It is for whoever steers into it: with W alone one is led on to the track, and into the race (a stranger, 2026-12-31: "rode into the pit without wanting to").
 
 /** Its line, as [metres along the track, metres to the right of its middle]. */
 const LINE: readonly (readonly [s: number, side: number])[] = [[10, 0], [10, 9], [12, 17], [18, 23], [26, 25.5], [34, 25.5], [46, 25.5], [55, 21], [63, 13.5], [72, 5.5], [84, 1]]
+/** So far beside the middle of the track one is in the lane, and no longer on the zebra. */
+const IN = 12
 const flat = ([s, side]: readonly [number, number]): readonly [number, number] => { const { at } = trackAt(s, side); return [at[0], at[2]] }
 /** Newer than the track, and darker. */
-export const lane: Road = { id: 'rally.pit', wide: 7, steep: 12, points: LINE.map(flat), paint: { floor: 'road', tint: [0.27, 0.27, 0.36] } }
+export const lane: Road = { id: 'rally.pit', wide: 7, pull: (x, z) => (trackNear(x, z).side > IN ? 1 : 0), steep: 12, points: LINE.map(flat), paint: { floor: 'road', tint: [0.27, 0.27, 0.36] } }
 
 const [BX, BZ] = flat([34, 25.5])
 /** The box: x the way one drives, z towards the giant cone. */
@@ -35,7 +37,7 @@ export function waves(w: World, s: State, box: Frame): number | null {
     if (far < best && Math.abs(r.at[1] - a[1] - (b[1] - a[1]) * u) < 1.5) [best, off, to, before] = [far, (oz * dx - ox * dz) / l, Math.atan2(-dz, dx), gone + l * u]
     gone += l
   }
-  if (best === REACH) return null
+  if (best === REACH || trackNear(r.at[0], r.at[2]).side < (before < 40 ? IN : 0)) return null
   const turn = to + Math.atan(off / 5) - r.yaw, by = Math.atan2(Math.sin(turn), Math.cos(turn))
   if (Math.abs(by) > 1.35) return null
   const { ahead } = inBox(box, r.at), left = before > 60 ? -ahead : Math.max(-ahead, 0.01)

@@ -9,6 +9,9 @@ import { trackAt } from './line'
 
 /** The frame of the beam: x along the road, y up, z to the right; its origin on the ground in the middle. */
 export const GATE: Frame = turned(trackAt(0).at, trackAt(0).yaw)
+/** On the island all of it stands further on: whoever comes in over the zebra has it before him then, and not behind his back, where nobody ever saw it. */
+export const LINE = 46
+export const FINISH: Frame = turned(trackAt(LINE).at, trackAt(LINE).yaw)
 /** The beam: half its length, and how high one stands on it. Three cones and a duck are up there when a race begins. */
 export const BEAM = { half: 9.4, top: 8.3, deep: 0.5 } as const
 const SIDE = 9
@@ -26,8 +29,9 @@ export function stackOfCones(s: Sink, f: Frame, size: number, high: number): voi
 /** For the race its name hangs under the beam. On the island it stands above it: the eye behind somebody on a wheel of cheese is as
  * high as a sign that hangs. */
 export function buildGate(site: Site, race: boolean): void {
-  const at = (x: number, y: number, z: number): Frame => ({ ...GATE, o: add(add(add(GATE.o, GATE.x, x), GATE.y, y), GATE.z, z) })
-  const foot = (z: number) => site.land(...ground(at(0, 0, z))) - GATE.o[1]
+  const G = race ? GATE : FINISH
+  const at = (x: number, y: number, z: number): Frame => ({ ...G, o: add(add(add(G.o, G.x, x), G.y, y), G.z, z) })
+  const foot = (z: number) => site.land(...ground(at(0, 0, z))) - G.o[1]
   site.draw((s) => {
     for (const side of [-1, 1]) stackOfCones(s, at(0, foot(side * SIDE), side * SIDE), 2.1, BEAM.top - 0.5 - foot(side * SIDE))
     block(s, at(0, BEAM.top - 0.3, 0), [BEAM.deep, 0.3, BEAM.half], [0.87, 0.6, 0.32], 0.07, STUFF.wood)

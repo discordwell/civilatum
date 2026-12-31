@@ -664,6 +664,8 @@ export interface Wheel {
   /** One good move after another, 1 to 4: how many, and the tick of the last; left out, none. The more of them, the better it rolls. ride/flow.ts */
   flow?: { n: number; tick: number }
   /** In the air he kicks the cheese round under him: how far round it is, 0 to 1; and how often he has done it in this jump. ride/twirl.ts */
+  /** Ticks for which he still rolls faster than he can: a new wheel. Written by places/rally/pit.ts, counted by ride/wheel.ts. */
+  hot?: number
   /** Which toy draws him in: `was` won the last tick, `id` offers him the shortest way so far in this one. Written by isle/mouth.ts. */
   drawn?: { tick: number; id: string; cost: number; was: string }
   twirl?: number | null
