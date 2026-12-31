@@ -2,10 +2,11 @@
 // other: what differs is ink, and what lies beside it is its board. For each sign that is one number (as WCAG counts it, 21 is black on white): how much lighter the one is than the other, as the colours
 // come out of the shader; by day as it stands there, in the shade, and at night. The worst first; exit 1 if one is under 4.5 by day or under 3 at night.
 //
-//   VITE_GAME=streamer node node_modules/vite/bin/vite.js build --outDir .shots/dist --emptyOutDir && node scripts/signs.mjs .shots/dist [words] [--all] [--light=day,shade,night,sun] [--pictures=.shots/signs] [--style=trash]
+//   VITE_GAME=streamer node node_modules/vite/bin/vite.js build --outDir .shots/dist --emptyOutDir && node scripts/signs.mjs .shots/dist [words] [--all] [--light=day,shade,night,sun] [--pictures=.shots/signs] [--style=trash] [--at=trail.gate,trail.west]
 //
 // `words`: only those that say this (a regular expression). The same words on the same thing are looked at once, unless `--all`. `--pictures`: a picture of each that fails, in each light. It is drawn small and at the lowest quality: that is a quarter
-// of a second a picture without a graphics card, and the colours are the same.
+// of a second a picture without a graphics card, and the colours are the same. It goes to every spot of the island
+// (`--at`: only to those), for much is only there, or only stands up, when somebody comes.
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
@@ -15,7 +16,7 @@ import { chromium } from 'playwright-core'
 const args = process.argv.slice(2), opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const [distArg, words] = args.filter((a) => !a.startsWith('--'))
 if (!distArg) {
-  console.error('usage: node scripts/signs.mjs <dist folder of Streamer Mode> [words] [--all] [--pictures=<folder>] [--style=trash]')
+  console.error('usage: node scripts/signs.mjs <dist folder of Streamer Mode> [words] [--all] [--pictures=<folder>] [--style=trash] [--at=trail.gate,trail.west]')
   process.exit(2)
 }
 const dist = resolve(distArg), all = args.includes('--all'), pictures = opt('pictures'), style = opt('style') ?? 'trash'
@@ -68,6 +69,14 @@ async function page() {
   await p.evaluate(() => window.holds())
   return p
 }
+/** He is set down there and somebody rides for a second: what moves is there from the first step on, and much of what is written is only there while he is near. */
+const goes = (p, to) => p.evaluate((to) => {
+  world.light({})
+  world.goto(to)
+  world.run(60, 'bot')
+  world.look('behind')
+  window.taken()
+}, to)
 
 /** The picture of one sign in one light, as text: red, green and blue of each point. */
 const take = (p, sign, light, blank, whole) => p.evaluate(([w, light, blank, whole]) => {
@@ -85,17 +94,19 @@ const take = (p, sign, light, blank, whole) => p.evaluate(([w, light, blank, who
   const { data, width, height } = window.taken()
   let out = ''
   for (let i = 0; i < data.length; i += 4) out += String.fromCharCode(data[i], data[i + 1], data[i + 2])
-  return { width, height, dots: btoa(out) }
-}, [sign, light, blank, whole]).then(({ width, height, dots }) => ({ width, height, dots: Buffer.from(dots, 'base64') }))
+  // So far from the middle of the picture it reaches, 1 is the edge: whatever else is written there is another sign.
+  const lies = flat < 0.7 ? w.r : 0, reach = [Math.max(w.half, lies) / (d * wide), (Math.max(w.high / 2, lies) * shape) / (d * wide)]
+  return { width, height, reach, dots: btoa(out) }
+}, [sign, light, blank, whole]).then(({ dots, ...rest }) => ({ ...rest, dots: Buffer.from(dots, 'base64') }))
 
 const linear = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4))
 const bright = (d, i) => 0.2126 * linear[d[i]] + 0.7152 * linear[d[i + 1]] + 0.0722 * linear[d[i + 2]]
 const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
 
 /** Which points are ink, by the same picture without it. */
-function inkOf({ dots: a, width, height }, { dots: b }) {
-  const ink = new Uint8Array(width * height)
-  for (let i = 0; i < ink.length; i++) ink[i] = +(Math.max(Math.abs(a[i * 3] - b[i * 3]), Math.abs(a[i * 3 + 1] - b[i * 3 + 1]), Math.abs(a[i * 3 + 2] - b[i * 3 + 2])) > 5)
+function inkOf({ dots: a, width, height, reach: [u, v] }, { dots: b }) {
+  const ink = new Uint8Array(width * height), its = (at, all, far) => Math.abs((2 * at + 1) / all - 1) < far * 1.1
+  for (let i = 0; i < ink.length; i++) ink[i] = +(its(i % width, width, u) && its(Math.floor(i / width), height, v) && Math.max(Math.abs(a[i * 3] - b[i * 3]), Math.abs(a[i * 3 + 1] - b[i * 3 + 1]), Math.abs(a[i * 3 + 2] - b[i * 3 + 2])) > 5)
   return ink
 }
 /** How much the ink and its board are apart: the middle of the strokes, for their edges are half board, and what lies three points beside them. Null where there is no ink to be seen. */
@@ -136,21 +147,15 @@ const began = Date.now(), since = () => `${((Date.now() - began) / 1000).toFixed
 let bad = 0
 try {
   const p = await page()
-  const found = await p.evaluate(() => world.signs().map((w) => {
+  const written = () => p.evaluate(() => world.signs().map((w) => {
     const place = world.world.map.places.filter((q) => Math.abs(w.mid[0] - q.x) < q.rx && Math.abs(w.mid[2] - q.z) < q.rz).sort((a, b) => a.rx * a.rz - b.rx * b.rz)[0]
     // Of several lines on one board the one with the largest letters.
     return { ...w, ...w.line, line: undefined, says: w.says ?? '?', place: place?.id ?? 'ring' }
   }))
-  const once = new Set()
-  const signs = found.filter((w) => !words || new RegExp(words, 'i').test(w.says)).filter((w) => {
-    const key = `${w.says} ${w.high.toFixed(1)} ${w.out[1] > 0.7}`
-    return all || (!once.has(key) && !!once.add(key))
-  })
-  console.log(`${found.length} writings, ${signs.length} of them to be looked at (${since()} to load)`)
   if (pictures) mkdirSync(pictures, { recursive: true })
-  const list = [], say = (v) => (v ? `${v.ratio.toFixed(1).padStart(4)} ${v.ink} on ${v.board}` : '   -                   ')
+  const say = (v) => (v ? `${v.ratio.toFixed(1).padStart(4)} ${v.ink} on ${v.board}` : '   -                   ')
   const told = ({ sign, by, i }) => `${Object.entries(by).some(([k, v]) => v && v.ratio < ENOUGH[k]) ? 'UNDER' : '     '} ${String(i).padStart(3)} ${lights.map((l) => say(by[l])).join('  ')}  ${sign.place.padEnd(6)} ${JSON.stringify(sign.says).slice(0, 60)} at ${sign.mid.map((v) => v.toFixed(0)).join()}, ${sign.high.toFixed(1)} m high`
-  for (const [i, sign] of signs.entries()) {
+  const looks = async (sign, i) => {
     const row = { sign, i, by: {} }
     // Where its ink is one picture without it says, in the first light.
     let whole = false, ink = null
@@ -168,11 +173,26 @@ try {
       const fails = row.by[light] && row.by[light].ratio < ENOUGH[light]
       if (pictures && (fails || args.includes('--each'))) writeFileSync(join(pictures, `${String(i).padStart(3, '0')}-${sign.place}-${sign.says.replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 24)}-${light}.png`), png(a))
     }
-    list.push(row)
     // Some minutes for all of them: whoever waits sees those that are under it as they come.
     if (told(row).startsWith('UNDER')) console.log(told(row))
     if (args.includes('--slow')) console.log(since(), sign.says, JSON.stringify(await p.evaluate(() => { const { triangles, calls, ms, parts } = world.cost(); return { triangles, calls, ms, parts } })))
+    return row
   }
+  // Each is looked at once; what nobody could see (it lies on its face, or something stands before it) again where it has got to meanwhile.
+  const rows = new Map(), tried = new Set(), stops = opt('at')?.split(',') ?? await p.evaluate(() => Object.keys(world.world.spots))
+  for (const stop of stops) {
+    await goes(p, stop)
+    const before = rows.size
+    for (const sign of await written()) {
+      if (words && !new RegExp(words, 'i').test(sign.says)) continue
+      const where = sign.mid.map(Math.round).join(), key = `${sign.says} ${sign.high.toFixed(1)} ${sign.out[1] > 0.7}${all ? ` ${where}` : ''}`, was = rows.get(key), pose = `${key} ${where} ${sign.out.map((v) => v.toFixed(1))}`
+      if ((was && Object.values(was.by).some(Boolean)) || tried.has(pose)) continue
+      tried.add(pose)
+      rows.set(key, await looks(sign, was?.i ?? rows.size))
+    }
+    if (rows.size > before) console.log(`${stop}: ${rows.size - before} more (${since()})`)
+  }
+  const list = [...rows.values()]
   // How far it is from what is enough, in the light in which it is farthest from it.
   const worst = ({ by }) => Math.min(...Object.entries(by).map(([k, v]) => (v ? v.ratio / ENOUGH[k] : 9)))
   list.sort((a, b) => worst(a) - worst(b))
