@@ -149,7 +149,10 @@ function shoves(c: CatMe, p: Push, waves: Wave[], s: State): void {
   r.at = add(p.from, p.way, gone)
   r.lean = 0
   p.paw = against(p, r.at, AGAINST + (k < T.looks ? 0.35 * Math.sin((Math.PI * Math.min(k, 30)) / 30) : 0))
-  if (k === T.looks) say(s, 'paw-shoves', 2, r.at, 1)
+  if (k === T.looks) {
+    s.act = { kind: 'where', tick: s.tick }
+    say(s, 'paw-shoves', 2, r.at, 1)
+  }
   if (FLOORS.some((f) => over(f, r.at[0], r.at[2], 0.2))) return
   Object.assign(p, { off: s.tick, rim: add(r.at, p.way, -0.25) })
   const v = add(mul(p.way, 2.4), [0, 1.6, 0]), q = toQuat(leaning(r.yaw, 0)), turn = cross([0, 1, 0], p.way)

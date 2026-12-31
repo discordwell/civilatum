@@ -163,7 +163,7 @@ void main(){
     vec3 c=(GREEN*1.5*lit+FRONT*3.*h.y+vec3(.10,.42,.05)*shines.x*gaze.w)*lid;
     if(v<up&&v>low){
       vec2 q=vec2(u,L.y)-gaze.xy;
-      float r=length(q), a=atan(q.y,q.x), pupil=length(q/vec2(.075+.50*gaze.z,.60+.04*gaze.z));
+      float r=length(q), a=r>1e-4?atan(q.y,q.x):0., pupil=length(q/vec2(.075+.50*gaze.z,.60+.04*gaze.z));
       float iris=smoothstep(1.,1.+5.*px,pupil), rays_=.66+.34*sin(a*31.+3.*sin(a*7.))*smoothstep(.2,.7,r), rim=smoothstep(.62,.9,r);
       // By the pupil it is gold, further out green, and dark where it goes under the lids.
       vec3 hue=mix(vec3(1.15,1.05,.10),vec3(.22,1.05,.16),smoothstep(.15,.85,r));
