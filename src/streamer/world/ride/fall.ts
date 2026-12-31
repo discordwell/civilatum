@@ -36,8 +36,8 @@ const T = {
   dips: 0.45,
   round: 0.42,
   /** Seconds he lies there before he sits up, and sits there before he runs: his helmet comes down over his eyes, he pushes it up, and for 0.6 s he looks at you (hero/fall.ts). */
-  lies: 0.1,
-  sits: 0.98,
+  lies: 0.04,
+  sits: 1.04,
   /** Who lets go of the keys and presses one again has seen enough of it: so many ticks, and he is up. */
   hurry: 5,
   /** He runs so fast, or faster, the farther it is: about so many seconds. */

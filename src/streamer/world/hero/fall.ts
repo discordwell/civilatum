@@ -1,4 +1,4 @@
-import { add, along, atIn, bend, facing, len, mix3, sub, tube, turned, WORLD } from '../../deadwatch/ending/mesh'
+import { add, along, atIn, bend, cross, facing, len, mix3, sub, tube, turned, unit, WORLD } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
 import { clamp, ease, mix, TAU } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
@@ -48,6 +48,13 @@ function grip(p: Pose, foot: Frame, cheese: Frame, radius: number, amount: numbe
   }
 }
 
+/** Over towards where the ground looks, by so much. */
+function leant(f: Frame, n: V3, much: number): Frame {
+  if (much <= 0) return f
+  const y = unit(mix3(f.y, n, much)), z = unit(cross(f.x, y))
+  return { o: f.o, x: cross(y, z), y, z }
+}
+
 /** What he has to say about it, when he can see again: that was nothing; nobody has seen it, has he; ow; and that was a good one. */
 const WELL = [FACES.proud, FACES.sheepish, FACES.phew, FACES.glad] as const
 /** He sits there, his face to you, and has nothing on his head. Here it comes: dark. He feels for it with both hands, pushes it up, and there you are. For 0.6 s, and then he has a wheel to
@@ -89,7 +96,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   const u = clamp(since(f.up) / Math.max(1, f.on - f.up))
   const t = s.tick / 60
   const down = ease((since(f.still) + 5) / 7)
-  const sit = ease((since(f.still) - (f.again ? 2 : 6)) / 7)
+  const sit = ease((since(f.still) - (f.again ? 2 : 3)) / 6)
   const onFeet = ease((since(f.up) + 4) / 9)
   const heave = ease((since(f.heave) + 5) / 10)
   const hop = ease((since(f.on) + 18) / 9)
@@ -123,7 +130,12 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
     ears: -0.57, slip: 0.08, shell: 0.1, hands: pair(0.11, -0.31, 0.67),
     feet: pair(0.72, 0.22, 0.41), toes: [1.22, 1.22], curl: 0.93, lift: 0.42,
   })
-  if (wheel) finds(p, s, f)
+  if (wheel) {
+    finds(p, s, f)
+    // His wheel lies between you and him: he looks over it.
+    const [x, , z] = relative(him, thing.o), l = Math.hypot(x, z) || 1, hides = sit * clamp((x * Math.cos(you) - z * Math.sin(you)) / l * 3 - 1.4) * clamp(3.2 - l)
+    toward(p, hides, { up: p.up + 0.5, feet: pair(0.06, 0.08, 0.3), toes: [0, 0], roll: -0.12 })
+  }
   // All fours in diagonal pairs.
   const high = Math.cos(t * 28)
   toward(p, onFeet, {
@@ -155,6 +167,8 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   // mouse's half-height above the rim, just as it was at the start.
   // Lying and sitting it is lower than on his feet.
   let foot = landed?.foot ?? local(him, [0, -mix(0.64, 0.39, down * (1 - onFeet)) * (wheel ? mix(grown(s), 1, onFeet) : 1), 0])
+  // He sits on the ground as it lies there, and not with one foot in it.
+  if (wheel && !landed && f.hit) foot = leant(foot, f.hit.n, 0.8 * sit * (1 - onFeet))
   if (s.ride.kind === 'wheel' && heave > 0 && hop < 1) {
     grip(p, foot, thing, s.ride.radius, heave * (1 - hop), s.ride.whole)
   }
