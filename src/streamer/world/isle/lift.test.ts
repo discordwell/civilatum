@@ -15,7 +15,7 @@ import type { Input, State, V3, Wheel } from '../types'
 import { lostAt } from './first/comers/scruff'
 import { HOME } from './first/errand'
 import { HALT, ONWARD } from './halt'
-import { goalOf, justThere, liftsOf, meOf, type LiftMe } from './lift'
+import { goalOf, justThere, liftsOf, meOf, sweeps, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
 import { metresTo } from './route'
 import { steer } from './steer'
@@ -424,4 +424,15 @@ test('where one gets off the next one waits within sight, and wants something el
     expect(near.length, id).toBeGreaterThan(0)
     expect(near[0]!.lift.to).not.toBe(liftsOf(w).find((a) => a.id === id)!.lift.to)
   }
+})
+
+// While he pulls up nobody but whoever sits up there holds him: swept off just then (the bar over the road, places/ring/bar.ts) that one had left him standing for good.
+test('whoever is swept off while he pulls up does not leave him held', () => {
+  const { s, go } = brings('cake', 1.5, 14)
+  for (let i = 0; i < 200 && !me(s, 'cake').mark; i++) go(1)
+  expect(s.held).toBe('stop')
+  go(10)
+  sweeps(w, s, 0)
+  go(30)
+  expect(s.held ?? null).toBeNull()
 })

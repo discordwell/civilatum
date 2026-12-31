@@ -22,7 +22,7 @@ const WAY = [150, 520] as const
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 /** Which way round the island it is from the one to the other: 1 or -1. */
 const round = (a: V3, b: V3): number => Math.sign(wrap(Math.atan2(b[2], b[0]) - Math.atan2(a[2], a[0]))) || 1
-const wears = (a: V3, h: number): V3 => [a[0], a[1] + h, a[2]]
+const over = (a: V3, h: number): V3 => [a[0], a[1] + h, a[2]]
 
 /** Who it could be, whoever suits best first. */
 function whom(w: World, s: State, last: string, home: V3): { a: LiftActor; me: LiftMe; goal: V3 }[] {
@@ -50,7 +50,7 @@ function where(w: World, s: State, goal: V3, home: V3): { at: V3; yaw: number } 
     // Past whoever has just sat down, and not over him.
     const u = Math.max(0, Math.min(1, ((home[0] - at[0]) * (x - at[0]) + (home[2] - at[2]) * (z - at[2])) / (d * d)))
     if (Math.hypot(at[0] + (x - at[0]) * u - home[0], at[2] + (z - at[2]) * u - home[2]) < 2.2) continue
-    if (w.solid.touch(wears(o, 1.6), 1.1).length || w.solid.ray(wears(o, 0.4), wears(o, 5)) || w.solid.ray(wears(at, 3.4), wears(o, 1.9)) || !rolls(w, at, o)) continue
+    if (w.solid.touch(over(o, 1.6), 1.1).length || w.solid.ray(over(o, 0.4), over(o, 5)) || w.solid.ray(over(at, 3.4), over(o, 1.9)) || !rolls(w, at, o)) continue
     return { at: o, yaw: Math.atan2(z - at[2], at[0] - x) }
   }
   return null
@@ -77,7 +77,7 @@ export function sendsNext(me: NextMe, w: World, s: State): void {
   for (const { a, me: his, goal } of whom(w, s, me.last, home)) {
     const spot = where(w, s, goal, home), high = highAt(a.lift)
     if (!spot) continue
-    Object.assign(his, { does: 'waits', since: s.tick, at: wears(spot.at, high), yaw: spot.yaw, falls: [], saw: undefined, full: undefined, stop: { ...spot, n: (his.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
+    Object.assign(his, { does: 'waits', since: s.tick, at: over(spot.at, high), yaw: spot.yaw, falls: [], saw: undefined, full: undefined, stop: { ...spot, n: (his.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
     return void Object.assign(me, { next: a.id, tick: s.tick })
   }
 }

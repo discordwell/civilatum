@@ -41,8 +41,8 @@ export const welcome: Actor<number> = {
   begin: () => 0,
   step() {},
   draw(_me, sink, s, shot, w) {
-    // A film has its own words.
-    if (shot.talk !== undefined) return
+    // In a film too, but for a title.
+    if (shot.talk === 0) return
     const there = justThere(w, s, HALT)
     if (there && !there.mark) greets(sink, w, s, shot, there, meOf(s, there.id)!)
     // Whoever is left behind calls once, and one sees where: at the edge of the picture, if he is not in it. "The dummy is gone, no word about it" (a stranger, 2026-12-31).

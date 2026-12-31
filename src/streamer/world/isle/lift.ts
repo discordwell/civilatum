@@ -510,10 +510,6 @@ export function lift(l: Lift): LiftActor {
     go(me, s, 'rides')
     say(s, me.falls.length ? 'lift-back' : 'lift-on', me.falls.length ? 1 : 3, to, l.weight, l.id)
   }
-  function letsGo(me: LiftMe, s: State): void {
-    if (me.mark && s.held === PULLS_UP) s.held = null
-    me.mark = null
-  }
   function thrown(me: LiftMe, s: State): void {
     // Each in another direction, but not so far that one does not see them all come down round him: from up there they had flown right out of the picture.
     const him = s.fall?.him ?? { at: s.ride.at, v: [0, 0, 0] as V3 }, side = Math.sin(me.nth * 2.1 + s.tick), up = 4.5 + me.nth * 0.5
@@ -523,7 +519,7 @@ export function lift(l: Lift): LiftActor {
     me.q = [0, 0, 0, 1]
     me.falls = [...me.falls.filter((f) => s.tick - f < T.minute), s.tick]
     me.down++
-    letsGo(me, s)
+    me.mark = null
     say(s, 'lift-falls', 1, me.at, 1, l.id)
     go(me, s, 'flies')
   }
@@ -552,6 +548,8 @@ export function lift(l: Lift): LiftActor {
       step(me, s, w)
       if (liftsOf(w).at(-1)?.id !== l.id) return
       stepPile(w, s)
+      // Whoever had him pull up is not up there any more.
+      if (s.held === PULLS_UP && !liftsOf(w).some((a) => { const o = meOf(s, a.id); return o?.does === 'rides' && !!o.mark })) s.held = null
       const there = justThere(w, s, HALT), his = there && !there.mark ? meOf(s, there.id)! : null
       if (his) his.stood = standsFast(s, his.stood)
     },
