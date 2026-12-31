@@ -61,7 +61,7 @@ const WELL = [FACES.proud, FACES.sheepish, FACES.phew, FACES.glad] as const
  * fetch. Its beats are ticks since the helmet landed (`capOn`). */
 function finds(p: Pose, s: State, f: Fall) {
   const k = s.tick - capOn(f), n = Math.floor(chance(f.tick) * WELL.length), near = chance(f.tick + 0.5) < 0.5 ? 1 : 0
-  if (k < -10) return
+  if (k < -10 || f.wet) return
   // He hears it before it is there.
   toward(p, between(k, -10, 1, 4), { ...FACES.alarm, nod: 0.42, turn: 0, cock: 0, dizzy: 0, ears: 0.8, gaze: [1, 7, 0] })
   if (k < 0) return
@@ -74,7 +74,7 @@ function finds(p: Pose, s: State, f: Fall) {
   toward(p, ease((k - 4) / 6), { hands: pair(...rim), splay: 0.4 })
   // There you are.
   const sees = ease((k - 14) / 5), said = ease((k - 24) / 6)
-  toward(p, sees, { ...turnsInto(FACES.alarm, WELL[n]!, said), arch: 0.5, mouth: mix(0.1, WELL[n]!.mouth, said), cock: 0.16 * (near ? 1 : -1) * said, nod: 0.06 + 0.05 * Math.sin(k * 0.3), ears: mix(0.9, 0.4, said) })
+  toward(p, sees, { ...turnsInto(FACES.alarm, WELL[n]!, said), arch: 0.5, shut: 0.12 * said, mouth: mix(0.1, WELL[n]!.mouth, said), cock: 0.16 * (near ? 1 : -1) * said, nod: 0.06 + 0.05 * Math.sin(k * 0.3), ears: mix(0.9, 0.4, said) })
   // One hand stays up there; the other has had enough.
   if (said) p.hands[near] = mix3(p.hands[near], [0.3, -0.3, near ? 0.66 : -0.66], said)
   // His eyes are at his wheel before he is.
@@ -198,6 +198,6 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   const lid = mouse(m, s, foot, p, Math.sign(eye) || -1, shot, frames, undefined, wheel ? cap(s, f) : undefined)
   if (landed?.press) squash(m, from, foot, landed.press)
   // His helmet is still up there, and lands on them.
-  if (!wheel || !falls(f)) stars(m, lid, shot, t, sit * (1 - onFeet))
+  if (!wheel || f.wet || !falls(f)) stars(m, lid, shot, t, sit * (1 - onFeet))
   return lid
 }
