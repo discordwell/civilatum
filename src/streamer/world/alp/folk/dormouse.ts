@@ -1,133 +1,336 @@
-import { add, clamp, mix3, unit, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import type { Lump } from '../../cast/craft/clay'
-import { bow, elbowOf, figure, show, type Skin } from '../../cast/craft/figure'
-import { at, atIn, sized, smooth } from '../../cast/paint'
-import type { Lift } from '../../isle/lift'
-import type { LiftPose } from '../../isle/pose'
-import { framed, round, skinOf, Soft } from './kit'
+import { add, cross, dot, mix3, sub, unit } from '../../../deadwatch/ending/mesh'
+import { Shape, type Lump } from '../../cast/craft/clay'
+import { figure, show, type Skin } from '../../cast/craft/figure'
+import { at, atIn, clamp, sized, smooth, turned, type Frame, type V3 } from '../../cast/paint'
+import type { Lift, LiftPose } from '../../isle/lift'
 
-// The dormouse. He sleeps. He sleeps by the path, on top of six hats, in the air and where he has come down, and when he has to run he does it asleep. He was made stretched out along +x, his belly
-// at y 0.1; each of his poses says where his hips, his chest, his head and the five joints of his tail are.
+const { sin, cos, abs, PI } = Math
+const O: V3 = [0, 0, 0]
+const EYE: V3 = [0.486, 0.062, 0.498]
+type Side = 'R' | 'L'
+const tail = ['rump', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'tip'] as const
+type Leg = `${'fore' | 'hind'}${Side}`
+type Bone = 'body' | 'head' | 'lid' | 'eye' | 'nose' | `ear${Side}` | typeof tail[number] | `${Leg}${1 | 2 | 3}`
+type Pose = Partial<Record<Bone, Frame>>
+type Part = Skin<Bone, 'gold' | 'cream' | 'nut' | 'sable' | 'rose' | 'nose' | 'root' | 'pad' | 'tip' | 'tips'>
 
-const HIPS: V3 = [0, 0.5, 0], CHEST: V3 = [0.52, 0.5, 0], HEAD: V3 = [1.02, 0.6, 0], NOSE: V3 = [1.4, 0.52, 0], EYE: V3 = [1.2, 0.68, 0.225]
-const TAIL: readonly V3[] = [[-0.4, 0.45, 0], [-0.75, 0.45, 0], [-1.1, 0.45, 0], [-1.45, 0.45, 0], [-1.8, 0.45, 0]]
-type Bone = 'hips' | 'chest' | 'head' | 'puff' | 'earR' | 'earL' | 'eyeR' | 'eyeL' | 'tail1' | 'tail2' | 'tail3' | 'tail4' | 'tail5'
-  | `${'arm' | 'leg'}${'R' | 'L'}${'' | '2' | '3'}` | `${'hand' | 'foot'}${'R' | 'L'}`
-type Paint = 'coat' | 'belly' | 'tips' | 'pink' | 'nose' | 'black' | 'lid' | 'white'
-const FACE: readonly Lump<Bone>[] = [
-  { at: HEAD, r: [0.36, 0.33, 0.35], bone: 'head' },
-  { at: [1.2, 0.5, 0], r: [0.24, 0.19, 0.25], bone: 'head', soft: 0.14 },
-  { at: [1.19, 0.47, 0.13], r: [0.17, 0.145, 0.15], bone: 'puff', soft: 0.1 },
-  { at: [1.19, 0.47, -0.13], r: [0.17, 0.145, 0.15], bone: 'puff', soft: 0.1 },
-  { at: [1.32, 0.52, 0], r: 0.1, bone: 'head', soft: 0.1 },
-]
-const BODY: readonly Lump<Bone>[] = [
-  { at: HIPS, r: [0.5, 0.42, 0.44], bone: 'hips' },
-  { at: [-0.1, 0.42, 0.2], r: [0.34, 0.32, 0.26], bone: 'hips' },
-  { at: [-0.1, 0.42, -0.2], r: [0.34, 0.32, 0.26], bone: 'hips' },
-  { at: CHEST, r: [0.4, 0.35, 0.36], bone: 'chest' },
-  ...FACE,
-]
-const tail: readonly Lump<Bone>[] = TAIL.map((o, i) => ({ at: o, to: TAIL[i + 1] ?? [-2.05, 0.45, 0], r: 0.085 - 0.004 * i, thin: 0.085 - 0.004 * (i + 1), bone: `tail${i + 1}` as Bone, soft: 0.08 }))
-const face = skinOf(FACE, 0.18), onFace = (z: number, y: number, off = 0): V3 => face([2.4, NOSE[1] + y, z * 1.5], [-1, 0, -z * 0.5], off)
-/** Metres to the edge of his pale side: chin, throat, belly. */
-const pale = (p: V3): number => (p[0] > 0.86 ? p[1] - 0.47 - 0.14 * clamp((p[0] - 1.1) * 3) + 0.2 * clamp((1.02 - p[0]) * 4) : p[1] - 0.27 - 0.1 * clamp((p[0] - 0.4) * 2))
-/** Short round his eyes and on his snout, long on his back. */
-const tall = (p: V3): number => {
-  if (p[0] < 0.9) return 0.15
-  const eye = Math.hypot(p[0] - EYE[0], p[1] - EYE[1], Math.abs(p[2]) - EYE[2]), nose = Math.hypot(p[0] - NOSE[0], p[1] - NOSE[1], p[2])
-  return eye < 0.118 || nose < 0.062 ? 0 : 0.034 + 0.1 * clamp((eye - 0.13) * 4) * clamp((nose - 0.12) * 3)
-}
-const paw = (bone: Bone, long: number, wide: number, toes: number): Skin<Bone, Paint> => ({
-  stuff: 'pelt', paint: 'pink', bone, pair: true, table: 'paw', soft: 0.035, cell: 0.42, near: 1,
-  lumps: [{ at: [long * 0.35, 0, 0], r: [long * 0.5, 0.045, wide] }, ...Array.from({ length: toes }, (_, i) => { const u = (i / (toes - 1)) * 2 - 1; return { at: [long * 0.72, 0, u * wide * 0.72] as V3, to: [long * (1.32 - 0.16 * u * u), -0.012, u * wide * 1.25] as V3, r: 0.034, thin: 0.03 } })],
-})
-export const DORMOUSE_FIGURE = figure({
-  id: 'alp.dormouse', cell: 0.066, reach: 1.9,
-  bones: { hips: HIPS, chest: CHEST, head: HEAD, puff: [1.19, 0.47, 0], earR: [0.95, 0.86, 0.22], earL: [0.95, 0.86, -0.22], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail1: TAIL[0]!, tail2: TAIL[1]!, tail3: TAIL[2]!, tail4: TAIL[3]!, tail5: TAIL[4]!,
-    armR: [0, 0, 0], armR2: [0, 0, 0], armR3: [0, 0, 0], armL: [0, 0, 0], armL2: [0, 0, 0], armL3: [0, 0, 0], legR: [0, 0, 0], legR2: [0, 0, 0], legR3: [0, 0, 0], legL: [0, 0, 0], legL2: [0, 0, 0], legL3: [0, 0, 0],
-    handR: [0, 0, 0], handL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { coat: 0xa9794a, belly: 0xeadfca, tips: 0xd8ae78, pink: 0xd9a08e, nose: 0xb0675f, black: 0x1c1210, lid: 0xa2764a, white: 0xffffff },
-  skins: [
-    { stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.2, patch: pale, lumps: BODY, hair: { many: 5600, long: tall, wide: 0.027, stands: 0.34, wild: 0.34, dense: (p) => (p[0] > 1.05 ? 3 : 1),
-      way: (p) => (p[0] > 0.9 ? add(p, [NOSE[0] - 0.05, NOSE[1] - 0.02, 0], -1) : [-1, -0.32, 0]) } },
-    { stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.08, lumps: tail, hair: { many: 1700, long: (p) => 0.19 + 0.05 * Math.sin(p[0] * 3) - 0.05 * clamp(p[0] + 0.7), wide: 0.028, stands: 0.62, wild: 0.4, way: () => [-1, 0, 0] } },
-    { stuff: 'pelt', paint: ['coat', 'belly'], pair: true, limb: { bones: ['armR', 'armR2', 'armR3'], long: 0.5, r: (t) => 0.115 - 0.055 * t }, hair: { many: 200, long: 0.085, wide: 0.024, stands: 0.3, way: () => [0, 1, 0] } },
-    { stuff: 'pelt', paint: ['coat', 'belly'], pair: true, limb: { bones: ['legR', 'legR2', 'legR3'], long: 0.5, r: (t) => 0.15 - 0.09 * t }, hair: { many: 200, long: 0.09, wide: 0.024, stands: 0.3, way: () => [0, 1, 0] } },
-    paw('handR', 0.13, 0.062, 4), paw('footR', 0.2, 0.066, 5),
-    { stuff: 'pelt', paint: ['coat', 'pink'], bone: 'earR', pair: true, table: 'ear', patch: (p) => Math.hypot((p[1] - 1) * 0.95, Math.abs(p[2]) - 0.29) - 0.115, sheet: { at: [0.94, 1, 0.29], out: [0.86, 0.05, 0.4], up: [-0.1, 1, 0.3], outline: round(0.15, 0.175), thick: 0.035, bulge: -0.05 },
-      hair: { many: 120, long: 0.06, wide: 0.018, stands: 0.4, way: (p) => [-0.4, p[1] - 0.95, p[2] > 0 ? p[2] - 0.29 : p[2] + 0.29] } },
-    { stuff: 'pearl', paint: ['lid', 'black'], bone: 'eyeR', pair: true, table: 'eye', worn: -1, bead: { at: EYE, r: [0.125, 0.125, 0.062], out: [0.78, 0.12, 0.62] } },
-    { stuff: 'wetskin', paint: 'nose', bone: 'head', table: 'nose', soft: 0.03, cell: 0.4, near: 1, lumps: [{ at: add(NOSE, [-0.005, 0.045, 0]), r: [0.05, 0.042, 0.062] }, { at: add(NOSE, [0.005, 0.02, 0]), r: [0.035, 0.03, 0.03] }] },
-    { stuff: 'dark', paint: 'black', bone: 'puff', near: 1, line: { path: (t) => { const u = t * 2 - 1, v = Math.abs(u); return onFace(0.14 * u, -0.075 - 0.032 * Math.sin(v * 3.1) + 0.05 * v ** 3, 0.001) }, r: 0.0075, steps: 22, sides: 5 } },
-    ...[1, -1].flatMap((k) => [0, 1, 2, 3, 4].map((i): Skin<Bone, Paint> => ({ stuff: 'wire', paint: 'black', bone: 'puff', near: 1, line: { path: (t) => add(onFace(0.115 * k, 0.012 - 0.018 * i, -0.01), [0.16 * t - 0.3 * t * t, (0.13 - 0.075 * i) * t - 0.12 * t * t, k * (0.56 + 0.04 * i) * t]), r: (t) => 0.0052 * (1 - 0.8 * t), steps: 9, sides: 4 } }))),
+const back: Part = {
+  hair: { many: 4400, long: ([, y]) => 0.2 * smooth(y * 4), wide: 0.04, stands: 0.36, wild: 0.34, way: () => [-1, -0.32, 0] },
+  stuff: 'pelt', paint: ['gold', 'cream', 'tips'], bone: 'body', up: [1, 0.32, 0], round: [0, 0.93, 0],
+  soft: 0.29, worn: 0.9,
+  patch: ([x, y, z]) => 0.45 - x + 0.55 * abs(z) + 0.36 * (y - 0.74),
+  lumps: [
+    { at: [-0.29, 0.93, 0], r: [1.03, 0.971, 0.924] },
+    { at: [-0.064, 0.56, 0.036], r: [0.9, 0.57, 0.85] },
+    { at: [-0.095, 0.475, 0.59], r: [0.562, 0.493, 0.395], soft: 0.16 },
+    { at: [-0.095, 0.475, -0.59], r: [0.562, 0.493, 0.395], soft: 0.16 },
   ],
+  carve: ([, y]) => 0.015 - y,
+}
+
+// Made with his head on a table of its own. The lashes and the little split under his nose
+// follow the surface even over the full part of his cheeks.
+const cheeks: Lump<Bone>[] = [
+  { at: O, r: [0.69, 0.642, 0.748] },
+  { at: [0.25, -0.185, 0.346], r: [0.397, 0.364, 0.381] },
+  { at: [0.25, -0.185, -0.346], r: [0.397, 0.364, 0.381] },
+  { at: [0.526, -0.089, 0], r: [0.288, 0.236, 0.311] },
+  { at: [0.624, -0.194, 0.103], r: [0.223, 0.165, 0.199], soft: 0.086 },
+  { at: [0.624, -0.194, -0.103], r: [0.223, 0.165, 0.199], soft: 0.086 },
+  { at: [0.562, -0.336, 0], r: [0.201, 0.131, 0.192], soft: 0.09 },
+]
+const face = new Shape(cheeks, 0.139, () => 0)
+const onFace = (y: number, z: number, by = 0): V3 => {
+  let low = 0.22, high = 1
+  for (let i = 0; i < 14; i++) {
+    const x = (low + high) * 0.5
+    if (face.at(x, y, z) > 0) high = x
+    else low = x
+  }
+  return [high + by, y, z]
+}
+const head: Part = {
+  hair: {
+    many: 3400, wide: 0.028, stands: 0.3, wild: 0.34, dense: ([x]) => (x > 0.3 ? 2.2 : 1), way: ([x, y, z]) => [x - 0.95, y + 0.12, z],
+    long: ([x, y, z]) => {
+      const eye = Math.hypot(x - EYE[0], (y - EYE[1]) * 1.3, abs(z) - EYE[2]), nose = Math.hypot(x - 0.82, y + 0.12, z)
+      return nose < 0.13 ? 0 : 0.036 + 0.12 * clamp((nose - 0.4) * 1.7) * clamp((eye - 0.17) * 3.4)
+    },
+  },
+  stuff: 'pelt', paint: ['gold', 'cream', 'nut'], bone: 'head', table: 'head', cell: 0.675,
+  round: [0.874, -0.115, 0], up: [1, 0.13, 0], worn: 0.62, lumps: cheeks, soft: 0.139,
+  patch: ([x, y, z]) => y + 0.135 + 0.061 * cos(10 * z) - 0.143 * smooth((x - 0.56) * 4.6),
+  band: ([x, y, z]) => Math.hypot(x - EYE[0], (y - EYE[1]) * 1.68, abs(z) - EYE[2]) - 0.106,
+}
+const lash = (t: number): V3 => {
+  const u = 2 * t - 1
+  return onFace(0.026 + 0.071 * u * u + 0.021 * u, 0.497 + 0.134 * u, 0.013)
+}
+const whisker = (i: number): Part => {
+  const high = -0.128 - 0.037 * i, side = 0.249 + 0.018 * cos(i * 4)
+  const [x] = onFace(high, side)
+  return {
+    stuff: 'pelt', paint: i === 2 ? 'cream' : 'sable', bone: 'head', table: 'head', pair: true, near: i < 3 ? 1 : 2,
+    line: {
+      path: (t) => [x - 0.023 + t * (0.23 - 0.041 * i) - t * t * (0.39 + 0.095 * sin(i * 4)),
+        high + t * (0.381 - 0.103 * i) - t * t * (0.155 + 0.032 * i), side + t * (0.845 + 0.105 * sin(5 * i))],
+      r: 0.0036, steps: 7, sides: 4,
+      flat: (t) => [0.002 * (1 - t), 0.0045 * (1 - t ** 2), 0],
+    },
+  }
+}
+const features: Part[] = [
+  head,
+  {
+    // Only this eye ever opens. Even then its corners stay where they were.
+    stuff: 'cornea', paint: ['sable', 'nut', 'sable'], bone: 'eye', table: 'eye', near: 1, worn: 1,
+    bead: { at: O, out: [1, 0, 0], r: [0.171, 0.144, 0.077] },
+  },
+  ...(['R', 'L'] as const).map((side): Part => ({
+    stuff: 'pelt', paint: 'sable', bone: 'head', table: 'lashes',
+    also: side === 'R' ? { bone: 'lid', by: ([,, z]) => smooth(1 - ((z - 0.497) / 0.139) ** 2) } : undefined,
+    line: {
+      path: (t) => {
+        const [x, y, z] = lash(t)
+        return [x, y, side === 'R' ? z : -z]
+      },
+      r: (t) => 0.003 + 0.019 * sin(t * Math.PI) ** 0.57, sides: 6, steps: 11,
+    },
+  })),
+  {
+    // The line under the nose forks, and disappears in the cream.
+    stuff: 'pelt', paint: 'root', bone: 'head', pair: true, table: 'mouth', near: 1,
+    line: {
+      path: (t) => onFace(-0.232 - 0.055 * sin(t * 3.46), t * 0.169, 0.008),
+      r: (t) => 0.015 * (1 - t ** 3), steps: 9, sides: 5,
+    },
+  },
+  {
+    stuff: 'pelt', paint: 'root', bone: 'head', table: 'mouth', near: 1,
+    line: { path: (t) => onFace(-0.13 - 0.105 * t, 0, 0.006), r: 0.011, steps: 4, sides: 5 },
+  },
+  {
+    stuff: 'slug', paint: ['nose', 'rose'], bone: 'nose', table: 'nose', worn: -0.74,
+    patch: ([, y]) => 0.052 - y,
+    lathe: { at: O, axis: [1, 0, 0], sides: 15, rows: [
+      [-0.09, 0.002], [-0.04, 0.097], [0.012, 0.112], [0.062, 0.086], [0.078, 0.031], [0.08, 0.001],
+    ] },
+    warp: ([x, y, z]) => [x, y * 0.767 + 0.031 * (z / 0.11) ** 2, z * (1 + y * 3.5)],
+  },
+  {
+    stuff: 'dark', paint: 'root', bone: 'nose', table: 'nose', near: 2, pair: true,
+    line: { path: (t) => [0.076 - 0.035 * t, 0.007 + 0.035 * t * t, 0.033 + 0.056 * t],
+      r: (t) => 0.011 * sin(t * Math.PI), steps: 5, sides: 5 },
+  },
+  ...[0, 1, 2, 3, 4].map(whisker),
+  {
+    // The ear turns in on itself. It is dark in the well, pink just inside the rim and gold outside.
+    stuff: 'slug', paint: ['nut', 'rose', 'gold'], bone: 'earR', pair: true, table: 'ears', worn: -1.26,
+    patch: ([x]) => -0.016 - x, band: ([, y, z]) => 0.219 - Math.hypot(y, z),
+    lathe: {
+      at: O, axis: [1, 0, 0], sides: 18, rows: [
+        [-0.12, 0.001], [-0.101, 0.129], [-0.046, 0.216], [0.027, 0.258], [0.074, 0.246],
+        [0.086, 0.211], [0.057, 0.178], [-0.021, 0.132], [-0.072, 0.001],
+      ],
+    },
+    warp: ([x, y, z]) => [x + z * 0.12, y * 1.076 + z * 0.08, z * (0.98 + 0.8 * y)],
+  },
+]
+
+const TAIL = 4.15
+const brush: Part = {
+  // One sweep, made straight. The long silky hairs all grow towards the tip.
+  stuff: 'pelt', paint: ['gold', 'tip', 'tips'], bone: 'rump', table: 'tail',
+  hair: { many: 2300, long: ([x]) => 0.27 + 0.07 * smooth(x / 2), wide: 0.042, stands: 0.55, wild: 0.4, way: () => [1, 0, 0] },
+  patch: ([x]) => 3.59 - x,
+  line: {
+    path: (t) => [t * TAIL, 0, 0], steps: 40, sides: 14,
+    r: (t) => (0.112 + 0.077 * smooth(2.15 * t)) * (1 - smooth((t - 0.77) / 0.23)),
+  },
+  hold: ([x]) => {
+    const u = x * (tail.length - 1) / TAIL, i = Math.min(tail.length - 2, Math.floor(u))
+    return [tail[i]!, tail[i + 1]!, u - i]
+  },
+}
+
+// Transport the same cross section all the way round the curl, even where it hangs straight down.
+function sweep(bones: Pose, names: readonly Bone[], path: readonly V3[], across: V3) {
+  let side = across
+  for (const [i, bone] of names.entries()) {
+    const a = path[Math.max(0, i - 1)]!, b = path[Math.min(i + 1, path.length - 1)]!
+    const x = unit(sub(b, a))
+    if (abs(dot(side, x)) > 0.986) side = abs(x[1]) > 0.88 ? [1, 0, 0] : [0, 1, 0]
+    const y = unit(cross(side, x))
+    side = cross(x, y)
+    bones[bone] = { o: path[i]!, x, y, z: side }
+  }
+}
+
+const foot = (hind: boolean): Part[] => {
+  const leg = hind ? 'hindR' : 'foreR'
+  return [
+    {
+      // One soft sleeve from inside the shoulder over the elbow to the knuckles.
+      stuff: 'pelt', paint: ['gold', 'cream', 'pad'], bone: `${leg}1`, pair: true, table: 'feet',
+      hair: { many: 190, long: ([x]) => 0.1 * smooth((0.98 - x) * 3), wide: 0.032, stands: 0.34, way: () => [1, 0, 0] },
+      patch: ([x]) => 0.556 - x, band: ([x]) => 1.046 - x,
+      line: {
+        path: (t) => [1.148 * t, 0, 0], steps: 14, sides: 10,
+        r: (t) => (0.108 + (hind ? 0.118 : 0.072) * (1 - smooth(t * 1.41)))
+          * smooth(t * 6) * (1 - smooth((t - 0.876) / 0.124)),
+        wide: (t) => 1 + 0.32 * smooth((t - 0.54) * 3),
+      },
+      hold: ([x]) => x < 0.5 ? [`${leg}1`, `${leg}2`, x * 2] : [`${leg}2`, `${leg}3`, clamp(2 * x - 1)],
+    },
+    ...[-1, 0, 1].map((i): Part => ({
+      stuff: 'slug', paint: 'pad', bone: `${leg}3`, pair: true, table: 'feet', near: 1, worn: -1.19,
+      line: {
+        path: (t) => [1.037 + (0.148 - 0.027 * i * i) * sin(t * 1.56), 0.008 - 0.077 * t * t,
+          i * (0.061 + 0.022 * t)],
+        r: (t) => 0.046 * (1 - smooth((t - 0.61) / 0.39)), steps: 7, sides: 7,
+      },
+    })),
+  ]
+}
+
+function chain<T extends Bone>(names: readonly T[], length: number): Record<T, V3> {
+  const joints = {} as Record<T, V3>
+  names.forEach((name, i) => { joints[name] = [length * i / (names.length - 1), 0, 0] })
+  return joints
+}
+const limbs = (leg: Leg) => [`${leg}1`, `${leg}2`, `${leg}3`] as const
+const joints: Record<Bone, V3> = {
+  body: O, head: O, eye: O, lid: O, nose: O, earR: O, earL: O,
+  ...chain(tail, TAIL), ...chain(limbs('foreR'), 1), ...chain(limbs('foreL'), 1),
+  ...chain(limbs('hindR'), 1), ...chain(limbs('hindL'), 1),
+}
+
+const HAZEL = figure({
+  id: 'alp.dormouse', cell: 0.143, reach: 3.4, bones: joints,
+  paints: { gold: 0xb98a4c, tips: 0xe3bd84, cream: 0xccc4a7, nut: 0x84502f, sable: 0x231418,
+    rose: 0xc47b61, nose: 0x9d4b40, root: 0x502528, pad: 0xcc917d, tip: 0x85502c },
+  skins: [back, brush, ...features, ...foot(false), ...foot(true)],
 })
 
-const ME = {}
-/** Where his joints are in one of his poses. */
-interface Lies { hips: Frame; chest: Frame; head: Frame; tail: readonly V3[]; hands: readonly [V3, V3]; feet: readonly [V3, V3]; /** Which way the toes look. */ toes: V3; fingers: V3 }
+// At rest it comes all the way round from under his left hip and makes a pillow for his chin.
+const pillow: readonly V3[] = [
+  [-0.93, 0.61, -0.21], [-1.17, 0.462, -0.637], [-0.818, 0.346, -0.992], [-0.216, 0.305, -1.04],
+  [0.333, 0.284, -0.96], [0.839, 0.29, -0.731], [1.119, 0.282, -0.356], [1.154, 0.277, 0.116],
+  [1.06, 0.329, 0.528], [0.883, 0.447, 0.815], [0.561, 0.59, 0.882],
+]
 
-export function dormouse(s: Sink, p: LiftPose): void {
-  const { now } = p, own = Soft.of(p.me ?? ME, now), rides = p.does === 'rides', walks = p.does === 'runs' || p.does === 'walks', air = p.does === 'flies' || p.does === 'hops' || p.does === 'leaves'
-  // In and out, slowly, and out it whistles through his lips.
-  const b = Math.sin(now * 1.9), breath = 0.5 + 0.5 * Math.sin(now * 1.9 + 0.4 * b)
-  /** He runs in his dream: every eleven seconds or so, for two. */
-  const dreams = Math.max(0, Math.sin(now * 0.57 + 1)) ** 8, kick = dreams * Math.sin(now * 24)
-  // How he hangs: the world pulls down, and he comes after it late.
-  const hang = own.swing('hang', clamp(p.lean * 2.1, -1.1, 1.1), 34, 3.4), blown = own.swing('blown', rides ? clamp(p.v / 11, -1, 1.2) : 0, 30, 4), up = own.swing('up', rides ? p.high : 0, 50, 4)
-  const peeps = p.does === 'there' && p.t > 0.5 && p.t < 3.4 ? smooth((p.t - 0.5) / 0.3) * smooth((3.4 - p.t) / 0.3) : 0
-  const moved = p.does === 'there' ? smooth((p.t - 1.7) / 0.7) : 0
-  let l: Lies
-  if (rides) {
-    // Over the hats as a leopard on a branch: all that can hang hangs.
-    const side = 0.2 * hang, roll = 0.55 * hang, bob = 0.02 * breath
-    const hips = at(WORLD, [-0.3, 0.36 + bob, side], 0, -roll, 0), chest = at(WORLD, [0.2, 0.35 + bob, side * 1.25], 0.06 * hang, -roll * 1.1, -0.1)
-    const neck = atIn(chest, [0.36, -0.02, 0])
-    const head = at(WORLD, add(neck, [0.17, -0.12 + 0.16 * up, 0.14 * hang]), -0.5 * hang + 0.25, -0.42 - roll * 0.9, -0.5 + 0.5 * up)
-    const dangle = (o: V3, long: number, i: number): V3 => { const w = 0.05 * Math.sin(now * 2.3 + i * 1.7) + 0.05 * Math.sin(now * 9 + i) * Math.min(1, blown); return add(o, unit([-0.62 * blown + w + 0.1, -1 + 1.5 * up, 0.85 * hang + w]), long) }
-    const [ar, al, lr, ll] = [atIn(chest, [0.1, -0.12, 0.28]), atIn(chest, [0.1, -0.12, -0.28]), atIn(hips, [-0.1, -0.1, 0.36]), atIn(hips, [-0.1, -0.1, -0.36])]
-    const t0 = atIn(hips, [-0.42, 0, 0]), way = unit([-0.55 - 1.1 * blown, -0.75 + 0.9 * blown * 0.7 + 1.2 * up, 0.9 * hang])
-    const along = (i: number): V3 => add(t0, unit(mix3([-1, 0.05, 0.3 * hang], way, Math.min(1, i / 2.4))), 0.33 * i)
-    l = { hips, chest, head, tail: [0, 1, 2, 3, 4, 5].map((i) => add(along(i), [0, 0.05 * Math.sin(now * 8 - i * 1.1) * Math.min(1, blown), 0.05 * Math.sin(now * 5 - i) * Math.min(1, blown)])),
-      hands: [add(dangle(add(ar, [0, 0, 0.08]), 0.46, 0), [kick * 0.03, 0, 0]), dangle(add(al, [0, 0, -0.08]), 0.46, 1)], feet: [add(dangle(add(lr, [0, 0, 0.1]), 0.46, 2), [kick * 0.09, 0, 0]), add(dangle(add(ll, [0, 0, -0.1]), 0.46, 3), [-kick * 0.09, 0, 0])], toes: [0.35, -1, 0.3 * hang], fingers: [0.1, -1, 0.4 * hang] }
-  } else if (walks) {
-    // Asleep on his feet, hands before him.
-    const c = now * 9, hop = Math.abs(Math.sin(c)) * 0.05
-    const hips = at(WORLD, [-0.12, 0.62 + hop, 0], 0, 0.07 * Math.sin(c), 1.12), chest = at(WORLD, atIn(hips, [0.5, 0.02, 0]), 0, 0.05 * Math.sin(c), 0.95), head = at(WORLD, atIn(chest, [0.36, 0.0, 0]), 0, 0.2 + 0.1 * Math.sin(c * 0.5), -0.28)
-    const foot = (k: number): V3 => [0.02 + 0.22 * Math.cos(c + (k > 0 ? 0 : Math.PI)), 0.05 + 0.14 * Math.max(0, Math.sin(c + (k > 0 ? 0 : Math.PI))), 0.2 * k], t0 = atIn(hips, [-0.38, 0, 0])
-    l = { hips, chest, head, tail: [0, 1, 2, 3, 4, 5].map((i) => add(t0, [-0.3 * i, Math.max(-t0[1] + 0.12, -0.12 * i) + 0.03 * i * Math.sin(c - i), 0.05 * i * Math.sin(c * 0.5 - i * 0.6)])),
-      hands: [1, -1].map((k) => add(atIn(chest, [0.12, -0.2, 0.2 * k]), [0.5, 0.06 + 0.03 * Math.sin(c + k), 0.02 * k])) as unknown as [V3, V3], feet: [foot(1), foot(-1)], toes: [1, 0, 0], fingers: [1, -0.55, 0] }
-  } else if (air) {
-    const f = Math.sin(now * 11) * 0.12
-    const hips = at(WORLD, [-0.3, 0.62, 0], 0, 0, 0.35), chest = at(WORLD, atIn(hips, [0.46, -0.03, 0]), 0, 0, -0.1), head = at(WORLD, atIn(chest, [0.4, 0.0, 0]), 0.2, -0.3, -0.5 + f), t0 = atIn(hips, [-0.4, 0, 0])
-    l = { hips, chest, head, tail: [0, 1, 2, 3, 4, 5].map((i) => add(t0, [-0.26 * i, 0.2 * i - 0.03 * i * i, 0.05 * i * Math.sin(now * 9 - i)])),
-      hands: [1, -1].map((k) => add(atIn(chest, [0.1, -0.1, 0.25 * k]), [0.12, 0.3 + f * k, 0.32 * k])) as unknown as [V3, V3], feet: [1, -1].map((k) => add(atIn(hips, [-0.1, -0.15, 0.3 * k]), [-0.12, 0.26 - f * k, 0.32 * k])) as unknown as [V3, V3], toes: [-0.4, 1, 0], fingers: [0.4, 1, 0] }
-  } else {
-    // Rolled up: his tail comes round him and is his pillow.
-    const lift = 0.016 * breath, over = -0.2 * moved
-    const hips = at(WORLD, [-0.26, 0.4 + lift, -0.08 + over], 0.62, -0.12, 0), chest = at(WORLD, [0.14, 0.39 + lift, -0.24 + over], -0.42, -0.1, -0.12)
-    const head = at(WORLD, [0.5, 0.36 + 0.03 * breath + 0.06 * peeps, 0.05 + over], -0.42 + 0.1 * peeps, -0.34 + 0.12 * peeps, -0.12 + 0.16 * peeps)
-    const ring: readonly V3[] = [[-0.62, 0.3, 0.16], [-0.58, 0.18, 0.5], [-0.28, 0.17, 0.74], [0.12, 0.17, 0.78], [0.5, 0.17, 0.64], [0.82, 0.2, 0.3]]
-    l = { hips, chest, head, tail: ring.map((q, i): V3 => [q[0], q[1] + 0.012 * i * Math.sin(now * 1.9), q[2] + over]), hands: [[0.72, 0.13, 0.27 + over], [0.82, 0.14, -0.12 + over]], feet: [[0.26, 0.13 + kick * 0.035, 0.44 + over], [0.34, 0.1 - kick * 0.035, 0.28 + over]], toes: [1, 0.35 + kick * 0.5, 0.35], fingers: [0.7, 0, 0.4] }
+// The limbs follow the bend a moment after the cheek. When the hats straighten up they swing past.
+const sway = new WeakMap<object, { time: number; angle: number; speed: number }>()
+function following({ me, now }: LiftPose, lean: number): number {
+  if (!me) return lean
+  const last = sway.get(me), dt = last ? now - last.time : 0
+  if (!last || dt < 0 || dt > 0.2) {
+    sway.set(me, { time: now, angle: lean, speed: 0 })
+    return lean
   }
-  const { hips, chest, head } = l
-  const arm = (i: 0 | 1): [Frame, Frame, Frame] => { const k = i ? -1 : 1, a = atIn(chest, [0.1, -0.13, 0.24 * k]), o = l.hands[i]; return bow(a, elbowOf(a, o, [-0.3, -0.2, k * 0.6], 0.06), o) }
-  const leg = (i: 0 | 1): [Frame, Frame, Frame] => { const k = i ? -1 : 1, a = atIn(hips, [-0.08, -0.16, 0.3 * k]), o = l.feet[i]; return bow(a, elbowOf(a, o, [0.3, 0.1, k * 0.5], 0.08), o) }
-  const [armR, armR2, armR3] = arm(0), [armL, armL2, armL3] = arm(1), [legR, legR2, legR3] = leg(0), [legL, legL2, legL3] = leg(1)
-  const puff = sized(at(head, [1.19 - HEAD[0], 0.47 - HEAD[1], 0]), [1 + 0.035 * breath, 1 + 0.05 * breath, 1 + 0.06 * breath])
-  const twitch = Math.max(0, Math.sin(now * 0.91)) ** 40 * Math.sin(now * 50) * 0.25
-  const ear = (k: number): Frame => at(head, [0.95 - HEAD[0], 0.86 - HEAD[1], 0.22 * k], k * 0.15, 0, -0.12 - 0.5 * Math.min(1, blown) * +rides + (k > 0 ? twitch : 0) + 0.2 * up)
-  const eye = (k: number): Frame => at(head, [EYE[0] - HEAD[0], EYE[1] - HEAD[1], EYE[2] * k])
-  const bones = {
-    hips: sized(hips, [1, 1 + 0.02 * breath, 1 + 0.02 * breath]), chest: sized(chest, [1, 1 + 0.03 * breath, 1 + 0.03 * breath]), head, puff, earR: ear(1), earL: ear(-1),
-    ...Object.fromEntries(l.tail.slice(0, 5).map((o, i) => [`tail${i + 1}`, back(framed(o, add(l.tail[i + 1]!, o, -1)))])),
-    armR, armR2, armR3, armL, armL2, armL3, legR, legR2, legR3, legL, legL2, legL3,
-    handR: framed(l.hands[0], l.fingers), handL: framed(l.hands[1], l.fingers), footR: framed(l.feet[0], l.toes), footL: framed(l.feet[1], l.toes),
-  }
-  show(s, DORMOUSE_FIGURE, { ...bones, eyeR: eye(1), eyeL: eye(-1) }, peeps > 0.05 ? { shut: 1 - 0.8 * peeps, smile: 0.8 * peeps, gaze: [-0.3, 0.2] } : { shut: 1 })
+  // Damped pendulum about the new rest angle, sampled at picture time.
+  const x = last.angle - lean, y = (last.speed + 6 * x) / 10, a = dt * 10, d = Math.exp(-6 * dt)
+  const offset = (x * cos(a) + y * sin(a)) * d
+  last.time = now
+  last.angle = lean + offset
+  last.speed = (y * cos(a) - x * sin(a)) * d * 10 - 6 * offset
+  return clamp(last.angle, -1, 1)
 }
-/** The tail was made along -x: its frames look back. */
-const back = (f: Frame): Frame => ({ o: f.o, x: [-f.x[0], -f.x[1], -f.x[2]], y: f.y, z: [-f.z[0], -f.z[1], -f.z[2]] })
 
-export const DORMOUSE: Lift = { id: 'dormouse', at: [-200, 168, 0], to: [-178, 0, -14], tall: 0.78, weight: 0.8, draw: dormouse, bubble: 1.6 }
+/** By Codex: his face, his poses, the tail he sleeps on. The coat is the workshop's. */
+export const DORMOUSE: Lift = {
+  id: 'dormouse', at: [-58, -176, -0.6], to: 'alp.dormouse.home', tall: 1.35, weight: 0.8, wide: 1.47, room: 2,
+  draw(sink, p) {
+    const { t, does, now, asleep = 0, him } = p
+    const rides = does === 'rides', waits = does === 'waits', home = does === 'there'
+    const walks = does === 'walks' || does === 'runs' || does === 'comes'
+    const air = does === 'flies' ? 1 : rides ? p.high : 0
+    const flat = rides || does === 'flies' ? 1 : does === 'hops' ? smooth(t / 0.44)
+      : does === 'leaves' ? 1 - smooth(t / 0.57) : does === 'sits' ? 1 - smooth(t / 0.52) : 0
+    const lean = rides ? clamp(-p.lean * 1.57, -0.94, 0.94) : 0
+    const swing = following(p, lean)
+    const wind = rides ? smooth(abs(p.v) / 11) : 0
+    const near = him ? 1 - smooth((Math.hypot(...him) - 3) / 11) : 0
+
+    // A short intake of breath, one long sigh, a pause. Every few breaths, a sprint.
+    const phase = now * 2.09 + (p.seed ?? 0)
+    const breath = sin(phase + 0.44 * sin(phase)) * (1 - 0.36 * asleep)
+    const dream = walks ? 1 : smooth((sin(now * 1.04 - 0.72) - 0.31) * 2.8) * (home ? 0.33 : 1)
+    const twitch = sin(phase * 11) * smooth((cos(phase * 1.52) - 0.77) * 5)
+    const run = now * (walks ? does === 'walks' ? 8 : 13 : 12)
+    const step = walks ? abs(sin(run)) : 0
+    // Just enough of a look to be sure. He moves over in two goes, then lets his head drop.
+    const look = home ? smooth((t - 0.29) * 2.67) * (1 - smooth((t - 1.67) * 2.3)) * (1 - asleep) : 0
+    const over = home ? 0.28 * smooth((t - 1.1) * 2.63) + 0.19 * smooth((t - 1.59) * 2.9) : 0
+    const push = home ? sin(over / 0.47 * 2 * PI) ** 2 : 0
+    const press = p.squash * 0.119
+    const base = turned([-0.126 * flat, 0.099 * push + 0.078 * step, over + 0.225 * lean],
+      0.4 * over + 0.19 * lean, 0.31 * lean, 0.056 * wind)
+    const shape: V3 = walks ? [0.637, 0.636, 0.627] : [1, 1 - 0.327 * flat, 1 - 0.228 * flat]
+    const body = sized(at(base, walks ? [0.043, 0.382, 0] : O), [
+      shape[0] + press * 0.37, shape[1] - press + breath * 0.027, shape[2] + press * 0.66 + breath * 0.016,
+    ])
+    const bones: Pose = { body }
+    const shake = does === 'cross' ? sin(t * 16) * 0.093 : 0
+    const head = bones.head = walks
+      ? sized(at(base, [0.221, 1.523 - 0.031 * step, 0], 0.098 * cos(run), 0.16, -0.192 - 0.049 * step), 0.824)
+      : at(base, [
+        0.45 - 0.039 * breath + 0.119 * flat,
+        1.035 - 0.458 * flat + 0.134 * look - press + 0.018 * breath - 0.071 * abs(lean) + 0.142 * air,
+        0.028 + 0.181 * lean + 0.104 * flat + shake,
+      ], -0.069 - 0.21 * look + shake + 0.16 * over - 0.32 * flat, 0.117 + 0.52 * flat + 0.43 * lean - 0.22 * look,
+      -0.088 - 0.02 * breath + 0.196 * look - 0.08 * over - 0.239 * flat + 0.181 * air)
+    bones.nose = at(head, [0.825 + 0.008 * twitch, -0.109 + 0.007 * twitch + 0.006 * breath, 0])
+    bones.lid = at(head, [0.018 * look, 0.149 * look, 0.027 * look])
+    if (look > 0.012) {
+      bones.eye = sized(at(head, [EYE[0] + 0.023, EYE[1] + 0.04 * look, EYE[2]], -0.727, 0, 0.04),
+        [0.83, 0.524 * look, 1])
+    }
+
+    // The tail flops over the back of the hat. A wave travels from the root to the tip.
+    const trail = pillow.map((point, i): V3 => {
+      const u = i / (tail.length - 1), curl = smooth((u - 0.63) * 2.8)
+      const lag = sin(now * 4.32 - 5 * u)
+      if (walks) return atIn(base, [-0.431 - 2.36 * u, 0.597 - 0.285 * sin(3.23 * u) + 0.22 * curl,
+        -0.77 * sin(4.4 * u) + 0.29 * u * lag])
+      const down: V3 = [
+        -0.863 - 0.706 * sin(u * PI) - 0.61 * u - wind * 0.494 * u - 0.283 * air * u,
+        0.615 - 2.126 * u + 0.584 * curl + 0.59 * u * air + 0.113 * u * lag,
+        -0.2 - 0.515 * sin(4.46 * u) + u * (0.327 * lag + 0.962 * swing),
+      ]
+      const still = add(point, [0, 0.069 * dream + 0.053 * breath, -0.096 * push], curl)
+      return atIn(base, mix3(still, down, flat))
+    })
+    sweep(bones, tail, trail, base.y)
+
+    for (const side of ['R', 'L'] as const) {
+      const k = side === 'R' ? 1 : -1, stride = cos(run) * dream * k, kick = sin(run) * dream * k
+      const flick = twitch * (0.13 + (waits ? p.wave * near * 0.25 : 0) + (rides ? p.danger * 0.17 : 0))
+      bones[`ear${side}`] = at(head, [-0.173 - 0.085 * wind, 0.56 + (k > 0 ? 0.04 * look : -0.046), 0.557 * k],
+        -0.5 * k, k * (0.33 - 0.12 * k + flick), 0.17 + 0.43 * wind + 0.21 * air)
+
+      // On his feet he sleepwalks with both hands reaching straight ahead. On a hat he goes limp.
+      const lag = 0.16 * sin(4.74 * now - 0.81 * k) * (wind + p.danger) + 0.48 * swing
+      const fore = atIn(body, [0.23, 0.853, 0.42 * k]), hip = atIn(body, [-0.41, 0.564, 0.547 * k])
+      const elbow: V3 = walks ? [0.585, 0.884 - kick * 0.051, 0.429 * k] : mix3(
+        [0.759, 0.432 + 0.046 * kick, 0.547 * k],
+        [0.373 - wind * 0.107, 0.078 + 0.166 * air, k * 0.711 + lag * 0.37], flat)
+      const paw: V3 = walks ? [0.953, 0.969 - kick * 0.096, 0.354 * k] : mix3(
+        [1.251 - 0.062 * stride, 0.482 + 0.056 * kick + 0.019 * k, 0.387 * k + 0.066],
+        [0.56 - 0.151 * wind - 0.076 * stride, -0.41 + 0.53 * air + kick * 0.078,
+          k * (0.764 + air * 0.273) + lag], flat)
+      const knee: V3 = walks ? [-0.042 + stride * 0.204, 0.479, 0.367 * k] : mix3(
+        [0.008, 0.362, 0.762 * k], [-0.786, 0.084, 0.685 * k + 0.284 * lag], flat)
+      const heel: V3 = walks ? [0.327 * stride, 0.125 + Math.max(0, kick) * 0.297 - 0.078 * step, 0.345 * k] : mix3(
+        [0.338 + 0.136 * stride, 0.167 + 0.121 * abs(kick), 0.883 * k],
+        [-0.996 - 0.182 * wind + 0.127 * stride, -0.306 + 0.509 * air, k * (0.74 + 0.292 * air) + lag * 0.89], flat)
+      sweep(bones, limbs(`fore${side}`), [fore, atIn(base, elbow), atIn(base, paw)], base.z)
+      sweep(bones, limbs(`hind${side}`), [hip, atIn(base, knee), atIn(base, heel)], base.z)
+      const ankle = bones[`hind${side}3`]!
+      if (!flat) {
+        bones[`hind${side}3`] = at({ ...base, o: ankle.o }, O, -k * 0.18, 0, walks ? kick * 0.25 : -kick * 0.44)
+      }
+    }
+    show(sink, HAZEL, bones)
+  },
+}

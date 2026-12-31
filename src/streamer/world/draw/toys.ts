@@ -110,6 +110,9 @@ uniform highp sampler2D rig;
 uniform sampler2D yarn;   // brushed fibres, craters, their shade and a grain (wool.ts)
 uniform float ghost, his; // as for the mouse (felt.ts)
 const int LIT=${LIT};
+#if AS_ALP
+const int MOUTH=${EYES + 2};
+#endif
 out vec4 color;
 float sat(float x){ return clamp(x,0.,1.); }
 float sq(float x){ return x*x; }

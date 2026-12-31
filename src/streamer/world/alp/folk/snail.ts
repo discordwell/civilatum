@@ -1,131 +1,186 @@
-import { add, clamp, mix3, mul, unit, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { blink, breath, regard } from '../../cast/craft/alive'
-import { bow, figure, show } from '../../cast/craft/figure'
-import { at, atIn, sized, smooth } from '../../cast/paint'
-import type { Lift } from '../../isle/lift'
-import type { LiftPose } from '../../isle/pose'
-import type { Lump } from '../../cast/craft/clay'
-import { skinOf, Soft } from './kit'
+import { bow, figure, show, type Skin } from '../../cast/craft/figure'
+import { at, atIn, clamp, mix3, sized, smooth, tau, turned, type Frame, type V3 } from '../../cast/paint'
+import type { Lift, LiftPose } from '../../isle/lift'
 
-// The snail. He has been on his way to the lettuces for years. His house grew as a snail's does: a tube that winds round an axis, a little wider with every night, and its oldest turns are worn pale.
-// His feelers are two soft stalks with an eye at the end of each, and the two look wherever they like, seldom both the same way. He looks along +x, his foot is y 0.
+const { sin, cos, abs } = Math
+const O: V3 = [0, 0, 0], HEAD: V3 = [0.96, 0.68, 0], HOUSE: V3 = [-0.36, 0.8, 0]
+type Side = 'R' | 'L'
+type Bone = 'foot' | 'head' | 'house' | 'tail' | `horn${Side}${1 | 2 | 3}` | `eye${Side}` | `lip${Side}`
+type Part = Skin<Bone, 'moss' | 'oat' | 'umber' | 'honey' | 'chestnut' | 'milk' | 'iris'>
 
-const HEAD: V3 = [1.12, 0.74, 0], NECK: V3 = [0.62, 0.42, 0], MOUTH: V3 = [1.44, 0.62, 0]
-/** Where a feeler grows out of his head, and how long it is. */
-const STALK: V3 = [1.2, 0.93, 0.135], LONG = 0.62
-/** The house: the middle of its axis at the last turn; how far the middle of the tube is from the axis there and how thick the tube, and how much smaller with each turn back; how far its point stands out. */
-const HOUSE: V3 = [-0.36, 0.86, -0.06], TURNS = 3.7, WIDE = 0.36, THICK = 0.345, GROWS = 2.05, POINT = 0.62
-const back = (t: number): number => Math.pow(GROWS, -(1 - t) * TURNS)
-const house = (t: number): V3 => {
-  // It ends below and in front, where he comes out of it.
-  const a = -0.62 + (1 - t) * TURNS * Math.PI * 2, k = back(t), z = POINT * (1 - k) - 0.3
-  return [HOUSE[0] + Math.cos(a) * WIDE * k + 0.12 * z, HOUSE[1] + Math.sin(a) * WIDE * k + 0.3 * z, HOUSE[2] + z + 0.3]
+// Grow a tube from the apex down to the opening. Keep the coordinates of the straight tube on it.
+// A band follows the same point of the rim all his life. A growth line is where that rim once was.
+const coil = ([x, y, z]: V3): V3 => {
+  const back = 1 - y, turns = back * (2.03 + 1.31 * back ** 2)
+  const a = tau * turns - 0.52, scale = Math.exp(-0.73 * turns)
+  const r = (0.466 + 0.531 * x) * scale
+  const side = 0.685 - (0.756 + 0.646 * z) * scale
+  return [HOUSE[0] + r * cos(a), HOUSE[1] + r * sin(a) + side * 0.084, side]
 }
-/** The frill of his foot: it ripples. */
-const frill = (p: V3): number => (p[1] < 0.13 ? 0.018 * Math.sin(p[0] * 17 + Math.sin(p[0] * 5) * 2) : 0)
-
-type Bone = 'body' | 'tail' | 'neck' | 'head'
-const BODY: readonly Lump<Bone>[] = [
-  { at: [-0.35, 0.16, 0], r: [1.05, 0.17, 0.36] },
-  { at: [-0.7, 0.14, 0], to: [-1.72, 0.03, 0], r: 0.2, thin: 0.035, bone: 'tail' },
-  { at: [0.5, 0.13, 0], r: [0.62, 0.14, 0.34] },
-  // The edge of his foot: it lies flat on whatever he is on.
-  { at: [-0.25, 0.045, 0], r: [1.32, 0.05, 0.47], soft: 0.12 },
-  { at: [0.62, 0.05, 0], r: [0.6, 0.055, 0.4], soft: 0.12 },
-  // Where he goes into his house.
-  { at: [-0.12, 0.42, 0.02], r: [0.34, 0.27, 0.3], soft: 0.24 },
-  { at: [0.25, 0.3, 0], to: [0.78, 0.5, 0], r: 0.3, thin: 0.27, bone: 'neck' },
-  { at: [0.78, 0.5, 0], to: [1.08, 0.72, 0], r: 0.27, thin: 0.25, bone: 'head' },
-  { at: HEAD, r: [0.31, 0.285, 0.31], bone: 'head' },
-  { at: [1.28, 0.64, 0], r: [0.2, 0.185, 0.24], bone: 'head', soft: 0.12 },
-  // Cheeks: he has two, and they are why one takes him home.
-  { at: [1.25, 0.66, 0.17], r: [0.16, 0.14, 0.135], bone: 'head', soft: 0.1 },
-  { at: [1.25, 0.66, -0.17], r: [0.16, 0.14, 0.135], bone: 'head', soft: 0.1 },
-  { at: STALK, r: 0.105, bone: 'head', soft: 0.09 },
-  { at: [STALK[0], STALK[1], -STALK[2]], r: 0.105, bone: 'head', soft: 0.09 },
-  { at: [0, -0.5, 0], r: [3, 0.5, 3], box: 0.01, cut: true, soft: 0.02 },
-]
-const face = skinOf(BODY, 0.2)
-/** A point of his face: so far to his right of the middle of his mouth and above it, `off` metres before the skin. */
-const onFace = (z: number, y: number, off = 0): V3 => face([2.2, MOUTH[1] + y, z * 1.25], [-1, 0, -z * 0.25], off)
-
-export const SNAIL_FIGURE = figure({
-  id: 'alp.snail', cell: 0.062, reach: 1.9,
-  bones: { body: [0, 0, 0], tail: [-0.7, 0.1, 0], neck: NECK, head: HEAD, mouth: MOUTH, lip: MOUTH, stemR: [0, 0, 0], stemR2: [0, 0, 0], stemR3: [0, 0, 0], stemL: [0, 0, 0], stemL2: [0, 0, 0], stemL3: [0, 0, 0],
-    eyeR: [0, 0, 0], eyeL: [0, 0, 0], feelR: [1.36, 0.6, 0.12], feelL: [1.36, 0.6, -0.12] },
-  paints: { skin: 0xa39478, sole: 0xdccfb4, back: 0x6b5d4a, shell: 0xb08a58, band: 0x4c2c1a, worn: 0xe4d9c4, rim: 0xeee4d2, iris: 0xc98a2e, dark: 0x3a1516, tongue: 0xd9707a },
-  skins: [
-    {
-      stuff: 'wetskin', paint: ['skin', 'sole', 'back'], soft: 0.2, worn: 0.048, rough: frill,
-      patch: (p) => Math.min(p[1] - 0.13, p[0] > 0.7 ? 0.16 + (p[1] - 0.52) * 0.9 - (p[0] - 1) * 0.35 : 1), band: (p) => (p[0] > 0.45 ? Math.abs(p[2]) - 0.075 - 0.02 * Math.sin(p[0] * 11) + (p[1] < 0.6 + (p[0] - 0.8) * 0.5 ? 0.3 : 0) + Math.max(0, p[0] - 1.22) * 1.2 : 1),
-      lumps: BODY,
+// A few nicks that took the actual edge off, where it is thin.
+const nick = ([x, y, z]: V3): V3 => {
+  const angle = Math.atan2(-z, x)
+  const bite = (a: number) => Math.exp(-(((angle - a) / 0.079) ** 2))
+  const chip = (bite(0.59) + 0.55 * bite(-0.393) + 0.71 * bite(0.982)) * smooth((y - 0.995) * 110)
+  return coil([x * (1 - 0.032 * chip), y - 0.006 * chip, z * (1 - 0.032 * chip)])
+}
+const shell: Part[] = [
+  {
+    stuff: 'conch', paint: ['honey', 'chestnut', 'milk'], bone: 'house', warp: coil,
+    line: { path: (t) => [0, t, 0], r: (t) => 0.001 + 0.999 * smooth(t * 24), steps: 63, sides: 19 },
+  },
+  {
+    // The thick rolled lip, pale where the colour ends. The mantle shuts the opening.
+    stuff: 'conch', paint: ['milk', 'chestnut'], bone: 'house', warp: nick, worn: 1,
+    lathe: {
+      at: O, axis: [0, 1, 0], sides: 32,
+      rows: [[0.996, 0.998], [1, 1.024], [1.004, 1.025], [1.007, 0.987], [1, 0.93], [0.992, 0.001]],
     },
-    // The mantle: a soft lip between him and his house.
-    { stuff: 'wetskin', paint: 'sole', bone: 'body', worn: 0, line: { path: (t) => add(rimAt(t), [0.035, -0.03, 0]), r: (t) => 0.06 + 0.012 * Math.sin(t * 40), steps: 30, sides: 9, closed: true } },
-    { stuff: 'conch', paint: ['shell', 'band', 'worn'], bone: 'body', worn: (p) => clamp(1.15 - Math.hypot(p[0] - HOUSE[0], p[1] - HOUSE[1]) / 0.42), line: { path: house, r: (t) => THICK * back(t), steps: 74, sides: 20 } },
-    { stuff: 'conch', paint: 'rim', bone: 'body', worn: 0, line: { path: (t) => rimAt(t), r: 0.036, steps: 24, sides: 8, closed: true } },
-    // His mouth, shut: it goes up at both ends. And open: he has never been so fast.
-    { stuff: 'dark', paint: 'dark', bone: 'lip', near: 1, line: { path: (t) => { const u = t * 2 - 1; return onFace(0.205 * u, 0.075 * u * u - 0.03, -0.004) }, r: (t) => 0.006 + 0.012 * Math.sqrt(Math.max(0, 1 - (t * 2 - 1) ** 2)), steps: 20, sides: 6 } },
-    { stuff: 'wetskin', paint: 'dark', bone: 'mouth', table: 'mouth', bead: { at: onFace(0, 0, -0.03), r: [0.16, 0.13, 0.045], out: [1, -0.05, 0] } },
-    { stuff: 'wetskin', paint: 'tongue', bone: 'mouth', table: 'mouth', near: 1, bead: { at: onFace(0, -0.07, -0.02), r: [0.095, 0.05, 0.045], out: [1, 0.35, 0] } },
-    { stuff: 'wetskin', paint: 'sole', bone: 'mouth', table: 'mouth', line: { path: (t) => { const a = t * Math.PI * 2; return onFace(0.165 * Math.cos(a), 0.135 * Math.sin(a), 0.004) }, r: 0.024, steps: 26, sides: 7, closed: true } },
-    { stuff: 'wetskin', paint: ['skin', 'back'], pair: true, worn: 0.04, limb: { bones: ['stemR', 'stemR2', 'stemR3'], long: LONG, r: (t) => 0.075 - 0.032 * t + 0.02 * t ** 8 } },
-    { stuff: 'pearl', paint: ['skin', 'iris'], bone: 'eyeR', pair: true, table: 'eye', bead: { at: [0, 0, 0], r: [0.142, 0.15, 0.135], out: [1, 0, 0] } },
-    ...[1].map(() => ({ stuff: 'wetskin', paint: 'skin', bone: 'feelR', pair: true, near: 1, line: { path: (t: number): V3 => [1.36 + 0.17 * t, 0.6 - 0.1 * t - 0.03 * t * t, 0.12 + 0.07 * t], r: (t: number) => 0.036 - 0.012 * t + 0.016 * smooth((t - 0.7) / 0.25), steps: 8, sides: 8 } } as const)),
-  ],
+  },
+]
+
+const skins: Part[] = [
+  ...shell,
+  {
+    // A single skin from the tip of his foot up to his chin. The sole spreads a little as it passes.
+    stuff: 'slug', paint: ['moss', 'oat', 'umber'], bone: 'foot', soft: 0.17, worn: 1,
+    patch: ([x, y, z]) => Math.min(y - 0.13, 0.81 - x + abs(z) * 0.42 + (y - 0.4) * 0.57),
+    band: ([x, y, z]) => 0.37 - y + 0.56 * Math.max(x - 0.37, 0) + 0.49 * abs(z),
+    seam: ([, y]) => y - 0.115,
+    hold: ([x, y]) => x < 0 ? ['foot', 'tail', smooth(-x - 0.43)]
+      : ['foot', 'head', smooth((y + 0.31 * x - 0.46) / 0.33)],
+    warp: ([x, y, z]) => {
+      const wave = sin(30 * x + 8 * z) * Math.exp(-(((y - 0.095) / 0.067) ** 2))
+      return [x, y + 0.009 * wave, z * (1 + 0.039 * wave)]
+    },
+    lumps: [
+      { at: [0.11, 0.108, 0], r: [1.1, 0.17, 0.46] },
+      { at: [-0.54, 0.097, 0], r: [0.83, 0.14, 0.362] },
+      { at: [-0.93, 0.109, 0], to: [-1.55, 0.061, 0.058], r: 0.195, thin: 0.045, soft: 0.11 },
+      { at: [-0.14, 0.264, 0], r: [0.756, 0.3, 0.435] },
+      { at: [0.56, 0.256, 0], to: [0.864, 0.588, 0], r: 0.306, thin: 0.256 },
+      { at: [0.898, 0.271, 0], r: [0.201, 0.237, 0.256], soft: 0.165 },
+      { at: HEAD, r: [0.336, 0.302, 0.368], soft: 0.195 },
+      { at: [1.086, 0.605, 0.175], r: [0.19, 0.158, 0.173], soft: 0.115 },
+      { at: [1.086, 0.605, -0.175], r: [0.19, 0.158, 0.173], soft: 0.115 },
+    ],
+    carve: ([, y]) => 0.005 - y,
+  },
+  {
+    // The edge of his foot, fine even where it comes to a point behind.
+    stuff: 'slug', paint: ['oat', 'moss'], bone: 'foot', near: 1, patch: ([, y]) => 0.083 - y,
+    also: { bone: 'tail', by: ([x]) => smooth(-x - 0.43) },
+    line: { path: (t) => [-1.61 + t * 2.83, 0.073, 0.06 * (1 - t) ** 4], r: 1, steps: 36, sides: 10 },
+    warp: ([x, y, z]) => {
+      const u = (x + 1.61) / 2.83, w = sin(31 * x + 8 * z)
+      const size = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * (0.49 + 0.47 * u)
+      return [x, 0.072 + (y - 0.073) * (0.07 * size + 0.007) + w * 0.006, z * size * (0.65 + 0.014 * w)]
+    },
+  },
+  {
+    stuff: 'slug', paint: ['moss', 'umber'], bone: 'hornR1', pair: true, patch: ([, y]) => 0.35 - y,
+    limb: { bones: ['hornR1', 'hornR2', 'hornR3'], long: 0.59, flush: true,
+      r: (t) => 0.05 + 0.073 * (1 - t) ** 3 + 0.041 * smooth((t - 0.64) / 0.31) },
+  },
+  {
+    stuff: 'cornea', paint: ['milk', 'iris', 'umber'], bone: 'eyeR', pair: true, table: 'tip',
+    bead: { at: O, r: [0.146, 0.155, 0.143], out: [1, 0, 0] },
+  },
+  {
+    // The little pair do the smelling.
+    stuff: 'slug', paint: ['oat', 'moss'], bone: 'lipR', near: 1, pair: true, table: 'lip',
+    patch: ([x]) => 0.036 - x,
+    line: { path: (t) => [0.272 * t, -0.06 * t + 0.078 * t * t, 0.178 * t],
+      r: (t) => (0.026 + 0.056 * (1 - t) ** 3 + 0.017 * smooth((t - 0.56) * 3)) * (1 - smooth((t - 0.87) * 8)),
+      steps: 12, sides: 9 },
+  },
+]
+const GARDEN = figure({
+  id: 'alp.snail', cell: 0.069, reach: 2.2,
+  bones: {
+    foot: O, head: HEAD, house: HOUSE, tail: [-0.68, 0.112, 0],
+    hornR1: O, hornR2: O, hornR3: O, hornL1: O, hornL2: O, hornL3: O,
+    eyeR: O, eyeL: O, lipR: O, lipL: O,
+  },
+  paints: {
+    moss: 0x99895c, oat: 0xccb883, umber: 0x665337, honey: 0xc17c36,
+    chestnut: 0x592414, milk: 0xccc4a9, iris: 0x925421,
+  },
+  face: { at: HEAD, size: 0, tall: 0, out: 0, mouth: { at: [1.21, 0.633, 0], wide: 0.196 } },
+  skins,
 })
-/** Round the mouth of his house. */
-function rimAt(t: number): V3 {
-  const a = t * Math.PI * 2, o = house(1), way = unit(add(house(1), house(0.985), -1)), out = unit([o[0] - HOUSE[0], o[1] - HOUSE[1], 0]), side: V3 = [way[1] * out[2] - way[2] * out[1], way[2] * out[0] - way[0] * out[2], way[0] * out[1] - way[1] * out[0]]
-  return add(add(add(o, way, 0.012), out, Math.cos(a) * THICK), side, Math.sin(a) * THICK)
-}
 
-const ME = {}
-export function snail(s: Sink, p: LiftPose): void {
-  const { now } = p, rides = p.does === 'rides', air = p.does === 'flies' || p.does === 'hops' || p.does === 'leaves'
-  const me = p.me ?? ME, own = Soft.of(me, now)
-  // How the wind stands against him: at a walk his feelers go where they like, at ten metres a second they lie on his house.
-  const fast = own.to('fast', rides ? clamp((Math.abs(p.v) - 2.5) / 6.5) : air ? 0.55 : 0, 5)
-  // Whatever he does not like he does from inside.
-  const shy = own.to('in', p.does === 'sits' || p.does === 'cross' ? 0.75 : clamp((p.danger - 0.3) * 1.6) * 0.55, 9), crawls = p.does === 'walks' || p.does === 'runs' || (p.does === 'there' && !p.asleep)
-  const wave = crawls ? Math.sin(now * 2.2) : 0, body = at({ o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, [0, 0, 0])
-  const b: Frame = sized(body, [1 + 0.045 * wave, 1 - 0.03 * wave + 0.008 * breath(now, 1), 1])
-  // Into the wind: his neck goes out in front, and trembles.
-  const shake = fast > 0.6 ? Math.sin(now * 41) * 0.006 * fast : 0
-  const stretch = 0.16 * fast - 0.3 * shy, lift = 0.03 * Math.sin(now * 1.1) + 0.1 * p.high - 0.13 * fast - 0.16 * shy - (p.asleep ?? 0) * 0.2
-  const neck = at(b, add(NECK, [stretch * 0.5, lift * 0.4 + shake, 0]), 0, 0, 0.1 * p.high - 0.1 * fast)
-  const still = at(b, add(HEAD, [stretch, lift + shake * 2, -0.35 * p.lean * 0.4]), 0, p.lean * 0.5, 0.12 * p.high - 0.16 * fast)
-  const sees = regard({ now, seed: 2, him: p.him ?? null, me }, still, 0.45)
-  const wants = p.does === 'waits' && p.wave ? 1 : 0
-  const head = at(still, [0, 0, 0], p.does === 'waits' || p.does === 'there' ? sees.turn * 0.8 : 0, 0, sees.nod * 0.4)
-  // Where his two eyes look: each has a will of its own, and only what is new brings them together.
-  const two = [1, -1].map((k, i) => { const t = now * 0.53 + i * 3.7, slot = Math.floor(t), pick = (n: number) => Math.sin((slot + n) * 12.99 + i * 78.2) ; return [pick(0) * 0.9, pick(5) * 0.55, k] as const })
-  const together = p.him && (p.does === 'waits' || p.does === 'there') ? 0.75 : fast * 0.9
-  const looks = two.map(([l, u], i) => [own.to(`left${i}`, l * (1 - together), 7), own.to(`up${i}`, u * (1 - together), 7)] as const)
-  const stems = [1, -1].map((k, i) => {
-    const root = atIn(head, [STALK[0] - HEAD[0], STALK[1] - HEAD[1], STALK[2] * k]), [l, u] = looks[i]!, sway = Math.sin(now * 1.3 + i * 2.1) * 0.06
-    const long = LONG * (1 - 0.72 * shy) * (1 - 0.6 * (p.asleep ?? 0)) * (1 + 0.06 * wants * Math.sin(now * 7 + i * 3))
-    // Up and a little out; into the wind they lie back, and whip.
-    const up: V3 = unit([0.16 + 0.16 * u + sway * 0.5, 1, k * 0.36 - l * 0.24 + sway]), flat: V3 = unit([-1, 0.34 + 0.05 * Math.sin(now * 23 + i), k * 0.3 + 0.05 * Math.sin(now * 31 + i * 2)])
-    const way = unit(mix3(up, flat, smooth(fast))), bent = add(mul(way, long * 0.5), [0.1 * (1 - fast) + 0.02, 0.17 * fast, k * 0.05])
-    const from = root, dir = (v: V3): V3 => add(atIn(head, v), head.o, -1), tip = add(from, dir(mul(way, long))), knee = add(from, dir(bent))
-    return { from, knee, tip, l, u, k }
-  })
-  // He is never in a hurry with his lids either.
-  const calm = p.does === 'waits' || p.does === 'there' ? 0.4 : 0.15, lids = Math.max(p.asleep ?? 0, blink(now * 0.45, 4), calm * (1 - fast) * (1 - wants), shy * 0.7) * (fast > 0.5 ? 0.0 : 1)
-  const eye = ({ tip, l, u, k }: (typeof stems)[number]): Frame => {
-    const turn = p.him && together > 0.5 ? sees.turn * 0.4 + sees.gaze[0] * 0.3 : -l * 0.9, f = at({ ...head, o: tip }, [0, 0, 0], turn - k * 0.12, 0, u * 0.5 + 0.1 * fast)
-    return sized(f, 1 + 0.16 * fast)
+function crawl(p: LiftPose) {
+  const { t, now, does, wave, squash, him, asleep = 0 } = p
+  const rides = does === 'rides', waits = does === 'waits', cross = does === 'cross'
+  const after = does === 'runs' || does === 'comes', goes = after || does === 'walks'
+  const wind = rides ? smooth(abs(p.v) / 10) : after ? 0.46 : 0
+  const air = does === 'flies' ? 1 : does === 'hops' || does === 'leaves' ? 0.65 : p.high
+  const scare = rides ? p.danger : 0, lean = clamp(p.lean, -0.74, 0.74)
+  const home = does === 'there'
+  const shrink = Math.max(asleep, does === 'sits' ? 1 - smooth(t / 0.63) : cross ? 0.62 : squash * 0.8)
+  const swing = sin(now * 1.75 + 1.4), inch = sin(now * (goes ? 11 : home ? 2.4 : 1.2))
+  const see = him && (waits || after) ? (1 - smooth((Math.hypot(...him) - 8) / 24)) * (1 - shrink) : 0
+  const left = him ? see * clamp(Math.atan2(-him[2], him[0] - HEAD[0]), -1.1, 1.1) : 0
+  const up = him ? see * clamp(Math.atan2(him[1] - 1.36, Math.hypot(him[2], him[0] - 1)), -0.7, 0.82) : 0
+  const look = 0.42 * left + (cross ? 0.3 * sin(t * 15) : 0.09 * swing) + 0.35 * clamp(p.point ?? 0, -1, 1)
+  const bounce = squash * (0.2 + 0.8 * sin(squash * Math.PI))
+  const foot = sized(turned(O, 0), [1 + 0.06 * bounce, 1 - 0.13 * bounce, 1 + 0.1 * bounce])
+  const bones: Partial<Record<Bone, Frame>> = { foot }
+  const lift = wave * (waits || after ? 1 : 0) * (1 - shrink)
+  const stretch = (goes ? 0.091 : home ? 0.047 : 0.016) * inch
+  bones.tail = at(foot, [-0.68 + stretch, 0.112, 0], 0.104 * swing, 0, -0.35 * air)
+  bones.house = at(foot, [-0.36 - stretch * 0.45, 0.8 - 0.044 * shrink, 0.084 * lean],
+    0.03 * inch, 0.37 * lean, 0.032 * inch + 0.06 * wind + scare * 0.085 * sin(now * 14))
+  const head = bones.head = at(foot, [
+    HEAD[0] + stretch + 0.19 * wind - 0.11 * shrink,
+    HEAD[1] + 0.15 * wind + 0.077 * lift + 0.022 * swing + 0.085 * air - 0.288 * shrink,
+    -0.116 * left - 0.22 * lean,
+  ], look, -0.6 * lean + 0.056 * swing, 0.22 * up + 0.18 * wind - 0.36 * shrink + 0.08 * swing)
+
+  for (const side of ['R', 'L'] as const) {
+    // One watches the mouse. The other has already seen lunch.
+    const k = side === 'R' ? 1 : -1, watch = k === (left > 0 ? -1 : 1)
+    const bob = sin(now * 2.18 + 1.66 * k), wave = watch ? 0 : lift * sin(now * 7.8)
+    const flutter = (wind + air) * sin(now * 22 + k * 1.64) * 0.049
+    const height = (0.571 + 0.061 * bob + 0.066 * wave + 0.078 * scare) * (1 - 0.75 * shrink)
+    const root = atIn(head, [-0.026, 0.173, 0.171 * k])
+    // When the wind takes them, lay the horns back over his crown towards the first whorl.
+    // Come up to the eye from below so he can still see straight ahead.
+    const back = atIn(bones.house, [0.896 + k * 0.021 + 0.014 * bob,
+      0.452 - k * 0.022 + 0.59 * flutter + 0.075 * air, k * (0.309 + 0.018 * bob)])
+    const eye = mix3(atIn(head, [
+      0.113 + 0.049 * bob - 0.2 * air,
+      height + flutter + 0.49 * wind,
+      k * (0.313 + 0.078 * cos(now * 1.4 + k) + 0.13 * wave + 0.076 * air) - 0.067 * left,
+    ]), back, wind)
+    const tip: V3 = [eye[0] + 0.031 * wind, eye[1] - 0.102 * wind, eye[2]]
+    const middle = mix3(atIn(head, [
+      0.114, 0.186 + height * 0.53 + 0.2 * air + flutter + 0.204 * wind,
+      k * (0.239 + 0.127 * wave) - 0.12 * lean,
+    ]), atIn(foot, [0.805, 1.085 + flutter + 0.125 * air - 0.088 * k * lean, k * 0.26 - 0.11 * lean]), wind)
+    const [a, b, c] = bow(root, middle, tip, head.z)
+    bones[`horn${side}1`] = a
+    bones[`horn${side}2`] = b
+    bones[`horn${side}3`] = sized(c, 1 - 0.28 * wind)
+    const glance = watch ? 0.54 * left - k * 0.13 : -k * (0.49 + 0.31 * bob)
+    const pitch = (watch ? 0.76 * up : 0.26 * swing - 0.17) * (1 - wind)
+    bones[`eye${side}`] = sized(at({ ...head, o: eye }, O,
+      glance * (1 - wind) - k * 0.239 * wind, 0, pitch + 0.08 * air - 0.09 * wind), 1 - 0.32 * shrink)
+    bones[`lip${side}`] = sized(at(head, [0.154, -0.047, 0.229 * k], -k * (0.21 + 1.31 * wind),
+      0.081 * bob, -0.28 + 0.23 * bob + flutter), 1 - 0.63 * shrink)
   }
-  const gape = Math.max(smooth((fast - 0.35) / 0.5) * (0.86 + 0.14 * Math.sin(now * 17)), air ? 0.9 : 0, wants * 0.42 * Math.max(0, Math.sin(now * 5)), p.asleep ? 0 : 0) * (1 - shy)
-  const jaw = at(head, [MOUTH[0] - HEAD[0], MOUTH[1] - HEAD[1], 0], 0, 0, 0.12)
-  const [r, l] = [stems[0]!, stems[1]!], [r1, r2, r3] = bow(r.from, r.knee, r.tip), [l1, l2, l3] = bow(l.from, l.knee, l.tip)
-  const feel = (k: number): Frame => at(head, [1.36 - HEAD[0], 0.6 - HEAD[1], 0.12 * k], k * (0.12 * Math.sin(now * 2.7 + k) - 1.4 * fast * 0.5), 0, 0.14 * Math.sin(now * 3.1 + k * 2) + 0.5 * fast)
-  show(s, SNAIL_FIGURE, {
-    body: b, tail: at(b, [-0.7, 0.1, 0], 0.1 * Math.sin(now * 0.7) - p.lean * 0.4, 0, 0), neck, head,
-    ...(gape > 0.08 ? { mouth: sized(jaw, [1, 0.25 + 0.95 * gape, 0.75 + 0.3 * gape]) } : { lip: jaw }),
-    stemR: r1, stemR2: r2, stemR3: r3, stemL: l1, stemL2: l2, stemL3: l3, eyeR: eye(r), eyeL: eye(l), feelR: feel(1), feelL: feel(-1),
-  }, { shut: lids, wide: fast, gaze: together > 0.5 ? [sees.gaze[0] * 0.6 + looks[0]![0] * 0.4, sees.gaze[1] * 0.6] : [0.1, 0] })
+  const open = clamp(wind * (0.94 + 0.06 * sin(now * 20)) + 0.56 * air + 0.34 * scare + 0.14 * lift)
+  return { bones, mien: {
+    open, wide: wind + scare * 0.24, shut: shrink, smile: cross ? -0.87 : p.wrong > 0.5 ? 0.08 : 0.86,
+  } }
 }
 
-export const SNAIL: Lift = { id: 'snail', at: [128, 128, 0], to: [158, 0, 100], tall: 1.42, weight: 0.8, draw: snail, bubble: 2.3 }
+/** By Codex: his house, his face, how he holds himself. What he does all day is in settle.ts. */
+export const SNAIL: Lift = {
+  id: 'snail', at: [-34, 111, 0], to: 'alp.snail.home', tall: 1.6, weight: 0.6, wide: 1.55,
+  draw(sink, pose) {
+    const { bones, mien } = crawl(pose)
+    show(sink, GARDEN, bones, mien)
+  },
+}

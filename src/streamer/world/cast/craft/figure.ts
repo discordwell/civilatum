@@ -21,7 +21,7 @@ import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sprout,
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
   'cotton', 'glaze', 'jelly', 'tinplate', 'ply', 'paper',
   'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water',
-  'pelt', 'wetskin', 'conch', 'quill', 'plume', 'chitin', 'wing', 'pearl'] as const
+  'pelt', 'wetskin', 'conch', 'quill', 'plume', 'chitin', 'wing', 'pearl', 'slug', 'cornea'] as const
 export type Stuff = typeof STUFFS[number]
 
 /** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */
@@ -156,6 +156,7 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
     lathe: s.lathe && { ...s.lathe, at: flip(s.lathe.at), axis: flip(s.lathe.axis) },
     sheet: s.sheet && { ...s.sheet, at: flip(s.sheet.at), out: flip(s.sheet.out), up: s.sheet.up && flip(s.sheet.up), outline: s.sheet.outline.map(([x, y]) => [-x, y] as const).reverse() },
     bead: s.bead && { ...s.bead, at: flip(s.bead.at), out: flip(s.bead.out) },
+    hair: s.hair && { ...s.hair, way: (p, n) => flip(s.hair!.way(flip(p), flip(n))), dense: at(s.hair.dense), long: typeof s.hair.long === 'function' ? at(s.hair.long)! : s.hair.long, stands: typeof s.hair.stands === 'function' ? at(s.hair.stands) : s.hair.stands },
     warp: s.warp && ((p) => flip(s.warp!(flip(p)))), also: s.also && { bone: bone(s.also.bone), by: at(s.also.by)! },
   }
 }
