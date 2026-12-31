@@ -86,7 +86,7 @@ function counts(me: TricksState, s: State, text: string): void {
   const n = (me.had[text] = (me.had[text] ?? 0) + 1), all = Object.keys(me.had).length
   const r = s.ride, [c, k] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   // Before him, beside his way; or wherever before him there is room for it.
-  const spot = ([[13, 3], [15, -3.5], [11, 6], [18, 0], [10, -7]] as const).map(([far, side]): V3 => [r.at[0] + c * far + k * side, F, r.at[2] - k * far + c * side]).find(([x, , z]) => free(x, z, 1.2) && edge(x, z) < -2)
+  const spot = ([[13, 3], [15, -3.5], [11, 6], [18, 0], [10, -7], [21, 4], [25, 2], [20, -8], [13, 12], [13, -13], [29, 0]] as const).map(([far, side]): V3 => [r.at[0] + c * far + k * side, F, r.at[2] - k * far + c * side]).find(([x, , z]) => free(x, z, 1.2) && edge(x, z) < -2)
   say(s, 'trick', n > 1 ? 2 : 3, r.at, clamp(all / 8), text)
   if (!spot) return
   me.pop = { text, under: n > 1 ? `no. ${n}` : `trick ${all}`, at: spot, yaw: Math.atan2(spot[2] - r.at[2], r.at[0] - spot[0]), tick: s.tick, till: s.tick + STAYS }

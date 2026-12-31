@@ -30,8 +30,8 @@ export interface IslandJury extends Jury {
   times: number
 }
 
-/** Beside the canvas, before the car that they mark. On the other side of it one rolls over the seesaws, and has the eye behind him there. */
-const HOME: V3 = [196, F + 5, -163.4]
+/** Between the cannon and the pins, from where they see the car that they mark, and stand before nothing that anybody wants to be in: beside the canvas they had stood right before the cannon (2026-12-31). */
+const HOME: V3 = [229, F + 5, -165]
 /** Where the eye is, about (ride/eye.ts): so far behind him and round to his right, and it comes round after him so soon; and so much
  * room they leave it on both sides, near him and for each metre behind him. */
 const EYE = { back: 15, round: 0.35, soon: 0.05, room: 6, more: 0.25 }
@@ -95,7 +95,7 @@ function lead(me: IslandJury, s: State): void {
   const looks = s.tick - me.seen < 260
   const sky = car && height(car)
   if (looks) {
-    // In the air beside him, as high as he is, to look him in the face. On the ground so far before him that all three are in the picture.
+    // In the air beside him, as high as he is, to look him in the face. On the ground before him and well to the side of where he goes, all three in the picture.
     const [c, n] = [Math.cos(r.yaw), Math.sin(r.yaw)]
     const beside = (far: number, aside: number): V3 => [him[0] + c * far + n * aside, clamp(him[1] + 1.5, F + 3.2, F + 34), him[2] - n * far + c * aside]
     // With the rim or something else right before him they would stand in his way: then on that side of him where there is room.
@@ -103,7 +103,7 @@ function lead(me: IslandJury, s: State): void {
       const [x, z] = clear(p[0], p[2])
       return Math.hypot(x - him[0], z - him[2])
     }
-    const [first, ...others] = me.air ? [beside(12, 8)] : [beside(18, 3), beside(8, 13), beside(8, -13)]
+    const [first, ...others] = me.air ? [beside(12, 8)] : [beside(16, 11), beside(9, 13), beside(9, -13)]
     me.to = !others.length || room(first) > 14 ? first : others.sort((a, b) => room(b) - room(a))[0]
     me.face = him
   } else {
