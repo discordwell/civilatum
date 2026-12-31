@@ -11,6 +11,19 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-31: he goes where one points him, and not where the road goes
+
+- **What** (`ride/lure.ts`, `ride/pull.ts`, `ride/wheel.ts`): with no key to the side
+  - whoever was steered within the last eight seconds and points within 0.52 rad (0.94 from close by) of a hat, a gift, somebody who waits, the mouth of a rail or the foot of a narrow way less than 26 m away is turned to it, at most 0.95 rad a second;
+  - whoever let go of a key held for four ticks or more and then points 0.26 rad off the road's way, and farther than when he pressed it, is not pulled back for four seconds (or until the road runs his way again), unless an edge or water is beside the road;
+  - whoever has not steered for eight seconds gets only what is within 0.3 rad and 2.4 m of his way, and is brought back to the road 34 m on;
+  - a thumb or a stick up to 0.3 aside is led in part, before only up to 0.1.
+  - On the mountain the arrow takes nobody down who has held a key to the side within the last minute (before: three falls since the last such key were enough).
+- **Why**: two strangers at their first ride: "what lies beside a road I can only reach by stopping and turning on the spot", seven times in ten minutes; "NO!! That was my mountain".
+- **Measured** (`ride/lure.check.ts`): 25 ticks of a key and then W: 70 % leave the road within five seconds, 26 before; only W: 20 % off it for more than two of ten seconds, 20 before; from 24 m away and 20 degrees beside something 57 % get it, 9 before; 10 degrees, 61 and 17. First minutes, W alone: the first gift after 18 s, 30 before.
+- **Expect**: more hats, gifts and riders in the first ten minutes, fewer who give up on one.
+- **What happened**:
+
 ## 2026-12-31: whoever can only hold W gets over the roof and onto the train, and the wire is the hard part
 
 - **What** (`isle/lines/`, `places/exit/`, `places/trail/`):
