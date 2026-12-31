@@ -29,8 +29,8 @@ export interface Sown {
 
 type Size = Sown['size']
 const sized = (rx: number, rz?: number): Size => (rz === undefined ? rx : [rx, rz])
-/** Here somebody has mown. */
-export const mown = (x: number, z: number, rx: number, rz?: number): Sown => ({ at: [x, z], size: sized(rx, rz), grass: 0.6, thick: 1 })
+/** Here somebody has mown: only what keeps its head down, or grows again in a week, stands in it. */
+export const mown = (x: number, z: number, rx: number, rz?: number): Sown => ({ at: [x, z], size: sized(rx, rz), grass: 0.6, thick: 1, flowers: { buttercup: 0, bellflower: 0, yarrow: 0, poppy: 0, cornflower: 0, sorrel: 0 } })
 /** Here nobody has. */
 export const high = (x: number, z: number, r: Size, grass = 6): Sown => ({ at: [x, z], size: r, grass, thick: 1 })
 /** Here feet go: earth, and what stands that. */

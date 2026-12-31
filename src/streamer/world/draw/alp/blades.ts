@@ -159,7 +159,7 @@ vec3 leafed(vec3 c, vec3 gone, vec3 n, vec3 way, float sun, float open_, float t
   vec3 front=c*max(l,0.)*(1.-.35*thin);
   // Against the sun most of it comes straight on: that is why grass burns when one looks into the light.
   float i2=into*into;
-  vec3 back=gone*max(-l*.82+.18,0.)*thin*(.55+1.5*i2*i2);
+  vec3 back=gone*max(-l*.82+.18,0.)*thin*(.68+2.1*i2*i2);
   vec3 h=halfway(way);
   float shine=pow(max(dot(n,h),0.),34.)*wax*(.25+.75*pow(1.-max(dot(-way,n),0.),3.));
   vec3 lit=glow*sun*(front+back+vec3(shine));

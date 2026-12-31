@@ -4,6 +4,19 @@ import { COMMON } from '../shade'
 import { BLOTS } from '../marks'
 import { LEAFLIGHT, PLACED } from './blades'
 
+/** A stalk that is held at its foot, `t` of the way up: where it is from there, which way it goes (T), and which way its plant is turned. Asks for PLACED before it. */
+export const STEMMED = `
+vec3 stemmed(vec2 at, vec4 r, vec4 k, float tall, float limp, float t, vec4 st, vec3 seen, out vec2 way, out vec3 T){
+  float turn=r.w*6.2832, own=k.x, flat_=clamp(st.z,0.,1.)*.9;
+  way=vec2(cos(turn),sin(turn));
+  vec2 lean=way*(.05+.16*k.z*k.z)+((blown(at,own)+rung_(at))*.62+st.xy*1.2+seen.xy*.6)*limp;
+  lean/=max(1.,length(lean)*.8);
+  float t2=t*t, l2=dot(lean,lean);
+  T=vec3(lean.x*2.*t,max((1.-1.14*l2*t2)*(1.-flat_),.05),lean.y*2.*t);
+  T/=length(T);
+  return vec3(lean.x*t2,(t-.38*l2*t2*t)*(1.-flat_),lean.y*t2)*tall;
+}`
+
 export const BLOOM_VERTEX = `
 layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
 layout(location=1) in vec4 norm;  // which way it faces, what it is made of
@@ -14,6 +27,7 @@ uniform vec2 whose;   // how it stands: 0 a flower, 1 grass in ear, 2 something 
 uniform vec3 stands;  // how high, from and to; how much larger it is far off
 uniform vec3 looks;   // up, to the sun, any way
 ${PLACED}
+${STEMMED}
 out vec4 P_m, N_t, C_a, Q_s;
 out vec2 lies_;
 flat out float own_;
@@ -27,7 +41,6 @@ void main(){
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   if(dot(b2,b2)>.5||(whose.x<1.5&&d<.9)) { none(); return; }
   vec3 seen=sight(at);
-  vec4 st=stirred(at);
   float tall=mix(stands.x,stands.y,k.w), least_=whose.x>1.5?1.:tall;
   // In high grass they stand as high as that, or nobody would see them.
   if(whose.x<.5&&g.x>2.) tall*=clamp(g.x*.92/stands.y,.75,1.25);
@@ -35,18 +48,9 @@ void main(){
   if(room(at,y)<min(least_,1.2)) { none(); return; }
   size*=mix(1.,whose.x>1.5?.8:.24,seen.z);
   tall*=whose.x>1.5?1.:size;
-  float turn=r.w*6.2832, own=k.x;
-  vec2 way=vec2(cos(turn),sin(turn));
-  vec2 wind=blown(at,own)+rung_(at);
-  float flat_=clamp(st.z,0.,1.)*.9;
-  vec2 lean=way*(.05+.16*k.z*k.z)+(wind*(whose.x>.5?.8:.62)+st.xy*1.2+seen.xy*.6)*whose.y;
-  lean/=max(1.,length(lean)*.8);
-  float t=min(pos.w,1.), t2=t*t, l2=dot(lean,lean);
-  // Its stalk as a rod that is held at its foot.
-  vec3 stem=vec3(lean.x*t2,(t-.38*l2*t2*t)*(1.-flat_),lean.y*t2)*tall;
-  vec3 T=vec3(lean.x*2.*t,max((1.-1.14*l2*t2)*(1.-flat_),.05),lean.y*2.*t);
-  T/=length(T);
-  float hangs=0.;
+  float t=min(pos.w,1.);
+  vec2 way;
+  vec3 T, stem=stemmed(at,r,k,tall,whose.y*(whose.x>.5?1.25:1.),t,stirred(at),seen,way,T);
   if(pos.w>1.5){
     // And its head looks where it likes.
     vec3 to=T*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.;
@@ -58,10 +62,18 @@ void main(){
   vec3 B=cross(A,T), o=pos.xyz;
   // Nothing is thinner than most of a pixel: a stalk as thin as it is would come and go as he rolls.
   float grows=mix(.82,1.18,k.z)*mix(1.,stands.z,smoothstep(20.,70.,d));
-  if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
+  bool band=dot(norm.xyz,norm.xyz)<.01;
+  if(band){
+    // Seen from across the path a stalk is a band that turns to whoever looks.
+    vec3 to=eye-vec3(at.x,y,at.y)-stem;
+    A=cross(T,to);
+    A/=max(length(A),.01);
+    B=vec3(0.);
+    o.x=sign(o.x)*max(abs(o.x),px*.5);
+  }else if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
   else o*=grows;
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
-  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=A*norm.x+T*norm.y+B*norm.z;
+  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
   float up=P.y-y, over_=max(g.x*.9-up,0.);
   float through=mix(through_(P.xz,up,b2),1.,whose.x<.5?.25*step(.95,t):0.);
   if(whose.x>1.5) through=flecks(at,through);
@@ -71,7 +83,7 @@ void main(){
   C_a=vec4(tint.rgb*(1.+(k.x-.5)*.22)*(1.+(vec3(r.x,k.z,r.y)-.5)*.1),under_(over_,1.)*(whose.x>1.5?.75:1.));
   Q_s=vec4(pos.xyz,sun);
   lies_=lies;
-  own_=own;
+  own_=k.x;
   gl_Position=vp*vec4(P,1.);
 }`
 
@@ -110,7 +122,7 @@ void main(){
       n=normalize(n+near_*(1.-dot_)*.7*vec3(o.x,0.,o.y));
     }else if(m==5.){
       float a=atan(Q_s.z,Q_s.x), dot_=length(fract(vec2(a*9./6.2832+floor(v*13.)*.5,v*13.))-.5);
-      c*=mix(1.,mix(1.35,.55,smoothstep(.15,.55,dot_)),near_);
+      c*=mix(1.,mix(1.2,.74,smoothstep(.15,.55,dot_)),near_);
     }
   }
   if(m==0.) wax=.1;

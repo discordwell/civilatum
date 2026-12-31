@@ -287,10 +287,19 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
     was('grass and water')
-    if (style === 'alp' && !wires) k.meadow.draw(k.map!.w, (p) => {
-      begin(p)
-      ground.bind(p, 4)
-    }, view, pace.level(), k.cover, cost, was)
+    if (style === 'alp' && !wires) {
+      // What of it stands before him hides him, and he is not seen through it: a mouse in the grass is no glass. On the line to him it lies down (alp/glsl.ts, `sight`).
+      gl.enable(gl.STENCIL_TEST)
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE)
+      gl.stencilMask(COVERS)
+      veil(true)
+      k.meadow.draw(k.map!.w, (p) => {
+        begin(p)
+        ground.bind(p, 4)
+      }, view, pace.level(), k.cover, cost, was)
+      gl.stencilMask(0xff)
+      gl.disable(gl.STENCIL_TEST)
+    }
     // On the weakest machines the edge that is painted has to do.
     if (set.hem && fine && !wires) for (const part of [null, ...pieces]) {
       const from = part ? k.cuts.carried(view, part) : view
