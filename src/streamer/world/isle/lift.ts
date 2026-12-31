@@ -335,7 +335,8 @@ export function lift(l: Lift): LiftActor {
           me.swept = undefined
           return go(me, s, 'comes')
         }
-        if (me.falls.length >= enough(l)) {
+        // The very first one puts up with everything: somebody who has never ridden falls more often than that.
+        if (me.falls.length >= enough(l) && !(l.moves && waitsFor(s, 'brought'))) {
           say(s, 'lift-cross', 3, me.at, 1, l.id)
           return go(me, s, 'cross')
         }

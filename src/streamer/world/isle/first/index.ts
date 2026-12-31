@@ -30,6 +30,8 @@ export { FIRST, firstOf, had, turnOf, waitsFor } from './state'
 const PATIENT = [[5.5 * 60, 4.6], [10 * 60, 11], [Infinity, 26]] as const
 /** Seconds after the title in which he nearly falls at the latest: then a ball of paper sees to it. And after which the title is no longer waited for. */
 const NEAR_BY = 4.5, TITLE_BY = 8
+/** Seconds after which the others come, whatever has become of the first one. */
+const ENDLESS = 100
 /** Seconds of silence after which one of them comes even while he has somebody to bring. */
 const SILENT = 6.2
 /** Up the mountain and under the map something of its own goes on, and nobody has to come. */
@@ -89,7 +91,7 @@ function looks(me: Me, s: State): void {
   if (title?.hit && !title.self) had(s, 'title')
   if (s.found.length) had(s, 'hat')
   if (meOf(s, FIRST_ONE)?.rode !== undefined) had(s, 'rider')
-  if (brought(s, FIRST_ONE)) had(s, 'brought')
+  if (brought(s, FIRST_ONE) || (me.had.rider !== undefined && s.tick - me.had.rider > ENDLESS * 60)) had(s, 'brought')
   // The window was there, and is gone again.
   if (story?.n && !story.show) had(s, 'window')
   if (s.gifts?.in) had(s, 'gift')

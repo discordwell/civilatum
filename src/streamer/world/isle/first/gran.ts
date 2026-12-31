@@ -14,7 +14,7 @@ import { clearAhead } from './toys'
 /** Seconds she sails, from so high up; and so many metres ahead of where he will be by then. */
 const SAILS = 2.9, HIGH = 26, AHEAD = 15
 /** Metres along the road to her beach from which on she thinks of it, and seconds after he has brought the first one home at which she comes wherever he is. */
-const NEARBY = 330, LATE = 45
+const NEARBY = 330, LATE = 30
 /** Out of the way until then. */
 const AWAY: V3 = [2400, 40, 2400]
 /** How often she tries. */
