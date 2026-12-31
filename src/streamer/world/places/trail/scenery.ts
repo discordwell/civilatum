@@ -154,6 +154,7 @@ export function* scenery(site: Site): Generator<void, void, void> {
   }
   // On its far side, where one reads it and it is never before the eye.
   sign(site, 'OXEN DO NOT SWIM', 'wood', -210.4, 81.8, { yaw: -2.5 })
+  site.spot('oxen', -210.4, 81.8, -2.5)
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, LOG.from, LOG.to, 3)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
