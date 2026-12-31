@@ -25,10 +25,10 @@ export function dry(s: Sink, o: V3, way: V3, to: V3, n: V3, long: number, wide: 
     d = unit(add(d, to, 0.5 / bits))
   }
 }
-export type Coat = (u: number, v: number) => V3
-export interface Laid { /** Pieces of the coat along u and v. */ nu: number; nv: number; /** How many blades lie on it, and how long they are. */ many: number; long: number; seed: number; /** The way they hang, at a point of it. */ hangs?: V3; wild?: number; wide?: number; /** Under its edge it is dark. */ deep?: (u: number, v: number) => number; under?: boolean }
+type Coat = (u: number, v: number) => V3
+interface Laid { /** Pieces of the coat along u and v. */ nu: number; nv: number; /** How many blades lie on it, and how long they are. */ many: number; long: number; seed: number; /** The way they hang, at a point of it. */ hangs?: V3; wild?: number; wide?: number; /** Under its edge it is dark. */ deep?: (u: number, v: number) => number; under?: boolean }
 /** A coat of hay over a formula, u and v from 0 to 1. Its outer side is the one that looks up; with `under` the one that looks down. */
-export function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 0], wild = 0.7, wide = 0.05, deep = () => 0, under }: Laid): void {
+function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [0, -1, 0], wild = 0.7, wide = 0.05, deep = () => 0, under }: Laid): void {
   const [o, p, q] = [shape(0.5, 0.5), shape(0.52, 0.5), shape(0.5, 0.52)], up = cross(sub(q, o), sub(p, o))[1] > 0, at: Coat = up === !under ? shape : (u, v) => shape(u, 1 - v)
   const grid = Array.from({ length: nu + 1 }, (_, i) => Array.from({ length: nv + 1 }, (_, j) => at(i / nu, j / nv)))
   skin(s, grid, (i, j) => { const k = deep((i + 0.5) / nu, (j + 0.5) / nv), c = mix3(mix3(PALE, GREEN, clamp(0.5 + 0.7 * hills(i / 3.1 + seed, j / 2.3, 4))), DUN, 0.1 + 0.3 * dice(i * 31 + j * 7 + seed)); return mix3(mul(c, wide > 0.08 ? 1 : 0.88), UNDER, k) as RGB }, ALP.straw, false)
@@ -42,7 +42,7 @@ export function coat(s: Sink, shape: Coat, { nu, nv, many, long, seed, hangs = [
 }
 
 /** How a rack stands: its frame on the ground, and its ridge from one end to the other in the axes of the map. */
-export interface Stands { f: Frame; y: number; ridge: [V3, V3] }
+interface Stands { f: Frame; y: number; ridge: [V3, V3] }
 export function stands(site: Pick<Site, 'land'>, { at: [x, z], yaw, long, high }: Rack): Stands {
   const y = site.land(x, z), f = turned([x, y, z], yaw)
   return { f, y, ridge: [place(f, [-long, high, 0]), place(f, [long, high, 0])] }

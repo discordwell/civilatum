@@ -16,7 +16,7 @@ export const meadow: Place = {
   *build(site: Site) {
     layGreg(site, GREG)
     yield
-    site.way({ id: 'through', pull: 7, points: THROUGH.map(([x, z]): V3 => [x, site.land(x, z), z]) })
+    site.way({ id: 'through', pull: 9, points: THROUGH.map(([x, z]): V3 => [x, site.land(x, z), z]) })
     storm(site)
     site.lure({ id: 'meadow.through', at: [-88, site.land(-88, -172.4), -172.4], way: -0.45, far: 24, hits: 3 })
     site.spot('gate', -66, -184, 0)

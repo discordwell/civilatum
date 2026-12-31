@@ -23,7 +23,7 @@ interface Flight {
   /** He has let go of Space since it took him: the next time he presses it he lets go of the parachute. */
   free: boolean
 }
-export interface StormMe {
+interface StormMe {
   /** When the first of them burst, and where. */
   since: number; at: readonly [x: number, z: number]
   held: number
@@ -150,7 +150,7 @@ const actor = (site: Site): Actor<StormMe> => ({
 /** One of them, a hand larger than life. */
 const seed = (id: string, light: number): Prop => {
   const draws = (hairs: number, wide: number) => (s: Sink): void => {
-    const c: RGB = [1 * light, 0.9 * light, 0.72 * light], long = 0.36, r = 0.19
+    const c: RGB = [1.16 * light, 0.95 * light, 0.84 * light], long = 0.36, r = 0.19
     s.room(hairs * 6 + 12)
     const three = (a: V3, b: V3, e: V3, tint: RGB): void => { for (const [p, q, t] of [[a, b, e], [a, e, b]] as const) for (const o of [p, q, t]) s.corner(o[0], o[1], o[2], 0, 1, 0, tint, STUFF.glow) }
     three([-0.02, 0.05, 0], [0.02, 0.05, 0], [0, -0.08, 0], [0.34 * light, 0.24 * light, 0.13 * light])
@@ -160,7 +160,7 @@ const seed = (id: string, light: number): Prop => {
       three([0, long - 0.01, 0], [x * r - z * wide, long + 0.07, z * r + x * wide], [x * r + z * wide, long + 0.085, z * r - x * wide], c)
     }
   }
-  return { id, draw: draws(18, 0.0045), between: { upto: 24, draw: draws(9, 0.012) }, far: draws(5, 0.034), plain: 7, seen: 90 }
+  return { id, draw: draws(20, 0.0035), between: { upto: 30, draw: draws(11, 0.007) }, far: draws(6, 0.022), plain: 12, seen: 90 }
 }
 const BY_DAY = seed('meadow.seed', 1.05), BY_NIGHT = seed('meadow.seed.night', 0.3)
 /** So many over the clearing, and so many round him; and how long those hang there, in seconds. */
@@ -198,7 +198,7 @@ function silk(o: V3, s: State, shot: Shot): number {
   return (0.62 + 0.75 * into ** 4) * (1 - 0.82 * night)
 }
 /** The parachute of a clock, as large as it has to be for him: its seed hooked under his helmet, a thread, and a crown of silk three metres and a half across. `f`: its foot, and which way up. */
-export function parachute(sink: Sink, f: Frame, s: State, shot: Shot, much = 1): void {
+function parachute(sink: Sink, f: Frame, s: State, shot: Shot, much = 1): void {
   const y = unit(f.y), x = unit(cross(Math.abs(y[0]) > 0.9 ? [0, 0, 1] : [1, 0, 0], y)), z = cross(x, y), long = 2.9 * much, crown = add(f.o, y, long), t = s.tick / 60
   const k = silk(crown, s, shot), c: RGB = [1.02 * k, 0.97 * k, 0.86 * k], px = Math.max(0.012, Math.hypot(...sub(shot.at, crown)) * 0.0011)
   const thread = (a: V3, b: V3, wide: number, ends: number, tint: RGB): void => {
