@@ -1,6 +1,6 @@
 // The numbers of the alp's own air, for every shader of the style `alp`: its sky as a table of fifteen colours, the light on its peaks and on the sea of clouds, and where that has drifted to.
 import type { RGB, V3 } from '../../types'
-import { airAt, sunsAt, type AlpAir } from '../../alp/hours'
+import { airAt, SUNS, sunsAt, type AlpAir } from '../../alp/hours'
 import type { GL } from '../gpu'
 import { skyAt } from './scatter'
 
@@ -21,6 +21,7 @@ layout(std140) uniform Alp {
   vec4 alpHollow;    // the sky on them; how many stars
   vec4 alpDeep;      // what is left of it down in them; how much mist lies in the hollows of the pasture
   vec4 alpSuns;      // how much there is of each of the four baked suns
+  vec4 alpTo;        // towards what lights the peaks: a little more from the side than the sun one sees
   vec4 alpDrift;     // how far the clouds have gone, x and z; how much comes up over the edge; 1 if there is a picture of the sea for this eye
 };
 const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
@@ -42,7 +43,7 @@ vec3 alpSky(vec3 d){
   return sky+alpFlare.rgb*alpFlare.w*wide*(.3+.7*exp(-up*3.2));
 }
 `
-const FLOATS = (HEIGHTS * 3 + 8) * 4
+const FLOATS = (HEIGHTS * 3 + 9) * 4
 
 /** The table for one hour. */
 export function table({ airy, bright, tint, full }: Pick<AlpAir, 'airy' | 'bright' | 'tint' | 'full'>): RGB[] {
@@ -50,7 +51,9 @@ export function table({ airy, bright, tint, full }: Pick<AlpAir, 'airy' | 'brigh
   for (const c of [-1, 0, 1]) for (let i = 0; i < HEIGHTS; i++) {
     const y = Math.max((i / (HEIGHTS - 1)) ** 2, 0.004), flat = Math.sqrt(Math.max(1 - y * y, 0)), s = skyAt([flat * c, y, flat * Math.sqrt(1 - c * c)], sun)
     // The colours of it are fuller on a film than they are.
-    const c3 = [0, 1, 2].map((k) => s[k as 0] * bright * tint[k as 0]), grey = c3[0]! * 0.25 + c3[1]! * 0.65 + c3[2]! * 0.1
+    // What somebody has put into it is at the horizon; opposite the sun, a hand higher, it is rose.
+    const low = 1 - i / (HEIGHTS - 1), rose = c < 0 ? [1.16, 0.93, 1.08] : [1, 1, 1]
+    const c3 = [0, 1, 2].map((k) => s[k as 0] * bright * tint[k as 0] ** low * (i === 1 || i === 2 ? rose[k]! : 1)), grey = c3[0]! * 0.25 + c3[1]! * 0.65 + c3[2]! * 0.1
     out.push(c3.map((v) => Math.max(0, grey + (v - grey) * full)) as unknown as RGB)
   }
   return out
@@ -75,13 +78,15 @@ export function alpAir(gl: GL) {
         put(o + 3, a.crest, a.cirrus)
         put(o + 4, a.hollow, a.stars)
         put(o + 5, a.deep, a.mist)
-        d.set(sunsAt(at), (o + 6) * 4)
-        d[(o + 7) * 4 + 2] = a.wisps
+        const much = sunsAt(at), to = SUNS.reduce((sum, s, i) => sum.map((v, k) => v + s[k as 0] * much[i as 0]) as unknown as V3, [0, 0, 0] as V3), l = Math.hypot(...to) || 1
+        d.set(much, (o + 6) * 4)
+        put(o + 7, [to[0] / l, to[1] / l, to[2] / l], 0)
+        d[(o + 8) * 4 + 2] = a.wisps
         was = at
       }
-      d[(o + 7) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
-      d[(o + 7) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
-      d[(o + 7) * 4 + 3] = seen
+      d[(o + 8) * 4] = (seconds * SEA.wind[0]) % (SEA.tile * 8)
+      d[(o + 8) * 4 + 1] = (seconds * SEA.wind[1]) % (SEA.tile * 8)
+      d[(o + 8) * 4 + 3] = seen
       gl.bindBufferBase(gl.UNIFORM_BUFFER, SLOT, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },

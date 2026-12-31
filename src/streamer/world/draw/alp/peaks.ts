@@ -121,15 +121,15 @@ float ground_(vec2 p, float px, out float furrow){
 float woods(vec2 p, float h, float steep_){ return smoothstep(.12,-.06,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.)))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
 /** Spruces: each a cone. */
 float spruces(vec2 p, out float own){
-  const float APART=88.;
+  const float APART=118.;
   vec2 q=p*APART, i=floor(q), f=q-i;
   float h=0.; own=.5;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
     vec2 o=vec2(x,y), t=toss(i+o), c=o+t-f;
-    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.5);
+    float tall=.45+.55*fract(t.x*17.3+t.y*5.1), m=tall*(1.-length(c)*1.55);
     if(m>h){ h=m; own=fract(t.x*31.7+t.y*13.3); }
   }
-  return h*.032;
+  return h*.03;
 }
 `
 const POLAR = `
@@ -271,12 +271,12 @@ vec3 peaked(vec3 c, vec3 d, float px){
   n.y=sqrt(max(1.-dot(n,n),.02));
   // What it is made of.
   float k=m.b;
-  vec3 wood=mix(vec3(.012,.022,.014),vec3(.045,.07,.028),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.105,.098,.1),vec3(.3,.27,.25),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
+  vec3 wood=mix(vec3(.008,.015,.011),vec3(.034,.05,.024),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.105,.098,.1),vec3(.3,.27,.25),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
   vec3 paint=mix(mix(wood,meadow,smoothstep(.17,.26,k)),mix(rock,snow,smoothstep(.7,.92,k)),smoothstep(.28,.4,k));
   float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
   // The shadow of the earth climbs up them, soft at its edge.
   if(alpPeak.w>0.) sun_*=smoothstep(-.35,.55,(high-alpPeak.w*(18.+r))/.9);
-  float l=dot(n,discNight.xyz);
+  float l=dot(n,alpTo.xyz);
   // Snow is not a wall: light goes into it and comes out round the corner.
   float falls=mix(max(l,0.),smoothstep(-.25,1.,l)*.92,white*.6);
   vec3 lit=paint*(alpPeak.rgb*sun_*falls+alpPeakSky.rgb*(.62+.38*n.y)+(alpPeak.rgb*.05+alpPeakSky.rgb*.12)*(1.-n.y));
