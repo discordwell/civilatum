@@ -13,8 +13,8 @@ import { onTrack } from '../ball'
 
 // He who sees that somebody has gone over the edge, has him thrown back, and counts.
 
-/** `fell`: he lies there. `keys`: for how many ticks he has held D, or A (less than 0). */
-type Me = Referee & { off: Off | null; fell: boolean; keys: number }
+/** `fell`: he lies there. `keys`: for how many ticks he has held D, or A (less than 0); `faces`: and faced the valley. */
+type Me = Referee & { off: Off | null; fell: boolean; keys: number; faces: number }
 /** So far past the edge of the road he is over it: at once if he is falling that way, and else where the ground drops away. Whoever has caught himself out there rolls back on. */
 const OVER = { tipping: 0.9, upright: 2.3, tips: 0.35 }
 /** Who was not on it within so many ticks has not come from there; and past the last act nobody is over any edge, in metres. */
@@ -22,8 +22,9 @@ const ON = 200, LAST = ACTS.at(-1)!.to + 4
 /** Whoever has faced down the road for so many ticks wants to go down, and may leave it where he likes; before that he has only spun round, or is at least set down again as he faced (acts.ts, `goesDown`). */
 const DOWN = 240
 /** Whoever points so far out over its edge, in radians, has held the key there for so many ticks, and does not let go of it while he falls, wants off: what has caught him throws him on down, and there
- * he rides on. "No way out but forward" (a stranger, 2026-12-31). A key held too long is no wish: whoever has only steered too far lets go of it as he falls. And not off the last two acts: too much would be lost. */
-const OUT = 0.4, HOLDS = 12
+ * he rides on. "No way out but forward" (a stranger, 2026-12-31). A key held too long is no wish: whoever has only steered too far lets go of it as he falls. And so does whoever has turned to the valley, upright,
+ * for so many ticks (`FACES`), and goes over with W and nothing else. But not off the last two acts: too much would be lost. */
+const OUT = 0.4, HOLDS = 12, FACES = { out: 0.95, ticks: 22, lean: 0.35 }
 /** On the first slope he leans to the brink and no farther, as a part of the lean at which it would go over. */
 const LEANS = 0.86
 /** The bite in the terrace under the ramp: whoever rolls past its foot is down in there, between steep walls. By metres along and aside, and so deep. */
@@ -38,7 +39,7 @@ const LETS = 3
 
 const referee: Actor<Me> = {
   id: WAY_ID, at: [0, 25, 0], wakes: 135, seen: 160,
-  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), alone: 0, on: -1e4, off: null, steered: -1e4, up: -1e4, spills: [], again: 0, rose: -1e4, best: 0, knows: 0, fell: false, keys: 0 }),
+  begin: () => ({ act: -1, since: 0, falls: ACTS.map(() => 0), alone: 0, on: -1e4, off: null, steered: -1e4, up: -1e4, spills: [], again: 0, rose: -1e4, best: 0, knows: 0, fell: false, keys: 0, faces: 0 }),
   step(me, s, w) {
     if (s.ride.kind !== 'wheel') return
     counts(me, s)
@@ -62,6 +63,8 @@ const referee: Actor<Me> = {
     const high = p[1] - (s.fall ? 0.6 : 0) - here.at[1]
     const half = halfAt(k, here.d)
     const faces = Math.cos(s.ride.yaw - here.yaw) > -0.2
+    const off = wrap(here.yaw - s.ride.yaw) * (Math.sign(here.aside) || 1)
+    me.faces = !s.fall && !s.ride.air && off > FACES.out && off < Math.PI - 0.6 && Math.abs(s.ride.lean) < FACES.lean && s.input.drive > 0 ? me.faces + 1 : 0
     // He who rolls down the mountain may leave where he likes.
     const down = !s.fall && !faces && s.tick - me.up > DOWN
     const tips = s.fall || s.ride.lean * Math.sign(here.aside * Math.cos(s.ride.yaw - here.yaw) || 1) > OVER.tips
@@ -126,6 +129,12 @@ const referee: Actor<Me> = {
 function counts(me: Me, s: State): void {
   const lean = Math.sign(Math.round(s.input.lean * 2))
   me.keys = lean ? (lean * me.keys > 0 ? me.keys + lean : lean) : 0
+  if (s.fall || s.held) me.up++
+  // By his paws he comes up again the way the road goes up: the other way he had been over the edge once more, and that time was taken for somebody who wants down (one climb in eighty).
+  if (s.hang && s.hang.tick === s.hang.since && s.hang.phase === 'over' && !goesDown(s)) {
+    const here = locate(s.hang.edge, 8)
+    if (here && Math.cos(s.hang.yaw - here.yaw) < 0) s.hang.yaw = wrap(s.hang.yaw + Math.PI)
+  }
   // Rolled flat by a ball he lies there as well.
   const lies = !!s.fall || s.act?.kind === 'sticker'
   const d = lies && me.fell ? null : locate(s.ride.at, 9)?.d ?? null
@@ -156,10 +165,11 @@ function ontoIt(r: Wheel, here: Here): void {
 
 /** He holds the key that led him over the edge until what has caught him lets go of him: then it goes on down with him. */
 function wantsOff(me: Me, off: Off, s: State, w: World): void {
-  if (!off.holds || s.ride.kind !== 'wheel') return
-  if (off.holds * me.keys <= 0) return void (off.holds = 0)
-  if (s.tick - off.tick < off.leaves * 60 - 1) return
-  off.holds = 0
+  if (s.ride.kind !== 'wheel') return
+  if (off.holds && off.holds * me.keys <= 0) off.holds = 0
+  if (off.goes && (off.goes * me.keys < 0 || s.input.drive <= 0)) off.goes = 0
+  if ((!off.holds && !off.goes) || s.tick - off.tick < off.leaves * 60 - 1) return
+  off.holds = off.goes = 0
   const here = locate(s.fall?.from.at ?? s.ride.at, 12)
   if (!here) return
   const { at, yaw } = offIt(w, here)
@@ -182,6 +192,8 @@ function over(me: Me, s: State, w: World, k: number, here: Here, to: Seat = goes
   if (goesDown(s) && Math.cos(s.ride.yaw - here.yaw) < -0.3) to = { ...(ACTS[k]!.hole ? beforeAct(k) : to), yaw: wrap(to.yaw + Math.PI) }
   me.off = begin(s, k, i, all[i]!.top, gives(all[i]!), to.at, to.yaw, inward ? [here.go[2], 0, -here.go[0]] : [-here.go[2], 0, here.go[0]])
   me.off.holds = points ? side : 0
+  me.off.goes = me.faces > FACES.ticks && k < STORM ? side : 0
+  me.faces = 0
   me.off.from = looksFrom(w, me.off)
   s.held = WAY_ID
 }

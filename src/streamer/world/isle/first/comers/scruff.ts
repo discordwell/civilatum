@@ -56,12 +56,13 @@ export function helps(s: State): boolean {
   return !!asks(s) || (offers(s) && flat(MAT.at, s.ride.at) < MAT.near)
 }
 /** The doormat (places/heap/mat.ts): half of it along x and z; at its upper end the arrow waits, where whoever stands on it sees it; from so near it waits over it, and so far off or so far up the road it has waited in vain. */
-const MAT = { at: [12.2, 7.3, 95.1] as V3, half: [8.6, 3] as const, waits: [17.6, 11.6, 92] as V3, near: 24, gone: 38, past: 38 }
+const MAT = { at: [12.2, 7.3, 95.1] as V3, half: [8.6, 3] as const, waits: [17.6, 12.7, 92] as V3, near: 24, gone: 38, past: 38 }
 /** He has been farther up than the first slope. */
 const offers = (s: State): boolean => (refereeOf(s)?.best ?? 0) > JOY.to
-const onMat = ([x, , z]: V3): boolean => Math.abs(x - MAT.at[0]) < MAT.half[0] + 0.8 && Math.abs(z - MAT.at[2]) < MAT.half[1] + 1.2
-/** He stands: slower than this for so many ticks. */
-const STILL = { v: 0.9, ticks: 24 }
+/** On it, and all that looks like it from behind him: at its edge, well inside the blue frame as he saw it, a stranger had stood and hopped for two seconds, and nothing had happened (2026-12-31). */
+const onMat = ([x, , z]: V3): boolean => Math.abs(x - MAT.at[0]) < MAT.half[0] + 2.6 && Math.abs(z - MAT.at[2]) < MAT.half[1] + 2.8
+/** He stands, or all but stands: slower than this for so many ticks, and it is no matter if he moves a little in between. */
+const STILL = { v: 1.6, ticks: 22 }
 const isFreeOrSwims = (s: State): boolean => isFree(s) || (s.ride.kind === 'wheel' && s.ride.wet >= 0.3 && !s.fall && !s.held && !s.rail)
 
 /** Back on the ring road, where he is nearest to it, and on he goes the way he went. */
@@ -95,7 +96,7 @@ function waits(c: Comer, s: State): boolean {
   if (!idles(s) || s.held || storyOf(s)?.show || flat(at, MAT.at) > MAT.gone || (locate(at, 6)?.d ?? 0) > MAT.past) return false
   if (!me.move) me.at = [MAT.waits[0], MAT.waits[1] + 0.35 * Math.sin(secs(c, s) * 5), MAT.waits[2]]
   // For how long he has stood still there.
-  c.m = onMat(at) && Math.abs(v) < STILL.v && isFree(s) ? c.m + 1 : 0
+  c.m = onMat(at) && Math.abs(v) < STILL.v && isFree(s) ? c.m + 1 : Math.max(0, c.m - 2)
   if (c.m < STILL.ticks && !(onMat(at) && isFree(s) && s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'squeak'))) return true
   const to = refereeOf(s)!.best
   c.goes = { how: 'up', d: locate(at, 30)?.d ?? 20, to, waits: false }
@@ -183,7 +184,8 @@ export const scruff: ComerKind = {
     const t = secs(c, s), [x, y, z] = MAT.at
     marked(sink, turned([x, y + 0.25, z], 0.03), [MAT.half[0] + 0.5, 0.12, MAT.half[1] + 0.5], s.tick / 60, undefined, 0.09)
     sign.clear()
-    const at: V3 = [MAT.waits[0], y + 2.7, MAT.waits[2]]
+    // So high that he rides through under it.
+    const at: V3 = [MAT.waits[0], y + 4.7, MAT.waits[2]]
     drawTag(sign, [0, 0, 0], [shot.at[0] - at[0], 0, shot.at[2] - at[2]], 'Put Back', Math.min(t, 1), 9)
     stamp(sink, sign, turned(at, 0), 1.9)
   },

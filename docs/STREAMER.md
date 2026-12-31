@@ -486,7 +486,7 @@ Nobody has to do anything on the island:
   first plank before you and shows what it does, and your two keys stand in the picture before anything has pushed you, and again in each act you have not been through yet, a moment before it pushes. **What you have reached stays yours:** whoever goes over an edge falls into something soft and is thrown back, within 3.5 s, a few
   metres before that, onto the same plank or canvas, with his face up the road, and for two and a half seconds nothing hits him; a tyre that comes just then leaps over him. At a spot where you fall again it pushes less, the third time the keys are
   there, and the fifth time the arrow lifts you over it and whistles. Whoever holds only W sees five acts, and then hangs from the arrow until he presses A or D: nobody is carried to the top. Whoever is back at the doormat and stands still there, or squeaks, is put back where he had got
-  to: `Put Back` stands over it. Whoever wants off keeps the key down that led him over the edge: what catches him throws him on down. Hats and Grandma make it
+  to: `Put Back` stands over it. Whoever wants off keeps the key down that led him over the edge, or turns to the valley and rides over it: what catches him throws him on down, into the meadow. Hats and Grandma make it
   push harder; in 1.0 everything pushes a quarter harder than in the beta and comes sooner. The way and all that pushes him have their colour while the mountain is still a grey
   plan. The other ways up, the pad, the tape and the cannon, are as they were.
   The beetle pushes his ball of paper up the outer side of it, and the middle is free. Where the road is gone he takes his hat off to whoever wants past, waits until nobody is on there or being thrown back,

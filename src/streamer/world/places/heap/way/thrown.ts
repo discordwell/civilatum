@@ -32,6 +32,8 @@ export interface Off {
   onHead: boolean
   /** The key that led him over the edge, 1 D and -1 A, as long as he has not let go of it: he wants off (referee.ts). */
   holds: -1 | 0 | 1
+  /** He had turned to the valley and gone over with W: he wants off as well, if he does not brake or steer back. */
+  goes?: -1 | 0 | 1
   /** From where one sees all of it (eye.ts): so much farther along the way, out and up than usual. */
   from?: [number, number, number]
 }

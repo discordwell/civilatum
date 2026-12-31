@@ -111,11 +111,21 @@ describe('the way up the Heap', () => {
       const s = at(236)
       run(s, { drive: 1 }, 0.2)
       s.ride.yaw += Math.PI
-      if (turned) run(s, { drive: 1 }, 1.1)
+      if (turned) refereeOf(s)!.up = s.tick - 200
       Object.assign(s.ride, { lean: 1.3, leanV: 2, help: 0 })
       run(s, {}, 1, (q) => !!q.fall)
       run(s, {}, 6, (q) => !q.fall)
       expect(Math.sign(Math.cos(s.ride.yaw - locate(s.ride.at)!.yaw)), turned ? 'going down' : 'spun round').toBe(turned ? -1 : 1)
+    }
+  })
+
+  it('has him haul himself up by his paws with his face up the road', () => {
+    for (const d of [269, 271, 272]) {
+      const s = at(d)
+      expect(run(s, { drive: 1, lean: 1 }, 3, (q) => !!q.hang), `from ${d} m`).toBe(true)
+      run(s, (q) => ({ drive: 1, lean: q.tick % 20 < 10 ? -1 : 0 }), 5, (q) => !q.hang)
+      expect(s.fall).toBeNull()
+      expect(Math.cos(s.ride.yaw - locate(s.ride.at)!.yaw), `from ${d} m`).toBeGreaterThan(0)
     }
   })
 
@@ -234,5 +244,12 @@ describe('the way up the Heap', () => {
       run(s, { drive: 1 }, 1.5)
       expect(refereeOf(s)!.off).toBeNull()
     }
+  })
+  // "First I got down by holding d, now with w alone I am thrown back up. From here I was nearer to the meadow than to the road."
+  it('lets whoever has turned to the valley and rides over the edge with W come down there too', () => {
+    const s = at(126)
+    Object.assign(s.ride, { at: beside(126, -2.6, 0.1), yaw: yawOf(onTrack(ROUTE, 126).go) - 1.5, v: 2 })
+    run(s, { drive: 1 }, 12, (q) => !q.fall && !q.held && !q.ride.air && (locate(q.ride.at, 60)?.aside ?? 99) > 9)
+    expect(locate(s.ride.at, 60)?.aside ?? 99).toBeGreaterThan(9)
   })
 })
