@@ -6,6 +6,7 @@ import type { Eye, Input, Lens, MapDef, Site, State, V3, Wheel, World } from '..
 import { create, step } from './engine'
 import { eyeOf } from './eye'
 import { lentOf } from './lent'
+import { narrow } from './narrow'
 import { park } from './park'
 
 // What two strangers wrote down at their first ride (2026-12-31): each time they could not see where they were going.
@@ -55,6 +56,22 @@ it('does not look past the edge of a board that fills the picture for longer tha
   let [run, most] = [0, 0]
   ride(w, s, 480, { drive: 1 }, (e) => { most = Math.max(most, (run = covered(w, e, Math.hypot(...sub(him(s), e.at)) - 1.2) > 1 / 8 ? run + 1 : 0)) })
   expect(most / 60).toBeLessThan(0.2)
+})
+
+it('goes through a gate after him without its side before the lens, at whatever angle he turns off', () => {
+  // Third link, P4636 and P10776 (2026-12-31): half of an upright picture was the post he had just passed. A gate far from where the others ride: it is known to every world here.
+  const Z = 44, [wide, thick] = [8, 1]
+  const w = field((site) => {
+    narrow({ x: 0, z: Z, yaw: 0, wide, long: 2 * thick, low: 4.5 })
+    site.draw((o) => { for (const k of [-1, 1]) box(o, { ...WORLD, o: [0, 5, Z + k * (wide / 2 + 3)] }, [thick, 5, 3], [1, 1, 1]) }, { solid: true })
+  })
+  for (const [aside, yaw] of [[0, -0.3], [3.4, 0.25], [-3.4, -0.25], [-2.5, 0.3]] as const) {
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [-17, 0, Z + aside + Math.tan(yaw) * 17], yaw } })
+    ;(s.ride as Wheel).v = 7
+    let [run, most] = [0, 0]
+    ride(w, s, 260, { drive: 1 }, (e) => { most = Math.max(most, (run = covered(w, e, Math.hypot(...sub(him(s), e.at)) * 0.66) > 1 / 3 ? run + 1 : 0)) })
+    expect(most / 60, `${aside} metres beside the middle, turned by ${yaw}`).toBeLessThan(0.34)
+  }
 })
 
 it('gives him back when the eye of a place has lost him', () => {
