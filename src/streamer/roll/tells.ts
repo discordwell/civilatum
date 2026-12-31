@@ -28,6 +28,8 @@ export interface Tells {
 
 /** Seconds the key is there before he would be in danger, if his hands went on as they are; it stays for `least`, and a key he only taps calls for none. */
 const EARLY = 0.5, LEAST = 0.4, TAP = 0.12
+/** So far over (1 is a fall) nobody is left without the key. */
+const HANGS = 0.55
 /** Metres before something to jump over at which Space is there. */
 const SEEN = 8.5
 /** Ticks from one point of his way through the air to the next, and seconds he may be up there. */
@@ -136,7 +138,8 @@ export function teller(knows: Knows) {
         lean = 0
         return (now = NONE)
       }
-      const b = balance(s, input), told = knows.lean < TWICE && !has(s, 'controlsFlip')
+      // Far over, and the right key not down: whoever hangs there does not know it after all (a stranger, 2026-12-31: "no cap this time").
+      const b = balance(s, input), told = (knows.lean < TWICE || (Math.abs(s.lean) > HANGS && !b.down)) && !has(s, 'controlsFlip')
       return (now = { ...NONE, ...(told ? b : null), ...(has(s, 'jumpGone') ? null : jump(s)) })
     },
   }

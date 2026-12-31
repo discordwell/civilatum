@@ -1,5 +1,5 @@
 /* The same keys as out on the island (places/plate/opening.css). */
-.roll-keys { position: absolute; inset: 0; pointer-events: none; font: 800 clamp(17px, 4.6cqh, 34px) / 1 'Archivo Variable', system-ui, sans-serif }
+.roll-keys { position: absolute; inset: 0; pointer-events: none; font: 800 clamp(18px, 5.6cqh, 52px) / 1 'Archivo Variable', system-ui, sans-serif }
 .roll-keys > span { position: absolute; translate: -50% -50% }
 .roll-keys kbd {
   display: grid;
