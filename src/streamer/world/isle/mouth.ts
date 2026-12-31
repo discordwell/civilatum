@@ -81,6 +81,8 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
   if (r.kind !== 'wheel' || s.auto || s.input.drive <= 0 || r.air > 2 || r.v < 1.5 || s.fall || s.held || s.rail || s.hang) return null
   // Just got into another: on the first plank of the seesaws the trampoline beside them had fetched him off it. Only if he steers for this one it may have him.
   const hand = handOf(s.input.lean)
+  // While he nearly falls the hand saves him, and means no way.
+  if (hand && r.trouble) return null
   const peace = !!r.drawn?.till && s.tick < r.drawn.till && r.drawn.into !== id
   // The mouth that has him, not the toy: over a row of planks its other end had turned him round half way.
   const was = r.drawn && s.tick - r.drawn.tick < 2 ? r.drawn.was : ''
@@ -123,8 +125,8 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
     by = (own - joined(own, -by * 60, hand, s.input.lean, looks)) / 60
   }
   r.yaw = wrap(r.yaw + by)
-  // He leans into it, as if he had done it, and is steadier for it.
-  r.lean += (clamp((hand ? (r.steers ?? 0) / 60 - by : -by) * 9, -0.24, 0.24) - r.lean) * 0.06
+  // He leans into it, as if he had done it, and is steadier for it. Not for what only the hand means: that is for him to balance.
+  if (!hand || Math.abs(wrap(to(r.at, best.seen ?? best.at) - r.yaw)) < PAST) r.lean += (clamp((hand ? (r.steers ?? 0) / 60 - by : -by) * 9, -0.24, 0.24) - r.lean) * 0.06
   if (best.most && r.v > best.most) r.v -= 0.12
   if (best.least && r.v < best.least) r.v += 0.12
   return { mouth: best, left: near }

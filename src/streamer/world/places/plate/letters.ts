@@ -88,7 +88,8 @@ const about = (axis: V3, a: number, f: Pick<Frame, 'x' | 'y' | 'z'>): Pick<Frame
 /** Down it comes: all of it that stands, from where he goes through it at `v` along `way`. */
 export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: number, only?: (k: number) => boolean, w?: World): void {
   const f = turned(stand.at, stand.look), size = stand.size ?? 1
-  const right: V3 = [-way[2], 0, way[0]]
+  // Beside the way he goes, and not beside the middle of the title: whoever came at it aslant had them come down on himself, at every third angle.
+  const goes: V3 = only ? way : [Math.cos(s.ride.yaw) * Math.sign(s.ride.v || 1), 0, -Math.sin(s.ride.yaw) * Math.sign(s.ride.v || 1)], right: V3 = [-goes[2], 0, goes[0]]
   const mine = -((p[0] - f.o[0]) * f.z[0] + (p[2] - f.o[2]) * f.z[2])
   // The one he hits first, then its neighbours; what stands on top goes before what is under it.
   const order = ROW.map((r, k) => ({ k, far: Math.abs(acrossOf(stand, k) * size - mine) - (r.up ? 1.5 : 0) }))
@@ -107,7 +108,7 @@ export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: numb
     // On his right is the eye: there they keep farther away.
     const lat = only ? n * 6 : [5, 5.4, 9.8, 10.2][n % 4] + (side > 0 ? 2.4 : 0)
     const ahead = only ? 5 + n : 2.5 + Math.min(11.5, lands * v * 0.62)
-    const to = add(add(front, way, ahead), right, side * lat)
+    const to = add(add(front, goes, ahead), right, side * lat)
     const ground = me.stand && w && w.solid.under(to[0], to[1] + 6, to[2])
     me.fly.push({ i, from: at, q, note: n, leaves: s.tick + Math.round((lands - long) * 60), lands: s.tick + Math.round(lands * 60),
       to: ground ? [to[0], ground.y + (LETTER.thick / 2) * size, to[2]] : [clamp(to[0], PLATE.x0 + 3, PLATE.x1 - 3), TOP + LETTER.thick / 2, clamp(to[2], PLATE.z0 + 3, PLATE.z1 - 3)],

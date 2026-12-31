@@ -37,25 +37,37 @@ export function joined(own: number, to: number, hand: Hand, much: number, looks:
 
 /** On the ground: radians a second to the right. */
 export function steer(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readonly Near[], edge: number): number {
-  const lean = clamp(r.lean, -edge, edge), v = Math.abs(r.v), much = Math.abs(key.lean), hand = handOf(key.lean), drives = key.drive > 0
+  const lean = clamp(r.lean, -edge, edge), much = Math.abs(key.lean), hand = handOf(key.lean), drives = key.drive > 0
   // It turns the way it leans, the tighter the slower it goes.
   const leans = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * (r.v < -0.8 ? -1 : 1)
   if (s.led === 'road') return directed(w, r, key, leans, on, near)
   const free = clamp((HELD - much) / (HELD - 0.1))
-  // Leaning over takes a cheese a while, and the hand is not to wait for it: it turns the nose at once, and hands him over to the lean. A lean to the other side counts for nothing any more.
-  const holds = TURN.after + (1 - TURN.after) * clamp(much / TURN.sure), other = r.v > -0.8 && lean * hand < 0
-  // The mountain's planks were built for the nose he had, the same at a walk as at full speed (places/heap/way/way.check.ts): there he keeps it.
-  const steep = s.place === 'heap', [fast, stays, most] = steep ? [TURN.up, 0, TURN.most[2]] : [byV(TURN.nose, v), byV(TURN.stays, v), byV(TURN.most, v)]
-  const nose = hand * much ** TURN.fine * fast * Math.max(stays, 1 - (lean * key.lean) / TURN.gives) * (steep ? Math.min(1, Math.abs(r.shift) / much || 0) : 1)
-  // The log rocks under him and does not turn him: else it throws him facing out to sea.
-  const own = clamp(leans * holds * (other ? 1 - clamp(much / TURN.sure) : 1) + nose, -most, most) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
+  // The mountain's planks were built for the way he turned then (places/heap/way/way.check.ts). The log rocks under him and does not turn him: else it throws him facing out to sea.
+  const own = (s.place === 'heap' ? before : answers)(r, key, leans, lean) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
   const past = much <= 0.1 && drives ? round(w, near, r, on, hand) : 0
   if (past) r.nudge += (past - r.nudge) * 0.2
   if (!hand) return own + settle(r, on) + (drives ? led(w, s, r, 0).turn : 0)
   // The edge of a narrow way holds him back, the less the more he means it, and does not turn him round.
   const held = own + settle(r, on) * free, goes = held * hand > 0 || r.v < 0 ? held : 0
-  const { turn, looks } = led(w, s, r, hand, drives)
+  // While he nearly falls the hand saves him, and means no way.
+  const { turn, looks } = led(w, s, r, hand, drives && !r.trouble)
   return joined(goes, turn, hand, much, looks)
+}
+
+/** What he makes of the hand and of his lean, radians a second to the right. Leaning over takes a cheese a while, and the hand is not to wait for it: it turns the nose at once, and hands him over to the lean. */
+function answers(r: Wheel, key: Key, leans: number, lean: number): number {
+  const v = Math.abs(r.v), much = Math.abs(key.lean), hand = handOf(key.lean), most = byV(TURN.most, v)
+  // A lean to the other side counts for nothing any more.
+  const holds = TURN.after + (1 - TURN.after) * clamp(much / TURN.sure), other = r.v > -0.8 && lean * hand < 0 ? 1 - clamp(much / TURN.sure) : 1
+  // A little of a hand turns the nose in the same picture. All of it goes with his weight, which takes a twentieth of a second: else the picture is thrown round with each key.
+  const comes = 1 + (clamp((r.shift * hand) / (much || 1)) - 1) * clamp((much - 0.25) / 0.4)
+  const nose = hand * much ** TURN.fine * byV(TURN.nose, v) * Math.max(byV(TURN.stays, v), 1 - (lean * key.lean) / TURN.gives) * comes
+  return clamp(leans * holds * other + nose, -most, most)
+}
+/** The same as it was until 2026-12-31. */
+function before(r: Wheel, key: Key, leans: number): number {
+  const holds = Math.abs(key.lean) < 0.1 ? TURN.after + (1 - TURN.after) * Math.abs(r.shift) : 1
+  return clamp(leans * holds + r.shift * 1.3 * Math.max(0, 1 - (r.lean * r.shift) / 0.3), -1.9, 1.9)
 }
 
 /** Hands off he finds the middle of a narrow way, and across a steep slope the way down; in the water the bank is where he wants to go. */
@@ -78,10 +90,9 @@ function round(w: World, near: readonly Near[], r: Wheel, on: Rest, hand: Hand):
   return high(1) < high(-1) ? TURN.round : -TURN.round
 }
 
-/** The films that were directed before 2026-12-31 are keys and nothing else, and stay what they were (film/reels/): he turns as he did then. */
+/** The films that were directed before 2026-12-31 are keys and nothing else, and stay what they were (film/reels/): he turns as he did then, and the road turned him with the hand a little aside too. */
 function directed(w: World, r: Wheel, key: Key, leans: number, on: Rest, near: readonly Near[]): number {
-  const holds = Math.abs(key.lean) < 0.1 ? TURN.after + (1 - TURN.after) * Math.abs(r.shift) : 1
-  const turn = clamp(leans * holds + r.shift * 1.3 * Math.max(0, 1 - (r.lean * r.shift) / 0.3), -1.9, 1.9), free = clamp((HELD - Math.abs(key.lean)) / (HELD - 0.1))
+  const turn = before(r, key, leans), free = clamp((HELD - Math.abs(key.lean)) / (HELD - 0.1))
   if (!free) return turn
   const past = free === 1 && key.drive > 0 ? round(w, near, r, on, 0) : 0
   if (past) r.nudge += (past - r.nudge) * 0.2

@@ -126,7 +126,7 @@ export function against(w: World, s: State, r: Wheel, near: readonly Near[], wit
   }
   // In a corner he stays with the way he has begun to turn; and straight into a wall he turns to the side the hand points to.
   const hand = handOf(s.input.lean)
-  const turn = facing > 0.85 && hand ? hand : Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
+  const turn = facing > 0.97 && hand ? hand : Math.abs(r.nudge) > 0.6 ? Math.sign(r.nudge) : Math.sign(right || 1) * Math.sign(r.v || 1)
   if (facing > 0.85 && into > 1.6) {
     if (into > (WALL.bonk + KIND.bonk * gentle(s)) * Math.sqrt(s.feel?.weight ?? 1) && !s.odd?.sure && !hit.who?.body.gives && !through) {
       beginFall(w, s, 'bonk')

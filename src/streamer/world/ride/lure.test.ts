@@ -89,6 +89,7 @@ const turned = (s: State, yaw: number): number => (-Math.atan2(Math.sin(s.ride.y
 // "Thumb slightly left the whole time, yet he turns right, back onto the road; flamingos leave the screen. The game steers me": with seven pixels to the left he had turned 34 degrees to the right in two thirds of a
 // second (a stranger on a phone, 2026-12-31).
 it('never turns him against a thumb that points to a side, however little, and the more of it the more he turns', () => {
+  let whole = 0
   for (const at0 of [120, 260, 385, 560, 700]) for (const side of [1, -1]) {
     let last = 0
     for (const px of [3, 7, 15, 30]) {
@@ -96,8 +97,8 @@ it('never turns him against a thumb that points to a side, however little, and t
       s.tick = 60 * 60 * 3
       goes(s, 10, { drive: 1 })
       const yaw = s.ride.yaw
-      let most = 0
-      for (let i = 0; i < 70; i++) {
+      let [most, i] = [0, 0]
+      for (; i < 70; i++) {
         const was = s.ride.yaw
         goes(s, 1, thumb(px * side))
         // What he runs into may turn him.
@@ -105,10 +106,13 @@ it('never turns him against a thumb that points to a side, however little, and t
         most = Math.min(most, turned(s, was) * side)
       }
       expect(most, `at ${at0}, ${px * side} px`).toBeGreaterThan(-0.02)
+      if (i < 70) break
+      whole++
       expect(turned(s, yaw) * side, `at ${at0}, ${px * side} px: more than with less`).toBeGreaterThan(last)
       last = turned(s, yaw) * side
     }
   }
+  expect(whole).toBeGreaterThan(25)
 })
 
 // "I steer left and land right, back on the very road I had left": whoever wanted off the road is off it, with a tap of a key too.

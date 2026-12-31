@@ -524,7 +524,7 @@ function worth(c: Cam, w: World, s: State, see: Sight, i: number, room = true): 
 }
 
 /** Never over to his other side while he steers: his left would lie somewhere else all at once, and it had thrown somebody into the river (2026-12-31). Unless one has not seen him for a while. */
-const goesOver = (c: Cam, s: State, view: (typeof VIEWS)[number]): boolean => Math.abs(s.input.lean) > 0.12 && !s.fall && c.hid < VIEW.blind && Math.sign(view.aside) !== Math.sign(VIEWS[c.view]!.aside)
+const goesOver = (c: Cam, s: State, view: (typeof VIEWS)[number]): boolean => Math.abs(s.input.lean) > 0.1 && !s.fall && c.hid < VIEW.blind && Math.sign(view.aside) !== Math.sign(VIEWS[c.view]!.aside)
 
 /** Which way it can see him: it stays where it is as long as it can. */
 function look(c: Cam, w: World, s: State, see: Sight): void {

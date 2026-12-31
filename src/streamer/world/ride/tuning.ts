@@ -99,9 +99,8 @@ export const TURN = {
   gain: 1.15,
   slow: 2.9,
   /** The hand turns the nose at once, before the lean is there: so fast, radians a second, for all of it, at 0, 4, 8 and 14 m/s; the lean takes over, and this goes with it, until it has leant so far the way of the hand
-   * (radians, for all of the hand); so much of it stays: tight at a walk, and at full speed the lean alone. `up`: on the mountain. */
+   * (radians, for all of the hand); so much of it stays: tight at a walk, and at full speed the lean alone. */
   nose: [2.8, 1.8, 1.35, 1.2] as ByV,
-  up: 1.3,
   gives: 0.34,
   stays: [0.7, 0.2, 0, 0] as ByV,
   /** A little is less than a little to a thumb: 8 pixels aside of 58 shall be felt. And from this much on it is all hand, and no more of the lean it had. */
