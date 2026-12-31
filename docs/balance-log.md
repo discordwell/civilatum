@@ -18,7 +18,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   first one is home. Who has the word loses it no more to somebody 40 m nearer, only to one whose place is under 40 m away or in plain sight; the metres grow only after 2.5 s the wrong way, and one beside the roads counts 2.4. Whoever was lost stands at the next corner after 4 s (70).
   "clip that?" not in the first 40 s of somebody new.
 - **Why**: two strangers: nobody wanted anything of him for more than a minute, the first errand was 390 to 560 m, tag and passenger pointed two ways.
-- **Measured** (`isle/first/hands.check.ts 3`, eight hands, 24 rides): somebody on top by 20 s 3 -> 24, brought by 60 s 0 -> 24, the window by 35 s 15 -> 23, asked for a clip before 40 s 24 -> 0. `isle/lift.check.ts 6 6`: brought in six minutes, W alone 0.5 -> 1.8, a beginner
+- **Measured** (`isle/first/hands.check.ts 3`, eight hands, 24 rides): somebody on top by 20 s 3 -> 24, brought by 60 s 0 -> 24, the window by 35 s 15 -> 22, asked for a clip before 40 s 24 -> 0. `isle/lift.check.ts 6 6`: brought in six minutes, W alone 0.5 -> 1.8, a beginner
   4.0 -> 4.2, an average hand 4.3 -> 4.7. In water in the first minute (`isle/quiet.check.ts 1 16`): 3 of 32 -> 6 of 32, most of them for a second or two in the river or a pond.
 - **Expect**: a beginner has a job before he has learnt to steer, and learns it by that.
 - **What happened**:
