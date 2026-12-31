@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { FLOATS, Sink } from '../../../../deadwatch/ending/mesh'
 import { bigCheese, bigCheeseBeta } from '../../../games/bigCheese'
 import type { Rules } from '../../../games/bigCheese/rules'
 import { cursorOf } from '../../../isle/cursor'
 import { begin as plays } from '../../../isle/first'
 import { buildNow } from '../../../land/build'
+import { lens } from '../../../land/lens'
 import { create, eyeOf, step } from '../../../ride'
 import type { Input, State, World } from '../../../types'
 import { onTrack } from '../ball'
@@ -147,6 +149,23 @@ describe('the way up the Heap', () => {
     run(s, { drive: 1 }, 4, (q) => !!refereeOf(q)!.off)
     run(s, { drive: 1 }, 5, (q) => !refereeOf(q)!.off)
     expect(Math.abs(along(s) - centre(2))).toBeLessThan(2)
+  })
+
+  // It had stood there, as large as he is, before whoever began right at the planks (a picture, 2026-12-31).
+  it('has the duck show the first plank to whoever comes up to it, and nobody else', () => {
+    const duck = w.actors.find((a) => a.id === 'heap.way.shows')!
+    const where = (s: State): number => {
+      const sink = new Sink()
+      duck.draw(s.cast[duck.id], sink, s, lens(eyeOf(w, s), 1280, 720), w)
+      let [x, z] = [0, 0]
+      for (let i = 0; i < sink.n; i += FLOATS) [x, z] = [x + sink.data[i]!, z + sink.data[i + 2]!]
+      return Math.abs(locate([(x * FLOATS) / sink.n, 11, (z * FLOATS) / sink.n], 40)!.aside)
+    }
+    const comes = at(50), begins = at(ACTS[1]!.from - 2.4)
+    run(comes, { drive: 1 }, 1)
+    expect(where(comes)).toBeLessThan(2)
+    run(begins, { drive: 1 }, 0.2)
+    expect(where(begins)).toBeGreaterThan(4)
   })
 
   // "I want off. No way out but forward."

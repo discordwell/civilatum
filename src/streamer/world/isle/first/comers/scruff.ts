@@ -73,7 +73,7 @@ function home(s: State, w: World): { at: V3; yaw: number } {
 export function scruffEye(s: State, own: Eye): Eye | null {
   if (s.held !== SCRUFF) return null
   const { at } = s.ride, [dx, dz] = [own.at[0] - at[0], own.at[2] - at[2]], l = Math.hypot(dx, dz) || 1
-  return { ...own, at: [at[0] + (dx / l) * 13, at[1] + 2.4, at[2] + (dz / l) * 13], aim: [at[0], at[1] + 4.6, at[2]], up: [0, 1, 0], wide: 0.94 }
+  return { ...own, at: [at[0] + (dx / l) * 13, at[1] + 2.2, at[2] + (dz / l) * 13], aim: [at[0], at[1] + 3.8, at[2]], up: [0, 1, 0], wide: 0.98 }
 }
 const from = (c: Comer): V3 => [c.yaw, c.v, c.hop]
 /** So long it holds whoever has never steered, over the edge, and swings him: until he presses A or D. And metres a second along the way up, and so long at least and at most. */
@@ -83,8 +83,8 @@ const WHISTLES = 1.7
 
 /** Where it carries him `k` of the way: straight there, or round the mountain over the road he came. */
 function carried(c: Comer, k: number, u: number): V3 {
-  const a = from(c), arc = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.7
-  if (c.goes?.how !== 'up') return [a[0] + (c.at[0] - a[0]) * k, a[1] + (c.at[1] - a[1]) * k + 7 * arc, a[2] + (c.at[2] - a[2]) * k]
+  const a = from(c), arc = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** (c.goes?.how === 'over' ? 1.15 : 0.7)
+  if (c.goes?.how !== 'up') return [a[0] + (c.at[0] - a[0]) * k, a[1] + (c.at[1] - a[1]) * k + (c.goes ? 5 : 7) * arc, a[2] + (c.at[2] - a[2]) * k]
   const { d, to } = c.goes, p = beside(d + (to - d) * k, FLIES.out * arc, FLIES.high * arc), near = Math.max(0, 1 - k * 9), there = Math.max(0, k * 9 - 8)
   return [0, 1, 2].map((i) => p[i]! + (a[i]! - beside(d)[i]!) * near + (c.at[i]! - beside(to)[i]!) * there) as unknown as V3
 }

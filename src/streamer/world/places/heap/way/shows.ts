@@ -24,7 +24,7 @@ const SIZE = 1.5
 const K = ACTS.findIndex((a) => a.id === 'planks')
 interface Me { since: number }
 const ID = 'heap.way.shows'
-const secs = (s: State, me: Me): number => (me.since ? (s.tick - me.since) / 60 : -1)
+const secs = (s: State, me: Me): number => (me.since ? (s.tick - me.since) / 60 : (refereeOf(s)?.best ?? 0) > ACTS[K]!.from - 3 ? 1e4 : -1)
 /** How far along the way it is and how far to the right, so many seconds after it has set out. */
 function walks(t: number): { d: number; aside: number } {
   const u = Math.min(t, GOES.long), slid = clamp((t - GOES.long) / GOES.slides)
@@ -49,10 +49,11 @@ const actor: Actor<Me> = {
   id: ID, at: beside(76), wakes: 60, seen: 110, begin: () => ({ since: 0 }),
   step(me, s) {
     const here = s.ride.kind === 'wheel' && !s.fall && !s.held ? locate(s.ride.at, 6) : null
-    // Once for each who comes up for the first time; and again when he has been away.
-    if (!me.since && here && here.d > GOES.near && here.d < ends()[0]! - 5 && (refereeOf(s)?.best ?? 0) < ACTS[K]!.from - 3) {
-      me.since = s.tick
-      say(s, 'quack', 2, beside(from()), 0.6)
+    // Once for each who comes up for the first time. Whoever has been here before, or begins farther up, finds it down there already: it had stood in his way, as large as he is.
+    if (!me.since && here && here.d > GOES.near) {
+      const first = here.d < ends()[0]! - 9 && (refereeOf(s)?.best ?? 0) < ACTS[K]!.from - 3
+      me.since = first ? s.tick : -1e4
+      if (first) say(s, 'quack', 2, beside(from()), 0.6)
     }
     const t = secs(s, me), now = (at: number): boolean => t >= at && t - 1 / 60 < at
     if (now(GOES.long + 0.2)) say(s, 'quack', 3, beside(walks(t).d, walks(t).aside, 1), 1)

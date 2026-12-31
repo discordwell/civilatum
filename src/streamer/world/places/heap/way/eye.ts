@@ -59,6 +59,9 @@ export function eye(s: State): Eye | null {
   const t = (s.tick - off.tick) / 60
   const falls = clamp((off.leaves - t) / 0.35)
   const mid = beside(here.d, 2.5 + 1.5 * falls)
-  return { at: stands(off, here.d, off.from ?? [0, 0, 0]), aim: [(mid[0] + him[0]) / 2, mid[1] * 0.42 + him[1] * 0.58 + 0.3 - 1.7 * falls, (mid[2] + him[2]) / 2], up: [0, 1, 0], wide: 0.82 }
+  // Whom it throws on down comes out here, under the eye: it goes back before him, and looks at him alone.
+  const out = clamp((here.aside - 8.5) / 6) * Number(t > off.leaves), [on, far, up] = off.from ?? [0, 0, 0]
+  const aim: V3 = [(mid[0] + him[0]) / 2, mid[1] * 0.42 + him[1] * 0.58 + 0.3 - 1.7 * falls, (mid[2] + him[2]) / 2]
+  return { at: stands(off, here.d, [on, far + 10 * out, up + 1.5 * out]), aim: aim.map((v, i) => v + (him[i]! - v) * out) as unknown as V3, up: [0, 1, 0], wide: 0.82 }
 }
 export const watched = (site: Site): void => site.lens({ id: 'heap.way.eye', at: [0, 30, 0], half: [95, 40, 95], blend: 0.32, eye: (s) => eye(s) })
