@@ -2,16 +2,18 @@ import type { Grove, Place, Site, World } from '../../../types'
 import { nothing } from '../../flora/sown'
 import { roots, trunk } from './bark'
 import { land, PATHS } from './land'
+import { larch } from './larch'
 import { hollow, log } from './log'
 import { mushrooms } from './mushrooms'
 import { cutter } from './cutter'
 import { carpet, floor } from './floor'
 import { ROOFS, TRUNKS, WOOD } from './plan'
 import { standing } from './sown'
+import { threads, web } from './web'
 
 function* grove({ land }: World): Generator<void, Grove> {
   const on = yield* floor(land)
-  return { floor: on, standing: yield* standing(land, on) }
+  return { floor: on, standing: yield* standing(land, on), web: threads() }
 }
 
 export const wood: Place = {
@@ -23,7 +25,7 @@ export const wood: Place = {
     for (const t of TRUNKS) {
       const y = Math.min(...[0, 1, 2, 3].map((i) => site.land(t.x + Math.cos(i * 1.57) * t.r, t.z + Math.sin(i * 1.57) * t.r)))
       site.draw((s) => trunk(s, t, y), { solid: true, floor: 'wood', seen: 900 })
-      site.draw((s) => roots(s, t, site.land), { solid: true, floor: 'wood', seen: 160 })
+      site.draw((s) => roots(s, t, site.land, site.road), { solid: true, floor: 'wood', seen: 160 })
       yield
     }
     site.draw(log, { floor: 'wood', seen: 260 })
@@ -31,6 +33,9 @@ export const wood: Place = {
     mushrooms(site)
     yield
     yield* cutter(site)
+    web(site)
+    larch(site)
+    yield
     site.spot('gate', -156, -170, Math.PI)
     site.spot('view', -156, -170, Math.PI)
   },

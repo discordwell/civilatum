@@ -14,6 +14,8 @@ import { DUST, DUST_FRAGMENT, DUST_VERTEX, PILLAR, pillar, SHAFT_FRAGMENT, SHAFT
 import { SPRIG_FRAGMENT, SPRIG_VERTEX } from './sprig'
 import { WOODY } from './stuffs'
 import { tiles } from './tiles'
+import { spun } from './web'
+import { webOf } from '../../../alp/places/wood/web'
 
 /** From so many metres on a square of the floor is drawn with a sixteenth of its triangles, by how good the picture is. */
 const FINE = [44, 30, 20, 12] as const
@@ -39,7 +41,7 @@ export function groves(gl: GL, w: World) {
   let programs: { ground: Pass; sprig: Pass; shaft: Pass; dust: Pass } | null = null
   const all = () => (programs ??= { ground: pass(gl, GROUND_VERTEX, GROUND_FRAGMENT, [...styled('alp'), 'GROUND']), sprig: pass(gl, SPRIG_VERTEX, SPRIG_FRAGMENT, [...styled('alp'), 'SPRIG']),
     shaft: pass(gl, SHAFT_VERTEX, SHAFT_FRAGMENT, [...styled('alp'), 'SHAFT']), dust: pass(gl, DUST_VERTEX, DUST_FRAGMENT, [...styled('alp'), 'DUST']) })
-  let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject } | null = null
+  let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject; web: ReturnType<typeof spun> } | null = null
   /** The picture without its depth: that is read here. */
   const loose = gl.createFramebuffer()!
   function* load(): Generator<void> {
@@ -71,7 +73,7 @@ export function groves(gl: GL, w: World) {
     buffer(gl.ARRAY_BUFFER, Float32Array.of(0, 1, 2, 3))
     attribute(0, 1, 1, 0)
     gl.bindVertexArray(null)
-    made = { grove, cloths: list, pillars, grains }
+    made = { grove, cloths: list, pillars, grains, web: spun(gl, grove.web) }
     yield* wooden.load()
   }
   let loading: Generator<void> | null = load()
@@ -172,10 +174,10 @@ export function groves(gl: GL, w: World) {
       gl.bindVertexArray(null)
     },
     /** What one sees in the air, over all that is there: when the picture is settled. */
-    air(view: View, screen: Target, level: number, begin: (p: Pass) => void, cost: Counted): void {
+    air(s: State, view: View, screen: Target, level: number, begin: (p: Pass) => void, cost: Counted): void {
       if (loading) for (const _ of me.load());
       if (Math.hypot(view.at[0] + 204, view.at[2] + 216) > 330) return
-      const { pillars, grains } = made!, { shaft, dust } = all()
+      const { pillars, grains, web } = made!, { shaft, dust } = all()
       gl.bindFramebuffer(gl.FRAMEBUFFER, loose)
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, screen.color, 0)
       gl.viewport(0, 0, screen.w, screen.h)
@@ -192,6 +194,7 @@ export function groves(gl: GL, w: World) {
         gl.uniform3fv(p.at('up'), view.up)
         gl.uniformMatrix4fv(p.at('vp'), false, view.vp)
       }
+      web.draw(s, webOf(s), view, told, level, cost)
       told(shaft)
       gl.uniform1f(shaft.at('steps'), [6, 5, 4, 3][level]!)
       gl.enable(gl.CULL_FACE)
@@ -215,9 +218,10 @@ export function groves(gl: GL, w: World) {
       gl.enable(gl.DEPTH_TEST)
     },
     counted,
-    tries(): void { all() },
+    tries(): void { all(); made?.web.tries() },
     dispose(): void {
       wooden.dispose()
+      made?.web.dispose()
       gl.deleteFramebuffer(loose)
       for (const b of buffers) gl.deleteBuffer(b)
       for (const a of arrays) gl.deleteVertexArray(a)

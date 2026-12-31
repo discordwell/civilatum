@@ -4,7 +4,8 @@ import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { barked, mossy, ROUND } from './bark'
 import { skin, steps } from './net'
-import { CLEARING } from './plan'
+import { DOWN } from './land'
+import { CLEARING, inLog, LOG, LOGBED } from './plan'
 
 // Where somebody from the hut makes his fire wood: trunks sawn a metre long and stacked, two planks on which he rolls them up, a block with an axe in it, a saw horse, and under it all that has come out of the saw in ten summers. He is not here today.
 
@@ -15,7 +16,10 @@ const ROW = STACK.thick * 0.872
 export const TOP = Y + STACK.thick + 2 * ROW
 /** The planks: where they begin on the ground and end on the stack, how wide the two of them are. */
 export const RAMP = { from: [-171, Y + 0.1, -288] as V3, to: [-220.6, TOP + 0.12, -288] as V3, wide: 5.2 } as const
-export const DUSTHILL = { x: -239.5, z: -288, r: 11.5, high: 6.6 } as const
+export const DUSTHILL = { x: -235, to: -228.6, z: -287.7, r: 16.5, high: 10.3 } as const
+
+/** Metres a second down there, at the most. */
+const FAST = 18.5
 
 const PALE: RGB = [0.8, 0.62, 0.4], GREY: RGB = [0.55, 0.5, 0.45]
 /** The end of a trunk that somebody has sawn off: where on it a corner lies stands in its paint, and how large it is, for the painter draws the rings (draw/alp/grove/stuffs.ts). */
@@ -68,17 +72,18 @@ function ramp(site: Site): void {
     // What holds them in the middle.
     piece(s, [-196, Y + 2.35, -293], [-196, Y + 2.35, -283], 2.35, 63, 0.7)
   }, { solid: true, floor: 'wood', seen: 420 })
-  site.way({ id: 'wood.ramp', pull: wide, points: [[-160, Y, -280.5], [-166, Y, -285.5], from, mix3(from, to, 0.5), to, [-228, TOP + 0.05, -288]] })
+  site.way({ id: 'wood.ramp', pull: wide, points: [[-164, Y, -288], from, mix3(from, to, 0.5), to, [-228, TOP + 0.05, -288]] })
 }
-/** All that has come out of the saw. */
+/** All that has come out of the saw: it lies as steep as sawdust lies, against the stack, and round on top. */
 const heap = (x: number, z: number): number => {
-  const d = Math.hypot(x - DUSTHILL.x, (z - DUSTHILL.z) * 0.94) / DUSTHILL.r, tail = Math.hypot(x - DUSTHILL.x, z - DUSTHILL.z + 12) / 7
-  return Math.max(DUSTHILL.high * (1 - rise(0, 1, d)) ** 0.92, 2.6 * (1 - rise(0, 1, tail))) + (hills(x / 1.9, z / 1.9, 84) * 0.22 + hills(x / 0.7, z / 0.7, 85) * 0.07) * (1 - rise(0.6, 1, d))
+  const cone = (d: number, r: number, high: number): number => { const y = high * (1 - d / r); return y <= 0 ? 0 : y > high * 0.86 ? high * (0.86 + 0.07 * Math.sin(((y / high - 0.86) / 0.14) * (Math.PI / 2))) : y }
+  const d = Math.hypot(Math.max(0, DUSTHILL.x - x, x - DUSTHILL.to), z - DUSTHILL.z), y = cone(d, DUSTHILL.r, DUSTHILL.high)
+  return y + (hills(x / 2.3, z / 2.3, 84) * 0.2 + hills(x / 0.8, z / 0.8, 85) * 0.06) * rise(0, 1.2, y)
 }
 function dusthill(site: Site): void {
   const net = (s: Sink, n: number, deep: number): void => skin(s, {
-    cols: n, rows: steps(n), stuff: ALP.dust, paint: (_u, _v, p) => { const k = 0.9 + 0.2 * dice(Math.round(p[0] * 5) + Math.round(p[2] * 5) * 131); return [0.86 * k, 0.65 * k, 0.37 * k] }, flip: false,
-    at: (u, v) => { const x = DUSTHILL.x + (v - 0.5) * 30, z = DUSTHILL.z - 4 + (u - 0.5) * 36; return [x, site.land(x, z) - 0.14 + heap(x, z) - deep * Math.min(1, heap(x, z)), z] },
+    cols: n, rows: steps(n), stuff: ALP.dust, paint: (_u, _v, p) => { const k = 0.9 + 0.2 * dice(Math.round(p[0] * 5) + Math.round(p[2] * 5) * 131); return [0.86 * k, 0.65 * k, 0.37 * k] }, flip: true,
+    at: (u, v) => { const x = DUSTHILL.x + 3 + (v - 0.5) * 42, z = DUSTHILL.z + (u - 0.5) * 36; return [x, site.land(x, z) - 0.14 + heap(x, z) - deep * Math.min(1, heap(x, z)), z] },
   })
   site.draw((s) => net(s, 56, 0), { floor: 'sand', seen: 420 })
   // It gives: what carries him lies half a metre lower.
@@ -142,7 +147,11 @@ export function* cutter(site: Site): Generator<void> {
   yield
   block(site)
   horse(site)
-  // Over the top, down into the sawdust, and to where the ride begins.
-  site.way({ id: 'wood.over', pull: 5.4, points: [[-226, TOP + 0.05, -288], [-230.4, TOP - 0.1, -288], [-238, Y + 6, -286.5], [-242, Y + 2, -279], [-241.5, site.land(-241.5, -270), -270]] })
+  // Over the top and down: through the sawdust, over the edge of the bank, between the roots, silent, into the log.
+  const on = (x: number, z: number): number => { const y = site.land(x, z), h = heap(x, z); return Math.max(y, y - 0.14 + h - 0.55 * Math.min(1, h)) }
+  site.rail({ id: 'wood.slide', kind: 'slide', reach: 3.2, speed: 1, wide: 1.7, floor: 'dirt', points: DOWN.map(([x, z]) => { const [ahead] = inLog(x, z); return [x, ahead > -4 ? LOGBED[0] + LOG.up - LOG.in + 0.04 - 0.09 * ahead : on(x, z) + 0.03, z] }) })
+  // Needles hold him back a little: as fast as one can bear.
+  site.actor({ id: 'wood.needles', at: [-242, Y, -262], wakes: 90, seen: 1, begin: () => ({}), step(_me, s) { if (s.rail?.id === 'wood.slide' && s.rail.v > FAST) s.rail.v += (FAST - s.rail.v) * 0.06 }, draw() { /* Nobody. */ } })
+  site.way({ id: 'wood.over', pull: 5.4, points: [[-226, TOP + 0.05, -288], [-230.4, TOP - 0.9, -288], [-233.5, on(-233.5, -287.9), -287.9]] })
   yield
 }

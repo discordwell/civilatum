@@ -547,7 +547,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       p.use()
       dressed(k)(p)
     }, cost)
-    if (style === 'alp') k.map!.grove?.air(view, k.screen, pace.level(), (p) => {
+    if (style === 'alp') k.map!.grove?.air(s, view, k.screen, pace.level(), (p) => {
       p.use()
       dressed(k)(p)
     }, cost)

@@ -37,11 +37,11 @@ vec3 softlit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float soft){
 /** Bark: \`p\` is where on the trunk, round it and along it in metres, \`moss\` how green it is there. */
 vec3 sprucebark(vec3 P, vec3 n, vec2 p, float moss, vec3 way, float far, float px){
   vec3 big=blots(P.xz/5.3+P.y*.13), mid=blots(vec2(P.x+P.z,P.y)/2.1);
-  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(1)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)});
+  vec4 t=tiled(p,${TILE.bark}.,${METRES.bark.toFixed(4)}), g=tiled(p*1.07+.3,${TILE.moss}.,${METRES.moss.toFixed(1)});
   float fine=1.-smoothstep(.02,.16,px);
   // Grey scales, brown where one has come off, dark between them.
-  vec3 c=mix(vec3(.33,.225,.165),vec3(.49,.43,.385),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
-  c=mix(c,vec3(.47,.31,.215),smoothstep(.6,.95,t.a)*.6);
+  vec3 c=mix(vec3(.34,.225,.16),vec3(.475,.405,.345),smoothstep(.25,.72,t.b+.35*(t.a-.5)));
+  c=mix(c,vec3(.47,.31,.215),smoothstep(.5,.95,t.a)*.7);
   c*=mix(.9,mix(.3,1.12,smoothstep(.02,.45,t.b)),fine)*(.84+.3*big.r);
   // Lichen, in pale rounds.
   float spots=smoothstep(.62,.7,mid.g*.7+t.a*.2+.12*big.b);
@@ -168,14 +168,15 @@ vec3 amber(vec3 P, vec3 n, vec3 paint, vec3 way){
   vec4 r=about(P,n);
   vec3 c=lin(paint), in_=refract(way,n,.66);
   float through=pow(max(dot(in_,key),0.),2.), low_=max(dot(n,-key),0.);
-  vec3 lit=c*c*(glow*sun*(.25+1.5*through+1.3*low_)+shade*r.a+r.rgb);
+  vec3 deep=c*mix(vec3(1.),c,.35);
+  vec3 lit=deep*(glow*sun*(.3+1.5*through+1.3*low_)+shade*r.a+r.rgb*1.5);
   return lit+mirrored(reflect(way,n),r,.03)*(.05+.7*e*e*e*e*e)+glow*sun*3.5*pow(max(dot(n,halfway(way)),0.),180.);
 }
 `
 /** In draw/surface.ts, before anything of the island's is asked. */
 export const WOODSTUFF = `
 bool wooden(out vec4 color){
-  if(S<${ALP.spruce}.||S>${ALP.resin}.) return false;
+  if(S<${ALP.spruce}.||S>${ALP.tuft}.) return false;
   vec3 way=P-eye, n=N/max(length(N),1e-5), lit;
   float far=length(way), px=sizes.z*far;
   way/=max(far,.001);
@@ -187,7 +188,11 @@ bool wooden(out vec4 color){
   else if(S==${ALP.sawn}.) lit=ringed(P,n,C,way,px);
   else if(S==${ALP.split}.) lit=splits(P,n,on.z>.01?on.xy:flatten(Q,M),C,own,way,px);
   else if(S==${ALP.dust}.) lit=sawdust(P,n,C,way,px);
-  else lit=amber(P,n,C,way);
+  else if(S==${ALP.resin}.) lit=amber(P,n,C,way);
+  else {
+    if(dot(n,way)>0.) n=-n;
+    lit=softlit(lin(C),n,way,sunbeam(P,vec3(0.,1.,0.)),about(P,vec3(0.,1.,0.)),.9);
+  }
   color=vec4(packed(hazy(lit*besideHisFeet(P,1.)*underHim(P)+lamplight(vec3(.12,.1,.07),P,N),far,way,P.y)),SOLID);
   return true;
 }

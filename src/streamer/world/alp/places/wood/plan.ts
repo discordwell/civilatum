@@ -13,7 +13,7 @@ export const TRUNKS: readonly Trunk[] = [
   // Up on the bank and behind it.
   spruce(-166, -234, 5.1, 250, 1, 2), spruce(-210, -251, 5.5, 262, -2, 0, 7), spruce(-256, -248, 5.9, 278, 1, -1, 7), spruce(-186, -262, 5.2, 254, 0, 2), spruce(-280, -246, 5.6, 266, -1, 0), spruce(-148, -212, 4.9, 244, 2, -1),
   // Round the wood cutter's place, and on towards the wall.
-  spruce(-256, -309, 5.5, 262), spruce(-162, -303, 5.3, 256, 2, 0), spruce(-272, -284, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 268), spruce(-118, -266, 4.8, 240, -2, 2), spruce(-128, -304, 5, 246), spruce(-292, -312, 5.7, 270, 1, 0),
+  spruce(-256, -309, 5.5, 262), spruce(-162, -303, 5.3, 256, 2, 0), spruce(-272, -284, 5.8, 272, -2, 1), spruce(-200, -322, 5.6, 268), spruce(-106, -270, 4.8, 240, -2, 2), spruce(-128, -304, 5, 246), spruce(-292, -312, 5.7, 270, 1, 0),
   spruce(-300, -238, 5.4, 258), spruce(-98, -332, 5.2, 250), spruce(-60, -336, 5.4, 250), spruce(10, -344, 5, 240), spruce(-168, -332, 5.7, 276),
 ]
 
@@ -29,7 +29,7 @@ export const SHAFTS: readonly (readonly [x: number, y: number, z: number, r: num
   // Where the ride goes into the log; the bank; under the roots, where somebody is at home; the ring.
   [-223, 75, -216, 4.6], [-196, 84, -240, 5], [-258, 71, -206, 3.4], [-268, 70.5, -168, 4.2],
   // Behind the web; two far ones that only give the wood its depth.
-  [-160, 77, -200, 6], [-232, 84, -246, 5.5], [-276, 72, -226, 6.5], [-184, 80, -218, 3.6],
+  [-172.8, 77.5, -210.7, 6], [-232, 84, -246, 5.5], [-276, 72, -226, 6.5], [-184, 80, -218, 3.6],
 ]
 /** The tangent of the height from which it comes down in here, at the least: through the gaps of the crowns the light of a low sun falls steeper than the sun stands. */
 export const STEEP = 0.66

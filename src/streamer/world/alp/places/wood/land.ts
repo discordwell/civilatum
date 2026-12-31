@@ -18,12 +18,14 @@ export function land(x: number, z: number, y: number): number {
   y += (ANTHILL.high * 0.22) * near(x, z, [ANTHILL.x, ANTHILL.z], ANTHILL.r * 1.5)
   return y
 }
+/** The way down: over the hill of sawdust, over the edge of the bank, between the roots, and into the log. */
+export const DOWN: readonly (readonly [x: number, z: number])[] = [[-233.5, -287.9], [-238, -286.6], [-242.2, -283], [-244.8, -277], [-245, -269.5], [-243.4, -261.5], [-240.4, -252.5], [-236.4, -243], [-231.4, -232.5], [-225.4, -222], [-219, -211.5], [-215.6, -206.7]]
 const needles: Paint = { floor: 'dirt', tint: [0.4, 0.27, 0.19] }
 export const PATHS: readonly Road[] = [
   // Into the wood, past the fly agaric, and out again at the ants'.
   { id: 'wood.in', wide: 5.6, paint: needles, points: [[-156, -170], [-171, -166.8], [-187, -166.4], [-202, -169.5], [-216, -173.5], [-230, -178], [-243, -174.5], [-251, -164], [-250, -148], [-242, -132], [-233, -108]] },
   // Up to the wood cutter's place, along the edge in the sun.
-  { id: 'wood.up', wide: 6, steep: 14, paint: needles, points: [[-112, -178], [-108.5, -196], [-108, -216], [-111, -236], [-121, -251], [-137, -264], [-152, -274.5], [-161, -281], [-168, -286]] },
+  { id: 'wood.up', wide: 6, steep: 14, paint: needles, points: [[-112, -178], [-108.5, -196], [-108, -216], [-111, -236], [-120, -250], [-133, -262.5], [-143, -274], [-151, -283.5], [-160.5, -287.8], [-171, -288]] },
   // And down again: over the edge of the bank, through the log, out into the light.
-  { id: 'wood.ride', wide: 6.4, steep: 30, dish: 0.9, paint: needles, points: [[-242, -277], [-241.5, -266], [-238.5, -253], [-233, -240], [-227, -225], [-216.6, -208], [-196, -181], [-188.5, -171], [-180, -162.5]] },
+  { id: 'wood.ride', wide: 6.4, steep: 30, dish: 0.9, paint: needles, points: [...DOWN.slice(3, -1), LOG.from, LOG.to, [-188.5, -171], [-180, -162.5]] },
 ]

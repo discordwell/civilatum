@@ -4,7 +4,7 @@ import { FULL, openTexture, pass, whole, type GL } from '../../gpu'
 
 export const TILE = { bark: 0, needles: 1, moss: 2, grain: 3 } as const
 /** Metres on a side of each. */
-export const METRES = { bark: 4, needles: 3.2, moss: 2, grain: 4 } as const
+export const METRES = { bark: 32 / 12, needles: 3.2, moss: 2, grain: 4 } as const
 const SIDE = 512
 
 const DRAWS = `
@@ -32,7 +32,7 @@ vec2 scales(vec2 p, vec2 many, float seed, float gap){
   return vec2(in_*(.35+.42*own.w+.3*lift*lift)-(1.-in_)*.06,own.z);
 }
 vec2 barkAt(vec2 p){
-  vec2 a=scales(p,vec2(9.,8.),1.,.09), b=scales(p,vec2(15.,12.),2.,.12), c=scales(p,vec2(6.,5.),3.,.07);
+  vec2 a=scales(p,vec2(9.,6.),1.,.09), b=scales(p,vec2(14.,9.),2.,.12), c=scales(p,vec2(6.,4.),3.,.07);
   // Here the old ones hold, there they have come off and the younger ones show.
   float where_=rough_(p*vec2(5.,4.),vec2(5.,4.));
   vec2 h=vec2(b.x*.5,b.y);
