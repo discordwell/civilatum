@@ -4,6 +4,7 @@ import type { V3 } from '../../types'
 import type { View } from '../eye'
 import { bindTexture, type GL, type Pass } from '../gpu'
 import { rays } from '../lens'
+import { SLOTS } from '../slots'
 import { alpAir } from './block'
 import { swarmAt } from './gnats'
 import { peaks } from './peaks'
@@ -12,9 +13,6 @@ import { veil } from './veil'
 
 /** How large the picture of the clouds is, of the whole one, and how many steps a line of sight goes in it; by how fine the picture may be (pace.ts). */
 const CLOUDS = [{ size: 0.3, steps: 34 }, { size: 0.4, steps: 52 }, { size: 0.5, steps: 76 }] as const
-
-/** Where the picture of the clouds lies for every program: behind all the slots the others have. */
-const LAPS = 17
 
 export function alpine(gl: GL) {
   const small = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
@@ -47,8 +45,8 @@ export function alpine(gl: GL) {
     other(at: number, seconds: number): void { air.set(at, seconds, 0) },
     /** For whatever stands in the clouds with its foot (mist.ts). */
     laps(p: Pass): void {
-      bindTexture(gl, LAPS, clouds.picture())
-      p.int('clouded_', LAPS)
+      bindTexture(gl, SLOTS.laps, clouds.picture())
+      p.int('clouded_', SLOTS.laps)
     },
     dress(p: Pass): void {
       bindTexture(gl, 5, around.around, gl.TEXTURE_2D_ARRAY)

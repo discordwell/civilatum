@@ -10,7 +10,7 @@ import type { Counted } from '../../still'
 import { styled } from '../../surface'
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground'
 import { SPRIG_FRAGMENT, SPRIG_VERTEX } from './sprig'
-import { WOODY } from './stuffs'
+import { SLOTS } from '../../slots'
 import { tiles } from './tiles'
 
 /** From so many metres on a square of the floor is drawn with a sixteenth of its triangles, by how good the picture is. */
@@ -119,8 +119,8 @@ export function groves(gl: GL, w: World) {
     bind(p: Pass): void {
       if (loading) for (const _ of me.load());
       if (!p.at('woody')) return
-      bindTexture(gl, WOODY, wooden.picture(), gl.TEXTURE_2D_ARRAY)
-      p.int('woody', WOODY)
+      bindTexture(gl, SLOTS.woody, wooden.picture(), gl.TEXTURE_2D_ARRAY)
+      p.int('woody', SLOTS.woody)
     },
     /** What hides and is hidden. `begin` gives a program what they all get. */
     draw(_s: State, view: View, level: number, begin: (p: Pass) => void, cost: Counted): void {

@@ -1,9 +1,11 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { buildNow } from '../../../land/build'
 import { alp } from '../../map'
 import { ride } from './hands'
 
 const w = buildNow(alp)
+// On a busy machine three minutes of riding take longer than a test may.
+vi.setConfig({ testTimeout: 60_000 })
 // Whoever builds at the round puts things beside it, and a stone half a metre too near stops everybody there (way.check.ts says who, where and how often).
 it.each([['clockwise', false], ['the other way', true]] as const)('carries whoever holds nothing but W all the way round, %s, and nowhere he crawls', (_, back) => {
   const r = ride(w, 'round', 'idle', back)
