@@ -1,7 +1,13 @@
+import { brook } from './brook'
 import type { Place, Site, V3 } from '../../types'
+import { BETWEEN } from '../flora/between'
+import { meadow } from '../flora/clocks'
 import { chicks, cock, gregsBank, hen, layGreg } from '../folk'
 import { land } from '../height'
 import { standIn } from '../standins'
+import { hut } from './hut'
+import { edge } from './edge'
+import { cellar, yard } from './yard'
 
 // Each place in a folder of its own. Of two that overlap the first one has the ground. Until somebody has built one it is here, and has only its name, its middle and where one stands to look at it.
 
@@ -28,16 +34,18 @@ function flock(site: Site): void {
 }
 const E = 0, N = Math.PI / 2, W = Math.PI, S = -Math.PI / 2
 export const PLACES: readonly Place[] = [
-  plot('hut', 0, 0, 62, 60, [0, -146, S]),
-  plot('yard', 0, 100, 80, 44, [14, 66, S]),
-  plot('brook', 214, -90, 66, 170, [196, -6, N]),
+  // Under the hut, and before it: its ground is not there.
+  cellar,
+  hut,
+  yard,
+  brook,
   plot('garden', 158, 100, 62, 50, [92, 158, E]),
   plot('hens', -152, 100, 56, 46, [-104, 158, N], flock),
-  plot('edge', 0, 192, 72, 38, [2, 160, S]),
+  edge,
   plot('tree', -190, -26, 62, 62, [-238, -50, E]),
   plot('wood', -204, -216, 84, 84, [-156, -170, W]),
   plot('meadow', -8, -196, 98, 54, [-66, -184, E], (site) => layGreg(site, GREG), { ...gregsBank(GREG), roads: [{ id: 'to-greg', wide: 4.5, points: [[-88, -181], [-94, -204], [-88, -224], [-72, -231]] }] }),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
-  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, build: standIn('alp') },
+  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, flora: BETWEEN, build(site) { site.actor(meadow); standIn('alp')(site) } },
 ]

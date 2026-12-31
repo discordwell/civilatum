@@ -110,11 +110,13 @@ export interface CatPose {
   breath?: number
   /** Her tail: how far its end swings to her left, and how much of a hook it makes. */
   tail?: number; hook?: number
+  /** She has taken it up out of somebody's way, 0 to 1. */
+  lift?: number
   /** Her paw, when she dreams. */
   dreams?: number
 }
 export function drawCat(s: Sink, f: Frame, p: CatPose): Frame {
-  const { now = 0, right = 0, left = 0, breath = Math.sin(now * 1.35), flick = 0, tail = 0, hook = 0, dreams = 0 } = p
+  const { now = 0, right = 0, left = 0, breath = Math.sin(now * 1.35), flick = 0, tail = 0, hook = 0, dreams = 0, lift = 0 } = p
   const body = at(f, REST.body), b: Partial<Record<Bone, Frame>> = { body }, joint = (from: Frame, a: Bone, n: Bone, yaw = 0, pitch = 0, roll = 0): Frame => at(from, sub(REST[n], REST[a]), yaw, pitch, roll)
   b.belly = sized(joint(body, 'body', 'belly'), [1, 1 + 0.03 * breath, 1 + 0.045 * breath])
   const head = (b.head = joint(body, 'body', 'head', 0, 0.012 * breath, 0.012 * breath))
@@ -123,7 +125,8 @@ export function drawCat(s: Sink, f: Frame, p: CatPose): Frame {
   b.paw = joint(body, 'body', 'paw', 0, 0, 0.05 * Math.sin(now * 0.7) + 0.1 * dreams * Math.sin(now * 17))
   b.toes = joint(b.paw, 'paw', 'toes', 0, 0, 0.35 * dreams * Math.sin(now * 17 + 1))
   let t = (b.tail1 = joint(body, 'body', 'tail1'))
-  for (const [i, n] of (['tail2', 'tail3', 'tail4', 'tail5'] as const).entries()) t = b[n] = joint(t, `tail${i + 1}` as Bone, n, 0, i > 2 ? -hook * 0.5 : 0, i > 1 ? tail * 0.35 * (i - 1) : 0)
+  // Where it bends over the edge it bends back up, and its end stands there and waits.
+  for (const [i, n] of (['tail2', 'tail3', 'tail4', 'tail5'] as const).entries()) t = b[n] = joint(t, `tail${i + 1}` as Bone, n, 0, (i > 2 ? -hook * 0.5 : 0) - lift * [0.5, 0.95, 0.75, -0.35][i]!, i > 1 ? tail * 0.35 * (i - 1) * (1 - 0.7 * lift) : 0)
   show(s, CAT, b, { wide: p.wide ?? 0.2, gaze: [p.gazeX ?? 0, p.gazeY ?? 0], shut: 1 - Math.max(right, left), seed: 2 })
   return head
 }

@@ -1,3 +1,4 @@
+import type { Flora, Sown } from './alp/flora/sown'
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
@@ -175,6 +176,8 @@ export interface Place {
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Puddles that mirror the world, and what of it is only in them. */
   pools?: Pools
+  /** The water that runs through it, made on its land. */
+  runs?(land: Land): Generator<void, Stream>
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
   build(site: Site): void | Generator<void, void, void>
   /** What of it may come later than the rest: right after it, or on Big Cheese's own page while he is already rolling (places/first.ts). */
@@ -193,6 +196,8 @@ export interface Place {
   waters?: readonly Water[]
   /** Only its ground is here yet: what stands on it is fetched later, and `grown` (land/build.ts) sets it down. */
   later?: boolean
+  /** On the alp: what grows here, where it is to be something else than the land's own. alp/flora/sown.ts */
+  flora?: readonly Sown[]
 }
 /** Of a place all that is known without what stands on it, and who lives there. */
 export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'takes' | 'hear' | 'leads' | 'later'>
@@ -293,6 +298,8 @@ export interface MapDef {
   start: Spot
   /** These are built before the others, so that what can be knocked over there has the same number whether the others come with them or later. */
   first?: readonly string[]
+  /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
+  flora?(w: World): Generator<void, Flora, void>
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -431,11 +438,32 @@ export interface Air {
 export interface Water {
   id: string
   y: number
+  /** One that goes downhill: how high it stands at each point; `y` is then only somewhere in the middle of that. By alp/stream.ts, read by ride/water.ts and land/build.ts. */
+  at?(x: number, z: number): number
+  /** It has a painter of its own (Place.runs), and ground.ts leaves it alone. */
+  own?: boolean
   inside(x: number, z: number): boolean
   flow?(x: number, z: number): readonly [number, number]
   /** Where to look for it: x and z from, x and z to. Left out: its place's rectangle. */
   box?: readonly [x0: number, z0: number, x1: number, z1: number]
 }
+/** Water that runs downhill, as it is painted: made once, by alp/places/brook/water.ts, read by draw/alp/brook.ts. */
+export interface Stream {
+  /** From above, a point every `cell` metres, `wide` by `high` of them, the first at (x, z). `runs`: which way it goes in x and z (128 is not at all, 16 a metre a second), how much foam there is, how restless it is.
+   * `lies`: how its skin slopes for the stones and steps under it (128 level, 106 one for one), how deep it is (42 a metre), how near its edge (255 is the edge). */
+  map: { x: number; z: number; cell: number; wide: number; high: number; runs: Uint8Array; lies: Uint8Array }
+  /** The same rectangle more coarsely, and wider than the water: how high that stands beside each point, how far up it wets what stands there in metres, how lively it is, and one that says nothing. */
+  wets: { wide: number; high: number; data: Float32Array }
+  /** Its skin in pieces, for each corner x, y, z, how the net slopes there in x and z, and how white it is for the step it goes down; and a plainer list of the same corners for far away. */
+  nets: readonly { low: V3; high: V3; points: Float32Array; near: Uint16Array; far: Uint16Array }[]
+  leaps: readonly Leap[]
+  /** Drops that fly, each on its own way over and over again: from where, how long; how fast, where in its time it is; how large, how much one time differs from the next, and two that say nothing. */
+  drops: Float32Array
+  /** Spray that hangs in the air and rises, softly: the same twelve numbers, the last but one how thick, the last how much of a rainbow is in it. */
+  mists: Float32Array
+}
+/** A sheet of water in the air: the edge it leaves from left to right, how fast it goes there, how far it falls; how torn it is, how far the wind takes it, 0 to 1. */
+export interface Leap { edge: readonly V3[]; v: V3; falls: number; torn: number; sways: number; thick: number }
 /** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */
 export interface Way { id: string; points: readonly V3[]; speed?: number; loop?: boolean; pull?: number }
 

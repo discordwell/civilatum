@@ -13,7 +13,7 @@ import { DT, G, SEA, WHEEL, clamp, wrap } from './tuning'
 export function waterAt(w: World, x: number, z: number): number | null {
   for (const p of w.waters) {
     if (p.box && (x < p.box[0] || z < p.box[1] || x > p.box[2] || z > p.box[3])) continue
-    if (p.inside(x, z)) return p.y
+    if (p.inside(x, z)) return p.at ? p.at(x, z) : p.y
   }
   return Math.max(Math.abs(x), Math.abs(z)) <= w.map.half ? w.map.sea : null
 }

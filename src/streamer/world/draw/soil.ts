@@ -10,6 +10,8 @@ import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 import { TREAD } from './tread'
+import { SOWN } from './alp/glsl'
+import { SWARD } from './alp/sward'
 import { BREEZE } from './tufts'
 import { VERGE } from './verge'
 import { WIND } from './wind'
@@ -60,6 +62,10 @@ ${CARDBOARD}
 #define SLABS
 ${VERGE}
 ${FRAYS}
+#endif
+#if AS_ALP
+${SOWN}
+${SWARD}
 #endif
 vec3 tarmac(vec3 c){ return mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12); }
 void main(){
@@ -159,6 +165,10 @@ void main(){
     beside=ends[end_*3+2].rgb;
   }
   bool slab=!raw&&(edge<1.3||fray>0.);
+#if AS_ALP
+  // Turf has no edge like a slab's: it thins out over the earth (alp/sward.ts).
+  if(id==1.||other==1.) slab=false;
+#endif
   vec2 lean=vec2(0.), dome=vec2(0.);
   vec3 body_=vec3(0.), bit=vec3(0.,1.,0.), loose=vec3(0.);
   float side=0., crack=0., beam=1., blown=0., lit_=0.;
@@ -202,6 +212,10 @@ void main(){
   // Keep the white gully, the receipt and the exit's paper clear.
   bool pile=K==CARD||(K==PAPER&&c.r<.77&&dot(G.xz,G.xz)<9409.);
   float foil=0.;
+#if AS_ALP
+  float mat_=0.; // how much of it is turf here, and not earth
+  vec4 grown_=vec4(0.);
+#endif
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
   float line=(1.-smoothstep(wide*.4,wide*2.6+px,edge))*(1.-smoothstep(45.,150.,far));
@@ -256,6 +270,9 @@ void main(){
     float ink=id==5.?.55:.8;
     c*=1.-ink*T.z*t.r*vec3(.42,.46,.36);
     c=mix(c,vec3(1.,.97,.78),ink*T.w*t.g*.42);
+#endif
+#if AS_ALP
+    if(!raw) c=sward(c,id,other==2.?beside:vec3(.5,.41,.31),G.xz,far,px,big,mid,mat_,grown_);
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
@@ -347,18 +364,26 @@ void main(){
 #ifdef SLABS
   sun*=beam;
 #endif
+#if AS_ALP
+  // Grass throws its shadow far over the path, for the sun stands low.
+  sun*=raw?1.:flecks(P.xz,through_(P.xz,.05,b.xy));
+#endif
   vec4 r=about(P,n);
   r.a*=stud.z;
   vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05);
 #if !AS_OLD
   // A road that lies towards the sun shines.
   if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),halfway(way)),0.),18.)*.24*sun;
+#if AS_ALP
+  if(!raw&&mat_>0.) lit=mix(lit,swardLit(c,n,way,sun,r,far,grown_),mat_);
+#else
   if(!raw&&id==1.) {
     // A lawn is no wall: against the sun its blades shine, and at a flat angle one sees their tips.
     float s=max(dot(way,key),0.), slip=slanted(-way.y,4.);
     lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
     lit=green(lit,sun);
   }
+#endif
 #endif
 #if !AS_OLD && !AS_GREY
   if(foil>0.) lit+=glow*sun*foil*.6*pow(max(dot(reflect(way,n),key),0.),14.);
