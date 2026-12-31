@@ -66,8 +66,8 @@ function dear({ eye, him, her, needs }: Photo, he: One, she: One, shape: number,
   // Whoever is nearer covers the other one: his face not at all, and of the rest of him not too much.
   const hid = nearer ? inside(faceOf(her, she), him) * 1.6 + inside(her, him) * 0.5 : inside(faceOf(him, he), her) * 1.6 + inside(him, her) * 0.5
   const to = (p: V3): number => Math.atan2(p[2] - eye.at[2], eye.at[0] - p[0]), over = needs - (shape < 1 ? LENS[2] : LENS[1])
-  return (small(a) + small(b)) * 1.7 + Math.max(0, a - HUGE) * 2 + Math.max(0, b - HUGE) * 2 + hid + (looks === undefined ? 0 : 1.1 * Math.max(0, 0.55 - Math.cos(to(she.at) - looks)))
-    + 0.35 * Math.abs(Math.cos(to(he.at) - yaw)) + Math.max(0, eye.wide - 1) * 0.5 + Math.max(0, over) * 4
+  return (small(a) + small(b)) * 2.6 + Math.max(0, a - HUGE) * 2 + Math.max(0, b - HUGE) * 2 + hid + (looks === undefined ? 0 : 1.1 * Math.max(0, 0.55 - Math.cos(to(she.at) - looks)))
+    + 0.35 * Math.abs(Math.cos(to(he.at) - yaw)) + Math.max(0, eye.wide - 1) * 0.35 + Math.max(0, over) * 4
 }
 
 /** Whoever is nearer than this to him, in metres, is in one picture with him. And so many metres before he stands it goes over there, so that it is there when she gets off: until then it rides along behind him, for he came past
@@ -155,7 +155,7 @@ export function thereEye(w: World, s: State, own: Eye): Eye | null {
     me.stirred = false
     const away = Math.atan2(its[2] - he.at[2], its[0] - he.at[0]), here = Math.atan2(own.at[2] - its[2], own.at[0] - its[0])
     me.ways = ROUND.flatMap((k) => [k, -k]).flatMap((k) => FAR.flatMap((far) => UP.map((up) => {
-      const a = away + k, large = 1 + she.high, l = far * large + she.half, o: V3 = [its[0] + Math.cos(a) * l, its[1] + up * large, its[2] + Math.sin(a) * l]
+      const a = away + k, large = 1 + she.high, l = far * large + she.half, o: V3 = [its[0] + Math.cos(a) * l, its[1] + up * large * (there.lies ? 1.9 : 1), its[2] + Math.sin(a) * l]
       return { o, dear: dear(photo(own, o, he, she, shape), he, she, shape, his, there.looks) + shut(a, there.faces) + up * 0.15 + Math.abs(wrap(a - here)) * 0.07 }
     }))).sort((a, b) => a.dear - b.dear).slice(0, LOOKS)
     return me.o && kept()

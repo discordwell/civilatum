@@ -303,7 +303,7 @@ function rolls(id: string): ReturnType<typeof lies> {
   return (me, s, w) => {
     const t = feastOf(me, s)
     if (t === null) return goes(me, s, w)
-    if (t < 1 / 60) (say(s, 'land', 3, me.at, 1, 'ox'), hop(w, s, me.at, 11, 4.5))
+    if (t < 1.5 / 60) (say(s, 'land', 3, me.at, 1, 'ox'), hop(w, s, me.at, 11, 4.5))
     if (Math.abs(t - 1.2) < 1 / 120 || Math.abs(t - 2.5) < 1 / 120) say(s, 'moo', 2, me.at, 0.9, 'ox')
     me.v = [0, 0, 0]
     return true
@@ -335,7 +335,7 @@ export function tower(site: Site): void {
   site.actor(greg)
   board(site)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, reach: 1.8, room: 2.4, want: wants, thinks: 0, weight: 6, lives: rolls(oxId(i)),
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, reach: 1.8, room: 2.4, lies: true, want: wants, thinks: 0, weight: 6, lives: rolls(oxId(i)),
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined

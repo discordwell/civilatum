@@ -21,6 +21,8 @@ export const markOf = ({ way }: Mark): V3 => way.at(-1)!
 const BESIDE = [1.7, 2.4, 3.3], SMALL = { than: 2.1, more: 2.6 }, ROUND = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.45, -1.45, 1.9, -1.9, 2.4, -2.4, 2.9]
 /** So fast he comes in, in metres a second, and so hard he brakes, in metres a second and second; and a bend longer than so many metres is none. */
 const FAST = [4.5, 8.4] as const, SPEEDS = 5, BRAKES = 6, LONG = 24
+/** What is open on one side only (a carton) he stands before, at the corner of it, so far round from the middle of that, in radians. */
+const CORNER = 1.05
 /** From one point to the next it may go up or down by so much of its length. Rounder than he is it is not, in metres. */
 const STEEP = 0.95, TIGHT = 1.5
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
@@ -47,8 +49,8 @@ function bend(w: World, s: State, to: V3, yaw: number, its: V3, reach: number): 
 }
 const clampSpeed = (v: number): number => clamp(Math.abs(v) / FAST[0]) * FAST[0] + Math.max(0, Math.min(FAST[1] * 1.3, Math.abs(v)) - FAST[0])
 
-/** Where he pulls up beside her place; null: nowhere, and she goes on foot as ever. `reach`: how far that place reaches round its middle; `tall`: how high whatever is there; `faces`: the way she will look there. */
-export function pullsUp(w: World, s: State, its: V3, reach: number, tall: number, faces?: number): Mark | null {
+/** Where he pulls up beside her place; null: nowhere, and she goes on foot as ever. `reach`: how far that place reaches round its middle; `tall`: how high whatever is there; `faces`: the way she will look there; `open`: only from there one sees her at all. */
+export function pullsUp(w: World, s: State, its: V3, reach: number, tall: number, faces?: number, open = false): Mark | null {
   const { at, yaw, v } = s.ride
   if (s.ride.kind !== 'wheel' || s.ride.air > 3 || v < -1) return null
   const from = Math.atan2(at[2] - its[2], at[0] - its[0]), tries: { a: number; r: number; way: number; dear: number }[] = []
@@ -56,7 +58,7 @@ export function pullsUp(w: World, s: State, its: V3, reach: number, tall: number
     const a = from + round, r = reach + by + Math.max(0, SMALL.than - tall) * SMALL.more, to: V3 = [its[0] + Math.cos(a) * r, 0, its[2] + Math.sin(a) * r], d = flat(at, to), way = Math.atan2(-Math.cos(a) * side, -Math.sin(a) * side)
     // Not half round her, no hairpin, and not before her nose, or one of the two turns the back to whoever looks.
     const turn = Math.abs(wrap(Math.atan2(at[2] - to[2], to[0] - at[0]) - yaw)), after = Math.abs(wrap(way - Math.atan2(at[2] - to[2], to[0] - at[0])))
-    tries.push({ a, r, way, dear: Math.abs(round) * 0.55 + (by - BESIDE[0]) * 0.3 + turn * clamp(d / 6) * 0.9 + after * 0.45 + (faces === undefined ? 0 : 1.2 * Math.max(0, Math.cos(a + faces) - 0.2)) })
+    tries.push({ a, r, way, dear: Math.abs(round) * 0.55 + (by - BESIDE[0]) * 0.3 + turn * clamp(d / 6) * 0.9 + after * 0.45 + (faces === undefined ? 0 : open ? 0.9 * Math.abs(Math.abs(wrap(a + faces)) - CORNER) : 1.2 * Math.max(0, Math.cos(a + faces) - 0.2)) })
   }
   for (const { a, r, way } of tries.sort((p, q) => p.dear - q.dear)) {
     const mark = bend(w, s, [its[0] + Math.cos(a) * r, its[1], its[2] + Math.sin(a) * r], way, its, reach)
@@ -93,5 +95,11 @@ export function rollsUp(s: State, me: Mark): boolean {
   s.held = null
   Object.assign(r, { v: 0, lean: 0 })
   return true
+}
+/** While one looks at the two of them the keys are not his, so he does not have to keep his balance either: on the mountain's road he had stood there, leaned over, and fallen down it with nobody's hand on him (2026-12-31). */
+export function standsFast(s: State): void {
+  const r = s.ride
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || r.air || Math.abs(r.v) > 0.8) return
+  Object.assign(r, { lean: r.lean * 0.85, leanV: 0, side: 0, danger: 0, trouble: 0 } satisfies Partial<Wheel>)
 }
 const clampTo = (v: number, most: number): number => Math.max(-most, Math.min(most, v))
