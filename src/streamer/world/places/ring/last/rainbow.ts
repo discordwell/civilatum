@@ -92,11 +92,13 @@ function leans(p: Pose, s: State): void {
   Object.assign(p, { ...FACES.strain, roll: p.roll - 0.34 * k, ears: -0.6 * k })
 }
 
+/** So far behind the middle of his helmet it stands: behind his ears, or it hides them. */
+const BEHIND = 0.42
 /** On him: a small one from ear to ear, that comes up with a swing and drips away. */
 function stands(sink: Sink, lid: Frame, u: number, bow: readonly RGB[]): void {
   if (u < 0 || u > WORN) return
   const pops = Math.min(1, u / 7) * (1 + 0.35 * Math.exp(-u / 9) * Math.sin(u * 0.55)), goes = smooth((u - WORN + 26) / 26), n = 20
-  const at = (a: number, r: number, k: number): V3 => add(add(add(lid.o, lid.z, Math.cos(a) * r), lid.y, Math.sin(a) * r * pops - 0.25), lid.x, k + 0.1 * Math.sin(u * 0.16) * Math.sin(a))
+  const at = (a: number, r: number, k: number): V3 => add(add(add(lid.o, lid.z, Math.cos(a) * r), lid.y, Math.sin(a) * r * pops - 0.25), lid.x, k - BEHIND + 0.1 * Math.sin(u * 0.16) * Math.sin(a))
   for (const [i, c] of bow.entries()) {
     const [r0, r1] = [1.62 - i * 0.1, 1.62 - (i + 1) * 0.1]
     for (let j = 0; j < n; j++) {

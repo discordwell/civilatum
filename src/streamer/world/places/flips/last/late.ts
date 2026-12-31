@@ -68,11 +68,11 @@ wears(ID, {
 /** Twelve strips from its top to its hem: where they are is a line of points out and down. */
 function dome(s: Sink, f: Frame, line_: readonly (readonly [r: number, y: number])[], tints: readonly RGB[], gores: number, scallop: number, stuff: number): void {
   const rows = line_.length - 1, at = (i: number, a: number): V3 => { const [r, y] = line_[i]!, k = i === rows ? scallop * Math.abs(Math.sin(a * gores * 0.5)) : 0; return add(add(add(f.o, f.x, Math.cos(a) * r), f.z, Math.sin(a) * r), f.y, y + k) }
-  const n = gores * 2
+  const n = gores * 4
   s.room(n * rows * 2)
   for (let j = 0; j < n; j++) for (let i = 0; i < rows; i++) {
     const [a, b] = [(j / n) * 6.28318, ((j + 1) / n) * 6.28318], [p, q, u, v] = [at(i, a), at(i, b), at(i + 1, b), at(i + 1, a)], nrm = unit(cross(add(q, u, -1), add(p, u, -1))), mid = (a + b) / 2, out = add(mul(f.x, Math.cos(mid)), f.z, Math.sin(mid)), up = nrm[0] * out[0] + nrm[1] * out[1] + nrm[2] * out[2] + nrm[1] * 0.4 < 0 ? mul(nrm, -1) : nrm
-    s.quad(p, q, u, v, up, tints[(j >> 1) % tints.length]!, stuff)
+    s.quad(p, q, u, v, up, tints[(j >> 2) % tints.length]!, stuff)
   }
 }
 const profile = (r: number, high: number, flat: number, n = 6): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * (Math.PI / 2); return [Math.max(0.02, Math.sin(a) * r), high * (Math.cos(a) ** flat)] })
@@ -89,9 +89,9 @@ function opens(s: Sink, crown: V3, back: V3, ahead: V3, floor: number, t: number
   }
   // It lies over him: a hill with two ears. Then the wind takes it off him, back over whoever looks.
   const settles = smooth((t - T.on) / 7), u = smooth((t - T.goes) / (T.gone - T.goes)), rests = 1 + 0.03 * Math.sin(t * 0.5), low = crown[1] - floor - 0.5
-  const f: Frame = { ...turned(add(add(crown, up, 0.22 + 2.6 * u), ahead, -0.05 - 6.5 * u * u), 0.3, 0.5 * u, -0.9 * u) }
+  const f: Frame = { ...turned(add(add(crown, up, 0.34 + 2.6 * u), ahead, -0.05 - 6.5 * u * u), 0.3, 0.5 * u, -0.9 * u) }
   const hem = lerp(-1.1, -low, settles) * (1 - 0.6 * u), wide = lerp(2.2, 1.55, settles) * rests + 0.9 * u
-  dome(s, f, [[0.02, 0.1], [0.5, 0.05], [0.86, -0.3], [0.98 + 0.4 * u, -0.85 * (1 - 0.5 * u)], [lerp(1.6, 1.12, settles), hem * 0.62], [wide, hem]], [RED, CREAM], 6, 0.2, STUFF.cloth)
+  dome(s, f, [[0.02, 0.1], [0.3, 0.09], [0.58, -0.01], [0.82, -0.24], [0.94, -0.52], [1 + 0.4 * u, -0.85 * (1 - 0.5 * u)], [lerp(1.6, 1.12, settles), hem * 0.62], [wide, hem]], [RED, CREAM], 6, 0.2, STUFF.cloth)
 }
 
 const PAPERS = [0xff5d8f, 0xffc531, 0x35c4b5, 0xff5d8f, 0xf7f0dc, 0x8b5cf6].map(hex)
