@@ -14,8 +14,8 @@ import type { Eye, State } from '../../types'
 const SHAPE = 2.5, LOW = 0.005
 /** How high it likes to be, of half the picture's height; and at most of half its width, beside him and over him. */
 const LIKES = { high: 0.72, beside: 0.42, over: 0.66 }
-/** So much of the picture is its own, from the middle to each side and up. */
-const PAGE = { side: 0.97, top: 0.95 }
+/** So much of the picture is its own, from the middle to each side and up; and upright less of it, for there the pause and the clapper stand in the corner, and had lain over half of what is written (a stranger, 2026-12-31). */
+const PAGE = { side: 0.97, top: 0.95, upright: 0.69 }
 /** A picture that is less wide than this has more room over his hats than beside them. */
 const NARROW = 1.15
 /** It is never less than so much of what it likes to be, beside him and over him: below that one could not read it. */
@@ -58,13 +58,14 @@ function hatsOf(s: State, eye: Eye, v: View): Hats {
 /** The part of the picture in which it may be, and how high over the horizon its lower edge begins, as LOW. */
 export interface Room { left: number; right: number; low: number }
 const narrow = (v: View): boolean => v.wide < v.high * NARROW
+const topOfPage = (v: View): number => (narrow(v) ? PAGE.upright : PAGE.top)
 /** How high it likes to be, a metre away. */
 const likes = (v: View): number => Math.min(LIKES.high * v.high, (narrow(v) ? LIKES.over : LIKES.beside) * v.wide)
 /** `side`: 1 to the right of his hats, -1 to their left. As long as they do not reach up to it, it may hang over them; and the arrow too has to be clear of them. */
 function roomOf(v: View, hats: Hats, side: 1 | -1, high: number): Room {
   if (narrow(v)) return { left: -PAGE.side, right: PAGE.side, low: Math.max(LOW, hats.crest + ARROW.under * high) }
   // Where its lower edge is: over the horizon, or lower where the picture ends too soon for that.
-  const level = Math.hypot(v.ahead[0], v.ahead[2]) || 1, low = Math.min(seen(v, [v.ahead[0] / level, LOW, v.ahead[2] / level])[1], PAGE.top - (1.08 * high) / v.high)
+  const level = Math.hypot(v.ahead[0], v.ahead[2]) || 1, low = Math.min(seen(v, [v.ahead[0] / level, LOW, v.ahead[2] / level])[1], topOfPage(v) - (1.08 * high) / v.high)
   const reach = (under: number): number => smooth(((hats.top - low) * v.high + (under + 0.04) * high) / (0.14 * high))
   const mix = (a: number, b: number, u: number): number => a + (b - a) * u, arrow = reach(ARROW.under)
   // Only its sign may hang over them while they are under it: what the arrow reads is to the right of that.
@@ -99,7 +100,7 @@ function fits(v: View, room: Room, size: number, side: 1 | -1, wants: number): F
     high = size * clamp(flat + v.ahead[1] * mid(), 0.4, 2.5)
     ;[least, most] = [where(1, room.right, least, i ? 1 : 4), where(0, room.left, most, i ? 1 : 4)]
     off = side > 0 ? Math.max(least, Math.min(most, wants)) : Math.min(most, Math.max(least, wants))
-    down = clamp(down + (edges(off)[2] - PAGE.top) * v.high, 0, 3)
+    down = clamp(down + (edges(off)[2] - topOfPage(v)) * v.high, 0, 3)
   }
   return { off, mid: mid(), high, down, least, most }
 }

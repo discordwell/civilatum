@@ -10,6 +10,7 @@ import { catches } from './hang'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
 import { led, steered } from './lure'
+import { turnsOut } from './pen'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
 import type { Rest } from './rest'
@@ -71,6 +72,7 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
     r.stuck = r.won = 0
   } else r.stuck++
   r.drove = key.drive
+  turnsOut(w, s, r, near, key.drive > 0 && !key.lean && !key.jump, blocked)
 }
 
 /** From here on he is steered, and nothing else has a say in it. */

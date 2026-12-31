@@ -4,7 +4,8 @@ import { along, whereOn } from '../../places/ring/road'
 import type { State, V3, World } from '../../types'
 import type { Lift, LiftMe } from '../lift'
 import { byHim, flat, isFree } from './feet'
-import { had, turnOf, waitsFor } from './state'
+import { metresTo } from '../route'
+import { firstOf, had, turnOf, waitsFor } from './state'
 import { clearAhead } from './toys'
 
 // Grandma does not wait at one stop until somebody happens to come by: the first time she comes to where he is. Down out of the sky she sails, under her parasol, a little ahead of him
@@ -12,6 +13,8 @@ import { clearAhead } from './toys'
 
 /** Seconds she sails, from so high up; and so many metres ahead of where he will be by then. */
 const SAILS = 2.9, HIGH = 26, AHEAD = 15
+/** Metres along the road to her beach from which on she thinks of it, and seconds after he has brought the first one home at which she comes wherever he is. */
+const NEARBY = 450, LATE = 24
 /** Out of the way until then. */
 const AWAY: V3 = [2400, 40, 2400]
 /** How often she tries. */
@@ -64,6 +67,8 @@ export const sails: NonNullable<Lift['step']> = (me: LiftMe, s: State, w: World)
     if (flat(me.at, s.ride.at) < 45) return
     me.at = AWAY
   }
+  // Her beach is a long way off, and the first errand was a short one: she comes when she has half of it behind her already, or when nobody has wanted anything of him for long enough.
+  if (turnOf(s, 'waves') && s.tick - (firstOf(s)?.had.brought ?? 0) < LATE * 60 && metresTo(w, s.ride.at, w.spots['coast.grandma']!.at) > NEARBY) return
   if (s.tick % 6 || !turnOf(s, 'waves') || !isFree(s) || s.ride.air || !clearAhead(s, SAILS + 2)) return
   const to = lands(s, w)
   if (!to) return

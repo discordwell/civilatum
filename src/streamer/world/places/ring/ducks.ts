@@ -2,6 +2,7 @@ import { turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { lives, wobble } from '../../cast/craft/alive'
 import { drawRacer, SIZES, WHO } from '../rally/racerdraw'
 import { confetti, rays } from '../../isle/finds'
+import { whatFor } from '../../isle/whatfor'
 import { say } from '../../ride'
 import { lastSaid } from '../../ride/moments'
 import { uncut } from '../../draw/kept'
@@ -71,6 +72,7 @@ export function ducks(site: Site): void {
         const u = (s.tick - hit.tick) / 80, top: V3 = [hit.at[0], hit.at[1] + 2.5, hit.at[2]]
         confetti(sink, top, u, hit.tick, 60)
         rays(sink, top, shot, Math.min(1, u * 2.4), s.tick / 60, 4)
+        whatFor(sink, s, shot, 'all five ducks', u)
       }
       me.all.forEach((d, i) => {
         const f = frame(d)

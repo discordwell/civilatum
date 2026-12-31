@@ -33,13 +33,15 @@ export const PRESSED = 0.13
 /**
  * It wants to empty the trash, as anybody would: `Empty Trash`. Then it reads as whoever is asked by a machine, up to the word it does not understand, and turns round. The first
  * time one has to see what it wants; from then on one knows (a check, 2026-12-30: no stranger could have said it).
+ * The window is out of the way again after three seconds: somebody rode through a bend behind it for six and a half ("funny for three seconds, in the way for the other three", a stranger, 2026-12-31). The arrow stays a
+ * moment longer, and looks at him.
  */
 const first: Script = {
   keys: [
-    { t: 0, at: 'menu', long: 0.5, press: 0.66 }, { t: 1.2, at: 'empty', long: 0.4, press: 0.75 }, { t: 2.3, at: 'words', long: 0.32 }, { t: 3.7, at: 'name', long: 0.4 },
-    { t: 4.45, at: 'name', looks: 1, turns: 1.15 }, { t: 7.5, at: 'name', looks: 0, turns: 0.45 }, { t: 8.05, at: 'OK', long: 0.3, press: 0.45 }, { t: 9.1, at: 'home', long: 0.5 },
+    { t: 0, at: 'menu', long: 0.5, press: 0.66 }, { t: 1.2, at: 'empty', long: 0.4, press: 0.7 }, { t: 2.15, at: 'words', long: 0.28 }, { t: 2.8, at: 'name', long: 0.35 },
+    { t: 3.2, at: 'name', looks: 1, turns: 0.65 }, { t: 4.45, at: 'OK', looks: 0, turns: 0.2, long: 0.22, press: 0.42 }, { t: 5.2, at: 'gone', looks: 1, turns: 0.4, long: 0.35 }, { t: 6.5, at: 'home', long: 0.5 },
   ],
-  menu: { opens: 0.7, on: 1.42, shuts: 2.05 }, panes: [{ opens: 2.12, shuts: 8.65, by: 'OK' }], long: 9.75, ends: 8.05, he: 5.45,
+  menu: { opens: 0.7, on: 1.42, shuts: 1.95 }, panes: [{ opens: 2, shuts: 5, by: 'OK' }], long: 7.1, ends: 4.45, he: 3.4,
 }
 /** It presses OK. The window is there again. */
 const twice: Script = {

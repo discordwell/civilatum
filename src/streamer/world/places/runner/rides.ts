@@ -1,10 +1,11 @@
 import { cursorOf } from '../../isle/cursor'
-import { speaker } from '../../isle/pile'
+import { waitsFor } from '../../isle/first/state'
 import { putBack, say } from '../../ride'
 import { press } from '../../ride/body'
 import { flow, gentle } from '../../ride/flow'
 import { G, DT, clamp, wrap } from '../../ride/tuning'
-import type { Actor, State, Wheel, World } from '../../types'
+import { strays } from '../../ride/pull'
+import type { Actor, State, V3, Wheel, World } from '../../types'
 import { find, FROM, HALF, HOLLOWS, LIPS, LONG, on, rimAt } from './line'
 import { AGAIN, IN } from './ways'
 
@@ -95,9 +96,10 @@ function leads(r: Wheel, yaw: number, u: number, bend: number): void {
 
 /** On the way to the belt: off the ring where the singing road ends; or from the end of the road back to it, for whoever has pressed right there: for so many ticks after that he means it. */
 const FIRST = { line: IN, wide: 3.6, turned: 0.9 }, ONCE_MORE = { line: AGAIN, wide: 7, turned: 1.5 }, MEANS = 60 * 9
-/** Nobody has him in hand, nobody is after him, and nobody on his hats is all but where he wants to be. (It had been: nobody sits up there. Since they come along by themselves somebody nearly always does, 2026-12-31.) */
-const NEARLY = 160
-const free = (s: State, w: World): boolean => !s.auto && !cursorOf(s)?.chase && !(s.rider && (speaker(w, s)?.far ?? Infinity) < NEARLY)
+/** Nobody has him in hand, nobody is after him, he has brought the first one home and seen the window (isle/first), and nobody on his hats points somewhere else. */
+const free = (s: State): boolean => !s.auto && !waitsFor(s, 'window') && !cursorOf(s)?.chase
+/** Where one is on the way to the belt once one has left the ring. */
+const comes: V3 = [IN[Math.floor(IN.length / 2)]!.x, 0, IN[Math.floor(IN.length / 2)]!.z]
 function led(r: Wheel, { line, wide, turned }: typeof FIRST): boolean {
   let [best, at, u]: [number, number, number] = [wide, -1, 0]
   for (let i = 1; i < line.length; i++) {
@@ -252,8 +254,9 @@ export const rides: Actor<Rides> = {
     }
     const [x, z] = [r.at[0] - AGAIN[0]!.x, r.at[2] - AGAIN[0]!.z]
     if (s.input.lean > 0.3 && Math.hypot(x, z) < 11 && Math.cos(r.yaw - AGAIN[0]!.yaw) > 0) me.again = s.tick
-    if (!hands || r.air || r.v < 2 || !free(s, w)) return
-    if (!led(r, FIRST) && s.tick - me.again < MEANS) led(r, ONCE_MORE)
+    if (!hands || r.air || r.v < 2 || !free(s)) return
+    // Whoever sits on his hats and points along the ring has him on the ring; who presses right there has the belt all the same.
+    if ((strays(r, s.aim?.to, comes) || !led(r, FIRST)) && s.tick - me.again < MEANS) led(r, ONCE_MORE)
   },
   draw() {},
 }

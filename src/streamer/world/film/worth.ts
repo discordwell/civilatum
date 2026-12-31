@@ -1,6 +1,8 @@
 import { hasTheStage } from '../isle/cursor'
 import { finaleOf } from '../isle/finale/state'
-import { apart, greats, liked, MUCH, told, type Great } from './best'
+import { firstOf } from '../isle/first/state'
+import { storyOf } from '../isle/story/story'
+import { apart, greats, liked, MUCH, told, type Great, type What } from './best'
 import { AIR, BACK, FALL, lately, tape, type Tape } from './memory'
 
 /** `what` left out: there is nothing to see, or not yet, and why. */
@@ -9,6 +11,9 @@ export interface Worth { words: string; what?: Great['what'] }
 /** From here on it is rare; it is said so long, and not again before so many seconds of play. A thumb has to let go of something else first: three times it had gone before the thumb was
  * there (a stranger on a phone, 2026-12-31). */
 const RARE = 4, SAYS = 6 * 60, REST = 3 * 60 * 60
+/** Nobody is asked before he can ride: "clip what? I have only just learned to push a stick" (a stranger on a phone, in his seventh second, 2026-12-31). Ticks after his first key; and what he is asked about first has
+ * thrown him, or all but, and need not be as rare. */
+const LEARNS = 40 * 60, THROWN: ReadonlySet<What> = new Set(['save', 'tip', 'fall', 'splash']), FIRST = 3
 let said = -1e9
 let now: { worth: Worth; tick: number } | null = null
 let looked = 0
@@ -110,7 +115,11 @@ export function worth(): Worth | null {
   const end = finaleOf(m.s)
   if (end?.phase && !end.done) return null
   // Nor while one looks at the arrow: in the small window it lay over the hand he had just won.
-  if (hasTheStage(m.s)) return null
+  if (hasTheStage(m.s) || storyOf(m.s)?.show) return null
+  const first = firstOf(m.s), anew = !!first?.on && said < 0
+  if (first?.on && tick - (first.woke || tick) < LEARNS) return null
+  // On the page of its own half of the island is still on its way, and with it whoever knows that he is new: he was asked in his seventh second all the same (another stranger, 2026-12-31).
+  if (m.w?.map.places.some((p) => p.later)) return null
   if (now && tick - now.tick < SAYS) return now.worth
   now = null
   // In the climb he remembers what was before it, and that was then.
@@ -121,7 +130,7 @@ export function worth(): Worth | null {
   // Not while he flies or lies there: it is over when he rolls again.
   for (let t = m.last; t > m.last - 24 && t >= m.first; t--) if (m.at(t)[AIR] || m.at(t)[FALL]) return null
   const from = Math.max(m.last - 9 * 60, m.first)
-  const g = greats(m, from, m.last).filter((x) => x.worth >= RARE && x.to < m.last - 20 && x.to > m.last - 210).at(-1)
+  const g = greats(m, from, m.last).filter((x) => (anew ? THROWN.has(x.what) && x.worth >= FIRST : x.worth >= RARE) && x.to < m.last - 20 && x.to > m.last - 210).at(-1)
   if (!g) return null
   said = m.last
   now = { worth: { words: 'clip that?', what: g.what }, tick: m.last }
