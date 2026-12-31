@@ -1,4 +1,5 @@
 // What stands round his face because of what he wears: the parrot's words, and the price on a thing that is only on trial.
+import { afterwards } from '../../sim/afterwards'
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { STUFF, priceOf, worn } from '../../sim/systems/stuff'
@@ -109,7 +110,7 @@ function Tag({ s }: { s: GameState }) {
   const leaves = balance - price
   const refused = said?.what === 'short'
   const short = !paid && leaves < 0
-  const costly = !paid && leaves >= 0 && leaves < rate.out * LEAVES_SEC
+  const costly = !afterwards(s) && (!paid && leaves >= 0 && leaves < rate.out * LEAVES_SEC)
   const { className, style } = hangs(id, see === 'webcam' ? 'you' : vtuber, worn(s), faceSide(s) === 'left')
   return (
     <span className="sm-tag-at">

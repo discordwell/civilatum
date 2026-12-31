@@ -1,14 +1,16 @@
 // The crowns of the alp: leaves one by one, on twigs that bend. A place hands over where its handfuls of leaves grow (`Place.crown`, alp/flora/leaves.ts); here each becomes six leaves with a stalk, a fold and a tip that hangs, which turn their faces to the
 // light, tremble, and let it through. Squares of the crown go into the picture finer or plainer by how far off they are.
-import { SPRAY, TWIG, type Crown, type Now } from '../../alp/flora/leaves'
+import { SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
 import type { State, V3, World } from '../../types'
 import { sees, type Planes } from '../eye'
-import { pass, type GL, type Pass } from '../gpu'
+import { COVER_DEEP } from '../cover'
+import { bindTexture, pass, type GL, type Pass } from '../gpu'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
 import { COMMON } from '../shade'
 import type { Counted, Much } from '../still'
 import { styled } from '../surface'
+import { bark, BARKED } from './bark'
 import { LEAFLIGHT } from './blades'
 
 /** Leaves to a handful. */
@@ -21,6 +23,9 @@ const YARD = 9, UPTO = [12, 34, 96, Infinity] as const
 const ROWS: readonly { at: readonly number[]; fold: boolean }[] = [
   { at: [-0.34, 0, 0.1, 0.24, 0.42, 0.6, 0.76, 0.9, 1], fold: true }, { at: [-0.34, 0, 0.26, 0.64, 1], fold: true }, { at: [0, 0.24, 0.66, 1], fold: false }, { at: [0, 0.4, 1], fold: false },
 ]
+
+/** The slot of the bark: what stands there besides, only the copies want (paint.ts). */
+const SCALES = 9
 
 const MOVES = `
 uniform vec4 give;    // how far the end of the branch that gives has gone; how many seconds ago somebody came down in the crown
@@ -173,55 +178,98 @@ void main(){
   color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`
 
-const TWIG_VERTEX = `
+const WOOD_VERTEX = `
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 norm;
-layout(location=2) in vec2 own;   // how limp, and how much of it gives
+layout(location=2) in vec4 tint;  // its paint, and how old its bark is
+layout(location=3) in vec2 own;   // how limp, and how much of it gives
 ${AIR}
 uniform mat4 vp;
 ${COMMON}
 ${MOVES}
-#ifndef DARK
-out vec4 P_s;
-out vec3 N_v;
+#ifdef DARK
+#ifdef LOW
+out vec3 P_;
+#endif
+#else
+out vec4 P_a;
+out vec3 N_v, C_v, Q_v;
 #endif
 void main(){
-  vec3 P=pos+sways(pos,own.x,own.y,gusts(pos),shakes(pos));
+  vec3 P=pos;
+  if(own.x+own.y>0.) P+=sways(pos,own.x,own.y,gusts(pos),shakes(pos));
 #ifdef DARK
   gl_Position=vp*vec4(P,1.);
-#ifdef HIGH
-  high_=P.y;
+#ifdef LOW
+  P_=P;
 #endif
 #else
   // Never thinner than half a pixel.
-  P+=norm*max(sizes.z*length(P-eye)*.42-.05,0.);
-  P_s=vec4(P,sunbeam(P+norm*.05,norm));
+  if(tint.a<.2) P+=norm*max(sizes.z*length(P-eye)*.42-.05,0.);
+  P_a=vec4(P,tint.a);
   N_v=norm;
+  C_v=tint.rgb;
+  Q_v=pos;
   gl_Position=vp*vec4(P,1.);
 #endif
 }`
-const TWIG_FRAGMENT = `
+const WOOD_FRAGMENT = `
 ${AIR}
-in vec4 P_s;
-in vec3 N_v;
+in vec4 P_a;
+in vec3 N_v, C_v, Q_v;
 out vec4 color;
 ${COMMON}
+${BARKED}
 void main(){
-  vec3 P=P_s.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3);
-  float far=length(way);
+  vec3 P=P_a.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3), m=n, c=C_v;
+  float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), px=sizes.z*far;
   way/=max(far,.001);
-  vec3 b=texture(marks,vec3(vec2(P.x+P.z,P.y)*.31,${BLOTS}.)).rgb, m=texture(marks,vec3(vec2(P.x-P.z,P.y)*.11,${BLOTS}.)).rgb;
-  // Grey brown, silver where it is young; lichen in yellow and pale green on the side of the weather.
-  vec3 c=mix(vec3(.3,.25,.21),vec3(.47,.42,.37),b.r);
-  c=mix(c,vec3(.56,.6,.42),smoothstep(.5,.66,m.g)*.75*smoothstep(-.4,.5,n.y));
-  c=mix(c,vec3(.7,.55,.2),smoothstep(.66,.74,m.r)*.7);
+  // Moss is what is greener than bark can be.
+  float moss=smoothstep(.02,.12,c.g-max(c.r,c.b)*1.02)*(1.-bare), rough=mix(.2,1.,age)*(1.-bare)*(1.-.75*moss);
+  // The thinner the wood the smaller its scales.
+  vec2 h=barked(Q_v,n,age>.55?1.:1.9,rough*mix(.75,.35,moss));
+  vec3 a=blots(vec2(Q_v.x+Q_v.z*.7,Q_v.y-Q_v.z*.4)*.23), b=blots(vec2(Q_v.x-Q_v.z*.6,Q_v.y+Q_v.x*.3)*1.3), f=blots(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.35)*5.1);
+  float deep=smoothstep(.1,.42,h.x), up=N_v.y;
+  // Every scale has a grey of its own; in the cracks it is red brown and dark.
+  vec3 wood=c*(.84+.36*h.y*rough+.1*(1.-rough))*mix(vec3(1.),vec3(1.06,1.,.93),a.r);
+  wood=mix(wood,c*vec3(.72,.55,.45),(1.-deep)*rough*.8);
+  wood*=1.+(f.b-.5)*.3*(1.-smoothstep(.01,.05,px));
+  // Lichen lies on the scales in rounds, grey green, a few of them yellow.
+  vec3 d=blots(vec2(Q_v.x*.9+Q_v.z*.5,Q_v.y*.8+Q_v.z*.6)*.93), g=blots(vec2(Q_v.x*.7-Q_v.z*.8,Q_v.y+Q_v.z*.2)*2.9);
+  float lies=smoothstep(.5,.72,d.g*.55+g.r*.3+a.g*.25)*(.45+.55*deep)*(1.-moss)*(1.-bare)*smoothstep(.12,.4,age);
+  wood=mix(wood,mix(vec3(.5,.52,.43),vec3(.6,.48,.2),smoothstep(.62,.7,a.b))*(.78+.44*g.b),lies*.62);
+  // Moss fills the cracks first, and then covers the scales.
+  float fur=smoothstep(.25,.75,moss*1.25-.35*h.x+.25*(b.g-.5));
+  vec3 green_=mix(vec3(.17,.25,.07),vec3(.4,.46,.13),clamp(b.g*.9+.3*(f.g-.5)+.15*up,0.,1.));
+  // Bare wood is silver, with lines of honey along its grain.
+  c=mix(wood,green_,fur);
+  c=mix(c,C_v*(.84+.34*f.r+.12*(a.g-.5)),bare);
+  n=normalize(mix(n,m+vec3(b.r-.5,.25,b.b-.5)*.9+vec3(f.g-.5,0.,f.r-.5)*.8,fur*.8));
+  float dark=mix(.5+.5*deep,1.,max(fur,1.-rough));
   c=lin(c);
-  float sun=P_s.w, l=dot(n,key);
-  vec3 lit=painted(c,n,sun,about(P,n),0.);
-  lit+=c*glow*vec3(.3,.36,.1)*.18;
-  float e=1.-max(dot(-way,n),0.);
-  lit+=(c+.02)*glow*sun*e*e*e*max(dot(way,key),0.)*1.4;
-  color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
+  float sun=sunbeam(P,m);
+  vec4 r=about(P,m);
+  r.a*=dark;
+  vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
+  // What the leaves over it have let through, and what the grass throws up.
+  lit+=c*dark*(shade*vec3(.42,.42,.36)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
+  // At its edge against the light, where it is rough, and in the moss.
+  float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
+  lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
+  color=vec4(packed(hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y)),SOLID);
+}`
+/** How low the lowest thing over each spot is, for the grass (cover.ts). */
+const LOWEST = `
+${AIR}
+in vec3 P_;
+uniform sampler2D heights;
+void main(){
+  vec2 g=(P_.xz+lay.x)/lay.y;
+  ivec2 i=ivec2(floor(g)), m=ivec2(int(lay.z)-1);
+  vec2 u=g-vec2(i);
+  float y=mix(mix(texelFetch(heights,clamp(i,ivec2(0),m),0).r,texelFetch(heights,clamp(i+ivec2(1,0),ivec2(0),m),0).r,u.x),
+    mix(texelFetch(heights,clamp(i+ivec2(0,1),ivec2(0),m),0).r,texelFetch(heights,clamp(i+1,ivec2(0),m),0).r,u.x),u.y);
+  if(P_.y<y+.03||P_.y>y+${(COVER_DEEP / 8).toFixed(1)}) discard;
 }`
 const DARK = 'void main(){}'
 /** From straight above: what light comes from it, and how high it is (above.ts). */
@@ -233,20 +281,22 @@ void main(){ color=vec4(vec3(.045,.085,.016)*(glow*key.y+shade*.8)*1.3,high_); }
 
 interface Net { first: number; n: number }
 interface Cell { from: number; n: number; mid: V3; r: number }
-type For = 'look' | 'dark' | 'above'
+/** `low`: for the grass, which must not come up through a root. */
+type For = 'look' | 'dark' | 'above' | 'low'
 
 /** The leaves of a map: nothing at all where no place has any. */
 export function crowns(gl: GL, w: World) {
   const grows = w.map.places.flatMap((p) => p.crown ?? [])
   let crown: Crown | null = null, now: Now | null = null
-  let made: { fine: Pass; plain: Pass; dark: Pass; twigs: Pass; darkTwigs: Pass; high: Pass } | null = null
+  const scales = bark(gl)
+  let made: { fine: Pass; plain: Pass; dark: Pass; wood: Pass; darkWood: Pass; high: Pass; low: Pass } | null = null
   const programs = () => {
     if (made) return made
     const s = styled('alp'), d = [...s, 'DARK'], over = (v: string): string => v.replace('#ifndef DARK', 'out float high_;\n#ifndef DARK')
-    return (made = { fine: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, [...s, 'NEAR_']), plain: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, s), dark: pass(gl, LEAF_VERTEX, DARK, d), twigs: pass(gl, TWIG_VERTEX, TWIG_FRAGMENT, s), darkTwigs: pass(gl, TWIG_VERTEX, DARK, d), high: pass(gl, over(LEAF_VERTEX), HIGH, [...d, 'HIGH']) })
+    return (made = { fine: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, [...s, 'NEAR_']), plain: pass(gl, LEAF_VERTEX, LEAF_FRAGMENT, s), dark: pass(gl, LEAF_VERTEX, DARK, d), wood: pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, s), darkWood: pass(gl, WOOD_VERTEX, DARK, d), low: pass(gl, WOOD_VERTEX, LOWEST, [...d, 'LOW']), high: pass(gl, over(LEAF_VERTEX), HIGH, [...d, 'HIGH']) })
   }
   const nets: Net[] = [], cells: Cell[] = []
-  let leaves: WebGLVertexArrayObject | null = null, twigs: WebGLVertexArrayObject | null = null, list: WebGLBuffer | null = null, order = 0
+  let leaves: WebGLVertexArrayObject | null = null, wood: WebGLVertexArrayObject | null = null, list: WebGLBuffer | null = null
   const buffers: WebGLBuffer[] = []
   const buffer = (data: Float32Array | Uint32Array, kind: number = gl.ARRAY_BUFFER): WebGLBuffer => {
     const b = gl.createBuffer()!
@@ -316,15 +366,16 @@ export function crowns(gl: GL, w: World) {
       gl.enableVertexAttribArray(i)
       gl.vertexAttribDivisor(i, 1)
     }
-    twigs = gl.createVertexArray()
-    gl.bindVertexArray(twigs)
-    buffer(crown.twigs.corners)
-    for (const [i, n, at] of [[0, 3, 0], [1, 3, 3], [2, 2, 6]] as const) {
+    wood = gl.createVertexArray()
+    gl.bindVertexArray(wood)
+    buffer(crown.wood.corners)
+    for (const [i, n, at] of [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 2, 10]] as const) {
       gl.enableVertexAttribArray(i)
-      gl.vertexAttribPointer(i, n, gl.FLOAT, false, TWIG * 4, at * 4)
+      gl.vertexAttribPointer(i, n, gl.FLOAT, false, WOOD * 4, at * 4)
     }
-    buffer(crown.twigs.order, gl.ELEMENT_ARRAY_BUFFER)
-    order = crown.twigs.order.length
+    buffer(crown.wood.order, gl.ELEMENT_ARRAY_BUFFER)
+    yield
+    scales.load()
     gl.bindVertexArray(null)
     programs()
   }
@@ -352,35 +403,43 @@ export function crowns(gl: GL, w: World) {
         gl.uniform1f(q.at('looks'), +looks)
       }
       // From far off all of it is there, only plainer; and in a shadow it is as plain as that from the start.
-      const which = cells.map(({ mid, r }): number => {
-        if (!sees(see, ...mid, r)) return -1
-        if (what !== 'look') return 3
-        const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / plain
-        return UPTO.findIndex((to) => far < to)
-      })
-      gl.bindVertexArray(leaves)
-      for (let step = 0; step < UPTO.length; step++) {
-        if (!which.includes(step)) continue
-        told(what === 'dark' ? p.dark : what === 'above' ? p.high : step ? p.plain : p.fine)
-        for (let i = 0; i < cells.length; i++) if (which[i] === step) {
-          const { from } = cells[i]!
-          let n = cells[i]!.n
-          while (which[i + 1] === step) n += cells[++i]!.n
-          run(nets[step]!, from, n, cost)
+      if (what !== 'low') {
+        const which = cells.map(({ mid, r }): number => {
+          if (!sees(see, ...mid, r)) return -1
+          if (what !== 'look') return 3
+          const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / plain
+          return UPTO.findIndex((to) => far < to)
+        })
+        gl.bindVertexArray(leaves)
+        for (let step = 0; step < UPTO.length; step++) {
+          if (!which.includes(step)) continue
+          told(what === 'dark' ? p.dark : what === 'above' ? p.high : step ? p.plain : p.fine)
+          for (let i = 0; i < cells.length; i++) if (which[i] === step) {
+            const { from } = cells[i]!
+            let n = cells[i]!.n
+            while (which[i + 1] === step) n += cells[++i]!.n
+            run(nets[step]!, from, n, cost)
+          }
         }
+        if (what === 'above') return
       }
-      if (what === 'above') return
-      told(what === 'dark' ? p.darkTwigs : p.twigs)
-      gl.bindVertexArray(twigs)
-      gl.drawElements(gl.TRIANGLES, order, gl.UNSIGNED_INT, 0)
-      cost.triangles += order / 3
+      const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : p.wood, n = what === 'look' ? crown.wood.order.length : crown.wood.stiff
+      told(q)
+      if (what === 'look') {
+        bindTexture(gl, SCALES, scales.picture())
+        q.int('bark', SCALES)
+      }
+      gl.bindVertexArray(wood)
+      gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 0)
+      cost.triangles += n / 3
       cost.calls++
     },
     tries(): void { if (grows.length) programs() },
     dispose(): void {
       for (const b of buffers) gl.deleteBuffer(b)
       gl.deleteVertexArray(leaves)
-      gl.deleteVertexArray(twigs)
+      gl.deleteVertexArray(wood)
+      scales.dispose()
       for (const p of Object.values(made ?? {})) p.dispose()
     },
   }

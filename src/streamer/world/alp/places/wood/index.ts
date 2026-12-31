@@ -1,0 +1,27 @@
+import type { Grove, Place, Site, World } from '../../../types'
+import { nothing } from '../../flora/sown'
+import { roots, trunk } from './bark'
+import { carpet, floor } from './floor'
+import { ROOFS, TRUNKS, WOOD } from './plan'
+import { standing } from './sown'
+
+function* grove({ land }: World): Generator<void, Grove> {
+  const on = yield* floor(land)
+  return { floor: on, standing: yield* standing(land, on) }
+}
+
+export const wood: Place = {
+  id: 'wood', file: 'wood', ...WOOD, grove,
+  paint: (x, z) => (carpet(x, z) > 0.45 ? { floor: 'dirt', tint: [0.4, 0.28, 0.2] } : null),
+  flora: ROOFS.map(([x, z, r]) => nothing(x, z, r - 3)),
+  *build(site: Site) {
+    for (const t of TRUNKS) {
+      const y = Math.min(...[0, 1, 2, 3].map((i) => site.land(t.x + Math.cos(i * 1.57) * t.r, t.z + Math.sin(i * 1.57) * t.r)))
+      site.draw((s) => trunk(s, t, y), { solid: true, floor: 'wood', seen: 900 })
+      site.draw((s) => roots(s, t, site.land), { solid: true, floor: 'wood', seen: 160 })
+      yield
+    }
+    site.spot('gate', -156, -170, Math.PI)
+    site.spot('view', -156, -170, Math.PI)
+  },
+}

@@ -1,7 +1,9 @@
 // What the build puts on the stream by itself: a new version's title, some seconds over whatever is on, once nothing there
 // would mind; and a playtest's stamps, falling one by one on its last picture. The desk draws both from here, and neither
 // comes over the other.
+import { FINISHED_TIER } from '../../../builds/ladder'
 import type { Tier } from '../../../builds'
+import { afterwards } from '../../afterwards'
 import type { GameState } from '../../types'
 import { emit } from '../../util'
 import { showingTurn } from '../agents/jobs'
@@ -17,6 +19,7 @@ import type { Arrival, TestResult } from './types'
 
 /** The build the desk shows and chat talks about: the one being played, and the last one until the new one's title is up. */
 export function shownTier(s: GameState): Tier {
+  if (afterwards(s)) return FINISHED_TIER
   const { playtest, arrival, tier } = s.build
   return playtest?.tier ?? (arrival && arrival.at === null ? arrival.from : tier)
 }
@@ -88,7 +91,7 @@ export const lineAt = (r: TestResult): number => (stampTimes(r).at(-1) ?? 0) + B
 /** The playtest whose stamps are falling, or whose one line stands, now. */
 export function ceremony(s: GameState): TestResult | null {
   const r = s.build.lastTest
-  if (!r || s.build.playtest || r.ended === 'stream' || r.day !== s.clock.day) return null
+  if (!r || afterwards(s) || s.build.playtest || r.ended === 'stream' || r.day !== s.clock.day) return null
   const age = s.clock.sec - r.at
   return age >= 0 && age < lineAt(r) + BUILD.resultSec ? r : null
 }

@@ -1,6 +1,6 @@
 import { hash } from '../../../land/noise'
 import { SPRAY } from '../../flora/leaves'
-import { add, along, axis, BELL, clamp, dot, FOOT, FORK, GIVES, GREAT, LIMBS, longOf, offSwing, sub, topAt, unit, type Limb, type V3 } from './plan'
+import { add, along, axis, BELL, bitAt, clamp, dot, FOOT, FORK, GIVES, GREAT, LIMBS, longOf, LOW, OVER, offSwing, sub, topAt, unit, type Limb, type V3 } from './plan'
 
 // How the tree grows: from its limbs towards the light. Wherever leaves are to be hangs a point; every branch grows a step towards the points that are nearest to it, and a point that has been reached is gone. That makes the forks of a real
 // tree, and it fills the crown as somebody has composed it: in clouds of leaves with sky between them, bare and dark inside. Worked out once, while the page loads.
@@ -44,6 +44,8 @@ function clouds(roll: () => number): V3[] {
     if (offSwing(p) < 2 || mids.some((m) => Math.hypot(m[0] - p[0], (m[1] - p[1]) * 1.25, m[2] - p[2]) < 8.2)) continue
     mids.push(p)
   }
+  // And one round the end of each limb that reaches farther than the crown.
+  for (const l of LIMBS) mids.push(add(l.at.at(-1)!, l === BELL ? [-1.5, 1.5, -1] : [0, 0.5, 0]), ...(l === LOW ? [20, 12, 5].map((d) => add(bitAt(l, longOf(l) - d).at, [0, 2.5, d % 2 ? 2 : -2])) : []))
   for (const m of mids) {
     const r = 4.8 + 3.2 * roll(), n = Math.round(r * r * 1.15)
     for (let i = 0; i < n; i++) {
@@ -82,6 +84,8 @@ export function* grow(): Generator<void, Grown> {
       last = put(b.at, last)
       thick.set(last, b.r)
       if (l === BELL) nodes[last]!.gives = clamp((b.d - end + GIVES) / GIVES)
+      // The bough with the bell goes along with it, a third as far.
+      if (l === OVER) nodes[last]!.gives = 0.58 * clamp(b.d / longOf(l)) ** 1.2
       d += STEP
     }
   }

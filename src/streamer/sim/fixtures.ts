@@ -17,7 +17,7 @@ import { light } from './systems/lights'
 import type { GameState } from './types'
 import { TICK_SEC } from './types'
 
-export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'ready', 'won', 'floored', 'agents', 'playtest', 'crash', 'oneshot', 'bigWin', 'jackpot', 'victory', 'defeat'] as const
+export const FIXTURES = ['fresh', 'morning', 'midRun', 'lateRun', 'summary', 'ready', 'won', 'after', 'floored', 'agents', 'playtest', 'crash', 'oneshot', 'bigWin', 'jackpot', 'victory', 'defeat'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 
 /** The expert, leaving whatever layout the fixture gave it. */
@@ -211,6 +211,14 @@ export function fixtureState(name: FixtureName, seed = 7): GameState {
       const s = tested(seed)
       dispatch(s, { type: 'build/publish' })
       while (s.clock.phase === 'live') step(s, TICK_SEC)
+      return s
+    }
+    case 'after': {
+      // His game came out yesterday, and he is live again.
+      const s = fixtureState('won', seed)
+      s.outbox = [] // what the day before had to say has been said
+      dispatch(s, { type: 'clock/goOn' })
+      dispatch(s, { type: 'clock/goLive' })
       return s
     }
     case 'floored':

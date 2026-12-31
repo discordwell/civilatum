@@ -21,10 +21,10 @@ export const RUN: readonly Point[] = [
   // Down through the gorge.
   at(188, -149, 61.7, 5.2, 1.3), at(191.5, -140, 61.5, 6.4, 1.8), at(193, -133, 57.6, 5.2, 1.3), at(192.5, -122, 57.4, 6.8, 1.9), at(190, -115, 53.7, 5.4, 1.3), at(189, -104, 53.4, 6.6, 1.7), at(192, -96, 49.9, 6, 1.3),
   // Under the wheel.
-  at(200, -83, 49.55, 9, 2.2), at(209, -70, 49.5, 12.5, 2.8), at(216, -57, 49.45, 9.5, 1.7), at(219.5, -49, 49.3, 6.4, 0.7), at(222.5, -42, 44.3, 5.6, 1.4), at(227.5, -29, 44, 7.6, 1.9), at(230, -22, 40.7, 5.8, 1.3),
-  at(235, -10, 40.4, 7.4, 1.8), at(239, -2, 40.2, 6, 0.9), at(241.5, 4, 35.9, 5.6, 1.4), at(246.5, 16, 35.6, 8, 2), at(249, 23, 31, 5.8, 1.3), at(254.5, 34, 30.6, 7.8, 1.9), at(258, 41, 26.6, 5.8, 1.3), at(264, 52, 26.2, 7.2, 1.7),
-  at(266.5, 58, 23, 6.4, 1.6), at(271, 68, 22.7, 10.5, 2.6), at(276.5, 80, 22.6, 8.4, 1.8),
-  at(284.5, 92.5, 22.2, 6.2, 0.5), at(287, 96.5, 22, 6, 0.5),
+  at(200, -83, 49.55, 9, 2.2), at(209, -70, 49.5, 12.5, 2.8), at(216, -57, 49.45, 9.5, 1.7), at(219.5, -49, 49.3, 6.4, 0.7), at(222.5, -42, 42.6, 5.6, 1.4), at(227.5, -29, 42.3, 7.6, 1.9), at(230, -22, 37.6, 5.8, 1.3),
+  at(235, -10, 37.3, 7.4, 1.8), at(239, -2, 36.9, 6, 0.9), at(241.5, 4, 31.8, 5.6, 1.4), at(246.5, 16, 31.4, 8, 2), at(249, 23, 25.6, 5.8, 1.3), at(254.5, 34, 25.2, 7.8, 1.9), at(258, 41, 21.8, 5.8, 1.3), at(264, 52, 21.4, 7.2, 1.7),
+  at(266.5, 58, 19.5, 6.4, 1.6), at(271, 68, 19.2, 10.5, 2.6), at(276.5, 80, 19.1, 8.4, 1.8),
+  at(283.3, 90.6, 18.8, 6, 0.5),
 ]
 
 /** Numbers of each metre of a line: x, z, y, half as wide as it is, how deep, which way it goes (two), and how high it is on the whole there, without its steps: that is what its banks go by. */
@@ -144,6 +144,11 @@ export function bed(x: number, z: number, land: number): number {
     const d = inPond(x, z), { r, y } = POND
     land = d < r ? y - 1.25 * (1 - (d / r) ** 2) + 0.12 * rise(r * 0.8, r, d) : mix(y + 0.12, land, rise(r, r + 9, d))
   }
+  // To both sides of the fall the mountain has a step of rock, and does not come down there as a slope: it stays high for thirty metres, and only then runs out.
+  if (Math.abs(x - POOL.x) < 60 && z > -290 && z < -222) {
+    const off = Math.abs(x - POOL.x), step = 98.2 - 0.011 * Math.max(0, off - 12) ** 2 - 0.8 * Math.max(0, z + 251 - 0.1 * off) + hills(x / 9, z / 9, 16) * 0.7 + hills(x / 4, z / 4, 17) * 0.3, over = step - land
+    if (over > -3) land += over > 3 ? over : (over + 3) ** 2 / 12
+  }
   const top = z < POOL.z ? mix(dug(along(0, x, z), x, z, land), land, rise(POOL.z - POOL.r - 1, POOL.z - 2, z)) : land, far = Math.hypot(x - POOL.x, z - POOL.z)
   const run = along(1, x, z), below = z > POOL.z - 6 ? dug(run, x, z, top) : top
   if (far > POOL.r + 28 || z > POOL.z + 16) return below
@@ -165,7 +170,7 @@ const wet = (id: string, run: 0 | 1, box: Water['box'], y: number, above?: numbe
   inside: (x, z) => { const b = along(run, x, z); return b.d < b.wide + 1 && b.i > 0.01 && b.i < LONG[run] - 0.01 },
   at: (x, z) => along(run, x, z).y,
   // Whoever swims is taken along, and over to the gravel.
-  flow: (x, z) => { const b = along(run, x, z), v = speed(b) * 0.6, over = run ? 1.9 : 0.6; return [b.x * v - b.z * over, b.z * v + b.x * over] },
+  flow: (x, z) => { const b = along(run, x, z), v = speed(b) * 0.6, over = run ? 2.6 : 0.6; return [b.x * v - b.z * over, b.z * v + b.x * over] },
 })
 export const WATERS: readonly Water[] = [
   { id: 'brook.pond', y: POND.y, own: true, box: [POND.x - 10, POND.z - 10, POND.x + 10, POND.z + 10], inside: (x, z) => inPond(x, z) < POND.r + 0.6 },

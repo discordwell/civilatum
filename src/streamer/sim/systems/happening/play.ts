@@ -1,11 +1,13 @@
 // Plays a script (content/happenings): who types what, one after another, at the pace somebody reads it.
 import type { HappeningId, Item, Sees, Who } from '../../../content/happenings/script'
 import { RAIDS, isRaider } from '../../../content/happenings'
+import { afterwards } from '../../afterwards'
 import { pick } from '../../rng'
 import type { GameState } from '../../types'
 import { clamp, emit } from '../../util'
 import { SOURCES } from '../desk'
 import { chatter, fill, say } from '../chat'
+import { ofMaking } from '../chat/needs'
 import { owns } from '../stuff'
 import { HAPPENING } from './tuning'
 import type { Scene } from './types'
@@ -45,6 +47,7 @@ export function worded(s: GameState, c: Cast, text: string): string {
 }
 
 export function types(s: GameState, c: Cast, who: Who, text: string, told: string | null = null): void {
+  if (afterwards(s) && ofMaking(text)) return
   const from = nameOf(s, c, who)
   const line = say(s, worded(s, c, text), from, 'plain', told ?? undefined)
   if (isRaider(c.kind) && (newcomers(c.kind).includes(from) || /^r\d?$/.test(who) || from === RAIDS[c.kind].name)) line.look = c.kind
@@ -54,6 +57,7 @@ export function types(s: GameState, c: Cast, who: Who, text: string, told: strin
 const main = (s: GameState): Sees => {
   const { share } = s.audience
   const most = SOURCES.reduce((a, b) => (share[b] > share[a] ? b : a))
+  if (most === 'terminal' && afterwards(s)) return 'else' // nobody types there any more
   return most === 'gacha' || most === 'deadwatch' || most === 'roblox' || most === 'terminal' ? most : 'else'
 }
 export const sees = main

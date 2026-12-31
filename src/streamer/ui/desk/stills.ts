@@ -1,7 +1,7 @@
 // The still picture of a game that is off the stream, by its name: its tile in the work row, and a clip of it at night. A
 // build's is a moment of its game without its readouts, taken by builds/shots.mjs; one with none yet is a plain tile with
 // its name. stills/big has each at 1600x900, for the night's clip.
-import { TIERS } from '../../builds'
+import { TIERS, tierDef } from '../../builds'
 import type { Tier } from '../../builds'
 import { opensOn } from '../../deadwatch/days'
 import { guiseNow } from '../../gacha/duel/scene'
@@ -26,7 +26,9 @@ function machine(s: GameState): string {
 /** `tier`: the build it was, where that is not the one of now. */
 export function stillOf(pane: PaneId, s: GameState, size?: 'big', tier: Tier = shownTier(s)): string | undefined {
   const { ground } = opensOn(s.clock.day)
+  // The finished game has the picture of 1.0 until it has one of its own.
+  const own = fileOf(tierDef(tier).title)
   const name =
-    pane === 'roblox' ? fileOf(TIERS[tier]!.title) : pane === 'deadwatch' && ground !== 'depot' ? `deadwatch-${ground}` : pane === 'gacha' && !size ? machine(s) : pane
+    pane === 'roblox' ? (FOUND[`./stills/${own}.jpg`] ? own : fileOf(TIERS.at(-1)!.title)) : pane === 'deadwatch' && ground !== 'depot' ? `deadwatch-${ground}` : pane === 'gacha' && !size ? machine(s) : pane
   return (size && FOUND[`./stills/${size}/${name}.jpg`]) ?? FOUND[`./stills/${name}.jpg`]
 }

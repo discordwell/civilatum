@@ -7,6 +7,7 @@ import { WHY_TEXT } from '../../content/screens'
 import { AUDIENCE, floorOf, pausedGame, stakeSize } from '../../sim/systems/audience'
 import { interestWhy, mainSource } from '../../sim/systems/audience/why'
 import type { Why } from '../../sim/systems/audience/why'
+import { afterwards } from '../../sim/afterwards'
 import { stalledForMoney } from '../../sim/systems/agents/stall'
 import type { PaneId, Source } from '../../sim/systems/desk/types'
 import { CLOCK, standsStill } from '../../sim/systems/clock'
@@ -46,7 +47,7 @@ const AIM: Record<AutopilotWhy, string> = {
 }
 
 const nameOf = (s: GameState, src: Source): string =>
-  src === 'gacha' ? paneTitle('gacha', s).title : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Claude'
+  src === 'shop' ? WHY_TEXT.what.shop : src === 'gacha' ? paneTitle('gacha', s).title : src === 'deadwatch' ? 'Deadwatch' : src === 'roblox' ? buildName(s) : 'Claude'
 
 /**
  * The reason in words, with the keys that act on it. A playtest the hands drive is the game's own ask (it stamps
@@ -59,7 +60,7 @@ export function whySaid(s: GameState, w: Why): WhySaid {
   const said = { ...sayWhy(s, w), why: w }
   const hands = handsOnGame(s)
   const away = said.keys.some((k) => k.startsWith(altCap('')))
-  if (away && hands === 'roblox') return { ...said, keys: [], fix: WHY_TEXT.fix.drive }
+  if (away && hands === 'roblox') return { ...said, keys: [], fix: afterwards(s) ? WHY_TEXT.fix.driveAfter : WHY_TEXT.fix.drive }
   return wayBack(s, w, said)
 }
 
@@ -116,7 +117,7 @@ function sayWhy(s: GameState, w: Why): WhySaid {
   // names first, unanswered questions or a face (= types in a terminal) included: the typing is what changed
   // (verify-day1-w3h-r2: "Questions go unanswered" for 6-7 s before the typist's line). A game paused while the keys
   // type is not idle (audience pausedGame): the audience's own reason is the true one then (build-busy-w3l).
-  if (enter && stops && !w.broke && !pausedGame(s, w.main) && !breaksDeal(s, 'terminal'))
+  if (enter && stops && !afterwards(s) && !w.broke && !pausedGame(s, w.main) && !breaksDeal(s, 'terminal'))
     return { words: fill(T.typing, { game: nameOf(s, w.main) }), keys: [altCap('↵')], fix: code }
   switch (w.kind) {
     case 'idle':
@@ -184,6 +185,7 @@ function dullName(s: GameState, src: Source): string {
   const W = WHY_TEXT.what
   if (src === 'chat' || src === 'inbox' || src === 'gacha') return W[src]
   if (src !== 'terminal') return nameOf(s, src)
+  if (afterwards(s)) return W.claude
   const a = s.audience
   if (!a.inputs.codeCan && !a.inputs.codeTyping) return W.idleCode
   return a.novelty.code < 0.6 ? W.oldCode : W.code
@@ -263,7 +265,7 @@ function belied(s: GameState, said: WhySaid): boolean {
   if ((['gacha', 'deadwatch'] as const).some((g) => played(g) && idleWords(g).includes(said.words))) return true
   const typing = [T.typingQuiet, ...(['gacha', 'deadwatch'] as const).map((g) => fill(T.typing, { game: nameOf(s, g) }))]
   if (typing.includes(said.words) && !s.desk.focus.startsWith('term:')) return true
-  if (said.fix === T.fix.drive && handsOnGame(s) !== 'roblox') return true
+  if ((said.fix === T.fix.drive || said.fix === T.fix.driveAfter) && handsOnGame(s) !== 'roblox') return true
   if (said.words === T.stake && stakeSize(s) !== 'small') return true
   if ((said.words === T.missed || said.words === T.nearZero) && breaksDeal(s, 'deadwatch')) return true
   if (said.words === WHY_TEXT.bored) return s.senses.expr !== 'bored'

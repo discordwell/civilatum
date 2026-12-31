@@ -1,6 +1,6 @@
 import { besides } from '../path'
 import { ROUND, SHORT, TO_WALL } from '../ways'
-import { drift, high, mown, one, trodden, type Flower, type Sown } from './sown'
+import { drift, one, type Flower, type Sown } from './sown'
 
 // What somebody has composed along the round, between the places. Grass is what opens a view here and closes it again: for a while it stands like a wood on one side, then on the other, once it closes over one's head, and then there is nothing but short turf and the sky. Whatever is not in here grows as
 // the land has it (grows.ts), and a place has the last word over both. All of it goes by metres along the round, as one goes out of the yard past the garden: right is outside, where the abyss is, left where the hut stands.
@@ -27,12 +27,6 @@ const PATHS: readonly Sown[] = [...bare(SHORT.points.filter((_, i) => i % 4 === 
 const TRODDEN: readonly Sown[] = Array.from({ length: Math.ceil(ROUND.long / 44) }, (_, i): Sown => { const along = line(i * 44 - 4, i * 44 + 48, 0.35 * Math.sin(i * 2.1)); return { at: along[0]!, size: 3.75 + 0.5 * Math.sin(i * 1.7), along, soft: 1.5, thick: 0 } })
 
 export const BETWEEN: readonly Sown[] = [
-  // What grows in each place until somebody builds it and says it better.
-  mown(-6, 100, 58, 38), trodden(0, 96, 46, 14),
-  high(-8, -214, [92, 30], 7), high(-20, -170, [70, 16], 5.6), drift('sorrel', -40, -206, 26, 0.6), drift('yarrow', 30, -212, 22, 0.55), drift('buttercup', -8, -176, 24, 0.6), drift('clock', -36, -187, 12, 0.6), drift('bellflower', 48, -180, 16, 0.5),
-  mown(-190, -26, 44), trodden(-152, 100, 40, 32), mown(158, 98, 46, 34), drift('poppy', 118, 128, 16, 0.6), drift('cornflower', 134, 142, 15, 0.55), drift('daisy', 150, 120, 26, 0.6),
-  { at: [0, 200], size: [70, 34], grass: 0.6, thick: 0.9 }, drift('aster', -22, 206, 18, 0.7), drift('aster', 30, 212, 14, 0.7), drift('bellflower', 6, 214, 12, 0.6),
-  { at: [-204, -216], size: 80, soft: 20, grass: 0.45, thick: 0.45, damp: 0.9, flowers: 0.1 },
   // Out of the yard: a wall of grass on the outside, the gate in it, and round the corner the garden.
   stand(62, 96, RIGHT, 5.4, 10), open(66, 140, LEFT, 12, 0.6), stand(114, 148, RIGHT, 7, 11), by('yarrow', 120, 7, 6, 0.6), by('daisy', 88, -8, 7), by('buttercup', 82, 7, 5, 0.75), clock(90, -5), clock(93, -5.7), clock(129, 5.2),
   // Up to the crest between two walls, so that nobody sees what is behind it.

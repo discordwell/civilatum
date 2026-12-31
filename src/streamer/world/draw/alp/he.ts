@@ -5,7 +5,7 @@ import { MIEN } from '../mien'
 import { LIP } from '../portrait'
 import { names } from '../sculpt'
 import { COMMON } from '../shade'
-import { COAT, COAT_VERTEX, PORTS, STRANDS } from './coat'
+import { COAT, COAT_VERTEX, PORTS, SHADED, STRANDS } from './coat'
 import { WHEEL } from './wheel'
 
 export { COAT_VERTEX }
@@ -33,12 +33,7 @@ vec3 shown(vec3 d,vec4 r,float rough){
 `
 
 const HAIR = `
-/** Somebody holds a sheet of white paper beside whoever lights a film for him: in the shade there is a little of the warm sun on him after all, and one always sees his face. Where the sun is it does nothing. */
-vec3 shaded(vec3 n,float sun){
-  vec3 hue=mix(glow*.3+vec3(bright(shade))*.34,shade*.2+vec3(.02,.018,.016),discNight.w);
-  return hue*(.35+.65*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.92*sun*smoothstep(-.15,.4,dot(n,key)));
-}
-/** What all the lamps there are throw on a white thing that looks that way: it goes in beside the light of the sky, and each stuff answers it in its own colour. */
+${SHADED}/** What all the lamps there are throw on a white thing that looks that way: it goes in beside the light of the sky, and each stuff answers it in its own colour. */
 vec3 lamps(vec3 n){ return lamped(vec3(1.),P,n)+lamplight(vec3(1.),P,n); }
 /** A lock on his head: that is his face. */
 float strand_face(){ return K==Face?1.:0.; }
@@ -55,7 +50,7 @@ vec3 threads(vec3 c,vec3 n,vec3 T,vec3 V,float sun,vec3 sky,float t,float own){
   lit+=glow*on*c*.62*pow(sqrt(max(0.,1.-b*b)),17.)*t;
   // Before the sun: a seam of gold.
   float ahead=pow(sat(dot(-V,key)*.62+.38),3.), rim=pow(1.-sat(abs(nv)),1.35);
-  lit+=glow*(.4+.6*sun)*(c*2.1+vec3(.42,.24,.09))*ahead*rim*(.2+2.*t*t)*sinV*worn_();
+  lit+=glow*(.4+.6*sun)*(c*2.4+vec3(.62,.36,.13))*ahead*rim*(.2+2.3*t*t)*sinV*worn_();
   return lit;
 }
 /** How his own shape keeps the sky off him. */
@@ -287,7 +282,9 @@ void main(){
     c*=mix(vec3(root,root*.92,root*.86),vec3(1.08),smoothstep(.3,1.,t))*mix(1.,.5,upon.x);
     c=mix(c,vec3(.36,.265,.175),upon.y*.55*smoothstep(.2,.8,own)*(1.-smoothstep(-.5,.3,n.y+.4)));
     vec3 lit=threads(c,n,T,V,strand.a,D+his*shaded(n,strand.a)*mix(.62,1.,strand_face())+lamps(n),t,own);
-    lit=mix(lit,painted(vec3(.8,.82,.86),n,strand.a,vec4(D*.4,1.),.7),upon.w*step(.62,own)*smoothstep(.0,.5,n.y+.2)*smoothstep(.4,.9,t));
+    lit=mix(lit,painted(vec3(.8,.82,.86),n,strand.a,vec4(D*.4,1.),.7),upon.w*step(.5,own)*smoothstep(.0,.6,n.y+.35)*smoothstep(.3,.8,t));
+    // Sawdust hangs in it in crumbs.
+    lit=mix(lit,painted(vec3(.72,.5,.27),n,strand.a,vec4(D*.4,1.),.4)+D*.2,upon.z*step(.8,own)*smoothstep(.45,.6,t));
     if(his<.5) lit=hazy(lit,length(P-eye),-V,P.y);
     color=vec4(packed(lit)*alpha,alpha);
     return;
@@ -306,7 +303,7 @@ void main(){
   bool woolly=K==Face||K==Coat||K==Collar||K==Wool||K==Brow||K==Lid;
   float inner=0., bald=0., along_=0., turn_=0.;
   vec2 many=vec2(14.,1.7);
-  if(K==Ear) inner=(1.-smoothstep(.8,.92,detail.x))*smoothstep(.47,.52,detail.y);
+  if(K==Ear) inner=(1.-smoothstep(.9,.985,detail.x))*smoothstep(.47,.52,detail.y);
   if(K==Cord) bald=smoothstep(1.6,4.,detail.x);
   if(K==Paw) bald=smoothstep(-.2,.04,Q.x+.35*max(-Q.y,0.));
   if(K==Finger) bald=1.;
@@ -323,13 +320,13 @@ void main(){
     Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
     c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream));
     // Deep in the coat it is grey and dark; where no lock lies over it, it is the coat itself.
-    c*=mix(mix(.68,1.14,h),mix(.4,1.,h),under_)*mix(1.,.55,upon.x);
+    c*=mix(mix(.68,1.14,h),mix(.55,.92,h),under_)*mix(1.,.55,upon.x);
     vec3 T=safe(comb+cross(n,comb)*(hair.g-.45)*.7+n*(h-.4)*.5), w=safe(n+cross(n,T)*(hair.r-.45)*.5);
     float ao=nook(rest_);
     if(K==Lid) c*=mix(.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
     if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x);
     c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
-    lit=threads(c,w,T,V,sun,(dome(w)*r.a+r.rgb)*ao+lamp_,h,hair.g)*mix(1.,ao,.45);
+    lit=threads(c,w,T,V,sun,(dome(w)*r.a+r.rgb)*ao+lamp_,mix(h,.45,.6*under_),hair.g)*mix(1.,ao,.45);
   }
   if(K==Ear&&inner>0.||bald>0.){
     vec4 cells=texture(pelt,K==Cord?vec2(detail.y*3.,Q.x*1.3):Q.xz*1.9+Q.y*.7), blot=texture(pelt,Q.xz*.7+Q.yy*.4);
@@ -392,7 +389,8 @@ void main(){
   else if(wheel_) lit=wheeled(n,d,V,sun,r,lamp_,px);
   else if(K==Thread) lit=flesh(mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w),n,V,sun,r,lamp_,.42,.8);
   else if(K==Tooth){
-    c=mix(vec3(.74,.62,.4),vec3(.8,.76,.66),smoothstep(-.7,.4,-d.y));
+    // A gnawing tooth: yellow where it comes out of the gum, clear at its edge, and with fine lines down it.
+    c=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.).b)));
     lit=flesh(c,n,V,sun,r,lamp_,.2,1.4)*(1.-.35*smoothstep(.3,.95,d.y));
   }else if(K==Tongue){
     c=vec3(.56,.13,.115)*(1.-.35*exp(-sq(d.z*7.))*smoothstep(.2,.7,d.y))*(.85+.3*texture(pelt,Q.xz*3.).a);

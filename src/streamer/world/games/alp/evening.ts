@@ -25,6 +25,8 @@ const HELD = 'evening', HUMS = 270
 const LAMP = { soon: 200, late: 900, shows: 250 } as const
 /** Of the great one: so long one looks at the two of them; from when on and how far apart the others answer; and how long all of it takes. */
 const RINGS = { near: 170, answers: 205, each: 43, all: 840 } as const
+/** So far beside its lip he stands meanwhile. */
+const CLEAR = 2
 /** At home: they and he; he alone; and up and away, with the title. */
 const FEAST = { him: 260, away: 450, title: 480, all: 830 } as const
 /** So near to the lantern in the yard he pulls up there; and after so many ticks of dusk it is night, whether he has come or not. */
@@ -48,12 +50,14 @@ export function rests(s: State, w: World, held: string): void {
 const lets = (s: State): void => { if (s.held === HELD) s.held = null; if (s.act && ['lookUp', 'look', 'cheer', 'tada'].includes(s.act.kind)) s.act = null; (s.ride as Wheel).help = 60 }
 const calm = (s: State): boolean => s.ride.kind === 'wheel' && !s.fall && !s.held && !s.hang && !s.rail && !s.ride.air
 
+/** From the needle: the way to the peak that burns longest, due south and a little to the east (draw/alp/peaks.ts). */
+const PEAK = [0.087, 0.996] as const
 /** The great bell has rung. */
 export function rung(r: Rules, s: State, w: World): void {
   if (r.eve?.is !== 'calls') return
   next(r.eve, s, 'rings')
   // Behind the two of them stands what still sees the sun.
-  r.eve.eye = place(s, w, GREAT, [0.9, 0.44])
+  r.eve.eye = place(s, w, GREAT, PEAK)
   r.strap = 0
   s.fall = null
   s.rail = null
@@ -84,6 +88,9 @@ export function step(r: Rules, s: State, w: World): void {
   }
   if (e.is === 'rings') {
     rests(s, w, HELD)
+    // It swings wide: he gets out of its way.
+    const g = great(w)!, o = middleOf(s, g), [dx, dz] = [s.ride.at[0] - o[0], s.ride.at[2] - o[2]], l = Math.hypot(dx, dz) || 1, lacks = CLEAR + g.size! * 0.56 - l
+    if (lacks > 0.01) { const by = Math.min(lacks, lacks * 0.09 + 0.004); s.ride.at = [s.ride.at[0] + (dx / l) * by, s.ride.at[1], s.ride.at[2] + (dz / l) * by]; s.ride.turn -= by }
     if (t === 10) s.act = { kind: 'lookUp', tick: s.tick }
     if (t === 90) s.act = { kind: 'cheer', tick: s.tick }
     if (t === RINGS.near) s.act = null
@@ -131,13 +138,13 @@ function stage(w: World, right: number, deep: number): V3 {
   const { at, yaw } = gathersAt(w), [c, n] = [Math.cos(yaw), -Math.sin(yaw)], x = at[0] - c * deep + n * right, z = at[2] - n * deep - c * right
   return [x, w.solid.under(x, at[1] + 3, z)?.y ?? at[1], z]
 }
-/** He stands on the right; and round him, from behind the lantern to the front, so far off and so far round (0 is right behind him, a quarter to the left), sit those whom he has brought home. */
-const HIM = [3.3, 0.3] as const
+/** He stands on the right, before the lantern; and from beside it round to the front sit those whom he has brought home, so far off and so far round him (0 is right behind him, a quarter to the left). */
+const HIM = [2.7, -1.2] as const
 function seats(w: World, s: State): Record<string, Spot> {
   const all = liftsOf(w).filter((a) => brought(s, a.id)).sort((a, b) => b.lift.tall - a.lift.tall), n = all.length, him = stage(w, ...HIM)
   return Object.fromEntries(all.map((a, i) => {
     // The large ones at the back.
-    const u = n > 1 ? i / (n - 1) : 0.5, round = 1.12 + 1.28 * u, far = n > 6 && i % 2 ? 6.1 : 4.3 - (n > 6 ? 0.6 : 0), at = stage(w, HIM[0] - Math.sin(round) * far, HIM[1] + Math.cos(round) * far)
+    const u = n > 1 ? i / (n - 1) : 0.5, round = 1.5 + 0.86 * u, far = 5.4 - 2.1 * u + (n > 5 && i % 2 ? 1.8 : 0), at = stage(w, HIM[0] - Math.sin(round) * far, HIM[1] + Math.cos(round) * far)
     return [a.id, { at, yaw: Math.atan2(at[2] - him[2], him[0] - at[0]) }]
   }))
 }
@@ -162,9 +169,10 @@ function overThere(s: State, w: World): V3 | null {
   const g = great(w)
   if (!g) return null
   const it = middleOf(s, g), [x, y, z] = s.ride.at, l = Math.hypot(it[0] - x, it[2] - z) || 1, d = [(x - it[0]) / l, (z - it[2]) / l] as const
-  for (const up of [3.4, 7, 13, 22, 34, 50, 75, 100]) {
+  // All of the needle's head, and not only its roof over a hill.
+  for (const up of [3.4, 7, 13, 22, 34, 50, 70, 95, 125]) {
     const o: V3 = [x + d[0] * 6.5, y + up, z + d[1] * 6.5]
-    if (!w.solid.touch(o, 0.6).length && !w.solid.ray(o, [it[0] + d[0] * 9, it[1] + 1, it[2] + d[1] * 9])) return o
+    if (!w.solid.touch(o, 0.6).length && [2, -14].every((h) => !w.solid.ray(o, [it[0] + d[0] * 13, it[1] + h, it[2] + d[1] * 13]))) return o
   }
   return null
 }
@@ -176,11 +184,11 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   const g = great(w)
   if (e.is === 'calls' && e.shown && g && e.eye && s.tick - e.shown < LAMP.shows - 20) {
     const it = middleOf(s, g), u = smooth((s.tick - e.shown) / LAMP.shows)
-    return { ...base, at: e.eye, aim: [it[0], it[1] - 2 + 3 * (1 - u), it[2]], wide: (0.62 - 0.2 * u) * (shape < 1 ? 1.2 : 1) }
+    return { ...base, at: e.eye, aim: [it[0], it[1] - 6 + 4 * (1 - u), it[2]], wide: (0.56 - 0.26 * u) * (shape < 1 ? 1.2 : 1) }
   }
   if (e.is === 'rings' && g) {
     const [x, y, z] = s.ride.at
-    if (t < RINGS.near && e.eye) return { ...both(own, e.eye, [[[x, y + 1.9, z], 2.7], [middleOf(s, g), g.size! * 0.6]], shape, 1 - 0.12 * smooth(t / RINGS.near)), near: 0 }
+    if (t < RINGS.near && e.eye) return { ...both(own, e.eye, [[[x, y + 1.9, z], 2.7], [middleOf(s, g), g.size! * 0.6], [[e.eye[0] + PEAK[0] * 16, e.eye[1] + 1.4, e.eye[2] + PEAK[1] * 16], 1.5]], shape, 1 - 0.12 * smooth(t / RINGS.near)), near: 0 }
     // From under its lip: he, and over there the alp, where one after the other answers.
     const l = Math.hypot(x, z + 60), out = [x / l, (z + 60) / l] as const, u = smooth((t - RINGS.near) / (RINGS.all - RINGS.near)), back = 6 - 0.6 * u
     return { ...base, at: [x + out[0] * back - out[1] * 2.7, y + 1.6 + 0.4 * u, z + out[1] * back + out[0] * 2.7], aim: [x - out[0] * 30 - out[1] * 9, y + 2.4 - 3 * u, z - out[1] * 30 + out[0] * 9], wide: (shape < 1 ? 1.25 : 0.98) - 0.1 * u }

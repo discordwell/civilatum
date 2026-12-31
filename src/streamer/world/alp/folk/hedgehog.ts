@@ -32,13 +32,13 @@ const HEDGEHOG_FIGURE = figure({
     {
       stuff: 'quill', paint: ['quill', 'quill', 'ring'], bone: 'body', soft: 0.2, cell: 1.2, carve: (p) => Math.max(0.42 - p[1] + 0.35 * clamp((p[0] - 0.1) * 1.6), p[0] - 0.9),
       lumps: [{ at: MIDDLE, r: [0.85, 0.75, 0.79] }, { at: [0.35, 1.02, 0], r: [0.39, 0.37, 0.49], bone: 'brow' }],
-      hair: { many: 1750, long: (p) => 0.4 - 0.2 * clamp((p[0] - 0.25) * 2.6), wide: 0.034, stands: 0.62, wild: 0.62, bends: 0, form: 'quill', way: (p) => [-1, 0.25 * (p[1] - 0.9) + 1.4 * clamp((p[0] - 0.3) * 2), p[2] * (0.4 + clamp((p[0] - 0.3) * 2))] },
+      hair: { many: 2300, long: (p) => 0.4 - 0.2 * clamp((p[0] - 0.25) * 2.6), wide: 0.03, stands: 0.62, wild: 0.62, bends: 0, form: 'quill', way: (p) => [-1, 0.25 * (p[1] - 0.9) + 1.4 * clamp((p[0] - 0.3) * 2), p[2] * (0.4 + clamp((p[0] - 0.3) * 2))] },
     },
     // His belly, his skirt and his face.
     { stuff: 'pelt', paint: ['fur', 'pale', 'tips'], bone: 'body', soft: 0.2, patch: (p) => Math.hypot(p[0] * 0.9 - 0.25, p[2] * 1.2) - 0.42, lumps: [{ at: [0, 0.6, 0], r: [0.84, 0.5, 0.78] }], carve: (p) => p[1] - 0.72,
-      hair: { many: 900, long: 0.17, wide: 0.038, stands: 0.4, wild: 0.4, way: (p) => [-0.5, -0.8, p[2] * 0.4] } },
+      hair: { many: 1300, long: 0.17, wide: 0.028, stands: 0.4, wild: 0.4, way: (p) => [-0.5, -0.8, p[2] * 0.4] } },
     { stuff: 'pelt', paint: ['fur', 'pale', 'tips'], bone: 'head', soft: 0.16, lumps: FACE, patch: (p) => Math.min(p[1] - 0.57 - 0.1 * clamp((0.9 - p[0]) * 3), 0.07 - Math.hypot(p[0] - 0.62, p[1] - 0.86, Math.abs(p[2]) - 0.36) + 0.1),
-      hair: { many: 1800, wide: 0.024, stands: 0.3, wild: 0.35, dense: (p) => (p[0] > 0.75 ? 2.2 : 1), way: (p) => [p[0] - 1.35, (p[1] - 0.6) * 0.8, p[2]],
+      hair: { many: 2900, wide: 0.018, stands: 0.3, wild: 0.35, dense: (p) => (p[0] > 0.75 ? 2.2 : 1), way: (p) => [p[0] - 1.35, (p[1] - 0.6) * 0.8, p[2]],
         long: (p) => { const eye = Math.hypot(p[0] - EYE[0], p[1] - EYE[1], Math.abs(p[2]) - EYE[2]), nose = Math.hypot(p[0] - NOSE[0], p[1] - NOSE[1], p[2]); return eye < 0.135 || nose < 0.11 ? 0 : 0.03 + 0.12 * clamp((nose - 0.25) * 2.4) * clamp((eye - 0.13) * 5) } } },
     { stuff: 'wetskin', paint: 'black', bone: 'nose', table: 'nose', soft: 0.04, cell: 0.42, near: 1, lumps: [{ at: NOSE, r: [0.075, 0.075, 0.095] }, { at: add(NOSE, [0.045, -0.01, 0.045]), r: 0.02, cut: true, soft: 0.02 }, { at: add(NOSE, [0.045, -0.01, -0.045]), r: 0.02, cut: true, soft: 0.02 }] },
     { stuff: 'dark', paint: 'black', bone: 'mouth', near: 1, line: { path: (t) => { const u = t * 2 - 1; return onFace(0.115 * u, 0.515 - 0.045 * u * u, 2, 0.001) }, r: 0.009, steps: 18, sides: 5 } },

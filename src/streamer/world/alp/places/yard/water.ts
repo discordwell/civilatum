@@ -5,7 +5,6 @@ import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import type { Actor, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
-import { lantern } from './cheeses'
 import { cord, lid, plain, skin, stone } from './form'
 import { piece, thing } from './lay'
 
@@ -63,7 +62,7 @@ const BOW = { x: -6, z: 67, r: 11 } as const
 const bow = (deg: number, y: number): V3 => { const a = (deg * Math.PI) / 180; return [BOW.x + BOW.r * Math.cos(a), y, BOW.z + BOW.r * Math.sin(a)] }
 /** Its floor. */
 const RUN: readonly V3[] = [
-  [-60, 45.9, -33], [-60, 44.1, -22], [-59.6, 42.4, -10], [-59, 41.1, 4], [-58, 40, 20], [-55.2, 39, 35], [-48.6, 38.2, 47], [-38, 37.5, 53.4], [-26, 36.9, 55.6], [-14, 36.4, 56], bow(-90, 36), bow(-62, 35.6), bow(-33, 35.2), bow(0, 34.75), bow(33, 34.3), bow(62, 33.9), bow(90, 33.5), [-10.4, 33.2, 78],
+  [-60, 45.9, -33], [-60, 44.1, -22], [-59.6, 42.4, -10], [-59.3, 41.1, 4], [-59, 40, 20], [-58.4, 39.1, 34], [-55.6, 38.4, 46], [-48.6, 37.9, 53.4], [-38, 37.4, 56], [-26, 36.9, 56.4], [-14, 36.4, 56], bow(-90, 36), bow(-62, 35.6), bow(-33, 35.2), bow(0, 34.75), bow(33, 34.3), bow(62, 33.9), bow(90, 33.5), [-10.4, 33.2, 78],
 ]
 export const CHUTE: Rail = { id: 'yard.chute', kind: 'slide', points: RUN, reach: 3, speed: 0.4, wide: 0.45, floor: 'wood' }
 const R = 1.62, THICK = 0.42
@@ -117,13 +116,17 @@ function bracket(site: Site, x: number, d: number, n: number): void {
 /** From the stones before the door up to the rim: one gets up there without being asked. */
 export const BOARD: readonly [V3, V3] = [[8.8, 22.15, 60.8], [-10.4, 30.1, 74.4]]
 export const LADDER: readonly [V3, V3] = [[-41.2, 29.55, 78], [-60.5, 21.6, 79.4]]
-export const BELL: V3 = [-11.2, 35.9, 73.6]
+/** Where the lantern hangs from the arm of the post, over the rim: low enough for his helmet. */
+export const HOOK: V3 = [-11.2, 36.1, 73.6]
 function boards(site: Site): void {
   const [a, b] = BOARD, f = 0.2
   // Two of them side by side, and one has slipped a little.
   const aside = unit(cross([0, 1, 0], sub(b, a)))
   for (const k of [-1, 1]) { const [o, e] = [a, b].map((p) => add(add(p, aside, k * 1.02), unit(sub(b, a)), k * 0.35)) as [V3, V3]; piece(site, [o[0], o[1] - f, o[2]], [e[0], e[1] - f, e[2]], { c: [0.5, 0.44, 0.35], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 0.99, square: 9, bow: 0.05, rough: 0.3, n: 21 + k * 3, floor: 'wood' }) }
   site.way({ id: 'board', points: [add(a, sub(a, b), 0.12), a, mix3(a, b, 0.5), b, [b[0] - 0.4, TROUGH.rim, 74.15] as V3].map((p, i): V3 => (i ? p : [p[0], 22.2, p[2]])), pull: 3.6 })
+  // Along the rim, all the way round: a hand wide.
+  const mid = (TROUGH.half + TROUGH.inner) / 2, [w0, e0] = [(TROUGH.x0 + HOLLOW.x0) / 2, (TROUGH.x1 + HOLLOW.x1) / 2], [n0, s0] = [TROUGH.z - mid, TROUGH.z + mid]
+  site.way({ id: 'rim', pull: 1.5, loop: true, points: ([[-12, n0], [-24, n0], [w0 + 2, n0], [w0, n0 + 1.6], [w0, s0 - 1.6], [w0 + 2, s0], [-24, s0], [e0 - 2, s0], [e0, s0 - 1.6], [e0, n0 + 1.6], [e0 - 2, n0]] as const).map(([px, pz]): V3 => [px, TROUGH.rim, pz]) })
   // The other one has rungs nailed across it: it is for the hens.
   const [p, q] = LADDER, go = unit(sub(q, p))
   piece(site, [q[0], q[1] - f, q[2]], [p[0], p[1] - f, p[2]], { c: [0.42, 0.37, 0.3], end: RINGS, stuff: ALP.board, cut: ALP.cut, high: 0.2, wide: 1.75, square: 9, bow: 0.05, rough: 0.3, n: 22, floor: 'wood' })
@@ -134,12 +137,10 @@ function post(site: Site): void {
   const { z } = TROUGH, x = -4.7, y = 32.1
   for (const k of [-1, 1]) piece(site, [x, 21.4, z + k * 5.5], [x + 0.1 * k, k < 0 ? 38.6 : 34.6, z + k * 5.42], { ...BEAM, high: 0.72, wide: 0.7, thin: 0.86, n: 31 + k, rough: 0.6, solid: true })
   piece(site, [x + 0.05, y, z - 6.6], [x - 0.05, y, z + 6.7], { ...BEAM, high: 0.5, wide: 0.5, n: 33, solid: false })
-  // An arm, with a strut under it, and there the bell hangs.
-  piece(site, [x + 1.3, 37.2, z - 5.05], [BELL[0] - 1.1, 37.05, BELL[2] + 0.08], { ...BEAM, high: 0.4, wide: 0.42, n: 34, solid: false })
+  // An arm, with a strut under it, and there hangs a lantern (lamp.ts): the first bell is in the cellar door (doorbell.ts).
+  piece(site, [x + 1.3, 37.2, z - 5.05], [HOOK[0] - 1.1, 37.05, HOOK[2] + 0.08], { ...BEAM, high: 0.4, wide: 0.42, n: 34, solid: false })
   piece(site, [x - 0.3, 33.9, z - 5.3], [x - 3.2, 36.75, z - 4.75], { ...BEAM, high: 0.26, wide: 0.26, n: 35, solid: false })
-  site.draw((s) => cord(s, Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [BELL[0] + 0.08 * Math.sin(a * 2), BELL[1] + 0.62 + Math.cos(a) * 0.86, BELL[2] + Math.sin(a) * 0.5] as V3 }), 0.11, [0.24, 0.15, 0.09], ALP.wool, 6), { seen: 200 })
-  // Its bell hangs in the cellar door now (doorbell.ts); here a lantern, for the evening.
-  thing(site, 'yard.lantern', [BELL[0], BELL[1] + 0.2, BELL[2]], 0.4, { draw: (s) => lantern(s), seen: 200 })
+  site.draw((s) => cord(s, Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [HOOK[0] + 0.08 * Math.sin(a * 2), HOOK[1] + 0.42 + Math.cos(a) * 0.86, HOOK[2] + Math.sin(a) * 0.5] as V3 }), 0.11, [0.24, 0.15, 0.09], ALP.wool, 6), { seen: 200 })
 }
 
 // ---- what moves
