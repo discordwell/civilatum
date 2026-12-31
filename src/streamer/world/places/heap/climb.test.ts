@@ -9,7 +9,7 @@ import { bot } from '../../../roll/bot'
 import { cheeseOf, framesOf } from '../../hero/bones'
 import { lens } from '../../land/lens'
 import { himself } from '../../land/stage'
-import type { Input, State, V3 } from '../../types'
+import type { Eye, Input, State, V3 } from '../../types'
 import { buildOfTier } from '../../../builds/ladder'
 import { reportBug } from '../../../builds/playtest'
 import type { PlaytestInput } from '../../../builds/types'
@@ -19,6 +19,7 @@ import { buildTo, carried } from '../../../sim/systems/build'
 import { heap } from '.'
 import { someone } from './awake'
 import { climbFrom, climbOf, gateOf, partOf, PARTS } from './gate'
+import { stripAt } from './ring'
 import { ACTS } from './way/acts'
 import { beside, locate } from './way/route'
 
@@ -142,4 +143,29 @@ test('after the first playtest of a build he falls out of the sky, each time ove
     return drive.world.place
   }
   expect([lands(7), lands(7), lands(7), lands(8), lands(8), lands(8)]).toEqual(['plate', 'trail', 'plate', 'plate', 'rally', 'coast'])
+})
+
+// "Hat, teapot and carton are gone from my head. Stuck to the tape? Not shown; I looked for them" (a stranger, 2026-12-31): what stood between the eye and him was taken out of the picture, and that was they.
+test('one sees his hats stay behind on the tape, with whoever rode along, and then his face', () => {
+  const w = buildNow(island), s = create(w, { ride: 'wheel', seed: 3, found: ['cowboy', 'teapot', 'box'] })
+  Object.assign(s.ride, { at: [-29.5, 44.4, 6.2], yaw: -1, v: 6 })
+  let [hang, ticks] = [0, 0]
+  while (!climbOf(s) && s.tick < 900) {
+    step(w, s, { drive: 1 })
+    const me = gateOf(s)!, age = me.glide?.age ?? 0
+    if (!age || age > 90) continue
+    ticks++
+    const own = (): Eye => eyeOf(w, s, 1.78), take = heap.takes!(w, s, own, {}, 1054, 593)!, shot = lens(take.eye, 1054, 593), sink = new Sink()
+    take.others!(sink)
+    // Where they hang by now, all three of them in the picture and none of them drawn by somebody whom the painter would take out of his way.
+    const them = [-0.32, 0.54, -0.68].map((u) => shot.see(stripAt(u, me, s).o)).filter((p) => p && p.x > 0 && p.x < 1054 && p.y > 0 && p.y < 593)
+    if (age > 20 && them.length === 3 && sink.n > 0) hang++
+    // Never through the strip.
+    const { o } = stripAt(0, me, s), at = take.eye.at
+    if (Math.hypot(at[0] - o[0], at[2] - o[2]) < 1.2) expect(o[1] - 0.42 - at[1]).toBeGreaterThan(0.3)
+  }
+  expect(ticks).toBeGreaterThan(60)
+  expect(hang).toBeGreaterThan(12)
+  expect(s.hats).toEqual([])
+  expect(s.stays).toBeTruthy()
 })

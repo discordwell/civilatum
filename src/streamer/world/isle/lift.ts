@@ -308,6 +308,7 @@ export function lift(l: Lift): LiftActor {
       case 'rides': {
         if (s.fall) return thrown(me, s)
         me.at = seatsOf(w, s).get(l.id)?.o ?? me.at
+        if (s.stays) return void (me.yaw = turn(me.yaw + turn(Math.atan2(me.at[2] - r.at[2], r.at[0] - me.at[0]) - me.yaw) * 0.12))
         const goal = goalOf(w, l, s)
         if (!goal) return
         // One after the other, and nobody gets off inside the mountain on top of which he wants to be.
@@ -530,16 +531,24 @@ function walk(me: LiftMe, w: World, to: V3, speed: number): void {
   me.v = [dx * k / DT, 0, dz * k / DT]
 }
 
+/** Those who had stayed behind (State.stays) are his again: from there they hop back onto his hats, all of them together. */
+export function comeBack(w: World, s: State): void {
+  if (!s.stays) return
+  for (const { me } of pileOf(w, s)) if (me.does === 'rides') Object.assign(me, { does: 'hops', since: s.tick, from: me.at } satisfies Partial<LiftMe>)
+  s.stays = null
+}
+
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture. */
 export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3): void {
   if (!s.rider || s.fall) return
-  const rules = topOf(s).o, by: V3 = [top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], seats = seatsOf(w, s), drawn = new Map<string, Frame>()
+  const rules = topOf(s).o, by: V3 = s.stays ? [0, 0, 0] : [top[0] - rules[0], top[1] - rules[1], top[2] - rules[2]], seats = seatsOf(w, s), drawn = new Map<string, Frame>()
   for (const { a, me } of pileOf(w, s)) {
     const seat = me.does === 'rides' ? seats.get(a.id) : undefined
     if (!seat) continue
     drawn.set(a.id, { ...seat, o: add(seat.o, by) })
     show(w, a.lift, me, add(seat.o, by), sink, s, shot, seat)
   }
+  if (s.stays) return
   wishLarge(sink, w, s, shot, drawn)
 }
 
@@ -605,7 +614,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     const x = unit(add(ahead, y, -dot(ahead, y))), z = cross(x, y)
     f = { o: add(add(at, [0, 1, 0], l.tall * 0.5 * rolls), y, -l.tall * 0.5 * rolls), x, y, z }
   }
-  const points = !!top && me.wrong < 0.5 && !!me.word
+  const stays = !!s.stays && me.does === 'rides', points = !!top && me.wrong < 0.5 && !!me.word && !stays
   // Where it is not straight on he leans over that way, before the crossing and in it.
   if (points && f.y[1] > 0.5) {
     const k = LEANS * clamp(Math.abs(turn(me.yaw - r.yaw)) / 0.9), y = unit(add(f.y, f.x, k)), x = unit(add(f.x, f.y, -k))
@@ -615,11 +624,11 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   const refuses = me.does === 'waits' && me.full !== undefined && s.tick - me.full < NO_ROOM
   const pose: LiftPose = {
     // For whom there is no room he shakes his head.
-    does: me.does === 'comes' ? 'runs' : refuses ? 'cross' : me.does, t: refuses ? (s.tick - me.full!) * DT : t, now: s.tick * DT, wave: me.does === 'comes' || (me.does === 'waits' && near < sees(me) && !asleep) ? 1 : 0, asleep,
+    does: me.does === 'comes' ? 'runs' : refuses ? 'cross' : stays ? 'waits' : me.does, t: refuses ? (s.tick - me.full!) * DT : t, now: s.tick * DT, wave: stays || me.does === 'comes' || (me.does === 'waits' && near < sees(me) && !asleep) ? 1 : 0, asleep,
     point: points ? 0 : null, wrong: me.wrong, danger: r.kind === 'wheel' ? r.danger : 0,
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
     high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me, feast: feastOf(me, s),
-    him: me.does === 'rides' || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), l.size ?? 1),
+    him: (me.does === 'rides' && !stays) || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), l.size ?? 1),
   }
   part.clear()
   l.draw(part, pose)
@@ -628,6 +637,6 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])
   }
-  const popped = l.want ? hasTheWord(w, s, shot, l.id) : 0
+  const popped = l.want && !stays ? hasTheWord(w, s, shot, l.id) : 0
   if (l.want && popped > 0.02) bubble(sink, top ? besideHim(l, at, shot) : overHim(l, at), shot, refuses ? noRoom : l.want, popped, s.tick * DT, top ? { head: add(at, top.y, l.tall * 0.75) } : { him: add(r.at, [0, 1.8, 0]) })
 }

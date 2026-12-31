@@ -1,8 +1,8 @@
-import { add, cross, hex, mix3, mul, stamp, Sink, turned, unit } from '../../../deadwatch/ending/mesh'
+import { add, cross, hex, mix3, mul, smooth, stamp, Sink, turned, unit } from '../../../deadwatch/ending/mesh'
 import { hatOf } from '../../hero/hats'
 import { write } from '../../signs'
 import { STUFF, type Frame, type State, type V3 } from '../../types'
-import { HATS, type Gate } from './gate'
+import { GIVES, HATS, type Gate } from './gate'
 import { RING } from './shape'
 
 // The roll of sticky tape that is the gate, and what sticks to it.
@@ -12,7 +12,11 @@ const CORE = 0.32, N = 56
 
 const mid = RING.at[1] + RING.hole - 0.2
 /** Its middle; x the way one goes through, z to the right, y up. */
-const ringFrame: Frame = turned([RING.at[0], mid, RING.at[2]], RING.yaw)
+const ringFrame: Frame = (() => {
+  // It is saved with the run (State.stays): no nought less than nought.
+  const f = turned([RING.at[0], mid, RING.at[2]], RING.yaw), plain = (v: V3): V3 => [v[0] + 0, v[1] + 0, v[2] + 0]
+  return { o: f.o, x: plain(f.x), y: plain(f.y), z: plain(f.z) }
+})()
 
 const on = (a: number, r: number, x: number): V3 => {
   const f = ringFrame
@@ -113,32 +117,81 @@ const partOf = (id: string): Sink => {
 
 /** How long a hat is in the air on its way back to him, in ticks. */
 const FLIGHT = 46
+/** A strip of it hangs across the hole, the sticky side to whoever comes, right over his helmet: so high over what he rolls on is its middle, half of how high it is, and how far it hangs through. */
+const STRIP = { over: 3.95, half: 0.42, sags: 0.3 } as const
+const REACH = (() => { const up = RING.at[1] + STRIP.over + STRIP.sags - mid; return Math.sqrt(RING.hole ** 2 - up ** 2) - 0.02 })()
 
-/** His hats on it: over the top from the left, one beside the other, each with its opening in the glue. They tug, but it holds; and when
- * he comes back they let go one after the other, and fly. */
-export function stuck(s: Sink, me: Gate, st: State): void {
+/** How far it is pulled along with him, in metres: as long as it holds his hats, and then to and fro. */
+function pulled(me: Gate, st: State): number {
+  const age = (st.tick - me.stuck) / 60, holds = GIVES / 60
+  if (!me.hats.length || me.back || age < 0 || age > 6) return 0
+  const far = Math.max(0, (st.ride.at[0] - RING.at[0]) * ringFrame.x[0] + (st.ride.at[2] - RING.at[2]) * ringFrame.x[2])
+  return age < holds ? Math.min(far, 1.9) : 1.5 * Math.exp(-(age - holds) * 3.4) * Math.cos((age - holds) * 17)
+}
+/** The middle of the strip `u` of the way to its right end, -1 to 1: x the way one goes through, y up. */
+export function stripAt(u: number, me: Gate, st: State): Frame {
+  const pull = pulled(me, st) * (1 - Math.abs(u)) ** 0.8, t = st.tick / 60, sway = 0.05 * Math.sin(t * 1.7 + u * 2) * (1 - u * u), heavy = Math.min(0.35, me.hats.length * 0.06)
+  const y = RING.at[1] + STRIP.over + STRIP.sags * (1 - 2 * (1 - u * u)) - heavy * (1 - u * u) + 0.1 * Math.abs(pull)
+  const f = ringFrame
+  return { ...f, o: [f.o[0] + f.z[0] * u * REACH + f.x[0] * (pull + sway), y, f.o[2] + f.z[2] * u * REACH + f.x[2] * (pull + sway)] }
+}
+function strip(s: Sink, me: Gate, st: State): void {
+  const n = 26, back = mul(ringFrame.x, -1)
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [stripAt((2 * i) / n - 1, me, st), stripAt((2 * (i + 1)) / n - 1, me, st)]
+    // It is a little twisted, as tape is that somebody has hung up in a hurry.
+    const p = (f: Frame, k: number, v: number): V3 => add(add(f.o, f.y, v * STRIP.half), f.x, v * 0.12 * Math.sin(k * 0.7))
+    const [c, d, e, g] = [p(a, i, -1), p(b, i + 1, -1), p(b, i + 1, 1), p(a, i, 1)]
+    s.quad(d, c, g, e, back, i % 7 === 3 ? mix3(amber, shine, 0.3) : amber, STUFF.tape)
+    const [h, j, k, l] = [c, d, e, g].map((q) => add(q, ringFrame.x, 0.03))
+    s.quad(h!, j!, k!, l!, ringFrame.x, shine, STUFF.tape)
+  }
+  // While it gives there are threads from it to his helmet, and they get thinner.
+  const age = (st.tick - me.stuck) / 60, u = age / (GIVES / 60 + 0.16)
+  if (!me.hats.length || me.back || u < 0 || u > 1) return
+  const [x, y, z] = st.ride.at
+  for (let i = 0; i < 7; i++) {
+    const from = stripAt((i - 3) * 0.05, me, st), a = add(from.o, from.y, -STRIP.half * (0.4 + 0.1 * i)), to: V3 = [x + ringFrame.z[0] * (i - 3) * 0.12, y + 3.05 + 0.05 * (i % 3), z + ringFrame.z[2] * (i - 3) * 0.12], r = 0.05 * (1 - u) ** 0.7
+    const half = add(mix3(a, to, 0.5), [0, -1, 0], 0.25 * u)
+    for (const [p, q, k, l] of [[a, half, 1, 0.45], [half, to, 0.45, 1]] as const) s.quad(add(p, [0, 1, 0], -r * k), add(q, [0, 1, 0], -r * l), add(q, [0, 1, 0], r * l), add(p, [0, 1, 0], r * k), ringFrame.z, amber, STUFF.gloss), s.quad(add(p, [0, 1, 0], r * k), add(q, [0, 1, 0], r * l), add(q, [0, 1, 0], -r * l), add(p, [0, 1, 0], -r * k), mul(ringFrame.z, -1), amber, STUFF.gloss)
+  }
+}
+/** Where each of them hangs on it: two and two to both sides of its middle, for there one sees him; and what finds no room on those that hang already. */
+const places = (i: number): { u: number; down: number } => ({ u: [-0.32, 0.54, -0.68, 0.86][i % 4]!, down: Math.floor(i / 4) * 0.85 })
+
+/** His hats on it. RITSCH: it gives as far as it can, and then they stay and he goes on without them. They tug, but it holds; and when he comes back they let go one after the other, and fly. */
+function stuck(s: Sink, me: Gate, st: State): void {
   const t = st.tick / 60
   const { back } = me
   // The first of those that are left lands next.
   const next = back ? back.tick + Math.max(0, Math.ceil((st.tick - back.tick) / HATS)) * HATS : 0
+  const age = (st.tick - me.stuck) / 60, goes = smooth((age - 0.1) / (GIVES / 60))
+  let high = 3.28
   me.hats.forEach((id, i) => {
-    const a = Math.PI * (0.97 - 0.94 * ((i % 12) + 0.5) / 12)
-    const row = Math.floor(i / 12)
-    const age = (st.tick - me.stuck - i * 3) / 60
-    if (age < 0) return
-    const tug = Math.exp(-age * 2.2) * Math.sin(age * 26) * 0.32 + Math.sin(t * 2.1 + i * 1.9) * 0.05
-    const up = unit(add(out(a), ringFrame.x, -0.28 + tug + row * 0.35))
-    const side = unit(cross(up, ringFrame.x))
-    const o = on(a, RING.high - 0.05, -0.55 + row * 0.75)
+    const { u, down } = places(i), at = stripAt(u, me, st), swings = pulled(me, st)
+    // Its opening is in the glue, and it hangs over to the side a little, each its own way.
+    const roll = 0.24 * Math.sin(i * 2.3 + 1) + 0.05 * Math.sin(t * 2.1 + i * 1.9), o = add(add(add(at.o, at.x, -0.28), at.y, -0.62 - down), at.x, 0)
+    const hung: Frame = turned(o, Math.atan2(-at.x[2], at.x[0]) + 0.3 * Math.sin(i * 1.7), 0.1 * Math.sin(t * 1.6 + i), roll + 0.35 * swings)
     const left = back ? next + i * HATS - st.tick : FLIGHT + 1
-    if (left > FLIGHT) return stamp(s, partOf(id), { o, x: unit(cross(up, side)), y: up, z: side }, 1.05)
+    if (left > FLIGHT) {
+      // At first it is still on top of his head, or half way.
+      const on: V3 = [st.ride.at[0], st.ride.at[1] + high, st.ride.at[2]]
+      high += hatOf(id).tall
+      return stamp(s, partOf(id), { ...hung, o: mix3(on, hung.o, goes) }, 1.05)
+    }
     // From here to the top of whatever he has on already.
-    const u = 1 - left / FLIGHT
+    const v = 1 - left / FLIGHT
     const to: V3 = [st.ride.at[0], st.ride.at[1] + 3.4 + st.hats.length * 0.8, st.ride.at[2]]
     const far = Math.hypot(to[0] - o[0], to[1] - o[1], to[2] - o[2])
-    const p = mix3(o, to, u * u * (3 - 2 * u))
-    stamp(s, partOf(id), turned([p[0], p[1] + Math.sin(u * Math.PI) * (2 + far * 0.3), p[2]], u * 13 + i, 0, Math.sin(u * Math.PI * 2) * 0.7), 1.05)
+    const p = mix3(o, to, v * v * (3 - 2 * v))
+    stamp(s, partOf(id), turned([p[0], p[1] + Math.sin(v * Math.PI) * (2 + far * 0.3), p[2]], v * 13 + i, 0, Math.sin(v * Math.PI * 2) * 0.7), 1.05)
   })
+}
+
+/** The strip, and what sticks to it. */
+export function taped(s: Sink, me: Gate, st: State): void {
+  strip(s, me, st)
+  stuck(s, me, st)
 }
 
 /** The beta: a sheet stretched over the hole, and on it two words. It gives, and throws him back. */

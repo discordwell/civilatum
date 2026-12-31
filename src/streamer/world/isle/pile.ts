@@ -31,7 +31,7 @@ const sit = ({ me }: On): boolean => me.does === 'rides' || me.does === 'hops'
 /** Where each of them sits: x the way the mouse looks, y up through him. */
 export function seatsOf(w: World, s: State): Map<string, Frame> {
   const out = new Map<string, Frame>()
-  let f = topOf(s), high = 0
+  let f = s.stays ?? topOf(s), high = 0
   for (const { a, me } of pileOf(w, s).filter(sit)) {
     const [ahead, right] = me.sway ?? [0, 0], y = unit(dirIn(f, [ahead * HANGS, 1, right * HANGS])), x = unit(add(f.x, y, -(f.x[0] * y[0] + f.x[1] * y[1] + f.x[2] * y[2])))
     const z: V3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]

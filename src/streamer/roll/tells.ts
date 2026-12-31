@@ -1,10 +1,10 @@
 import { leapsOf, type Leap } from './bot'
-import { courseOf } from './course'
+import { courseOf, soft } from './course'
 import { step } from './engine'
 import { known, remember, TWICE, type Knows } from './knows'
 import { clamp } from './math'
 import { has } from './state'
-import { T } from './tuning'
+import { PACE, T } from './tuning'
 import type { Input, State } from './types'
 
 // What the picture tells somebody new, a moment before he has to do it: which key saves him, on the side to which he has to lean, and how far he would jump if he let go of
@@ -23,6 +23,9 @@ export interface Tells {
   space: '' | 'soon' | 'hold' | 'go'
   /** The piece of the way on which to let go, in its metres. It lies there before he comes: whoever is only told as he passes it is too late, for he needs half a second. */
   spot: { from: number; to: number } | null
+  /** The space bar that lies there on the way (places/heap/spacebar.ts), in its metres: as long as he is on it Space is down, and where it ends he lets go. `held`: where he pressed it; `sprung`: he has
+   * let go so many ticks ago, and up it comes. */
+  bar: { from: number; to: number; held: number | null; sprung: number | null } | null
   lands: Lands | null
 }
 
@@ -30,8 +33,10 @@ export interface Tells {
 const EARLY = 0.5, LEAST = 0.4, TAP = 0.12
 /** So far over (1 is a fall) nobody is left without the key. */
 const HANGS = 0.55
-/** Metres before something to jump over at which Space is there. */
-const SEEN = 8.5
+/** Metres before something to jump over at which its bar comes up out of the way, and from which on Space is there. */
+const SEEN = 11.5, NEAR = 8.5
+/** Seconds he is on the space bar before the piece on which he lets go, as fast as he comes there: as long as it takes to see that, and to crouch as deep as he can. And ticks for which it is still there afterwards. */
+const HOLDS = 1.12, SPRINGS = 45
 /** Ticks from one point of his way through the air to the next, and seconds he may be up there. */
 const EVERY = 5, LONGEST = 2.4
 /** Ticks from one look ahead to the next: twenty a second, for each plays half a second of the run. */
@@ -68,7 +73,7 @@ export function landing(s: State, leap: Leap): Lands {
   return { x: copy.fall ? copy.fall.from : copy.x, z: copy.z, height: copy.fall ? s.height : copy.height, over: !copy.fall && copy.x > past, full, thunk: copy.thunkJumps > s.thunkJumps, way }
 }
 
-const NONE: Tells = { lean: 0, much: 0, down: false, space: '', spot: null, lands: null }
+const NONE: Tells = { lean: 0, much: 0, down: false, space: '', spot: null, bar: null, lands: null }
 /** Before a lip that is where he is on the beat (course.ts `lip`), and flies over however short he crouched; before anything else where the autopilot jumps. */
 const spotOf = (l: Leap): NonNullable<Tells['spot']> => (l.gap ? { from: l.edge - 1.85, to: l.edge - 0.7 } : { from: l.from, to: l.to })
 
@@ -80,10 +85,13 @@ export function teller(knows: Knows) {
   let [answered, aims, will, next] = [false, -1, 0, 0]
   let now: Tells = NONE
   let [lands, looks, bumps, bumped] = [null as Lands | null, 0, 0, 0]
+  /** The last space bar he was on, where he pressed it, and the tick at which he let go. */
+  let bar: { from: number; to: number; held: number | null; tick: number | null } | null = null
   const missed = (s: State): number => s.misses.reduce((a, b) => a + b, 0)
 
   function begins(s: State): void {
     ;[run, seen, falls, misses, since, held, was, lean, answered, aims, will, next] = [s, s.tick, s.falls.length, missed(s), 0, s.tick, 0, 0, false, -1, 0, 0]
+    bar = null
   }
   /** He has fallen: over which of the two, and that is told once more. */
   function fell(s: State): void {
@@ -100,7 +108,8 @@ export function teller(knows: Knows) {
     if (needs && needs !== lean && (!lean || s.tick - since > LEAST * 60)) [lean, since, answered] = [needs, s.tick, false]
     if (lean && key === lean) answered = true
     if (lean && !needs && Math.abs(s.lean) < T.saved && s.tick - since > LEAST * 60) {
-      if (answered) knows.lean++
+      // Where nobody can go over he has had it in hand, and shown nothing.
+      if (answered && !soft(courseOf(s), s.x)) knows.lean++
       ;[lean, answered] = [0, false]
     }
     return { lean, much: lean ? clamp((s.tick - since) / 6) * (0.6 + 0.4 * clamp(Math.abs(s.lean) / T.danger)) : 0, down: lean !== 0 && key === lean }
@@ -118,13 +127,42 @@ export function teller(knows: Knows) {
     // From standing he gets onto a car, and over nothing else.
     const slow = s.speed < 1.5
     if (slow && (leap.gap || leap.edge - s.x > 2.5)) return none
-    const spot = slow ? null : spotOf(leap)
-    if (!s.charge && !spot) return { space: 'hold', spot, lands: null }
-    // So early that his hand is down in time for all of the crouch.
-    if (!s.charge) return { space: spot!.from - s.x < s.speed * (s.feel.crouch + EARLY) ? 'hold' : 'soon', spot, lands: null }
+    // Let go of right before the beat, he waits for that (engine.ts `letGo`), and is as good as in the air.
+    const spot = slow ? null : spotOf(leap), pressed = s.charge > 0 || !!s.wait
+    if (spot) {
+      const [from, to] = [spot.from - HOLDS * (leap.runs ? T.run : PACE), (spot.from + spot.to) / 2]
+      bar = { from, to, held: pressed ? (bar?.from === from ? bar.held : null) ?? s.x : null, tick: null }
+    }
+    if (!pressed && !spot) return { space: 'hold', spot, lands: null }
+    // The key goes down with the bar, as he comes onto that: so early that his hand is down in time for all of the crouch.
+    if (!pressed) return { space: s.x + T.front > bar!.from ? 'hold' : leap.edge - s.x < NEAR ? 'soon' : '', spot, lands: null }
     aims = n
     if (s.tick >= looks || !lands) [lands, looks] = [landing(s, leap), s.tick + 2]
     return { space: (!spot || s.x >= spot.from) && lands.over ? 'go' : 'hold', spot, lands }
+  }
+
+  /** The bar as it lies there now: while he comes, under him, and still a moment after he has let go. */
+  function lies(s: State, there: boolean): Tells['bar'] {
+    if (!bar) return null
+    if (!there && bar.tick === null) {
+      // Gone without a jump: he has turned round, or tipped over before it.
+      if (bar.held === null || !(s.jumping || s.air)) return (bar = null)
+      bar.tick = s.tick
+    }
+    const sprung = bar.tick === null ? null : s.tick - bar.tick
+    if (sprung !== null && (sprung > SPRINGS || there)) return (bar = null)
+    return { from: bar.from, to: bar.to, held: bar.held, sprung }
+  }
+
+  function asks(s: State, input: Input): Tells {
+    if (s.falls.length > falls) fell(s)
+    if (s.fall || s.goal || s.menu || has(s, 'mouseWalks') || has(s, 'cannotFall')) {
+      lean = 0
+      return NONE
+    }
+    // Far over, and the right key not down: whoever hangs there does not know it after all (a stranger, 2026-12-31: "no cap this time").
+    const b = balance(s, input), told = (knows.lean < TWICE || (Math.abs(s.lean) > HANGS && !b.down)) && !has(s, 'controlsFlip')
+    return { ...NONE, ...(told ? b : null), ...(has(s, 'jumpGone') ? null : jump(s)) }
   }
 
   return {
@@ -134,14 +172,8 @@ export function teller(knows: Knows) {
       if (run !== s || s.tick < seen) begins(s)
       else if (s.tick === seen && now !== NONE) return now
       seen = s.tick
-      if (s.falls.length > falls) fell(s)
-      if (s.fall || s.goal || s.menu || has(s, 'mouseWalks') || has(s, 'cannotFall')) {
-        lean = 0
-        return (now = NONE)
-      }
-      // Far over, and the right key not down: whoever hangs there does not know it after all (a stranger, 2026-12-31: "no cap this time").
-      const b = balance(s, input), told = (knows.lean < TWICE || (Math.abs(s.lean) > HANGS && !b.down)) && !has(s, 'controlsFlip')
-      return (now = { ...NONE, ...(told ? b : null), ...(has(s, 'jumpGone') ? null : jump(s)) })
+      const tells = asks(s, input), there = lies(s, !!tells.spot)
+      return (now = there ? { ...tells, bar: there } : tells)
     },
   }
 }

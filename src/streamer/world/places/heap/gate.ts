@@ -8,10 +8,11 @@ import { wrap } from '../../../roll/math'
 import { T } from '../../../roll/tuning'
 import type { State as Climb } from '../../../roll/types'
 import { newWheel } from '../../ride/state'
+import { comeBack } from '../../isle/lift'
 import { say } from '../../ride'
-import type { Actor, Input, State, V3, Wheel } from '../../types'
+import type { Actor, Input, State, V3, Wheel, World } from '../../types'
 import { clamp, mix3, smooth, unit } from '../../../deadwatch/ending/mesh'
-import { notYet, stuck } from './ring'
+import { notYet, stripAt, taped } from './ring'
 import { onTrack, trackOf, type Track } from './ball'
 import { bear, bearing, CLIMB, RAMP, RING } from './shape'
 
@@ -35,6 +36,8 @@ const FAR = 90
 const STORM = 213.8
 /** Ticks between two hats that come back onto him. */
 export const HATS = 9
+/** Ticks for which the tape gives before his hats come off his head; and how fast he is at the end of that, and as it lets him go. */
+export const GIVES = 20, PULLED = 2.4, LETS_GO = 8.5
 
 export type Way = 'in' | 'out' | 'top'
 export interface Gate {
@@ -45,7 +48,7 @@ export interface Gate {
   down?: number
   /** He is on his way from the ring to the foot of the climb, or back: how many metres of it he has behind him, how fast he goes, how far beside it he began, and by how
    * much more his cheese turns in a metre, so that its gap is where the climb begins with it. */
-  glide?: { to: 'in' | 'out'; d: number; v: number; off: V3; more?: number } | null
+  glide?: { to: 'in' | 'out'; d: number; v: number; off: V3; more?: number; /** Ticks since. */ age?: number } | null
   /** Just out at the top: from where he settles onto the middle of the button. */
   settles?: { at: V3; yaw: number; turn: number } | null
   /** Runs saved before 2026-12-30 may stand in the middle of the picture that used to close here. */
@@ -151,9 +154,17 @@ export const fromFoot = ({ d }: NonNullable<Gate['glide']>): number => IN.long -
 
 /** One tick on the way in or out. */
 function glides(me: Gate, s: State, g: NonNullable<Gate['glide']>): void {
+  g.age = (g.age ?? 0) + 1
   const u = g.d / IN.long
   const goal = g.to === 'in' ? (u < 0.55 ? FAST : PACE + 0.4) : u < 0.3 ? PACE : FAST
-  g.v += (goal - g.v) * (goal < g.v ? 0.055 : 0.04)
+  // His hats stick to the tape, and he hangs from them until it lets go of him.
+  const pulls = g.to === 'in' && me.hats.length ? s.tick - me.stuck : Infinity
+  if (pulls < GIVES) g.v += (PULLED - g.v) * 0.14
+  else g.v += (goal - g.v) * (goal < g.v ? 0.055 : 0.04)
+  if (pulls === GIVES) {
+    g.v = LETS_GO
+    say(s, 'zip', 3, RING.at)
+  }
   g.d += (g.to === 'in' ? g.v : -g.v) / 60
   const from = g.to === 'in' ? 0 : IN.long, near = 1 - smooth(Math.abs(g.d - from) / 9)
   const { at, go } = onTrack(IN, Math.max(0, Math.min(IN.long, g.d)))
@@ -253,7 +264,7 @@ function tell(me: Gate, s: State, c: Climb): void {
 
 export const gate: Actor<Gate> = {
   id: GATE, at: RING.at, wakes: 1e9, seen: 90, begin,
-  step(me, s) {
+  step(me, s, w) {
     if (me.iris) {
       const { to } = me.iris
       me.iris = null
@@ -276,7 +287,7 @@ export const gate: Actor<Gate> = {
       if (me.backs >= LEAVES) return leaves(me, s, 'out')
       if (c.goal && c.tick - c.goalTick! > LOOKS) return leaves(me, s, 'top')
     }
-    returns(me, s)
+    returns(me, s, w)
     if (me.climb || s.ride.kind !== 'wheel') return
     // Nobody belongs into the basket but through the gate: whoever has got in at its foot is set down beside it.
     const [x, y, z] = s.ride.at
@@ -298,6 +309,8 @@ export const gate: Actor<Gate> = {
     if (!(through || there)) return
     glide(me, s, 'in', through ? Math.max(0, past) : IN.long - 6.5)
     say(s, 'tape', 3, RING.at)
+    // Who rides along sits on the tape and waves.
+    s.stays = stripAt(0, me, s)
     if (s.hats.length) {
       me.hats.push(...s.hats)
       me.stuck = s.tick
@@ -305,8 +318,9 @@ export const gate: Actor<Gate> = {
     }
   },
   draw(me, sink, s) {
-    stuck(sink, me, s)
     if (me.shut) notYet(sink, me, s)
+    // As long as he comes in under it, it is drawn with him (inside.ts).
+    else if (me.glide?.to !== 'in') taped(sink, me, s)
   },
 }
 
@@ -323,7 +337,7 @@ function closed(me: Gate, s: State, through: boolean): void {
 }
 
 /** His hats come back onto him, one after the other. */
-function returns(me: Gate, s: State): void {
+function returns(me: Gate, s: State, w: World): void {
   if (!me.back || s.fall) return
   const age = s.tick - me.back.tick
   if (age < 0 || age % HATS) return
@@ -335,4 +349,5 @@ function returns(me: Gate, s: State): void {
     return say(s, 'plop', 2, s.ride.at, 1, hat)
   }
   me.back = null
+  comeBack(w, s)
 }

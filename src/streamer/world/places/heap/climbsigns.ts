@@ -15,6 +15,9 @@ import { CLIMB } from './shape'
 const FADES = 2.2, HALF = 0.9
 const lifted = ([x, y, z]: V3): V3 => [x, y + CLIMB, z]
 
+/** How far the space bar has grown out of the road before him, 0 to 1. */
+export const barOf = (c: Climb, { bar }: Tells): number => (bar ? clamp(1 - (bar.from - c.x - 2.2) / FADES) : 0)
+
 export function markOf(c: Climb, { spot, space, lands }: Tells): Now | null {
   if (!spot) return null
   const course = courseOf(c), wide = 0.5, z = clamp(c.z, -0.8, 0.8)
@@ -34,8 +37,10 @@ export function markOf(c: Climb, { spot, space, lands }: Tells): Now | null {
   return { line, side: across((spot.from + spot.to) / 2, HALF), best: 0.5, much: clamp(1 - (till - 5.5) / FADES), hot: inside && space === 'go' ? 1 : 0.62, tint: [1.9, 1.12, 0.12], lands: goes }
 }
 
-/** He knows which way it goes: he looks there, his arms reach for it, and he throws himself over that way, a little before the key would. `lean` 1 is up the way, to the right in the picture. */
-export function wantsTo(p: Pose, { lean, much, down }: Tells): void {
+/** He knows which way it goes: he looks there, his arms reach for it, and he throws himself over that way, a little before the key would. `lean` 1 is up the way, to the right in the picture.
+ * And as soon as Space should be down he goes down in his knees, and further with it. */
+export function wantsTo(p: Pose, { lean, much, down, space }: Tells, charge: number): void {
+  if (space === 'hold' && !charge) toward(p, 0.5, { coil: 1, slip: -0.34, shell: -0.13, nod: -0.12, hands: [[-0.2, 0.02, -0.6], [-0.2, 0.02, 0.6]], roll: -0.3 })
   if (!lean) return
   const u = much * (down ? 0.6 : 1)
   toward(p, u, lean > 0
