@@ -20,7 +20,7 @@ const T = {
   /** No lens is narrower. */
   narrow: 0.34,
   /** So long whoever jumps is in the air, and a little; and so far before him, in metres. */
-  lands: 0.6, comes: 3,
+  lands: 0.6, comes: 1.8,
   /** Nearer than this, in metres, and slower than that they get on by themselves; whoever comes running jumps from here (isle/lift.ts). */
   near: 5.4, fast: 13, runs: 4.8,
 } as const

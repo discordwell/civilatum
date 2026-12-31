@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import { bigCheese } from '../games/bigCheese'
 import type { Rules } from '../games/bigCheese/rules'
+import { Sink } from '../../deadwatch/ending/mesh'
 import { shotOf, viewOf } from '../draw/eye'
+import { outOfTheWay } from '../draw/way'
 import { buildNow } from '../land/build'
 import { Moving } from '../land/kept'
 import { live } from '../land/stage'
@@ -232,4 +234,21 @@ test.each([['a window', 16 / 9], ['an upright phone', 390 / 700]])('he who has b
     expect(all, id).toBeGreaterThan(100)
     expect(out / all, `${id} from ${side}`).toBeLessThan(0.1)
   }
+})
+
+// In the middle of her jump she was not there for a third of a second: she comes past between him and the eye, and what does that is left out of the picture (draw/way.ts).
+test('whoever jumps onto his head is seen all the way up', () => {
+  const { s, go } = on(330, 6), sink = new Sink()
+  waits(s, 'grandma', 16, 1.5)
+  let [jumps, gone] = [0, 0]
+  for (let i = 0; i < 240; i++) {
+    go(1, { drive: s.ride.v < 6 ? 1 : 0 })
+    const eye = eyeOf(w, s, 16 / 9, false, (own) => bigCheese.eye!(s.game as Rules, s, w, own, 16 / 9)), view = viewOf(eye, 16 / 9)
+    if (me(s, 'grandma').does !== 'hops') continue
+    live(sink, w, s, shotOf(eye, view, 1600, 900))
+    jumps++
+    if (outOfTheWay.has('grandma')) gone++
+  }
+  expect(jumps).toBeGreaterThan(20)
+  expect(gone).toBe(0)
 })
