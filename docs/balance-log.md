@@ -26,7 +26,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   five, and one that spends its time on the mountain three); somebody average 5.6 / 2.9 / 2.6 -> 5.6 / 5.6 / 5.3. Seconds of steering for each: 12, 19 and
   17 -> 5, 5 and 4. Whoever is lost stands by the road again after 75 s at the latest. Falls a ride: a beginner 7.5 -> 6.5, average 4.8 -> 2.8.
   What they weigh is divided by the root of how many they are (`stepPile`), and `heavy` in `ride/wheel.ts` stops at 1.3 as before: with a tower he rolls
-  up to 17 percent slower and wobbles more slowly. The autopilot, seed 1, takes 447 s for its first ten legs (399 before).
+  up to 17 percent slower and wobbles more slowly. The autopilot, seed 1, takes 414 s for its first ten legs (399 before).
 - **What happened**: open.
 
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over
