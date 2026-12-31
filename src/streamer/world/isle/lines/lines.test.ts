@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
-import { atIn, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { houseFrame } from '../../places/exit/home'
-import { board as billboard } from '../../places/exit/line'
+import { board as billboard, ridge, top } from '../../places/exit/line'
 import { HILL } from '../../places/trail/ground'
 import { LIFT } from '../../places/trail/watertower'
 import { board, create, step } from '../../ride'
@@ -12,6 +12,8 @@ import { GOALS } from './goals'
 import { hand } from './hands'
 import { lineOf } from './index'
 import { MOST, note, pack, unpack, WIDTH } from './track'
+
+const into = (f: Frame, p: V3): V3 => { const d = p.map((v, k) => v - f.o[k]!); return [f.x, f.y, f.z].map((a) => d.reduce((sum, v, k) => sum + v * a[k]!, 0)) as unknown as V3 }
 
 describe('his best run', () => {
   /** 90 seconds of somebody who wanders, hops and falls. */
@@ -79,6 +81,16 @@ describe('the lines', () => {
     expect(got).toEqual([true, true, true, true])
   }, 60000)
 
+  // With W held he had crept off the deck in his own triumph, behind the board with his time (2026-12-31).
+  it('whoever has done it stays on his mark, W held or not', () => {
+    for (const drive of [0, 1]) {
+      const s = at('exit', 7, atIn(ridge, [0, 0.05, 3]), Math.atan2(-ridge.z[2], ridge.z[0]), 2), l = lineOf(s, 'exit')!
+      for (let i = 0; i < 400 && !l.won; i++) step(w, s, { drive: Math.abs(s.ride.v) < 3 ? 1 : 0 })
+      lets(s, 3.5, { drive })
+      const [x, , z] = into(top, s.ride.at)
+      expect([l.won > 0, Math.hypot(x + 1, z - 0.35) < 0.5], `W ${drive}: ${x.toFixed(2)}, ${z.toFixed(2)}`).toEqual([true, true])
+    }
+  }, 30000)
   // The old telephone wires begin on the same roof: the tune had died on them after eight seconds, high up in the air (2026-12-30).
   it('only the ground pulls the plug, and not another wire', () => {
     const s = at('exit', 2, [-178, 19.1, -159], 2.5)

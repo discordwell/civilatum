@@ -393,7 +393,7 @@ function drawFamily(s: Sink, me: FamilyMe, st: State, shot: Shot): void {
   const wave = near < 45 ? 0.75 + 0.25 * Math.sin(t * (claps ? 24 : 13)) : 0.2
   const k = at(f, [-0.95, 1.83, 0.86])
   kid(s, k, { sit: 1, look: near < 45 ? Math.max(-1.5, Math.min(1.5, Math.atan2(-(p[2] - 0.9), p[0] + 0.95))) : -1.2, wave, point: claps ? 0.75 - 0.25 * Math.sin(t * 24) : 0, out: near < 45 || scream > 0.2 ? 0.75 : 0.1, talk: says(me.kid, st) || shout > 0.1 ? 0.5 + 0.5 * Math.sin(t * 17) : near < 20 ? 0.3 : 0,
-    spin: t * me.v * 0.3, live: lives(st, me, 2) })
+    spin: t * me.v * 0.3 + (claps ? t * 0.9 : 0), glad: claps ? 1 : 0, live: lives(st, me, 2) })
   signals(s, f, me, st)
   load(s, f, me, st)
   speech(s, atIn(m, [0.4, 1.7, 0.6]), shot, me.mom, st, undefined, -1)

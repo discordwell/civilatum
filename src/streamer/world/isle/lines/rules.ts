@@ -114,8 +114,8 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
       const off = wrap(Math.atan2(r.at[2] - to[2], to[0] - r.at[0]) + aside - r.yaw)
       r.yaw = wrap(r.yaw + clamp(off, -0.8, 0.8) * 0.11)
       if (u === 44 || u === T.bows + 16) s.act = { kind: u === 44 ? 'bow' : 'cheer', tick: t }
-      // There is a place for that.
-      const mark = def.mark, k = u < 60 ? 0.07 : 0
+      // There is a place for that, and he keeps it: with W held he had crept off the deck in his own triumph (2026-12-31).
+      const mark = def.mark, k = 0.07
       if (mark) r.at = [r.at[0] + (mark[0] - r.at[0]) * k, r.at[1], r.at[2] + (mark[2] - r.at[2]) * k]
     }
     if ((u === T.bows || u === T.stands) && (s.act?.kind === 'bow' || s.act?.kind === 'cheer')) s.act = null
