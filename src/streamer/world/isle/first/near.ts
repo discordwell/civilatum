@@ -16,7 +16,7 @@ const OVER = 11, FAST = 1.95, HOLDS = 46, SLOW = 0.34
 const MOST = 200
 
 /** Does the next heavy thing that comes down beside him shove him? */
-export const canShove = (s: State): boolean => waitsFor(s, 'near') && !firstOf(s)!.near && isFree(s) && !s.ride.air
+export const canShove = (s: State): boolean => waitsFor(s, 'near') && !firstOf(s)!.near && firstOf(s)!.stage !== 'rider' && isFree(s) && !s.ride.air
 /** It has come down on his left, -1, or on his right, 1. */
 export function shoves(s: State, from: 1 | -1, kick = 11): void {
   const me = firstOf(s), r = s.ride

@@ -63,3 +63,19 @@ it('takes whoever turns to a gate in at it, and leads whoever only holds W past 
     else expect(near, `${id}, ${way}, turns when it is ${sees} beside him`).toBeLessThan(4.5)
   }
 })
+
+// Between two fronts of the western town W alone had him roll to and fro for fifteen seconds and more: he moved, so nobody took him for stuck (the autopilot, 2026-12-31).
+it('turns round by himself to where it is open when he holds nothing but W and gets nowhere', () => {
+  for (const [x, z, deg, seed] of [[-185, 100, 315, 8], [-216, 108, 0, 1], [-185, 101.5, 0, 1], [-183.5, 101.5, 0, 1]] as const) {
+    const s = create(w, { ride: 'wheel', seed, at: { at: [x, w.solid.under(x, 60, z)!.y, z], yaw: (deg * Math.PI) / 180 } })
+    s.game = bigCheese.begin(s, w, 0)
+    s.saves = 99
+    s.tick = 60 * 60 * 3
+    let far = 0
+    for (let i = 0; i < 60 * 9 && far < 6; i++) {
+      step(w, s, { drive: 1 })
+      far = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z)
+    }
+    expect(far, `from ${x}, ${z}, facing ${deg}`).toBeGreaterThanOrEqual(6)
+  }
+})

@@ -25,7 +25,7 @@ const page = (long: number, meets: Run['meets'], now?: number): Run => ({
 const chased = along(300)
 const runs: Directed['runs'] = {
   // Before the first key he rolls by himself, looks round at you, and does not see his own title.
-  title: { ...page(300, [['title', 188]]), keys: () => () => ({}) }, page: page(880, [['save', 347], ['hat', 742]]),
+  title: { ...page(300, [['title', 188]]), keys: () => () => ({}) }, page: page(960, [['save', 347], ['lift-on', 790]]),
   // Out of the gate, and there she waits, sees him, and comes running.
   gran: {
     at: [1.2, 184, 90], hats: ['box'], long: 330, seed: 1, meets: [['lift-on', 117]], keys: () => () => ({ drive: 1 }),
@@ -70,8 +70,8 @@ export const minute: Directed = {
       return upright(shape) ? eye(add(e.at, sub(e.at, h), 0.5), [mix(h[0], e.aim[0], 0.5), e.aim[1] + 1, mix(h[2], e.aim[2], 0.42)], e.wide * 1.2) : { ...e, talk: 0 }
     } },
     with_('page', 262, 362, [{ t: 262, round: 72, far: 6.6, up: 0.3, over: 0.2 }, { t: 362, round: 50, far: 6, up: 0.3, over: 0.2 }], 1),
-    // His first hat comes on feet of its own.
-    with_('page', 728, 828, [{ t: 728, round: 78, far: 8.6, up: 1.3, over: 0.4 }, { t: 828, round: 42, far: 7.4, up: 1.2, over: 0.8 }]),
+    // The first who wants something of him gets on, his arms out.
+    with_('page', 776, 876, [{ t: 776, round: 74, far: 10.6, up: 0.9, over: 0.9 }, { t: 876, round: 40, far: 10, up: 0.7, over: 1.5 }]),
     out(road, 'down', 906, 1106),
     out(flamingos, 'beach', 80, 205),
     out(cardboard, 'off', 183, 258),

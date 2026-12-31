@@ -650,6 +650,8 @@ export interface Wheel {
   stuck: number
   rub?: readonly [x: number, z: number]
   won?: number
+  /** In a corner with nothing but W: where, for how many ticks, when he bumped into something last, and which way he turns out of it. ride/pen.ts */
+  pen?: { at: readonly [x: number, z: number]; ticks: number; bump: number; to?: number }
   /** W or S as it was a tick ago: whoever goes back and forth by himself is not stuck. */
   drove?: number
   /** The wall that moved it last, and when: another one opposite, right after, and it is between the two. */
@@ -674,6 +676,8 @@ export interface Wheel {
   /** The gate he has turned to and cannot reach in a straight line; `open` once he can. */
   wish?: { id: string; at: V3; way: number; tick: number; open?: boolean }
   back?: V3
+  /** Where the road he is on leads, a little farther on, as long as he does not steer: back to there if something throws him off it. ride/lure.ts */
+  onward?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
   /** In the air: how the thing he left was driving, along x and z. He goes on with it until he lands. ride/wheel.ts */
@@ -1016,6 +1020,19 @@ export interface Stop { id: string; at: V3; x: V3; half: V3; marks: V3[]; v: num
 /** Where he stands, where he was hit last, and the tick of that. */
 export interface Unasked { at: V3; from: V3; since: number }
 
+/** One aim, worked out in one place, so that nobody says something else than the others. */
+export interface Aim {
+  /** Who has the word. */
+  id: string
+  goal: V3
+  /** The point to look at next on the way there: a little ahead along the road, or the goal itself once one can roll straight at it. */
+  to: V3
+  straight: boolean
+  /** Metres still to go, and the same as it is said: that one never leaps, and grows only while he really goes wrong; for so many ticks he has. */
+  far: number
+  left: number
+  off: number
+}
 export interface State {
   map: string
   /** Who turns the wheel while he holds no key to the side: 'road' alone in a film that was directed before 2026-12-31; left out, what he is pointed at and his own will too (ride/lure.ts). */
@@ -1060,6 +1077,8 @@ export interface State {
   found: string[]
   /** Who sits on top of it all. */
   rider: string | null
+  /** Where whoever has the word up there wants to go from here: for the tag, for who points, and for whatever would turn him. isle/pile.ts, ten times a second */
+  aim?: Aim | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
   load?: { tall: number; weight: number } | null
   /** A place or game sets the kind from hero/act.ts and the tick when it began.
