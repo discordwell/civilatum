@@ -1,6 +1,6 @@
 // The sky over each place, as somebody has composed it: one long bank low over the horizon, one great cloud, and a good half of what one sees at once empty. The clouds are those of clouds.ts;
 // sky.ts lights them. Only for the island as it is: the old games keep the clouds they had.
-import type { V3 } from '../../deadwatch/ending/mesh'
+import { clamp, type V3 } from '../../deadwatch/ending/mesh'
 import type { Place, World } from '../types'
 import { FORMS, type Form } from './clouds'
 
@@ -52,6 +52,8 @@ const HEAVENS: Readonly<Record<string, readonly Hung[]>> = {
 /** So many can hang there at once: those of the ring road, and of the two places between which he is (heavens.test.ts). */
 export const MOST_SKIES = 24
 const RAD = Math.PI / 180
+/** How much of the way from one sky to the next one cloud takes. */
+const CHANGES = 0.12
 
 /** All that hangs in the sky over `at`: the middle of each as an angle and as the tangent of its height, how broad its tile is (less than nothing: turned round), and which tile and, behind the point, how much of it is there.
  * `near`: how near the eye is to a place, as for its light (light.ts, which hands it in: the two of them would import each other). */
@@ -61,12 +63,15 @@ export function skies(w: World, at: V3, seconds: number, amount: number, near: (
   let left = 1
   const hang = (all: readonly Hung[], much: number, [x, z]: readonly [number, number]): void => {
     for (const [i, { form, at: round, foot, wide, turned }] of all.entries()) {
-      if (much < 0.03 || out.length >= MOST_SKIES * 4) return
+      // One after the other they come and go, each within a few metres: whoever stops half way between two places has whole clouds over him, and not all of them half there.
+      const there = clamp((much - (i + 0.5) / all.length) / CHANGES + 0.5)
+      if (there < 0.03) continue
+      if (out.length >= MOST_SKIES * 4) return
       const { tile, from, to, base, long } = FORMS[form], broad = (wide * RAD * 512 * long) / (to - from), a = round * RAD
       // They are miles off and not in another world: a little of the ride one sees in them. And they come and go, three degrees to each side, in eight minutes.
       const by = ((at[2] - z) * Math.cos(a) - (at[0] - x) * Math.sin(a)) * -0.0005 + 0.05 * Math.sin(seconds * 0.013 + i * 2.1)
       const off = ((from + to) / 2 / (512 * long) - 0.5) * broad * (turned ? -1 : 1)
-      out.push(a + by - off, Math.tan(foot * RAD) + ((0.5 - base / 256) * broad) / (2 * long), turned ? -broad : broad, tile + Math.min(0.99, much))
+      out.push(a + by - off, Math.tan(foot * RAD) + ((0.5 - base / 256) * broad) / (2 * long), turned ? -broad : broad, tile + Math.min(0.99, there))
     }
   }
   for (const place of w.map.places) {
