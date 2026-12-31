@@ -8,16 +8,17 @@ import type { Spot, State } from '../../../types'
 import { BELL as LAST, CROSS, RAIL, SEAT } from '../edge/things'
 import { BASKET, BENCH } from './bench'
 import { BELLY } from './cans'
-import { BELL, BOARD, CHUTE, TROUGH } from './water'
+import { BOARD, TROUGH } from './water'
 
 /** Seconds until he sees that he is off, how far off he lets it get, and for how long he holds a key at least. */
 const HANDS = { beginner: { late: 0.42, dead: 0.17, holds: 0.24 }, average: { late: 0.26, dead: 0.1, holds: 0.13 }, good: { late: 0.15, dead: 0.05, holds: 0.07 } } as const
 type Point = readonly [x: number, z: number]
 interface Ride { name: string; from: string | Spot; by: readonly Point[]; done(s: State): boolean; within: number }
 const S = -Math.PI / 2, said = (kind: string, what?: string) => (s: State): boolean => s.moments.some((m) => m.kind === kind && m.what === what && m.tick > s.tick - 3)
-const [a, b] = BOARD
+const [a, b] = BOARD, RIM = TROUGH.z - (TROUGH.half + TROUGH.inner) / 2
 const RIDES: readonly Ride[] = [
-  { name: 'from the shelf to the first bell', from: 'cellar.begin', by: [[9, 0], [12, 30], [14, 47], [11.5, 54], [a[0], a[2]], [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2], [b[0], b[2]], [BELL[0], BELL[2]]], done: said('bell', 'yard'), within: 40 },
+  { name: 'from the aisle out at the door, and the first bell', from: 'cellar.begin', by: [[9, 0], [12, 30], [14, 47], [14, 60]], done: said('bell', 'yard'), within: 20 },
+  { name: 'up the board and along the rim of the trough', from: { at: [13.6, 22.2, 51], yaw: S }, by: [[11.5, 56], [a[0], a[2]], [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2], [b[0], b[2]], [-14, RIM], [-20, RIM], [-27, RIM], [-34, RIM]], done: (s) => s.ride.at[0] < -28 && Math.abs(s.ride.at[1] - TROUGH.rim) < 0.6 && s.ride.air === 0, within: 30 },
   { name: 'down the logs into the trough', from: { at: [-60, 46.5, -40], yaw: S }, by: [[-60, -33], [-60, 0]], done: (s) => s.ride.kind === 'wheel' && s.ride.wet > 0.5 && Math.abs(s.ride.at[2] - TROUGH.z) < 4, within: 40 },
   { name: 'up over the boots and along the bench into the basket', from: { at: [-66, 21.6, 54], yaw: 0 }, by: [[-59.4, 52.2], [BENCH.x0 + 0.5, 51.3], [BENCH.x0 + 3, 50.6], [BENCH.x1, 50.2], [BASKET.x, BASKET.z]], done: (s) => Math.hypot(s.ride.at[0] - BASKET.x, s.ride.at[2] - BASKET.z) < BASKET.r && s.ride.at[1] > 25.5 && s.ride.at[1] < 29 && !s.fall && s.ride.air === 0, within: 25 },
   { name: 'into the can and out', from: { at: [18, 22.4, 64], yaw: 0.2 }, by: [[25, 61.8], [31, 60.6]], done: (s) => s.moments.some((m) => m.kind === 'off' && m.what === BELLY.id), within: 20 },
@@ -64,6 +65,5 @@ for (const what of RIDES) if (!only || what.name.includes(only)) {
   })
   console.log(`${what.name}\n   ${all.join('\n   ')}`)
 }
-void CHUTE
 console.log(bad ? `${bad} too hard` : 'all of it can be done')
 process.exitCode = bad ? 1 : 0
