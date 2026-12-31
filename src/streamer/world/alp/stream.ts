@@ -10,7 +10,7 @@ const at = (x: number, z: number, y: number, wide: number, deep: number): Point 
 /** From the spring to the lip of the fall; and from the pool under it to the edge, where it goes out into the air. */
 export const SPRING: readonly Point[] = [
   // The spring.
-  at(189, -308, 100.1, 4.4, 1.1), at(189, -297, 100, 5.4, 1.4), at(187, -284, 99.7, 3.2, 0.8), at(185, -271, 99.3, 3, 0.7), at(183.5, -258.6, 98.9, 3.4, 0.5),
+  at(189, -308, 100.1, 4.4, 1.1), at(189, -297, 100, 5.4, 1.4), at(187, -284, 99.7, 3.2, 0.8), at(185, -271, 99.3, 3, 0.7), at(183.4, -260, 99, 3.2, 0.55), at(182.8, -253.6, 98.8, 3.4, 0.45),
 ]
 export const RUN: readonly Point[] = [
   // The pool under the fall, and out of it.
@@ -32,7 +32,7 @@ const N = 8
 /** So far from its middle it still says something of itself; so many metres are one square of the map in which it is looked for. */
 const REACH = 44, CELL = 2
 const [X0, Z0, X1, Z1] = [120, -352, 340, 150], WIDE = (X1 - X0) / CELL
-interface Line { n: number; d: Float32Array; nearest: Int16Array }
+interface Line { n: number; d: Float32Array; nearest: Int16Array; /** How far its middle is from there, squared. */ far: Float32Array }
 /** In steps of a metre, softly rounded. */
 function lined(course: readonly Point[]): Line {
   const fine: number[][] = [], get = (i: number): Point => course[clamp(i, 0, course.length - 1)]!
@@ -71,7 +71,7 @@ function lined(course: readonly Point[]): Line {
       if (dd < best[j * WIDE + i]!) [best[j * WIDE + i], nearest[j * WIDE + i]] = [dd, k]
     }
   }
-  return { n, d, nearest }
+  return { n, d, nearest, far: best }
 }
 const lines = [lined(SPRING), lined(RUN)] as const
 /** How long each of the two is, in metres. */
@@ -81,18 +81,20 @@ export const LONG = [lines[0].n - 1, lines[1].n - 1] as const
  * lines that is; and the way it goes. */
 export interface Brook { d: number; aside: number; y: number; even: number; wide: number; deep: number; i: number; run: 0 | 1; x: number; z: number }
 const NONE: Brook = { d: Infinity, aside: Infinity, y: 0, even: 0, wide: 1, deep: 0, i: 0, run: 0, x: 0, z: 1 }
-export function along(run: 0 | 1, x: number, z: number): Brook {
+/** The same of one of the two lines. `most`: whoever is farther from its middle than so many metres is told nothing, and quickly. */
+export function along(run: 0 | 1, x: number, z: number, most = REACH): Brook {
   if (x < X0 || z < Z0 || x >= X1 || z >= Z1) return NONE
-  const { d, n, nearest } = lines[run], near = nearest[Math.floor((z - Z0) / CELL) * WIDE + Math.floor((x - X0) / CELL)]!
-  if (near < 0) return NONE
+  const { d, n, nearest, far: off } = lines[run]!, cell = Math.floor((z - Z0) / CELL) * WIDE + Math.floor((x - X0) / CELL), near = nearest[cell]!
+  if (near < 0 || off[cell]! > (most + CELL) ** 2) return NONE
   let [best, at, t] = [Infinity, 0, 0]
   for (let k = Math.max(0, Math.min(n - 2, near - 3)); k < Math.min(n - 1, near + 3); k++) {
     const p = k * N, [a, b] = [d[p + N]! - d[p]!, d[p + N + 1]! - d[p + 1]!], u = clamp(((x - d[p]!) * a + (z - d[p + 1]!) * b) / (a * a + b * b || 1))
     const dx = x - d[p]! - a * u, dz = z - d[p + 1]! - b * u, dd = dx * dx + dz * dz
     if (dd < best) [best, at, t] = [dd, k, u]
   }
-  const p = at * N, on = (a: number): number => mix(d[p + a]!, d[p + N + a]!, t), far = Math.sqrt(best), [wx, wz] = [on(5), on(6)], left = (x - on(0)) * wz - (z - on(1)) * wx > 0
-  return { d: far, aside: left ? far : -far, y: on(2), even: on(7), wide: on(3) * (1 + hills(x / 7, z / 7, 7) * 0.13), deep: on(4), i: at + t, run, x: wx, z: wz }
+  const p = at * N, q = p + N, u = 1 - t, far = Math.sqrt(best), wx = d[p + 5]! * u + d[q + 5]! * t, wz = d[p + 6]! * u + d[q + 6]! * t
+  const left = (x - d[p]! * u - d[q]! * t) * wz - (z - d[p + 1]! * u - d[q + 1]! * t) * wx > 0
+  return { d: far, aside: left ? far : -far, y: d[p + 2]! * u + d[q + 2]! * t, even: d[p + 7]! * u + d[q + 7]! * t, wide: (d[p + 3]! * u + d[q + 3]! * t) * (1 + hills(x / 7, z / 7, 7) * 0.13), deep: d[p + 4]! * u + d[q + 4]! * t, i: at + t, run, x: wx, z: wz }
 }
 export function brook(x: number, z: number): Brook {
   const [a, b] = [along(0, x, z), along(1, x, z)]
@@ -105,7 +107,9 @@ export function middle(run: 0 | 1, i: number): { x: number; z: number; y: number
 }
 
 /** The pool under the fall, and the wall round it: from so many degrees to so many it stands, going round from the east by the south. */
-export const POOL = { x: 182.5, z: -237.5, r: 15.5, y: 75.5, lip: 98.9, from: 170, to: 370 } as const
+export const POOL = { x: 182.5, z: -237.5, r: 15.5, y: 75.5, lip: 98.8, from: 170, to: 370 } as const
+/** So many metres behind the edge of the pool the land begins to go up where the wall stands, and so many more where that is hollow; behind `to` it is up. */
+export const WALL = { from: 5.8, hollow: 3.4, to: 11.8 } as const
 /** How much of a wall stands at that angle round the pool: 1 behind the fall, 0 where one comes in. */
 export function walled(x: number, z: number): number {
   const a = ((Math.atan2(z - POOL.z, x - POOL.x) * 180) / Math.PI + 360) % 360, b = a < 90 ? a + 360 : a
@@ -113,21 +117,23 @@ export function walled(x: number, z: number): number {
 }
 
 /** The bed of one of the two lines in the land: gravel in the pools, a bank a hand high, and from there up to where the land was, in the gorge steeper than below. */
-function dug({ d, y, even, wide, deep }: Brook, x: number, z: number, land: number): number {
+function dug({ d, aside, y, even, wide, deep }: Brook, x: number, z: number, land: number): number {
   if (d > wide + 32) return land
-  const under = y - deep * (1 - 0.72 * rise(wide * 0.3, wide * 0.96, d)) + hills(x / 3.1, z / 3.1, 12) * 0.16 * Math.min(1, deep)
-  if (d < wide) return mix(under, y + 0.35, rise(wide * 0.86, wide, d))
+  // To the west the shore is of gravel and shelves: there whoever has fallen in is washed up. To the east it is a bank.
+  const shelves = aside < 0 ? 1 : 0.2, foot = mix(0.3, 0.14, shelves), under = y - deep * (1 - mix(0.72, 1, shelves) * rise(wide * foot, wide * mix(0.96, 1.02, shelves), d)) + hills(x / 3.1, z / 3.1, 12) * 0.14 * Math.min(1, deep)
+  if (d < wide) return mix(under, y + 0.35, rise(wide * mix(0.86, 0.8, shelves), wide * 1.02, d))
   // Beside the water the bank goes down its steps with it; a few metres off it is a slope.
   const over = land - even, far = over > 0 ? mix(30, 18, clamp(over / 9)) : 26, bank = mix(y + 0.35, even + 0.7, rise(wide + 0.5, wide + 7, d))
   return mix(bank, land, rise(wide + 1, wide + far, d))
 }
 /** The land with its bed in it. */
 export function bed(x: number, z: number, land: number): number {
-  const top = z < POOL.z ? mix(dug(along(0, x, z), x, z, land), land, rise(POOL.z - POOL.r - 8, POOL.z - 2, z)) : land, far = Math.hypot(x - POOL.x, z - POOL.z)
+  const top = z < POOL.z ? mix(dug(along(0, x, z), x, z, land), land, rise(POOL.z - POOL.r - 1, POOL.z - 2, z)) : land, far = Math.hypot(x - POOL.x, z - POOL.z)
   const run = along(1, x, z), below = z > POOL.z - 6 ? dug(run, x, z, top) : top
   if (far > POOL.r + 28 || z > POOL.z + 16) return below
-  // Behind the fall the rock goes straight up; to both sides the wall runs out in the slope.
-  const low = far < POOL.r ? mix(POOL.y - 4.2, POOL.y - 0.4, rise(POOL.r * 0.35, POOL.r, far)) : mix(POOL.y + 0.4, top, rise(POOL.r + 0.5, POOL.r + mix(27, 3.4, walled(x, z)), far))
+  // Behind the fall the rock goes straight up (places/brook/rocks.ts `wall`): the land stays back behind it, and to both sides runs out in the slope.
+  const w = walled(x, z), deep = WALL.from + WALL.hollow * Math.exp(-(((x - POOL.x) / 7.5) ** 2))
+  const low = far < POOL.r ? mix(POOL.y - 4.2, POOL.y - 0.4, rise(POOL.r * 0.35, POOL.r, far)) : mix(POOL.y + 0.4, top, rise(POOL.r + mix(0.5, deep, w), POOL.r + mix(27, deep + 2.6, w), far))
   return mix(low, below, rise(POOL.z + 4, POOL.z + 16, z))
 }
 
@@ -142,6 +148,7 @@ const wet = (id: string, run: 0 | 1, box: Water['box'], y: number): Water => ({
   id: `brook.${id}`, y, box, own: true,
   inside: (x, z) => { const b = along(run, x, z); return b.d < b.wide + 1 && b.i > 0.01 && b.i < LONG[run] - 0.01 },
   at: (x, z) => along(run, x, z).y,
-  flow: (x, z) => { const b = along(run, x, z), v = speed(b); return [b.x * v, b.z * v] },
+  // Whoever swims is taken along, and over to the gravel.
+  flow: (x, z) => { const b = along(run, x, z), v = speed(b) * 0.6, over = run ? 1.9 : 0.6; return [b.x * v - b.z * over, b.z * v + b.x * over] },
 })
-export const WATERS: readonly Water[] = [wet('spring', 0, [170, -324, 204, -256], 99.5), wet('run', 1, [160, -254, 304, 104], 60)]
+export const WATERS: readonly Water[] = [wet('spring', 0, [170, -324, 204, -252], 99.5), wet('run', 1, [160, -253, 304, 104], 60)]

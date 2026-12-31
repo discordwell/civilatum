@@ -451,6 +451,8 @@ export interface Stream {
   wets: { wide: number; high: number; data: Float32Array }
   /** Its skin in pieces, for each corner x, y, z, how the net slopes there in x and z, and how white it is for the step it goes down; and a plainer list of the same corners for far away. */
   nets: readonly { low: V3; high: V3; points: Float32Array; near: Uint16Array; far: Uint16Array }[]
+  /** Water in a channel, that no picture from above knows: for each corner x, y, z, its slope and how restless it is as in a net, which way it goes in x and z, how much foam. */
+  races: { points: Float32Array; order: Uint16Array }
   leaps: readonly Leap[]
   /** Drops that fly, each on its own way over and over again: from where, how long; how fast, where in its time it is; how large, how much one time differs from the next, and two that say nothing. */
   drops: Float32Array
