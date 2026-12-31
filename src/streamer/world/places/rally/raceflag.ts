@@ -44,7 +44,7 @@ function lost(s: State, w: World): V3 | null {
 }
 
 export const raceflag: Actor<Flag> = {
-  id: 'rally.flag', at: FINISH.o, wakes: 330, seen: 330, roams: true,
+  id: 'rally.flag', at: FINISH.o, wakes: 330, seen: 330, sudden: true,
   begin: () => ({ ...lying(FINISH.o), does: 'gone', lost: 0, right: 0, to: 0 }),
   step(me, s, w) {
     const goal = s.fall ? null : lost(s, w), r = s.ride
@@ -53,9 +53,9 @@ export const raceflag: Actor<Flag> = {
     if (goal) me.to = wrap(Math.atan2(r.at[2] - goal[2], goal[0] - r.at[0]) - r.yaw)
     if (me.does === 'gone') {
       if (me.lost < COMES) return
-      // From behind him, on his right.
-      const p = byHim(s, -6, 3.5), y = floorAt(w, p, 6)
-      if (y === null) return
+      // In from the right edge of the picture; from behind him it ran past the lens, and its flag hung before him (a stranger, 2026-12-31). Where there is no ground, from ahead.
+      const p = [byHim(s, 3, 10), byHim(s, 9, 6), byHim(s, 12, 1)].find((q) => floorAt(w, q, 6) !== null), y = p && floorAt(w, p, 6)
+      if (!p || y == null) return
       Object.assign(me, { ...lying([p[0], y, p[2]], r.yaw), does: 'runs', v: r.v + 3, since: s.tick })
       return say(s, 'race-flag', 2, me.at, 1)
     }
