@@ -1,5 +1,6 @@
 import { lightAt } from '../../alp/hours'
 import { stillness } from '../../alp/now'
+import '../../alp/hats'
 import { alp } from '../../alp/map'
 import { himself } from '../../land/stage'
 import type { Game, State } from '../../types'
