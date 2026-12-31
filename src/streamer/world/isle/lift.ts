@@ -7,7 +7,7 @@ import type { Actor, Frame, Quat, Shot, Spot, State, V3, World } from '../types'
 import { bubble, bubbleAt } from './bubble'
 import { outNow } from './home/out'
 import { nightLight, sleeps } from './story/asleep'
-import { full, MOST, onTop, pileOf, seatsOf, speaker, stepPile } from './pile'
+import { full as noRoom, MOST, onTop, pileOf, seatsOf, speaker, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
@@ -259,9 +259,11 @@ export function lift(l: Lift): LiftActor {
       case 'comes': {
         // On his own feet, as fast as he has to be. While the mouse lies there himself he waits beside him.
         const far = flat(r.at, me.at)
-        if (!wheel || s.held || far > 40 || pileOf(w, s).length >= MOST) {
+        const full = pileOf(w, s).length >= MOST
+        if (!wheel || s.held || far > 40 || full) {
           me.left = s.tick
-          return go(me, s, 'walks')
+          // A duckling does not let him go any more.
+          return go(me, s, l.sticks && !full ? 'runs' : 'walks')
         }
         if (!s.fall && t > 0.4 && (t > T.comes || far < 4.4)) return board(me, s, w)
         return walk(me, w, r.at, far > 2.6 ? Math.min(20, Math.abs(r.v) + 4.5) : 0)
@@ -556,5 +558,5 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   if (!l.want || asleep > 0.5) return
   // What he wants shows while he waits, and once more when he has got on.
   const popped = me.does === 'waits' ? thinks(l, far) : shows(w, me, s)
-  if (popped > 0.02) bubble(sink, overHim(l, at), shot, refuses ? full : l.want, popped, s.tick * DT)
+  if (popped > 0.02) bubble(sink, overHim(l, at), shot, refuses ? noRoom : l.want, popped, s.tick * DT)
 }

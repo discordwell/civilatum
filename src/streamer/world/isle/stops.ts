@@ -26,9 +26,9 @@ const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const roams = (l: Lift, me: LiftMe): boolean => !!l.want && !l.sticks && (!l.rooted || me.rode !== undefined)
 
 /** Whoever stands beside a road just now has his sign there. */
-export const stops: Actor<null> = {
+export const stops: Actor<number> = {
   id: 'stops', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
-  begin: () => null,
+  begin: () => 0,
   step(_me, s, w) { bringsBack(w, s) },
   draw(_me, sink, s, shot, w) {
     for (const { id, lift: l } of liftsOf(w)) {
