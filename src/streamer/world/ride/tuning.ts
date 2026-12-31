@@ -36,6 +36,8 @@ export const DRIVE = {
   /** On the flat: the push of the first step, the speed at which he pushes no more, and his fastest backwards. */
   push: 8.4,
   top: 8.4,
+  /** So many times as fast on the wheel they give him in the pit. */
+  hot: 1.32,
   back: 3,
   /** Rolling back down something steep. */
   backMost: 11,

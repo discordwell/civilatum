@@ -164,7 +164,8 @@ function drive(s: State, r: Wheel, key: Key, on: Rest, drag: number): void {
   // Up a hill he pedals harder, and it counts for less; up a wall it is a wall.
   const up = DRIVE.up + (DRIVE.steep - DRIVE.up) * clamp((Math.abs(grade) - 0.48) / 0.2)
   const pull = -gravity(s) * grade * (grade * way > 0 ? up : DRIVE.down + (DRIVE.steep - DRIVE.down) * clamp((Math.abs(grade) - 0.48) / 0.2))
-  const dry = DRIVE.top * f.speed * (1 - drag) * (s.odd?.speed ?? 1) * (1 - 0.13 * heavy(s))
+  if (r.hot && --r.hot <= 0) r.hot = undefined
+  const dry = DRIVE.top * (r.hot ? DRIVE.hot : 1) * f.speed * (1 - drag) * (s.odd?.speed ?? 1) * (1 - 0.13 * heavy(s))
   const top = dry + ((s.carry?.swims || (r.ring ? SEA.boat : SEA.log)) - dry) * clamp(r.wet * 1.2 - 0.2)
   const push = (r.crouch > 0.05 ? DRIVE.crouched : 1) / f.weight
   let a = pull

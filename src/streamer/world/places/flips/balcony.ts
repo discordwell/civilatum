@@ -6,10 +6,11 @@ import { piece } from '../../cast/paint'
 import { hatOf } from '../../hero/hats'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
-import type { Actor, Body, Frame, Site, State } from '../../types'
-import { BALCONY, F, PIPE, PIPE_HIGH, PIPE_LIP, RUNUP, SEESAW, SEESAWS } from './plan'
+import type { Actor, Body, Frame, Site, State, V3 } from '../../types'
+import { BALCONY, DECK, F, GATE, PINS_LATER, PIPE, PIPE_HIGH, PIPE_LIP, RUNUP, SEESAW, SEESAWS, UP } from './plan'
 import { arrows, C, slab, stops } from './shapes'
-import { seesaws, type SeesawState } from './toys'
+import { mouths } from '../../isle/mouth'
+import { pinsDown, seesaws, type SeesawState } from './toys'
 
 // What was put up here when nobody drove a car any more, for somebody on a cheese: a board up to the first seesaw, whose end is in the
 // air because an anvil lies on the other one; railings on the half pipe, and on its south side a balcony for the jack in the box.
@@ -42,6 +43,10 @@ const board = piece((s, f) => {
   for (const z of [-1, 1]) block(s, at(f, [0, -0.08, z * (half - 0.06)]), [LONG / 2, 0.13, 0.08], C.white, 0.04)
   arrows(s, stops([0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => atIn(f, [-LONG / 2 + (k * LONG) / 8, 0.03, 0])), Array.from({ length: 9 }, () => f.y)), [3, 6], 0.6, 0.7)
 })
+
+/** The middle of the folder's door (places/ring/gates.ts). */
+const DOOR = { x: 142, z: -112 } as const
+const BEND = [[157, -124.4], [161.5, -128.6], [166, -132], [170.5, -134.5], [175, -135.7]] as const
 
 function railings(site: Site): void {
   const { x0, x1, z } = PIPE
@@ -91,8 +96,18 @@ const jack: Actor<Jack> = {
 
 export function setBalcony(site: Site): void {
   site.actor(runUp)
-  // Whoever just holds W stays on the planks.
-  site.way({ id: 'planks', pull: 4.4, points: [[RUNUP.x0 - 12, F + SEESAW.high, SEESAW.z], [SEESAWS[2].x + 14, F + SEESAW.high, SEESAW.z]] })
+  // Whoever just holds W comes from the gate in one soft bend, stays on the planks, and rolls from the last of them right into the pins. Straight at the first board from the
+  // gate he had been off it again before the anvil.
+  site.way({ id: 'planks', pull: 4.4, points: [...BEND.map(([x, z]): V3 => [x, F, z]), [RUNUP.x0 - 1, F, SEESAW.z], [RUNUP.x1, F + SEESAW.high, SEESAW.z], [SEESAWS[2].x + 5, F + SEESAW.high, SEESAW.z], [PINS_LATER.x + 14, F, SEESAW.z]] })
+  mouths(site, 'flips.planks.mouths', [{ at: [RUNUP.x0 - 0.5, F, SEESAW.z], yaw: 0, seen: [SEESAWS[0].x, F, SEESAW.z], deep: 26 }, { at: [SEESAWS[2].x + 2.6, F, SEESAW.z], yaw: Math.PI, seen: [SEESAWS[2].x - 3, F, SEESAW.z], deep: 26 }])
+  mouths(site, 'flips.pins.mouths', [{ at: [PINS_LATER.x + 5, F, PINS_LATER.z], deep: 26 }], (s, w) => pinsDown(w, s) < 7)
+  mouths(site, 'flips.pipe.mouths', [{ at: [PIPE.x0 - 1, F, PIPE.z], yaw: 0, seen: [PIPE.x0 + 8, F, PIPE.z], deep: 28 }, { at: [PIPE.x1 + 1, F, PIPE.z], yaw: Math.PI, seen: [PIPE.x1 - 8, F, PIPE.z], deep: 24 }])
+  // The way up to the deck begins right behind the end of the rim: in at the gate, and round to the left. From the lot there is an apron up onto it (lot.ts).
+  site.way({ id: 'up', pull: 6, points: [[139, F, UP.z0 + 1], [(UP.x0 + UP.x1) / 2, F + 1.2, UP.z0 - 4], [(UP.x0 + UP.x1) / 2, F + DECK.high, UP.z1], [(UP.x0 + UP.x1) / 2, F + DECK.high, UP.z1 - 6]] })
+  // Only for whoever is in: the folder stands between it and the road.
+  mouths(site, 'flips.up.mouths', [{ at: [UP.x1 + 3, F, UP.z0 - 4], yaw: 2.45, seen: [(UP.x0 + UP.x1) / 2, F, UP.z0 - 6], deep: 26, run: 6, most: 6 },
+    { at: [(UP.x0 + UP.x1) / 2, F + 1.9, UP.z0 - 7], yaw: Math.PI / 2, deep: 15, run: 4, most: 6 }],
+    (s) => (s.ride.at[0] - DOOR.x) * Math.cos(GATE.yaw) - (s.ride.at[2] - DOOR.z) * Math.sin(GATE.yaw) > 1.5)
   railings(site)
   site.actor(jack)
   // He jumps out by himself, looks round for whoever is there, and is wound up again.

@@ -78,6 +78,20 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   | average | 44 s, 0.4 falls | 43 s, 0.2 |
   | good | 43 s, none | 43 s, none (and none in 40 climbs) |
   | over the canvases forward is not up in the picture (stranger) | 28% of the time | never |
+## 2026-12-31: what one sees and wants, one gets
+
+- **What** (`isle/mouth.ts`, `places/flips/`, `places/rally/`, `ride/tuning.ts`):
+  - New: the last metres into a toy. From 25 m on (7 to 34), if he points within 9 m of it, W held turns him before its mouth at 2.1 rad/s at most (4.3 in the last 5 m); a key the same way adds a third of that, a key the other way ends it. No other toy has him for 2.5 s once he is in one.
+  - The loop of the island takes him at 1.5 m/s and from both ends (10, one end; he rolls 8.4), and from under it. The cannon counts 102 ticks (60) for a wheel. The trampoline throws whoever only rolls onto it, as if he had come down on it at 9 m/s. The pins fly from 5.5 m/s on (8) and stand again 8 s after he has gone (14).
+  - The race: it begins on rolling up (before: 40 ticks standing on square 2, and nobody knew). A lap is measured from the gate, which stands 46 m further on. A duck farther off than 60 m is set down 26 to 62 m behind him. In a race the wind of a duck that goes past does not shove him.
+  - In the race each duck takes the next place every 9 s (`SWAPS`): the one just before him falls back past him, the last one comes by. Far ahead they wait (2.6 m/s), and on the last 100 m whoever is more than 8 m ahead drives 0.72 of a lap's pace (0.92). A beginner's hands win about a third of their first races.
+  - After a pit stop his top speed is 1.32 times as high for 30 s (`DRIVE.hot`, `Wheel.hot`; nothing before).
+  - A duck that overtakes him outside a race drives 0.84 of his speed for at most 15 s; caught up it drops a gift, and rests 30 s.
+  - The cake goes off after about six jolts (its tiers slid 1.4 cm for each m/s, now 3.5).
+- **Why**: two strangers at their first ride (2026-12-31): "three toys I wanted (loop, pins, cannon), not one worked for me"; "a race track without a race"; "four times in all aimed at the foot of the plank, four times past it".
+- **Measured** (`isle/toys.check.ts`): see the table there; nine of ten beginners are in it the first time from 30 of 74 ways before, and from 66 after (lot 6 of 22 and 21, rally 2 of 10 and 9, ring 9 of 15 and 15, plate 3 of 6 and 4, trail 6 of 9 and 6, coast 4 of 6 and 5, exit 0 of 6 and 6).
+- **Expect**: the first five minutes in the lot and at the race track are full. If it feels as if the game steers, `ASIDE` (9 m) and `METRES` in `isle/mouth.ts` are the numbers.
+- **Not known**: whether a person feels the pull as help or as a hand on the wheel. The scripted hands do not feel anything.
 - **What happened**:
 
 ## 2026-12-30: only the ground pulls the plug, and somebody who is driven has something to hop over

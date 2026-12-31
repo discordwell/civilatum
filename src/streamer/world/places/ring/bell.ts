@@ -1,6 +1,7 @@
 import { atIn, box, hex, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, lathe, line, metal, oak, puff, red, sides, teal, wheat, white } from '../../../roll/props/kit'
 import { cheer, confetti, rays } from '../../isle/finds'
+import { mouths } from '../../isle/mouth'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Body, type Site, type V3 } from '../../types'
 import { along } from './road'
@@ -19,6 +20,7 @@ export function bell(site: Site): void {
   const pad = at(f, [4.4, 0.02, 0])
   // It stands there for good: the eye has to know of it, and goes round it.
   site.draw((s) => box(s, { ...f, o: atIn(f, [0, TALL / 2, 0]) }, [0.55, TALL / 2, 0.55], metal), { solid: 'only', floor: 'metal' })
+  mouths(site, 'bell.mouths', [{ at: pad.o, deep: 13 }])
   const me: Actor<BellMe> = {
     id: 'bell', at: f.o, wakes: 130, seen: 260,
     begin: () => ({ on: false, y: 0, v: 0, press: 0, rung: 0, best: 0 }),

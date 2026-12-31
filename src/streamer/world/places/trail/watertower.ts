@@ -1,7 +1,7 @@
 import { atIn, box, clamp, hex, mix3, smooth, turned, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { gold, honey, ink, lathe, line as rod, oak, puff, sides, white } from '../../../roll/props/kit'
 import { lineOf } from '../../isle/lines'
-import { STUFF, type Actor, type Rail } from '../../types'
+import { type Prop, STUFF, type Actor, type Rail } from '../../types'
 import { at } from './bake'
 import { HATS, peg } from './pegs'
 import { canvas } from './town'
@@ -26,16 +26,23 @@ const STOP = { x: PAD.half[0] + 0.02, high: 1.25 }
 export const rim = at(towerFrame, [0, TOWER.top, 0])
 export const RIM = 3.1
 
+/** What it stands on: a thing of its own, that goes thin before him. Whoever lay in the river among these struts was not to be seen for four seconds (a stranger, 2026-12-31). */
+export const struts: Prop = {
+  id: 'trail.struts', seen: 600,
+  draw(s) {
+    const f = turned([0, 0, 0], 0)
+    const legs: readonly V3[] = [[-2.3, 0, -2.3], [2.3, 0, -2.3], [2.3, 0, 2.3], [-2.3, 0, 2.3]]
+    for (const [x, , z] of legs) rod(s, f, [x * 1.35, -3.4, z * 1.35], [x * 0.9, 7.2, z * 0.9], 0.2, oak, 7)
+    for (let i = 0; i < 4; i++) for (const [y0, y1] of [[1.2, 4], [4.2, 6.9]] as const) {
+      const [a, b] = [legs[i]!, legs[(i + 1) % 4]!]
+      const k = (y: number) => 1.35 - (0.45 * (y + 3.4)) / 10.6
+      rod(s, f, [a[0] * k(y0), y0, a[2] * k(y0)], [b[0] * k(y1), y1, b[2] * k(y1)], 0.08, oak, 5)
+      rod(s, f, [b[0] * k(y0), y0, b[2] * k(y0)], [a[0] * k(y1), y1, a[2] * k(y1)], 0.08, oak, 5)
+    }
+  },
+}
 export function waterTower(s: Sink): void {
   const f = towerFrame, tin = hex(0xc9a37a)
-  const legs: readonly V3[] = [[-2.3, 0, -2.3], [2.3, 0, -2.3], [2.3, 0, 2.3], [-2.3, 0, 2.3]]
-  for (const [x, , z] of legs) rod(s, f, [x * 1.35, -3.4, z * 1.35], [x * 0.9, 7.2, z * 0.9], 0.2, oak, 7)
-  for (let i = 0; i < 4; i++) for (const [y0, y1] of [[1.2, 4], [4.2, 6.9]] as const) {
-    const [a, b] = [legs[i]!, legs[(i + 1) % 4]!]
-    const k = (y: number) => 1.35 - (0.45 * (y + 3.4)) / 10.6
-    rod(s, f, [a[0] * k(y0), y0, a[2] * k(y0)], [b[0] * k(y1), y1, b[2] * k(y1)], 0.08, oak, 5)
-    rod(s, f, [b[0] * k(y0), y0, b[2] * k(y0)], [a[0] * k(y1), y1, a[2] * k(y1)], 0.08, oak, 5)
-  }
   for (const z of [-1.7, -0.6, 0.6, 1.7]) box(s, at(f, [0, 7.2, z]), [2.7, 0.16, 0.16], oak, STUFF.wood)
   // The tank: staves and three hoops, and a lid of boards one can stand on.
   const staves = 22

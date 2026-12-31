@@ -3,7 +3,7 @@ import { at, line, oak } from '../../../roll/props/kit'
 import { duckling } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
-import { HIS } from '../../places/rally/race'
+import { LINE } from '../../places/rally/gate'
 import { LAP, highAt, trackAt, trackNear } from '../../places/rally/line'
 import { GRID } from '../../places/rally/marks'
 import { racersOf } from '../../places/rally/racers'
@@ -15,9 +15,9 @@ import { clamp, wrap } from './sums'
 import { ducklings } from './who'
 
 // The race of the five ducks goes on without him, and his place on the grid is free. The ducklings want him to drive in it: as many as are home stand beside his place with a piece of cardboard,
-// and it has his number on it. Stands he there, he has it on his back; they run behind him all the way round, and at the end they jump, wherever he has come in.
+// and it has his number on it. As soon as the count begins he has it on his back; they run behind him all the way round, and at the end they jump, wherever he has come in.
 
-const [AT, SIDE] = GRID[HIS]!
+const AT = LINE + GRID[4]![0], SIDE = GRID[4]![1]
 /** Beside the road, on the side of it where his place is; and the card they lean on. */
 const EDGE = Math.sign(SIDE) * 8.2
 const stands = (i: number, n: number): V3 => { const { at: [x, , z] } = trackAt(LAP + AT + 0.6 + (i - (n - 1) / 2) * 1.15 + (i > (n - 1) / 2 ? 0.7 : -0.7), EDGE + 0.2 * (i % 2)); return [x, 0, z] }
@@ -42,7 +42,7 @@ export function young(site: Site): void {
         const from = w.spots['rally.mother']!.at
         while (me.all.length < n) me.all.push({ at: [round(from[0] - me.all.length * 0.6), from[1], round(from[2] + 0.8)], yaw: 0, step: 0 })
       }
-      if (!me.worn && race && (race.is === 'gather' || race.is === 'count') && race.stands > 20) {
+      if (!me.worn && race?.is === 'count') {
         me.worn = s.tick
         say(s, 'peep', 2, r.at, 1, 'duckling')
       }
