@@ -28,21 +28,21 @@ type Rings = readonly Ring[]
 const ring = (apart: number, from: number, to: number, blades: number, bent: number, broad: number, round: number, many = 1, tall = 1): Ring => ({ apart, from, to, blades, bent, broad, round, many, tall })
 /** For each quality, the best first. */
 const HIGH: readonly Rings[] = [
-  [ring(0.36, 0, 12, 7, 6, 1, 0.7), ring(0.56, 9.5, 30, 7, 4, 1.5, 0.9), ring(1.15, 25, 74, 7, 3, 3, 1.6), ring(2.7, 62, 180, 6, 2, 7, 3.4), ring(6, 150, 460, 5, 2, 16, 7)],
-  [ring(0.55, 0, 13, 5, 4, 1.35, 0.8), ring(0.95, 10, 34, 5, 3, 2.3, 1.2), ring(2, 28, 90, 5, 2, 5, 2.4), ring(4.6, 76, 420, 5, 2, 11, 5)],
-  [ring(0.62, 0, 13, 5, 3, 1.5, 0.8), ring(1.15, 10, 36, 5, 2, 2.8, 1.4), ring(2.5, 30, 110, 5, 2, 6.2, 3), ring(6, 90, 420, 4, 1, 15, 7)],
-  [ring(0.8, 0, 14, 5, 2, 2, 1), ring(1.7, 11, 42, 4, 2, 4, 2), ring(4, 34, 260, 4, 1, 10, 5)],
+  [ring(0.36, 0, 11, 7, 5, 1, 0.7), ring(0.54, 9, 26, 7, 3, 1.5, 0.9), ring(1.05, 22, 66, 7, 2, 3, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(5.6, 145, 460, 5, 1, 17, 7)],
+  [ring(0.55, 0, 11, 6, 3, 1.35, 0.8), ring(0.92, 9, 30, 6, 2, 2.3, 1.2), ring(1.9, 25, 84, 6, 1, 5, 2.4), ring(4.6, 72, 420, 5, 1, 13, 5)],
+  [ring(0.66, 0, 11, 6, 2, 1.6, 0.8), ring(1.2, 9, 34, 5, 1, 3.2, 1.4), ring(2.6, 28, 110, 5, 1, 7, 3), ring(6, 90, 420, 4, 1, 17, 7)],
+  [ring(0.85, 0, 13, 5, 1, 2.2, 1), ring(1.8, 11, 42, 4, 1, 4.6, 2), ring(4.2, 34, 260, 4, 1, 12, 5)],
 ]
 const TURF: readonly Rings[] = [
-  [ring(0.17, 0, 6.5, 8, 3, 1, 0.3), ring(0.3, 5, 17, 7, 2, 1.8, 0.5), ring(0.72, 14, 46, 6, 1, 4.4, 1), ring(1.9, 38, 130, 5, 1, 11, 2.2)],
-  [ring(0.27, 0, 7.5, 6, 2, 1.4, 0.36), ring(0.55, 6, 21, 5, 1, 2.6, 0.7), ring(1.3, 18, 70, 5, 1, 6, 1.6)],
-  [ring(0.31, 0, 7.5, 6, 1, 1.6, 0.4), ring(0.66, 6, 24, 5, 1, 3.2, 0.9), ring(1.7, 20, 70, 4, 1, 8, 2)],
-  [ring(0.42, 0, 9, 5, 1, 2.1, 0.5), ring(1, 7.5, 34, 4, 1, 4.6, 1.2)],
+  [ring(0.17, 0, 6, 8, 3, 1, 0.3), ring(0.25, 4.8, 11, 7, 2, 1.5, 0.42), ring(0.42, 9, 22, 7, 1, 2.6, 0.65), ring(0.85, 18, 54, 6, 1, 5.4, 1.1), ring(2.1, 45, 130, 5, 1, 12, 2.4)],
+  [ring(0.27, 0, 6.5, 6, 2, 1.4, 0.36), ring(0.5, 5.2, 17, 6, 1, 2.6, 0.7), ring(1.1, 14, 56, 5, 1, 6, 1.5)],
+  [ring(0.32, 0, 6.5, 6, 1, 1.7, 0.4), ring(0.66, 5.2, 22, 5, 1, 3.4, 0.9), ring(1.6, 18, 60, 4, 1, 8, 1.9)],
+  [ring(0.44, 0, 8, 5, 1, 2.2, 0.5), ring(1, 6.6, 30, 4, 1, 4.8, 1.2)],
 ]
 
 /** For each quality: up to how many metres the finest net of a plant is drawn, the second and the last; and how many of them there are far off. */
 const BLOOM: readonly { near: readonly [number, number, number]; far: number }[] = [
-  { near: [7, 19, 120], far: 0.4 }, { near: [0, 13, 80], far: 0.3 }, { near: [0, 8, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
+  { near: [6.5, 15, 120], far: 0.3 }, { near: [0, 13, 80], far: 0.3 }, { near: [0, 8, 60], far: 0.25 }, { near: [0, 4, 40], far: 0.25 },
 ]
 /** Metres he goes, and how far he turns, until it is looked at anew which plants are in the picture; and by so much more than that is in it they are taken. */
 /** What grows in the turf is seen from this much nearer. */
@@ -169,7 +169,7 @@ export function meadow(gl: GL): Meadow {
             // The painter lets one net go over into the next over some metres: there both are there (blades.ts, `ringed`).
             if (d > near[step]! * k * 1.04 + AGAIN.goes || (step && d < near[step - 1]! * k * 0.6 - AGAIN.goes) || !near[step]) continue
             // Far off there are fewer, and each is larger, so that a drift keeps its colour.
-            if (step === 2 && plants[q + 2]! > far + (1 - far) * Math.max(0, 1 - (d / k - near[1]) / 22)) continue
+            if (step === 2 && plants[q + 2]! > far + (1 - far) * Math.max(0, 1 - (d / k - near[1]) / 16)) continue
             take(picked[n * 3 + step]!, plants, q)
           }
         }
@@ -312,7 +312,7 @@ export function meadow(gl: GL): Meadow {
         gl.uniform2f(bloom.at('whose'), i < 12 ? 0 : low ? 2 : 1, k.limp)
         gl.uniform3f(bloom.at('looks'), ...k.looks)
         gl.uniform4f(bloom.at('ring'), 1, step ? near[step - 1]! * (low ? NEARER : 1) : 0, near[step]! * (low ? NEARER : 1), i)
-        gl.uniform3f(bloom.at('stands'), k.tall[0], k.tall[1], step === 2 ? 1.5 : 1)
+        gl.uniform3f(bloom.at('stands'), k.tall[0], k.tall[1], step === 2 ? 1.7 : 1)
         many(one, those, cost)
       }
       was('flowers and ears')

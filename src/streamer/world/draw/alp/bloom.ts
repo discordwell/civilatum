@@ -62,10 +62,18 @@ void main(){
   vec3 B=cross(A,T), o=pos.xyz;
   // Nothing is thinner than most of a pixel: a stalk as thin as it is would come and go as he rolls.
   float grows=mix(.82,1.18,k.z)*mix(1.,stands.z,smoothstep(20.,70.,d));
-  if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
+  bool band=dot(norm.xyz,norm.xyz)<.01;
+  if(band){
+    // Seen from across the path a stalk is a band that turns to whoever looks.
+    vec3 to=eye-vec3(at.x,y,at.y)-stem;
+    A=cross(T,to);
+    A/=max(length(A),.01);
+    B=vec3(0.);
+    o.x=sign(o.x)*max(abs(o.x),px*.5);
+  }else if(norm.w<.5) o.xz*=max(1.,px*.55/max(length(o.xz),.004));
   else o*=grows;
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
-  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=A*norm.x+T*norm.y+B*norm.z;
+  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*norm.x+T*norm.y+B*norm.z;
   float up=P.y-y, over_=max(g.x*.9-up,0.);
   float through=mix(through_(P.xz,up,b2),1.,whose.x<.5?.25*step(.95,t):0.);
   if(whose.x>1.5) through=flecks(at,through);
