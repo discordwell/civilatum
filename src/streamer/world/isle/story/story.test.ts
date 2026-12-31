@@ -2,14 +2,17 @@ import { beforeAll, expect, test } from 'vitest'
 import { bigCheese, bigCheeseBeta } from '../../games/bigCheese'
 import type { Rules } from '../../games/bigCheese/rules'
 import { buildNow } from '../../land/build'
-import { create, step } from '../../ride'
+import { lens } from '../../land/lens'
+import { create, eyeOf, step } from '../../ride'
 import { mend } from '../../saved'
 import type { Game, Input, State, World } from '../../types'
 import { cursorOf } from '../cursor'
 import { beside } from '../../places/heap/way/route'
 import { liftsOf, type LiftMe } from '../lift'
 import { climbs, HOURS, morning } from './hour'
+import { PRESS } from '../trashkeys'
 import { inUse, sentence } from './words'
+import { buttonsIn } from './view'
 import { storyOf } from './story'
 
 let w: World
@@ -60,6 +63,25 @@ test('it comes on the ring road, goes on after a reload in the middle of it, and
   waits(bigCheeseBeta, beta)
   expect(storyOf(beta)?.show ?? null).toBe(null)
   expect((beta.game as Rules).day).toBe(null)
+})
+
+// "I tap OK: it is not a button; he jumps" (a stranger on a phone, 2026-12-31).
+test('the button of the window is one, upright too: pressed, and it shuts', () => {
+  const s = onTheRing(bigCheese), r = s.game as Rules, [wide, high] = [390, 844]
+  waits(bigCheese, s)
+  const looks = (ticks: number): ReturnType<typeof buttonsIn> => {
+    let shot = lens(eyeOf(w, s, wide / high, true), wide, high)
+    for (let i = 0; i < ticks; i++) {
+      run(bigCheese, s, 1)
+      const own = eyeOf(w, s, wide / high, true)
+      shot = lens(bigCheese.eye!(r, s, w, own, wide / high) ?? own, wide, high)
+    }
+    return buttonsIn(s, shot)
+  }
+  const ok = looks(180).find((b) => b.name === 'OK')!
+  expect([ok.x, ok.y, wide - ok.x - ok.w, high - ok.y - ok.h].every((v) => v > 0)).toBe(true)
+  bigCheese.key!(r, PRESS.ok, s, w)
+  expect(looks(40)).toEqual([])
 })
 
 // The next playtest begins a new state: what the day had come to and what the window has said is in what a game keeps (Game.keep), and nowhere else.
