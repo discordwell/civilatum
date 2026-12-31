@@ -4,6 +4,7 @@ import { turnOf, waitsFor } from '../first/state'
 import { clearAhead } from '../first/toys'
 import { climbOf } from '../../places/heap/gate'
 import { finaleOf } from '../finale/state'
+import { onALine } from '../lines/plays'
 import { storyOf } from '../story/story'
 import { roofed } from '../../ride/narrow'
 import type { State, V3, World } from '../../types'
@@ -35,7 +36,7 @@ export function waits(s: State): void {
 /** Nobody has him in his hands, he talks to nobody, and he is out in the open on his cheese. */
 export function atEase(s: State, w: World): boolean {
   const r = s.ride
-  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || r.air || r.wet > 0.05) return false
+  if (r.kind !== 'wheel' || s.fall || s.held || s.rail || s.inside || r.air || r.wet > 0.05 || onALine(s)) return false
   // There is only one of it: as long as its window is up there it is there (isle/story). Both begin in the tick in which nobody wants him, and it can be the same one.
   if (storyOf(s)?.show) return false
   if (['heap', 'under', 'plate', 'runner'].includes(s.place ?? '') || climbOf(s) || justThere(w, s, HALT) || r.at[1] < 1 || r.at[1] > 60) return false

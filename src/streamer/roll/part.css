@@ -2,6 +2,8 @@
   position: fixed;
   inset: 0;
   display: grid;
+  /* As high as the page and not as its canvas, or that keeps the page's old shape when the page gets another. */
+  grid-template: 100% / 100%;
   place-items: center;
   overflow: hidden;
   background: #251d31;

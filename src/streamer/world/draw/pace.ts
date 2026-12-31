@@ -1,6 +1,7 @@
 // How good a picture the machine can keep up with. It watches the time from one picture to the next. In the first two seconds it looks often and goes down as far as it
-// has to; after that it does so only when it has been too long for a while, and back up again if that did not help, because then it is not the picture that is slow. What it
-// found it remembers for some days, so that the next time begins with it.
+// has to; after that it does so only when it has been too long for a while, and back up again if that did not help, because then it is not the picture that is slow. Whoever is not at the
+// best one tries the next better one now and then: something else may have held the machine up, half of an island that arrives is enough for that. What it found it remembers for some days, so
+// that the next time begins with it.
 
 import { wishes } from '../wishes'
 
@@ -21,15 +22,19 @@ export const BEST = STEPS[0]
 const SLOW = 19.5, MANY = 45, REST = 20000
 /** The beginning: so many pictures are never looked at, so many together after that, and until so many milliseconds. */
 const FIRST = { skip: 6, many: 12, until: 2400 }
-/** Whoever takes longer than this for a picture has slept, or is far too slow: once it is sleep, so many times in a row it is not. The first pictures, while things still load, do not count. */
-const LONG = { ms: 160, row: 2, skip: 4 }
+/** Whoever takes longer than this for a picture has slept, or is far too slow: a few times it is sleep, or something that has just been loaded; so many times in a row it is not. The first
+ * pictures, while things still load, do not count. */
+const LONG = { ms: 160, row: 6, skip: 4 }
+/** Milliseconds until a better one is tried, how many times as long after each time it was too much, and at the most; and how soon the next one after it, when it was not. */
+const TRY = { first: 15000, more: 3, most: 900000, next: 4000 }
 /** Pictures that are not looked at after one in which a program has drawn for the first time (gpu.ts): the card stops for that, once, and it says nothing about how fast it is. Two of those in a
  * row, and the quality had gone down to the last, for which every program had to be made ready once more (2026-12-30). */
 const NEW = 3
 const KEPT = 'streamer/picture', DAYS = 5
 
-/** What is held in a hand begins in the middle: found out from above it would stand still for its first two seconds. */
-const first = (): number => (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 2 : 0)
+/** What is held in a hand begins in the middle: found out from above it would stand still for its first two seconds. And it never tries the very best: it would only get warm. */
+const inHand = (): boolean => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
+const first = (): number => (inHand() ? 2 : 0)
 
 function remembered(): number {
   try {
@@ -46,6 +51,9 @@ export function easing() {
   const held = /[?&]quality=([0-3])/.exec(location.search)?.[1]
   let level = held ? Number(held) : remembered(), last = 0, rest = 0, before = 0, from = 0, seen = 0, began = 0, pictures = 0, row = 0, news = 0
   let gaps: number[] = []
+  /** When a better one is tried, how long it waits for that, and whether it is being tried now. */
+  let up = Infinity, wait = TRY.first, tries = false
+  const best = inHand() ? 1 : 0
   const middleOf = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1]!
   return {
     level: () => level,
@@ -72,6 +80,8 @@ export function easing() {
           from = level
           level = LAST
           row = 0
+          tries = false
+          up = time + wait
         }
         return STEPS[level]!
       }
@@ -99,8 +109,31 @@ export function easing() {
       } else if (gaps.length >= MANY) {
         const middle = middleOf(gaps)
         gaps = []
+        if (tries) {
+          tries = false
+          if (middle > SLOW) {
+            // It is too much for it: back again, and longer until the next time.
+            level = Math.min(LAST, level + 1)
+            wait = Math.min(TRY.most, wait * TRY.more)
+            up = time + wait
+          } else {
+            remember(level)
+            up = time + TRY.next
+          }
+          return STEPS[level]!
+        }
         // What the first seconds have found has held.
-        if (!before && middle <= SLOW) remember(level)
+        if (!before && middle <= SLOW) {
+          remember(level)
+          if (level > best) {
+            if (up === Infinity) up = time + wait
+            if (time > up) {
+              level--
+              tries = true
+              return STEPS[level]!
+            }
+          }
+        }
         if (before) {
           if (middle > before * 0.93) {
             level = from
@@ -111,6 +144,7 @@ export function easing() {
         } else if (middle > SLOW && level < LAST && time > rest) {
           before = middle
           from = level++
+          up = time + wait
         }
       }
       return STEPS[level]!

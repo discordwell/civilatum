@@ -127,7 +127,7 @@ const along = (line: readonly V3[], u: number): V3 => {
 /** The way down, as it is with its head up there: own metres ahead and up. */
 const SLIDE: readonly P2[] = [[19.0, 32.4], [17.6, 31.5], [15.9, 30.9], [13.9, 30.5], [12.2, 28.9], [10.9, 26.2], [9.6, 23.4], [8.1, 20.8], [6.0, 18.6], [3.0, 17.2], [-1, 16.85],
   [-5.5, 16.5], [-9.4, 15.9], [-12.2, 16.3], [-13.9, 17.2]]
-export const NECK: Rail = { id: 'coast.neck', kind: 'slide', points: SLIDE.map(([x, y]) => atIn(G, [x, y, 0])), reach: 0.01, speed: 90 }
+export const NECK: Rail = { id: 'coast.neck', kind: 'slide', floor: 'rubber', points: SLIDE.map(([x, y]) => atIn(G, [x, y, 0])), reach: 0.01, speed: 90 }
 
 /** The middle of its head, on the map. */
 export const crownOf = (me: Giant): V3 => atIn(setOf(me).head, MIDDLE)

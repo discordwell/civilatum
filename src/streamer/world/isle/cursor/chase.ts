@@ -130,7 +130,9 @@ function eats(me: Cursor, c: Chase, s: State, w: World, free: boolean): void {
   c.k = n
   // It strikes where one sees it. From before him that is where the road goes. From behind him the eye itself would be on that piece: all of the picture went blue and back, four times in three
   // seconds, just when one should look at the folder (2026-12-30).
-  if (!facing(c)) return stabs(me, c, s, w, n)
+  // On its way round him the eye goes by where that would be: then it waits.
+  if (!c.round) return stabs(me, c, s, w, n)
+  if (!c.turned || !facing(c)) return
   const at = n * BITE - c.got, p = onRing(w, c, at, 0), id = `e${n}`
   // Where nothing can be taken away, on a bridge or beside somebody who sleeps there, it waits.
   if (shutAt(c, at - 8, at + 8) || !firmAt(w, c, at - 4, at + 4) || !mark(me, s, w, id, { at: p.at, yaw: p.yaw, half: [BITE / 2 + 0.24, 6.6] })) return
@@ -306,7 +308,11 @@ export function stepChase(me: Cursor, s: State, w: World): boolean {
   // The eye goes round him, and back again; while he lies there it waits, and looks him in the face. In the sky it has other things to see.
   if (s.held) c.round = 0
   else if (!s.fall) {
-    if ((along && !c.round) || (!along && c.round === 1)) c.side = sideOf(s, w, !along)
+    if ((along && !c.round) || (!along && c.round === 1)) {
+      c.side = sideOf(s, w, !along)
+      // The piece it has just marked goes at once: the eye is on its way over there.
+      for (const b of me.boxes) if (!along && b.due && b.is === 'marked') b.due.tick = s.tick
+    }
     c.round = clamp(c.round + (along ? 1 : -1) / (60 * SWINGS))
   }
   // He has left the road, or stands and will not. It looks for him; it sets him back on it as one sets a cup back on its shelf, once; and then it has had enough of him.

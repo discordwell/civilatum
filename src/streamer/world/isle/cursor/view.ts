@@ -120,7 +120,7 @@ export function wayBack(w: World, s: State, [x, y, z]: V3, short: 1 | -1): 1 | -
   const { at, yaw, v } = s.ride, things = clutter(w, s, at, 22), [c, n] = [Math.cos(yaw), Math.sin(yaw)], [dx, dz] = [x - at[0], z - at[2]]
   // Right behind him the way he looks is -yaw in the plane.
   const [a, r] = [Math.atan2(dz, dx), Math.hypot(dx, dz)], behind = Math.atan2(n, -c)
-  const open = (side: 1 | -1): boolean => [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].every((u) => {
+  const open = (side: 1 | -1): boolean => [0.08, 0.16, 0.24, 0.32, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].every((u) => {
     const turn = a + turnsBy(a, behind, side) * u, wide = r + (8 - r) * u, far = wide + (Math.min(wide, PASSES) - wide) * between(u), on = v * SWINGS * u
     const him: V3 = [at[0] + c * on, at[1] + 2.4, at[2] - n * on], eye: V3 = [at[0] + c * on + Math.cos(turn) * far, y + (at[1] + 4 - y) * u, at[2] - n * on + Math.sin(turn) * far]
     return !things.some((t) => inCrown(t, eye, 0.5)) && !w.solid.ray(him, eye, false, true) && !w.solid.touch(eye, 0.4).length

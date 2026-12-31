@@ -224,7 +224,7 @@ export function beds(site: Site, x: number, z: number, list: readonly (readonly 
 
 export function tape(site: Site): void {
   const points = BOW.map((p, i): V3 => (i < 2 ? [p[0], site.land(p[0], p[2]) + 0.12, p[2]] : p))
-  const rail = { id: TAPE, kind: 'slide', points, reach: 0, push: V, keen: 0.2 } as const
+  const rail = { id: TAPE, kind: 'slide', floor: 'metal', points, reach: 0, push: V, keen: 0.2 } as const
   site.rail(rail)
   const line = lineOf(rail)
   site.actor(actor(line))

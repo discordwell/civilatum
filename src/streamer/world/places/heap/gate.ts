@@ -1,14 +1,16 @@
 import { bot as climbBot } from '../../../roll/bot'
 import { BUGS, WORKING } from '../../../roll/bugs'
-import { courseOf } from '../../../roll/course'
+import { courseOf, floor, slope } from '../../../roll/course'
 import { startAt, step as climbStep } from '../../../roll/engine'
 import { free } from '../../../roll/menu'
 import { point } from '../../../roll/model'
+import { wrap } from '../../../roll/math'
+import { T } from '../../../roll/tuning'
 import type { State as Climb } from '../../../roll/types'
 import { newWheel } from '../../ride/state'
 import { say } from '../../ride'
 import type { Actor, Input, State, V3, Wheel } from '../../types'
-import { smooth } from '../../../deadwatch/ending/mesh'
+import { clamp, mix3, smooth, unit } from '../../../deadwatch/ending/mesh'
 import { notYet, stuck } from './ring'
 import { onTrack, trackOf, type Track } from './ball'
 import { bear, bearing, CLIMB, RAMP, RING } from './shape'
@@ -25,14 +27,27 @@ const PACE = 3.5, FAST = 11.5
 const LETS = { out: 21, top: 57 }
 /** Ticks he holds S at the foot of the climb until he is out; and ticks after the button until the island opens. */
 const LEAVES = 24, LOOKS = 150
+/** Ticks in which he rolls from where the climb has stopped him onto the middle of the button, and comes down from his dance. */
+export const SETTLES = 40
+/** Metres from the button at which nobody can see any more whether they are awake in there. */
+const FAR = 90
+/** Where in the climb its storm waits for the next one. */
+const STORM = 213.8
 /** Ticks between two hats that come back onto him. */
 export const HATS = 9
 
 export type Way = 'in' | 'out' | 'top'
 export interface Gate {
   climb: Climb | null
-  /** He is on his way from the ring to the foot of the climb, or back: how many metres of it he has behind him, how fast he goes, and how far beside it he began. */
-  glide?: { to: 'in' | 'out'; d: number; v: number; off: V3 } | null
+  /** The one he has come out of, as he has left it. They stay awake in there until he is far away. */
+  left?: Climb | null
+  /** How far the button on the top is pressed, 0 to 1. */
+  down?: number
+  /** He is on his way from the ring to the foot of the climb, or back: how many metres of it he has behind him, how fast he goes, how far beside it he began, and by how
+   * much more his cheese turns in a metre, so that its gap is where the climb begins with it. */
+  glide?: { to: 'in' | 'out'; d: number; v: number; off: V3; more?: number } | null
+  /** Just out at the top: from where he settles onto the middle of the button. */
+  settles?: { at: V3; yaw: number; turn: number } | null
   /** Runs saved before 2026-12-30 may stand in the middle of the picture that used to close here. */
   iris?: { to: Way; tick: number } | null
   /** How far past the ring he was a tick ago, in metres. */
@@ -99,6 +114,8 @@ function stand(s: State, c: Climb): void {
 export function climbing(s: State, c: Climb): void {
   const me = (s.cast[GATE] ??= begin()) as Gate
   me.climb = c
+  // Nobody steps the island there, so nobody on it has begun: but the button is a part of the climb.
+  s.cast['heap.button'] ??= 0
   s.held = GATE
   s.tick = c.tick
   stand(s, c)
@@ -113,10 +130,10 @@ export const TOP: V3 = (() => {
   return [x, CLIMB + 26.55, z]
 })()
 
-const set = (s: State, at: V3, yaw: number, v: number): void => {
+const set = (s: State, at: V3, yaw: number, v: number, turn = (s.ride as Wheel).turn): void => {
   s.fall = s.rail = null
   const { radius, whole } = s.ride as { radius: number; whole?: boolean }
-  s.ride = { ...newWheel({ at, yaw }), radius, v, ...(whole ? { whole } : null) }
+  s.ride = { ...newWheel({ at, yaw }), radius, v, turn, ...(whole ? { whole } : null) }
 }
 
 /** From the ring to the foot of the climb: along the ramp, through the wires, and the first metres of the plate, which are level. */
@@ -129,6 +146,9 @@ const IN: Track = (() => {
 /** How far the climb has the picture already, 0 to 1: the eye has to be through the ring itself first. */
 export const turnedIn = (me: Gate): number => (me.climb ? 1 : me.glide ? smooth((me.glide.d - 6) / (IN.long * 0.92 - 6)) : 0)
 
+/** How many metres he still has to the foot of the climb, or has rolled from there. */
+export const fromFoot = ({ d }: NonNullable<Gate['glide']>): number => IN.long - d
+
 /** One tick on the way in or out. */
 function glides(me: Gate, s: State, g: NonNullable<Gate['glide']>): void {
   const u = g.d / IN.long
@@ -139,9 +159,12 @@ function glides(me: Gate, s: State, g: NonNullable<Gate['glide']>): void {
   const { at, go } = onTrack(IN, Math.max(0, Math.min(IN.long, g.d)))
   const r = s.ride as Wheel
   const heading = Math.atan2(-go[2], go[0])
-  // On his way out he turns round first.
-  const yaw = g.to === 'in' ? heading : heading + Math.PI * smooth((IN.long - g.d - 0.2) / 3.4)
-  Object.assign(r, { at: [at[0] + g.off[0] * near, at[1] + g.off[1] * near, at[2] + g.off[2] * near], yaw, v: g.v, lean: 0, leanV: 0, vy: 0, air: 0, turn: r.turn + g.v / 60 / r.radius })
+  // On his way out he turns round first, and until he has it rolls backwards.
+  const round = Math.PI * smooth((IN.long - g.d - 0.2) / 3.4), yaw = g.to === 'in' ? heading : heading + round
+  const rolls = g.v / 60 / r.radius * (g.to === 'in' ? 1 + (g.more ?? 0) * r.radius : -Math.cos(round))
+  // Upright on what he rolls on: nobody else says so while he is held, and he had come in leaning as he had been at the ring.
+  const up = unit(mix3(r.up, unit([-go[0] * go[1], 1 - go[1] * go[1], -go[2] * go[1]]), 0.12))
+  Object.assign(r, { up, at: [at[0] + g.off[0] * near, at[1] + g.off[1] * near, at[2] + g.off[2] * near], yaw, v: g.v, lean: 0, leanV: 0, vy: 0, air: 0, turn: r.turn + rolls })
   if (g.to === 'in' ? g.d < IN.long : g.d > 2.4) return
   me.glide = null
   if (g.to === 'in') return enters(me, s)
@@ -150,8 +173,8 @@ function glides(me: Gate, s: State, g: NonNullable<Gate['glide']>): void {
   me.past = 2.4
 }
 function glide(me: Gate, s: State, to: 'in' | 'out', d: number): void {
-  const { at } = onTrack(IN, d)
-  me.glide = { to, d, v: Math.max(PACE, Math.min(9, Math.abs(s.ride.v))), off: to === 'in' ? [s.ride.at[0] - at[0], s.ride.at[1] - at[1], s.ride.at[2] - at[2]] : [0, 0, 0] }
+  const { at } = onTrack(IN, d), { radius, turn } = s.ride as Wheel, left = IN.long - d
+  me.glide = { to, d, more: to === 'in' ? wrap(T.phase - turn - left / radius) / left : 0, v: Math.max(PACE, Math.min(9, Math.abs(s.ride.v))), off: to === 'in' ? [s.ride.at[0] - at[0], s.ride.at[1] - at[1], s.ride.at[2] - at[2]] : [0, 0, 0] }
   s.fall = s.rail = null
   s.held = GATE
 }
@@ -159,6 +182,8 @@ function glide(me: Gate, s: State, to: 'in' | 'out', d: number): void {
 /** In the climb he goes on by its rules, from this metre of it. */
 function enters(me: Gate, s: State, from = 0): void {
   me.climb = startAt({ course: 'full', seed: s.seed + s.tick, bugs: WORKING.filter((b) => s.bugs.includes(b)) }, from)
+  me.left = me.settles = null
+  me.climb.dents = s.gear?.dents ?? 0
   me.far = from
   // As fast as he comes.
   if (!from) me.climb.speed = Math.min(PACE + 0.4, Math.abs(s.ride.v) || PACE)
@@ -169,9 +194,15 @@ function enters(me: Gate, s: State, from = 0): void {
   stand(s, me.climb)
 }
 function leaves(me: Gate, s: State, to: 'out' | 'top'): void {
+  const c = me.climb!
+  // How far his cheese has rolled, as one sees it in there (roll/rider.ts): on a slope the ground is a little further round it.
+  const turn = c.angle - Math.atan(slope(courseOf(c), c.x))
   me.climb = null
+  me.left = c
+  // What his helmet has been through one sees out there too.
+  if (c.dents) s.gear = { ...s.gear, dents: c.dents }
   if (to === 'out') {
-    set(s, IN.at.at(-1)!, 0, PACE)
+    set(s, IN.at.at(-1)!, 0, PACE, turn)
     glide(me, s, 'out', IN.long)
     me.back = { tick: s.tick + LETS.out + Math.round((IN.long / 8) * 60), up: false }
     return
@@ -179,8 +210,35 @@ function leaves(me: Gate, s: State, to: 'out' | 'top'): void {
   s.held = null
   me.back = { tick: s.tick + LETS.top, up: true }
   me.top = s.tick
-  set(s, TOP, Math.PI, 0)
+  // Nothing about him jumps: he is where the climb had him, with the gap of his cheese where it was. A button that is not lit had come up again with him.
+  me.down = s.lit === false ? 0 : 1
+  const [x, y, z] = s.ride.at
+  set(s, [x, y + T.button * (1 - me.down), z], wrap(s.ride.yaw), 0, turn)
+  me.settles = { at: s.ride.at, yaw: s.ride.yaw, turn }
   say(s, 'top', 5, TOP)
+}
+/** The last half metre, and a little round to the west. Whoever rolls off meanwhile rolls off. */
+function settles(me: Gate, s: State, { at, yaw, turn }: NonNullable<Gate['settles']>): void {
+  const r = s.ride as Wheel, u = smooth((s.tick - me.top!) / SETTLES)
+  if (u >= 1 || s.held || s.fall || Math.abs(r.v) > 0.3) me.settles = null
+  if (s.held || s.fall || Math.abs(r.v) > 0.3) return
+  Object.assign(r, { at: mix3(at, TOP, u), yaw: yaw + wrap(Math.PI - yaw) * u, turn: turn + (Math.hypot(TOP[0] - at[0], TOP[2] - at[2]) / r.radius) * u })
+}
+/** The button goes down with whoever comes down on it, and up again behind him. */
+function gives(me: Gate, s: State): void {
+  const [x, y, z] = s.ride.at, high = y - TOP[1]
+  const under = !me.climb && !s.fall && Math.hypot(x - TOP[0], z - TOP[2]) < 1.5 && high > -0.5 ? clamp(1 - high / T.button) : 0
+  const down = me.down ?? 0
+  me.down = down + clamp(under - down, -1 / 12, 1 / 3)
+}
+/** They look after him, and when he is off the button the storm gathers again where it waits for the next one. */
+function lingers(me: Gate, s: State, c: Climb): void {
+  const off = Math.hypot(s.ride.at[0] - TOP[0], s.ride.at[2] - TOP[2])
+  if (off > FAR) return void (me.left = null)
+  c.tick++
+  if (off < 12 || c.x < STORM || c.tick - c.goalTick! < 400) return
+  c.x = Math.max(STORM, c.x - 0.2)
+  c.height = floor(courseOf(c), c.x)
 }
 
 /** What happens in there is told outside: a fall with the metres of it as its power. */
@@ -202,6 +260,9 @@ export const gate: Actor<Gate> = {
       if (to === 'in' && !me.climb) enters(me, s)
       else if (to !== 'in' && me.climb) leaves(me, s, to)
     }
+    gives(me, s)
+    if (me.left) lingers(me, s, me.left)
+    if (me.settles) settles(me, s, me.settles)
     if (me.glide) return glides(me, s, me.glide)
     const c = me.climb
     if (c) {

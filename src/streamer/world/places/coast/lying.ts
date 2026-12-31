@@ -16,7 +16,7 @@ const F: Frame = turned(FOOT, -Math.PI / 2, 0, LIES)
 /** In its own metres: ahead, which is up now; up, which is north now; and to its right, the west. */
 const OVER: readonly V3[] = [[0.9, -7.2, 0], [1.7, -4, 0], [3.5, -0.8, 0], [3.7, 0.5, 0], [1.6, 3.2, 0], [1.05, 5, 0], [1.7, 7, 0], [4, 9, 0], [5.9, 11, 0], [6.6, 13, 0], [7.3, 15.6, 0], [7.2, 18, -0.3], [6.2, 20, -1.4],
   [5.2, 21.8, -3], [4.6, 23.8, -4.4], [4.4, 26, -5.4], [4.9, 28.4, -6]]
-export const ALONG: Rail = { id: 'coast.lying', kind: 'slide', points: OVER.map((p) => atIn(F, p)), reach: 0.01, speed: 90, push: 7.5 }
+export const ALONG: Rail = { id: 'coast.lying', kind: 'slide', floor: 'rubber', points: OVER.map((p) => atIn(F, p)), reach: 0.01, speed: 90, push: 7.5 }
 /** Where one has to be to get on. */
 export const GETS_ON = { z: ALONG.points[0]![2], reach: 1.6 }
 

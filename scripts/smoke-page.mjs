@@ -66,12 +66,19 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(port, '127.0.0.1', ok))
 
 const FAKES = 'voice=fake&speech=fake&camera=fake'
-const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
+// Without a graphics card Mesa's own painter, where it is installed, is four times as quick as Chrome's.
+const LAVA = '/usr/share/vulkan/icd.d/lvp_icd.json', lava = process.platform === 'linux' && existsSync(LAVA)
+if (lava) process.env.VK_DRIVER_FILES = process.env.VK_ICD_FILENAMES = LAVA
+const painter = process.platform === 'darwin' ? ['--use-angle=metal'] : lava ? ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ignore-gpu-blocklist', '--enable-gpu'] : []
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...painter] })
+/** A machine without a graphics card draws a large picture in seconds: SMOKE_PATIENCE=4 there. Every wait is so many times as long, and the window small. */
+const PATIENCE = Number(process.env.SMOKE_PATIENCE ?? 1)
+const WINDOW = PATIENCE > 1 ? { width: 640, height: 400 } : { width: 1440, height: 900 }
 const problems = []
 
 /** Open one address, run `check` on the page, and keep every failure it meets. */
 async function visit(query, check, init) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const page = await browser.newPage({ viewport: WINDOW })
   if (init) await page.addInitScript(init)
   const before = problems.length
   const fail = (what) => problems.push(`${query || '(bare)'}: ${what}`)
@@ -83,7 +90,7 @@ async function visit(query, check, init) {
   page.on('response', (r) => r.status() >= 400 && !nicknames(r.url()) && fail(`${r.status()}: ${r.url()}`))
   try {
     await page.goto(base + query, { waitUntil: 'networkidle' })
-    await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 90000 })
+    await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 90000 * PATIENCE })
     title = await page.title()
     if (title !== name && !(query.includes('only=') && title)) fail(`title "${title}", not "${name}"`)
     await check?.(page, fail)
@@ -108,12 +115,12 @@ try {
     await visit(`?${FAKES}`, async (page, fail) => {
       if (!(await page.locator('[data-login]').count())) return fail('opened without the login')
       await page.keyboard.press('Enter')
-      await page.waitForFunction(() => window.streamer?.channel?.get().loggedIn, null, { timeout: 5000 })
+      await page.waitForFunction(() => window.streamer?.channel?.get().loggedIn, null, { timeout: 5000 * PATIENCE })
         .catch(() => fail('Enter did not log in'))
       if ((await phase(page)) !== 'offline') return fail(`opened on ${await phase(page)}, not before the first stream`)
       await page.waitForTimeout(1000)
-      await page.locator('[data-setup] button', { hasText: 'Go live' }).click({ timeout: 5000 }).catch(() => fail('no Go live on the set-up screen'))
-      await page.waitForFunction(() => window.streamer?.getState().clock.phase === 'live', null, { timeout: 5000 })
+      await page.locator('[data-setup] button', { hasText: 'Go live' }).click({ timeout: 5000 * PATIENCE }).catch(() => fail('no Go live on the set-up screen'))
+      await page.waitForFunction(() => window.streamer?.getState().clock.phase === 'live', null, { timeout: 5000 * PATIENCE })
         .catch(() => fail('Go live did not go live'))
       await page.waitForTimeout(3000) // a few seconds of the stream itself
     })
@@ -123,17 +130,17 @@ try {
     })
     // The painter makes a program when it is first needed: a mistake in the one for the arrow, or for 1985, breaks the picture only when that comes.
     await visit(`?only=world&play=bigCheese&still=1&mute=1&${FAKES}`, async (page, fail) => {
-      await page.waitForFunction(() => window.world?.programs, null, { timeout: 30000 })
+      await page.waitForFunction(() => window.world?.programs, null, { timeout: 30000 * PATIENCE })
       for (const wrong of await page.evaluate(() => window.world.programs())) fail(wrong.slice(0, 300))
     })
     await visit(`?game=${other}&${FAKES}`, async (page, fail) => {
       if (!(await page.evaluate(() => typeof window.streamer === 'object'))) fail('?game= started another game')
     })
   } else if (game === 'cheese') {
-    const drawn = (page) => page.waitForFunction(() => performance.getEntriesByName('cheese:first').length && window.cheese, null, { timeout: 45000 })
+    const drawn = (page) => page.waitForFunction(() => performance.getEntriesByName('cheese:first').length && window.cheese, null, { timeout: 45000 * PATIENCE })
     const at = (page) => page.evaluate(() => [...window.cheese.state().ride.at])
     // By the game's own clock and by pictures, never by seconds: on a machine that is busy with something else it goes slowly, and is as good.
-    const rides = (page, ticks) => page.evaluate(() => cheese.state().tick).then((from) => page.waitForFunction((till) => cheese.state().tick >= till, from + ticks, { timeout: 60000 }))
+    const rides = (page, ticks) => page.evaluate(() => cheese.state().tick).then((from) => page.waitForFunction((till) => cheese.state().tick >= till, from + ticks, { timeout: 60000 * PATIENCE }))
     const pictures = (page, n) => page.evaluate((n) => new Promise((done) => { const next = () => (n-- > 0 ? requestAnimationFrame(next) : done()); next() }), n)
     const metres = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
     await visit('', async (page, fail) => {
@@ -148,9 +155,9 @@ try {
       await page.keyboard.up('KeyW')
       const rode = metres(from, await at(page))
       if (rode < 5) fail(`he rode ${rode.toFixed(1)} m in 180 ticks`)
-      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 45000 }).catch(() => fail('the rest of the island did not come'))
+      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 45000 * PATIENCE }).catch(() => fail('the rest of the island did not come'))
       await page.keyboard.press('Escape')
-      await page.locator('[role=dialog]').waitFor({ timeout: 30000 }).catch(() => fail('Esc opened no pause'))
+      await page.locator('[role=dialog]').waitFor({ timeout: 30000 * PATIENCE }).catch(() => fail('Esc opened no pause'))
       const here = await at(page)
       await page.reload()
       await drawn(page)
@@ -167,7 +174,7 @@ try {
       await set({ axes: [0, -1, 0, 0] })
       await rides(page, 90)
       // The window comes with the rest of the game.
-      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 })
+      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE })
       await press(9)
       const on = await page.evaluate(() => (document.querySelector('[role=dialog]') ? document.activeElement?.textContent : 'no window'))
       if (on !== 'Go on') fail(`Start: the pad is on "${on}"`)
@@ -181,18 +188,19 @@ try {
     await visit('', async (page, fail) => {
       await drawn(page)
       const finger = (kind, x, y) => page.evaluate(([kind, x, y]) => document.querySelector('.cheese').dispatchEvent(new PointerEvent(kind, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })), [kind, x, y])
-      await finger('pointerdown', 300, 600)
-      await finger('pointermove', 300, 540)
-      await page.waitForFunction(() => document.querySelector('.thumb').dataset.asks === 'lean', null, { timeout: 60000 })
-      await finger('pointerup', 300, 540)
+      const [across, down] = [WINDOW.width * 0.21, WINDOW.height * 0.67]
+      await finger('pointerdown', across, down)
+      await finger('pointermove', across, down - 60)
+      await page.waitForFunction(() => document.querySelector('.thumb').dataset.asks === 'lean', null, { timeout: 60000 * PATIENCE })
+      await finger('pointerup', across, down - 60)
       // It has grown to its size.
       await page.waitForTimeout(600)
       const { x, y, width, height } = await page.locator('.thumb').first().boundingBox()
-      if (x + width > 720) fail('the stick is shown on the side where one jumps')
+      if (x + width > WINDOW.width / 2) fail('the stick is shown on the side where one jumps')
       await finger('pointerdown', x + width - 12, y + height / 2)
       // While he nearly falls the wrong side does nothing, for a second or two.
       const from = await page.evaluate(() => cheese.state().tick)
-      const leans = await page.waitForFunction((from) => { const { input, tick } = cheese.state(); return input.lean > 0.3 ? 'yes' : tick > from + 900 && 'no' }, from, { timeout: 180000 })
+      const leans = await page.waitForFunction((from) => { const { input, tick } = cheese.state(); return input.lean > 0.3 ? 'yes' : tick > from + 900 && 'no' }, from, { timeout: 180000 * PATIENCE })
       if (await leans.jsonValue() !== 'yes') fail('a finger on the right of the stick it is shown does not lean him')
     })
   } else {

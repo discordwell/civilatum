@@ -5,8 +5,8 @@ export type GL = WebGL2RenderingContext
 
 export interface Pass {
   use(): void
-  /** Nothing has been drawn with it yet, and the card has it ready: asked without waiting for it. */
-  fresh(): boolean
+  /** Whether it is compiled: asked without waiting for it. */
+  ready(): boolean
   at(name: string): WebGLUniformLocation | null
   dispose(): void
 }
@@ -54,7 +54,7 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
       }
       gl.useProgram(id)
     },
-    fresh: () => !known && (!asks || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR)),
+    ready: () => known || !asks || !!gl.getProgramParameter(id, asks.COMPLETION_STATUS_KHR),
     at(name) {
       if (!seen.has(name)) seen.set(name, gl.getUniformLocation(id, name))
       return seen.get(name)!

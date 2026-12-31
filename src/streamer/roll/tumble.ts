@@ -1,4 +1,5 @@
 import { atIn, mix3, mul, turned, within, type Frame } from '../deadwatch/ending/mesh'
+import { FACES } from '../world/hero/faces'
 import { along, missed, passes } from './arcs'
 import { courseOf, slope, STEEP, tilt } from './course'
 import { clamp, ease, mix, TAU } from './math'
@@ -13,36 +14,36 @@ import type { Fall, State } from './types'
 
 /** Everything that can kick kicks. */
 const kicking = (t: number): Partial<Pose> => ({
-  yaw: -1.15, hips: -0.7, turn: -0.2, nod: 0.2, cock: 0, wide: 1, mouth: 1, ears: 1, shell: 0.2, slip: 0.1, curl: 0.1, lift: 1.5, wag: 1, coil: 0,
+  ...FACES.scream, yaw: -1.15, hips: -0.7, turn: -0.2, nod: 0.2, cock: 0, ears: 1, shell: 0.2, slip: 0.1, curl: 0.1, lift: 1.5, wag: 1, coil: 0,
   hands: [[0.3 + 0.25 * Math.sin(t * 27), 0.95, -0.8], [0.3 - 0.25 * Math.sin(t * 27), 0.95, 0.8]],
   feet: [[0.1 + 0.5 * Math.sin(t * 31), 0, -0.3], [0.1 - 0.5 * Math.sin(t * 31), 0, 0.3]], toes: [0.4, 0.4],
 })
 /** Folded up: on his back in something, his hands and feet in the air. */
-const folded: Partial<Pose> = { yaw: -0.5, hips: -0.4, coil: 0.9, wide: 0, shut: 1, mouth: 0.3, nod: -0.25, shell: 0, slip: 0, ears: -0.7,
+const folded: Partial<Pose> = { ...FACES.ouch, yaw: -0.5, hips: -0.4, coil: 0.9, nod: -0.25, shell: 0, slip: 0, ears: -0.7,
   hands: pair(1.02, 0.4, 0.5), feet: pair(0.98, 0.5, 0.36), toes: [1.2, 1.2], curl: -0.2, lift: -3.3 }
 /** Hugging his knees, so that he goes round. */
-const ball: Partial<Pose> = { yaw: -0.5, hips: -0.5, coil: 0.55, wide: 0, shut: 1, mouth: 0, nod: -0.4, turn: -0.2, shell: 0.03, slip: 0, ears: -0.8,
+const ball: Partial<Pose> = { ...FACES.ouch, yaw: -0.5, hips: -0.5, coil: 0.55, nod: -0.4, turn: -0.2, shell: 0.03, slip: 0, ears: -0.8,
   hands: pair(0.66, -0.22, 0.34), feet: pair(0.5, 0.2, 0.25), toes: [0.4, 0.4], wag: 0.6 }
 /** Arms and legs out: on the canvas, or flat against the junk. */
-const star: Partial<Pose> = { yaw: US, hips: US, coil: 0, turn: 0, nod: 0, cock: 0,
-  wide: 1, shut: 0, mouth: 0.45, ears: 0.4, shell: 0, slip: 0.06, hands: pair(0.1, 0.72, 1.02), feet: pair(0.05, -0.05, 0.74), toes: [0, 0], curl: 0.5, lift: 1.7, wag: 0 }
+const star: Partial<Pose> = { ...FACES.alarm, yaw: US, hips: US, coil: 0, turn: 0, nod: 0, cock: 0,
+  wide: 1, mouth: 0.45, you: 1, ears: 0.4, shell: 0, slip: 0.06, hands: pair(0.1, 0.72, 1.02), feet: pair(0.05, -0.05, 0.74), toes: [0, 0], curl: 0.5, lift: 1.7, wag: 0 }
 /** Thrown up by his belly, everything else comes after. */
-const hanging: Partial<Pose> = { yaw: -0.7, hips: -0.5, coil: 0, wide: 0.6, shut: 0, mouth: 0.3, nod: 0.5, turn: 0, ears: -1, shell: 0.12, slip: 0.3,
+const hanging: Partial<Pose> = { ...FACES.alarm, yaw: -0.7, hips: -0.5, coil: 0, wide: 0.6, mouth: 0.3, nod: 0.5, turn: 0, ears: -1, shell: 0.12, slip: 0.3,
   hands: pair(-0.75, 0.7, 0.55), feet: pair(-0.62, 0.1, 0.3), toes: [-0.6, -0.6], curl: 0, lift: -0.2, wag: 0.4 }
 /** Sat down, and stars. */
-const dizzy = (t: number): Partial<Pose> => ({ yaw: -0.95, hips: -0.8, coil: 0.12, roll: 0.1,
+const dizzy = (t: number): Partial<Pose> => ({ ...FACES.unsure, yaw: -0.95, hips: -0.8, coil: 0.12, roll: 0.1,
   turn: 0.35 * Math.sin(t * 9), cock: 0.3 * Math.cos(t * 9), nod: 0,
-  dizzy: 1, wide: 0, shut: 0, mouth: 0.22, ears: -0.4, shell: 0, slip: 0.16, hands: pair(0.2, -0.2, 0.66), feet: pair(0.68, 0.2, 0.3),
+  dizzy: 1, mouth: 0.22, ears: -0.4, shell: 0, slip: 0.16, hands: pair(0.2, -0.2, 0.66), feet: pair(0.68, 0.2, 0.3),
   toes: [1.1, 1.1], curl: 1, lift: 1.5, wag: 0.1 })
 /** Something has come down behind him. */
-const startled: Partial<Pose> = { yaw: US, hips: -0.4, coil: 0, roll: 0, dizzy: 0, wide: 1, mouth: 0.8, turn: -0.3, nod: 0.3, cock: 0, ears: 1, shell: 0.3, slip: 0.1,
+const startled: Partial<Pose> = { ...FACES.scream, yaw: US, hips: -0.4, coil: 0, roll: 0, dizzy: 0, mouth: 0.8, turn: -0.3, nod: 0.3, cock: 0, ears: 1, shell: 0.3, slip: 0.1,
   hands: pair(0.2, 0.9, 0.95), feet: pair(0.1, 0.1, 0.36), toes: [-0.5, -0.5], curl: 0, lift: 0.8, wag: 0 }
 
 /** On his back in mid-air, his paws behind the helmet, one leg over the other, and waits for it to be over. */
 function lounging(t: number, yawn: number): Pose {
   // The foot that is up keeps time.
   const beats = Math.sin(t * 10)
-  const p: Pose = { ...standing(), yaw: -0.8, hips: -0.7, turn: -0.4, nod: 0.12, hands: pair(-0.24, 0.86, 0.5), arms: 1.5,
+  const p: Pose = { ...standing(), ...FACES.calm, yaw: -0.8, hips: -0.7, turn: -0.4, nod: 0.12, hands: pair(-0.24, 0.86, 0.5), arms: 1.5,
     feet: [[0.16, -0.36, -0.14], [0.6, -0.12, 0.02 + 0.05 * beats]], toes: [1.2, 0.7 + 0.45 * beats],
     shut: 0.6, mouth: 0.1, ears: -0.2, curl: 0.9, lift: 0.3, wag: 0.4, shell: 0.06, slip: 0.1 }
   toward(p, yawn, { mouth: 1.2, shut: 1, nod: 0.45, cock: 0.2 })
@@ -84,13 +85,13 @@ function caught(h: Held, f: Fall, t: number) {
   if (f.by === 'junk') {
     toward(h.p, 1, star)
     // It hurts for a moment; then he looks at you, and slides down it.
-    toward(h.p, 1 - ease((t - f.hit - 0.08) / 0.05), { shut: 1, wide: 0, mouth: 0.9 })
+    toward(h.p, 1 - ease((t - f.hit - 0.08) / 0.05), { ...FACES.ouch, mouth: 0.9, grit: 0 })
     h.roll = 0.12 * ease(((t - f.hit) / (f.leaves - f.hit) - 0.4) / 0.6)
     h.flat = 1
     return
   }
   toward(h.p, 1, f.by === 'canvas' ? star : folded)
-  if (f.by === 'grandma') toward(h.p, 1, { shut: 0, wide: 0.6, mouth: 0.2 })
+  if (f.by === 'grandma') toward(h.p, 1, { ...FACES.sheepish, wide: 0.6, mouth: 0.2 })
   h.roll = rests(f)
   h.yaw = f.kind === 'slip' ? 0 : -0.35
   h.low = 1
@@ -205,7 +206,7 @@ export function tumbling(s: State, f: Fall): { foot: Frame; pose: Pose; wheel: F
 function thrown(t: number): Pose {
   const p = standing()
   const wave = Math.sin(t * 15) * 0.14
-  toward(p, 1, { yaw: -1.2, turn: -0.4, nod: 0.3, mouth: 0.85, shut: 0.8, ears: -0.8, curl: 0.2, wag: 1, shell: 0.12,
+  toward(p, 1, { ...FACES.joy, yaw: -1.2, turn: -0.4, nod: 0.3, mouth: 0.85, ears: -0.8, curl: 0.2, wag: 1, shell: 0.12,
     hands: [[0.1, 1.28 + wave, -0.84], [0.1, 1.28 - wave, 0.84]] })
   return p
 }

@@ -1,6 +1,9 @@
 import { mix3, type V3 } from '../deadwatch/ending/mesh'
+import { FACES } from '../world/hero/faces'
 import { courseOf, slope } from './course'
-import { clamp, ease, mix, TAU } from './math'
+import { clamp, ease, mix, TAU, wrap } from './math'
+import { has } from './state'
+import { T } from './tuning'
 import type { State } from './types'
 
 // How he holds himself, as numbers: mouse.ts draws them. All of it is worked out from the state, so the same state gives
@@ -122,7 +125,25 @@ function trot(p: Pose, s: State) {
   p.curl = 1 - 0.62 * fast
   p.lift = -0.25 * fast
   p.wag = 0.3 + 0.5 * stride
-  p.shut = 0.5 * steep
+  toward(p, 0.85 * steep, FACES.strain)
+}
+
+/** Where the rind is missing there is nothing under him. Rolling he hops over it, his feet tucked up; at a standstill he has a foot on each of its two corners. */
+function overGap(p: Pose, s: State) {
+  if (s.walking || s.odd.flat || has(s, 'cubeWheel')) return
+  // How far the middle of the gap is past the top, and how far he is inside of it.
+  const off = wrap(s.angle - Math.PI), deep = T.wedge - Math.abs(off)
+  const rolls = ease((Math.abs(s.speed) - 0.8) / 1.6), still = 1 - ease(s.air / 0.1)
+  const hop = rolls * still * ease((deep + 0.12) / 0.45)
+  p.up += 0.27 * hop
+  toward(p, hop, { feet: [[0.17, 0.4, -0.22], [-0.1, 0.34, 0.22]], toes: [0.35, -0.3], hands: pair(0.16, 0.5, 0.94), ears: 0.35, arch: 0.4 })
+  const stands = (1 - rolls) * still * ease((deep + 0.12) / 0.2)
+  p.up -= 0.15 * stands
+  for (const i of [0, 1] as const) {
+    const side = i * 2 - 1, a = off + side * (T.wedge + 0.08)
+    p.feet[i] = mix3(p.feet[i], [Math.sin(a), Math.cos(a) - 0.92, side * 0.2], stands)
+    p.toes[i] = mix(p.toes[i], -a, stands)
+  }
 }
 
 /**
@@ -136,7 +157,7 @@ function wobble(p: Pose, s: State) {
   const mill = ease((far - 0.46) / 0.12)
   if (mill > 0) {
     const round = (a: number, side: number): V3 => [0.3, 0.3 + 0.9 * Math.sin(a), side * (0.78 + 0.5 * Math.cos(a))]
-    toward(p, mill, { yaw: -1.4, roll: 0.1 * over, turn: -0.2, wide: 1, mouth: 0.45, ears: 1, curl: 0.35, lift: 1, wag: 1,
+    toward(p, mill, { ...FACES.alarm, you: 1, yaw: -1.4, roll: 0.1 * over, turn: -0.2, wide: 1, mouth: 0.45, ears: 1, curl: 0.35, lift: 1, wag: 1,
       hands: [round(t * 25, -1), round(t * 25 + Math.PI, 1)], shell: 0.05 + 0.04 * Math.sin(t * 31) })
     // The foot on the side he leaves comes up.
     const kick: V3 = [-0.62 * over, 0.5 + 0.09 * Math.sin(t * 19), 0.12]
@@ -146,7 +167,7 @@ function wobble(p: Pose, s: State) {
   toward(p, ease((far - 0.8) / 0.1), helpless())
 }
 /** "Oh." */
-export const helpless = (): Partial<Pose> => ({ yaw: US, roll: 0, ...EYE, cock: 0, wide: 1, mouth: 0.22, ears: 1,
+export const helpless = (): Partial<Pose> => ({ ...FACES.scream, you: 1, yaw: US, roll: 0, ...EYE, cock: 0, mouth: 0.22, ears: 1,
   hands: pair(0.3, 0.62, 0.86), shell: 0.06, slip: 0.12, curl: 0.45, lift: 1.7, wag: 0 })
 
 /** Saved: the back of his paw over his forehead, and on. */
@@ -155,7 +176,7 @@ function phew(p: Pose, age: number) {
   if (u <= 0) return
   const wipe = ease((age - 0.16) / 0.34)
   const flick = ease((age - 0.5) / 0.12)
-  toward(p, u, { yaw: -1.05, turn: -0.3, nod: 0.32, cock: 0.18 - 0.3 * wipe, shut: 1, mouth: 0.18, slip: 0.3, ears: -0.3, wide: 0 })
+  toward(p, u, { ...FACES.phew, yaw: -1.05, turn: -0.3, nod: 0.32, cock: 0.18 - 0.3 * wipe, shut: 1, slip: 0.3, ears: -0.3 })
   const paw: V3 = [0.92 - 0.1 * flick, 0.84 - 0.7 * flick, mix(0.5, -0.42, wipe) + 1.2 * flick]
   p.hands[1] = mix3(p.hands[1], paw, u)
 }
@@ -173,7 +194,7 @@ function flying(p: Pose, s: State) {
   })
   if (s.boost) {
     const wave = Math.sin(t * 17) * 0.12
-    toward(p, u, { yaw: -1.15, turn: -0.35, nod: 0.3, mouth: 0.8, shut: 0.75, roll: 0.12,
+    toward(p, u, { ...FACES.joy, yaw: -1.15, turn: -0.35, nod: 0.3, mouth: 0.8, roll: 0.12,
       hands: [[0.12, 1.3 + wave, -0.86], [0.12, 1.3 - wave, 0.86]] })
   } else toward(p, u, { nod: 0.2, hands: [[0.3 - 0.4 * Math.cos(legs), 0.1, -0.62], [0.5, 0.8, 0.66]] })
 }
@@ -223,7 +244,7 @@ function eating(t: number): Partial<Pose> {
 
 /** The button is down: he looks at you, and then it takes hold of him. */
 function dancing(p: Pose, age: number) {
-  toward(p, ease((age - 0.12) / 0.2), { yaw: US, ...EYE, hips: 0, roll: 0, mouth: 0.5, wide: 0.5, ears: 0.6, hands: pair(0.4, 0.1, 0.5) })
+  toward(p, ease((age - 0.12) / 0.2), { ...FACES.glad, you: 1, yaw: US, ...EYE, hips: 0, roll: 0, mouth: 0.5, wide: 0.5, ears: 0.6, hands: pair(0.4, 0.1, 0.5) })
   if (age < 0.95) return
   const beat = (age - 0.95) / 0.4
   const n = Math.floor(beat)
@@ -233,11 +254,12 @@ function dancing(p: Pose, age: number) {
   // Every fourth bar he goes round once.
   const spin = n % 8 >= 6 ? ease((beat % 8 - 6) / 2) * TAU : 0
   const high: V3 = [0.2, 0.5 + 0.85 * hop, 0.72], low: V3 = [0.42, 0.12 - 0.2 * hop, 0.62]
-  const flip = ([x, y, z]: V3): V3 => [x, y, -z]
+  const flip = ([x, y, z]: V3): V3 => [x, y, -z], laughs = n % 4 > 1
   toward(p, ease((age - 0.95) / 0.15), {
+    ...(laughs ? FACES.joy : { ...FACES.glad, wide: 0.4 }),
     hands: left > 0 ? [flip(low), high] : [flip(high), low], yaw: US - 0.3 * left * hop - spin, hips: US - spin,
     side: 0.2 * left * hop, up: 0.52 + 0.16 * hop, cock: -0.24 * left * hop, shell: 0.1 * hop, wag: 1,
-    mouth: 0.75, shut: n % 4 > 1 ? 0.85 : 0, wide: n % 4 > 1 ? 0 : 0.4,
+    mouth: 0.75,
     feet: left > 0 ? [[0.1, 0.078, -0.24], [0.16, 0.078 + 0.36 * hop, 0.42]] : [[0.16, 0.078 + 0.36 * hop, -0.42], [0.1, 0.078, 0.24]],
   })
 }
@@ -262,7 +284,9 @@ export function riding(s: State): Pose {
   if (s.menu?.kind === 'title') return asleep(s.menu.age / 60)
   if (s.menu?.kind === 'pause') return resting(s.menu.age / 60)
   const p = standing()
+  Object.assign(p, FACES.calm)
   trot(p, s)
+  if (!s.goal) overGap(p, s)
   // Turned round to brake, he pushes against it.
   const turn = ease(s.turn)
   toward(p, turn, { yaw: -2.84, turn: 0.37, hips: -Math.PI, roll: -0.42, fore: -0.1, nod: 0.12, shut: 0.55, curl: 0.8, ears: -0.4 })

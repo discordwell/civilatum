@@ -1,4 +1,5 @@
 import { newCar } from '../ride/cars'
+import { spins } from '../ride/fall'
 import { newWheel, still } from '../ride/state'
 import type { CarModel, Floor, Moment, PlaceId, State, V3, Wheel, World } from '../types'
 
@@ -65,7 +66,7 @@ export function tick(s: State, { v, lean, floor, near = null, gas = v > 0.2 ? 1 
 
 // ---- a plain fall, with the times of ride/fall.ts and nothing of its ways
 
-const [SPINS, UP, HEAVE, ON] = [40, 78, 150, 186]
+const [SPINS, UP, HEAVE, ON] = [40, 62, 88, 119]
 /** He goes over: from here on `tick` does what a fall does, until he is up again. */
 export function topple(s: State): void {
   const r = s.ride as Wheel
@@ -82,7 +83,7 @@ function down(s: State): void {
   const t = s.tick - f.tick
   if (t === 34) happens(s, 'land', 0.5, 'him')
   if (t === SPINS) happens(s, 'coin', 0.7)
-  const u = (t - SPINS) / 60 / 1.9
+  const u = (t - SPINS) / spins(f)
   if (u >= 0 && u < 1) f.alone.yaw -= (7 + 26 * u * u) / 60
   if (t < ON) return
   s.fall = null

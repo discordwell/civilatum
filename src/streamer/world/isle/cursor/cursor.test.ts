@@ -137,7 +137,7 @@ describe('the arrow', () => {
 
   // Where its folder stands grows a meadow, lie things of isle/bits and rise slopes, and none of those knows of the eye beside it. The flowers stood before the arrow, the eye was in a mug as the
   // prize came, and under the ground; and on the way there each piece of road it took turned all of the picture blue, for the eye was on it (2026-12-30).
-  it.each([['where flowers stand on both sides', 572], ['beside the mug', 905], ['on the slope', 675]])('one sees how it ends: %s', (_, at) => {
+  it.each([['where flowers stand on both sides', 572], ['beside the mug', 905], ['on the slope', 675], ['where he is turned round to just as a piece is marked', 630], ['where there is room at first and none further on', 870]])('one sees how it ends: %s', (_, at) => {
     const s = rolls(at), me = cursorOf(s)!, meadow = w.actors.find((a) => a.id === 'meadow')!
     expect(hunt(me, s)).toBe(true)
     Object.assign(me.chase!, { i: ACTS.findIndex(([name]) => name === 'eaten'), tick: s.tick + 1 })

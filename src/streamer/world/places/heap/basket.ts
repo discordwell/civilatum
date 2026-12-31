@@ -4,22 +4,22 @@ import { raised } from '../../../roll/heap'
 import { fleshed } from '../../cast/craft/flesh'
 import { cage, SIDES } from '../../../roll/heap/cage'
 import { create } from '../../../roll/state'
-import { STUFF, type Site, type V3 } from '../../types'
+import { STUFF, type Site, type State, type V3 } from '../../types'
+import { someone } from './awake'
 import { CLIMB } from './shape'
 
 // The wastebasket on the top with the climb in it: the very shapes of roll/heap. From across the island their coarse ones will do, and of those the largest triangles.
-// Whoever moves in there stands still until somebody comes (inside.ts draws them then).
+// Whoever moves in there stands still until somebody comes (inside.ts and awake.ts draw them then).
 
 /** The basket's foot, in heights of the climb. */
 const BASE = -7.22
 const RIM = BASE + 6.4
 /** How large a triangle is that does for the whole island, in square metres. */
 const LARGE = 0.47
-/** In the climb: up to so many metres one sees every fold and crumb, and from how far on only what is large. Whoever is asleep up there is all there up to so many, and beyond that what is
+/** In the climb: up to so many metres one sees every fold and crumb, all of the floor on which he is and the next one (24 until 2026-12-31: then the barrels beside him had eight corners); and
+ * from how far on only what is large. Whoever is asleep up there is all there up to so many, and beyond that what is
  * larger than so many square metres of him: they were 80,000 triangles in every picture that had the Heap in it. */
-const CLOSE = 24, HALF = { upto: 110, least: 0.02 }, DOZES = { all: 60, least: 0.12 }
-/** The climb's things that move, as they stand while nobody is in there. */
-export const ASLEEP = 'heap.asleep'
+const CLOSE = 40, HALF = { upto: 110, least: 0.02 }, DOZES = { all: 60, least: 0.12 }
 
 /** A run of corners, as it is in the climb's own list. */
 interface Run { data: Float32Array; from: number; to: number }
@@ -81,9 +81,9 @@ export function* basket(site: Site): Generator<void, void, void> {
     yield
   }
   // The large ones are there twice in the very same place, so that near by only the small ones come in addition.
-  const plain = fleshed(rest, 0), them = { data: plain.data, from: 0, to: plain.n }
-  site.draw((s) => take(s, them, 0, [0, -CLIMB, 0]), { seen: DOZES.all, name: ASLEEP })
-  site.draw((s) => take(s, them, DOZES.least, [0, -CLIMB, 0]), { seen: 900, name: ASLEEP })
+  const plain = fleshed(rest, 0), them = { data: plain.data, from: 0, to: plain.n }, there = (s: State): boolean => !someone(s)
+  site.draw((s) => take(s, them, 0, [0, -CLIMB, 0]), { seen: DOZES.all, there })
+  site.draw((s) => take(s, them, DOZES.least, [0, -CLIMB, 0]), { seen: 900, there })
   yield
   // What one bumps into: a wall round it, its rim, and under it a floor on which nobody lies for long.
   site.draw((s) => {
