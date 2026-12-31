@@ -36,7 +36,7 @@ function stands(off: Off, d: number, [on, out, up]: readonly [number, number, nu
 
 /** Over the canvases one eye from the first to the last, in the air, in the canvas and beside it: behind him and a little above, and forward is always up in the picture. It had changed from above to
  * behind five times in one jump, and he was out of it twice: "I don't know where forward is" (a stranger, 2026-12-31). `rises`: how much of a jump it goes along with. */
-const HOPS = { from: -3, to: 4, back: 10.4, up: 5.6, right: 1.1, ahead: 5.5, over: 1.7, rises: 0.4, wide: 0.98, aside: 16 }
+const HOPS = { from: -3, to: 4, back: 9.6, up: 4.7, right: 1.1, ahead: 5.5, over: 1.7, rises: 0.4, wide: 0.98, aside: 16 }
 const BOUNCE = ACTS.find((a) => a.id === 'bounce')!
 function hops(him: V3, here: Here): Eye {
   // It looks along the road as it will be under him in a moment, and stays over it when he goes beside it.

@@ -158,7 +158,11 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
       run(ticks: number, keys?: string | Input) {
         setStill(true)
         if (seen.current === 'map') watch('behind')
-        for (let i = 0; i < ticks; i++) go(keys === 'bot' ? hands() : keys === 'climb' ? climbs(run.current) ?? { drive: 1 } : typeof keys === 'string' && keys in HANDS ? rides(run.current, keys as Skill) : typed(keys))
+        for (let i = 0; i < ticks; i++) {
+          go(keys === 'bot' ? hands() : keys === 'climb' ? climbs(run.current) ?? { drive: 1 } : typeof keys === 'string' && keys in HANDS ? rides(run.current, keys as Skill) : typed(keys))
+          // The eye goes along as it does for whoever plays, though no picture is drawn: one at the end of a long run had shown a camera nobody ever sees, and seven testers took that for a fault.
+          if (i % 2 && seen.current === 'behind') own(world, run.current, (w || innerWidth) / (h || innerHeight))
+        }
         draw()
         return run.current.ride.at.map((v) => Math.round(v * 10) / 10)
       },

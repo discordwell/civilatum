@@ -320,12 +320,12 @@ function lenses(receipt: Line): Lens[] {
     { ...all, id: 'heap.receipt', blend: 0.7, eye(s): Eye | null {
       const on = s.rail
       if (on?.id !== 'heap.receipt') return null
-      const back = line(on.along - 13.5), him = line(on.along), far = line(on.along + 11)
+      const back = line(on.along - 11.5), him = line(on.along), far = line(on.along + 11)
       const [p, q] = [cross(back.go, back.up), cross(far.go, far.up)]
       const h = Math.max(0, downOf(s)?.hop[0] ?? 0)
       // Low enough behind him to look through the hole in the folder as well.
-      const low = 2.6 * Math.max(0, 1 - Math.abs(on.along - folder - 5) / 16)
-      return { at: add(add([back.at[0], mix(back.at[1], him.at[1] + 2, 0.35) + 5.6 + h * 0.5 - low, back.at[2]], back.up, 0.6), p, 1.6),
+      const low = 1.5 * Math.max(0, 1 - Math.abs(on.along - folder - 5) / 16)
+      return { at: add(add([back.at[0], mix(back.at[1], him.at[1] + 2, 0.35) + 3.9 + h * 0.5 - low, back.at[2]], back.up, 0.6), p, 1.6),
         aim: add(add(mix3(him.at, far.at, 0.62), [0, 1, 0], 2 + h * 0.6), q, 2.6), up: [0, 1, 0], wide: 1.0 }
     } },
     // Back home: he, and behind him a white strip that hangs from the top of the mountain.
