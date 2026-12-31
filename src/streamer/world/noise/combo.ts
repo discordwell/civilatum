@@ -12,17 +12,22 @@ import { BAR, held } from './tune'
 // he hears everybody. Now and then they stop, and one hears the cheese.
 
 /** Who is in front, who stands beside him, and how they play. */
-export interface Plan { song: SongId | null; lead: PlayerId; second: PlayerId | null; back: PlayerId; under: PlayerId; shine: PlayerId | null; full: number }
+export interface Plan { song: SongId; lead: PlayerId; second: PlayerId | null; back: PlayerId; under: PlayerId; shine: PlayerId | null; full: number }
 type Feel = 'road' | Guest
 
-/** A round: nine times eight bars, and how much of the band. `null`: nobody, and then one hears the wheel, and somebody who picks at the
- * tune; so that one is glad when they are back, and then all of them are. The first is always the first one; after that nobody knows. */
-const ROUNDS: readonly (readonly (readonly [song: SongId | null, full: number])[])[] = [
-  [['A', 1], ['A2', 2], ['B', 3], [null, 0], ['A2', 4], ['C', 1], ['D', 2], ['B', 3], [null, 0]],
-  [['C', 1], ['A', 2], ['B', 3], [null, 0], ['A', 4], ['D', 2], ['A2', 1], ['B', 4], [null, 0]],
-  [['B', 1], ['A2', 3], [null, 0], ['B', 4], ['C', 1], ['A', 2], ['D', 1], ['A2', 3], [null, 0]],
+/** A round: seven times eight bars, and how much of the band. The first is always the first one; after that nobody knows. */
+const ROUNDS: readonly (readonly (readonly [song: SongId, full: number])[])[] = [
+  [['A', 1], ['A2', 2], ['B', 3], ['A2', 4], ['C', 1], ['D', 2], ['B', 3]],
+  [['C', 1], ['A', 2], ['B', 3], ['A', 4], ['D', 2], ['A2', 1], ['B', 4]],
+  [['B', 1], ['A2', 3], ['B', 4], ['C', 1], ['A', 2], ['D', 1], ['A2', 3]],
 ]
-const LONG = 9
+const LONG = 7
+/** Bars they play before they go for a drink, whatever becomes of him meanwhile, and bars they stay: then one hears the wheel, and somebody who plays to himself, and is
+ * glad when they are back. Where good things happen all the time that is as soon as nothing wonderful has happened for a moment. */
+const THIRST = 22
+const DRINK = 8
+/** Bars all of them play because something was wonderful. */
+const GLAD = 4
 
 const LEADS: readonly PlayerId[] = ['pipes', 'nylon', 'whistler', 'marimba', 'clarinet', 'nylon', 'accordion', 'marimba']
 const HOME: Record<Guest, readonly PlayerId[]> = {
@@ -70,7 +75,9 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
   let glad = -1
   let bars = 0
   let alone = false
-  let fallen = false
+  /** Bars since they came back, or since he first heard them; and how many more they stay away. */
+  let since = 0
+  let away = 0
   let sky = false
   let rolled = 0
   let was: PlayerId = 'clarinet'
@@ -82,9 +89,7 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
   /** The `n`th eight bars. */
   const eight = (n: number) => { const round = Math.floor(n / LONG); return (round < 1 ? ROUNDS[0]! : pick(ROUNDS, round, 8))[mod(n, LONG)]! }
   function decide(n: number, m: Mood): Plan {
-    // He has got up again: nobody is away for a drink then.
-    const [song, most] = fallen && !eight(n)[0] ? (['A', 3] as const) : eight(n)
-    fallen = false
+    const [song, most] = eight(n)
     const own = feel === 'road' ? LEADS : HOME[feel]
     let front = pick(own, n, 1)
     if (front === was) front = own[(own.indexOf(front) + 1) % own.length]!
@@ -162,7 +167,9 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
     pace: () => null,
     keys: () => on?.tones ?? null,
     glad(t) {
-      glad = bars + 5
+      glad = bars + GLAD
+      // Whoever was away is there at once.
+      if (away) since = away = 0
       full = 4
       soft = SOFT[4]
       hit('crash', t, 1, 0.8, bars, 0.1)
@@ -183,6 +190,9 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
           section = Math.floor(bar / 8)
           plan = decide(section, m)
         }
+        since++
+        if (away && (!--away || (m.sung && m.tune !== undefined))) since = away = 0, (glad = bars + 2), hit('crash', straight, 0.9, 0.5, k, 0.2)
+        else if (!away && since > THIRST && n % 4 === 0 && bars >= glad && !m.sung) away = DRINK
         // The road has the tune; the whole band is under it, and goes on with the second half when it is through.
         if (m.sung && m.tune !== undefined) plan = { ...(plan ?? decide(section, m)), song: 'A', full: 3 }
         const eager = m.speed < 1.6 ? 0.95 : 1 + 3 * clamp((m.speed - 2.5) / 6.5)
@@ -190,7 +200,8 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
         const at = Math.floor(full)
         soft = SOFT[at]! + (SOFT[Math.min(4, at + 1)]! - SOFT[at]!) * (full - at)
         // Before all of them come in, all of them stop: one stroke, and whoever has the tune is alone with the wheel.
-        alone = n === 7 && !!plan!.song && full > 1.5 && !m.sung && bars > glad - 4 && eight(section + 1)[1] > 2
+        if (away) soft = SOFT[0]
+        alone = n === 7 && !away && since < THIRST && full > 1.5 && !m.sung && bars > glad - 4 && eight(section + 1)[1] > 2
       }
       if (!plan) return
       const swing = SWING[feel]
@@ -201,7 +212,7 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
       const much = 1 - thin
       const floats = m.air > 0.12
       const cents = m.danger ** 2 * 45 * Math.sin(straight * 17) - 20 * m.danger * Math.sign(m.lean)
-      if (!plan.song && full < 4) {
+      if (away) {
         // They have gone for a drink, and one of them has stayed: he plays the tune to himself, his thumb the bass, and where it takes a breath the strings between.
         // In the last bars somebody taps his foot.
         const c = CHORD[SONGS.A.chords[n]![i < 8 ? 0 : 1]], key = i % 2 === 0 && (n % 2 === 0 ? i < 12 : i > 8) ? SONGS.A.line[n]![i >> 1] : null
@@ -209,15 +220,15 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
         if (key !== null && key !== undefined) say(m.night > 0.6 ? 'celesta' : 'nylon', key, t, sec * 5, 0.95 * much, 0.12, k, 1.5)
         else if (i % 4 === 2 || (n % 2 && i % 4 === 0 && i)) say('nylon', c.tones[(i >> 1) % 3]! + 12, t, sec * 4, 0.42 * much, 0.05, k + 1, 0.8)
         if (i % 8 === 0) say('nylon', (i ? fifthOf(c) : c.root) + (c.root < 33 ? 36 : 24), t, sec * 7, 0.6 * much, -0.05, k + 2, 1)
-        if (n >= 5 && m.night < 0.6) {
+        if (away <= 3 && m.night < 0.6) {
           if (i === 4 || i === 12) hit('hands', t, 0.4, 0.5 * much, k, 0.15)
-          if (n >= 6 && (i === 0 || i === 8)) hit('thud', t, 0.5, 0.8 * much, k)
+          if (away <= 2 && (i === 0 || i === 8)) hit('thud', t, 0.5, 0.8 * much, k)
           if (i % 4 === 2) hit('seeds', t, 0.5, 0.6 * much, k, 0.35)
-          if (n === 7 && i >= 10) hit('tom', t, 0.4 + 0.05 * i, 0.4 * much, k, 0.15)
+          if (away === 1 && i >= 10) hit('tom', t, 0.4 + 0.05 * i, 0.4 * much, k, 0.15)
         }
         return
       }
-      const song = SONGS[plan.song ?? 'A']
+      const song = SONGS[plan.song]
       const chords = song.chords[n]!
       // Whoever else has the tune is somewhere else in it: one chord goes with all of it.
       const lost = m.sung && m.tune === undefined
@@ -280,7 +291,8 @@ export function combo(desk: Mixer, seed = 0, wish: Partial<Plan> = {}): Band {
     fall(t) {
       sky = false
       glad = -1
-      fallen = true
+      // When he is up again all of them are there.
+      if (away) since = away = 0
       // Somebody has stepped on the cable.
       mx.wind(t, 'band', 0.5)
     },
