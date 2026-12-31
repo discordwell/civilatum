@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
 import { lineOf, linesOf } from './lines'
@@ -6,6 +6,7 @@ import { aparts } from './aparts'
 import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
+import { Bar } from './TrashBar'
 import { TrashFoot } from './trashfoot'
 import { PRESS, type Paused, type Room } from './trashkeys'
 
@@ -73,24 +74,25 @@ function besides(back: HTMLElement): void {
 
 const giftOf = (id: string): GiftKind => id.split('-')[1] as GiftKind
 const giftsIn = (w: World, s: State): GiftKind[] => w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id }) => giftOf(id))
-/** The window's pictures. While one plays they are painted whenever the browser has nothing else to do, from a few seconds after the start on; and `open` they are painted as one looks. */
+/** The window's pictures. While one plays they are painted ahead of time: whenever the browser has nothing else to do, and a little now and then where it always has. And `open` as one looks: the
+ * island is there with the window, and nobody minds that he breathes less smoothly meanwhile. */
 export function usePainted(w: World, s: State, look: Look, open: boolean): void {
-  const large = !!useContext(TrashFoot), [, more] = useState(0), now = useRef({ s, look })
+  const [, more] = useState(0), now = useRef({ s, look })
   now.current = { s, look }
-  useEffect(() => {
+  useLayoutEffect(() => {
     let id = 0
-    const idle = typeof requestIdleCallback === 'function'
-    const paint = (ms: number): boolean => { const end = performance.now() + ms; return paintOn(w, giftsIn(w, now.current.s), now.current.look.finish, large, () => performance.now() > end) }
+    const paint = (ms: number): boolean => { const end = performance.now() + ms; return paintOn(w, giftsIn(w, now.current.s), now.current.look.finish, () => performance.now() > end) }
     if (open) {
-      const go = (): void => { const done = paint(9); more((n) => n + 1); id = done ? 0 : requestAnimationFrame(go) }
-      go()
+      const go = (ms: number): void => { const done = paint(ms); more((n) => n + 1); id = done ? 0 : requestAnimationFrame(() => go(30)) }
+      go(150)
       return () => cancelAnimationFrame(id)
     }
-    const go = (left: number): void => { if (!paint(Math.min(4, left))) next() }
-    const next = (): void => { id = idle ? requestIdleCallback((t) => go(t.timeRemaining() - 1)) : window.setTimeout(go, 120, 2) }
-    const first = window.setTimeout(next, 6000)
-    return () => { clearTimeout(first); if (idle) cancelIdleCallback(id); else clearTimeout(id) }
-  }, [w, large, open])
+    const idle = typeof requestIdleCallback === 'function'
+    const go = (left: number): void => { if (!paint(Math.max(3, left))) next() }
+    const next = (): void => { id = idle ? requestIdleCallback((t) => go(t.timeRemaining() - 1), { timeout: 80 }) : window.setTimeout(go, 80, 0) }
+    next()
+    return () => { if (idle) cancelIdleCallback(id); else clearTimeout(id) }
+  }, [w, open])
 }
 
 export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World; look: Look; press(key: string): void }> = ({ p, been, s, w, look, press }) => {
@@ -108,7 +110,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   })
   const him = s.fall?.him.at ?? s.ride.at
   const down = him[1] > 1200
-  const many = Math.max(1, p.windows), isle = islandPicture(w, look.finish, !!Foot)
+  const many = Math.max(1, p.windows), isle = islandPicture(w, look.finish)
   // What stands in the window over the mountain, as it is now (isle/story).
   const story = storyOf(s), says = story?.on ? sentence(inUse(w, s), story.order, s.found) : null
   return <div className="trash-back" ref={back}>
@@ -116,7 +118,8 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
     <section className="trash-win" role="dialog" aria-label="Trash" style={{ ['--i' as string]: many - 1 }}>
       <Bar says={says} close={() => press(PRESS.resume)} />
       <div className="trash-scroll">
-        <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle" style={isle ? { backgroundImage: `url(${isle})` } : undefined}>
+        <div className="trash-map" onPointerDown={() => pick(null)}><div className="trash-isle">
+          {isle && <Paper of={isle} />}
           <Ink s={s} />
           {FOLDERS.map((id) => {
             const place = w.map.places.find((q) => q.id === id)
@@ -158,9 +161,12 @@ function halves(file: string): ReactNode {
   return two ? <><b>{two[1]}</b> <b>{two[2]}</b></> : <b>{file}</b>
 }
 
-const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <header><b>Trash</b>{says && <span>{says}</span>}
-  <button type="button" aria-label="Close" tabIndex={-1} onClick={close}><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button></header>
-
+/** The island, on a canvas of this window's own. */
+const Paper: FC<{ of: HTMLCanvasElement }> = ({ of }) => {
+  const own = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => own.current!.getContext('2d')!.drawImage(of, 0, 0), [of])
+  return <canvas className="trash-paper" ref={own} width={of.width} height={of.height} aria-hidden />
+}
 /** Its place is there before it is painted. */
 const Pic: FC<{ src: string | null }> = ({ src }) => <img src={src ?? 'data:,'} alt="" style={src ? undefined : { visibility: 'hidden' }} />
 /** Those he has are there to be clicked: that one is on top then. */

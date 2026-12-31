@@ -11,7 +11,7 @@
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
 // not: that one request's failure is the game's to shrug off, and is no failure of the page. For Big Cheese it takes
 // him over with a key, rides, waits for the rest of the island, pauses, and opens the page again: he goes on where he was;
-// then again with a gamepad and with a finger. For the two big games it also
+// then stopped in the first moment, and again with a gamepad and with a finger. For the two big games it also
 // opens ?game= naming the other one (a built page is one game and must still open its own), and for all of them it
 // fetches the picture the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491).
@@ -164,6 +164,21 @@ try {
       if (await page.locator('[role=dialog]').count()) fail('opened again it was still paused')
       const off = metres(here, await at(page))
       if (off > 25) fail(`opened again he was ${off.toFixed(0)} m away`)
+    })
+    // Stopped in the first moment he stands still, and in the window is the island as soon as that is built: it had not opened at all then, and later it was an empty sea for seconds (2026-12-30).
+    await visit('', async (page, fail) => {
+      await drawn(page)
+      await page.keyboard.press('Escape')
+      await page.locator('[role=dialog]').waitFor({ timeout: 15000 }).catch(() => fail('Esc in the first moment opened no pause'))
+      const here = await at(page)
+      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 }).catch(() => fail('the rest of the island did not come into the pause'))
+      await pictures(page, 40)
+      const lacks = await page.evaluate(() => { const w = document.querySelector('[role=dialog]'); return w?.querySelector('canvas') ? [...w.querySelectorAll('.trash-hat img')].filter((i) => i.style.visibility === 'hidden').length : -1 })
+      if (lacks) fail(lacks < 0 ? 'the pause is an empty sea' : `${lacks} hats are missing in the pause`)
+      if (metres(here, await at(page)) > 0.1) fail('he rolls on behind the pause')
+      await page.keyboard.press('Escape')
+      await rides(page, 60)
+      if (metres(here, await at(page)) < 3) fail('he does not go on after the pause')
     })
     // Start with the stick still pushed forward, as one rides: the pause had taken that for a step to the next button, and A did nothing (2026-12-30).
     await visit('', async (page, fail) => {
