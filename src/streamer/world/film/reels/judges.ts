@@ -44,8 +44,8 @@ export const judges: Directed = {
   takes: [
     // Up he comes, arms high; they have seen enough; and he bows to them and rolls on.
     { run: 'climb', from: 138, to: LANDS + 84, eye: (t, k, shape) => {
-      const u = ease(t, 20, 120), aim = mix3(near(k, t), [9.4, 58.8, -6], upright(shape) ? 0.24 : mix(0.3, 0.42, ease(t, 0, 50)))
-      return upright(shape) ? inside([13.2, mix(58.4, 59, u), -17], aim, mix(0.8, 0.92, u)) : inside([mix(14.6, 14, u), mix(58, 58.8, u), -15.6], aim, mix(0.66, 0.84, u))
+      const u = ease(t, 20, 120), aim = mix3(near(k, t), [9.4, 58.8, -6], upright(shape) ? mix(0.3, 0.46, ease(t, 0, 46)) : mix(0.3, 0.44, ease(t, 0, 46)))
+      return upright(shape) ? inside([13.2, mix(58.4, 59, u), -17], aim, mix(0.88, 0.98, u)) : inside([mix(14.6, 14, u), mix(58, 58.8, u), -15.6], aim, mix(0.66, 0.84, u))
     } },
     // The second one. By a hand; down past a storey; and up again.
     { run: 'climb', from: SHORT - 46, to: UP - 12, eye: (t, k, shape) => {

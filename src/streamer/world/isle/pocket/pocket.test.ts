@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { box, turned } from '../../../deadwatch/ending/mesh'
 import { choose } from '../../hats/works'
 import { buildNow } from '../../land/build'
-import { create, step } from '../../ride'
+import { board, create, step } from '../../ride'
 import { creature } from '../../noise/cast'
 import { RATE } from '../../noise/dsp'
 import type { GiftKind, Input, MapDef, Prop, State, Wheel, World } from '../../types'
@@ -10,7 +10,7 @@ import { fallIn, sky } from '../sky'
 import { KINDS } from './all'
 import { call } from './flock'
 import { gift } from './home'
-import { stick } from './rules'
+import { out, stick } from './rules'
 
 const field = (build?: MapDef['build'], high = 0): World => buildNow({
   id: 'field', half: 60, land: () => high, paint: () => ({ floor: 'plate' }), sea: null, places: [], build, start: { at: [-30, 0, 0], yaw: 0 },
@@ -42,6 +42,38 @@ describe('the gap in the cheese', () => {
       for (const it of [s, saved]) run(w, it, 200, { drive: 1, lean: 0.3 })
       expect(JSON.parse(JSON.stringify(saved)), kind).toEqual(JSON.parse(JSON.stringify(s)))
     }
+  })
+})
+
+describe('the line of the marker', () => {
+  /** All of its points, one after the other, and how far each is from the one before. */
+  const line = (s: State): { at: number[]; far: number }[] => {
+    const all = s.gifts!.ink!.flatMap((d) => Array.from({ length: (d.length - 1) / 3 }, (_, i) => d.slice(1 + i * 3, 4 + i * 3)))
+    return all.map((at, i) => ({ at, far: i ? Math.hypot(at[0]! - all[i - 1]![0]!, at[2]! - all[i - 1]![2]!) : 0 }))
+  }
+  // The map in the pause, the grass under it and the clip about it take it for one line.
+  it('is one line without a gap wherever he rolls, and all of it is still there a minute after he has lost the marker', () => {
+    const w = field(), s = on(w)
+    has(s, w, 'pen')
+    run(w, s, 1500, { drive: 1, lean: 0.3 })
+    const drawn = line(s)
+    expect(drawn.reduce((sum, p) => sum + p.far, 0)).toBeGreaterThan(120)
+    expect(Math.max(...drawn.map((p) => p.far))).toBeLessThan(1.6)
+    out(s, w, s.ride as Wheel)
+    run(w, s, 3600, {})
+    expect(line(s).slice(0, drawn.length - 1)).toEqual(drawn.slice(0, -1))
+  })
+
+  // It lay on the lawn far below the rainbow, along the shadow of his way (2026-12-31).
+  it('lies on what he rolls on, also on a rail in the air', () => {
+    const w = field((site) => site.rail({ id: 'high', kind: 'wire', points: [[-20, 6, 0], [0, 6, 0], [30, 6, 0]], reach: 2 })), s = on(w)
+    has(s, w, 'pen')
+    board(w, s, 'high', 1)
+    run(w, s, 120)
+    expect(s.rail?.id).toBe('high')
+    const heights = line(s).filter((p) => p.at[0]! > -16).map((p) => p.at[1]!)
+    expect(heights.length).toBeGreaterThan(2)
+    expect(Math.min(...heights)).toBeGreaterThan(5)
   })
 })
 
