@@ -15,12 +15,12 @@ function face(s: Sink, f: Frame, w: number, h: number, c: RGB, seed: number): vo
   })
   const ring = (k: number, z: number): V3[] => round.map(([x, y]) => place(f, [Math.max(-1, Math.min(1, x)) * w * k, Math.max(-1, Math.min(1, y)) * h * k, z]))
   const out = 0.1 + 0.32 * dice(seed + 11), rows = [ring(1, -0.7), ring(0.99, out * 0.2), ring(0.84, out)]
-  skin(s, rows, (i) => (i ? c : paler(c, 0.6)), ALP.wall)
+  skin(s, rows, (i) => (i ? c : paler(c, 0.6)), ALP.rock)
   // Its middle, not quite level.
   const mid = place(f, [0.2 * w * (dice(seed + 2) - 0.5), 0.2 * h * (dice(seed + 3) - 0.5), out + 0.1])
   const last = rows[2]!
   s.room(N * 3)
-  last.forEach((p, i) => { const q = last[(i + 1) % N]!, n = unit(add(f.z, add(mul(add(p, q), 0.5), mid, -1), 0.09)); for (const v of [mid, p, q]) s.corner(v[0], v[1], v[2], n[0], n[1], n[2], c, ALP.wall) })
+  last.forEach((p, i) => { const q = last[(i + 1) % N]!, n = unit(add(f.z, add(mul(add(p, q), 0.5), mid, -1), 0.09)); for (const v of [mid, p, q]) s.corner(v[0], v[1], v[2], n[0], n[1], n[2], c, ALP.rock) })
 }
 interface Wall { id: string; o: V3; /** The way it runs, as one stands before it: to the right. */ yaw: number; long: number; low(u: number): number; high: number; holes?: readonly (readonly [u0: number, u1: number, y0: number, y1: number])[]; lime: number }
 /** Course upon course, the large ones below and at the corners. */
@@ -193,11 +193,11 @@ export function* walls(site: Site): Generator<void, void, void> {
   yield* stones(site, { id: 'north', o: [0, 30, -z], yaw: Math.PI, long: x, low: ground((u) => -u, () => -z - 2.5), high: back, holes: [[-29, -17, 40, 73]], lime: -0.05 })
   site.draw((s) => {
     const dark: RGB = [0.13, 0.115, 0.1]
-    plain(s, x - 0.45, z, x - 0.45, -z, 18, top + 0.4, [1, 0, 0], dark, ALP.wall)
-    plain(s, -x + 0.45, -z, -x + 0.45, z, 18, top + 0.4, [-1, 0, 0], dark, ALP.wall)
-    plain(s, x, -z + 0.45, -x, -z + 0.45, 40, back + 0.4, [0, 0, -1], dark, ALP.wall)
+    plain(s, x - 0.45, z, x - 0.45, -z, 18, top + 0.4, [1, 0, 0], dark, ALP.rock)
+    plain(s, -x + 0.45, -z, -x + 0.45, z, 18, top + 0.4, [-1, 0, 0], dark, ALP.rock)
+    plain(s, x, -z + 0.45, -x, -z + 0.45, 40, back + 0.4, [0, 0, -1], dark, ALP.rock)
     // On top of the stones, where the timber begins.
-    for (const k of [1, -1]) s.quad([k * x, top, -z], [k * (x - 3.2), top, -z], [k * (x - 3.2), top, z], [k * x, top, z], [0, 1, 0], ROCK, ALP.wall)
+    for (const k of [1, -1]) s.quad([k * x, top, -z], [k * (x - 3.2), top, -z], [k * (x - 3.2), top, z], [k * x, top, z], [0, 1, 0], ROCK, ALP.rock)
   }, { seen: 900 })
   yield* timber(site)
   yield

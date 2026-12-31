@@ -149,7 +149,7 @@ export function* staves(site: Site): Generator<void, void, void> {
       const rows = Array.from({ length: 33 }, (_, i): V3[] => { const a = (i / 32) * Math.PI * 2, q = (dy: number, dr: number): V3 => [x + Math.cos(a) * (w + dr), y + dy + 0.05 * Math.sin(a * 3), z + Math.sin(a) * (w + dr)]; return [q(0.42, 0), q(0.3, 0.2), q(-0.3, 0.2), q(-0.42, 0)] })
       skin(s, rows, each([0.33, 0.22, 0.14], u * 100, 0.1), ALP.bark, false)
     }
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.2; stone(s, turned([x + Math.cos(a) * 4.3, foot - 0.75, z + Math.sin(a) * 4.3], -a, 0, 0.04 * (dice(i) - 0.5)), [2, 0.85, 1.9], each(mix3(ROCK, WARM, dice(i + 4)), i), i + 700, { stuff: ALP.wall, square: 0.14 }) }
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.2; stone(s, turned([x + Math.cos(a) * 4.3, foot - 0.75, z + Math.sin(a) * 4.3], -a, 0, 0.04 * (dice(i) - 0.5)), [2, 0.85, 1.9], each(mix3(ROCK, WARM, dice(i + 4)), i), i + 700, { stuff: ALP.rock, square: 0.14 }) }
     for (let i = 0; i < 12; i++) { const a = i * 2.4; moss(s, turned([x + Math.cos(a) * 5.6, foot - 0.2, z + Math.sin(a) * 5.6], i), 0.7 + 0.5 * dice(i), 0.4, i + 30, each(MOSS, i, 0.2)) }
   }, { seen: 300 })
   // One bumps into it from outside, and falls into it from above.

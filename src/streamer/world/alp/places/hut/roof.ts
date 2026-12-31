@@ -11,6 +11,7 @@ import { between, cap, CUT, DARK, each, flatOn, FRESH, GREY, hewn, HONEY, MOSS, 
 const COURSE = 4.5
 /** The side of the roof that looks east, and the one that looks west. */
 type Side = 1 | -1
+/** One of them is never longer than 6.7 m: whatever is longer the painter takes for a whole roof, and paints one onto it (draw/alp/look.ts). */
 interface Shingle { u: number; z: number; wide: number; long: number; seed: number; c: RGB; curl: number; skew: number; split: boolean }
 
 /** The side where the sun and the rain come from is silver, the other one brown and green; under the chimney and at the eave there is moss. New ones are as yellow as honey. */
@@ -27,7 +28,7 @@ function shingles(k: Side): Shingle[] {
   const out: Shingle[] = []
   for (let row = 0, u = SLOPE + 0.7; u > 1.6; row++, u -= COURSE) for (let z = ROOF.north - 0.4 - dice(row * 9 + k), n = 0; z < ROOF.south + 0.3; n++) {
     const seed = row * 131 + n * 7 + (k > 0 ? 0 : 5000), wide = 1.7 + 1.7 * dice(seed) ** 0.8, mid = z + wide / 2, fresh = mended(k, u, mid) || dice(seed * 5) > 0.988
-    out.push({ u: u + 0.5 * (dice(seed + 1) - 0.5), z: mid, wide: wide - 0.07 - 0.16 * dice(seed + 2), long: Math.min(7.2 + 0.8 * dice(seed + 3), u - 0.1), seed, curl: fresh ? 0.02 : 0.1 * dice(seed + 4) ** 2 + (dice(seed + 6) > 0.93 ? 0.25 : 0),
+    out.push({ u: u + 0.5 * (dice(seed + 1) - 0.5), z: mid, wide: wide - 0.07 - 0.16 * dice(seed + 2), long: Math.min(6.1 + 0.55 * dice(seed + 3), u - 0.1), seed, curl: fresh ? 0.02 : 0.1 * dice(seed + 4) ** 2 + (dice(seed + 6) > 0.93 ? 0.25 : 0),
       skew: 0.05 * (dice(seed + 5) - 0.5), split: !fresh && dice(seed + 7) > 0.9, c: fresh ? each(FRESH, seed, 0.12) : tintOf(k, u, mid, seed) })
     z += wide
   }
@@ -183,21 +184,21 @@ function chimney(site: Site): void {
       for (const [side, long] of [[0, half], [1, half], [2, half], [3, half]] as const) for (let u = -long + (row % 2 ? 0 : 0.7), i = 0; u < long - 0.4; i++) {
         const seed = row * 17 + side * 5 + i, w = Math.min(1.5 + 1.7 * dice(seed), long - u), a = (side * Math.PI) / 2, m = u + w / 2
         const o: V3 = [x + Math.cos(a) * (half - 0.75) - Math.sin(a) * m, y + high / 2, z + Math.sin(a) * (half - 0.75) + Math.cos(a) * m]
-        stone(s, turned(o, -a - Math.PI / 2, 0, 0.03 * (dice(seed + 2) - 0.5)), [w / 2 - 0.02, high / 2 - 0.02, 0.8 + 0.14 * dice(seed + 1)], each(mix3(mix3(ROCK, WARM, dice(seed + 4)), [0.24, 0.22, 0.2], rise(top - 10, top - 4, y) * 0.55), seed, 0.17), seed, { stuff: ALP.wall, fine: 8, flat: 3, square: 0.14 })
+        stone(s, turned(o, -a - Math.PI / 2, 0, 0.03 * (dice(seed + 2) - 0.5)), [w / 2 - 0.02, high / 2 - 0.02, 0.8 + 0.14 * dice(seed + 1)], each(mix3(mix3(ROCK, WARM, dice(seed + 4)), [0.24, 0.22, 0.2], rise(top - 10, top - 4, y) * 0.55), seed, 0.17), seed, { stuff: ALP.rock, fine: 8, flat: 3, square: 0.14 })
         u += w
       }
       y += high
     }
-    s.quad([x - half + 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z + half - 0.8], [x - half + 0.8, top - 3.6, z + half - 0.8], [0, 1, 0], [0.03, 0.03, 0.03], ALP.wall)
+    s.quad([x - half + 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z + half - 0.8], [x - half + 0.8, top - 3.6, z + half - 0.8], [0, 1, 0], [0.03, 0.03, 0.03], ALP.rock)
     // Four stones at its corners, and a slab over them that somebody has weighted with another.
-    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) stone(s, turned([x + a * (half - 0.9), top - 2.4, z + b * (half - 0.9)], a + b), [0.85, 1.15, 0.8], each([0.3, 0.28, 0.26], a * 2 + b), a * 3 + b, { stuff: ALP.wall, fine: 8, square: 0.2 })
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) stone(s, turned([x + a * (half - 0.9), top - 2.4, z + b * (half - 0.9)], a + b), [0.85, 1.15, 0.8], each([0.3, 0.28, 0.26], a * 2 + b), a * 3 + b, { stuff: ALP.rock, fine: 8, square: 0.2 })
     stone(s, turned([x, top - 1, z], 0.05, 0.02, 0.03), [half + 0.9, 0.42, half + 0.7], each(ROCK, 3), 77, { fine: 14, flat: 5, square: 0.12 })
     stone(s, turned([x + 0.7, top - 0.1, z - 0.3], 1), [1.5, 0.75, 1.2], each(WARM, 5), 78)
     for (let i = 0; i < 5; i++) moss(s, turned([x + (dice(i) - 0.5) * 6, top - 0.62, z + (dice(i + 5) - 0.5) * 6], i), 0.8, 0.3, i + 50)
     // Where it comes through the roof the rain has washed, and moss has come.
     for (let i = 0; i < 12; i++) { const a = i * 2.4, q: V3 = [x + Math.cos(a) * (half + 0.9), 0, z + Math.sin(a) * (half + 0.9)]; moss(s, flatOn([q[0], roofAt(q[0]) + 0.62, q[2]], unit([Math.sign(q[0]) * ROOF.fall, 1, 0])), 0.7 + 0.5 * dice(i), 0.4, i + 80, each(MOSS, i + 9, 0.2)) }
   }, { seen: 900 })
-  site.draw((s) => { box(s, turned([x, (top + roofAt(x + half)) / 2, z], 0), [half, (top - roofAt(x + half)) / 2 + 1, half], ROCK, ALP.wall); box(s, turned([x, top - 1, z], 0), [half + 0.8, 0.5, half + 0.6], ROCK, ALP.wall) }, { solid: 'only', floor: 'stone' })
+  site.draw((s) => { box(s, turned([x, (top + roofAt(x + half)) / 2, z], 0), [half, (top - roofAt(x + half)) / 2 + 1, half], ROCK, ALP.rock); box(s, turned([x, top - 1, z], 0), [half + 0.8, 0.5, half + 0.6], ROCK, ALP.rock) }, { solid: 'only', floor: 'stone' })
 }
 /** A thread of smoke: somebody has made fire in there this morning. It goes up straight at first, and then the wind has it. */
 function smoke(site: Site): void {
