@@ -16,6 +16,14 @@ flat PORT vec4 face, mood; // mood: red in the face, stars before his eyes, the 
 flat PORT vec4 looks_, lid_, sill_; // of an eye: where it looks, the plane of the upper lid and of the lower one; and in the fourth numbers how far the light in it has gone
 `
 
+export const SHADED = `
+/** Somebody holds a sheet of white paper beside whoever lights a film for him: in the shade there is a little of the warm sun on him after all, and one always sees his face. Where the sun is it does nothing. */
+vec3 shaded(vec3 n,float sun){
+  vec3 hue=mix(glow*.3+vec3(bright(shade))*.34,shade*.2+vec3(.02,.018,.016),discNight.w);
+  return hue*(.35+.65*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.92*sun*smoothstep(-.15,.4,dot(n,key)));
+}
+`
+
 export const COAT = `
 uniform vec4 upon;     // what is on him: wet, dusty, sawdust, snow, 0 to 1 each (worn.ts)
 struct Fur{ vec3 way; float long_,lift,wide,cream; };
@@ -74,7 +82,7 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
 vec3 tawny(vec3 r,int b,float own,float cream){
   float back=K==Coat?(1.-smoothstep(-.4,-.12,r.x))*(1.-.6*smoothstep(.1,.34,abs(r.z))):b==0&&K==Face?(1.-smoothstep(.02,.16,abs(r.z)))*smoothstep(.1,.3,r.y):0.;
   vec3 brown=mix(vec3(.31,.142,.05),vec3(.55,.29,.118),own);
-  brown=mix(brown,vec3(.12,.058,.027),step(.9,own)*.7);
+  brown=mix(brown,vec3(.12,.058,.027),step(.9,own)*.4);
   brown*=1.-.34*back;
   if(K==Ear) brown*=.85;
   if(K==Brow) brown=mix(vec3(.045,.021,.011),vec3(.12,.06,.028),own);
@@ -154,13 +162,14 @@ const GROWS = `if(locks!=0){
     across=normalize(across+aside*.55*sign(dot(across,aside)+1e-5));
     float px=pixelOf(f,v), wide=fur_.wide*(.8+.4*data.z)*(1.-.35*wet)/sqrt(max(fewer,.02));
     // Early and late some of them carry a drop of dew at their tip.
-    float drop=step(fract(data.w*97.31),.011*alpDeep.w*(1.-discNight.w))*(K==Face?step(rest_.x,.3):1.);
+    float drop=step(fract(data.w*97.31),.011*alpDeep.w*(1.-discNight.w))*(K==Face?step(rest_.x,.3):K==Coat||K==Collar||K==Ear?1.:0.);
+    q+=(max(long_,.045)-long_)*drop*(way*t+n_*.3*t);
     wide=mix(wide,.0095,drop);
     q+=across*s*max(wide*(1.-.72*t*t*(1.-drop)),px*.8);
     comb=mat3(f)*along_;
     fluff=vec3(2.,s,t);
     strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.),own);
-    detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,long_,drop);
+    detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
     if(down<0&&b<2) q=vec3(0.);
     if(b>=abs(down)) q=vec3(0.);
   }else `
