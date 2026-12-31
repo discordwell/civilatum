@@ -1,14 +1,13 @@
 import { brook } from './brook'
-import { BETWEEN } from '../flora/between'
 import type { Place, Site, V3 } from '../../types'
 import { meadow } from '../flora/clocks'
-import { chicks, cock, gregsBank, hen, layGreg } from '../folk'
+import { chicks, cock, hen } from '../folk'
 import { folk } from '../folk/settle'
 import { gameOf, SOWN } from '../game'
-import { land } from '../height'
 import { standIn } from '../standins'
 import { hut } from './hut'
 import { edge } from './edge'
+import { meadow as highMeadow } from './meadow'
 import { cellar, yard } from './yard'
 import { tree } from './tree'
 import { between } from './alp'
@@ -25,8 +24,6 @@ const plot = (id: string, x: number, z: number, rx: number, rz: number, view: re
     site.spot('view', view[0], view[1], view[2])
   },
 })
-/** Greg, on the side of the hill. Whoever builds `meadow` takes these three along: his bank (`gregsBank`), `layGreg`, and a way to the foot of the bank. */
-const GREG = { at: [-16, land(-16, -211), -211] as V3, yaw: -0.35 }
 const at = (site: Site, x: number, z: number, up = 0): V3 => [x, site.land(x, z) + up, z]
 function flock(site: Site): void {
   site.actor(hen({ id: 'white', at: at(site, -146, 112), yaw: 0.6, temper: 'greedy', dress: 'white', range: 26 }))
@@ -48,7 +45,7 @@ export const PLACES: readonly Place[] = [
   edge,
   tree,
   plot('wood', -204, -216, 84, 84, [-156, -170, W]),
-  plot('meadow', -8, -196, 98, 54, [-66, -184, E], (site) => layGreg(site, GREG), { ...gregsBank(GREG), roads: [{ id: 'to-greg', wide: 4.5, points: [[-88, -181], [-94, -204], [-88, -224], [-72, -231]] }] }),
+  highMeadow,
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
   // And what the game sets down itself (alp/game.ts).
