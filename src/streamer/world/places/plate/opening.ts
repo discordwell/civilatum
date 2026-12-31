@@ -105,7 +105,7 @@ export function eye(o: Opening, s: State, own: Eye, shape: number): Eye | null {
   const t = o.out ? (s.tick - o.out) / 60 : -1
   if (t < 0 || t > WIDE + 1.2) return null
   const k = ease(clamp(t / 0.7)) * (1 - ease(clamp((t - WIDE) / 1.2)))
-  return { at: add(own.at, [0, 1, 0], 3 * k), aim: add(own.aim, [0, 1, 0], 1 * k), up: own.up, wide: own.wide + (1.05 - own.wide) * k }
+  return { ...own, at: add(own.at, [0, 1, 0], 3 * k), aim: add(own.aim, [0, 1, 0], 1 * k), wide: own.wide + (1.05 - own.wide) * k }
 }
 
 let part: Sink | null = null

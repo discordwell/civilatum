@@ -191,7 +191,7 @@ layout(std140) uniform Air {
   vec4 well;       // a basket he is in, round (0, 0): how wide, from which height it is dark to which it is light, and how much of all that there is (0: none)
   vec4 lampAt;     // one lamp, and how far it reaches (0: none)
   vec4 lampHue;    // the light it gives; how bright the mirror ball on his head is, -1: we are under water
-  vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze); how far it has gone over from the writing before to the one that is read now, and how pale all others are
+  vec4 moment;     // how great the moment is, 0 to 1 (Look.blaze); how far it has gone over from the writing before to the one that is read now, and how pale all others are; the fourth: leaves right before the eye are not there (Eye.near)
   vec4 touch;      // the dark under his cheese: the point of the ground straight below it, and how dark it is there
   vec4 lantern;    // towards the lamp somebody holds for him and his cheese, and for nobody else; and how large that dark is
   vec4 cones[${MOST_CONES * 2}]; // light from above, two for each (cones.ts)
@@ -281,7 +281,7 @@ export function air(gl: GL): Air {
       const { well, lamp } = look
       put(16, lamp?.at ?? [0, 0, 0], lamp?.reach ?? 0)
       put(17, lamp?.hue ?? [0, 0, 0], party)
-      put(18, [look.blaze ?? 0, reading?.u ?? 1, reading?.pale ?? 0], 0)
+      put(18, [look.blaze ?? 0, reading?.u ?? 1, reading?.pale ?? 0], from.near ?? 0)
       const under = touch(w, s)
       put(19, under.at, under.dark)
       put(20, lantern(from.at, s.fall?.him.at ?? ride.at, sky.sun), under.large)

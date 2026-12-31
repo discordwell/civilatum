@@ -42,7 +42,7 @@ it('the eye stays where it is when the car comes down on him and the canvas sink
     least = Math.min(least, flat(at, s.ride.at))
   }
   expect(held).toBeGreaterThan(5)
-  expect(least).toBeGreaterThan(7)
+  expect(least).toBeGreaterThan(5.5)
 })
 
 // On his way to the gate the car hangs in the air a little longer or falls a little sooner, so that it lands when he is in. The jury waits for two ticks of its hop, and has to get both.

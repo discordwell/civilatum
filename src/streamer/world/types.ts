@@ -1186,6 +1186,8 @@ export interface Eye {
   shape?: number
   /** What has to stay in sight: the painter lets things that are not solid (a tree's crown) go thin in front of it. ride/eye.ts */
   on?: V3
+  /** 1: whatever has a foot of its own, a flower, a tree, a post, is gone while it stands so near to the eye, nearer than he does, that it would fill the picture. ride/eye.ts */
+  near?: number
   /** The wires of the basket (STUFF.wire) between it and the eye: 0 all there, 1 gone. places/heap/inside.ts */
   open?: number
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
