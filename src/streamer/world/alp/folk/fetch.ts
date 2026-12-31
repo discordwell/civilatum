@@ -102,8 +102,8 @@ function step(me: DawMe, s: State, w: World): void {
       // Whoever sat on him and went down with him is there too.
       liftsOf(w).forEach(({ id }, i) => { const o = meOf(s, id); if (o && o.at[1] > -900 && (o.at[1] < 2 || edge(o.at[0], o.at[2]) < 0) && o.does !== 'rides') Object.assign(o, { at: add(me.to, [Math.cos(i * 2.4 + me.way) * 2.6, 0.1, Math.sin(i * 2.4) * 2.6]), v: [0, 0, 0], does: 'sits', since: s.tick }) })
       say(s, 'jackdaw-sets-down', 2, me.to, 1, DAW)
-      // She comes down before him, a little to his right: there one sees both of them.
-      const side = me.way - 0.95, o: V3 = [me.to[0] + Math.cos(side) * 6.4, me.to[1], me.to[2] - Math.sin(side) * 6.4]
+      // She comes down before him on the path, a little to his left: not across the lens, which is on the other side, and nothing grows there that would hide her.
+      const side = me.way + 0.42, o: V3 = [me.to[0] + Math.cos(side) * 6.8, me.to[1], me.to[2] - Math.sin(side) * 6.8]
       go(me, s, 'looks')
       me.to = [o[0], w.solid.under(o[0], o[1] + 4, o[2])?.y ?? o[1], o[2]]
       me.way = Math.atan2(o[2] - r.at[2], r.at[0] - o[0])
@@ -122,25 +122,25 @@ function draw(me: DawMe, sink: Sink, s: State): void {
   }
   if (me.does === 'leaves') return jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: t > 0.12 ? 1 : 0, flap: stroke, works: t < 1.6 ? 1 : 0.45 + 0.4 * Math.sin(now * 0.9), look: [0, 0, 0], reach: 0 })
   if (me.does === 'looks') {
-    const u = clamp(t / 0.55), k = smooth(u), at: V3 = add(mix(me.from, me.to, k), [0, 1, 0], 2.2 * Math.sin(Math.PI * u) * (1 - 0.4 * u)), yaw = me.yaw + turn(me.way - 0.5 - me.yaw) * k
+    const u = clamp(t / 0.55), k = smooth(u), at: V3 = add(mix(me.from, me.to, k), [0, 1, 0], 2.2 * Math.sin(Math.PI * u) * (1 - 0.4 * u)), yaw = me.yaw + turn(me.way + 0.5 - me.yaw) * k
     const says = t > WORD && t < WORD + 0.32 ? Math.sin(((t - WORD) / 0.32) * Math.PI) : 0, other = smooth((t - 1.9) / 0.16), on = smooth((t - 0.6) / 0.2)
     return jackdaw(sink, { ...base, frame: standing(at, yaw), flies: u < 0.9 ? 1 : 0, flap: stroke * 1.4, works: 1, gape: says, reach: 0, shut: t > 2.55 && t < 2.8 ? 1 : 0,
       // First one eye from quite near, then the word, then the other eye, and a shake of the head.
-      look: [(-0.35 + 1.5 * other + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (0.5 - 0.95 * other) * on] })
+      look: [(0.35 - 1.5 * other + 0.22 * Math.sin((t - 2.6) * 26) * +(t > 2.6 && t < 3)) * on, -0.3 * on - 0.12 * says, (-0.5 + 0.95 * other) * on] })
   }
   const p = him(s), d = sub(add(p, [0, 1, 0], 2), add(me.at, [0, 1, 0], 3.6)), near = flat(p, me.at) < 40, slot = Math.floor(now / 1.4), w = turn(Math.atan2(-d[2], d[0]) - me.yaw), idle = [0.7, -0.9, 0.2, -0.3, 1.1][slot % 5]!
   // Near by she looks at him with the one eye that is on his side.
   jackdaw(sink, { ...base, frame: standing(me.at, me.yaw), flies: 0, flap: 0, works: 0, reach: 0, look: near ? [clamp(w - 1.05, -1.3, 1.3), clamp(Math.atan2(d[1], Math.hypot(d[0], d[2])), -0.6, 0.4), 0.3 * Math.sin(slot * 2.1)] : [idle, 0.05, 0.2 * Math.sin(slot * 1.7)] })
 }
 const blinks = (now: number): number => (now % 2.7 < 0.1 || now % 4.3 < 0.09 ? 1 : 0)
-/** The picture of it: from beside them, low, so that the clouds are below her and the peaks behind. */
+/** The picture of it: from in front of them and to one side, low. So her wings are behind him and never before his face, and behind the two of them is what he has fallen into. */
 function eye(s: State, own: Eye): Eye | null {
   const me = s.cast[DAW] as DawMe | undefined
   if (!me || s.held !== DAW) return null
   const { at, yaw } = s.ride, t = (s.tick - me.since) / 60
   // Until she comes one looks at where he has gone in.
   if (me.does === 'gone') return { ...own, aim: [at[0], T.clouds + 1, at[2]], up: [0, 1, 0] }
-  const mid: V3 = [at[0], at[1] + 4.2, at[2]], out = yaw - 2.05, far = 21 - 3 * smooth(t)
+  const mid: V3 = [at[0], at[1] + 4.2, at[2]], out = yaw - 0.95, far = 19 - 3 * smooth(t)
   return { ...own, at: [mid[0] + Math.cos(out) * far, Math.max(mid[1] - 0.6, T.clouds + 4), mid[2] - Math.sin(out) * far], aim: mid, up: [0, 1, 0], wide: 0.86 }
 }
 export function fetcher(site: Site): void {

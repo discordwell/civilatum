@@ -55,7 +55,7 @@ const FROG_FIGURE = figure({
         return Math.min(blots, Math.hypot((p[0] - 0.12) * 0.55, (p[1] - 1.0 + (0.3 - p[0]) * 0.3) * 1.5, (Math.abs(p[2]) - 0.44) * 0.7) - 0.09)
       },
     },
-    { stuff: 'dark', paint: 'black', bone: 'head', near: 1, line: { path: (t) => { const a = (t * 2 - 1) * 1.42; return roundHead(a, lip(a), -0.003) }, r: (t) => 0.013 * Math.sqrt(Math.max(0.06, 1 - (t * 2 - 1) ** 6)), steps: 34, sides: 6 } },
+    { stuff: 'dark', paint: 'black', bone: 'head', near: 1, line: { path: (t) => { const a = (t * 2 - 1) * 1.42; return roundHead(a, lip(a), -0.003) }, r: (t) => 0.0095 * Math.sqrt(Math.max(0.06, 1 - (t * 2 - 1) ** 6)), steps: 34, sides: 6 } },
     { stuff: 'dark', paint: 'black', bone: 'head', pair: true, near: 1, bead: { at: roundHead(0.24, 0.99, -0.004), r: [0.018, 0.013, 0.01], out: [0.8, 0.5, 0.35] } },
     { stuff: 'pearl', paint: ['lid', 'gold'], bone: 'eyeR', pair: true, table: 'eye', worn: 1, bead: { at: EYE, r: [0.19, 0.185, 0.15], out: [0.7, 0.1, 0.7] } },
     limb('thighR', THIGH, 0.175, 0.1), limb('shinR', SHIN, 0.105, 0.062),

@@ -1,4 +1,5 @@
 // The named states, each played to by a script through every system at once.
+import { afterwards } from './afterwards'
 import { expect, it } from 'vitest'
 import { createGame } from './core'
 import { FIXTURES, fixtureState } from './fixtures'
@@ -18,6 +19,7 @@ it('every named fixture is still the state its name promises', () => {
     summary: (s) => s.clock.phase === 'summary',
     ready: (s) => s.clock.phase === 'live' && readyShown(s),
     won: (s) => s.clock.phase === 'won',
+    after: (s) => s.clock.phase === 'live' && afterwards(s) && s.clock.day === s.clock.score!.day + 1,
     floored: (s) => s.clock.phase === 'offline' && s.money.balance === 0 && s.clock.deadStreak > 0,
     agents: (s) => s.clock.phase === 'live' && s.agents.terminals.filter((t) => t.job && !t.job.held).length >= 2,
     crash: (s) => s.agents.terminals[0]?.scene?.kind === 'crash' && s.lights.on?.cue === 'crash',

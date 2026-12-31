@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { CRASHES } from '../../../content/coding'
+import { afterwards } from '../../../sim/afterwards'
 import { AGENTS, termOf } from '../../../sim/systems/agents'
 import type { Line, Terminal } from '../../../sim/systems/agents/types'
 import type { TermId } from '../../../sim/systems/desk/types'
@@ -18,6 +19,7 @@ import { faceNow, grownOver } from '../camCover'
 import type { Cover } from '../camCover'
 import type { BodyProps } from '../types'
 import { AskCard, TurnCard, Whole } from './asks'
+import { ChairBody } from './DeckChair'
 import { finishedIn, flashOf, flashSec, installAgentsEvents } from './events'
 import { Finish, InLine, Left, PromptLine, Slip, Tools, Work, handsSay, headName } from './parts'
 import { Crash } from './scenes/Crash'
@@ -259,7 +261,12 @@ const LEAST_BESIDE = 170
 /** What asks needs more: its words are large, and Claude stands by the answers. */
 const LEAST_ASK = 240
 
-export default function TerminalBody({ pane, focused }: BodyProps) {
+export default function TerminalBody(p: BodyProps) {
+  const s = useGame()
+  return afterwards(s) ? <ChairBody s={s} pane={p.pane} focused={p.focused} /> : <Session {...p} />
+}
+
+function Session({ pane, focused }: BodyProps) {
   const s = useGame()
   const typist = useTypist(pane as TermId)
   const box = useRef<HTMLDivElement>(null)

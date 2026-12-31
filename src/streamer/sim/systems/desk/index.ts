@@ -3,7 +3,7 @@
 import type { Action, GameState, System } from '../../types'
 import { emit } from '../../util'
 import { dayOne } from '../../dayOne'
-import { addPane as addTo, applyDeskAction, dayOneDesk, shownOn } from './layout'
+import { addPane as addTo, afterDesk, applyDeskAction, dayOneDesk, shownOn } from './layout'
 import type { DeskAction, PaneId } from './types'
 
 export { CUTS, beforeMail, PANE_KINDS, SOURCES, deskProblems, hasPane, isGamePane, kindOf, layoutOf, letterOpen, noSources, onAir, rowOf, shownOn } from './layout'
@@ -45,6 +45,9 @@ export function fillFace(s: GameState, fill: boolean): void {
 export function giveKeys(s: GameState, pane: PaneId): void {
   if (s.desk.focus !== pane) applyDeskAction(s.desk, { type: 'desk/focus', pane })
 }
+
+/** The desk of the days after his game is out (sim/afterwards.ts). */
+export const goesOnDesk = (s: GameState): void => afterDesk(s.desk)
 
 /** A pane appears on the desk: the Roblox window with the first build, a terminal as it opens. The first terminal has the keys. */
 export function addPane(s: GameState, pane: PaneId): void {

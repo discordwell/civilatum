@@ -1,6 +1,7 @@
 // The audience system: what the frame shows, times how the player engages, is the stream's entertainment S. Interest
 // follows S within about ten seconds, viewers follow interest and leave twice as fast as they come back, and fans
 // carry the channel from day to day (SPEC 4). Moments open short windows where a reaction moves interest at once.
+import { afterwards } from '../../afterwards'
 import { dayOne, firstDesk, inLessons, lessonUp } from '../../dayOne'
 import type { GameState, System } from '../../types'
 import { clamp, emit } from '../../util'
@@ -23,6 +24,9 @@ import type { AudienceDay, AudienceInputs, Deed, MomentKind, MoodBand } from './
 export { AUDIENCE }
 
 const T = AUDIENCE
+
+/** No channel is bigger than this. */
+const fanCap = (s: GameState): number => (afterwards(s) ? T.fanCapAfter : T.fanCap)
 
 export const DEFAULT_INPUTS: AudienceInputs = {
   progress: 0,
@@ -176,7 +180,7 @@ export const audienceSystem: System = {
     const tau = dead ? T.deadViewTau : vTarget > a.viewers ? T.viewTauUp : T.viewTauDown
     a.viewers += (vTarget - a.viewers) * Math.min(1, dt / tau)
     if (dead) a.fans -= a.fans * T.deadUnfollow * dt
-    else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / T.fanCap) * dt
+    else if (a.viewers > a.fans) a.fans += T.followRate * (a.viewers - a.fans) * (1 - a.fans / fanCap(s)) * dt
     else if (!a.inputs.held) a.fans -= T.unfollowRate * (a.fans - a.viewers) * dt
     a.fans += comeback(s) * dt
     for (const b of a.bursts) {
@@ -184,7 +188,7 @@ export const audienceSystem: System = {
       a.fans += b.perSec * dt * (b.follow ?? T.burstFollow)
     }
     a.bursts = a.bursts.filter((b) => now + dt / 2 < b.until)
-    a.fans = clamp(a.fans, T.fanFloor, T.fanCap)
+    a.fans = clamp(a.fans, T.fanFloor, fanCap(s))
     leaveInSilence(s, dt)
 
     const d = a.today
@@ -215,7 +219,7 @@ export const audienceSystem: System = {
   onDayEnd(s) {
     const a = s.audience
     const before = a.fans
-    a.fans = Math.min(T.fanCap, a.fans * (1 + a.fanBonus))
+    a.fans = Math.min(fanCap(s), a.fans * (1 + a.fanBonus))
     a.today.bonusFans = a.fans - before
     // (user, 2026-12-19) "If you really run dead streams and burn yourself into poverty you just lose audience each
     // time": a stream chat left costs a share of the fans at once, every time, down to the floor. It is the whole
@@ -382,6 +386,8 @@ export function sourceValue(s: GameState, src: Source): number {
     case 'terminal':
       return codeValue(s, codeShows(s))
     case 'roblox': {
+      // (user, 2026-12-31) "a version of the mouse game that is super polished and people like watching": it wears off neither in a day nor over many.
+      if (afterwards(s)) return i.playtesting && inHand(s) ? T.finishedPlayed : T.finishedWatched
       // (user, 2026-12-20) "honestly if you move towards playtests when your game is actually getting good THIS IS
       // TOTALLY FINE AND GOOD EMERGENT GAMEPLAY". Measured (notes/build-busy-w3l.md, item 2): a late build (7,000
       // points and up) played well by a talking player settles chat above code with a job at work, and level with or
@@ -402,6 +408,8 @@ export function sourceValue(s: GameState, src: Source): number {
       return T.chatValue
     case 'inbox':
       return T.inboxValue
+    case 'shop':
+      return T.shopValue
     case 'empty':
       return 0
   }
@@ -448,6 +456,7 @@ const codeOn = (s: GameState): boolean => s.audience.inputs.codeCan || s.audienc
 function codeValue(s: GameState, shows: boolean): number {
   const code = T.codeBase + T.codeFresh * s.audience.novelty.code
   const own = shows ? code : Math.min(code, T.chatValue)
+  if (afterwards(s)) return T.chatValue // somebody lies there in a deck chair
   return own + (T.guestsCode - own) * s.audience.glow
 }
 
@@ -485,7 +494,7 @@ const typesOver = (s: GameState): boolean => s.senses.line.open !== null
  */
 export function onTrip(s: GameState): boolean {
   const f = s.desk.focus
-  if (f === 'chat' || f === 'inbox' || typesOver(s)) return true
+  if (f === 'chat' || f === 'inbox' || f === 'shop' || typesOver(s)) return true
   const since = Math.max(s.agents.lastKeyAt, s.deadwatch.awayFrom ?? -Infinity)
   return f.startsWith('term:') && s.clock.sec - since <= T.tripKeySec
 }
@@ -817,7 +826,7 @@ export function viewerBurst(s: GameState, share: number, sec: number, follow?: n
 }
 
 /** So many follow the channel now. */
-export const gainFans = (s: GameState, n: number): void => void (s.audience.fans = Math.min(T.fanCap, s.audience.fans + n))
+export const gainFans = (s: GameState, n: number): void => void (s.audience.fans = Math.min(fanCap(s), s.audience.fans + n))
 
 /** Fans grow by `share` when today's stream ends (the guests' +10%); the biggest bonus asked for today counts. */
 export function fanBonusTonight(s: GameState, share: number): void {

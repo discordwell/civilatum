@@ -1,0 +1,500 @@
+/* The shop's page of his game: a card in the work row (card.tsx) and a page on the stream (body.tsx). Copper and aubergine, which nothing else on the desk is; what
+   somebody has just written is a slip of paper, the lightest thing under the stream for as long as it is news. */
+.sm-place.shop,
+.sh-page {
+  --copper: #ffb78f;
+  --copper-2: #d9825a;
+  --paper: #fbf3e2;
+  --paper-ink: #2b1c1a;
+  color: #fff6ea;
+  background: linear-gradient(104deg, #47271f 0%, #2f1f29 46%, #1f1d2c 100%);
+}
+.sm-place.shop {
+  container: shop / size;
+  padding: 0;
+  gap: 0;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 183, 143, 0.2), 0 18px 34px -18px rgba(0, 0, 0, 0.7);
+}
+.sm-place.shop.focus {
+  box-shadow: inset 0 0 0 2.5px #fff;
+}
+.sm-place.shop.focus::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2.5px #fff;
+  pointer-events: none;
+}
+
+/* ---------- whose page it is ---------- */
+.sh-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  height: 23%;
+  padding: 0 calc(var(--t14) * 0.95);
+  font-size: var(--t14);
+  line-height: 1;
+  white-space: nowrap;
+}
+.sh-head .shop {
+  font-size: 1.05em;
+  font-weight: 850;
+  font-stretch: 122%;
+  letter-spacing: 0.05em;
+  color: var(--copper);
+}
+.sh-head .game {
+  padding-left: 0.65em;
+  border-left: 1px solid rgba(255, 246, 234, 0.25);
+  font-size: 1.1em;
+  font-weight: 800;
+  font-stretch: 112%;
+}
+.sh-head em {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 750;
+  color: #ffd98a;
+}
+.sh-kettle {
+  flex: none;
+  width: 1.9em;
+  height: 1.8em;
+  color: var(--copper);
+  overflow: visible;
+}
+.sh-kettle .steam {
+  transform-origin: 5px 16px;
+  animation: sh-steam 3.2s ease-in-out infinite;
+}
+@keyframes sh-steam {
+  0%,
+  100% {
+    transform: none;
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(1px, -2px) scale(1.12);
+    opacity: 0.45;
+  }
+}
+.sh-laurel {
+  width: 0.8em;
+  height: 1.35em;
+}
+
+/* ---------- the three numbers ---------- */
+.sh-numbers {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  align-items: center;
+  background: rgba(14, 9, 16, 0.32);
+}
+.sh-numbers > span {
+  display: grid;
+  justify-items: center;
+  gap: 0.18em;
+  line-height: 1;
+}
+.sh-numbers > span + span {
+  border-left: 1px solid rgba(255, 246, 234, 0.13);
+}
+.sh-n {
+  display: flex;
+  overflow: hidden;
+  font-family: var(--sm-mono);
+  font-size: min(calc(var(--t20) * 1.06), 7.2cqi);
+  font-weight: 700;
+  font-stretch: 88%;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+}
+.sh-n i {
+  font-style: normal;
+  animation: sh-roll 320ms var(--sm-ease);
+}
+.sh-n .comma {
+  margin: 0 -0.14em;
+  animation: none;
+}
+@keyframes sh-roll {
+  from {
+    transform: translateY(95%);
+    opacity: 0;
+  }
+}
+.sh-numbers small {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: var(--t12);
+  font-weight: 600;
+  color: #dcc3b8;
+}
+.sh-sign {
+  width: 1.05em;
+  height: 1.05em;
+}
+.sh-on {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--sm-good);
+  box-shadow: 0 0 0 0.22em rgba(79, 224, 164, 0.2);
+}
+
+/* ---------- a review ---------- */
+.sh-last {
+  position: relative;
+  flex: 0 0 43%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.sh-slip {
+  display: grid;
+  grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
+  column-gap: calc(var(--t14) * 0.8);
+  align-items: center;
+  color: var(--paper-ink);
+  background: var(--paper);
+}
+.sh-last > .sh-slip {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--t14) * 0.45) calc(var(--t14) * 0.95) calc(var(--t14) * 0.45) calc(var(--t14) * 0.7);
+}
+.sh-last > .came {
+  animation: sh-comes 420ms cubic-bezier(0.2, 1.25, 0.4, 1), sh-news 6s 2.5s ease-in forwards;
+}
+.sh-last > .gone {
+  background: #d9cdb9;
+  animation: sh-goes 420ms ease-in forwards;
+}
+@keyframes sh-comes {
+  from {
+    transform: translateY(104%) rotate(1.6deg);
+  }
+}
+@keyframes sh-goes {
+  to {
+    transform: translateY(-104%);
+  }
+}
+/* It is no news any more, and the mouse is brighter than it. */
+@keyframes sh-news {
+  to {
+    background: #d9cdb9;
+  }
+}
+.sh-thumb {
+  width: auto;
+  height: calc(var(--t20) * 2.3);
+  aspect-ratio: 1;
+  align-self: center;
+}
+.sh-slip .said {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  min-width: 0;
+}
+.sh-thumb .deep {
+  fill: #16694a;
+}
+.sh-thumb .face {
+  fill: #3fc48c;
+  stroke: #0f5a3d;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sh-thumb .cuff {
+  fill: #1f8f64;
+}
+.sh-thumb.down .deep {
+  fill: #8c2f24;
+}
+.sh-thumb.down .face {
+  fill: #ef7a63;
+  stroke: #7c251b;
+}
+.sh-thumb.down .cuff {
+  fill: #b9483a;
+}
+.sh-last > .came .sh-thumb,
+.sh-list > .came .sh-thumb {
+  animation: sh-thumbs 520ms 160ms cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+@keyframes sh-thumbs {
+  from {
+    transform: rotate(-38deg) scale(0.4);
+  }
+}
+.sh-slip small {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--t12);
+  line-height: 1.25;
+  white-space: nowrap;
+  color: #7a5f52;
+}
+.sh-slip small b {
+  flex: 0 1 auto;
+  min-width: 4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 750;
+  color: #a4502d;
+}
+.sh-slip small span {
+  flex: none;
+}
+.sh-slip small time {
+  margin-left: auto;
+}
+.sh-slip .line {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  font-weight: 720;
+  line-height: 1.13;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* ---------- in a small place ---------- */
+@container shop (max-width: 470px) {
+  .sh-head em .sh-laurel {
+    display: none;
+  }
+}
+@container shop (max-width: 400px) {
+  .sh-head .shop {
+    display: none;
+  }
+  .sh-head .game {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+@container shop (max-width: 330px) {
+  .sh-numbers > span:nth-child(3),
+  .sh-head em {
+    display: none;
+  }
+  .sh-numbers {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container shop (max-width: 230px) {
+  .sh-numbers > span:nth-child(1) {
+    display: none;
+  }
+  .sh-numbers {
+    grid-template-columns: 1fr;
+  }
+}
+/* Beside the open mail there is room for its kettle. */
+.sm-place.shop.small {
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--t20) * 1.1);
+}
+
+/* ---------- the page on the stream ---------- */
+.sh-page {
+  position: absolute;
+  inset: 0;
+  container: shop / size;
+  display: flex;
+  flex-direction: column;
+}
+.sh-top {
+  flex: 0 0 41%;
+  position: relative;
+  display: flex;
+}
+.sh-about {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 52%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 1.5cqi 0 1.5cqi 1.2cqi;
+}
+.sh-page .sh-head {
+  flex-wrap: wrap;
+  height: auto;
+  row-gap: 0.55em;
+  font-size: calc(var(--t20) * 1.05);
+}
+.sh-page .sh-head em {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: min(calc(var(--t32) * 1.02), 3.3cqi);
+  font-weight: 800;
+}
+.sh-page .sh-numbers {
+  flex: none;
+  background: none;
+}
+.sh-page .sh-n {
+  font-size: min(calc(var(--t32) * 0.95), 3.1cqi);
+}
+.sh-page .sh-numbers small {
+  font-size: calc(var(--t14) * 1.08);
+}
+.sh-art {
+  position: absolute;
+  inset: 0 0 0 46%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%);
+  mask-image: linear-gradient(90deg, transparent, #000 26%);
+}
+.sh-list {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1.45fr repeat(3, 1fr);
+}
+.sh-list > .sh-slip {
+  min-height: 0;
+  padding: 0.7cqi calc(var(--t20) * 1.1);
+  column-gap: calc(var(--t20) * 0.9);
+}
+.sh-list > .first {
+  animation: sh-comes 420ms cubic-bezier(0.2, 1.25, 0.4, 1);
+}
+.sh-list > .old {
+  color: #fff2e6;
+  background: none;
+  border-top: 1px solid rgba(255, 246, 234, 0.12);
+  animation: sh-down 420ms var(--sm-ease);
+}
+.sh-list > .old .line {
+  font-weight: 620;
+}
+.sh-list > .old small,
+.sh-list > .old small b {
+  color: #dcb7a4;
+}
+.sh-list > .old .sh-thumb {
+  height: calc(var(--t20) * 1.7);
+}
+@keyframes sh-down {
+  from {
+    transform: translateY(-60%);
+    opacity: 0;
+  }
+}
+/* On a small stream the numbers have the width they need, and the picture what is left. */
+@container shop (max-width: 760px) {
+  .sh-page:not(.half, .narrow) .sh-about {
+    flex-basis: 64%;
+  }
+  .sh-page:not(.half, .narrow) .sh-art {
+    left: 60%;
+  }
+}
+/* What he would read out loud now. */
+.sh-list > .read {
+  box-shadow: inset 5px 0 0 var(--copper);
+}
+.sh-slip small {
+  max-width: 100%;
+}
+/* Your face stands over a corner of it: the lines beside that end before it. */
+.sh-page.right .sh-list > .sh-slip {
+  padding-right: calc(var(--face) + var(--t20) * 0.6);
+}
+.sh-page.left .sh-list > .sh-slip {
+  padding-left: calc(var(--face) + var(--t20) * 0.6);
+}
+/* Enter reads that one. */
+.sh-slip small .sh-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-left: auto;
+  font-weight: 700;
+  color: inherit;
+}
+.sh-slip small .sh-read + time {
+  display: none;
+}
+.sh-slip small .sm-cap {
+  overflow: visible;
+}
+.sh-page:is(.half, .narrow) .sh-list {
+  grid-template-rows: 1.45fr repeat(2, 1fr);
+}
+.sh-page:is(.half, .narrow) .sh-art {
+  display: none;
+}
+.sh-page:is(.half, .narrow) .sh-about {
+  flex-basis: 100%;
+  padding-right: 1.2cqi;
+}
+.sh-page:is(.half, .narrow) .sh-head em {
+  font-size: min(var(--t32), 6cqi);
+}
+.sh-page:is(.half, .narrow) .sh-n {
+  font-size: min(calc(var(--t20) * 1.2), 6cqi);
+}
+.sh-page:is(.half, .narrow) .sh-slip :is(time, small > span:not(.sh-read)) {
+  display: none;
+}
+.sh-page:is(.half, .narrow) .sh-numbers small {
+  font-size: var(--t12);
+}
+/* A narrow one has its width for the words. */
+@container shop (max-width: 300px) {
+  .sh-list > .sh-slip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2px calc(var(--t14) * 0.8);
+  }
+  .sh-list .sh-thumb {
+    display: none;
+  }
+  .sh-slip small .sh-read {
+    font-size: 0;
+    gap: 0;
+  }
+}
+.sh-page.narrow:is(.left, .right) .sh-top {
+  flex-basis: 35%;
+}
+.sh-page.narrow:is(.left, .right) .sh-list {
+  grid-template-rows: 1fr;
+  padding-bottom: var(--face-h);
+}
+.sh-page.narrow:is(.left, .right) .sh-list > .sh-slip {
+  padding-inline: calc(var(--t14) * 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-kettle .steam,
+  .sh-n i,
+  .sh-slip,
+  .sh-slip .sh-thumb {
+    animation: none !important;
+  }
+  .sh-last > .gone {
+    display: none;
+  }
+}

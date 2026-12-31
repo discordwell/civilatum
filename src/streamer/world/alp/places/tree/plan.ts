@@ -1,3 +1,4 @@
+import { hills } from '../../../land/noise'
 import { add, clamp, cross, dot, mix3, mul, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 
 // The old apple tree: where everything of it is. Metres of the map; the numbers that several files need are only here.
@@ -11,14 +12,14 @@ const DEG = Math.PI / 180
 
 /** The foot of the trunk, and where it forks. It leans towards the valley. */
 export const FOOT: V3 = [-190, 45.4, -37]
-export const FORK = 21
+export const FORK = 19
 /** Its middle so many metres over its foot. */
 export function axis(h: number): V3 {
-  const u = Math.max(h, 0) / FORK, k = u ** 1.35
-  return [FOOT[0] + 1.3 * k + 0.35 * Math.sin(u * 4), FOOT[1] + h, FOOT[2] + 3.4 * k]
+  const u = Math.max(h, 0) / FORK, k = u ** 1.25
+  return [FOOT[0] + 2.1 * k + 0.75 * Math.sin(u * 4.4), FOOT[1] + h, FOOT[2] + 6 * k + 0.5 * Math.sin(u * 5)]
 }
 /** How thick it is there, without its roots, its ribs and its road. */
-export const girth = (h: number): number => 3 + 1.7 * Math.exp(-Math.max(h, 0) / 2.4) + 0.35 * clamp((h - 15) / 6)
+export const girth = (h: number): number => 3 + 1.9 * Math.exp(-Math.max(h, 0) / 2.6) + 0.5 * clamp((h - 12) / 6)
 /** A point beside the middle of the trunk: `round` in degrees from the east over the south, `r` metres out. */
 export const beside = (h: number, round: number, r: number): V3 => {
   const o = axis(h)
@@ -26,7 +27,7 @@ export const beside = (h: number, round: number, r: number): V3 => {
 }
 
 /** A line of points, round; with how thick what follows it is at each of them. */
-export interface Limb { id: string; at: readonly V3[]; r: readonly number[] }
+export interface Limb { id: string; at: readonly V3[]; r: readonly number[]; /** How much it wanders, 1 as the others do. */ calm?: number }
 export interface Bit { at: V3; go: V3; r: number; /** Metres from its beginning. */ d: number }
 const lines = new WeakMap<Limb, Bit[]>()
 /** The line every half metre. */
@@ -43,7 +44,13 @@ export function along(l: Limb): readonly Bit[] {
     fine.push({ at, r: r[i]! + (r[i + 1]! - r[i]!) * u, d })
   }
   fine.push({ at: p.at(-1)!, r: r.at(-1)!, d: d + Math.hypot(...sub(p.at(-1)!, fine.at(-1)!.at)) })
-  const long = fine.at(-1)!.d, n = Math.max(2, Math.round(long * 2)), out: Bit[] = []
+  // No branch goes straight: each wanders a little on its way, as buds have died and others have gone on.
+  const all = fine.at(-1)!.d, seed = l.id.length * 7 + l.id.charCodeAt(0), own = l.calm ?? 1
+  for (const f of fine) {
+    const k = own * Math.min(1, f.d / 7, (all - f.d) / 5) * (0.35 + f.r * 0.3)
+    f.at = [f.at[0] + hills(f.d / 5.3, seed, 1) * k, f.at[1] + hills(f.d / 6.1, seed, 2) * k * 0.8, f.at[2] + hills(f.d / 4.9, seed, 3) * k]
+  }
+  const long = all, n = Math.max(2, Math.round(long * 2)), out: Bit[] = []
   for (let i = 0, j = 0; i <= n; i++) {
     const to = (i / n) * long
     while (j < fine.length - 2 && fine[j + 1]!.d < to) j++
@@ -62,27 +69,32 @@ export function bitAt(l: Limb, d: number): Bit {
 export const topAt = (l: Limb, d: number): V3 => { const { at, go, r } = bitAt(l, d); return add(at, unit(add([0, 1, 0], go, -go[1])), r) }
 
 const K = axis(FORK)
-const limb = (id: string, at: readonly V3[], r: readonly number[]): Limb => ({ id, at: [axis(FORK - 3.4), ...at], r: [r[0]! * 1.05, ...r] })
+/** Out of the fork, or out of another limb so many metres from its beginning. */
+const limb = (id: string, at: readonly V3[], r: readonly number[], calm = 1): Limb => ({ id, at: [axis(FORK - 3.4), K, ...at], r: [r[0]! * 1.05, ...r], calm })
+const off = (from: Limb, d: number, id: string, at: readonly V3[], r: readonly number[]): Limb => ({ id, at: [bitAt(from, d - 2).at, bitAt(from, d).at, ...at], r: [r[0]! * 0.9, ...r] })
 /** The great limb: the swing hangs from it, and its end is so heavy that somebody has put a pole under it. */
-export const GREAT = limb('great', [K, [-193.4, 73.4, -30.3], [-199.2, 81, -25.4], [-206.2, 86, -19.7], [-213, 87, -13.8], [-219.4, 85.6, -8.6], [-226, 80.8, -4.6], [-231.4, 73.5, -2.2]], [2, 1.75, 1.45, 1.22, 1.05, 0.8, 0.42, 0.12])
+export const GREAT = limb('great', [[-193, 71.5, -28.4], [-199.2, 80.4, -24.6], [-206.2, 86, -19.7], [-213, 87, -13.8], [-219.4, 85.6, -8.6], [-226, 80.8, -4.6], [-231.4, 73.5, -2.2]], [2, 1.75, 1.45, 1.22, 1.05, 0.8, 0.42, 0.12], 0.5)
 /** Towards the valley. Its last metres are a twig that gives, and at the end of that hangs the bell. */
-export const BELL = limb('bell', [K, [-184.4, 69, -29.2], [-177.4, 72.2, -22.6], [-170.4, 75, -15.8], [-164.6, 76.9, -10.2], [-159.6, 77.8, -5.4], [-154.6, 77.6, -0.8]], [1.8, 1.5, 1.2, 1, 0.8, 0.5, 0.22])
+export const BELL = limb('bell', [[-183, 65.8, -26.6], [-176.6, 68.8, -20.8], [-170, 72.2, -15], [-164.4, 74.8, -9.8], [-159.6, 76.6, -5.2], [-154.6, 77, -0.6]], [1.9, 1.6, 1.25, 1.02, 0.8, 0.5, 0.22], 0.25)
 /** So many metres before its end it begins to give. */
 export const GIVES = 13
 /** Low, to the east: the hut's washing line is tied to its end. */
-export const LOW = limb('low', [[-187.4, 64.8, -34], [-179, 66.6, -31.8], [-168, 66.4, -28.4], [-156, 64.4, -24.4], [-147, 62.9, -21.8], [-140, 62, -20]], [1.7, 1.35, 1.1, 0.85, 0.6, 0.36])
+export const LOW: Limb = { id: 'low', at: [axis(FORK - 3), [-186.2, 62.8, -31.9], [-179, 65.7, -31.2], [-168, 66.2, -28.2], [-156, 64.4, -24.4], [-147, 62.7, -21.8], [-140, 62, -20]], r: [1.7, 1.65, 1.35, 1.1, 0.85, 0.6, 0.36], calm: 0.4 }
 export const LINE: V3 = [-140, 62, -20]
+const NORTH = limb('north', [[-189.6, 73, -39], [-195, 84.6, -51], [-197, 93, -62], [-196, 92, -72]], [1.7, 1.4, 0.95, 0.55, 0.2])
+const UP = limb('up', [[-186.4, 76, -31.4], [-184.6, 91, -30.6], [-187.6, 108, -28], [-186.4, 121, -27.4]], [2, 1.65, 1.1, 0.6, 0.16])
 /** Those that only carry leaves. */
 export const OTHERS: readonly Limb[] = [
-  limb('north', [K, [-191, 77, -42.5], [-195, 88, -53], [-197, 95, -63], [-196, 93, -72]], [1.7, 1.35, 0.95, 0.55, 0.2]),
-  limb('west', [K, [-197.5, 76, -39], [-209, 86, -44.5], [-218, 86, -49.5], [-224.5, 76, -53], [-226.5, 65, -54.5]], [1.6, 1.25, 0.9, 0.6, 0.32, 0.12]),
-  limb('north-east', [K, [-181, 77, -42], [-171.5, 87, -51], [-162, 90, -58.5], [-155, 84, -63]], [1.6, 1.25, 0.85, 0.5, 0.16]),
-  limb('up', [K, [-188.4, 81, -34.4], [-186, 96, -31], [-187.6, 110, -28.6], [-186.4, 121, -27.4]], [2, 1.5, 1.05, 0.6, 0.16]),
-  limb('south', [K, [-190, 78, -26], [-188.6, 91, -17.4], [-190, 100, -8.4], [-193.5, 100, 0.4]], [1.5, 1.15, 0.85, 0.5, 0.16]),
-  limb('south-west', [K, [-194.8, 83, -30.4], [-203.6, 98, -26.4], [-212.4, 106, -22.8], [-220, 105, -20]], [1.4, 1.1, 0.75, 0.42, 0.14]),
-  limb('east', [K, [-182.8, 80, -33], [-172.8, 91, -31.4], [-161.4, 96, -31], [-151.6, 91, -29.4]], [1.6, 1.2, 0.8, 0.45, 0.14]),
+  NORTH, UP,
+  { id: 'west', at: [axis(11.4), axis(13), [-193.4, 64.5, -36.6], [-203, 77, -42], [-213.6, 83.6, -47.6], [-222, 77, -52], [-226, 65, -54.5]], r: [1.2, 1.35, 1.2, 0.95, 0.62, 0.34, 0.12] },
+  off(NORTH, 11, 'north-east', [[-184, 82, -51], [-171.5, 89, -56], [-160, 88, -61], [-154, 81, -63.5]], [1.2, 1, 0.75, 0.42, 0.14]),
+  off(GREAT, 10.5, 'south', [[-192, 87, -20], [-189, 97, -11.4], [-193.5, 100.6, 0.4]], [1.25, 1.05, 0.6, 0.16]),
+  off(GREAT, 19, 'south-west', [[-207, 97.4, -26.4], [-214.4, 106, -24.8], [-222, 104, -24]], [1.05, 0.8, 0.42, 0.14]),
+  off(UP, 12, 'east', [[-180, 87, -30], [-170, 95, -31.4], [-158, 97, -31], [-150, 91, -29.4]], [1.35, 1.15, 0.8, 0.45, 0.14]),
 ]
-export const LIMBS: readonly Limb[] = [GREAT, BELL, LOW, ...OTHERS]
+/** The bough over the end of that twig: from it hangs the bell, before the face of whoever has got there. */
+export const OVER: Limb = { id: 'over', at: [bitAt(BELL, 33).at, bitAt(BELL, 35).at, [-165.4, 81, -12.4], [-161, 86.4, -8.2], [-155.8, 86, -2.4], [-153.4, 80.6, 0.5]], r: [0.6, 0.55, 0.42, 0.3, 0.2, 0.12], calm: 0.3 }
+export const LIMBS: readonly Limb[] = [GREAT, BELL, LOW, OVER, ...OTHERS]
 
 // ---- the swing
 
@@ -107,26 +119,29 @@ export function offSwing(p: V3): number {
 
 // ---- the road round the trunk
 
-/** A scar of lightning that has healed: it winds up the trunk as its grain does, a groove of bare wood between two lips of bark. From where to where it goes round, in degrees, how high it lies over the foot there, and how far out its middle is. */
-export const ROAD = { from: 222, to: 222 + 842, low: 0.5, high: 19.6, out: 4.55, half: 1.35 } as const
-/** Its middle at so much of its length, 0 to 1, and which way it goes there. */
-export function roadAt(u: number): V3 {
-  const round = ROAD.from + (ROAD.to - ROAD.from) * u, h = ROAD.low + (ROAD.high - ROAD.low) * u
-  return beside(h, round, ROAD.out + 1.5 * clamp(1 - u / 0.07) ** 2)
+/** A honeysuckle has gone round it since before anybody can remember, as thick as a leg by now and grown into its bark: its back is the way up. From where to where it goes round, in degrees, and how high its middle lies over the foot there. */
+export const VINE = { from: 226, to: 226 + 838, low: -0.1, high: 18.3, thick: [0.86, 0.62] } as const
+/** Its middle at so much of its length, 0 to 1; and how thick it is there. */
+export function vineAt(u: number): { at: V3; r: number } {
+  const round = VINE.from + (VINE.to - VINE.from) * u, h = VINE.low + (VINE.high - VINE.low) * u, r = VINE.thick[0] + (VINE.thick[1] - VINE.thick[0]) * u
+  return { at: beside(h, round, girth(h) + r * 0.62 + 0.12 * Math.sin(u * 31)), r }
 }
+/** Its back. */
+export const roadAt = (u: number): V3 => { const { at, r } = vineAt(u); return [at[0], at[1] + r, at[2]] }
 
 /** The hollow at the foot of the trunk, and the hole over it where the owl sleeps: which way they look, how high, and half as wide and as high as they are. */
-export const HOLLOW = { round: 184, h: 2.5, wide: 1.55, high: 3.2 } as const
-export const HOLE = { round: 178, h: 11.9, wide: 1.5, high: 1.9 } as const
+export const HOLLOW = { round: 176, h: 2.3, wide: 1.5, high: 3.1 } as const
+export const HOLE = { round: 192, h: 11.2, wide: 1.35, high: 1.75 } as const
 
 // ---- what people have left
 
 /** The forked pole: its foot, and where the limb lies in it. */
 export const POLE = { foot: [-219.6, 0, -6.6], top: [-216.6, 85.2, -10.9] } as const satisfies Record<string, V3>
-/** The ladder: the middle of its foot on the ground, of its last rung, half as wide as it is there. Its last rung lies over two limbs. */
-export const LADDER = { foot: [-172.6, 0, -19.4], top: [-181.2, 69, -29.4], half: [3.3, 2.7] } as const
-export const BASKET: V3 = [-201, 0, 6]
+/** The ladder: somebody has laid it from the bank into the tree. One of its poles lies over the low limb and ends on the one with the bell: on that one gets across. From where to where that is; and how far it goes on beyond, down to the bank. */
+export const POLE_OF: readonly [from: V3, to: V3] = [topAt(LOW, 9), topAt(BELL, 12.4)]
+export const LADDER = { beyond: 1.1, down: 70, wide: 5.2, foot: 6.2, r: 0.46 } as const
+/** Where whoever lets go of the swing at its highest comes down. */
+export const BASKET: V3 = [-188.5, 0, 4]
 /** The bee hives, on two beams, their boards to the sun. */
 export const HIVES = { x: -161, z: 13, yaw: -Math.PI / 4 } as const
-export const lerp3 = mix3
 export { add, clamp, cross, dot, mul, sub, unit, type V3 }
