@@ -26,6 +26,7 @@ export const LIGHTS: Readonly<Record<Style, Weather>> = {
   card: { ...day, top: hex(0xd5d2cb), low: hex(0xe9e6df), sun: toSun(2.4, 0.86), glow: [1.08, 1.04, 0.97], shade: [0.72, 0.7, 0.74], haze: [60, 420], clouds: 0.6 },
   toy: { ...day, top: hex(0x1a86f2), low: hex(0xb9e9ff), sun: toSun(2.6, 1), glow: [1.14, 1.11, 1.02], shade: [0.68, 0.78, 1.04], haze: [80, 760], clouds: 0.75 },
   sunset: { ...day, top: hex(0x5a2a86), low: hex(0xffb04a), sun: toSun(-0.5, 0.2), glow: [1.28, 0.9, 0.62], shade: [0.62, 0.45, 0.8], haze: [40, 440], clouds: 0.5 },
+  alp: { ...day, top: hex(0x3576d2), low: hex(0xfbdcb8), sun: toSun(0.7, 0.4), glow: [1.16, 1, 0.8], shade: [0.5, 0.58, 0.84], haze: [110, 900], clouds: 0.25 },
   storm: { ...day, top: hex(0x43306e), low: hex(0xe0583c), sun: toSun(0.35, 0.3), glow: [1.12, 0.7, 0.55], shade: [0.5, 0.42, 0.66], haze: [30, 400], clouds: 1, rain: 0.7 },
 }
 
@@ -38,6 +39,7 @@ interface Mood { high: number; sun: number; warm: RGB; dome: number; cool: RGB; 
 const film: Mood = { high: 0.46, sun: 1.9, warm: [1.2, 0.96, 0.64], dome: 1, cool: [1.05, 1.02, 0.92], film: 0.56, dust: 1, air: 1.55, gold: 0.12 }
 const MOODS: Readonly<Record<Style, Mood>> = {
   trash: film,
+  alp: { ...film, high: 0.7 },
   grey: { high: 0.7, sun: 0.95, warm: [1.04, 1, 0.94], dome: 0.62, cool: [1, 1, 1], film: 0.82, dust: 0, air: 1.35, gold: 0 },
   1985: { high: 1, sun: 0.72, warm: [1, 1, 1], dome: 0.72, cool: [1, 1, 1], film: 1, dust: 0, air: 1, gold: 0 },
   card: { high: 0.66, sun: 1.5, warm: [1.1, 0.99, 0.82], dome: 0.72, cool: [1, 1, 1], film: 0.72, dust: 0.35, air: 1.45, gold: 0.1 },

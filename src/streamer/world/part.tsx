@@ -31,7 +31,7 @@ import { CHECKED } from './draw/reading'
 import { listens } from './signs/names'
 
 const query = new URLSearchParams(location.search)
-const STYLES: Style[] = ['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey']
+const STYLES: Style[] = ['trash', '1985', 'card', 'toy', 'sunset', 'storm', 'grey', 'alp']
 const TICK = 1000 / 60
 const RIDES = ['wheel', 'wagon', 'card', 'racer', 'stunt', 'family'] as const
 const ride = RIDES.find((r) => r === query.get('ride')) ?? 'wheel'

@@ -16,9 +16,10 @@ import { COMMON } from './shade'
 import { WIND } from './wind'
 
 /** `#if`s in the shaders ask for a style by these. */
-export const STYLES: Readonly<Record<Style, number>> = { trash: 0, grey: 1, 1985: 2, card: 3, toy: 4, sunset: 5, storm: 6 }
+export const STYLES: Readonly<Record<Style, number>> = { trash: 0, grey: 1, 1985: 2, card: 3, toy: 4, sunset: 5, storm: 6, alp: 7 }
 export const styled = (style: Style): string[] =>
-  ['TRASH', 'GREY', 'OLD', 'CARD', 'TOY', 'SUNSET', 'STORM'].map((name, i) => `AS_${name} ${+(i === STYLES[style])}`)
+  // The alp is painted with what the island can do, and with more: both of its names are set.
+  ['TRASH', 'GREY', 'OLD', 'CARD', 'TOY', 'SUNSET', 'STORM', 'ALP'].map((name, i) => `AS_${name} ${+(i === STYLES[style] || (!i && style === 'alp'))}`)
 
 export const VERTEX = `
 ${AIR}

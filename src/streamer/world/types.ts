@@ -1152,7 +1152,8 @@ export interface State {
 // ---- the picture
 
 /** `trash` is Big Cheese. The others are the early games, each as finished as it was. */
-export type Style = 'trash' | '1985' | 'card' | 'toy' | 'sunset' | 'storm' | 'grey'
+/** `alp`: the finished game's. It has all of `trash` in it and goes on from there (draw/surface.ts, `styled`). */
+export type Style = 'trash' | '1985' | 'card' | 'toy' | 'sunset' | 'storm' | 'grey' | 'alp'
 export interface Look {
   style?: Style
   /** For each place 0, a grey plan of itself, to 1, all of it. Left out: 1. */

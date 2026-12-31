@@ -47,7 +47,7 @@ export interface Hearing extends Look, Sounds {
   clock?: number
 }
 
-const BANDS: Record<Style, BandId> = { trash: 'organ', '1985': 'beeps', card: 'mouth', toy: 'march', sunset: 'surf', storm: 'radio', grey: 'thunk' }
+const BANDS: Record<Style, BandId> = { trash: 'organ', alp: 'organ', '1985': 'beeps', card: 'mouth', toy: 'march', sunset: 'surf', storm: 'radio', grey: 'thunk' }
 /** Who plays where a car is driven in a game that says nothing about it. */
 const CAR_BANDS: Record<Car['model'], BandId> = { wagon: 'none', card: 'mouth', racer: 'march', stunt: 'surf', family: 'radio' }
 const bandOf = (look: Hearing, style: Style, ride: Wheel | Car): BandId =>
