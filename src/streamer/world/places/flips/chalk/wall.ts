@@ -106,7 +106,8 @@ export function boarded(s: Sink, { road, tops }: Lie, colours: readonly RGB[]): 
   pieces.forEach((p, i) => {
     if (p.x < 1) return
     const [l, o, low] = [p.to - p.x, [p.out[0] * BOARD, p.out[1] * BOARD] as const, (x: number) => at(road, x) - 1.2], q = (u: number, y: number): V3 => [p.at[0] + p.go[0] * u + o[0], y, p.at[1] + p.go[1] * u + o[1]], n: V3 = [p.out[0], 0, p.out[1]]
-    s.quad(q(0, low(p.x)), q(l, low(p.to)), q(l, tops[i * 2 + 1]!), q(0, tops[i * 2]!), n, colours[i % 2]!, STUFF.wood)
+    // A finger's breadth over the next one: at the corner between two of them one could see through.
+    s.quad(q(-0.02, low(p.x)), q(l + 0.02, low(p.to)), q(l + 0.02, tops[i * 2 + 1]!), q(-0.02, tops[i * 2]!), n, colours[i % 2]!, STUFF.wood)
   })
 }
 

@@ -75,6 +75,8 @@ function placed(lie: Lie): Stands[] {
   }
   return out
 }
+/** Whatever it rides over is pressed so much less than it is itself: it is the one to look at (seen in the second hand's). */
+const QUIET = 0.68
 /** So near to the end of the wall it comes: its nose is there. */
 const NOSE = 2.15
 
@@ -199,10 +201,12 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
         pen.push(x, 0, 0, dir * size, size)
         wipes(pen, d)
         pen.pop()
+        pen.press = QUIET
         pen.push(th.x, 0, 0, th.size)
         th.it.draw(pen, (x - th.x) / th.size, dir, n, me.done[i] === 1)
         pen.pop()
         pen.wiped = 0
+        pen.press = 1
       }
       pen.push(x, 0, 0, dir * size, size)
       const slows = !edge_ && Math.abs(v) - Math.abs(log[row(late + 14) + 5]!)
@@ -248,7 +252,7 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
     if (to - from < 0.4 || !isWall(from)) return
     dots[0] = from; dots[2] = from + (to - from) * 0.33; dots[4] = from + (to - from) * 0.66; dots[6] = to
     for (const t of all) for (const [g, h] of t.it.gaps ?? []) if (t.x + g * t.size < to && t.x + h * t.size > from) pen.gap = { from: t.x + g * t.size, to: t.x + h * t.size }
-    pen.line(dots, 1.7, 0.95)
+    pen.line(dots, 1.7, 0.8)
   }
   /** Puts it there: drawn now, or as it was drawn before, if nothing of it depends on anybody. */
   function lay(sink: Sink, key: number, draw: () => void): void {
@@ -278,6 +282,7 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
         lay(sink, near ? -1 : ((i * DRAWN + which) * 2 + (plain ? 1 : 0)) * 4 + (done ? 2 : 0) + (dir > 0 ? 1 : 0), () => {
           pen.begin(near ? n : which, i + 2).plain = plain
           pen.thick = plain ? 1.5 : 1
+          pen.press = QUIET
           pen.push(t.x, 0, 0, t.size)
           t.it.draw(pen, near ? on_ : -99 * dir, dir, near ? n * 2 : which * 2, done)
           pen.pop()
