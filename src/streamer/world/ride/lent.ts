@@ -85,7 +85,7 @@ function framed(w: World, own: Eye, s: State, shape: number): Eye {
   const e = own.near ? over(w, own, where(s)) : own
   if (!e.near || !rides(s)) return e
   const all = whole(e, s)
-  return e.both ? all : turned(all, where(s), shape, ASIDE, true)
+  return e.both || e.still ? all : turned(all, where(s), shape, ASIDE, true)
 }
 const rides = (s: State): boolean => !s.fall && !s.hang && !s.held && !s.rail && !s.foot && s.ride.kind === 'wheel'
 /** A view in which he is small is for a moment: then it closes on him, whoever has lent it. Not one that is about somebody else as well (Eye.both). */
