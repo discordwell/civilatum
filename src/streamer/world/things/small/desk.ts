@@ -57,7 +57,9 @@ function key(s: Sink, far: boolean, letter: string, seed: number, over = false):
     paint(s, drawnAlong([[0, 0.13, 0], [0, 0.015, 0]], cross), tone(plastic, 0.8), { stuff: STUFF.gloss })
     for (const yaw of [0, TAU / 4]) paint(s, drawnAlong([[0, 0.03, 0], [0, 0.0145, 0]], rounded(0.034, 0.011, 0.004, 1), { up: [Math.cos(yaw), 0, Math.sin(yaw)] }), hex(0x2b211d))
   }
-  if (letter) printed(s, (x, y) => ({ o: [x, 0.16 + (far ? -0.004 : dish(x, y)), -y], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), letter, { high: letter.length > 1 ? 0.074 : 0.115, lift: 0.004, colour: hex(0x3a3230), seed, fat: far ? 0.78 : 0.7, wobble: 0.35, gone: far ? undefined : (p) => blot(p, 0.03, seed) > 0.86 })
+  if (letter) printed(s, (x, y) => ({ o: [x, 0.16 + (far ? -0.004 : dish(x, y)), -y], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }), letter, { high: letter.length > 1 ? 0.074 : 0.115, lift: 0.004, colour: hex(0x3a3230), seed, fat: far ? 0.78 : 0.7, wobble: 0.35, fine: far ? 0 : 0.025,
+    // Rubbed pale by fingers, and never through: with a piece missing an s is a 3.
+    shade: far ? undefined : (p) => mix3(hex(0x3a3230), hex(0x8d8272), 0.75 * smooth((blot(p, 0.045, seed) - 0.5) / 0.35)) })
 }
 export const keycap = (letter: (typeof KEYS)[number]) => small(`key${letter || 'Worn'}`, [0.3, 0.16, 0.3], (s, far) => key(s, far, letter, KEYS.indexOf(letter)), { floor: 'wood' })
 export const keycaps = KEYS.map(keycap)
@@ -115,9 +117,8 @@ function drawMug(s: Sink, far: boolean): void {
     const a = 0.12 + x / WIDE
     return { o: [Math.sin(a) * WIDE, 0.92 + y, Math.cos(a) * WIDE] as V3, x: [Math.cos(a), 0, -Math.sin(a)] as V3, y: [0, 1, 0] as V3, z: [Math.sin(a), 0, Math.cos(a)] as V3 }
   }
-  // The dishwasher has had it a hundred times, and one side was always nearer to the water: there it is a ghost of itself, and in between it has come off in flakes.
-  const left = (p: V3) => clamp((p[0] * 0.95 + (p[1] - 0.92) * 0.42 + 0.29) / 0.44 + 0.9 * (blot(p, 0.16, 4) - 0.5)), ghost = mix3(glaze, hex(0x2f5d8c), 0.2)
-  printed(s, page, "WORLD'S\nOKAYEST\nDEV", { high: 0.2, lift: far ? 0.012 : 0.005, seed: 5, fat: 0.95, far: far ? 1 : 0, colour: hex(0x2f5d8c), fine: far ? 0.2 : 0.075,
-    gone: far ? undefined : (p) => left(p) < 0.85 && blot(p, 0.03, 2) > 0.45 + 0.5 * left(p), shade: (p) => mix3(ghost, mix3(hex(0x2b5688), glaze, 0.12 * blot(p, 0.05, 6)), smooth(left(p) * 1.25 - 0.12)) })
+  // The dishwasher has had it a hundred times, and one side was always nearer to the water: there it is a ghost of itself. It fades; where pieces of it were missing it looked like splintered glass.
+  const left = (p: V3): number => smooth((p[0] * 0.95 + (p[1] - 0.92) * 0.42 + 0.31 + 0.45 * (blot(p, 0.17, 4) - 0.5) + 0.2 * (blot(p, 0.06, 7) - 0.5)) / 0.42), ink = hex(0x2b5688), ghost = mix3(glaze, ink, 0.13)
+  printed(s, page, "WORLD'S\nOKAYEST\nDEV", { high: 0.2, lift: far ? 0.012 : 0.005, seed: 5, fat: 0.95, far: far ? 1 : 0, colour: ink, fine: far ? 0.2 : 0.05, shade: (p) => mix3(ghost, mix3(ink, glaze, 0.12 * blot(p, 0.05, 6)), left(p)) })
 }
 export const mug = small('mug', [1.85, TALL, 1.36], drawMug, { floor: 'stone', solid: boxes([[0, 0.8, 0], [0.5, 0.8, 0.66]], [[0, 0.8, 0], [0.66, 0.8, 0.5]], [[-0.92, 0.82, 0], [0.24, 0.5, 0.08]]) })

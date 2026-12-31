@@ -149,14 +149,14 @@ export const jack = hat('jack', 1.47, 0.99, 0.15, {
     { stuff: 'wire', paint: 'steel', bone: 'crank', line: { path: through([0, 0.306, -0.47], [0, 0.306, -0.6], [0, 0.32, -0.63], [0, 0.45, -0.635], [0, 0.48, -0.66], [0, 0.48, -0.7]), r: 0.022, steps: 22, sides: 8 } },
     { stuff: 'wood', paint: 'red', worn: 0.35, up: [0, 0, 1], bone: 'crank', lathe: { at: [0, 0.48, -0.69], axis: [0, 0, -1], sides: 16, rows: [[0, 0.03], [0.01, 0.05], [0.08, 0.062], [0.13, 0.045], [0.135, 0]] } },
   ],
-}, ({ hat: f, t, m: { works } }) => {
+}, ({ hat: f, t, m: { works, look = 0 } }) => {
   // On top of all he waits in there for the landing, and then he is out as far as his spring lets him, twice his size and beside himself.
   const a = works === undefined ? (t + 0.26) % 2.6 : 0.9, up = works ?? smooth(a / 0.204) * smooth((1.87 - a) / 0.629)
   const far = works ? works * (0.72 + 0.24 * Math.sin(t * 21) * works) : 0, sway = works ? 0.5 * works * Math.sin(t * 9) : 0
   const y = 0.27 + up * (0.78 + 0.063 * Math.sin(16 * a)) + far
   // Clear the lip before leaning forward, so his nose never sticks through the side.
   const lean = 0.03 + smooth((y - 0.669) / 0.35) * 0.21, o: V3 = [lean, y, 0.07 * Math.sin(t * 9) + sway * 0.8]
-  const head = sized(at(f, o, 0, -0.2 * Math.cos(t * 14) + sway * 0.5, -0.12), 1 + 0.8 * (works ?? 0)), foot: V3 = [0.06, 0.2, 0], long = mix3(foot, o, 0.86)
+  const head = sized(at(f, o, look * up, -0.2 * Math.cos(t * 14) + sway * 0.5, -0.12), 1 + 0.8 * (works ?? 0)), foot: V3 = [0.06, 0.2, 0], long = mix3(foot, o, 0.86)
   const coil = { o: at(f, foot).o, x: f.x, z: f.z, y: dirIn(f, sub(long, foot)) }
   return { bones: { head, coil, crank: at(f, [0, 0.306, 0], 0, 0, t * 4) } }
 })

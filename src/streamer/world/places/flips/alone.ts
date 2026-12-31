@@ -1,7 +1,7 @@
 import { island } from '../../land/island'
 import { mix, rise } from '../../land/noise'
 import type { MapDef } from '../../types'
-import { flips } from './index'
+import { flips, flipsThen } from './index'
 
 /** The stunt park alone: the same place at the same point of the map, and round it nothing but the sea. */
 export const flipsAlone: MapDef = {
@@ -11,6 +11,6 @@ export const flipsAlone: MapDef = {
     return out > 24 ? -7 : mix(island.land(x, z), -7, rise(2, 22, out))
   },
   paint: island.paint,
-  weather: { ...island.weather, ...flips.light },
+  weather: { ...island.weather, ...flipsThen.light },
   start: { at: [139.8, 17, -150], yaw: 0 },
 }

@@ -1,10 +1,10 @@
+import { smallStorm } from '../../../cast/figures'
 import { partOf, piece, WORLD } from '../../../cast/paint'
 import { add, box, cross, hex, mix3, mul, stamp, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
 import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
 import type { Actor, Site, State, V3 } from '../../../types'
 import { ACTS, hard, lively, pace, refereeOf } from './acts'
-import { pup } from './pup'
 import { beside, locate } from './route'
 
 // The last bit of the storm lives up here. It is glad that somebody has come, and keeps right over him. Where it has rained the road is like ice: he slides where
@@ -72,7 +72,7 @@ const cloud: Actor<Me> = {
     // And the bend of the road carries him out.
     r.side += (T.carries * hard(s, K) * Math.max(0, r.v - 2)) / 60
   },
-  draw(me, sink, s, shot) {
+  draw(me, sink, s) {
     const t = s.tick / 60
     const him: V3 = s.fall ? s.fall.him.at : add(s.ride.at, [0, 2.6, 0])
     for (const p of s.slick ?? []) if (p.till > s.tick) puddle(sink, p.at, p.r, Math.min(1, (p.till - s.tick) / 90))
@@ -80,9 +80,8 @@ const cloud: Actor<Me> = {
     const { ah, since } = cold(s)
     const choo = Math.max(0, 1 - since / 0.4)
     const size = 1.35 * (1 + 0.24 * ah * (1 + 0.12 * Math.sin(t * 40) * ah) - 0.1 * choo)
-    const near = Math.hypot(...sub(me.at, shot.at)) < 24
-    pup(sink, { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }, {
-      t, near, target: me.glad > 0.1 ? him : undefined, glad: me.glad, sleeps: Math.max(0, 1 - me.glad * 6),
+    smallStorm(sink, { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }, {
+      t, target: me.glad > 0.1 ? him : undefined, glad: me.glad, sleeps: Math.max(0, 1 - me.glad * 6),
       flash: Math.max(0, 1 - (s.tick - me.flash) / 14), ah, choo,
     })
     if (since < 0.6) spray(sink, me, him, since)

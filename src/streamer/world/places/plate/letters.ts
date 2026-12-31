@@ -38,9 +38,18 @@ export interface Title {
 /** Which of them, in the order in which they come down, shoves somebody new; and how far beside him it lands. */
 const SHOVER = 3, BESIDE = 3.1
 /** Where the title stands: its middle on the ground, and the way its front looks. */
-export interface Stand { at: V3; look: number; /** So far to the right of the middle stands BIG: left out, where one sees the mountain to the left of it, over CHE. */ big?: number }
+export interface Stand {
+  at: V3
+  look: number
+  /** So far to the right of the middle stands BIG: left out, where one sees the mountain to the left of it, over CHE. */
+  big?: number
+  /** Times as large as at home; what multiplies the colours of each letter, for another light; and metres each place of ROW stands higher than `at`, on uneven ground. */
+  size?: number
+  tints?: readonly RGB[]
+  feet?: readonly number[]
+}
 const BIG_AT = 5
-const acrossOf = (stand: Stand, k: number): number => ROW[k].across + (ROW[k].up ? stand.big ?? BIG_AT : 0)
+export const acrossOf = (stand: Stand, k: number): number => ROW[k].across + (ROW[k].up ? stand.big ?? BIG_AT : 0)
 
 const numbers = new WeakMap<World, number[]>()
 /** The letters by their numbers in World.loose. */
@@ -50,17 +59,20 @@ export function lettersOf(w: World): number[] {
   return all
 }
 /** Puts a loose thing somewhere, fast asleep. While it is `held` nothing touches it. `flies`: it is in the air, and the eye need not make room for it (ride/sight.ts). */
-export function place(s: State, i: number, at: V3, q: Quat, held = false, flies = false): void {
+export function place(s: State, i: number, at: V3, q: Quat, held = false, flies = false, { size, tint }: Pick<Loose, 'size' | 'tint'> = {}): void {
   let l = s.loose.find((k) => k.i === i)
   if (!l) s.loose.push(l = { i, at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: 99 } satisfies Loose)
-  Object.assign(l, { at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: flies ? 0 : 99, held })
+  Object.assign(l, { at, q, v: [0, 0, 0], w: [0, 0, 0], quiet: flies ? 0 : 99, held, size, tint })
 }
+
+/** How large letter `k` is there, and in which colour. */
+export const worn = (stand: Stand | undefined, k: number): Pick<Loose, 'size' | 'tint'> => ({ size: stand?.size, tint: stand?.tints?.[k] })
 
 /** Where letter `letter` stands when it is in place number `k`. */
 export function slot(stand: Stand, k: number): { at: V3; q: Quat } {
-  const { at, look } = stand, { up, turn } = ROW[k], across = acrossOf(stand, k)
+  const { at, look, size = 1, feet } = stand, { up, turn } = ROW[k], across = acrossOf(stand, k)
   const f = turned(at, look)
-  return { at: atIn(f, [0, up + LETTER.high / 2, -across]), q: toQuat(turned([0, 0, 0], look + turn)) }
+  return { at: atIn(f, [0, (feet?.[k] ?? 0) + (up + LETTER.high / 2) * size, -across * size]), q: toQuat(turned([0, 0, 0], look + turn)) }
 }
 
 const about = (axis: V3, a: number, f: Pick<Frame, 'x' | 'y' | 'z'>): Pick<Frame, 'x' | 'y' | 'z'> => {
@@ -75,11 +87,11 @@ const about = (axis: V3, a: number, f: Pick<Frame, 'x' | 'y' | 'z'>): Pick<Frame
 
 /** Down it comes: all of it that stands, from where he goes through it at `v` along `way`. */
 export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: number, only?: (k: number) => boolean, w?: World): void {
-  const f = turned(stand.at, stand.look)
+  const f = turned(stand.at, stand.look), size = stand.size ?? 1
   const right: V3 = [-way[2], 0, way[0]]
   const mine = -((p[0] - f.o[0]) * f.z[0] + (p[2] - f.o[2]) * f.z[2])
   // The one he hits first, then its neighbours; what stands on top goes before what is under it.
-  const order = ROW.map((r, k) => ({ k, far: Math.abs(acrossOf(stand, k) - mine) - (r.up ? 1.5 : 0) }))
+  const order = ROW.map((r, k) => ({ k, far: Math.abs(acrossOf(stand, k) * size - mine) - (r.up ? 1.5 : 0) }))
     .filter(({ k }) => me.row[k] >= 0 && (only?.(k) ?? true)).sort((a, b) => a.far - b.far)
   const pace = 7 / clamp(v, 5, 12)
   const front = p
@@ -98,7 +110,7 @@ export function bring(s: State, me: Title, stand: Stand, p: V3, way: V3, v: numb
     const to = add(add(front, way, ahead), right, side * lat)
     const ground = me.stand && w && w.solid.under(to[0], to[1] + 6, to[2])
     me.fly.push({ i, from: at, q, note: n, leaves: s.tick + Math.round((lands - long) * 60), lands: s.tick + Math.round(lands * 60),
-      to: ground ? [to[0], ground.y + LETTER.thick / 2, to[2]] : [clamp(to[0], PLATE.x0 + 3, PLATE.x1 - 3), TOP + LETTER.thick / 2, clamp(to[2], PLATE.z0 + 3, PLATE.z1 - 3)],
+      to: ground ? [to[0], ground.y + (LETTER.thick / 2) * size, to[2]] : [clamp(to[0], PLATE.x0 + 3, PLATE.x1 - 3), TOP + LETTER.thick / 2, clamp(to[2], PLATE.z0 + 3, PLATE.z1 - 3)],
       spin: ROW[k].up && n % 2 ? 2 : 1, twist: (dice(s.tick + n) - 0.5) * 0.7 })
     me.row[k] = -1
   })
@@ -177,7 +189,7 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         // It has understood what is coming.
         const t = (s.tick - me.hit) / 60
         const shake = 0.05 * Math.min(1, t * 6)
-        place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true, true)
+        place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true, true, worn(stand, o.i))
       } else if (s.tick < o.lands) {
         // It follows him, until just before it is down.
         if (o.shoves && o.lands - s.tick > 7) {
@@ -185,7 +197,7 @@ export const titleActor = (home: Stand): Actor<Title> => ({
           o.to = [r.at[0] + c * ahead + n * BESIDE * o.shoves, o.to[1], r.at[2] - n * ahead + c * BESIDE * o.shoves]
         }
         const { at, q } = flying(o, me.way, (s.tick - o.leaves) / (o.lands - o.leaves))
-        place(s, i, at, q, true, true)
+        place(s, i, at, q, true, true, worn(stand, o.i))
       } else {
         // Down, and it rocks a little on its back.
         const t = (s.tick - o.lands) / 60
@@ -193,7 +205,7 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         if (!t) say(s, 'letter', 3, o.to, 1, `${o.note}`)
         if (!t && o.shoves) shoves(s, o.shoves, me.stand ? 9.5 : 11)
         const rock = 0.16 * Math.exp(-t * 6) * Math.sin(t * 26)
-        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))), hangs, hangs)
+        place(s, i, add(o.to, [0, 1, 0], Math.abs(rock) * 1.6), toQuat(about([Math.cos(o.i), 0, Math.sin(o.i)], rock, toFrame(q, [0, 0, 0]))), hangs, hangs, worn(stand, o.i))
       }
     }
     me.fly = me.fly.filter((o) => hangs || s.tick < o.lands + 45)
@@ -211,10 +223,10 @@ function through(me: Title, s: State, w: World, stand: Stand): void {
   const [far, across] = [d[0] * f.x[0] + d[2] * f.x[2], -(d[0] * f.z[0] + d[2] * f.z[2])]
   const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   const come = (c * f.x[0] + n * f.x[2]) * r.v
-  const reach = r.kind === 'car' ? 3.4 : 1.7
-  if (Math.abs(across) > 13.2 || d[1] > 7 || Math.abs(far) > reach + Math.abs(come) / 30 || far * come >= 0 || Math.abs(come) < 0.8) return
+  const reach = r.kind === 'car' ? 3.4 : 1.7, size = stand.size ?? 1
+  if (Math.abs(across) > 13.2 * size || d[1] > 7 || Math.abs(far) > reach + Math.abs(come) / 30 || far * come >= 0 || Math.abs(come) < 0.8) return
   // Nothing stands where he goes through: it was there and is not any more.
-  if (!me.row.some((i, k) => i >= 0 && Math.abs(acrossOf(stand, k) - across) < 3.4)) return
+  if (!me.row.some((i, k) => i >= 0 && Math.abs(acrossOf(stand, k) * size - across) < 3.4)) return
   const way = mul(f.x, Math.sign(come))
   bring(s, me, stand, p, way, Math.abs(r.v), undefined, w)
   r.v = Math.sign(r.v) * Math.max(Math.min(Math.abs(r.v), 4.5), Math.abs(r.v) - 2.5)

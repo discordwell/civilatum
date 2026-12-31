@@ -1,6 +1,7 @@
 import { shorter } from '../builds/json'
 import { mend } from '../world/saved'
 import type { State, World } from '../world/types'
+import type { Rules } from './game'
 import { wishes, type Wishes } from '../world/wishes'
 
 // What this browser keeps: the run as it stands, and what one has chosen in the pause. Nothing of it goes anywhere.
@@ -22,10 +23,12 @@ function write(key: string, what: unknown): void {
   }
 }
 
-/** A run and how often the button on the top has been reached before it. */
-export interface Kept { level: number; s: State }
+/** A run and how often the button on the top has been reached before it. `of`: by which island what he has knocked over is numbered. */
+export interface Kept { level: number; s: State; of?: number }
+/** Another number when the places are built in another order (cheese/island.ts): then everything that lay about stands again. */
+const ISLAND = 3
 /** A millimetre is as good as thirteen digits, and a quarter of their room. */
-export const keep = (k: Kept): void => write(RUN, shorter({ ...k, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3))
+export const keep = (k: Kept): void => write(RUN, shorter({ ...k, of: ISLAND, s: { ...k.s, moments: k.s.moments.slice(-20) } }, 1e3))
 export function forget(): void {
   try {
     localStorage.removeItem(RUN)
@@ -35,7 +38,8 @@ export function forget(): void {
 }
 export function kept(): Kept | null {
   const k = read(RUN) as Kept | null
-  return k && typeof k.level === 'number' && k.s?.ride && k.s.map ? k : null
+  if (!k || typeof k.level !== 'number' || !k.s?.ride || !k.s.map) return null
+  return k.of === ISLAND ? k : { ...k, s: { ...k.s, loose: [] } }
 }
 
 /**
@@ -47,6 +51,8 @@ export function takeUp(w: World, k: Kept | null, fresh: (from?: State) => State,
   try {
     const s = structuredClone(k.s)
     mend(w, s, fresh())
+    // Whoever shut the page in the pause has come back to go on, and not to look at a window.
+    Object.assign(s.game as Rules, { pause: null })
     const test = structuredClone(s)
     for (let i = 0; i < 60; i++) runs(test)
     if (test.ride.at.every(Number.isFinite)) return s

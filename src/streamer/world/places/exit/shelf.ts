@@ -4,7 +4,7 @@ import type { MapDef, Site } from '../../types'
 import { house, garage, kennel, PAINTWORK } from './house'
 import { PACKED, THINGS, tier, type ThingId } from './luggage'
 import { barrier, cactus, caravan, church, dustbin, gantry, letterbox, rock, skull, table, tumbleweed } from './roadside'
-import { ASLEEP, gullet, storm } from './storm'
+import { ASLEEP, storm } from './storm'
 import { canopy, kiosk, loo, oddments, priceBoard, pump } from './station'
 import { pole, wire, hang } from './wires'
 
@@ -35,8 +35,8 @@ export const SHELF: readonly Row[] = [
     pole(s, at(f, [10, 0, 0], 0.1))
     wire(s, hang([-10, 9, 0], [10, 9, 0], 0.8).map((p) => [f.o[0] + p[0], f.o[1] + p[1], f.o[2] + p[2]]))
   }],
-  ['storm', -80, 60, 36, (s, f) => { storm(s, f); gullet(s, f) }, -1.2],
-  ['awake', -160, 60, 36, (s, f) => { storm(s, f, { ...ASLEEP, full: 1, open: [1, 0.3], brow: 0.6, bubble: 2.6 }); gullet(s, f) }, -1.2],
+  ['storm', -80, 60, 36, (s, f) => { storm(s, f) }, -1.2],
+  ['awake', -160, 60, 36, (s, f) => { storm(s, f, { ...ASLEEP, full: 1, open: [1, 0.3], brow: 0.6, bubble: 2.6 }) }, -1.2],
   ['cactus', 130, 0, 6, (s, f) => { for (const i of [0, 1, 2]) cactus(s, at(f, [i * 3 - 3, 0, 0]), i) }],
   ['rock', 142, 0, 6, (s, f) => { for (const i of [0, 1]) rock(s, at(f, [i * 5 - 2.5, 0, 0]), i) }],
   ['small', 154, 0, 5, (s, f) => {

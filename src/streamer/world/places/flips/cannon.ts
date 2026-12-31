@@ -8,7 +8,7 @@ import { say } from '../../ride/moments'
 import { newWheel } from '../../ride/state'
 import { spun } from '../../ride/turns'
 import { write } from '../../signs'
-import type { Actor, Body, Site, State, World } from '../../types'
+import { STUFF, type Actor, type Body, type Site, type State, type World } from '../../types'
 import { CANNON, CANVAS, F } from './plan'
 import { C } from './shapes'
 
@@ -215,6 +215,8 @@ function gun(fine: boolean) {
   }))
   const mount = partOf(s => {
     lathe(s, at(WORLD, [-1.7, -0.5, 0], 0, 0, Math.PI / 2), [[0, 1.75], [0.55, 1.7], [0.6, 1.4, C.dark], [0.2, 1.38, C.dark], [0.2, 0.01]], C.yellow, fine ? 32 : 16, 1, 'none')
+    // One looks into the dark.
+    lathe(s, at(WORLD, [-1.7, -0.5, 0], 0, 0, Math.PI / 2), [[0.57, 1.41, [0.13, 0.09, 0.19]], [0.56, 1.22, [0.09, 0.06, 0.13]], [0.555, 0.98, [0.05, 0.035, 0.075]], [0.55, 0.01]], [0.13, 0.09, 0.19], fine ? 32 : 16, STUFF.flat, 'none')
     for (const z of [-1, 1]) {
       const cheek = at(WORLD, [0, -BARREL.pivot + 0.2, z * 2.45])
       for (const x of [-1.5, 1.5]) line(s, cheek, [x, 0, 0], [0, BARREL.pivot + 0.1, 0], 0.26, C.blue, 6)

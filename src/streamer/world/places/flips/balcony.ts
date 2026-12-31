@@ -1,7 +1,9 @@
 import { atIn, turned } from '../../../deadwatch/ending/mesh'
 import { clamp } from '../../../roll/math'
 import { at, block } from '../../../roll/props/kit'
+import { lives, regard } from '../../cast/craft/alive'
 import { piece } from '../../cast/paint'
+import { hatOf } from '../../hero/hats'
 import { find } from '../../isle/finds'
 import { say } from '../../ride/moments'
 import type { Actor, Body, Frame, Site, State } from '../../types'
@@ -93,5 +95,9 @@ export function setBalcony(site: Site): void {
   site.way({ id: 'planks', pull: 4.4, points: [[RUNUP.x0 - 12, F + SEESAW.high, SEESAW.z], [SEESAWS[2].x + 14, F + SEESAW.high, SEESAW.z]] })
   railings(site)
   site.actor(jack)
-  find(site, 'jack', 0, 0, { on: jack.id, at: [0, 0, 0] })
+  // He jumps out by himself, looks round for whoever is there, and is wound up again.
+  find(site, 'jack', 0, 0, { on: jack.id, at: [0, 0, 0], lies(part, s, f) {
+    const live = lives(s, jack, 5)
+    hatOf('jack').draw(part, live.now, { look: Math.PI / 2 - 0.45 + regard(live, at(f, [0, 1.05, 0]), 0.9).turn })
+  } })
 }

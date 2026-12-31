@@ -262,7 +262,9 @@ void main(){
   lit=floor(lit*6.+.5)/6.;
 #endif
   float under=tide.x-P.y+.035*sin(P.x*5.+time*2.6)+.03*sin(P.z*6.-time*2.1);
-  lit=mix(lit,mix(vec3(.3,.78,.82),top,.35)*mix(shade,vec3(1.),.6),smoothstep(0.,.05,under)*.62);
+  // Under it one still has to find him: then he is nearly all there, and only a little green (surface.ts has the same for what he wears).
+  float dived=smoothstep(0.,.12,under);
+  lit=mix(lit,mix(vec3(.3,.78,.82),top,.35)*mix(shade,vec3(1.),.6),dived*(ghost>0.?.3:.62));
   lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   float alpha=1.;
   if(fluff>0.){
@@ -270,8 +272,10 @@ void main(){
     alpha=fluff*(.32+.68*edge);
   }
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
-  lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n);
-  float here=ghost>0.?ghost:1.-SOLID;
+  lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n)*(K==Glass||K==Nose?.1:1.);
+  float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
+  // One finds him by his eyes, and black glass one looks through is a bubble.
+  if(ghost>0.&&(K==Glass||K==Nose)) here=max(here,.92);
 #if AS_OLD
   here=his;
 #else
