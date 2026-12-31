@@ -677,6 +677,8 @@ export interface Wheel {
   /** The tick at which he was last steered on purpose; and the same until a road has him again: so long he goes the way he was given. ride/lure.ts */
   meant?: number
   own?: number
+  /** How far off the road's way he looked as the hand came down, in radians. */
+  asked?: number
   /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
   to?: { id: string; tick: number; open: boolean; /** What it costs him, in metres. */ cost?: number; /** The hand has turned him to it, from that side; and since when he looks in. */ by?: -1 | 0 | 1; in?: number }
   /** The gate he has turned to and cannot reach in a straight line; `open` once he can. */
