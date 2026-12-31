@@ -138,9 +138,10 @@ void main(){
 #else
   P=cleared(P,y);
   // What light there is: the sun past houses and trees, then through the grass; the sky between the blades.
-  float over_=max(g.x*.9-high,0.);
+  // Where it is pressed down, and where it makes way, the sky looks in.
+  float free=max(flat_,seen.z), over_=max(g.x*.9-high,0.)*(1.-.7*free);
 #ifdef HIGH
-  float through=through_(P.xz,high,b2), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
+  float through=mix(through_(P.xz,high,b2),1.,.3*free), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
 #else
   float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,smoothstep(2.5,.8,g.x));
 #endif

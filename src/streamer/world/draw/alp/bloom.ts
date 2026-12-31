@@ -144,7 +144,9 @@ void main(){
   if(m==0.) wax=.1;
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
-  vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*1.15:sieved(l);
+  // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
+  vec3 gone=m==1.?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.5,.78,smoothstep(.1,.75,v)):sieved(l);
+  if(m==1.) l*=mix(.66,.94,smoothstep(0.,.55,v))*(1.-.12*u*u);
   vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
   if(m==4.){
     // Hairs and spikelets: against the sun they burn, whatever way they lie.

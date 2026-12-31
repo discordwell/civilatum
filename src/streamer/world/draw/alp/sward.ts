@@ -26,7 +26,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
   mat_=smoothstep(.12,.55,g.y*worn+(fine.g-.5)*.35*(1.-smoothstep(.02,.1,px)));
   if(id==1.) own=earth;
   // Between the blades: moss where it is damp, straw, the dark.
-  vec3 deep=mix(vec3(.25,.24,.11),vec3(.2,.29,.09),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
+  vec3 deep=mix(vec3(.33,.3,.15),vec3(.26,.35,.12),smoothstep(.3,.62,g.z+(fine.r-.5)*.5));
   deep*=.5+.5*fine.b+.45*grit.g;
   // The meadow from afar: fresh and parched, and where it stands high the brown of its ears over it.
   float dry=smoothstep(.62,.2,g.z)*.5+(big.r-.5)*.7, high_=smoothstep(1.2,4.,g.x);
@@ -43,13 +43,15 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
     float spot=blots(mat2(.71,-.7,.7,.71)*p/1.27+.4).g*.55+grit.r*.45, some=mix(smoothstep(.52,.66,spot),.3,smoothstep(.06,.26,px))*min(much*1.1,.72)*smoothstep(18.,60.,far);
     over=mix(over,sum/max(much,.01),some);
   }
-  return mix(own,mix(deep,over,smoothstep(5.,38.,far)),mat_);
+  // Where the machine is weak there are fewer blades over it, and it is they from nearer on.
+  float from=film.y>1.5?5.:film.y>.5?-9.:-26.;
+  return mix(own,mix(deep,over,smoothstep(from,from+33.,far)),mat_);
 }
 /** And in the light: from afar it is no floor but thousands of blades, that shine when the sun is behind them. */
 vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g){
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));
-  return lit+c*(shade*mix(.42,.95,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
+  return lit+c*(shade*mix(.6,.95,off)*r.a+glow*.07*sun)+gone*shade*.12*off;
 }
 `
