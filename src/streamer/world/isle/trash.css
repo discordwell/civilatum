@@ -3,7 +3,7 @@
 .trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;
   background: #fffaf0; border: 3px solid #302035; border-radius: 12px; box-shadow: 0 8px 0 rgb(24 16 30 / 0.4) }
 .trash-win header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0.5em 0.6em 0.5em 1em; background: #ffc93a; border-bottom: 3px solid #302035; font-size: 1.15em }
-.trash-win header span { flex: 1; min-width: 0; margin: 0 0.8em 0 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9em; opacity: 0.82 }
+.trash-win header span { flex: 1; min-width: 0; margin: 0 0.8em 0 1.1em; font-size: 0.9em; line-height: 1.2; text-wrap: balance; opacity: 0.82 }
 .trash-win button { font: inherit; color: inherit; cursor: pointer }
 .trash-win header button { width: 1.9em; height: 1.9em; padding: 0.4em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px }
 .trash-win header button:hover { background: #ef273a; color: #fff }
