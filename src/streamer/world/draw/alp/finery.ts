@@ -78,12 +78,12 @@ export const FINERY = `
       c*=mix(.74+.36*tuft.r+.24*(nap.r-.5),.5+1.*smoothstep(.2,.75,flame.r),k);
       if(worn<-1.5){
         // A walnut: furrows that run from its point to its other end, wander and meet, dark at their ground; between them it is round and pale.
-        vec2 w=vec2(Q.x*1.7,atan(Q.z,Q.y+.1)*2.9);
-        w+=.8*(vec2(lumps_(w*1.1+3.),lumps_(w*1.1+17.))-.5);
-        float g1=abs(lumps_(w)*2.-1.), g2=abs(lumps_(w*vec2(1.9,2.1)+11.)*2.-1.), high=min(g1,g2*1.25+.1), s=clear(.09,px), ditch=1.-smoothstep(.02,.2,high);
-        relief=.05*smoothstep(0.,.55,high)*s+.006*(tuft.r-.5);
+        vec2 w=vec2(Q.x*4.6,atan(Q.z,Q.y+.1)*3.6);
+        w+=.75*(vec2(lumps_(w*1.3+3.),lumps_(w*1.3+17.))-.5);
+        float g1=abs(lumps_(w)*2.-1.), g2=abs(lumps_(w.yx*vec2(1.7,1.5)+11.)*2.-1.), high=min(g1,g2*1.1+.05), s=clear(.05,px), ditch=1.-smoothstep(.02,.17,high);
+        relief=.03*smoothstep(0.,.5,high)*s+.004*(tuft.r-.5)+.002*nap.g*fine;
         c=mix(lin(A),lin(B),smoothstep(.15,.7,high))*(.82+.26*tuft.r)*(.9+.2*nap.r);
-        c=mix(c,lin(C)*(.7+.5*nap.r),ditch*.85*s); open*=1.-.45*ditch*s; seam=9.; shine=.1; tight=14.; mirror_=.05; rough_=.16;
+        c=mix(c,lin(C)*(.7+.5*nap.r),ditch*.85*s); open*=1.-.45*ditch*s; seam=9.; shine=.035; tight=9.; mirror_=0.; rough_=.3; wavy=.12;
       }else if(worn<-.5){
         // The cup of an acorn: rows of small scales from the stalk to the rim, each lying over the next one down and pressed flat, grey hairs on them; seam counts the rows.
         float U=atan(W.z,W.x+1e-5)*26./6.2832, V=seam, s=1.-smoothstep(.25,.7,max(fwidth(U),fwidth(V)));

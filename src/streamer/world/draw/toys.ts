@@ -622,5 +622,9 @@ ${FINERY_LIGHT}
   color=vec4(packed(lit),his>.5?1.:0.);
 #else
   color=his<.5?vec4(packed(lit),cover):ghost>0.?vec4(packed(lit*1.15+glow*(.12+.25*dived)*(1.-e)*(1.-e)),mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived)):vec4(packed(lit),0.);
+#if AS_ALP
+  // He has a thin dark line round him (film.ts); round every hair of a dandelion clock it made a black ball of it.
+  if(K==Down&&his>.5&&ghost<=0.) color.a=SOLID;
+#endif
 #endif
 }`

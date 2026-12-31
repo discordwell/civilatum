@@ -100,7 +100,7 @@ export const daisies = fits(hat('daisies', 0.16, 0.14, 1, {
 
 /** The clock of a dandelion, on what is left of its stalk. In the wind one parachute after the other lets go (alp/hats/live.ts says how many have, the vertex leaves them out: draw/toys.ts); when he stands still none does. Bald it is a pincushion with freckles. */
 export const SEEDS = 104
-const HEAD: V3 = [0, 0.86, 0], KNOB = 0.12, FAR = 0.5
+const HEAD: V3 = [0, 0.86, 0], KNOB = 0.145, FAR = 0.52
 /** Where seed `i` sits, out of the middle of the ball; and in which order they go: those before the wind first, and not quite. */
 export const seedWay = (i: number): V3 => { const y = 1 - (2 * (i + 0.5)) / SEEDS, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)] }
 const rank = Array.from({ length: SEEDS }, (_, i) => i).sort((a, b) => { const k = (i: number) => -0.55 * seedWay(i)[0] - 0.35 * seedWay(i)[1] + 1.3 * dice(i + 90); return k(a) - k(b) })
@@ -121,7 +121,7 @@ export function parachute(out: V3, o: V3, n: number, seed: number) {
 }
 const unit2 = (a: V3, n: V3): V3 => { const d = a[0] * n[0] + a[1] * n[1] + a[2] * n[2], v: V3 = [a[0] - n[0] * d, a[1] - n[1] * d, a[2] - n[2] * d], l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l] }
 export const clock = fits(hat('clock', 1.36, 0.1, 1, {
-  bends: [0.1, 0.8], reach: 1.45, cell: 0.05, easy: 1, paints: { silk: 0xf3f0e6, seed: 0x7a5a34, knob: 0xc9c79a, dots: 0x8d8a5c, green: 0x7f9a4c, red: 0x9a6a4c },
+  bends: [0.1, 0.8], reach: 1.45, cell: 0.05, easy: 1, paints: { silk: 0xf3f0e6, seed: 0x7a5a34, knob: 0xd8d3ae, dots: 0x7d7446, green: 0x7f9a4c, red: 0x9a6a4c },
   skins: [
     { stuff: 'greens', paint: ['green', 'red'], worn: 1, patch: (p) => 0.2 + p[1] * 2.2, line: { path: through([0, 0, 0], [0.02, 0.2, 0.01], [0.03, 0.42, 0], [0, 0.6, 0], [0, 0.78, 0]), r: (t) => 0.062 - 0.014 * t + 0.03 * bump(t, 0.06), steps: 12, sides: 12 } },
     // The leaves that held it shut hang down.
