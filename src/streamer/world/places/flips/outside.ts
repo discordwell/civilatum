@@ -347,7 +347,7 @@ const bulbs = (lie: Lie): Actor<Record<string, never>> => {
       for (const { i, at: [x, y, z], go, out } of all) {
         const away = Math.hypot(x - ex, z - ez)
         if (away > SEEN + 8) continue
-        const lit = (i + run) % nth === 0, c = lit ? LIT : DIM, r = lit ? R * 1.2 : R, n = away < 9 ? 14 : away < 20 ? 8 : 5, middle = lit ? LIT : TIP
+        const lit = (i + run) % nth === 0, c = lit ? LIT : DIM, r = lit ? R * 1.2 : R, n = away < 13 ? 14 : away < 24 ? 8 : 5, middle = lit ? LIT : TIP
         sink.room(n * 3 + 6)
         const rim = (k: number): void => {
           const a = Math.cos((k / n) * 6.2832) * r, b = Math.sin((k / n) * 6.2832) * r
