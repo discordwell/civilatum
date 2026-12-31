@@ -24,6 +24,8 @@ export interface Covered {
   what: string
 }
 const BUILT = 'built in '
+/** Whatever is larger than this, half of its longest line, may go round him. */
+const ROUND = 9
 interface Thing extends Chunk { id: string }
 /** So many metres past him nothing hides him any more, and what is smaller than that nobody minds. */
 const PAST = 1.5, SMALL = 0.25
@@ -145,8 +147,8 @@ export function covers(w: World, game: Game<any>) {
     const { hid, near } = whoCovers(eye, things, slab, shape), land = grounded(w, eye.at, slab)
     let [all, most, by, full, what] = [0, 0, '', 0, '']
     for (const [i, n] of hid) { all += n; if (n > most) [most, by] = [n, things[i]!.id] }
-    // What a place has built is all in one, walls to both sides of him and the roof: in a barn he stands free. So there it is one side of him that counts.
-    for (const [i, { left, right }] of near) { const { id } = things[i]!, n = id.startsWith(BUILT) ? Math.max(left, right) : left + right; if (n > full) [full, what] = [n, id] }
+    // What a place has built is all in one, walls to both sides of him and the roof, and so is a tunnel: in there he stands free. So with those it is one side of him that counts.
+    for (const [i, { left, right }] of near) { const { id, r } = things[i]!, n = id.startsWith(BUILT) || r > ROUND ? Math.max(left, right) : left + right; if (n > full) [full, what] = [n, id] }
     return { hid: Math.min(1, all + land), by: land > all ? 'the land' : by, near: full, what }
   }
 }

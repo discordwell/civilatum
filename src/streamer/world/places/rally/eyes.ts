@@ -26,7 +26,7 @@ export const throughCone: Lens = {
     const from = here - back
     // To his right as far as the rubber lets it, and then over the lip of the kicker, and further out.
     const thin = rise(TUNNEL.mouth - 6, TUNNEL.tip, from), free = rise(TUNNEL.tip, GAP.from + 6, from)
-    const most = mix(4.8, 2.3, thin)
+    const most = mix(4.8, 1.3, thin)
     const [x, , z] = trackAt(from, clamp(side * 0.5 + most, -most, most) + free * 3.5).at
     const over = rise(TUNNEL.tip - 1, GAP.from, from) * 3
     const look = trackAt(here + 5, side * 0.8 + 2.4 + rise(KICKER.from, OUT, here) * 1.2).at

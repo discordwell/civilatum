@@ -130,9 +130,9 @@ export function wash(site: Site): void {
       const { at: him } = s.ride, { s: here } = whereOn(him[0], him[2]), out = way > 0 ? TO : FROM
       // He comes towards it, and once he is near it goes on before him.
       const from = way > 0 ? Math.max(out + EYE.out, here + EYE.before) : Math.min(out - EYE.out, here - EYE.before), p = along(from, EYE.side * -Math.sign(BRUSHES[way > 0 ? 1 : 0].side))
-      const eye: V3 = [p.x, site.land(p.x, p.z) + EYE.high, p.z], far = Math.hypot(him[0] - eye[0], him[2] - eye[2]), high = 3.6 + towerHigh(s) * Math.min(1, s.stoop ?? 1)
-      // All of him, and over him the edge of the roof.
-      const wide = Math.min(1.25, Math.max(0.5, 2 * Math.atan((high * 0.98 + 0.7) / 2 / (shape < 1 ? 0.62 : 0.72) / far)))
+      const eye: V3 = [p.x, site.land(p.x, p.z) + EYE.high, p.z], tall = towerHigh(s), high = 3.6 + tall * Math.min(1, s.stoop ?? 1)
+      // One lens all the way, as wide as it takes when he is near and all of them are up again: he grows, and nothing zooms.
+      const wide = Math.min(1.25, Math.max(0.62, 2 * Math.atan((3.9 + tall) / 2 / (shape < 1 ? 0.52 : 0.62) / EYE.before)))
       return { at: eye, aim: [him[0], him[1] + high * 0.52 + 0.2, him[2]], up: [0, 1, 0], wide, near: 1, on: [him[0], him[1] + 1.95, him[2]] }
     },
   })
