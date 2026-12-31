@@ -14,7 +14,7 @@ const NAMES = Object.keys(RELIEFS) as Relief[]
 export const layerOf = (name: Relief): number => NAMES.indexOf(name)
 
 /** `p` runs from 0 to 1 over the tile and `size` is how many metres that is; everything here comes out on the other side where it went in. `n` is a whole number of cells to a side. */
-const TOOLS = `
+export const TOOLS = `
 uvec3 mixed(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return v; }
 /** Three numbers from 0 to 1 for a cell. */
 vec3 rnd(ivec2 c, ivec2 n, int seed){ c=((c%n)+n)%n; return vec3(mixed(uvec3(uint(c.x),uint(c.y),uint(seed)))>>8u)/16777215.; }

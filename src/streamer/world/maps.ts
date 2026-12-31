@@ -1,4 +1,5 @@
 import { alp } from './alp/map'
+import { samples } from './alp/samples'
 import { island } from './land/island'
 import { flipsAlone } from './places/flips/alone'
 import { trailthings } from './places/trail/stall'
@@ -13,6 +14,7 @@ import type { MapDef } from './types'
 export const MAPS: Record<string, MapDef> = {
   island,
   alp,
+  'alp.samples': samples,
   lastExit: exitMap,
   'lastExit.home': homeMap,
   park,

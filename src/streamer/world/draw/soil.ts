@@ -1,6 +1,7 @@
 // The land: a grid drawn many times over, fine near by and coarse far off, and its paint. What lies on it (grass, road,
 // sand) is known at the points of the grid only, so where two meet the edge is worked out for each pixel: a drawn line.
 import { STUFF } from '../types'
+import { ALPINE_FLOOR } from './alp/floor'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, PLIES, SCRAPS, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
@@ -60,6 +61,9 @@ ${CARDBOARD}
 #define SLABS
 ${VERGE}
 ${FRAYS}
+#endif
+#if AS_ALP
+${ALPINE_FLOOR}
 #endif
 vec3 tarmac(vec3 c){ return mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12); }
 void main(){
@@ -199,6 +203,18 @@ void main(){
   vec2 q=G.xz;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
   float gloss=0., polish=1., sheen=0.;
+#if AS_ALP
+  // Everything but the grass is painted in alp/floor.ts.
+  // Where it is too steep for turf the rock comes through it, first here and there and then all over.
+  if(!raw&&id<4.5&&id>.5&&n.y<.86){
+    float bare_=.8-n.y+.17*(mid.b-.5)+.12*(blots(vec2(P.x-P.z,P.y*2.3)/5.).g-.5)+.08*(blots(G.zx/1.1).b-.5);
+    if(bare_>0.){ id=6.; c=vec3(.56,.55,.54); }
+  }
+  bool alp_=!raw&&id!=1.;
+  float openA=1., beamA=1.;
+  vec3 paint_=c;
+  if(alp_) K=FLAT;
+#endif
   // Keep the white gully, the receipt and the exit's paper clear.
   bool pile=K==CARD||(K==PAPER&&c.r<.77&&dot(G.xz,G.xz)<9409.);
   float foil=0.;
@@ -222,8 +238,12 @@ void main(){
 #elif AS_OLD
     if(id==1.) c*=big.r>.5?1.06:.9;
 #else
+#if AS_ALP
+    vec4 T=alp_?vec4(0.,1.,0.,0.):TILE[max(int(K)-20,0)];
+#else
     int i=int(K)-20;
     vec4 T=TILE[i];
+#endif
     vec3 t=vec3(0.);
 #if !AS_GREY
     if(K==STUDS) stud=plate(G,way,far,sizes.z*far/max(-way.y,.15),false,n,c,polish,q);
@@ -259,6 +279,7 @@ void main(){
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
+#if !AS_ALP
       // (On a lawn only where it is a cliff: at the very slope at which it begins there lay a few pale flecks of it in the grass, like petals.)
       float bare=(id==1.?.55:.72)-n.y-.12*(mid.b-.5)-.06*(blots(vec2(P.x-P.z,P.y*2.3)/9.).g-.5), soft=max(fwidth(bare),1e-5);
       float steep=smoothstep(-.5,.5,bare/soft);
@@ -269,6 +290,7 @@ void main(){
         rock=mix(rock,c,.18)*(1.-.24*s.r)+vec3(.1,.09,.07)*s.g;
         c=mix(c,rock,steep);
       }
+#endif
     }
     // Asphalt: grit, patches where it was mended, paler where most have rolled; and gravel before the grass begins.
     if(id==5.) c=tarmac(c)*(1.+.2*(blots(G.xz/.41).b-.5)*(1.-smoothstep(5.,22.,far))+.14*(blots(G.xz/2.9).g-.5)+.22*(big.b-.5))*(1.+.1*smoothstep(.6,2.4,edge));
@@ -292,6 +314,9 @@ void main(){
       c*=1.-(id==3.||id==15.?.3:.38)*smoothstep(.25,.75,t_)+.1*smoothstep(.05,.3,t_)*(1.-smoothstep(.3,.6,t_));
     }
 #ifdef SLABS
+#if AS_ALP
+    paint_=c;
+#endif
     if(slab){
       c=mix(c*(1.+.16*lit_),loose,blown);
       // Where it has broken off one sees into it.
@@ -310,6 +335,14 @@ void main(){
   gloss=max(gloss,id==5.?.8:.35);
 #endif
   vec4 how=vec4(polish,74.,0.,0.);
+#if AS_ALP
+  if(alp_){
+    // What its edge is made of, its crack and its crumbs (verge.ts) are laid over it as they are, lighter or darker.
+    vec3 over_=clamp(c/max(paint_,.02),.25,1.5);
+    alpineFloor(id,G.xz,P,way,far,edge,big,mid,n,c,how,openA,beamA);
+    c*=over_;
+  }
+#endif
 #if AS_CARD
   matter(raw||id==1.?FLAT:CARD,q,vec4(0.),0.,P,far,n,c,how);
 #elif !AS_OLD && !AS_GREY
@@ -349,7 +382,22 @@ void main(){
 #endif
   vec4 r=about(P,n);
   r.a*=stud.z;
+#if AS_ALP
+  sun*=beamA;
+  r*=openA;
+  vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:how.w);
+  if(alp_){
+    // How it takes the light, as everything else on the alp does (surface.ts).
+    float e=clamp(dot(n,-way),0.,1.), edge_=pow(max(1.-e,0.),3.), back_=max(dot(way,key)*.6+.4,0.);
+    lit+=(c*.7+.05)*edge_*how.z*(shade*1.5*r.a+glow*back_*back_*1.1*(.25+.75*sun))*.6;
+    if(how.x>0.){
+      lit+=glow*pow(max(dot(n,halfway(way)),0.),how.y)*(how.y*.045+.25)*how.x*sun*.3;
+      lit+=mirrored(reflect(way,n),r,5./how.y)*how.x*(.04+.96*pow(max(1.-e,0.),5.))*.8;
+    }
+  }
+#else
   vec3 lit=painted(c,n,sun,r,raw?0.:id==1.?.35:.05);
+#endif
 #if !AS_OLD
   // A road that lies towards the sun shines.
   if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),halfway(way)),0.),18.)*.24*sun;
