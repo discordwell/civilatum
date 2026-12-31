@@ -26,3 +26,9 @@ test('what he can steer to stays, however large it stands beside him', () => {
   expect(whole(...anvil, him, shot)).toBe(1)
   expect(whole(...anvil, him, shot, false)).toBe(0)
 })
+test('in the pause a tree before him goes too, and beside him it stays', () => {
+  const still = { ...shot, still: true }, tree = [[-8, 0, -5], [-1, 12, 5]] as const
+  expect(whole(...tree, him, shot)).toBe(0)
+  expect(whole(...tree, him, still)).toBe(1)
+  expect(whole([2, 0, -5], [9, 12, 5], him, still)).toBe(0)
+})

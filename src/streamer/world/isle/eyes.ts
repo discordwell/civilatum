@@ -44,7 +44,7 @@ function into(own: Eye, o: V3, him: V3, tall: number, wants: number, room: Room,
   const far = Math.hypot(mid[0] - o[0], mid[2] - o[2])
   const pitch = Math.atan((mid[1] - o[1]) / far / Math.cos(Math.atan(right))) - Math.atan(up)
   const yaw = Math.atan2(o[2] - mid[2], mid[0] - o[0]) + Math.atan(right * Math.cos(pitch))
-  return { ...own, at: o, aim: [o[0] + Math.cos(yaw) * l, o[1] + Math.tan(pitch) * l, o[2] - Math.sin(yaw) * l], up: [0, 1, 0], wide: 2 * Math.atan(high / l / 2), on: him }
+  return { ...own, at: o, aim: [o[0] + Math.cos(yaw) * l, o[1] + Math.tan(pitch) * l, o[2] - Math.sin(yaw) * l], up: [0, 1, 0], wide: 2 * Math.atan(high / l / 2), on: him, still: true }
 }
 
 /** The window called Trash lies over most of the picture: he stands in what is left of it, all of him, and looks at whoever has stopped him. */
@@ -62,10 +62,10 @@ export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room
 
 /** From in front of him, from beside him, from behind; nearer, where it is narrow all round; lower, and higher up, where something grows. */
 const WAYS = [0, -1.3, 2, 4.6].flatMap((up) => [1, 0.75, 0.55].flatMap((near) => [0.5, -0.5, 1.4, -1.4, 2.4, -2.4].map((round) => ({ round, near, up })))).sort((a, b) => dear(a) - dear(b))
-/** How little one likes it: his face from in front is what it is about. */
-function dear({ round, near, up }: { round: number; near: number; up: number }): number { return Math.abs(round) * 0.5 + (1 - near) + Math.abs(up) * 0.22 }
+/** How little one likes it: his face from in front is what it is about, and he turns round only so far. */
+function dear({ round, near, up }: { round: number; near: number; up: number }): number { return Math.abs(round) * 0.5 + (Math.abs(round) > 2 ? 1.2 : 0) + (1 - near) + Math.abs(up) * 0.22 }
 /** So much of his face, of him and of the picture may be behind something; and so many places are looked at before the best of them is good enough. */
-const HIDES = { face: 0.05, him: 0.2, picture: 0.15 }, LOOKS = 30
+const HIDES = { face: 0.05, him: 0.2, picture: 0.15 }, LOOKS = 40
 const found = new WeakMap<State, { key: string; at: V3 | null }>()
 const room_ = new Sink()
 /** Where nothing stands or lies between the two, solid or not: among flowers as tall as houses there was a petal over all of him (2026-12-31). Asked once, for in the pause nothing moves. Null: nowhere. */
