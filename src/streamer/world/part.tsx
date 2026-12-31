@@ -138,7 +138,7 @@ function Stage({ world, built, game, setMap }: { world: World; built: object; ga
   const [still, setStill] = useState(query.get('still') === '1')
   const [open, setOpen] = useState(false)
   const [named, setNamed] = useState(false)
-  const [look, setLook] = useState<Look>({ style: (STYLES.find((s) => s === query.get('style'))) ?? 'trash', finish: pairs(query.get('finish')) })
+  const [look, setLook] = useState<Look>({ style: STYLES.find((s) => s === query.get('style')) ?? (game?.style === 'alp' || world.map.lays ? 'alp' : 'trash'), finish: pairs(query.get('finish')) })
   const bare = query.get('bare') === '1'
   const [w, h] = [num('w'), num('h')]
   const face = w && h && !bare ? { x: w * 0.7875, y: h * 0.533, w: w * 0.2125, h: h * 0.467 } : null

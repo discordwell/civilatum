@@ -12,6 +12,8 @@ export class Shell {
   turned = new Uint8Array(1 << 12)
   /** 1: the eye looks through it. */
   airy = new Uint8Array(1 << 12)
+  /** What it is made of: the tenth number of its first corner (STUFF, ALP). For whoever wants to hear it. */
+  stuff = new Uint8Array(1 << 12)
   n = 0
 
   /** Takes over the triangles a Sink has, from its number `from` on; set down in a frame whose axes carry its size. */
@@ -50,6 +52,7 @@ export class Shell {
       this.top[this.n] = (out < 0 ? -gy : gy) / l > 0.05 ? 1 : 0
       this.turned[this.n] = out < 0 ? 1 : 0
       this.airy[this.n] = airy ? 1 : 0
+      this.stuff[this.n] = d[from + k * 3 * FLOATS + 9]!
       this.n++
     }
   }
@@ -64,5 +67,6 @@ export class Shell {
     this.top = grow(this.top, new Uint8Array(size))
     this.turned = grow(this.turned, new Uint8Array(size))
     this.airy = grow(this.airy, new Uint8Array(size))
+    this.stuff = grow(this.stuff, new Uint8Array(size))
   }
 }

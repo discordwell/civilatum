@@ -2,10 +2,8 @@ import { T } from '../../roll/tuning'
 import { half } from './dairy'
 
 // Each pocket is a sphere. The sun and the viewer both have to look through its opening.
-export const CURD = `
-uniform vec3 soleA,soleB;
-uniform float whirl; // half the turn over which its holes are drawn out, as in a film; 0: he stands, or rolls slowly
-const vec2 wedge=vec2(${Math.sin(T.wedge)},${Math.cos(T.wedge)});
+/** Where they are and how large: the wheel is the same whoever paints it (alp/wheel.ts). */
+export const HOLES = `const vec2 wedge=vec2(${Math.sin(T.wedge)},${Math.cos(T.wedge)});
 const vec3 HOLE_SIDE[12]=vec3[12](
   vec3(-.49,.34,.2),vec3(.115,.615,.132),vec3(.215,.118,.186),vec3(.631,.29,.094),
   vec3(.492,-.37,.156),vec3(-.281,-.064,.082),vec3(-.53,-.37,.145),vec3(-.119,.362,.052),
@@ -62,7 +60,11 @@ vec4 holeAt(vec3 p,int surface,out float rim){
   return best;
 }
 
-/** How much of the time in which a picture is taken there is a hole here: over so much of the turn as \`whirl\` says each hole comes by, and all of it at once is a streak along its way. */
+`
+export const CURD = `
+uniform vec3 soleA,soleB;
+uniform float whirl; // half the turn over which its holes are drawn out, as in a film; 0: he stands, or rolls slowly
+${HOLES}/** How much of the time in which a picture is taken there is a hole here: over so much of the turn as \`whirl\` says each hole comes by, and all of it at once is a streak along its way. */
 float smeared(vec3 p,int surface){
   float sum=0.;
   if(surface==0){

@@ -11,7 +11,7 @@ const sine = (sec: number, f: (t: number) => number, a: (t: number) => number): 
   return make(sec, (t) => ((p += (TAU * f(t)) / RATE), Math.sin(p) * a(t)))
 }
 /** What the box it stands in says to it. */
-const boxed = (w: Wave, modes: readonly Mode[], much: number): Wave => add(ring(w, modes.map(([f, t, g]) => [f, t, g * much] as Mode)), w)
+export const boxed = (w: Wave, modes: readonly Mode[], much: number): Wave => add(ring(w, modes.map(([f, t, g]) => [f, t, g * much] as Mode)), w)
 /** Two of the same, a hair apart in time and pitch: nobody plays alone. */
 const pair = (a: Wave, b: Wave, late: number, less = 0.8): Wave => add(a, b, late, less)
 
@@ -81,7 +81,7 @@ export const celesta = (hz: number, dice: Dice): Wave => {
 // ---- blown
 
 /** A tone made of its tones, each with a loudness that may change; `cents` bends all of them. */
-function tones(sec: number, hz: number, n: number, loud: (k: number, t: number) => number, cents: (t: number) => number): Wave {
+export function tones(sec: number, hz: number, n: number, loud: (k: number, t: number) => number, cents: (t: number) => number): Wave {
   const out = wave(sec)
   const most = Math.min(n, Math.floor(13500 / hz))
   const amp = new Float32Array(most)
@@ -109,8 +109,8 @@ function tones(sec: number, hz: number, n: number, loud: (k: number, t: number) 
   return out
 }
 /** Slow at first, and never quite even. */
-const shaken = (t: number, hz: number, cents: number, from: number, off = 0): number => cents * Math.min(1, Math.max(0, t - from) / 0.25) * Math.sin(TAU * hz * t + off + 0.6 * Math.sin(TAU * 0.9 * t))
-const breath = (sec: number, hz: number, q: number, dice: Dice): Wave => pass(hiss(sec, dice), 'band', Math.min(9000, hz), q)
+export const shaken = (t: number, hz: number, cents: number, from: number, off = 0): number => cents * Math.min(1, Math.max(0, t - from) / 0.25) * Math.sin(TAU * hz * t + off + 0.6 * Math.sin(TAU * 0.9 * t))
+export const breath = (sec: number, hz: number, q: number, dice: Dice): Wave => pass(hiss(sec, dice), 'band', Math.min(9000, hz), q)
 
 /** Hollow at the bottom, a little rude at the top. */
 export const clarinet = (hz: number, dice: Dice): Wave => {

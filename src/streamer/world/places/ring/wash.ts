@@ -10,6 +10,7 @@ import { towerHigh } from '../../ride/hats'
 import { narrow } from '../../ride/narrow'
 import { write } from '../../signs'
 import { STUFF, type Actor, type Eye, type RGB, type Shot, type Site, type State, type V3, type World } from '../../types'
+import { washed } from './last/wash'
 import { along, whereOn } from './road'
 
 // The car wash, CARS ONLY. Two brushes as high as a house: the first shoves him to the right, the second to the left. He comes out
@@ -155,6 +156,7 @@ export function wash(site: Site): void {
       return { at: eye, aim: [him[0], him[1] + high * 0.52 + 0.2, him[2]], up: [0, 1, 0], wide, near: 1, on: [him[0], him[1] + 1.95, him[2]] }
     },
   })
+  washed(site, [mid.x, y, mid.z])
 }
 
 /** `gap`: metres to the sign he looks at. */

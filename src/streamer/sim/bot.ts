@@ -2,6 +2,9 @@
 // reads the screen, with its own dice so it never moves the game's. Profiles are rough people, not strategies: the
 // balance scripts use them to see what a change does to a run.
 import { dispatch, step } from './core'
+import { afterwards } from './afterwards'
+import { leisure } from './leisure'
+import type { Leisure } from './leisure'
 import { chance, randRange } from './rng'
 import type { Dice } from './rng'
 import { dayAverages, engagement, interestTarget, sourceValue, viewerTarget, worthOnAir } from './systems/audience'
@@ -74,6 +77,8 @@ export interface BotProfile {
    * the machine while they type.
    */
   person?: PersonPlan
+  /** What it has on in the days after its game is out; left out, LEISURE. */
+  leisure?: Leisure
 }
 
 const TYPED = { mode: 'type' } as const
@@ -518,10 +523,12 @@ export function botActions(s: GameState, bot: Bot): Action[] {
   const code = bot.profile.code
   const plan = bot.profile.person
   if (s.clock.phase === 'offline') {
+    if (afterwards(s)) return []
     const style = code && plan ? { ...code, terminals: terminalsOn(plan, s.clock.day) } : code
     return [...layout(s, bot), ...(style ? setUpCode(s, style) : []), ...(style && plan ? personFast(s, style, plan) : [])]
   }
   if (s.clock.phase !== 'live') return []
+  if (afterwards(s)) return [...leisure(s, bot.dice, bot.profile.leisure), ...hands(s, bot), ...mouth(s, bot), ...face(s, bot), ...chat(s, bot), ...(bot.mail ? mailActions(s, bot.mail) : [])]
   if (bot.person) return personActions(s, bot)
   const first = [...layout(s, bot), ...hands(s, bot)]
   const said = mouth(s, bot)

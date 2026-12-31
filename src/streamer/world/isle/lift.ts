@@ -452,6 +452,14 @@ export function lift(l: Lift): LiftActor {
           Object.assign(me, { at: home(w), falls: [], auto: false })
           return go(me, s, 'waits')
         }
+        // Everybody comes together somewhere (games/alp). Who is far off and out of sight is there already.
+        const called = s.called?.[l.id]
+        if (called) {
+          if (flat(me.at, called.at) > 30 && flat(me.at, r.at) > 60) me.at = called.at
+          if (flat(me.at, called.at) > 0.3) return walk(me, w, called.at, T.walks)
+          me.v = [0, 0, 0]
+          return void (me.yaw += turn(called.yaw - me.yaw) * 0.08)
+        }
         if (l.lives?.(me, s, w)) return
         // He is in it, and it takes him along on its feet.
         const goes = l.moves?.(s)
@@ -725,6 +733,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     v: me.does === 'rides' ? r.v : Math.hypot(me.v[0], me.v[2]), lean: top ? Math.asin(Math.max(-1, Math.min(1, -top.y[0] * f.z[0] - top.y[2] * f.z[2]))) : 0,
     high: me.does === 'rides' && r.air > 3 ? Math.min(1, r.air / 16) : 0, squash: me.squash, nth: me.nth, far, falls: me.down, own: me.own, me, feast: feastOf(me, s),
     him: me.does === 'rides' || spin ? null : inFrame(f, add(s.fall?.him.at ?? r.at, [0, 2.6, 0]), l.size ?? 1),
+    eye: inFrame(f, shot.at, l.size ?? 1),
   }
   part.clear()
   l.draw(part, pose)

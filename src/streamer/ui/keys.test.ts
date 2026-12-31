@@ -57,6 +57,7 @@ const WINDOWS: { name: string; pane: PaneId; takes(k: KeyPress, s: GameState): b
       /^ {2}'?([\w ]+)'?: '\w+',$/gm, // the packing keys, a table
     ),
   },
+  { name: 'the shop', pane: 'shop', takes: readBy(['./windows/shop/body.tsx'], /\bk\.key === '([^']+)'/g) },
   { name: 'Gacha Gamblor', pane: 'gacha', takes: readBy(['../gacha/GachaView.tsx'], /\bk === '([^']+)'/g) },
   // T is the desk's call-out in a game: Deadwatch only notes that its player is there, and lets it through.
   {
