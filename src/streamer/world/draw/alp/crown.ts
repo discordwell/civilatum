@@ -18,7 +18,9 @@ const LEAVES = 6
 /** Half of what a handful may reach out from where it grows, wind and all. */
 const REACH = 3.2
 /** Metres of a square, and up to how many metres its leaves are drawn finely, well, and as leaves; farther off, and in a shadow, one is two triangles. */
-const YARD = 9, UPTO = [12, 34, 96, Infinity] as const
+const YARD = 9, UPTO = [11, 27, 92, Infinity] as const
+/** A weak machine gets half of the handfuls, each so much larger. */
+const FEWER = 1.36
 /** The rows of a leaf, from the foot of its stalk to its tip, for each of the four; and whether it has a fold down its middle. */
 const ROWS: readonly { at: readonly number[]; fold: boolean }[] = [
   { at: [-0.34, 0, 0.1, 0.24, 0.42, 0.6, 0.76, 0.9, 1], fold: true }, { at: [-0.34, 0, 0.26, 0.64, 1], fold: true }, { at: [0, 0.24, 0.66, 1], fold: false }, { at: [0, 0.4, 1], fold: false },
@@ -59,6 +61,7 @@ layout(location=3) in vec3 own;   // how much of it gives, how open the sky is o
 ${AIR}
 uniform mat4 vp;
 uniform float looks;  // 1 for who looks at it: what hangs between him and the eye is not there
+uniform float grows;  // how much larger they are where there are fewer
 ${COMMON}
 ${MOVES}
 #ifndef DARK
@@ -68,7 +71,7 @@ flat out vec2 own_;
 void main(){
   float j=leaf.z, u=leaf.x, v=leaf.y;
   vec4 r=roll(vec2(own.z*977.,j*7.3+own.z*131.)), q=roll(vec2(j*3.1+own.z*419.,own.z*653.));
-  float gust=gusts(spot.xyz), shake=shakes(spot.xyz), size=way_.w;
+  float gust=gusts(spot.xyz), shake=shakes(spot.xyz), size=way_.w*grows;
   vec3 t=way_.xyz, o=spot.xyz+sways(spot.xyz,spot.w,own.x,gust,shake);
   // Round their twig, each two fifths of a turn on from the one before, the oldest farthest down.
   float a=j*2.513+own.z*6.2832+(r.x-.5)*.6, back=j/${LEAVES - 1}.;
@@ -240,8 +243,8 @@ void main(){
     vec4 r=about(P,n);
     float sun=sunbeam(P+n*.05,n);
     vec3 wood=lin(vec3(.6,.5,.36))*(glow*sun*max(dot(n,key),0.)+dome(n)*r.a*1.2+r.rgb);
-    vec3 lit=wood*exp(-vec3(.12,.95,4.4)*(thick*1.9+.12)/mix(face_,1.,.5));
-    lit+=vec3(.95,.44,.05)*(1.-exp(-thick*2.6))*(glow*(.2*sun+.55*into*into*into)+shade*.24*r.a+glow*.05);
+    vec3 lit=wood*exp(-vec3(.05,.55,3.1)*(thick*1.7+.1)/mix(face_,1.,.5));
+    lit+=vec3(.98,.5,.07)*(1.-exp(-thick*2.2))*(glow*(.2*sun+.55*into*into*into+.13)+shade*.42*(.4+.6*r.a));
     float e=1.-face_;
     lit+=mirrored(reflect(way,n),r,.04)*(.035+.75*e*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),260.)*5.+pow(max(dot(n,halfway(way)),0.),30.)*.12);
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
@@ -308,7 +311,7 @@ out vec4 color;
 void main(){ color=vec4(vec3(.045,.085,.016)*(glow*key.y+shade*.8)*1.3,high_); }`
 
 interface Net { first: number; n: number }
-interface Cell { from: number; n: number; mid: V3; r: number }
+interface Cell { from: number; n: number; mid: V3; r: number; /** Of the half that a weak machine leaves out. */ more: boolean }
 /** `low`: for the grass, which must not come up through a root. */
 type For = 'look' | 'dark' | 'above' | 'low'
 
@@ -335,27 +338,29 @@ export function crowns(gl: GL, w: World) {
   }
   /** Square by square, so that a square is one run of the list. */
   function* sorted({ sprays }: Crown): Generator<void, Float32Array> {
-    const many = sprays.length / SPRAY, where = new Map<string, number[]>()
-    for (let i = 0; i < many; i++) {
-      const o = i * SPRAY, k = [0, 1, 2].map((a) => Math.floor(sprays[o + a]! / YARD)).join()
-      const had = where.get(k)
-      if (had) had.push(i)
-      else where.set(k, [i])
-    }
-    yield
-    const out = new Float32Array(sprays.length)
+    const many = sprays.length / SPRAY, where = new Map<string, number[]>(), out = new Float32Array(sprays.length)
     let to = 0
-    // Rows one way and back again, so that neighbours in the crown are neighbours in the list.
-    for (const [, who] of [...where].sort(([a], [b]) => { const [p, q] = [a, b].map((s) => s.split(',').map(Number)) as [number[], number[]]; return p[1]! - q[1]! || p[2]! - q[2]! || (p[2]! & 1 ? q[0]! - p[0]! : p[0]! - q[0]!) })) {
-      const mid = [0, 1, 2].map((a) => { const v = who.map((i) => sprays[i * SPRAY + a]!); return (Math.min(...v) + Math.max(...v)) / 2 }) as unknown as V3
-      let r = 0
-      const from = to
-      for (const i of who) {
-        const o = i * SPRAY
-        r = Math.max(r, Math.hypot(sprays[o]! - mid[0], sprays[o + 1]! - mid[1], sprays[o + 2]! - mid[2]))
-        out.set(sprays.subarray(o, o + SPRAY), to++ * SPRAY)
+    for (const half of [0, 1]) {
+      where.clear()
+      for (let i = half; i < many; i += 2) {
+        const o = i * SPRAY, k = [0, 1, 2].map((a) => Math.floor(sprays[o + a]! / YARD)).join()
+        const had = where.get(k)
+        if (had) had.push(i)
+        else where.set(k, [i])
       }
-      cells.push({ from, n: who.length, mid, r: r + REACH })
+      yield
+      // Rows one way and back again, so that neighbours in the crown are neighbours in the list.
+      for (const [, who] of [...where].sort(([a], [b]) => { const [p, q] = [a, b].map((s) => s.split(',').map(Number)) as [number[], number[]]; return p[1]! - q[1]! || p[2]! - q[2]! || (p[2]! & 1 ? q[0]! - p[0]! : p[0]! - q[0]!) })) {
+        const mid = [0, 1, 2].map((a) => { const v = who.map((i) => sprays[i * SPRAY + a]!); return (Math.min(...v) + Math.max(...v)) / 2 }) as unknown as V3
+        let r = 0
+        const from = to
+        for (const i of who) {
+          const o = i * SPRAY
+          r = Math.max(r, Math.hypot(sprays[o]! - mid[0], sprays[o + 1]! - mid[1], sprays[o + 2]! - mid[2]))
+          out.set(sprays.subarray(o, o + SPRAY), to++ * SPRAY)
+        }
+        cells.push({ from, n: who.length, mid, r: r + REACH, more: half > 0 })
+      }
     }
     return out
   }
@@ -422,18 +427,19 @@ export function crowns(gl: GL, w: World) {
     load,
     follow(s: State): void { now = crown?.now(s) ?? null },
     /** `begin` makes a program ready for this eye. */
-    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain }: Much, looks: boolean, cost: Counted): void {
+    draw(what: For, begin: (p: Pass) => void, see: Planes, eye: V3, { plain, seen }: Much, looks: boolean, cost: Counted): void {
       if (!crown || !leaves) return
-      const p = programs(), told = (q: Pass): void => {
+      const p = programs(), few = what === 'look' && seen < 1, told = (q: Pass): void => {
         begin(q)
         gl.uniform4f(q.at('give'), ...(now?.give ?? [0, 0, 0]), now?.shaken[3] ?? 0)
         gl.uniform4f(q.at('shaken'), now?.shaken[0] ?? 0, now?.shaken[1] ?? 0, now?.shaken[2] ?? 0, now?.shaken[4] ?? 0)
         gl.uniform1f(q.at('looks'), +looks)
+        gl.uniform1f(q.at('grows'), few ? FEWER : 1)
       }
       // From far off all of it is there, only plainer; and in a shadow it is as plain as that from the start.
       if (what !== 'low') {
-        const which = cells.map(({ mid, r }): number => {
-          if (!sees(see, ...mid, r)) return -1
+        const which = cells.map(({ mid, r, more }): number => {
+          if ((more && few) || !sees(see, ...mid, r)) return -1
           if (what !== 'look') return 3
           const far = (Math.hypot(mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]) - r) / plain
           return UPTO.findIndex((to) => far < to)

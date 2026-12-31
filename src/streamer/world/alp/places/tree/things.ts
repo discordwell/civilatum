@@ -49,14 +49,14 @@ function ladder(site: Site): void {
 
 const HIGH = 4.7, WIDE = [2.5, 3.15] as const
 const wicker = ((): ((s: Sink) => void) => {
-  const at = (h: number): number => mix(WIDE[0], WIDE[1], rise(-0.3, 1, h / HIGH)), stakes = 18, rows = 12
+  const at = (h: number): number => mix(WIDE[0], WIDE[1], rise(-0.3, 1, h / HIGH)), stakes = 15, rows = 13
   return (s) => {
     // Withies that go in and out between the stakes, each row the other way round.
     const wall = (nu: number, inside: boolean): void => skin(s, nu, rows * 2, (u, v) => {
-      const a = (u === 1 ? 0 : u) * Math.PI * 2, row = v * rows, k = Math.floor(Math.min(row, rows - 0.01)), over = Math.sin(a * stakes * 0.5 + k * Math.PI), round = Math.sin((row - k) * Math.PI), r = at(v * HIGH) + (inside ? -0.26 : 0) + (inside ? -1 : 1) * (0.05 * round + 0.085 * over * (0.35 + 0.65 * round))
+      const a = (u === 1 ? 0 : u) * Math.PI * 2, row = v * rows, k = Math.floor(Math.min(row, rows - 0.01)), over = Math.sin(a * stakes + k * Math.PI), round = Math.sin((row - k) * Math.PI), r = at(v * HIGH) + (inside ? -0.26 : 0) + (inside ? -1 : 1) * (0.05 * round + 0.07 * over * (0.35 + 0.65 * round))
       return [Math.cos(a) * r, v * HIGH, Math.sin(a) * r]
-    }, { c: (u, v) => { const k = Math.floor(Math.min(v * rows, rows - 0.01)), over = Math.sin(u * Math.PI * stakes + k * Math.PI), tone = (0.62 + 0.3 * over + 0.25 * (hash(k, 4) - 0.5) + 0.16 * Math.sin((v * rows - k) * Math.PI)) * (inside ? 0.35 + 0.5 * v : 1); return [0.72 * tone, 0.53 * tone, 0.3 * tone] }, stuff: ALP.straw, flip: !inside })
-    wall(stakes * 4, false)
+    }, { c: (u, v) => { const k = Math.floor(Math.min(v * rows, rows - 0.01)), over = Math.sin(u * 2 * Math.PI * stakes + k * Math.PI), tone = (0.72 + 0.2 * over + 0.25 * (hash(k, 4) - 0.5) + 0.16 * Math.sin((v * rows - k) * Math.PI)) * (inside ? 0.35 + 0.5 * v : 1); return [0.78 * tone, 0.6 * tone, 0.36 * tone] }, stuff: ALP.straw, flip: !inside })
+    wall(stakes * 6, false)
     wall(stakes * 2, true)
     // Its rim is a plait, its handle two withies wound round one another.
     const rim = (r: number, y: number, w: number): V3[] => Array.from({ length: 41 }, (_, i) => { const a = (i / 40) * Math.PI * 2; return [Math.cos(a) * r, y + w * Math.sin(a * 20), Math.sin(a) * r] })
@@ -69,6 +69,7 @@ const wicker = ((): ((s: Sink) => void) => {
 const INSIDE: readonly (readonly [x: number, y: number, z: number, kind: number])[] = Array.from({ length: 17 }, (_, i) => { const row = i < 9 ? 0 : 1, a = i * 2.4, r = Math.sqrt(((row ? i - 9 : i) + 0.4) / (row ? 8 : 9)) * (row ? 1.75 : 2); return [Math.cos(a) * r, 1.1 + row * 1.05 + 0.12 * hash(i, 2), Math.sin(a) * r, i % 3] as const })
 
 interface BasketMe { /** The tick at which somebody fell into it, 0 for not; and at which it stands up again. */ since: number; upright: number; tilt: number; poured: number }
+const stands = (m: BasketMe | undefined): boolean => !m || (!m.since && !m.upright)
 const TIPS = 74, OVER = 98 * (Math.PI / 180)
 let made: { basket: Sink; apples: Sink[] } | null = null
 const parts = (): { basket: Sink; apples: Sink[] } => (made ??= { basket: drawn(wicker), apples: APPLES.map((k) => drawn((s) => k.draw(s))) })
@@ -122,13 +123,16 @@ function basket(site: Site): void {
     },
     // Its wall, for whoever runs into it.
     body: (m) => (m.since || m.upright ? [] : [{ shape: 'post', f: { ...mid, o: atIn(mid, [0, HIGH / 2 - 0.4, 0]) }, half: [WIDE[1] - 0.3, HIGH / 2 - 0.5, WIDE[1] - 0.3], floor: 'cloth', bounce: 0.2 }]),
+    // As long as it stands it is one of the things that stand (`still`).
     draw(m, sink) {
+      if (stands(m)) return
       const f = basketAt(ground, m.tilt), { basket: b, apples } = parts()
       stamp(sink, b, f)
       INSIDE.forEach(([x, y, z, k], i) => { if (!m.poured || i > 8) stamp(sink, apples[k]!, { ...turned([0, 0, 0], i, i * 0.7), o: atIn(f, [x, m.poured ? 0.75 + 0.3 * (i % 2) : y, z]) }) })
     },
   }
   site.actor(me)
+  site.draw((s) => { const { basket: b, apples } = parts(); stamp(s, b, mid); INSIDE.forEach(([x, y, z, k], i) => stamp(s, apples[k]!, { ...turned([0, 0, 0], i, i * 0.7), o: atIn(mid, [x, y, z]) })) }, { seen: 260, there: (s) => stands(s.cast[me.id] as BasketMe | undefined) })
   for (let i = 0; i < 9; i++) site.loose(APPLES[INSIDE[i]![3]]!, BASKET[0], BASKET[2], { y: -40 - i * 2 })
 }
 /** Those that wait under the ground until it goes over. */
