@@ -1,8 +1,9 @@
-import { atIn, box, clamp, hex, mul, rod, turned, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, box, clamp, hex, mul, rod, turned, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
 import { flops, jelly, sways } from '../../cast/figures'
 import { bubble } from '../../isle/bubble'
+import { hasTheWord } from '../../isle/word'
 import { GOES, LANDED, leapsUp, trail } from '../../isle/feasts'
 import { confetti, rays } from '../../isle/finds'
 import { answers } from '../../isle/home/answers'
@@ -17,6 +18,11 @@ import { TOP } from './ground'
 // wanted to come along: "It taught me the wrong thing first", 2026-12-31.)
 
 const SIDE = 2, PAD_TOP = 0.65
+/** On his head it makes itself so small: as large as it stands on its pad it was larger than he is, and what one saw first in five of forty pictures (2026-12-31). */
+const SMALL = 0.62
+const grown = ({ o, x, y, z }: Frame, k: number): Frame => ({ o, x: mul(x, k), y: mul(y, k), z: mul(z, k) })
+/** How large it is now: it draws itself together as it hops up, and grows again as soon as it is off. */
+const sized = ({ does, t }: LiftPose): number => { const u = Math.min(1, t / 0.46); return does === 'rides' ? SMALL : does === 'hops' ? 1 - (1 - SMALL) * u * u : does === 'flies' || does === 'leaves' ? SMALL + (1 - SMALL) * u : 1 }
 /** Metres and metres a second: what frightens it, and what does not. */
 const FEAR = { near: 11, fast: 13 } as const, FOUND = 9
 const FAINTS = 10
@@ -60,9 +66,9 @@ export function greenThing(site: Site, x: number, z: number): void {
   const y = TOP + PAD_TOP
   const edge = 1.35
   const actor = lift({
-    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE, weight: 2, bubble: 2.9, want: mountain,
+    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE * SMALL, weight: 2, bubble: 2.9, want: mountain,
     // Up there it shakes all the more the nearer they are to going over, and its top is always a little behind.
-    draw: (s, p) => jelly(s, turned([0, runs(p) * 1.1, 0], 0), p.does !== 'rides' ? runs(p) * -0.3 + (runs(p) ? 0.12 : 0) : clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4),
+    draw: (s, p) => jelly(s, grown(turned([0, runs(p) * 1.1, 0], 0), sized(p)), p.does !== 'rides' ? runs(p) * -0.3 + (runs(p) ? 0.12 : 0) : clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4),
       [0.06 * Math.sin(p.now * 5.1) - 0.012 * p.v + 0.05 * p.danger * Math.sin(p.now * 47), 0.05 * Math.sin(p.now * 6.3) - 0.8 * p.lean, 0.03 * Math.sin(p.now * 3.7)]),
     rooted: true, ready: (me, s) => !!me.stop || (!own(me).faint && s.tick - own(me).left > own(me).long),
     step(me, s, w) { if (me.does === 'waits') alone(me, s, w) },
@@ -92,6 +98,14 @@ export function greenThing(site: Site, x: number, z: number): void {
     top ??= w.spots['heap.top']?.at ?? null
     stepped(me, s, w)
   }
+  const wishes = actor.thinks!.bind(actor)
+  /** Alone it hops from one hiding place to the next, and does not think of anything while it hides or has fainted. */
+  const alone_ = (me: LiftMe): boolean => me.does === 'waits' && me.at[1] > -900 && !me.stop
+  actor.thinks = (me, s, shot, w) => {
+    if (!alone_(me)) return wishes(me, s, shot, w)
+    const o = own(me), far = Math.hypot(s.ride.at[0] - me.at[0], s.ride.at[2] - me.at[2])
+    return far < 60 && !o.faint && !o.hides ? { who: 'green', at: [me.at[0], me.at[1] + 2.5, me.at[2]], much: clamp((60 - far) / 12) } : null
+  }
   actor.draw = (me, sink, s, shot, w) => {
     // Brought to the gate it goes on by itself, and sits up there beside the button for good.
     if (me.does === 'there' && outNow(s, 'green')) return
@@ -111,7 +125,7 @@ export function greenThing(site: Site, x: number, z: number): void {
       return jelly(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40), [0.05 * Math.sin(s.tick / 31), 0.04 * Math.sin(s.tick / 23)])
     }
     // By the road it only waits, as everybody does.
-    if (me.does !== 'waits' || me.at[1] < -900 || me.stop) return drawn(me, sink, s, shot, w)
+    if (!alone_(me)) return drawn(me, sink, s, shot, w)
     const o = own(me)
     const u = clamp((s.tick - o.left) / Math.max(1, o.long))
     // Drawn out as it leaves, flat as it lands, and a shiver when somebody is near.
@@ -132,7 +146,8 @@ export function greenThing(site: Site, x: number, z: number): void {
     const flop = (s.tick - o.faint - 24) / 60
     jelly(sink, f, squash + (o.faint && flop > 0 ? 0.2 * Math.exp(-flop * 7.2) : 0), o.faint ? flops(Math.max(0, flop))
       : sways({ way: [o.to[0] - o.from[0], o.to[2] - o.from[2]], u, land: land / 60, him: [s.ride.at[0] - me.at[0], s.ride.at[2] - me.at[2]], shivers: shiver, now: s.tick / 60, yaw: me.yaw }))
-    if (far < 60 && !o.faint && !o.hides) bubble(sink, [me.at[0], me.at[1] + 2.5, me.at[2]], shot, mountain, clamp((60 - far) / 12), s.tick / 60, undefined, [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]])
+    const word = hasTheWord(w, s, shot, 'green')
+    if (word) bubble(sink, [me.at[0], me.at[1] + 2.5, me.at[2]], shot, mountain, word, s.tick / 60, { him: [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]] })
   }
   site.actor(actor)
   answers(site)

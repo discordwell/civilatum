@@ -6,7 +6,7 @@ import { spring } from '../../isle/lines/spring'
 import { say } from '../../ride'
 import { sign } from '../../signs'
 import { things } from '../../things'
-import { STUFF, type Body, type Eye, type Rail, type Site, type State, type World } from '../../types'
+import { STUFF, type Body, type Eye, type Prop, type Rail, type Site, type State, type World } from '../../types'
 import { lineOf as railLine, onLine as onRail } from '../../ride/rails'
 import { bulbs } from './bulbs'
 import { BILLBOARD, beside, canopyFrame } from './desert'
@@ -114,15 +114,18 @@ export function calls(me: { along: number; v: number; on: number; stood: number 
 // ---- what is new here
 
 const room = (f: Frame, half: V3): Room => ({ f, half })
+/** Its crown: a thing of its own, or no leaves grew on it (draw/crown.ts) and it stood there in facets before a storm of wool. */
+const crown: Prop = { id: 'exit.crown', seen: 300, draw(s) {
+  const leaf = hex(0x6f8f3e), pale = hex(0x9bb04c)
+  for (const [x, y, z, r, c] of [[-3.2, 5.2, -3.9, 2.2, leaf], [-3.6, 3.9, -2, 1.9, leaf], [-2.7, 6.5, -4.3, 1.7, pale], [-3.4, 6.3, -2.9, 1.8, pale], [-2.2, 4.2, -5.9, 1.7, leaf]] as const) puff(s, turned([x, y, z], x), [r, r * 0.82, r], c, 10, STUFF.leaves)
+} }
 /** A tree at the side of the road, and in it a deck of planks, a hut that leans, and nobody. */
 function treeHouse(s: Sink): void {
-  const bark = hex(0x7a4636), leaf = hex(0x6f8f3e), pale = hex(0x9bb04c)
+  const bark = hex(0x7a4636)
   const { x, z, top: y } = TREE
   const trunk: V3[] = [[x - 0.7, HIGH - 0.5, z - 0.6], [x - 0.9, HIGH + 2.4, z - 0.3], [x - 0.6, HIGH + 5, z - 0.8], [x - 1.7, y + 1.6, z - 2.6], [x - 2.3, y + 3.8, z - 3.4]]
   tube(s, along(trunk, (u) => 0.95 - 0.5 * u), { c: bark, segs: 9 })
   for (const [a, b] of [[[x - 0.6, HIGH + 4.2, z - 0.6], [x + 1.6, y - 0.2, z + 2.2]], [[x - 0.7, HIGH + 4, z - 0.4], [x - 1.8, y - 0.2, z + 3.2]], [[x - 0.6, HIGH + 4.6, z - 0.8], [x + 1.8, y - 0.2, z - 3]]] as const) rod(s, WORLD, a as V3, b as V3, 0.24, bark, 7)
-  for (const [dx, dy, dz, r, c] of [[-3.2, 5.2, -3.9, 2.2, leaf], [-3.6, 3.9, -2, 1.9, leaf], [-2.7, 6.5, -4.3, 1.7, pale], [-3.4, 6.3, -2.9, 1.8, pale], [-2.2, 4.2, -5.9, 1.7, leaf]] as const)
-    puff(s, turned([x + dx, y + dy, z + dz], dx), [r, r * 0.82, r], c, 10, STUFF.leaves)
   // The deck: planks across it, none of them as long as the next.
   const n = 13
   for (let i = 0; i < n; i++) {
@@ -242,6 +245,7 @@ const BLOWS = { out: 2.9, in: 1.6, near: 0.55, far: 1, eases: 0.75 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
+  site.put(crown, TREE.x, TREE.z, { y: TREE.top, abs: true })
   site.draw(washing, { seen: 160 })
   site.draw(treeSolid, { solid: 'only', floor: 'wood' })
   site.draw((s) => {

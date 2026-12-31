@@ -172,7 +172,7 @@ export function struck(w: World, s: State, { actor, i }: Near, hard: number): vo
 // ---- what shoves loose things about
 
 /** His ride, he himself when he flies, and whoever drives past. `mass` 0: it does not give at all. */
-export interface Shover { shape: 'ball' | 'box'; f: Body['f']; half: V3; v: V3; turn: number; mass: number; pushed?(by: V3): void }
+export interface Shover { shape: 'ball' | 'box'; f: Body['f']; half: V3; v: V3; turn: number; mass: number; /** He himself, or his cheese. */ his?: boolean; pushed?(by: V3): void }
 
 /** The box round a car's body: its middle, and half its sides. */
 const boxes = new Map<CarModel, { mid: V3; half: V3 }>()
@@ -212,13 +212,13 @@ function wheelShoves(r: Wheel, through = false): Shover[] {
   const f = turned([0, 0, 0], r.yaw, r.lean)
   const mid = add(r.at, f.y, r.radius)
   return [
-    { shape: 'box', f: { ...f, o: mid }, half: [r.radius * 0.95, r.radius * 0.95, 0.42], v, turn: 0, mass: through ? 9 : 1,
+    { shape: 'box', f: { ...f, o: mid }, half: [r.radius * 0.95, r.radius * 0.95, 0.42], v, turn: 0, his: true, mass: through ? 9 : 1,
       pushed(by) {
         if (through) return
         r.v += (by[0] * ahead[0] + by[2] * ahead[2]) * 0.8
         r.leanV += (by[0] * right[0] + by[2] * right[2]) * 0.4
       } },
-    { shape: 'ball', f: { ...f, o: add(mid, f.y, r.radius + 0.65) }, half: [0.6, 0.6, 0.6], v, turn: 0, mass: 0.5 },
+    { shape: 'ball', f: { ...f, o: add(mid, f.y, r.radius + 0.65) }, half: [0.6, 0.6, 0.6], v, turn: 0, mass: 0.5, his: true },
   ]
 }
 

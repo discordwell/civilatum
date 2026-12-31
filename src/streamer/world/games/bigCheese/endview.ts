@@ -12,6 +12,7 @@ import { hatOf } from '../../hero/hats'
 import { confetti, rays } from '../../isle/finds'
 import { topOf } from '../../isle/tower'
 import { towerHigh } from '../../ride/hats'
+import { clamp } from '../../ride/tuning'
 import type { Eye, RGB, Shot, State, V3, World } from '../../types'
 import { flying, inShaft, PRESS, SHAFT, type End } from './end'
 
@@ -139,24 +140,28 @@ export function draw(e: End, s: Sink, st: State, w: World, shot: Shot): void {
   })
 }
 
-export function eye(e: End, s: State): Eye {
+/** The angle of its lens; and in a picture that is held upright it opens just so far that he is in it with both ears, as large as he can be. */
+const WIDE = 1.02, EARS = 0.33
+/** Held upright there is no room beside him, and he is in the middle: at the bottom of the shaft half of his face had been outside (2026-12-31). */
+export function eye(e: End, s: State, shape: number): Eye {
   const t = s.tick - e.tick
   const p = s.ride.at
+  const room = clamp((shape - 0.5) / 1.1), wide = 2 * Math.atan(Math.max(Math.tan(WIDE / 2), EARS / shape))
   if (inShaft(e)) {
     // Across the shaft, at his height: the layers go by behind him.
     const near = e.phase === 'still' ? 1 - 0.22 * Math.min(1, t / 40) : 1
     // The higher the tower, the farther back, through the wall if need be: from behind it is not there.
     const tall = Math.min(17, s.hats.length * 0.62)
     const far = Math.max(5.6, 3.4 + tall * 0.95) * near
-    return { at: [p[0] + 1.6 * near, p[1] + 2.9 + tall * 0.42, p[2] + far], aim: [p[0] + 0.9 + tall * 0.12, p[1] + 2.4 + tall * 0.42, p[2]], up: [0, 1, 0], wide: 1.02 }
+    return { at: [p[0] + 1.6 * near, p[1] + 2.9 + tall * 0.42, p[2] + far], aim: [p[0] + (0.9 + tall * 0.12) * room, p[1] + 2.4 + tall * 0.42, p[2]], up: [0, 1, 0], wide }
   }
   // Out here it goes round him slowly, high over everything.
   const a = Math.PI * 0.5 + (s.tick - e.began) * 0.0016
   // While his hats come back it goes away from him by as much as the tower grows.
   const tall = e.phase === 'back' ? towerHigh(s) : 0
-  const far = (e.phase === 'hangs' || e.phase === 'throws' || e.phase === 'back' ? 15 : 12) + tall * 0.6
+  const far = (e.phase === 'hangs' || e.phase === 'throws' || e.phase === 'back' ? 15 : 12) * (0.75 + 0.25 * room) + tall * 0.6, aside = -2.6 * room
   const o: V3 = [p[0] + Math.cos(a) * far, p[1] + (e.phase === 'hangs' ? 5 : 8) + tall * 0.2, p[2] + Math.sin(a) * far]
-  return { at: o, aim: [p[0] - Math.sin(a) * -2.6, p[1] + 0.6 + tall * 0.6, p[2] + Math.cos(a) * -2.6], up: [0, 1, 0], wide: 1.02 }
+  return { at: o, aim: [p[0] - Math.sin(a) * aside, p[1] + 0.6 + tall * 0.6, p[2] + Math.cos(a) * aside], up: [0, 1, 0], wide }
 }
 
 /** In the shaft it is dark beyond the wall, and warm inside. */

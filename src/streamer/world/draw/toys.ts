@@ -1,19 +1,20 @@
 // How everybody but the mouse looks: rubber, plastic, wood, wool, worn velvet, felt, thread and wire, all in one program. What a skin is of and what lies on it (a seam, a patch, how
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
 import { AT, NUMBERS } from '../cast/craft/clay'
-import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
+import { EDGED, FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
 import { COMMON } from './shade'
 import { STUFFED, STUFFING } from './stuffs'
-import { WHOLE } from './way'
 import { CARDBOARD } from './surface'
 
 /** A row of the picture of bones: what the face does (2), where its eyes and its mouth are (3), its colours, and then three texels a bone. */
 export const EYES = 2, PAINTS = 5, BONES = PAINTS + MOST_PAINTS
 /** In the fourth number of this one stands how bright a light in him is, and in that of the others whether he is kept or uncut (figure.ts). */
 export const LIT = PAINTS + 1
+/** In the fourth number of this one how much of him is out of the mouse's way, 0 to 1 (way.ts). */
+export const GONE = PAINTS + 2
 /** How many of them there are in a row: room for thirty-seven bones. */
 export const ROW = 128
 
@@ -45,8 +46,6 @@ uniform highp sampler2D rig;
 uniform int first;
 uniform float behind; // drawn as if he stood so many metres nearer (fit.ts)
 uniform mat4 vp;
-uniform vec4 round_; // where his body is as he was made, and how far he reaches from there; 0: he is the mouse's own
-${WHOLE}
 #define PORT out
 ${share}
 void bone(int row, float i, float w, inout vec4 a, inout vec4 b, inout vec4 c){
@@ -77,16 +76,17 @@ void main(){
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
   D=vec4(0.,0.,0.,1.);
   for(int i=0;i<${MOST_PLACES};i++) if(spots[i].z>0. && (D.z==0.||spots[i].z<D.z) && length(foot_-spots[i].xy)<spots[i].z*.8) D=spots[i];
-  gone_=0.;
-  if(round_.w>0.){
-    vec4 u=vec4(0.), v=u, w=u;
-    bone(row,0.,1.,u,v,w);
-    vec4 m=vec4(round_.xyz,1.);
-    float k=round_.w*length(vec3(u.x,v.x,w.x));
-    // Most are higher than they are wide.
-    gone_=whole(whither(vec3(dot(u,m),dot(v,m),dot(w,m))),vec3(k*.42,0.,0.),vec3(0.,k*.72,0.),vec3(0.,0.,k*.42),false);
-  }
+  gone_=texelFetch(rig,ivec2(${GONE},row),0).a;
   P=whither(P); N=turnedBy(N);
+  if(also>${EDGED - 0.5}){
+    // Only an edge round him (figure.ts, edged): out, across the way one looks, by as much as it is wide; and behind all of him, where it is as large in the picture.
+    vec2 edge_=texelFetch(rig,ivec2(0,row),0).xy;
+    vec3 way=P-eye;
+    float far=max(length(way),.01);
+    way/=far;
+    vec3 out_=N-way*dot(N,way);
+    P=eye+(P+out_*(edge_.x/max(length(out_),1e-4))-eye)*(1.+edge_.y/far);
+  }
   gl_Position=vp*vec4(P,1.);
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 }`
@@ -192,6 +192,11 @@ vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
 }
 
 void main(){
+  if(also>${EDGED - 0.5}){
+    if(gone_>.5||(mod(also,${EDGED}.)<99.5&&cutaway(P))) discard;
+    color=vec4(packed(hazy(byTheLight(lin(A)),length(P-eye)*.6,normalize(P-eye),P.y)),SOLID);
+    return;
+  }
   bool odd_=K>=Cotton&&K<Cloth, cut_=also>99.5, kept_=mod(also,100.)>49.5, storm_=cut_&&kept_; // the storm itself is never eaten by the storm
   if(his<.5&&!cut_&&cutaway(P)) discard;
   if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble, of water in a bowl only the far one, and its top

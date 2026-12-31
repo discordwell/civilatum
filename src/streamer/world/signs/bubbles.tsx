@@ -1,7 +1,8 @@
-// Speech bubbles: up to four people at once, each with his own beside him, its tail at his mouth. Whoever only mumbles gets the marks
+// Speech bubbles: whoever began last has one beside him, its tail at his mouth, and none where he is not in the picture. Whoever only mumbles gets the marks
 // of his voice instead of words.
 import { useRef } from 'react'
 import type { Shot, State, V3 } from '../types'
+import { SMALL } from '../isle/bubble'
 import { Balloon, Mumbled, type Mumble } from './balloon'
 import { measure } from './hand'
 import { Ink } from './ink'
@@ -26,7 +27,7 @@ export interface Talk {
 /** Ticks to read it: 1.2 s, and 0.05 s a letter. */
 export const reading = (text: string): number => 72 + 3 * text.length
 
-const HIGH = 0.026
+const HIGH = 0.026 * SMALL
 interface Held { x: number; y: number; tick: number }
 /** What a bubble at a place hides of him, itself and with its tail; 0 for nothing. */
 const hides = (him: Box | null, b: Box, mouth: { x: number; y: number }): number =>
@@ -38,7 +39,7 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot), card = null }: { s
   // Whoever begins a new line has done with the old one.
   const latest = new Map<string, Talk>()
   for (const t of talk) if (s.tick >= t.tick && s.tick < t.tick + (t.lasts ?? reading(t.text)) && t.tick >= (latest.get(t.who)?.tick ?? -1)) latest.set(t.who, t)
-  const now = [...latest.values()].slice(-4)
+  const now = [...latest.values()].sort((a, b) => a.tick - b.tick).slice(-1)
   for (const who of held.current.keys()) if (!now.some((t) => t.who === who)) held.current.delete(who)
   const him = himOn(s, shot), his = him && { ...him, h: him.h * 0.52 }
   // Where each would like to be: over whoever says it. Then they make room for each other.

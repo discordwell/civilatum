@@ -4,6 +4,7 @@ import { hash, rise } from '../../land/noise'
 import { say } from '../../ride/moments'
 import { write } from '../../signs'
 import { kraft, packing } from '../../things/packing'
+import { pennant } from '../../things/pennant'
 import { STUFF, type Actor, type Prop, type Site, type State } from '../../types'
 import { surfOf, until } from './bay'
 import type { Bird } from './flock'
@@ -77,7 +78,7 @@ function hull(s: Sink): void {
   line(s, FLAT, [27, 18.6, 0], [-26, DECK + 11.6, 0], 0.05, white, 4)
   for (let k = 1; k < 13; k++) {
     const u = k / 13, x = 27 - 53 * u, y = 18.6 + (DECK + 11.6 - 18.6) * u - Math.sin(u * Math.PI) * 1.2
-    s.quad([x - 0.7, y, 0.02], [x + 0.7, y, 0.02], [x, y - 1.5, 0.02], [x, y - 1.5, 0.02], [0, 0, 1], k % 2 ? red : white, STUFF.cloth)
+    pennant(s, [x - 0.7, y, 0.02], [x + 0.7, y, 0.02], [0, 0, 1], 1.5, k % 2 ? red : white, k, k, 0.2)
   }
   // Its smoke is cotton wool on a wire.
   const wool = (u: number): V3 => [-28 - 11 * u ** 1.4, DECK + 14.6 + 8.5 * Math.sqrt(u), Math.sin(u * 9) * u * 1.2]

@@ -2,6 +2,7 @@ import { hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../dea
 import { puff, teal, white } from '../../../roll/props/kit'
 import { lives } from '../../cast/craft/alive'
 import { bubble } from '../../isle/bubble'
+import { hasTheWord } from '../../isle/word'
 import { petals, rollsAbout } from '../../isle/feasts'
 import { find } from '../../isle/finds'
 import { backs, board, lies, loaf } from '../../isle/home/oxen'
@@ -105,6 +106,7 @@ const seatsNow = (me: TowerMe, s: State): Frame[] => {
   return c.seats
 }
 
+const over = (top: Frame): V3 => at(top, [1.6, 3.5, 0]).o
 const greg: Actor<TowerMe> = {
   id: 'trail.tower', at: [SPOT[0], 0, SPOT[2]], wakes: 400, seen: 640,
   begin: () => ({ stack: Array.from({ length: HERD }, (_, i) => i), came: Array(HERD).fill(-1e6), now: 'river', before: 'river', since: 0, look: Array(HERD).fill(0), nod: Array(HERD).fill(0),
@@ -144,7 +146,12 @@ const greg: Actor<TowerMe> = {
     }
   },
   heard(me, s) { me.alert = s.tick },
-  draw(me, sink, s, shot) {
+  // The topmost one says what he wants, and does not say please. (The others only think it.)
+  thinks(me, s, shot) {
+    const top = seatsNow(me, s).at(-1), { o } = wagonAt(me, s).f, d = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
+    return top && d < 62 && !me.free ? { who: 'trail.tower', at: over(top), much: Math.min(1, (62 - d) / 8) } : null
+  },
+  draw(me, sink, s, shot, w) {
     const { f, low } = wagonAt(me, s)
     const eye = shot.at
     const d = Math.hypot(f.o[0] - eye[0], f.o[1] - eye[1], f.o[2] - eye[2])
@@ -164,9 +171,9 @@ const greg: Actor<TowerMe> = {
       }
       ox(sink, g, p)
     })
-    // The topmost one says what he wants, and does not say please. (The others only think it: `thinks`.)
     const top = now[now.length - 1]
-    if (top && d < 62 && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60, undefined, [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]])
+    const word = top ? hasTheWord(w, s, shot, 'trail.tower') : 0
+    if (top && word) bubble(sink, over(top), shot, wants, word, s.tick / 60, { him: [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]], head: at(top, [1.3, 2.6, 0]).o })
   },
 }
 /** A daisy, flat, 1 m. */

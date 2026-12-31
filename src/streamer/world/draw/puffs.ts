@@ -167,8 +167,8 @@ out vec4 color;
 ${LIGHT}
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
-  // Only on the ground itself: over it stand blades, and whatever has been rolled there since.
-  float a=tint.a*(1.-smoothstep(.25+.03*deep,.6+.07*deep,abs(world-deep)));
+  // Only on the ground itself: over it stand blades, and whatever has been rolled there since. The light of the strip lies on nothing else at all: it had been a plate over the foot of his cheese.
+  float a=tint.a*(now.z>0.?1.-smoothstep(.03+.006*deep,.08+.02*deep,abs(world-deep)):1.-smoothstep(.25+.03*deep,.6+.07*deep,abs(world-deep)));
   float x=abs(q.y);
   if(now.z>1.5){
     // As large as his cheese lies: a ring, and what is in it paler; crouched all the way there is a second one round it.
@@ -179,10 +179,10 @@ void main(){
     return;
   }
   if(now.z>0.){
-    float edge=(1.-smoothstep(.86,1.,x))*smoothstep(0.,.05,q.x)*(1.-smoothstep(.95,1.,q.x));
-    float rim=smoothstep(.72,.84,x)+(1.-smoothstep(.0,.07,abs(q.x-now.x)))*.9;
-    a*=edge*clamp(.24+.42*now.y+rim*(.5+.5*now.y),0.,1.);
-    color=vec4(packed(lin(mix(tint.rgb,vec3(1.,1.,.92),.55*now.y+.2*rim))*(1.1+1.2*now.y)),a);
+    // A warm pool of light without an edge, brightest where the gap comes down.
+    float along_=1.-smoothstep(0.,1.,abs(q.x-now.x)/max(q.x<now.x?now.x:1.-now.x,.05)), across=1.-x*x;
+    a*=along_*across*across*(.42+.5*now.y);
+    color=vec4(packed(lin(tint.rgb)*(1.3+1.1*now.y)),a);
     return;
   }
   float grain=texture(marks,vec3(q*vec2(1.7,.21),${BLOTS}.)).r-.5;
@@ -200,7 +200,7 @@ const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
 export interface Shades { sharp: Target; tiles(): WebGLTexture | null }
 /** The colour of the strip and of the ring. */
-const GOLD = [1, 0.8, 0.22]
+const GOLD = [1, 0.66, 0.3]
 /** How high over his foot it may be before him: over that is he himself. */
 const FACE = 1.1
 
