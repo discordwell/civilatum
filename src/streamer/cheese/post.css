@@ -1,11 +1,12 @@
-/* "send it", while the time hangs on the line: in the corner where nothing stands, and with fingers in the upper one, away from both thumbs. */
+/* "send it", while the time hangs on the line: in the corner where nothing stands, and with fingers further up, away from both thumbs. */
 .cheese .cheese-send { position: absolute; left: calc(max(4.5%, 16px) + var(--l)); bottom: calc(max(6%, 18px) + var(--b)); z-index: 4; white-space: nowrap; display: flex; align-items: center; gap: 0.5em; min-width: 5.6em; justify-content: center; padding: 0.42em 0.95em 0.46em; font: 800 clamp(17px, 3.9cqh, 30px) / 1.2 'Archivo Variable', system-ui, sans-serif; color: var(--ink); background: #ffc93a; border: 3px solid var(--ink); border-radius: 0.6em; box-shadow: 0 0.2em 0 rgb(48 32 53 / 0.45); cursor: pointer; animation: cheese-send 0.4s 0.5s cubic-bezier(0.2, 1.6, 0.5, 1) both }
 .cheese .cheese-send:active { translate: 0 0.12em; box-shadow: 0 0.06em 0 rgb(48 32 53 / 0.45) }
 .cheese .cheese-send[data-how=copied] { background: var(--paper); animation: none }
 .cheese .cheese-send kbd { display: grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.1em; box-sizing: border-box; font: inherit; font-size: 0.86em; color: #342d3d; background: #f6efdc; border: 2px solid var(--ink); border-radius: 0.32em; box-shadow: 0 0.14em 0 #b8ab8c, 0 0.14em 0 2px var(--ink); translate: 0 -0.06em }
 .cheese .cheese-send svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
 .cheese-send input { width: min(48cqw, 17em); padding: 0.2em 0.5em; font: inherit; font-size: 0.72em; font-weight: 600; color: inherit; background: var(--paper); border: 2px solid var(--ink); border-radius: 0.4em; cursor: text; user-select: text; -webkit-user-select: text }
-.cheese .cheese-send[data-hands=fingers] { bottom: auto; top: calc(max(12px, var(--t)) + 2px); left: calc(max(12px, var(--l)) + 2px); font-size: 20px }
+/* Below how far it is, and below the name of the place. */
+.cheese .cheese-send[data-hands=fingers] { min-height: 46px; bottom: auto; top: calc(max(12px, var(--t)) + 106px); left: calc(max(12px, var(--l)) + 2px); font-size: 20px }
 .cheese[data-left=true] .cheese-send[data-hands=fingers] { left: auto; right: calc(max(12px, var(--r)) + 2px) }
 @keyframes cheese-send { from { opacity: 0; scale: 0.6 } }
 @media (prefers-reduced-motion: reduce) { .cheese .cheese-send { animation: none } }

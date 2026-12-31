@@ -10,7 +10,7 @@ import { turnOf, waitsFor } from '../first/state'
 import { clearAhead } from '../first/toys'
 import { justThere } from '../lift'
 import { onALine } from '../lines/plays'
-import { cues, SCRIPTS, type How } from './script'
+import { cues, PRESSED, SCRIPTS, type How } from './script'
 import { inUse, many, sentence } from './words'
 
 // When the window comes. First when he has his first hat or stands on the ring road. After that a moment after he has made something new somebody else's care, and never
@@ -109,6 +109,14 @@ export function open(me: Story, s: State, how: How = mood(me)): void {
   const from: V3 = home && flat(home.at, s.ride.at) < 120 ? home.at : [s.ride.at[0], s.ride.at[1] + 90, s.ride.at[2]]
   // The first time it is about him, and about nobody else.
   me.show = { since: s.tick + 1, how, text: how === 'first' ? sentence({}) : sentence(me.use, me.order, s.found, how === 'end'), from }
+}
+
+/** Whoever plays presses its button himself: whichever would have shut next shuts now, and the arrow goes on from there as if it had done it. */
+export function shuts(s: State): void {
+  const show = storyOf(s)?.show
+  if (!show) return
+  const t = (s.tick - show.since) / 60, till = SCRIPTS[show.how].panes.filter((p) => p.opens < t && t < p.shuts - PRESSED).map((p) => p.shuts)
+  if (till.length) show.since = s.tick - Math.round((Math.min(...till) - PRESSED) * 60)
 }
 
 export function stepStory(me: Story, s: State, w: World): void {

@@ -83,7 +83,7 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
 
 /** The eye on the island: his own, or that of whatever has him in its hands. For Game.eye. */
 export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
-  const held = machineEye(w, s) ?? skyEye(w, s) ?? thereEye(w, s, own)
+  const held = machineEye(w, s) ?? skyEye(w, s, own.shape) ?? thereEye(w, s, own)
   if (held) return held
   if (card > 0) return wider(w, s, own, card)
   // Down on the ground of the sea it is down there with him, and he looms before the light from above.
