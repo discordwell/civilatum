@@ -87,7 +87,7 @@ void main(){
   c=peaked(c,d,px);
   if(alpDrift.w>0.){
     // At half the size, and each point of it a little off the next: looked at in four places it is smooth.
-    vec2 e=.75/vec2(textureSize(clouded_,0));
+    vec2 e=1.05/vec2(textureSize(clouded_,0));
     vec4 m=(textureLod(clouded_,uv+e*vec2(-1.,-.35),0.)+textureLod(clouded_,uv+e*vec2(.35,-1.),0.)+textureLod(clouded_,uv+e*vec2(1.,.35),0.)+textureLod(clouded_,uv+e*vec2(-.35,1.),0.))*.25;
     c=c*m.a+m.rgb;
   }else if(d.y<.004) c=mix(c,mix(alpHollow.rgb,alpCrest.rgb*.4,.4+.3*blots(d.xz/max(-d.y,.02)*.02,2.).r),smoothstep(.004,-.01,d.y));
