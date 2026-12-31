@@ -61,10 +61,10 @@ const spread = (n: number, from = 0, to = 1): P3[] => Array.from({ length: n }, 
   return [Math.cos(a) * r, y, Math.sin(a) * r]
 })
 /** A small thing that points outwards along `d`: a floret, a seed. */
-function spike(p: Plant, from: P3, d: P3, long: number, wide: number, colour: (u: number, v: number) => RGB, how: { part?: 'petal' | 'leaf' | 'hair' | 'seed'; at?: number; along?: number; thin?: number; blunt?: boolean } = {}): void {
+function spike(p: Plant, from: P3, d: P3, long: number, wide: number, colour: (u: number, v: number) => RGB, how: { part?: 'petal' | 'leaf' | 'hair' | 'seed'; at?: number; along?: number; thin?: number; blunt?: boolean; round?: boolean } = {}): void {
   const s: P3 = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [-d[2], 0, d[0]], l = Math.hypot(...s) || 1
   p.sheet((u, v) => {
-    const w = wide * (how.blunt ? mix(0.5, 1, v) : Math.sin(Math.PI * mix(0.2, 1, v))) * u
+    const w = wide * (how.round ? [0.45, 0.85, 1, 0.4][Math.round(v * 3)]! : how.blunt ? mix(0.5, 1, v) : Math.sin(Math.PI * mix(0.2, 1, v))) * u
     return [from[0] + d[0] * long * v + (s[0] / l) * w, from[1] + d[1] * long * v + (s[1] / l) * w, from[2] + d[2] * long * v + (s[2] / l) * w]
   }, { part: how.part ?? 'petal', net: [1, how.along ?? 2], colour, at: how.at ?? 2, thin: how.thin ?? 0.7 })
 }
@@ -82,7 +82,7 @@ function outlined(p: Plant, turn: number, rows: readonly (readonly [out: number,
 const BOWL: readonly (readonly [out: number, wide: number, up: number])[] = [[0.03, 0.09, -0.05], [0.25, 0.36, 0.02], [0.55, 0.86, 0.16], [0.79, 1, 0.4], [0.93, 0.85, 0.56], [1, 0.63, 0.638], [1.036, 0.35, 0.669], [1.055, 0.12, 0.68]]
 const bowl = (size: number, wide: number, up: number, rows: readonly number[]) => rows.map((i) => { const [a, b, c] = BOWL[i]!; return [a * size, b * size * wide, (c * (0.62 + 0.38 * up)) * size] as const })
 
-const WHITE: RGB = [0.84, 0.84, 0.81], YOLK: RGB = [0.86, 0.6, 0.06], BUTTER: RGB = [0.86, 0.72, 0.05]
+const WHITE: RGB = [0.84, 0.84, 0.81], YOLK: RGB = [0.86, 0.6, 0.06], BUTTER: RGB = [0.84, 0.78, 0.07]
 
 /** Clover leaves: three hearts with a pale arrow on them, on a stalk. The arrow is the shader's. */
 function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12): void {
@@ -103,11 +103,11 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
   clover(p, near) {
     stalk(p, near, 0.02, STALK, [0.5, 0.46, 0.28])
     // Within it a ball, so that no light comes through its middle, and round that some hundred small tubes that stand up a little.
-    if (near < 2) p.sheet((u, v) => { const a = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * (near ? 0.175 : 0.14) * Math.cos(a), 0.14 + (near ? 0.17 : 0.13) * Math.sin(a), -Math.sin(u * Math.PI) * (near ? 0.175 : 0.14) * Math.cos(a)] }, { part: 'seed', net: [near ? 5 : 8, near ? 3 : 5], colour: (_, v) => blend([0.5, 0.42, 0.4], [0.6, 0.26, 0.42], v), thin: 0.1 })
+    if (near < 2) p.sheet((u, v) => { const a = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * (near ? 0.175 : 0.14) * Math.cos(a), 0.14 + (near ? 0.17 : 0.13) * Math.sin(a), -Math.sin(u * Math.PI) * (near ? 0.175 : 0.14) * Math.cos(a)] }, { part: 'petal', net: [near ? 5 : 8, near ? 3 : 5], colour: (_, v) => blend([0.6, 0.5, 0.46], [0.6, 0.24, 0.42], v), thin: 0.2 })
     const n = [92, 44, 14][near]!
     for (const [i, [x, y, z]] of spread(n, 0, 0.86).entries()) {
       const d: P3 = [x * 0.95, y * 0.8 + 0.42, z * 0.95], l = Math.hypot(...d)
-      spike(p, [x * 0.1, 0.13 + y * 0.1, z * 0.1], [d[0] / l, d[1] / l, d[2] / l], [0.125, 0.12, 0.17][near]! + 0.016 * (i % 3), [0.021, 0.03, 0.09][near]!, (_, v) => blend([0.84, 0.7, 0.74], blend([0.74, 0.36, 0.55], [0.66, 0.2, 0.44], (i % 5) / 4), v), { along: 1, blunt: true })
+      spike(p, [x * 0.1, 0.13 + y * 0.1, z * 0.1], [d[0] / l, d[1] / l, d[2] / l], [0.125, 0.12, 0.17][near]! + 0.016 * (i % 3), [0.021, 0.03, 0.09][near]!, (_, v) => blend([0.84, 0.7, 0.74], blend([0.74, 0.36, 0.55], [0.66, 0.2, 0.44], (i % 5) / 4), v), near === 0 ? { along: 3, round: true } : { along: 1, blunt: true })
     }
     if (near < 2) {
       for (const [t, a] of [[0.35, 0.6], [0.6, 2.9], [0.86, 4.9]] as const) {
@@ -125,7 +125,7 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
     const n = [84, 34, 9][near]!
     for (let i = 0; i < n; i++) {
       const t = i / n, a = i * 2.39996, d = ((i * 0.7548) % 1), long = (0.42 - 0.335 * t * t) * (0.86 + 0.28 * d), w = [0.024, 0.042, 0.13][near]!, up = 0.03 + 0.09 * d + 0.17 * t
-      outlined(p, a, near === 2 ? [[0.03, 0.03, -0.01], [long, w, up]] : [[0.035, 0.011, -0.015], [0.7 * long, w * 0.7, 0.035 + up * 0.6], [long, w, up]], 1, 0.4, 0, (_, v) => blend([0.82, 0.5, 0.02], blend([0.88, 0.74, 0.08], [0.88, 0.6, 0.03], t), v), 0.8)
+      outlined(p, a, near === 2 ? [[0.03, 0.03, -0.01], [long, w, up]] : [[0.035, 0.011, -0.015], [0.7 * long, w * 0.7, 0.035 + up * 0.6], [long, w, up]], 1, 0.4, 0, (_, v) => blend([0.8, 0.6, 0.03], blend([0.84, 0.8, 0.1], [0.86, 0.7, 0.05], t), v), 0.8)
     }
     if (near < 2) dome(p, 1, 0.12, 0.16, (v) => blend([0.84, 0.54, 0.03], YOLK, v))
     if (near < 2) for (let i = 0; i < 5; i++) leaf(p, near, 0, i * 1.26 + 0.3, 1.35 + (i % 3) * 0.3, 0.22, { rise: 0.5, hang: 0.5, teeth: near ? 0 : 0.62, colour: [0.34, 0.51, 0.18] })
@@ -136,8 +136,8 @@ const HEADS: Record<Flower, (p: Plant, near: Near) => void> = {
     dome(p, near, 0.075, 0.07, () => [0.78, 0.74, 0.6])
     // From across the path and farther: a pale ball with a ragged rim.
     if (near === 2) {
-      p.sheet((u, v) => { const t = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * 0.33 * Math.cos(t), 0.03 + 0.33 * Math.sin(t), -Math.sin(u * Math.PI) * 0.33 * Math.cos(t)] }, { part: 'petal', net: [6, 4], colour: () => [0.74, 0.74, 0.72], thin: 0.6 })
-      for (const [x, y, z] of spread(18)) spike(p, [x * 0.25, 0.03 + y * 0.25, z * 0.25], [x, y, z], 0.17, 0.07, () => [0.78, 0.78, 0.76], { part: 'petal', along: 1, thin: 0.6 })
+      p.sheet((u, v) => { const t = (v - 0.5) * Math.PI; return [Math.cos(u * Math.PI) * 0.17 * Math.cos(t), 0.03 + 0.17 * Math.sin(t), -Math.sin(u * Math.PI) * 0.17 * Math.cos(t)] }, { part: 'petal', net: [5, 2], colour: () => [0.5, 0.47, 0.42], thin: 0.5 })
+      for (const [x, y, z] of spread(30)) spike(p, [x * 0.12, 0.03 + y * 0.12, z * 0.12], [x, y, z], 0.29, 0.05, (_, v) => blend([0.56, 0.54, 0.5], [0.74, 0.74, 0.72], v), { part: 'petal', along: 1, thin: 0.8, blunt: true })
     }
     cup(p, near, 0.075, 0.07, [0.5, 0.5, 0.32])
     if (near < 2) {
@@ -267,12 +267,12 @@ for (let i = 0; i < 5; i++) outlined(q, (i / 5) * TAU + seed, bowl(r * (0.96 + 0
       const roll = dice(seed)
       for (let i = 0; i < many; i++) {
         const v = (i + 0.5) / many, a = i * 2.39996, r = 0.075 * (1 - 0.4 * v), c: P3 = [from[0] + d[0] * long * v + Math.cos(a) * r, from[1] + d[1] * long * v + (roll() - 0.5) * 0.05, from[2] + d[2] * long * v + Math.sin(a) * r]
-        const w = (near === 0 ? 0.04 : near === 1 ? 0.065 : 0.17) * (0.75 + 0.5 * roll()), t = blend([0.66, 0.2, 0.14], [0.68, 0.46, 0.2], roll()), k = roll() * 3
+        const w = (near === 0 ? 0.04 : near === 1 ? 0.065 : 0.11) * (0.75 + 0.5 * roll()), t = blend([0.66, 0.2, 0.14], [0.68, 0.46, 0.2], roll()), k = roll() * 3
         p.sheet((u, q) => { const h = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)) * (near ? 1 : 0.92); return [c[0] + Math.cos(k + a) * u * w * h, c[1] + (q - 0.5) * w * 2, c[2] + Math.sin(k + a) * u * w * h] }, { part: 'petal', net: [1, near === 2 ? 2 : 3], colour: (u, q) => blend(t, [0.72, 0.42, 0.24], 0.45 * Math.abs(u) + 0.2 * q), at, thin: 0.85 })
       }
     }
     const up: P3 = [0, 1, 0]
-    seeds(0.72, [0, 0, 0], up, 2.1, [70, 26, 7][near]!, 21)
+    seeds(0.72, [0, 0, 0], up, 2.1, [70, 26, 13][near]!, 21)
     if (near < 2) {
       for (let i = 0; i < 5; i++) {
         const a = i * 2.2, d: P3 = [Math.cos(a) * 0.42, 0.9, Math.sin(a) * 0.42], long = 1.05 - i * 0.13
@@ -328,8 +328,8 @@ const EARS: Record<Exclude<Other, keyof typeof LITTER>, (p: Plant, near: Near) =
     for (let k = 0; k < [16, 10, 5][near]!; k++) {
       const t = 0.7 + 0.29 * (k / [16, 10, 5][near]!), a = k * 2.39996, out = 0.62 * (1.05 - (t - 0.7) * 2.6), to: P3 = [Math.cos(a) * out, out * 0.55, Math.sin(a) * out]
       if (near < 2) branch(p, 1, t, to, 0.006, [0.5, 0.42, 0.28], -0.06)
-      const w = [0.075, 0.09, 0.15][near]!, b = roll() * 3, long = [0.2, 0.22, 0.32][near]!
-      p.sheet((u, v) => { const h = Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.84)) ** 0.8; return [to[0] + Math.cos(b) * u * w * h, to[1] - long * v, to[2] + Math.sin(b) * u * w * h] }, { part: 'petal', net: [near ? 1 : 2, near === 0 ? 4 : 2], colour: (u, v) => blend(blend([0.52, 0.5, 0.26], [0.54, 0.34, 0.32], v), [0.72, 0.66, 0.44], 0.5 * Math.abs(u)), at: t, thin: 0.8 })
+      const w = [0.06, 0.062, 0.12][near]!, b = roll() * 3, long = [0.17, 0.18, 0.3][near]!
+      p.sheet((u, v) => { const h = Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.84)) ** 0.8; return [to[0] + Math.cos(b) * u * w * h, to[1] - long * v, to[2] + Math.sin(b) * u * w * h] }, { part: 'petal', net: [near ? 1 : 2, near === 0 ? 5 : near === 1 ? 3 : 2], colour: (u, v) => blend(blend([0.58, 0.58, 0.3], [0.6, 0.44, 0.34], v), [0.74, 0.7, 0.46], 0.5 * Math.abs(u)), at: t, thin: 0.9 })
     }
   },
   // Of last year: bleached, and mostly broken over.
