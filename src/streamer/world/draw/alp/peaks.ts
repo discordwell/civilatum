@@ -271,7 +271,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   n.y=sqrt(max(1.-dot(n,n),.02));
   // What it is made of.
   float k=m.b;
-  vec3 wood=mix(vec3(.008,.015,.011),vec3(.034,.05,.024),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.105,.098,.1),vec3(.3,.27,.25),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
+  vec3 wood=mix(vec3(.008,.015,.011),vec3(.034,.05,.024),smoothstep(.0,.17,k)), meadow=vec3(.1,.13,.045), rock=mix(vec3(.085,.084,.092),vec3(.27,.25,.24),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
   vec3 paint=mix(mix(wood,meadow,smoothstep(.17,.26,k)),mix(rock,snow,smoothstep(.7,.92,k)),smoothstep(.28,.4,k));
   float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
   // The shadow of the earth climbs up them, soft at its edge.
@@ -288,7 +288,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   vec3 seen=mix(lit,air,1.-exp(-thick));
   // At their feet it comes up out of the clouds and has their colours.
   float foot_=(.35+.65*alpPeakSky.w)*(1.3*exp(-high*(5.5+1.5*sin(a*11.+2.*sin(a*5.)))/(1.+r*.09))+.3*exp(-high*2.2))*smoothstep(1.2,6.,r)+1.6*exp(-max(high,0.)*24.);
-  vec3 mist=mix(alpHollow.rgb*1.05+alpCrest.rgb*.13,alpSky(vec3(d.x,.02,d.z)),.3+.5*ahead_*ahead_*ahead_);
+  vec3 mist=mix(alpHollow.rgb*1.05+alpCrest.rgb*.13,alpSky(vec3(d.x,.02,d.z)),.1+.6*ahead_*ahead_*ahead_);
   seen=mix(seen,mist,1.-exp(-foot_));
   return mix(c,seen,there);
 }

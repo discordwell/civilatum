@@ -46,6 +46,8 @@ vec3 alpSky(vec3 d){
 `
 const FLOATS = (HEIGHTS * 3 + 10) * 4
 
+/** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
+const LIFT = [1, 1.25, 1.75, 2, 2] as const
 /** The table for one hour. */
 export function table({ airy, bright, tint, full }: Pick<AlpAir, 'airy' | 'bright' | 'tint' | 'full'>): RGB[] {
   const h = (airy * Math.PI) / 180, sun: V3 = [Math.cos(h), Math.sin(h), 0], out: RGB[] = []
@@ -54,7 +56,7 @@ export function table({ airy, bright, tint, full }: Pick<AlpAir, 'airy' | 'brigh
     // The colours of it are fuller on a film than they are.
     // What somebody has put into it is at the horizon; opposite the sun, a hand higher, it is rose.
     const low = 1 - i / (HEIGHTS - 1), rose = c < 0 ? [1.16, 0.93, 1.08] : [1, 1, 1]
-    const c3 = [0, 1, 2].map((k) => s[k as 0] * bright * tint[k as 0] ** low * (i === 1 || i === 2 ? rose[k]! : 1)), grey = c3[0]! * 0.25 + c3[1]! * 0.65 + c3[2]! * 0.1
+    const c3 = [0, 1, 2].map((k) => s[k as 0] * bright * LIFT[i]! * tint[k as 0] ** low * (i === 1 || i === 2 ? rose[k]! : 1)), grey = c3[0]! * 0.25 + c3[1]! * 0.65 + c3[2]! * 0.1
     out.push(c3.map((v) => Math.max(0, grey + (v - grey) * full)) as unknown as RGB)
   }
   return out

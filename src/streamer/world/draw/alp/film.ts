@@ -11,7 +11,7 @@ vec3 printed(vec3 x){
 vec3 developed(vec3 c){
   // Very bright light runs out into white on every film, but by way of gold.
   float b=bright(c);
-  c=mix(c,b*vec3(1.06,1.,.88),smoothstep(1.4,14.,b)*.7);
+  c=mix(c,b*vec3(1.1,1.,.76),smoothstep(1.4,14.,b)*.7);
   float most=max(max(c.r,c.g),max(c.b,1e-4));
   c=mix(printed(c),c*(printed(vec3(most)).r/most),.5);
   float g=bright(c);

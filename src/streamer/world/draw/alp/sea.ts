@@ -191,7 +191,7 @@ void main(){
   if(got>0.){
     float r=mean/got;
     // Far off it lies in the light of the air.
-    float lost=1.-exp(-max(r-150.,0.)*.00021*(.4+alpPeakSky.w));
+    float lost=1.-exp(-max(r-200.,0.)*.000085*(.4+alpPeakSky.w));
     sum=mix(sum,alpSky(vec3(d.x,.012,d.z))*got,lost);
   }
   color=vec4(sum,T);
