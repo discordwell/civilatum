@@ -63,7 +63,7 @@ function slots(g: Great, a: number, b: number, wet: number): Slot[] {
         { a, b: from + 3, wants: go },
         // He hangs there and knows it.
         { a: from + 3, b: from + 28, wants: [['look', 1.4], ['face', 0.8]], brief: true },
-        { a: from + 28, b: down, wants: [['below', 1.2], ['arc', 1], ['wide', 0.9]] },
+        { a: from + 28, b: down, wants: [['below', 1.2], ['down', 1.15], ['arc', 1], ['wide', 0.6]] },
         { a: down, b, wants: hold, holds: true },
       ]
     }
