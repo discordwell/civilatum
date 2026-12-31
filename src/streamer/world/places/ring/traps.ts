@@ -9,15 +9,15 @@ import { STUFF, type Actor, type Site, type State } from '../../types'
 // eye is only six metres back.) They lean on the bank on the sunny side, where he is never in front of them: on the mountain's side a stranger had taken them for crates. Nobody is ever caught.
 
 /** Round the middle of the map, as the road goes there: so far out, in degrees from east to south, from the bottle on. */
-const OUT = 102.7, FROM = 146, STEP = -6.3, MANY = 7
+const OUT = 104.6, FROM = 146, STEP = -6.3, MANY = 7
 /** Metres he has still to go when each of them snaps, the first and the last but one, and the rusty one; and how far off the road's middle he may be. */
-const EARLY = [13, 7, 17] as const, ASIDE = 9
+const EARLY = [19, 13, 24] as const, ASIDE = 9
 /** Of the one that has rusted: how much larger, and seconds in which its bar gets up, stands, and falls back. */
 const OLD = 2.3, SLOW = [1.5, 0.55, 0.22] as const
 /** They lean towards the road at least so far, in radians. */
 const LEANS = 0.45
 /** Up it goes, m/s, and is pulled down again. */
-const HOP = 6.4, G = 17
+const HOP = 7.4, G = 17
 
 const wood = hex(0xf0bf7c), steel = hex(0xb9c4d2), rust = hex(0x9a4a22), cheese = hex(0xffc62b), dark = hex(0x3a2a26), red = hex(0xd8202f)
 
