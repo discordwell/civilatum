@@ -3,7 +3,7 @@ import { at, line, oak, red } from '../../../roll/props/kit'
 import { hatAt } from '../../ride/hats'
 import { unseen } from '../../places/rally/seven'
 import { STUFF, type Actor, type Site, type State, type World } from '../../types'
-import type { LiftMe } from '../lift'
+import { feastOf, type LiftMe } from '../lift'
 import { onTheWay } from '../route'
 import { outNow } from './out'
 import { clamp, wrap } from './sums'
@@ -40,6 +40,11 @@ function nearest(s: State, w: World): { hat: string; at: V3 } | null {
 
 export function leads(me: LiftMe, s: State, w: World): boolean {
   const o = own(me), him = s.ride.at
+  // The ground. It has waited for that for so long.
+  if (feastOf(me, s) !== null) {
+    me.v = [0, 0, 0]
+    return true
+  }
   if (s.fall || s.held || outNow(s, 'pigeon')) return !!o.hat
   if (s.tick % 30 === 0) {
     const to = nearest(s, w), far = flat(me.at, him)

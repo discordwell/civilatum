@@ -117,8 +117,8 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   const { n } = desk, box = boxOf(desk.data, 0, n)
   const now = was ?? { data: new Float32Array(n), n: -1, made: 0, tick: 0, every: 1, low: [0, 0, 0], high: [0, 0, 0], soft: [] }
   now.soft = softNow().slice(softs)
-  // What is soft in him is somewhere else in every picture.
-  now.every = !now.soft.length && was && age > 0 && age <= LONGEST * PATIENT * BLURRED ? rests(was, box, age, shot, a.sudden) : 1
+  // What is soft in him is somewhere else in every picture. And whoever has nothing to show may have in the next one: somebody who got off his hats was not to be seen for a fifth of a second.
+  now.every = n && !now.soft.length && was && age > 0 && age <= LONGEST * PATIENT * BLURRED ? rests(was, box, age, shot, a.sudden) : 1
   if (now.data.length < n) now.data = new Float32Array(Math.ceil(n * 1.2))
   now.data.set(desk.data.subarray(0, n))
   now.n = n

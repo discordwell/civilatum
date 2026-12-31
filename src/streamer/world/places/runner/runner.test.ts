@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import type { LiftMe } from '../../isle/lift'
 import { steer } from '../../isle/steer'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
@@ -41,7 +42,10 @@ it('whoever only holds W is taken up on the belt, gets down without a fall, is t
 it('whoever carries somebody, or steers, stays on the ring', () => {
   for (const keys of ['rider', 'steers'] as const) {
     const s = comes(4)
-    if (keys === 'rider') s.rider = 'grandma'
+    if (keys === 'rider') {
+      step(w, s)
+      Object.assign(s.cast.grandma as LiftMe, { does: 'rides' })
+    }
     for (let i = 0; i < 60 * 6; i++) {
       const p = along(whereOn(s.ride.at[0], s.ride.at[2]).s + 9)
       step(w, s, keys === 'steers' ? steer(s, [p.x, 0, p.z]) : { drive: 1 })

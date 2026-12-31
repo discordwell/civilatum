@@ -1,6 +1,6 @@
 import { sunk } from '../hats/works/sea'
 import { filled, past, sightOf } from '../ride/sight'
-import { clamp, smooth } from '../../deadwatch/ending/mesh'
+import { clamp, mix3, smooth } from '../../deadwatch/ending/mesh'
 import { waterAt } from '../ride/water'
 import type { Eye, State, V3, World } from '../types'
 import { between, stand } from './antics'
@@ -67,7 +67,7 @@ export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room
 }
 
 /** Ticks for which he stops where he has brought somebody: one sees her get into her chair. */
-export const HALT = 150
+export const HALT = 240
 const halts = new WeakMap<State, { since: number; at: V3 | null }>()
 /** From one side, he who has brought her and she who is there; null when nothing of it is new, or it cannot be seen. */
 function thereEye(w: World, s: State, own: Eye): Eye | null {
@@ -80,7 +80,12 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
     const on = (v * Math.abs(v)) / 9.2
     halts.set(s, (here = { since: there.since, at: stand(w, [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], there.at) }))
   }
-  return here.at && { ...own, at: here.at, aim: between(at, there.at), up: [0, 1, 0], wide: 0.9, on: at }
+  if (!here.at) return null
+  // And then nearer to whoever it is about, the smaller he is the more; he who has brought him stays at the edge of it.
+  const t = (s.tick - there.since) / 60, u = clamp((t - 0.7) / 1.1), k = u * u * (3 - 2 * u) * clamp(0.78 - there.tall * 0.24, 0.2, 0.62), mid = between(at, there.at), to: V3 = [there.at[0], there.at[1] + Math.max(0.7, there.tall * 0.75), there.at[2]]
+  // Not after somebody who flies off.
+  const far = Math.hypot(there.at[0] - at[0], there.at[1] - at[1], there.at[2] - at[2]), in_ = k * clamp((28 - far) / 9)
+  return { ...own, at: mix3(here.at, to, in_), aim: mix3(mid, to, Math.min(1, in_ * 1.3)), up: [0, 1, 0], wide: 0.9, on: at }
 }
 
 /** So deep the cheese is under, and the water is about to come to his face: then the eye goes down after him, and up again a little before that. From above his face had been a grey ghost under the water for as

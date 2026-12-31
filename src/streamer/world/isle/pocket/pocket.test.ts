@@ -145,6 +145,19 @@ describe('whoever comes along with him', () => {
   })
 })
 
+// He had fallen over the edge of the world with him, came down out of the sky, and the ox was gone: "Where is the ox? Not in the picture" (a stranger's first ride, 2026-12-31).
+it('the first ox finds him again, wherever he has got to, and stays as long as the hat is on his head at all', () => {
+  const w = field(), s = on(w, ['cowboy', 'anvil'])
+  call(s, s.ride as Wheel, 'herd')
+  run(w, s, 60)
+  const ox = () => s.gifts!.herd!.all[0]!
+  ox().at = [ox().at[0], -200, ox().at[2]]
+  run(w, s, 180)
+  expect(Math.hypot(ox().at[0] - s.ride.at[0], ox().at[1] - s.ride.at[1], ox().at[2] - s.ride.at[2])).toBeLessThan(12)
+  run(w, s, 600)
+  expect(s.gifts!.herd!.all.length).toBe(1)
+})
+
 describe('the hat on top', () => {
   it('is the one he clicks, and asks nothing of the ride any more when it is under another', () => {
     const w = field()

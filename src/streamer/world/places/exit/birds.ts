@@ -3,12 +3,13 @@ import { at, line, orange, puff, sides } from '../../../roll/props/kit'
 import { pigeon } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
+import { around, blooms, flower, hugs } from '../../isle/feasts'
 import { find } from '../../isle/finds'
 import { flag, leads, prints } from '../../isle/home/guide'
-import { lift, type LiftPose } from '../../isle/lift'
+import { FEAST, feastOf, lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import { say } from '../../ride/moments'
 import { lineOf, onLine } from '../../ride/rails'
-import type { Actor, Rail, Site, State } from '../../types'
+import type { Actor, Rail, Site, State, World } from '../../types'
 import { poleFrames, POLES, WIRES } from './desert'
 import { by, HIGH } from './ground'
 
@@ -135,6 +136,12 @@ function spark(s: Sink, st: State, u: number, side: number) {
   puff(s, { ...WORLD, o: p.at }, [0.16, 0.16, 0.16], [1, 1, 0.85], 7, 3)
 }
 
+/** Down here at last: it lies on the ground, and only then it has somewhere to go. */
+function hugsFirst(me: LiftMe, s: State, w: World): boolean {
+  const t = feastOf(me, s)
+  if (t !== null) for (const k of [0, 1, 2]) if (Math.abs(t - 1.1 - k * 0.62) < 1 / 120) say(s, 'kiss', 2, me.at, 0.6, 'pigeon')
+  return leads(me, s, w)
+}
 /** The one that stayed. It is not brave. */
 function coward(s: Sink, p: LiftPose): void {
   const rides = p.does === 'rides'
@@ -142,11 +149,16 @@ function coward(s: Sink, p: LiftPose): void {
   const shake = Math.sin(p.now * 34) * 0.012 * (rides ? 1.6 : 1)
   const walks = (p.does === 'there' && p.v > 0.1) || p.does === 'walks' || p.does === 'runs' || p.does === 'leaves'
   // On its own feet it is as large as it feels, and one sees it from the road.
-  const f = turned([shake, 0, 0], 0), k = p.does === 'there' ? 1.43 : 0.92
+  const k = p.does === 'there' ? 1.43 : 0.92, t = p.feast ?? FEAST, h = hugs(t), lies = t < FEAST ? h.lies : 0
+  const f = turned([shake, -0.2 * lies, 0], 0, 0, -0.14 * lies)
+  if (t < FEAST) for (let i = 0; i < 12; i++) {
+    const u = blooms(t, i), p0 = around(i)
+    if (u) flower(s, turned(p0, i * 1.3, 0.22 * Math.sin(i * 3), 0.22 * Math.cos(i * 5)), (0.8 + 0.25 * (i % 3)) * u * (1 + 0.3 * Math.sin(u * Math.PI)), i)
+  }
   // It does not look down: it keeps its eyes shut, but for when it is really bad.
-  pigeon(s, sized(f, k), { step: walks ? p.now * 12 : 0, flap: p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, scared: walks ? 0 : afraid, shut: rides && p.danger < 0.5 ? 1 : 0,
+  pigeon(s, sized(f, k), { step: walks ? p.now * 12 : 0, flap: lies ? h.wings * 0.72 : p.does === 'flies' || p.does === 'hops' ? Math.abs(Math.sin(p.now * 30)) : 0, nod: -0.7 * h.nods * lies, scared: walks ? 0 : afraid, shut: (rides && p.danger < 0.5) || h.nods * lies > 0.3 ? 1 : 0,
     live: p.me && !rides ? { now: p.now, seed: 4, him: p.him ?? null, me: p.me } : undefined })
-  if (p.does === 'there') flag(s, f, p.now, walks)
+  if (p.does === 'there' && lies < 0.05) flag(s, f, p.now, walks)
 }
 /** Its feet, on the ground. */
 function ground(s: Sink): void {
@@ -163,9 +175,10 @@ export function theWires(site: Site): void {
   for (const r of RAILS) site.rail(r)
   site.actor(birds)
   const last = poleFrames[2]!, top = POLES[2]![1]
-  const [x, z] = by(20, 9)
+  // Beside the road, and nothing stands between it and whoever looks.
+  const [x, z] = by(13, 7.6)
   const sits = atIn(last, [0.1, 0, 0.82])
-  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: leads }))
+  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, rooted: true, leaps: 12, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: hugsFirst }))
   prints(site)
   // The cloud sits on the end of its lead.
   const hat = atIn(last, [0.25, 0, -0.35])

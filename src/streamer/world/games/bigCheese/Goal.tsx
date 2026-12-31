@@ -1,12 +1,18 @@
 import { useRef, type FC } from 'react'
 import { cross, dot, mix3, sub } from '../../../deadwatch/ending/mesh'
-import { wishAt } from '../../isle/lift'
+import { firstOf } from '../../isle/first/state'
+import { HALT } from '../../isle/eyes'
+import { justThere, wishesAt, type LiftActor } from '../../isle/lift'
+import { wishPicture } from '../../isle/pictures'
+import { speaker } from '../../isle/pile'
+import { onTheWay } from '../../isle/route'
 import { headAt } from '../../places/heap/beetle'
 import { climbOf, CLIMBS, TOP as BUTTON } from '../../places/heap/gate'
 import { RING, TERRACE } from '../../places/heap/shape'
 import { refereeOf } from '../../places/heap/way/acts'
 import { faceOf } from '../../places/heap/way/cloud'
 import { beside, locate, type Here } from '../../places/heap/way/route'
+import { mountain } from '../../places/plate/green'
 import { clamp } from '../../ride/tuning'
 import type { Shot, State, V3, World } from '../../types'
 import { hasTheStage } from '../../isle/cursor'
@@ -49,43 +55,82 @@ function clear(x: number, y: number, face: { at: V3; r: number } | null, shot: S
   return x > p.x + by || x < p.x - 1.7 * by ? x : p.x + by
 }
 
-/** Where it all goes: a tag over the goal with the way there, at the edge of the picture while that is not in it. "No arrow, no flag in sight": five newcomers had rolled about and
- * asked what the goal is (2026-12-29). */
-export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
-  const was = useRef({ on: false, side: 0 }).current
-  if (s.auto || s.hang || s.place === 'under' || s.fall?.kind === 'drop' || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || homeOf(s)?.sits || climbOf(s) || (inFinale(s) && !calledBack(s)) || (r.open && !r.open.out) || storyOf(s)?.show || hasTheStage(s)) return null
+/** Does the tag lie on that? */
+const lies = (x: number, y: number, face: { at: V3; r: number }, shot: Shot): boolean => Math.abs(clear(x, y, face, shot) - x) > 1
+
+/** Ticks after his first key in which nobody new is told about the mountain: "600 m of what?", three strangers out of three had asked, and why it grows (2026-12-31). */
+const FIRST_MINUTE = 3600
+/** So near to where somebody on his hats wants to be both of them see it; and so near to it the tag hangs over it, and before that over the road, so far ahead of him. */
+const HERE = 13, OVER_IT = 30, ON_THE_ROAD = 24
+/** From so far away it hangs over the place as well, if he sees what is in the sky there, and says how far that is as he sees it: it had pointed right, by the road over the bridge, and the
+ * daisy hung on the left ("I don't believe the label", 2026-12-31). */
+const SEEN = 120
+
+/** Where the way up ends: the jelly's goal (places/plate/green.ts). */
+const UP_THERE = 'heap.gate'
+
+/** What the tag hangs over, how far it still is, and what is on it: what somebody on top of his hats thinks of, or the light on the mountain. */
+interface Where { to: V3; left: number; far: number; who: LiftActor | null }
+function wantsTo(w: World, s: State): Where | null {
+  const word = speaker(w, s)
+  if (!word?.a.lift.want || word.far < HERE) return null
+  const { goal, far, a } = word, p = s.ride.at, straight = Math.hypot(goal[0] - p[0], goal[2] - p[2])
+  const over = straight < OVER_IT || (straight < SEEN && !w.solid.ray([p[0], p[1] + 4, p[2]], [goal[0], goal[1] + 12, goal[2]])), [x, y, z] = over ? goal : onTheWay(w, p, goal, ON_THE_ROAD)
+  return { to: [x, y + (over ? 4.5 : 3.6), z], left: far, far: over ? straight : far, who: a }
+}
+function upThere(r: Rules, s: State, on: Here | null): Where {
   // Straight at it leads round the wrong side of the mountain: first to where the way up begins, and then a bend ahead of him along that.
-  const p = s.ride.at
-  const falls = s.fall || refereeOf(s)?.off
-  const near = locate(p, falls ? (was.on ? NEAR.falls : 0) : was.on ? NEAR.off : NEAR.on), on = near && near.d > FOOT - 8 ? near : null
-  was.on = !!on
-  const first = p[1] > TERRACE.y - 1.5 && Math.hypot(p[0], p[2]) < TERRACE.r + 2 ? RAMP : FOOT
+  const p = s.ride.at, first = p[1] > TERRACE.y - 1.5 && Math.hypot(p[0], p[2]) < TERRACE.r + 2 ? RAMP : FOOT
   // On the arrow, and the button is what he is on his way to: straight at it, as soon as he has lost it (isle/finale).
   const back = calledBack(s)
   const to = back ? BUTTON : on ? ahead(on) : beside(first, 0, 4.5)
   const left = back ? Math.hypot(...sub(to, p)) : on ? WAY - on.d : Math.hypot(...sub(to, p)) + WAY - first
-  if (left < THERE) return null
+  // In 1.0 the climb is still to come behind it.
+  return { to, left, far: left + (r.beta || back ? 0 : CLIMBS), who: null }
+}
+
+/** Where it goes: a tag over it with the way there, at the edge of the picture while that is not in it. "No arrow, no flag in sight": five newcomers had rolled about and asked what the
+ * goal is (2026-12-29). With somebody on top it is where he wants to go, of two of them the nearer one: "the cake has been riding with me for 90 s and nothing ever says where to"
+ * (2026-12-31). But whoever is on his way up the mountain is told how far that is. */
+export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
+  const was = useRef({ on: false, side: 0, who: '', tick: 0, to: [0, 0, 0] as V3 }).current
+  if (s.auto || s.hang || s.place === 'under' || s.fall?.kind === 'drop' || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || homeOf(s)?.sits || climbOf(s) || (inFinale(s) && !calledBack(s)) || (r.open && !r.open.out) || storyOf(s)?.show || hasTheStage(s)) return null
+  const p = s.ride.at
+  const falls = s.fall || refereeOf(s)?.off
+  const near = locate(p, falls ? (was.on ? NEAR.falls : 0) : was.on ? NEAR.off : NEAR.on), on = near && near.d > FOOT - 8 ? near : null
+  was.on = !!on
+  const guest = on || calledBack(s) ? null : wantsTo(w, s), first = firstOf(s)
+  if (!guest && !on && first?.on && s.tick - (first.woke || s.tick) < FIRST_MINUTE) return null
+  // Somebody is just getting off: that is what there is to be seen now.
+  if (justThere(w, s, HALT)) return null
+  // The jelly wants up there too: by the way the mountain has, and not by the shortest road round it. At the foot it had said 345 m and pointed away from it.
+  const up = upThere(r, s, on), goal = guest?.who?.lift.to === UP_THERE ? { ...up, far: up.left, who: guest.who } : guest ?? up, { left, who } = goal
+  if (!who && left < THERE) return null
+  // The point on the road goes from one stone to the next: the tag glides after it.
+  const old = was.who === (who?.id ?? '') && s.tick - was.tick < 30
+  const to = who && old ? mix3(was.to, goal.to, 1 - 0.9 ** Math.max(0, s.tick - was.tick)) : goal.to
+  Object.assign(was, { who: who?.id ?? '', tick: s.tick, to })
   const at = shot.see(to)
   // The ring is so near that its top is out of the picture: there is nothing left to point at, and what is written on it is to be read.
-  if (left < BEND && at && at.y < 0) return null
+  if (!who && left < BEND && at && at.y < 0) return null
   const [low, high] = [EDGE.x * shot.w, (1 - EDGE.x) * shot.w]
   // Behind his back it stands at the side to which he has to turn.
   const [away, right] = [sub(to, shot.at), cross(sub(shot.aim, shot.at), shot.up)]
   const aside = dot(away, right) / (Math.hypot(...away) * Math.hypot(...right) || 1)
   if (at) was.side = 0
   else if (!was.side || was.side * aside < -TURNS) was.side = Math.sign(aside) || 1
-  const y = at ? clamp(at.y, Math.max(EDGE.top * shot.h, TAG.high * emOf(shot) + 7), EDGE.low * shot.h) : EDGE.low * 0.7 * shot.h
-  const x = at ? clamp([faceOf(s), headAt(s, w), wishAt(w, s, shot)].reduce((x, face) => clear(x, y, face, shot), clamp(at.x, low, high)), low, high) : was.side < 0 ? low : high
+  const faces = [faceOf(s), headAt(s, w), ...wishesAt(w, s, shot)].filter((f) => f !== null)
+  let y = at ? clamp(at.y, Math.max(EDGE.top * shot.h, TAG.high * emOf(shot) + 7), EDGE.low * shot.h) : EDGE.low * 0.7 * shot.h
+  let x = at ? clamp(at.x, low, high) : was.side < 0 ? low : high
+  // Beside whatever is there; and where there is no room beside it, under it.
+  if (at) for (let k = 0; k < 2; k++) x = clamp(faces.reduce((v, face) => clear(v, y, face, shot), x), low, high)
+  for (let k = 0; k < 8 && faces.some((face) => lies(x, y, face, shot)); k++) y += shot.h * 0.06
   const points = !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
-  // In 1.0 the climb is still to come behind it.
-  const far = left + (r.beta || back ? 0 : CLIMBS)
-  return <div className="isle-goal" data-points={points} style={{ left: x, top: y }}>
-    <svg viewBox="0 0 20 20" aria-hidden>
-      {r.beta
-        ? <><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></>
-        // The mountain with the light on its top, as whoever wants up there has it in its head too (places/plate/green.ts): over a button alone nobody knew what is so far away.
-        : <><path d="M0.5 18.5L10 6l9.5 12.5z" fill="#9aa3bd" /><path d="M6.6 10.6L10 6l3.4 4.6-2.2-.9-1.2 1.7-1.3-1.7z" fill="#fff" strokeWidth="0.8" /><circle cx="10" cy="4.4" r="3.4" fill="#1dc471" /></>}
-    </svg>
-    {Math.round(far / 5) * 5} m
+  // The mountain as the jelly has it in its head: as a sign it had been "a green head and shoulders" (a stranger, 2026-12-31).
+  const picture = who?.lift.want ? wishPicture(who.id, who.lift.want) : r.beta ? null : wishPicture('up', mountain)
+  if (!picture && !r.beta) return null
+  return <div key={who?.id ?? 'up'} className="isle-goal" data-points={points} data-who={who?.id} style={{ left: x, top: y }}>
+    {picture ? <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></svg>}
+    {Math.round(goal.far / 5) * 5} m
   </div>
 }

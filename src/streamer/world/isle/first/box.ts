@@ -1,4 +1,4 @@
-import { hex, turned, type Sink } from '../../../deadwatch/ending/mesh'
+import { hex, turned, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, line, puff } from '../../../roll/props/kit'
 import { say } from '../../ride/moments'
 import type { Actor, Shot, State, V3, World } from '../../types'
@@ -53,10 +53,12 @@ export function box(home: V3): Actor<BoxMe> {
   }
 }
 function legs(s: Sink, me: Runner, shot: Shot): void {
-  if (Math.hypot(me.at[0] - shot.at[0], me.at[2] - shot.at[2]) > 90) return
-  const f = turned([me.at[0], me.at[1], me.at[2]], me.yaw)
+  if (Math.hypot(me.at[0] - shot.at[0], me.at[2] - shot.at[2]) <= 90) twoFeet(s, turned([me.at[0], me.at[1], me.at[2]], me.yaw), me.hop * 6)
+}
+/** Two small feet under something that has none, 0.8 m down from there. `step`: how far round they are. */
+export function twoFeet(s: Sink, f: Frame, step: number): void {
   for (const side of [-1, 1]) {
-    const a = me.hop * 6 + (side > 0 ? Math.PI : 0), foot: V3 = [Math.cos(a) * 0.42, 0.08 + Math.max(0, Math.sin(a)) * 0.34, side * 0.3]
+    const a = step + (side > 0 ? Math.PI : 0), foot: V3 = [Math.cos(a) * 0.42, 0.08 + Math.max(0, Math.sin(a)) * 0.34, side * 0.3]
     line(s, f, [0, 0.8, side * 0.26], foot, 0.085, leg, 7)
     puff(s, at(f, [foot[0] + 0.1, foot[1], foot[2]], 0, 0, Math.max(0, Math.sin(a)) * -0.6), [0.24, 0.09, 0.14], sole, 9)
   }

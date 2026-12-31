@@ -15,6 +15,7 @@ import { cursorOf } from '../../cursor/state'
 import { ease } from '../../cursor/arrow'
 import { DOWN, go, press } from '../../cursor/hand'
 import { drawTag } from '../../cursor/menu'
+import { speaker } from '../../pile'
 import { storyOf } from '../../story/story'
 import type { Comer, ComerKind } from '../comers'
 import { onALine } from '../../lines/plays'
@@ -44,10 +45,15 @@ const idles = (s: State): boolean => {
   const c = cursorOf(s)
   return !!c?.on && !c.play && !c.chase && !c.glass
 }
+/** So near to where somebody on his hats wants to be, in metres. */
+const DELIVERS = 130
 /** Whoever holds a key to the side knows where he wants to go. */
 export function lostAt(s: State, w: World, { steered, lifted }: { steered: number; lifted: number }): boolean {
   if (!idles(s) || !isFreeOrSwims(s) || s.place === 'coast' || s.place === 'heap' || s.tick - lifted < 60 * 20) return false
   const r = s.ride as Wheel
+  // With somebody on top who wants to be close by he is on his way, and nobody takes him off it: 25 m before the daisies the arrow had carried an ox back to the ring road, twice.
+  const word = r.wet > 0.5 ? null : speaker(w, s)
+  if (word && flat(r.at, word.goal) < DELIVERS) return false
   // The ring road leads him over its bridges by itself, and the rag road round its bends, each of which has the sea before it; and while the window is open the arrow is up there.
   if (Math.hypot(r.at[0], r.at[2]) < 120 || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
   return r.wet > 0.5 ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)

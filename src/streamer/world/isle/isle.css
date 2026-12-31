@@ -13,6 +13,10 @@
 .isle-goal { position: absolute; display: flex; align-items: center; gap: 0.35em; padding: 0.24em 0.65em 0.28em 0.45em; color: #302035; background: #fffaf0; border: 2.5px solid #302035; border-radius: 1em;
   box-shadow: 0 3px 0 rgb(48 32 53 / 0.35); white-space: nowrap; pointer-events: none; font: 800 clamp(12px, 1.8cqw, 19px)/1.1 'Recursive Variable', 'Archivo Variable', system-ui, sans-serif;
   font-variant-numeric: tabular-nums; transform: translate(-50%, calc(-100% - 0.6em)) }
+.isle-goal img { width: 2.1em; height: 2.1em; margin: -0.42em -0.05em -0.42em -0.1em; flex: none }
+.isle-goal[data-who] { animation: isle-goal 0.3s cubic-bezier(0.2, 1.7, 0.5, 1) }
+@keyframes isle-goal { from { scale: 0.4 } }
+@media (prefers-reduced-motion: reduce) { .isle-goal[data-who] { animation: none } }
 .isle-goal svg { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: #302035; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
 /* A corner of it points there. */
 .isle-goal::after { content: ''; position: absolute; left: calc(50% - 0.36em); bottom: -0.42em; width: 0.6em; height: 0.6em; background: inherit; border: solid #302035; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) }

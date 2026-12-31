@@ -118,12 +118,12 @@ function* fromAbove({ land, map, waters }: World, grey: readonly boolean[]): Gen
 
 const small = new Map<string, Picture<string>>()
 /** As it looks on a sticker, with an ink line round it; out of its coarsest net, or out of a finer one. */
-function one(name: string, fine: number, draw: (s: Sink) => void): Picture<string> {
+function one(name: string, fine: number, draw: (s: Sink) => void, view = ASIDE): Picture<string> {
   let it = small.get(`${name} ${fine}`)
   if (!it) {
     const s = new Sink()
     draw(s)
-    small.set(`${name} ${fine}`, (it = { is: null, go: sticker(s, fine) }))
+    small.set(`${name} ${fine}`, (it = { is: null, go: sticker(s, fine, view) }))
   }
   return it
 }
@@ -133,6 +133,13 @@ const gift = (kind: GiftKind, fine: number): Picture<string> => one(`gift ${kind
 /** The best there is by now. */
 export const hatPicture = (id: string): string | null => hat(id, 1).is ?? hat(id, 0).is
 export const giftPicture = (kind: GiftKind): string | null => gift(kind, 1).is ?? gift(kind, 0).is
+/** What somebody thinks of in his bubble (Lift.want), from the front: painted by whoever asks for it, a little in each picture. */
+export function wishPicture(id: string, want: (s: Sink) => void): string | null {
+  const till = performance.now() + 3, late = (): boolean => performance.now() > till
+  const [rough, good] = [one(`wish ${id}`, 0, want, FRONT), one(`wish ${id}`, 1, want, FRONT)]
+  if (goOn(rough, late)) goOn(good, late)
+  return good.is ?? rough.is
+}
 
 /** Goes on painting whatever the window of the pause shows, until `till` says stop. True when all of it is done. */
 export function paintOn(w: World, gifts: readonly GiftKind[], finish: Readonly<Record<string, number>> | undefined, till: () => boolean): boolean {
@@ -146,16 +153,17 @@ export function paintOn(w: World, gifts: readonly GiftKind[], finish: Readonly<R
 
 /** So many points wide it is, painted twice as fine, and so thick its line is there. */
 const STICKER = 72, FINE = STICKER * 2, LINE = 4
-/** It is seen from one side, and from a little above. */
-const [SIDE_C, SIDE_S, UP_C, UP_S] = [Math.cos(1.05), Math.sin(1.05), Math.cos(0.32), Math.sin(0.32)]
+/** It is seen from one side, and from a little above; or from the front, as it hangs in a bubble. */
+type View = readonly [sideC: number, sideS: number, upC: number, upS: number]
+const ASIDE: View = [Math.cos(1.05), Math.sin(1.05), Math.cos(0.32), Math.sin(0.32)], FRONT: View = [1, 0, 1, 0]
 /** Anything small, fitted into its square. */
-function* sticker(one: Sink, fine: number): Generator<void, string> {
+function* sticker(one: Sink, fine: number, view: View): Generator<void, string> {
   // The nets too are made bit by bit: the storm cloud's alone takes a tenth of a second.
   for (const it of figuresIn(one)) yield* sculpt(it, fine)
   const { data, n } = fleshed(one, fine)
   yield
   const depth = new Float32Array(FINE * FINE).fill(-1e9), rgba = new Uint8ClampedArray(FINE * FINE * 4)
-  print(data, n, depth, rgba)
+  print(data, n, depth, rgba, view)
   yield
   outlined(depth, rgba)
   // Four points become one: that is all the smoothing it needs.
@@ -176,7 +184,7 @@ function* sticker(one: Sink, fine: number): Generator<void, string> {
 }
 
 /** Its triangles, each in one colour. */
-function print(d: Float32Array, n: number, depth: Float32Array, rgba: Uint8ClampedArray): void {
+function print(d: Float32Array, n: number, depth: Float32Array, rgba: Uint8ClampedArray, [SIDE_C, SIDE_S, UP_C, UP_S]: View): void {
   const p = new Float32Array((n / FLOATS) * 3)
   let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9]
   for (let i = 0, q = 0; q < n; i += 3, q += FLOATS) {

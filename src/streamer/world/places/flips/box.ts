@@ -93,11 +93,11 @@ export function setBox(site: Site, later: boolean): void {
   if (!later) return site.actor(box)
   const { x, z } = BOX_LATER
   site.actor(cupboardAt(BOX_LATER))
-  // On top of it sits somebody who wants to be a jury. A bump shakes it down onto whoever it was, or he stops beside it.
+  // On top of it sits somebody who wants to be a jury. It jumps down onto whoever comes by.
   const since = (s: State): number => s.tick - ((s.cast[box.id] as BoxState | undefined)?.hit ?? -999)
   duckling(site, 'flips', x, z, -Math.PI / 2, {
     // From farther off it would hang in the loop, right before the sun.
-    thinks: 30, y: 4.04, boards: (_me, s, _w, far) => far < 4.6 && (Math.abs(s.ride.v) < 3.5 || since(s) < 30),
+    thinks: 30, y: 4.04,
     step(me, s) {
       if (me.does === 'waits') me.at = [x, F + 4.04 + hops(since(s) - 2) * 1.3 + hopAt(beatOf(s), x, z, 0.9).up, z]
     },

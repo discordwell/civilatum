@@ -45,30 +45,41 @@ export function stepHats(w: World, s: State): void {
 
 const T = { stiff: 62, less: 0.1, damp: 2.6, nod: 0.022, most: 0.8, jolt: 1.6 }
 
+/** What shakes the tower in this tick: how far he tips over, how he gets going or brakes, and how hard he has come down or run into something. */
+export interface Shove { tips: number; push: number; hard: number }
+export function shoveOf(s: State): Shove {
+  const r = s.ride
+  const wheel = r.kind === 'wheel' && !s.fall ? r : null
+  // Getting going throws it back, braking ahead.
+  const { drive } = s.input
+  const last = s.moments.at(-1)
+  return {
+    tips: wheel ? wheel.leanV * DT : 0,
+    push: s.fall || r.air ? 0 : drive > 0 ? 6 * Math.max(0, 1 - r.v / 8) : drive < 0 && r.v > 0.3 ? -5 : r.v > 0.3 ? -2 : 0,
+    hard: last?.tick === s.tick && (last.kind === 'land' || last.kind === 'bump') ? last.power : 0,
+  }
+}
+/** Number `i` of the tower goes after whatever is below it, which is tilted by `under`: a hat, or somebody who sits on them (isle/pile.ts). */
+export function follows(at: [number, number], v: [number, number], i: number, [bx, bz]: readonly [number, number], { tips, push, hard }: Shove): void {
+  const stiff = T.stiff / (1 + i * T.less)
+  if (hard) v[1] += (i % 2 ? -1 : 1) * hard * T.jolt
+  v[0] += ((bx - at[0]) * stiff - v[0] * T.damp - push * T.nod * 10) * DT
+  v[1] += ((bz - at[1]) * stiff - v[1] * T.damp) * DT
+  at[0] = clamp(at[0] + v[0] * DT, -T.most, T.most)
+  at[1] = clamp(at[1] - tips + v[1] * DT, -T.most, T.most)
+}
+
 /**
  * Each hat goes after the one below it, a little later and a little too far. `sway` is how far it is tilted against his head,
  * ahead and to the right, in radians: when he leans over the tower stays where it was, and then comes after him, from the bottom up.
  */
 function sways(s: State): void {
   if (!s.sway.length) return
-  const r = s.ride
-  const wheel = r.kind === 'wheel' && !s.fall ? r : null
-  const tips = wheel ? wheel.leanV * DT : 0
-  // Getting going throws it back, braking ahead.
-  const { drive } = s.input
-  const push = s.fall || r.air ? 0 : drive > 0 ? 6 * Math.max(0, 1 - r.v / 8) : drive < 0 && r.v > 0.3 ? -5 : r.v > 0.3 ? -2 : 0
-  const last = s.moments.at(-1)
-  const hard = last?.tick === s.tick && (last.kind === 'land' || last.kind === 'bump') ? last.power : 0
-  let [bx, bz] = [0, 0]
+  const shove = shoveOf(s)
+  let under: readonly [number, number] = [0, 0]
   s.sway.forEach((at, i) => {
-    const v = (s.swayV[i] ??= [0, 0])
-    const stiff = T.stiff / (1 + i * T.less)
-    if (hard) v[1] += (i % 2 ? -1 : 1) * hard * T.jolt
-    v[0] += ((bx - at[0]) * stiff - v[0] * T.damp - push * T.nod * 10) * DT
-    v[1] += ((bz - at[1]) * stiff - v[1] * T.damp) * DT
-    at[0] = clamp(at[0] + v[0] * DT, -T.most, T.most)
-    at[1] = clamp(at[1] - tips + v[1] * DT, -T.most, T.most)
-    ;[bx, bz] = at
+    follows(at, (s.swayV[i] ??= [0, 0]), i, under, shove)
+    under = at
   })
 }
 
