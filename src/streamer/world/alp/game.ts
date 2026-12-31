@@ -13,7 +13,8 @@ export function gameOf(site: Site): void {
   // Whoever only holds W comes out through the door, under the bell that hangs in it, and down to where one sees everything.
   site.way({ id: 'out', pull: 6, points: ([[8, ROOM.z0 + 6], [8, -14], [10, 12], [MID, 34], [MID, 46], [MID, 58], [11, 74], [4, 88], [0, 96]] as const).map(([x, z]) => [x, FLOOR, z] as const) })
   lanterns(site)
-  homeLantern(site, 6, 90)
+  // Beside the way: in the middle of it whoever came out of the yard ran into it.
+  homeLantern(site, 22, 82)
   welcomes(site)
   // Stand-ins: each of them makes room by itself as soon as the real thing hangs, stands or lives there.
   posts(site)
