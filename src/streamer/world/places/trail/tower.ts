@@ -164,7 +164,7 @@ const greg: Actor<TowerMe> = {
     })
     // The topmost one says what he wants, and does not say please.
     const top = now[now.length - 1]
-    if (top && d < 62 && s.rider === null && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60)
+    if (top && d < 62 && s.rider === null && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60, undefined, [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]])
   },
 }
 /** A daisy, flat, 1 m. */

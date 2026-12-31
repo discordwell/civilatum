@@ -471,5 +471,5 @@ function show(l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot: Shot): vo
   if (!l.want || far > (l.thinks ?? 75) || asleep > 0.5) return
   // What he wants shows while he waits, and once more when he has got on.
   const popped = me.does === 'waits' ? clamp((75 - far) / 12) : shows(me, s)
-  if (popped > 0.02) bubble(sink, overHim(l, at), shot, l.want, popped, s.tick * DT)
+  if (popped > 0.02) bubble(sink, overHim(l, at), shot, l.want, popped, s.tick * DT, undefined, me.does === 'waits' ? add(r.at, [0, 1.8, 0]) : undefined)
 }
