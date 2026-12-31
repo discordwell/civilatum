@@ -15,7 +15,7 @@ import { ballAt, BEETLE, beetleOf } from './beetle'
 import { climbOf, TOP } from './gate'
 import type { Sheets } from './sheets'
 import { TAPE } from './tape'
-import { ACTS, refereeOf } from './way/acts'
+import { ACTS, actAt, halfAt, refereeOf } from './way/acts'
 import { climbs } from './way/hands'
 import { centre } from './way/bounce'
 import { HOLES } from './way/over'
@@ -44,6 +44,42 @@ describe('the Heap', () => {
     }
     // The large ones are 4.2 times as large, and the hole's rim lies 5 cm over what he hits (fx/print.ts).
     expect((top((s) => carton(s)) - top((s) => cartonSolid(s))) * 4.2).toBeLessThan(0.05)
+  })
+
+  // Whoever squeaked before the basket had the next ball, and that rolled with him straight on, through the wires: he lay in there for a quarter of a minute (2026-12-30).
+  it('rolls whoever has called for a ball along the terrace, and never into the basket', () => {
+    for (const at of [w.spots['heap.view']!, { at: [29, 40, 4] as V3, yaw: 1.57 }, { at: [-26, 40, 12] as V3, yaw: 1 }]) {
+      const s = create(w, { seed: 1, ride: 'wheel', at })
+      let [flat_, inside] = [0, 0]
+      while (s.tick < 40 * 60) {
+        step(w, s, { squeak: s.tick % 60 < 3 })
+        flat_ += Number(s.held === 'heap.throw')
+        inside += Number(Math.hypot(s.ride.at[0], s.ride.at[2]) < 22 && s.ride.at[1] < 47)
+      }
+      expect(flat_).toBeGreaterThan(0)
+      expect(inside).toBe(0)
+    }
+  })
+
+  // The rubbish has its own dice, and nobody bumps into it: a cup stood on a canvas and a screen in the last bend, and one rolled through them (2026-12-30).
+  it('has nothing on its way up that only lies there', () => {
+    const lies: string[] = []
+    for (const { prop, at, n } of w.copies) {
+      if (!/^heap\.(junk|screen)/.test(prop.id) || prop.id.includes('trodden')) continue
+      const s = new Sink()
+      prop.draw(s)
+      for (let i = 0; i < n; i++) {
+        const f = at.subarray(i * 15, i * 15 + 12), corner = (k: number): V3 => [0, 1, 2].map((q) => f[q]! + f[3 + q]! * s.data[k]! + f[6 + q]! * s.data[k + 1]! + f[9 + q]! * s.data[k + 2]!) as unknown as V3
+        if (!locate([f[0]!, f[1]!, f[2]!], 13)) continue
+        for (let k = 0; k < s.n; k += FLOATS) {
+          const p = corner(k), here = locate(p, 5)
+          if (!here || here.d < 12 || Math.abs(here.aside) > halfAt(actAt(here.d), here.d) - 0.3 || p[1] < here.at[1] + 0.15 || p[1] > here.at[1] + 5) continue
+          lies.push(`${prop.id}, ${here.d.toFixed()} m up`)
+          break
+        }
+      }
+    }
+    expect(lies).toEqual([])
   })
 
   it('is climbed by whoever leans against what comes; his hats wait at the gate, and S brings him out to them', () => {

@@ -48,7 +48,7 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[], l
 // Keep the rings, seam, scuffs and both skins together. Only the radius and pull of each cross
 // section change. At rest even the normals are a straight copy.
 function pattern(far: boolean, loaded: boolean) {
-  const mesh = model(s => sleeve(s, SOFT, far))
+  const mesh = model(s => sleeve(s, SOFT, far, loaded))
   const n = mesh.length / FLOATS
   const row = new Uint16Array(n), weight = new Float32Array(n * 4), way = new Int8Array(n)
   const rows = new Map<number, number>()
@@ -71,19 +71,25 @@ function pattern(far: boolean, loaded: boolean) {
 type Pattern = ReturnType<typeof pattern>
 const patterns: Pattern[] = []
 
+/** After the plop it swings, wide and narrow, for a second. */
+const swings = (since: number): number => (since < 1.6 ? Math.sin(since * 27) * Math.exp(-since * 3.4) : 0)
+/** How much wider it is, so far along. */
+function swell(bulges: readonly Bulge[], swing: number, u: number): number {
+  let r = 0
+  for (const b of bulges) r = Math.max(r, b.big * 1.05 * Math.exp(-(((u - b.along) / 2.1) ** 2)) * Math.min(1, Math.max(0, (6.9 - radiusAt(u)) / 2.2)))
+  return r + swing * 0.75 * ((u - SOFT) / (LONG - SOFT)) ** 3
+}
+/** The same for whatever lies on it: `high` is the cosine of the angle from its ridge. */
+export const swollen = ({ bulges }: Tip, since: number) => (u: number, high: number): number => (u < SOFT ? 0 : swell(bulges, swings(since), Math.min(u, LONG)) * rise(-0.4, 0.15, high))
+
 function rubber(s: Sink, { bulges }: Tip, since: number, part: Pattern): void {
   const { mesh, weight, way, row, along, offsets } = part
   const start = s.n
   put(s, mesh)
   if (!bulges.length && since >= 1.6) return
-  // After the plop it swings, wide and narrow, for a second.
-  const swing = since < 1.6 ? Math.sin(since * 27) * Math.exp(-since * 3.4) : 0
+  const swing = swings(since)
   const pull = bulges.reduce((m, b) => Math.max(m, b.big * Math.exp(-(((b.along - LONG) / 2.2) ** 2))), 0)
-  const swells = (u: number) => {
-    let r = 0
-    for (const b of bulges) r = Math.max(r, b.big * 1.05 * Math.exp(-(((u - b.along) / 2.1) ** 2)) * Math.min(1, Math.max(0, (6.9 - radiusAt(u)) / 2.2)))
-    return r + swing * 0.75 * ((u - SOFT) / (LONG - SOFT)) ** 3
-  }
+  const swells = (u: number) => swell(bulges, swing, u)
   for (let i = 0; i < along.length; i++) {
     const u = along[i], t = Math.max(0, (u - SOFT) / (LONG - SOFT))
     offsets[i * 3] = swells(u)

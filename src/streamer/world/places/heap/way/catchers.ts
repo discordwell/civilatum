@@ -6,6 +6,7 @@ import { write } from '../../../signs/hand'
 import { STUFF, type Floor, type Frame, type Prop, type Site, type State, type V3 } from '../../../types'
 import { BALL } from '../ball'
 import { CASE } from '../screen'
+import { wagon } from '../far'
 import { NEXT } from '../sheets'
 import { ACTS, type ActId, refereeOf } from './acts'
 import { beside, locate } from './route'
@@ -157,7 +158,7 @@ function pressed(off: Off, tick: number): number {
     return sum + (u < 0 ? 0 : u < 0.17 ? Math.sin((u / 0.17) * Math.PI) : -0.3 * Math.exp(-(u - 0.17) * 5) * Math.sin((u - 0.17) * 24))
   }, 0)
 }
-const props = (Object.keys(KINDS) as Kind[]).map((kind) => ({ kind, prop: { id: `heap.catcher.${kind}`, draw: (s) => KINDS[kind].draw(s, 0), floor: KINDS[kind].floor } satisfies Prop }))
+const props = (Object.keys(KINDS) as Kind[]).map((kind) => ({ kind, prop: { id: `heap.catcher.${kind}`, draw: (s) => KINDS[kind].draw(s, 0), far: kind === 'wagon' ? (s) => wagon(s) : undefined, floor: KINDS[kind].floor } satisfies Prop }))
 const sized = ({ f, kind }: Catcher): readonly number[] => [...f.o, ...[f.x, f.y, f.z].flatMap((a) => mul(a, KINDS[kind].size))]
 const part = new Sink()
 interface Me { his: readonly [act: number, i: number] | null }

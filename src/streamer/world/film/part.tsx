@@ -1,4 +1,4 @@
-// ?game=streamer&only=world-film: ten things that happen on the island, and the film that is made of each.
+// ?game=streamer&only=world-film: a dozen things that happen on the island, and the film that is made of each.
 //   &clip=fall (scenes.ts), or `bot` whatever the game's own hands do  &cut=0 which cut  &play=bigCheese  &hats=box,party  &strip=1 twenty-four pictures of it on a sheet, in place of the film  &upright=1 for a phone  &n=24
 // From a script: film.strip('fall', 0) , film.big('fall', 0, 0.5) one picture in full size, film.times() what it costs.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
