@@ -198,7 +198,7 @@ function eyed(): Mesh {
   heap.net(0, n, n)
   return pressed(heap)
 }
-const ARM = { long: 6, from: 1.0, wrist: 0.56 }
+const ARM = { long: 6, from: 1.05, wrist: 0.5 }
 function armed(): Mesh {
   const heap = new Heap()
   limb(heap, [0, 1, 2], ARM.long, (t) => ARM.from + (ARM.wrist - ARM.from) * Math.min(1, t * 1.15), 26, 22, coat((p) => p[0]))
@@ -209,8 +209,24 @@ function armed(): Mesh {
 /** A paw, its sole down and its toes along +x: a cushion, and four toes that one sees from above. */
 const PAW: readonly Lump[] = [
   { at: [0, 0, 0], r: [0.8, 0.56, 0.7] },
-  ...[-0.45, -0.16, 0.16, 0.45].map((z, i): Lump => ({ at: [0.5 - 0.1 * (Math.abs(i - 1.5) - 0.5), -0.08, z], r: [0.4, 0.32, 0.2], soft: 0.08 })),
+  // Its wrist goes a long way back, so that nobody sees where the arm begins.
+  { at: [0, 0.02, 0], to: [-1.15, 0.08, 0], r: 0.54, thin: 0.53, soft: 0.35 },
+  ...[-0.5, -0.17, 0.17, 0.5].map((z, i): Lump => ({ at: [0.56 - 0.12 * (Math.abs(i - 1.5) - 0.5), -0.04, z], r: [0.44, 0.38, 0.21], soft: 0.06 })),
 ]
+/** Between two toes there is a line, from above over the front of it and under. */
+function toes(): Float32Array {
+  const skin = new Shape(PAW, 0.3, () => 0), out: number[] = []
+  for (const z of [-0.335, 0, 0.335]) {
+    const on = (u: number): V3 => {
+      const a = 1.15 - 1.9 * u, way: V3 = [Math.cos(a), Math.sin(a), 0]
+      let far = 2
+      for (let i = 0; i < 40; i++) far -= 0.8 * skin.at(0.3 + way[0] * far, way[1] * far, z)
+      return [0.3 + way[0] * (far + 0.03), way[1] * (far + 0.03), z]
+    }
+    for (let i = 0; i < 8; i++) out.push(...on(i / 8), ...on((i + 1) / 8), 1.3, 0.86, 0, 0.022)
+  }
+  return Float32Array.from(out)
+}
 /** Lines that lie on its face, and hairs that stand off it, in the numbers of draw/wire.ts. */
 function penned(): Float32Array {
   const skin = new Shape(HEAD, 0.4, () => 0), out: number[] = []
@@ -226,13 +242,13 @@ function penned(): Float32Array {
   for (const points of HAIRS) for (const side of [1, -1]) line(points.map((p): V3 => [p[0], p[1], p[2] * side]), (u) => 0.8 * (1 - u) + 0.1, 9, 0.008)
   return Float32Array.from(out)
 }
-export interface Cat { bodies: Record<PoseId, Mesh>; head: Mesh; eye: Mesh; arm: Mesh; paw: Mesh; pen: Float32Array }
+export interface Cat { bodies: Record<PoseId, Mesh>; head: Mesh; eye: Mesh; arm: Mesh; paw: Mesh; pen: Float32Array; toes: Float32Array }
 function* modelled(): Generator<void, Cat> {
   const head = yield* headed()
   const bodies = {} as Record<PoseId, Mesh>
   for (const id of Object.keys(POSES) as PoseId[]) bodies[id] = yield* sculpted(POSES[id].parts)
   const paw = yield* sculpted([{ lumps: PAW as readonly Lump<Bone>[], soft: 0.3, cell: 0.1, field: (p) => p[0] * 5 + 90 }])
-  return { bodies, head, eye: eyed(), arm: armed(), paw, pen: penned() }
+  return { bodies, head, eye: eyed(), arm: armed(), paw, pen: penned(), toes: toes() }
 }
 let cat: Cat | null = null
 const work = modelled()

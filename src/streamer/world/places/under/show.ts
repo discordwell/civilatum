@@ -31,10 +31,15 @@ const slowly = (now: number): number => { const t = (now + 2.2) % 7.4; return Ma
 const twitch = (now: number, k: number): number => { const n = Math.floor(now / 1.7), t = now / 1.7 - n; return Math.floor(dice(n + 5) * 3) === k ? 0.8 * ease(t, 0.05, 0.14) * (1 - ease(t, 0.5, 0.75)) : 0 }
 const tap = (now: number, awake: boolean): number => { const t = now % (awake ? 1.9 : 5.3); return ease(t, 0, 0.12) * (1 - ease(t, 0.2, 0.5)) * (awake ? 1 : 0.6) }
 
+const whole = ({ o, x, y, z }: Frame): Float32Array => Float32Array.from([...x, 0, ...y, 0, ...z, 0, ...o, 1])
+function foot(cat: Cat, f: Frame, out: Seen): void {
+  out.bodies.push({ mesh: cat.paw, bones: pawBones(f) })
+  out.lines.push({ data: cat.toes, frame: whole(f) })
+}
 function head(cat: Cat, f: Frame, o: V3, turn: Turn, ears: readonly [number, number], gaze: readonly [number, number], pupil: number, open: number, out: Seen): void {
   const h = within(f, turned(o, turn.yaw, turn.cock, turn.nod)), rows = headBones(h, ears)
   out.bodies.push({ mesh: cat.head, bones: rows })
-  out.lines.push({ data: cat.pen, frame: Float32Array.from([...h.x, 0, ...h.y, 0, ...h.z, 0, ...h.o, 1]) })
+  out.lines.push({ data: cat.pen, frame: whole(h) })
   for (const side of [1, -1] as const) {
     const bones = eyeBones(h, side)
     out.bodies.push({ mesh: cat.eye, bones, eye: { gaze: [gaze[0], gaze[1], pupil, open], shines: 1, side } })
@@ -78,7 +83,7 @@ function arm(cat: Cat, f: Frame, paw: V3, out: Seen): void {
   // Its elbow goes up and out, the more the nearer the paw is.
   const elbow = add(add(add(from, to, 0.45), [0, Math.max(1.2, 4.6 - 0.35 * l), 0]), f.z, 1.3), way = unit(sub(paw, elbow)), x = unit([way[0], way[1] * 0.35, way[2]]), z = unit([-x[2], 0, x[0]])
   out.bodies.push({ mesh: cat.arm, bones: armBones(from, elbow, wrist) })
-  out.bodies.push({ mesh: cat.paw, bones: pawBones(sized({ o: paw, x, y: [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], z })) })
+  foot(cat, sized({ o: paw, x, y: [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], z }), out)
 }
 
 function pushing(cat: Cat, p: Push, s: State, out: Seen): void {
@@ -88,7 +93,7 @@ function pushing(cat: Cat, p: Push, s: State, out: Seen): void {
     const rim = add(p.from, p.way, dot(sub(edgeOf(p), p.from), p.way)), f = sized({ o: rim, x: p.way, y: [0, 1, 0], z: unit([-p.way[2], 0, p.way[0]]) }), o: V3 = [0.7, 1.75, 0], u = ease(over, T.gone, T.gone + 26)
     const to = towards(f, o, him), turn = within_(to, 0, 0.5, -0.62, 0.4)
     head(cat, f, o, { ...turn, cock: 0.16 * ease(over, 60, 90) }, [0, 0], rest(to, turn), 0.75, u, out)
-    for (const k of [1.9, -1.9]) out.bodies.push({ mesh: cat.paw, bones: pawBones({ ...f, o: add(add(rim, f.z, k), [0, 0.45, 0]) }) })
+    for (const k of [1.9, -1.9]) foot(cat, { ...f, o: add(add(rim, f.z, k), [0, 0.45, 0]) }, out)
     return
   }
   const low = 7.2 * (1 - ease(t, T.rise, T.up)), f = stand(p, low), pose = POSES.peeks
@@ -100,7 +105,7 @@ function pushing(cat: Cat, p: Push, s: State, out: Seen): void {
   if (t > T.arm - 20) arm(cat, f, p.paw, out)
   head(cat, f, pose.head.o, { ...turn, cock: 0.14 * ease(k, 0, 16) }, [0.05 + 0.5 * looks, 0], [0, 0], 0.42 + 0.5 * ease(k, 0, 40), ease(t, T.rise - 14, T.rise) * (1 - shut) * (over >= 0 ? 1 - ease(over, 2, T.gone - 1) : 1), out)
   // Where its paw is there is a little light, as wherever something is touched.
-  if (t > T.arm) out.touches.push({ at: p.paw, far: 3.4, age: 0, much: 0.5 * ease(t, T.arm, T.arm + 30) }, { at: add(f.o, [0, low + 0.3, 0]), far: 4.2, age: 0, much: 0.4 })
+  if (t > T.arm) out.touches.push({ at: p.paw, far: 3.8, age: 0, much: 0.75 * ease(t, T.arm, T.arm + 30) }, { at: add(f.o, [0, low + 0.3, 0]), far: 5, age: 0, much: 0.6 })
 }
 /** The point of the edge he went over. */
 const edgeOf = (p: Push): V3 => p.rim ?? p.from

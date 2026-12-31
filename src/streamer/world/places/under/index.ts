@@ -143,7 +143,7 @@ function wheels(sink: Sink, me: UnderMe, s: State): void {
 }
 
 /** Black, and so much air that all beyond the boxes is black too. He has a little light of his own; the rest comes from what he touches. */
-const night = { top: [0.004, 0.008, 0.007], low: [0.003, 0.007, 0.006], glow: [0.78, 0.8, 0.84], shade: [0.3, 0.37, 0.4], haze: [60, 140], clouds: -0.25, rain: 0, sun: [0.3, 0.9, 0.3] } as const
+const night = { top: [0.004, 0.008, 0.007], low: [0.003, 0.007, 0.006], glow: [0.7, 0.72, 0.76], shade: [0.36, 0.43, 0.46], haze: [60, 140], clouds: -0.25, rain: 0, sun: [0.3, 0.9, 0.3] } as const
 const GREEN: RGB = [0.06, 1, 0.34], GOLD: RGB = [0.62, 1, 0.12]
 export function underLook(s: State): Look | null {
   if (!isUnder(s)) {
@@ -162,7 +162,7 @@ function lit(me: UnderMe, s: State): Pick<Look, 'wires' | 'lamp'> {
   // From below, out of the floor he stands on; from a pair of eyes, when they are near.
   const now = me.touches.reduce((k, t) => Math.max(k, len(sub(t.at, him)) < 3 ? 1 - age(t.tick) / 1.6 : 0), 0), squeak = me.waves.reduce((k, v) => Math.max(k, 1 - age(v.tick) / 0.5), 0)
   const eyes = cat?.eyes ? cat.eyes.open * Math.max(0, 1 - len(sub(cat.eyes.at, him)) / 13) : 0
-  const lamp = eyes > now * 0.6 && eyes > 0.15 ? { at: cat!.eyes!.at, hue: mix(GOLD, 1.5 * eyes), reach: 15 } : { at: [him[0], him[1] - 0.5, him[2]] as V3, hue: mix(GREEN, 1.5 * Math.max(0, now) + 2.2 * squeak), reach: 5.5 }
+  const lamp = eyes > now * 0.6 && eyes > 0.15 ? { at: cat!.eyes!.at, hue: mix(GOLD, 5 * eyes), reach: 16 } : { at: [him[0], him[1] - 0.5, him[2]] as V3, hue: mix(GREEN, 4 * Math.max(0, now) + 5 * squeak), reach: 6 }
   return { lamp, wires: { lines: [...ROOM, ...(cat?.lines ?? [])], bodies: [BLACK, ...(cat?.bodies ?? [])], touches, waves: me.waves.map((v) => ({ at: v.at, age: age(v.tick) })) } }
 }
 const mix = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k]

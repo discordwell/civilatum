@@ -81,7 +81,7 @@ void main(){
     if(t>=lives) return;
     vec3 v=b-vec3(0.,5.*t,0.);
     p=a+b*t-vec3(0.,2.5*t*t,0.);
-    q=p-v*.028;
+    q=p-v*.075;
     strong*=1.-t/lives;
   }
   vec4 A=vp*vec4(p,1.), B=vp*vec4(q,1.);
@@ -178,10 +178,10 @@ void main(){
   float g=max(length(grown),1e-5), ring=floor(F+.5), d=abs(F-ring)/g, seed=hash(ring*7.3+3.);
   // Where they come closer than two pixels they are an even shimmer.
   float apart=smoothstep(1.8,4.5,1./g/thin), out_=max(d/thin-.6,0.)/3.;
-  float line=mix(.30,1.-smoothstep(.35,1.45,d/thin),apart), halo=exp(-out_*out_)*.12*apart, rim=pow(1.-clamp(dot(n,toEye),0.,1.),4.);
+  float line=mix(.30,1.-smoothstep(.45,1.6,d/thin),apart), halo=exp(-out_*out_)*.12*apart, rim=pow(1.-clamp(dot(n,toEye),0.,1.),4.);
   vec2 h=heard(P,seed*${SOON.toFixed(3)});
   float green=max(T,h.x);
-  vec3 c=GREEN*(line*1.35+halo+rim*.30)*green+FRONT*(line*2.6+halo*2.+rim*.5)*h.y;
+  vec3 c=GREEN*(line*1.8+halo*1.2+rim*.34)*green+FRONT*(line*2.6+halo*2.+rim*.5)*h.y;
   color=vec4(packed(c*gain),1.);
 }`
 
@@ -291,7 +291,7 @@ export function wire(gl: GL) {
       gl.disable(gl.BLEND)
       gl.depthFunc(gl.LESS)
     },
-    /** Compiled while he still falls. */
+    /** Compiled with all the others: he falls in without a warning. */
     ready() { ready() },
     dispose() {
       for (const { vao, bufs } of kept.values()) {

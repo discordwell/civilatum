@@ -29,7 +29,7 @@ export const BOXES: readonly Box[] = [
   LAST,
   thing('post-1', 36.6, 201, 1, 5, 1), thing('post-2', 39.4, 207, 1, 5, 1), thing('post-3', 36.6, 213, 1, 5, 1),
   thing('wall', 48.5, 186, 1, 6, 12, 'wall_02'),
-  thing('tree-1', 40, 226, 1.4, 6, 1.4, 'tree (1)'), thing('tree-2', 36, 238, 1.4, 6, 1.4, 'tree (2)'), { ...thing('tree-3', 21, 223, 1.4, 6, 1.4, 'tree (3)'), sign: [21, DEEP + 2.2, 222] },
+  thing('tree-1', 40, 226, 1.4, 6, 1.4, 'tree (1)'), thing('tree-2', 36, 238, 1.4, 6, 1.4, 'tree (2)'), thing('tree-3', 21, 223, 1.4, 3.2, 1.4, 'tree (3)'),
   thing('secret', 24, 239, 3, 2.4, 3, 'do not touch'),
   // Beside the way, and nothing is to be had there. Somebody likes to sit on them.
   floor('bed', 19, 34, 202.5, 215.5, 0),

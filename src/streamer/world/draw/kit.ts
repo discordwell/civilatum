@@ -114,6 +114,7 @@ export function kit(gl: GL) {
     /** The stack of strokes, once it is painted. */
     *load(): Generator<void> {
       parts.puffs.ready()
+      parts.wire.ready()
       yield* parts.skin.load()
       yield* parts.troupe.load()
       while (!tiles) {

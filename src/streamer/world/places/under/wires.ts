@@ -7,7 +7,7 @@ import { BOXES, FLOORS } from './plan'
 // Green wire. Nothing of it can be seen, but where the cheese has just touched it, and where a squeak runs over it (draw/wire.ts): here is only where the lines are, once and for all.
 
 /** Metres that go out together, and how strong and how thick an edge is, and a line on a floor. */
-const PIECE = 1, EDGE = [1.15, 0.02] as const, INNER = [0.62, 0.007] as const
+const PIECE = 1, EDGE = [1.02, 0.02] as const, INNER = [0.62, 0.007] as const
 const SPARKS = 1.4
 
 const line = (out: number[], a: V3, b: V3, [strong, thick]: readonly [number, number], piece = PIECE): void => {
@@ -36,7 +36,7 @@ function boxes(): Float32Array {
     for (let i = 0; i < long / SPARKS; i++) {
       const r = (k: number): number => dice(at[0] * 3.1 + at[2] * 7.7 + i * 13.3 + k * 5.1), u = r(0) * 2 - 1, side = r(1) < 0.5 ? -1 : 1, on = r(2) < w / (w + d) ? c(u, 1, side) : c(side, 1, u)
       const way = r(3) * 2 * Math.PI, out_ = 1.2 + 2.6 * r(4)
-      out.push(...on, Math.cos(way) * out_, 1.4 + 2.6 * r(5), Math.sin(way) * out_, 0.7, r(6), -1, 0.006)
+      out.push(...on, Math.cos(way) * out_, 1.4 + 2.6 * r(5), Math.sin(way) * out_, 1.5, r(6), -1, 0.012)
     }
   }
   return Float32Array.from(out)

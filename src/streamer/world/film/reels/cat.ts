@@ -37,7 +37,7 @@ export const cat: Directed = {
     // The last square. He has a hat, and is proud; and then both eyes come up over the edge.
     { run: 'last', from: HAT + 58, to: OFF + 9, eye: (t, _k, shape) => {
       const u = ease(t, 0, 200), v = ease(t, 250, 380)
-      return upright(shape) ? sharp(p(mix(-23.4, -24.6, u), 5.2, mix(230.6, 233, v)), p(-37, 4.2, mix(229.7, 231.8, v)), 0.8) : sharp(p(mix(-25.2, -26.4, u), 4.7, mix(231.2, 233.2, v)), p(-37, 3.9, mix(229.7, 231.3, v)), 0.7)
+      return upright(shape) ? sharp(p(mix(-23.4, -24.6, u), 5.2, mix(229.4, 231.8, v)), p(-37, 4.2, mix(229.7, 231.8, v)), 0.8) : sharp(p(mix(-25.2, -26.4, u), 4.7, mix(229.9, 232, v)), p(-37, 3.9, mix(229.6, 231.3, v)), 0.7)
     } },
     // From below it looks after him, and is smaller and smaller.
     { run: 'last', from: OFF + 9, to: SKY - 24, eye: (t, k, shape) => {

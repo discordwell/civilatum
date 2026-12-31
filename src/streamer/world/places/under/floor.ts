@@ -150,8 +150,8 @@ function tongue(site: Site, y: number): void {
     }
     const top = y - 0.015
     for (const [x0, x1, z0, z1] of [[-3.3, 3.3, 2, 3.1], [-3.3, 3.3, -3.1, -2], [-3.3, -2, -2, 2], [2, 3.3, -2, 2]] as const) flat(x0, x1, z0, z1, top, manila)
-    flat(-2.9, 0.9, 3.1, 4.15, top + 0.004, manila)
-    write(s, { o: [HOLE.x - 1, top + 0.03, HOLE.z + 3.62], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, 'New Folder', { high: 0.62, fat: 0.5, seed: 9, middle: true })
+    flat(-3, 1.5, 3.1, 4.15, top + 0.004, manila)
+    write(s, { o: [HOLE.x - 0.75, top + 0.03, HOLE.z + 3.62], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, 'New Folder', { high: 0.62, fat: 0.5, seed: 9, middle: true })
   }, { seen: 160 })
   site.draw((s) => {
     // Its edge below is dark: one looks down into nothing.
