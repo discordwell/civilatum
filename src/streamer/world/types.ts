@@ -668,7 +668,7 @@ export interface Wheel {
   meant?: number
   own?: number
   /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
-  to?: { id: string; tick: number; open: boolean }
+  to?: { id: string; tick: number; open: boolean; /** What it costs him, in metres. */ cost?: number }
   back?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean
@@ -699,6 +699,10 @@ export interface Wheel {
   /** One good move after another, 1 to 4: how many, and the tick of the last; left out, none. The more of them, the better it rolls. ride/flow.ts */
   flow?: { n: number; tick: number }
   /** In the air he kicks the cheese round under him: how far round it is, 0 to 1; and how often he has done it in this jump. ride/twirl.ts */
+  /** Ticks for which he still rolls faster than he can: a new wheel. Written by places/rally/pit.ts, counted by ride/wheel.ts. */
+  hot?: number
+  /** Which toy draws him in: `was` won the last tick, `id` offers him the shortest way so far in this one. `into`: the one he has just got into, and until when no other may have him. Written by isle/mouth.ts. */
+  drawn?: { tick: number; id: string; cost: number; was: string; into?: string; till?: number }
   twirl?: number | null
   twirls?: number
   /** The tick at which he went over an edge and could have held on by his paws, whether he did or not. ride/hang.ts */
@@ -945,7 +949,7 @@ export interface Gifts {
   slip?: Slip | null
   slipped?: { n: number; tick: number }
 }
-export interface Flock { /** Who says something next, at which tick, and how many answer him; and who has spoken last. */ says?: { tick: number; who: number; answers: number; last: number; since: number }; path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number; /** Ticks he has been in the air; the tick at which he came down flat. */ up?: number; flat?: number }[] }
+export interface Flock { /** Who says something next, at which tick, and how many answer him; and who has spoken last. */ says?: { tick: number; who: number; answers: number; last: number; since: number }; path: number[][]; all: { at: V3; yaw: number; /** Metres a second. */ v: number; hop: number; vy: number; tick: number; leaves: number; /** Ticks he has been in the air; the tick at which he came down flat. */ up?: number; flat?: number; /** An ox and water (isle/pocket/shore.ts): since when he has stood before it, the sign there, when he last jumped in, whether he has been in it since he set out, and whether he is now. */ shy?: number; sign?: V3; leapt?: number; swam?: boolean; wet?: boolean }[] }
 /** Somebody in a hurry behind him: he comes, slides past him, lies there. `yaw`: how he stands; `way`: where he goes; `spin` in radians a second; `seen`: he has looked; `hit`: it has run into something. */
 export interface Slip { who: 'ox' | 'car' | 'ducks'; does: 'comes' | 'slides' | 'lies'; side: 1 | -1; at: V3; yaw: number; way: number; v: number; spin: number; hop: number; tick: number; since: number; seen?: boolean; hit?: boolean }
 /** What he carries asks of the ride: in the gap of his cheese, and uppermost on his head. isle/pocket/ writes it anew every tick, ride/ reads it. */
@@ -1164,8 +1168,6 @@ export interface Wires {
   /** Sounds that run out from a point, seconds ago; the last three. */
   waves: readonly { at: V3; age: number }[]
 }
-/** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
-export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
 /** Light that falls from straight above: the middle of its pool on the ground and how wide that is, how high over it the lamp hangs, how bright it is (light, not paint: 1 is white paper, and
  * the sun is 2 to 3), and how much of it one sees in the air, 0 to 1. */
 export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number }

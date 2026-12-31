@@ -11,7 +11,7 @@
 // so no device is ever opened. The login asks the game's nickname server (nickname-server/), which a static host has
 // not: that one request's failure is the game's to shrug off, and is no failure of the page. For Big Cheese it takes
 // him over with a key, rides, waits for the rest of the island, pauses, and opens the page again: he goes on where he was;
-// then stopped in the first moment, and again with a gamepad and with a finger. For the two big games it also
+// then stopped in the first moment, and again with a gamepad, with a finger, and with two on an upright phone. For the two big games it also
 // opens ?game= naming the other one (a built page is one game and must still open its own), and for all of them it
 // fetches the picture the page's link preview names. Chrome is muted.
 // A third argument picks the port (default 5491).
@@ -77,8 +77,8 @@ const WINDOW = PATIENCE > 1 ? { width: 640, height: 400 } : { width: 1440, heigh
 const problems = []
 
 /** Open one address, run `check` on the page, and keep every failure it meets. */
-async function visit(query, check, init) {
-  const page = await browser.newPage({ viewport: WINDOW })
+async function visit(query, check, init, how) {
+  const page = await browser.newPage({ viewport: WINDOW, ...how })
   if (init) await page.addInitScript(init)
   const before = problems.length
   const fail = (what) => problems.push(`${query || '(bare)'}: ${what}`)
@@ -101,6 +101,7 @@ async function visit(query, check, init) {
     page.removeAllListeners() // what closing the page aborts is no failure of the page
     await page.close()
     console.log(`${problems.length === before ? 'ok  ' : 'FAIL'}  ${base}${query}  "${title}"`)
+    for (const what of problems.slice(before)) console.log(`      ${what.slice(0, 400)}`)
   }
 }
 
@@ -218,6 +219,44 @@ try {
       const leans = await page.waitForFunction((from) => { const { input, tick } = cheese.state(); return input.lean > 0.3 ? 'yes' : tick > from + 900 && 'no' }, from, { timeout: 180000 * PATIENCE })
       if (await leans.jsonValue() !== 'yes') fail('a finger on the right of the stick it is shown does not lean him')
     })
+    // One thumb on the stick, as one rides, and the other one presses: a browser makes no click of a second finger, and the pause, the clapper and "clip that?" did nothing. And a folder that was tapped twice
+    // did nothing either, for only a double click opened it (a stranger on a phone, 2026-12-31). These are the browser's own touches, and no events of ours.
+    await visit('', async (page, fail) => {
+      await drawn(page)
+      await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE })
+      const screen = await page.context().newCDPSession(page)
+      const touch = (type, ...touchPoints) => screen.send('Input.dispatchTouchEvent', { type, touchPoints })
+      const stick = { id: 1, x: 90, y: 585 }
+      const second = async (what) => {
+        const box = await page.locator(what).first().boundingBox({ timeout: 30000 * PATIENCE })
+        const at = { id: 2, x: box.x + box.width / 2, y: box.y + box.height / 2 }
+        await touch('touchStart', stick, at)
+        await touch('touchEnd', at)
+        await pictures(page, 2)
+      }
+      const says = (f) => page.evaluate(f)
+      await touch('touchStart', { ...stick, y: 640 })
+      await touch('touchMove', stick)
+      await pictures(page, 2)
+      await second('[aria-label=Pause]')
+      if (!(await page.locator('[role=dialog]').count())) return fail('a second finger on the pause does nothing')
+      const music = '.cheese-foot button:has-text("Music")', on = await page.locator(music).getAttribute('aria-pressed')
+      await second(music)
+      if ((await page.locator(music).getAttribute('aria-pressed')) === on) fail('a second finger on a switch does nothing, or switches it twice')
+      await second('[data-place=rally]')
+      if (!(await says(() => document.querySelector('[data-place=rally]')?.textContent.includes('go there')))) fail('a folder that is picked does not say what the next tap does')
+      await second('[data-place=rally]')
+      if (!(await says(() => !document.querySelector('[role=dialog]') && cheese.state().held === 'sky'))) fail('the second tap on a folder does not take him there')
+      // He begins anew under a thumb that is down, and nobody lifts it for that: it was no stick any more, and for two seconds he did nothing.
+      const was = await page.evaluateHandle(() => cheese.state())
+      await second('[aria-label=Pause]')
+      await second('.cheese-foot button:has-text("Start again")')
+      await second('.cheese-foot button:has-text("Are you sure?")')
+      await page.waitForFunction((was) => cheese.state() !== was && cheese.state().tick > 12, was, { timeout: 60000 * PATIENCE })
+      // At first he rolls by himself: he is in one's hands when he has been woken.
+      if (!(await says(() => document.querySelector('.thumb').dataset.on === 'true' && cheese.state().game.film?.woke > 0))) fail('he began anew, and the thumb that is still down is no stick any more')
+      await touch('touchEnd')
+    }, undefined, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   } else {
     await visit('', async (page, fail) => {
       if (!(await page.locator('.sc-wordmark').count())) fail('no Civilatum title screen')

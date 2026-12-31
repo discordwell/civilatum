@@ -17,6 +17,7 @@ import { sunOf } from './track'
 
 /** Where one can play it: Big Cheese has a page of its own, the others live in Streamer Mode. */
 const SITE = 'discordwell.com/streamer'
+export const whereOf = (game: Game<any> | null): string => (game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE)
 
 export interface Card {
   /** Its foot, in the middle of the shelf: x to the right in the picture, z to whoever looks. */
@@ -54,7 +55,7 @@ const THINGS: Readonly<Record<string, string>> = {
   title: 'the title was in the way.', slam: 'the title came back.', burst: 'straight through.', strike: 'all ten.', tadaa: 'fun: done.', paddle: 'the shark missed.', 'plop green': 'it fainted.',
   toss: 'thrown by an ox.', ding: 'rang the bell.', tune: 'played every note.', 'rail ring.rainbow': 'the rainbow held.', 'crash old-car': 'hit by a car. kept rolling.', 'clack dummy': 'brought the dummy back.', fold: 'that was a cardboard floor.',
   // The stunt park, and the coast.
-  tens: 'ten. ten. ten.', roof: 'parked on a car. up there.', bucket: 'landed in a bucket.', tock: 'met a flamingo.', squeakback: 'all of them squeaked back.', shiphorn: 'asked a flamingo. it answered.',
+  tens: 'ten. ten. ten.', 'bridge-closed': 'it was closed.', 'rail rally.tow': 'took the lift.', 'rail rally.slide': 'slid off a cone.', roof: 'parked on a car. up there.', bucket: 'landed in a bucket.', tock: 'met a flamingo.', squeakback: 'all of them squeaked back.', shiphorn: 'asked a flamingo. it answered.',
   creak: 'the big one fell over.', flop: 'the big one fell over.', 'rail coast.neck': 'slid down a flamingo.', sneeze: 'bless you.', 'switch off': 'switched off the sky.', 'switch on': 'switched the sky back on.',
   // The trail, the exit, and the mountain.
   'slam hotel': 'the hotel fell over.', disk: 'it is 1985 in there.', free: 'no more oxen up there.', howdy: 'the town got up for him.', crash: 'it came from above.', whirl: 'taken by the wind.', swallowed: 'swallowed by a storm.',
@@ -222,7 +223,7 @@ const ABOVE = 0.67
 
 /** `g` null: somebody has directed it (reels/), and nothing is said about it. */
 export function* carded(w: World, game: Game<any> | null, s: State, g: Great | null): Generator<void, Card, void> {
-  const wheel = s.ride.kind === 'wheel', line = g ? lineOf(g, s) : '', where = game?.ride === 'wheel' || !game ? `${SITE}/cheese` : SITE
+  const wheel = s.ride.kind === 'wheel', line = g ? lineOf(g, s) : '', where = whereOf(game)
   // His arms are up, and he has just jumped onto it.
   const tall = s.ride.kind === 'wheel' ? 4.3 + towerHigh(s) : Math.max(4.6, highOf(w, game, s, new Sink())), broad = s.ride.kind === 'wheel' ? 1.7 : Math.abs(CARS[s.ride.model].wheels[0]![0]) + 1.8
   const c = { tall, broad, line, lies: setting(game, wheel ? tall : 7, false, line, where), stands: setting(game, wheel ? tall : 13, true, line, where) }

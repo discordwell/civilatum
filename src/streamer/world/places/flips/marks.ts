@@ -1,6 +1,6 @@
 import { dice, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { STUFF, type Site } from '../../types'
-import { CANNON, F, LOOP, pins, PINS } from './plan'
+import { CANNON, F, LOOP, pins, PINS, PINS_LATER } from './plan'
 import { C } from './shapes'
 
 // What is painted on the floor: it was a car park once. White bays, a line to follow, the places of the pins, and the marks
@@ -40,7 +40,8 @@ function bays(s: Sink, x: number, z: number, n: number, wide: number, deep: numb
   }
 }
 
-export function setMarks(site: Site): void {
+export const setMarks = (later: boolean) => (site: Site): void => {
+  const at = later ? PINS_LATER : PINS
   site.draw((s) => {
     bays(s, 204, -202.6, 6, 4.6, 8)
     bays(s, 150, -201.6, 6, 4.6, 6.4)
@@ -53,12 +54,12 @@ export function setMarks(site: Site): void {
       const x = 213 + i * 4.4
       stripe(s, x, PINS.z, x - 2, PINS.z + k * 2.2, 0.62, C.yellow)
     }
-    for (const [x, z] of pins()) ring(s, x, z, 1.25, 0.18, white)
+    for (const [x, z] of pins(at.x, at.z)) ring(s, x, z, 1.25, 0.18, white)
     // The triangle they stand in.
     const [a, b] = [PINS.x - 3.8, PINS.x + 3 * PINS.row + 2.4]
-    stripe(s, a, PINS.z, b, PINS.z - 9.6, 0.22)
-    stripe(s, a, PINS.z, b, PINS.z + 9.6, 0.22)
-    stripe(s, b, PINS.z - 9.6, b, PINS.z + 9.6, 0.22)
+    stripe(s, a, at.z, b, at.z - 9.6, 0.22)
+    stripe(s, a, at.z, b, at.z + 9.6, 0.22)
+    stripe(s, b, at.z - 9.6, b, at.z + 9.6, 0.22)
     // Round the cannon, as on a clock, and a dashed line into the loop.
     for (let i = 0; i < 24; i++) ring(s, CANNON.x, CANNON.z, CANNON.turn + 1.7, i % 2 ? 0.5 : 0.9, i % 2 ? white : C.yellow, (i / 24) * Math.PI * 2, ((i + 0.42) / 24) * Math.PI * 2)
     for (let x = 160; x < LOOP.x - 12; x += 4) stripe(s, x, LOOP.z0, x + 2.2, LOOP.z0, 0.3)

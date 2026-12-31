@@ -2,6 +2,7 @@ import { add, cross, hex, mul, smooth, stamp, sub, turned, unit, WORLD, type Fra
 import { deckChair } from '../../../roll/props/family'
 import { at, puff, tau, wheat } from '../../../roll/props/kit'
 import { JOINTS, tinLeaf, whirl, wideAt as wide } from '../../cast/figures'
+import { draws } from '../../isle/mouth'
 import { say } from '../../ride/moments'
 import { CARTON } from '../../ride/things'
 import type { Actor, Site } from '../../types'
@@ -38,6 +39,8 @@ const devil: Actor<DevilMe> = {
     if (r.kind !== 'wheel') return
     if (!me.held) {
       const [x, , z] = foot(t)
+      // It is a wind: whoever comes at it is drawn in from further off than it is wide.
+      if (s.tick - me.done >= T.again) draws(s, 'dustdevil', [{ at: [x, HIGH, z], deep: 17 }])
       if (s.fall || s.rail || s.held || s.tick - me.done < T.again || Math.hypot(r.at[0] - x, r.at[2] - z) > 2.4 || Math.abs(r.at[1] - HIGH) > 3) return
       me.held = s.tick
       me.yaw = r.yaw

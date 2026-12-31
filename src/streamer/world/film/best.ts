@@ -22,6 +22,10 @@ export interface Great {
   /** It was still going on when he remembered the last of it. */
   goes?: true
 }
+/** How much one would like a film of it who asks at `now`: the greatest, but rather one that has just been. */
+export const liked = (g: Great, now: number): number => g.worth * (0.62 + 0.38 * Math.exp(-(now - g.at) / (16 * 60)))
+/** Less than this is nothing much. */
+export const MUCH = 1.9
 interface Lately { at(tick: number): Float64Array; moments: readonly Told[] }
 
 const SEC = 60

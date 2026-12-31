@@ -265,7 +265,7 @@ function swims(fx: Fx, s: State, r: Wheel): void {
 const WARM = { from: 10, over: 2.5, flow: 1.6 }
 /** Leaning it stands on one edge of itself: how far to the right of `at` that is, as it is drawn. */
 export const edgeAt = (r: Wheel): number => (clamp(r.lean * 5, -1, 1) * 0.45 * Math.cos(r.lean) - Math.sin(r.lean)) * r.radius
-/** Fast enough, and it leaves some of itself behind: a smear as wide as its tread, and drops that fly to the outside of a bend. It never gets any smaller. */
+/** Fast enough, and it leaves some of itself behind: a smear not quite as wide as its tread, with holes in it, and drops that fly to the outside of a bend. It never gets any smaller. */
 function melts(fx: Fx, s: State, r: Wheel, f: Foot, outside: number, ticks: number): void {
   const down = !s.fall && !s.held && !s.rail && !r.air && r.wet < 0.05, v = Math.abs(r.v)
   const hot = r.air && !s.fall ? fx.warm : down ? clamp((v - WARM.from + WARM.flow * flowing(r)) / WARM.over) : 0
@@ -276,7 +276,7 @@ function melts(fx: Fx, s: State, r: Wheel, f: Foot, outside: number, ticks: numb
   if (far >= STEP) {
     const cut = far > 1.6 || !last
     // It begins and ends in a point.
-    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.45 * (1 - 0.45 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut, torn: f.floor.bit === 'blade' ? 1 : 0 })
+    lay(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.016), right: f.right, up: f.up, half: HALF * 1.12 * (1 - 0.4 * clamp(Math.abs(r.lean) * 2)), much: cut ? 0 : much, along: cut ? (last?.along ?? 0) + 3 : last.along + far, cut, torn: f.floor.bit === 'blade' ? 1 : 0 })
   }
   fx.owes.drops = Math.min(fx.owes.drops + ticks * fx.warm * (0.1 + 0.5 * Math.abs(outside)), 4)
   for (; fx.owes.drops >= 1; fx.owes.drops--) {

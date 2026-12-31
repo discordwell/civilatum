@@ -1,6 +1,6 @@
 import { clamp, dice, smooth } from '../../deadwatch/ending/mesh'
 import type { Eye } from '../types'
-import { greats, type Great, type What } from './best'
+import { greats, liked, MUCH, type Great, type What } from './best'
 import { AIR, FALL, Y, type Tape } from './memory'
 import { cardEye, carded, tells, type Card } from './card'
 import type { Reel } from './reel'
@@ -189,11 +189,10 @@ function tidied(list: Slot[], a: number, b: number, jumps: readonly number[]): S
   })
 }
 
-/** Which one it is about: the greatest, but rather one that has just been. `other`: about something else, if there was something else. */
+/** Which one it is about. `other`: about something else, if there was something else. */
 function pick(tape: Tape, other: boolean): { great: Great; all: Great[] } {
   const first = Math.min(tape.from + s(1.5), tape.to), all = greats(tape, first, tape.to)
-  const how = (g: Great): number => g.worth * (0.62 + 0.38 * Math.exp(-(tape.to - g.at) / s(16)))
-  const best = all.filter((g) => g.worth > 1.9).sort((x, y) => how(y) - how(x)), [top] = best
+  const best = all.filter((g) => g.worth > MUCH).sort((x, y) => liked(y, tape.to) - liked(x, tape.to)), [top] = best
   // The bang, the flight and the landing are one thing and not three.
   const great = (other && best.find((g) => g.at < top!.from - s(1) || g.at > top!.to + s(1))) || top
   if (great) return { great, all }

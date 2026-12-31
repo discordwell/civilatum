@@ -7,7 +7,7 @@ import { say } from '../../ride/moments'
 import type { Actor, State, V3, World } from '../../types'
 import { STUFF } from '../../types'
 import { LAP, highAt, trackAt, trackNear } from './line'
-import { GRID } from './marks'
+import { LINE } from './gate'
 
 // Number 7 is a cone. DO NOT MOVE, it says on it. Nobody has ever seen it move. Once it has stood behind him it stands behind
 // him wherever he stops, on the beach, in the river town, on the Heap.
@@ -17,6 +17,8 @@ export interface Seven {
   yaw: number
   /** Knocked over: the tick, 0 for upright; and which way it lies. */
   down: number
+  /** How often somebody has moved it. */
+  moved?: number
   /** Where it stood when it was. */
   from?: V3
   /** It has stood behind him: from now on it comes along. */
@@ -45,7 +47,8 @@ function stands(w: World, x: number, from: number, z: number): V3 | null {
   return !g || g.n[1] < 0.8 || g.y < (w.map.sea ?? -99) + 0.4 ? null : [x, g.y, z]
 }
 
-const first = trackAt(...GRID[6])
+/** Beside the grid, for on its own square whoever came in over the zebra had rolled into it before he could read it. */
+const HOME = LINE - 15, first = trackAt(HOME, -6.2)
 /** Whoever rolls into it knocks it over, and it slides out of his way: it was a wall that lay down when it had stopped him, and then he rolled through it (2026-12-30). */
 function bowled(me: Seven, s: State): void {
   const r = s.ride, [dx, dz] = [me.at[0] - r.at[0], me.at[2] - r.at[2]], [fx, fz] = [Math.cos(r.yaw) * Math.sign(r.v), -Math.sin(r.yaw) * Math.sign(r.v)]
@@ -54,12 +57,19 @@ function bowled(me: Seven, s: State): void {
   const side = dz * fx - dx * fz > 0 ? 1 : -1
   Object.assign(me, { down: s.tick, from: me.at, at: [me.at[0] + fx * 1.6 - fz * side * 2.3, me.at[1], me.at[2] + fz * 1.6 + fx * side * 2.3], yaw: Math.atan2(-(fx * side), -(fz * side)) })
   r.v -= Math.sign(r.v)
+  moved(me, s)
+}
+
+/** It has moved. Everybody has seen it: the whole stand draws in its breath, and from now on it says so. */
+function moved(me: Seven, s: State): void {
+  me.moved = (me.moved ?? 0) + 1
   say(s, 'cone', 2, me.at, 0.8)
+  say(s, 'ooh', 2, me.at, 1)
 }
 
 export const seven: Actor<Seven> = {
   id: SEVEN, at: first.at, wakes: 1e4, seen: 1e4,
-  begin: () => ({ at: [first.at[0], highAt(GRID[6][0]), first.at[2]], yaw: first.yaw + Math.PI, down: 0, comes: false, still: 0, hidden: 0 }),
+  begin: () => ({ at: [first.at[0], highAt(HOME), first.at[2]], yaw: first.yaw + Math.PI, down: 0, comes: false, still: 0, hidden: 0 }),
   step(me, s, w) {
     const r = s.ride, crash = !!s.fall || !!s.held || !!s.rail
     me.still = Math.abs(r.v) < 0.35 && !r.air && !crash ? me.still + 1 : 0
@@ -95,12 +105,12 @@ export const seven: Actor<Seven> = {
   hit(me, _i, hard, s) {
     if (hard < 1.2 || me.down) return
     me.down = s.tick
-    say(s, 'cone', 2, me.at, 0.8)
+    moved(me, s)
   },
   draw(me, sink, s, shot) {
     const far = Math.hypot(me.at[0] - shot.at[0], me.at[2] - shot.at[2])
     if (far > 200) return
-    if (!part.n) paint(part)
+    const part = saying(me.moved ?? 0)
     const t = me.down ? Math.min(1, (s.tick - me.down) / 16) : 0
     const k = 1 - (1 - t) ** 2, o = me.down && me.from ? me.from.map((v, i) => v + (me.at[i] - v) * k) as unknown as V3 : me.at
     const f = turned([o[0], o[1] + 0.8 * t, o[2]], me.yaw, 0, 1.45 * t * t)
@@ -108,16 +118,21 @@ export const seven: Actor<Seven> = {
     stamp(sink, part, f)
   },
 }
-const part = new Sink()
+const parts: Sink[] = [], SAYS = ['DO NOT MOVE', 'I SAID NOT', 'you again', 'FINE.'] as const
+function saying(moved: number): Sink {
+  const i = Math.min(moved, SAYS.length - 1)
+  if (!parts[i]) paint((parts[i] = new Sink()), SAYS[i]!)
+  return parts[i]!
+}
 /** Twice as large as the others: whoever turns round has to see at once who stands there. */
 const K = 1.95
 /** What is stuck on it. */
-function paint(s: Sink): void {
+function paint(s: Sink, says: string): void {
   write(s, slant(0.7 * K, 0.315 * K), '7', { high: 0.98, seed: 7, colour: INK, fat: 0.72 })
   // The strip of tape round its foot.
   const g = slant(0.3 * K, 0.435 * K)
   box(s, { ...g, o: g.o }, [0.95, 0.17, 0.012], [0.96, 0.89, 0.67], STUFF.paper)
-  write(s, { ...g, o: [g.o[0] + 0.02, g.o[1] + 0.005, g.o[2]] }, 'DO NOT MOVE', { high: 0.19, seed: 3, colour: INK, fat: 0.66 })
+  write(s, { ...g, o: [g.o[0] + 0.02, g.o[1] + 0.005, g.o[2]] }, says, { high: 0.19, seed: 3, colour: INK, fat: 0.66 })
 }
 /** On the side it shows to him, as steep as the cone is. */
 const slant = (y: number, r: number) => ({ o: [r, y, 0] as V3, x: [0, 0, -1] as V3, y: [-0.26, 0.965, 0] as V3, z: [0.965, 0.26, 0] as V3 })

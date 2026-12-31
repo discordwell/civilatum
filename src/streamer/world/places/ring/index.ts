@@ -13,7 +13,8 @@ import { meets } from '../../isle/meets'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { gifts } from '../../isle/pocket'
 import { story } from '../../isle/story'
-import type { Place } from '../../types'
+import { mouths } from '../../isle/mouth'
+import type { Place, Site } from '../../types'
 import { CHAIR } from '../coast/plan'
 import { bell } from './bell'
 import { bonsai } from './bonsai'
@@ -32,6 +33,11 @@ import { speed } from './speed'
 import { sprinkler } from './sprinkler'
 import { wash } from './wash'
 
+/** Where the till's belt begins: beside the road, and whoever looks at it from there is brought to it. */
+function ends(site: Site): void {
+  mouths(site, 'ring.belt.mouths', [{ at: [-102.2, 6.2, 171.4], yaw: -0.95, deep: 24, run: 5, most: 7 }])
+}
+
 /** All that lies between the places, and everything within 182 m of the middle but the Heap: the ring road and its toys. */
 export const ring: Place = {
   ...ringFirst,
@@ -46,6 +52,7 @@ export const ring: Place = {
     cakes(site)
     dummies(site)
     bell(site)
+    ends(site)
     yield
     site.actor(meets)
     site.actor(story)

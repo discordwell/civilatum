@@ -24,10 +24,11 @@ function stripe(s: Sink, site: Site, s0: number, s1: number, side: (u: number) =
 const BENDS: readonly (readonly [s0: number, s1: number, way: 1 | -1])[] = [[56, 122, 1], [258, 362, -1], [388, 446, -1], [486, 524, -1], [522, 556, 1], [552, 606, 1], [602, 660, 1]]
 /** Written on it, for whoever comes: metres along, to the right, how high, and the words. */
 const WORDS: readonly (readonly [s: number, side: number, high: number, text: string, c?: RGB])[] = [
-  [40, 0.4, 2.1, 'SLOWER'], [130.5, 0.2, 1.7, 'breathe in'], [240, -0.2, 2.2, 'LEFT'], [253, -0.6, 1.5, '(sea)'], [382, 0, 2, 'DUCK'], [438, 0.3, 1.3, 'mind your head'], [531, 0.6, 1.7, 'OTHER LEFT'], [612, 0.2, 2, 'BREAD'],
+  [66, 0.4, 2.1, 'SLOWER'], [130.5, 0.2, 1.7, 'breathe in'], [240, -0.2, 2.2, 'LEFT'], [253, -0.6, 1.5, '(sea)'], [382, 0, 2, 'DUCK'], [438, 0.3, 1.3, 'mind your head'], [531, 0.6, 1.7, 'OTHER LEFT'], [612, 0.2, 2, 'BREAD'],
 ]
 
-export function wearRoad(site: Site): void {
+/** `line`: see paintRoad. */
+export function wearRoad(site: Site, line = 0): void {
   site.draw((s) => {
     // The line along its edge. In the bends it has gone first.
     for (const k of [-1, 1]) for (let at = 0; at < LAP; at += 8) {
@@ -51,7 +52,7 @@ export function wearRoad(site: Site): void {
     for (let i = 0; i < 5; i++) for (const k of [-0.55, 0.55]) {
       const side = [-2.6, -1.6, 0.4, 1.4, 2.4][i]!, a = dice(i + 40) * 5
       stripe(s, site, LAP - 9 + a, LAP + 5.6, () => side + k, 0.11, TAR, 0.038)
-      if (i % 2) stripe(s, site, GRID[i]![0] + 1 + LAP, GRID[i]![0] + LAP + 9 + a, (u) => GRID[i]![1] + k + Math.sin(u * 5 + i) * 0.3, 0.12, TAR, 0.04)
+      if (i % 2) stripe(s, site, line + GRID[i]![0] + 1 + LAP, line + GRID[i]![0] + LAP + 9 + a, (u) => GRID[i]![1] + k + Math.sin(u * 5 + i) * 0.3, 0.12, TAR, 0.04)
     }
     // Mended: a square of new road with tar poured round it.
     for (let i = 0; i < 26; i++) {
@@ -65,7 +66,7 @@ export function wearRoad(site: Site): void {
       }
     }
     // Everybody has a number; the last one's says who he is.
-    for (const [i, n] of ['1', '3', '4', '5', '', '6', '7'].entries()) if (n) ground(s, site, GRID[i]![0] + 0.5, GRID[i]![1], n, 1.7, LINE)
+    for (const [i, n] of ['1', '3', '4', '5', '', '6', '7'].entries()) if (n) ground(s, site, line + GRID[i]![0] + 0.5, GRID[i]![1], n, 1.7, LINE)
     for (const [at, side, high, text, c] of WORDS) ground(s, site, at, side, text, high, c ?? LINE)
     // In the giant cone everybody has to go through the middle, and one sees it.
     const inside = (s0: number, s1: number, side: (at: number) => number, half: number, c: RGB, over: number): void => {

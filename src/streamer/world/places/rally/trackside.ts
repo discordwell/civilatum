@@ -5,7 +5,7 @@ import { heap, type Lying } from '../../isle/bits'
 import { INK, write } from '../../signs'
 import { smalls } from '../../things/small'
 import { STUFF, type LooseKind, type Prop, type Site } from '../../types'
-import { GATE } from './gate'
+import { FINISH } from './gate'
 import { LAP, trackAt } from './line'
 
 // What stands beside the track. Whoever paid for the boards has never been here.
@@ -44,7 +44,7 @@ const BALES: readonly (readonly [s: number, side: number, turn: number, up?: num
 const BOARDS: readonly (readonly [s: number, side: number, wide: number, text: string, c: RGB, ink: RGB, slant?: number])[] = [
   [122, -13.4, 3.1, 'DUCK TAPE', hex(0xffc21a), INK], [131, -13.6, 3, 'BREAD. feed a driver', white, hex(0xd8202f)], [246, -10.4, 2.9, 'your ad here (cone)', white, INK], [280, 13, 2.8, 'SOAP', hex(0x35a9f0), white],
   [318, 13, 2.9, 'BUZZ. it buzzes', hex(0xffc21a), INK], [366, 9.6, 2.9, 'WET SEA', hex(0x2374de), white], [414, 12.6, 2.7, 'NO FEET', hex(0xef273a), white], [532, -10.4, 2.8, 'QUACK oil', hex(0x1d9a58), white],
-  [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -10.6, 3, 'more cones', ORANGE, white],
+  [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -14.2, 3, 'more cones', ORANGE, white],
 ]
 const boardOf = (i: number, text: string, wide: number, c: RGB, ink: RGB): Prop => ({
   // Not by its words: whatever is called a tree gets a crown (ride/crowns.ts).
@@ -121,8 +121,8 @@ export function trackside(site: Site): void {
   site.draw((s) => {
     const high = (s0: number, side: number, y: number): V3 => { const [x, , z] = trackAt(s0, side).at; return [x, site.land(x, z) + y, z] }
     // From the beam of the gate to the sticks behind the grid, and over the way into the pit.
-    const beam = (z: number): V3 => atIn(GATE, [-0.3, 8.2, z])
-    const poles: V3[] = [high(LAP - 38, -9.4, 0), high(LAP - 38, 10, 0), high(25, 20.4, 0), high(20, 30, 0)]
+    const beam = (z: number): V3 => atIn(FINISH, [-0.3, 8.2, z])
+    const poles: V3[] = [high(18, -9.6, 0), high(18, 9.6, 0), high(25, 20.4, 0), high(20, 30, 0)]
     for (const p of poles) { line(s, turned([0, 0, 0], 0), add(p, [0, 1, 0], -0.4), add(p, [0, 1, 0], 6.6), 0.09, hex(0xff6882), 7, STUFF.gloss); lathe(s, turned(add(p, [0, 1, 0], 6.6), 0), [[0, 0.13], [0.2, 0.1]], hex(0xffc21a), 8, STUFF.gloss, 'top') }
     bunting(s, beam(-8.6), add(poles[0]!, [0, 1, 0], 6.5), 1.6, 1)
     bunting(s, beam(8.6), add(poles[1]!, [0, 1, 0], 6.5), 1.6, 2)

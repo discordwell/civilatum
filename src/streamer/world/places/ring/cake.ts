@@ -1,8 +1,11 @@
 import { box, hex, Sink, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { at, block, gold, ink, lathe, line, oak, pink, puff, red, sides, tau, teal, violet, white } from '../../../roll/props/kit'
+import { confetti } from '../../isle/finds'
 import { lift } from '../../isle/lift'
+import { topOf } from '../../isle/tower'
+import { say } from '../../ride/moments'
 import { write } from '../../signs'
-import { STUFF, type Site } from '../../types'
+import { STUFF, type Site, type V3 } from '../../types'
 import { along } from './road'
 
 // A cake on a small table, its candle lit, and three hundred metres on the long table (isle/home) with eleven cones round it and nothing on it. The
@@ -58,7 +61,7 @@ function wanted(s: Sink): void {
   }
 }
 
-interface CakeMe { slip: number; was: number }
+interface CakeMe { slip: number; was: number; /** The tick at which it had been shaken enough. */ went?: number; at?: V3 }
 
 export function cakes(site: Site): void {
   const { x, z } = along(925, 5.6)
@@ -73,13 +76,20 @@ export function cakes(site: Site): void {
       if (me.does !== 'rides') return
       const hard = Math.abs(s.ride.vy - own.was)
       own.was = s.ride.vy
-      if (hard > 2.5) own.slip = Math.min(1, own.slip + hard * 0.014)
+      if (hard <= 2.5) return
+      own.slip = Math.min(1, own.slip + hard * 0.035)
+      // DO NOT SHAKE: it is a party popper with icing on.
+      if (own.slip < 1) return
+      Object.assign(own, { slip: 0.35, went: s.tick, at: topOf(s).o })
+      say(s, 'cakeGoes', 3, own.at!, 1, 'cake')
     },
     draw(s, p) {
       const own = (p.own ?? kept) as CakeMe
       cake(s, own.slip, p.falls, { lean: p.point === null ? (p.wrong ? -1.1 : 0.1 * Math.sin(p.now * 7)) : 1.15, tall: p.point === null ? 1 : 1.5 }, p.now)
       // DO NOT SHAKE
       if (p.does === 'waits') label(s)
+      const went = own.went === undefined ? 1 : (p.now - own.went / 60) / 1.5
+      if (went >= 0 && went < 1) for (const k of [0, 1, 2]) confetti(s, [0, 1.6 + k * 0.7, 0], went, 7 + k * 31, 40)
     },
   }))
 }

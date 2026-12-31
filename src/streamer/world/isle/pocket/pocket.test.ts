@@ -5,6 +5,7 @@ import { create, step } from '../../ride'
 import { creature } from '../../noise/cast'
 import { RATE } from '../../noise/dsp'
 import type { GiftKind, Input, MapDef, State, Wheel, World } from '../../types'
+import { fallIn, sky } from '../sky'
 import { KINDS } from './all'
 import { call } from './flock'
 import { gift } from './home'
@@ -44,6 +45,78 @@ describe('the gap in the cheese', () => {
 })
 
 describe('whoever comes along with him', () => {
+  // The arrow took the meadow away under both of them. The mouse came back out of the sky, and the ox stood on the level of the sea ever after, under the ground (2026-12-31).
+  it('falls through the same hole as he does, and out of the sky beside him', () => {
+    for (const kin of ['herd', 'flock'] as const) {
+      const w = field((site) => site.actor(sky), 4), s = on(w, kin === 'herd' ? ['cowboy'] : [], 4)
+      w.map.sea = 0
+      run(w, s, 5, {})
+      if (kin === 'flock') has(s, w, 'duck')
+      call(s, s.ride as Wheel, kin)
+      run(w, s, 60, {})
+      const it = s.gifts![kin]!.all[0]!
+      expect(it.at[1], `${kin} on the ground`).toBeCloseTo(4, 0)
+      s.cuts = [{ id: 'hole', at: [it.at[0], 0, it.at[2]], half: [3, 12, 3], yaw: 0, blue: 0, gone: true, floor: 4 }]
+      run(w, s, 90, {})
+      expect(it.at[1], `${kin} in the hole`).toBeLessThan(-3)
+      fallIn(s, 10, 0, 60, 2)
+      run(w, s, 30, {})
+      expect(it.at[1], `${kin} in the sky`).toBeGreaterThan(20)
+      run(w, s, 400, {})
+      expect(s.fall).toBeNull()
+      expect(it.at[1], `${kin} on the ground again`).toBeCloseTo(4, 0)
+    }
+  })
+
+  // "Sweetest thing in the game for me" (whoever walked the island for the first time, 2026-12-31).
+  it('thinks twice before water if he is an ox, jumps in all the same, and is out of it before him', () => {
+    const w = buildNow({ ...field().map, sea: 0, land: (x) => (x < 0 ? 1.5 : Math.max(-6, 1.5 - x * 0.6)) })
+    const s = on(w, ['cowboy'], 1.5), wet = (): boolean => (s.ride as Wheel).wet > 0.4, swims = (): boolean => ox.at[1] < 0.2 && ox.at[0] > 3
+    s.saves = 99
+    run(w, s, 5, {})
+    call(s, s.ride as Wheel, 'herd')
+    const ox = s.gifts!.herd!.all[0]!
+    let [alone, together] = [0, 0]
+    for (let i = 0; i < 700 && !together; i++) {
+      run(w, s, 1)
+      if (wet() && !swims()) alone++
+      else if (wet()) together = s.tick
+    }
+    expect(alone, 'ticks he stands there while the other one swims').toBeGreaterThan(40)
+    expect(together, 'and then he is in there with him').toBeGreaterThan(0)
+    // Back to the beach.
+    Object.assign(s.ride, { yaw: Math.PI, v: 0, ring: 1 })
+    let first = 0
+    for (let i = 0; i < 900 && wet(); i++) {
+      run(w, s, 1)
+      if (ox.at[1] > 0.2 && ox.v < 0.1) first++
+    }
+    expect(wet()).toBe(false)
+    expect(first, 'ticks he has waited there for him').toBeGreaterThan(30)
+  })
+
+  // The road on a dam: whoever was to come up to him from beside it was shot five metres into the air; and at sea each went at his height in the air, up to the neck in it or over it (an agent who tried to break them, 2026-12-31).
+  it('goes on the ground where he goes on the ground, and on the water where he swims', () => {
+    const w = buildNow({ ...field().map, half: 90, sea: 0, land: (x, z) => (x > 24 ? -9 : Math.abs(z) < 3.2 ? 2 + 2.6 * Math.min(1, Math.max(0, (x + 22) / 12)) : 2) })
+    const s = on(w, ['cowboy'], 2)
+    s.saves = 99
+    run(w, s, 5, {})
+    for (let i = 0; i < 5; i++) call(s, s.ride as Wheel, 'herd')
+    run(w, s, 90, {})
+    let [high, low] = [0, 0]
+    for (let i = 0; i < 1500 && s.ride.at[0] < 84; i++) {
+      run(w, s, 1, { drive: 1 })
+      const r = s.ride as Wheel
+      for (const { at } of s.gifts!.herd!.all) {
+        if (!r.air && !r.wet) high = Math.max(high, at[1] - Math.max(0, w.solid.under(at[0], at[1] + 1, at[2])?.y ?? 0))
+        if (r.wet > 0.9 && at[0] > 28) low = Math.min(low, at[1])
+      }
+    }
+    expect(s.ride.at[0], 'he got out there').toBeGreaterThan(50)
+    expect(high, 'metres over the ground').toBeLessThan(3)
+    expect(low, 'under the sea').toBeGreaterThan(-2)
+  })
+
   // Three oxen out of five mooed every 0.7 s, and a moo lasts two seconds: a hum that never stopped, louder than the band (2026-12-30).
   it('is silent most of the time, also while he stands still', () => {
     const w = field()

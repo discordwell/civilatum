@@ -27,6 +27,8 @@ export interface Script { keys: readonly Key[]; panes: readonly Pane[]; long: nu
 
 export type How = 'first' | 'twice' | 'waits' | 'cross' | 'three' | 'end'
 export const OPENS = 0.24, FOLDS = 0.3
+/** So many seconds before it folds its button goes down. */
+export const PRESSED = 0.13
 
 /**
  * It wants to empty the trash, as anybody would: `Empty Trash`. Then it reads as whoever is asked by a machine, up to the word it does not understand, and turns round. The first
@@ -101,7 +103,7 @@ export function handAt({ keys }: Script, t: number): { from: Key | null; to: Key
 /** How far a window is open at `t`, 0 to 1 and a little over it as it springs up; and whether its button is down. */
 export function paneAt({ opens, shuts, by }: Pane, t: number): { open: number; pressed: string | null } {
   const u = clamp((t - opens) / OPENS), k = clamp((t - shuts) / FOLDS)
-  return { open: t < opens ? 0 : (u < 1 ? 1 - (1 - u) ** 3 + 0.12 * Math.sin(u * Math.PI) : 1) * (1 - k * k), pressed: by && t > shuts - 0.13 ? by : null }
+  return { open: t < opens ? 0 : (u < 1 ? 1 - (1 - u) ** 3 + 0.12 * Math.sin(u * Math.PI) : 1) * (1 - k * k), pressed: by && t > shuts - PRESSED ? by : null }
 }
 /** The same of the menu, and which of its rows is chosen. */
 export function menuAt({ menu }: Script, t: number): { open: number; on: number } {

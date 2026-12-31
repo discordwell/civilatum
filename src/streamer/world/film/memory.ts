@@ -41,6 +41,8 @@ export interface Tape {
   moments: readonly Told[]
   /** It is not of just now, but of what was before a place that cannot be told. */
   old?: true
+  /** What else he may have meant: every second cut is of that (worth.ts). */
+  also?: Tape
 }
 
 const memory = {

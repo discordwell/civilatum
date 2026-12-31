@@ -31,6 +31,7 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[], l
   id: TIP, at: trackAt(TUNNEL.tip).at, wakes: 800, seen: 800,
   begin: () => ({ out: -1e6, bulges: [] }),
   step(me, s) {
+    if (loaded) toTheLight(s)
     const was = me.bulges.length ? Math.max(...me.bulges.map((b) => b.along)) : 0
     const all = [...others(s), { at: s.ride.at, wide: s.ride.kind === 'car' ? 1 : 0.75 }]
     me.bulges = all.flatMap(({ at, wide }) => bulgeAt(at, wide) ?? [])
@@ -44,6 +45,17 @@ export const tip = (others: (s: State) => readonly { at: V3; wide: number }[], l
     rubber(sink, me, (s.tick - me.out) / 60, part)
   },
 })
+
+/** In there one goes one way only. Whoever had steered up the wall was turned round by it, and with W held he rolled along in there for seven seconds and got nowhere (a stranger, 2026-12-31):
+ * with no key down he turns to where the light comes in. */
+function toTheLight(s: State): void {
+  const r = s.ride
+  if (r.kind !== 'wheel' || s.fall || s.held || r.air > 3 || s.input.drive <= 0 || Math.abs(s.input.lean) > 0.3 || Math.hypot(END[0] - r.at[0], END[2] - r.at[2]) > LONG) return
+  const { s: here, side } = trackNear(r.at[0], r.at[2], r.at[1])
+  if (here < TUNNEL.mouth + 6 || here > TUNNEL.tip || Math.abs(side) > 8) return
+  const by = trackAt(here).yaw + side * 0.05 - r.yaw
+  r.yaw += Math.max(-0.035, Math.min(0.035, Math.atan2(Math.sin(by), Math.cos(by)) * 0.12))
+}
 
 // Keep the rings, seam, scuffs and both skins together. Only the radius and pull of each cross
 // section change. At rest even the normals are a straight copy.
