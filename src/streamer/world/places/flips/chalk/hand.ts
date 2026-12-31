@@ -36,6 +36,8 @@ export class Pen {
   low = -Infinity
   /** From far away: only the lines that make it what it is, and with half as many corners. */
   plain = false
+  /** The piece of chalk is so many times as thick: whoever looks from far away would see threads. */
+  thick = 1
 
   constructor(private readonly lay: Lay) {}
 
@@ -50,6 +52,7 @@ export class Pen {
     this.gap = null
     this.low = -Infinity
     this.plain = false
+    this.thick = 1
     return this
   }
   /** From here on in a place of its own: there, turned to the left, so large; `wide` below 0 looks the other way. */
@@ -108,7 +111,7 @@ export class Pen {
       const x = p[n * 2 - 2]!, y = p[n * 2 - 1]!
       px[m] = this.x(x, y) + shake(own, n - 1, picture) * by; py[m++] = this.y(x, y) + shake(own, n + 49, picture) * by
     }
-    const w = (THICK * fat * Math.sqrt(size * 0.8 + 0.2)) / 2 + THICK * 0.2, checks = this.wiped > 0 || !!this.gap || this.low > -99
+    const w = ((THICK * fat * Math.sqrt(size * 0.8 + 0.2)) / 2 + THICK * 0.2) * (fat < 5 ? this.thick : 1), checks = this.wiped > 0 || !!this.gap || this.low > -99
     let lx = 0, ly = 0, rx = 0, ry = 0, was = 0
     for (let i = 0; i < m; i++) {
       const h = i ? i - 1 : closed ? m - 2 : 0, j = i < m - 1 ? i + 1 : closed ? 1 : i

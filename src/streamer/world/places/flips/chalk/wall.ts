@@ -1,4 +1,4 @@
-import { FLOATS, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { FLOATS, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { STUFF } from '../../../types'
 import { rimLine } from '../lot'
 import { F, LIP, RIM } from '../plan'
@@ -18,6 +18,8 @@ const GRASS = 0.34, STEP = 1
 const STAYS = 9
 /** In its own size the wall is so high. */
 export const HIGH = 5.3
+/** Beyond the gate the hill comes up to the wall and leaves a metre of it: there boards stand before it, so high over the drawn road, and so thick. */
+const RISE = 3.2, BOARD = 0.03
 const TOP = F + RIM.high
 
 interface Piece { x: number; to: number; at: readonly [number, number]; go: readonly [number, number]; out: readonly [number, number] }
@@ -71,8 +73,8 @@ export function looksAt(x: number, z: number, dx: number, dz: number): number | 
   return best
 }
 
-/** The drawn road at every metre, and how large everything is there. `land`: the height of the grass. */
-export interface Lie { road: Float32Array; size: Float32Array }
+/** The drawn road at every metre, and how large everything is there; and of each piece how high it goes, where it begins and where it ends. `land`: the height of the grass. */
+export interface Lie { road: Float32Array; size: Float32Array; tops: Float32Array }
 const at = (a: Float32Array, x: number): number => { const f = Math.min(a.length - 1.01, Math.max(0, (x - ENDS.from) / STEP)), i = Math.floor(f); return a[i]! + (a[i + 1]! - a[i]!) * (f - i) }
 export const roadAt = ({ road }: Lie, x: number): number => at(road, x)
 export const sizeAt = ({ size }: Lie, x: number): number => at(size, x)
@@ -84,14 +86,28 @@ export function lieOf(land: (x: number, z: number) => number): Lie {
     for (const o of [0.2, 0.7, 1.3]) high = Math.max(high, land(p.at[0] + p.go[0] * u + p.out[0] * o, p.at[1] + p.go[1] * u + p.out[1] * o) || -Infinity)
     raw[i] = high + GRASS
   }
+  const x_ = (i: number): number => ENDS.from + i * STEP
   // A road, and not every tuft: on the whole of eight metres.
   for (let i = 0; i < n; i++) {
     let [sum, all] = [0, 0]
     for (let k = -4; k <= 4; k++) { const w = 5 - Math.abs(k); sum += raw[Math.min(n - 1, Math.max(0, i + k))]! * w; all += w }
     road[i] = Math.max(sum / all, raw[i]! - 0.12)
-    size[i] = Math.min(0.84, (TOP - 0.16 - road[i]!) / HIGH)
+    size[i] = Math.min(0.84, (Math.max(TOP, x_(i) < FAR / 2 ? 0 : road[i]! + RISE) - 0.16 - road[i]!) / HIGH)
   }
-  return { road, size }
+  const lie = { road, size, tops: new Float32Array(pieces.length * 2) }
+  // Two pieces that meet are as high as each other there.
+  pieces.forEach((p, i) => [p.x, p.to].forEach((x, k) => { lie.tops[i * 2 + k] = p.x < 1 ? TOP : Math.max(TOP, roadAt(lie, x) + RISE) }))
+  return lie
+}
+/** The upper edge of it, there. */
+export function topAt({ tops }: Lie, x: number): number { const p = pieceAt(x), i = last * 2, u = (x - p.x) / (p.to - p.x); return tops[i]! + (tops[i + 1]! - tops[i]!) * u }
+/** The boards beyond the gate, one for each piece, in the two colours of the rim. They are paint and no wall: what is solid there is the rim. */
+export function boarded(s: Sink, { road, tops }: Lie, colours: readonly RGB[]): void {
+  pieces.forEach((p, i) => {
+    if (p.x < 1) return
+    const [l, o, low] = [p.to - p.x, [p.out[0] * BOARD, p.out[1] * BOARD] as const, (x: number) => at(road, x) - 1.2], q = (u: number, y: number): V3 => [p.at[0] + p.go[0] * u + o[0], y, p.at[1] + p.go[1] * u + o[1]], n: V3 = [p.out[0], 0, p.out[1]]
+    s.quad(q(0, low(p.x)), q(l, low(p.to)), q(l, tops[i * 2 + 1]!), q(0, tops[i * 2]!), n, colours[i % 2]!, STUFF.wood)
+  })
 }
 
 /** The point of the wall there, so far before its boards. */
@@ -101,18 +117,15 @@ export function on(lie: Lie, x: number, y: number, before = BEFORE): V3 {
 }
 /** The way out of it there, along the ground. */
 export const outOf = (x: number): readonly [number, number] => pieceAt(x).out
-/** Its upper edge. */
-export const EDGE = TOP
-
 /** Lays what a pen draws onto the boards. Nothing goes over their edge, and nothing beyond the end of them. */
 export function laysOn(lie: Lie, sink: () => Sink): Lay {
   return (ax, ay, bx, by, cx, cy, dx, dy, from, to) => {
     const x = (ax + cx) / 2
     if (!isWall(x) || !isWall(ax) || !isWall(cx)) return
-    const top = TOP - 0.03 - roadAt(lie, x)
+    const high = roadAt(lie, x), top = topAt(lie, x) - 0.03 - high
     if (ay > top && by > top && cy > top && dy > top) return
     // All four on the same boards, and as high over the road as in the middle: a piece is a hand's breadth long.
-    const s = sink(), { x: o, at: [px, pz], go: [gx, gz], out: [nx, nz] } = pieceAt(x), high = TOP - 0.03 - top, bx0 = px + nx * BEFORE - gx * o, bz0 = pz + nz * BEFORE - gz * o
+    const s = sink(), { x: o, at: [px, pz], go: [gx, gz], out: [nx, nz] } = pieceAt(x), off = x < 1 ? BEFORE : BEFORE + BOARD, bx0 = px + nx * off - gx * o, bz0 = pz + nz * off - gz * o
     s.room(6)
     const { data } = s
     for (let k = 0, i = s.n; k < 6; k++, i += FLOATS) {

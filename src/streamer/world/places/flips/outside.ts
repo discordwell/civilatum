@@ -1,14 +1,16 @@
 import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
 import { heightAt } from '../../solid'
 import { pileOf } from '../../isle/pile'
-import { STUFF, type Actor, type RGB, type Shot, type Site, type State, type V3 } from '../../types'
+import { say } from '../../ride/moments'
+import { STUFF, type Actor, type Cone, type RGB, type Shot, type Site, type State, type V3 } from '../../types'
 import { atTheEdge, bored, BORED, brakes, cries, dust, falls, rolls, smear, type Seen } from './chalk/acts'
 import { between, first, soft, type Thing } from './chalk/course'
 import { Pen } from './chalk/hand'
 import { calm, doing, draws, wipes } from './chalk/him'
 import { second } from './chalk/more'
-import { EDGE, ENDS, FAR, HIGH, isWall, laysOn, lieOf, looksAt, nearest, on, outOf, sizeAt, type Lie } from './chalk/wall'
+import { boarded, ENDS, FAR, HIGH, isWall, laysOn, lieOf, looksAt, nearest, on, outOf, sizeAt, topAt, type Lie } from './chalk/wall'
 import { edge, F, GATE } from './plan'
+import { C } from './shapes'
 
 // The rim from outside had been ten seconds of dark boards for whoever turned off too early (a stranger, 2026-12-31). Now somebody has drawn him on it in chalk, and it rides along: at his speed, a third
 // of a second behind in all that he does, over whatever else stands on those boards. Whoever draws has twelve pictures a second (EACH), and between two of them it only slides.
@@ -49,6 +51,8 @@ const { loop, shark, holes, stairs, gap } = first, { cat, canvas, bricks, pipe, 
 const ORDER: readonly (readonly Thing[])[] = [[shark, piano, loop, holes, cat, washing, bricks, canvas, ramp, pipe, gap, wiped, stairs, fan], [holes, bricks, cat, ramp, shark, canvas, loop, washing, piano, wiped, pipe, stairs]]
 /** Where the first of them ends: before that it needs room for itself. In the size of what is drawn. */
 const FREE = 3.6
+/** Metres from one of them to the next: there it stands when he stands, and does what it likes. */
+const ROOM = 1.5
 interface Stands { it: Thing; x: number; size: number }
 function placed(lie: Lie): Stands[] {
   const out: Stands[] = []
@@ -58,11 +62,11 @@ function placed(lie: Lie): Stands[] {
     x -= it.half * size
     if (x - it.half * size < ENDS.from) break
     out.push({ it, x, size })
-    x -= it.half * size + 0.4
+    x -= it.half * size + ROOM
   }
   x = FAR + FREE * sizeAt(lie, FAR)
   for (const it of ORDER[1]!) {
-    const size = sizeAt(lie, x + 3), half = Math.max(3.1, it.half * size)
+    const size = sizeAt(lie, x + 3), half = it.half * size + ROOM / 2
     x += half
     if (x + half > ENDS.to) break
     out.push({ it, x, size })
@@ -125,6 +129,7 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
         for (let i = 0; i < KEPT; i++) { log.fill(0, i * WHAT, (i + 1) * WHAT); log[i * WHAT] = x; log[i * WHAT + 1] = tall }
         Object.assign(me, { on: s.tick, stood: 0, edge: 0, edgeTall: 0, aside: 0, in: -1, dir: 1 })
         me.done.fill(0)
+        say(s, 'scribble', 1, on(lie, x, 1), 0.5, 'chalk')
       }
       const high = r.air > 3 && !s.fall ? Math.max(0, p[1] - heightAt(w.land, p[0], p[2])) : 0
       log[at] = x; log[at + 1] = tall; log[at + 2] = high * 0.8; log[at + 3] = r.vy; log[at + 4] = r.crouch; log[at + 5] = r.v
@@ -143,7 +148,7 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
       // Nobody stands about in the mouth of a shark: it goes on to where the road is free, and is back beside him as soon as he rolls.
       const now = log[((s.tick - LATE + KEPT * 9) % KEPT) * WHAT]!, i = inAt(now + me.aside), t = all[i]
       if (me.stood && s.tick - me.stood > LATE + 15) {
-        const home = t && t.x + Math.sign(now + me.aside - t.x || 1) * (t.it.half * t.size + 0.1) - now
+        const home = t && t.x + Math.sign(now + me.aside - t.x || 1) * (t.it.half * t.size + ROOM / 2) - now
         if (home !== undefined) me.aside += Math.sign(home - me.aside) * Math.min(Math.abs(home - me.aside), 0.05)
       } else me.aside -= Math.sign(me.aside) * Math.min(Math.abs(me.aside), 0.05)
       if (i !== me.in) {
@@ -174,6 +179,10 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
       if (th && plain && !broken) th.it.rides(d, on_, dir, n)
       pen.begin(n, 1)
       pen.left = me.on === s.tick ? 0 : (s.tick - me.on) * 1.5
+      // From far away, or where it is small, only the lines that make it what it is.
+      const far = nearest(shot.at[0], shot.at[2], x).far
+      pen.thick = bold(far)
+      pen.plain = far / size > 48
       // First what it is in the middle of, and that keeps out of its way.
       if (th) {
         pen.push(x, 0, 0, dir * size, size)
@@ -199,6 +208,8 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
     },
   }
 }
+/** How thick the chalk is for whoever is so many metres away. */
+const bold = (far: number): number => 1 + 0.9 * between(far, 11, 34)
 /** Where it is in the picture of that tick, in a window that is held upright so much. */
 const stands = (me: OutsideMe, tick: number, tall: number): number => { const i = ((tick - LATE + KEPT * 9) % KEPT) * WHAT; return me.log[i]! + (me.log[i + 1]! - me.log[i]!) * tall + me.aside }
 const NOBODY: readonly string[] = []
@@ -255,6 +266,7 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
         const plain = away > PLAIN || eye.far > PLAIN, done = it?.done[i] === 1, near = Math.abs(on_) < 9, dir = it?.dir ?? 1
         lay(sink, near ? -1 : ((i * DRAWN + which) * 2 + (plain ? 1 : 0)) * 4 + (done ? 2 : 0) + (dir > 0 ? 1 : 0), () => {
           pen.begin(near ? n : which, i + 2).plain = plain
+          pen.thick = plain ? 1.5 : 1
           pen.push(t.x, 0, 0, t.size)
           t.it.draw(pen, near ? on_ : -99 * dir, dir, near ? n * 2 : which * 2, done)
           pen.pop()
@@ -268,43 +280,63 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
   }
 }
 
-const LIT: RGB = [2.3, 1.45, 0.6], DIM: RGB = [0.5, 0.2, 0.05], APART = 1.25, CORD: RGB = [0.03, 0.03, 0.05]
+const LIT: RGB = [2.6, 1.7, 0.75], DIM: RGB = [0.42, 0.17, 0.05], CORD: RGB = [0.03, 0.03, 0.05]
+/** Metres from one bulb to the next, how large they are, ticks until the next one is bright, and every how many-th is. */
+const BULBS = { apart: 1.25, r: 0.115, ticks: 7, nth: 4 } as const
+/** What the bright ones throw on boards and grass: three pools that run along with them, those round it; so wide, and how bright. */
+const POOL = { many: 3, r: 3.4, hue: [2.3, 1.35, 0.55] as V3 } as const
 /** The bulbs along its edge: every fourth is bright, and the bright ones run to the gate from both sides. */
 const bulbs = (lie: Lie): Actor<Record<string, never>> => {
-  /** Of each: its middle; which way out of the wall. */
-  const all: { x: number; i: number; at: V3; go: readonly [number, number]; out: readonly [number, number] }[] = []
-  for (const [from, to, k] of [[-0.5, ENDS.from, -1], [FAR + 0.5, ENDS.to, 1]] as const) for (let x = from, i = 0; (to - x) * k > 0; x += APART * k, i++) {
+  const { apart, r: R, ticks, nth } = BULBS
+  /** Of each: how many-th it is from the gate, its middle, and which way out of the wall. */
+  const all: { i: number; at: V3; go: readonly [number, number]; out: readonly [number, number] }[] = []
+  for (const [from, to, k] of [[-0.5, ENDS.from, -1], [FAR + 0.5, ENDS.to, 1]] as const) for (let x = from, i = 0; (to - x) * k > 0; x += apart * k, i++) {
     const [px, , pz] = on(lie, x, 0, 0.16), out = outOf(x)
-    all.push({ x, i, at: [px, EDGE - 0.1, pz], go: [out[1], -out[0]], out })
+    all.push({ i, at: [px, topAt(lie, x) - 0.1, pz], go: [out[1], -out[0]], out })
   }
-  const R = 0.115
+  const pools: Cone[] = Array.from({ length: POOL.many }, () => ({ at: [0, 0, 0], r: POOL.r, high: 1, hue: POOL.hue, air: 0 }))
   return {
     id: 'flips.bulbs', at: [GATE.x, F, GATE.z], wakes: 190,
     begin: () => ({}), step() {},
+    lights(_me, s) {
+      const it = s.cast['flips.outside'] as OutsideMe | undefined
+      if (!it?.on) return DARK
+      // From the gate outwards they lie so far apart, and all of them come nearer.
+      const each = apart * nth, near = it.x < 1, runs = ((s.tick / ticks) * apart) % each, mid = near ? -it.x : it.x - FAR, first = Math.max(0, Math.round((mid + runs) / each - 1))
+      pools.forEach((c, i) => {
+        const d = Math.max(0.3, (first + i) * each - runs + 0.5), x = near ? Math.max(ENDS.from, -d) : Math.min(ENDS.to, FAR + d), [a, b, z] = on(lie, x, -0.4, 0.85)
+        c.at = [a, b, z]
+        c.high = topAt(lie, x) + 0.5 - b
+      })
+      return pools
+    },
     draw(_me, sink, s, shot) {
       const [ex, , ez] = shot.at, far = edge(ex, ez)
       if (far > NOTHING || far < 0) return
-      const run = Math.floor(s.tick / 7)
+      const run = Math.floor(s.tick / ticks)
       for (const { i, at: [x, y, z], go, out } of all) {
-        if (Math.hypot(x - ex, z - ez) > SEEN + 8) continue
-        const on_ = (i + run) % 4 === 0, c = on_ ? LIT : DIM, r = on_ ? R * 1.25 : R
-        sink.room(18)
-        for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
-          const [e, f] = [-b, a]
-          sink.corner(x + out[0] * r, y, z + out[1] * r, out[0], 0, out[1], c, STUFF.glow)
-          sink.corner(x + go[0] * a * r, y + b * r, z + go[1] * a * r, go[0] * a, b, go[1] * a, c, STUFF.glow)
-          sink.corner(x + go[0] * e * r, y + f * r, z + go[1] * e * r, go[0] * e, f, go[1] * e, c, STUFF.glow)
+        const away = Math.hypot(x - ex, z - ez)
+        if (away > SEEN + 8) continue
+        const lit = (i + run) % nth === 0, c = lit ? LIT : DIM, r = lit ? R * 1.2 : R, n = away < 20 ? 8 : 5
+        sink.room(n * 3 + 6)
+        const rim = (k: number): void => {
+          const a = Math.cos((k / n) * 6.2832) * r, b = Math.sin((k / n) * 6.2832) * r
+          sink.corner(x + go[0] * a, y + b, z + go[1] * a, go[0] * a, b, go[1] * a, c, STUFF.glow)
         }
+        for (let k = 0; k < n; k++) { sink.corner(x + out[0] * r, y, z + out[1] * r, out[0], 0, out[1], c, STUFF.glow); rim(k); rim(k + 1) }
         // The cord to the next one.
-        const l = APART / 2, h = 0.02
-        for (const [a, b] of [[-l, -h], [l, -h], [l, h], [-l, -h], [l, h], [-l, h]] as const) sink.corner(x + go[0] * a - out[0] * 0.1, y + 0.06 + b, z + go[1] * a - out[1] * 0.1, out[0], 0, out[1], CORD, STUFF.matt)
+        const l = apart / 2, h = 0.02
+        for (const [a, b] of CORDS) sink.corner(x + go[0] * a * l - out[0] * 0.1, y + 0.06 + b * h, z + go[1] * a * l - out[1] * 0.1, out[0], 0, out[1], CORD, STUFF.matt)
       }
     },
   }
 }
+const CORDS = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const, DARK: readonly Cone[] = []
 
 export function setOutside(site: Site): void {
   const lie = lieOf(site.land), all = placed(lie)
+  // From inside the park nobody sees them: whoever is in there looks over the rim as ever.
+  site.draw((s) => boarded(s, lie, [C.deep, C.dark]), { seen: 120, there: (s) => { const [x, , z] = place(s), e = edge(x, z); return e > -3 && e < NOTHING + 20 } })
   site.actor(outside(lie, all))
   site.actor(boards(lie, all))
   site.actor(bulbs(lie))
