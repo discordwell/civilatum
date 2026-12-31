@@ -107,7 +107,7 @@ export function Bubbles({ s, shot, talk, face = faceOf(shot), card = null }: { s
         return (
           <div key={t.who} style={{ width: w, height: h, transform: `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`, opacity: left < 6 ? left / 6 : 1, zIndex: Math.round(at.y) }}>
             <div className="signs-bubble" style={{ transform: `scale(${pop.toFixed(3)})`, transformOrigin: `${tail.x - at.x}px ${tail.y - at.y}px` }}>
-              <Balloon w={w} h={h} tail={{ x: tail.x - at.x, y: tail.y - at.y }} colour={t.colour ?? '#302035'} />
+              <Balloon w={w} h={h} tail={{ x: tail.x - at.x, y: tail.y - at.y }} colour={t.colour ?? '#8f6b4c'} />
               {t.mumble
                 ? <Mumbled text={t.text} kind={t.mumble} h={high * 0.95} wide={wide} />
                 : <Ink text={t.text} high={high} wide={wide} wobble={0.6} seed={1 + (t.tick % 97)} shown={Math.ceil(age * 0.9)} />}

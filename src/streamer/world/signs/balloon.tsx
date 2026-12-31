@@ -47,5 +47,5 @@ export function Balloon({ w, h, tail, colour }: { w: number; h: number; tail: { 
   const to = ([x, y]: readonly number[]) => `${x.toFixed(1)} ${y.toFixed(1)}`
   const last = points[n]
   const d = `M${points.map(to).join('L')}${tip ? `Q${to([(last[0] + tip[0]) / 2 + 4, (last[1] + tip[1]) / 2])} ${to(tip)}` : ''}Z`
-  return <svg width={w} height={h} aria-hidden><path d={d} fill="#fffaf0" stroke={colour} strokeWidth="3.2" strokeLinejoin="round" /></svg>
+  return <svg width={w} height={h} aria-hidden><path d={d} fill="#f1e3c4" stroke={colour} strokeWidth="2.2" strokeLinejoin="round" /></svg>
 }

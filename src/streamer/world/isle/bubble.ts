@@ -1,6 +1,5 @@
-import { add, cross, Sink, stamp, sub, unit, type RGB } from '../../deadwatch/ending/mesh'
+import { add, cross, Sink, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import type { Frame, Shot, V3 } from '../types'
-import { STUFF } from '../types'
 import { roundel, stick, tipped } from './paper'
 
 // What somebody wants: a round piece of paper with a picture of it, on the stick of an ice lolly, that he holds up and turns to whoever looks. All of it is in the picture, or nothing; and it is beside the mouse, never
@@ -15,13 +14,6 @@ export function toEye(o: V3, shot: Shot): Frame {
   const z = unit(sub(shot.at, o))
   const x = unit(cross(shot.up, z))
   return { o, x, y: cross(z, x), z }
-}
-
-export function disc(s: Sink, f: Frame, r: number, c: RGB, deep = 0, n = 22): void {
-  s.room(n * 3)
-  const at = (i: number): V3 => add(add(add(f.o, f.x, Math.cos((i / n) * 6.2832) * r), f.y, Math.sin((i / n) * 6.2832) * r), f.z, deep)
-  const mid = add(f.o, f.z, deep)
-  for (let i = 0; i < n; i++) for (const p of [mid, at(i), at(i + 1)]) s.corner(p[0], p[1], p[2], f.z[0], f.z[1], f.z[2], c, STUFF.flat)
 }
 
 /** How large it is, and how high its middle hangs over `foot`. It never gets too small to read, nor in the way: farther away it is drawn larger, close by smaller. */

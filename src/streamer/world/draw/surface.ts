@@ -248,7 +248,7 @@ void main(){
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   if(marker) c=vec3(C.rg,C.r*1.14);
 #ifdef LIVE
-  // The paper of a bubble, and the line round it: also of whoever sits on his hats.
+  // The paper on which somebody says or wants something: also of whoever sits on his hats.
   bool said=K==FLAT&&${IS.paper};
   if(said) c.b=-C.b;
 #endif

@@ -188,7 +188,7 @@ vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
   return c*(glow*turn*sun+dome(n)*r.a+r.rgb);
 }
 /**
- * What is no thing and no lamp (the edge round a hat, the paper of a bubble): it is as bright as it is painted wherever it hangs, but in the colour of the light that is here, so that nothing of it is ever white in the
+ * What has to be read wherever it hangs (the paper of whoever says or wants something, surface.ts): it is as bright as it is painted, but in the colour of the light that is here, so that nothing of it is ever white in the
  * evening; and at night it is paper in moonlight.
  */
 vec3 byTheLight(vec3 c){
