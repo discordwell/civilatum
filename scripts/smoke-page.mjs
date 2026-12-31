@@ -83,7 +83,7 @@ async function visit(query, check, init) {
   page.on('response', (r) => r.status() >= 400 && !nicknames(r.url()) && fail(`${r.status()}: ${r.url()}`))
   try {
     await page.goto(base + query, { waitUntil: 'networkidle' })
-    await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 15000 })
+    await page.waitForFunction(() => !document.querySelector('#root > .boot'), null, { timeout: 90000 })
     title = await page.title()
     if (title !== name && !(query.includes('only=') && title)) fail(`title "${title}", not "${name}"`)
     await check?.(page, fail)

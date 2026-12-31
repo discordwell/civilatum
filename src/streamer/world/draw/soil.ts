@@ -110,6 +110,8 @@ void main(){
     other=who[two]<0.?id:who[two];
     c=sum[one].a>0.?sum[one].rgb/sum[one].a:f.rgb;
     edge=other==id?9.:(say[one]-say[two])*lay.y/1.5/${FINER}.;
+    // Wet sand dries: there is no line where it stops being wet.
+    if((id==15.&&other==3.)||(id==3.&&other==15.)){ c=mix(.5*(c+(sum[two].a>0.?sum[two].rgb/sum[two].a:c)),c,smoothstep(0.,.45,edge)); edge=9.; }
   }
   // A road that has its colour before the rest of its place (Road.kept).
   bool early=id>${EARLY - 0.5}, by=other>${EARLY - 0.5};
@@ -130,7 +132,7 @@ void main(){
   vec3 stud=vec3(1.);
   vec2 q=G.xz;
   float K=STUFFS[int(min(id,${FLOORS.length - 1}.))];
-  float gloss=0., polish=1.;
+  float gloss=0., polish=1., sheen=0.;
   // Keep the white gully, the receipt and the exit's paper clear.
   bool pile=K==CARD||(K==PAPER&&c.r<.77&&dot(G.xz,G.xz)<9409.);
   float foil=0.;
@@ -210,7 +212,8 @@ void main(){
     }
     if(WET>0.&&id!=1.){ gloss=max(gloss,WET); c*=1.-.3*WET; }
     if(id==13.||id==14.) gloss=1.;
-    if(id==15.) gloss=.85;
+    // Water stands on what is flat: a slope that mirrored the sky looked like a hole in the hill.
+    if(id==15.){ gloss=.85*smoothstep(.95,.99,n.y); sheen=1.-smoothstep(.05,.42,P.y-max(sizes.w,-9.)+.12*(mid.b-.5)); }
     bool roadside=(id==5.&&other==1.)||(id==1.&&other==5.);
 #if !AS_OLD && !AS_CARD && !AS_GREY
     // Individual grains instead of an outline. Gravel ends before the much smaller grains of sand.
@@ -296,7 +299,8 @@ void main(){
   if(gloss>0.){
     // Wet: it holds the sky, broken up.
     float slip=slanted(-way.y,3.);
-    float pool=smoothstep(.44,.6,mid.r*.6+big.g*.4);
+    // Where a wave has just been it stands on the sand as on a mirror.
+    float pool=max(smoothstep(.44,.6,mid.r*.6+big.g*.4),sheen);
     vec3 m=normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12)), d=reflect(way,m);
     lit=mix(lit*(1.-.45*gloss*pool),mirrored(d,r,.1)+glow*pow(max(dot(d,key),0.),60.)*2.*sun,gloss*(.06+.94*slip)*(.3+.6*pool));
   }
