@@ -1,5 +1,5 @@
 import { FLOATS, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { STUFF } from '../../../types'
+import { STUFF, type Body } from '../../../types'
 import { rimLine } from '../lot'
 import { F, LIP, RIM } from '../plan'
 import type { Lay } from './hand'
@@ -110,6 +110,13 @@ export function boarded(s: Sink, { road, tops }: Lie, colours: readonly RGB[]): 
     s.quad(q(-0.02, low(p.x)), q(l + 0.02, low(p.to)), q(l + 0.02, tops[i * 2 + 1]!), q(-0.02, tops[i * 2]!), n, colours[i % 2]!, STUFF.wood)
   })
 }
+
+/** The same boards for the eye (Actor.hides). */
+export const boards = ({ road, tops }: Lie): Body[] => pieces.flatMap((p, i): Body[] => {
+  if (p.x < 1) return []
+  const half = (p.to - p.x) / 2, low = at(road, p.x) - 1.2, high = Math.max(tops[i * 2]!, tops[i * 2 + 1]!), { go: [x, z], out } = p
+  return [{ shape: 'box', f: { o: [p.at[0] + x * half + out[0] * BOARD, (low + high) / 2, p.at[1] + z * half + out[1] * BOARD], x: [x, 0, z], y: [0, 1, 0], z: [out[0], 0, out[1]] }, half: [half + 0.02, (high - low) / 2, 0.05], floor: 'wood' }]
+})
 
 /** The point of the wall there, so far before its boards. */
 export function on(lie: Lie, x: number, y: number, before = BEFORE): V3 {

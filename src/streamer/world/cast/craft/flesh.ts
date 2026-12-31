@@ -50,7 +50,7 @@ function netOf(it: Figure, level: number): Mesh {
 const isGone = ({ it, bones }: Pick<Found, 'it' | 'bones'>): boolean[] => it.names.map((_, b) => bones.subarray(b * 12, b * 12 + 12).every((v) => v === 0))
 
 /** Only where its corners are, and nothing else of them: for whoever wants to know what it hides (film/coarse.ts). A quarter of the work. */
-function outline(out: Sink, { it, bones }: Pick<Found, 'it' | 'bones'>): void {
+export function outline(out: Sink, { it, bones }: Pick<Found, 'it' | 'bones'>): void {
   const { data: d, ix } = netOf(it, it.afar ? AFAR : 0), all = d.length / NUMBERS, p = new Float32Array(all * 3), gone = isGone({ it, bones })
   for (let i = 0; i < all; i++) {
     const at = i * NUMBERS, [x, y, z] = [d[at]!, d[at + 1]!, d[at + 2]!], [u, v] = [d[at + AT.weights]!, d[at + AT.weights + 1]!]
