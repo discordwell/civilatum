@@ -213,6 +213,24 @@ const LONG_WAY = 70, FLAT = 34
 /** Ticks: as long as the arrow lets him stand on nothing (isle/cursor/boxes.ts). */
 const HANGS = 24
 
+/** So far beside the line from the eye to him a duck is out of the way, and so much of that while he is only as high as the wheel; metres a second he goes there in, and nearer than that to the eye there is nothing to see but him. */
+const CLEAR = { by: 1.7, low: 0.35, goes: 7, lens: 2.6 }
+/** How far each has stepped aside, to the right of the line. It is only how he is drawn: the rules know nothing of an eye. */
+const stepped = new WeakMap<Me, { tick: number; by: number }>()
+/** Nobody walks between the eye and him: whoever would be before him is drawn beside the line there (a stranger at the foot of the mountain had seen the backs of ducks for fifteen seconds, 2026-12-31). */
+function outOfTheWay(d: Me, tick: number, tall: number, { at: eye }: Shot, him: V3): V3 {
+  const [dx, dz] = [him[0] - eye[0], him[2] - eye[2]], l = Math.hypot(dx, dz) || 1, [x, z] = [d.at[0] - eye[0], d.at[2] - eye[2]]
+  const u = (x * dx + z * dz) / l / l, off = (x * -dz + z * dx) / l, was = stepped.get(d), gone = was ? tick - was.tick : -1, now = was && gone >= 0 && gone < 30 ? was.by : null
+  // How high he reaches up before the mouse, as one sees it: up to the hub he may.
+  const high = eye[1] + (d.at[1] + tall - eye[1]) / Math.max(u, 0.12) - him[1], much = clamp((high - 1) / 0.9) * (1 - CLEAR.low) + CLEAR.low
+  const wide = u < 0.06 || u > 0.93 ? 0 : (CLEAR.by * Math.max(0.55, u) + Math.max(0, CLEAR.lens - u * l) * 0.6) * much * Math.min(1, (0.93 - u) / 0.12)
+  // On the side on which one sees him already.
+  const side = Math.sign(off + (now ?? 0)) || 1, to = Math.abs(off) >= wide ? 0 : side * wide - off
+  const by = now === null ? to : now + clamp(to - now, -gone * CLEAR.goes * DT, gone * CLEAR.goes * DT)
+  stepped.set(d, { tick, by })
+  return by ? [d.at[0] + (-dz / l) * by, d.at[1], d.at[2] + (dx / l) * by] : d.at
+}
+
 /** Does he stand between the two, seen from above? */
 function before([x, , z]: V3, eye: V3, to: V3): boolean {
   const [dx, dz] = [to[0] - eye[0], to[2] - eye[2]], l = dx * dx + dz * dz || 1, u = ((x - eye[0]) * dx + (z - eye[2]) * dz) / l
@@ -234,7 +252,7 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     // Whoever has just spoken has his mouth open; ducklings also when nobody hears them.
     const calls = (says?.last === i && s.tick - says.since < (kin === 'herd' ? 100 : 16)) || (kin === 'flock' && (d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72))
     const live = lives(s, d, i), step = flies ? s.tick / 16 + i * 0.3 : d.hop
-    if (kin === 'flock') return duckling(sink, sized(turned(d.at, d.yaw), size), { step, jump: flies ? (i % 2 ? 0.75 : 0.41) : 0, call: Number(calls), live })
+    if (kin === 'flock') return duckling(sink, sized(turned(outOfTheWay(d, s.tick, size * 1.1, shot, him), d.yaw), size), { step, jump: flies ? (i % 2 ? 0.75 : 0.41) : 0, call: Number(calls), live })
     // While he stands about he chews.
     const its = { coat: i, daisy: i ? 0 : 1, live, chew: d.v < 0.7 ? 0.5 + 0.5 * Math.sin(s.tick / 9 + i * 2) : 0, ...eyes(d, s, shot, live) }
     // Up there he paddles, each in his own time, rolls a little, and looks about.

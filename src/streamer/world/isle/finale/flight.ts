@@ -33,7 +33,7 @@ const DOCK = { from: 50, near: 16, fast: 38, soon: 1.6, gathers: 46, turns: 1.7,
 /** There it lies as a pointer does on what it is about to click: its tip so far over the button and before its middle, its tail up; and it points at whoever can read what is written on that (eye.ts). */
 const LIES = { yaw: 1.01, pitch: 0.34, over: 1.3, before: 0.7 }
 /** Ticks until he looks at it, at you, and wherever he likes. */
-const LOOKS = { at: 24, you: 84, on: 190 }
+const LOOKS = { at: 8, you: 48, on: 170 }
 /** And whoever does nothing at all for so many seconds is taken there, once he has been in the air for a while. */
 const DRIFTS = { after: 9, idle: 3.5 }
 /** The button is what he clicks as soon as it is anywhere near the arrow, or near what that points at, in metres: "PUBLISH stood as big as a plate under us", and that was beside it. */
@@ -123,7 +123,7 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const to = docks(me, s, level) ? OVER : null, off = flat(f.at, OVER)
   me.nods = (me.nods ?? 0) + ((to ? smooth(1 - off / 18) : 0) - (me.nods ?? 0)) * 0.07
   // It lies still. He looks at it; and he looks at you.
-  if (!to || me.nods < 0.97) {
+  if (!to || me.nods < 0.85) {
     if (me.lain) s.act = null
     me.lain = undefined
   } else {

@@ -1093,6 +1093,8 @@ export interface State {
   aim?: Aim | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
   load?: { tall: number; weight: number } | null
+  /** Under something low all of it ducks: how much of its height is left, and over 1 as it springs up again; none: all of it. It is only how he is drawn. Written by places/ring/wash.ts, read by isle/stoop.ts */
+  stoop?: number
   /** A place or game sets the kind from hero/act.ts and the tick when it began.
    * `what` is the text on his sign, `at` what he points at. */
   act?: Act | null
@@ -1218,7 +1220,7 @@ export interface Wires {
 export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number; flash?: number; rises?: boolean }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. `same`: they stand as they stood when he was last asked, and nobody has to look at them again. */
-export interface Many { prop: Prop; at: Float32Array; n: number; same?: boolean }
+export interface Many { prop: Prop; at: Float32Array; n: number; same?: boolean; /** Which one each of them is, where not always the same ones come in the same order: what is out of his way is known by it (draw/way.ts). By places/ring/meadow.ts, read by draw/crowd.ts */ who?: Int32Array }
 /** `n` of one figure. `at`: for each of them, bone after bone, the 12 numbers of a frame, sized. `own`: for each its seed, where its eyes go to its left and up, and how far they are shut; `mien` is what all their faces do. */
 export interface Herd { it: Figure; at: Float32Array; own: Float32Array; n: number; mien?: Mien }
 /** Where one looks from, at what, and how wide: the vertical field of view in radians. */

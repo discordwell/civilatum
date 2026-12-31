@@ -19,7 +19,7 @@ export function crowd(gl: GL) {
     /** `more`: those that are no actor's (Look.many). */
     follow(w: World, s: State, more: readonly Many[] = []) {
       for (const k of kinds.values()) k.n = 0
-      const follows = ({ prop, at, n, same }: Many) => {
+      const follows = ({ prop, at, n, same, who }: Many) => {
         let k = kinds.get(prop)
         if (!k || k.room < k.n + n) {
           k?.all.dispose()
@@ -35,6 +35,7 @@ export function crowd(gl: GL) {
           k.first = Math.min(k.first, k.n)
           k.last = Math.max(k.last, k.n + n)
         }
+        if (who) k.all.names(k.n, who, n)
         k.n += n
       }
       for (const a of w.actors) {

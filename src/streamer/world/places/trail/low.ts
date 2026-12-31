@@ -59,8 +59,7 @@ const knocks: Actor<{ creak: number }> = {
 export function low(site: Site): void {
   const { x, y, z, long, sag } = BRIDGE
   site.put({ id: 'footbridge', seen: 500, draw: (s) => footbridge(s, WORLD, long, sag) }, x, z, { y, abs: true, yaw: Math.PI / 2 })
-  // He drifts under it right before the eye, which comes along over the planks.
-  site.draw((s) => footbridgeSolid(s, FRAME, long, sag), { solid: 'only', airy: true, floor: 'wood' })
+  site.draw((s) => footbridgeSolid(s, FRAME, long, sag), { solid: 'only', floor: 'wood' })
   site.actor(knocks)
   // W alone goes over it, from one road to the other.
   site.way({ id: 'footbridge', pull: 4, points: [[x, y + 0.2, z + 3.4], ...[0, 0.25, 0.5, 0.75, 1].map((u): V3 => [x, y - sag * 4 * u * (1 - u), z - long * u]), [x - 0.2, y + 0.4, z - long - 2.4]] })

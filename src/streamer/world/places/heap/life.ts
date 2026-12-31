@@ -5,6 +5,7 @@ import { wagonWheel } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { flamingo } from '../../cast'
 import { kept } from '../../draw/kept'
+import { inHisWay } from '../../draw/way'
 import { say } from '../../ride'
 import { write } from '../../signs'
 import type { Actor, Frame, Site, State, V3 } from '../../types'
@@ -69,6 +70,7 @@ export function life(site: Site): [number, number, number][] {
     return { o: [x, site.land(x, z), z], yaw: yawOf(onTrack(ROUTE, FOOT + far).go) }
   }
 
+  const stands = turned(box_, along(27) - Math.PI / 2 + 0.35, -0.12, 0.1)
   const actor: Actor<Life> = {
     id: LIFE, at: [0, 25, 0], wakes: 100, seen: 150,
     begin: () => ({ lid: 0, wheel: { far: 0, v: 0, fell: 0 }, heads: 0, sign: 0, dog: { x: 0, z: 0, hop: 0, snap: 0, yaw: 0 } }),
@@ -113,7 +115,7 @@ export function life(site: Site): [number, number, number][] {
     },
     draw(me, sink, s, shot) {
       const p = s.fall ? s.fall.him.at : s.ride.at
-      peek(sink, turned(box_, along(27) - Math.PI / 2 + 0.35, -0.12, 0.1), me.lid, p)
+      if (!inHisWay(stands, [0, 1.9, 0], [3.2, 1.9, 2.4], shot)) peek(sink, stands, me.lid, p)
       // The wheel: upright as long as it rolls, then over on its side like a coin.
       const { o, yaw } = lane(me.wheel.far)
       const t = me.wheel.fell ? (s.tick - me.wheel.fell) / 60 : 0
@@ -121,7 +123,8 @@ export function life(site: Site): [number, number, number][] {
       const spin = turned([0, 0, 0], 0, 0, -me.wheel.far / 1.25)
       const f = within(turned([o[0], o[1] + 1.25 * Math.cos(over) + 0.12, o[2]], yaw, over), spin)
       stamp(sink, spokes(), { ...f, o: add(f.o, f.y, -1.2 * 1.04) }, 1.04)
-      points(sink, sign, along(82), goes, p, s.tick)
+      // It stood before him for a second, just when he looked where to go (2026-12-31).
+      if (!inHisWay(turned(sign, along(82) - Math.PI / 2), [0, 4.6, 0], [2.2, 2.4, 0.3], shot)) points(sink, sign, along(82), goes, p, s.tick)
       const up = s.fall ? s.ride.yaw : along(bearing(p[0], p[2]))
       const go: V3 = [Math.cos(up), 0, -Math.sin(up)]
       for (const [i, bird] of birds.entries()) {

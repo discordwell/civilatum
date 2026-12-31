@@ -510,7 +510,7 @@ Nobody has to do anything on the island:
 - **Small things** lie about beside the roads and on the plate, at the size they have for a mouse, and each does something when he runs into it, and something else the third time: a die shows a number and as many crumbs jump, a can has an echo in it and then three bees, a match
   burns, a key says its letter, a clip is a note, a pencil rolls under him like a log, a rubber band shoots him on. The key Z sets up again what lies about. A mug rings, spectacles burn a hole into a note, headphones are still playing, and there is one computer mouse, on its back:
   he stops, looks at it and looks at you. Nothing is counted (`world/isle/bits/`).
-- **The ring road** has a tune in its planks, a car wash, ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
+- **The ring road** has a tune in its planks, a car wash (CARS ONLY: whoever stops before it reads that, looks at you and shrugs), ROAD CLOSED, ten pins, an ox, a tower with a bell, and FLOOR, which holds
   once. In it is a hole for a hand, with a green light under it that breathes.
   At the foot of the mountain, between the bottle and the box, lie seven mousetraps that cannot wait for you.
 - **Under the map** (`New Folder`) all is black but him. One sees what the cheese touches, in green wire, and what a squeak runs over, for three seconds. When he lands he squeaks by himself, and that shows something that sleeps there, and the name it has: `no cat`. The next one wakes it.

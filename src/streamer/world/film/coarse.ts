@@ -18,7 +18,7 @@ const COLS = 96, ROWS = 54
 /** Triangles that lie together, and a ball round them. */
 export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number }
 
-function chunk(data: Float32Array, from: number, to: number): Chunk {
+export function chunk(data: Float32Array, from: number, to: number): Chunk {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
   for (let i = from; i < to; i += FLOATS) for (let k = 0; k < 3; k++) {
     const x = data[i + k]!
@@ -29,7 +29,7 @@ function chunk(data: Float32Array, from: number, to: number): Chunk {
 }
 
 const parts = new Map<string, Sink>()
-function partOf(prop: Pick<Prop, 'id' | 'draw' | 'far'>): Sink {
+export function partOf(prop: Pick<Prop, 'id' | 'draw' | 'far'>): Sink {
   let p = parts.get(prop.id)
   if (!p) {
     ;(prop.far ?? prop.draw)((p = new Sink()))
@@ -38,7 +38,7 @@ function partOf(prop: Pick<Prop, 'id' | 'draw' | 'far'>): Sink {
   return p
 }
 /** What stands in a sink from there on, if there is a figure of the workshop in it: to the sink that is only a cross for each bone, without a surface (cast/craft), and here it is what it looks like. */
-function flesh(sink: Sink, from: number): Chunk | null {
+export function flesh(sink: Sink, from: number): Chunk | null {
   const own: Sink = Object.assign(Object.create(Sink.prototype) as Sink, { data: sink.data.subarray(from, sink.n), n: sink.n - from }), plain = fleshed(own, 'outline')
   return plain === own ? null : chunk(plain.data, 0, plain.n)
 }
@@ -170,8 +170,10 @@ type Cells = Float32Array
 const world: Cells = new Float32Array(COLS * ROWS), him: Cells = new Float32Array(COLS * ROWS)
 const p = new Float64Array(12)
 
-function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[]): void {
+/** `whose`: and which of them that is, by its number. */
+function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], whose?: Int32Array): void {
   cells.fill(0)
+  let number = -1
   const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right)
   const ty = Math.tan(eye.wide / 2), tx = ty * shape, [ox, oy, oz] = eye.at
   const kx = COLS / 2 / tx, ky = ROWS / 2 / ty
@@ -190,10 +192,13 @@ function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[]): 
       const b = ((u - ax) * (cy - ay) - (v - ay) * (cx - ax)) / area, c = ((bx - ax) * (v - ay) - (by - ay) * (u - ax)) / area
       if (b < 0 || c < 0 || b + c > 1) continue
       const z = az + (bz - az) * b + (cz - az) * c, at = y * COLS + x
-      if (z > cells[at]!) cells[at] = z
+      if (z <= cells[at]!) continue
+      cells[at] = z
+      if (whose) whose[at] = number
     }
   }
   for (const { data: d, from, to, o, r } of chunks) {
+    number++
     const [cx, cy, cz] = [o[0] - ox, o[1] - oy, o[2] - oz]
     const deep = -(cx * back[0] + cy * back[1] + cz * back[2])
     if (deep + r < NEAREST) continue
@@ -261,6 +266,29 @@ export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 
     if (z < far * 1.5 && !him[i]) full++
   }
   return { hid: all ? hid / all : 1, near: near / world.length, full: over ? full / over : 0, large: all / him.length }
+}
+const whose = new Int32Array(COLS * ROWS)
+/** Of each of these, by its number: what part of him it hides, and what part of the picture it takes, nearer than two thirds of the way to him, on his `left` and on his `right`. What is no higher there
+ * than his foot hides nothing: that is the floor he rolls on. */
+export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape: number): { hid: Map<number, number>; near: Map<number, { left: number; right: number }> } {
+  const his = slab(eye, him_), hid = new Map<number, number>(), near = new Map<number, { left: number; right: number }>()
+  fill(world, eye, shape, chunks, whose)
+  fill(him, eye, shape, [his])
+  const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right), ty = Math.tan(eye.wide / 2), tx = ty * shape, to = sub(his.o, eye.at)
+  const far = Math.max(NEAREST, -dot(to, back)), floor = him_.foot[1] + 0.6, middle = dot(to, right) / far / tx
+  let all = 0
+  for (let i = 0; i < world.length; i++) {
+    if (him[i]) all++
+    if (!world[i]) continue
+    const z = 1 / world[i]!, a = ((i % COLS) + 0.5) / (COLS / 2) - 1, b = 1 - (Math.floor(i / COLS) + 0.5) / (ROWS / 2), who = whose[i]!
+    if (him[i] && z < 1 / him[i]! - THICK) hid.set(who, (hid.get(who) ?? 0) + 1)
+    if (z > far * 0.66 || eye.at[1] + z * (right[1] * a * tx + up[1] * b * ty - back[1]) < floor) continue
+    let n = near.get(who)
+    if (!n) near.set(who, (n = { left: 0, right: 0 }))
+    n[a < middle ? 'left' : 'right'] += 1 / world.length
+  }
+  for (const [i, n] of hid) hid.set(i, n / all)
+  return { hid, near }
 }
 /** Who of those who move is in a picture, in so much of it from the top down: with any corner of his, for a car up in the sky is no larger than that, and one looks at it all the same. */
 export function whoIn(w: World, s: State, eye: Eye, shape: number, rows: number): string[] {

@@ -9,7 +9,7 @@ import { Pen } from './chalk/hand'
 import { calm, doing, draws, wipes } from './chalk/him'
 import { second } from './chalk/more'
 import { tower } from './chalk/wears'
-import { boarded, ENDS, FAR, HIGH, isWall, laysOn, lieOf, looksAt, nearest, on, outOf, sizeAt, topAt, type Lie } from './chalk/wall'
+import { boarded, boards as wallsOf, ENDS, FAR, HIGH, isWall, laysOn, lieOf, looksAt, nearest, on, outOf, sizeAt, topAt, type Lie } from './chalk/wall'
 import { edge, F, GATE } from './plan'
 import { C } from './shapes'
 
@@ -153,9 +153,11 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
   }
   const d = doing()
   let sink: Sink
-  const pen = new Pen(laysOn(lie, () => sink)), seen: Seen = { up: 0, vy: 0, crouch: 0, v: 0, danger: 0, squeak: 0, fall: 0 }
+  const walls = wallsOf(lie), pen = new Pen(laysOn(lie, () => sink)), seen: Seen = { up: 0, vy: 0, crouch: 0, v: 0, danger: 0, squeak: 0, fall: 0 }
   return {
     id: 'flips.outside', at: [GATE.x, F, GATE.z], wakes: 190, sudden: true,
+    // The boards are paint, and no ray finds them: from over the rim the eye had looked at the back of them for a second (2026-12-31).
+    hides: (me) => (me.on ? walls : []),
     begin: () => ({ log: nums(KEPT * WHAT), on: 0, stood: 0, cried: -99, dir: 1, tracks: [track(), track()] }),
     step(me, s, w) {
       const p = place(s), r = s.ride, off = edge(p[0], p[2]), { log, tracks } = me

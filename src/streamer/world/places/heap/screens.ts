@@ -1,8 +1,9 @@
 import { add, atIn, dice, hex, mul, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { screen as set } from '../../../roll/props'
 import { clamp } from '../../../roll/math'
+import { inHisWay } from '../../draw/way'
 import { write } from '../../signs'
-import { STUFF, type Actor, type Prop, type Site, type State } from '../../types'
+import { STUFF, type Actor, type Body, type Prop, type Site, type State } from '../../types'
 import { bear } from './shape'
 
 // Old screens, half sunk in the mountain. Nobody has switched them off: what he deleted goes on running in them.
@@ -89,13 +90,16 @@ export function screens(site: Site): [number, number, number][] {
     const [x, , z] = bear(b, r, 0), f = site.put(case_, x, z, { size: SIZE, yaw: (b * Math.PI) / 180 + turn - (b < 260 && turn > 0.3 ? 1.5 : 0), tilt: [-0.16, lean], y: -0.7 })
     return { f, shows, glass: atIn(f, [0, 1.32 * SIZE, OUT * SIZE]) }
   })
+  const cases = all.map(({ f }): Body => ({ shape: 'box', f: { ...f, o: atIn(f, [0, 1.12 * SIZE, -0.1 * SIZE]) }, half: [1.2 * SIZE, 1.1 * SIZE, 1.1 * SIZE], floor: 'card' }))
   const actor: Actor<0> = {
     id: 'heap.screens', at: [0, 24, 0], wakes: 340, seen: 280, roams: true, begin: () => 0, step() {},
+    // Nobody bumps into them, but the eye does not look through one: he had been a ghost behind "it was fine yesterday" for three seconds (2026-12-31).
+    hides: () => cases,
     draw(_me, sink, s, shot) {
       all.forEach(({ f, shows, glass }, k) => {
         const to: V3 = [shot.at[0] - glass[0], shot.at[1] - glass[1], shot.at[2] - glass[2]]
         // Nobody sees it from behind.
-        if (to[0] * f.z[0] + to[1] * f.z[1] + to[2] * f.z[2] < 0 || Math.hypot(...to) > 300) return
+        if (to[0] * f.z[0] + to[1] * f.z[1] + to[2] * f.z[2] < 0 || Math.hypot(...to) > 300 || inHisWay(cases[k]!.f, [0, 0, 0], cases[k]!.half, shot)) return
         picture(sink, f, glass, shows, s, k)
       })
     },

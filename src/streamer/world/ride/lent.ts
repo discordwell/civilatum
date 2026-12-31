@@ -105,7 +105,9 @@ function lens(w: World, s: State, idle: number, shape: number, his: Eye, lost: L
     const own = l.eye(s, shape, his)
     const eye = own && suits(l, own, p, shape)
     // Lent only while one sees him from there: then it is he who has to stay in sight.
-    if (eye && (!l.clear || sees(w, s, eye))) return { lens: l, eye: l.clear && !eye.on ? { ...eye, on: his.on } : eye }
+    // And whoever only says from where one looks means him: without that nothing goes from before him (draw/way.ts), and at the foot of the mountain one had looked at him through stem after stem (2026-12-31).
+    // Not a view one gets for touching nothing, nor one that is about somebody else as well: what stands there was put there.
+    if (eye && (!l.clear || sees(w, s, eye))) return { lens: l, eye: !eye.on && (l.clear || (!l.idle && !eye.both)) ? { ...eye, on: his.on } : eye }
   }
   return null
 }
