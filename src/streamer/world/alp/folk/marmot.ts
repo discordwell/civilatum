@@ -35,7 +35,7 @@ const near = (p: V3, q: V3): number => Math.hypot(p[0] - q[0], p[1] - q[1], Math
 const long = (p: V3): number => {
   if (p[1] < 1.95) return 0.24
   const eye = near(p, EYE), nose = near(p, NOSE)
-  return eye < 0.125 || nose < 0.1 ? 0 : 0.045 + 0.16 * clamp((nose - 0.32) * 1.8) * clamp((eye - 0.12) * 3.4)
+  return eye < 0.14 || nose < 0.1 ? 0 : 0.045 + 0.16 * clamp((nose - 0.32) * 1.8) * clamp((eye - 0.12) * 3.4)
 }
 const paw = (bone: Bone, l: number, wide: number, thick: number): Skin<Bone, Paint> => ({
   stuff: 'pelt', paint: 'skin', bone, pair: true, table: bone, soft: 0.05, cell: 0.5, near: 1,
@@ -48,7 +48,7 @@ export const MARMOT_FIGURE = figure({
   id: 'alp.marmot', cell: 0.085, reach: 2.6,
   bones: { hips: HIPS, chest: CHEST, head: HEAD, puff: [0.33, 2.15, 0], jaw: [0.3, 2.08, 0], gape: MOUTH, teeth: [0.62, 2.12, 0], earR: [-0.02, 2.62, 0.36], earL: [-0.02, 2.62, -0.36], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail1: [-0.6, 0.35, 0], tail2: [-1.0, 0.3, 0],
     armR: [0, 0, 0], armR2: [0, 0, 0], armR3: [0, 0, 0], armL: [0, 0, 0], armL2: [0, 0, 0], armL3: [0, 0, 0], legR: [0, 0, 0], legR2: [0, 0, 0], legR3: [0, 0, 0], legL: [0, 0, 0], legL2: [0, 0, 0], legL3: [0, 0, 0], handR: [0, 0, 0], handL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { coat: 0x7d654a, belly: 0xb98a50, tips: 0xc4a780, crown: 0x46382c, pale: 0xcdbfa6, skin: 0x4a3a30, black: 0x14100e, iris: 0x3a2214, tooth: 0xf0dfae, throat: 0x5a1c1e },
+  paints: { coat: 0x7d654a, belly: 0xa48a66, tips: 0xc4a780, crown: 0x46382c, pale: 0xcdbfa6, skin: 0x4a3a30, black: 0x14100e, iris: 0x3a2214, tooth: 0xf0dfae, throat: 0x5a1c1e },
   skins: [
     {
       stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.22, lumps: BODY.slice(0, 4),
@@ -68,7 +68,7 @@ export const MARMOT_FIGURE = figure({
     { stuff: 'pelt', paint: 'pale', bone: 'gape', table: 'mouth', line: { path: (t) => { const a = t * Math.PI * 2; return add(MOUTH, [0.004 - 0.02 * Math.cos(a) ** 2, 0.122 * Math.sin(a), 0.108 * Math.cos(a)]) }, r: 0.024, steps: 22, sides: 6, closed: true } },
     ...[1, -1].map((k): Skin<Bone, Paint> => ({ stuff: 'chitin', paint: 'tooth', worn: 0.4, bone: 'teeth', table: 'teeth', near: 1, sheet: { at: [0.655, 2.075, 0.034 * k], out: [1, -0.05, 0], outline: [[0.03, 0.06], [0.032, -0.05], [0.02, -0.075], [-0.02, -0.075], [-0.032, -0.05], [-0.03, 0.06]], thick: 0.026, bulge: 0.012 } })),
     { stuff: 'pelt', paint: ['crown', 'skin', 'tips'], bone: 'earR', pair: true, table: 'ear', patch: (p) => Math.hypot(p[1] - 2.68, Math.abs(p[2]) - 0.4) - 0.075, sheet: { at: [-0.02, 2.68, 0.4], out: [0.8, 0.1, 0.55], up: [-0.1, 1, 0.45], outline: round(0.115, 0.115), thick: 0.05, bulge: -0.04 }, hair: { many: 90, long: 0.07, wide: 0.024, stands: 0.5, way: (p) => [-0.5, 1, p[2] * 0.2] } },
-    { stuff: 'pearl', paint: ['crown', 'iris'], bone: 'eyeR', pair: true, table: 'eye', bead: { at: EYE, r: [0.118, 0.122, 0.08], out: [0.72, 0.12, 0.68] } },
+    { stuff: 'pearl', paint: ['crown', 'iris'], bone: 'eyeR', pair: true, table: 'eye', bead: { at: EYE, r: [0.135, 0.14, 0.09], out: [0.72, 0.12, 0.68] } },
     { stuff: 'pelt', paint: ['coat', 'coat', 'tips'], pair: true, limb: { bones: ['armR', 'armR2', 'armR3'], long: 0.74, r: (t) => 0.165 - 0.075 * t }, hair: { many: 420, long: 0.15, wide: 0.032, stands: 0.35, way: () => [0, 1, 0] } },
     { stuff: 'pelt', paint: ['coat', 'coat', 'tips'], pair: true, limb: { bones: ['legR', 'legR2', 'legR3'], long: 0.6, r: (t) => 0.23 - 0.11 * t }, hair: { many: 320, long: 0.15, wide: 0.032, stands: 0.35, way: () => [0, 1, 0] } },
     paw('handR', 0.17, 0.085, 0.055), ...claws('handR', 0.17, 0.085, 0.055), paw('footR', 0.34, 0.115, 0.07), ...claws('footR', 0.34, 0.115, 0.07),
@@ -102,7 +102,7 @@ export function marmot(s: Sink, p: LiftPose & { up?: number }): void {
   const ear = (k: number): Frame => at(head, off([-0.02, 2.62, 0.36 * k]), 0, 0, -0.3 * shout - 0.3 * +air + 0.25 * Math.max(0, Math.sin(now * 1.1 + k)) ** 20), eye = (k: number): Frame => sized(at(head, off([EYE[0], EYE[1], EYE[2] * k])), 1 + 0.08 * Math.max(p.danger, gape))
   const flail = (k: number, i: number): V3 => [0.3 + 0.2 * Math.sin(now * 17 + i), 0.55 + 0.15 * Math.cos(now * 19 + i * 2), 0.65 * k]
   const hand = (k: number): V3 => {
-    const rest = atIn(chest, [0.52 + 0.02 * b, -0.42 - 0.05 * shout, 0.17 * k]), gallop = add(atIn(chest, [0, 0, 0]), [0.35 + 0.4 * Math.cos(c + (k > 0 ? 0 : 0.5)), 0, 0.26 * k])
+    const rest = atIn(chest, [0.66 + 0.02 * b, -0.36 - 0.05 * shout, 0.15 * k]), gallop = add(atIn(chest, [0, 0, 0]), [0.35 + 0.4 * Math.cos(c + (k > 0 ? 0 : 0.5)), 0, 0.26 * k])
     // It is a long way down: he holds his paws before his chest, and when it wobbles he spreads them.
     const wide = mix3(rest, atIn(chest, air ? flail(k, k + 2) : [0.25, 0.1 + 0.12 * Math.sin(now * 9 + k), 0.95 * k]), air ? 1 : clamp(p.danger * 1.6))
     return mix3(wide, [gallop[0], 0.1 + 0.2 * Math.max(0, Math.sin(c + (k > 0 ? 0 : 0.5))), gallop[2]], run)

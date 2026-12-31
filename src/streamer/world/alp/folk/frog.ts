@@ -66,8 +66,8 @@ export const FROG_FIGURE = figure({
 })
 
 const ME = {}
-/** How long a jump up there takes, in ticks, and how high he goes. By `step` below. */
-export const JUMP = 40, HIGH = 1.5
+/** How long a jump up there takes, in ticks: he goes up as whoever is thrown up does (isle/pile.ts), and that is what carries him (settle.ts). */
+export const JUMP = 36
 export interface Jumps { /** The tick at which he jumped last, and the one at which he will. */ at: number; next: number }
 
 export function frog(s: Sink, p: LiftPose): void {
@@ -79,7 +79,7 @@ export function frog(s: Sink, p: LiftPose): void {
   const flat = p.does === 'flies' ? 1 : 0, crouch = Math.max(before * 0.2, after * 0.26, 0.12 * p.danger) + 0.01 * Math.sin(now * 1.7)
   const long = u > 0 && u < 1 ? smooth(u / 0.12) * smooth((1 - u) / 0.3) : flat
   // His nose goes up as he jumps and down as he lands.
-  const pitch = (u > 0 && u < 1 ? 0.55 * (0.5 - u) * 1.6 - 0.5 * long : 0) - 0.62 * flat, high = goes ? up * 0.8 : rides ? up * HIGH : 0
+  const pitch = (u > 0 && u < 1 ? 0.55 * (0.5 - u) * 1.6 - 0.5 * long : 0) - 0.62 * flat, high = goes ? up * 0.8 : 0
   const body = at(WORLD, [0, high - crouch + 0.1 * long + 0.05 * flat, 0], 0, 0, pitch)
   const still = at(body, HEAD), sees = regard({ now, seed: 7, him: p.him ?? null, me: p.me ?? ME }, still, 0.12)
   const head = at(still, [0, 0, 0], sees.turn, 0, 0.05 * Math.sin(now * 0.9) + 0.2 * long + 0.45 * flat)

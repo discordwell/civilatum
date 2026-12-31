@@ -47,7 +47,7 @@ export const DORMOUSE_FIGURE = figure({
   bones: { hips: HIPS, chest: CHEST, head: HEAD, puff: [1.19, 0.47, 0], earR: [0.95, 0.86, 0.22], earL: [0.95, 0.86, -0.22], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail1: TAIL[0]!, tail2: TAIL[1]!, tail3: TAIL[2]!, tail4: TAIL[3]!, tail5: TAIL[4]!,
     armR: [0, 0, 0], armR2: [0, 0, 0], armR3: [0, 0, 0], armL: [0, 0, 0], armL2: [0, 0, 0], armL3: [0, 0, 0], legR: [0, 0, 0], legR2: [0, 0, 0], legR3: [0, 0, 0], legL: [0, 0, 0], legL2: [0, 0, 0], legL3: [0, 0, 0],
     handR: [0, 0, 0], handL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { coat: 0xa9794a, belly: 0xeadfca, tips: 0xd8ae78, pink: 0xd9a08e, nose: 0xb0675f, black: 0x1c1210, lid: 0xb98c5e, white: 0xffffff },
+  paints: { coat: 0xa9794a, belly: 0xeadfca, tips: 0xd8ae78, pink: 0xd9a08e, nose: 0xb0675f, black: 0x1c1210, lid: 0xa2764a, white: 0xffffff },
   skins: [
     { stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.2, patch: pale, lumps: BODY, hair: { many: 5600, long: tall, wide: 0.027, stands: 0.34, wild: 0.34, dense: (p) => (p[0] > 1.05 ? 3 : 1),
       way: (p) => (p[0] > 0.9 ? add(p, [NOSE[0] - 0.05, NOSE[1] - 0.02, 0], -1) : [-1, -0.32, 0]) } },
@@ -57,7 +57,7 @@ export const DORMOUSE_FIGURE = figure({
     paw('handR', 0.13, 0.062, 4), paw('footR', 0.2, 0.066, 5),
     { stuff: 'pelt', paint: ['coat', 'pink'], bone: 'earR', pair: true, table: 'ear', patch: (p) => Math.hypot((p[1] - 1) * 0.95, Math.abs(p[2]) - 0.29) - 0.115, sheet: { at: [0.94, 1, 0.29], out: [0.86, 0.05, 0.4], up: [-0.1, 1, 0.3], outline: round(0.15, 0.175), thick: 0.035, bulge: -0.05 },
       hair: { many: 120, long: 0.06, wide: 0.018, stands: 0.4, way: (p) => [-0.4, p[1] - 0.95, p[2] > 0 ? p[2] - 0.29 : p[2] + 0.29] } },
-    { stuff: 'pearl', paint: ['lid', 'black'], bone: 'eyeR', pair: true, table: 'eye', worn: -1, bead: { at: EYE, r: [0.125, 0.125, 0.075], out: [0.78, 0.12, 0.62] } },
+    { stuff: 'pearl', paint: ['lid', 'black'], bone: 'eyeR', pair: true, table: 'eye', worn: -1, bead: { at: EYE, r: [0.125, 0.125, 0.062], out: [0.78, 0.12, 0.62] } },
     { stuff: 'wetskin', paint: 'nose', bone: 'head', table: 'nose', soft: 0.03, cell: 0.4, near: 1, lumps: [{ at: add(NOSE, [-0.005, 0.045, 0]), r: [0.05, 0.042, 0.062] }, { at: add(NOSE, [0.005, 0.02, 0]), r: [0.035, 0.03, 0.03] }] },
     { stuff: 'dark', paint: 'black', bone: 'puff', near: 1, line: { path: (t) => { const u = t * 2 - 1, v = Math.abs(u); return onFace(0.14 * u, -0.075 - 0.032 * Math.sin(v * 3.1) + 0.05 * v ** 3, 0.001) }, r: 0.0075, steps: 22, sides: 5 } },
     ...[1, -1].flatMap((k) => [0, 1, 2, 3, 4].map((i): Skin<Bone, Paint> => ({ stuff: 'wire', paint: 'black', bone: 'puff', near: 1, line: { path: (t) => add(onFace(0.115 * k, 0.012 - 0.018 * i, -0.01), [0.16 * t - 0.3 * t * t, (0.13 - 0.075 * i) * t - 0.12 * t * t, k * (0.56 + 0.04 * i) * t]), r: (t) => 0.0052 * (1 - 0.8 * t), steps: 9, sides: 4 } }))),
