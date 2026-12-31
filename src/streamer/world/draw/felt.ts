@@ -325,11 +325,13 @@ void main(){
       float in_=outlined(d,V,out_)*length(pose[0][0].xyz)/max(length(eye-P)*sizes.z,1e-5);
       // Seen on its edge the whole rind is a few pixels broad: then the line is no more than a third of that, or he would have a white tyre.
       vec3 round_=sunward(out_,V);
+      // It is so large that the sun can stand behind it: then that lies inwards from every point of its outline, and comes round all of it.
+      round_.x=max(round_.x,.75-.75*smoothstep(.14,.34,round_.z));
       float broad=.42*(.12+.88*abs(dot(safe(pose[0][2].xyz),V)))*length(pose[0][0].xyz)/max(length(eye-P)*sizes.z,1e-5);
       vec3 gloss=edgeOfLight(vec2(in_,broad),round_,sun,7.)*smoothstep(-1.2,1.6,in_)+edgeOfLight(vec2(in_,99.),round_,sun,12.)*vec3(.5,.09,.03);
       lit+=gloss*(.3+.7*smoothstep(-.05,.7,round_.x))*(K==Wax?1.:.55)*(1.-dived);
     // On what is thin, his tail, his toes, it keeps more of the sun's colour, or it is white paint; and on a seam or a brow there is none.
-    }else if(ghost<=0.&&K!=Brow&&K!=Seam&&K!=Stitch&&K!=Patch&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=rolled*(K==Cord||K==Paw||K==Finger?.6:1.)*edgeOfLight(fluff>0.?vec2(4.5*e*e,99.):lies,to,sun,fuzz>0.?6.5+6.*nap.r:7.)*(1.-dived);
+    }else if(ghost<=0.&&K!=Brow&&K!=Seam&&K!=Stitch&&K!=Patch&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=rolled*(K==Cord||K==Paw||K==Finger?.6:1.)*edgeOfLight(fluff>0.?vec2(4.5*e*e,K==Wool||K==Paw||K==Finger||K==Cord?8.:99.):lies,to,sun,fuzz>0.?6.5+6.*nap.r:7.)*(1.-dived);
   }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.

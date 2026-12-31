@@ -321,7 +321,7 @@ vec3 heaven(vec3 d, float px){
     // Each place has its own sun, and the wool its colour.
     lit*=mix(vec3(1.),glow/max(bright(glow),.05),.45*(1.-red)*(1.-night));
 #if AS_TRASH
-    lit=mix(lit,vec3(.23,.31,.62),night);
+    lit=mix(lit,vec3(.12,.17,.38),night);
 #else
     lit=mix(lit,vec3(.48,.62,1.12),night);
 #endif

@@ -318,12 +318,12 @@ vec2 inwards(float e){
   return vec2(q/grows,2./grows);
 }
 /**
- * How much of his outline here has the sun on it: the side towards it; more of it the nearer it stands behind him, and all round where it stands straight behind him. But not on what is as thin as a finger, \`round_\` pixels:
+ * How much of his outline here has the sun on it: the side towards it; more of it the nearer it stands behind him, and all round where it stands straight behind him. But not on what is as thin as a finger or an arm, \`round_\` pixels:
  * a line on both sides of that is a drawing.
  */
 float sunOn(vec3 to, float round_){
   float near_=(1.-smoothstep(.15,.5,to.z))*smoothstep(-.25,.15,to.x), behind_=1.-smoothstep(.04,.14,to.z);
-  return max(smoothstep(0.,.55,to.x),max(near_,behind_)*smoothstep(4.,16.,round_));
+  return max(smoothstep(0.,.55,to.x),max(near_,behind_)*smoothstep(10.,30.,round_));
 }
 /** The edge of light on the side towards the sun, where that stands behind him: \`wide\` pixels of a picture 900 high, softer inwards, in the colour of the sun of the place and the hour. */
 vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
