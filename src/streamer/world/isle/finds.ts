@@ -29,7 +29,7 @@ const GLORY = 42
 const SEEN = 200
 /** The light in which whatever can be picked up hangs: nothing for some metres round it is as bright. `size`: how large the thing is, a hat in the world is 1. */
 const WARM: RGB = [2.6, 1.75, 0.76]
-export const shown = (at: V3, size = 1, flash = 0): Cone => ({ at, r: 1.3 * size, high: 4.8 * size ** 0.7, hue: WARM, air: 0.85, flash })
+export const shown = (at: V3, size = 1, flash = 0): Cone => ({ at, r: 1.3 * size, high: 6.2 * size ** 0.7, hue: WARM, air: 0.92, flash, rises: true })
 /** Whatever can be had moves like this: how far it has turned, how high it is over where it lies; and `caught`, the tick at which the sun has caught it, 0 while he is far away. */
 export interface Hangs { yaw: number; caught: number }
 export function hangs(m: Hangs, s: State, at: V3): void {

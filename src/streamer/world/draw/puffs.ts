@@ -106,9 +106,17 @@ void rain(float world){
 }
 /** Light one sees in the air: a cone, wide at the ground, brightest in its middle and under its lamp. */
 void shaft(float world){
-  float up=q.x*.5+.5, x=abs(q.y)/mix(1.,.2,up);
+  // Without a lamp over it, it rises from the thing itself, golden, and is gone further up: "an orange smear without a source" is what falls from nowhere by day (three strangers, 2026-12-31).
+  bool rises=odd>float(SHAFT)*2.+.5;
+  float up=q.x*.5+.5, x=abs(q.y)/mix(1.,rises?.62:.2,up);
   if(x>=1.) discard;
   float body=1.-x*x;
+  if(rises){
+    float a=tint.a*body*(1.-up)*(1.-.25*up)*smoothstep(0.,.07,up)*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
+    if(a<.004) discard;
+    color=vec4(packed(vec3(1.3,.8,.2)),min(a,.8));
+    return;
+  }
   // Its edge is that of a lamp and not that of smoke, and nothing drifts in it: with dust it looked like fog.
   float a=body*smoothstep(0.,.8,body)*mix(.45,1.,up)*smoothstep(0.,.1,up)*(1.-smoothstep(.85,1.,up));
   a*=tint.a*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
@@ -240,9 +248,9 @@ export function puffs(gl: GL) {
       d.set([at[0]!, at[1]!, at[2]!, size, c[0]!, c[1]!, c[2]!, thick, way[0]!, way[1]!, way[2]!, odd], n++ * SOFT)
     }
     // Light in the air is behind all that floats in it.
-    for (const { at: [x, y, z], r, high, hue, air } of cones) {
+    for (const { at: [x, y, z], r, high, hue, air, rises } of cones) {
       const mid = [x, y + high / 2, z], k = far(mid), clear = k < his - 0.5 ? Math.min(1, Math.max(0, beside(mid, k) - r * 0.6)) : 1
-      if (air * clear > 0.02) put(mid, r * 1.12, hue, air * clear, [0, high / 2, 0], KIND.shaft)
+      if (air * clear > 0.02) put(mid, r * 1.12, hue, air * clear, [0, high / 2, 0], KIND.shaft + (rises ? 1 : 0))
     }
     const list = [...fx.puffs, ...softNow()].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
