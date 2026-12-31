@@ -206,7 +206,7 @@ function hears(s: GameState, ev: GameEvent): void {
       return cue && sees(s, { cue })
     }
     case 'stream/gesture':
-      return ev.via === 'keys' || ev.via === 'camera' ? sees(s, { cue: ev.valence > 0 ? 'grin' : 'rage' }) : undefined
+      return ev.via === 'keys' || ev.via === 'camera' ? goesOn(s, ev.valence > 0 ? 'grin' : 'rage') : undefined
     case 'agents/sent':
       return s.audience.share.terminal > 0 ? sees(s, { cue: 'chair' }) : undefined
     case 'guests/arrive':
