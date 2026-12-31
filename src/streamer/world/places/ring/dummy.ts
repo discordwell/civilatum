@@ -19,16 +19,18 @@ const DUMMY_ = {}
 interface DummyMe extends Comes { way: number; spin: number; v: number }
 /** So far he slides, in metres along the ring, before he turns round. */
 const SLIDES = { from: POST.s - 4, to: HOME.s - 12 }
+/** On its feet it is so much higher. */
+const rises = ({ does, hop }: Pick<CartonMe, 'does' | 'hop'>): number => (does === 'runs' ? 0.62 + 0.14 * Math.abs(Math.sin(hop * 5)) : 0)
 const frameOf = ({ at, yaw }: Pick<CartonMe, 'at' | 'yaw'>): Frame => turned(at, yaw)
 
 export function dummies(site: Site): void {
   const home = homeOf((x, z) => site.land(x, z)), from = along(POST.s, POST.side)
-  const where = (s: State): Pick<CartonMe, 'at' | 'yaw' | 'does'> => cartonOf(s) ?? { ...home, does: 'stands' }
+  const where = (s: State): Pick<CartonMe, 'at' | 'yaw' | 'does' | 'hop'> => cartonOf(s) ?? { ...home, does: 'stands', hop: 0 }
   site.spot('carton', home.at[0], home.at[2], home.yaw)
   site.actor(lift({
     id: FIRST_ONE, awake: true, at: [from.x, from.z, from.yaw + Math.PI], to: 'ring.carton', near: NEAR, tall: 2.5, weight: 1, size: 0.94, bubble: 3,
     moves(s) {
-      const now = where(s), p = atIn(frameOf(now), [0.15, 0, 0])
+      const now = where(s), p = atIn(frameOf(now), [0.15, rises(now), 0])
       return { at: p, yaw: now.yaw, runs: now.does === 'runs' }
     },
     want: package_, lives: points,
@@ -82,7 +84,7 @@ export function dummies(site: Site): void {
       if (me.does === 'runs' && s.tick % 17 === 0) say(s, 'kadunk', 2, me.at, 0.5)
     },
     draw(me, sink, s) {
-      const step = me.hop * 5, up = me.does === 'runs' ? 0.62 + 0.14 * Math.abs(Math.sin(step)) : 0, f = frameOf(me)
+      const step = me.hop * 5, up = rises(me), f = frameOf(me)
       if (!still) carton((still = new Sink()))
       stamp(sink, still, up ? at({ ...f, o: [f.o[0], f.o[1] + up, f.o[2]] }, [0, 0, 0], 0, 0.05 * Math.sin(step), -0.07) : f)
       if (up) twoFeet(sink, f, step, 2.1)

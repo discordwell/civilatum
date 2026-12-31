@@ -9,6 +9,9 @@ const HALVES = 6
 /** How wide the lens is open: pixels a far light is blurred by, of 1080 rows, for a thing one metre away that is sharp, at a usual angle; and the most. While he rides it
  * is nearly closed, for one reads what stands on the boards; only close to him it opens. */
 const OPEN = 34, MOST = 15
+/** Where he takes less of the picture's height than the first it opens, and all the way at the second, so that he is found in all that lies about: twice as far off as he is it is soft by two pixels then,
+ * and nothing nearer than that. More of it looked like a fault. He is so many metres high with his wheel. */
+const FINDS = { from: 0.36, to: 0.24, by: 5, tall: 4 }
 
 export interface Lens {
   /** Metres to what is sharp, how wide it is open, the most it blurs, and 1 if it blurs what is nearer too. */
@@ -33,10 +36,11 @@ export function lens(gl: GL) {
   }
   return {
     corners: () => pics?.even.color ?? null, soft: () => pics?.again.color ?? null, halo: () => halo[0]?.color ?? null,
-    /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. */
-    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number, soft?: number): Lens {
-      const { w, h } = screen
-      const at: Lens['at'] = [sharp, ((OPEN * h) / 1080) * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((5.6 - sharp) / 2.6)), (MOST * h) / 1080, soft ? 1 : 0]
+    /** `fine`: 0 nothing of it, 1 what is cheap, 2 all. `sharp`: metres to him. `finds`: he is what one looks at (Eye.both). */
+    through(screen: Target, wideShade: WebGLTexture | null, view: View, fine: number, sharp: number, exposure: number, soft?: number, finds = false): Lens {
+      const { w, h } = screen, small = finds && soft === undefined ? smooth((FINDS.from - FINDS.tall / (2 * sharp * view.high)) / (FINDS.from - FINDS.to)) : 0
+      const open = OPEN * Math.min(1.7, Math.max(0.6, 0.52 / view.high)) * (soft ?? 0.3 + 0.7 * smooth((5.6 - sharp) / 2.6))
+      const at: Lens['at'] = [sharp, (Math.max(open, FINDS.by * sharp * small) * h) / 1080, (MOST * h) / 1080, soft ? 1 : 0]
       if (!p || !pics || !fine) return { at, has: [0, 0, 0] }
       gl.disable(gl.DEPTH_TEST)
       gl.disable(gl.BLEND)

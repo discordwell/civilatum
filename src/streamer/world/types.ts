@@ -1230,6 +1230,8 @@ export interface Eye {
   open?: number
   /** Time stands still, and one looks at him alone: nothing needs a tree now, and what is before him goes also when it is as large as a house (draw/way.ts). isle/eyes.ts */
   still?: boolean
+  /** It is about somebody else as well, and he may be small in it for as long as it lasts: nothing closes on him (ride/lent.ts), and what lies far behind him stays sharp (draw/lens.ts). isle/eyes.ts, isle/story/view.ts, places/exit/film.ts */
+  both?: boolean
   /** How wide the lens is open, where it is not for the painter to say: 3 is soft behind him, and before him too. places/heap/inside.ts */
   soft?: number
   /** A film (film/) has a frame, and nobody speaks from outside of it: from so many metres off one reads what somebody says, if he is in the picture. 0: nobody says
