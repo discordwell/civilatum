@@ -99,7 +99,8 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
     // Once it has him he need not look at it any more: before the mouth of a loop one looks past the loop.
     const aside = wrap(to(r.at, seen) - r.yaw), looks = Math.abs(aside), points = aside * hand < -WANTS
     // What only the hand had meant, far to its side, is nothing any more once it lets go: he had gone on turning there for fifty degrees (somebody who tried it out, 2026-12-31).
-    const keeps = has && (!!hand || !r.drawn?.brought)
+    // Not what he has looked into already: past that with a key held too long it brings him back.
+    const keeps = has && (!!hand || !r.drawn?.brought || r.drawn.brought.in !== undefined)
     if (!keeps && looks > (points ? means(s.input.lean) : Math.min(PAST, ASIDE / d + 0.05))) continue
     // Nor is anybody taken away from where whoever sits on his hats points, unless he turns there himself.
     if (!has && !hand && strays(r, s.aim?.to, seen)) continue
