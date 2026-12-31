@@ -157,6 +157,7 @@ export function skin(gl: GL) {
           gl.uniform1f(p.at('ghost'), ghost)
           gl.uniform1f(p.at('behind'), ghost ? behind : 0)
           gl.uniform1f(p.at('his'), his ? 1 : 0)
+          gl.uniform1f(p.at('thin'), cost.level > 2 ? 0.6 : 0)
         }
         begun = true
         const px = ready(p, i, view, height)

@@ -91,8 +91,9 @@ void main(){
   vec2 lean=leaning(P.xz,run,px);
   // Where the land ends the sea is deep, and gets there without a step.
   float deep=mix(P.y-texture(bed,uv).b,30.,smoothstep(.46,.5,max(off.x,off.y)));
-  // Rings round him where he floats.
+  // Rings round him where he floats; when he goes fast he leaves them behind, and they had run along with a speedboat like a target (2026-12-31).
   float r_=length(P.xz-foot.xz), sinks=tide.x-foot.y, wet_=smoothstep(.1,.5,sinks)*(1.-smoothstep(1.4,2.4,sinks))*step(abs(tide.x-P.y),.5);
+  if(foams>0.) wet_*=1.-smoothstep(.12,.5,wake[0].w);
   float ring=wet_*sin(r_*4.2-time*7.)*exp(-r_*.33)*smoothstep(.6,1.4,r_);
   lean+=ring*.22*(P.xz-foot.xz)/max(r_,.3);
   vec3 n=normalize(vec3(lean.x,1.,lean.y));

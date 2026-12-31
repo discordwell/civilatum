@@ -7,15 +7,16 @@ import { hands } from '../world/hands'
 import { eyeOf } from '../world/ride'
 import { meOf } from '../world/places/runner/rival/state'
 import { CANNOT } from '../world/sorry'
-import type { State, World } from '../world/types'
+import type { Shot, State, World } from '../world/types'
 import { WorldView } from '../world/view'
-import { here, pauseFoot } from './big'
+import { here } from './big'
 import { clip, fetchClip, type Tape } from './clip'
 import { cheese, whole } from './game'
 import { handsOn } from './hands'
 import { asks, Buttons, Hints } from './Hints'
 import { islandOf, restOf } from './island'
 import { asked, fetchPost, fetchSoon, post } from './letters'
+import { Opens, pauseFoot } from './Pause'
 import { begun, rulesOf, tick } from './run'
 import { forget, keep, kept, set, takeUp } from './save'
 import { speakers } from './speakers'
@@ -24,6 +25,18 @@ import './page.css'
 const TICK = 1000 / 60
 /** Milliseconds between two savings. */
 const SAVES = 2000
+/** How wide the thumb's stick is, in CSS pixels, and where it may lie, as a part of the picture (page.css). */
+const STICK = 116, LIES = { home: 0.08, beside: 0.35 } as const
+/** Metres: half as wide as his cheese is, seen from behind and a little aside. */
+const HALF = 0.85
+/** Where it lies on nothing of him: at home, or beside him; and nowhere, for the moment in which he goes from the one to the other. */
+function free(shot: Shot | null, { ride: { at } }: State, left: boolean): keyof typeof LIES | 'nowhere' {
+  const him = shot?.see(at)
+  if (!shot || !him) return 'home'
+  const x = left ? shot.w - him.x : him.x, half = (HALF * shot.h) / (2 * Math.tan(shot.wide / 2) * him.far)
+  const is = (from: number): boolean => x + half < from * shot.w || x - half > from * shot.w + STICK
+  return is(LIES.home) ? 'home' : is(LIES.beside) ? 'beside' : 'nowhere'
+}
 
 // It begins before React does.
 const last = kept()
@@ -38,16 +51,18 @@ export function Cheese() {
       const fresh = (old?: State): State => begun(w, level, old)
       const s = (sent && post()?.visits(w, level, from, sent)) || takeUp(w, from, fresh, (t) => tick(w, t, {}))
       if (hats.length) Object.assign(s, { hats, found: hats, sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]) })
-      return { w, level, s, run: (was?.run ?? 0) + 1 }
+      return { w, next: was?.w === w ? was.next : null, level, s, run: (was?.run ?? 0) + 1 }
     }), failed)
   }, [])
   useEffect(() => begin(last?.level ?? 0, last, [], asked()), [begin])
-  const w = on?.w
-  useEffect(() => {
-    if (w) void shown.then(() => restOf(w)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
-  }, [w])
   const is = useRef(on)
   is.current = on
+  /** He has been stopped, and what the window of the pause shows is still being built. */
+  const waits = useCallback((): boolean => { const r = is.current && rulesOf(is.current.s); return !!r?.pause && !here(r) }, [])
+  const w = on?.w
+  useEffect(() => {
+    if (w) void shown.then(() => restOf(w, waits)).then((next) => next && setOn((is) => is && (is.w === w ? { ...is, next } : is)), () => {})
+  }, [w, waits])
   const grown = useCallback(() => {
     const now = is.current
     if (!now?.next) return
@@ -69,14 +84,14 @@ export function Cheese() {
     if (!on || broke.current.length > 3) return sorry('It broke.', forget)
     setOn({ ...on, s: begun(on.w, on.level, on.s), run: on.run + 1 })
   }
-  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} s={on.s} level={on.level} again={again} /></Breaks>
+  return on && <Breaks key={on.run} then={then}><Play w={on.w} next={on.next} grown={grown} waits={waits} s={on.s} level={on.level} again={again} /></Breaks>
 }
 
-function Play({ w, next, grown, s, level, again }: { w: World; next?: World | null; grown(): void; s: State; level: number; again(): void }) {
+function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: World | null; grown(): void; waits(): boolean; s: State; level: number; again(): void }) {
   const box = useRef<HTMLDivElement>(null)
   const [calm] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [loud] = useState(speakers)
-  const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null })
+  const me = useRef({ time: 0, saved: 0, hands: null as ReturnType<typeof handsOn> | null, shot: null as Shot | null })
   // While he plays it becomes another one, and no key he holds may be let go for that.
   const on = useRef(w)
   on.current = w
@@ -116,14 +131,15 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
   // For a script that plays it, and for the tools.
   useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
 
-  const mark = (name: 'film' | 'left', on: boolean): void => {
+  const mark = (name: 'film' | 'left' | 'stick', on: boolean | string): void => {
     const it = box.current!.dataset
     if (it[name] !== String(on)) it[name] = String(on)
   }
   const frame = (now: number): State => {
     const m = me.current, i = m.hands?.read() ?? {}
     // The first one a quarter of a tick ahead: then one comes in each picture on a screen of 60 or of 120.
-    if (!m.time || m.time < now - 200) m.time = now - TICK / 4
+    // While everything waits a picture comes only now and then, and the eye goes over to him all the same.
+    if (!m.time || m.time < now - (waits() ? 600 : 200)) m.time = now - TICK / 4
     while (m.time + TICK <= now) {
       m.time += TICK
       if (shows.current) continue
@@ -135,6 +151,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     const { film } = rulesOf(s)
     mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
+    mark('stick', free(m.shot, s, set.left))
     m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
       m.saved = now
@@ -142,15 +159,15 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     }
     return s
   }
-  const Foot = useMemo(() => (here(rulesOf(s)) ? pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }) : null), [again, s, level, film, w])
+  const Foot = useMemo(() => pauseFoot({ again, next: () => (rulesOf(s).won ? level + 1 : null), film }), [again, s, level, film])
   const { Over } = cheese, Film = clip()?.Film
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
-      <WorldView world={w} next={next} grown={grown} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
+      <WorldView world={w} next={next} grown={grown} waits={waits} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
         look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
-        more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
+        more={(sink, now, shot) => { me.current.shot = shot; cheese.draw!(rulesOf(now), sink, now, w, shot) }} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
-          {Over && here(rulesOf(now)) && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}
+          {Over && here(rulesOf(now)) ? <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense> : rulesOf(now).pause && <Opens p={rulesOf(now).pause!} s={now} next={next} look={look} Foot={Foot} press={press} />}
           <Hints r={rulesOf(now)} s={now} />
           {!tape && !rulesOf(now).pause && sends(now)}
           {!tape && <Buttons r={rulesOf(now)} press={press} squeak={() => me.current.hands?.squeak()} film={film} />}
