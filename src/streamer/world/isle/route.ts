@@ -139,10 +139,14 @@ export function farTo(w: World, at: V3, goal: V3): number {
   const i = nearest(netOf(w), at[0], at[1], at[2], LOST)
   return i < 0 || straight < 30 ? straight : Math.max(straight, fieldTo(w, goal).cost[i])
 }
-/** The same in metres as one rolls them: for whoever reads it. */
+/** The same in metres as one rolls them: for whoever reads it. By whichever road is best for him, and not by the nearest: out on a meadow that is now this one and now that one, and the
+ * number had jumped from 395 to 260 and back. */
 export function metresTo(w: World, at: V3, goal: V3): number {
-  const net = netOf(w), straight = Math.hypot(goal[0] - at[0], goal[2] - at[2]), i = nearest(net, at[0], at[1], at[2], LOST)
-  return i < 0 || straight < 30 ? straight : Math.max(straight, fieldTo(w, goal).metres[i] + Math.hypot(net.x[i] - at[0], net.z[i] - at[2]))
+  const net = netOf(w), straight = Math.hypot(goal[0] - at[0], goal[2] - at[2]), { metres } = fieldTo(w, goal), r = Math.ceil(LOST / CELL)
+  let best = Infinity
+  if (straight >= 30) for (let cx = -r; cx <= r; cx++) for (let cz = -r; cz <= r; cz++) for (const i of net.cells.get(key(at[0] + cx * CELL, at[2] + cz * CELL)) ?? [])
+    best = Math.min(best, metres[i] + Math.hypot(net.x[i] - at[0], (net.y[i] - at[1]) * 2, net.z[i] - at[2]))
+  return best === Infinity ? straight : Math.max(straight, best)
 }
 
 /** Whether he rolls straight there and nothing solid is in between: at the height of his axle, on both sides of him. */

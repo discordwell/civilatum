@@ -65,25 +65,25 @@ export function stepPile(w: World, s: State): void {
     weight += a.lift.weight
   })
   s.load = weight ? { tall, weight: weight / Math.sqrt(up.length) } : null
+  if (s.tick % 10 === 0 || !all.some(({ me }) => me.word)) givesWord(w, s, all)
   const top = all.at(-1)
   s.rider = top ? partyOf(top.a.lift) : null
 }
 
 /** `far`: metres along the roads. */
 export interface Word extends On { goal: V3; far: number }
-const words = new WeakMap<State, { tick: number; word: Word | null }>()
-/** Who of them has the word: whoever has the shortest way. The label over the picture is about him, and he points. */
+/** So much nearer another one has to be before he gets the word: between two who were as far the tag had gone to and fro. */
+const NEARER = 40
+const wantsTo = (w: World, s: State, o: On): Word | null => { const goal = goalOf(w, o.a.lift); return goal && { ...o, goal, far: metresTo(w, s.ride.at, goal) } }
+/** Who of them has the word: whoever has the shortest way, also while they lie round him and climb up again. The tag over the picture is about him, and he points. */
 export function speaker(w: World, s: State): Word | null {
-  const last = words.get(s)
-  if (last && last.tick === s.tick) return last.word
-  let word: Word | null = null
-  for (const { a, me } of pileOf(w, s)) {
-    // Also while they lie round him and climb up again.
-    const goal = goalOf(w, a.lift), far = goal ? metresTo(w, s.ride.at, goal) : 0
-    if (goal && (!word || far < word.far)) word = { a, me, goal, far }
-  }
-  words.set(s, { tick: s.tick, word })
-  return word
+  const on = pileOf(w, s).find(({ me }) => me.word)
+  return on ? wantsTo(w, s, on) : null
+}
+/** Six times a second. */
+function givesWord(w: World, s: State, all: readonly On[]): void {
+  const can = all.flatMap((o) => wantsTo(w, s, o) ?? []), now = can.find(({ me }) => me.word), best = can.reduce<Word | null>((b, o) => (b && b.far <= o.far ? b : o), null)
+  if (best && !(now && now.far < best.far + NEARER)) for (const { me } of all) me.word = me === best.me
 }
 
 /** Six of them on a wheel, and that is all: what somebody thinks for whom there is no room. */

@@ -8,6 +8,7 @@ import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { liftsOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
+import { metresTo } from './route'
 import { steer } from './steer'
 
 const w = buildNow(bigCheese.map)
@@ -127,4 +128,19 @@ test('a run saved when there was only one of them at a time goes on: she still s
   waits(s, 'cake', 8, 3)
   go(200, { drive: 1 })
   expect(pileOf(w, s).map(({ a }) => a.id)).toEqual(['grandma', 'cake'])
+})
+
+// "The label jumps 395 -> 260 -> 280 -> 275 within three seconds: off the road it is not to be trusted" (the third stranger, 2026-12-31).
+test('the metres on the tag go down and up as he rolls, also across a meadow', () => {
+  const goal = w.spots['ring.party']!.at
+  for (const [from, to] of [[[95, 150], [20, 200]], [[-110, 120], [-60, 165]], [[140, 40], [60, 160]]] as const) {
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1])
+    let last: number | null = null
+    for (let d = 0; d < long; d++) {
+      const [x, z] = [from[0] + ((to[0] - from[0]) * d) / long, from[1] + ((to[1] - from[1]) * d) / long], far = metresTo(w, [x, w.solid.under(x, 40, z)?.y ?? 5, z], goal)
+      // A metre on, and down a bank a few more: height counts twice. It had leapt by a hundred.
+      if (last !== null) expect(Math.abs(far - last), `at ${x.toFixed(0)}, ${z.toFixed(0)}`).toBeLessThan(10)
+      last = far
+    }
+  }
 })
