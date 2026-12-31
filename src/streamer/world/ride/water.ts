@@ -9,11 +9,12 @@ import { DT, G, SEA, WHEEL, clamp, wrap } from './tuning'
 // The cheese swims: as deep as its middle, and as easily turned as a log. Whoever falls in gets a swimming ring, and with
 // that he cannot fall; it flies off where one can stand again, and shoots him up where there is a cliff.
 
-/** Where there is water at this point: its level, without its waves; or null. Rivers and ponds go before the sea, which ends with the map. */
-export function waterAt(w: World, x: number, z: number): number | null {
+/** Where there is water at this point: its level, without its waves; or null. Rivers and ponds go before the sea, which ends with the map. `y`: how high whoever asks is, where a brook may run over him. */
+export function waterAt(w: World, x: number, z: number, y = Infinity): number | null {
   for (const p of w.waters) {
+    if (p.above !== undefined && y < p.above) continue
     if (p.box && (x < p.box[0] || z < p.box[1] || x > p.box[2] || z > p.box[3])) continue
-    if (p.inside(x, z)) return p.y
+    if (p.inside(x, z)) return p.at ? p.at(x, z) : p.y
   }
   return Math.max(Math.abs(x), Math.abs(z)) <= w.map.half ? w.map.sea : null
 }
@@ -23,7 +24,7 @@ export function waterAt(w: World, x: number, z: number): number | null {
 export function drowned(w: World, s: State, at: V3): boolean {
   if (s.top?.id !== 'fish' || s.held === 'cursor') return false
   const him = s.fall?.him.at ?? s.ride.at
-  return at[1] < (waterAt(w, him[0], him[2]) ?? -Infinity)
+  return at[1] < (waterAt(w, him[0], him[2], him[1]) ?? -Infinity)
 }
 
 /** Over the edge of the world: the sea takes him along, and he comes clear of it. */
@@ -56,7 +57,7 @@ export function skinAt(w: World, s: State, x: number, z: number): number | null 
 
 /** Lifts it as water does. True while it swims: it is off the ground. */
 export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
-  const level = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2])
+  const level = s.carry?.deep ? null : waterAt(w, r.at[0], r.at[2], r.at[1])
   if (level === null) {
     r.wet = Math.max(0, r.wet - 0.1)
     return !!(r.ring = undefined)
@@ -83,7 +84,7 @@ export function swim(w: World, s: State, r: Wheel, ground: number): boolean {
 /** What the water does to him as he swims: a current, the waves, and with his hands off the way to the nearest beach. */
 export function drift(w: World, s: State, r: Wheel, key: Required<Input>): readonly [number, number] {
   let [x, z] = flowAt(w, r.at[0], r.at[2])
-  const y = waterAt(w, r.at[0], r.at[2])
+  const y = waterAt(w, r.at[0], r.at[2], r.at[1])
   if (y === w.map.sea && y !== null && !x && !z) {
     const { dx, dz } = sea(s.tick * DT, r.at[0], r.at[2], y - bedAt(w, r.at[0], y, r.at[2]))
     ;[x, z] = [-dx * 6, -dz * 6]

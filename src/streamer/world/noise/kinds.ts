@@ -28,6 +28,8 @@ const KINDS: Record<string, readonly Part[]> = {
   slip: [['peep', 0.7, 1.3], ['creak', 0.6, 1.4, 0.03]], lid: [['pot', 0.9, 1.35], ['tonk', 0.7, 1.9, 0.02], ['tonk', 0.4, 2, 0.16], ['tonk', 0.25, 2.1, 0.29], ['tonk', 0.15, 2.15, 0.39]],
   pancake: [['sack', 1.5, 0.7], ['flap', 1, 0.7, 0.01], ['plank', 0.8, 0.6, 0.01]], peel: [['flap', 0.7, 1.4], ['creak', 0.5, 1.7, 0.08]], rounds: [['cork', 0.9, 1.1]],
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
+  // ---- the alp
+  puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
   bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], howdy: [['cheer', 0.5, 1.1, 0.1]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],
@@ -88,6 +90,10 @@ const KINDS: Record<string, readonly Part[]> = {
   lastWindow: [['bar', 1.1, 0.5], ['bar', 1, 0.667, 0.07], ['bar', 1, 0.375, 0], ['bar', 0.8, 0.794, 0.16], ['whoosh', 1.2, 0.4, 0.02], ['crump', 0.9, 0.5, 0.04]], lastFolds: [['flap', 1.4, 0.5], ['whoosh', 1.6, 0.45, 0.05], ['bar', 0.9, 1, 0.2], ['bar', 0.9, 1.26, 0.3], ['bar', 0.9, 1.498, 0.4], ['bar', 1, 2, 0.52]],
   knob: [['tk', 1.1, 0.8], ['boing', 0.25, 1.5, 0.02]], squeegee: [['balloon', 0.42, 1.5]], cork: [['cork', 1.3, 0.7]], bolts: [['peep', 1.2, 0.45], ['whoosh', 1.8, 0.7, 0.02], ['whee', 0.9, 1, 0.15]], swerves: [['whoosh', 1.3, 0.9]], rolls: [['whoosh', 1.7, 0.6], ['whee', 0.9, 1.1, 0.1]],
   givesUp: [['balloon', 0.7, 0.55], ['sigh', 0.9, 0.55, 0.2]], phew: [['relieved', 0.8]], canceled: [['tk', 1.6, 0.9], ['bar', 1, 1, 0.02], ['bar', 0.9, 1.335, 0.09]],
+  // ---- the way round the alp (alp/places/alp): roots under the wheel, each a little higher than the last; the gate, and its stone on a chain; a tin mug on a nail; a mole
+  'alp-root0': [['tonk', 0.75, 0.62], ['sack', 0.35, 0.8]], 'alp-root1': [['tonk', 0.75, 0.74], ['sack', 0.35, 0.9]], 'alp-root2': [['tonk', 0.75, 0.93], ['sack', 0.3, 1]],
+  'alp-gate-opens': [['creak', 0.7, 0.7], ['creak', 0.4, 0.95, 0.4]], 'alp-gate-shuts': [['plank', 1.1, 0.6], ['coin', 0.25, 0.6, 0.02], ['plank', 0.5, 0.66, 0.22], ['plank', 0.25, 0.7, 0.38]], 'alp-mug': [['can', 0.6, 1.5], ['bell', 0.3, 2.4, 0.01]],
+  'alp-heaves': [['crump', 0.35, 0.7], ['sack', 0.3, 0.6]], 'alp-pat': [['sack', 0.8, 0.6], ['gulp', 0.5, 0.8, 0.02]],
   // ---- the small ones beside the path of the alp (alp/places/alp): goldfinches tinkle like a bunch of tiny keys
   'finches-up': [['flap', 0.9, 1.7], ['flap', 0.8, 2, 0.05], ['flap', 0.7, 1.8, 0.11], ['peep', 0.5, 2.3, 0.02], ['peep', 0.45, 2.7, 0.09], ['peep', 0.5, 2.1, 0.16], ['peep', 0.4, 2.9, 0.22], ['peep', 0.4, 2.4, 0.31], ['bar', 0.12, 3.6, 0.05], ['bar', 0.1, 4.2, 0.17]],
   'finch-twitters': [['peep', 0.3, 2.5], ['peep', 0.26, 2.9, 0.08], ['peep', 0.24, 2.2, 0.17]], 'finch-chats': [['peep', 0.26, 2.2], ['peep', 0.2, 2.6, 0.12], ['peep', 0.22, 2.35, 0.2], ['peep', 0.16, 3, 0.31]],

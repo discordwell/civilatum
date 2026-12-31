@@ -46,7 +46,10 @@ export function yardAt(w: World, i: number, j: number): Yard {
   if (!all) yards.set(w.land, (all = new Map()))
   const key = (i + 512) * 1024 + j + 512, had = all.get(key)
   if (had) return had
-  const yard = sow(w.land, floraOf(w), i, j)
+  const yard = sow(w.land, floraOf(w), i, j).map((list, n) => {
+    const lone = w.map.places.flatMap((p) => p.flora ?? []).filter((s) => s.one === ALL[n]!.id && Math.floor(s.at[0] / YARD) === i && Math.floor(s.at[1] / YARD) === j)
+    return lone.length ? Float32Array.from([...list, ...lone.flatMap(({ at: [x, z] }) => [x, z, hash(Math.round(x * 9), Math.round(z * 9), 5), 0.5])]) : list
+  })
   all.set(key, yard)
   return yard
 }
@@ -77,7 +80,7 @@ function sow({ side, cell, half }: World['land'], { layers }: Flora, col: number
       else {
         const grass = at(0, x, z) * MOST
         if (low) many = rise(-1.5, 0.1, at(3, x, z) * 16 - 3 + (hash(i, j, seed + 5) - 0.5)) * at(1, x, z) * (1 - rise(1.4, 3, grass)) * rise(-0.1, 0.4, blots(x / 9, z / 9, seed) + 0.5 * (at(2, x, z) - 0.4))
-        else many = rise(1.6, 3.4, grass) * (0.12 + 0.88 * rise(-0.2, 0.35, blots(x / 21, z / 21, seed)))
+        else many = rise(1.6, 3.4, grass) * (0.2 + 0.8 * rise(-0.2, 0.35, blots(x / 21, z / 21, seed)))
       }
       if (dice < many) out.push(x, z, hash(i, j, seed + 3), hash(i, j, seed + 4))
     }

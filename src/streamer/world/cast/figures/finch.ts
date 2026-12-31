@@ -46,17 +46,12 @@ const rows = ([x]: V3): number => { const u = clamp((0.9 - x) / 1.8) * 99.99, i 
 
 // ---- feathers one flies with
 
-/** Along a feather the points lie closer towards its end, for that is round. */
-const ease = (t: number): number => 1 - (1 - t) ** 1.7
-interface Quill { bone: Bone; at: readonly V3[]; /** Half its width, and which way that goes. */ wide: number; side: V3 | ((t: number) => V3); paint: Part['paint']; patch?: (l: number, p: V3) => number; band?: (l: number, p: V3) => number; thin?: number; steps?: number; table?: string; near?: 1 | 2; blunt?: number }
+interface Quill { bone: Bone; at: readonly V3[]; /** Half its width, and which way its face looks. */ wide: number; out: V3 | ((t: number) => V3); /** What it is, what comes where `patch` says, and what colour its tip has. */ paint: readonly [Paint, Paint, Paint]; patch?: (l: number, p: V3) => number; band?: (l: number, p: V3) => number; table?: string; near?: 1 | 2; blunt?: boolean }
+const LONG = [0.5, 0.78, 0.92, 1, 1, 0.97, 0.86, 0.36], BLUNT = [0.6, 0.92, 1, 0.9, 0.42]
 /** A feather through some points. `patch` and `band` ask how far along it a point is, in metres. */
-function quill({ bone, at, wide, side, paint, patch, band, thin = 0.5, steps = 9, table, near, blunt = 0.16 }: Quill): Part {
-  const path = through(at), a = at[0]!, way = unit(sub(at.at(-1)!, a)), l = (p: V3): number => (p[0] - a[0]) * way[0] + (p[1] - a[1]) * way[1] + (p[2] - a[2]) * way[2]
-  const half = (t: number): number => wide * (0.45 + 0.55 * smooth(t / 0.3)) * Math.sqrt(most(0.0004, 1 - most(0, (t - 1 + blunt) / blunt) ** 2))
-  return {
-    stuff: 'vane', paint, bone, table, near, worn: thin, pair: true, patch: patch && ((p) => patch(l(p), p)), band: band && ((p) => band(l(p), p)),
-    line: { path: (t) => path(ease(t)), r: (t) => 0.011 - 0.006 * t, flat: (t) => mul(typeof side === 'function' ? side(ease(t)) : side, half(ease(t))), steps, sides: 6 },
-  }
+function quill({ bone, at, wide, out, paint, patch, band, table, near, blunt }: Quill): Part {
+  const a = at[0]!, way = unit(sub(at.at(-1)!, a)), l = (p: V3): number => (p[0] - a[0]) * way[0] + (p[1] - a[1]) * way[1] + (p[2] - a[2]) * way[2]
+  return { stuff: 'feather', paint, bone, table, near, pair: true, patch: patch && ((p) => patch(l(p), p)), band: band && ((p) => band(l(p), p)), leaves: [{ path: through(at), out, wide, leaf: blunt ? BLUNT : LONG, shaft: true, root: 0.8 }] }
 }
 
 /** His side, where a folded wing lies on it: how far out it is there. */
@@ -67,56 +62,55 @@ const out = (x: number, y: number): number => {
 const on = (x: number, y: number, lay: number): V3 => [x, y, out(x, y) + lay]
 /** Which way is up along his side there. */
 const upOn = (x: number, y: number): V3 => unit([0, 0.02, out(x, y + 0.01) - out(x, y - 0.01)])
-const lies = (from: readonly [number, number], to: readonly [number, number], sag: number, lay: number, own: Omit<Quill, 'at' | 'side' | 'bone'>): Part => {
+const lies = (from: readonly [number, number], to: readonly [number, number], sag: number, lay: number, own: Omit<Quill, 'at' | 'out' | 'bone'>): Part => {
   const p = (t: number): readonly [number, number] => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - sag * Math.sin(t * Math.PI)]
-  return quill({ ...own, bone: 'foldR', at: [0, 0.33, 0.66, 1].map((t) => on(...p(t), lay)), side: (t) => { const [x, y] = p(t), u = upOn(x, y); return [u[0], u[1], u[2] + 0.22] } })
+  return quill({ ...own, bone: 'foldR', at: [0, 0.33, 0.66, 1].map((t) => on(...p(t), lay)), out: (t) => { const u = upOn(...p(t)); return unit([0, -u[2] - 0.22, u[1]]) } })
 }
 const FOLDED: readonly Part[] = [
   // The longest ones lie lowest, and over his tail.
-  ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.02 - 0.03 * k, -0.15 + 0.026 * k], [-0.99 + 0.058 * k, 0.02 + 0.014 * k], 0.02, 0.012 + 0.006 * k, { wide: 0.05, paint: ['black', 'yellow', 'white'], patch: (l) => l - 0.6 + 0.05 * k, band: (l) => 1.0 - 0.075 * k - l - 0.02, thin: 0.35 })),
+  ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.02 - 0.03 * k, -0.15 + 0.026 * k], [-0.99 + 0.058 * k, 0.02 + 0.014 * k], 0.02, 0.012 + 0.006 * k, { wide: 0.054, paint: ['black', 'yellow', 'white'], patch: (l) => l - 0.6 + 0.05 * k })),
   // Those nearer to him over them, the last three broad, with white ends.
-  ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.12 - 0.015 * k, -0.115 + 0.062 * k], [-0.6 + 0.045 * k, 0.0 + 0.043 * k], 0.024 - 0.006 * k, 0.03 + 0.009 * k, { wide: 0.058 + 0.006 * most(0, k - 2), paint: ['black', 'yellow', 'white'], patch: (l) => l - 0.33 + 0.01 * k, band: (l) => 0.655 - 0.055 * k - l, thin: 0.35 })),
+  ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.12 - 0.015 * k, -0.115 + 0.062 * k], [-0.6 + 0.045 * k, 0.0 + 0.043 * k], 0.024 - 0.006 * k, 0.03 + 0.009 * k, { wide: 0.062 + 0.006 * most(0, k - 2), paint: ['black', 'yellow', 'white'], patch: (l) => l - 0.33 + 0.01 * k, band: (l) => 0.66 - 0.055 * k - l })),
   // The row that covers them: yellow, and black where it begins.
-  ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.22 - 0.008 * k, -0.14 + 0.062 * k], [-0.09 + 0.012 * k, -0.135 + 0.066 * k], 0.006, 0.066 + 0.006 * k, { wide: 0.05, paint: ['black', 'yellow'], patch: (l) => 0.12 - l, steps: 7, blunt: 0.3 })),
+  ...[0, 1, 2, 3, 4, 5].map((k) => lies([0.22 - 0.008 * k, -0.14 + 0.062 * k], [-0.09 + 0.012 * k, -0.135 + 0.066 * k], 0.006, 0.066 + 0.006 * k, { wide: 0.056, paint: ['black', 'yellow', 'yellow'], patch: (l) => 0.12 - l, blunt: true })),
   // And small ones over those, up to his shoulder.
-  ...[0, 1, 2, 3, 4].map((k) => lies([0.3, -0.115 + 0.07 * k], [0.06, -0.12 + 0.072 * k], 0, 0.079 + 0.005 * k, { wide: 0.052, paint: 'black', steps: 6, near: 1, blunt: 0.4 })),
-  ...[0, 1, 2, 3].map((k) => lies([0.36, -0.075 + 0.075 * k], [0.165, -0.085 + 0.078 * k], 0, 0.084 + 0.005 * k, { wide: 0.054, paint: ['black', 'tawny'], patch: (l) => l - 0.05, steps: 6, blunt: 0.4 })),
+  ...[0, 1, 2, 3, 4].map((k) => lies([0.3, -0.115 + 0.07 * k], [0.06, -0.12 + 0.072 * k], 0, 0.079 + 0.005 * k, { wide: 0.056, paint: ['black', 'black', 'black'], near: 1, blunt: true })),
+  ...[0, 1, 2, 3].map((k) => lies([0.36, -0.075 + 0.075 * k], [0.165, -0.085 + 0.078 * k], 0, 0.084 + 0.005 * k, { wide: 0.058, paint: ['black', 'tawny', 'black'], patch: (l) => l - 0.05, blunt: true })),
 ]
 /** To the back and out: which way a feather of a stretched wing points, `a` radians from straight back. */
 const fan = (a: number): V3 => [-Math.cos(a), 0, Math.sin(a)]
-const flies = (bone: Bone, from: V3, a: number, long: number, own: Omit<Quill, 'at' | 'side' | 'bone'>): Part => {
+const flies = (bone: Bone, from: V3, a: number, long: number, own: Omit<Quill, 'at' | 'out' | 'bone'>): Part => {
   const way = fan(a), to = add(from, way, long), mid = add(mix3(from, to, 0.5), [0, 0.035 * long, 0])
-  return quill({ ...own, bone, table: 'wing', at: [from, mid, add(to, [0, -0.02, 0])], side: [-way[2] * -1, 0, -way[0]] })
+  return quill({ ...own, bone, table: 'wing', at: [from, mid, add(to, [0, -0.02, 0])], out: [0.06, 1, 0] })
 }
 const STRETCHED: readonly Part[] = [
   // Nine out on the hand: in a fan, and between the last ones one sees the sky.
-  ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const long = [0.66, 0.7, 0.75, 0.82, 0.9, 0.97, 1.0, 0.98, 0.9][k]!; return flies('handR', [WRIST[0] - 0.02 + 0.006 * k, -0.004 * k, WRIST[2] + 0.02 + 0.03 * k], 0.2 + 0.128 * k + 0.004 * k * k, long, { wide: 0.072 - 0.0035 * k, paint: ['black', 'yellow', 'white'], patch: (l) => most(0.14 - l, l - long * (0.58 - 0.012 * k)), band: (l) => long * 0.955 - l, thin: 0.8 }) }),
+  ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const long = [0.66, 0.7, 0.75, 0.82, 0.9, 0.97, 1.0, 0.98, 0.9][k]!; return flies('handR', [WRIST[0] - 0.02 + 0.006 * k, -0.004 * k, WRIST[2] + 0.02 + 0.03 * k], 0.2 + 0.128 * k + 0.004 * k * k, long, { wide: 0.076 - 0.0035 * k, paint: ['black', 'yellow', 'white'], patch: (l) => most(0.14 - l, l - long * (0.58 - 0.012 * k)) }) }),
   // Seven on the arm.
-  ...[0, 1, 2, 3, 4, 5, 6].map((k) => { const long = 0.6 + 0.008 * k; return flies('armR', [0.0 + 0.007 * k, 0.006, 0.03 + 0.083 * k], 0.02 + 0.03 * k, long, { wide: 0.07, paint: ['black', 'yellow', 'white'], patch: (l) => most(0.12 - l, l - 0.35), band: (l) => long * 0.93 - l, thin: 0.8 }) }),
+  ...[0, 1, 2, 3, 4, 5, 6].map((k) => { const long = 0.6 + 0.008 * k; return flies('armR', [0.0 + 0.007 * k, 0.006, 0.03 + 0.083 * k], 0.02 + 0.03 * k, long, { wide: 0.074, paint: ['black', 'yellow', 'white'], patch: (l) => most(0.12 - l, l - 0.35) }) }),
   // The covers over their roots: yellow ends, and small black ones before them.
-  ...[0, 1, 2, 3, 4, 5].map((k) => flies('armR', [0.035 + 0.006 * k, 0.035, 0.05 + 0.095 * k], 0.02 + 0.03 * k, 0.25, { wide: 0.066, paint: ['black', 'yellow'], patch: (l) => 0.13 - l, thin: 0.7, steps: 6, blunt: 0.35 })),
-  ...[0, 1, 2, 3].map((k) => flies('handR', [WRIST[0] + 0.02, 0.028, WRIST[2] + 0.05 + 0.06 * k], 0.25 + 0.2 * k, 0.24, { wide: 0.05, paint: 'black', thin: 0.6, steps: 6, blunt: 0.35, near: 1 })),
-  { stuff: 'plume', paint: 'black', bone: 'armR', pair: true, table: 'wing', soft: 0.05, cell: 0.9, up: [-1, 0, 0], worn: (p) => 20 - p[0] * 11, lumps: [{ at: [-0.02, 0.012, 0], to: [0.05, 0.012, 0.55], r: 0.06, thin: 0.052 }, { at: [-0.05, 0.02, 0.26], r: [0.13, 0.034, 0.32], turn: [-0.08] }] },
-  { stuff: 'plume', paint: 'black', bone: 'handR', pair: true, table: 'wing', soft: 0.04, cell: 0.9, up: [-1, 0, 0], worn: (p) => 20 - p[0] * 11, lumps: [{ at: WRIST, to: [0.085, 0.0, 0.82], r: 0.052, thin: 0.022 }, { at: [0.0, 0.012, 0.66], r: [0.1, 0.028, 0.16], turn: [-0.5] }] },
+  ...[0, 1, 2, 3, 4, 5].map((k) => flies('armR', [0.035 + 0.006 * k, 0.035, 0.05 + 0.095 * k], 0.02 + 0.03 * k, 0.25, { wide: 0.07, paint: ['black', 'yellow', 'yellow'], patch: (l) => 0.13 - l, blunt: true })),
+  ...[0, 1, 2, 3].map((k) => flies('handR', [WRIST[0] + 0.02, 0.028, WRIST[2] + 0.05 + 0.06 * k], 0.25 + 0.2 * k, 0.24, { wide: 0.054, paint: ['black', 'black', 'black'], blunt: true, near: 1 })),
+  { stuff: 'plumage', paint: 'black', bone: 'armR', pair: true, table: 'wing', soft: 0.05, cell: 0.9, up: [-1, 0, 0], worn: (p) => 20 - p[0] * 11, lumps: [{ at: [-0.02, 0.012, 0], to: [0.05, 0.012, 0.55], r: 0.06, thin: 0.052 }, { at: [-0.05, 0.02, 0.26], r: [0.13, 0.034, 0.32], turn: [-0.08] }] },
+  { stuff: 'plumage', paint: 'black', bone: 'handR', pair: true, table: 'wing', soft: 0.04, cell: 0.9, up: [-1, 0, 0], worn: (p) => 20 - p[0] * 11, lumps: [{ at: WRIST, to: [0.085, 0.0, 0.82], r: 0.052, thin: 0.022 }, { at: [0.0, 0.012, 0.66], r: [0.1, 0.028, 0.16], turn: [-0.5] }] },
 ]
 
 const TAILED: readonly Part[] = [0, 1, 2, 3, 4].map((k) => {
   // The outer ones are the longest: a fork.
   const long = 0.4 + 0.022 * k * k * 0.5 + 0.02 * k, a = 0.035 + 0.05 * k, z = 0.012 + 0.021 * k, from: V3 = [TAIL[0] - 0.02, TAIL[1] + 0.012 - 0.008 * k, z], way: V3 = [-Math.cos(a), 0.01, Math.sin(a)]
-  return quill({ bone: 'tail', at: [from, add(from, way, long * 0.5), add(from, way, long)], wide: 0.047, side: [Math.sin(a), 0.1, Math.cos(a)], paint: ['black', 'white'], thin: 0.4, steps: 8, blunt: 0.12,
-    patch: (l) => most(long * (k > 2 ? 0.6 : 0.86) - l, k > 2 ? l - long * 0.88 : -9) })
+  return quill({ bone: 'tail', at: [from, add(from, way, long * 0.5), add(from, way, long)], wide: 0.05, out: [0, 1, -0.1], paint: k > 2 ? ['black', 'white', 'black'] : ['black', 'black', 'white'], patch: k > 2 ? (l) => long * 0.55 - l : undefined })
 })
 
-const claw = (a: number, long: number): Part => ({ stuff: 'hard', paint: ['leg', 'horn'], bone: 'footR', pair: true, worn: -0.35, patch: (p) => long - 0.045 - Math.hypot(p[0], p[2]),
+const claw = (a: number, long: number): Part => ({ stuff: 'hoof', paint: ['leg', 'horn'], bone: 'footR', pair: true, worn: (p) => smooth((Math.hypot(p[0], p[2]) - long + 0.07) / 0.05),
   line: { path: through([[0, 0.035, 0], [Math.cos(a) * long * 0.5, 0.034, Math.sin(a) * long * 0.5], [Math.cos(a) * long * 0.92, 0.008, Math.sin(a) * long * 0.92], [Math.cos(a) * long, -0.05, Math.sin(a) * long]]), r: (t) => 0.021 - 0.015 * t * t, steps: 8, sides: 8 } })
 
 export const FINCH = figure({
-  id: 'goldfinch', cell: 0.04, reach: 1.95,
+  id: 'goldfinch', alp: true, cell: 0.04, reach: 1.95,
   bones: { body: [0, 0, 0], head: NECK, jaw: h(0.17, -0.055), tail: TAIL, foldR: [0.3, 0.1, 0.3], foldL: [0.3, 0.1, -0.3], armR: [0, 0, 0], armL: [0, 0, 0], handR: WRIST, handL: [WRIST[0], WRIST[1], -WRIST[2]], footR: [0, 0, 0], footL: [0, 0, 0] },
   paints: { tawny: 0xa97b4c, white: 0xf1e9da, black: 0x17141a, red: 0xb51a14, yellow: 0xf2bd16, bill: 0xe6cdb4, horn: 0x4a3b38, leg: 0xb98872, brown: 0x3a2013 },
   skins: [
     {
-      stuff: 'plume', paint: ['tawny', 'white', 'black'], bone: 'body', soft: 0.12, up: [-1, 0.06, 0], round: [0.1, 0.05, 0], patch: white, seam: mask, band: black, worn: rows,
+      stuff: 'plumage', paint: ['tawny', 'white', 'black'], bone: 'body', soft: 0.12, up: [-1, 0.06, 0], round: [0.1, 0.05, 0], patch: white, seam: mask, band: black, worn: rows,
       lumps: [
         { at: [-0.02, 0, 0], r: [0.54, 0.37, 0.36] }, { at: [0.2, -0.045, 0], r: [0.36, 0.35, 0.345] },
         { at: [-0.3, 0.04, 0], to: [-0.68, 0.075, 0], r: 0.24, thin: 0.075, soft: 0.16 },
@@ -131,25 +125,25 @@ export const FINCH = figure({
       rough: (p) => 0.006 * Math.sin(p[0] * 17 + p[1] * 9) * Math.sin(p[2] * 15 - p[1] * 13 + 1),
     },
     // A beak to pull seeds out of thistles with: like a pair of tweezers, and as sharp.
-    { stuff: 'hard', paint: ['bill', 'horn'], bone: 'head', worn: -0.25, patch: (p) => 0.415 - (p[0] - HEAD[0]) - 0.9 * most(0, p[1] - HEAD[1] + 0.03), line: { path: through([h(0.17, -0.02), h(0.27, -0.035), h(0.36, -0.058), h(0.435, -0.085)]), r: (t) => 0.082 * (1 - t) ** 0.8 + 0.004, wide: () => 0.86, steps: 12, sides: 14 } },
-    { stuff: 'hard', paint: ['bill', 'horn'], bone: 'jaw', worn: -0.25, patch: (p) => 0.395 - (p[0] - HEAD[0]), line: { path: through([h(0.16, -0.075), h(0.25, -0.083), h(0.33, -0.086), h(0.405, -0.088)]), r: (t) => 0.056 * (1 - t) ** 0.8 + 0.003, wide: () => 0.95, steps: 9, sides: 12 } },
+    { stuff: 'hoof', paint: ['bill', 'horn'], bone: 'head', worn: (p) => 0.75 * smooth((p[0] - HEAD[0] - 0.3 + 1.2 * most(0, p[1] - HEAD[1] + 0.05)) / 0.15), line: { path: through([h(0.17, -0.02), h(0.27, -0.035), h(0.36, -0.058), h(0.435, -0.085)]), r: (t) => 0.082 * (1 - t) ** 0.8 + 0.004, wide: () => 0.86, steps: 12, sides: 14 } },
+    { stuff: 'hoof', paint: ['bill', 'horn'], bone: 'jaw', worn: (p) => 0.6 * smooth((p[0] - HEAD[0] - 0.31) / 0.12), line: { path: through([h(0.16, -0.075), h(0.25, -0.083), h(0.33, -0.086), h(0.405, -0.088)]), r: (t) => 0.056 * (1 - t) ** 0.8 + 0.003, wide: () => 0.95, steps: 9, sides: 12 } },
     { stuff: 'dark', paint: 'horn', bone: 'head', pair: true, near: 1, bead: { at: h(0.245, 0.018, 0.045), r: [0.016, 0.009, 0.007], out: [0.4, 0.5, 0.75] } },
-    { stuff: 'orb', paint: ['black', 'brown'], bone: 'head', pair: true, bead: { at: h(0.102, 0.04, 0.192), r: [0.058, 0.057, 0.046], out: EYE } },
+    { stuff: 'pearl', paint: ['black', 'brown'], bone: 'head', pair: true, worn: -1, bead: { at: h(0.102, 0.04, 0.192), r: [0.058, 0.057, 0.046], out: EYE } },
     ...TAILED, ...FOLDED, ...STRETCHED,
-    { stuff: 'hard', paint: 'leg', bone: 'footR', pair: true, worn: -0.35, line: { path: through([[0, 0.03, 0], [-0.03, 0.16, 0.0], [-0.02, 0.3, 0.0]]), r: (t) => 0.021 + 0.03 * t ** 5, steps: 6, sides: 8 } },
+    { stuff: 'hoof', paint: ['leg', 'horn'], bone: 'footR', pair: true, worn: 0.1, seam: () => 0.035, line: { path: through([[0, 0.03, 0], [-0.03, 0.16, 0.0], [-0.02, 0.3, 0.0]]), r: (t) => 0.021 + 0.03 * t ** 5, steps: 6, sides: 8 } },
     ...[-0.4, 0.02, 0.44].map((a) => claw(a, 0.21)), claw(Math.PI, 0.17),
   ],
 })
 
-/** Thistledown, a tuft of it as he pulls it out: hairs that spread from one point, white, and so thin that they are only light. It hangs from the origin upwards. */
+/** Thistledown, a tuft of it as he pulls it out: hairs that spread from one point, white, and so thin that they are only light. Its seed hangs in the origin. */
 export const TUFT = figure({
-  id: 'thistledown', cell: 0.05, reach: 0.42, bones: { all: [0, 0, 0] }, paints: { white: 0xf6f1e6, seed: 0x6a4a2a },
+  id: 'thistledown', alp: true, cell: 0.05, reach: 0.42, bones: { all: [0, 0, 0] }, paints: { white: 0xf3eee2, seed: 0x6a4a2a },
   skins: [
-    ...Array.from({ length: 22 }, (_, i): Skin<'all', 'white' | 'seed'> => {
-      const a = i * 2.39996, up = 1.32 - 1.25 * ((i + 0.5) / 22), long = 0.31 + 0.05 * Math.sin(i * 5.3), way: V3 = [Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)]
-      return { stuff: 'vane', paint: 'white', worn: 1, line: { path: (t) => [way[0] * long * t, way[1] * long * t + 0.05 * t * t, way[2] * long * t], r: 0.0035, flat: (t) => mul(unit([-way[2], 0.001, way[0]]), 0.012 - 0.008 * t), steps: 3, sides: 4 } }
-    }),
-    { stuff: 'chitin', paint: 'seed', line: { path: (t) => [0, -0.07 * t, 0], r: (t) => 0.014 * Math.sin((0.15 + 0.7 * t) * Math.PI), steps: 4, sides: 6 } },
+    { stuff: 'coat', paint: 'white', leaves: Array.from({ length: 15 }, (_, i) => {
+      const a = i * 2.39996, up = 1.36 - 1.3 * ((i + 0.5) / 15), long = 0.33 + 0.05 * Math.sin(i * 5.3), way: V3 = [Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)]
+      return { path: (t: number): V3 => [way[0] * long * t, way[1] * long * t + 0.05 * t * t, way[2] * long * t], out: [-way[2], 0.3, way[0]] as const, wide: 0.075, leaf: [0.12, 0.6, 1, 0.9], root: 0.9 }
+    }) },
+    { stuff: 'hoof', paint: 'seed', line: { path: (t) => [0, -0.07 * t, 0], r: (t) => 0.014 * Math.sin((0.15 + 0.7 * t) * Math.PI), steps: 4, sides: 6 } },
   ],
 })
 

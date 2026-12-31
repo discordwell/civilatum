@@ -30,6 +30,8 @@ export interface Mood {
   /** What a game asks of its band, see Hearing in index.ts. */
   rush: number
   lost: number
+  /** So much of the band there is at most, 0 to 1 (Sounds.rich). */
+  rich?: number
   /** 1 is night. */
   night: number
   /** The line he is on (isle/lines), and the tick of the state. */

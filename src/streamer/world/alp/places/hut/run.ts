@@ -1,0 +1,163 @@
+import { add, clamp, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { soft } from '../../../fx/memory'
+import { hills } from '../../../land/noise'
+import { throwHim } from '../../../ride/fling'
+import { say } from '../../../ride/moments'
+import { lineOf, onLine } from '../../../ride/rails'
+import { DT, G } from '../../../ride/tuning'
+import { STUFF, type Rail, type Site, type State } from '../../../types'
+import { ALP } from '../../stuff'
+import { BARREL, GUTTER, gutterAt, ROOF, roofAt, RUN } from './plan'
+import { between, cap, CUT, DARK, each, flatOn, GREY, HONEY, MOSS, moss, once, paler, pole, SILVER, skin, stone, ROCK, WARM } from './timber'
+
+// The bob run: down the shingles between the stones, round the bend where a crooked trunk lies, over the eave into the gutter, eighty metres of it with a finger of water, and out of its end into the air. Below stands the barrel.
+
+export const RAIL = 'hut.run'
+const rail: Rail = { id: RAIL, kind: 'slide', points: RUN, reach: 2.4, speed: 0.8, wide: 1.15, floor: 'wood' }
+/** From so many metres on he is in the gutter. */
+export const line = () => lineOf(rail)
+const wet = (z: number): boolean => z > -9
+
+/** How fast it goes there at most, by how far down he is: W a little faster, S slower. */
+function pace(s: State, along: number, long: number): void {
+  const on = s.rail!, u = along / long, top = u < 0.1 ? 9.5 : u < 0.36 ? 14.5 : 13.5, want = along > long - 16 ? LEAVES : top * (1 + 0.1 * s.input.drive)
+  if (on.v > want) on.v += (want - on.v) * (along > long - 16 ? 3.4 : 1.3) * DT
+  else if (on.v < want) on.v += Math.min((want - on.v) * 0.7, 6) * DT
+}
+/** So fast he leaves it, whatever he has done before: from there he falls into the barrel. */
+const FALLS = Math.sqrt((2 * (gutterAt(GUTTER.south) - BARREL.water)) / G), LEAVES = (BARREL.z - RUN.at(-1)![2]) / FALLS
+
+interface Me { was: number; course: number; out: number; wave: number }
+export function run(site: Site): void {
+  site.rail(rail)
+  site.actor<Me>({
+    id: 'hut.way-down', at: [40, 70, 0], wakes: 190, seen: 260,
+    begin: () => ({ was: 0, course: 0, out: 0, wave: 0 }),
+    step(me, s) {
+      const r = s.ride, l = line()
+      if (r.kind !== 'wheel') return
+      const [x, y, z] = r.at
+      if (s.rail?.id === RAIL) {
+        const { along } = s.rail
+        pace(s, along, l.long)
+        // Out of its end he comes in its middle.
+        if (along > l.long - 14) s.rail.aside = (s.rail.aside ?? 0) * 0.93
+        me.was = s.tick
+        const row = Math.floor(along / 2.6)
+        // Every shingle clatters; in the gutter the water flies.
+        if (row !== me.course) {
+          me.course = row
+          if (!wet(z)) say(s, 'knock', 1, r.at, 0.35 + 0.35 * dice(row), dice(row * 3) > 0.7 ? 'plank' : 'can')
+          else if (row % 3 === 0) say(s, 'splash', 1, r.at, 0.25)
+        }
+        return
+      }
+      if (me.was === s.tick - 1 && !s.fall && z > GUTTER.south - 2) {
+        me.was = 0
+        me.out = s.tick
+        throwHim(s, [0, -0.4, LEAVES], true)
+        say(s, 'whee', 3, r.at)
+        say(s, 'fling', 3, r.at, 1, 'gutter')
+      }
+      // In the air his way goes to the middle of the barrel.
+      // (The end of the gutter is an edge like any other: he had hung from it by his paws.)
+      if (me.out && s.tick - me.out < 150 && (r.air || s.tick - me.out < 20) && !s.fall && y > BARREL.rim - 1) {
+        r.air = Math.max(r.air, 14)
+        r.soft = true
+// (Whoever held a key had flown past it.)
+        Object.assign(r, { side: 0, v: LEAVES / Math.max(0.5, Math.abs(Math.sin(r.yaw))), at: [x + (BARREL.x - x) * 0.09, y, z] })
+        r.yaw += (-Math.PI / 2 - r.yaw) * 0.12
+      } else if (me.out && !r.air) me.out = 0
+      // Whoever comes sliding down the shingles anywhere else is in the gutter too.
+      if (!s.fall && !s.held && !s.hang && x > 50.6 && x < 57.4 && z > GUTTER.north + 1 && z < GUTTER.south - 3 && y < gutterAt(z) + 3.4 && y > gutterAt(z) - 0.8) {
+        let [best, at] = [Infinity, 0]
+        for (let d = 60; d < l.long; d += 1) { const p = onLine(l, d).at, far = Math.hypot(p[0] - x, p[2] - z); if (far < best) [best, at] = [far, d] }
+        // North of where the way comes in there is only the gutter itself.
+        const p = onLine(l, at).at
+        if (best < 6) s.rail = { id: RAIL, along: at, v: clamp(Math.abs(r.v) * 0.6, 3, 11), back: false, since: s.tick, off: [x - p[0], y - p[1], z - p[2]] }
+      }
+    },
+    draw(_me, _sink, s) {
+      const on = s.rail?.id === RAIL ? s.rail : null
+      // What drips out of the end of the gutter when nobody is there.
+      for (let i = 0; i < 9; i++) {
+        const t = (s.tick * DT * 0.62 + i / 9 + 0.04 * dice(i)) % 1, fall = t * FALLS, y = gutterAt(GUTTER.south) - 0.3 - (G * fall * fall) / 2
+        if (y < BARREL.water) continue
+        soft({ at: [GUTTER.x + 0.16 * Math.sin(i * 7), y, GUTTER.south + 0.4 + fall * 1.1], size: 0.2 + 0.12 * t, tint: WATERY, thick: 0.85 - 0.5 * t, odd: (i * 0.618) % 1, way: [0, -0.35 - 1.5 * t, 0.16], kind: 'water' })
+      }
+      if (!on || !wet(s.ride.at[2])) return
+      // Two wings of water beside the wheel, and a tail behind it.
+      const { at } = s.ride, k = clamp(on.v / 12)
+      for (let i = 0; i < 16; i++) {
+        const age = ((s.tick * 1.3 + i * 5.3) % 26) / 26, side = i % 2 ? 1 : -1, b = dice(i * 3 + Math.floor((s.tick * 1.3 + i * 5.3) / 26))
+        soft({ at: [at[0] + side * (0.35 + age * (1.3 + b)), at[1] + 0.25 + 3.4 * k * age * (1 - age) * (0.7 + b), at[2] - 0.6 - age * 5.4 * k], size: (0.24 + 0.55 * age) * k, tint: WATERY, thick: (1 - age) * 0.95 * k, odd: b, way: [side * 0.24, 0.3 * (1 - 2 * age), -0.55], kind: 'water' })
+      }
+    },
+  })
+}
+const WATERY: RGB = [0.9, 0.97, 1]
+
+/** The trunk it is hewn out of: round below, hollow above, with a rim as thick as a hand is wide. In the axes of the map. */
+function trough(s: Sink, step: number, fine: number, moved: number): void {
+  const { x, north, south, r, thick } = GUTTER, rows: V3[][] = [], n = Math.round((south - north) / step)
+  for (let i = 0; i <= n; i++) {
+    const z = north + ((south - north) * i) / n, y = gutterAt(z), q = (a: number, k: number): number => moved * hills(z / 5 + a, k, 91), row: V3[] = []
+    // Round the outside from one rim to the other, and back through the hollow. Seen along z: x goes left, y up.
+    for (let j = 0; j <= fine; j++) { const a = Math.PI * (j / fine), k = r + thick + q(j, 1); row.push([x - Math.cos(a) * k, y + r + 0.35 - Math.sin(a) * k * 1.04, z]) }
+    for (let j = 0; j <= fine; j++) { const a = Math.PI * (1 - j / fine), k = r + 0.5 * q(j, 2); row.push([x - Math.cos(a) * k, y + r + 0.35 * (j === 0 || j === fine ? 1 : 0) - Math.sin(a) * k, z]) }
+    rows.push(row)
+  }
+  skin(s, rows, (_, j) => (j < fine ? each(GREY, j, 0.1) : j === fine || j === 2 * fine + 1 ? paler(SILVER, 1.08) : [0.2, 0.19, 0.15]), ALP.beam)
+  cap2(s, rows[0]!, fine, [0, 0, -1])
+  cap2(s, rows[n]!, fine, [0, 0, 1])
+}
+/** Its end: a half moon. */
+function cap2(s: Sink, row: readonly V3[], fine: number, n: V3): void {
+  for (let j = 0; j < fine; j++) s.quad(row[j]!, row[j + 1]!, row[2 * fine - j]!, row[2 * fine + 1 - j]!, n, CUT, ALP.cut)
+}
+export function* gutter(site: Site): Generator<void, void, void> {
+  const { x, north, south } = GUTTER, mid: V3 = [x, 61, (north + south) / 2]
+  once(site, 'gutter', mid, -Math.PI / 2, 0, (s) => trough(s, 3.4, 8, 0.12), { seen: 900, plain: 130, far: (s) => trough(s, 24, 4, 0), floor: 'wood', solid: (s) => trough(s, 12, 6, 0) })
+  yield
+  site.draw((s) => {
+    // The water that is always in it.
+    for (let i = 0, z: number = north + 1; z < south; i++, z += 4) {
+      const e = Math.min(south + 0.2, z + 4), w = (q: number): number => 0.92 + 0.22 * hills(q / 6, 3, 92)
+      s.quad([x - w(z), gutterAt(z) + 0.3, z], [x + w(z), gutterAt(z) + 0.3, z], [x + w(e), gutterAt(e) + 0.3, e], [x - w(e), gutterAt(e) + 0.3, e], [0, 1, 0.03], [0.44, 0.6, 0.6], STUFF.water)
+    }
+  }, { seen: 300 })
+  site.draw((s) => {
+    // Crooks of wood, grown bent, hold it: from every second rafter one.
+    for (let i = 0; i < 9; i++) {
+      const z = -52 + i * 13.4, y = gutterAt(z), a: V3 = [47.5, roofAt(47.5) - 2.6, z], k = GUTTER.r + GUTTER.thick + 0.3
+      const bend: V3[] = [a, [50.6, y + 1.2, z], [51.6, y - 0.55, z], [54, y - 1.15, z], [56.6, y + 0.35, z], [57.3, y + 2.2, z]]
+      const rows = bend.map((p, j) => { const go = unit([bend[Math.min(5, j + 1)]![0] - bend[Math.max(0, j - 1)]![0], bend[Math.min(5, j + 1)]![1] - bend[Math.max(0, j - 1)]![1], 0]), out: V3 = [-go[1], go[0], 0], w = 0.5 - 0.05 * j; return Array.from({ length: 6 }, (_, c): V3 => { const b = (c / 6) * Math.PI * 2; return add(add(p, out, Math.cos(b) * w), [0, 0, 1], Math.sin(b) * w) }) })
+      skin(s, rows, each(GREY, i + 3), ALP.beam)
+      cap(s, rows[5]!, [0.3, 0.95, 0], HONEY, ALP.cut)
+      void k
+    }
+    // Moss hangs over its rim where it drips.
+    for (let i = 0; i < 60; i++) { const z = north + 3 + dice(i) * (south - north - 5), side = dice(i + 90) > 0.5 ? 1 : -1; moss(s, turned([x + side * (GUTTER.r + 0.35 + 0.3 * dice(i + 3)), gutterAt(z) + GUTTER.r + 0.32, z], i), 0.45 + 0.5 * dice(i + 5), 0.3, i, each(MOSS, i, 0.25)) }
+  }, { seen: 240 })
+  yield
+  bend(site)
+}
+/** Where it goes round: a trunk that the snow had bent when it was young, and stones on both sides of the way. */
+function bend(site: Site): void {
+  const l = line(), side = (d: number, off: number, y = 0): V3 => { const { at, go } = onLine(l, d), n = unit([-go[2], 0, go[0]]), x = at[0] - n[0] * -off, z = at[2] + n[2] * off; return [x, roofAt(x) + ROOF.lies + y, z] }
+  const long = l.long, from = 0.235 * long, to = 0.365 * long
+  site.draw((s) => {
+    const pts = Array.from({ length: 13 }, (_, i) => side(from + ((to - from) * i) / 12, -2.7 - 0.5 * Math.sin((i / 12) * Math.PI), 0.75))
+    const rows = pts.map((p, i) => { const go = unit(add(pts[Math.min(12, i + 1)]!, pts[Math.max(0, i - 1)]!, -1)), out = unit([go[2], 0, -go[0]]), up: V3 = unit([-go[1] * go[0], 1, -go[1] * go[2]]), w = 1.25 - 0.03 * i + 0.06 * Math.sin(i * 3); return Array.from({ length: 11 }, (_, c): V3 => { const b = (c / 11) * Math.PI * 2; return add(add(p, up, Math.cos(b) * w), out, Math.sin(b) * -w) }) })
+    skin(s, rows, each(SILVER, 4), ALP.beam)
+    cap(s, [...rows[0]!].reverse(), unit(add(pts[0]!, pts[1]!, -1)), CUT, ALP.cut)
+    cap(s, rows[12]!, unit(add(pts[12]!, pts[11]!, -1)), CUT, ALP.cut)
+  }, { solid: true, floor: 'wood', seen: 500 })
+  const all: readonly (readonly [d: number, off: number, big: number])[] = [[13, 3.6, 1.5], [19, -3.5, 1.9], [26, 3.7, 2.2], [27.6, -3.4, 1.2], [33.5, 3.5, 1.4], [36, -5.4, 2], [43, -5.6, 1.7], [50, 3.6, 1.7], [58, 3.8, 1.3], [58.5, -5.6, 1.9]]
+  site.draw((s) => all.forEach(([d, off, big], i) => stone(s, flatOn(side(d, off, big * 0.42), unit([ROOF.fall, 1, 0]), i), [big * 1.15, big * 0.7, big], each(mix3(ROCK, WARM, dice(i + 3)), i, 0.15), i + 400, { fine: 13 })), { solid: true, floor: 'stone', seen: 480 })
+  void pole
+  void between
+  void DARK
+  void mul
+}
+export type { Frame }

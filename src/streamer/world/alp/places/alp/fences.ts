@@ -6,9 +6,15 @@ import { on } from './on'
 // Fences as they are made up there without a nail: two stakes driven in side by side, split rails laid between them, one end on the other, and a ring of twisted willow to hold them. A stake is a tower for him, and the lowest rail a bridge.
 
 const POST = 17, EVERY = 30
-/** Along the round from `from` for `long` metres, so far to the right of its middle. `falls`: which rail has come down with one end, by its number. */
-export function* fence(site: Site, from: number, long: number, right: number, n: number, { falls = -1, rails = 3 }: { falls?: number; rails?: number } = {}): Generator<void, void, void> {
-  const many = Math.max(1, Math.round(long / EVERY)), posts = Array.from({ length: many + 1 }, (_, i) => on(site, from + (i / many) * long, right + 0.8 * (dice(n + i) - 0.5)))
+export interface Fence { /** Which rail has come down with one end, by its number. */ falls?: number; rails?: number }
+/** Along the round from `from` for `long` metres, so far to the right of its middle. */
+export function fence(site: Site, from: number, long: number, right: number, n: number, how: Fence = {}): Generator<void, void, void> {
+  const many = Math.max(1, Math.round(long / EVERY))
+  return between(site, Array.from({ length: many + 1 }, (_, i) => { const { at } = on(site, from + (i / many) * long, right + 0.8 * (dice(n + i) - 0.5)); return [at[0], at[2]] as const }), n, how)
+}
+/** From post to post. */
+export function* between(site: Site, line: readonly (readonly [x: number, z: number])[], n: number, { falls = -1, rails = 3 }: Fence = {}): Generator<void, void, void> {
+  const posts = line.map(([x, z], i) => { const [a, b] = [line[Math.max(0, i - 1)]!, line[Math.min(line.length - 1, i + 1)]!]; return { at: [x, site.land(x, z), z] as V3, yaw: Math.atan2(a[1] - b[1], b[0] - a[0]) } }), many = posts.length - 1
   for (const [i, { at, yaw }] of posts.entries()) {
     const out: V3 = [Math.sin(yaw), 0, Math.cos(yaw)], along: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)]
     site.draw((s) => {
