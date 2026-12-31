@@ -17,17 +17,17 @@ const turned = (by: number, x: number, y: number): string => `transform="rotate(
 
 // ---- the cheese: slices of it one behind the other, each a whole wheel that turns, so that the browser turns a thick thing with a wedge missing
 
-/** Its corners are as round (the stroke) as the slices are far apart: else they are the teeth of a saw. */
-const C = 'M90-17.5A92 92 0 1 0 56 73L2 1Z'
+/** Its corners are rounder (the stroke) than the slices are far apart: else they are the teeth of a saw. */
+const C = 'M86.4-20A89 89 0 1 0 51.8 72.4L-3.3-1Z', ROUND = 22
 const HOLES = [[-52, -42, 17], [-6, -70, 11], [44, -52, 15], [-72, 12, 10], [-26, 2, 9], [20, -26, 9], [-36, 46, 16], [6, 72, 12], [10, 30, 7], [-60, 46, 6], [-28, -78, 6]] as const
-const cut = (d: string, fill: string): string => `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="16" stroke-linejoin="round"/>`
+const cut = (d: string, fill: string, wide = ROUND): string => `<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="${wide}" stroke-linejoin="round"/>`
 const slice = (id: string, fill: string, more = ''): string => `<symbol id="${id}" viewBox="-100 -100 200 200">${cut(C, fill)}${more}</symbol>`
 const slices = [
-  slice('front', '#df1a12', `${cut('M78.5-15.5A80 80 0 1 0 49 63L2 1Z', 'url(#curd)')}${HOLES.map(([x, y, r]) => oval(x, y, r, r, '#ffe05a') + oval(x - 1.5, y - 1.5, r - 1.5, r - 1.5, '#a87208') + oval(x + 1, y + 1.5, r - 4, r - 4, '#c98d10')).join('')}`),
+  slice('front', '#df1a12', `${cut('M78.5-15.5A80 80 0 1 0 49 63L2 1Z', 'url(#curd)', 16)}${HOLES.map(([x, y, r]) => oval(x, y, r, r, '#ffe05a') + oval(x - 1.5, y - 1.5, r - 1.5, r - 1.5, '#a87208') + oval(x + 1, y + 1.5, r - 4, r - 4, '#c98d10')).join('')}`),
   slice('rind', '#c8120c'), slice('crumb', 'url(#flesh)'), slice('back', '#a60d09'),
 ]
-/** From the one at the back to the one in front, as far as it is thick. */
-const THICK = ['back', 'back', 'back', ...Array.from({ length: 15 }, () => 'crumb'), 'rind', 'rind', 'rind', 'front']
+/** From the one at the back to the one in front, as far as it is thick: so many times the way from one to the next (cheese.html, `.wheel b`) is 0.966 of its radius. */
+const THICK = [...Array<string>(4).fill('back'), ...Array<string>(23).fill('crumb'), ...Array<string>(5).fill('rind'), 'front']
 const wheel = `<div class="wheel">${THICK.map((id, i) => `<b style="--i:${i - THICK.length + 1}"><svg><use href="#${id}"/></svg></b>`).join('')}</div>`
 
 // ---- he
