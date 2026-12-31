@@ -49,7 +49,7 @@ test('whoever sits on top ducks under both signs and the roof, and is as high as
     const hero = live(sink, w, s, lens(e, 1600, 900)) * FLOATS, all = fleshed(Object.assign(new Sink(), { data: sink.data.slice(hero, sink.n), n: sink.n - hero }), 'outline')
     let high = -Infinity
     for (let i = 1; i < all.n; i += FLOATS) high = Math.max(high, all.data[i]!)
-    expect(high - s.ride.at[1], `at ${here.toFixed(1)}`).toBeLessThan(6.4)
+    expect(high - s.ride.at[1], `at ${here.toFixed(1)}`).toBeLessThan(6.05)
   })
   expect(n).toBeGreaterThan(60)
 }, 20000)

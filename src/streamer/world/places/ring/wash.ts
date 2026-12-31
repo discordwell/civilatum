@@ -21,9 +21,9 @@ const FROM = 447, TO = 463, HALF = 4.3, HIGH = 6.4
 const BRUSHES = [{ s: 451.5, side: -2.15, shove: 1 }, { s: 457.5, side: 2.15, shove: -1 }] as const
 const FOAM = 20 * 60, SHINE = 60 * 60
 /** So near to the middle of a brush he does not come, in metres; and so fast it pushes him out, in metres a second. */
-const THICK = 1.85, PUSHES = 7
-/** So many metres over the road are free under the signs; and so far before the first and behind the last one they duck. */
-const LOW = HIGH - 0.42, DUCKS = 2.6
+const THICK = 1.9, PUSHES = 13
+/** So many metres over the road are free under the signs, and a little less, for Grandma holds up her parasol; and so far before the first and behind the last one they duck. */
+const LOW = HIGH - 0.8, DUCKS = 3.8
 /** From there on one looks in at him: so far before the way in, until he is so far out of it again. */
 const LOOKS = { from: 2.2, to: 5.5 } as const
 /** The eye: so far before him and never nearer to the way out than that; so high; and so far to the side on which the last brush is not. */
