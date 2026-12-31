@@ -221,6 +221,7 @@ test.each([['a window', 16 / 9], ['an upright phone', 390 / 700]])('he who has b
     const x = to[0] + Math.cos(side) * r, z = to[2] + Math.sin(side) * r
     s.ride = { ...(s.ride as Wheel), at: [x, w.solid.under(x, to[1] + 5, z)!.y, z], yaw: Math.atan2(z - to[2], to[0] - x), v: 4 }
     Object.assign(me(s, id), { does: 'rides', nth: 0, rode: 1, at: [x, 30, z] })
+    const sink = new Sink()
     let [out, all] = [0, 0]
     for (let i = 0; i < 230; i++) {
       go(1)
@@ -229,7 +230,9 @@ test.each([['a window', 16 / 9], ['an upright phone', 390 / 700]])('he who has b
       if (!there || s.tick - there.since < 60) continue
       const view = viewOf(eye, shape), shot = shotOf(eye, view, shape * 900, 900), seen = (p: V3): boolean => { const q = shot.see(p); return !!q && q.x > 0 && q.x < shape * 900 && q.y > 0 && q.y < 900 }
       all++
-      if (!seen([s.ride.at[0], s.ride.at[1] + 2.8, s.ride.at[2]]) || !seen([there.at[0], there.at[1] + there.tall * 0.6, there.at[2]])) out++
+      // Nor is she left out by the painter because she stands nearer to the eye than he does (draw/way.ts).
+      live(sink, w, s, shot)
+      if (outOfTheWay.has(id) || !seen([s.ride.at[0], s.ride.at[1] + 2.8, s.ride.at[2]]) || !seen([there.at[0], there.at[1] + there.tall * 0.6, there.at[2]])) out++
     }
     expect(all, id).toBeGreaterThan(100)
     expect(out / all, `${id} from ${side}`).toBeLessThan(0.1)

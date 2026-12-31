@@ -50,7 +50,7 @@ export const bar = (f: Frame): Actor<BarMe> => ({
     const goes = s.ride.v * (Math.cos(s.ride.yaw) * f.x[0] - Math.sin(s.ride.yaw) * f.x[2])
     if (s.load && high > HIGH + 0.3 && !s.fall && Math.abs(aside) < HALF - 0.3 && ahead * goes < 0 && Math.abs(ahead) < Math.abs(goes) * EYE.before && (!me.sees || s.tick - me.sees.tick > 240)) {
       const him: V3 = [s.ride.at[0], s.ride.at[1] + 2.4, s.ride.at[2]]
-      me.sees = { tick: s.tick, way: Math.sign(goes), tall: high + 1.2, sides: [1, -1].filter((k) => { const from = atIn(f, [-EYE.back * Math.sign(goes), EYE.up, k * EYE.out]); return !w.solid.touch(from, 1).length && [him, atIn(f, [0, 2.4, aside]), atIn(f, [0, HIGH + 1, aside])].every((p) => !w.solid.ray(from, p, false, true)) }) }
+      me.sees = { tick: s.tick, way: Math.sign(goes), tall: high + 2.4, sides: [1, -1].filter((k) => { const from = atIn(f, [-EYE.back * Math.sign(goes), EYE.up, k * EYE.out]); return !w.solid.touch(from, 1).length && [him, atIn(f, [0, 2.4, aside]), atIn(f, [0, HIGH + 1, aside])].every((p) => !w.solid.ray(from, p, false, true)) }) }
     }
     if (!s.fall && Math.abs(ahead) < 0.5 && Math.abs(aside) < HALF - 0.3 && high > HIGH && s.tick - me.knocked > 40) {
       me.knocked = s.tick
@@ -71,8 +71,9 @@ export const bar = (f: Frame): Actor<BarMe> => ({
 })
 
 /** Beside it and a little before it, so that one reads what is written there: so far off, so far back and so high; and in so many seconds it has gone round to his side. So many seconds before it is time it is
- * there, and for so many after that, or until he steers. So much of it is in the picture at least, and so much more beside the two. */
-const EYE = { out: 12, back: 8, up: 3.2, rounds: 1.3, before: 0.75, after: 2.8, least: 1, tall: 8.6, beside: 7 }
+ * there, and for so many after that, or until he steers. So much of it is in the picture at least, and so much more beside the two; and so far ahead of them it
+ * looks, or he would look out of the picture. */
+const EYE = { out: 12, back: 8, up: 3.2, rounds: 1.3, before: 0.75, after: 2.8, least: 1, tall: 8.6, beside: 7, leads: 1.6 }
 /** From the side on which one is anyway: he, whoever has just been taken off his head, and then the two farther and farther apart until that one runs. */
 export const watched = (f: Frame): Lens => ({
   id: 'ring.bar', at: add(f.o, f.y, 4), half: [24, 12, 24], blend: 0.5,
@@ -85,7 +86,7 @@ export const watched = (f: Frame): Lens => ({
     const his = at(s.ride.at), its = off ? at(off) : his, mine = Math.sign(at(own.at).aside - his.aside) || 1, side = sees.sides.includes(mine) ? mine : sees.sides[0]!
     // Both of them, and as long as somebody is up there the bar as well.
     const apart = Math.abs(his.ahead - its.ahead), mid = (his.ahead + its.ahead) / 2, u = Math.min(1, (took ?? 0) / EYE.rounds), goes = u * u * (3 - 2 * u), high = Math.max(EYE.tall + (Math.max(EYE.tall, sees.tall) - EYE.tall) * (1 - goes), (apart + EYE.beside) / Math.max(0.8, shape)), from = mid * 0.8 - sees.way * EYE.back * (1 - goes)
-    return { ...own, both: true, up: [0, 1, 0], at: atIn(f, [from, EYE.up, side * EYE.out]), aim: atIn(f, [mid, high * 0.45, his.aside]), wide: 2 * Math.atan(high / 2 / Math.hypot(EYE.out - side * his.aside, mid - from)), on: add(s.ride.at, [0, 2, 0]) }
+    return { ...own, both: true, up: [0, 1, 0], at: atIn(f, [from, EYE.up, side * EYE.out]), aim: atIn(f, [mid + sees.way * EYE.leads * goes, high * 0.45, his.aside]), wide: 2 * Math.atan(high / 2 / Math.hypot(EYE.out - side * his.aside, mid - from)), on: add(s.ride.at, [0, 2, 0]) }
   },
 })
 /** Where he is whom it has taken off, as long as he has not got on again. */

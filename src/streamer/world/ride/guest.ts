@@ -16,7 +16,7 @@ const T = {
   /** While it lasts it turns by no more than this, in radians a second. */
   turns: 0.06,
   /** Of the height, his head and whoever sits on it, but the foot of his wheel stays in the picture; from here on up it is his head. */
-  fills: 0.4, all: 1.05, chin: 2.4,
+  fills: 0.4, all: 1.12, chin: 2.4,
   /** No lens is narrower. */
   narrow: 0.34,
   /** So long whoever jumps is in the air, and a little; and so far before him, in metres. */

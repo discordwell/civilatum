@@ -28,6 +28,8 @@ interface Show {
   /** Ticks for which he has been hidden from there; and whether it has given him back for that. */
   hid: number
   lost?: boolean
+  /** Where he was when it last looked. */
+  him?: V3
   /** Where it was when it began to give him back; and how far round him his own is, if the straight way there goes through him. */
   gives?: Eye | null
   round?: Round | null
@@ -39,6 +41,8 @@ interface Show {
   goes?: Round
 }
 const shows = new WeakMap<State, Show>()
+/** So many metres between two looks he does not fall. */
+const ELSEWHERE = 12
 const T = {
   /** Seconds to him and back. */
   there: 0.3,
@@ -150,6 +154,10 @@ const falls = (s: State): Fall | null => (s.fall && s.ride.kind === 'wheel' && !
 export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean): Eye {
   const f = falls(s)
   let c = shows.get(s)
+  // Somebody has set him down somewhere else in the middle of his fall, out of the water and up on the road again: it is there at once, and does not fly after him through the hill.
+  const now = f?.him.at ?? s.ride.at
+  if (c?.him && s.tick - c.tick < 9 && Math.hypot(...sub(now, c.him)) > ELSEWHERE) shows.delete(s), (c = undefined)
+  if (c) c.him = now
   const gone = c ? s.tick - c.tick : Infinity
   if (!c || gone < 0 || gone > 90) {
     if (!s.hang && !f) return own

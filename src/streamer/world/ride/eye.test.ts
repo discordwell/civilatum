@@ -121,3 +121,16 @@ it('does not go over to his other side while he steers', () => {
   })
   expect(new Set(sides).size).toBe(1)
 })
+
+it('is there at once when a game sets him down somewhere else in the middle of his fall', () => {
+  const w = field(), s = begin(w, -40)
+  ride(w, s, 60, { drive: 1 })
+  Object.assign(s.ride as Wheel, { lean: 1.3, leanV: 2 })
+  for (let i = 0; i < 60 && !s.fall; i++) ride(w, s, 1, { drive: 1 })
+  ride(w, s, 5, {})
+  // Out of the water and up on his road again (places/runner).
+  s.fall!.him = { ...s.fall!.him, at: [30, 8, 30] }
+  s.ride.at = [30, 7.4, 30]
+  ride(w, s, 1, {})
+  expect(Math.hypot(...sub(eyeOf(w, s).at, s.fall!.him.at))).toBeLessThan(12)
+})
