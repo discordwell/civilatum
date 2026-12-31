@@ -309,7 +309,7 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
   }
 }
 
-const LIT: RGB = [2.6, 1.7, 0.75], DIM: RGB = [0.42, 0.17, 0.05], CORD: RGB = [0.03, 0.03, 0.05]
+const LIT: RGB = [2.6, 1.7, 0.75], DIM: RGB = [0.24, 0.09, 0.03], TIP: RGB = [0.95, 0.46, 0.16], CORD: RGB = [0.03, 0.03, 0.05]
 /** Metres from one bulb to the next, how large they are, ticks until the next one is bright, and every how many-th is. */
 const BULBS = { apart: 1.25, r: 0.115, ticks: 7, nth: 4 } as const
 /** What the bright ones throw on boards and grass: three pools that run along with them, those round it; so wide, and how bright. */
@@ -346,13 +346,13 @@ const bulbs = (lie: Lie): Actor<Record<string, never>> => {
       for (const { i, at: [x, y, z], go, out } of all) {
         const away = Math.hypot(x - ex, z - ez)
         if (away > SEEN + 8) continue
-        const lit = (i + run) % nth === 0, c = lit ? LIT : DIM, r = lit ? R * 1.2 : R, n = away < 20 ? 8 : 5
+        const lit = (i + run) % nth === 0, c = lit ? LIT : DIM, r = lit ? R * 1.2 : R, n = away < 9 ? 14 : away < 20 ? 8 : 5, middle = lit ? LIT : TIP
         sink.room(n * 3 + 6)
         const rim = (k: number): void => {
           const a = Math.cos((k / n) * 6.2832) * r, b = Math.sin((k / n) * 6.2832) * r
           sink.corner(x + go[0] * a, y + b, z + go[1] * a, go[0] * a, b, go[1] * a, c, STUFF.glow)
         }
-        for (let k = 0; k < n; k++) { sink.corner(x + out[0] * r, y, z + out[1] * r, out[0], 0, out[1], c, STUFF.glow); rim(k); rim(k + 1) }
+        for (let k = 0; k < n; k++) { sink.corner(x + out[0] * r + go[0] * r * 0.2, y + r * 0.25, z + out[1] * r + go[1] * r * 0.2, out[0], 0, out[1], middle, STUFF.glow); rim(k); rim(k + 1) }
         // The cord to the next one.
         const l = apart / 2, h = 0.02
         for (const [a, b] of CORDS) sink.corner(x + go[0] * a * l - out[0] * 0.1, y + 0.06 + b * h, z + go[1] * a * l - out[1] * 0.1, out[0], 0, out[1], CORD, STUFF.matt)
