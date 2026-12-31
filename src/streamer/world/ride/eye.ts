@@ -107,8 +107,8 @@ const VIEW = {
   /** Ticks for which he may be hidden; and for how many before it goes over to his other side while he steers. */
   waits: 4,
   blind: 20,
-  /** And if he comes out again by himself, for so many, as long as what hides him is farther than this from the eye. */
-  lets: 18,
+  /** And if he comes out again by himself, for so many, as long as what hides him is farther than this from the eye: with the ticks it takes to come nearer that is a third of a second. */
+  lets: 11,
   fills: 4,
   /** Seconds it looks ahead. */
   soon: 0.6,
@@ -629,7 +629,7 @@ const stands = (c: Cam, over = c.over): V3 => {
 function passes(c: Cam, w: World, s: State, see: Sight, h: V3, u: number): boolean {
   const near = Math.min(c.free, c.back)
   const swings = s.tick - c.since < 30
-  if (c.hid > (swings ? 2 : 1) * VIEW.lets || (1 - u) * near < (swings ? 1.5 : VIEW.fills)) return false
+  if (c.hid > (swings ? 1.5 : 1) * VIEW.lets || (1 - u) * near < (swings ? 1.5 : VIEW.fills)) return false
   return [0.2, 0.35].some((t) => {
     const { by, eye, face } = going(c, w, s, see, t)
     const view = VIEWS[c.view]!
