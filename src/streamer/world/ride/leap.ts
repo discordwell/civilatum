@@ -42,7 +42,10 @@ export function jump(w: World, s: State, r: Wheel, key: Key, on: Rest | null): v
   }
   if (key.jump) {
     if (!may && !r.crouch) kicks(w, s, r, false)
-    r.crouch = Math.min(1, r.crouch + DT / JUMP.charge)
+    const was = r.crouch
+    r.crouch = Math.min(1, was + DT / JUMP.charge)
+    // No deeper than this: one hears it, and it glints on his helmet (hero/glint.ts).
+    if (was < 1 && r.crouch >= 1 && !r.air) say(s, 'cocked', 1, r.at)
     // Here the bright strip on the ground begins (fx/).
     const to = fromThunk(r) + nearThunk(r).early
     if (r.crouch > 0.3 && !r.air && !r.whole && !r.wet && r.v > 1.5 && to >= 0 && to < dtOf(r)) say(s, 'now', 1, r.at)

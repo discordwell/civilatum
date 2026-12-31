@@ -9,13 +9,18 @@ import { riding, type Pose } from '../../../roll/pose'
 import { helmetCone } from '../../../roll/props/road'
 import { company, himself } from '../../../roll/scene'
 import { squeaking } from '../../../roll/squeak'
+import { toldNow } from '../../../roll/tells'
 import { T } from '../../../roll/tuning'
 import type { Look as ClimbLook, Shot as ClimbShot, State as Climb } from '../../../roll/types'
 import { mouse, ON_CHEESE } from '../../hero/mouse'
+import { crumbs } from '../../fx/landing'
+import { marked } from '../../fx/memory'
+import { glint } from '../../hero/glint'
 import { drawWheel } from '../../hero/wheel'
 import { himself as hero } from '../../land/stage'
 import type { Eye, Frame, Look, Shot, State, Take, V3, Wheel, World } from '../../types'
 import { isLit, up } from './awake'
+import { markOf, wantsTo } from './climbsigns'
 import { climbOf, fromFoot, gateOf, SETTLES, turnedIn, type Gate } from './gate'
 import { CLIMB } from './shape'
 
@@ -102,10 +107,13 @@ function hops(m: Sink, { ride }: State, age: number): void {
 function he(m: Sink, s: State, c: Climb, mine: ClimbLook, shot: Shot): void {
   const his: State = { ...s, act: null, acting: undefined, tall: TALL, foot: null, fall: null, bugs: [], gear: { head: 'helmet', dents: c.dents },
     input: { ...s.input, squeak: squeaking(c) > 0.3 }, ride: { ...(s.ride as Wheel), v: c.fall ? 6 : c.speed, lean: c.fall ? 0 : c.lean, danger: c.peril ? 0.6 : 0, air: +!!(c.air || c.fall), whole: false } }
+  const tells = toldNow(c), last = c.charge >= 1 ? c.moments.filter((o) => o.kind === 'cocked').at(-1) : undefined, [ex, ey, ez] = shot.at, below: V3 = [ex, ey - CLIMB, ez]
   const hand = {
     figure: (m: Sink, sole: Frame, pose: Pose): void => {
+      if (tells && !c.fall) wantsTo(pose, tells)
       const lid = mouse(m, his, sole, pose, c.lean > 0.1 ? -1 : 1, shot)
       // One of the cones came along. He does not notice.
+      if (c.charge >= 1 && !c.air) glint(m, lid, c.tick - (last?.tick ?? c.tick), below)
       if (c.hat) helmetCone(m, local(lid, [-0.08, -0.105, 0], 0.4, 0.1, 0.16))
     },
     cheese: (m: Sink, hub: Frame): void => drawWheel(m, his, hub, 1),
@@ -134,10 +142,15 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
   last.set(s, { eye, look: light, at: s.ride.at })
   const [x, y, z, dark] = tread(c)
   const him: V3 = c.fall ? lift(shot.aim) : [x, y + CLIMB, z]
+  const tells = c.fall || c.menu ? undefined : toldNow(c), mark = tells && markOf(c, tells)
+  const it: State = { ...s, night: (s.night ?? 0) + shot.night, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } }
+  if (mark) marked(it, mark)
   return {
-    eye, alone: true, look: light,
-    s: { ...s, night: (s.night ?? 0) + shot.night, ride: { ...s.ride, at: him, air: -9 * Math.log(Math.max(1e-3, dark)) } },
-    others: (m) => up(m, () => company(m, c, mine, shot)),
+    eye, alone: true, look: light, s: it,
+    others: (m) => {
+      up(m, () => company(m, c, mine, shot))
+      if (mark?.lands) crumbs(m, mark.lands, mark.much, eye.at)
+    },
     him: (m, shot) => he(m, s, c, mine, shot),
   }
 }

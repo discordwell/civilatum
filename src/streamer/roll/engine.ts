@@ -284,7 +284,12 @@ function roll(s: State, i: Input) {
   // Space crouches; letting go jumps, on the ground or a blink after it. In the air it is only held. Over a gap he has fallen
   // into before, it lets go by itself while there is still time.
   const last = s.charge > 0 && !s.jumping && s.air > T.grace - dt && s.air <= T.grace && missed(s).times > 0
-  if (i.jump && !last) s.charge = clamp(s.charge + dt / feel.crouch)
+  if (i.jump && !last) {
+    const was = s.charge
+    s.charge = clamp(was + dt / feel.crouch)
+    // No deeper than this: one hears it, and it glints on his helmet.
+    if (was < 1 && s.charge >= 1 && !s.air) record(s, 'cocked', 1)
+  }
   else if (s.charge > 0) {
     if (!s.jumping && s.air <= T.grace) letGo(s)
     else s.letGo = s.tick

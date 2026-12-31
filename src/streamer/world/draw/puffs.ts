@@ -1,7 +1,7 @@
 // The soft things: dust, spray, wind, the smear a skid leaves, and the bright strip where the gap comes round. All of it out of fx/, laid into the light of the
 // picture after the world and he are in it, and before the lens looks at it (paint.ts): thin where it touches something, never before his face.
 import type { V3 } from '../../deadwatch/ending/mesh'
-import { fxOf, softNow, type Fx } from '../fx/memory'
+import { fxOf, softNow, type Fx, type Lands } from '../fx/memory'
 import type { Cone, State } from '../types'
 import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
@@ -162,7 +162,7 @@ in float deep;
 uniform highp sampler2D depth;
 uniform sampler2DArray marks;
 uniform vec2 size;
-uniform vec3 now;    // where in the strip it is best; how hot it is; 1 for the strip, 0 for a rut
+uniform vec3 now;    // where in the strip it is best; how hot it is; 1 for the strip, 0 for a rut, 2 for the ring where he comes down
 out vec4 color;
 ${LIGHT}
 void main(){
@@ -170,6 +170,14 @@ void main(){
   // Only on the ground itself: over it stand blades, and whatever has been rolled there since.
   float a=tint.a*(1.-smoothstep(.25+.03*deep,.6+.07*deep,abs(world-deep)));
   float x=abs(q.y);
+  if(now.z>1.5){
+    // As large as his cheese lies: a ring, and what is in it paler; crouched all the way there is a second one round it.
+    float r=length(vec2(q.x*2.-1.,q.y));
+    float ring=smoothstep(.56,.62,r)*(1.-smoothstep(.72,.78,r)), more=smoothstep(.88,.91,r)*(1.-smoothstep(.96,1.,r))*now.x;
+    a*=clamp(ring+more+(1.-smoothstep(.5,.6,r))*(.18+.3*now.y),0.,1.);
+    color=vec4(packed(lin(mix(tint.rgb,vec3(1.,1.,.92),.5*now.y))*(1.1+1.2*now.y)),a);
+    return;
+  }
   if(now.z>0.){
     float edge=(1.-smoothstep(.86,1.,x))*smoothstep(0.,.05,q.x)*(1.-smoothstep(.95,1.,q.x));
     float rim=smoothstep(.72,.84,x)+(1.-smoothstep(.0,.07,abs(q.x-now.x)))*.9;
@@ -191,6 +199,8 @@ const MOST = 480
 const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
 export interface Shades { sharp: Target; tiles(): WebGLTexture | null }
+/** The colour of the strip and of the ring. */
+const GOLD = [1, 0.8, 0.22]
 /** How high over his foot it may be before him: over that is he himself. */
 const FACE = 1.1
 
@@ -284,9 +294,14 @@ export function puffs(gl: GL) {
     }
     return n
   }
-  function strip({ line, side, much }: NonNullable<Fx['now']>): number {
+  /** Where he comes down: a square on the ground, as the shader wants it, for a ring in it. */
+  const RING = 1.25
+  function round({ way, ahead, side }: Lands): V3[] {
+    const at = way.at(-1)!
+    return Array.from({ length: 7 }, (_, i): V3 => { const d = (i / 3 - 1) * RING; return [at[0] + ahead[0] * d, at[1] + ahead[1] * d, at[2] + ahead[2] * d] })
+  }
+  function strip({ line, side, much }: Pick<NonNullable<Fx['now']>, 'line' | 'side' | 'much'>, c: readonly number[] = GOLD): number {
     let n = 0
-    const c = [1, 0.8, 0.22]
     for (let i = 1; i < line.length; i++) {
       const [a, b, u, v] = [line[i - 1]!, line[i]!, (i - 1) / (line.length - 1), i / (line.length - 1)]
       for (const [p, x, w] of [[a, -1, u], [a, 1, u], [b, 1, v], [a, -1, u], [b, 1, v], [b, -1, v]] as const)
@@ -345,6 +360,13 @@ export function puffs(gl: GL) {
         const n = strip(fx.now)
         send(k.flat, g, n * FLOOR)
         gl.drawArrays(gl.TRIANGLES, 0, n)
+        const { lands, much } = fx.now
+        if (lands?.over) {
+          gl.uniform3f(k.floor.at('now'), lands.full >= 1 ? 1 : 0, fx.now.hot >= 1 ? 1 : 0.25, 2)
+          const m = strip({ line: round(lands), side: lands.side, much })
+          send(k.flat, g, m * FLOOR)
+          gl.drawArrays(gl.TRIANGLES, 0, m)
+        }
       }
       const n = gather(fx, s, view, cones)
       if (n) {

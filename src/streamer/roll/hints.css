@@ -1,55 +1,35 @@
-.roll-keys {
-  position: absolute;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  pointer-events: none;
-  transition: opacity 0.12s;
-}
-.roll-keys.off { opacity: 0 }
-.roll-keys li {
-  padding: 6px 12px 9px;
-  font: 750 15px / 1.35 'Archivo Variable', system-ui, sans-serif;
-  color: #fff1cf;
-  background: rgb(37 29 49 / 0.82);
-  border-radius: 10px;
-}
 /* The same keys as out on the island (places/plate/opening.css). */
-.roll-keys kbd, .roll-save {
-  font: 800 1em / 1.2 'Archivo Variable', system-ui, sans-serif;
-  text-align: center;
+.roll-keys { position: absolute; inset: 0; pointer-events: none; font: 800 clamp(17px, 4.6cqh, 34px) / 1 'Archivo Variable', system-ui, sans-serif }
+.roll-keys > span { position: absolute; translate: -50% -50% }
+.roll-keys kbd {
+  display: grid;
+  place-items: center;
+  min-width: 1.95em;
+  height: 1.85em;
+  padding: 0 0.3em;
+  font: inherit;
   color: #342d3d;
   background: #f6efdc;
   border: 2px solid #302035;
-}
-.roll-keys kbd {
-  display: inline-block;
-  min-width: 1.75em;
-  padding: 0.16em 0.45em;
   border-radius: 0.42em;
-  box-shadow: 0 0.2em 0 #b8ab8c, 0 0.2em 0 2px #302035;
+  box-shadow: 0 0.26em 0 #b8ab8c, 0 0.26em 0 2px #302035;
 }
-.roll-keys kbd + kbd { margin-left: 4px }
-/* Nothing else helps now: large, and its key goes down and up. */
-.roll-keys li[data-now] { zoom: 1.6 }
-.roll-keys li[data-now] kbd { animation: roll-press 0.9s infinite }
-@keyframes roll-press {
-  0%, 35%, 100% { transform: none }
-  45%, 75% { transform: translateY(0.16em); box-shadow: 0 0.04em 0 #b8ab8c, 0 0.04em 0 2px #302035 }
+/* It pulls the way he has to lean, away from him. */
+.roll-save { transition: scale 0.1s; animation: roll-pulls 0.42s ease-in-out infinite alternate }
+.roll-save[data-way='-1'] { --pull: -0.34em }
+.roll-save[data-way='1'] { --pull: 0.34em }
+@keyframes roll-pulls { to { transform: translateX(var(--pull)) } }
+/* The one that is down is the right one. */
+.roll-save[data-now] { animation: none; transform: translateX(var(--pull)) }
+.roll-save[data-now] kbd { background: #ffbd17; translate: 0 0.2em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }
+.roll-space { font-size: 0.72em }
+.roll-space kbd { padding: 0 1em }
+/* Now down with it, and it stays down; and up. */
+.roll-space[data-does='hold'] kbd { animation: roll-holds 0.9s ease-in-out infinite }
+@keyframes roll-holds {
+  0%, 12% { translate: 0 0; box-shadow: 0 0.26em 0 #b8ab8c, 0 0.26em 0 2px #302035 }
+  26%, 100% { translate: 0 0.2em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }
 }
-/* He tips: the one key that saves him, under him. */
-.roll-save {
-  position: absolute;
-  left: 38%;
-  bottom: 13%;
-  min-width: 1.5em;
-  padding: 0.18em 0.42em;
-  font-size: 34px;
-  border-radius: 0.36em;
-  box-shadow: 0 0.2em 0 #b8ab8c, 0 0.2em 0 2px #302035;
-  animation: roll-press 0.36s infinite;
-}
-@media (prefers-reduced-motion: reduce) { .roll-keys li[data-now] kbd, .roll-save { animation: none } }
+.roll-space[data-now] kbd { animation: none; background: #ffbd17; translate: 0 0.2em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }
+.roll-space[data-does='go'] kbd { animation: none; background: #fffbe9; translate: 0 -0.3em; scale: 1.16; box-shadow: 0 0.5em 0 #b8ab8c, 0 0.5em 0 2px #302035, 0 0 1em 0.3em rgb(255 214 90 / 0.8) }
+@media (prefers-reduced-motion: reduce) { .roll-save, .roll-space[data-does='hold'] kbd { animation: none } }
