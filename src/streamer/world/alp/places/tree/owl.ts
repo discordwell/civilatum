@@ -55,7 +55,7 @@ function face(s: Sink, f: Frame): void {
   skin(s, 36, 22, (u, v) => { const w = u * Math.PI * 2, b = v * Math.PI, c = -Math.cos(b), q = Math.sin(b), y = c > 0 ? c * 0.62 : c * 0.8; return p(Math.cos(w) * q * 0.98, 0.5 + y * 1.12, Math.sin(w) * q * 1.26) }, { c: (u, v) => { const front = Math.cos(u * Math.PI * 2), dot = rise(0.35, 0.6, hills(u * 26, v * 15, 4)); return front > 0.45 ? mixed(PALE, BROWN, 0.35 + 0.3 * hills(u * 30, v * 12, 5)) : mixed(BROWN, WHITE, dot * 0.7) }, stuff: ALP.feather, flip: true })
   // The white brow that makes her look so strict.
   for (const k of [-1, 1]) skin(s, 10, 3, (u, v) => { const a = u, y = 0.98 + 0.1 * a - 0.15 * v - 0.16 * a * a; return p(0.93 - 0.26 * a * a + 0.1 * Math.sin(v * Math.PI), y, k * (0.04 + 0.86 * a)) }, { c: () => WHITE, stuff: ALP.feather, flip: k > 0 })
-  lathe(s, p(0.94, 0.46, 0), [f.x[0] * 0.55 - f.y[0], f.x[1] * 0.55 - f.y[1], f.x[2] * 0.55 - f.y[2]], [[-0.1, 0.02], [-0.02, 0.1], [0.1, 0.095], [0.24, 0.05], [0.3, 0.01]], hex(0xb3a455), ALP.horn, { segs: 10 })
+  lathe(s, p(0.94, 0.46, 0), [f.x[0] * 0.55 - f.y[0], f.x[1] * 0.55 - f.y[1], f.x[2] * 0.55 - f.y[2]], [[-0.1, 0.02], [-0.02, 0.1], [0.1, 0.095], [0.24, 0.05], [0.3, 0.01]], hex(0x7d6238), ALP.horn, { segs: 10 })
 }
 /** One of her eyes, `k` on which side: rings of fine feathers round it, the eye itself, and the lid, which comes from above. */
 function eye(s: Sink, f: Frame, k: number, open: number): void {
