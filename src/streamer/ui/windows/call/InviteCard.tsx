@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react'
 import { GUESTS, INBOX_TEXT, MAIL_BY_ID } from '../../../content/mail'
 import { Vtuber } from '../../../senses/vtuber/Vtuber'
+import { afterwards } from '../../../sim/afterwards'
 import { timeLeft } from '../../../sim/systems/inbox'
 import type { GameState } from '../../../sim/types'
 import { fmtTimer } from '../../format'
@@ -31,7 +32,7 @@ export function InviteCard({ s, loud }: { s: GameState; loud: boolean }) {
       </div>
       <b className="big">{INBOX_TEXT.invite.line.replace('{name}', g.id)}</b>
       <span className="brings">
-        {INBOX_TEXT.invite.title}
+        {afterwards(s) ? INBOX_TEXT.invite.after : INBOX_TEXT.invite.title}
         <em>{t === 'tomorrow' ? '' : fmtTimer(t)}</em>
       </span>
       <div className="sm-yesno">

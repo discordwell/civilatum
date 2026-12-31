@@ -1,4 +1,5 @@
-import type { State } from '../../../types'
+import type { Beat } from '../../../isle/beat'
+import type { State, V3 } from '../../../types'
 
 // What the road remembers of whoever rides down it against the clock, and of whoever has sent him a ride. All of it is in the State, so that the film tells it again.
 
@@ -40,6 +41,8 @@ export interface Other {
   /** The tick at which the address was opened, until that ride is over. */
   opened?: number
 }
+/** What he has taken along off the line: one sock over his eyes, or all of it; which figure of his time, how far to the right of the middle he went through; and once it has come off him, when, where, and how he went. */
+export interface Took { tick: number; what: 'sock' | 'line'; i: number; figure: string; right: number; off: { tick: number; at: V3; yaw: number; v: number } | null }
 /** Both are down, or one of them is and he is the one who plays. */
 export interface Over { tick: number; how: 'won' | 'lost' | 'tied' }
 
@@ -58,6 +61,8 @@ export interface Me {
   before: number
   other: Other | null
   over: Over | null
+  took?: Took | null
+  beat?: Beat
 }
 /** Null as long as nobody has fetched what belongs to it (index.ts). */
 export const meOf = (s: State): Me | null => { const me = s.cast[RIVAL] as Partial<Me> | undefined; return me?.rows ? (me as Me) : null }

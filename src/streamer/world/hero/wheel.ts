@@ -17,6 +17,7 @@ import { over } from './act'
 import { clears, holds, seen, trails } from './arms'
 import { balances, LOW, saved, slipped } from './balance'
 import { boarded, welcomes } from './boards'
+import { posed } from './worn'
 import { bird } from './bird'
 import { bone, bounds } from './bones'
 import { bored, hums, recovers, type Idles } from './bored'
@@ -74,7 +75,8 @@ function hears(p: Pose, s: State, foot: Frame) {
   let [u, at]: [number, V3 | null] = [0, null]
   for (let i = s.moments.length - 1; i >= 0 && s.tick - s.moments[i]!.tick < 44; i--) {
     const e = s.moments[i]!
-    if (e.kind in SAID || len(sub(e.at, foot.o)) > 22) continue
+    // A bell one hears from the other end of the alp.
+    if (e.kind in SAID || (len(sub(e.at, foot.o)) > 22 && !e.kind.startsWith('bell-'))) continue
     // One noise after the other: the ears stay up.
     const k = between(s.tick - e.tick, 0, 44, 5)
     if (k > u) [u, at] = [k, e.at]
@@ -212,6 +214,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const { planted, cap, star, steps } = action(p, s, r, w, eye, pitch, foot)
   if (!r.air && !steps) keepsHisFace(p, eye, pitch, s.hats.length)
   if (has('mouseMissing')) return sign(m, s, foot)
+  posed(p, s)
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
   const his = scale(foot, size * grown(s))

@@ -1,13 +1,15 @@
-import { add, box, cross, hex, tube, turned, unit } from '../../../deadwatch/ending/mesh'
+import { add, along, box, clamp, cross, hex, smooth, tube, turned, unit } from '../../../deadwatch/ending/mesh'
 import { at as turnedAt, lathe } from '../../../roll/props/kit'
 import { duck as bird } from '../../cast'
 import { hash } from '../../land/noise'
 import { say } from '../../ride'
+import { wrap } from '../../ride/tuning'
 import { STUFF, type Actor, type Frame, type Sink, type State, type V3, type Wheel } from '../../types'
+import { behind, LINE } from './finish'
 import { across, find, LIPS, LONG, on } from './line'
 
 // A rubber duck on a soap dish. It is always a little in front of him, and looks round whether he still comes; whoever gets past it hears what it thinks of that. The next time it is
-// waiting at the top again.
+// waiting at the top again. If it was down first it sits under the washing already and dries itself; and whoever was faster than it gets its dish thrown after him.
 
 const ID = 'runner.duck'
 /** `under`: it is under the rug and pushes somebody on cardboard, who rides in its place (rival/puts.ts). */
@@ -32,6 +34,8 @@ export interface Duck {
   shoved: number
   /** Beyond the end of the road it slides out onto the meadow: where it is there, and which way it looks. */
   out: { at: V3; yaw: number } | null
+  /** Its dish, on its way after him: since when, from where, to where. */
+  dish?: { tick: number; from: V3; to: V3 } | null
   /** Bubbles it has lost: where, and when. */
   suds: { at: V3; tick: number; k: number }[]
 }
@@ -40,6 +44,8 @@ const WAITS = { s: 3.5, u: 1.9 }, AHEAD = 10, FAST = 11.5, SLOW = 5
 /** Once he is past it, it falls back so far, behind the eye, and on the side on which nobody looks through it. */
 const BEHIND = -15, ASIDE = -2.7
 const G = 14.5, DT = 1 / 60, LIVES = 80
+/** Where it sits down, under the right end of the line; and ticks its dish is in the air, and rocks until it lies. */
+const SEAT = behind(LINE.far - 1.6, 4.7), FLIES = 46, ROCKS = 70
 
 const placeOf = (me: Duck): Frame => {
   if (me.out) return turned([me.out.at[0], me.out.at[1] + 0.06, me.out.at[2]], me.out.yaw)
@@ -87,10 +93,22 @@ export const duck: Actor<Duck> = {
     }
     if (me.does === 'done') {
       const o = me.out
+      const t = s.tick - me.since, gone = o ? Math.hypot(SEAT[0] - o.at[0], SEAT[2] - o.at[2]) : 0
+      if (me.passed && !me.dish && t === 26 && o && r.kind === 'wheel' && !s.fall) {
+        const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], ahead = 5 + r.v * FLIES * DT, x = r.at[0] + c * ahead - n * 2.3, z = r.at[2] + n * ahead + c * 2.3
+        me.dish = { tick: s.tick, from: [o.at[0], o.at[1] + 1, o.at[2]], to: [x, (w.solid.under(x, r.at[1] + 3, z)?.y ?? r.at[1]) + 0.02, z] }
+        me.quack = 1
+        say(s, 'quack', 3, o.at, 1, 'runner')
+      }
+      if (me.dish && s.tick === me.dish.tick + FLIES) say(s, 'lid', 3, me.dish.to, 1)
+      if (o && !me.passed && t % 24 === 0 && me.v < 0.3 && far < 18) say(s, 'brush', 1, o.at, 0.6)
       if (o && me.v > 0.05) {
-        // Round to the right and out of everybody's way, until the grass has stopped it.
-        me.v = Math.max(0, me.v - (2.2 + me.v * 0.5) * DT)
-        o.yaw -= 0.9 * Math.min(1, me.v / 4) * DT
+        // Under the line it sits down and turns to the road; or the grass has stopped it.
+        if (me.passed) me.v = Math.max(0, me.v - (5 + me.v * 1.5) * DT), (o.yaw -= 0.9 * Math.min(1, me.v / 4) * DT)
+        else {
+          me.v = gone < 0.35 ? 0 : Math.min(me.v, 0.5 + gone * 2.6)
+          o.yaw += clamp(wrap(Math.atan2(o.at[2] - SEAT[2], SEAT[0] - o.at[0]) - o.yaw), -0.07, 0.07)
+        }
         const [x, z] = [o.at[0] + Math.cos(o.yaw) * me.v * DT, o.at[2] - Math.sin(o.yaw) * me.v * DT]
         o.at = [x, w.solid.under(x, o.at[1] + 1.5, z)?.y ?? o.at[1], z]
       }
@@ -137,16 +155,20 @@ export const duck: Actor<Duck> = {
     if (me.s >= LONG - 0.5) {
       to(me, s, 'done')
       me.out = { at: [f.o[0], f.o[1], f.o[2]], yaw: on(LONG).yaw }
+      me.dish = null
       say(s, 'quack', 1, f.o, 0.5, 'runner')
     }
   },
   draw(me, sink, s, shot) {
     if (me.does === 'under') return
     const f = placeOf(me), far = Math.hypot(f.o[0] - shot.at[0], f.o[1] - shot.at[1], f.o[2] - shot.at[2])
-    const g = turnedAt(f, [0, 0, 0], 0, me.lean, me.does === 'rides' ? -0.06 : 0)
-    dish(sink, g)
+    const sits = me.does === 'done' && !me.passed && me.v < 0.3, dries = sits && far < 60 ? Math.sin(s.tick * 0.42) : 0
+    const g = turnedAt(f, [0, me.dish ? -0.2 : 0, 0], sits ? 1.9 * smooth((s.tick - me.since - 60) / 40) + 0.06 * dries : 0, me.lean, me.does === 'rides' ? -0.06 : 0)
+    if (!me.dish) dish(sink, g)
+    else thrown(sink, me.dish, s.tick)
     const cross_ = me.passed > 0, flaps = cross_ && s.tick - me.passed < 80 ? 0.5 + 0.5 * Math.sin(s.tick * 0.7) : me.y > 0.4 ? 0.9 : 0
-    bird(sink, turnedAt(g, [-0.1, 0.28, 0]), { look: me.look + (cross_ && s.tick - me.passed < 80 ? Math.sin(s.tick * 0.5) * 0.35 : 0), quack: me.quack > 0.15 ? Math.abs(Math.sin(me.quack * 14)) : 0, flap: flaps,  far: far > 55 ? 1 : 0, nod: me.does === 'rides' ? -0.1 : 0 })
+    bird(sink, turnedAt(g, [-0.1, 0.28, 0]), { look: me.look + (cross_ && s.tick - me.passed < 80 ? Math.sin(s.tick * 0.5) * 0.35 : 0), quack: me.quack > 0.15 ? Math.abs(Math.sin(me.quack * 14)) : 0, flap: flaps,  far: far > 55 ? 1 : 0, nod: me.does === 'rides' ? -0.1 : dries ? 0.12 : 0, mien: me.dish || cross_ ? { brow: -0.8 } : undefined })
+    if (dries) towel(sink, turnedAt(g, [-0.1, 0.28, 0]), dries)
     if (far > 80) return
     for (const b of me.suds) {
       const t = (s.tick - b.tick) / LIVES, k = 0.05 + 0.09 * hash(b.k, 2, 92), size = k * Math.min(1, t * 9) * (t > 0.92 ? 1.35 : 1)
@@ -154,6 +176,18 @@ export const duck: Actor<Duck> = {
       sudsAt(sink, o, size)
     }
   },
+}
+
+/** Behind its neck, to and fro. */
+function towel(s: Sink, f: Frame, u: number): void {
+  const at = (x: number, y: number, z: number): V3 => add(add(add(f.o, f.x, x), f.y, y), f.z, z + 0.34 * u)
+  for (const [k, c] of [[0, hex(0xfff3dc)], [0.13, hex(0xd8452f)], [0.26, hex(0xfff3dc)]] as const) tube(s, along([at(0.55, 0.62 + k, -0.86), at(0.1, 0.95 + k, -0.78), at(-0.32, 1.14 + k, -0.4), at(-0.42, 1.16 + k, 0), at(-0.32, 1.14 + k, 0.4), at(0.1, 0.95 + k, 0.78), at(0.55, 0.62 + k, 0.86)], () => 0.085, f.y), { c, stuff: STUFF.cloth, segs: 6 })
+}
+/** Through the air it turns like a plate, comes down on its edge, and rocks round and round until it lies. */
+function thrown(s: Sink, { tick, from, to }: NonNullable<Duck['dish']>, now: number): void {
+  const t = now - tick, u = Math.min(1, t / FLIES), v = clamp((t - FLIES) / ROCKS), tip = u < 1 ? 0.35 + 0.15 * Math.sin(t * 0.2) : 0.62 * (1 - v) ** 1.5, a = t * (u < 1 ? 0.55 : 0.5 + 0.5 * v), high = u < 1 ? 4 * 3.1 * u * (1 - u) : tip * 0.95
+  const o: V3 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + high, from[2] + (to[2] - from[2]) * u], y = unit([Math.cos(a) * Math.sin(tip), Math.cos(tip), Math.sin(a) * Math.sin(tip)]), x = unit(cross(y, [Math.sin(t * 0.3), 0, Math.cos(t * 0.3)]))
+  dish(s, { o, x, y, z: cross(x, y) })
 }
 
 const PORCELAIN = hex(0xf3efe6), RIM = hex(0x7fc4c9)

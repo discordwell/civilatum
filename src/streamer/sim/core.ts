@@ -4,21 +4,22 @@ import type { Action, GameEvent, GameState, System, SystemId } from './types'
 import { TICK_SEC } from './types'
 import { emit } from './util'
 import { clockSystem, standsStill } from './systems/clock'
-import { deskSystem } from './systems/desk'
+import { deskSystem, goesOnDesk } from './systems/desk'
 import { sensesSystem } from './systems/senses'
 import { audienceSystem } from './systems/audience'
 import { moneySystem } from './systems/money'
 import { chatSystem } from './systems/chat'
 import { gachaSystem } from './systems/gacha'
 import { deadwatchSystem } from './systems/deadwatch'
-import { inboxSystem } from './systems/inbox'
+import { goesOnMail, inboxSystem } from './systems/inbox'
 import { guestsSystem } from './systems/guests'
-import { buildSystem } from './systems/build'
-import { agentsSystem } from './systems/agents'
+import { buildSystem, goesOnBuilt } from './systems/build'
+import { agentsSystem, restsNow } from './systems/agents'
 import { introSystem } from './systems/intro'
 import { happeningSystem } from './systems/happening'
 import { lightsSystem } from './systems/lights'
 import { stuffSystem } from './systems/stuff'
+import { openShop, shopSystem } from './systems/shop'
 import type { EndReason } from './systems/clock/types'
 
 /** Saves also check the state's shape, so a field change needs no bump; a change of meaning does. */
@@ -47,6 +48,7 @@ export const SYSTEMS: System[] = [
   happeningSystem, // after the guests, whose days it leaves alone, and after chat, into which it writes
   lightsSystem, // after the senses and the games, whose moments turn them on
   stuffSystem, // it waits until nobody else wants him
+  shopSystem, // after all he can do: people write about it
   introSystem, // last: it watches what the others did
 ]
 
@@ -120,6 +122,19 @@ function nextDay(s: GameState): void {
   emit(s, { type: 'clock/offline', day: c.day })
 }
 
+/**
+ * (user, 2026-12-31) "Anyhow, you can continue playing". From the card after Publish into the next day: the same channel, chat, fans, money and things, and
+ * nothing left to build. The score was taken as he pressed.
+ */
+function goOn(s: GameState): void {
+  openShop(s)
+  goesOnBuilt(s)
+  restsNow(s)
+  goesOnDesk(s)
+  goesOnMail(s)
+  nextDay(s)
+}
+
 /** The day's transitions, which call every system. False for any other action. */
 function handleCore(s: GameState, a: Action): boolean {
   switch (a.type) {
@@ -131,6 +146,9 @@ function handleCore(s: GameState, a: Action): boolean {
       return true
     case 'clock/skipTutorial':
       if (s.clock.phase === 'offline' && s.clock.day === 1) nextDay(s)
+      return true
+    case 'clock/goOn':
+      if (s.clock.phase === 'won') goOn(s)
       return true
     case 'clock/nextDay':
       if (s.clock.phase === 'summary') nextDay(s)

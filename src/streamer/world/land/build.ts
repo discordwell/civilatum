@@ -77,7 +77,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   const waters: Water[] = [...(map.waters ?? []), ...map.places.flatMap((p) => p.waters ?? [])]
   const wet = (x: number, z: number): number => {
     let y = (map.sea ?? -Infinity) + 0.7
-    for (const w of map.waters ?? []) if (w.y + BANKS > y && w.inside(x, z)) y = w.y + BANKS
+    for (const w of map.waters ?? []) if ((w.at || w.y + BANKS > y) && w.inside(x, z)) y = Math.max(y, (w.at?.(x, z) ?? w.y) + BANKS)
     return y
   }
   const laid = new Laid()
@@ -107,10 +107,10 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
     yield* rest('paint')
   }
   const dry = new Float32Array(side * side).fill(9)
-  for (const { box: [x0, z0, x1, z1] = [-map.half, -map.half, map.half, map.half], y, inside } of map.waters ?? []) {
+  for (const { box: [x0, z0, x1, z1] = [-map.half, -map.half, map.half, map.half], y, at, inside } of map.waters ?? []) {
     const on = (v: number) => Math.min(side - 1, Math.max(0, Math.round((v + map.half) / cell)))
     for (let j = on(z0); j <= on(z1); j++) {
-      for (let i = on(x0); i <= on(x1); i++) if (inside(i * cell - map.half, j * cell - map.half)) dry[j * side + i] = land.y[j * side + i] - y
+      for (let i = on(x0); i <= on(x1); i++) if (inside(i * cell - map.half, j * cell - map.half)) dry[j * side + i] = land.y[j * side + i] - (at?.(i * cell - map.half, j * cell - map.half) ?? y)
       yield* rest('water')
     }
   }

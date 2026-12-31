@@ -2,9 +2,11 @@
 // was, one line about it, how far the game and the next guest have come, and Go live.
 import type { CSSProperties } from 'react'
 import { tierAt } from '../../builds/ladder'
-import { BUILD_NIGHTS, CLIP_NAMES, DAY_RECEIPT, GUEST_NIGHTS, HAPPENING_NIGHTS, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
+import { AFTER_CLIPS, AFTER_NIGHTS, AFTER_NIGHT_OF } from '../../content/after'
+import { BUILD_NIGHTS, CLIP_NAMES, DAY_RECEIPT, FINISHED_TEXT, GUEST_NIGHTS, HAPPENING_NIGHTS, SUMMARY_TEXT, TURN_LINES } from '../../content/screens'
 import type { TurnWhen } from '../../content/screens'
 import { useChannel } from '../../identity/record'
+import { afterwards } from '../../sim/afterwards'
 import { dayOne } from '../../sim/dayOne'
 import { TOTAL_POINTS, unstamped } from '../../sim/systems/build'
 import { clockLabel } from '../../sim/systems/clock'
@@ -52,6 +54,14 @@ function moneyGone(s: GameState): boolean {
   return isBroke(s) || s.money.balance < perSec * 60
 }
 
+/** His game is out: what the night says of a day on which nothing was made. */
+function afterLine(s: GameState, when: TurnWhen): string {
+  if (when === 'died' || when === 'diedIdle') return AFTER_NIGHT_OF.died
+  if (when === 'guests') return AFTER_NIGHT_OF.guests
+  const same = when === 'quiet' || when === 'quietIdle' || when === 'bigSpend' || when === 'brokeDown' || when === 'betterDay'
+  return same ? AFTER_NIGHTS[(s.clock.day - s.shop.from!) % AFTER_NIGHTS.length]! : TURN_LINES[when]
+}
+
 /** The one funny line: what defined the day, the first case that holds (content/screens.ts TURN_LINES). */
 export function turnLine(s: GameState): string {
   const a = s.audience.today
@@ -82,7 +92,8 @@ export function turnLine(s: GameState): string {
   const when = cases.find(([, holds]) => holds)![0]
   const guests = s.guests.today.guests
   const own = when === 'tierUp' ? BUILD_NIGHTS[tierAt(s.audience.inputs.progress * 10_000)] : when === 'guests' && guests.length === 1 ? GUEST_NIGHTS[guests[0]!] : when === 'happening' ? HAPPENING_NIGHTS[happened!.kind] : null
-  return fill(own ?? TURN_LINES[when], {
+  return fill(own ?? (afterwards(s) ? afterLine(s, when) : TURN_LINES[when]), {
+    copies: fmtInt(s.shop.today.copies),
     clock: clockLabel(s.clock.sec),
     amount: fmtMoney(s.inbox.today.scammed),
     build: buildOf(s.audience.inputs.progress),
@@ -118,14 +129,15 @@ export function facts(s: GameState): [label: string, value: string][] {
 }
 
 /** The day's till slip. */
-export const receipt = (s: GameState): DayReceipt => dayReceipt(s.money.today, s.clock.day, boughtOn(s, s.clock.day))
+export const receipt = (s: GameState): DayReceipt => dayReceipt(s.money.today, s.clock.day, boughtOn(s, s.clock.day), afterwards(s) ? s.shop.today.copies : undefined)
 
 /**
  * The clip of the day: its name and its time, or its time alone for a moment with no name (play-first10: "Moment,
  * 3:40 PM" named nothing).
  */
-export function clipLine(clip: { kind: string; sec: number }, day = 2): string {
-  const name = CLIP_NAMES[clip.kind]
+export function clipLine(clip: { kind: string; sec: number }, day = 2, after = false): string {
+  const own = after ? AFTER_CLIPS[clip.kind] : undefined
+  const name = own ? own[day % own.length] : CLIP_NAMES[clip.kind]
   // The first day has no clock on the desk until its last hour: "2:44 PM" was news to somebody there (2026-12-29).
   if (name && day === 1) return name
   return name ? `${name}, ${clockLabel(clip.sec)}` : clockLabel(clip.sec)
@@ -187,7 +199,7 @@ function pivotLine(s: GameState): string | null {
 
 /** With every point in, what is left to do: the tests, or only Publish. */
 function builtLine(s: GameState): string | null {
-  if (s.build.points < TOTAL_POINTS) return null
+  if (afterwards(s) || s.build.points < TOTAL_POINTS) return null
   const left = unstamped(s).length
   const T = SUMMARY_TEXT
   return left === 0 ? T.builtAll : left === 1 ? T.builtOne : fill(T.built, { left: `${left} features` })
@@ -197,6 +209,7 @@ export function SummaryScreen() {
   const s = useGame()
   const a = s.audience.today
   const g = s.guests
+  const got = s.shop.stood?.got
   const clip = a.clip
   const next = (): void => act({ type: 'clock/nextDay' })
   const ready = useScreenKeys((e) => {
@@ -229,7 +242,7 @@ export function SummaryScreen() {
           <ClipPicture s={s} />
           <p className="sm-cap-line" data-clip>
             <b>{SUMMARY_TEXT.clip}</b>
-            {clip ? clipLine(clip, s.clock.day) : SUMMARY_TEXT.noClip}
+            {clip ? clipLine(clip, s.clock.day, afterwards(s)) : SUMMARY_TEXT.noClip}
           </p>
           {clip && <i className="sm-playhead" style={{ animationDuration: `${clipSec(s)}s` }} />}
         </div>
@@ -253,7 +266,7 @@ export function SummaryScreen() {
         </div>
         <div className="next">
           {/* All of it: under the name of the build of the day it stood at 6%, and on the desk that build's own bar at 65 (a newcomer, 2026-12-29). */}
-          {!dayOne(s) && <Grow name={`${PROJECT}, ${pct(s.audience.inputs.progress)}%`} was={pct(a.openProgress)} now={pct(s.audience.inputs.progress)} />}
+          {afterwards(s) ? got?.unit && <Grow name={fill(FINISHED_TEXT.got, { ...got, unit: got.unit })} was={0} now={Math.round((100 * got.have) / got.need)} /> : !dayOne(s) && <Grow name={`${PROJECT}, ${pct(s.audience.inputs.progress)}%`} was={pct(a.openProgress)} now={pct(s.audience.inputs.progress)} />}
           {!dayOne(s) && (g.meter >= 25 || g.invite !== 'none') && <Grow name={fill(SUMMARY_TEXT.buzz, { name: g.next })} was={0} now={Math.floor(g.meter)} guest />}
           <button className="sm-go" onClick={next} aria-disabled={!ready}>
             {SUMMARY_TEXT.next}

@@ -1,10 +1,12 @@
 // How the paint looks: every still thing, every copy, everything that moves, and he. The land and the water have a front
 // of their own (soil.ts, waves.ts). Written for the owner's Mac too: no pow, sqrt or log of less than nothing, and
 // nothing that can be zero is normalized.
+import { ALP } from '../alp/stuff'
 import { ALPINE, ALPINE_LIVE } from './alp/look'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
+import { GROWN, SWAYED } from './alp/grown'
 import { UNCUT } from './kept'
 import { AIR, MOST_PLACES } from './light'
 import { FOLIAGE, HATCH, TILES } from './marks'
@@ -15,6 +17,7 @@ import { READ } from './reading'
 import { IS } from './said'
 import { COMMON } from './shade'
 import { WIND } from './wind'
+import { WOODEN, WOODSTUFF } from './alp/grove/stuffs'
 
 /** `#if`s in the shaders ask for a style by these. */
 export const STYLES: Readonly<Record<Style, number>> = { trash: 0, grey: 1, 1985: 2, card: 3, toy: 4, sunset: 5, storm: 6, alp: 7 }
@@ -44,6 +47,7 @@ uniform float behind; // drawn as if he stood so many metres nearer: for what on
 #endif
 ${WIND}
 ${TIP}
+${SWAYED}
 out vec3 P,N,C,Q,M;
 flat out vec3 O; // where the foot of a copy stands
 flat out float S,W,own,gone_; // gone_: so much of it is out of his way, 0 to 1 (way.ts)
@@ -73,6 +77,8 @@ void main(){
 #else
   S=floor(tint.a*255.+.5);
   if(S==2.) C=C*2.-1.;
+  bool grown=S==${ALP.grown}.; // alp/grown.ts: where on its leaf it is, and how much it sways
+  if(grown) on=lay_;
 #endif
   W=-1.; L=-1.; gone_=0.;
   O=vec3(1e6);
@@ -95,7 +101,7 @@ void main(){
   if(S==${STUFF.leaves}.) p.xz+=vec2(sin(time*1.3+o.x+p.y*.4),sin(time*1.7+o.z))*.011*p.y*keyWind.w;
   Q=p*size+fract(o.xzx*.37)*7.;
   M=n;
-  on*=size;
+  if(!grown) on*=size;
   if(S==${STUFF.leaves}.){
     // Each leaf trembles by itself, at its tip.
     L=tipOf(norm.w);
@@ -109,6 +115,19 @@ void main(){
     p.xz+=blown*.1*up*min(1.,up);
     p.y-=up*over*over*.5;
   }
+#ifdef AS_ALP
+#if AS_ALP
+  // What grows on the alp gives, the top of it the most: to the wind, and to him as he passes.
+  if(S>=${ALP.petal}.&&S<=${ALP.stalk}.){
+    vec2 blown=windHere(o.xz), off=p.xz-foot.xz;
+    float up_=max(p.y-o.y,0.), away=length(off), k=(1.-smoothstep(.8,3.8,away))*(1.-smoothstep(3.5,6.,abs(p.y-foot.y-2.)));
+    p.xz+=(blown*.012+.02*vec2(sin(time*1.7+o.x+up_*.3),cos(time*1.3+o.z+up_*.3)))*up_*keyWind.w;
+    p.xz+=off/max(away,.4)*k*min(up_,3.)*.55;
+    p.y-=k*min(up_,3.)*.3;
+  }
+#endif
+#endif
+  if(grown) p+=swayed(p)*on.w/63.;
   n=ax*n.x+ay*n.y+az*n.z;
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
@@ -118,6 +137,7 @@ void main(){
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
   Q=p; M=n;
+  if(grown) p+=swayed(p)*on.w/63.;
   p.y+=swell(p.xz);
 #endif
   P=p=whither(p); N=turnedBy(n);
@@ -215,6 +235,13 @@ ${ALPINE_LIVE}
 ${ALPINE}
 #endif
 #endif
+#if AS_ALP && !defined(HERO) && !defined(LIVE)
+${GROWN}
+#endif
+#if AS_ALP && !defined(HERO)
+${WOODEN}
+${WOODSTUFF}
+#endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
  * What the light is like there, its colour and where it falls, stays.
@@ -225,7 +252,13 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
   return lit*pow(1.+k*k*k*k,.25);
 }
 void main(){
+#if AS_ALP && !defined(HERO) && !defined(LIVE)
+  if(S==${ALP.grown}.){ grown(); return; }
+#endif
   float K=S, pale=0.;
+#if AS_ALP && !defined(HERO)
+  if(wooden(color)) return;
+#endif
 #if AS_ALP
   // The alp's own stuffs (alp/stuff.ts, alp/look.ts). What is left of them here is only how the light goes on with them.
   int alp_=K>49.5&&K<99.5?int(K+.5):0;
@@ -275,8 +308,12 @@ void main(){
   vec3 way=P-eye;
   float far=length(way);
   way/=max(far,.001);
-  // A flag has a back.
+  // A flag has a back; and so have a petal and a leaf.
+#if AS_ALP
+  if(dot(n,way)>0. && (K==CLOTH||S==${ALP.petal}.||S==${ALP.leaf}.)) n=-n;
+#else
   if(dot(n,way)>0. && K==CLOTH) n=-n;
+#endif
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   if(marker) c=vec3(C.rg,C.r*1.14);
 #ifdef LIVE

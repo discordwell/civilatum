@@ -181,7 +181,7 @@ function tumble(w: World, s: State, near: readonly Near[], f: Fall): void {
   let v: V3 = [m.v[0], Math.max(m.v[1] - T.g * DT, -T.most), m.v[2]]
   let at = before(w, near, m.at, at3(m.at, v, DT))
   let spin = m.w
-  const water = waterAt(w, at[0], at[2])
+  const water = waterAt(w, at[0], at[2], at[1])
   const ground = groundAt(w, near, at[0], m.at[1] + 0.2, at[2])
   if (water !== null && at[1] < water && (!ground || ground.y < water - 0.7)) {
     if (!f.wet) say(s, 'splash', 2, [at[0], water, at[2]], clamp(-v[1] / 14))
@@ -266,7 +266,7 @@ function run(w: World, s: State, near: readonly Near[], f: Fall): void {
   const speed = Math.max(f.wet ? T.swim : T.run, far / T.soon)
   const v: V3 = [(dx / far) * speed, 0, (dz / far) * speed]
   const next = at3(m.at, v, DT)
-  const water = waterAt(w, next[0], next[2])
+  const water = waterAt(w, next[0], next[2], next[1])
   const ground = groundAt(w, near, next[0], m.at[1] + 0.4, next[2])
   const floor = Math.max(ground?.y ?? m.at[1] - T.middle, water === null ? -Infinity : water - 0.7)
   // Up a step before he is on it, and down one when he is past it.
@@ -311,7 +311,7 @@ function rollAlone(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall)
     const low = hubHeight(a.lean) * r.radius
     const [ox, oz] = f.slipped ? [f.slipped.out[0] * f.slipped.by * DT, f.slipped.out[1] * f.slipped.by * DT] : beneath(f, a)
     let at = before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT + ox, it.at[1] + vy * DT, it.at[2] + ahead[2] * a.v * DT + oz])
-    const water = waterAt(w, at[0], at[2])
+    const water = waterAt(w, at[0], at[2], at[1])
     const ground = groundAt(w, near, at[0], it.at[1] - low * 0.5 + 0.1, at[2])
     const floor = Math.max(ground?.y ?? -Infinity, water === null ? -Infinity : water - 0.55)
     let down = false
@@ -382,7 +382,7 @@ function coin(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): voi
   // Flat it needs more room than on its edge.
   const [x, , z] = aside(w, near, before(w, near, it.at, [it.at[0] + ahead[0] * a.v * DT + dx + hx * near_, it.at[1], it.at[2] + ahead[2] * a.v * DT + dz + hz * near_]), it.q, r.radius).at
   const ground = groundAt(w, near, x, it.at[1] + 0.3, z)
-  const water = waterAt(w, x, z)
+  const water = waterAt(w, x, z, it.at[1])
   const afloat = water !== null && (!ground || water - 0.2 > ground.y)
   const floor = afloat ? water - 0.35 + 0.05 * Math.sin(s.tick * 0.09) : (ground?.y ?? it.at[1] - 1)
   const h = hubHeight(a.lean) * r.radius
@@ -421,7 +421,7 @@ function comes(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): vo
 function backOn(w: World, s: State, near: readonly Near[], r: Wheel, f: Fall): void {
   const c = f.wet ? f.him.at : f.thing.at
   const ground = groundAt(w, near, c[0], c[1] + 0.5, c[2])
-  const water = waterAt(w, c[0], c[2])
+  const water = waterAt(w, c[0], c[2], c[1])
   const deep = water !== null && water - (ground?.y ?? -99) > 0.8
   const y = Math.max(ground?.y ?? c[1] - 1, water === null ? -Infinity : water - 1.05)
   // In the water he faces the cliff he was swimming at: with the ring round him he gets up it, and turned aside he would swim along it for ever.

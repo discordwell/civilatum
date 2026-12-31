@@ -1,4 +1,5 @@
 import { add, type V3 } from '../../deadwatch/ending/mesh'
+import { DANCE, GNATS } from './alp/gnats'
 import type { View } from './eye'
 import { whole, type GL, type Pass } from './gpu'
 import { AIR } from './light'
@@ -19,6 +20,9 @@ out vec2 U;
 out vec4 C;
 ${COMMON}
 ${WIND}
+#if AS_ALP
+${DANCE}
+#endif
 vec3 roll(float n){ return fract(sin(vec3(n*12.9898,n*78.233,n*37.719))*43758.5453); }
 void main(){
   float id=float(gl_InstanceID);
@@ -27,6 +31,10 @@ void main(){
   // It drifts with the wind, and each has a dance of its own.
   vec3 p=r*${BOX}.+vec3(.55,.0,.35)*t*(.5+s.x)+vec3(sin(t*.7*s.y+r.x*6.),sin(t*.5+r.y*9.)*.7,cos(t*.6*s.z+r.z*6.))*.7;
   p=mod(p-mid+${BOX / 2}.,${BOX}.)+mid-${BOX / 2}.;
+#if AS_ALP
+  bool gnat=id>=${MANY}.;
+  if(gnat) p=swarm.xyz+dance(r,s,t);
+#endif
   vec2 blown=windHere(p.xz);
   float far=length(p-eye), edge=length((p-mid)/${BOX / 2}.);
   float lit=0.;
@@ -40,6 +48,13 @@ void main(){
   float seen=lit*(.10+1.5*to*to*to)*smoothstep(.7,1.8,far)*(1.-smoothstep(.75,1.,edge))*(.4+.6*s.z)*(1.-.8*discNight.w)*film.z;
   // Before a bright sky by day there is nothing for them to light up: there they were white dots of one pixel, as on a broken screen (an art director, 2026-12-31).
   seen*=1.-.94*smoothstep(-.03,.07,way.y)*(1.-discNight.w)*smoothstep(.12,.4,bright(low));
+#if AS_ALP
+  // Out over the clouds there is no pollen, and before them it would be a hole in the picture.
+  float along_;
+  seen*=smoothstep(-2.,9.,alpEdge(p.xz,along_))*mix(1.,.35,smoothstep(-.2,-.02,way.y));
+  // They are the brighter the more they have the sun behind them, and at night they sleep.
+  if(gnat){ seen=swarm.w*(1.-discNight.w)*(.16+.84*lit)*(.3+.7*to*to)*step(.6,far); size=.045+.02*s.x; }
+#endif
   // And none is smaller than a pixel and a half: it is weaker instead.
   float least=1.5*sizes.z*far;
   seen*=min(1.,size*size/(least*least)); size=max(size,least);
@@ -63,7 +78,10 @@ void main(){
   color=vec4(packed(C.rgb),a);
 }`
 
-export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted): void {
+/** `swarm`: the gnats of the alp (alp/gnats.ts): where, and how much of them. */
+export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted, swarm?: readonly [number, number, number, number]): void {
+  const many = MANY + (swarm?.[3] ? GNATS : 0)
+  if (swarm) gl.uniform4f(p.at('swarm'), ...swarm)
   const mid: V3 = add(view.at, view.ahead, BOX * 0.42)
   gl.uniform3f(p.at('right'), ...view.right)
   gl.uniform3f(p.at('up'), ...view.up)
@@ -72,9 +90,9 @@ export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted): void {
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
   gl.depthMask(false)
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, MANY)
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, many)
   gl.depthMask(true)
   gl.disable(gl.BLEND)
-  cost.triangles += MANY
+  cost.triangles += many
   cost.calls++
 }

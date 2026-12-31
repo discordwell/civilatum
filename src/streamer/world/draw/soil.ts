@@ -12,6 +12,8 @@ import { MATTER } from './matter'
 import { COMMON } from './shade'
 import { CARDBOARD } from './surface'
 import { TREAD } from './tread'
+import { SHADES, SOWN } from './alp/glsl'
+import { SWARD } from './alp/sward'
 import { BREEZE } from './tufts'
 import { VERGE } from './verge'
 import { WIND } from './wind'
@@ -78,6 +80,9 @@ ${VERGE}
 ${FRAYS}
 #endif
 #if AS_ALP
+${SOWN}
+${SHADES}
+${SWARD}
 ${ALPINE_FLOOR}
 #endif
 vec3 tarmac(vec3 c){ return mix(vec3(dot(c,GREY3)),c,.72)*vec3(1.3,1.22,1.12); }
@@ -178,6 +183,10 @@ void main(){
     beside=ends[end_*3+2].rgb;
   }
   bool slab=!raw&&(edge<1.3||fray>0.);
+#if AS_ALP
+  // Turf has no edge like a slab's: it thins out over the earth (alp/sward.ts).
+  if(id==1.||other==1.) slab=false;
+#endif
   vec2 lean=vec2(0.), dome=vec2(0.);
   vec3 body_=vec3(0.), bit=vec3(0.,1.,0.), loose=vec3(0.);
   float side=0., crack=0., beam=1., blown=0., lit_=0.;
@@ -234,6 +243,11 @@ void main(){
   // Keep the white gully, the receipt and the exit's paper clear.
   bool pile=K==CARD||(K==PAPER&&c.r<.77&&dot(G.xz,G.xz)<9409.);
   float foil=0.;
+#if AS_ALP
+  float mat_=0.; // how much of it is turf here, and not earth
+  vec4 grown_=vec4(0.);
+  vec3 sward_=c;
+#endif
   // A pen went round it.
   float wide=max(.075+.05*(mid.r-.5),px*.55);
   float line=(1.-smoothstep(wide*.4,wide*2.6+px,edge))*(1.-smoothstep(45.,150.,far));
@@ -281,7 +295,12 @@ void main(){
     // Where a gust runs over it one sees the pale side of the grass.
     if(id==1.) {
       // Near by it is the dark between the blades; further off one looks at their tips.
+#if AS_ALP
+      // (The alp's turf is laid over all this. A card hands a shader sixteen pictures and no more, and its ground needs fifteen: that of the wind is not among them, nor what things of the island are made of.)
+      float tips=smoothstep(5.,42.,far), gust=min(length(breeze(G.xz)),1.);
+#else
       float tips=smoothstep(5.,42.,far), gust=min(length(breeze(G.xz)+windHere(G.xz)*.14),1.);
+#endif
       vec3 nap=blots(G.xz/2.3), nap2=blots(G.zx/.83);
       leafy=smoothstep(.84,.96,c.g/max(c.r,.001));
       c=lawn(c,tone)*mix(.72,1.03,tips)*(1.+.24*gust*tips)*(1.+(.34*(nap.b-.5)+.3*(nap2.b-.5)*(1.-smoothstep(20.,70.,far)))*(.5+.5*tips));
@@ -292,6 +311,10 @@ void main(){
     float ink=id==5.?.55:.8;
     c*=1.-ink*T.z*t.r*vec3(.42,.46,.36);
     c=mix(c,vec3(1.,.97,.78),ink*T.w*t.g*.42);
+#endif
+#if AS_ALP
+    if(!raw) c=sward(c,id,other==2.?beside:vec3(.5,.41,.31),G.xz,far,px,big,mid,mat_,grown_);
+    sward_=c;
 #endif
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
@@ -360,11 +383,13 @@ void main(){
     gloss=max(gloss,.62*water_);
     sheen=max(sheen,water_*water_);
     c*=over_;
+    // And over it what creeps in from the turf (alp/sward.ts).
+    c=mix(c,sward_,smoothstep(.05,.6,mat_));
   }
 #endif
 #if AS_CARD
   matter(raw||id==1.?FLAT:CARD,q,vec4(0.),0.,P,far,n,c,how);
-#elif !AS_OLD && !AS_GREY
+#elif !AS_OLD && !AS_GREY && !AS_ALP
   vec3 dx=dFdx(G), dy=dFdy(G), px_=dFdx(P), py_=dFdy(P);
   matter(raw||pile||(K==STUDS&&n.y<.55)?FLAT:K,q,vec4(0.),0.,P,far,n,c,how);
   if(pile&&!raw){
@@ -399,6 +424,10 @@ void main(){
 #ifdef SLABS
   sun*=beam;
 #endif
+#if AS_ALP
+  // Grass throws its shadow far over the path, for the sun stands low.
+  sun*=raw?1.:stemmy(P,flecks(P.xz,through_(P.xz,.05,b.xy)));
+#endif
   vec4 r=about(P,n);
   r.a*=stud.z;
 #if AS_ALP
@@ -421,12 +450,16 @@ void main(){
 #if !AS_OLD
   // A road that lies towards the sun shines.
   if(!raw&&id==5.) lit+=glow*pow(max(dot(normalize(vec3(n.x,n.y*1.0,n.z)+(blots(P.xz/1.3)-.5)*.14),halfway(way)),0.),18.)*.24*sun;
+#if AS_ALP
+  if(!raw&&mat_>0.) lit=mix(lit,swardLit(c,n,way,sun,r,far,grown_),mat_);
+#else
   if(!raw&&id==1.) {
     // A lawn is no wall: against the sun its blades shine, and at a flat angle one sees their tips.
     float s=max(dot(way,key),0.), slip=slanted(-way.y,4.);
     lit+=c*glow*sun*(.55*s*s*s+.16)*slip*vec3(1.05,1.,.6)+c*shade*slip*.5*r.a;
     lit=green(lit,sun);
   }
+#endif
 #endif
 #if !AS_OLD && !AS_GREY
   if(foil>0.) lit+=glow*sun*foil*.6*pow(max(dot(reflect(way,n),key),0.),14.);

@@ -3,7 +3,15 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
-import { tiles as alpine } from './alp/tiles'
+import { alpine } from './alp'
+import { crowns } from './alp/crown'
+import { ALP_HEAVEN } from './alp/sky'
+import { meadow } from './alp/meadow'
+import { brooks } from './alp/brook'
+import { tiles as carved } from './alp/tiles'
+import { COAT_FRAGMENT, COAT_VERTEX } from './alp/he'
+import { stuck, STUCK_FRAGMENT, STUCK_VERTEX } from './alp/stuck'
+import { groves } from './alp/grove'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -38,11 +46,13 @@ import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 import { wire } from './wire'
 
-/** A hobby room, a plan and a home computer have no grass. */
-const BARE: readonly Style[] = ['grey', 'card', '1985']
+/** A hobby room, a plan and a home computer have no grass, and the alp has its own (alp/). */
+const BARE: readonly Style[] = ['grey', 'card', '1985', 'alp']
 
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
+  /** What sticks to his cheese, on the alp (alp/stuck.ts). */
+  stuck: Pass | null
   /** Not in every style, nor on every card. */
   grass: Pass | null; flowers: Pass | null; hem: Pass | null; motes: Pass | null; above: ReturnType<typeof fromAbove>; colours: Pass | null; tube: Pass | null
 }
@@ -54,15 +64,16 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
     still: pass(gl, VERTEX, FRAGMENT, s),
     copy: pass(gl, VERTEX, FRAGMENT, [...s, 'COPY']),
     live: pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE']),
-    skin: plain?.skin ?? pass(gl, FIT, FELT, s),
+    skin: plain?.skin ?? (style === 'alp' ? pass(gl, COAT_VERTEX, COAT_FRAGMENT, s) : pass(gl, FIT, FELT, s)),
     toy: pass(gl, TOY_VERTEX, TOY_FRAGMENT, s),
+    stuck: plain ? plain.stuck : style === 'alp' ? pass(gl, STUCK_VERTEX, STUCK_FRAGMENT, s) : null,
     him: plain?.him ?? pass(gl, VERTEX, FRAGMENT, [...s, 'LIVE', 'HERO']),
     land: pass(gl, LAND_VERTEX, LAND_FRAGMENT, s),
     water: pass(gl, WATER_VERTEX, WATER_FRAGMENT, s),
     grass: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, s),
     flowers: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'FLOWER']),
     hem: BARE.includes(style) ? null : pass(gl, TUFT_VERTEX, TUFT_FRAGMENT, [...s, 'HEM']),
-    sky: plain?.sky ?? pass(gl, SKY_VERTEX, SKY, s),
+    sky: plain?.sky ?? pass(gl, SKY_VERTEX, style === 'alp' ? ALP_HEAVEN : SKY, s),
     motes: plain ? plain.motes : ['grey', '1985'].includes(style) ? null : pass(gl, MOTE_VERTEX, MOTE_FRAGMENT, s),
     film: pass(gl, FULL, FILM, s),
     above: fromAbove(gl, s, FINER),
@@ -72,15 +83,17 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 }
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
-export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays> }) {
-  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true, w.map.lays), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
-  const crowds = crowd(gl, w.map.lays)
+export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks>; grove: ReturnType<typeof groves> }) {
+  const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true, w.map.lays), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w), crown: crowns(gl, w) }
+  const crowds = crowd(gl, w.map.lays), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
-    ...parts, crowds, w,
-    *load(): Generator<void> { for (const p of Object.values(parts)) yield* p.load() },
+    ...parts, crowds, brook, grove, w,
+    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
+      if (ground) brook?.dispose()
+      if (ground) grove?.dispose()
     },
   }
 }
@@ -109,12 +122,13 @@ export function kit(gl: GL) {
   gl.bindSampler(METRES, plain)
   const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
   let wool: WebGLTexture | null = null
+  let alp: ReturnType<typeof alpine> | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   /** Only where the alp is drawn: nobody else pays for them. */
-  let alps: WebGLTexture | null = null, carving: ReturnType<typeof alpine> | null = null
+  let alps: WebGLTexture | null = null, carving: ReturnType<typeof carved> | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, stuck: stuck(gl), troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -147,11 +161,13 @@ export function kit(gl: GL) {
       }
     },
     wool: () => wool,
+    /** What only the alp has (draw/alp/), made when somebody first asks for it. */
+    alp: () => (alp ??= alpine(gl)),
     relief: () => relief,
     /** What the things of the alp are made of (alp/tiles.ts): asked for the first time it is painted, in slices or at once. */
     *carve(): Generator<void, WebGLTexture, void> {
       while (!alps) {
-        const next = (carving ??= alpine(gl)).next()
+        const next = (carving ??= carved(gl)).next()
         if (next.done) alps = next.value
         else yield
       }
@@ -181,7 +197,11 @@ export function kit(gl: GL) {
           parts.pools.program(style, cut)
         }
         this.map?.bay.tries(style)
+        if (style === 'alp') this.map?.brook?.wear(style)
+        if (style === 'alp') this.map?.grove?.tries()
       }
+      this.map?.crown.tries()
+      parts.meadow.tries()
       return troubles(gl)
     },
     map: null as ReturnType<typeof mapped> | null,
@@ -189,6 +209,7 @@ export function kit(gl: GL) {
     shadowed: null as { sun: V3; middle: V3; vp: Float32Array; empty: boolean; gone: string; /** Pictures for which the shadow of what moves in it will still do. */ waits: number } | null,
     dispose() {
       this.map?.dispose()
+      alp?.dispose()
       gl.deleteTexture(tiles)
       gl.deleteTexture(wool)
       gl.deleteTexture(relief)

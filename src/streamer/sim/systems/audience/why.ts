@@ -3,6 +3,7 @@
 // screen said why or what to do; day 1 sat on its floor of 10 for five minutes with no word). Pure: the top bar words
 // it, a test or a bot reads it. Nothing here moves interest: S = content x talk x face x chat x two-track is index.ts's.
 import type { GameState } from '../../types'
+import { afterwards } from '../../afterwards'
 import { shownTier, stampable, titleUp } from '../build'
 import { CHAT } from '../chat/tuning'
 import { GACHA } from '../gacha/tuning'
@@ -109,6 +110,7 @@ const BREATH_SEC = 2
  * where nothing happened. (user, 2026-12-19) "you do have to play deadwatch to build up a critical audience again".
  */
 function worth(s: GameState, src: Source): number {
+  if (src === 'roblox' && afterwards(s)) return T.finishedPlayed
   if (src !== 'gacha') return worthOnAir(s, src)
   const i = s.audience.inputs
   const rate = s.money.balance < s.gacha.bet * GACHA.showBalls ? 0 : 1
@@ -135,6 +137,7 @@ function talkWith(s: GameState, src: Source): number {
 
 /** His game stands there with something in it: a build nobody has played, or a feature to test. */
 function toPlay(s: GameState): boolean {
+  if (afterwards(s)) return !s.audience.inputs.playtesting
   const tier = shownTier(s)
   return !s.audience.inputs.playtesting && tier > 0 && (!s.build.played.includes(tier) || stampable(s, tier).length > 0)
 }
@@ -152,6 +155,7 @@ export function mainSource(s: GameState): Source {
  */
 function freshness(s: GameState, src: Source): number {
   const n = s.audience.novelty
+  if ((src === 'roblox' || src === 'terminal') && afterwards(s)) return 1 // nobody has ever seen enough of the one, and the other was never news
   if (src === 'terminal') return s.audience.inputs.guests ? 1 : (T.codeBase + T.codeFresh * n.code) / (T.codeBase + T.codeFresh)
   return src === 'gacha' ? 0.7 + 0.3 * n.gacha : src === 'deadwatch' ? 0.35 + 0.65 * n.deadwatch : src === 'roblox' ? 0.5 + 0.5 * n.game : 1
 }
@@ -205,6 +209,7 @@ export function interestWhy(s: GameState, up = false, newOn = false): Why | null
   if (idle) return why('idle', idle, idle === 'gacha' && s.money.balance < s.gacha.bet)
   if (sh.empty >= 0.5) return why('empty', main)
   if (main === 'roblox' && toPlay(s)) {
+    if (afterwards(s)) return why('drive', 'roblox')
     const driven = { ...s, audience: { ...a, inputs: { ...a.inputs, playtesting: true } } }
     if (sourceValue(s, 'roblox') < SHORT * sourceValue(driven, 'roblox')) return why('drive', 'roblox')
   }
@@ -232,7 +237,7 @@ export function interestWhy(s: GameState, up = false, newOn = false): Why | null
   const thrilled = main === 'deadwatch' && a.excitement.level >= T.exciteMissed
   // Nor to what breaks a sponsor's deal.
   const sources = (Object.keys(PANE_OF) as Source[]).filter(
-    (x) => hasPane(s.desk, PANE_OF[x]!) && !(thrilled && x === 'gacha') && !breaksDeal(s, x),
+    (x) => hasPane(s.desk, PANE_OF[x]!) && !(afterwards(s) && x === 'terminal') && !(thrilled && x === 'gacha') && !breaksDeal(s, x),
   )
   const best = sources.reduce<Source | null>((b, x) => (b === null || worth(s, x) > worth(s, b) ? x : b), null)
   // What is on, with Gacha Gamblor spun by hand (Space is the fix for a machine running down), as it is talked over.

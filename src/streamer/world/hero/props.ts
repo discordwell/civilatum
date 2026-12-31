@@ -16,13 +16,16 @@ export interface HeroFrames {
   carry?: Frame
   /** His chest, looking along +x: what he wears on his back hangs there. */
   body?: Frame
+  /** His head, looking along +x, and the crown of his helmet: for what a ride has left on him (worn.ts). */
+  head?: Frame
+  lid?: Frame
   /** At the black centre of the mouth, x out, for the last push of the camera. */
   mouth?: Frame
 }
 
 /** He has been drawn larger than he is: so are the places he points out. */
 export function eachFrame(frames: HeroFrames, grown: (f: Frame) => Frame) {
-  for (const key of ['sign', 'carry', 'mouth', 'body'] as const) if (frames[key]) frames[key] = grown(frames[key])
+  for (const key of ['sign', 'carry', 'mouth', 'body', 'head', 'lid'] as const) if (frames[key]) frames[key] = grown(frames[key])
 }
 
 export const handle = (body: Frame, p: Pose) => local(body, p.hands[0], Math.PI / 2, 0, -0.26)
@@ -51,8 +54,10 @@ export function morsel(m: Sink, a: V3, b: V3, k: number, front: V3) {
 }
 
 const blue = hex(0x32cafa)
-export function drop(m: Sink, f: Frame, k: number) {
-  const tear = scale(f, k)
+/** A tear. `clear`: water, and no larger than one, as on the alp; or as somebody draws it. */
+export function drop(m: Sink, f: Frame, k: number, clear = false) {
+  const tear = scale(f, k * (clear ? 0.5 : 1))
+  if (clear) return small(m, tear, [0.071, 0.12, 0.091], [0.56, 0.6, 0.6], STUFF.gloss, 16)
   small(m, tear, [0.071, 0.136, 0.091], blue, 1, 16)
   small(m, local(tear, [0.053, 0.036, 0.023]), [0.02, 0.039, 0.025], white, 3, 8)
 }

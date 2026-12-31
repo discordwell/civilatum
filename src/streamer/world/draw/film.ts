@@ -1,6 +1,7 @@
 // From light to a picture. Between the two: the small dark where things meet (shade of corners), the light that hangs in the dusty air, the glow round what is
 // very bright, a lens that is sharp where he is, rain, and at the end the film: a curve that never burns out, and the colours somebody chose.
 import { AIR, RAYS } from './light'
+import { ALP_FILM } from './alp/film'
 import { HEAVEN, LIGHT } from './shade'
 
 const DEEP = `
@@ -234,6 +235,9 @@ vec3 curve(vec3 x){
   vec3 T=m*pow(max(x/m,0.),vec3(c))+b, L=m+a*(x-m), S=1.-(1.-S1)*exp(CP*(x-S0));
   return T*w0+L*w1+S*w2;
 }
+#if AS_ALP
+${ALP_FILM}
+#endif
 /** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
 vec3 evened(vec3 here){
   const vec3 G=vec3(.3,.59,.11);
@@ -379,7 +383,7 @@ void main(){
   if(him.z>0.){
     vec2 v=(uv-him.xy)*vec2(size.x/size.y,1.)/him.z;
     float k=exp(-dot(v,v)*.5);
-#if AS_TRASH
+#if AS_TRASH && !AS_ALP
     // On him, that is, and a little off what stands behind him.
     float his_=1.-clamp(base.a*3.,0.,1.);
     c=mix(vec3(bright(c)),c,.93+.12*k)*mix(.97-.19*exp(-dot(v,v)*.6),1.1,his_);
@@ -406,7 +410,9 @@ void main(){
   // The edge of the picture falls away a little.
   vec2 v=(uv-.5)*vec2(1.05,1.);
   c*=1.-.3*(1.-moment.x)*smoothstep(.14,.66,dot(v,v)*1.15);
-#if AS_GREY
+#if AS_ALP
+  c=developed(c);
+#elif AS_GREY
   // Too bright grows no other colour: his yellow stays yellow.
   float most=max(max(c.r,c.g),max(c.b,1e-4));
   c=dis(c*(curve(vec3(most)).r/most));

@@ -1,6 +1,7 @@
 // Over the live screen while paused. The night summary and the ending have screens of their own (SummaryScreen.tsx,
 // EndingScreen.tsx).
 import { useState } from 'react'
+import { afterwards } from '../../sim/afterwards'
 import { clockLabel } from '../../sim/systems/clock'
 import type { SensesConfig } from '../../sim/systems/senses/types'
 import type { GameState } from '../../sim/types'
@@ -20,11 +21,11 @@ export function devicesOn(c: SensesConfig): string | null {
 }
 
 /** How the prompts are typed: each letter, or any keys. It is the player's hand and not the day's, so it is set here. */
-function Typing() {
+function Typing({ s }: { s: GameState }) {
   const mode = useTypingMode()
   return (
-    <div className="sm-typing" role="group" aria-label="Prompts">
-      <span>Prompts</span>
+    <div className="sm-typing" role="group" aria-label={afterwards(s) ? 'Typing to Claude' : 'Prompts'}>
+      <span>{afterwards(s) ? 'To Claude' : 'Prompts'}</span>
       <button className="sm-btn" aria-pressed={mode === 'mash'} onClick={() => setTypingMode('mash')}>
         Mash any keys
       </button>
@@ -77,7 +78,7 @@ export function Paused({ s }: { s: GameState }) {
             End the stream
           </button>
         </div>
-        {s.agents.terminals.length > 0 && <Typing />}
+        {s.agents.terminals.length > 0 && <Typing s={s} />}
         <div className="sm-row sm-run-row">
           <NewRunButton day={s.clock.day} onAsking={setAsking} />
           {!asking && <LogOutButton />}

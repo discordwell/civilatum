@@ -9,6 +9,7 @@ import type { Actor, Eye, Lens, Site, State } from '../../types'
 import { CREW, drawCrew } from './crew'
 import { garage } from './garage'
 import { boxAt, inBox, waves } from './lane'
+import { setLeftover } from './last/leftover'
 import { footAt, T, type Pit } from './plan'
 import { FINISH } from './gate'
 import { trackAt, trackNear } from './line'
@@ -102,6 +103,7 @@ export function buildPit(site: Site): void {
     },
   }
   site.actor(pit)
+  setLeftover(site, atIn(box, [12, 2, 0]))
   // From the folder over the zebra and round to the left, on to the grid: before him is the line, and behind it the race.
   const grid = trackAt(24, 1.5)
   mouths(site, 'rally.start.mouth', [{ at: grid.at, yaw: grid.yaw, seen: trackAt(13, -2).at, deep: 32, run: 6 }], (s) => trackNear(s.ride.at[0], s.ride.at[2]).side < -2.5)

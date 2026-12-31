@@ -3,13 +3,13 @@ import type { DeskAction, DeskState, LayoutSlot, OnAir, PaneId, PaneKind, Source
 
 export const kindOf = (p: PaneId): PaneKind => (p.startsWith('term:') ? 'terminal' : (p as PaneKind))
 
-export const PANE_KINDS: readonly PaneKind[] = ['chat', 'gacha', 'deadwatch', 'terminal', 'roblox', 'inbox', 'facecam']
+export const PANE_KINDS: readonly PaneKind[] = ['chat', 'gacha', 'deadwatch', 'terminal', 'roblox', 'inbox', 'facecam', 'shop']
 
 /** Games are played on the stream: one key puts them there, and off it they are a still picture. */
 export const isGamePane = (p: PaneId): boolean => p === 'gacha' || p === 'deadwatch' || p === 'roblox'
 
 /** The order of the work row, whatever is in it: a thing is always left of the same things, so a hand finds it blind. */
-const ROW: readonly PaneId[] = ['term:1', 'term:2', 'term:3', 'term:4', 'gacha', 'deadwatch', 'roblox', 'inbox']
+const ROW: readonly PaneId[] = ['term:1', 'term:2', 'term:3', 'term:4', 'shop', 'gacha', 'deadwatch', 'roblox', 'inbox']
 
 /** What the left one's share of the stream can be, two side by side. */
 export const CUTS = [1 / 3, 1 / 2, 2 / 3] as const
@@ -29,7 +29,7 @@ export const letterOpen = (d: DeskState): boolean => d.focus === 'inbox' && !sho
 
 /** The panes that can take the keys, as Tab walks them: the stream, the terminals under it, chat. */
 function focusable(d: DeskState): PaneId[] {
-  const row = rowOf(d).filter((p) => p.startsWith('term:') || p === d.focus)
+  const row = rowOf(d).filter((p) => p.startsWith('term:') || p === 'shop' || p === d.focus)
   return [...shownOn(d).filter((p) => p !== 'facecam'), ...row.filter((p) => !isGamePane(p)), 'chat']
 }
 
@@ -105,8 +105,9 @@ function show(d: DeskState, pane: PaneId): void {
   focus(d, pane)
 }
 
-/** The terminal a layout puts beside a game: the one with the keys, else the one on the stream, else the first. */
+/** The terminal a layout puts beside a game: the one with the keys, else the one on the stream, else the first. Once his game is out, what people write about it. */
 const codeOf = (d: DeskState): PaneId | undefined => {
+  if (hasPane(d, 'shop')) return 'shop'
   const terms = d.panes.filter((p) => p.startsWith('term:'))
   return terms.find((p) => p === d.focus) ?? terms.find((p) => d.air.includes(p)) ?? terms.sort()[0]
 }
@@ -156,6 +157,16 @@ export const dayOneDesk = (): DeskState => ({
   focus: 'chat',
   back: null, lent: null,
 })
+
+/**
+ * His game is out and he goes on: of the terminals the first one stays, for there lies Claude; where the others were is the shop's page; and the finished game
+ * fills the stream, with the keys.
+ */
+export function afterDesk(d: DeskState): void {
+  d.panes = d.panes.filter((p) => !p.startsWith('term:') || p === 'term:1')
+  for (const p of ['term:1', 'shop', 'roblox'] as const) addPane(d, p)
+  Object.assign(d, { air: ['roblox'], cut: HALF, faceFills: false, focus: 'roblox', back: null, lent: null } satisfies Partial<DeskState>)
+}
 
 export function addPane(d: DeskState, pane: PaneId): void {
   if (!hasPane(d, pane)) d.panes.push(pane)
@@ -209,11 +220,12 @@ const SOURCE_OF: Record<PaneKind, Source> = {
   terminal: 'terminal',
   inbox: 'inbox',
   facecam: 'chat',
+  shop: 'shop',
 }
 
-export const SOURCES: readonly Source[] = ['gacha', 'deadwatch', 'chat', 'roblox', 'terminal', 'inbox', 'empty']
+export const SOURCES: readonly Source[] = ['gacha', 'deadwatch', 'chat', 'roblox', 'terminal', 'inbox', 'shop', 'empty']
 
-export const noSources = (): Record<Source, number> => ({ gacha: 0, deadwatch: 0, chat: 0, roblox: 0, terminal: 0, inbox: 0, empty: 0 })
+export const noSources = (): Record<Source, number> => ({ gacha: 0, deadwatch: 0, chat: 0, roblox: 0, terminal: 0, inbox: 0, shop: 0, empty: 0 })
 
 /** What the stream shows. Your face stands over a corner of it, as a streamer's camera does, and takes nothing off a share. */
 export function onAir(d: DeskState): OnAir {
