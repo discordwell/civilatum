@@ -196,6 +196,7 @@ function* plan(site: Site): Generator<void, void, void> {
     box(s, at(door, [0, 3.25, 0]), [0.2, 0.13, 1.18], white)
     // Where a family marks how tall it is.
     const m = at(door, [-0.215, 0, 1.05], -Math.PI / 2)
+    box(s, at(m, [-0.47, 1.85, -0.004]), [0.46, 1.02, 0.006], white, STUFF.paper)
     const tall: readonly (readonly [string, number])[] = [['GRANDMA', 2.62], ['MOM', 2.42], ['KID', 1.72], ['DOG', 1.02], ['DAD', 1.3]]
     for (const [name, y] of tall) {
       box(s, at(m, [0, y, 0.004], 0, 0, 0.04), [0.12, 0.012, 0.004], red)

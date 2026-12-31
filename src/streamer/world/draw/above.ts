@@ -23,7 +23,7 @@ out vec4 color;
 ${COMMON}
 ${LIT}
 void main(){
-  float K=S>49.5?S-50.:S;
+  float K=S>199.5?S-200.:S>149.5?S-150.:S>49.5?S-50.:S;
   vec3 c=K==CHEESE?vec3(1.,.72,.12):C;
 #if AS_GREY
   c=vec3(dot(c,GREY3));

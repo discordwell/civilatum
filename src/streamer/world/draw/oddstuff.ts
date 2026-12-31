@@ -174,7 +174,7 @@ export const ODD_STUFFS = `
     c*=.93+.10*own_+.05*(nap.r-.5);
     c=mix(c,c*vec3(.80,.76,.72),(1.-open)*.7);
     float ply=max(px,.002);
-    c=mix(c,vec3(1.,.97,.9),max((1.-smoothstep(.006,.006+ply*1.5,seam))*.55,(1.-smoothstep(.0,.03+px*9.,small))*.20)*step(seam,8.));
+    c=mix(c,vec3(1.,.97,.9),max((1.-smoothstep(.006,.006+ply*1.5,seam))*.26,(1.-smoothstep(.0,.03+px*9.,small))*.20)*step(seam,8.));
     // Its lines go on from face to face, each time a little beside where they were.
     if(marks_.x>8.){
       vec3 up_=normalize(vec3(.24,.93,.27)+lies*.42);

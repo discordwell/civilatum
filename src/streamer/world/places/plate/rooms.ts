@@ -2,6 +2,7 @@ import { greyBoard, staple, strip, whiteBoard } from '../../things/packing'
 import { add, atIn, dice, hex, mix3, mul, turned, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { say } from '../../ride/moments'
 import { STUFF, type LooseKind, type Site, type State } from '../../types'
+import { boards } from '../../draw/kept'
 import { board, card, carton, page, rough, sheet, word } from './card'
 import { flat, type FlatDef } from './flat'
 import { TOP } from './ground'
@@ -116,7 +117,8 @@ function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
     const [q, n, tint] = points[i * (nz + 1) + j]!
     s.corner(q[0], q[1], q[2], n[0], n[1], n[2], tint, STUFF.cloth)
   }
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) put(i + a, j + b)
+  // (Its word is laid on it afterwards, so `write` does not see that this is its board.)
+  boards(s, () => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) put(i + a, j + b) })
   /** Paint on it: a strip through these points, each with the two ends of its width. */
   const paints = (rows: readonly (readonly [readonly [number, number], readonly [number, number]])[], tint: RGB, over: number): void => {
     s.room((rows.length - 1) * 6)
@@ -137,7 +139,7 @@ function cloth(s: Sink, c: Cloth, y: number, t: number, text: string): void {
   }), tint, 0.02)
   // The word lies on it and goes up and down with it.
   const from = s.n
-  word(s, { o: [(c.x0 + c.x1) / 2, 0, (c.z0 + c.z1) / 2], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, text, Math.min(4, (c.z1 - c.z0) * 0.5), hex(0x123a78))
+  word(s, { o: [(c.x0 + c.x1) / 2, 0, (c.z0 + c.z1) / 2], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }, text, Math.min(4, (c.z1 - c.z0) * 0.5), hex(0x0a1430))
   for (let i = from; i < s.n; i += 10) s.data[i + 1] = y + 0.07 + wave(c, s.data[i], s.data[i + 2], t)
 }
 

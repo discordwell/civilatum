@@ -19,11 +19,12 @@ const gold = hex(0xffbd17), red = hex(0xef273a), ink = hex(0x302035), blue = hex
 
 // Unlike the white rolling ball these go through the packed copy buffer. Keep real colours on every fold.
 const wads: Sink[] = []
-function pad(far: boolean): Sink {
-  const level = +far
+/** `level`: 0 right beside the road, 1 from eleven metres on, 2 from far away. */
+function pad(level: 0 | 1 | 2): Sink {
+  const far = level === 2
   if (wads[level]) return wads[level]
   const part = new Sink(), k = BALL * 1.08
-  P.paperBall(part, undefined, 5, far ? 6 : 10, 4, 0)
+  P.paperBall(part, undefined, 5, far ? 6 : 10, 4, 0, [0.8, 0.42, 0][level])
   const f = turned([0.22, 1.47, 0.52], -0.14, 0.13, -0.38)
   const yellow = hex(0xffdc40), gum = hex(0xffe664)
   const text = new Sink()
@@ -108,7 +109,7 @@ const KINDS = {
   bed: { gives: 0.7, high: 1.08, sunk: 0, out: 0, down: 0, size: 1.25, room: [2.1, 0.54, 1.4], floor: 'cloth', draw: (s, squash) => P.mattress(s, O, squash) },
   paper: { gives: 1.6, high: 4, sunk: 0.9, out: 7, down: 4.5, size: 1, room: [1.4, 1.6, 1.4], floor: 'paper', draw: (s, squash) => {
     const f = turned([0, 2.1 * (1 - squash * 0.5), 0], 0.7)
-    stamp(s, pad(s instanceof Distant), f, [1 + squash * 0.2, 1 - squash * 0.5, 1 + squash * 0.2])
+    stamp(s, pad(s instanceof Distant ? 2 : plainer ? 1 : 0), f, [1 + squash * 0.2, 1 - squash * 0.5, 1 + squash * 0.2])
   } },
 } satisfies Record<string, { gives: number; high: number; sunk: number; out: number; down: number; size: number; room: V3 | null; floor: Floor; draw(s: Sink, squash: number): void }>
 type Kind = keyof typeof KINDS
@@ -158,7 +159,10 @@ function pressed(off: Off, tick: number): number {
     return sum + (u < 0 ? 0 : u < 0.17 ? Math.sin((u / 0.17) * Math.PI) : -0.3 * Math.exp(-(u - 0.17) * 5) * Math.sin((u - 0.17) * 24))
   }, 0)
 }
-const props = (Object.keys(KINDS) as Kind[]).map((kind) => ({ kind, prop: { id: `heap.catcher.${kind}`, draw: (s) => KINDS[kind].draw(s, 0), far: kind === 'wagon' ? (s) => wagon(s) : undefined, floor: KINDS[kind].floor } satisfies Prop }))
+/** The one in the middle is being drawn. */
+let plainer = false
+const props = (Object.keys(KINDS) as Kind[]).map((kind) => ({ kind, prop: { id: `heap.catcher.${kind}`, draw: (s) => KINDS[kind].draw(s, 0), far: kind === 'wagon' ? (s) => wagon(s) : undefined,
+  ...(kind === 'paper' && { plain: 11, between: { upto: 28, draw: (s: Sink) => { plainer = true; KINDS.paper.draw(s, 0); plainer = false } } }), floor: KINDS[kind].floor } satisfies Prop }))
 const sized = ({ f, kind }: Catcher): readonly number[] => [...f.o, ...[f.x, f.y, f.z].flatMap((a) => mul(a, KINDS[kind].size))]
 const part = new Sink()
 interface Me { his: readonly [act: number, i: number] | null }

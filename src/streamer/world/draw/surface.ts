@@ -10,7 +10,7 @@ import { FOLIAGE, HATCH, TILES } from './marks'
 import { STEP, TIP } from './gpu'
 import { GOING } from './way'
 import { MATTER } from './matter'
-import { UNREAD } from './reading'
+import { READ } from './reading'
 import { IS } from './said'
 import { COMMON } from './shade'
 import { WIND } from './wind'
@@ -123,6 +123,10 @@ void main(){
 #ifdef SHADOW
   if(S==${STUFF.nothing}.||S==${STUFF.arrow + UNCUT}.) gl_Position=vec4(2.,2.,2.,1.); // nothing throws no shadow, nor does what is only a sign (kept.ts)
 #endif
+#ifndef HERO
+  // Whoever checks the signs wants to see what is behind the letters (reading.ts, CHECKED).
+  if(moment.z>.5&&(S==${STUFF.written}.||S==${STUFF.chalked}.||S==${STUFF.marker}.||S==${STUFF.written + 50}.||S==${STUFF.chalked + 50}.||S==${STUFF.marker + 50}.)) gl_Position=vec4(2.,2.,2.,1.);
+#endif
 #ifdef HERO
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 #endif
@@ -201,7 +205,16 @@ ${COMMON}
 ${MATTER}
 ${CHEESE}
 ${CARDBOARD}
-${UNREAD}
+${READ}
+/**
+ * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
+ * What the light is like there, its colour and where it falls, stays.
+ */
+vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
+  float now_=readNow(P), least=mix(chalk?.76:.3,chalk?.4:.165,discNight.w)*mix(1.,1.3,now_);
+  float has=bright(lit)/max(bright(c),.002)*film.x, wants=min(least/max(paint,.03),.9), k=wants/max(has,.001);
+  return lit*pow(1.+k*k*k*k,.25);
+}
 void main(){
   float K=S, pale=0.;
   // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
@@ -211,14 +224,17 @@ void main(){
   bool wire=K==WIRE;
   if(wire) K=METAL;
   // It keeps its colour in a plan (kept.ts).
+  bool board=K>149.5, own_board=board&&K<199.5; // somebody has written on it, and there it keeps its colour in a plan too (kept.ts)
+  if(board) K-=own_board?150.:200.;
   bool whole=K>99.5; // and falls through a hole in the world (kept.ts)
   if(whole) K-=100.;
   bool kept=K>49.5;
   if(kept) K-=50.;
-  bool liner=K==LINER, marker=K==MARKER, written=marker||K==WRITTEN||K==CHALKED;
+  kept=kept||own_board;
+  bool liner=K==LINER, marker=K==MARKER, ink=marker||K==WRITTEN, chalk=K==CHALKED;
   if(liner) K=CARD;
-  if(marker||K==WRITTEN) K=FLAT;
-  if(K==CHALKED) K=MATT;
+  if(ink) K=FLAT;
+  if(chalk) K=MATT;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
 #ifdef CUT
   if(piece>0&&K>36.5&&K<39.5) discard;
@@ -296,6 +312,7 @@ void main(){
     c=vec3(.9,.94,1.)*C.r;
   }
 #endif
+  float paint=board||chalk?bright(lin(c)):1.;
   vec3 at=P;
 #ifndef HERO
   bool leafy=K==LEAVES||K==CLOTH;
@@ -316,10 +333,6 @@ void main(){
 #else
   // What is there once, or drawn by hand, has no hole cut into it: one sees him through it (paint.ts).
   float gone=0.;
-#endif
-#if !AS_OLD
-  // One thing to read at a time. Without samples a letter is there or it is not: there all of them are.
-  if(written&&film.y>.5){ float dim=unread(P); gone=max(gone,dim); c=mix(c,vec3(.5,.42,.37),dim*.5); }
 #endif
   if(wire){
     // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.
@@ -593,7 +606,11 @@ void main(){
   if(K==ROAD||(n.y>.8&&bright(c)<.12&&c.b<1.8*max(c.r,c.g)&&most_<2.6*least_+.03)) lit=ashen(lit,sun,P);
 #endif
   // All of it, or what is smooth would shine under him too.
-  lit=beamed(lit*besideHisFeet(P,sun),c,P,n)*underHim(P);
+  lit=beamed(lit*besideHisFeet(P,sun),c,P,n);
+#if AS_TRASH || AS_TOY || AS_SUNSET || AS_STORM
+  if((board||chalk)&&!raw) lit=legible(lit,c,paint,chalk);
+#endif
+  lit*=underHim(P);
 #else
 #if !AS_OLD
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
@@ -616,6 +633,10 @@ void main(){
   if(said) lit=mix(lit,byTheLight(c),.58); else
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P):1.);
+#if AS_TRASH || AS_TOY || AS_SUNSET || AS_STORM
+  // Ink lies in the same light as its board: painted as it is it had been as light as brown cardboard in the shade, and nobody could read it there (2026-12-31).
+  if(ink) lit*=min(1.,bright(painted(vec3(1.),n,sun,r,0.)+lamplight(vec3(1.),P,n)+lamped(vec3(1.),P,n))*film.x);
+#endif
 #ifndef HERO
   // No lamp outshines him either while he is under it.
   if(K==GLOW) lit=yields(c,P)/film.x*1.9*mix(.62,1.,smoothstep(6.,10.,length(P-foot.xyz)));

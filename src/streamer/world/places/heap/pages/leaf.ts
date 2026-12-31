@@ -1,5 +1,6 @@
 import { cross, dice, FLOATS, hex, Sink, sub, unit, type Frame, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
 import { Distant } from '../../../../roll/props/kit'
+import { BOARD } from '../../../draw/kept'
 import { STUFF } from '../../../types'
 import { draw, type Drawing } from './drawn'
 
@@ -48,12 +49,21 @@ export function leaf(s: Sink, f: Frame, seed: number, open: number, what?: Drawi
   const corner = (q: V3, n: V3, tint: RGB, stuff: number = STUFF.paper): void => s.corner(o[0] + (x[0] * q[0] + y[0] * q[1] + z[0] * q[2]) * size, o[1] + (x[1] * q[0] + y[1] * q[1] + z[1] * q[2]) * size, o[2] + (x[2] * q[0] + y[2] * q[1] + z[2] * q[2]) * size,
     x[0] * n[0] + y[0] * n[1] + z[0] * n[2], x[1] * n[0] + y[1] * n[1] + z[1] * n[2], x[2] * n[0] + y[2] * n[1] + z[2] * n[2], tint, stuff)
   const at = (i: number, j: number): V3 => p[j * (NX + 1) + i]!, [di, dj] = far ? [NX / 2, NY / 2] : [1, 1]
+  // Crumpled it is soft: each corner looks nearly where the faces round it look together, is worn white where it sticks out and dark where it lies in a fold. Open, each piece is as flat as it is.
+  const soft = far ? 0 : 0.18 + 0.52 * (1 - Math.min(1, Math.max(0, open))), looks: V3[] = [], tints: RGB[] = []
+  if (soft) for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+    const [w, o_, n_, u] = [at(Math.max(0, i - 1), j), at(Math.min(NX, i + 1), j), at(i, Math.min(NY, j + 1)), at(i, Math.max(0, j - 1))], n = unit(cross(sub(o_, w), sub(n_, u))), p = at(i, j)
+    const out = [0, 1, 2].reduce((sum, a) => sum + (p[a]! - (w[a]! + o_[a]! + n_[a]! + u[a]!) / 4) * n[a]!, 0), worn = 1 + Math.max(-0.2, Math.min(0.14, out * 0.55)) * soft * 1.4
+    looks.push(n)
+    tints.push([Math.min(1, c[0] * worn), Math.min(1, c[1] * worn), Math.min(1, c[2] * worn)])
+  }
+  const stuff = !far && open < 0.35 ? STUFF.crumple : STUFF.paper + (what && open > 0.5 ? BOARD : 0)
   s.room((NX / di) * (NY / dj) * 6)
   for (let j = 0; j < NY; j += dj) for (let i = 0; i < NX; i += di) {
-    const [a, b, e, d] = [at(i, j), at(i + di, j), at(i + di, j + dj), at(i, j + dj)]
-    for (const [q, r, t] of [[a, b, e], [a, e, d]] as const) {
-      const n = unit(cross(sub(r, q), sub(t, q)))
-      for (const v of [q, r, t]) corner(v, n, c)
+    const [a, b, e, d] = [[i, j], [i + di, j], [i + di, j + dj], [i, j + dj]] as const
+    for (const three of [[a, b, e], [a, e, d]] as const) {
+      const [q, r, t] = three.map(([u, v]) => at(u, v)) as [V3, V3, V3], n = unit(cross(sub(r, q), sub(t, q)))
+      for (const [u, v] of three) { const k = v * (NX + 1) + u, m = looks[k]; corner(at(u, v), m ? unit([n[0] + (m[0] - n[0]) * soft, n[1] + (m[1] - n[1]) * soft, n[2] + (m[2] - n[2]) * soft]) : n, tints[k] ?? c, stuff) }
     }
   }
   /** A flat point of the page where the page is, a hair in front of it. */

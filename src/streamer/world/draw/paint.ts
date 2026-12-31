@@ -76,6 +76,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   warm(w: World, style?: Style): Generator<void>
   /** What the card has against any program there is (kit.ts). */
   tries(w: World): string[]
+  /** All that is written on the island, as it is now, for whoever checks it (scripts/signs.mjs). */
+  signs(w: World): Writing[]
   /** The same for the island with more on it, while the one before is still shown: afterwards the first picture of `w` costs no more than any other. */
   grow(w: World): Generator<void>
   cost: Cost
@@ -90,7 +92,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     told = cost.triangles
   }
   const maybe = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
-  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], cost, none: true }
+  if (!maybe) return { draw: () => null, dispose() {}, *warm() {}, *grow() {}, tries: () => [], signs: () => [], cost, none: true }
   const gl: GL = maybe
   const pace = easing(), rush = rushing(), goes = goings()
   /** What stands still and is not there in this picture (Still.there). */
@@ -430,6 +432,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
+  function* written(k: Kit): Generator<Writing> {
+    yield* k.map!.blocks.says()
+    yield* k.map!.copies.says()
+    yield* k.map!.loose.says(0.9)
+    yield* k.map!.crowds.says()
+    yield* k.live.says()
+  }
+
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
     const begun = performance.now(), knew = drawnWith(gl)
@@ -474,13 +484,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // It shows the light: when that has turned or the colour has run on, it looks again.
     const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
     // The old games have a writing on everything, and that is their joke: only here it is one at a time.
-    const reading = style === 'trash' ? reads(w, s, view, function* (): Generator<Writing> {
-      yield* k.map!.blocks.says()
-      yield* k.map!.copies.says()
-      yield* k.map!.loose.says(0.9)
-      yield* k.map!.crowds.says()
-      yield* k.live.says()
-    }) : undefined
+    const reading = style === 'trash' ? reads(w, s, view, () => written(k)) : undefined
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     // In its shadow a thing is no finer than it is itself.
@@ -568,6 +572,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* k.pools.load(w)
     },
     tries: (w) => ready(w).tries(),
+    signs: (w) => [...written(ready(w))],
     *grow(w) {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)

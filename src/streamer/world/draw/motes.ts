@@ -38,6 +38,11 @@ void main(){
   // Big soft ones by the lens, small ones where he is.
   float size=(.012+.022*s.x*s.x)*(1.8-smoothstep(1.2,4.,far)*.8);
   float seen=lit*(.10+1.5*to*to*to)*smoothstep(.7,1.8,far)*(1.-smoothstep(.75,1.,edge))*(.4+.6*s.z)*(1.-.8*discNight.w)*film.z;
+  // Before a bright sky by day there is nothing for them to light up: there they were white dots of one pixel, as on a broken screen (an art director, 2026-12-31).
+  seen*=1.-.94*smoothstep(-.03,.07,way.y)*(1.-discNight.w)*smoothstep(.12,.4,bright(low));
+  // And none is smaller than a pixel and a half: it is weaker instead.
+  float least=1.5*sizes.z*far;
+  seen*=min(1.,size*size/(least*least)); size=max(size,least);
   // At night some of them are glow-worms.
   float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
   C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,vec3(2.2,3.6,.7)*2.,step(.01,worm)),clamp(seen+worm,0.,1.));
