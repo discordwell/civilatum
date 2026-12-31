@@ -40,5 +40,7 @@ export const ALP = {
   dew: 80,
   /** A flame, and what is lit from inside. */
   glow: 81,
+  /** A leaf, a petal, a fruit or a stalk seen from as near as he is: each point of it knows where on it it lies. Only by `sheet` and `corner` of alp/grown.ts. */
+  grown: 83,
 } as const
 export type AlpStuff = keyof typeof ALP

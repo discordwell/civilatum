@@ -6,6 +6,7 @@ import { folk } from '../folk/settle'
 import { gameOf, SOWN } from '../game'
 import { standIn } from '../standins'
 import { hut } from './hut'
+import { garden } from './garden'
 import { edge } from './edge'
 import { meadow as highMeadow } from './meadow'
 import { cellar, yard } from './yard'
@@ -39,8 +40,9 @@ export const PLACES: readonly Place[] = [
   cellar,
   hut,
   yard,
+  // Its rectangle is larger than it is and reaches over to the brook's: outside of its fence it changes nothing.
+  garden,
   brook,
-  plot('garden', 158, 100, 62, 50, [92, 158, E]),
   plot('hens', -152, 100, 56, 46, [-104, 158, N], flock),
   edge,
   tree,
