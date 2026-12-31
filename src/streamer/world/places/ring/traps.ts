@@ -11,7 +11,7 @@ import { STUFF, type Actor, type Site, type State } from '../../types'
 /** Round the middle of the map, as the road goes there: so far out, in degrees from east to south, from the bottle on. */
 const OUT = 94.2, FROM = 146, STEP = -6.3, MANY = 7
 /** Metres he has still to go when each of them snaps, the first and the last but one, and the rusty one; and how far off the road's middle he may be. */
-const EARLY = [8.5, 3.4, 11] as const, ASIDE = 9
+const EARLY = [4.8, 1.7, 9] as const, ASIDE = 9
 /** Of the one that has rusted: how much larger, and seconds in which its bar gets up, stands, and falls back. */
 const OLD = 2.3, SLOW = [1.5, 0.55, 0.22] as const
 /** They lean towards the road at least so far, in radians. */
