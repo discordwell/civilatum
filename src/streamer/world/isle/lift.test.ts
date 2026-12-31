@@ -196,7 +196,9 @@ test('the dummy gets into his carton, however high the tower is he jumps down fr
     const { s, go } = on(HOME.s - 10), { x, z } = along(far)
     for (const [nth, id] of ['cake', 'grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
     s.ride.at = [x, w.solid.under(x, 40, z)!.y, z]
-    go(120)
+    // He pulls up beside it first (halt.ts).
+    for (let i = 0; i < 200 && me(s, 'dummy').does !== 'there'; i++) go(1)
+    go(40)
     expect([me(s, 'dummy').does, Math.abs(me(s, 'dummy').at[1] - foot[1]) < 0.5], `from ${Math.hypot(x - foot[0], z - foot[2]).toFixed(1)} m`).toEqual(['there', true])
   }
 })
@@ -303,6 +305,11 @@ test.each([['a window', 16 / 9], ['an upright phone', 390 / 700]])('he who has b
     Object.assign(me(s, id), { does: 'rides', nth: 0, rode: 1, at: [x, 30, z] })
     const sink = new Sink()
     let [out, all] = [0, 0]
+    // While he pulls up the eye rides along with him (halt.ts).
+    for (let i = 0; i < 260 && me(s, id).does === 'rides'; i++) {
+      go(1)
+      eyeOf(w, s, shape, false, (own) => bigCheese.eye!(s.game as Rules, s, w, own, shape))
+    }
     for (let i = 0; i < 230; i++) {
       go(1)
       const eye = eyeOf(w, s, shape, false, (own) => bigCheese.eye!(s.game as Rules, s, w, own, shape)), there = justThere(w, s, 240)

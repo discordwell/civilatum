@@ -13,7 +13,6 @@ import { full as noRoom, MOST, onTop, pileOf, seatsOf, stepPile } from './pile'
 import type { Does, LiftPose } from './pose'
 import { onTheWay } from './route'
 import { topOf } from './tower'
-import { welcomes } from './welcome'
 import { wishLarge } from './wish'
 import { hasTheWord, thinking } from './word'
 
@@ -526,10 +525,7 @@ export function lift(l: Lift): LiftActor {
       l.heard?.(me, s, w)
     },
     thinks: (me, s, shot, w) => wish(w, l.id, l, me, s, shot),
-    draw(me, sink, s, shot, w) {
-      if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, me.at, sink, s, shot)
-      if (me.does === 'there') welcomes(sink, w, s, shot, l.id, me)
-    },
+    draw(me, sink, s, shot, w) { if (me.does !== 'rides' && !(me.does === 'there' && outNow(s, l.id))) show(w, l, me, me.at, sink, s, shot) },
   }
 
   function fly(me: LiftMe, w: World): void {

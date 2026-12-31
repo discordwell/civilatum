@@ -14,6 +14,7 @@ import { meets } from '../../isle/meets'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { gifts } from '../../isle/pocket'
 import { stops } from '../../isle/stops'
+import { welcome } from '../../isle/welcome'
 import { story } from '../../isle/story'
 import { mouths } from '../../isle/mouth'
 import { waterAt } from '../../ride/water'
@@ -89,6 +90,7 @@ export const ring: Place = {
     scrollBar(site)
     beacons(site)
     site.actor(stops)
+    site.actor(welcome)
     prize(site)
     // From the foot of her hill she goes up by herself: with W alone he slides off it into the sea, twenty metres from her chair (2026-12-31).
     site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', near: 18, stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: (me, s) => (warms(me, s), shows(me, s)), step: sails, almost: atTheSea }))

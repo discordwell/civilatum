@@ -1,7 +1,8 @@
 import { add, hex } from '../../deadwatch/ending/mesh'
 import { towerHigh } from '../ride/hats'
-import type { Shot, Sink, State, V3, World } from '../types'
+import type { Actor, Shot, Sink, State, V3, World } from '../types'
 import { confetti, rays, type Shine } from './finds'
+import { HALT } from './halt'
 import { feastOf, justThere, liftsOf, meOf, partyOf, type LiftMe } from './lift'
 import { label } from './whatfor'
 
@@ -29,15 +30,26 @@ const GOLD: Shine = [hex(0xffe27a), hex(0xfff6cf)]
 const part = (t: number, [from, to]: readonly [number, number]): number => (t - from) / (to - from)
 const middle = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
 
-/** In every picture, after whoever has been brought there is drawn. */
-export function welcomes(sink: Sink, w: World, s: State, shot: Shot, id: string, me: LiftMe): void {
-  const off = (me.own as { off?: number } | undefined)?.off
-  // Nobody has brought the flamingos, and there is no feast for them: they are caught.
-  if (off !== undefined && me.got === undefined && WORDS[id] && shot.talk === undefined) return label(sink, shot, WORDS[id]!, part((s.tick - off) / 60, CAUGHT), { at: add(me.at, [0, 1, 0], 2.7) })
-  const t = feastOf(me, s), words = t === null ? undefined : saidBy(w, s, id)
-  if (t === null || !words || shot.talk !== undefined) return
-  const there = justThere(w, s, 1e4)
-  if (there?.id !== id) return
+/** An actor of its own: what is said hangs right before the lens, and with that in one box the painter had left Grandma out as something that stands in the way. */
+export const welcome: Actor<number> = {
+  id: 'welcome', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
+  begin: () => 0,
+  step() {},
+  draw(_me, sink, s, shot, w) {
+    // A film has its own words.
+    if (shot.talk !== undefined) return
+    const there = justThere(w, s, HALT)
+    if (there && !there.mark) greets(sink, w, s, shot, there, meOf(s, there.id)!)
+    // Nobody has brought the flamingos, and there is no feast for them: they are caught.
+    for (const { id } of liftsOf(w)) {
+      const me = meOf(s, id), off = (me?.own as { off?: number } | undefined)?.off
+      if (off !== undefined && WORDS[id]) label(sink, shot, WORDS[id]!, part((s.tick - off) / 60, CAUGHT), { at: add(me!.at, [0, 1, 0], 2.7) })
+    }
+  },
+}
+function greets(sink: Sink, w: World, s: State, shot: Shot, there: NonNullable<ReturnType<typeof justThere>>, me: LiftMe): void {
+  const t = feastOf(me, s), words = t === null ? undefined : saidBy(w, s, there.id)
+  if (t === null || !words) return
   const his: V3 = add(s.ride.at, [0, 1, 0], 4.2 + towerHigh(s)), hers: V3 = add(there.at, [0, 1, 0], there.tall), [a, b] = [shot.see(his), shot.see(hers)]
   if (!a || !b) return
   // Behind both of them, as large as the two are in the picture, whoever of them is the farther one.

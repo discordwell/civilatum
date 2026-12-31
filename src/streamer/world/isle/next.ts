@@ -14,7 +14,7 @@ const COMES = 66, TRIES = 24, GIVES_UP = 60 * 9
 /** So far off he stands, the best first, in metres; so near to a road, at best; and so far from everybody else who waits. */
 const FAR = [27, 33, 22, 40, 48, 56], BESIDE = 9, APART = 12
 /** So many are home before those come to the road who have a place of their own to be found at (Lift.rooted). */
-const FOUND = 5
+const FOUND = 4
 /** Whoever has one of these as his way there has one that is worth it, in metres. */
 const WAY = [150, 520] as const
 
@@ -30,7 +30,8 @@ function whom(w: World, s: State, last: string, home: V3): { a: LiftActor; me: L
   return all.flatMap((a) => {
     const me = meOf(s, a.id), l = a.lift, goal = me && goalOf(w, l, s)
     if (!me || !goal || me.does !== 'waits' || !l.want || (l.moves && me.rode === undefined) || me.at[1] < -900 && !l.rooted || (me.at[1] < -100 && me.at[1] > -900)) return []
-    if (l.rooted && me.rode === undefined && done < FOUND) return []
+    // Nor whoever sits in a box that somebody has to open first.
+    if ((l.rooted && me.rode === undefined && done < FOUND) || (l.ready && !l.ready(me, s))) return []
     const far = metresTo(w, home, goal), same = !!was && (partyOf(l) === partyOf(was.lift) || goalOf(w, was.lift, s) === goal || flat(goal, home) < 30)
     return [{ a, me, goal, dear: (same ? 6 : 0) + (l.rooted && me.rode === undefined ? 2 : 0) + (way && round(home, goal) === way ? 0.6 : 0) + Math.max(0, WAY[0] - far) / 200 + Math.max(0, far - WAY[1]) / 400 - (me.rode === undefined ? 0 : 0.3) }]
   }).filter(({ dear }) => dear < 6).sort((a, b) => a.dear - b.dear)
