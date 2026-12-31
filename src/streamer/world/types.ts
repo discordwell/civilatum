@@ -1,3 +1,4 @@
+import type { Crown } from './alp/flora/leaves'
 import type { Flora, Sown } from './alp/flora/sown'
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
@@ -198,6 +199,8 @@ export interface Place {
   later?: boolean
   /** On the alp: what grows here, where it is to be something else than the land's own. alp/flora/sown.ts */
   flora?: readonly Sown[]
+  /** On the alp: a crown of leaves that moves, worked out a little at a time. By alp/places/tree, drawn by draw/alp/crown.ts. */
+  crown?(): Generator<void, Crown>
 }
 /** Of a place all that is known without what stands on it, and who lives there. */
 export type Bare = Omit<Place, 'build' | 'more' | 'Over' | 'covers' | 'takes' | 'hear' | 'leads' | 'later'>
@@ -225,6 +228,8 @@ export interface Sounds {
   dull?: number
   /** The rules stand still, and it is no pause: a title. The band plays on. */
   standing?: boolean
+  /** So much of the band there is at most, 0 one of them alone, 1 everybody. By games/alp: with each bell there is more of it. noise/combo.ts */
+  rich?: number
   /** The last lap, a hurry: the marching band runs out of breath. */
   rush?: number
   /** The radio's station is lost: the storm is near. */
@@ -300,6 +305,8 @@ export interface MapDef {
   first?: readonly string[]
   /** What grows where, in the style `alp`: the painter asks once, a little at a time. alp/flora/grows.ts */
   flora?(w: World): Generator<void, Flora, void>
+  /** Says of the corners of a shape how they lie on it, along and across: only the alp wants to know (draw/alp/axes.ts). */
+  lays?(d: Float32Array, n: number): Int16Array
 }
 
 /** A thing made once and set down many times. Its foot is at the origin of its frame. */
@@ -440,6 +447,8 @@ export interface Water {
   y: number
   /** One that goes downhill: how high it stands at each point; `y` is then only somewhere in the middle of that. By alp/stream.ts, read by ride/water.ts and land/build.ts. */
   at?(x: number, z: number): number
+  /** It runs over somebody's head: whoever is lower than this is not in it. By alp/stream.ts, read by ride/water.ts. */
+  above?: number
   /** It has a painter of its own (Place.runs), and ground.ts leaves it alone. */
   own?: boolean
   inside(x: number, z: number): boolean
@@ -456,6 +465,8 @@ export interface Stream {
   wets: { wide: number; high: number; data: Float32Array }
   /** Its skin in pieces, for each corner x, y, z, how the net slopes there in x and z, and how white it is for the step it goes down; and a plainer list of the same corners for far away. */
   nets: readonly { low: V3; high: V3; points: Float32Array; near: Uint16Array; far: Uint16Array }[]
+  /** Water in a channel, that no picture from above knows: for each corner x, y, z, its slope and how restless it is as in a net, which way it goes in x and z, how much foam. */
+  races: { points: Float32Array; order: Uint16Array }
   leaps: readonly Leap[]
   /** Drops that fly, each on its own way over and over again: from where, how long; how fast, where in its time it is; how large, how much one time differs from the next, and two that say nothing. */
   drops: Float32Array
@@ -481,7 +492,14 @@ export interface Hat {
   weight: number
   /** How much it gives when he lands: 0 iron, 1 wool. */
   soft?: number
+  /** What it knows of him besides (HatMove `own`): the hats of the alp remember what has become of them. By alp/hats/, asked by hero/hats.ts. */
+  knows?(s: State): HatMove
+  /** How far it is open from below, and what its top is like: so many metres up from its rim, or down from its top, it is so wide. What is hollow comes down over what fits into it (hero/hats.ts `sinks`). By alp/hats/ */
+  hollow?: Profile
+  crown?: Profile
 }
+/** Metres up or down, and half the width there; from the rim or the top on. */
+export type Profile = readonly (readonly [far: number, r: number])[]
 /** `on`: it sits on that actor and goes where it goes, `at` measured in the frame of its first body. */
 export interface HatSpot {
   hat: string
@@ -570,7 +588,8 @@ export interface Body {
 // ---- the map, built
 
 /** Still triangles that lie in one square of the map: corners as a Sink writes them. */
-export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean }
+/** `lays`: what MapDef.lays says of its corners. */
+export interface Block { place: number; low: V3; high: V3; data: Float32Array; seen: number; there?: Still['there']; flat?: boolean; lays?: Int16Array }
 /** One prop and every copy of it: for each 12 numbers of a frame (o, x, y, z, already sized) and 3 of its tint. */
 export interface Copies { prop: Prop; place: Uint8Array; at: Float32Array; n: number }
 /**
@@ -1119,6 +1138,8 @@ export interface State {
   found: string[]
   /** Who sits on top of it all. */
   rider: string | null
+  /** Whoever is home comes there, by the ids of the lifts, and stays as long as this stands. By games/alp, read by isle/lift.ts */
+  called?: Readonly<Record<string, Spot>> | null
   /** Where whoever has the word up there wants to go from here: for the tag, for who points, and for whatever would turn him. isle/pile.ts, ten times a second */
   aim?: Aim | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */

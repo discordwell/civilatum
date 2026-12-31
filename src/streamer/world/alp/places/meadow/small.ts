@@ -9,77 +9,9 @@ import { COCK, MOLE, RACKS } from './plan'
 import { rakeOf } from './rake'
 import { limb } from './tools'
 
-// Whoever lives on the high meadow and is small: grasshoppers, a lark, and a mole of whom one never sees more than the nose.
+// Whoever lives on the high meadow and on no other: a lark, and a mole of whom one never sees more than the nose. The grasshoppers, the bees and the butterflies are everywhere (folk/meadow.ts).
 
-// ---- grasshoppers: grey-brown as the hay they sit on, and in the air they open wings as red as a poppy and rattle
-
-const BROWN: RGB = [0.4, 0.34, 0.2], PALE: RGB = [0.58, 0.52, 0.33], OLIVE: RGB = [0.36, 0.38, 0.16], RED: RGB = [0.72, 0.13, 0.07], INK: RGB = [0.07, 0.06, 0.05]
-function body(s: Sink, flies: boolean): void {
-  limb(s, [[-1.02, 0.3, 0], [-0.6, 0.31, 0], [-0.1, 0.36, 0], [0.3, 0.42, 0]], (u) => 0.08 + 0.17 * Math.sin(0.25 + u * 1.5), (u) => (Math.floor(u * 9) % 2 ? BROWN : PALE), ALP.shell, 8)
-  // The saddle over his neck, and his long face.
-  limb(s, [[0.08, 0.47, 0], [0.34, 0.5, 0], [0.62, 0.48, 0]], (u) => 0.23 + 0.05 * Math.sin(u * 3), OLIVE, ALP.shell, 8)
-  limb(s, [[0.55, 0.54, 0], [0.78, 0.47, 0], [0.84, 0.2, 0], [0.76, 0.1, 0]], (u) => 0.2 - 0.09 * u, PALE, ALP.shell, 7)
-  for (const k of [-1, 1]) {
-    ball(s, turned([0.76, 0.52, 0.16 * k], 0), [0.09, 0.115, 0.07], INK, ALP.eye, 7)
-    limb(s, [[0.84, 0.58, 0.07 * k], [1.1, 0.86, 0.16 * k], [1.42, 0.98, 0.28 * k]], (u) => 0.024 - 0.012 * u, BROWN, ALP.horn, 4)
-    const hip: V3 = [0.12, 0.36, 0.2 * k], knee: V3 = flies ? [-0.75, 0.42, 0.34 * k] : [-0.62, 0.98, 0.34 * k], foot: V3 = flies ? [-1.6, 0.2, 0.4 * k] : [-0.42, 0.02, 0.42 * k]
-    limb(s, [hip, mix3(hip, knee, 0.4), knee], (u) => 0.05 + 0.13 * Math.sin((1 - u) * 2.5) ** 1.5, (u) => (u > 0.8 ? INK : OLIVE), ALP.shell, 6)
-    limb(s, [knee, foot], (u) => 0.045 - 0.018 * u, RED, ALP.horn, 4)
-    for (const [x, d] of [[0.2, -0.14], [0.5, 0.16]] as const) limb(s, [[x, 0.32, 0.17 * k], [x + d, 0.46, 0.42 * k], flies ? [x + d * 0.5, 0.24, 0.5 * k] : [x + d * 1.6, 0.01, 0.54 * k]], (u) => 0.045 - 0.022 * u, BROWN, ALP.horn, 4)
-    // His cover, brown with a pale edge; and under it, when he flies, the red one.
-    if (!flies) skin(s, [0, 0.35, 0.7, 1].map((u): V3[] => [[0.3 - u * 1.42, 0.62 - u * 0.12, 0.02 * k], [0.28 - u * 1.36, 0.5 - u * 0.1, (0.25 - 0.08 * u) * k], [0.3 - u * 1.3, 0.34, (0.26 - 0.1 * u) * k]]).map((r) => (k > 0 ? r : [...r].reverse())), (i, j) => mix3(BROWN, PALE, 0.5 * dice(i * 5 + j)) as RGB, ALP.leaf, false)
-  }
-}
-const sits = piece((s: Sink) => body(s, false)), leaps = piece((s: Sink) => body(s, true))
-/** Two pairs of wings, `up` how far: they are never still. */
-function wings(s: Sink, f: Frame, up: number): void {
-  for (const k of [-1, 1]) for (const [long, wide, back, c, edge] of [[1.55, 0.3, 0.12, BROWN, PALE], [1.35, 1.05, -0.3, RED, INK]] as const) {
-    const rows = [0, 0.3, 0.6, 0.85, 1].map((u) => [0, 0.5, 1].map((v): V3 => {
-      const w = u * long, h = Math.sin(up) * w + 0.06 * Math.sin(v * 9 + u * 4), x = 0.28 + back - v * wide * Math.sin(0.35 + u * 2.3) * 1.05
-      return add(add(add(f.o, f.x, x), f.y, 0.52 + h), f.z, k * (0.1 + Math.cos(up) * w))
-    }))
-    skin(s, k > 0 ? rows : rows.map((r) => [...r].reverse()), (i) => (i > 2 ? edge : c), ALP.petal, false)
-  }
-}
-interface Hop { from: V3; to: V3; yaw: number; tick: number; time: number }
-interface HoppersMe { all: Hop[] }
-function hoppers(site: Site): void {
-  const [cx, cz] = COCK, on = (x: number, z: number, y = 0): V3 => [x, site.land(x, z) + y, z], [, near] = RACKS
-  const seats: V3[] = [on(cx + 1.2, cz - 0.8, 4.6), on(33, -183, 0.6), on(50, -178.6, 1), on(63, -177.6, 1), on(77, -176.4, 1), [near!.at[0], site.land(...near!.at) + near!.high + 1.8, near!.at[1]], on(-3.5, -183, 0.6), on(-40, -181, 0.6), on(24, -190.5, 0.5), on(57, -222, 1), on(82, -210, 1)]
-  site.actor<HoppersMe>({
-    id: 'meadow.hoppers', at: on(24, -180), wakes: 120, seen: 90, sudden: true,
-    begin: (roll) => ({ all: seats.map((at) => ({ from: at, to: at, yaw: roll() * 6.28, tick: -999, time: 1 })) }),
-    step(me, s, w) {
-      if (s.tick % 3) return
-      const [x, y, z] = s.fall?.him.at ?? s.ride.at
-      me.all.forEach((h, i) => {
-        if (s.tick - h.tick < h.time * 60 + 50) return
-        const dx = h.to[0] - x, dz = h.to[2] - z, d = Math.hypot(dx, dz)
-        if (d > 5.5 + 0.35 * Math.abs(s.ride.v) || Math.abs(h.to[1] - y) > 9) return
-        leapsAway(h, s, w, Math.atan2(-dz, dx) + (dice(s.tick + i) - 0.5) * 1.5, 9 + 8 * dice(s.tick * 1.3 + i))
-      })
-    },
-    heard: () => {},
-    draw(me, sink, s, shot) {
-      for (const [i, h] of me.all.entries()) {
-        // Nobody sees one from farther off than across the field.
-        if (Math.hypot(h.to[0] - shot.at[0], h.to[2] - shot.at[2]) > 52) continue
-        const t = (s.tick - h.tick) / 60 / h.time, f = turned(h.to, h.yaw)
-        if (t >= 1) { sits(sink, { ...f, o: add(h.to, f.y, 0.03 * Math.sin(s.tick / 30 + i)) }, 0.92); continue }
-        const o = mix3(h.from, h.to, t), high = Math.max(2.6, Math.hypot(h.to[0] - h.from[0], h.to[2] - h.from[2]) * 0.34), g = turned(add(o, [0, 1, 0], 4 * high * t * (1 - t)), h.yaw, 0, 0.7 * (1 - 2 * t))
-        leaps(sink, g, 0.92)
-        const open = smooth(t * 7) * smooth((1 - t) * 6)
-        if (open > 0.1) wings(sink, { ...g, z: [g.z[0] * open, g.z[1] * open, g.z[2] * open] }, 0.25 + 0.75 * Math.sin(s.tick * 1.9 + i))
-      }
-    },
-  })
-}
-function leapsAway(h: Hop, s: State, w: World, yaw: number, far: number): void {
-  const x = h.to[0] + Math.cos(yaw) * far, z = h.to[2] - Math.sin(yaw) * far, y = w.solid.under(x, h.to[1] + 14, z)?.y
-  if (y === undefined || !Number.isFinite(y)) return
-  Object.assign(h, { from: h.to, to: [x, y + 0.1, z], yaw, tick: s.tick, time: 0.75 + far * 0.045 })
-  say(s, 'schnarr', 1, h.from, 0.7)
-}
+const BROWN: RGB = [0.4, 0.34, 0.2], PALE: RGB = [0.58, 0.52, 0.33], INK: RGB = [0.07, 0.06, 0.05]
 
 // ---- the lark: so high that she is a dot that sings
 
@@ -172,7 +104,6 @@ function mole(site: Site): void {
 }
 
 export function whoLivesHere(site: Site): void {
-  hoppers(site)
   lark(site)
   mole(site)
 }

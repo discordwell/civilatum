@@ -111,11 +111,14 @@ function* lanes(site: Site): Generator<void, void, void> {
   yield
   for (const x of [out - 1.1, out + 1.25]) { const { f, half: h, yaw, roll } = between([x, laneOn(turn) - 1.75, turn - 0.5], [x, laneOn(from) - 1.75, from - 1]); once(site, 'under', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.62, 0.5], c: GREY, seed: x, sides: 8, crook: 0.2, stuff: ALP.bark }), { seen: 120 }) }
   site.draw((s) => { for (const z of [9, 20, 31, 41]) { const top = laneOn(z) - 2.2, low = PILE.foot - 0.5; pole(s, turned([out + 1.2, (top + low) / 2, z], 0, 0, Math.PI / 2), { half: (top - low) / 2, r: [0.6, 0.5], c: GREY, seed: z, sides: 8, stuff: ALP.bark, crook: 0.2 }) } }, { seen: 120 })
+  // A pole along the open side of each: he has laid them there himself, after the first winter.
+  for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) { const { f, half: h, yaw, roll } = between([x, at(z0) + 0.3, z0], [x, at(z1) + 0.3, z1]); once(site, 'kerb', f.o, yaw, roll, (s) => pole(s, f, { half: h, r: [0.42, 0.34], c: BARK, seed: x, sides: 7, crook: 0.12, stuff: ALP.bark, knots: 7 }), { seen: 120 }) }
   // Smooth to roll on; walls to both sides, and nobody falls off the upper one without wanting to.
   site.draw((s) => {
     const floor = (x: number, at: (z: number) => number, z0: number, z1: number): void => { for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 8); s.quad([x - half - 0.1, at(p!), p!], [x + half + 0.1, at(p!), p!], [x + half + 0.1, at(q!), q!], [x - half - 0.1, at(q!), q!], unit([0, 1, (at(p!) - at(q!)) / (q! - p!)]), GREY, ALP.board) } }
     floor(wall, laneUp, turn, from + 1.6)
     floor(out, laneOn, turn, from - 1)
+    for (const [x, at, z0, z1] of [[out + half + 0.3, laneOn, turn + 0.4, from - 5], [wall - half - 0.25, laneUp, turn + 0.6, from - 7]] as const) for (const k of [1, -1]) for (let i = 0; i < 6; i++) { const [p, q] = [i, i + 1].map((n) => z0 + ((z1 - z0) * n) / 6); s.quad([x + k * 0.3, at(p!) - 0.5, p!], [x + k * 0.3, at(q!) - 0.5, q!], [x + k * 0.3, at(q!) + 0.95, q!], [x + k * 0.3, at(p!) + 0.95, p!], [k, 0, 0], BARK, ALP.bark) }
     s.quad([PILE.inner, nest, PILE.north + 2], [PILE.wall, nest, PILE.north + 2], [PILE.wall, nest, turn], [PILE.inner, nest, turn], [0, 1, 0], GREY, ALP.board)
     s.quad([out - half - 0.4, BALCONY.y + 0.1, from - 1.2], [out + half + 0.6, BALCONY.y + 0.1, from - 1.2], [out + half + 0.6, BALCONY.y + 0.1, PILE.south + 0.6], [out - half - 0.4, BALCONY.y + 0.1, PILE.south + 0.6], [0, 1, 0], GREY, ALP.board)
   }, { solid: 'only', floor: 'wood' })

@@ -5,7 +5,7 @@ import { lineOf, onLine } from '../../../ride/rails'
 import { DT } from '../../../ride/tuning'
 import type { Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
-import { BARREL, BOARDS, DECK, HOIST, roofAt, ROOF, RUN } from './plan'
+import { BALCONY, BOARDS, DECK, GATE, HOIST, roofAt, ROOF, RUN } from './plan'
 import { between, each, flatOn, FRESH, GREY, hewn, HONEY, once, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
 
 // Whoever mends a roof wants his shingles up there. A tray on four ropes, a wheel at the end of a bent trunk, and at the other end of the rope a net full of stones: he rolls onto it, it weighs him, and up he goes. From there the boards of the roofers lead to the ridge.
@@ -13,6 +13,9 @@ import { between, each, flatOn, FRESH, GREY, hewn, HONEY, once, place, pole, ROC
 const ID = 'hut.hoist', { x, z, low, high } = HOIST
 const rail: Rail = { id: ID, kind: 'lift', reach: 1.7, speed: 0.5, push: 10.5, floor: 'wood',
   points: [[x, low + 0.06, z + 2.6], [x, low + 0.06, z + 1.2], [x, low + 0.1, z], [x, low + 2, z], [x, low + 12, z], [x, high - 12, z], [x, high - 2, z], [x, high + 0.1, z], [x, high + 0.1, z - 1.6], [x, high + 0.08, z - 5]] }
+/** From the balcony, through its gate: for whoever stands up there it waits there. */
+const HALF = 'hut.hoist.half', half = BALCONY.y + 0.05
+const railHalf: Rail = { ...rail, id: HALF, points: [[44.4, half + 0.08, 61], [45.2, half + 0.08, 62.8], [x, half + 0.12, z], [x, half + 2, z], [x, high - 6, z], [x, high - 1.4, z], [x, high + 0.1, z], [x, high + 0.1, z - 1.6], [x, high + 0.08, z - 5]] }
 /** Where the wheel of the rope hangs, and the net on its other side. */
 const WHEEL: V3 = [x + 1.9, 84.6, z], NET = { x: x + 3.9, z } as const
 const ROPE: RGB = [0.56, 0.47, 0.33]
@@ -20,12 +23,12 @@ interface Me { y: number; v: number; on: boolean; roof: number }
 
 export function* hoist(site: Site): Generator<void, void, void> {
   site.rail(rail)
-  const l = lineOf(rail)
+  site.rail(railHalf)
   site.actor<Me>({
     id: ID, at: [x, 46, z], wakes: 190, seen: 320,
     begin: () => ({ y: low, v: 0, on: false, roof: -999 }),
     step(me, s) {
-      const on = s.rail?.id === ID
+      const on = s.rail?.id === ID || s.rail?.id === HALF, l = lineOf(s.rail?.id === HALF ? railHalf : rail)
       if (on) {
         const y = onLine(l, s.rail!.along).at[1] - 0.06, was = me.y
         if (!me.on) { say(s, 'creak', 2, s.ride.at, 0.8); say(s, 'hoist', 3, s.ride.at, 1) }
@@ -37,12 +40,13 @@ export function* hoist(site: Site): Generator<void, void, void> {
         s.rail!.v = Math.min(s.rail!.v, 2.2 + 42 * Math.min(u + 0.01, Math.max(0.05, 0.96 - u)))
         if (s.tick % 40 === 0) say(s, 'creak', 1, [x, me.y + 8, z], 0.3)
         if (u > 0.9) me.roof = s.tick
-      } else if (me.y > low) {
-        // Nobody on it any more, and it goes down again by itself.
-        const near = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z) < 5 && s.ride.at[1] > high - 2
-        me.v += (((near ? 0 : -9) - me.v) * 1.6) * DT
-        me.y = Math.max(low, me.y + me.v * DT)
-        if (me.y === low) { me.v = 0; say(s, 'plonk', 1, [x, low, z], 0.6) }
+      } else {
+        // Nobody on it: it goes by itself to where he could get on.
+        const [px, py, pz] = s.ride.at, up = Math.hypot(px - x, pz - z) < 5 && py > high - 2, to = up ? me.y : py > BALCONY.y - 1 && py < BALCONY.y + 9 && pz > 46 && px > -52 ? half : low
+        const was = me.y
+        me.v += (clamp((to - me.y) * 1.6, -9, 9) - me.v) * 3 * DT
+        me.y += me.v * DT
+        if (Math.abs(me.y - to) < 0.05 && Math.abs(me.v) < 0.6) { if (Math.abs(was - to) > 1e-6 && !up) say(s, 'plonk', 1, [x, to, z], 0.5); me.y = to; me.v = 0 }
       }
       me.on = on
       if (s.ride.at[1] > 68 && s.ride.at[0] > 3 && !s.fall && Math.hypot(...sub(s.ride.at, near(s.ride.at))) < 2.6) me.roof = s.tick
@@ -50,7 +54,8 @@ export function* hoist(site: Site): Generator<void, void, void> {
     draw(me, sink, s) { tray(sink, me, s) },
   })
   // From the barrel, from the yard and from the path along the hut he gets onto it.
-  mouths(site, 'hut.hoist.mouth', [{ at: [x, low, z + 2.6], yaw: Math.PI / 2, seen: [x, low, z], deep: 20, run: 5, most: 5 }], (s) => (s.cast[ID] as Me | undefined)?.y === low)
+  mouths(site, 'hut.hoist.mouth', [{ at: [x, low, z + 2.6], yaw: Math.PI / 2, seen: [x, low, z], deep: 20, run: 5, most: 5 }], (s) => Math.abs(((s.cast[ID] as Me | undefined)?.y ?? low) - low) < 3)
+  mouths(site, 'hut.gate.mouth', [{ at: GATE[0], yaw: Math.atan2(GATE[0][2] - GATE[1][2], GATE[1][0] - GATE[0][0]), seen: [42.5, half, 52.5], deep: 13, run: 3, most: 4.6 }], (s) => s.input.lean <= 0.1)
   // And up there, whoever has come that way, into the way down.
   mouths(site, 'hut.run.mouth', [{ at: RUN[0]!, yaw: 0, deep: 9, run: 2, most: 5 }], (s) => s.tick - ((s.cast[ID] as Me | undefined)?.roof ?? -999) < 150 && s.input.lean >= 0)
   yield
@@ -108,6 +113,8 @@ function boom(site: Site): void {
     for (const k of [1, -1]) hewn(s, turned([WHEEL[0], WHEEL[1] + 0.25, z + k * 0.62], 0, 0, Math.PI / 2), { half: [1.5, 0.28, 0.12], c: GREY, seed: k + 8, e: 0.04 })
     pole(s, turned(WHEEL, Math.PI / 2), { half: 0.95, r: [0.2, 0.2], c: HONEY, seed: 3, sides: 7, knots: 0, crook: 0 })
   }, { seen: 700 })
+  { const { f, half: h, yaw: w, roll: q } = between(GATE[0], GATE[1]), g: Frame = { ...f, o: add(f.o, f.y, -0.2) }
+    once(site, 'gangway', g.o, w, q, (s) => { for (const k of [1, -1]) hewn(s, { ...g, o: place(g, [0.3 * k, 0, k * 0.78]) }, { half: [h + 0.8, 0.2, 0.75], c: each(k > 0 ? FRESH : SILVER, k + 3), seed: k + 44, stuff: ALP.board, e: 0.05, every: 3, ragged: 0.2 }) }, { seen: 500, floor: 'wood', solid: (s) => hewn(s, g, { half: [h + 0.8, 0.2, 1.55], c: SILVER, seed: 1, rough: 0, every: 99 }) }) }
   const y = site.land(x, z + 7), a: V3 = [x, y - 0.1, z + 7.4], b: V3 = [x, low + 0.02, z + 2.7], r = between(a, b), g: Frame = { ...r.f, o: add(r.f.o, r.f.y, -0.2) }
   once(site, 'step', g.o, r.yaw, r.roll, (s) => hewn(s, g, { half: [r.half + 0.2, 0.2, 1.8], c: SILVER, seed: 31, stuff: ALP.board, e: 0.06 }), { floor: 'wood', solid: true, seen: 300 })
   site.draw((s) => s.quad([x - 2.9, low, z - 2.6], [x + 2.9, low, z - 2.6], [x + 2.9, low, z + 2.7], [x - 2.9, low, z + 2.7], [0, 1, 0], SILVER, ALP.board), { solid: 'only', floor: 'wood' })
@@ -130,6 +137,5 @@ function boards(site: Site): void {
   }
   site.way({ id: 'hut.boards', pull: 3, points: [[x, high + 0.05, z - 3], ...BOARDS.map((p): V3 => add(p, [0, 0.03, 0])), [2.4, DECK.y + 0.02, -46.4]] })
 }
-void BARREL
 void mul
 export type { State }

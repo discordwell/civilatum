@@ -1,15 +1,13 @@
 import { add, cross, dice, lerp, mix3, smooth, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { wears } from '../../../hero/worn'
-import { throwHim } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
 import type { Actor, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { blade } from './hay'
-import { seesHim } from './ox'
 import { GREG } from './plan'
 
-// What the meadow answers. Hay flies where he goes through it, and some of it stays on him; and whoever comes down off Greg lies in the clover and is looked at.
+// What the meadow answers. Hay flies where he goes through it, and some of it stays on him.
 
 interface Tuft { at: V3; v: V3; tick: number; much: number }
 interface HayMe {
@@ -17,8 +15,6 @@ interface HayMe {
   /** The tick at which he last got hay on him, and how much of it there is, 0 to 1. */
   on: number; much: number
   was: V3; last: number
-  /** The rail he was on a tick ago. */
-  rail: string | null
 }
 const ID = 'meadow.hay-flies', LASTS = 2.6, STAYS = 60 * 14
 /** So high over the turf lies the hay of a row, at a point: 0 where there is none. */
@@ -37,16 +33,10 @@ export function answers(site: Site, lies: Lies): void {
   }
   const actor: Actor<HayMe> = {
     id: ID, at: [20, site.land(20, -190), -190], wakes: 230, seen: 230, sudden: true,
-    begin: () => ({ flies: [], on: -1e6, much: 0, was: [0, 0, 0], rail: null, last: 0 }),
+    begin: () => ({ flies: [], on: -1e6, much: 0, was: [0, 0, 0], last: 0 }),
     step(me, s, w) {
       const r = s.ride, f = s.fall, [x, y, z] = f?.him.at ?? r.at, fast = Math.hypot(x - me.was[0], y - me.was[1], z - me.was[2]) * 60, way = unit(sub([x, y, z], me.was)), falls = me.was[1] - y
       me.was = [x, y, z]
-      // The bell is as large as he is: it throws him off, out over the clover.
-      if (me.rail === 'meadow.strap' && !s.rail && !f && !s.held) {
-        const [a, b] = [Math.sin(GREG.yaw), Math.cos(GREG.yaw)]
-        throwHim(s, [a * 5.2, 3.2, b * 5.2], true)
-      }
-      me.rail = s.rail?.id ?? null
       if (s.tick - me.on > STAYS) me.much = 0
       if (s.held || fast > 60) return
       if (!f && s.rail?.id === 'meadow.hay') {
@@ -59,9 +49,7 @@ export function answers(site: Site, lies: Lies): void {
       if (low && deep > 0.15 && fast > 3 && s.tick % 5 === 0) throws(me, s, [x, y + deep * 0.6, z], [way[0] * fast * 0.45, 2.2 + fast * 0.22, way[2] * fast * 0.45], Math.min(1, 0.3 + deep * 0.5))
       // He has come down in it.
       const land = s.moments.at(-1)
-      if (land && land.tick === s.tick && land.kind === 'land' && (deep > 0.15 || (on && on.floor === 'cloth' && Math.hypot(x - GREG.at[0], z - GREG.at[1]) > 26))) for (let i = 0; i < 4; i++) throws(me, s, add([x, y + 0.4, z], [Math.cos(i * 1.6), 0, Math.sin(i * 1.6)]), [Math.cos(i * 1.6) * 3.4, 5 + i, Math.sin(i * 1.6) * 3.4], 1)
-      // Off Greg, into the clover.
-      if (f && f.still <= s.tick && Math.hypot(x - GREG.at[0], z - GREG.at[1]) < 27) seesHim(s)
+      if (land && land.tick === s.tick && land.kind === 'land' && (deep > 0.15 || (on && on.floor === 'cloth' && Math.hypot(x - GREG.at[0], z - GREG.at[2]) > 26))) for (let i = 0; i < 4; i++) throws(me, s, add([x, y + 0.4, z], [Math.cos(i * 1.6), 0, Math.sin(i * 1.6)]), [Math.cos(i * 1.6) * 3.4, 5 + i, Math.sin(i * 1.6) * 3.4], 1)
       if (falls > 40) me.much = 0
     },
     draw(me, sink, s) {

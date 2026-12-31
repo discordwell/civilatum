@@ -103,7 +103,7 @@ export function* walls(site: Site): Generator<void, void, void> {
 /** The cellar's own stone: what is under one's wheel, the vault and its four arches. */
 export function* cellar(site: Site): Generator<void, void, void> {
   const { x0, x1, z0, z1, spring, crown } = ROOM, mid = (x0 + x1) / 2, half = (x1 - x0) / 2
-  const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8, p[2], 0.75), [0.36, 0.35, 0.32], 0.35 * rise(33, 41, p[1])), 0.86)
+  const inner = (_u: number, _v: number, p: V3): RGB => mul(mix3(washed(p[0] + 90, p[1] * 0.8, p[2], 0.75), [0.36, 0.35, 0.32], 0.6 * rise(31, 41, p[1])), 0.72)
   const stones = paving([x0 - 1, z0 - 1, x1 + 1, z1 + 1.2], 6.4, 0.16, 11)
   for (let i = 0; i < stones.length; i += 24) {
     site.draw((s) => stones.slice(i, i + 24).forEach(({ at, round }, k) => slab(s, round, [at[0], FLOOR - 0.12, at[1]], 0.1, [0.004 * (dice(i + k) - 0.5), 0.004 * (dice(i + k + 9) - 0.5)], mul(GREY, 0.86 + 0.26 * dice(i + k + 3)), ALP.flag, i + k)), { floor: 'stone', seen: 120, flat: true })
@@ -155,6 +155,9 @@ export const YARD: { at: Point; round: Point[] }[] = paving([-52, 49.4, 56, 92],
   return x > 8 && x < 20 && z < 52.6 ? 0 : 1.05 - out
 })
 export function* yard(site: Site): Generator<void, void, void> {
+  // Moss at the bottom of every joint; so low over the ground that grass goes on growing through it (draw/cover.ts).
+  site.draw((s) => skin(s, 54, 22, (u, v) => { const x = -53 + 110 * u, z = 49.5 + 43 * v; return [x, site.land(x, z) + 0.03, z] }, { c: (_u, _v, p) => mix3([0.24, 0.33, 0.1], [0.3, 0.27, 0.16], rise(-0.1, 0.5, hills(p[0] * 0.3, p[2] * 0.3, 45))), stuff: ALP.moss, flip: true }), { seen: 120, flat: true })
+  yield
   const y = (x: number, z: number): number => Math.max(site.land(x, z), 21.4)
   for (let i = 0; i < YARD.length; i += 20) {
     const some = YARD.slice(i, i + 20)

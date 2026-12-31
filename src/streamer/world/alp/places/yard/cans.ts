@@ -81,7 +81,7 @@ export function cans(site: Site): void {
   thing(site, 'can.a', [29.6, 22.3, 52.3], 0.5, { draw: (s) => can(s, 1, 11), solid: (s) => lathe(s, [0, 0, 0], [0, 1, 0], [[0, 2.3], [4.9, 2.25], [6.2, 1.5], [7.4, 1.8], [8.2, 0.05]], TIN, 0, { segs: 12 }), floor: 'metal', seen: 420 })
   thing(site, 'can.b', [34.9, 22.3, 52], 1.9, { draw: (s) => can(s, 0.94, 12), solid: (s) => lathe(s, [0, 0, 0], [0, 1, 0], [[0, 2.2], [4.6, 2.1], [5.9, 1.4], [7, 1.7], [7.8, 0.05]], TIN, 0, { segs: 12 }), floor: 'metal', seen: 420 }, [0.01, 0.015])
   // The lid of the large one lies beside it on its grip, as it rolled there.
-  thing(site, 'can.lid', [27.6, 23.7, 68.6], 0.7, { draw: (s) => hood(s, 0, 1.55), solid: true, floor: 'metal', seen: 240 }, [2.62, 0.12])
+  thing(site, 'can.lid', [38.6, 23.7, 69.6], 0.7, { draw: (s) => hood(s, 0, 1.55), solid: true, floor: 'metal', seen: 240 }, [2.62, 0.12])
   site.draw((s) => {
     // Plain, and open at its mouth.
     const p = (x: number, r: number, i: number): V3 => { const a = (i / 14) * 2 * Math.PI; return at(x, Math.cos(a) * r, Math.sin(a) * r) }

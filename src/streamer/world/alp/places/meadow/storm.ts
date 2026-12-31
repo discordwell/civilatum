@@ -150,7 +150,7 @@ const actor = (site: Site): Actor<StormMe> => ({
 /** One of them, a hand larger than life. */
 const seed = (id: string, light: number): Prop => {
   const draws = (hairs: number, wide: number) => (s: Sink): void => {
-    const c: RGB = [1 * light, 0.95 * light, 0.82 * light], long = 0.36, r = 0.21
+    const c: RGB = [1 * light, 0.9 * light, 0.72 * light], long = 0.36, r = 0.19
     s.room(hairs * 6 + 12)
     const three = (a: V3, b: V3, e: V3, tint: RGB): void => { for (const [p, q, t] of [[a, b, e], [a, e, b]] as const) for (const o of [p, q, t]) s.corner(o[0], o[1], o[2], 0, 1, 0, tint, STUFF.glow) }
     three([-0.02, 0.05, 0], [0.02, 0.05, 0], [0, -0.08, 0], [0.34 * light, 0.24 * light, 0.13 * light])
@@ -160,7 +160,7 @@ const seed = (id: string, light: number): Prop => {
       three([0, long - 0.01, 0], [x * r - z * wide, long + 0.07, z * r + x * wide], [x * r + z * wide, long + 0.085, z * r - x * wide], c)
     }
   }
-  return { id, draw: draws(12, 0.018), far: draws(5, 0.05), plain: 16, seen: 90 }
+  return { id, draw: draws(18, 0.0045), between: { upto: 24, draw: draws(9, 0.012) }, far: draws(5, 0.034), plain: 7, seen: 90 }
 }
 const BY_DAY = seed('meadow.seed', 1.05), BY_NIGHT = seed('meadow.seed.night', 0.3)
 /** So many over the clearing, and so many round him; and how long those hang there, in seconds. */

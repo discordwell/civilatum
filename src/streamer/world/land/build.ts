@@ -122,7 +122,7 @@ export function* buildWorld(map: MapDef): Generator<string, World, void> {
   }
 
   // ---- what the places set down
-  const stills = new Blocks()
+  const stills = new Blocks(map.lays)
   const copies = new Map<Prop, { place: number[]; at: number[]; tint: number[] }>()
   const shell = new Shell()
   const loose: { kind: LooseKind; at: V3; q: Quat }[] = []

@@ -1,0 +1,29 @@
+import type { V3 } from '../../../types'
+import { POOL } from '../../stream'
+
+// Where the mill stands, how its wheel turns, and the way of the channel: numbers that its building, its water, its ride and its drops all go by.
+
+const H = Math.SQRT1_2
+/** The wheel: its middle, how far it reaches, where its boards lie on which one stands at the top, half as wide as it is; out of the mill along `axis`, and at its foot it goes `down`, the way of the brook. `turns`: radians a second. */
+export const WHEEL = { at: [206, 60.1, -76] as V3, r: 11.3, sole: 9.25, half: 2.15, axis: [-H, 0, H] as V3, down: [H, 0, H] as V3, scoops: 16, turns: 0.5 } as const
+/** How far it has turned at a tick. */
+export const turnedBy = (tick: number): number => (tick / 60) * WHEEL.turns
+/** A point of the wheel, so far from its middle, at an angle from its foot the way it goes, so far out along its axle. */
+export const onWheel = (angle: number, r: number, out = 0): V3 => {
+  const { at, axis, down } = WHEEL, [c, s] = [-Math.cos(angle) * r, Math.sin(angle) * r]
+  return [at[0] + down[0] * s + axis[0] * out, at[1] + c, at[2] + down[2] * s + axis[2] * out]
+}
+/** The mill: the middle of its floor plan; half of it along the axle and along the brook; its stone goes up to `stone`, its boards to `eave`, and over that the roof goes up to its ridge, so many metres for one. */
+export const MILL = { at: [WHEEL.at[0] + H * 14.75, 0, WHEEL.at[2] - H * 14.75] as V3, deep: 11, long: 13, foot: 45.5, stone: 54.2, eave: 69.05, over: 1.25, steep: 0.44 } as const
+export const RIDGE = MILL.eave + (MILL.deep + MILL.over) * MILL.steep
+/** A point of the mill: out towards the wheel, up, and up the brook. */
+export const onMill = (x: number, y: number, z: number): V3 => [MILL.at[0] + WHEEL.axis[0] * x - WHEEL.down[0] * z, y, MILL.at[2] + WHEEL.axis[2] * x - WHEEL.down[2] * z]
+
+/** The channel: the lowest line of its hollow, from the pool under the fall to the foot of the wheel. Each piece is one trunk. */
+export const CHANNEL: readonly V3[] = [
+  [171.7, POOL.y - 0.44, -225.6], [172.7, 74.75, -213.5], [172.8, 74.4, -200.5], [170.6, 74.1, -187], [168.6, 73.6, -172], [168.2, 72.2, -157], [169, 69.9, -142.5], [171.4, 66.8, -128.5], [176.2, 63.2, -115.5], [183.4, 59.4, -104], [191.6, 55.9, -93.4], [199.4, 52.9, -82.6],
+]
+/** The joint through which it runs out: the end of that trunk. */
+export const LEAK = 7
+/** How high the water stands in it, over its lowest line. */
+export const FULL = 0.82

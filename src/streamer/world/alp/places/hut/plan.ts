@@ -16,11 +16,11 @@ export const SLOPE = ROOF.half * Math.hypot(1, ROOF.fall)
 
 /** On the ridge: the boards where the roofers work, the hewn trunk from there to the bell, and the chimney that stands in its way. */
 export const DECK = { y: 89.6, west: -5.4, east: 6.4, north: -58, south: -44.5 } as const
-export const TRUNK = { y: 89.6, half: 0.95, north: -45, gap: -11.5, on: 3.5, south: 62 } as const
+export const TRUNK = { y: 89.6, half: 0.76, north: -45, gap: -17.4, on: 9.4, south: 62 } as const
 export const CHIMNEY = { x: 2.2, z: -4, half: 3.5, top: 98 } as const
 /** The board that goes round it: its bends. */
-export const ROUND: readonly V3[] = [[0, 89.6, -12.6], [-3.9, 89.6, -8.2], [-3.9, 89.6, 0.2], [0, 89.6, 4.6]]
-export const COTE = { z: 54, half: 2.7, high: 98.4 } as const
+export const ROUND: readonly V3[] = [[0, 89.6, -18.4], [-3.7, 89.6, -8.8], [-3.7, 89.6, 0.8], [0, 89.6, 10.4]]
+export const COTE = { z: 54, half: 2.7, high: 98.2 } as const
 
 /** The wedge behind the hut: snow that comes down the slope goes over the roof and not into it. From its foot up to its head, where the plank begins. */
 export const WEDGE = { foot: -151, head: -80, top: 85.4, half: 6.5 } as const
@@ -43,14 +43,16 @@ export const BARREL = { x: 53.8, z: 80, foot: 23.4, rim: 38.6, r: 5.1, water: 37
 /** The way down: x, how high over the ground it leads (over the shingles, or in the gutter), z. */
 export const RUN: readonly V3[] = [
   [2.6, 89.65, -49.6], [5.8, 89.55, -49.6], [9, 87.5, -49.9], [13.4, 84, -50.3], [18, roofAt(18) + 0.62, -50.6], [22.5, roofAt(22.5) + 0.6, -49.4], [27.5, roofAt(27.5) + 0.6, -46.6], [33, roofAt(33) + 0.6, -45.2], [38, roofAt(38) + 0.6, -41.4], [42, roofAt(42) + 0.6, -36],
-  [46, roofAt(46) + 0.62, -30.4], [49.6, roofAt(49.6) + 0.66, -23], [52.3, 65.6, -15.6], [53.6, 62.6, -8], [53.8, gutterAt(0) + 0.02, 0], ...[10, 20, 30, 40, 50, 60, 64.8].map((z): V3 => [53.8, gutterAt(z) + 0.02, z]),
+  [46, roofAt(46) + 0.62, -30.4], [49.6, roofAt(49.6) + 0.66, -23], [52.3, 65.6, -15.6], [53.6, 62.6, -8], [53.8, gutterAt(0) + 0.02, 0], ...[10, 20, 30, 40, 50, 60, 66.6].map((z): V3 => [53.8, gutterAt(z) + 0.02, z]),
 ]
 /** The tray on a rope that carries shingles up, and mice: where it hangs, from where to where; and the boards from there up to the ridge. */
 export const HOIST = { x: 45.6, z: 64, low: 23, high: 70.6 } as const
 export const BOARDS: readonly V3[] = [[45.6, roofAt(45.6) + 1.75, 56.5], [38.7, roofAt(38.7) + 1.75, 35.4], [31.8, roofAt(31.8) + 1.75, 16.4], [24.9, roofAt(24.9) + 1.75, -2.7], [18, roofAt(18) + 1.75, -21.8], [3.5, 89.68, -44.7]]
 
 /** The board that leans on the rail of the balcony, and the line for the wash, from the post at its western end over to the apple tree. */
-export const LEANS: readonly [V3, V3] = [[37, BALCONY.y + 0.1, 51.6], [-5, BALCONY.rail + 0.12, 56.7]]
+export const LEANS: readonly [V3, V3] = [[35.6, BALCONY.y + 0.1, 54.4], [-4.6, BALCONY.rail + 0.2, 54.8]]
 export const LINE: readonly [V3, V3] = [[-41.6, BALCONY.rail + 0.25, 57.4], [-140, 62, -20]]
 export const SAG = 9
 export const lineAt = (u: number): V3 => [LINE[0][0] + (LINE[1][0] - LINE[0][0]) * u, LINE[0][1] + (LINE[1][1] - LINE[0][1]) * u - SAG * 4 * u * (1 - u), LINE[0][2] + (LINE[1][2] - LINE[0][2]) * u]
+/** Through the little gate at the eastern end of the balcony, over the board to the tray. */
+export const GATE: readonly [V3, V3] = [[40.4, BALCONY.y + 0.08, 51.6], [44.7, BALCONY.y + 0.12, 61.7]]

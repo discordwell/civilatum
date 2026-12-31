@@ -1,14 +1,14 @@
 import type { V3 } from '../../../types'
+import { land } from '../../height'
 
 // Where everything on the high meadow is. x east, z south, metres; heights are the land's (alp/height.ts) but where it says so.
 
-/** Its middle and half its size: ten metres more to the north than on the map, for the hill Greg leans on is his. */
+/** Its middle and half its size: ten metres more to the north than on the map, for the hill Greg leans on. */
 export const FIELD = { x: -8, z: -200, rx: 98, rz: 60 } as const
 
-/** Greg: the middle of his belly, and the way he looks, over the round and the hut into the sun. The hill behind him reaches up to his rump. */
-export const GREG = { at: [-14, -215], yaw: -1.38 } as const
-/** The spur of the hill that ends at his rump: from, to, and how high it is there. */
-export const SPUR = { from: [-21.6, -252, 88.6], to: [-17.2, -230.5, 92.3], flat: 3.4, wide: 14 } as const
+/** Greg: the middle of his belly, and the way he looks, over the round and the hut into the sun. From the round one has him from the side, his back in one line with the peaks behind him; the hill he leans on is as high as his rump. */
+const [GX, GZ] = [-14, -215]
+export const GREG: { at: V3; yaw: number } = { at: [GX, land(GX, GZ), GZ], yaw: -1.38 }
 
 /** The clearing of the clocks: its middle, half its length and width, and which way it runs: with the wind, into the sunrise. */
 export const GLADE = { at: [-58, -158], half: [27, 11], way: [0.88, 0.475] } as const

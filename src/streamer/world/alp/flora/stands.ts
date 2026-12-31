@@ -46,7 +46,10 @@ export function yardAt(w: World, i: number, j: number): Yard {
   if (!all) yards.set(w.land, (all = new Map()))
   const key = (i + 512) * 1024 + j + 512, had = all.get(key)
   if (had) return had
-  const yard = sow(w.land, floraOf(w), i, j)
+  const yard = sow(w.land, floraOf(w), i, j).map((list, n) => {
+    const lone = w.map.places.flatMap((p) => p.flora ?? []).filter((s) => s.one === ALL[n]!.id && Math.floor(s.at[0] / YARD) === i && Math.floor(s.at[1] / YARD) === j)
+    return lone.length ? Float32Array.from([...list, ...lone.flatMap(({ at: [x, z] }) => [x, z, hash(Math.round(x * 9), Math.round(z * 9), 5), 0.5])]) : list
+  })
   all.set(key, yard)
   return yard
 }
