@@ -1,5 +1,5 @@
 import { add, atIn, hex, mul, Sink, stamp, turned, WORLD, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, line, orange, puff, sides } from '../../../roll/props/kit'
+import { at, block, line, orange, puff, sides } from '../../../roll/props/kit'
 import { pigeon } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
@@ -160,15 +160,19 @@ function coward(s: Sink, p: LiftPose): void {
     live: p.me && !rides ? { now: p.now, seed: 4, him: p.him ?? null, me: p.me } : undefined })
   if (p.does === 'there' && lies < 0.05) flag(s, f, p.now, walks)
 }
-/** Its feet, on the ground. */
+/** Down onto the ground: it on the grass, and an arrow that says which way. (It had been its feet and half of its belly: "a grey blob on an orange stand", a stranger, 2026-12-31.) */
 function ground(s: Sink): void {
-  const f = turned([0, 0, 0], 0)
-  puff(s, at(f, [0, -0.36, 0]), [0.62, 0.09, 0.3], hex(0xff9a5a), 12)
-  for (const k of sides) {
-    line(s, f, [0.18 * k, 0.12, 0], [0.18 * k, -0.24, 0], 0.045, orange, 5)
-    for (const a of [-0.13, 0, 0.13]) line(s, f, [0.18 * k, -0.24, 0], [0.18 * k + a, -0.29, 0.12], 0.035, orange, 4)
-  }
-  puff(s, at(f, [0, 0.3, 0]), [0.4, 0.26, 0.2], hex(0x9391b0), 10)
+  const f = turned([0, 0, 0], 0), grey = hex(0x9391b0), green = hex(0x3fae5a), red = hex(0xe8344a)
+  block(s, at(f, [0, -0.46, -0.05]), [0.66, 0.1, 0.12], green, 0.04)
+  for (let i = 0; i < 9; i++) line(s, f, [-0.58 + i * 0.145, -0.38, 0], [-0.55 + i * 0.145 + 0.05 * (i % 3 - 1), -0.24, 0], 0.03, green, 4)
+  for (const x of [-0.22, -0.08]) line(s, f, [x, -0.1, 0.05], [x, -0.36, 0.05], 0.035, orange, 5)
+  puff(s, at(f, [-0.18, -0.02, 0.05], 0, 0, 0.25), [0.32, 0.17, 0.12], grey, 14)
+  puff(s, at(f, [0.1, 0.18, 0.05]), [0.13, 0.13, 0.11], grey, 12)
+  puff(s, at(f, [0.25, 0.16, 0.05]), [0.08, 0.035, 0.04], orange, 8)
+  puff(s, at(f, [0.13, 0.21, 0.17]), [0.035, 0.04, 0.02], hex(0x302035), 8)
+  // The arrow.
+  block(s, at(f, [0.46, 0.2, 0.05]), [0.055, 0.2, 0.03], red, 0.01)
+  for (const k of sides) block(s, at(f, [0.46 + k * 0.075, -0.06, 0.05], 0, 0, k * -0.75), [0.045, 0.14, 0.03], red, 0.01)
 }
 
 export function theWires(site: Site): void {
@@ -178,7 +182,7 @@ export function theWires(site: Site): void {
   // Beside the road, and nothing stands between it and whoever looks.
   const [x, z] = by(13, 7.6)
   const sits = atIn(last, [0.1, 0, 0.82])
-  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 6, rooted: true, leaps: 12, tall: 0.62, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: hugsFirst }))
+  site.actor(lift({ id: 'pigeon', at: [sits[0], sits[2], 0.6], to: [x, HIGH, z], near: 14, rooted: true, leaps: 12, tall: 0.62, reach: 1.7, room: 1.35, wide: 1.1, perches: true, weight: 0.4, size: 1.25, draw: coward, want: ground, bubble: 1, lives: hugsFirst }))
   prints(site)
   // The cloud sits on the end of its lead.
   const hat = atIn(last, [0.25, 0, -0.35])

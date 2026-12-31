@@ -11,7 +11,7 @@ import { clamp } from './sums'
 // Number 1 has seen the jury about it, and they have let him sit with them, on a crate of his own. Whatever anybody does, it is a 1.
 
 /** Beside the far end of the canvas, as high as his eyes: whoever comes down on it has him before him. */
-const CRATE = { x: 212.5, z: -157.4, yaw: -2.74, high: 2.25 } as const
+export const CRATE = { x: 212.5, z: -157.4, yaw: -2.74, high: 2.25 } as const
 interface Own { up: number; till: number; /** Where he got off, and since when. */ from?: V3; hops?: number }
 const HOPS = 46
 
@@ -35,11 +35,11 @@ export function judges(me: LiftMe, s: State): boolean {
   }
   own.up = Math.round(clamp(own.up + (s.tick < own.till ? 0.09 : -0.06)) * 100) / 100
   // Whoever has just brought him sees him hop up there.
-  if (!own.hops) Object.assign(own, { from: me.at, hops: me.got && s.tick - me.got < 300 ? s.tick : -HOPS })
+  if (!own.hops) Object.assign(own, { from: me.at, hops: me.got && s.tick - me.got < 300 && Math.hypot(me.at[0] - CRATE.x, me.at[2] - CRATE.z) > 1 ? s.tick : -HOPS })
   const u = clamp((s.tick - own.hops!) / HOPS), [x, y, z] = own.from!, to: V3 = [CRATE.x, F + CRATE.high, CRATE.z]
   Object.assign(me, { at: u < 1 ? [x + (to[0] - x) * u, y + (to[1] - y) * u + 3 * 4 * u * (1 - u), z + (to[2] - z) * u] : to, v: [0, 0, 0] })
   // He looks at whoever is marked.
-  const way = Math.atan2(CRATE.z - s.ride.at[2], s.ride.at[0] - CRATE.x) - CRATE.yaw, off = Math.atan2(Math.sin(way), Math.cos(way))
+  const comes = me.got !== undefined && s.tick - me.got < 300, way = comes ? 0 : Math.atan2(CRATE.z - s.ride.at[2], s.ride.at[0] - CRATE.x) - CRATE.yaw, off = Math.atan2(Math.sin(way), Math.cos(way))
   me.yaw += (CRATE.yaw + clamp(off, -1.3, 1.3) - me.yaw) * 0.06
   return true
 }

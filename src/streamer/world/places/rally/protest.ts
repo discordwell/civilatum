@@ -2,10 +2,10 @@ import { at, box, metal, white } from '../../cast/paint'
 import { duck } from '../../cast'
 import { turned, type Sink } from '../../../deadwatch/ending/mesh'
 import { INK, write } from '../../signs'
-import { drawFourth, judges } from '../../isle/home/fourth'
+import { CRATE, drawFourth, judges } from '../../isle/home/fourth'
 import { lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import type { Site, State } from '../../types'
-import { F, LANE } from '../flips/plan'
+import { F } from '../flips/plan'
 import { trackAt } from './line'
 
 // Number 1, once he has been beaten. He has a clipboard, PROTEST, and wants to see the jury about it. His car drives on without him.
@@ -14,7 +14,7 @@ export const PROTEST = 'duck-one'
 export function protest(site: Site): void {
   const t = trackAt(-3, -11.6)
   site.actor(lift({
-    id: PROTEST, at: [t.at[0], t.at[2], t.yaw - Math.PI / 2], to: [(LANE.x0 + LANE.x1) / 2, F, LANE.z], near: 14, tall: 1.7, weight: 1.2, size: 0.82, want: paper, lives: judges,
+    id: PROTEST, at: [t.at[0], t.at[2], t.yaw - Math.PI / 2], to: [CRATE.x, F + CRATE.high, CRATE.z], stays: [CRATE.x, CRATE.z, CRATE.yaw], near: 14, reach: 1.1, tall: 1.7, weight: 1.2, size: 0.82, want: paper, lives: judges,
     draw: (s, p) => (p.does === 'there' ? drawFourth(s, p) : number1(s, p)),
     // Until then he has no reason to stand here.
     step(me: LiftMe, s: State) {

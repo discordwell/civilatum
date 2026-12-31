@@ -186,7 +186,8 @@ function wants(s: Sink): void {
 /** Who is up there: whoever has left is out, whoever comes home sits down on the top. */
 function pile(me: TowerMe, s: State): void {
   for (let i = 0; i < HERD; i++) {
-    const does = lifts(s, i)?.does
+    // Whoever waits by the road is not in it: he had been in both places, and at the road nobody saw him or got him (2026-12-31).
+    const does = lifts(s, i)?.stop ? 'walks' : lifts(s, i)?.does
     const on = me.stack.includes(i)
     if (does && does !== 'waits' && on) {
       me.stack.splice(me.stack.indexOf(i), 1)
@@ -271,7 +272,7 @@ function crew(sink: Sink, f: Frame, me: TowerMe, s: State, d: number, low: numbe
 
 const HERD_ = {}
 function rider(sink: Sink, p: LiftPose, i: number): void {
-  if (p.does === 'waits') return
+  if (p.does === 'waits' && !(p.me as LiftMe | undefined)?.stop) return
   const f = WORLD
   const chew = 0.5 - 0.5 * Math.cos(p.now * 4 + i)
   const more = { coat: i, daisy: i === 0, scarf: i === 0, straw: i % 2 === 1, live: { now: p.now, seed: i, him: p.him ?? null, me: p.me ?? HERD_ } }
@@ -293,7 +294,7 @@ function rider(sink: Sink, p: LiftPose, i: number): void {
       petals(sink, f.o, t, i)
       return ox(sink, at(f, [0, high, 0], 0, roll), { ...more, daisy: t > 3, sit: legs ? 0 : 1, flat: legs ? 0 : flat, step: p.now * 15, stride: legs ? 1 : 0, lids: kicks > 0.5 ? 0.95 : 0, ears: 1, nod: 0.1 + kicks * 0.3 * Math.sin(p.now * 9), look: kicks * 0.4 * Math.sin(p.now * 7), tilt: kicks * 0.25 * Math.sin(p.now * 17), tail: Math.sin(p.now * 24), chew: t > 3 ? chew : 0 })
     }
-    default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 })
+    default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: p.does === 'waits' ? 0 : 1, lids: 0.3, nod: -0.05, chew: 0 })
   }
 }
 
@@ -303,7 +304,7 @@ function rolls(id: string): ReturnType<typeof lies> {
   return (me, s, w) => {
     const t = feastOf(me, s)
     if (t === null) return goes(me, s, w)
-    if (t < 1 / 60) (say(s, 'land', 3, me.at, 1, 'ox'), hop(w, s, me.at, 11, 4.5))
+    if (t < 1.5 / 60) (say(s, 'land', 3, me.at, 1, 'ox'), hop(w, s, me.at, 11, 4.5))
     if (Math.abs(t - 1.2) < 1 / 120 || Math.abs(t - 2.5) < 1 / 120) say(s, 'moo', 2, me.at, 0.9, 'ox')
     me.v = [0, 0, 0]
     return true
@@ -335,7 +336,7 @@ export function tower(site: Site): void {
   site.actor(greg)
   board(site)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, want: wants, thinks: 0, weight: 6, lives: rolls(oxId(i)),
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, reach: 1.8, room: 2.4, wide: 1.75, lies: true, want: wants, thinks: 0, weight: 6, lives: rolls(oxId(i)),
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined

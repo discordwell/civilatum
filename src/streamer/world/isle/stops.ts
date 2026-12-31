@@ -4,7 +4,9 @@ import { board } from '../signs'
 import type { Actor, State, V3, World } from '../types'
 import { isFree } from './first/feet'
 import { waitsFor } from './first/state'
-import { liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
+import { highAt, liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
+import { nobody, sendsNext, type NextMe } from './next'
+import { before } from './pocket/flock'
 import { netOf, nextTo } from './route'
 
 // Nobody gets lost. Whoever has fallen off too often stands at the next corner already, and waves; and whoever was passed by stands by the road again some minutes later, a little ahead of the mouse, wherever that is,
@@ -29,14 +31,21 @@ const roams = (l: Lift, me: LiftMe): boolean => !!l.want && !l.sticks && (!l.roo
 const isLost = (me: LiftMe): boolean => me.rode !== undefined && me.left !== undefined && !me.stop && (me.does === 'walks' || me.does === 'waits')
 
 /** Whoever stands beside a road just now has his sign there. */
-export const stops: Actor<number> = {
+export const stops: Actor<NextMe> = {
   id: 'stops', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
-  begin: () => 0,
-  step(_me, s, w) { bringsBack(w, s) },
+  begin: nobody,
+  step(me, s, w) {
+    sendsNext(me, w, s)
+    bringsBack(w, s)
+  },
   draw(_me, sink, s, shot, w) {
+    const him = s.fall?.him.at ?? s.ride.at
     for (const { id, lift: l } of liftsOf(w)) {
-      const stop = meOf(s, id)?.stop
-      if (stop && flat(stop.at, shot.at) < 200) stopSign(sink, stop, l.waits)
+      const me = meOf(s, id), stop = me?.stop
+      if (!stop || flat(stop.at, shot.at) > 200) continue
+      // Whoever has just got on there has left it behind, right before the lens (a stranger, 2026-12-31).
+      if (me.does !== 'waits' && me.does !== 'walks' && before(stop.at, shot.at, him)) continue
+      stopSign(sink, stop, l)
     }
   },
 }
@@ -55,7 +64,7 @@ export function bringsBack(w: World, s: State): void {
     .sort((a, b) => since(a.me) - since(b.me))[0]
   const spot = next && ahead(w, s, all.map(({ me }) => me.at))
   if (!spot) return
-  const { l, me } = next, high = l.waits?.high ?? 0
+  const { l, me } = next, high = highAt(l)
   Object.assign(me, { does: 'waits', since: s.tick, at: add(spot.at, [0, 1, 0], high), yaw: spot.yaw, falls: [], saw: undefined, stop: { ...spot, n: (me.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
 }
 
@@ -98,17 +107,20 @@ export function offRoad({ land }: World, [x, , z]: V3): number {
 /** Nobody waits in the middle of another road. */
 const onRoad = (w: World, p: V3): boolean => offRoad(w, p) < 0.5
 
+/** So long are the posts of a sign that somebody small stands on: it ends where his feet are (lift.ts `highAt`). With the long ones he had stood in the middle of BUS. */
+const LOW = 0.97
 const signs = new Map<string, Sink>()
 /** The sign beside him, its face to whoever comes; and what he has brought for the wait. */
-function stopSign(sink: Sink, { at, yaw, n }: Stop, waits?: Lift['waits']): void {
-  const text = NO[Math.min(n, NO.length - 1)]!
-  let sign = signs.get(text)
+function stopSign(sink: Sink, { at, yaw, n }: Stop, { waits, perches }: Lift): void {
+  const text = NO[Math.min(n, NO.length - 1)]!, post = perches ? LOW : 2.1, key = `${post} ${text}`
+  let sign = signs.get(key)
   if (!sign) {
-    signs.set(text, (sign = new Sink()))
-    board('BUS', 'green', { under: text, high: 0.7, post: 2.1 }).draw(sign)
+    signs.set(key, (sign = new Sink()))
+    board('BUS', 'green', { under: text, high: 0.7, post }).draw(sign)
   }
   const f = turned(at, yaw)
-  stamp(sink, sign, { ...f, o: add(add(at, f.x, -0.9), f.z, -2.1) })
+  // Beside him, or under him.
+  stamp(sink, sign, perches ? f : { ...f, o: add(add(at, f.x, -0.9), f.z, -2.1) })
   if (!waits) return
   let under = seats.get(waits)
   if (!under) {

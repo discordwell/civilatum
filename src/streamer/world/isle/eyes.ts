@@ -1,17 +1,17 @@
-import { moves, seen, stands, type Chunk } from '../film/coarse'
+import { moves, seen, stands } from '../film/coarse'
 import { sunk } from '../hats/works/sea'
-import { towerHigh } from '../ride/hats'
 import { filled, past, sightOf } from '../ride/sight'
 import { add, clamp, cross, dot, mix3, mul, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
 import { fit } from '../ride/lent'
 import { waterAt } from '../ride/water'
 import type { Eye, State, V3, World } from '../types'
-import { between } from './antics'
-import { justThere, meOf } from './lift'
 import { machineEye } from './machine'
+import { onwardEye, thereEye } from './pair'
 import { skyEye } from './sky'
 import { topOf } from './tower'
 import type { Room } from './trashkeys'
+
+export { HALT } from './halt'
 
 /** A postcard: the eye goes back and up and opens a little, and there is land all round him. With a folder behind it, it only opens. */
 function wider(w: World, s: State, eye: Eye, card: number): Eye {
@@ -97,108 +97,6 @@ function freeFrom(w: World, s: State, own: Eye, far: number, eyeFrom: (o: V3) =>
   return best
 }
 
-/** Ticks for which he stops where he has brought somebody: one sees her get into her chair. */
-export const HALT = 240
-/** Whoever is nearer than this to him, in metres, is in one picture with him. */
-const PAIR = 30
-/** From where one sees the two: so far round whoever has been brought, from behind that one (0, he looks at us over its head) to beside them; so high; and how high. */
-const PAIRS = [0.9, 0.6, 1.25, 0.35, 1.6, 2].flatMap((round) => [1, -1].flatMap((side) => [1.5, 3.2, 5.4].map((up) => ({ round: round * side, up }))))
-/** So many of them it looks at in a tick, once it knows what stands about there; and what of a face may be behind something before it looks on for a better one. */
-const LOOKS_A_TICK = 2, FREE = 0.06
-/** How little one likes a place: from a little behind whoever has been brought one sees both faces best; not from high up; and not from half round the two of them, for there the eye is not. */
-const unloved = (round: number, up: number, turn: number): number => Math.abs(Math.abs(round) - 0.9) + up * 0.16 + Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * 0.45
-/** Whoever gets off goes from here to there: right past an eye that stands beside that way. */
-function goesPast(o: V3, from: V3, to: V3, tall: number): boolean {
-  const d = sub(to, from), u = clamp(dot(sub(o, from), d) / (dot(d, d) || 1)), p = add(from, d, u)
-  return Math.hypot(o[0] - p[0], o[1] - p[1] - tall / 2, o[2] - p[2]) < 3.4
-}
-/** What goes about by itself is open on one side only: from behind it one saw a carton and nobody in it (Lift.moves). `a`: from there to the eye, as an angle on the map. */
-const shut = (a: number, faces: number | undefined): number => (faces === undefined || Math.cos(a + faces) > 0.45 ? 0 : 0.5)
-/** Whoever waited there comes to meet the two: ticks after which it looks once more, and what may be before a face then; seconds in which it goes over to a better place. */
-const AGAIN = [45, 100, 160], HIDDEN = 0.25, OVER = 0.7
-/** Whoever is at home within so many metres of there belongs to it: the mother duck has crossed a road. */
-const HERS = 12
-interface Pair {
-  since: number; tick: number
-  /** What stands there, and what moves; and the world with nobody in it but those near by, and with nobody but whoever waited there: they do what they do for whoever looks, wherever that is (feasts.ts). */
-  about: Chunk[]; moving: Chunk[]; near: World; hers: World
-  /** Its places, the best first. */
-  ways: typeof PAIRS
-  next: number; cost: number; best: V3 | null; again: number
-  /** Where the eye is, where it came from, and since when. */
-  o: V3 | null; from: V3 | null; went: number
-}
-const pairs = new WeakMap<State, Pair>()
-/** So far a lens opens: in a wide window, and upright, where it has to for two beside each other. */
-const opens = (shape: number): number => (shape < 1 ? 1.85 : 1.3)
-/** From one point the two of them, from their feet to over their heads, whatever shape the window has; `walks`: she is not there yet, but here. `needs`: so wide a lens it takes to have both, though none opens as far. */
-export function both(own: Eye, o: V3, a: V3, high: number, b: V3, tall: number, shape: number, walks: V3 = b): Eye & { needs: number } {
-  // Whoever comes past right before the eye is let go: it had turned after them into the sky, and opened to ninety-nine degrees (2026-12-31).
-  const passes = 1 - smooth((Math.hypot(walks[0] - o[0], walks[1] + tall / 2 - o[1], walks[2] - o[2]) - 3.2) / 2.6), goes = mix3(walks, b, passes)
-  const points = [[a, high, 1], [b, tall, Math.max(0.5, tall * 0.4)], [goes, tall, Math.max(0.5, tall * 0.4)]].flatMap(([p, h, r]) => { const [x, y, z] = p as V3, l = Math.hypot(x - o[0], z - o[2]) || 1, [ax, az] = [(-(z - o[2]) / l) * (r as number), ((x - o[0]) / l) * (r as number)]; return [-1, 1].flatMap((k) => [y - 0.2, y + (h as number)].map((v): V3 => [x + ax * k, v, z + az * k])) })
-  const start = between(a, b), l = Math.max(2, Math.hypot(start[0] - o[0], start[1] - o[1], start[2] - o[2]))
-  let f = unit(sub(start, o)), needs = 0.6
-  // It looks at the middle of all of them as they are in the picture, and not in the world. In angles, so that it finds it from between the two as well.
-  for (let i = 0; i < 4; i++) {
-    const flat = Math.hypot(f[0], f[2]) || 1, r: V3 = [-f[2] / flat, 0, f[0] / flat], u = cross(r, f)
-    const all = points.map((p) => { const e = sub(p, o), far = dot(e, f); return [Math.atan2(dot(e, r), far), Math.atan2(dot(e, u), Math.max(1, far))] as const })
-    const [left, right, low, top] = [Math.min(...all.map((q) => q[0])), Math.max(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[1]))]
-    const [aside, over, half] = [(left + right) / 2, (low + top) / 2, Math.min(1.5, (right - left) / 2)]
-    f = unit(add(add(mul(f, Math.cos(aside) * Math.cos(over)), r, Math.sin(aside) * Math.cos(over)), u, Math.sin(over)))
-    needs = 2 * Math.atan(Math.max(Math.tan((top - low) / 2), Math.tan(half) / shape) * 1.22)
-  }
-  const aim = add(o, f, l)
-  // What has to stay in sight begins before the nearer one: whoever is nearer than that and large is left out by the painter (draw/way.ts), and it had been Grandma herself.
-  const [p, q] = [a, b].map((e): V3 => [e[0] - o[0], e[1] + 1.5 - o[1], e[2] - o[2]]) as [V3, V3], d = Math.hypot(...p) < Math.hypot(...q) ? p : q, k = Math.max(0.3, 1 - 1.6 / (Math.hypot(...d) || 1))
-  return { ...own, at: o, aim, up: [0, 1, 0], wide: clamp(needs, 0.5, opens(shape)), needs, on: [o[0] + d[0] * k, o[1] + d[1] * k, o[2] + d[2] * k], both: true }
-}
-/** He who has brought her and she who is there, both of them for as long as it lasts, their faces and nothing before them: "Grandma gets to her deck chair, and the picture looks through the legs of a bench" (a
- * stranger, 2026-12-31). What is drawn is asked, solid or not, a little in each tick, while he still rolls to a stop. Null when nothing of it is new, or the two are too far apart. */
-function thereEye(w: World, s: State, own: Eye): Eye | null {
-  const there = s.fall ? null : justThere(w, s, HALT)
-  if (!there) return null
-  const { at, yaw, v } = s.ride, shape = own.shape ?? 16 / 9, high = CROWN - 0.3 + towerHigh(s), its = there.at
-  if (Math.hypot(its[0] - at[0], its[1] - at[1], its[2] - at[2]) > PAIR) return null
-  let me = pairs.get(s)
-  if (me?.since !== there.since) {
-    // All that stands there in one tick, and all that moves in the next: together they take as long as a picture.
-    const within = (from: number, to: number): World => ({ ...w, loose: from ? w.loose : [], actors: w.actors.filter((a) => { const l = Math.hypot(a.at[0] - its[0], a.at[2] - its[2]); return l >= from && l < to }) })
-    const way = Math.atan2(its[2] - at[2], its[0] - at[0]), here = Math.atan2(own.at[2] - its[2], own.at[0] - its[0]), dearer = ({ round, up }: (typeof PAIRS)[number]): number => unloved(round, up, way + round - here) + shut(way + round, there.faces)
-    pairs.set(s, { since: there.since, tick: s.tick, about: stands(w, between(at, its), Math.hypot(its[0] - at[0], its[2] - at[2]) * 0.6 + 9, new Map()), moving: [], near: within(HERS, PAIR), hers: within(0, HERS), ways: [...PAIRS].sort((a, b) => dearer(a) - dearer(b)), next: 0, cost: Infinity, best: null, again: 0, o: null, from: null, went: 0 })
-    return null
-  }
-  // He rolls on a little before he stands.
-  const on = (v * Math.abs(v)) / 9.2, him: V3 = [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], far = Math.hypot(its[0] - him[0], its[2] - him[2])
-  const stirs = (): void => void (me!.moving = moves(me!.near, null, s, own, room_, new Set()).map((c) => ({ ...c, data: c.data.slice(c.from, c.to), from: 0, to: c.to - c.from })))
-  /** What one does not see of the two faces from there, 0 to 1; more when he would be small in it, or drawn out at the edge of a lens that is open too far. */
-  const hides = (o: V3): number => {
-    const eye = both(own, o, him, high, its, there.tall, shape), all = [...me!.about, ...me!.moving, ...moves(me!.hers, null, s, eye, room_, new Set())]
-    const face = (p: V3, low: number, top: number, half: number): number => seen(eye, all, { foot: [p[0], p[1] + low, p[2]], top: [p[0], p[1] + top, p[2]], half, under: 0 }, shape).hid
-    return Math.max(face(him, 2, 3.6, 0.7), face(its, there.tall * 0.35, there.tall, Math.max(0.3, there.tall * 0.25))) + (past(sightOf(w, s), [him[0], him[1] + 2.3, him[2]], o) < 1 ? 1 : 0) + Math.max(0, eye.needs - 1.15) * 0.8 + (eye.needs > opens(shape) + 0.05 ? 1 : 0)
-  }
-  const gone = Math.max(1, s.tick - me.tick), age = s.tick - there.since
-  me.tick = s.tick
-  if (me.o && me.again < AGAIN.length && age > AGAIN[me.again]!) {
-    me.again++
-    stirs()
-    if (hides(me.o) > HIDDEN) Object.assign(me, { next: 0, cost: Infinity, best: null })
-  } else if (me.next === 0) stirs()
-  // The longer it looks the less it asks for: whoever has got off does not wait.
-  const good = (): boolean => me!.cost <= FREE + me!.next * 0.012, looking = me.next < PAIRS.length && !good() && (!me.o || me.best !== me.o)
-  for (let n = LOOKS_A_TICK * gone; n > 0 && looking && me.next < PAIRS.length && !good(); n--) {
-    const { round, up } = me.ways[me.next++]!, back = 3.6 + there.tall * 1.3 + far * 0.12, a = (far > 0.5 ? Math.atan2(its[2] - him[2], its[0] - him[0]) : -yaw) + round
-    const o: V3 = [its[0] + Math.cos(a) * back, Math.max(its[1], at[1] - 2) + up, its[2] + Math.sin(a) * back]
-    if ((w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -99) > o[1] - 0.6 || w.solid.touch(o, 0.6).length) continue
-    const cost = hides(o) + me.next * 0.002 + shut(a, there.faces) + (goesPast(o, meOf(s, there.id)?.at ?? him, its, there.tall) ? 0.4 : 0)
-    if (cost < me.cost) [me.cost, me.best] = [cost, o]
-  }
-  if (me.best && me.best !== me.o && (good() || me.next >= PAIRS.length) && me.cost < 1) Object.assign(me, { from: me.o, o: me.best, went: s.tick })
-  if (!me.o) return null
-  const k = me.from ? smooth((s.tick - me.went) / 60 / OVER) : 1
-  const she = meOf(s, there.id)?.at
-  return both(own, k < 1 ? mix3(me.from!, me.o, k) : me.o, at, high, its, there.tall, shape, she && Math.hypot(she[0] - its[0], she[1] - its[1], she[2] - its[2]) < PAIR ? she : its)
-}
-
 /** So deep the cheese is under, and the water is about to come to his face: then the eye goes down after him, and up again a little before that. From above his face had been a grey ghost under the water for as
  * long as it takes to go down a flat shore; from below he is in one piece, whatever of him is still out (draw/paint.ts). */
 const DIVES = 2.45, RISES = 2.15
@@ -235,7 +133,7 @@ function deepEye(w: World, s: State, own: Eye, deep: number): Eye {
 
 /** The eye on the island: his own, or that of whatever has him in its hands. For Game.eye. */
 export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
-  const held = machineEye(w, s) ?? skyEye(w, s, own.shape) ?? thereEye(w, s, own)
+  const held = machineEye(w, s) ?? skyEye(w, s, own.shape) ?? onwardEye(w, s, own) ?? thereEye(w, s, own)
   if (held) return held
   if (card > 0) return wider(w, s, own, card)
   const deep = s.fall ? 0 : sunk(s)

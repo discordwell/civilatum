@@ -66,7 +66,7 @@ export function greenThing(site: Site, x: number, z: number): void {
   const y = TOP + PAD_TOP
   const edge = 1.35
   const actor = lift({
-    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', tall: SIDE * SMALL, weight: 2, bubble: 2.9, want: mountain,
+    id: 'green', at: [x + 1, z, Math.PI], y: 0, to: 'heap.gate', hops: 3.4, tall: SIDE * SMALL, weight: 2, bubble: 2.9, want: mountain,
     // Up there it shakes all the more the nearer they are to going over, and its top is always a little behind.
     draw: (s, p) => jelly(s, grown(turned([0, runs(p) * 1.1, 0], 0), sized(p)), p.does !== 'rides' ? runs(p) * -0.3 + (runs(p) ? 0.12 : 0) : clamp(p.danger * 0.4 + p.high * -0.2 + 0.03 * Math.sin(p.now * 7), -0.3, 0.4),
       [0.06 * Math.sin(p.now * 5.1) - 0.012 * p.v + 0.05 * p.danger * Math.sin(p.now * 47), 0.05 * Math.sin(p.now * 6.3) - 0.8 * p.lean, 0.03 * Math.sin(p.now * 3.7)]),
@@ -76,7 +76,7 @@ export function greenThing(site: Site, x: number, z: number): void {
     lives(me, s) {
       const t = feastOf(me, s), up = perch()
       if (t === null || !up) return false
-      if (t === 0) Object.assign(me, { from: me.at, dark: true })
+      me.dark = true
       const was = Math.floor((t - 1 / 60) * 60), { at: p, flies } = leapsUp(t, me.from, up)
       if (was < Math.floor(GOES * 60) && t >= GOES) say(s, 'jellyGoes', 4, me.at, 1, 'green')
       if (was < Math.floor(LANDED * 60) && t >= LANDED) say(s, 'jellyThere', 5, up, 1, 'green')

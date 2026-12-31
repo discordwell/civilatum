@@ -48,6 +48,8 @@ export function stowaways(): Actor[] {
       me.yaw = yaw + Math.PI / 2
       me.does = 'there'
       me.since = s.tick
+      // Now he sees it too, and it says something (isle/welcome.ts).
+      me.own = { off: s.tick }
     },
   }))
 }

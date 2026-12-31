@@ -4,9 +4,9 @@ import type { Comer } from './comers'
 // What the little play of the first minutes remembers. Whoever has a part in it (the window over the mountain, Grandma, the arrow) asks here whether it is his turn.
 
 export const FIRST = 'first'
-/** In this order, and one at a time: he is through his title, he nearly falls, somebody gets on (errand.ts), is where he wanted to be, and thanks him with his first hat; the window comes over the mountain, before or
- * after that; a duck, Grandma, the arrow. Whatever he does himself before its time counts: then nobody brings it to him. */
-export const BEATS = ['title', 'near', 'rider', 'brought', 'hat', 'window', 'gift', 'waves', 'arrow'] as const
+/** In this order, and one at a time: he is through his title, he nearly falls, somebody gets on (errand.ts), is where he wanted to be, and thanks him with his first hat; Grandma sails down, for whoever has brought
+ * somebody home knows at once whom he could take next ("after her nobody says why", a stranger, 2026-12-31); the window comes over the mountain, before or after that; a duck, the arrow. Whatever he does himself before its time counts: then nobody brings it to him. */
+export const BEATS = ['title', 'near', 'rider', 'brought', 'hat', 'waves', 'window', 'gift', 'arrow'] as const
 export type Beat = (typeof BEATS)[number]
 
 /** He is shoved over just past the edge, this once, and comes back: since when, to which side of him, and how fast that throws him on. */
@@ -43,9 +43,11 @@ export const lying = (at: V3, yaw = 0): Runner => ({ does: 'lies', at, yaw, v: 0
 export const firstOf = (s: State): First | undefined => s.cast[FIRST] as First | undefined
 
 /** Seconds from the one before it to each. */
-const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 1, window: 2, gift: 3.5, waves: 3, arrow: 12 }
+const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 1.4, waves: 0.4, window: 1, gift: 0.5, arrow: 12 }
 /** So long whoever has the stage may wait for a good moment before the next one is let on; and that long when he is already on his way, the window, and the hat, which comes all the same. */
 const GIVES_UP = 14, ON_HIS_WAY = 26, WAITS = 22, COMES = 3.2
+/** The window needs a clear view of the mountain and an even road: where there is none within so many seconds the duck goes first. */
+const LETS = 2.5
 /** By then, in seconds of the run, and so long after his first key, somebody comes who wants something of him, whether he has nearly fallen or not (a stranger: "from that moment on I had something to do and wanted to do it",
  * and it had been after 92 s, 2026-12-31). */
 const WANTED = { by: 13, woke: 2 }
@@ -88,7 +90,8 @@ export function cues(me: First, s: State, left: number): void {
   }
   const open = BEATS.filter((b) => me.had[b] === undefined && b !== 'title' && b !== 'near')
   if (me.stage) {
-    if (s.tick - me.due < (me.stage === 'window' ? WAITS : me.stage === 'hat' ? COMES : me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || open.length < 2) return
+    const shows = me.stage === 'window' && !!(s.cast.story as { show?: unknown } | undefined)?.show
+    if (shows || s.tick - me.due < (me.stage === 'window' ? (open.includes('gift') ? LETS : WAITS) : me.stage === 'hat' ? COMES : me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || open.length < 2) return
     // He finds no good moment here: the next one first, and he again after that.
     goes(open[(open.indexOf(me.stage) + 1) % open.length]!)
     return void (me.duck = null)

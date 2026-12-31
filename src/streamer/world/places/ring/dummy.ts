@@ -28,7 +28,7 @@ export function dummies(site: Site): void {
   const where = (s: State): Pick<CartonMe, 'at' | 'yaw' | 'does' | 'hop'> => cartonOf(s) ?? { ...home, does: 'stands', hop: 0 }
   site.spot('carton', home.at[0], home.at[2], home.yaw)
   site.actor(lift({
-    id: FIRST_ONE, awake: true, at: [from.x, from.z, from.yaw + Math.PI], to: 'ring.carton', near: NEAR, tall: 2.5, weight: 1, size: 0.94, bubble: 3,
+    id: FIRST_ONE, awake: true, at: [from.x, from.z, from.yaw + Math.PI], to: 'ring.carton', near: NEAR, tall: 2.5, reach: 1.45, weight: 1, size: 0.94, bubble: 3,
     moves(s) {
       const now = where(s), p = atIn(frameOf(now), [0.15, rises(now), 0])
       return { at: p, yaw: now.yaw, runs: now.does === 'runs' }
@@ -90,9 +90,10 @@ export function dummies(site: Site): void {
       if (up) twoFeet(sink, f, step, 2.1)
       if (!me.shut || isOut(s)) return
       // Cellophane, and a bow, until he has seen that he is needed elsewhere (isle/home/signpost.ts).
-      const u = Math.min(1, (s.tick - me.shut) / 14), g = at(f, [0.86, 1.62, 0])
-      for (const k of sides) puff(sink, at(g, [0.02, 1.2 * u, k * 0.3]), [0.05, 0.16 * u, 0.28 * u], gold, 8, 1)
-      box(sink, at(g, [0, 0, 0]), [0.008, 1.5 * u, 0.05], gold)
+      // To one side: across the middle it lay on his face.
+      const u = Math.min(1, (s.tick - me.shut) / 14), g = at(f, [0.86, 1.62, 0]), z = -0.92
+      for (const k of sides) puff(sink, at(g, [0.02, 1.2 * u, z + k * 0.3]), [0.05, 0.16 * u, 0.28 * u], gold, 8, 1)
+      box(sink, at(g, [0, 0, z]), [0.008, 1.5 * u, 0.05], gold)
       box(sink, at(g, [0, 0.9, 0]), [0.008, 0.05, 1.55 * u], gold)
     },
   })
