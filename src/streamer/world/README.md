@@ -72,7 +72,7 @@ where there is water in the picture: 60,000 to 100,000 triangles, and nothing wh
 
 **In the black room** (`places/under/`, `Look.wires`, `draw/wire.ts`) nothing is seen but lines, and those only where something has just touched them (`touches`) or a sound runs over them (`waves`): which line is lit how brightly is worked out on the graphics card, so hand over all of
 them once, in the same array, and only say what has touched what. `bodies` are black, hide what is behind them, and have lines at even steps along a number of their own (`Field` in `cat.ts`: across a leg, round a nose). Everything in there says `soft: 0` for its eye: nothing is out of the lens.
-**The cat** (`mind.ts` what it does, `show.ts` how it looks at a tick, `cat.ts` how it is modelled): it sleeps by the street, the second squeak wakes it, and it never moves while there is light on it: another seat for it is a line in `SEATS`. With the hat, or after eleven seconds at an edge, comes the paw
+**The cat** (`mind.ts` what it does, `show.ts` how it looks at a tick, `cat.ts` how it is modelled): it sleeps by the street; he squeaks by himself when he lands, the next squeak wakes it, and it never moves while there is light on it, nor to where there is some: another seat for it is a line in `SEATS`. With the hat, or after eleven seconds at an edge, comes the paw
 (`T`, in ticks). There is no way from one pose to the next, and none is needed. A new pose is an entry in `POSES`.
 
 **What it may cost.** 90,000 triangles of a place in sight, 350,000 in a picture with the shadow. `world.cost()` says how many and what for (`parts`), but only after `world.run`: before the first tick nobody is awake. `land/cost.check.ts [spots] [rows]` lists
