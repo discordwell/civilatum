@@ -26,6 +26,9 @@ export interface Race {
   from: number[]
   /** In which order they went over the line. */
   row?: number[]
+  /** Who is home, one after the other: the ducks by their number, and he is -1. And the tick at which he was. */
+  home?: number[]
+  came?: number
 }
 export const noRace = (): Race => ({ is: 'none', since: 0, gone: 0, was: 0, seen: 0, lost: 0, won: false, first: -1, place: 0, from: [] })
 
@@ -57,6 +60,9 @@ const STUNNED = 170
 const SPRINT = 100
 /** So long he may be off the road before they give him up. */
 const GIVEN_UP = 60 * 12
+/** Ticks for which it is over; and for which one waits for him where a duck has won. Until 2026-12-31 the cones for the next race fell before whoever was seven seconds late, and nobody told him what he had come in as. */
+const OVER = 420, WAITED = 60 * 45
+export const HE = -1
 
 /** The short way round from one place on the track to another, back or forth. */
 const near = (from: number, to: number): number => ((((to - from) % LAP) + LAP * 1.5) % LAP) - LAP / 2
@@ -68,7 +74,7 @@ const rowOf = (me: Racers): number[] => { const offs = me.all.map((_, i) => offO
 
 function begins(me: Racers, s: State, him: { s: number; side: number }): void {
   const r = me.race, off = near(LINE, him.s)
-  Object.assign(r, { is: 'count', since: s.tick, gone: off, was: him.s, seen: s.tick, won: false, first: -1 })
+  Object.assign(r, { is: 'count', since: s.tick, gone: off, was: him.s, seen: s.tick, won: false, first: -1, home: [], came: 0 })
   const late = me.all.filter((d) => Math.abs(near(him.s, d.gone)) > FAR).sort((a, b) => near(him.s, b.gone) - near(him.s, a.gone))
   for (const [k, d] of late.entries()) Object.assign(d, { gone: d.gone + near(d.gone, him.s - BEHIND - APART * k), side: LANES[k % 2], v: 24, fly: null, y: 0, vy: 0, hit: 0, waits: 0 })
   for (const d of me.all) d.stops = ''
@@ -79,7 +85,8 @@ function begins(me: Racers, s: State, him: { s: number; side: number }): void {
 export function stepRace(me: Racers, s: State, him: { s: number; side: number } | null): void {
   const r = me.race, t = s.tick - r.since
   const go = (is: Race['is']) => Object.assign(r, { is, since: s.tick })
-  if (r.is === 'count' || r.is === 'on') {
+  const late = r.is === 'after' && !r.came
+  if (r.is === 'count' || r.is === 'on' || late) {
     if (him) {
       // Over the jetty it is shorter, and through the gap onto the road below too: it counts, and they hurry after him.
       r.gone += near(r.was, him.s)
@@ -87,6 +94,7 @@ export function stepRace(me: Racers, s: State, him: { s: number; side: number } 
       r.seen = s.tick
     } else if (s.tick - r.seen > GIVEN_UP) return void go('none')
     r.place = 1 + me.all.filter((_, i) => offOf(me, i) > 0).length
+    if (r.is !== 'count') arrive(me, s)
   }
   if (r.is === 'none') {
     if (!him || s.fall || s.ride.v < 2 || him.s < STARTS[0] || him.s > STARTS[1] || Math.abs(him.side) > 6.6 || Math.cos(s.ride.yaw - trackAt(him.s).yaw) < 0.6) return
@@ -106,7 +114,18 @@ export function stepRace(me: Racers, s: State, him: { s: number; side: number } 
     if (!his) r.lost++
     go('after')
     say(s, his ? 'race-won' : 'race-lost', his ? 5 : 3, s.ride.at, clamp(t / 6000))
-  } else if (r.is !== 'after' || t > 420) go('none')
+  } else if (r.is !== 'after' || (r.came ? Math.min(t, s.tick - r.came) > OVER : t > WAITED)) go('none')
+}
+/** Whoever is over the line has his place, whatever he does after it. */
+function arrive(me: Racers, s: State): void {
+  const r = me.race, home = (r.home ??= [])
+  if (!r.came && r.gone >= LAP) {
+    home.push(HE)
+    r.came = s.tick
+    if (r.is === 'after') say(s, 'race-in', 3, s.ride.at, clamp(1 - home.length / 6))
+  }
+  me.all.forEach((d, i) => { if (!home.includes(i) && d.gone - r.from[i]! >= LAP) home.push(i) })
+  if (r.came) r.place = home.indexOf(HE) + 1
 }
 
 /** What the race wants of a duck: how fast it may be. Null when it is on its own round. */
