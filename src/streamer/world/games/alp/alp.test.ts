@@ -38,7 +38,8 @@ it('a bell rings once for whoever stays under it, and lets him go again', () => 
 
 // Each place hangs its own, and one had hung just out of his reach (2026-12-31).
 it('every bell rings for whoever stands right under it', () => {
-  for (const { bell: b } of bellsOf(w)) {
+  // (One that hangs on what moves, an ox or a twig that gives, has a check where it hangs.)
+  for (const { bell: b } of bellsOf(w).filter((a) => !a.bell.on)) {
     const { s, r, goes } = begins({ bells: ['yard'], at: [0, 23, 90, 0] })
     goes({}, () => false, 2)
     r.bells = []
