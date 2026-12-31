@@ -31,8 +31,8 @@ export const BEDS = {
 } as const satisfies Record<string, Bed>
 
 /** The furrow he rides in: a line of points, from the gate round behind the salad, through the carrots and under the pumpkins to the can. How deep it is and how wide. */
-export const RUN: readonly (readonly [s: number, t: number])[] = [[-49, 1], [-46.6, 7.5], [-43.6, 14.6], [-38.4, 21.4], [-31, 25.6], [-22, 26.2], [-13.5, 22.8], [-5, 20.6], [3, 22.6], [10, 27], [18, 28.8], [25.4, 25.4], [30.6, 19.6], [35.4, 14.6]]
-export const FURROW = { deep: 1.5, wide: 3.1 } as const
+export const RUN: readonly (readonly [s: number, t: number])[] = [[-49, 1], [-46.6, 7.5], [-43.6, 14.6], [-38.4, 21.4], [-31, 25.6], [-22, 26.2], [-13.5, 22.8], [-5, 20.6], [3, 22.6], [10, 27], [18, 28.8], [25.4, 25.2], [31, 18.2], [35.4, 14.5]]
+export const FURROW = { deep: 1.5, wide: 4 } as const
 /** Metres from the middle of that line. */
 export function besideRun(s: number, t: number): number {
   let far = Infinity
@@ -63,9 +63,10 @@ export function dug(s: number, t: number): number {
     // It is a trough with a bank on both sides that he can lean into.
     // At the gate it is as flat as the path.
     const { wide } = FURROW, begun = rise(-48, -39, s), deep = FURROW.deep * begun
-    y = mix(y, 0.55 * begun - deep * (1 - rise(0.3, wide, d)) + 0.75 * begun * rise(wide * 0.75, wide * 1.15, d) * (1 - rise(wide * 1.3, wide * 2, d)), 1 - rise(wide * 1.2, 6.6, d))
+    y = mix(y, 0.55 * begun - deep * (1 - rise(1, wide, d)) + 0.8 * begun * rise(wide * 0.75, wide * 1.1, d) * (1 - rise(wide * 1.2, wide * 1.8, d)), 1 - rise(wide * 1.1, 7, d))
   }
-  return y + 0.16 * hills(s / 1.9, t / 1.9, 42) + 0.09 * hills(s / 0.8, t / 0.8, 43)
+  // Where he rolls it has been rolled.
+  return y + (0.16 * hills(s / 1.9, t / 1.9, 42) + 0.09 * hills(s / 0.8, t / 0.8, 43)) * (0.12 + 0.88 * rise(1.4, 3.6, d))
 }
 /** Where one stands: the level, and all that has been dug. */
 export const ground = (s: number, t: number): number => level(s, t) + dug(s, t)

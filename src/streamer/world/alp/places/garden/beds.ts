@@ -1,5 +1,6 @@
-import type { Sink, V3 } from '../../../../deadwatch/ending/mesh'
+import { ball, WORLD, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Prop, Site } from '../../../types'
+import { ALP } from '../../stuff'
 import { storey } from './beans'
 import { crownOf, sunHead, sunStalk } from './flowers'
 import { carrot, onion, strawberry } from './fruit'
@@ -26,7 +27,9 @@ const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => trumpet(s, 
 const TALL = [31, 28.5, 33, 27, 30] as const
 const SUNSTALK = TALL.map((high, i) => plant(`sunflower ${i}`, (s, near) => sunStalk(s, near, i + 1, high), 22, 70, 600))
 export const SUNHEAD = several(2, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
-const ORANGE = plant('pumpkin', (s, near) => gourd(s, near, 1, 3.05, [0.76, 0.33, 0.045]), 24, 80), GREENISH = plant('pumpkin green', (s, near) => gourd(s, near, 4, 2.1, [0.42, 0.43, 0.13]), 20, 70)
+/** Round enough to bump into. */
+const round = (p: Prop, r: number): Prop => ({ ...p, floor: 'wood', solid: (s) => ball(s, { ...WORLD, o: [0, r * 0.76, 0] }, [r, r * 0.8, r], [0.5, 0.5, 0.5], ALP.skin, 12) })
+const ORANGE = round(plant('pumpkin', (s, near) => gourd(s, near, 1, 3.05, [0.76, 0.33, 0.045]), 24, 80), 3.05), GREENISH = round(plant('pumpkin green', (s, near) => gourd(s, near, 4, 2.1, [0.42, 0.43, 0.13]), 20, 70), 2.1)
 
 /** Where the five sunflowers stand, along the fence at the sunny end. */
 export const SUNFLOWERS: readonly (readonly [s: number, t: number])[] = [[44.6, -31], [45.4, -17.5], [44.8, 13.5], [45.6, 25], [44.4, 35.5]]

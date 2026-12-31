@@ -39,6 +39,10 @@ export function* scarecrow(site: Site): Generator<void, void, void> {
     pole(s, { o: him(0, arm - 1.05), x: RIGHT_, y: [0, 1, 0], z: [-BACK_[0], 0, -BACK_[2]] }, { half: reach + 1.6, r: [0.5, 0.42], c: GREY, seed: 8, crook: 0.2, knots: 4, sides: 9 })
   }, { solid: true, floor: 'wood', seen: 600 })
   yield
+  const hat = (s: Sink, fine: number): void => {
+    // One skin from the edge of its brim over the crown, and another one below.
+    for (const under of [false, true]) sheet(s, (u, v) => { const a = u * Math.PI, r = (under ? mix(1.4, BRIM, v) : BRIM * (1 - v) ** 0.9) * (1 + 0.03 * Math.sin(a * 5 + 2)), [t, b] = [Math.cos(a) * r, Math.sin(a) * r]; return him(t, hatAt(t, b) - (under ? 0.16 : 0) - (under && r < CROWN.r * 1.05 ? hatAt(t, b) - CROW.brim : 0), b) }, { kind: 'felt', net: [46 * fine, under ? 3 : 20 * fine], round: true, flip: !under, c: (u, v) => { const k = 0.8 + 0.3 * rise(0.2, 0.9, v) + 0.06 * Math.sin(u * 11); return [HAT[0] * k, HAT[1] * k, HAT[2] * k] } })
+  }
   const cloth = (s: Sink, fine: number): void => {
     // The sleeves, with folds that go round them, wide over the bar.
     for (const side of [1, -1]) sheet(s, (u, v) => {
@@ -55,11 +59,18 @@ export function* scarecrow(site: Site): Generator<void, void, void> {
     sheet(s, (u, v) => { const a = u * 2.5 + Math.PI / 2, r = mix(1.75, 2.15, v); return him(Math.cos(a) * r, CROW.brim - 1.25 + 0.95 * v + 0.12 * Math.sin(u * 6), Math.sin(a) * r * 0.86) }, { kind: 'felt', net: [22 * fine, 4], c: LINING })
     // The head: a sack, tied below, two buttons sewn on by a child.
     sheet(s, (u, v) => { const a = u * Math.PI, q = Math.PI * v, r = 1.62 * Math.sin(q) ** 0.8 * (1 + 0.06 * Math.sin(a * 5 + v * 4) * v); return him(Math.cos(a) * r, 16.95 + 1.55 * Math.cos(q), -0.1 + Math.sin(a) * r) }, { kind: 'sacking', net: [24, 14], round: true, c: SACK })
-    // The hat, one skin from the edge of its brim over the crown, and another one below.
-    for (const under of [false, true]) sheet(s, (u, v) => { const a = u * Math.PI, r = (under ? mix(1.4, BRIM, v) : BRIM * (1 - v) ** 0.9) * (1 + 0.03 * Math.sin(a * 5 + 2)), [t, b] = [Math.cos(a) * r, Math.sin(a) * r]; return him(t, hatAt(t, b) - (under ? 0.16 : 0) - (under && r < CROWN.r * 1.05 ? hatAt(t, b) - CROW.brim : 0), b) }, { kind: 'felt', net: [46 * fine, under ? 3 : 20 * fine], round: true, c: (u, v) => { const k = 0.8 + 0.3 * rise(0.2, 0.9, v) + 0.06 * Math.sin(u * 11); return [HAT[0] * k, HAT[1] * k, HAT[2] * k] } })
     sheet(s, (u, v) => { const a = u * Math.PI, r = CROWN.r * 1.02 + 0.05; return him(Math.cos(a) * r, CROW.brim + 0.06 + 0.52 * v - 0.12 * Math.max(0, Math.cos(a)), Math.sin(a) * r) }, { kind: 'felt', net: [36, 1], round: true, c: BAND })
   }
-  site.draw((s) => cloth(s, 1), { solid: true, floor: 'cloth', seen: 600 })
+  // One goes through his coat: only the hat holds, and what is in his sleeves.
+  site.draw((s) => cloth(s, 1), { seen: 600 })
+  site.draw((s) => hat(s, 1), { solid: true, floor: 'cloth', seen: 600 })
+  site.draw((s) => {
+    for (const side of [1, -1]) for (let i = 0; i < 12; i++) {
+      const [a, b] = [2.4 + i * 0.86, 2.4 + (i + 1) * 0.86], [p, q, r, o] = [him(side * a, armAt(a), -1.15), him(side * b, armAt(b), -1.15), him(side * b, armAt(b), 1.15), him(side * a, armAt(a), 1.15)]
+      s.quad(p, q, r, o, [0, 1, 0], COAT, ALP.wool)
+      for (const [e, f] of [[p, q], [r, o]] as const) s.quad(e, f, [f[0], f[1] - 1.6, f[2]], [e[0], e[1] - 1.6, e[2]], dir(e === p ? -1 : 1, 0, 0), COAT, ALP.wool)
+    }
+  }, { solid: 'only', floor: 'cloth', airy: true })
   yield
   site.draw((s) => {
     for (const [i, t] of [0.62, -0.58].entries()) ball(s, turned(him(t, 16.86 - 0.1 * i, -1.66), 0), [0.24, 0.24, 0.12], [0.06, 0.05, 0.045], ALP.horn, 12)

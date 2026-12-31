@@ -8,9 +8,10 @@ import type { Actor, Many, Prop, Rail, Site } from '../../../types'
 import { bell } from '../../bells'
 import { poleAt, POLES } from './beds'
 import { CROWS, HIP, NECK } from './crow'
-import { AHEAD, CROW, dir, put } from './lay'
+import { AHEAD, CAN, CROW, dir, put, RUN } from './lay'
 import { parasol, stalk } from './leaves'
 import { armAt, BRIM, FOOT, hatAt, him } from './scarecrow'
+import { inCan, THROUGH } from './tools'
 
 // What there is to do in the garden: a leaf throws him up onto the string, along that he balances to the scarecrow's arm, where a crow makes room for him, one step at a time; and on top of the hat hangs the bell.
 
@@ -28,9 +29,11 @@ const copy = (prop: Prop, numbers: readonly number[][]): Many => ({ prop, at: Fl
 
 const Y = 10.4, SAG = 0.42
 /** From pole to pole on the right side of the nave, and from the last one up to the end of his arm. */
-const KNOTS: readonly V3[] = [...POLES.s.map((s, i): V3 => { const u = (Y - 0.3 + i * 0.12) / POLES.high, p = poleAt(s, 1, u), d = dir(0, 0, -0.45); return [p[0] + d[0], p[1] + 0.2, p[2] + d[2]] }), him(CROW.reach + 0.5, armAt(CROW.reach) - 0.05)]
+const KNOTS: readonly V3[] = [...POLES.s.map((s, i): V3 => { const u = (Y - 0.3 + i * 0.12) / POLES.high, p = poleAt(s, 1, u), d = dir(0, 0, -0.45); return [p[0] + d[0], p[1] + 0.2, p[2] + d[2]] }), him(CROW.reach + 0.7, armAt(CROW.reach) - 0.05, -0.5)]
 /** Where he goes along it: between two poles it gives under him. */
-const WAY: V3[] = KNOTS.flatMap((a, i) => { const b = KNOTS[i + 1]; return b ? Array.from({ length: 7 }, (_, k): V3 => { const u = k / 7, m = mix3(a, b, u); return [m[0], m[1] - 4 * SAG * u * (1 - u), m[2]] }) : [a] })
+/** And how it goes on along his arm: whoever comes off the string looks the way the arm goes. */
+const ONTO: readonly V3[] = [[10.9, 0.05], [9.6, 0], [8.2, 0]].map(([t, b]) => him(t!, armAt(t!) + 0.04, b))
+const WAY: V3[] = [...KNOTS.flatMap((a, i) => { const b = KNOTS[i + 1]; return b ? Array.from({ length: 7 }, (_, k): V3 => { const u = k / 7, m = mix3(a, b, u); return [m[0], m[1] - 4 * SAG * u * (1 - u), m[2]] }) : [a] }), ...ONTO]
 export const STRING: Rail = { id: 'garden.string', kind: 'wire', points: WAY, reach: 2, speed: 0.8, keen: 0.42, both: true, floor: 'cloth' }
 const TWINE = [0.6, 0.5, 0.33] as const
 /** One length of it, a metre from x = 0 to 1. */
@@ -43,10 +46,10 @@ const string: Actor<StringMe> = {
   step(me, s) {
     const mine = s.rail?.id === STRING.id ? s.rail : null
     if (mine) {
-      const l = lineOf(STRING), f = (clamp(mine.along / l.long) * (WAY.length - 1)) / 7
+      const l = lineOf(STRING), f = clamp((mine.along / (l.long - 4.4)) * (KNOTS.length - 1), 0, KNOTS.length)
       if (Math.floor(f) !== Math.floor(me.at) && s.tick - mine.since > 10) say(s, 'creak', 1, s.ride.at, 0.35)
       me.at = clamp(f, 0.01, KNOTS.length - 1.01)
-      me.dip = 1
+      me.dip = f > KNOTS.length - 1 ? 0 : 1
       me.v = 0
       return
     }
@@ -159,15 +162,33 @@ function pose(me: CrowMe): Many[] {
   return [copy(CROWS.body, [body]), copy(CROWS.head, [frame(at(NECK), yaw + me.turn, me.nod + 0.05 * Math.sin(me.steps * 4))]), copy(CROWS.foot, feet)]
 }
 
+// ---- the can
+
+/** `last`: the tick at which it has thundered; `since`: since when he is in it. */
+const drum: Actor<{ last: number; in: boolean }> = {
+  id: 'garden.drum', at: inCan(CAN.long / 2), wakes: 40, seen: 40,
+  begin: () => ({ last: -99, in: false }),
+  step(me, s) {
+    const on = s.rail?.id === THROUGH.id
+    if (on && s.tick - me.last > 9) { me.last = s.tick; say(s, 'canRoll', 2, s.ride.at, me.in ? 0.8 : 1) }
+    if (me.in && !on && !s.fall) say(s, 'canOut', 3, s.ride.at, 1)
+    me.in = on
+  },
+  draw() {},
+}
+
 export function play(site: Site): void {
   site.rail(STRING)
   site.actor(string)
   for (const [i, k] of KNOTS.entries()) if (i < KNOTS.length - 1) site.put(KNOT, k[0] + dir(0, 0, 0.45)[0], k[2] + dir(0, 0, 0.45)[2], { y: k[1] - 0.5, abs: true, yaw: i * 1.3 })
   site.actor(leaper)
   site.actor(crow)
+  site.actor(drum)
   // Along his arm, up over the shoulder onto the brim, and there he is under the bell.
-  const arm = [CROW.reach + 0.6, 9, 6, 4.4].map((t) => him(t, armAt(t) + 0.05)), brim = [BRIM * 0.92, 2.5].map((t) => him(t, hatAt(t, 0) + 0.05))
+  const arm = [CROW.reach, 9, 6, 4.4].map((t) => him(t, armAt(t) + 0.05)), brim = [BRIM * 0.92, 2.5].map((t) => him(t, hatAt(t, 0) + 0.05))
   site.way({ id: 'garden.arm', pull: 2.1, points: [...arm, ...brim] })
+  // The furrow leads whoever does not steer, from the gate to the mouth of the can and out at the other end.
+  site.way({ id: 'garden.furrow', pull: 6.5, points: [...RUN.map(([s, t]) => put(s, t, 0.05)), inCan(0.5, 0.3 - CAN.r), inCan(CAN.long, 0.3 - CAN.r), inCan(CAN.long + 5, -CAN.r)] })
   const top = him(0, CROW.brim + 4.3)
   bell(site, { id: 'garden', at: [top[0] - dir(0.9, 0, 0)[0], top[1], top[2] - dir(0.9, 0, 0)[2]], note: 2 })
 }

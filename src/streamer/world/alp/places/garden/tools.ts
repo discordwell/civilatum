@@ -1,7 +1,7 @@
 import { ball, dice, mix3, turned, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../../land/noise'
 import { narrow } from '../../../ride/narrow'
-import type { Prop, Site } from '../../../types'
+import type { Prop, Rail, Site } from '../../../types'
 import { sheet } from '../../grown'
 import { ALP } from '../../stuff'
 import { GREY, hewn, pole } from '../hut/timber'
@@ -40,11 +40,17 @@ function can(s: Sink, far: boolean): void {
 /** What he rolls on in there, and bumps into: its lower half, and the rest of it round him. */
 function hollow(s: Sink): void {
   const { long, r } = CAN
-  for (const inside of [true, false]) sheet(s, (u, v) => { const a = u * Math.PI, q = r + (inside ? 0 : 0.22); return [-0.1 + (long - 0.6) * v, Math.sin(a) * q, Math.cos(a) * q] }, { kind: 'tin', net: [20, 3], round: true, c: DARK })
+  for (const inside of [true, false]) sheet(s, (u, v) => { const a = u * Math.PI, q = r + (inside ? 0 : 0.22); return [-0.1 + (long - 0.6) * v, Math.sin(a) * q, Math.cos(a) * q] }, { kind: 'tin', net: [20, 3], round: true, c: DARK, flip: inside })
 }
 export const canYaw = Math.atan2(-dir(CAN.ds, 0, CAN.dt)[2], dir(CAN.ds, 0, CAN.dt)[0])
 /** A point of its axis, x metres from its mouth. */
 export const inCan = (x: number, up = 0): V3 => { const [px, pz] = on(CAN.s + CAN.ds * x, CAN.t + CAN.dt * x), y0 = ground(CAN.s, CAN.t); return [px, y0 + CAN.r - 0.25 + up - 0.045 * x, pz] }
+
+/** Through it: in at the mouth, round a little on its wall, and out over the rim of its foot, which somebody has trodden on: it is bent up. */
+export const THROUGH: Rail = {
+  id: 'garden.can', kind: 'tube', reach: 2.7, speed: 1.5, push: 12.5, floor: 'metal',
+  points: [[-1.2, 0, 0], [0.4, 0.1, 0], [2, 0.12, 0.32], [4, 0.12, 0.3], [5.6, 0.06, -0.1], [7, 0.24, 0], [8.1, 0.66, 0]].map(([x, up, side]) => { const p = inCan(x!, up! - CAN.r), d = dir(-CAN.dt, 0, CAN.ds); return [p[0] + d[0] * side!, p[1], p[2] + d[2] * side!] as V3 }),
+}
 
 /** A spade: its blade is in the ground to the tread. It is as high as a tower. */
 function spade(s: Sink): void {
@@ -92,6 +98,7 @@ function twine(s: Sink): void {
 export function* tools(site: Site): Generator<void, void, void> {
   const mouth = inCan(0)
   site.put({ id: 'garden.can', floor: 'metal', plain: 60, seen: 400, draw: (s) => can(s, false), far: (s) => can(s, true), solid: hollow }, mouth[0], mouth[2], { y: mouth[1], abs: true, yaw: canYaw, tilt: [0, -0.045] })
+  site.rail(THROUGH)
   const mid = inCan(CAN.long / 2)
   narrow({ x: mid[0], z: mid[2], yaw: canYaw, wide: CAN.r * 1.7, long: CAN.long, low: 3.6 })
   yield
