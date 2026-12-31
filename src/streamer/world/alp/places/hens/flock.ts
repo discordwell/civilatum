@@ -292,7 +292,7 @@ export const flock: Actor<Flock> = {
     if (me.alarm && !me.ended) { runs(s, r); after(me, s, w, r); if (!me.ended) leads(s, r, FLIGHT, 7, 1.9) } else {
       idle(me, s, w, him)
       // Whoever has come in through the hole goes to where the grain is; and up to the ridge only once he is on the first plank.
-      if (!me.alarm && within(r.at[0], r.at[2]) > -3) leads(s, r, LANE, 3, 1.1)
+      if (!me.alarm && within(r.at[0], r.at[2]) > -3 && Math.hypot(r.at[0] - CLIMB[0]![0], r.at[2] - CLIMB[0]![2]) > 3.6) leads(s, r, LANE, 3, 1.1)
     }
     if (r.at[1] > GROUND + 1) leads(s, r, CLIMB, r.at[1] > ROOF.ridge - 7 ? 11 : r.at[1] > LID.y1 && r.at[2] > WINDOW.z + 8 ? 5 : 2, 2.2)
     // Again only when he has been away, or all of them are down in the yard.

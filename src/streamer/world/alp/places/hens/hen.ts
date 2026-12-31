@@ -15,14 +15,15 @@ const h = (x: number, y: number, z = 0): V3 => [J.head[0] + x, J.head[1] + y, z]
 /** One feather as a piece of its own: from its root to its tip, so wide, a little hollow. `out` is where its face looks; `n` how finely it is cut. */
 const plume = (bone: Bone, root: V3, tip: V3, wide: number, out: V3, paint: Paint, pair = false, bow = 0, n = 8, near?: 1 | 2): Skin<Bone, Paint> => {
   const mid = mix3(root, tip, 0.55), up = unit(sub(tip, root)), long = Math.hypot(...sub(tip, root)) / 2
-  const edge = (t: number): number => wide * Math.sin(Math.min(1, 0.16 + t * 0.92) * Math.PI) ** 0.62 * (t > 0.8 ? Math.sqrt(Math.max(0, 1 - ((t - 0.8) / 0.2) ** 2)) : 1)
+  // Small ones are broad and round at their end, long ones run to a point.
+  const edge = (t: number): number => n < 7 ? wide * [0.34, 0.66, 0.88, 1, 0.94, 0.5][Math.round(t * 5)]! : wide * Math.sin(Math.min(1, 0.16 + t * 0.92) * Math.PI) ** 0.62 * (t > 0.8 ? Math.sqrt(Math.max(0, 1 - ((t - 0.8) / 0.2) ** 2)) : 1)
   const side = Array.from({ length: n + 1 }, (_, i) => i / n), line = [...side.map((t): readonly [number, number] => [edge(t), (t * 2 - 1.1) * long]), ...[...side].reverse().slice(1, -1).map((t): readonly [number, number] => [-edge(t), (t * 2 - 1.1) * long])]
-  return { stuff: 'felt', paint, bone, pair, ...(near && { near }), sheet: { at: mid, out: unit(out), up, thick: 0.045, bulge: 0.12 * wide, outline: line }, ...(bow ? { warp: (p: V3): V3 => { const t = clamp(((p[0] - root[0]) * up[0] + (p[1] - root[1]) * up[1] + (p[2] - root[2]) * up[2]) / (long * 2)); return add(p, [0, -bow * t * t, 0]) } } : {}) } as Skin<Bone, Paint>
+  return { stuff: 'felt', paint, bone, pair, ...(near && { near }), sheet: { at: mid, out: unit(out), up, thick: 0.045, ...(n > 7 && { bulge: 0.12 * wide }), outline: line }, ...(bow ? { warp: (p: V3): V3 => { const t = clamp(((p[0] - root[0]) * up[0] + (p[1] - root[1]) * up[1] + (p[2] - root[2]) * up[2]) / (long * 2)); return add(p, [0, -bow * t * t, 0]) } } : {}) } as Skin<Bone, Paint>
 }
 /** Her coat: feathers in rows over breast, back and flank, each over the root of the next, no two at the same angle. */
 function coat(tone: (row: number, i: number) => Paint, fat: number): Skin<Bone, Paint>[] {
   const out: Skin<Bone, Paint>[] = []
-  for (let row = 0; row < 9; row++) {
+  for (let row = 0; row < 10; row++) {
     const x = 1.95 - row * 0.44, a1 = 1.38 * Math.sqrt(Math.max(0, 1 - ((x + 0.2) / 2.12) ** 2)), a2 = 1.35 * Math.sqrt(Math.max(0, 1 - ((x - 0.95) / 1.37) ** 2)), r = Math.max(a1, a2), cy = 3.55 - 0.13 * (x + 0.2), slope = x > 0.9 ? 0.75 * (x - 0.9) : 0.32 * Math.min(0, x + 0.6), many = 7
     for (let i = 0; i < many; i++) {
       const k = row * 17 + i, a = ((i + 0.5 + (row % 2) * 0.5) / many) * 2.75 - 0.12 + 0.1 * (dice(k) - 0.5)
@@ -32,6 +33,12 @@ function coat(tone: (row: number, i: number) => Paint, fat: number): Skin<Bone, 
       const d0: V3 = [-1, -0.42 * Math.sin(a) + 0.12 * Math.cos(a), 0], d = unit(sub(d0, mul(n, dot(d0, n)))), go = unit(add(add(d, n, 0.1 + 0.09 * dice(k + 3)), [0, 0.1 * (dice(k + 5) - 0.5), 0.12 * (dice(k + 7) - 0.5)])), long = 0.98 + 0.25 * dice(k + 9)
       out.push(plume('body', p, add(p, go, long), 0.33 + 0.05 * dice(k + 11), n, tone(row, i), true, 0, 5, 1))
     }
+  }
+  // Over her breast they hang down.
+  for (let row = 0; row < 6; row++) for (let i = 0; i < 5; i++) {
+    const k = row * 11 + i + 300, e = 0.95 - row * 0.36, b = (i + 0.1 + (row % 2) * 0.5) * 0.34 + 0.06 * (dice(k) - 0.5), c: V3 = [Math.cos(e) * Math.cos(b), Math.sin(e), Math.cos(e) * Math.sin(b)], r = 1.33
+    const p: V3 = [0.95 + c[0] * r, 3.45 + c[1] * r, c[2] * r * 0.93 * fat], d: V3 = [Math.sin(e) * Math.cos(b), -Math.cos(e), Math.sin(e) * Math.sin(b)], go = unit(add(add(d, c, 0.12 + 0.08 * dice(k + 3)), [-0.12, 0, 0.12 * (dice(k + 5) - 0.5)]))
+    out.push(plume('body', p, add(p, go, 0.86 + 0.2 * dice(k + 7)), 0.33, c, tone(row, i), i > 0 || row % 2 === 1, 0, 5, 1))
   }
   return out
 }
@@ -51,8 +58,8 @@ function bird({ id, paints, cock = false, fat, tone }: Look): Figure<Bone, Paint
   /** Pointed ones that hang down round the neck, in three rings. */
   const hackle: Skin<Bone, Paint>[] = [0, 1, 2].flatMap((ring) => Array.from({ length: 5 }, (_, i) => {
     const a = -1.15 + (i * 2.3) / 4 + ring * 0.25, u = ring / 2, c = mix3([2.42, 5.75, 0], [1.75, 4.75, 0], u), r = 0.5 + 0.42 * u, z = Math.cos(a * 0.9), x = Math.sin(a)
-    const root: V3 = [c[0] + x * r * 0.75, c[1] + 0.12 * x, z * r * 0.92], tip: V3 = [root[0] - 0.3 + x * 0.42, root[1] - 1.35 - 0.2 * u, root[2] + 0.42 + 0.12 * u]
-    return plume(ring === 0 ? 'head' : 'neck', root, tip, 0.21 + 0.05 * u, [x * 0.8, 0.35, z], (ring + i) % 3 === 2 ? 'edge' : 'hackle', true, 0, 6, ring === 2 ? undefined : 1)
+    const root: V3 = [c[0] + x * r * 0.75, c[1] + 0.12 * x, z * r * 0.92], tip: V3 = [root[0] - 0.34 + x * 0.3, root[1] - (x > 0.4 ? 0.95 : 1.3) - 0.2 * u, root[2] + 0.34 * z + 0.1]
+    return plume(ring === 0 ? 'head' : 'neck', root, tip, 0.21 + 0.05 * u, [x * 0.8, 0.35, z], (ring + i) % 3 === 2 ? 'edge' : 'hackle', true, 0, 7, ring === 2 ? undefined : 1)
   }))
   return figure({
     id, cell: 0.2, reach: 6.4,
@@ -81,11 +88,11 @@ function bird({ id, paints, cock = false, fat, tone }: Look): Figure<Bone, Paint
       ...[-1, 1].map((k): Skin<Bone, Paint> => ({ stuff: 'rubber', paint: 'red', bone: 'comb', soft: 0.06, cell: 0.42, lumps: [{ at: h(0.42, -0.42 * comb, 0.13 * k), r: [0.17, 0.36 * comb, 0.1], turn: [0.25 * k, 0, 0.1] }] })),
       { stuff: 'rubber', paint: 'red', bone: 'comb', soft: 0.1, cell: 0.42, lumps: [{ at: h(0.08, 0.5), r: [0.5 * comb, 0.17, 0.085] }, ...[0, 1, 2, 3, 4].map((i) => ({ at: h(0.45 - i * 0.24 * comb, 0.5, 0.02 * (i % 2 ? 1 : -1)), to: h(0.5 - i * 0.29 * comb, 0.62 + (i === 1 || i === 2 ? 0.52 : 0.36) * comb, 0.03 * (i % 2 ? 1 : -1)), r: 0.12, thin: 0.05, soft: 0.1 }))] },
       { stuff: 'rubber', paint: 'white', bone: 'head', pair: true, cell: 0.5, lumps: [{ at: h(-0.08, -0.12, 0.42), r: [0.13, 0.17, 0.05] }] },
-      { stuff: 'hard', paint: 'horn', bone: 'head', line: { path: through([h(0.42, 0.06), h(0.78, 0.03), h(1.04, -0.08), h(1.14, -0.24)]), r: (t) => 0.21 - 0.1 * t - 0.1 * t ** 4, steps: 12, sides: 14 } },
-      { stuff: 'dark', paint: 'iris', bone: 'head', pair: true, near: 1, bead: { at: h(0.72, 0.1, 0.11), r: [0.08, 0.026, 0.02], out: [0.1, 0.6, 0.8] } },
-      { stuff: 'hard', paint: 'horn', bone: 'jaw', line: { path: through([h(0.36, -0.1), h(0.7, -0.13), h(0.96, -0.18)]), r: (t) => 0.15 - 0.12 * t ** 1.6, steps: 7, sides: 11 } },
+      { stuff: 'hard', paint: 'horn', bone: 'head', line: { path: through([h(0.4, 0.05), h(0.7, 0.03), h(0.92, -0.05), h(1, -0.18)]), r: (t) => 0.18 - 0.08 * t - 0.09 * t ** 4, steps: 12, sides: 14 } },
+      { stuff: 'dark', paint: 'iris', bone: 'head', pair: true, near: 1, bead: { at: h(0.64, 0.12, 0.1), r: [0.07, 0.024, 0.02], out: [0.1, 0.6, 0.8] } },
+      { stuff: 'hard', paint: 'horn', bone: 'jaw', line: { path: through([h(0.36, -0.1), h(0.64, -0.12), h(0.86, -0.15)]), r: (t) => 0.13 - 0.105 * t ** 1.6, steps: 7, sides: 11 } },
       // An eye on each side of her head, round, orange, and it never tells what she thinks.
-      { stuff: 'eye', paint: ['red', 'iris'], bone: 'head', pair: true, bead: { at: h(0.2, 0.13, 0.33), r: [0.15, 0.15, 0.13], out: [0.32, 0.05, 1] } },
+      { stuff: 'eye', paint: ['red', 'iris'], bone: 'head', pair: true, bead: { at: h(0.2, 0.13, 0.34), r: [0.2, 0.2, 0.17], out: [0.38, 0.03, 1] } },
       // Legs: yellow, in scales, a spur behind, three toes ahead and one back.
       { stuff: 'hard', paint: 'leg', bone: 'shankR', pair: true, seam: (p) => 0.07 * Math.sin(p[1] / 0.055), line: { path: through([[-0.42, 1.95, 0.8], [-0.55, 1.5, 0.8], [-0.28, 0.8, 0.8], [0, 0.16, 0.8]]), r: (t) => 0.2 - 0.07 * Math.sin(t * Math.PI) + 0.05 * Math.exp(-(((t - 0.25) / 0.09) ** 2)), steps: 14, sides: 11 } },
       ...([[0.05, 1.45, 0.17], [0.52, 1.22, 0.15], [-0.5, 1.22, 0.15], [Math.PI - 0.15, 0.75, 0.14]] as const).map(([a, long, r]): Skin<Bone, Paint> => ({ stuff: 'hard', paint: ['leg', 'horn'], bone: 'footR', pair: true, seam: (p) => 0.07 * Math.sin(Math.hypot(p[0], p[2] - 0.8) / 0.055), patch: (p) => long * 0.84 - Math.hypot(p[0], p[2] - 0.8), line: { path: through([0, 0.35, 0.7, 0.88, 1].map((u, i): V3 => [Math.cos(a) * long * u, [0.2, 0.24, 0.16, 0.14, 0.02][i]!, 0.8 + Math.sin(a) * long * u])), r: (t) => r * (1 - 0.35 * t) * (1 + 0.16 * Math.sin(t * 15)) * (t > 0.85 ? 1 - (t - 0.85) * 5.6 : 1), steps: 15, sides: 9 } })),
@@ -96,8 +103,8 @@ function bird({ id, paints, cock = false, fat, tone }: Look): Figure<Bone, Paint
 const RED = 0xb0211a, HORN = 0xc9ab6c, LEG = 0xd9a13a, IRIS = 0xe8842a
 /** Made when somebody first asks: whoever is on the island never has to wait for them. */
 const once = <T>(make: () => T): (() => T) => { let it: T | undefined; return () => (it ??= make()) }
-const WHITE = () => bird({ id: 'alpHenWhite', fat: 1.06, tone: (r, i) => (['coat', 'hackle', 'edge'] as const)[Math.floor(dice(r * 7 + i) * 3)]!, paints: { coat: 0xe6dfcf, edge: 0xd2c6b0, hackle: 0xf0e9da, plume: 0xe2d9c6, red: RED, horn: HORN, leg: LEG, white: 0xe8dcc8, iris: IRIS, down: 0xf4efe4 } })
-const BROWN = () => bird({ id: 'alpHenBrown', fat: 1, tone: (r, i) => (r < 2 && i > 1 ? 'hackle' : (['coat', 'coat', 'edge', 'down'] as const)[Math.floor(dice(r * 7 + i) * 4)]!), paints: { coat: 0x9a4f22, edge: 0x5c2a12, hackle: 0xc27a35, plume: 0x3c1d10, red: RED, horn: HORN, leg: LEG, white: 0xd8c2a4, iris: IRIS, down: 0xb56a30 } })
+const WHITE = () => bird({ id: 'alpHenWhite', fat: 1.06, tone: (r, i) => (['coat', 'hackle', 'edge'] as const)[Math.floor(dice(r * 7 + i) * 3)]!, paints: { coat: 0xddd6c8, edge: 0xc6baa6, hackle: 0xe8e1d2, plume: 0xd8cfbd, red: RED, horn: HORN, leg: LEG, white: 0xe8dcc8, iris: IRIS, down: 0xf4efe4 } })
+const BROWN = () => bird({ id: 'alpHenBrown', fat: 1, tone: (r, i) => (r < 2 && i > 1 ? 'hackle' : (['coat', 'coat', 'edge', 'down'] as const)[Math.floor(dice(r * 7 + i) * 4)]!), paints: { coat: 0x74452a, edge: 0x4c2a18, hackle: 0x9a6a3a, plume: 0x2e1a11, red: RED, horn: HORN, leg: LEG, white: 0xd8c2a4, iris: IRIS, down: 0x86543a } })
 const SPECKLED = () => bird({ id: 'alpHenSpeckled', fat: 0.96, tone: (r, i) => (['coat', 'edge', 'coat', 'plume', 'down'] as const)[(r * 2 + i * 3) % 5]!, paints: { coat: 0x4a4744, edge: 0xd6d0c4, hackle: 0x8f8a82, plume: 0x3a3836, red: RED, horn: HORN, leg: 0xc9a660, white: 0xe4dccc, iris: IRIS, down: 0xa8a298 } })
 export const COCK = once(() => bird({ id: 'alpCock', fat: 0.94, cock: true, tone: (r, i) => (i > 3 ? 'plume' : r > 5 ? 'hackle' : (['coat', 'down'] as const)[Math.floor(dice(r * 7 + i) * 2)]!), paints: { coat: 0x7a2f14, edge: 0x1c4a3a, hackle: 0xd98a2a, plume: 0x123c30, red: 0xc21f16, horn: 0xc9ab6c, leg: 0xdba63c, white: 0xe8dcc8, iris: IRIS, down: 0x9a4418 } }))
 export const HENS = once(() => [WHITE(), BROWN(), SPECKLED()] as const)
