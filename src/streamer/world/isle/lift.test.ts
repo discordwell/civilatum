@@ -10,7 +10,7 @@ import { mend } from '../saved'
 import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { lostAt } from './first/comers/scruff'
-import { liftsOf, type LiftMe } from './lift'
+import { justThere, liftsOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
 import { metresTo } from './route'
 import { steer } from './steer'
@@ -210,4 +210,26 @@ test('whoever comes off is in the very next picture', () => {
   Object.assign(me(s, 'cake'), { does: 'sits', since: s.tick, at })
   go(1)
   expect(picture().kept.some(({ low, high }) => Math.hypot((low[0] + high[0]) / 2 - at[0], (low[2] + high[2]) / 2 - at[2]) < 1 && high[1] - low[1] > 1)).toBe(true)
+})
+
+// "Grandma gets to her deck chair, and the picture looks through the legs of a bench for three seconds; he is cut off at its edge" (a stranger, 2026-12-31). On an upright phone he had been out of it nearly always.
+test.each([['a window', 16 / 9], ['an upright phone', 390 / 700]])('he who has brought somebody and that one are both in the picture for as long as it lasts, in %s', (_, shape) => {
+  for (const [id, side] of [['duckling-plate', 0], ['duckling-plate', 2.1], ['grandma', 1], ['cake', 4.2]] as const) {
+    const { s, go } = on(330), l = liftsOf(w).find((a) => a.id === id)!.lift, to = w.spots[l.to as string]!.at, r = (l.near ?? 9) - 1.5
+    const x = to[0] + Math.cos(side) * r, z = to[2] + Math.sin(side) * r
+    s.ride = { ...(s.ride as Wheel), at: [x, w.solid.under(x, to[1] + 5, z)!.y, z], yaw: Math.atan2(z - to[2], to[0] - x), v: 4 }
+    Object.assign(me(s, id), { does: 'rides', nth: 0, rode: 1, at: [x, 30, z] })
+    let [out, all] = [0, 0]
+    for (let i = 0; i < 230; i++) {
+      go(1)
+      const eye = eyeOf(w, s, shape, false, (own) => bigCheese.eye!(s.game as Rules, s, w, own, shape)), there = justThere(w, s, 240)
+      // It takes a moment to go there.
+      if (!there || s.tick - there.since < 60) continue
+      const view = viewOf(eye, shape), shot = shotOf(eye, view, shape * 900, 900), seen = (p: V3): boolean => { const q = shot.see(p); return !!q && q.x > 0 && q.x < shape * 900 && q.y > 0 && q.y < 900 }
+      all++
+      if (!seen([s.ride.at[0], s.ride.at[1] + 2.8, s.ride.at[2]]) || !seen([there.at[0], there.at[1] + there.tall * 0.6, there.at[2]])) out++
+    }
+    expect(all, id).toBeGreaterThan(100)
+    expect(out / all, `${id} from ${side}`).toBeLessThan(0.1)
+  }
 })
