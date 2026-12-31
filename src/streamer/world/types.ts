@@ -535,6 +535,8 @@ export interface World {
   blocks: readonly Block[]
   copies: readonly Copies[]
   loose: readonly { kind: LooseKind; at: V3; q: Quat }[]
+  /** Another one as soon as anything loose stands in another order: a run knows what he has knocked over by its number (`State.of`, saved.ts). */
+  mark?: number
   actors: readonly Actor[]
   rails: readonly Rail[]
   airs: readonly Air[]
@@ -977,6 +979,8 @@ export interface State {
   rings?: { at: V3; tick: number }[]
   /** What has been moved. What still stands where it stood is not in here. */
   loose: Loose[]
+  /** By which island `loose` is numbered (`World.mark`). */
+  of?: number
   /** Spots with less grip than they should have, 0 to 1, until a tick: foam, puddles. Whoever spills them writes them, ride/car.ts reads them. */
   slick?: { at: V3; r: number; grip: number; till: number; /** It is ice, and drawn as that: since when. hats/works/ */ ice?: number }[]
   /** Everybody who is awake or has been, by their id. */
