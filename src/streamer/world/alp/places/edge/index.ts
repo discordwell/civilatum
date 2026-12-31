@@ -3,7 +3,8 @@ import { drift, high, mown } from '../../flora/sown'
 import { only } from '../yard/only'
 import { lie } from './land'
 import { rest } from './rests'
-import { stands } from './things'
+import { mouths } from '../../../isle/mouth'
+import { ROOT, stands } from './things'
 
 // Where the alp ends: a bench for people who look, a rail over the abyss, a wayside cross. .drafts/streamer/units/finished/yard.md
 
@@ -20,6 +21,8 @@ export const edge: Place = {
   *build(site) {
     yield* stands(site)
     rest(site)
+    // Whoever has turned to the root is brought onto it, also from the side: by the jackdaw he is set down right beside it.
+    mouths(site, 'edge.root.mouth', [{ at: ROOT, yaw: S - 0.13, seen: [-1.4, 16, 201], deep: 24, run: 5, least: 4 }], (s) => s.ride.kind === 'wheel' && s.tick - (s.ride.meant ?? -9999) < 400)
     site.spot('gate', 2, 160, S)
     site.spot('view', 10, 199, S)
   },

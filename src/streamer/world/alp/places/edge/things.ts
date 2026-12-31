@@ -22,18 +22,20 @@ export const BELL: V3 = [-72.4, 28, 217.1]
 /** Lichen sits on the side the rain comes from. */
 const weathered = (n: number) => (_u: number, _v: number, p: V3, d: V3): RGB => mul(mix3(SILVER, LICHEN, 0.75 * rise(0.2, 0.6, hills(p[0] * 0.8 + n, p[2] * 0.8 + p[1] * 0.5, n)) * rise(-0.1, 0.6, d[1] - d[0] * 0.4)), 1 + 0.12 * hills(p[0] * 0.4, p[1] * 0.5 + n, n + 1))
 
+/** Where the root comes out of the ground, on the way to the edge. */
+export const ROOT: V3 = [0.7, 16.8, 189.5]
 export function* stands(site: Site): Generator<void, void, void> {
   const { x0, x1, z, y } = SEAT, ground = (x: number, pz: number): number => site.land(x, pz)
   for (const [k, n] of [[-1, 71], [1, 72]] as const) piece(site, [x0, y - 0.42, z + k * 1.5], [x1, y - 0.42 + 0.04 * k, z + k * 1.44], { ...WOOD, high: 0.42, wide: 1.4, n, square: 8, bow: 0.06, floor: 'wood' })
   for (const x of [x0 + 4.4, x1 - 5]) for (const k of [-1, 1]) piece(site, [x + 0.4 * k, ground(x, z) - 1, z + k * 2.1], [x + 0.1 * k, y - 0.7, z + k * 1.3], { ...WOOD, high: 0.62, wide: 0.6, n: 73 + k, square: 3 })
   yield
   // A stone that has always lain there, as high as the seat; somebody had put the bench beside it for that.
-  const S: V3 = [x1 + 3.5, ground(x1 + 3.5, z - 2.2), z - 2.2]
+  const S: V3 = [x1 + 5.4, ground(x1 + 5.4, z - 1.6), z - 1.6]
   site.draw((s) => {
     const high = y - 0.27 - S[1]
     skin(s, 30, 16, (u, v) => {
       const a = u * 2 * Math.PI, r = v, k = 1 + 0.16 * Math.sin(a * 2 + 1) + 0.1 * Math.sin(a * 3.1) + 0.08 * hills(Math.cos(a) * 2, Math.sin(a) * 2, 95)
-      const px = Math.cos(a) * r * 8 * k, pz = Math.sin(a) * r * 6.9 * k
+      const px = Math.cos(a) * r * 11 * k, pz = Math.sin(a) * r * 7.4 * k
       return [S[0] + px, S[1] - 1.4 + (high + 1.4) * (1 - rise(0.78, 1.06, r)) - 0.03 + 0.06 * hills(px * 0.5, pz * 0.5, 96) - (r > 0.85 ? 0.25 * hills(px * 0.9, pz * 0.9, 97) : 0), S[2] + pz]
     }, { c: (_u, _v, p, d) => mul(mix3(ROCK, LICHEN, 0.6 * rise(0.25, 0.7, hills(p[0] * 0.6, p[2] * 0.6 + p[1] * 0.4, 98)) * rise(0.1, 0.8, d[1])), 1 + 0.16 * hills(p[0] * 0.7, p[2] * 0.7 + p[1], 99)), stuff: ALP.rock })
   }, { solid: true, floor: 'stone', seen: 420 })
