@@ -104,7 +104,7 @@ function givesWord(w: World, s: State, all: readonly On[]): Word | null {
 /** So far ahead along the road he points. So near he goes straight there, whatever lies between; and from so far, if one can roll there: and a little longer when he already does. */
 const AHEAD = 20, HERE = 30, STRAIGHT = [100, 120] as const
 /** Metres in a tenth of a second that are more than he can have rolled: then the net of roads has found another way, and he has not moved. Ticks for which it has to get farther until it says so. */
-const LEAPS = 2.5, WRONG = 90
+const LEAPS = 2.5, WRONG = 150
 /** Where it goes on from here. The tag had pointed right and her parasol left, for each had looked at another point of the way; 395 m had become 460 at the turn it had shown itself, and 150 had become 145, 150, 155 while he
  * went the right way (a stranger, 2026-12-31). */
 function aims(w: World, s: State, o: Word | null): Aim | null {

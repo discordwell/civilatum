@@ -17,7 +17,7 @@ import { cursorOf } from '../cursor'
 import { liftsOf, meOf } from '../lift'
 import { speaker } from '../pile'
 import { onTheWay } from '../route'
-import { storyOf } from '../story/story'
+import { storyOf, uneasy } from '../story/story'
 import { answers } from './answers'
 import { firstOf } from './state'
 
@@ -99,7 +99,11 @@ function ride(w: World, hand: Hand, seed: number): Ride {
     if (shown) out.window ??= now
     if (!!cursorOf(s)?.play !== played) (played = !played), played && say('the arrow does something')
     if (s.found.length && out.hat === undefined) (out.hat = now), say(`hat ${s.found[0]}`)
-    if (process.env.BOX && s.tick % 30 === 0) { const b = s.cast['first.box'] as { does: string; at: V3; v: number }, c = s.cast.carton as { does: string; at: V3 }; say(`yaw ${s.ride.yaw.toFixed(2)} to ${(s.ride as { to?: { id: string } }).to?.id} own ${(s.ride as { own?: number }).own} back ${!!(s.ride as { back?: unknown }).back} drawn ${(s.ride as { drawn?: { was: string } }).drawn?.was} meant ${(s.ride as { meant?: number }).meant} box ${b.does} ${b.at.map((x) => x.toFixed(1))} v ${b.v.toFixed(1)}, ${flat(b.at, s.ride.at).toFixed(1)} m; carton ${c.does} ${flat(c.at, s.ride.at).toFixed(0)} m; stage ${firstOf(s)?.stage} since ${(((firstOf(s)?.due ?? 0)) / 60).toFixed(1)} had ${Object.keys(firstOf(s)?.had ?? {}).length}; aim ${s.aim?.id} ${s.aim?.left.toFixed(0)} / ${s.aim?.far.toFixed(0)}`) }
+    // Whose turn it is, and what the window waits for: one ride, line by line.
+    if (one && s.tick % 60 === 0) {
+      const { stage = null } = firstOf(s) ?? {}, why = stage === 'window' && !story?.show ? uneasy(s, w, 0.34, true) : null
+      say(`${s.ride.v.toFixed(0)} m/s, stage ${stage}${why ? ` (${why})` : ''}${s.aim ? `, ${s.aim.id} ${s.aim.left.toFixed(0)} m` : ''}`)
+    }
     let answered = false
     for (const m of s.moments) if (m.tick === s.tick) {
       if (m.kind === 'fall') out.falls++, say(`falls: ${s.fall?.kind}`)

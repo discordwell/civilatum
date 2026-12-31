@@ -10,6 +10,7 @@ import { mend } from '../saved'
 import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { lostAt } from './first/comers/scruff'
+import { HOME } from './first/errand'
 import { liftsOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
 import { metresTo } from './route'
@@ -109,7 +110,7 @@ test('whoever has had enough of falling off stamps his foot, and comes along all
 })
 
 test('the word has whoever is nearest to where he wants to be', () => {
-  const { s, go } = on(860)
+  const { s, go } = on(20)
   for (const [nth, id] of ['grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
   go(12)
   expect(speaker(w, s)!.a.id).toBe('dummy')
@@ -173,7 +174,8 @@ test('the arrow does not carry him off who has somebody on top and is nearly the
 })
 
 // "For the third time I bring grandma to a beach with sand, sea and sun, and for the third time she stays sitting. What does she want?!" (2026-12-31)
-test('on a beach that is not hers Grandma has the word, and says once more what she means', () => {
+// And whoever has the word keeps it: "in mid-air the tag changes its mind: beach, 515 m. Which of the two now?" (another one, the same day)
+test('on a beach that is not hers Grandma says once more what she means, and the one with the word keeps it', () => {
   const { s, go } = on(860)
   for (const [nth, id] of ['grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick - 600, rode: 1 })
   go(12)
@@ -181,14 +183,14 @@ test('on a beach that is not hers Grandma has the word, and says once more what 
   // The beach beyond the old west.
   s.ride.at = [-278, w.solid.under(-278, 60, 160)!.y, 160]
   go(12)
-  expect([speaker(w, s)!.a.id, me(s, 'grandma').says !== undefined]).toEqual(['grandma', true])
+  expect([speaker(w, s)!.a.id, me(s, 'grandma').says !== undefined]).toEqual(['dummy', true])
 })
 
 // "Dummy delivered, stands proudly on top of his box. Hmm: I expected him to go INTO it." (2026-12-31)
 test('the dummy gets into his carton, however high the tower is he jumps down from', () => {
   const foot = w.spots['ring.carton']!.at
-  for (const far of [985, 989.5]) {
-    const { s, go } = on(975), { x, z } = along(far)
+  for (const far of [HOME.s, HOME.s + 4.5]) {
+    const { s, go } = on(HOME.s - 10), { x, z } = along(far)
     for (const [nth, id] of ['cake', 'grandma', 'dummy'].entries()) Object.assign(me(s, id), { does: 'rides', nth, since: s.tick, rode: 1 })
     s.ride.at = [x, w.solid.under(x, 40, z)!.y, z]
     go(120)
@@ -210,4 +212,36 @@ test('whoever comes off is in the very next picture', () => {
   Object.assign(me(s, 'cake'), { does: 'sits', since: s.tick, at })
   go(1)
   expect(picture().kept.some(({ low, high }) => Math.hypot((low[0] + high[0]) / 2 - at[0], (low[2] + high[2]) / 2 - at[2]) < 1 && high[1] - low[1] > 1)).toBe(true)
+})
+
+// "The tag's nose points right, her parasol left, at the same moment; 395 m becomes 460 where I turn as it says, and then 150, 145, 150, 155 while I ride on. After that I looked at neither." (a stranger, 2026-12-31)
+test('there is one aim: whoever rolls where it points sees the metres go down and never up, until he is there', () => {
+  for (const from of [300, 760]) {
+    const { s, go } = on(from, 6)
+    Object.assign(me(s, 'grandma'), { does: 'rides', nth: 0, since: s.tick, rode: 1 })
+    go(12)
+    let [last, up] = [s.aim!.left, 0]
+    for (let i = 0; i < 60 * 90 && me(s, 'grandma').does === 'rides'; i++) {
+      go(1, steer(s, s.aim!.to, 7))
+      if (!s.aim) continue
+      up = Math.max(up, Math.round(s.aim.left / 5) - Math.round(last / 5))
+      last = s.aim.left
+    }
+    expect([up, me(s, 'grandma').does], `from ${from}`).toEqual([0, 'leaves'])
+  }
+})
+
+// "The tag: flower, beach, flower, beach" (2026-12-31).
+test('whoever has the word keeps it when somebody else comes a little nearer to his goal, and gives it up to one whose place is right there', () => {
+  const { s, go } = on(300, 6)
+  Object.assign(me(s, 'grandma'), { does: 'rides', nth: 0, since: s.tick, rode: 1 })
+  go(12)
+  Object.assign(me(s, 'cake'), { does: 'rides', nth: 1, since: s.tick, rode: 1 })
+  go(12)
+  expect(s.aim!.id).toBe('grandma')
+  const at = along(HOME.s - 24)
+  Object.assign(me(s, 'dummy'), { does: 'rides', nth: 2, since: s.tick, rode: 1 })
+  s.ride.at = [at.x, w.solid.under(at.x, 40, at.z)!.y, at.z]
+  go(12)
+  expect(s.aim!.id).toBe('dummy')
 })

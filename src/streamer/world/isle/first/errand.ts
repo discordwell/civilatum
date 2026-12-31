@@ -111,6 +111,8 @@ function stands(s: State, w: World): Spot | null {
   }
   return null
 }
+/** The carton would stand between him and whoever looks past him to the mountain. */
+export const besideIt = (s: State): boolean => { const it = cartonOf(s); return !!it && flat(it.at, s.ride.at) < 17 }
 /** Each tick. `his`: the dummy. */
 export function stepCarton(me: CartonMe, s: State, w: World, his: LiftMe | undefined): void {
   hatOnTop(me, s)

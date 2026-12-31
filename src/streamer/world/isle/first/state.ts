@@ -38,13 +38,13 @@ export const firstOf = (s: State): First | undefined => s.cast[FIRST] as First |
 
 /** Seconds from the one before it to each. */
 const AFTER: Readonly<Record<Beat, number>> = { title: 0, near: 0, rider: 1.2, brought: 0, hat: 1, window: 2, gift: 3.5, waves: 6, arrow: 12 }
-/** So long whoever has the stage may wait for a good moment before the next one is let on; and that long when he is already on his way. */
-const GIVES_UP = 14, ON_HIS_WAY = 26
+/** So long whoever has the stage may wait for a good moment before the next one is let on; and that long when he is already on his way, the window, and the hat, which comes all the same. */
+const GIVES_UP = 14, ON_HIS_WAY = 26, WAITS = 22, COMES = 5
 /** By then, in seconds of the run, and so long after his first key, somebody comes who wants something of him, whether he has nearly fallen or not (a stranger: "from that moment on I had something to do and wanted to do it",
  * and it had been after 92 s, 2026-12-31). */
 const WANTED = { by: 13, woke: 2 }
 /** While he has him on top nobody else comes but the window over the mountain: a breath after he has got on, if it is over before he is there; and in any case so long after, and then he brings him afterwards. */
-const BREATH = 3.4, WINDOW = 12.5, LATEST = 11
+const BREATH = 3.4, WINDOW = 9, LATEST = 10
 
 /** It is on from the first key: the autopilot is nobody new, and neither is a run that was saved before there was a play, which has one that never begins (saved.ts). */
 const goesOn = (me?: First): me is First => !!me?.on && !!me.woke
@@ -75,13 +75,13 @@ export function cues(me: First, s: State, left: number): void {
     return
   }
   if (me.had.brought === undefined) {
-    const shows = me.had.window === undefined && since('rider') > BREATH && (left > WINDOW || (toIt(s) && left > 4) || (since('rider') > LATEST && left > 4))
+    const shows = me.had.window === undefined && since('rider') > BREATH && (left > WINDOW || (toIt(s) && left > 4) || (since('rider') > LATEST && left > 6))
     if (shows !== (me.stage === 'window')) goes(shows ? 'window' : null)
     return
   }
   const open = BEATS.filter((b) => me.had[b] === undefined && b !== 'title' && b !== 'near')
   if (me.stage) {
-    if (s.tick - me.due < (me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || open.length < 2) return
+    if (s.tick - me.due < (me.stage === 'window' ? WAITS : me.stage === 'hat' ? COMES : me.stage === 'gift' && me.duck ? ON_HIS_WAY : GIVES_UP) * 60 || open.length < 2) return
     // He finds no good moment here: the next one first, and he again after that.
     goes(open[(open.indexOf(me.stage) + 1) % open.length]!)
     return void (me.duck = null)

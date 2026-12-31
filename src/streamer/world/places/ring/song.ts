@@ -3,6 +3,7 @@ import { block, ink, puff, white } from '../../../roll/props/kit'
 import { TUNE } from '../../../roll/music'
 import { laid } from '../../cast/paint'
 import { cheer } from '../../isle/finds'
+import { whatFor } from '../../isle/whatfor'
 import { say } from '../../ride'
 import { besides } from '../../signs/besides'
 import { STUFF, type Actor, type RGB, type Shot, type Site, type V3, type Wheel } from '../../types'
@@ -86,6 +87,7 @@ export function song(site: Site): void {
       }
       for (const n of m.up) if (s.tick - n.tick < RISES) note(sink, at[n.i], paintOf(NOTES[n.i]), (s.tick - n.tick) / 60, n.i, shot, add(s.ride.at, [0, 2, 0]))
       cheer(sink, s, shot, (s.tick - m.sung) / 100, m.sung, 5.4, 40)
+      whatFor(sink, s, shot, 'the whole tune', (s.tick - m.sung) / 100)
     },
   }
   site.actor(me)

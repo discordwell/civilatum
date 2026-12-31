@@ -2,6 +2,7 @@ import { atIn, box, hex, turned, within, type Frame, type Sink } from '../../../
 import { at, block, gold, ink, lathe, line, metal, oak, puff, red, sides, teal, wheat, white } from '../../../roll/props/kit'
 import { cheer, confetti, rays } from '../../isle/finds'
 import { mouths } from '../../isle/mouth'
+import { whatFor } from '../../isle/whatfor'
 import { say } from '../../ride'
 import { STUFF, type Actor, type Body, type Site, type V3 } from '../../types'
 import { along } from './road'
@@ -69,6 +70,7 @@ export function bell(site: Site): void {
       rays(sink, o, shot, t, s.tick / 60, 6)
       confetti(sink, o, t, m.rung, 50)
       cheer(sink, s, shot, t, m.rung)
+      whatFor(sink, s, shot, 'all the way up', t)
     },
   }
   site.actor(me)
