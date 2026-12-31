@@ -131,8 +131,8 @@ function arrive(me: Racers, s: State): void {
 /** What the race wants of a duck: how fast it may be. Null when it is on its own round. */
 export function orders(me: Racers, i: number, _r: Racer, s: State): { want: number } | null {
   const { race } = me
-  // Over the line they take their feet off it: the picture is his, or the winner's. Whoever is behind him brakes there and then, and whoever is before him rolls on: slowing down beside him each had gone through the lens, and filled it.
-  if (race.is === 'after' && s.tick - race.since < STUNNED) return { want: offOf(me, i) > 1 ? 9.5 : 3 }
+  // Over the line they take their feet off it: the picture is his, or the winner's.
+  if (race.is === 'after' && s.tick - race.since < STUNNED) return { want: 4.5 }
   if (race.is !== 'on' && race.is !== 'count') return null
   const off = offOf(me, i), rank = rowOf(me)[i]!
   const T = Math.min(SLOWEST, FIRST + EASIER * race.lost)

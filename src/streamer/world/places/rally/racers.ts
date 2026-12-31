@@ -203,7 +203,7 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
     if (r.stops === 'sign' && r.waits >= SIGN) r.stops = ''
     if (Math.abs(d) > 30) r.waits = 0
   }
-  const brake = r.v > 25 || me.race.is === 'after' ? 26 : 9
+  const brake = r.v > 25 ? 26 : 9
   want = Math.min(want, most, Math.sqrt(2 * brake * Math.max(0, stop - 0.15)))
   if (r.stops === 'sign') r.waits++
   r.v += clamp(want - r.v, -brake * 2 * DT, (blocked || me.race.is === 'count' ? 26 : inCone ? (races ? 40 : 14) : show === null ? 4.5 : 13) * DT)

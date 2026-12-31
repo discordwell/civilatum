@@ -33,7 +33,7 @@ export function dives(site: Site): void {
       if (m.n < 1 || t > 200) return
       if (t === (which(m, 2) === 0 ? T.comes : COMES)) {
         // Before him and well to his right, where the picture is open: he has come up by now, and looks where he is going. Nearer to his way it would be before him in a second, and gone (draw/way.ts).
-        const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], at: [number, number] = [x + c * 7 - n * 6.6, z + n * 7 + c * 6.6], floor = floorAt(w, ...at)
+        const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], at: [number, number] = [x + c * 6 - n * 5.9, z + n * 6 + c * 5.9], floor = floorAt(w, ...at)
         Object.assign(m, { at: [at[0], floor.y, at[1]], yaw: r.yaw + Math.PI * 0.8, wet: floor.wet })
       }
       if (which(m, 2) === 0) {
