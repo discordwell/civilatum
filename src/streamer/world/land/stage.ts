@@ -3,6 +3,7 @@ import { hero as draw, landing, type HeroFrames } from '../hero'
 import { bib } from '../isle/home/bib'
 import { squash } from '../hero/frame'
 import { riders } from '../isle/lift'
+import { stoop } from '../isle/stoop'
 import { fx } from '../fx'
 import { softOver } from '../fx/memory'
 import { drawCarried } from '../isle/pocket'
@@ -85,6 +86,7 @@ export function live(sink: Sink, w: World, s: State, shot: Shot, more?: Draws, h
   const hero = sink.n / FLOATS
   if (him) him(sink, s, shot)
   else himself(sink, w, s, shot, style)
+  stoop(sink, hero * FLOATS, s)
   if (s.ride.kind === 'car' && s.ride.squash) squash(sink, hero * FLOATS, frameOf(s.ride), s.ride.squash)
   if (s.act?.kind === 'sticker') press(sink, hero * FLOATS, w, s)
   return hero

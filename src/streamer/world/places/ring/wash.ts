@@ -1,21 +1,31 @@
 import { add, atIn, box, hex, mul, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { at, block, blue, gold, ink, lathe, line, metal, puff, red, sides, tau, white } from '../../../roll/props/kit'
 import { toEye } from '../../isle/bubble'
-import { topOf } from '../../isle/tower'
+import { pileOf, seatsOf } from '../../isle/pile'
+import { stooped, stoops } from '../../isle/stoop'
+import { towerOf } from '../../isle/tower'
 import { say } from '../../ride'
+import { towerHigh } from '../../ride/hats'
 import { narrow } from '../../ride/narrow'
 import { write } from '../../signs'
-import { STUFF, type Actor, type RGB, type Shot, type Site, type State, type V3 } from '../../types'
+import { STUFF, type Actor, type Eye, type RGB, type Shot, type Site, type State, type V3, type World } from '../../types'
 import { along, whereOn } from './road'
 
 // The car wash, CARS ONLY. Two brushes as high as a house: the first shoves him to the right, the second to the left. He comes out
-// with foam on everything he has on his head, and a cheese that sparkles.
+// with foam on everything he has on his head, and a cheese that sparkles. One sees it from before the way out, looking in: from behind him the eye had been in the brushes, and the joke with it
+// (a stranger, 2026-12-31). Whoever sits on his hats ducks under the sign, and comes up again behind it with foam on his head.
 
 const FROM = 447, TO = 463, HALF = 4.3, HIGH = 6.4
 /** Where each brush stands along the way and beside its middle, and which way it shoves whoever goes clockwise. */
 const BRUSHES = [{ s: 451.5, side: -2.15, shove: 1 }, { s: 457.5, side: 2.15, shove: -1 }] as const
 const FOAM = 20 * 60, SHINE = 60 * 60
-interface WashMe { foam: number; shine: number; inside: boolean; spin: number; fast: number }
+/** So many metres over the road are free under the signs; and so far before the first and behind the last one they duck. */
+const LOW = HIGH - 0.42, DUCKS = 2.6
+/** From there on one looks in at him: so far before the way in, until he is so far out of it again. */
+const LOOKS = { from: 2.2, to: 5.5 } as const
+/** The eye: so far before him and never nearer to the way out than that; so high; and so far to the side on which the last brush is not. */
+const EYE = { before: 9.4, out: 3.2, high: 1.5, side: 1.3 } as const
+interface WashMe { foam: number; shine: number; inside: boolean; spin: number; fast: number; /** The way he goes through it, clockwise 1: from just before it until he is out. */ way: 0 | 1 | -1; stoop: number; stoopV: number }
 
 export function wash(site: Site): void {
   const mid = along((FROM + TO) / 2)
@@ -60,17 +70,23 @@ export function wash(site: Site): void {
 
   const me: Actor<WashMe> = {
     id: 'wash', at: [mid.x, y, mid.z], wakes: 420, seen: 420,
-    begin: () => ({ foam: -1e6, shine: -1e6, inside: false, spin: 0, fast: 0.4 }),
+    begin: () => ({ foam: -1e6, shine: -1e6, inside: false, spin: 0, fast: 0.4, way: 0, stoop: 1, stoopV: 0 }),
     step(m, s) {
       const r = s.ride
       const near = Math.hypot(r.at[0] - mid.x, r.at[2] - mid.z) < 24
       m.fast += ((near ? 6 : 0.4) - m.fast) * 0.03
       m.spin += m.fast / 60
+      const { s: here, side } = near ? whereOn(r.at[0], r.at[2]) : { s: 0, side: 0 }, under = near && !s.fall && r.kind === 'wheel' && Math.abs(side) < HALF
+      stoops(s, m, under && here > FROM - DUCKS && here < TO + DUCKS * 0.4 + (m.way < 0 ? DUCKS * 0.6 : 0) ? LOW - (r.air ? r.at[1] - y : 0) : null)
+      if (!under) m.way = 0
       if (!near || s.fall) {
         m.inside = false
         return
       }
-      const { s: here, side } = whereOn(r.at[0], r.at[2])
+      const goes = Math.cos(along(here).yaw - r.yaw) * r.v
+      // How far he is behind the way out if he goes on like that.
+      if (!m.way && Math.abs(goes) > 1 && here > FROM - LOOKS.from && here < TO + LOOKS.from) m.way = goes > 0 ? (here < FROM + 2 ? 1 : 0) : here > TO - 2 ? -1 : 0
+      if (m.way && (m.way * (here - (m.way > 0 ? TO : FROM)) > LOOKS.to || m.way * (here - (m.way > 0 ? FROM : TO)) < -LOOKS.from - 0.5)) m.way = 0
       const inside = here > FROM && here < TO && Math.abs(side) < HALF
       if (inside && !m.inside) say(s, 'wash', 3, r.at, 1, 'in')
       if (!inside && m.inside) {
@@ -94,16 +110,32 @@ export function wash(site: Site): void {
         if (s.tick % 7 === 0) say(s, 'brush', 1, r.at, u, 'wash')
       }
     },
-    draw(m, sink, s, shot) {
+    draw(m, sink, s, shot, w) {
       const far = Math.hypot(mid.x - shot.at[0], mid.z - shot.at[2])
       if (far < 260) BRUSHES.forEach((b, i) => brush(sink, ground(b.s, b.side), m.spin * (i ? -1 : 1), [red, gold][i], far))
+      const r = s.ride, near = far < 60 && m.inside ? whereOn(r.at[0], r.at[2]).s : null
+      if (near !== null) for (const b of BRUSHES) splashes(sink, ground(b.s, b.side), s.tick, Math.max(0, 1 - Math.abs(near - b.s) / 5), Math.sign(b.side))
       const foam = 1 - (s.tick - m.foam) / FOAM
-      if (m.inside || foam > 0) froth(sink, s, m.inside ? 1 : foam)
+      if (m.inside || foam > 0) froth(sink, s, m.inside ? 1 : foam, w)
       const shine = 1 - (s.tick - m.shine) / SHINE
       if (shine > 0 && !s.fall && s.ride.kind === 'wheel') sparkle(sink, s, shine, shot)
     },
   }
   site.actor(me)
+  site.lens({
+    id: 'wash', at: [mid.x, y + 3, mid.z], half: [17, 9, 17], blend: 0,
+    eye(s, shape): Eye | null {
+      const way = (s.cast.wash as WashMe | undefined)?.way
+      if (!way || s.fall || s.ride.kind !== 'wheel') return null
+      const { at: him } = s.ride, { s: here } = whereOn(him[0], him[2]), out = way > 0 ? TO : FROM
+      // He comes towards it, and once he is near it goes on before him.
+      const from = way > 0 ? Math.max(out + EYE.out, here + EYE.before) : Math.min(out - EYE.out, here - EYE.before), p = along(from, EYE.side * -Math.sign(BRUSHES[way > 0 ? 1 : 0].side))
+      const eye: V3 = [p.x, site.land(p.x, p.z) + EYE.high, p.z], far = Math.hypot(him[0] - eye[0], him[2] - eye[2]), high = 3.6 + towerHigh(s) * Math.min(1, s.stoop ?? 1)
+      // All of him, and over him the edge of the roof.
+      const wide = Math.min(1.25, Math.max(0.5, 2 * Math.atan((high * 0.98 + 0.7) / 2 / (shape < 1 ? 0.62 : 0.72) / far)))
+      return { at: eye, aim: [him[0], him[1] + high * 0.52 + 0.2, him[2]], up: [0, 1, 0], wide, near: 1, on: [him[0], him[1] + 1.95, him[2]] }
+    },
+  })
 }
 
 /** Bristles in rings, a little crooked, so that one sees it turn. */
@@ -122,24 +154,39 @@ function brush(s: Sink, f: Frame, spin: number, c: RGB, far: number): void {
   lathe(s, at(f, [0, 0, 0]), [[0, 0.5], [0.2, 0.42]], ink, 10)
 }
 
-/** Foam on all he has on his head, and a beard. */
-function froth(s: Sink, st: State, k: number): void {
-  const top = topOf(st)
-  const wobble = st.tick * 0.05
-  const n = 12
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.4
-    const down = (i / n) * Math.max(0.5, st.hats.length * 0.3 + 0.7)
-    const r = 0.24 + 0.4 * Math.sqrt(i / n)
-    const o = add(add(add(top.o, top.y, 0.08 - down), top.x, Math.cos(a) * r), top.z, Math.sin(a) * r)
-    const size = (0.2 + 0.09 * Math.sin(i * 5 + wobble)) * Math.min(1, k * 3 + 0.1)
-    if (i / n < k * 1.4) puff(s, turned(o, a), [size, size * 0.9, size], hex(0xffffff), 7)
-  }
+/** Whiter than white: in the shade of the roof it had been grey balls (a stranger, 2026-12-31). */
+const FOAM_ = mul(hex(0xf4fbff), 1.7)
+/** A lump of it: where it lies on what it lies on, beside its middle and over it, and how large it is. */
+type Lump = readonly [aside: number, round: number, up: number, size: number]
+/** The heap on whoever is on top, as if out of a can; and what sticks to the rim of each hat below. */
+const HEAP: readonly Lump[] = [[0, 0, 0.12, 0.34], ...[0, 1, 2, 3, 4, 5].map((i): Lump => [0.36, i * 1.05, 0.02, 0.25 + 0.04 * (i % 2)]), [0.14, 0.6, 0.4, 0.24], [0.16, 2.9, 0.44, 0.21], [0.08, 5, 0.62, 0.17], [0.02, 1, 0.8, 0.1]]
+const RIM: readonly Lump[] = [0, 1, 2, 3, 4].map((i): Lump => [0.62, i * 1.26, -0.04 + 0.07 * (i % 3), 0.2 + 0.05 * (i % 2)])
+
+/** Foam on all he has on his head, most of it on whoever is on top. */
+function froth(s: Sink, st: State, k: number, w: World): void {
+  const seats = seatsOf(w, st), pile = pileOf(w, st).filter(({ me }) => me.does === 'rides').flatMap(({ a }): Frame[] => { const f = seats.get(a.id); return f ? [{ ...f, o: add(f.o, f.y, a.lift.tall - 0.15) }] : [] })
+  // Between two hats, on the last of them, and on every head above that.
+  const all = [...towerOf(st), ...pile], wobble = st.tick * 0.05
+  all.forEach((f, i) => {
+    const o = stooped(st, f.o), top = i === all.length - 1
+    ;(top ? HEAP : RIM).forEach(([aside, round, up, size], j) => {
+      // It goes lump by lump, the smallest first, and trembles.
+      const left = Math.min(1, Math.max(0, k * 1.35 - (j % 5) * 0.07) * 3), r = size * left * (1 + 0.06 * Math.sin(j * 5 + i + wobble))
+      if (r > 0.02) puff(s, turned(add(add(add(o, f.y, up * left), f.x, Math.cos(round + i) * aside), f.z, Math.sin(round + i) * aside), round), [r, r * 0.88, r], FOAM_, 8)
+    })
+  })
   // Bubbles that come off.
+  const o = stooped(st, all.at(-1)!.o)
   for (let i = 0; i < 6; i++) {
-    const t = ((st.tick / 60) * 0.7 + i / 6) % 1
-    const o = add(top.o, [Math.sin(i * 9 + st.tick * 0.03) * (0.5 + t), t * 2.6, Math.cos(i * 7) * (0.5 + t)])
-    puff(s, turned(o, 0), [0.1 * (1 - t) * k + 0.02, 0.1 * (1 - t) * k + 0.02, 0.1 * (1 - t) * k + 0.02], hex(0xdaf6ff), 6, 1)
+    const t = ((st.tick / 60) * 0.7 + i / 6) % 1, r = 0.12 * (1 - t) * k + 0.02
+    puff(s, turned(add(o, [Math.sin(i * 9 + st.tick * 0.03) * (0.5 + t), 0.4 + t * 2.4, Math.cos(i * 7) * (0.5 + t)]), 0), [r, r, r], FOAM_, 6, 1)
+  }
+}
+/** What a brush throws about while he is at it: `much` of it. */
+function splashes(s: Sink, f: Frame, tick: number, much: number, side: number): void {
+  for (let i = 0; i < 16; i++) {
+    const t = (tick / 34 + i * 0.381) % 1, n = Math.floor(tick / 34 + i * 0.381), a = (n * 2.4 + i * 1.9) % tau, r = 1 + t * 1.9, size = (0.1 + 0.09 * ((i * 7 + n) % 3)) * (1 - t * 0.7) * much
+    if (size > 0.02) puff(s, turned(atIn(f, [Math.cos(a) * r, 0.7 + ((i * 5 + n) % 9) * 0.42 + t * 1.5 - t * t * 3.2, Math.sin(a) * r - side * t * 0.6]), a), [size, size, size], FOAM_, 6)
   }
 }
 

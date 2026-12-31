@@ -1087,6 +1087,8 @@ export interface State {
   aim?: Aim | null
   /** How much higher the tower is for him, and what he weighs (1 is a cone; an ox 6). isle/lift.ts */
   load?: { tall: number; weight: number } | null
+  /** Under something low all of it ducks: how much of its height is left, and over 1 as it springs up again; none: all of it. It is only how he is drawn. Written by places/ring/wash.ts, read by isle/stoop.ts */
+  stoop?: number
   /** A place or game sets the kind from hero/act.ts and the tick when it began.
    * `what` is the text on his sign, `at` what he points at. */
   act?: Act | null
