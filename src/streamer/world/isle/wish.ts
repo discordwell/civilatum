@@ -69,7 +69,8 @@ export function wishLarge(sink: Sink, w: World, s: State, shot: Shot, seats: Rea
   const kept = sides.get(o!.me), side = kept?.since === o!.me.since ? kept.side : sideFor(looks > 0 ? -1 : 1, foot.x, Math.max(EAR, tall * BROAD) * px, R.large * Math.min(shot.h, most), shot)
   sides.set(o!.me, { since: o!.me.since, side })
   // Beside him and whoever sits there, its lower edge where his ears end; and all of it in the picture.
-  const near = EDGE + (shot.w < shot.h && side > 0 ? BUTTONS : 0), x0 = foot.x + side * (Math.max(EAR, tall * BROAD) * px + wide), x1 = side > 0 ? Math.min(shot.w - near - wide, x0) : Math.max(EDGE + wide, x0), y0 = Math.max(EDGE + wide, foot.y - wide)
+  // Near an edge of it whatever looks at the eye is drawn out, upright more than wide.
+  const out = shot.w < shot.h ? 1.4 : 1.16, near = EDGE + (shot.w < shot.h && side > 0 ? BUTTONS : 0), x0 = foot.x + side * (Math.max(EAR, tall * BROAD) * px + wide), x1 = side > 0 ? Math.min(shot.w - near - wide, x0) : Math.max(EDGE + wide, x0), y0 = Math.max(EDGE + wide * out, foot.y - wide)
   // Up first, and then over: so it crosses nobody's face on its way to the tag.
   const to = tag.who === it.id ? tag : { x: x1, y: -2 * wide }, x = x1 + (to.x - x1) * u * u, y = y0 + (to.y - y0) * (1 - (1 - u) * (1 - u))
   const mid = add(seat.o, sub(shot.at, seat.o), NEARER / foot.far), at = toEye(mid, shot), k = (foot.far - NEARER) / foot.far / px
