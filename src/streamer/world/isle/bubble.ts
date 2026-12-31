@@ -29,7 +29,7 @@ export function bubbleAt(foot: V3, shot: Shot, least = 0.45): { at: V3; r: numbe
 }
 
 /** Pixels between a bubble and the edge of the picture. */
-const EDGE = 10
+const EDGE = 24
 /** Where it hangs in the picture, `r` metres large round `o`, if not there: so far in that nothing of it is cut off, and beside the mouse (his middle), on the side where it is anyway. Null: whoever thinks it is not
  * in the picture. */
 function inside(o: V3, r: number, foot: V3, shot: Shot, him?: V3): V3 | null {

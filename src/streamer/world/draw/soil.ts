@@ -193,7 +193,7 @@ void main(){
     // Too steep for anything to hold on: the bare rock, in layers.
     if(wild){
       // (On a lawn only where it is a cliff: at the very slope at which it begins there lay a few pale flecks of it in the grass, like petals.)
-      float bare=(id==1.?.63:.72)-n.y-.12*(mid.b-.5)-.06*(blots(vec2(P.x-P.z,P.y*2.3)/9.).g-.5), soft=max(fwidth(bare),1e-5);
+      float bare=(id==1.?.55:.72)-n.y-.12*(mid.b-.5)-.06*(blots(vec2(P.x-P.z,P.y*2.3)/9.).g-.5), soft=max(fwidth(bare),1e-5);
       float steep=smoothstep(-.5,.5,bare/soft);
       if(bare>-3.*soft){
         vec3 s=texture(marks,vec3((P.x-P.z)/7.,P.y/5.,${TILES[STUFF.stone]![0]}.)).rgb;

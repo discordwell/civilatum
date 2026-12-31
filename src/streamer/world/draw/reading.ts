@@ -53,7 +53,8 @@ export function joined(all: readonly Writing[], gap: number): Writing[] {
   return out
 }
 function both(a: Writing, b: Writing, gap: number): Writing | null {
-  if (dot(a.out, b.out) < 0.9) return null
+  // (A page that has been crumpled looks a little every way.)
+  if (dot(a.out, b.out) < 0.75) return null
   const d = sub(b.mid, a.mid), l = Math.hypot(a.out[0], a.out[2]) || 1, side: V3 = [a.out[2] / l, 0, -a.out[0] / l], u = dot(d, side), near = gap * Math.max(0.3, Math.min(a.high, b.high))
   if (Math.abs(dot(d, a.out)) > 0.6 || Math.abs(u) > a.half + b.half + near || Math.abs(d[1]) > (a.high + b.high) / 2 + near) return null
   const [x0, x1] = [Math.min(-a.half, u - b.half), Math.max(a.half, u + b.half)], [y0, y1] = [Math.min(-a.high / 2, d[1] - b.high / 2), Math.max(a.high / 2, d[1] + b.high / 2)], x = (x0 + x1) / 2

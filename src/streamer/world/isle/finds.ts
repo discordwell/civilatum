@@ -21,8 +21,8 @@ const LARGE = 1.75
 const HOPES = 13, ROUND = (Math.PI * 2) / 360
 const GLORY = 66
 /** The light in which whatever can be picked up hangs: nothing for some metres round it is as bright. `size`: how large the thing is, a hat in the world is 1. */
-const WARM: RGB = [2.5, 1.75, 0.85]
-export const shown = (at: V3, size = 1): Cone => ({ at, r: 0.98 * size, high: 4.6 * size ** 0.7, hue: WARM, air: 0.4 })
+const WARM: RGB = [1.8, 1.32, 0.72]
+export const shown = (at: V3, size = 1): Cone => ({ at, r: 0.98 * size, high: 4.6 * size ** 0.7, hue: WARM, air: 0.46 })
 
 /** `at` is where it lies now; `took` the tick at which it became his, 0 before. */
 interface FindMe { yaw: number; took: number; at: V3 | null; glad: number }

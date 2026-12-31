@@ -1,5 +1,5 @@
 import { smallStorm } from '../../../cast/figures'
-import { drip, splash } from '../../../isle/pocket/smoke'
+import { drip, smoke } from '../../../isle/pocket/smoke'
 import { add, cross, hex, mix3, mul, type Sink, sub, turned, unit } from '../../../../deadwatch/ending/mesh'
 import { knock, say } from '../../../ride'
 import { wrap } from '../../../ride/tuning'
@@ -95,19 +95,24 @@ const cloud: Actor<Me> = {
     }
   },
 }
-/** What it sneezes: water, torn into rags and drops, out of its mouth and past him. */
+/** What it sneezes: out of its mouth and past him. */
 function spray({ at, yaw }: Me, him: V3, t: number): void {
   const mouth = add(at, [Math.cos(yaw), -0.3, -Math.sin(yaw)], 1.6)
   const way = unit(sub(him, mouth)), side = unit(cross(way, [0, 1, 0])), up = cross(side, way)
-  for (let i = 0; i < 34; i++) {
-    const a = i * 2.4, wide = Math.sqrt((i * 0.618) % 1), v = 11 + 7 * ((i * 0.37) % 1), born = 0.1 * ((i * 0.29) % 1), age = t - born, u = age / (0.6 - born)
+  // A cloud of it first, as at anybody's nose on a cold day; and out of that the drops, for one sees them only when they are apart.
+  for (let i = 0; i < 16; i++) {
+    const u = t / 0.6, a = i * 2.4, wide = Math.sqrt((i * 0.618) % 1), d = (0.25 + 7.5 * ((i + 0.5) / 16)) * (1 - (1 - u) ** 2.2), r = wide * (0.12 + d * 0.24)
+    smoke(add(add(add(mouth, way, d), side, Math.cos(a) * r), up, Math.sin(a) * r - 0.6 * t * t), 0.26 + 0.75 * u, MIST, 0.5 * (1 - u) ** 1.3, i)
+  }
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4 + 1, wide = Math.sqrt((i * 0.618) % 1), v = 13 + 7 * ((i * 0.37) % 1), born = 0.06 + 0.12 * ((i * 0.29) % 1), age = t - born, u = age / (0.6 - born)
     if (u <= 0) continue
-    const d = v * age * (1 - 0.35 * age), r = wide * (0.25 + d * 0.3)
+    const d = v * age * (1 - 0.35 * age), r = wide * (0.25 + d * 0.34)
     const p = add(add(add(mouth, way, d), side, Math.cos(a) * r), up, Math.sin(a) * r - 3 * age * age)
-    splash(p, add(add(mul(way, v * (1 - 0.7 * age)), side, Math.cos(a) * wide * 3), up, Math.sin(a) * wide * 3), 0.16 + 0.5 * u, (0.34 + 0.3 * ((i * 0.53) % 1)) * (1 - u) ** 0.8, i)
+    drip(p, add(add(mul(way, v), side, Math.cos(a) * wide * 4), up, Math.sin(a) * wide * 4 - 6 * age), 0.26 + 0.2 * ((i * 0.53) % 1), (1 - u) ** 0.6, 0.05)
   }
 }
-const wet = hex(0x56688f), ice = hex(0x8fa6cf), shine = hex(0xd9e8fb)
+const MIST = hex(0xe6eefc), wet = hex(0x56688f), ice = hex(0x8fa6cf), shine = hex(0xd9e8fb)
 let land: Site['land'] = () => 0
 /** A puddle that lies as the ground lies. */
 function puddle(s: Sink, at: V3, r: number, u: number): void {

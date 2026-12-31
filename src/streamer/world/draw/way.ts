@@ -4,8 +4,8 @@ import type { Shot } from '../types'
 // Nothing stands between the eye and him, and nothing that is nearer than he is fills more than a twelfth of the picture: it goes, and always as a whole. Never a hole in it and never dots. Said twice, for
 // the two ways in which things are drawn: in GLSL for copies and figures, each by its own box, and in TypeScript for whoever is drawn by hand (land/stage.ts).
 
-/** Of the picture, from where to where something that is nearer than he is goes; and if its edge cuts most of the thing off, for then one sees no more of it than that it is in the way. */
-const SHARE = [0.066, 0.083] as const, CUT = [0.018, 0.026] as const
+/** Of the picture, from where to where something that is nearer than he is goes, and it is no wide step, or he stands there with half of something beside him; and if its edge cuts most of the thing off, for then one sees no more of it than that it is in the way. */
+const SHARE = [0.079, 0.083] as const, CUT = [0.023, 0.026] as const
 /** Metres of half its size from which on it is a house: those stay, and the eye goes round them (ride/sight.ts). */
 const HOUSE = 4.5
 
@@ -24,7 +24,7 @@ float whole(vec3 m, vec3 x, vec3 y, vec3 z, bool fills){
   vec3 right=normalize(vec3(-a.z,1e-5,a.x)), up=cross(right,a/l), off=q-a*(t/l);
   float wide=abs(dot(x,right))+abs(dot(y,right))+abs(dot(z,right)), high=abs(dot(x,up))+abs(dot(y,up))+abs(dot(z,up)), near_=t/l;
   // He and his wheel are there: half a metre to each side of his middle, and two up and down. What is no larger than a crumb hides nothing.
-  float hides_=smoothstep(.2,.32,max(wide,high))*(1.-smoothstep(0.,.35,abs(dot(off,right))-.8*wide-.55*near_))*(1.-smoothstep(0.,.35,abs(dot(off,up))-.8*high-1.9*near_));
+  float hides_=smoothstep(.2,.32,max(wide,high))*(1.-smoothstep(0.,.12,abs(dot(off,right))-.8*wide-.62*near_))*(1.-smoothstep(0.,.12,abs(dot(off,up))-.8*high-2.*near_));
   if(!fills) return hides_;
   vec4 c=vp*vec4(m,1.);
   vec2 big=vec2(wide*length(vec3(vp[0][0],vp[1][0],vp[2][0])),high*length(vec3(vp[0][1],vp[1][1],vp[2][1])))/max(c.w,.3), at=c.xy/max(c.w,.3);
@@ -44,7 +44,7 @@ export function whole(low: V3, high: V3, him: V3, shot: Shot): number {
   if (t < 0.3 || t - 0.35 * (Math.abs(way[0]) * half[0] + Math.abs(way[1]) * half[1] + Math.abs(way[2]) * half[2]) > l - 0.6) return 0
   const right = unit([-a[2], 1e-5, a[0]]), up = cross(right, way), off = sub(q, mul(way, t)), near = t / l
   const along = (d: V3): number => Math.abs(d[0]) * half[0] + Math.abs(d[1]) * half[1] + Math.abs(d[2]) * half[2], [w, h] = [along(right), along(up)]
-  if (Math.max(w, h) > 0.25 && Math.abs(dot(off, right)) < 0.8 * w + 0.55 * near && Math.abs(dot(off, up)) < 0.8 * h + 1.9 * near) return 1
+  if (Math.max(w, h) > 0.25 && Math.abs(dot(off, right)) < 0.8 * w + 0.68 * near && Math.abs(dot(off, up)) < 0.8 * h + 2.06 * near) return 1
   const p = shot.see(m)
   if (!p) return 0
   const px = shot.h / (2 * Math.tan(shot.wide / 2) * Math.max(p.far, 0.3)), there = (at: number, by: number, all: number): number => Math.max(0, Math.min(at + by, all) - Math.max(at - by, 0)) / all

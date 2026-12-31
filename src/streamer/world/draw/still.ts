@@ -178,10 +178,14 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
     if (loading) return []
     return (said ??= joined(kinds.flatMap((k) => k.says.flatMap((o) => Array.from({ length: k.n }, (_, i) => placed(o, frames, (k.from + i) * 16)))), gap))
   }
+  /** The same where they stand now, for those that are somewhere else in every picture; the first `n` of them. */
+  function* saysNow(n: number): Generator<Writing> {
+    if (!loading) for (const k of kinds) for (const o of k.says) for (let i = 0; i < Math.min(n, k.n); i++) yield placed(o, frames, (k.from + i) * 16)
+  }
   const runs: number[] = []
   const kindOf: Kind[] = []
   return {
-    says,
+    says, saysNow,
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
       loading = null

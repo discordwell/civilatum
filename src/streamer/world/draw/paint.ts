@@ -399,6 +399,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       yield* k.map!.blocks.says()
       yield* k.map!.copies.says()
       yield* k.map!.loose.says(0.9)
+      yield* k.map!.crowds.says()
       yield* k.live.says()
     }) : undefined
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }

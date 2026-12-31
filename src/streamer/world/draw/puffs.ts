@@ -108,7 +108,7 @@ void shaft(float world){
   if(x>=1.) discard;
   float body=1.-x*x;
   // Its edge is that of a lamp and not that of smoke, and nothing drifts in it: with dust it looked like fog.
-  float a=smoothstep(0.,.35,body)*(.5+.5*body)*mix(.45,1.,up)*smoothstep(0.,.1,up)*(1.-smoothstep(.85,1.,up));
+  float a=body*smoothstep(0.,.8,body)*mix(.45,1.,up)*smoothstep(0.,.1,up)*(1.-smoothstep(.85,1.,up));
   a*=tint.a*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
   if(a<.004) discard;
   // Its own colour, deeper than on what it falls on: laid over a bright place a pale one is only a veil.
