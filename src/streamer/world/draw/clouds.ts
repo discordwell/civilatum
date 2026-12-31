@@ -101,7 +101,7 @@ void main(){
   cover=max(cover,.65*smoothstep(.64,1.4,fibre)*(1.-smoothstep(1.,13.,outer)));
   // A fold where two balls meet. Store the slope, the light left in the folds and the coverage.
   float fold=1.-min(length(n),1.);
-  float wool=.64-.69*fold+.061*bend.x+.046*nap.y+.052*fine.x+.078*fibre-.34*hole;
+  float wool=.64-.69*fold+.061*bend.x+.046*nap.y+.052*fine.x+.064*fibre-.34*hole;
   color=vec4(.5+.5*n.xy,wool,cover);
 }`
 

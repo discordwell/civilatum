@@ -47,19 +47,20 @@ Tuft cloudAt(vec2 p, bool distant){
   vec4 place=NEARBY[id%12];
   float i=float(id);
   vec3 luck=fract((i+1.)*vec3(.618,.382,.731));
-  if(distant) place=vec4(6.+8.*luck.z,7.+5.*luck.x,6.+2.4*luck.y,18.+50.*fract(.43*i+.42));
-  float show=smoothstep(place.w*.01-.13,place.w*.01+.04,topClouds.w);
+  if(distant) place=vec4(6.+8.*luck.z,5.+8.*luck.x*luck.x,4.8+4.6*luck.y,18.+50.*fract(.43*i+.42));
+  // It is there or not: one that is half there looks like a mistake.
+  float show=smoothstep(place.w*.01-.06,place.w*.01-.02,topClouds.w);
 #if !AS_CARD && !AS_OLD && !AS_GREY
   // Two of them look like something, each only over the place it belongs to: a hand over the rally road, a bitten cheese where he begins. Whoever rides on finds a cloud like any other there.
   if(!distant&&(id==10||id==7)&&show>0.){
     bool hand=id==10;
     float off_=distance(eye.xz,hand?vec2(215.,110.):vec2(0.,235.))/(hand?110.:58.);
     if(off_<1.25){
-      float broad=(hand?17.:20.)*TAU/360.;
-      vec2 at=vec2(fract(x)*TAU/count-(hand?15.:17.)*TAU/360.,p.y-(hand?6.8:6.2)*TAU/360.)/broad;
-      return Tuft(at*vec2(1.,2.),broad,1.,1.-smoothstep(1.,1.25,off_),hand?12:13);
+      float broad=(hand?15.5:20.)*TAU/360.;
+      vec2 at=vec2(fract(x)*TAU/count-(hand?15.:17.)*TAU/360.,p.y-(hand?7.4:6.2)*TAU/360.)/broad;
+      return Tuft(at*vec2(1.,2.),broad,1.,1.-smoothstep(1.15,1.25,off_),hand?12:13);
     }
-    show*=smoothstep(1.25,1.5,off_);
+    show*=smoothstep(1.25,1.35,off_);
   }
 #endif
   float width=place.y*TAU/360.;
@@ -85,7 +86,7 @@ vec2 cutOut(Tuft t, vec2 offset){
   return edge*(t.width/512.);
 }
 #else
-vec3 rowOfClouds(vec3 c, vec2 p, bool distant, vec3 light_, vec3 lit, vec3 dim, float px, float glare){
+vec3 rowOfClouds(vec3 c, vec2 p, bool distant, vec3 light_, vec3 lit, vec3 dim, vec3 air, float px, float glare){
   Tuft t=cloudAt(p,distant);
   vec2 q=t.q;
   if(t.show<=0.||max(abs(q.x),abs(q.y))>.5) return c;
@@ -100,8 +101,9 @@ vec3 rowOfClouds(vec3 c, vec2 p, bool distant, vec3 light_, vec3 lit, vec3 dim, 
   float rim=(1.-smoothstep(.08,.78,front))*max(-light_.z,0.)*(.8+.36*n.y);
   vec3 tuft=mix(dim,lit,turn)+lit*rim*1.35;
   tuft*=max(.34,1.+fold*1.12+.17*q.y);
-  if(distant) tuft=mix(tuft,dim,.36);
-  return mix(c,tuft,w.a*t.show*(distant?.54:.98)*(1.-glare));
+  // The far ones are pale with all the air before them, and no less there for that.
+  if(distant) tuft=mix(mix(tuft,dim,.25),air,.45);
+  return mix(c,tuft,w.a*t.show*.98*(1.-glare));
 }
 #endif
 vec3 heaven(vec3 d, float px){
@@ -256,12 +258,27 @@ vec3 heaven(vec3 d, float px){
     sheet=mix(mix(top,low,.45)*.8,sheet,smoothstep(.24,.5,high));
     c=mix(c,sheet,smoothstep(.0,.22,down)*.9);
   }
+  // Late in the day thin strands lie before the sun, low over the horizon, and burn. Above them it stays empty.
+  float late=(1.-smoothstep(.08,.3,disc_.y))*(1.-night)*min(topClouds.w*2.,1.);
+  if(late>0.&&d.y>.02&&d.y<.34){
+    vec2 ahead=disc_.xz/max(length(disc_.xz),1e-4), w=d.xz/(d.y+.05);
+    float before_=smoothstep(.2,.9,dot(d.xz,ahead)/flat_);
+    if(before_>0.){
+      vec2 row=vec2(dot(w,vec2(-ahead.y,ahead.x))*.035,dot(w,ahead)*.105-drift*2.);
+      row+=(blots(row*.7).rg-.5)*.16;
+      float h=blots(row).r*.55+blots(row*2.7+.4).g*.3+blots(row*6.1+.1).b*.15;
+      float strand=smoothstep(.48,.62,h)*smoothstep(.02,.08,d.y)*(1.-smoothstep(.2,.34,d.y));
+      c=mix(c,glow*vec3(1.15,.86,.6)+c*.35,strand*before_*late*.62);
+    }
+  }
   if(p.y>.035&&p.y<.39&&topClouds.w>0.){
     vec3 l=normalize(vec3(sin(turn),.65+max(disc_.y,0.),-.28*cos(turn)));
     // At dusk the wool goes from cream to rose. In the rain its underside turns to slate.
     float red=(1.-smoothstep(.19,1.25,low.g))*smoothstep(.45,1.1,low.r);
     vec3 lit=mix(vec3(3.8,3.04,2.3),vec3(4.7,1.35,.48),red);
     vec3 dim=mix(vec3(.86,.83,1.02),vec3(.93,.21,.41),red);
+    // Whoever looks against the sun by day sees pale wool and not a grey one.
+    dim*=1.+.5*max(cos(turn),0.)*(1.-red);
     // Each place has its own sun, and the wool its colour.
     lit*=mix(vec3(1.),glow/max(bright(glow),.05),.45*(1.-red)*(1.-night));
     lit=mix(lit,vec3(.48,.62,1.12),night);
@@ -276,8 +293,9 @@ vec3 heaven(vec3 d, float px){
     float glare=(1.-smoothstep(.025,.11,near_))*.71;
     // The far row drifts more slowly, and moves less as he rides. Only the view changes, never the seed.
     float shift=dot(eye.xz,vec2(-d.z,d.x))*.00064+drift;
-    c=rowOfClouds(c,p+vec2(shift*.46,0.),true,l,lit,dim,px,glare);
-    c=rowOfClouds(c,p+vec2(shift-.07+eye.z*.001,0.),false,l,lit,dim,px,glare);
+    vec3 air=airAt(vec3(d.x,.05,d.z));
+    c=rowOfClouds(c,p+vec2(shift*.46,0.),true,l,lit,dim,air,px,glare);
+    c=rowOfClouds(c,p+vec2(shift-.07+eye.z*.001,0.),false,l,lit,dim,air,px,glare);
   }
 #endif
   return c;
