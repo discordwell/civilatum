@@ -38,7 +38,7 @@ vec3 stars(vec3 d, float px){
     vec2 o=(g-c-.2-.6*h.xy)/many;
     float size=max(px*.75,.0004), much=i==0?step(.62,h.z):i==1?step(.55,h.z):step(.72-.4*way,h.z);
     float mag=i==0?mix(.5,3.2,pow(fract(h.z*17.),4.)):i==1?mix(.12,.55,fract(h.z*13.)):mix(.03,.13,fract(h.z*11.));
-    float twinkle=1.-.3*smoothstep(.5,0.,d.y)*(.5+.5*sin(time*(3.+5.*h.x)+h.y*40.));
+    float twinkle=1.-.3*(1.-smoothstep(0.,.5,d.y))*(.5+.5*sin(time*(3.+5.*h.x)+h.y*40.));
     vec3 hue=mix(vec3(1.25,.92,.7),vec3(.74,.88,1.3),smoothstep(.15,.7,fract(h.z*29.)));
     sum+=hue*mag*much*twinkle*exp(-dot(o,o)/(size*size))*min(1.,.00000042/(px*px)+.35);
   }
@@ -113,6 +113,6 @@ void main(){
     vec2 e=1.05/vec2(textureSize(clouded_,0));
     vec4 m=(textureLod(clouded_,uv+e*vec2(-1.,-.35),0.)+textureLod(clouded_,uv+e*vec2(.35,-1.),0.)+textureLod(clouded_,uv+e*vec2(1.,.35),0.)+textureLod(clouded_,uv+e*vec2(-.35,1.),0.))*.25;
     c=c*m.a+m.rgb;
-  }else if(d.y<.004) c=mix(c,mix(alpHollow.rgb,alpCrest.rgb*.4,.4+.3*blots(d.xz/max(-d.y,.02)*.02,2.).r),smoothstep(.004,-.01,d.y));
+  }else if(d.y<.004) c=mix(c,mix(alpHollow.rgb,alpCrest.rgb*.4,.4+.3*blots(d.xz/max(-d.y,.02)*.02,2.).r),1.-smoothstep(-.01,.004,d.y));
   color=vec4(packed(c),1.);
 }`

@@ -496,6 +496,19 @@ What missed the basket, layer on layer: six games, the oldest at the bottom (`LA
 - **Nobody says a sound by the clock that lasts longer than the clock's step:** three oxen who each mooed every 0.7 s were one hum for ever, louder than the band. A thing that comes in a crowd takes turns (`isle/pocket/flock.ts`, `TALK`). `take.check.ts <folder> '^(top|gap)'` lets him stand still with each hat and each gift: there one hears it.
 - `say(s, 'say', 1, at, 1, 'mom: Left, dear.')`: she mumbles the line (mom kid grandma dad man news ducks pegs). A question goes up, CAPITALS are loud.
 - `Game.hear` and `Place.hear` (types.ts, `Sounds`): silence, dull inside something, who plays, the last lap, the lost station, others who drive near by, what his one mouth says.
+## What grows on the alp (`alp/flora/`, `draw/alp/`)
+
+The meadow of the finished game, blade by blade: turf, stands of high grass, twelve flowers, four grasses in ear, clover, moss, stones and leaves of last year. Nobody keeps a list of it but what is said here.
+
+- **Say what grows at your place:** `flora: [...]` in the `Place`, the later line over the earlier one, and yours over the land's own (`alp/flora/sown.ts`). `mown(x, z, rx, rz)`, `high(x, z, r, metres)`, `trodden(...)`, `nothing(...)`, `drift('poppy', x, z, r, many)`, and `one('clock', x, z)` for a single plant exactly there, also on a path.
+  Anything else is a plain `Sown`: how high, how dense, how damp, how many of each, round, square, turned, or a strip `along` a line. What you do not name is worked out from the land: clover where it is low, buttercups where it is damp, asters at the edge (`WHERE` in `grows.ts`). What somebody has composed between the places is `between.ts`.
+- **Under a thing you set down** nothing comes through by itself, as on the island. Under a floor as large as a room say `nothing`.
+- **Who has to know:** `tallAt(w, x, z)` is how high the grass stands there, in metres (it hides him from 4 on); `clocksNear` where the dandelion clocks are.
+- **It answers by itself:** it parts before him and lies flat behind him for some seconds (`draw/alp/stir.ts`, springs round him), heads nod, a clock bursts when he rolls through it and its parachutes go with him (`alp/flora/clocks.ts`, moment `puffs`), and every moment `bell` runs through it as a ring. On the line from the eye to him everything lies down (`sight`, `cleared` in `glsl.ts`): so your own eye may stand in high grass if it says whom it is about (`Eye.on`).
+- **A new plant** is one function in `plants.ts` and a line in `KINDS` or `EARED`: sheets that bend (`leafage.ts`), three times each, from a hand's breadth, from across the path, and from far, where it is a stalk and a spot of colour. Under 1,000, 250 and 25 triangles.
+- **What it costs:** `draw/alp/meadow.check.ts` rides round once in Node and says our own time and the triangles at each quality. `world.cost().parts` has `high grass`, `turf`, `flowers and ears`, `shadow of what grows`. Its numbers for each quality are `HIGH`, `TURF`, `BLOOM` and `SHADE` in `meadow.ts`.
+- **A shader that lies under it** (the soil) asks `sown(p)`, `through_` for the shade of the stands and `stemmy` for the shadow of the single stalk; how the ground looks between the blades and from afar is `sward.ts`, and has the colours of `blades.ts`: change both.
+
 ## What is written (`signs/`)
 
 `?game=streamer&only=world-signs` shows all of it, and one can type.

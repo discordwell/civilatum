@@ -444,7 +444,7 @@ void main(){
   if(dot(n,ray)>0.) n=-n;
   float fade=1.-smoothstep(55.,90.,there), rag=blots(p.xz/2.3+p.y*.3).g*.6+blots(p.zx/.8+p.y*.7).r*.4;
   // On the ground it goes up no higher than a finger, up a stone and a post as far as it splashes.
-  float high_=mix(.28,1.,smoothstep(.85,.3,n.y))*reach;
+  float high_=mix(.28,1.,1.-smoothstep(.3,.85,n.y))*reach;
   float wet=(1.-smoothstep(high_*(.25+.35*rag),high_*(.6+rag),up_))*fade;
   vec3 old=min(unpacked(textureLod(behind,here,0.).rgb),vec3(8.)), c=old*mix(vec3(1.),vec3(.5,.53,.56),wet), way=normalize(ray);
   float sun=wet>.02||n.y<.2?sunbeam(p,n):0.;

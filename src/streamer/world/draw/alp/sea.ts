@@ -149,7 +149,7 @@ void main(){
   float T=1., t=a, mean=0., got=0.;
   float slope=max(-d.y,0.)+.85;
   // Whoever is in it himself sees white all round: the light there comes from everywhere, a little more from above and from where the sun is.
-  float in0=smoothstep(3.,-5.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
+  float in0=1.-smoothstep(-5.,3.,eye.y-LOW-heave(off)-textureLod(hills,off*ALP_SEA.z,1.5).r*2.*ALP_SEA.y);
   vec3 white=alpHollow.rgb*(1.15+.25*d.y)+alpCrest.rgb*(.2+.07*d.y+.3*pow(.5+.5*c,4.));
   float high_=smoothstep(.2,.55,sun.y)*(1.-discNight.w);
   float billow=.9;

@@ -118,7 +118,7 @@ float ground_(vec2 p, float px, out float furrow){
   return h;
 }
 /** Whether wood grows here, 0 to 1. */
-float woods(vec2 p, float h, float steep_){ return smoothstep(.12,-.06,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.)))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
+float woods(vec2 p, float h, float steep_){ return (1.-smoothstep(-.06,.12,h-(.8+.28*soft_(p*1.7)+.13*soft_(p*6.))))*(1.-smoothstep(1.3,1.9,steep_))*smoothstep(.0,.05,h+.03*soft_(p*4.)); }
 /** Spruces: each a cone. */
 float spruces(vec2 p, out float own){
   const float APART=118.;
@@ -358,7 +358,7 @@ export function peaks(gl: GL, small = false): Peaks {
       const polarTo = (p: Pass, half: number): void => {
         bindTexture(gl, 1, polar, gl.TEXTURE_2D_ARRAY)
         p.int('polar', 1)
-        gl.uniform1i(p.at('half_'), half)
+        p.int('half_', half)
       }
       const ridges = (p: Pass): void => {
         gl.uniform4fv(p.at('LINE'), lines)
@@ -375,7 +375,7 @@ export function peaks(gl: GL, small = false): Peaks {
             polarTo(all.steepest, n)
             bindTexture(gl, 2, two[from]!)
             all.steepest.int('from', 2)
-            gl.uniform1i(all.steepest.at('back'), back)
+            all.steepest.int('back', back)
           })
           from = 1 - from
         }
