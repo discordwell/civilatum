@@ -64,9 +64,9 @@ const kit: Record<CarModel, NonNullable<Gear['head']>> = {
 
 /** Eight degrees further back than it had sat, and a little behind his brows: both are always free (an art director, 2026-12-31). When it comes down over his eyes it comes as far as ever. */
 const BACK = 0.14
-/** And when he raises his brows they push it up in front, by as much again. */
-const back = (p: Pose): number => BACK * (1 + clamp(p.wide * 0.8 + p.arch * 0.45 + Math.max(0, p.brow) * 0.2)) * (1 - clamp(-p.slip / 0.3))
-export const lidOn = (head: Frame, p: Pose, tips = back(p)): Frame => local(lidOf(head, p), [-0.45 * tips, 0.08 * tips, 0], 0, 0, tips)
+/** And when he raises his brows, or his eyes grow, they push it up in front. */
+const back = (p: Pose): number => BACK * (1 + 1.5 * clamp(p.wide * 0.75 + p.arch * 0.35 + Math.max(0, p.brow) * 0.15)) * (1 - clamp(-p.slip / 0.3))
+export const lidOn = (head: Frame, p: Pose, tips = back(p)): Frame => local(lidOf(head, p), [-0.45 * tips, 0.1 * tips, 0], 0, 0, tips)
 /** What stands on it stands upright, so high over its rim. */
 const onTop = (lid: Frame, p: Pose, x: number, y: number, tips = back(p)): Frame => at(lid, [x, y, 0], 0, 0, -tips)
 

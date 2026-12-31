@@ -78,7 +78,8 @@ vec2 litAt(mat4 f){
     at-=l.xy*max(0.,under)/max(dot(l.xy,l.xy),.2);
     at*=min(1.,.6/max(length(at),.001));
   }
-  return (at-was)*abs(FAR);
+  // It is out of the way before he has turned far: at a dozen degrees the lid had half of it.
+  return (at-was)*smoothstep(0.,.35,abs(FAR));
 }
 void main(){
   int b=int(part.x);

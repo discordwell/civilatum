@@ -113,7 +113,7 @@ const toss: Idea = { long: 3.3, free: true, plays(p, t, me) {
     // Dark. Then a paw comes, and pushes it up; and there you are.
     const knock = Math.exp(-since * 9) * Math.cos(since * 24), dark = 1 - ease((t - DOWN - 0.8) / 0.2), much = ease((3.3 - t) / 0.2)
     toward(p, much, { ...turnsInto(FACES.sheepish, FACES.unsure, dark), yaw: eye * 0.36, turn: eye * 0.44, nod: 0.03 - 0.14 * knock, cock: 0.16 * near * dark, slip: -0.6 * dark, shell: -0.03 * dark, up: 0.54 - 0.16 * knock, coil: 0.4 * Math.max(0, knock), ears: -0.6 * dark + 0.3, hands: pair(0.12, -0.05, 0.86), splay: 0.7 * dark, you: 1 })
-    toward(p, finds, { hands: both(me, [0.12, -0.2, near * 0.66], [0.52, 0.72 + 0.16 * (1 - dark), -near * 0.5]), arms: 1.1 })
+    toward(p, finds, { hands: both(me, [0.12, -0.2, near * 0.66], [0.6, 0.7 + 0.18 * (1 - dark), -near * 0.62]), arms: 1.1 })
   }
   if (!up) return
   const high = 4 * flies * (1 - flies) * 1.5, turn = TAU * ease(flies)

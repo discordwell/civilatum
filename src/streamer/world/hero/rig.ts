@@ -48,9 +48,9 @@ function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, view
   return mul(unit([Math.max(x, 0.08), y + (chance(hop + 40) - 0.5) * 0.1, z + (chance(hop) - 0.5) * 0.16]), 6)
 }
 
-/** Open by less than this it is shut: a slit is no mouth but a splinter in his face (an art director, 2026-12-31). A sixteenth of his head; within a tick or two he has it open or shut. */
-const SLIT = [0.16, 0.23] as const
-export const opens = (mouth: number): number => mouth * ease((mouth - SLIT[0]) / (SLIT[1] - SLIT[0]))
+/** Open by less than this it is shut: a slit is no mouth but a splinter in his face (an art director, 2026-12-31). This much is a sixteenth of his head. */
+const SLIT = 0.2
+const opens = (mouth: number): number => (mouth < SLIT ? 0 : mouth)
 
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
   motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0, foot?: Frame, viewer?: V3) {
