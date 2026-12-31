@@ -7,7 +7,7 @@ import { lastSaid } from '../ride/moments'
 import type { Actor, Cone, Frame, HatSpot, RGB, Shot, Site, State, V3 } from '../types'
 import { STUFF } from '../types'
 import { hatOf, LANDS, landsIn } from '../hero/hats'
-import { HALT } from './halt'
+import { HALT, ONWARD } from './halt'
 import { justThere } from './lift'
 import { named } from './story/words'
 import { topOf } from './tower'
@@ -89,7 +89,7 @@ export function find(site: Site, hat: string, x: number, z: number, how: FindHow
     draw(m, sink, s, shot, w) {
       if (m.took) {
         // It thanks him while one still looks at him and whoever he has brought home: how it is called is said after what that one says (welcome.ts), and not over it.
-        const there = s.tick - m.took < HALT * 2 ? justThere(w, s, HALT * 2) : null, till = there && m.took < there.since + HALT ? there.since + HALT : 0
+        const there = s.tick - m.took < HALT * 2 ? justThere(w, s, HALT * 2) : null, till = there && m.took < there.since + ONWARD ? there.since + ONWARD : 0
         return s.tick - Math.max(m.took, till - landsIn(hat)) < landsIn(hat) + GLORY * 2.2 && m.took <= s.tick ? glory(sink, s, m, hat, shot, how, till) : undefined
       }
       if (!how.given) return m.at ? lie(sink, s, m, hat, m.at, shot, how.large, how.lies) : undefined

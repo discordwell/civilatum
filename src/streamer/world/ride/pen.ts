@@ -12,8 +12,8 @@ import { waterAt } from './water'
 const PEN = { ticks: 130, bumps: 50, away: 3, turn: 2.6, tries: 150, wet: 420, over: 0.8 }
 /** How far it has to be open, or else that far; how wide, on either side of him; and how much higher or lower the ground may be from one step to the next. */
 const OPEN = { far: [6.5, 3.4], wide: 0.7, step: 1.3 }
-/** So fast he turns where he stands. */
-const FACES = 1.5
+/** So fast he turns where he stands; and so far past whoever waits for him there, in radians. */
+const FACES = 1.9, PAST = 0.2
 
 /** Which way it is open, the nearest to where he looks. From the `first` sixteenth of a turn on: in a corner not straight on, where he has been trying. */
 function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefined, first = 3, fars: readonly number[] = OPEN.far): number | null {
@@ -57,6 +57,7 @@ export function facesOn(w: World, s: State, who: V3 | null = null): void {
   const r = s.ride
   if (r.kind !== 'wheel' || r.air || s.fall || s.held || s.auto || s.led || Math.abs(r.v) > 0.4) return
   // To whoever waits for him there, if somebody does (isle/next.ts).
-  const to = who ? Math.atan2(r.at[2] - who[2], who[0] - r.at[0]) : openWay(w, bodiesNear(w, s), r, undefined, 0, [10, 6.5])
+  // A little past him, or he would have him behind his own back in the picture.
+  const to = who ? Math.atan2(r.at[2] - who[2], who[0] - r.at[0]) + PAST : openWay(w, bodiesNear(w, s), r, undefined, 0, [10, 6.5])
   if (to !== null) r.yaw = wrap(r.yaw + clamp(wrap(to - r.yaw), -FACES * DT, FACES * DT))
 }

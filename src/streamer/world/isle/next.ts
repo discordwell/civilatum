@@ -1,7 +1,8 @@
+import { say } from '../ride/moments'
 import { waterAt } from '../ride/water'
 import { wrap } from '../ride/tuning'
 import type { State, V3, World } from '../types'
-import { HALT } from './halt'
+import { HALT, ONWARD, STAYS } from './halt'
 import { goalOf, justThere, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
 import { pileOf, rolls } from './pile'
 import { metresTo, nextTo, onTheWay } from './route'
@@ -12,7 +13,7 @@ import { metresTo, nextTo, onTheWay } from './route'
 /** Ticks after somebody has got off at which the next one is there: behind the light, and behind whoever looks. If there was no room, so often once more, for so long. */
 const COMES = 66, TRIES = 24, GIVES_UP = 60 * 9
 /** So far off he stands, the best first, in metres; so near to a road, at best; and so far from everybody else who waits. */
-const FAR = [27, 33, 22, 40, 48, 56], BESIDE = 9, APART = 12
+const FAR = [24, 28, 20, 34, 42, 50, 57], BESIDE = 9, APART = 12
 /** So many are home before those come to the road who have a place of their own to be found at (Lift.rooted). */
 const FOUND = 4
 /** Whoever has one of these as his way there has one that is worth it, in metres. */
@@ -64,6 +65,11 @@ export function sendsNext(me: NextMe, w: World, s: State): void {
   const there = justThere(w, s, HALT)
   if (there && !there.mark && (there.id !== me.last || there.since !== me.since)) Object.assign(me, { last: there.id, since: there.since, next: '', tick: 0 })
   const age = s.tick - me.since
+  // He is seen now, and calls.
+  if (me.next && age === ONWARD) say(s, 'lift-calls', 2, meOf(s, me.next)!.at, 1, me.next)
+  // Grandma sails down by herself.
+  const sails = (meOf(s, 'grandma')?.own as { sail?: { tick: number } } | undefined)?.sail
+  if (me.last && !me.next && sails && sails.tick > me.since) return void Object.assign(me, { next: 'grandma', tick: s.tick })
   if (!me.last || me.next || age < COMES || age > GIVES_UP || (age - COMES) % TRIES || s.auto || s.fall || s.held || s.rail || s.place === 'under' || pileOf(w, s).length) return
   // Whoever is still to come by himself does that (isle/first/gran.ts).
   if ((s.cast.first as { on?: boolean; had?: Record<string, number> } | undefined)?.on && (s.cast.first as { had: Record<string, number> }).had.waves === undefined) return
@@ -78,5 +84,5 @@ export function sendsNext(me: NextMe, w: World, s: State): void {
 /** Whom he is to turn to while he stands there. */
 export function nextOne(s: State): V3 | null {
   const me = s.cast.stops as NextMe | undefined, his = me?.next ? meOf(s, me.next) : undefined
-  return his?.does === 'waits' && s.tick - me!.tick < HALT * 2 ? his.at : null
+  return his?.does === 'waits' && s.tick - me!.since < HALT + STAYS ? his.at : null
 }

@@ -6,7 +6,7 @@ import { fit } from '../ride/lent'
 import { waterAt } from '../ride/water'
 import type { Eye, State, V3, World } from '../types'
 import { machineEye } from './machine'
-import { thereEye } from './pair'
+import { onwardEye, thereEye } from './pair'
 import { skyEye } from './sky'
 import { topOf } from './tower'
 import type { Room } from './trashkeys'
@@ -133,7 +133,7 @@ function deepEye(w: World, s: State, own: Eye, deep: number): Eye {
 
 /** The eye on the island: his own, or that of whatever has him in its hands. For Game.eye. */
 export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
-  const held = machineEye(w, s) ?? skyEye(w, s, own.shape) ?? thereEye(w, s, own)
+  const held = machineEye(w, s) ?? skyEye(w, s, own.shape) ?? onwardEye(w, s, own) ?? thereEye(w, s, own)
   if (held) return held
   if (card > 0) return wider(w, s, own, card)
   const deep = s.fall ? 0 : sunk(s)
