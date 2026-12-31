@@ -80,7 +80,9 @@ export function* wedge(site: Site): Generator<void, void, void> {
       // Its long side lies along the face, and the face looks to `yaw` from there.
       stone(s, turned(o, yaw + Math.PI / 2, 0, roll), r, each(mix3(ROCK, WARM, dice(seed + 5)), seed, 0.2), seed, { stuff: ALP.wall, fine: 8, flat: 5, square: 0.13 })
       if (dice(seed * 3) > 0.62) moss(s, turned([o[0] + Math.cos(yaw) * 0.7, o[1] + r[1] * 0.86, o[2] - Math.sin(yaw) * 0.7], seed), r[0] * 0.62, 0.4, seed, each(MOSS, seed, 0.2))
-    }), { solid: true, floor: 'stone', seen: 520 })
+    }), { seen: 520 })
+    // To bump into them their corners will do.
+    site.draw((s) => some.forEach(({ o, r, yaw, roll, seed }) => stone(s, turned(o, yaw + Math.PI / 2, 0, roll), r, ROCK, seed, { fine: 5, flat: 3, square: 0.13 })), { solid: 'only', floor: 'stone' })
     yield
   }
 }

@@ -164,8 +164,8 @@ function life(site: Site): void {
         { at: [NEST[0], NEST[1], NEST[2]], r: 2.9, high: 12, hue: [2.5 * k + 0.12, 2.05 * k + 0.14, 1.45 * k + 0.2], air: 0.22 * k }]
     },
     draw(me, sink, s) {
-      beetle(sink, s)
       if (!me.since) return
+      beetle(sink, s)
       // The day stands in every gap, and dust in the day.
       const k = Math.min(1, (s.tick - me.since) / 40) * (1 - 0.85 * (s.night ?? 0))
       for (const [i, [z, y, r]] of HOLES.entries()) {

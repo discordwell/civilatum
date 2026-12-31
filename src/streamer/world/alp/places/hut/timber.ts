@@ -156,3 +156,5 @@ export const flatOn = (o: V3, n: V3, turn = 0): Frame => {
   const x = add(mul(x0, -c), z0, d)
   return { o, x, y: n, z: cross(x, n) }
 }
+/** Twelve numbers of a frame, as the painter takes them for whoever moves in one piece (Actor.copies): its middle, and its three axes, `tall` times as long upwards. */
+export const twelve = (o: V3, x: V3, y: V3, z: V3, tall = 1): number[] => [...o, ...x, y[0] * tall, y[1] * tall, y[2] * tall, ...z]

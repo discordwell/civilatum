@@ -32,7 +32,7 @@ const level = (me: Me, s: State): number => { const t = age(me, s); return BARRE
 
 export function barrel(site: Site): void {
   site.actor<Me>({
-    id: ID, at: [BARREL.x, BARREL.water, BARREL.z], wakes: 170, seen: 260, sudden: true,
+    id: ID, at: [BARREL.x, BARREL.water, BARREL.z], wakes: 170, seen: 130, sudden: true,
     begin: () => ({ since: 0, goes: 0, leaf: 0, hard: 0, yaw: 0 }),
     step(me, s) {
       const r = s.ride, [x, y, z] = r.at, far = Math.hypot(x - BARREL.x, z - BARREL.z)
@@ -81,8 +81,8 @@ export function barrel(site: Site): void {
       const r = s.ride
       if (me.leaf && r.kind === 'wheel' && !s.fall && !(s.hats.length > 0)) {
         // Wet, it sticks to the helmet; when he gets faster the wind takes it.
-        const goes = clamp(1 - me.leaf / 90), up = r.up, tip: V3 = [r.at[0] + up[0] * 4.38, r.at[1] + up[1] * 4.38, r.at[2] + up[2] * 4.38], yaw = r.yaw + 0.5 + goes * 5
-        leaf(sink, { ...turned(add(tip, [-Math.cos(r.yaw) * goes * 5, goes * 2.4 - goes * goes * 1.5, Math.sin(r.yaw) * goes * 5]), yaw, 0.1, -0.12 + goes * 3) }, 1.5, [0.42, 0.55, 0.14])
+const goes = clamp(1 - me.leaf / 90), up = r.up, fore = s.held === ID ? -0.36 : 0.34, tip: V3 = [r.at[0] + up[0] * 3.56 + Math.cos(r.yaw) * fore, r.at[1] + up[1] * 3.56, r.at[2] + up[2] * 3.56 - Math.sin(r.yaw) * fore], yaw = r.yaw + 0.7 + goes * 5
+        leaf(sink, { ...turned(add(tip, [-Math.cos(r.yaw) * goes * 5, goes * 2.4 - goes * goes * 1.5, Math.sin(r.yaw) * goes * 5]), yaw, 0.12, -0.1 + goes * 3) }, 1.55, [0.5, 0.6, 0.16])
       }
     },
   })
