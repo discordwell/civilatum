@@ -1,7 +1,7 @@
 import { leapsOf, type Leap } from './bot'
 import { courseOf } from './course'
 import { step } from './engine'
-import { remember, remembered } from './knows'
+import { known, remember, TWICE, type Knows } from './knows'
 import { clamp } from './math'
 import { has } from './state'
 import { T } from './tuning'
@@ -10,10 +10,6 @@ import type { Input, State } from './types'
 // What the picture tells somebody new, a moment before he has to do it: which key saves him, on the side to which he has to lean, and how far he would jump if he let go of
 // Space now. The rules are pure, so the next second is played on a copy of the run. Nothing here changes the ride; hints.tsx and the island's places/heap/climbsigns.ts show it, and
 // signs.check.ts plays a hand that sees nothing else.
-
-/** What he has done well, how often in a row: from `TWICE` on nobody tells him any more, until he falls over it again. */
-export interface Knows { lean: number; jump: number }
-export const TWICE = 2
 
 /** Where he would come down if he let go of Space now: `over` says that it takes him over what is in his way, `full` that he cannot crouch any deeper, `thunk` that he is on the
  * beat, and flies. `way` is how he gets there, a point every few ticks. */
@@ -139,13 +135,12 @@ export function teller(knows: Knows) {
   }
 }
 
-const mine = remembered()
-const one = teller(mine)
+const one = teller(known)
 const told = new WeakMap<State, Tells>()
 /** What the hands at this page are to be told now. Whoever plays asks in every picture, and the painters show what he was told last (`toldNow`). */
 export function tell(s: State, input: Input): Tells {
-  const { lean, jump } = mine, tells = one.look(s, input)
-  if (mine.lean !== lean || mine.jump !== jump) remember(mine)
+  const { lean, jump } = known, tells = one.look(s, input)
+  if (known.lean !== lean || known.jump !== jump) remember(known)
   told.set(s, tells)
   return tells
 }

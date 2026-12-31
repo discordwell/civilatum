@@ -1,4 +1,4 @@
-import type { State, Wheel, World } from '../types'
+import type { State, V3, Wheel, World } from '../types'
 import { struck } from './bodies'
 import type { Near } from './bodies'
 import { blink, delight, dtOf, press, stretch } from './body'
@@ -80,11 +80,38 @@ function pump(s: State, r: Wheel, on: Rest): boolean {
 /** How fast what he is on goes up by itself: a lift. */
 export const rises = (on: Rest): number => on.who?.body.v?.[1] ?? 0
 
-function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
+/** How fast he leaves the ground, up and on, crouched so far, on a slope of `m`. */
+function speeds(s: State, r: Wheel, crouch: number, thunk: boolean, m: number): { vy: number; v: number } {
   const high = heightOf(crouch) * (thunk ? JUMP.thunk * (s.carry?.thunk ?? 1) : 1) * feel(s).jump * (1 - 0.45 * r.wet)
-  const m = on ? on.slope : 0
-  r.vy = upTo(high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7 + (on ? Math.min(4, rises(on)) : 0)
-  r.v /= Math.sqrt(1 + m * m)
+  const v = r.v / Math.sqrt(1 + m * m)
+  return { vy: upTo(high) + Math.max(0, (r.v * m) / Math.sqrt(1 + m * m)) * 0.7, v: thunk ? v + Math.sign(r.v) * JUMP.kick * crouch * clamp((JUMP.most - Math.abs(v)) / 4) : v }
+}
+
+/** Ticks from one point of `wouldLand` to the next, and the most he may be up there; metres under him at which it is no landing any more. */
+const POINTS = 5, UP = 170, LOST = 9
+/** Where he would come down if he let go of Space this instant: his way through the air, a point every so often, for whoever shows it (fx/gives.ts). Nothing of it is in the rules. */
+export function wouldLand(w: World, s: State, r: Wheel): { way: V3[]; down: boolean } {
+  const off = fromThunk(r), { early, late } = nearThunk(r, r.crouch), [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
+  const m = -(r.up[0] * c + r.up[2] * n) / Math.max(0.3, r.up[1])
+  let { vy, v } = speeds(s, r, r.crouch, off > -early && off < late, m), [x, y, z] = r.at
+  const way: V3[] = []
+  for (let i = 0; i < UP; i++) {
+    const was = y
+    vy -= gravity(s) * (s.carry?.light ?? 1) * jumpWeighs(vy) * DT
+    if (v < DRIVE.air) v += DRIVE.push * DT
+    ;[x, y, z] = [x + c * v * DT, y + vy * DT, z + n * v * DT]
+    const under = vy < 0 && i % 2 === 0 ? w.solid.under(x, was + 0.3, z)?.y ?? -Infinity : -Infinity
+    if (y <= under + Math.abs(vy) * DT) return { way: [...way, [x, under + 0.03, z]], down: true }
+    if (i % POINTS === 0) way.push([x, y, z])
+    if (r.at[1] - y > LOST) break
+  }
+  return { way, down: false }
+}
+
+function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | null): void {
+  const goes = speeds(s, r, crouch, thunk, on ? on.slope : 0)
+  r.vy = goes.vy + (on ? Math.min(4, rises(on)) : 0)
+  r.v = goes.v
   r.air = Math.max(r.air, Math.round(JUMP.grace / DT)) + 1
   r.crouch = 0
   r.wait = null
@@ -92,7 +119,6 @@ function leave(s: State, r: Wheel, crouch: number, thunk: boolean, on: Rest | nu
   r.leapt = true
   stretch(r, thunk ? 1.3 : 0.45 + 0.55 * crouch)
   if (thunk) {
-    r.v += Math.sign(r.v) * JUMP.kick * crouch * clamp((JUMP.most - Math.abs(r.v)) / 4)
     if (crouch > 0.3) flow(s, r)
     delight(r, 0.4 + 0.6 * crouch)
   }

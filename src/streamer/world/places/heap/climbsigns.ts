@@ -31,7 +31,7 @@ export function markOf(c: Climb, { spot, space, lands }: Tells): Now | null {
     const [a, b] = top ? [at(lands.x - wide, 0), at(lands.x + wide, 0)] : [at(lands.x - wide, floor(course, lands.x - wide)), at(lands.x + wide, floor(course, lands.x + wide))]
     goes = { way, ahead: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], side: across(lands.x, 1.25), over: lands.over, full: c.charge }
   }
-  return { line, side: across((spot.from + spot.to) / 2, HALF), best: 0.5, much: clamp(1 - (till - 5.5) / FADES), hot: inside && space === 'go' ? 1 : clamp(1 - till / 3) * 0.5, lands: goes }
+  return { line, side: across((spot.from + spot.to) / 2, HALF), best: 0.5, much: clamp(1 - (till - 5.5) / FADES), hot: inside && space === 'go' ? 1 : 0.62, lands: goes }
 }
 
 /** He knows which way it goes: he looks there, his arms reach for it, and he throws himself over that way, a little before the key would. `lean` 1 is up the way, to the right in the picture. */
