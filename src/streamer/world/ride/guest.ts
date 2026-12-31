@@ -71,15 +71,16 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   expects(s, me.jumps === null ? (who && me.left === null ? me.tall : 0) : (s.cast[me.id] as LiftMe | undefined)?.does === 'hops' ? me.tall : 0)
   const t = me.jumps === null ? -1 : (s.tick - me.jumps) * DT
   if (me.left === null && (!free || (me.jumps === null ? !who : t > T.holds))) me.left = s.tick
-  const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (s.fall ? T.back / 2 : T.back))
+  const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (free ? T.back : T.back / 3))
   me.k = me.left === null ? Math.max(me.k, smooth(t / T.closes)) : me.k
   const k = me.k * (1 - lets), dt = gone * DT
   // It stops where it was, and goes on by a few degrees at the most.
   const [dy, dp] = [wrap(yaw - me.yaw), pitch - me.pitch], far = Math.hypot(dy, dp)
-  if (lets >= 1 && far < 0.012) return guests.delete(s), e
+  // Whoever falls or is carried off meanwhile has another eye at once.
+  if (lets >= 1 && (!free || far < 0.012)) return guests.delete(s), e
   // And then after him: faster and faster, and slower again before it is there.
   me.turning = me.left === null ? T.turns : Math.min(me.turning + 7 * dt, T.whirls * (1 + lets * (s.tick - me.left) * DT * 0.4), far * T.softly + 0.02)
-  const by = Math.min(1, (me.turning * dt) / (far || 1))
+  const by = Math.min(1, Math.max((me.turning * dt) / (far || 1), free ? 0 : lets))
   me.yaw = wrap(me.yaw + dy * by)
   me.pitch += dp * by
   const [y, p] = [me.yaw, me.pitch]

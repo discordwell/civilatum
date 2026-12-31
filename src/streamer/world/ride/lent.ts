@@ -162,7 +162,9 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   if (s.hang) blend = 0
   const u = blend ? clamp((tick - since) * DT / blend) : 1
   const k = 1 - u * u * (3 - 2 * u)
-  const eye = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
+  const goes = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
+  // Whoever falls just then is in it all the way there, however close the eye is that waits for him.
+  const eye = k && s.fall ? turned(goes, where(s), shape, INSIDE) : goes
   // Small from the first picture on, as somebody finds him who has only just come: then it has closed already.
   const his = (rides(s) || (s.fall && now && now.lens !== 'game' && s.ride.kind === 'wheel')) && !eye.both && !eye.still && (eye.near || (now && now.lens !== 'game')) ? shareOf(eye, s) : null
   const small = his === null ? 0 : fresh ? (his < FRAME.small ? SMALL + CLOSES : 0) : clamp(was.small + (his < FRAME.small ? 1 : his > leastOf(shape) ? -1 : 0) * gone * DT, 0, SMALL + CLOSES)
