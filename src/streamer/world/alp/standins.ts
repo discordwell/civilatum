@@ -1,12 +1,11 @@
-import { add, ball, box, clamp, dice, hex, mix3, mul, sub, tube, turned, unit, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { hills } from '../land/noise'
+import { add, ball, box, dice, hex, mix3, mul, sub, tube, turned, unit, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import type { Site } from '../types'
 import { ALP } from './stuff'
 
 // Stand-ins: the great things of the alp at their true size, as rough as they can be, so that whoever builds something else has them in his picture and knows how large everything is. Each goes as soon as its place has the real one: take its line out of
 // STAND, and nothing else needs to change.
 
-const GREY = hex(0x8f8a82), TIMBER = hex(0x8d7a64), ROOF = hex(0x77736c), BARK = hex(0x6b5442), NEEDLES = hex(0x1f4a2c), LEAVES = hex(0x5d8a34), HIDE = hex(0x7a3b22), CREAM = hex(0xe9dfcb), WHITE = hex(0xdfe3ea), SNOW = hex(0xf1f4fa)
+const GREY = hex(0x8f8a82), TIMBER = hex(0x8d7a64), ROOF = hex(0x77736c), BARK = hex(0x6b5442), NEEDLES = hex(0x1f4a2c), LEAVES = hex(0x5d8a34), HIDE = hex(0x7a3b22), CREAM = hex(0xe9dfcb)
 const at = (o: V3, yaw = 0) => turned(o, yaw)
 const ring = (o: V3, r: number): Ring => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r })
 const solid = { solid: true } as const
@@ -91,31 +90,9 @@ function needle(site: Site): void {
     for (const k of [1, -1]) s.quad([x - 4.4 * k, 68.4, z - 5], [x, 73, z - 5], [x, 73, z + 5], [x - 4.4 * k, 68.4, z + 5], unit([-k, 1, 0]), ROOF, ALP.shingle)
   }, { ...solid, floor: 'stone', seen: 1200 })
 }
-/** Peaks, far out: only where they stand and how high, until `air` has the real ones. */
-const PEAKS: readonly (readonly [deg: number, far: number, high: number, wide: number])[] = [
-  [8, 1500, 330, 560], [24, 1900, 470, 700], [41, 1700, 300, 620], [63, 2200, 420, 820], [88, 2000, 280, 760], [112, 1800, 360, 640], [133, 2100, 520, 760], [156, 1700, 310, 620], [177, 1900, 430, 700], [201, 1500, 300, 560],
-  [236, 900, 420, 620], [262, 1000, 640, 760], [288, 900, 460, 620], [325, 1500, 380, 600],
-]
-function peak(s: Sink, [deg, far, high, wide]: (typeof PEAKS)[number]): void {
-  const a = (deg * Math.PI) / 180, o: V3 = [Math.cos(a) * far, 0, Math.sin(a) * far], out: V3 = [-Math.sin(a), 0, Math.cos(a)], N = 22, M = 12
-  const p = (i: number, j: number): V3 => {
-    const u = i / N - 0.5, v = j / M, k = Math.max(0, 1 - Math.abs(u) * 2), jag = hills(i * 0.9 + deg, j * 0.7, 3) * 0.12 + hills(i * 2.1, j * 1.7 + deg, 5) * 0.05
-    const y = -40 + high * v * clamp(k ** 0.85 + jag, 0, 1.1)
-    return add(add(o, out, u * wide), [Math.cos(a), 0, Math.sin(a)], (1 - v) * -wide * 0.32 + hills(i, j + deg, 7) * 22).map((c, n) => (n === 1 ? y : c)) as unknown as V3
-  }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
-    const [b, c, d, e] = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)], q = sub(c, b), r = sub(e, b)
-    const n = unit([r[1] * q[2] - r[2] * q[1], r[2] * q[0] - r[0] * q[2], r[0] * q[1] - r[1] * q[0]]), m = n[1] < 0 ? mul(n, -1) : n
-    const colour: RGB = b[1] > high * 0.24 && m[1] > 0.34 ? SNOW : mix3(hex(0x5d6474), WHITE, 0.2 * dice(i * 13 + j))
-    s.quad(b, c, d, e, m, colour, ALP.rock)
-  }
-}
-
 const STAND: Readonly<Record<string, (site: Site) => void>> = {
   hut, tree: appleTree, meadow: greg, brook: mill, rocks: needle,
   wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-60, -336, 5.4, 250], [10, -344, 5, 240], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
 }
 /** What stands for a place that is not built yet. */
 export const standIn = (id: string) => (site: Site): void => STAND[id]?.(site)
-/** And the peaks, for the map as a whole. */
-export function peaks(site: Site): void { site.draw((s) => PEAKS.forEach((p) => peak(s, p)), { seen: 4000 }) }

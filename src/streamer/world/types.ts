@@ -111,6 +111,8 @@ export interface Weather {
 
 /** The light of an hour of the day, for the whole map. By isle/story/hour.ts, read by draw/light.ts. */
 export interface Hour {
+  /** Which hour of the alp that is, 0 to 1 (alp/hours.ts): its sky, its clouds and its peaks go by it (draw/alp/). */
+  at?: number
   light: Partial<Weather>
   /** How much of a place's own colours is left in it, 0 to 1: at noon all of it. A place that is `timeless` keeps its own light whatever the hour. */
   own: number

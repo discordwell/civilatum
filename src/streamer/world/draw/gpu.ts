@@ -57,6 +57,8 @@ export function pass(gl: GL, vert: string, frag: string, defines: readonly strin
         if (block !== gl.INVALID_INDEX) gl.uniformBlockBinding(id, block, 0)
         const cuts = gl.getUniformBlockIndex(id, 'Cuts')
         if (cuts !== gl.INVALID_INDEX) gl.uniformBlockBinding(id, cuts, 1)
+        const alp = gl.getUniformBlockIndex(id, 'Alp')
+        if (alp !== gl.INVALID_INDEX) gl.uniformBlockBinding(id, alp, 2)
       }
       gl.useProgram(id)
     },

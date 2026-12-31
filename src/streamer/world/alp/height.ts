@@ -51,6 +51,8 @@ export function land(x: number, z: number): number {
   if (house < 26) y = mix(mix(HUT.back, HUT.yard, rise(-HUT.z, HUT.z - 26, z)), y, rise(0, 26, house))
   y = bed(x, z, y)
   if (e > 12) return y
+  // Behind the foot of the cliff there is no land any more, only air: as a flat sheet under the clouds it had lain before them.
+  if (e < -14) return NaN
   // A lip of turf, and then it goes down.
   return e > 0 ? y - 1.2 * (1 - rise(0, 12, e)) : mix(y - 1.2, -46, rise(0, 9, -e))
 }
