@@ -7,7 +7,7 @@
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
 import { STUFF, type Look, type Shot } from '../types'
 import { NEAR, type View } from './eye'
-import { bindTexture, FULL, pass, target, type GL } from './gpu'
+import { bindTexture, FULL, pass, target, whole, type GL } from './gpu'
 
 const VERTEX = `
 layout(location=0) in vec3 pos;
@@ -149,7 +149,7 @@ export function over(gl: GL) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(x0, y0, w, h)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-      gl.bindVertexArray(null)
+      whole(gl)
       laid.use()
       bindTexture(gl, 1, sheet.color)
       gl.uniform1i(laid.at('sheet'), 1)

@@ -21,7 +21,9 @@ const NARROW = 1.15
 /** It is never less than so much of what it likes to be, beside him and over him: below that one could not read it. */
 const LEAST = { beside: 0.78, over: 0.55 }
 /** The arrow hangs over its right edge by so many times its height, on the cross and turned round too; and under its lower edge. */
-const ARROW = { over: 0.31, under: 0.22 }
+const ARROW = { over: 0.31, under: 0.3 }
+/** Over his hats it comes so much nearer to them, before it gets smaller. */
+const NEAR = 0.2
 /** Up to here, of its width, stands the sign, and nothing one has to read nor the arrow. */
 const SIGN = 0.17
 /** Metres from him to the sheet. */
@@ -60,7 +62,7 @@ const narrow = (v: View): boolean => v.wide < v.high * NARROW
 const likes = (v: View): number => Math.min(LIKES.high * v.high, (narrow(v) ? LIKES.over : LIKES.beside) * v.wide)
 /** `side`: 1 to the right of his hats, -1 to their left. As long as they do not reach up to it, it may hang over them; and the arrow too has to be clear of them. */
 function roomOf(v: View, hats: Hats, side: 1 | -1, high: number): Room {
-  if (narrow(v)) return { left: -PAGE.side, right: PAGE.side, low: Math.max(LOW, hats.crest + 0.1 * high) }
+  if (narrow(v)) return { left: -PAGE.side, right: PAGE.side, low: Math.max(LOW, hats.crest + ARROW.under * high) }
   // Where its lower edge is: over the horizon, or lower where the picture ends too soon for that.
   const level = Math.hypot(v.ahead[0], v.ahead[2]) || 1, low = Math.min(seen(v, [v.ahead[0] / level, LOW, v.ahead[2] / level])[1], PAGE.top - (1.08 * high) / v.high)
   const reach = (under: number): number => smooth(((hats.top - low) * v.high + (under + 0.04) * high) / (0.14 * high))
@@ -114,7 +116,7 @@ export const sideOf = (own: Eye): 1 | -1 => (offOf(own) > 0.3 ? -1 : 1)
 function sizeOf(v: View, hats: Hats, side: 1 | -1): number {
   const over = narrow(v)
   let [low, high] = [over ? LEAST.over : LEAST.beside, 1]
-  const goes = (size: number): boolean => { const wish = size * likes(v), { least, most, down } = fits(v, roomOf(v, hats, side, wish), wish, side, 0); return least <= most + 0.002 && (!over || down < 0.002) }
+  const goes = (size: number): boolean => { const wish = size * likes(v), { least, most, down } = fits(v, roomOf(v, hats, side, wish), wish, side, 0); return least <= most + 0.002 && (!over || down < NEAR * wish) }
   if (goes(high)) return high
   for (let i = 0; i < 6; i++) if (goes((low + high) / 2)) low = (low + high) / 2; else high = (low + high) / 2
   return low

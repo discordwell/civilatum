@@ -1,13 +1,12 @@
 import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, stamp, sub, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { fill, inset, type P2 } from '../../places/plate/shape'
 import { pointer } from '../../places/plate/pointer'
-import { inLeaves } from '../../ride/crowns'
 import { wrap } from '../../ride/tuning'
 import { STUFF, type Eye, type Shot, type State, type World } from '../../types'
 import { menu, ROWS, rowAt } from './menu'
 import { heldAt, looksPast, sideOf, standsAt, turned, type Held, type Stands, type Turn } from './place'
 import { handAt, menuAt, paneAt, SCRIPTS, type Key, type Pane, type Script } from './script'
-import { seesHim, storyOf, type Show } from './story'
+import { sight, storyOf, type Show } from './story'
 import { partsOf, window, wordIn, type WindowLook } from './window'
 
 // The window and the arrow, as they are seen from the eye: place.ts says where in the picture, script.ts what happens. All of it lies over the finished picture (Look.over).
@@ -131,7 +130,7 @@ interface Glance extends Turn { tick: number; since: number; side: 1 | -1; held:
 /** Seconds it looks ahead. And how fast the window gets smaller and larger, in parts of what it likes to be, a second: while it is not open yet, and then. */
 const SOON = [0, 0.4, 0.8], GROWS = { shut: 4, less: 0.2, more: 0.06 }
 /** How much of the way round it goes, the best first: a little on, or even to his other side, if there is a tree everywhere else. */
-const PARTS = [1, 0.75, 0.5, 0.25, 1.25, 0, -0.25]
+const PARTS = [1, 0.75, 0.5, 0.25, 1.25, 0, -0.25], NOW = [0]
 const glances = new WeakMap<State, Glance>()
 /** Where it has kept its place. Whoever has not looked at him with his own eyes since it opened, as a camera of a film, sees it for the first time. */
 const heldOf = (s: State): Held | undefined => { const g = glances.get(s); return g?.held && g.since === storyOf(s)?.show?.since ? g.held : undefined }
@@ -154,17 +153,14 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   g.past = ease(g.past, wants.past * calm(0.6), 4.5)
   if (!show && Math.abs(g.round) + Math.abs(g.up) + Math.abs(g.past) < 0.008) return null
   const at = own.on ?? s.ride.at, past = looksPast(own, g.past)
-  // Not behind anything, now and in a moment, nor behind leaves: there it goes only part of the way.
-  const { yaw } = s.ride, v = s.fall || s.rail ? 0 : s.ride.v
-  const sees = (part: number): boolean => {
+  // Not behind anything, now and in a moment: there it goes only part of the way. His own eye has looked for him already.
+  const { yaw } = s.ride, v = s.fall || s.rail ? 0 : s.ride.v, turns = Math.abs(g.round) > 0.02, clear = turns ? sight(w, s) : null
+  const sees = (part: number, times = SOON): boolean => {
     const to = round(past, at, g.round * part, g.up).at
-    return SOON.every((t) => {
-      const by: V3 = [Math.cos(yaw) * v * t, 0, -Math.sin(yaw) * v * t], [him, eye] = [add([at[0], at[1] + 0.6, at[2]], by), add(to, by)]
-      return seesHim(w, him, eye) && !inLeaves(w, him, eye)
-    })
+    return times.every((t) => { const by: V3 = [Math.cos(yaw) * v * t, 0, -Math.sin(yaw) * v * t]; return clear!(add([at[0], at[1] + 0.6, at[2]], by), add(to, by)) })
   }
-  const free = Math.abs(g.round) < 0.02 ? 1 : PARTS.find(sees) ?? 0.25
-  g.free = ease(g.free, free, free < g.free ? 5 : 1.6)
+  const free = turns ? PARTS.find((part) => sees(part)) ?? 0 : 1
+  g.free = ease(g.free, free, free === g.free ? 0 : turns && !sees(g.free, NOW) ? 12 : free < g.free ? 5 : 1.6)
   const eye = round(past, at, g.round * g.free, g.up)
   if (script) g.held = holds(g.held, heldAt(s, eye, shape, g.side), dt, script.panes.some((p) => t > p.opens))
   return eye

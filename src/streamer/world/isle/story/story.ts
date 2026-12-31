@@ -1,6 +1,7 @@
 import { along, whereOn } from '../../places/ring/road'
 import { inLeaves } from '../../ride/crowns'
 import { lastSaid, say } from '../../ride/moments'
+import { past, sightOf } from '../../ride/sight'
 import { clamp, wrap } from '../../ride/tuning'
 import type { State, V3, World } from '../../types'
 import { HALT } from '../eyes'
@@ -66,20 +67,21 @@ function nearDrop(s: State, w: World): boolean {
     return !g || g.y < at[1] - 2.2 || g.y < 0.2
   })
 }
-/** Nothing solid is between him and an eye there, and it has room: a folder it is in the middle of is all one sees. */
-export const seesHim = (w: World, him: V3, eye: V3): boolean => !w.solid.ray(him, eye, false, true) && !w.solid.touch(eye, 1.4).length
-/** Nothing solid is over him and no leaves, nor between him and the eye that looks past him to the mountain: now, and wherever he will be while the window is there. On the ring road one knows
+/** For one tick: whether an eye there would see him. No wall is in between, also none of cardboard that somebody has set up, and no leaves; and it has room: a folder it is in the middle of is all one sees. */
+export function sight(w: World, s: State): (him: V3, eye: V3) => boolean {
+  const see = sightOf(w, s)
+  return (him, eye) => past(see, him, eye) === 1 && !w.solid.touch(eye, 1.4).length && !inLeaves(w, him, eye)
+}
+/** Nothing is over him, nor between him and the eye that looks past him to the mountain: now, and wherever he will be while the window is there. On the ring road one knows
  * where that is; elsewhere he goes straight on for some seconds. */
 function open_(s: State, w: World, hidden: number): boolean {
+  const sees = sight(w, s)
   const { at: [x, y, z], yaw, v } = s.ride, on = whereOn(x, z), ring = Math.abs(on.side) < 4, way = Math.cos(along(on.s).yaw - yaw) < 0 ? -1 : 1
   const looks = (ring ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [0, 1.5, 3]).flatMap((t) => {
     const p = ring ? along(on.s + way * v * t, on.side) : { x: x + Math.cos(yaw) * v * t, z: z - Math.sin(yaw) * v * t, yaw }
     const ahead = ring && way < 0 ? p.yaw + Math.PI : p.yaw, foot = t ? w.solid.under(p.x, y + 6, p.z)?.y ?? y : y, from: V3 = [p.x, foot + 2.5, p.z]
     const a = ahead + clamp(wrap(Math.atan2(p.z, -p.x) - ahead), -1.12, 1.12)
-    return [[0, 0, 14], [0, 13, 3.1], [0.25, 13, 3.1], [-0.25, 13, 3.1]].map(([by, far, up]) => {
-      const eye: V3 = [p.x - Math.cos(a + by!) * far!, from[1] + up!, p.z + Math.sin(a + by!) * far!]
-      return seesHim(w, from, eye) && !inLeaves(w, from, eye)
-    })
+    return [[0, 0, 14], [0, 13, 3.1], [0.25, 13, 3.1], [-0.25, 13, 3.1]].map(([by, far, up]) => sees(from, [p.x - Math.cos(a + by!) * far!, from[1] + up!, p.z + Math.sin(a + by!) * far!]))
   })
   return looks.filter((sees) => !sees).length <= looks.length * hidden
 }
@@ -88,7 +90,7 @@ export const offView = (s: State): number => wrap(Math.atan2(s.ride.at[2], -s.ri
 /** The eye is behind him and to his right: then he sees it by himself. And so far to either side it can be shown to him, without his losing the road. */
 const SEES = { mid: 0.4, half: 0.5 }, SHOWN = 1.75
 /** The longer it waits the less it asks for: after so many seconds a third of what it wants to see may be hidden (the eye goes round what stands there), and the mountain a little behind him. The first time that
- * may be so at once: it had missed its moment on the road that most take, and come after more than a minute (2026-12-30). */
+ * may be so at once, and after as long again twice as much: it had missed its moment on the road that most take, and come after more than a minute (2026-12-30). */
 const PATIENT = 10
 
 const MOODS: readonly How[] = ['first', 'twice', 'waits', 'cross', 'three']
@@ -140,7 +142,7 @@ export function stepStory(me: Story, s: State, w: World): void {
   if (!due) return void (me.due = 0)
   me.due ||= s.tick
   const waits = (s.tick - me.due) / 60, tired = clamp(waits / PATIENT)
-  if (s.tick % 6 || !atEase(s, w, (me.n ? tired : 1) * 0.34) || (anew && !clearAhead(s, 8.4 - 3 * tired))) return
+  if (s.tick % 6 || !atEase(s, w, 0.34 * (me.n ? tired : 1 + clamp((waits - PATIENT) / PATIENT))) || (anew && !clearAhead(s, 8.4 - 3 * tired))) return
   // It waits until he looks that way by himself; and the longer it waits the less he has to.
   const off = offView(s), patient = me.n ? 12 : anew ? 0 : 1.2
   if (Math.abs(off - SEES.mid) > SEES.half && (waits < patient || Math.abs(off) > SHOWN + tired * 0.4)) return
