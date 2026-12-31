@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { thumbed } from '../../cheese/hands'
 import { bigCheese } from '../games/bigCheese'
 import { buildNow } from '../land/build'
 import { GATES } from '../places/ring/gates'
@@ -77,5 +78,52 @@ it('turns round by himself to where it is open when he holds nothing but W and g
       far = Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z)
     }
     expect(far, `from ${x}, ${z}, facing ${deg}`).toBeGreaterThanOrEqual(6)
+  }
+})
+
+/** A thumb so many pixels to the right, pushed forward as far as people do. */
+const thumb = (px: number): Input => thumbed(px, -52)
+/** Degrees to the right since then. */
+const turned = (s: State, yaw: number): number => (-Math.atan2(Math.sin(s.ride.yaw - yaw), Math.cos(s.ride.yaw - yaw)) * 180) / Math.PI
+
+// "Thumb slightly left the whole time, yet he turns right, back onto the road; flamingos leave the screen. The game steers me": with seven pixels to the left he had turned 34 degrees to the right in two thirds of a
+// second (a stranger on a phone, 2026-12-31).
+it('never turns him against a thumb that points to a side, however little, and the more of it the more he turns', () => {
+  for (const at0 of [120, 260, 385, 560, 700]) for (const side of [1, -1]) {
+    let last = 0
+    for (const px of [3, 7, 15, 30]) {
+      const p = along(at0), s = at([p.x, w.solid.under(p.x, 60, p.z)!.y, p.z], p.yaw + side * 0.2)
+      s.tick = 60 * 60 * 3
+      goes(s, 10, { drive: 1 })
+      const yaw = s.ride.yaw
+      let most = 0
+      for (let i = 0; i < 70; i++) {
+        const was = s.ride.yaw
+        goes(s, 1, thumb(px * side))
+        // What he runs into may turn him.
+        if (s.ride.air || s.fall || Math.abs((s.ride as Wheel).nudge) > 0.05) break
+        most = Math.min(most, turned(s, was) * side)
+      }
+      expect(most, `at ${at0}, ${px * side} px`).toBeGreaterThan(-0.02)
+      expect(turned(s, yaw) * side, `at ${at0}, ${px * side} px: more than with less`).toBeGreaterThan(last)
+      last = turned(s, yaw) * side
+    }
+  }
+})
+
+// "I steer left and land right, back on the very road I had left": whoever wanted off the road is off it, with a tap of a key too.
+it('leaves him the way he was given once he has let go', () => {
+  // Where no hat and no toy lies before him, which he may have.
+  for (const at0 of [120, 400, 680, 840]) for (const [ticks, input] of [[8, { drive: 1, lean: 1 }], [60, thumb(12)]] as const) {
+    const p = along(at0), s = at([p.x, w.solid.under(p.x, 60, p.z)!.y, p.z], p.yaw)
+    s.tick = 60 * 60 * 3
+    goes(s, 30, { drive: 1 })
+    const from = s.ride.yaw
+    goes(s, ticks, input)
+    goes(s, 15, { drive: 1 })
+    const given = turned(s, from)
+    goes(s, 90, { drive: 1 })
+    expect(given, `at ${at0}, ${ticks} ticks`).toBeGreaterThan(4)
+    expect(Math.abs(turned(s, from) - given), `at ${at0}, ${ticks} ticks`).toBeLessThan(6)
   }
 })

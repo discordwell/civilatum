@@ -9,11 +9,11 @@ import { groundAt } from './ground'
 import { catches } from './hang'
 import { fly, inAir, jump, rises } from './leap'
 import { say } from './moments'
-import { led, steered } from './lure'
 import { turnsOut } from './pen'
 import { mount } from './rails'
 import { rest, upOf } from './rest'
 import type { Rest } from './rest'
+import { handOf, steer } from './steer'
 import { BEND, DRIVE, DT, FEEL, FLOOR, FLOW, G, KIND, LEAN, SAVE, SEA, SKID, TURN, WHEEL, WIND, byV, clamp, wrap } from './tuning'
 import type { Feel } from './tuning'
 import { against, keepOver } from './walls'
@@ -72,40 +72,22 @@ export function stepWheel(w: World, s: State, r: Wheel, key: Key, near: readonly
     r.stuck = r.won = 0
   } else r.stuck++
   r.drove = key.drive
-  turnsOut(w, s, r, near, key.drive > 0 && !key.lean && !key.jump, blocked)
+  turnsOut(w, s, r, near, key.drive > 0 && Math.abs(key.lean) < 0.1 && !key.jump, blocked, handOf(key.lean))
 }
 
-/** From here on he is steered, and nothing else has a say in it. */
-const HELD = 0.3
 /** Over water too deep to stand in there is nothing to rest on. */
 const AFLOAT: Rest = { y: 0, slope: 0, cross: 0, floor: 'plate', lip: 0, hollow: 0 }
 
 // ---- rolling
 
 function onGround(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readonly Near[]): void {
-  const f = feel(s)
   const floor = r.wet > 0.6 ? FLOOR.wet : FLOOR[on.floor]
   drive(s, r, key, on, floor.drag)
   if (balance(w, s, r, key, on, floor.shake)) {
     if (!catches(w, s, r, near)) beginFall(w, s, r.wet > 0.5 ? 'splash' : 'tip')
     return
   }
-  // It turns the way it leans, the tighter the slower it goes; a key turns the nose a little at once.
-  const lean = clamp(r.lean, -edgeOf(s, r), edgeOf(s, r))
-  const back = r.v < -0.8 ? -1 : 1
-  const holds = Math.abs(key.lean) < 0.1 ? TURN.after + (1 - TURN.after) * Math.abs(r.shift) : 1
-  let turn = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * back * holds
-    + r.shift * TURN.nose * Math.max(0, 1 - (r.lean * r.shift) / 0.3)
-  turn = clamp(turn, -TURN.most, TURN.most) * f.turn
-  // A thumb that means straight on is a little aside: the less he leans, the more he is led.
-  const free = clamp((HELD - Math.abs(key.lean)) / (HELD - 0.1))
-  if (free) {
-    // The log rocks under him and does not turn him: else it throws him facing out to sea.
-    turn *= 1 - 0.8 * r.wet * free
-    turn += (settle(r, on) + (key.drive > 0 ? led(w, s, r) : 0)) * free
-    const past = free === 1 && key.drive > 0 ? round(w, near, r, on) : 0
-    if (past) r.nudge += (past - r.nudge) * 0.2
-  } else steered(w, s, r)
+  const turn = (r.steers = steer(w, s, r, key, on, near, edgeOf(s, r)))
   const brakes = key.drive * r.v < 0 && Math.abs(r.v) > 1.5 ? Math.abs(key.drive) * clamp(Math.abs(r.v) / 7) : 0
   r.skid = (r.skid ?? 0) + (Math.max(brakes, clamp((Math.abs(turn * r.v) - SKID.from) / SKID.over)) * (1 - r.wet) - (r.skid ?? 0)) * 0.3
   const grip = Math.min(floor.grip, wetAt(s, r.at))
@@ -124,25 +106,6 @@ function wetAt(s: State, at: V3): number {
   // What freezes behind him begins under his own heels: he is off it before it is slippery.
   for (const p of s.slick ?? []) if (s.tick < p.till && (p.ice === undefined || s.tick - p.ice > 45) && p.grip < grip && Math.hypot(p.at[0] - at[0], p.at[2] - at[2]) < p.r && Math.abs(p.at[1] - at[1]) < 1.5) grip = p.grip
   return grip
-}
-
-/** Hands off he finds the middle of a narrow way, and across a steep slope the way down; in the water the bank is where he wants to go. */
-function settle(r: Wheel, on: Rest): number {
-  let turn = r.lip * -TURN.middle * clamp(Math.abs(r.v) / 3)
-  if (!r.wet && Math.hypot(on.slope, on.cross) > 0.6 && Math.abs(on.cross) > Math.abs(on.slope) && Math.abs(r.v) < 2.5)
-    turn += Math.atan2(on.cross, -on.slope) * -1.6
-  return turn
-}
-
-/** Pushing up something too steep for him he turns along it, to the side where it is lower: radians a second to the right, 0 where he gets up. */
-function round(w: World, near: readonly Near[], r: Wheel, on: Rest): number {
-  if (on.slope < TURN.steep || r.v > 1 || r.wet || r.cliff) return 0
-  if (Math.abs(r.nudge) > 0.3) return Math.sign(r.nudge) * TURN.round
-  const high = (side: number): number => {
-    const a = r.yaw - side * 1.1
-    return groundAt(w, near, r.at[0] + Math.cos(a) * 4, r.at[1] + 4, r.at[2] - Math.sin(a) * 4)?.y ?? Infinity
-  }
-  return high(1) < high(-1) ? TURN.round : -TURN.round
 }
 
 /** Turns it to the right, `turn` radians a second. What does not hold goes on the way it went. */

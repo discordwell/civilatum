@@ -2,6 +2,7 @@ import { heightAt } from '../solid'
 import type { State, V3, Wheel, World } from '../types'
 import { bodiesNear, type Near } from './bodies'
 import { crossing, groundAt, touching } from './ground'
+import type { Hand } from './steer'
 import { clamp, DT, wrap } from './tuning'
 import { waterAt } from './water'
 
@@ -16,23 +17,25 @@ const OPEN = { far: [6.5, 3.4], wide: 0.7, step: 1.3 }
 const FACES = 1.5
 
 /** Which way it is open, the nearest to where he looks. From the `first` sixteenth of a turn on: in a corner not straight on, where he has been trying. */
-function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefined, first = 3, fars: readonly number[] = OPEN.far): number | null {
+function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefined, first = 3, fars: readonly number[] = OPEN.far, hand: Hand = 0): number | null {
   const [x, y, z] = r.at
-  for (const far of fars) for (let k = first; k <= 8; k++) for (const side of [1, -1]) {
+  // Round to the side the hand points to, if it points to one, however far that is.
+  const goes = Array.from({ length: 9 - first }, (_, i) => first + i), sides = hand ? goes.map((k) => [k, -hand] as const) : goes.flatMap((k) => [[k, 1], [k, -1]] as const)
+  for (const far of fars) for (const [k, side] of sides) {
     const a = wrap(r.yaw + (side * k * Math.PI) / 8), [c, n] = [Math.cos(a), -Math.sin(a)], on = (d: number, up: number): V3 => [x + c * d, up, z + n * d]
     if ((not !== undefined && Math.abs(wrap(a - not)) < 0.5) || crossing(w, near, on(0, y + 1.1), on(far, y + 1.1))) continue
-    let foot = y, goes = true
-    for (let d = 1.4; d <= far && goes; d += 1) {
+    let foot = y, free = true
+    for (let d = 1.4; d <= far && free; d += 1) {
       const g = groundAt(w, near, x + c * d, foot + 1.6, z + n * d), water = waterAt(w, x + c * d, z + n * d)
-      goes = !!g && Math.abs(g.y - foot) < OPEN.step && (water === null || water < g.y + 0.5) && !touching(w, near, on(d, g.y + 1.1), OPEN.wide).some((t) => t.n[1] < 0.6)
+      free = !!g && Math.abs(g.y - foot) < OPEN.step && (water === null || water < g.y + 0.5) && !touching(w, near, on(d, g.y + 1.1), OPEN.wide).some((t) => t.n[1] < 0.6)
       if (g) foot = g.y
     }
-    if (goes) return a
+    if (free) return a
   }
   return null
 }
 
-export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], drives: boolean, blocked: boolean): void {
+export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], drives: boolean, blocked: boolean, hand: Hand): void {
   // On the land itself: a roof, a plank or a boat has its own ways down.
   const lies = heightAt(w.land, r.at[0], r.at[2])
   // The autopilot and a film know where they are going.
@@ -44,12 +47,12 @@ export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], dr
   if (Math.hypot(r.at[0] - p.at[0], r.at[2] - p.at[1]) > PEN.away || (p.to === undefined && s.tick - p.bump > PEN.bumps)) return void (r.pen = undefined)
   if (++p.ticks < PEN.ticks) return
   // That was no way out either: another one.
-  if (p.to === undefined || (p.ticks - PEN.ticks) % PEN.tries === PEN.tries - 1) p.to = openWay(w, near, r, p.to) ?? undefined
+  if (p.to === undefined || (p.ticks - PEN.ticks) % PEN.tries === PEN.tries - 1) p.to = openWay(w, near, r, p.to, 3, OPEN.far, hand) ?? undefined
   if (p.to === undefined) return
   const off = wrap(p.to - r.yaw)
   r.yaw = wrap(r.yaw + clamp(off, -PEN.turn * DT, PEN.turn * DT))
   // Neither the road behind the wall nor what lies there takes him back into it.
-  r.own = 90
+  r.own = s.tick
 }
 
 /** He stands, for somebody has just got off, and turns on the spot to where it goes on. Whoever only held W had ridden from there into the box in which she stood now, and stuck in it for three seconds (2026-12-31). */

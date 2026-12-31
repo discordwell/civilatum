@@ -123,7 +123,7 @@ describe('the ride', () => {
   // One long run of somebody who falls a lot, for three things that must never be seen in it.
   it('takes nobody through a wall when he falls, lifts the cheese before he is on it, and never leaves a wall before the eye', () => {
     let [falls, heaves, hid] = [0, 0, 0]
-    for (let seed = 1; seed <= 6; seed++) {
+    for (let seed = 1; seed <= 10; seed++) {
       const s = create(w, { seed, ride: 'wheel', at: w.spots['park.kerbs']! })
       // Nobody helps this one (ride/flow.ts `gentle`): he is to fall.
       s.saves = 99

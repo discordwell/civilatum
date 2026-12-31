@@ -1,0 +1,89 @@
+import type { State, Wheel, World } from '../types'
+import type { Near } from './bodies'
+import { groundAt } from './ground'
+import { led } from './lure'
+import { pull } from './pull'
+import type { Rest } from './rest'
+import { G, TURN, byV, clamp } from './tuning'
+import type { Key } from './wheel'
+
+// Which way he goes. The hand says it, and where it says nothing whatever else would like to have him may turn him: the middle of a narrow way, what he is pointed at, a road (lure.ts). As long as the hand points to one
+// side nothing turns him to the other, not even his own lean from before. A stranger had held the thumb a little to the left and gone right, back to the road, twice in six seconds (2026-12-31).
+
+/** -1 to the left, 1 to the right, 0: it says nothing. How much of a thumb is nothing, whoever reads it knows (cheese/hands.ts). */
+export type Hand = -1 | 0 | 1
+export const handOf = (lean: number): Hand => Math.sign(lean) as Hand
+
+/** From here on he is steered, and no edge holds him back. */
+const HELD = 0.3
+/** Once the hand has turned him to look into a mouth, a gate or a ramp he turns the slower past it: so much, for a thumb a little aside and for all of it. */
+const GRIP = { little: 0.9, all: 0.65 }
+/** But whoever goes on pointing means to go past: so many ticks it holds him, a thumb a little aside and all of it, and then it lets go over so many. */
+const LETS = { little: 60, all: 26, over: 16 }
+/** And it turns him so many times as fast as the hand does, and so many radians a second more, at most: a little stays a little. */
+const HELPS = { times: 1.3, more: 0.3 }
+/** A hand that points to a side means what stands there, up to so far beside where he looks, in radians: the farther aside, the more of a hand it takes. */
+export const means = (lean: number): number => 0.5 + 0.9 * clamp((Math.abs(lean) - 0.1) / 0.4)
+
+/** What stands before him and what the hand makes of it, both the same way measured: it turns him further the way the hand points, if that is not enough; and brought there by the hand he does not overshoot it. `looks`:
+ * for so many ticks he has looked into it by now, null: he does not. */
+export function joined(own: number, to: number, hand: Hand, much: number, looks: number | null): number {
+  const there = to * hand > 0 === own * hand > 0 ? to : 0
+  if (Math.abs(there) > Math.abs(own)) return hand * Math.min(Math.abs(there), Math.abs(own) * HELPS.times + HELPS.more)
+  if (looks === null) return own
+  const all = clamp((Math.abs(much) - 0.3) / 0.6), mix = (a: { little: number; all: number }): number => a.little + (a.all - a.little) * all
+  return own + (there - own) * mix(GRIP) * (1 - clamp((looks - mix(LETS)) / LETS.over))
+}
+
+/** On the ground: radians a second to the right. */
+export function steer(w: World, s: State, r: Wheel, key: Key, on: Rest, near: readonly Near[], edge: number): number {
+  const lean = clamp(r.lean, -edge, edge), v = Math.abs(r.v), much = Math.abs(key.lean), hand = handOf(key.lean), drives = key.drive > 0
+  // It turns the way it leans, the tighter the slower it goes.
+  const leans = ((G * TURN.gain * Math.tan(lean)) / Math.hypot(r.v, TURN.slow)) * (r.v < -0.8 ? -1 : 1)
+  if (s.led === 'road') return directed(w, r, key, leans, on, near)
+  const free = clamp((HELD - much) / (HELD - 0.1))
+  // Leaning over takes a cheese a while, and the hand is not to wait for it: it turns the nose at once, and hands him over to the lean. A lean to the other side counts for nothing any more.
+  const holds = TURN.after + (1 - TURN.after) * clamp(much / TURN.sure), other = r.v > -0.8 && lean * hand < 0
+  // The mountain's planks were built for the nose he had, the same at a walk as at full speed (places/heap/way/way.check.ts): there he keeps it.
+  const steep = s.place === 'heap', [fast, stays, most] = steep ? [TURN.up, 0, TURN.most[2]] : [byV(TURN.nose, v), byV(TURN.stays, v), byV(TURN.most, v)]
+  const nose = hand * much ** TURN.fine * fast * Math.max(stays, 1 - (lean * key.lean) / TURN.gives) * (steep ? Math.min(1, Math.abs(r.shift) / much || 0) : 1)
+  // The log rocks under him and does not turn him: else it throws him facing out to sea.
+  const own = clamp(leans * holds * (other ? 1 - clamp(much / TURN.sure) : 1) + nose, -most, most) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
+  const past = much <= 0.1 && drives ? round(w, near, r, on, hand) : 0
+  if (past) r.nudge += (past - r.nudge) * 0.2
+  if (!hand) return own + settle(r, on) + (drives ? led(w, s, r, 0).turn : 0)
+  // The edge of a narrow way holds him back, the less the more he means it, and does not turn him round.
+  const held = own + settle(r, on) * free, goes = held * hand > 0 || r.v < 0 ? held : 0
+  const { turn, looks } = led(w, s, r, hand, drives)
+  return joined(goes, turn, hand, much, looks)
+}
+
+/** Hands off he finds the middle of a narrow way, and across a steep slope the way down; in the water the bank is where he wants to go. */
+function settle(r: Wheel, on: Rest): number {
+  let turn = r.lip * -TURN.middle * clamp(Math.abs(r.v) / 3)
+  if (!r.wet && Math.hypot(on.slope, on.cross) > 0.6 && Math.abs(on.cross) > Math.abs(on.slope) && Math.abs(r.v) < 2.5)
+    turn += Math.atan2(on.cross, -on.slope) * -1.6
+  return turn
+}
+
+/** Pushing up something too steep for him he turns along it, to the side the hand points to, or else to where it is lower: radians a second to the right, 0 where he gets up. */
+function round(w: World, near: readonly Near[], r: Wheel, on: Rest, hand: Hand): number {
+  if (on.slope < TURN.steep || r.v > 1 || r.wet || r.cliff) return 0
+  if (hand) return hand * TURN.round
+  if (Math.abs(r.nudge) > 0.3) return Math.sign(r.nudge) * TURN.round
+  const high = (side: number): number => {
+    const a = r.yaw - side * 1.1
+    return groundAt(w, near, r.at[0] + Math.cos(a) * 4, r.at[1] + 4, r.at[2] - Math.sin(a) * 4)?.y ?? Infinity
+  }
+  return high(1) < high(-1) ? TURN.round : -TURN.round
+}
+
+/** The films that were directed before 2026-12-31 are keys and nothing else, and stay what they were (film/reels/): he turns as he did then. */
+function directed(w: World, r: Wheel, key: Key, leans: number, on: Rest, near: readonly Near[]): number {
+  const holds = Math.abs(key.lean) < 0.1 ? TURN.after + (1 - TURN.after) * Math.abs(r.shift) : 1
+  const turn = clamp(leans * holds + r.shift * 1.3 * Math.max(0, 1 - (r.lean * r.shift) / 0.3), -1.9, 1.9), free = clamp((HELD - Math.abs(key.lean)) / (HELD - 0.1))
+  if (!free) return turn
+  const past = free === 1 && key.drive > 0 ? round(w, near, r, on, 0) : 0
+  if (past) r.nudge += (past - r.nudge) * 0.2
+  return turn * (1 - 0.8 * r.wet * free) + (settle(r, on) + (key.drive > 0 ? pull(w, r) : 0)) * free
+}

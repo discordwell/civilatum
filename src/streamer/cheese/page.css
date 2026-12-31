@@ -43,6 +43,13 @@
 .thumb i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; box-sizing: border-box; border: 3px solid var(--ink); border-radius: 50%; background: #ffc93a }
 .thumb svg { position: absolute; inset: -3px; width: 116px; height: 116px; overflow: visible }
 .thumb path { fill: var(--paper); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; opacity: 0 }
+/* How far aside it is: a bow that grows to that side, above the thumb that lies on all the rest. All of it is red: with that he goes over in the end. */
+.thumb .thumb-much { opacity: 0 }
+.thumb[data-on=true] .thumb-much { opacity: 1 }
+.thumb[data-side=left] .thumb-much { transform: scaleX(-1) }
+.thumb .thumb-much path { fill: none; stroke-width: 13; stroke-dasharray: calc(var(--much, 0) * 0.7) 2; opacity: 1 }
+.thumb .thumb-much path + path { stroke: #ffc93a; stroke-width: 7 }
+.thumb[data-all=true] .thumb-much path + path { stroke: #e8432e }
 .thumb-jump { left: -46px; top: -46px; width: 92px; height: 92px }
 .thumb-jump i { width: 86px; height: 86px; margin: -43px; border: 0; opacity: 0.85; transform: scale(0.2) }
 .thumb-jump[data-on=true] i { transform: scale(1); transition: transform 0.5s linear }

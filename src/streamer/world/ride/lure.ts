@@ -1,14 +1,15 @@
 import type { State, V3, Wheel, World } from '../types'
 import { farther, pull, roadAt, strays } from './pull'
 import type { On } from './pull'
+import { means, type Hand } from './steer'
 import { clamp, wrap } from './tuning'
 import { waterAt } from './water'
 
-// He goes where one points him (two strangers at their first ride, 2026-12-31: "what lies beside a road I can only reach by stopping and turning on the spot"). Three things may turn the
-// wheel while no key to the side is held, and the first that has something to say does:
+// He goes where one points him (two strangers at their first ride, 2026-12-31: "what lies beside a road I can only reach by stopping and turning on the spot"). While the hand points to a side only the first of these
+// may turn the wheel as well, and only to that side (steer.ts). While it does not, three things may, and the first that has something to say does:
 //   1. what he is pointed at: a hat, somebody who waits, the mouth of a loop, the foot of a plank (Actor.lure, Site.lure, and by themselves every rail and every narrow way);
 //      or a toy, which knows best how one gets into it, and turns the wheel itself (isle/mouth.ts): the two make their offers in the same metres, and the smaller one has him;
-//   2. nobody, for as long as he has just been steered away from the road he was on, if there is somewhere to go;
+//   2. nobody, once he has been steered: he keeps the way he was given, on open ground for good, until he comes to be on a road that runs his way and has not steered for a while;
 //   3. the road (pull.ts); and whoever did not steer himself and was drawn off it, or knocked off, is brought back to it, a little farther on.
 // With somebody on his hats who points somewhere (State.aim) nothing of all this takes him away from there: not a hat to the other side, and of two roads he has the one that goes there.
 
@@ -23,11 +24,12 @@ const T = {
   /** Metres farther on he comes back to the road. */
   back: 34,
 }
-/** A key counts once it was held for so many ticks; he wants off a road when he then points so far away from it, and farther than before; and so many ticks it lets him. */
 /** Whoever wanted in at a gate and has a wall before him keeps to the road, and turns in where it opens: so many ticks he means it, so far to the side it may lie then, and so fast he turns. The half-hour
  * player never got into the skate park, "the one place I wanted most": of twelve who turned to its gate once one or two got in (2026-12-31). */
-const GATE = { means: 420, side: 2, most: 1.35, way: 1.6, cone: 0.8, miss: 15 }
-const OWN = { held: 4, off: 0.26, more: 0.1, ticks: 240, back: 0.1 }
+const GATE = { means: 420, side: 2, most: 1.35, way: 1.6, cone: 0.8, miss: 15, sees: 14, near: 10, sharp: 2.2 }
+/** Whoever has steered goes his own way: so many ticks have to pass until a road may have him again, and it has to run his way, all but so many radians; and he wanted into a gate, a tunnel or a ramp if it lay so far to
+ * the side the hand points to. */
+const OWN = { rests: 150, along: 0.2, wants: 0.08 }
 
 /** One radian beside where he looks counts like so many metres of way, here and for the toys; and whoever has him already counts so much of his. */
 export const METRES = 50, KEEPS = 0.4
@@ -57,7 +59,7 @@ function allOf(w: World): All {
 }
 
 /** The one he is pointed at best, and what that would cost him; or null. */
-function chosen(w: World, s: State, r: Wheel): { m: Mouth; cost: number } | null {
+function chosen(w: World, s: State, r: Wheel, hand: Hand): { m: Mouth; cost: number } | null {
   const { still, actors } = allOf(w), meant = s.tick - (r.meant ?? -1e6) < T.idle, { cone, miss } = meant ? T : T.idly
   const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
   let [best, least]: [Mouth | null, number] = [null, Infinity]
@@ -67,12 +69,12 @@ function chosen(w: World, s: State, r: Wheel): { m: Mouth; cost: number } | null
     const along = dx * c + dz * n, d = Math.hypot(dx, dz)
     if (m.gate && !meant) return
     if (along < 0.5 || d > far || d < (m.hits ?? T.hits) || Math.abs(m.at[1] - r.at[1]) > 2 + d * 0.16) return
-    const aside = Math.abs(dx * n - dz * c), a = Math.atan2(aside, along)
+    const side = -dx * n + dz * c, aside = Math.abs(side), a = Math.atan2(aside, along)
     // Near by he may be farther off it.
-    if (aside > (m.gate ? GATE.miss : miss) || a > (m.gate ? GATE.cone : cone) * (1 + clamp((12 - d) / 12) * 0.8)) return
+    if (aside > (m.gate ? GATE.miss : miss) || a > (m.gate ? Math.max(GATE.cone, side * hand > 0 ? means(s.input.lean) : 0) : cone) * (1 + clamp((12 - d) / 12) * 0.8)) return
     if (m.way !== undefined && Math.abs(wrap(m.way - r.yaw)) > (m.gate ? GATE.way : 1.15)) return
-    // Whoever turns to a gate himself means it, whatever the one on his head wants.
-    if (!m.gate && strays(r, s.aim?.to, m.at)) return
+    // Whoever turns to a gate himself means it, whatever the one on his head wants; and whoever is turning there now means whatever lies there.
+    if (!m.gate && !hand && strays(r, s.aim?.to, m.at)) return
     const cost = (d + a * METRES + (m.plain ? PLAIN : 0)) * (r.to?.id === m.id ? KEEPS : 1)
     if (cost < least) [best, least] = [m, cost]
   }
@@ -100,18 +102,27 @@ function open(w: World, from: V3, to: V3, short = 0): boolean {
   return !w.solid.ray([from[0], from[1] + 1.1, from[2]], [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 1.1, from[2] + (to[2] - from[2]) * u])
 }
 
+/** Straight on, where he looks: nothing in the way for so many metres. */
+function clear(w: World, r: Wheel): boolean {
+  const [x, z] = [r.at[0] + Math.cos(r.yaw) * GATE.sees, r.at[2] - Math.sin(r.yaw) * GATE.sees], g = w.solid.under(x, r.at[1] + 3, z)
+  return !!g && open(w, r.at, [x, g.y, z])
+}
 /** To what he is pointed at: radians a second to the right, or null where that is nothing. */
-function lured(w: World, s: State, r: Wheel): number | null {
-  const is = r.v < 1.5 || r.wet > 0.3 ? null : chosen(w, s, r)
+function lured(w: World, s: State, r: Wheel, hand: Hand): number | null {
+  const is = r.v < 1.5 || r.wet > 0.3 ? null : chosen(w, s, r, hand)
   if (!is) {
     r.to = undefined
     return null
   }
   const { m, cost } = is
-  if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits), cost }
+  if (r.to?.id !== m.id || s.tick - r.to.tick >= T.looks) r.to = { id: m.id, tick: s.tick, open: open(w, r.at, m.at, m.hits ?? T.hits), cost, ...(r.to?.id === m.id && { by: r.to.by, in: r.to.in }) }
   r.to.cost = cost
+  // He goes on meaning it when something has pushed him off his way to it.
+  if (m.gate) r.wish = { id: m.id, at: m.at, way: m.way ?? r.yaw, tick: s.tick, open: r.to.open || undefined }
   if (!r.to.open) {
-    if (m.gate) [r.wish, r.own] = [{ id: m.id, at: m.at, way: m.way ?? r.yaw, tick: s.tick }, 0]
+    if (!m.gate) return null
+    // He keeps the way he was given, unless that is where the wall stands: then the road leads him along it.
+    if (!hand && r.own !== undefined && s.tick % 5 === 0 && !clear(w, r)) r.own = undefined
     return null
   }
   if (offered(s, r) < cost) return 0
@@ -121,8 +132,10 @@ function lured(w: World, s: State, r: Wheel): number | null {
   }
   // What has a mouth he comes to from in front of it.
   const d = Math.hypot(m.at[0] - r.at[0], m.at[2] - r.at[2]), lead = m.way === undefined ? 0 : d < 3 ? -4 : Math.min(9, (d - 3) * 0.5)
-  const [x, z] = [m.at[0] - Math.cos(m.way ?? 0) * lead, m.at[2] + Math.sin(m.way ?? 0) * lead]
-  return towards(r, x, z)
+  // One comes to a gate from along the road, and right before it he has to turn in as sharply as he can.
+  const [x, z] = [m.at[0] - Math.cos(m.way ?? 0) * lead, m.at[2] + Math.sin(m.way ?? 0) * lead], turn = towards(r, x, z, m.gate && d < GATE.near ? GATE.sharp : T.most)
+  if (hand && m.way !== undefined && turn * hand > OWN.wants) r.to.by = hand
+  return turn
 }
 /** In at the gate he wanted, once nothing is in between. */
 function turnsIn(w: World, s: State, r: Wheel): number | null {
@@ -143,23 +156,29 @@ const offered = (s: State, r: Wheel): number => (r.drawn && r.drawn.tick >= s.ti
 export const wanted = (s: State, r: Wheel): number => (r.to?.open && s.tick - r.to.tick <= T.looks ? r.to.cost ?? Infinity : Infinity)
 const towards = (r: Wheel, x: number, z: number, most = T.most): number => clamp(-wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw) * T.turn, -most, most)
 
-/** A key to the side is held. */
-export function steered(w: World, s: State, r: Wheel): void {
-  r.asked ??= { tick: s.tick, off: roadAt(w, r)?.off ?? null }
-  if (s.tick - r.asked.tick >= OWN.held) [r.meant, r.back, r.wish] = [s.tick, undefined, undefined]
+/** He rolls on: radians a second to the right; and for how many ticks he has looked into what the hand itself has turned him to, a gate or a ramp, so that he need not overshoot it, or null. `hand`: the side it points
+ * to; 0 and it is all of them that may turn him. `drives`: he wants to go on, too. */
+export function led(w: World, s: State, r: Wheel, hand: Hand, drives = true): { turn: number; looks: number | null } {
+  if (!hand) return { turn: goes(w, s, r), looks: null }
+  if (s.auto) return { turn: 0, looks: null }
+  ;[r.meant, r.own, r.back, r.wish, r.onward] = [s.tick, s.tick, undefined, undefined, undefined]
+  if (r.to?.by && r.to.by !== hand) r.to.by = r.to.in = undefined
+  const turn = drives ? lured(w, s, r, hand) ?? 0 : 0
+  if (!r.to?.open || !r.to.by || Math.abs(turn) > OWN.along * T.turn) return { turn, looks: null }
+  return { turn, looks: s.tick - (r.to.in ??= s.tick) }
 }
 
-/** None is held, and he rolls on: radians a second to the right. */
-export function led(w: World, s: State, r: Wheel): number {
-  // The autopilot knows where it wants to go, and a film stays what it was directed to be.
+/** None is held. */
+function goes(w: World, s: State, r: Wheel): number {
+  // The autopilot knows where it wants to go.
   const aim = s.aim?.to
-  if (s.led === 'road' || s.auto) return pull(w, r)
-  if (r.asked) {
-    const { tick, off: was } = r.asked, road = roadAt(w, r)
-    r.asked = undefined
-    r.own = road && s.tick - tick >= OWN.held && Math.abs(road.off) > OWN.off && Math.abs(road.off) > Math.abs(was ?? 0) + OWN.more && leaves(w, r, road) ? OWN.ticks : 0
+  if (s.auto) return pull(w, r)
+  // Just let go: beside an edge or the water the road holds him, and there is no other way to give him.
+  if (r.own === s.tick - 1) {
+    const road = roadAt(w, r)
+    if (road && !leaves(w, r, road)) r.own = undefined
   }
-  const to = lured(w, s, r)
+  const to = lured(w, s, r, 0)
   if (to !== null) return to
   const into = turnsIn(w, s, r)
   if (into !== null) return into
@@ -176,19 +195,21 @@ export function led(w: World, s: State, r: Wheel): number {
     if (!roadAt(w, r) && Math.hypot(x - r.at[0], z - r.at[2]) > 2 && Math.abs(y - r.at[1]) < 8) return towards(r, x, z)
     r.back = undefined
   }
-  if (!r.own) return pull(w, r, aim)
-  r.own--
-  // It runs his way again.
-  const road = roadAt(w, r)
-  if (road && Math.abs(road.off) < OWN.back) r.own = 0
-  return 0
+  if (r.own !== undefined) {
+    // On the mountain the road has him again at once, as long as he points along it: there is nowhere else to go.
+    const road = s.tick - r.own < (s.place === 'heap' ? 1 : OWN.rests) ? null : roadAt(w, r)
+    if (!road || Math.abs(road.off) > OWN.along) return 0
+    r.own = undefined
+  }
+  return pull(w, r, aim)
 }
 /** Beside the road, where he would leave it, there is somewhere to go: not over an edge, and not into the water. */
 function leaves(w: World, r: Wheel, road: Pick<On, 'off' | 'half'>): boolean {
   const far = Math.min(16, (road.half + 2.5) / Math.max(0.3, Math.sin(Math.abs(road.off))))
-  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)]
-  return [0.5, 1].every((k) => {
-    const [x, z] = [r.at[0] + c * far * k, r.at[2] + n * far * k], g = w.solid.under(x, r.at[1] + 2.5, z), water = waterAt(w, x, z)
+  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], aside = -Math.sign(road.off) * (road.half + 1.5)
+  // Where he looks; and right beside it on that side, or he rolls off a plank at three degrees.
+  return ([[c * far * 0.5, n * far * 0.5], [c * far, n * far], [-n * aside, c * aside]] as const).every(([dx, dz]) => {
+    const [x, z] = [r.at[0] + dx, r.at[2] + dz], g = w.solid.under(x, r.at[1] + 2.5, z), water = waterAt(w, x, z)
     return !!g && g.y > r.at[1] - 1.8 && (water === null || water < g.y + 0.6)
   })
 }
