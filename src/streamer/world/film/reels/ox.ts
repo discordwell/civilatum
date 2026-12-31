@@ -1,19 +1,22 @@
 import type { Rules } from '../../games/bigCheese/rules'
-import type { Input, State } from '../../types'
-import { ease, eye, goes, mix, through, upright } from './eyes'
+import type { Eye, Input, State } from '../../types'
+import type { Track } from '../track'
+import { ease, eye, goes, mix, off, through, upright, wayOf } from './eyes'
 import { along, brake, taps } from './hands'
 import type { Directed, Run } from './told'
 
 // The sign says that oxen do not swim. Nobody has told him.
 
-/** Late in the day, and he has got away from the arrow: from here on it goes on into the night (isle/story/hour.ts). */
-export const evening = (s: State, now: number): void => void Object.assign((s.game as Rules).day!, { now, been: ['trail', 'rally'], night: true })
+/** Late in the day. When he has got away from the arrow it goes on from here into the night, and else back to the late afternoon (isle/story/hour.ts). */
+export const evening = (s: State, now: number, night = true): void => void Object.assign((s.game as Rules).day!, { now, been: ['trail', 'rally'], night })
 /** He squeaks once, with the cowboy hat on top, and an ox comes along (hats/works/voice.ts); and from tick `from` on he rolls along the line. */
 export const withOx = (line: Parameters<typeof along>[0], speed: number, from: number, then?: (s: State, i: number) => Input | null): Run['keys'] => () => {
   const go = along(line, speed)
   return (s, i) => ({ ...(i < from ? {} : then?.(s, i) ?? go(s, i)), squeak: taps(i, 10) })
 }
 
+/** Upright there is only room for both of them if it looks between the two: the ox goes on his right. */
+const both = (k: Track, t: number, shape: number, e: Eye): Eye => (upright(shape) ? { ...e, aim: off(e.aim, wayOf(k, t), 0, 2.5, 0), wide: e.wide * 1.2 } : e)
 const afloat = (s: State): void => {
   evening(s, 0.42)
   Object.assign(s.ride, { ring: 1, wet: 1 })
@@ -31,7 +34,7 @@ export const ox: Directed = {
   },
   takes: [
     // Beside him like a large dog.
-    { run: 'bank', from: 150, to: 232, eye: (t, k, shape, w) => goes(w, k, t, through([{ t: 0, round: -38, far: 9.6, up: 0.2, wide: 0.9, ahead: 0.5, over: 1.7 }, { t: 82, round: -30, far: 9, up: 0, wide: 0.9, ahead: 0.5, over: 1.7 }], t)) },
+    { run: 'bank', from: 150, to: 232, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: -38, far: 9.6, up: 0.2, wide: 0.9, ahead: 0.5, over: 1.7 }, { t: 82, round: -30, far: 9, up: 0, wide: 0.9, ahead: 0.5, over: 1.7 }], t))) },
     // In he goes.
     { run: 'bank', from: 292, to: 366, eye: (_t, _k, shape) => (upright(shape) ? eye([-205, 2.2, 66], [-206, 4.4, 80], 1.1) : eye([-205, 2.4, 67], [-206.4, 4.8, 82], 0.95)) },
     // The water; what is written there; you.
@@ -40,11 +43,11 @@ export const ox: Directed = {
       return upright(shape) ? eye([-221, 8.6, 90.6], [mix(-207, -206.4, u), 5.6, 80.6], 0.72) : eye([mix(-219.6, -219, u), 8, mix(88.6, 88.2, u)], [-206, 5.5, 80.4], 0.7)
     } },
     // Into the evening.
-    { run: 'river', from: 150, to: 312, eye: (t, k, shape, w) => goes(w, k, t, through([{ t: 0, round: 150, far: 12, up: 0.9, wide: 0.86, over: 1.6 }, { t: 162, round: 174, far: 12, up: 0.7, wide: 0.86, over: 1.6 }], t)) },
+    { run: 'river', from: 150, to: 312, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: 150, far: 12, up: 0.9, wide: 0.86, over: 1.6 }, { t: 162, round: 174, far: 12, up: 0.7, wide: 0.86, over: 1.6 }], t))) },
     // He is there already.
     { run: 'beach', from: 212, to: 372, eye: (t, _k, shape) => {
       const u = ease(t, 0, 150)
-      return upright(shape) ? eye([mix(-251.4, -251.9, u), 3.3, 66.6], [-259.4, 2.2, 57.8], 0.96) : eye([mix(-252, -252.6, u), 3, 66.2], [-260, 2.1, 57.8], 0.82)
+      return upright(shape) ? eye([mix(-250.4, -250.9, u), 3.6, 67.4], [-258.3, 2.1, 57.4], 1.08) : eye([mix(-252, -252.6, u), 3, 66.2], [-260, 2.1, 57.8], 0.82)
     } },
   ],
 }

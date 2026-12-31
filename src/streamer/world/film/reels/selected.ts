@@ -1,9 +1,9 @@
 import type { Rules } from '../../games/bigCheese/rules'
 import { cursorOf } from '../../isle/cursor'
 import { deleteAt, start } from '../../isle/cursor/plays'
-import type { V3 } from '../../types'
-import { along, brake, taps } from './hands'
+import type { Eye, V3 } from '../../types'
 import { eye, him, upright } from './eyes'
+import { along, brake, taps } from './hands'
 import type { Directed } from './told'
 
 // He was riding his cheese, and somebody has selected him.
@@ -14,6 +14,7 @@ const MIDST: V3 = [-29, 7, 113]
 const COMES = 200, GONE = COMES + 147, SKY = 449
 /** The tick at which they come down. Seconds after which it puts the piece back: they lie beside it by then. */
 const DOWN = 781, BACK = 8.6
+const beside = (_t: number, _k: unknown, shape: number): Eye => (upright(shape) ? eye([-23.8, 12.6, 133.9], [-32, 7.7, 121.6], 1) : eye([-23.6, 12.2, 133.6], [-32.2, 7.9, 121.4], 0.74))
 export const selected: Directed = {
   name: 'selected',
   runs: {
@@ -34,15 +35,16 @@ export const selected: Directed = {
   },
   takes: [
     // Nothing in the world is wrong. And one picture for all that comes of it.
-    { run: 'meadow', from: COMES - 12, to: GONE + 54, eye: (_t, _k, shape) => (upright(shape) ? eye([-26.6, 10.6, 127], [-28.7, 8.9, 113], 0.84) : eye([-25.6, 9.7, 124.6], [-28.6, 8.7, 113], 0.74)) },
+    { run: 'meadow', from: COMES - 12, to: GONE + 54, eye: (_t, _k, shape) => (upright(shape) ? eye([-27.4, 10.9, 128.6], [-29.2, 8.8, 113], 0.9) : eye([-25.6, 9.7, 124.6], [-28.6, 8.7, 113], 0.74)) },
     // Down through the chequers.
     { run: 'meadow', from: GONE + 54, to: SKY - 6, eye: (t, k, shape) => {
       const h = him(k, t)
       return eye([-28.6, h[1] + 8.5, 115.4], [-29, h[1] - 2, 113.1], upright(shape) ? 1.04 : 0.95)
     } },
     // Out of the sky.
-    { run: 'meadow', from: SKY - 6, to: SKY + 128 },
-    // And everything is in its place again.
-    { run: 'meadow', from: DOWN - 10, to: DOWN + 126, eye: (_t, _k, shape) => (upright(shape) ? eye([-24.4, 13, 136.4], [-31, 7.8, 121.6], 0.86) : eye([-23.6, 12.2, 133.6], [-31, 7.8, 121.4], 0.74)) },
+    { run: 'meadow', from: SKY - 6, to: SKY + 118 },
+    { run: 'meadow', from: DOWN - 10, to: DOWN + 56, eye: beside },
+    // It puts everything back, and nothing in the world is wrong.
+    { run: 'meadow', from: DOWN + 92, to: DOWN + 206, eye: beside },
   ],
 }
