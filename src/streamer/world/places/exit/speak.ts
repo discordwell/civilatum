@@ -105,8 +105,8 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   if (far > (shot.talk ?? HEARD)) return
   const at = shot.see(his), here = !!at && at.x > 0 && at.x < shot.w && at.y > 0 && at.y < shot.h
   if (shot.talk !== undefined && !here) return
-  // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says.
-  const near = Math.min(1, 3.4 / far)
+  // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says, and so near nothing is drawn out into streaks either (draw/film.ts): at speed one could not read it.
+  const near = Math.min(1, 1.5 / far)
   const mouth = mix3(shot.at, his, near)
   const t = st.tick - l.tick, left = lasts(l.text) - t
   const pop = Math.min(1, (t + 1) / POPS, left / POPS)

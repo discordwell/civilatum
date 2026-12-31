@@ -38,16 +38,17 @@ export function roundel(s: Sink, { o, x, y, z }: Frame, r: number, n = 44): void
 const WOOD = hex(0xe0b070), CORE = hex(0x9a6a3c)
 /** So long is the stick from the middle of the paper, of half of how wide that is. */
 const STICK = 1.85
-/** The stick of an ice lolly, glued to its back. It goes down to the hand that holds it up. */
-export function stick(s: Sink, f: Frame, r: number, hand: V3): void {
-  const down = sub(hand, f.o), way = unit(sub(down, mul(f.z, dot(down, f.z)))), from = add(f.o, f.z, -THICK * 2.5 * r), wide = cross(f.z, way)
+/** The stick of an ice lolly, glued to its back. It goes towards the hand that holds it up, and `there`: as far as that. */
+export function stick(s: Sink, f: Frame, r: number, hand: V3, there = false): void {
+  if (r < 0.01) return
+  const down = sub(hand, f.o), flat = sub(down, mul(f.z, dot(down, f.z))), way = unit(flat), long = there ? Math.max(STICK, Math.hypot(...flat) / r) : STICK, from = add(f.o, f.z, -THICK * 2.5 * r), wide = cross(f.z, way)
   for (const [thick, back, c] of [[0.1, 0, WOOD], [0.1, 0.05, CORE]] as const) {
     const o = add(from, f.z, -back * r), p = (u: number, v: number): V3 => add(add(o, way, u * r), wide, v * r)
-    s.quad(p(0.3, -thick), p(0.3, thick), p(STICK, thick), p(STICK, -thick), f.z, c, STUFF.matt)
+    s.quad(p(0.3, -thick), p(0.3, thick), p(long, thick), p(long, -thick), f.z, c, STUFF.matt)
     s.room(24)
     // Round at its end.
     for (let i = 0; i < 8; i++) for (const a of [null, i / 8, (i + 1) / 8]) {
-      const q = a === null ? p(STICK, 0) : p(STICK + Math.sin(a * Math.PI) * thick, Math.cos(a * Math.PI) * thick)
+      const q = a === null ? p(long, 0) : p(long + Math.sin(a * Math.PI) * thick, Math.cos(a * Math.PI) * thick)
       s.corner(q[0], q[1], q[2], f.z[0], f.z[1], f.z[2], c, STUFF.matt)
     }
   }

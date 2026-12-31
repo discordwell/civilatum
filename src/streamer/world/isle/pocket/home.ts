@@ -43,7 +43,7 @@ export function gift(site: Site, kind: GiftKind, x: number, z: number, from?: nu
       const mood = { t, s, g: { kind, home: id, n: 0, tick: -1e6 }, stuck: null, glad: me.caught ? Math.min(1, (s.tick - me.caught) / 24) : 0, shot }
       const up = k.lies ? 0 : 0.34 + bobs(t)
       const f = turned([o[0], o[1] + 0.02 + up, o[2]], me.yaw)
-      if (far < STARRY) stars(sink, o, size * 0.82, t)
+      if (far < STARRY) stars(sink, o, size * 0.82, t, far)
       const g = { o: f.o, x: mul(f.x, size), y: mul(f.y, size), z: mul(f.z, size) }
       if (k.lies) k.lies(sink, g, mood)
       else k.draw(sink, { ...g, o: [g.o[0], g.o[1] - k.foot * size, g.o[2]] }, mood)

@@ -108,13 +108,13 @@ void rain(float world){
 void shaft(float world){
   // Without a lamp over it, it rises from the thing itself, golden, and is gone further up: "an orange smear without a source" is what falls from nowhere by day (three strangers, 2026-12-31).
   bool rises=odd>float(SHAFT)*2.+.5;
-  float up=q.x*.5+.5, x=abs(q.y)/mix(1.,rises?.62:.2,up);
+  float up=q.x*.5+.5, x=abs(q.y)/mix(1.,rises?.7:.2,up);
   if(x>=1.) discard;
   float body=1.-x*x;
   if(rises){
-    float a=tint.a*body*(1.-up)*(1.-.25*up)*smoothstep(0.,.07,up)*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
+    float a=tint.a*body*body*(1.-up)*smoothstep(0.,.09,up)*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
     if(a<.004) discard;
-    color=vec4(packed(vec3(1.5,.78,.26)),min(a,.8));
+    color=vec4(packed(vec3(1.4,.64,.13)),min(a,.8));
     return;
   }
   // Its edge is that of a lamp and not that of smoke, and nothing drifts in it: with dust it looked like fog.
@@ -250,9 +250,9 @@ export function puffs(gl: GL) {
     // Light in the air is behind all that floats in it.
     for (const { at: [x, y, z], r, high, hue, air, rises } of cones) {
       const mid = [x, y + high / 2, z], k = far(mid), clear = k < his - 0.5 ? Math.min(1, Math.max(0, beside(mid, k) - r * 0.6)) : 1
-      // From near by one sees the thing itself: there it would be a fog.
-      const thin = rises ? Math.min(1, Math.max(0.3, (k - 3) / 11)) : 1
-      if (air * clear > 0.02) put(mid, r * 1.12, hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : 0))
+      // From near by one sees the thing itself and its stars, and there it would be a smudge on the sky; far off it is all one sees.
+      const thin = rises ? Math.min(1, Math.max(0.28, (k - 5) / 24)) : 1
+      if (air * clear > 0.02) put(mid, r * (rises ? 1.5 : 1.12), hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : 0))
     }
     const list = [...fx.puffs, ...softNow()].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {

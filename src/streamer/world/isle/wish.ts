@@ -1,6 +1,5 @@
-import { add, Sink, smooth, stamp, sub } from '../../deadwatch/ending/mesh'
+import { add, cross, Sink, smooth, stamp, sub, unit } from '../../deadwatch/ending/mesh'
 import type { Frame, Shot, State, World } from '../types'
-import { toEye } from './bubble'
 import type { Lift, LiftMe } from './lift'
 import { roundel, stick, tipped } from './paper'
 import { pileOf } from './pile'
@@ -16,8 +15,9 @@ const COMES = 0.5, POPS = 0.12, LARGE = COMES + 0.33, SMALLER = 0.14, GOES = COM
 /** Half as wide as it is, as a part of the picture's height, and at most of its width: large, and then. */
 const R = { large: 0.125, small: 0.07, wide: 0.17 }
 /** Metres beside the middle of him that belong to his ear, and to whoever sits up there for each metre of his height; so much nearer to the eye than he it is held; pixels from the edge of the picture, and those the buttons
- * have on an upright phone. */
-const EAR = 0.95, BROAD = 0.44, NEARER = 0.35, EDGE = 10, BUTTONS = 62
+ * have on an upright phone; so many metres over the crown of whoever carries him its lower edge is; pixels of half of it that it has at
+ * least. */
+const EAR = 0.95, BROAD = 0.44, NEARER = 0.35, OVER = 0.22, LEAST = 22, EDGE = 10, BUTTONS = 62
 
 /** Seconds since he has got on, the first time, and less than nothing while he is still in the air; null: that is over, or he is not the first of his kind who asks for it. */
 function since(me: LiftMe, s: State): number | null {
@@ -60,27 +60,25 @@ export function wishLarge(sink: Sink, w: World, s: State, shot: Shot, seats: Rea
     made.set(want, (part = new Sink()))
     want(part)
   }
-  const { t } = it, tall = o!.a.lift.tall, px = shot.h / (2 * Math.tan(shot.wide / 2) * foot.far), most = (R.wide / R.large) * shot.w
-  const u = smooth((t - GOES) / (THERE - GOES)), much = 1 - smooth((t - LARGE) / SMALLER)
-  // It comes by size, and goes on a little past that.
+  // It lies level in the picture, as a caption does: so it is round and as large as it should be wherever it stands there, and all of it can be kept inside.
+  const z = unit(sub(shot.at, shot.aim)), right = unit(cross(shot.up, z)), up = cross(z, right), { t } = it, tall = o!.a.lift.tall, all = shot.h / (2 * Math.tan(shot.wide / 2)), px = all / foot.far, most = (R.wide / R.large) * shot.w
+  const u = smooth((t - GOES) / (THERE - GOES)), much = 1 - smooth((t - LARGE) / SMALLER), flies = tag.who === it.id
+  // It comes by size, and goes on a little past that; and where there is no tag it goes by size as well.
   const pop = t < COMES + POPS ? 1.1 * smooth((t - COMES) / POPS) : 1 + 0.1 * Math.max(0, 1 - (t - COMES - POPS) / 0.1)
-  const wide = (R.small + (R.large - R.small) * much) * Math.min(shot.h, most), r = wide * pop * (1 - 0.72 * u)
-  const { yaw } = s.ride, right = toEye(seat.o, shot).x, looks = Math.cos(yaw) * right[0] - Math.sin(yaw) * right[2]
-  const kept = sides.get(o!.me), side = kept?.since === o!.me.since ? kept.side : sideFor(looks > 0 ? -1 : 1, foot.x, Math.max(EAR, tall * BROAD) * px, R.large * Math.min(shot.h, most), shot)
+  const { yaw } = s.ride, looks = Math.cos(yaw) * right[0] - Math.sin(yaw) * right[2], ear = Math.max(EAR, tall * BROAD) * px
+  const kept = sides.get(o!.me), side = kept?.since === o!.me.since ? kept.side : sideFor(looks > 0 ? -1 : 1, foot.x, ear, R.large * Math.min(shot.h, most), shot)
   sides.set(o!.me, { since: o!.me.since, side })
-  // Beside him and whoever sits there, its lower edge where his ears end; and all of it in the picture.
-  // Near an edge of it whatever looks at the eye is drawn out, upright more than wide.
-  const out = shot.w < shot.h ? 1.4 : 1.16, near = EDGE + (shot.w < shot.h && side > 0 ? BUTTONS : 0), x0 = foot.x + side * (Math.max(EAR, tall * BROAD) * px + wide), x1 = side > 0 ? Math.min(shot.w - near - wide, x0) : Math.max(EDGE + wide, x0), y0 = Math.max(EDGE + wide * out, foot.y - wide)
+  // Beside him and whoever sits there, its lower edge a hand over where his ears end; and smaller where there is less room than that.
+  const near = EDGE + (shot.w < shot.h && side > 0 ? BUTTONS : 0), room = (side > 0 ? shot.w - near - foot.x : foot.x - EDGE) - ear
+  const wide = Math.min((R.small + (R.large - R.small) * much) * Math.min(shot.h, most), Math.max(LEAST, room / 2.1)), size = wide * pop * (1 - (flies ? 0.72 : 1) * u), x0 = foot.x + side * (ear + wide), x1 = side > 0 ? Math.min(shot.w - near - wide * 1.1, x0) : Math.max(EDGE + wide * 1.1, x0), y0 = Math.max(EDGE + wide * 1.1, foot.y - wide - OVER * px)
   // Up first, and then over: so it crosses nobody's face on its way to the tag.
-  const to = tag.who === it.id ? tag : { x: x1, y: -2 * wide }, x = x1 + (to.x - x1) * u * u, y = y0 + (to.y - y0) * (1 - (1 - u) * (1 - u))
-  const mid = add(seat.o, sub(shot.at, seat.o), NEARER / foot.far), at = toEye(mid, shot), k = (foot.far - NEARER) / foot.far / px
-  const p = shot.see(mid)
-  if (!p) return
-  const g = tipped({ ...at, o: add(add(at.o, at.x, (x - p.x) * k), at.y, (p.y - y) * k) }, side * -0.1), size = r * k
-  // Until it sets out its stick is stuck behind his ear, like a pencil.
-  if (u < 0.05) stick(sink, g, size, add(add(seat.o, right, side * EAR * 0.55), seat.y, -0.15))
-  roundel(sink, g, size)
-  stamp(sink, part, { ...g, o: add(g.o, g.z, 0.055 * size) }, [size * 1.2, size * 1.2, size * 0.1])
+  const x = flies ? x1 + (tag.x - x1) * u * u : x1, y = flies ? y0 + (tag.y - y0) * (1 - (1 - u) * (1 - u)) : y0
+  const deep = Math.max(0.5, foot.far - NEARER), k = deep / all
+  const g = tipped({ o: add(add(add(shot.at, z, -deep), right, (x - shot.w / 2) * k), up, (shot.h / 2 - y) * k), x: right, y: up, z }, side * -0.1)
+  // Until it sets out whoever wants it holds it up by its stick: at the ear of the mouse alone it had been taken for a wish of his (a stranger, 2026-12-31).
+  if (u < 0.05 || !flies) stick(sink, g, size * k, add(add(seat.o, right, side * Math.min(0.32, tall * 0.2)), seat.y, tall * 0.42), true)
+  roundel(sink, g, size * k)
+  stamp(sink, part, { ...g, o: add(g.o, g.z, 0.055 * size * k) }, [size * k * 1.2, size * k * 1.2, size * k * 0.1])
 }
 /** The side to which he does not look, unless there is no room for it there. */
 function sideFor(side: number, x: number, ear: number, r: number, shot: Shot): number {

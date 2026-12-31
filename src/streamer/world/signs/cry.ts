@@ -29,8 +29,8 @@ export function cry(sink: Sink, s: State, shot: Shot): void {
   if (t < 0 || t >= LASTS || s.place === 'under' || s.held === 'sky') return
   const head = s.fall ? add(s.fall.him.at, [0, 1, 0], 0.5) : add(s.ride.at, s.ride.kind === 'wheel' ? s.ride.up : [0, 1, 0], 2.7), p = shot.see(head)
   if (!p || p.x < 0 || p.x > shot.w || p.y < 0 || p.y > shot.h) return
-  // Three metres before the eye nothing stands before it. `px`: pixels for a metre there, `his`: where he is.
-  const near = Math.min(1, 3.2 / p.far), all = shot.h / (2 * Math.tan(shot.wide / 2)), px = all / (p.far * near), his = all / p.far
+  // So near before the eye nothing stands before it, and it is not drawn out into streaks (draw/film.ts). `px`: pixels for a metre there, `his`: where he is.
+  const near = Math.min(1, 1.5 / p.far), all = shot.h / (2 * Math.tan(shot.wide / 2)), px = all / (p.far * near), his = all / p.far
   const pop = t < 4 ? (t + 1) / 4 : t < 9 ? 1.16 - 0.032 * (t - 4) : Math.min(1, (LASTS - t) / 6), k = (Math.max(HIGH * shot.h, LEAST) / px) * pop
   const f = toEye(add(shot.at, sub(head, shot.at), near), shot), { w, h } = measure(WORD, { high: k }), [a, b] = [w * 0.5 + k * 0.62, h * 0.5 + k * 0.52]
   // Beside his head, where he looks; and on its other side where there is no room for all of it.

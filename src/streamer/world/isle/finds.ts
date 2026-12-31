@@ -29,7 +29,7 @@ const GLORY = 42
 const SEEN = 200
 /** The light in which whatever can be picked up hangs: nothing for some metres round it is as bright. `size`: how large the thing is, a hat in the world is 1. */
 const WARM: RGB = [2.6, 1.75, 0.76]
-export const shown = (at: V3, size = 1, flash = 0): Cone => ({ at, r: 1.3 * size, high: 6.2 * size ** 0.7, hue: WARM, air: 0.92, flash, rises: true })
+export const shown = (at: V3, size = 1, flash = 0): Cone => ({ at, r: 1.3 * size, high: 5 * size ** 0.7, hue: WARM, air: 0.92, flash, rises: true })
 /** Whatever can be had moves like this: how far it has turned, how high it is over where it lies; and `caught`, the tick at which the sun has caught it, 0 while he is far away. */
 export interface Hangs { yaw: number; caught: number }
 export function hangs(m: Hangs, s: State, at: V3): void {
@@ -38,12 +38,14 @@ export function hangs(m: Hangs, s: State, at: V3): void {
   if (far < NEAR) m.caught ||= s.tick
   else if (far > NEAR + 3) m.caught = 0
 }
-/** Stars of gold foil, cut out by hand, that go slowly round it as a mobile does over a bed: each turns, and flashes as it looks into the sun. From far off, by day, they are what one sees of it. `k`: how large the thing is. */
-const STARS = 4, FOIL = hex(0xffc62e), POINTS = Array.from({ length: 10 }, (_, i): readonly [number, number] => { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.46 : 1; return [Math.cos(a) * r, Math.sin(a) * r] })
-export function stars(s: Sink, o: V3, k: number, t: number): void {
+/** Stars of gold foil, cut out by hand, that go slowly round it as a mobile does over a bed: each turns, and flashes as it looks into the sun. From far off, by day, they are what one sees of it. `k`: how large the thing is; `far`: how far off, for from there they are larger, or nobody could tell
+ * them for stars. */
+const STARS = 5, FOIL = hex(0xffc62e), POINTS = Array.from({ length: 10 }, (_, i): readonly [number, number] => { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.46 : 1; return [Math.cos(a) * r, Math.sin(a) * r] })
+export function stars(s: Sink, o: V3, k: number, t: number, off: number): void {
   s.room(STARS * 60)
+  const more = Math.max(1, Math.min(2.4, off / 13))
   for (let i = 0; i < STARS; i++) {
-    const a = (i / STARS) * Math.PI * 2 - t * 0.7, far = (1.12 + 0.16 * Math.sin(i * 2.4)) * k, high = (0.95 + 0.42 * Math.sin(i * 2.1 + t * 0.9)) * k, r = (0.15 + 0.035 * ((i * 7) % 3)) * k
+    const a = (i / STARS) * Math.PI * 2 - t * 0.7, far = (1.12 + 0.16 * Math.sin(i * 2.4)) * k, high = (0.95 + 0.42 * Math.sin(i * 2.1 + t * 0.9)) * k, r = (0.15 + 0.035 * ((i * 7) % 3)) * k * more
     const f = turned([o[0] + Math.cos(a) * far, o[1] + high, o[2] + Math.sin(a) * far], t * (0.9 + 0.2 * i) + i, 0, 0.3 * Math.sin(t * 1.3 + i * 2))
     for (const side of [1, -1]) for (let j = 0; j < 10; j++) {
       // A little higher in its middle, as if pressed over a pencil.
@@ -138,7 +140,7 @@ function lie(s: Sink, st: State, m: FindMe, hat: string, o: V3, shot: Shot, larg
     lies(live, st, g)
   }
   stamp(s, lies ? live : partOf(hat), g, k)
-  if (far < STARRY) stars(s, o, k * 0.62, t)
+  if (far < STARRY) stars(s, o, k * 0.62, t, far)
 }
 const live = new Sink()
 /** The second that belongs to him: it flies up and comes down on top, rays stand behind him, paper rains. */

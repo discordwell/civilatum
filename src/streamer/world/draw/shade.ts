@@ -197,7 +197,7 @@ vec3 byTheLight(vec3 c){
 #else
   vec3 hue=glow*.55+shade*.75;
   hue/=max(max(hue.r,max(hue.g,hue.b)),1e-3);
-  return c*mix(vec3(1.),hue,.8)*mix(1.,.55,discNight.w)/film.x;
+  return c*mix(vec3(1.),hue,mix(.8,.45,discNight.w))*mix(1.,.8,discNight.w)/film.x;
 #endif
 }
 /** What a smooth thing shows of the world: the sky, or below that the ground. */
