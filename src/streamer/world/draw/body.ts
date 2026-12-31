@@ -65,7 +65,8 @@ export function* body(m: Sculpt) {
     m.patch(b, tail ? c.Cord : c.Wool, tail && m.level ? n + 6 : n, rings, (u, v) => {
       const taper = Math.min(1, (1 - v) * (tail ? 63 : 10))
       // An arm comes out of the chest wide, and a leg out of the haunch: no seam, and thin where the paw begins.
-      const r = tail ? 0.108 - v * 0.081 : leg ? 0.162 - v * 0.074 + 0.06 * Math.exp(-6 * v) : 0.12 - v * 0.043 + 0.055 * Math.exp(-8 * v)
+      // The tail comes out of his wool, and that runs a little way out along it: pink from the first it was a rope that somebody had stuck to him.
+      const r = tail ? 0.108 - v * 0.081 + 0.05 * Math.exp(-(((v * 18 - 2.4) / 1.7) ** 2)) : leg ? 0.162 - v * 0.074 + 0.06 * Math.exp(-6 * v) : 0.12 - v * 0.043 + 0.055 * Math.exp(-8 * v)
       const twist = tail ? 1 + 0.056 * cos(3 * (u + v * 5.5) * tau) : 1
       const size = r * twist * Math.sqrt(taper)
       return [0, cos(tau * u) * size, sin(tau * u) * size]
@@ -90,5 +91,5 @@ export function* body(m: Sculpt) {
         () => 0.005, WORLD.x)
     }
   }
-  m.part('mouse', 0)
+  m.part('mouse', m.whiskers.n)
 }

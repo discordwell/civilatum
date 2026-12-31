@@ -200,7 +200,7 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
     case 'cry': return { ...face, ...FACES.sad, nod: pitch + 0.1, hands: pair(0.59, -0.03, 0.14), ears: -0.2, droop: 1, wag: 0 }
     case 'yawn': {
       const k = between(t, 0, 2.18, 0.64)
-      return { ...front, nod: pitch + 0.43 * k, cock: -0.2 * k, mouth: k, shut: k, low: 0.3 * k, arch: 0.8 * k, brow: 0.5 * k, smile: -0.2 * k, ears: -0.3 * k, droop: 0.6 * k,
+      return { ...front, nod: pitch + 0.43 * k, cock: -0.2 * k, mouth: 0.95 * k, shut: k, low: 0, arch: k, brow: 0.9 * k, smile: -1.3 * k, pucker: 0.6 * k, ears: -0.3 * k, droop: 0.6 * k,
         hands: [[0.1, 0.12 + k, -1.22], [0.93, 0.21 + k * 0.24, 0.26]] }
     }
     case 'tada': return { ...chest, ...FACES.glad, you: 1, nod: pitch, hands: paws, up: 0.72 + 0.12 * Math.abs(Math.sin(12 * t)), mouth: 1,

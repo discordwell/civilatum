@@ -1,4 +1,4 @@
-import { down } from './down'
+import { down, tufted } from './down'
 import { wool } from './wool'
 import { FLOATS } from '../../deadwatch/ending/mesh'
 import { kinds, MARK, MIEN, STEP, type Model } from '../hero/bones'
@@ -10,6 +10,7 @@ import { Sculpt } from './sculpt'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
 
+const NOBODY = new Float32Array(16)
 const counts = { mouse: 40, portrait: 4, ears: 4, wheel: 1, whole: 1 }
 /** Somebody made of one skin, as he was drawn: the frames of his bones, what his face does, and how many numbers of a sink they took. `pale`: above 0 he is only a picture of himself,
  * as he was on his best run, and so much of it is there. */
@@ -36,7 +37,7 @@ export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | nu
 }
 
 function* cut(gl: GL, m: Sculpt) {
-  const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 2240) : null
+  const fibres = m.level ? yield* down(gl, m, m.level === 2 ? 20500 : 1700) : null, tufts = m.level ? yield* down(gl, m, m.level === 2 ? 5600 : 1900, tufted) : null
   const vao = gl.createVertexArray(), vertices = gl.createBuffer(), indices = gl.createBuffer()
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, vertices)
@@ -49,9 +50,10 @@ function* cut(gl: GL, m: Sculpt) {
   }
   gl.bindVertexArray(null)
   return {
-    parts: m.parts, fronts: m.fronts, vao, fibres,
+    parts: m.parts, fronts: m.fronts, whiskers: m.whiskers, vao, fibres, tufts,
     dispose() {
       fibres?.dispose()
+      tufts?.dispose()
       gl.deleteVertexArray(vao)
       gl.deleteBuffer(vertices)
       gl.deleteBuffer(indices)
@@ -65,10 +67,13 @@ export function skin(gl: GL) {
   let figures: readonly Skinned[] = [], drawn = 0, others = 0
   let yarn: WebGLTexture | null = null
 
-  function draw(p: Pass, f: Skinned, level: number, cost: Counted, fluffy = false, through = false) {
+  /** `soft`: what is laid over him when he is there: his whiskers and tufts (1), and all his down (2). */
+  function draw(p: Pass, f: Skinned, level: number, cost: Counted, soft: 0 | 1 | 2 = 0, through = false) {
     const model = stock[level]!
     const { start, n } = model.parts[f.kind]
     gl.uniformMatrix4fv(p.at('pose[0]'), false, f.frames, 0, 16 * counts[f.kind])
+    // Who is only a head has no chest, and that is where the wind is that whiskers and tufts hang back in.
+    if (counts[f.kind] === 4) gl.uniformMatrix4fv(p.at('pose[4]'), false, NOBODY)
     gl.uniform4fv(p.at('mien[0]'), f.mien)
     gl.bindVertexArray(model.vao)
     const some = (r: { start: number; n: number }) => {
@@ -83,21 +88,30 @@ export function skin(gl: GL) {
       p.int('nearest', 0)
     }
     some({ start, n })
-    const { fibres } = model
-    if (fibres && fluffy && counts[f.kind] > 1) {
-      p.int('down', f.kind === 'ears' ? -4 : counts[f.kind])
-      gl.enable(gl.BLEND)
-      // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
-      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
-      gl.depthMask(false)
-      gl.bindVertexArray(fibres.vao)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, fibres.count)
-      cost.triangles += fibres.count * 4
+    if (!soft || counts[f.kind] === 1) return
+    gl.enable(gl.BLEND)
+    // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
+    const { fibres, tufts } = model
+    p.int('down', f.kind === 'ears' ? -4 : counts[f.kind])
+    for (const those of [soft > 1 && fibres, f.kind !== 'ears' && tufts]) {
+      if (!those) continue
+      p.int('tufts', Number(those === tufts))
+      // What stands out from him is as near as he is: without a depth of its own the lens had blurred it away with what lies behind him.
+      gl.depthMask(those === tufts)
+      gl.bindVertexArray(those.vao)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 6, those.count)
+      cost.triangles += those.count * 4
       cost.calls++
-      gl.depthMask(true)
-      gl.disable(gl.BLEND)
-      p.int('down', 0)
     }
+    p.int('down', 0)
+    p.int('tufts', 0)
+    gl.depthMask(true)
+    if (f.kind !== 'ears') {
+      gl.bindVertexArray(model.vao)
+      some(model.whiskers)
+    }
+    gl.disable(gl.BLEND)
   }
   /** Tells the program what stands right on the cheese that comes now, and how many pixels large the figure is. */
   function ready(p: Pass, i: number, view: View, height: number): number {
@@ -164,7 +178,7 @@ export function skin(gl: GL) {
         const close = counts[f.kind] === 1 ? 550 : 390
         // On a slow machine he goes without his down, but close by his outline stays round.
         // Through a thing he is flat: there the coarse one has the same outline, but for a pixel.
-        draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, !ghost && cost.level < 2, !!ghost && px > 60)
+        draw(p, f, px < (ghost ? 300 : 92) || (cost.level >= 2 && px < 240) ? 0 : px > close && !ghost ? 2 : 1, cost, ghost ? 0 : cost.level < 2 ? 2 : 1, !!ghost && px > 60)
       }
     },
     /** What is only a picture of him: a breath on the glass, each point of it once. It comes after him, where the stencil knows that he is not: it never covers him. */

@@ -9,6 +9,7 @@ import { bone, bounds, type Model } from './bones'
 import { slowly, still } from './springs'
 import { headgear } from './gear'
 import { handle } from './props'
+import { cheat } from './cheat'
 import { chance } from './faces'
 import { gripOf, relative, scale, size } from './frame'
 
@@ -47,6 +48,10 @@ function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, view
   return mul(unit([Math.max(x, 0.08), y + (chance(hop + 40) - 0.5) * 0.1, z + (chance(hop) - 0.5) * 0.16]), 6)
 }
 
+/** Open by less than this it is shut: a slit is no mouth but a splinter in his face (an art director, 2026-12-31). This much is a sixteenth of his head. But round a whistle or a breath his lips always have a small hole between them: pressed together so they were a V. */
+const SLIT = 0.2
+const opens = (mouth: number, pucker: number): number => (pucker > 0.55 ? Math.max(SLIT, mouth) : mouth < SLIT ? 0 : mouth)
+
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
   motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0, foot?: Frame, viewer?: V3) {
   const box = s && headgear(s) === 'box'
@@ -55,16 +60,17 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const cry = s ? cries(s) : 0, shut = Math.max(p.shut, (1 - p.wide) * blink(tick), 0.94 * cry)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
-  bone(m, head, kind, shut, p.wide, Math.max(p.mouth, 0.96 * cry), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
+  bone(m, head, kind, shut, p.wide, opens(Math.max(p.mouth, 0.96 * cry), p.pucker), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
     ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
   ])
-  bone(m, lid, undefined, p.cheeks, red)
+  const { far, side, down } = cheat(head, viewer)
+  bone(m, lid, undefined, p.cheeks, red, far, side)
   const ears = earsOf(head, p, tick, motion, s)
   for (const [i, d] of sides.entries()) {
     const ear = ears[i]!
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
-    else bone(m, f, undefined, 0, motion.belly, +!!s?.gear?.goldPaws, bite)
+    else bone(m, f, undefined, down, motion.belly, +!!s?.gear?.goldPaws, bite)
   }
 }
 
@@ -107,7 +113,7 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   const holding = !act || ['look', 'lookUp', 'hat', 'wheelie', 'tip', 'breath', 'where', 'feet'].includes(act)
   const steers = drive && s.ride.kind === 'car' && s.ride.model !== 'wagon' && (!s.ride.bare || s.ride.bare.rim)
     && (holding || act === 'nothing' && s.ride.bare?.rim) ? s.ride.steer : null
-  bone(m, body, undefined, p.coil)
+  bone(m, body, undefined, p.coil, motion.lagX, motion.lagY, motion.lagZ)
   const hands: Pose['hands'] = [...p.hands]
   for (const d of sides) {
     const h = hands[d < 0 ? 0 : 1]
@@ -163,6 +169,9 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.62 * face
     out += (face > 0 ? Math.min(0, edge - out) : Math.max(0, edge - out)) * clamp(cos(line) * 2 + 0.3) * clamp(cos(out - line) * 2 + 0.6)
   }
+  // It grows out of his back: turned round to us he had it before his mouth (2026-12-31).
+  const chest = p.yaw + (out > p.yaw + Math.PI ? 2 * Math.PI : out < p.yaw - Math.PI ? -2 * Math.PI : 0)
+  out = clamp(out, chest - 1.15, chest + 1.15)
   const yaw = slowly(m, s, 'tail', out, 0.15, true)
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]

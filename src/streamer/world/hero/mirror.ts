@@ -1,9 +1,9 @@
-import { lidOf, local } from '../../roll/head'
+import { local } from '../../roll/head'
 import { standing } from '../../roll/pose'
 import { portrait } from './rig'
 import type { Frame, Sink } from '../types'
 import { scale, size } from './frame'
-import { dadGlasses } from './gear'
+import { dadGlasses, lidOn } from './gear'
 import { drop } from './props'
 import { bounds } from './bones'
 
@@ -22,7 +22,7 @@ export function mirror(m: Sink, f: Frame, expression: Expression, tick: number) 
     case 'sing': p.mouth = 0.74 + 0.26 * beat; p.nod = 0.23; p.shut = 1; p.cock = Math.sin(tick / 11) * 0.19
   }
   const head = local(scale(f, size), [0, expression === 'chew' ? beat * 0.047 : 0, 0], 0, p.cock, p.nod)
-  portrait(m, head, lidOf(head, p), p, tick, 'portrait', undefined, undefined, 0, false, glance)
+  portrait(m, head, lidOn(head, p), p, tick, 'portrait', undefined, undefined, 0, false, glance)
   bounds(m, head, 0.98, 0.96, 1.24)
   dadGlasses(m, head, p.cheeks)
   if (expression === 'sweat') for (const d of [-1, 1]) {

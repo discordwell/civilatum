@@ -22,7 +22,7 @@ export const FACES = {
   /** That went wrong, and somebody has seen it. */
   sheepish: face({ low: 0.35, brow: 0.8, arch: 0.35, smile: 0.1, wry: 0.6, cheeks: 0.15 }),
   proud: face({ shut: 0.4, low: 0.42, arch: 0.35, brow: -0.15, smile: 0.32 }),
-  alarm: face({ wide: 0.72, brow: 0.55, arch: 0.6, mouth: 0.2, smile: -0.1, pucker: 0.35 }),
+  alarm: face({ wide: 0.72, brow: 0.55, arch: 0.6, mouth: 0.27, smile: -0.1, pucker: 0.35 }),
   scream: face({ wide: 1, brow: 0.95, arch: 1, mouth: 1, smile: 0.12 }),
   joy: face({ shut: 0.97, low: 1, arch: 0.6, mouth: 1, smile: 0.55 }),
   glad: face({ shut: 0.12, low: 0.5, arch: 0.45, mouth: 0.42, smile: 0.42 }),
@@ -31,12 +31,12 @@ export const FACES = {
   aims: face({ wide: 0.3, arch: 0.5, brow: 0.15, mouth: 0.12, pucker: 0.4, smile: -0.35 }),
   ouch: face({ shut: 1, low: 0.55, brow: -0.8, grit: 1, smile: -0.45 }),
   /** Breathing out. */
-  phew: face({ shut: 0.72, low: 0.2, brow: 0.75, arch: 0.3, mouth: 0.13, pucker: 1, smile: -0.5 }),
+  phew: face({ shut: 0.72, low: 0.2, brow: 0.75, arch: 0.3, mouth: 0.24, pucker: 1, smile: -0.5 }),
   strain: face({ shut: 0.24, low: 0.5, brow: -1, grit: 0.9, smile: -0.5 }),
   sad: face({ brow: 1, arch: 0.2, low: 0.12, smile: -1.45 }),
   /** Well, how should he know. */
   unsure: face({ brow: 0.75, arch: 0.5, wry: 0.45, smile: -1.1 }),
-  whistles: face({ arch: 0.45, mouth: 0.22, pucker: 0.9, smile: -0.6 }),
+  whistles: face({ arch: 0.45, mouth: 0.2, pucker: 0.9, smile: -0.6 }),
   /** Fast: narrow eyes, and the wind in his cheeks. */
   wind: face({ shut: 0.34, low: 0.36, brow: -0.4, smile: 0.4, cheeks: 0.3 }),
 }
