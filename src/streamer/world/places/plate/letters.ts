@@ -205,7 +205,9 @@ export const titleActor = (home: Stand): Actor<Title> => ({
         // It has understood what is coming.
         const t = (s.tick - me.hit) / 60
         const shake = 0.05 * Math.min(1, t * 6)
-        place(s, i, o.from, toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0]))), true, true, worn(stand, o.i))
+        const q = toQuat(about(me.way[0] ? [0, 0, 1] : [1, 0, 0], shake * Math.sin(s.tick * 0.9 + o.i), toFrame(o.q, [0, 0, 0])))
+        // Whoever comes at the title aslant is at the next letter before its turn has come: it makes room for him where it stands.
+        place(s, i, past(s, o.from, q, stand.size ?? 1), q, true, true, worn(stand, o.i))
       } else if (s.tick < o.lands) {
         // It follows him, until just before it is down.
         if (o.shoves && o.lands - s.tick > 7) {

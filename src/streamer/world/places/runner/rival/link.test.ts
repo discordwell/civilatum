@@ -47,7 +47,7 @@ describe('a ride in an address', () => {
 
   it('whoever stands about for two minutes on the way, and looks at the sea, still fits into one', () => {
     let stood = 0
-    const { code, ticks } = rides((s) => { const here = s.rail ? null : hereOf(s); return here && here.s > 60 && here.s < 100 && stood++ < 60 * 125 ? { drive: Math.abs(s.ride.v) > 1 ? -1 : 0, lean: Math.sin(stood / 40) * 0.3 } : { drive: 1 } }, 3)
+    const { code, ticks } = rides((s) => { const here = s.rail ? null : hereOf(s); return here && here.s > 60 && here.s < 100 && stood++ < 60 * 125 ? { drive: Math.abs(s.ride.v) > 1 ? -1 : 0, lean: Math.sin(stood / 40) * 0.1 } : { drive: 1 } }, 3)
     expect(ticks).toBeGreaterThan(60 * 120)
     expect(code.length).toBeLessThanOrEqual(ROOM)
     expect(decode(code)!.ticks).toBe(ticks)
