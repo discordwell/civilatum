@@ -56,7 +56,8 @@ function lens(w: World, s: State, idle: number, shape: number, his: Eye): { lens
     if (Math.abs(p[0] - l.at[0]) > l.half[0] || Math.abs(p[1] - l.at[1]) > l.half[1] || Math.abs(p[2] - l.at[2]) > l.half[2]) continue
     const own = l.eye(s, shape, his)
     const eye = own && (l.eye.length > 1 ? own : fitted(own, p, shape))
-    if (eye && (!l.clear || sees(w, s, eye))) return { lens: l, eye }
+    // Lent only while one sees him from there: then it is he who has to stay in sight.
+    if (eye && (!l.clear || sees(w, s, eye))) return { lens: l, eye: l.clear && !eye.on ? { ...eye, on: his.on } : eye }
   }
   return null
 }

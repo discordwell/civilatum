@@ -104,7 +104,7 @@ function used(s: Sink): void {
   // The stamp, a little askew, and not everywhere on the paper.
   const a = -0.07, [c, n] = [Math.cos(a), Math.sin(a)], x = add(mul(front.x, c), front.y, n), y = add(mul(front.y, c), front.x, -n)
   const o = on(20.6, 24.6, THICK / 2 + 0.06)
-  write(s, { o, x, y, z: front.z }, 'DELETED', { high: 1.75, wide: 9.6, seed: 9, fat: 0.95, wobble: 0.2, colour: stamped, stuff: STUFF.folder })
+  write(s, { o, x, y, z: front.z }, 'DELETED', { high: 1.75, wide: 9.6, seed: 9, fat: 0.95, wobble: 0.2, colour: stamped })
   for (const [u, v, w, h] of [[0, 1.5, 5.9, 0.14], [0, -1.5, 5.9, 0.14], [-5.8, 0, 0.14, 1.6], [5.8, 0, 0.14, 1.6]] as const) box(s, { o: add(add(o, x, u), y, v), x, y, z: front.z }, [w, h, 0.02], stamped, STUFF.folder)
   // Between its eyes: somebody meant to look at it once more.
   const nose: Frame = { ...front, o: on(20.4, 15.2, THICK / 2 + 0.09), x: add(mul(front.x, 0.995), front.y, 0.1), y: add(mul(front.y, 0.995), front.x, -0.1) }
@@ -112,7 +112,7 @@ function used(s: Sink): void {
     const p = (u: number, k: number): V3 => atIn(nose, [u * 2.2, 2.2 - k * 1.1, 0.05 + 0.09 * Math.max(0, k - 1.4) ** 2])
     s.quad(p(-1, i + 1), p(1, i + 1), p(1, i), p(-1, i), front.z, mul(pinkish, 1 - i * 0.02), STUFF.paper)
   }
-  write(s, { ...nose, o: atIn(nose, [0, 0.35, 0.09]) }, 'look at later', { high: 0.72, wide: 3.7, lines: 3, seed: 4, colour: dark, stuff: STUFF.paper })
+  write(s, { ...nose, o: atIn(nose, [0, 0.35, 0.09]) }, 'look at later', { high: 0.72, wide: 3.7, lines: 3, seed: 4, colour: dark })
   // Stickers out of a packet of something.
   disc(3.9, 4.4, 2.5, THICK / 2 + 0.05, cream)
   disc(3.9, 4.4, 2.25, THICK / 2 + 0.07, hex(0x3b8fc4))
@@ -139,13 +139,13 @@ function stuffed(s: Sink): void {
     for (let i = 0; i < 6; i++) { const y = h * (0.72 - i * 0.28), p = (u: number, v: number): V3 => atIn(g, [u * w * 0.92, y + v * 0.045, 0]); s.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), g.z, hex(0x9ab0c9), STUFF.paper) }
   }
   ruled(chart, 4, 4.4)
-  write(s, { ...back(chart), o: atIn(back(chart), [0, 1.2, 0.03]) }, 'other side', { high: 1.5, wide: 6.8, lines: 2, seed: 3, colour: stamped, stuff: STUFF.paper })
+  write(s, { ...back(chart), o: atIn(back(chart), [0, 1.2, 0.03]) }, 'other side', { high: 1.5, wide: 6.8, lines: 2, seed: 3, colour: stamped })
   // It went well for a while.
   for (const [i, k] of [0.5, 0.9, 1.5, 2.1, 0.25].entries()) face(chart, -2.6 + i * 1.3, -0.4 + k, 0.42, k, i === 4 ? stamped : hex(0x4f8fc4), STUFF.paper)
   const photo = sheet(36.6, 0.2, 4.6, 1.2, 3.1, 3.5, hex(0xe9e4d8), STUFF.gloss)
   face(photo, 0, 0.55, 2.7, 2.4, hex(0x6fb4dc), STUFF.gloss)
   face(photo, 0, -1.2, 2.7, 0.65, hex(0x74a85a), STUFF.gloss)
-  write(s, { ...back(photo), o: atIn(back(photo), [0, 0.9, 0.03]) }, 'me (blurry)', { high: 0.9, wide: 5, lines: 2, seed: 8, colour: dark, stuff: STUFF.gloss })
+  write(s, { ...back(photo), o: atIn(back(photo), [0, 0.9, 0.03]) }, 'me (blurry)', { high: 0.9, wide: 5, lines: 2, seed: 8, colour: dark })
   ruled(sheet(26.3, 0.07, 3.9, 2.1, 4.4, 4, hex(0xb9a37e), STUFF.card), 4.4, 4)
   ruled(sheet(3.4, -0.1, 2.6, 2.4, 3, 4, hex(0xc7d6de), STUFF.paper), 3, 4)
   ruled(sheet(31.8, -0.16, 3.1, 1.9, 2.6, 4, hex(0xe7c9cf), STUFF.paper), 2.6, 4)

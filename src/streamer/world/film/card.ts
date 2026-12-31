@@ -324,7 +324,7 @@ export function drawCard(card: Card, sink: Sink, s: State, n: number, shape: num
   // Written letter by letter, as he does it.
   for (const { text, high, top, from, colour } of lines) {
     const now = text.slice(0, Math.max(0, Math.ceil((n - from) * 1.6)))
-    if (now.trim()) write(sink, { ...down, o: atIn(down, [-measure(text, { high }).w / 2, top, 0.1]) }, now, { high, colour, middle: false, seed: 4, wobble: 0.7, fat: 0.62 })
+    if (now.trim()) write(sink, { ...down, o: atIn(down, [-measure(text, { high }).w / 2, top, 0.1]) }, now, { high, colour, middle: false, seed: 4, wobble: 0.7, fat: 0.62, stuff: STUFF.flat })
   }
   confetti(sink, add(s.ride.at, [0, 1, 0], 4.2), clamp((n - HIS) / 110), 11, 34)
 }

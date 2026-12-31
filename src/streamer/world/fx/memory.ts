@@ -44,11 +44,14 @@ export interface Fx {
 export const COLD = 3.4
 
 /** Something soft that is there for one picture only: whoever knows anew each time where it is says it while the picture is being gathered (isle/pocket/smoke.ts). `way`: it is a streak, and this is half of it.
- * `torn`: it is no cloud but water, which tears into rags and drops the less `thick` it is, and is as long as its `way`. */
-export interface Soft { at: V3; size: number; tint: RGB; thick: number; odd: number; way?: V3; torn?: boolean }
+ * `kind`: `water` tears into rags and drops the less `thick` it is, and is as long as its `way`; a `flake` is a bit of paper or a petal, `way` half its length and `odd` how far it has turned about that; `rain` is a drop
+ * that falls along its `way`. */
+export interface Soft { at: V3; size: number; tint: RGB; thick: number; odd: number; way?: V3; kind?: 'water' | 'flake' | 'rain' }
 const softs: Soft[] = []
 export const soft = (p: Soft): void => void softs.push(p)
 export const softNow = (): readonly Soft[] => softs
+/** What somebody whose drawing is kept has said when he was drawn (land/kept.ts): said again. */
+export const softAgain = (all: readonly Soft[]): void => void softs.push(...all)
 /** The next picture begins. */
 export const softOver = (): void => void (softs.length = 0)
 /** Seconds the shape he has left stays there. */

@@ -1,10 +1,11 @@
 // A prop in all its shapes: as it is drawn near by, plain for whoever is far away, and for a tree with more or fewer leaves.
-import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
+import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { Distant } from '../../roll/props/kit'
 import { fleshed } from '../cast/craft/flesh'
 import { BEVEL } from '../land/blocks'
 import type { Prop } from '../types'
 import { boughs, grows, leaves, under, type Boughs, type Thick } from './crown'
+import { writings, type Writing } from './reading'
 
 /** From so many times its size away its plain version will do. */
 const PLAIN = 13
@@ -20,6 +21,10 @@ export interface Shaped {
   /** How large it is round a point of its axis, and how high that lies. */
   r: number
   middle: number
+  /** The box round it: its middle, and half its sides. */
+  box: { mid: V3; half: V3 }
+  /** What is written on it. */
+  says: Writing[]
 }
 /** Where leaves begin in the mesh, and how far along its leaf each of those corners lies. */
 export type Tips = [at: number, tip: Float32Array][]
@@ -42,15 +47,18 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
     const plain = fleshed(s, 2)
     lay(plain.data.subarray(0, plain.n))
   })
-  let [reach, low, high] = [0, Infinity, -Infinity]
+  let [reach, low, high] = [0, Infinity, -Infinity], [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]
   for (let i = near[0] * FLOATS; i < mesh.n; i += FLOATS) {
     const [x, y, z] = [mesh.data[i]!, mesh.data[i + 1]!, mesh.data[i + 2]!]
     low = Math.min(low, y)
     high = Math.max(high, y)
     reach = Math.max(reach, x * x + z * z)
+    ;[x0, x1, z0, z1] = [Math.min(x0, x), Math.max(x1, x), Math.min(z0, z), Math.max(z1, z)]
   }
   const middle = near[1] ? (low + high) / 2 : 0
   const r = near[1] ? Math.sqrt(reach + ((high - low) / 2) ** 2) : 0
+  const box: Shaped['box'] = near[1] ? { mid: [(x0 + x1) / 2, middle, (z0 + z1) / 2], half: [(x1 - x0) / 2, (high - low) / 2, (z1 - z0) / 2] } : { mid: [0, 0, 0], half: [0, 0, 0] }
+  const says = writings(mesh.data, near[0] * FLOATS, (near[0] + near[1]) * FLOATS)
   const far = run(() => {
     const s = new Distant()
     ;(prop.far ?? prop.draw)(s)
@@ -65,8 +73,8 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
   })
   const shape = ([first, n]: readonly [number, number], upto = Infinity, and?: Shape['and']): Shape => ({ first, n, upto, and })
   const wood = boughs(mesh.data, ...near)
-  if (middling) return { r, middle, shapes: [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(middling, r ? between.upto / r : 0), shape(far)] }
-  if (!grows(wood)) return { r, middle, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(far)] : [shape(near)] }
+  if (middling) return { r, middle, box, says, shapes: [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(middling, r ? between.upto / r : 0), shape(far)] }
+  if (!grows(wood)) return { r, middle, box, says, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(far)] : [shape(near)] }
   yield
   const { needles } = prop
   const body = run(() => lay(under(mesh.data, ...near, 0.07 + r * 0.012)))
@@ -80,5 +88,5 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
   const half = yield* leafed(wood, { every: 2, long: 1.3, round: false, needles })
   const plain = boughs(mesh.data, ...far)
   const few = yield* leafed(plain, { every: Math.max(2, Math.min(SPARSE.every, Math.round(plain.area / SPARSE.metres))), long: r < BUSH ? 1.7 : 2.1, round: false, needles })
-  return { r, middle, shapes: [shape(body, LEAFY[0], all), shape(body, LEAFY[1], half), shape(far, LEAFY[2] * Math.max(1, BUSH / r), few), shape(far)] }
+  return { r, middle, box, says, shapes: [shape(body, LEAFY[0], all), shape(body, LEAFY[1], half), shape(far, LEAFY[2] * Math.max(1, BUSH / r), few), shape(far)] }
 }

@@ -2,7 +2,7 @@
 // picture after the world and he are in it, and before the lens looks at it (paint.ts): thin where it touches something, never before his face.
 import type { V3 } from '../../deadwatch/ending/mesh'
 import { fxOf, softNow, type Fx } from '../fx/memory'
-import type { State } from '../types'
+import type { Cone, State } from '../types'
 import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
 import { AIR } from './light'
@@ -10,8 +10,15 @@ import { BLOTS } from './marks'
 import { MELT, MELTS, MELT_VERTEX, smear } from './melt'
 import { LIGHT } from './shade'
 
+/** What it is stands in its own number, two and two: a cloud or the wind, water, a flake, light in the air, rain. */
+const KINDS = `
+const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4;
+`
+const KIND = { water: 2, flake: 4, shaft: 6, rain: 8 } as const
+
 const VERTEX = `
 ${AIR}
+${KINDS}
 layout(location=0) in vec4 where;  // its middle, and how large
 layout(location=1) in vec4 paint;  // its colour, and how thick
 layout(location=2) in vec4 way;    // the way it rushes, and its own number
@@ -21,6 +28,7 @@ uniform vec3 right, up;
 uniform highp sampler2DShadow nearShade;
 out vec2 q;
 out vec4 tint;
+out vec3 lies;
 out float deep, sun, odd, big, rushes;
 void main(){
   int corner=int(nth+.5);
@@ -28,10 +36,18 @@ void main(){
   vec3 a=right, b=up;
   // How long it is for its width; 0: it is round.
   rushes=length(way.xyz)/where.w;
+  lies=vec3(0.,1.,0.);
   if(rushes>0.){
     a=way.xyz/where.w;
     vec3 side=cross(way.xyz,where.xyz-eye);
     b=side/max(length(side),1e-5);
+    if(int(way.w*.5)==FLAKE){
+      // It does not turn to the eye: it turns about its own length.
+      vec3 u=way.xyz/length(way.xyz), s0=normalize(cross(u,abs(u.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), t0=cross(s0,u);
+      float r=fract(way.w)*6.2832;
+      b=s0*cos(r)+t0*sin(r);
+      lies=cross(u,b);
+    }
   }
   gl_Position=vp*vec4(where.xyz+(a*q.x+b*q.y)*where.w,1.);
   vec3 s=(sunNear*vec4(where.xyz+vec3(0.,.2,0.),1.)).xyz;
@@ -42,8 +58,10 @@ void main(){
 
 const FRAGMENT = `
 ${AIR}
+${KINDS}
 in vec2 q;
 in vec4 tint;
+in vec3 lies;
 in float deep, sun, odd, big, rushes;
 uniform highp sampler2D depth;
 uniform sampler2DArray marks;
@@ -65,9 +83,45 @@ void water(float world){
   vec3 light=glow*sun*(.5+.3*over+.75*through*through*(1.-.5*white))+shade*(.85+.35*over);
   color=vec4(packed(mix(vec3(.3,.68,.74),lin(tint.rgb),white)*light*(.86+.24*lace)),a*mix(.72,.97,white));
 }
+/** A bit of paper or a petal: folded along its middle, so that it has a light half and a dark one, cut round by hand, and its edge lets the light through. */
+void flake(float world){
+  vec2 p=vec2(q.x,q.y+.16*sin(q.x*2.4+tint.g*9.));
+  float d=pow(p.x*p.x*p.x*p.x+p.y*p.y*p.y*p.y,.25), edge=1.-smoothstep(.62,.98,d);
+  float a=edge*tint.a*step(deep,world+big)*smoothstep(.6,2.2,deep);
+  if(a<.01) discard;
+  vec3 n=normalize(lies+.45*sign(q.y)*cross(lies,vec3(.3,.9,.3)));
+  float l=abs(dot(n,key)), fold_=smoothstep(-.12,.12,q.y);
+  vec3 c=lin(tint.rgb)*mix(vec3(.62,.56,.66),vec3(1.06,1.03,.98),fold_);
+  color=vec4(packed(c*(glow*sun*(.22+.62*l+.3*(1.-edge))+shade*(.72+.2*n.y))),a);
+}
+/** A drop on its way down: a bright head and a pale tail, both of the sky that is behind it and of the sun that comes through it. */
+void rain(float world){
+  float x=1.-q.y*q.y, head=smoothstep(.1,.8,q.x);
+  float a=x*x*(1.-smoothstep(.72,1.,abs(q.x)))*mix(.34,.95,head)*tint.a*step(deep,world)*smoothstep(1.2,3.,deep);
+  if(a<.01) discard;
+  float through=max(dot(ahead,key),0.);
+  color=vec4(packed(lin(tint.rgb)*(shade*mix(.9,1.5,head)+low*.25+glow*sun*(.16+.5*through*through)*(.4+head))),a);
+}
+/** Light one sees in the air: a cone, wide at the ground, that is brightest in its middle and under its lamp, with dust that goes slowly up in it. */
+void shaft(float world){
+  float up=q.x*.5+.5, x=abs(q.y)/mix(1.,.2,up);
+  if(x>=1.) discard;
+  float body=1.-x*x;
+  vec2 p=vec2(q.y*big*.42+.13*sin(time*.2+up*3.),q.x*rushes*big*.3-time*.045);
+  float dust=texture(marks,vec3(p,${BLOTS}.)).r*.6+texture(marks,vec3(p.yx*3.1+.4,${BLOTS}.)).g*.4;
+  float a=body*sqrt(body)*mix(.5,1.,up)*smoothstep(0.,.16,up)*(1.-smoothstep(.8,1.,up))*(.82+.34*dust);
+  a*=tint.a*clamp((world-deep)/(big*1.6)+.5,0.,1.)*smoothstep(1.5,5.,deep);
+  if(a<.004) discard;
+  // As dust in a lamp is: its colour, and never white.
+  color=vec4(packed(tint.rgb/max(max(tint.r,tint.g),max(tint.b,.01))*min(2.,.6+max(tint.r,tint.b))),min(a,.9));
+}
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
-  if(odd>1.5) { water(world); return; }
+  int kind=int(odd*.5+.001); // what is handed from corner to corner is a hair less now and then
+  if(kind==WATER) { water(world); return; }
+  if(kind==FLAKE) { flake(world); return; }
+  if(kind==SHAFT) { shaft(world); return; }
+  if(kind==RAIN) { rain(world); return; }
   if(rushes>0.){
     // Whoever wants no sweeps (calm) gets none of it.
     color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*(1.-smoothstep(.2,1.,abs(q.x)))*step(deep,world));
@@ -171,7 +225,7 @@ export function puffs(gl: GL) {
   const d = new Float32Array(SOFT * MOST), g = new Float32Array(MELTS * 6 * 170)
 
   /** All that is in the air, the farthest first. */
-  function gather(fx: Fx, s: State, view: View): number {
+  function gather(fx: Fx, s: State, view: View, cones: readonly Cone[]): number {
     const far = (p: readonly number[]): number => (p[0]! - view.at[0]) * view.ahead[0] + (p[1]! - view.at[1]) * view.ahead[1] + (p[2]! - view.at[2]) * view.ahead[2]
     const his = far(s.ride.at), face = [s.ride.at[0], s.ride.at[1] + 2.7, s.ride.at[2]]
     /** Metres from the line on which one sees his face, at its own distance. */
@@ -181,11 +235,16 @@ export function puffs(gl: GL) {
       if (n >= MOST) return
       d.set([at[0]!, at[1]!, at[2]!, size, c[0]!, c[1]!, c[2]!, thick, way[0]!, way[1]!, way[2]!, odd], n++ * SOFT)
     }
+    // Light in the air is behind all that floats in it.
+    for (const { at: [x, y, z], r, high, hue, air } of cones) {
+      const mid = [x, y + high / 2, z], k = far(mid), clear = k < his - 0.5 ? Math.min(1, Math.max(0, beside(mid, k) - r * 0.6)) : 1
+      if (air * clear > 0.02) put(mid, r * 1.12, hue, air * clear, [0, high / 2, 0], KIND.shaft)
+    }
     const list = [...fx.puffs, ...softNow()].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
       if (!('born' in p)) {
         // Large and thick, and so it gives way only where it would lie on his face.
-        put(p.at, p.size, p.tint, k < his ? p.thick * Math.min(1, Math.max(0.12, beside(p.at, k) - p.size * 0.6)) : p.thick, p.way ?? [0, 0, 0], p.odd + (p.torn ? 2 : 0))
+        put(p.at, p.size, p.tint, k < his ? p.thick * Math.min(1, Math.max(0.12, beside(p.at, k) - p.size * 0.6)) : p.thick, p.way ?? [0, 0, 0], p.odd + (p.kind ? KIND[p.kind] : 0))
         continue
       }
       const u = (s.tick - p.born) / p.life
@@ -237,9 +296,9 @@ export function puffs(gl: GL) {
   }
 
   return {
-    draw(from: Shades, s: State, view: View, screen: Target) {
+    draw(from: Shades, s: State, view: View, screen: Target, cones: readonly Cone[] = []) {
       const fx = fxOf(s)
-      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
+      if (!fx || (!fx.puffs.length && !fx.ruts.length && !fx.melt.length && !softNow().length && !cones.length && !fx.now && Math.abs(s.ride.v) < WIND.from)) return
       const k = (made ??= make())
       const strokes = from.tiles()
       // The same picture without its depth: that is read here.
@@ -287,7 +346,7 @@ export function puffs(gl: GL) {
         send(k.flat, g, n * FLOOR)
         gl.drawArrays(gl.TRIANGLES, 0, n)
       }
-      const n = gather(fx, s, view)
+      const n = gather(fx, s, view, cones)
       if (n) {
         begin(k.air)
         bindTexture(gl, 3, from.sharp.depth)

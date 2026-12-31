@@ -313,6 +313,10 @@ void main(){
     lit+=glow*spark*2.6*sun*(1.-smoothstep(9.,26.,far));
   }
 #endif
+#if AS_TRASH
+  // No streak on the floor is brighter than he is, however low the sun stands; only sand may be as pale as sand is.
+  if(!raw&&id!=3.){ float b=bright(lit)*film.x; if(b>.44) lit*=(.44+.16*(1.-exp((.44-b)*3.)))/b; }
+#endif
   lit=marked(rung(running(lit,ahead),P),P);
   float gone=left<0.?dropped(vec3(P.x,0.,P.z),left):-1.;
   if(gone>0.){

@@ -28,7 +28,7 @@ export type Floor =
 export interface Paint { floor: Floor; tint?: RGB }
 
 /** The tenth number of a Sink's corner: how the painter lights a surface. The first five are the oldest, 6 to 9 are free, 10 to 19 are the pale ones; from 50 on it keeps its colour where
-/** The tenth number of a Sink's corner: how the painter lights a surface. 7 to 9 are free, 10 to 19 are pale ones; from 50 on it keeps its colour where
+/** The tenth number of a Sink's corner: how the painter lights a surface. 9 is free, 10 to 19 are pale ones; from 50 on it keeps its colour where
  * the place is still a plan (draw/kept.ts). */
 export const STUFF = {
   matt: 0, gloss: 1, cheese: 2, flat: 3, water: 4,
@@ -54,6 +54,8 @@ export const STUFF = {
   liner: 47, marker: 48, rubber: 49,
   /** A sheet of ice on the ground (hats/works/voice.ts), only for what moves: the length of the normal is how far from its edge one is, 0 to 1. */
   ice: 6,
+  /** What somebody has written on something (signs/hand.ts), dark, and light: like `flat` and like `matt`, but one of them at a time can be read, and the others are pale (draw/reading.ts). */
+  written: 7, chalked: 8,
 } as const
 type Stuffs = typeof STUFF
 /** Two that have the same number: there must be none (2026-12-30: two builders each took 43, the merge was clean, and the ice was as white as paper). */
@@ -468,6 +470,8 @@ export interface Actor<S = unknown> {
   hides?(me: S): readonly Body[]
   /** He ran into body number `i` this tick, at `hard` metres a second. */
   hit?(me: S, i: number, hard: number, s: State, w: World): void
+  /** The light that falls on it from above now, in a cone (draw/cones.ts): over what can be picked up, and under the masts of the stunt lot. By isle/finds.ts, read by draw/light.ts and draw/puffs.ts. */
+  lights?(me: S, s: State): readonly Cone[]
   /** The light it throws over the ground now, as headlights do. By places/exit, read by draw/light.ts. */
   shines?(me: S, s: State): readonly Beam[]
   /** Very many of one thing that move, for each 12 numbers of a frame, sized: the painter draws them as copies. */
@@ -1098,6 +1102,9 @@ export interface Look {
 }
 /** A sheet: its middle, to its right, its way up, and half its sides; and a ball beside it. Whatever is nearer than the sheet, but for him, is not drawn where it lies before it, and goes thin before the ball. */
 export interface Hung { /** How much of all this there is, 0 to 1. */ much: number; at: V3; x: V3; y: V3; half: readonly [number, number]; hand: { at: V3; r: number } | null }
+/** Light that falls from straight above: the middle of its pool on the ground and how wide that is, how high over it the lamp hangs, how bright it is (light, not paint: 1 is white paper, and
+ * the sun is 2 to 3), and how much of it one sees in the air, 0 to 1. */
+export interface Cone { at: V3; r: number; high: number; hue: RGB; air: number }
 export interface Beam { at: V3; way: readonly [x: number, z: number]; reach: number }
 /** Copies of one thing, for each 12 numbers of a frame, sized. */
 export interface Many { prop: Prop; at: Float32Array; n: number }

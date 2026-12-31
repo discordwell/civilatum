@@ -1,6 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
 import type { Eye, Hung, Look, Painter, Shot, State, Style, World } from '../types'
@@ -15,6 +16,7 @@ import { TINY } from './moving'
 import { ROWS } from './old'
 import { BEST, easing } from './pace'
 import { below, cropped } from './pools'
+import { reads, type Writing } from './reading'
 import { rushing, type Rush } from './rush'
 import { shadows, TEXELS } from './shadows'
 import { FAR, OVER, PLAINER, type Counted, type Much } from './still'
@@ -392,7 +394,14 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const [ax, az] = [eye.at[0] + view.ahead[0] * 22, eye.at[2] + view.ahead[2] * 22]
     // It shows the light: when that has turned or the colour has run on, it looks again.
     const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
-    const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over }
+    // The old games have a writing on everything, and that is their joke: only here it is one at a time.
+    const reading = style === 'trash' ? reads(w, s, view, function* (): Generator<Writing> {
+      yield* k.map!.blocks.says
+      yield* k.map!.copies.says()
+      yield* k.map!.loose.says(0.9)
+      yield* k.live.says()
+    }) : undefined
+    const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     dark.draw((what, vp, much, moving, piece) => standing(what, k, dark.flat, vp, eye.at, much, moving, k.wind.calm, piece), was)
     if (again && set.above) {
@@ -421,7 +430,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // Out of the lens nobody sees a single leaf.
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, plain: much.plain / 2 } : much, meadow, old, over)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
-    if (!old) k.puffs.draw(k, s, view, k.screen)
+    if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft)
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]

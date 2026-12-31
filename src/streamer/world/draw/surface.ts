@@ -9,7 +9,9 @@ import { AIR, MOST_PLACES } from './light'
 import { FOLIAGE, HATCH, TILES } from './marks'
 import { STEP, TIP } from './gpu'
 import { MATTER } from './matter'
+import { UNREAD } from './reading'
 import { COMMON } from './shade'
+import { WHOLE } from './way'
 import { WIND } from './wind'
 
 /** `#if`s in the shaders ask for a style by these. */
@@ -25,6 +27,7 @@ layout(location=2) in vec4 tint;
 #ifdef COPY
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
+uniform vec3 boxMid, boxHalf; // the box round it, as it is drawn
 #endif
 #ifdef LIVE
 layout(location=3) in float stuff;
@@ -38,9 +41,12 @@ uniform float behind; // drawn as if he stood so many metres nearer: for what on
 #endif
 ${WIND}
 ${TIP}
+#ifdef COPY
+${WHOLE}
+#endif
 out vec3 P,N,C,Q,M;
 flat out vec3 O; // where the foot of a copy stands
-flat out float S,W,own;
+flat out float S,W,own,gone_; // gone_: so much of it is out of his way, 0 to 1 (way.ts)
 out float L;
 flat out vec4 D;
 out vec4 on; // where on its quad: metres along and across, and how long and wide that is; 0 for what has none (gpu.ts, pack)
@@ -68,7 +74,7 @@ void main(){
   S=floor(tint.a*255.+.5);
   if(S==2.) C=C*2.-1.;
 #endif
-  W=-1.; L=-1.;
+  W=-1.; L=-1.; gone_=0.;
   O=vec3(1e6);
 #ifdef COPY
   int i=int(which);
@@ -107,6 +113,7 @@ void main(){
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
   O=o;
+  gone_=whole(whither(o+ax*boxMid.x+ay*boxMid.y+az*boxMid.z),ax*boxHalf.x,ay*boxHalf.y,az*boxHalf.z);
   p.y+=swell(o.xz)*1.5;
 #elif !defined(LIVE)
   D=place<-.5?vec4(0.,0.,0.,1.):spots[int(place)];
@@ -180,7 +187,7 @@ export const FRAGMENT = `
 ${AIR}
 in vec3 P,N,C,Q,M;
 flat in vec3 O;
-flat in float S,W,own;
+flat in float S,W,own,gone_;
 in float L;           // along a leaf; less than nothing: no leaf
 flat in vec4 D;
 in vec4 on;
@@ -196,6 +203,7 @@ ${COMMON}
 ${MATTER}
 ${CHEESE}
 ${CARDBOARD}
+${UNREAD}
 void main(){
   float K=S, pale=0.;
   // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
@@ -209,9 +217,10 @@ void main(){
   if(whole) K-=100.;
   bool kept=K>49.5;
   if(kept) K-=50.;
-  bool liner=K==LINER, marker=K==MARKER;
+  bool liner=K==LINER, marker=K==MARKER, written=marker||K==WRITTEN||K==CHALKED;
   if(liner) K=CARD;
-  if(marker) K=FLAT;
+  if(marker||K==WRITTEN) K=FLAT;
+  if(K==CHALKED) K=MATT;
   // Under every picture lie the checks of nothing. From below there is nothing to be seen of them either.
 #ifdef CUT
   if(piece>0&&K>36.5&&K<39.5) discard;
@@ -289,17 +298,21 @@ void main(){
   }
 #endif
 #ifndef HERO
-  float gone=airy>.5||leafy?thinned(P):0.;
+#ifdef COPY
+  float gone=gone_;
+#else
+  // What is there once, or drawn by hand, has no hole cut into it: one sees him through it (paint.ts).
+  float gone=0.;
+#endif
+#if !AS_OLD
+  // One thing to read at a time. Without samples a letter is there or it is not: there all of them are.
+  if(written&&film.y>.5) gone=max(gone,unread(P));
+#endif
   if(wire){
     // In the climb the basket is open between him and the eye; out there its wires only go thin where they would hide him.
     float l=max(length(heart.xyz-eye),.01);
     gone=max(thinned(P),heart.w>1.?(heart.w-1.)*smoothstep(.1,.8,l-dot(P-eye,heart.xyz-eye)/l):0.);
   }
-#ifdef COPY
-  // Where the eye stops looking through a loose toy, taper the cut. An angled face across
-  // this plane (the H in CHEESE) would otherwise have a straight dark slash across it.
-  else if(gone>0.&&K==GLOSS) gone*=smoothstep(1.35,2.05,length(heart.xyz-eye)-far);
-#endif
 #ifdef CUT
   if(hung[0].w>0.&&!screen_&&!arrow_){
     gone=max(gone,dodges(P));
@@ -310,15 +323,12 @@ void main(){
   }
 #endif
   if(gone>0.){
-    ivec2 b=ivec2(gl_FragCoord.xy);
-    int m=((b.x&1)<<1|((b.x^b.y)&1))*4+(((b.x>>1)&1)<<1|(((b.x>>1)^(b.y>>1))&1));
-    float grid_=(float(m)+.5)/16.;
+    // In four steps, for each pixel has four samples, and never between two of them: that would be dots.
 #if AS_OLD
-    if(gone>grid_) discard;
+    if(gone>.5) discard;
 #else
-    // Four samples a pixel can each be there or not; between two steps the pattern decides.
-    if(film.y<.5){ if(gone>grid_) discard; }
-    else { cover=floor((1.-gone)*4.+grainy())*.25; if(cover<=0.) discard; }
+    if(film.y<.5){ if(gone>.5) discard; }
+    else { cover=floor((1.-gone)*4.+.5)*.25; if(cover<=0.) discard; }
 #endif
   }
 #endif
@@ -506,6 +516,9 @@ void main(){
     else
 #endif
     c=mix(c,vec3(bright(c)),.05)+.008;
+#ifndef HERO
+    if(!screen_&&!arrow_&&!storm&&K!=FLAT) c=yields(c,P);
+#endif
   }
 #if !AS_OLD
   if(K==LEAVES&&!raw){
@@ -582,6 +595,10 @@ void main(){
   }
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.);
+#ifndef HERO
+  // No lamp outshines him either while he is under it.
+  if(K==GLOW) lit*=mix(.55,1.,smoothstep(6.,10.,length(P-foot.xyz)));
+#endif
   if(screen_){
     lit=c/film.x*1.08;
     // Glass: at its upper edge the sky lies in it.

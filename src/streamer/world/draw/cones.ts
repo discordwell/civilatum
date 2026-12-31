@@ -1,0 +1,48 @@
+// Light that falls from above in a cone. What can be picked up hangs in a small warm one, and the masts of the stunt lot lay three wide white ones on the floor. It is light and no paint: it lies on
+// the ground, on the grass, on the thing itself and on him when he goes through it. What one sees of it in the air is laid over the picture with the other soft things (puffs.ts).
+import type { Cone, State, World } from '../types'
+
+/** So many at once, the nearest to him; and metres from him at which they begin to pale, and at which they are gone. */
+export const MOST_CONES = 6
+const PALES = 70, GONE = 95
+
+const none: readonly Cone[] = []
+let last: { s: State; tick: number; all: readonly Cone[] } | null = null
+
+/** Those round him now, the nearest first. */
+export function conesOf(w: World, s: State): readonly Cone[] {
+  if (last?.s === s && last.tick === s.tick) return last.all
+  const [x, , z] = s.fall?.him.at ?? s.ride.at, near: [number, Cone][] = []
+  for (const a of w.actors) {
+    const me = s.cast[a.id]
+    if (!a.lights || me === undefined) continue
+    for (const c of a.lights(me, s)) {
+      const far = Math.max(0, Math.hypot(c.at[0] - x, c.at[2] - z) - c.r)
+      if (far < GONE) near.push([far, c])
+    }
+  }
+  const all = near.length ? near.sort((a, b) => a[0] - b[0]).slice(0, MOST_CONES).map(([far, c]): Cone => {
+    const k = Math.min(1, (GONE - far) / (GONE - PALES))
+    return k === 1 ? c : { ...c, hue: [c.hue[0] * k, c.hue[1] * k, c.hue[2] * k], air: c.air * k }
+  }) : none
+  last = { s, tick: s.tick, all }
+  return all
+}
+
+/** What they throw on a point that looks that way. `cones`: the pool's middle, how wide it is (0: no more of them); the light, how high the lamp hangs. */
+export const CONED = `
+vec3 coned(vec3 c, vec3 p, vec3 n){
+  vec3 sum=vec3(0.);
+  for(int i=0;i<${MOST_CONES};i++){
+    vec4 a=cones[i*2], b=cones[i*2+1];
+    if(a.w<=0.) break;
+    vec3 d=p-a.xyz;
+    float up=d.y/b.w;
+    if(up>1.||d.y<-1.5||abs(d.x)>a.w*1.3||abs(d.z)>a.w*1.3) continue;
+    float r=length(d.xz)/(a.w*(1.-.8*clamp(up,0.,1.)));
+    vec3 to=vec3(-d.x,b.w-d.y,-d.z);
+    // Its rim is soft, and there is a little more of it in the middle.
+    sum+=b.rgb*(1.-smoothstep(.62,1.12,r))*(1.-.3*r)*(.3+.7*max(dot(n,to)/max(length(to),.01),0.));
+  }
+  return c*sum;
+}`

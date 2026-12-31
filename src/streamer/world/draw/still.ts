@@ -6,7 +6,8 @@ import { type Block, type Copies, type Quat, type State, type World } from '../t
 import { sees, seesBox, type Planes } from './eye'
 import { corners, grid, pack, PACKED, type GL, type Pass } from './gpu'
 import { MOST_PLACES } from './light'
-import { shaped, type Shape, type Tips } from './shapes'
+import { joined, placed, writings, type Writing } from './reading'
+import { shaped, type Shape, type Shaped, type Tips } from './shapes'
 
 /** Metres a thing is still drawn at for each metre of its size. */
 export const SEEN = 95
@@ -21,8 +22,10 @@ export interface Counted { triangles: number; calls: number }
 /** All the triangles of the map that are there once. */
 export function blocks(gl: GL, list: readonly Block[]) {
   const made: ({ vao: WebGLVertexArrayObject; vbo: WebGLBuffer; n: number } | null)[] = list.map(() => null)
+  const says: Writing[] = []
   const make = (i: number) => {
     const { data } = list[i]!
+    says.push(...writings(data, 0, data.length))
     const vao = gl.createVertexArray()!, vbo = gl.createBuffer()!
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
@@ -31,6 +34,8 @@ export function blocks(gl: GL, list: readonly Block[]) {
     return (made[i] = { vao, vbo, n: data.length / FLOATS })
   }
   return {
+    /** All that is written on them, as far as they are on the card. */
+    says,
     *load(): Generator<void> {
       for (let i = 0; i < list.length; i++) {
         made[i] ?? make(i)
@@ -64,7 +69,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
 /** Texels a copy takes in the picture of frames, and copies in a row of it. */
 const ROW = 256
 
-interface Kind { airy: boolean; shapes: Shape[]; from: number; n: number; r: number; middle: number; seen: number; stands: Stand[] }
+interface Kind { airy: boolean; shapes: Shape[]; from: number; n: number; r: number; middle: number; box: Shaped['box']; says: Writing[]; seen: number; stands: Stand[] }
 /** Copies side by side, asked together whether anybody sees them: numbers `from` to `to`, the ball round all of them, and the largest one's size. */
 interface Stand { from: number; to: number; x: number; y: number; z: number; r: number; largest: number }
 /** Metres of a square in which they are asked together, and how many at the most. */
@@ -118,14 +123,14 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
     let from = 0
     const tips: Tips = []
     for (const { prop, at, n, place } of list) {
-      const { shapes, r, middle } = yield* shaped(mesh, prop, tips)
+      const { shapes, r, middle, box, says } = yield* shaped(mesh, prop, tips)
       const order = sideBySide(at, n)
       order.forEach((old, i) => {
         const f = (from + i) * 16
         frames.set(at.subarray(old * 15, old * 15 + 15), f)
         frames[f + 15] = whose(place[old]!)
       })
-      const kind: Kind = { airy: !prop.solid, shapes, from, n, r, middle, seen: prop.seen ?? 0, stands: [] }
+      const kind: Kind = { airy: !prop.solid, shapes, from, n, r, middle, box, says, seen: prop.seen ?? 0, stands: [] }
       kinds.push(kind)
       for (let i = from; i < from + n; i++) encircle(kind, i)
       if (stays) for (let i = from, begun = from; i < from + n; i++) {
@@ -166,9 +171,16 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
     if (loading) while (!loading.next().done);
     loading = null
   }
+  /** All that is written on the copies where they stand at first; `gap`: how far apart what belongs together may be (joined). */
+  let said: Writing[] | null = null
+  const says = (gap = 0.35): readonly Writing[] => {
+    if (loading) return []
+    return (said ??= joined(kinds.flatMap((k) => k.says.flatMap((o) => Array.from({ length: k.n }, (_, i) => placed(o, frames, (k.from + i) * 16)))), gap))
+  }
   const runs: number[] = []
-  const airy: boolean[] = []
+  const kindOf: Kind[] = []
   return {
+    says,
     *load(): Generator<void> {
       while (loading && !loading.next().done) yield
       loading = null
@@ -211,7 +223,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
     draw(p: Pass, see: Planes, eye: V3, { plain, seen }: Much, cost: Counted, most = Infinity) {
       if (!all) return
       finish()
-      runs.length = airy.length = 0
+      runs.length = kindOf.length = 0
       let n = 0
       for (const k of kinds) {
         const { shapes } = k, reach = (k.seen || k.r * SEEN) * seen, end = k.from + Math.min(k.n, most)
@@ -235,10 +247,10 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
           for (let i = 0; i < some; i++) if (which[i] === q) chosen[n++] = who[i]!
           if (n === begun) continue
           runs.push(first, many, begun, n - begun)
-          airy.push(k.airy)
+          kindOf.push(k)
           if (!and) continue
           runs.push(...and, begun, n - begun)
-          airy.push(k.airy)
+          kindOf.push(k)
         }
       }
       if (!n) return
@@ -246,9 +258,14 @@ export function copies(gl: GL, list: readonly Copies[], stays = false) {
       gl.bindBuffer(gl.ARRAY_BUFFER, list_)
       if (room < n) gl.bufferData(gl.ARRAY_BUFFER, (room = Math.ceil(n * 1.5)) * 4, gl.STREAM_DRAW)
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
-      const thin = p.at('airy')
+      const thin = p.at('airy'), [mid, half] = [p.at('boxMid'), p.at('boxHalf')]
       for (let i = 0; i < runs.length; i += 4) {
-        if (thin) gl.uniform1f(thin, +airy[i / 4]!)
+        const k = kindOf[i / 4]!
+        if (thin) gl.uniform1f(thin, +k.airy)
+        if (half) {
+          gl.uniform3fv(mid, k.box.mid)
+          gl.uniform3fv(half, k.box.half)
+        }
         const [first, count, from, many] = [runs[i]!, runs[i + 1]!, runs[i + 2]!, runs[i + 3]!]
         gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, from * 4)
         gl.drawArraysInstanced(gl.TRIANGLES, first, count, many)
