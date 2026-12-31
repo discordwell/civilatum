@@ -27,7 +27,7 @@ const CLOUDS: readonly (readonly Lump[])[] = [
     [0.12, 0.4, 0.1], [0.16, 0.51, 0.093], [0.2, 0.61, 0.082], [0.26, 0.33, 0.088], [0.33, 0.42, 0.08], [0.39, 0.49, 0.07], [-0.29, 0.22, 0.105], [-0.4, 0.3, 0.09]],
   // The last one has no end: a bank of them that hangs down out of a storm, upside down, and comes in on the left where it went out on the right.
   [[-0.92, 0.3, 0.2], [-0.68, 0.2, 0.24], [-0.4, 0.34, 0.19], [-0.2, 0.18, 0.2], [0.06, 0.4, 0.26], [0.32, 0.24, 0.18], [0.5, 0.44, 0.17], [0.7, 0.26, 0.22], [1.08, 0.3, 0.2], [-0.52, 0.02, 0.2], [0.2, 0.04, 0.24], [0.9, 0.04, 0.2],
-    [-0.02, 0, 0.2], [0.55, 0.05, 0.2], [-0.85, 0, 0.22], [1.15, 0, 0.22]],
+    [-1.1, 0.04, 0.2], [-0.02, 0, 0.2], [0.55, 0.05, 0.2]],
 ]
 export const MANY = CLOUDS.length, BANK = MANY - 1
 const MOST = 16, WIDE = 512, HIGH = 256, HAIRS = 12
@@ -42,7 +42,7 @@ uniform float round_; // 1: it goes on for ever
 out vec4 color;
 ${TOOLS}
 /** Which way the fibres run: round and round, as the wool came off the roll. */
-vec2 runs(vec2 p, float s){ float a=3.1*sin(p.x*5.1+s+1.7*sin(p.y*4.3+s*1.3))+2.6*sin(p.y*6.7-s*.7+1.4*sin(p.x*7.9-s)); return vec2(cos(a),sin(a)); }
+vec2 runs(vec2 p, float s){ float a=3.1*sin(p.x*5.1+s+1.7*sin(p.y*4.3+s*1.3))+2.6*sin(p.y*6.7-s*.7+1.4*sin(p.x*7.9-s))+1.3*sin(p.x*19.+p.y*15.+s*2.); return vec2(cos(a),sin(a)); }
 /** Fibres: noise drawn out along the way they run. */
 float fibres(vec2 p, float s, float long_){
   float sum=0.;

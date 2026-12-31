@@ -34,22 +34,34 @@ ${LIGHT}
 ${HEAVEN}
 float hash(float n){ return fract(sin(mod(n,1013.)*12.9898)*43758.5453); }
 vec3 blots(vec2 p){ return textureLod(marks,vec3(p,${BLOTS}.),0.).rgb; }
+/** Where one looks on a ring that hangs so far from the middle of the world: how far round, how high (of its own distance), and how much nearer it is there than from the middle. */
+vec3 ringed(vec2 p, vec2 to, float far){
+  vec2 e=eye.xz;
+  e*=min(1.,.42*far/max(length(e),1.));
+  float side=(to.x*e.y-to.y*e.x)/far, near_=sqrt(1.-side*side)-dot(e,to)/far;
+  return vec3(p.x+side*(1.+side*side*.17),p.y*near_+clamp(eye.y,-20.,190.)/far,near_);
+}
 /**
  * One of the rings of clouds round the whole sky, and what hangs there: how it looks in light from the right, from the left and from above, and how deep in the wool one is (clouds.ts). Each
- * cloud has a part of the ring to itself, so one look is enough. at: how large it is (0: there is none), where its middle is. blur: from how much smaller a picture it is taken: 3 and more
- * have no fibres.
+ * cloud has a part of the ring to itself, so one look is enough. They hang not at the end of the world but a little beyond that of the island, 760 m from its middle, 950 and 1600: in each place one
+ * sees others, and they move as he does. p is where one looks, how far round and how steep, and to is the same way on the map. at: how large it is there (0: there is none), and how far to the side of its middle one looks.
+ * blur: from how much smaller a picture it is taken: from 3 on they have no fibres.
  */
-vec4 hung(vec2 p, int ring, float base, float rise, float size, float part, float px, float blur, out vec2 at){
+vec4 hung(vec2 p, vec2 to, vec2 by, int ring, float base, float rise, float size, float part, float px, float blur, out vec2 at){
+  float far=ring==0?760.:ring==1?950.:1600.;
+  vec3 there=ringed(p,to,far);
+  p=there.xy+by;
+  px*=there.z;
   float many=ring==0?9.:ring==1?14.:30., wide=TAU/many, id=mod(floor(p.x/wide),many), own=id+float(ring)*37.;
   at=vec2(0.);
   if(hash(own*3.1+2.)>part) return vec4(0.);
   float s=min(size*(ring==2?.55+.95*hash(own*5.3):.74+.52*hash(own*5.3)),wide*.5), mid=(floor(p.x/wide)+.5)*wide+(hash(own*7.7)-.5)*1.9*(wide*.5-s);
   vec2 q=(p-vec2(mid,base+rise*hash(own*2.3)))/s;
   float turn=hash(own*9.1)<.5?-1.:1.;
-  vec2 to=vec2(q.x*.5*turn+.5,q.y+${FOOT});
-  if(abs(q.x)>=1.||to.y<=0.||to.y>=1.) return vec4(0.);
-  at=vec2(s,mid);
-  vec4 w=textureLod(wool,vec3(to,float(HANGS[int(id)+(ring==0?0:ring==1?9:23)])),max(log2(px/s*256.),blur));
+  vec2 on=vec2(q.x*.5*turn+.5,q.y+${FOOT});
+  if(abs(q.x)>=1.||on.y<=0.||on.y>=1.) return vec4(0.);
+  at=vec2(s/there.z,q.x*s/there.z);
+  vec4 w=textureLod(wool,vec3(on,float(HANGS[int(id)+(ring==0?0:ring==1?9:23)])),max(log2(px/s*256.),blur));
   return turn<0.?w.grba:w;
 }
 /** Wool in the light. l is towards the sun as somebody sees it who looks at the cloud: right, up, and to himself. How much of it is here (w): its edge is a few points wide, px of its own size each. */
@@ -63,7 +75,7 @@ vec4 wooly(vec4 w, float px, vec3 l, vec3 lit, vec3 dim){
 }
 vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
-  vec2 p=vec2(round_,d.y/flat_);
+  vec2 p=vec2(round_,d.y/flat_), to=d.xz/flat_;
   float up=max(d.y,0.);
   vec3 disc_=discNight.xyz;
   float sunRound=atan(disc_.z,disc_.x+step(abs(disc_.x)+abs(disc_.z),1e-4))+TAU, night=discNight.w;
@@ -78,7 +90,7 @@ vec3 heaven(vec3 d, float px){
   vec3 c=mix(low,top,smoothstep(0.,.8,up));
   // On the plan there are clouds too: somebody has marked where they go.
   vec2 at;
-  vec4 w=hung(p,1,.13,.09,.17,.62,px,2.6,at);
+  vec4 w=hung(p,to,vec2(0.),1,.13,.09,.17,.62,px,2.6,at);
   if(at.x>0.){ float k=(w.a-.5)*2.*${REACH}*at.x; c*=1.-.035*step(0.,k)-.16*(1.-smoothstep(px*.6,px*1.6,abs(k-px))); }
   return mix(c,top*.86,(1.-smoothstep(px*.6,px*1.4,abs(d.y)))*.7);
 #elif AS_CARD
@@ -87,10 +99,10 @@ vec3 heaven(vec3 d, float px){
   vec2 at, at2;
   float hang_=min(topClouds.w*1.25,1.), sway=sin(time*.5)*.002;
   // k: how far from the cut, less than nothing in the card.
-  vec4 w=hung(p+vec2(sway,0.),1,.14,.12,.19,hang_,px,1.5,at), fall=hung(p+vec2(-.02,.024),1,.14,.12,.19,hang_,px,4.,at2);
+  vec4 w=hung(p,to,vec2(sway,0.),1,.14,.12,.19,hang_,px,1.5,at), fall=hung(p,to,vec2(-.02,.024),1,.14,.12,.19,hang_,px,4.,at2);
   float k=at.x>0.?(.5-w.a)*2.*${REACH}*at.x:9.;
   c*=1.-.3*smoothstep(.35,.75,fall.a);
-  float string_=(1.-smoothstep(px*.5,px*1.5,abs(p.x+sway-at.y)))*step(.2,p.y)*step(1e-4,at.x);
+  float string_=(1.-smoothstep(px*.5,px*1.5,abs(at.y)))*step(.2,p.y)*step(1e-4,at.x);
   c=mix(c,vec3(.15,.11,.11),string_*.7);
   vec3 kraft=vec3(.86,.68,.47)*(1.-.12*texture(marks,vec3(p*9.,${TILES[STUFF.card]![0]}.)).r);
   float pen=smoothstep(.25,.6,texture(marks,vec3((p.xy+p.yx*.3)*3.2,${HATCH}.)).r);
@@ -177,7 +189,7 @@ vec3 heaven(vec3 d, float px){
   vec3 bright_=vec3(1.,.98,.9), dim=mix(mix(low,top,.3),shade,.35);
   for(int i=2;i>=0;i--){
     vec2 at;
-    vec4 w=hung(p+vec2(drift,0.),i,i==2?.012:i==1?.08:.15,.06,i==2?.075:i==1?.14:.24,part,px,3.,at);
+    vec4 w=hung(p,to,vec2(drift,0.),i,i==2?.012:i==1?.08:.15,.06,i==2?.075:i==1?.14:.24,part,px,3.,at);
     if(w.a>.5) c=i==2||max(w.b,turn>0.?w.r:w.g)>.46?bright_:dim;
   }
 #else
@@ -186,37 +198,42 @@ vec3 heaven(vec3 d, float px){
   vec3 air=airAt(vec3(d.x,.05,d.z));
   vec3 lit=mix(glow,vec3(bright(glow)),.2+.3*smoothstep(.1,.4,el))*.92+shade*.4, dim=mix(shade*1.15+low*.18,air,.2);
   // Pale before the stars.
-  lit=mix(lit,mix(vec3(bright(shade)),shade,.4)*6.,night); dim=mix(dim,mix(top,shade,.7)*1.9,night);
+  lit=mix(lit,mix(vec3(bright(shade)),shade,.4)*4.8,night); dim=mix(dim,mix(top,shade,.7)*1.9,night);
 #if AS_SUNSET
   lit=vec3(2.1,.95,.42); dim=vec3(.42,.12,.26);
 #endif
-  if(d.y<0.&&part>.05){
-    // Where the world ends one looks down over its edge, and there it goes on: a sea of clouds far below, each with a lit side.
-    float down=-d.y, t=(eye.y+90.)/max(down,.004), lod=clamp(log2(max(t*px/down*.5,1.)),0.,7.);
-    vec2 on=(eye.xz+d.xz*t)/560.+drift*.5, to=normalize(disc_.xz+1e-4)*.05;
-    vec2 bent=on+(textureLod(marks,vec3(on*.41,${BLOTS}.),lod).rg-.5)*.35;
-    vec3 u=textureLod(marks,vec3(bent,${BLOTS}.),lod).rgb, v=textureLod(marks,vec3(bent*3.1+.3,${BLOTS}.),min(lod+1.6,8.)).rgb, w=textureLod(marks,vec3(bent+to,${BLOTS}.),lod).rgb;
-    float high=u.r*.6+u.g*.25+v.b*.15, slope=high-(w.r*.6+w.g*.25+v.b*.15);
-    vec3 sheet=mix(mix(dim*.75,low,.2),lit*vec3(1.,.93,.82),smoothstep(-.12,.2,slope+(high-.5)*.45));
-    // Between them it is deep.
-    sheet=mix(mix(top,low,.45)*.8,sheet,smoothstep(.24,.5,high));
-    c=mix(c,sheet,smoothstep(.0,.22,down)*.9);
-  }
   // All of them drift as one, or two that are alike would meet.
-  vec2 q=p+vec2(drift,0.), at;
-  float heavy=max(smoothstep(.6,1.,topClouds.w),min(abs(lowRain.w)*1.4,1.)), more=1.+.35*heavy;
+  vec2 by=vec2(drift,0.), at;
+  float heavy=max(smoothstep(.5,1.,topClouds.w),min(abs(lowRain.w)*1.4,1.)), more=1.+.35*heavy;
+  dim=mix(dim,lit*vec3(.48,.49,.57),.6*(1.-heavy)*(1.-night));
   lit=mix(lit,dim*1.15,.8*heavy); dim*=1.-.45*heavy;
+  if(d.y<.02&&part>.05){
+    // Where the world ends one looks down over its edge, and there it goes on: a sea of wool, one row of lumps behind the other.
+    for(int i=3;i>=0;i--){
+      float f=float(i), far=430.+f*f*70.+f*140., s=TAU*.5/(15.+f*7.);
+      vec3 there=ringed(p,to,far);
+      vec2 on=vec2((there.x+drift)/(2.*s)*(i==1?-1.:1.)+f*.37,(there.y+(45.-4.*f)/far)/s+.5);
+      // Far down between them one sees no more of it.
+      float deep=smoothstep(-.6,.55,on.y), under=max(.2-on.y,0.);
+      if(under>0.) on.y=.2+.4*abs(fract(under*2.5+.5)-.5);
+      vec4 w=textureLod(wool,vec3(on,${BANK}.),clamp(max(log2(px*there.z/s*256.),under*40.),0.,9.));
+      if(under>0.) w.a=1.;
+      if(on.y>=.999) w.a=0.;
+      w=wooly(w,px*there.z/s,l,lit,dim);
+      c=mix(c,mix(w.rgb*(.6+.4*deep),air,.12+.19*f),w.a);
+    }
+  }
   // Of plastic where everything is a toy.
 #if AS_TOY
   const float SMOOTH=3.;
 #else
   const float SMOOTH=0.;
 #endif
-  vec4 w=hung(q,2,.0,.065,.085*more,part*.85,px,SMOOTH,at);
+  vec4 w=hung(p,to,by,2,.0,.065,.085*more,part*.85,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.42),w.a); }
-  w=hung(q,1,.07,.08,.15*more,part*.9,px,SMOOTH,at);
+  w=hung(p,to,by,1,.07,.08,.15*more,part*.9,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.18),w.a); }
-  w=hung(q,0,.12,.07,.285*more,part,px,SMOOTH,at);
+  w=hung(p,to,by,0,.12,.07,.285*more,part,px,SMOOTH,at);
   if(at.x>0.){ w=wooly(w,px/at.x,l,lit,dim); c=mix(c,mix(w.rgb,air,.05),w.a); }
 #endif
   return c;
