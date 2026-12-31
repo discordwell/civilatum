@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
+import { meadow } from './alp'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -37,8 +38,8 @@ import { wind } from './wind'
 import { WATER_FRAGMENT, WATER_VERTEX } from './waves'
 import { wire } from './wire'
 
-/** A hobby room, a plan and a home computer have no grass. */
-const BARE: readonly Style[] = ['grey', 'card', '1985']
+/** A hobby room, a plan and a home computer have no grass, and the alp has its own (alp/). */
+const BARE: readonly Style[] = ['grey', 'card', '1985', 'alp']
 
 export interface Programs {
   still: Pass; copy: Pass; live: Pass; skin: Pass; toy: Pass; him: Pass; land: Pass; water: Pass; sky: Pass; film: Pass
@@ -111,7 +112,7 @@ export function kit(gl: GL) {
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
-    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
+    skin: he, troupe: troupe(gl, he.yarn), air: air(gl), cuts: cutter(gl), live: moving(gl), grass: tufts(gl), meadow: meadow(gl), cover: cover(gl), wind: wind(gl), tread: tread(gl), above: above(gl), lens: lens(gl), puffs: puffs(gl), wire: wire(gl), over: over(gl), pools: pools(gl, stream(gl), stream(gl)),
     sharp: target(gl, 'shadow'), wide: target(gl, 'shadow'), moving: target(gl, 'shadow'),
     screen: target(gl, 'picture'),
     // The mirror's own, so that nothing is made anew when the size changes twice a picture.
@@ -164,6 +165,7 @@ export function kit(gl: GL) {
         }
         this.map?.bay.tries(style)
       }
+      parts.meadow.tries()
       return troubles(gl)
     },
     map: null as ReturnType<typeof mapped> | null,

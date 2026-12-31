@@ -1,6 +1,7 @@
 import { blots, hills } from '../land/noise'
 import type { MapDef, Paint, RGB, V3 } from '../types'
 import { edge, land } from './height'
+import { flora } from './flora/grows'
 import { PLACES } from './places'
 import { brook, WATERS } from './stream'
 import { ROADS } from './ways'
@@ -20,7 +21,7 @@ function paint(x: number, z: number, _y: number, steep: number): Paint {
 /** Low in the south-east: the sun has just come up. */
 const sun: V3 = [0.66, 0.5, 0.56]
 export const alp: MapDef = {
-  id: 'alp', half: 384, sea: null, land, paint, roads: ROADS, waters: WATERS, places: PLACES,
+  id: 'alp', half: 384, sea: null, land, paint, roads: ROADS, waters: WATERS, places: PLACES, flora,
   weather: { top: [0.2, 0.46, 0.82], low: [0.98, 0.86, 0.72], sun, glow: [1.16, 1, 0.8], shade: [0.5, 0.58, 0.84], haze: [110, 900], clouds: 0.25, rain: 0 },
   start: { at: [14, 22.4, 66], yaw: -Math.PI / 2 },
 }

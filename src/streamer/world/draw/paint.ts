@@ -186,6 +186,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     // First: some bind to whatever slot was used last.
     k.wind.bind(p)
     k.tread.bind(p)
+    k.meadow.bind(p)
     bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
     bindTexture(gl, 1, k.sharp.depth)
     bindTexture(gl, 2, k.wide.depth)
@@ -284,6 +285,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (p === set.grass) k.grass.draw(p, from, fine, ground.lawn, cost)
       else k.grass.flowers(p, from, ground.lawn, cost)
     }
+    was('grass and water')
+    if (style === 'alp' && !wires) k.meadow.draw(k.map!.w, (p) => {
+      begin(p)
+      ground.bind(p, 4)
+    }, view, pace.level(), k.cover, cost, was)
     // On the weakest machines the edge that is painted has to do.
     if (set.hem && fine && !wires) for (const part of [null, ...pieces]) {
       const from = part ? k.cuts.carried(view, part) : view
@@ -467,6 +473,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
+    if (style === 'alp') k.meadow.follow(w, s)
     k.live.fill(live, hero)
     k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0)
     goes.look(s.tick, shotOf(eye, view, width, height))
@@ -497,7 +504,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }))
     }
     const meadow = !!set.grass && !look.wires && grows(w.land, x, z)
-    if (meadow) {
+    if (meadow || (style === 'alp' && grows(w.land, x, z))) {
       k.cover.look(x, s.ride.at[1], z, always, dark.wider || again, (vp) => standing('cover of the grass', k, k.cover, vp, eye.at, FAR, false, (p) => {
         k.wind.calm(p)
         k.map!.ground.bind(p, 4)
@@ -569,6 +576,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.map!.bay.wear(style)
       yield* k.load()
       yield* k.map!.load()
+      if (style === 'alp') yield* k.meadow.load(w)
       yield* k.pools.load(w)
     },
     tries: (w) => ready(w).tries(),
