@@ -1,10 +1,12 @@
 import type { Place, Site } from '../../types'
+import { peaks, standIn } from '../standins'
 
 // Each place in a folder of its own. Of two that overlap the first one has the ground. Until somebody has built one it is here, and has only its name, its middle and where one stands to look at it.
 
 const plot = (id: string, x: number, z: number, rx: number, rz: number, view: readonly [x: number, z: number, yaw: number]): Place => ({
   id, file: id, x, z, rx, rz,
   build(site: Site) {
+    standIn(id)(site)
     site.spot('gate', view[0], view[1], view[2])
     site.spot('view', view[0], view[1], view[2])
   },
@@ -22,5 +24,5 @@ export const PLACES: readonly Place[] = [
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.
-  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, build() {} },
+  { id: 'alp', file: 'alp', x: 0, z: 0, rx: 0, rz: 0, build: peaks },
 ]
