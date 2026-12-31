@@ -32,5 +32,7 @@ function eye(s: State, shape: number, own: Eye): Eye | null {
   return null
 }
 export function film(site: Site): void {
+  // The postcard: whoever stands still on the path sees what goes about behind the wire.
+  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.2, 25.4, 166.2], aim: [-131.5, 29.6, 112], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
   site.lens({ id: 'hens.fright', at: [-136, 36, 98], half: [46, 24, 40], blend: 0.3, eye })
 }

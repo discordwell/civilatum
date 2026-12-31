@@ -29,6 +29,8 @@ interface Hen {
   back: number
   /** 0 on the ground, 1 on the ladder, 2 in the house. */
   level: number
+  /** How far to the right of his trail she runs now. */
+  side: number
   /** Who runs first, 0, and who last: whoever is nearest to him when it begins. */
   rank: number
   n: number
@@ -43,9 +45,13 @@ export interface Flock {
   /** What sticks to his cheese: where round it, and how far beside its middle. */
   grain: [round: number, beside: number][]
   shed: number
+  /** The tick at which two of them came to the hatch at once. */
+  jam: number
   /** Feathers and straw in the air, dust: from where, how fast, since when, which kind. */
   flies: { at: V3; v: V3; tick: number; kind: 'feather' | 'straw' | 'dust'; seed: number }[]
   near: number
+  /** When he was last in the air over straw, and when the bowl rang last. */
+  falls: number; rang: number
   n: number
 }
 export const FLOCK = 'hens.flock'
@@ -58,6 +64,8 @@ const GAP = 0.7, KEPT = 150
 const FAR = 5, NEAR = 1.9, HAS = 0.6, BEAK = 3.4, BEHIND = [0, 4.6, 8.4] as const, ASIDE = [0, 1.5, -1.6] as const
 /** They stand there for so long before they come: one sees that it was a mistake. */
 const STARTS = 0.75
+/** There is room for one in the hatch: so many ticks two of them are stuck in it. */
+const JAM = 50
 /** How fast they are at least and at most, on the ground, on the ladder, in the house. */
 const SPEED = [[5, 13.6], [3.4, 9.6], [3.4, 9.4]] as const
 
@@ -71,8 +79,8 @@ const floorAt = (w: World, x: number, z: number, level: number): number => {
   if (level === 1) { const [a, b] = LADDER, u = clamp((a[2] - z) / (a[2] - b[2])); return a[1] + (b[1] - a[1]) * u + 0.1 }
   return w.solid.under(x, GROUND + 2.4, z)?.y ?? GROUND
 }
-const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROUND, z, yaw, pitch: 0, v: 0, step: dice(n), does: 'walks', since: 0, till: 60 + 90 * n, to: [x + Math.cos(yaw) * 12, z - Math.sin(yaw) * 12], now: { ...REST }, at: 0, off: [0, 0], back: -1, level: 0, rank: n, n: n * 37 })
-export const begins = (): Flock => ({ hens: [her(0, -127, 122, 2.7), her(1, -136, 112, 2.9), her(2, -144, 127, 2.5)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, flies: [], near: 0, n: 1 })
+const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROUND, z, yaw, pitch: 0, v: 0, step: dice(n), does: 'walks', since: 0, till: 60 + 90 * n, to: [x + Math.cos(yaw) * 12, z - Math.sin(yaw) * 12], now: { ...REST }, at: 0, off: [0, 0], back: -1, level: 0, side: 0, rank: n, n: n * 37 })
+export const begins = (): Flock => ({ hens: [her(0, -127, 122, 2.7), her(1, -136, 112, 2.9), her(2, -144, 127, 2.5)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
 
 /** Along the perch, from the straw to the sill of the window and out onto the little roof: whoever has come that far with three beaks behind him is not to fall between them. */
 export const perch: Rail = { id: 'hens.perch', kind: 'slide', points: [add(PERCH[0], [0, 0.05, 0]), add(PERCH[1], [0, 0.05, 0]), [EAST + 4, lidAt(EAST + 4) + 0.5, WINDOW.z]], reach: 2.6, wide: 0.3, floor: 'wood' }
@@ -139,13 +147,19 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     const gap = me.long - h.at - BEHIND[i]! - BEAK, want = FAR + (NEAR - FAR) * clamp(t / 5), [least, most] = SPEED[h.level as 0 | 1 | 2], far = Math.hypot(...h.off)
     h.v += (clamp(Math.abs(r.v) + (gap - want) * 1.1, least, most) - h.v) * 0.09
     // In the house nobody of them goes farther than the window.
-    const { p, go } = onTrail(me, h.at), level = levelOf(p)
+    const { p, go } = onTrail(me, h.at), level = levelOf(p), stuck = i > 0 && me.jam > 0 && s.tick - me.jam < JAM, door = level > 0 && p[2] < SOUTH + 1.3 && p[2] > SOUTH - 1.5
     if (level === 2 && p[0] > EAST - 5.2 - i * 0.4) h.v = 0
+    if (i === 1 && !me.jam && door) { me.jam = s.tick; say(s, 'jam', 3, [HATCH.x, HOUSE.floor + 4, SOUTH], 1) }
+    if (stuck && i === 1) h.v = 0
+    if (stuck && i === 2) h.v = door ? 0 : 9
+    if (i === 1 && me.jam && s.tick - me.jam === JAM) { throws(me, s, 'feather', [HATCH.x, HOUSE.floor + 4, SOUTH - 1], 9, 4, 3, 3); throws(me, s, 'straw', [HATCH.x, HOUSE.floor + 1, SOUTH - 2], 6, 3, 3, 3); say(s, 'pop', 3, [HATCH.x, HOUSE.floor + 4, SOUTH], 1) }
     h.at = Math.min(h.at + h.v * DT, me.long - 1.4)
-    const k = Math.max(0, 1 - ((far > 5 ? 8 : 5) * DT) / Math.max(far, 0.01)), side = ASIDE[i]! * (level ? 0.35 : 1)
+    // Beside the perch there is room on both sides, and on the ladder there is none.
+    const k = Math.max(0, 1 - ((far > 5 ? 8 : 5) * DT) / Math.max(far, 0.01)), beside = stuck ? (i === 1 ? 1.45 : -1.45) : level === 2 && p[0] > PERCH[0][0] - 3 ? [-2.9, 2.9, -2.9][i]! : ASIDE[i]! * (level ? 0.3 : 1)
+    h.side += clamp(beside - h.side, -7 * DT, 7 * DT)
     h.off = [h.off[0] * k, h.off[1] * k]
-    const [x, z] = [p[0] + h.off[0] - go[1] * side, p[2] + h.off[1] + go[0] * side], moved = Math.hypot(x - h.x, z - h.z)
-    if (moved > 0.02) turns(h, Math.atan2(h.z - z, x - h.x), 7)
+    const [x, z] = [p[0] + h.off[0] - go[1] * h.side, p[2] + h.off[1] + go[0] * h.side], moved = Math.hypot(x - h.x, z - h.z)
+    if (moved > 0.02 && !stuck) turns(h, Math.atan2(h.z - z, x - h.x), 7)
     ;[h.x, h.z, h.level] = [x, z, level]
     const y = floorAt(w, x, z, level)
     h.y += clamp(y - h.y, -0.3, 0.3)
@@ -155,7 +169,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     if (Math.floor(was * 2) !== Math.floor(h.step * 2)) { if (i === 0) say(s, 'stomp', 1, [h.x, h.y, h.z], 0.6); throws(me, s, level ? 'straw' : 'dust', [h.x, h.y + 0.2, h.z], level ? 1 : 2, 1.6, 1.1) }
     // Low and long, her skirts held up; now and then the beak comes down beside him.
     const stab = i === 0 && gap < 5 ? Math.max(0, Math.sin((s.tick - me.alarm) * 0.13)) ** 5 : 0
-    Object.assign(h.now, toward(h.now, { ahead: 0.95 + stab * 1.1, up: -1.5 - stab * 2.2, turn: 0, nod: 0.12 + stab * 0.7, cock: 0, low: 0.35, rear: -0.2 - stab * 0.12, wings: 0.5 + 0.22 * Math.sin(s.tick * 0.7 + i), open: 0.5 + 0.5 * Math.sin(s.tick * 0.31 + i * 2), tail: 0.25 }, 0.2))
+    Object.assign(h.now, toward(h.now, { ahead: 0.95 + stab * 1.1, up: -1.5 - stab * 2.2, turn: 0, nod: 0.12 + stab * 0.7, cock: 0, low: 0.35, rear: -0.2 - stab * 0.12, wings: stuck ? 0.75 + 0.5 * Math.sin(s.tick * 0.9 + i * 2) : 0.5 + 0.22 * Math.sin(s.tick * 0.7 + i), open: 0.5 + 0.5 * Math.sin(s.tick * 0.31 + i * 2), tail: 0.25 }, 0.2))
   }
   const a = first(me), reach = Math.hypot(a.x + Math.cos(a.yaw) * BEAK - him[0], a.z - Math.sin(a.yaw) * BEAK - him[2])
   // Out at the window: she has lost him.
@@ -260,6 +274,17 @@ function runs(s: State, r: Wheel): void {
   if (s.rail?.id === perch.id) s.rail.v += (9.2 - s.rail.v) * 2.6 * DT
   else if (levelOf(r.at) === 1 && r.air < 3 && r.v > 1 && r.v < 9) r.v += 6 * DT
 }
+/** Straw flies when he goes through it and swallows whoever falls into it; the bowl rings. */
+function answers(me: Flock, s: State, r: Wheel): void {
+  const deep = strawAt(r.at[0], r.at[2]), low = r.at[1] < GROUND + 7
+  if (deep > 0.25 && low) {
+    if (r.air > 8) { r.soft = true; me.falls = s.tick } else if (me.falls && !r.air) {
+      if (s.tick - me.falls < 4) { say(s, 'straw', 3, r.at, 1); throws(me, s, 'straw', add(r.at, [0, 0.4, 0]), 16, 5, 6, 2) }
+      me.falls = 0
+    } else if (Math.abs(r.v) > 2.5 && s.tick % 5 === 0) { throws(me, s, 'straw', add(r.at, [0, 0.3, 0]), 1, 2.6, 2.8); if (s.tick % 20 === 0) say(s, 'straw', 1, r.at, 0.4) }
+  }
+  if (low && Math.hypot(r.at[0] - BOWL[0], r.at[2] - BOWL[2]) < 4.25 && Math.abs(r.v) > 1 && s.tick - me.rang > 50) { me.rang = s.tick; say(s, 'bowl', 2, BOWL, clamp(Math.abs(r.v) / 7)) }
+}
 const LANE: readonly V3[] = WAY_IN.map(([x, z]) => [x, GROUND, z])
 /** With nobody steering the other way his cheese knows where to: along a line, so fast, as long as he is on it. */
 export function leads(s: State, r: Wheel, line: readonly V3[], near: number, fast: number): void {
@@ -296,7 +321,8 @@ export const flock: Actor<Flock> = {
     }
     if (r.at[1] > GROUND + 1) leads(s, r, CLIMB, r.at[1] > ROOF.ridge - 7 ? 11 : r.at[1] > LID.y1 && r.at[2] > WINDOW.z + 8 ? 5 : 2, 2.2)
     // Again only when he has been away, or all of them are down in the yard.
-    if (me.ended && s.tick - me.ended.tick > 300 && me.hens.every((h) => h.level === 0)) { me.alarm = 0; me.ended = null }
+    if (me.ended && s.tick - me.ended.tick > 300 && me.hens.every((h) => h.level === 0)) { me.alarm = me.jam = 0; me.ended = null }
+    answers(me, s, r)
     // Grain sticks to a warm cheese.
     if (!s.fall && r.at[1] < GROUND + 1.6 && r.air < 3 && Math.abs(r.v) > 0.6 && me.grain.length < 9 && !me.ended) {
       for (let i = 0; i < 150; i += 1) { const [x, z] = spilt(i); if (Math.hypot(x - r.at[0], z - r.at[2]) < 0.75 && !me.grain.some((g) => Math.abs(wrap(g[0] - r.turn)) < 0.3)) { me.grain.push([r.turn % (Math.PI * 2), 0.5 * (dice(i) - 0.5)]); say(s, 'grain', 1, r.at, 0.6); break } }

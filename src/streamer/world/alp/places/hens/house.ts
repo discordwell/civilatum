@@ -104,7 +104,7 @@ function* walls(site: Site): Generator<void, void, void> {
     frame([EAST + 0.62, WINDOW.top + 0.36, WINDOW.z], [0, 0, -1], E, WINDOW.half + 1.1, 413)
   }, { floor: 'wood', seen: 420 })
   // The slide of the hatch, pulled up on its string; and the shutter of the window, which hangs on one hinge.
-  once(site, 'coop.slide', [HATCH.x, FLOOR + HATCH.high + 3.4, SOUTH + 0.95], 0, Math.PI / 2, (s) => { for (const k of [-1, 0, 1]) board(s, up([HATCH.x + k * 2.02, FLOOR + HATCH.high + 1.9 + 0.1 * k, SOUTH + 0.9], [0, 0, 1]), { half: [3, 0.13, 0.98], seed: 420 + k, red: 0.75, foot: 0.6 }) }, { seen: 300 })
+  once(site, 'coop.slide', [HATCH.x, FLOOR + HATCH.high + 0.7, SOUTH + 0.95], 0, Math.PI / 2, (s) => { for (const k of [-1, 0, 1]) board(s, up([HATCH.x + k * 2.02, FLOOR + HATCH.high + 0.62 + 0.06 * k, SOUTH + 0.9], [0, 0, 1]), { half: [1.15, 0.13, 0.98], seed: 420 + k, red: 0.75, foot: 0.6 }) }, { seen: 300 })
   const hang = turned([EAST + 1, WINDOW.sill + 3.2, WINDOW.z - WINDOW.half - 3.3], 0, 0, 0), t = 0.2, ax: V3 = [0.12, Math.cos(t), Math.sin(t)]
   once(site, 'coop.shutter', hang.o, 0, Math.PI / 2, (s) => {
     const x = unit(ax), y: V3 = unit([1, -0.12 / 1, 0]), z: V3 = unit([x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]])
@@ -191,7 +191,7 @@ const pieces = (from: number, to: number, gone: (w: number) => boolean): [number
 function shingle(s: Sink, f: Frame, { u, w, wide, seed, tint, curl, skew }: { u: number; w: number; wide: number; seed: number; tint: RGB; curl: number; skew: number }, cols: number): void {
   const long = 6.2 + 0.8 * dice(seed + 9), thick = 0.15 + 0.1 * dice(seed + 8), [c, n] = [Math.cos(skew), Math.sin(skew)]
   const rows = (cols > 1 ? [0, 0.6, 1] : [0, 1]).map((v): V3[] => {
-    const x = (v - 1) * long, base = 0.05 + 0.36 * v, last = v === 1
+    const x = Math.max((v - 1) * long, 0.12 - u), base = 0.05 + 0.36 * v, last = v === 1 // the uppermost end at the ridge
     const top = Array.from({ length: cols + 1 }, (_, j): V3 => { const a = (0.5 - j / cols) * wide, q = a / wide; return [x + (last ? 0.16 * (dice(seed + j * 3) - 0.6) : 0), base + thick + curl * (4 * q * q + v * v * 0.8) + 0.04 * hills(q * 5 + seed, v * 2 + seed * 0.3, 41), a] })
     return [...top, [x, base - 0.02, -wide / 2] as V3, [x, base - 0.02, wide / 2] as V3].map(([p, y, a]): V3 => place(f, [u + p * c - a * n, y, w + a * c + p * n]))
   })
