@@ -29,9 +29,9 @@ const canvasOf = (n: number, reads = false): [HTMLCanvasElement, CanvasRendering
 const maps = new WeakMap<World, Map<string, Picture<HTMLCanvasElement>>>()
 /** Deep, not so deep and shallow, 0 to 255; and the line where the land ends. */
 const SEA: readonly RGB[] = [[51, 158, 219], [92, 199, 230], [158, 230, 235]], SHORE: RGB = [48, 32, 54]
-/** Metres round the middle that the picture shows, and points it is wide. */
-export const SHOWN = 340
-const WIDE = 896
+/** Metres round the middle for which the window has room, whatever else is in it; so far the picture goes, for two islets lie farther out and had been cut through; and points it is wide. */
+export const SHOWN = 340, REACH = 380
+const WIDE = 1000
 /** The island as it is now, places that nobody has painted yet in grey. */
 function island(w: World, finish: Readonly<Record<string, number>> = {}): Picture<HTMLCanvasElement> {
   const grey = w.map.places.map((p) => (finish[p.id] ?? 1) < 0.5)
@@ -45,75 +45,111 @@ function island(w: World, finish: Readonly<Record<string, number>> = {}): Pictur
 /** What it is painted on, or null while it is not. */
 export const islandPicture = (...of: Parameters<typeof island>): HTMLCanvasElement | null => island(...of).is
 function* fromAbove({ land, map, waters }: World, grey: readonly boolean[]): Generator<void, HTMLCanvasElement> {
-  // Its colours, a point of the picture for each of the land's; the browser draws them as large as they have to be. (A loop within a generator is never made fast.)
-  const { side, cell, half, y, tint, road, place } = land
-  const from = Math.max(0, Math.floor((half - SHOWN) / cell) - 1), n = side - 2 * from
-  const [dry, d] = canvasOf(n), colours = d.createImageData(n, n)
-  const colour = (j: number): void => {
-    for (let i = 0; i < n; i++) {
-      const [u, v] = [from + i, from + j], k = v * side + u, to = (j * n + i) * 4
+  const { side, cell, half, y, tint, road, place } = land, metre = WIDE / (2 * REACH)
+  const at = (i: number): number => (i + 0.5) / metre - REACH
+  // Its colours, one for each of the land's points. (A loop within a generator is never made fast.)
+  const flat = new Float32Array(side * side * 3)
+  const colour = (v: number): void => {
+    for (let u = 0, k = v * side; u < side; u++, k++) {
       let [r, g, b] = [tint[k * 3]!, tint[k * 3 + 1]!, tint[k * 3 + 2]!]
       if (grey[place[k]!]) {
         const c = 0.7 + 0.04 * (r + g + b) - ((road ? road[k]! : 9) < 0 ? 0.16 : 0) + ((Math.floor((u * cell - half) / 8) + Math.floor((v * cell - half) / 8)) % 2 ? 0.03 : 0)
         ;[r, g, b] = [c * 0.97, c * 0.985, c * 1.03]
       }
-      // Lit from the upper left, so that hills stand up.
-      const [a, c] = [Math.min(u, v, 2), Math.min(side - 1 - u, side - 1 - v, 2)].map((m) => m * (side + 1)) as [number, number]
-      const lit = 255 * Math.max(0.72, Math.min(1.24, 1 + (y[k + c]! - y[k - a]! || 0) * 0.04))
-      colours.data[to] = r * lit
-      colours.data[to + 1] = g * lit
-      colours.data[to + 2] = b * lit
-      colours.data[to + 3] = 255
+      flat[k * 3] = r
+      flat[k * 3 + 1] = g
+      flat[k * 3 + 2] = b
     }
   }
-  for (let j = 0; j < n; j++) {
-    colour(j)
-    if (j % 32 === 31) yield
-  }
-  d.putImageData(colours, 0, 0)
-  // Over that the water, and a line where the land ends: both are as fine as the picture is.
-  const high = new Float32Array(WIDE * WIDE), metre = WIDE / (2 * SHOWN)
-  const at = (i: number): number => (i + 0.5) / metre - SHOWN
+  // How high the land is at each point of the picture. Where there is a hole in it that is no number, and no sea either.
+  const high = new Float32Array(WIDE * WIDE)
   const rise = (j: number): void => {
     const v = Math.max(0, Math.min(side - 1.001, (at(j) + half) / cell)), q = Math.floor(v), r = v - q
     for (let i = 0; i < WIDE; i++) {
       const u = Math.max(0, Math.min(side - 1.001, (at(i) + half) / cell)), p = Math.floor(u), k = q * side + p
-      const h = (y[k]! * (1 - r) + y[k + side]! * r) * (1 - u + p) + (y[k + 1]! * (1 - r) + y[k + side + 1]! * r) * (u - p)
-      // Where there is a hole in the land there is no sea.
-      high[j * WIDE + i] = h === h ? h : 40
+      high[j * WIDE + i] = (y[k]! * (1 - r) + y[k + side]! * r) * (1 - u + p) + (y[k + 1]! * (1 - r) + y[k + side + 1]! * r) * (u - p)
     }
   }
-  for (let j = 0; j < WIDE; j++) {
-    rise(j)
-    if (j % 32 === 31) yield
-  }
-  const [wet, g] = canvasOf(WIDE), water = g.createImageData(WIDE, WIDE), sea = map.sea ?? -1e9, by = Math.round(1.5 * metre)
-  const flood = (j: number): void => {
-    const z = at(j), here = waters.filter(({ box }) => !box || (z >= box[1] && z <= box[3]))
-    const near = [-by, by, j < by ? 0 : -by * WIDE, j + by < WIDE ? by * WIDE : 0]
+  const [paper, g] = canvasOf(WIDE), out = g.createImageData(WIDE, WIDE), sea = map.sea ?? -1e9, by = Math.round(1.5 * metre), slope = Math.round(cell * metre)
+  const vote = voter(flat, land), mine = new Float32Array(3), other = new Float32Array(3), across = new Float32Array(WIDE * 3), down = new Float32Array(3)
+  const midst = (u: number): number => Math.max(1, Math.min(side - 2, Math.round(u))), counts = (u: number, n: number): number => Math.exp(-((midst(u) + n - 1 - u) ** 2) * 1.1)
+  for (let i = 0; i < WIDE * 3; i++) across[i] = counts((at(Math.floor(i / 3)) + half) / cell, i % 3)
+  const paint = (j: number): void => {
+    const z = at(j), here = waters.filter(({ box }) => !box || (z >= box[1] && z <= box[3])), pixels = out.data
+    const near = [-by, by, j < by ? 0 : -by * WIDE, j + by < WIDE ? by * WIDE : 0], over = Math.min(j, slope) * WIDE, under = Math.min(WIDE - 1 - j, slope) * WIDE
+    const v = (z + half) / cell, q = Math.max(0, Math.min(side - 2, Math.floor(v))), f = Math.min(1, v - q), row = midst(v) * side
+    for (let n = 0; n < 3; n++) down[n] = counts(v, n)
     for (let i = 0; i < WIDE; i++) {
       const k = j * WIDE + i, h = high[k]!
-      let c = null
-      if (here.some((q) => q.y > h && q.inside(at(i), z))) c = SEA[1]!
+      let c: ArrayLike<number> | null = null, lit = 1
+      if (here.some((w) => w.y > h && w.inside(at(i), z))) c = SEA[1]!
       else if (h < sea) c = SEA[h > -1.2 ? 2 : h > -4 ? 1 : 0]!
       else for (const m of near) if (high[k + m]! < sea) c = SHORE
-      if (!c) continue
-      water.data[k * 4] = c[0]
-      water.data[k * 4 + 1] = c[1]
-      water.data[k * 4 + 2] = c[2]
-      water.data[k * 4 + 3] = 255
+      if (!c) {
+        const u = (at(i) + half) / cell, p = Math.max(0, Math.min(side - 2, Math.floor(u))), o = q * side + p, e = Math.min(1, u - p), own = row + midst(u)
+        // Points of the picture to the edge of the road.
+        const d = road ? ((road[o]! * (1 - e) + road[o + 1]! * e) * (1 - f) + (road[o + side]! * (1 - e) + road[o + side + 1]! * e) * f) * metre : 99
+        vote(own, across, i * 3, down, d < 9 * metre ? d < 0 : null, mine)
+        if (Math.abs(d) < 0.5) {
+          vote(own, across, i * 3, down, d >= 0, other)
+          for (let n = 0; n < 3; n++) mine[n] = mine[n]! * (0.5 + Math.abs(d)) + other[n]! * (0.5 - Math.abs(d))
+        }
+        c = mine
+        // Lit from the upper left, so that hills stand up.
+        lit = 255 * Math.max(0.72, Math.min(1.24, 1 + (high[k + under + Math.min(WIDE - 1 - i, slope)]! - high[k - over - Math.min(i, slope)]! || 0) * 0.04))
+      }
+      pixels[k * 4] = c[0]! * lit
+      pixels[k * 4 + 1] = c[1]! * lit
+      pixels[k * 4 + 2] = c[2]! * lit
+      pixels[k * 4 + 3] = 255
     }
   }
-  for (let j = 0; j < WIDE; j++) {
-    flood(j)
-    if (j % 32 === 31) yield
+  for (const [n, one] of [[side, colour], [WIDE, rise], [WIDE, paint]] as const) for (let j = 0; j < n; j++) {
+    one(j)
+    if (j % 16 === 15) yield
   }
-  g.putImageData(water, 0, 0)
-  yield
-  const point = cell * metre, corner = (from * cell - half + SHOWN) * metre - point / 2
-  g.globalCompositeOperation = 'destination-over'
-  g.drawImage(dry, corner, corner, n * point, n * point)
-  return wet
+  g.putImageData(out, 0, 0)
+  return paper
+}
+
+/** How near two colours are to being one, 1 to 0: a road and a meadow are two, a meadow in two greens is one. */
+const alike = (c: Float32Array, a: number, b: number): number => Math.max(0, 1 - ((c[a]! - c[b]!) ** 2 + (c[a + 1]! - c[b + 1]!) ** 2 + (c[a + 2]! - c[b + 2]!) ** 2) * 40)
+/**
+ * The colour between the points of the land. The nine round it say it, the nearer the more; where they are of several colours they vote, those of one colour together, and beside a road only those have a voice who are
+ * on the same side of its edge. So a road, a beach and a layer of the mountain end in a line and not in stairs (2026-12-31). It asks for the middle one of the nine, how much each column and each row of them counts, and
+ * the side of the road, if that is near.
+ */
+function voter(c: Float32Array, { side, road }: World['land']): (own: number, across: Float32Array, i: number, down: Float32Array, on: boolean | null, out: Float32Array) => void {
+  const at = Int32Array.from({ length: 9 }, (_, n) => (Math.floor(n / 3) - 1) * side + (n % 3) - 1), pull = new Float32Array(9)
+  /** Whether there is more than one colour round a point: 1 yes, 2 no, 0 nobody has asked. */
+  const mixed = new Uint8Array(side * side)
+  return (own, across, i, down, on, out) => {
+    let all = 0
+    for (let n = 0; n < 9; n++) all += pull[n] = on === null || road![own + at[n]!]! < 0 === on ? across[i + (n % 3)]! * down[(n / 3) | 0]! : 0
+    if (!all) for (let n = 0; n < 9; n++) pull[n] = across[i + (n % 3)]! * down[(n / 3) | 0]!
+    if (!mixed[own]) {
+      mixed[own] = 2
+      for (let n = 0; n < 9; n++) if (alike(c, own * 3, (own + at[n]!) * 3) < 0.55) mixed[own] = 1
+    }
+    let [best, most] = [own, 0]
+    // Whoever is far off in a corner is not elected, but has his vote.
+    if (mixed[own] === 1) for (let n = 0; n < 9; n++) if (pull[n]! > 0.3) {
+      let sum = 0
+      for (let m = 0; m < 9; m++) if (pull[m]! > 0.02) sum += pull[m]! * alike(c, (own + at[n]!) * 3, (own + at[m]!) * 3)
+      if (sum > most) (best = own + at[n]!), (most = sum)
+    }
+    let r = 0, g = 0, b = 0, weight = 0
+    for (let n = 0; n < 9; n++) {
+      const a = (own + at[n]!) * 3, w = most ? pull[n]! * alike(c, best * 3, a) : pull[n]!
+      weight += w
+      r += c[a]! * w
+      g += c[a + 1]! * w
+      b += c[a + 2]! * w
+    }
+    out[0] = r / weight
+    out[1] = g / weight
+    out[2] = b / weight
+  }
 }
 
 const small = new Map<string, Picture<string>>()

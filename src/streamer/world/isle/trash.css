@@ -13,9 +13,9 @@
 .trash-scroll::-webkit-scrollbar { width: 1.15em; background: #f7e7c3; border-left: 3px solid #302035 }
 .trash-scroll::-webkit-scrollbar-thumb { background: #ffc93a; border: 2px solid #302035; border-left-width: 5px; border-radius: 6px }
 /* All of the island at once: as big as the window has room for, and the sea goes on beside it. */
-.trash-map { display: flex; align-items: center; justify-content: center; height: 100%; container-type: size; background: #339edb }
+.trash-map { display: flex; align-items: center; justify-content: center; height: 100%; overflow: clip; container-type: size; background: #339edb }
 .trash-isle { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1 }
-.trash-paper { position: absolute; inset: 0; width: 100%; height: 100% }
+.trash-paper { position: absolute; aspect-ratio: 1 }
 .trash-win .trash-item { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.3em 0.4em; transform: translate(-50%, -34%); background: none; border: 0; border-radius: 8px; white-space: nowrap }
 .trash-item > span { padding: 0.15em 0.5em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px; font-size: 0.86em }
 /* It lies so far down that its hats would hang out of the window; and he begins right below its middle, where he would stand on its name. */

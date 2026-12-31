@@ -4,7 +4,7 @@ import { useEars } from '../../roll/hears'
 import { useHands } from '../hands'
 import { lineOf, linesOf } from './lines'
 import { aparts } from './aparts'
-import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
+import { giftPicture, hatPicture, islandPicture, paintOn, REACH, SHOWN } from './pictures'
 import { storyOf } from './story'
 import { inUse, sentence } from './story/words'
 import { Bar } from './TrashBar'
@@ -109,7 +109,7 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   useLayoutEffect(() => {
     if (!back.current) return
     const room = freeRoom(back.current, look.face)
-    p.room = room && Foot ? { ...room, bare: true } : room
+    p.room = room && { ...room, bare: !!Foot }
     const him = back.current.querySelector<HTMLElement>('.trash-isle > .trash-him')
     if (him) aside(him)
     besides(back.current)
@@ -170,11 +170,13 @@ function halves(file: string): ReactNode {
   return two ? <><b>{two[1]}</b> <b>{two[2]}</b></> : <b>{file}</b>
 }
 
+/** It hangs out of the island's square on each side, over the sea of the window. */
+const OUT = (REACH / SHOWN - 1) * 50
 /** The island, on a canvas of this window's own. */
 const Paper: FC<{ of: HTMLCanvasElement }> = ({ of }) => {
   const own = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => own.current!.getContext('2d')!.drawImage(of, 0, 0), [of])
-  return <canvas className="trash-paper" ref={own} width={of.width} height={of.height} aria-hidden />
+  return <canvas className="trash-paper" style={{ left: `${-OUT}%`, top: `${-OUT}%`, width: `${100 + 2 * OUT}%` }} ref={own} width={of.width} height={of.height} aria-hidden />
 }
 /** Its place is there before it is painted. */
 const Pic: FC<{ src: string | null }> = ({ src }) => <img src={src ?? 'data:,'} alt="" style={src ? undefined : { visibility: 'hidden' }} />
