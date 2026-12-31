@@ -11,11 +11,13 @@ const flat = (a: readonly number[], b: readonly number[]): number => Math.hypot(
 
 // The jury's lift once stood where the eye goes that looks after him: a second of nothing but the inside of a duck.
 it('whoever holds W over the seesaws, from either end, has the anvil, and never the jury right before the eye', () => {
-  for (const [x, yaw] of [[238, Math.PI], [166, 0]] as const) {
-    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x, F, SEESAW.z - 1], yaw } })
+  // Behind the last of them stand the pins now: from there he comes through between them and the plank.
+  for (const [x, yaw] of [[233.6, Math.PI], [166, 0]] as const) {
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x, F, SEESAW.z - (x < 200 ? 1 : 0)], yaw } })
     let near = 99
-    for (let t = 0; t < 600; t++) {
-      step(w, s, { drive: 1 })
+    for (let t = 0; t < 690; t++) {
+      // The end of a plank that is up comes down to him first.
+      step(w, s, t < 90 ? {} : { drive: 1 })
       const lift = (s.cast['flips.lift'] as IslandJury | undefined)?.at
       if (!lift) continue
       const { at, aim } = eyeOf(w, s)

@@ -17,14 +17,20 @@ export interface Mouth {
   /** At most this fast he comes to it, and at least; m/s. */
   most?: number
   least?: number
+  /** For whoever comes swimming, too. */
+  wet?: boolean
 }
 
 /** So many metres he may look past it, and near it at most so far, in radians; how sharply it turns him, a tick; so far to either side of its line he is still before the mouth; so many metres straight before it he comes round to, and in the funnel at most. */
 const ASIDE = 8.8, PAST = 0.52, TURNS = 0.036, CONE = 0.75, STRAIGHT = 5, RUN = 9
 /** One radian beside where he looks counts like so many metres of way; and the one that has him already has so much less to go. */
 const METRES = 50, KEEPS = 0.4
-/** The bends he makes on his way there, in metres: wide ones while he is far off, never tighter than he can. */
-const bend = (d: number): number => clamp(d * 0.3, 3.9, 8)
+/** With a key down the way it would turn him he turns by himself, and it only helps: both together had been too much. */
+const HELPS = 0.35
+/** Ticks for which no other toy has him once he is in one. */
+const PEACE = 150
+/** The bends he makes on his way there, in metres: wide ones while he is far off, and right before it as tight as it takes. */
+const bend = (d: number): number => (d < 5 ? 2.2 : clamp(d * 0.3, 3.9, 8))
 
 const to = (a: V3, b: V3): number => Math.atan2(a[2] - b[2], b[0] - a[0])
 const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
@@ -58,7 +64,7 @@ function route(m: Mouth, at: V3, yaw: number): { turn: number; long: number } {
 /** Of all toys that would have him only one does: the one he looks at, and of two in one line the nearer. Each makes its offer every tick; who had the best one in the last draws him in this. */
 function mine(s: State, r: Wheel, id: string, cost: number): boolean {
   const old = r.drawn
-  if (old?.tick !== s.tick) r.drawn = { tick: s.tick, id, cost, was: old?.tick === s.tick - 1 ? old.id : '' }
+  if (old?.tick !== s.tick) r.drawn = { tick: s.tick, id, cost, was: old?.tick === s.tick - 1 ? old.id : '', into: old?.into, till: old?.till }
   const now = r.drawn!
   if (cost < now.cost) Object.assign(now, { id, cost })
   return now.was === id
@@ -67,28 +73,37 @@ function mine(s: State, r: Wheel, id: string, cost: number): boolean {
 /** For one tick, for whichever of the mouths of toy `id` is the nearest for him. Returns it with the metres that are left, null when he does not come to any. */
 export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: Mouth; left: number } | null {
   const r = s.ride
-  if (r.kind !== 'wheel' || s.auto || s.input.drive <= 0 || r.wet > 0.5 || r.air > 2 || r.v < 1.5 || s.fall || s.held || s.rail || s.hang) return null
-  const has = r.drawn?.was === id && s.tick - r.drawn.tick < 2
-  let best: Mouth | null = null, way = { turn: 0, long: Infinity }, off = 0
-  for (const m of mouths) {
+  if (r.kind !== 'wheel' || s.auto || s.input.drive <= 0 || r.air > 2 || r.v < 1.5 || s.fall || s.held || s.rail || s.hang) return null
+  // Just got into another: on the first plank of the seesaws the trampoline beside them had fetched him off it.
+  if (r.drawn?.till && s.tick < r.drawn.till && r.drawn.into !== id) return null
+  // The mouth that has him, not the toy: over a row of planks its other end had turned him round half way.
+  const was = r.drawn && s.tick - r.drawn.tick < 2 ? r.drawn.was : ''
+  let best: Mouth | null = null, name = '', way = { turn: 0, long: 0 }, cost = Infinity
+  for (const [k, m] of mouths.entries()) {
+    const own = `${id}#${k}`, has = was === own
     const seen = m.seen ?? m.at, d = far(seen, r.at)
-    if (d > m.deep || Math.abs(r.at[1] - m.at[1]) > 2.5) continue
+    if (d > m.deep || Math.abs(r.at[1] - m.at[1]) > 2.5 || (r.wet > 0.5 && !m.wet)) continue
     // He is in, and rolls on.
-    if (m.yaw !== undefined && Math.cos(m.yaw - r.yaw) > 0.2 && (r.at[0] - m.at[0]) * Math.cos(m.yaw) - (r.at[2] - m.at[2]) * Math.sin(m.yaw) > -0.4) continue
+    if (m.yaw !== undefined && Math.cos(m.yaw - r.yaw) > 0.2 && (r.at[0] - m.at[0]) * Math.cos(m.yaw) - (r.at[2] - m.at[2]) * Math.sin(m.yaw) > -0.4) {
+      if (has) Object.assign(r.drawn!, { into: id, till: s.tick + PEACE })
+      continue
+    }
     // Once it has him he need not look at it any more: before the mouth of a loop one looks past the loop.
     const looks = Math.abs(wrap(to(r.at, seen) - r.yaw))
     if (!has && looks > Math.min(PAST, ASIDE / d + 0.05)) continue
     const next = route(m, r.at, r.yaw)
-    if (next.long < way.long) [best, way, off] = [m, next, looks]
+    // A long way round is none any more: he has missed it; and what one gets into only from its other side one does not mean.
+    if (next.long > (has ? 60 : 2 * d + 12)) continue
+    const asks = has ? next.long * KEEPS : next.long + looks * METRES
+    if (asks < cost) [best, name, way, cost] = [m, own, next, asks]
   }
-  // Three times as long as straight ahead: that is no way any more, he has missed it.
-  if (!best || (has && way.long > 60) || !mine(s, r, id, has ? way.long * KEEPS : way.long + off * METRES)) return null
+  if (!best || !mine(s, r, name, cost)) return null
   const { turn } = way
   // A key to the other side, and he goes his own way.
   if (Math.abs(s.input.lean) > 0.5 && Math.abs(turn) > 0.12 && s.input.lean * turn > 0) return null
-  const most = Math.min(TURNS, (r.v / 60 / bend(far(best.at, r.at))) * 1.15), by = clamp(turn * 0.2, -most, most)
+  const near = far(best.at, r.at), most = Math.min(near < 5 ? TURNS * 2 : TURNS, (r.v / 60 / bend(near)) * 1.15), own = Math.abs(s.input.lean) > 0.3 && s.input.lean * turn < 0 ? HELPS : 1, by = clamp(turn * 0.2, -most, most) * own
   r.yaw = wrap(r.yaw + by)
-  // He leans into it, as if he had done it.
+  // He leans into it, as if he had done it, and is steadier for it.
   r.lean += (clamp(-by * 9, -0.24, 0.24) - r.lean) * 0.06
   if (best.most && r.v > best.most) r.v -= 0.12
   if (best.least && r.v < best.least) r.v += 0.12

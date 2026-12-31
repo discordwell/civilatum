@@ -666,8 +666,8 @@ export interface Wheel {
   /** In the air he kicks the cheese round under him: how far round it is, 0 to 1; and how often he has done it in this jump. ride/twirl.ts */
   /** Ticks for which he still rolls faster than he can: a new wheel. Written by places/rally/pit.ts, counted by ride/wheel.ts. */
   hot?: number
-  /** Which toy draws him in: `was` won the last tick, `id` offers him the shortest way so far in this one. Written by isle/mouth.ts. */
-  drawn?: { tick: number; id: string; cost: number; was: string }
+  /** Which toy draws him in: `was` won the last tick, `id` offers him the shortest way so far in this one. `into`: the one he has just got into, and until when no other may have him. Written by isle/mouth.ts. */
+  drawn?: { tick: number; id: string; cost: number; was: string; into?: string; till?: number }
   twirl?: number | null
   twirls?: number
   /** The tick at which he went over an edge and could have held on by his paws, whether he did or not. ride/hang.ts */

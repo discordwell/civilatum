@@ -12,7 +12,7 @@ import { HATS, peg } from './pegs'
 import { gangway, gangwaySolid, roofOf, WAGON } from './river'
 import { JETTY, JETTY_WIDE, logAt, LOGS, RAFT, raftAt, river, type RiverMe } from './logs'
 import { canvas } from './town'
-import { LIFT, pad, RIM, rim, TOWER, towerFrame, towerSolid, waterTower, works } from './watertower'
+import { LIFT, pad, RIM, rim, TOWER, towerFrame, struts, towerSolid, waterTower, works } from './watertower'
 
 // Do not touch the ground, from the hill of daisies to the water tower: off the platform onto the wagon train, from roof to roof while it
 // goes round the hill; over a few bales onto the backs of the eight at the trough; the last of them gets up, and he flies over
@@ -185,6 +185,7 @@ export function theLine(site: Site): void {
   site.draw((s) => boardUp(s, true), { solid: 'only', floor: 'wood' })
   site.draw((s) => box(s, at(hay, [0, -HAY.half[1], 0]), HAY.half, white), { solid: 'only', floor: 'cloth' })
   site.draw(waterTower, { seen: 600 })
+  site.put(struts, TOWER.at[0], TOWER.at[2], { yaw: TOWER.yaw, y: TOWER.at[1], abs: true })
   site.draw(towerSolid, { solid: 'only', floor: 'wood' })
   blanket(site, site.land(HILL.x, HILL.z + TRACK.rz + 7.6), atIn(plank, [long - 5, 0.1, 0]))
   site.draw(pier, { seen: 260 })

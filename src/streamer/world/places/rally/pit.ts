@@ -104,10 +104,10 @@ export function buildPit(site: Site): void {
   site.lens(overTheCrowd(box))
 }
 
-/** From the last row of the stand: they do it before the giant cone, in which somebody is always on his way. It looks over the heads of the crowd, who have all turned round. On his way
+/** From behind him, over his shoulder and the heads of the last row of the stand: they do it before the giant cone, in which somebody is always on his way. It looks over the heads of the crowd, who have all turned round. On his way
  * to the box his own eye comes round to there behind his back, as slowly as he has metres left. */
 const overTheCrowd = (box: Frame): Lens => ({
-  id: 'rally.pit', at: atIn(box, [-7, 3, 0]), half: [17, 6, 17], blend: 0.45,
+  id: 'rally.pit', at: atIn(box, [-7, 3, 0]), half: [17, 6, 17], blend: 0.8,
   eye(s, _shape, own): Eye | null {
     const me = pitOf(s), since = me ? s.tick - me.left : 1e6, stops = me?.does === 'stop'
     if (!me || s.fall || s.ride.kind !== 'wheel') return null
@@ -115,7 +115,8 @@ const overTheCrowd = (box: Frame): Lens => ({
     if (!there && (me.to === null || me.to <= 0 || me.to > 22 || me.ready < 0.05)) return null
     // Slowly nearer while they work, and up and after him as he goes.
     const near = rise(0, T.sits, t), on = clamp(ahead, -2, 9)
-    const at = atIn(box, [-6 + near * 0.5 + on * 0.75, 5.25 + on * 0.16, -9.1 + near * 0.6]), aim = atIn(box, [0.7 + on, 3.05, 1.5])
+    // More behind him than beside him: from the stand it was three cuts in a second, and he had lost left and right by it (a stranger, 2026-12-31).
+    const at = atIn(box, [-8.6 + near * 0.8 + on * 0.75, 5.1 + on * 0.16, -5.7 + near * 0.4]), aim = atIn(box, [1.5 + on, 3, 0.9])
     const k = there ? 1 : rise(22, 3, me.to!), mix = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
     return { at: mix(own.at, at), aim: mix(own.aim, aim), up: [0, 1, 0], wide: own.wide + (0.84 - own.wide) * k, on: [s.ride.at[0], s.ride.at[1] + 1.9, s.ride.at[2]] }
   },

@@ -33,6 +33,8 @@ function points(site: Site): void {
   mouths(site, 'trail.plank.mouths', [
     { at: PLANK.from, yaw: Math.atan2(PLANK.from[2] - PLANK.to[2], PLANK.to[0] - PLANK.from[0]), seen: [PLANK.from[0] + 1.5, PLANK.from[1], PLANK.from[2] - 5], deep: 24, run: 4, most: 6.5 },
   ])
+  // And its foot, for whoever swims and wants up to the town.
+  mouths(site, 'trail.plank.foot', [{ at: PLANK.to, yaw: Math.atan2(PLANK.to[2] - PLANK.from[2], PLANK.from[0] - PLANK.to[0]), deep: 24, run: 5, wet: true }])
   // Onto the plank and out to its end, whoever only holds W.
   site.way({ id: 'gangway', pull: 2.8, points: [[-216.9, 2.8, 85.4], PLANK.from, PLANK.to] })
   const on = (x: number, z: number, up = 0): V3 => [x, (site.land(x, z) || 0) + up, z]

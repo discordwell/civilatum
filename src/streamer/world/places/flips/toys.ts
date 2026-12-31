@@ -39,7 +39,7 @@ export const seesaws: Actor<SeesawState> = {
       // The anvil lies on the far end of the longest and holds it down.
       else if (i === 0 && anvil) push = 6
       // Nobody on it: the end that is nearer to him comes down, slowly.
-      else push = Math.abs(dx) > long / 2 + 1.2 || Math.abs(dz) > 3 ? Math.sign(dx) * 1.1 : 0
+      else push = Math.abs(dx) > long / 2 + 0.7 || Math.abs(dz) > 3 ? Math.sign(dx) * 1.1 : 0
       me.w[i] = (me.w[i] + push / 60) * 0.985
       const was = me.tip[i]
       me.tip[i] += me.w[i] / 60
