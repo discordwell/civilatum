@@ -22,7 +22,7 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
   - A duck that overtakes him outside a race drives 0.84 of his speed for at most 15 s; caught up it drops a gift, and rests 30 s.
   - The cake goes off after about six jolts (its tiers slid 1.4 cm for each m/s, now 3.5).
 - **Why**: two strangers at their first ride (2026-12-31): "three toys I wanted (loop, pins, cannon), not one worked for me"; "a race track without a race"; "four times in all aimed at the foot of the plank, four times past it".
-- **Measured** (`isle/toys.check.ts`): see the table there; nine of ten beginners are in it the first time from 28 of 74 ways before, and from 66 after (lot 6 of 22 and 21, rally 2 of 10 and 9, ring 9 of 15 and 15, plate 3 of 6 and 4, trail 6 of 9 and 6, coast 2 of 6 and 5, exit 0 of 6 and 6).
+- **Measured** (`isle/toys.check.ts`): see the table there; nine of ten beginners are in it the first time from 30 of 74 ways before, and from 66 after (lot 6 of 22 and 21, rally 2 of 10 and 9, ring 9 of 15 and 15, plate 3 of 6 and 4, trail 6 of 9 and 6, coast 4 of 6 and 5, exit 0 of 6 and 6).
 - **Expect**: the first five minutes in the lot and at the race track are full. If it feels as if the game steers, `ASIDE` (9 m) and `METRES` in `isle/mouth.ts` are the numbers.
 - **Not known**: whether a person feels the pull as help or as a hand on the wheel. The scripted hands do not feel anything.
 - **What happened**:
