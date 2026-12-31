@@ -112,6 +112,8 @@ export interface LiftMe {
   got?: number
   /** It was the autopilot that brought him. */
   auto?: boolean
+  /** Something over the road has taken him off: he does not mind, and runs after him. */
+  swept?: boolean
   /** He needs no lantern of his own: he lies with others. */
   dark?: boolean
   /** Whatever his own `step` wants to keep. */
@@ -321,6 +323,10 @@ export function lift(l: Lift): LiftActor {
       }
       case 'sits': {
         if (t < T.sits) return
+        if (me.swept) {
+          me.swept = undefined
+          return go(me, s, 'comes')
+        }
         if (me.falls.length >= enough(l)) {
           say(s, 'lift-cross', 3, me.at, 1, l.id)
           me.left = s.tick
@@ -466,6 +472,25 @@ export function lift(l: Lift): LiftActor {
     me.v = me.v[1] < -3.5 ? [me.v[0] * 0.55, me.v[1] * -0.42, me.v[2] * 0.55] : [0, 0, 0]
     me.w = mul(me.w, 0.6)
   }
+}
+
+/**
+ * Something hangs over the road, and whoever reaches higher than `y` stays there: he flies off backwards over whoever sat behind his back, sits on the road for a moment, and comes running after him. How many it were.
+ * For places/ring/bar.ts.
+ */
+export function sweeps(w: World, s: State, y: number): number {
+  const seats = seatsOf(w, s), v = s.ride.v, [x, z] = [Math.cos(s.ride.yaw), -Math.sin(s.ride.yaw)]
+  let n = 0
+  for (const { a, me } of pileOf(w, s)) {
+    const seat = seats.get(a.id)
+    // Whoever sits on somebody who is gone is gone as well.
+    if (me.does !== 'rides' || !seat || (!n && seat.o[1] + a.lift.tall * 0.8 < y)) continue
+    const aside = (n % 2 ? 1 : -1) * (1.1 + 0.5 * n), back = -v * 0.16
+    Object.assign(me, { does: 'flies', since: s.tick, swept: true, v: [x * back - z * aside, 4.6 + 0.9 * n, z * back + x * aside], w: [aside * 1.6, 1.5, Math.sign(v || 1) * 5], q: [0, 0, 0, 1] } satisfies Partial<LiftMe>)
+    say(s, 'lift-falls', 1, me.at, 1, a.id)
+    n++
+  }
+  return n
 }
 
 const floorAt = (w: World, p: V3): number => {

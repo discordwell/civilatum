@@ -4,8 +4,9 @@ import type { Paint, Place, RGB, Road } from '../../types'
 
 // The prairie: gold grass in long waves, a hill for the daisies, the street, and the trails.
 
-const dirt: Paint = { floor: 'dirt', tint: [0.88, 0.63, 0.38] }
-const gold: RGB = [0.98, 0.78, 0.35], pale: RGB = [1, 0.86, 0.47], tan: RGB = [0.93, 0.68, 0.29]
+// Straw and dust, and no orange: that is his fur and his cheese, and the evening sun makes all of it warmer yet. With gold grass he was as good as painted on it (an art director, 2026-12-31).
+const dirt: Paint = { floor: 'dirt', tint: [0.72, 0.66, 0.6] }
+const gold: RGB = [0.68, 0.77, 0.68], pale: RGB = [0.8, 0.87, 0.8], tan: RGB = [0.6, 0.66, 0.56]
 export const RECT = { x: -238, z: 90, rx: 102, rz: 94 }
 /** The hill with the daisies on it. */
 export const HILL = { x: -246, z: 120, r: 14, high: 6 }
@@ -40,7 +41,7 @@ const EXIT = down(GATE.u, GATE.v)
 
 export const roads: readonly Road[] = [
   { id: 'trail.west', wide: 5, paint: dirt, points: [LANE, [EXIT.x, EXIT.z], [-214, 5.9, 97.2], [-223, 5.3, 94.6], [-232, 4.9, 87]] },
-  { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.8, 0.55, 0.33] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
+  { id: 'trail.track', wide: 5.6, paint: { floor: 'dirt', tint: [0.68, 0.6, 0.55] }, loop: true, steep: 7, points: Array.from({ length: 24 }, (_, i) =>
     [HILL.x + Math.cos((i * Math.PI) / 12) * TRACK.rx, HILL.z + Math.sin((i * Math.PI) / 12) * TRACK.rz] as const) },
   // It begins a little before the head of the plank, which lies on the sand, and in its line, so that one is led onto it. (A height is only
   // kept where the next point has one too.)

@@ -14,7 +14,8 @@ import { rainbow } from './rainbow'
 import { road } from './road'
 import { selected } from './selected'
 import { table } from './table'
+import { tower } from './tower'
 import { wave } from './wave'
 
 /** The films somebody posts, by their names: `?game=streamer&only=world-film&reel=flamingos`, `node scripts/reel.mjs <dist> flamingos`. */
-export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([ox, selected, edge, dive, cat, flamingos, cardboard, pointer, road, balance, table, rainbow, pitstop, prompts, wave, minute].map((d) => [d.name, d]))
+export const REELS: Readonly<Record<string, Directed>> = Object.fromEntries([tower, ox, selected, edge, dive, cat, flamingos, cardboard, pointer, road, balance, table, rainbow, pitstop, prompts, wave, minute].map((d) => [d.name, d]))
