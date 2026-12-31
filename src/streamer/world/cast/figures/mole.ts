@@ -12,10 +12,10 @@ type Bone = 'body' | 'head' | 'armR' | 'armL' | 'handR' | 'handL' | 'footR' | 'f
 type Paint = 'fur' | 'pink' | 'shirt' | 'leaf' | 'red' | 'white' | 'sock' | 'strap' | 'ink' | 'steel'
 type Part = Skin<Bone, Paint>
 /** The lenses: how far out, how large; and where they sit. */
-const LENS = { r: 0.17, at: h(0.33, 0.115, 0.185), out: unit([1, 0.1, 0.42]) } as const
+const LENS = { r: 0.17, at: h(0.315, 0.185, 0.19), out: unit([1, 0.1, 0.42]) } as const
 const rim = (r: number) => (t: number): V3 => {
   const a = t * Math.PI * 2, [ox, , oz] = LENS.out, l = Math.hypot(ox, oz), side: V3 = [-oz / l, 0, ox / l]
-  return [LENS.at[0] + 0.05 * ox + side[0] * Math.cos(a) * r, LENS.at[1] + Math.sin(a) * r, LENS.at[2] + 0.05 * oz + side[2] * Math.cos(a) * r]
+  return [LENS.at[0] + 0.062 * ox + side[0] * Math.cos(a) * r, LENS.at[1] + Math.sin(a) * r, LENS.at[2] + 0.062 * oz + side[2] * Math.cos(a) * r]
 }
 /** Leaves on his shirt, printed by somebody who had seen a palm once. */
 const leaves = ([x, y, z]: V3): number => {
@@ -36,18 +36,18 @@ const skins: readonly Part[] = [
   ...[0, 1].map((k): Part => ({ stuff: 'hard', paint: 'white', bone: 'body', near: 1, lathe: { at: [0.44 - 0.03 * k * k, 0.6 - 0.17 * k, 0], axis: [1, 0.1, 0], rows: [[0, 0.03], [0.012, 0.028], [0.016, 0.001]], sides: 12 } })),
   // His head goes out into his nose, and there is no neck to speak of.
   {
-    stuff: 'plush', paint: 'fur', bone: 'head', table: 'head', soft: 0.16, seam: (p) => p[2],
+    stuff: 'plush', paint: 'fur', bone: 'head', table: 'head', soft: 0.16,
     lumps: [{ at: HEAD, r: [0.38, 0.33, 0.37] }, { at: h(0.2, -0.1, 0), to: h(0.6, -0.1, 0), r: 0.22, thin: 0.115 }, { at: h(-0.08, -0.2, 0), r: [0.33, 0.22, 0.34] }],
   },
   { stuff: 'felt', paint: 'pink', bone: 'head', table: 'head', soft: 0.04, cell: 0.6, lumps: [{ at: h(0.7, -0.085, 0), r: [0.085, 0.085, 0.11] }, { at: h(0.77, -0.1, 0.045), r: [0.025, 0.03, 0.022], cut: true, soft: 0.02 }, { at: h(0.77, -0.1, -0.045), r: [0.025, 0.03, 0.022], cut: true, soft: 0.02 }] },
   // What hair he has he has put across.
   ...[-0.09, -0.02, 0.05, 0.12].map((z, i): Part => ({ stuff: 'yarn', paint: 'ink', bone: 'head', table: 'head', near: 1, line: { path: (t) => h(-0.06 + 0.05 * i - 0.02 * t, 0.33 + 0.05 * Math.sin(t * Math.PI) - 0.09 * t * t, z - 0.17 + 0.36 * t), r: 0.013, steps: 9, sides: 6 } })),
-  { stuff: 'eye', paint: ['fur', 'white'], bone: 'head', pair: true, bead: { at: LENS.at, r: [0.075, LENS.r - 0.012, LENS.r - 0.012], out: LENS.out } },
+  { stuff: 'eye', paint: ['fur', 'white'], bone: 'head', pair: true, bead: { at: LENS.at, r: [0.095, LENS.r - 0.008, LENS.r - 0.008], out: LENS.out } },
   { stuff: 'hard', paint: 'red', bone: 'head', pair: true, line: { path: rim(LENS.r + 0.012), r: 0.036, steps: 34, closed: true, sides: 10 } },
-  { stuff: 'hard', paint: 'red', bone: 'head', line: { path: (t) => h(0.405 + 0.03 * Math.sin(t * Math.PI), 0.15 + 0.03 * Math.sin(t * Math.PI), (t - 0.5) * 0.13), r: 0.03, steps: 8 } },
-  { stuff: 'hard', paint: 'red', bone: 'head', pair: true, line: { path: (t) => h(0.27 - 0.47 * t, 0.15 - 0.03 * t - 0.09 * t ** 6, 0.345 + 0.05 * Math.sin(t * 2.4)), r: 0.026, steps: 10 } },
+  { stuff: 'hard', paint: 'red', bone: 'head', line: { path: (t) => h(0.402 + 0.03 * Math.sin(t * Math.PI), 0.22 + 0.03 * Math.sin(t * Math.PI), (t - 0.5) * 0.13), r: 0.03, steps: 8 } },
+  { stuff: 'hard', paint: 'red', bone: 'head', pair: true, line: { path: (t) => h(0.26 - 0.46 * t, 0.215 - 0.05 * t - 0.11 * t ** 6, 0.345 + 0.05 * Math.sin(t * 2.4)), r: 0.026, steps: 10 } },
   // Mended.
-  { stuff: 'cloth', paint: 'white', bone: 'head', near: 1, lathe: { at: h(0.432, 0.178, 0), axis: [0, 0, 1], rows: [[-0.035, 0.001], [-0.033, 0.042], [0.033, 0.044], [0.035, 0.001]], sides: 12 } },
+  { stuff: 'cloth', paint: 'white', bone: 'head', near: 1, lathe: { at: h(0.43, 0.248, 0), axis: [0, 0, 1], rows: [[-0.035, 0.001], [-0.033, 0.042], [0.033, 0.044], [0.035, 0.001]], sides: 12 } },
   // Arms with short sleeves, and what a mole digs with.
   { stuff: 'plush', paint: 'fur', bone: 'armR', pair: true, table: 'arm', up: [1, 0, 0], lumps: [{ at: [0.02, 0, 0], to: [0.98, 0, 0], r: 0.1, thin: 0.085 }] },
   { stuff: 'cloth', paint: ['shirt', 'leaf'], bone: 'armR', pair: true, table: 'arm', up: [1, 0, 0], carve: (p) => p[0] - 0.52, lumps: [{ at: [0, 0, 0], to: [0.7, 0, 0], r: 0.135, thin: 0.145 }] },

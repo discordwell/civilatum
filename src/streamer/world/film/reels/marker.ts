@@ -61,7 +61,7 @@ export const marker: Directed = {
     { run: 'brick', from: 158, to: 202, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 34, far: 8.6, up: 2.6, wide: upright(shape) ? 1.05 : 0.92, ahead: -1.8, over: 0 }) },
     { run: 'bow', from: 414, to: 462, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 40, far: 8.6, up: 4.6, wide: upright(shape) ? 1.1 : 0.98, ahead: -1.6, over: -0.4 }) },
     // He sees it: the line, what he stands on, you.
-    { run: 'sees', from: 544, to: 656, eye: (t, k, shape, w) => goes(w, k, t, { t, round: -58, far: upright(shape) ? 7.6 : 6.4, up: 1.3, wide: upright(shape) ? 1 : 0.86, ahead: upright(shape) ? -0.5 : -1.5, over: 0.8 }) },
+    { run: 'sees', from: 544, to: 656, eye: (t, k, shape, w) => goes(w, k, t, { t, round: -58, far: upright(shape) ? 7.6 : 6.4, up: 1.3, wide: upright(shape) ? 1 : 0.86, ahead: upright(shape) ? -0.5 : -1.5, over: 0.45 }) },
     { run: 'draws', from: 5230, to: 5282, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 140, far: 8.6, up: 1.5, wide: upright(shape) ? 1.1 : 0.98, ahead: 1.5, over: 0 }) },
     // Up, and up, and there it is.
     { run: 'draws', from: STANDS - 146, to: STANDS + 36, eye: (t, k, shape, w) => {
