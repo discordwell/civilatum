@@ -21,7 +21,7 @@ export function whatFor(sink: Sink, s: State, shot: Shot, words: string, u: numb
   let k = Math.max(HIGH * shot.h, LEAST) / px
   const long = measure(words, { high: k }).w * px
   k *= Math.min(1, (WIDE * shot.w) / long)
-  const half = (Math.min(long, WIDE * shot.w) / 2) * 1.06 + MARGIN, x = Math.min(shot.w - half, Math.max(half, p.x)), y = Math.max(EDGE * shot.h, p.y - k * px * 1.1)
+  const half = (Math.min(long, WIDE * shot.w) / 2) * 1.06 + MARGIN, x = Math.min(shot.w - half, Math.max(half, p.x)), y = Math.max(EDGE * shot.h, p.y - k * px * 1.9)
   const f = toEye(add(shot.at, sub(head, shot.at), near), shot), o = add(add(f.o, f.x, (x - p.x) / px), f.y, (p.y - y) / px)
   // On paper of its own shape, a little askew, as if somebody had stuck it there.
   const tilt = 0.05, g = { o, x: add(f.x, f.y, tilt), y: add(f.y, f.x, -tilt), z: f.z }
