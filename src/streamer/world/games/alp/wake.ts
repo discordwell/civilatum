@@ -194,6 +194,15 @@ export function eye(f: First, s: State, w: World, own: Eye, shape: number): Eye 
   return t < T.goes ? a : swings(s.ride.at, { ...own, ...from({ ...stands, at: s.ride.at }, upright(HIM, shape)) }, own, ease(t, T.goes, T.there))
 }
 
+/** In the cellar the sun stands so that it falls through the gap of the door and lies along the whole aisle; as he comes to the door it is where it really is. Null: it is where it is. */
+export function sunOf(f: First | null, s: State, w: World, own: V3): V3 | null {
+  if (!f?.cellar || f.is === 'out') return null
+  const { aisle, door } = spots(w), go = [Math.cos(aisle.yaw), -Math.sin(aisle.yaw)] as const, left = (door[0] - s.ride.at[0]) * go[0] + (door[2] - s.ride.at[2]) * go[1], u = ease(left, 6, 22), low: V3 = unit([go[0] - go[1] * BLADE.aside, BLADE.high, go[1] + go[0] * BLADE.aside])
+  return u <= 0 ? null : unit(mix(own, low, u))
+}
+/** So high it stands there, for one along the aisle, and so far to its right. */
+const BLADE = { high: 0.165, aside: 0.045 } as const
+
 /** How dark the picture is, 0 to 1: at first one sees nothing at all. */
 export const dark = (r: Rules, s: State): number => (r.first?.is === 'sleeps' ? 1 - ease(s.tick - r.first.since, T.dark, T.light) : 0)
 /** What to show him now, until he has done it once: nothing else is ever explained. */

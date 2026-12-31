@@ -3,11 +3,15 @@
 .alp-title { position: absolute; left: var(--mid, 50%); top: 15%; width: max-content; max-width: 96%; margin: 0; padding-left: 0.2em; transform: translateX(-50%); pointer-events: none; text-align: center; white-space: nowrap;
   font: 640 clamp(28px, 6.4cqw, 118px)/1.12 'Archivo Variable', system-ui, sans-serif; font-stretch: 112%; color: #fffaf0; text-shadow: 0 0.01em 0.02em rgb(60 40 20 / 0.35), 0 0.04em 0.5em rgb(70 50 40 / 0.38) }
 @container (max-aspect-ratio: 1/1) { .alp-title { top: 13%; font-size: 13.5cqw; white-space: normal } .alp-title span { display: block } }
-.alp-keys { position: absolute; left: var(--mid, 50%); bottom: max(5%, calc(var(--floor, 0px) + 12px)); display: flex; gap: 0.7em; transform: translateX(-50%); pointer-events: none; font: 700 clamp(16px, 3.7cqh, 32px)/1 'Archivo Variable', system-ui, sans-serif; animation: alp-comes 0.5s ease-out both }
-.alp-keys kbd:not([data-hands]) { display: grid; place-items: center; min-width: 2em; height: 2em; padding: 0 0.6em; box-sizing: border-box; font: inherit; color: #4a3421; background: linear-gradient(#f4ead6, #d9c4a0); border-radius: 0.36em;
-  box-shadow: inset 0 0.06em 0 rgb(255 255 255 / 0.75), 0 0.16em 0 #9c8058, 0 0.3em 0.7em rgb(40 25 10 / 0.4); animation: alp-key 1.5s ease-in-out infinite }
-.alp-keys kbd:nth-child(2):not([data-hands]) { animation-delay: 0.75s }
+.alp-keys { position: absolute; left: var(--mid, 50%); bottom: max(5%, calc(var(--floor, 0px) + 12px)); display: flex; gap: 0.55em; transform: translateX(-50%); pointer-events: none; font: 780 clamp(17px, 4.1cqh, 36px)/1 'Archivo Variable', system-ui, sans-serif; animation: alp-comes 0.5s ease-out both }
+.alp-keys > span { position: relative; display: grid; place-items: center; height: 2.2em; min-width: 2.2em; filter: drop-shadow(0 0.1em 0.16em rgb(30 18 8 / 0.5)); animation: alp-key 1.6s ease-in-out infinite }
+.alp-keys > span + span { animation-delay: 0.8s }
+.alp-keys > span > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.alp-keys > span[data-key=Space] { width: 6.05em }
+/* Burnt in: dark, and browner towards its edge. */
+.alp-keys kbd { position: relative; font: inherit; color: #2c1709; text-shadow: 0 0 0.09em rgb(110 58 18 / 0.85), 0 0.03em 0 rgb(255 236 200 / 0.55) }
+.alp-keys kbd[data-hands] svg { width: 1.5em; height: 1.5em; fill: none; stroke: #2c1709; stroke-width: 3 }
 .alp-strap { position: absolute; left: var(--mid, 50%); top: 0; width: clamp(300px, 46cqw, 760px); height: auto; overflow: visible; pointer-events: none; filter: drop-shadow(0 4px 7px rgb(30 18 8 / 0.42)) }
 @keyframes alp-comes { from { opacity: 0 } }
-@keyframes alp-key { 0%, 55%, 100% { transform: none } 72% { transform: translateY(0.13em); box-shadow: inset 0 0.06em 0 rgb(255 255 255 / 0.6), 0 0.03em 0 #9c8058, 0 0.12em 0.4em rgb(40 25 10 / 0.4) } }
-@media (prefers-reduced-motion: reduce) { .alp-keys kbd:not([data-hands]) { animation: none } }
+@keyframes alp-key { 0%, 55%, 100% { transform: none } 72% { transform: translateY(0.12em) scale(0.965) } }
+@media (prefers-reduced-motion: reduce) { .alp-keys > span { animation: none } }

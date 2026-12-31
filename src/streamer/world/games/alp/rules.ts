@@ -30,7 +30,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
   }
   if (old) {
     if (was.at) {
-      const [x, y, z, yaw] = was.at, at: V3 = [x, w.solid.under(x, y + 1.5, z)?.y ?? y, z]
+      const [x, y, z, yaw] = was.at, at: V3 = [x, w.solid.under(x, y + 1.5, z)?.y ?? w.solid.under(x, 1e3, z)?.y ?? y, z]
       s.ride = newWheel({ at, yaw })
       s.safe = { at, yaw }
     }

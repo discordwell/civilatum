@@ -1,6 +1,6 @@
 // tsx src/streamer/world/games/alp/whole.check.ts [good|average|beginner|all] [seed] [v]
 // The whole of the game, from the dark in the cellar to the night after the great bell, played by three pairs of hands: when they are out in the sun, when each bell rings, who is brought home, when the great one rings, and when they are all together in the yard. `v` says what happens as it happens.
-// It fails when somebody cannot get through. Whatever hangs higher than these hands can climb has a check of its own in its place; here they are set down beside it after a minute and a half, and it says so.
+// It fails when somebody cannot get through. Whatever hangs higher than these hands can climb has a check of its own in its place; here they are set down beside it after two and a half minutes, and it says so.
 import { bellsOf, GREAT, middleOf } from '../../alp/bells'
 import { liftsOf } from '../../isle/lift'
 import { buildNow } from '../../land/build'

@@ -1,0 +1,49 @@
+import { expect, it } from 'vitest'
+import { bellsOf, TWELVE } from '../../alp/bells'
+import { brought } from '../../isle/lift'
+import { buildNow } from '../../land/build'
+import { create, step } from '../../ride'
+import type { Input, State, World } from '../../types'
+import { game, type Rules } from '.'
+import { hands } from './hands'
+
+const w: World = buildNow(game.map)
+function begins(kept?: unknown): { s: State; r: Rules; goes(keys: Input | 'hands', until: () => boolean, most: number): number } {
+  const s = create(w, { seed: 3, ride: 'wheel' }), r = (s.game = game.begin(s, w, 0, kept)) as Rules, me = hands('good', 3)
+  return { s, r, goes(keys, until, most) {
+    const from = s.tick
+    while (!until() && s.tick - from < most) { const k = game.input!(r, s, w, keys === 'hands' ? me(r, s, w) : keys); step(w, s, k); game.step(r, s, w, k) }
+    return s.tick - from
+  } }
+}
+
+it('the first key wakes him, and W alone takes him out of the cellar and to the first bell in half a minute', () => {
+  const { r, goes } = begins()
+  expect(goes({}, () => false, 60)).toBe(60)
+  expect(r.first?.is).toBe('sleeps')
+  expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
+})
+
+// He had stood under one, it rang again and again, and nobody gave him the keys back (2026-12-31).
+it('a bell rings once for whoever stays under it, and lets him go again', () => {
+  const { s, r, goes } = begins(), b = bellsOf(w)[0]!.bell
+  goes({ drive: 1 }, () => r.first?.is === 'out', 60 * 30)
+  Object.assign(s.ride, { at: [b.at[0], w.solid.under(b.at[0], b.at[1] - 3, b.at[2])!.y, b.at[2]], v: 0 })
+  goes({}, () => false, 60 * 6)
+  expect(s.moments.filter((m) => m.kind === 'bell')).toHaveLength(1)
+  expect(s.held ?? null).toBeNull()
+})
+
+it('whoever comes back has his bells, his hats, whoever he has brought home, his hour and his place', () => {
+  const kept = { bells: ['yard', 'mill'], hats: [], home: ['snail'], hour: 0.2, at: [120, 20, 120, 1] }, { s, r } = begins(kept)
+  expect(r.bells).toEqual(kept.bells)
+  expect(brought(s, 'snail')).toBe(true)
+  expect(game.keep!(r, s)).toMatchObject({ bells: kept.bells, home: ['snail'], hour: 0.2 })
+  expect(Math.hypot(s.ride.at[0] - 120, s.ride.at[2] - 120)).toBeLessThan(0.1)
+})
+
+it('when all have rung the way to the great one is open, and after it they are all together, and it is night', () => {
+  const p = w.spots['alp.wire'] ?? w.spots['rocks.wire']!, { r, goes } = begins({ bells: [...TWELVE], home: ['snail'], hour: 0.7, at: [...p.at, p.yaw] }), seen: string[] = []
+  goes('hands', () => { if (r.eve && seen.at(-1) !== r.eve.is) seen.push(r.eve.is); return r.eve?.is === 'night' }, 60 * 60 * 6)
+  expect(seen).toEqual(['calls', 'rings', 'back', 'feast', 'night'])
+})

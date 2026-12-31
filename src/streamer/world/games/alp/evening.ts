@@ -52,7 +52,8 @@ const calm = (s: State): boolean => s.ride.kind === 'wheel' && !s.fall && !s.hel
 export function rung(r: Rules, s: State, w: World): void {
   if (r.eve?.is !== 'calls') return
   next(r.eve, s, 'rings')
-  r.eve.eye = place(s, w, GREAT)
+  // Behind the two of them stands what still sees the sun.
+  r.eve.eye = place(s, w, GREAT, [0.9, 0.44])
   r.strap = 0
   s.fall = null
   s.rail = null
@@ -156,9 +157,9 @@ export function eye(r: Rules, s: State, w: World, own: Eye, shape: number): Eye 
   if (e.is === 'rings' && g) {
     const [x, y, z] = s.ride.at
     if (t < RINGS.near && e.eye) return { ...both(own, e.eye, [[[x, y + 1.9, z], 2.7], [middleOf(s, g), g.size! * 0.6]], shape, 1 - 0.12 * smooth(t / RINGS.near)), near: 0 }
-    // From behind him: he, the bell, and over there the alp.
-    const l = Math.hypot(x, z + 60), out = [x / l, (z + 60) / l] as const, u = smooth((t - RINGS.near) / (RINGS.all - RINGS.near)), back = 12.5 - 3 * u
-    return { ...base, at: [x + out[0] * back - out[1] * 3.6, y + 4.4 + 1.2 * u, z + out[1] * back + out[0] * 3.6], aim: [x - out[0] * 40 - out[1] * 5, y - 2, z - out[1] * 40 + out[0] * 5], wide: shape < 1 ? 1.25 : 0.92 }
+    // From under its lip: he, and over there the alp, where one after the other answers.
+    const l = Math.hypot(x, z + 60), out = [x / l, (z + 60) / l] as const, u = smooth((t - RINGS.near) / (RINGS.all - RINGS.near)), back = 6 - 1.2 * u
+    return { ...base, at: [x + out[0] * back - out[1] * 1.9, y + 1.5 + 0.5 * u, z + out[1] * back + out[0] * 1.9], aim: [x - out[0] * 30 - out[1] * 4, y + 3.2 - 4 * u, z - out[1] * 30 + out[0] * 4], wide: (shape < 1 ? 1.2 : 0.86) - 0.12 * u }
   }
   if (e.is === 'back' && e.mark) return feastEye(w, s, base, shape, 0, markOf(e.mark))
   return e.is === 'feast' ? feastEye(w, s, base, shape, t, s.ride.at) : null

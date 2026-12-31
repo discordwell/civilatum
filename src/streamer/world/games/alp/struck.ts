@@ -46,8 +46,8 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
 }
 
 const HEAD = 2.7
-/** Where it stands for that: near enough for both, neither in front of the other, nothing before them, and behind them the open. */
-export function place(s: State, w: World, id: string): V3 | null {
+/** Where it stands for that: near enough for both, neither in front of the other, nothing before them, and behind them the open; or what lies `towards` there. */
+export function place(s: State, w: World, id: string, towards?: readonly [x: number, z: number]): V3 | null {
   const b = bellsOf(w).find((a) => a.bell.id === id)?.bell
   if (!b) return null
   const at = s.ride.at, him: V3 = [at[0], at[1] + HEAD, at[2]], it = middleOf(s, b), size = b.size ?? 2.2, mid: V3 = [(him[0] + it[0]) / 2, (him[1] + it[1]) / 2, (him[2] + it[2]) / 2], apart = Math.hypot(...sub(him, it)), sun = lightAt((s.game as Rules).hour).light.sun ?? [0.6, 0.5, 0.6]
@@ -58,7 +58,7 @@ export function place(s: State, w: World, id: string): V3 | null {
     const go = unit(sub(mid, o)), p = unit(sub(him, o)), q = unit(sub(it, o)), across = Math.abs(dot(cross([p[0], 0, p[2]], [q[0], 0, q[2]]), [0, 1, 0]))
     const behind = w.solid.ray(o, [o[0] + go[0] * 160, o[1] + go[1] * 160 + 6, o[2] + go[2] * 160]), open = behind ? Math.hypot(...sub(behind.at, o)) / 160 : 1
     const front = Math.cos(a - s.ride.yaw), light = dot(go, unit(sun as V3))
-    const dear = Math.max(0, 0.3 - across) * 3 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + (1 - far) * 0.5
+    const dear = Math.max(0, 0.3 - across) * 3 + (1 - open) * 1.1 + Math.max(0, 0.35 - front) * 0.85 + Math.abs(light - 0.25) * 0.35 + Math.abs(up + 0.4) * 0.12 + (1 - far) * 0.5 + (towards ? (1 - (go[0] * towards[0] + go[2] * towards[1])) * 1.4 : 0)
     if (!best || dear < best.dear) best = { at: o, dear }
   }
   return best?.at ?? null

@@ -61,14 +61,14 @@ export function cellar(site: Site): void {
 const BED = [MID - SHELF.from - 1.4, -31.6] as const
 
 /** It stands ajar, and gives when he comes. */
-const HINGE: V3 = [18.4, FLOOR, Z[1] + 0.6]
+const AJAR = 0.44, HINGE: V3 = [18.4, FLOOR, Z[1] + 0.6]
 const leaf = (open: number) => turned(HINGE, Math.PI + open)
 interface Me { open: number; v: number; said: boolean }
 const door: Actor<Me> = {
   id: 'standin.door', at: HINGE, wakes: 140, seen: 260,
-  begin: () => ({ open: 0.16, v: 0, said: false }),
+  begin: () => ({ open: AJAR, v: 0, said: false }),
   step(me, s) {
-    const near = Math.hypot(s.ride.at[0] - 14, s.ride.at[2] - HINGE[2]), goal = near < 9 || s.ride.at[2] > HINGE[2] - 2 ? 1.75 : 0.16
+    const near = Math.hypot(s.ride.at[0] - 14, s.ride.at[2] - HINGE[2]), goal = near < 9 || s.ride.at[2] > HINGE[2] - 2 ? 1.75 : AJAR
     me.v += ((goal - me.open) * 5 - me.v * 3.4) / 60
     me.open += me.v / 60
     if (goal > 1 && !me.said) { me.said = true; s.moments.push({ tick: s.tick, kind: 'creak', weight: 2, at: HINGE, power: 0.8 }) }
@@ -79,7 +79,7 @@ const door: Actor<Me> = {
     for (const y of [3, 13]) box(sink, { ...f, o: [f.o[0] + f.x[0] * 4.4 + f.z[0] * 0.2, FLOOR + y, f.o[2] + f.x[2] * 4.4 + f.z[2] * 0.2] }, [4.2, 0.5, 0.12], BOARD, ALP.board)
     // Dust in the light that falls through the gap.
     if (s.ride.at[2] < 60 && s.ride.at[1] < 30) for (let i = 0; i < 46; i++) {
-      const q = (n: number): number => dice(i * 7 + n), z = -34 + ((q(1) * 78 + s.tick * 0.004) % 78), y = FLOOR + 0.4 + q(2) * (2 + (z + 34) * 0.12), x = MID + (q(3) - 0.5) * 2.6 + 0.4 * Math.sin(s.tick * 0.006 + i)
+      const q = (n: number): number => dice(i * 7 + n), z = -34 + ((q(1) * 78 + s.tick * 0.004) % 78), y = FLOOR + 0.3 + q(2) * (1.6 + (z + 34) * 0.15), u = (47 - z) / 80, x = 9.9 + u * 3.4 + (q(3) - 0.5) * 1.1 + 0.25 * Math.sin(s.tick * 0.006 + i)
       smoke([x, y + 0.2 * Math.sin(s.tick * 0.01 + i * 2), z], 0.05 + q(4) * 0.05, [1, 0.9, 0.7], 0.2 + 0.3 * Math.abs(Math.sin(s.tick * 0.02 + i)), i)
     }
   },

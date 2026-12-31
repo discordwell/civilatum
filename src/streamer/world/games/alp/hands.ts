@@ -71,9 +71,9 @@ export function hands(skill: Skill = 'good', seed = 1): Hands {
     const aim = (me.aim = aims(r, s, w, leaves))
     if (!aim && leaves.size) leaves.clear()
     if (!aim) return { drive: s.ride.v < 6 ? 1 : 0 }
-    // After a minute and a half with one thing he goes on to the next, and comes back to it when there is nothing else.
+    // After two and a half minutes with one thing he goes on to the next, and comes back to it when there is nothing else.
     if (aim.id !== about) [about, since] = [aim.id, s.tick]
-    if ((aim.what === 'bell' || aim.what === 'guest') && s.tick - since > 60 * 90) {
+    if ((aim.what === 'bell' || aim.what === 'guest') && s.tick - since > 60 * 150) {
       leaves.add(aim.id)
       me.gave.push(aim.id)
       if (leaves.size > 5) leaves.clear()

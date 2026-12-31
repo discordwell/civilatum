@@ -1,5 +1,6 @@
 import { cross, dice, sub, unit } from '../../../deadwatch/ending/mesh'
 import { flake } from '../../isle/pocket/smoke'
+import { lastSaid } from '../../ride/moments'
 import { heightAt } from '../../solid'
 import type { RGB, Shot, Sink, State, V3, World } from '../../types'
 import { bellMe, bellsOf, GREAT, middleOf, RUNS, type Bell } from '../../alp/bells'
@@ -76,7 +77,10 @@ export function draw(sink: Sink, s: State, w: World, shot: Shot): void {
     const o = middleOf(s, b), size = b.size ?? 2.2, had = rang(s, b.id)
     // One that is still to be had one sees from everywhere; the others hardly.
     const much = flashOf(s, b) * (had ? 0.32 : 1) * (b.id === GREAT ? 1.5 : 1)
-    if (much > 0.03) flash(sink, [o[0], o[1] - size * 0.22, o[2]], shot, much, 0.12 + seedOf(b.id) * 0.01, 1 - 0.72 * night)
+    // It answers: one sees which one that was from the other side of the clouds.
+    const said = lastSaid(s, 'bell-answers', b.id), t = said ? (s.tick - said.tick) / 60 : 9
+    if (t < 1.5) flash(sink, [o[0], o[1] + 1.5, o[2]], shot, 1.9 * Math.min(1, t * 9) * ease((1.5 - t) / 1.2), 0.3 * t, 0.9)
+    else if (much > 0.03) flash(sink, [o[0], o[1] - size * 0.22, o[2]], shot, much, 0.12 + seedOf(b.id) * 0.01, 1 - 0.72 * night)
     const age = (s.tick - me.rang) / 60
     if (me.rang && age < 9) {
       blown(w, [o[0], o[1], o[2]], age, me.rang + seedOf(b.id), night)
