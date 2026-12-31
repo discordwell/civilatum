@@ -58,6 +58,8 @@ export function joined(all: readonly Writing[], gap: number): Writing[] {
   }
   return out
 }
+/** What two lines say that are one. A name nobody knows begins with a question mark. */
+const both_ = (a?: string, b?: string): string | undefined => (!a || !b || a === b ? a ?? b : a.startsWith('?') ? b : b.startsWith('?') ? a : `${a} | ${b}`)
 function both(a: Writing, b: Writing, gap: number): Writing | null {
   // (A page that has been crumpled looks a little every way.)
   if (dot(a.out, b.out) < 0.75) return null
@@ -65,7 +67,7 @@ function both(a: Writing, b: Writing, gap: number): Writing | null {
   if (Math.abs(dot(d, a.out)) > 0.6 || Math.abs(u) > a.half + b.half + near || Math.abs(d[1]) > (a.high + b.high) / 2 + near) return null
   const [p, q] = [a.line ?? a, b.line ?? b], line = a.says === undefined ? undefined : q.high > p.high ? q : p
   const [x0, x1] = [Math.min(-a.half, u - b.half), Math.max(a.half, u + b.half)], [y0, y1] = [Math.min(-a.high / 2, d[1] - b.high / 2), Math.max(a.high / 2, d[1] + b.high / 2)], x = (x0 + x1) / 2
-  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0, says: a.says && b.says && a.says !== b.says && a.says !== '?' && b.says !== '?' ? `${a.says} | ${b.says}` : a.says === '?' ? b.says : a.says, line }
+  return { mid: [a.mid[0] + side[0] * x, a.mid[1] + (y0 + y1) / 2, a.mid[2] + side[2] * x], out: a.out, r: Math.hypot(x1 - x0, y1 - y0) / 2, half: (x1 - x0) / 2, high: y1 - y0, says: both_(a.says, b.says), line }
 }
 /** The same writing in the frame of a copy: twelve numbers from `f` on, o, x, y and z, sized. */
 export function placed({ mid, out, r, half, high, says, line }: Writing, d: ArrayLike<number>, f: number): Writing {

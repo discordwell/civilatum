@@ -89,7 +89,7 @@ function cross(s: Sink, x: number, z: number, yaw: number, c: RGB, half = 0.75):
 }
 
 /** What is written on the floor has been driven over for years: one reads it on the way over it, and it never calls from afar. */
-const chalk: RGB = [0.97, 0.98, 1], paint: RGB = [0.6, 0.62, 0.7], faded: RGB = [0.52, 0.55, 0.65], rust: RGB = [0.62, 0.44, 0.4]
+const chalk: RGB = [0.97, 0.98, 1], paint: RGB = [0.8, 0.82, 0.9], faded: RGB = [0.7, 0.73, 0.83], rust: RGB = [0.8, 0.4, 0.34]
 
 /** How the car should have come down, if it had: drawn round with chalk, the wheels up. */
 function outline(s: Sink, x: number, z: number, looks: number): void {
@@ -156,7 +156,7 @@ export function setFloor(site: Site): void {
     // Read from the gate, and from the deck.
     words(s, 164.4, -128.6, 0.66, 'NO BOUNCING', 1.9, paint)
     words(s, 174, -150, 0, 'SLOW', 2.2, faded)
-    words(s, 174.6, -145.6, 0, 'FAST', 1, rust)
+    words(s, 174.6, -145.6, 0, 'FAST', 1, chalk) // written last, and nobody has driven over it yet
     crossed(s, 174, -150, 0, 2.2, rust)
     words(s, 212, -152.2, 0, 'land here', 1.15, faded)
     crossed(s, 212, -152, 0, 2.6, chalk)

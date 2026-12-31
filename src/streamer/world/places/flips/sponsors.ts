@@ -84,8 +84,8 @@ function plywood(s: Sink, wall: Frame, long: number, high: (x: number) => number
   for (let i = 0; i < long / 2.2; i++) {
     const x = (0.1 + 0.8 * dice(seed + i * 5)) * long, h = high(x)
     if (h < 1.6) continue
-    const y = 0.4 + (h - 1.1) * dice(seed + i * 9), w = 0.3 + 0.8 * dice(seed + i * 3), k = 0.18 + 0.5 * dice(seed + i * 7), g = at(wall, [x, y, 0.014], 0, 0, (dice(seed + i) - 0.5) * 0.5)
-    // Glue and the back of the paper.
+    const y = 0.4 + (h - 1.1) * dice(seed + i * 9), w = 0.3 + 0.8 * dice(seed + i * 3), k = 0.18 + 0.5 * dice(seed + i * 7), g = at(wall, [x, y, 0.014 + 0.005 * (i % 9)], 0, 0, (dice(seed + i) - 0.5) * 0.5)
+    // Glue and the back of the paper, each a little before the last one: in one plane two of them were a comb.
     const p = (u: number, v: number): V3 => atIn(g, [u * w, v * k, 0]), n = 7
     for (let j = 0; j < n; j++) s.quad(p(-1 + (2 * j) / n, -0.6 - 0.4 * dice(seed + i * 11 + j)), p(-1 + (2 * (j + 1)) / n, -0.6 - 0.4 * dice(seed + i * 11 + j + 1)), p(-1 + (2 * (j + 1)) / n, 0.5 + 0.5 * dice(seed + i * 13 + j + 1)), p(-1 + (2 * j) / n, 0.5 + 0.5 * dice(seed + i * 13 + j)), g.z, i % 3 ? mix3(C.deep, paper, 0.45) : paper, STUFF.crumple)
   }

@@ -248,12 +248,12 @@ const NOTHING = new Set<number>([STUFF.written, STUFF.chalked, STUFF.marker, STU
 const OWN_LIGHT = new Set<number>([STUFF.flat, STUFF.glow, STUFF.screen, STUFF.pane, STUFF.window, STUFF.cheese, STUFF.water, STUFF.ice, STUFF.studs])
 /** So many corners before the words it looks for what they stand on, and so many triangles more once it has found some of it: that has been drawn right before them, and whoever moves is drawn anew in every picture. And how far behind
  * them it may lie, in metres. */
-const BEFORE = 6000, MORE = 300, BEHIND = 0.55
+const BEFORE = 24000, MORE = 300, BEHIND = 0.55
 /** How light a colour is, as one sees it. The sun here is a late one and makes most of red (`warm`): a red board under white words is the first to be too light. */
 export const lightOf = ([r, g, b]: RGB, warm = false): number => (warm ? 0.45 : 0.21) * Math.max(r, 0) ** 2.2 + 0.72 * Math.max(g, 0) ** 2.2 + (warm ? 0.04 : 0.07) * Math.max(b, 0) ** 2.2
 /** So light, of its board, may dark ink be, and so light a board that somebody writes on in chalk: then one is four and a half times as light as the other also in the shade, where the board is held at 0.3 (draw/surface.ts,
  * legible; scripts/signs.mjs counts it). A red or an orange pen is darker on white for it, and a red board under white letters too. */
-const MOST = { ink: 0.07, board: 0.115 }
+const MOST = { ink: 0.07, board: 0.09 }
 const dimmed = (c: RGB, k: number): RGB => { const u = k ** (1 / 2.2); return [c[0] * u, c[1] * u, c[2] * u] }
 /** The corners of the triangle one is at, as they lie in the frame of the words; so many points under the words, seven beside each other in three rows, and what is under each. */
 const flat = new Float64Array(6), POINTS = 21, under = new Float64Array(2 * POINTS)
@@ -309,7 +309,7 @@ export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: {
   const paint: RGB = [6, 7, 8].map((c) => on.reduce((sum, i) => sum + d[i + c]!, 0) / largest) as unknown as RGB, light = lightOf(paint)
   if (!largest) return null
   const ink = lightOf(colour), dark = light > ink * 1.01
-  // A painted face that takes no light has the light it was painted with; only under white words it is made darker as any other.
+  // A painted face that takes no light has the light it was painted with. Under white words it takes it, or at night it would be as light as they are.
   if (OWN_LIGHT.has(made) && (dark || made !== STUFF.flat)) return { dark, colour: dark && ink > light * MOST.ink ? dimmed(colour, (light * MOST.ink) / ink) : colour }
   if (all) {
     found.length = 0
@@ -320,7 +320,10 @@ export function onBoard({ data: d, n }: Sink, { o, x, y, z }: Frame, { w, h }: {
     const own: RGB = [d[i + 6]!, d[i + 7]!, d[i + 8]!]
     if (lightOf(own) < least || dot(own, paint) < (all ? 0.93 : 0.985) * Math.hypot(...own) * Math.hypot(...paint)) continue
     for (let c = i; c < i + 3 * FLOATS; c += FLOATS) {
-      if (dark) { if (d[c + 9]! < BOARD) d[c + 9] = d[c + 9]! + BOARD } else if (fades < 1) d.set(dimmed([d[c + 6]!, d[c + 7]!, d[c + 8]!], fades), c + 6)
+      if (dark) { if (d[c + 9]! < BOARD) d[c + 9] = d[c + 9]! + BOARD } else {
+        if (fades < 1) d.set(dimmed([d[c + 6]!, d[c + 7]!, d[c + 8]!], fades), c + 6)
+        if (d[c + 9] === STUFF.flat) d[c + 9] = STUFF.matt
+      }
     }
   }
   return { dark, colour: dark && ink > light * MOST.ink ? dimmed(colour, (light * MOST.ink) / ink) : colour }

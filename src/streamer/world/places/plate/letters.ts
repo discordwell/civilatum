@@ -1,5 +1,6 @@
-import { add, atIn, box, clamp, dice, hex, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, dice, hex, mul, sub, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { sway } from '../../../roll/menu'
+import { puff } from '../../../roll/props/kit'
 import { canShove, shoves } from '../../isle/first/near'
 import { firstOf } from '../../isle/first/state'
 import { say } from '../../ride/moments'
@@ -262,7 +263,7 @@ function crumbs(s: Sink, o: Flight, t: number): void {
     const y = 0.3 + (3 + dice(k + o.i) * 5) * t - 14 * t * t
     if (y < 0) continue
     const size = (0.1 + 0.16 * dice(k * 3 + o.i)) * clamp((0.7 - t) * 5)
-    box(s, turned([o.to[0] + Math.cos(a) * (2.2 + v * t), low + y, o.to[2] + Math.sin(a) * (2.2 + v * t)], a + t * 9, t * 11), [size, size * 0.7, size], cheeses[k % 4], STUFF.gloss)
+    puff(s, turned([o.to[0] + Math.cos(a) * (2.2 + v * t), low + y, o.to[2] + Math.sin(a) * (2.2 + v * t)], a + t * 9, t * 11), [size, size * 0.7, size], cheeses[k % 4]!, 7, STUFF.gloss, 4)
   }
 }
 

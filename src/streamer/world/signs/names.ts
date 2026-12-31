@@ -25,7 +25,7 @@ export function listens(): void {
 }
 const near = (a: readonly number[], b: readonly number[]): number => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i]!)), 0)
 
-/** What is written from number `i` of a sink on, as far as it goes on for `n` corners. */
+/** What is written from number `i` of a sink on, as far as it goes on for `n` corners; if nobody knows it, how many those are. */
 export function saysAt(d: Float32Array, i: number, n: number): string | undefined {
   if (!PEN.hears) return undefined
   let best: Name | undefined, least = 0.03
@@ -36,5 +36,5 @@ export function saysAt(d: Float32Array, i: number, n: number): string | undefine
       if (k < least) [best, least] = [name, k]
     }
   }
-  return best?.text ?? '?'
+  return best?.text ?? `?${n}`
 }
