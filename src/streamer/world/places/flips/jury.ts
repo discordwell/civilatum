@@ -28,6 +28,8 @@ export interface IslandJury extends Jury {
   /** The ten: 0 in his wing, then the tick at which he looks at it, and flies when he has looked. */
   ten: number
   times: number
+  /** How often they have marked him. */
+  marked?: number
 }
 
 /** Between the cannon and the pins, from where they see the car that they mark, and stand before nothing that anybody wants to be in: beside the canvas they had stood right before the cannon (2026-12-31). */
@@ -35,6 +37,8 @@ const HOME: V3 = [229, F + 5, -165]
 /** Where the eye is, about (ride/eye.ts): so far behind him and round to his right, and it comes round after him so soon; and so much
  * room they leave it on both sides, near him and for each metre behind him. */
 const EYE = { back: 15, round: 0.35, soon: 0.05, room: 6, more: 0.25 }
+/** The second one is never sure: so much more or less than it was worth, one after the other. */
+const MOODS = [0, 2, -1, 4, 1, -2, 3] as const
 /** Ticks a paddle is up, and from one duck to the next. */
 const UP = 96, NEXT = 9
 /** What each of them does while nobody comes, one thing after each landing of the car: a number for a cloud, for the sunset, for one another. */
@@ -182,7 +186,7 @@ function watch(me: IslandJury, s: State, him: V3, near: boolean): void {
     show(me, s.tick, [10, 10, 10])
     say(s, 'tens', 5, me.at, 1, 'flips.lift')
   } else if (s.moments.some((m) => m.kind === 'roof' && s.tick - m.tick < 4)) show(me, s.tick, [10, 9, 1])
-  else show(me, s.tick, [10, clamp(Math.round(deep / (fell ? 5 : 2.4)), 1, 9), 0])
+  else show(me, s.tick, [10, clamp(Math.round(deep / (fell ? 5 : 2.4)) + MOODS[(me.marked = ((me.marked ?? 0) + 1) % MOODS.length)]!, 1, 9), 0])
 }
 
 // ---- the ten

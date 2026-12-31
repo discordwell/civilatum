@@ -24,6 +24,8 @@ export interface Race {
   place: number
   /** How far each duck had come when it was on the line, so that all are measured from there. */
   from: number[]
+  /** In which order they went over the line. */
+  row?: number[]
 }
 export const noRace = (): Race => ({ is: 'none', since: 0, gone: 0, was: 0, seen: 0, lost: 0, won: false, first: -1, place: 0, from: [] })
 
@@ -42,6 +44,9 @@ const TEARS = 34, LATE = 40
 /** Metres before him, or behind him, at which they like to drive, the foremost first: so he always has somebody to catch and one beside him, and
  * the others stay behind whoever looks after him (ride/eye.ts) and not in between. */
 const LIKES = [10.5, 7, 4.2, -15.5, -19] as const
+/** And every so many ticks each takes the next place: the one just before him falls back, so that he overtakes it, and the last one comes past with a roar. They had kept their distances all the way round
+ * (a stranger, 2026-12-31: "we are a train, not a race"). */
+const SWAPS = 540
 /** But nobody stays there: each drifts so far to and fro, at his own time, and now and then one passes another. */
 const DRIFTS = 2.4
 /** Ticks for which they cannot believe it. */
@@ -55,6 +60,9 @@ const GIVEN_UP = 60 * 12
 const near = (from: number, to: number): number => ((((to - from) % LAP) + LAP * 1.5) % LAP) - LAP / 2
 /** How far before him a duck is; behind him, below 0. */
 const offOf = (me: Racers, i: number): number => me.all[i]!.gone - me.race.from[i]! - me.race.gone
+
+/** For each of them how many are before it. */
+const rowOf = (me: Racers): number[] => { const offs = me.all.map((_, i) => offOf(me, i)); return offs.map((off, i) => offs.filter((o, k) => o > off || (o === off && k < i)).length) }
 
 function begins(me: Racers, s: State, him: { s: number; side: number }): void {
   const r = me.race, off = near(LINE, him.s)
@@ -85,6 +93,7 @@ export function stepRace(me: Racers, s: State, him: { s: number; side: number } 
     for (const p of PUSHED) if (t === p + FALLS) say(s, 'tonk', 2, FINISH.o, 1)
     if (r.gone < -LINE || t > 60 * 20) return void go('none')
     if (r.gone < 0) return
+    r.row = rowOf(me)
     go('on')
     say(s, 'race-go', 3, FINISH.o, 1)
   } else if (r.is === 'on') {
@@ -104,13 +113,15 @@ export function orders(me: Racers, i: number, _r: Racer, s: State): { want: numb
   // Over the line they take their feet off it: the picture is his, or the winner's.
   if (race.is === 'after' && s.tick - race.since < STUNNED) return { want: 4.5 }
   if (race.is !== 'on' && race.is !== 'count') return null
-  const offs = me.all.map((_, k) => offOf(me, k)), off = offs[i]!, rank = offs.filter((o, k) => o > off || (o === off && k < i)).length
+  const off = offOf(me, i), rank = rowOf(me)[i]!
   const T = Math.min(SLOWEST, FIRST + EASIER * race.lost)
   // The cone and the jump are quicker than that, so that the rest is a little slower.
   const mean = (LAP / T) * 0.93, v = Math.abs(s.ride.v)
   if (off < -LATE) return { want: TEARS }
-  if (LAP - race.gone < SPRINT) return { want: mean * (0.925 - 0.01 * rank) }
-  const like = LIKES[rank]! + DRIFTS * Math.sin(s.tick / 160 + i * 1.9)
+  if (LAP - race.gone < SPRINT) return { want: mean * (off > 8 ? 0.72 : 0.925 - 0.01 * rank) }
+  const place = race.is === 'on' && race.row ? (race.row[i]! + Math.floor((s.tick - race.since) / SWAPS)) % LIKES.length : rank
+  const like = LIKES[place]! + DRIFTS * Math.sin(s.tick / 160 + i * 1.9)
   if (race.is === 'count') return { want: clamp(v + (like - off) * 0.9, 3, 24) }
-  return { want: clamp(v + (like - off) * 0.5, mean * 0.62, Math.max(mean * 1.6, v * 1.15)) }
+  // Whoever is far ahead looks round for him, and waits: he has fallen.
+  return { want: clamp(v + (like - off) * 0.5, off > like + 10 ? 2.6 : mean * 0.55, Math.max(mean * 1.6, v + 6)) }
 }

@@ -25,7 +25,7 @@ const FALLS = { him: 17, car: 16 }
 const ROUND = [['plate.land', 'CAR GAME (1)'], ['rally.land', 'cone rally'], ['coast.land', 'flamingos'], ['heap.land', 'the Trash'], ['trail.land', 'trail_west_OLD']] as const
 const STOPS = 240
 /** On the island: it turns its door to whoever is so near and comes at it, takes him in from so near, and counts for so many ticks. */
-const TAKES = { deep: 24, near: 6.4, counts: 102 } as const
+const TAKES = { deep: 34, near: 6.4, counts: 102 } as const
 /** How far A and D carry him to either side on the way, in metres. */
 const ASIDE = 15
 
