@@ -1,7 +1,7 @@
 import { add, clamp, cross, dot, hex, lerp, mix3, mul, Sink, stamp, sub, unit, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
 import { fill, inset, type P2 } from '../../places/plate/shape'
 import { pointer } from '../../places/plate/pointer'
-import { wrap } from '../../ride/tuning'
+import { follows, wrap } from '../../ride/tuning'
 import { STUFF, type Eye, type Shot, type State, type World } from '../../types'
 import { menu, ROWS, rowAt } from './menu'
 import { heldAt, looksPast, sideOf, standsAt, turned, type Held, type Stands, type Turn } from './place'
@@ -140,7 +140,7 @@ export function buttonsIn(s: State, shot: Shot): { name: string; x: number; y: n
 
 /** It turns its head so that he and the window are both in the picture: round him, and past him to where there is room beside him. It lives beside the state, as his own eye does. `held`:
  * where the window stands, as long as it is there. */
-interface Glance extends Turn { tick: number; since: number; side: 1 | -1; held: Held | null; /** How much of the way round nothing is in. */ free: number }
+interface Glance extends Turn { tick: number; since: number; side: 1 | -1; held: Held | null; /** How much of the way round nothing is in. */ free: number; /** How fast it goes round, up and past him just now. */ goes: Turn }
 /** Seconds it looks ahead. And how fast the window gets smaller and larger, in parts of what it likes to be, a second: while it is not open yet, and then. */
 const SOON = [0, 0.4, 0.8], GROWS = { shut: 4, less: 0.2, more: 0.06 }
 /** How much of the way round it goes, the best first: a little on, or even to his other side, if there is a tree everywhere else. */
@@ -151,7 +151,7 @@ const heldOf = (s: State): Held | undefined => { const g = glances.get(s); retur
 export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | null {
   const show = storyOf(s)?.show ?? null
   let g = glances.get(s)
-  if (!g || s.tick < g.tick || s.tick - g.tick > 90) glances.set(s, (g = { tick: s.tick, since: -1, side: 1, held: null, round: 0, up: 0, past: 0, free: 1 }))
+  if (!g || s.tick < g.tick || s.tick - g.tick > 90) glances.set(s, (g = { tick: s.tick, since: -1, side: 1, held: null, round: 0, up: 0, past: 0, free: 1, goes: { round: 0, up: 0, past: 0 } }))
   const dt = (s.tick - g.tick) / 60
   g.tick = s.tick
   // The line that is too long for it runs out of the picture, and not into his hats.
@@ -162,9 +162,8 @@ export function storyEye(s: State, w: World, own: Eye, shape: number): Eye | nul
   // In a second it is there; and somebody who is about to go over has his own eye. It turns its head for longer than it goes round him.
   const danger = s.ride.kind === 'wheel' ? s.ride.danger : 0, calm = (from: number): number => 1 - clamp((danger - from) * 3)
   const ease = (was: number, to: number, fast: number): number => was + (to - was) * (1 - Math.exp(-dt * fast))
-  g.round = ease(g.round, wants.round * calm(0.35), 3.2)
-  g.up = ease(g.up, wants.up * calm(0.35), 3.2)
-  g.past = ease(g.past, wants.past * calm(0.6), 4.5)
+  // It sets out softly too: it had been fastest in its first moment, three hundred degrees a second, and one's own head does not do that (2026-12-31).
+  for (const [k, to, fast] of [['round', wants.round * calm(0.35), 4], ['up', wants.up * calm(0.35), 4], ['past', wants.past * calm(0.6), 4.6]] as const) [g[k], g.goes[k]] = follows(g[k], g.goes[k], to, fast, dt)
   if (!show && Math.abs(g.round) + Math.abs(g.up) + Math.abs(g.past) < 0.008) return null
   const at = own.on ?? s.ride.at, past = looksPast(own, g.past)
   // Not behind anything, now and in a moment: there it goes only part of the way. His own eye has looked for him already.
@@ -190,6 +189,6 @@ function round(own: Eye, on: V3, by: number, up: number): Eye {
   const [c, n] = [Math.cos(by), Math.sin(by)]
   const spin = (p: V3): V3 => { const [x, z] = [p[0] - on[0], p[2] - on[2]]; return [on[0] + x * c + z * n, p[1], on[2] + z * c - x * n] }
   const at = spin(own.at), aim = spin(own.aim), l = Math.hypot(aim[0] - at[0], aim[2] - at[2])
-  return { ...own, at: [at[0], at[1] - up * 6, at[2]], aim: [aim[0], aim[1] - up * 6 + Math.tan(up) * l, aim[2]], wide: own.wide * (1 + up * 0.7), up: spun(own.up, c, n) }
+  return { ...own, both: true, at: [at[0], at[1] - up * 6, at[2]], aim: [aim[0], aim[1] - up * 6 + Math.tan(up) * l, aim[2]], wide: own.wide * (1 + up * 0.7), up: spun(own.up, c, n) }
 }
 const spun = ([x, y, z]: V3, c: number, n: number): V3 => [x * c + z * n, y, z * c - x * n]

@@ -90,11 +90,13 @@ function ahead(w: World, s: State, others: readonly V3[]): { at: V3; yaw: number
   }
   return null
 }
-/** Nobody waits in the middle of another road. */
-function onRoad({ land }: World, [x, , z]: V3): boolean {
+/** Metres to the nearest road, 0 on one. */
+export function offRoad({ land }: World, [x, , z]: V3): number {
   const i = Math.round((x + land.half) / land.cell), j = Math.round((z + land.half) / land.cell)
-  return (land.road?.[j * land.side + i] ?? 24) < 0.5
+  return land.road?.[j * land.side + i] ?? 24
 }
+/** Nobody waits in the middle of another road. */
+const onRoad = (w: World, p: V3): boolean => offRoad(w, p) < 0.5
 
 const signs = new Map<string, Sink>()
 /** The sign beside him, its face to whoever comes; and what he has brought for the wait. */

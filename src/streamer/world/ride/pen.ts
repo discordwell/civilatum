@@ -1,6 +1,6 @@
 import { heightAt } from '../solid'
 import type { State, V3, Wheel, World } from '../types'
-import type { Near } from './bodies'
+import { bodiesNear, type Near } from './bodies'
 import { crossing, groundAt, touching } from './ground'
 import { clamp, DT, wrap } from './tuning'
 import { waterAt } from './water'
@@ -12,11 +12,13 @@ import { waterAt } from './water'
 const PEN = { ticks: 130, bumps: 50, away: 3, turn: 2.6, tries: 150, wet: 420, over: 0.8 }
 /** How far it has to be open, or else that far; how wide, on either side of him; and how much higher or lower the ground may be from one step to the next. */
 const OPEN = { far: [6.5, 3.4], wide: 0.7, step: 1.3 }
+/** So fast he turns where he stands. */
+const FACES = 1.5
 
-/** Which way it is open, the nearest to where he looks; not straight on, where he has been trying. */
-function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefined): number | null {
+/** Which way it is open, the nearest to where he looks. From the `first` sixteenth of a turn on: in a corner not straight on, where he has been trying. */
+function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefined, first = 3, fars: readonly number[] = OPEN.far): number | null {
   const [x, y, z] = r.at
-  for (const far of OPEN.far) for (let k = 3; k <= 8; k++) for (const side of [1, -1]) {
+  for (const far of fars) for (let k = first; k <= 8; k++) for (const side of [1, -1]) {
     const a = wrap(r.yaw + (side * k * Math.PI) / 8), [c, n] = [Math.cos(a), -Math.sin(a)], on = (d: number, up: number): V3 => [x + c * d, up, z + n * d]
     if ((not !== undefined && Math.abs(wrap(a - not)) < 0.5) || crossing(w, near, on(0, y + 1.1), on(far, y + 1.1))) continue
     let foot = y, goes = true
@@ -48,4 +50,12 @@ export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], dr
   r.yaw = wrap(r.yaw + clamp(off, -PEN.turn * DT, PEN.turn * DT))
   // Neither the road behind the wall nor what lies there takes him back into it.
   r.own = 90
+}
+
+/** He stands, for somebody has just got off, and turns on the spot to where it goes on. Whoever only held W had ridden from there into the box in which she stood now, and stuck in it for three seconds (2026-12-31). */
+export function facesOn(w: World, s: State): void {
+  const r = s.ride
+  if (r.kind !== 'wheel' || r.air || s.fall || s.held || s.auto || s.led || Math.abs(r.v) > 0.4) return
+  const to = openWay(w, bodiesNear(w, s), r, undefined, 0, [10, 6.5])
+  if (to !== null) r.yaw = wrap(r.yaw + clamp(wrap(to - r.yaw), -FACES * DT, FACES * DT))
 }

@@ -87,12 +87,13 @@ function into({ f, half }: Box, a: V3, d: V3): number {
   return from > 0 ? from : 1
 }
 
-/** For one picture: it looks once at what stands about, and answers as often as one asks. `loose`: things that lie about count as well. */
+/** For one picture: it looks once at what stands about, and answers as often as one asks. `loose`: things that lie about count as well. Through what is airy it looks, but not at somebody who has fallen: under the
+ * planks of a footbridge he had been a ghost for as long as he had something to say. */
 export function sightOf(w: World, s: State, loose = true): Sight {
   const boxes = standing(w, s, loose)
   return (a, b) => {
     const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-    const hit = w.solid.ray(a, b, false, true)
+    const hit = w.solid.ray(a, b, false, !s.fall)
     let u = hit ? Math.hypot(hit.at[0] - a[0], hit.at[1] - a[1], hit.at[2] - a[2]) / (Math.hypot(d[0], d[1], d[2]) || 1) : 1
     for (const box of boxes) u = Math.min(u, into(box, a, d))
     return u

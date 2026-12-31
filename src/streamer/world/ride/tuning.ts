@@ -255,6 +255,11 @@ export const jumpWeighs = (vy: number): number => (vy >= JUMP.near ? JUMP.rise :
 
 export const clamp = (x: number, lo = 0, hi = 1): number => (x < lo ? lo : x > hi ? hi : x)
 export const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+/** After `dt` seconds, for something that goes there: it sets out softly, arrives softly and does not go past. Where it is then, and how fast. */
+export function follows(at: number, v: number, to: number, fast: number, dt: number): [number, number] {
+  const off = at - to, pulls = v + fast * off, rests = Math.exp(-fast * dt)
+  return [to + (off + pulls * dt) * rests, (v - fast * pulls * dt) * rests]
+}
 const STEPS = [0, 4, 8, 14] as const
 export function byV(f: ByV, v: number): number {
   const a = Math.abs(v)

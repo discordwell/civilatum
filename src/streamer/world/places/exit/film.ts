@@ -102,7 +102,7 @@ export function glance(own: Eye, shape: number, him: V3, to: V3, size: number): 
     pitch = Math.min(Math.max(high - half, Math.min(up, low + half)), seen(heart, a) + half - 0.05)
   }
   const [c, way2] = [Math.cos(pitch) * 10, yaw + turn]
-  return { ...own, aim: add(own.at, [Math.cos(way2) * c, Math.sin(pitch) * 10, -Math.sin(way2) * c]), wide: 2 * half }
+  return { ...own, both: true, aim: add(own.at, [Math.cos(way2) * c, Math.sin(pitch) * 10, -Math.sin(way2) * c]), wide: 2 * half }
 }
 /** A narrow window sees as much to the sides as a wide one. */
 const fits = (wide: number, shape: number): number => 2 * Math.atan(Math.tan(wide / 2) * Math.max(1, Math.min(1.6, 1.5 / shape)))

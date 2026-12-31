@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { box, cross, dot, sub, unit, WORLD } from '../../deadwatch/ending/mesh'
+import { machine } from '../isle/machine'
 import { buildNow } from '../land/build'
 import type { Eye, Input, Lens, MapDef, Site, State, V3, Wheel, World } from '../types'
 import { create, step } from './engine'
@@ -97,4 +98,39 @@ it('comes round to his face before he falls, in a film too; and with reduced mot
   }
   expect(near(true).far).toBeGreaterThan(5.5)
   expect(near(true).leans).toBe(0)
+})
+
+it('sees him in front of a machine he has backed into, and never stands inside it; and forwards it still takes his cheese', () => {
+  const w = field((site) => machine(site, 'carGame', 0, 0, 0)), him_ = (s: State): V3 => [s.ride.at[0], s.ride.at[1] + 1.6, s.ride.at[2]]
+  const back = begin(w, 4.6)
+  let [hid, most] = [0, 0]
+  ride(w, back, 300, { drive: -1 }, (e) => { most = Math.max(most, (hid = w.solid.ray(him_(back), e.at) ? hid + 1 : 0)) })
+  expect(most / 60).toBeLessThan(0.2)
+  const on_ = create(w, { seed: 1, ride: 'wheel', at: { at: [14, 0, 0], yaw: Math.PI } })
+  ride(w, on_, 240, { drive: 1 })
+  expect(on_.held).toMatch(/^machine-/)
+})
+
+it('does not go over to his other side while he steers', () => {
+  // A wall close on his right, where it likes to be, and he swings to and fro beside it: his left stays where it was.
+  const w = field((site) => site.draw((o) => box(o, { ...WORLD, o: [-2, 4, 1.62] }, [8, 4, 0.12], [1, 1, 1]), { solid: true })), s = begin(w, -40), sides: number[] = []
+  ride(w, s, 200, { drive: 1 })
+  for (let k = 0; k < 11; k++) ride(w, s, 25, { drive: 1, lean: k % 2 ? 0.12 : -0.12 }, (e) => {
+    const { at, yaw } = s.ride, round = Math.atan2(e.at[2] - at[2], at[0] - e.at[0]) - yaw
+    if (Math.abs(Math.sin(round)) > 0.15) sides.push(Math.sign(Math.sin(round)))
+  })
+  expect(new Set(sides).size).toBe(1)
+})
+
+it('is there at once when a game sets him down somewhere else in the middle of his fall', () => {
+  const w = field(), s = begin(w, -40)
+  ride(w, s, 60, { drive: 1 })
+  Object.assign(s.ride as Wheel, { lean: 1.3, leanV: 2 })
+  for (let i = 0; i < 60 && !s.fall; i++) ride(w, s, 1, { drive: 1 })
+  ride(w, s, 5, {})
+  // Out of the water and up on his road again (places/runner).
+  s.fall!.him = { ...s.fall!.him, at: [30, 8, 30] }
+  s.ride.at = [30, 7.4, 30]
+  ride(w, s, 1, {})
+  expect(Math.hypot(...sub(eyeOf(w, s).at, s.fall!.him.at))).toBeLessThan(12)
 })
