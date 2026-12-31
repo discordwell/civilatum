@@ -259,8 +259,8 @@ const PAINTED: Record<Tile, string> = {
   wall: `
   // Six courses, none as high as the next, and in each so many stones, none as wide as the next. Nobody has cut them, only chosen.
   vec2 w=(vec2(rough(p,ivec2(9,6),3),rough(p,ivec2(9,6),8))-.5);
-  float v=p.y+.012*sin(p.x*12.566+1.)+.03*w.y;
-  v=fract(v);
+  // Where the tile begins again it is straight: there one may lay it on from somewhere else (look.ts).
+  float v=fract(p.y+(.012*sin(p.x*12.566+1.)+.03*w.y)*smoothstep(0.,.07,min(p.y,1.-p.y)));
   float at_[7]=float[7](0.,.17,.31,.5,.63,.83,1.);
   int row=0;
   for(int i=0;i<6;i++) if(v>=at_[i]) row=i;

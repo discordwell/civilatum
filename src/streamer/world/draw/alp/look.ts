@@ -83,7 +83,7 @@ vec3 lichened(vec3 c, vec4 l, float much, float sunny, inout float rough_){
   float e=1.-much, body=smoothstep(e,e+.05,l.b)*step(.004,much), rim=body*(1.-smoothstep(e+.05,e+.11,l.b));
   float who=l.a;
   vec3 pale=vec3(.66,.67,.62), map_=vec3(.6,.62,.3), gold=vec3(.72,.45,.14);
-  vec3 kind_=who<.5?pale:who<.82?map_:mix(pale*.92,gold,step(.25,sunny));
+  vec3 kind_=who<.5?pale:who<.88?map_:mix(pale*.92,gold,step(.25,sunny));
   vec3 d=mix(kind_*(.8+.42*smoothstep(e,1.,l.b)),who<.5?vec3(.75,.76,.72):vec3(.13,.13,.1),rim*(who<.5?.5:.72));
   rough_=max(rough_,body);
   return mix(c,d,body*.86);
@@ -143,6 +143,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // Its heart lies somewhere else in each, and it is turned as it was laid; what is thicker than the tile gets narrower years.
     vec2 o=on.xy-(vec2(fract(own*7.31+.5),fract(own*3.17+.5))-.5)*size*.34;
     float l=length(o), extra=max(l-2.7,0.), a=own*31.;
+    if(fract(own*5.7+.5)>.5) o.x=-o.x;
     o*=min(1.,(2.7+extra/(1.+extra*1.23))/max(l,.01));
     q=vec2(cos(a)*o.x-sin(a)*o.y,sin(a)*o.x+cos(a)*o.y)+vec2(3.76,4.02);
     ta=T_CUT; A.y=1.; tb=T_GRIT;
@@ -253,7 +254,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec3 col=mix(warm_,dry,rain*.96)*(.8+.27*id.x+.24*(air_.g-.5));
     if(end_&&k!=A_SHINGLE){
       // Cut across: rings round a heart that does not lie in the middle, rays, and checks from it outwards.
-      vec3 light_=mix(c,vec3(1.1,.97,.84)*bright_,.7);
+      vec3 light_=mix(c,vec3(1.1,.97,.84)*bright_,fresh?.4:.7);
       col=mix(light_,mix(light_,vec3(.5,.5,.49)*(.55+bright_),.75),fresh?.2+.3*(id.x-.3):.8*(1.-roofed*.6));
       col*=mix(vec3(.87,.753,.71),vec3(1.04,1.08,1.14),t.a)*max(.09,1.+(fresh?1.9:2.2)*(t.b-.5)+.42*fine)*(.9+.2*id.y);
       // Its rim is worn, and dark from the wet that goes in there.
@@ -320,7 +321,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float d=t.b;
     if(k==A_WALL){
       // Each stone has come from somewhere else; between them it is dark, and there sit earth and moss.
-      who=whoIs(vec2(floor(t.b*61.+.5),floor((q.x+stretch.x)/(9.*A.y))*3.+floor(q.y/(6.*A.y))*7.));
+      who=whoIs(vec2(floor(t.b*61.+.5),floor(q.y/(6.*A.y))*7.));
       d=.5;
       float in_=smoothstep(.2,.31,t.a);
       col*=mix(vec3(.72,.77,.84),vec3(1.16,1.14,1.08),who.x)*mix(1.,1.16,step(.8,who.y));
@@ -362,13 +363,13 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec3 dark=c*vec3(.34,.42,.3), light_=c*vec3(1.42,1.26,.86)+vec3(.05,.045,0.);
     vec3 col=mix(dark,light_,smoothstep(.14,.82,tip_+.35*(big.g-.5)));
     // Here it is thirsty, and there it has fruit: a red breath over the green.
-    col=mix(col,vec3(bright(col))*vec3(1.5,1.12,.52),.55*smoothstep(.55,.75,big.r*.6+mid.b*.4));
-    c=mix(col,col*vec3(1.35,.85,.6),.35*smoothstep(.62,.75,mid.g));
+    col=mix(col,vec3(bright(col))*vec3(1.4,1.14,.56),.4*smoothstep(.55,.75,big.r*.6+mid.b*.4));
+    c=mix(col,col*vec3(1.22,.92,.7),.25*smoothstep(.62,.75,mid.g));
     open_*=mix(.3,1.,smoothstep(.0,.55,t.a));
   }else if(k==A_SOIL){
     float stone2=step(.8,t.b);
     vec3 col=c*mix(.6,1.32,clamp(t.b*1.2,0.,1.))*(1.+.8*fine);
-    col=mix(col,mix(vec3(.5,.47,.43),vec3(.64,.6,.54),fract(t.b*37.))*(1.+.6*fine),stone2);
+    col=mix(col,mix(vec3(.36,.33,.29),vec3(.54,.5,.44),fract(t.b*37.))*(1.+.9*fine)*(.7+.5*smoothstep(.55,.95,t.a)),stone2);
     c=col*mix(1.,.68,smoothstep(.4,.7,big.g*.5+mid.r*.5));
     open_*=mix(.5,1.,smoothstep(.2,.6,t.a));
   }else if(k==A_BRASS||k==A_IRON||k==A_TIN){
@@ -376,12 +377,13 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float round_=clamp(length(fwidth(N0))/max(length(px)+length(py),1e-5)*.25,0.,1.);
     float worn=smoothstep(k==A_BRASS?.2:.36,k==A_BRASS?.95:.72,t.b*.7+.34*round_+.16*up_+.2*(mid.r-.5)+.05);
     if(k==A_BRASS){
-      vec3 dull=c*vec3(.44,.38,.3), hot=c*vec3(1.12,1.,.72);
+      vec3 dull=c*vec3(.5,.41,.31)*(.8+.5*t.b), hot=c*vec3(1.12,1.,.72);
       vec3 col=mix(dull,hot,worn);
       float green2=smoothstep(.55,.85,(1.-t.b)*.8+.3*(1.-t.a)+.35*damp+.25*(mid.g-.5))*(1.-worn);
-      col=mix(col,vec3(.3,.44,.36),green2*.6);
+      green2*=smoothstep(.4,1.,damp+.6*(1.-up_)*(1.-t.a));
+      col=mix(col,vec3(.3,.44,.36),green2*.4);
       gleam=mix(c*vec3(.8,.66,.42),vec3(1.5,1.12,.52)*(.6+.55*bright_),worn)*(1.-.75*green2);
-      how.xy=mix(vec2(.42,16.),vec2(1.35,74.),worn)*(1.-.5*green2);
+      how.xy=mix(vec2(.6,20.),vec2(1.35,74.),worn)*(1.-.5*green2);
       c=col*mix(.8,.5,worn);
     }else if(k==A_IRON){
       float rust=smoothstep(.42,.72,(1.-t.b)*.72+.4*(mid.g-.5)+.2*(1.-t.a)+.12*north+.12);
@@ -407,7 +409,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float w_=tube_?size.y:max(size.y,.4), turn_=on.y/w_, s=turn_*3.+on.x/(w_*1.15), f_=fract(s)-.5;
     float round_=sqrt(max(1.-f_*f_*3.6,0.)), yarn=fract(turn_*3.*7.-on.x/(w_*.42)*1.)-.5;
     n=tilted(N0,(leans(t,ta)*.5+vec2(1./(w_*1.15),3./w_)*w_*.32*f_*1.6+vec2(-.12,.2)*yarn*near_)*1.,qx,qy,px,py);
-    c*=mix(.34,1.14,round_)*(1.+.5*fine+.12*yarn*near_)*(.9+.3*(mid.g-.5));
+    c*=mix(.34,1.14,round_)*(.62+.8*t.b)*(1.+.7*fine+.42*yarn*near_)*(.95+.3*(mid.g-.5));
     open_*=mix(.35,1.,round_);
     beam_=mix(.4,1.,smoothstep(.2,.6,round_));
   }else if(k==A_PETAL){
