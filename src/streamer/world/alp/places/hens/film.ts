@@ -1,4 +1,4 @@
-import { add, mix3, sub, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, mix3, sub, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Eye, Site, State } from '../../../types'
 import { chased, flockOf } from './flock'
 import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, SOUTH, WINDOW } from './plan'
@@ -6,7 +6,7 @@ import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, SOUTH, WINDOW } from './plan'
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
 /** Beside the trough, low: out from there it goes to the left. */
-const UNDER: V3 = [-148.4, GROUND + 2.5, 82.2]
+const UNDER: V3 = [-154.6, GROUND + 2.7, 80.4]
 /** In the middle of the bend before the ladder: it turns with him, he runs round it, and they after him. */
 const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
 /** Over the hatch, looking down the ladder. */
@@ -18,23 +18,40 @@ const STRAW: V3 = [HEAP.x + 6.4, GROUND + 6.6, HEAP.z + 15.5]
 /** Seconds one still sees the three of them in the window. */
 const AFTER = 3.4
 
-function eye(s: State, shape: number, own: Eye): Eye | null {
-  const me = flockOf(s), r = s.ride, him: V3 = add(s.fall?.him.at ?? r.at, [0, s.fall ? 0.8 : 2.3, 0]), k = shape < 1 ? 1.5 : 1
+type Shot = 'under' | 'bend' | 'ladder' | 'room' | 'window'
+/** Which of them it is now. */
+function shotOf(s: State): Shot | null {
+  const me = flockOf(s), [x, y, z] = s.fall?.him.at ?? s.ride.at
   if (!me?.alarm) return null
-  const lead = me.hens.find((h) => h.rank === 0)!, them: V3 = [lead.x, lead.y + 4.6, lead.z], [x, y, z] = him
-  const from = (at: V3, aim: V3, wide: number): Eye => ({ ...own, at: add(aim, sub(at, aim), k), aim, up: [0, 1, 0], wide, both: true, also: them, near: 0 })
-  if (me.ended) return me.ended.how === 'away' && s.tick - me.ended.tick < AFTER * 60 && him[0] > EAST ? from(STRAW, mix3(him, [EAST, WINDOW.sill + 3, WINDOW.z], 0.52), 0.9) : null
+  if (me.ended) return me.ended.how === 'away' && s.tick - me.ended.tick < AFTER * 60 && x > EAST ? 'window' : null
   if (!chased(s) || s.fall) return null
-  // The first moment: he comes towards us under the house, and behind him, against the sun, three have just lifted their heads.
-  if (y < GROUND + 5 && z < SOUTH + 1.2 && x > -149) return from(UNDER, mix3(him, them, 0.42), 0.9)
-  if (y > HOUSE.floor + 1 && z < SOUTH + 0.4 && x < EAST + 1) return from(CORNER, [x + 0.8, y - 0.1, z], 0.95)
-  if (Math.abs(x - HATCH.x) < 4 && z < LADDER[0][2] - 6 && z > SOUTH && y > GROUND + 5) return from(ABOVE, mix3(him, them, 0.3), 0.86)
-  if (z > SOUTH + 1.5 && x < -140) return from(PIVOT, mix3(him, [them[0], them[1] - 1.4, them[2]], 0.55), 1.04)
-  if (x > EAST) return from(STRAW, mix3(him, [EAST, WINDOW.sill + 3, WINDOW.z], 0.4), 0.9)
-  return null
+  if (x > EAST) return y > GROUND + 8 ? 'window' : null
+  if (y > HOUSE.floor - 1.4 && z < SOUTH + 0.6) return 'room'
+  if (Math.abs(x - HATCH.x) < 4 && z > SOUTH && z < LADDER[0][2] - 9) return 'ladder'
+  if (y < GROUND + 4 && z < SOUTH + 1.4 && x > UNDER[0] + 6) return 'under'
+  return z > SOUTH && x < -138 ? 'bend' : null
+}
+/** So long a lens that he takes that much of the picture's height. */
+const long = (at: V3, him: V3, much: number): number => clamp(2 * Math.atan(4.6 / (2 * much * Math.hypot(...sub(him, at)))), 0.42, 0.95)
+const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: V3, wide: number]>> = {
+  // He comes towards us under the house, and behind him, against the sun, three have just lifted their heads.
+  under: (him, them) => [UNDER, mix3(him, them, 0.36), 0.86],
+  bend: (him, them) => [PIVOT, mix3(him, [them[0], them[1] - 1.4, them[2]], 0.5), 1.04],
+  ladder: (him, them) => [ABOVE, mix3(him, them, 0.3), 0.86],
+  room: (him) => [CORNER, add(him, [-1, 0.5, 0.8]), long(CORNER, him, 0.27)],
+  window: (him) => [STRAW, mix3(him, [EAST, WINDOW.sill + 3, WINDOW.z], 0.5), 0.66],
 }
 export function film(site: Site): void {
   // The postcard: whoever stands still on the path sees what goes about behind the wire.
   site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.2, 25.4, 166.2], aim: [-131.5, 29.6, 112], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
-  site.lens({ id: 'hens.fright', at: [-136, 36, 98], half: [46, 24, 40], blend: 0.3, eye })
+  // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
+  for (const shot of Object.keys(EYES) as Shot[]) site.lens({
+    id: `hens.${shot}`, at: [-136, 36, 98], half: [46, 24, 40], blend: 0,
+    eye(s, shape, own): Eye | null {
+      if (shotOf(s) !== shot) return null
+      const lead = flockOf(s)!.hens.find((h) => h.rank === 0)!, them: V3 = [lead.x, lead.y + 4.6, lead.z], him = add(s.fall?.him.at ?? s.ride.at, [0, s.fall ? 0.8 : 2.3, 0]), [at, aim, wide] = EYES[shot](him, them)
+      // In a narrow window it stands farther off.
+      return { ...own, at: add(aim, sub(at, aim), shape < 1 && shot !== 'room' && shot !== 'ladder' ? 1.35 : 1), aim, up: [0, 1, 0], wide: shape < 1 ? wide * 1.25 : wide, both: true, also: them, near: 0 }
+    },
+  })
 }
