@@ -52,6 +52,33 @@ export function stick(s: Sink, f: Frame, r: number, hand: V3): void {
     }
   }
 }
+const INK = hex(0x302035), PEN = 40
+/** A question mark in one stroke of a thick felt pen, and a dot: round everywhere, for it is seen as large as he is. `high`: how high all of it is; its middle is the frame's. */
+export function asks(s: Sink, { o, x, y, z }: Frame, high: number): void {
+  const nib = 0.098 * high, at = (p: readonly [number, number], out: number): V3 => add(add(add(o, x, p[0] * high), y, p[1] * high), z, out)
+  // Round over the top from the left to where it turns down, then down to its foot.
+  const line = Array.from({ length: PEN + 1 }, (_, i): readonly [number, number] => {
+    const u = i / PEN
+    if (u < 0.72) { const a = 3.05 - (u / 0.72) * 3.75; return [0.215 * Math.cos(a), 0.2 + 0.2 * Math.sin(a)] }
+    const v = (u - 0.72) / 0.28, [a, b, c, d] = [(1 - v) ** 3, 3 * v * (1 - v) ** 2, 3 * v * v * (1 - v), v ** 3]
+    return [a * 0.1645 + b * 0.095 + c * 0.005 + d * 0.005, a * 0.0712 - b * 0.012 - c * 0.03 - d * 0.17]
+  })
+  const blot = (p: readonly [number, number], r: number): void => {
+    const mid = at(p, 0)
+    s.room(60)
+    for (let i = 0; i < 20; i++) for (const q of [mid, ...[i, i + 1].map((k) => add(add(mid, x, Math.cos(k * 0.31416) * r), y, Math.sin(k * 0.31416) * r))]) s.corner(q[0], q[1], q[2], z[0], z[1], z[2], INK, STUFF.flat)
+  }
+  // The pen presses a little harder in the bend.
+  const thick = (i: number): number => nib * (0.92 + 0.12 * Math.sin((i / PEN) * Math.PI))
+  const side = (i: number): V3 => { const [a, b] = [line[Math.max(0, i - 1)]!, line[Math.min(PEN, i + 1)]!], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return add(mul(x, (-(b[1] - a[1]) / l) * thick(i)), y, ((b[0] - a[0]) / l) * thick(i)) }
+  for (let i = 0; i < PEN; i++) {
+    const [p, q, u, v] = [at(line[i]!, 0), at(line[i + 1]!, 0), side(i), side(i + 1)]
+    s.quad(add(p, u, 1), add(p, u, -1), add(q, v, -1), add(q, v, 1), z, INK, STUFF.flat)
+  }
+  blot(line[0]!, thick(0))
+  blot(line[PEN]!, thick(PEN))
+  blot([0.02, -0.4], nib * 1.12)
+}
 /** Tipped a little to one side, as a hand holds it. */
 export const tipped = ({ o, x, y, z }: Frame, by: number): Frame => {
   const [c, n] = [Math.cos(by), Math.sin(by)]

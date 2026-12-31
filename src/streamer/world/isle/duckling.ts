@@ -2,9 +2,9 @@ import { hex, turned, type Frame, type Sink } from '../../deadwatch/ending/mesh'
 import { at, ink, orange, puff } from '../../roll/props/kit'
 import { duck } from '../cast'
 import { sized } from '../cast/paint'
-import { INK, write } from '../signs'
 import type { Site } from '../types'
 import { lift, type Lift, type LiftPose } from './lift'
+import { asks } from './paper'
 
 // One of Mother's five. It waits at its place, and wants to the zebra at the rally. All that have got on sit one on the other
 // on top of the hats, and all lean the wrong way in a bend.
@@ -54,7 +54,7 @@ export function family(s: Sink): void {
   puff(s, at(big, [0.29, 0.25, 0.14]), [0.035, 0.05, 0.03], ink, 14)
   // Her bow.
   for (const k of [-1, 1]) puff(s, at(big, [0.2 + k * 0.09, 0.42, 0.04], 0, 0, k * 0.4), [0.1, 0.065, 0.06], bow, 16)
-  write(s, at(f, [0.42, 0.12, 0.12], 0, 0, -0.1), '?', { high: 0.74, colour: INK, fat: 1, middle: true, seed: 3 })
+  asks(s, at(f, [0.44, 0.1, 0.12], 0, 0, -0.1), 0.86)
 }
 const bow = hex(0xef273a), yellow = hex(0xffd22e)
 
