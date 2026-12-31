@@ -1,12 +1,13 @@
 // What your face does now, for both ways it is drawn: cut out over the stream (FaceOut.tsx) and filling it (body.tsx).
 import type { FaceMood, FaceVoice, PoseFeed, PoseInput } from '../../../senses/avatar/types'
-import { climb, launch } from '../../../launch/timing'
+import { launch, showAt } from '../../../launch/timing'
 import { dayOne, heldFor } from '../../../sim/dayOne'
 import { shownOn } from '../../../sim/systems/desk'
 import { allLearned } from '../../../sim/systems/intro'
 import { openLine } from '../../../sim/systems/guests'
 import { askedNow } from '../../../sim/systems/happening'
 import { SENSES, handsOnGame } from '../../../sim/systems/senses'
+import type { Launch } from '../../../sim/systems/build/types'
 import type { Ask } from '../../../sim/systems/chat/types'
 import type { Expr } from '../../../sim/systems/senses/types'
 import type { GameState } from '../../../sim/types'
@@ -59,7 +60,7 @@ function feel(now: number): void {
 /** Eyes on what the keys are on: up at the game, across at chat, down at a card in the work row. With the stream to itself, on you. */
 function alone(): PoseInput {
   const s = getState()
-  if (s.build.launch) return shipping(s.clock.sec - s.build.launch.at, s.senses.talking)
+  if (s.build.launch) return shipping(s.build.launch, s.clock.sec, s.senses.talking)
   const now = performance.now() / 1000
   feel(now)
   const e = exchangeNow(s)
@@ -146,30 +147,58 @@ function entrance(at: number, side: 1 | -1): PoseInput {
   }
 }
 
-/**
- * His game comes out: up at the title, along with the counter, no breath while it sticks, and at the hit his jaw drops. It is
- * no grin: that is what the light asks for, and chat says so.
- */
-function shipping(at: number, talking: boolean): PoseInput {
-  const up = climb(at)
-  const hit = at - launch.slam
+/** His game goes to the shop: he looks at what everybody looks at, and his face says what it is to him. `l` and `now`: which second of it is on (launch/timing.ts). */
+function shipping(l: Launch, now: number, talking: boolean): PoseInput {
+  const { t } = showAt(l, now), at = (from: number, sec = 0.35) => Math.min(1, Math.max(0, (t - from) / sec))
   const mouth = (m: PoseInput['mouth']) => (talking ? {} : { mouth: m }) // his own words move it
-  const brows = (raise: number) => ({ raiseScreenLeft: raise, raiseScreenRight: raise })
+  const brows = (raise: number, other = raise) => ({ raiseScreenLeft: raise, raiseScreenRight: other })
   const wide = { openScreenLeft: 1, openScreenRight: 1 } // no blink
-  if (at < launch.count) return { eyes: { lookX: -0.7, lookY: 0.6 }, brows: brows(0.5), head: { yaw: -14, pitch: -7, roll: 0 }, ...mouth({ open: 0 }) }
-  if (hit < 0 && at < launch.stick) {
-    const nod = Math.sin(at * (4 + 7 * up)) * (1 + 2 * up)
-    return { eyes: { lookX: -0.85, lookY: -0.05 }, brows: brows(0.3 + 0.7 * up), head: { yaw: -16, pitch: nod, roll: -3 * up }, ...mouth({ open: 0.3 * up, pucker: 0.4 }) }
+  /** At the picture, which stands to his right; so far up. */
+  const looks = (lookX: number, lookY: number, yaw = lookX * 16, pitch = -lookY * 9, roll = 0): PoseInput => ({ eyes: { lookX, lookY }, head: { yaw, pitch, roll } })
+  const you = looks(0, 0, 0, 0)
+  if (t < launch.upload) {
+    const jolt = t < launch.press ? 0 : Math.exp(-(t - launch.press) * 6)
+    return { ...looks(-0.7, 0.5 - jolt * 0.4, -14, -7 + 12 * jolt), brows: brows(0.5 + 0.5 * jolt), ...mouth({ open: 0.2 * jolt, pucker: 0.4 }) }
   }
-  if (hit < 0) return { eyes: { ...wide, lookX: -0.95, lookY: -0.05 }, brows: brows(1), head: { yaw: -20, pitch: 3, roll: -5 }, ...mouth({ open: 0.1, pucker: 0.8 }) }
-  // First at the number, then at you: did you see that.
-  const seen = hit > 1.3
-  const shake = Math.exp(-hit * 3)
+  // The nearer it is the closer he comes; and it stops.
+  if (t < launch.check) return { ...looks(-0.8, 0, -13 - 4 * at(launch.stuck - 0.6), 4 * at(launch.stuck - 0.6)), brows: brows(0.1 - 0.5 * at(launch.stuck), 0.1 + 0.5 * at(launch.stuck)), ...mouth({ open: 0, shiftX: -0.5 * at(launch.stuck) }) }
+  if (t < launch.greg) {
+    const up = at(launch.check, launch.greg - launch.check)
+    return { ...looks(t % 1.1 < 0.6 ? -0.9 : -0.5, t % 1.1 < 0.6 ? -0.1 : 0.2), brows: brows(-0.2 + up), ...mouth({ open: 0.25 * up, smile: -0.5, pucker: 0.2 }) }
+  }
+  // Not him. And then he is glad, and looks at you.
+  if (t < launch.unticks) return { eyes: { ...wide, lookX: -0.6, lookY: 0.2 }, brows: brows(1), head: { yaw: -10 + 7 * Math.sin((t - launch.greg) * 15) * at(launch.greg + 0.25), pitch: 0, roll: 0 }, ...mouth({ open: 0.15, smile: -0.7 }) }
+  if (t <= launch.take) return { ...(t < launch.asks ? looks(-0.7, 0.1) : you), brows: brows(0.4, 0.1), ...mouth({ open: 0, smile: 0.6, shiftX: 0.3 }) }
+  if (t < launch.gone) {
+    const more = at(launch.take + 0.6, 2.6), dart = Math.floor(t * (3 + 8 * more))
+    return { eyes: { ...wide, lookX: -0.95 + 0.5 * (dart % 3), lookY: 0.4 - 0.35 * (dart % 2) }, brows: brows(0.2 + 0.8 * more), head: { yaw: -12, pitch: -4 * more, roll: 0 }, ...mouth({ open: 0.55 * more, pucker: 0.7 }) }
+  }
+  if (t < launch.opens) return t < launch.sunk + 0.5 ? { ...looks(-0.7, 0.4 - 0.9 * at(launch.gone, 0.9)), brows: brows(0.9), ...mouth({ open: 0.3, pucker: 0.7 }) } : { ...you, brows: brows(0.6, 0.2), ...mouth({ open: 0, shiftX: 0.4 }) }
+  // Up, with the picture. He says nothing.
+  if (t < launch.back) return { eyes: { ...(t < launch.over + 1.5 ? wide : {}), lookX: -0.5, lookY: 0.7 - 0.5 * at(launch.over, 2) }, brows: brows(0.7), head: { yaw: -11, pitch: -10 + 6 * at(launch.over, 2), roll: 3 }, ...mouth({ open: 0.22 - 0.2 * at(launch.title), smile: 0.7 * at(launch.title, 0.8) }) }
+  if (t <= launch.release) return { ...(t < launch.asksAgain ? looks(-0.5, 0.1) : you), brows: brows(0.3), ...mouth({ open: 0.1, pucker: 0.5 }) }
+  // Nothing. He looks at the nought, at you, at the cricket, at the nought.
+  if (t < launch.ding) {
+    const sinks = at(launch.turned, 4)
+    const eyes = t < launch.turned + 1 ? looks(-0.8, 0.1) : t < launch.cricket + 0.2 ? you : t < launch.cricket + 1.4 ? looks(-0.6, -0.7) : looks(-0.9, 0)
+    return { ...eyes, brows: brows(0.5 - 0.6 * sinks, 0.3 - 0.3 * sinks), ...mouth({ open: 0, smile: 0.35 - 0.95 * sinks }) }
+  }
+  if (t < launch.mom + 0.3) return { eyes: { ...wide, lookX: -0.8, lookY: 0 }, brows: brows(1), head: { yaw: -14, pitch: -6 * at(launch.ding, 0.15), roll: 0 }, ...mouth({ open: 0.25, pucker: 0.5 }) }
+  if (t < launch.rolls) return { ...looks(t < launch.mom + 1.7 ? -0.6 : 0, t < launch.mom + 1.7 ? -0.5 : 0), head: { yaw: t < launch.mom + 1.7 ? -8 : 0, pitch: 3, roll: 9 }, brows: { raiseScreenLeft: 0.9, raiseScreenRight: 0.9 }, ...mouth({ open: 0.05, smile: 0.9 }) }
+  if (t < launch.halts) {
+    const up = at(launch.rolls, launch.halts - launch.rolls), dart = Math.floor(t * (2 + 5 * up))
+    return { eyes: { ...wide, lookX: -0.9 + 0.75 * ((dart * 7) % 3) / 2, lookY: -0.6 + 0.4 * (dart % 3) }, brows: brows(0.5 + 0.5 * up), head: { yaw: -8, pitch: Math.sin(t * (6 + 7 * up)) * (2 + 3 * up), roll: Math.sin(t * 3) * 3 }, ...mouth({ open: 0.2 + 0.6 * up, smile: 0.7 }) }
+  }
+  if (t < launch.bored) return { eyes: { ...wide, lookX: -0.8, lookY: 0.1 }, brows: brows(1), head: { yaw: -15, pitch: 3 * at(launch.writes), roll: -4 }, ...mouth({ open: 0.08, pucker: 0.7 }) }
+  if (t < launch.edits) return { ...looks(-0.7, 0, -11, 5, -5), brows: { raiseScreenLeft: 0.8, raiseScreenRight: 0.1 }, ...mouth({ open: 0, smile: -0.8, shiftX: -0.4 }) }
+  if (t < launch.slam) return { eyes: { ...wide, lookX: -0.7, lookY: 0 }, brows: brows(1), head: { yaw: -12, pitch: -4, roll: 0 }, ...mouth({ open: 0.4 * at(launch.edits + 0.35), smile: 0.5 * at(launch.edits + 0.35), pucker: 0.4 }) }
+  // First at that, then at you: did you see that.
+  const hit = t - launch.slam, seen = hit > 1.4, shake = Math.exp(-hit * 3)
   return {
-    eyes: { ...wide, lookX: seen ? 0 : -0.9, lookY: 0 },
+    eyes: { ...wide, lookX: seen ? 0 : -0.8, lookY: seen ? 0 : 0.4 },
     brows: brows(1),
-    head: { yaw: (seen ? 0 : -15) + Math.sin(hit * 46) * 12 * shake, pitch: -8 - 10 * shake + Math.sin(hit * 5) * 2, roll: Math.sin(hit * 3.1) * 4 },
-    ...mouth({ open: seen ? 0.8 : 1, pucker: 0.6 }),
+    head: { yaw: (seen ? 0 : -12) + Math.sin(hit * 46) * 12 * shake, pitch: -8 - 10 * shake + Math.sin(hit * 15.7) * 3, roll: Math.sin(hit * 3.1) * 5 },
+    ...mouth({ open: 0.95, smile: 0.9 }),
   }
 }
 

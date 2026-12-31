@@ -1,5 +1,5 @@
-// ?game=streamer&only=launch&scene=show|site|card&at=11.6&name=...&size=small|huge&solo&play&still&hats=9&drawn
-// The show is on the island, once that is built; `drawn` is the one without it. window.launchAt(9.2) goes to a second.
+// ?game=streamer&only=launch&scene=show|site|card&at=28&name=...&size=small|huge&solo&play&still&hats=9&drawn
+// The show is on the island, once that is built; `drawn` is the one without it. window.launchAt(9.2) goes to a second, and what is played from there waits for its buttons.
 // H hides the controls. Play goes from Publish into the directory. Any key there brings up the ending.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { TitleCard, still } from '../builds/titles'
@@ -11,22 +11,23 @@ import { EndingCard, type RunReceipt } from './EndingCard'
 import { LaunchShow } from './LaunchShow'
 import { hats } from '../world/hats'
 import { useStill } from './still'
-import { launch } from './timing'
-import { prepareIsland } from './useIsland'
+import { asksAt, comesOf, launch, showAt } from './timing'
+import { prepareShow } from './ready'
 import './part.css'
 
 const scenes = ['show', 'site', 'card'] as const
 type Scene = typeof scenes[number]
 const numbers = {
-  small: { viewers: 3, playing: 11, tokens: 537, net: 4 },
-  normal: { viewers: 61204, playing: 1000000, tokens: 784109, net: -412805 },
-  huge: { viewers: 9932457, playing: 12345678901, tokens: 10009328810, net: -9082123001 },
+  small: { viewers: 3, tokens: 537, net: 4 },
+  normal: { viewers: 173874, tokens: 784109, net: -412805 },
+  huge: { viewers: 9932457, tokens: 10009328810, net: -9082123001 },
 }
 const params = new URLSearchParams(location.search)
 const first = scenes.find(s => s === params.get('scene')) ?? 'show'
 const initialSize = (Object.keys(numbers) as (keyof typeof numbers)[]).find(n => n === params.get('size')) ?? 'normal'
-const duration = { show: launch.end, site: directorySec, card: 15 }
-const cover = { show: 1.54, site: 1.65, card: still }
+/** With both waits. */
+const duration = { show: launch.end + 8, site: directorySec, card: 15 }
+const cover = { show: launch.slam + 3, site: 1.65, card: still }
 const ending = { title: 'Prompt Godhood', text: 'You never wrote a line of code. You never read one either.' }
 const longName = 'one_more_prompt_i_promise'
 const run = { seed: 7, hats: hats.slice(0, Number(params.get('hats') ?? 9)).map(h => h.id), names: ['greg_fan', 'PixelKid', 'mom_of_3', 'karinn_'] }
@@ -45,7 +46,7 @@ function Scenes() {
   const [play, setPlay] = useState(params.has('play'))
   const [built, isBuilt] = useState(params.has('drawn'))
   useEffect(() => {
-    if (!built) prepareIsland().then(() => isBuilt(true), console.error)
+    if (!built) prepareShow().then(() => isBuilt(true), console.error)
     Object.assign(window, { launchAt: (t: number) => { setPlay(false); seek(t) } })
   }, [])
   const [name, rename] = useState(params.get('name') || DEFAULT_CHANNEL)
@@ -54,7 +55,8 @@ function Scenes() {
   const [quiet, freeze] = useState(params.has('still'))
   const systemStill = useStill()
   const reduced = systemStill || quiet
-  const { viewers, playing, tokens, net } = numbers[size]
+  const { viewers, tokens, net } = numbers[size], [pressed, press] = useState<{ take: number | null; release: number | null }>({ take: null, release: null })
+  const l = { at: 0, viewers, ...comesOf(viewers), ...pressed }, { playing } = l
   const receipt: RunReceipt = {
     day: 10, time: '11:47 PM', longestFall: 27, bugsFound: 183, gamesDeleted: 5, things: 4, nonsense: 42_500,
     biggestWin: size === 'huge' ? 313079120 : 41208, faster: 34516, tokens, net,
@@ -62,6 +64,7 @@ function Scenes() {
 
   function change(next: Scene, start = false) {
     choose(next)
+    press({ take: null, release: null })
     seek(start ? 0 : cover[next])
     setPlay(start)
   }
@@ -71,13 +74,13 @@ function Scenes() {
     const origin = performance.now() - at * 1000
     function tick(now: number) {
       const elapsed = Math.max(0, (now - origin) / 1000)
-      if (elapsed >= launch.end && scene === 'show') return change('site', true)
+      if (scene === 'show' && showAt({ at: 0, ...pressed }, elapsed).t >= launch.end) return change('site', true)
       seek(elapsed)
       frame = requestAnimationFrame(tick)
     }
     let frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [scene, play, reduced])
+  }, [scene, play, reduced, pressed])
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -88,6 +91,7 @@ function Scenes() {
       else if (e.key === 'Tab' || e.target instanceof HTMLButtonElement) return
       else if (scene === 'site') change('card', play)
       else if (scene === 'card' && e.key === 'Enter') change('show')
+      else if (scene === 'show' && play && shown.asks && (e.key === 'Enter' || e.key === ' ')) onPress()
       else if (e.key === ' ' && !reduced) toggle()
       else return
       e.preventDefault()
@@ -101,14 +105,16 @@ function Scenes() {
     setPlay(!play)
   }
 
-  const t = reduced ? cover[scene] : at
-  const face = <YouFace cut at={reduced ? still : t} mood={t < launch.stick || t >= launch.slam ? 'happy' : 'neutral'}
-    voice={{ talk: t >= launch.stick && t < launch.slam ? 0 : 1 }}/>
+  const t = reduced && scene !== 'show' ? cover[scene] : at
+  // Gone to by hand the seconds are the show's own.
+  const shown = play ? showAt(l, at) : { t: at, asks: asksAt(at), waited: 1.3 }
+  const onPress = (): void => { if (shown.asks) press({ ...pressed, [shown.asks]: shown.waited }) }
+  const face = <YouFace cut at={reduced ? still : t} mood={t >= launch.mom ? 'happy' : 'neutral'} voice={{ talk: t >= launch.slam ? 1 : 0 }}/>
   const time = at > duration[scene] ? at % duration[scene] : at
   return <div className="sm-root ln-part" data-solo={solo}>
     <div className="ln-stage">
       {scene === 'show' && <div className="ln-monitor">
-        {built && <LaunchShow at={reduced ? 11.9 : t} viewers={viewers} playing={playing} face={face} run={run} late={params.has('drawn') ? -1 : Infinity}/>}
+        {built && <LaunchShow at={shown.t} asks={shown.asks} waited={shown.waited} onPress={onPress} l={l} name={name} face={face} run={run} still={quiet} late={params.has('drawn') ? -1 : Infinity}/>}
       </div>}
       {scene === 'site' && <AllPlaying at={t} name={name} playing={playing} still={reduced}/>}
       {scene === 'card' && <EndingCard game={<TitleCard build="bigCheese" at={still + t}/>}

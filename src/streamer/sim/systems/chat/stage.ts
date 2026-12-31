@@ -24,12 +24,13 @@ import {
   WAITS_CHAT,
   WIN_CHAT,
 } from '../../../content/chat'
+import type { LaunchBeat } from '../../../content/chat'
 import { GUEST_PARTS } from '../../../content/mail'
 import { PIVOT, buildOfTier, onWorld } from '../../../builds'
 import type { EndBeat } from '../../../builds'
 import { BIG_WIN_SEC, SLAM, counted } from '../../../gacha/bigwin'
 import type { BigWin } from '../../../gacha/bigwin'
-import { launch, playingNow } from '../../../launch/timing'
+import { DINGS, launch, showAt, since, wishlistsAt } from '../../../launch/timing'
 import { heldFor } from '../../dayOne'
 import type { GameState } from '../../types'
 import { AGENTS } from '../agents/tuning'
@@ -133,25 +134,17 @@ function bigWin(win: BigWin, t: number, on: boolean): Stage {
   }
 }
 
-/**
- * His game is out, by the show's own times (launch/timing.ts): that he did it, the counter, that it sticks, the number, the
- * helmet, and that he is gone. The wall comes with the counter, and again once three of them have said the number.
- */
-function out({ at, viewers, playing }: Launch, t: number): Stage {
-  const [beat, wall] =
-    t < launch.count
-      ? (['press', null] as const)
-      : t < launch.stick
-        ? (['climb', launch.count] as const)
-        : t < launch.slam
-          ? (['stuck', null] as const)
-          : ([t < launch.toss ? 'stands' : t < launch.cut ? 'hat' : 'dark', launch.slam + 0.55] as const)
-  return {
-    key: `launch:${beat}`,
-    ...LAUNCH_CHAT[beat],
-    vars: { n: playing, now: rounded(playingNow(viewers, playing, t)) },
-    loud: wall === null ? null : at + wall,
-  }
+/** His game goes to the shop, by the show's own times (launch/timing.ts): which of its beats begins when; null, and nobody types a word. And when a wall of emotes comes, if one does. */
+const BEATS: readonly (readonly [from: number, beat: LaunchBeat | null, wall?: number])[] = [
+  [0, 'press'], [launch.upload, 'upload'], [launch.check, 'check'], [launch.greg, 'greg'], [launch.unticks, 'spared'],
+  [launch.take + 0.2, 'plop', launch.take + 1.6], [launch.gone, 'sinks'], [launch.sunk + 0.3, 'quiet'], [launch.over, null], [launch.title, 'title', launch.title + 0.5],
+  [launch.release, null], [DINGS[0], 'one'], [launch.mom + 0.5, 'mom'], [launch.rolls, 'rolls', launch.rolls + 2], [launch.halts, 'halts'], [launch.bored, 'bored'], [launch.edits, 'edits'],
+  [launch.slam, 'stands', launch.slam + 0.55], [launch.cut, 'dark'],
+]
+function out(l: Launch, now: number): Stage {
+  const { t } = showAt(l, now), [from, beat, wall] = since(BEATS, t) ?? BEATS[0]!
+  if (!beat) return { key: `launch:${from}`, lines: [], first: [], vars: {}, loud: null, written: true }
+  return { key: `launch:${beat}`, ...LAUNCH_CHAT[beat], vars: { n: l.wishlists, now: rounded(wishlistsAt(l, t)) }, loud: wall === undefined ? null : now + wall - t }
 }
 
 /** A wave of the dead is in the building, before everybody's eyes. */
@@ -173,7 +166,7 @@ export const stageOf = (s: GameState): Stage | null =>
 /** What nothing else may talk over: his game coming out, a name day 1 waits for, a guest, a win, a light. */
 export function loudest(s: GameState): Stage | null {
   const now = s.clock.sec
-  if (s.build.launch) return out(s.build.launch, now - s.build.launch.at)
+  if (s.build.launch) return out(s.build.launch, now)
   const { share } = s.audience
   const beat = s.build.playtest?.beat
   if (beat && share.roblox > 0 && now - beat.at < CHAT.beatSec) {

@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import type { CSSProperties } from 'react'
 import { TIERS } from '../../../builds'
 import { PUBLISH_TEXT } from '../../../content/screens'
-import { prepareIsland } from '../../../launch'
+import { prepareShow } from '../../../launch'
 import { carried } from '../../../sim/systems/build'
 import type { PaneId } from '../../../sim/systems/desk/types'
 import type { GameState } from '../../../sim/types'
@@ -40,8 +40,8 @@ export function onPublish(s: GameState, pane: PaneId): Look['spot'] {
 }
 
 export function Publish({ s, pane, asked }: { s: GameState; pane: PaneId; asked: boolean }) {
-  // The show that follows is on the island (src/streamer/launch/useIsland.ts).
-  useEffect(() => void prepareIsland(carried(s, TIERS.at(-1)!.tier).level).catch(console.error), [])
+  // The show that follows has the island in it, and another world (src/streamer/launch/ready.ts).
+  useEffect(() => void prepareShow(carried(s, TIERS.at(-1)!.tier).level).catch(console.error), [])
   const p = placeFor(s, pane)
   return (
     <div className="rb-ready" data-asked={asked || undefined}>
