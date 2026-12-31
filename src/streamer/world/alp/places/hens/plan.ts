@@ -9,6 +9,8 @@ export const HOUSE = { x: -150, z: 80, hx: 17, hz: 13, floor: 33, wall: 42.6 } a
 export const EAST = HOUSE.x + HOUSE.hx, WEST = HOUSE.x - HOUSE.hx, SOUTH = HOUSE.z + HOUSE.hz, NORTH = HOUSE.z - HOUSE.hz
 /** Two planes of shingles. `lies`: so high over the plane is what one rolls on. */
 export const ROOF = { ridge: 49.7, fall: 0.5, half: 15.6, west: WEST - 2, east: EAST + 2, lies: 0.45 } as const
+/** The log along the ridge: so high over it is its top. */
+export const RIDGE = 0.52
 export const PITCH = Math.atan(ROOF.fall)
 export const roofAt = (z: number): number => ROOF.ridge - ROOF.fall * Math.abs(z - HOUSE.z)
 
@@ -21,9 +23,17 @@ export const LADDER_HALF = 2.1
 export const WINDOW = { z: 81, half: 2.9, sill: 36.6, top: 44.2 } as const
 export const PERCH: readonly [V3, V3] = [[-153.5, HOUSE.floor + 0.35, WINDOW.z], [EAST + 0.4, WINDOW.sill + 0.1, WINDOW.z]]
 /** The little roof below it, on two posts: from the gable down to its edge. */
-export const LID = { x0: EAST, x1: EAST + 12, y0: 36.4, y1: 33, z0: 69.5, z1: 91.5 } as const
+export const LID = { x0: EAST, x1: EAST + 12, y0: 36.4, y1: 33, z0: 69.5, z1: 98.8 } as const
 export const lidAt = (x: number): number => LID.y0 + ((LID.y1 - LID.y0) * (x - LID.x0)) / (LID.x1 - LID.x0)
 
+/** Up to the ridge, for whoever wants to: a plank from the yard to the corner of the little roof, one from there to the eave, both left behind by whoever last mended the shingles; then over those. */
+export const PLANKS: readonly (readonly [V3, V3])[] = [[[-107.4, GROUND - 0.45, 118.5], [-121.9, 34.05, 97.4]], [[-125.4, 34.85, 97.6], [-147.6, 43.1, 95.1]]]
+export const PLANK_HALF = 1.25
+export const OVER: readonly V3[] = [[-147.6, 43.2, 95.1], [-149.4, 43.8, 93.4], [-150.4, 46.2, 87.8], [-150.8, 48.6, 82.8], [-151.6, 49.9, 80.9], [-153.6, 50.2, 80]]
+/** All of it, from the yard to the bell. */
+export const CLIMB: readonly V3[] = [...PLANKS[0]!, ...PLANKS[1]!, ...OVER.slice(1), [ROOF.west - 0.4, ROOF.ridge + RIDGE, HOUSE.z]]
+/** Where the cock stands. */
+export const COCK_AT = { x: -160.4 } as const
 /** The young spruce that a winter has thrown through the roof; it was the best perch they ever had, and there it stayed. Its lower end lies in the straw, the upper one looks out. */
 export const TRUNK: readonly [V3, V3] = [[-162.6, HOUSE.floor + 0.4, 72.8], [-136.4, 47.4, 86.2]]
 /** Where the shingles are missing: along the ridge, and down from it. */
@@ -40,7 +50,7 @@ export const BALE = { x: -108.5, z: 93.8, hx: 4, hz: 7.4, high: 5.6 } as const
 export const STREWN = { x: -143, z: 103, rx: 8, rz: 5.5, high: 1.5 } as const
 
 /** Under the house, where it is always dry: a trough hewn out of a trunk, and the grain that lies round it. */
-export const TROUGH = { x: -140, z: 75.4, long: 5.2, half: 1.25, high: 1.9 } as const
+export const TROUGH = { x: -143.4, z: 74.2, long: 5.2, half: 1.25, high: 1.9 } as const
 export const BOWL: V3 = [-133.5, GROUND, 108.5]
 /** Hollows where they bathe in the dust. */
 export const BATHS: readonly (readonly [x: number, z: number, r: number])[] = [[-128, 118, 6], [-170, 124, 5.2], [-156, 84, 4.6]]
@@ -52,7 +62,7 @@ export const FENCE: readonly (readonly [x: number, z: number])[] = [
 /** Which of its fields has the hole: between this post and the next one. */
 export const TORN = 4
 /** The way in: from the round through the hole, past the bale, and in under the little roof to where the grain is. */
-export const WAY_IN: readonly (readonly [x: number, z: number])[] = [[-87, 141], [-97, 131.5], [-105.2, 123.3], [-114, 113], [-121, 103.5], [-126.6, 95], [-130.4, 87], [-135.5, 80.8]]
+export const WAY_IN: readonly (readonly [x: number, z: number])[] = [[-87, 141], [-97, 131.5], [-105.2, 123.3], [-113.5, 117.6], [-121.3, 108.6], [-127, 98], [-130.6, 88], [-135.5, 80.8]]
 
 /** The way of the fright, from the trough to the bale: under the house and out at its front, through the straw, round to the right, up the ladder, in, round to the right again, along the perch, out. */
 export const FLIGHT: readonly V3[] = [

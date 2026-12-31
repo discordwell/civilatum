@@ -6,7 +6,7 @@ import { say } from '../../../ride/moments'
 import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
 import { hen, HENS, type HenPose } from './hen'
-import { BOWL, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, lidAt, PERCH, SOUTH, TROUGH, WINDOW } from './plan'
+import { BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, lidAt, PERCH, SOUTH, TROUGH, WINDOW } from './plan'
 import { COATS, feather, stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
 
@@ -75,7 +75,7 @@ const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROU
 export const begins = (): Flock => ({ hens: [her(0, -127, 122, 2.7), her(1, -136, 112, 2.9), her(2, -144, 127, 2.5)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, flies: [], near: 0, n: 1 })
 
 /** Along the perch, from the straw to the sill of the window and out onto the little roof: whoever has come that far with three beaks behind him is not to fall between them. */
-export const perch: Rail = { id: 'hens.perch', kind: 'slide', points: [add(PERCH[0], [0, 0.05, 0]), add(PERCH[1], [0, 0.05, 0]), [EAST + 4, lidAt(EAST + 4) + 0.5, WINDOW.z]], reach: 2.6, keen: 0.2, floor: 'wood' }
+export const perch: Rail = { id: 'hens.perch', kind: 'slide', points: [add(PERCH[0], [0, 0.05, 0]), add(PERCH[1], [0, 0.05, 0]), [EAST + 4, lidAt(EAST + 4) + 0.5, WINDOW.z]], reach: 2.6, wide: 0.3, floor: 'wood' }
 
 const does = (h: Hen, s: State, what: Does, seconds: number): void => { h.does = what; h.since = s.tick; h.till = s.tick + Math.round(seconds / DT) }
 const roll = (h: Hen): number => dice(++h.n * 1.37)
@@ -86,7 +86,7 @@ function next(h: Hen, i: number, s: State, all: readonly Hen[]): void {
     // Not onto somebody's toes, and not into the bowl.
     for (let q = 0; q < 8; q++) {
       const x = ROAM.x0 + (ROAM.x1 - ROAM.x0) * roll(h), z = ROAM.z0 + (ROAM.z1 - ROAM.z0) * roll(h)
-      if (Math.hypot(x - BOWL[0], z - BOWL[2]) < 7 || all.some((o) => o !== h && Math.hypot(o.x - x, o.z - z) < 9) || within(x, z) < 6) continue
+      if (Math.hypot(x - BOWL[0], z - BOWL[2]) < 7 || all.some((o) => o !== h && Math.hypot(o.x - x, o.z - z) < 9) || within(x, z) < 6 || (x > -119 && z > 104)) continue
       h.to = [x, z]
       break
     }
@@ -259,17 +259,17 @@ function runs(s: State, r: Wheel): void {
   if (s.rail?.id === perch.id) s.rail.v += (9.2 - s.rail.v) * 2.6 * DT
   else if (levelOf(r.at) === 1 && r.air < 3 && r.v > 1 && r.v < 9) r.v += 6 * DT
 }
-/** With nobody steering the other way, his cheese knows where to: along the way of the fright. */
-function flees(s: State, r: Wheel): void {
+/** With nobody steering the other way his cheese knows where to: along a line, so fast, as long as he is on it. */
+export function leads(s: State, r: Wheel, line: readonly V3[], near: number, fast: number): void {
+  if (s.fall || s.rail || Math.abs(r.v) < 1 || r.air > 6) return
   let [best, at] = [Infinity, 1]
-  for (let i = 1; i < FLIGHT.length - 1; i++) { const [a, b] = [FLIGHT[i - 1]!, FLIGHT[i]!], [dx, dz] = [b[0] - a[0], b[2] - a[2]], u = clamp(((r.at[0] - a[0]) * dx + (r.at[2] - a[2]) * dz) / (dx * dx + dz * dz || 1)), d = Math.hypot(a[0] + dx * u - r.at[0], a[2] + dz * u - r.at[2]) + Math.abs(a[1] + (b[1] - a[1]) * u - r.at[1]) * 2; if (d < best - 0.01) [best, at] = [d, i] }
-  if (best > 7 || Math.abs(r.v) < 1 || r.air > 6) return
-  let [x, y, z] = r.at, left = clamp(Math.abs(r.v) * 0.42, 2.4, 4.6)
-  for (let i = at; i < FLIGHT.length; i++) { const b = FLIGHT[i]!, d = Math.hypot(b[0] - x, b[2] - z); if (d >= left) { x += ((b[0] - x) * left) / d; z += ((b[2] - z) * left) / d; break } left -= d; [x, y, z] = b }
-  void y
+  for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1]!, line[i]!], [dx, dz] = [b[0] - a[0], b[2] - a[2]], u = clamp(((r.at[0] - a[0]) * dx + (r.at[2] - a[2]) * dz) / (dx * dx + dz * dz || 1)), d = Math.hypot(a[0] + dx * u - r.at[0], a[2] + dz * u - r.at[2]) + Math.abs(a[1] + (b[1] - a[1]) * u - r.at[1]) * 2; if (d < best - 0.01) [best, at] = [d, i] }
+  if (best > near) return
+  let [x, , z] = r.at, left = clamp(Math.abs(r.v) * 0.42, 1.8, 4.6)
+  for (let i = at; i < line.length; i++) { const b = line[i]!, d = Math.hypot(b[0] - x, b[2] - z); if (d >= left) { x += ((b[0] - x) * left) / d; z += ((b[2] - z) * left) / d; break } left -= d; [x, , z] = b }
   const off = wrap(Math.atan2(r.at[2] - z, x - r.at[0]) - r.yaw), { lean } = s.input
   if (Math.abs(off) > 2 || (lean && Math.sign(lean) === Math.sign(off))) return
-  r.yaw = wrap(r.yaw + clamp(off * 4.2, -1.9, 1.9) * DT)
+  r.yaw = wrap(r.yaw + clamp(off * 4.2, -fast, fast) * DT)
 }
 
 export const flock: Actor<Flock> = {
@@ -287,7 +287,9 @@ export const flock: Actor<Flock> = {
       me.long = me.from + (me.trail.length / 3 - 1) * GAP
     }
     while (me.flies.length && s.tick - me.flies[0]!.tick > 420) me.flies.shift()
-    if (me.alarm && !me.ended) { runs(s, r); after(me, s, w, r); if (!me.ended && !s.fall) flees(s, r) } else idle(me, s, w, him)
+    if (me.alarm && !me.ended) { runs(s, r); after(me, s, w, r); if (!me.ended) leads(s, r, FLIGHT, 7, 1.9) } else idle(me, s, w, him)
+    // Up to the ridge as well, but only once he is on the first plank.
+    if (r.at[1] > GROUND + 1) leads(s, r, CLIMB, 1.7, 1.7)
     // Again only when he has been away, or all of them are down in the yard.
     if (me.ended && s.tick - me.ended.tick > 300 && me.hens.every((h) => h.level === 0)) { me.alarm = 0; me.ended = null }
     // Grain sticks to a warm cheese.

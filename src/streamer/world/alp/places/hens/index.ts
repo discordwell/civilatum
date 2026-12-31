@@ -5,7 +5,7 @@ import { bell } from '../../bells'
 import { flock, perch } from './flock'
 import { COCK, HENS } from './hen'
 import { house } from './house'
-import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
+import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, OVER, PLANKS, RIDGE, ROOF, SOUTH, STREWN, TRUNK, WAY_IN, WINDOW } from './plan'
 import { straw } from './straw'
 import { FLORA, land, paint, within, yard } from './yard'
 
@@ -21,7 +21,7 @@ function strewn(i: number): readonly [x: number, z: number] | null {
 export const hens: Place = {
   id: 'hens', file: 'hens', x: -152, z: 100, rx: 56, rz: 46,
   land, paint, flora: FLORA,
-  roads: [{ id: 'in', wide: 6, paint: { floor: 'dirt', tint: [0.52, 0.4, 0.27] }, points: WAY_IN }],
+  roads: [{ id: 'in', wide: 6, main: true, paint: { floor: 'dirt', tint: [0.52, 0.4, 0.27] }, points: WAY_IN }],
   *build(site) {
     yield* house(site)
     yield* yard(site)
@@ -37,13 +37,16 @@ export const hens: Place = {
     site.spot('ladder', LADDER[0][0], LADDER[0][2] + 5, N)
     site.spot('in', HATCH.x, HOUSE.z + 9, N, HOUSE.floor + 0.2)
     site.spot('ridge', ROOF.east - 2.5, HOUSE.z, W, ROOF.ridge + 1)
+    site.spot('planks', -106.6, 121, 2.12)
     site.spot('trunk', TRUNK[0][0] + 1, TRUNK[0][2] + 0.5, -0.48, TRUNK[0][1] + 1.6)
     // Whoever does not steer is led: up the ladder and in, along the perch and out, up the trunk, along the ridge.
-    const up = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]], y = ROOF.ridge + 0.96
+    const up = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]], y = ROOF.ridge + RIDGE
     site.way({ id: 'up', points: [up([LADDER[0][0], GROUND, LADDER[0][2] + 4], 0.2), up(LADDER[0], 0.1), up(LADDER[1], 0.1), [HATCH.x, HOUSE.floor + 0.1, SOUTH - 4]], pull: 4 })
     site.rail(perch)
     site.way({ id: 'trunk', points: [up(TRUNK[0], 0.8), up(TRUNK[1], 0.8)], pull: 2.4 })
-    site.way({ id: 'ridge', points: [[ROOF.east + 0.5, y, HOUSE.z], [ROOF.west - 0.4, y, HOUSE.z]], pull: 2.6 })
+    const [low, high] = PLANKS as readonly [readonly [V3, V3], readonly [V3, V3]]
+    site.way({ id: 'planks', points: [up(low[0], 0.1), up(low[1], 0.1), up(high[0], 0.1), up(high[1], 0.1), ...OVER.slice(1), [ROOF.west - 0.4, y, HOUSE.z]], pull: 2.6 })
+    site.way({ id: 'ridge', points: [[ROOF.east + 0.5, y, HOUSE.z], [-152, y, HOUSE.z]], pull: 2.6 })
     narrow({ x: HATCH.x, z: SOUTH, yaw: N, wide: 6.2, long: 2, low: 5 })
     narrow({ x: EAST, z: WINDOW.z, yaw: 0, wide: 5.8, long: 2, low: 5 })
     bell(site, { id: 'hens', at: [ROOF.west - 1.6, ROOF.ridge + 7, HOUSE.z], note: 3 })

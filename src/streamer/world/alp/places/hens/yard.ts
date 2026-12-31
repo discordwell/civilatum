@@ -46,7 +46,7 @@ export const FLORA: readonly Sown[] = [
   { at: FENCE[0]!, along: FENCE, size: 4.2, soft: 2, grass: 5.4, thick: 1 },
   // From the path one looks in here, over daisies.
   { at: [-110, 146], size: [17, 9], yaw: 0.86, soft: 4, grass: 0.7, flowers: { daisy: 0.5, dandelion: 0.15, clover: 0.2, clock: 0, poppy: 0, sorrel: 0, yarrow: 0, plantain: 0, bellflower: 0, cornflower: 0, aster: 0 } },
-  { at: WAY_IN[0]!, along: WAY_IN, size: 5, soft: 2.5, grass: 0.6 },
+  { at: WAY_IN[0]!, along: WAY_IN.slice(0, 3), size: 5, soft: 2.5, grass: 0.6 },
   { at: [-206, 100], size: [10, 20], soft: 6, grass: 0.9, flowers: { daisy: 0.6 } },
 ]
 
@@ -128,7 +128,7 @@ export function grain(s: Sink, f: Frame, round = 7, n = 5): void {
   skin(s, rows, (i) => paler([0.7, 0.47, 0.2], 0.85 + 0.12 * i), ALP.skin)
 }
 /** Where a grain lies that has been spilled, so far from the trough. */
-export const spilt = (i: number): readonly [x: number, z: number] => { const a = dice(i * 3 + 7) * 6.28, d = 1.9 + 7 * dice(i * 5 + 1) ** 1.7; return [TROUGH.x + Math.cos(a) * d * 1.15 - 0.6, TROUGH.z + Math.sin(a) * d + 1] }
+export const spilt = (i: number): readonly [x: number, z: number] => { const a = dice(i * 3 + 7) * 6.28, d = 1.9 + 7 * dice(i * 5 + 1) ** 1.7; return [TROUGH.x + 3.4 + Math.cos(a) * d * 1.15, TROUGH.z + 4.2 + Math.sin(a) * d * 0.8] }
 function trough(site: Site): void {
   const { x, z, long, half, high } = TROUGH, y = site.land(x, z), f: Frame = { o: [x, y, z], x: unit([1, 0, 0.12]), y: [0, 1, 0], z: unit([-0.12, 0, 1]) }
   once(site, 'yard.trough', f.o, Math.atan2(-f.x[2], f.x[0]), 0, (s) => {

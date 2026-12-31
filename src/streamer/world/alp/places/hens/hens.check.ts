@@ -6,7 +6,7 @@ import { create, step } from '../../../ride'
 import { person, type Who } from '../../../ride/people'
 import type { Input, State, V3, Wheel, World } from '../../../types'
 import { flockOf } from './flock'
-import { EAST, FLIGHT, HOUSE, LADDER, ROOF, SOUTH, TRUNK, WAY_IN } from './plan'
+import { FLIGHT, HOUSE, OVER, PLANKS, ROOF, SOUTH, WAY_IN } from './plan'
 
 const [what = 'all', count = '8', list = ''] = process.argv.slice(2), seeds = +count
 const began = performance.now(), w: World = buildNow(MAPS.alp!)
@@ -38,13 +38,20 @@ if (what === 'chase' || what === 'all') for (const who of HANDS) {
 }
 if (what === 'bell' || what === 'all') for (const who of HANDS) {
   let rang = 0
-  const times: number[] = [], lost: string[] = []
+  const times: number[] = [], tries: number[] = [], off: string[] = []
   for (let seed = 1; seed <= (who === 'W' ? 1 : seeds); seed++) {
-    const s = start(seed, [LADDER[0][0], 23, LADDER[0][2] + 5], Math.PI / 2, 3), ridge: [number, number][] = [[EAST - 2, HOUSE.z + 3], [EAST - 3.5, HOUSE.z], [ROOF.west + 12, HOUSE.z], [ROOF.west - 1, HOUSE.z]]
-    const route: [number, number][] = [[LADDER[0][0], LADDER[0][2]], [LADDER[1][0], LADDER[1][2]], [LADDER[1][0], 84], [-161.6, 76], [TRUNK[0][0], TRUNK[0][2]], [(TRUNK[0][0] + TRUNK[1][0]) / 2, (TRUNK[0][2] + TRUNK[1][2]) / 2], [TRUNK[1][0], TRUNK[1][2]], ...ridge], go = hand(who, seed, route)
+    // Whoever is down in the yard again tries once more, from the foot of the plank.
     let done = false
-    for (let i = 0; i < 60 * 75 && !done; i++) { step(w, s, go(s)); if ((s.cast['bell.hens'] as { rang: number } | undefined)?.rang) { done = true; rang++; times.push(i / 60) } }
-    if (!done) lost.push(s.ride.at.map((v) => f(v, 0)).join(','))
+    for (let n = 1; n <= 5 && !done; n++) {
+      const s = start(seed * 10 + n, [-106.6, 23, 121], 2.12, 3), route: [number, number][] = [...PLANKS.flatMap(([a, b]) => [[(a[0] + b[0]) / 2, (a[2] + b[2]) / 2], [b[0], b[2]]] as [number, number][]), ...OVER.map((p): [number, number] => [p[0], p[2]]), [-161, HOUSE.z], [ROOF.west - 1, HOUSE.z]], go = hand(who, seed * 10 + n, route)
+      let [up, at] = [false, s.ride.at as V3]
+      for (let i = 0; i < 60 * 40 && !done; i++) {
+        step(w, s, go(s))
+        const y = s.fall?.him.at[1] ?? s.ride.at[1]
+        if (y > 27) { up = true; if (!s.fall && (s.ride as Wheel).air < 2) at = s.ride.at }
+        if ((s.cast['bell.hens'] as { rang: number } | undefined)?.rang) { done = true; rang++; times.push(i / 60); tries.push(n) } else if (up && y < 24) { off.push(at.map((v) => f(v, 0)).join(',')); break }
+      }
+    }
   }
-  console.log(`${who.padEnd(9)} rings ${rang} of ${who === 'W' ? 1 : seeds}   after ${f(mean(times))} s   ${lost.join('  ')}`)
+  console.log(`${who.padEnd(9)} rings ${rang} of ${who === 'W' ? 1 : seeds}   after ${f(mean(times))} s, at the ${f(mean(tries))}. try   falls off at ${off.slice(0, 9).join('  ')}`)
 }
