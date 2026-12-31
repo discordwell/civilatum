@@ -34,9 +34,9 @@ export function leaps(land: Land): Leap[] {
   const leak = (k: 1 | -1): Leap => ({ edge: [-1, -0.3, 0.4, 1].map((e): V3 => [q[0] + side[0] * k * 1.9 + ((q[0] - p[0]) / d) * e * 0.7, q[1] + 0.35, q[2] + side[1] * k * 1.9 + ((q[2] - p[2]) / d) * e * 0.7]), v: [side[0] * k * 1.4 + 0.5, 0, side[1] * k * 1.4 + 0.5], falls: 8.5, torn: 0.5, sways: 0.2, thick: 0.85 })
   return [
     // The fall: a body, a thinner cloth before it, and rags to both sides.
-    { edge: lip(0, 3.1, 15, 1), v: [wx * 3.6, 0.3, wz * 3.6], falls: deep, torn: 0.18, sways: 0.35, thick: 1 },
-    { edge: lip(0, 3.4, 15, 2, 0.1), v: [wx * 4.4, 0.5, wz * 4.4], falls: deep, torn: 0.62, sways: 0.7, thick: 0.75 },
-    { edge: lip(0, 2.4, 11, 3, -0.1), v: [wx * 2.7, 0, wz * 2.7], falls: deep, torn: 0.5, sways: 0.25, thick: 0.8 },
+    { edge: lip(0, 4, 17, 1), v: [wx * 3.6, 0.3, wz * 3.6], falls: deep, torn: 0.18, sways: 0.35, thick: 1 },
+    { edge: lip(0, 4.4, 17, 2, 0.1), v: [wx * 4.4, 0.5, wz * 4.4], falls: deep, torn: 0.62, sways: 0.7, thick: 0.75 },
+    { edge: lip(0, 3.2, 13, 3, -0.1), v: [wx * 2.7, 0, wz * 2.7], falls: deep, torn: 0.5, sways: 0.25, thick: 0.8 },
     // Out of the channel against the boards of the wheel, two of it, one over the other.
     { edge: mouth(1.25, 0.72), v: [go[0] * 11, -2.4, go[1] * 11], falls: 2.6, torn: 0.12, sways: 0, thick: 1 },
     { edge: mouth(1.05, 0.15), v: [go[0] * 10, -2.8, go[1] * 10], falls: 2.2, torn: 0.2, sways: 0, thick: 1 },
