@@ -1,10 +1,13 @@
 import { hills, rise } from '../../../land/noise'
 import type { Place, Weather } from '../../../types'
+import { drift, high, mown, trodden } from '../../flora/sown'
 import { bench, cat } from './bench'
+import { swallows } from './birds'
 import { cans } from './cans'
 import { store } from './cheeses'
 import { blade, door, LOW } from './door'
 import { wash } from './wash'
+import { only } from './only'
 import { comes } from './water'
 import { cellar as vault, DOOR, FLOOR, ROOM, walls, yard as stones } from './stone'
 
@@ -12,7 +15,7 @@ import { cellar as vault, DOOR, FLOOR, ROOM, walls, yard as stones } from './sto
 
 const S = -Math.PI / 2
 /** The light in the cellar: what comes in at the door, and next to nothing else. Over the last metres to the door it is already that of the morning outside, brighter than it is: his eyes are used to the dark. */
-const DARK: Partial<Weather> = { sun: LOW, glow: [1.6, 1.3, 0.9], shade: [0.27, 0.28, 0.34] }
+const DARK: Partial<Weather> = { sun: LOW, glow: [2.3, 1.84, 1.2], shade: [0.27, 0.25, 0.24] }
 /** Under the house: its land is not there, and hut keeps its own. */
 export const cellar: Place = {
   id: 'cellar', file: 'cellar', x: (ROOM.x0 + ROOM.x1) / 2, z: (ROOM.z0 + ROOM.z1) / 2, rx: (ROOM.x1 - ROOM.x0) / 2, rz: (ROOM.z1 - ROOM.z0) / 2,
@@ -43,12 +46,21 @@ export const yard: Place = {
     const k = rise(-0.4, 0.5, hills(x / 7, z / 7, 22))
     return { floor: 'grass', tint: [0.26 + 0.12 * k, 0.4 + 0.08 * k, 0.16 + 0.03 * k] }
   },
+  // Short in the joints and where they walk; high on both sides of the way to the edge, but for the gap through which one sees from the door that there is nothing behind it.
+  flora: [
+    { ...mown(4, 80, 78, 34), damp: 0.55, flowers: only({ daisy: 0.35, clover: 0.2, dandelion: 0.2, clock: 0.08, plantain: 0.1 }) },
+    { ...trodden(4, 70, 52, 23), grass: 0.42, thick: 0.95, damp: 0.75, flowers: only({ daisy: 0.3, clover: 0.3, dandelion: 0.05 }) },
+    drift('buttercup', -44, 86, 14, 0.8), drift('daisy', 34, 88, 15, 0.9), drift('dandelion', 60, 60, 13, 0.7),
+    { ...high(-26, 130, [15, 24], 7.4), soft: 5 }, { ...high(38, 134, [14, 26], 6.4), soft: 5 }, { ...high(-46, 126, [12, 16], 5.6), soft: 6 },
+    drift('clock', -12, 116, 9, 0.8), drift('poppy', 24, 118, 10, 0.8), drift('cornflower', -14, 140, 9, 0.7), drift('daisy', 6, 108, 9, 0.7),
+  ],
   *build(site) {
     yield* walls(site)
     yield* stones(site)
     site.actor(door)
     yield* bench(site)
     site.actor(cat)
+    site.actor(swallows)
     yield* comes(site)
     cans(site)
     wash(site)

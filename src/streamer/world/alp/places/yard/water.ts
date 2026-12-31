@@ -24,9 +24,9 @@ const bed = (x: number): number => x < HOLLOW.slant ? BED + (TROUGH.rim - 0.02 -
 /** Once over it: up one side, over the rim, through the hollow and down the other. */
 function across(x: number, v: number, fine: boolean): V3 {
   const { rim, foot, half, inner, z } = TROUGH, b = bed(x), n = 18, i = v * n
-  const side = i < n / 2 ? -1 : 1, k = Math.min(i, n - i), axe = fine ? 0.1 * hills(x * 0.5, side * 3 + k * 0.9, 31) + 0.05 * hills(x * 1.4, side * 5 + k, 32) : 0
+  const side = i < n / 2 ? -1 : 1, k = Math.min(i, n - i), axe = fine ? 0.24 * hills(x * 0.17, side * 3 + k * 0.6, 30) + 0.13 * hills(x * 0.6, side * 3 + k * 1.1, 31) + 0.05 * hills(x * 1.5, side * 5 + k, 32) : 0
   // 0 to 4 outside, 4 to 6 the rim, 6 to 9 inside.
-  const O = [[0, foot], [half * 0.62, foot + 0.35], [half * 0.92, foot + 2], [half + 0.1, foot + 4.6], [half, rim - 0.12]] as const
+  const O = [[0, foot], [half * 0.56, foot + 0.4], [half * 0.9, foot + 2.1], [half + 0.12, foot + 4.7], [half - 0.12, rim - 0.12]] as const
   let [w, y] = [0, 0]
   if (k <= 4) { const a = Math.min(3, Math.floor(k)), u = k - a; [w, y] = [O[a]![0] + (O[a + 1]![0] - O[a]![0]) * u, O[a]![1] + (O[a + 1]![1] - O[a]![1]) * u] }
   else if (k <= 6) { const u = (k - 4) / 2; [w, y] = [half - 0.08 - (half - inner - 0.1) * u, rim + (u > 0.1 && u < 0.9 ? 0.03 : -0.04)] }
@@ -38,7 +38,7 @@ function trough(site: Site): void {
   const along = (u: number): number => x0 + (x1 - x0) * u
   thing(site, 'trough', [0, 0, 0], 0, {
     draw(s) {
-      skin(s, 44, 18, (u, v) => across(along(u), v, true), { c: (u, v, p, d) => {
+      skin(s, 58, 18, (u, v) => across(along(u), v, true), { c: (u, v, p, d) => {
         const wet = Math.abs(p[2] - z) < TROUGH.inner + 0.05 && p[1] < rim - 0.06 ? 1 : rise(rim - 2.6, rim - 0.3, p[1] + 1.6 * hills(p[0] * 0.5, 3, 33)) * 0.35
         const moss = clamp(rise(0.05, 0.5, hills(p[0] * 0.24, v * 5, 34)) * rise(foot + 5, foot + 0.6, p[1]) + (d[1] > 0.7 ? 0.35 * rise(0.2, 0.6, hills(p[0] * 0.5, p[2], 35)) : 0))
         return mul(mix3(mix3(GREY, WET, wet), MOSS, moss * 0.8), 1 + 0.12 * hills(p[0] * 0.3, v * 19, 36))

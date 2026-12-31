@@ -12,12 +12,12 @@ const SILVER: RGB = [0.55, 0.53, 0.49], RINGS: RGB = [0.48, 0.42, 0.34], ROCK: R
 const WOOD = { c: SILVER, end: RINGS, stuff: ALP.beam, cut: ALP.cut } as const
 
 /** The bench: a plank on two stumps, and it looks to the south. */
-export const SEAT = { x0: -38.7, x1: -12, z: 217.4, y: 21.1 } as const
+export const SEAT = { x0: -43.7, x1: -17, z: 217.4, y: 21.1 } as const
 /** The rail: from the end of the bench over the gap to the cross. A little lower in its middle. */
-export const RAIL: readonly V3[] = [[SEAT.x0 + 0.6, SEAT.y + 0.1, SEAT.z], [-45, 20.9, 218.3], [-52.5, 20.75, 218.9], [-60, 21, 218.5], [-67.6, 21.8, 217.3]]
+export const RAIL: readonly V3[] = [[SEAT.x0 + 0.6, SEAT.y + 0.1, SEAT.z], [-50, 20.9, 218.2], [-57.5, 20.75, 218.7], [-65, 21, 218.4], [-72.6, 21.8, 217.3]]
 const THICK = 0.56
-export const CROSS: V3 = [-71.2, 20.6, 216.3]
-export const BELL: V3 = [-67.4, 28, 217.1]
+export const CROSS: V3 = [-76.2, 20.6, 216.3]
+export const BELL: V3 = [-72.4, 28, 217.1]
 
 /** Lichen sits on the side the rain comes from. */
 const weathered = (n: number) => (_u: number, _v: number, p: V3, d: V3): RGB => mul(mix3(SILVER, LICHEN, 0.75 * rise(0.2, 0.6, hills(p[0] * 0.8 + n, p[2] * 0.8 + p[1] * 0.5, n)) * rise(-0.1, 0.6, d[1] - d[0] * 0.4)), 1 + 0.12 * hills(p[0] * 0.4, p[1] * 0.5 + n, n + 1))
@@ -28,7 +28,7 @@ export function* stands(site: Site): Generator<void, void, void> {
   for (const x of [x0 + 4.4, x1 - 5]) for (const k of [-1, 1]) piece(site, [x + 0.4 * k, ground(x, z) - 1, z + k * 2.1], [x + 0.1 * k, y - 0.7, z + k * 1.3], { ...WOOD, high: 0.62, wide: 0.6, n: 73 + k, square: 3 })
   yield
   // A stone that has always lain there, as high as the seat; somebody had put the bench beside it for that.
-  const S: V3 = [x1 + 4.4, ground(x1 + 4.4, z - 1.2), z - 1.2]
+  const S: V3 = [x1 + 4.6, ground(x1 + 4.6, z - 1.8), z - 1.8]
   site.draw((s) => {
     const high = y - 1.05 - S[1]
     skin(s, 30, 16, (u, v) => {
@@ -39,7 +39,7 @@ export function* stands(site: Site): Generator<void, void, void> {
   }, { solid: true, floor: 'stone', seen: 420 })
   // And a root of the pine that stood here once: up over it.
   const foot: V3 = [0, ground(0, 194) + 0.1, 194], up = (x: number, u: number, pz: number): V3 => [x, foot[1] + (y - 1.02 - foot[1]) * u, pz]
-  const line = flowing([[1, foot[1] - 2.2, 188.5], [0.5, foot[1] - 0.85, 192], up(-0.4, 0.13, 197), up(-1.6, 0.38, 202.4), up(-3.7, 0.64, 207.8), up(-6.6, 0.87, 212.6), up(-10, 1, 216.2), [-13, y - 2.4, 219.4], [-14.6, y - 6, 222.2]], 5)
+  const line = flowing([[1, foot[1] - 2.2, 188.5], [0.5, foot[1] - 0.85, 192], up(-0.4, 0.13, 197), up(-1.8, 0.38, 202.4), up(-4.6, 0.64, 207.6), up(-8.9, 0.87, 212.2), up(-14.4, 1, 215.6), [-18.4, y - 1.9, 216.6], [-21.6, y - 5, 216.2]], 5)
   thing(site, 'edge.root', [0, 0, 0], 0, {
     draw(s) {
       cord(s, line, (u) => 1.25 - 0.45 * u + 0.12 * Math.sin(u * 23), weathered(3), ALP.beam, 14)
@@ -50,8 +50,8 @@ export function* stands(site: Site): Generator<void, void, void> {
     },
     solid: (s) => cord(s, line, (u) => 1.25 - 0.45 * u, SILVER, 0, 10), floor: 'wood', seen: 420,
   })
-  site.way({ id: 'root', points: [[0.8, foot[1] + 0.1, 189.5] as V3, ...line.filter((_, i) => i >= 9 && i <= 29 && i % 4 === 1).map((p): V3 => add(p, [0, 1.05, 0])), [x1 - 1.5, y, z - 0.1]], pull: 2.6 })
-  site.way({ id: 'bench', points: [[x1 - 1, y, z], [x0 + 2, y + 0.05, z], add(RAIL[0]!, [-1.5, THICK, 0.1])], pull: 2.6 })
+  site.way({ id: 'root', points: [[0.8, foot[1] + 0.1, 189.5] as V3, ...line.filter((_, i) => i >= 9 && i <= 29 && i % 4 === 1).map((p): V3 => add(p, [0, 1.05, 0])), [x1 - 1.5, y, z - 0.7]], pull: 2.6 })
+  site.way({ id: 'bench', points: [[x1 - 1, y, z - 0.6], [x1 - 7, y, z], [x0 + 2, y + 0.05, z], add(RAIL[0]!, [-1.5, THICK, 0.1])], pull: 1.5 })
   yield
   rail(site)
   yield

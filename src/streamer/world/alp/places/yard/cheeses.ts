@@ -13,8 +13,8 @@ const SPRUCE: RGB = [0.5, 0.39, 0.26], OLD: RGB = [0.36, 0.3, 0.23], RINGS: RGB 
 const RINDS: readonly { c: RGB; to: RGB; bloom: number; stuff: number; sags: number }[] = [
   { c: [0.8, 0.72, 0.5], to: [0.78, 0.62, 0.36], bloom: 0.05, stuff: ALP.clay, sags: 0.05 },
   { c: [0.8, 0.6, 0.27], to: [0.74, 0.48, 0.18], bloom: 0.08, stuff: ALP.clay, sags: 0.03 },
-  { c: [0.68, 0.46, 0.22], to: [0.56, 0.36, 0.18], bloom: 0.25, stuff: ALP.clay, sags: 0.01 },
-  { c: [0.5, 0.38, 0.25], to: [0.42, 0.31, 0.2], bloom: 0.6, stuff: ALP.clay, sags: 0 },
+  { c: [0.7, 0.54, 0.26], to: [0.6, 0.43, 0.2], bloom: 0.25, stuff: ALP.clay, sags: 0.01 },
+  { c: [0.54, 0.46, 0.3], to: [0.45, 0.37, 0.23], bloom: 0.6, stuff: ALP.clay, sags: 0 },
 ]
 const BLOOM: RGB = [0.62, 0.61, 0.55]
 /** One lying on its side of the shelf: `r` how wide, `h` half as high. */

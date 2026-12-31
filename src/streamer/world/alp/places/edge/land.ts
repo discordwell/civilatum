@@ -5,9 +5,9 @@ import { clamp, hills, rise } from '../../../land/noise'
 /** The middle of the way down, where it is at z. */
 const middle = (z: number): number => 4 + 5 * Math.sin((z - 120) / 26) * rise(120, 150, z) * rise(230, 190, z)
 /** The gap: its middle, and how wide it is. */
-export const GAP = { x: -52.5, z: 231.5, r: 13.5 } as const
+export const GAP = { x: -57.5, z: 231.5, r: 13.5 } as const
 /** The heap of turf and stones the cross stands on. */
-export const KNOLL = { x: -72, z: 214, high: 2.8 } as const
+export const KNOLL = { x: -77, z: 214, high: 2.8 } as const
 /** Where one sits and looks, level. */
 const FLAT = { x: -10, z: 213, y: 13.6 } as const
 
