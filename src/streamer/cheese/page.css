@@ -52,6 +52,10 @@
 .thumb-jump[data-asks=jump]:not([data-on=true]) { left: auto; right: max(13cqw, var(--r) + 44px); bottom: max(18cqh, var(--b) + 82px) }
 .cheese[data-left=true] .thumb-jump[data-asks=jump]:not([data-on=true]) { right: auto; left: max(13cqw, var(--l) + 44px) }
 .thumb[data-asks=go] path:nth-child(1), .thumb[data-asks=lean] path:nth-child(n + 2) { opacity: 1 }
+/* Held, and up he goes. */
+.thumb-jump svg { inset: -15px }
+.thumb-jump[data-asks=jump] path { opacity: 1; animation: thumb-up 1.7s ease-in infinite }
+@keyframes thumb-up { 0%, 76% { transform: none } 86% { transform: translateY(-20px) } 100% { transform: none } }
 .thumb[data-asks=lean][data-on=true] path:nth-child(2) { animation: thumb-says 1.5s ease-in-out infinite }
 .thumb[data-asks=lean][data-on=true] path:nth-child(3) { animation: thumb-says 1.5s ease-in-out -0.75s infinite }
 .thumb[data-asks=go]:not([data-on=true]) i { animation: thumb-go 1.5s ease-in-out infinite }

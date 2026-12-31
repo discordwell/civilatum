@@ -119,7 +119,7 @@ function tip(f: { x: V3; y: V3; z: V3 }, nose: number, side: number): { x: V3; y
 const mix = (a: V3, b: V3, u: number, v: number): V3 => [a[0] * u + b[0] * v, a[1] * u + b[1] * v, a[2] * u + b[2] * v]
 
 /** Above and behind him, the island under his stomach; near the ground it comes down beside him, and there it stays until he sits up. */
-export function skyEye(w: World, s: State): Eye | null {
+export function skyEye(w: World, s: State, shape = 1.78): Eye | null {
   const me = s.cast[SKY] as SkyMe | undefined
   if (!s.fall || !me || (s.held !== SKY && (s.held || s.tick - me.down > T.stays))) return null
   const { at } = s.fall.him
@@ -127,8 +127,10 @@ export function skyEye(w: World, s: State): Eye | null {
   const far: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)]
   const right: V3 = [Math.sin(yaw), 0, Math.cos(yaw)]
   const u = Math.max(0, Math.min(1, (at[1] - 14) / 60))
-  const o = add(add(add(at, far, -6.5 - 1.5 * u), [0, 1, 0], 3.5 + 6 * u), right, 2.2)
+  // He is on the left, for on a desk the streamer's face is on the right; upright there is no room for that, and he had hung half out of the picture.
+  const aside = Math.max(0.12, Math.min(1, (shape - 0.5) / 0.9))
+  const o = add(add(add(at, far, -6.5 - 1.5 * u), [0, 1, 0], 3.5 + 6 * u), right, 2.2 * aside)
   // Where the ground rises behind him it stays over it.
   const y = w.solid.under(o[0], o[1] + 3, o[2])?.y ?? -1e9
-  return { at: [o[0], Math.max(o[1], y + 1.2), o[2]], aim: add(add(add(at, far, 2 + 3 * u), right, 2.4), [0, 1, 0], -0.5 - 3 * u), up: [0, 1, 0], wide: 0.95 }
+  return { at: [o[0], Math.max(o[1], y + 1.2), o[2]], aim: add(add(add(at, far, 2 + 3 * u), right, 2.4 * aside), [0, 1, 0], -0.5 - 3 * u), up: [0, 1, 0], wide: 0.95 }
 }

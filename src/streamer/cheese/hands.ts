@@ -89,7 +89,9 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   const ring = document.createElement('div'), knob = document.createElement('i'), hold = document.createElement('div')
   ring.className = 'thumb'
   hold.className = 'thumb thumb-jump'
-  ring.innerHTML = `<svg viewBox="-58 -58 116 116">${[0, 90, -90].map((a) => `<path d="M-11 -51L0 -66L11 -51Z" transform="rotate(${a})" />`).join('')}</svg>`
+  const arrows = (...ways: number[]): string => `<svg viewBox="-58 -58 116 116">${ways.map((a) => `<path d="M-11 -51L0 -66L11 -51Z" transform="rotate(${a})" />`).join('')}</svg>`
+  ring.innerHTML = arrows(0, 90, -90)
+  hold.innerHTML = arrows(0)
   ring.append(knob)
   hold.append(document.createElement('i'))
   el.append(ring, hold)
