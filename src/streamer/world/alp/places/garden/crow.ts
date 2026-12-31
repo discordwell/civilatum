@@ -36,7 +36,7 @@ function body(s: Sink, far: boolean): void {
 }
 /** Her head looks along +x; an eye on each side. */
 function head(s: Sink, far: boolean): void {
-  sheet(s, (u, v) => { const a = u * Math.PI, q = Math.PI * v, r = Math.sin(q); return [0.28 - 1.12 * Math.cos(q) * (Math.cos(q) < 0 ? 1.05 : 0.95), 0.5 + Math.sin(a) * r * 0.86 + 0.06, Math.cos(a) * r * 0.78] }, { kind: 'plume', net: far ? [10, 6] : [20, 14], round: true, c: BLACK, as: (u, v) => [u, 1 - v] })
+  sheet(s, (u, v) => { const a = u * Math.PI, q = Math.PI * v, r = Math.sin(q); return [0.28 - 1.12 * Math.cos(q) * (Math.cos(q) < 0 ? 1.05 : 0.95), 0.5 + Math.sin(a) * r * 0.86 + 0.06, Math.cos(a) * r * 0.78] }, { kind: 'plume', net: far ? [10, 6] : [20, 14], round: true, c: BLACK, as: (u) => [u, 0.5] })
   // The beak: two halves, strong and bent, with bristles over its root.
   for (const [low, k] of [[0, 1], [1, 0.78]] as const) stalk(s, low ? [[0.9, 0.3, 0], [1.5, 0.22, 0], [2.1, 0.16, 0], [2.45, 0.17, 0]] : [[0.85, 0.62, 0], [1.45, 0.62, 0], [2.15, 0.46, 0], [2.62, 0.18, 0]], (u) => k * mix(0.34, 0.035, u ** 1.15), HORN, { round: far ? 6 : 12, bits: far ? 1 : 3, kind: 'pod' })
   if (!far) for (let i = 0; i < 26; i++) { const a = -0.3 + (i / 25) * 3.74, j = i % 2; leaf(s, { kind: 'plume', at: [0.98 - 0.1 * j, 0.52 + Math.sin(a) * 0.4, Math.cos(a) * 0.4], turn: 0, long: 0.7, wide: 0.05, up: 22 * Math.sin(a) - 6, over: -14, shape: (v) => 1 - v, tip: 0, c: () => BLACK, net: [2, 2], seed: i }) }

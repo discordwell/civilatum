@@ -8,7 +8,7 @@ import { leaf, stalk } from './leaves'
 
 // What lies about on the earth: clods as large as his head, straw under the strawberries, what has fallen off the beans, a few stones that every spring comes up with anew.
 
-const LOAM: RGB = [0.27, 0.2, 0.15]
+const LOAM: RGB = [0.36, 0.275, 0.205]
 /** A handful of clods; the largest in the middle. */
 const clods = (n: number): Prop => {
   const draw = (s: Sink, far: boolean): void => {
@@ -42,15 +42,15 @@ const PEBBLE = [0, 1, 2].map((n): Prop => ({ id: `garden.pebble ${n}`, seen: 90,
 export function* litter(site: Site): Generator<void, void, void> {
   const lie = (p: Prop, s: number, t: number, size: number, up = 0, y = ground(s, t)): void => { const [x, z] = on(s, t); site.put(p, x, z, { y: y + up, abs: true, yaw: site.dice() * 6.28, size }) }
   // Most of them where the beds slip down to the path, and along the furrow he has worn.
-  for (let i = 0; i < 230; i++) {
+  for (let i = 0; i < 170; i++) {
     const s = -G.s + 1 + (G.s * 2 - 2) * site.dice(), side = site.dice() < 0.5 ? 1 : -1, out = PATH + 0.3 + 2.2 * site.dice() ** 2, t = path(s) + side * out
-    lie(CLODS[i % 4]!, s, t, 0.45 + 0.75 * site.dice(), 0, out < PATH + 1 ? Math.max(level(s, t), ground(s, t) - 0.35) : ground(s, t))
+    lie(CLODS[i % 4]!, s, t, 0.3 + 0.55 * site.dice() ** 2, 0, out < PATH + 1 ? Math.max(level(s, t), ground(s, t) - 0.35) : ground(s, t))
   }
   yield
   for (let i = 0; i < 330; i++) {
     const s = -G.s + 2 + (G.s * 2 - 4) * site.dice(), t = (site.dice() < 0.5 ? 1 : -1) * (PATH + 3 + (G.t - PATH - 4) * site.dice()), d = besideRun(s, t)
     if (d < 1.7 || (s > 6 && t < -8)) continue
-    lie(CLODS[i % 4]!, s, t, (0.4 + 0.8 * site.dice()) * (d < 5 ? 1.15 : 0.9))
+    lie(CLODS[i % 4]!, s, t, (0.35 + 0.65 * site.dice() ** 1.5) * (d < 5 ? 1.1 : 0.9))
   }
   yield
   const { berries } = BEDS

@@ -27,9 +27,9 @@ export const copy = (prop: Prop, numbers: readonly number[][]): Many => ({ prop,
 
 // ---- the string
 
-const Y = 10.4, SAG = 0.42
+const Y = 10.2, SAG = 0.42
 /** From pole to pole on the right side of the nave, and from the last one up to the end of his arm. */
-const KNOTS: readonly V3[] = [...POLES.s.map((s, i): V3 => { const u = (Y - 0.3 + i * 0.12) / POLES.high, p = poleAt(s, 1, u), d = dir(0, 0, -0.45); return [p[0] + d[0], p[1] + 0.2, p[2] + d[2]] }), him(CROW.reach + 0.7, armAt(CROW.reach) - 0.05, -0.5)]
+const KNOTS: readonly V3[] = [...POLES.s.map((s, i): V3 => { const u = (Y - 0.4 + i * 0.6) / POLES.high, p = poleAt(s, 1, u), d = dir(0, 0, -0.45); return [p[0] + d[0], p[1] + 0.2, p[2] + d[2]] }), him(CROW.reach + 0.7, armAt(CROW.reach) - 0.05, -0.5)]
 /** Where he goes along it: between two poles it gives under him. */
 /** And how it goes on along his arm: whoever comes off the string looks the way the arm goes. */
 const ONTO: readonly V3[] = [[10.9, 0.05], [9.6, 0], [8.2, 0]].map(([t, b]) => him(t!, armAt(t!) + 0.04, b))
@@ -46,7 +46,10 @@ const string: Actor<StringMe> = {
   step(me, s) {
     const mine = s.rail?.id === STRING.id ? s.rail : null
     if (mine) {
-      const l = lineOf(STRING), f = clamp((mine.along / (l.long - 4.4)) * (KNOTS.length - 1), 0, KNOTS.length)
+      // Between which two poles he is, and how far: the last length of it is twice as long as the others.
+      const onward = mine.along > lineOf(STRING).long - 4.2
+      let [far, f] = [Infinity, KNOTS.length]
+      for (let i = 1; !onward && i < KNOTS.length; i++) { const [a, b] = [KNOTS[i - 1]!, KNOTS[i]!], [x, z] = [b[0] - a[0], b[2] - a[2]], u = clamp(((s.ride.at[0] - a[0]) * x + (s.ride.at[2] - a[2]) * z) / (x * x + z * z)), d = Math.hypot(a[0] + x * u - s.ride.at[0], a[2] + z * u - s.ride.at[2]); if (d < far) [far, f] = [d, i - 1 + u] }
       if (Math.floor(f) !== Math.floor(me.at) && s.tick - mine.since > 10) say(s, 'creak', 1, s.ride.at, 0.35)
       me.at = clamp(f, 0.01, KNOTS.length - 1.01)
       me.dip = f > KNOTS.length - 1 ? 0 : 1
@@ -117,7 +120,9 @@ const crow: Actor<CrowMe> = {
   id: 'garden.crow', at: him(0, CROW.arm), wakes: 140, seen: 420,
   begin: () => ({ t: HOME, steps: 0, flies: 0, from: 0, to: 0, eye: 1, since: 0, turn: 0, nod: 0, said: -999, u: 0 }),
   step(me, s) {
-    const r = s.ride, rel = sub(r.at, FOOT), out = dir(0, 0, 1), on_ = rel[1] > CROW.arm - 3 && Math.hypot(rel[0], rel[2]) < CROW.reach + 5, his = dot(rel, out)
+    const r = s.ride, rel = sub(r.at, FOOT), out = dir(0, 0, 1), his = dot(rel, out)
+    // Not before he is on his arm: as long as he comes along the string she only looks.
+    const on_ = rel[1] > CROW.arm - 3 && Math.abs(his) < CROW.reach + 2 && Math.abs(dot(rel, dir(1, 0, 0))) < 2.2
     if (me.flies) {
       me.u = clamp(((s.tick - me.flies) * DT) / FLIGHT)
       if (me.u >= 1) { me.t = me.to; me.flies = 0; say(s, 'leaf', 1, him(me.t, CROW.arm), 0.5) }
@@ -140,10 +145,12 @@ const crow: Actor<CrowMe> = {
     } else if (me.t < 0 && Math.hypot(rel[0], rel[2]) > 30) Object.assign(me, { flies: s.tick, from: me.t, to: HOME })
     // She looks at him with one eye, thinks about it, and then with the other.
     if (s.tick - me.since > 100 + 70 * Math.abs(Math.sin(s.tick * 0.013))) { me.eye = me.eye > 0 ? -1 : 1; me.since = s.tick }
-    const at = him(me.t, CROW.arm + 5), near = Math.hypot(...sub(r.at, at)) < 46, to = near ? wrap(Math.atan2(at[2] - r.at[2], r.at[0] - at[0]) - (AHEAD + Math.PI) + me.eye * 1.15) : 0.7 * Math.sin(s.tick * 0.011) + 0.5 * me.eye
+    const at = him(me.t, CROW.arm + 5), near = Math.hypot(...sub(r.at, at)) < 46, there = wrap(Math.atan2(at[2] - r.at[2], r.at[0] - at[0]) - (AHEAD + Math.PI))
+    // With the eye on his side, and then with both, down her beak.
+    const to = near ? (me.eye > 0 ? there - 1.05 * Math.sign(there) : there) : 0.7 * Math.sin(s.tick * 0.011) + 0.5 * me.eye
     // A bird's head does not turn, it is somewhere else.
     const quick = 0.28
-    me.turn += clamp(clamp(to, -2.3, 2.3) - me.turn, -quick, quick)
+    me.turn += clamp(clamp(to, -1.95, 1.95) - me.turn, -quick, quick)
     me.nod += (clamp((at[1] - r.at[1] - 2.5) / 30, -0.4, 0.55) - me.nod) * 0.2
   },
   heard(me, s) { if (s.tick - me.said > 90) { me.said = s.tick; say(s, 'caw', 2, him(me.t, CROW.arm + 5), 1) } },
@@ -159,7 +166,7 @@ function pose(me: CrowMe): Many[] {
   const o = him(t, foot + over + Math.abs(step) * 0.35, me.flies ? 3.2 * Math.sin(Math.PI * u) : 0), lean = me.flies ? 0.3 : 0, body = frame(o, yaw, lean, step * 0.2 + flap * 0.3, 1, 1 + flap * 0.12)
   const at = (p: V3): V3 => [0, 1, 2].map((k) => body[k]! + body[3 + k]! * p[0] + body[6 + k]! * p[1] + body[9 + k]! * p[2]) as unknown as V3
   const feet = [1, -1].map((side) => { const q = at([HIP[0], me.flies ? 0.5 : side * step > 0 ? Math.abs(step) : 0, side * HIP[2]]); return frame(q, yaw + 0.1 * side, me.flies ? 0.9 : 0) })
-  return [copy(CROWS.body, [body]), copy(CROWS.head, [frame(at(NECK), yaw + me.turn, me.nod + 0.05 * Math.sin(me.steps * 4))]), copy(CROWS.foot, feet)]
+  return [copy(CROWS.body, [body]), copy(CROWS.head, [frame(at(NECK), yaw + me.turn, me.nod + 0.05 * Math.sin(me.steps * 4), 0.24 * me.eye * (me.flies ? 0 : 1))]), copy(CROWS.foot, feet)]
 }
 
 // ---- the furrow

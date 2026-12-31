@@ -23,6 +23,8 @@ export const garden: Place = {
     const bed = Math.min(rise(0, 1.6, Math.abs(t - path(s)) - 3.6), rise(0, 1.5, -out))
     return mix(level(s, t) - 1.6 * bed, y, rise(2, 15, out + 1.5 * hills(x / 9, z / 9, 71)))
   },
+  // Inside the fence nobody has left any turf.
+  paint(x, z) { const [s, t] = from(x, z); return Math.abs(s) < G.s + 0.6 && Math.abs(t) < G.t + 0.6 ? { floor: 'dirt', tint: [0.36, 0.28, 0.21] } : null },
   roads: [{ id: 'garden.path', wide: 7, paint: { floor: 'dirt', tint: [0.5, 0.39, 0.28] }, dish: 0.2, points: [[38, 97], [58, 88], [78, 72], [96, 62], ...[-52, -44, -30, -15, 0, 8, 14, 22, 32, 44, 52].map((s) => on(s, path(s))), [204, 149]] }],
   flora: [
     // Before the gate somebody mows; what the scythe does not get at stands at the fence.

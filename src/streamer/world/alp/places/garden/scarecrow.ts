@@ -56,7 +56,7 @@ export function* scarecrow(site: Site): Generator<void, void, void> {
       return him(t + 0.25 * v * v, mix(shoulder, 5.2 + 0.5 * Math.sin(u * 5) + 0.3 * Math.sin(u * 13), down), back + 0.25)
     }, { kind: 'felt', net: [52 * fine, 16 * fine], c: (u, v) => { const k = 0.82 + 0.2 * Math.sin(u * 15 + Math.sin(v * 3) * 0.8), c = Math.abs(u) > 0.94 ? LINING : COAT; return [c[0] * k, c[1] * k, c[2] * k] }, sway: (_, v) => 0.55 * v * v })
     // Its collar, turned up.
-    sheet(s, (u, v) => { const a = u * 2.5 + Math.PI / 2, r = mix(1.75, 2.15, v); return him(Math.cos(a) * r, CROW.brim - 1.25 + 0.95 * v + 0.12 * Math.sin(u * 6), Math.sin(a) * r * 0.86) }, { kind: 'felt', net: [22 * fine, 4], c: LINING })
+    sheet(s, (u, v) => { const a = u * 2.5 + Math.PI / 2, r = mix(1.75, 2.15, v); return him(Math.cos(a) * r, CROW.brim - 1.25 + (0.95 - 0.75 * rise(0, 0.7, Math.cos(a))) * v + 0.12 * Math.sin(u * 6), Math.sin(a) * r * 0.86) }, { kind: 'felt', net: [22 * fine, 4], c: LINING })
     // The head: a sack, tied below, two buttons sewn on by a child.
     sheet(s, (u, v) => { const a = u * Math.PI, q = Math.PI * v, r = 1.62 * Math.sin(q) ** 0.8 * (1 + 0.06 * Math.sin(a * 5 + v * 4) * v); return him(Math.cos(a) * r, 16.95 + 1.55 * Math.cos(q), -0.1 + Math.sin(a) * r) }, { kind: 'sacking', net: [24, 14], round: true, c: SACK })
     sheet(s, (u, v) => { const a = u * Math.PI, r = CROWN.r * 1.02 + 0.05; return him(Math.cos(a) * r, CROW.brim + 0.06 + 0.52 * v - 0.12 * Math.max(0, Math.cos(a)), Math.sin(a) * r) }, { kind: 'felt', net: [36, 1], round: true, c: BAND })
