@@ -30,7 +30,7 @@ float through_(vec2 p, float up, vec2 slope){
     h+=step_*1.5;
     step_*=2.;
   }
-  return exp(-deep*.27/max(key.y,.3));
+  return exp(-deep*.17/max(key.y,.3));
 }
 /** Between the blades it comes down in streaks that lie the way it shines, and in flecks. */
 float flecks(vec2 p, float lit){
@@ -39,6 +39,27 @@ float flecks(vec2 p, float lit){
   return clamp(lit+(a*.62+b*.38-.5)*2.6*smoothstep(0.,.35,lit)*(1.-smoothstep(.62,1.,lit)),0.,1.);
 }
 `
+
+/** What grows near by throws a shadow of its own: a picture of it from the sun (meadow.ts, `shade`), that moves as it moves. */
+export const SHADES = `
+uniform highp sampler2DShadow stems;
+uniform mat4 stemsFrom;
+uniform float stemsOn;
+/** 1 in the sun, 0 in the shadow of a blade or a flower; \`else_\` where that picture does not reach. */
+float stemmy(vec3 p, float else_){
+  if(stemsOn<.5) return else_;
+  vec3 q=(stemsFrom*vec4(p,1.)).xyz;
+  float edge=max(max(abs(q.x),abs(q.y)),abs(q.z));
+  if(edge>=1.) return else_;
+  q=q*.5+.5;
+  q.z-=.0016;
+#ifdef FRAGMENT
+  float s=1./float(textureSize(stems,0).x), lit=.5*tap(stems,q,s)+.5*tap(stems,q,s*3.);
+#else
+  float lit=texture(stems,q);
+#endif
+  return mix(lit,else_,smoothstep(.72,.98,edge));
+}`
 
 /** What moves it: the wind that goes over the land in waves, he who has just been there, and a bell. */
 export const MOVED = `
@@ -80,4 +101,15 @@ vec3 sight(vec2 p){
   float far=length(q), wide=mix(1.1,2.1,clamp(t,0.,1.));
   float k=(1.-smoothstep(wide*.5,wide*1.7,far))*(1.-smoothstep(.93,1.12,t))*(1.-smoothstep(26.,40.,sqrt(l)));
   return vec3(q/max(far,.15)*k,k);
+}
+/**
+ * And whatever still hangs over that line from the side, point by point (from Codex's meadow, 2026-12-31): between the eye and him nothing is higher than the line from the eye to the foot of his wheel. \`y\`: the ground there.
+ */
+vec3 cleared(vec3 P, float y){
+  if(heart.w<.5) return P;
+  vec2 a=eye.xz, d=foot.xz-a;
+  float l=max(dot(d,d),.01), v=dot(P.xz-a,d)/l, u=clamp(v,0.,1.);
+  float wide=mix(.75,1.75,u), k=(1.-smoothstep(wide,wide*1.75,length(P.xz-a-d*v)))*(1.-smoothstep(1.02,1.3,v))*step(-.1,v)*(1.-smoothstep(26.,40.,sqrt(l)));
+  P.y=mix(P.y,min(P.y,max(y+.06,mix(eye.y,foot.y,u)-.25)),k);
+  return P;
 }`

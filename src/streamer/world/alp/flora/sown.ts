@@ -9,6 +9,8 @@ export type Flower = (typeof FLOWERS)[number]
  *   flora: [mown(0, 100, 70, 40), high(158, 60, 14, 7), drift('poppy', 120, 90, 12), nothing(10, 96, 6)]
  */
 export interface Sown {
+  /** Only this: one of them, exactly at `at`, also where nothing else grows. */
+  one?: Flower
   /** Its middle, and half its size: one number is round, two are a rectangle, turned by `yaw`. */
   at: readonly [x: number, z: number]
   size: number | readonly [x: number, z: number]
@@ -29,8 +31,8 @@ export interface Sown {
 
 type Size = Sown['size']
 const sized = (rx: number, rz?: number): Size => (rz === undefined ? rx : [rx, rz])
-/** Here somebody has mown. */
-export const mown = (x: number, z: number, rx: number, rz?: number): Sown => ({ at: [x, z], size: sized(rx, rz), grass: 0.6, thick: 1 })
+/** Here somebody has mown: only what keeps its head down, or grows again in a week, stands in it. */
+export const mown = (x: number, z: number, rx: number, rz?: number): Sown => ({ at: [x, z], size: sized(rx, rz), grass: 0.6, thick: 1, flowers: { buttercup: 0, bellflower: 0, yarrow: 0, poppy: 0, cornflower: 0, sorrel: 0 } })
 /** Here nobody has. */
 export const high = (x: number, z: number, r: Size, grass = 6): Sown => ({ at: [x, z], size: r, grass, thick: 1 })
 /** Here feet go: earth, and what stands that. */
@@ -39,6 +41,9 @@ export const trodden = (x: number, z: number, rx: number, rz?: number): Sown => 
 export const nothing = (x: number, z: number, rx: number, rz?: number): Sown => ({ at: [x, z], size: sized(rx, rz), grass: 0, thick: 0, flowers: 0, soft: 1 })
 /** Here grow these: densest in the middle, and thinning out. */
 export const drift = (flower: Flower, x: number, z: number, r: number, many = 1): Sown => ({ at: [x, z], size: r, soft: r * 0.8, flowers: { [flower]: many } })
+
+/** Here stands one, and whoever comes this way comes past it: a clock in the middle of a path. */
+export const one = (flower: Flower, x: number, z: number): Sown => ({ one: flower, at: [x, z], size: 0 })
 
 /** Layers of four numbers for each point of the land. The first: how high the grass is (of MOST metres), how dense, how damp, how far beside the nearest path (NEAR metres on it to FAR beside it). The others: FLOWERS, four to each. */
 export const LAYERS = 1 + FLOWERS.length / 4

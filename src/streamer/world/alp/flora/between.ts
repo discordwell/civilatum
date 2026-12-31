@@ -1,6 +1,6 @@
 import { besides } from '../path'
 import { ROUND } from '../ways'
-import { drift, type Flower, type Sown } from './sown'
+import { drift, high, mown, one, trodden, type Flower, type Sown } from './sown'
 
 // What somebody has composed along the round, between the places. Grass is what opens a view here and closes it again: for a while it stands like a wood on one side, then on the other, once it closes over one's head, and then there is nothing but short turf and the sky. Whatever is not in here grows as
 // the land has it (grows.ts), and a place has the last word over both. All of it goes by metres along the round, as one goes out of the yard past the garden: right is outside, where the abyss is, left where the hut stands.
@@ -18,14 +18,23 @@ const open = (from: number, to: number, side: -1 | 1, deep = 26, grass = 0.55, f
 /** Flowers so far beside it. */
 const by = (flower: Flower, s: number, right: number, r: number, many = 0.8): Sown => { const { x, z } = besides(ROUND, s, right); return drift(flower, x, z, r, many) }
 
+/** A clock that he cannot miss: it stands right at the edge of the path. */
+const clock = (s: number, right: number): Sown => { const { x, z } = besides(ROUND, s, right); return one('clock', x, z) }
+
 export const BETWEEN: readonly Sown[] = [
+  // What grows in each place until somebody builds it and says it better.
+  mown(-6, 100, 58, 38), trodden(0, 96, 46, 14),
+  high(-8, -214, [92, 30], 7), high(-20, -170, [70, 16], 5.6), drift('sorrel', -40, -206, 26, 0.6), drift('yarrow', 30, -212, 22, 0.55), drift('buttercup', -8, -176, 24, 0.6), drift('clock', -36, -187, 12, 0.6), drift('bellflower', 48, -180, 16, 0.5),
+  mown(-190, -26, 44), trodden(-152, 100, 40, 32), mown(158, 98, 46, 34), drift('poppy', 118, 128, 16, 0.6), drift('cornflower', 134, 142, 15, 0.55), drift('daisy', 150, 120, 26, 0.6),
+  { at: [0, 200], size: [70, 34], grass: 0.6, thick: 0.9 }, drift('aster', -22, 206, 18, 0.7), drift('aster', 30, 212, 14, 0.7), drift('bellflower', 6, 214, 12, 0.6),
+  { at: [-204, -216], size: 80, soft: 20, grass: 0.45, thick: 0.45, damp: 0.9, flowers: 0.1 },
   // Out of the yard: a wall of grass on the outside, the gate in it, and round the corner the garden.
-  stand(62, 96, RIGHT, 5.4, 10), open(66, 140, LEFT, 12, 0.6), stand(114, 148, RIGHT, 7, 11), by('yarrow', 120, 7, 6, 0.6), by('daisy', 88, -8, 7),
+  stand(62, 96, RIGHT, 5.4, 10), open(66, 140, LEFT, 12, 0.6), stand(114, 148, RIGHT, 7, 11), by('yarrow', 120, 7, 6, 0.6), by('daisy', 88, -8, 7), by('buttercup', 82, 7, 5, 0.75), clock(90, -5), clock(93, -5.7), clock(129, 5.2),
   // Up to the crest between two walls, so that nobody sees what is behind it.
   stand(152, 172, LEFT, 6.4, 10), stand(150, 170, RIGHT, 5.8, 9), by('sorrel', 160, 8, 7, 0.7),
   // Into the sun: on one side it shines through a meadow as high as he is, on the other there is nothing any more.
   open(176, 296, RIGHT, 24, 0.5, { aster: 0.5, daisy: 0.12, clover: 0.2 }), { ...stand(178, 244, LEFT, 2.6, 13, 4.8), flowers: { clock: 0.5, buttercup: 0.3, sorrel: 0.25 } },
-  by('clock', 196, -7, 6, 1), by('clock', 226, -8, 7, 1), by('bellflower', 214, 7, 5, 0.7), by('aster', 238, 9, 6, 0.9), by('poppy', 206, -13, 6, 0.6),
+  by('clock', 196, -7, 6, 1), by('clock', 226, -8, 7, 1), by('bellflower', 214, 7, 5, 0.7), by('aster', 238, 9, 6, 0.9), by('poppy', 206, -13, 6, 0.6), clock(186, -5), clock(189, -5.8), clock(217, -5.1),
   open(246, 312, LEFT, 22, 0.6, 0.5), by('daisy', 268, -9, 9, 0.9),
   // Where the rain stays.
   { ...stand(312, 344, LEFT, 4.6, 12), damp: 1 }, { ...open(306, 352, RIGHT, 14, 0.8), damp: 1 }, by('buttercup', 318, 8, 9, 1), by('buttercup', 340, -7, 8, 0.9), by('sorrel', 332, -13, 7, 0.6),

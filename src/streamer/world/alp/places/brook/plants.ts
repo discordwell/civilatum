@@ -1,0 +1,121 @@
+import { add, cross, dice, mix3, mul, tube, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import type { Prop, Site } from '../../../types'
+import { along, inPond, LONG, middle, POND, POOL } from '../../stream'
+import { ALP } from '../../stuff'
+import { STONES } from './stones'
+
+// What grows because the brook is there: ferns in the spray of the fall, marsh marigolds with their feet in the water, butterbur with leaves as large as a boat, sedge, and reed where it is still. The meadow is flora/'s.
+
+const FERN: RGB = [0.24, 0.42, 0.12], YOUNG: RGB = [0.42, 0.56, 0.17], DEEP: RGB = [0.13, 0.27, 0.09], STALK: RGB = [0.36, 0.44, 0.18]
+const up: V3 = [0, 1, 0]
+
+/** A leaf as a net: `at` gives the place for how far across (-1 to 1) and how far along (0 to 1) it is. Both of its sides are seen. */
+export function sheet(s: Sink, at: (u: number, v: number) => V3, across: number, down: number, colour: (u: number, v: number) => RGB, stuff: number = ALP.leaf): void {
+  const all = Array.from({ length: down + 1 }, (_, j) => Array.from({ length: across + 1 }, (_, i) => {
+    const [u, v] = [(i / across) * 2 - 1, j / down], p = at(u, v), e = 0.02, a = at(Math.min(1, u + e), v), b = at(Math.max(-1, u - e), v), c = at(u, Math.min(1, v + e)), d = at(u, Math.max(0, v - e))
+    const n = unit(cross([c[0] - d[0], c[1] - d[1], c[2] - d[2]], [a[0] - b[0], a[1] - b[1], a[2] - b[2]]))
+    return { p, n: n[1] < 0 ? (mul(n, -1) as V3) : n, c: colour(u, v) }
+  }))
+  s.room(across * down * 6)
+  for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) for (const q of [all[j]![i]!, all[j]![i + 1]!, all[j + 1]![i + 1]!, all[j]![i]!, all[j + 1]![i + 1]!, all[j + 1]![i]!]) s.corner(...q.p, ...q.n, q.c, stuff)
+}
+
+/** One frond of a fern: it rises, bows over and hangs, and to both sides stand its feathers, shorter and shorter, each with teeth. */
+function frond(s: Sink, turn: number, long: number, rises: number, seed: number, plain: boolean): void {
+  const [c, n] = [Math.cos(turn), Math.sin(turn)], out: V3 = [c, 0, n], side: V3 = [-n, 0, c], spine = (u: number): V3 => { const d = long * (0.72 * u + 0.12 * Math.sin(u * 3)), h = long * (rises * u - (rises + 0.12) * u * u * u); return add(add(mul(out, d) as V3, up, h), side, long * 0.05 * Math.sin(u * 2.4 + seed)) }
+  const pairs = plain ? 9 : 19, wide = long * 0.24
+  tube(s, [0, 0.25, 0.5, 0.75, 1].map((u) => ({ o: spine(u), x: side, z: unit(cross(side, out)), rx: 0.055 * (1 - u * 0.8), rz: 0.055 * (1 - u * 0.8) })), { c: STALK, stuff: ALP.stalk, segs: plain ? 3 : 4, caps: false })
+  for (let i = 0; i < pairs; i++) for (const k of [1, -1]) {
+    const u = 0.14 + (0.85 * (i + 0.25 * (k > 0 ? 1 : 0))) / pairs, o = spine(u), next = spine(Math.min(1, u + 0.02)), go = unit([next[0] - o[0], next[1] - o[1], next[2] - o[2]]), l = wide * Math.sin(Math.PI * Math.min(1, 0.16 + u * 0.86)) ** 0.8 * (0.92 + 0.16 * dice(seed + i)), to = unit(add(add(mul(side, k), go, 0.42), up, -0.14 - 0.12 * dice(seed + i * 2)))
+    const w = Math.max(long * 0.03, (long * 0.5) / pairs) * (plain ? 1.5 : 0.92), across = unit(cross(to, cross(side, go)))
+    sheet(s, (a, v) => add(add(add(o, to, l * v), across, a * w * Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * v)) * (plain ? 1 : 1 - 0.32 * Math.abs(Math.sin(v * 17)))), up, -0.12 * l * v * v), 1 + (plain ? 0 : 1), plain ? 2 : 6, (_, v) => mix3(mix3(FERN, DEEP, 0.55 * (1 - v)), YOUNG, u * 0.55 * v), ALP.leaf)
+  }
+}
+const fern = (seed: number): Prop => {
+  const draw = (plain: boolean) => (s: Sink): void => { const many = 8 + Math.floor(dice(seed) * 4); for (let i = 0; i < many; i++) frond(s, (i / many) * 6.283 + dice(seed + i) * 0.7, 4.6 + 2.6 * dice(seed + i * 3), 0.78 + 0.35 * dice(seed + i * 5), seed + i, plain) }
+  return { id: `fern.${seed}`, draw: draw(false), far: draw(true), plain: 24, seen: 170 }
+}
+/** Marsh marigold: round leaves that shine, and flowers as yellow as anything can be. */
+const marigold = (seed: number): Prop => {
+  const r = (i: number): number => dice(seed * 9.1 + i)
+  const draw = (plain: boolean) => (s: Sink): void => {
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4 + r(i), d = 0.4 + 1.3 * Math.sqrt(r(i + 20)), h = 0.5 + 0.9 * r(i + 40), big = 0.5 + 0.35 * r(i + 60), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], out: V3 = [Math.cos(a), 0, Math.sin(a)], side: V3 = [-out[2], 0, out[0]]
+      tube(s, [0, 0.6, 1].map((u) => ({ o: [o[0] * (0.3 + 0.7 * u), h * u, o[2] * (0.3 + 0.7 * u)] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.045, rz: 0.045 })), { c: STALK, stuff: ALP.stalk, segs: 4, caps: false })
+      sheet(s, (u, v) => { const t = (v * 2 - 1) * 2.75, k = big * (0.25 + 0.75 * Math.abs(u)) * (1 + 0.03 * Math.sin(t * 14)); return add(add(add(o, out, Math.cos(t) * k * Math.sign(u || 1)), side, Math.sin(t) * k), up, 0.16 * Math.abs(u) * big + 0.06 * Math.sin(t * 3)) }, plain ? 1 : 2, plain ? 7 : 16, (u) => mix3([0.16, 0.36, 0.1], [0.3, 0.5, 0.14], Math.abs(u)), ALP.leaf)
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4 + 1 + r(i + 80), d = 0.3 + 1.1 * r(i + 90), h = 1.6 + 0.8 * r(i + 100), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], lean = unit([Math.cos(a) * 0.5 + 0.35, 1, Math.sin(a) * 0.5 + 0.2]), x = unit(cross(lean, [0.3, 0, 1])), z = cross(x, lean)
+      tube(s, [0, 0.5, 1].map((u) => ({ o: [o[0] * (0.4 + 0.6 * u), h * u, o[2] * (0.4 + 0.6 * u)] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.04, rz: 0.04 })), { c: STALK, stuff: ALP.stalk, segs: 4, caps: false })
+      for (let p = 0; p < 5; p++) { const t = (p / 5) * 6.283 + r(i + p), dir = add(mul(x, Math.cos(t)), z, Math.sin(t)), aside = add(mul(x, -Math.sin(t)), z, Math.cos(t)); sheet(s, (u, v) => add(add(add(o, dir, 0.08 + 0.42 * v), aside, u * 0.27 * Math.sin(Math.PI * Math.min(1, 0.2 + v * 0.72))), lean, 0.3 * v * v + 0.05 * u * u), 2, plain ? 1 : 3, (_, v) => mix3([0.86, 0.62, 0.02], [0.9, 0.74, 0.05], v), ALP.petal) }
+      if (!plain) for (let p = 0; p < 9; p++) { const t = p * 2.4, k = 0.05 * Math.sqrt(p); tube(s, [0, 0.13].map((e) => ({ o: add(add(add(o, x, Math.cos(t) * k), z, Math.sin(t) * k), lean, e), x, z, rx: 0.022, rz: 0.03 })), { c: [0.82, 0.58, 0.05], stuff: ALP.petal, segs: 3 }) }
+    }
+  }
+  return { id: `marigold.${seed}`, draw: draw(false), far: draw(true), plain: 20, seen: 130 }
+}
+/** Its shape: a heart, with teeth, its rim turned up, folded along the ribs. `size` is half its length. */
+export const butter = (size: number, seed: number, cup = 0.34) => (u: number, v: number): V3 => {
+  const t = (v * 2 - 1) * 2.86, k = Math.abs(u), far = size * (0.86 + 0.24 * Math.cos(t)) * (1 + 0.025 * Math.sin(t * 19 + seed)), rib = Math.cos(t * 7.5) * 0.035 * size * k, q = k * far
+  return [Math.cos(t) * q, cup * size * k ** 2.2 + rib + 0.05 * size * Math.sin(t * 2 + seed) * k * k, Math.sin(t) * q * 0.95]
+}
+/** Butterbur, as it stands at every brook up there: a leaf on a stalk as thick as his arm is long. */
+const butterbur = (seed: number): Prop => {
+  const r = (i: number): number => dice(seed * 4.7 + i)
+  const draw = (plain: boolean) => (s: Sink): void => {
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.9 + r(i), d = 0.8 + 2.6 * r(i + 10), h = 3.2 + 4.6 * r(i + 20), size = 2.1 + 1.8 * r(i + 30), o: V3 = [Math.cos(a) * d, h, Math.sin(a) * d], n = unit([Math.cos(a) * 0.38, 1, Math.sin(a) * 0.38]), x = unit(cross(n, cross([Math.cos(a), 0, Math.sin(a)], n))), z = cross(x, n), f = butter(size, seed + i)
+      tube(s, [0, 0.4, 0.8, 1].map((u) => ({ o: [o[0] * u ** 1.6, h * u, o[2] * u ** 1.6] as V3, x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.2 - 0.07 * u, rz: 0.2 - 0.07 * u })), { c: mix3(STALK, [0.42, 0.24, 0.2], 0.4), stuff: ALP.stalk, segs: plain ? 4 : 7, caps: false })
+      sheet(s, (u, v) => { const [p, q, w] = f((u + 1) / 2, v); return add(add(add(o, x, p), n, q), z, w) }, plain ? 1 : 4, plain ? 10 : 34, (u, v) => mix3(mix3([0.2, 0.36, 0.13], [0.36, 0.5, 0.19], (u + 1) / 2), [0.5, 0.58, 0.3], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
+    }
+  }
+  return { id: `butterbur.${seed}`, draw: draw(false), far: draw(true), plain: 34, seen: 220 }
+}
+/** Sedge: a tussock whose blades hang over the water on all sides. */
+const sedge = (seed: number): Prop => {
+  const draw = (many: number, down: number) => (s: Sink): void => {
+    for (let i = 0; i < many; i++) {
+      const a = i * 2.39996 + dice(seed + i), l = 2.4 + 2.6 * dice(seed + i * 3), lean = 0.35 + 0.75 * dice(seed + i * 5), out: V3 = [Math.cos(a), 0, Math.sin(a)], side: V3 = [-out[2], 0, out[0]], w = (many > 40 ? 0.05 : 0.11) * (0.8 + 0.5 * dice(seed + i)), k = dice(seed + i * 7)
+      sheet(s, (u, v) => add(add(mul(out, 0.3 * k + l * lean * v * (0.4 + 0.6 * v)), up, l * (0.95 * v - (0.35 + 0.5 * lean) * v * v)), side, u * w * (1 - v ** 3) + 0.2 * Math.sin(v * 2 + i) * v), 1, down, (_, v) => mix3(mix3([0.2, 0.33, 0.1], [0.44, 0.54, 0.19], v), [0.62, 0.55, 0.32], k > 0.8 ? 0.75 : 0.25 * v ** 3), ALP.leaf)
+    }
+  }
+  return { id: `sedge.${seed}`, draw: draw(64, 5), far: draw(22, 2), plain: 20, seen: 130 }
+}
+/** Reed: stalks with a joint, leaves that all hang the way the wind goes, and last year's brown heads. */
+const reed = (seed: number): Prop => {
+  const draw = (plain: boolean) => (s: Sink): void => {
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4 + seed, d = 1.5 * Math.sqrt(dice(seed + i)), h = 7.5 + 4.5 * dice(seed + i * 3), o: V3 = [Math.cos(a) * d, -0.6, Math.sin(a) * d], bow = (u: number): V3 => add(add(o, up, h * u), [0.5 + 0.3 * dice(i + seed), 0, 0.3], u * u), dry = dice(seed + i * 5) < 0.35, c: RGB = dry ? [0.6, 0.5, 0.3] : [0.35, 0.5, 0.17]
+      tube(s, [0, 0.33, 0.66, 1].map((u) => ({ o: bow(u), x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.09 - 0.05 * u, rz: 0.09 - 0.05 * u })), { c, stuff: ALP.stalk, segs: plain ? 3 : 5, caps: false })
+      for (let k = 0; k < 4; k++) { const v0 = 0.28 + 0.17 * k, p = bow(v0), t = a + k * 2.2, out = unit([Math.cos(t) + 0.9, 0, Math.sin(t) + 0.4]), side: V3 = [-out[2], 0, out[0]], l = 2.6 + 1.2 * dice(seed + i + k); sheet(s, (u, v) => add(add(add(p, out, l * v * 0.8), up, l * (0.55 * v - 0.75 * v * v)), side, u * 0.13 * Math.sin(Math.PI * (0.18 + 0.82 * v))), 1, plain ? 2 : 5, (_, v) => mix3(c, dry ? [0.68, 0.6, 0.4] : [0.5, 0.62, 0.25], v), ALP.leaf) }
+      if (dry || i % 3 === 0) for (let k = 0; k < (plain ? 4 : 12); k++) { const p = bow(0.9 + 0.012 * k), t = k * 2.4, l = 0.9 - 0.04 * k; sheet(s, (u, v) => add(add(p, [Math.cos(t) * 0.5 + 0.35, 0.2 - 0.6 * v, Math.sin(t) * 0.5 + 0.1], l * v), [-Math.sin(t), 0, Math.cos(t)], u * 0.05 * (1 - v)), 1, 2, () => [0.42, 0.29, 0.2], ALP.straw) }
+    }
+  }
+  return { id: `reed.${seed}`, draw: draw(false), far: draw(true), plain: 26, seen: 170 }
+}
+
+const ferns = [3, 8, 14].map(fern), golds = [2, 5].map(marigold), burs = [4, 9].map(butterbur), sedges = [6, 12].map(sedge), reeds = [7, 11].map(reed)
+export function* plants(site: Site): Generator<void> {
+  const r = (a: number, b: number): number => a + (b - a) * site.dice(), some = <T>(list: readonly T[]): T => list[Math.floor(site.dice() * list.length)]!
+  /** On a bank: so many metres along, on which side, so far from the edge of the water. */
+  const bank = (run: 0 | 1, i: number, side: number, out: number): [number, number] => { const m = middle(run, i); return [m.x + m.way[1] * side * (m.wide + out), m.z - m.way[0] * side * (m.wide + out)] }
+  const free = (x: number, z: number, more: number): boolean => site.road(x, z) > more && !STONES.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8)
+  // Ferns round the fall, thick in its spray, and in the shade of the gorge.
+  for (let i = 0; i < 46; i++) {
+    const a = (r(-28, 206) * Math.PI) / 180, d = POOL.r + r(1.4, 8), x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d, b = along(1, x, z)
+    if (b.d < b.wide + 0.8 || !free(x, z, 1.4)) continue
+    site.put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.55, 1.15), y: -0.15 })
+  }
+  for (let i = 0; i < 60; i++) { const at = r(40, 170), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(1.5, 9)); if (free(x, z, 2)) site.put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.4, 0.95), y: -0.12 }) }
+  yield
+  // Marigolds round the spring, and wherever the bank is low.
+  for (let i = 0; i < 58; i++) { const [x, z] = bank(0, r(0, 44), site.dice() < 0.5 ? 1 : -1, r(-0.7, 2.2)); if (free(x, z, 1)) site.put(some(golds), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.15), y: -0.08 }) }
+  for (let i = 0; i < 90; i++) { const at = r(30, LONG[1] - 14), [x, z] = bank(1, at, site.dice() < 0.62 ? 1 : -1, r(-0.5, 1.4)); if (Math.sin(at / 9) > -0.1 && free(x, z, 1)) site.put(some(golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.05), y: -0.08 }) }
+  for (let i = 0; i < 150; i++) { const at = r(24, LONG[1] - 8), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(-0.3, 1.8)); if (free(x, z, 1)) site.put(some(sedges), x, z, { yaw: r(0, 6.28), size: r(0.6, 1.2), y: -0.1 }) }
+  yield
+  // Butterbur in three stands, each a wood of its own.
+  for (const [at, side, many] of [[186, 1, 6], [232, -1, 7], [262, 1, 5], [316, -1, 7], [352, 1, 5]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) site.put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
+  // Reed on the far side of the pond, so that one sees into it from the path, and sedge and marigolds round the rest.
+  for (let i = 0; i < 60; i++) { const a = r(-2, 1.9), d = POND.r + r(-2.4, 1.4), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d], off = inPond(x, z) - POND.r; if (off > -2.2 && off < 0.9) site.put(some(reeds), x, z, { yaw: r(-0.4, 0.4), size: r(0.7, 1.15), y: 0 }) }
+  for (let i = 0; i < 26; i++) { const a = r(0, 6.28), d = POND.r + r(-0.4, 1.6), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]; if (inPond(x, z) > POND.r - 0.5) site.put(some(site.dice() < 0.5 ? sedges : golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1), y: -0.08 }) }
+  yield
+}
