@@ -11,6 +11,7 @@ import { cursorOf } from '../cursor/state'
 import { storyOf } from '../story'
 import { lostAt } from './comers/scruff'
 import { firstOf } from './index'
+import { beside } from '../../places/heap/way/route'
 
 let w: World
 beforeAll(() => { w = buildNow(bigCheese.map) })
@@ -101,4 +102,23 @@ it('nobody who rolls up a hill is fetched back from the sea', () => {
   }
   expect(taken).toEqual([])
   expect(fetched.length).toBeGreaterThan(5)
+})
+
+// "There is no turning round: on the mountain he always faces up, whatever I hold": there had been no way off it but over the top (a player, 2026-12-31).
+it('whoever keeps S down on the way up the mountain is set down on the ring road', () => {
+  for (const d of [45, 110, 160]) {
+    const [a, b] = [beside(d, 0, 0.5), beside(d + 2, 0, 0.5)], s = create(w, { seed: 1, ride: 'wheel', at: { at: a, yaw: Math.atan2(a[2] - b[2], b[0] - a[0]) } })
+    s.game = bigCheese.begin(s, w, 0)
+    s.saves = 99
+    const go = (keys: Input): void => {
+      const now = bigCheese.input!(s.game as Rules, s, w, keys)
+      step(w, s, now)
+      bigCheese.step(s.game as Rules, s, w, now)
+    }
+    go({})
+    Object.assign(cursorOf(s)!, { on: true })
+    Object.assign(firstOf(s)!, { on: false, woke: 1 })
+    for (let i = 0; i < 60 * 7; i++) go({ drive: -1 })
+    expect(Math.abs(Math.hypot(s.ride.at[0], s.ride.at[2]) - 172), `from ${d} m up`).toBeLessThan(14)
+  }
 })

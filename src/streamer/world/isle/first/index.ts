@@ -5,7 +5,7 @@ import { cursorOf } from '../cursor/state'
 import { storyOf } from '../story/story'
 import { answers } from './answers'
 import { choose, COMERS, comes, type ComerId } from './comers'
-import { helps, lostAt } from './comers/scruff'
+import { helps, lostAt, wantsBack } from './comers/scruff'
 import { drawDuck, hides, stepDuck } from './duck'
 import { isFree } from './feet'
 import { nearKeys, stepNear } from './near'
@@ -73,6 +73,7 @@ export function send(s: State, w: World, kind: ComerId): void {
 /** What he has had by now, however he came by it. */
 function looks(me: Me, s: State): void {
   if (Math.abs(s.input.lean) > 0.1 || s.input.drive < 0) me.steered = s.tick
+  me.backs = wantsBack(s) ? (me.backs ?? 0) + 1 : 0
   for (let i = s.moments.length - 1; i >= 0 && s.moments[i]!.tick >= s.tick - 1; i--) {
     const m = s.moments[i]!
     if (answers(m, s.ride.at)) me.quiet = s.tick
