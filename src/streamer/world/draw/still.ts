@@ -27,7 +27,8 @@ export interface Counted { triangles: number; calls: number }
 
 /** All the triangles of the map that are there once. */
 export function blocks(gl: GL, list: readonly Block[]) {
-  interface Shelf { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; used: number; room: number }
+  /** `first`, `count`: what of it is drawn next, `runs` pieces: from which corner, how many. */
+  interface Shelf { vao: WebGLVertexArrayObject; vbo: WebGLBuffer; used: number; room: number; first: Int32Array; count: Int32Array; runs: number }
   /** `n` corners of a shelf, from corner `first` on. */
   interface Made { on: Shelf; first: number; n: number }
   const shelves: Shelf[] = [], many = gl.getExtension('WEBGL_multi_draw')
@@ -39,7 +40,7 @@ export function blocks(gl: GL, list: readonly Block[]) {
     const n = data.length / PACKED
     let on = shelves.at(-1)
     if (!on || on.used + n > on.room) {
-      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, used: 0, room: Math.max(n, Math.min(SHELF, due || SHELF / 4)) }))
+      shelves.push((on = { vao: gl.createVertexArray()!, vbo: gl.createBuffer()!, used: 0, room: Math.max(n, Math.min(SHELF, due || SHELF / 4)), first: new Int32Array(list.length), count: new Int32Array(list.length), runs: 0 }))
       gl.bindVertexArray(on.vao)
       gl.bindBuffer(gl.ARRAY_BUFFER, on.vbo)
       gl.bufferData(gl.ARRAY_BUFFER, on.room * PACKED, gl.STATIC_DRAW)
@@ -56,16 +57,15 @@ export function blocks(gl: GL, list: readonly Block[]) {
     due -= data.length / FLOATS
     return (made[i]![0] = lay(pack(data, data.length)))
   }
-  // Those that are drawn next, side by side on one shelf: from which corner, how many.
-  const first = new Int32Array(list.length), count = new Int32Array(list.length)
-  let runs = 0, shelf: Shelf | null = null
+  /** Draws all that has been noted. */
   const flush = (cost: Counted): void => {
-    if (!runs || !shelf) return
-    gl.bindVertexArray(shelf.vao)
-    if (many) many.multiDrawArraysWEBGL(gl.TRIANGLES, first, 0, count, 0, runs)
-    else for (let r = 0; r < runs; r++) gl.drawArrays(gl.TRIANGLES, first[r]!, count[r]!)
-    cost.calls += many ? 1 : runs
-    runs = 0
+    for (const s of shelves) if (s.runs) {
+      gl.bindVertexArray(s.vao)
+      if (many) many.multiDrawArraysWEBGL(gl.TRIANGLES, s.first, 0, s.count, 0, s.runs)
+      else for (let r = 0; r < s.runs; r++) gl.drawArrays(gl.TRIANGLES, s.first[r]!, s.count[r]!)
+      cost.calls += many ? 1 : s.runs
+      s.runs = 0
+    }
   }
   /** Those somebody would have liked to have: number of the block, times the grains there are, and which. */
   const wanted = new Set<number>()
@@ -113,13 +113,15 @@ export function blocks(gl: GL, list: readonly Block[]) {
         if (q && !own[q]) wanted.add(i * GRAINS.length + q - 1)
         while (q && !own[q]) q--
         const { on, first: from, n } = own[q] ?? make(i)
-        if (b.place !== place || on !== shelf) flush(cost)
-        if (b.place !== place) gl.uniform1f(p.at('place'), whose((place = b.place)))
-        shelf = on
-        if (runs && first[runs - 1]! + count[runs - 1]! === from) count[runs - 1]! += n
+        if (b.place !== place) {
+          flush(cost)
+          gl.uniform1f(p.at('place'), whose((place = b.place)))
+        }
+        const last = on.runs - 1
+        if (last >= 0 && on.first[last]! + on.count[last]! === from) on.count[last]! += n
         else {
-          first[runs] = from
-          count[runs++] = n
+          on.first[on.runs] = from
+          on.count[on.runs++] = n
         }
         cost.triangles += n / 3
       })
@@ -353,6 +355,8 @@ export function loose(gl: GL, w: World) {
     at: Float32Array.from(who.flatMap((i) => [...standing(w.loose[i]!.at, w.loose[i]!.q), 1, 1, 1])),
   })))
   let moved = new Set<number>()
+  /** Whoever lies as he lay in the last picture, and as large: nearly all of them. */
+  const lay = new Map<number, { at: V3; q: Quat; k: number; tint?: RGB }>()
   return {
     ...all,
     /**
@@ -370,6 +374,9 @@ export function loose(gl: GL, w: World) {
       }
       const put = (i: number, at: V3, q: Quat, k: number, tint?: RGB) => {
         now.add(i)
+        const was = lay.get(i)
+        if (was && was.at === at && was.q === q && was.k === k && was.tint === tint) return
+        lay.set(i, { at, q, k, tint })
         move(i, small(standing(at, q), k), tint)
       }
       for (const { i, at, q, size = 1, tint } of s.loose) {
@@ -381,7 +388,10 @@ export function loose(gl: GL, w: World) {
         const k = room(eye, s, at, kind.half)
         if (k < 1) put(i, at, q, k)
       })
-      for (const i of moved) if (!now.has(i)) move(i, standing(w.loose[i]!.at, w.loose[i]!.q))
+      for (const i of moved) if (!now.has(i)) {
+        lay.delete(i)
+        move(i, standing(w.loose[i]!.at, w.loose[i]!.q))
+      }
       if (last >= 0) all.sent(last + 1, first)
       moved = now
     },

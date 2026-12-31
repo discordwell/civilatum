@@ -8,22 +8,32 @@ import { copies, type Counted, type Much } from './still'
 export const herdsOf = (w: World, s: State): readonly Herd[] => w.actors.flatMap((a) => (a.herds && s.cast[a.id] !== undefined ? a.herds(s.cast[a.id]) : []))
 
 export function crowd(gl: GL) {
-  const kinds = new Map<Prop, { all: ReturnType<typeof copies>; room: number; n: number }>()
-  const make = (prop: Prop, room: number) => ({
-    room, n: 0, all: copies(gl, [{ prop, n: room, place: new Uint8Array(room).fill(255), at: new Float32Array(room * 15).fill(1) }]),
+  /** `n` of them are in this picture; `lies`: whose frames lie from which copy on. */
+  interface Kind { all: ReturnType<typeof copies>; room: number; n: number; lies: Map<number, { at: Float32Array; n: number }>; first: number; last: number }
+  const kinds = new Map<Prop, Kind>()
+  const make = (prop: Prop, room: number): Kind => ({
+    room, n: 0, lies: new Map(), first: Infinity, last: -1, all: copies(gl, [{ prop, n: room, place: new Uint8Array(room).fill(255), at: new Float32Array(room * 15).fill(1) }]),
   })
   return {
     /** `more`: those that are no actor's (Look.many). */
     follow(w: World, s: State, more: readonly Many[] = []) {
       for (const k of kinds.values()) k.n = 0
-      const follows = ({ prop, at, n }: Many) => {
+      const follows = ({ prop, at, n, same }: Many) => {
         let k = kinds.get(prop)
         if (!k || k.room < k.n + n) {
           k?.all.dispose()
           // Somebody else's of the same kind are lost for this one picture.
           kinds.set(prop, k = make(prop, Math.ceil(((k?.n ?? 0) + n) * 1.5)))
         }
-        k.all.lay(k.n, at, n)
+        const was = k.lies.get(k.n)
+        if (!same || was?.at !== at || was.n !== n) {
+          k.all.lay(k.n, at, n)
+          // Whoever lay there with some of his is gone.
+          for (const [from, { n: many }] of k.lies) if (from < k.n + n && from + many > k.n) k.lies.delete(from)
+          k.lies.set(k.n, { at, n })
+          k.first = Math.min(k.first, k.n)
+          k.last = Math.max(k.last, k.n + n)
+        }
         k.n += n
       }
       for (const a of w.actors) {
@@ -31,7 +41,11 @@ export function crowd(gl: GL) {
         if (me !== undefined) a.copies?.(me).forEach(follows)
       }
       more.forEach(follows)
-      for (const k of kinds.values()) if (k.n) k.all.sent(k.n)
+      for (const k of kinds.values()) if (k.last > 0) {
+        k.all.sent(k.last, k.first)
+        k.first = Infinity
+        k.last = -1
+      }
     },
     draw(p: Pass, see: Planes, eye: V3, near: Much, cost: Counted, dark: boolean, bind: (frames: WebGLTexture | null) => void) {
       for (const { all, n } of kinds.values()) if (n) {
