@@ -1,4 +1,4 @@
-import { add, box, hex, mul, Sink, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
+import { add, box, hex, lerp, mul, Sink, smooth, stamp, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { brick } from '../../../roll/props/plate'
 import { barrel, plank, wagonWheel } from '../../../roll/props/trail'
 import { cone, tyre } from '../../../roll/props/road'
@@ -143,6 +143,10 @@ export function draw(e: End, s: Sink, st: State, w: World, shot: Shot): void {
 /** The angle of its lens; and in a picture that is held upright it opens just so far that he is in it with both ears, as large as he can be. */
 const WIDE = 1.02, EARS = 0.33
 /** Held upright there is no room beside him, and he is in the middle: at the bottom of the shaft half of his face had been outside (2026-12-31). */
+/** Out over the island: so far from him, and so high over his feet; and what comes before each of them. */
+const OUT: Record<End['phase'], readonly [far: number, up: number]> = { hats: [10, 4.6], still: [10, 4.6], up: [14, 5], hangs: [14, 5], falls: [12, 5], throws: [9.6, 3.6], back: [9.6, 3.6], done: [9.6, 3.6] }
+const BEFORE: Partial<Record<End['phase'], End['phase']>> = { falls: 'hangs', throws: 'falls' }
+
 export function eye(e: End, s: State, shape: number): Eye {
   const t = s.tick - e.tick
   const p = s.ride.at
@@ -155,12 +159,12 @@ export function eye(e: End, s: State, shape: number): Eye {
     const far = Math.max(5.6, 3.4 + tall * 0.95) * near
     return { at: [p[0] + 1.6 * near, p[1] + 2.9 + tall * 0.42, p[2] + far], aim: [p[0] + (0.9 + tall * 0.12) * room, p[1] + 2.4 + tall * 0.42, p[2]], up: [0, 1, 0], wide }
   }
-  // Out here it goes round him slowly, high over everything.
-  const a = Math.PI * 0.5 + (s.tick - e.began) * 0.0016
-  // While his hats come back it goes away from him by as much as the tower grows.
-  const tall = e.phase === 'back' ? towerHigh(s) : 0
-  const far = (e.phase === 'hangs' || e.phase === 'throws' || e.phase === 'back' ? 15 : 12) * (0.75 + 0.25 * room) + tall * 0.6, aside = -2.6 * room
-  const o: V3 = [p[0] + Math.cos(a) * far, p[1] + (e.phase === 'hangs' ? 5 : 8) + tall * 0.2, p[2] + Math.sin(a) * far]
+  // Out here it goes round him slowly, high over everything; and it begins where one reads what is written on the button, as over the arrow (isle/finale/eye.ts).
+  const a = -Math.PI * 0.5 - 0.1 + (s.tick - e.began) * 0.0016
+  // While his hats come back it goes away from him by as much as the tower grows. From one of these to the next it glides: he had been a fifth of the picture, seen from above (2026-12-31).
+  const tall = e.phase === 'back' ? towerHigh(s) : 0, k = smooth(t / 45), [now, was] = [OUT[e.phase], OUT[BEFORE[e.phase] ?? e.phase]]
+  const far = lerp(was[0], now[0], k) * (0.75 + 0.25 * room) + tall * 0.6, aside = -2.6 * room
+  const o: V3 = [p[0] + Math.cos(a) * far, p[1] + lerp(was[1], now[1], k) + tall * 0.2, p[2] + Math.sin(a) * far]
   return { at: o, aim: [p[0] - Math.sin(a) * aside, p[1] + 0.6 + tall * 0.6, p[2] + Math.cos(a) * aside], up: [0, 1, 0], wide }
 }
 

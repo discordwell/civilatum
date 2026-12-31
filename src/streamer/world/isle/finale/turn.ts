@@ -57,7 +57,10 @@ export function stepGives(me: Finale, c: Cursor, s: State): void {
   if (cue(b.stops)) say(s, 'tk', 1, r.at)
   if (cue(b.down)) s.act = { kind: 'under', tick: s.tick }
   if (cue(b.you)) s.act = { kind: 'look', tick: s.tick }
-  if (t < b.his) return
+  // It has gone where he has rolled, and he tries whether it does that again: then it does. Somebody had pressed W, A and D while he looked, and thought that it is none of his business (2026-12-31).
+  const keyed = !!(s.input.drive || s.input.lean), tries = keyed && me.keyed === false && t > b.stops + 0.1
+  me.keyed = keyed
+  if (t < b.his && !tries) return
   s.act = null
   me.press = -999
   me.held = s.input.jump

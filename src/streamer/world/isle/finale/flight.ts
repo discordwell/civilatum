@@ -8,7 +8,7 @@ import { carried } from '../../solid/cuts'
 import type { State, V3, Wheel, World } from '../../types'
 import { fallIn } from '../sky'
 import { cutOf } from '../cursor/boxes'
-import { deckFrame, tipOf, type Deck } from '../cursor/deck'
+import { DECK, deckFrame, tipOf, type Deck } from '../cursor/deck'
 import { AWAY, flat, secs, type Cursor } from '../cursor/state'
 import { SIZE, sets } from './climb'
 import { rides, shifts } from './rodeo'
@@ -16,20 +16,26 @@ import { FINALE, to, type Finale } from './state'
 import { hand, lets } from './toys'
 import { east } from './turn'
 
-// The pointer is his, and the island lies under it: W and S roll it on and back, A and D lean him over, and it goes the way he leans, as on the ground. The faster, the higher.
-// Whoever leans too far falls off it, and that is the longest fall there is; but not the first time, on the way to the button.
+// The pointer is his, and the island lies under it: W rolls it on, S stops it and then sets him down, A and D lean him over, and it goes the way he leans, as on the ground. The faster,
+// the higher. Whoever leans too far falls off it, and that is the longest fall there is; but not the first time (`first`), as long as the button on the top is still to be pressed. Over that it
+// stops by itself, as over what one is meant to click, and waits.
 
-const GOES = { most: 46, back: 12, soon: 1.1, stops: 1.9 }
+const GOES = { most: 46, soon: 1.1, stops: 1.9 }
 /** Metres over whatever is under it: standing, so that one sees what one points at; as fast as it goes; and with something in its hand. */
 const HIGH = { low: 8.5, fast: 44, holds: 17 }
 /** Radians a second it turns, as far over as he can lean. */
 const TURNS = 1.55
 /** The tip of it goes down to the ground and is up again: seconds. */
 export const DIP = { down: 0.12, up: 0.42 }
-/** So many seconds he may fly about before he has pressed the button; then it takes him there, turning so fast. Somebody had flown over the island for two minutes and tried every key (2026-12-31). */
-const BRINGS = { after: 20, turns: 1.2 }
-/** So near the button the tip has to be, in metres, and the button is what it points at. */
-const NEAR = 9
+/** Over the button: he so near it, and what the tip covers so near it, and there it stops and waits until he has clicked; it slides there so fast at most, gathers so much speed in a second, and turns so fast. A and D held for so many ticks take it away, and for so many seconds it leaves him alone. It had taken whoever flew about for twenty seconds round and round over the button by
+ * itself, which could be pressed for a third of a second in every eleven: 131 presses, none of them counted (a stranger, 2026-12-31). */
+const DOCK = { from: 50, near: 16, fast: 38, soon: 1.6, gathers: 46, turns: 1.7, leaves: 16, off: 3 }
+/** There it lies as a pointer does on what it is about to click: its tip so far over the button and before its middle, its tail up; and it points at whoever can read what is written on that (eye.ts). */
+const LIES = { yaw: 1.01, pitch: 0.34, over: 1.3, before: 0.7 }
+/** And whoever does nothing at all for so many seconds is taken there, once he has been in the air for a while. */
+const DRIFTS = { after: 9, idle: 3.5 }
+/** The button is what he clicks as soon as it is anywhere near the arrow, or near what that points at, in metres: "PUBLISH stood as big as a plate under us", and that was beside it. */
+const NEAR = 24
 
 /** The highest there is under it, and where it will be in a moment. What it carries is no ground: over that it climbed for ever, for that climbed too. */
 function groundOf(me: Finale, s: State, w: World, d: Deck, v: number): number {
@@ -42,11 +48,12 @@ function groundOf(me: Finale, s: State, w: World, d: Deck, v: number): number {
   }
   return y
 }
-/** What its tip points at, on the ground: as on a desk that is what the tip covers for whoever looks, and one looks from behind and above. Straight under it the arrow itself was
- * before everything one pointed at. */
-const SEEN = { falls: 0.36, most: 56, step: 4 }
+/** What its tip points at, on the ground: as on a desk that is what the tip covers for whoever looks, and one looks from behind, from above and a little from the right (eye.ts `own`): so
+ * far down and to the left for each metre ahead. Straight under it the arrow itself was before everything one pointed at; and without the left it had clicked beside it (2026-12-31). */
+const SEEN = { falls: 0.36, left: 0.15, most: 56, step: 4 }
+const sight = (yaw: number): V3 => [Math.cos(yaw) - Math.sin(yaw) * SEEN.left, 0, -Math.sin(yaw) - Math.cos(yaw) * SEEN.left]
 export function pointed(w: World, d: Deck): V3 {
-  const level = { ...d, pitch: 0, roll: 0 }, [x, y, z] = tipOf(level), f = deckFrame(level).x
+  const level = { ...d, pitch: 0, roll: 0 }, [x, y, z] = tipOf(level), f = sight(d.yaw)
   const ground = (far: number): number => Math.max(0.05, w.solid.under(x + f[0] * far, y + 1, z + f[2] * far)?.y ?? 0)
   // Along the line from the eye past the tip, down to where it meets something.
   let far = 0, y0 = y - ground(0)
@@ -64,64 +71,100 @@ export function pointed(w: World, d: Deck): V3 {
 /** How far beside the button it points: where the line past its tip is as high as that is. What stands round it is no ground. */
 function offButton(d: Deck): number {
   const level = { ...d, pitch: 0, roll: 0 }, tip = tipOf(level), far = clamp((tip[1] - TOP[1]) / SEEN.falls, 0, SEEN.most)
-  return flat(add(tip, deckFrame(level).x, far), TOP)
+  return flat(add(tip, sight(d.yaw), far), TOP)
 }
 /** The button on the top is what it points at now; for whoever is on his way to it. */
-export const atButton = (me: Finale, d: Deck): boolean => !me.own && offButton(d) < NEAR
+export const atButton = (me: Finale, d: Deck): boolean => !!me.first && (flat(d.at, TOP) < NEAR || (flat(d.at, TOP) < DOCK.from && (me.docked || offButton(d) < NEAR)))
+
+/** It holds still over the button from here on, or no longer. */
+function docks(me: Finale, s: State, d: Deck): boolean {
+  const { drive, lean } = s.input
+  if (drive || lean) me.used = s.tick
+  if (!me.first || me.has) return (me.docked = false)
+  if (me.docked) {
+    // Who steers it away has it back.
+    me.leans = Math.abs(lean) > 0.4 ? (me.leans ?? 0) + 1 : 0
+    if (me.leans < DOCK.leaves) return true
+    me.let = s.tick
+    return (me.docked = false)
+  }
+  const idle = secs(s, me.tick) > DRIFTS.after && secs(s, Math.max(me.tick, me.used ?? 0)) > DRIFTS.idle
+  if (!idle && (secs(s, me.let ?? -999) < DOCK.off || flat(d.at, TOP) > DOCK.from || offButton(d) > DOCK.near)) return false
+  me.leans = 0
+  return (me.docked = true)
+}
+const OVER: V3 = (() => {
+  const nose = DECK.tip * SIZE, out = nose * Math.cos(LIES.pitch) + LIES.before
+  return [TOP[0] - Math.cos(LIES.yaw) * out, TOP[1] + LIES.over + nose * Math.sin(LIES.pitch), TOP[2] + Math.sin(LIES.yaw) * out]
+})()
 
 export function begins(me: Finale, s: State): void {
   const { at, yaw } = east()
   // The Space with which he has pressed Cancel is none of its business any more.
-  Object.assign(me, { on: null, held: s.input.jump, hold: -999, press: -999, moved: false })
+  Object.assign(me, { on: null, held: s.input.jump, hold: -999, press: -999, moved: false, own: true, first: true, docked: false, nods: 0, used: s.tick, let: undefined })
   me.fly = { at, yaw, v: 0, vy: 0 }
 }
 /** How it lies on the air now: into the bend, nose down when it gets going, and when it clicks all the way. */
 function lies(me: Finale, s: State, w: World): Deck {
   const { at, yaw, v, vy } = me.fly, r = s.ride as Wheel, t = secs(s, me.press)
   const in_ = t < DIP.down ? smooth(t / DIP.down) : Math.max(0, 1 - smooth((t - DIP.down) / (DIP.up - DIP.down)))
-  const d: Deck = { at, yaw, pitch: clamp(vy * 0.012, -0.22, 0.22) - 0.05 * (v / GOES.most) + 0.012 * Math.sin(s.tick / 40), roll: r.lean * 0.75, size: SIZE, press: 0 }
+  const d: Deck = { at, yaw, pitch: clamp(vy * 0.012, -0.22, 0.22) - 0.05 * (v / GOES.most) + 0.012 * Math.sin(s.tick / 40) - LIES.pitch * (me.nods ?? 0), roll: r.lean * 0.75, size: SIZE, press: 0 }
   if (!in_) return d
   // It darts at what it points at until its tip is there, and back; from high up it only makes as if.
-  const tip = tipOf(d), to = pointed(w, d), k = in_ * Math.min(1, 24 / Math.max(1, Math.hypot(to[0] - tip[0], to[1] - tip[1], to[2] - tip[2])))
+  const tip = tipOf(d), to = me.on ? TOP : pointed(w, d), k = in_ * Math.min(1, 24 / Math.max(1, Math.hypot(to[0] - tip[0], to[1] - tip[1], to[2] - tip[2])))
   return { ...d, at: [at[0] + (to[0] - tip[0]) * k, at[1] + (to[1] + 1.6 - tip[1]) * k, at[2] + (to[2] - tip[2]) * k], pitch: d.pitch - 0.24 * in_, press: in_ * 0.4 }
 }
 
 export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
-  const f = me.fly, r = s.ride as Wheel, brings = !me.own && !me.on && secs(s, me.tick) > BRINGS.after, { drive, lean, squeak } = brings ? { ...s.input, drive: 1, lean: 0 } : s.input
-  // As he rides on the ground at a fifth of that. On the way to the button it takes its time where that is: it was over it and past it in half a second.
-  const near = me.own ? 1e9 : offButton({ at: f.at, yaw: f.yaw, pitch: 0, roll: 0, size: SIZE, press: 0 }), ahead = Math.cos(f.yaw) * (TOP[0] - f.at[0]) - Math.sin(f.yaw) * (TOP[2] - f.at[2]) > 40
-  const beside = wrap(Math.atan2(f.at[2] - TOP[2], TOP[0] - f.at[0]) - f.yaw)
-  // It points at the button from forty metres off. So whoever is brought there from nearer flies on first, then it turns round slowly, and then it goes there: else it went round and round over it.
-  const away = flat(f.at, TOP), off = brings && Math.abs(beside) > 0.5 ? (away < 64 ? 'on' : 'round') : null
-  const most = me.on ? 5 : off === 'on' ? 24 : off ? 9 : brings ? clamp(away * 0.5, 7, GOES.most) : ahead ? Math.min(GOES.most, 7 + near * 0.6) : GOES.most
+  const f = me.fly, r = s.ride as Wheel, { drive, lean, squeak } = s.input, level: Deck = { at: f.at, yaw: f.yaw, pitch: 0, roll: 0, size: SIZE, press: 0 }
   if (drive || lean) me.moved = true
-  // Once it is his S stops it, and whoever keeps it down is set down (below): it does not fly backwards then.
-  const want = drive > 0 ? most * drive : me.own ? 0 : GOES.back * drive, slow = drive === 0 || want * f.v < 0 || Math.abs(want) < Math.abs(f.v)
-  f.v += clamp(want - f.v, -GOES.most / (slow ? GOES.stops : GOES.soon) / 60, GOES.most / (slow ? GOES.stops : GOES.soon) / 60)
+  const to = docks(me, s, level) ? OVER : null, off = flat(f.at, OVER)
+  me.nods = (me.nods ?? 0) + ((to ? smooth(1 - off / 18) : 0) - (me.nods ?? 0)) * 0.07
+  // As he rides on the ground at a fifth of that. On the way to the button it takes its time where that is: it was over it and past it in half a second.
+  const near = me.first ? offButton(level) : 1e9, ahead = Math.cos(f.yaw) * (TOP[0] - f.at[0]) - Math.sin(f.yaw) * (TOP[2] - f.at[2]) > 40
+  const beside = wrap(Math.atan2(f.at[2] - TOP[2], TOP[0] - f.at[0]) - f.yaw)
+  const most = ahead ? Math.min(GOES.most, 9 + near * 0.6) : GOES.most
+  // S stops it, and whoever keeps it down is set down (below): it does not fly backwards.
+  const want = Math.max(0, drive) * most, slow = drive <= 0 || want < f.v
+  if (!to) f.v += clamp(want - f.v, -GOES.most / (slow ? GOES.stops : GOES.soon) / 60, GOES.most / (slow ? GOES.stops : GOES.soon) / 60)
   r.v = (Math.abs(f.v) / GOES.most) * 10
   shifts(r, lean)
   const edge = edgeOf(s, r)
   if (r.help > 0) r.help--
   const over = balance(w, s, r, { ...s.input, drive: 0 }, { y: 0, slope: 0, cross: 0, floor: 'plate', lip: 0, hollow: 0 }, 0)
-  if (!me.own || r.v < 3) {
+  if (me.first || r.v < 3) {
     r.lean = clamp(r.lean, -edge * 0.8, edge * 0.8)
     Object.assign(r, { danger: 0, trouble: 0 })
   } else if (over) return falls(me, c, s, w)
   const turned = (clamp(r.lean / byV(LEAN.edge, 8), -1, 1) * 0.75 + r.shift * 0.5) * TURNS
-  f.yaw = wrap(f.yaw - turned / 60)
+  if (to) f.yaw = wrap(f.yaw + clamp(wrap(LIES.yaw - f.yaw) * 2.4, -DOCK.turns, DOCK.turns) / 60)
+  else f.yaw = wrap(f.yaw - turned / 60)
   // And whoever holds W and nothing else is led to it, as on every road (ride/pull.ts).
-  if (brings && off !== 'on') f.yaw = wrap(f.yaw + clamp(beside * 1.8, -BRINGS.turns, BRINGS.turns) / 60)
-  else if (!me.own && ahead && drive > 0 && !lean && Math.abs(beside) < 0.9) f.yaw = wrap(f.yaw + clamp(beside * 1.6, -0.5, 0.5) / 60)
+  if (!to && me.first && ahead && drive > 0 && !lean && Math.abs(beside) < 0.9) f.yaw = wrap(f.yaw + clamp(beside * 1.6, -0.5, 0.5) / 60)
   // Never over the end of the world.
-  const rim = w.map.half - 26, on: V3 = [Math.cos(f.yaw) * f.v, 0, -Math.sin(f.yaw) * f.v]
+  const rim = w.map.half - 26, [cos, sin] = [Math.cos(f.yaw), Math.sin(f.yaw)]
+  let on: V3 = [cos * f.v + sin * (f.side ?? 0), 0, -sin * f.v + cos * (f.side ?? 0)]
+  if (to) {
+    // Over the button it slides about as on a desk, and lies still.
+    const way: V3 = [to[0] - f.at[0], 0, to[2] - f.at[2]], fast = Math.min(DOCK.fast, off * DOCK.soon) / Math.max(0.01, off)
+    const by: V3 = [way[0] * fast - on[0], 0, way[2] * fast - on[2]], k = Math.min(1, DOCK.gathers / 60 / Math.max(0.01, Math.hypot(by[0], by[2])))
+    on = [on[0] + by[0] * k, 0, on[2] + by[2] * k]
+    f.v = on[0] * cos - on[2] * sin
+  }
+  f.side = (on[0] * sin + on[2] * cos) * (to ? 1 : 0.94)
   const x = clamp(f.at[0] + on[0] / 60, -rim, rim), z = clamp(f.at[2] + on[2] / 60, -rim, rim)
   const high = lerp(HIGH.low, HIGH.fast, smooth((Math.abs(f.v) - 12) / 34)), least = me.has?.is === 'carries' ? HIGH.holds : 0
   // On the way to the button it stays over that: one looks down at it.
-  const over_top = me.own ? 0 : (TOP[1] + 15) * smooth((190 - flat(f.at, TOP)) / 60)
-  const y = Math.max(over_top, groundOf(me, s, w, { ...lies(me, s, w), at: f.at }, f.v) + Math.max(high, least)), up = clamp((y - f.at[1]) * (y > f.at[1] ? 3.2 : 1.5), -26, 40)
+  const over_top = me.first ? (TOP[1] + 15) * smooth((190 - flat(f.at, TOP)) / 60) : 0
+  const y = to ? to[1] + 9 * smooth((off - 6) / 24) : Math.max(over_top, groundOf(me, s, w, { ...lies(me, s, w), at: f.at }, f.v) + Math.max(high, least))
+  const up = clamp((y - f.at[1]) * (y > f.at[1] ? 3.2 : 1.5), -26, 40)
   f.vy += (up - f.vy) * 0.1
-  // At the end of the world it stops.
-  if (Math.abs(x) === rim || Math.abs(z) === rim) f.v *= 0.93
+  // At the end of the world it slows down and turns round: whoever only held W had stood there for ever.
+  if (Math.abs(x) === rim || Math.abs(z) === rim) {
+    f.v += (Math.min(f.v, 12) - f.v) * 0.07
+    const [a, b] = me.first ? [TOP[0], TOP[2]] : [0, 0]
+    if (drive > 0) f.yaw = wrap(f.yaw + clamp(wrap(Math.atan2(z - b, a - x) - f.yaw) * 2, -1.3, 1.3) / 60)
+  }
   f.at = [x, f.at[1] + f.vy / 60, z]
   const d = lies(me, s, w)
   // What it points at stays where it is while it strikes.
@@ -134,11 +177,12 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   r.turn += (f.v * 0.5) / 60 / r.radius
   if (me.done || me.phase !== 'flies') return
   hand(me, c, s, w, { ...d, at: f.at }, aims)
-  if (!me.own) return
   // Down he gets by standing still in the air and keeping S down, or by the same long squeak that has called it.
   const sinks = drive < 0 && Math.abs(f.v) < 1.5
   me.calls = squeak || sinks ? me.calls + 1 : 0
   if (me.calls === CALLS && !me.has) {
+    // Down onto the button is what it is there for.
+    if (me.on) return hopsOff(me, s)
     if (sinks) me.sat = true
     else me.knows = true
     lands(me, w, s)
@@ -147,10 +191,11 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
 
 // ---- off it
 
-/** He hops down onto the button: seconds. */
+/** He hops down onto the button: seconds, and more of them from farther off. */
 const HOP = 0.8
 export function hopsOff(me: Finale, s: State): void {
-  me.way = { from: s.ride.at, to: TOP, long: HOP }
+  me.first = undefined
+  me.way = { from: s.ride.at, to: TOP, long: Math.max(HOP, flat(s.ride.at, TOP) / 36) }
   me.shut ||= s.tick
   s.act = null
   to(me, s, 'hops')
@@ -161,9 +206,9 @@ export function stepHops(me: Finale, c: Cursor, s: State): boolean {
   const t = secs(s, me.tick), { from, to: end, long } = me.way!, u = clamp(t / long), r = s.ride as Wheel
   const high = 3 + Math.max(0, end[1] - from[1])
   Object.assign(r, { at: [lerp(from[0], end[0], u), lerp(from[1], end[1], u) + 4 * high * u * (1 - u), lerp(from[2], end[2], u)], air: 20, up: [0, 1, 0], v: 0, lean: 0, leanV: 0, yaw: r.yaw + wrap(Math.PI - r.yaw) * u })
-  // It stays where it is, and looks on from a little farther off.
+  // It draws back out of his way, its tail first, and looks on from there.
   const d = c.hand?.deck
-  if (d) c.hand!.deck = { ...d, at: add(d.at, [0.02, 0.09, -0.12]), roll: d.roll * 0.9, pitch: d.pitch * 0.9 }
+  if (d) c.hand!.deck = { ...d, at: add(d.at, [-Math.cos(d.yaw) * 0.13, 0.015, Math.sin(d.yaw) * 0.13]), roll: d.roll * 0.9, pitch: d.pitch * 0.97 }
   return u >= 1
 }
 function falls(me: Finale, c: Cursor, s: State, w: World): void {
