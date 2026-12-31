@@ -4,7 +4,7 @@ import { mix, rise } from '../../../land/noise'
 import { throwHim } from '../../../ride/fling'
 import { say } from '../../../ride/moments'
 import { DT } from '../../../ride/tuning'
-import { STUFF, type Eye, type Site, type State } from '../../../types'
+import { STUFF, type Site, type State } from '../../../types'
 import { ALP } from '../../stuff'
 import { BARREL, HOIST } from './plan'
 import { cap, each, GREY, HONEY, MOSS, moss, once, paler, place, ROCK, SILVER, skin, stone, WARM } from './timber'
@@ -86,18 +86,8 @@ export function barrel(site: Site): void {
       }
     },
   })
-  site.lens({
-    id: ID, at: [BARREL.x, BARREL.water + 6, BARREL.z], half: [9, 26, 15], blend: 0.5,
-    eye(s, shape): Eye | null {
-      const me = s.cast[ID] as Me | undefined
-      if (!me || !(s.held === ID || (s.ride.air > 40 && s.ride.at[2] > 68 && s.ride.at[1] > BARREL.rim))) return null
-      // From the meadow before it, over the rim: behind it stand the corner of the house and the gutter he has come out of. He falls into the picture, and comes up in it.
-      const high = clamp(s.ride.at[1] - BARREL.rim - 1, 0, 14), narrow = shape < 1
-      return { at: [BARREL.x - 5.6, BARREL.rim + 4.6, BARREL.z + (narrow ? 20 : 15.5)], aim: [BARREL.x + 0.4, BARREL.rim + 1.7 + 0.42 * high, BARREL.z], up: [0, 1, 0], wide: 0.66 + 0.02 * high, both: true }
-    },
-  })
 }
-const WATER: RGB = [0.09, 0.12, 0.09]
+const WATER: RGB = [0.16, 0.2, 0.14]
 function water(sink: Sink, me: Me, s: State): void {
   const y = level(me, s), rows: V3[][] = [0, 0.22, 0.45, 0.68, 0.86, 1].map((u) => Array.from({ length: 22 }, (_, j): V3 => { const a = (j / 22) * Math.PI * 2, r = u * (BARREL.r - 0.35); return [BARREL.x + Math.cos(a) * r, Math.max(y + wave(me, s, r, a), BARREL.foot + 3), BARREL.z + Math.sin(a) * r] }))
   skin(sink, rows, WATER, STUFF.gloss)
@@ -120,19 +110,22 @@ const FOAM: RGB = [0.93, 0.98, 1]
 function splashes(me: Me, s: State): void {
   const t = age(me, s)
   if (t < 0 || t > 5) return
-  const burst = (from: number, n: number, out: number, high: number, thick: number, only = false): void => {
+  const burst = (from: number, n: number, out: number, high: number, thick: number, only = false, large = 0.6): void => {
     const u = t - from
     if (u < 0 || u > 1.7) return
     for (let i = 0; i < n; i++) {
       const a = only ? Math.atan2(OUT[2], OUT[0]) + (dice(i * 3 + from) - 0.5) * 1.5 : i * 2.4, v = out * (0.45 + 0.75 * dice(i * 5 + from)), vy = high * (0.4 + 0.8 * dice(i * 7 + from)), r = 1 + v * u, y = BARREL.water + 0.6 + vy * u - 7.25 * u * u
       if (y < BARREL.foot || (r < BARREL.r + 0.3 && y < BARREL.water)) continue
       const go: V3 = [Math.cos(a) * v, vy - 14.5 * u, Math.sin(a) * v], k = 0.09
-      soft({ at: [BARREL.x + Math.cos(a) * r, y, BARREL.z + Math.sin(a) * r], size: (0.45 + 0.6 * dice(i)) * (0.7 + 0.5 * u), tint: FOAM, thick: thick * (1 - u / 1.7), odd: dice(i * 11), way: mul(go, k), kind: 'water' })
+      soft({ at: [BARREL.x + Math.cos(a) * r, y, BARREL.z + Math.sin(a) * r], size: large * (0.55 + 0.6 * dice(i)) * (0.7 + 0.5 * u), tint: FOAM, thick: thick * (1 - u / 1.7), odd: dice(i * 11), way: mul(go, k), kind: 'water' })
     }
   }
-  burst(0.02, 46, 7.5 * me.hard, 15 * me.hard, 1)
-  burst(0.1, 14, 1.4, 19 * me.hard, 1)
-  burst(T.up, 24, 4.2, 7.5, 0.9)
+  // First a crown of sheets, then a rain of drops that hang in the light, and a pillar in the middle where he went in.
+  burst(0.02, 22, 6.2 * me.hard, 11 * me.hard, 1, false, 1.15)
+  burst(0.05, 70, 6.8 * me.hard, 17 * me.hard, 1, false, 0.3)
+  burst(0.12, 26, 0.8, 20 * me.hard, 1, false, 0.55)
+  burst(T.up, 16, 4, 6.5, 0.9, false, 0.7)
+  burst(T.up + 0.03, 34, 4.8, 9, 1, false, 0.26)
   if (me.goes) burst((me.goes - me.since) * DT + 0.1, 26, 6.4, 4, 1, true)
 }
 
