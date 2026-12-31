@@ -668,7 +668,7 @@ export interface Wheel {
   meant?: number
   own?: number
   /** What he is pointed at, when that was looked at last, and whether one gets there; and where he comes back to the road he was drawn off. */
-  to?: { id: string; tick: number; open: boolean }
+  to?: { id: string; tick: number; open: boolean; /** What it costs him, in metres. */ cost?: number }
   back?: V3
   /** Nobody has bitten the wedge out of it yet: it does not thunk. */
   whole?: boolean

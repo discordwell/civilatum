@@ -1,3 +1,4 @@
+import { KEEPS, METRES, wanted } from '../ride/lure'
 import { clamp, wrap } from '../ride/tuning'
 import type { Site, State, V3, Wheel, World } from '../types'
 
@@ -23,8 +24,6 @@ export interface Mouth {
 
 /** So many metres he may look past it, and near it at most so far, in radians; how sharply it turns him, a tick; so far to either side of its line he is still before the mouth; so many metres straight before it he comes round to, and in the funnel at most. */
 const ASIDE = 8.8, PAST = 0.52, TURNS = 0.036, CONE = 0.75, STRAIGHT = 5, RUN = 9
-/** One radian beside where he looks counts like so many metres of way; and the one that has him already has so much less to go. */
-const METRES = 50, KEEPS = 0.4
 /** With a key down the way it would turn him he turns by himself, and it only helps: both together had been too much. */
 const HELPS = 0.35
 /** Ticks for which no other toy has him once he is in one. */
@@ -95,6 +94,8 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
     // A long way round is none any more: he has missed it; and what one gets into only from its other side one does not mean.
     if (next.long > (has ? 60 : 2 * d + 12)) continue
     const asks = has ? next.long * KEEPS : next.long + looks * METRES
+    // A hat that lies before the loop he gets first (ride/lure.ts).
+    if (!has && wanted(s, r) < asks) continue
     if (peace && !(Math.abs(s.input.lean) > 0.5 && s.input.lean * next.turn < 0)) continue
     if (asks < cost) [best, name, way, cost] = [m, own, next, asks]
   }
