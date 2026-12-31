@@ -212,7 +212,7 @@ vec3 mirrorball(vec3 c, vec3 p, vec3 n){
     vec2 q=p.xz-key.xz*p.y/max(key.y,.2);
     vec3 a=blots(q/9.7+time*vec2(.016,.01)), b=blots(q.yx/8.3-time*vec2(.013,.018));
     float k=max(0.,1.-abs(a.b+b.b-1.)*3.6);
-    return c*glow*(k*k*(.35+1.5*smoothstep(.35,.75,a.r*.5+b.g*.5))*smoothstep(.15,.8,n.y)*step(p.y,foot.y+6.)*(1.-smoothstep(14.,40.,length(p.xz-foot.xz))));
+    return c*glow*(k*k*(.35+1.5*smoothstep(.35,.75,a.r*.5+b.g*.5))*smoothstep(.8,.96,n.y)*step(p.y,foot.y+6.)*(1.-smoothstep(14.,40.,length(p.xz-foot.xz))));
   }
   vec3 d=p-foot.xyz-vec3(0.,4.7,0.);
   float r=max(length(d),.4);

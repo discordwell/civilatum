@@ -18,6 +18,14 @@ export function waterAt(w: World, x: number, z: number): number | null {
   return Math.max(Math.abs(x), Math.abs(z)) <= w.map.half ? w.map.sea : null
 }
 
+/** Whether whoever looks from here is under water: only with a goldfish bowl on top does the eye go down after him (isle/eyes.ts). It is asked of the eye that takes the picture, and never of the
+ * one before: the light of the water had come one picture late (2026-12-31). */
+export function drowned(w: World, s: State, at: V3): boolean {
+  if (s.top?.id !== 'fish' || s.held === 'cursor') return false
+  const him = s.fall?.him.at ?? s.ride.at
+  return at[1] < (waterAt(w, him[0], him[2]) ?? -Infinity)
+}
+
 /** Over the edge of the world: the sea takes him along, and he comes clear of it. */
 export function spilled(w: World, r: Wheel): [number, number] | null {
   const [x, , z] = r.at

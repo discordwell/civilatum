@@ -7,7 +7,7 @@ import { soft } from '../../fx/memory'
 import { heightAt } from '../../solid'
 import { smalls } from '../../things/small'
 import { STUFF, type Actor, type World } from '../../types'
-import { eyeUnder, sunk } from './sea'
+import { sunk } from './sea'
 
 // What grows and lies on the ground of the sea, for the one hat that gets him there: weeds of crepe paper, corals that are sponges from a kitchen, shells of noodles, stars of felt,
 // and what somebody has dropped. It is there wherever he goes, always the same at the same place, and is only thought of while the eye is under water.
@@ -99,8 +99,9 @@ export const deep: Actor<0> = {
   id: 'hats.deep', at: [0, 0, 0], wakes: 1e9, seen: 1e9, roams: true, begin: () => 0, step() {},
   draw(_me, sink, s, shot, w: World) {
     const under = sunk(s)
-    if (under < 1 || !eyeUnder.get(s)) return
-    const o = s.ride.at, level = o[1] + under, t = s.tick / 60
+    const o = s.ride.at, level = o[1] + under
+    if (under < 1 || shot.at[1] > level) return
+    const t = s.tick / 60
     shafts(o, level, t)
     const [i0, j0, n] = [Math.round(o[0] / CELL), Math.round(o[2] / CELL), Math.ceil(FAR / CELL)]
     for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) {
@@ -134,15 +135,17 @@ export function bubble(s: Sink, o: V3, r: number, eye: V3): void {
 }
 const RIM: RGB = [0.68, 0.96, 1]
 /** Fish have seen that one of them has gone up in the world, and come to look: they swim round the bowl. `many`: 0 to 1, how many are there by now. */
-export function visitors(s: Sink, bowl: V3, level: number, t: number, many: number): void {
+export function visitors(s: Sink, bowl: V3, level: number, t: number, many: number, eye: V3): void {
+  // They come from behind him: whoever came out of the lens was half of the picture.
+  const l = Math.hypot(bowl[0] - eye[0], bowl[2] - eye[2]) || 1, from: V3 = [(bowl[0] - eye[0]) / l, 0, (bowl[2] - eye[2]) / l]
   for (let i = 0; i < 9; i++) {
     const here = Math.min(1, Math.max(0, many * 1.6 - i * 0.07))
     if (!here) continue
-    const pace = (i % 3 ? 0.75 : -0.6) * (0.8 + 0.4 * dice(i)), a = t * pace + i * 2.4, r = 1.2 + 0.85 * dice(i + 9) + (1 - here) * 9, up = dice(i + 20) * 1.1 + 0.16 * Math.sin(t * 1.7 + i)
+    const pace = (i % 3 ? 0.75 : -0.6) * (0.8 + 0.4 * dice(i)), a = t * pace + i * 2.4, r = 1.2 + 0.85 * dice(i + 9), up = dice(i + 20) * 1.1 + 0.16 * Math.sin(t * 1.7 + i)
     // None of them can fly.
     const high = Math.min(0.5 + up, level - 0.45 - bowl[1] - 0.12 * (i % 4))
     if (high < -0.2) continue
-    const f = sized(turned(add(bowl, [Math.cos(a) * r, high, Math.sin(a) * r]), -a - Math.sign(pace) * (Math.PI / 2 - 0.35), 0.12 * Math.sin(t * 5 + i), 0), 1.05 + 0.5 * dice(i + 5))
+    const f = sized(turned(add(add(bowl, from, (1 - here) * 11), [Math.cos(a) * r, high, Math.sin(a) * r]), -a - Math.sign(pace) * (Math.PI / 2 - 0.35), 0.12 * Math.sin(t * 5 + i), 0), 1.05 + 0.5 * dice(i + 5))
     show(s, FISH, { fish: f, tail: at(f, [-0.2, 0, 0], 0.55 * Math.sin(t * 9 + i * 2)) }, { gaze: [pace > 0 ? 0.6 : -0.6, 0], seed: i })
   }
 }

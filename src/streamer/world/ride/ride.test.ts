@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildNow } from '../land/build'
 import { box, turned, WORLD } from '../../deadwatch/ending/mesh'
+import { weather } from '../draw/light'
 import { islandEye } from '../isle/eyes'
 import { find } from '../isle/finds'
 import { heightAt } from '../solid'
@@ -248,6 +249,26 @@ describe('the ride', () => {
       if (through) ways++
     }
     expect(ways).toBeGreaterThan(20)
+  })
+  // On a steep shore the eye went after him through the rock, and lay along the water with its edge across his face; and the light of the water came one picture after the eye (2026-12-31).
+  it('goes under water after him from one picture to the next, never through the ground, and has the light of the water with the first of them', () => {
+    for (const steep of [0.13, 0.3, 1.3]) {
+      const field = buildNow(small({ half: 90, sea: 0, land: (x) => Math.max(-7, Math.min(2, -x * steep)) }))
+      const s = create(field, { seed: 1, ride: 'wheel', at: { at: [-22, 2, 0], yaw: 0 }, found: ['fish'] })
+      let [under, over] = [0, 0]
+      for (let i = 0; i < 1300; i++) {
+        step(field, s, { drive: i < 700 ? 1 : -1 })
+        const [x, y, z] = eyeOf(field, s, 1.78, false, (own) => islandEye(field, s, own)).at, when = `slope ${steep}, tick ${s.tick}: the eye at ${x.toFixed(1)}, ${y.toFixed(2)}`
+        expect(Math.abs(y), when).toBeGreaterThan(0.3)
+        expect(y - heightAt(field.land, x, z), when).toBeGreaterThan(0.3)
+        expect(weather(field, [x, y, z], {}, 0, s).haze[1] < 60, when).toBe(y < 0)
+        // His face goes under before the eye does.
+        if (y < 0) expect(s.ride.at[1] + 3.3, when).toBeLessThan(0)
+        if (y < 0) under++
+        else if (under) over++
+      }
+      expect(under, `slope ${steep}`).toBeGreaterThan(120)
+    }
   })
   // Whoever wins one may be anywhere by then: the glove hung over the plate, and only somebody within 130 m of it ever got it (2026-12-30).
   it('gives him a prize when it is won, wherever he is, and never for rolling past where it hangs', () => {
