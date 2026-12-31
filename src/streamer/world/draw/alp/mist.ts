@@ -31,6 +31,18 @@ vec3 misty(vec3 c, float far, vec3 way, float y){
 #endif
     c=mix(c,cloud,clamp(in_,0.,1.));
   }
+  // What comes up over the edge lies on the turf there too.
+  if(alpDrift.z>0.&&y<40.){
+    float along, e=alpEdge(at,along);
+    if(e<46.&&e>-20.){
+      float w=alpWisp(e,along);
+      if(w>.01){
+        float side=max(dot(way,discNight.xyz),0.), torn=blots(at/37.+time*vec2(.011,.006)).r*.6+blots(at/13.-time*vec2(.019,.004)).g*.4;
+        w*=smoothstep(.2,.75,torn+.3*w)*exp(-max(y-20.,0.)*.11)*smoothstep(3.,22.,far);
+        c=mix(c,alpHollow.rgb*1.05+alpCrest.rgb*(.16+.35*side*side),clamp(w*.8,0.,.85));
+      }
+    }
+  }
   return c;
 }
 `
