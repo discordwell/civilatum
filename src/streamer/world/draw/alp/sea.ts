@@ -162,9 +162,9 @@ void main(){
     vec2 here=eye.xz+d.xz*t;
     float r=length(here), most=1e4;
     if(alpDrift.z>0.&&r>150.&&r<400.){
-      float along, e=alpEdge(here,along), w=alpWisp(e,along);
-      // At the edge it stands up steeply: nobody jumps over it.
-      if(abs(e)<60.) most=max(5.,t*.03);
+      float along, e=alpEdge(here,along), w=abs(e)<75.?alpWisp(e,along):0.;
+      // Where one stands up at the edge it does so steeply, and nobody jumps over it.
+      if(abs(e)<75.&&alpTongue(along)>.03) most=max(6.,t*.03);
       if(w>.01){
         // It climbs the rock, and the higher it gets the less of it there is.
         float up=min(w*1.3,1.)*(70.-hb.x*2.*ALP_SEA.y-heave(p.xz));

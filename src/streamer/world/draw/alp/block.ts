@@ -36,10 +36,12 @@ float alpEdge(vec2 p, out float along){
   return mix(alpRim[i>>2][i&3],alpRim[j>>2][j&3],f*f*(3.-2.*f))-length(p);
 }
 /** Now and then a tongue of cloud comes up over the edge, here and there, licks at the turf and goes again: 0 to 1. */
-float alpWisp(float e, float along){
+float alpTongue(float along){
   float t=alpDrift.x*.02, a=sin(along*.071+t*1.7+2.1*sin(along*.029-t*.8)), b=sin(along*.19-t*2.6+1.7*sin(along*.043+t));
-  return smoothstep(.25,1.2,a+.45*b)*alpDrift.z*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.));
+  return smoothstep(.25,1.2,a+.45*b)*alpDrift.z;
 }
+/** And how much of it there is so far from the edge. */
+float alpWisp(float e, float along){ return alpTongue(along)*exp(-(e+6.)*(e+6.)/(e<-6.?900.:420.)); }
 /** The sky of the alp without anything in it. */
 vec3 alpSky(vec3 d){
   float up=clamp(d.y,0.,1.), u=sqrt(up)*${HEIGHTS - 1}., i=min(floor(u),${HEIGHTS - 2}.), f=u-i;
