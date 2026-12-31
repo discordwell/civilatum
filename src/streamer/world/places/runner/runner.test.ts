@@ -39,19 +39,19 @@ it('whoever only holds W is taken up on the belt, gets down without a fall, is t
   }
 })
 
-it('whoever carries somebody, or steers, stays on the ring', () => {
-  for (const keys of ['rider', 'steers'] as const) {
-    const s = comes(4)
-    if (keys === 'rider') {
-      step(w, s)
-      Object.assign(s.cast.grandma as LiftMe, { does: 'rides' })
-    }
-    for (let i = 0; i < 60 * 6; i++) {
-      const p = along(whereOn(s.ride.at[0], s.ride.at[2]).s + 9)
-      step(w, s, keys === 'steers' ? steer(s, [p.x, 0, p.z]) : { drive: 1 })
-    }
-    expect([keys, s.rail, Math.abs(Math.hypot(s.ride.at[0], s.ride.at[2]) - 172) < 14]).toEqual([keys, null, true])
+it('whoever steers stays on the ring; and with Grandma on top he is brought to the belt as well', () => {
+  const steers = comes(4), carries = comes(4)
+  step(w, carries)
+  Object.assign(carries.cast.grandma as LiftMe, { does: 'rides' })
+  let belt = false
+  for (let i = 0; i < 60 * 6; i++) {
+    const p = along(whereOn(steers.ride.at[0], steers.ride.at[2]).s + 9)
+    step(w, steers, steer(steers, [p.x, 0, p.z]))
+    step(w, carries, { drive: 1 })
+    belt ||= carries.rail?.id === 'runner.belt'
   }
+  expect([steers.rail, Math.abs(Math.hypot(steers.ride.at[0], steers.ride.at[2]) - 172) < 14]).toEqual([null, true])
+  expect(belt).toBe(true)
 })
 
 it('whoever presses right for a moment where it ends is on the belt again', () => {
