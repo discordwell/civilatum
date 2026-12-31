@@ -13,16 +13,14 @@ type Me = Flock['all'][number]
 
 /** Ticks: he looks at the water, at the sign, at you; and each one jumps so much later than the one before him. For so long after that he does not think about it again. */
 const LOOKS = { water: 30, sign: 62, you: 58, next: 16, again: 60 * 25 }
-/** So deep it has to be, and so high over it is dry land; so near the sign; and so near him whom he waits for, in metres. Ticks for which he is in the air. */
-const DEEP = 0.8, DRY = 0.25, READS = 14, WAITS = 26, LEAP = 40
-/** He is out as well, and the place of this one beside him is so near that they go on together. */
-const NEAR = 4
+/** So deep it has to be, and so high over it is dry land; so near the sign; and so near him whom he waits for, in metres. Ticks he may be in the air, from however high. */
+const DEEP = 0.8, DRY = 0.25, READS = 14, WAITS = 26, LEAP = 80
 /** He stops so many metres before it; and from so far he sees land. */
 const SHORE = 4, SIGHT = 26
 
 const until = (d: Me, i: number): number => LOOKS.water + (d.sign ? LOOKS.sign : 0) + LOOKS.you + i * LOOKS.next
-/** He has jumped, and does not run there. */
-export const jumps = (d: Me, s: State): boolean => d.leapt !== undefined && s.tick - d.leapt < LEAP
+/** He has jumped, and until he is in the water he does not run there. */
+export const jumps = (d: Me, s: State): boolean => d.leapt !== undefined && s.tick - d.leapt < LEAP && !d.wet
 
 /** How high the water stands there for whoever goes on it. Under the land there is none: whoever went through a hole in it had stood on the level of the sea ever after, under the
  * feet of him whom he went along with (2026-12-31). And where the sea has come to its end nobody has told the oxen. */
@@ -51,12 +49,12 @@ export function ashore(d: Me, i: number, s: State, w: World, to: readonly number
 
 /** Where he belongs now is `to`. True: he stays where he is. */
 export function stays(d: Me, i: number, s: State, w: World, to: readonly number[]): boolean {
-  const { at, yaw } = s.ride, [wet, flies] = s.ride.kind === 'wheel' ? [s.ride.wet, s.ride.air > LEAP] : [0, false], here = depth(w, d.at[0], d.at[1], d.at[2]), [c, n] = [Math.cos(yaw), Math.sin(yaw)]
+  const { at, yaw } = s.ride, [wet, flies] = s.ride.kind === 'wheel' ? [s.ride.wet, s.ride.air > 40] : [0, false], here = depth(w, d.at[0], d.at[1], d.at[2]), [c, n] = [Math.cos(yaw), Math.sin(yaw)]
   // Over the end of the sea he does not go after him: he stands on nothing up there, and looks where he has got to.
-  if (Math.max(Math.abs(at[0]), Math.abs(at[2])) > w.map.half && at[1] < -2) return true
+  if (Math.max(Math.abs(at[0]), Math.abs(at[2])) > w.map.half && at[1] < (w.map.sea ?? 0) - 1.6) return true
   if (here > DEEP) d.swam = true
   else if (here < -DRY && !jumps(d, s)) {
-    if (wet < 0.05 && Math.hypot(d.at[0] - to[0]!, d.at[2] - to[2]!) < NEAR) d.swam = false
+    if (wet < 0.05) d.swam = false
     else if (d.swam && depth(w, to[0]!, to[1]!, to[2]!) < DEEP && Math.hypot(d.at[0] - at[0], d.at[2] - at[2]) < WAITS && c * (d.at[0] - at[0]) - n * (d.at[2] - at[2]) > 0) {
       d.yaw = wrap(d.yaw + wrap(Math.atan2(d.at[2] - at[2], at[0] - d.at[0]) - d.yaw) * 0.08)
       return true
@@ -65,13 +63,15 @@ export function stays(d: Me, i: number, s: State, w: World, to: readonly number[
   // Not on a bridge, nor beside one that he rolls onto, nor where he flies over it. Once he has begun to think about it he thinks it through, as long as somebody is in there.
   const into = (x: number, z: number, m: number): boolean => depth(w, x + c * m, to[1]!, z - n * m) > DEEP, bridge = heightAt(w.land, d.at[0], d.at[2]) < (waterAt(w, d.at[0], d.at[2]) ?? -Infinity)
   const goes = (!flies && !bridge && (into(to[0]!, to[2]!, 0) || (into(to[0]!, to[2]!, SHORE) && into(at[0], at[2], SHORE + 2.6)))) || (d.shy !== undefined && wet > 0.4)
+  // Nobody thinks about it in mid-air.
+  if (d.shy === undefined && d.at[1] - (w.solid.under(d.at[0], d.at[1] + 1.2, d.at[2])?.y ?? -Infinity) > 1) return false
   if (d.swam || !goes || (d.leapt !== undefined && s.tick - d.leapt < LOOKS.again)) return !!(d.shy = undefined)
   if (d.shy === undefined) {
     const sign = w.spots['trail.oxen']?.at
     Object.assign(d, { shy: s.tick, sign: sign && Math.hypot(sign[0] - d.at[0], sign[2] - d.at[2]) < READS ? sign : undefined })
   }
   if (s.tick - d.shy! < until(d, i)) return true
-  Object.assign(d, { swam: true, shy: undefined, leapt: s.tick, vy: 6.5 })
+  Object.assign(d, { swam: true, shy: undefined, leapt: s.tick, wet: false, vy: 6.5 })
   return false
 }
 

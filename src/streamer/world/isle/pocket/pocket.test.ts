@@ -95,6 +95,28 @@ describe('whoever comes along with him', () => {
     expect(first, 'ticks he has waited there for him').toBeGreaterThan(30)
   })
 
+  // The road on a dam: whoever was to come up to him from beside it was shot five metres into the air; and at sea each went at his height in the air, up to the neck in it or over it (an agent who tried to break them, 2026-12-31).
+  it('goes on the ground where he goes on the ground, and on the water where he swims', () => {
+    const w = buildNow({ ...field().map, half: 90, sea: 0, land: (x, z) => (x > 24 ? -9 : Math.abs(z) < 3.2 ? 2 + 2.6 * Math.min(1, Math.max(0, (x + 22) / 12)) : 2) })
+    const s = on(w, ['cowboy'], 2)
+    s.saves = 99
+    run(w, s, 5, {})
+    for (let i = 0; i < 5; i++) call(s, s.ride as Wheel, 'herd')
+    run(w, s, 90, {})
+    let [high, low] = [0, 0]
+    for (let i = 0; i < 1500 && s.ride.at[0] < 84; i++) {
+      run(w, s, 1, { drive: 1 })
+      const r = s.ride as Wheel
+      for (const { at } of s.gifts!.herd!.all) {
+        if (!r.air && !r.wet) high = Math.max(high, at[1] - Math.max(0, w.solid.under(at[0], at[1] + 1, at[2])?.y ?? 0))
+        if (r.wet > 0.9 && at[0] > 28) low = Math.min(low, at[1])
+      }
+    }
+    expect(s.ride.at[0], 'he got out there').toBeGreaterThan(50)
+    expect(high, 'metres over the ground').toBeLessThan(3)
+    expect(low, 'under the sea').toBeGreaterThan(-2)
+  })
+
   // Three oxen out of five mooed every 0.7 s, and a moo lasts two seconds: a hum that never stopped, louder than the band (2026-12-30).
   it('is silent most of the time, also while he stands still', () => {
     const w = field()

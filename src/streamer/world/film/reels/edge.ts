@@ -21,17 +21,17 @@ export const edge: Directed = {
     end: { at: [350, 70, 0, -0.4], hats: ['cowboy'], long: 720, seed: 1, meets: [], set: swims(0.1), keys: withOx([[362, 70], [373, 67], [379.6, 58], [381, 50], [382.4, 45.5], [390, 41]], 5, 60) },
     // The same once more a hundred metres on: under that one is the race track, where it is morning at every hour, and here it is evening down there too. In the sky he steers for the road.
     down: {
-      at: [370, -44, 20, -0.4], hats: ['cowboy'], long: 1060, seed: 1, meets: [['sky', SKY], ['land', DOWN]], set: swims(0.75, false),
+      at: [370, -44, 20, -0.4], hats: ['cowboy'], long: 1060, seed: 6, meets: [['sky', SKY], ['land', DOWN]], set: swims(0.75, false),
       keys: withOx([[378, -46.5], [383, -50.5], [390, -55]], 5, 60, (s) => (s.held || s.tick > SKY ? (s.tick < SKY + STEERS ? { drive: 1 } : {}) : s.ride.at[1] < -3 ? {} : null)),
     },
   },
   takes: [
     // Evening on the sea.
-    { run: 'sea', from: 264, to: 358, eye: (_t, _k, shape) => (upright(shape) ? eye([371, 1.9, 65.2], [352, 2.6, 71.6], 1) : eye([368, 1.5, 65.8], [352, 2.6, 70.6], 0.78)) },
+    { run: 'sea', from: 284, to: 364, eye: (_t, _k, shape) => (upright(shape) ? eye([371, 1.9, 65.2], [352, 4.4, 71.6], 1) : eye([368, 1.5, 65.8], [352, 2.6, 70.6], 0.78)) },
     // It stops. The rest of it: later.
-    { run: 'end', from: 500, to: 604, eye: (_t, _k, shape) => (upright(shape) ? eye([367.6, 2.6, 61.6], [383.4, 2.8, 49.4], 1.06) : eye([369, 2.2, 60], [385, 2.6, 48], 0.86)) },
+    { run: 'end', from: 526, to: 616, eye: (_t, _k, shape) => (upright(shape) ? eye([366.8, 2.8, 53.4], [384, 3.6, 51.6], 1.08) : eye([368.4, 2.3, 52.6], [384, 2.9, 51], 0.86)) },
     // He reads it, and beside him somebody stands on nothing.
-    { run: 'end', from: 604, to: OVER, eye: (_t, _k, shape) => (upright(shape) ? eye([392, 4, 37], [383, 2.4, 49], 1.08) : eye([390.4, 3.1, 38.8], [382.4, 2.3, 49.4], 0.86)) },
+    { run: 'end', from: 616, to: OVER, eye: (_t, _k, shape) => (upright(shape) ? eye([395.6, 1.8, 37], [384, -0.6, 49], 1.1) : eye([396, 1.2, 38], [384.4, -0.2, 49.4], 0.86)) },
     // Sand. Dirt. More dirt.
     { run: 'down', from: FALLS, to: SKY, eye: (t, k, shape) => {
       // He and the word beside him; wide, as whoever plays it sees it (places/coast/edge.ts `OVER`).

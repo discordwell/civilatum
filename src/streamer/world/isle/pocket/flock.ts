@@ -72,7 +72,8 @@ function placeOf(f: Flock, i: number, w: World, row: Row, tick: number): number[
   // He came by here in the air. Where he has long been down again, or lies somewhere, nobody hangs up there and waits for him.
   if (flies && tick - b[3]! > 100) return [b[0]!, w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]!, b[2]!]
   if (flies) {
-    const under = w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]! - 20
+    // On the sea they go on it, and past its end; not at all heights over what lies at the bottom.
+    const under = Math.max(w.solid.under(b[0]!, b[1]!, b[2]!)?.y ?? b[1]! - 20, afloat(w, b[0]!, b[2]!, row === OXEN))
     const u = row === OXEN ? clamp((b[1]! - under - 3) / 5) : 0, [fore, to, up] = ALOFT[i % ALOFT.length]!
     const side = aside + (to - aside) * u, far = before + (fore - before) * u, [x, z] = [(b[0]! - a[0]!) / l, (b[2]! - a[2]!) / l]
     return [b[0]! + x * far - z * side, b[1]! + up * u, b[2]! + z * far + x * side]
@@ -103,8 +104,9 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   }
   const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
-    if (s.held === SKY && s.fall && !d.leaves) return outOfTheSky(d, i, s, s.fall, kin)
-    if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
+    if (s.held === SKY && s.fall && !d.leaves) return outOfTheSky(d, i, s, w, s.fall, kin)
+    // It only has to be on top again.
+    d.leaves = calls ? 0 : d.leaves || s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
     // He has fallen: they stand where they are, and look. And whoever has come down on his belly lies there for a moment.
     const flat = d.flat !== undefined && s.tick - d.flat < FLAT
@@ -114,7 +116,7 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)
       // However fast he is, they are no more than a step behind their place.
-      const fast = Math.min(far * 9, jumps(d, s) ? 6 : d.wet ? 9 : 9 + far * 5, 36) * DT
+      const fast = Math.min(far * 9, jumps(d, s) || d.wet ? 9 : 9 + far * 5, 36) * DT
       if (far > 0.05) {
         const u = Math.min(1, fast / far)
         d.v = (far * u) / DT
@@ -125,7 +127,8 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
       // In the air where he was in the air.
       const ground = w.solid.under(d.at[0], Math.max(to[1]!, d.at[1]) + 1.2, d.at[2])?.y ?? -Infinity
       if (to[1]! > ground + 0.5 && far < 5) {
-        d.vy = clamp((to[1]! - d.at[1]) / DT, -14, 14)
+        // Not faster up than he would jump: on the ground again he had flown on, five metres high (2026-12-31).
+        d.vy = clamp((to[1]! - d.at[1]) / DT, -14, 3)
         d.at = [d.at[0], d.at[1] + (to[1]! - d.at[1]) * (kin === 'herd' ? 0.12 : 0.5), d.at[2]]
         // An ox in the water has nothing under him either, and yet he does not fall.
         d.wet = kin === 'herd' && afloat(w, d.at[0], d.at[2], kin === 'herd') > d.at[1] - 0.6
@@ -153,9 +156,12 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
         hop(w, s, d.at, 9, 4.5)
       }
       d.up = undefined
-      ;[ny, d.vy] = [floor, 0]
+      // Water lifts, and does not throw.
+      ;[ny, d.vy] = [d.wet ? Math.min(floor, Math.max(ny, d.at[1] + 0.05)) : floor, 0]
     } else if (d.up !== undefined || floor === -Infinity) d.up = (d.up ?? 0) + 1
     d.at = [d.at[0], ny, d.at[2]]
+    // Whoever stands stands on all fours.
+    if (kin === 'herd' && d.v < 0.7) d.hop += (Math.round(d.hop * 2) / 2 - d.hop) * 0.12
   })
   if (calls && !s.fall) talks(s, f, kin)
   f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && d.at[1] > -60)
@@ -163,9 +169,11 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
 }
 
 /** He falls out of the sky, and they with him, each in his place round him. */
-function outOfTheSky(d: Me, i: number, s: State, { him, from: { yaw } }: NonNullable<State['fall']>, kin: Kin): void {
+function outOfTheSky(d: Me, i: number, s: State, w: World, { him, from: { yaw } }: NonNullable<State['fall']>, kin: Kin): void {
   const [behind, aside] = ROWS[kin][i]!, [fore, to, up] = kin === 'herd' ? ALOFT[i % ALOFT.length]! : [-behind, aside, 0.4 * (i % 3)]
-  const [c, n] = [Math.cos(yaw), Math.sin(yaw)], at: V3 = [him.at[0] + c * fore + n * to, him.at[1] + up, him.at[2] - n * fore + c * to]
+  const [c, n] = [Math.cos(yaw), Math.sin(yaw)], [x, y, z]: V3 = [him.at[0] + c * fore + n * to, him.at[1] + up, him.at[2] - n * fore + c * to]
+  // Whoever is lower than he is down first, and not through the ground.
+  const at: V3 = [x, Math.max(y, w.solid.under(x, y + 40, z)?.y ?? y), z]
   // Wherever he is: through the same hole, or he still stood at the end of the sea and looked after him.
   d.at = Math.hypot(at[0] - d.at[0], at[1] - d.at[1], at[2] - d.at[2]) > 20 ? at : [d.at[0] + (at[0] - d.at[0]) * 0.2, at[1], d.at[2] + (at[2] - d.at[2]) * 0.2]
   Object.assign(d, { yaw, v: 0, vy: him.v[1], up: (d.up ?? 0) + 1 })
@@ -204,7 +212,8 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     const calls = (says?.last === i && s.tick - says.since < (kin === 'herd' ? 100 : 16)) || (kin === 'flock' && (d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72))
     const live = lives(s, d, i), step = flies ? s.tick / 16 + i * 0.3 : d.hop
     if (kin === 'flock') return duckling(sink, sized(turned(d.at, d.yaw), size), { step, jump: flies ? (i % 2 ? 0.75 : 0.41) : 0, call: Number(calls), live })
-    const its = { coat: i, daisy: i ? 0 : 1, live, ...eyes(d, s, shot, live) }
+    // While he stands about he chews.
+    const its = { coat: i, daisy: i ? 0 : 1, live, chew: d.v < 0.7 ? 0.5 + 0.5 * Math.sin(s.tick / 9 + i * 2) : 0, ...eyes(d, s, shot, live) }
     // Up there he paddles, each in his own time, rolls a little, and looks about.
     if ((d.up ?? 0) > 24 || (d.wet && !d.leaves)) {
       const t = s.tick / 60 + i * 1.7

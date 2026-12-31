@@ -6,7 +6,7 @@ import { eye, him, upright } from './eyes'
 import { along, brake, taps } from './hands'
 import type { Directed } from './told'
 
-// He was riding his cheese, and somebody has selected him.
+// He was riding his cheese, and somebody has selected him. The seed says whom he meets in the sky (isle/meets): the arrow, which marks him once more.
 
 /** The middle of the piece, on the grass. */
 const MIDST: V3 = [-29, 7, 113]
@@ -19,7 +19,7 @@ export const selected: Directed = {
   name: 'selected',
   runs: {
     meadow: {
-      at: [-26.4, 99, -90], hats: ['cowboy'], long: 1000, seed: 1, meets: [['erased', GONE], ['nothing', 369], ['sky', SKY]],
+      at: [-26.4, 101.4, -90], hats: ['cowboy'], long: 1000, seed: 5, meets: [['erased', GONE], ['nothing', 369], ['sky', SKY]],
       set(s) {
         ;(s.game as Rules).day!.now = 0
         // It has seen them, and is on its way: from here on it does by itself what it always does.
@@ -35,16 +35,17 @@ export const selected: Directed = {
   },
   takes: [
     // Nothing in the world is wrong. And one picture for all that comes of it.
-    { run: 'meadow', from: COMES - 12, to: GONE + 54, eye: (_t, _k, shape) => (upright(shape) ? eye([-27.4, 10.2, 128], [-29.2, 10.2, 113], 0.9) : eye([-25.6, 9.7, 124.6], [-28.6, 8.7, 113], 0.74)) },
+    { run: 'meadow', from: COMES + 4, to: GONE + 52, eye: (_t, _k, shape) => (upright(shape) ? eye([-26.6, 10.4, 128.6], [-28.2, 10.2, 113], 0.96) : eye([-25.6, 9.7, 124.6], [-28.6, 8.7, 113], 0.74)) },
     // Down through the chequers.
-    { run: 'meadow', from: GONE + 54, to: SKY - 6, eye: (t, k, shape) => {
+    { run: 'meadow', from: GONE + 52, to: SKY - 6, eye: (t, k, shape) => {
       const h = him(k, t)
       return eye([-28.6, h[1] + 8.5, 115.4], [-29, h[1] - 2, 113.1], upright(shape) ? 1.04 : 0.95)
     } },
-    // Out of the sky.
-    { run: 'meadow', from: SKY - 6, to: SKY + 118 },
-    { run: 'meadow', from: DOWN - 10, to: DOWN + 56, eye: beside },
+    // Out of the sky; and it has not lost sight of him.
+    { run: 'meadow', from: SKY - 6, to: SKY + 80 },
+    { run: 'meadow', from: DOWN - 52, to: DOWN - 4 },
+    { run: 'meadow', from: DOWN - 4, to: DOWN + 56, eye: beside },
     // It puts everything back, and nothing in the world is wrong.
-    { run: 'meadow', from: DOWN + 92, to: DOWN + 206, eye: beside },
+    { run: 'meadow', from: DOWN + 98, to: DOWN + 194, eye: beside },
   ],
 }
