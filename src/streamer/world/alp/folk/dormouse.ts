@@ -15,7 +15,7 @@ type Pose = Partial<Record<Bone, Frame>>
 type Part = Skin<Bone, 'gold' | 'cream' | 'nut' | 'sable' | 'rose' | 'nose' | 'root' | 'pad' | 'tip' | 'tips'>
 
 const back: Part = {
-  hair: { many: 4400, long: ([, y]) => 0.2 * smooth(y * 4), wide: 0.04, stands: 0.36, wild: 0.34, way: () => [-1, -0.32, 0] },
+  hair: { many: 3300, long: ([, y]) => 0.2 * smooth(y * 4), wide: 0.047, stands: 0.36, wild: 0.34, way: () => [-1, -0.32, 0] },
   stuff: 'pelt', paint: ['gold', 'cream', 'tips'], bone: 'body', up: [1, 0.32, 0], round: [0, 0.93, 0],
   soft: 0.29, worn: 0.9,
   patch: ([x, y, z]) => 0.45 - x + 0.55 * abs(z) + 0.36 * (y - 0.74),
@@ -51,7 +51,7 @@ const onFace = (y: number, z: number, by = 0): V3 => {
 }
 const head: Part = {
   hair: {
-    many: 3400, wide: 0.028, stands: 0.3, wild: 0.34, dense: ([x]) => (x > 0.3 ? 2.2 : 1), way: ([x, y, z]) => [x - 0.95, y + 0.12, z],
+    many: 2300, wide: 0.034, stands: 0.3, wild: 0.34, dense: ([x]) => (x > 0.3 ? 2.2 : 1), way: ([x, y, z]) => [x - 0.95, y + 0.12, z],
     long: ([x, y, z]) => {
       const eye = Math.hypot(x - EYE[0], (y - EYE[1]) * 1.3, abs(z) - EYE[2]), nose = Math.hypot(x - 0.82, y + 0.12, z)
       return nose < 0.13 ? 0 : 0.036 + 0.12 * clamp((nose - 0.4) * 1.7) * clamp((eye - 0.17) * 3.4)
@@ -141,7 +141,7 @@ const TAIL = 4.15
 const brush: Part = {
   // One sweep, made straight. The long silky hairs all grow towards the tip.
   stuff: 'pelt', paint: ['gold', 'tip', 'tips'], bone: 'rump', table: 'tail',
-  hair: { many: 2300, long: ([x]) => 0.27 + 0.07 * smooth(x / 2), wide: 0.042, stands: 0.55, wild: 0.4, way: () => [1, 0, 0] },
+  hair: { many: 1700, long: ([x]) => 0.27 + 0.07 * smooth(x / 2), wide: 0.042, stands: 0.55, wild: 0.4, way: () => [1, 0, 0] },
   patch: ([x]) => 3.59 - x,
   line: {
     path: (t) => [t * TAIL, 0, 0], steps: 40, sides: 14,

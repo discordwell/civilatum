@@ -53,12 +53,12 @@ export const MARMOT_FIGURE = figure({
     {
       stuff: 'pelt', paint: ['coat', 'belly', 'tips'], soft: 0.22, lumps: BODY.slice(0, 4),
       patch: (p) => Math.hypot(Math.min(0, p[0] - 0.62) * 1.1, p[2] * 1.05) - 0.42 - 0.1 * clamp((1.1 - p[1]) * 2),
-      hair: { many: 5200, long, wide: 0.034, stands: 0.34, wild: 0.36, way: (p) => [-0.35 - 0.2 * Math.sign(p[0]), -1, p[2] * 0.3] },
+      hair: { many: 3700, long, wide: 0.041, stands: 0.34, wild: 0.36, way: (p) => [-0.35 - 0.2 * Math.sign(p[0]), -1, p[2] * 0.3] },
     },
     {
       stuff: 'pelt', paint: ['crown', 'pale', 'tips'], bone: 'head', soft: 0.2, lumps: FACE,
       patch: (p) => Math.max(p[1] - 2.31 - 0.12 * clamp((0.45 - p[0]) * 3), 0.24 - p[0]),
-      hair: { many: 3000, long, wide: 0.026, stands: 0.3, wild: 0.36, dense: (p) => (p[0] > 0.25 ? 2.4 : 1), way: (p) => [p[0] - 0.85, (p[1] - 2.25) * 0.9 - 0.12, p[2]] },
+      hair: { many: 2100, long, wide: 0.031, stands: 0.3, wild: 0.36, dense: (p) => (p[0] > 0.25 ? 2.4 : 1), way: (p) => [p[0] - 0.85, (p[1] - 2.25) * 0.9 - 0.12, p[2]] },
     },
     { stuff: 'pelt', paint: ['coat', 'crown', 'tips'], bone: 'tail1', soft: 0.1, lumps: tail, patch: (p) => p[0] + 1.02, hair: { many: 1100, long: 0.27, wide: 0.034, stands: 0.55, wild: 0.4, way: () => [-1, 0, 0] } },
     { stuff: 'wetskin', paint: 'black', bone: 'head', table: 'nose', soft: 0.04, cell: 0.4, near: 1, lumps: [{ at: NOSE, r: [0.055, 0.065, 0.1] }, { at: add(NOSE, [0.0, -0.05, 0]), r: [0.04, 0.05, 0.03] }, { at: add(NOSE, [0.04, -0.012, 0.045]), r: 0.02, cut: true, soft: 0.02 }, { at: add(NOSE, [0.04, -0.012, -0.045]), r: 0.02, cut: true, soft: 0.02 }] },
