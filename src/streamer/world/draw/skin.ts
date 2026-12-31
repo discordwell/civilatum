@@ -78,14 +78,14 @@ export function skin(gl: GL) {
     }
     if (through && f.kind === 'mouse') {
       // Through a thing each point of him is drawn once, by whatever comes first: so what is on this side of him comes first.
-      gl.uniform1i(p.at('nearest'), 1)
+      p.int('nearest', 1)
       model.fronts.forEach(some)
-      gl.uniform1i(p.at('nearest'), 0)
+      p.int('nearest', 0)
     }
     some({ start, n })
     const { fibres } = model
     if (fibres && fluffy && counts[f.kind] > 1) {
-      gl.uniform1i(p.at('down'), f.kind === 'ears' ? -4 : counts[f.kind])
+      p.int('down', f.kind === 'ears' ? -4 : counts[f.kind])
       gl.enable(gl.BLEND)
       // The picture's fourth number is 0 where he is: a fibre takes away from it what it covers.
       gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA)
@@ -96,7 +96,7 @@ export function skin(gl: GL) {
       cost.calls++
       gl.depthMask(true)
       gl.disable(gl.BLEND)
-      gl.uniform1i(p.at('down'), 0)
+      p.int('down', 0)
     }
   }
   /** Tells the program what stands right on the cheese that comes now, and how many pixels large the figure is. */
@@ -119,7 +119,7 @@ export function skin(gl: GL) {
   }
   function wear(p: Pass) {
     bindTexture(gl, 8, yarn)
-    gl.uniform1i(p.at('yarn'), 8)
+    p.int('yarn', 8)
   }
   return {
     /** The brushed wool, for whoever is made of some too (troupe.ts). */

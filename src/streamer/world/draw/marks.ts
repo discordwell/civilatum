@@ -2,7 +2,7 @@
 // a stack of tiles; the graphics card then blurs them as they get smaller, so that nothing glitters far away.
 import { scraps } from './scraps'
 import { STUFF } from '../types'
-import { breath, type GL } from './gpu'
+import { breath, openTexture, type GL } from './gpu'
 
 /** Points on a side of a tile. */
 const SIZE = 512
@@ -255,8 +255,7 @@ export const TILES: Readonly<Record<number, readonly [layer: number, metres: num
 export function* marks(gl: GL): Generator<void, WebGLTexture, void> {
   const tex = gl.createTexture()!
   const t = gl.TEXTURE_2D_ARRAY
-  gl.activeTexture(gl.TEXTURE0)
-  gl.bindTexture(t, tex)
+  openTexture(gl, tex, t)
   gl.texStorage3D(t, Math.log2(SIZE) + 1, gl.RGBA8, SIZE, SIZE, MARKS.length)
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
   gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
@@ -272,13 +271,11 @@ export function* marks(gl: GL): Generator<void, WebGLTexture, void> {
     c.globalCompositeOperation = 'lighter'
     const work = mark.draw(c, rolling(mark.seed * 131 + 7))
     if (work) yield* work
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(t, tex)
+    openTexture(gl, tex, t)
     gl.texSubImage3D(t, 0, 0, 0, i, SIZE, SIZE, 1, gl.RGBA, gl.UNSIGNED_BYTE, c.getImageData(0, 0, SIZE, SIZE).data)
     yield
   }
-  gl.activeTexture(gl.TEXTURE0)
-  gl.bindTexture(t, tex)
+  openTexture(gl, tex, t)
   gl.generateMipmap(t)
   return tex
 }

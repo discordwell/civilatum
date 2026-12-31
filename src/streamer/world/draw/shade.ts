@@ -341,8 +341,8 @@ float thinned(vec3 p){
   float l=max(length(a),.01), t=dot(q,a)/l;
   if(t<.2||t>l-1.1) return 0.;
   float wide=mix(.7,2.1,t/l), k=1.-smoothstep(wide*.55,wide,length(q-a*(t/l)));
-  // What lies lower than his wheel hides nothing of him from an eye that is higher: the canvas of the wagon he had landed on had a hole in it (2026-12-31).
-  return k*.84*(eye.y>foot.y?smoothstep(-.3,-.02,p.y-foot.y):1.);
+  // What one sees below his wheel hides nothing of him: the canvas of the wagon he had landed on had a hole in it (2026-12-31).
+  return k*.84*smoothstep(-.3,-.02,eye.y+q.y*l/t-foot.y);
 }
 /** Of a crown the leaves that hang right before the eye, nearer than he is, are not there (Eye.near). Whatever else stands so near goes by its size, all of it (way.ts): a flower at the edge may stay. */
 float atLens(vec3 p){

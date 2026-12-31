@@ -13,6 +13,8 @@ const CLOSE = [[26, 4], [60, 7]] as const, SUDDEN = 2
 const ENOUGH = 1.2, PATIENT = 2.5
 /** The same where the machine cannot keep up, by how good its picture is (draw/pace.ts): pixels behind, times as many ticks near him, and those milliseconds. */
 const EASY = [[BEHIND, 1, ENOUGH], [BEHIND, 1, 1], [1.5, 1.5, 0.7], [2.2, 2, 0.4]] as const
+/** And the fewest ticks, from so many metres on, by the same: drops that fly and ducks that hurry by a hundred metres off had been drawn anew in every picture (2026-12-31). */
+const FEWEST: readonly (readonly (readonly [from: number, ticks: number])[])[] = [[[60, 2]], [[60, 2]], [[60, 3], [14, 2]], [[60, 4], [14, 2]]]
 /** Through a lens as wide open as the climb's nobody sees so exactly what is far off: so many times both. */
 const BLURRED = 2.5
 /** Metres behind the eye where nobody sees how he moves: only his shadow might reach into the picture. */
@@ -51,7 +53,10 @@ function rests(was: Drawn, box: Box, ticks: number, { at: eye, aim, soft = 0 }: 
   // Something came or went; a little of it always does where only what faces the eye is drawn: then the box round him tells how far he has gone.
   const other = n !== was.n
   // Or it is not there yet, and will be there at once.
-  if (Math.abs(n - was.n) > n * FEW || (!n && sudden)) return 1
+  if (!n && sudden) return 1
+  const away = Math.hypot(...([0, 1, 2] as const).map((a) => Math.max(box.low[a] - eye[a], 0, eye[a] - box.high[a])))
+  const fewest = FEWEST[level]!.find(([from]) => away > from)?.[1] ?? 1
+  if (Math.abs(n - was.n) > n * FEW) return fewest
   const step = Math.max(1, Math.floor(n / FLOATS / LOOKED)) * FLOATS
   const [ax, ay, az] = [aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]]
   const long = Math.hypot(ax, ay, az) || 1
@@ -66,7 +71,7 @@ function rests(was: Drawn, box: Box, ticks: number, { at: eye, aim, soft = 0 }: 
   if (before < -BACK) return LONGEST
   const [behind, longer] = EASY[level]!, blurred = soft > 1 && near > CLOSE[1][0] ? BLURRED : 1
   const longest = sudden && near < CLOSE[1][0] ? SUDDEN : Math.min(LONGEST, (CLOSE.find(([far]) => near < far)?.[1] ?? LONGEST) * longer) * blurred
-  return Math.min(longest, Math.max(1, Math.floor((behind * blurred) / ((most / Math.max(near, 1) / ticks) * SHARP))))
+  return Math.min(longest, Math.max(fewest, Math.floor((behind * blurred) / ((most / Math.max(near, 1) / ticks) * SHARP))))
 }
 
 /** Puts it into the picture. */

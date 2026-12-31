@@ -119,6 +119,8 @@ function* sown(site: Site): Generator<void, Plant[][], void> {
 
 export function* meadow(site: Site): Generator<void, void, void> {
   const beds = yield* sown(site), frames = beds.map((b) => new Float32Array(b.length * 12))
+  /** What he was last asked for: eight hundred flowers sway every other tick, and nobody sees the difference. */
+  let shown: { by: MeadowMe; tick: number; out: Many[] } | null = null
   const me: Actor<MeadowMe> = {
     id: 'meadow', at: [0, 5, 0], wakes: 400, seen: 400,
     begin: () => ({ at: LAGS.map(() => [0, 0]), y: 0, tick: 0, night: 0, fell: -1e6, saved: -1e6, held: 0 }),
@@ -146,6 +148,8 @@ export function* meadow(site: Site): Generator<void, void, void> {
     },
     draw() {},
     copies(m) {
+      const since = shown?.by === m ? m.tick - shown.tick : -1
+      if (shown && (since === 0 || since === 1)) return shown.out
       const t = m.tick / 60, [now, , old] = m.at as [[number, number], [number, number], [number, number]], out: Many[] = []
       const gust = 1 - 0.75 * m.held, glad = m.tick - m.saved, sad = clamp(1 - (m.tick - m.fell) / 110) * clamp((m.tick - m.fell) / 8)
       for (const [k, bed] of beds.entries()) {
@@ -198,6 +202,7 @@ export function* meadow(site: Site): Generator<void, void, void> {
         }
         if (n) out.push({ prop: PROPS[k]!, at: d, n })
       }
+      shown = { by: m, tick: m.tick, out: out.map((o) => ({ ...o, same: true })) }
       return out
     },
   }

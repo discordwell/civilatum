@@ -2,7 +2,7 @@ import type { State, World } from '../types'
 import { cheeseOf } from '../ride/skid'
 import { headway } from '../ride/splat'
 import { within } from '../fx/print'
-import { bindTexture, type GL, type Pass } from './gpu'
+import { bindTexture, openTexture, type GL, type Pass } from './gpu'
 
 // Where he has been: for each spot of the ground the moment he rolled over it, in a picture that goes round and round under the whole map. Grass lies down there and
 // gets up again, sand and mud keep a groove for a while.
@@ -35,7 +35,7 @@ const NEVER = -1e4
 export function tread(gl: GL) {
   const tex = gl.createTexture()
   const data = new Float32Array(DOTS * DOTS).fill(NEVER)
-  bindTexture(gl, 0, tex)
+  openTexture(gl, tex)
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, DOTS, DOTS, 0, gl.RED, gl.FLOAT, data)
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k!, v!)
   let last: { w: World; tick: number; x: number; z: number } | null = null
@@ -63,7 +63,7 @@ export function tread(gl: GL) {
   /** The tick of the last fall whose shape is in it. */
   let shape = -1
   const upload = (rows: Iterable<number>): void => {
-    bindTexture(gl, 0, tex)
+    openTexture(gl, tex)
     for (const j of rows) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j, DOTS, 1, gl.RED, gl.FLOAT, data, j * DOTS)
   }
   /** He has come down hard on something soft: all of him, and not only a rut. */
@@ -106,7 +106,7 @@ export function tread(gl: GL) {
       const [x, , z] = ride.at
       if (!last || last.w !== w || tick < last.tick) {
         data.fill(NEVER)
-        bindTexture(gl, 0, tex)
+        openTexture(gl, tex)
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, DOTS, DOTS, gl.RED, gl.FLOAT, data)
         last = { w, tick, x, z }
       }
@@ -142,7 +142,7 @@ export function tread(gl: GL) {
     bind(p: Pass) {
       if (!p.at('tread')) return
       bindTexture(gl, 13, tex)
-      gl.uniform1i(p.at('tread'), 13)
+      p.int('tread', 13)
     },
     dispose() { gl.deleteTexture(tex) },
   }

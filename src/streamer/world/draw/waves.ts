@@ -4,6 +4,7 @@ import { AIR } from './light'
 import { FOAM, FOAMS_WITHIN } from './foam'
 import { FINER } from './paintwork'
 import { COMMON } from './shade'
+import { UNDERSKY } from './undersky'
 
 export const WATER_VERTEX = `
 ${AIR}
@@ -67,6 +68,7 @@ uniform sampler2D bed, floors;
 uniform float ends;
 out vec4 color;
 ${COMMON}
+${UNDERSKY}
 ${FOAM}
 float hash(vec2 p){ return fract(sin(dot(mod(p,289.),vec2(12.9898,78.233)))*43758.5453); }
 /** How the surface leans, from two swells that cross and a chop that runs with the wind or the river. */
@@ -202,9 +204,25 @@ void main(){
   float left=before(P);
   if(left<0.) c=bare;
   if(left<0.&&dropped(vec3(P.x,0.,P.z),left)>0.) { color=vec4(packed(SHEET/film.x),SOLID); return; }
+#if AS_TRASH
+  // From high above it has no straight edge and no corner: banks of the clouds that lie round it (sky.ts) come in over what is not made yet.
+  float above_=smoothstep(25.,90.,eye.y-P.y), bank=99.;
+  if(ends>0.&&above_>0.){
+    vec3 far_=blots(P.xz/310.+time*.0003), near_=blots(P.zx/83.-time*.0007);
+    bank=170.-length(max(abs(P.xz)-(ends-170.),0.))-above_*(24.+130.*smoothstep(.35,.75,far_.r*.65+near_.g*.35)+18.*(near_.b-.5));
+  }
+#endif
   float reach=min(far,mix(far,shadeTo.w*.8,.5));
   c=mix(c,hazy(c,reach,way,P.y),.8);
   c=mix(c,airAt(vec3(way.x,.01,way.z)),smoothstep(500.,4000.,far)*.8);
+#if AS_TRASH
+  if(bank<30.){
+    vec3 lit, dim, air;
+    clouded(way,lit,dim,air);
+    // Where they begin they are thick and white.
+    c=mix(undersky(airAt(way),way,sizes.z*1.2,lit,dim)+lit*.25*smoothstep(-24.,2.,bank)*smoothstep(0.,.22,-way.y),c,smoothstep(0.,30.,bank));
+  }
+#endif
 #ifdef BAY
   // Against the light, and through the side that is in the shade, one sees who comes with a great one, and from behind it is water like all the other; up the sand it ends in threads.
   float rag=fade(3.,1.,off_), ends_=smoothstep(.0,.3,how.z+.5-.95*lace-.25*(dots-.5))*(1.-smoothstep(.42,.62,P.y+.3*(lace-.5)));

@@ -198,10 +198,9 @@ export function ground(gl: GL, w: World) {
         const where = p.at(name)
         if (!where) return
         bindTexture(gl, slot + i, tex)
-        gl.uniform1i(where, slot + i)
+        p.int(name, slot + i)
       })
-      const where = p.at('holes')
-      if (where) gl.uniform1i(where, +holes)
+      p.int('holes', +holes)
     },
     draw(see: Planes, eye: V3, cost: Counted) {
       let n = 0
