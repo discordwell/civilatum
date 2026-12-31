@@ -118,6 +118,8 @@ export function worth(): Worth | null {
   if (hasTheStage(m.s) || storyOf(m.s)?.show) return null
   const first = firstOf(m.s), anew = !!first?.on && said < 0
   if (first?.on && tick - (first.woke || tick) < LEARNS) return null
+  // On the page of its own half of the island is still on its way, and with it whoever knows that he is new: he was asked in his seventh second all the same (another stranger, 2026-12-31).
+  if (m.w?.map.places.some((p) => p.later)) return null
   if (now && tick - now.tick < SAYS) return now.worth
   now = null
   // In the climb he remembers what was before it, and that was then.
