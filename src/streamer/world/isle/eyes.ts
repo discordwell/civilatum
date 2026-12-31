@@ -1,6 +1,7 @@
 import { sunk } from '../hats/works/sea'
 import { filled, past, sightOf } from '../ride/sight'
 import { clamp, smooth } from '../../deadwatch/ending/mesh'
+import { waterAt } from '../ride/water'
 import type { Eye, State, V3, World } from '../types'
 import { between, stand } from './antics'
 import { justThere } from './lift'
@@ -82,19 +83,20 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
   return here.at && { ...own, at: here.at, aim: between(at, there.at), up: [0, 1, 0], wide: 0.9, on: at }
 }
 
-/** So deep his face is under and only the bowl looks out: then the eye goes down after him; and up again a little before his face does. */
-const DIVES = 3.9, RISES = 3.5
+/** So deep the cheese is under, and the water is about to come to his face: then the eye goes down after him, and up again a little before that. From above his face had been a grey ghost under the water for as
+ * long as it takes to go down a flat shore; from below he is in one piece, whatever of him is still out (draw/paint.ts). */
+const DIVES = 2.45, RISES = 2.15
 /** So near to the water's skin no eye stays, over it or under it: half of the picture would be on either side, and the edge of the water across his face. */
 const SKIN = 0.35
 /** So much water the eye wants over the ground, or it looks out of the sand. */
-const ROOM = 1.5
+const ROOM = 1.35
 const dives = new WeakMap<State, { tick: number; since: number; under: boolean; near: number }>()
 /** Down on the ground of the sea it is down there with him, and he looms before the light from above. It goes under from one picture to the next, and only where there is water for it: on a steep
  * shore it had gone after him through the rock (2026-12-31). */
 function deepEye(w: World, s: State, own: Eye, deep: number): Eye {
   const him = s.ride.at, level = him[1] + deep
   const at = (k: number): V3 => [him[0] + (own.at[0] - him[0]) * k, own.at[1], him[2] + (own.at[2] - him[2]) * k]
-  const ground = (k: number): number => w.solid.under(at(k)[0], level, at(k)[2])?.y ?? -Infinity
+  const ground = (k: number): number => w.solid.under(at(k)[0], Math.max(level, own.at[1]) + 1, at(k)[2])?.y ?? -Infinity
   // As far behind him as there is water all the way.
   let room = 0.4
   while (room < 1 && ground(room + 0.1) < level - ROOM) room += 0.1
@@ -108,7 +110,7 @@ function deepEye(w: World, s: State, own: Eye, deep: number): Eye {
     // As he goes down it comes down to the water, but not into the shore behind him.
     const shore = w.solid.under(...own.at)?.y ?? -Infinity
     const low = Math.max(level + SKIN, Math.min(own.at[1], Math.max(level + 0.6, shore + 1.2)))
-    return { ...own, at: [own.at[0], own.at[1] + (low - own.at[1]) * clamp((deep - 1.8) / 1.4), own.at[2]] }
+    return { ...own, at: [own.at[0], own.at[1] + (low - own.at[1]) * clamp((deep - 1) / 1.2), own.at[2]] }
   }
   const lies = Math.min(level - 0.9, Math.max(own.at[1], ground(me.near) + 0.6, him[1] + 1)), sinks = smooth((s.tick - me.since) / 40)
   const [x, , z] = at(me.near)
@@ -121,5 +123,8 @@ export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
   if (held) return held
   if (card > 0) return wider(w, s, own, card)
   const deep = s.fall ? 0 : sunk(s)
-  return deep > 1.8 ? deepEye(w, s, own, deep) : null
+  if (deep > 1) return deepEye(w, s, own, deep)
+  // He has fallen over down there and comes up without his bowl: the eye is over the water at once, and does not lie in its skin.
+  const me = s.fall && dives.get(s), level = me && s.tick - me.tick < 400 ? waterAt(w, s.fall!.him.at[0], s.fall!.him.at[2]) : null
+  return level !== null && own.at[1] < level + 0.7 ? { ...own, at: [own.at[0], level + 0.7, own.at[2]] } : null
 }

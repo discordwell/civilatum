@@ -16,6 +16,7 @@ import { ROWS } from './old'
 import { BEST, easing } from './pace'
 import { below, cropped } from './pools'
 import { rushing, type Rush } from './rush'
+import { drowned } from '../ride/water'
 import { shadows, TEXELS } from './shadows'
 import { FAR, OVER, PLAINER, type Counted, type Much } from './still'
 import { grows, middle } from './tufts'
@@ -193,22 +194,31 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.troupe.show(set.toy, (q) => begin(q, p.n), false, cost, { everybody: true })
     }
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-    const { ground } = k.map!
+    const { ground } = k.map!, below = drowned(k.map!.w, s, view.at)
     // In the black room there is no sea, and no grass: they are a mile below it.
-    if (!wires) {
+    const sea = (): void => {
+      if (wires) return
       begin(set.water)
       gl.uniform1f(set.water.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, set.water, s)
       ground.bind(set.water, 4)
       ground.flood(cost)
     }
+    // From below the sea hides whatever stands over it, but not him, whose head is still out: how far off it is it says only when he is there (at the end).
+    if (!below) sea()
     heaven(set, begin, view)
-    k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
+    if (below) {
+      gl.depthMask(false)
+      sea()
+    }
+    const bay = (far = false): void => k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
       begin(p)
       gl.uniform1f(p.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, p, s)
       ground.bind(p, 4)
-    }, cost)
+    }, cost, far)
+    bay()
+    gl.depthMask(true)
     if (screen === k.screen) k.pools.draw(style, k.cuts.busy(), begin, view, width, height, s, cost)
     if (meadow) for (const part of [null, ...pieces]) for (const p of [set.grass, fine ? set.flowers : null]) if (p) {
       begin(p, part?.n)
@@ -245,6 +255,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP)
       k.skin.pale(set.skin, begin, view, height, cost)
       gl.disable(gl.STENCIL_TEST)
+    }
+    if (below) {
+      gl.colorMask(false, false, false, false)
+      sea()
+      bay(true)
+      gl.colorMask(true, true, true, true)
     }
     if (set.motes && fine > 1) {
       begin(set.motes)

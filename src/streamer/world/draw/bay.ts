@@ -38,8 +38,8 @@ export function bays(gl: GL, w: World) {
     /** Both of its programs in this style, for whoever wants to know whether the card takes them (kit.ts). */
     tries(style: Style) { if (bay) for (const cut of [false, true]) of(style, cut) },
     *load(): Generator<void> { finish() },
-    /** `begin` gives a program what they all get. */
-    draw(s: State, cut: boolean, see: Planes, begin: (p: Pass) => void, cost: Counted) {
+    /** `begin` gives a program what they all get. `far`: only how far off it is, no colour. */
+    draw(s: State, cut: boolean, see: Planes, begin: (p: Pass) => void, cost: Counted, far = false) {
       if (!bay || !seesBox(see, [bay.box[0], -2, bay.box[1]], [bay.box[2], 5, bay.box[3]])) return
       finish()
       const p = of(worn, cut)
@@ -47,7 +47,7 @@ export function bays(gl: GL, w: World) {
       gl.uniform4f(p.at('bayNow'), ...bay.numbers(s))
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-      gl.colorMask(true, true, true, false)
+      gl.colorMask(!far, !far, !far, false)
       gl.bindVertexArray(vao)
       gl.drawElements(gl.TRIANGLES, many, gl.UNSIGNED_SHORT, 0)
       gl.bindVertexArray(null)
