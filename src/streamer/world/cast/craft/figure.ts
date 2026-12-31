@@ -7,7 +7,7 @@
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, turn, warp, type Coat, type Flat, type Folds, type Lump, type Mesh, type Sheet } from './clay'
-import { COATED, plant, type Planted } from './plant'
+import { COATED, leaves, plant, type Leaf, type Planted } from './plant'
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
@@ -43,6 +43,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   lumps?: readonly Lump<B>[]
   /** What grows on its lumps, one layer over the other. */
   grows?: readonly Planted[]
+  /** Or leaf by leaf, set by hand: the feathers of a wing, lashes. */
+  leaves?: readonly Leaf[]
   /** How far its lumps run into each other, in metres. */
   soft?: number
   /** Added to how far one is from the skin: dents and folds. */
@@ -161,6 +163,7 @@ function other<B extends string, P extends string>(s: Skin<B, P>): Skin<B, P> {
       ...g, way: (p: V3, n: V3) => flip(g.way(flip(p), flip(n))), where: g.where && ((p: V3, n: V3) => g.where!(flip(p), flip(n))),
       ...Object.fromEntries((['long', 'wide', 'lift', 'curl'] as const).map((k) => { const v = g[k]; return [k, typeof v === 'function' ? (p: V3) => v(flip(p)) : v] })),
     } as Planted)),
+    leaves: s.leaves?.map((l) => { const { path, out } = l; return { ...l, path: (t: number) => flip(path(t)), out: typeof out === 'function' ? (t: number) => flip(out(t)) : flip(out) } }),
     line: s.line && { ...s.line, path: (t) => flip(s.line!.path(t)), flat: s.line.flat && ((t) => flip(s.line!.flat!(t))) },
     lathe: s.lathe && { ...s.lathe, at: flip(s.lathe.at), axis: flip(s.lathe.axis) },
     sheet: s.sheet && { ...s.sheet, at: flip(s.sheet.at), out: flip(s.sheet.out), up: s.sheet.up && flip(s.sheet.up), outline: s.sheet.outline.map(([x, y]) => [-x, y] as const).reverse() },
@@ -207,6 +210,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     const grows = shape && level !== AFAR ? one.grows?.filter((g) => !g.near || level >= g.near) ?? [] : []
     if (shape) yield* melt(heap, shape, it.cell * (one.cell ?? 1) * COARSER[level]!, grows.length ? { ...coat, marks: (p) => { const m = [...coat.marks(p)]; m[1] = COATED; return m } } : coat, one.grows?.[0]?.way)
     for (const g of grows) yield* plant(heap, shape!, g, level, coat)
+    if (one.leaves) leaves(heap, one.leaves, level, boneOf(own), coat)
     if (one.limb) limb(heap, one.limb.bones.map(boneOf) as unknown as readonly [number, number, number], one.limb.long, one.limb.r, [4, 9, 18, 4][level]!, sides(18), coat, one.limb.flush)
     if (one.line) {
       const { path, r, steps, closed } = one.line

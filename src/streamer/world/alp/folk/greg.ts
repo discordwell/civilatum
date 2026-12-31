@@ -4,6 +4,7 @@ import { Shape, through, type Lump } from '../../cast/craft/clay'
 import { figure, show, type Mien, type Skin } from '../../cast/craft/figure'
 import type { Planted } from '../../cast/craft/plant'
 import { at, sized } from '../../cast/paint'
+import { eyeOf, hinge, opens, spun, type Eye } from './eyes'
 
 // Greg. The same as on the island (cast/figures/ox.ts): red-brown, a white blaze, a brass ring, a tuft between his horns, his eyes half shut. There he is a toy, here he is an ox. He lies in the grass with his
 // legs under him, his head up, and looks along +x: 34 metres of him, 19 high at his withers, and the origin is the ground under his middle. His tail lies behind him on a bank (greg.bed), and there one gets up.
@@ -150,31 +151,9 @@ const blaze = (p: V3): number => {
 const horn = through([[0.75, -0.75, 1.1], [0.35, -0.35, 2.6], [0.25, 0.15, 4.1], [0.75, 1.2, 5.5], [1.75, 2.75, 6.1], [2.7, 4.4, 5.9]])
 const hairAt = (p: V3): number => { const [a, , c] = inHead(p), e = Math.hypot(a - EYE.a, (Math.abs(c) - EYE.c) * 0.3); return e < 1 ? 0.7 : 1 }
 
-/** His eyes lie at the sides of his head and look ahead a little. A lid is a piece of a ball that turns about the line from one corner of the eye to the other. */
-const eye = (k: 1 | -1): S[] => {
-  const o = H(EYE.a, EYE.b, EYE.c * k), out = unit(dirIn(HEAD, [0.42, 0.2, 1 * k])), e = k > 0 ? 'R' : 'L', lid = `lid${e}` as Bone
-  const axis = lidAxis(k), x = unit(cross(Math.abs(axis[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], axis)), z = cross(x, axis)
-  const angle = (v: V3): number => Math.atan2(dot(v, z), dot(v, x)), ahead = angle(out), up = Math.sign(Math.sin(angle(add(out, HEAD.y, 0.5)) - ahead)) || 1
-  const ball = (r: number): readonly (readonly [number, number])[] => Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI; return [-Math.cos(a) * r, Math.sin(a) * r] as const })
-  const arc = (from: number, to: number): readonly [number, number] => (up > 0 ? [ahead + from, ahead + to] : [ahead - to, ahead - from])
-  const rim = (a: number, r: number) => (t: number): V3 => { const w = (0.06 + 0.88 * t) * Math.PI, s = Math.sin(w) * r, b = ahead + up * a; return add(add(o, axis, -Math.cos(w) * r), add(mul(x, Math.cos(b)), z, Math.sin(b)), s) }
-  const lashes = Array.from({ length: 15 }, (_, i): S => {
-    const t = 0.14 + 0.72 * (i / 14), p = rim(OPEN, EYE.r * 1.13)(t), n = unit(sub(p, o)), a = add(mul(n, 1), axis, (t - 0.5) * 1.1)
-    return { stuff: 'coat', paint: 'dark', bone: lid, near: 1, line: { path: (u) => add(add(p, a, (0.5 + 0.12 * ((i * 7) % 3)) * u), HEAD.y, -0.42 * u + 0.3 * u * u), r: (u) => 0.024 * (1 - 0.8 * u), steps: 5, sides: 4 } }
-  })
-  return [
-    { stuff: 'eyeball', paint: ['iris', 'dark'], bone: 'head', worn: 1, bead: { at: o, r: EYE.r, out } },
-    { stuff: 'hide', paint: 'hide', bone: lid, lathe: { at: o, axis, rows: ball(EYE.r * 1.1), sides: 20, arc: arc(OPEN, 2.9) } },
-    { stuff: 'hide', paint: 'hide', bone: 'head', lathe: { at: o, axis, rows: ball(EYE.r * 1.09), sides: 16, arc: arc(-2.7, -0.62) } },
-    // Their wet edges.
-    { stuff: 'flesh', paint: 'dark', bone: lid, worn: 0.8, band: () => 7, line: { path: rim(OPEN, EYE.r * 1.09), r: 0.075, steps: 20, sides: 6 } },
-    { stuff: 'flesh', paint: 'dark', bone: 'head', worn: 1, band: () => 7, line: { path: rim(-0.62, EYE.r * 1.07), r: 0.07, steps: 20, sides: 6 } },
-    ...lashes,
-  ]
-}
-/** So far above the middle of his eye its lid ends as he was made: he is half asleep. */
-const OPEN = 0.3
-function lidAxis(k: 1 | -1): V3 { const out = unit(dirIn(HEAD, [0.42, 0.2, 1 * k])), a = dirIn(HEAD, [1, -0.12, 0]); return unit(add(a, out, -dot(a, out))) }
+/** His eyes lie at the sides of his head and look ahead a little; he is half asleep. */
+const eyeAt = (k: 1 | -1): Eye => ({ at: H(EYE.a, EYE.b, EYE.c * k), r: EYE.r, out: dirIn(HEAD, [0.42, 0.2, k]), corner: dirIn(HEAD, [1, -0.12, 0]), high: 0.3, low: 0.62 })
+const eye = (k: 1 | -1): S[] => eyeOf<Bone, Paint>(eyeAt(k), HEAD.y, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'tip', skin: 'hide', edge: 'tip', stuff: 'hide', pupil: 1, lashes: 0.95 })
 
 const ear = (k: 1 | -1): S => ({
   stuff: 'hide', paint: ['hide', 'cream'], bone: k > 0 ? 'earR' : 'earL', cell: 0.4, soft: 0.3, patch: (p) => { const [a, , c] = inHead(p); return Math.abs(c) > 2.5 && a > 1.32 ? -1 : 1 },
@@ -251,7 +230,7 @@ const strap: S[] = [
 
 export const GREG = figure({
   id: 'greg', cell: 0.56, reach: 24, alp: true, deep: 7, bones: REST,
-  paints: { hide: 0x8c4a2b, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xd9b98c, nose: 0xb07468, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0xc79a3c, leather: 0x6d4022, iris: 0x4a2810 },
+  paints: { hide: 0x8c4a2b, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xd9b98c, nose: 0xb07468, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0xc79a3c, leather: 0x6d4022, iris: 0x7a4418 },
   skins: [
     { stuff: 'hide', paint: ['hide', 'cream'], bone: 'body', soft: 1.6, lumps: trunk, rough: ribs, patch: (p) => p[1] - 3 - 0.5 * Math.sin(p[0] * 0.9) - 3 * smooth((p[0] - 8) / 3) * smooth((4 - Math.abs(p[2])) / 3), grows: pelt },
     ...leg(LEGS.hindR, -0.15), ...leg(LEGS.hindL, 0.15), ...leg(LEGS.foreR, Math.PI - 0.15), ...leg(LEGS.foreL, -0.05),
@@ -284,11 +263,6 @@ export interface GregPose {
   /** His ring, how far it swings. */
   ring?: number
 }
-/** A frame turned about an axis of its own. */
-export function spun(f: Frame, axis: V3, a: number): Frame {
-  const c = Math.cos(a), s = Math.sin(a), r = (v: V3): V3 => add(add(mul(v, c), cross(axis, v), s), axis, dot(axis, v) * (1 - c))
-  return { o: f.o, x: dirIn(f, r([1, 0, 0])), y: dirIn(f, r([0, 1, 0])), z: dirIn(f, r([0, 0, 1])) }
-}
 const from = (f: Frame, a: Bone, b: Bone, yaw = 0, pitch = 0, roll = 0): Frame => at(f, sub(REST[b], REST[a]), yaw, pitch, roll)
 
 /** Returns his head and the frame of his neck, for whatever hangs there. */
@@ -308,13 +282,10 @@ export function drawGreg(s: Sink, f: Frame, p: GregPose): { head: Frame; neck: F
   b.earR = from(head, 'head', 'earR', -0.55 * (p.earR ?? 0), 0.3 * hang, 0)
   b.earL = from(head, 'head', 'earL', 0.55 * (p.earL ?? 0), -0.3 * hang, 0)
   const shut = Math.max(lids, blink(now * 0.7, 5))
-  for (const k of [1, -1] as const) b[k > 0 ? 'lidR' : 'lidL'] = spun(from(head, 'head', k > 0 ? 'lidR' : 'lidL'), lidAxis(k), LID[k] * (0.5 - shut) * 1.7)
+  for (const k of [1, -1] as const) b[k > 0 ? 'lidR' : 'lidL'] = spun(from(head, 'head', k > 0 ? 'lidR' : 'lidL'), hinge(eyeAt(k)), opens(eyeAt(k), HEAD.y) * (0.5 - shut) * 1.7)
   let t = (b.tail1 = from(f, 'body', 'tail1', 0, 0, 0))
   for (const [i, n] of (['tail2', 'tail3', 'tail4', 'tail5'] as const).entries()) t = b[n] = from(t, `tail${i + 1}` as Bone, n, -swing * 0.12 * i, 0, -(p.tail ?? 0) * 0.16 * i)
   const mien: Mien = { shut, gaze: [p.left ?? 0, p.up ?? 0], seed: 3 }
   show(s, GREG, b, mien)
   return { head, neck: b.neck1 }
 }
-/** Which way a lid turns to open. */
-const LID = { 1: lidWay(1), [-1]: lidWay(-1) } as Record<1 | -1, number>
-function lidWay(k: 1 | -1): number { const out = unit(dirIn(HEAD, [0.42, 0.2, 1 * k])); return Math.sign(dot(cross(lidAxis(k), out), HEAD.y)) || 1 }

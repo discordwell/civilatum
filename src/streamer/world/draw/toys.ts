@@ -197,6 +197,11 @@ void main(){
   vec3 n=N/max(length(N),1e-6), way=P-eye;
   float far=length(way);
   way/=max(far,.001);
+#if AS_ALP
+  // A hair has no back: seen from there it looks to the side.
+  if(K>=Hide&&K<Flesh&&marks_.y<8.){ float b_=dot(n,way); if(b_>0.) n=normalize(n-way*b_*1.02); }
+  else
+#endif
   if(!gl_FrontFacing&&dot(n,way)>0.) n=-n;
   // A bubble is as round as can be, however coarse its net: that is only the box it lies in. film_: where on it one looks, from -1 to 1 across and up, and how much of it a pixel is.
   vec3 film_=vec3(0.);

@@ -101,3 +101,35 @@ export function* plant(into: Heap, shape: Shape, how: Planted, level: number, co
     }
   }
 }
+
+/** One that is set by hand and does not follow a skin: a feather of a wing or a tail, a lash, a whisker. */
+export interface Leaf {
+  /** Its shaft, from root to tip. */
+  path(t: number): V3
+  /** Which way its face looks. */
+  out: V3 | ((t: number) => V3)
+  wide: number
+  leaf?: readonly number[]
+  shaft?: boolean
+  round?: number
+  root?: number
+}
+export function leaves(into: Heap, all: readonly Leaf[], level: number, bone: number, coat: Coat): void {
+  all.forEach(({ path, out, wide, leaf = [0.42, 0.86, 1, 0.8, 0.3], shaft, round = 0.5, root = 0.7 }, i) => {
+    const shape = level ? leaf : [leaf[0]!, leaf[leaf.length >> 1]!, leaf.at(-1)!], rows = shape.length, first = into.next, own = roll(i, 8), cols = shaft ? 3 : 2
+    for (let j = 0; j < rows; j++) {
+      const t = j / (rows - 1), o = path(t), way = add(path(Math.min(1, t + 0.02)), path(Math.max(0, t - 0.02)), -1), up = typeof out === 'function' ? out(t) : out
+      const go = unit(way), n = unit(add(up, go, -dot(up, go))), s = cross(n, go), half = wide * shape[j]!, marks = [...coat.marks(o)]
+      marks[1] = Math.min(8, wide)
+      const put = (x: number): void => into.corner(add(add(o, s, half * x), n, shaft ? -0.16 * wide * Math.abs(x) : 0), unit(add(add(n, s, x * round), go, 0.12)), [bone], [1], coat, [x, t, own], marks, root + (0.99 - root) * Math.min(1, t * 1.6))
+      if (half) for (let c = 0; c < cols; c++) put((c / (cols - 1)) * 2 - 1)
+      else put(0)
+      const b = first + j * cols
+      if (j) for (let c = 0; c < cols - 1; c++) {
+        const a = b - cols + c
+        if (half) into.ix.push(a, a + 1, b + c, a + 1, b + c + 1, b + c)
+        else into.ix.push(a, a + 1, b)
+      }
+    }
+  })
+}

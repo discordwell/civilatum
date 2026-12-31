@@ -3,7 +3,7 @@
 //
 // What grows on a skin is planted there, leaf by leaf (cast/craft/plant.ts). There W says where on its own leaf a point is: x from side to side, -1 to 1, y from root to tip, 0 to 1, z which one
 // of all of them it is; and in place of a seam stands half its width in metres. On the skin below stands 8.5 (COATED), and it is dark there; 9, and nothing grows on it from so far away.
-// `worn` is: hide, coat: how long and tousled, 0 to 1 · feather: how wide the seam of its second paint is, 0 to 1; less than nothing: it shimmers, from its second paint to its third ·
+// `worn` is: hide, coat: how long and tousled, 0 to 1 · feather: how wide the seam of its second paint is, 0 to 1; less than nothing: black that shimmers green and violet ·
 // flesh: how wet, 0 to 1 · hoof: how far on the way from its first paint to its second · eyeball: 0 a round pupil, 1 a level one, 2 an upright one.
 
 /** Before \`main\`, after what the odd ones brought (oddstuff.ts). */
@@ -122,11 +122,12 @@ export const COAT_STUFFS = `
       // How far it is to its rim, and to the round of its end.
       float rim_=1.-max(ax,length(vec2(ax*.9,max(y-.62,0.)*2.5)));
       float torn=step(.86,g)*smoothstep(.34,.02,rim_);
-      if(rim_+.05*(g-.5)*seen<0.||torn*seen>.6) cover=1.-seen*step(rim_,.3);
+      // Its edge is of single barbs, and thin.
+      cover=mix(1.,smoothstep(-.02,.1,rim_-.1*g)*(1.-torn),seen);
       if(worn<0.){
         // Black, and in the light green, and from the side violet.
         float look_=sat(dot(n,-way)), hue=sat(1.25*look_-.12+.5*(h-.5)+.25*(y-.5));
-        c=mix(lin(C),lin(B),smoothstep(.25,.8,hue))*(.5+.7*pow(max(1.-abs(look_-.62)*1.5,0.),2.))*(.8+.4*h)+c*.35;
+        c=c*.6+mix(vec3(.075,.012,.15),vec3(.006,.14,.075),smoothstep(.2,.75,hue))*(.35+1.1*pow(max(1.-abs(look_-.62)*1.5,0.),2.))*(.75+.5*h);
         shine=.75; tight=20.; mirror_=.35;
       }else{
         float lace=smoothstep(worn*.9+.02,worn*.9-.06,rim_)*step(.01,worn);
@@ -140,10 +141,10 @@ export const COAT_STUFFS = `
       c*=mix(1.,(.84+.24*g)*(1.08-.9*f*f),seen);
       c=mix(c,mix(c*1.5+.05,vec3(.82,.72,.5),.35),shaft_*.55);
       // Fluff where it comes out, and dark below the one before.
-      c*=mix(.5,1.05,smoothstep(.02,.5,y));
+      c*=mix(.68,1.04,smoothstep(.02,.5,y));
       vec3 side_=cross(n,along_);
-      n=normalize(n+side_*(sign(x)*f*.5*seen+(h-.5)*.34)+along_*(.35*(y-.55)+f*.35*seen));
-      open*=mix(.55,1.,smoothstep(0.,.45,y));
+      n=normalize(n+side_*(sign(x)*f*.45*seen+(h-.5)*.24)+along_*(.24*(y-.55)+f*.3*seen));
+      open*=mix(.7,1.,smoothstep(0.,.45,y));
       combed_=.12; thin_=.7*smoothstep(.15,.8,y);
     }else if(marks_.y<8.8){ c*=.62+.2*nap.r; open*=.7; }
     else{ c*=.84+.26*nap.r; rough_=.25; wavy=.2; thin_=.2; }
@@ -171,11 +172,14 @@ export const COAT_STUFFS = `
     // It grows a ring a month, is worn at its end, and a little light goes into it.
     soft=.45; shine=.55; tight=26.; mirror_=.42;
     vec4 fibre=brushed(vec2(atan(W.z,W.x+1e-5)*.8,W.y*.16)+.3,px);
-    float ring_=.5+.5*sin(W.y*23.+3.*tuft.r+1.5*sin(W.y*7.));
+    // Rings as it grew them; or plates of so many metres, one over the next, on the leg of a hen (its seam says how wide).
+    float plate=marks_.y<8.?fract(W.y/marks_.y+.12*sin(atan(W.z,W.x+1e-5)*2.)):0.;
+    float ring_=marks_.y<8.?plate:.5+.5*sin(W.y*23.+3.*tuft.r+1.5*sin(W.y*7.));
     c=mix(c,lin(B),sat(worn+.25*(fibre.r-.5)));
     c*=(.8+.34*fibre.r)*(.93+.12*ring_*fine);
     glint=.45+.55*fibre.b; rough_=.1; wavy=.05;
-    relief=.006*size_*ring_;
+    if(marks_.y<8.){ float seen=1.-smoothstep(.15,.5,px/marks_.y); c*=mix(1.,.62+.5*smoothstep(0.,.3,plate)-.12*plate,seen); n=normalize(n+along_*(plate-.4)*.5*seen); }
+    else relief=.006*size_*ring_;
   }else if(K==Eyeball){
     // Under a drop of water that is the front of it lies the iris, a hollow with folds in it; the light that falls in above comes to rest at its lower side.
     soft=.2; shine=2.6; tight=700.; mirror_=1.; napped=0.;
@@ -185,7 +189,7 @@ export const COAT_STUFFS = `
     q+=.13*vec2(dot(way,normalize(cross(vec3(0.,1.,0.),N)+1e-4)),-dot(way,vec3(0.,1.,0.)))*step(0.,W.z);
     float r=length(q), a=atan(q.y,q.x+1e-5), big=worn>.5&&worn<1.5?.78:.8;
     float fold_=brushed(vec2(a*1.6,r*.22)+.1,px*2.).r, fold2=brushed(vec2(a*4.1,r*.3)+.6,px*4.).b;
-    vec3 iris=lin(A)*(.55+.9*fold_)*(.7+.6*fold2);
+    vec3 iris=lin(A)*(.75+.9*fold_)*(.75+.6*fold2);
     iris*=mix(1.35,.5,smoothstep(.2,big,r));
     iris+=lin(A)*vec3(1.2,1.05,.7)*sat(-q.y*1.7+.05)*(1.-smoothstep(big*.75,big,r))*.9*(glow*.4+.2);
     float wide=f0.y, pupil=worn<.5?r-(.30+.16*wide):worn<1.5?length(max(abs(q)-vec2(.36,.05+.08*wide),0.))-(.1+.05*wide):length(vec2(max(abs(q.y)-.1,0.)*.5,q.x)*vec2(1.,1.))-mix(.10,.36,wide)*sqrt(max(1.-q.y*q.y/.42,0.));
@@ -195,7 +199,7 @@ export const COAT_STUFFS = `
     c=mix(iris,white_,smoothstep(big-.05,big+.06,r));
     c*=1.-.75*exp(-sq((r-big)/.075));
     // Its lid shades it.
-    c*=mix(1.,.38,smoothstep(-.25,.5,W.y+f0.x*.7));
+    c*=mix(1.,.42,smoothstep(.05,.75,W.y+f0.x*.7));
     open=1.;
 #endif`
 
