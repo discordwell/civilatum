@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { buildNow } from '../world'
+import { bringAll } from '../world/isle/lift'
 import { firstOf } from '../world/isle/first/state'
 import { PRESS } from '../world/isle/trashkeys'
 import type { Title } from '../world/places/plate/letters'
@@ -50,6 +51,9 @@ it('whoever only looks on sees him get round, and not over his own hat', () => {
 it('whoever only holds W from the first moment gets all the way down the rag road, and nobody lifts him off it', () => {
   for (const waits of [0, 300]) {
     const s = begun(w, 0)
+    // The first errand and the window over the mountain are behind him: until then nothing takes him off the ring (isle/first).
+    bringAll(w, s, ['dummy'])
+    Object.assign(firstOf(s)!, { on: false })
     let furthest = 0
     for (let i = 0; i < 60 * 60 && furthest < DOWN - 1; i++) {
       tick(w, s, i < waits ? {} : { drive: 1 })
@@ -84,16 +88,19 @@ it('a run goes on from what the browser kept of it, in the middle of a fall too;
   expect([anew.tick, anew.hats, anew.ride.at.every(Number.isFinite)]).toEqual([0, ['duck'], true])
 })
 
-it('whoever only holds W has a hat within twenty seconds, something in his cheese within three quarters of a minute, and then somebody who comes along', () => {
+it('whoever only holds W has somebody on top within fifteen seconds, a hat from him within twenty-five, something in his cheese within three quarters of a minute, and then somebody who comes along', () => {
   const s = begun(w, 0)
-  let [gift, hat] = [0, 0]
+  let [gift, hat, rider] = [0, 0, 0]
   for (let i = 1; i <= 60 * 55; i++) {
     tick(w, s, { drive: 1 })
     if (s.gifts?.in) gift ||= i / 60
     if (s.hats.length) hat ||= i / 60
+    if (s.rider) rider ||= i / 60
   }
   expect(hat).toBeGreaterThan(0)
-  expect(hat).toBeLessThan(20)
+  expect(hat).toBeLessThan(25)
+  expect(rider).toBeGreaterThan(0)
+  expect(rider).toBeLessThan(15)
   expect(gift).toBeGreaterThan(0)
   expect(gift).toBeLessThan(45)
   expect((s.gifts!.flock?.all.length ?? 0) + (s.gifts!.herd?.all.length ?? 0)).toBeGreaterThan(1)

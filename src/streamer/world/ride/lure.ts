@@ -143,9 +143,9 @@ export function led(w: World, s: State, r: Wheel): number {
   // A toy has him: no road pulls him out of its mouth.
   if (r.drawn?.was && offered(s, r) < Infinity) return 0
   if (s.tick % 10 === 0 && !r.back) {
-    // He has not steered, and is off it all the same: the ox that lies there had thrown whoever held W alone out into the meadow, and on he had gone, into the sea (2026-12-31).
+    // He has not steered, and is off the ring road all the same: the ox that lies there had thrown whoever held W alone out into the meadow, and on he had gone, into the sea (2026-12-31).
     const road = s.tick - (r.meant ?? -1e6) < T.idle ? null : roadAt(w, r, aim)
-    if (road) r.onward = farther(road, r.at, T.back)
+    if (road) r.onward = road.p === w.ways.ring?.points ? farther(road, r.at, T.back) : undefined
     else if (r.onward) [r.back, r.onward] = [r.meant !== undefined && s.tick - r.meant < T.idle ? undefined : r.onward, undefined]
   }
   if (r.back) {
