@@ -47,7 +47,7 @@ function paint(x: number, z: number, _y: number, steep: number): Paint | null {
 }
 export const ground = { land, paint }
 /** Up its back: trodden by whoever goes up there to see to the roof. */
-export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[41, -160], [16, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
+export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[36, -160], [15, -158], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
 
 /** Its sides are laid of stones without mortar, the largest below, course upon course, and between them grows what always grows there. */
 export function* wedge(site: Site): Generator<void, void, void> {

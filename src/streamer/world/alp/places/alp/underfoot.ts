@@ -148,7 +148,7 @@ function stick(site: Site, s0: number): void {
 }
 /** The short way down, as the rain has left it: stones washed clean in its bed, roots that hang out of its walls, and at its end the leap. */
 export function gully(site: Site): void {
-  const from = near(SHORT, 42, -160), to = near(SHORT, 56, -94), leap = near(SHORT, 65, 10)
+  const from = near(SHORT, 36, -158), to = near(SHORT, 56, -94), leap = near(SHORT, 65, 10)
   for (let i = 0; i < 26; i++) {
     const s = from + (to - from) * dice(i * 1.9 + 3), side = dice(i * 3.3) > 0.5 ? 1 : -1, h = on(site, s, side * (3.5 + 1.2 * dice(i * 2.7)), 0, SHORT)
     stone(site, h.at[0], h.at[2], 0.2 + 0.34 * dice(i * 4.1) ** 2, 700 + i * 3, 0.1)
