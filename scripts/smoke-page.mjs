@@ -247,13 +247,10 @@ try {
         await pictures(page, 2)
         // The X of the window lies where the pause was, and the second of two quick taps had shut it again (2026-12-31).
         const pause = await page.locator('[aria-label=Pause]').boundingBox(), there = { id: 2, x: pause.x + pause.width / 2, y: pause.y + pause.height / 2 }
-        for (let i = 0; i < 2; i++) {
-          await touch('touchStart', stick, there)
-          await touch('touchEnd', there)
-        }
-        await pictures(page, 4)
-        if (!(await page.locator('[role=dialog]').count())) fail('two quick taps on the pause open it and shut it again')
-        await page.waitForTimeout(700)
+        // All at once: whoever waits for a slow page's answer in between taps no longer quickly.
+        await Promise.all([touch('touchStart', stick, there), touch('touchEnd', there), touch('touchStart', stick, there), touch('touchEnd', there)])
+        await page.locator('[role=dialog]').waitFor({ timeout: 15000 * PATIENCE }).catch(() => fail('two quick taps on the pause open it and shut it again'))
+        await page.waitForTimeout(700 * PATIENCE)
         await second('[role=dialog] [aria-label=Close]')
         if (await page.locator('[role=dialog]').count()) fail('the X does not shut the pause')
         await second('[aria-label=Pause]')
