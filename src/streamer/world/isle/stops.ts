@@ -5,6 +5,7 @@ import type { Actor, State, V3, World } from '../types'
 import { isFree } from './first/feet'
 import { waitsFor } from './first/state'
 import { liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
+import { nobody, sendsNext, type NextMe } from './next'
 import { netOf, nextTo } from './route'
 
 // Nobody gets lost. Whoever has fallen off too often stands at the next corner already, and waves; and whoever was passed by stands by the road again some minutes later, a little ahead of the mouse, wherever that is,
@@ -29,10 +30,13 @@ const roams = (l: Lift, me: LiftMe): boolean => !!l.want && !l.sticks && (!l.roo
 const isLost = (me: LiftMe): boolean => me.rode !== undefined && me.left !== undefined && !me.stop && (me.does === 'walks' || me.does === 'waits')
 
 /** Whoever stands beside a road just now has his sign there. */
-export const stops: Actor<number> = {
+export const stops: Actor<NextMe> = {
   id: 'stops', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
-  begin: () => 0,
-  step(_me, s, w) { bringsBack(w, s) },
+  begin: nobody,
+  step(me, s, w) {
+    sendsNext(me, w, s)
+    bringsBack(w, s)
+  },
   draw(_me, sink, s, shot, w) {
     for (const { id, lift: l } of liftsOf(w)) {
       const stop = meOf(s, id)?.stop

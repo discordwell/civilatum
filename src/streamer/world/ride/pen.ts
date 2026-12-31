@@ -53,9 +53,10 @@ export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], dr
 }
 
 /** He stands, for somebody has just got off, and turns on the spot to where it goes on. Whoever only held W had ridden from there into the box in which she stood now, and stuck in it for three seconds (2026-12-31). */
-export function facesOn(w: World, s: State): void {
+export function facesOn(w: World, s: State, who: V3 | null = null): void {
   const r = s.ride
   if (r.kind !== 'wheel' || r.air || s.fall || s.held || s.auto || s.led || Math.abs(r.v) > 0.4) return
-  const to = openWay(w, bodiesNear(w, s), r, undefined, 0, [10, 6.5])
+  // To whoever waits for him there, if somebody does (isle/next.ts).
+  const to = who ? Math.atan2(r.at[2] - who[2], who[0] - r.at[0]) : openWay(w, bodiesNear(w, s), r, undefined, 0, [10, 6.5])
   if (to !== null) r.yaw = wrap(r.yaw + clamp(wrap(to - r.yaw), -FACES * DT, FACES * DT))
 }

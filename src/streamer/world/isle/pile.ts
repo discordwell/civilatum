@@ -120,7 +120,7 @@ function aims(w: World, s: State, o: Word | null): Aim | null {
   return { id: o.a.id, goal, to: straight ? goal : onTheWay(w, at, goal, AHEAD), straight, far, left: Math.max(0, told > far ? Math.max(far, told - 4) : told), off }
 }
 /** Can one roll straight there: ground all the way, nothing in between, no water? */
-function rolls(w: World, from: V3, to: V3): boolean {
+export function rolls(w: World, from: V3, to: V3): boolean {
   const d = flat(from, to), n = Math.ceil(d / 4)
   let y = from[1]
   for (let i = 1; i < n; i++) {

@@ -13,8 +13,8 @@ import { brought, meOf } from '../lift'
 import { arrives, FIRST_ONE } from './errand'
 import { cues, FIRST, firstOf, had, waitsFor, type First } from './state'
 
-// The first minutes are a little play with a fixed order: he goes through his title, he nearly falls, somebody wants a lift and he brings him home, he has his first hat for it, the window comes over the
-// mountain, a duck sticks in his cheese, Grandma waves, the arrow does something to him. One thing at a time. Each happens where he goes, whichever way that is: whoever does something else than expected gets the
+// The first minutes are a little play with a fixed order: he goes through his title, he nearly falls, somebody wants a lift and he brings him home, he has his first hat for it, Grandma sails down and wants
+// to the sea, the window comes over the mountain, a duck sticks in his cheese, the arrow does something to him. One thing at a time. Each happens where he goes, whichever way that is: whoever does something else than expected gets the
 // same a little later and elsewhere. And whenever nothing has answered him for a while, something comes to him.
 //
 //   state.ts    the order, and whose turn it is       near.ts     he nearly falls

@@ -107,6 +107,8 @@ export interface LiftMe {
   saw?: number
   rode?: number
   full?: number
+  /** Where he got on, the last time. */
+  on?: V3
   /** He has the word: the tag over the picture is about him (pile.ts). */
   word?: boolean
   /** The tick at which he said once more what he wants. */
@@ -165,8 +167,8 @@ const T = {
   walks: 3.2, runs: 7.5, gone: 70,
 }
 const DT = 1 / 60
-/** From so far off he looks at him and waves: from very far whoever has sat up there already, and was lost. */
-const sees = (me: LiftMe): number => (me.rode === undefined ? T.sees : T.waves)
+/** From so far off he looks at him and waves: from very far whoever has sat up there already, and was lost, or stands at the road because of him. */
+const sees = (me: LiftMe): number => (me.rode === undefined && !me.stop ? T.sees : T.waves)
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -249,6 +251,7 @@ export function lift(l: Lift): LiftActor {
     me.nth = 1 + pileOf(w, s).reduce((n, o) => (o.me !== me && (o.me.does === 'rides' || o.me.does === 'hops') ? Math.max(n, o.me.nth) : n), -1)
     me.lost = me.wrong = 0
     me.rode ??= s.tick
+    if (me.does === 'waits' || me.does === 'comes') me.on = me.at
     // Whoever climbs up again after a fall has it still.
     if (!['runs', 'sits', 'flies'].includes(me.does)) me.word = false
     me.left = undefined
@@ -277,8 +280,10 @@ export function lift(l: Lift): LiftActor {
         }
         // Somebody new has one of them first, and brings him (isle/first); only a duckling asks nobody.
         if (!wheel || s.fall || s.held || (l.ready && !l.ready(me, s)) || (!l.moves && !l.sticks && waitsFor(s, 'brought'))) return
-        let now = !!l.boards?.(me, s, w, far)
-        if (!l.boards) {
+        // At the road everybody gets on in the same way.
+        const boards = me.stop ? undefined : l.boards
+        let now = !!boards?.(me, s, w, far)
+        if (!boards) {
           if (far > T.first.calls) return
           const reach = knows(w, s) ? T : T.first
           now = far < reach.near && Math.abs(r.v) < T.fast
