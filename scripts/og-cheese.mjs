@@ -18,7 +18,7 @@ const server = createServer((q, r) => {
   createReadStream(path).pipe(r)
 }).listen(0, '127.0.0.1')
 await new Promise((go) => server.once('listening', go))
-const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), headless: true, args: process.env.GPU_ARGS?.split(' ') ?? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 /** The page's clock goes by our hand, so that it is the same picture every time. */
 const byHand = () => {
   let [t, waits] = [0, []]

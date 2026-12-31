@@ -66,7 +66,7 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(port, '127.0.0.1', ok))
 
 const FAKES = 'voice=fake&speech=fake&camera=fake'
-const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...(process.env.GPU_ARGS?.split(' ') ?? (process.platform === 'darwin' ? ['--use-angle=metal'] : []))] })
 /** A machine without a graphics card draws a picture a second: SMOKE_PATIENCE=8 there, and every wait is so many times as long. */
 const PATIENCE = Number(process.env.SMOKE_PATIENCE ?? 1)
 const problems = []

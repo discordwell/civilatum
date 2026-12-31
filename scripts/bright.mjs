@@ -15,7 +15,7 @@ import { portrait } from '../src/streamer/world/draw/portrait'
 import { T } from '../src/streamer/roll/tuning'
 
 // Points of the skin of his face, under the brim and in front, as it was sculpted, and not where his eyes and his nose are, for they are of black glass; and of the cheese: its two sides without the holes and the gap, and its tread.
-const m = new Sculpt(1)
+const m = new Sculpt(2)
 for (const _ of portrait(m));
 const face = []
 for (let i = 0; i < m.used; i += 12) {
@@ -95,11 +95,15 @@ const hook = ({ face, wheel }) => {
     const out_ = (f, b, q) => [0, 1, 2].map((k) => f[b * 16 + k] * q[0] + f[b * 16 + 4 + k] * q[1] + f[b * 16 + 8 + k] * q[2] + f[b * 16 + 12 + k])
     // Where the eye is: the point all four rows but the last one agree about. A step along the way it looks is enough to know what faces it.
     const faces = (it, p, n) => { const a = put(it, p), b = put(it, [p[0] + n[0] * 0.01, p[1] + n[1] * 0.01, p[2] + n[2] * 0.01]); return a && b ? (a[2] - b[2]) / 0.01 : -1 }
-    const read = (it, b, points) => points.flatMap((q) => {
+    // Each spot of the picture once, however many corners the sculptor has put there: round his mouth they are a hundred times as close as on his cheeks.
+    const head = put(him, out_(him.f, 0, [0, 0, 0])), top = put(him, out_(him.f, 0, [0, 1, 0])), cell = head && top ? Math.max(1, Math.hypot(top[0] - head[0], top[1] - head[1]) / 22) : 1
+    const read = (it, b, points, seen = new Set()) => points.flatMap((q) => {
       const p = out_(it.f, b, q), n = [0, 1, 2].map((k) => it.f[b * 16 + k] * q[3] + it.f[b * 16 + 4 + k] * q[4] + it.f[b * 16 + 8 + k] * q[5]), l = Math.hypot(...n) || 1
       if (faces(it, p, n.map((v) => v / l)) < 0.22) return []
       const s = put(it, p), [x, y] = s ? s.map(Math.floor) : []
-      return s && x > 0 && y > 0 && x < w - 1 && y < h - 1 && his(y * w + x) ? [spot(x, y)] : []
+      if (!s || x <= 0 || y <= 0 || x >= w - 1 || y >= h - 1 || !his(y * w + x)) return []
+      const at = `${Math.floor(x / cell)} ${Math.floor(y / cell)}`
+      return seen.has(at) ? [] : (seen.add(at), [spot(x, y)])
     })
     // Round his head from his collar up, wherever he is not.
     const at = put(him, out_(him.f, 0, [0, 0.12, 0])), up = put(him, out_(him.f, 0, [0, 1.12, 0])), r = at && up ? Math.max(6, Math.hypot(up[0] - at[0], up[1] - at[1])) : 0, behind = []
@@ -165,6 +169,8 @@ const open = async (more = '', play = 'bigCheese') => {
       world.look({ at: to(a, s, u), aim: to(x, z, y), up: [0, 1, 0], wide, on: to(0, 0, 1.6) })
     }
   })
+  // The picture that was already under way: else it would take the place of the first one asked for.
+  await p.evaluate(() => window.__frame())
   return p
 }
 const shot = async (p, name, measured = false) => {
