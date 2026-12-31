@@ -43,6 +43,8 @@ export function paint(x: number, z: number): Paint | null {
 }
 /** Outside along the fence nobody mows; before the hole they have trodden it down, and from the path one sees in. */
 export const FLORA: readonly Sown[] = [
+  // Where hens have been for thirty years nothing grows, not even beside the path.
+  ...([[-148, 110, 33], [-121, 100, 19], [-178, 104, 17], [-150, 84, 24]] as const).map(([x, z, r]): Sown => ({ at: [x, z], size: r, soft: 2, grass: 0, thick: 0, flowers: 0 })),
   { at: FENCE[0]!, along: FENCE, size: 4.2, soft: 2, grass: 5.4, thick: 1 },
   // From the path one looks in here, over daisies.
   { at: [-110, 146], size: [17, 9], yaw: 0.86, soft: 4, grass: 0.7, flowers: { daisy: 0.5, dandelion: 0.15, clover: 0.2, clock: 0, poppy: 0, sorrel: 0, yarrow: 0, plantain: 0, bellflower: 0, cornflower: 0, aster: 0 } },

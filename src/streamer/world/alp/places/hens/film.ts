@@ -10,7 +10,7 @@ const UNDER: V3 = [-154.6, GROUND + 2.7, 80.4]
 /** In the middle of the bend before the ladder: it turns with him, he runs round it, and they after him. */
 const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
 /** Over the hatch, looking down the ladder. */
-const ABOVE: V3 = [HATCH.x + 1.7, HOUSE.floor + 4.6, SOUTH - 4.4]
+const ABOVE: V3 = [HATCH.x + 2.1, HOUSE.floor + 4.2, SOUTH - 4.8]
 /** In the corner beside the window: the hatch is at the other end of the room, with the day behind it. */
 const CORNER: V3 = [EAST - 2.6, HOUSE.floor + 3.4, 70.6]
 /** Behind the straw: the window, and whoever looks out of it. */
@@ -37,7 +37,7 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
   // He comes towards us under the house, and behind him, against the sun, three have just lifted their heads.
   under: (him, them) => [UNDER, mix3(him, them, 0.36), 0.86],
   bend: (him, them) => [PIVOT, mix3(him, [them[0], them[1] - 1.4, them[2]], 0.5), 1.04],
-  ladder: (him, them) => [ABOVE, mix3(him, them, 0.3), 0.86],
+  ladder: (him, them) => [ABOVE, add(mix3(him, them, 0.3), [0, 0.7, 0]), 0.86],
   room: (him) => [CORNER, add(him, [-1, 0.5, 0.8]), long(CORNER, him, 0.27)],
   window: (him) => [STRAW, mix3(him, [EAST, WINDOW.sill + 3, WINDOW.z], 0.5), 0.66],
 }

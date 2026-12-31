@@ -169,7 +169,7 @@ function after(me: Flock, s: State, w: World, r: Wheel): void {
     if (Math.floor(was * 2) !== Math.floor(h.step * 2)) { if (i === 0) say(s, 'stomp', 1, [h.x, h.y, h.z], 0.6); throws(me, s, level ? 'straw' : 'dust', [h.x, h.y + 0.2, h.z], level ? 1 : 2, 1.6, 1.1) }
     // Low and long, her skirts held up; now and then the beak comes down beside him.
     const stab = i === 0 && gap < 5 ? Math.max(0, Math.sin((s.tick - me.alarm) * 0.13)) ** 5 : 0
-    Object.assign(h.now, toward(h.now, { ahead: 0.95 + stab * 1.1, up: -1.5 - stab * 2.2, turn: 0, nod: 0.12 + stab * 0.7, cock: 0, low: 0.35, rear: -0.2 - stab * 0.12, wings: stuck ? 0.75 + 0.5 * Math.sin(s.tick * 0.9 + i * 2) : 0.5 + 0.22 * Math.sin(s.tick * 0.7 + i), open: 0.5 + 0.5 * Math.sin(s.tick * 0.31 + i * 2), tail: 0.25 }, 0.2))
+    Object.assign(h.now, toward(h.now, { ahead: 0.95 + stab * 1.1, up: (level === 1 ? 0.35 - 0.5 * i : -1.5) - stab * 2.2, turn: 0, nod: 0.12 + stab * 0.7, cock: 0, low: 0.35, rear: -0.2 - stab * 0.12, wings: stuck ? 0.75 + 0.5 * Math.sin(s.tick * 0.9 + i * 2) : 0.5 + 0.22 * Math.sin(s.tick * 0.7 + i), open: 0.5 + 0.5 * Math.sin(s.tick * 0.31 + i * 2), tail: 0.25 }, 0.2))
   }
   const a = first(me), reach = Math.hypot(a.x + Math.cos(a.yaw) * BEAK - him[0], a.z - Math.sin(a.yaw) * BEAK - him[2])
   // Out at the window: she has lost him.

@@ -44,6 +44,8 @@ export const hens: Place = {
     film(site)
     site.spot('gate', -104, 158, 2.2)
     site.spot('view', -104, 158, 2.2)
+    // Coming down from the tree one has the sun behind all of it.
+    site.spot('gold', -224, 88, -0.35)
     site.spot('hole', WAY_IN[0]![0], WAY_IN[0]![1], 2.4)
     site.spot('trough', -130, 88, 2.6)
     site.spot('ladder', LADDER[0][0], LADDER[0][2] + 5, N)
