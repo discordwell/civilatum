@@ -17,7 +17,7 @@ import type { Shot, Sink, State, V3, World } from '../../types'
 import { hasTheStage } from '../../isle/cursor'
 import { calledBack, inFinale } from '../../isle/finale'
 import { homeOf } from '../../isle/home/out'
-import { storyOf } from '../../isle/story'
+import { storyOf, windowsIn } from '../../isle/story'
 import type { Rules } from './rules'
 
 /** So near he sees it for himself, metres; and where on the way up it leads whoever is not on that yet: at the foot, or before the ramp whoever is on the terrace already. */
@@ -102,12 +102,20 @@ function upThere(r: Rules, s: State, on: Here | null): Where {
   return { to, left, far: left + (r.beta || back ? 0 : CLIMBS), who: null }
 }
 
+/** The first window is about him, and nothing else is there to be read then. Later ones he has seen: "while it is open the marker is gone, and I ride past the turning to the beach" (a stranger, 2026-12-31). */
+const first_ = (s: State): boolean => { const show = storyOf(s)?.show; return !!show && !show.small }
+/** Does the tag lie on a window? Its point is at (x, y), and it hangs over that or, at the side of the picture, beside it. */
+const covers = (x: number, y: number, side: number, em: number, all: ReturnType<typeof windowsIn>): boolean => {
+  const mid = x - side * TAG.x * em, up = side ? y : y - TAG.up * em
+  return all.some((b) => mid + TAG.x * em > b.x && mid - TAG.x * em < b.x + b.w && up + TAG.y * em > b.y && up - TAG.y * em < b.y + b.h)
+}
+
 /** Where it goes: a tag over it with the way there, at the edge of the picture while that is not in it. "No arrow, no flag in sight": five newcomers had rolled about and asked what the
  * goal is (2026-12-29). With somebody on top it is where he wants to go, of two of them the nearer one: "the cake has been riding with me for 90 s and nothing ever says where to"
  * (2026-12-31). But whoever is on his way up the mountain is told how far that is. */
 export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w, shot }) => {
   const was = useRef({ steers: 0, till: 0, on: false, side: 0, turns: 0, other: 0, who: '', tick: 0, to: [0, 0, 0] as V3 }).current
-  if (s.auto || s.hang || s.place === 'under' || s.fall?.kind === 'drop' || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || homeOf(s)?.sits || climbOf(s) || (inFinale(s) && !calledBack(s)) || (r.open && !r.open.out) || storyOf(s)?.show || hasTheStage(s)) return null
+  if (s.auto || s.hang || s.place === 'under' || s.fall?.kind === 'drop' || r.pause || r.end || r.won || r.flag || s.inside || s.held === 'sky' || homeOf(s)?.sits || climbOf(s) || (inFinale(s) && !calledBack(s)) || (r.open && !r.open.out) || first_(s) || hasTheStage(s)) return null
   const p = s.ride.at
   const falls = s.fall || refereeOf(s)?.off
   const near = locate(p, falls ? (was.on ? NEAR.falls : 0) : was.on ? NEAR.off : NEAR.on), on = near && near.d > FOOT - 8 ? near : null
@@ -150,6 +158,7 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   if (Math.abs(off) < ASIDE[0]) was.turns = 0
   else if (Math.abs(off) > ASIDE[1]) was.turns = Math.abs(off) > (was.turns === BEHIND ? 2.2 : 2.6) ? BEHIND : Math.sign(off)
   const points = thumbs ? (was.turns === BEHIND ? 'back' : was.turns ? (was.turns > 0 ? 'left' : 'right') : 'down') : !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
+  if (!thumbs && covers(x, y, points === 'left' ? -1 : points === 'right' ? 1 : 0, emOf(shot), windowsIn(s, shot))) return null
   const picture = who?.lift.want ? wishPicture(who.id, who.lift.want) : r.beta ? null : wishPicture('button', button)
   if (!picture && !r.beta) return null
   // What he wants is on its way into it (isle/wish.ts): there it goes, and then it is there.
@@ -159,5 +168,6 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
     {picture ? <img src={picture} alt="" /> : <svg viewBox="0 0 20 20" aria-hidden><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></svg>}
     {!who && !on && !r.beta && !r.seen.all.includes('heap') && <span>{WHY}</span>}
     {Math.round(goal.far / 5) * 5} m
+    {was.turns === BEHIND && points !== 'down' && <svg viewBox="0 0 20 20" className="isle-goal-turns" data-round={points === 'right' ? 'right' : 'left'} aria-hidden><path d="M15.5 17.5V9a5 5 0 0 0-10 0v7M1.8 12.4l3.7 4.2 3.7-4.2" /></svg>}
   </div>
 }
