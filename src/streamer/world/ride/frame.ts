@@ -11,7 +11,7 @@ export const FRAME = { least: 0.36, most: 0.565, /** Under his foot, and over hi
 /** From the ground to the tips of his ears, and to the crown of his helmet, on which all the rest sits; and so much nearer to the eye than its middle the rim of the wheel is. */
 const EARS = 3.95, CROWN = 3.32, RIM = 0.3
 /** Seconds in which it makes most of the room for whoever has got on. */
-const SOON = 0.3
+const SOON = 0.2
 /** No lens opens farther than this, or he is drawn out at the side of the picture; and none is narrower. */
 export const LENS = { most: 1.42, least: 0.42 }
 

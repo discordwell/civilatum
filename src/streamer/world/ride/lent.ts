@@ -30,6 +30,8 @@ const LOSES = 0.35
 const CUT = 45
 /** So many seconds he may be small in it, and in so many more it has closed on him. */
 const SMALL = 1.3, CLOSES = 0.7
+/** Whoever has fallen is alone, and not half as high as he is with his wheel, which is what is measured: as if he took so much of it with that. */
+const FALLEN = 0.75
 /** In a narrow window he is never farther from its middle than this (1 is its edge). */
 const INSIDE = 0.56
 /** And with an eye that knows the shape of the window no farther than this. */
@@ -85,7 +87,7 @@ const rides = (s: State): boolean => !s.fall && !s.hang && !s.held && !s.rail &&
 /** A view in which he is small is for a moment: then it closes on him, whoever has lent it. Not one that is about somebody else as well (Eye.both). */
 function near(e: Eye, s: State, shape: number, small: number): Eye {
   const u = clamp((small - SMALL) / CLOSES)
-  return u ? closes(e, s, leastOf(shape) * 1.1, u * u * (3 - 2 * u)) : e
+  return u ? closes(e, s, s.fall ? FALLEN : leastOf(shape) * 1.1, u * u * (3 - 2 * u)) : e
 }
 
 function lens(w: World, s: State, idle: number, shape: number, his: Eye, lost: Lens | null): { lens: On; eye: Eye } | null {
@@ -162,10 +164,11 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   const k = 1 - u * u * (3 - 2 * u)
   const eye = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
   // Small from the first picture on, as somebody finds him who has only just come: then it has closed already.
-  const his = rides(s) && !eye.both && !eye.still && (eye.near || (now && now.lens !== 'game')) ? shareOf(eye, s) : null
+  const his = (rides(s) || (s.fall && now && now.lens !== 'game' && s.ride.kind === 'wheel')) && !eye.both && !eye.still && (eye.near || (now && now.lens !== 'game')) ? shareOf(eye, s) : null
   const small = his === null ? 0 : fresh ? (his < FRAME.small ? SMALL + CLOSES : 0) : clamp(was.small + (his < FRAME.small ? 1 : his > leastOf(shape) ? -1 : 0) * gone * DT, 0, SMALL + CLOSES)
   const last = near(eye, s, shape, small)
-  const shown = eye.still ? last : clear(w, s, last, his !== null && !!eye.near, calm)
+  // What a game lends has been put just there, between what is about to be cut out and whatever else (isle/cursor): it does not go round him.
+  const shown = eye.still ? last : clear(w, s, last, rides(s) && his !== null && !!eye.near && now?.lens !== 'game', calm)
   all.set(s, { on: now?.lens ?? null, tick, since, blend, idle, last, off, gone: out, lost, small, shown })
   return shown
 }

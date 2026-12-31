@@ -1,9 +1,10 @@
 import type { Eye, Fall, Hang, State, V3, World } from '../types'
 import { fit, lastSeen } from './lent'
 import { past, sightOf } from './sight'
-import { DT, clamp } from './tuning'
+import { DT, clamp, wrap } from './tuning'
 import { faceAt, HANG, middleOf } from './hang'
 import { around, round, type Round } from './round'
+import { cheeseOf } from './skid'
 import { headway, untilDown } from './splat'
 import { along } from './turns'
 import { waterAt } from './water'
@@ -51,6 +52,10 @@ const T = {
   /** Before he falls far it is never nearer to him than this; and it does not let him get farther away than that. */
   room: 4.2,
   leash: 7.5,
+  /** His wheel comes down beside him, and must not lie before his face: so far round him from it, in radians, as long as it is so near to him; and so fast it goes there. */
+  clear: 0.95,
+  beside: 3.4,
+  rounds: 1.5,
   /** From his soles to his ears he is so many metres, lying or sitting, and takes so much of the height; but no lens is narrower than this. */
   tall: 1.6,
   fills: 0.45,
@@ -94,6 +99,15 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   if (!c.off && (away < T.room || away > T.leash) && away > 0.1) {
     const k = 1 + (clamp(away, T.room, T.leash) / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
     if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
+  }
+  // Out from behind his wheel.
+  const it = cheeseOf(s, f).at, [hx, hz] = [c.held[0] - him[0], c.held[2] - him[2]], [ix, iz] = [it[0] - him[0], it[2] - him[2]]
+  if (!c.off && Math.hypot(ix, iz) < T.beside && Math.hypot(ix, iz) > 0.2) {
+    const off = wrap(Math.atan2(hz, hx) - Math.atan2(iz, ix)), miss = T.clear - Math.abs(off)
+    if (miss > 0) {
+      const by = (Math.sign(off) || 1) * Math.min(miss, T.rounds * dt), [n, m] = [Math.sin(by), Math.cos(by)], to: V3 = [him[0] + hx * m - hz * n, c.held[1], him[2] + hx * n + hz * m]
+      if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
+    }
   }
   let at = c.held
   let near = 0

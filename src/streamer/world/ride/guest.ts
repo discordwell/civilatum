@@ -1,6 +1,7 @@
 import type { LiftActor, LiftMe } from '../isle/lift'
 import type { Eye, State, V3, World } from '../types'
 import { along, expects, topOfAll } from './frame'
+import { lentOf } from './lent'
 import { past, sightOf } from './sight'
 import { DT, clamp, wrap } from './tuning'
 
@@ -53,7 +54,8 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   if (me && (gone < 0 || gone > 90)) guests.delete(s), (me = undefined)
   const r = s.ride
   if (calm || r.kind !== 'wheel' || e.still || (!me && (s.fall || s.held || s.rail || s.hang))) return e
-  const free = !s.fall && !s.held && !s.rail && !s.hang && !r.trouble, who = free ? comes(w, s) : null
+  // Nor when the game has something to show just then (isle/cursor): that eye is where it is for a reason.
+  const free = !s.fall && !s.held && !s.rail && !s.hang && !r.trouble && !e.both && lentOf(s) !== 'game', who = free ? comes(w, s) : null
   const [ax, ay, az] = sub(e.aim, e.at), yaw = Math.atan2(-az, ax), pitch = Math.atan2(ay, Math.hypot(ax, az))
   if (!me) {
     if (!who) return e
@@ -63,7 +65,8 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   if (who && who.id === me.id && me.left === null) me.jumps ??= who.jumps
   // The next one jumps before it is back: it stays.
   else if (who?.jumps && (me.left !== null || who.id !== me.id)) Object.assign(me, { id: who.id, jumps: who.jumps, left: null, tall: who.tall })
-  expects(s, me.jumps !== null && (s.cast[me.id] as LiftMe | undefined)?.does === 'hops' ? me.tall : 0)
+  // It opens before he jumps, or he would come down from over the edge of the picture.
+  expects(s, me.jumps === null ? (who && me.left === null ? me.tall : 0) : (s.cast[me.id] as LiftMe | undefined)?.does === 'hops' ? me.tall : 0)
   const t = me.jumps === null ? -1 : (s.tick - me.jumps) * DT
   if (me.left === null && (!free || (me.jumps === null ? !who : t > T.holds))) me.left = s.tick
   const lets = me.left === null ? 0 : smooth(((s.tick - me.left) * DT) / (free ? T.back : T.back / 2))
