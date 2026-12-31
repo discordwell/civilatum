@@ -37,8 +37,8 @@ export function setScenery(site: Site): void {
       write(s, at(f, [0, 0, 0.12]), 'PIPE (half)', { high: 1.6, wide: 11.6, middle: true })
     }
   }, { seen: 260 })
-  // Beside the far way up onto the canvas. It had been a board on the edge of that, inside of a ramp, and nobody had ever read it.
-  sign(site, 'MAX 1 CAR', 'red', CANVAS.x + CANVAS.half[0] + 4.6, CANVAS.z + CANVAS.half[1] + 1.2, { yaw: 0.35, seed: 2 })
+  // Beside the far way up onto the canvas, on the side where nobody has it before the board with the best jump. It had been a board on the edge of the canvas, inside of a ramp, and nobody had ever read it.
+  sign(site, 'MAX 1 CAR', 'red', CANVAS.x + CANVAS.half[0] + 4.6, CANVAS.z - CANVAS.half[1] - 1.2, { yaw: -0.35, seed: 2 })
   frame(site)
 }
 
