@@ -2,14 +2,13 @@ import { add, hex, turned, type RGB, type Sink, type V3 } from '../../../deadwat
 import { duckling, oldCar, ox } from '../../cast'
 import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
-import { byHim, flat, floorAt } from '../../isle/first/feet'
+import { byHim, floorAt } from '../../isle/first/feet'
 import { seenBy, sidesFor } from '../../isle/first/comers/move'
 import { giftsOf } from '../../isle/pocket/rules'
 import { smoke } from '../../isle/pocket/smoke'
 import { delight } from '../../ride/body'
 import { standsNear, type Crown } from '../../ride/crowns'
 import { say } from '../../ride/moments'
-import { farther, roadAt } from '../../ride/pull'
 import { DT, clamp, wrap } from '../../ride/tuning'
 import type { Shot, Slip, State, Wheel, World } from '../../types'
 
@@ -20,6 +19,8 @@ import type { Shot, Slip, State, Wheel, World } from '../../types'
 const WHO: readonly Slip['who'][] = ['ox', 'car', 'ducks']
 /** How far beside him they go by, how much room each of them wants to turn round in. */
 const BESIDE: Record<Slip['who'], number> = { ox: 4, car: 3.2, ducks: 2.7 }
+/** So far beside him it wants to end. */
+const NEARER = 1.8
 /** Half of each, to whatever it runs into. */
 const WIDE: Record<Slip['who'], number> = { ox: 1.3, car: 0.9, ducks: 0.5 }
 /** Metres behind him: where he comes from, and where he slips. */
@@ -35,33 +36,18 @@ const AGAIN = 420
 const CRIES = { ox: ['moo', 'ox'], car: ['honk', 'toy'], ducks: ['peep', 'duckling'] } as const
 const cries = (s: State, q: Slip, weight: number): void => say(s, CRIES[q.who][0], weight, q.at, 1, CRIES[q.who][1])
 
-/** So many ticks he waits for a stretch on which nothing hides it. */
+/** So many ticks he waits for a stretch on which nothing stands beside him. */
 const WAITS = 40
-/** From where one looks at him as he rolls, seen from him: metres ahead, to his right, and up (ride/eye.ts). The rules do not know the eye that is there now: a film has others. */
-const EYE = [-7.6, 4.2, 4.4] as const
-/** Where it will be, seen from him: seconds from now, metres ahead of him, and how far beside him for each metre of BESIDE. */
-const GOES = [[1.2, -6, 0.5], [1.6, -3, 0.8], [2, 0, 1], [2.4, 3, 1.2], [2.8, 5, 1.4], [3.2, 6.2, 1.6], [3.6, 6.5, 1.8], [4, 6, 2]] as const
-/** How often of these something stands before it on this side, as the road goes on from here: half of the way of the car had been behind a bush and a tree (2026-12-31). */
-function hides(all: readonly Crown[], s: State, w: World, r: Wheel, side: number, beside: number): number {
-  const road = roadAt(w, r)
-  return GOES.filter(([t, ahead, k]) => {
-    const on = Math.abs(r.v) * t, him = road ? farther(road, r.at, on) : byHim(s, on, 0), next = road ? farther(road, r.at, on + 4) : byHim(s, on + 4, 0)
-    const l = flat(him, next) || 1, [c, n] = [(next[0] - him[0]) / l, (him[2] - next[2]) / l]
-    const by = (a: number, b: number, up: number): V3 => [him[0] + c * a + n * b, him[1] + up, him[2] - n * a + c * b]
-    const eye = by(...EYE), it = by(ahead, side * beside * k, 0.9), [dx, dy, dz] = [it[0] - eye[0], it[1] - eye[1], it[2] - eye[2]]
-    return !!w.solid.ray(eye, it) || all.some((p) => {
-      const u = clamp(((p.x - eye[0]) * dx + (p.z - eye[2]) * dz) / (dx * dx + dz * dz), 0.05, 1), y = eye[1] + dy * u
-      return y > p.low && y < p.high && Math.hypot(eye[0] + dx * u - p.x, eye[2] + dz * u - p.z) < p.r * 0.85
-    })
-  }).length
-}
-/** Somebody comes along behind him, as soon as there is room for it: on the side on which one sees more of him. `waited`: ticks since one could. */
+/** What stands on this side where it comes by: each bush or tree is one, a wall between the two is three. */
+const hides = (all: readonly Crown[], s: State, w: World, side: number, beside: number): number =>
+  all.filter(({ x, z, r }) => { const { ahead, right } = seenBy(s, [x, 0, z]), aside = right * side; return ahead > -7 && ahead < 15 && aside > 0.6 && aside < beside + 0.8 + r }).length
+  + [-6, 0, 6, 12].filter((a) => w.solid.ray(byHim(s, a, 0, 1.5), byHim(s, a, side * (beside + 0.8), 1.2))).length * 3
+/** Somebody comes along behind him, as soon as there is room for it: from the side on which nothing hides him. `waited`: ticks since one could. */
 export function hurries(s: State, w: World, r: Wheel, waited: number): void {
   const g = giftsOf(s)
-  if (g.slip || r.v < 3 || (g.slipped && s.tick - g.slipped.tick < AGAIN)) return
-  const who = WHO[(g.slipped?.n ?? 0) % WHO.length]!
-  const sides = sidesFor(s, w, 12, BESIDE[who]), all = sides.length ? standsNear(w, s, byHim(s, r.v * 2.6, 0), 12 + r.v * 2) : []
-  const [best] = sides.map((side) => ({ side, much: hides(all, s, w, r, side, BESIDE[who]) })).sort((a, b) => a.much - b.much)
+  if (g.slip || r.v < 3 || (g.slipped && s.tick - g.slipped.tick < AGAIN) || waited % 10) return
+  const who = WHO[(g.slipped?.n ?? 0) % WHO.length]!, all = standsNear(w, s, byHim(s, 4, 0), 18)
+  const [best] = sidesFor(s, w, 12, BESIDE[who]).map((side) => ({ side, much: hides(all, s, w, side, BESIDE[who]) })).sort((a, b) => a.much - b.much)
   if (!best || (best.much && waited < WAITS)) return
   const { side } = best
   const p = byHim(s, -FROM, side * 1.2), y = floorAt(w, p, 6)
@@ -100,8 +86,8 @@ export function stepSlip(s: State, w: World): void {
     }
     if (ahead > 2.5 || q.hit) {
       q.v = Math.max(0, q.v - STOPS * DT)
-      // On, and not away: one wants to see where it ends.
-      if (!q.hit) q.way += wrap(r.yaw - q.side * 0.06 - q.way) * 0.03
+      // On, and not away: one wants to see where it ends. And back before him, where the road is and nothing stands: beside it half of the way of the car had been behind a bush and a tree (2026-12-31).
+      if (!q.hit) q.way += clamp(wrap(r.yaw + q.side * clamp((right * q.side - NEARER) * 0.16, -0.12, 0.6) - q.way), -0.9, 0.9) * 0.07
       q.spin *= 0.985
     } else q.v = Math.max(q.v, r.v + HURRY)
     if (q.v < 1.2) {

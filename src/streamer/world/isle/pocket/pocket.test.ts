@@ -103,6 +103,9 @@ describe('the hat on top', () => {
       const w = field((site) => { for (let x = -26; x < 50; x += 4) site.put(bush, x, 3.4 * side) }, 2), s = on(w, ['storm'], 2)
       for (let i = 0; i < 200 && !s.gifts?.slip; i++) run(w, s, 1, { drive: 1, squeak: true })
       expect(s.gifts?.slip?.side, `bushes to his ${side > 0 ? 'right' : 'left'}`).toBe(-side)
+      // And ends before him on the road, not beside it among whatever grows there.
+      for (let i = 0; i < 300 && s.gifts?.slip?.does !== 'lies'; i++) run(w, s, 1)
+      expect(Math.abs(s.gifts!.slip!.at[2] - s.ride.at[2]), 'metres beside him').toBeLessThan(4)
     }
   })
 })
