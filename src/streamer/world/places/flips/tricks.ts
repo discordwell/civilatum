@@ -88,6 +88,8 @@ function counts(me: TricksState, s: State, w: World, text: string): void {
   const n = (me.had[text] = (me.had[text] ?? 0) + 1), all = Object.keys(me.had).length
   const r = s.ride, [c, k] = [Math.cos(r.yaw), Math.sin(r.yaw)]
   say(s, 'trick', n > 1 ? 2 : 3, r.at, clamp(all / 8), text)
+  // The same once more while it still stands there: it counts on.
+  if (me.pop?.text === text && me.pop.till > s.tick) return void Object.assign(me.pop, { under: `no. ${n}`, till: s.tick + STAYS })
   // Before him, beside his way, where nothing stands before it for whoever looks after him; and if there is no such place, up on longer legs.
   const on = (far: number, side: number, up: number): V3 => [r.at[0] + c * far + k * side, F + up, r.at[2] - k * far + c * side], eye = on(-13, 2, r.at[1] - F + 6)
   const clear = (p: V3): boolean => free(p[0], p[2], 1.2) && edge(p[0], p[2]) < -2 && !w.solid.ray(eye, [p[0], p[1] + 3.4, p[2]], false, true) && !pinsBefore(w, r.at, p)
