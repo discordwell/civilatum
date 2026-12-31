@@ -1,18 +1,23 @@
-import { atIn, hex, turned, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { atIn, hex, Sink, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, lathe } from '../../../roll/props/kit'
+import { boxOf, holds, type Drawn } from '../../land/kept'
 import { say } from '../../ride/moments'
-import { STUFF, type Shot, type Sink, type State, type Wheel, type World } from '../../types'
+import { STUFF, type Shot, type State, type Wheel, type World } from '../../types'
 import { bottom, ways, type Kind } from './kind'
 
-// A thick marker, its cap off. Its tip is on the ground for a third of every turn: a dashed line, wherever he goes, until it is dry. One sees it from
-// everywhere, and in the window called Trash.
+// A thick marker, its cap off. What its tip leaves on the ground the rind rolls out: one line, wherever he goes, until it is dry. All of it lies there as long as he writes, and a good while after, whoever
+// has the marker then; one sees it from everywhere, as bright from the sky as beside him, and in the window called Trash.
 
 export const INKY = hex(0xff2d87)
 const body = hex(0xfbf4ea), grip = hex(0x2b2440), felt = hex(0xc91a63)
-/** Dashes in it; ticks one stays; how wide it writes, and how far from the middle of his way. */
-const DASHES = 170, STAYS = 5 * 3600, WIDE = 0.33, ASIDE = 0.1
-/** It writes while the gap is so near the bottom, in radians; a point every so many metres. */
-const WRITES = 1.45, EVERY = 0.32
+/** Metres in it, and metres of line there are at most: then what was drawn first goes. Ticks all of it stays after the last stroke, and how long it takes to go. */
+const HOLDS = 1500, MOST = 3000, STAYS = 10 * 3600, GOES = 240
+/** Half as wide as it writes, and how far from the middle of his way. */
+const WIDE = 0.33, ASIDE = 0.1
+/** A point at least and at most every so many metres: sooner where it bends or goes up and down by so much. A new stretch begins where the last one ends, after so many. */
+const NEXT = [0.32, 1.1] as const, BENDS = 0.06, LONG = 40
+/** After so many metres of a line he sees it, that far behind him, and then looks at you. */
+const SEES = 9, BACK = 5
 /** On a lawn it writes on grass that he has rolled flat, and that stays down under the ink (draw/tread.ts). */
 const LAWN = 0.06
 
@@ -23,8 +28,7 @@ export const pen: Kind = {
     const down = bottom(r)
     // Its tail hangs out to his left, and pulls there when it is low.
     c.tug = r.air ? 0 : -1.1 * Math.max(0, Math.cos(down)) * Math.min(1, Math.abs(r.v) / 3)
-    const on = !r.air && !s.fall && Math.abs(down) < WRITES && r.wet < 0.1 && g.n < DASHES
-    writes(g, s, w, r, on)
+    writes(g, s, w, r, !r.air && !s.fall && r.wet < 0.1 && g.n < HOLDS)
   },
   draw: (sink, f) => {
     // From the corner on his left to the rim, a little right of the middle.
@@ -60,53 +64,82 @@ function marker(s: Sink, f: Frame, long: number): void {
 
 // ---- what it has written
 
-/** A dash: the tick, and then points, three numbers each. A new one begins every turn. */
+/** A stretch of it: the tick at which it was done, below 0 while he is at it, and then points, three numbers each. The last of its points goes along with him. */
 function writes(g: { n: number; tick: number }, s: State, w: World, r: Wheel, on: boolean): void {
-  const ink = (s.gifts!.ink ??= [])
-  const last = ink.at(-1)
-  // The one it is at has its tick below 0 until it is done.
+  const ink = (s.gifts!.ink ??= []), last = ink.at(-1)
   if (!on) {
     if (last && last[0]! < 0) last[0] = s.tick
     return
   }
-  const { right } = ways(r)
-  const [x, z] = [r.at[0] + right[0] * ASIDE, r.at[2] + right[2] * ASIDE]
-  const point = (): number[] => {
-    const on = w.solid.under(x, r.at[1] + 0.6, z)
-    return [x, (on?.y ?? r.at[1]) + (on?.floor === 'grass' ? LAWN : 0), z].map((v) => Math.round(v * 100) / 100)
-  }
-  if (!last || last[0]! >= 0) {
-    ink.push([-1, ...point()])
-    g.n++
-    if (g.n === DASHES) say(s, 'dry', 2, r.at)
-    return
-  }
-  const n = last.length
-  if (Math.hypot(last[n - 3]! - x, last[n - 1]! - z) > EVERY && n < 40) last.push(...point())
+  const { right } = ways(r), [x, z] = [r.at[0] + right[0] * ASIDE, r.at[2] + right[2] * ASIDE], floor = w.solid.under(x, r.at[1] + 0.6, z)
+  const now = [x, (floor?.y ?? r.at[1]) + (floor?.floor === 'grass' ? LAWN : 0), z].map((v) => Math.round(v * 100) / 100)
+  if (!last || last[0]! >= 0) return void ink.push([-1, ...now, ...now])
+  const n = last.length, [ax, ay, az] = [last[n - 6]!, last[n - 5]!, last[n - 4]!], far = Math.hypot(now[0]! - ax, now[2]! - az)
+  // Somebody has set him down elsewhere.
+  if (far > 4) return void ((last[0] = s.tick), ink.push([-1, ...now, ...now]))
+  last.splice(n - 3, 3, ...now)
+  if (far < NEXT[0]) return
+  // From the point before the last one: does it bend here?
+  const [bx, by, bz] = n > 7 ? [ax - last[n - 9]!, ay - last[n - 8]!, az - last[n - 7]!] : [0, 0, 0], was = Math.hypot(bx, bz), [dx, dy, dz] = [now[0]! - ax, now[1]! - ay, now[2]! - az]
+  const turns = was ? Math.abs(Math.atan2(bx * dz - bz * dx, bx * dx + bz * dz)) : 1, rises = Math.abs(dy - (was ? (by / was) * far : 0))
+  if (far < NEXT[1] && turns < BENDS && rises < 0.03) return
+  g.n += far
+  if (g.n >= SEES && g.n - far < SEES) say(s, 'scribble', 2, [r.at[0] - Math.cos(r.yaw) * BACK, r.at[1], r.at[2] + Math.sin(r.yaw) * BACK])
+  if (g.n >= HOLDS) return void (say(s, 'dry', 2, r.at), (last[0] = s.tick))
+  if ((n - 1) / 3 < LONG) return void last.push(...now)
+  last[0] = s.tick
+  ink.push([-1, ...now, ...now])
 }
-/** What has been there long enough is gone. */
+/** How long a stretch is, about. */
+const longOf = (d: number[]): number => { let sum = 0; for (let i = 4; i < d.length; i += 3) sum += Math.hypot(d[i]! - d[i - 3]!, d[i + 2]! - d[i - 1]!); return sum }
+/** It goes all at once, or a picture would lose its first ear before its second one is drawn. */
 export function fades(s: State): void {
   const g = s.gifts!
-  if (g.ink && s.tick % 30 === 0) g.ink = g.ink.filter((d) => d[0]! < 0 || s.tick - d[0]! < STAYS)
-  if (g.ink?.length === 0) g.ink = undefined
+  if (!g.ink?.length || s.tick % 30) return
+  const last = g.ink.at(-1)![0]!
+  if (last >= 0 && s.tick - last > STAYS) return void (g.ink = undefined)
+  if (g.ink.length > MOST / (NEXT[1] * LONG) && g.ink.reduce((sum, d) => sum + longOf(d), 0) > MOST) g.ink.shift()
 }
-const flat = turned([0, 0, 0], 0).y
+
+// What is done stays as it was drawn, on the graphics card too (land/kept.ts), some stretches together; only the one he is at is drawn anew.
+const PAGE = 6
+/** From so many metres on it is drawn so many times as wide: thinner than two pixels nobody would see it from the sky. */
+const FAR = [[0, 1], [80, 1.25], [130, 1.7], [200, 2.4], [300, 3.4]] as const
+interface Page { one: Drawn; first: number[]; n: number; wide: number }
+const pages = new WeakMap<number[], Page>()
+const flat: V3 = [0, 1, 0], sheet = new Sink()
 export function drawInk(sink: Sink, s: State, shot: Shot): void {
-  for (const d of s.gifts?.ink ?? []) {
-    if (d.length < 7 || Math.hypot(d[1]! - shot.at[0], d[3]! - shot.at[2]) > 150) continue
-    const old = d[0]! < 0 ? 0 : Math.max(0, (s.tick - d[0]! - STAYS + 240) / 240)
-    const wide = WIDE * (1 - old)
-    const points = (d.length - 1) / 3
-    const at3 = (i: number): V3 => [d[1 + i * 3]!, d[2 + i * 3]! + 0.045, d[3 + i * 3]!]
-    let was: [V3, V3] | null = null
-    for (let i = 0; i < points; i++) {
-      const a = at3(Math.max(0, i - 1)), b = at3(Math.min(points - 1, i + 1)), p = at3(i)
-      const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
-      const k = wide * (i === 0 || i === points - 1 ? 0.72 : 1)
-      const n: V3 = [(-(b[2] - a[2]) / l) * k, 0, ((b[0] - a[0]) / l) * k]
-      const now: [V3, V3] = [[p[0] + n[0], p[1], p[2] + n[2]], [p[0] - n[0], p[1], p[2] - n[2]]]
-      if (was) sink.quad(was[0], now[0], now[1], was[1], flat, INKY, STUFF.flat)
-      was = now
-    }
+  const ink = s.gifts?.ink
+  if (!ink?.length) return
+  const last = ink.at(-1)![0]!, left = last < 0 ? 1 : Math.min(1, (STAYS - (s.tick - last)) / GOES)
+  if (left <= 0) return
+  const done = last < 0 ? ink.length - 1 : ink.length
+  for (let i = 0; i < done; i += PAGE) {
+    const all = ink.slice(i, Math.min(done, i + PAGE)), [first] = all as [number[]], was = pages.get(first), mid = all[all.length >> 1]!
+    const away = Math.hypot(mid[1]! - shot.at[0], mid[2]! - shot.at[1], mid[3]! - shot.at[2]), wide = FAR.filter(([from]) => away >= from).at(-1)![1] * left
+    if (was?.n === all.length && was.wide === wide) { holds(sink, was.one); continue }
+    sheet.clear()
+    for (const d of all) stroke(sheet, d, wide)
+    const one: Drawn = { data: sheet.data.slice(0, sheet.n), n: sheet.n, made: (was?.one.made ?? 0) + 1, tick: s.tick, every: 1, soft: [], ...boxOf(sheet.data, 0, sheet.n) }
+    // The painter knows it by the object it is.
+    const page = was ? Object.assign(was, { n: all.length, wide }) : { one, first, n: all.length, wide }
+    if (was) Object.assign(was.one, one)
+    pages.set(first, page)
+    holds(sink, page.one)
+  }
+  if (last < 0) stroke(sink, ink.at(-1)!, 1)
+}
+/** One stretch, on the ground. Its colour is its own, in the shade, at night and through any haze: it is that kind of marker. */
+function stroke(sink: Sink, d: number[], much: number): void {
+  const points = (d.length - 1) / 3, at3 = (i: number): V3 => [d[1 + i * 3]!, d[2 + i * 3]! + 0.045 * (0.5 + 0.5 * much), d[3 + i * 3]!]
+  let was: [V3, V3] | null = null
+  for (let i = 0; i < points; i++) {
+    const a = at3(Math.max(0, i - 1)), b = at3(Math.min(points - 1, i + 1)), p = at3(i), l = Math.hypot(b[0] - a[0], b[2] - a[2])
+    if (!l) continue
+    // Nobody draws a line that is as wide everywhere.
+    const k = (WIDE * much * (1 + 0.1 * Math.sin(p[0] * 1.7 + p[2] * 1.3))) / l, n: V3 = [-(b[2] - a[2]) * k, 0, (b[0] - a[0]) * k]
+    const now: [V3, V3] = [[p[0] + n[0], p[1], p[2] + n[2]], [p[0] - n[0], p[1], p[2] - n[2]]]
+    if (was) sink.quad(was[0], now[0], now[1], was[1], flat, INKY, STUFF.screen)
+    was = now
   }
 }

@@ -939,7 +939,7 @@ export interface Gear {
 
 /** What may stick in the gap of his cheese. isle/pocket/ */
 export type GiftKind = 'spring' | 'firework' | 'balloon' | 'pen' | 'duck' | 'brick'
-/** One of them: which, and from where on the map it is. `n` is its own count (turns, pushes left, ink left). */
+/** One of them: which, and from where on the map it is. `n` is its own count (turns, pushes left, metres written). */
 export interface Gift { kind: GiftKind; home: string; n: number; tick: number }
 /** Lying about, or flying: written by isle/pocket/rules.ts. */
 export interface Strewn extends Gift { at: V3; q: Quat; v: V3; w: V3 }
@@ -961,7 +961,7 @@ export interface Gifts {
   known?: string[]
   /** The balloon: where it is, and how fast. */
   float?: { at: V3; v: V3 } | null
-  /** Dashes on the ground: x, y, z and x, y, z of each, and the tick at which it was drawn. */
+  /** The line of the marker, stretch after stretch: the tick at which each was done (below 0: he is at it), and then x, y, z of its points. */
   ink?: number[][]
   /** The ducklings that have come along, and the oxen; and the way he has gone, a point every so often. */
   flock?: Flock | null

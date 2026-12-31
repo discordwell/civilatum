@@ -40,12 +40,17 @@ export const dad: Directed = {
     },
   },
   takes: [
-    { run: 'roof', from: 462, to: 648, eye: (t, k, shape) => beside(k, t, upright(shape) ? [6.6, 3.4, 9.4] : [5.4, 2.9, 7.6], [-0.7, mix(6.6, 6, ease(t, 60, 110)), 0], upright(shape) ? 1.15 : 1.02, { talk: 40 }) },
-    { run: 'roof', from: 648, to: ANSWER + 138, eye: (t, k, shape) => {
-      const u = ease(t, 0, 260)
-      return beside(k, t, upright(shape) ? [mix(4.6, 1.6, u), 5.6, 10.5] : [mix(5.2, 1.2, u), 5.4, 8.6], [-0.9, 6.3, 0], upright(shape) ? 1.1 : 0.98, { talk: 40 })
+    // From before them: out of the evening he comes, over the edge of the roof, onto theirs.
+    { run: 'roof', from: 474, to: LOST - 9, eye: (t, k, shape) => {
+      const u = ease(t, 0, 200)
+      return upright(shape) ? beside(k, t, [mix(12.6, 11.4, u), 4.2, mix(4.4, 5.6, u)], [-0.8, 6.3, 0.2], 1.02, { talk: 40 }) : beside(k, t, [mix(11.4, 9.6, u), 3.7, mix(3.8, 5.2, u)], [-0.8, 6, 0.3], 0.94, { talk: 40 })
     } },
-    { run: 'roof', from: TREE - 80, to: TREE - 6, eye: (_t, _k, shape) => (upright(shape) ? eye([-233.2, 20.1, -138.2], [-236.3, 19.75, -139.9], 0.72, { talk: 0 }) : eye([-233.4, 20.1, -138.6], [-236.2, 19.75, -139.8], 0.62, { talk: 0 })) },
-    { run: 'roof', from: TREE - 6, to: TREE + 170, eye: (_t, _k, shape) => (upright(shape) ? eye([-231.6, 22.6, -132.6], [-233.2, 20.8, -141.4], 0.8, { talk: 0 }) : eye([-231.4, 22.2, -133.6], [-233.2, 20.9, -141.4], 0.74, { talk: 0 })) },
+    // A suitcase goes, and somebody has seen it.
+    { run: 'roof', from: LOST - 9, to: ANSWER + 134, eye: (t, k, shape) => {
+      const u = ease(t, 0, 230)
+      return upright(shape) ? beside(k, t, [mix(7.4, 2.4, u), 5.6, mix(8.6, 8.2, u)], [-0.9, 6.1, 0], 1.16, { talk: 40 }) : beside(k, t, [mix(6.8, 1.6, u), 5.2, mix(7, 6.6, u)], [-0.8, 6.2, 0], 1.06, { talk: 40 })
+    } },
+    { run: 'roof', from: TREE - 92, to: TREE - 4, eye: (_t, _k, shape) => (upright(shape) ? eye([-233.2, 20.1, -138.2], [-236.3, 19.8, -139.85], 0.72, { talk: 0 }) : eye([-233.4, 20.1, -138.6], [-236.2, 19.8, -139.75], 0.6, { talk: 0 })) },
+    { run: 'roof', from: TREE - 4, to: TREE + 172, eye: (_t, _k, shape) => (upright(shape) ? eye([-238.4, 21.5, -133.6], [-233.4, 21, -141.4], 0.86, { talk: 0 }) : eye([-235.2, 20.8, -133.7], [-233.3, 20.8, -141.8], 0.66, { talk: 0 })) },
   ],
 }

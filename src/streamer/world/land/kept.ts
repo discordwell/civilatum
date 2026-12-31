@@ -74,8 +74,8 @@ function rests(was: Drawn, box: Box, ticks: number, { at: eye, aim, soft = 0 }: 
   return Math.min(longest, Math.max(fewest, Math.floor((behind * blurred) / ((most / Math.max(near, 1) / ticks) * SHARP))))
 }
 
-/** Puts it into the picture. */
-function put(sink: Sink, one: Drawn): Drawn {
+/** Puts it into the picture. Whoever keeps drawings of his own (isle/pocket/pen.ts) hands them in here: the same object each time, `made` one higher when it is another drawing. */
+export function holds(sink: Sink, one: Drawn): Drawn {
   if (!one.n) return one
   if (sink instanceof Moving) sink.kept.push(one)
   else {
@@ -109,7 +109,7 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   const age = was ? s.tick - was.tick : -1
   if (was && !anew && age >= 0 && (age < was.every || (was.every > 2 && spent > EASY[level]![2] && age < was.every * PATIENT))) {
     softAgain(was.soft)
-    return hides?.(was) ? was : put(sink, was)
+    return hides?.(was) ? was : holds(sink, was)
   }
   const begun = performance.now(), softs = softNow().length
   desk.clear()
@@ -127,5 +127,5 @@ export function keep(a: Actor, me: unknown, sink: Sink, s: State, shot: Shot, w:
   Object.assign(now, box)
   all.set(a.id, now)
   spent += performance.now() - begun
-  return hides?.(now) ? now : put(sink, now)
+  return hides?.(now) ? now : holds(sink, now)
 }

@@ -192,7 +192,7 @@ const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; /** Null: t
 const Gifts: FC<{ w: World; s: State }> = ({ w, s }) => <>{w.actors.filter((a) => s.gifts?.known?.includes(a.id)).map(({ id, at: [x, , z] }) =>
   <i key={id} className="trash-gift" data-away={(s.gifts?.away[id] ?? 0) > s.tick || undefined} style={{ left: at(x), top: at(z) }}><Pic src={giftPicture(giftOf(id))} /></i>)}</>
 
-/** The dashes of his marker: what he has drawn on the island one sees from here. */
+/** The line of his marker: what he has drawn on the island one sees from here. */
 const Ink: FC<{ s: State }> = ({ s }) => {
   const d = (s.gifts?.ink ?? []).map(([, ...p]) => {
     const out: string[] = []
