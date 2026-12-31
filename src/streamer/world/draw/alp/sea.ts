@@ -103,11 +103,17 @@ ${LIGHT}
 ${ALP}
 ${MARCHES}
 float ball(float c, float g){ return (1.-g*g)/pow(max(1.+g*g-2.*g*c,1e-3),1.5); }
+/** How far over the far clouds a point is that lies t away: they are seen no finer than a dot of the picture is there. */
+float overAll(vec3 p, float t){
+  vec2 q=p.xz+alpDrift.xy;
+  return p.y-(ALP_SEA.x-ALP_SEA.y)-heave(q)-textureLod(hills,q*ALP_SEA.z,max(log2(t*sizes.z*3./2.34),0.)).r*2.*ALP_SEA.y-banks(hills,p.xz,max(log2(t*sizes.z*9./20.5),1.5));
+}
 void main(){
   color=vec4(0.,0.,0.,1.);
   vec3 d=rays*vec3(uv*2.-1.,1.);
   d/=length(d);
-  const float LOW=ALP_SEA.x-ALP_SEA.y, TOP=ALP_SEA.x+ALP_SEA.y+15., FAR_=42000.;
+  const float LOW=ALP_SEA.x-ALP_SEA.y, FAR_=26000.;
+  float TOP=ALP_SEA.x+ALP_SEA.y+15.+(alpDrift.z>0.?17.:0.);
   float a=eye.y>TOP?(d.y<-1e-4?(TOP-eye.y)/d.y:d.y<.05?1500.:-1.):0.;
   if(a<0.||d.y>.06&&eye.y>TOP) return;
   float b=min(d.y<0.?min((LOW-9.-eye.y)/min(d.y,-1e-5),FAR_):d.y>1e-4?max((TOP-eye.y)/d.y,0.):FAR_,1500.);
@@ -125,7 +131,18 @@ void main(){
     float least=1.1+t*.0085, lod=log2(max(t*sizes.z*1.5/2.34,least*.32));
     vec2 q=p.xz*ALP_SEA.z;
     vec2 hb=textureLod(hills,q,max(lod,0.)).rg;
-    float top_=LOW+heave(p.xz)+hb.x*2.*ALP_SEA.y, over=p.y-top_;
+    float top_=LOW+heave(p.xz)+hb.x*2.*ALP_SEA.y, over=p.y-top_, thin=1.;
+    vec2 here=eye.xz+d.xz*t;
+    float r=length(here);
+    if(alpDrift.z>0.&&r>190.&&r<390.){
+      float along, e=alpEdge(here,along), w=alpWisp(e,along);
+      if(w>.01){
+        // It climbs the rock, and the higher it gets the less of it there is.
+        float up=w*(44.-hb.x*2.*ALP_SEA.y-heave(p.xz));
+        thin=1.-.86*clamp(p.y-top_,0.,16.)/16.*step(.0,p.y-top_);
+        top_+=max(up,0.); over=p.y-top_;
+      }
+    }
     // Where it boils its edge is torn.
     float near_=1.-smoothstep(260.,1100.,t);
     if(near_>0.&&over<7.){
@@ -139,7 +156,7 @@ void main(){
       continue;
     }
     float into=-over, by=least*(1.+.6*dither*step(i,1.));
-    float dens=.115*smoothstep(0.,5.,into)+.006;
+    float dens=(.115*smoothstep(0.,5.,into)+.006)*thin;
     vec4 s=textureLod(through,q,max(lod,0.));
     // How much of it the sun has come through, down here.
     float away=top_-p.y, thick=away<3.?mix(s.x,s.y,clamp(away/3.,0.,1.)):away<8.?mix(s.y,s.z,(away-3.)/5.):mix(s.z,s.w,min((away-8.)/10.,1.4));
@@ -159,20 +176,23 @@ void main(){
   // Far away nobody sees into it: from here on it is a landscape, and one looks for where it is met.
   if(T>.02&&t<FAR_){
     t=max(t,60.);
-    float was=0., before_=t;
+    float before_=t;
     bool met=false;
-    for(int i=0;i<38;i++){
-      vec3 p=eye+d*t;
-      vec2 q=(p.xz+alpDrift.xy)*ALP_SEA.z;
-      float lod=log2(max(t*sizes.z*2.2/2.34,1.)), over=p.y-LOW-heave(p.xz+alpDrift.xy)-textureLod(hills,q,lod).r*2.*ALP_SEA.y-banks(hills,p.xz,max(log2(t*sizes.z*2.2/20.5),0.));
-      if(over<0.){ if(i>0) t=mix(before_,t,was/max(was-over,1e-3)); met=true; break; }
-      was=over; before_=t;
-      t+=max(over*.9,t*.1);
+    for(int i=0;i<36;i++){
+      float over=overAll(eye+d*t,t);
+      if(over<0.){
+        met=true;
+        // Between the last two looks, four times nearer.
+        if(i>0) for(int k=0;k<4;k++){ float mid=.5*(before_+t); if(overAll(eye+d*mid,mid)<0.) t=mid; else before_=mid; }
+        break;
+      }
+      before_=t;
+      t+=max(over*.9,t*.09);
       if(t>FAR_) break;
     }
     if(met){
       vec2 at_=eye.xz+d.xz*t;
-      float e=max(t*.012,14.), l1=max(log2(e/2.34),0.), l2=max(log2(e/20.5),0.);
+      float e=max(t*.014,14.), l1=max(log2(e/2.34),0.), l2=max(log2(e*1.5/20.5),1.5);
       #define TOP_(o) (heave(at_+alpDrift.xy+(o))+textureLod(hills,(at_+alpDrift.xy+(o))*ALP_SEA.z,l1).r*2.*ALP_SEA.y+banks(hills,at_+(o),l2))
       float h0=TOP_(vec2(0.));
       vec3 n=normalize(vec3(h0-TOP_(vec2(e,0.)),e*.55,h0-TOP_(vec2(0.,e))));
