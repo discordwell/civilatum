@@ -169,6 +169,9 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     const face = Math.sign(hx * vz - hz * vx) || 1, edge = line - 0.62 * face
     out += (face > 0 ? Math.min(0, edge - out) : Math.max(0, edge - out)) * clamp(cos(line) * 2 + 0.3) * clamp(cos(out - line) * 2 + 0.6)
   }
+  // It grows out of his back: turned round to us he had it before his mouth (2026-12-31).
+  const chest = p.yaw + (out > p.yaw + Math.PI ? 2 * Math.PI : out < p.yaw - Math.PI ? -2 * Math.PI : 0)
+  out = clamp(out, chest - 1.15, chest + 1.15)
   const yaw = slowly(m, s, 'tail', out, 0.15, true)
   const back: V3 = [-cos(yaw), 0, sin(yaw)]
   const across: V3 = [-sin(yaw), 0, -cos(yaw)]

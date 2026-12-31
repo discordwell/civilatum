@@ -260,7 +260,7 @@ void main(){
     vec3 comb=(b==0||K==Collar?vec3(-.7,-.6,0.):b>=9?vec3(1.,0.,0.):vec3(-.1,-1.,0.))+.6*vec3(cos(a),sin(a),sin(3.*a)), hang=lagsIn(f);
     comb-=n*dot(n,comb);
     hang-=n*min(0.,dot(n,hang));
-    float long_=(.026+.022*data.w)*edge;
+    float long_=(.032+.028*data.w)*edge;
     vec3 out_=n*.95+comb*.25, side=cross(way,out_+t*comb*.5);
     q+=long_*(out_*(t-.16)+t*t*(comb*.5+hang));
     q+=side/max(length(side),1e-5)*s*max(.0115,1.1*px)*(1.-.8*t)*min(1.,edge*1.6);

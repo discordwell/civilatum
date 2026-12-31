@@ -90,14 +90,14 @@ const snack: Idea = { long: 3.4, plays(p, t, me) {
 /** There is something behind him. It has a tip, and that wags. He has nearly got it; and once more round; and then everything goes round. */
 const tail: Idea = { long: 3.3, level: true, plays(p, t, me) {
   const { eye, near } = me, d = -near, sees = between(t, 0, 0.72, 0.14), goes = between(t, 0.6, 1.95, 0.12), round = d * TAU * ease((t - 0.62) / 1.25), giddy = between(t, 1.82, 2.85, 0.16), sways = Math.sin(t * 7)
-  toward(p, sees, { ...FACES.alarm, wide: 0.4, mouth: 0, yaw: d * 0.7, turn: d * 1.3, nod: -0.16, ears: 0.9, gaze: [-3, 0.6, 2 * near], you: 0, curl: 0.95, lift: 0.7, wag: 1, hands: pair(0.2, 0.1, 0.7) })
+  toward(p, sees, { ...FACES.alarm, wide: 0.4, mouth: 0, yaw: d * 0.7, turn: d * 1.3, nod: -0.16, ears: 0.9, gaze: [-3, 0.6, 2 * near], you: 0, curl: 0.55, lift: -0.1 + 0.25 * Math.sin(t * 15), wag: 1, hands: pair(0.2, 0.1, 0.7) })
   if (goes) {
     const steps = Math.sin(t * 38)
-    toward(p, goes, { ...FACES.works, brow: -0.6, smile: 0.5, turn: d * 0.7, nod: -0.16, roll: -0.42, up: 0.6 + 0.05 * Math.abs(steps), side: near * 0.2, ears: -0.7, hands: pair(0.86, 0.12 + 0.1 * steps, 0.3), splay: 1, curl: 0.7, lift: 0.55, wag: 0.6, you: 0,
+    toward(p, goes, { ...FACES.works, brow: -0.6, smile: 0.5, turn: d * 0.7, nod: -0.16, roll: -0.42, up: 0.6 + 0.05 * Math.abs(steps), side: near * 0.2, ears: -0.7, hands: pair(0.86, 0.12 + 0.1 * steps, 0.3), splay: 1, curl: 0.35, lift: 0.1, wag: 0.8, you: 0,
       feet: [[0.05, 0.08 + 0.2 * Math.max(0, steps), -0.2], [0.05, 0.08 + 0.2 * Math.max(0, -steps), 0.2]] })
     p.yaw = p.hips = d * 0.7 + round
   }
-  toward(p, giddy, { ...FACES.unsure, dizzy: 0.85, mouth: 0.3, yaw: eye * 0.3, hips: 0, turn: eye * 0.44 + 0.16 * Math.cos(t * 7), cock: 0.26 * sways, side: 0.24 * sways, nod: 0.05, ears: -0.3 + 0.2 * sways, up: 0.5, hands: pair(0.1, 0.12 + 0.12 * sways, 0.95), curl: 0.9, lift: 0.2 })
+  toward(p, giddy, { ...FACES.unsure, dizzy: 0.85, mouth: 0.3, yaw: eye * 0.3, hips: 0, turn: eye * 0.44 + 0.16 * Math.cos(t * 7), cock: 0.26 * sways, side: 0.24 * sways, nod: 0.05, ears: -0.3 + 0.2 * sways, up: 0.5, hands: pair(0.1, 0.12 + 0.12 * sways, 0.95), curl: 0.6, lift: -0.3 })
   innocent(p, ease((t - 2.85) / 0.14) * ease((3.3 - t) / 0.16), me)
   return { steps: goes > 0 }
 } }

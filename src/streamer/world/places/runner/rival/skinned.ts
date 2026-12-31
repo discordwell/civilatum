@@ -81,6 +81,19 @@ function skin(): Sculpt {
   return sewn
 }
 
+/** His whiskers, as they lie when nothing blows (`whisker` in draw/fit.ts): so thin that it takes a few flat strips. */
+function whiskers(head: Bone): Plain[] {
+  const out: Plain[] = []
+  for (const d of [-1, 1]) for (const j of [-1, 0, 1]) {
+    const on = (v: number, side: number): Plain => {
+      const at: V3 = [0.7 - 0.012 * Math.abs(j) - (0.12 + 0.06 * j) * v - 0.34 * v * v, -0.2 + 0.036 * j - (0.07 + 0.03 * Math.abs(j)) * v + (0.02 + 0.25 * j) * v * v + side * 0.006 * (1 - 0.8 * v), d * (0.266 + 0.012 * j + (1 - 0.07 * Math.abs(j)) * v - 0.08 * v * v)]
+      return { at: into(head, at), n: unit(head.x), c: THREAD, shine: 0, loose: true, k: K.Whisker, i: -1 }
+    }
+    for (let i = 0; i < 6; i++) out.push(on(i / 6, -1), on(i / 6, 1), on((i + 1) / 6, 1), on(i / 6, -1), on((i + 1) / 6, 1), on((i + 1) / 6, -1))
+  }
+  return out
+}
+
 /** Three corners after another. The far side of everything is left out by whoever takes the picture. */
 export function plain({ kind, all }: Bones): Plain[] {
   const m = skin(), part = m.parts[kind], p = m.p, done = new Map<number, Plain>(), out: Plain[] = [], face = all[0]!.act, extra = all[2]?.act ?? [0, 0, 0, 0], third = all[3]?.act ?? [0, 0, 0, 0]
@@ -108,7 +121,7 @@ export function plain({ kind, all }: Bones): Plain[] {
     if (b === 0) {
       if (k === K.Glass) { const d = -0.037 + 0.024 * face[1] - 0.047 * face[0]; q = [q[0] + 0.807 * d, q[1], q[2] + 0.59 * Math.sign(q[2]) * d] }
       else if (k === K.Tape) q = mixed(q, within(f, into(all[1]!, [0.223 + (u - 0.5) * 0.088, 0.062, Math.sign(q[2]) * 0.681])), soft(0.13, 0.32, q[1]))
-      else if (k === K.Brow) { const lift = 0.034 * face[1] - 0.054 * face[0] + (third[0] + face[1]) * (0.5 - v) * 0.084; q = [q[0] - lift * 0.55, q[1] + lift, q[2]] }
+      else if (k === K.Brow) { const lift = 0.034 * face[1] - 0.054 * face[0] + face[1] * (0.5 - v) * 0.084; q = [q[0] - lift * 0.55, q[1] + lift, q[2]] }
     }
     // With something of its own on his head the helmet is not there.
     if ((b === 1 || k === K.Tape) && extra[0] > 0.5) q = [0, 0, 0]
@@ -131,7 +144,7 @@ export function plain({ kind, all }: Bones): Plain[] {
     if (!c) done.set(at, (c = corner(at)))
     out.push(c)
   }
-  return out
+  return kind === 'mouse' && extra[0] < 1.5 ? [...out, ...whiskers(all[0]!)] : out
 }
 /** Where a point of one of his bones is. */
 export const pointOf = into
