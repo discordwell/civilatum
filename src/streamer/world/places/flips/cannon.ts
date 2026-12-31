@@ -290,7 +290,7 @@ function paint(s: Sink, me: CannonState, state: State, eye: V3): void {
   const dx = eye[0] - x, dz = eye[2] - z, far = Math.hypot(dx, dz) || 1, turn = Math.atan2(dx, dz)
   const front = (up: number): V3 => [x + (dx / far) * 3.1, y + up, z + (dz / far) * 3.1]
   const left = me.load?.who === 'wheel' ? Math.ceil((TAKES.counts - state.tick + me.load.tick) / 34) : 0, beat = left ? ((TAKES.counts - state.tick + me.load!.tick) % 34) / 34 : 0
-  const up = left ? 2.75 : 3.9
+  const up = left ? 3.15 : 3.9
   stamp(s, left ? sheet(String(left), nameOf(me)) : sheet(nameOf(me), 'next stop'), turned(front(up), turn - Math.PI / 2, 0, wag * 0.6), left ? 0.9 + 0.25 * beat : 0.85)
   // It hangs from the barrel on two cords.
   for (const k of [-1, 1]) { const o = front(up + 0.9), hook = atIn(b, [left ? 4 : 6, 0, 0]); line(s, turned([0, 0, 0], 0), [o[0] + Math.cos(turn) * k, o[1], o[2] - Math.sin(turn) * k], hook, 0.03, C.steel, 4) }
