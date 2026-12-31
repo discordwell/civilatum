@@ -129,7 +129,8 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   if (at) for (let k = 0; k < 2; k++) x = clamp(faces.reduce((v, face) => clear(v, y, face, shot), x), low, high)
   for (let k = 0; k < 8 && faces.some((face) => lies(x, y, face, shot)); k++) y += shot.h * 0.06
   // Under two thumbs it hangs in its corner and not over the goal: there it says which way to turn. It had said straight on for whatever was in the picture, and the sea lay to the left ("so it is not true", 2026-12-31).
-  const thumbs = document.querySelector<HTMLElement>('.cheese[data-thumbs=true]'), off = wrap(Math.atan2(p[2] - goal.to[2], goal.to[0] - p[0]) - s.ride.yaw)
+  // Seen from him, as the arm of whoever sits up there, and to the sides of the picture: where the eye looks at him from the side the two had said the opposite once more (another one, the same day).
+  const thumbs = document.querySelector<HTMLElement>('.cheese[data-thumbs=true]'), off = wrap(Math.atan2(p[2] - goal.to[2], goal.to[0] - p[0]) - Math.atan2(shot.at[2] - shot.aim[2], shot.aim[0] - shot.at[0]))
   if (Math.abs(off) < ASIDE[0]) was.turns = 0
   else if (Math.abs(off) > ASIDE[1]) was.turns = Math.abs(off) > (was.turns === BEHIND ? 2.2 : 2.6) ? BEHIND : Math.sign(off)
   const points = thumbs ? (was.turns === BEHIND ? 'back' : was.turns ? (was.turns > 0 ? 'left' : 'right') : 'down') : !at || at.x < low || at.x > high ? (x === low ? 'left' : 'right') : 'down'
