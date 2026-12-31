@@ -5,13 +5,13 @@ import { on } from './on'
 
 // Stones that come through the turf, and those that feet have kicked out of the path: gneiss, with two hundred years of lichen on it. As large as a house for him, or as a chair.
 
-const shapes: readonly { r: V3; faces: number; mossy: number }[] = [
-  { r: [1, 0.62, 0.8], faces: 8, mossy: 0.35 }, { r: [1, 0.44, 0.7], faces: 9, mossy: 0.15 }, { r: [0.8, 0.9, 0.74], faces: 7, mossy: 0.5 }, { r: [1.2, 0.36, 0.86], faces: 10, mossy: 0.25 }, { r: [0.95, 0.74, 1], faces: 6, mossy: 0.6 },
+const shapes: readonly { r: V3; faces: number }[] = [
+  { r: [1, 0.62, 0.8], faces: 8 }, { r: [1, 0.44, 0.7], faces: 9 }, { r: [0.8, 0.9, 0.74], faces: 7 }, { r: [1.2, 0.36, 0.86], faces: 10 }, { r: [0.95, 0.74, 1], faces: 6 },
 ]
 /** A metre and more across, to be made larger or smaller by whoever puts it down; its foot is some way in the ground. */
-export const STONES: readonly Prop[] = shapes.map(({ r, faces, mossy }, i) => ({
+export const STONES: readonly Prop[] = shapes.map(({ r, faces }, i) => ({
   id: `alp.stone.${i}`, floor: 'stone', solid: (s) => rock(s, WORLD, r, 11 + i * 7, { net: [10, 6], faces }),
-  draw: (s) => rock(s, WORLD, r, 11 + i * 7, { net: [30, 18], faces, mossy }), far: (s) => rock(s, WORLD, r, 11 + i * 7, { net: [9, 6], faces, mossy }),
+  draw: (s) => rock(s, WORLD, r, 11 + i * 7, { net: [30, 18], faces }), far: (s) => rock(s, WORLD, r, 11 + i * 7, { net: [9, 6], faces }),
 }))
 const TINTS: readonly RGB[] = [[1, 1, 1], [1.08, 1.04, 0.97], [0.9, 0.92, 0.95], [1.02, 0.96, 0.9]]
 export function stone(site: Site, x: number, z: number, size: number, n: number, sunk = 0.28): void {
@@ -37,7 +37,7 @@ export function stones(site: Site): void {
 }
 
 /** What the wheels and hooves have kicked out of the path, and what the rain has washed to its edges: grit and pebbles, of which one sees the nearest hundred. */
-const PEBBLES: readonly Prop[] = [[1, 0.62, 0.8], [0.8, 0.7, 0.9], [1.2, 0.5, 0.74]].map(([x, y, z], i) => ({ id: `alp.pebble.${i}`, seen: 46, draw: (s) => rock(s, WORLD, [x!, y!, z!], 31 + i * 5, { net: [9, 6], faces: 6, mossy: 0 }) }))
+const PEBBLES: readonly Prop[] = [[1, 0.62, 0.8], [0.8, 0.7, 0.9], [1.2, 0.5, 0.74]].map(([x, y, z], i) => ({ id: `alp.pebble.${i}`, seen: 46, draw: (s) => rock(s, WORLD, [x!, y!, z!], 31 + i * 5, { net: [9, 6], faces: 6 }) }))
 export function grit(site: Site, long: number): void {
   for (let i = 0; i < long * 1.15; i++) {
     const s = (i / 1.15) + dice(i * 1.3), side = dice(i * 2.9) > 0.5 ? 1 : -1, out = 4.75 - 2.6 * dice(i * 3.7) ** 1.7, middle = dice(i * 4.3) > 0.86, k = middle ? 0.05 + 0.07 * dice(i) : 0.06 + 0.24 * dice(i * 5.1) ** 3

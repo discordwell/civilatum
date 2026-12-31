@@ -18,7 +18,7 @@ function bough(s: Sink, at: V3, turn: number, long: number, seed: number, fine: 
 }
 function spruce(s: Sink, seed: number, r: number, high: number, fine: boolean): void {
   const trunk = Array.from({ length: 7 }, (_, i): V3 => [0.8 * hills(i * 0.7, seed, 131), i ? high * (i / 6) : -3, 0.8 * hills(i * 0.7, seed + 5, 131)])
-  limb(s, trunk, (v) => r * (1 - 0.93 * v) * (1 + 0.55 * Math.exp(-((v * high) / 5))), { seed, segs: fine ? 22 : 9, rings: fine ? 40 : 8, lump: 0.06, colour: barky(seed, 0.02) })
+  limb(s, trunk, (v) => r * (1 - 0.93 * v) * (1 + 0.55 * Math.exp(-((v * high) / 5))), { seed, segs: fine ? 22 : 9, rings: fine ? 40 : 8, lump: 0.06, colour: barky(seed) })
   if (fine) for (let i = 0; i < 26; i++) { const y = high * (0.07 + 0.27 * (i / 26)), a = i * 2.4 + seed, l = r * (1.4 + 2.2 * dice(seed + i)), k = r * (1 - y / high); limb(s, [[Math.cos(a) * k * 0.9, y, Math.sin(a) * k * 0.9], [Math.cos(a) * (k + l * 0.6), y - 0.12 * l, Math.sin(a) * (k + l * 0.6)], [Math.cos(a + 0.2) * (k + l), y - 0.05 * l, Math.sin(a + 0.2) * (k + l)]], (v) => 0.24 * (1 - 0.8 * v), { seed: seed + i, segs: 5, rings: 5, colour: [0.32, 0.29, 0.25] }) }
   const rows = fine ? 24 : 9
   for (let i = 0; i < rows; i++) {

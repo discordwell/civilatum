@@ -34,7 +34,7 @@ function hill(s: Sink, r: number, high: number, seed: number, fine: boolean): vo
   // Freshly dug it is nothing but crumbs, the large ones rolled down to its foot.
   if (fine) for (let i = 0; i < 190; i++) {
     const u = Math.sqrt((i + 0.5) / 190), a = i * 2.39996 + 0.5 * dice(seed + i), d = r * 1.12 * u, k = (0.1 + 0.2 * dice(seed + i * 7) ** 2) * (0.8 + 0.6 * u)
-    rock(s, turned([Math.cos(a) * d, high * heaped(Math.min(1, d / r), seed, a) + 0.1 * lumps([Math.cos(a) * d, 0, Math.sin(a) * d], 0.6, seed) - 0.12 + k * 0.45, Math.sin(a) * d], a, dice(i) * 3), [k * 1.25, k * 0.9, k], seed + i, { net: [6, 4], stuff: ALP.soil, mossy: 0, faces: 4, base: mix3(HEAP, CRUMB, dice(seed + i * 11)) })
+    rock(s, turned([Math.cos(a) * d, high * heaped(Math.min(1, d / r), seed, a) + 0.1 * lumps([Math.cos(a) * d, 0, Math.sin(a) * d], 0.6, seed) - 0.12 + k * 0.45, Math.sin(a) * d], a, dice(i) * 3), [k * 1.25, k * 0.9, k], seed + i, { net: [6, 4], stuff: ALP.soil, faces: 4, base: mix3(HEAP, CRUMB, dice(seed + i * 11)) })
   }
 }
 export const HILLS: readonly Prop[] = [[2.3, 1.55], [1.8, 1.15], [2.8, 1.35]].map(([r, h], i) => ({
