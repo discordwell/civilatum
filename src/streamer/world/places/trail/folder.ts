@@ -50,14 +50,14 @@ export function wornFolder(site: Site): void {
     // And on its back, for whoever leaves: how often somebody has said so.
     const back = (x: number, y: number, turn = 0): Frame => at(at(f, [-0.735 - y * 0.02, y, 0], -Math.PI / 2, 0.02), [x, 0, 0], 0, 0, turn)
     label(back(-5.65, 5.2, 0.04), 1.6, 0.72, bone)
-    label(back(5.6, 5.2, -0.05), 1.55, 0.82, tape)
+    label(back(5.6, 3.05, -0.05), 1.55, 0.82, tape)
     words(s, back(-5.65, 5.2, 0.04), 'leaving for good', { high: 0.46, colour: ink, wide: 2.7, lines: 2 })
     for (let k = 0; k < 14; k++) {
       const [five, one] = [Math.floor(k / 5), k % 5], x = -6.6 + five * 0.85 + one * 0.16, y = 3.7 - (five % 2) * 0.05
       const g = one === 4 ? back(-6.6 + five * 0.85 + 0.24, y, -1.15) : back(x, y, (dice(k) - 0.5) * 0.2), P = (u: number, v: number): V3 => atIn(g, [u, v, 0.012])
       s.quad(P(-0.03, -0.34), P(0.03, -0.34), P(0.03, 0.34), P(-0.03, 0.34), g.z, ink, STUFF.paper)
     }
-    words(s, back(5.6, 5.2, -0.05), 'mind the ox', { high: 0.56, colour: stamp_, wide: 2.8 })
+    words(s, back(5.6, 3.05, -0.05), 'mind the ox', { high: 0.56, colour: stamp_, wide: 2.8 })
     for (const [x, y, turn, long] of [[5.9, 1.6, 0.6, 2.4], [5.3, 1.9, -0.9, 2], [-5.4, 1.5, 0.15, 2.6]] as const) {
       const g = back(x, y, turn), P = (u: number, v: number): V3 => atIn(g, [u * long / 2, v * 0.21, 0.014])
       s.quad(P(-1, -1), P(1, -0.9), P(1, 1), P(-1, 0.9), g.z, tape, STUFF.paper)

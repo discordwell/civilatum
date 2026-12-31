@@ -186,6 +186,6 @@ export const moon: Actor<MoonState> = {
 
 export function setToys(site: Site): void {
   for (const a of [seesaws, bucket, moon]) site.actor(a as Actor)
-  // At its far end: at the near one it stood between the eye and whoever comes along the lane, and all one read was NOT. And on the side away from the pipe, for before the name of that one it cut the other in two.
-  sign(site, 'NOT A RAMP', 'yellow', RUNUP.x1 + 1.2, SEESAW.z - 3.4, { yaw: -2.9, seed: 3 })
+  // At its far end: at the near one it stood between the eye and whoever comes along the lane, and all one read was NOT. And low, so that what is on the wall behind it looks out over it.
+  sign(site, 'NOT A RAMP', 'yellow', RUNUP.x1 + 1.2, SEESAW.z + 3.4, { yaw: 2.9, seed: 3, post: 0.95 })
 }

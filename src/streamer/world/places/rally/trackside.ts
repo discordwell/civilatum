@@ -45,7 +45,7 @@ const BALES: readonly (readonly [s: number, side: number, turn: number, up?: num
 const BOARDS: readonly (readonly [s: number, side: number, wide: number, text: string, c: RGB, ink: RGB, slant?: number])[] = [
   [122, -13.4, 3.1, 'DUCK TAPE', hex(0xffc21a), INK], [131, -13.6, 3, 'BREAD. feed a driver', white, hex(0xd8202f)], [246, -10.4, 2.9, 'your ad here (cone)', white, INK], [280, 13, 2.8, 'SOAP', hex(0x35a9f0), white],
   [318, 13, 2.9, 'BUZZ. it buzzes', hex(0xffc21a), INK], [366, 9.6, 2.9, 'WET SEA', hex(0x2374de), white], [414, 12.6, 2.7, 'NO FEET', hex(0xef273a), white], [532, -10.4, 2.8, 'QUACK oil', hex(0x1d9a58), white],
-  [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, white], [668, -14.2, 3, 'more cones', ORANGE, white],
+  [566, -15, 3, 'this was going to be a tree', white, hex(0x1d9a58)], [614, -11.2, 3, 'lost: 1 bridge', white, INK], [640, -11.2, 2.8, 'CONES', ORANGE, INK], [668, -14.2, 3, 'more cones', ORANGE, INK],
 ]
 const boardOf = (i: number, text: string, wide: number, c: RGB, ink: RGB): Prop => ({
   // Not by its words: whatever is called a tree gets a crown (ride/crowns.ts).

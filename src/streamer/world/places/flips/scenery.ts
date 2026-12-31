@@ -29,13 +29,15 @@ export function setScenery(site: Site): void {
   }, { seen: 160 })
   sign(site, 'KEEP GOING', 'yellow', LOOP.x - 12, LOOP.z0 - 5.4, { yaw: Math.PI, seed: 4 })
   site.draw((s) => {
-    // On the pipe's two outer walls, for whoever comes along the lane and for whoever comes along the rim.
+    // On top of the pipe's two outer walls, for whoever comes along the lane and for whoever comes along the rim: on the wall itself NOT A RAMP stood before it and cut it in two.
     for (const k of [-1, 1]) {
-      const f = at(turned([PIPE.x0 + 13, F + PIPE_HIGH * 0.5, PIPE.z + k * (PIPE_LIP + PIPE.deck + 0.42)], k > 0 ? 0 : Math.PI), [0, 0, 0])
+      const f = at(turned([PIPE.x0 + 13, F + PIPE_HIGH + 2.7, PIPE.z + k * (PIPE_LIP + PIPE.deck + 0.42)], k > 0 ? 0 : Math.PI), [0, 0, 0])
       block(s, f, [6.4, 1.25, 0.1], C.white, 0.05)
+      for (const x of [-4.6, 0, 4.6]) block(s, at(f, [x, -1.9, -0.18]), [0.11, 1.7, 0.09], C.blue, 0.03)
       write(s, at(f, [0, 0, 0.12]), 'PIPE (half)', { high: 1.6, wide: 11.6, middle: true })
     }
-    const f = turned([CANVAS.x + 5, F + 0.52, CANVAS.z + CANVAS.half[1] + 0.12], 0, -0.12)
+    // At the foot of its slope: at its upper edge it had been inside of that, and nobody had ever read it.
+    const f = turned([CANVAS.x + 9.2, F + 0.52, CANVAS.z + CANVAS.half[1] + CANVAS.edge + 0.16], 0, -0.12)
     block(s, f, [3.1, 0.5, 0.05], C.white, 0.03)
     write(s, at(f, [0, 0, 0.07]), 'MAX 1 CAR', { high: 0.62, wide: 5.6, middle: true })
   }, { seen: 260 })

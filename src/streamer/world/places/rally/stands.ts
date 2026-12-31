@@ -61,12 +61,13 @@ export function buildStands(site: Site): void {
         write(s, { ...f, o: [f.o[0] + g.z[0] * 0.03, f.o[1], f.o[2] + g.z[2] * 0.03] }, text, { high: big, wide: wide * 1.8, colour: ink, seed: along, wobble: 0.6, fat: 0.6 })
       }
       const ORANGE: RGB = [1, 0.376, 0.094], RED: RGB = [0.937, 0.153, 0.227]
+      // Each between two of the struts, or one stands before its words.
       put(4, 1.75, 0.04, 1.3, 0.95, white, 'RACE\ntoday', 0.62, RED)
-      put(9.2, 1.6, -0.06, 1.3, 0.95, ORANGE, 'RACE\ntoday', 0.62, white)
+      put(8, 1.6, -0.06, 1.3, 0.95, ORANGE, 'RACE\ntoday', 0.62, INK)
       if (s1 - s0 > 20) {
-        put(15.5, 1.85, 0.02, 2.2, 0.7, white, 'no standing (they stand)', 0.42, INK)
-        put(22, 1.6, 0.07, 1.3, 0.95, white, 'RACE\nstill', 0.62, RED)
-        put(27.6, 1.8, -0.03, 1.6, 0.8, [0.98, 0.78, 0.14], 'lost: my ear. a cone', 0.36, INK)
+        put(16, 1.85, 0.02, 1.8, 0.7, white, 'no standing (they stand)', 0.42, INK)
+        put(24, 1.6, 0.07, 1.3, 0.95, white, 'RACE\nstill', 0.62, RED)
+        put(28, 1.8, -0.03, 1.6, 0.8, [0.98, 0.78, 0.14], 'lost: my ear. a cone', 0.36, INK)
       }
     }, { seen: 130 })
     site.draw((s) => {

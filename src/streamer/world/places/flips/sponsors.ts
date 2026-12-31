@@ -1,6 +1,7 @@
 import { atIn, dice, mix3, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { at, block, lathe } from '../../../roll/props/kit'
 import { write } from '../../signs'
+import { lightOf } from '../../signs/hand'
 import { screw } from '../../things/wear'
 import { STUFF, type Site } from '../../types'
 import { DECK, DOWN, F, kick, PIPE, PIPE_HIGH, PIPE_LIP, RAMP, slide, UP } from './plan'
@@ -45,7 +46,7 @@ function small(s: Sink, h: Hung, seed: number): void {
   const a = h.ad, f = board(h), { mid, room } = roomOf(a)
   if (a.look === 'card') for (const u of [-0.93, 0.93]) for (const v of [-0.86, 0.86]) screw(s, { ...f, o: atIn(f, [0, 0, 0.012]) }, (u * a.w) / 2, (v * a.h) / 2, 0.07)
   else for (const u of [-0.88, 0.88]) { const g = at(f, [(u * a.w) / 2, a.h * 0.47, 0.02], 0, 0, u * 0.4), q = (i: number, j: number): V3 => atIn(g, [i * 0.42, j * 0.13, 0]); s.quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), f.z, C.yellow, STUFF.tape) }
-  if (a.below) write(s, at(f, [mid, -a.h * 0.28, 0.016]), a.below, { high: a.h * 0.2, wide: room, lines: 1, middle: true, colour: ink, seed: seed + 3 })
+  if (a.below) write(s, at(f, [mid, -a.h * 0.28, 0.016]), a.below, { high: a.h * 0.2, wide: room, lines: 1, middle: true, colour: lightOf(a.back) < 0.25 ? paper : ink, seed: seed + 3 })
 }
 /** Hangs up a few that are near each other. */
 export function hang(site: Site, all: readonly Hung[], seen = 120): void {
