@@ -42,7 +42,7 @@ export const sides = (f: Fall, side: number): { a: V3; b: V3 } => {
 }
 export const from = (o: V3, a: V3, x: number, b: V3, z: number, y: number): V3 => [o[0] + a[0] * x + b[0] * z, o[1] + y, o[2] + a[2] * x + b[2] * z]
 
-const falls = (s: State, f: Fall): boolean => f.still > s.tick && !f.wet && !f.shot && !f.caught && f.him.v[1] < -9 && (!s.held || s.held === 'sky')
+const falls = (s: State, f: Fall): boolean => f.still > s.tick && !f.wet && !f.shot && !f.caught && f.him.v[1] < -9 && (!s.held || s.held === 'sky') && s.place !== 'under'
 
 function begins(me: MeetsMe, s: State, f: Fall): void {
   const { at, v } = f.him

@@ -1,5 +1,5 @@
 import { FLOATS, Sink } from '../../deadwatch/ending/mesh'
-import type { Prop, V3, World } from '../types'
+import type { Prop, State, V3, World } from '../types'
 
 // Where the crowns of the trees are. One rolls through one, and the painter makes it thin before him; but an eye that is in it sees nothing but leaves.
 
@@ -29,6 +29,24 @@ export function crownsOf(w: World): readonly Crown[] {
     })
   }))
   return list
+}
+const shapes = new WeakMap<Prop, { r: number; high: number }>()
+/** All that has been set down or lies loose within `far` metres and is as high as a table, trees and all, each as a post as wide as it is: for an eye that wants to see past it. What is not solid goes thin before him
+ * (types.ts Prop), and stands there again as soon as he is not behind it. */
+export function standsNear(w: World, s: State, at: V3, far: number): readonly Crown[] {
+  const moved = new Map(s.loose.map((l) => [l.i, l.at])), near = (x: number, z: number): boolean => Math.hypot(x - at[0], z - at[2]) < far
+  const loose = w.loose.flatMap(({ kind, at: home }, i): Crown[] => {
+    const [x, y, z] = moved.get(i) ?? home, [a, high, b] = kind.half
+    return high < 0.4 || !near(x, z) ? [] : [{ x, z, low: y - high, high: y + high, r: Math.max(a, b) }]
+  })
+  return loose.concat(w.copies.flatMap(({ prop, at: all, n }) => Array.from({ length: n }, (_, i) => i * 15).flatMap((k): Crown[] => {
+    const [x, y, z] = [all[k]!, all[k + 1]!, all[k + 2]!]
+    if (!near(x, z)) return []
+    let shape = shapes.get(prop)
+    if (!shape) shapes.set(prop, (shape = shapeOf(prop)))
+    const size = Math.hypot(all[k + 6]!, all[k + 7]!, all[k + 8]!), high = shape.high * size
+    return high < 0.8 ? [] : [{ x, z, low: y, high: y + high, r: shape.r * size }]
+  })))
 }
 /** So much room it wants to the leaves, in metres. */
 const ROOM = 0.7

@@ -122,6 +122,18 @@ describe('the arrow', () => {
     expect(it.chase, 'and it is still after him').toBeTruthy()
   })
 
+  // The glove comes from isle/finds.ts, which had it asleep wherever he was not near the plate: it came a minute later, out of a clear sky (2026-12-30).
+  it('whoever has got away from it has the glove on within two seconds, on the far side of the ring too', () => {
+    const s = rolls(530), me = cursorOf(s)!
+    expect(Math.hypot(s.ride.at[0], s.ride.at[2] - 171), 'far from where it hangs').toBeGreaterThan(250)
+    expect(hunt(me, s)).toBe(true)
+    Object.assign(me.chase!, { i: ACTS.findIndex(([name]) => name === 'folder'), tick: s.tick + 1 })
+    for (let i = 0; i < 60 * 40 && !me.won; i++) run(s, 1, { drive: 1 })
+    expect(me.won).toBe(1)
+    run(s, 120, { drive: 1 })
+    expect(s.hats).toContain('glove')
+  })
+
   // The eye of the ride, the window over the mountain and the chase all ask where the crowns are, and the numbers of a tree are written in land/build.ts: read in steps of 12 and not of 15, four of
   // five crowns were where no tree stands, and the eye went through the real ones (2026-12-30).
   it('there is a crown over every tree, and nowhere else', () => {
