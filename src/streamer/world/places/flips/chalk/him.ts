@@ -190,8 +190,8 @@ function eyes(p: Pen, x: number, y: number, how: Doing['eye'], k: number): void 
   }
 }
 
-/** So high he is over the wheel, with nothing on. */
-const TALL = 2.4
+/** So high he is over the wheel, up to his ears; and how much of that is over the foot of his first hat. */
+const TALL = 2.85, EARS = 0.75
 /** All of him, from the ground up. `him`: what he has on, from the bottom up, who sits on that, and how it sways. `room`: how high the wall is there; what does not fit under its edge is pressed together. */
 export function draws(p: Pen, d: Doing, hats: readonly string[], riders: readonly string[], sway = 0, room = Infinity): void {
   if (d.only === 'none') return
@@ -211,7 +211,7 @@ export function draws(p: Pen, d: Doing, hats: readonly string[], riders: readonl
     p.pop()
   }
   if (d.he) {
-    const over = TALL + tower(hats, riders), fits = Math.cos(d.tilt + d.heTurn) < 0.6 ? 1 : Math.max(0.16, Math.min(1, (room - d.up - (top + d.heY + d.off) * d.high) / (over * d.high)))
+    const on = tower(hats, riders), over = TALL + Math.max(0, on - EARS) - Math.max(0, d.crouch) * 0.4, fits = Math.cos(d.tilt + d.heTurn) < 0.6 ? 1 : Math.max(0.16, Math.min(1, (room - d.up - (top + d.heY + d.off) * d.high) / (over * d.high)))
     p.push(d.heX, top + d.heY + d.off + (d.heTurn ? 0.9 : 0), d.heTurn, 1 + (1 - fits) * 0.45, fits)
     if (d.heTurn) p.push(0, -0.9)
     if (d.sheet > 0) sheet(p, d)

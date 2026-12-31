@@ -71,9 +71,11 @@ const bricks: Thing = {
     for (let i = 0; i < 7; i++) for (let k = 0; k < 4 + (i % 2 ? 0 : -1); k++) { const at = -1.5 + (i % 2 ? 0 : 0.5) + k; p.line([at, i * 0.66, at, i * 0.66 + 0.33, at, i * 0.66 + 0.66], 1.4, 0.9, CORNERS) }
     if (!broken) return
     p.wiped -= 12
-    // The edge of the hole, and what flies out of it.
+    // The edge of the hole, as soon as it is out of it; and what flies.
+    if (done || Math.abs(x) > 1.3) {
     p.bow(0, 1, 1.12, -1.2, 4.3, 1.8)
     p.line([-0.5, 2.1, -0.64, 2.5, -0.5, 2.9, -0.66, 3.4, -0.9, 3.9, -0.6, 4.4, -0.2, 4.36, 0, 4.2, 0.5, 4.14, 0.74, 3.7, 1.02, 3.4, 0.66, 3.1, 0.6, 2.5, 0.52, 2.1].map((v, i) => (i % 2 ? v : v * dir)), 1.8)
+    }
     const flies = Math.abs(x) < 4 ? Math.abs(x + 0.5 * dir) : 0
     for (let i = 0; i < 6 && flies; i++) {
       const [a, b] = [dir * (0.7 + flies * (0.6 + 0.22 * i)), 3.8 - i * 0.55 + flies * (1.1 - i * 0.1) - flies * flies * 0.45]

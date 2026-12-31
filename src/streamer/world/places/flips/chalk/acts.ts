@@ -91,7 +91,7 @@ export function atTheEdge(d: Doing, since: number): void {
   if (t < 0.65) {
     // On its toes, a hand over its eyes.
     const u = soft(t, 0.25, 0.34) * (1 - soft(t, 0.58, 0.65))
-    d.bend = 0.62 * u; d.nod = -0.3 * u; d.legs = 'tiptoe'; d.eye = 'wide'; d.mouth = 'flat'; d.ears = 0.4; d.tail = 1
+    d.bend = 0.85 * u; d.heX = 0.35 * u; d.nod = -0.3 * u; d.legs = 'tiptoe'; d.eye = 'wide'; d.mouth = 'flat'; d.ears = 0.4; d.tail = 1
     arms(d, [0.9, 1.7], [-2.4, 0.4], 1.35)
     return
   }
@@ -99,7 +99,7 @@ export function atTheEdge(d: Doing, since: number): void {
     // As if there were glass.
     const k = Math.sin((t - 0.65) * 21)
     d.bend = 0.3 + 0.14 * k; d.eye = 'shut'; d.mouth = 'grit'; d.legs = 'runs'; d.stride = -t * 22; d.turn -= (t - 0.65) * 5; d.ears = -0.4
-    arms(d, [0.12, 0.05], [-0.16, 0.05], 2.3)
+    arms(d, [0.12, 0.05], [-0.16, 0.05], 2.9)
     return
   }
   const w = (t - WAVES) * 6.6, beat = Math.sin(w), turns = Math.floor((t - WAVES) / 1.9) % 2 === 0
@@ -108,7 +108,7 @@ export function atTheEdge(d: Doing, since: number): void {
   d.off = 0.28 * Math.max(0, beat); d.legs = beat > 0.3 ? 'hangs' : 'stands'; d.crouch = beat < 0 ? 0.25 * -beat : -0.1
   d.eye = 'open'; d.mouth = turns ? 'open' : 'smile'; d.ears = beat; d.tail = 0.6 + 0.4 * beat
   d.nod = -0.1 * beat; d.bend = 0.12 * beat
-  arms(d, [0.62 - 0.85 * Math.cos(w), 0.3 + 0.5 * Math.sin(w)], [-2.3, 0.6], 3)
+  arms(d, [0.42 - 0.58 * Math.cos(w), 0.25 + 0.45 * Math.sin(w)], [-2.3, 0.6], 2.6)
 }
 
 /** Seconds from one piece of nonsense to the next; and how long each of them lasts. */

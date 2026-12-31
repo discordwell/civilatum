@@ -8,6 +8,7 @@ import { between, first, soft, type Thing } from './chalk/course'
 import { Pen } from './chalk/hand'
 import { calm, doing, draws, wipes } from './chalk/him'
 import { second } from './chalk/more'
+import { tower } from './chalk/wears'
 import { boarded, ENDS, FAR, HIGH, isWall, laysOn, lieOf, looksAt, nearest, on, outOf, sizeAt, topAt, type Lie } from './chalk/wall'
 import { edge, F, GATE } from './plan'
 import { C } from './shapes'
@@ -23,7 +24,7 @@ const KEPT = 32, WHAT = 9
 /** Metres from the wall at which it is there, at which it is gone, and from which on nobody pays for anything. */
 const NEAR = 40, GONE = 47, NOTHING = 60
 /** And so far along it to either side the other drawings are there, plain ones from the second on. */
-const SEEN = 40, PLAIN = 17
+const SEEN = 33, PLAIN = 13
 
 export interface OutsideMe {
   log: number[]
@@ -75,7 +76,7 @@ function placed(lie: Lie): Stands[] {
   return out
 }
 /** So near to the end of the wall it comes: its nose is there. */
-const NOSE = 1.75
+const NOSE = 2.15
 
 const place = (s: State): V3 => s.fall?.him.at ?? s.ride.at
 /** From where one looks at him as a rule, behind him and to his right, and past him on his left: there the wall is free, and there it rides. The same for a window that is held upright. */
@@ -92,11 +93,14 @@ function ahead([x, , z]: V3, yaw: number, near: number, { back, right, past }: (
     const [gx, gz] = near < 1 ? ENDS.near : ENDS.beyond
     return along * (left - Math.min(30, Math.max(-6, Math.hypot(x - gx, z - gz) - FIRST)))
   }
-  return none ? 4 * along : Math.min(18, Math.max(-6, hits! - near))
+  // With the wall on his right the eye changes sides when he is near it: there it is free behind him.
+  return none ? (along > 0 ? 4 : 2.6) : Math.min(18, Math.max(-6, hits! - near))
 }
 /** Metres that he has still to go when it is at the gate. */
 const FIRST = 13
 
+/** It is saved with the run: a millimetre is enough. */
+const short = (n: number): number => Math.round(n * 1000) / 1000
 const nums = (n: number): number[] => new Array<number>(n).fill(0)
 const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
   const inAt = (x: number): number => all.findIndex((t) => Math.abs(x - t.x) < t.it.half * t.size)
@@ -119,11 +123,14 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
         me.lead += (ahead(p, r.yaw, near.x, LOOKS.wide) - me.lead) * k
         me.leadTall += (ahead(p, r.yaw, near.x, LOOKS.tall) - me.leadTall) * k
       }
-      const to = near.x < 1 ? -1 : FAR, runs = (x: number): number => { const left = near.x < 1 ? -x : x - FAR; return left > 0 && left < AHEAD.from ? x + Math.sign(to - x) * (AHEAD.from - left) * AHEAD.by * soft(left, 0, 1) : x }
+      const to = near.x < 1 ? 1 : FAR - 1, runs = (x: number): number => { const left = near.x < 1 ? -x : x - FAR; return left > 0 && left < AHEAD.from ? x + Math.sign(to - x) * (AHEAD.from - left) * AHEAD.by * soft(left, 0, 1) : x }
       const comes = near.x < 1 === me.dir > 0, wants = (lead: number): number => (comes ? runs(near.x + lead) : near.x + lead)
       // Once it is at the edge it stays there until he is really on his way back.
       const holds = (w_: number, edge_: number): number => (!edge_ ? w_ : near.x < 1 ? (w_ > -4 ? 1 : w_) : w_ < FAR + 4 ? FAR - 1 : w_)
-      const wide_ = holds(wants(me.lead), fresh ? 0 : me.edge), tall_ = holds(wants(me.leadTall), fresh ? 0 : me.edgeTall), x = limit(wide_, near.x), tall = limit(tall_, near.x)
+      const wide_ = holds(wants(me.lead), fresh ? 0 : me.edge), tall_ = holds(wants(me.leadTall), fresh ? 0 : me.edgeTall)
+      // Not faster than he, but for the dash to the gate: it rolls, and is never simply somewhere else.
+      const most = fresh ? Infinity : (Math.abs(r.v) * 1.9 + 3) / 60, goes_ = (was: number, to_: number): number => was + Math.min(most, Math.max(-most, to_ - was))
+      const x = goes_(me.x, limit(wide_, near.x)), tall = goes_(me.tall, limit(tall_, near.x))
       const at = (s.tick % KEPT) * WHAT, { log } = me
       if (fresh) {
         for (let i = 0; i < KEPT; i++) { log.fill(0, i * WHAT, (i + 1) * WHAT); log[i * WHAT] = x; log[i * WHAT + 1] = tall }
@@ -132,8 +139,8 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
         say(s, 'scribble', 1, on(lie, x, 1), 0.5, 'chalk')
       }
       const high = r.air > 3 && !s.fall ? Math.max(0, p[1] - heightAt(w.land, p[0], p[2])) : 0
-      log[at] = x; log[at + 1] = tall; log[at + 2] = high * 0.8; log[at + 3] = r.vy; log[at + 4] = r.crouch; log[at + 5] = r.v
-      log[at + 6] = r.danger; log[at + 7] = s.input.squeak ? 1 : 0; log[at + 8] = fallOf(s)
+      log[at] = short(x); log[at + 1] = short(tall); log[at + 2] = short(high * 0.8); log[at + 3] = short(r.vy); log[at + 4] = short(r.crouch); log[at + 5] = short(r.v)
+      log[at + 6] = short(r.danger); log[at + 7] = s.input.squeak ? 1 : 0; log[at + 8] = short(fallOf(s))
       me.x = x
       me.tall = tall
       // It looks the way he looks, if that is along the wall at all.
@@ -169,7 +176,7 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
       if (!isWall(x)) return
       const i = all.findIndex((t) => Math.abs(x - t.x) < t.it.half * t.size), th = all[i], t = s.tick / 60, { dir } = me
       Object.assign(seen, { up: log[its + 2], vy: log[its + 3], crouch: log[its + 4], v: log[its + 5], danger: log[its + 6], squeak: log[its + 7], fall: log[its + 8] })
-      // As large as the wall is high there; and with a tower on its head smaller, for it has to go under the edge.
+      // As large as the wall is high there.
       const size = th ? th.size : sizeAt(lie, x), riders = s.load ? pileOf(w, s).map(({ a }) => a.id) : NOBODY
       const slow = calm(d), v = seen.v * dir * Math.sign(Math.cos(s.ride.yaw) * outOf(x)[1] + Math.sin(s.ride.yaw) * outOf(x)[0] || 1), on_ = th ? ((x - th.x) / th.size) * dir : 0
       rolls(slow, { ...seen, v }, (x * dir) / size, t)
@@ -177,6 +184,10 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
       const plain = seen.fall === 0 && seen.up < 0.12
       const broken = !!th && me.done[i] === 1 && !!th.it.once
       if (th && plain && !broken) th.it.rides(d, on_, dir, n)
+      // With a tower on its head it is drawn smaller, for all of it has to go under the edge; and what still does not is pressed together (draws).
+      const less = Math.max(0.55, Math.min(1, HIGH / (4.2 + tower(s.hats, riders))))
+      d.wide *= less
+      d.high *= less
       pen.begin(n, 1)
       pen.left = me.on === s.tick ? 0 : (s.tick - me.on) * 1.5
       // From far away, or where it is small, only the lines that make it what it is.
