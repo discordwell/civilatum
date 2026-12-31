@@ -108,7 +108,11 @@ export function greg(g: Lies): Actor<Me> {
       }
       // Once it has rung nobody rolls on over his neck before he has been looked at: with W held he comes to rest at the strap, and whoever steers there goes at a walk. (A wall had turned him along itself and down the side.)
       // S, and he is free.
-      if (rides && me.rang && s.tick - me.rang < LOOKED && a > 1 && s.input.drive >= 0) s.ride.v = Math.min(s.ride.v, s.input.lean ? 0.9 : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
+      if (rides && me.rang && s.tick - me.rang < LOOKED && a > 1 && s.input.drive >= 0) {
+        s.ride.v = Math.min(s.ride.v, s.input.lean ? 0.9 : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
+        // Whoever is held here is not stuck: after five seconds of W he had been put back to the tail, just as Greg looked at him (ride/safe.ts).
+        if (s.ride.kind === 'wheel') s.ride.stuck = 0
+      }
       // One ear each for whatever makes a noise; his head follows only so far.
       const near = him < 46 && Math.hypot(s.ride.v, s.ride.vy) > 0.6, side = Math.atan2(-c, a - 14), ease = (v: number, to: number, k: number) => v + (to - v) * k
       me.earR = ease(me.earR, near ? clamp(Math.cos(side + 1.2) * 1.1, -1, 1) : 0.1 * Math.sin(s.tick * 0.011), 0.09)

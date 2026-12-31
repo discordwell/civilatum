@@ -138,6 +138,7 @@ const actor = (site: Site): Actor<StormMe> => ({
     return n ? [{ prop: me.dark ? BY_NIGHT : BY_DAY, at: places, n }] : []
   },
   draw(me, sink, s, shot) {
+    looks = shot.at
     // The one he has let go of goes on up without him.
     if (!me.left || s.tick - me.left.tick > 60 * 9) return
     const t = (s.tick - me.left.tick) / 60, up = 3.4 + 2.4 * t + 0.5 * t * t, o = add(me.left.at, [WIND[0] * 1.6 * t, up, WIND[1] * 1.6 * t])
@@ -168,9 +169,20 @@ const HANG = 340, WITH = 110, STAY = 13
 const places = new Float32Array((HANG + WITH) * 12)
 /** Where they stand, of the land he is on. */
 let stalks: { land: World['land']; at: V3[] } | null = null
+/** Where one looks from, in the last picture: none of these hangs between there and him. */
+let looks: V3 | null = null
+function before(me: StormMe, x: number, y: number, z: number): number {
+  if (!looks) return 1
+  const [ex, ey, ez] = looks, [dx, dy, dz] = [me.him[0] - ex, me.him[1] + 2.6 - ey, me.him[2] - ez], l = dx * dx + dy * dy + dz * dz || 1, u = ((x - ex) * dx + (y - ey) * dy + (z - ez) * dz) / l
+  if (u > 1.02) return 1
+  // And right before the lens it would be as large as he is.
+  const lens = smooth((Math.hypot(x - ex, y - ey, z - ez) - 1.6) / 1.4)
+  return u < 0 ? lens : lens * smooth((Math.hypot(ex + dx * u - x, ey + dy * u - y, ez + dz * u - z) - 0.5 - 1.1 * u) / 0.5)
+}
 function hangs(me: StormMe): number {
   let n = 0
-  const put = (x: number, y: number, z: number, i: number, t: number, k: number): void => {
+  const put = (x: number, y: number, z: number, i: number, t: number, much: number): void => {
+    const k = much && much * before(me, x, y, z)
     if (k < 0.02) return
     // Each turns about its own way, and leans as it swings.
     const a = i * 2.4 + t * (dice(i + 11) - 0.5) * 1.6, lx = 0.34 * Math.sin(t * (0.8 + dice(i)) + i), lz = 0.34 * Math.cos(t * (0.7 + dice(i + 2)) + i), [c, d] = [Math.cos(a) * k, Math.sin(a) * k]
@@ -186,7 +198,7 @@ function hangs(me: StormMe): number {
   const f = me.fly
   if (f) for (let i = 0, t = (me.now - f.tick) / 60; i < WITH; i++) {
     // They have been let go of as he was; some are quicker than he is, and some stay behind.
-    const a = i * 2.399, far = 1.6 + 11 * Math.sqrt(dice(i + 31)), lags = 1.4 * (dice(i + 32) - 0.45) * t, y = me.him[1] + 2 + 13 * (dice(i + 33) - 0.62) + 0.5 * Math.sin(t * 0.8 + i) - 1.3 * dice(i + 34) * t * smooth((t - 4) / 5)
+    const a = i * 2.399, far = 4.2 + 10 * Math.sqrt(dice(i + 31)), lags = 1.4 * (dice(i + 32) - 0.45) * t, y = me.him[1] + 2 + 13 * (dice(i + 33) - 0.62) + 0.5 * Math.sin(t * 0.8 + i) - 1.3 * dice(i + 34) * t * smooth((t - 4) / 5)
     put(me.him[0] + Math.cos(a) * far + WIND[0] * lags + 0.6 * Math.sin(t * 0.6 + i), y, me.him[2] + Math.sin(a) * far + WIND[1] * lags + 0.6 * Math.cos(t * 0.5 + i), i, t, (0.8 + 0.6 * dice(i + 35)) * smooth((t - 0.3 - 1.2 * dice(i + 36)) / 1.2) * smooth((T.long - 0.5 - 3 * dice(i + 37) - t) / 2))
   }
   return n
@@ -196,12 +208,12 @@ function hangs(me: StormMe): number {
 function silk(o: V3, s: State, shot: Shot): number {
   const night = s.night ?? 0, way = unit(sub(o, shot.at)), hour = (s.game as { hour?: number } | null)?.hour ?? 0, a = (38 + (hour < 0.35 ? hour / 0.35 : 1) * 80) * Math.PI / 180
   const into = Math.max(0, way[0] * Math.cos(a) + way[2] * Math.sin(a))
-  return (0.62 + 0.75 * into ** 4) * (1 - 0.82 * night)
+  return (0.5 + 0.42 * into ** 4) * (1 - 0.8 * night)
 }
 /** The parachute of a clock, as large as it has to be for him: its seed hooked under his helmet, a thread, and a crown of silk three metres and a half across. `f`: its foot, and which way up. */
 function parachute(sink: Sink, f: Frame, s: State, shot: Shot, much = 1): void {
   const y = unit(f.y), x = unit(cross(Math.abs(y[0]) > 0.9 ? [0, 0, 1] : [1, 0, 0], y)), z = cross(x, y), long = 2.9 * much, crown = add(f.o, y, long), t = s.tick / 60
-  const k = silk(crown, s, shot), c: RGB = [1.02 * k, 0.97 * k, 0.86 * k], px = Math.max(0.012, Math.hypot(...sub(shot.at, crown)) * 0.0011)
+  const k = silk(crown, s, shot), c: RGB = [1.04 * k, 0.94 * k, 0.8 * k], px = Math.max(0.007, Math.hypot(...sub(shot.at, crown)) * 0.00075)
   const thread = (a: V3, b: V3, wide: number, ends: number, tint: RGB): void => {
     const side = unit(cross(sub(b, a), sub(a, shot.at))), n = unit(sub(shot.at, a))
     sink.room(6)
@@ -212,12 +224,12 @@ function parachute(sink: Sink, f: Frame, s: State, shot: Shot, much = 1): void {
   thread(add(f.o, y, -0.34), add(f.o, y, 0.05), 0.02, 0.075, [0.3 * k, 0.21 * k, 0.12 * k])
   thread(add(f.o, y, 0.05), add(f.o, y, 0.34), 0.075, 0.03, [0.34 * k, 0.24 * k, 0.13 * k])
   thread(add(f.o, y, 0.3), crown, Math.max(0.028, px), Math.max(0.022, px), [0.86 * k, 0.8 * k, 0.62 * k])
-  const N = 54
+  const N = 64
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2 + 0.05 * dice(i), r = (1.62 + 0.24 * dice(i + 3)) * much, lift = 0.42 + 0.2 * dice(i + 9) + 0.05 * Math.sin(t * 5 + i), flat = add(mul(x, Math.cos(a)), z, Math.sin(a))
     const mid = add(add(crown, flat, r * 0.55), y, lift * 0.75), end = add(add(crown, flat, r), y, lift * 0.62 + 0.06 * Math.sin(t * 7 + i * 2))
-    thread(crown, mid, Math.max(0.014, px), Math.max(0.011, px), c)
-    thread(mid, end, Math.max(0.011, px), Math.max(0.004, px * 0.6), c)
+    thread(crown, mid, Math.max(0.01, px), Math.max(0.008, px), c)
+    thread(mid, end, Math.max(0.008, px), Math.max(0.003, px * 0.6), c)
     // Each hair has hairs of its own: they are what the air holds on to.
     for (let j = 1; j < 7; j++) {
       const u = j / 7, o = u < 0.55 ? mix3(crown, mid, u / 0.55) : mix3(mid, end, (u - 0.55) / 0.45), e = add(add(add(o, flat, 0.1), cross(flat, y), (j % 2 ? 1 : -1) * 0.13), y, 0.05)
