@@ -7,6 +7,7 @@ import { standIn } from '../standins'
 import { hut } from './hut'
 import { edge } from './edge'
 import { cellar, yard } from './yard'
+import { tree } from './tree'
 
 // Each place in a folder of its own. Of two that overlap the first one has the ground. Until somebody has built one it is here, and has only its name, its middle and where one stands to look at it.
 
@@ -28,7 +29,7 @@ export const PLACES: readonly Place[] = [
   plot('garden', 158, 100, 62, 50, [92, 158, E]),
   plot('hens', -152, 100, 56, 46, [-104, 158, N]),
   edge,
-  plot('tree', -190, -26, 62, 62, [-238, -50, E]),
+  tree,
   plot('wood', -204, -216, 84, 84, [-156, -170, W]),
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),

@@ -24,25 +24,6 @@ function spruce(site: Site, x: number, z: number, r: number, high: number): void
     }
   }, { seen: 900 })
 }
-function appleTree(site: Site): void {
-  const [x, z] = [-190, -26], y = site.land(x, z)
-  site.draw((s) => {
-    tube(s, ([[-2, 0, 5.4], [3, 0.4, 3.6], [14, 2, 2.9], [26, 5, 2.6], [40, 9, 1.4]] as const).map(([h, o, r]) => ring([x + o, y + h, z + o * 0.5], r)), { c: BARK, stuff: ALP.bark, segs: 16, wave: (a, i) => (i ? 0.08 : 0.3) * Math.sin(a * 5) })
-    // The one the line from the hut's balcony is tied to.
-    tube(s, ([[x + 3, y + 14, z + 2, 1.5], [x + 24, 61, z + 5, 1], [-140, 62, -20, 0.6], [-134, 63, -17, 0.4]] as const).map(([a, b, c, r]) => ({ o: [a, b, c] as V3, x: [0, 0, 1] as V3, z: [0, 1, 0] as V3, rx: r, rz: r })), { c: BARK, stuff: ALP.bark, segs: 10 })
-    for (const [a, l] of [[0.4, 34], [2.3, 30], [3.9, 36], [5.4, 28]] as const) {
-      const o: V3 = [x + 4, y + 22, z + 2], end: V3 = [x + 4 + Math.cos(a) * l, y + 34, z + 2 + Math.sin(a) * l]
-      const go = sub(end, o), side = unit([go[2], 0, -go[0]])
-      tube(s, [0, 0.5, 1].map((u) => ({ o: add(add(o, go, u), [0, 1, 0], u * 4), x: side, z: [0, 1, 0] as V3, rx: 1.7 - u * 1.2, rz: 1.7 - u * 1.2 })), { c: BARK, stuff: ALP.bark, segs: 10 })
-    }
-  }, { ...solid, floor: 'wood', seen: 700 })
-  site.draw((s) => {
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4, r = 8 + 30 * Math.sqrt(dice(i + 3)), k = 9 + 6 * dice(i)
-      ball(s, at([x + 4 + Math.cos(a) * r, y + 46 + 22 * dice(i + 9) * (1 - r / 60), z + 2 + Math.sin(a) * r]), [k, k * 0.75, k], mix3(LEAVES, NEEDLES, 0.4 * dice(i + 5)), ALP.moss, 12)
-    }
-  }, { seen: 700 })
-}
 function greg(site: Site): void {
   const [x, z] = [-14, -206], y = site.land(x, z), f = turned([x, y, z], -0.35)
   const p = (a: number, b: number, c: number): V3 => add(add(add(f.o, f.x, a), f.y, b), f.z, c)
@@ -78,7 +59,7 @@ function wall(site: Site): void {
 
 const STAND: Readonly<Record<string, (site: Site) => void>> = {
   alp: wall,
-  tree: appleTree, meadow: greg, brook: mill,
+  meadow: greg,
   wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-60, -336, 5.4, 250], [10, -344, 5, 240], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
 }
 /** What stands for a place that is not built yet. */
