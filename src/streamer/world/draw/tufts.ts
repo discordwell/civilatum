@@ -24,7 +24,7 @@ const RINGS: readonly Ring[] = [
   { apart: 0.42, from: 9.5, to: 30, blades: 5, bent: 1, broad: 1.9, tall: 1.05, least: 2 },
   { apart: 0.95, from: 26, to: 68, blades: 5, bent: 1, broad: 4.2, tall: 1.15, least: 2 },
   { apart: 0.36, from: 0, to: 14, blades: 5, bent: 1, broad: 1.7, tall: 1.05, least: 0 },
-  { apart: 0.75, from: 12, to: 36, blades: 5, bent: 1, broad: 3.4, tall: 1.1, least: 1 },
+  { apart: 0.75, from: 12, to: 36, blades: 5, bent: 1, broad: 3.4, tall: 1.1, least: 0 },
 ]
 const FLOWERS: Ring = { apart: 1, from: 0, to: 38, blades: 1, bent: 1, broad: 1, tall: 1, least: 1 }
 /** Metres before the eye round which the ground is asked whether anything grows there, and how far. */

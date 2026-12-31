@@ -28,6 +28,10 @@ const THROUGH = 1.3, GHOST = 0.42
 export const DEFAULT_EDGE = 0
 const EDGE = Number(new URLSearchParams(location.search).get('edge') ?? DEFAULT_EDGE)
 
+/** Pixels that two corners are apart at the most if nobody can tell them from one (still.ts). */
+const GRAIN = 1.6
+/** Metres behind him up to which things are in focus when the lens is wide open. */
+const BESIDE = 26
 /** How large the picture in the puddles is, of the whole one, at each fineness. */
 const PUDDLE = [0.3, 0.4, 0.5] as const
 
@@ -113,7 +117,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       dress(p)
     }
     begin(set.still)
-    map.blocks.draw(set.still, see, eye, much, cost, { dark: what.includes('shadow'), gone })
+    const dark = what.includes('shadow')
+    map.blocks.draw(set.still, see, eye, much, cost, { dark, gone })
     begin(set.copy)
     const frames = (tex: WebGLTexture | null) => {
       bindTexture(gl, 9, tex)
@@ -121,9 +126,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     for (const c of [map.copies, map.loose]) {
       frames(c.frames())
-      c.draw(set.copy, see, eye, much, cost)
+      c.draw(set.copy, see, eye, much, cost, { dark })
     }
-    if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, frames)
+    if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, dark, frames)
     was(what)
     if (!set.land) return
     begin(set.land)
@@ -209,7 +214,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     ground.bind(set.water, 4)
     ground.flood(cost)
     heaven(set, begin, view)
-    k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), (p) => {
+    k.map!.bay.draw(s, k.cuts.busy(), planes(view.vp), view.at, (p) => {
       begin(p)
       gl.uniform1f(p.at('ends'), k.map!.w.map.ends ? k.map!.w.map.half : 0)
       foams(gl, p, s)
@@ -357,7 +362,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   function draw(w: World, s: State, eye: Eye, live: Sink, hero: number, look: Look): Shot | null {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return null
     const begun = performance.now()
-    const { samples, scale, fine, much } = look.fine ? BEST : pace.now(begun)
+    const { samples, scale, fine, much: how } = look.fine ? BEST : pace.now(begun)
     Object.assign(cost, { triangles: told = 0, calls: 0, level: pace.level(), parts: {} })
     const k = ready(w)
     const style = look.style ?? 'trash'
@@ -369,6 +374,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pixel = old ? Math.max(2, Math.round(canvas.height / ROWS)) : 1 / scale
     const width = Math.ceil(canvas.width / pixel), height = Math.ceil(canvas.height / pixel)
     const view = viewOf(eye, width / height)
+    const grain = old ? 0 : (GRAIN * 2 * view.high) / height
+    // Out of the lens nobody sees a single leaf. What stands beside him is in it.
+    const much: Much = { ...how, grain: [0, grain], blurs: (eye.soft ?? 0) > 1 ? len(sub(eye.on ?? s.ride.at, eye.at)) + BESIDE : Infinity }
     const sky = weather(w, eye.at, look, s.night, s)
     k.map!.bay.wear(style)
     k.tiles()
@@ -394,7 +402,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const again = k.above.stale(ax, s.ride.at[1], az, [style, ...sky.sun.map((v) => v.toFixed(look.well ? 1 : 2)), (s.night ?? 0).toFixed(1), ...Object.values(look.finish ?? {}).map((v) => v.toFixed(1)), Math.round((look.tide?.r ?? 999) / 40), k.cuts.gone()].join(), always, dark.wider)
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
-    dark.draw((what, vp, much, moving, piece) => standing(what, k, dark.flat, vp, eye.at, much, moving, k.wind.calm, piece), was)
+    // In its shadow a thing is no finer than it is itself.
+    dark.draw((what, vp, much, moving, piece) => standing(what, k, dark.flat, vp, eye.at, { ...much, grain: [much.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece), was)
     if (again && set.above) {
       const dress = dressed(k)
       k.above.draw((vp) => standing('from above', k, set.above!, vp, eye.at, OVER, false, (p) => {
@@ -418,8 +427,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       mirrored(k, set, w, s, down, shotOf(eye, view, width, height), pw, ph, fine)
       k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
     } else k.pools.on = null
-    // Out of the lens nobody sees a single leaf.
-    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, (eye.soft ?? 0) > 1 ? { ...much, plain: much.plain / 2 } : much, meadow, old, over)
+    scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old, over)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen)
     const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft)

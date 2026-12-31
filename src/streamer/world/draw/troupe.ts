@@ -2,11 +2,14 @@
 // picture of numbers, a row for each, and those of one kind are drawn together. So a flock costs hardly more than one of it.
 import '../cast/figures'
 import { found, lengthOf } from '../cast/craft/flesh'
+import { AT, NUMBERS } from '../cast/craft/clay'
 import { AFAR, coloursOf, COARSER, FIGURES, MOST_PAINTS, SAID, sculpt, type Figure } from '../cast/craft/figure'
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Herd } from '../types'
 import { sees, SHARP, type Planes, type View } from './eye'
 import { bindTexture, pass, type GL, type Pass } from './gpu'
+import { lean } from './lean'
+import { spare } from './spare'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
 import { BONES, EYES, LIT, PAINTS, ROW, SLOTS, STRIDE, TOY_VERTEX } from './toys'
@@ -16,6 +19,9 @@ const FAIR = 17, FAR = 12
 /** Whoever comes in hundreds (`afar`) is content with nets so much coarser, and with the coarsest of all while half of him is so many pixels high; on a slow machine
  * (58 until 2026-12-30: then 117 birds of the beach, thirty and fifty metres off, had four times the triangles and looked the same). */
 const MODEST = 0.5, TINY = 84, TINIER = 120
+/** Whoever is smaller than `upto` pixels is content with a net in which corners are one that are no further apart than such a part of his size, about two pixels: a duck of a thousand
+ * triangles is one of three hundred then. In the wide shadow, where two pixels are a hand's breadth, so is everybody who is no giant. */
+const LEAN = 4, LEANEST = 5, GIANT = 3.6, LEANER = [{ level: LEANEST, upto: 26, part: 1 / 7 }, { level: LEAN, upto: 46, part: 1 / 12 }] as const
 /** Further away than so many times his size nobody misses the shadow he throws; on a slow machine; and the same for one of hundreds. A grandstand of cones was a tenth of all
  * triangles for its shadow alone, and a beach of flamingos a quarter. */
 const DARK = 70, DARKER = 35, FLOCK = { dark: 40, darker: 12 }
@@ -23,9 +29,9 @@ const DARK = 70, DARKER = 35, FLOCK = { dark: 40, darker: 12 }
 const SPECK = 2.2
 /** Metres from which on whoever of a herd is out of sight is not even sent to the card. */
 const SHADE = 140
-/** Milliseconds of a picture for the finer nets, and for those that were missed in the last one; where a picture takes long anyway, a tenth of that. The first few wait for their
- * programs: nobody sees that they wait for this as well. */
-const SLICE = 2, MISSED = 7, FIRST = 90, FEW = 3
+/** Milliseconds of a picture for the finer nets that were missed in the last one; where a picture takes long anyway, a tenth of that. The first few wait for their programs: nobody
+ * sees that they wait for this as well. All the others are made when there is time (spare.ts). */
+const MISSED = 7, FIRST = 90, FEW = 3
 /** The slot for the picture of bones, and the wool's. */
 const RIG = 9, YARN = 8
 
@@ -75,33 +81,48 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   /** Those who do not come through the sink. */
   const flock: One[] = []
   let last = performance.now(), pictures = 0
-  /** What is being made, and which nets the last picture could have used. */
-  let work: Generator<void> | null = null
+  /** Which nets the last picture could have used, and the finest that anybody will want. */
   const missed = new Map<string, readonly [Figure, number]>()
+  let finest = 2, left = true
   /** The next net to make: one that is missed, or else any, the coarser first. */
   function next(): Generator<void> | null {
-    const lacks = (it: Figure, level: number): boolean => !nets[it.n]?.[level]
+    const lacks = (it: Figure, level: number): boolean => level <= finest && !nets[it.n]?.[level]
     for (const level of [1, 2]) for (const [it, l] of missed.values()) if (l === level && lacks(it, l)) return net(it, l)
     for (const level of [1, 2]) for (const it of FIGURES) if (lacks(it, level)) return net(it, level)
+    left = false
     return null
   }
+  const more = spare(next)
 
   function* net(it: Figure, level: number): Generator<void> {
     const own = (nets[it.n] ??= [])
     if (own[level]) return
     const { data, ix } = yield* sculpt(it, level)
-    const vao = gl.createVertexArray()!, corners = gl.createBuffer(), order = gl.createBuffer()
-    gl.bindVertexArray(vao)
+    const corners = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, corners)
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order)
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW)
-    for (const [slot, n, from] of SLOTS) {
-      gl.enableVertexAttribArray(slot)
-      gl.vertexAttribPointer(slot, n, gl.FLOAT, false, STRIDE, from * 4)
+    const laid = (order: Uint32Array): Net => {
+      const vao = gl.createVertexArray()!, list = gl.createBuffer()
+      gl.bindVertexArray(vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, corners)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, list)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW)
+      for (const [slot, n, from] of SLOTS) {
+        gl.enableVertexAttribArray(slot)
+        gl.vertexAttribPointer(slot, n, gl.FLOAT, false, STRIDE, from * 4)
+      }
+      gl.bindVertexArray(null)
+      return { vao, n: order.length, drop: () => { gl.deleteVertexArray(vao); gl.deleteBuffer(corners); gl.deleteBuffer(list) } }
     }
-    gl.bindVertexArray(null)
-    own[level] = { vao, n: ix.length, drop: () => { gl.deleteVertexArray(vao); gl.deleteBuffer(corners); gl.deleteBuffer(order) } }
+    own[level] = laid(ix)
+    yield
+    if (level !== (it.afar ? AFAR : 0)) return
+    // An arm and the belly it lies against stay two, for he will lift it; and so do two colours.
+    const kind = (i: number): number => {
+      const o = i * NUMBERS, [a, b] = [data[o + AT.weights]!, data[o + AT.weights + 1]!], c = 1 - a - b
+      return (data[o + AT.bones + (a >= b && a >= c ? 0 : b >= c ? 1 : 2)]! * 64 + data[o + AT.stuff]!) * 4096 + data[o + AT.paints]!
+    }
+    for (const { level: less, part } of LEANER) own[less] = laid(lean(data.length / NUMBERS, (i, a) => data[i * NUMBERS + AT.place + a]!, ix, it.reach * part, kind).lies)
     yield
   }
   function draw(p: Pass, { it, first, n }: Band, level: number, cost: Counted): void {
@@ -139,10 +160,11 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
     },
     /** Who is in this picture. From number `others` on they belong to him. `herds` do not come through the sink. */
     fill(ones: readonly One[], others: number, { view, see, height, him, sun, slow }: Looked, herds: readonly Herd[] = []): void {
-      const begun = performance.now(), lacks = missed.size > 0
-      const until = begun + Math.max(lacks ? (pictures++ < FEW ? FIRST : MISSED) : SLICE, Math.min(250, (begun - last) / 10))
+      const begun = performance.now()
+      if (finest !== (slow ? 1 : 2)) [finest, left] = [slow ? 1 : 2, true]
+      if (missed.size) more.now(Math.max(pictures++ < FEW ? FIRST : MISSED, Math.min(250, (begun - last) / 10)))
+      else if (left) more.later()
       last = begun
-      while (performance.now() < until && (work ??= next())) if (work.next().done) work = null
       missed.clear()
       const now: Placed[] = []
       let birds = 0
@@ -154,7 +176,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (px < SPECK) return
         // How many pixels one mesh of a net is wide there.
         const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar ? MODEST : 1)
-        const level = it.afar && px < (slow ? TINIER : TINY) ? AFAR : mesh > FAIR && !slow ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0
+        const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (slow ? TINIER : TINY) ? AFAR : mesh > FAIR && !slow ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
         const seen = sees(see, x, y, z, size)
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
@@ -207,7 +229,10 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       gl.uniform1i(dark.at('piece'), 0)
       gl.uniform1i(dark.at('rig'), RIG)
       bindTexture(gl, RIG, picture)
-      for (const b of bands) if (!b.it.clear && (wide ? b.cast : b.near)) draw(dark, b, b.it.afar ? (wide || b.level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, b.level - 1), cost)
+      for (const b of bands) if (!b.it.clear && (wide ? b.cast : b.near)) {
+        const { it, level } = b
+        draw(dark, b, wide && it.reach < GIANT ? LEAN : level >= LEAN ? level : it.afar ? (wide || level !== 2 ? AFAR : 0) : wide ? 0 : Math.max(0, level - 1), cost)
+      }
     },
     /** `begin` dresses the pass as everything of that picture is dressed. `all`: also who is out of sight, for a mirror or for a piece the arrow carries.
      * `plain`: with the coarsest nets, for a small picture. */
@@ -222,7 +247,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
       gl.uniform1f(p.at('ghost'), ghost)
       gl.uniform1f(p.at('behind'), behind)
       gl.uniform1f(p.at('his'), his ? 1 : 0)
-      for (const b of mine) draw(p, b, plain ? 0 : b.level, cost)
+      for (const b of mine) draw(p, b, !plain || b.level === LEANEST ? b.level : LEAN, cost)
     },
     dispose(): void {
       for (const own of nets) own?.forEach((n) => n?.drop())

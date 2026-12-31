@@ -33,10 +33,10 @@ export function crowd(gl: GL) {
       more.forEach(follows)
       for (const k of kinds.values()) if (k.n) k.all.sent(k.n)
     },
-    draw(p: Pass, see: Planes, eye: V3, near: Much, cost: Counted, bind: (frames: WebGLTexture | null) => void) {
+    draw(p: Pass, see: Planes, eye: V3, near: Much, cost: Counted, dark: boolean, bind: (frames: WebGLTexture | null) => void) {
       for (const { all, n } of kinds.values()) if (n) {
         bind(all.frames())
-        all.draw(p, see, eye, near, cost, n)
+        all.draw(p, see, eye, near, cost, { dark, most: n })
       }
     },
     dispose() { for (const { all } of kinds.values()) all.dispose() },

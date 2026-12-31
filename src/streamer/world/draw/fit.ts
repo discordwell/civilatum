@@ -159,6 +159,8 @@ void main(){
       vec3 root=vec3(.681,-.249,.249*sign(q.z));
       q+=moved(root,0.)-root+vec3(0.,.02,.05*sign(q.z))*gapes();
       q.y+=data.y*data.y*(.032*sin(tick*.22+q.z*3.)+extra.w);
+      // Where a pixel is there or not, a hair thinner than one falls to pieces.
+      if(film.y<.5) q+=n*max(0.,.52*sizes.z*distance(f[3].xyz,eye)/max(length(f[0].xyz),1e-5)-.006*(1.-.88*data.y));
     }else if(K==Thread||K==Tooth||K==Tongue||K==Mouth) mouthed(q,n);
   }
   if(b==0&&K!=Wax&&K!=Cheese&&K!=Crumb&&extra.x>1.5&&K!=Glass&&K!=Lid){
