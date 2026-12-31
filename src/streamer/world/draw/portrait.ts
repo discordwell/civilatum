@@ -34,7 +34,9 @@ function face(m: Sculpt, w: number) {
   const round = (u: number) => tau * u - 0.55 * sin(tau * u)
   const low = Math.round(w * 0.2), high = Math.round(w * 0.32)
   m.patch(0, c.Face, w, high, (u, v) => head(round(u), CUT.v + (1 - CUT.v) * v ** 1.25), () => [0], true)
-  m.patch(0, c.Face, w, low, (u, v) => head(round(u), CUT.v * (1 - (1 - v) ** 1.4)), () => [1], true)
+  // Beside the mouth the lower one goes up a hair behind the other: where they only met one saw through him in single dots (2026-12-31).
+  const beside = (phi: number) => Math.min(1, Math.max(0, (Math.abs(Math.atan2(sin(phi), cos(phi))) - CUT.phi * 1.06) * 12))
+  m.patch(0, c.Face, w, low, (u, v) => head(round(u), CUT.v * (1 - (1 - v) ** 1.4) + 0.006 * beside(round(u)) * v ** 6), () => [1], true)
 }
 
 function* ears(m: Sculpt, n: number) {
