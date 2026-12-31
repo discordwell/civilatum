@@ -1,7 +1,8 @@
 import { useRef, type FC } from 'react'
 import { cross, dot, mix3, sub } from '../../../deadwatch/ending/mesh'
 import { firstOf } from '../../isle/first/state'
-import { wishesAt, type LiftActor } from '../../isle/lift'
+import { HALT } from '../../isle/eyes'
+import { justThere, wishesAt, type LiftActor } from '../../isle/lift'
 import { wishPicture } from '../../isle/pictures'
 import { speaker } from '../../isle/pile'
 import { onTheWay } from '../../isle/route'
@@ -92,6 +93,8 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
   was.on = !!on
   const guest = on || calledBack(s) ? null : wantsTo(w, s), first = firstOf(s)
   if (!guest && !on && first?.on && s.tick - (first.woke || s.tick) < FIRST_MINUTE) return null
+  // Somebody is just getting off: that is what there is to be seen now.
+  if (justThere(w, s, HALT)) return null
   const goal = guest ?? upThere(r, s, on), { left, who } = goal
   if (!who && left < THERE) return null
   // The point on the road goes from one stone to the next: the tag glides after it.

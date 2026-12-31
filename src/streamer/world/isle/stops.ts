@@ -1,7 +1,7 @@
 import { add, Sink, stamp, turned } from '../../deadwatch/ending/mesh'
 import { waterAt } from '../ride/water'
 import { board } from '../signs'
-import type { State, V3, World } from '../types'
+import type { Actor, State, V3, World } from '../types'
 import { isFree } from './first/feet'
 import { waitsFor } from './first/state'
 import { liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
@@ -25,6 +25,19 @@ const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 /** He has a place of his own on the island, and leaves it only with the mouse; after that he waits wherever he has to. */
 const roams = (l: Lift, me: LiftMe): boolean => !!l.want && !l.sticks && (!l.rooted || me.rode !== undefined)
 
+/** Whoever stands beside a road just now has his sign there. */
+export const stops: Actor<null> = {
+  id: 'stops', at: [0, 0, 0], wakes: 1e5, seen: 1e5, roams: true,
+  begin: () => null,
+  step(_me, s, w) { bringsBack(w, s) },
+  draw(_me, sink, s, shot, w) {
+    for (const { id, lift: l } of liftsOf(w)) {
+      const stop = meOf(s, id)?.stop
+      if (stop && flat(stop.at, shot.at) < 200) stopSign(sink, stop, l.waits)
+    }
+  },
+}
+
 /** Once a tick. */
 export function bringsBack(w: World, s: State): void {
   if (s.tick % 30 || !isFree(s) || s.place === 'under' || s.place === 'runner' || waitsFor(s, 'waves')) return
@@ -40,8 +53,6 @@ export function bringsBack(w: World, s: State): void {
   const { l, me } = next, high = l.waits?.high ?? 0
   Object.assign(me, { at: add(spot.at, [0, 1, 0], high), yaw: spot.yaw, falls: [], saw: undefined, stop: { ...spot, n: (me.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
 }
-/** Where he goes back to, if nobody has taken him along. */
-export const stopOf = (me: LiftMe, l: Lift, home: V3): V3 => (me.stop ? add(me.stop.at, [0, 1, 0], l.waits?.high ?? 0) : home)
 
 /** Along the road the mouse is on, the way he goes: the first level place beside it that is free. */
 function ahead(w: World, s: State, others: readonly V3[]): { at: V3; yaw: number } | null {
@@ -82,7 +93,7 @@ function onRoad({ land }: World, [x, , z]: V3): boolean {
 
 const signs = new Map<string, Sink>()
 /** The sign beside him, its face to whoever comes; and what he has brought for the wait. */
-export function stopSign(sink: Sink, { at, yaw, n }: Stop, waits?: Lift['waits']): void {
+function stopSign(sink: Sink, { at, yaw, n }: Stop, waits?: Lift['waits']): void {
   const text = NO[Math.min(n, NO.length - 1)]!
   let sign = signs.get(text)
   if (!sign) {

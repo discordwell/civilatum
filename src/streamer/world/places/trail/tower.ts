@@ -2,10 +2,10 @@ import { hex, turned, WORLD, type Frame, type Sink, type V3 } from '../../../dea
 import { puff, teal, white } from '../../../roll/props/kit'
 import { lives } from '../../cast/craft/alive'
 import { bubble } from '../../isle/bubble'
-import { feastOf, petals, rollsAbout } from '../../isle/feasts'
+import { petals, rollsAbout } from '../../isle/feasts'
 import { find } from '../../isle/finds'
 import { backs, board, lies, loaf } from '../../isle/home/oxen'
-import { brought, lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
+import { brought, feastOf, lately, lift, type LiftMe, type LiftPose } from '../../isle/lift'
 import { hop } from '../../isle/pocket/hop'
 import { say } from '../../ride'
 import { dampen, smooth, wrap } from './sums'
@@ -164,7 +164,7 @@ const greg: Actor<TowerMe> = {
       }
       ox(sink, g, p)
     })
-    // The topmost one says what he wants, and does not say please.
+    // The topmost one says what he wants, and does not say please. (The others only think it: `thinks`.)
     const top = now[now.length - 1]
     if (top && d < 62 && !me.free) bubble(sink, at(top, [1.6, 3.5, 0]).o, shot, wants, Math.min(1, (62 - d) / 8), s.tick / 60)
   },
@@ -282,9 +282,9 @@ function rider(sink: Sink, p: LiftPose, i: number): void {
       const t = p.feast ?? null
       if (t === null) return loaf(sink, f, p, i)
       // On his back, all four legs in the air.
-      const { flat, roll, kicks } = rollsAbout(t), high = OX.loaf * (1 - Math.cos(roll)) / 2 + (t < 0.35 ? 0.5 * Math.sin((t / 0.35) * Math.PI) : 0)
+      const { flat, roll, kicks } = rollsAbout(t), legs = kicks > 0.35, high = (legs ? OX.back : OX.loaf) * (1 - Math.cos(roll)) / 2 + (t < 0.35 ? 0.5 * Math.sin((t / 0.35) * Math.PI) : 0)
       petals(sink, f.o, t, i)
-      return ox(sink, at(f, [0, high, 0], 0, roll), { ...more, daisy: t > 3, sit: 1, flat, lids: kicks > 0.5 ? 0.95 : 0, ears: 1, nod: 0.1 + kicks * 0.3 * Math.sin(p.now * 9), look: kicks * 0.4 * Math.sin(p.now * 7), tilt: kicks * 0.25 * Math.sin(p.now * 17), tail: Math.sin(p.now * 24), chew: t > 3 ? chew : 0 })
+      return ox(sink, at(f, [0, high, 0], 0, roll), { ...more, daisy: t > 3, sit: legs ? 0 : 1, flat: legs ? 0 : flat, step: p.now * 15, stride: legs ? 1 : 0, lids: kicks > 0.5 ? 0.95 : 0, ears: 1, nod: 0.1 + kicks * 0.3 * Math.sin(p.now * 9), look: kicks * 0.4 * Math.sin(p.now * 7), tilt: kicks * 0.25 * Math.sin(p.now * 17), tail: Math.sin(p.now * 24), chew: t > 3 ? chew : 0 })
     }
     default: return ox(sink, f, { ...more, step: p.now * (p.does === 'runs' ? 13 : 8), stride: 1, lids: 0.3, nod: -0.05, chew: 0 })
   }
@@ -328,7 +328,7 @@ export function tower(site: Site): void {
   site.actor(greg)
   board(site)
   for (let i = 0; i < HERD; i++) site.actor({ ...lift({
-    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, weight: 6, lives: rolls(oxId(i)),
+    id: oxId(i), at: [STAGE.at[0] - 3, STAGE.at[2] + 3, YAW], to: 'trail.daisies', near: 13, rooted: true, tall: OX.on, want: wants, thinks: 0, weight: 6, lives: rolls(oxId(i)),
     draw: (sink, p) => rider(sink, p, i),
     boards(_me, s) {
       const t = s.cast['trail.tower'] as TowerMe | undefined

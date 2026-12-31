@@ -1,4 +1,6 @@
+import { mix3 } from '../../deadwatch/ending/mesh'
 import { eyeUnder, sunk } from '../hats/works/sea'
+import { clamp } from '../ride/tuning'
 import type { Eye, State, V3, World } from '../types'
 import { between, stand } from './antics'
 import { justThere } from './lift'
@@ -76,7 +78,12 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
     const on = (v * Math.abs(v)) / 9.2
     halts.set(s, (here = { since: there.since, at: stand(w, [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], there.at) }))
   }
-  return here.at && { ...own, at: here.at, aim: between(at, there.at), up: [0, 1, 0], wide: 0.9, on: at }
+  if (!here.at) return null
+  // And then nearer to whoever it is about, the smaller he is the more; he who has brought him stays at the edge of it.
+  const t = (s.tick - there.since) / 60, u = clamp((t - 0.7) / 1.1), k = u * u * (3 - 2 * u) * clamp(0.78 - there.tall * 0.24, 0.2, 0.62), mid = between(at, there.at), to: V3 = [there.at[0], there.at[1] + Math.max(0.7, there.tall * 0.75), there.at[2]]
+  // Not after somebody who flies off.
+  const far = Math.hypot(there.at[0] - at[0], there.at[1] - at[1], there.at[2] - at[2]), in_ = far > 16 ? 0 : k
+  return { ...own, at: mix3(here.at, to, in_), aim: mix3(mid, to, Math.min(1, in_ * 1.3)), up: [0, 1, 0], wide: 0.9, on: at }
 }
 
 /** The eye on the island: his own, or that of whatever has him in its hands. For Game.eye. */

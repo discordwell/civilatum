@@ -1,19 +1,12 @@
-import { add, hex, turned, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { at, block, puff } from '../../roll/props/kit'
+import { add, hex, turned, type Frame, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { at, block, line, puff } from '../../roll/props/kit'
 import { INK, write } from '../signs'
-import { STUFF, type State } from '../types'
-import type { LiftMe } from './lift'
+import { STUFF } from '../types'
+import { FEAST } from './lift'
 
 // Somebody is where he wanted to be: for four seconds that is a feast, and each has his own. Grandma's chair, the cones and the dummy's carton are where they live (places/); here is what the
 // others had not had: the jelly was gone, and stood on the mountain; the duckling was gone, and stood behind its mother; the pigeon walked off.
 
-/** Seconds of it. The wheel stands still as long (HALT, isle/eyes.ts). */
-export const FEAST = 4
-/** Seconds since he got off, or null when that is over, or was in an earlier playtest. */
-export function feastOf(me: LiftMe, s: State): number | null {
-  const t = (s.tick - me.since) / 60
-  return me.does === 'there' && me.got !== undefined && t < FEAST ? t : null
-}
 const ease = (u: number): number => { const k = Math.max(0, Math.min(1, u)); return k * k * (3 - 2 * k) }
 
 // ---- the jelly: it sees the light over it, makes itself long, makes itself flat, and is off
@@ -30,14 +23,14 @@ export function leapsUp(t: number, from: V3, to: V3): { at: V3; squash: number; 
     squash: u < 1 ? -0.4 * (1 - u * 0.5) : 0.6 * Math.exp(-left * 4) * Math.cos(left * 17),
   }
 }
-const GLOWS = hex(0x5cf08a)
-/** Behind it, wherever it was a moment before. */
+const DROP = hex(0x2fd66a)
+/** Drops of it, wherever it was a moment before: they come down again. */
 export function trail(s: Sink, t: number, from: V3, to: V3): void {
-  for (let i = 1; i < 16; i++) {
-    const was = t - i * 0.055
-    if (was < LEAPS.goes || was > LEAPS.there) continue
-    const p = leapsUp(was, from, to).at, r = 0.62 * (1 - i / 16) * (1 - Math.max(0, t - LEAPS.there) * 1.4)
-    if (r > 0.04) puff(s, turned([p[0] + Math.sin(i * 7) * 0.5, p[1] + 0.8 + Math.sin(i * 11) * 0.4, p[2] + Math.cos(i * 5) * 0.5], 0), [r, r, r], GLOWS, 9, STUFF.glow)
+  for (let i = 0; i < 40; i++) {
+    const left = LEAPS.goes + i * 0.035, age = t - left
+    if (age < 0 || age > 0.95 || left > LEAPS.there) continue
+    const p = leapsUp(left, from, to).at, a = i * 2.4, out = 0.7 + age * 1.6, r = (0.12 + 0.16 * ((i * 7) % 5) / 5) * Math.min(1, (0.95 - age) * 4)
+    puff(s, turned([p[0] + Math.cos(a) * out, p[1] + 0.8 + 2.4 * age - 9 * age * age, p[2] + Math.sin(a) * out], 0), [r, r * (1 + age), r], DROP, 9, STUFF.gloss)
   }
 }
 export const LANDED = LEAPS.there
@@ -58,10 +51,10 @@ export function counted(s: Sink, foot: V3, yaw: number, n: number, of: number, t
   if (up < 0.02) return
   const f = turned([foot[0], foot[1] - 2.9 * (1 - up), foot[2]], yaw, 0, 0.05 * Math.sin(t * 9) * Math.exp(-t)), k = 1 + 0.25 * Math.exp(-Math.max(0, t - 1.45) * 7) * +(t > 1.45)
   block(s, at(f, [0, 1.1, 0]), [0.06, 1.1, 0.06], hex(0xb98552), 0.02, STUFF.wood)
-  block(s, at(f, [0.06, 2.6, 0]), [0.05, 0.62 * k, 1.02 * k], hex(0xfffaf0), 0.04, STUFF.card)
+  block(s, at(f, [0.06, 2.6, 0]), [0.05, 0.6 * k, 1.5 * k], hex(0xfffaf0), 0.04, STUFF.card)
   const g = at(f, [0.13, 2.6, 0])
   // The new one is added while one looks on.
-  write(s, { o: g.o, x: [-g.z[0], -g.z[1], -g.z[2]], y: g.y, z: g.x }, `${t > 1.45 ? n : n - 1} of ${of}`, { high: 0.72 * k, wide: 1.9, middle: true, colour: INK, fat: 0.9, seed: n })
+  write(s, { o: g.o, x: [-g.z[0], -g.z[1], -g.z[2]], y: g.y, z: g.x }, `${t > 1.45 ? n : n - 1} of ${of}`, { high: 0.78 * k, wide: 2.7, lines: 1, middle: true, colour: INK, fat: 0.9, seed: n })
 }
 
 // ---- the ox: he lands on his belly among the daisies, and rolls in them like a dog
@@ -91,6 +84,14 @@ export function petals(s: Sink, o: V3, t: number, seed: number): void {
 export function hugs(t: number): { lies: number; nods: number; wings: number } {
   const lies = ease(t / 0.35) * ease((3.3 - t) / 0.4), kiss = (t - 0.8) / 0.62
   return { lies, nods: lies * (kiss > 0 && kiss < 3 ? Math.sin((kiss % 1) * Math.PI) : 0), wings: lies * (0.75 + 0.15 * Math.sin(t * 11) * Math.exp(-t)) }
+}
+const COLOURS = [hex(0xfffaf0), hex(0xff9db4), hex(0xffd23a)] as const
+/** One of them, `k` metres high, on the ground in the origin of its frame. */
+export function flower(s: Sink, f: Frame, k: number, i: number): void {
+  line(s, f, [0, -0.05, 0], [0, k * 0.8, 0], 0.028 * k + 0.012, hex(0x2f9a5b), 5)
+  const g = at(f, [0, k * 0.82, 0], 0, 0.5)
+  for (let p = 0; p < 7; p++) { const a = (p / 7) * 6.2832; puff(s, at(g, [Math.cos(a) * 0.17 * k, 0, Math.sin(a) * 0.17 * k], -a), [0.13 * k, 0.03 * k, 0.075 * k], COLOURS[i % 3]!, 7) }
+  puff(s, at(g, [0, 0.03 * k, 0]), [0.09 * k, 0.05 * k, 0.09 * k], i % 3 === 2 ? COLOURS[0] : YOLK, 8)
 }
 /** What grows round it at each kiss. */
 export const blooms = (t: number, i: number): number => ease((t - 1.05 - Math.floor(i / 4) * 0.62 - (i % 4) * 0.06) / 0.25)

@@ -13,6 +13,7 @@ import { lift } from '../../isle/lift'
 import { meets } from '../../isle/meets'
 import { beach, granny, GRANNY } from '../../isle/people'
 import { gifts } from '../../isle/pocket'
+import { stops } from '../../isle/stops'
 import { story } from '../../isle/story'
 import type { Place } from '../../types'
 import { CHAIR } from '../coast/plan'
@@ -72,6 +73,7 @@ export const ring: Place = {
     ducks(site)
     scrollBar(site)
     beacons(site)
+    site.actor(stops)
     prize(site)
     site.actor(lift({ id: 'grandma', at: [2.6, 163, -Math.PI / 2], to: 'coast.grandma', stays: [CHAIR.x, CHAIR.z, CHAIR.yaw], tall: 2.3, weight: 2, size: GRANNY, bubble: 3, draw: granny, want: beach, lives: shows, step: sails }))
   },

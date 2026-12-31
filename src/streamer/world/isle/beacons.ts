@@ -16,12 +16,12 @@ import { parasol } from './people/granny'
 // view of it, and they have nothing to do with each other", 2026-12-31.)
 
 /** For whom, by the beginning of their ids; metres over the ground; and what it is, with its middle in the origin of a frame that looks along +x at whoever comes. */
-interface Beacon { of: string; high: number; /** She waits for them from the beginning, and shows it. */ always?: true; draw(s: Sink, f: Frame, now: number): void }
+interface Beacon { of: string; high: number; size?: number; /** She waits for them from the beginning, and shows it. */ always?: true; draw(s: Sink, f: Frame, now: number): void }
 const HATS = [teal, pink, gold] as const, STRAY = [violet, gold, teal, pink] as const
 const BEACONS: readonly Beacon[] = [
   {
-    // A parasol that has taken a swimming ring along.
-    of: 'grandma', high: 27,
+    // A parasol that has taken a swimming ring along. She wants up onto a hill.
+    of: 'grandma', high: 17,
     draw(s, f, now) {
       const g = at(f, [0, -7.4, 0], now * 0.16, 0.1 * Math.sin(now * 0.9))
       parasol(s, sized(g, 4.6), 1)
@@ -30,7 +30,7 @@ const BEACONS: readonly Beacon[] = [
   },
   {
     // Three cones in party hats, blown up as large as houses, and a few balloons that wanted to come along.
-    of: 'cake', high: 20,
+    of: 'cake', high: 17, size: 1.4,
     draw(s, f, now) {
       for (const [i, z] of [-4.4, 0, 4.4].entries()) {
         const hop = Math.abs(Math.sin(now * 2.1 + i * 1.1)) * 0.7
@@ -46,10 +46,10 @@ const BEACONS: readonly Beacon[] = [
       })
     },
   },
-  { of: 'duckling-', high: 19, always: true, draw: (s, f, now) => void mother(s, sized(at(f, [0, -3.4, 0], 0.3 * Math.sin(now * 0.5), 0.1 * Math.sin(now * 1.1)), 3), { call: Math.max(0, Math.sin(now * 2.2)), look: 0.4 * Math.sin(now * 0.7) }) },
+  { of: 'duckling-', high: 15, size: 1.2, always: true, draw: (s, f, now) => void mother(s, sized(at(f, [0, -3.4, 0], 0.3 * Math.sin(now * 0.5), 0.1 * Math.sin(now * 1.1)), 3), { call: Math.max(0, Math.sin(now * 2.2)), look: 0.4 * Math.sin(now * 0.7) }) },
   {
     // A kite in the shape of him, with a tail.
-    of: 'dummy', high: 22,
+    of: 'dummy', high: 16,
     draw(s, f, now) {
       dummy(s, sized(at(f, [0, -4.4, 0], 0.16 * Math.sin(now * 0.7), 0.16 * Math.sin(now * 1.2), -0.35), 3.4))
       let p: V3 = [-1.4, -4.4, 0]
@@ -62,7 +62,7 @@ const BEACONS: readonly Beacon[] = [
     },
   },
   {
-    of: 'ox', high: 20,
+    of: 'ox', high: 14,
     draw(s, f, now) {
       const g = at(f, [0, 0, 0], 0, now * 0.5)
       for (let i = 0; i < 11; i++) puff(s, at(g, [0, Math.cos((i / 11) * 6.2832) * 2.9, Math.sin((i / 11) * 6.2832) * 2.9], 0, (i / 11) * 6.2832), [0.34, 1.9, 0.86], hex(0xfffaf0), 14)
@@ -71,7 +71,7 @@ const BEACONS: readonly Beacon[] = [
   },
   {
     // What he has written, large enough for the jury.
-    of: 'duck-one', high: 19,
+    of: 'duck-one', high: 15,
     draw(s, f, now) {
       const g = at(f, [0, 0, 0], 0.2 * Math.sin(now * 0.6), 0.08 * Math.sin(now * 1.3), -0.12)
       block(s, g, [0.05, 4.2, 3.2], white, 0.03, STUFF.paper)
@@ -90,7 +90,7 @@ interface BeaconMe { up: number; gone: number }
 export function beacons(site: Site): void {
   for (const b of BEACONS) site.actor(hangs(b))
 }
-function hangs({ of, high, always, draw }: Beacon): Actor<BeaconMe> {
+function hangs({ of, high, size = 1, always, draw }: Beacon): Actor<BeaconMe> {
   const mine = (w: World): ReturnType<typeof liftsOf> => liftsOf(w).filter(({ id }) => id.startsWith(of))
   let foot: V3 | null = null
   const footOf = (w: World): V3 => {
@@ -121,7 +121,7 @@ function hangs({ of, high, always, draw }: Beacon): Actor<BeaconMe> {
       const o: V3 = [p[0] + Math.sin(now * 0.43) * 1.4 * u + t * t * 0.75, p[1] + 4 + (high - 4) * u + Math.sin(now * 0.7) * 0.5 + t * 3 + t * t * 1.1, p[2] + Math.cos(now * 0.31) * 1.4 * u + t * t * 0.5]
       const far = Math.hypot(o[0] - shot.at[0], o[2] - shot.at[2])
       if (far > 420) return
-      const k = (0.25 + 0.75 * u) * clamp((GOES - t) / 2)
+      const k = size * (0.25 + 0.75 * u) * clamp((GOES - t) / 2)
       draw(sink, sized(turned(o, Math.atan2(o[2] - shot.at[2], shot.at[0] - o[0])), k), now)
       // The string: held below, or hanging from it.
       const end: V3 = t ? [o[0] - t * 1.2 + Math.sin(now * 5) * 0.6, o[1] - high * 0.7, o[2] - t] : p

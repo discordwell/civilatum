@@ -3,6 +3,7 @@ import { bigCheese } from '../games/bigCheese'
 import type { Rules } from '../games/bigCheese/rules'
 import { buildNow } from '../land/build'
 import { create, step } from '../ride'
+import { mend } from '../saved'
 import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { liftsOf, type LiftMe } from './lift'
@@ -77,12 +78,12 @@ test('the first one who asks jumps on at once, the green jelly too, however fast
 })
 
 // "Two who asked me, both lost without a word." - "Grandma is off and stays behind among the papers." (2026-12-31)
-test('whoever is left behind stands by the road again within four minutes, ahead of him and near it, and gets on', () => {
+test('whoever was left behind a minute and a quarter ago stands by the road ahead of him, and gets on', () => {
   for (const far of [60, 960]) {
     const { s, go } = on(far, 6)
-    Object.assign(me(s, 'cake'), { does: 'cross', since: s.tick, rode: 1, left: s.tick, at: [...s.ride.at] })
+    Object.assign(me(s, 'cake'), { rode: 1, left: s.tick - 75 * 60 })
     let ticks = 0
-    for (; ticks < 60 * 240 && me(s, 'cake').does !== 'hops'; ticks++) {
+    for (; ticks < 60 * 50 && me(s, 'cake').does !== 'hops'; ticks++) {
       // Round the island on the ring road.
       const p = along(whereOn(s.ride.at[0], s.ride.at[2]).s + 9)
       go(1, steer(s, [p.x, 0, p.z]))
@@ -98,4 +99,22 @@ test('the word has whoever is nearest to where he wants to be', () => {
   go(12)
   expect(speaker(w, s)!.a.id).toBe('dummy')
   expect(speaker(w, s)!.far).toBeLessThan(260)
+})
+
+test('a run saved when there was only one of them at a time goes on: she still sits there, and the next one gets on', () => {
+  const { s, go } = on(330, 6), fresh = create(w, { seed: 3, ride: 'wheel' })
+  for (const { id } of liftsOf(w)) {
+    const old = me(s, id) as Partial<LiftMe>
+    for (const k of ['up', 'upV', 'sway', 'swayV', 'saw', 'rode', 'full', 'left', 'stop'] as const) delete old[k]
+  }
+  Object.assign(me(s, 'grandma'), { does: 'rides', nth: 0, since: s.tick - 400 })
+  Object.assign(s, { rider: 'grandma', load: { tall: 2.3, weight: 2 } })
+  const saved = JSON.parse(JSON.stringify(s)) as State
+  Object.assign(s, saved)
+  mend(w, s, fresh)
+  go(30, { drive: 1 })
+  expect([me(s, 'grandma').does, s.rider, s.load]).toEqual(['rides', 'grandma', { tall: 2.3, weight: 2 }])
+  waits(s, 'cake', 8, 3)
+  go(200, { drive: 1 })
+  expect(pileOf(w, s).map(({ a }) => a.id)).toEqual(['grandma', 'cake'])
 })

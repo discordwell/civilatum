@@ -15,7 +15,7 @@ import { topOf } from './tower'
 /** So many are enough, and the next one says so. */
 export const MOST = 6
 /** How far each leans with his own sway, and how fast one comes down into the gap below him, in metres a second and second. */
-const HANGS = 0.3, DROPS = 30
+const HANGS = 0.23, DROPS = 30
 
 export interface On { a: LiftActor; me: LiftMe }
 /** All who belong up there, from the bottom up: also those who are in the air, or on their feet behind him. */
