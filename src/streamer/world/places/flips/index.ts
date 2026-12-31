@@ -21,10 +21,11 @@ import { setRim } from './rim'
 import { setSkyCar } from './sky-car'
 import { setSponsors } from './sponsors'
 import { setToys } from './toys'
+import { setTricks } from './tricks'
 
 /** What stands there from the first evening on; and what came to it later, when the game had long been deleted. */
 const first = (later: boolean) => [rim, deck, ramp, loop(later), pipe, setCanvas, setPins(later), setCannon, setToys, setScenery, setFloor, setMarks(later), setSponsors, setRim, setFlood]
-const SINCE = [setSkirt, apron, setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft]
+const SINCE = [setSkirt, apron, setTricks, setJury, setSkyCar, setLater, setBalcony, setQuake, setPopcorn, setCrowd, setChalk, setLeft]
 
 const lot = (later: boolean): Place => ({
   ...bareFlips, ...(later ? { now: (s: State) => evening(s, STUCK.disc!) } : { light: EVENING }),

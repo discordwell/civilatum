@@ -54,7 +54,7 @@ const THINGS: Readonly<Record<string, string>> = {
   title: 'the title was in the way.', slam: 'the title came back.', burst: 'straight through.', strike: 'all ten.', tadaa: 'fun: done.', paddle: 'the shark missed.', 'plop green': 'it fainted.',
   toss: 'thrown by an ox.', ding: 'rang the bell.', tune: 'played every note.', 'rail ring.rainbow': 'the rainbow held.', 'crash old-car': 'hit by a car. kept rolling.', 'clack dummy': 'brought the dummy back.', fold: 'that was a cardboard floor.',
   // The stunt park, and the coast.
-  tens: 'ten. ten. ten.', roof: 'parked on a car. up there.', bucket: 'landed in a bucket.', tock: 'met a flamingo.', squeakback: 'all of them squeaked back.', shiphorn: 'asked a flamingo. it answered.',
+  tens: 'ten. ten. ten.', 'bridge-closed': 'it was closed.', 'rail rally.tow': 'took the lift.', 'rail rally.slide': 'slid off a cone.', roof: 'parked on a car. up there.', bucket: 'landed in a bucket.', tock: 'met a flamingo.', squeakback: 'all of them squeaked back.', shiphorn: 'asked a flamingo. it answered.',
   creak: 'the big one fell over.', flop: 'the big one fell over.', 'rail coast.neck': 'slid down a flamingo.', sneeze: 'bless you.', 'switch off': 'switched off the sky.', 'switch on': 'switched the sky back on.',
   // The trail, the exit, and the mountain.
   'slam hotel': 'the hotel fell over.', disk: 'it is 1985 in there.', free: 'no more oxen up there.', howdy: 'the town got up for him.', crash: 'it came from above.', whirl: 'taken by the wind.', swallowed: 'swallowed by a storm.',

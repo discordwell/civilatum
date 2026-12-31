@@ -14,6 +14,7 @@ import { trackside } from './trackside'
 import { marshals } from './marshals'
 import { bay } from './bay'
 import { wornFolder } from './folder'
+import { lowHook } from './hook'
 import { arrives } from './arrive'
 import { buildPit } from './pit'
 import { buildJetty, PLANKS, plankAt } from './jetty'
@@ -112,6 +113,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     bay(site, 176, 153, 0.4)
     yield
     buildRidge(site)
+    lowHook(site)
     site.lens(throughCone)
     site.lens(underBridge)
     site.lens(underJump)

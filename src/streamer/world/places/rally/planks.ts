@@ -56,7 +56,7 @@ export const planks: Actor<Planks> = {
       me.over = s.tick
       for (const k of me.trod.keys()) if (!me.trod[k]) me.trod[k] = s.tick - HOLDS + (PLANKS - k) * 3
       if (r.kind === 'wheel') delight(r, 1)
-      say(s, 'closed', 4, r.at, 1, planks.id)
+      say(s, 'bridge-closed', 4, r.at, 1, planks.id)
     }
     // Everybody home, one after the other, from the shore.
     if (s.tick - me.last > HOME && s.tick % 7 === 0) {
