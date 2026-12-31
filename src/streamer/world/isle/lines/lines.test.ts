@@ -6,6 +6,8 @@ import { houseFrame } from '../../places/exit/home'
 import { board as billboard, ridge, SPRING, top } from '../../places/exit/line'
 import { STORM } from '../../places/exit/sleeper'
 import { HILL } from '../../places/trail/ground'
+import { ROW } from '../../places/trail/line'
+import { JETTY, RAFT } from '../../places/trail/logs'
 import { LIFT } from '../../places/trail/watertower'
 import { board, create, eyeOf, step } from '../../ride'
 import type { Input, State } from '../../types'
@@ -109,6 +111,28 @@ describe('the lines', () => {
         }
       }
       expect(sp()!.hit).toBeGreaterThan(0)
+    }
+  }, 30000)
+  // Sixteen of forty had come down three metres before the raft, or had bumped their heads on the ox (2026-12-31).
+  it('the ox throws whoever sits on him onto the raft, wherever on him he sits', () => {
+    for (const [x, z, drive] of [[-1.1, -0.9, 0], [1.1, 0.8, -1], [0.9, 0.2, 1], [-0.8, 0.9, 1], [0, 0, 0]] as const) {
+      const s = at('trail', 6, [ROW.x + x, 10, ROW.z + z], 0.4), gets = () => (s.cast['trail.herd'] as { gets: { way: { hit: number } } }).gets.way.hit
+      for (let i = 0; i < 420 && (!gets() || s.tick < gets() + 30 || s.ride.air); i++) step(w, s, { drive: gets() ? drive : 0 })
+      expect([!!gets(), s.fall, Math.hypot(s.ride.at[0] - RAFT.at[0], s.ride.at[2] - RAFT.at[2]) < 1.6], `from ${x}, ${z}: ${s.ride.at.map((v) => v.toFixed(1))}`).toEqual([true, null, true])
+    }
+  }, 30000)
+  // Whoever had fallen in beside the raft swam along between the legs of the jetty, his cheese in its planks (2026-12-31).
+  it('nobody swims through the jetty', () => {
+    const [x, , z] = JETTY[1]
+    for (const [dx, dz, yaw] of [[-0.6, -0.6, -Math.PI / 2], [0.4, -0.5, -1.2], [-3.4, 3, 0], [3.4, 4, Math.PI]] as const) {
+      const s = create(w, { seed: 2, ride: 'wheel', at: { at: [x + dx, 0, z + dz], yaw } })
+      for (let i = 0; i < 20; i++) step(w, s)
+      Object.assign(s.ride, { at: [x + dx, -0.6, z + dz], yaw, v: 0, vy: 0, wet: 1 })
+      for (let i = 0; i < 300; i++) {
+        step(w, s, { drive: 1 })
+        const [px, py, pz] = s.ride.at, deck = JETTY[1][1] + ((JETTY[0][1] - JETTY[1][1]) * (pz - z)) / (JETTY[0][2] - z)
+        expect(!s.fall && Math.abs(px - x) < 1.1 && pz > z + 0.6 && pz < z + 9 && py < deck - 0.4 && py + 2 > deck, `tick ${i}: ${px.toFixed(1)}, ${py.toFixed(1)}, ${pz.toFixed(1)}`).toBe(false)
+      }
     }
   }, 30000)
   // The old telephone wires begin on the same roof: the tune had died on them after eight seconds, high up in the air (2026-12-30).
