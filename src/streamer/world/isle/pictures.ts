@@ -8,7 +8,7 @@ import { alone } from './pocket/draw'
 // Small pictures for what lies over the world, made once and kept: the island from above, and each hat by itself. Drawn here
 // by hand, triangle by triangle, for a second picture on the graphics card would cost more than all of this. They are painted bit by bit (`paintOn`), ahead of
 // time; whoever asks for one that is not done gets null. (The first Esc had stood still for the second that all of them took; and then whoever pressed it within the first ten seconds, or on a
-// slow phone, saw an empty sea, 2026-12-30. So the island comes first, in a fiftieth of a second, then every hat out of the coarse net that the world has of it anyway, and then the fine ones.)
+// slow phone, saw an empty sea, 2026-12-30. So the island comes first, in a tenth of the time it had taken, then every hat out of the coarse net that the world has of it anyway, and then the fine ones.)
 
 /** `is` once it is painted. */
 interface Picture<T> { is: T | null; go: Generator<void, T> }
