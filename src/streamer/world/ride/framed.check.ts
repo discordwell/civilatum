@@ -19,7 +19,7 @@ import { eyeOf } from './eye'
 import { lentOf } from './lent'
 import { person } from './people'
 import { postsOf } from './poles'
-import { FEEL } from './tuning'
+import { FEEL, wrap } from './tuning'
 
 const SHAPE = Number(process.env.SHAPE ?? 1600 / 900), f = (x: number, n = 1): string => x.toFixed(n), pct = (n: number, of: number): string => `${f((n / (of || 1)) * 100)}%`
 /** What it should be (units/cameraman.md): parts of the height; the most and least he takes, and the least room under his foot. */
@@ -78,8 +78,8 @@ export function lineBy(w: World, e: Eye, at: V3, over: boolean, looks: number): 
 }
 
 const quiet = (s: State): boolean => s.ride.kind === 'wheel' && !s.fall && !s.hang && !s.held && !s.rail && !s.foot && !(s.ride as Wheel).trouble
-interface Tally { n: number; under: number; small: number; right: number; big: number; never: number; foot: number; ear: number; x: number[]; into: number; nose: number; helmet: number; looks: number; spells: number; long: number; lines: number; by: Map<string, number> }
-const tally = (): Tally => ({ n: 0, under: 0, small: 0, right: 0, big: 0, never: 0, foot: 0, ear: 0, x: [], into: 0, nose: 0, helmet: 0, looks: 0, spells: 0, long: 0, lines: 0, by: new Map() })
+interface Tally { n: number; under: number; small: number; right: number; big: number; never: number; foot: number; ear: number; x: number[]; into: number; nose: number; helmet: number; looks: number; spells: number; long: number; lines: number; sides: number; by: Map<string, number> }
+const tally = (): Tally => ({ n: 0, under: 0, small: 0, right: 0, big: 0, never: 0, foot: 0, ear: 0, x: [], into: 0, nose: 0, helmet: 0, looks: 0, spells: 0, long: 0, lines: 0, sides: 0, by: new Map() })
 function count(t: Tally, p: Pic, whose: string): string {
   t.n++
   t.x.push(p.x)
@@ -99,7 +99,7 @@ const tell = (name: string, t: Tally): void => {
   const x = [...t.x].sort((a, b) => a - b), at = (u: number): string => f(x[Math.min(x.length - 1, Math.floor(x.length * u))] ?? 0, 2)
   console.log(`${name}: he takes 35 to 57% of the height in ${pct(t.right, t.n)}, 30 to 35 in ${pct(t.small, t.n)}, under 30 in ${pct(t.under, t.n)} (${t.long} times for longer than ${WANTS.seconds} s), 57 to 60 in ${pct(t.big, t.n)}, over 60 in ${pct(t.never, t.n)}`)
   console.log(`   the foot is nearer than a twentieth to the lower edge in ${pct(t.foot, t.n)}, an ear or the top cut off in ${pct(t.ear, t.n)}; he stands at ${at(0.5)} of the width (${at(0.1)} to ${at(0.9)}) and looks into the wide side in ${pct(t.into, t.n)}`)
-  console.log(`   an upright line right before his nose in ${pct(t.nose, t.looks)}, over his helmet in ${pct(t.helmet, t.looks)}; for longer than 0.7 s ${t.lines} times`)
+  console.log(`   an upright line right before his nose in ${pct(t.nose, t.looks)}, over his helmet in ${pct(t.helmet, t.looks)}; for longer than 0.7 s ${t.lines} times; over to his other side while he steers ${t.sides} times`)
   console.log(`   ${[...t.by].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => `${k} ${pct(n, t.n)}`).join('; ')}`)
 }
 
@@ -137,12 +137,19 @@ export function keysOf(w: World, game: Game<unknown>, name: string): ReturnType<
 /** One ride, so many ticks long. */
 function ridden(w: World, game: Game<unknown>, name: string, ticks: number): Ridden {
   const all = tally(), spells: string[] = [], EVERY = 6, run = keysOf(w, game, name)
-  let [small, line, off] = [0, 0, 0]
+  const was: [number, number][] = []
+  let [small, line, off, side, held] = [0, 0, 0, -99, 0]
   for (let i = 0; i < ticks; i++) {
     run.go()
-    const e = run.eye()
+    const e = run.eye(), { s } = run
+    // Over to his other side while he goes on steering: the eye has gone round him in the last 0.6 s, and not only he has turned under it.
+    held = s.input.lean && !s.fall && !s.held && !s.rail ? held + 1 : 0
+    was.push([Math.atan2(e.at[2] - s.ride.at[2], s.ride.at[0] - e.at[0]), s.ride.yaw])
+    if (was.length > 36) was.shift()
+    const [[e0, y0], [e1, y1]] = [was[0]!, was.at(-1)!], [from, to] = [wrap(e0 - y0), wrap(e1 - y1)]
+    if (held > 36 && i - side > 60 && from * to < 0 && Math.min(Math.abs(from), Math.abs(to)) > 0.12 && Math.abs(wrap(e1 - e0)) > Math.abs(wrap(y1 - y0)) + 0.35) { all.sides++; side = i; spells.push(`over to his other side while he steers at ${s.ride.at.map((q) => f(q, 0)).join(' ')} tick ${s.tick} on ${name}, ${lentOf(s) || 'his own'}`) }
     if (i % EVERY) continue
-    const { s } = run, p = quiet(s) ? picOf(w, s, e) : null
+    const p = quiet(s) ? picOf(w, s, e) : null
     if (!p) { small = line = 0; continue }
     const whose = lentOf(s) || 'his own', here = `at ${s.ride.at.map((q) => f(q, 0)).join(' ')} tick ${s.tick} on ${name}, ${whose}`
     const wrong = count(all, p, whose)
@@ -171,7 +178,7 @@ export async function framed(minutes: number): Promise<void> {
     for (let name = waits.shift(); name; name = waits.shift()) {
       const { stdout } = await promisify(execFile)(process.execPath, [...process.execArgv, ...process.argv.slice(1, 2), 'framed', String(share)], { env: { ...process.env, ONE: name }, maxBuffer: 1e8 })
       const r = JSON.parse(stdout.split('\n').find((l) => l.startsWith(DONE))!.slice(DONE.length)) as Ridden
-      for (const k of ['n', 'under', 'small', 'right', 'big', 'never', 'foot', 'ear', 'into', 'nose', 'helmet', 'looks', 'spells', 'long', 'lines'] as const) all[k] += r.all[k]
+      for (const k of ['n', 'under', 'small', 'right', 'big', 'never', 'foot', 'ear', 'into', 'nose', 'helmet', 'looks', 'spells', 'long', 'lines', 'sides'] as const) all[k] += r.all[k]
       all.x.push(...r.all.x)
       for (const [k, n] of r.all.by) all.by.set(k, (all.by.get(k) ?? 0) + n)
       spells.push(...r.spells)

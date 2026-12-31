@@ -101,8 +101,9 @@ const VIEW = {
   /** How fast it comes nearer, in m/s: in good time, and with him hidden, faster by so much every tick. */
   pulls: 13,
   hurries: 7,
-  /** Ticks for which he may be hidden. */
+  /** Ticks for which he may be hidden; and for how many before it goes over to his other side while he steers. */
   waits: 4,
+  blind: 60,
   /** And if he comes out again by himself, for so many, as long as what hides him is farther than this from the eye. */
   lets: 18,
   fills: 4,
@@ -480,8 +481,8 @@ function crowded(c: Cam, see: Sight, eye: V3, him: V3, ground: number): number {
   return hits / (ACROSS.length * UPWARDS.length)
 }
 
-/** From before him left is right: as long as he rolls it looks from there only if one sees him from nowhere else. */
-const turnsRound = (s: State, i: number): boolean => !s.fall && !s.rail && Math.abs(s.ride.v) > 1 && Math.abs(VIEWS[i]!.aside) > 1.3
+/** From before him left is right: as long as he rolls on it looks from there only if one sees him from nowhere else. Backwards he goes away from there. */
+const turnsRound = (s: State, i: number): boolean => !s.fall && !s.rail && s.ride.v > 1 && Math.abs(VIEWS[i]!.aside) > 1.3
 
 /** How much of the picture will be full of something before him, from one of its views, in so many seconds. */
 function fills(c: Cam, w: World, s: State, see: Sight, i: number, t: number): number {
@@ -510,6 +511,9 @@ function worth(c: Cam, w: World, s: State, see: Sight, i: number, room = true): 
   return Math.min(1, most * 1.1) - (full > CROWDS ? 0.12 + full * 0.7 : 0) - cost
 }
 
+/** Never over to his other side while he steers: his left would lie somewhere else all at once, and it had thrown somebody into the river (2026-12-31). Unless one has not seen him for a while. */
+const goesOver = (c: Cam, s: State, view: (typeof VIEWS)[number]): boolean => !!s.input.lean && !s.fall && c.hid < VIEW.blind && Math.sign(view.aside) !== Math.sign(VIEWS[c.view]!.aside)
+
 /** Which way it can see him: it stays where it is as long as it can. */
 function look(c: Cam, w: World, s: State, see: Sight): void {
   // After a cut it stays longer: two of them, one after the other, are worse than a little in between.
@@ -522,12 +526,12 @@ function look(c: Cam, w: World, s: State, see: Sight): void {
   const cuts = (view: (typeof VIEWS)[number]): boolean =>
     past(see, here, from(c, facing(s) + asideOf(c, view), (c.back / closer(c, VIEWS[c.view]!)) * closer(c, view), c.high + view.up)) < 1
   // It changes only for something better; but back to the first of them as soon as that is good again.
-  if (first >= 0.95 && !cuts(VIEWS[0]) && !(c.view && VIEW.back.some((t) => fills(c, w, s, see, 0, t) > CROWDS))) return void Object.assign(c, { view: 0, since: s.tick })
+  if (first >= 0.95 && !goesOver(c, s, VIEWS[0]) && !cuts(VIEWS[0]) && !(c.view && VIEW.back.some((t) => fills(c, w, s, see, 0, t) > CROWDS))) return void Object.assign(c, { view: 0, since: s.tick })
   let [best, most, at] = [c.view, now - VIEWS[c.view]!.cost + 0.1, false]
   // Up only over what hides him: past what merely stands beside him one sees better from near him.
   const walled = worth(c, w, s, see, 0, false) < 0.92
   VIEWS.forEach((view, i) => {
-    if (i === c.view || (view.back === NEARER && c.narrow > 0.3) || (view.up === RISEN && !walled)) return
+    if (i === c.view || (view.back === NEARER && c.narrow > 0.3) || (view.up === RISEN && !walled) || goesOver(c, s, view)) return
     const k = worth(c, w, s, see, i)
     if (k <= most) return
     const through = cuts(view)
@@ -635,7 +639,8 @@ function hidden(c: Cam, w: World, s: State, see: Sight, dt: number): void {
   if (room < VIEW.nearest && late > 4 && s.tick - c.cut > 45) {
     const open = VIEWS.map((view) => {
       const to = from(c, facing(s) + asideOf(c, view), STANDS.rolls.back * view.back, c.high + view.up)
-      return see(h, to) * apart(h, to) * (turnsRound(s, VIEWS.indexOf(view)) ? 0.4 : 1)
+      const u = see(h, to)
+      return u * apart(h, to) * (u < 1 ? 0.6 : 1) * (turnsRound(s, VIEWS.indexOf(view)) || goesOver(c, s, view) ? 0.4 : 1)
     })
     const best = open.indexOf(Math.max(...open))
     if (open[best]! > room + 1) return cut(c, s, see, best)
