@@ -25,10 +25,12 @@ import {
   TALKED_CHAT,
   WRONG_TURN_CHAT,
 } from '../../../content/chat'
+import { AFTER_ANYTIME, AFTER_GAME, AFTER_WATCHED, CHAIR_CHAT, SHOP_CHAT } from '../../../content/after'
 import type { AlertKind, Burst, BurstCue, ByMood, Mood } from '../../../content/chat'
 import { FEATURES } from '../../../builds'
 import { chance, pick, rand, randInt, randRange } from '../../rng'
 import { EASE_CHAT } from '../../../content/waiting'
+import { afterwards } from '../../afterwards'
 import { dayOne, easingIn } from '../../dayOne'
 import type { GameState } from '../../types'
 import { clamp } from '../../util'
@@ -230,6 +232,8 @@ const SHIP_IT: ByMood = { hyped: SHIP_IT_CHAT, fine: SHIP_IT_CHAT, bored: SHIP_I
 function scene(s: GameState, src: Source): ByMood {
   const i = s.audience.inputs
   if (easingIn(s)) return EASE_CHAT
+  if (afterwards(s) && src === 'roblox') return i.playtesting ? AFTER_GAME : AFTER_WATCHED
+  if (afterwards(s) && src === 'terminal') return CHAIR_CHAT
   switch (src) {
     case 'terminal':
       return SCENE_CHAT.code
@@ -248,6 +252,8 @@ function scene(s: GameState, src: Source): ByMood {
       return SCENE_CHAT.justChatting
     case 'inbox':
       return SCENE_CHAT.inbox
+    case 'shop':
+      return SHOP_CHAT
     case 'empty':
       return dayOne(s) ? SCENE_CHAT.justChatting : reading(s) ? NEW_MODEL_CHAT : SCENE_CHAT.empty // on day 1 he fills it himself
   }
@@ -373,7 +379,7 @@ export function exchange(s: GameState, pool: readonly (readonly string[])[], aft
 }
 
 /** Two or three viewers talk among themselves, or one says something. */
-const smallTalk = (s: GameState): string | null => (chance(s.chat.dice, CHAT.exchanges) && exchange(s, EXCHANGES) ? '' : draw(s, ANYTIME_CHAT))
+const smallTalk = (s: GameState): string | null => (chance(s.chat.dice, CHAT.exchanges) && exchange(s, EXCHANGES) ? '' : draw(s, afterwards(s) && chance(s.chat.dice, CHAT.ofFame) ? AFTER_ANYTIME : ANYTIME_CHAT))
 
 /**
  * One ordinary sentence: where he went if chat wonders, the guests if they are here, what he just said, what is on
@@ -509,9 +515,9 @@ function spontaneous(s: GameState): BurstCue | null {
     case 'leaving':
       return 'leaving'
     case 'bored':
-      return sh.terminal >= 0.5 ? 'slowAgents' : 'bored'
+      return sh.terminal >= 0.5 && !afterwards(s) ? 'slowAgents' : 'bored'
     case 'fine':
-      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 ? 'cooking' : null
+      return sh.gacha >= 0.5 ? 'betUp' : sh.terminal >= 0.5 && !afterwards(s) ? 'cooking' : null
     case 'hyped':
       return chance(s.chat.dice, 0.5) ? 'hypeTrain' : 'bigWin'
   }

@@ -25,6 +25,10 @@ ${COMMON}
 ${LIT}
 void main(){
   float K=S>199.5?S-200.:S>149.5?S-150.:S>49.5?S-50.:S;
+#if AS_ALP
+  // The alp's own stuffs begin at 50, and none of them is the island's: its cut wood had been taken for cheese, and thrown yellow light at whatever stood beside it (2026-12-31).
+  if(S>49.5&&S<99.5) K=S==${ALP.glow}.?GLOW:MATT;
+#endif
   vec3 c=K==CHEESE?vec3(1.,.72,.12):C;
 #if AS_ALP
   // The paint of a spruce says where on it one is (alp/places/wood/bark.ts); and nothing of the alp is a cheese.

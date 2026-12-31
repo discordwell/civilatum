@@ -7,6 +7,7 @@ export {
   CAR_FEATURES,
   FEATURES,
   FEATURE_IDS,
+  FINISHED_TIER,
   ISLAND,
   MOUSE_FEATURES,
   PIVOT,
@@ -15,6 +16,7 @@ export {
   isMouse,
   onWorld,
   tierAt,
+  tierDef,
   type TierDef,
 } from './ladder'
 export {

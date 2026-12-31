@@ -3,11 +3,11 @@
 
 export type TermId = `term:${1 | 2 | 3 | 4}`
 /** One app instance. */
-export type PaneId = 'chat' | 'gacha' | 'deadwatch' | 'roblox' | 'inbox' | 'facecam' | TermId
-export type PaneKind = 'chat' | 'gacha' | 'deadwatch' | 'roblox' | 'inbox' | 'facecam' | 'terminal'
+export type PaneId = 'chat' | 'gacha' | 'deadwatch' | 'roblox' | 'inbox' | 'facecam' | /** What people write about his game, once it is out. */ 'shop' | TermId
+export type PaneKind = 'chat' | 'gacha' | 'deadwatch' | 'roblox' | 'inbox' | 'facecam' | 'shop' | 'terminal'
 
 /** What the stream shows viewers. 'chat' is just chatting, your face alone; 'empty' is a stream with nothing put on it yet. */
-export type Source = 'gacha' | 'deadwatch' | 'chat' | 'roblox' | 'terminal' | 'inbox' | 'empty'
+export type Source = 'gacha' | 'deadwatch' | 'chat' | 'roblox' | 'terminal' | 'inbox' | 'shop' | 'empty'
 
 export type LayoutSlot = 0 | 1 | 2 | 3
 
@@ -25,7 +25,7 @@ export interface DeskState {
 export type Zone = 'fill' | 'left' | 'right'
 
 export type DeskAction =
-  | { type: 'desk/focus'; pane: PaneId } // click, Alt+1, 4..7, 9: the keys. A game has them on the stream only, so it goes on
+  | { type: 'desk/focus'; pane: PaneId } // click, Alt+1, 4..7, 9: the keys (5 is the shop's once his game is out). A game has them on the stream only, so it goes on
   | { type: 'desk/cycle'; dir: 1 | -1 } // Tab, Shift+Tab: the next pane that takes keys
   | { type: 'desk/show'; pane: PaneId } // Alt+2, 3, 8: a game on stream, in place of the one there. Alt+0: your face fills it
   | { type: 'desk/air'; pane: PaneId; zone: Zone | 'off' } // a drop on the stream or out of it, Alt+Enter, Alt+arrows

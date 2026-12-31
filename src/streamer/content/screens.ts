@@ -36,6 +36,22 @@ export const SUMMARY_TEXT = {
   pivotNone: 'The car games are deleted.',
 } as const
 
+/** The window of the finished game (ui/windows/roblox). */
+export const FINISHED_TEXT = { leave: 'Leave', got: '{have} of {need} {unit}', hat: '1 hat', hats: '{n} hats' } as const
+
+/** The shop's page of his game, once it is out (ui/windows/shop). */
+export const SHOP_TEXT = {
+  name: 'STEAM',
+  all: 'Overwhelmingly Positive',
+  wishlists: 'Wishlists',
+  reviews: 'Reviews',
+  playing: 'Playing now',
+  hours: 'hrs on record',
+  now: 'just now',
+  ago: '{sec} s ago',
+  read: 'reads it out loud',
+} as const
+
 /** A run whose VIBESLOP was another game when it was saved, and a run this version cannot open. */
 export const OLD_RUN_TEXT = {
   title: 'The game got an update',
@@ -45,12 +61,15 @@ export const OLD_RUN_TEXT = {
   lostDetail: 'A new one starts here.',
 } as const
 
-/** Publish asks once, since publishing ends the run. */
+/** Under the picture he posts. (user, 2026-12-31) "Anyhow, you can continue playing". */
+export const ENDING_BUTTONS = { goOn: 'Keep playing', newRun: 'New run' } as const
+
+/** Publish asks once: his score is taken as he presses. */
 export const PUBLISH_TEXT = {
   press: 'Publish',
   ask: 'Publish Big Cheese?',
   // Rolling onto the button at the top of the game counts as the first press: "Press it again" was no true sentence for whoever had done that (a stranger, 2026-12-29).
-  detail: 'It ends the run on day\u00a0{day}. Press it if you mean it.',
+  detail: 'Day\u00a0{day} is your score then. Press it if you mean it.',
 } as const
 
 // ---------- a playtest (ui/windows/roblox): its stamps, the one line after it, and what is left ----------
@@ -180,7 +199,7 @@ export const WHY_TEXT = {
   // Two things share the stream and one of them drags it down: 'Old code takes half the stream'.
   half: '{what} takes {part}',
   parts: { third: 'a third of the stream', half: 'half the stream', most: 'most of the stream' },
-  what: { oldCode: 'Old code', code: 'Code', idleCode: 'Idle code', gacha: 'Gacha', chat: 'Just your face', inbox: 'Mail' },
+  what: { oldCode: 'Old code', code: 'Code', idleCode: 'Idle code', gacha: 'Gacha', chat: 'Just your face', inbox: 'Mail', shop: 'Steam', claude: 'Claude' },
   blank: 'Your face says nothing',
   worn: 'Chat is tired of {what}',
   guest: '{guest} is gone', // while what they lifted goes down
@@ -226,6 +245,7 @@ export const WHY_TEXT = {
     grin: 'grins',
     bigFace: 'pull a big face',
     show: 'on stream',
+    driveAfter: 'when you are done', // the same with the finished game
     drive: 'after the test', // a playtest the hands drive: it ends by itself, then a key to another window
     answer: 'then 1 to 3',
     answers: 'answers',
@@ -261,6 +281,7 @@ export const SAY_TEXT = {
 export const WAY_BACK_TEXT = {
   fans: '{fans} fans left today.', // the night: the day's fans, open less close
   kept: 'Your money and the build stay.',
+  keptAfter: 'Your money stays, and so does the mouse.', // his game is out
   way: 'The way back: Deadwatch is free.',
   key: '{key} puts it on stream.',
   // How far the climb has come, wherever the way back is named. The critical audience is money criticalFans(). No "back":
@@ -389,6 +410,8 @@ export const CLIP_NAMES: Record<string, string> = {
   place: 'Found in the trash',
   wow: 'Whatever that was',
   goal: 'Goal',
+  bell: 'The bell',
+  sold: 'A round number',
   emptyBaseplate: 'Empty baseplate',
   steer: 'Steered',
   explosion: 'It blew up',
@@ -407,6 +430,7 @@ export const CLIP_NAMES: Record<string, string> = {
 export const DAY_RECEIPT = {
   title: 'RECEIPT · DAY {day}',
   lines: {
+    sales: 'COPIES SOLD',
     subs: 'SUBS AND BITS',
     tips: 'TIPS',
     gifts: 'GIFTS',

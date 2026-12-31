@@ -1,5 +1,5 @@
 import { FLOATS, type Sink } from '../../deadwatch/ending/mesh'
-import type { Block, Still, V3 } from '../types'
+import type { Block, MapDef, Still, V3 } from '../types'
 
 /** Metres that boxes have taken off their edges where one sees them near by. */
 export const BEVEL = 0.045
@@ -11,8 +11,10 @@ const FAR: readonly (readonly [asked: number, seen: number])[] = [[120, 120], [2
 /** Metres after which something is not drawn any more, by how big it is. */
 const seenBy = (size: number): number => Math.min(900, 60 + size * 70)
 const THREE = FLOATS * 3
+/** Numbers a corner in what MapDef.lays says. */
+const LAID = 5
 
-interface Pile { place: number; data: Float32Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number; flat: boolean; there?: Still['there'] }
+interface Pile { place: number; data: Float32Array; n: number; low: [number, number, number]; high: [number, number, number]; seen: number; flat: boolean; there?: Still['there']; lays?: Int16Array }
 
 /** What stands there once, triangle by triangle sorted into the squares it is in. */
 export class Blocks {
@@ -20,9 +22,11 @@ export class Blocks {
   /** Whoever is not always there, each on a pile of his own. */
   private readonly comes: Still['there'][] = [undefined]
 
+  constructor(private readonly lays?: MapDef['lays']) {}
+
   private at(key: string, place: number, seen: number, flat = false, there?: Still['there']): Pile {
     let pile = this.piles.get(key)
-    if (!pile) this.piles.set(key, pile = { place, data: new Float32Array(THREE * 64), n: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], seen, flat, there })
+    if (!pile) this.piles.set(key, pile = { place, data: new Float32Array(THREE * 64), n: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], seen, flat, there, lays: this.lays && new Int16Array(64 * 3 * LAID) })
     return pile
   }
 
@@ -32,6 +36,8 @@ export class Blocks {
     const seen = FAR.find(([asked]) => asked >= far)![1]
     if (!this.comes.includes(how.there)) this.comes.push(how.there)
     const comes = this.comes.indexOf(how.there)
+    // Before it is cut up: a square knows nothing of the beam that runs through it.
+    const lays = this.lays?.(d, n)
     let [ix, iz] = [NaN, NaN]
     let pile: Pile | undefined
     for (let i = 0; i < n; i += THREE) {
@@ -46,7 +52,13 @@ export class Blocks {
         const more = new Float32Array(pile.data.length * 2)
         more.set(pile.data)
         pile.data = more
+        if (pile.lays) {
+          const wider = new Int16Array((more.length / FLOATS) * LAID)
+          wider.set(pile.lays)
+          pile.lays = wider
+        }
       }
+      if (lays) pile.lays!.set(lays.subarray((i / FLOATS) * LAID, (i / FLOATS + 3) * LAID), (pile.n / FLOATS) * LAID)
       for (let k = 0; k < THREE; k++) pile.data[pile.n + k] = d[i + k]
       pile.n += THREE
       for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {
@@ -59,8 +71,8 @@ export class Blocks {
 
   *all(): Generator<void, Block[], void> {
     const out: Block[] = []
-    for (const { place, low, high, data, n, seen, flat, there } of this.piles.values()) {
-      out.push({ place, low, high, data: data.slice(0, n), seen, flat, there })
+    for (const { place, low, high, data, n, seen, flat, there, lays } of this.piles.values()) {
+      out.push({ place, low, high, data: data.slice(0, n), seen, flat, there, lays: lays?.slice(0, (n / FLOATS) * LAID) })
       yield
     }
     return out

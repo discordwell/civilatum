@@ -79,9 +79,12 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
   for (const place of w.map.places) {
     const { light, now, timeless } = place
     if (!light) continue
+    // One that has a light only now and then (the cellar of the alp, while he is in it) has none the rest of the time, nor any hour of its own.
+    const here = s && now ? now(s) : null
+    if (now && !here && !Object.keys(light).length) continue
     const u = (look.lit?.[place.id] ?? nearOf(place, at)) * (!hour ? 1 : timeless ? (1 - (hour.over ?? 0)) * (timeless === 'day' ? 1 - hour.night : 1) : hour.own)
     if (!u) continue
-    const own = s && now ? { ...light, ...now(s) } : light
+    const own = here ? { ...light, ...here } : light
     if (own.flat) out.flat = own.flat * u
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.
@@ -281,7 +284,7 @@ export function air(gl: GL): Air {
       // At night, on the cheese, his lamp is lit.
       const lit = ride.kind === 'wheel' && !s.fall && !s.held ? sky.night : 0
       // Looked at from under water he is not seen through it; and through a hole in the world he falls past the sea and does not get wet (isle/cursor).
-      const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2])) ?? NO_SEA
+      const level = (s.held === 'cursor' ? null : waterAt(w, wet[0], wet[2], wet[1])) ?? NO_SEA
       put(12, [from.at[1] < level - 0.2 ? NO_SEA : level, sky.flat ?? 0, ride.yaw], lit)
       put(13, over, Math.max(sky.rain, sky.wet ?? 0))
       const ball = s.top?.id === 'disco' && ride.kind === 'wheel' && !s.fall ? s.top : null

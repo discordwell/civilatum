@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BUILDS } from '../ladder'
+import { Alp } from './Alp'
 import { BigCheese } from './BigCheese'
 import { ConeRally } from './ConeRally'
 import { FlipLot } from './FlipLot'
@@ -54,7 +55,7 @@ export function TitleCard({ build, at, bugs = 0, loading = false }: Props) {
   }, [])
 
   const frame = { at: reduced ? still : at, narrow, id }
-  const published = build === 'bigCheese'
+  const published = build === 'bigCheese' || build === 'alp'
   const opacity = reduced || published ? 1 : 1 - progress(at, 4.7, 0.3)
   const mouse = build === 'mouseGame'
   const joke = 'Deleted the car games.' + (bugs ? ` ${bugs} bug${bugs === 1 ? '' : 's'} fixed.` : '')
@@ -66,6 +67,7 @@ export function TitleCard({ build, at, bugs = 0, loading = false }: Props) {
           role="img" aria-label={BUILDS[build].title + (mouse ? '. ' + joke : '')} style={{ display: 'block' }}>
           {(build === 'bigCheese' || build === 'bigCheeseBeta') &&
             <BigCheese {...frame} beta={build === 'bigCheeseBeta'} />}
+          {build === 'alp' && <Alp {...frame} />}
           {build === 'trailWest' && <TrailWest {...frame} prompt={!loading} />}
           {build === 'coneRally' && <ConeRally {...frame} />}
           {build === 'flipLot' && <FlipLot {...frame} />}

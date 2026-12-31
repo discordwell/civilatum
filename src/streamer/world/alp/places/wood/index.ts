@@ -7,7 +7,7 @@ import { hollow, log } from './log'
 import { mushrooms } from './mushrooms'
 import { cutter } from './cutter'
 import { carpet, floor } from './floor'
-import { ROOFS, TRUNKS, WOOD } from './plan'
+import { HEDGEHOG, ROOFS, TRUNKS, WOOD } from './plan'
 import { standing } from './sown'
 import { threads, web } from './web'
 
@@ -36,6 +36,7 @@ export const wood: Place = {
     web(site)
     larch(site)
     yield
+    site.spot('hedgehog.home', HEDGEHOG.x, HEDGEHOG.z, HEDGEHOG.yaw)
     site.spot('gate', -156, -170, Math.PI)
     site.spot('view', -156, -170, Math.PI)
   },

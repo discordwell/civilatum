@@ -5,7 +5,7 @@ import { bed } from './stream'
 
 /** The edge: how far out it is, at so many degrees from the east, going round by the south. In the north there is none: there a wall of stones ends the pasture, and behind it the mountain goes on (WALL). */
 const RIM: readonly (readonly [at: number, out: number])[] = [
-  [0, 296], [12, 304], [24, 296], [38, 272], [52, 250], [66, 236], [80, 226], [90, 230], [100, 238], [114, 246], [128, 252], [142, 260], [156, 272], [170, 284], [184, 296], [197, 318],
+  [0, 296], [12, 304], [24, 296], [38, 284], [46, 280], [52, 264], [66, 236], [80, 226], [90, 230], [100, 238], [114, 246], [128, 252], [142, 262], [156, 284], [170, 284], [184, 296], [197, 318],
   [208, 390], [220, 620], [300, 620], [309, 480], [317, 366], [325, 304], [334, 284], [342, 288], [351, 293],
 ]
 /** Where the pasture ends in the north: a wall of stones without mortar, as high as a man's chest, 17 m for a mouse. From the edge in the west to the edge in the north-east. */

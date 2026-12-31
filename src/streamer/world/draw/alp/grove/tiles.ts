@@ -79,7 +79,7 @@ void main(){
         vec4 r=toss(i+g+float(l)*23.,many);
         vec2 o=q-i-g-.5-(r.xy-.5)*.9;
         float d=length(o), a=atan(o.y,o.x)*7.+r.z*40., ray=.5+.5*cos(a);
-        float leaf=smoothstep(.98,.7,d/(.42+.34*ray*ray)), h=(float(l)+(1.-d)*.75*mix(.55,1.,ray)+.35*r.w)/5.*leaf;
+        float leaf=1.-smoothstep(.7,.98,d/(.42+.34*ray*ray)), h=(float(l)+(1.-d)*.75*mix(.55,1.,ray)+.35*r.w)/5.*leaf;
         if(leaf>.3&&h>best.z){
           vec2 slope=o*.75/max(d,.05)*smoothstep(.02,.3,d)+vec2(-o.y,o.x)/max(d,.05)*sin(a)*.45;
           best=vec4(.5+.5*slope*.8,h,r.z);
