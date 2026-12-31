@@ -37,7 +37,7 @@ function made(): Sink {
   // Two battens and a brace, on the inside.
   const batten = (p: V3, q: V3, r: number): void => {
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]), d: V3 = [(q[0] - p[0]) / long, (q[1] - p[1]) / long, 0], o: V3 = [-d[1], d[0], 0]
-    skin(leaf, 8, 6, (u, v) => { const a = u * 2 * Math.PI, e = Math.cos(a), f = Math.sin(a), m = add(add(p, d, v * long), o, Math.sign(e) * Math.abs(e) ** 0.3 * r); return [m[0], m[1], -0.42 + Math.sign(f) * Math.abs(f) ** 0.3 * 0.2] }, { c: mul(LARCH, 1.15), stuff: ALP.beam, flip: true })
+    skin(leaf, 8, 6, (u, v) => { const a = u * 2 * Math.PI, e = Math.cos(a), f = Math.sin(a), m = add(add(p, d, v * long), o, Math.sign(e) * Math.abs(e) ** 0.3 * r); return [m[0], m[1], -0.42 + Math.sign(f) * Math.abs(f) ** 0.3 * 0.2] }, { c: mul(LARCH, 1.15), stuff: ALP.beam })
   }
   batten([0.4, FLOOR + 2.9, 0], [WIDE - 0.4, FLOOR + 2.8, 0], 0.62)
   batten([0.4, FLOOR + 12.3, 0], [WIDE - 0.4, FLOOR + 12.4, 0], 0.62)

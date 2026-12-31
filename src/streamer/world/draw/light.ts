@@ -39,7 +39,8 @@ interface Mood { high: number; sun: number; warm: RGB; dome: number; cool: RGB; 
 const film: Mood = { high: 0.46, sun: 1.9, warm: [1.2, 0.96, 0.64], dome: 1, cool: [1.05, 1.02, 0.92], film: 0.56, dust: 1, air: 1.55, gold: 0.12 }
 const MOODS: Readonly<Record<Style, Mood>> = {
   trash: film,
-  alp: { ...film, high: 0.7 },
+  // Its hours say all of it themselves (alp/hours.ts).
+  alp: { ...film, high: 1, sun: 1.75, warm: [1, 1, 1], cool: [1, 1, 1], film: 0.62, air: 1, gold: 0 },
   grey: { high: 0.7, sun: 0.95, warm: [1.04, 1, 0.94], dome: 0.62, cool: [1, 1, 1], film: 0.82, dust: 0, air: 1.35, gold: 0 },
   1985: { high: 1, sun: 0.72, warm: [1, 1, 1], dome: 0.72, cool: [1, 1, 1], film: 1, dust: 0, air: 1, gold: 0 },
   card: { high: 0.66, sun: 1.5, warm: [1.1, 0.99, 0.82], dome: 0.72, cool: [1, 1, 1], film: 0.72, dust: 0.35, air: 1.45, gold: 0.1 },
@@ -78,9 +79,12 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
   for (const place of w.map.places) {
     const { light, now, timeless } = place
     if (!light) continue
+    // One that has a light only now and then (the cellar of the alp, while he is in it) has none the rest of the time, nor any hour of its own.
+    const here = s && now ? now(s) : null
+    if (now && !here && !Object.keys(light).length) continue
     const u = (look.lit?.[place.id] ?? nearOf(place, at)) * (!hour ? 1 : timeless ? (1 - (hour.over ?? 0)) * (timeless === 'day' ? 1 - hour.night : 1) : hour.own)
     if (!u) continue
-    const own = s && now ? { ...light, ...now(s) } : light
+    const own = here ? { ...light, ...here } : light
     if (own.flat) out.flat = own.flat * u
     if (timeless) hours *= 1 - u
     // The sun goes its way over all the others.
@@ -109,13 +113,13 @@ export function weather(w: World, at: V3, look: Look, night = 0, s?: State): Sky
   } else Object.assign(out, other)
   // The night of the hour does not come where it is always the same one; the one of the switch does.
   night = Math.min(1, night - Math.min(night, hour?.night ?? 0) * (1 - hours))
-  if (night > 0) for (const k of ['top', 'low', 'glow', 'shade'] as const) out[k] = mix3(out[k], NIGHT[k], smooth(night))
+  if (night > 0 && look.style !== 'alp') for (const k of ['top', 'low', 'glow', 'shade'] as const) out[k] = mix3(out[k], NIGHT[k], smooth(night))
   // From high above one looks down through less of it.
   const over = Math.max(0, at[1] - 60)
   out.haze = [out.haze[0] + over, out.haze[1] + over * 1.6]
   const l = Math.hypot(...out.sun) || 1
   // The moon may stand higher.
-  const [x, y, z] = [out.sun[0] / l, (out.sun[1] / l) * mix(high, 0.85, smooth(night)), out.sun[2] / l]
+  const [x, y, z] = [out.sun[0] / l, (out.sun[1] / l) * mix(high, look.style === 'alp' ? 1 : 0.85, smooth(night)), out.sun[2] / l]
   const n = Math.hypot(x, y, z) || 1
   out.sun = [x / n, y / n, z / n]
   return { ...out, night, mood: hour?.mood ? { ...mood, ...Object.fromEntries(Object.entries(hour.mood).map(([k, v]) => [k, mix(mood[k as 'sun'], v, hours)])) } : mood }

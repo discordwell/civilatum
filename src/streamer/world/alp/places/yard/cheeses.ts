@@ -11,10 +11,10 @@ import { FLOOR, ROOM } from './stone'
 const SPRUCE: RGB = [0.5, 0.39, 0.26], OLD: RGB = [0.36, 0.3, 0.23], RINGS: RGB = [0.36, 0.28, 0.19]
 /** Half a year, a year, two, and one that somebody has forgotten. */
 const RINDS: readonly { c: RGB; to: RGB; bloom: number; stuff: number; sags: number }[] = [
-  { c: [0.72, 0.61, 0.38], to: [0.66, 0.5, 0.27], bloom: 0.05, stuff: ALP.skin, sags: 0.05 },
-  { c: [0.68, 0.46, 0.17], to: [0.6, 0.34, 0.1], bloom: 0.08, stuff: ALP.skin, sags: 0.03 },
-  { c: [0.52, 0.29, 0.1], to: [0.42, 0.22, 0.09], bloom: 0.25, stuff: ALP.clay, sags: 0.01 },
-  { c: [0.36, 0.25, 0.15], to: [0.29, 0.19, 0.12], bloom: 0.6, stuff: ALP.clay, sags: 0 },
+  { c: [0.8, 0.72, 0.5], to: [0.78, 0.62, 0.36], bloom: 0.05, stuff: ALP.clay, sags: 0.05 },
+  { c: [0.8, 0.6, 0.27], to: [0.74, 0.48, 0.18], bloom: 0.08, stuff: ALP.clay, sags: 0.03 },
+  { c: [0.68, 0.46, 0.22], to: [0.56, 0.36, 0.18], bloom: 0.25, stuff: ALP.clay, sags: 0.01 },
+  { c: [0.5, 0.38, 0.25], to: [0.42, 0.31, 0.2], bloom: 0.6, stuff: ALP.clay, sags: 0 },
 ]
 const BLOOM: RGB = [0.62, 0.61, 0.55]
 /** One lying on its side of the shelf: `r` how wide, `h` half as high. */

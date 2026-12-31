@@ -17,7 +17,7 @@ const DARK: Partial<Weather> = { sun: LOW, glow: [1.6, 1.3, 0.9], shade: [0.27, 
 export const cellar: Place = {
   id: 'cellar', file: 'cellar', x: (ROOM.x0 + ROOM.x1) / 2, z: (ROOM.z0 + ROOM.z1) / 2, rx: (ROOM.x1 - ROOM.x0) / 2, rz: (ROOM.z1 - ROOM.z0) / 2,
   land: () => NaN,
-  light: {},
+  light: {}, timeless: 'day',
   now(s) {
     const [x, y, z] = s.ride.at
     return x > ROOM.x0 && x < ROOM.x1 && y < ROOM.crown && z < DOOR.in + 3 ? DARK : null
