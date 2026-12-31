@@ -1,6 +1,6 @@
 import { atIn, hex, mul, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { at } from '../../roll/props/kit'
-import { figure, show, type Figure, type Mien, type Plan, type Skin } from '../cast/craft/figure'
+import { coloursOf, figure, show, type Figure, type Mien, type Plan, type Skin } from '../cast/craft/figure'
 import { STUFF, type Hat, type HatMove } from '../types'
 
 // How a hat is made: as everybody in the workshop is (cast/craft/README.md), of its own stuff (draw/stuffs.ts). It is drawn at roll/mouse scale; the island mouse is 1.3 m tall.
@@ -34,7 +34,7 @@ export function hat<const B extends string = never, const P extends string = str
       const f: Frame = at({ o: WORLD.o, x: [scale, 0, 0], y: [0, scale, 0], z: [0, 0, scale] }, WORLD.o, yaw)
       const top = sewn.bends ? leant(f, height, m.bend, yaw) : f
       const w: Worn = { hat: f, top, t, m }, { bones, mien, paint } = pose?.(w) ?? {}
-      const paints = paint && it.colours.map((c) => paint[c as P])
+      const paints = (paint || m.blaze) && it.colours.map((c, i) => { const one = paint?.[c as P]; return m.blaze ? mul(one ?? coloursOf(it)[i]!, m.blaze) : one })
       show(s, it, { hat: f, top, ...Object.fromEntries(others.map((b) => [b, at(f, own[b])])), ...bones }, paints ? { ...mien, paints } : mien)
       more?.(s, w)
     },

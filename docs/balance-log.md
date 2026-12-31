@@ -11,6 +11,13 @@ freely: yesterday's values are not fixed. Only note it, in four parts:
 
 A change nobody wrote down is the one thing that is not allowed. No test asserts a balance number.
 
+## 2026-12-31: the arrow strikes beside him
+
+- **What** (`streamer/world/isle/cursor/chase.ts`): while one looks at him from behind it takes no road away any more; it strikes beside him, 11 m ahead and 4.9 m to his right and to his left in turn, and 3.8 m of the ground there are gone for 9 s (`STAB`). The end is 1.4 s longer (`FOLDS`): its hand flies over to him, and until he has it he strolls, 1.1 m/s and then up to 4.
+- **Why**: the road behind him went under the eye itself, and all of the picture turned blue and back four times just before the folder; one could not see that it had missed him; and the prize was not seen.
+- **Expect**: as before: 48 rides, a beginner in 79 s with 0.6 holes, an average one in 77 s with 0.3, a good one in 76 s with 0.1; nobody has gone through one of the new holes. Everybody gets away.
+- **What happened**:
+
 ## 2026-12-31: he goes where one points him, and not where the road goes
 
 - **What** (`ride/lure.ts`, `ride/pull.ts`, `ride/wheel.ts`): with no key to the side

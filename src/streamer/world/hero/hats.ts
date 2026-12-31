@@ -19,6 +19,8 @@ export function hatOf(id: string): Hat {
 }
 /** Ticks a hat he has just found flies before it sits on his head (isle/finds.ts draws it till then). */
 export const LANDS = 24
+/** One that somebody throws over to him takes longer: one is to see what it is (isle/cursor/prize.ts). */
+export const landsIn = (hat: string): number => (hat === 'glove' ? 46 : LANDS)
 
 // They leave one after the other, the uppermost first, each in its own direction and in its own way: what is light stays behind in the air, rocks and turns and is still
 // on its way down when he lies there; what is as heavy as an anvil goes ahead, straight, and does not turn; everything else tumbles. It lands at the foot of the stack and
@@ -90,7 +92,7 @@ export function tower(m: Sink, s: State, lid: Frame) {
   if (s.act?.kind === 'ears' && s.tick - s.act.tick >= 9) return o
   const move = moveOf(s)
   const flies = lastSaid(s, 'hat')
-  const n = s.hats.length - Number(!!flies && s.tick - flies.tick < LANDS && s.hats.at(-1) === flies.what)
+  const n = s.hats.length - Number(!!flies && s.tick - flies.tick < landsIn(flies.what!) && s.hats.at(-1) === flies.what)
   let trail = 0
   const r = s.ride, swims = !s.fall && !s.foot && r.kind === 'wheel' && ((r.ring ?? 0) > 0 || r.wet > 0.8)
   const leans = (i: number): Frame => {
