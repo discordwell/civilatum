@@ -517,6 +517,7 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
   vec4 r=about(P,n);
   vec3 toEye=-way;
   float e=sat(dot(n,toEye)), l=dot(n,key);
+  vec2 lies=inwards(sat(dot(N/max(length(N),1e-6)*(gl_FrontFacing?1.:-1.),toEye)));
   // A fold is darker, and redder: the light in it has come through the stuff.
   if(his>.5) r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75; // whatever colour the roof over them has (surface.ts)
   r.a*=open; r.rgb*=.4+.6*open;
@@ -554,7 +555,11 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
   }
   lit+=own_;
   if(his<.5) lit=beamed(lit,c,P,n);
-  else lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.6;
+  else{
+    lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*.18+shade*.6)*(.55+.45*n.y)*.6;
+    // Whoever is his wears the sun as he does (shade.ts); an eye is glass, and stays dark.
+    if(K!=Eye&&K!=Glass&&K!=Water){ vec3 to=sunward(n,toEye); lit=turnedAway(lit,to,.7)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,napped>.4?3.+4.*nap.r:5.)); }
+  }
 #if AS_OLD
   lit=c*(shade+glow*step(.1,l)*sun);
 #endif

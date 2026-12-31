@@ -277,6 +277,55 @@ vec3 besideHim(vec3 n, float sun){
   return hue*smoothstep(-.4,.95,dot(n,lantern.xyz))*(1.-.9*sun*smoothstep(-.05,.4,dot(n,key)));
 #endif
 }
+/**
+ * How he wears the sun: he, his cheese, his hats and whoever sits on them, and nothing else. x: which side of him in the picture a point is on, 1 the side towards the sun, -1 the other one; y: how far the
+ * sun stands before the eye, 0 beside us or behind us, 1 in the picture or nearly; z: 1 where it stands straight behind him, and has no side. \`V\` is towards the eye.
+ */
+vec3 sunward(vec3 n, vec3 V){
+  float ahead=-dot(V,key);
+  vec3 s=key+V*ahead;
+  float aside=length(s);
+  return vec3(dot(n,s)/max(aside,.3),smoothstep(-.12,.5,ahead),1.-smoothstep(.12,.42,aside));
+}
+/** How much of that there is here: none on the plan, on an old machine and in cardboard, where there is no sun, and under water. */
+float worn_(){
+#if AS_GREY || AS_OLD || AS_CARD
+  return 0.;
+#else
+  return lampHue.w<0.?0.:min(bright(low)*5.,1.);
+#endif
+}
+/** The side that is turned from the sun lies in the shade: a third of the light, as one sees it six tenths, and a tenth of it the sky's. \`much\`: how far it goes; his face it leaves alone. */
+vec3 turnedAway(vec3 lit, vec3 to, float much){
+  float k=max(1.-smoothstep(-.75,.55,to.x),.8*to.z)*(1.-.45*discNight.w);
+  vec3 sky=shade/max(bright(shade),.001);
+  // Whoever has the sun behind him shows us his dark side, all of it.
+  // A tenth as one sees it: of light that is much less, or his cheese would be grey there.
+  vec3 dark=mix(lit,sky*bright(lit),.018)*mix(.4,.3,to.y);
+  return mix(lit,mix(lit*mix(1.,.62,to.y),dark,k),much*worn_());
+}
+#ifdef FRAGMENT
+/**
+ * How many pixels a point is inside his outline, and how round he is there, in pixels too. \`e\` is how straight one looks at it: on a ball its square grows evenly from the edge, and how fast it does says how large the ball
+ * is. Ask it before anything branches.
+ */
+vec2 inwards(float e){
+  float q=e*e, grows=max(length(vec2(dFdx(q),dFdy(q))),1e-6);
+  return vec2(q/grows,2./grows);
+}
+/** The edge of light on the side towards the sun, where that stands behind him: \`wide\` pixels of a picture 900 high, softer inwards, in the colour of the sun of the place and the hour. */
+vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
+  float much=to.y*max(smoothstep(0.,.55,to.x),to.z)*worn_(), night=discNight.w;
+  if(much<=0.) return vec3(0.);
+  // In a picture as small as a tile it is two pixels all the same, and on something thin less than half of that.
+  float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.6,night),.4*lies.y);
+  float in_=1.-smoothstep(.25,1.,lies.x/max(px,.01));
+  vec3 hue=glow/max(max(glow.r,max(glow.g,glow.b)),1e-4);
+  hue=mix(mix(hue,vec3(1.),.07),vec3(.5,.68,1.),night);
+  // In the shade of a house too: somebody who lights a film holds it there.
+  return hue*in_*much*mix(.7,1.,sun)*mix(1.4,.55,night)*(1.-.5*deepIn(foot.xyz))/film.x;
+}
+#endif
 /** What the one lamp throws on it (Look.lamp). */
 vec3 lamped(vec3 c, vec3 p, vec3 n){
   if(lampAt.w<=0.) return vec3(0.);

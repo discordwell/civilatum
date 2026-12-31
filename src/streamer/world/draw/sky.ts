@@ -1,5 +1,6 @@
 // The sky, for the direction one looks in: big drawn clouds, a sun one feels, and in each style another heaven.
-import { PATTERN } from './clouds'
+import { LONG, PATTERN } from './clouds'
+import { MOST_SKIES } from './heavens'
 import { AIR } from './light'
 import { BLOTS, HATCH, TILES } from './marks'
 import { HEAVEN, LIGHT } from './shade'
@@ -108,6 +109,41 @@ vec3 rowOfClouds(vec3 c, vec2 p, bool distant, vec3 light_, vec3 lit, vec3 dim, 
   return mix(c,tuft,w.a*t.show*.98*(1.-glare));
 }
 #endif
+#if AS_TRASH
+/** The clouds somebody has composed for this place (heavens.ts), from the farthest to the nearest. \`to\`: from the point to the sun, as angles; \`ahead\`: 1 where one looks towards it, -1 where it is behind one's back. */
+vec3 composed(vec3 c, vec2 p, vec2 to, float ahead, vec3 lit, vec3 dim, vec3 air, float px){
+  float off=length(to);
+  // It comes from where one sees it. From behind one's back it falls on all of them, and a little from above.
+  vec2 way=to/max(off,.12)*(ahead>0.?1.:sqrt(max(1.-ahead*ahead,0.)));
+  vec3 l=normalize(vec3(way+vec2(0.,.3),-.6*ahead));
+  for(int i=0;i<${MOST_SKIES};i++){
+    vec4 h=hung[i];
+    if(h.z==0.) break;
+    float wide=abs(h.z), tile=floor(h.w), long_=tile>${LONG - 1}.5?2.:1.;
+    vec2 q=vec2(mod(p.x-h.x+TAU*.5,TAU)-TAU*.5,(p.y-h.y)*2.*long_)/wide;
+    if(max(abs(q.x),abs(q.y))>=.5) continue;
+    float hand_=h.z<0.?-1.:1.;
+    vec2 uv=vec2((q.x*hand_+.5)*long_,q.y+.5);
+    float half_=min(floor(uv.x),long_-1.);
+    vec4 w=textureLod(wool,vec3(uv.x-half_,uv.y,tile+half_),log2(max(1.,px*512.*long_/wide)));
+    // Where another place begins it wears thin from its edges, as clouds do.
+    float there=smoothstep(0.,.35,w.a-1.15*(1.-min(fract(h.w)*1.0102,1.)));
+    if(there<=0.) continue;
+    vec2 n=(w.rg*2.-1.)*vec2(hand_,1.);
+    float front=sqrt(max(0.,1.-dot(n,n))), fold=w.b-.64;
+    float turned=smoothstep(-.42,.62,dot(n,l.xy)+l.z*front+.3*q.y+fold);
+    vec3 tuft=mix(dim,lit,turned)*max(.4,1.+fold*.9);
+    // Before the sun its edge burns, and the thin wool there lets the light through.
+    float edge_=1.-smoothstep(.05,.7,front);
+    tuft+=lit*max(ahead,0.)*(edge_*max(dot(n,way),0.)*(.75+2.4*exp(-off*6.))+exp(-off*off*220.)*(.35+1.2*edge_));
+    // What lies on the horizon is far away, and its foot is in the haze.
+    if(long_>1.) tuft=mix(tuft,air,.2+.6*(1.-smoothstep(.005,.075,p.y)));
+    c=mix(c,tuft,there*(long_>1.?smoothstep(-.01,.03,p.y):1.));
+  }
+  return c;
+}
+#endif
+float sunAway; // from the sun to this point, in the picture: so it is round wherever it stands in it
 vec3 heaven(vec3 d, float px){
   float round_=atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))+TAU, flat_=max(length(d.xz),.05);
   vec2 p=vec2(round_,d.y/flat_);
@@ -190,7 +226,9 @@ vec3 heaven(vec3 d, float px){
 #if AS_SUNSET || AS_OLD
   float ball=1.-smoothstep(disc-soft,disc+soft,near_);
 #else
-  float ball=1.-smoothstep(disc*mix(.55,.95,night)-soft,disc*mix(1.2,1.,night)+soft,near_);
+  // Its core is small, and soft over half of what it measures from the middle to the edge. The moon has an edge.
+  near_=sunAway;
+  float ball=1.-smoothstep(disc*mix(.3,.95,night)-soft*night,disc*mix(.9,1.,night)+soft,near_);
 #endif
 #if !AS_OLD
   // The air round it glows, and not in rings.
@@ -261,14 +299,18 @@ vec3 heaven(vec3 d, float px){
       c=mix(c,glow*vec3(1.15,.86,.6)+c*.35,strand*before_*late*.62);
     }
   }
-  if(p.y>.035&&p.y<.39&&topClouds.w>0.){
+  if(p.y>-.03&&p.y<.45&&topClouds.w>0.){
     vec3 l=normalize(vec3(sin(turn),.65+max(disc_.y,0.),-.28*cos(turn)));
     // At dusk the wool goes from cream to rose. In the rain its underside turns to slate.
     float red=(1.-smoothstep(.19,1.25,low.g))*smoothstep(.45,1.1,low.r);
     vec3 lit=mix(vec3(3.8,3.04,2.3),vec3(4.7,1.35,.48),red);
     vec3 dim=mix(vec3(.86,.83,1.02),vec3(.93,.21,.41),red);
     // Whoever looks against the sun by day sees pale wool and not a grey one.
+#if AS_TRASH
+    dim=mix(vec3(.68,.58,.84),dim,red);
+#else
     dim*=1.+.5*max(cos(turn),0.)*(1.-red);
+#endif
     // Each place has its own sun, and the wool its colour.
     lit*=mix(vec3(1.),glow/max(bright(glow),.05),.45*(1.-red)*(1.-night));
     lit=mix(lit,vec3(.48,.62,1.12),night);
@@ -284,11 +326,20 @@ vec3 heaven(vec3 d, float px){
     // The far row drifts more slowly, and moves less as he rides. Only the view changes, never the seed.
     float shift=dot(eye.xz,vec2(-d.z,d.x))*.00064+drift;
     vec3 air=airAt(vec3(d.x,.05,d.z));
+#if AS_TRASH
+    c=composed(c,p,vec2(turn,disc_.y/max(length(disc_.xz),.05)-p.y),cos(turn),lit,dim,air,px);
+#else
     c=rowOfClouds(c,p+vec2(shift*.46,0.),true,l,lit,dim,air,px,glare);
     c=rowOfClouds(c,p+vec2(shift-.07+eye.z*.001,0.),false,l,lit,dim,air,px,glare);
+#endif
   }
 #endif
   return c;
 #endif
 }
-void main(){ color=vec4(packed(heaven(normalize(rays*vec3(uv*2.-1.,1.)),sizes.z)),SOLID); }`
+void main(){
+  vec2 at=uv*2.-1., half_=vec2(length(rays[0]),length(rays[1]));
+  vec3 sun_=discNight.xyz*rays;
+  sunAway=sun_.z>.01?length((at-sun_.xy/(half_*half_*sun_.z))*half_):9.;
+  color=vec4(packed(heaven(normalize(rays*vec3(at,1.)),sizes.z)),SOLID);
+}`

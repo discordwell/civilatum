@@ -534,6 +534,10 @@ void main(){
 #endif
   vec3 toEye=-way;
   float e=clamp(dot(n,toEye),0.,1.), l=dot(n,key);
+#ifdef HERO
+  vec3 to=sunward(n,toEye);
+  vec2 lies=inwards(e);
+#endif
   vec3 lit=painted(c,n,sun,r,how.w);
 #ifdef HERO
   // Wherever he goes somebody holds a soft lamp for him, a little above the eye: in the shade one still sees his face.
@@ -573,8 +577,9 @@ void main(){
   lit=beamed(lit*underHim(P,sun),c,P,n);
 #else
 #if !AS_OLD
-  // He is the warmest thing in the picture: a rim of light from behind, whichever way he goes.
-  lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.))+shade*.6)*(.55+.45*n.y)*.7;
+  // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
+  lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*.18+shade*.6)*(.55+.45*n.y)*.7;
+  if(K!=FLAT&&K!=GLOW&&!screen_) lit=turnedAway(lit,to,.8)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,5.));
 #endif
 #endif
 #if defined(LIVE) && !defined(HERO) && !AS_OLD

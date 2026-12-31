@@ -8,6 +8,7 @@ import { drowned, waterAt } from '../ride/water'
 import { conesOf, MOST_CONES } from './cones'
 import { CUTS } from './cuts'
 import type { GL } from './gpu'
+import { MOST_SKIES, skies } from './heavens'
 import type { Reading } from './reading'
 
 const toSun = (round: number, high: number): V3 =>
@@ -201,6 +202,7 @@ layout(std140) uniform Air {
   vec4 reads[2];   // the writing that is read now and the one before: the middle, and how far it reaches (reading.ts)
   vec4 beams[${MOST_BEAMS * 2}]; // headlights, two for each car: from where, and how far (0: no more of them); the way they shine, level
   vec4 spots[${MOST_PLACES}]; // each place: its middle, its reach, how finished
+  vec4 hung[${MOST_SKIES}]; // the clouds over where the eye is (heavens.ts); 0: no more of them
 };
 #define eye eyeTime.xyz
 #define time eyeTime.w
@@ -214,7 +216,8 @@ ${CUTS}`
 /** Before the places come so many vec4s. */
 const CONES = 21, READS = CONES + MOST_CONES * 2, BEAMS = READS + 2
 const HEAD = BEAMS + MOST_BEAMS * 2
-const FLOATS = 32 + HEAD * 4 + MOST_PLACES * 4
+const SKIES = HEAD + MOST_PLACES
+const FLOATS = 32 + (SKIES + MOST_SKIES) * 4
 const NO_SEA = -1e6
 /** So far the colours run that come back from one point (Look.tide): past every edge of the map. */
 const TIDE = 560
@@ -308,6 +311,8 @@ export function air(gl: GL): Air {
         if (look.tide) return put(HEAD + i, [look.tide.x, look.tide.z, TIDE], clamp((look.tide.r + 9) / (TIDE + 18), 0.001, 1))
         put(HEAD + i, [p.x, p.z, p.rx ? Math.hypot(p.rx, p.rz) : w.map.half * 1.2], done)
       })
+      d.fill(0, 32 + SKIES * 4)
+      d.set(skies(w, from.at, s.tick / 60, sky.clouds, nearOf), 32 + SKIES * 4)
       gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buffer)
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, d)
     },

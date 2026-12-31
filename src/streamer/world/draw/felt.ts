@@ -118,6 +118,8 @@ void main(){
   float fibre=nap.r-.5+.68*(nap.g-.5)+.45*(nap.a-.5)+.54*(tufts.b-.5);
   float grain=.18*(nap.b-.5)+.039*(tufts.r-.5);
   float edge=shine(1.-e,2.7);
+  vec3 to=sunward(n,V);
+  vec2 lies=inwards(e);
   float ao=1.;
   float fuzz=1.;
   vec3 c=brown;
@@ -217,7 +219,6 @@ void main(){
     lit=mix(lit,c*dot(tone,vec3(.34,.53,.13))*vec3(1.09,1.02,.93),.36+.49*dim);
   }
   if(K==Tape) lit=c*(.94+.17*nap.r+.24*abs(n.y));
-  if(K==Ear) lit+=vec3(.42,.122,.067)*sat(-l)*(.8-.36*detail.x);
   if(K==Hat||K==Badge){
     vec3 reflected=mix(vec3(.333,.111,.043),mix(low,top,sat(R.y)),smoothstep(-.055,.021,R.y));
     lit=mix(lit,reflected,.079+.298*edge);
@@ -280,17 +281,33 @@ void main(){
   lit=mix(lit,vec3(1.,.99,.95),(1.-smoothstep(.03,.055,abs(under-.02)))*.9);
   float alpha=1.;
   if(fluff>0.){
-    lit+=glow*(.08+.49*sat(-dot(V,key))+.17*edge);
-    alpha=fluff*(.32+.68*edge);
+    // Those that stand up along his outline catch the sun behind him, on its side.
+    lit+=glow*(.05+.12*edge);
+    alpha=fluff*mix(.32+.68*edge,1.,to.y*sat(to.x)*edge*his);
   }
   // In the basket it is darker than out there: somebody holds the lamp a little nearer. And whatever else is lit in there lights him too.
   lit=lin(lit)/film.x*(1.+.35*well.w)+lamped(lin(c),P,n)*(K==Glass||K==Nose?.1:1.);
+  bool wool_=K!=Glass&&K!=Nose&&K!=Mouth&&K!=Tongue&&K!=Tooth&&K!=Whisker&&K!=Thread&&K!=Tape;
   // Glass and a wet nose stay dark, and the cheese has had its share (curd.ts).
   if(K!=Glass&&K!=Nose&&K!=Wax&&K!=Cheese&&K!=Crumb&&K!=Mouth&&pale<=0.) {
     lit+=lin(c)*beside*ao*(1.+fibre*fuzz*.6);
     // White wool is still wool: the brighter it is the less it gains, or his cheeks and his belly would be holes in the picture.
     float much=bright(lit)*film.x;
     if(fuzz>0.&&much>.36) lit*=(.36+mix(.42,.6,afar)*(1.-exp((.36-much)/mix(.42,.6,afar))))/much*(1.+fibre*fuzz*.16);
+  }
+  if(his>.5&&wool_&&pale<=0.){
+    // The front of his head keeps the light of his lamp; from there it goes over into the shade of his back.
+    bool cheese_=K==Wax||K==Cheese||K==Crumb;
+    float dark=cheese_?1.:K==Face?mix(.58,.08,smoothstep(-.2,.3,detail.x)):K==Lid||K==Brow||K==Seam?.1:K==Ear||K==Stitch?.35:K==Hat||K==Badge?.55:K==Paw||K==Finger?.45:.6;
+    lit=turnedAway(lit,to,dark);
+    if(K==Ear){
+      // The sun comes through them from behind, red and warm, and the wool at their rim and the thread are dark before it.
+      float through=to.y*sat(.2-1.3*l)*worn_()*(1.-.7*discNight.w), inner=1.-smoothstep(.72,.86,detail.x);
+      lit=lit*(1.-.3*through*(1.-inner))+vec3(.95,.2,.055)*through*inner*(.7+.6*nap.r)*mix(.75,1.,sun)/film.x;
+    }
+    // On wool the edge is made of hairs: it ends at each of them somewhere else.
+    // Inside an ear there are folds, and none of them is his outline.
+    if(ghost<=0.&&(K!=Ear||detail.y<.5||detail.x>.86)) lit+=edgeOfLight(fluff>0.?vec2(9.*e*e,99.):lies,to,sun,fuzz>0.?4.+5.5*nap.r:5.)*(1.-dived);
   }
   float here=ghost>0.?mix(ghost,.86,dived)+(1.-ghost)*.45*smoothstep(.45,.85,1.-e)*(1.-dived):1.-SOLID;
   // One finds him by his eyes, and black glass one looks through is a bubble.
