@@ -1,5 +1,6 @@
 import type { Rules } from '../../games/bigCheese/rules'
 import { liftsOf, type LiftMe } from '../../isle/lift'
+import { giftsOf } from '../../isle/pocket/rules'
 import { along } from '../../places/ring/road'
 import type { State, World } from '../../types'
 import { ease, eye, goes, mix, upright } from './eyes'
@@ -16,6 +17,11 @@ const BAR = 176, RUN_UP = 24
 const TONK = 169
 const meOf = (s: State, w: World, id: string): LiftMe => (s.cast[id] ??= liftsOf(w).find((a) => a.id === id)!.begin(() => 0.5)) as LiftMe
 const start = along(FROM)
+/** Nobody else comes to him, and no rubber duck lies by the gate: he had rolled over it, and all its ducklings came running past the lens as the bar took the cake off (2026-12-31). */
+function alone(s: State): void {
+  Object.assign(s.cast.first as object, { on: false, duck: null, comer: null })
+  giftsOf(s).away['gift-duck-0-181'] = 1e9
+}
 
 export const tower: Directed = {
   name: 'tower',
@@ -23,6 +29,7 @@ export const tower: Directed = {
     road: {
       at: [start.x, start.z, (start.yaw * 180) / Math.PI], long: 340, seed: 1, meets: [['lift-on', 73], ['lift-on', 241]], keys: () => () => ({ drive: 1 }),
       set(s, w) {
+        alone(s)
         ;(s.game as Rules).day!.now = 0.3
         Object.assign(s.ride, { v: 7 })
         for (const [i, id] of WHO.entries()) {
@@ -34,6 +41,7 @@ export const tower: Directed = {
     bar: {
       at: [0, BAR - RUN_UP, -90], long: 420, seed: 1, meets: [['tonk', TONK]], keys: () => () => ({ drive: 1 }),
       set(s, w) {
+        alone(s)
         ;(s.game as Rules).day!.now = 0.3
         Object.assign(s.ride, { v: 7.4 })
         for (const [i, id] of WHO.entries()) Object.assign(meOf(s, w, id), { does: 'rides', at: [0, 9, BAR - RUN_UP], nth: i, rode: 1 })

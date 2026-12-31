@@ -11,7 +11,7 @@ import { turnOf, waitsFor } from '../first/state'
 import { clearAhead } from '../first/toys'
 import { justThere } from '../lift'
 import { onALine } from '../lines/plays'
-import { cues, PRESSED, SCRIPTS, type How } from './script'
+import { cues, PRESSED, PRESSES, SCRIPTS, type How } from './script'
 import { inUse, many, sentence } from './words'
 
 // When the window comes. First when he has his first hat or stands on the ring road. After that a moment after he has made something new somebody else's care, and never
@@ -19,7 +19,7 @@ import { inUse, many, sentence } from './words'
 
 export const STORY = 'story'
 /** The window that is open now: since which tick, what the arrow does with it, what is in it, and from where the arrow came. */
-export interface Show { since: number; how: How; text: string; from: V3 }
+export interface Show { since: number; how: How; text: string; from: V3; /** Not the first one: it is smaller. */ small?: boolean }
 export interface Story {
   on: boolean
   /** How often it has come, and when it was last there. */
@@ -64,7 +64,7 @@ export function uneasy(s: State, w: World, hidden = 0, soon = false): string | n
   // The name of a place lies over the picture as he comes there.
   if (!soon && s.tick - (lastSaid(s, 'place')?.tick ?? -999) < 210) return 'the name of a place'
   if (s.moments.some((m) => m.weight > 3 && s.tick - m.tick < (soon ? 50 : QUIET) && flat(m.at, r.at) < 40)) return 'something great'
-  if (s.place === 'under' || (s.place === 'runner' && !(soon && r.at[1] < FOOT)) || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < 118) return 'not there'
+  if (s.place === 'under' || (s.place === 'runner' && !(soon && r.at[1] < FOOT)) || r.at[1] > 45 || Math.hypot(r.at[0], r.at[2]) < (soon ? NEVER.from : 118)) return 'not there'
   if (justThere(w, s, HALT + (soon ? 0 : 60)) || busy(s)) return 'somebody else'
   if (!soon && Object.entries(w.spots).some(([name, p]) => name.endsWith('.machine') && flat(p.at, r.at) < 15)) return 'a machine'
   return nearDrop(s, w, soon ? 4.5 : 2.2) ? 'an edge' : open_(s, w, hidden) ? null : 'something before it'
@@ -115,14 +115,14 @@ function mood({ n, how, use }: Story): How {
   return MOODS[n] ?? MOODS.filter((m) => m !== 'first' && m !== how)[(n * 5) % 3]!
 }
 
-/** So near the mountain's middle he is right before it. */
-const BEFORE = 108
+/** So near the mountain's middle he is right before it. Whoever has never seen the window sees it there too, and all of it: he had made straight for the mountain and never knew what it was (2026-12-31). */
+const BEFORE = 108, NEVER = { from: 84, till: 70 }
 
 export function open(me: Story, s: State, how: How = mood(me)): void {
   const home = s.cast['plate.arrow'] as { at: V3 } | undefined
   const from: V3 = home && flat(home.at, s.ride.at) < 120 ? home.at : [s.ride.at[0], s.ride.at[1] + 90, s.ride.at[2]]
   // The first time it is about him, and about nobody else.
-  me.show = { since: s.tick + 1, how, text: how === 'first' ? sentence({}) : sentence(me.use, me.order, s.found, how === 'end'), from }
+  me.show = { since: s.tick + 1, how, text: how === 'first' ? sentence({}) : sentence(me.use, me.order, s.found, how === 'end'), from, small: me.n > 0 }
 }
 
 /** Whoever plays presses its button himself: whichever would have shut next shuts now, and the arrow goes on from there as if it had done it. */
@@ -130,7 +130,9 @@ export function shuts(s: State): void {
   const show = storyOf(s)?.show
   if (!show) return
   const t = (s.tick - show.since) / 60, till = SCRIPTS[show.how].panes.filter((p) => p.opens < t && t < p.shuts - PRESSED).map((p) => p.shuts)
-  if (till.length) show.since = s.tick - Math.round((Math.min(...till) - PRESSED) * 60)
+  if (!till.length) return
+  show.since = s.tick - Math.round((Math.min(...till) - PRESSED) * 60)
+  show.how = PRESSES[show.how] ?? show.how
 }
 
 export function stepStory(me: Story, s: State, w: World): void {
@@ -140,7 +142,7 @@ export function stepStory(me: Story, s: State, w: World): void {
   if (show) {
     const script = SCRIPTS[show.how]
     // He is up against the mountain: it makes an end of it.
-    if (Math.hypot(s.ride.at[0], s.ride.at[2]) < BEFORE) show.since = Math.min(show.since, s.tick - Math.round(script.ends * 60))
+    if (Math.hypot(s.ride.at[0], s.ride.at[2]) < (show.how === 'first' ? NEVER.till : BEFORE)) show.since = Math.min(show.since, s.tick - Math.round(script.ends * 60))
     const t = s.tick - show.since
     for (const [at, kind] of cues(script)) if (Math.round(at * 60) === t) say(s, kind, kind === 'window' ? 3 : 1, heardFrom(s), 1)
     // It means him? He looks left, he looks right, he looks at you.
@@ -150,7 +152,7 @@ export function stepStory(me: Story, s: State, w: World): void {
     const c = s.cast.cursor as { next?: number } | undefined
     if (c?.next !== undefined) c.next = Math.max(c.next, s.tick + 1200)
     if (t < script.long * 60) return
-    me.how = show.how
+    me.how = show.how === 'once' ? 'twice' : show.how
     me.show = null
     me.n++
     me.last = s.tick

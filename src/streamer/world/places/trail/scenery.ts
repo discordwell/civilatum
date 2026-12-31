@@ -157,6 +157,8 @@ export function* scenery(site: Site): Generator<void, void, void> {
   site.spot('oxen', -210.4, 81.8, -2.5)
   // By the ring's bridge a board goes into the water: that is where the log begins.
   plank(site, LOG.from, LOG.to, 3)
+  // And another one askew beside it, to the bank: between the two there was a crack just as wide as his wheel, and he hung in it, with two on top, for two and a half seconds (a stranger, 2026-12-31).
+  plank(site, [-160, 7.62, 72.8], [-167.6, 4.42, 71.5], 3.2)
   for (const [x, z, size] of [[-252, 48.6, 1.15], [-262, 36.8, 1.3], [-270, 43.4, 1.05]] as const)
     site.put(rock, x, z, { y: 0.35, abs: true, yaw: x, size })
 
