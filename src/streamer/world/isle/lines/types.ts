@@ -73,6 +73,8 @@ export interface LineMe {
   off: number
   /** The tick of its last chord, 0 before that. */
   won: number
+  /** He has not let go of W since. */
+  keeps?: boolean
   /** When this run began, how often the wheel has been on the ground in it, and how many runs there have been. */
   since: number
   downs: number

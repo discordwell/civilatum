@@ -3,6 +3,7 @@ import { buildNow, grown } from '../world/land/build'
 import { PLACES } from '../world/places'
 import { FIRST, PLACES as BARE } from '../world/places/first'
 import type { World } from '../world/types'
+import { big as early } from './bigLater'
 import { cheese, whole as rules } from './game'
 import { begun, rulesOf, tick } from './run'
 
@@ -45,4 +46,21 @@ it('the rules of the game come while he rolls, and he rolls on', () => {
   expect(s.ride.at[0]).toBeLessThan(x - 6)
   expect(s.cast['plate.title']).toBe(title)
   expect(rulesOf(s).film?.woke).toBe(0)
+})
+
+// Esc in the first moment had done nothing, and was forgotten (2026-12-30).
+it('he can be stopped before the rules have come, and stands until somebody lets him go on', () => {
+  const s = begun(bare, 0), r = { ...early.begin(s, bare, 0), film: rulesOf(s).film }
+  s.game = r
+  early.key!(r, 'p', s, bare)
+  expect(early.holds!(r, s)).toBe(true)
+  rules(s, whole, 0)
+  const at = s.ride.at
+  for (let i = 0; i < 30; i++) tick(whole, s, {})
+  expect(s.ride.at).toEqual(at)
+  cheese.key!(rulesOf(s), 'Escape', s, whole)
+  for (let i = 0; i < 30; i++) tick(whole, s, {})
+  expect(s.ride.at[0]).toBeLessThan(at[0] - 2)
+  early.key!(r, 'Escape', s, bare)
+  expect(early.holds!(r, s)).toBe(false)
 })

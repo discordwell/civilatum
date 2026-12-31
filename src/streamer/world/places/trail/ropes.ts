@@ -45,7 +45,9 @@ export function ropes(site: Site): void {
         const [before, after] = [wrap(was - a), wrap(now - a)]
         if (Math.abs(after) > 0.2 || (before < 0) === (after < 0)) return
         me.tick[i] = s.tick
-        me.much[i] = meets(s, ground[i]! + roofOf(0) + HIGH, goes(s)) ? 0.35 : 1
+        const over = meets(s, ground[i]! + roofOf(0) + HIGH, goes(s)), train = s.cast['trail.train'] as { trip?: number } | undefined
+        me.much[i] = over ? 0.35 : 1
+        if (!over && train) train.trip = s.tick
       })
     },
     draw(me, s, st) {

@@ -24,6 +24,8 @@ const T = {
   plays: 60 * 14,
   /** And for so long he stays where he is: first he turns to whoever is there and bows to them, and then to whoever looks. */
   stands: 220, bows: 130,
+  /** Whoever has held W all the way holds it still, and would roll out of the picture right after his triumph (all twenty did, 2026-12-31): he stays until he lets go of it, at most so long. */
+  keeps: 60 * 10,
   /** Hands off for so long he looks where it goes on, and turns there. */
   idle: 24, turns: 0.045,
   /** So many ticks a strip takes to roll out to what has come, and to roll up again. */
@@ -104,7 +106,8 @@ export function stepLine(def: LineDef, me: LineMe, s: State, w: World): void {
     const u = t - me.won, r = s.ride
     def.won?.(s, w, u)
     // He stands there and takes it in: he bows to them, and is glad with whoever looks.
-    if (u < T.stands && r.kind === 'wheel' && !s.fall && !s.rail) {
+    if (s.input.drive <= 0) me.keeps = false
+    if ((u < T.stands || (me.keeps && u < T.keeps)) && r.kind === 'wheel' && !s.fall && !s.rail) {
       Object.assign(r, { v: r.v * 0.84, side: r.side * 0.84, help: 6, lean: r.lean * 0.9 })
       // Not quite straight at the eye: one sees his face and the cheese's too.
       const [to, aside] = u < T.bows ? [def.crowd, 0] as const : [def.faces, 0.45] as const
@@ -170,6 +173,7 @@ function comes(me: LineMe, s: State, def: LineDef, i: number): void {
 function wins(me: LineMe, s: State, def: LineDef): void {
   const took = s.tick - me.since
   me.won = s.tick
+  me.keeps = s.input.drive > 0
   me.last = took
   me.got = me.most = def.pieces.length
   me.done ||= s.tick

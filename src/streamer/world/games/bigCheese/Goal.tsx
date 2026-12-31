@@ -83,7 +83,8 @@ export const Goal: FC<{ r: Rules; s: State; w: World; shot: Shot }> = ({ r, s, w
     <svg viewBox="0 0 20 20" aria-hidden>
       {r.beta
         ? <><path d="M5 18V2.5" /><path d="M5 3l12 3.4L5 11z" fill="#1dc471" /></>
-        : <><path d="M3 17h14l-2-5H5z" fill="#c9bfd0" /><circle cx="10" cy="8" r="5" fill="#1dc471" /></>}
+        // The mountain with the light on its top, as whoever wants up there has it in its head too (places/plate/green.ts): over a button alone nobody knew what is so far away.
+        : <><path d="M0.5 18.5L10 6l9.5 12.5z" fill="#9aa3bd" /><path d="M6.6 10.6L10 6l3.4 4.6-2.2-.9-1.2 1.7-1.3-1.7z" fill="#fff" strokeWidth="0.8" /><circle cx="10" cy="4.4" r="3.4" fill="#1dc471" /></>}
     </svg>
     {Math.round(far / 5) * 5} m
   </div>

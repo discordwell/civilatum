@@ -1,4 +1,5 @@
 import { eyeUnder, sunk } from '../hats/works/sea'
+import { filled, past, sightOf } from '../ride/sight'
 import type { Eye, State, V3, World } from '../types'
 import { between, stand } from './antics'
 import { justThere } from './lift'
@@ -51,12 +52,13 @@ export function pauseEye(w: World, s: State, own: Eye, shape: number, room: Room
   const high = Math.min(15, Math.max(HIGH, TAKES.wide / (room.w * shape), tall / room.h))
   // Lying or falling he is seen from where one saw him.
   if (s.fall) return into(own, own.at, s.fall.him.at, TAKES.tall, high, room, shape)
-  // From in front of him, or from where there is room and nothing stands between the two; nearer, if it is narrow all round.
+  // From in front of him, or from where there is room and nothing stands or lies between the two; nearer, if it is narrow all round.
+  const see = sightOf(w, s), full = filled(w, s), face: V3 = [at[0], at[1] + 2.2, at[2]]
   for (const near of [1, 0.75, 0.55]) for (const round of [0.5, -0.5, 1.4, -1.4, 2.4, -2.4]) {
     const a = yaw + round
     const far = high * FAR * near
     const o: V3 = [at[0] + Math.cos(a) * far, at[1] + 2.6, at[2] - Math.sin(a) * far]
-    if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6 || w.solid.ray([at[0], at[1] + 2.2, at[2]], o)) continue
+    if ((w.solid.under(o[0], at[1] + 9, o[2])?.y ?? -99) > o[1] - 0.6 || full(o, 0.5) || past(see, face, o) < 1) continue
     return into(own, o, at, tall, high, room, shape, over)
   }
   return into(own, own.at, at, tall, high, room, shape, over)

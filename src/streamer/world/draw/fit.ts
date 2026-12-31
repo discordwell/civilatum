@@ -17,6 +17,7 @@ ${AIR}
 ${names}
 uniform int down;
 uniform int nearest; // only what of him is on this side, before the rest of him
+uniform float thin; // where no edge is smoothed: half as many pixels wide his whiskers are at least, or they break up into dots
 uniform float behind; // drawn as if he stood so many metres nearer: for what one sees of him through things
 uniform mat4 vp, pose[40];
 layout(location=0) in vec3 point;
@@ -28,6 +29,8 @@ layout(location=4) in float nth; // which corner of a fibre (down.ts)
 ${vary}
 vec4 act(int i){mat4 f=pose[i];return vec4(f[0].w,f[1].w,f[2].w,f[3].w);}
 float sq(float x){return x*x;}
+// How wide a pixel is in a frame at which the eye looks from there. Pressed flat one of his three axes is next to nothing, and it may be this one.
+float pixelOf(mat4 f,vec3 v){ return sizes.z*length(v)/max(.00001,max(dot(f[0].xyz,f[0].xyz),max(dot(f[1].xyz,f[1].xyz),dot(f[2].xyz,f[2].xyz)))); }
 // The paper press can turn a frame inside out. Keep the hat, strap and ears
 // together even halfway through, where one of its dimensions disappears.
 mat3 cofactors(mat3 f){
@@ -195,6 +198,12 @@ void main(){
   }
   Q=q; D=n;
   if(b>=9) Q.x+=data.x*(b==21?.117:long_);
+  if(thin>0.&&(K==Whisker||K==Tape)){
+    vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
+    if(K==Whisker) q+=n*max(0.,pixelOf(f,v)*thin-.006*(1.-.88*data.y));
+    // Seen on its edge the strap is thinner than any pixel: there it lies under his skin.
+    else q.yz=vec2(-.04,0.)+(q.yz-vec2(-.04,0.))*(.84+.16*smoothstep(.15,.4,abs(dot(n,v))/max(.00001,length(v)*length(n))));
+  }
   fluff=0.;
   if(down!=0){
     int corner=int(nth+.5);
@@ -208,9 +217,7 @@ void main(){
     q+=length_*(n*(t-.19)+tangent*t*(.46+t));
     vec3 v=transpose(mat3(f))*(eye-f[3].xyz);
     vec3 side=cross(v,n+tangent);
-    // Pressed flat one of his three axes is next to nothing, and it may be this one.
-    float pixel=sizes.z*length(v)/max(.00001,max(dot(f[0].xyz,f[0].xyz),max(dot(f[1].xyz,f[1].xyz),dot(f[2].xyz,f[2].xyz))));
-    q+=side/max(length(side),.00001)*s*max(.001,pixel*.53)*(1.-.86*t);
+    q+=side/max(length(side),.00001)*s*max(.001,pixelOf(f,v)*.53)*(1.-.86*t);
     fluff=(.73-.39*t)*(.69+.31*data.z);
     if(b>=abs(down)||(down<0&&b<2)) q=vec3(0.);
   }
