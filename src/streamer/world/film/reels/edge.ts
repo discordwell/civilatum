@@ -27,7 +27,7 @@ export const edge: Directed = {
   },
   takes: [
     // Evening on the sea.
-    { run: 'sea', from: 250, to: 352, eye: (_t, _k, shape) => (upright(shape) ? eye([371, 1.9, 65.2], [352, 2.6, 71.6], 1) : eye([368, 1.5, 65.8], [352, 2.6, 70.6], 0.78)) },
+    { run: 'sea', from: 264, to: 358, eye: (_t, _k, shape) => (upright(shape) ? eye([371, 1.9, 65.2], [352, 2.6, 71.6], 1) : eye([368, 1.5, 65.8], [352, 2.6, 70.6], 0.78)) },
     // It stops. The rest of it: later.
     { run: 'end', from: 500, to: 604, eye: (_t, _k, shape) => (upright(shape) ? eye([367.6, 2.6, 61.6], [383.4, 2.8, 49.4], 1.06) : eye([369, 2.2, 60], [385, 2.6, 48], 0.86)) },
     // He reads it, and beside him somebody stands on nothing.

@@ -15,8 +15,8 @@ export const withOx = (line: Parameters<typeof along>[0], speed: number, from: n
   return (s, i) => ({ ...(i < from ? {} : then?.(s, i) ?? go(s, i)), squeak: taps(i, 10) })
 }
 
-/** Upright there is only room for both of them if it looks between the two: the ox goes on his right. */
-const both = (k: Track, t: number, shape: number, e: Eye): Eye => (upright(shape) ? { ...e, aim: off(e.aim, wayOf(k, t), 0, 2.5, 0), wide: e.wide * 1.2 } : e)
+/** The ox goes on his right: it looks between the two, or upright there is no room for him. */
+const both = (k: Track, t: number, shape: number, e: Eye): Eye => (upright(shape) ? { ...e, aim: off(e.aim, wayOf(k, t), 0, 2.5, 0), wide: e.wide * 1.2 } : { ...e, aim: off(e.aim, wayOf(k, t), 0, 1.4, 0) })
 const afloat = (s: State): void => {
   evening(s, 0.42)
   Object.assign(s.ride, { ring: 1, wet: 1 })
@@ -34,16 +34,16 @@ export const ox: Directed = {
   },
   takes: [
     // Beside him like a large dog.
-    { run: 'bank', from: 150, to: 232, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: -38, far: 9.6, up: 0.2, wide: 0.9, ahead: 0.5, over: 1.7 }, { t: 82, round: -30, far: 9, up: 0, wide: 0.9, ahead: 0.5, over: 1.7 }], t))) },
+    { run: 'bank', from: 166, to: 236, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: 6, far: 11.5, up: -0.2, wide: 0.8, ahead: 0.5, over: 1.8 }, { t: 70, round: 14, far: 10.4, up: -0.3, wide: 0.8, ahead: 0.5, over: 1.8 }], t))) },
     // In he goes.
     { run: 'bank', from: 292, to: 366, eye: (_t, _k, shape) => (upright(shape) ? eye([-205, 2.2, 66], [-206, 4.4, 80], 1.1) : eye([-205, 2.4, 67], [-206.4, 4.8, 82], 0.95)) },
     // The water; what is written there; you.
-    { run: 'bank', from: 366, to: JUMPS + 36, eye: (t, _k, shape) => {
+    { run: 'bank', from: 366, to: JUMPS + 54, eye: (t, _k, shape) => {
       const u = ease(t, 0, 140)
       return upright(shape) ? eye([-221, 8.6, 90.6], [mix(-207, -206.4, u), 5.6, 80.6], 0.72) : eye([mix(-219.6, -219, u), 8, mix(88.6, 88.2, u)], [-206, 5.5, 80.4], 0.7)
     } },
     // Into the evening.
-    { run: 'river', from: 150, to: 312, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: 150, far: 12, up: 0.9, wide: 0.86, over: 1.6 }, { t: 162, round: 174, far: 12, up: 0.7, wide: 0.86, over: 1.6 }], t))) },
+    { run: 'river', from: 178, to: 312, eye: (t, k, shape, w) => both(k, t, shape, goes(w, k, t, through([{ t: 0, round: 122, far: 11.6, up: 0.6, wide: 0.86, over: 1.6 }, { t: 134, round: 166, far: 11.8, up: 0.7, wide: 0.86, over: 1.6 }], t))) },
     // He is there already.
     { run: 'beach', from: 212, to: 372, eye: (t, _k, shape) => {
       const u = ease(t, 0, 150)

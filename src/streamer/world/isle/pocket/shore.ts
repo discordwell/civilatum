@@ -82,7 +82,8 @@ export function eyes(d: Me, s: State, shot: Shot, live: Live): Partial<OxPose> {
   const left = (p: V3): number => clamp(wrap(Math.atan2(d.at[2] - p[2], p[0] - d.at[0]) - d.yaw), -1.7, 1.7)
   const reads = d.sign ? soft(LOOKS.water) : 0, sees = soft(LOOKS.water + (d.sign ? LOOKS.sign : 0))
   return {
-    look: (d.sign ? left(d.sign) * reads : 0) * (1 - sees) + left(shot.at) * sees, graze: 0.34 * soft(0) * (1 - Math.max(reads, sees)), step: 0, run: 0,
+    // His nose goes down to what is written there, and up again to you.
+    look: (d.sign ? left(d.sign) * reads : 0) * (1 - sees) + left(shot.at) * sees, graze: (0.34 * soft(0) * (1 - reads) + 0.24 * reads) * (1 - sees), step: 0, run: 0,
     live: { ...live, him: sees > 0.3 ? shot.at : d.sign && reads > 0.3 ? [d.sign[0], d.sign[1] + 2.4, d.sign[2]] : live.him },
   }
 }
