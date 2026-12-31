@@ -202,7 +202,7 @@ void main(){
   if(K==Soap){
     vec4 a=texelFetch(rig,ivec2(${BONES},row_),0), b=texelFetch(rig,ivec2(${BONES}+1,row_),0), c_=texelFetch(rig,ivec2(${BONES}+2,row_),0);
     vec3 to=vec3(a.w,b.w,c_.w)-eye, beside=normalize(vec3(-way.z,0.,way.x)+1e-5);
-    float R=.93*length(vec3(a.x,b.x,c_.x)), t=dot(to,way);
+    float R=length(vec3(a.x,b.x,c_.x)), t=dot(to,way);
     vec3 o=way*t-to;
     film_=vec3(dot(o,beside),dot(o,cross(beside,way)),sizes.z*far)/max(R,1e-4);
     float in_=1.-dot(film_.xy,film_.xy);
