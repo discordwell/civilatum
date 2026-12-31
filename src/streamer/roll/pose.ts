@@ -253,7 +253,9 @@ function sentenced(p: Pose, s: State) {
   if (!s.jury || s.reset < s.jury.tick) return
   const t = (s.tick - s.reset) / 60, looks = between(t, 0.3, 1.22, 0.14), you = between(t, 1.12, 3.2, 0.14) * (s.air ? 0 : 1)
   toward(p, looks, { ...FACES.unsure, dizzy: 0, wide: 0.4, yaw: -0.5, turn: 0.12, nod: 0.36 + 0.03 * Math.sin(t * 9), cock: 0.2, ears: 0.8, up: p.up + 0.06, gaze: [9, 3.4, -2], you: 0, hands: pair(0.34, -0.1, 0.56) })
-  toward(p, you, { ...FACES.sheepish, dizzy: 0, yaw: US * 0.72, ...EYE, cock: -0.14, ears: -0.3, you: 1, up: p.up - 0.04, hands: pair(0.3, -0.16, 0.6) })
+  // It takes a moment, and then the air goes out of him.
+  const sinks = ease((t - 1.75) / 0.3)
+  toward(p, you, { ...FACES.sheepish, dizzy: 0, yaw: US * 0.72, ...EYE, cock: -0.14 - 0.14 * sinks, ears: -0.2 - 0.7 * sinks, droop: 0.7 * sinks, you: 1, up: p.up - 0.02 - 0.12 * sinks, slip: 0.1 - 0.24 * sinks, hands: pair(0.3 - 0.16 * sinks, -0.16 - 0.16 * sinks, 0.6) })
 }
 
 /** The button is down: he looks at you, and then it takes hold of him. */

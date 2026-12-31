@@ -147,7 +147,8 @@ export function takes(w: World, s: State, own: () => Eye, look: Look, wide: numb
       him: (m, shot) => hero(m, w, big, shot, look.style),
     }
   }
-  const filmed = !!look.lit, { eye, look: light, shot: his, mine } = seen(c, s, look, wide, high), shot = filmed ? through(his, own(), wide / high) : his
+  const filmed = look.lit ? own() : null, { eye, look: light, shot: his, mine } = seen(c, s, look, wide, high), shot = filmed ? through(his, filmed, wide / high) : his
+  if (filmed) light.weather = { ...look.weather, ...hourAt(c, 0, Math.atan2(filmed.at[0], filmed.at[2])) }
   last.set(s, { eye, look: light, at: s.ride.at })
   const [x, y, z, dark] = tread(c)
   const him: V3 = c.fall ? lift(shot.aim) : [x, y + CLIMB, z]

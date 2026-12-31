@@ -49,7 +49,11 @@ export const ramps: Part = {
       const age = s.jury ? (s.tick - s.jury.tick) / 60 : 99
       // He is going down: they hang the marks over the edge to him, one beside the other as we see them.
       const fell = !!s.jury && s.falls[s.falls.length - 1]?.tick === s.jury.tick
+      // The three beside whom it was, and no others: round the bend behind him three more had held up the same (a stranger, 2026-12-31).
+      const where = fell ? s.falls[s.falls.length - 1]!.from : s.x, theirs = !courseOf(s).things.some((k) => k.kind === 'ducks' && Math.abs(k.x - where) < Math.abs(t.x - where))
       // After a fall their marks stay up until he is on his cheese again and has seen them.
+      // And they give them as he is thrown up past them, not while he still falls.
+      const given = !fell ? age : s.fall ? s.fall.time - s.fall.leaves : 9
       const seen = !fell ? age - 2.4 : s.fall ? -1 : (s.tick - s.reset) / 60 - LOOKS
       const turn = eye ? Math.atan2(eye[0], eye[2]) : Math.atan2(f.z[0], f.z[2])
       const right: V3 = [Math.cos(turn), 0, -Math.sin(turn)]
@@ -59,7 +63,7 @@ export const ramps: Part = {
       const clear = 1.3 - 0.85 * Math.abs(dot(f.z, towards))
       const fan = fell ? Math.max(0, 1.22 - Math.abs(apart)) * Math.sign(apart) : 0
       for (let i = 0; i < 3; i++) {
-        const up = ease((age - i * 0.044) / 0.17) * (1 - ease(seen / 0.21))
+        const up = +theirs * ease((given - i * 0.044) / 0.17) * (1 - ease(seen / 0.21))
         const d = seat(i)
         box(m, at(d, [0, -0.19, 0]), [0.98, 0.19, 1], hex(0xffe3a3))
         duck(m, d, i, up, sees(s, Math.round(t.x) + i))

@@ -55,14 +55,16 @@ export const marker: Directed = {
     },
   },
   takes: [
-    { run: 'sees', from: 150, to: 222, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 148, far: 8.4, up: -0.6, wide: upright(shape) ? 1.05 : 0.92, ahead: 1, over: -0.4 }) },
-    { run: 'brick', from: 150, to: 210, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 34, far: 9.5, up: 2.4, wide: upright(shape) ? 1.05 : 0.92, ahead: -1.5, over: 0 }) },
-    { run: 'bow', from: 392, to: 470, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 158, far: 11.5, up: 5.4, wide: upright(shape) ? 1.1 : 0.98, ahead: 1.5, over: 0.4 }) },
-    { run: 'sees', from: 486, to: 632, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 62, far: upright(shape) ? 9 : 7.8, up: 1.7, wide: upright(shape) ? 1 : 0.86, ahead: upright(shape) ? -0.6 : -1.9, over: 0.9 }) },
-    { run: 'draws', from: 5230, to: 5296, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 140, far: 9.5, up: 1.6, wide: upright(shape) ? 1.1 : 0.98, ahead: 1.5, over: 0 }) },
+    // What sticks in his cheese, and what comes of it.
+    { run: 'sees', from: 150, to: 222, eye: (t, k, shape, w) => goes(w, k, t, { t, round: mix(-128, -112, ease(t, 0, 72)), far: upright(shape) ? 6.4 : 5.6, up: -0.7, wide: upright(shape) ? 1.02 : 0.9, ahead: 0.2, over: -0.5 }) },
+    { run: 'brick', from: 158, to: 202, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 34, far: 8.6, up: 2.6, wide: upright(shape) ? 1.05 : 0.92, ahead: -1.8, over: 0 }) },
+    { run: 'bow', from: 410, to: 466, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 40, far: 8.6, up: 4.6, wide: upright(shape) ? 1.1 : 0.98, ahead: -1.6, over: -0.4 }) },
+    // He sees it: the line, what he stands on, you.
+    { run: 'sees', from: 524, to: 652, eye: (t, k, shape, w) => goes(w, k, t, { t, round: -58, far: upright(shape) ? 7.6 : 6.4, up: 1.3, wide: upright(shape) ? 1 : 0.86, ahead: upright(shape) ? -0.5 : -1.5, over: 0.8 }) },
+    { run: 'draws', from: 5230, to: 5282, eye: (t, k, shape, w) => goes(w, k, t, { t, round: 140, far: 8.6, up: 1.5, wide: upright(shape) ? 1.1 : 0.98, ahead: 1.5, over: 0 }) },
     // Up, and up, and there it is.
-    { run: 'draws', from: STANDS - 170, to: STANDS + 44, eye: (t, k, shape, w) => {
-      const low = goes(w, k, t, { t, round: -148, far: 8.5, up: 2.2, wide: 0.92, ahead: 2, over: 0.4 }), u = ease(t, 14, 176), v = ease(t, 0, 176) ** 1.5
+    { run: 'draws', from: STANDS - 146, to: STANDS + 36, eye: (t, k, shape, w) => {
+      const low = goes(w, k, t, { t, round: -148, far: 8.5, up: 2.2, wide: 0.92, ahead: 2, over: 0.4 }), u = ease(t, 8, 146), v = ease(t, 0, 146) ** 1.4
       return eye(mix3(low.at, upright(shape) ? [158, 150, -82] : [165, 124, -78], v), mix3(low.aim, [193, 11, -61.5], u), mix(0.92, upright(shape) ? 0.86 : 0.84, u), { up: [0.866 * u ** 2, 1 - u ** 2 * 0.9, 0.5 * u ** 2], soft: mix(0.3, 0, u) })
     } },
   ],

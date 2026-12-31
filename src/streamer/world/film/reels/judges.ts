@@ -1,5 +1,7 @@
 import { along } from '../../../roll/arcs'
 import { spotAt } from '../../../roll/model'
+import type { Rules } from '../../games/bigCheese/rules'
+import { HOURS } from '../../isle/story/hour'
 import { climbFrom, climbOf } from '../../places/heap/gate'
 import { CLIMB } from '../../places/heap/shape'
 import type { Eye, Input, State, V3 } from '../../types'
@@ -38,23 +40,29 @@ const near = (k: Track, t: number, wide = 9): V3 => {
   return [0, 1, 2].map((a) => all.reduce((sum, p) => sum + p[a]!, 0) / 5) as unknown as V3
 }
 
+/** Before the first of the blue ramps, and at the hour at which one gets there from below: else it would be night for a moment while he falls. */
+const set = (s: State): void => {
+  ;(s.game as Rules).day!.now = HOURS.sunrise
+  climbFrom(s, 3)
+}
+
 export const judges: Directed = {
   name: 'judges',
-  runs: { climb: { at: 'heap.foot', long: 960, seed: 893, meets: [['climb', LEAPS], ['climb', SHORT]], set: (s) => climbFrom(s, 3), keys: () => leaps } },
+  runs: { climb: { at: 'heap.foot', long: 960, seed: 893, meets: [['climb', LEAPS], ['climb', SHORT]], set, keys: () => leaps } },
   takes: [
-    // Up he comes, arms high; they have seen enough; and he bows to them and rolls on.
-    { run: 'climb', from: 138, to: LANDS + 84, eye: (t, k, shape) => {
-      const u = ease(t, 20, 120), aim = mix3(near(k, t), [9.4, 58.8, -6], upright(shape) ? mix(0.3, 0.46, ease(t, 0, 46)) : mix(0.3, 0.44, ease(t, 0, 46)))
-      return upright(shape) ? inside([13.2, mix(58.4, 59, u), -17], aim, mix(0.88, 0.98, u)) : inside([mix(14.6, 14, u), mix(58, 58.8, u), -15.6], aim, mix(0.66, 0.84, u))
+    // Up the ramp, arms high; they have seen enough; and he bows to them and rolls on.
+    { run: 'climb', from: 112, to: LANDS + 74, eye: (t, k, shape) => {
+      const u = ease(t, 30, 140), aim = mix3(near(k, t), [9.8, 58.6, -5.4], upright(shape) ? mix(0.06, 0.34, ease(t, 60, 104)) : mix(0.06, 0.36, ease(t, 60, 104)))
+      return upright(shape) ? inside([mix(24.4, 22.6, u), 59, mix(-3.6, -11, u)], aim, mix(0.78, 0.72, u)) : inside([mix(24.4, 22.6, u), 59, mix(-3.6, -11, u)], aim, mix(0.66, 0.58, u))
     } },
     // The second one. By a hand; down past a storey; and up again.
     { run: 'climb', from: SHORT - 46, to: UP - 12, eye: (t, k, shape) => {
-      const aim = mix3([-4.6, 55.6, -10.6], near(k, t, 7), 0.5)
+      const aim = mix3([-3.4, 55.6, -11.4], near(k, t, 7), 0.55)
       return upright(shape) ? inside([-10.6, 55.4, -22.6], aim, 1.06) : inside([-10.8, 55.2, -22.2], aim, 0.9)
     } },
     // They are of one mind.
     { run: 'climb', from: UP - 12, to: UP + 36, eye: (_t, _k, shape) => (upright(shape) ? inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.68) : inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.52)) },
     // He looks at it; and at you.
-    { run: 'climb', from: UP + 36, to: UP + 158, eye: (_t, _k, shape) => (upright(shape) ? inside([-0.6, 59.1, -20.4], [3, 59.1, -12.3], 0.7) : inside([-0.6, 59.1, -19.8], [2.4, 59.1, -12.3], 0.62)) },
+    { run: 'climb', from: UP + 36, to: UP + 152, eye: (_t, _k, shape) => (upright(shape) ? inside([1.6, 59.2, -20.8], [2.7, 59, -12.3], 0.66) : inside([1.8, 59.2, -20.4], [2.4, 59, -12.3], 0.54)) },
   ],
 }
