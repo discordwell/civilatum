@@ -159,8 +159,8 @@ const FOAM_ = mul(hex(0xf4fbff), 1.7)
 /** A lump of it: where it lies on what it lies on, beside its middle and over it, and how large it is. */
 type Lump = readonly [aside: number, round: number, up: number, size: number]
 /** The heap on whoever is on top, as if out of a can; and what sticks to the rim of each hat below. */
-const HEAP: readonly Lump[] = [[0, 0, 0.12, 0.34], ...[0, 1, 2, 3, 4, 5].map((i): Lump => [0.36, i * 1.05, 0.02, 0.25 + 0.04 * (i % 2)]), [0.14, 0.6, 0.4, 0.24], [0.16, 2.9, 0.44, 0.21], [0.08, 5, 0.62, 0.17], [0.02, 1, 0.8, 0.1]]
-const RIM: readonly Lump[] = [0, 1, 2, 3, 4].map((i): Lump => [0.62, i * 1.26, -0.04 + 0.07 * (i % 3), 0.2 + 0.05 * (i % 2)])
+const HEAP: readonly Lump[] = [[0, 0, 0.16, 0.46], ...[0, 1, 2, 3, 4, 5].map((i): Lump => [0.48, i * 1.05, 0.02, 0.34 + 0.05 * (i % 2)]), [0.18, 0.6, 0.54, 0.32], [0.2, 2.9, 0.58, 0.28], [0.1, 5, 0.84, 0.23], [0.03, 1, 1.08, 0.13]]
+const RIM: readonly Lump[] = [0, 1, 2, 3, 4].map((i): Lump => [0.72, i * 1.26, -0.04 + 0.08 * (i % 3), 0.27 + 0.06 * (i % 2)])
 
 /** Foam on all he has on his head, most of it on whoever is on top. */
 function froth(s: Sink, st: State, k: number, w: World): void {

@@ -1,0 +1,55 @@
+import { expect, test } from 'vitest'
+import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
+import { fleshed } from '../../cast/craft/flesh'
+import { bigCheese } from '../../games/bigCheese'
+import type { Rules } from '../../games/bigCheese/rules'
+import { meOf } from '../../isle/lift'
+import { buildNow } from '../../land/build'
+import { lens } from '../../land/lens'
+import { live } from '../../land/stage'
+import { create, eyeOf, step } from '../../ride'
+import type { Eye, State, Wheel } from '../../types'
+import { along, whereOn } from './road'
+
+// Third link, P3921 and L9800 (2026-12-31): Grandma's head went through the sign and the roof as if they were glass, and the eye was in the brushes.
+const w = buildNow(bigCheese.map), IN = 447, OUT = 463
+/** Through it with three hats and Grandma on top, clockwise or the other way; `each` tick between the signs. */
+function through(way: 1 | -1, shape: number, each: (s: State, e: Eye, here: number) => void): void {
+  const p = along(way > 0 ? IN - 14 : OUT + 14), s = create(w, { seed: 1, ride: 'wheel', at: { at: [p.x, w.solid.under(p.x, 60, p.z)!.y, p.z], yaw: way > 0 ? p.yaw : p.yaw + Math.PI }, found: ['cowboy', 'box', 'party'] })
+  const g = (s.game = bigCheese.begin(s, w, 0)) as Rules
+  g.open = null
+  Object.assign(s, { tick: 7200, saves: 99 })
+  ;(s.ride as Wheel).v = 7
+  for (let i = 0; i < 330; i++) {
+    const keys = bigCheese.input!(g, s, w, { drive: 1 })
+    step(w, s, keys)
+    bigCheese.step(g, s, w, keys)
+    if (i === 1) Object.assign(meOf(s, 'grandma')!, { does: 'rides', nth: 0, since: s.tick, rode: 1 })
+    const e = eyeOf(w, s, shape, false, (own) => bigCheese.eye!(g, s, w, own, shape)), here = whereOn(s.ride.at[0], s.ride.at[2]).s
+    if (here > IN && here < OUT && !s.fall) each(s, e, here)
+  }
+}
+test.each([[1, 16 / 9], [-1, 390 / 844]] as const)('one looks in at him from before the way out, way %i, window %f', (way, shape) => {
+  let n = 0
+  through(way, shape, (s, e) => {
+    n++
+    const { s: eye } = whereOn(e.at[0], e.at[2]), { at, yaw } = s.ride
+    expect(way > 0 ? eye > OUT : eye < IN, 'the eye is outside, before him').toBe(true)
+    expect((e.at[0] - at[0]) * Math.cos(yaw) - (e.at[2] - at[2]) * Math.sin(yaw)).toBeGreaterThan(5)
+    const shot = lens(e, 1000 * shape, 1000), foot = shot.see(at), top = shot.see([at[0], at[1] + 5.4, at[2]])
+    expect(!!foot && !!top && foot.y < 1000 && top.y > 0 && foot.x > 0 && foot.x < 1000 * shape).toBe(true)
+  })
+  expect(n).toBeGreaterThan(60)
+})
+test('whoever sits on top ducks under both signs and the roof, and is as high as ever behind them', () => {
+  const sink = new Sink()
+  let n = 0
+  through(1, 16 / 9, (s, e, here) => {
+    if (n++ % 9) return
+    const hero = live(sink, w, s, lens(e, 1600, 900)) * FLOATS, all = fleshed(Object.assign(new Sink(), { data: sink.data.slice(hero, sink.n), n: sink.n - hero }), 'outline')
+    let high = -Infinity
+    for (let i = 1; i < all.n; i += FLOATS) high = Math.max(high, all.data[i]!)
+    expect(high - s.ride.at[1], `at ${here.toFixed(1)}`).toBeLessThan(6.4)
+  })
+  expect(n).toBeGreaterThan(60)
+}, 20000)

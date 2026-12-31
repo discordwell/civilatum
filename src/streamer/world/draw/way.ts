@@ -35,11 +35,13 @@ export type Whose = 'all' | 'lure' | 'lives' | 'soft' | 'tree'
 export const whoseIs = (p: Pick<Prop, 'id' | 'solid'>): Whose => (isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
 /** Has it to go? `m` is its middle, the others half of its sides; `him`: the middle of him, two metres over his foot; `was`: it is gone already. */
 export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Whose, was = false): boolean {
-  if (whose === 'tree' && dot(sub(shot.at, m), y) > LEAVES * dot(y, y) * (was ? 1.2 : 1) && within(sub(shot.at, m), [x, y, z], was ? 2 * IN : IN) && Math.max(len(x), len(y), len(z)) < LARGE) return true
+  if (Math.max(len(x), len(y), len(z)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false
+  // The eye stands in it: there is nothing else to see then, wherever its middle is.
+  if (whose !== 'lure' && within(sub(shot.at, m), [x, y, z], was ? 2 * IN : IN) && (whose !== 'tree' || dot(sub(shot.at, m), y) > LEAVES * dot(y, y) * (was ? 1.2 : 1))) return true
   const a = sub(him, shot.at), l = len(a) || 0.01, way = mul(a, 1 / l), q = sub(m, shot.at), t = dot(q, way), axes = [x, y, z]
   if (t < 0.3) return false
   const along = (d: V3): number => Math.abs(dot(x, d)) + Math.abs(dot(y, d)) + Math.abs(dot(z, d))
-  if (t - 0.35 * along(way) > l - 0.6 || Math.max(...axes.map(len)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false
+  if (t - 0.35 * along(way) > l - 0.6) return false
   // What lies there flat and is no higher than his foot is a floor: somebody may be about to roll over it.
   const tall = along([0, 1, 0])
   if (tall < 0.2 * axes.reduce((sum, b) => sum + Math.hypot(b[0], b[2]), 0) && m[1] - tall < him[1] - 1.5) return false
