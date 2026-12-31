@@ -13,22 +13,22 @@ import { DROP, DROP_VERTEX, LEAP, LEAP_VERTEX, MIST, MIST_VERTEX, SKIN, SKIN_VER
 const AFAR = 95, SIDE = 512, ACROSS = 20, DOWN = 34
 /** Slots of its pictures: what is in 0 to 3, 11 and 12 belongs to the light (paint.ts `dressed`). */
 const SLOT = { runs: 4, lies: 5, tile: 6, behind: 7, deep: 8, wets: 9 } as const
-const [CORNER, SHEET, FLIES] = [6, 14, 12]
+const [CORNER, RACE, SHEET, FLIES] = [6, 9, 14, 12]
 
 export function brooks(gl: GL, w: World) {
   const place = w.map.places.find((p) => p.runs)
   if (!place) return null
-  const programs = new Map<Style, Record<'skin' | 'leap' | 'drop' | 'mist' | 'wetted', Pass>>()
+  const programs = new Map<Style, Record<'skin' | 'race' | 'leap' | 'drop' | 'mist' | 'wetted', Pass>>()
   const of = (style: Style) => {
     let p = programs.get(style)
     if (!p) {
       const s = styled(style)
-      programs.set(style, (p = { skin: pass(gl, SKIN_VERTEX, SKIN, s), leap: pass(gl, LEAP_VERTEX, LEAP, s), drop: pass(gl, DROP_VERTEX, DROP, s), mist: pass(gl, MIST_VERTEX, MIST, s), wetted: pass(gl, FULL, WETTED, s) }))
+      programs.set(style, (p = { skin: pass(gl, SKIN_VERTEX, SKIN, s), race: pass(gl, SKIN_VERTEX, SKIN, [...s, 'RACE']), leap: pass(gl, LEAP_VERTEX, LEAP, s), drop: pass(gl, DROP_VERTEX, DROP, s), mist: pass(gl, MIST_VERTEX, MIST, s), wetted: pass(gl, FULL, WETTED, s) }))
     }
     return p
   }
   const behind = target(gl, 'picture'), buffers: WebGLBuffer[] = [], arrays: WebGLVertexArrayObject[] = [], loose = gl.createFramebuffer()
-  let made: { stream: Stream; runs: WebGLTexture; lies: WebGLTexture; wets: WebGLTexture; tile: WebGLTexture; nets: { vao: WebGLVertexArrayObject; near: number; far: number }[]; leaps: { vao: WebGLVertexArrayObject; n: number }; drops: Many; mists: Many } | null = null
+  let made: { stream: Stream; runs: WebGLTexture; lies: WebGLTexture; wets: WebGLTexture; tile: WebGLTexture; nets: { vao: WebGLVertexArrayObject; near: number; far: number }[]; races: { vao: WebGLVertexArrayObject; n: number }; leaps: { vao: WebGLVertexArrayObject; n: number }; drops: Many; mists: Many } | null = null
   interface Many { vao: WebGLVertexArrayObject; n: number; vbo: WebGLBuffer }
 
   const buffer = (kind: number, data: Float32Array | Uint16Array): WebGLBuffer => {
@@ -115,9 +115,13 @@ export function brooks(gl: GL, w: World) {
       buffer(gl.ELEMENT_ARRAY_BUFFER, both)
       return { vao, near: near.length, far: far.length }
     })
-    const leaps = sheets(stream), drops = many(stream.drops), mists = many(stream.mists)
+    const race = array()
+    buffer(gl.ARRAY_BUFFER, stream.races.points)
+    for (const i of [0, 1, 2]) attribute(i, 3, RACE, i * 3)
+    buffer(gl.ELEMENT_ARRAY_BUFFER, stream.races.order)
+    const races = { vao: race, n: stream.races.order.length }, leaps = sheets(stream), drops = many(stream.drops), mists = many(stream.mists)
     gl.bindVertexArray(null)
-    made = { stream, runs, lies, wets, tile, nets, leaps, drops, mists }
+    made = { stream, runs, lies, wets, tile, nets, races, leaps, drops, mists }
   }
   let loading: Generator<void> | null = load()
 
@@ -130,7 +134,7 @@ export function brooks(gl: GL, w: World) {
     /** `begin` gives a program what they all get. `fine`: 0 to 2, how good the picture is; at 0 nothing is copied, and one looks through it as through a pane. */
     draw(style: Style, s: State, view: View, screen: Target, fine: number, begin: (p: Pass) => void, cost: Counted): void {
       if (loading) for (const _ of this.load());
-      const { stream, nets, leaps, drops, mists, ...tex } = made!, see = planes(view.vp), { map } = stream
+      const { stream, nets, races, leaps, drops, mists, ...tex } = made!, see = planes(view.vp), { map } = stream
       const here = nets.filter((_, i) => seesBox(see, stream.nets[i]!.low, stream.nets[i]!.high)), box = map
       if (!here.length && !seesBox(see, [box.x, -20, box.z], [box.x + box.wide * box.cell, 104, box.z + box.high * box.cell])) return
       const p = of(style), plain = fine < 1, [wide, high] = [screen.w, screen.h]
@@ -187,6 +191,13 @@ export function brooks(gl: GL, w: World) {
         cost.triangles += (far ? net.far : net.near) / 3
         cost.calls++
       }
+      told(p.race)
+      gl.uniformMatrix4fv(p.race.at('vp'), false, view.vp)
+      foams(gl, p.race, s)
+      gl.bindVertexArray(races.vao)
+      gl.drawElements(gl.TRIANGLES, races.n, gl.UNSIGNED_SHORT, 0)
+      cost.triangles += races.n / 3
+      cost.calls++
       // What is in the air throws nothing on what is behind it, and is thin where it touches something: for that it asks how far off everything is, the water too.
       gl.depthMask(false)
       gl.enable(gl.BLEND)

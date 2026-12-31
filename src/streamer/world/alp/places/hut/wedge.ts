@@ -2,7 +2,8 @@ import { dice, mix3, turned, type RGB, type V3 } from '../../../../deadwatch/end
 import { blots, clamp, hills, mix, rise } from '../../../land/noise'
 import type { Paint, Road, Site } from '../../../types'
 import { ALP } from '../../stuff'
-import { WALL, WEDGE } from './plan'
+import { drift, high, mown, nothing, trodden, type Sown } from '../../flora/sown'
+import { BARREL, HOIST, WALL, WEDGE } from './plan'
 import { each, moss, MOSS, ROCK, stone, WARM } from './timber'
 
 // The ground the hut stands on, and the wedge behind it: whoever built here had seen what comes down that slope in winter, and has laid stones and turf against it as high as the roof. The snow goes over the hut; and so does a mouse.
@@ -46,7 +47,7 @@ function paint(x: number, z: number, _y: number, steep: number): Paint | null {
 }
 export const ground = { land, paint }
 /** Up its back: trodden by whoever goes up there to see to the roof. */
-export const up: Road = { id: 'hut.up', wide: 4.4, steep: 15, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[31, -158], [14, -157], [-1, -149], [crest(-134).x, -134], [crest(-116).x, -116], [0, -98], [0, -85]] }
+export const up: Road = { id: 'hut.up', wide: 4.4, steep: 17, paint: { floor: 'dirt', tint: [0.6, 0.49, 0.37] }, points: [[31, -158], [14, -157], [-1, -150], ...[-140, -128, -116, -104, -92, -86, -81].map((z): V3 => [crest(z).x, crest(z).y, z])] }
 
 /** Its sides are laid of stones without mortar, the largest below, course upon course, and between them grows what always grows there. */
 export function* wedge(site: Site): Generator<void, void, void> {
@@ -83,3 +84,10 @@ export function* wedge(site: Site): Generator<void, void, void> {
     yield
   }
 }
+
+/** What grows there: nothing under the house, the wood and the barrel; short turf up the wedge, which the goats keep, and high grass at its foot, where nobody mows between the stones. */
+export const flora: readonly Sown[] = [
+  high(-24, -98, [7, 26], 5), high(25, -92, [5, 18], 4.5),
+  ...[-138, -122, -106, -92, -84].map((z) => mown(crest(z).x, z, crest(z).half + 1.5, 9)),
+  nothing(0, 0, WALL.x + 2.5, WALL.z + 3), trodden(0, -60, 34, 8), nothing(-60, 16, 17, 32), nothing(BARREL.x, BARREL.z, 6.6), trodden(HOIST.x, HOIST.z + 5, 5, 8), drift('buttercup', BARREL.x + 7, BARREL.z + 5, 7),
+]

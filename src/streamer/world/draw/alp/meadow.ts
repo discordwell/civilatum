@@ -411,9 +411,11 @@ export function meadow(gl: GL): Meadow {
       bald = new Map((me_?.bursts ?? []).filter((b) => s.tick - b.tick < REGROWS).map((b) => [`${b.x} ${b.z}`, { ...b, age: (s.tick - b.tick) / 60 }]))
     },
     bind(p) {
-      if (!p.at('flora') || !tex) return
-      bindTexture(gl, FLORA, tex, gl.TEXTURE_2D_ARRAY)
-      p.int('flora', FLORA)
+      if (!tex) return
+      if (p.at('flora')) {
+        bindTexture(gl, FLORA, tex, gl.TEXTURE_2D_ARRAY)
+        p.int('flora', FLORA)
+      }
       springs.bind(p, STIR)
       if (p.at('stems')) {
         const slot = p.at('cover') ? STEMS.plants : STEMS.soil

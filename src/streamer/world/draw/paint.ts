@@ -1,6 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { worn } from './alp/worn'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
@@ -8,7 +9,7 @@ import type { Block, Eye, Look, Painter, Shot, State, Style, World } from '../ty
 import { NEAR, planes, shotOf, viewOf, type View } from './eye'
 import { foams } from './foam'
 import { bindTexture, drawnWith, whole, type GL, type Pass } from './gpu'
-import { kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
+import { ALPINE, kit, mapped, METRES, RELIEF, type Kit, type Programs } from './kit'
 import { rays, type Lens } from './lens'
 import { dusk } from './dusk'
 import { exposure, weather, type Seen } from './light'
@@ -116,6 +117,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       const more = next?.w === w ? next : null
       all.map?.dispose(!more)
       all.map = more ?? mapped(gl, w)
+      all.troupe.lives(w.map.id)
       next = null
       all.shadowed = null
       all.cover.forget()
@@ -172,6 +174,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       c.draw(set.copy, see, eye, much, cost, { ...how, dark })
     }
     if (crowds) map.crowds.draw(set.copy, see, eye, much, cost, { ...how, dark }, frames)
+    // A tree of the alp: its wood and its leaves.
+    map.crown.draw(dark ? 'dark' : what === 'from above' ? 'above' : what === 'cover of the grass' ? 'low' : 'look', begin, see, eye, much, what === 'what stands', cost)
     was(what)
     if (!set.land) return
     how.veil?.(false)
@@ -187,6 +191,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.wind.bind(p)
     k.tread.bind(p)
     k.meadow.bind(p)
+    if (p.at('woody')) k.map!.grove?.bind(p)
     bindTexture(gl, 0, k.tiles(), gl.TEXTURE_2D_ARRAY)
     bindTexture(gl, 1, k.sharp.depth)
     bindTexture(gl, 2, k.wide.depth)
@@ -195,6 +200,10 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (p.at('relief')) {
       bindTexture(gl, RELIEF, k.relief(), gl.TEXTURE_2D_ARRAY)
       p.int('relief', RELIEF)
+    }
+    if (p.at('alpine')) {
+      bindTexture(gl, ALPINE, k.alpine(), gl.TEXTURE_2D_ARRAY)
+      p.int('alpine', ALPINE)
     }
     if (p.at('nearDeep')) {
       bindTexture(gl, METRES, k.sharp.depth)
@@ -297,6 +306,12 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
         begin(p)
         ground.bind(p, 4)
       }, view, pace.level(), k.cover, cost, was)
+      k.map!.grove?.draw(s, view, pace.level(), (p) => {
+        begin(p)
+        ground.bind(p, 4)
+        k.meadow.bind(p)
+      }, cost)
+      was('the wood')
       gl.stencilMask(0xff)
       gl.disable(gl.STENCIL_TEST)
     }
@@ -342,7 +357,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (set.motes && fine > 1) {
       begin(set.motes)
       gl.colorMask(true, true, true, false)
-      drawMotes(gl, set.motes, view, cost)
+      drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined)
       gl.colorMask(true, true, true, true)
     }
     was('he')
@@ -418,6 +433,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     k.live.hero(cost)
     k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
+    const wheel = set.stuck && !ghost ? k.skin.wheel(view, height) : null
+    if (wheel) {
+      begin(set.stuck!)
+      k.stuck.draw(set.stuck!, wheel, cost)
+    }
     k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
@@ -442,7 +462,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform2f(film.at('size'), width, height)
     gl.uniform1f(film.at('near'), NEAR)
     gl.uniform4f(film.at('lens'), ...at)
-    gl.uniform4f(film.at('has'), ...has, EDGE)
+    // On the alp he stands in the light like everything else, and nobody draws a line round him.
+    gl.uniform4f(film.at('has'), ...has, set.skin.at('fewer') ? 1 : EDGE)
     gl.uniform3f(film.at('him'), ...him)
     gl.uniform3f(film.at('rush'), ...rush)
     gl.uniformMatrix3fv(film.at('rays'), false, rays(view))
@@ -479,14 +500,17 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const here = weather(w, eye.at, look, s.night, s), sky = look.fine ? here : falls(w, s, eye.at, style, here)
     k.map!.bay.wear(style)
     k.tiles()
+    if (style === 'alp') k.alpine()
     k.map!.ground.finish()
     k.map!.loose.follow(s, eye.at)
     k.map!.crowds.follow(w, s, look.many)
     k.wind.follow(w, s, eye.at)
     k.tread.follow(w, s)
     if (style === 'alp') k.meadow.follow(w, s)
+    k.map!.crown.follow(s)
     k.live.fill(live, hero)
-    k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0)
+    k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
+    if (style === 'alp') k.stuck.follow(s)
     goes.look(s.tick, shotOf(eye, view, width, height))
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
@@ -542,7 +566,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }, view, sky.sun, pace.level(), k.cover, cost, !!(look.fine || look.waits))
       was('shadow of what grows')
     }
-    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine)
+    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine, k.screen.depth)
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Water that runs downhill lies over all of that, and shows it.
@@ -552,7 +576,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }, cost)
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
     if (!old) k.puffs.draw(k, s, view, k.screen, conesOf(w, s))
-    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft, !!eye.near && !eye.both)
+    const through = k.lens.through(k.screen, k.wide.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), exposure(sky, look), eye.soft ?? alp?.opens(Math.abs(s.ride.v), s.tick), !!eye.near && !eye.both)
     const him = whereIs(add(s.fall?.him.at ?? s.ride.at, [0, 1.7, 0]), view)
     const by = rush(s, view), streaks: Rush = fine && !look.calm ? by : [0, 0, 0]
     if (set.colours && set.tube) {
@@ -606,7 +630,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       k.map!.bay.wear(style)
       if (style === 'alp') k.map!.brook?.wear(style)
       yield* k.load()
-      if (style === 'alp') yield* k.alp().load()
+      if (style === 'alp') {
+        yield* k.alp().load()
+        yield* k.carve()
+        yield* k.skin.coats()
+      }
       yield* k.map!.load()
       if (style === 'alp') yield* k.meadow.load(w)
       yield* k.pools.load(w)

@@ -1,7 +1,7 @@
 import { add, dirIn, unit } from '../../deadwatch/ending/mesh'
 import { toFrame, wheelFrame } from '../ride/turns'
 import type { Frame, State, V3 } from '../types'
-import { hatOf } from '../hero/hats'
+import { hatOf, sinks } from '../hero/hats'
 
 // Where the things on his head are, for the rules: each hat, and the place on top of them all. The picture (hero/) has it
 // from how he holds himself, a hand's breadth away from this.
@@ -32,7 +32,7 @@ export function towerOf(s: State): Frame[] {
     const y = unit(dirIn(f, [ahead * 0.5, 1, right * 0.5]))
     const x = unit(add(f.x, y, -(f.x[0] * y[0] + f.x[1] * y[1] + f.x[2] * y[2])))
     const z: V3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
-    f = { o: add(f.o, y, hatOf(id).tall), x, y, z }
+    f = { o: add(f.o, y, hatOf(id).tall - (i < s.hats.length - 1 ? sinks(hatOf(id), hatOf(s.hats[i + 1])) : 0)), x, y, z }
     out.push(f)
   }
   return out

@@ -15,12 +15,12 @@ vec3 misty(vec3 c, float far, vec3 way, float y){
   // And the sea of clouds: whatever is lower than its top is in it.
   float top_=ALP_SEA.x+5.+9.*sin((at.x+alpDrift.x)*.00131+1.3)*sin((at.y+alpDrift.y)*.00107+.4)+13.*(blots((at+alpDrift.xy)/310.).r-.5)+7.*(blots((at+alpDrift.xy)/71.+.3).g-.5);
   float into=top_-y;
-  if(into>-6.){
-    float through=max(into+4.,0.)/max(eye.y>top_?abs(way.y):1.,.12);
-    if(eye.y<top_) through=far;
-    float in_=1.-exp(-min(through,far)*.05-max(into,0.)*.16), up=clamp(1.-into*.07,0.,1.);
+  if(into>-17.){
+    // It has no edge: long before a stone is in it the first of it goes by.
+    float in_=eye.y<top_?1.-exp(-far*.07):smoothstep(-17.,9.,into+5.*(blots(at/19.+time*.004).b-.5))*(1.-exp(-far*.06)), up=clamp(1.-into*.07,0.,1.);
     float side=max(dot(way,discNight.xyz),0.);
     vec3 cloud=mix(alpDeep.rgb,alpHollow.rgb,.35+.65*up)+alpCrest.rgb*(.1+.4*side*side)*up*up;
+    if(eye.y<top_) cloud=alpHollow.rgb*(1.15+.25*way.y)+alpCrest.rgb*(.2+.07*way.y+.3*pow(.5+.5*dot(way,discNight.xyz),4.));
 #ifdef FRAGMENT
     // What the eye sees there is the cloud before it, and that has been drawn already: so nobody sees where the rock ends and the sea begins.
     if(alpDrift.w>0.){

@@ -1,0 +1,110 @@
+import { hills, mix, rise } from '../../../land/noise'
+import type { RGB } from '../../../types'
+import { add, along, axis, beside, clamp, FOOT, FORK, girth, HOLE, HOLLOW, LIMBS, type Limb, type V3 } from './plan'
+import { both, joined, skin, without, type Skin } from './skin'
+
+// The trunk, its roots, the hollow in it, the hole of the owl and the first metres of every limb: one body, said by how far a point is from it (skin.ts).
+
+const DEG = Math.PI / 180
+/** Metres of a cube of the net. */
+const CELL = 0.4
+/** Metres of a limb that belong to the trunk's own skin. */
+export const GROWN = 9
+
+/** Roots: which way they go, how long and how thick they are. They come out of the ground and go down into it again, as the backs of whales do. */
+const ROOTS: readonly (readonly [round: number, long: number, thick: number, bend: number])[] = [
+  [262, 15, 1.5, 26], [306, 12, 1.3, -22], [352, 17, 1.6, 18], [36, 13, 1.35, -26], [82, 18, 1.7, 20], [122, 14, 1.4, -18], [150, 11, 1.05, -30], [214, 13, 1.15, -26],
+]
+interface Rod { a: V3; b: V3; ra: number; rb: number; /** Half its length and its thickness. */ reach: number; mid: V3 }
+const rod = (a: V3, b: V3, ra: number, rb: number): Rod => ({ a, b, ra, rb, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], reach: Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2 + Math.max(ra, rb) })
+const offRod = ({ a, b, ra, rb }: Rod, x: number, y: number, z: number): number => {
+  const [dx, dy, dz, px, py, pz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2], x - a[0], y - a[1], z - a[2]], u = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz))
+  return Math.hypot(px - dx * u, py - dy * u, pz - dz * u) - (ra + (rb - ra) * u)
+}
+const rodsOf = (l: Limb): Rod[] => {
+  const bits = along(l).filter((b) => b.d < GROWN + 1.4), out: Rod[] = []
+  for (let i = 3; i < bits.length; i += 3) out.push(rod(bits[i - 3]!.at, bits[i]!.at, bits[i - 3]!.r, bits[i]!.r))
+  return out
+}
+
+/** `clear`: a line over which nothing of it may be, for somebody goes along there. */
+export function* trunk(land: (x: number, z: number) => number, clear: readonly V3[]): Generator<void, Skin & { /** Which way each corner looks, and its paint. */ look: Float32Array }> {
+  const roots: Rod[] = []
+  for (const [round, long, thick, bend] of ROOTS) {
+    let last: { at: V3; r: number } | null = null
+    for (let i = 0; i <= 9; i++) {
+      const u = i / 9, a = round + bend * u * u + 5 * Math.sin(u * 7 + round), r = 2 + long * u, [x, , z] = beside(0, a, r), g = land(x, z)
+      const t = thick * (1 - 0.8 * u) + 0.12, back = Math.max(0, Math.sin(u * 8.5 + round * 0.1 - 0.6)) * 0.95 * (1 - u)
+      const at: V3 = [x, mix(FOOT[1] + 2.4, g - t * 0.62 + back * t, rise(0, 0.34, u)), z]
+      if (last) roots.push(rod(last.at, at, last.r, t))
+      last = { at, r: t }
+    }
+  }
+  const room_: Rod[] = []
+  for (let i = 2; i < clear.length; i += 2) for (const [up, r] of [[1.42, 1.22], [3.2, 1.05]] as const) room_.push(rod(add(clear[i - 2]!, [0, up, 0]), add(clear[i]!, [0, up, 0]), r, r))
+  const limbs = LIMBS.flatMap(rodsOf), [door, room, hole] = [beside(HOLLOW.h, HOLLOW.round, 3.6), axis(2.3), beside(HOLE.h, HOLE.round, 2.7)]
+  const egg = (x: number, y: number, z: number, o: V3, round: number, out: number, high: number, wide: number): number => {
+    const [c, s] = [Math.cos(round * DEG), Math.sin(round * DEG)], [dx, dy, dz] = [x - o[0], y - o[1], z - o[2]], a = (dx * c + dz * s) / out, b = (dz * c - dx * s) / wide, e = dy / high, k = Math.sqrt(a * a + b * b + e * e)
+    return (k - 1) * Math.min(out, high, wide)
+  }
+  const far = (x: number, y: number, z: number): number => {
+    const h = y - FOOT[1], o = axis(h), dx = x - o[0], dz = z - o[2], r = Math.hypot(dx, dz), round = Math.atan2(dz, dx) / DEG, a = (round + h * 5) * DEG
+    let d = 9
+    if (h < FORK + 5) {
+      const low = Math.exp(-Math.max(h, 0) / 3.5), ribs = (0.13 + 0.2 * low) * Math.sin(a * 5 + 0.7) + 0.1 * Math.sin(a * 8 + 2.1 + h * 0.2) + 0.12 * hills(a * 2.2, h * 0.5, 3)
+      d = (r - girth(h) - ribs) * 0.95
+      if (h > FORK - 0.6) d = both(d, h - FORK + 0.6, 1.6)
+    }
+    let e = 9
+    for (const l of limbs) if (Math.hypot(x - l.mid[0], y - l.mid[1], z - l.mid[2]) < l.reach + 2.6) e = joined(e, offRod(l, x, y, z), 0.45)
+    d = joined(d, e + 0.1 * hills(x * 0.8 + y * 0.3, z * 0.8 - y * 0.5, 8), 1.5)
+    if (h < 7) {
+      e = 9
+      for (const l of roots) if (Math.hypot(x - l.mid[0], y - l.mid[1], z - l.mid[2]) < l.reach + 2.6) e = joined(e, offRod(l, x, y, z) + 0.08 * hills(x * 0.9, z * 0.9, 12), 0.5)
+      d = joined(d, e, 1.3)
+    }
+    // What has rotted out, and the bark that has grown round its edge.
+    if (h < 8.5 && r < 7.5) {
+      const in_ = Math.min(egg(x, y, z, door, HOLLOW.round, 3, HOLLOW.high, HOLLOW.wide), egg(x, y, z, room, 0, 2.3, 5, 2.3))
+      const lip = egg(x, y, z, door, HOLLOW.round, 3, HOLLOW.high, HOLLOW.wide)
+      d = without(joined(d, both(Math.abs(lip) - 0.55, d - 0.42, 0.3), 0.3), in_, 0.3)
+    }
+    if (h > 7 && h < 16 && r < 6) {
+      const in_ = egg(x, y, z, hole, HOLE.round, 2.6, HOLE.high, HOLE.wide)
+      d = without(joined(d, both(Math.abs(in_) - 0.5, d - 0.4, 0.3), 0.3), in_, 0.25)
+    }
+    if (d < 1.2 && h < FORK + 2) {
+      e = 9
+      for (const l of room_) if (Math.hypot(x - l.mid[0], y - l.mid[1], z - l.mid[2]) < l.reach + 1.2) e = Math.min(e, offRod(l, x, y, z))
+      d = without(d, e, 0.4)
+    }
+    return d
+  }
+  const { at, n, order, many } = yield* skin(far, [FOOT[0] - 19, FOOT[1] - 4.5, FOOT[2] - 19], [FOOT[0] + 21, FOOT[1] + 32, FOOT[2] + 21], CELL)
+  const look = new Float32Array(n * 6)
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = [at[i * 3]!, at[i * 3 + 1]!, at[i * 3 + 2]!], e = 0.14, d = far(x, y, z)
+    const g = [far(x + e, y, z) - d, far(x, y + e, z) - d, far(x, y, z + e) - d], l = Math.hypot(g[0]!, g[1]!, g[2]!) || 1, m: V3 = [g[0]! / l, g[1]! / l, g[2]! / l]
+    // In a corner of the wood it is dark.
+    const deep = clamp(far(x + m[0] * 0.9, y + m[1] * 0.9, z + m[2] * 0.9) / 0.9, 0.16, 1)
+    // The deeper in a hollow the less light gets there.
+    const o = axis(y - FOOT[1]), in_ = Math.min(egg(x, y, z, room, 0, 2.3, 5, 2.3), egg(x, y, z, door, HOLLOW.round, 3, HOLLOW.high, HOLLOW.wide), egg(x, y, z, hole, HOLE.round, 2.6, HOLE.high, HOLE.wide))
+    const dark = in_ < 0.12 ? 1 - 0.93 * rise(-0.1, 1.7, girth(y - FOOT[1]) + 0.1 - Math.hypot(x - o[0], z - o[2])) : 1
+    look.set([...m, ...paint(x, y, z, m, deep * dark, land(x, z))], i * 6)
+    if (i % 120 === 0) yield
+  }
+  return { at, n, order, many, look }
+}
+
+const mixed = (a: RGB, b: RGB, u: number): RGB => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)]
+/** Bark: grey brown; green with moss where it looks north or up and near the ground, grey and yellow with lichen where the sun gets to it, dark in its corners. */
+export function paint(x: number, y: number, z: number, n: V3, deep: number, ground: number): RGB {
+  const up = y - ground, one = hills(x * 0.55 + y * 0.31, z * 0.55 - y * 0.27, 21), two = hills(x * 1.7 - y * 0.9, z * 1.7 + y * 1.1, 22), three = hills(x * 0.23 + y * 0.17, z * 0.23 - y * 0.2, 23)
+  let c = mixed([0.29, 0.245, 0.21], [0.43, 0.385, 0.34], clamp(0.5 + 0.55 * one + 0.25 * two))
+  // The wood of the scar, and whatever else has no bark: silver.
+  const lichen = rise(0.15, 0.6, one * 0.6 + two * 0.6 + 0.3 * n[2] - 0.1) * rise(2, 7, up)
+  c = mixed(c, [0.52, 0.53, 0.45], lichen * 0.45)
+  const moss = clamp(rise(0.12, 0.8, n[1] * 0.8 - n[2] * 0.45 - n[0] * 0.2 + three * 0.5 + 0.45 * (1 - rise(0, 6, up)) - 0.2) + 0.45 * (1 - rise(0.1, 1.3, up)))
+  c = mixed(c, mixed([0.2, 0.3, 0.1], [0.36, 0.44, 0.14], clamp(0.5 + two)), moss * 0.8)
+  return [c[0] * deep, c[1] * deep, c[2] * deep]
+}
