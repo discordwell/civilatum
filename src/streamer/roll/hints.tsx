@@ -15,7 +15,7 @@ export const PLAYS: ReadonlySet<string> = new Set(['KeyW', 'ArrowUp', 'KeyA', 'K
 /** Metres from him along the way, and over his feet, at which the key that saves him stands: beside his face, for that is where one looks. */
 const BESIDE = 2.35, HIGH = 2.5
 /** And Space, so far under where he touches the way. */
-const UNDER = 0.62
+const UNDER = 1.5
 
 export function KeyHints({ s, shot, tells }: { s: State; shot: Shot; tells: Tells }) {
   const { lean, much, down, space } = tells

@@ -25,9 +25,9 @@ export interface Placed {
 }
 /** Ticks it waits before it says something new; for which it is large; and for which it stays once he is in. */
 const SURE = 26, SWELLS = 66, STAYS = 330
-const COLOURS: Readonly<Record<number, RGB>> = { 1: [1, 0.72, 0.08], 2: [0.93, 0.95, 1], 3: [0.96, 0.5, 0.2] }
-const REST: RGB = [0.98, 0.36, 0.42]
-const INK: RGB = [0.19, 0.125, 0.21]
+const COLOURS: Readonly<Record<number, RGB>> = { 1: [1.5, 1.02, 0.1], 2: [1.05, 1.08, 1.15], 3: [1.25, 0.62, 0.22] }
+const REST: RGB = [1.15, 0.38, 0.45]
+const INK: RGB = [0.19, 0.125, 0.21], CREAM: RGB = [1, 0.97, 0.88]
 
 /** What there is to say: nothing before all cones are down, and at the end what he came in as, for a while. */
 const placeOf = (race: Race | undefined, s: State): number => (!race ? 0 : race.is === 'on' ? race.place : race.is === 'after' && (!race.came || s.tick - race.came < STAYS) ? race.place : 0)
@@ -49,16 +49,17 @@ export const raceplace: Actor<Placed> = {
     }
     if (!me.says) return void (me.at = null)
     // It hangs over his shoulder, and is dragged along by its string.
-    const him = s.fall?.him.at ?? s.ride.at, goal = [him[0], him[1] + 4.3, him[2]] as const
+    const him = s.fall?.him.at ?? s.ride.at, goal = [him[0], him[1] + 3.7, him[2]] as const, r = s.ride
+    const goes = s.fall ? [0, 0, 0] : [Math.cos(r.yaw) * r.v, 0, -Math.sin(r.yaw) * r.v]
     if (!me.at || Math.hypot(me.at[0] - goal[0], me.at[2] - goal[2]) > 12) [me.at, me.v] = [[...goal], [0, 0, 0]]
     for (let k = 0; k < 3; k++) {
-      me.v[k]! += ((goal[k]! - me.at[k]!) * 46 - me.v[k]! * 9.5) / 60
+      me.v[k]! += ((goal[k]! - me.at[k]!) * 46 - (me.v[k]! - goes[k]! * 0.96) * 9.5) / 60
       me.at[k]! += me.v[k]! / 60
     }
   },
   draw(me, sink, s, shot) {
     const him = s.fall?.him.at ?? s.ride.at, all = racersOf(s)
-    if (me.says && me.at) balloon(sink, me.at, [him[0], him[1] + (s.fall ? 0.6 : 2.5), him[2]], me.says, swell(s.tick - me.since), s.load ? -1.8 : -1.25, s.tick, shot)
+    if (me.says && me.at) balloon(sink, me.at, [him[0], him[1] + (s.fall ? 0.6 : 2.5), him[2]], me.says, swell(s.tick - me.since), s.load ? -1.6 : -1.05, s.tick, shot)
     // A duck that has won has the golden one, for all to see.
     if (all?.race.is !== 'after' || all.race.first < 0 || s.tick - all.race.since > STAYS) return
     const { o } = frameOf(all.all[all.race.first]!)
@@ -68,17 +69,23 @@ export const raceplace: Actor<Placed> = {
 
 /** Its string ends at `end`; it hangs so far to the right in the picture (`aside`), and is so much larger than it is (`big`). */
 function balloon(sink: Sink, hangs: V3, end: V3, says: number, big: number, aside0: number, tick: number, shot: Shot): void {
-  const r = 0.62 + 0.72 * big
+  const r = 0.5 + 0.36 * big
   const z = unit(sub(shot.at, hangs)), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
   // To the side of him on which there is less road to see, so that it never hangs before what he steers at.
-  const sway = Math.sin(tick * 0.05) * 0.08, aside = aside0 && aside0 - 0.5 * big
+  const sway = Math.sin(tick * 0.05) * 0.08, aside = aside0 && aside0 - 0.25 * big
   const o = [0, 1, 2].map((k) => hangs[k]! + x[k]! * (aside + sway) + (k === 1 ? 0.25 * big : 0)) as unknown as V3
+  // All of it stays in the picture, wherever the eye has gone.
+  const p = shot.see(o), metre = p ? shot.h / (2 * Math.hypot(...sub(o, shot.at)) * Math.tan(shot.wide / 2)) : 0
+  if (p && aside0) {
+    const room = r * 1.25 * metre, push = [clamp(p.x, room, shot.w - room) - p.x, p.y - Math.max(p.y, room)]
+    for (let k = 0; k < 3; k++) (o as [number, number, number])[k] += (x[k]! * push[0]! + y[k]! * push[1]!) / metre
+  }
   const f: Frame = { o, x, y, z }, c = COLOURS[says] ?? REST
-  ball(sink, f, [r, r * 1.12, r * 0.94], c, STUFF.gloss, 18)
+  ball(sink, f, [r, r * 1.12, r * 0.94], c, STUFF.gloss, 24)
   const knot: V3 = [o[0] - y[0] * r * 1.14, o[1] - y[1] * r * 1.14, o[2] - y[2] * r * 1.14]
   ball(sink, { ...f, o: knot }, [0.1, 0.09, 0.1], mul(c, 0.8), STUFF.gloss, 6)
-  const face = { ...f, o: [o[0] + z[0] * r * 0.97, o[1] + z[1] * r * 0.97, o[2] + z[2] * r * 0.97] as V3 }
-  write(sink, face, String(says), { high: r * 1.12, fat: 1.15, colour: INK, seed: says, stuff: STUFF.flat, middle: true })
+  const face = { ...f, o: [o[0] + z[0] * r * 1.06, o[1] + z[1] * r * 1.06, o[2] + z[2] * r * 1.06] as V3 }
+  write(sink, face, String(says), { high: r * 1.15, fat: 0.8, wobble: 0.4, colour: says in COLOURS ? INK : CREAM, seed: says, stuff: STUFF.flat, middle: true })
   // The string hangs a little.
   let last = knot
   for (let i = 1; i <= 6; i++) {

@@ -94,9 +94,9 @@ function fountain(s: State, race: Race): void {
 
 interface Board { up: number }
 export function raceboard(site: Site): void {
-  const { at: [x, , z], yaw } = trackAt(LINE + 15, -9.8), foot: V3 = [x, site.land(x, z), z]
-  // Its face to whoever comes over the line, and a little towards the road.
-  const stand = turned(foot, yaw - Math.PI / 2 - 0.26)
+  const { at: [x, , z], yaw } = trackAt(LINE + 17, 9.6), foot: V3 = [x, site.land(x, z), z]
+  // On the right, where he does not stand before it; its face to whoever comes over the line, and a little towards the road.
+  const stand = turned(foot, yaw - Math.PI / 2 + 0.3)
   site.actor({
     id: 'rally.board', at: foot, wakes: 330, seen: 200,
     begin: () => ({ up: 0 }),

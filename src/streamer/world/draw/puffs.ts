@@ -300,7 +300,7 @@ export function puffs(gl: GL) {
     const at = way.at(-1)!
     return Array.from({ length: 7 }, (_, i): V3 => { const d = (i / 3 - 1) * RING; return [at[0] + ahead[0] * d, at[1] + ahead[1] * d, at[2] + ahead[2] * d] })
   }
-  function strip({ line, side, much }: Pick<NonNullable<Fx['now']>, 'line' | 'side' | 'much'>, c: readonly number[] = GOLD): number {
+  function strip({ line, side, much }: Pick<NonNullable<Fx['now']>, 'line' | 'side' | 'much'>, c: readonly number[]): number {
     let n = 0
     for (let i = 1; i < line.length; i++) {
       const [a, b, u, v] = [line[i - 1]!, line[i]!, (i - 1) / (line.length - 1), i / (line.length - 1)]
@@ -357,13 +357,13 @@ export function puffs(gl: GL) {
       }
       if (fx.now) {
         gl.uniform3f(k.floor.at('now'), fx.now.best, fx.now.hot, 1)
-        const n = strip(fx.now)
+        const gold = GOLD.map((c) => c * (fx.now!.bright ?? 1)), n = strip(fx.now, gold)
         send(k.flat, g, n * FLOOR)
         gl.drawArrays(gl.TRIANGLES, 0, n)
         const { lands, much } = fx.now
         if (lands?.over) {
           gl.uniform3f(k.floor.at('now'), lands.full >= 1 ? 1 : 0, fx.now.hot >= 1 ? 1 : 0.25, 2)
-          const m = strip({ line: round(lands), side: lands.side, much })
+          const m = strip({ line: round(lands), side: lands.side, much }, gold)
           send(k.flat, g, m * FLOOR)
           gl.drawArrays(gl.TRIANGLES, 0, m)
         }

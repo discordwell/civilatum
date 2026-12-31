@@ -123,6 +123,5 @@
 .cheese[data-film=true] :is(.isle-goal, .isle-card) { opacity: 0 }
 
 /* What a game writes into the corner stands beside the pause. */
-.cheese .gate-keys { right: calc(2.5% + 58px + var(--r)); top: calc(4% + var(--t)) }
 .cheese .rally-place { right: calc(66px + var(--r)) }
 @media (prefers-reduced-motion: reduce) { .cheese-hint, .cheese-hint kbd, .cap-goes, .cap-now, .thumb, .thumb i, .thumb path { animation: none !important } .cap-fills { animation: none; stroke-dashoffset: 30 } }
