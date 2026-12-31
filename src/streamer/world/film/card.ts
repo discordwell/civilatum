@@ -7,7 +7,7 @@ import { towerHigh } from '../ride/hats'
 import { newWheel } from '../ride/state'
 import { INK, letter, measure, RED, write } from '../signs'
 import { heightAt } from '../solid'
-import { STUFF, type CarModel, type Eye, type Frame, type Game, type Moment, type RGB, type State, type V3, type World } from '../types'
+import { STUFF, type CarModel, type Eye, type Frame, type Game, type Look, type Moment, type RGB, type State, type V3, type World } from '../types'
 import type { Great } from './best'
 import { filled, highOf, whoIn, wholes } from './coarse'
 import { sunOf } from './track'
@@ -239,6 +239,11 @@ export function* carded(w: World, game: Game<any> | null, s: State, g: Great | n
 export const settingOf = (c: Pick<Card, 'lies' | 'stands'>, shape: number): Setting => (shape < 1 ? c.stands : c.lies)
 
 const DEEP = 1.7, ANGLE = 0.5
+/** What lights it at night: a warm lamp before it and over it. */
+export function cardLamp(c: Pick<Card, 'at' | 'lies' | 'stands'>, shape: number, night: number): Look['lamp'] {
+  const { wide, high } = settingOf(c, shape), far = Math.max(wide, high)
+  return { at: atIn(c.at, [-far * 0.16, high * 0.9, far * 0.62]), hue: [9 * night, 7.4 * night, 5.2 * night], reach: far * 2.6 }
+}
 /** One looks up at it a little: then there is nothing behind it but the sky. And from the side at first. */
 const LOW = 0.11, SIDE = [0.2, 0.05] as const
 /** So much of the picture it may fill, across and up. */

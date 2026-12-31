@@ -259,8 +259,10 @@ void main(){
   if(K==Wax||K==Cheese||K==Crumb){ lit=dis(dairy(n,d,V,sun,nap,tufts,round_,scale_)*film.x); if(K==Cheese){lit.r=max(lit.r,lit.g*1.06);lit.g*=.94;lit.b*=.72;} }
   // The lamp on his helmet; and where somebody else's light falls it falls on him too, but for his eyes and his nose: they are glass, and stay dark.
   vec3 lamp=vec3(0.);
-  if(K!=Glass&&K!=Nose) lamp=beamed(lamplight(lin(c),P,n),lin(c),P,n);
-  lit+=dis(min(lamp*film.x,1.));
+  if(K!=Glass&&K!=Nose) lamp=beamed(lamplight(lin(c),P,n),lin(c),P,n)*film.x;
+  // As a whole and not each colour for itself: in the light over the long table his helmet went from yellow to white, and his fur to orange.
+  float most_=max(lamp.r,max(lamp.g,lamp.b));
+  lit+=dis(lamp*(1.-exp(-1.5*most_))*.62/max(most_,.01));
   // Like a soap bubble: his edge is there, and through the middle of him one sees where he was.
   float film_=pow(1.-e,1.4)*(pale>0.&&K==Tape?.3:1.); // but the strap of his helmet is nothing but edge
   if(pale>0.) lit=mix(painted(vec3(.93,.9,1.),n,1.)*ao,vec3(1.,.98,.93),.25+.65*film_);

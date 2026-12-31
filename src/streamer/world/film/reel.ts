@@ -4,7 +4,7 @@ import { lens } from '../land/lens'
 import { live } from '../land/stage'
 import type { Eye, Look, Painter, Shot, State } from '../types'
 import { between } from './between'
-import { cardState, drawCard } from './card'
+import { cardLamp, cardState, drawCard } from './card'
 import type { Film } from './cut'
 import { replay, type Replay } from './replay'
 import { litAt } from './track'
@@ -80,6 +80,8 @@ export function reel(film: Film): Reel {
         if (end >= 0) {
           const air = weather(w, eye.at, shown, s.night, s)
           shown.weather = { ...shown.weather, haze: [air.haze[0] + 90, air.haze[1] + 300], low: mix3(air.low, air.top, 0.42) }
+          // At night the letters were as grey as the clouds behind them: somebody has put a lamp before them.
+          if (air.night > 0.05) shown.lamp = cardLamp(film.card, width / height, air.night)
         }
         // Whoever was out of the last picture and is in this one (land/stage.ts looks for those only now and then): at a cut everybody is drawn.
         const cut = n <= last || n > last + STEP || film.cuts.some((c) => c > last && c <= n) || (end >= 0 && last < film.ticks.length)

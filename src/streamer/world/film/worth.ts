@@ -1,3 +1,4 @@
+import { hasTheStage } from '../isle/cursor'
 import { finaleOf } from '../isle/finale/state'
 import { greats, liked, MUCH, type Great } from './best'
 import { AIR, BACK, FALL, lately, tape, type Tape } from './memory'
@@ -83,6 +84,8 @@ export function worth(): Worth | null {
   // Over the ending nobody says anything.
   const end = finaleOf(m.s)
   if (end?.phase && !end.done) return null
+  // Nor while one looks at the arrow: in the small window it lay over the hand he had just won.
+  if (hasTheStage(m.s)) return null
   if (now && tick - now.tick < SAYS) return now.worth
   now = null
   // In the climb he remembers what was before it, and that was then.

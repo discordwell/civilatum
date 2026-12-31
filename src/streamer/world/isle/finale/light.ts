@@ -3,6 +3,7 @@ import { TOP } from '../../places/heap/gate'
 import type { Hour, Look, RGB, State } from '../../types'
 import { secs } from '../cursor/state'
 import { OPENS } from './climb'
+import { F } from './plan'
 import { finaleOf } from './state'
 import { FOLD } from './turn'
 
@@ -40,9 +41,15 @@ function greyed(h: Hour, k: number): Hour {
     mood: { ...mood, gold: (mood.gold ?? 0) * (1 - k), dust: (mood.dust ?? 1) * (1 - 0.7 * k) },
   }
 }
+/** While the window is there he stands before it, and it is as large as a house and white: whoever looks from its front saw a black cheese and hardly a face, just when he says no. So somebody holds a lamp for him, on that side. */
+const LAMP = { up: 5.4, before: 4.4, beside: 3.2, reach: 15, hue: [4.4, 3.9, 3.3] } as const
+function lampOf(s: State, k: number): Look['lamp'] {
+  const [x, y, z] = s.fall?.him.at ?? s.ride.at, [r, g, b] = LAMP.hue
+  return { at: [x + F.z[0] * LAMP.before + F.x[0] * LAMP.beside, y + LAMP.up, z + F.z[2] * LAMP.before + F.x[2] * LAMP.beside], hue: [r * k, g * k, b * k], reach: LAMP.reach }
+}
 /** The light of the game's own hour, as grey as it is now. */
 export function finaleLook(s: State, own: Look | null): Look | null {
   const r = tideOf(s), k = greyOf(s)
   if (r === null && !k) return own
-  return { ...own, ...(own?.hour && { hour: greyed(own.hour, k) }), tide: r === null ? null : { x: TOP[0], z: TOP[2], r } }
+  return { ...own, ...(own?.hour && { hour: greyed(own.hour, k) }), ...(k && !own?.lamp && { lamp: lampOf(s, k) }), tide: r === null ? null : { x: TOP[0], z: TOP[2], r } }
 }

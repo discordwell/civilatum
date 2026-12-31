@@ -9,6 +9,7 @@ import { say } from '../../../ride/moments'
 import { newWheel } from '../../../ride/state'
 import { clamp, wrap } from '../../../ride/tuning'
 import { waterAt } from '../../../ride/water'
+import { heightAt } from '../../../solid'
 import type { Eye, State, V3, Wheel, World } from '../../../types'
 import { cursorOf } from '../../cursor/state'
 import { ease } from '../../cursor/arrow'
@@ -35,7 +36,8 @@ const GRABS = 0.42, HANGS = 2.75
 /** The sea is before him in less than so many seconds, and he does nothing about it. */
 const seaAhead = (s: State, w: World): boolean => [0.7, 1.1, 1.5].some((t) => {
   const p = byHim(s, Math.max(3, s.ride.v) * t, 0), water = waterAt(w, p[0], p[2])
-  return water !== null && (w.solid.under(p[0], s.ride.at[1] + 1.5, p[2])?.y ?? -9) < water - 0.7
+  // The land too, however high: up a hill what lies before him is over his head, and it had taken that for the sea and set him down fifteen metres back (a player, 2026-12-31).
+  return water !== null && Math.max(heightAt(w.land, p[0], p[2]) || -9, w.solid.under(p[0], s.ride.at[1] + 1.5, p[2])?.y ?? -9) < water - 0.7
 })
 /** It has nothing else in hand. */
 const idles = (s: State): boolean => {
