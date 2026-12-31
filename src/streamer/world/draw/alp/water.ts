@@ -70,11 +70,18 @@ export const SKIN_VERTEX = `
 ${AIR}
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 how;
+#ifdef RACE
+layout(location=2) in vec3 goes;
+out vec3 V;
+#endif
 uniform mat4 vp;
 out vec3 P;
 out vec3 H;
 void main(){
   P=pos; H=how;
+#ifdef RACE
+  V=goes;
+#endif
   // Down a step it is never still.
   P.y+=how.z*(.13*sin(time*7.3+pos.x*2.1+pos.z*1.3)+.09*sin(time*11.7-pos.x*1.7+pos.z*2.9));
   gl_Position=vp*vec4(P,1.);
@@ -84,6 +91,9 @@ export const SKIN = `
 ${AIR}
 in vec3 P;
 in vec3 H;
+#ifdef RACE
+in vec3 V;   // in a channel (Stream.races): which way it goes, and how much foam there is
+#endif
 out vec4 color;
 ${COMMON}
 ${TOLD}
@@ -125,9 +135,14 @@ void main(){
   float px=sizes.z*far/max(abs(way.y),.1);
   vec2 from=over(P.xz);
   vec4 r_=texture(runs,from), l_=texture(lies,from);
+#ifdef RACE
+  vec2 v=V.xy, lean=vec2(0.);
+  float quick=length(v), foam=V.z, wild=H.z, depth=.7;
+#else
   vec2 v=(r_.xy*255.-128.)/${SAYS.fast.toFixed(1)};
   float quick=length(v), foam=r_.z*1.275, wild=max(r_.w,H.z*.9), depth=l_.z*255./${SAYS.deep.toFixed(1)};
   vec2 lean=(l_.xy*255.-128.)/${SAYS.steep.toFixed(1)};
+#endif
   // It runs: the same ripples again and again, each time from a little farther up, and never all of them begin at once.
   const float TURN=1.15;
   float own=blots(P.xz/11.).r*1.7, a=fract(time/TURN+own), b=fract(a+.5), k_=abs(2.*a-1.);
@@ -170,7 +185,7 @@ void main(){
   } else c=vec3(0.);
   // Each metre of it takes the red first; and it has a colour of its own, where it is deep and where it is full of air.
   float path=min(thick,9.);
-  vec3 left_=exp(-path*vec3(.62,.2,.24));
+  vec3 left_=exp(-path*vec3(.52,.155,.2));
   vec3 own_=mix(vec3(.018,.12,.1),vec3(.06,.27,.24),clamp(foam*.8+wild*.5,0.,1.))*light_*1.25;
   if(plain>.5){ alpha=1.-dot(left_,vec3(.3,.5,.2)); c=own_; }
   else c=c*left_+own_*(1.-left_);
@@ -208,7 +223,7 @@ void main(){
   // It has lumps, and between them it is green.
   vec3 bump=normalize(up+vec3(small_.x,0.,small_.y)*1.9+vec3(wide_.x,0.,wide_.y));
   vec3 lit=glow*sun*(.22+.78*max(dot(bump,key),0.)+.35*against)+shade*(.55+.45*bump.y)*r.a+r.rgb*.5;
-  vec3 snow=mix(vec3(.5,.74,.72),vec3(.93,.96,.95),smoothstep(.25,.8,body+.35*much-.2))*lit;
+  vec3 snow=mix(vec3(.46,.72,.7),vec3(.93,.96,.95),smoothstep(.08,.62,body*1.15+.16*much-.12))*lit;
   c=mix(c,snow,clamp(white,0.,1.)*.95);
   alpha=max(alpha,white);
   // Where it is no deeper than a leaf it is only wet.
@@ -280,7 +295,7 @@ void main(){
   vec4 r=about(P,vec3(0.,1.,0.));
   float white=smoothstep(.12,.75,hold+.25*smoothstep(.2,1.2,s));
   // It is full of air: the light goes in on one side and comes out on the other.
-  vec3 lit=glow*sun*(.3+.5*max(l,0.)+.28*max(-l,0.)+1.15*pow(against,3.)*(1.-.35*white))+shade*(.62+.3*r.a);
+  vec3 lit=glow*sun*(.3+.5*max(l,0.)+.28*max(-l,0.)+.5*pow(against,3.)*(1.-.6*white))+shade*(.62+.3*r.a);
   vec3 c=mix(vec3(.42,.7,.68),vec3(.94,.97,.97),white)*lit;
   // At the edge it is still clear, and bends over like glass.
   float glass=1.-smoothstep(.02,.34,s);
@@ -288,7 +303,7 @@ void main(){
   c=mix(c,airAt(normalize(vec3(back.x,abs(back.y)+.02,back.z)))*.5+vec3(.03,.13,.11)*lit,glass*.7);
   c+=glow*sun*pow(max(dot(n,halfway(way)),0.),60.)*2.2*(.3+.7*b);
   c=hazy(c,far,way,P.y);
-  color=vec4(packed(c),min(alpha*mix(.94,.8,glass),1.));
+  color=vec4(packed(c),min(alpha*mix(.9,.72,glass)*(1.-.3*against*against),1.));
 }`
 
 /** Drops and spray: each on a way of its own, over and over again. */
@@ -431,7 +446,7 @@ void main(){
   // On the ground it goes up no higher than a finger, up a stone and a post as far as it splashes.
   float high_=mix(.28,1.,smoothstep(.85,.3,n.y))*reach;
   float wet=(1.-smoothstep(high_*(.25+.35*rag),high_*(.6+rag),up_))*fade;
-  vec3 old=min(unpacked(textureLod(behind,here,0.).rgb),vec3(8.)), c=old*mix(vec3(1.),vec3(.42,.45,.49),wet), way=normalize(ray);
+  vec3 old=min(unpacked(textureLod(behind,here,0.).rgb),vec3(8.)), c=old*mix(vec3(1.),vec3(.5,.53,.56),wet), way=normalize(ray);
   float sun=wet>.02||n.y<.2?sunbeam(p,n):0.;
   vec3 m=normalize(n+vec3(rag-.5,0.,blots(p.zx/.37).b-.5)*.3);
   float slip=slanted(max(-dot(m,way),0.),4.);

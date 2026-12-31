@@ -4,7 +4,7 @@ import { COVER_DEEP } from '../cover'
 import { COMMON } from '../shade'
 import { WIND } from '../wind'
 import { BLOTS } from '../marks'
-import { MOVED, SOWN } from './glsl'
+import { MOVED, SHADES, SOWN } from './glsl'
 
 /** What a vertex of the meadow needs before it knows what it is: where in the picture's rings it stands, and on what. */
 export const PLACED = `
@@ -21,6 +21,9 @@ ${COMMON}
 ${WIND}
 ${SOWN}
 ${MOVED}
+#ifndef DARK
+${SHADES}
+#endif
 vec4 roll(vec2 p){ vec4 q=fract(vec4(p.xyx,p.x+p.y)*vec4(.1031,.1030,.0973,.1099)); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
 /** One ring goes over into the next one by one: each has a distance of its own at which it is gone. */
 float ringed(float d, float own){
@@ -40,7 +43,7 @@ float room(vec2 p, float y){
   return min(textureLod(cover,v,0.).r,min(textureLod(cover,v+w,0.).r,textureLod(cover,v-w,0.).r))*${COVER_DEEP}.+covered.w-y;
 }
 /** How much light of the sky is left between so many metres of grass over a point. */
-float under_(float over, float thick){ return .14+.86*exp(-max(over,0.)*.36*thick); }
+float under_(float over, float thick){ return .22+.78*exp(-max(over,0.)*.23*thick); }
 `
 
 export const BLADE_VERTEX = `
@@ -91,7 +94,7 @@ void main(){
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   tall*=smoothstep(.62,.74,sqrt(max(1.-dot(b2,b2),0.)));
 #ifdef HIGH
-  tall*=mix(1.,.16,seen.z)*smoothstep(.5,1.6,d);
+  tall*=mix(1.,.16,seen.z)*smoothstep(.6,1.4+.17*tall,d);
 #else
   tall*=mix(1.,.6,seen.z);
 #endif
@@ -100,13 +103,19 @@ void main(){
   vec2 way=vec2(cos(turn),sin(turn));
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
-  vec2 push=st.xy*1.25+seen.xy*.9;
+  // What stands right beside the lens leans away from it, or its tips hang into the picture from above.
+  vec2 push=st.xy*1.25+seen.xy*.9+(at-eye.xz)/max(d,.3)*(1.-smoothstep(1.,5.,d))*.75;
 #ifdef HIGH
   vec2 lean=way*(.07+.2*k.z)+wind*.62+push;
 #else
   vec2 lean=way*.32+wind*.5+push*.8;
 #endif
   lean/=max(1.,length(lean)*.72);
+#ifdef HIGH
+  // A blade that stands beside the line to him and hangs over it lies down as a whole: from joint to joint it is longer than he is broad.
+  vec2 hangs=(lean*1.15+way*bends*.62)*tall;
+  tall*=mix(1.,.14,max(sight(at+hangs).z,max(sight(at+hangs*.62).z,sight(at+hangs*.3).z)));
+#endif
   // It goes up, over, and its tip hangs.
   float u2=up*up, hang=bends*(.34+.66*u2);
   vec2 out_=(lean*(.35+.65*up)*up*1.15+way*bends*u2*.62)*tall;
@@ -121,12 +130,20 @@ void main(){
   vec3 N=cross(S,T);
   float w=max(broad*shape.x,px*.62)*min((1.-up)*2.6,1.)*mix(.62,1.,min(up*3.5,1.));
   vec3 P=vec3(at.x+out_.x,y-.03+high,at.y+out_.y)+S*side*w*.5;
-  // What light there is: the sun past houses and trees, then through the grass; the sky between the blades.
-  float over_=max(g.x*.9-high,0.);
-#ifdef HIGH
-  float through=through_(P.xz,high,b2), sun=through*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
+#ifdef DARK
+  P=cleared(P,y);
+  P_u=N_v=S_s=C_a=vec4(0.); own_=vec2(0.);
+  gl_Position=vp*vec4(P,1.);
+  return;
 #else
-  float through=flecks(at,through_(P.xz,high,b2)), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,smoothstep(2.5,.8,g.x));
+  P=cleared(P,y);
+  // What light there is: the sun past houses and trees, then through the grass; the sky between the blades.
+  // Where it is pressed down, and where it makes way, the sky looks in.
+  float free=max(flat_,seen.z), over_=max(g.x*.9-high,0.)*(1.-.7*free);
+#ifdef HIGH
+  float through=mix(through_(P.xz,high,b2),1.,.3*free), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
+#else
+  float through=stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=mix(.38,1.,smoothstep(0.,.75,up))*mix(.5,1.,smoothstep(2.5,.8,g.x));
 #endif
   // Fresh or parched, blue or yellow in its green, straw of last year.
   float dry=smoothstep(.62,.2,g.z)*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
@@ -148,6 +165,7 @@ void main(){
   C_a=vec4(c,open_);
   own_=vec2(tall,k.z*61.+r.y*17.);
   gl_Position=vp*vec4(P,1.);
+#endif
 }`
 
 /** How a leaf takes the light, for blades and for plants: \`c\` its paint as light, \`thin\` how much of it goes through, \`n\` the side one sees. */

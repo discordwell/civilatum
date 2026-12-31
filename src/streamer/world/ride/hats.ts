@@ -1,5 +1,5 @@
 import { atIn } from '../../deadwatch/ending/mesh'
-import { hatOf } from '../hero/hats'
+import { hatOf, rises } from '../hero/hats'
 import type { HatSpot, State, V3, World } from '../types'
 import { delight } from './body'
 import { say } from './moments'
@@ -84,4 +84,4 @@ function sways(s: State): void {
 }
 
 /** How high it all is above his own head, in metres: hats, and who sits on them. */
-export const towerHigh = (s: State): number => s.hats.reduce((high, id, i) => high + (hatOf(id).tall - 0.02) / (1 + 0.052 * i), 0) + (s.load?.tall ?? 0)
+export const towerHigh = (s: State): number => s.hats.reduce((high, id, i) => high + rises(hatOf(id), i < s.hats.length - 1 ? hatOf(s.hats[i + 1]) : undefined) / (1 + 0.052 * i), 0) + (s.load?.tall ?? 0)

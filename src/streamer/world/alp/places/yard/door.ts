@@ -37,7 +37,7 @@ function made(): Sink {
   // Two battens and a brace, on the inside.
   const batten = (p: V3, q: V3, r: number): void => {
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]), d: V3 = [(q[0] - p[0]) / long, (q[1] - p[1]) / long, 0], o: V3 = [-d[1], d[0], 0]
-    skin(leaf, 8, 6, (u, v) => { const a = u * 2 * Math.PI, e = Math.cos(a), f = Math.sin(a), m = add(add(p, d, v * long), o, Math.sign(e) * Math.abs(e) ** 0.3 * r); return [m[0], m[1], -0.42 + Math.sign(f) * Math.abs(f) ** 0.3 * 0.2] }, { c: mul(LARCH, 1.15), stuff: ALP.beam, flip: true })
+    skin(leaf, 8, 6, (u, v) => { const a = u * 2 * Math.PI, e = Math.cos(a), f = Math.sin(a), m = add(add(p, d, v * long), o, Math.sign(e) * Math.abs(e) ** 0.3 * r); return [m[0], m[1], -0.42 + Math.sign(f) * Math.abs(f) ** 0.3 * 0.2] }, { c: mul(LARCH, 1.15), stuff: ALP.beam })
   }
   batten([0.4, FLOOR + 2.9, 0], [WIDE - 0.4, FLOOR + 2.8, 0], 0.62)
   batten([0.4, FLOOR + 12.3, 0], [WIDE - 0.4, FLOOR + 12.4, 0], 0.62)
@@ -82,7 +82,7 @@ function midway(): number { return (DOOR.from + DOOR.to) / 2 }
 export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorMe | undefined
 
 /** Towards the sun as it stands for whoever is in the cellar: low, and nearly straight before the door. */
-export const LOW: V3 = [0.19, 0.31, 1]
+export const LOW: V3 = [0.19, 0.212, 1]
 /**
  * The blade of light through the gap, and the dust in it. The painter has the light on what it falls on by itself; this is what one sees of it in the air: long soft streaks that lie side by side from the gap to the floor.
  */
@@ -97,13 +97,13 @@ export const blade: Actor<{ on: true }> = {
     if (much <= 0.01) return
     // Where the gap is: from the edge of the leaf to the jamb.
     const f = frame(a), tip: V3 = add(f.o, f.x, WIDE), k = LOW[0] / LOW[2], at = (p: V3): number => p[0] - (p[2] - DOOR.in) * k, [x0, x1] = [Math.max(DOOR.from, Math.min(at(tip), DOOR.to)), DOOR.to - 0.2 - (DOOR.out - DOOR.in) * k]
-    const wide = Math.max(0, x1 - x0), fall = 0.232, high = DOOR.side - FLOOR
+    const wide = Math.max(0, x1 - x0), fall = 0.208, high = DOOR.side - FLOOR
     if (wide < 0.1) return
     const n = 13
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, top = FLOOR + 0.5 + (high - 0.6) * u, long = Math.min((top - FLOOR) / fall, DOOR.in + 38), breath = 1 + 0.22 * Math.sin(s.tick / 97 + i * 2.1) + 0.12 * Math.sin(s.tick / 41 + i)
       const mid: V3 = [(x0 + x1) / 2 - (k * long) / 2, top - (fall * long) / 2, DOOR.in - long / 2]
-      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.13 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
+      soft({ at: mid, size: Math.max(1.1, wide * 0.5), tint: [1, 0.9, 0.72], thick: 0.16 * much * breath * clamp(1.4 / wide, 0.35, 1), odd: 0, way: [(-k * long) / 2, (-fall * long) / 2, -long / 2] })
     }
   },
 }

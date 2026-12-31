@@ -1,7 +1,8 @@
 // How the paint looks: every still thing, every copy, everything that moves, and he. The land and the water have a front
 // of their own (soil.ts, waves.ts). Written for the owner's Mac too: no pow, sqrt or log of less than nothing, and
 // nothing that can be zero is normalized.
-import { ALP, LIKE, type AlpStuff } from '../alp/stuff'
+import { ALP } from '../alp/stuff'
+import { ALPINE, ALPINE_LIVE } from './alp/look'
 import { kraft } from '../things/packing'
 import { STUFF, type Style } from '../types'
 import { NEAR } from './eye'
@@ -208,6 +209,13 @@ ${MATTER}
 ${CHEESE}
 ${CARDBOARD}
 ${READ}
+#if AS_ALP
+#ifdef LIVE
+${ALPINE_LIVE}
+#else
+${ALPINE}
+#endif
+#endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
  * What the light is like there, its colour and where it falls, stays.
@@ -220,8 +228,11 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
 void main(){
   float K=S, pale=0.;
 #if AS_ALP
-  // The alp's own stuffs (alp/stuff.ts). Whichever has no look of its own yet has the island's nearest one.
-  if(K>49.5&&K<99.5) K=${(Object.keys(ALP) as AlpStuff[]).map((k) => `K==${ALP[k]}.?${LIKE[k]}.:`).join('')}0.;
+  // The alp's own stuffs (alp/stuff.ts, alp/look.ts). What is left of them here is only how the light goes on with them.
+  int alp_=K>49.5&&K<99.5?int(K+.5):0;
+  if(alp_>0) K=alp_==A_GLASS?GLASS:alp_==A_GLOW?GLOW:alp_==A_BRASS||alp_==A_IRON||alp_==A_TIN?METAL:MATT;
+  float openA=1., beamA=1.;
+  vec3 gleam=vec3(1.);
 #endif
   // A screen has its own light, a pane is one of glass, and a window has a light behind it at night.
   bool pane=K==PANE, screen_=pane||K==SCREEN, room=K==WINDOW;
@@ -388,6 +399,9 @@ void main(){
   vec2 q=flatten(q3,m3);
   bool raw=ahead<0.;
   bool drawn=!raw && K>19.5 && K!=GLOW;
+#if AS_ALP
+  drawn=drawn&&alp_==0;
+#endif
   float close_=1.-smoothstep(12.,46.,far);
   vec3 stud=vec3(1.);
   float stretch=0.;
@@ -465,6 +479,9 @@ void main(){
 #ifdef LIVE
   // Take the drawing with the sheet when it turns. All this fits the ordinary moving vertex.
   float kind=house||K==WOOD||K==CLOTH||K==RUBBER||K==CRUMPLE?K:FLAT;
+#if AS_ALP
+  if(alp_>0) alpineLive(alp_,c,how,gleam);
+#endif
   if(K==CLOTH&&C.r>.85&&C.b<.28&&abs(M.y)>.5) how=vec4(.34,32.,.1,.1);
   vec2 page=house||plank||rolling?C.xy:q;
   // The rally flags move across the wind. Measure along it so the weave travels with them.
@@ -483,12 +500,18 @@ void main(){
   matter(raw?FLAT:kind,page,face,0.,P,far,n,c,how);
 #else
   float kind=K;
+#if AS_ALP
+  if(alp_>0) kind=FLAT;
+#endif
 #if AS_CARD
   if(!raw&&!itself) { c=cardboard(c,q,0.); how=FEEL[26]; kind=CARD; }
 #endif
   bool plain=raw||(K==STUDS&&n.y<.55);
   vec4 face=K==STUDS||liner||kind!=K?vec4(0.):on;
   matter(plain?FLAT:kind,q,face,own,P,far,n,c,how);
+#if AS_ALP
+  if(alp_>0&&alp_!=A_GLOW) alpineLook(alp_,q3,m3,on,own,P,way,far,n,c,how,openA,beamA,gleam);
+#endif
   // A little of each stud presses through the tape on the plate.
   if(!plain&&kind==TAPE&&n.y>.95&&abs(P.y-4.01)<.003){
     vec2 from=mod(P.xz,.5)-.25;
@@ -568,6 +591,10 @@ void main(){
   float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
   r.a*=stud.z;
+#if AS_ALP
+  sun*=beamA;
+  r*=openA;
+#endif
 #ifdef HERO
   // Whatever colour the roof over him has, he keeps his own.
   r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75;
@@ -604,12 +631,15 @@ void main(){
     if(K==GLOSS) fresnel=.24*pow(max(1.-e,0.),7.);
 #endif
     vec3 tone_=K==METAL?c*1.6:vec3(1.);
+#if AS_ALP
+    if(alp_>0) tone_=gleam;
+#endif
     lit+=glow*tone_*shine*how.x*sun*(K==METAL?.55:.3);
     lit+=mirrored(reflect(way,n),r,.5/how.y*10.)*tone_*how.x*(K==METAL?.45:fresnel*.8);
   }
 #endif
 #ifndef HERO
-#if AS_TRASH
+#if AS_TRASH && !AS_ALP
   // A road, and what lies as dark on one: tyre marks, tape, a lid.
   // What has a colour of its own keeps it: the red carpet at the filling station had become a grey one, and it is what shows the way there (2026-12-31).
   float most_=max(c.r,max(c.g,c.b)), least_=min(c.r,min(c.g,c.b));
