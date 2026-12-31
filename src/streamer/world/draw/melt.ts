@@ -43,7 +43,10 @@ float thick(vec2 q){
   float h=much*(1.1-1.4*x*x)-1.25*late+a*(.35+1.5*x)+b*(.12+.55*x+1.9*late)-.9*smoothstep(.82,1.,x);
   // In grass it is caught by the blades: lumps, and threads from one to the next, along the way he went.
   if(torn>0.) h+=torn*((lumps(vec2(q.x*3.1,q.y*4.3+11.))-.62)*2.1+(lumps(vec2(q.x*1.3+5.,q.y*9.))-.5)*1.1);
-  return h;
+  // It has holes: only by them one knows what it is ("looks like something nasty", a stranger on a phone, 2026-12-31).
+  vec2 g=vec2(q.x*2.1,q.y*1.05+.5+.5*mod(floor(q.x*2.1),2.)), i=floor(g);
+  float d=length(g-i-.5-.36*(vec2(die(i),die(i+31.))-.5)), r=.13+.2*die(i+57.);
+  return min(h,(d/r-1.)*.8);
 }
 void main(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
@@ -66,8 +69,10 @@ void main(){
   vec3 to=normalize(eye-p), half_=normalize(to+key);
   // Where the light goes in it comes out again beside, warmer: the side away from the sun is orange and never grey.
   // (In grass there is less of it, and most of what one sees is what shines through.)
-  vec3 paint=mix(vec3(1.,.55,.06),vec3(1.,.8-.1*torn,.2-.13*torn),smoothstep(-.15,.4,l));
-  vec3 c=lin(paint)*(glow*sun*(.36+.9*l)+shade*(.7+.35*n.y));
+  vec3 paint=mix(vec3(1.,.69,.17),vec3(1.,.87-.08*torn,.38-.2*torn),smoothstep(-.15,.4,l));
+  vec3 c=lin(paint)*(glow*sun*(.4+.9*l)+shade*(.95+.45*n.y));
+  // Brown it never is, whatever the light: as bright as cheese at least.
+  c+=lin(paint)*max(.3/film.x-bright(c),0.);
   float wet=1.-.7*smoothstep(.3,.9,old), shines=max(dot(n,half_),0.);
   wet*=1.-.6*torn;
   c+=glow*sun*wet*(.85*smoothstep(.955,.985,shines)+.12*pow(shines,8.));

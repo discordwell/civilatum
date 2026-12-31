@@ -2,6 +2,7 @@ import { add, atIn, cross, len, mix3, mul, sub, unit, within, WORLD } from '../.
 import { local } from '../../roll/head'
 import { clamp, ease, mix } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
+import { cries } from '../signs/cry'
 import type { Frame, Sink, State, V3 } from '../types'
 import { ELBOW, elbow, shoulder } from './arms'
 import { bone, bounds, type Model } from './bones'
@@ -50,10 +51,11 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0, foot?: Frame, viewer?: V3) {
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
-  const shut = Math.max(p.shut, (1 - p.wide) * blink(tick))
+  // eek! With all he has: his mouth as wide as it goes, and his eyes shut tight.
+  const cry = s ? cries(s) : 0, shut = Math.max(p.shut, (1 - p.wide) * blink(tick), 0.94 * cry)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
-  bone(m, head, kind, shut, p.wide, Math.max(p.mouth, s?.input.squeak ? 0.78 : 0), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
+  bone(m, head, kind, shut, p.wide, Math.max(p.mouth, 0.96 * cry), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
     ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
   ])
   bone(m, lid, undefined, p.cheeks, red)
