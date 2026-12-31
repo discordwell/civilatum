@@ -2,6 +2,7 @@ import { atIn, hex, WORLD, type Sink, type V3 } from '../../../deadwatch/ending/
 import { at, ink, lathe, line as rod, puff } from '../../../roll/props/kit'
 import { lives } from '../../cast/craft/alive'
 import { mole } from '../../cast/figures/mole'
+import { say } from '../../ride/moments'
 import { clamp } from '../../ride/tuning'
 import { STUFF, type Actor, type Site, type State } from '../../types'
 import type { FamilyMe } from './family'
@@ -11,8 +12,8 @@ import { deck } from './line'
 
 /** On the deck of the tree house, on the storm's side of it, where nobody comes by who goes over to the wire (line.ts); and which way he stands. */
 const AT: V3 = [-1.7, 0, 2.1], TURNED = 0.35
-/** From so far he sees them come and puts his hand up; so near they are there. Ticks for his hand to go up or down; and between one time he scratches his head and the next, and how long he does. */
-const SEES = 30, HERE = 9, HAND = 16, WONDERS = { every: 520, long: 95 }
+/** From so far he sees them come and puts his hand up; so near they are there. Ticks for his hand to go up or down; until he has understood that they do not see him; and between one time he scratches his head and the next, and how long he does. */
+const SEES = 30, HERE = 9, HAND = 16, SIGHS = 58, WONDERS = { every: 520, long: 95 }
 
 /** The bulb he has hung out for them, on the corner post of the washing line (line.ts): it hangs over the deck and shines on him, and from the road one sees by it who stands there. */
 const BULB: V3 = [2.2, 2.5, 4.2], POST: V3 = [2.66, 1.3, 4.55]
@@ -27,7 +28,9 @@ export const dad: Actor<DadMe> = {
     const them = s.cast.family as FamilyMe | undefined, far = them ? Math.hypot(them.at[0] - dad.at[0], them.at[2] - dad.at[2]) : Infinity
     const here = far < HERE && Math.abs(them!.v) < 1.6
     if (here) me.here ||= s.tick
-    else if (me.here && far > HERE + 4) [me.here, me.gone] = [0, s.tick]
+    // Whoever stands on their roof then hears somebody there breathe in.
+    if (me.here && s.tick === me.here + SIGHS && them!.on) say(s, 'sees', 2, atIn(deck, [AT[0], 1.2, AT[2]]))
+    if (!here && me.here && far > HERE + 4) [me.here, me.gone] = [0, s.tick]
     // He waves them in. They stand before him, and nobody looks: his hand goes to the back of his head. They drive on, and it goes up once more.
     const waves = here ? s.tick - me.here < 30 : far < SEES && (!me.gone || s.tick - me.gone < 130)
     if (far > SEES + 10) me.gone = 0

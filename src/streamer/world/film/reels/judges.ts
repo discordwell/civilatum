@@ -1,16 +1,23 @@
-import type { Eye, Input, State, V3 } from '../../types'
+import { along } from '../../../roll/arcs'
+import { spotAt } from '../../../roll/model'
 import { climbFrom, climbOf } from '../../places/heap/gate'
-import { ease, eye, mix, upright } from './eyes'
+import { CLIMB } from '../../places/heap/shape'
+import type { Eye, Input, State, V3 } from '../../types'
+import { STANDS, type Track } from '../track'
+import { ease, eye, him, mix, mix3, upright } from './eyes'
 import type { Directed } from './told'
 
 // Three ducks sit above the blue ramps in the wastebasket and hold up marks. The first leap they like.
 
 /** Where the first ramp ends, and the second (roll/course.ts). Between them he lets the key come up so far before the edge, and has held it from so far on. */
 const LIPS = [125.76, 150.9] as const, LETS = [1.3, 2.5] as const, FROM = [3.6, 6.5] as const
-/** Ticks: their marks; he is down on the far side; he falls short; the wagon has him; and he is up again. */
-const MARKS = 184, LANDS = 221, SHORT = 525, BOING = 575, UP = 682
+/** Ticks: he leaps, and is down on the far side; he falls short; and he is up again. */
+const LEAPS = 124, LANDS = 221, SHORT = 522, UP = 679
+/** What they have said by then. It comes of the climb's own dice, and no moment tells of it: another throw before it, and the joke is gone. */
+const SAID = [[LANDS, '9 8 10'], [UP, '2 2 2']] as const
 function leaps(s: State, i: number): Input {
-  const c = climbOf(s)
+  const c = climbOf(s), said = SAID.find(([tick]) => tick === i)?.[1], marks = c?.jury?.marks.join(' ')
+  if (said && marks !== said) throw new Error(`the ducks say ${marks} at tick ${i}, and not ${said}: look for another seed.`)
   if (!c || c.fall || c.falls.length) return {}
   const n = c.x < 126 ? 0 : 1, near = LIPS[n] - c.x
   return { drive: i > 20 ? 1 : 0, lean: Math.abs(c.lean) > 0.12 ? -Math.sign(c.lean) : 0, jump: !c.air && near < FROM[n] && near > LETS[n] }
@@ -18,20 +25,36 @@ function leaps(s: State, i: number): Input {
 /** In there no wire stands before him, and what is behind him is soft. */
 const inside = (at: V3, aim: V3, wide: number): Eye => eye(at, aim, wide, { open: 1, soft: 1.2 })
 
+/** Where he is: in a fall in there the island knows only where it began. */
+function he(k: Track, t: number): V3 {
+  const i = Math.max(0, Math.min(k.stands.length - 1, Math.floor(t / STANDS))), fall = climbOf(k.stands[i]!)?.fall
+  if (!fall) return him(k, t)
+  const { turn, out, up } = along(fall.mouse, fall.time + (t - i * STANDS) / 60), [x, y, z] = spotAt([turn, out, up])
+  return [x, y + CLIMB + 0.8, z]
+}
+/** The same, evened out: a camera is slower than somebody who falls. */
+const near = (k: Track, t: number, wide = 9): V3 => {
+  const all = [-2, -1, 0, 1, 2].map((d) => he(k, Math.max(0, t + d * wide)))
+  return [0, 1, 2].map((a) => all.reduce((sum, p) => sum + p[a]!, 0) / 5) as unknown as V3
+}
+
 export const judges: Directed = {
   name: 'judges',
-  runs: { climb: { at: 'heap.foot', long: 960, seed: 893, meets: [], set: (s) => climbFrom(s, 3), keys: () => leaps } },
+  runs: { climb: { at: 'heap.foot', long: 960, seed: 893, meets: [['climb', LEAPS], ['climb', SHORT]], set: (s) => climbFrom(s, 3), keys: () => leaps } },
   takes: [
-    // Up he comes, arms high, and over their heads.
-    { run: 'climb', from: 136, to: LANDS + 78, eye: (t, _k, shape) => {
-      const u = ease(t, 50, 130)
-      return upright(shape) ? inside([12.4, 59.4, -18.4], [10.8, mix(60, 58.6, u), mix(-4, -6, u)], 0.98) : inside([13.4, 59.2, -17.4], [10.6, mix(60.4, 58.8, u), mix(-3, -6, u)], 0.88)
+    // Up he comes, arms high; they have seen enough; and he bows to them and rolls on.
+    { run: 'climb', from: 138, to: LANDS + 84, eye: (t, k, shape) => {
+      const u = ease(t, 20, 120), aim = mix3(near(k, t), [9.4, 58.8, -6], upright(shape) ? 0.24 : mix(0.3, 0.42, ease(t, 0, 50)))
+      return upright(shape) ? inside([13.2, mix(58.4, 59, u), -17], aim, mix(0.8, 0.92, u)) : inside([mix(14.6, 14, u), mix(58, 58.8, u), -15.6], aim, mix(0.66, 0.84, u))
     } },
-    // The second one.
-    { run: 'climb', from: SHORT - 58, to: UP - 14, eye: (_t, _k, shape) => (upright(shape) ? inside([-10.2, 58.4, -23], [-3.6, 56.6, -9], 1.2) : inside([-10.6, 58, -22.8], [-3.4, 56.8, -8], 1.05)) },
+    // The second one. By a hand; down past a storey; and up again.
+    { run: 'climb', from: SHORT - 46, to: UP - 12, eye: (t, k, shape) => {
+      const aim = mix3([-4.6, 55.6, -10.6], near(k, t, 7), 0.5)
+      return upright(shape) ? inside([-10.6, 55.4, -22.6], aim, 1.06) : inside([-10.8, 55.2, -22.2], aim, 0.9)
+    } },
     // They are of one mind.
-    { run: 'climb', from: UP - 14, to: UP + 34, eye: (_t, _k, shape) => (upright(shape) ? inside([-14.6, 60.6, -11.4], [-9.2, 60.4, -3.4], 0.7) : inside([-14.6, 60.6, -11.4], [-9.2, 60.4, -3.4], 0.55)) },
-    { run: 'climb', from: UP + 34, to: UP + 160, eye: (_t, _k, shape) => (upright(shape) ? inside([-0.6, 59, -20], [3, 59.4, -12.3], 0.7) : inside([-0.6, 59, -19.6], [2.4, 59.4, -12.3], 0.6)) },
+    { run: 'climb', from: UP - 12, to: UP + 36, eye: (_t, _k, shape) => (upright(shape) ? inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.68) : inside([-14.6, 60.6, -11.4], [-9.2, 60.5, -3.4], 0.52)) },
+    // He looks at it; and at you.
+    { run: 'climb', from: UP + 36, to: UP + 158, eye: (_t, _k, shape) => (upright(shape) ? inside([-0.6, 59.1, -20.4], [3, 59.1, -12.3], 0.7) : inside([-0.6, 59.1, -19.8], [2.4, 59.1, -12.3], 0.62)) },
   ],
 }
-void MARKS, void BOING
