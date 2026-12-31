@@ -56,7 +56,7 @@ export interface Directed {
 }
 
 /** Pictures of the card of C (card.ts), from the one in which he comes down on the title to the one in which the address has been read. */
-const CARD = { from: 50, to: 134 }
+const CARD = { from: 50, to: 160 }
 
 /** Takes of one run that follow each other in time: whoever hears it hears one run (noise/ear.ts), and it is told once. */
 interface Part { film: Film; /** Which picture of the whole its first one would be, and which is the first of it that one sees. */ at: number; from: number }
