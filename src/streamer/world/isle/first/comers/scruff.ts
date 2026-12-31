@@ -17,6 +17,7 @@ import { DOWN, go, press } from '../../cursor/hand'
 import { drawTag } from '../../cursor/menu'
 import { speaker } from '../../pile'
 import { storyOf } from '../../story/story'
+import { firstOf, type First } from '../state'
 import type { Comer, ComerKind } from '../comers'
 import { onALine } from '../../lines/plays'
 import { byHim, flat, isFree } from '../feet'
@@ -47,6 +48,19 @@ const idles = (s: State): boolean => {
 }
 /** So near to where somebody on his hats wants to be, in metres. */
 const DELIVERS = 130
+/** He has come out of the sea and fallen back into it, so often within so many ticks: under the cliff by the race track that went on for seventy-seven seconds (a player, 2026-12-31).
+ * Whoever only swims, or rolls in and out of it on a beach, is where he wants to be: he has to have been so many metres over it. */
+const DIPS = { many: 3, within: 60 * 50, dry: 24, high: 1.4 }
+type Dips = NonNullable<First['dips']>
+export function dips(s: State, had: Dips = { at: [], dry: 0, sea: 0, high: 0 }): Dips {
+  if (s.ride.kind !== 'wheel') return had
+  const { at, wet } = s.ride
+  if (wet <= 0.4) return { ...had, dry: had.dry + 1, high: Math.max(had.high, at[1] - had.sea) }
+  const again = had.dry > DIPS.dry && had.high > DIPS.high
+  return { at: again ? [...had.at.filter((t) => s.tick - t < DIPS.within), s.tick] : had.at, dry: 0, sea: at[1], high: 0 }
+}
+export const drowns = (s: State, had: Dips | undefined): boolean =>
+  !!had && had.at.length >= DIPS.many && s.tick - had.at[had.at.length - DIPS.many]! < DIPS.within && idles(s) && isFreeOrSwims(s) && (s.ride as Wheel).wet > 0.4
 /** Whoever holds a key to the side knows where he wants to go. */
 export function lostAt(s: State, w: World, { steered, lifted }: { steered: number; lifted: number }): boolean {
   if (!idles(s) || !isFreeOrSwims(s) || s.place === 'coast' || s.place === 'heap' || s.tick - lifted < 60 * 20) return false
@@ -58,11 +72,16 @@ export function lostAt(s: State, w: World, { steered, lifted }: { steered: numbe
   if (Math.hypot(r.at[0], r.at[2]) < 120 || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
   return r.wet > 0.5 ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)
 }
+/** On the way up, farther than its first slope, he keeps S down: for so many ticks, and it sets him down on the ring road. There was no way off the mountain but over the top, and somebody who had only held W had been led up it a second
+ * time ("I do not want up now, I want to see the other side of the land", 2026-12-31). The mat takes him up again to where he was. */
+const BACKS = 114, HIGH = 24
+export const wantsBack = (s: State): boolean => s.input.drive < 0 && s.place === 'heap' && isFree(s) && !s.inside && (locate(s.ride.at, 9)?.d ?? 0) > HIGH
+const down = (s: State): boolean => (firstOf(s)?.backs ?? 0) > BACKS
 /** On the mountain it has something to do for him: over the spot, or up to where he was. */
 export function helps(s: State): boolean {
   // Nor while he has it in his own hand (isle/finale).
   if (!idles(s) || cursorOf(s)!.hand || !isFree(s) || s.ride.air || storyOf(s)?.show) return false
-  return !!asks(s) || (offers(s) && flat(MAT.at, s.ride.at) < MAT.near)
+  return down(s) || !!asks(s) || (offers(s) && flat(MAT.at, s.ride.at) < MAT.near)
 }
 /** The doormat (places/heap/mat.ts): half of it along x and z; at its upper end the arrow waits, where whoever stands on it sees it; from so near it waits over it, and so far off or so far up the road it has waited in vain. */
 const MAT = { at: [12.2, 7.3, 95.1] as V3, half: [8.6, 3] as const, waits: [17.6, 12.7, 92] as V3, near: 24, gone: 38, past: 38 }
@@ -117,8 +136,9 @@ function waits(c: Comer, s: State): boolean {
 export const scruff: ComerKind = {
   can: () => true,
   begin(c, s) {
-    const over = s.place === 'heap' ? asks(s) : null
-    if (!over && offers(s) && flat(MAT.at, s.ride.at) < MAT.near) {
+    const out = down(s), over = s.place === 'heap' && !out ? asks(s) : null
+    if (out) c.out = true
+    if (!out && !over && offers(s) && flat(MAT.at, s.ride.at) < MAT.near) {
       Object.assign(c, { does: 'waits', m: 0 })
       return go(cursorOf(s)!, s, MAT.waits, DOWN)
     }
@@ -188,6 +208,13 @@ export const scruff: ComerKind = {
     return false
   },
   draw(c, sink, s, shot) {
+    // What it does with him then: as it is written there where one has a trash.
+    if (c.out && s.held === SCRUFF) {
+      const { at } = cursorOf(s)!, o: V3 = [at[0], at[1] + 3.4, at[2]]
+      sign.clear()
+      drawTag(sign, [0, 0, 0], [shot.at[0] - o[0], 0, shot.at[2] - o[2]], 'Take Out', Math.min(secs(c, s) * 3, 1), 9)
+      return stamp(sink, sign, turned(o, 0), 1.6)
+    }
     if (c.does !== 'waits') return
     // The mat is marked, as something one can drop a thing on; and what happens then stands over it.
     const t = secs(c, s), [x, y, z] = MAT.at

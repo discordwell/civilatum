@@ -13,6 +13,7 @@ import type { Input, State, V3 } from '../../types'
 import { BALL, flat, meets, trackOf } from './ball'
 import { ballAt, BEETLE, beetleOf } from './beetle'
 import { climbOf, TOP } from './gate'
+import { padOf } from './pad'
 import type { Sheets } from './sheets'
 import { TAPE } from './tape'
 import { ACTS, actAt, halfAt, refereeOf } from './way/acts'
@@ -401,4 +402,14 @@ describe('the Heap', () => {
     expect(s.held).toBeNull()
     expect(s.moments.some((m) => m.kind === 'pop')).toBe(true)
   })
+})
+
+// Before the edge of the mouse pad the arrow on the great screen still goes with him, and hopped over "Empty Trash" and pressed nothing (a player, 2026-12-31).
+it('presses what the arrow is on wherever it goes with him, and nothing where it does not', () => {
+  const asked = (z: number): string | undefined => {
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [5.5, w.solid.under(5.5, 12, z)!.y, z], yaw: Math.PI / 2 } })
+    for (let i = 0; i < 160; i++) step(w, s, { jump: i > 20 && i < 40 })
+    return padOf(s)?.trash.does
+  }
+  expect([-86, -89, -94].map(asked)).toEqual(['asks', 'asks', 'open'])
 })

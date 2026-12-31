@@ -1,6 +1,6 @@
 import { kraft } from '../../things/packing'
 import { STUFF } from '../../types'
-import { add, atIn, ball, box, cross, hex, mul, Sink, stamp, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
+import { add, atIn, ball, box, cross, hex, mul, Sink, smooth, stamp, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
 import { wagonWheel } from '../../../roll/props'
 import { block } from '../../../roll/props/kit'
 import { flamingo } from '../../cast'
@@ -12,7 +12,7 @@ import { bear, bearing } from './shape'
 import { roadAt } from './strata'
 import { onTrack } from './ball'
 import { gustOf } from './way/gusts'
-import { beside, ROUTE, yawOf } from './way/route'
+import { beside, locate, ROUTE, yawOf } from './way/route'
 
 // One thing in each layer that has noticed him: a carton that looks out, a wheel that keeps his company for a while, a sign that
 // points at him, two dozen heads that turn at once, a kicker, a suitcase that thinks it is a small dog.
@@ -56,7 +56,7 @@ const spokes = part((s) => wagonWheel(s))
 /** Sets them down, and says where: x, z, and how much room each takes. */
 export function life(site: Site): [number, number, number][] {
   const box_ = at(site, 27, -8.4, -0.3)
-  const sign = at(site, 82, -5.6)
+  const sign = at(site, 82, -5.6), goes = beside((locate(sign)?.d ?? 0) + 15, 0)
   const birds = Array.from({ length: 24 }, (_, i) => {
     const b = 101 + (i % 8) * 2.9 + (site.dice() - 0.5) * 1.6
     const row = Math.floor(i / 8)
@@ -121,7 +121,7 @@ export function life(site: Site): [number, number, number][] {
       const spin = turned([0, 0, 0], 0, 0, -me.wheel.far / 1.25)
       const f = within(turned([o[0], o[1] + 1.25 * Math.cos(over) + 0.12, o[2]], yaw, over), spin)
       stamp(sink, spokes(), { ...f, o: add(f.o, f.y, -1.2 * 1.04) }, 1.04)
-      points(sink, sign, along(82), p, s.tick)
+      points(sink, sign, along(82), goes, p, s.tick)
       const up = s.fall ? s.ride.yaw : along(bearing(p[0], p[2]))
       const go: V3 = [Math.cos(up), 0, -Math.sin(up)]
       for (const [i, bird] of birds.entries()) {
@@ -178,8 +178,9 @@ function peek(s: Sink, f: Frame, lid: number, him: V3): void {
   }
 }
 
-/** A road sign with one arrow, and that is meant for him. */
-function points(s: Sink, o: V3, up: number, him: V3, tick: number): void {
+/** A road sign with one arrow, and that is meant for him. From afar it is a proper one, and says where the road goes on, to `on`: it had pointed at him from the beginning, and somebody new who believed
+ * it rolled over the edge (a player, 2026-12-31). */
+function points(s: Sink, o: V3, up: number, on: V3, him: V3, tick: number): void {
   // It faces down the road, to whoever comes.
   const f = turned([o[0], o[1] - 0.3, o[2]], up - Math.PI / 2)
   const K = 1.45
@@ -189,8 +190,11 @@ function points(s: Sink, o: V3, up: number, him: V3, tick: number): void {
   const plate = within(g, d)
   block(s, plate, [1.12 * K, 1.12 * K, 0.1], ink, 0.12)
   block(s, { ...plate, o: atIn(g, [0, 0, 0.06]) }, [1.02 * K, 1.02 * K, 0.08], gold, 0.1)
-  const v = sub([him[0], him[1] + 1.6, him[2]], g.o)
-  const a = Math.atan2(v[0] * g.y[0] + v[1] * g.y[1] + v[2] * g.y[2], v[0] * g.x[0] + v[1] * g.x[1] + v[2] * g.x[2]) + Math.sin(tick * 0.4) * 0.02
+  const v = sub([him[0], him[1] + 1.6, him[2]], g.o), way = sub(on, g.o), k = smooth((13 - Math.hypot(v[0], v[2])) / 6)
+  const onto = Math.atan2(v[0] * g.y[0] + v[1] * g.y[1] + v[2] * g.y[2], v[0] * g.x[0] + v[1] * g.x[1] + v[2] * g.x[2])
+  // On such a sign up is straight on.
+  const road = Math.atan2(Math.max(0.1, -way[0] * g.z[0] - way[2] * g.z[2]), way[0] * g.x[0] + way[2] * g.x[2])
+  const a = road + wrap(onto - road) * k + Math.sin(tick * 0.4) * 0.02 * k
   const [c, n] = [Math.cos(a), Math.sin(a)]
   const q = (x: number, y: number): V3 => atIn(g, [(x * c - y * n) * K, (x * n + y * c) * K, 0.17])
   s.quad(q(-0.78, -0.15), q(0.18, -0.15), q(0.18, 0.15), q(-0.78, 0.15), g.z, ink, 3)

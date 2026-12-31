@@ -6,16 +6,18 @@ import { secs } from '../cursor/state'
 import { finaleOf } from './state'
 
 /** Seconds somebody does nothing until he is shown a key. */
-const WAITS = { goes: 6, his: 3.5, click: 2.2 }
+const WAITS = { goes: 2.5, his: 3.5, click: 0.7 }
 
 /** Keys under him, and no word: on its back, for whoever does nothing or has been thrown off, the one that would keep him on now; and once it is his, for whoever has not tried yet, those that move it. */
 export function FinaleKeys({ s, shot }: { s: State; shot: Shot }) {
   const me = finaleOf(s)
   if (!me || s.auto || (shot.w < 420 && hands() === 'keys')) return null
   // Nobody has told him how to be set down, and how to call it: as long as he has not found out he is shown, for some seconds. Held, not tapped.
-  const t = secs(s, me.tick), calls = me.own && me.shown && !me.knows && !s.fall && (me.phase ? me.phase === 'flies' && t > 7 && t < 15 : !s.held && t > 1 && t < 9)
+  // Down with S, as soon as he flies so slowly that he may want to.
+  const t = secs(s, me.tick), down = me.own && me.phase === 'flies' && !me.sat && !me.knows && t > 4 && Math.abs(me.fly.v) < 16
+  const calls = down || (me.own && me.shown && !me.knows && !s.fall && !me.phase && !s.held && t > 1 && t < 9)
   const caps = ((): ReactNode => {
-    if (calls) return <Cap k="E" />
+    if (calls) return <Cap k={down ? 'S' : 'E'} />
     if (!me.phase) return null
     // Before the window, whoever stands there and does not know that he may go.
     if (me.phase === 'climb') return !me.moved && !me.ups && secs(s, me.open) > WAITS.goes ? <Cap k="W" /> : null

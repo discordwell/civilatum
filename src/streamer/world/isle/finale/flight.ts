@@ -26,6 +26,8 @@ const HIGH = { low: 8.5, fast: 44, holds: 17 }
 const TURNS = 1.55
 /** The tip of it goes down to the ground and is up again: seconds. */
 export const DIP = { down: 0.12, up: 0.42 }
+/** So many seconds he may fly about before he has pressed the button; then it takes him there, turning so fast. Somebody had flown over the island for two minutes and tried every key (2026-12-31). */
+const BRINGS = { after: 20, turns: 1.2 }
 /** So near the button the tip has to be, in metres, and the button is what it points at. */
 const NEAR = 9
 
@@ -85,12 +87,16 @@ function lies(me: Finale, s: State, w: World): Deck {
 }
 
 export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
-  const f = me.fly, r = s.ride as Wheel, { drive, lean, squeak } = s.input
+  const f = me.fly, r = s.ride as Wheel, brings = !me.own && !me.on && secs(s, me.tick) > BRINGS.after, { drive, lean, squeak } = brings ? { ...s.input, drive: 1, lean: 0 } : s.input
   // As he rides on the ground at a fifth of that. On the way to the button it takes its time where that is: it was over it and past it in half a second.
   const near = me.own ? 1e9 : offButton({ at: f.at, yaw: f.yaw, pitch: 0, roll: 0, size: SIZE, press: 0 }), ahead = Math.cos(f.yaw) * (TOP[0] - f.at[0]) - Math.sin(f.yaw) * (TOP[2] - f.at[2]) > 40
-  const most = me.on ? 5 : ahead ? Math.min(GOES.most, 7 + near * 0.6) : GOES.most
+  const beside = wrap(Math.atan2(f.at[2] - TOP[2], TOP[0] - f.at[0]) - f.yaw)
+  // It points at the button from forty metres off. So whoever is brought there from nearer flies on first, then it turns round slowly, and then it goes there: else it went round and round over it.
+  const away = flat(f.at, TOP), off = brings && Math.abs(beside) > 0.5 ? (away < 64 ? 'on' : 'round') : null
+  const most = me.on ? 5 : off === 'on' ? 24 : off ? 9 : brings ? clamp(away * 0.5, 7, GOES.most) : ahead ? Math.min(GOES.most, 7 + near * 0.6) : GOES.most
   if (drive || lean) me.moved = true
-  const want = drive > 0 ? most * drive : GOES.back * drive, slow = drive === 0 || want * f.v < 0 || Math.abs(want) < Math.abs(f.v)
+  // Once it is his S stops it, and whoever keeps it down is set down (below): it does not fly backwards then.
+  const want = drive > 0 ? most * drive : me.own ? 0 : GOES.back * drive, slow = drive === 0 || want * f.v < 0 || Math.abs(want) < Math.abs(f.v)
   f.v += clamp(want - f.v, -GOES.most / (slow ? GOES.stops : GOES.soon) / 60, GOES.most / (slow ? GOES.stops : GOES.soon) / 60)
   r.v = (Math.abs(f.v) / GOES.most) * 10
   shifts(r, lean)
@@ -104,8 +110,8 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   const turned = (clamp(r.lean / byV(LEAN.edge, 8), -1, 1) * 0.75 + r.shift * 0.5) * TURNS
   f.yaw = wrap(f.yaw - turned / 60)
   // And whoever holds W and nothing else is led to it, as on every road (ride/pull.ts).
-  const beside = wrap(Math.atan2(f.at[2] - TOP[2], TOP[0] - f.at[0]) - f.yaw)
-  if (!me.own && ahead && drive > 0 && !lean && Math.abs(beside) < 0.9) f.yaw = wrap(f.yaw + clamp(beside * 1.6, -0.5, 0.5) / 60)
+  if (brings && off !== 'on') f.yaw = wrap(f.yaw + clamp(beside * 1.8, -BRINGS.turns, BRINGS.turns) / 60)
+  else if (!me.own && ahead && drive > 0 && !lean && Math.abs(beside) < 0.9) f.yaw = wrap(f.yaw + clamp(beside * 1.6, -0.5, 0.5) / 60)
   // Never over the end of the world.
   const rim = w.map.half - 26, on: V3 = [Math.cos(f.yaw) * f.v, 0, -Math.sin(f.yaw) * f.v]
   const x = clamp(f.at[0] + on[0] / 60, -rim, rim), z = clamp(f.at[2] + on[2] / 60, -rim, rim)
@@ -129,9 +135,12 @@ export function stepFlies(me: Finale, c: Cursor, s: State, w: World): void {
   if (me.done || me.phase !== 'flies') return
   hand(me, c, s, w, { ...d, at: f.at }, aims)
   if (!me.own) return
-  me.calls = squeak ? me.calls + 1 : 0
+  // Down he gets by standing still in the air and keeping S down, or by the same long squeak that has called it.
+  const sinks = drive < 0 && Math.abs(f.v) < 1.5
+  me.calls = squeak || sinks ? me.calls + 1 : 0
   if (me.calls === CALLS && !me.has) {
-    me.knows = true
+    if (sinks) me.sat = true
+    else me.knows = true
     lands(me, w, s)
   }
 }

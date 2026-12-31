@@ -106,7 +106,7 @@ function sees(w: World, s: State, { at }: Eye): boolean {
 }
 const inBox = ({ at, half }: Lens, p: V3): boolean => Math.abs(p[0] - at[0]) <= half[0] && Math.abs(p[1] - at[1]) <= half[1] && Math.abs(p[2] - at[2]) <= half[2]
 /** He is in its picture, and not just at the edge of it. */
-function shows({ at, aim, wide }: Eye, him: V3, shape: number): boolean {
+export function shows({ at, aim, wide }: Eye, him: V3, shape: number): boolean {
   const [f, d] = [sub(aim, at), sub(him, at)], flat = Math.hypot(f[0], f[2]) || 1, long = Math.hypot(...f) || 1
   const far = (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / long, across = (d[2] * f[0] - d[0] * f[2]) / flat
   const over = (d[1] * flat - (f[1] * (d[0] * f[0] + d[2] * f[2])) / flat) / long, half = far * Math.tan(wide / 2) * 0.88
