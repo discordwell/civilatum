@@ -58,11 +58,11 @@ export const fit = (angle: number, shape: number): number => 2 * Math.atan(Math.
 /** The eye of a place in a window of this shape: and where that is still too narrow for him, it turns to him. */
 const fitted = (e: Eye, on: V3, shape: number): Eye => (shape >= 1.5 ? e : turned({ ...e, wide: fit(e.wide, shape) }, on, shape, INSIDE))
 /** It turns to him just so far that he is no farther from the middle of the picture than `inside` (1 is its edge). */
-function turned(e: Eye, on: V3, shape: number, inside: number): Eye {
+function turned(e: Eye, on: V3, shape: number, inside: number, always = false): Eye {
   const [aim, him] = [sub(e.aim, e.at), sub(on, e.at)]
   const off = wrap(Math.atan2(him[2], him[0]) - Math.atan2(aim[2], aim[0]))
   // Whom one would not see in a wide window either is not what it is about.
-  if (Math.abs(off) > Math.atan(Math.tan(e.wide / 2) * 1.78)) return e
+  if (!always && Math.abs(off) > Math.atan(Math.tan(e.wide / 2) * 1.78)) return e
   const most = Math.atan(Math.tan(e.wide / 2) * shape * inside)
   const by = off - clamp(off, -most, most)
   if (!by) return e
@@ -164,7 +164,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   const k = 1 - u * u * (3 - 2 * u)
   const goes = k ? { ...to, at: off.round ? around(to.at, where(s), off.at[1], off.round, k) : add(to.at, off.at, k), aim: add(to.aim, off.aim, k), up: add(to.up, off.up, k), wide: to.wide + off.wide * k } : to
   // Whoever falls just then is in it all the way there, however close the eye is that waits for him.
-  const eye = k && s.fall ? turned(goes, where(s), shape, INSIDE) : goes
+  const eye = k && s.fall ? turned(goes, where(s), shape, INSIDE, true) : goes
   // Small from the first picture on, as somebody finds him who has only just come: then it has closed already.
   const his = (rides(s) || (s.fall && now && now.lens !== 'game' && s.ride.kind === 'wheel')) && !eye.both && !eye.still && (eye.near || (now && now.lens !== 'game')) ? shareOf(eye, s) : null
   const small = his === null ? 0 : fresh ? (his < FRAME.small ? SMALL + CLOSES : 0) : clamp(was.small + (his < FRAME.small ? 1 : his > leastOf(shape) ? -1 : 0) * gone * DT, 0, SMALL + CLOSES)
