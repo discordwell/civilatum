@@ -20,6 +20,8 @@ export interface Bell {
   size?: number
   /** It hangs on somebody who moves: where it is now, and which way he looks. */
   on?(s: State): { at: V3; yaw: number } | null
+  /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts */
+  by?(s: State): V3
 }
 /** `rang`: the tick at which it rang last, 0 never; how it swings, in radians, and how fast. */
 export interface BellMe { rang: number; swing: number; v: number }
@@ -35,14 +37,14 @@ function draw(sink: Sink, at: V3, size: number, swing: number): void {
   tube(sink, SHAPE.map(([y, r]) => ring(y, r)), { c: BRASS, stuff: ALP.brass, segs: 20 })
   tube(sink, [ring(1.2, 0.07), ring(2.15, 0.08), ring(2.25, 0.2), ring(2.5, 0.2)], { c: IRON, stuff: ALP.iron, segs: 8 })
 }
-export function bell(site: Site, { id, at, note, size = 2.2, on }: Bell): void {
+export function bell(site: Site, { id, at, note, size = 2.2, on, by }: Bell): void {
   const now = (s: State): V3 => on?.(s)?.at ?? at
   site.actor<BellMe>({
     id: BELLS + id, at, wakes: 260, seen: 420,
     begin: () => ({ rang: 0, swing: 0, v: 0 }),
     step(me, s) {
-      const o = now(s), far = Math.hypot(...sub(add(s.ride.at, [0, 1, 0], 2), add(o, [0, 1, 0], -size * 0.6)))
-      if (far < REACH + size * 0.4 && !s.fall && (!me.rang || s.tick - me.rang > 90)) {
+      const o = now(s), from = by?.(s), far = from ? Math.hypot(...sub(s.ride.at, from)) : Math.hypot(...sub(add(s.ride.at, [0, 1, 0], 2), add(o, [0, 1, 0], -size * 0.6)))
+      if (far < REACH + (from ? 0 : size * 0.4) && !s.fall && (!me.rang || s.tick - me.rang > 90)) {
         me.rang = s.tick
         me.v += 5
         say(s, 'bell', 3, o, note, id)

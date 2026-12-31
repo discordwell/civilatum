@@ -1,240 +1,223 @@
-import { add, atIn, clamp, dot, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { blink } from '../../cast/craft/alive'
-import { type Lump, type Sheet } from '../../cast/craft/clay'
-import { elbowOf, figure, show, type Figure, type Mien, type Skin } from '../../cast/craft/figure'
-import type { Leaf } from '../../cast/craft/plant'
-import { at } from '../../cast/paint'
-import { aimed, eyeOf, hinge, opens, spun, type Eye } from './eyes'
+import { add, clamp, dice, hex, sub, turned, unit, type V3 } from '../../../deadwatch/ending/mesh'
+import { soft } from '../../fx/memory'
+import { rise } from '../../land/noise'
+import { throwHim } from '../../ride/fling'
+import { lastSaid, say } from '../../ride/moments'
+import { wrap } from '../../ride/tuning'
+import type { Actor, Body, State, World } from '../../types'
+import { COCK, drawHen, HEAD_AT, type Dress, type HenPose } from './shapes/hen'
 
-// Hens, and a cock. They are what is left of the dinosaurs, 6.7 metres high, and they know it. They look along +x, the origin is the ground between their feet. Every feather is one: with a shaft, at its own angle,
-// over the next one; on the neck they are narrow, on the back broad, the wing is folded in three storeys. Hen and cock have the same bones and are made by the same hand (`bird`).
+// Three hens and a cock. Each hen has a temper: one is greedy, one is a coward, one is mad. What they look like is in shapes/hen.ts.
+//
+//   site.actor(hen({ id: 'white', at, yaw, temper: 'greedy', dress: 'white', range: 30 }))      she never goes farther than that from `at`
+//   site.actor(cock({ at, yaw }))                                                               he stands where he is put
+//   grain(s, 480)                                                                               he has grain on his wheel for so many ticks, and they know it
+//
+// They walk as hens do: the head stays where it is in the air, the body goes on under it, and then the head comes after.
 
-type Bone = 'body' | 'neck1' | 'neck2' | 'head' | 'jaw' | 'comb' | 'wattleR' | 'wattleL' | 'lidR' | 'lidL' | 'wingR' | 'wingL' | 'tail' | 'legR' | 'legL' | 'shankR' | 'shankL' | 'footR' | 'footL' | 'toesR' | 'toesL'
-type Paint = 'main' | 'lace' | 'spot' | 'neck' | 'tail' | 'red' | 'beak' | 'leg' | 'iris' | 'rim'
-type S = Skin<Bone, Paint>
-type L = Lump<Bone>
-const none: V3 = [0, 0, 0]
-const smooth = (v: number): number => { const u = clamp(v); return u * u * (3 - 2 * u) }
-const both = <T>(f: (k: 1 | -1) => T[]): T[] => [...f(1), ...f(-1)]
-
-const BASE: V3 = [1.3, 4.2, 0], MID: V3 = [1.78, 4.9, 0], HEAD: V3 = [2.12, 5.62, 0], WING: V3 = [1.05, 4.05, 1.12], TAIL: V3 = [-1.85, 4.35, 0], HIP: V3 = [-0.1, 2.55, 0.62]
-const REST: Record<Bone, V3> = {
-  body: [0, 3.3, 0], neck1: BASE, neck2: MID, head: HEAD, jaw: [2.55, 5.62, 0], comb: [2.35, 6.12, 0], wattleR: [2.68, 5.42, 0.12], wattleL: [2.68, 5.42, -0.12], lidR: none, lidL: none, wingR: WING, wingL: [WING[0], WING[1], -WING[2]], tail: TAIL,
-  legR: none, legL: none, shankR: none, shankL: none, footR: none, footL: none, toesR: none, toesL: none,
+export type Temper = 'greedy' | 'coward' | 'mad'
+export interface HenLives { id: string; at: V3; yaw: number; temper: Temper; dress: Dress; range?: number }
+type Does = 'stands' | 'walks' | 'looks' | 'pecks' | 'scratches' | 'bathes' | 'chases' | 'forgets' | 'flees'
+interface Me {
+  at: [number, number, number]; yaw: number; v: number
+  does: Does; since: number; till: number
+  /** Where she wants to, and where in the air her head is, on its way or there. */
+  to: [number, number]; head: [number, number, number]; goes: boolean
+  /** Her step, 0 to 1; how long it is; with which eye she looks, and how her head is turned. */
+  step: number; long: number; eye: 1 | -1; turn: number; nod: number; tilt: number
+  /** The tick until which she has had enough of him; her wings; how often she has pecked. */
+  calm: number; wings: number; pecks: number
 }
-const EYE = (k: 1 | -1): Eye => ({ at: [2.42, 5.82, 0.29 * k], r: 0.185, out: [0.34, 0.04, k], corner: [1, 0.12, 0], high: 0.52, low: 0.5 })
-REST.lidR = EYE(1).at
-REST.lidL = EYE(-1).at
-const UP: V3 = [0, 1, 0]
+const GRAIN = 'alp.grain'
+/** He has grain on his wheel, for so many ticks from now. */
+export const grain = (s: State, ticks = 480): void => void (s.cast[GRAIN] = { till: s.tick + ticks })
+export const hasGrain = (s: State): boolean => ((s.cast[GRAIN] as { till: number } | undefined)?.till ?? -1) > s.tick
 
-interface Kind {
-  id: string
-  cock: boolean
-  paints: Record<Paint, number>
+const DT = 1 / 60
+/** How far each sees him coming, with grain and without, how fast she runs, and what she does when nothing else is on. */
+const TEMPERS: Record<Temper, { grain: number; near: number; runs: number; likes: readonly Does[] }> = {
+  greedy: { grain: 44, near: 5.5, runs: 9.6, likes: ['pecks', 'walks', 'pecks', 'scratches', 'looks', 'walks'] },
+  coward: { grain: 26, near: 0, runs: 9.2, likes: ['stands', 'looks', 'walks', 'pecks', 'bathes', 'looks'] },
+  mad: { grain: 38, near: 11, runs: 10.4, likes: ['walks', 'looks', 'chases', 'scratches', 'bathes', 'walks', 'stands'] },
 }
+const CHASE = 480
+const LASTS: Record<Does, readonly [number, number]> = { stands: [70, 160], walks: [120, 320], looks: [150, 260], pecks: [110, 200], scratches: [150, 190], bathes: [320, 520], chases: [CHASE, CHASE], forgets: [130, 130], flees: [130, 190] }
+/** Where her head is as she stands there. */
+const headRest = (me: Me, ahead = 0, up = 0): [number, number, number] => { const c = Math.cos(me.yaw), n = Math.sin(me.yaw), x = HEAD_AT[0] + ahead; return [me.at[0] + c * x, me.at[1] + HEAD_AT[1] + up, me.at[2] - n * x] }
+const ground = (w: World, x: number, y: number, z: number): number => w.solid.under(x, y + 2.4, z)?.y ?? y
 
-const trunk = (cock: boolean): L[] => [
-  { at: [-0.2, 3.4, 0], r: [2, 1.36, 1.3], turn: [0, 0, 0.08] },
-  // The breast goes before her.
-  { at: [0.95, 3.3, 0], r: [1.2, cock ? 1.5 : 1.32, 1.12], soft: 0.5 },
-  { at: [-1.35, 3.95, 0], r: [1.15, 0.86, 0.86], turn: [0, 0, -0.55], soft: 0.5 },
-  { at: BASE, to: MID, r: 0.84, thin: 0.6, bone: 'neck1', soft: 0.55 },
-  { at: MID, to: HEAD, r: 0.6, thin: 0.44, bone: 'neck2', soft: 0.3 },
-  { at: [2.2, 5.74, 0], r: [0.46, 0.42, 0.37], bone: 'head', soft: 0.2 },
-]
-/** How they lie: down the neck, round the breast, and back to the tail. */
-const lies = (p: V3): V3 => {
-  const neck = smooth((p[1] - 3.9) / 0.7) * smooth((p[0] - 0.4) / 0.7), breast = smooth((p[0] - 0.3) / 1.1)
-  return [-1 + 0.35 * neck, -0.12 - 1.5 * neck - 1.1 * breast * (1 - neck) - 0.12 * Math.abs(p[2]), 0]
-}
-/** What the wing covers has no feathers of its own. */
-const under = (p: V3, n: V3): boolean => Math.abs(p[2]) > 1 && p[1] > 3.62 && p[1] < 4.15 && p[0] > -0.9 && p[0] < 0.9 && n[1] < 0.6
-const isNeck = (p: V3): number => smooth((p[1] - 4.15) / 0.6) * smooth((p[0] - 0.7) / 0.5)
-
-/** One long feather, from its root to its tip, bent by `sag` along `down`. */
-const quill = (from: V3, to: V3, out: V3, wide: number, sag = 0, down: V3 = [0, -1, 0], leaf: readonly number[] = [0.5, 0.86, 1, 0.92, 0.42]): Leaf => ({
-  path: (t) => add(add(from, sub(to, from), t), down, sag * Math.sin(t * Math.PI * 0.62)), out, wide, leaf, shaft: true, root: 0.62, round: 0.3,
-})
-const wing = (k: 1 | -1, cock: boolean): S[] => {
-  const w = `wing${k > 0 ? 'R' : 'L'}` as Bone, z = (v: number): number => v * k, side = (y = 0): V3 => unit([-0.05, 0.25 + y, k])
-  // Lowest and farthest back what flies: six that look out at the end, nine that make the lower edge; then two rows over their roots.
-  const flight = Array.from({ length: 6 }, (_, i) => quill([-0.6 - i * 0.05, 3.42 + i * 0.03, z(1.2 - i * 0.02)], [-2.45 - i * 0.07, 3.55 + i * 0.085, z(0.72 - i * 0.03)], side(0.1), 0.17, -0.08))
-  const arm = Array.from({ length: 9 }, (_, i) => { const u = i / 8; return quill([0.62 - u * 0.95, 3.5 + u * 0.3, z(1.3 + 0.03 * Math.sin(i * 2.4) - 0.015 * i)], [-0.75 - u * 1.38, 3.02 + u * 0.82, z(1.24 - u * 0.36)], side(0.02 * i), 0.29, 0.1) })
-  const rows = [0, 1].flatMap((r) => Array.from({ length: 8 }, (_, i) => { const u = i / 7; return quill([0.86 - u * 1.05, 3.72 + r * 0.24 + u * 0.13, z(1.33 + r * 0.02)], [0.02 - u * 1.25 + r * 0.16, 3.34 + r * 0.28 + u * 0.3, z(1.37 - u * 0.14 + r * 0.03)], side(0.1 + 0.05 * r), 0.24 - r * 0.02, 0.05) }))
-  return [
-    { stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: 0.16, leaves: flight },
-    { stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: cock ? 0.1 : 0.2, leaves: arm },
-    { stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: 0.22, leaves: rows },
-    {
-      stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: w, worn: 0.2, soft: 0.25, cell: 0.9,
-      lumps: [{ at: [0.42, 3.98, z(1.13)], r: [0.92, 0.46, 0.24], turn: [0.06 * k, 0.12 * k, -0.14] }, { at: [-0.55, 3.9, z(1.08)], r: [0.95, 0.4, 0.2], turn: [0.16 * k, 0.1 * k, -0.08] }],
-      grows: [{ every: 0.22, way: () => [-1, -0.22, 0], long: 0.46, wide: 0.155, lift: 0.17, curl: 0.12, wild: 0.4, shaft: true, root: 0.62, leaf: [0.6, 1, 0.92, 0.42], where: (p, n) => (n[2] * k > -0.1 ? 1 : 0) }],
+export function hen({ id, at, yaw, temper, dress, range = 30 }: HenLives): Actor<Me> {
+  const t = TEMPERS[temper], seed = [...id].reduce((n, c) => n * 7 + c.charCodeAt(0), 3) % 97
+  const begins = (me: Me, s: State, does: Does, ticks?: number): void => { const [a, b] = LASTS[does]; Object.assign(me, { does, since: s.tick, till: s.tick + (ticks ?? a + dice(s.tick + seed) * (b - a)), pecks: 0 }) }
+  return {
+    id: `hen.${id}`, at, wakes: 150, seen: 420,
+    begin: () => { const me: Me = { at: [...at], yaw, v: 0, does: 'stands', since: 0, till: 60 + seed, to: [at[0], at[2]], head: [0, 0, 0], goes: false, step: 0, long: 0, eye: 1, turn: 0, nod: 0, tilt: 0, calm: 0, wings: 0, pecks: 0 }; me.head = headRest(me); return me },
+    step(me, s, w) {
+      const him = s.fall?.him.at ?? s.ride.at, dx = him[0] - me.at[0], dz = him[2] - me.at[2], far = Math.hypot(dx, dz), level = Math.abs(him[1] - me.at[1]) < 7, bears = wrap(Math.atan2(-dz, dx) - me.yaw), age = s.tick - me.since, roll = dice(s.tick * 1.3 + seed)
+      const strays = Math.hypot(me.at[0] - at[0], me.at[2] - at[2])
+      // What makes her change her mind.
+      if (me.does !== 'chases' && me.does !== 'flees' && s.tick > me.calm && level && !s.fall && strays < range * 1.3) {
+        const wants = hasGrain(s) && far < t.grain && temper !== 'coward'
+        if (temper === 'coward' && far < 8 && Math.abs(s.ride.v) > 1.5) { begins(me, s, 'flees'); say(s, 'hen-shrieks', 2, me.head as V3, 0.8, id) } else if (wants || (temper !== 'coward' && far < t.near)) { begins(me, s, 'chases'); say(s, 'hen-chases', 3, me.head as V3, 1, id) }
+      }
+      if (s.tick >= me.till) {
+        if (me.does === 'chases') { begins(me, s, 'forgets'); me.calm = s.tick + 420 } else {
+          const next = t.likes[Math.floor(roll * t.likes.length)]!
+          // Without grain, and without him, the mad one runs after nothing, and soon has it.
+          begins(me, s, next, next === 'chases' ? 100 : undefined)
+          const a = dice(s.tick + seed * 3) * 6.283, r = range * 0.85 * Math.sqrt(dice(s.tick * 0.7 + seed))
+          me.to = strays > range * 0.7 ? [at[0], at[2]] : [at[0] + Math.cos(a) * r, at[2] + Math.sin(a) * r]
+          if (next === 'looks' && far < 60) say(s, 'hen-wonders', 1, me.head as V3, 0.5, id)
+        }
+      }
+      // How fast, and which way.
+      let v = 0, turns = 0
+      const heads = (to: number, quick: number): void => { turns = clamp(to * 4, -quick, quick) }
+      const toGoal = wrap(Math.atan2(-(me.to[1] - me.at[2]), me.to[0] - me.at[0]) - me.yaw), left = Math.hypot(me.to[0] - me.at[0], me.to[1] - me.at[2])
+      if (me.does === 'walks') { if (left < 1.6) me.till = Math.min(me.till, s.tick + 1); else { v = Math.abs(toGoal) > 0.9 ? 0.7 : 2.5; heads(toGoal, 1.7) } }
+      const hunts = me.does === 'chases' && (hasGrain(s) || far < 34) && level && !s.fall
+      if (me.does === 'chases') {
+        // She aims at where he will be; the mad one overshoots.
+        const lead = clamp(far / 12, 0, 0.7), px = him[0] + Math.cos(s.ride.yaw) * s.ride.v * lead, pz = him[2] - Math.sin(s.ride.yaw) * s.ride.v * lead
+        const aim = hunts ? wrap(Math.atan2(-(pz - me.at[2]), px - me.at[0]) - me.yaw) : toGoal
+        v = age < 14 ? 0 : t.runs * (Math.abs(aim) > 1.4 ? 0.45 : 1)
+        heads(aim + (temper === 'mad' ? 0.35 * Math.sin(s.tick * 0.13) : 0), 3.4)
+        if (hunts && far < 3.6 && age > 30 && Math.abs(bears) < 0.9 && s.ride.kind === 'wheel' && !s.held) {
+          // She has him: one peck at the cheese, and he flies on.
+          const d = unit([dx, 0, dz])
+          throwHim(s, [d[0] * 6.5, 4.4, d[2] * 6.5], true)
+          say(s, 'hen-has-him', 4, me.head as V3, 1, id)
+          begins(me, s, 'pecks', 90)
+          me.calm = s.tick + 360
+        }
+        if (age % 34 === 0) say(s, 'hen-runs', 1, me.head as V3, 0.8, id)
+      }
+      if (me.does === 'flees') { v = t.runs; heads(wrap(bears + Math.PI), 4) }
+      if (me.does === 'forgets' && age === 70) say(s, 'hen-wonders', 2, me.head as V3, 0.7, id)
+      if (strays > range * 1.6) { v = Math.max(v, 3); heads(wrap(Math.atan2(-(at[2] - me.at[2]), at[0] - me.at[0]) - me.yaw), 3) }
+      me.v += clamp(v - me.v, -16 * DT, 11 * DT)
+      me.yaw = wrap(me.yaw + turns * DT)
+      const c = Math.cos(me.yaw), n = Math.sin(me.yaw), go = me.v * DT, x = me.at[0] + c * go, z = me.at[2] - n * go
+      // Not through a wall, and not over an edge.
+      const y = ground(w, x, me.at[1], z), wall = me.v > 0.2 && w.solid.ray([me.at[0], me.at[1] + 2.4, me.at[2]], [me.at[0] + c * 2.6, me.at[1] + 2.4, me.at[2] - n * 2.6])
+      if (Math.abs(y - me.at[1]) < 1.1 && !(wall && Math.abs(wall.n[1]) < 0.6)) me.at = [x, me.at[1] + clamp(y - me.at[1], -0.16, 0.16), z]
+      else { me.v = 0; me.yaw = wrap(me.yaw + 2.2 * DT); if (me.does === 'walks') me.to = [at[0], at[2]] }
+      me.long += ((me.v > 5 ? 4.9 : 2.5) * clamp(me.v / 1.2) - me.long) * 0.16
+      if (me.long > 0.05) { const was = me.step; me.step = (me.step + go / Math.max(1.4, me.long)) % 1; if (Math.floor(was * 2) !== Math.floor(me.step * 2) && far < 40) say(s, me.v > 5 ? 'hen-stamps' : 'hen-steps', 1, me.at, me.v > 5 ? 0.8 : 0.25, id) }
+      // Which eye has him: first one, then she turns her head, and it is the other.
+      const sees = far < 40 && (me.does === 'looks' || me.does === 'stands' || me.does === 'forgets'), slot = Math.floor(age / 62)
+      if (sees && me.does !== 'stands' && age % 62 === 0) me.eye = slot % 2 ? -1 : 1
+      const eyed = sees ? clamp(bears - me.eye * 1.25, -2, 2) : me.does === 'chases' ? clamp(bears, -0.5, 0.5) : 0.2 * Math.sin(s.tick * 0.017 + seed)
+      // A hen does not turn her head, she has turned it.
+      const quick = Math.abs(eyed - me.turn) > 0.35 ? 0.34 : 0.12
+      me.turn += (eyed - me.turn) * quick
+      me.tilt += ((sees ? -me.eye * 0.28 : 0) - me.tilt) * 0.2
+      me.wings += ((me.does === 'flees' ? 0.85 : me.does === 'chases' ? 0.4 : me.does === 'bathes' && age % 90 < 40 ? 0.45 + 0.25 * Math.sin(s.tick * 0.9) : 0) - me.wings) * 0.14
+      hold(me, s)
+      if (me.does === 'pecks' && pecking(age) === 1 && age % 46 === PECK) { say(s, 'hen-pecks', far < 12 ? 2 : 1, me.head as V3, clamp(1.4 - far / 30), id); if (far < 7 && !s.ride.air && !s.fall && s.ride.kind === 'wheel') s.ride.vy = Math.max(s.ride.vy, 1.3) }
+      if (me.does === 'scratches' && age % 26 === 13) say(s, 'hen-scratches', 1, me.at, 0.6, id)
     },
-  ]
-}
-
-const comb = (cock: boolean): Sheet => {
-  const h = cock ? 1.02 : 0.52, w = cock ? 0.86 : 0.6, tips = 5, line: [number, number][] = [[w, -0.12], [w * 0.98, 0.1]]
-  for (let i = 0; i < tips; i++) {
-    const a = w * (0.82 - (1.7 * i) / (tips - 1)), up = h * (0.72 + 0.28 * Math.sin(((i + 0.8) / tips) * Math.PI)), lean = -0.1 * w * (i + 0.4)
-    line.push([a + 0.02 + lean * 0.3, h * 0.36], [a + 0.05 + lean, up], [a - 0.05 + lean, up - 0.02], [a - 0.2 * w + lean * 0.3, h * 0.36])
+    heard(me, s) { if (me.does !== 'chases' && me.does !== 'flees') { begins(me, s, 'looks'); say(s, 'hen-wonders', 1, me.head as V3, 0.8, id) } }, hears: 22,
+    draw(me, sink, s) {
+      const f = turned(me.at, me.yaw), age = s.tick - me.since
+      drawHen(sink, f, poseOf(me, s.tick, dress, seed))
+      if (me.does === 'scratches' || me.does === 'bathes' || me.v > 5) dusts(me, s.tick, me.does === 'bathes' ? 1.5 : 1, age)
+    },
+    body: (me) => bodies(me.at, me.yaw, me.does === 'bathes' ? 1.6 : 0, me.v),
+    hit(me, _i, hard, s) { if (me.does !== 'chases' && hard > 1.5 && s.tick > me.calm) { begins(me, s, temper === 'coward' ? 'flees' : 'chases'); say(s, 'hen-shrieks', 2, me.head as V3, 1, id) } },
+    where: (me) => add(me.at, [0, 3.4, 0]),
   }
-  line.push([-w * 1.16, h * 0.2], [-w * 0.92, -0.1], [0, -0.2])
-  return { at: [cock ? 2.26 : 2.38, cock ? 6.2 : 6.16, 0], out: [0, 0, 1], outline: line, thick: cock ? 0.14 : 0.1, bulge: 0.035 }
 }
-const head = (cock: boolean): S[] => [
-  // Bare and red round her eye, thinning out into feathers.
-  { stuff: 'flesh', paint: 'red', bone: 'head', cell: 0.4, soft: 0.12, worn: 0.12, band: () => 0.045, rough: (p) => 0.012 * Math.sin(p[0] * 31 + p[1] * 9) * Math.sin(p[1] * 37), lumps: both((k) => [{ at: [2.44, 5.8, 0.2 * k], r: [0.3, 0.27, 0.17] }, { at: [2.62, 5.62, 0.13 * k], r: [0.2, 0.2, 0.13] }, { at: [2.12, 5.56, 0.3 * k], r: [0.12, 0.16, 0.07] }]) },
-  ...both((k) => eyeOf<Bone, Paint>(EYE(k), UP, { head: 'head', lid: k > 0 ? 'lidR' : 'lidL', iris: 'iris', white: 'iris', skin: 'red', edge: 'rim', stuff: 'flesh', pupil: 0 })),
-  {
-    stuff: 'hoof', paint: ['beak', 'leg'], bone: 'head', cell: 0.36, soft: 0.1, worn: (p) => 0.5 - 1.4 * (p[0] - 2.7), up: [1, 0, 0],
-    lumps: [{ at: [2.58, 5.78, 0], to: [2.98, 5.72, 0], r: 0.17, thin: 0.11 }, { at: [2.98, 5.71, 0], to: [3.2, 5.55, 0], r: 0.105, thin: 0.03, soft: 0.06 }, { at: [2.9, 5.52, 0], r: [0.5, 0.075, 0.3], turn: [0, 0, -0.1], cut: true, soft: 0.03 },
-      ...both((k) => [{ at: [2.8, 5.83, 0.12 * k], r: [0.07, 0.03, 0.05], cut: true, soft: 0.02 } as L])],
-  },
-  { stuff: 'hoof', paint: ['beak', 'leg'], bone: 'jaw', cell: 0.36, soft: 0.06, worn: 0.3, up: [1, 0, 0], lumps: [{ at: [2.56, 5.58, 0], to: [3.02, 5.55, 0], r: 0.11, thin: 0.035 }] },
-  { stuff: 'flesh', paint: 'red', bone: 'comb', worn: 0.2, band: () => 0.035, warp: (p) => [p[0], p[1], p[2] + (cock ? 0.03 : 0.16) * Math.max(0, p[1] - 6.2) * Math.sin(p[0] * 3.1 + 1) * 1.6], sheet: comb(cock) },
-  { stuff: 'flesh', paint: 'red', bone: 'wattleR', pair: true, cell: 0.32, soft: 0.06, worn: 0.2, band: () => 0.035, lumps: [{ at: [2.67, 5.3 - (cock ? 0.16 : 0), 0.13], r: [0.16, cock ? 0.42 : 0.24, 0.055], turn: [0.2, 0.1, 0.12] }, { at: [2.63, 5.46, 0.11], r: [0.12, 0.12, 0.06] }] },
-]
+/** Which tick of 46 the bill comes down in, and how far it is down at any other. */
+const PECK = 22
+function pecking(age: number): number { const u = age % 46; return u < 12 ? 0 : u < PECK ? ((u - 12) / (PECK - 12)) ** 2 : u < PECK + 4 ? 1 : Math.max(0, 1 - (u - PECK - 4) / 12) }
 
-/** Leg by leg, each made at its own joint: the thigh hangs from the hip, the shank from the hock, the foot from the ankle. */
-const THIGH = 1.28, SHANK = 1.62, SOLE = 0.2
-const legs = (cock: boolean): S[] => [
-  {
-    stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: 'legR', pair: true, table: 'leg', worn: 0.12, cell: 0.9, soft: 0.2, lumps: [{ at: [0, 0.1, 0], to: [0, -THIGH * 0.66, 0], r: 0.62, thin: 0.36 }, { at: [0, -THIGH * 0.66, 0], to: [0, -THIGH - 0.04, 0], r: 0.34, thin: 0.17 }],
-    grows: [{ every: 0.21, way: () => [0, -1, 0], long: (p) => 0.36 + 0.12 * smooth(-p[1]), wide: 0.12, lift: 0.24, curl: 0.14, wild: 0.6, shaft: true, root: 0.66, leaf: [0.6, 1, 0.85, 0.3] }],
-  },
-  {
-    stuff: 'hoof', paint: ['leg', 'beak'], bone: 'shankR', pair: true, table: 'shank', cell: 0.5, soft: 0.06, seam: () => 0.115, worn: 0, round: none, up: [0, -1, 0],
-    lumps: [{ at: [0.02, 0.03, 0], r: [0.2, 0.2, 0.16] }, { at: [0, 0, 0], to: [0, -SHANK, 0], r: 0.135, thin: 0.125 }, { at: [0, -SHANK, 0], r: [0.17, 0.15, 0.17] }, ...(cock ? [{ at: [-0.08, -SHANK * 0.7, 0], to: [-0.46, -SHANK * 0.62, 0], r: 0.085, thin: 0.02 } as L] : [])],
-  },
-  ...[['footR', [[2.75, 0.62, 0.02]]], ['toesR', [[-0.42, 1.05, 0], [0.02, 1.25, 1], [0.5, 1, 2]]]].flatMap(([bone, toes]) => (toes as number[][]).flatMap(([a, long]): S[] => {
-    const d: V3 = [Math.cos(a!), 0, Math.sin(a!)], p = (t: number, y: number): V3 => add(mul(d, long! * t), UP, y)
-    return [
-      { stuff: 'hoof', paint: ['leg', 'beak'], bone: bone as Bone, pair: true, table: 'foot', cell: 0.5, soft: 0.05, seam: () => 0.1, up: d, round: none, lumps: [{ at: p(0, 0), to: p(0.36, 0.02 - SOLE * 0.45), r: 0.13, thin: 0.105 }, { at: p(0.36, 0.02 - SOLE * 0.45), to: p(0.7, -SOLE * 0.42), r: 0.11, thin: 0.085 }, { at: p(0.7, -SOLE * 0.42), to: p(0.95, -SOLE * 0.5), r: 0.09, thin: 0.06 }] },
-      { stuff: 'hoof', paint: ['beak', 'rim'], bone: bone as Bone, pair: true, table: 'foot', worn: 0.7, line: { path: (t) => p(0.93 + 0.27 * t, -SOLE * 0.45 + 0.09 * Math.sin(t * 2.6) - 0.09 * t), r: (t) => 0.06 * (1 - 0.9 * t), steps: 7, sides: 8 } },
-    ]
-  })),
-]
-
-const bird = ({ id, cock, paints }: Kind): Figure<Bone, Paint> => {
-  const lumps = trunk(cock)
-  return figure<Bone, Paint>({
-    id, cell: 0.2, reach: 4.6, alp: true, deep: 1.7, bones: REST, paints,
-    skins: [
-      {
-        stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: 'body', soft: 0.4, lumps, worn: 0.18, cell: 1.2,
-        grows: [
-          { every: 0.24, way: lies, long: (p) => 0.6 + 0.16 * smooth(-p[0]) - 0.16 * smooth(p[0] - 0.3), wide: (p) => 0.2 - 0.045 * smooth(p[0] - 0.2), lift: 0.17, curl: 0.16, wild: 0.45, shaft: true, root: 0.62, leaf: [0.6, 1, 0.92, 0.42],
-            where: (p, n) => (isNeck(p) > 0.75 || p[1] < 2.1 || under(p, n) ? 0 : 1) },
-        ],
-      },
-      {
-        // The hackle, as narrow as blades of grass.
-        stuff: 'feather', paint: ['neck', 'lace', 'spot'], bone: 'body', soft: 0.3, worn: cock ? 0.14 : 0.12, cell: 1, lumps: lumps.slice(3),
-        grows: [
-          { every: 0.165, way: lies, long: (p) => 0.26 + (cock ? 1 : 0.55) * smooth((5.6 - p[1]) / 1.1), wide: (p) => 0.075 + 0.06 * smooth((5.5 - p[1]) / 1), lift: 0.14, curl: 0.13, wild: 0.5, shaft: true, root: 0.68, leaf: [0.6, 1, 0.75, 0],
-            where: (p) => (p[1] < 3.7 || p[0] < 0.75 || (p[0] > 2.3 && p[1] > 5.35 && p[1] < 6.02) || p[0] > 2.62 ? 0 : 1) },
-        ],
-      },
-      {
-        // Below, and behind her legs: hardly feathers any more.
-        stuff: 'down', paint: 'main', bone: 'body', soft: 0.35, cell: 1.2, lumps: [{ at: [-0.75, 2.75, 0], r: [1.25, 0.86, 1.02] }, { at: [-1.5, 3.2, 0], r: [0.7, 0.7, 0.72] }, { at: [0.2, 2.5, 0], r: [0.9, 0.5, 0.86] }],
-        grows: [{ every: 0.21, way: (p) => [-0.7, -0.8, 0.4 * Math.sign(p[2])], long: 0.52, wide: 0.13, lift: 0.5, curl: 0.35, wild: 0.9, wave: 0.25, root: 0.6, where: (_, n) => (n[1] < 0.35 ? 1 : 0) }],
-      },
-      ...wing(1, cock), ...wing(-1, cock), ...tail(cock), ...head(cock), ...legs(cock),
-    ],
-  })
+/** Where her head is: it stands in the air until her body has gone on half a step under it, and then it is a step ahead, at once. */
+function hold(me: Me, s: State): void {
+  const age = s.tick - me.since, c = Math.cos(me.yaw), n = Math.sin(me.yaw), runs = me.v > 5
+  const down = me.does === 'pecks' ? pecking(age) : 0, low = me.does === 'scratches' ? rise(100, 116, age) * (1 - rise(140, 150, age)) : me.does === 'bathes' ? 0.3 : 0
+  const to = headRest(me, runs ? 0.75 : 0.75 * down + 0.7 * low, runs ? -1 : -5.05 * down - 3.4 * low)
+  const walks = !runs && me.v > 0.25 && !down
+  const along = (to[0] - me.head[0]) * c - (to[2] - me.head[2]) * n
+  if (walks && along > 0.36) me.goes = true
+  const aim: V3 = walks ? [to[0] + c * 0.42, to[1], to[2] - n * 0.42] : to
+  if (walks && !me.goes) {
+    // It stays; only sideways and up it comes along.
+    const k = 0.2, side = [to[0] - me.head[0] - along * c, to[2] - me.head[2] + along * n]
+    me.head = [me.head[0] + side[0]! * k, me.head[1] + (to[1] - me.head[1]) * k, me.head[2] + side[1]! * k]
+    return
+  }
+  const k = walks ? 0.34 : runs ? 0.4 : down ? 0.6 : 0.24
+  me.head = [me.head[0] + (aim[0] - me.head[0]) * k + (walks ? 0 : c * me.v * DT * (1 - k)), me.head[1] + (aim[1] - me.head[1]) * k, me.head[2] + (aim[2] - me.head[2]) * k - (walks ? 0 : n * me.v * DT * (1 - k))]
+  if (walks && Math.hypot(aim[0] - me.head[0], aim[2] - me.head[2]) < 0.09) me.goes = false
 }
-const tail = (cock: boolean): S[] => {
-  if (!cock) return [
-    // Two sides of a roof.
-    { stuff: 'feather', paint: ['tail', 'lace', 'spot'], bone: 'tail', worn: 0.14, leaves: both((k) => Array.from({ length: 7 }, (_, i) => { const u = i / 6, a = 0.32 + u * 0.95; return quill([-1.75 + 0.05 * i, 4.0 + 0.1 * i, 0.3 * k * (1 - 0.75 * u)], [-1.75 - Math.cos(a) * (2.05 - 0.12 * i), 4.0 + Math.sin(a) * 2.05, 0.62 * k * (1 - 0.86 * u)], [-0.12, 0.35, k], 0.3, 0.1) })) },
-    { stuff: 'feather', paint: ['main', 'lace', 'spot'], bone: 'tail', worn: 0.2, leaves: both((k) => Array.from({ length: 12 }, (_, i) => { const u = (i % 6) / 5, r = Math.floor(i / 6), a = 0.25 + u * 0.9; return quill([-1.3 - 0.1 * r, 4.05 + 0.13 * (i % 6), 0.46 * k * (1 - 0.6 * u)], [-1.35 - Math.cos(a) * (1.05 + 0.3 * r), 4.02 + Math.sin(a) * (1 + 0.3 * r), (0.56 - 0.03 * r) * k * (1 - 0.75 * u)], [-0.12, 0.4, k], 0.22, 0.04) })) },
-  ]
-  // Sickles: two long ones in the middle, and to both sides ever shorter ones.
-  const sickle = (k: number, i: number): Leaf => { const long = 3.7 - 0.33 * i, open = 0.1 + 0.15 * i; return { path: (t) => { const a = 1.32 - 0.05 * i - t * (2.3 - 0.06 * i), r = long * 0.52; return [-1.7 - r * (Math.sin(1.32 - 0.05 * i) - Math.sin(a)) - long * 0.12 * t, 4.25 + r * (Math.cos(a) - Math.cos(1.32 - 0.05 * i)) * 1.25, k * (0.08 + open * Math.sin(t * 1.6))] }, out: [-0.1, 0.12, k], wide: 0.27 - 0.012 * i, leaf: [0.5, 0.8, 1, 1, 0.94, 0.8, 0.55, 0], shaft: true, root: 0.7, round: 0.35 } }
+function poseOf(me: Me, t: number, dress: Dress, seed: number): HenPose {
+  const age = t - me.since, c = Math.cos(me.yaw), n = Math.sin(me.yaw), d = sub(me.head as V3, me.at as V3), head: V3 = [d[0] * c - d[2] * n, d[1], d[0] * n + d[2] * c]
+  const runs = clamp((me.v - 4) / 4), down = me.does === 'pecks' ? pecking(age) : 0, bathes = me.does === 'bathes' ? rise(0, 40, age) * (1 - rise(me.till - me.since - 40, me.till - me.since, age)) : 0
+  const thinks = (me.does === 'looks' || me.does === 'forgets') && me.v < 0.2 ? rise(8, 24, age) * (1 - rise(me.till - me.since - 20, me.till - me.since, age)) : 0
+  // Left, left, right, right, a step back, and then she looks what there is.
+  const u = age % 26, foot = Math.floor(age / 52) % 2 ? 1 : -1, digs = me.does === 'scratches' && age < 104 ? Math.sin((u / 26) * Math.PI) ** 2 : 0
+  return {
+    dress, now: t / 60, seed, step: digs ? 0.8 + 0.1 * Math.sin((u / 26) * 6.28) : me.step, stride: me.long, head,
+    crouch: bathes + 0.1 * down + 0.08 * runs, pitch: -0.42 * down - 0.2 * runs - 0.24 * digs + 0.12 * bathes * Math.sin(t * 0.7),
+    turn: me.turn, nod: -1.05 * down - (me.does === 'scratches' ? 0.7 * rise(100, 116, age) * (1 - rise(140, 150, age)) : 0) + (runs ? 0.1 : 0), tilt: me.tilt,
+    gape: me.does === 'chases' ? 0.35 + 0.35 * Math.sin(t * 0.55) : me.does === 'flees' ? 0.8 : 0, wings: me.wings + 0.1 * bathes, tail: 0.3 * runs + 0.4 * thinks,
+    thinks: digs ? foot * digs : thinks * me.eye, wide: me.does === 'chases' || me.does === 'flees' ? 1 : 0, shut: me.does === 'bathes' && age % 210 > 120 ? 0.85 : 0,
+  }
+}
+const DUST = hex(0xb79a72)
+/** What her feet throw up behind her. */
+function dusts(me: Me, t: number, much: number, age: number): void {
+  const c = Math.cos(me.yaw), n = Math.sin(me.yaw)
+  for (let i = 0; i < 7; i++) {
+    const born = Math.floor(t / 5 - i) * 5, old = (t - born) / 60
+    if (born < t - age) continue
+    const a = dice(born) - 0.5, k = -1.2 - old * 3.5 - me.v * old, side = a * (1.5 + old * 2)
+    soft({ at: [me.at[0] + c * k + n * side, me.at[1] + 0.35 + old * 1.5, me.at[2] - n * k + c * side], size: (0.5 + 2.2 * old) * much, tint: DUST, thick: 0.3 * Math.max(0, 1 - old / 0.62) * much, odd: dice(born * 3) })
+  }
+}
+/** A ball of feathers one bounces off, and two legs one gets through between if one dares. */
+function bodies([x, y, z]: readonly number[], yaw: number, low = 0, speed = 0): Body[] {
+  const c = Math.cos(yaw), n = Math.sin(yaw), v: V3 = [c * speed, 0, -n * speed], p = (a: number, h: number, s: number): V3 => [x! + c * a + n * s, y! + h, z! - n * a + c * s]
   return [
-    { stuff: 'feather', paint: ['tail', 'lace', 'spot'], bone: 'tail', worn: -1, leaves: both((k) => Array.from({ length: 8 }, (_, i) => sickle(k, i))) },
-    { stuff: 'feather', paint: ['tail', 'lace', 'spot'], bone: 'tail', worn: -1, leaves: both((k) => Array.from({ length: 6 }, (_, i) => { const a = 0.45 + i * 0.16; return quill([-1.6, 4.05 + 0.08 * i, 0.26 * k], [-1.6 - Math.cos(a) * 2, 4.05 + Math.sin(a) * 2, 0.5 * k], [-0.1, 0.3, k], 0.28, 0.05) })) },
-    // The saddle runs down over his flanks in gold.
-    { stuff: 'feather', paint: ['neck', 'lace', 'spot'], bone: 'body', worn: 0.1, leaves: both((k) => Array.from({ length: 22 }, (_, i) => { const u = (i % 11) / 10, r = Math.floor(i / 11); return quill([-0.5 - u * 1.15, 4.55 - 0.1 * r + 0.1 * u, 0.42 * k + 0.16 * r * k], [-1.05 - u * 1.25 - 0.1 * Math.sin(i * 3), 3.35 + 0.25 * u + 0.1 * Math.sin(i * 5), (1.12 - 0.3 * u) * k], [-0.1, 0.5, k], 0.1, -0.16, [0, -1, 0], [0.6, 1, 0.9, 0.55, 0]) })) },
+    { shape: 'ball', f: turned(p(0.5, 3.6 - low, 0), yaw), half: [1.45, 1.45, 1.45], floor: 'cloth', v }, { shape: 'ball', f: turned(p(-1.1, 3.85 - low, 0), yaw), half: [1.2, 1.2, 1.2], floor: 'cloth', v },
+    ...[1, -1].map((k): Body => ({ shape: 'post', f: turned(p(0.05, 1, 0.55 * k), yaw), half: [0.22, 1, 0.22], floor: 'cloth', v })),
   ]
 }
-const RED = 0xb8281c, COMMON = { red: RED, leg: 0xd39a3a, iris: 0xe08a24, rim: 0x3a1712 } as const
-export const HEN = bird({ id: 'hen', cock: false, paints: { ...COMMON, main: 0xdedcd8, lace: 0xcfcdca, spot: 0xe6e4e0, neck: 0xe2dfda, tail: 0xd8d6d2, beak: 0xdcc08a } })
-export const COCK = bird({ id: 'cock', cock: true, paints: { ...COMMON, main: 0x8a3216, lace: 0x3b1a10, spot: 0xa9421c, neck: 0xd98a2a, tail: 0x0c1512, beak: 0xb98a4a, red: 0xc02418 } })
 
-/** What the three of them have on. */
-export type Dress = 'white' | 'brown' | 'speckled'
-const dressed = (d: Partial<Record<Paint, number>>): readonly (RGB | undefined)[] => HEN.colours.map((c) => (d[c] === undefined ? undefined : hex(d[c]!)))
-const DRESS: Record<Dress, readonly (RGB | undefined)[] | undefined> = {
-  white: undefined,
-  brown: dressed({ main: 0x9c5526, lace: 0xc98a4c, spot: 0x9c5526, neck: 0x7d3d1a, tail: 0x5c2c16 }),
-  speckled: dressed({ main: 0x5e2c18, lace: 0x1d1412, spot: 0xece5d8, neck: 0x4a2114, tail: 0x241815, leg: 0xc9b08a, beak: 0x8a6a48 }),
-}
+// ---- the cock
 
-export interface HenPose {
-  dress?: Dress
-  /** Seconds, for whatever moves by itself; and which one she is. */
-  now?: number; seed?: number
-  /** How far her step has gone, 0 to 1 for both feet, and how long it is, in metres: of nothing, she stands. */
-  step?: number; stride?: number
-  /** How deep she sits, 0 to 1; how far she leans ahead, in radians. */
-  crouch?: number; pitch?: number
-  /** Where the middle of her head is, from the ground between her feet: before her, up, to her right. Left out: as always. */
-  head?: V3
-  /** Where it looks from there: to her left, up, and tilted to her right. */
-  turn?: number; nod?: number; tilt?: number
-  /** Her bill, how far it is open. */
-  gape?: number
-  /** Her wings, 0 folded to 1 held up; her tail up. */
-  wings?: number; tail?: number
-  /** One foot held up while she thinks: 1 the right, -1 the left; and how high. */
-  thinks?: number
-  shut?: number; wide?: number
-}
-/** Where her head is as she stands. */
-export const HEAD_AT: V3 = HEAD
-/** Hen or cock. Returns the head as it is drawn. */
-export function drawHen(s: Sink, f: Frame, p: HenPose, it: Figure<Bone, Paint> = HEN): Frame {
-  const { now = 0, seed = 0, step = 0, stride = 0, crouch = 0, pitch = 0, turn = 0, nod = 0, tilt = 0, wings = 0, thinks = 0 } = p
-  const beat = step * Math.PI * 4, busy = Math.min(1, stride / 2), breath = 0.02 * Math.sin(now * 2.4 + seed)
-  // Her body goes up and down twice a step, and rolls over the foot she stands on.
-  const body = at(f, [REST.body[0], REST.body[1] - crouch * 1.75 + 0.07 * busy * Math.cos(beat), 0], 0.05 * busy * Math.sin(beat / 2), 0.06 * busy * Math.sin(beat / 2), pitch)
-  const b: Partial<Record<Bone, Frame>> = { body: { ...body, z: mul(body.z, 1 + breath), y: mul(body.y, 1 + breath * 0.6) } }
-  const on = (n: Bone, yaw = 0, tip = 0, roll = 0): Frame => at(body, sub(REST[n], REST.body), yaw, tip, roll)
-  // The head is where it is, and the neck goes to it.
-  const local = (q: V3): V3 => { const d = sub(q, body.o); return [dot(d, body.x), dot(d, body.y), dot(d, body.z)] }
-  const to = p.head ? local(atIn(f, p.head)) : sub(HEAD, REST.body), base = sub(BASE, REST.body), way = sub(to, base), far = len(way), most = len(sub(MID, BASE)) + len(sub(HEAD, MID))
-  // Drawn in it bends forward, as an S does.
-  const bent = Math.sqrt(Math.max(0, (most * 1.03) ** 2 - far * far)) * 0.36, side = unit([way[1], -way[0], 0.001]), mid = add(add(base, way, 0.5), side, bent)
-  b.neck1 = aimed({ ...body, o: atIn(body, base) }, sub(MID, BASE), sub(mid, base), len(sub(mid, base)) / len(sub(MID, BASE)))
-  b.neck2 = aimed({ ...body, o: atIn(body, mid) }, sub(HEAD, MID), sub(to, mid), len(sub(to, mid)) / len(sub(HEAD, MID)))
-  const head = (b.head = at({ ...f, o: atIn(body, to) }, none, turn, tilt, nod)), of = (n: Bone, yaw = 0, tip = 0, roll = 0): Frame => at(head, sub(REST[n], HEAD), yaw, tip, roll)
-  b.jaw = of('jaw', 0, 0, -0.55 * (p.gape ?? 0))
-  const shakes = 0.09 * busy * Math.sin(beat) + 0.03 * Math.sin(now * 1.7 + seed)
-  b.comb = of('comb', 0, shakes * 1.4, 0)
-  b.wattleR = of('wattleR', 0, shakes * 2, 0.2 * busy * Math.cos(beat) - nod * 0.7)
-  b.wattleL = of('wattleL', 0, shakes * 2, 0.2 * busy * Math.cos(beat) - nod * 0.7)
-  const shut = Math.max(p.shut ?? 0, blink(now * 0.8, seed + 11))
-  for (const k of [1, -1] as const) { const e = EYE(k); b[k > 0 ? 'lidR' : 'lidL'] = spun(of(k > 0 ? 'lidR' : 'lidL'), hinge(e), -opens(e, UP) * shut * 1.22) }
-  for (const [n, k] of [['wingR', 1], ['wingL', -1]] as const) b[n] = on(n, k * wings * 0.55, -k * wings * 1.25, wings * 0.3)
-  b.tail = on('tail', 0.05 * busy * Math.sin(beat / 2), 0, -(p.tail ?? 0) * 0.5 - 0.04 * busy * Math.sin(beat))
-  for (const [e, k] of [['R', 1], ['L', -1]] as const) {
-    // On the ground it stands still and she goes on over it; then it comes after, its toes together.
-    const u = (((step + (k > 0 ? 0 : 0.5)) % 1) + 1) % 1, lifts = u > 0.6 ? (u - 0.6) / 0.4 : 0, held = thinks * k > 0 ? Math.abs(thinks) : 0
-    const x = stride * (lifts ? -0.3 + 0.6 * smooth(lifts) : 0.3 - u), y = SOLE * 0.9 + (stride ? Math.sin(lifts * Math.PI) * (0.35 + 0.16 * stride) : 0) + held * 1.05
-    const ankle = atIn(f, [0.08 + (stride ? x : 0) + held * 0.12, y, 0.55 * k]), hip = atIn(body, sub([HIP[0], HIP[1], HIP[2] * k], REST.body)), d = sub(ankle, hip), l = Math.min(len(d), THIGH + SHANK - 0.02)
-    // The hock bends backwards.
-    const a = (THIGH * THIGH - SHANK * SHANK + l * l) / (2 * l), h = Math.sqrt(Math.max(0, THIGH * THIGH - a * a)), back = sub(mul(f.x, -1), mul(unit(d), dot(mul(f.x, -1), unit(d)))), hock = elbowOf(add(hip, unit(d), a), add(hip, unit(d), a), back, h)
-    const hang = (o: V3, end: V3): Frame => { const up = unit(sub(o, end)), x0 = add(f.x, up, -dot(f.x, up)), x1 = unit(len(x0) > 1e-3 ? x0 : f.y); return { o, x: x1, y: up, z: [x1[1] * up[2] - x1[2] * up[1], x1[2] * up[0] - x1[0] * up[2], x1[0] * up[1] - x1[1] * up[0]] } }
-    b[`leg${e}`] = hang(hip, hock)
-    b[`shank${e}`] = hang(hock, ankle)
-    const curl = Math.max(Math.sin(lifts * Math.PI), held), foot = at({ ...f, o: ankle }, none, 0, 0, -0.75 * curl * (stride || held ? 1 : 0))
-    b[`foot${e}`] = foot
-    b[`toes${e}`] = at(foot, none, 0, 0, -0.55 * curl)
+interface CockMe { crows: number; heard: number; turn: number; eye: 1 | -1; next: number }
+const CROW = 190
+/** He stands on something high. When the sun comes, when a bell rings, or when it has been quiet for too long, he crows, with all of him. `sun`: how high it is, if somebody knows (0 night to 1). */
+export function cock({ at, yaw, sun }: { at: V3; yaw: number; sun?(s: State): number }): Actor<CockMe> {
+  const f = turned(at, yaw), beak = add(add(at, f.x, 3), [0, 6.6, 0])
+  let was = 1
+  return {
+    id: 'cock', at, wakes: 260, seen: 520,
+    begin: () => ({ crows: 40, heard: 0, turn: 0, eye: 1, next: 900 }),
+    step(me, s) {
+      const him = s.ride.at, dx = him[0] - at[0], dz = him[2] - at[2], far = Math.hypot(dx, dz), bears = wrap(Math.atan2(-dz, dx) - yaw), age = s.tick - me.crows
+      const now = sun?.(s) ?? 1, up = now > 0.05 && was <= 0.05, rang = lastSaid(s, 'bell')
+      was = now
+      // Every bell is his affair; but he waits until one hears him.
+      const bell = !!rang && rang.tick > me.heard && s.tick - rang.tick > 70
+      if (bell) me.heard = rang.tick
+      if (age > CROW + 60 && (up || bell || s.tick > me.next)) { Object.assign(me, { crows: s.tick, next: s.tick + 1500 + 1500 * dice(s.tick) }); say(s, 'cock-crows', far < 60 ? 3 : 1, beak, 1) }
+      if (s.tick % 80 === 0) me.eye = me.eye > 0 ? -1 : 1
+      const to = age < CROW ? 0 : far < 50 ? clamp(bears - me.eye * 1.2, -1.9, 1.9) : 0.6 * Math.sin(s.tick * 0.011)
+      me.turn += (to - me.turn) * (Math.abs(to - me.turn) > 0.4 ? 0.3 : 0.1)
+    },
+    heard(me, s) { if (s.tick - me.crows > CROW + 60) { me.crows = s.tick; say(s, 'cock-crows', 3, beak, 1) } }, hears: 26,
+    draw(me, sink, s) {
+      const age = s.tick - me.crows, on = age >= 0 && age < CROW, beats = on ? rise(0, 8, age) * (1 - rise(46, 58, age)) * (0.55 + 0.45 * Math.sin(age * 0.52)) : 0
+      // Three beats of his wings; then he grows, throws back his head, and it comes out of him; and what is left over shakes him.
+      const cries = on ? rise(56, 76, age) * (1 - rise(150, 172, age)) : 0, shakes = cries * 0.05 * Math.sin(age * 1.3)
+      drawHen(sink, f, {
+        now: s.tick / 60, seed: 41, head: [HEAD_AT[0] - 0.75 * cries + shakes, HEAD_AT[1] + 0.95 * cries + 0.25 * beats, 0], pitch: 0.34 * cries + 0.1 * beats, crouch: -0.12 * cries,
+        turn: me.turn * (1 - cries), nod: 0.62 * cries, tilt: 0, gape: cries * (0.85 + 0.15 * Math.sin(age * 0.9)), wings: beats * 0.95 + 0.1 * cries, tail: 0.5 * cries, shut: cries * 0.9,
+      }, COCK)
+    },
+    body: () => bodies(at, yaw),
   }
-  const mien: Mien = { shut, wide: p.wide ?? 0, gaze: [0, 0], seed, paints: it === HEN ? DRESS[p.dress ?? 'white'] : undefined }
-  show(s, it, b, mien)
-  return head
 }

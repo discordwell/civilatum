@@ -1,5 +1,5 @@
-import { add, cross, dirIn, dot, mul, sub, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
-import type { Skin, Stuff } from '../../cast/craft/figure'
+import { add, cross, dirIn, dot, mul, sub, unit, type Frame, type V3 } from '../../../../deadwatch/ending/mesh'
+import type { Skin, Stuff } from '../../../cast/craft/figure'
 
 // An eye with real lids. A lid is a piece of a ball round it that turns about the line from one corner of the eye to the other, and has a wet edge; so an eye can be half shut, blink and sleep.
 
@@ -49,8 +49,8 @@ export function eyeOf<B extends string, P extends string>(e: Eye, up: V3, l: Lid
     { stuff: 'eyeball', paint: [l.iris, l.white], bone: l.head, worn: l.pupil, bead: { at: e.at, r, out } },
     { stuff: l.stuff, paint: l.skin, bone: l.lid, up: axis, lathe: { at: e.at, axis, rows: ball(r * 1.08), sides: 20, arc: arc(high, 2.9) } },
     { stuff: l.stuff, paint: l.skin, bone: under, up: axis, lathe: { at: e.at, axis, rows: ball(r * 1.075), sides: 16, arc: arc(-2.8, -low) } },
-    { stuff: 'flesh', paint: l.edge, bone: l.lid, worn: 0.6, band: () => 7, line: { path: rim(high, r * 1.07), r: r * 0.075, steps: 24, sides: 6 } },
-    { stuff: 'flesh', paint: l.edge, bone: under, worn: 1, band: () => 7, line: { path: rim(-low, r * 1.06), r: r * 0.065, steps: 24, sides: 6 } },
+    { stuff: 'flesh', paint: l.edge, bone: l.lid, worn: 0.6, band: () => 7, line: { path: rim(high, r * 1.07), r: r * 0.055, steps: 24, sides: 6 } },
+    { stuff: 'flesh', paint: l.edge, bone: under, worn: 1, band: () => 7, line: { path: rim(-low, r * 1.06), r: r * 0.05, steps: 24, sides: 6 } },
     ...lashes,
   ] as Skin<B, P>[]
 }

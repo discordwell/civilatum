@@ -38,24 +38,24 @@ float egged(vec3 o, vec3 d, vec3 at_, vec3 r, inout vec3 n_){
 }
 /** He in an eye: his wheel, his belly, his face, two ears and the helmet, no more than one makes out in there. a: whether he is there at all. */
 vec4 himIn(vec3 o, vec3 d){
-  vec3 hub=foot.xyz, f=vec3(cos(tide.z),0.,-sin(tide.z)), s=vec3(-f.z,0.,f.x), n_=vec3(0.,1.,0.), m=n_, c=vec3(0.);
+  vec3 at_=foot.xyz, hub=at_+vec3(0.,1.3,0.), f=vec3(cos(tide.z),0.,-sin(tide.z)), s=vec3(-f.z,0.,f.x), n_=vec3(0.,1.,0.), m=n_, c=vec3(0.);
   // Nobody looks for him where he cannot be.
-  vec3 to=hub+vec3(0.,1.4,0.)-o;
+  vec3 to=at_+vec3(0.,2.3,0.)-o;
   float along=dot(to,d);
-  if(along<0.||length(to-d*along)>3.2) return vec4(0.);
+  if(along<0.||length(to-d*along)>3.4) return vec4(0.);
   float best=1e4, t;
-  t=egged(o,d,hub,vec3(1.)-.52*abs(s),m);
-  if(t>0.&&t<best){ best=t; n_=m; float r=length(o+d*t-hub-s*dot(o+d*t-hub,s)); c=mix(vec3(.93,.55,.09),vec3(.62,.05,.03),smoothstep(.86,.92,r)); }
-  t=egged(o,d,hub+vec3(0.,1.72,0.),vec3(.42,.62,.42),m);
+  t=egged(o,d,hub,vec3(1.3)-.8*abs(s),m);
+  if(t>0.&&t<best){ best=t; n_=m; vec3 q=o+d*t-hub; c=mix(vec3(.93,.55,.09),vec3(.62,.05,.03),smoothstep(1.1,1.18,length(q-s*dot(q,s)))); }
+  t=egged(o,d,at_+vec3(0.,3.,0.),vec3(.5,.62,.5),m);
   if(t>0.&&t<best){ best=t; n_=m; c=mix(vec3(.42,.2,.08),vec3(.9,.78,.6),smoothstep(.2,.7,dot(m,f))); }
-  t=egged(o,d,hub+vec3(0.,2.72,0.)+f*.1,vec3(.62,.56,.62),m);
+  t=egged(o,d,at_+vec3(0.,3.8,0.)+f*.1,vec3(.7,.6,.7),m);
   if(t>0.&&t<best){ best=t; n_=m; c=mix(vec3(.42,.2,.08),vec3(.9,.78,.6),smoothstep(.35,.75,dot(m,f)-m.y*.3)); }
   for(int i=0;i<2;i++){
     float k=float(i)*2.-1.;
-    t=egged(o,d,hub+vec3(0.,3.12,0.)+s*.72*k-f*.1,vec3(.42,.46,.42)-.3*abs(f),m);
+    t=egged(o,d,at_+vec3(0.,4.2,0.)+s*.84*k-f*.1,vec3(.46,.5,.46)-.33*abs(f),m);
     if(t>0.&&t<best){ best=t; n_=m; c=mix(vec3(.36,.16,.06),vec3(.86,.36,.28),smoothstep(-.2,.4,dot(m,f))); }
   }
-  t=egged(o,d,hub+vec3(0.,3.16,0.)+f*.05,vec3(.64,.42,.64),m);
+  t=egged(o,d,at_+vec3(0.,4.2,0.)+f*.05,vec3(.72,.46,.72),m);
   if(t>0.&&t<best){ best=t; n_=m; c=vec3(.95,.62,.05); }
   if(best>9e3) return vec4(0.);
   return vec4(c*(glow*max(dot(n_,key),0.)+shade*(.7+.3*n_.y)),1.);
@@ -127,7 +127,7 @@ export const COAT_STUFFS = `
       if(worn<0.){
         // Black, and in the light green, and from the side violet.
         float look_=sat(dot(n,-way)), hue=sat(1.25*look_-.12+.5*(h-.5)+.25*(y-.5));
-        c=c*.6+mix(vec3(.075,.012,.15),vec3(.006,.14,.075),smoothstep(.2,.75,hue))*(.35+1.1*pow(max(1.-abs(look_-.62)*1.5,0.),2.))*(.75+.5*h);
+        c=c*.6+mix(vec3(.075,.012,.15),vec3(.006,.14,.075),smoothstep(.2,.75,hue))*(.2+.62*pow(max(1.-abs(look_-.62)*1.5,0.),2.))*(.75+.5*h);
         shine=.75; tight=20.; mirror_=.35;
       }else{
         float lace=smoothstep(worn*.9+.02,worn*.9-.06,rim_)*step(.01,worn);
@@ -164,10 +164,10 @@ export const COAT_STUFFS = `
     // Bare skin, and what keeps it wet. Small bumps close together, a net of furrows between them, blood under it.
     soft=1.; shine=mix(.22,1.5,worn); tight=mix(14.,90.,worn); mirror_=mix(.15,1.1,worn);
     float k=max(marks_.z<8.?marks_.z:.13,.004), cell=cracked(Q/k), bump=smoothstep(0.,.34,cell), seen=1.-smoothstep(.12,.5,px/k);
-    relief=k*.11*bump*seen;
-    c*=mix(1.,.8+.22*bump,seen)*(.84+.3*tuft.r);
+    relief=k*.09*bump*seen;
+    c*=mix(1.,.86+.16*bump,seen)*(.8+.38*tuft.r);
     c=mix(c,c*vec3(1.2,.72,.66),(1.-smoothstep(.2,.8,open))*.5);
-    glint=.55+.45*bump*nap.r; rough_=.08*(1.-worn); wavy=.08;
+    glint=.35+.65*nap.r; rough_=.08*(1.-worn); wavy=.08;
   }else if(K==Hoof){
     // It grows a ring a month, is worn at its end, and a little light goes into it.
     soft=.45; shine=.55; tight=26.; mirror_=.42;
