@@ -358,6 +358,8 @@ export function stays(s: State, f: Fall, radius: number): boolean {
 }
 const SLIDES = 15
 
+/** His face, as he hangs there. */
+export const faceAt = ({ edge, out }: Hang): V3 => [edge[0] + out[0] * 1.2, edge[1] - 0.3, edge[2] + out[1] * 1.2]
 /** Which way his belly is turned: to the cheese, and half to whoever looks. */
 export function facing(h: Hang): number {
   const [x, z] = [h.seen[0] - h.edge[0] - h.out[0] * 1.2, h.seen[2] - h.edge[2] - h.out[1] * 1.2]

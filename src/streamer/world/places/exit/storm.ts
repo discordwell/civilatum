@@ -1,5 +1,5 @@
-import { add, along, atIn, hex, mix3, mul, Sink, stamp, tube, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
-import { at, gold, ink, line, pink, puff, sides, white } from '../../../roll/props/kit'
+import { add, along, atIn, dot, hex, mix3, mul, Sink, stamp, tube, unit, WORLD, type Frame, type RGB, type V3 } from '../../../deadwatch/ending/mesh'
+import { at, gold, ink, line, pink, puff, sides } from '../../../roll/props/kit'
 import { CLOUD, LUMPS, stormFlesh, stormHeap } from '../../cast/figures/storm'
 import { STUFF } from '../../types'
 
@@ -51,7 +51,7 @@ export function stormFace(s: Sink, f = WORLD, pose: StormPose = ASLEEP, tick = 0
   tube(s, along(lip, (u) => 0.8 + 0.22 * Math.sin(u * Math.PI) + flutter * Math.sin(u * 9 + tick * 0.6), f.x), { c: CLOUD.blush, segs: 14 })
   puff(s, at(f, [16.9, 0.1, 0]), [1.6, 0.55, 4.6 * wide], CLOUD.blush, 20)
   // Two holes in its nose, and what hangs at one of them.
-  for (const k of sides) puff(s, at(f, [19.1, 8.7, 1 * k], 0.35 * -k), [0.34, 0.5, 0.42 + 0.12 * full], CLOUD.deep, 8)
+  for (const k of sides) puff(s, at(f, [19.1, 8.7, 1 * k], 0.35 * -k), [0.34, 0.5, 0.42 + 0.12 * full], CLOUD.deep, 20)
   if (bubble > 0.05) {
     const b = at(f, [19.6 + bubble * 0.82, 8.5 - bubble * 0.35, 1.2 + bubble * 0.3])
     stamp(s, BUBBLE, b, bubble)
@@ -90,9 +90,25 @@ function spot(s: Sink, f: Frame, size: number, round: number, up: number, wide: 
     }
 }
 
+/** The white itself. It is as large as a house and the light of the evening comes from its side: the shadows of its lid lay on it as rows of teeth. So it is painted, dark under the lid and warm where the sun is. */
+const LIGHT: V3 = unit([-0.447, 0.42, -0.895]), PALE = hex(0xffeeda), DUSK = hex(0xb3a2b8)
+function ball(s: Sink, f: Frame): void {
+  const [n, rows] = [44, 22]
+  const p = (i: number, j: number): [V3, V3, RGB] => {
+    const [a, b] = [(i / n) * Math.PI * 2, (j / rows - 0.5) * Math.PI], d: V3 = [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]
+    const m = unit(add(add(mul(f.x, d[0]), f.y, d[1]), f.z, d[2])), u = 0.5 + 0.5 * dot(m, LIGHT), under = Math.max(0, d[1] - 0.25)
+    return [atIn(f, [d[0] * WHITE[0], d[1] * WHITE[1], d[2] * WHITE[2]]), m, mix3(DUSK, PALE, Math.max(0, Math.min(1, 0.3 + 1.1 * u - 0.6 * under)))]
+  }
+  s.room(n * rows * 6)
+  for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) {
+    const [o, m, c] = p(i + u, j + v)
+    s.corner(...o, ...m, c, STUFF.flat)
+  }
+}
+
 function eye(s: Sink, f: Frame, open: number, look: StormPose['look'], k: number): void {
   if (open > 0.02) {
-    puff(s, f, WHITE, white, 26, 0, 13)
+    ball(s, f)
     const [round, up] = [look[0] * 0.42 - k * 0.13, look[1] * 0.4]
     spot(s, f, 1.03, round, up, 0.42, 0.55, ink, 1)
     spot(s, f, 1.05, round - 0.15, up + 0.22, 0.13, 0.16, [1, 1, 1], STUFF.flat)

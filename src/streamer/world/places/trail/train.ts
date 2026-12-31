@@ -229,7 +229,11 @@ const actor: Actor<TrainMe> = {
 function settles(s: State, me: TrainMe): void {
   // Where it stands beside the hay he gets off over its side.
   if (me.on < 2 || Math.abs(me.v) > 0.6) groove(s, me.f[me.on + 1]!.z, asideFrom(s, me.f[me.on + 1]!), 1.15)
-  if (me.on === 2) return hollow(s, me.f[3]!, me.f[3]!.o, me.v > 0.8 ? 1.7 : 0.6)
+  if (me.on === 2) {
+    // Round as it is he does not go over on the spot, only off its edge.
+    if (s.ride.kind === 'wheel') s.ride.help = Math.max(s.ride.help, 4)
+    return hollow(s, me.f[3]!, me.f[3]!.o, me.v > 0.8 ? 1.7 : 0.6)
+  }
   if (justCame(s) && Math.abs(s.ride.v) > 1.5) s.ride.v *= 0.9
 }
 /** On the line, between two roofs: whoever has jumped off in the right place at about the right speed gets there, and to the middle of it. */

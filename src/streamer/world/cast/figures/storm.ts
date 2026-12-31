@@ -23,20 +23,19 @@ const BROW = LUMPS.at(-1)!
 const tufts = (much: number) => ([x, y, z]: V3): number =>
   -much * (Math.abs(Math.sin(x * 0.43 + 1.7 * Math.sin(z * 0.21)) * Math.sin(y * 0.47 + 0.6) * Math.sin(z * 0.41 + x * 0.12)) * 1.5 + 0.42 * Math.sin(x * 1.13 + y * 0.7) * Math.sin(z * 1.21 - y * 0.5) - 0.3)
 const heap = (c: Tint, soft: number) => ({ stuff: 'felt', paint: c, soft, rough: tufts(0.62), lumps: LUMPS.filter((l) => l[6] === c && l !== BROW).map(([x, y, z, rx, ry, rz]) => ({ at: [x, y, z] as V3, r: [rx, ry, rz] as V3 })) } as const)
-const BODY = figure({ id: 'storm', cell: 1.4, reach: 30, bones: { heap: [0, 0, 0] }, paints: TINTS, skins: [heap('base', 3), heap('light', 3.4), heap('rim', 2.4)] })
+const BODY = figure({ id: 'storm', cell: 1.05, reach: 30, bones: { heap: [0, 0, 0] }, paints: TINTS, skins: [heap('base', 3), heap('light', 3.4), heap('rim', 2.4)] })
 /** Its cheeks, its muzzle, its nose and its brows: what moves when it breathes. */
 const JOINTS = { cheek: [10.6, 5.1, 9.4], muzzle: [13, 7.9, 3], nose: [17.2, 9.3, 0], brow: [14.4, 17.5, 5.2] } as const
 const flip = ([x, y, z]: V3): V3 => [x, y, -z]
 const FACE = figure({
-  id: 'stormface', cell: 0.8, reach: 24, paints: TINTS,
+  id: 'stormface', cell: 0.62, reach: 24, paints: TINTS,
   bones: { face: [0, 0, 0], cheekR: JOINTS.cheek, cheekL: flip(JOINTS.cheek), muzzleR: JOINTS.muzzle, muzzleL: flip(JOINTS.muzzle), nose: JOINTS.nose, browR: JOINTS.brow, browL: flip(JOINTS.brow) },
   skins: [
     { stuff: 'felt', paint: 'light', bone: 'face', rough: tufts(0.45), lumps: [{ at: [BROW[0], BROW[1], 0], r: [BROW[3], BROW[4], BROW[5]] }] },
     { stuff: 'felt', paint: 'light', bone: 'cheekR', pair: true, rough: tufts(0.3), lumps: [{ at: JOINTS.cheek, r: [6.2, 5.4, 5.3] }] },
-    { stuff: 'felt', paint: 'blush', bone: 'cheekR', pair: true, lumps: [{ at: [15.2, 5.6, 9.9], r: [1.6, 1.5, 2] }] },
     { stuff: 'felt', paint: 'light', bone: 'muzzleR', pair: true, lumps: [{ at: JOINTS.muzzle, r: [4.5, 3.1, 4] }] },
-    { stuff: 'felt', paint: 'rim', bone: 'nose', lumps: [{ at: JOINTS.nose, r: [2.3, 1.9, 2.7] }] },
-    { stuff: 'felt', paint: 'base', bone: 'browR', pair: true, soft: 0.8, lumps: [{ at: JOINTS.brow, r: [1.4, 0.8, 1.9] }, { at: [14.2, 17.8, 6.9], r: [1.2, 0.75, 1.5] }] },
+    { stuff: 'felt', paint: 'rim', bone: 'nose', cell: 0.6, lumps: [{ at: JOINTS.nose, r: [2.3, 1.9, 2.7] }] },
+    { stuff: 'felt', paint: 'base', bone: 'browR', pair: true, soft: 0.8, cell: 0.5, lumps: [{ at: JOINTS.brow, r: [1.4, 0.8, 1.9] }, { at: [14.2, 17.8, 6.9], r: [1.2, 0.75, 1.5] }] },
   ],
 })
 

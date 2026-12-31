@@ -69,8 +69,8 @@ export const river: Actor<RiverMe> = {
 }
 /** Straw, for soft landings. */
 function straw(s: Sink): void {
-  for (let i = 0; i < 90; i++) {
-    const far = Math.sqrt((i + 1) / 90)
-    box(s, at(WORLD, [2.4 * Math.sin(i * 2.4) * far, 0.03 + 0.03 * (i % 4), 2 * Math.cos(i * 2.4) * far], i * 1.3, 0.12 * Math.sin(i), 0.1 * Math.cos(i * 1.7)), [0.5, 0.014, 0.035], mix3(hex(0xf0b63e), canvas, ((i * 7) % 10) / 22), 0)
+  for (let i = 0; i < 170; i++) {
+    const far = Math.sqrt((i + 1) / 170)
+    box(s, at(WORLD, [2.4 * Math.sin(i * 2.4) * far, 0.03 + 0.03 * (i % 4), 2 * Math.cos(i * 2.4) * far], i * 1.3, 0.12 * Math.sin(i), 0.1 * Math.cos(i * 1.7)), [0.3 + 0.1 * Math.sin(i * 5), 0.012, 0.022], mix3(hex(0xf0b63e), canvas, ((i * 7) % 10) / 22), 0)
   }
 }

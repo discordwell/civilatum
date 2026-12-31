@@ -110,11 +110,12 @@ function time(s: Sink, f: Frame, me: LineMe, t: number): void {
   const u = Math.max(0, (me.won ? t - me.won : 1e6) - TIME.drops) / TIME.swings
   if (!u) return
   const k = Math.exp(-u * 3), up = 0.5 * Math.max(0, 1 - u * 6), g = within(f, turned([0, up - TIME.half[1], 0], 0, 0, -0.04 + 0.5 * k * Math.sin(u * 14))), old = me.last > me.took
-  for (const x of [-1, 1]) rod(s, WORLD, atIn(g, [x * TIME.half[0] * 0.8, TIME.half[1], 0]), atIn(f, [x * TIME.half[0] * 0.3, 0.45, 0]), 0.014, INK, 3)
-  block(s, g, TIME.half, CARTON, 0.02, STUFF.card)
-  write(s, { ...g, o: atIn(g, [0, old ? 0.13 : 0, TIME.half[2] + 0.004]) }, (me.last / 60).toFixed(1), { high: old ? 0.32 : 0.52, wide: 1.4, lines: 1, middle: true, seed: 3, fat: 0.8, ...(!old && { colour: RED }) })
-  if (old) write(s, { ...g, o: atIn(g, [0, -0.23, TIME.half[2] + 0.004]) }, `best ${(me.took / 60).toFixed(1)}`, { high: 0.19, wide: 1.4, lines: 1, middle: true, seed: 5, colour: RED })
+  for (const x of [-1, 1]) rod(s, WORLD, atIn(g, [x * TIME.half[0] * 0.8, TIME.half[1], 0]), atIn(f, [x * TIME.half[0] * 0.3, 0.24, 0]), 0.014, INK, 3)
+  block(s, g, TIME.half, CARTON, 0.02, STUFF.flat)
+  write(s, { ...g, o: atIn(g, [0, old ? 0.13 : 0, TIME.half[2] + 0.004]) }, (me.last / 60).toFixed(1), { stuff: STUFF.flat, high: old ? 0.32 : 0.52, wide: 1.4, lines: 1, middle: true, seed: 3, fat: 0.8, ...(!old && { colour: RED }) })
+  if (old) write(s, { ...g, o: atIn(g, [0, -0.23, TIME.half[2] + 0.004]) }, `best ${(me.took / 60).toFixed(1)}`, { stuff: STUFF.flat, high: 0.19, wide: 1.4, lines: 1, middle: true, seed: 5, colour: RED })
 }
+/** Not in the shade of whoever stands before it: one wants to read it at any hour. */
 const CARTON = hex(0xe9c68c)
 
 const runs = new Map<string, number[] | null>()

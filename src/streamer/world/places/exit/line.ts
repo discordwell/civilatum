@@ -232,11 +232,11 @@ function lineOn(from: number, to: number): V3[] {
   for (let d = from; d <= to; d += 1) out.push(add(onRail(l, d).at, [0, 0.03, 0]))
   return out
 }
-const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.62, both: true, speed: 0.3 }
+const RAILING: Rail = { id: RAIL, kind: 'wire', points: WIRE, reach: 1.5, keen: 0.6, both: true, speed: 0.3 }
 const lineOf3 = () => railLine(RAILING)
 
-/** How hard the breath of the storm leans on whoever is on the wire: out, and in; how much of it there is beyond the pole; and so much of it is left each time he has fallen, for whoever needs a few tries. */
-const BLOWS = { out: 3.1, in: 1.7, far: 1, eases: 0.75 }
+/** How hard the breath of the storm leans on whoever is on the wire: out, and in; how much of it there is up to the pole and beyond; and so much of it is left each time he has fallen, for whoever needs a few tries. */
+const BLOWS = { out: 2.9, in: 1.6, near: 0.7, far: 1.1, eases: 0.75 }
 
 export function theLine(site: Site): void {
   site.draw(treeHouse, { seen: 300 })
@@ -251,8 +251,8 @@ export function theLine(site: Site): void {
   site.draw(roofSolid, { solid: 'only', floor: 'wood' })
   site.draw(LIGHT.cord, { seen: 200 })
   // Somebody has carried it up here to look at the storm.
-  const chair = atIn(top, [1.35, 0, -1.2])
-  site.put({ ...things.armchair, id: 'chair on the roof', solid: undefined }, chair[0], chair[2], { y: chair[1], abs: true, yaw: Math.atan2(chair[2] + 148, -260 - chair[0]) })
+  const chair = atIn(top, [1.35, 0, -1.2]), SEES = Math.atan2(chair[2] + 148, -260 - chair[0])
+  site.put({ ...things.armchair, id: 'chair on the roof', solid: undefined }, chair[0], chair[2], { y: chair[1], abs: true, yaw: SEES })
   site.actor(trampoline)
   site.rail(RAILING)
   // W alone goes along the plank.
@@ -267,7 +267,7 @@ export function theLine(site: Site): void {
   line(site, {
     id: 'exit', voice: 'exit', at: [-203, HIGH, -132], reach: 62, crowd: CROWD, faces: FRONT,
     pieces: [
-      { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02),
+      { rooms: [room(at(board, [BILLBOARD.long / 2, 0.4, 0]), [BILLBOARD.long / 2 + 0.3, 1, BILLBOARD.wide / 2 + 0.3])], wide: 0.42, rind: () => onTop(board, [[0.35, 0.9], [5, 1.05], [10, 0.8], [14.5, 0.95], [18.6, 0.9]], 0.02), leads: 99,
         on: () => atIn(canopy, [0, 7, -2]) },
       { rooms: [room(at(canopy, [0, 7.5, 0]), [9.3, 0.9, 6.3])], wide: 0.42, rind: (s, _w, out) => overRoof(s, out), leads: GRAVEL, comes: waits, rest: ROLL.rest, on: (s) => mattress(s) ?? atIn(canopy, [ROLL.x, 7, -8]), eye: (s) => (s.rail || s.ride.at[1] < HIGH + 6 ? null : EYES.canopy(s)) },
       { who: 'family', of: (i) => i < 4 || i === 5, carries: (s) => { const f = them(s); return f ? frameOf(f) : null }, wide: 0.3, rind: (s, _w, out) => soft(s, out), leads: SOFTLY, comes: atTree, on: (s) => (near(s) ? atIn(deck, [0, 0, 0]) : null), eye: (s) => (near(s, 25) ? EYES.tree(s) : null) },
@@ -287,15 +287,15 @@ export function theLine(site: Site): void {
       if (s.rail?.id !== RAIL || r.kind !== 'wheel') return
       const { flow } = breathAt(s.tick * DT)
       // To his right is where the storm lies on the way to the house, to his left on the way back.
-      const far = (s.rail.along > HALF ? BLOWS.far : 1) * BLOWS.eases ** Math.min(4, me.downs)
+      const far = (s.rail.along > HALF ? BLOWS.far : BLOWS.near) * BLOWS.eases ** Math.min(4, me.downs)
       r.leanV -= (flow > 0 ? BLOWS.out : BLOWS.in) * far * flow * DT * (s.rail.back ? -1 : 1)
     },
     draw: (sink, s) => breath(sink, s),
     won,
     after: (s, _st, t) => LIGHT.lit(s, t),
     shines: () => LIGHT.shine,
-    // On the post to the left of whoever looks at him then.
-    time: at(top, [-2.05, 1.75, 2.2], 0.5),
+    // On the back of the chair, which is what whoever looks at him then sees of it.
+    time: turned(atIn(turned(chair, SEES), [-0.76, 1.15, 0]), SEES - Math.PI / 2),
   })
 }
 const xz = (p: V3): [number, number] => [p[0], p[2]]

@@ -1,8 +1,9 @@
 import type { Eye, Fall, Hang, State, V3, World } from '../types'
-import { fit } from './lent'
+import { fit, lastSeen } from './lent'
 import { past, sightOf } from './sight'
 import { DT, clamp } from './tuning'
-import { HANG, middleOf } from './hang'
+import { faceAt, HANG, middleOf } from './hang'
+import { about, through, type Turning } from './round'
 import { headway, untilDown } from './splat'
 import { along } from './turns'
 import { waterAt } from './water'
@@ -26,7 +27,9 @@ interface Show {
   /** To him it does not go, it is there. */
   cuts?: boolean
   /** While he hangs there: where it is, and the last tick of it. When he is up again it goes from there round him and back behind him, and not through his cheese. */
-  hung?: { eye: Eye; tick: number }
+  hung?: { eye: Eye; tick: number; /** How it and what it looked at then stood to him: he rolls on, and it may be towards it. */ off?: readonly [at: V3, aim: V3]; back: Turning }
+  /** It goes to him round him: from the other side of him. */
+  goes?: Turning | null
 }
 const shows = new WeakMap<State, Show>()
 const T = {
@@ -51,13 +54,6 @@ const between = (a: Eye, b: Eye, u: number): Eye => ({ ...b, at: mix3(a.at, b.at
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 
-/** From one point to another round a third: no nearer to that than either of the two is. */
-function about([x, y, z]: V3, a: V3, b: V3, u: number): V3 {
-  const [p, q] = [a, b].map((o) => ({ far: Math.hypot(o[0] - x, o[2] - z), way: Math.atan2(o[2] - z, o[0] - x), up: o[1] - y })) as [Polar, Polar]
-  const [far, way] = [mix(p.far, q.far, u), p.way + Math.atan2(Math.sin(q.way - p.way), Math.cos(q.way - p.way)) * u]
-  return [x + Math.cos(way) * far, y + mix(p.up, q.up, u), z + Math.sin(way) * far]
-}
-interface Polar { far: number; way: number; up: number }
 /** Beside him, over nothing. He is a little to the wall's side of the middle, and the depth has the rest of the picture. */
 function beside(s: State, h: Hang, shape: number): Eye {
   const him = middleOf(h, s.tick)
@@ -126,16 +122,23 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   const dt = Math.min(gone, 90) * DT
   c.tick = s.tick
   if (s.hang) {
-    const eye = beside(s, s.hang, shape)
+    const eye = beside(s, s.hang, shape), him = faceAt(s.hang)
+    if (c.k === 0) {
+      c.from = lastSeen(s) ?? c.from
+      c.goes = through(him, c.from.at, eye.at) ? {} : null
+    }
     // Down later than across: so it goes over the edge and not through it.
-    const way = (u: number): V3 => { const to = mix3(c.from.at, eye.at, u); return [to[0], mix(c.from.at[1], eye.at[1], u * u), to[2]] }
+    const way = (u: number): V3 => {
+      const to = c.goes ? about(him, eye.at, c.from.at, 1 - u, c.goes) : mix3(c.from.at, eye.at, u)
+      return [to[0], mix(c.from.at[1], eye.at[1], u * u), to[2]]
+    }
     // With a wall in between it goes through nothing: it waits until he has it, and is there.
     if (c.k === 0) c.cuts = calm || [0.25, 0.5, 0.75, 1].some((u) => past(sightOf(w, s), way(u - 0.25), way(u)) < 1)
     if (c.cuts && s.hang.phase === 'over') return (c.eye = c.from)
     c.k = c.cuts ? 1 : Math.min(1, c.k + dt / T.there)
     const u = smooth(c.k)
     c.eye = { ...between(c.from, eye, u), at: way(u) }
-    c.hung = { eye: c.eye, tick: s.tick }
+    c.hung = { eye: c.eye, tick: s.tick, back: {} }
     return c.eye
   }
   if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, hid: 0, k: 1, hung: undefined })
@@ -149,7 +152,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   if (c.hung) {
     const u = 1 - smooth(clamp((s.tick - c.hung.tick) * DT / T.round))
     if (calm || u <= 0) return void shows.delete(s), own
-    return (c.eye = { ...between(own, c.hung.eye, u), at: about(own.on ?? own.aim, own.at, c.hung.eye.at, u) })
+    const him = own.on ?? own.aim, [at, aim] = (c.hung.off ??= [sub(c.hung.eye.at, him), sub(c.hung.eye.aim, him)])
+    return (c.eye = { ...between(own, c.hung.eye, u), aim: mix3(own.aim, add(him, aim), u), at: about(him, own.at, add(him, at), u, c.hung.back) })
   }
   c.k = calm ? 0 : Math.max(0, c.k - dt / (c.hid > T.waits ? T.there : T.back))
   c.from = own
