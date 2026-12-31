@@ -72,8 +72,10 @@ void main(){
     sum+=w;
   }
   float hole=0.;
+  int many=0;
   for(int i=0;i<${MOST};i++){
     vec4 l=lumps[i];
+    if(l.z>0.) many++;
     if(l.z>=0.) continue;
     vec2 v=q-l.xy;
     float far=length(v)+l.z;
@@ -122,8 +124,6 @@ void main(){
   float a=-edge;
   for(int i=0;i<${HAIRS};i++){
     vec3 r=rnd(ivec2(i,1),ivec2(4096),seed), s=rnd(ivec2(i,2),ivec2(4096),seed);
-    int many=0;
-    for(int m=0;m<${MOST};m++) if(lumps[m].z>0.) many++;
     vec4 l=lumps[int(r.x*float(many))];
     float turn=r.y*6.2832, R=mix(.03,.11,r.z*r.z), side=s.x<.5?1.:-1.;
     vec2 out_=vec2(cos(turn),sin(turn)), from=l.xy+out_*l.z*.93, tilt=normalize(out_+vec2(-out_.y,out_.x)*side*mix(.4,2.,s.y));
