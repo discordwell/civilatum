@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Style, World } from '../types'
 import { above, fromAbove } from './above'
+import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
@@ -104,7 +105,8 @@ export function kit(gl: GL) {
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.samplerParameteri(plain, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
   gl.bindSampler(METRES, plain)
-  const drawing = marks(gl), baking = reliefs(gl)
+  const drawing = marks(gl), baking = reliefs(gl), spinning = clouds(gl)
+  let wool: WebGLTexture | null = null
   let tiles: WebGLTexture | null = null, relief: WebGLTexture | null = null
   const he = skin(gl)
   const parts = {
@@ -134,7 +136,13 @@ export function kit(gl: GL) {
         if (next.done) relief = next.value
         else yield
       }
+      while (!wool) {
+        const next = spinning.next()
+        if (next.done) wool = next.value
+        else yield
+      }
     },
+    wool: () => wool,
     relief: () => relief,
     tiles() {
       for (const _ of this.load());
@@ -163,6 +171,7 @@ export function kit(gl: GL) {
     dispose() {
       this.map?.dispose()
       gl.deleteTexture(tiles)
+      gl.deleteTexture(wool)
       gl.deleteTexture(relief)
       gl.deleteSampler(plain)
       for (const p of Object.values(parts)) p.dispose()
