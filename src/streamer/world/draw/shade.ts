@@ -180,7 +180,12 @@ vec4 about(vec3 p, vec3 n){
   vec4 roof=textureLod(above,uv,5.6);
   float hall=lid*smoothstep(1.7,5.,roof.a-q.y);
   vec3 back=near_.rgb*(down*.62/(1.+.3*max(p.y-near_.a,0.))+.45*lid*(1.-down))+(roof.rgb*1.9+shade*.07)*hall*(1.-down)*(1.-well.w);
+#if AS_ALP
+  // Up here there is sky in every shadow: nothing under it is ever black.
+  return mix(vec4(plain,1.),vec4(back,.4+.6*clamp(open_,0.,1.)),in_);
+#else
   return mix(vec4(plain,1.),vec4(back,clamp(open_*(1.-.62*deepIn(p)),.12,1.)),in_);
+#endif
 }
 /** The light of the sky, where nothing is in its way: most from above, and warm from where the sun is. */
 vec3 dome(vec3 n){
