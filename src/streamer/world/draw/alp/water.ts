@@ -452,7 +452,7 @@ void main(){
   float slip=slanted(max(-dot(m,way),0.),4.);
   c+=wet*(glow*sun*pow(max(dot(m,halfway(way)),0.),110.)*2.6+airAt(normalize(vec3(way.x,abs(reflect(way,m).y)+.05,way.z)))*(.02+slip*.5));
   // And light that comes up from the water dances on the underside of whatever is over it, and on what stands beside it in the shade.
-  float below_=(1.-smoothstep(-.25,.5,n.y))*smoothstep(.15,.7,up_)*(1.-smoothstep(3.,9.,up_))*smoothstep(.1,.6,h.z)*fade;
-  if(below_>.01) c+=old*glow*netted(p.xz+vec2(p.y,-p.y)*.55)*below_*(1.-.6*sun)*3.4;
+  float below_=(1.-smoothstep(-.25,.5,n.y))*smoothstep(.15,.7,up_)*(1.-smoothstep(1.2,reach*2.+2.9,up_))*smoothstep(.36,.8,h.z)*fade;
+  if(below_>.01) c+=old*glow*netted(p.xz+vec2(p.y,-p.y)*.55)*below_*(1.-.8*sun)*1.5;
   color=vec4(packed(c),SOLID);
 }`

@@ -1,4 +1,5 @@
-import type { Leap, V3 } from '../../../types'
+import { heightAt } from '../../../solid'
+import type { Land, Leap, V3 } from '../../../types'
 import { hills } from '../../../land/noise'
 import { LONG, middle, POOL } from '../../stream'
 import { CHANNEL, LEAK } from './works'
@@ -13,7 +14,18 @@ const lip = (run: 0 | 1, wide: number, n: number, seed: number, more = 0): V3[] 
     return [m.x + z * out + x * (more + hills(i / 3, seed, 5) * 0.35), m.y + hills(i / 2.2, seed, 6) * 0.1 + 0.12 * u * u, m.z - x * out + z * (more + hills(i / 3, seed, 5) * 0.35)]
   })
 }
-export function leaps(): Leap[] {
+/** The last edge is where the land ends: from the pool on, side by side, until there is nothing under the water any more. */
+function brink(land: Land, wide: number, n: number, seed: number, more: number): V3[] {
+  const m = middle(1, LONG[1] - 9), [x, z] = m.way
+  return Array.from({ length: n }, (_, i) => {
+    const out = ((i / (n - 1)) * 2 - 1) * wide, at = (d: number): [number, number] => [m.x + z * out + x * d, m.z - x * out + z * d]
+    let d = 0
+    while (d < 16 && !(heightAt(land, ...at(d)) < m.y - 3.4) && !Number.isNaN(heightAt(land, ...at(d)))) d += 0.25
+    const [px, pz] = at(Math.max(0, d - 0.5 + more + hills(i / 2.5, seed, 5) * 0.3))
+    return [px, m.y - 0.12 + hills(i / 2.2, seed, 6) * 0.1, pz]
+  })
+}
+export function leaps(land: Land): Leap[] {
   const [wx, wz] = middle(0, LONG[0] - 0.3).way, [ex, ez] = middle(1, LONG[1] - 0.3).way
   const deep = POOL.lip - POOL.y, end = CHANNEL.at(-1)!, before = CHANNEL.at(-2)!, l = Math.hypot(end[0] - before[0], end[2] - before[2]), go = [(end[0] - before[0]) / l, (end[2] - before[2]) / l] as const
   const mouth = (wide: number, high: number): V3[] => [-1, -0.5, 0, 0.5, 1].map((e): V3 => [end[0] + go[0] * 0.3 - go[1] * e * wide, end[1] + high + 0.25 * e * e, end[2] + go[1] * 0.3 + go[0] * e * wide])
@@ -30,7 +42,7 @@ export function leaps(): Leap[] {
     { edge: mouth(1.05, 0.15), v: [go[0] * 10, -2.8, go[1] * 10], falls: 2.2, torn: 0.2, sways: 0, thick: 1 },
     leak(1), leak(-1),
     // The last one: it goes out into the wind, and nobody sees it come down.
-    { edge: lip(1, 5.6, 19, 4), v: [ex * 4, 0.4, ez * 4], falls: 34, torn: 0.3, sways: 0.8, thick: 1 },
-    { edge: lip(1, 5.9, 19, 5, 0.1), v: [ex * 5, 0.8, ez * 5], falls: 38, torn: 0.66, sways: 1.2, thick: 0.7 },
+    { edge: brink(land, 5.6, 21, 4, 0), v: [ex * 4, 0.2, ez * 4], falls: 34, torn: 0.3, sways: 0.8, thick: 1 },
+    { edge: brink(land, 5.9, 21, 5, 0.1), v: [ex * 5, 0.6, ez * 5], falls: 38, torn: 0.66, sways: 1.2, thick: 0.7 },
   ]
 }

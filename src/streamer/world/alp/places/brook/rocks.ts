@@ -15,7 +15,7 @@ export function lumps(x: number, y: number, z: number, seed = 0): number {
 }
 const rough = (p: V3, k: number, seed: number): number => lumps(p[0] * k, p[1] * k, p[2] * k, seed) * 0.6 + lumps(p[0] * k * 2.1, p[1] * k * 2.1, p[2] * k * 2.1, seed + 1) * 0.3 + lumps(p[0] * k * 4.3, p[1] * k * 4.3, p[2] * k * 4.3, seed + 2) * 0.15
 
-const GREY: RGB = [0.46, 0.45, 0.43], PALE: RGB = [0.6, 0.585, 0.55], DARK: RGB = [0.27, 0.265, 0.26], RUST: RGB = [0.46, 0.36, 0.25]
+const GREY: RGB = [0.46, 0.45, 0.43], PALE: RGB = [0.6, 0.585, 0.55], DARK: RGB = [0.27, 0.265, 0.26], RUST: RGB = [0.44, 0.38, 0.31]
 const LICHEN: readonly RGB[] = [[0.62, 0.63, 0.5], [0.6, 0.5, 0.2], [0.5, 0.55, 0.42]], MOSS: readonly RGB[] = [[0.2, 0.31, 0.08], [0.3, 0.4, 0.11], [0.14, 0.24, 0.07]]
 /** What colour it has at a point: layers in it, stains, and lichen in rings. */
 export function granite(p: V3, n: V3, seed: number, dry = 1): RGB {
@@ -127,11 +127,11 @@ export const onLedge = (a: number): V3 => { const r = POOL.r + 2.1 + 1.1 * Math.
 /** The wall at an angle round the pool (degrees, from the east by the south) and a height: how far from the pool's middle its face is. */
 export function face(a: number, y: number, top: number): number {
   const t = (a * Math.PI) / 180, on = t * POOL.r, u = clamp((y - POOL.y) / Math.max(top - POOL.y, 1))
-  // Blocks: it has broken along layers that dip a little to the east, and along cracks from top to bottom.
-  const layer = y / 3.1 + on * 0.045 + lumps(on * 0.11, y * 0.09, 3, 21) * 1.1, i = Math.floor(layer), v = layer - i
-  const crack = on / 4.3 + lumps(on * 0.1, y * 0.16, 7, 22) * 0.9 + hash(i, 5, 4) * 0.7, j = Math.floor(crack), w = crack - j
-  const block = hash(i, j, 23) * 1.5 - 0.4, seam = 0.55 * (1 - rise(0, 0.13, Math.min(v, 1 - v))) + 0.45 * (1 - rise(0, 0.1, Math.min(w, 1 - w)))
-  let r = POOL.r + 0.8 + u * 1.7 - block + seam + rough([on * 0.5, y * 0.5, 1], 0.7, 25) * 0.55
+  // Blocks: it has broken along layers that dip a little to the east, and along cracks from top to bottom; each large one into smaller ones, and what stood loose has fallen.
+  const layer = y / 3.4 + on * 0.05 + lumps(on * 0.09, y * 0.07, 3, 21) * 1.2, i = Math.floor(layer), v = layer - i, crack = on / 4.6 + lumps(on * 0.1, y * 0.13, 7, 22) + hash(i, 5, 4) * 0.8, j = Math.floor(crack), w = crack - j
+  const small = y / 1.15 + on * 0.05 + lumps(on * 0.3, y * 0.3, 9, 23) * 0.8, p = Math.floor(small), split = on / 1.7 + hash(p, 8, 4) + lumps(on * 0.35, y * 0.4, 5, 24) * 0.6, q = Math.floor(split)
+  const near = (k: number, wide: number): number => 1 - rise(0, wide, Math.min(k, 1 - k)), block = hash(i, j, 23) * 1.9 - 0.6 + hash(p, q, 24) * 0.5, seam = 0.8 * near(v, 0.09) + 0.7 * near(w, 0.07) + 0.22 * near(small - p, 0.14) + 0.2 * near(split - q, 0.1)
+  let r = POOL.r + 0.9 + u * 1.7 - block + seam + (block > 0.6 ? 0.5 * (v - 0.5) : 0) + rough([on * 0.5, y * 0.5, 1], 0.9, 25) * 0.4
   // Behind the fall it is hollow, and in the hollow runs the ledge; before that the rock comes forward under it.
   const c = Math.exp(-(((a - 270) / 26) ** 2)), low = ledge(a), way = rise(LEDGE.from - 7, LEDGE.from + 5, a) * (1 - rise(LEDGE.to - 5, LEDGE.to + 7, a))
   if (y > low) r = Math.max(r + (c * 4.4 + way * LEDGE.wide * (1 - c * 0.6)) * (1 - rise(low + 6.2, low + 10.4, y)), mix(0, POOL.r + 3.3 + c * 2.6, way * (1 - rise(low + 5, low + 6.4, y))))
@@ -139,7 +139,7 @@ export function face(a: number, y: number, top: number): number {
   return r - c * rise(0.86, 1, u) * 1.4
 }
 export function wall(s: Sink, land: (x: number, z: number) => number): void {
-  const [from, to] = [POOL.from + 2, POOL.to - 2], n = 156, m = 58, under = 14, at = (a: number, r: number): [number, number] => [POOL.x + Math.cos((a * Math.PI) / 180) * r, POOL.z + Math.sin((a * Math.PI) / 180) * r]
+  const [from, to] = [POOL.from + 2, POOL.to - 2], n = 210, m = 78, under = 17, at = (a: number, r: number): [number, number] => [POOL.x + Math.cos((a * Math.PI) / 180) * r, POOL.z + Math.sin((a * Math.PI) / 180) * r]
   const rows: V3[][] = []
   for (let i = 0; i <= n; i++) {
     // Where it stands its top is as high as the turf behind it; where it runs out, as the slope it runs out in.
@@ -162,7 +162,7 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
     const p = rows[i]![j]!, q = normal(i, j), near = Math.exp(-((Math.hypot(p[0] - POOL.x, p[2] - (POOL.z - POOL.r)) / 9) ** 2))
     const inwards = Math.hypot(p[0] - POOL.x, p[2] - POOL.z), out = [rows[i]![Math.max(0, j - 2)]!, rows[i]![Math.min(M, j + 2)]!, rows[Math.max(0, i - 2)]![j]!, rows[Math.min(n, i + 2)]![j]!].reduce((sum, o) => sum + inwards - Math.hypot(o[0] - POOL.x, o[2] - POOL.z), 0) / 4
     // What lies back in a crack is dark, an edge that stands out is pale.
-    const k = clamp(1 - out * 0.5, 0.45, 1.18), moss = rise(0.1, 0.75, q[1]) * 1.1 + rough(p, 0.45, 27) * 0.9 + near * 0.35 - 0.55
+    const k = clamp(1.02 - out * 0.62, 0.34, 1.2), moss = rise(0.1, 0.75, q[1]) * 1.1 + rough(p, 0.45, 27) * 0.9 + near * 0.35 - 0.55
     const c = mul(granite([p[0] * 0.55, p[1] * 0.55, p[2] * 0.55], q, 29, near > 0.4 ? 0 : 1), k * mix(1, 0.8, near))
     return { p, n: q, m: moss, c: moss > 0 ? mix3(c, mul(MOSS[Math.floor(clamp(1.5 + rough(p, 1.1, 28) * 3, 0, 2.99))]!, 0.8 + 0.35 * dice(p[0] * 9 + p[1] * 7)), clamp(moss * 5)) : c }
   }
@@ -171,8 +171,9 @@ export function wall(s: Sink, land: (x: number, z: number) => number): void {
     const quad = [all[i]![j]!, all[i + 1]![j]!, all[i + 1]![j + 1]!, all[i]![j + 1]!] as const
     s.room(6)
     for (const t of [[0, 2, 1], [0, 3, 2]] as const) {
-      const stuff = t.reduce<number>((sum, q) => sum + quad[q]!.m, 0) > 0.25 ? ALP.moss : ALP.rock
-      for (const q of t) { const { p, n: k, c } = quad[q]!; s.corner(p[0], p[1], p[2], k[0], k[1], k[2], c, stuff) }
+      const green = t.reduce<number>((sum, q) => sum + quad[q]!.m, 0) > 0.25, [a, b, c] = t.map((q) => quad[q]!.p) as [V3, V3, V3], g = cross(sub(b, a), sub(c, a)), side = dot(g, quad[t[0]]!.n) < 0 ? -1 : 1, own = unit(mul(g, side))
+      // Broken rock has edges; only under moss it is round.
+      for (const q of t) { const { p, n: k, c: colour } = quad[q]!, m = green ? k : unit(add(mul(k, 0.35), own, 0.65)); s.corner(p[0], p[1], p[2], m[0], m[1], m[2], colour, green ? ALP.moss : ALP.rock) }
     }
   }
 }
