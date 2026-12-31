@@ -18,6 +18,15 @@ export function skin(s: Sink, across: number, up: number, f: (u: number, v: numb
     const l = round ? (i % across || across) - 1 : Math.max(i - 1, 0), r = round ? (i + 1) % across : Math.min(i + 1, across), b = Math.max(j - 1, 0), t = Math.min(j + 1, up)
     n.push(unit(cross(sub(p[t * w + i]!, p[b * w + i]!), sub(p[j * w + r]!, p[j * w + l]!))))
   }
+  if (round) {
+    // Round and closed: it looks outwards, whichever way round its points are given.
+    let out = 0
+    for (let j = 0; j <= up; j++) {
+      const o = [0, 1, 2].map((a) => { let sum = 0; for (let i = 0; i < across; i++) sum += p[j * w + i]![a]!; return sum / across }) as unknown as V3
+      for (let i = 0; i < across; i++) { const [q, m] = [sub(p[j * w + i]!, o), n[j * w + i]!]; out += q[0] * m[0] + q[1] * m[1] + q[2] * m[2] }
+    }
+    if (out < 0) n.forEach((m, k) => { n[k] = mul(m, -1) })
+  }
   s.room(across * up * 6)
   const of = typeof tint === 'function' ? tint : () => tint
   for (let j = 0; j < up; j++) for (let i = 0; i < across; i++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) {
@@ -31,7 +40,7 @@ export function timber(s: Sink, f: Frame, [long, high, deep]: V3, tint: RGB, stu
   tube(s, Array.from({ length: n + 1 }, (_, i) => {
     const u = (i / n) * 2 - 1, end = i === 0 || i === n ? 0.94 : 1
     return { o: atIn(f, [u * long, hills(u * 2, seed, 3) * rough * 2, hills(u * 2, seed + 9, 4) * rough * 2]), x: f.z, z: f.y, rx: deep * end * (1 + hills(i * 0.31, seed, 5) * rough), rz: high * end * (1 + hills(i * 0.31, seed, 6) * rough) }
-  }), { c: tint, stuff, segs: 28, square: 7, wave: (a, i) => hills(a * 1.7 + seed, i * 0.4, 7) * rough })
+  }), { c: tint, stuff, segs: 28, square: 7, wave: (a, i) => (Math.sin(a * 2 + seed + i * 0.7) + Math.sin(a * 3 - i * 0.5 + seed * 2)) * rough * 0.4 })
 }
 /** Something round about an axis: how high, how wide. */
 const lathe = (s: Sink, f: Frame, rows: readonly (readonly [y: number, r: number])[], tint: RGB, stuff: number, segs = 36, wave?: (a: number, i: number) => number): void =>
@@ -179,7 +188,7 @@ const SAMPLES: Record<string, Sample> = {
     for (const k of [1, -1]) skin(s, 10, 16, (u, v) => { const a = v * Math.PI, b = u * Math.PI * 2, r = 0.72 + 0.12 * Math.cos(b); return atIn(f, [k * (1.5 + Math.sin(a) * r * 1.15), 5.5 + Math.cos(a) * r, 0.12 * Math.sin(b) * -k]) }, TIN, ALP.tin)
   } },
   straw: { x: -11, z: 27, far: 7, high: 3, draw(s, f) {
-    tube(s, [-2.6, -1.6, -0.5, 0, 0.5, 1.6, 2.8].map((x, i) => ({ o: atIn(f, [x, 0.95 + [0.12, 0.05, 0, 0, 0, 0.08, 0.2][i]!, 0]), x: f.z, z: f.y, rx: [1.5, 1.25, 0.98, 0.9, 0.98, 1.3, 1.7][i]!, rz: [1.15, 1.02, 0.86, 0.8, 0.86, 1.05, 1.25][i]! })), { c: STRAW, stuff: ALP.straw, segs: 30, wave: (a, i) => 0.05 * hills(a * 4, i, 6) })
+    tube(s, [-2.6, -1.6, -0.5, 0, 0.5, 1.6, 2.8].map((x, i) => ({ o: atIn(f, [x, 0.95 + [0.12, 0.05, 0, 0, 0, 0.08, 0.2][i]!, 0]), x: f.z, z: f.y, rx: [1.5, 1.25, 0.98, 0.9, 0.98, 1.3, 1.7][i]!, rz: [1.15, 1.02, 0.86, 0.8, 0.86, 1.05, 1.25][i]! })), { c: STRAW, stuff: ALP.straw, segs: 30, wave: (a, i) => 0.03 * Math.sin(a * 5 + i) })
     for (let i = 0; i < 90; i++) {
       const a = dice(i) * Math.PI * 2, r = 0.95 * Math.sqrt(dice(i + 200)), k = i % 2 ? 1 : -1, o = atIn(f, [k * 2.3, 0.98 + Math.sin(a) * r, Math.cos(a) * r * 1.3]), e = atIn(f, [k * (3 + 0.9 * dice(i + 400)), 1.05 + Math.sin(a) * r * 1.35, Math.cos(a) * r * 1.8])
       tube(s, [o, e].map((o, j) => ({ o, x: f.z, z: f.y, rx: 0.045 - j * 0.012, rz: 0.045 - j * 0.012 })), { c: STRAW, stuff: ALP.stalk, segs: 5 })

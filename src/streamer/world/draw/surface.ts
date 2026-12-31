@@ -583,7 +583,13 @@ void main(){
 #endif
   }
 #endif
+#if AS_ALP
+  // A leaf and a petal are thin: what lies on the other side of them does not stand in their own shadow.
+  bool thin_=alp_==A_LEAF||alp_==A_PETAL;
+  float sun=storm?1.:sunbeam(at,thin_&&dot(n,key)<0.?-n:n);
+#else
   float sun=storm?1.:sunbeam(at,stud.y<1.||stud.z<1.?vec3(0.,1.,0.):n)*stud.y;
+#endif
   vec4 r=storm?vec4(shade*.2,1.):about(P,n);
   r.a*=stud.z;
 #if AS_ALP
@@ -611,6 +617,11 @@ void main(){
   // Light that comes through a leaf, a flag, a flamingo.
   if(how.w>.4){
     vec3 through=K==LEAVES&&L>-.5?c*mix(c,vec3(1.1,1.,.3)*bright(c)*2.,.45)*2.:c*c;
+#if AS_ALP
+    if(alp_==A_LEAF) through=mix(c,vec3(1.5,1.4,.24)*bright(c),.6)*2.1;
+    else if(alp_==A_PETAL) through=c*1.25;
+    else if(alp_>0) through=c*.6;
+#endif
     lit+=through*glow*(how.w-.3)*1.5*(.35+.65*sun)*max(-l*.7+.3,0.)*(.4+.6*pow(max(dot(way,key),0.),3.));
   }
   // The nap at the edge of things holds the light: of the sun when it stands behind them, else of the sky.

@@ -6,9 +6,10 @@ import { ALPINE_TILES } from './look'
 export const ALPINE_FLOOR = `
 ${ALPINE_TILES}
 /**
- * \`id\` is the floor, \`q\` where on the map; \`edge\` metres to the next floor, \`wet_\` how much water there is, 0 to 1. Out come its paint, which way it looks, how it takes the light, and how open it is to sky and sun.
+ * \`id\` is the floor, \`q\` where on the map; \`edge\` metres to the next floor, \`inset\` metres inside of a path, \`overWater\` metres over the brook beside it (alp/paths.ts), \`hollow_\` how much of a hollow it is. Out come its paint, which way it looks, how it takes the light, how open it is to sky and sun, and how much water stands on it.
  */
-void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, vec3 big, vec3 mid, inout vec3 n, inout vec3 c, inout vec4 how, inout float open_, inout float beam_){
+void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, float inset, float overWater, float hollow_, vec3 big, vec3 mid, inout vec3 n, inout vec3 c, inout vec4 how, inout float open_, inout float beam_, out float water_){
+  water_=0.;
   vec3 N0=n, px=dFdx(p), py=dFdy(p);
   vec2 qx=dFdx(q), qy=dFdy(q), sunq=key.xz/max(key.y,.1);
   float near_=1.-smoothstep(10.,26.,far), warm=(c.r-c.b)/max(c.r,.01);
@@ -46,6 +47,12 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, vec3
     c=mix(c,vec3(.6,.54,.45)*(.85+.3*small_.b)*(1.+1.3*fine),sand_*(1.-.8*smoothstep(.55,.8,t.a)));
     open_*=mix(.35,1.,max(in_,sand_));
     how=vec4(.12+.12*who.z,16.,.05,0.);
+    // Where the brook has just been they are dark, and each has a light on it.
+    float wet_=1.-smoothstep(.03,.6,overWater+.35*(mid.b-.5)+.12*(t.a-.5));
+    c*=1.-.5*wet_;
+    c=mix(c,c*vec3(.86,1.04,.8),.5*wet_*smoothstep(.45,.6,mid.g));
+    how.xy=mix(how.xy,vec2(1.1,60.),wet_);
+    water_=wet_*(1.-in_)*.8;
     if(film.y>1.5&&far<30.) beam_*=mix(raked(T_PEBBLES,t,q,sunq,qx,qy,1.,.16),1.,sand_*.7);
   }else if(flags_){
     // Laid by somebody a long time ago, each where it fitted; worn smooth where people walk, and in the joints grow moss and thyme.
@@ -71,14 +78,20 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, vec3
     how=mix(vec4(.26*smoothstep(.4,.9,t.a)*stone_+.02,20.,.06,0.),vec4(.02,8.,.7,.5),creep);
     if(film.y>1.5&&far<34.) beam_*=mix(1.,raked(T_FLAGS,t,q,sunq,qx,qy,1.,.2),stone_*(1.-creep));
   }else{
-    // Earth. Where it is trodden most it is smooth and pale with dust, along its sides crumbs and stones have gathered, and here and there it has never quite dried.
+    // Earth. Where it is trodden most it is smooth and pale with dust, along its sides crumbs and stones have gathered; a barrow has left its ruts, and in the hollows it has never quite dried.
     vec4 t=alps(T_SOIL,q,qx,qy,1.);
     // Once more, larger and turned, so that nobody sees it come back.
     vec4 u=alps(T_SOIL,q.yx*vec2(1.,-1.)+11.3,qx.yx*vec2(1.,-1.),qy.yx*vec2(1.,-1.),2.3);
-    float side=exp(-max(edge,0.)*.9), dust_=smoothstep(.38,.7,big.r*.45+mid.g*.4+small_.r*.25-.3*side), damp_=smoothstep(.56,.74,big.b*.55+mid.r*.35+.12*small_.g)*(1.-dust_);
-    if(id==4.) damp_=max(damp_,.85);
+    float side=exp(-max(edge,0.)*.9), trodden_=smoothstep(.1,1.9,inset);
+    // Two ruts, as far apart as its wheels: worn deep here, lost there.
+    float crossing=inset-1.78+.64*(mid.r-.5)+.18*(mid.b-.5)+.1*(t.b-.4), worn_rut=smoothstep(.2,.6,big.g+.29*(mid.b-.2))*trodden_*(1.-smoothstep(3.,3.6,inset));
+    float furrow=(1.-smoothstep(.14,.56,abs(crossing)))*worn_rut, ridge=worn_rut*(1.-smoothstep(.04,.24,abs(abs(crossing)-.5)));
+    vec2 across_=vec2(dFdx(inset),dFdy(inset)), rut=runs(px*across_.x+py*across_.y,N0,qx,qy,px,py);
+    float low_=clamp(.4*hollow_+.6*(big.r-.5)+.5*(mid.g-.5)+.35*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.26*furrow+(id==4.?.55:0.),-.6,1.);
+    float dust_=(1.-smoothstep(-.12,.2,low_+.3*side))*(.55+.45*trodden_), damp_=smoothstep(.12,.38,low_);
+    water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b));
     float stone_=step(.8,t.b), rough_=mix(1.,.45,dust_);
-    n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_+leans(f,T_GRIT)*.9*near_,qx,qy,px,py);
+    n=tilted(n,(leans(t,T_SOIL)+leans(u,T_SOIL).yx*vec2(-1.,1.)*.5)*rough_*(1.-.85*water_)+leans(f,T_GRIT)*.9*near_*(1.-water_)+rut/max(length(rut),1e-4)*sign(crossing)*furrow*(1.-furrow)*1.5*step(1e-4,length(rut)),qx,qy,px,py);
     vec3 dry=c*vec3(1.22,1.2,1.16)+.03, wet2=c*vec3(.5,.46,.42);
     vec3 col=mix(c*.86,dry,dust_)*(1.+(.9*(min(t.b,.8)-.42)+.5*(min(u.b,.8)-.42))*mix(1.,.5,dust_))*(1.+1.05*fine);
     col=mix(col,wet2*(.8+.6*min(t.b,.8)),damp_);
@@ -88,7 +101,7 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, vec3
     vec4 s_=alps(T_STRAW,q*1.3+3.,qx*1.3,qy*1.3,1.);
     float litter=step(.86,s_.a)*smoothstep(.52,.72,small_.b*.5+mid.b*.5+.2*side)*near_;
     col=mix(col,mix(vec3(.42,.3,.17),vec3(.7,.58,.34),s_.b),litter*.9);
-    c=col;
+    c=col*(1.+.07*ridge-.14*furrow);
     open_*=mix(.55,1.,smoothstep(.25,.6,t.a+.1*dust_));
     how=vec4(.03+.34*damp_*damp_,mix(8.,26.,damp_),.08,0.);
     if(film.y>1.5&&far<30.) beam_*=mix(1.,raked(T_SOIL,t,q,sunq,qx,qy,1.,.16),rough_);

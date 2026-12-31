@@ -2,6 +2,7 @@
 // sand) is known at the points of the grid only, so where two meet the edge is worked out for each pixel: a drawn line.
 import { STUFF } from '../types'
 import { ALPINE_FLOOR } from './alp/floor'
+import { INSIDE, LEVEL } from './alp/paths'
 import { AIR, MOST_PLACES } from './light'
 import { HATCH, PLIES, SCRAPS, TILES } from './marks'
 import { EARLY, FINER, FLOORS, SOIL } from './paintwork'
@@ -22,6 +23,12 @@ layout(location=4) in vec4 node; // its first point, how many points a step is, 
 uniform mat4 vp;
 uniform highp sampler2D heights;
 out vec3 P;
+#ifdef AS_ALP
+#if AS_ALP
+uniform sampler2D places;
+out vec2 way_; // how far inside of a path, and how high the water stands (alp/paths.ts)
+#endif
+#endif
 float high(vec2 g){
   vec2 i=floor(g), f=g-i;
   ivec2 a=ivec2(i), m=ivec2(int(lay.z)-1), b=min(a+1,m);
@@ -34,6 +41,11 @@ void main(){
   float far=length(g*lay.y-lay.x-eye.xz);
   g-=fract(at*.5)*2.*node.z*smoothstep(.72,1.,far/node.w);
   g=min(g,vec2(lay.z-1.));
+#ifdef AS_ALP
+#if AS_ALP
+  way_=texelFetch(places,ivec2(g+.5),0).ba;
+#endif
+#endif
   P=vec3(g.x*lay.y-lay.x,high(g),g.y*lay.y-lay.x);
   P.y+=swell(P.xz);
   P=whither(P);
@@ -43,6 +55,9 @@ void main(){
 export const LAND_FRAGMENT = `
 ${AIR}
 in vec3 P;
+#if AS_ALP
+in vec2 way_;
+#endif
 uniform sampler2D bed;    // the slope towards x and z, the height, how hollow it is
 uniform sampler2D floors; // colour, and floor with 16 times its neighbour, FINER times as fine as the land
 uniform sampler2D shares; // how much of a point is its own floor, and which has the rest
@@ -339,7 +354,10 @@ void main(){
   if(alp_){
     // What its edge is made of, its crack and its crumbs (verge.ts) are laid over it as they are, lighter or darker.
     vec3 over_=clamp(c/max(paint_,.02),.25,1.5);
-    alpineFloor(id,G.xz,P,way,far,edge,big,mid,n,c,how,openA,beamA);
+    float inset_=(way_.x*255.-${INSIDE.edge}.)/${INSIDE.steps}., over_brook=way_.y>.002?G.y+${LEVEL.below}.-way_.y*${(255 / LEVEL.steps).toFixed(1)}:99., water_=0.;
+    alpineFloor(id,G.xz,P,way,far,edge,inset_,over_brook,clamp(b.a,-1.,1.),big,mid,n,c,how,openA,beamA,water_);
+    gloss=max(gloss,.62*water_);
+    sheen=max(sheen,water_*water_);
     c*=over_;
   }
 #endif

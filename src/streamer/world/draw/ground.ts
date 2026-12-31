@@ -3,6 +3,7 @@
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Land, World } from '../types'
 import { seesBox, type Planes } from './eye'
+import { paths } from './alp/paths'
 import { bindTexture, breath, grid, type GL, type Pass } from './gpu'
 import { heightAt } from '../solid'
 import { floorNo } from '../solid/floors'
@@ -112,7 +113,7 @@ export function ground(gl: GL, w: World) {
       place[k * 2] = land.place[k]!
       place[k * 2 + 1] = open[k]! * 255
     }
-    places = grid(gl, 'rg8', side, side, place)
+    places = w.map.lays ? grid(gl, 'rgba8', side, side, yield* paths(w, place)) : grid(gl, 'rg8', side, side, place)
     const paint = yield* paintwork(w)
     floors = grid(gl, 'rgba8', paint.wide, paint.wide, paint.floors)
     shares = grid(gl, 'rg8', paint.wide, paint.wide, paint.share)
