@@ -127,7 +127,7 @@ export function wash(site: Site): void {
     },
     draw(m, sink, s, shot, w) {
       const far = Math.hypot(mid.x - shot.at[0], mid.z - shot.at[2])
-      if (far < 260) BRUSHES.forEach((b, i) => { const f = ground(b.s, b.side); if (!inHisWay(f, [0, HIGH / 2, 0], [1.1, HIGH / 2, 1.1], shot)) brush(sink, f, m.spin * (i ? -1 : 1), [red, gold][i], far) })
+      if (far < 260) BRUSHES.forEach((b, i) => { const f = ground(b.s, b.side); if (!inHisWay(f, [0, HIGH / 2, 0], [0.8, HIGH / 2, 0.8], shot, 'lives')) brush(sink, f, m.spin * (i ? -1 : 1), [red, gold][i], far) })
       const r = s.ride, near = far < 60 && m.inside ? whereOn(r.at[0], r.at[2]).s : null
       if (near !== null) for (const b of BRUSHES) splashes(sink, ground(b.s, b.side), s.tick, Math.max(0, 1 - Math.abs(near - b.s) / 5), Math.sign(b.side))
       const foam = 1 - (s.tick - m.foam) / FOAM

@@ -83,8 +83,8 @@ export const whole = (low: V3, high: V3, him: V3, shot: Shot, whose: Whose = 'al
 export const boxOfOne = ([x, y, z]: V3, size: number): readonly [V3, V3, V3, V3] => [[x, y + size * 0.3, z], [size * 0.42, 0, 0], [0, size * 0.72, 0], [0, 0, size * 0.42]]
 
 /** For somebody whose drawing is many things in one, sheets that open, letters that hop: this one of them is in his way now, and is left out. `mid` and `half`: its box, in its own frame. */
-export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot): boolean {
-  return !!shot.on && hides(add(add(add(f.o, f.x, mid[0]), f.y, mid[1]), f.z, mid[2]), mul(f.x, half[0]), mul(f.y, half[1]), mul(f.z, half[2]), shot.on, shot, 'soft')
+export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot, whose: Whose = 'soft'): boolean {
+  return !!shot.on && hides(add(add(add(f.o, f.x, mid[0]), f.y, mid[1]), f.z, mid[2]), mul(f.x, half[0]), mul(f.y, half[1]), mul(f.z, half[2]), shot.on, shot, whose)
 }
 
 /** So many copies of a kind of things can be out of his way at once. */

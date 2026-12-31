@@ -41,6 +41,18 @@ test.each([[1, 16 / 9], [-1, 390 / 844]] as const)('one looks in at him from bef
   })
   expect(n).toBeGreaterThan(60)
 })
+test('both brushes are there all the time: they are what the picture is about', () => {
+  const sink = new Sink(), wash = w.actors.find((a) => a.id === 'wash')!, inThere = { n: 0, both: 0 }
+  through(1, 16 / 9, (s, e) => {
+    sink.clear()
+    wash.draw(s.cast.wash, sink, s, lens(e, 1600, 900), w)
+    // One has more than a thousand corners.
+    const has = [[451.5, -2.15], [457.5, 2.15]].map(([s_, side]) => { const p = along(s_!, side!); let n = 0; for (let i = 0; i < sink.n; i += FLOATS) if (Math.hypot(sink.data[i]! - p.x, sink.data[i + 2]! - p.z) < 1.3) n++; return n > 1000 })
+    inThere.n++
+    if (has.every(Boolean)) inThere.both++
+  })
+  expect(inThere.both / inThere.n).toBeGreaterThan(0.9)
+})
 test('whoever sits on top ducks under both signs and the roof, and is as high as ever behind them', () => {
   const sink = new Sink()
   let n = 0
