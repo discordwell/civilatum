@@ -6,6 +6,7 @@ import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, eyeOf, step } from '../../ride'
 import type { Eye, Input, State, V3 } from '../../types'
+import { LINE } from './gate'
 import { LAP, trackAt, trackNear } from './line'
 import { pitOf } from './pit'
 import { SIZES } from './racerdraw'
@@ -45,21 +46,35 @@ it('throws whoever holds W and nothing else over the gap, wherever on the road h
   }
 })
 
-// Regression (2026-12-30): whoever rolled over the zebra while the ducks waited was braked to a walk by the first honk; and the pit has to let go of him again, whatever comes.
-it('waves whoever holds W and nothing else through the pit, once, and on through the cone and over the gap', () => {
+// Regression (two strangers, 2026-12-31): the gate stood behind whoever came in over the zebra, so nobody ever started a race; and with W alone he was in the pit "without wanting to".
+it('leads whoever holds W and nothing else on to the track and into the race, past the pit, through the cone and over the gap', () => {
   for (const seed of [1, 2, 3]) {
     const s = create(w, { seed, ride: 'wheel', at: w.spots['rally.gate']! })
-    let slowest = 99
+    let on = 0
     for (let i = 0; i < 60 * 45 && !(trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s > 225 && !s.ride.air); i++) {
       step(w, s, { drive: 1 })
-      if (!s.held && i > 200 && i < 560) slowest = Math.min(slowest, s.ride.v)
+      if (!on && racersOf(s)?.race.is === 'on') on = s.tick
     }
-    expect(slowest, `seed ${seed}: on the way to the box`).toBeGreaterThan(5)
-    expect(s.held ?? null).toBe(null)
-    expect(pitOf(s)?.n).toBe(1)
+    expect(on, `seed ${seed}: over the line`).toBeGreaterThan(0)
+    expect(on / 60).toBeLessThan(12)
+    expect(pitOf(s)?.n).toBe(0)
     expect(s.moments.filter((m) => m.kind === 'fall'), `seed ${seed}`).toEqual([])
     expect(trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1]).s).toBeGreaterThan(225)
   }
+})
+// The pit has to let go of him again, whatever comes (2026-12-30), and one has to feel that he was there.
+it('takes whoever steers into the lane into the pit, once, and he is faster after it', () => {
+  const into = trackAt(16, 21.5)
+  const s = create(w, { seed: 1, ride: 'wheel', at: { at: [into.at[0], w.solid.under(into.at[0], 30, into.at[2])!.y, into.at[2]], yaw: into.yaw - 0.4 } })
+  let out = 0, most = 0
+  for (let i = 0; i < 60 * 14; i++) {
+    step(w, s, { drive: 1 })
+    if (!out && pitOf(s)?.n) out = s.tick
+    if (out && s.tick - out > 240) most = Math.max(most, s.ride.v)
+  }
+  expect(pitOf(s)?.n).toBe(1)
+  expect(s.held ?? null).toBe(null)
+  expect(most).toBeGreaterThan(9.5)
 })
 
 it('keeps him in the picture on the letter tray and on the zebra, in a wide window and in a narrow one', () => {
@@ -75,7 +90,7 @@ it('keeps him in the picture on the letter tray and on the zebra, in a wide wind
     }
     expect(on).toBeGreaterThan(2000)
     // On the zebra he holds himself with small taps, and they wait.
-    s = create(w, { seed: 1, ride: 'wheel', at: w.spots['rally.gate']! })
+    s = create(w, { seed: 1, ride: 'wheel', at: { at: [175, 7.1, 88.2], yaw: -0.38 } })
     for (let i = 0; i < 1500; i++) {
       const { at, yaw, v } = s.ride, d = (177 - at[0]) * Math.cos(yaw) - (89 - at[2]) * Math.sin(yaw) - v * 0.5
       step(w, s, { drive: i % 12 < 7 && Math.abs(d) > 0.7 ? Math.sign(d) : 0 })
@@ -108,7 +123,7 @@ it('races round him and not between him and the eye, and it is over on the line'
   const is = () => racersOf(s)?.race.is ?? 'none'
   let [run, worst, all, hid] = [0, 0, 0, 0]
   for (let i = 0; i < 60 * 150 && is() !== 'after'; i++) {
-    step(w, s, is() === 'on' ? rolls(s) : {})
+    step(w, s, is() === 'on' ? rolls(s) : { drive: 1 })
     const e = eyeOf(w, s)
     if (is() !== 'on') continue
     all++
@@ -119,7 +134,7 @@ it('races round him and not between him and the eye, and it is over on the line'
   expect(is()).toBe('after')
   expect(racersOf(s)!.race.won).toBe(true)
   const { s: here } = trackNear(s.ride.at[0], s.ride.at[2], s.ride.at[1])
-  expect(Math.min(here, LAP - here)).toBeLessThan(1)
+  expect(Math.abs(here - LINE)).toBeLessThan(1)
   // It was 20 s in one go.
   expect(worst / 60).toBeLessThan(4)
   expect(hid / all).toBeLessThan(0.15)
