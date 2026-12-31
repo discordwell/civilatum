@@ -4,6 +4,7 @@ import { Logo } from '../../builds/titles/Logo'
 import { pop, progress } from '../../builds/titles/frame'
 import type { Loaded } from '../../builds/worldGame'
 import { newWheel } from '../../world/ride/state'
+import { heightAt } from '../../world/solid'
 import { HOURS, lightAt } from '../../world/alp/hours'
 import type { Eye, Look, MapDef, State, Style, World } from '../../world/types'
 import { greg } from '../island/ox'
@@ -21,17 +22,20 @@ export const REVEALS: { map: () => Promise<MapDef>; style: Style; /** `life`: th
   map: () => import('../../world/alp/map').then((m) => m.alp),
   style: 'alp',
   director(w, create) {
-    const H = w.ways['to-edge']!.points.at(-2)!, s = create(w, { seed: 3, bugs: [], ride: 'wheel', at: { at: H, yaw: -PEAK * RAD }, found: [] })
+    // The place's own spot for whoever wants to look: whoever builds there keeps it free.
+    const H = w.spots['edge.view']!.at, s = create(w, { seed: 3, bugs: [], ride: 'wheel', at: { at: H, yaw: -PEAK * RAD }, found: [] })
     const light = lightAt(HOURS.sunrise)
     Object.assign(s, { auto: true, held: 'launch', gear: { head: 'helmet' }, night: light.night })
-    const ox: V3 = [H[0] + 15, H[1] - 0.6, H[2] + 15]
+    /** So far beside him, away from us, and off the ground that is there. */
+    const by = (x: number, z: number, up: number): V3 => [H[0] + x, heightAt(w.land, H[0] + x, H[2] + z) + up, H[2] + z]
+    const ox = by(15.5, 8, -0.5)
     // Out of the cloud in the south-west, over the sea of them; over the edge, low over the grass, and up behind him. Which way it looks, in degrees from the east over the south, and how far up.
-    const way: readonly [V3, V3, V3, V3] = [[-336, -13, 262], [-236, 52, 306], [-92, 30, 160], [H[0] - 2.5, H[1] + 2.9, H[2] - 8.9]]
+    const way: readonly [V3, V3, V3, V3] = [[-336, -13, 262], [-236, 52, 306], [-66, 42, 132], by(-4.6, -11.2, 4.4)]
     const arrives = launch.title - 0.15
     return (t, life, shape) => {
       const u = 1 - (1 - smooth((t - launch.over + 0.35) / (arrives - launch.over + 0.35))) ** 1.35, v = 1 - u
       const at = [0, 1, 2].map((i) => way[0][i]! * v ** 3 + 3 * way[1][i]! * u * v * v + 3 * way[2][i]! * u * u * v + way[3][i]! * u ** 3) as unknown as V3
-      const round = (60 + (PEAK + 2 - 60) * u * u) * RAD, up = (-1 - 12 * u * v + 3.5 * u) * RAD
+      const round = (60 + (PEAK + 2 - 60) * u * u) * RAD, up = (-1 - 12 * u * v - 6 * u) * RAD
       s.tick = 900 + Math.floor(life * 60)
       // Whoever stands about looks round for us by himself (hero/); whoever rolls looks where he goes: there he has seen something, and has forgotten that he has come to rest.
       s.ride = { ...newWheel({ at: H, yaw: -PEAK * RAD }), v: t > arrives ? 0.2 : 2.4, turn: 2.2 + 0.05 * Math.sin(life * 2.1), lean: 0.02 * Math.sin(life * 1.7) }
