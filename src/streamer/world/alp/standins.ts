@@ -6,18 +6,11 @@ import { ALP } from './stuff'
 // Stand-ins: the great things of the alp at their true size, as rough as they can be, so that whoever builds something else has them in his picture and knows how large everything is. Each goes as soon as its place has the real one: take its line out of
 // STAND, and nothing else needs to change.
 
-const GREY = hex(0x8f8a82), LIME = hex(0xb9b3a6), TIMBER = hex(0x8d7a64), ROOF = hex(0x77736c), BARK = hex(0x6b5442), NEEDLES = hex(0x1f4a2c), LEAVES = hex(0x5d8a34), HIDE = hex(0x7a3b22), CREAM = hex(0xe9dfcb)
+const GREY = hex(0x8f8a82), TIMBER = hex(0x8d7a64), ROOF = hex(0x77736c), BARK = hex(0x6b5442), NEEDLES = hex(0x1f4a2c), LEAVES = hex(0x5d8a34), HIDE = hex(0x7a3b22), CREAM = hex(0xe9dfcb)
 const at = (o: V3, yaw = 0) => turned(o, yaw)
 const ring = (o: V3, r: number): Ring => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r })
 const solid = { solid: true } as const
 
-/** The southern wall of the hut below the balcony, with the cellar door ajar: `yard` has the real one. */
-function yard(site: Site): void {
-  site.draw((s) => {
-    for (const [x0, x1, y0, y1] of [[-42, 9, 20, 46], [19, 42, 20, 46], [9, 19, 42, 46]] as const) s.quad([x0, y0, 47.6], [x1, y0, 47.6], [x1, y1, 47.6], [x0, y1, 47.6], [0, 0, 1], LIME, ALP.wall)
-    box(s, at([10.5, 32, 51.5], 0.95), [5, 10, 0.4], TIMBER, ALP.board)
-  }, { ...solid, seen: 900 })
-}
 /** A trunk with roots, and where one still sees it a crown: `r` at the foot, how high. */
 function spruce(site: Site, x: number, z: number, r: number, high: number): void {
   const y = site.land(x, z), n = Math.floor(x * 7 + z * 3)
@@ -95,7 +88,7 @@ function wall(site: Site): void {
 
 const STAND: Readonly<Record<string, (site: Site) => void>> = {
   alp: wall,
-  yard, tree: appleTree, meadow: greg, brook: mill, rocks: needle,
+  tree: appleTree, meadow: greg, brook: mill, rocks: needle,
   wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-60, -336, 5.4, 250], [10, -344, 5, 240], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
 }
 /** What stands for a place that is not built yet. */
