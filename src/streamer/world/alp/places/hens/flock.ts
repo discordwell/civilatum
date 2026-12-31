@@ -80,7 +80,7 @@ const floorAt = (w: World, x: number, z: number, level: number): number => {
   return w.solid.under(x, GROUND + 2.4, z)?.y ?? GROUND
 }
 const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROUND, z, yaw, pitch: 0, v: 0, step: dice(n), does: 'walks', since: 0, till: 60 + 90 * n, to: [x + Math.cos(yaw) * 12, z - Math.sin(yaw) * 12], now: { ...REST }, at: 0, off: [0, 0], back: -1, level: 0, side: 0, rank: n, n: n * 37 })
-export const begins = (): Flock => ({ hens: [her(0, -127, 122, 2.7), her(1, -136, 112, 2.9), her(2, -144, 127, 2.5)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
+export const begins = (): Flock => ({ hens: [her(0, -125.5, 120, 2.9), her(1, -134, 122, 0.3), her(2, -145, 128.5, 3.4)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
 
 /** Along the perch, from the straw to the sill of the window and out onto the little roof: whoever has come that far with three beaks behind him is not to fall between them. */
 export const perch: Rail = { id: 'hens.perch', kind: 'slide', points: [add(PERCH[0], [0, 0.05, 0]), add(PERCH[1], [0, 0.05, 0]), [EAST + 4, lidAt(EAST + 4) + 0.5, WINDOW.z]], reach: 2.6, wide: 0.3, floor: 'wood' }

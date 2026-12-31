@@ -45,7 +45,7 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
 }
 export function film(site: Site): void {
   // The postcard: whoever stands still on the path sees what goes about behind the wire.
-  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.2, 25.4, 166.2], aim: [-131.5, 29.6, 112], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
+  site.lens({ id: 'hens.card', at: [-104, 27, 158], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-100, 25.6, 170], aim: [-134, 29.4, 116], up: [0, 1, 0], wide: shape < 1 ? 0.95 : 0.6, both: true }) })
   // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
   for (const shot of Object.keys(EYES) as Shot[]) site.lens({
     id: `hens.${shot}`, at: [-136, 36, 98], half: [46, 24, 40], blend: 0,

@@ -64,7 +64,7 @@ export const BATHS: readonly (readonly [x: number, z: number, r: number])[] = [[
 
 /** The fence, from the back of the house in the east once round to the back in the west. */
 export const FENCE: readonly (readonly [x: number, z: number])[] = [
-  [-103, 63], [-98.5, 76], [-96.5, 90], [-97.5, 104], [-101, 117], [-109.4, 129.6], [-121, 139], [-135, 144.6], [-150, 146.4], [-165, 144], [-179, 137], [-190.5, 126.5], [-197.5, 113], [-199.5, 98], [-196, 83.5], [-187, 71], [-176, 63.6],
+  [-103, 63], [-98.5, 76], [-96.5, 90], [-97.5, 104], [-101, 117], [-109.4, 129.6], [-124, 140.4], [-135, 144.6], [-150, 146.4], [-165, 144], [-179, 137], [-190.5, 126.5], [-197.5, 113], [-199.5, 98], [-196, 83.5], [-187, 71], [-176, 63.6],
 ]
 /** Which of its fields has the hole: between this post and the next one. */
 export const TORN = 4
