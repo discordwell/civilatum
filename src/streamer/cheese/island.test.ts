@@ -2,6 +2,8 @@ import { expect, it } from 'vitest'
 import { buildNow, grown } from '../world/land/build'
 import { PLACES } from '../world/places'
 import { FIRST, PLACES as BARE } from '../world/places/first'
+import { forget, remember } from '../world/film/memory'
+import { worth } from '../world/film/worth'
 import type { World } from '../world/types'
 import { big as early } from './bigLater'
 import { cheese, whole as rules } from './game'
@@ -63,4 +65,19 @@ it('he can be stopped before the rules have come, and stands until somebody lets
   expect(s.ride.at[0]).toBeLessThan(at[0] - 2)
   early.key!(r, 'Escape', s, bare)
   expect(early.holds!(r, s)).toBe(false)
+})
+
+// "Clip what? I have only just learned to push a stick": whoever knows that he is new comes with the rules of the game, and until then he was asked in his seventh second (2026-12-31).
+it('nobody is asked for a clip of the title he has just ridden through, while the rest of the island is on its way', () => {
+  const s = begun(bare, 0)
+  Reflect.deleteProperty(s.cast, 'first')
+  forget()
+  let asked = 0
+  for (let i = 0; i < 60 * 14; i++) {
+    const keys = { drive: i < 130 ? 0 : 1, lean: 0, jump: false, squeak: false }
+    tick(bare, s, keys)
+    remember(bare, cheese, s, keys)
+    if (worth()?.what) asked++
+  }
+  expect(asked).toBe(0)
 })

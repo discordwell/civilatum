@@ -10,12 +10,13 @@ import { newWheel } from '../../../ride/state'
 import { clamp, wrap } from '../../../ride/tuning'
 import { waterAt } from '../../../ride/water'
 import { heightAt } from '../../../solid'
-import type { Eye, State, V3, Wheel, World } from '../../../types'
+import type { Aim, Eye, State, V3, Wheel, World } from '../../../types'
 import { cursorOf } from '../../cursor/state'
 import { ease } from '../../cursor/arrow'
 import { DOWN, go, press } from '../../cursor/hand'
 import { drawTag } from '../../cursor/menu'
 import { speaker } from '../../pile'
+import { farTo, netOf, onTheWay } from '../../route'
 import { storyOf } from '../../story/story'
 import { firstOf, type First } from '../state'
 import type { Comer, ComerKind } from '../comers'
@@ -61,16 +62,21 @@ export function dips(s: State, had: Dips = { at: [], dry: 0, sea: 0, high: 0 }):
 }
 export const drowns = (s: State, had: Dips | undefined): boolean =>
   !!had && had.at.length >= DIPS.many && s.tick - had.at[had.at.length - DIPS.many]! < DIPS.within && idles(s) && isFreeOrSwims(s) && (s.ride as Wheel).wet > 0.4
+/** Seconds between two times it fetches him: out of the water it is sooner there. */
+const AGAIN = { dry: 20, wet: 8 }
 /** Whoever holds a key to the side knows where he wants to go. */
 export function lostAt(s: State, w: World, { steered, lifted }: { steered: number; lifted: number }): boolean {
-  if (!idles(s) || !isFreeOrSwims(s) || s.place === 'coast' || s.place === 'heap' || s.tick - lifted < 60 * 20) return false
-  const r = s.ride as Wheel
+  if (!idles(s) || !isFreeOrSwims(s) || s.place === 'coast') return false
+  const r = s.ride as Wheel, swims = r.wet > 0.5
+  if (s.place === 'heap' && !swims) return false
+  if (s.tick - lifted < 60 * (swims ? AGAIN.wet : AGAIN.dry)) return false
   // With somebody on top who wants to be close by he is on his way, and nobody takes him off it: 25 m before the daisies the arrow had carried an ox back to the ring road, twice.
-  const word = r.wet > 0.5 ? null : speaker(w, s)
+  const word = swims ? null : speaker(w, s)
   if (word && flat(r.at, word.goal) < DELIVERS) return false
   // The ring road leads him over its bridges by itself, and the rag road round its bends, each of which has the sea before it; and while the window is open the arrow is up there.
-  if (Math.hypot(r.at[0], r.at[2]) < 120 || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
-  return r.wet > 0.5 ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)
+  // At the mountain's foot it has other things to do; but the pond there keeps whoever steers in it for half a minute.
+  if (Math.hypot(r.at[0], r.at[2]) < (swims ? 78 : 120) || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
+  return swims ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)
 }
 /** On the way up, farther than its first slope, he keeps S down: for so many ticks, and it sets him down on the ring road. There was no way off the mountain but over the top, and somebody who had only held W had been led up it a second
  * time ("I do not want up now, I want to see the other side of the land", 2026-12-31). The mat takes him up again to where he was. */
@@ -93,8 +99,33 @@ const onMat = ([x, , z]: V3): boolean => Math.abs(x - MAT.at[0]) < MAT.half[0] +
 const STILL = { v: 1.6, ticks: 22 }
 const isFreeOrSwims = (s: State): boolean => isFree(s) || (s.ride.kind === 'wheel' && s.ride.wet >= 0.3 && !onALine(s) && !s.fall && !s.held && !s.rail)
 
+/** So far from where it has picked him up it looks for a road that is dry, and level so far round him. */
+const BESIDE = 46, LEVEL = 2.6
+/** With somebody on his hats who wants to be somewhere: on that side of the water, on the way there, and never farther from it than he was. Before that he was put back on the ring road wherever he was going, and into the river
+ * he went once more: 65 m to the daisies had become 105, six times in ninety seconds (a stranger, 2026-12-31). */
+function towards(s: State, w: World, aim: Aim): { at: V3; yaw: number } | null {
+  const net = netOf(w), him = s.ride.at, left = farTo(w, him, aim.goal)
+  let best: { at: V3; cost: number } | null = null
+  for (let i = 0; i < net.n; i++) {
+    const at: V3 = [net.x[i]!, net.y[i]!, net.z[i]!], d = flat(at, him)
+    if (d > BESIDE) continue
+    const far = farTo(w, at, aim.goal), cost = far + d * 0.4
+    if (far > left || (best && best.cost <= cost) || !dry(w, at)) continue
+    best = { at, cost }
+  }
+  if (!best) return null
+  const on = onTheWay(w, best.at, aim.goal, 14)
+  return { at: [best.at[0], w.solid.under(best.at[0], best.at[1] + 1.5, best.at[2])!.y, best.at[2]], yaw: Math.atan2(best.at[2] - on[2], on[0] - best.at[0]) }
+}
+/** Room to stand, with nothing over him and no edge beside him. */
+const dry = (w: World, [x, y, z]: V3): boolean => !w.solid.ray([x, y + 0.5, z], [x, y + 6, z]) && [[0, 0], [LEVEL, 0], [-LEVEL, 0], [0, LEVEL], [0, -LEVEL]].every(([a, b]) => {
+  const g = w.solid.under(x + a!, y + 1.5, z + b!), water = waterAt(w, x + a!, z + b!)
+  return !!g && Math.abs(g.y - y) < 0.8 && (water === null || water < g.y - 0.2)
+})
 /** Back on the ring road, where he is nearest to it, and on he goes the way he went. */
 function home(s: State, w: World): { at: V3; yaw: number } {
+  const there = s.aim && towards(s, w, s.aim)
+  if (there) return there
   const on = whereOn(s.ride.at[0], s.ride.at[2]), way = Math.cos(wrap(along(on.s).yaw - s.ride.yaw)) >= -0.2 ? 1 : -1
   const p = along((on.s + 10 * way + LONG) % LONG, 0.6 * way)
   return { at: [p.x, w.solid.under(p.x, 30, p.z)?.y ?? 6, p.z], yaw: way > 0 ? p.yaw : wrap(p.yaw + Math.PI) }

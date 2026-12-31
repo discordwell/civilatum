@@ -11,7 +11,7 @@ import { near, shove } from './rules'
 //   gift(site, 'balloon', x, z, 45)         the highest thing below that height
 
 /** Metres along the ring road (places/ring/road.ts). */
-const WEST = 150
+const WEST = 296
 
 interface Home { yaw: number; glad: number; back: number; y: number | null }
 /** From here it sees him, and hopes; before that it goes round once in six seconds. So much larger it lies there than it is in the gap. */

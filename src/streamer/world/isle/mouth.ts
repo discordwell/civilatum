@@ -1,4 +1,5 @@
 import { KEEPS, METRES, wanted } from '../ride/lure'
+import { strays } from '../ride/pull'
 import { clamp, wrap } from '../ride/tuning'
 import type { Site, State, V3, Wheel, World } from '../types'
 
@@ -90,6 +91,8 @@ export function draws(s: State, id: string, mouths: readonly Mouth[]): { mouth: 
     // Once it has him he need not look at it any more: before the mouth of a loop one looks past the loop.
     const looks = Math.abs(wrap(to(r.at, seen) - r.yaw))
     if (!has && looks > Math.min(PAST, ASIDE / d + 0.05)) continue
+    // Nor is anybody taken away from where whoever sits on his hats points, unless he turns there himself.
+    if (!has && s.input.lean === 0 && strays(r, s.aim?.to, seen)) continue
     const next = route(m, r.at, r.yaw)
     // A long way round is none any more: he has missed it; and what one gets into only from its other side one does not mean.
     if (next.long > (has ? 60 : 2 * d + 12)) continue

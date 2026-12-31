@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { LiftMe } from '../../isle/lift'
+import { bringAll, type LiftMe } from '../../isle/lift'
 import { steer } from '../../isle/steer'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
@@ -18,6 +18,8 @@ function comes(seed: number): State {
   const { x, z, yaw } = along(LEAVES - 10)
   const s = create(w, { seed, ride: 'wheel', at: { at: [x, w.solid.under(x, 30, z)!.y, z], yaw } })
   ;(s.ride as Wheel).v = 8
+  // The dummy, who stands there until somebody brings him home (isle/first/errand.ts), is home.
+  bringAll(w, s, ['dummy'])
   return s
 }
 
@@ -39,10 +41,11 @@ it('whoever only holds W is taken up on the belt, gets down without a fall, is t
   }
 })
 
-it('whoever steers stays on the ring; and with Grandma on top he is brought to the belt as well', () => {
+// "My thumb is straight up and he swings off along a path by himself, away from where the parasol pointed. Who is steering?" (a stranger, 2026-12-31)
+it('whoever steers stays on the ring; and so does he who only holds W with Grandma on top, for she points along it', () => {
   const steers = comes(4), carries = comes(4)
   step(w, carries)
-  Object.assign(carries.cast.grandma as LiftMe, { does: 'rides' })
+  Object.assign(carries.cast.grandma as LiftMe, { does: 'rides', word: true })
   let belt = false
   for (let i = 0; i < 60 * 6; i++) {
     const p = along(whereOn(steers.ride.at[0], steers.ride.at[2]).s + 9)
@@ -51,7 +54,7 @@ it('whoever steers stays on the ring; and with Grandma on top he is brought to t
     belt ||= carries.rail?.id === 'runner.belt'
   }
   expect([steers.rail, Math.abs(Math.hypot(steers.ride.at[0], steers.ride.at[2]) - 172) < 14]).toEqual([null, true])
-  expect(belt).toBe(true)
+  expect([belt, Math.abs(Math.hypot(carries.ride.at[0], carries.ride.at[2]) - 172) < 14]).toEqual([false, true])
 })
 
 it('whoever presses right for a moment where it ends is on the belt again', () => {

@@ -42,6 +42,8 @@ function byHand(text: string): boolean {
   return done
 }
 type Told = (how: 'copied' | 'shown') => void
+/** The ride he has sent already: nobody offers it to him again ("I have sent it already, and it stays for 22 seconds", a stranger, 2026-12-31). */
+let done = ''
 let told: Told = () => {}
 /** One line and the address: into the phone's own sharing where there is one, or else to be pasted. False while there is nothing to send. */
 export function send(s: State): boolean {
@@ -53,7 +55,7 @@ export function send(s: State): boolean {
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => told('copied'), other)
     else other()
   }
-  if (hands() === 'fingers' && navigator.share) navigator.share({ text }).catch((e: Error) => { if (e.name !== 'AbortError') copies() })
+  if (hands() === 'fingers' && navigator.share) navigator.share({ text }).then(() => { done = it.code }, (e: Error) => { if (e.name !== 'AbortError') copies() })
   else copies()
   return true
 }
@@ -67,10 +69,13 @@ export const Send: FC<{ s: State }> = ({ s }) => {
   }, [])
   useEffect(() => {
     if (how !== 'copied') return
-    const t = window.setTimeout(() => says(null), 1800)
+    const t = window.setTimeout(() => {
+      done = it?.code ?? ''
+      says(null)
+    }, 1800)
     return () => window.clearTimeout(t)
   }, [how])
-  if (!it) return null
+  if (!it || (it.code === done && !how)) return null
   // Nothing else was allowed: there it stands, marked, and one copies it oneself. The next key of the game, and it is gone.
   if (how === 'shown') return <label className="cheese-send" data-hands={at}>copy me<input readOnly autoFocus value={`${it.words} ${page()}#${it.code}`} onFocus={(e) => { e.currentTarget.select(); e.currentTarget.scrollLeft = 0 }}
     onKeyDown={(e) => { if (!e.ctrlKey && !e.metaKey) says(null) }} onBlur={() => says(null)} /></label>

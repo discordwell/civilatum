@@ -9,15 +9,18 @@ import { dips, drowns, helps, lostAt, wantsBack } from './comers/scruff'
 import { drawDuck, hides, stepDuck } from './duck'
 import { isFree } from './feet'
 import { nearKeys, stepNear } from './near'
+import { brought, meOf } from '../lift'
+import { arrives, FIRST_ONE } from './errand'
 import { cues, FIRST, firstOf, had, waitsFor, type First } from './state'
 
-// The first minutes are a little play with a fixed order: he goes through his title, he nearly falls, he has his first hat, the window comes over the mountain, a duck sticks in his
-// cheese, somebody waves, the arrow does something to him. One thing at a time. Each happens where he goes, whichever way that is: whoever does something else than expected gets the
+// The first minutes are a little play with a fixed order: he goes through his title, he nearly falls, somebody wants a lift and he brings him home, he has his first hat for it, the window comes over the
+// mountain, a duck sticks in his cheese, Grandma waves, the arrow does something to him. One thing at a time. Each happens where he goes, whichever way that is: whoever does something else than expected gets the
 // same a little later and elsewhere. And whenever nothing has answered him for a while, something comes to him.
 //
 //   state.ts    the order, and whose turn it is       near.ts     he nearly falls
-//   box.ts      the first hat, on feet                duck.ts     the first gift overtakes him
-//   gran.ts     Grandma sails down                    comers/     what comes when nothing else does
+//   errand.ts   who gets on first, and his carton     box.ts      the first hat, on feet
+//   duck.ts     the first gift overtakes him          gran.ts     Grandma sails down
+//   comers/     what comes when nothing else does
 //   answers.ts  what counts as an answer; isle/quiet.check.ts measures by it
 
 export { layBox } from './box'
@@ -27,6 +30,10 @@ export { FIRST, firstOf, had, turnOf, waitsFor } from './state'
 const PATIENT = [[5.5 * 60, 4.6], [10 * 60, 11], [Infinity, 26]] as const
 /** Seconds after the title in which he nearly falls at the latest: then a ball of paper sees to it. And after which the title is no longer waited for. */
 const NEAR_BY = 4.5, TITLE_BY = 8
+/** Seconds after which the others come, whatever has become of the first one. */
+const ENDLESS = 100
+/** Seconds of silence after which one of them comes even while he has somebody to bring. */
+const SILENT = 6.2
 /** Up the mountain and under the map something of its own goes on, and nobody has to come. */
 const busy = (s: State): boolean => s.place === 'under' || (s.place === 'heap' && s.ride.at[1] > 11.5)
 
@@ -85,6 +92,8 @@ function looks(me: Me, s: State): void {
   const title = s.cast[TITLE] as Title | undefined
   if (title?.hit && !title.self) had(s, 'title')
   if (s.found.length) had(s, 'hat')
+  if (meOf(s, FIRST_ONE)?.rode !== undefined) had(s, 'rider')
+  if (brought(s, FIRST_ONE) || (me.had.rider !== undefined && s.tick - me.had.rider > ENDLESS * 60)) had(s, 'brought')
   // The window was there, and is gone again.
   if (story?.n && !story.show) had(s, 'window')
   if (s.gifts?.in) had(s, 'gift')
@@ -95,7 +104,9 @@ function plays(me: Me, s: State, w: World): void {
   const t = (from: number): number => (s.tick - from) / 60
   // He has gone round it: it will do without him.
   if (!me.had.title && t(me.woke) > TITLE_BY) had(s, 'title')
-  if (me.had.title && !me.had.near && !me.near) {
+  // Somebody comes and wants something of him: that is enough at once, and with him up there it is another thing to fall.
+  if (me.had.rider && !me.near) had(s, 'near')
+  if (me.had.title && !me.had.near && !me.near && me.stage !== 'rider') {
     if (t(me.had.title) > NEAR_BY + 14) had(s, 'near')
     else if (t(me.had.title) > NEAR_BY && !me.comer && isFree(s) && !s.ride.air && COMERS.ball.can(s, w)) {
       me.comer = { ...comes('ball', me.came, s, w), shoves: true }
@@ -104,14 +115,16 @@ function plays(me: Me, s: State, w: World): void {
   }
   stepNear(s)
   stepDuck(me, s, w)
-  if (s.rider && !waitsFor(s, 'gift')) had(s, 'waves')
-  cues(me, s)
+  if (s.rider && s.rider !== FIRST_ONE && !waitsFor(s, 'gift')) had(s, 'waves')
+  cues(me, s, arrives(s))
 }
 
 /** The arrow is on its way to him, or has him; or it is wanted. True: then nobody else comes. */
 function fetches(me: Me, s: State, w: World, wanted: () => boolean): boolean {
   if (me.comer) {
-    if (COMERS[me.comer.kind].step(me.comer, s, w)) return true
+    // Whoever keeps him company is no reason to leave him in the water.
+    const sinks = me.comer.kind !== 'scruff' && !s.auto && s.ride.kind === 'wheel' && s.ride.wet > 0.5 && s.tick % 6 === 0 && wanted()
+    if (!sinks && COMERS[me.comer.kind].step(me.comer, s, w)) return true
     me.comer = null
   }
   if (s.auto) return true
@@ -129,8 +142,8 @@ function company(me: Me, s: State, w: World): void {
   if (fetches(me, s, w, () => helps(s) || drowns(s, me.dips) || (s.tick - me.woke < 60 * 60 * 10 && lostAt(s, w, me)))) return
   const since = (s.tick - me.woke) / 60, patient = PATIENT.find(([till]) => since < till)![1]
   if (s.tick - me.quiet < patient * 60 || s.tick % 10 || !isFree(s) || s.ride.air || busy(s) || me.duck || me.near) return
-  // Its turn is now, and it is on its way: nothing else gets between.
-  if (me.on && me.stage && s.tick - me.due < 60 * 3) return
+  // Its turn is now, and it is on its way: nothing else gets between. Nor while he has somebody to bring, unless that takes long.
+  if (me.on && ((me.stage && s.tick - me.due < 60 * 3) || me.stage === 'rider' || (me.had.rider && !me.had.brought && arrives(s) < 14 && s.tick - me.quiet < SILENT * 60))) return
   const kind = choose(me.came, s, w)
   if (!kind) return
   me.comer = comes(kind, me.came, s, w)

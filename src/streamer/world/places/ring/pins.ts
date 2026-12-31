@@ -1,5 +1,6 @@
 import { add, dice } from '../../../deadwatch/ending/mesh'
 import { cheer } from '../../isle/finds'
+import { whatFor } from '../../isle/whatfor'
 import { say } from '../../ride'
 import { PIN } from '../../ride/things'
 import { about } from '../../ride/turns'
@@ -107,7 +108,9 @@ export function pins(site: Site): void {
       if (!there && s.tick - m.hit > 200) Object.assign(m, { hit: 0, strike: 0, plan: [], totters: -1, since: 0 })
     },
     draw(m, sink, s, shot) {
-      if (m.strike) cheer(sink, s, shot, (s.tick - m.strike) / 110, m.strike, 6, 50)
+      if (!m.strike) return
+      cheer(sink, s, shot, (s.tick - m.strike) / 110, m.strike, 6, 50)
+      whatFor(sink, s, shot, 'all ten', (s.tick - m.strike) / 110)
     },
   }
   const totter = (m: PinsMe, s: State, w: World): void => {

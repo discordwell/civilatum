@@ -75,9 +75,8 @@ export function begin(s: State, w: World, shape: number): Film {
     const { at, q } = slot(stand, k)
     place(s, i, at, q, false, false, worn(stand, k))
   }
-  // His first hat, where the song is over (world/isle/first): on his right, for as long as nobody plays he rolls past it.
-  const hat = along(97, 1.2)
-  layBox(s, w, [hat.x, 9, hat.z])
+  // His first hat sits on the carton that somebody wants to be brought to (world/isle/first/errand.ts).
+  layBox(s, w, null)
   s.auto = true
   return { woke: 0 }
 }

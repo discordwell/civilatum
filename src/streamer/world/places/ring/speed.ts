@@ -1,6 +1,7 @@
 import { atIn, hex, turned, type Frame } from '../../../deadwatch/ending/mesh'
 import { at, block, ink, metal, sides, white } from '../../../roll/props/kit'
 import { cheer } from '../../isle/finds'
+import { whatFor } from '../../isle/whatfor'
 import { say } from '../../ride'
 import { CONE } from '../../ride/things'
 import { INK, write } from '../../signs'
@@ -25,6 +26,8 @@ interface Speed {
   /** The most anybody has gone past it; and the tick of the last time that was more than ever. */
   best: number
   proud: number
+  /** The best before this one was his own already, and no longer the ox's. */
+  own?: boolean
   /** He has been counted, and is once more when he comes back. */
   counted: boolean
 }
@@ -66,7 +69,7 @@ const board = (f: Frame): Actor<Speed> => ({
     me.counted = true
     const kmh = Math.abs(Math.round(r.v * 3.6))
     if (kmh > me.best) {
-      Object.assign(me, { best: kmh, proud: s.tick })
+      Object.assign(me, { own: me.best > FIRST, best: kmh, proud: s.tick })
       say(s, 'ding', 3, f.o, 0.8, 'speed')
     } else say(s, 'tonk', 2, f.o, 0.3, 'speed')
   },
@@ -91,5 +94,7 @@ function shows(me: Speed, sink: Parameters<Actor['draw']>[1], f: Frame, s: State
     block(sink, h, [1.45, 0.34, 0.04], tape, 0.02, STUFF.card)
     write(sink, { ...h, o: atIn(h, [0, 0, 0.05]) }, `best: ${me.best} (${by})`, { high: 0.42, wide: 2.6, lines: 1, middle: true, seed: 9 })
   }
-  if (me.proud) cheer(sink, s, shot, (s.tick - me.proud) / 100, me.proud, 4, 30)
+  if (!me.proud) return
+  cheer(sink, s, shot, (s.tick - me.proud) / 100, me.proud, 4, 30)
+  whatFor(sink, s, shot, me.own ? `your best: ${me.best}` : 'faster than the ox', (s.tick - me.proud) / 100)
 }

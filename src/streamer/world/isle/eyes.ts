@@ -108,7 +108,7 @@ function thereEye(w: World, s: State, own: Eye, shape: number): Eye | null {
   if (here?.since !== there.since) {
     // He rolls on a little before he stands.
     const on = (v * Math.abs(v)) / 9.2
-    halts.set(s, (here = { since: there.since, at: stand(w, [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], there.at) }))
+    halts.set(s, (here = { since: there.since, at: stand(w, [at[0] + Math.cos(yaw) * on, at[1], at[2] - Math.sin(yaw) * on], there.at, there.faces) }))
   }
   if (!here.at) return null
   // And then nearer to whoever it is about, the smaller he is the more; he who has brought him stays at the edge of it.

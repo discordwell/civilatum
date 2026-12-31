@@ -10,9 +10,11 @@ import { lying, turnOf, waitsFor, type Runner } from './state'
 export const BOX = 'first.box'
 /** Metres from what carries the hat up to it: for `find(..., { on: BOX, at: [0, BELOW, 0] })`. */
 export const BELOW = 300
-interface BoxMe extends Runner { home: V3; told: number }
+interface BoxMe extends Runner { home: V3; told: number; /** It sits on top of the dummy's carton, and thanks him when he is in it (errand.ts). */ rides?: boolean }
 /** Metres he may be past it, or away from it, before it comes; and from where behind him. */
 const PAST = 9, LOST = 40, FROM = 15
+/** Until the carton is there: on the page it comes a moment later than he. */
+const AWAY: V3 = [2400, 40, 2400]
 const leg = hex(0x8a5a33), sole = hex(0xe58f86)
 
 export function box(home: V3): Actor<BoxMe> {
@@ -24,9 +26,9 @@ export function box(home: V3): Actor<BoxMe> {
       const far = flat(me.at, s.ride.at)
       if (me.does === 'lies') {
         if (!waitsFor(s, 'hat') || !isFree(s) || !turnOf(s, 'hat')) return
-        const { at, yaw } = s.ride, ahead = (me.at[0] - at[0]) * Math.cos(yaw) - (me.at[2] - at[2]) * Math.sin(yaw)
+        const { at, yaw } = s.ride, waits = !me.rides, ahead = (me.at[0] - at[0]) * Math.cos(yaw) - (me.at[2] - at[2]) * Math.sin(yaw)
         // It lies before him, and he is on his way to it.
-        if (far < LOST && ahead > (far < PAST ? 0 : far * 0.8) && s.ride.v > 1) return
+        if (waits && far < LOST && ahead > (far < PAST ? 0 : far * 0.8) && s.ride.v > 1) return
         me.does = 'runs'
         me.since = s.tick
         return say(s, 'peep', 2, me.at, 0.7, 'box')
@@ -55,16 +57,18 @@ export function box(home: V3): Actor<BoxMe> {
 function legs(s: Sink, me: Runner, shot: Shot): void {
   if (Math.hypot(me.at[0] - shot.at[0], me.at[2] - shot.at[2]) <= 90) twoFeet(s, turned([me.at[0], me.at[1], me.at[2]], me.yaw), me.hop * 6)
 }
-/** Two small feet under something that has none, 0.8 m down from there. `step`: how far round they are. */
-export function twoFeet(s: Sink, f: Frame, step: number): void {
+/** Two small feet under something that has none, 0.8 m down from there. `step`: how far round they are; `large`: for something larger. */
+export function twoFeet(s: Sink, f: Frame, step: number, large = 1): void {
   for (const side of [-1, 1]) {
-    const a = step + (side > 0 ? Math.PI : 0), foot: V3 = [Math.cos(a) * 0.42, 0.08 + Math.max(0, Math.sin(a)) * 0.34, side * 0.3]
-    line(s, f, [0, 0.8, side * 0.26], foot, 0.085, leg, 7)
-    puff(s, at(f, [foot[0] + 0.1, foot[1], foot[2]], 0, 0, Math.max(0, Math.sin(a)) * -0.6), [0.24, 0.09, 0.14], sole, 9)
+    const a = step + (side > 0 ? Math.PI : 0), foot: V3 = [Math.cos(a) * 0.42 * large, 0.08 * large + Math.max(0, Math.sin(a)) * 0.34, side * 0.3 * large]
+    line(s, f, [0, 0.8, side * 0.26 * large], foot, 0.085 * large, leg, 7)
+    puff(s, at(f, [foot[0] + 0.1 * large, foot[1], foot[2]], 0, 0, Math.max(0, Math.sin(a)) * -0.6), [0.24 * large, 0.09 * large, 0.14 * large], sole, 9)
   }
 }
-/** Where it lies in the run that begins now. */
-export function layBox(s: State, w: World, p: V3): void {
+/** Where it lies in the run that begins now. Null: on top of the dummy's carton, wherever that is. */
+export function layBox(s: State, w: World, p: V3 | null): void {
+  if (!p) return void (s.cast[BOX] = { ...lying(AWAY), home: AWAY, told: 0, rides: true } satisfies BoxMe)
+
   const y = w.solid.under(p[0], p[1] + 2, p[2])?.y ?? p[1]
   const at: V3 = [p[0], y + 0.45, p[2]]
   s.cast[BOX] = { ...lying(at), home: at, told: 0 } satisfies BoxMe

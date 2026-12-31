@@ -7,13 +7,13 @@ import { waitsFor } from './first/state'
 import { liftsOf, meOf, type Lift, type LiftMe, type Stop } from './lift'
 import { netOf, nextTo } from './route'
 
-// Nobody gets lost. Whoever has fallen off too often, or was passed by, stands by the road again some minutes later, a little ahead of the mouse, wherever that is, and still wants the same. Beside
-// him the sign of his bus stop: he has waited there for a while. Nobody sees him come.
+// Nobody gets lost. Whoever has fallen off too often stands at the next corner already, and waves; and whoever was passed by stands by the road again some minutes later, a little ahead of the mouse, wherever that is,
+// and still wants the same. Beside him the sign of his bus stop: he has waited there for a while. Nobody sees him come.
 
-/** Seconds after he was left behind; or passed by, for the first time or again at such a stop; and between any two of them. */
-const LOST = 70, PASSED = 150, NEXT = 20
-/** Metres along the road from the mouse to where he stands, from and to; and so far away the old one has to be. */
-const FROM = 72, TO = 150, AWAY = 60
+/** Seconds after he was left behind and has called; or passed by, for the first time or again at such a stop; and between any two of them. */
+const LOST = 4, PASSED = 150, NEXT = 20
+/** Metres along the road from the mouse to where he stands, from and to; and so far away the old one has to be, or whoever has just been lost. */
+const FROM = 72, TO = 150, AWAY = 60, NEAR = 28
 /** Farther than this one does not see somebody turn up; nearer only if something hides him. */
 const HIDES = 105
 /** Metres from the middle of the road. */
@@ -24,6 +24,9 @@ const NO = ['no', 'also no', 'still no', 'why', 'no no no'] as const
 const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[2] - b[2])
 /** He has a place of his own on the island, and leaves it only with the mouse; after that he waits wherever he has to. */
 const roams = (l: Lift, me: LiftMe): boolean => !!l.want && !l.sticks && (!l.rooted || me.rode !== undefined)
+
+/** He has sat up there, and has not stood at a corner since. */
+const isLost = (me: LiftMe): boolean => me.rode !== undefined && me.left !== undefined && !me.stop && (me.does === 'walks' || me.does === 'waits')
 
 /** Whoever stands beside a road just now has his sign there. */
 export const stops: Actor<number> = {
@@ -40,18 +43,20 @@ export const stops: Actor<number> = {
 
 /** Once a tick. */
 export function bringsBack(w: World, s: State): void {
-  if (s.tick % 30 || !isFree(s) || s.place === 'under' || s.place === 'runner' || waitsFor(s, 'waves')) return
+  if (s.tick % 30 || !isFree(s) || s.place === 'under' || s.place === 'runner') return
   const { at } = s.ride, all = liftsOf(w).flatMap(({ id, lift: l }) => { const me = meOf(s, id); return me ? [{ l, me }] : [] })
   // He has long been picked up from there.
   for (const { me } of all) if (me.stop && me.does !== 'waits' && me.does !== 'walks' && flat(me.stop.at, at) > HIDES) me.stop = null
-  if (all.some(({ me }) => me.stop && s.tick - me.stop.tick < NEXT * 60)) return
+  const lost = all.some(({ me }) => isLost(me))
+  // In the first minutes one after the other comes by himself (isle/first).
+  if (!lost && (waitsFor(s, 'waves') || all.some(({ me }) => me.stop && s.tick - me.stop.tick < NEXT * 60))) return
   const since = (me: LiftMe): number => Math.max(me.left!, me.stop?.tick ?? -1e6)
-  const next = all.filter(({ l, me }) => me.does === 'waits' && me.left !== undefined && roams(l, me) && flat(me.at, at) > AWAY && s.tick - since(me) > (me.rode === undefined || me.stop ? PASSED : LOST) * 60)
+  const next = all.filter(({ l, me }) => (me.does === 'waits' || (me.does === 'walks' && isLost(me))) && me.left !== undefined && roams(l, me) && flat(me.at, at) > (isLost(me) ? NEAR : AWAY) && s.tick - since(me) > (isLost(me) ? LOST : PASSED) * 60)
     .sort((a, b) => since(a.me) - since(b.me))[0]
   const spot = next && ahead(w, s, all.map(({ me }) => me.at))
   if (!spot) return
   const { l, me } = next, high = l.waits?.high ?? 0
-  Object.assign(me, { at: add(spot.at, [0, 1, 0], high), yaw: spot.yaw, falls: [], saw: undefined, stop: { ...spot, n: (me.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
+  Object.assign(me, { does: 'waits', since: s.tick, at: add(spot.at, [0, 1, 0], high), yaw: spot.yaw, falls: [], saw: undefined, stop: { ...spot, n: (me.stop?.n ?? -1) + 1, tick: s.tick } } satisfies Partial<LiftMe>)
 }
 
 /** Along the road the mouse is on, the way he goes: the first level place beside it that is free. */
