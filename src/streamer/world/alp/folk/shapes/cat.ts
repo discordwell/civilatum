@@ -73,7 +73,7 @@ const whisker = (k: number, i: number): Leaf => {
   return { path: (t) => add(add(o, d, 1.75 * t * (0.75 + 0.1 * i)), [0, -0.35, 0], t * t), out: [0, 1, 0], wide: 0.013, leaf: [1, 0.9, 0.6, 0.25], round: 0.9, root: 0.95 }
 }
 export const CAT = figure({
-  id: 'cat', cell: 0.17, reach: 5.4, alp: true, deep: 1.6, bones: REST,
+  id: 'cat', cell: 0.17, reach: 5.4, easy: 1.4, alp: true, deep: 1.6, bones: REST,
   paints: { grey: 0x8d877c, dark: 0x393430, white: 0xe9e4da, nose: 0xc58a80, inner: 0xc9a093, iris: 0x86a83a, ball: 0x5e7a2c, rim: 0x2e2420 },
   skins: [
     { stuff: 'coat', paint: ['grey', 'dark', 'white'], bone: 'body', soft: 0.42, lumps: trunk, patch: stripes, band: (p) => (p[2] > 1.2 && p[1] < 0.85 ? Math.min(p[1] - 0.86, 0.05 - Math.max(p[0] + 1.5, -9) * (p[0] < 0 ? 1 : 9)) : 0.5), grows: [hair(0.52, 0.138), { ...hair(0.8, 0.5), wide: 0.035, lift: 0.5, curl: 0.55, near: 2 }] },
