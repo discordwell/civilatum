@@ -9,7 +9,7 @@ import { finaleOf } from '../finale/state'
 import { turnOf, waitsFor } from '../first/state'
 import { clearAhead } from '../first/toys'
 import { justThere } from '../lift'
-import { onALine } from '../lines/rules'
+import { onALine } from '../lines/plays'
 import { cues, SCRIPTS, type How } from './script'
 import { inUse, many, sentence } from './words'
 

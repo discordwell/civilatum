@@ -9,7 +9,7 @@ import { ease } from '../../cursor/arrow'
 import { DOWN, go, press } from '../../cursor/hand'
 import { storyOf } from '../../story/story'
 import type { Comer, ComerKind } from '../comers'
-import { onALine } from '../../lines/rules'
+import { onALine } from '../../lines/plays'
 import { byHim, flat, isFree } from '../feet'
 import { now, secs } from './move'
 
