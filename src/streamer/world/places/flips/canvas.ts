@@ -50,6 +50,8 @@ export interface CanvasState {
   falls: number
   /** The cheese is up in the air over it: as long as that lasts he keeps his feet. */
   flies: boolean
+  /** The tick at which it has thrown him last. */
+  threw?: number
   /** How much of a fall it gives back. A game or the BOUNCE box writes it. */
   gives: number
 }
@@ -193,6 +195,7 @@ function hold(me: CanvasState, s: State): void {
     s.odd = { ...s.odd, sure: true }
   }
   me.load = null
+  me.threw = s.tick
   s.held = null
   say(s, 'boing', up > 18 ? 4 : 2, r.at, clamp(up / THROWS.most), canvas.id)
 }
@@ -270,7 +273,8 @@ function paint(s: Sink, me: CanvasState, state: State): void {
 
 /** Years later there is a board along both its long sides as well: from the gate, the loop and the cannon one had stood before a wall a metre high. */
 export function setSkirt(site: Site): void {
-  mouths(site, 'flips.canvas.mouths', [{ at: [X, F, Z], deep: 25 }])
+  // Whoever has just been thrown goes on where he wants to: with W held he had reached its far edge, and was drawn back to its middle for ten seconds (a stranger, 2026-12-31).
+  mouths(site, 'flips.canvas.mouths', [{ at: [X, F, Z], deep: 25 }], (s) => s.tick - ((s.cast[canvas.id] as CanvasState | undefined)?.threw ?? -1e6) > 420)
   const long = 3.4, half = HX - 1.2
   site.draw((s) => {
     for (const k of [-1, 1]) for (let i = 0; i < 6; i++) {
