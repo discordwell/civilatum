@@ -5,6 +5,7 @@ import { create, step } from '../../ride'
 import { creature } from '../../noise/cast'
 import { RATE } from '../../noise/dsp'
 import type { GiftKind, Input, MapDef, State, Wheel, World } from '../../types'
+import { fallIn, sky } from '../sky'
 import { KINDS } from './all'
 import { call } from './flock'
 import { gift } from './home'
@@ -44,6 +45,29 @@ describe('the gap in the cheese', () => {
 })
 
 describe('whoever comes along with him', () => {
+  // The arrow took the meadow away under both of them. The mouse came back out of the sky, and the ox stood on the level of the sea ever after, under the ground (2026-12-31).
+  it('falls through the same hole as he does, and out of the sky beside him', () => {
+    for (const kin of ['herd', 'flock'] as const) {
+      const w = field((site) => site.actor(sky), 4), s = on(w, kin === 'herd' ? ['cowboy'] : [], 4)
+      w.map.sea = 0
+      run(w, s, 5, {})
+      if (kin === 'flock') has(s, w, 'duck')
+      call(s, s.ride as Wheel, kin)
+      run(w, s, 60, {})
+      const it = s.gifts![kin]!.all[0]!
+      expect(it.at[1], `${kin} on the ground`).toBeCloseTo(4, 0)
+      s.cuts = [{ id: 'hole', at: [it.at[0], 0, it.at[2]], half: [3, 12, 3], yaw: 0, blue: 0, gone: true, floor: 4 }]
+      run(w, s, 60, {})
+      expect(it.at[1], `${kin} in the hole`).toBeLessThan(-3)
+      fallIn(s, 10, 0, 60, 2)
+      run(w, s, 30, {})
+      expect(it.at[1], `${kin} in the sky`).toBeGreaterThan(20)
+      run(w, s, 400, {})
+      expect(s.fall).toBeNull()
+      expect(it.at[1], `${kin} on the ground again`).toBeCloseTo(4, 0)
+    }
+  })
+
   // Three oxen out of five mooed every 0.7 s, and a moo lasts two seconds: a hum that never stopped, louder than the band (2026-12-30).
   it('is silent most of the time, also while he stands still', () => {
     const w = field()

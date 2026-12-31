@@ -4,12 +4,13 @@ import { lives } from '../../cast/craft/alive'
 import { sized } from '../../cast/paint'
 import { diceOf } from '../../ride/dice'
 import { say } from '../../ride/moments'
-import { waterAt } from '../../ride/water'
 import { DT, clamp, wrap } from '../../ride/tuning'
 import type { Flock, Shot, State, V3, Wheel, World } from '../../types'
+import { SKY } from '../sky'
 import { hop } from './hop'
 import { ways } from './kind'
 import { giftsOf } from './rules'
+import { afloat, ashore, eyes, jumps, stays } from './shore'
 import { smoke } from './smoke'
 
 // They have heard a duck, and come. On both sides of him and behind him they go exactly where he went, over everything and off every edge, a moment later:
@@ -101,16 +102,18 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
   }
   const calls = kin === 'herd' ? s.top?.id === 'cowboy' : g.in?.kind === 'duck' || (g.lone ?? 0) > s.tick
   f.all.forEach((d, i) => {
+    if (s.held === SKY && s.fall && !d.leaves) return outOfTheSky(d, i, s, s.fall, kin)
     if (!calls && !d.leaves) d.leaves = s.tick + LEAVES + i * 9
     const age = s.tick - d.tick
     // He has fallen: they stand where they are, and look. And whoever has come down on his belly lies there for a moment.
     const flat = d.flat !== undefined && s.tick - d.flat < FLAT
-    const to = s.fall || d.leaves || age < 26 || flat ? null : placeOf(f, i, w, ROWS[kin], s.tick)
+    let to: readonly number[] | null = s.fall || d.leaves || age < 26 || flat ? null : placeOf(f, i, w, ROWS[kin], s.tick)
+    if (kin === 'herd' && to && stays(d, i, s, w, (to = ashore(d, s, w, to)))) to = null
     const [x, , z] = d.at
     if (to) {
       const [dx, dz] = [to[0]! - x, to[2]! - z], far = Math.hypot(dx, dz)
       // However fast he is, they are no more than a step behind their place.
-      const fast = Math.min(far * 9, 9 + far * 5, 36) * DT
+      const fast = Math.min(far * 9, jumps(d, s) ? 6 : d.wet ? 9 : 9 + far * 5, 36) * DT
       if (far > 0.05) {
         const u = Math.min(1, fast / far)
         d.v = (far * u) / DT
@@ -123,7 +126,9 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
       if (to[1]! > ground + 0.5 && far < 5) {
         d.vy = clamp((to[1]! - d.at[1]) / DT, -14, 14)
         d.at = [d.at[0], d.at[1] + (to[1]! - d.at[1]) * (kin === 'herd' ? 0.12 : 0.5), d.at[2]]
-        d.up = (d.up ?? 0) + 1
+        // An ox in the water has nothing under him either, and yet he does not fall.
+        d.wet = kin === 'herd' && afloat(w, d.at[0], d.at[2], kin === 'herd') > d.at[1] - 0.6
+        d.up = d.wet ? undefined : (d.up ?? 0) + 1
         return
       }
     } else if (s.fall) [d.v, d.yaw] = [0, wrap(d.yaw + wrap(Math.atan2(z - him[2], him[0] - x) - d.yaw) * 0.1)]
@@ -132,9 +137,10 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
     d.vy = Math.max(-16, d.vy - 20 * DT)
     let ny = d.at[1] + d.vy * DT
     const ground = w.solid.under(d.at[0], d.at[1] + 1.2, d.at[2])?.y ?? -Infinity
-    const water = waterAt(w, d.at[0], d.at[2])
-    const floor = Math.max(ground, water === null ? -Infinity : water - 0.12)
+    const floor = Math.max(ground, afloat(w, d.at[0], d.at[2], kin === 'herd') - 0.12)
     if (ny <= floor) {
+      if (kin === 'herd' && floor > ground && d.vy < -4) say(s, 'splash', 1, [d.at[0], floor, d.at[2]], 0.9)
+      d.wet = kin === 'herd' && floor > ground
       // An ox out of the sky: the ground shakes, and he is as flat as a rug.
       if (kin === 'herd' && (d.up ?? 0) > LONG_WAY) {
         d.flat = s.tick
@@ -143,12 +149,21 @@ export function stepFlock(s: State, w: World, kin: Kin = 'flock'): void {
       }
       d.up = undefined
       ;[ny, d.vy] = [floor, 0]
-    } else if (d.up !== undefined) d.up++
+    } else if (d.up !== undefined || floor === -Infinity) d.up = (d.up ?? 0) + 1
     d.at = [d.at[0], ny, d.at[2]]
   })
   if (calls && !s.fall) talks(s, f, kin)
   f.all = f.all.filter((d) => (!d.leaves || s.tick < d.leaves) && d.at[1] > -60)
   if (!f.all.length && !calls) g[kin] = null
+}
+
+/** He falls out of the sky, and they with him, each in his place round him. */
+function outOfTheSky(d: Me, i: number, s: State, { him, from: { yaw } }: NonNullable<State['fall']>, kin: Kin): void {
+  const [behind, aside] = ROWS[kin][i]!, [fore, to, up] = kin === 'herd' ? ALOFT[i % ALOFT.length]! : [-behind, aside, 0.4 * (i % 3)]
+  const [c, n] = [Math.cos(yaw), Math.sin(yaw)], at: V3 = [him.at[0] + c * fore + n * to, him.at[1] + up, him.at[2] - n * fore + c * to]
+  // Wherever he is: through the same hole, or he still stood at the end of the sea and looked after him.
+  d.at = Math.hypot(at[0] - d.at[0], at[1] - d.at[1], at[2] - d.at[2]) > 20 ? at : [d.at[0] + (at[0] - d.at[0]) * 0.2, at[1], d.at[2] + (at[2] - d.at[2]) * 0.2]
+  Object.assign(d, { yaw, v: 0, vy: him.v[1], up: (d.up ?? 0) + 1 })
 }
 
 function talks(s: State, f: Flock, kin: Kin): void {
@@ -182,9 +197,9 @@ export function drawFlock(sink: Sink, s: State, shot: Shot): void {
     const calls = (says?.last === i && s.tick - says.since < (kin === 'herd' ? 100 : 16)) || (kin === 'flock' && (d.leaves > 0 || Math.sin(s.tick / 9 + i * 1.7) > 0.72))
     const live = lives(s, d, i), step = flies ? s.tick / 16 + i * 0.3 : d.hop
     if (kin === 'flock') return duckling(sink, sized(turned(d.at, d.yaw), size), { step, jump: flies ? (i % 2 ? 0.75 : 0.41) : 0, call: Number(calls), live })
-    const its = { coat: i, daisy: i ? 0 : 1, live }
+    const its = { coat: i, daisy: i ? 0 : 1, live, ...eyes(d, s, shot, live) }
     // Up there he paddles, each in his own time, rolls a little, and looks about.
-    if ((d.up ?? 0) > 24) {
+    if ((d.up ?? 0) > 24 || (d.wet && !d.leaves)) {
       const t = s.tick / 60 + i * 1.7
       const f = turned(add(d.at, [0, 1, 0], 0.18 * Math.sin(t * 1.9)), d.yaw + 0.16 * Math.sin(t * 0.8), 0.15 * Math.sin(t * 1.5 + i), 0.1 + 0.13 * Math.sin(t * 1.1))
       return ox(sink, sized(f, size), { step: t * (1.15 + 0.12 * (i % 3)), run: 1, leap: 0.3, ears: 0.75, toss: Math.sin(t * 0.9) > 0.9 ? 0.4 : 0.2, swim: 1, ...its })
