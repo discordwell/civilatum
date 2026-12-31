@@ -1,3 +1,4 @@
+import { heightAt } from '../solid'
 import type { State, V3, Wheel, World } from '../types'
 import type { Near } from './bodies'
 import { crossing, groundAt, touching } from './ground'
@@ -7,8 +8,8 @@ import { waterAt } from './water'
 // Whoever holds nothing but W in a corner turns round by himself to where it is open. Between the fronts of the western town he had rolled to and fro for fifteen seconds and more, and the
 // rescue out of the sky (safe.ts) never came, for he did move (2026-12-31).
 
-/** Ticks he has got nowhere, bumping into something all the time; so many metres are somewhere; and so fast he turns. */
-const PEN = { ticks: 130, bumps: 50, away: 3, turn: 2.6, tries: 150 }
+/** Ticks he has got nowhere, bumping into something all the time; so many metres are somewhere; so fast he turns; so many ticks more at the water's edge; and so near the land he is on it. */
+const PEN = { ticks: 130, bumps: 50, away: 3, turn: 2.6, tries: 150, wet: 420, over: 0.8 }
 /** How far it has to be open, or else that far; how wide, on either side of him; and how much higher or lower the ground may be from one step to the next. */
 const OPEN = { far: [6.5, 3.4], wide: 0.7, step: 1.3 }
 
@@ -30,7 +31,11 @@ function openWay(w: World, near: readonly Near[], r: Wheel, not: number | undefi
 }
 
 export function turnsOut(w: World, s: State, r: Wheel, near: readonly Near[], drives: boolean, blocked: boolean): void {
-  if (!drives || r.air > 12 || r.wet > 0.3 || r.cliff || s.rail || s.held || s.carry) return void (r.pen = undefined)
+  // On the land itself: a roof, a plank or a boat has its own ways down.
+  const lies = heightAt(w.land, r.at[0], r.at[2])
+  if (!drives || r.air > 12 || s.rail || s.held || s.carry || Math.abs(r.at[1] - lies) > PEN.over) return void (r.pen = undefined)
+  // Half out of the water he has to push on to get up the bank (water.ts): there he has more patience.
+  if (r.wet > 0.02 || r.cliff) return void (r.pen = { at: [r.at[0], r.at[2]], ticks: -PEN.wet, bump: s.tick })
   const p = (r.pen ??= { at: [r.at[0], r.at[2]], ticks: 0, bump: s.tick })
   if (blocked) p.bump = s.tick
   if (Math.hypot(r.at[0] - p.at[0], r.at[2] - p.at[1]) > PEN.away || (p.to === undefined && s.tick - p.bump > PEN.bumps)) return void (r.pen = undefined)
