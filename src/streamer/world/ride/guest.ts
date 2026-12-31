@@ -19,6 +19,8 @@ const T = {
   fills: 0.4, all: 1.05, chin: 2.4,
   /** No lens is narrower. */
   narrow: 0.34,
+  /** So long whoever jumps is in the air, and a little; and so far before him, in metres. */
+  lands: 0.6, comes: 3,
   /** Nearer than this, in metres, and slower than that they get on by themselves; whoever comes running jumps from here (isle/lift.ts). */
   near: 5.4, fast: 13, runs: 4.8,
 } as const
@@ -97,5 +99,7 @@ export function greets(w: World, s: State, e: Eye, shape: number, calm: boolean)
   // With a wall in between it is not worth it.
   if (past(sightOf(w, s), head, at) < 1 && me.left === null) me.left = s.tick
   const l = Math.hypot(ax, ay, az)
-  return { ...e, at, aim: [at[0] + f1[0] * l, at[1] + f1[1] * l, at[2] + f1[2] * l], wide: 2 * Math.atan(t1) }
+  // Whoever jumps up to him comes past between him and the eye, and what does that the painter leaves out (draw/way.ts): she was gone in the middle of her jump. What has to stay in sight begins a little before him then.
+  const on = e.on && me.jumps !== null && t < T.lands ? sub(e.on, [f1[0] * T.comes, f1[1] * T.comes, f1[2] * T.comes]) : e.on
+  return { ...e, on, at, aim: [at[0] + f1[0] * l, at[1] + f1[1] * l, at[2] + f1[2] * l], wide: 2 * Math.atan(t1) }
 }
