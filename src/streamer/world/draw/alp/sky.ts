@@ -50,14 +50,16 @@ vec3 cirrus(vec3 c, vec3 d, float px){
   float k=.62/(d.y+.24);
   vec2 w=mat2(.93,.37,-.37,.93)*d.xz*k;
   float lod=clamp(log2(px*k*k*.55*512.*.05),0.,7.);
-  vec2 a=textureLod(veil,w*.047+vec2(.13+time*.00003,.41),max(lod-1.,0.)).rg, b=textureLod(veil,w.yx*vec2(.13,-.13)+vec2(.57,.2+time*.00007),lod+.4).rg;
+  // Torn by itself: a sheet of it had had an edge like a ruler.
+  w+=(textureLod(veil,w*.31+.6,2.5).rg-.5)*vec2(.9,1.3);
+  vec2 a=textureLod(veil,w*.11+vec2(.13+time*.00003,.41),max(lod,0.)).rg, b=textureLod(veil,w.yx*vec2(.13,-.13)+vec2(.57,.2+time*.00007),lod+.4).rg;
   float where_=textureLod(veil,w*.017+vec2(.62,.1),2.).g;
   // Here a feather, there a feather, and between them nothing.
   float there=smoothstep(.4,.74,a.g*.62+where_*.5-.06+.16*(b.g-.5));
   float much=there*(.25+.75*smoothstep(.3,.85,a.r*.95+b.r*.16))*smoothstep(.012,.1,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
   float s=max(dot(d,discNight.xyz),0.);
   vec3 lit=alpFlare.rgb*(.15+.24*s*s+.5*pow(s,24.))+alpHollow.rgb*.5;
-  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.46;
+  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.36;
 }
 /** Low over the horizon lie long strands, one behind the other. Before the sun they are dark in the middle and burn at the edge that looks towards it. */
 vec3 strands(vec3 c, vec3 d, float px){
