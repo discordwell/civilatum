@@ -279,14 +279,14 @@ vec3 besideHim(vec3 n, float sun){
 }
 /**
  * How he wears the sun: he, his cheese, his hats and whoever sits on them, and nothing else. x: which side of him in the picture a point is on, 1 the side towards the sun, -1 the other one; y: how far the
- * sun stands before the eye, 0 beside us or behind us, 1 in the picture or nearly; z: 1 where it stands straight behind him, and has no side. \`V\` is towards the eye.
+ * sun stands before the eye, 0 beside us or behind us, 1 in the picture or nearly; z: how far aside of him it stands, 0 straight behind him: there it has no side. \`V\` is towards the eye.
  */
 vec3 sunward(vec3 n, vec3 V){
   // From the sun one sees: the one that throws the shadows may stand higher.
   float ahead=-dot(V,discNight.xyz);
   vec3 s=discNight.xyz+V*ahead;
   float aside=length(s);
-  return vec3(dot(n,s)/max(aside,.1),smoothstep(-.12,.5,ahead),1.-smoothstep(.04,.14,aside));
+  return vec3(dot(n,s)/max(aside,.1),smoothstep(-.12,.5,ahead),aside);
 }
 /** How much of that there is here: none on the plan, on an old machine and in cardboard, where there is no sun, and under water. */
 float worn_(){
@@ -298,7 +298,7 @@ float worn_(){
 }
 /** The side that is turned from the sun lies in the shade: a third of the light, as one sees it six tenths, and a tenth of it the sky's. \`much\`: how far it goes; his face it leaves alone. */
 vec3 turnedAway(vec3 lit, vec3 to, float much){
-  float k=max(1.-smoothstep(-.75,.55,to.x),.8*to.z)*(1.-.45*discNight.w);
+  float k=max(1.-smoothstep(-.75,.55,to.x),.8-.8*smoothstep(.04,.14,to.z))*(1.-.45*discNight.w);
   vec3 sky=shade/max(bright(shade),.001);
   // Whoever has the sun behind him shows us his dark side, all of it.
   // A tenth as one sees it: of light that is much less, or his cheese would be grey there.
@@ -316,9 +316,14 @@ vec2 inwards(float e){
   float q=e*e, grows=max(length(vec2(dFdx(q),dFdy(q))),1e-6);
   return vec2(q/grows,2./grows);
 }
+/** How much of his outline here has the sun on it: the side towards it; more of it the nearer it stands behind him, and all round where it stands straight behind him. */
+float sunOn(vec3 to){
+  float near_=(1.-smoothstep(.15,.5,to.z))*smoothstep(-.25,.15,to.x), behind_=1.-smoothstep(.04,.14,to.z);
+  return max(smoothstep(0.,.55,to.x),max(near_,behind_));
+}
 /** The edge of light on the side towards the sun, where that stands behind him: \`wide\` pixels of a picture 900 high, softer inwards, in the colour of the sun of the place and the hour. */
 vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
-  float much=to.y*max(smoothstep(0.,.55,to.x),to.z)*worn_(), night=discNight.w;
+  float much=to.y*sunOn(to)*worn_(), night=discNight.w;
   if(much<=0.) return vec3(0.);
   // In a picture as small as a tile it is two pixels all the same, and something as thin as his tail has it on half of its side.
   float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.6,night),.65*lies.y);
