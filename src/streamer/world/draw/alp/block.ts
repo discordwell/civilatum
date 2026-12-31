@@ -38,19 +38,20 @@ vec3 alpSky(vec3 d){
   vec3 sky=max(p[1]+c*.5*(p[2]-p[0])+c*c*(.5*(p[2]+p[0])-p[1]),0.);
   // The dust throws the light forward: a wide glow, a narrow one, and least of both high up.
   float s=max(dot(d,discNight.xyz),-1.), near_=1.-s;
-  float wide=.022/(.035+near_)+.0016/(.0011+near_);
-  return sky+alpFlare.rgb*alpFlare.w*wide*(.35+.65*exp(-up*3.));
+  float wide=.0115/(.04+near_)+.0019/(.0065+near_)+.00072/(.0009+near_);
+  return sky+alpFlare.rgb*alpFlare.w*wide*(.3+.7*exp(-up*3.2));
 }
 `
 const FLOATS = (HEIGHTS * 3 + 8) * 4
 
 /** The table for one hour. */
-export function table({ airy, bright, tint, disc }: Pick<AlpAir, 'airy' | 'bright' | 'tint' | 'disc'>): RGB[] {
+export function table({ airy, bright, tint, full }: Pick<AlpAir, 'airy' | 'bright' | 'tint' | 'full'>): RGB[] {
   const h = (airy * Math.PI) / 180, sun: V3 = [Math.cos(h), Math.sin(h), 0], out: RGB[] = []
-  void disc
   for (const c of [-1, 0, 1]) for (let i = 0; i < HEIGHTS; i++) {
     const y = Math.max((i / (HEIGHTS - 1)) ** 2, 0.004), flat = Math.sqrt(Math.max(1 - y * y, 0)), s = skyAt([flat * c, y, flat * Math.sqrt(1 - c * c)], sun)
-    out.push([s[0] * bright * tint[0], s[1] * bright * tint[1], s[2] * bright * tint[2]])
+    // The colours of it are fuller on a film than they are.
+    const c3 = [0, 1, 2].map((k) => s[k as 0] * bright * tint[k as 0]), grey = c3[0]! * 0.25 + c3[1]! * 0.65 + c3[2]! * 0.1
+    out.push(c3.map((v) => Math.max(0, grey + (v - grey) * full)) as unknown as RGB)
   }
   return out
 }
@@ -68,7 +69,7 @@ export function alpAir(gl: GL) {
       if (at !== was) {
         const a = airAt(at)
         table(a).forEach((c, i) => put(i, c, 0))
-        put(o, a.crest, a.glare)
+        put(o, a.flare, a.glare)
         put(o + 1, a.peak, a.dusk)
         put(o + 2, a.peakSky, a.haze)
         put(o + 3, a.crest, a.cirrus)

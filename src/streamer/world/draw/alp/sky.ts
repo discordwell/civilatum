@@ -9,7 +9,7 @@ ${AIR}
 in vec2 uv;
 uniform mat3 rays;    // to the right edge, to the upper edge, ahead
 uniform sampler2DArray marks;
-uniform sampler2D clouded_;
+uniform sampler2D clouded_, veil;
 out vec4 color;
 ${LIGHT}
 ${HEAVEN}
@@ -37,18 +37,19 @@ vec3 stars(vec3 d, float px){
   }
   return sum+vec3(.052,.058,.085)*way*(1.-.75*smoothstep(.45,.7,fine_.r*.5+cloud.g*.5)*exp(-band*band*160.));
 }
-/** What lies over all of it, eight kilometres up: ice, drawn out by the wind. The low sun gets at it from below. */
+/** What lies over all of it, eight kilometres up: ice, drawn out by the wind (veil.ts). The low sun gets at it from below. */
 vec3 cirrus(vec3 c, vec3 d, float px){
-  if(d.y<.015||alpCrest.w<=0.) return c;
-  vec2 w=d.xz/(d.y+.09);
-  w=mat2(.86,.51,-.51,.86)*w;
-  float lod=clamp(log2(px*1024.*.16/(d.y+.09)/(d.y+.09)*.35),0.,6.);
-  vec2 bend=(blots(w*.09+time*.00006,lod).rg-.5)*.55, s=w*vec2(.075,.3)+bend*vec2(.35,.9)+time*vec2(.0001,.00004);
-  float h=blots(s,lod).r*.5+blots(s*vec2(2.3,3.1)+.4,lod+.6).g*.3+blots(s*vec2(5.1,9.7)+.7,lod+1.2).b*.2, where_=blots(w*.021+.17,0.).r;
-  float veil=smoothstep(.44,.86,h+.34*(where_-.5))*smoothstep(.015,.1,d.y)*(1.-.45*smoothstep(.55,1.,d.y));
-  float s_=max(dot(d,discNight.xyz),0.);
-  vec3 lit=alpFlare.rgb*(.16+.5*pow(s_,6.)+.9*pow(s_,60.))+alpHollow.rgb*.55;
-  return mix(c,max(lit,c),clamp(veil*alpCrest.w*.62,0.,.8));
+  if(d.y<.012||alpCrest.w<=0.) return c;
+  float k=1./(d.y+.085);
+  vec2 w=mat2(.93,.37,-.37,.93)*d.xz*k;
+  float lod=clamp(log2(px*k*k*.55*512.*.09),0.,7.);
+  vec2 a=textureLod(veil,w*.052+vec2(.13+time*.00003,.41),max(lod-1.6,0.)).rg, b=textureLod(veil,w*.16+vec2(.57+time*.00007,.2),max(lod-1.,0.)).rg, e=textureLod(veil,w.yx*.021+.3,1.).rg;
+  // Here a feather, there a feather, and between them nothing.
+  float there=smoothstep(.42,.78,a.g*.55+e.g*.35+b.g*.22-.02), thin=a.r*.45+b.r*.7;
+  float much=there*smoothstep(.36,1.,thin)*smoothstep(.012,.12,d.y)*(1.-.5*smoothstep(.5,1.,d.y));
+  float s=max(dot(d,discNight.xyz),0.);
+  vec3 lit=alpFlare.rgb*(.15+.24*s*s+.5*pow(s,24.))+alpHollow.rgb*.5;
+  return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.62;
 }
 void main(){
   vec2 at=uv*2.-1.;
@@ -60,7 +61,7 @@ void main(){
   // The sun is round wherever it stands in the picture, and never a white hole: gold to its rim, and what is round it glows (block.ts).
   vec3 disc=discNight.xyz;
   float off=acos(clamp(dot(d,disc),-1.,1.)), night=discNight.w;
-  if(night<.5) c+=alpFlare.rgb*vec3(9.,7.6,5.6)*(1.-smoothstep(.0072-px,.0088+px,off));
+  if(night<.5) c+=alpFlare.rgb*vec3(14.,13.,10.)*(1.-smoothstep(.0066-px,.0098+px,off));
   else{
     float r=.0155, in_=1.-smoothstep(r-px,r+px,off);
     if(in_>0.){

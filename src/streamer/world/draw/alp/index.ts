@@ -6,19 +6,21 @@ import { rays } from '../lens'
 import { alpAir } from './block'
 import { peaks } from './peaks'
 import { sea } from './sea'
+import { veil } from './veil'
 
 /** How large the picture of the clouds is, of the whole one, and how many steps a line of sight goes in it; by how fine the picture may be (pace.ts). */
 const CLOUDS = [{ size: 0.3, steps: 26 }, { size: 0.4, steps: 40 }, { size: 0.5, steps: 60 }] as const
 
 export function alpine(gl: GL) {
   const small = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
-  const air = alpAir(gl), around = peaks(gl, small), clouds = sea(gl)
+  const air = alpAir(gl), around = peaks(gl, small), clouds = sea(gl), high = veil(gl)
   let loaded = false
   return {
     *load(): Generator<void> {
       if (loaded) return
       yield* around.load()
       yield* clouds.load()
+      yield* high.load()
       loaded = true
     },
     /** Before anything of the picture is drawn. `at`: the hour (alp/hours.ts). */
@@ -37,7 +39,9 @@ export function alpine(gl: GL) {
       p.int('around', 5)
       p.int('sunlit', 6)
       p.int('clouded_', 7)
+      bindTexture(gl, 8, high.picture())
+      p.int('veil', 8)
     },
-    dispose(): void { for (const p of [air, around, clouds]) p.dispose() },
+    dispose(): void { for (const p of [air, around, clouds, high]) p.dispose() },
   }
 }
