@@ -44,16 +44,16 @@ export function steer(w: World, s: State, r: Wheel, key: Key, on: Rest, near: re
   if (s.led === 'road') return directed(w, r, key, turns(lean, r.v, r.v < -0.8), on, near)
   // Backwards it turns the other way, as a car does, for whoever means to go backwards. Whoever pushes on up something too steep and rolls down it goes where the hand points: with the thumb all the way to the right he had
   // turned to the left for a second (somebody who tried it out on Grandma's hill, 2026-12-31).
-  const backs = r.v < -0.8 && !(drives && hand)
+  const mountain = s.place === 'heap', mirrors = r.v < 0 && (mountain || !(drives && hand)), backs = mirrors && r.v < -0.8
   const free = clamp((HELD - much) / (HELD - 0.1))
   // The mountain's planks were built for the way he turned then (places/heap/way/way.check.ts). The log rocks under him and does not turn him: else it throws him facing out to sea.
   // And whoever has not steered for a while rolls as he always did.
-  const own = (s.place === 'heap' || (!hand && s.tick - (r.meant ?? -1e6) > SOON) ? before(r, key, turns(lean, r.v, backs)) : answers(r, key, lean, edge, backs)) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
+  const own = (mountain || (!hand && s.tick - (r.meant ?? -1e6) > SOON) ? before(r, key, turns(lean, r.v, backs)) : answers(r, key, lean, edge, backs)) * (s.feel?.turn ?? 1) * (1 - 0.8 * r.wet * free)
   const past = much <= 0.1 && drives ? round(w, near, r, on, hand) : 0
   if (past) r.nudge += (past - r.nudge) * 0.2
   if (!hand) return own + settle(r, on) + (drives ? led(w, s, r, 0).turn : 0)
   // The edge of a narrow way holds him back, the less the more he means it, and does not turn him round.
-  const held = own + settle(r, on) * free, goes = held * hand > 0 || (r.v < 0 && !drives) ? held : 0
+  const held = own + settle(r, on) * free, goes = held * hand > 0 || mirrors ? held : 0
   // While he nearly falls the hand saves him, and means no way.
   const { turn, looks } = led(w, s, r, hand, drives && !r.trouble)
   return joined(goes, turn, hand, much, looks)
