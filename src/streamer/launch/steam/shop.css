@@ -364,6 +364,10 @@
   height: 100%;
   object-fit: cover;
 }
+/* Tall and narrow it shows him, and not the middle. */
+.st-page[data-shop] .st-live canvas {
+  object-position: 24% 50%;
+}
 .st-marks {
   position: absolute;
   z-index: 1;

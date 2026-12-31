@@ -168,6 +168,8 @@ export function* slopSet(g: Loaded): Generator<void, { world: World; dress: (hat
     const at = Math.ceil(goes * 9) / 9 + 0.04
     return { ...b, there: () => clock.t < at }
   })
+  // The great shadow is only drawn anew when some block has gone: while the mountain sinks a few go that nobody sees. Its rubbish had left its shadow on the green hill.
+  for (let t = launch.gone + 0.1; t < launch.sunk + 0.1; t += 0.14) gone.push({ place: 255, low: [0, 0, 0], high: [0, 0, 0], data: new Float32Array(FLOATS * 3), seen: 1, there: () => clock.t < t })
   const world: World = { ...w, land, blocks: gone, copies: stays, loose, actors: [], waters: w.waters.filter(({ box }) => !!box && Math.hypot((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) > MEADOW), rails: [], airs: [], hats: [], lures: [], lenses: [] }
   delete (world as { mark?: number }).mark
   return { world, dress: (hats) => putTogether(g, world, w.land, pieces, blocks, clock, hats, many) }
