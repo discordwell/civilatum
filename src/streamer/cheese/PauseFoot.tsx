@@ -23,7 +23,7 @@ export const pauseFoot = ({ again, next, film }: Asked): Foot => function PauseF
   return <footer className="cheese-foot">
     <button type="button" className="trash-go" autoFocus={hands !== 'fingers'} onClick={() => press(PRESS.resume)}>Go on</button>
     {s.inside && <button type="button" onClick={() => press(PRESS.leave)}>Leave this game</button>}
-    {clip() && <button type="button" onClick={film}>Clip that</button>}
+    {clip() && <button type="button" className="cheese-clip" onClick={film}>Clip that</button>}
     <Switch name="Music" on={set.music > 0} set={(on) => choose({ music: Number(on) })} />
     <Switch name="Noises" on={set.noises > 0} set={(on) => choose({ noises: Number(on) })} />
     <button type="button" onClick={() => choose({ picture: NEXT[set.picture] })}>Picture <em>{PICTURES[set.picture]}</em></button>

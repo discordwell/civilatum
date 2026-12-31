@@ -7,7 +7,7 @@
 .cheese .cheese-foot { flex-wrap: wrap; gap: 0.6em 0.55em; padding: 0.75em 0.8em 0.85em }
 .cheese .cheese-foot button { min-height: 2.9em; padding: 0 0.95em; font-size: 1em }
 .cheese .cheese-foot .trash-go { padding: 0 1.6em; font-size: 1.12em }
-.cheese-foot a { flex-basis: 100%; display: flex; align-items: center; gap: 0.3em; min-height: 44px; color: inherit; font-weight: 600; text-underline-offset: 0.2em }
+.cheese-foot a { flex-basis: 100%; display: block; box-sizing: border-box; min-height: 44px; padding: 0.85em 0 0.4em; line-height: 1.25; color: inherit; font-weight: 600; text-underline-offset: 0.2em }
 .cheese-foot em { opacity: 0.62 }
 /* Upright: the window above, and he below it. Three in a row, and what is on or off stands under its name: so there is room for the island. */
 @container (max-aspect-ratio: 1/1) {
@@ -43,8 +43,8 @@
   .cheese .trash-win .trash-bin { min-width: 44px; min-height: 44px; justify-content: center }
   .cheese .trash-him { width: 2.1em; height: 2.1em; z-index: 3 }
 }
-/* A small one: only the names, or they lie on each other; its hats a folder shows when it is picked. */
-@container (max-aspect-ratio: 1/1) and (max-height: 720px) {
+/* A small one: only the names, or they lie on each other; its hats a folder shows when it is picked. By its name, for the map is a container too, and wider than it is high. */
+@container trash (max-aspect-ratio: 1/1) and (max-height: 720px) {
   .cheese .trash-win .trash-item[data-place]:not([data-picked]) .trash-hats { display: none }
   .cheese .trash-win .trash-item[data-place]:not([data-picked]) > span { border-bottom: 2px solid var(--ink); border-radius: 6px; padding-bottom: 0.2em }
 }
@@ -55,7 +55,7 @@
   .cheese .cheese-foot { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 0.4em; width: 13.6em; padding: 0.3em 0.5em; border-top: 0; border-left: 3px solid var(--ink); overflow: auto }
   .cheese .cheese-foot button { min-height: 44px; padding: 0.1em 0.2em; white-space: normal; line-height: 1.1 }
   .cheese .cheese-foot em { display: block; margin: 0; font-size: 0.9em }
-  .cheese .cheese-foot :is(.trash-go, .cheese-again, a) { grid-column: 1 / -1 }
-  .cheese .cheese-foot button:has(+ .cheese-switch) { grid-column: 1 / -1 }
+  .cheese .cheese-foot :is(.trash-go, .cheese-clip, .cheese-again, a) { grid-column: 1 / -1 }
+  .cheese .cheese-foot a { padding: 0.3em 0 0; font-size: 0.9em }
   .cheese .trash-under { height: 100% }
 }

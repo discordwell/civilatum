@@ -79,11 +79,12 @@ export interface Watched extends Playing {
 }
 export function watched(film: Film, sound: (() => Out | null) | undefined): Watched {
   const ear = ears()
-  let [zero, hurried] = [0, false]
+  let [zero, hurried, over] = [0, false, false]
   let at: { r: Reel; n: number } | null = null
   return {
     async shown(n, r) {
       at = { r, n }
+      over = n + 2 >= film.length
       if (hurried) return n % 3 === 2 ? rest() : undefined
       const s = r.heard(n), due = (n * 1000) / FPS
       ear.listen(s, film.tape.w, sound?.() ?? null, hearing(film, s, n, film.eye(n, 1)))
@@ -92,7 +93,7 @@ export function watched(film: Film, sound: (() => Out | null) | undefined): Watc
       do await new Promise(requestAnimationFrame)
       while (!hurried && performance.now() < zero + due - 6)
     },
-    slack: () => (hurried ? rest() : new Promise(requestAnimationFrame).then(rest)),
+    slack: () => (hurried || over ? rest() : new Promise(requestAnimationFrame).then(rest)),
     hurry() {
       hurried = true
       ear.close()

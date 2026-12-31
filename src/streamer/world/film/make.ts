@@ -112,7 +112,7 @@ async function encoded(film: Film, { canvas, painter }: Easel, { size: [w, h], d
   encoder.configure(config)
   try {
     Object.assign(canvas, { width: w, height: h })
-    const r = reel(film), meanwhile = slack && tone ? soundtrack(film, slack, 2) : null
+    const r = reel(film), meanwhile = slack && tone ? soundtrack(film, slack, 4) : null
     // Whoever goes before the end does not wait for it.
     meanwhile?.catch(() => {})
     for (let n = 0; n < film.length; n += each) {
