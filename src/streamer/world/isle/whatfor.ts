@@ -12,7 +12,8 @@ const INK = hex(0x302035), PAPER = hex(0xfffaf0)
 const HIGH = 0.036, LEAST = 16, WIDE = 0.66, EDGE = 0.13, MARGIN = 12
 /** `u`: how far the rays are, 0 to 1. The words are there as long, and a moment longer. */
 export function whatFor(sink: Sink, s: State, shot: Shot, words: string, u: number): void {
-  if (u <= 0 || u >= 1.25) return
+  // While the window hangs over the mountain that is read, and nothing behind it (isle/story, asked here by its place in the state: this file is in the first part of the page).
+  if (u <= 0 || u >= 1.25 || (s.cast.story as { show?: unknown } | undefined)?.show) return
   const top = topOf(s), head = add(top.o, top.y, (s.load?.tall ?? 0) + 0.3), p = shot.see(head)
   if (!p) return
   // Three metres before the eye nothing stands before it. `px`: pixels for a metre there.
