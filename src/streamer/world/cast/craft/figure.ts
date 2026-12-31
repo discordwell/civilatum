@@ -6,7 +6,7 @@
 // It goes through the sink as the mouse does (hero/bones.ts): nine corners a bone, of triangles without a surface. So whatever is done to a picture of corners (kept, stamped,
 // squashed, pressed flat, carried off by the arrow) is done to it as well, and the painter finds it there (draw/troupe.ts).
 import { add, cross, dot, FLOATS, hex, len, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
-import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, turn, warp, type Coat, type Flat, type Folds, type Lump, type Mesh, type Sheet } from './clay'
+import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sprout, sweep, turn, warp, type Coat, type Flat, type Folds, type Hair, type Lump, type Mesh, type Sheet } from './clay'
 
 /**
  * What a skin is made of. `rubber` soft, matt and a little see-through at its edges; `hard` moulded plastic, porcelain, enamel; `knit` stitches; `plush` worn velvet; `felt` cloth
@@ -15,10 +15,13 @@ import { bead, bend, creased, fold, Heap, hold, limb, melt, Shape, slab, sweep, 
  * from its second paint to its third as one walks round it.
  * The second row came with the odd ones (draw/oddstuff.ts): `cotton` wool that light goes through, `glaze` fired clay, `jelly` out of a mould, `tinplate` what toys are printed on, `ply` a
  * painted board, `paper` that has been crumpled. From `cloth` on they came with the hats (draw/stuffs.ts), and their pattern lies on them as the figure stands.
+ * From `pelt` on they are the skins of those who live on the alp (draw/grown.ts), and are there only in its style: a coat of hair, skin that is wet, the house of a snail, quills, feathers,
+ * the wing cases of a beetle, a wing one sees the sun through, an eye that is all pupil.
  */
 export const STUFFS = ['rubber', 'hard', 'knit', 'plush', 'felt', 'yarn', 'wire', 'eye', 'dark', 'soap', 'beech', 'blown', 'sheen',
   'cotton', 'glaze', 'jelly', 'tinplate', 'ply', 'paper',
-  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water'] as const
+  'cloth', 'silk', 'leather', 'card', 'foil', 'wood', 'tin', 'iron', 'straw', 'cake', 'gel', 'cheese', 'mache', 'clay', 'stone', 'mirror', 'glass', 'water',
+  'pelt', 'wetskin', 'conch', 'quill', 'plume', 'chitin', 'wing', 'pearl'] as const
 export type Stuff = typeof STUFFS[number]
 
 /** Half an eye of a flamingo as it stands in a garden: whoever else is `blown` has ridges and feathers as much larger as its eyes are. */
@@ -77,6 +80,8 @@ export interface Skin<B extends string = string, P extends string = string> {
   cell?: number
   /** Made by itself, in a space of its own where others would be in its way: only what was made on the same table lies in its shade. */
   table?: string
+  /** What grows out of it: hair, quills, feathers. From lumps, lathes, lines and limbs alike. */
+  hair?: Hair
   /** It is not always there: it throws no shade on the others. */
   aside?: boolean
   /** It does not bend with the others (`Plan.bends`): a brim that is turned up as high as the crown begins. */
@@ -163,7 +168,7 @@ export const AFAR = 3
 /** Makes the net of a figure, bit by bit. `level` 0 is the coarsest, 2 the finest, `AFAR` that of its `afar`. */
 export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
   if (it.meshes[level]) return it.meshes[level]!
-  const heap = new Heap(), shapes = new Map<string, Shape[]>(), made: { table: string; from: number; to: number; stiff?: boolean }[] = []
+  const heap = new Heap(), shapes = new Map<string, Shape[]>(), made: { table: string; from: number; to: number; stiff?: boolean }[] = [], hairy: { hair: Hair; from: number; till: number }[] = []
   const boneOf = (name: string): number => {
     const n = it.names.indexOf(name)
     if (n < 0) throw new Error(`${it.id} has no bone ${name}`)
@@ -174,7 +179,7 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     const own = one.bone ?? it.names[0]!
     const shape = one.lumps && new Shape(one.lumps, one.soft ?? 0.1, (b) => boneOf(b ?? own), one.rough, one.carve)
     // What is too small to be made still throws its shade.
-    const { table = '' } = one, from = heap.n
+    const { table = '' } = one, from = heap.n, first = heap.ix.length
     if (!shapes.has(table)) shapes.set(table, [])
     if (shape && !one.aside && one.stuff !== 'yarn') shapes.get(table)!.push(shape)
     if (one.near && level < one.near) continue
@@ -207,10 +212,12 @@ export function* sculpt(it: Figure, level: number): Generator<void, Mesh> {
     if (held) hold(heap, from, (p) => { const [a, b, w] = held(p); return [boneOf(a), boneOf(b), w] })
     if (one.warp) warp(heap.data, from, heap.n, one.warp)
     made.push({ table, from, to: heap.n, stiff: one.stiff })
+    if (one.hair && level && level < AFAR) hairy.push({ hair: one.hair, from: first, till: heap.ix.length })
     yield
   }
+  for (const { table, from, to } of made) yield* fold(heap.data, from, to, shapes.get(table)!)
+  for (const { hair, from, till } of hairy) yield* sprout(heap, from, till, hair, level)
   const mesh: Mesh = { data: heap.data.slice(0, heap.n), ix: Uint32Array.from(heap.ix) }
-  for (const { table, from, to } of made) yield* fold(mesh.data, from, to, shapes.get(table)!)
   if (it.bends) for (const { from, to, stiff } of made) if (!stiff) bend(mesh.data, from, to, ...it.bends)
   return (it.meshes[level] = mesh)
 }

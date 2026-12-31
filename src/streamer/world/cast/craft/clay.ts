@@ -370,3 +370,79 @@ export function* fold(d: Float32Array, from: number, to: number, all: readonly S
     d[i + AT.open] = open
   }
 }
+
+/**
+ * What grows out of a skin: hair, quills, feathers. Each stands in the skin at a place of its own, on the bones that hold the skin there, and is of its stuff and its colours. Where it is on
+ * one of them its wrap says: 0 at the root to 1 at the tip, a number of its own, and -1 to 1 across it; and its fourth mark is 2 and more, so a stuff knows it from the skin below.
+ */
+export interface Hair {
+  /** So many on the whole skin in the finest net (a third of them in the middle one, none in the coarsest); how long, and how wide at their widest, in metres. */
+  many: number
+  long: number | ((p: V3) => number)
+  wide: number
+  /** Which way it lies there; and how it stands: 0 flat on the skin, 1 straight out of it. */
+  way(p: V3, n: V3): V3
+  stands?: number | ((p: V3) => number)
+  /** How much of its own mind each of them has, 0 to 1 (default 0.25). */
+  wild?: number
+  /** How far its tip bends back to the skin, 0 to 1 (default 0.4). */
+  bends?: number
+  /** `hair` a blade that ends in a point, `quill` round and stiff, `feather` broad with a round end. */
+  form?: 'hair' | 'quill' | 'feather'
+}
+const ROOT = 0.34
+/** Lets hair grow on the triangles `from` to `till` of a net that is finished and shaded. */
+export function* sprout(into: Heap, from: number, till: number, { many, long, wide, way, stands = 0.35, wild = 0.25, bends = 0.4, form = 'hair' }: Hair, level: number): Generator<void> {
+  const d = into.data, { ix } = into, n = (till - from) / 3, areas = new Float32Array(n), at = (i: number, k: number): V3 => [d[i * NUMBERS + k]!, d[i * NUMBERS + k + 1]!, d[i * NUMBERS + k + 2]!]
+  let sum = 0
+  for (let i = 0; i < n; i++) {
+    const a = at(ix[from + i * 3]!, 0)
+    areas[i] = sum += len(cross(sub(at(ix[from + i * 3 + 1]!, 0), a), sub(at(ix[from + i * 3 + 2]!, 0), a)))
+  }
+  if (!sum) return
+  let seed = 7331 + from
+  const dice = (): number => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+  const all = level > 1 ? many : Math.round(many / 3), broad = wide * (level > 1 ? 1 : 1.75), plain = level < 2 && form !== 'feather'
+  for (let k = 0; k < all; k++) {
+    if (k % 300 === 299) yield
+    // Spread evenly along the skin, and only then left to chance: a coat has no bald places.
+    const r = ((k + dice()) / all) * sum
+    let [l, h] = [0, n - 1]
+    while (h > l) { const mid = (l + h) >> 1; if (areas[mid]! < r) l = mid + 1; else h = mid }
+    const [ia, ib, ic] = [ix[from + l * 3]!, ix[from + l * 3 + 1]!, ix[from + l * 3 + 2]!], u = Math.sqrt(dice()), v = dice() * u, w = [1 - u, u - v, v] as const
+    const mix = (o: number): V3 => add(add(mul(at(ia, o), w[0]), at(ib, o), w[1]), at(ic, o), w[2])
+    const p = mix(AT.place), out = unit(mix(AT.normal)), own = dice(), tall = (typeof long === 'number' ? long : long(p)) * (0.72 + 0.56 * dice())
+    if (tall < 0.004) continue
+    const near = w[0] > w[1] && w[0] > w[2] ? ia : w[1] > w[2] ? ib : ic, bones = at(near, AT.bones), weights = [d[near * NUMBERS + AT.weights]!, d[near * NUMBERS + AT.weights + 1]!]
+    const open = d[near * NUMBERS + AT.open]!, marks = [...at(near, AT.marks), 2 + own * 0.99], stand = typeof stands === 'number' ? stands : stands(p)
+    let lies = way(p, out)
+    lies = add(lies, out, -dot(lies, out))
+    const across0 = cross(out, len(lies) > 1e-4 ? lies : [0.3, 0.2, 1]), side0 = len(across0) > 1e-5 ? unit(across0) : unit(cross(out, [1, 0.01, 0]))
+    const along = unit(cross(side0, out)), turn = (dice() - 0.5) * 2 * wild, go = unit(add(add(along, side0, turn), out, 0))
+    const up = Math.max(0.02, Math.min(1, stand + (dice() - 0.5) * wild)), flat = Math.sqrt(1 - up * up)
+    const first = unit(add(mul(go, flat), out, up)), then = unit(add(add(first, out, -bends * up), go, bends * 0.5)), side = unit(cross(out, first)[0] || cross(out, first)[1] || cross(out, first)[2] ? cross(out, first) : side0)
+    const start = into.next, coat = { stuff: d[near * NUMBERS + AT.stuff]!, paints: d[near * NUMBERS + AT.paints]!, wrap: (q: V3) => q, marks: () => marks }
+    const put = (t: number, x: number, half: number, lift = 0): void => {
+      const s = Math.min(t, 0.5) * tall, e = Math.max(0, t - 0.5) * tall, face = unit(add(out, first, 0.35 * t))
+      const q = add(add(add(add(p, out, -0.01), first, s), then, e), side, x * half)
+      into.corner(lift ? add(q, unit(cross(first, side)), lift) : q, form === 'quill' ? unit(add(add(mul(side, x), out, lift ? 1 : -0.25), first, 0.2 * t)) : form === 'feather' ? unit(add(face, side, x * 0.35)) : face,
+        bones, weights, coat, [t, own, x], marks, Math.min(0.995, open * (ROOT + (1 - ROOT) * Math.min(1, t * 1.6))))
+    }
+    const half = broad * 0.5 * (0.75 + 0.5 * dice())
+    if (form === 'feather') {
+      for (const [t, b] of level > 1 ? [[0, 0.3], [0.45, 0.95], [0.8, 0.92], [0.95, 0.5]] as const : [[0, 0.4], [0.7, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b) }
+      put(1.02, 0, half)
+      const rows = (into.next - start - 1) / 2
+      for (let i = 0; i < rows - 1; i++) { const a = start + i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
+      ix.push(start + rows * 2 - 2, start + rows * 2 - 1, start + rows * 2)
+    } else if (form === 'quill') {
+      // Three sides, and it is thickest a little above the skin.
+      for (const [t, b] of plain ? [[0, 0.9]] as const : [[0, 0.7], [0.4, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b); put(t, 0, 0, half * b * 1.5) }
+      put(1, 0, 0)
+      const rows = (into.next - start - 1) / 3, tip = start + rows * 3
+      for (let i = 0; i < rows - 1; i++) for (let j = 0; j < 3; j++) { const a = start + i * 3 + j, b = start + i * 3 + ((j + 1) % 3); ix.push(a, b, a + 3, b, b + 3, a + 3) }
+      for (let j = 0; j < 3; j++) ix.push(start + (rows - 1) * 3 + j, start + (rows - 1) * 3 + ((j + 1) % 3), tip)
+    } else if (plain) { put(0, -1, half); put(0, 1, half); put(1, 0, 0); ix.push(start, start + 1, start + 2) }
+    else { put(0, -1, half); put(0, 1, half); put(0.5, -1, half * 0.8); put(0.5, 1, half * 0.8); put(1, 0, 0); ix.push(start, start + 1, start + 2, start + 1, start + 3, start + 2, start + 2, start + 3, start + 4) }
+  }
+}
