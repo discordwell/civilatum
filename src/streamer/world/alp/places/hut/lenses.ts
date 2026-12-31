@@ -22,7 +22,7 @@ function postcard(site: Site): void {
   })
 }
 /** Before the barrel, over its rim: behind it stand the corner of the house and the gutter he has come out of. */
-const before = (narrow: boolean): Look => ({ at: [BARREL.x - 5.6, BARREL.rim + 4.4, BARREL.z + (narrow ? 20 : 15.5)], aim: [BARREL.x + 0.3, BARREL.rim + 1.5, BARREL.z], wide: 0.66 })
+const before = (narrow: boolean): Look => ({ at: [BARREL.x - 5.6, BARREL.rim + 6.4, BARREL.z + (narrow ? 19 : 14.5)], aim: [BARREL.x + 0.3, BARREL.rim + 1.2, BARREL.z], wide: 0.66 })
 interface Look { at: V3; aim: V3; wide: number; up?: V3 }
 const over = (a: Look, b: Look, u: number): Look => ({ at: mix(a.at, b.at, u), aim: mix(a.aim, b.aim, u), wide: a.wide + (b.wide - a.wide) * u, up: mix(a.up ?? [0, 1, 0], b.up ?? [0, 1, 0], u) })
 /** One eye for all of it, for from one to the next it would come too late: low behind him down the shingles, a hand over the water in the gutter, over his shoulder down into the barrel as he falls, and while he is under it goes round to where he comes up. */

@@ -1,6 +1,6 @@
 import type { Place } from '../../../types'
 import { bell } from '../../bells'
-import { BALCONY, COTE, DECK, HOIST, LANES, WEDGE } from './plan'
+import { BALCONY, COTE, DECK, HOIST, LANES, TRUNK, WEDGE } from './plan'
 import { balcony } from './balcony'
 import { barrel, staves } from './barrel'
 import { details } from './details'
@@ -24,7 +24,7 @@ export const hut: Place = {
     site.spot('view', 0, -112, S)
     site.spot('head', 0, WEDGE.head - 16, S)
     site.spot('ridge', 0, -50, S, 90)
-    site.spot('yard', 0, 62, N)
+    site.spot('bell', 0, 16, S, TRUNK.y)
     site.spot('pile', -43.9, 54, N)
     site.spot('east', 66, 6, W)
     site.spot('nest', -43.9, 1, N, LANES.nest)

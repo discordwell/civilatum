@@ -57,13 +57,13 @@ export function barrel(site: Site): void {
         // Up like a cork, down again, and he bobs.
         const u = t - T.up
         if (u < DT * 1.5) { me.leaf = 480; say(s, 'up', 3, r.at, 1); say(s, 'splash', 2, r.at, 0.5) }
-        r.at = at(-1.15 + 2.3 * Math.exp(-u * 3.6) * Math.cos(u * 8.5) - 4.2 * Math.exp(-u * 16) + 0.12 * Math.sin(s.tick * 0.09))
+        r.at = at(-0.45 + 2.1 * Math.exp(-u * 3.6) * Math.cos(u * 8.5) - 4.2 * Math.exp(-u * 16) + 0.12 * Math.sin(s.tick * 0.09))
         if (u > 0.12 && !s.act) s.act = { kind: 'look', tick: s.tick }
         if (t > T.lifts || (t > T.soon && s.input.drive > 0)) { me.goes = s.tick + 14; s.act = null; say(s, 'rises', 2, r.at, 1) }
       } else {
         // The water takes him to the rim and over it.
         const u = clamp((s.tick - me.goes + 14) / (T.over * 60))
-        r.at = at(mix(-1.1, 2.3, rise(0, 1, u)), (BARREL.r - 0.2) * u ** 1.5)
+        r.at = at(mix(-0.45, 2.3, rise(0, 1, u)), (BARREL.r - 0.2) * u ** 1.5)
         if (u >= 1) {
           s.held = null
           throwHim(s, [OUT[0] * 2.3, 2.6, OUT[2] * 2.3], true)
