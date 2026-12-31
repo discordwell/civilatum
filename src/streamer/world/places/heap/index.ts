@@ -9,6 +9,7 @@ import { bottle } from './bottle'
 import { desk } from './desk'
 import { down } from './down'
 import { folder } from './folder'
+import { foot } from './foot'
 import { machine } from './hamster'
 import { takes } from './inside'
 import { life } from './life'
@@ -73,6 +74,7 @@ export const heap: Place = {
     giants(site)
     yield
     lamps(site, alive)
+    foot(site)
     desk(site)
     yield
     // White from the beginning, as the way itself is: in the beta the mountain round them is still a grey plan.
