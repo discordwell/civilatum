@@ -8,7 +8,6 @@ import type { Actor, State, V3, World } from '../../types'
 import { STUFF } from '../../types'
 import { LAP, highAt, trackAt, trackNear } from './line'
 import { LINE } from './gate'
-import { GRID } from './marks'
 
 // Number 7 is a cone. DO NOT MOVE, it says on it. Nobody has ever seen it move. Once it has stood behind him it stands behind
 // him wherever he stops, on the beach, in the river town, on the Heap.
@@ -48,8 +47,8 @@ function stands(w: World, x: number, from: number, z: number): V3 | null {
   return !g || g.n[1] < 0.8 || g.y < (w.map.sea ?? -99) + 0.4 ? null : [x, g.y, z]
 }
 
-/** Its own square on the grid. */
-const HOME = LINE + GRID[6][0], first = trackAt(HOME, GRID[6][1])
+/** Beside the grid, for on its own square whoever came in over the zebra had rolled into it before he could read it. */
+const HOME = LINE - 15, first = trackAt(HOME, -6.2)
 /** Whoever rolls into it knocks it over, and it slides out of his way: it was a wall that lay down when it had stopped him, and then he rolled through it (2026-12-30). */
 function bowled(me: Seven, s: State): void {
   const r = s.ride, [dx, dz] = [me.at[0] - r.at[0], me.at[2] - r.at[2]], [fx, fz] = [Math.cos(r.yaw) * Math.sign(r.v), -Math.sin(r.yaw) * Math.sign(r.v)]

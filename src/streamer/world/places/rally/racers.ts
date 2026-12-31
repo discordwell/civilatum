@@ -5,6 +5,7 @@ import { knock } from '../../ride/wheel'
 import { say } from '../../ride/moments'
 import { clamp } from '../../land/noise'
 import type { Actor, Body, State, V3, World } from '../../types'
+import { dared, dares, type Dare } from './dare'
 import { outOfHisCar } from './protest'
 import { floorAt } from './giant'
 import { drawRacer, WHO, type Who, SIZES } from './racerdraw'
@@ -47,6 +48,8 @@ export interface Racers {
   /** Ticks he has held them up at the zebra. */
   held: number
   race: Race
+  /** Which of them lets him race it. */
+  dare?: Dare
 }
 export const RACERS = 'rally.ducks'
 export const racersOf = (s: State): Racers | undefined => s.cast[RACERS] as Racers | undefined
@@ -127,7 +130,7 @@ export const racers: Actor<Racers> = {
       const limp = r.who === 'shoe' && r.fly === null && r.v > 2 ? Math.abs(Math.sin(t * 4.2)) * 0.32 : 0
       // Before the line each has a look at him, until he is over it. When it is over whoever has lost cannot believe it.
       const { is, since, first } = me.race, done = is === 'after' ? clamp((s.tick - since) / 30) * clamp((400 - s.tick + since) / 40) : 0
-      const look = is === 'count' ? clamp(turnTo(f, s.ride.at), -1.5, 1.5) * clamp((s.tick - since - i * 17) / 20) : 0
+      const look = is === 'count' || me.dare?.i === i ? clamp(turnTo(f, s.ride.at), -1.5, 1.5) * clamp((s.tick - since - i * 17) / 20) : 0
       drawRacer(sink, r.who, limp ? { ...f, o: [f.o[0], f.o[1] + limp, f.o[2]] } : f, {
         t, fly: r.fly, squeeze, turn: r.turn, drive: t * 0.8, far: far > 48 ? 1 : 0, bag: 6,
         steer: clamp((trackAt(here + 5).yaw - trackAt(here).yaw) * 2, -1, 1), stop: r.stops === 'sign' ? 1 : 0,
@@ -156,7 +159,7 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   let want = EASY * (1 + clamp((me.pace - (i * LAP) / 5 - r.gone) / 70, -0.22, 0.45))
   if (blocked && r.stops !== 'zebra') want = near > 120 ? 45 : HURRY
   const told = orders(me, i, r, s)
-  const races = !!told
+  const races = !!told, plays = told || !him ? null : dared(me, i, s, ahead(him.s, here), him.side - r.side, size[0])
   if (told) want = told.want
   const inCone = here > TUNNEL.mouth - 8 && here < GAP.from
   // While he is on his way to the pit, or stands in it, somebody comes through the cone behind it, and takes his time: one sees his shadow go by (lantern.ts).
@@ -166,6 +169,7 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
   if (inCone && show !== null && here < TUNNEL.tip - 19) want = Math.min(want, 11.5)
   else if (inCone) want = races && here < TUNNEL.tip - 9 ? want : SHOT + 0.5
   else if (here > GAP.to && here < GAP.to + 45) want = Math.max(want, 15)
+  if (plays !== null) want = plays
   let stop = Infinity
   const block = (at: number, kind: Racer['stops']) => {
     const d = ahead(here, at) - size[0]
@@ -217,7 +221,10 @@ function step(r: Racer, i: number, me: Racers, w: World, s: State, blocked: bool
     } else if (races && d < 0 && d > -7 - tail && Math.abs(him.side - r.side) < half + 1.4) side = him.side + (r.side > him.side ? 1 : -1) * (half + 1.8)
     else if (d > -3 && d < 24 && !blocked && Math.abs(him.side - side) < size[1] + 2) side = him.side + (him.side > side ? -1 : 1) * (size[1] + 2.1)
     const near = Math.hypot(d, him.side - r.side)
-    if (near < 5 && !r.seen && Math.abs(d) < 1.5 && s.ride.kind === 'wheel' && !s.fall) pass(r, w, s, him.side - r.side, size[1], races)
+    if (near < 5 && !r.seen && Math.abs(d) < 1.5 && s.ride.kind === 'wheel' && !s.fall) {
+      dares(me, i, s)
+      pass(r, w, s, him.side - r.side, size[1], races || me.dare?.i === i)
+    }
     else if (near > 9) r.seen = false
   }
   r.side += clamp(clamp(side, -5.6, 5.6) - r.side, -SWERVES * DT, SWERVES * DT) * Math.min(1, r.v / 2)

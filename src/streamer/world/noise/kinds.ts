@@ -58,7 +58,7 @@ const KINDS: Record<string, readonly Part[]> = {
   'cat-wakes': [['flap', 0.22, 0.6]], 'cat-soft': [['sack', 0.45, 0.7]], paw: [['sack', 0.5, 1.35]], 'paw-shoves': [['creak', 0.7, 0.62], ['creak', 0.5, 0.8, 0.7]], 'paw-off': [['whoosh', 0.9, 0.75], ['uhoh', 0.7, 1.15, 0.12]],
   // ---- the race, and the family
   'bridge-closed': [['plank', 0.9, 0.7], ['water', 0.8, 0.9, 0.12], ['cheer', 0.6, 1.1, 0.3]],
-  hooked: [['clack', 0.8, 1.4], ['whoosh', 0.5, 1.3, 0.04]], 'hat-back': [['plop', 0.8, 1.2], ['save', 0.4, 1.3, 0.06]], cakeGoes: [['cork', 1, 0.8], ['tadaa', 0.7, 1.2, 0.05]],
+  dropped: [['quack', 0.8, 1.2], ['case', 0.6, 1.3, 0.05]], hooked: [['clack', 0.8, 1.4], ['whoosh', 0.5, 1.3, 0.04]], 'hat-back': [['plop', 0.8, 1.2], ['save', 0.4, 1.3, 0.06]], cakeGoes: [['cork', 1, 0.8], ['tadaa', 0.7, 1.2, 0.05]],
   pitstop: [['whoosh', 0.9, 1.25], ['creak', 0.6, 1.9, 0.02], ['cheer', 0.9, 1.1, 0.12]], 'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
   shoved: [['boing', 1.1, 0.7], ['whoosh', 1.2, 0.8, 0.02], ['sigh', 0.9, 0.5, 0.9]],
   light: [['cone', 0.9]], spill: [['water', 0.7]], bucket: [['can', 1.1, 0.7]], clunk: [['case', 0.7]], slips: [['creak', 0.9, 0.8]], handbrake: [['creak', 1, 1.8], ['balloon', 0.5, 0.8, 0.05]], 'hendersons.gone': [['gulp', 1, 0.6]],
