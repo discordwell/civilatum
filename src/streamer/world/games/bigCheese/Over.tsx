@@ -3,6 +3,8 @@ import { Arrive } from '../../isle/arrive'
 import { inFinale } from '../../isle/finale'
 import { FinaleKeys } from '../../isle/finale/FinaleKeys'
 import { COATS } from '../../isle/coats'
+import { storyOf } from '../../isle/story'
+import { StoryPress } from '../../isle/story/Press'
 import { Trash, usePainted } from '../../isle/Trash'
 import type { Look, Shot, State, World } from '../../types'
 import { OpeningOver } from '../../places/plate/OpeningOver'
@@ -25,6 +27,7 @@ export const Over: FC<{ r: Rules; s: State; w: World; shot: Shot; look?: Look; p
   return <>
     {r.open && !r.pause && <OpeningOver o={r.open} s={s} shot={shot} press={press} />}
     {r.whirl?.at ? <Kick s={s} shot={shot} /> : null}
+    {storyOf(s)?.show && !r.pause && <StoryPress s={s} shot={shot} press={press} />}
     <Goal r={r} s={s} w={w} shot={shot} />
     <OddOver o={r.odd} s={s} />
     {/* The title has it as a sticker, and he does not come past the title. */}

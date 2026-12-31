@@ -21,6 +21,10 @@
 .isle-goal[data-points=left]::after { left: -0.42em; bottom: calc(50% - 0.36em); transform: rotate(135deg) }
 .isle-goal[data-points=right]::after { left: auto; right: -0.42em; bottom: calc(50% - 0.36em); transform: rotate(-45deg) }
 
+/* Over the buttons that are drawn on the window in the world: they look like themselves. */
+.story-press { position: absolute; padding: 0; background: none; border: 0; border-radius: 10px; cursor: pointer }
+.story-press:focus-visible { outline: 3px solid #2374de }
+
 /* The pause: a window called Trash. It leaves the lower right corner to the streamer's face, and beside it so much room that he and his sign fit in (eyes.ts). */
 .trash-back { position: absolute; inset: 0; container: trash / size; background: linear-gradient(90deg, rgb(24 16 30 / 0.42) 62%, rgb(24 16 30 / 0.14) 80%); font: 700 max(11px, min(12.5px, 2.2cqh), 1.5cqw)/1.15 'Archivo Variable', system-ui, sans-serif; color: #302035 }
 .trash-win { position: absolute; left: calc(var(--face-l, 0px) + 3cqw + var(--i) * 1.5cqw); top: calc(4cqh + var(--i) * 1.6cqh); width: min(73cqw, 128cqh, max(62cqw, 97cqw - 40cqh), 94cqw - var(--face-l, 0px) - var(--face-r, 0px)); height: min(90cqh, 95cqh - var(--floor, 0px)); display: flex; flex-direction: column; overflow: clip;
@@ -44,6 +48,10 @@
 .trash-win .trash-item[data-open]:hover { background: rgb(255 255 255 / 0.3) }
 .trash-win .trash-item[data-picked] { background: rgb(35 116 222 / 0.35) }
 .trash-item[data-picked] > span { background: #2374de; color: #fff }
+/* What the next tap does stands on what is picked, below everything. */
+.trash-win .trash-item > em { order: 9; margin: 0.15em 0 0; padding: 0.3em 0.8em 0.35em; color: #302035; background: #ffc93a; border: 2px solid #302035; border-radius: 6px; box-shadow: 0 2px 0 #302035; opacity: 1; white-space: nowrap; animation: trash-go 0.2s cubic-bezier(0.2, 1.7, 0.5, 1) both }
+.trash-win .trash-item[data-picked] { z-index: 4 }
+@keyframes trash-go { from { scale: 0.5; opacity: 0 } }
 .trash-folder { width: 3.1em; height: auto }
 .trash-item:not([data-open]) .trash-folder { opacity: 0.62 }
 .trash-hats { display: flex; gap: 0.1em }
@@ -70,7 +78,7 @@
 .trash-him { position: absolute; width: 2.5em; height: 2.5em; transform: translate(calc(-50% + var(--aside, 0px)), -70%); pointer-events: none; animation: trash-him 0.9s ease-in-out infinite alternate }
 .trash-him svg { width: 100%; height: 100%; display: block; overflow: visible }
 @keyframes trash-him { to { translate: 0 -0.35em } }
-@media (prefers-reduced-motion: reduce) { .trash-him { animation: none } }
+@media (prefers-reduced-motion: reduce) { .trash-him, .trash-win .trash-item > em { animation: none } }
 .trash-under { position: relative; height: 62%; background: #050807 }
 .trash-under .trash-item > span { background: none; border-color: #39ff88; color: #39ff88 }
 .trash-under .trash-hat:not([data-found]) img { filter: grayscale(1) brightness(1.6); opacity: 0.5 }

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import type { GiftKind, Look, State, World } from '../types'
 import { useEars } from '../../roll/hears'
+import { useHands } from '../hands'
 import { lineOf, linesOf } from './lines'
 import { aparts } from './aparts'
 import { giftPicture, hatPicture, islandPicture, paintOn, SHOWN } from './pictures'
@@ -97,6 +98,10 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   const ears = useEars(), Foot = useContext(TrashFoot)
   usePainted(w, s, look, true)
   const [picked, pick] = useState<string | null>(null)
+  /** The first tap picks a folder and says what the next one does, whenever that comes: nobody on a phone has a double click (a stranger tapped twice and nothing happened, 2026-12-31). */
+  const goes = (id: string): void => (picked === id ? press(PRESS.go + id) : pick(id))
+  /** Under a thumb a tag is one thing, until it is picked: then it is large enough for each of its hats to be one. */
+  const thumbs = useHands() === 'fingers', wears = (id: string): typeof press | null => (!thumbs || picked === id ? press : null)
   const back = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!back.current) return
@@ -122,17 +127,17 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
             const place = w.map.places.find((q) => q.id === id)
             if (!place) return null
             const open = been.includes(id)
-            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1} aria-disabled={!open || undefined}
-              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => { e.stopPropagation(); pick(id) }} onDoubleClick={() => open && press(PRESS.go + id)}
-              // A gamepad has no double click: what it presses comes without a pointer.
-              onClick={(e) => e.detail === 0 && open && press(PRESS.go + id)}>
+            return <button key={id} type="button" className="trash-item" data-place={id} data-picked={picked === id || undefined} data-open={open || undefined} tabIndex={-1}
+              style={{ left: at(place.x), top: at(place.z) }} onPointerDown={(e) => e.stopPropagation()} onClick={() => goes(id)}>
               <Folder />
+              {picked === id && GO}
               <span>{halves(place.file)}</span>
-              <Hats w={w} s={s} place={id} press={press} />
+              <Hats w={w} s={s} place={id} press={wears(id)} />
               <Rind w={w} s={s} place={id} />
             </button>
           })}
-          <div className="trash-item trash-bin" style={{ left: '50%', top: '49%' }}><Hats w={w} s={s} place="heap" press={press} /></div>
+          <button type="button" className="trash-item trash-bin" aria-label="Trash" data-picked={picked === 'heap' || undefined} data-open tabIndex={-1} style={{ left: '50%', top: '49%' }}
+            onPointerDown={(e) => e.stopPropagation()} onClick={() => goes('heap')}><Hats w={w} s={s} place="heap" press={wears('heap')} />{picked === 'heap' && GO}</button>
           <Hats w={w} s={s} place="ring" loose press={press} />
           <Gifts w={w} s={s} />
           {!down && <i className="trash-him" style={{ left: at(him[0]), top: at(him[2]) }}><Face /></i>}
@@ -152,6 +157,9 @@ export const Trash: FC<{ p: Paused; been: readonly string[]; s: State; w: World;
   </div>
 }
 
+/** What the next tap does. Where he has never been one can go as well: only what is there the folder keeps to itself. */
+const GO = <em>go there</em>
+
 /** A long name comes in two lines where it is narrow: before the brackets, or before what somebody wrote in capitals. */
 function halves(file: string): ReactNode {
   const two = /^(.*[a-z]) (\(.*|[A-Z]{2}.*)$/.exec(file)
@@ -164,12 +172,13 @@ const Bar: FC<{ says?: string | null; close?(): void }> = ({ says, close }) => <
 /** Its place is there before it is painted. */
 const Pic: FC<{ src: string | null }> = ({ src }) => <img src={src ?? 'data:,'} alt="" style={src ? undefined : { visibility: 'hidden' }} />
 /** Those he has are there to be clicked: that one is on top then. */
-const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; press(key: string): void }> = ({ w, s, place, loose, press }) => {
+const Hats: FC<{ w: World; s: State; place: string; loose?: boolean; /** Null: there is nothing to press here now. */ press: ((key: string) => void) | null }> = ({ w, s, place, loose, press }) => {
   const mine = w.hats.filter((h, i) => h.place === place && !h.also && w.hats.findIndex((o) => o.place === place && o.hat === h.hat) === i)
   if (!mine.length) return null
   const all = mine.map(({ hat, at: [x, , z] }) => <i key={hat} className={loose ? 'trash-hat trash-lone' : 'trash-hat'} data-hat={hat} data-found={s.found.includes(hat) || undefined}
     data-top={s.hats.at(-1) === hat || undefined} style={loose ? { left: at(x), top: at(z) } : undefined}
-    onPointerDown={s.hats.includes(hat) ? (e) => { e.stopPropagation(); press(PRESS.wear + hat) } : undefined}><Pic src={hatPicture(hat)} /></i>)
+    // It answers as the finger comes down, and the folder it hangs on hears nothing of it.
+    {...(press && s.hats.includes(hat) && { 'data-press': true, onPointerDown: (e) => { e.stopPropagation(); press(PRESS.wear + hat) }, onClick: (e) => e.stopPropagation() })}><Pic src={hatPicture(hat)} /></i>)
   return loose ? <>{all}</> : <div className="trash-hats">{all}</div>
 }
 

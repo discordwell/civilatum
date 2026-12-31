@@ -3,7 +3,7 @@ import { arriving, nowhere, type Seen } from '../../isle/arrive'
 import { typeInside } from '../../isle/machine'
 import { fallIn, fallOnto } from '../../isle/sky'
 import { glide, setOut, tour, type Tour } from '../../isle/tour'
-import { storyOf, tells, told, type Told } from '../../isle/story'
+import { shuts, storyOf, tells, told, type Told } from '../../isle/story'
 import { climbs, darkOf, glide as passes, goesOn, HOURS, lightAt, morning, type Day } from '../../isle/story/hour'
 import { PRESS, type Paused } from '../../isle/trashkeys'
 import { choose } from '../../hats/works'
@@ -267,6 +267,7 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (typeInside(s, k)) return
   if (r.open) opening.key(r.open, k, s)
   if (k === 'p' || k === 'P') return r.pause ? resume(r, s) : pause(r)
+  if (k === PRESS.ok) return shuts(s)
   if (!r.pause) return
   if (k === 'Enter' || k === 'Escape' || k === PRESS.resume) return resume(r, s)
   if (k === PRESS.sound) return switchSound()
@@ -279,12 +280,13 @@ export function key(r: Rules, k: string, s: State, w: World): void {
   if (!k.startsWith(PRESS.go)) return
   // Out of the sky over the folder he has clicked, a little towards the middle of it.
   const place = w.map.places.find((p) => p.id === k.slice(PRESS.go.length))
-  if (!place || !r.seen.all.includes(place.id)) return
+  if (!place) return
   resume(r, s)
   r.open = null
   ends(s)
-  const spot = w.spots[`${place.id}.land`]?.at ?? [place.x, heightAt(w.land, place.x, place.z) || 0, place.z]
-  fallIn(s, spot[0], spot[2])
+  const spot = w.spots[`${place.id}.land`]
+  if (spot) fallOnto(s, spot, 20)
+  else fallIn(s, place.x, place.z)
 }
 
 /** Esc shuts the window called Trash, unless that is broken: then it is the way out of the game, as always. */
