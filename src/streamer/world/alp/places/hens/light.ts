@@ -41,7 +41,7 @@ export const shafts: Actor<{ on: true }> = {
       for (let k = 0; k < n; k++) {
         const y = g.at[1] + (((k + 0.5) / n) * 2 - 1) * g.high * 0.5, from: V3 = [g.at[0], y, g.at[2]], long = Math.min((y - HOUSE.floor) / Math.max(sun[1], 0.05), 27)
         const breath = 1 + 0.25 * Math.sin(t * 0.7 + i * 2.3 + k) + 0.14 * Math.sin(t * 1.9 + i)
-        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: (wide ? 0.2 : 0.34) * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
+        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: (wide ? 0.15 : 0.26) * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
       }
     }
     // And what floats in it.

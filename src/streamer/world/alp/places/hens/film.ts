@@ -1,4 +1,4 @@
-import { add, clamp, mix3, sub, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
 import type { Eye, Site, State } from '../../../types'
 import { chased, flockOf } from './flock'
 import { EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, SOUTH, WINDOW } from './plan'
@@ -13,8 +13,8 @@ const PIVOT: V3 = [-154.2, GROUND + 3.2, 108.4]
 const ABOVE: V3 = [HATCH.x + 2.1, HOUSE.floor + 4.2, SOUTH - 4.8]
 /** Beside the window, over the nests: the hatch is at the other end of the room, with the day behind it. */
 const CORNER: V3 = [EAST - 2.1, HOUSE.floor + 5.3, 75.4]
-/** Behind the straw: the window, and whoever looks out of it. */
-const STRAW: V3 = [HEAP.x + 6.4, GROUND + 6.6, HEAP.z + 15.5]
+/** Over the straw, as high as the window: that, and whoever looks out of it. */
+const STRAW: V3 = [HEAP.x + 7.5, WINDOW.sill + 0.9, HEAP.z + 13.5]
 /** Seconds one still sees the three of them in the window. */
 const AFTER = 3.4
 
@@ -31,6 +31,8 @@ function shotOf(s: State): Shot | null {
   if (y < GROUND + 4 && z < SOUTH + 1.4 && x > UNDER[0] + 6) return 'under'
   return z > SOUTH && x < -138 ? 'bend' : null
 }
+/** Between two of them, and so wide that both are in it, however far one is under the other. */
+const both = (at: V3, a: V3, b: V3): readonly [V3, V3, number] => { const [p, q] = [unit(sub(a, at)), unit(sub(b, at))], apart = Math.acos(clamp(dot(p, q), -1, 1)); return [at, add(at, add(p, q), 12), clamp(0.34 + apart * 1.15, 0.6, 1.08)] }
 /** So long a lens that he takes that much of the picture's height. */
 const long = (at: V3, him: V3, much: number): number => clamp(2 * Math.atan(4.6 / (2 * much * Math.hypot(...sub(him, at)))), 0.42, 0.95)
 const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: V3, wide: number]>> = {
@@ -39,7 +41,7 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
   bend: (him, them) => [PIVOT, mix3(him, [them[0], them[1] - 1.4, them[2]], 0.5), 1.04],
   ladder: (him, them) => [ABOVE, add(mix3(him, them, 0.3), [0, 0.7, 0]), 0.86],
   room: (him) => [CORNER, add(him, [-1, 0.5, 0.8]), long(CORNER, him, 0.27)],
-  window: (him) => [STRAW, mix3(him, [EAST, WINDOW.sill + 3, WINDOW.z], 0.5), 0.66],
+  window: (him) => both(STRAW, him, [EAST, WINDOW.sill + 3, WINDOW.z]),
 }
 export function film(site: Site): void {
   // The postcard: whoever stands still on the path sees what goes about behind the wire.
