@@ -6,6 +6,8 @@ import type { Shot } from '../types'
 
 /** Of the picture, from where to where something that is nearer than he is goes, and it is no wide step, or he stands there with half of something beside him; and if its edge cuts most of the thing off, for then one sees no more of it than that it is in the way. */
 const SHARE = [0.079, 0.083] as const, CUT = [0.023, 0.026] as const
+/** What he can steer to counts as beside him from so far on, as a part of the way from the eye to him. */
+const LENS = 0.6
 /** Metres of half its size from which on it is a house: those stay, and the eye goes round them (ride/sight.ts). */
 const HOUSE = 4.5
 
@@ -45,7 +47,8 @@ export function whole(low: V3, high: V3, him: V3, shot: Shot, fills = true): num
   const right = unit([-a[2], 1e-5, a[0]]), up = cross(right, way), off = sub(q, mul(way, t)), near = t / l
   const along = (d: V3): number => Math.abs(d[0]) * half[0] + Math.abs(d[1]) * half[1] + Math.abs(d[2]) * half[2], [w, h] = [along(right), along(up)]
   if (Math.max(w, h) > 0.25 && Math.abs(dot(off, right)) < 0.8 * w + 0.68 * near && Math.abs(dot(off, up)) < 0.8 * h + 2.06 * near) return 1
-  const p = fills ? shot.see(m) : null
+  // Beside him it stays, however large; but not right before the lens: there a balloon had taken an eighth of the picture.
+  const p = fills || near < LENS ? shot.see(m) : null
   if (!p) return 0
   const px = shot.h / (2 * Math.tan(shot.wide / 2) * Math.max(p.far, 0.3)), there = (at: number, by: number, all: number): number => Math.max(0, Math.min(at + by, all) - Math.max(at - by, 0)) / all
   const share = there(p.x, w * px, shot.w) * there(p.y, h * px, shot.h), all = (4 * w * px * h * px) / (shot.w * shot.h)

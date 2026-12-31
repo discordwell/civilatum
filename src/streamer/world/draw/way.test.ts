@@ -22,7 +22,7 @@ test('what stands beside him, behind him or far off stays, and so does a house',
 })
 test('what he can steer to stays, however large it stands beside him', () => {
   // The anvil of the stunt lot went just when he could have had it (2026-12-31).
-  const anvil = [[-5.4, 0.2, 1.2], [-3.4, 1.8, 2.8]] as const
-  expect(whole(...anvil, him, shot)).toBe(1)
-  expect(whole(...anvil, him, shot, false)).toBe(0)
+  const anvil = [[-4.3, 0.2, 1.9], [-1.7, 2.3, 4.5]] as const, balloon = [[-6.6, 2.2, 1], [-5, 3.8, 2.6]] as const
+  expect([whole(...anvil, him, shot), whole(...anvil, him, shot, false)]).toEqual([1, 0])
+  expect(whole(...balloon, him, shot, false)).toBe(1)
 })

@@ -22,8 +22,13 @@ interface Show {
   fall: number
   held: V3
   off: V3 | null
+  /** How much of the way from him to there is free: it comes nearer quickly and goes back at leisure, and jumps neither way. */
+  free: number
   /** Ticks for which he has been hidden from there. */
   hid: number
+  /** Where it was when it began to give him back; and how far round him his own is, if the straight way there goes through him. */
+  gives?: Eye | null
+  round?: Round | null
   /** To him it does not go, it is there. */
   cuts?: boolean
   /** While he hangs there: where it is, and the last tick of it. When he is up again it goes from there round him and back behind him, and not through his cheese. */
@@ -35,7 +40,7 @@ const shows = new WeakMap<State, Show>()
 const T = {
   /** Seconds to him and back. */
   there: 0.3,
-  back: 0.6,
+  back: 0.8,
   round: 0.8,
   wide: 1.02,
   /** From here on, metres, it goes after him; so many metres behind him and above it is then, and for the last half second. */
@@ -43,6 +48,10 @@ const T = {
   after: [2.1, 4.5],
   close: [1.6, 2.9],
   last: 0.5,
+  /** Before he falls far it is never nearer to him than this. */
+  room: 4.2,
+  /** Ticks until it turns after him as fast as it can: it does not begin with a jerk. */
+  turns: 10,
   /** So long he may be behind something, in ticks; and so long after he lies still it stays where it is, in seconds. */
   waits: 5,
   stays: 0.15,
@@ -76,6 +85,12 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const left = f.still <= s.tick ? 0 : untilDown(him, f.him.v, floor)
   const down = c.held[1] - him[1]
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
+  // He tumbles towards it, and it had come close to see his face: it gives way, or it would have to whirl round after him.
+  const [x, z] = [c.held[0] - him[0], c.held[2] - him[2]], away = Math.hypot(x, z)
+  if (!c.off && away < T.room && away > 0.1) {
+    const k = 1 + (T.room / away - 1) * (1 - Math.exp(-dt * 7)), to: V3 = [him[0] + x * k, c.held[1], him[2] + z * k]
+    if (sightOf(w, s)(him, to) === 1 && floorOf(w, [to[0], to[1] + 1, to[2]]) < to[1] - 0.5) c.held = to
+  }
   let at = c.held
   let near = 0
   if (c.off) {
@@ -89,13 +104,16 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
     at = [at[0], Math.max(at[1], floorOf(w, [at[0], at[1] + 2, at[2]]) + 1), at[2]]
     // Something solid is there: on this side of it.
     const free = sightOf(w, s)(him, at)
-    if (free < 1) at = mix3(him, at, Math.max(0.3, free - 0.12))
+    const room = free < 1 ? Math.max(0.3, free - 0.12) : 1
+    c.free = room < c.free ? Math.max(room, c.free - 5 * dt) : Math.min(room, c.free + 1.5 * dt)
+    at = mix3(him, at, c.free)
   }
   // It turns after him a little late, and sooner the nearer it is.
-  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13)))
+  const begins = clamp((s.tick - f.tick) / T.turns)
+  const aim = mix3(c.eye.aim, [him[0], him[1] + (c.off ? 0.1 : 0.5), him[2]], 1 - Math.exp(-dt * (c.off ? 22 : 13) * begins))
   const far = Math.hypot(...sub(him, at))
   const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(7.5 / Math.max(far, 1), 0.5, own.wide), shape)
-  const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : [0, 1, 0]
+  const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
   return { at, aim, up, wide: mix(c.eye.wide, wide, 1 - Math.exp(-dt * 5)), on: him }
 }
 
@@ -114,12 +132,13 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   const gone = c ? s.tick - c.tick : Infinity
   if (!c || gone < 0 || gone > 90) {
     if (!s.hang && !f) return own
-    shows.set(s, { tick: s.tick, eye: own, k: 0, from: own, fall: -1, held: own.at, off: null, hid: 0 })
+    shows.set(s, { tick: s.tick, eye: own, k: 0, from: own, fall: -1, held: own.at, off: null, free: 1, hid: 0 })
     if (!f) return own
     c = shows.get(s)!
   }
   if (gone === 0) return c.eye
-  const dt = Math.min(gone, 90) * DT
+  // In the first picture of it no time has gone by yet: or all that goes softly would be over in it.
+  const ticks = gone < 0 || gone > 90 ? 1 : gone, dt = ticks * DT
   c.tick = s.tick
   if (s.hang) {
     const eye = beside(s, s.hang, shape), him = faceAt(s.hang)
@@ -141,12 +160,13 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     c.hung = { eye: c.eye, tick: s.tick }
     return c.eye
   }
-  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, hid: 0, k: 1, hung: undefined })
+  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined })
   // It stays until he is up and runs; with something in between it gives him back at once.
   const stays = f && s.tick < Math.min(f.up, f.still + T.stays / DT + (f.hit && f.hit.how !== 'puff' ? 600 : 0))
   if (stays && c.k > 0) {
+    c.gives = null
     c.eye = after(c, w, s, f, shape, own, dt)
-    c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + gone : 0
+    c.hid = past(sightOf(w, s), f.him.at, c.eye.at) < 1 ? c.hid + ticks : 0
     if (c.hid <= T.waits) return c.eye
   }
   if (c.hung) {
@@ -159,5 +179,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
   c.k = calm ? 0 : Math.max(0, c.k - dt / (c.hid > T.waits ? T.there : T.back))
   c.from = own
   if (c.k <= 0) return void shows.delete(s), own
-  return (c.eye = between(own, c.eye, smooth(c.k)))
+  const him = f ? f.him.at : s.ride.at
+  if (!c.gives) Object.assign(c, { gives: c.eye, round: round(w, s, him, c.eye.at, own.at) })
+  const k = smooth(c.k), eye = between(own, c.gives!, k)
+  return (c.eye = c.round ? { ...eye, at: around(own.at, him, c.gives!.at[1] - own.at[1], c.round, k) } : eye)
 }
