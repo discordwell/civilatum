@@ -153,7 +153,7 @@ export type Idling = keyof typeof IDEAS
 const ORDER = Object.keys(IDEAS) as Idling[]
 export const FIRSTS: readonly Idling[] = ['crane', 'snack', 'tail', 'toss', 'polish']
 /** Seconds he only stands there before the first; and between two of them he looks at whoever looks at him, or about. And so much quicker all of it goes than it is written down: none is longer than three. */
-const BEGINS = 0.8, RESTS = 1.4, PACE = 1.13
+const BEGINS = 0.8, RESTS = 1, PACE = 1.13
 /** Seconds it really takes. */
 export const lasts = (k: Idling): number => IDEAS[k].long / PACE
 
@@ -179,7 +179,8 @@ export function bored(p: Pose, s: State, r: Wheel, still: number, idea: number, 
     if (left < RESTS) break
     left -= RESTS
   }
-  if (i % 2) toward(p, between(left, 0, RESTS, 0.3), { turn: eye * 0.42, nod: 0.2, ears: 0.6, gaze: [1, 2, near * 5], brow: 0.2, arch: 0.4 })
-  else toward(p, between(left, 0, RESTS, 0.3), { ...FACES.calm, smile: 0.35, arch: 0.35 * between(left, 0.6, 1.2, 0.15), yaw: eye * 0.4, turn: eye * 0.52, nod: 0.1, cock: 0.16 * near, ears: 0.15 + 0.4 * between(left, 0.6, 1.2, 0.12), you: 1 })
+  const u = between(left, 0, RESTS, 0.2)
+  if (i % 2) toward(p, u, { turn: eye * 0.42, nod: 0.2, ears: 0.8, gaze: [1, 2, near * 5], brow: 0.2, arch: 0.5, cock: -0.2 * near })
+  else toward(p, u, { ...FACES.calm, smile: 0.35, arch: 0.5 * between(left, 0.3, 0.8, 0.12), yaw: eye * 0.4, turn: eye * 0.52, nod: 0.1, cock: 0.2 * near, ears: 0.1 + 0.6 * between(left, 0.3, 0.8, 0.1), you: 1 })
   return {}
 }

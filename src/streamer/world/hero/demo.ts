@@ -200,7 +200,7 @@ export function example(pose: string, t: number, lean: number, count: number, ri
       if (pose in IDEAS) {
         // Two of them never come first: they come after another one.
         const last = { knock: 'snack', whistle: 'toss' }[pose as string] as Idling | undefined
-        s.tick = Math.round(60 * (0.8 + (last ? lasts(last) + 1.4 : 0) + (t % lasts(pose as Idling))))
+        s.tick = Math.round(60 * (0.8 + (last ? lasts(last) + 1 : 0) + (t % lasts(pose as Idling))))
         r.body = { ...newPoise(), still: s.tick, idea: FIRSTS.indexOf(last ?? (pose as Idling)) }
       } else r.body = { ...newPoise(), still: s.tick }
   }
