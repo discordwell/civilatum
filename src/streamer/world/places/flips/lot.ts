@@ -113,8 +113,8 @@ export const LOOPS: readonly Rail[] = [
 const TAKES: Rail = { id: 'flips.loop', kind: 'loop', reach: 2.8, speed: 1.5, push: 15, both: true, ...round }
 const MIDDLE: V3 = [LOOP.x, F, (LOOP.z0 + LOOP.z1) / 2]
 const MOUTHS: readonly Mouth[] = [
-  { at: [LOOP.x - 9, F, LOOP.z0], yaw: 0, seen: MIDDLE, deep: 40, least: 6 },
-  { at: [LOOP.x + 9, F, LOOP.z1], yaw: Math.PI, seen: MIDDLE, deep: 40, least: 6 },
+  { at: [LOOP.x - 9, F, LOOP.z0], yaw: 0, seen: MIDDLE, deep: 32, least: 6 },
+  { at: [LOOP.x + 9, F, LOOP.z1], yaw: Math.PI, seen: MIDDLE, deep: 32, least: 6 },
 ]
 /** Whoever steers for the middle of the ring comes in under it from the side: he is on it from there, the way round he is more or less going. */
 const under: Actor<Record<string, never>> = {
