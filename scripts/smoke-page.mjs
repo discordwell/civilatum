@@ -73,7 +73,7 @@ const LAVA = '/usr/share/vulkan/icd.d/lvp_icd.json', lava = process.platform ===
 if (lava) process.env.VK_DRIVER_FILES = process.env.VK_ICD_FILENAMES = LAVA
 const painter = process.platform === 'darwin' ? ['--use-angle=metal'] : lava ? ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ignore-gpu-blocklist', '--enable-gpu'] : []
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...painter] })
-/** A machine without a graphics card draws a large picture in seconds: SMOKE_PATIENCE=4 there. Every wait is so many times as long, and the window small. */
+/** A machine without a graphics card draws a large picture in seconds: SMOKE_PATIENCE=4 there. Every wait is so many times as long, the window small, and Big Cheese's picture the quickest there is. */
 const PATIENCE = Number(process.env.SMOKE_PATIENCE ?? 1)
 const WINDOW = PATIENCE > 1 ? { width: 640, height: 400 } : { width: 1440, height: 900 }
 const problems = []
@@ -82,6 +82,7 @@ const problems = []
 async function visit(query, check, init, how, before) {
   const context = await browser.newContext({ viewport: WINDOW, ...how }), page = await context.newPage()
   await before?.(page)
+  if (PATIENCE > 1) await page.addInitScript(() => localStorage.setItem('big-cheese/set', '{"picture":"faster"}'))
   if (init) await page.addInitScript(init)
   const had = problems.length
   const fail = (what) => problems.push(`${query || '(bare)'}: ${what}`)
@@ -177,9 +178,9 @@ try {
       pause: () => visit('', async (page, fail) => {
         await drawn(page)
         await page.keyboard.press('Escape')
-        await page.locator('[role=dialog]').waitFor({ timeout: 15000 }).catch(() => fail('Esc in the first moment opened no pause'))
+        await page.locator('[role=dialog]').waitFor({ timeout: 15000 * PATIENCE }).catch(() => fail('Esc in the first moment opened no pause'))
         const here = await at(page)
-        await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 }).catch(() => fail('the rest of the island did not come into the pause'))
+        await page.waitForFunction(() => !cheese.world.map.places.some((p) => p.later), null, { timeout: 60000 * PATIENCE }).catch(() => fail('the rest of the island did not come into the pause'))
         await pictures(page, 40)
         const lacks = await page.evaluate(() => { const w = document.querySelector('[role=dialog]'); return w?.querySelector('canvas') ? [...w.querySelectorAll('.trash-hat img')].filter((i) => i.style.visibility === 'hidden').length : -1 })
         if (lacks) fail(lacks < 0 ? 'the pause is an empty sea' : `${lacks} hats are missing in the pause`)
@@ -304,7 +305,7 @@ try {
         await page.reload()
         await drawn(page)
         if (await hats(page) !== 3) fail(`the second tab was shut, and ${await hats(page)} of 3 hats are left`)
-      }, () => localStorage.setItem('big-cheese/set', '{"picture":"faster"}')),
+      }),
       // He had rolled on the first picture for ever (2026-12-31). A page of yesterday that names what a newer version has taken away is fetched anew by itself; and where that does not help it says so.
       lost: () => {
         let [asked, gone] = [0, false]
