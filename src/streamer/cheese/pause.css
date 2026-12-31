@@ -65,7 +65,7 @@
 @container (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .cheese .trash-win { top: calc(max(2.5cqh, var(--t))); height: calc(95cqh - max(0px, var(--b) - 2.5cqh)); width: min(70cqw, 170cqh); display: grid; grid-template: auto minmax(0, 1fr) / 1fr auto }
   .cheese .trash-win header { grid-column: 1 / -1; padding: 0.15em 0.4em 0.15em 0.9em }
-  .cheese .cheese-foot { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 0.4em; min-height: 0; width: 13.6em; padding: 0.3em 0.5em; border-top: 0; border-left: 3px solid var(--ink); overflow: auto }
+  .cheese .cheese-foot { display: grid; grid-template-columns: 1fr 1fr; align-content: safe center; gap: 0.4em; min-height: 0; width: 13.6em; padding: 0.3em 0.5em; border-top: 0; border-left: 3px solid var(--ink); overflow: auto }
   .cheese .cheese-foot button { min-height: 44px; padding: 0.1em 0.2em; white-space: normal; line-height: 1.1 }
   .cheese .cheese-foot em { display: block; margin: 0; font-size: 0.9em }
   .cheese .cheese-foot :is(.trash-go, .cheese-clip, .cheese-again, a) { grid-column: 1 / -1 }
@@ -76,8 +76,10 @@
   .cheese .trash-back { font-size: 10px }
   .cheese .trash-win { left: 2cqw; width: 78cqw }
   .cheese .cheese-foot { width: 8.8em; gap: 0.3em; padding: 0.3em 0.4em; border-left-width: 2px }
-  .cheese .cheese-foot button { flex: 0 1 2.3em; padding: 0 0.3em; font-size: 0.95em }
-  .cheese .cheese-foot a { font-size: 0.8em; line-height: 1.1 }
+  /* A tile is played with a mouse: its buttons need not be as large as a thumb, but all of them there. */
+  .cheese .cheese-foot button { min-height: 0; height: 2.35em; padding: 0 0.3em; font-size: 0.95em; line-height: 1 }
+  .cheese .cheese-foot em { font-size: 0.8em }
+  .cheese .cheese-foot a { min-height: 0; font-size: 0.8em; line-height: 1.35; text-underline-offset: 0.1em }
   .cheese .trash-win .trash-hats { display: none }
   .cheese .trash-item .trash-folder { width: 1.9em; margin: 0 }
   .cheese .trash-him { width: 1.8em; height: 1.8em }
