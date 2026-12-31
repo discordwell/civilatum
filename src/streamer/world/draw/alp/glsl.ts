@@ -40,7 +40,7 @@ float flecks(vec2 p, float lit){
 }
 `
 
-/** What grows near by throws a shadow of its own: a picture of it from the sun (index.ts, `shade`), that moves as it moves. */
+/** What grows near by throws a shadow of its own: a picture of it from the sun (meadow.ts, `shade`), that moves as it moves. */
 export const SHADES = `
 uniform highp sampler2DShadow stems;
 uniform mat4 stemsFrom;

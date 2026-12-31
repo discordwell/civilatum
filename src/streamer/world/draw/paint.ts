@@ -200,6 +200,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bindTexture(gl, METRES, k.sharp.depth)
       p.int('nearDeep', METRES)
     }
+    if (p.at('clouded_')) k.alp().laps(p)
     if (p.at('above')) {
       bindTexture(gl, 12, k.above.picture)
       p.int('above', 12)
@@ -353,6 +354,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** The sky, behind everything there is already. */
   function heaven(k: Kit, set: Programs, begin: (p: Pass) => void, view: View) {
     begin(set.sky)
+    if (set.sky.at('clouded_')) k.alp().dress(set.sky)
     if (set.sky.at('wool')) {
       bindTexture(gl, 9, k.wool(), gl.TEXTURE_2D_ARRAY)
       set.sky.int('wool', 9)
@@ -503,6 +505,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const reading = style === 'trash' ? reads(w, s, view, () => written(k)) : undefined
     const seen: Seen = { texels: TEXELS, pixel: (2 * view.high) / height, fine, over: k.above.over, reading }
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, seen)
+    const alp = style === 'alp' ? k.alp() : null, hour = look.hour?.at ?? 0
+    alp?.other(hour, s.tick / 60)
     // In its shadow a thing is no finer than it is itself.
     dark.draw((what, vp, how, moving, piece) => standing(what, k, dark.flat, vp, eye.at, { ...how, grain: [how.grain?.[0] ?? 0, grain] }, moving, k.wind.calm, piece), was)
     if (again && set.above) {
@@ -538,6 +542,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       }, view, sky.sun, pace.level(), k.cover, cost)
       was('shadow of what grows')
     }
+    alp?.look(view, sky.disc ?? sky.sun, hour, s.tick / 60, width, height, fine)
     scene(k, style, set, s, view, k.screen, width, height, old ? 0 : samples, fine, much, meadow, old,
       look.wires && (() => k.wire.draw(look.wires, view, width, height, 1 / exposure(sky, look), cost)))
     // Dust, spray, wind, smears: into the light, before the lens looks at it.
@@ -575,6 +580,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   /** A second, small picture over the first, the wrong way round as mirrors have it. It borrows the shadows. */
   function mirror(k: Kit, set: Programs, w: World, s: State, look: Look, sky: ReturnType<typeof weather>,
     dark: ReturnType<typeof shadows>, dots: number) {
+    if (look.style === 'alp') k.alp().other(look.hour?.at ?? 0, s.tick / 60)
     const { eye, ...at } = look.inset!
     const [width, height] = [Math.max(8, Math.round(at.w * dots)), Math.max(8, Math.round(at.h * dots))]
     const view = viewOf(eye, width / height)
@@ -588,12 +594,13 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
 
   return {
     draw, cost,
-    *warm(w, style = 'trash') {
+    *warm(w, style = w.map.id === 'alp' ? 'alp' : 'trash') {
       if (gl.isContextLost()) return
       const k = ready(w)
       k.style(style)
       k.map!.bay.wear(style)
       yield* k.load()
+      if (style === 'alp') yield* k.alp().load()
       yield* k.map!.load()
       if (style === 'alp') yield* k.meadow.load(w)
       yield* k.pools.load(w)
