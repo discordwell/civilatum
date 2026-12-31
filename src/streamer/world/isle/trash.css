@@ -7,7 +7,8 @@
 .trash-win button { font: inherit; color: inherit; cursor: pointer }
 .trash-win header button { width: 1.9em; height: 1.9em; padding: 0.4em; background: #fffaf0; border: 2px solid #302035; border-radius: 6px }
 .trash-win header button:hover { background: #ef273a; color: #fff }
-.trash-scroll { flex: 1; min-height: 0; overflow-y: scroll; background: #050807 }
+/* No colour of its own: the map has one, and what lies below it. With one Chromium took all of it, also what is not to be seen, for a wall before the picture, and upright there was a pale box where he stands (2026-12-31). */
+.trash-scroll { flex: 1; min-height: 0; overflow-y: scroll }
 /* Everything fits, and yet there is a bar: somebody will want to know why. */
 .trash-scroll::-webkit-scrollbar { width: 1.15em; background: #f7e7c3; border-left: 3px solid #302035 }
 .trash-scroll::-webkit-scrollbar-thumb { background: #ffc93a; border: 2px solid #302035; border-left-width: 5px; border-radius: 6px }
