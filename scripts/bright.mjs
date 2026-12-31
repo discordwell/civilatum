@@ -1,4 +1,4 @@
-// tsx scripts/bright.mjs <dist> <out folder> [--pics=1,5,24] [--only=places,near,strips] [--strips=jump] [--size=1600x900] [--query=&style=toy]
+// tsx scripts/bright.mjs <dist> <out folder> [--pics=1,5,24] [--only=places,near,strips,old] [--strips=jump] [--size=1600x900] [--query=&style=toy]
 // tsx scripts/bright.mjs --count <folder of forty pictures> <where.json>
 // Is he the brightest thing there? The forty pictures nobody has chosen (eight ways in, the autopilot, the game's own camera, at 4, 8, 12, 16 and 20 seconds), the six portraits and the four strips, and for each of
 // the forty: how bright his face is, the side of his wheel that one sees, and what stands behind his head, of 255. `ok`: his face at least 1.3 times as bright as both. The skin of his face and the side of the cheese are
@@ -41,7 +41,7 @@ export async function serves(dist) {
 }
 /** Without a graphics card it needs minutes for its shaders at first, and then remembers them for as long as it lives. */
 export const browses = () => createRequire(join(process.cwd(), 'package.json'))('playwright-core').chromium.launch({
-  ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), headless: true, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), headless: true, args: ['--mute-audio', ...(process.env.GPU_ARGS?.split(' ') ?? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])],
 })
 
 /** Runs in the page before anything else: pictures only when asked for, and what the painter was told about him in the last one. */
@@ -145,7 +145,7 @@ const opt = (name, or) => args.find((a) => a.startsWith(`--${name}=`))?.slice(na
 const where = {}, began = Date.now(), say = (...a) => told(`${((Date.now() - began) / 1000).toFixed(0)}s ${a.join(' ')}`)
 const only = opt('only', opt('pics') ? 'places' : opt('strips') ? 'strips' : 'places,near,strips').split(','), pics = opt('pics')?.split(',').map(Number)
 const strips = opt('strips')?.split(','), [W, H] = opt('size', '1600x900').split('x').map(Number), query = opt('query', ''), contexts = []
-const open = async (more = '') => {
+const open = async (more = '', play = 'bigCheese') => {
   const context = await browser.newContext({ viewport: { width: W, height: H } })
   contexts.push(context)
   await context.addInitScript(hook, { face, wheel })
@@ -153,7 +153,7 @@ const open = async (more = '') => {
   p.setDefaultTimeout(400000)
   p.on('pageerror', (e) => say('PAGE ERROR', e.message.slice(0, 300)))
   p.on('console', (e) => e.type() === 'error' && say('console', e.text().slice(0, 300)))
-  await p.goto(`${base}?only=world&play=bigCheese&still=1&mute=1&bare=1&quality=0${query}${more}&voice=fake&speech=fake&camera=fake`)
+  await p.goto(`${base}?only=world&play=${play}&still=1&mute=1&bare=1&quality=0${query}${more}&voice=fake&speech=fake&camera=fake`)
   await p.waitForFunction(() => window.world?.state?.(), null)
   await p.waitForFunction(() => { world.run(1, ''); return world.cost().triangles > 0 }, null, { polling: 1000 })
   await p.evaluate(() => {
@@ -220,6 +220,16 @@ try {
     const p = await open('&hats=duck,cowboy,teapot,pancakes,viking,crown,propeller')
     await near(p, true)
     await p.context().close()
+  }
+  // The seven deleted games, each in its own look, twelve seconds in and thirty.
+  if (only.includes('old')) for (const play of ['trailWest', 'carGame', 'coneRally', 'flipLot', 'lastExit', 'mouseGame', 'bigCheeseBeta']) {
+    const p = await open('', play)
+    for (const [i, ticks] of [720, 1080].entries()) {
+      await p.evaluate((n) => { world.run(n, 'bot') }, ticks)
+      await shot(p, `old/${play}-${i + 1}`)
+    }
+    await p.context().close()
+    say(play)
   }
   if (jobs.length) {
     const p = await open()
