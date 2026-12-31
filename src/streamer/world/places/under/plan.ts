@@ -8,6 +8,8 @@ export const DEEP = 1600
 export const HOLE = { x: 38, z: 186 } as const
 /** Lower than this under the boxes he has fallen off them. */
 export const LOST = DEEP - 16
+/** The same for whom somebody looks after: half a second more. */
+export const LATE = DEEP - 30
 
 /** `sign`: where its name stands, if that is not over its middle. */
 export interface Box { id: string; at: V3; half: V3; name?: string; sign?: V3 }
@@ -16,7 +18,7 @@ const floor = (id: string, x0: number, x1: number, z0: number, z1: number, y: nu
 const thing = (id: string, x: number, z: number, w: number, h: number, d: number, name?: string): Box =>
   ({ id, at: [x, DEEP + h / 2, z], half: [w / 2, h / 2, d / 2], name })
 
-export const LAST = floor('last', -37, -29, 227, 235, 1.5, 'hat??')
+export const LAST: Box = { ...floor('last', -37, -29, 227, 235, 1.5, 'hat??'), sign: [-33, DEEP + 2.6, 226.6] }
 export const BOXES: readonly Box[] = [
   { ...floor('landing', 26, 50, 176, 196, 0, 'floor_final'), sign: [45.5, DEEP + 0.9, 195.4] },
   floor('street', 35, 41, 196, 218, 0),
@@ -29,7 +31,7 @@ export const BOXES: readonly Box[] = [
   LAST,
   thing('post-1', 36.6, 201, 1, 5, 1), thing('post-2', 39.4, 207, 1, 5, 1), thing('post-3', 36.6, 213, 1, 5, 1),
   thing('wall', 48.5, 186, 1, 6, 12, 'wall_02'),
-  thing('tree-1', 40, 226, 1.4, 6, 1.4, 'tree (1)'), thing('tree-2', 36, 238, 1.4, 6, 1.4, 'tree (2)'), thing('tree-3', 21, 223, 1.4, 3.2, 1.4, 'tree (3)'),
+  thing('tree-1', 40, 226, 1.4, 6, 1.4, 'tree (1)'), thing('tree-2', 36, 238, 1.4, 6, 1.4, 'tree (2)'), thing('tree-3', 21, 223, 1.4, 3.2, 1.4),
   thing('secret', 24, 239, 3, 2.4, 3, 'do not touch'),
   // Beside the way, and nothing is to be had there. Somebody likes to sit on them.
   floor('bed', 19, 34, 202.5, 215.5, 0),

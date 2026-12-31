@@ -12,7 +12,7 @@ import { EYES } from './eyes'
 import { cover } from './floor'
 import { asleep, hears, SEATS, thinks, type CatMe, type Wave } from './mind'
 import { Dark } from './Over'
-import { BOXES, DEEP, HOLE, LAST, LOST } from './plan'
+import { BOXES, DEEP, HOLE, LAST, LATE, LOST } from './plan'
 import { seen } from './show'
 import { BLACK, ROOM } from './wires'
 
@@ -27,7 +27,10 @@ export interface UnderMe {
   touches: Touch[]
   /** His last squeaks. */
   waves: Wave[]
-  /** Where he has been, every fourth tick: what follows him follows this. */
+  /** He has just fallen in; and the tick at which he squeaks by himself, for fright: so everybody has seen once what that does here. */
+  fell: boolean
+  gasp: number
+  /** Where he has been, a point every third of a metre: what follows him follows this. */
   path: V3[]
   /** The tick at which the cardboard car fell past last. */
   car: number
@@ -45,10 +48,17 @@ function enter(s: State): void {
   s.place = ID
   s.safe = { at: [HOLE.x, DEEP, HOLE.z], yaw: -Math.PI / 2 }
   const me = (s.cast[ID] ??= blank()) as UnderMe
-  Object.assign(me, blank(), { came: s.tick, car: s.tick - EVERY + 420 })
+  Object.assign(me, blank(), { came: s.tick, fell: true, car: s.tick - EVERY + 420 })
   say(s, 'place', 4, r.at, 1, ID)
 }
-const blank = (): UnderMe => ({ came: 0, touches: [], waves: [], path: [], car: 0, cat: asleep() })
+const blank = (): UnderMe => ({ came: 0, touches: [], waves: [], fell: false, gasp: 0, path: [], car: 0, cat: asleep() })
+
+function squeaks(me: UnderMe, s: State): void {
+  const v = { at: [s.ride.at[0], s.ride.at[1] + 1, s.ride.at[2]] as V3, tick: s.tick }
+  me.waves.push(v)
+  if (me.waves.length > 3) me.waves.shift()
+  hears(me.cat, v, s)
+}
 
 const world: Actor<UnderMe> = {
   id: ID, at: [HOLE.x, DEEP, 215], wakes: 1e4, seen: 1e4,
@@ -68,33 +78,33 @@ const world: Actor<UnderMe> = {
     const r = s.ride
     const here = s.fall?.him.at ?? r.at
     const land = s.moments.find((m) => m.tick === s.tick && m.kind === 'land')
+    if (land && me.fell) Object.assign(me, { fell: false, gasp: s.tick + 26 })
+    if (s.tick === me.gasp && !s.held) {
+      say(s, 'squeak', 1, r.at)
+      squeaks(me, s)
+    }
     if (land) me.touches.push({ at: here, tick: s.tick, far: 4 + 8 * land.power })
     const last = me.touches.at(-1)
     if (!r.air && !s.fall && (!last || Math.hypot(here[0] - last.at[0], here[2] - last.at[2]) > 0.7 || s.tick - last.tick > 50)) me.touches.push({ at: here, tick: s.tick, far: ROLLS })
     if (s.fall && !s.held && s.tick % 12 === 0) me.touches.push({ at: s.fall.thing.at, tick: s.tick, far: 3 })
     if (me.touches.length > 32) me.touches.splice(0, me.touches.length - 32)
-    if (s.tick % 4 === 0) {
+    const [px = 0, , pz = 0] = me.path.at(-1) ?? []
+    if (!s.fall && Math.hypot(here[0] - px, here[2] - pz) > 0.36) {
       me.path.push(here)
       if (me.path.length > 60) me.path.shift()
     }
     if (me.waves.length && s.tick - me.waves[0]!.tick > 60 * 6) me.waves.shift()
-    thinks(me.cat, me.waves, s, lastSaid(s, 'hat', 'cube')?.tick === s.tick - 40)
+    thinks(me.cat, me.waves, s, s.tick - (lastSaid(s, 'hat', 'cube')?.tick ?? -1e4), s.tick - me.came)
     if (s.tick - me.car === EVERY) {
       me.car = s.tick
       say(s, 'aaaa', 3, [12, DEEP + 20, 222], 1, 'carGame')
     }
-    if (here[1] < LOST && s.held !== 'sky' && !me.cat.push?.touch) fallIn(s, 0, 200)
+    if (here[1] < (me.cat.push?.off ? LATE : LOST) && s.held !== 'sky' && !me.cat.push?.touch) fallIn(s, 0, 200)
     if (!isUnder(s)) me.came = 0
   },
   // Down there it is all round him.
   hears: 1e4,
-  heard(me, s) {
-    if (!me.came) return
-    const v = { at: [s.ride.at[0], s.ride.at[1] + 1, s.ride.at[2]] as V3, tick: s.tick }
-    me.waves.push(v)
-    if (me.waves.length > 3) me.waves.shift()
-    hears(me.cat, v, s)
-  },
+  heard(me, s) { if (me.came) squeaks(me, s) },
   // It is as soft as a pillow, and when he rolls into it an ear turns.
   body(me) {
     const { at, wide, pose } = SEATS[me.cat.seat]!
@@ -127,9 +137,11 @@ function wheels(sink: Sink, me: UnderMe, s: State): void {
     const met = me.path.findIndex((p) => p[2] > 221 && p[0] > 14 && p[0] < 46)
     const on = met >= 0 && k >= Math.max(1, met)
     const home: V3 = [27 + i * 1.6, DEEP, 233.5 + (i % 2) * 0.8]
+    // They are no wire, and shine for nobody: from afar they were four white dashes.
+    if (!on && Math.hypot(home[0] - s.ride.at[0], home[2] - s.ride.at[2]) > 13) continue
     const [p, q] = on ? [me.path[k], me.path[k - 1]] : [home, home]
     const yaw = on ? Math.atan2(q[2] - p[2], p[0] - q[0]) : 0.4 * i
-    const roll = on ? k * 0.9 + s.tick * 0.12 : 0
+    const roll = on ? (me.path.length + i * 3) * 0.6 : 0
     const f = on ? turned([p[0], p[1] + 0.55, p[2]], yaw, 0.1 * Math.sin(s.tick * 0.2 + i), 0) : turned([home[0], DEEP + 0.06, home[2]], yaw, Math.PI / 2, 0)
     const g = at(f, [0, 0, 0], 0, 0, -roll)
     const disc = at(g, [0, 0, 0], 0, Math.PI / 2)

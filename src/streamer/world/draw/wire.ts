@@ -14,10 +14,8 @@ const TOUCHES = 40, WAVES = 3, BONES = 12
 const FADES = 2.6, SHOWS = 3.4
 /** How fast a sound runs, in metres a second, and how far. Rules ask for it too: whoever is lit by it does not move (places/under/mind.ts). */
 export const RUNS = 40, REACH = 62
-/** Seconds after which a body is dark again where a sound has come by: its lines are the first to go. */
+/** The same for a body, where it does not say so itself: it is the first to be dark again. */
 export const LIT = 2.45
-
-const SOON = (LIT / SHOWS - 0.42) / 0.58
 
 const LIGHT = `
 uniform vec4 touch[${TOUCHES}];    // where, and how far it lights
@@ -43,13 +41,13 @@ float touched(vec3 p,float seed,float least){
   return k;
 }
 /** What a sound shows: green for as long as it lasts, and the front of it, which is white. */
-vec2 heard(vec3 p,float seed){
+vec2 heard(vec3 p,float seed,float most){
   vec2 k=vec2(0.);
   for(int i=0;i<${WAVES};i++){
     if(wave[i].w<0.) continue;
     float d=distance(p,wave[i].xyz), t=wave[i].w-d/${RUNS.toFixed(1)}, far=1.-smoothstep(${(REACH * 0.72).toFixed(1)},${REACH.toFixed(1)},d);
     if(t<0.) continue;
-    k=max(k,vec2(.8*burns(t,${SHOWS.toFixed(1)},seed),exp(-t*20.))*far);
+    k=max(k,vec2(.8*burns(t,most,seed),exp(-t*20.))*far);
   }
   return k;
 }
@@ -92,9 +90,10 @@ void main(){
   way=length(way)>1e-4?normalize(way):vec2(1.,0.);
   vec4 at=corner.x<.5?A:B;
   P=corner.x<.5?p:q;
-  float core=max(thin,kind.w*scale/at.w), all=core+7.*thin;
+  // Near by it is a little thicker, but it stays a line; and right before the lens it is not there.
+  float core=clamp(kind.w*scale/at.w,thin,2.4*thin), all=core+7.*thin;
   W=vec3(corner.y*all,core,all);
-  S=vec3(strong,kind.y,kind.z>.5?.25:1.); // round letters there is hardly a glow: they are small
+  S=vec3(strong*smoothstep(.8,3.2,at.w),kind.y,kind.z>.5?.25:1.); // round letters there is hardly a glow: they are small
   T=kind.z<0.?1.:touched(P,kind.y,kind.z*12.);
   at.xy+=vec2(-way.y,way.x)*corner.y*all/size*2.*at.w;
   gl_Position=at;
@@ -110,7 +109,7 @@ ${LIGHT}
 void main(){
   float d=abs(W.x), out_=max(d-W.y,0.)/(3.2*thin);
   float line=1.-smoothstep(W.y-.5,W.y+.6,d), halo=exp(-out_*out_)*.13*(1.-smoothstep(W.z*.8,W.z,d))*S.z;
-  vec2 h=heard(P,S.y);
+  vec2 h=heard(P,S.y,${SHOWS.toFixed(1)});
   float green=max(T,h.x);
   vec3 c=GREEN*(line*1.5+halo)*green+FRONT*(line*3.2+halo*2.2)*h.y;
   color=vec4(packed(c*S.x*gain),1.);
@@ -145,6 +144,7 @@ in float F, T;
 uniform vec3 eye;
 uniform float thin;
 uniform vec4 gaze;     // of an eye: where it looks on its face, how wide its pupil is, how far it is open; below 0: this is no eye
+uniform float lasts;    // seconds after which it is dark again
 uniform vec2 shines;   // how brightly it shines by itself, and on which side of the nose it is; below 0: it has no lines, and only hides what is behind it
 out vec4 color;
 ${LIGHT}
@@ -158,7 +158,7 @@ void main(){
     // Two lids, their outer corner higher, and shut they meet low down. Beyond them the face goes on.
     float u=L.x, v=L.y-.2*u*shines.y, wide=max(1.-u*u*1.03,0.), shut=wide*-.42*(1.-gaze.w), up=shut+wide*.86*gaze.w, low=shut-wide*.70*gaze.w;
     if(abs(u)>1.||v>wide*.97||v<-wide*.84) discard;
-    vec2 h=heard(P,${SOON.toFixed(3)});
+    vec2 h=heard(P,1.,lasts);
     float lit=max(T,h.x), lid=edge(min(abs(v-up),abs(v-low))/max(px,1e-5));
     vec3 c=(GREEN*1.5*lit+FRONT*3.*h.y+vec3(.10,.42,.05)*shines.x*gaze.w)*lid;
     if(v<up&&v>low){
@@ -179,7 +179,7 @@ void main(){
   // Where they come closer than two pixels they are an even shimmer.
   float apart=smoothstep(1.8,4.5,1./g/thin), out_=max(d/thin-.6,0.)/3.;
   float line=mix(.30,1.-smoothstep(.45,1.6,d/thin),apart), halo=exp(-out_*out_)*.12*apart, rim=pow(1.-clamp(dot(n,toEye),0.,1.),4.);
-  vec2 h=heard(P,seed*${SOON.toFixed(3)});
+  vec2 h=heard(P,seed,lasts);
   float green=max(T,h.x);
   vec3 c=GREEN*(line*1.8+halo*1.2+rim*.34)*green+FRONT*(line*2.6+halo*2.+rim*.5)*h.y;
   color=vec4(packed(c*gain),1.);
@@ -261,6 +261,7 @@ export function wire(gl: GL) {
           gl.uniform4fv(body.at('bones'), b.bones)
           gl.uniform4f(body.at('gaze'), ...(b.eye?.gaze ?? [0, 0, 0, -1]) as [number, number, number, number])
           gl.uniform2f(body.at('shines'), b.blind ? -1 : b.eye?.shines ?? 0, b.eye?.side ?? 0)
+          gl.uniform1f(body.at('lasts'), b.lasts ?? LIT)
           gl.bindVertexArray(vao)
           gl.drawElements(gl.TRIANGLES, many, gl.UNSIGNED_INT, 0)
           cost.triangles += many / 3

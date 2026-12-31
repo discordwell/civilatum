@@ -1,9 +1,8 @@
-import { add, clamp, dice, dirIn, dot, sub, unit, within, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, dice, dirIn, dot, len, sub, unit, within, turned, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { blink } from '../../cast/craft/alive'
-import { LIT } from '../../draw/wire'
 import type { State, Wires } from '../../types'
 import { armBones, bodyBones, eyeBones, headBones, models, pawBones, POSES, SHOULDER, type Cat, type PoseId } from './cat'
-import { comes, headAt, SEATS, sized, stand, T, type CatMe, type Push, type Wave } from './mind'
+import { comes, headAt, lastsOf, SEATS, sized, stand, T, type CatMe, type Push, type Wave } from './mind'
 import { NO_CAT } from './wires'
 
 // How the cat looks at a tick: all of it comes from the State, and a film tells it again.
@@ -55,13 +54,13 @@ function head(cat: Cat, f: Frame, o: V3, turn: Turn, ears: readonly [number, num
 const wide = (light: number): number => 0.62 - 0.5 * light
 
 function sitting(cat: Cat, c: CatMe, waves: readonly Wave[], s: State, out: Seen): void {
-  const seat = SEATS[c.seat]!, f = sized(turned(seat.at, seat.yaw)), pose = POSES[seat.pose], now = s.tick / 60, at = headAt(c), him = s.fall?.him.at ?? s.ride.at, awake = c.woke > 0 && s.tick >= c.woke
+  const seat = SEATS[c.seat]!, f = sized(turned(seat.at, seat.yaw)), pose = POSES[seat.pose], now = s.tick / 60, at = headAt(c), him = s.fall?.him.at ?? s.ride.at, awake = c.woke > 0 && s.tick >= c.woke, lasts = lastsOf(c, s.tick), till = lasts * 60
   // While a squeak is on it, it looks at something else, and it was in time; only when it first wakes does it look at him.
   let [minds, light] = [1, 0]
   for (const v of waves) {
     const t = s.tick - comes(v, at)
-    light = Math.max(light, t < 0 ? 0 : ease(t, 0, 7) * (1 - 0.8 * ease(t, 60, LIT * 60)))
-    if (comes(v, at) > c.woke - 20) minds = Math.min(minds, t < 0 ? 1 - ease(t, -13, -4) : ease(t, LIT * 60 - 30, LIT * 60 + 14))
+    light = Math.max(light, t < 0 ? 0 : ease(t, 0, 7) * (1 - 0.8 * ease(t, till * 0.4, till)))
+    if (comes(v, at) > c.woke - 20) minds = Math.min(minds, t < 0 ? 1 - ease(t, -13, -4) : ease(t, till - 30, till + 14))
   }
   const base: Turn = seat.pose === 'asleep' ? { yaw: -0.75, nod: 0.16, cock: -0.06 } : { yaw: 0, nod: 0, cock: 0 }, [mid, side] = seat.pose === 'asleep' ? [-0.6, 1.1] : [0, 1.5]
   const to = towards(f, pose.head.o, add(him, [0, 2.4, 0])), near = within_(to, mid, side, -0.7, 0.6)
@@ -74,6 +73,9 @@ function sitting(cat: Cat, c: CatMe, waves: readonly Wave[], s: State, out: Seen
   out.bodies.push({ mesh: cat.bodies[seat.pose], bones: bodyBones(seat.pose, f, Math.sin(now * (awake ? 1.9 : 1.35)), tap(now, awake)) })
   if (seat.pose === 'peeks') arm(cat, f, add(f.o, dirIn(f, [0.35, 0.42, 1.7])), out)
   head(cat, f, o, turn, ears, minds > 0.5 ? rest(to, near) : [0, 0], wide(light), open, out)
+  for (const b of out.bodies) b.lasts = lasts
+  // Whoever is beside it is a little light himself: else a black shape would stand before him.
+  if (len(sub(him, at)) < seat.wide + 6) out.touches.push({ at: add(him, [0, 1, 0]), far: seat.wide + 6, age: 0, much: 0.45 })
   out.lines.push({ data: NO_CAT, at: add(seat.at, [0, HIGH[seat.pose], 0]) })
 }
 const HIGH: Record<PoseId, number> = { asleep: 6.7, sits: 12.4, steps: 11.2, peeks: 6 }
@@ -90,9 +92,10 @@ function pushing(cat: Cat, p: Push, s: State, out: Seen): void {
   const t = s.tick - p.since, now = s.tick / 60, him = s.fall?.him.at ?? add(s.ride.at, [0, 2.4, 0]), over = p.off ? s.tick - p.off : -1
   if (over >= T.gone) {
     // It has come to the edge and looks after him, both ears forward, a paw on either side of its chin.
-    const rim = add(p.from, p.way, dot(sub(edgeOf(p), p.from), p.way)), f = sized({ o: rim, x: p.way, y: [0, 1, 0], z: unit([-p.way[2], 0, p.way[0]]) }), o: V3 = [0.7, 1.75, 0], u = ease(over, T.gone, T.gone + 26)
+    const rim = add(p.from, p.way, dot(sub(edgeOf(p), p.from), p.way)), f = sized({ o: rim, x: p.way, y: [0, 1, 0], z: unit([-p.way[2], 0, p.way[0]]) }), u = ease(over, T.gone + 6, T.gone + 46), o: V3 = [-1.5 + 2.3 * u, 1.75 + 0.35 * (1 - u), 0]
     const to = towards(f, o, him), turn = within_(to, 0, 0.5, -0.62, 0.4)
-    head(cat, f, o, { ...turn, cock: 0.16 * ease(over, 60, 90) }, [0, 0], rest(to, turn), 0.75, u, out)
+    head(cat, f, o, { ...turn, cock: 0.16 * ease(over, 60, 90) }, [0, 0], rest(to, turn), 0.75, 1 - slowly((over - 80) / 60), out)
+    out.touches.push({ at: add(rim, p.way, 3), far: 7.5, age: 0, much: 0.75 })
     for (const k of [1.9, -1.9]) foot(cat, { ...f, o: add(add(rim, f.z, k), [0, 0.45, 0]) }, out)
     return
   }

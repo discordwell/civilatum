@@ -1,11 +1,10 @@
 import { expect, it } from 'vitest'
-import { LIT } from '../../draw/wire'
 import { bigCheese } from '../../games/bigCheese'
 import { buildNow } from '../../land/build'
 import { create, step } from '../../ride'
 import type { Input, State, V3 } from '../../types'
 import type { UnderMe } from './index'
-import { comes, headAt } from './mind'
+import { comes, headAt, lastsOf } from './mind'
 import { DEEP } from './plan'
 
 const w = buildNow(bigCheese.map)
@@ -26,11 +25,11 @@ it('whoever is set down here, and has not fallen in, is here all the same: it wa
 it('the cat has never been seen moving: as long as a squeak is on it, it stays where it is', () => {
   let was: UnderMe['cat'] | null = null
   const seats = new Set<number>()
-  plays([38, DEEP, 190], -Math.PI / 2, 60 * 40, (_s, i) => ({ squeak: i % 230 < 5 }), (s, me) => {
+  plays([38, DEEP, 190], -Math.PI / 2, 60 * 40, (_s, i) => ({ squeak: i % (i < 1200 ? 230 : 110) < 5 }), (s, me) => {
     seats.add(me.cat.seat)
     if (was && was.seat !== me.cat.seat) for (const v of me.waves) for (const at of [headAt(was), headAt(me.cat)]) {
       const t = s.tick - comes(v, at)
-      expect(t < 0 || t >= LIT * 60).toBe(true)
+      expect(t < 0 || t >= lastsOf(me.cat, s.tick) * 60).toBe(true)
     }
     was = { ...me.cat }
   })

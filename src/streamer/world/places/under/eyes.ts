@@ -1,7 +1,7 @@
 import { add, len, mix3, sub, type V3 } from '../../../deadwatch/ending/mesh'
 import type { Eye, Lens, State } from '../../types'
 import { glance } from '../exit/film'
-import { comes, headAt, wholeOf, type CatMe, type Wave } from './mind'
+import { comes, headAt, T, wholeOf, type CatMe, type Push, type Wave } from './mind'
 import { DEEP } from './plan'
 
 // Where one looks from in the black room. It is his own eye that turns a little, so that whoever is in the light is in the picture with him; and at the end two of its own: across the table, and from below.
@@ -30,22 +30,27 @@ const looks: Lens = {
     return glance(off(eye), shape, s.ride.at, it.at, it.size)
   },
 }
-/** He in the middle, it behind him, and its paw comes from the side; he is pushed across the picture. Then from below him, and above him it looks after him. */
+const out = (p: Push, at: V3, a: number, w: number, y: number): V3 => add(add(add(at, p.ahead, a), p.way, w), [0, y, 0])
+/** He in the middle, it behind him, and its paw comes from the side; he is pushed across the picture. */
 const paw: Lens = {
   id: 'under.paw', ...ROOM, blend: 1.4,
+  eye(s) {
+    const p = here(s)?.cat.push
+    if (!p || s.tick < p.since + 6 || (p.off && s.tick - p.off >= T.gone)) return null
+    // It keeps its place: only when he goes does it go along a little.
+    const him = p.touch ? add(p.from, p.way, 0.45 * Math.max(0, along(s, p.from, p.way))) : mix3(p.from, s.ride.at, 0.35), near = soft((s.tick - p.since - 40) / 220)
+    return { at: out(p, him, 9.6 - 1.4 * near, -0.7, 3.7), aim: out(p, him, -3.4, -1.3, 2.5), up: [0, 1, 0], wide: 0.78, soft: 0 }
+  },
+}
+/** From below him, and above him it looks after him. A cut: nobody is carried through a floor. Under the table, a little to the side, and it goes down with him, a little faster than he does. */
+const after: Lens = {
+  id: 'under.after', ...ROOM, blend: 0,
   eye(s, shape) {
     const p = here(s)?.cat.push
-    if (!p || s.tick < p.since + 6) return null
-    const out = (at: V3, a: number, w: number, y: number): V3 => add(add(add(at, p.ahead, a), p.way, w), [0, y, 0])
-    if (p.off && s.tick - p.off > 7) {
-      // Under the table, a little to the side, and it goes down with him, a little faster than he does.
-      const him = s.fall?.him.at ?? s.ride.at, rim = p.rim ?? p.from, t = (s.tick - p.off) / 60, k = shape < 1.2 ? 1.2 : 1, at = out(rim, 1.8 * k, 8 * k, Math.min(-5.2, him[1] - rim[1] - 5.4 * soft(t / 0.9)))
-      return { at, aim: mix3(him, out(rim, 0, 0.8, 2), 0.56 - 0.26 * soft(t / 1.7)), up: [0, 1, 0], wide: 1 * k, soft: 0 }
-    }
-    // It keeps its place: only when he goes does it go along a little.
-    const him = p.touch ? add(p.from, p.way, 0.45 * Math.max(0, along(s, p.from, p.way))) : s.ride.at, near = soft((s.tick - p.since - 40) / 220)
-    return { at: out(him, 9.6 - 1.4 * near, -0.7, 3.7), aim: out(him, -3.4, -1.3, 2.5), up: [0, 1, 0], wide: 0.78, soft: 0 }
+    if (!p?.off || s.tick - p.off < T.gone) return null
+    const him = s.fall?.him.at ?? s.ride.at, rim = p.rim ?? p.from, t = (s.tick - p.off) / 60, k = shape < 1.2 ? 1.2 : 1, [a, w] = p.last ? [1.8, 8] : [5.6, 6.4]
+    return { at: out(p, rim, a * k, w * k, Math.min(-5.2, him[1] - rim[1] - 5.4 * soft(t / 0.9))), aim: mix3(him, out(p, rim, 0, 0.8, 2), 0.56 - 0.26 * soft(t / 1.7)), up: [0, 1, 0], wide: k, soft: 0 }
   },
 }
 const along = (s: State, from: V3, way: V3): number => { const d = sub(s.ride.at, from); return d[0] * way[0] + d[2] * way[2] }
-export const EYES: readonly Lens[] = [paw, looks, own]
+export const EYES: readonly Lens[] = [after, paw, looks, own]
