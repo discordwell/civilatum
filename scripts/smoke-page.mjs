@@ -66,7 +66,11 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(port, '127.0.0.1', ok))
 
 const FAKES = 'voice=fake&speech=fake&camera=fake'
-const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
+// Without a graphics card Mesa's own painter, where it is installed, is four times as quick as Chrome's.
+const LAVA = '/usr/share/vulkan/icd.d/lvp_icd.json', lava = process.platform === 'linux' && existsSync(LAVA)
+if (lava) process.env.VK_DRIVER_FILES = process.env.VK_ICD_FILENAMES = LAVA
+const painter = process.platform === 'darwin' ? ['--use-angle=metal'] : lava ? ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--disable-vulkan-surface', '--ignore-gpu-blocklist', '--enable-gpu'] : []
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true, args: ['--mute-audio', ...painter] })
 /** A machine without a graphics card draws a large picture in seconds: SMOKE_PATIENCE=4 there. Every wait is so many times as long, and the window small. */
 const PATIENCE = Number(process.env.SMOKE_PATIENCE ?? 1)
 const WINDOW = PATIENCE > 1 ? { width: 640, height: 400 } : { width: 1440, height: 900 }
