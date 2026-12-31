@@ -1,0 +1,88 @@
+import { ball, dice, tube, turned, type RGB, type Ring, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { heightAt } from '../solid'
+import type { Actor, Cone, Prop, Site, Spot, State, World } from '../types'
+import { lit, told } from './now'
+import { ALP } from './stuff'
+
+// Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick. When the great bell has rung they go on one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
+// where he belongs.
+
+/** Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. */
+const STAND: readonly (readonly [x: number, z: number, size: number])[] = [
+  [247, -262, 1], [228, -318, 0.9], [170, -322, 1], [112, -298, 0.95], [66, -264, 1], [79, -214, 0.9], [40, -181, 1], [14, -146, 0.95], [46, -92, 1], [77, -52, 0.9], [59, -8, 1], [70, 36, 0.95], [36, 66, 1],
+]
+/** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
+export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [6, heightAt(w.land, 6, 88), 88], yaw: -Math.PI / 2 }
+/** Ticks after the great bell at which the first one goes on, and from one to the next. */
+const FIRST = 330, EACH = 34
+/** How bright number `i` burns now, 0 to 1. */
+function burns(s: State, i: number): number {
+  const e = told(s).eve
+  if (!e || !lit(s)) return 0
+  // At night they burn too, and in the morning somebody has put them out.
+  const day = told(s).day?.now ?? 0, on = e.is === 'rings' ? Math.max(0, Math.min(1, (s.tick - e.tick - FIRST - i * EACH) / 40)) : e.is === 'night' && (day < 0.76 || day > 1.13) ? 0 : 1
+  return on * (0.93 + 0.05 * Math.sin(s.tick * 0.21 + i * 2.1) + 0.03 * Math.sin(s.tick * 0.53 + i))
+}
+
+const TIN: RGB = [0.16, 0.15, 0.15], GLASS: RGB = [0.62, 0.66, 0.66], WAX: RGB = [0.72, 0.66, 0.5]
+/** A stable lantern: a foot, a font, four wires, a chimney with holes in it, a ring to carry it by, and glass. */
+const lantern = (plain: boolean) => (s: Sink): void => {
+  const n = plain ? 8 : 20, ring = (y: number, r: number): Ring => ({ o: [0, y, 0], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r }), skin = (rows: readonly (readonly [number, number])[], c: RGB, stuff: number, caps = true): void => tube(s, rows.map(([y, r]) => ring(y, r)), { c, stuff, segs: n, caps })
+  skin([[0, 0.86], [0.1, 0.88], [0.18, 0.8], [0.5, 0.78], [0.62, 0.66], [0.7, 0.4], [0.86, 0.36]], TIN, ALP.tin)
+  skin([[0.86, 0.22], [1.22, 0.2]], WAX, ALP.skin)
+  skin([[2.42, 0.5], [2.52, 0.62], [2.62, 0.6], [2.86, 0.38], [3.1, 0.36], [3.14, 0.46], [3.28, 0.4], [3.36, 0.1]], TIN, ALP.tin)
+  if (plain) return
+  skin([[0.82, 0.4], [1.1, 0.58], [1.6, 0.66], [2.1, 0.56], [2.44, 0.42]], GLASS, ALP.glass, false)
+  for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4, c = Math.cos(a), z = Math.sin(a), path: V3[] = [[c * 0.76, 0.5, z * 0.76], [c * 0.82, 1.2, z * 0.82], [c * 0.78, 2, z * 0.78], [c * 0.6, 2.54, z * 0.6]]; tube(s, path.map((o) => ({ o, x: [1, 0, 0], z: [0, 0, 1], rx: 0.045, rz: 0.045 })), { c: TIN, stuff: ALP.iron, segs: 6 }) }
+  const loop: V3[] = Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * Math.PI; return [Math.cos(a) * 0.72, 2.6 + Math.sin(a) * 1.35, 0] })
+  tube(s, loop.map((o, i) => { const a = (i / 10) * Math.PI; return { o, x: [Math.cos(a), Math.sin(a), 0], z: [0, 0, 1], rx: 0.04, rz: 0.04 } }), { c: TIN, stuff: ALP.iron, segs: 6 })
+}
+export const LANTERN: Prop = { id: 'alp.lantern', draw: lantern(false), far: lantern(true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TIN, segs: 8 }), floor: 'metal', seen: 420 }
+
+const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number): void => {
+  const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), rows: readonly (readonly [number, number, number])[] = [[0, 0.03, 0.5], [0.12, 0.13, 0.75], [0.28, 0.15, 1], [0.5, 0.1, 1], [0.74, 0.04, 0.9], [0.86, 0.005, 0.8]]
+  tube(sink, rows.map(([y, r, h]): Ring => ({ o: [o[0] + lick * y * y * 1.6 * k, o[1] + y * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.5 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r * k * much, rz: r * k * much, c: [5.2 * h * much, 3.1 * h * h * much, 1.1 * h * h * h * much] })), { c: [5, 3, 1], stuff: ALP.glow, segs: 9 })
+}
+
+/** Between them, low in the grass: each a point that comes and goes. */
+const WORMS = 150
+function worms(sink: Sink, s: State, all: readonly V3[], w: World): void {
+  const [x, , z] = s.ride.at
+  all.forEach((a, i) => {
+    const b = all[i + 1], much = burns(s, i)
+    if (!b || much < 0.05 || Math.min(Math.hypot(a[0] - x, a[2] - z), Math.hypot(b[0] - x, b[2] - z)) > 110) return
+    for (let k = 0; k < WORMS / all.length * 2; k++) {
+      const q = (n: number): number => dice(i * 97 + k * 7 + n), u = q(1), side = (q(2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, px = a[0] + (b[0] - a[0]) * u + ((b[2] - a[2]) / l) * side, pz = a[2] + (b[2] - a[2]) * u - ((b[0] - a[0]) / l) * side
+      const glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.055 + q(5) * 0.03
+      if (glows > 0.08) ball(sink, turned([px, heightAt(w.land, px, pz) + 0.25 + q(6) * 0.5, pz], 0), [r, r, r], [1.1 * glows, 2.6 * glows, 0.5 * glows], ALP.glow, 5)
+    }
+  })
+}
+
+export function lanterns(site: Site): void {
+  const home = STAND.length, at: V3[] = STAND.map(([x, z]) => [x, site.land(x, z), z])
+  for (const [x, z, size] of STAND) site.put(LANTERN, x, z, { size, yaw: x * 0.7 })
+  const lights = (s: State, w: World | null): Cone[] => {
+    const [x, , z] = s.ride.at
+    return at.flatMap((o, i) => { const k = burns(s, i); return k > 0.02 && Math.hypot(o[0] - x, o[2] - z) < 95 ? [shines(o, k)] : [] }).concat(w ? [] : [])
+  }
+  const actor: Actor<{ home: V3 | null }> = {
+    id: 'alp.lanterns', at: [60, 0, -100], wakes: 1e4, seen: 1e4, roams: true,
+    begin: () => ({ home: null }),
+    step(me, _s, w) { me.home ??= gathersAt(w).at },
+    lights: (me, s) => { const all = lights(s, null), k = burns(s, home); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
+    draw(me, sink, s, shot, w) {
+      if (!lit(s)) return
+      const all = me.home ? [...at, me.home] : at
+      all.forEach((o, i) => { const k = burns(s, i), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), size = STAND[i]?.[2] ?? 1; if (k > 0.02) flame(sink, [o[0], o[1] + 1.24 * size, o[2]], size * (1 + Math.max(0, far - 60) * 0.012), k, s.tick / 60, i) })
+      worms(sink, s, all, w)
+    },
+  }
+  site.actor(actor)
+}
+const shines = (o: V3, k: number): Cone => ({ at: o, r: 9.5, high: 5.5, hue: [2.5 * k, 1.42 * k, 0.55 * k], air: 0.06 })
+/** The one at home, where the yard has none of its own. */
+export function homeLantern(site: Site, x: number, z: number): void {
+  site.put(LANTERN, x, z, { yaw: 0.5 })
+  site.spot('feast', x, z, -Math.PI / 2)
+}
