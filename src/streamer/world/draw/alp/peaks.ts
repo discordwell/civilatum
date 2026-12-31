@@ -68,7 +68,7 @@ float massif(vec2 p, out float crest_){
     if(d*k.z>top_*FALLS_) continue;
     float along=t*l+float(i)*7.3, mid=t*(1.-t)*4.;
     // Between its two ends a ridge sags and has teeth.
-    top_*=1.-.1*mid+(.13*soft_(vec2(along*1.1,float(i)))+.055*soft_(vec2(along*3.3,float(i)+.5)))*k.w*min(mid*3.,1.);
+    top_*=1.-.1*mid+(.13*soft_(vec2(along*1.1,float(i)))+.03*soft_(vec2(along*3.3,float(i)+.5)))*k.w*min(mid*3.,1.);
     float m=falls_(top_,d*k.z), e=clamp(.5+.5*(h-m)/.05,0.,1.);
     crest_=mix(m/top_,crest_,e);
     h=mix(m,h,e)+.05*e*(1.-e);
@@ -77,7 +77,7 @@ float massif(vec2 p, out float crest_){
   // The slope behind the pasture, up to the foot of its own walls.
   // (How far round from the north; an arc tangent has a seam there on some machines.)
   float n=acos(clamp(-p.y/r,-1.,1.)), up=.01+.33*(r-.42)+.065*(r-.42)*(r-.42)+(.09*soft_(p*1.3)+.04*soft_(p*3.1))*smoothstep(.5,1.4,r);
-  h=max(h,mix(-.3,up,(1.-smoothstep(.62,1.02,n+.08*soft_(p/r*3.+r*.7)))*(1.-smoothstep(3.4,5.,r))));
+  h=max(h,mix(-.3,up,(1.-smoothstep(.5,1.38,n+.12*soft_(p/r*3.+r*.7)+.1*soft_(p*2.3)))*(1.-smoothstep(3.4,5.,r))));
   // Far behind all of them, the others.
   h=max(h,(ridged(p*.085+4.)*3.3-.75)*smoothstep(30.,46.,r)*(.8+.35*soft_(p*.03)));
   return h;
@@ -100,7 +100,7 @@ float ground_(vec2 p, float px, out float furrow){
   vec2 g=vec2(massif(p+vec2(e,0.))-h,massif(p+vec2(0.,e))-h)/e;
   furrow=0.;
   // The crest itself they leave whole.
-  float amp=.17*smoothstep(.02,1.1,h)*(1.-.66*smoothstep(.76,1.,crest_)), often=1.35, rest=1.;
+  float amp=.17*smoothstep(.02,1.1,h)*(1.-.84*smoothstep(.74,.97,crest_)), often=1.35, rest=1.;
   for(int i=0;i<7;i++){
     if(1./often<px*2.5) break;
     float l=length(g);

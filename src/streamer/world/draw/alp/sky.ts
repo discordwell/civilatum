@@ -59,6 +59,27 @@ vec3 cirrus(vec3 c, vec3 d, float px){
   vec3 lit=alpFlare.rgb*(.15+.24*s*s+.5*pow(s,24.))+alpHollow.rgb*.5;
   return c+(lit-c*.35)*clamp(much*alpCrest.w,0.,1.)*.66;
 }
+/** Low over the horizon lie long strands, one behind the other. Before the sun they are dark in the middle and burn at the edge that looks towards it. */
+vec3 strands(vec3 c, vec3 d, float px){
+  if(alpCrest.w<=0.||d.y<.008||d.y>.36) return c;
+  float flat_=max(length(d.xz),.05), t=d.y/flat_, a=atan(d.z,d.x);
+  vec2 disc=discNight.xz/max(length(discNight.xz),1e-4);
+  // How far aside of the sun, without a place where that begins again.
+  float side=(d.z*disc.x-d.x*disc.y)/flat_, high=t-discNight.y/max(length(discNight.xz),.05);
+  // Once round they have gone over the tile once, and three times over the finer one, so they meet themselves. Narrower the lower they lie: so far away are those.
+  vec2 p=vec2(a/6.283185,sqrt(t+.02)*1.55), to=-vec2(side*.42,high*1.9);
+  to/=max(length(to),.25);
+  float lod=max(log2(px*512.*1.4),0.);
+  vec2 bend=(textureLod(veil,p*vec2(1.,.5)+.2,2.).rg-.5)*vec2(.036,.055);
+  p+=bend;
+  #define LAY_(o) (textureLod(veil,(p+(o))*vec2(1.,1.05)+vec2(.11+time*.000004,.53),lod+1.).g*.7+textureLod(veil,(p+(o))*vec2(3.,2.9)+vec2(.7,.1),lod+.6).g*.3)
+  float h=LAY_(vec2(0.)), k=LAY_(to*vec2(.0045,.017)), body=smoothstep(.5,.66,h);
+  body*=smoothstep(.012,.05,d.y)*(1.-smoothstep(.17,.33,d.y));
+  if(body<=0.) return c;
+  float s=max(dot(d,discNight.xyz),0.), rim=clamp((h-k)*9.+.18,0.,1.)*(1.-.75*smoothstep(.55,.8,h));
+  vec3 dark=alpHollow.rgb*.72+alpFlare.rgb*.05+c*.3, gold=alpFlare.rgb*(.2+.34*s*s*s+1.1*pow(s,40.));
+  return mix(c,mix(dark,gold,rim),clamp(body*alpCrest.w,0.,1.)*.8);
+}
 void main(){
   vec2 at=uv*2.-1.;
   vec3 d=rays*vec3(at,1.);
@@ -84,6 +105,7 @@ void main(){
     }
   }
   c=cirrus(c,d,px);
+  c=strands(c,d,px);
   c=peaked(c,d,px);
   if(alpDrift.w>0.){
     // At half the size, and each point of it a little off the next: looked at in four places it is smooth.
