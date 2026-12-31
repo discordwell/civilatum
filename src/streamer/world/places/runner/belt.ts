@@ -56,13 +56,13 @@ function still(s: Sink, l: Line, land: (x: number, z: number) => number): void {
   }
 }
 
-/** The post beside its foot with the light every till has, and its number. */
+/** The post beside its foot with the light every till has, and its number: dull, for as red as the belt it was what one saw first of whoever stood before it. */
 function till(s: Sink, f: Frame): void {
   const post: Frame = { ...f, o: side(f, -(HALF + 1), 0) }
   block(s, { ...post, o: add(post.o, [0, 1, 0], 2.4) }, [0.16, 3, 0.16], STEEL, 0.06, STUFF.metal)
   const head: Frame = { ...post, o: add(post.o, [0, 1, 0], 5.9) }
-  block(s, head, [0.5, 0.85, 0.85], RED, 0.16, STUFF.gloss)
-  for (const k of [-1, 1]) write(s, { o: add(head.o, f.x, k * 0.53), x: mul(f.z, -k), y: head.y, z: mul(f.x, k) }, '3', { high: 1.1, colour: hex(0xfff6df), middle: true, fat: 1, seed: 3 })
+  block(s, head, [0.5, 0.85, 0.85], mul(RED, 0.62), 0.16, STUFF.matt)
+  for (const k of [-1, 1]) write(s, { o: add(head.o, f.x, k * 0.53), x: mul(f.z, -k), y: head.y, z: mul(f.x, k) }, '3', { high: 1.1, colour: hex(0xd9c6a2), middle: true, fat: 1, seed: 3 })
 }
 
 export function belt(site: Site, rail: Rail): void {
