@@ -1,6 +1,6 @@
 import { DT, clamp, wrap } from '../../ride/tuning'
 import { waterAt } from '../../ride/water'
-import { onALine } from '../lines/rules'
+import { onALine } from '../lines/plays'
 import type { State, V3, World } from '../../types'
 import type { Runner } from './state'
 

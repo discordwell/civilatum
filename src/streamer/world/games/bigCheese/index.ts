@@ -3,7 +3,7 @@ import { chaseHears, cursorEye, cursorOf } from '../../isle/cursor'
 import { islandEye, pauseEye } from '../../isle/eyes'
 import { finaleEye, finaleHears, finaleLook } from '../../isle/finale'
 import { scruffEye } from '../../isle/first'
-import { drawStory, hungOf, storyEye, storyOf } from '../../isle/story'
+import { drawStory, storyEye, storyOf } from '../../isle/story'
 import { hourOf, lightAt } from '../../isle/story/hour'
 import { postcard } from '../../isle/tour'
 import { island } from '../../land/island'
@@ -58,12 +58,11 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
   },
   look(r, s) {
     const light = (r.end && inShaft(r.end) ? { weather: last.DUSK } : null) ?? underLook(s) ?? sunkLook(s) ?? oddly.look(r.odd, s) ?? finaleLook(s, lit(r, s))
-    const over = storyOf(s)?.show ? { over: (eye: Eye, shape: number) => hungOf(s, eye, shape) } : null
+    const over = storyOf(s)?.show ? { over: (sink: Sink, shot: Shot) => drawStory(sink, s, shot) } : null
     return r.paint.shown || over ? { ...light, ...over, ...(r.paint.shown && { finish: { ...r.paint.shown } }) } : light
   },
   draw(r, sink, s, w, shot) {
     oddly.draw(r.odd, sink, s, shot)
-    drawStory(sink, s, shot)
     if (r.open) opening.draw(r.open, sink)
     if (r.end) last.draw(r.end, sink, s, w, shot)
     painting.draw(r.paint, sink, s, w, shot)

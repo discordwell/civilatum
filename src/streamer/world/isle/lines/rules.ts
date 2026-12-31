@@ -3,6 +3,7 @@ import { say } from '../../ride/moments'
 import { clamp, wrap } from '../../ride/tuning'
 import type { Body, Frame, State, V3, World } from '../../types'
 import { carpet, rollAt } from './carpet'
+import { playing } from './plays'
 import { EVERY, note, pack, WIDTH } from './track'
 import type { LineDef, LineMe, Piece } from './types'
 
@@ -29,16 +30,9 @@ const T = {
   out: 40, in: 20,
 }
 
-export const lineOf = (s: State, id: string): LineMe | undefined => s.cast[`line.${id}`] as LineMe | undefined
 export const begun = (def: LineDef): LineMe => ({ on: -1, got: 0, came: 0, off: 0, won: 0, since: 0, downs: 0, tries: 0, idle: 0, away: 0, sat: 0, first: 0, out: def.pieces.map((q) => (q.comes ? 0 : 1)), roll: null, now: [], best: '',
   most: 0, last: 0, took: 0, done: 0 })
-/** It plays now: he is on it, or in the air between two pieces. */
-export const playing = (me: LineMe | undefined): boolean => !!me && me.got > 0 && !me.off && !me.won
-
-/** Every line there is; and whether one of them plays: then nobody else has anything to do with him, no arrow, no window, no ball of paper. */
-const ids = new Set<string>()
-export const known = (id: string): void => void ids.add(id)
-export const onALine = (s: State): boolean => [...ids].some((id) => playing(lineOf(s, id)))
+export { known, lineOf, onALine, playing } from './plays'
 
 const into = (f: Frame, p: V3): V3 => {
   const [x, y, z] = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]]

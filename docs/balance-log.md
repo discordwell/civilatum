@@ -96,6 +96,13 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **What does not wait any more**: 8 s on anything that is not of the line is off it (`T.lost`; changed the same day, see above). Before that 8 of 100 rides of the exit line hung somewhere for ten seconds to a hundred (a bonnet, a roof, another wire), and the wagon waited with them.
 - **Expect**: a beginner sees the end of it within two minutes, somebody good at once. What is worth doing again is the pale one who rolls ahead.
 - **Not known**: whether a person falls where these hands fall. They steer to points and never look around.
+## 2026-12-30: the arrow comes back, and does not give up
+
+- **What** (`src/streamer/world/isle/story/story.ts`): the second window comes 2 minutes after the first one (`REST`, 2.5 before, and that long from then on). What he had on his head at the first one is still news, for that window speaks only of him. And with nothing new it tries again after 4 minutes (`AGAIN`; never before).
+- **Why**: of 22 traces of four minutes on the own page only 2 saw a second window: whoever holds W finds no second hat, so nobody met its growing impatience.
+- **Expect**: a second window about 3 minutes after the first key for nearly everybody, and one every 2.5 to 4 minutes after that.
+- **What happened**:
+
 ## 2026-12-30: the window over the mountain waits until he can ride
 
 - **What** (`src/streamer/world/isle/story/story.ts`): the first one after 24 s in which he has rolled about (`EARLY`; 6 s of the run before, whether he had moved or not), at the latest after 70 s of that (80 s of the run). Not within 2.5 s of anything that is a show of its own (`QUIET`). Whoever steers straight for the mountain has it after 9 s (`STRAIGHT`), and the longer it waits the less it asks for
