@@ -7,6 +7,7 @@ import { alpine } from './alp'
 import { ALP_HEAVEN } from './alp/sky'
 import { meadow } from './alp/meadow'
 import { brooks } from './alp/brook'
+import { groves } from './alp/grove'
 import { clouds } from './clouds'
 import { cover } from './cover'
 import { crowd } from './crowd'
@@ -75,16 +76,17 @@ function programs(gl: GL, style: Style, plain?: Programs): Programs {
 }
 
 /** The parts that one map needs. `was`: the same island before some of it had come (land/build.ts `grown`). It has the same ground and the same sea, and they are handed on. */
-export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks> }) {
+export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof ground>; bay: ReturnType<typeof bays>; brook: ReturnType<typeof brooks>; grove: ReturnType<typeof groves> }) {
   const parts = { ground: was?.ground ?? ground(gl, w), blocks: blocks(gl, w.blocks), copies: copies(gl, w.copies, true), loose: loose(gl, w), bay: was?.bay ?? bays(gl, w) }
-  const crowds = crowd(gl), brook = was?.brook ?? brooks(gl, w)
+  const crowds = crowd(gl), brook = was?.brook ?? brooks(gl, w), grove = was?.grove ?? groves(gl, w)
   return {
-    ...parts, crowds, brook, w,
-    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : [])]) yield* p.load() },
+    ...parts, crowds, brook, grove, w,
+    *load(): Generator<void> { for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* p.load() },
     dispose(ground = true) {
       for (const p of Object.values(parts)) if (ground || (p !== parts.ground && p !== parts.bay)) p.dispose()
       crowds.dispose()
       if (ground) brook?.dispose()
+      if (ground) grove?.dispose()
     },
   }
 }
@@ -172,6 +174,7 @@ export function kit(gl: GL) {
         }
         this.map?.bay.tries(style)
         if (style === 'alp') this.map?.brook?.wear(style)
+        if (style === 'alp') this.map?.grove?.tries()
       }
       parts.meadow.tries()
       return troubles(gl)

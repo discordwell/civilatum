@@ -1,4 +1,5 @@
 import type { Flora, Sown } from './alp/flora/sown'
+import type { Floor as WoodFloor } from './alp/places/wood/floor'
 import type { ComponentType, FC } from 'react'
 import type { Out } from '../../ui/audio/synth'
 import type { Frame, RGB, Sink, V3 } from '../deadwatch/ending/mesh'
@@ -176,6 +177,8 @@ export interface Place {
   holes?: readonly (readonly [x: number, z: number, y: number])[]
   /** Puddles that mirror the world, and what of it is only in them. */
   pools?: Pools
+  /** A wood with a floor and a light of its own, made on its land: draw/alp/grove/ paints it. By alp/places/wood. */
+  grove?(w: World): Generator<void, Grove>
   /** The water that runs through it, made on its land. */
   runs?(land: Land): Generator<void, Stream>
   /** Sets everything down. A generator may `yield` between parts: the slicer goes on there in the next frame. */
@@ -462,6 +465,8 @@ export interface Stream {
   /** Spray that hangs in the air and rises, softly: the same twelve numbers, the last but one how thick, the last how much of a rainbow is in it. */
   mists: Float32Array
 }
+/** What the painter of the wood wants of it (alp/places/wood, draw/alp/grove/). */
+export interface Grove { floor: WoodFloor }
 /** A sheet of water in the air: the edge it leaves from left to right, how fast it goes there, how far it falls; how torn it is, how far the wind takes it, 0 to 1. */
 export interface Leap { edge: readonly V3[]; v: V3; falls: number; torn: number; sways: number; thick: number }
 /** `pull`: so many metres wide, and whoever does not steer is led along it, as on a road (ride/pull.ts). */

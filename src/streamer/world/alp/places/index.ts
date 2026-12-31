@@ -1,4 +1,5 @@
 import { brook } from './brook'
+import { wood } from './wood'
 import type { Place, Site } from '../../types'
 import { BETWEEN } from '../flora/between'
 import { meadow } from '../flora/clocks'
@@ -23,7 +24,7 @@ export const PLACES: readonly Place[] = [
   plot('hens', -152, 100, 56, 46, [-104, 158, N]),
   plot('edge', 0, 192, 72, 38, [2, 160, S]),
   plot('tree', -190, -26, 62, 62, [-238, -50, E]),
-  plot('wood', -204, -216, 84, 84, [-156, -170, W]),
+  wood,
   plot('meadow', -8, -196, 98, 54, [-66, -184, E]),
   plot('rocks', 132, -304, 104, 58, [84, -272, E]),
   // All that lies between them.

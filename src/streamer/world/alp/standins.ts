@@ -31,19 +31,6 @@ function hut(site: Site): void {
     box(s, turned([0, 86, -84], 0, 0, 0), [2.2, 0.4, 28], TIMBER, ALP.board)
   }, { ...solid, floor: 'wood', seen: 900 })
 }
-/** A trunk with roots, and where one still sees it a crown: `r` at the foot, how high. */
-function spruce(site: Site, x: number, z: number, r: number, high: number): void {
-  const y = site.land(x, z), n = Math.floor(x * 7 + z * 3)
-  site.draw((s) => {
-    tube(s, ([[-3, 1.9], [1, 1.35], [6, 1], [40, 0.86], [high * 0.6, 0.6], [high, 0.05]] as const).map(([h, k]) => ring([x, y + h, z], r * k)), { c: BARK, stuff: ALP.bark, segs: 18, wave: (a, i) => (i < 2 ? 0.22 * Math.sin(a * 5 + n) : 0.03 * Math.sin(a * 9 + n)) })
-  }, { ...solid, floor: 'wood', seen: 900 })
-  site.draw((s) => {
-    for (let i = 0; i < 9; i++) {
-      const u = i / 8, h = high * (0.34 + 0.64 * u), w = r * (5.4 - 4.7 * u)
-      tube(s, [ring([x, y + h - w * 0.5, z], w), ring([x, y + h + w * 0.55, z], w * 0.12)], { c: mix3(NEEDLES, LEAVES, 0.12 * dice(n + i)), stuff: ALP.moss, segs: 14, wave: (a, k) => (k ? 0 : 0.2 * Math.sin(a * 7 + i)) })
-    }
-  }, { seen: 900 })
-}
 function appleTree(site: Site): void {
   const [x, z] = [-190, -26], y = site.land(x, z)
   site.draw((s) => {
@@ -107,7 +94,6 @@ function wall(site: Site): void {
 const STAND: Readonly<Record<string, (site: Site) => void>> = {
   alp: wall,
   hut, tree: appleTree, meadow: greg, brook: mill, rocks: needle,
-  wood(site) { for (const [x, z, r, h] of [[-176, -214, 5.2, 230], [-208, -190, 4.6, 210], [-222, -232, 6, 260], [-190, -252, 5, 240], [-250, -206, 5.4, 250], [-262, -262, 6.2, 280], [-154, -262, 4.4, 220], [-128, -300, 5, 240], [-226, -290, 5.6, 260], [-300, -238, 5.8, 270], [-60, -336, 5.4, 250], [10, -344, 5, 240], [-180, -330, 6, 280]] as const) spruce(site, x, z, r, h) },
 }
 /** What stands for a place that is not built yet. */
 export const standIn = (id: string) => (site: Site): void => STAND[id]?.(site)

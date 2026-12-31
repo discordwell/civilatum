@@ -15,6 +15,7 @@ import { READ } from './reading'
 import { IS } from './said'
 import { COMMON } from './shade'
 import { WIND } from './wind'
+import { WOODEN, WOODSTUFF } from './alp/grove/stuffs'
 
 /** `#if`s in the shaders ask for a style by these. */
 export const STYLES: Readonly<Record<Style, number>> = { trash: 0, grey: 1, 1985: 2, card: 3, toy: 4, sunset: 5, storm: 6, alp: 7 }
@@ -208,6 +209,10 @@ ${MATTER}
 ${CHEESE}
 ${CARDBOARD}
 ${READ}
+#if AS_ALP && !defined(HERO)
+${WOODEN}
+${WOODSTUFF}
+#endif
 /**
  * Light that somebody holds before a sign: whatever the hour and the shade, its board (or chalk on a dark one) is so light that one can read it, and the one to be read now a little lighter. \`paint\` is how light it is painted.
  * What the light is like there, its colour and where it falls, stays.
@@ -219,6 +224,9 @@ vec3 legible(vec3 lit, vec3 c, float paint, bool chalk){
 }
 void main(){
   float K=S, pale=0.;
+#if AS_ALP && !defined(HERO)
+  if(wooden(color)) return;
+#endif
 #if AS_ALP
   // The alp's own stuffs (alp/stuff.ts). Whichever has no look of its own yet has the island's nearest one.
   if(K>49.5&&K<99.5) K=${(Object.keys(ALP) as AlpStuff[]).map((k) => `K==${ALP[k]}.?${LIKE[k]}.:`).join('')}0.;
