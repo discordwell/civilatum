@@ -56,9 +56,9 @@ export function wishLarge(sink: Sink, w: World, s: State, shot: Shot, head: V3):
   const { t } = it, all = shot.h / (2 * Math.tan(shot.wide / 2)), px = all / NEAR, R = Math.min(LARGE * shot.h, WIDE * shot.w)
   const u = smooth((t - GOES) / (THERE - GOES)), to = tag.who === it.id ? tag : { x: p.x, y: p.y }
   const pop = t < POPS ? 1.12 * smooth(t / POPS) : 1 + 0.12 * Math.max(0, 1 - (t - POPS) / 0.14), r = R * pop * (1 - 0.86 * u)
-  // All of it is in the picture, and none of it before his face.
+  // All of it is in the picture, and none of it before his face; upright what is near the upper edge is drawn out.
   // Nor does it lie on the buttons, which stand at the right edge.
-  const from = { x: Math.max(R + 8, Math.min(shot.w - R - (shot.w < shot.h ? BUTTONS : 8), p.x)), y: Math.max(R * 1.14 + 8, p.y - R * 1.12) }, x = from.x + (to.x - from.x) * u, y = from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * R * 0.25
+  const from = { x: Math.max(R + 8, Math.min(shot.w - R - (shot.w < shot.h ? BUTTONS : 8), p.x)), y: Math.max(R * 1.4 + 8, p.y - R * 1.12) }, x = from.x + (to.x - from.x) * u, y = from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * R * 0.25
   const mid = add(shot.at, sub(head, shot.at), NEAR / p.far), f = toEye(mid, shot), at = add(add(f.o, f.x, (x - p.x) / px), f.y, (p.y - y) / px), k = r / px
   const g = { ...f, o: at }
   disc(sink, g, k, line, -0.03 * k, 40)
