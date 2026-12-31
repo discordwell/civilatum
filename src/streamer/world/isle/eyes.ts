@@ -1,7 +1,8 @@
 import { moves, seen, stands } from '../film/coarse'
 import { sunk } from '../hats/works/sea'
 import { filled, past, sightOf } from '../ride/sight'
-import { clamp, mix3, Sink, smooth } from '../../deadwatch/ending/mesh'
+import { add, clamp, cross, dot, mix3, Sink, smooth, sub, unit } from '../../deadwatch/ending/mesh'
+import { fit } from '../ride/lent'
 import { waterAt } from '../ride/water'
 import type { Eye, State, V3, World } from '../types'
 import { between, stand } from './antics'
@@ -99,7 +100,7 @@ function freeFrom(w: World, s: State, own: Eye, far: number, eyeFrom: (o: V3) =>
 export const HALT = 240
 const halts = new WeakMap<State, { since: number; at: V3 | null }>()
 /** From one side, he who has brought her and she who is there; null when nothing of it is new, or it cannot be seen. */
-function thereEye(w: World, s: State, own: Eye): Eye | null {
+function thereEye(w: World, s: State, own: Eye, shape: number): Eye | null {
   const there = s.fall ? null : justThere(w, s, HALT)
   if (!there) return null
   const { at, yaw, v } = s.ride
@@ -114,7 +115,34 @@ function thereEye(w: World, s: State, own: Eye): Eye | null {
   const t = (s.tick - there.since) / 60, u = clamp((t - 0.7) / 1.1), k = u * u * (3 - 2 * u) * clamp(0.78 - there.tall * 0.24, 0.2, 0.62), mid = between(at, there.at), to: V3 = [there.at[0], there.at[1] + Math.max(0.7, there.tall * 0.75), there.at[2]]
   // Not after somebody who flies off.
   const far = Math.hypot(there.at[0] - at[0], there.at[1] - at[1], there.at[2] - at[2]), in_ = k * clamp((28 - far) / 9)
-  return { ...own, at: mix3(here.at, to, in_), aim: mix3(mid, to, Math.min(1, in_ * 1.3)), up: [0, 1, 0], wide: 0.9, on: at }
+  const e: Eye = { ...own, at: mix3(here.at, to, in_), aim: mix3(mid, to, Math.min(1, in_ * 1.3)), up: [0, 1, 0], wide: fit(0.9, shape), on: at }
+  return holds(w, e, shape, far > 26 ? [at, add(at, [0, 1, 0], 4.2)] : [at, add(at, [0, 1, 0], 4.2), there.at, add(there.at, [0, 1, 0], there.tall)])
+}
+/** So near the edge of the picture they may be, 1 is the edge. */
+const INSIDE = 0.8
+/**
+ * It turns and goes back until all of these are in the picture, whatever shape that has. He who had brought somebody had been out of it for two and a half seconds, on an upright telephone nearly every time: "it is the moment they
+ * have worked for", and there was an empty hillside (2026-12-31).
+ */
+function holds(w: World, e: Eye, shape: number, them: readonly V3[]): Eye {
+  const tan = Math.tan(e.wide / 2)
+  let { at, aim } = e
+  for (let i = 0; i < 24; i++) {
+    const z = unit(sub(aim, at)), x = unit(cross(z, [0, 1, 0])), y = cross(x, z)
+    let [l, r, b, t] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (const p of them) {
+      const d = sub(p, at), deep = Math.max(0.5, dot(d, z)), u = dot(d, x) / deep / (tan * shape), v = dot(d, y) / deep / tan
+      ;[l, r, b, t] = [Math.min(l, u), Math.max(r, u), Math.min(b, v), Math.max(t, v)]
+    }
+    // Only so far as it has to: whoever it is about stays nearer to the middle than he.
+    const over = (low: number, high: number): number => (high - low > 2 * INSIDE ? (low + high) / 2 : Math.max(0, high - INSIDE) + Math.min(0, low + INSIDE))
+    aim = add(at, unit(add(add(z, x, over(l, r) * tan * shape), y, over(b, t) * tan)), 10)
+    if (r - l <= 2 * INSIDE && t - b <= 2 * INSIDE) break
+    const back = add(at, z, -0.8)
+    if (w.solid.touch(back, 0.5).length) break
+    at = back
+  }
+  return { ...e, at, aim }
 }
 
 /** So deep the cheese is under, and the water is about to come to his face: then the eye goes down after him, and up again a little before that. From above his face had been a grey ghost under the water for as
@@ -152,8 +180,8 @@ function deepEye(w: World, s: State, own: Eye, deep: number): Eye {
 }
 
 /** The eye on the island: his own, or that of whatever has him in its hands. For Game.eye. */
-export function islandEye(w: World, s: State, own: Eye, card = 0): Eye | null {
-  const held = machineEye(w, s) ?? skyEye(w, s, own.shape) ?? thereEye(w, s, own)
+export function islandEye(w: World, s: State, own: Eye, card = 0, shape = 16 / 9): Eye | null {
+  const held = machineEye(w, s) ?? skyEye(w, s, own.shape) ?? thereEye(w, s, own, shape)
   if (held) return held
   if (card > 0) return wider(w, s, own, card)
   const deep = s.fall ? 0 : sunk(s)

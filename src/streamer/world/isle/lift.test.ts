@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { cross, dot, sub, unit } from '../../deadwatch/ending/mesh'
 import { bigCheese } from '../games/bigCheese'
 import type { Rules } from '../games/bigCheese/rules'
 import { shotOf, viewOf } from '../draw/eye'
@@ -10,7 +11,7 @@ import { mend } from '../saved'
 import { along, whereOn } from '../places/ring/road'
 import type { Input, State, V3, Wheel } from '../types'
 import { lostAt } from './first/comers/scruff'
-import { liftsOf, type LiftMe } from './lift'
+import { goalOf, liftsOf, meOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
 import { metresTo } from './route'
 import { steer } from './steer'
@@ -210,4 +211,31 @@ test('whoever comes off is in the very next picture', () => {
   Object.assign(me(s, 'cake'), { does: 'sits', since: s.tick, at })
   go(1)
   expect(picture().kept.some(({ low, high }) => Math.hypot((low[0] + high[0]) / 2 - at[0], (low[2] + high[2]) / 2 - at[2]) < 1 && high[1] - low[1] > 1)).toBe(true)
+})
+
+// The moment one has worked for, and on an upright telephone there had been an empty hillside for three seconds: no mouse, and nobody he had brought (2026-12-31).
+test('he and whoever he has brought are both in the picture, also upright', () => {
+  const shape = 0.46
+  for (const [id, round] of [['pigeon', 0], ['duckling-coast', 2], ['cake', 4]] as const) {
+    const a = liftsOf(w).find((l) => l.id === id)!, goal = goalOf(w, a.lift)!, x = goal[0] + Math.cos(round) * 24, z = goal[2] + Math.sin(round) * 24
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x, w.solid.under(x, goal[1] + 14, z)?.y ?? goal[1], z], yaw: Math.atan2(z - goal[2], goal[0] - x) } })
+    s.game = bigCheese.begin(s, w, 0)
+    s.saves = 99
+    const sees = (): number => {
+      const now = bigCheese.input!(s.game as never, s, w, { drive: 1 })
+      step(w, s, now)
+      bigCheese.step(s.game as never, s, w, now)
+      const e = eyeOf(w, s, shape, false, (own) => bigCheese.eye!(s.game as never, s, w, own, shape)), at = s.fall?.him.at ?? s.ride.at
+      const z_ = unit(sub(e.aim, e.at)), side = unit(cross(z_, e.up)), up = cross(side, z_), d = sub([at[0], at[1] + 2.6, at[2]], e.at), deep = dot(d, z_), tan = Math.tan(e.wide / 2)
+      return deep > 0 && Math.abs(dot(d, side)) < deep * tan * shape && Math.abs(dot(d, up)) < deep * tan ? 0 : 1
+    }
+    sees()
+    const who = meOf(s, id)!
+    Object.assign(who, { does: 'rides', nth: 0, since: s.tick, up: 0, upV: 0, rode: 1 })
+    for (let i = 0; i < 420 && who.got === undefined; i++) sees()
+    expect(who.got, id).toBeDefined()
+    let out = 0
+    for (let i = 0; i < 240; i++) out += sees()
+    expect(out, `${id}: ticks in which he is not in the picture`).toBeLessThan(45)
+  }
 })
