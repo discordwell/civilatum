@@ -40,7 +40,7 @@ export function rolls(d: Doing, { v, up, vy, crouch, danger, squeak }: Seen, gon
 }
 /** The lines a squeak has, before its nose. */
 export function cries(p: Pen, d: Doing, t: number): void {
-  for (const k of [-1, 0, 1]) { const a = 0.35 + k * 0.42, r = 0.3 + 0.12 * ((t * 12) % 2); p.line([1.5 + Math.cos(a) * r, 3.4 + d.up + Math.sin(a) * r, 1.5 + Math.cos(a) * (r + 0.55), 3.4 + d.up + Math.sin(a) * (r + 0.55)], 1.8, 1, CORNERS) }
+  for (let k = -2; k <= 2; k++) { const a = 0.3 + k * 0.33, r = 0.25 + 0.16 * ((t * 12 + k + 2) % 2), l = k % 2 ? 0.55 : 0.95; p.line([1.45 + Math.cos(a) * r, 3.35 + d.up + Math.sin(a) * r, 1.45 + Math.cos(a) * (r + l), 3.35 + d.up + Math.sin(a) * (r + l)], 2.4, 1, CORNERS) }
 }
 /** It brakes: back on its heels, the wheel flat, `much` 0 to 1. */
 export function brakes(d: Doing, much: number): void { d.bend = -0.5 * much; d.flat = 0.45 * much; d.legs = 'stands'; d.eye = 'shut'; d.mouth = 'grit'; d.ears = -0.6; arms(d, [0.5, 0.3], [0.7, 0.2], 1.3) }
