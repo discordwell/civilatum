@@ -1,7 +1,7 @@
 // How everybody but the mouse looks: rubber, plastic, wood, wool, worn velvet, felt, thread and wire, all in one program. What a skin is of and what lies on it (a seam, a patch, how
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
 import { AT, NUMBERS } from '../cast/craft/clay'
-import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
+import { EDGED, FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { NEAR } from './eye'
 import { AIR, MOST_PLACES } from './light'
 import { ODD_STUFFS, ODD_WAYS } from './oddstuff'
@@ -87,6 +87,15 @@ void main(){
     gone_=whole(whither(vec3(dot(u,m),dot(v,m),dot(w,m))),vec3(k*.42,0.,0.),vec3(0.,k*.72,0.),vec3(0.,0.,k*.42),false);
   }
   P=whither(P); N=turnedBy(N);
+  if(also>${EDGED - 0.5}){
+    // Only an edge round him (figure.ts, edged): out, across the way one looks, by as much as it is wide; and behind all of him, where it is as large in the picture.
+    vec2 edge_=texelFetch(rig,ivec2(0,row),0).xy;
+    vec3 way=P-eye;
+    float far=max(length(way),.01);
+    way/=far;
+    vec3 out_=N-way*dot(N,way);
+    P=eye+(P+out_*(edge_.x/max(length(out_),1e-4))-eye)*(1.+edge_.y/far);
+  }
   gl_Position=vp*vec4(P,1.);
   if(behind>0.) gl_Position.z=gl_Position.w*(1.-2.*${NEAR}/max(gl_Position.w-behind,.3));
 }`
@@ -192,6 +201,11 @@ vec4 lips(vec2 m, float gape, float smile, float seed, float px, bool marker){
 }
 
 void main(){
+  if(also>${EDGED - 0.5}){
+    if(gone_>.5||(mod(also,${EDGED}.)<99.5&&cutaway(P))) discard;
+    color=vec4(packed(hazy(byTheLight(lin(A)),length(P-eye)*.6,normalize(P-eye),P.y)),SOLID);
+    return;
+  }
   bool odd_=K>=Cotton&&K<Cloth, cut_=also>99.5, kept_=mod(also,100.)>49.5, storm_=cut_&&kept_; // the storm itself is never eaten by the storm
   if(his<.5&&!cut_&&cutaway(P)) discard;
   if((K==Soap||K==Glass)&&dot(N,P-eye)>0.) discard; // one sees only the near side of a bubble, of water in a bowl only the far one, and its top

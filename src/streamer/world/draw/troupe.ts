@@ -3,7 +3,7 @@
 import '../cast/figures'
 import { found, lengthOf } from '../cast/craft/flesh'
 import { AT, NUMBERS } from '../cast/craft/clay'
-import { AFAR, coloursOf, COARSER, FIGURES, MOST_PAINTS, SAID, sculpt, type Figure } from '../cast/craft/figure'
+import { AFAR, coloursOf, COARSER, EDGED, FIGURES, MOST_PAINTS, SAID, sculpt, type Figure } from '../cast/craft/figure'
 import type { V3 } from '../../deadwatch/ending/mesh'
 import type { Herd } from '../types'
 import { sees, SHARP, type Planes, type View } from './eye'
@@ -194,12 +194,14 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (px < SPECK) return
         // How many pixels one mesh of a net is wide there.
         const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar || soft ? MODEST : 1)
-        const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
+        // An edge is two pixels wide: nobody sees in it how fine the net is, and it throws no shadow.
+        const edge = one.row[PAINTS * 4 + 3]! >= EDGED
+        const level = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy && !edge ? 2 : (mesh * COARSER[0]) / COARSER[1] > FAR ? 1 : 0)
         const seen = sees(see, x, y, z, size)
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
-        const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
-        now.push({ one, level, his, seen, near, cast: far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
+        const near = !edge && long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size
+        now.push({ one, level, his, seen, near, cast: !edge && far < size * (it.afar ? (easy ? FLOCK.darker : FLOCK.dark) : easy ? DARKER : DARK) })
       }
       for (const [i, one] of ones.entries()) place(one, i >= others)
       for (const { it, at, own, n: many, mien = {} } of herds) {

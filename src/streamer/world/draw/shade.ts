@@ -184,6 +184,19 @@ vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
   vec3 turn=smoothstep(vec3(-.12,-.07,-.04)-soft*vec3(.42,.26,.2),vec3(.74),vec3(l));
   return c*(glow*turn*sun+dome(n)*r.a+r.rgb);
 }
+/**
+ * What is no thing and no lamp (the edge round a hat, the paper of a bubble): it is as bright as it is painted wherever it hangs, but in the colour of the light that is here, so that nothing of it is ever white in the
+ * evening; and at night it is paper in moonlight.
+ */
+vec3 byTheLight(vec3 c){
+#if AS_GREY || AS_OLD
+  return c/film.x;
+#else
+  vec3 hue=glow*.55+shade*.75;
+  hue/=max(max(hue.r,max(hue.g,hue.b)),1e-3);
+  return c*mix(vec3(1.),hue,.8)*mix(1.,.55,discNight.w)/film.x;
+#endif
+}
 /** What a smooth thing shows of the world: the sky, or below that the ground. */
 vec3 mirrored(vec3 d, vec4 r, float rough){
   return mix(r.rgb*1.4+shade*.12,airAt(vec3(d.x,max(d.y,0.),d.z))*r.a,smoothstep(-.12-rough,.12+rough,d.y));
