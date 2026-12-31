@@ -9,6 +9,7 @@ import { DORMOUSE } from './dormouse'
 import { fetcher } from './fetch'
 import { FROG, JUMP, type Jumps } from './frog'
 import { HEDGEHOG } from './hedgehog'
+import { lifeOf } from './meadow'
 import { MARMOT, type Watch } from './marmot'
 import { SNAIL } from './snail'
 
@@ -147,4 +148,5 @@ export function passengers(site: Site): void {
 export function folk(site: Site): void {
   passengers(site)
   fetcher(site)
+  lifeOf(site)
 }
