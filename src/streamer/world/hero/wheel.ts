@@ -9,6 +9,7 @@ import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
 import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise, leanOf } from '../ride/body'
+import { cocked, glint } from './glint'
 import { SAID } from '../ride/moments'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { clears, holds, seen, trails } from './arms'
@@ -211,6 +212,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   }
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, s.act ? undefined : slipped(s, r, eye))
+  glint(m, lid, cocked(s), shot.at)
   if (!has('mouseGiant')) return lid
   giant(m, begins, foot.o, GIANT)
   const larger = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })

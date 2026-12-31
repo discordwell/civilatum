@@ -4,6 +4,7 @@ import { wrap } from '../ride/tuning'
 import { STUFF, type State, type Style, type Wheel, type World } from '../types'
 import { flake, splash } from '../isle/pocket/smoke'
 import { edgeAt, gives } from './gives'
+import { crumbs } from './landing'
 import { PRINTS, stepFx, type Piece } from './memory'
 import { print } from './print'
 
@@ -104,6 +105,7 @@ export function fx(m: Sink, s: State, w: World, eye: V3, style?: Style): void {
   if (style === '1985' || s.style === '1985') return
   const grey = style === 'grey' || s.style === 'grey'
   if (all.warm > 0.12 && !s.fall && !s.held && !s.rail && !s.ride.air && !s.bugs.includes('cubeWheel')) threads(m, s, s.ride, all.warm)
+  if (all.now?.lands) crumbs(m, all.now.lands, all.now.much, eye)
   for (const p of all.prints) {
     const age = s.tick - p.tick
     print(m, p.at, p.n, p.yaw, Math.min(1, (age + 2) / 5) * Math.min(1, (PRINTS * 60 - age) / 60), { hats: p.hats, deep: grey ? GREY[0] : p.deep, rim: grey ? GREY[1] : p.rim, torn: p.torn, size: 0.84, stuff: p.torn ? STUFF.card : STUFF.matt })

@@ -369,8 +369,8 @@ midnight opens the next stream. A Deadwatch match stands still behind it.
 **Play** (Enter) starts a playtest: the current build with exactly the
 unfixed bugs switched on, driven by you while the window has focus. Press B, click the game, or press **Report a bug**
 within a few seconds of seeing a bug: a red chip beside the button counts them, the button itself says when there is
-nothing broken, and nothing covers the game. On the cheese the height and the keys you have not used yet stand over the
-picture, and the clock for the test's last 15 seconds. What happens is written close to where it happens, in the logo's
+nothing broken, and nothing covers the game. On the cheese the height stands over the
+picture, the keys stand where you need them, and the clock for the test's last 15 seconds. What happens is written close to where it happens, in the logo's
 letters, clear of him and of all else that is written there, and gone in half a second: THUNK, BOING, HONK, BONK, SPLASH; and
 how deep he falls counts beside him while he does. A fall that costs him a whole game says AGAIN as he sits. Words report one
 too: say what broke, or "bug", in the line over your face as well, and while chat has your keys the Say box offers a line that names the bug on screen. Words
@@ -444,7 +444,7 @@ Nobody has to do anything on the island:
 
 - **Whoever points roughly at a toy and rolls on is in it.** The last twenty-five metres before the loop, the cannon, the pins, the trampoline, the seesaws, a plank, the pier, the foot of the rainbow draw him in, as a funnel does a ball; a key to the other side, and he goes his own way (`world/isle/mouth.ts`).
   With nothing but W he comes from the gate of the stunt lot over the seesaws into the pins. The cannon turns its door to him, says where to, and counts from three. Whatever he does in the air there is a trick: a sheet of cardboard snaps up with its name and how many he knows now.
-- **The race on the race track begins by itself.** Whoever rolls up to the gate the right way round has five ducks beside him, three cones fall off the beam, and it is one lap; the first one gets the golden cone. With nothing but W one is led there; into the pit goes only who steers into it, and he is a third faster for half a minute, with
+- **The race on the race track begins by itself.** Whoever rolls up to the gate the right way round has five ducks beside him, three cones fall off the beam, and it is one lap; the first one gets the golden cone. A balloon over him says which place he is in, a duck with an arrow on its flag brings back whoever leaves the track or turns round, and comes with a chequered one as he is over the line; behind that a board shows the winner's face and the order of all six, also to whoever comes in last. With nothing but W one is led there; into the pit goes only who steers into it, and he is a third faster for half a minute, with
   melted cheese behind him. A duck that overtakes him at another time looks round and waits: caught up, it drops what it had on board into his cheese. The bridge that is CLOSED carries whoever dares, and closes behind him; up the plank and on a ski tow one gets to the blue slide; under the missing bridge a coat hook takes his topmost hat, and flings it after him.
 - **One road is only there to be ridden.** Behind the singing road the belt of a till takes you up a hill, and down you go on an old rug, round in tractor tyres, over two crests and out over the sea, half a minute, with a rubber duck on a soap dish always a little ahead. At its end your time hangs on a washing line, on socks. On Big Cheese's own page L (a button for fingers and pads) copies it as a link: whoever opens that rides against you, cut out of cardboard, and at the end sees who was faster (`world/places/runner/rival/`).
   Let go of Space where a hollow rises and it pushes you on. Holding only W gets you down; leaning with it is a good deal faster. At its end you are on the ring again, or to the right of it on the belt once more. Whoever steers past it, or carries somebody, stays on the ring.
@@ -466,7 +466,7 @@ Nobody has to do anything on the island:
   sits backwards. Over the place hangs what he has in his bubble, as large as a house, on a string. There he gets off by himself, those above him come down one, and for four seconds it is a feast. Whoever has had enough of falling off, or was passed by, stands by the road ahead of you again some minutes
   later, at a bus stop that says no. The ducklings never stay behind. The first ox of the cowboy hat stays with you as long as the hat is on your head at all, and finds you again wherever you fall to. (`world/isle/lift.ts`, `pile.ts`, `stops.ts`, `beacons.ts`, `feasts.ts`)
 - **On the island** a key moves him in the next picture: he throws himself to that side, then the cheese leans, then the eye. Swinging from bend to bend makes him faster than he can trot, a save in the last moment slows time and then throws him on,
-  a landing on a slope down carries him on and a flat one costs a little. While he crouches a bright strip on the ground shows where the thunk will be. Space once more in the air kicks the cheese all the way round under his feet: back on it he is faster, too late it lands across. In Big Cheese time all but stands in his first big jumps, the cheese itches and the key is there, until he has done it once, at most three times.
+  a landing on a slope down carries him on and a flat one costs a little. While he crouches a bright strip on the ground shows where the thunk will be, and before a hole crumbs in the air show somebody new how far he would get. Space once more in the air kicks the cheese all the way round under his feet: back on it he is faster, too late it lands across. In Big Cheese time all but stands in his first big jumps, the cheese itches and the key is there, until he has done it once, at most three times.
   If he goes over an edge slowly, or tips beside one, then sometimes (the first time surely, later about one time in three, never twice in half a minute) the cheese stays lying across it and he hangs from it by his paws. Any key you press pulls him up,
   and nothing is lost; press none for a second and a half and one paw slips, then finger after finger. His cheese weighs something: it goes flat when he comes down with it, and when he falls off it skids on with a dark streak behind it, rocks like a coin and lies there like a stone until he heaves it up. How high he fell from is seen in how he lands: a puff, the shape of a mouse in the sand, flat as paper on what is hard, through cardboard with all
   his hats. From very high he meets somebody on the way down, one of six. And a gull has seen it.
@@ -550,7 +550,9 @@ sky over the place that gets its colour, and the arrow comes with a bucket.
 
 On the cheese, W and S (or Up and Down) trot forward and back, A and D (Left and Right) lean, and Space held and let go
 jumps, much further as the missing wedge comes round: on that thunk over any gap, however short he crouched, and at the
-road's up onto the red rail. It wobbles before it falls, so you can save it, and with no key held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
+road's up onto the red rail. Somebody new is told in the picture, and never in a word: the key that saves him stands beside his face on the side to which he has to lean, half a second before he is in danger, and he
+looks and reaches that way himself; before a gap Space goes down under him when his finger should, a bright strip on the way is where to let go, and crumbs in the air show how far that takes him. Each is gone once he has done it well
+twice, and comes back after a fall over it (`roll/tells.ts`). Crouched as deep as he can he clicks, and his helmet glints. It wobbles before it falls, so you can save it, and with no key held it rolls out and stands. The way winds up past the deleted games: grey plates, a trail with a wagon in its river
 whose canvas throws you over, a road with a parked car, stunt ramps, the family's luggage and their station wagon, a
 storm, and a tower of boards. A fall is no end: he looks at you, goes, and something silly throws him back up (the ox, a
 stack of tyres, a spring, a mattress, an umbrella, Grandma in her deck chair; inwards it is the junk), and his cheese
@@ -1297,7 +1299,7 @@ only shows the place. A bug the game does not show there is one nobody will find
 Two checks run in Node, at a size too big for the suite. `builds/agree.check.ts` checks that a bug the picture shows is
 the bug the count counts, on every car prototype. `builds/keyboard.check.ts` plays the same with a person-like driver on
 keys and fails when a clean build misses its goal. `roll/roll.check.ts` plays the mouse's three courses as a beginner
-who answers late and fights on while he falls, and as an average player, each also looking away, and as the bot, and prints
+who answers late and fights on while he falls (`roll/signs.check.ts [climbs]`: as somebody who does only what the picture tells him, by the signs of before 2026-12-31 and by today's), and as an average player, each also looking away, and as the bot, and prints
 how they fared; and it lets go of the keys at every place, where nobody may fall. With `bugs`, `pairs` or `feel` behind the
 course and the seeds it plays them with each bug on, with any two, or with the owner's sliders at both ends. The voice meter's bench (`senses/voice/bench/`), the camera's check
 (`senses/camera/check/`) and the face line's reel (`ui/senses/bench/face-reel.mjs`) measure the senses against recorded

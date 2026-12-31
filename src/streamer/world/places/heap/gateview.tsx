@@ -1,30 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Out } from '../../../../ui/audio/synth'
-import { KeyHints, tried } from '../../../roll/hints'
+import { KeyHints } from '../../../roll/hints'
+import { toldNow } from '../../../roll/tells'
 import { live } from '../../../roll/sound'
 import { ClimbOver } from '../../../roll/over'
-import { useHands } from '../../hands'
 import type { Look, Shot, State } from '../../types'
 import { gateOf } from './gate'
 import { seenOf } from './inside'
 import { WayKeys } from './way/WayKeys'
 import './gateview.css'
 
-/** In a window narrower than this, in CSS pixels, nobody plays: it is a small picture of the game. */
-const SMALL = 420
-
 interface Props { s: State; shot: Shot; look: Look; sound?: () => Out | null; talking?: boolean }
 
 export default function GateView({ s, shot, look, sound, talking = false }: Props) {
-  const me = gateOf(s), held = useHands() !== 'keys'
+  const me = gateOf(s)
   useEar(s, sound, talking)
-  // Which key he has used, whoever comes in with one held down too: it counts before the first hint shows.
-  useEffect(() => { if (me?.climb && !s.auto) tried(me.climb, s.input) })
   if (!me?.climb) return me?.glide ? null : <WayKeys s={s} shot={shot} />
-  const seen = seenOf(me.climb)
+  const seen = seenOf(me.climb), tells = toldNow(me.climb)
   return <>
     {seen && <div className="gate-climb"><ClimbOver s={me.climb} {...seen} w={shot.w} h={shot.h} face={look.face} press={look.press} /></div>}
-    <KeyHints s={me.climb} on={!s.auto && !me.climb.menu && (held || shot.w > SMALL)} className="gate-keys" />
+    {seen && tells && <KeyHints s={me.climb} shot={seen.shot} tells={tells} />}
   </>
 }
 

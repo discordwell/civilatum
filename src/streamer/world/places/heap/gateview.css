@@ -3,18 +3,6 @@
   position: absolute;
   inset: 0;
 }
-/* The keys until they were used, in the sky on the right: he rolls on the left, and the streamer's face is below them. */
-.gate-keys {
-  top: 4%;
-  right: 2.5%;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1.2cqh;
-}
-.gate-keys li {
-  padding: 3px 9px 5px;
-  font-size: clamp(12px, 2.5cqh, 15px);
-}
 /* The one that would save him now is down. */
 .way-keys kbd { animation: none }
 .way-keys kbd[data-now='true'] { background: #ffbd17; translate: 0 0.22em; box-shadow: 0 0.06em 0 #b8ab8c, 0 0.06em 0 2px #302035 }

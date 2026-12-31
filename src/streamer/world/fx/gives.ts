@@ -3,10 +3,11 @@ import { heightAt } from '../solid'
 import { flowing } from '../ride/flow'
 import { skidOf } from '../ride/skid'
 import { headway } from '../ride/splat'
-import { fromThunk, nearThunk } from '../ride/leap'
+import { known, TWICE } from '../../roll/knows'
+import { fromThunk, nearThunk, wouldLand } from '../ride/leap'
 import type { Moment, State, V3, Wheel, World } from '../types'
 import { CRUMBS, GIVES, RUNS, type Bit, type Gives } from './floors'
-import { lay, next, pm, puff, rut, throwPiece, type Fx } from './memory'
+import { lay, next, pm, puff, rut, throwPiece, type Fx, type Lands } from './memory'
 
 // What he does to the world, tick by tick: the faster, the harder he brakes, the deeper he lies in a bend, the more of it. Everything has
 // a cause one can see. It is thrown the way a wheel throws it: back and up, and in a bend to the outside.
@@ -297,6 +298,24 @@ function tread(fx: Fx, s: State, r: Wheel, f: Foot, skid: number): void {
   rut(fx, { tick: s.tick, at: add(add(r.at, f.right, edgeAt(r)), f.up, 0.012), side: mul(f.right, half), deep, tint: !soft ? SMEAR : PRESSED, stays: f.floor.stays, cut: far > 1.6 })
 }
 
+/** Metres ahead of him in which there may be a hole, from one look to the next, and how much lower the ground is in one. */
+const HOLE = { far: 11, step: 1.1, deep: 1.1 }
+/** Before a hole in his way, and for somebody who has not learned it yet: where he would come down (landing.ts). */
+function over(w: World, s: State, r: Wheel): Lands | null {
+  const [c, n] = [Math.cos(r.yaw), -Math.sin(r.yaw)], on = (d: number): number => w.solid.under(r.at[0] + c * d, r.at[1] + 1.4 + d * 0.3, r.at[2] + n * d)?.y ?? -Infinity
+  let edge = 0, last = r.at[1]
+  for (let d = HOLE.step; d < HOLE.far && !edge; d += HOLE.step) {
+    const y = on(d)
+    if (y < last - HOLE.deep) edge = d
+    last = Math.max(y, last - HOLE.deep)
+  }
+  if (!edge) return null
+  const { way, down } = wouldLand(w, s, r), at = way.at(-1)
+  if (!at) return null
+  const far = Math.hypot(at[0] - r.at[0], at[2] - r.at[2]), side = 1.25
+  return { way, ahead: [c * 0.5, 0, n * 0.5], side: [-n * side, 0, c * side], over: down && far > edge && at[1] > r.at[1] - 3, full: r.crouch }
+}
+
 /**
  * Crouched, he can see where the gap comes round next: there on the ground lies a bright strip, and he who lets go of Space when he is on it
  * flies. It is laid out from how fast he is now, and stays where it is as he comes to it.
@@ -317,5 +336,5 @@ function mark(fx: Fx, w: World, s: State, r: Wheel, ticks: number): void {
     const [x, z] = [r.at[0] + c * d, r.at[2] + n * d]
     line.push([x, (w.solid.under(x, r.at[1] + 1.2, z)?.y ?? r.at[1]) + 0.02, z])
   }
-  fx.now = { line, side: [-n * 0.72, 0, c * 0.72], best: early / (early + late), much: fx.marked / 12, hot: -to < early ? 1 : clamp(1 - (-to - early) / 0.5) * 0.5 }
+  fx.now = { lands: known.jump < TWICE ? over(w, s, r) : null, line, side: [-n * 0.72, 0, c * 0.72], best: early / (early + late), much: fx.marked / 12, hot: -to < early ? 1 : clamp(1 - (-to - early) / 0.5) * 0.5 }
 }

@@ -38,7 +38,7 @@ export function wornFolder(site: Site): void {
     // Chequered tape along its foot, on both sides of the door.
     for (const a of sides) for (let i = 0; i < 13; i++) for (let j = 0; j < 2; j++) flat(s, page(a * (4.35 + i * 0.235), 0.62 + j * 0.235), 0, 0, 0.1175, 0.1175, (i + j) % 2 ? INK : white, 0.013, STUFF.tape)
     // Whoever leaves reads this.
-    write(s, within(back(-5.7, 5.4, 0.05), turned([0, 0, 0.02], 0)), 'you were 5th', { high: 0.5, colour: INK, wide: 2.6, seed: 9 })
+    write(s, within(back(-5.7, 5.4, 0.05), turned([0, 0, 0.02], 0)), 'still racing', { high: 0.5, colour: INK, wide: 2.6, seed: 9 })
     write(s, within(back(5.75, 2.3, -0.06), turned([0, 0, 0.02], 0)), 'no refunds for cones', { high: 0.4, colour: RED, wide: 2.6, seed: 10 })
     for (const [x, y, turn, l] of [[6.3, 7.4, 0.8, 1.1], [-6.6, 7.9, -0.7, 1], [-4.9, 1.5, 0.3, 0.9]] as const) flat(s, page(x, y, turn), 0, 0, l, 0.2, TAPE, 0.016, STUFF.tape)
   }, { seen: 75 })

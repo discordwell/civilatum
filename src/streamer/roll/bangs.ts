@@ -93,6 +93,11 @@ export function play(o: Out, t: number, s: State, { kind, weight, power }: Momen
       for (const [i, m] of [79, 84, 88].entries())
         mallet(o, { t: t + 0.05 + i * 0.05, f: mtof(m), peak: 0.05, d: 0.3, send: 0.2 })
       return
+    case 'cocked':
+      // A latch that catches, and the light on the helmet.
+      noise(o, { t, a: 0.001, d: 0.018, peak: 0.2, bp: 2600, q: 1.4 })
+      tone(o, { t, f: 1250, to: 820, glide: 0.02, type: 'square', a: 0.001, d: 0.03, peak: 0.05 })
+      return void mallet(o, { t: t + 0.03, f: mtof(96), peak: 0.045, d: 0.22, send: 0.2 })
     case 'land':
       if (s.fall) return (CATCH[s.fall.by] ?? ((o: Out, t: number) => thunk(o, t, 0.8)))(o, t)
       tone(o, { t, f: 150, to: 58, glide: 0.06, a: 0.001, d: 0.14, peak: 0.22 * k })
