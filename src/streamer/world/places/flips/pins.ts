@@ -35,6 +35,8 @@ export interface PinsState {
   last: number
   /** He has hit one himself since all ten stood. */
   his?: boolean
+  /** The fastest he has been in the last few ticks. */
+  came?: { v: V3; tick: number }
   late: { i: number; at: number } | null
   /** Hit hard, the blow runs through all of them from here, and lifts one after the other. `spares` are those it forgets: the harder it was, the fewer. */
   blow: { at: number; x: number; z: number; v: V3; spares: number[] } | null
@@ -71,7 +73,9 @@ export const pinsActor: Actor<PinsState> = {
   begin: NEW,
   step(me, s, w) {
     const him = s.fall?.him.at ?? s.ride.at
-    const v = moves(s)
+    // As fast as he came: the first pin has taken half of it before anybody asks.
+    const now = moves(s), kept = me.came && s.tick - me.came.tick < 9 && Math.hypot(...me.came.v) > Math.hypot(...now), v = kept ? me.came!.v : now
+    if (!kept) me.came = { v: now, tick: s.tick }
     for (const l of s.loose) {
       if (w.loose[l.i].kind !== BIGPIN || me.hit[l.i] !== undefined || me.hops?.i === l.i || me.late?.i === l.i || l.quiet >= 16) continue
       if (Math.hypot(...l.v) < 1.6) continue

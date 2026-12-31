@@ -8,6 +8,7 @@ import { create, eyeOf, step } from '../../ride'
 import type { Eye, Input, State, V3 } from '../../types'
 import { LINE } from './gate'
 import { LAP, trackAt, trackNear } from './line'
+import { PLANKS, plankAt } from './jetty'
 import { pitOf } from './pit'
 import { SIZES } from './racerdraw'
 import { frameOf, racersOf } from './racers'
@@ -138,4 +139,30 @@ it('races round him and not between him and the eye, and it is over on the line'
   // It was 20 s in one go.
   expect(worst / 60).toBeLessThan(4)
   expect(hid / all).toBeLessThan(0.15)
+})
+
+// Regression (a stranger, 2026-12-31): three times at the bridge that is CLOSED, and once in the water beside it.
+it('carries whoever goes for the closed bridge over the hole in it, with nothing but W', () => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: { at: trackAt(334, -3).at, yaw: Math.atan2(trackAt(334, -3).at[2] - plankAt(3)[2], plankAt(3)[0] - trackAt(334, -3).at[0]) } })
+  const over = plankAt(PLANKS - 1)
+  let there = false
+  for (let i = 0; i < 60 * 16 && !there; i++) {
+    step(w, s, { drive: 1 })
+    there = !s.fall && s.ride.at[1] > 3.5 && Math.hypot(s.ride.at[0] - over[0], s.ride.at[2] - over[2]) < 4
+  }
+  expect(there).toBe(true)
+  expect(s.moments.filter((m) => m.kind === 'fall')).toEqual([])
+})
+// The hook has his hat out of State.hats for two seconds: it has to come back, whatever he does meanwhile.
+it('gives back the hat that the hook takes, also when he lies in the road by then', () => {
+  for (const falls of [false, true]) {
+    const p = trackAt(436, 1), s = create(w, { seed: 1, ride: 'wheel', at: p, found: ['box', 'anvil'] })
+    let gone = 0
+    for (let i = 0; i < 60 * 14; i++) {
+      step(w, s, { drive: 1, lean: falls && gone ? 1 : 0 })
+      if (s.hats.length === 1) gone++
+    }
+    expect(gone).toBeGreaterThan(60)
+    expect(s.hats).toEqual(['box', 'anvil'])
+  }
 })

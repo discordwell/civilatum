@@ -3,7 +3,8 @@ import { buildNow, MAPS } from '../../index'
 import { create, eyeOf, step } from '../../ride'
 import { canvas, TOP } from './canvas'
 import type { IslandJury } from './jury'
-import { F, GATE, SEESAW } from './plan'
+import type { State } from '../../types'
+import { CANNON, F, GATE, LOOP, PINS_LATER, SEESAW } from './plan'
 import { SPOT, type SkyCarState } from './sky-car'
 
 const w = buildNow(MAPS.flips)
@@ -67,4 +68,29 @@ it('lands soon after he has come in along the road, whatever it was doing, and l
     for (const hop of hops) for (const tick of [1, 160]) expect(hop.split(' ')).toContain(String(tick))
   }
   expect(whole).toBeGreaterThan(1)
+})
+
+// Regression (a stranger, 2026-12-31): "three toys I wanted (loop, pins, cannon), not one worked for me". The loop wanted ten metres a second, and he rolls eight; the cannon only had a door at its back.
+it('takes whoever looks at the loop, the cannon or the pins and rolls on', () => {
+  const at = (x: number, z: number, to: readonly [number, number]): State => create(w, { seed: 2, ride: 'wheel', at: { at: [x, F, z], yaw: Math.atan2(z - to[1], to[0] - x) } })
+  const rolls = (s: State, until: () => boolean): boolean => {
+    for (let i = 0; i < 600 && !until(); i++) step(w, s, { drive: 1 })
+    return until()
+  }
+  for (const [x, z] of [[176, -170], [168, -190.5], [226, -182]] as const) {
+    const s = at(x, z, [LOOP.x, (LOOP.z0 + LOOP.z1) / 2])
+    expect(rolls(s, () => s.rail?.id === 'flips.loop'), `the loop, from ${x}, ${z}`).toBe(true)
+  }
+  const s = at(224, -156, [CANNON.x, CANNON.z])
+  expect(rolls(s, () => s.held === 'flips.cannon')).toBe(true)
+})
+// Whatever had knocked one pin over before him, the bucket or the wave of the car, had taken the strike away from him (2026-12-31).
+it('says strike for his own first pin, whether or not one lies there already', () => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: { at: [PINS_LATER.x - 14, F, PINS_LATER.z], yaw: 0 } })
+  step(w, s, {})
+  // The outermost of the last row.
+  const i = w.loose.reduce((last, l, k) => (l.kind.id === 'bigpin' ? k : last), -1), { at, q } = w.loose[i]!
+  s.loose.push({ i, at, q, v: [5, 2, 0], w: [0, 0, 0], quiet: 0 })
+  for (let k = 0; k < 300 && !s.moments.some((m) => m.kind === 'strike' && m.weight >= 4); k++) step(w, s, { drive: 1 })
+  expect(s.moments.some((m) => m.kind === 'strike' && m.weight >= 4)).toBe(true)
 })
