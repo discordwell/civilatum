@@ -18,7 +18,7 @@ import { lowHook } from './hook'
 import { arrives } from './arrive'
 import { buildPit } from './pit'
 import { buildJetty, PLANKS, plankAt } from './jetty'
-import { keeper } from './keeper'
+import { starter } from './keeper'
 import { GRID, paintRoad, ZEBRA } from './marks'
 import { closeJetty } from './planks'
 import { throughCone, underBridge, underJump, VIEW } from './eyes'
@@ -97,7 +97,7 @@ export const rallyPlace = ({ race = false, back = false, who }: RallyIs = {}): P
     site.actor(racers)
     site.actor(shadows((s) => [...(racersOf(s)?.all ?? []).map((r) => ({ who: r.who, f: frameOf(r) })), ...(s.fall ? [] : [{ who: 'mouse' as const, f: turned(s.ride.at, s.ride.yaw) }])]))
     site.actor(popper)
-    site.actor(keeper)
+    starter(site)
     motherStands(site)
     young(site)
     yield

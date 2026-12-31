@@ -166,3 +166,18 @@ it('gives back the hat that the hook takes, also when he lies in the road by the
     expect(s.hats).toEqual(['box', 'anvil'])
   }
 })
+
+// Regression (an art director's picture 30, 2026-12-31): one of the three cones the duck pushes off the beam stood in the middle of his cheese. They were only drawn.
+it('has no cone in his cheese, neither when he rolls into one of the start nor when he stands where one lies', () => {
+  const s = create(w, { seed: 1, ride: 'wheel', at: trackAt(LINE - 20, 2.5) }), i = w.loose.findIndex(({ kind }) => kind.id === 'rally.light')
+  const lies = (): V3 => s.loose.find((l) => l.i === i)?.at ?? w.loose[i]!.at
+  expect(lies()[1]).toBeGreaterThan(trackAt(LINE).at[1] + 7)
+  for (let t = 0; t < 400; t++) step(w, s, t < 100 ? rolls(s) : {})
+  expect(lies()[1], 'it has been pushed off the beam').toBeLessThan(trackAt(LINE).at[1] + 1.2)
+  const r = s.ride
+  if (r.kind !== 'wheel') throw new Error('He sits on a cheese')
+  Object.assign(r, { at: [lies()[0], trackAt(LINE).at[1], lies()[2]], v: 0, side: 0 })
+  for (let t = 0; t < 90; t++) step(w, s, {})
+  const d = sub(lies(), r.at), aside = Math.abs(d[0] * Math.sin(r.yaw) + d[2] * Math.cos(r.yaw)), along = Math.abs(d[0] * Math.cos(r.yaw) - d[2] * Math.sin(r.yaw))
+  expect(aside > 0.75 || along > r.radius + 0.3, `${aside.toFixed(2)} beside him, ${along.toFixed(2)} before him`).toBe(true)
+})

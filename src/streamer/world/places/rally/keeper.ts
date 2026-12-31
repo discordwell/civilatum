@@ -1,11 +1,12 @@
-import { turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
-import { cone } from '../../../roll/props/road'
+import { add, mul, turned, within, type Frame, type Sink } from '../../../deadwatch/ending/mesh'
 import { block, box, white } from '../../cast/paint'
 import { duck } from '../../cast'
 import { lives, type Live } from '../../cast/craft/alive'
 import { clamp, mix } from '../../land/noise'
 import { INK, write } from '../../signs'
-import { STUFF, type Actor, type State } from '../../types'
+import { home, loosen } from '../../ride/loose'
+import { STUFF, type Actor, type LooseKind, type Site, type State, type World } from '../../types'
+import { RALLY_CONE } from './cones'
 import { BEAM, FINISH, LINE, sheet } from './gate'
 import { LAP, trackNear } from './line'
 import { FALLS, PUSHED } from './race'
@@ -14,26 +15,18 @@ import { placeOf, racersOf } from './racers'
 // The duck on the beam. The lights were not ready, so it starts a race by pushing three cones off, one after the other. Beside
 // it hangs the board that has counted the laps since the game was deleted.
 
-/** Where the three cones stand on the beam, to the right of its middle, and how large they are. */
-export const LIGHTS = [-3.2, 0.2, 3.6] as const
-export const LIGHT = 0.95
-const G = 16
+/** Where the three cones stand on the beam, to the right of its middle. They are things like all others: whoever comes by rolls into them, and they fly. As long as they were only drawn, one of them had stood in the middle
+ * of his cheese (an art director's picture 30, 2026-12-31). */
+const LIGHTS = [-3.2, 0.2, 3.6] as const
+const LIGHT: LooseKind = { ...RALLY_CONE, id: 'rally.light' }
+/** How the duck pushes one: metres a second against the way one drives, and down, so that it is on the road when it is counted; and it turns over on its way. */
+const PUSH = 1.5, DOWN = 4, OVER = 7.4
+/** So far away nobody sees one of them stand up there again. */
+const UNSEEN = 45
 
-/** How far the keeper has come with a start: ticks of the count, below 0 when there is none. */
-export function drawKeeper(s: Sink, count: number, look: number, t: number, live?: Live): void {
+/** The duck itself. `count`: how far it has come with a start, in ticks, below 0 when there is none. */
+function drawKeeper(s: Sink, count: number, look: number, t: number, live?: Live): void {
   const at = (x: number, y: number, z: number, g: Frame = turned([0, 0, 0], 0)): Frame => within(FINISH, { ...g, o: [x, y, z] })
-  for (const [i, z] of LIGHTS.entries()) {
-    const gone = count < 0 ? -1 : (count - PUSHED[i]) / 60
-    if (gone <= 0) {
-      cone(s, at(0, BEAM.top, z), LIGHT)
-      continue
-    }
-    // Off the edge, turning over once, onto the road; there it hops and stays.
-    const y = Math.max(0.42, BEAM.top - 0.5 * G * gone ** 2)
-    const down = gone - FALLS / 60, roll = Math.min(gone * 7.4, 6.7)
-    const hop = down > 0 && down < 0.42 ? 1.1 * 4 * (down / 0.42) * (1 - down / 0.42) : 0
-    cone(s, at(-0.6 - Math.min(gone, 1.3) * 1.5, y + hop, z, turned([0, 0, 0], i * 0.6, 0, roll)), LIGHT)
-  }
   // It walks up to the next one, and leans into it.
   let z = -5.4
   let push = 0
@@ -48,10 +41,36 @@ export function drawKeeper(s: Sink, count: number, look: number, t: number, live
     { style: 0, look: 0, nod: push * 0.5, flap: push * 0.6, live })
 }
 
-export const keeper: Actor<{ look: number }> = {
+const lights = new WeakMap<World, number[]>()
+function lightsOf(w: World): number[] {
+  let all = lights.get(w)
+  if (!all) lights.set(w, all = w.loose.flatMap(({ kind }, i) => (kind === LIGHT ? [i] : [])))
+  return all
+}
+/** One after the other goes off the beam, and when the race is over they stand up there again. */
+function pushes(me: KeeperMe, s: State, w: World): void {
+  const r = racersOf(s)?.race
+  if (!r) return
+  const all = lightsOf(w), t = r.is === 'count' ? s.tick - r.since : -1
+  // A new start, or none any more: behind his back they are put up again, and at the start whoever is there or not.
+  if (me.off && (t === 0 || (r.is === 'none' && Math.hypot(s.ride.at[0] - FINISH.o[0], s.ride.at[2] - FINISH.o[2]) > UNSEEN))) {
+    for (const i of all) home(s, i)
+    me.off = 0
+  }
+  const next = all[me.off]
+  if (next === undefined || t < PUSHED[me.off]!) return
+  const { x, z } = FINISH, { at, q } = w.loose[next]!
+  loosen(w, s, next, { at: add(at, x, -BEAM.deep - 0.1), q, v: add(mul(x, -PUSH), [0, -DOWN, 0]), w: mul(z, OVER) })
+  me.off++
+}
+
+/** `off`: so many of the cones it has pushed. */
+interface KeeperMe { look: number; off: number }
+const keeper: Actor<KeeperMe> = {
   id: 'rally.keeper', at: FINISH.o, wakes: 130, seen: 230,
-  begin: () => ({ look: 0 }),
-  step(me, s) {
+  begin: () => ({ look: 0, off: 0 }),
+  step(me, s, w) {
+    pushes(me, s, w)
     // It looks after whoever drives through below.
     const all = racersOf(s)?.all ?? []
     let best: { off: number; d: number } = { off: 0, d: 30 }
@@ -96,4 +115,13 @@ function board(s: Sink, text: string, far: number): void {
   block(s, at(0), [0.09, 0.52, 2.45], INK, 0.05, STUFF.card)
   for (const z of [-1.6, 1.6]) box(s, within(at(0.12), turned([0, -0.2, z], 0)), [0.05, 0.6, 0.07], [0.6, 0.36, 0.22], STUFF.wood)
   write(s, sheet(at(-0.1), -1), text, { high: 0.64, colour: white, wobble: 0.5, seed: 11, far: far > 110 ? 2 : far > 45 ? 1 : 0 })
+}
+
+/** The duck on its beam, and its three cones. */
+export function starter(site: Site): void {
+  for (const z of LIGHTS) {
+    const { o } = within(FINISH, turned([0, BEAM.top, z], 0))
+    site.loose(LIGHT, o[0], o[2], { y: o[1] + LIGHT.half[1], abs: true, yaw: z })
+  }
+  site.actor(keeper)
 }

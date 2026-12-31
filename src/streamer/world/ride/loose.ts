@@ -255,7 +255,8 @@ function heap(w: World, s: State, movers: readonly Shover[], stands: readonly Ne
   while (queue.length) {
     const a = queue.pop()!
     const fresh = a >= still
-    const moves = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2]) >= 0.9
+    // What stands in him or in his cheese has to get out, also while he stands: he had got up again right where a cone was.
+    const moves = Math.hypot(V[a * 3], V[a * 3 + 1], V[a * 3 + 2]) >= 0.9 || movers[a]?.his
     if (!moves && !fresh) continue
     for (let b = still; b < slots; b++) {
       if (!sleeps[b] || apart(a, b, 0.05)) continue
