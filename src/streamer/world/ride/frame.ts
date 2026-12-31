@@ -7,9 +7,9 @@ import { DT, clamp, wrap } from './tuning'
 // ride/eye.check.ts framed measures it.
 
 /** Parts of the picture's height. */
-export const FRAME = { least: 0.36, most: 0.565, /** Under his foot, and over his ears. */ foot: 0.06, ears: 0.045, /** Small he is only for a moment. */ small: 0.3 }
+export const FRAME = { least: 0.36, most: 0.55, /** Under his foot, and over his ears. */ foot: 0.06, ears: 0.045, /** Small he is only for a moment. */ small: 0.3 }
 /** From the ground to the tips of his ears, and to the crown of his helmet, on which all the rest sits; and so much nearer to the eye than its middle the rim of the wheel is. */
-const EARS = 3.95, CROWN = 3.32, RIM = 0.3
+const EARS = 3.95, CROWN = 3.55, RIM = 0.3
 /** Seconds in which it makes most of the room for whoever has got on. */
 const SOON = 0.2
 /** No lens opens farther than this, or he is drawn out at the side of the picture; and none is narrower. */
@@ -73,7 +73,7 @@ export function whole(e: Eye, s: State): Eye {
   return looks === a.looks ? e : { ...e, aim: [e.aim[0], e.at[1] + Math.tan(looks) * a.flat, e.aim[2]] }
 }
 /** In an upright window he may be smaller, or one saw nothing of the way; in the small one on the desk he is larger. */
-export const leastOf = (shape: number): number => FRAME.least * mix(0.78, 1, clamp((shape - 0.8) / 0.5)) * (shape > 1.3 && shape < 1.6 ? 1.18 : 1)
+export const leastOf = (shape: number): number => FRAME.least * mix(0.86, 1, clamp((shape - 0.8) / 0.5)) * (shape > 1.3 && shape < 1.6 ? 1.18 : 1)
 /** The lens closes until he takes so much of it, `u` of the way, and turns with him: he stays where he was in the picture. */
 export function closes(e: Eye, s: State, least: number, u: number): Eye {
   const wide = mix(e.wide, widthFor(e, s, least, 9), u)

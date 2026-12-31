@@ -48,7 +48,7 @@ interface Stand {
   tilt: number
 }
 const STANDS = {
-  rolls: { back: 6.5, up: 0.7, wide: 1.05, round: 0.1, over: 0.45, left: 0.24, leans: 0.15, tilt: 0.09 },
+  rolls: { back: 6.4, up: 0.7, wide: 1.05, round: 0.1, over: 0.45, left: 0.24, leans: 0.15, tilt: 0.09 },
   /** He stands about: a longer lens, and more of his cheek. */
   waits: { back: 7.2, up: 0.5, wide: 0.95, round: 0.22, over: 0.5, left: 0.24, leans: 0.15, tilt: 0.09 },
   fast: { back: 7.7, up: 0.35, wide: 1.2, round: 0.12, over: 0.4, left: 0.22, leans: 0.15, tilt: 0.09 },
