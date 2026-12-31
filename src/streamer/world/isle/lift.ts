@@ -452,6 +452,14 @@ export function lift(l: Lift): LiftActor {
           Object.assign(me, { at: home(w), falls: [], auto: false })
           return go(me, s, 'waits')
         }
+        // Everybody comes together somewhere (games/alp). Who is far off and out of sight is there already.
+        const called = s.called?.[l.id]
+        if (called) {
+          if (flat(me.at, called.at) > 30 && flat(me.at, r.at) > 60) me.at = called.at
+          if (flat(me.at, called.at) > 0.3) return walk(me, w, called.at, T.walks)
+          me.v = [0, 0, 0]
+          return void (me.yaw += turn(called.yaw - me.yaw) * 0.08)
+        }
         if (l.lives?.(me, s, w)) return
         // He is in it, and it takes him along on its feet.
         const goes = l.moves?.(s)

@@ -1,7 +1,9 @@
 // What a day leaves behind: chat remembers the biggest things it saw, and opens the next stream with them.
 import { MORNING_CHAT } from '../../../content/chat'
+import { AFTER_FIRST_MORNING, AFTER_MORNING } from '../../../content/after'
 import type { NewsKind } from '../../../content/chat'
 import { buildOfTier } from '../../../builds'
+import { afterwards } from '../../afterwards'
 import type { GameState } from '../../types'
 import type { AudienceEvent } from '../audience/types'
 import { echo } from './feed'
@@ -41,12 +43,14 @@ export function note(s: GameState, m: Extract<AudienceEvent, { type: 'audience/m
 
 /** The first lines of a later day are about the one before: about the day chat walked out, all of them. */
 export function goodMorning(s: GameState): void {
+  if (afterwards(s)) echo(s, s.clock.day === s.shop.from ? AFTER_FIRST_MORNING : AFTER_MORNING, s.clock.day === s.shop.from ? 8 : 2, { delay: CHAT.morningDelay })
+  if (s.clock.day === s.shop.from) return
   const [top, next] = [...s.chat.morning].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
   const tell = (kind: NewsKind, n: number, x = { n: 0, name: '' }): void => {
     const vars = { amount: x.n, n: x.n, build: x.name, guest: x.name }
     echo(s, MORNING_CHAT[kind], n, { vars, delay: CHAT.morningDelay })
   }
-  if (!top) return tell('nothing', 3)
+  if (!top) return tell('nothing', afterwards(s) ? 1 : 3)
   const alone = top.kind === 'left' || !next
   tell(top.kind, alone ? 4 : 3, top)
   if (!alone) tell(next.kind, 1, next)

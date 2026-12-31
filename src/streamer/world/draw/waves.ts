@@ -144,6 +144,9 @@ void main(){
   body=mix(top,vec3(.05,.03,.1),.4); 
 #elif AS_SUNSET
   body=mix(vec3(.32,.07,.16),vec3(.05,.03,.16),smoothstep(1.,7.,d));
+#elif AS_ALP
+  // Melted snow: clear, a breath of green in it, and dark where it is deep.
+  body=mix(vec3(.05,.17,.15),vec3(.014,.06,.066),smoothstep(.6,5.,d));
 #endif
   body*=light_*1.25;
 #ifdef BAY
@@ -190,6 +193,9 @@ void main(){
   vec2 along_=fast>.02?F/fast:vec2(1.,0.);
   vec2 s=vec2(dot(P.xz,along_)-time*fast,dot(P.xz,vec2(-along_.y,along_.x)));
   float streak=fast>.02?smoothstep(.62,1.,blots(s*vec2(.04,.27)).b*.75+.25*lace)*.5*(1.-smoothstep(20.,90.,far)*.7):0.;
+#if AS_ALP
+  streak*=.3;
+#endif
   white=max(white,max(crest,streak));
   white=max(white,wet_*smoothstep(.35,.9,ring*1.6+.6*(lace-.5))*.8);
   if(foams>0.&&r_<${FOAMS_WITHIN}.) white=max(white,foamed(P.xz+lean*.5,lace));

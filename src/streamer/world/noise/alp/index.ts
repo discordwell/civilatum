@@ -3,6 +3,8 @@ import { rise } from '../../land/noise'
 import type { Moment, State } from '../../types'
 import type { Mixer } from '../mixer'
 import type { Heard, Memory } from '../moments'
+import { FAR, sound, type SoundId } from '../sounds'
+import { squeak } from '../words'
 import { alpAir } from './air'
 import { bed, BED_IDS } from './beds'
 import { bell, clank, great } from './bells'
@@ -17,32 +19,65 @@ export { groundUnder } from './ground'
 export { placed } from './where'
 export const ALP_FLOOR_IDS = Object.keys(ALP_FLOORS) as AlpFloor[]
 
-type Part = readonly [who: AlpVoice, gain?: number, rate?: number, after?: number]
-/** Words of the places and of who lives there that are more than one voice, or another one (../kinds.ts has those of the island, and they hold here too). A voice of cast.ts needs no line. */
+type Part = readonly [who: AlpVoice | SoundId, gain?: number, rate?: number, after?: number]
+/** What the places and whoever lives there say, by their own words, and what one hears then: voices of cast.ts, or anything with a name on the island (../sounds.ts). A word that is itself a voice needs no line; unheard.check.ts finds those that nobody hears. */
 const WORDS: Readonly<Record<string, readonly Part[]>> = {
-  // A dandelion clock: one breath, and a hundred parachutes.
-  puffs: [['parachutes'], ['leaves', 0.35, 1.3, 0.02]],
+  // ---- the hens (folk/hens.ts, folk/chicks.ts): they ask with one eye and with the other, and they are heavy
+  'hen-wonders': [['cluck', 0.9], ['cluck', 0.7, 1.05, 0.31]], 'hen-shrieks': [['bucks', 1.1, 1.14], ['flight', 0.8, 1.2, 0.25]], 'hen-chases': [['bucks', 1.2], ['flight', 0.7, 1.3, 0.4], ['cluck', 0.9, 1.15, 1.7]], 'hen-has-him': [['cluck', 1.2, 0.8], ['croons', 1.3, 0.9, 0.35]],
+  'hen-runs': [['cluck', 0.8, 1.2], ['cluck', 0.7, 1.26, 0.2]], 'hen-steps': [['apple', 0.3, 0.7]], 'hen-stamps': [['apple', 1, 0.6], ['sack', 0.4, 0.6]], 'hen-pecks': [['plank', 0.5, 0.75], ['apple', 0.7, 0.8, 0.01]], 'hen-scratches': [['leaves', 0.7, 1.7], ['leaves', 0.6, 1.9, 0.2]],
+  'cock-crows': [['cock']], 'chick-peeps': [['chick']], 'chick-falls': [['chick', 1.1, 1.25], ['leaves', 0.3, 2, 0.03], ['chick', 0.8, 0.9, 0.2]],
+  // ---- the cat, who does nothing, and Greg, who does it slowly
+  'cat-purrs': [['purrs']], 'cat-eye': [['mrr']], 'cat-ear': [['flap', 0.1, 2.4]], swallows: [['gulp', 0.5, 0.55]], swish: [['whoosh', 0.7, 0.6], ['apple', 0.5, 0.75, 0.32]], 'warm-back': [['groans', 0.7]], moo: [['groans', 1.2, 1.1]],
+  // ---- the small ones
+  'frog-hops': [['frog', 0.5, 1.2], ['flap', 0.3, 1.8, 0.03]], 'frog-lands': [['plop', 0.6, 0.8], ['frog', 0.8, 1, 0.45]], ouch: [['snuffles', 1.2, 1.3], ['oof', 0.3, 1.7]], 'marmot-whistles': [['marmot'], ['marmot', 0.8, 0.99, 0.34]], whistle: [['marmot'], ['marmot', 0.8, 0.99, 0.34], ['marmot', 0.7, 1.01, 0.66]],
+  'jackdaw-wings': [['flight', 1.2], ['jackdaw', 0.9, 1, 0.5]], 'jackdaw-sets-down': [['flight', 0.7, 1.3], ['apple', 0.5, 0.9], ['jackdaw', 0.8, 0.94, 0.9]], nestlings: [['swallow', 1.3, 1.25], ['swallow', 1.1, 1.38, 0.12]], schnarr: [['grasshopper', 1.3]], noses: [['snuffles']], trout: [['water', 0.25, 1.5]], ants: [['leaves', 0.3, 2.6]],
+  lark: [['lark'], ['lark', 0.9, 1.03, 0.36], ['lark', 0.95, 0.97, 0.71], ['lark', 0.8, 1.05, 1.06]],
+  // ---- meadow: a dandelion clock is one breath and a hundred parachutes; forty of them are a storm of light; and one takes him along
+  puffs: [['parachutes'], ['leaves', 0.35, 1.3, 0.02]], clocks: [['parachutes', 1.4, 0.7], ['parachutes', 1.2, 0.84, 0.3], ['parachutes', 1.2, 1, 0.7], ['gust', 0.6, 1.4]], lofted: [['flight', 0.6, 0.8], ['gust', 0.9, 0.9], ['whee', 0.45, 1.1, 0.3]], silk: [['flap', 0.35, 1.6]], hayed: [['leaves', 0.7, 0.8]], rake: [['plank', 0.9, 0.7], ['spring', 0.3, 0.7, 0.02]],
+  // ---- tree
+  'swing-on': [['creak', 0.7, 0.55], ['plank', 0.5, 0.7]], 'swing-off': [['gust', 0.8, 1.5], ['creak', 0.4, 0.8]], 'swing-end': [['creak', 0.6, 0.48]], 'twig-bends': [['creak', 0.6, 0.8], ['leaves', 0.8]], 'twig-throws': [['whoosh', 1.2, 0.9], ['leaves', 1.4, 0.9], ['apple', 0.7, 1, 0.7]], basket: [['leaves', 0.8, 0.8], ['creak', 0.5, 1.2, 0.05]],
+  pours: [['apple', 1.2, 0.95], ['apple', 1, 1.05, 0.09], ['apple', 1.1, 0.9, 0.17], ['apple', 0.9, 1.1, 0.31], ['apple', 0.8, 1, 0.5], ['apple', 0.6, 1.08, 0.78]],
+  // ---- yard and hut
+  opens: [['hinge', 1.1]], canRoll: [['churn', 0.6]], hoist: [['churn', 0.4, 1.4], ['creak', 0.8, 0.6, 0.05]], leaf: [['leaves', 0.6, 1.2]], fling: [['gust', 0.7, 1.6], ['water', 0.7, 1.1]], rises: [['water', 0.6, 0.8]], home: [['relieved', 0.8]],
+  // ---- the round: roots under the wheel, each a little higher than the last; the gate, and its stone on a chain; a tin mug on a nail; a mole; and what an ox has left
+  'alp-root0': [['stamp', 1, 1.25], ['sack', 0.3, 0.8]], 'alp-root1': [['stamp', 1, 1.48], ['sack', 0.3, 0.9]], 'alp-root2': [['stamp', 1, 1.86], ['sack', 0.25, 1]],
+  'alp-gate-opens': [['hinge', 0.7, 1.35]], 'alp-gate-shuts': [['hinge', 0.4, 1.7], ['plank', 1.1, 0.6, 0.5], ['churn', 0.2, 2.2, 0.52], ['plank', 0.5, 0.66, 0.72], ['plank', 0.25, 0.7, 0.88]], 'alp-mug': [['churn', 0.4, 3.1], ['can', 0.4, 1.5]], 'alp-heaves': [['crump', 0.35, 0.7], ['snuffles', 0.8, 1, 0.3]], 'alp-pat': [['sack', 0.8, 0.6], ['gulp', 0.5, 0.8, 0.02]],
+  // ---- wood and rocks
+  web: [['thread', 1.6], ['thread', 1.2, 0.75, 0.06]], dew: [['icicle', 0.6, 1.5], ['icicle', 0.5, 1.7, 0.07], ['icicle', 0.5, 1.3, 0.16], ['icicle', 0.4, 1.9, 0.24]], mushroom: [['sack', 0.9, 1.3], ['plop', 0.7, 0.55, 0.01]], larch: [['creak', 0.9, 0.5], ['leaves', 0.7, 0.9]], lets: [['whoosh', 1.2, 0.9], ['leaves', 1, 1]],
+  hum: [['wire']], hums: [['wire', 1.1]], leap: [['whoosh', 1.3, 0.8]],
+  // ---- the evening: a lamp far off is one small bell; somebody is home, and there is no fanfare and nobody claps
+  lamp: [], great: [], won: [], out: [], 'lift-lost': [],
+}
+/** Small bells, struck softly, by their number in the chord: seconds after the moment, how loud. */
+const CHIMES: Readonly<Record<string, readonly (readonly [note: number, after: number, gain: number])[]>> = {
+  lamp: [[7, 0, 0.4]], 'lift-home': [[3, 0.1, 0.8], [5, 0.24, 0.75], [6, 0.38, 0.7], [8, 0.52, 0.65]],
 }
 /** What a moment sounds like that only the alp knows; null: the island knows it too, or nobody. */
 export function alpHeard(m: Moment, mem: Memory): Heard[] | null {
-  const parts: readonly Part[] | undefined = WORDS[m.kind] ?? (m.kind in VOICES ? [[m.kind as AlpVoice]] : m.what && m.kind === 'sound' && m.what in VOICES ? [[m.what as AlpVoice]] : undefined)
-  if (!parts) return null
-  const k = 0.55 + 0.45 * Math.min(1, m.power || 1), take = mem.take++
-  return parts.map(([who, gain = 1, rate, after]): Heard => ({ w: voice(who, take), kind: 'knock', gain: gain * k, rate, after, far: VOICES[who].far, echo: VOICES[who].far > 0.4 ? 0.35 : 0, send: 0.12, weight: 0.8 + 0.4 * m.weight }))
+  const parts: readonly Part[] | undefined = WORDS[m.kind] ?? (m.kind in VOICES ? [[m.kind as AlpVoice]] : undefined), chimes = CHIMES[m.kind]
+  if (!parts && !chimes) return null
+  const k = 0.5 + 0.5 * Math.min(1, m.power || 1), take = mem.take++, weight = 0.8 + 0.4 * m.weight
+  const said = (parts ?? []).flatMap(([who, gain = 1, rate, after], i): Heard[] => {
+    // Two of the same in one word are never the same.
+    const own = who in VOICES ? VOICES[who as AlpVoice] : null, w = own ? voice(who as AlpVoice, take + i * 5) : sound(who, take + i, m.power || 1), far = own?.far ?? FAR[who] ?? 0
+    return w ? [{ w, kind: 'knock', gain: gain * k, rate, after, far, echo: far > 0.4 ? 0.35 : 0, send: 0.12, weight }] : []
+  })
+  return [...said, ...(chimes ?? []).map(([n, after, gain]): Heard => ({ w: bell(n, true), kind: 'bell', gain, after, far: 0.6, send: 0.5, echo: 0.4, weight })), ...(m.kind === 'lift-home' ? [{ w: squeak('happy', take), kind: 'mouth' as const, gain: 0.8, after: 0.85, weight: 2 }] : [])]
 }
 
-/** How loud a bell is: struck by the wind, rung by another one, rung by him (the weight of its moment). */
-const RUNG = [0.3, 0.3, 0.36, 0.62] as const
+/** How loud a bell is: rung by him; by itself, when the great one has rung and all of them answer; struck by the wind. */
+const RUNG: Readonly<Record<string, number>> = { bell: 0.62, 'bell-answers': 0.42, 'bell-wind': 0.75 }
 /** For so many seconds after the great bell the wind holds its breath, and so long it takes to come back. */
 const HUSHED = { sec: 3.2, back: 2.4 } as const
 
 export function alpEar(mx: Mixer) {
   return {
     air: alpAir(mx),
+    RUNG,
     /** `say(s, 'bell', weight, at, note, id)`, as alp/bells.ts does it. True: it was the great one. */
     ring(m: Moment, p: Placed, t: number): boolean {
-      const all = m.what === 'great', w = all ? great() : bell(m.power, m.weight < 2)
-      mx.play(w, t + p.late, { kind: 'bell', gain: (all ? 0.95 : RUNG[Math.min(3, m.weight)]!) * p.gain, pan: 0.7 * p.pan, low: p.low, send: 0.3 + Math.min(0.5, p.far / 200), echo: all ? 0.75 : 0.9, weight: (all ? 9 : 1) + m.weight })
+      const all = m.what === 'great', w = all ? great() : bell(m.power, m.kind === 'bell-wind')
+      mx.play(w, t + p.late, { kind: 'bell', gain: (all ? 0.95 : RUNG[m.kind]!) * p.gain, pan: 0.7 * p.pan, low: p.low, send: 0.3 + Math.min(0.5, p.far / 200), echo: all ? 0.75 : 0.9, weight: (all ? 9 : 1) + m.weight })
       if (all) {
         mx.buses.air.gain.setTargetAtTime(0.05, t, 0.09)
         mx.buses.air.gain.setTargetAtTime(1, t + HUSHED.sec, HUSHED.back)

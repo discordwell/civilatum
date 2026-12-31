@@ -28,8 +28,6 @@ const KINDS: Record<string, readonly Part[]> = {
   slip: [['peep', 0.7, 1.3], ['creak', 0.6, 1.4, 0.03]], lid: [['pot', 0.9, 1.35], ['tonk', 0.7, 1.9, 0.02], ['tonk', 0.4, 2, 0.16], ['tonk', 0.25, 2.1, 0.29], ['tonk', 0.15, 2.15, 0.39]],
   pancake: [['sack', 1.5, 0.7], ['flap', 1, 0.7, 0.01], ['plank', 0.8, 0.6, 0.01]], peel: [['flap', 0.7, 1.4], ['creak', 0.5, 1.7, 0.08]], rounds: [['cork', 0.9, 1.1]],
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
-  // ---- the alp
-  puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
   // ---- prairie and river
   free: [['wedding'], ['moo', 0.6, 1.2, 0.3]], slam: [['plank', 1.6, 0.55], ['sign', 0.9, 0.7, 0.02], ['sack', 1, 0.7, 0.03]], canvas: [['flap', 1], ['sack', 0.8]], queue: [['paddle', 0.4, 1.3]], peg: [['plank', 0.7, 1.7], ['oof', 0.35, 1.5, 0.05]],
   bell: [['bell', 0.7]], sold: [['bell', 0.7, 1.2], ['coin', 0.7, 1, 0.2]], halt: [['creak', 0.8], ['moo', 0.8, 1, 0.3]], west: [['wedding'], ['cheer', 0.5, 1, 0.3]], jerk: [['creak', 0.6, 1.2]], howdy: [['cheer', 0.5, 1.1, 0.1]], sees: [['moo', 0.5, 1.2]], types: [], disk: [['disk']],

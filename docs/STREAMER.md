@@ -4,7 +4,7 @@ Streamer Mode is a game of its own, on its own page at `discordwell.com/streamer
 is a page of its own too, at `discordwell.com/civilatum/`. You are the streamer xQc, live. You vibe code a Roblox game
 called VIBESLOP with Claude, and you keep chat entertained while it works. Chat's interest brings viewers, viewers
 bring money, and money pays for Claude. **Score: the stream day and the clock time you publish VIBESLOP. Lower
-is better.**
+is better.** After that the stream goes on, with nothing left to build and the finished game on it ("After Publish").
 
 This page has two parts. "Playing" is for a player: how a run goes, what each window does, the keys, and what the
 game does with your microphone and camera. "Inside the code" is for a maintainer: where each part lives, the rules the
@@ -116,7 +116,7 @@ that was running. Your microphone and camera stay off until you turn them on aga
 **Starting over.** **New run**, on the pause card, asks once, "Lose day N?": **Start over** (Enter) discards the run and
 opens the login, then day 1, and **Keep it** (Esc) closes the question.
 
-A run ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock
+What a run is about ends when you press **Publish** in the Roblox window, and only then. That press is the score, whatever the clock
 does after it, and the stream stays live for fifteen seconds more, which nothing skips. The show is the island he made,
 from the top of the Heap (`launch/island/`): the mouse, with all the hats he found, comes down on the button, the title
 slams down beside him, and while a counter, "playing now", climbs from your viewers, thousands of mice on cheeses fall out of the
@@ -130,8 +130,8 @@ the hit, which is no grin, and nobody's reads bored. Then Streamr.tv, where ever
 game, each in another place of it (strips of pictures taken from the game, `launch/strips/`), and yours is OFFLINE, until a key. Then the picture to post: the finished game itself, on autopilot, with its
 title, your channel's name and your face on it, a line about something this run did, and the run's receipt (its longest
 fall, the bugs found, how often chat typed FASTER, the best score so far). Both fill a window of any shape
-(`launch/unit.ts`). Enter there starts a new run. A reload in the show comes back paused at its second, and after it to
-Streamr.tv, until a new run starts (`launch/`, `ui/screens/EndingScreen.tsx`).
+(`launch/unit.ts`). **Keep playing** (Enter) there is the next day; **New run**, the second button, asks once. A reload in the show comes back paused at its second, and after it to
+Streamr.tv, until you have pressed one of the two (`launch/`, `ui/screens/EndingScreen.tsx`).
 
 Nothing else ends a run (user, 2026-12-19: "let's not have a time limit or fail state"): no day is the last, and dead
 streams in a row end nothing. Each dead stream costs a fifth of the channel's fans at once (`AUDIENCE.deadStreamFans`),
@@ -144,6 +144,29 @@ That climb leads to the critical audience, about 34,500 fans, where an ordinary 
 again.
 
 The best score is kept for each class of senses you played with: keys only, microphone, or microphone and camera.
+
+### After Publish
+
+(user, 2026-12-31) "when you "beat" streamer mode you get a version of the mouse game that is super polished and people like watching [...]
+Anyhow, you can continue playing; there aren't any more claude upgrades". **Keep playing** leads into the next day, noon, live: the same channel, chat,
+fans, money and things. The score and the best were taken at Publish and nothing touches them again. These days have no goal and no last one; New run is on the pause card as always.
+
+- **The game's window has the finished game in it**, with its name, **Play** (Enter), and what you have got to in it. Playing it is no test: there is nothing to
+  report, no stamp and no Publish. It ends when you leave it (Esc), midnight waits for it as for any ride, and the next time you go on where you stood, with your
+  hats and your bells. Which game that is one word says, `FINISHED` in `builds/ladder.ts`: Big Cheese 1.0 until the alp is ready (`world/alp/`).
+- **People like watching it.** With your hands on it interest goes over 95 and stays there, on every day; silence and a bored face still cost. On autopilot it
+  is worth a good deal less. Everything else is worth what it was. The channel may grow to a million fans now.
+- **Claude has nothing left to do.** He lies in a deck chair where the first terminal was, once. You can still type to him (Alt+4): he answers in a line and does nothing
+  (`content/chair.ts`). No prompts, no costs, no Fast, and Claude Auto-Spin is no longer for sale; whoever has it keeps it.
+- **Where the other terminals were is the shop's page of your game** (Alt+5): wishlists, reviews, who plays it now, and the reviews as they come in, one
+  every few seconds, faster while you play. Half of them have seen what you have just done: a fall and from where, a hat, a bell, a wobble, the slot machine, your
+  face, somebody at the door. On the stream it is worth more than your face alone; Up and Down go through the reviews there and Enter reads one out loud, which is talk
+  and which they notice. None comes twice on a day, nor one about you on the day after it. A round number of copies or of reviews is a moment for chat.
+- **It sells by itself**, most while you play it on the stream, half as much on autopilot, a third while something else is on. The night's receipt says how
+  many copies.
+- **Everybody else goes on:** Gacha Gamblor, Deadwatch, mail, guests, rainbow names, the lights, what a day has of its own (once all of it has been it comes round
+  again). What speaks of making the game, or of when it comes out, is silent: in chat, in the mail, with guests and visitors, in every label. In its place chat is
+  proud, spoiled and still rude, ten letters come (a publisher who always believed in you, your mom, Gary's boss), and guests ask about what they see.
 
 ### Three stages
 
@@ -281,7 +304,7 @@ The live screen is one desk at the size of the browser window, right from 1000x6
   What chat gets from a source goes by its share of the stream, your face aside. Before anything is on it, it says "This is streaming." (user,
   2026-12-14): "there's a box that takes up the left-hand side of your screen and that just says, 'This is streaming.'"
 - **Chat** beside it, always whole. What waits on you and private notices take their place in it.
-- **The work row** under the stream has three places for what is off it, always in the same order. A terminal is a card, a
+- **The work row** under the stream has three places for what is off it, always in the same order (after Publish: Claude, the shop's page in the middle and widest, and the rest). A terminal is a card, a
   game a still picture, the mail a closed envelope. Your own game's says how far the next build is, and once it is all built
   what is left to test; a new build has a place of its own, with its title on it, until you open it. With more things the
   games and the mail share a place, and with three terminals they fold into small squares. The mail opens there as a
@@ -807,7 +830,7 @@ every third day after that. A player who is not coding meets them more often, ab
 like you're being punished for it. It's sort of an incentive to take some time and just take advantage of it: go and
 make your own game." The meter shows at the foot of chat once it is a quarter full, and chat talks about it as it fills. When it is full, the next guest emails you, but only early in a stream: by 4 PM on the clock, so that the email's
 answer and the visit fit before midnight. The meter's tooltip gives that time. A meter that fills later says the guest
-"writes next stream", and the email comes the moment the next stream starts.
+calls in tomorrow, or in how many days at this pace (`daysToNext`), and the email comes the moment that stream starts.
 
 The email takes the mail's place in the work row, loud, with the guest's face looking in. Accept with Alt+Y and turn it
 down with Alt+N, from any window, or answer it in the inbox. It has its own short clock, and turning it down or letting it
@@ -967,7 +990,7 @@ Alt is Option on a Mac. Window keys use the key's place on the keyboard, so the 
 | Alt+1 | Focus chat, and with it the Say box. |
 | Alt, held | A number on everything it reaches, and what else it does to the thing in hand. |
 | Alt+2, Alt+3, Alt+8 | Put Gacha Gamblor, Deadwatch or the Roblox window on stream, in place of the game there or of your face's half, else filling it. |
-| Alt+4 to Alt+7 | Focus terminal 1 to 4. |
+| Alt+4 to Alt+7 | Focus terminal 1 to 4. After Publish Alt+4 is Claude in his deck chair, and Alt+5 the shop's page: Alt+Enter puts it on the stream, Up and Down go through its reviews, Enter reads one out loud. |
 | Alt+9 | Open the mail on its top letter. Again: put it away. |
 | Alt+0 | Your face fills the stream. Again: back to its corner. |
 | Alt+Enter | What has the keys fills the stream. |
@@ -1093,7 +1116,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 
 | Folder | What is there |
 |---|---|
-| `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
+| `sim/` | The game as a pure, deterministic simulation: one `GameState`, actions in, events out. `core.ts` runs the day. `afterwards.ts` is the one flag of the days after Publish: whoever builds, tests, bills, asks for a prompt or speaks of any of that asks `afterwards(s)`. Each system is `sim/systems/<name>/` with its `types.ts`, `index.ts` and `tuning.ts`. Also `fixtures.ts`, `bot.ts` and `testkit.ts`. |
 | `ui/` | React. `store.ts` is the only bridge to the sim. `App.tsx` picks the screen by phase. `desk/` draws the stream, the work row, chat's column and the wall, by the measures of `desk/grid.ts` (the one place sizes are set); `windows/<kind>/body.tsx` is each window on the stream, `live/` the top bar and what is loud, `opening/` and `cutscene/` the first two days, `screens/` the summary, endings and pause, `senses/` the bridge to the devices, `stuff/` what he wears on the page (the parrot's words and voice, the sign's letters, the tag, the cardboard, the sounds), `audio/` the sound. `keys.ts` routes the live keys. |
 | `builds/` | VIBESLOP's builds: the ladder (`ladder.ts`), the named bugs (`bugs.ts`), and one door to its games (`playtest.ts`, and `BuildView.tsx` on screen). `ENGINE` in the ladder says of each build whether it runs on the open world's engine or still on its old one. **The world:** `worldGame.ts` makes a playtest of any `Game` of `world/types.ts`, `worldLoad.ts` fetches it by `import()` and builds its map in slices, `WorldGameView.tsx` puts it on the stream (a browser without WebGL 2 sees the drawn title and what to do about it, `world/Cannot.tsx`), `takeUp` goes on with one an older version saved, and `likely.ts` says what a playtest of it is likely to be, for the bots. **The old ones:** the car prototypes are configurations of one driving engine (`engine.ts`, `run.ts`) with a WebGL renderer and a bot. The mouse is `mouse.ts`: a thin layer over `roll/` that starts it, steps it, names what shows, and tells the stream of its falls. A bug of the mouse's is switched on only once its line in `roll/bugs.ts` says that it works, and that line says when the picture shows it. |
 | `roll/` | Big Cheese, the mouse on its wheel. `types.ts` holds all that its parts tell each other and says which files belong together: the rules (`engine.ts`, `things.ts`, `fall.ts`, and `course.ts`, the three courses as data), the Heap (`heap/`, a file a section), the mouse and the eye (`pose.ts` says how he holds himself, `mouse.ts` draws it, `arcs.ts` and `tumble.ts` have him fall, `catch.ts` what catches him, `camera.ts` plans the picture flat and `lens.ts` makes a lens of that), the day that goes by on the way up, backwards in a long fall, and ends with the sun in his face on the button (`hours.ts`), the bugs (`faults.ts` for the rules, `glitches.ts`, `litter.ts` and `glitcheye.ts` for him, the way and the eye), and what stands round the game: the title and the pause (`menu.ts` has their rules), the words (`over.tsx` lays them over the picture), the tune (`music.ts`) and every sound (`sound.ts`). It has no painter and no canvas: it stands in the wastebasket on the top of the island, `scene.ts` hands over who moves in it, and `world/places/heap/inside.ts` lends the island's painter its eye, its light and him. `view.tsx` is that island with nothing but the climb. It knows nothing of the stream. |
@@ -1103,7 +1126,7 @@ how to run it, and `deploy/` has its systemd unit and Caddy route. The page play
 | `deadwatch/` | Deadwatch: the places as data (`depot.ts`, `office.ts`, `baths.ts`, `places.ts`, and what reads them, `map.ts`), which of them is played on which day (`days.ts`), the rules of the office (`queue.ts`) and of the baths (`swim.ts`), the dead (`bodies.ts`), the match engine, the report it sends the sim (`report.ts`), the hands' input (`controls.ts`), what the HUD says (`hud.ts`), the endings of a match and their music (`ending/`), the two looks that draw it (`looks/`, behind `look.ts`; a place gives the painter its `Site`), the ways of not playing (`bot.ts`), and the view. |
 | `senses/` | `voice/` (the meter), `speech/` (on-device recognition and the name matcher), `camera/` (the face tracker and the expression reader), `avatar/` (the cartoon face), `vtuber/` (the VTubers), `stuff/` (what they wear: a file a thing, drawn about its own foot and moved by what `types.ts` calls a moment; `seats.ts` says where on whom, `Wearing.tsx` puts it into either drawing). Each has a fake for scripts. |
 | `identity/` | The channel: the login (`Login.tsx`), the name kept in this browser and the one ask for nicknames (`record.ts`), and the nicknames and tokens (`channel.ts`). The game's texts carry `{ch}`, `{Ch}`, `{CH}`, `{chtag}` and `{chemote}` where the channel's name goes; the sim keeps them as text and a view fills them. |
-| `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, `rainbowHeard.ts` (what the recognizer heard of each rainbow name), and `happenings/`, a script each for what an ordinary day has of its own (`script.ts` says how they are written). |
+| `content/` | Written content as data: `chat.ts`, `coding.ts` (prompts, Claude's lines, wrong turns), `mail.ts` (mail and the guest roster), `screens.ts` (summary and endings), `titles.ts`, `rainbowHeard.ts` (what the recognizer heard of each rainbow name), `after.ts`, `reviews.ts` and `chair.ts` (what is said once the game is out: chat, questions, nights; the shop's reviews; Claude in his chair), and `happenings/`, a script each for what an ordinary day has of its own (`script.ts` says how they are written). |
 
 Streamer Mode shares a few store-free modules with Civilatum: the typing
 rules (`src/ui/typing/model.ts`), the synth and music of `src/ui/audio/`, and the dice (`src/sim/rng.ts`). It never
@@ -1131,6 +1154,12 @@ them.
 - What an ordinary day has of its own is `sim/systems/happening/`: `index.ts` says when it comes and what an answer does, `play.ts` plays its script line by line into chat, which
   adds nothing of its own meanwhile (`stage.ts` `written`), and `ui/windows/happening/` draws what of it is on the stream and its card. Whatever else needs chat or the stream to itself asks
   `happeningOn()`; `computerOff()` is the ten seconds in which no game goes on.
+- **After Publish.** `clock/goOn` leads from the card into the next day (`goOn` in `core.ts`). `build.launch` is the show and the card alone and is null again from then on; what
+  the show said (`Launch`: `playing`, and `wishlists` and `reviews` when it says them) the shop goes on from (`sim/systems/shop/`, `openShop`). The shop also keeps where he stands in the finished
+  game (`stood`, by the drive's moment `stands`). What may not be said any more is one rule, `ofMaking` in `sim/systems/chat/needs.ts`: chat (`canSay`), questions, the mail (`ofTheseDays` in
+  `inbox/index.ts`) and visitors ask it, and what is in `content/after.ts` always passes. `ui/after.test.tsx` plays five such days on the desk and reads all of it.
+  A review can be about anything with a cue (`content/reviews.ts`); `seenInGame` and `hears` in `shop/index.ts` say what raises one, and `LASTS` there which are true only while something lasts: such a one is written while it does. A world's Moment of the kind `bell` is a bell to chat and to the shop;
+  what `Game.goal` counts with a `unit` is what he has got to.
 - The fast games run at frame rate in their views and report to the sim through actions. Deadwatch sends
   `deadwatch/report` about once a second. A playtest's drive runs in the Roblox window and sends `build/moment`,
   `build/report` and `stream/played`. Gacha Gamblor is the other way round: `gacha/spin` charges the bet and the pure
@@ -1207,7 +1236,7 @@ Run `pnpm dev` and open these on `http://localhost:5173/`:
 |---|---|
 | `?game=streamer` | Streamer Mode's page; without it the dev server serves Civilatum's. A built Streamer Mode is this page alone, so there the rest follow the address directly, as `?only=deadwatch`. |
 | `&seed=<n>` | Pins the run's dice. |
-| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `ready`, `won`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `ready` has everything tested and Publish on the stream: P and P again start the show. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
+| `&fixture=<name>` | Opens a named state from `sim/fixtures.ts`: `fresh`, `morning`, `midRun`, `lateRun`, `summary`, `ready`, `won`, `after`, `floored`, `agents`, `playtest`, `crash`, `oneshot`, `bigWin`, `jackpot`, `victory`, `defeat`. The bot plays each from a new game, so the rules can reach it. `ready` has everything tested and Publish on the stream: P and P again start the show. `after` is the next day, live, with the finished game on the stream. `floored` is a channel dead streams took to the floor of fans, broke, before its next stream. |
 | `&happening=<name>` | Beside a fixture: that one begins at once. `lagsalot`, `telly`, `slots`, `gary`, `code`, `chum`, `bigTony`, `restart`, `door`, `clip`, `meeting`. |
 | `&only=<part>` | Draws one part alone (below). |
 | `&typing=type\|mash` | Picks the typing mode for this page. |
@@ -1270,6 +1299,9 @@ npx tsx scripts/balance/streamer-money.ts 4201-4208 beginner,person,personBest,b
 `scripts/balance/streamer-middle.ts` measures the middle of a run: what an ordinary day leaves for tomorrow, what a
 guest's
 visit brings against the same stretch without them, what Claude Auto-Spin loses, and how long chat is nearly gone.
+
+`scripts/balance/streamer-after.ts` plays a run until it is published and then days after it, prints what interest, fans, money and the shop do, and lists every line written on them that
+speaks of making something.
 
 `scripts/balance/streamer-hold.ts` leaves a stream alone: what a thing on it holds by itself, with a key at each question, or with
 a line now and then, and how far the Claudes who need not ask get meanwhile.
@@ -1349,6 +1381,7 @@ meter's tooltip reads), and how long the save keeps the senses' readings (`SENSE
 | `INBOX` | `sim/systems/inbox/tuning.ts` | Mail's arrival rate and mix, what it pays a channel, the late-mail window, ad reads, sponsors that go quiet. |
 | `GUESTS_TUNING` | `sim/systems/guests/tuning.ts` | The guest meter and the lines. |
 | `GUEST_EVENT` | `content/mail.ts` | What accepting a guest gives. |
+| `SHOP` | `sim/systems/shop/tuning.ts` | After Publish: what the game sells and to how many, how often a review comes, what of the stream one can be about. |
 | `GOODS`, `STUFF`, `THINGS`, `BIRD` | `content/stuff.ts`, `sim/systems/stuff/tuning.ts` | What each thing costs, when trials come and how long they stay, and what sets each thing off. |
 | `DEADWATCH` | `sim/systems/deadwatch/tuning.ts` | How long a match can go without a report before it reads idle, and how often Deadwatch can open a moment. How the match judges idle play, frozen aim and spraying is in `deadwatch/report.ts`. |
 
@@ -1382,6 +1415,7 @@ The decisions and where they are kept:
 | No code on day 1 (2026-12-22). | `sim/systems/agents/tuning.ts` |
 | Claude Auto-Spin is an upgrade. | `content/screens.ts`, `sim/systems/gacha/index.ts` |
 | A lot of money. | `sim/systems/money/tuning.ts` |
+| After Publish the stream goes on, people like watching the finished game, and there are no more Claude upgrades (2026-12-31). | `sim/afterwards.ts`, `sim/core.ts` (`goOn`), `launch/EndingCard.tsx` |
 
 Code comments also cite the design drafts (`stream.md`, `economy.md`, `builds.md`, `look.md`) and the
 builders' notes (`notes/<label>.md`, `play-w3d`). Those are in `.drafts/streamer/design/` and `.drafts/streamer/notes/`,

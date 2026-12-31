@@ -1,8 +1,8 @@
 import { cloth as c, type Sculpt } from './sculpt'
 import type { GL } from './gpu'
 
-/** How thick it stands there: what is it, on which bone, where in that bone's frame, and how far along a limb. */
-type Thick = (kind: number, bone: number, x: number, y: number, z: number, along: number) => number
+/** How thick it stands there: what is it, on which bone, where in that bone's frame, how far along a limb, and the second number of its own. */
+type Thick = (kind: number, bone: number, x: number, y: number, z: number, along: number, over: number) => number
 const WOOL = new Map([
   [c.Face, 1.56], [c.Lid, 0.05], [c.Ear, 0.94], [c.Coat, 1.05], [c.Wool, 1.24],
   [c.Brow, 9], [c.Paw, 0.41], [c.Finger, 0.61], [c.Cord, 0.48],
@@ -29,7 +29,7 @@ export function* down(gl: GL, m: Sculpt, count: number, thick: Thick = everywher
   for (let i = 0; i < n; i++) {
     if (i % 6500 === 0) yield
     const a = ix[first + i * 3]! * 12, b = ix[first + i * 3 + 1]! * 12, d = ix[first + i * 3 + 2]! * 12
-    const w = thick(p[a + 7]!, p[a + 6]!, p[a]!, p[a + 1]!, p[a + 2]!, p[a + 8]!)
+    const w = thick(p[a + 7]!, p[a + 6]!, p[a]!, p[a + 1]!, p[a + 2]!, p[a + 8]!, p[a + 9]!)
     if (w) {
       const x = p[b]! - p[a]!, y = p[b + 1]! - p[a + 1]!, z = p[b + 2]! - p[a + 2]!
       const u = p[d]! - p[a]!, v = p[d + 1]! - p[a + 1]!, t = p[d + 2]! - p[a + 2]!

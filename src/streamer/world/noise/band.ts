@@ -45,6 +45,7 @@ export interface Mood {
   stood?: number
   /** On the alp: how many bells have rung, and the hour (alp/hours.ts). */
   bells?: number
+  plays?: boolean
   hour?: number
 }
 export interface Band {

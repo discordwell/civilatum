@@ -1,0 +1,130 @@
+import { add, clamp, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { hills, rise } from '../../../land/noise'
+import type { Prop, Site } from '../../../types'
+import { ALP } from '../../stuff'
+import { cord, lathe, skin, stone } from './form'
+import { piece, thing } from './lay'
+import { FLOOR, ROOM } from './stone'
+
+// The cheeses, and whoever turns and rubs them has left his things there. On both sides of the aisle, up to the vault; the youngest stand by the door, and the farther in the older they are.
+
+const SPRUCE: RGB = [0.5, 0.39, 0.26], OLD: RGB = [0.36, 0.3, 0.23], RINGS: RGB = [0.36, 0.28, 0.19]
+/** Half a year, a year, two, and one that somebody has forgotten. */
+const RINDS: readonly { c: RGB; to: RGB; bloom: number; stuff: number; sags: number }[] = [
+  { c: [0.8, 0.72, 0.5], to: [0.78, 0.62, 0.36], bloom: 0.05, stuff: ALP.clay, sags: 0.05 },
+  { c: [0.8, 0.6, 0.27], to: [0.74, 0.48, 0.18], bloom: 0.08, stuff: ALP.clay, sags: 0.03 },
+  { c: [0.7, 0.54, 0.26], to: [0.6, 0.43, 0.2], bloom: 0.25, stuff: ALP.clay, sags: 0.01 },
+  { c: [0.54, 0.46, 0.3], to: [0.45, 0.37, 0.23], bloom: 0.6, stuff: ALP.clay, sags: 0 },
+]
+const BLOOM: RGB = [0.62, 0.61, 0.55]
+/** One lying on its side of the shelf: `r` how wide, `h` half as high. */
+function wheel(s: Sink, kind: number, n: number, near: boolean): void {
+  const { c, to, bloom, stuff, sags: soft } = RINDS[kind]!, r = 1.16 + 0.07 * dice(n), h = 0.41 + 0.03 * dice(n + 1)
+  // Up its side and over the top; what lies below nobody sees.
+  const rows: [number, number][] = near ? [[0, r - 0.1], [0.05, r - 0.01], [h * 0.6, r + soft], [h * 1.3, r + soft * 0.7], [h * 2 - 0.13, r - 0.02], [h * 2 - 0.03, r - 0.1], [h * 2, r - 0.24], [h * 2 - 0.02, r * 0.45], [h * 2 - 0.035, 0.02]] : [[0, r], [h * 1.9, r], [h * 2, r - 0.12], [h * 2, 0.02]]
+  lathe(s, [0, 0, 0], [0, 1, 0], rows, (_u, _v, p, d) => {
+    const patch = hills(p[0] * 1.5 + n * 9, p[2] * 1.5 + p[1] * 2.2, n) * 0.5 + 0.5, cloth = 0.03 * hills(p[0] * 6, p[2] * 6 + p[1] * 7, n + 2)
+    const base = mix3(c, to, clamp(patch * 0.9 + (1 - d[1]) * 0.15))
+    return mul(mix3(base, BLOOM, bloom * rise(0.45, 0.85, hills(p[0] * 2.3 + n, p[2] * 2.3 - p[1] * 3, n + 5) * 0.5 + 0.62)), 1 + cloth)
+  }, stuff, { segs: near ? 26 : 10 })
+}
+const CHEESES: readonly (readonly Prop[])[] = RINDS.map((_, kind) => [1, 2, 3].map((n): Prop => ({
+  id: `alp.cheese.${kind}.${n}`, draw: (s) => wheel(s, kind, n + kind * 10, true), far: (s) => wheel(s, kind, n + kind * 10, false), plain: 15, seen: 95,
+})))
+
+/** Metres from one post to the next, how high the shelves lie over the floor, and how deep they are. */
+const BAY = 10.9, SHELVES = [1.15, 4.35, 7.55, 10.75, 13.95] as const, DEEP = 1.45
+/** His own place: which bay of the western rack, from the back, and which of the four there. */
+export const HIS = { x: 0.55, y: FLOOR + SHELVES[0] + 0.2, z: ROOM.z0 + 4 + BAY * 0 + 3.9 } as const
+
+/** One rack: its middle in x, from where to where along z in bays, which side is the front, and how many shelves are full. */
+function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, seed: number, near = true): void {
+  const levels = near ? SHELVES : SHELVES.slice(0, 4), roll = (i: number, j: number, k: number): number => dice(seed + i * 31 + j * 7 + k * 3)
+  for (let b = 0; b <= bays; b++) {
+    const z = from + b * BAY
+    for (const k of near ? [-1, 1] : [front]) {
+      const o: V3 = [x + k * DEEP, FLOOR - 0.1, z]
+      piece(site, o, add(o, [0.12 * (roll(b, 9, k) - 0.5), near ? 17.6 : 13.6, 0.12 * (roll(b, 8, k) - 0.5)]), { high: 0.42, wide: 0.4, c: OLD, end: RINGS, stuff: ALP.beam, cut: ALP.cut, n: 1 + (b % 3), rough: 0.5, seen: 110 })
+    }
+    if (near) for (const y of levels) piece(site, [x - DEEP - 0.5, FLOOR + y - 0.38, z], [x + DEEP + 0.5, FLOOR + y - 0.38, z], { high: 0.24, wide: 0.22, c: OLD, end: RINGS, stuff: ALP.beam, cut: ALP.cut, n: 4, solid: false, seen: 90 })
+  }
+  for (let b = 0; b < bays; b++) for (const [j, y] of levels.entries()) {
+    const z = from + b * BAY
+    // Two boards, each with a sag and a colour of its own, and between them a gap for the air.
+    for (const k of near ? [-0.76, 0.76] : [0]) piece(site, [x + k, FLOOR + y, z - 0.35], [x + k + 0.05 * (roll(b, j, 5) - 0.5), FLOOR + y, z + BAY + 0.35], { high: 0.15, wide: near ? 0.7 : 1.4, c: SPRUCE, end: RINGS, stuff: ALP.board, cut: ALP.cut, n: 5 + ((b + j + (k > 0 ? 1 : 0)) % 4), bow: 0.05, rough: 0.2, square: 9, floor: 'wood', solid: j === 0 && near, seen: 110 })
+    for (let i = 0; i < 4; i++) {
+      const at: V3 = [x + 0.1 * (roll(b, j, i) - 0.5), FLOOR + y + 0.15, z + 1.55 + i * 2.6 + 0.12 * (roll(b, j, i + 20) - 0.5)]
+      // The gap: that was his.
+      if (near && !j && Math.hypot(at[0] - HIS.x, at[2] - HIS.z) < 1.4) continue
+      if (roll(b, j, i + 40) < 0.035) continue
+      const age = clamp((bays - b - 0.5) / bays * 3.6 + (roll(b, j, 50) - 0.5) * 1.6 + (roll(b, j, i + 60) - 0.5) * 0.5, 0, 3.49)
+      site.put(CHEESES[Math.floor(age)]![Math.floor(roll(b, j, i + 70) * 3)]!, at[0], at[2], { y: at[1], abs: true, yaw: roll(b, j, i + 80) * 6.28, tint: ((v: number): RGB => [v, v, v])(0.84 + 0.26 * roll(b, j, i + 90)) })
+    }
+  }
+}
+
+const COPPER: RGB = [0.6, 0.27, 0.12], SOOT: RGB = [0.09, 0.075, 0.07], IRON: RGB = [0.12, 0.115, 0.11]
+/** The kettle: beaten copper, black outside from the fire, red and bright inside. */
+function kettle(s: Sink): void {
+  const beat = (p: V3): number => 1 + 0.12 * hills(p[0] * 1.7, p[1] * 1.7 + p[2] * 1.7, 5)
+  lathe(s, [0, 0, 0], [0, 1, 0], [[0, 0.1], [0.12, 1.6], [0.5, 2.8], [1.4, 3.85], [2.8, 4.35], [4.2, 4.3], [5.2, 4.15], [5.55, 4.3], [5.7, 4.62], [5.8, 4.7]], (_u, _v, p) => mul(mix3(SOOT, COPPER, rise(2.6, 5, p[1] + hills(p[0], p[2], 3) * 0.7)), beat(p)), ALP.brass, { segs: 34, dents: 0.03, n: 4 })
+  lathe(s, [0, 0, 0], [0, 1, 0], [[5.8, 4.7], [5.68, 4.55], [5.4, 4.2], [4.2, 4.12], [2.8, 4.18], [1.5, 3.7], [0.7, 2.7], [0.35, 1.5], [0.28, 0.05]], (_u, _v, p) => mul(COPPER, beat(p)), ALP.brass, { segs: 34, inside: true })
+  for (const k of [1, -1]) { for (let i = 0; i < 3; i++) stone(s, [k * 4.3, 4.6 + (i % 2) * 0.35, (i - 1) * 0.5], [0.14, 0.14, 0.14], IRON, ALP.iron, i, 6) }
+  // Its handle has fallen to one side.
+  cord(s, Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI; return [Math.cos(a) * 4.35, 4.8 + Math.sin(a) * 1.1, Math.sin(a) * 4.7] as V3 }), 0.17, IRON, ALP.iron, 7)
+}
+/** Staves and two hoops, and a grip in the one that is longer. `r` at its foot. */
+export function bucket(s: Sink, high: number, r: number): void {
+  const N = 15, wood: RGB = [0.52, 0.42, 0.29]
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * 2 * Math.PI, b = ((i + 0.93) / N) * 2 * Math.PI, top = high + (i === 3 || i === 10 ? 1.1 : 0.05 * dice(i)), out = (y: number): number => r + (y / high) * 0.55, c = mul(wood, 0.8 + 0.35 * dice(i + 5))
+    skin(s, 3, 3, (u, v) => { const w = a + (b - a) * u, y = v * top, k = out(y); return [Math.cos(w) * k, y, Math.sin(w) * k] }, { c, stuff: ALP.board, flip: true })
+    skin(s, 3, 3, (u, v) => { const w = a + (b - a) * u, y = v * top, k = out(y) - 0.24; return [Math.cos(w) * k, y, Math.sin(w) * k] }, { c: mul(c, 0.75), stuff: ALP.board })
+    skin(s, 3, 1, (u, v) => { const w = a + (b - a) * u, k = out(top) - 0.24 * v; return [Math.cos(w) * k, top, Math.sin(w) * k] }, { c: mul(c, 1.1), stuff: ALP.cut, flip: true })
+  }
+  for (const y of [0.7, high - 0.9]) lathe(s, [0, y, 0], [0, 1, 0], [[0, r + (y / high) * 0.55 + 0.02], [0.05, r + (y / high) * 0.55 + 0.09], [0.4, r + ((y + 0.4) / high) * 0.55 + 0.09], [0.45, r + ((y + 0.4) / high) * 0.55 + 0.02]], IRON, ALP.iron, { segs: 30 })
+  lathe(s, [0, 0.35, 0], [0, 1, 0], [[0, r], [0, 0.01]], mul(wood, 0.6), ALP.board, { segs: 15 })
+}
+/** A lantern, out: a roof with a chimney, four bars, a stump of a candle behind glass. Its ring is where it hangs from. */
+export function lantern(s: Sink, lit = false): void {
+  const tin: RGB = [0.2, 0.19, 0.18], ring = (y: number, r: number): V3[] => Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 2 * Math.PI; return [Math.cos(a) * r, y + Math.sin(a) * r, 0] })
+  cord(s, ring(-0.42, 0.42), 0.07, tin, ALP.iron, 6)
+  lathe(s, [0, -3.9, 0], [0, 1, 0], [[3.02, 0.1], [2.95, 0.34], [2.7, 0.36], [2.65, 0.3], [2.5, 0.42], [2.05, 0.98], [1.95, 1.06], [1.86, 1.02]].reverse() as [number, number][], tin, ALP.iron, { segs: 18 })
+  lathe(s, [0, -3.9, 0], [0, 1, 0], [[0, 0.02], [0, 1], [0.07, 1.04], [0.3, 1.0], [0.36, 0.9], [0.36, 0.02]], tin, ALP.iron, { segs: 18 })
+  for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; cord(s, [[Math.cos(a) * 0.9, -3.6, Math.sin(a) * 0.9], [Math.cos(a) * 0.9, -1.95, Math.sin(a) * 0.9]], 0.06, tin, ALP.iron, 5) }
+  lathe(s, [0, -3.55, 0], [0, 1, 0], [[0, 0.26], [0.7, 0.25], [0.78, 0.18], [0.74, 0.02]], [0.74, 0.69, 0.56], ALP.skin, { segs: 12 })
+  if (lit) lathe(s, [0, -2.78, 0], [0, 1, 0], [[0, 0.02], [0.14, 0.13], [0.34, 0.1], [0.62, 0.01]], [1, 0.66, 0.26], ALP.glow, { segs: 8 })
+}
+/** A cloth that somebody has thrown over something: `line` is what it hangs on, in x; how far down before and behind. */
+function rag(s: Sink, wide: number, before: number, behind: number, over: number, c: RGB, n: number): void {
+  const all = before + behind + over * 2
+  for (const flip of [false, true]) skin(s, 12, 14, (u, v) => {
+    const d = v * all, x = (u - 0.5) * wide, fold = 0.16 * Math.sin(u * 17 + n) * rise(0, 1, Math.min(1, Math.abs(d - behind - over) / 3)) + 0.1 * hills(u * 5, v * 6, n)
+    if (d < behind) return [x + 0.1 * hills(v * 5, 1, n), -(behind - d), -over - fold]
+    if (d > behind + over * 2) return [x + 0.12 * hills(v * 5, 2, n), -(d - behind - over * 2) - 0.2 * Math.abs(Math.sin(u * 3 + n)), over + fold]
+    return [x, 0.1 + 0.05 * Math.sin(u * 17 + n), d - behind - over]
+  }, { c: (_u, v) => mul(c, 1 + 0.06 * hills(v * 20, n, n)), stuff: ALP.wool, flip })
+}
+
+export function* store(site: Site): Generator<void, void, void> {
+  const back = ROOM.z0 + 4
+  rack(site, HIS.x, back, 6, 1, 3)
+  yield
+  rack(site, 23.4, back, 4, -1, 5)
+  yield
+  rack(site, -12.6, back, 6, 1, 7, false)
+  rack(site, 33.4, back, 4, -1, 9, false)
+  yield
+  // What is by the door, on the light side.
+  thing(site, 'kettle', [29.2, FLOOR + 0.05, 24], 0.7, { draw: kettle, solid: true, floor: 'metal', seen: 100 }, [0.02, -0.03])
+  thing(site, 'cellar.bucket', [22.6, FLOOR, 31.5], 0.4, { draw: (s) => bucket(s, 5, 2.05), solid: true, floor: 'wood', seen: 90 })
+  thing(site, 'cellar.rag', [22.6 + 2.1, FLOOR + 5.2, 31.2], 1.5, { draw: (s) => rag(s, 2.6, 2.7, 1.8, 0.16, [0.62, 0.58, 0.5], 3), seen: 80 })
+  // The brush they are rubbed with, on the edge of the bucket's shelf: on the floor beside it.
+  thing(site, 'cellar.brush', [18.9, FLOOR + 0.3, 33.6], 2.1, { draw(s) {
+    skin(s, 10, 5, (u, v) => { const a = u * 2 * Math.PI, k = Math.sin(Math.PI * (0.08 + 0.84 * v)) ** 0.5; return [(v - 0.5) * 2.9, 0.22 + Math.sin(a) * 0.17 * k, Math.cos(a) * 0.5 * k] }, { c: [0.5, 0.36, 0.2], stuff: ALP.board, flip: true })
+    for (let i = 0; i < 60; i++) { const x = (dice(i) - 0.5) * 2.3, z = (dice(i + 70) - 0.5) * 0.7; cord(s, [[x, 0.1, z], [x * 1.05, -0.28, z * 1.25 + 0.05]], 0.035, [0.6, 0.54, 0.4], ALP.straw, 3) }
+  }, seen: 50 }, [0, 0.03])
+  // A lantern on a nail in the arch.
+  thing(site, 'cellar.lantern', [19.4, FLOOR + 14.6, 22.7], 0.3, { draw: (s) => lantern(s), seen: 90 })
+  site.draw((s) => cord(s, [[19.4, FLOOR + 14.7, 21.9], [19.4, FLOOR + 14.62, 23.1]], 0.08, IRON, ALP.iron, 5), { seen: 60 })
+}

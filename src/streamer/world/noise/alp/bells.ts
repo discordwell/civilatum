@@ -6,8 +6,8 @@ import { kept } from '../shelf'
 // The bells of the alp (alp/bells.ts), cast in brass by somebody who had made cow bells all his life: each has the five tones a bell is known by, the hum an octave under the note one hears, the prime, the tierce, the quint, the nominal an octave over
 // it, and a dozen more that are gone at once. None of them lies quite where it should. Each is there twice, a hair apart, because no bell is quite round: that is what beats. And a clapper of iron, which swings on and comes back.
 
-/** `Bell.note` 0 to 11, as the piano has them: a chord of C with a ninth in it, over three octaves, of which any three sound well. */
-export const CHORD_OF_BELLS: readonly number[] = [60, 62, 64, 67, 72, 74, 76, 79, 84, 86, 88, 91]
+/** `Bell.note` 0 to 11, as the piano has them: one chord with a ninth in it, over four octaves, so that any three of them sound well, and over every chord of the tune. */
+export const CHORD_OF_BELLS: readonly number[] = [60, 64, 67, 72, 74, 76, 79, 84, 86, 88, 91, 96]
 /** And the great one, an octave below the lowest. */
 export const GREAT = 48
 

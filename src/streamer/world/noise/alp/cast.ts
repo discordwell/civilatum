@@ -189,7 +189,29 @@ export const VOICES = {
   dozes: { loud: -40, far: 0, takes: 2, make: (d) => add(add(wave(2.3), pass(say('n:90 R:520', { pitch: [[0, 260], [1, 330]], size: 1.7, breath: 0.6, flutter: 26, seed: 4 }), 'low', 2600), 0, 0.6), add(puff(d, 0.75, (t) => 1500 - 500 * t, 5, 0.8), tone(0.7, (t) => 1240 - 260 * t, (t) => 0.3 * hump(t / 0.7))), 1.1, 0.7) },
   /** A nose, and all the rest comes after it. */
   snuffles: { loud: -38, far: 0, takes: 3, make: (d) => { const n = 5 + Math.floor(4 * d()); return row(1, n, (i) => i * (0.1 + 0.02 * (i % 2)), (i) => puff(d, 0.07 + 0.03 * d(), (i % 2 ? 1900 : 1250) + 400 * d(), 1.4, 0.9), () => 0.5 + 0.5 * d()) } },
+  /** Seven metres of cat. One feels it in the wheel before one hears it; in, a moment of nothing, and out, and that is a little lower. */
+  purrs: { loud: -29, far: 0.1, takes: 2, make: (d) => {
+    const out = wave(2.5)
+    for (const [from, long, hz, g] of [[0.02, 1.02, 24.5, 0.75], [1.12, 1.3, 22, 1]] as const) for (let t = 0; t < long;) {
+      const u = t / long, k = hump(Math.min(1, u)) ** 0.5 * g * (0.75 + 0.5 * d())
+      add(out, ring(push(3 + 2.4 * d(), d, 0.5), [[48, 0.05, 1], [97, 0.045, 0.95], [171, 0.03, 0.6], [310, 0.02, 0.34], [590, 0.011, 0.16], [1100, 0.006, 0.07]], 0.07), from + t, k)
+      t += (1 + 0.09 * (d() - 0.5)) / hz
+    }
+    return add(out, shape(pass(hiss(2.5, d), 'band', 420, 0.7), (t) => hump(Math.min(1, t / 1.05)) * 0.6 + (t > 1.1 ? hump(Math.min(1, (t - 1.1) / 1.35)) : 0)), 0, 0.012)
+  } },
+  /** An eye opens, and she says as little as one can. */
+  mrr: { loud: -33, far: 0.05, takes: 2, make: (d) => say('m:90 R:260 a:60', { pitch: [[0, 150], [0.6, 196 + 12 * d()], [1, 172]], size: 0.72, tight: 0.6, breath: 0.25, flutter: 23, seed: 3 }) },
+  /** So high that there is only the voice of her, and it falls. */
+  eagle: { loud: -37, far: 1.8, takes: 2, make: (d) => row(1.7, 3, (i) => [0, 0.42, 0.78][i]!, (i) => { const f = (2350 - 160 * i) * (0.98 + 0.04 * d()), sec = 0.3 - 0.03 * i; return tone(sec, (t) => f * (0.93 + 0.12 * hump(Math.min(1, (t / sec) * 1.4)) - 0.1 * (t / sec)) * (1 + 0.01 * (d() - 0.5)), (t) => hump(t / sec) ** 0.55, [1, 0.2, 0.06]) }, (i) => 1 - 0.2 * i) },
+  /** Eight strong strokes of wings as long as a door. */
+  flight: { loud: -33, far: 0.2, takes: 3, make: (d) => row(1.5, 4, (i) => i * 0.34, () => add(puff(d, 0.24, (t) => 620 - 1200 * t, 0.7, 1.6), puff(d, 0.12, 1900, 0.8, 2), 0.02, 0.35), (i) => 1 - 0.14 * i) },
   // ---- and what is of wood, iron and water
+  /** It comes over the clouds, and one has time to lean. */
+  gust: { loud: -30, far: 0.5, takes: 3, make: (d) => { const sec = 2.7, w = pass(hiss(sec, d), 'band', (t) => 260 + 620 * hump(t / sec) ** 1.5, 1.4), s = pass(hiss(sec, d), 'band', (t) => 700 + 900 * hump(t / sec) ** 1.5, 9); return shape(add(w, s, 0, 0.6), (t) => hump((t / sec) ** 0.8) ** 2) } },
+  /** The wire over the abyss, in the wind: it is as long as a street, and it sings the lowest notes there are. */
+  wire: { loud: -31, far: 0.5, takes: 2, make: (d) => { const sec = 5.2, a = 6 * d(); return make(sec, (t) => { let v = 0; for (const [f, g] of [[98, 1], [98.7, 0.8], [147.3, 0.55], [196.4, 0.45], [294.8, 0.26], [393.1, 0.17], [589, 0.08], [884, 0.04]] as const) v += g * Math.sin(TAU * f * t + a * g + 0.6 * Math.sin(TAU * 0.7 * t)); return v * hump(t / sec) ** 1.5 * (0.8 + 0.2 * Math.sin(TAU * 1.9 * t + a)) }) } },
+  /** A thread as long as a house, with drops on it, is touched. */
+  thread: { loud: -36, far: 0.1, takes: 3, make: (d, n) => { const f = [523, 659, 784][n % 3]!; return add(ring(push(0.7, d, 0.2), [[f, 1.1, 1], [f * 2.003, 0.7, 0.5], [f * 3.01, 0.4, 0.3], [f * 4.03, 0.2, 0.16]], 1.2), row(1.2, 16, () => 0.05 + 1 * d() ** 1.4, () => { const g = 1500 + 2200 * d(); return ring(push(0.2, d), [[g, 0.02, 1], [g * 1.7, 0.01, 0.4]], 0.03) }, () => 0.25 * d()), 0, 0.8) } },
   /** The cellar door: two hinges of iron as long as he, and three hundredweight of larch that lean on them. */
   hinge: { loud: -29, far: 0.2, takes: 2, make: (d) => {
     const sec = 1.9, way = bent([[0, 34], [0.18, 118], [0.4, 92], [0.62, 168], [0.85, 120], [1, 46]])
