@@ -3,6 +3,7 @@ import { green as paint, tri } from '../../../roll/props/kit'
 import { greenPad } from '../../../roll/props/summit'
 import { flops, jelly, sways } from '../../cast/figures'
 import { bubble } from '../../isle/bubble'
+import { hasTheWord } from '../../isle/word'
 import { GOES, LANDED, leapsUp, trail } from '../../isle/feasts'
 import { confetti, rays } from '../../isle/finds'
 import { answers } from '../../isle/home/answers'
@@ -92,6 +93,14 @@ export function greenThing(site: Site, x: number, z: number): void {
     top ??= w.spots['heap.top']?.at ?? null
     stepped(me, s, w)
   }
+  const wishes = actor.thinks!.bind(actor)
+  /** Alone it hops from one hiding place to the next, and does not think of anything while it hides or has fainted. */
+  const alone_ = (me: LiftMe): boolean => me.does === 'waits' && me.at[1] > -900 && !me.stop
+  actor.thinks = (me, s, shot, w) => {
+    if (!alone_(me)) return wishes(me, s, shot, w)
+    const o = own(me), far = Math.hypot(s.ride.at[0] - me.at[0], s.ride.at[2] - me.at[2])
+    return far < 60 && !o.faint && !o.hides ? { who: 'green', at: [me.at[0], me.at[1] + 2.5, me.at[2]], much: clamp((60 - far) / 12) } : null
+  }
   actor.draw = (me, sink, s, shot, w) => {
     // Brought to the gate it goes on by itself, and sits up there beside the button for good.
     if (me.does === 'there' && outNow(s, 'green')) return
@@ -111,7 +120,7 @@ export function greenThing(site: Site, x: number, z: number): void {
       return jelly(sink, { ...f, x: mul(f.x, 0.72), y: mul(f.y, 0.72), z: mul(f.z, 0.72) }, 0.05 * Math.sin(s.tick / 40), [0.05 * Math.sin(s.tick / 31), 0.04 * Math.sin(s.tick / 23)])
     }
     // By the road it only waits, as everybody does.
-    if (me.does !== 'waits' || me.at[1] < -900 || me.stop) return drawn(me, sink, s, shot, w)
+    if (!alone_(me)) return drawn(me, sink, s, shot, w)
     const o = own(me)
     const u = clamp((s.tick - o.left) / Math.max(1, o.long))
     // Drawn out as it leaves, flat as it lands, and a shiver when somebody is near.
@@ -132,7 +141,8 @@ export function greenThing(site: Site, x: number, z: number): void {
     const flop = (s.tick - o.faint - 24) / 60
     jelly(sink, f, squash + (o.faint && flop > 0 ? 0.2 * Math.exp(-flop * 7.2) : 0), o.faint ? flops(Math.max(0, flop))
       : sways({ way: [o.to[0] - o.from[0], o.to[2] - o.from[2]], u, land: land / 60, him: [s.ride.at[0] - me.at[0], s.ride.at[2] - me.at[2]], shivers: shiver, now: s.tick / 60, yaw: me.yaw }))
-    if (far < 60 && !o.faint && !o.hides) bubble(sink, [me.at[0], me.at[1] + 2.5, me.at[2]], shot, mountain, clamp((60 - far) / 12), s.tick / 60, undefined, [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]])
+    const word = hasTheWord(w, s, shot, 'green')
+    if (word) bubble(sink, [me.at[0], me.at[1] + 2.5, me.at[2]], shot, mountain, word, s.tick / 60, { him: [s.ride.at[0], s.ride.at[1] + 1.8, s.ride.at[2]] })
   }
   site.actor(actor)
   answers(site)

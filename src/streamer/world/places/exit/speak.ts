@@ -1,5 +1,6 @@
-import { add, cross, dot, hex, mix3, mul, sub, unit, type Sink } from '../../../deadwatch/ending/mesh'
-import { disc, toEye } from '../../isle/bubble'
+import { add, cross, dot, mix3, mul, sub, unit, type Sink } from '../../../deadwatch/ending/mesh'
+import { disc, LINE, PAPER, SMALL, toEye } from '../../isle/bubble'
+import { EEK, HEARD, lasts, spoken, squeaked } from '../../isle/word'
 import { say } from '../../ride/moments'
 import type { SpeakerId } from '../../noise/cast'
 import { INK, measure, write } from '../../signs'
@@ -7,14 +8,11 @@ import { across, himOn, type Box } from '../../signs/room'
 import { STUFF, type Frame, type RGB, type Shot, type State, type V3 } from '../../types'
 import { WRITTEN, type Written } from './desert'
 
-// What somebody here says, on a sheet of paper beside him: it turns to the eye and is always large enough to read. Its tail ends a hand before whoever says it, and neither the sheet nor the
-// tail ever lies over the mouse: it goes to the other side of him.
+// What somebody here says, on a sheet of paper beside him: it turns to the eye and is always large enough to read. Its tail ends at the mouth of whoever says it, and neither the sheet nor the
+// tail ever lies over the mouse: it goes to the other side of him. Whoever speaks from outside of the picture, or from behind the mouse, has no tail: it had pointed at the cheese. One at a time (isle/word.ts).
 
-const paper = hex(0xfffaf0), edge = hex(0x302035)
 /** The line somebody is saying. */
 export interface Line { text: string; tick: number }
-/** Ticks one needs to read it. */
-export const lasts = (text: string): number => 66 + 3 * text.length
 export const says = (l: Line | null | undefined, s: State): boolean => !!l && s.tick >= l.tick && s.tick < l.tick + lasts(l.text)
 /** Says it, if he has nothing to say yet; his voice (noise/) hears of it as the moment `say`. */
 export function tell(who: SpeakerId, was: Line | null, s: State, at: V3, text: string, now = false): Line {
@@ -23,6 +21,8 @@ export function tell(who: SpeakerId, was: Line | null, s: State, at: V3, text: s
   return { text, tick: s.tick }
 }
 
+/** How high its letters are, as a part of the picture; and how many pixels of one 900 lines high its tail ends before his mouth. */
+const HIGH = 0.036 * SMALL, SHORT = 9
 /** Something in the picture, in CSS pixels: its middle and half its size. */
 interface Lies { x: number; y: number; w: number; h: number }
 /** Where the sheets lie that are being read: how far each has moved out of the way, and when it was last drawn. */
@@ -78,18 +78,6 @@ function placed(shot: Shot, s: State, l: Line, o: V3, deep: number, wide: number
 }
 /** All that is written there and can be read from here, and so many pixels round it. */
 const boards = (shot: Shot, round: number): Lies[] => WRITTEN.flatMap((b) => board(b, shot) ?? []).map((b) => ({ ...b, w: b.w + round, h: b.h + round }))
-/** How much of the way from (x, y), so far to the right and so far down, is before the first of them, 0 to 1. */
-function until(x: number, y: number, right: number, down: number, shot: Shot): number {
-  const within = (d: number, half: number, by: number): [number, number] => {
-    const [p, q] = [(d - half) / (by || 1e-6), (d + half) / (by || 1e-6)]
-    return [Math.min(p, q), Math.max(p, q)]
-  }
-  return Math.min(1, ...boards(shot, 3).map((b) => {
-    const [x0, x1] = within(b.x - x, b.w, right), [y0, y1] = within(b.y - y, b.h, down)
-    const from = Math.max(x0, y0)
-    return from > 0 && from < Math.min(x1, y1) ? from : 1
-  }))
-}
 /** Where such a board is in the picture. */
 function board({ at, out, along, half: [wide, high] }: Written, shot: Shot): Lies | null {
   if (dot(out, sub(shot.at, at)) < 0) return null
@@ -103,26 +91,26 @@ function board({ at, out, along, half: [wide, high] }: Written, shot: Shot): Lie
 const inside = (v: number, half: number, all: number): number => Math.max(half + 8, Math.min(all - half - 8, v))
 
 export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, tint: RGB = INK, side = 1): void {
-  if (!l || !says(l, st)) return
+  // Whoever began last is read, and an answer to a squeak after that.
+  const cry = squeaked(st)
+  if (!l || !says(l, st) || (spoken(st, shot)?.tick ?? l.tick) > l.tick || (cry && cry.tick <= l.tick && st.tick - cry.tick < EEK.alone)) return
   const far = Math.hypot(his[0] - shot.at[0], his[1] - shot.at[1], his[2] - shot.at[2])
-  if (far > (shot.talk ?? 75)) return
-  if (shot.talk !== undefined) {
-    const p = shot.see(his)
-    if (!p || p.x < 0 || p.x > shot.w || p.y < 0 || p.y > shot.h) return
-  }
+  if (far > (shot.talk ?? HEARD)) return
+  const at = shot.see(his), here = !!at && at.x > 0 && at.x < shot.w && at.y > 0 && at.y < shot.h
+  if (shot.talk !== undefined && !here) return
   // Nearer to the eye than he is, and as much smaller: so nothing stands before what he says.
   const near = Math.min(1, 3.4 / far)
   const mouth = mix3(shot.at, his, near)
   const t = st.tick - l.tick, left = lasts(l.text) - t
   const pop = Math.min(1, t / 7, left / 6)
   // As high as so much of the picture, however far away he is.
-  const k = far * near * Math.tan(shot.wide / 2) * 2 * 0.036 * pop * (1.12 - 0.12 * Math.min(1, t / 12))
+  const k = far * near * Math.tan(shot.wide / 2) * 2 * HIGH * pop * (1.12 - 0.12 * Math.min(1, t / 12))
   // Beside the mouse is only so much room: there it breaks sooner, rather than that it hangs far over whoever says it on a long tail.
-  const him = himOn(st, shot), at = shot.see(his), room = him && at ? (at.x < him.x + him.w / 2 ? him.x : shot.w - him.x - him.w) - 24 : Infinity
-  const hand = { high: k, wide: k * Math.max(5.4, Math.min(13, room / (shot.h * 0.036) - 2.6)), lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
+  const him = himOn(st, shot), room = him && at ? (at.x < him.x + him.w / 2 ? him.x : shot.w - him.x - him.w) - 24 : Infinity
+  const hand = { high: k, wide: k * Math.max(5.4, Math.min(13, room / (shot.h * HIGH) - 2.6)), lines: 3, colour: tint, fat: 0.62, seed: 1 + l.text.length, middle: true, stuff: STUFF.flat }
   const { w, h } = measure(l.text, hand)
   const [a, b, r] = [w / 2 + k * 0.35, h / 2 + k * 0.2, k * 0.55]
-  const g = toEye(add(mouth, [0, 1, 0], b + r + k * 1.5), shot)
+  const g = toEye(add(mouth, [0, 1, 0], b + r + k * 2.4), shot)
   const f = placed(shot, st, l, add(g.o, g.x, side * (a * 0.5 + r)), far * near, a + r + k * 0.2, b + r + k * 0.2, mouth)
   if (!f) return
   const { o } = f
@@ -130,8 +118,8 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
   const seen = sub(add(mouth, [0, 1, 0], k * 0.25), shot.at)
   const tip = sub(add(shot.at, seen, (far * near) / Math.max(0.1, -dot(seen, f.z))), o)
   const { x: cx, y: cy } = shot.see(o)!, px = shot.h / (2 * Math.tan(shot.wide / 2) * far * near)
-  // It points at his mouth and ends a hand before it, and it lies neither across what is written there nor across the mouse.
-  const [mx, my] = [dot(tip, f.x), dot(tip, f.y)], short = (0.35 * near) / Math.max(0.01, Math.hypot(mx, my)), to = Math.min(Math.max(0, 1 - short), until(cx, cy, mx * px, -my * px, shot))
+  // It ends at his mouth, wherever that is, or there is none.
+  const [mx, my] = [dot(tip, f.x), dot(tip, f.y)], short = (SHORT * shot.h) / 900 / px / Math.max(0.01, Math.hypot(mx, my)), hidden = !!him && !!at && at.x > him.x && at.x < him.x + him.w && at.y > him.y && at.y < him.y + him.h
   /** Its tail, so much of the way to his mouth: from below, from above or from its side. */
   const tailed = (u: number): { tx: number; ty: number; beside: boolean; way: number; root: number } | null => {
     const [tx, ty] = [mx * u, my * u], beside = Math.abs(ty) < b + r
@@ -143,9 +131,7 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
     const from = beside ? [way * (a + r * 0.6), root + q * k * 0.55] : [root + q * k * 0.55, way * (b + r * 0.6)]
     return across(him, { x: cx + from[0]! * px, y: cy - from[1]! * px }, { x: cx + tx * px, y: cy - ty * px })
   })
-  // Shorter, as long as it goes over him; and none at all rather than that.
-  let u = to, tail = tailed(u)
-  for (let i = 0; tail && crosses(tail) && i < 8; i++) tail = tailed((u *= 0.8))
+  let tail = here && !hidden ? tailed(Math.max(0, 1 - short)) : null
   if (tail && crosses(tail)) tail = null
   const sheet = (grow: number, c: RGB, deep: number) => {
     const [x, y, q] = [a, b, r + grow]
@@ -159,7 +145,7 @@ export function speech(s: Sink, his: V3, shot: Shot, l: Line | null, st: State, 
     for (const c3 of beside ? [p(way * (a + r * 0.6), root - wide), p(way * (a + r * 0.6), root + wide), p(tx + way * grow * 1.4, ty)]
       : [p(root - wide, way * (b + r * 0.6)), p(root + wide, way * (b + r * 0.6)), p(tx, ty + way * grow * 1.4)]) s.corner(...c3, ...f.z, c, STUFF.flat)
   }
-  sheet(k * 0.13, edge, -k * 0.06)
-  sheet(0, paper, 0)
+  sheet(k * 0.1, LINE, -k * 0.06)
+  sheet(0, PAPER, 0)
   write(s, { ...f, o: add(o, f.z, k * 0.05) }, l.text, hand)
 }

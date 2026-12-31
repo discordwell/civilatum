@@ -27,7 +27,7 @@ import { fit } from '../../ride/lent'
 import { clamp } from '../../ride/tuning'
 import { onTrack } from '../../places/heap/ball'
 import { ROUTE } from '../../places/heap/way/route'
-import { begin, BLOWS, bot, esc, FLAG, FLAG_AT, input, keep, key, marks, showing, step, type Rules } from './rules'
+import { begin, BLOWS, bot, esc, FLAG, FLAG_AT, input, keep, key, marks, showing, step, THINKS, type Rules } from './rules'
 
 // Big Cheese: the whole island at once. Nobody has to do anything; the button is on top of the mountain in the middle.
 
@@ -84,10 +84,10 @@ const game = (beta: boolean): Omit<Game<Rules>, 'id' | 'title' | 'goal'> => ({
 })
 /** Whoever has come out of the sky has not been past the one at the title that wants up the mountain ("Goal? Nobody says", two newcomers, 2026-12-29). */
 function thinks(sink: Sink, s: State, shot: Shot, t: number): void {
-  const show = Math.min(1, (t - 50) / 14, (320 - t) / 10)
+  const show = Math.min(1, (t - 50) / 14, (THINKS - t) / 10)
   const [x, y, z] = s.ride.at
   // Beside his head: over it are his hats.
-  if (show > 0) kept(sink, () => bubble(sink, add([x, y + 2, z], toEye([x, y, z], shot).x, 1.5), shot, mountain, show, s.tick / 60, 0.8))
+  if (show > 0) kept(sink, () => bubble(sink, add([x, y + 2, z], toEye([x, y, z], shot).x, 1.5), shot, mountain, show, s.tick / 60, { least: 0.8, head: [x, y + 2.9, z] }))
 }
 const one = (done: boolean): ReturnType<Game['goal']> => ({ have: Number(done), need: 1, done })
 export const bigCheese: Game<Rules> = { ...game(false), id: 'bigCheese', title: 'Big Cheese 1.0', ends: (r) => r.end !== null, goal: (r) => one(r.won || r.end !== null) }

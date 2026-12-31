@@ -81,6 +81,8 @@ interface Kept {
 }
 const inColour = (s: State): string[] => Object.entries(s.finish ?? {}).flatMap(([id, u]) => (u >= 1 ? [id] : []))
 export const keep = (r: Rules, s: State): Kept => ({ beta: r.beta, whirl: r.whirl, ...(r.beta ? null : { day: r.day ?? undefined, story: told(s) }), painted: inColour(s), seen: r.seen.all, brought: Object.keys(s.cast).filter((id) => brought(s, id)), ...(r.won || r.flag ? null : climbOf(s) ? { part: partOf(s) } : asks(s) ? { top: true } : r.way ? { way: r.way } : null) })
+/** Ticks for which whoever has come out of the sky thinks of the mountain. */
+export const THINKS = 320
 /** The last window stands there, or he is on the arrow already. */
 const asks = (s: State): boolean => inFinale(s) && !finaleOf(s)!.own
 /** How often he has got somewhere: each place he comes to in this playtest, and each part of the climb he gets behind him. */
@@ -197,7 +199,10 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   }
   // Not in `begin`: the stream only hears of what happens in a tick.
   if (s.tick === 40 && drops(r, s)) say(s, 'act', 3, s.ride.at, 1, 'spawn')
-  if (r.drops && !r.up && s.tick > 60 && !s.held && !s.fall) r.up = s.tick
+  if (r.drops && !r.up && s.tick > 60 && !s.held && !s.fall) {
+    r.up = s.tick
+    s.words = s.tick + THINKS
+  }
   arriving(r.seen, s)
   // The name of a place waits until the window over the mountain has been read: it would begin in the next tick.
   if (r.seen.card && storyOf(s)?.show) r.seen.card.tick = s.tick + 1

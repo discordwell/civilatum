@@ -249,12 +249,14 @@ void main(){
   if(dot(n,way)>0. && K==CLOTH) n=-n;
   vec3 c=K==CHEESE?cheddar(C.xy):C;
   if(marker) c=vec3(C.rg,C.r*1.14);
+#ifdef LIVE
+  // The paper of a bubble, and the line round it: also of whoever sits on his hats.
+  bool said=K==FLAT&&C.b<0.;
+  if(said) c.b=-C.b;
+#endif
 #if defined(LIVE) && !defined(HERO)
   bool flag=K==CLOTH&&C.b<0.;
   if(flag) c.b=-C.b;
-  // The paper of a bubble, and the line round it.
-  bool said=K==FLAT&&C.b<0.;
-  if(said) c.b=-C.b;
   bool rolling=K==CRUMPLE&&C.b<0.;
   bool plank=K==WOOD&&C.b<0., sawn=plank&&C.b<-1.;
   if(plank) c=(-C.b-float(sawn))*vec3(1.,.686,.389);
@@ -591,7 +593,7 @@ void main(){
   }
 #endif
   if(K==FLAT||K==5.||K==GLOW) lit=c/film.x*(K==GLOW?1.9:1.)*(marker&&n.y>.7?underHim(P,sun):1.);
-#if defined(LIVE) && !defined(HERO)
+#ifdef LIVE
   if(said) lit=byTheLight(c);
 #endif
 #ifndef HERO
