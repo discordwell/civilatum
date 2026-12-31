@@ -19,32 +19,37 @@ import { C } from './shapes'
 // `log` is what he did in the last ticks; all that it does is worked out from that, from where it is, and from the tick. How the wall is a sheet to draw on: chalk/wall.ts. The pen: chalk/hand.ts.
 
 const EACH = 5, LATE = 20
-/** So many ticks are kept, and for each of them so many numbers: where along the wall in a wide window and in one that is held upright; how high, how fast up, how far down in his knees; how fast, near a fall, loud; and Seen.fall. */
-const KEPT = 32, WHAT = 9
+/** So many ticks are kept, and for each of them so many numbers: where along the wall in a wide window and in one that is held upright; how high, how fast up, how far down in his knees; how fast along the wall,
+ * near a fall, loud; Seen.fall; and the way he looked. */
+const KEPT = 40, WHAT = 10
+/** Ticks for which one sees it turn round. */
+const TURNS = 9
 /** Metres from the wall at which it is there, at which it is gone, and from which on nobody pays for anything. */
 const NEAR = 40, GONE = 47, NOTHING = 60
 /** And so far along it to either side the other drawings are there, plain ones from the second on. */
 const SEEN = 33, PLAIN = 13
 
-export interface OutsideMe {
-  log: number[]
-  /** Where it is, and how far beside that because it has nothing to stand on there; the way it looks; and since which tick it is drawn, 0: not at all. */
+/** It in a window of one shape: in one that is held upright it has to be farther ahead of him, or one would not see it. */
+interface Track {
+  /** Where along the wall, and how far beside that because it has nothing to stand on there; how far ahead of him that is. */
   x: number
-  tall: number
   aside: number
-  dir: 1 | -1
-  on: number
-  /** The ticks at which he came to stand, and at which it came to the edge at the gate; 0: neither. */
-  stood: number
-  edge: number
-  edgeTall: number
-  /** How far ahead of him it is, so that he does not hide it: in a wide window, and in one held upright. */
   lead: number
-  leadTall: number
+  /** The tick at which it came to the edge at the gate, 0: it is not there. */
+  edge: number
   /** Which of the things it is in, from which side it has come in, and through which of them it has been. */
   in: number
   from: number
   done: number[]
+}
+export interface OutsideMe {
+  log: number[]
+  /** Since which tick it is drawn, 0: not at all; and since when he stands, 0: he does not. */
+  on: number
+  stood: number
+  /** The way he looks, along the wall. */
+  dir: 1 | -1
+  tracks: [wide: Track, tall: Track]
 }
 
 /** On the near part from the gate back, on the far part from the gate on. */
@@ -82,13 +87,15 @@ const NOSE = 2.15
 
 const place = (s: State): V3 => s.fall?.him.at ?? s.ride.at
 /** From where one looks at him as a rule, behind him and to his right, and past him on his left: there the wall is free, and there it rides. The same for a window that is held upright. */
-const LOOKS = { wide: { back: 5.4, right: 3.5, past: -1.95 }, tall: { back: 6, right: 1.5, past: -1.75 } } as const
-/** Before the gate it runs on ahead, from so many metres on, by such a part of what is left: or it would only have come to the edge when he is past it, and wave to nobody. */
-const AHEAD = { from: 20, by: 0.65 }
+const LOOKS = [{ back: 5.4, right: 3.5, past: -1.95, dash: 20 }, { back: 6, right: 1.5, past: -1.75, dash: 16 }] as const
+/** Before the gate it runs on ahead, from so many metres on (`dash`), by such a part of what is left: or it would only have come to the edge when he is past it, and wave to nobody. */
+const AHEAD = 0.65
+/** How much of the way he looks is along the wall there: 1 all of it, -1 the other way. */
+const alongIt = (yaw: number, x: number): number => { const out = outOf(x); return Math.cos(yaw) * out[1] + Math.sin(yaw) * out[0] }
 /** How far ahead of the nearest point of the wall that is. */
-function ahead([x, , z]: V3, yaw: number, near: number, { back, right, past }: (typeof LOOKS)['wide' | 'tall']): number {
+function ahead([x, , z]: V3, yaw: number, near: number, { back, right, past }: (typeof LOOKS)[number]): number {
   const [c, n] = [Math.cos(yaw), -Math.sin(yaw)], [ex, ez] = [x - c * back - n * right, z - n * back + c * right]
-  const hits = looksAt(ex, ez, x - n * past - ex, z + c * past - ez), out = outOf(near), along = Math.cos(yaw) * out[1] + Math.sin(yaw) * out[0] > 0 ? 1 : -1
+  const hits = looksAt(ex, ez, x - n * past - ex, z + c * past - ez), along = alongIt(yaw, near) > 0 ? 1 : -1
   const left = near < 1 ? -near : near - FAR, comes = along === (near < 1 ? 1 : -1), none = hits === null || hits < 1 !== near < 1
   // He comes to the gate, and looks past the end of the wall already: then it is as far from there as he is, but for so much, and is there first.
   if (comes && (left < 7 || (none && left < 30))) {
@@ -104,91 +111,91 @@ const FIRST = 13
 /** It is saved with the run: a millimetre is enough. */
 const short = (n: number): number => Math.round(n * 1000) / 1000
 const nums = (n: number): number[] => new Array<number>(n).fill(0)
+const row = (tick: number): number => ((tick + KEPT * 9) % KEPT) * WHAT
 const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
   const inAt = (x: number): number => all.findIndex((t) => Math.abs(x - t.x) < t.it.half * t.size)
-  const limit = (x: number, near: number): number => (near < 1 ? Math.min(-NOSE * sizeAt(lie, 0), Math.max(ENDS.from + 2, x)) : Math.max(FAR + NOSE * sizeAt(lie, FAR), Math.min(ENDS.to - 2, x)))
+  const near_ = -NOSE * sizeAt(lie, 0), far_ = FAR + NOSE * sizeAt(lie, FAR)
+  const limit = (x: number, near: number): number => (near < 1 ? Math.min(near_, Math.max(ENDS.from + 2, x)) : Math.max(far_, Math.min(ENDS.to - 2, x)))
+  const track = (): Track => ({ x: 0, aside: 0, lead: 0, edge: 0, in: -1, from: 0, done: all.map(() => 0) })
+  /** On along the wall by a tick, to where one sees it; `k`: how much of what it is not far enough ahead it makes up for now. */
+  function goes(me: Track, s: State, [x, z]: readonly [number, number], near: number, look: (typeof LOOKS)[number], k: number, dir: 1 | -1): void {
+    const { yaw, v } = s.ride
+    if (k) me.lead += (ahead([x, 0, z], yaw, near, look) - me.lead) * k
+    let wants = near + me.lead
+    const left = near < 1 ? -wants : wants - FAR, by = near < 1 ? 1 : -1
+    if (near < 1 === dir > 0 && left > 0 && left < look.dash) wants += by * (look.dash - left) * AHEAD * soft(left, 0, 1)
+    // Once it is at the edge it stays there until he is really on his way back.
+    if (me.edge && (near < 1 ? wants > -4 : wants < FAR + 4)) wants = near < 1 ? 1 : FAR - 1
+    // Not faster than he, but for the dash to the gate: it rolls, and is never simply somewhere else.
+    const most = k === 1 ? Infinity : (Math.abs(v) * 1.9 + 3) / 60, to = limit(wants, near)
+    me.x += Math.min(most, Math.max(-most, to - me.x))
+    // At the end of the wall, and it would like to go on.
+    const end = near < 1 ? near_ : far_
+    me.edge = Math.abs(me.x - end) < 0.02 && (wants - end) * by > 0.02 ? me.edge || s.tick : 0
+  }
+  /** Nobody stands about in the mouth of a shark: when he stands it goes on to where the road is free, and is back beside him as soon as he rolls. `now`: where it is in the picture. */
+  function finds(me: Track, now: number, stands: boolean, tick: number): void {
+    const t = all[inAt(now + me.aside)], home = !stands ? 0 : t ? t.x + (Math.sign(now + me.aside - t.x) || 1) * (t.it.half * t.size + ROOM / 2) - now : me.aside
+    me.aside += Math.sign(home - me.aside) * Math.min(Math.abs(home - me.aside), 0.05)
+    const at = now + me.aside, i = inAt(at), was = all[me.in]
+    if (i !== me.in) {
+      if (was && Math.sign(at - was.x) !== me.from) me.done[me.in] = 1
+      me.in = i
+      me.from = i < 0 ? 0 : Math.sign(at - all[i]!.x)
+    }
+    // Whoever comes back finds everything whole again.
+    if (tick % 32 === 0) for (const [j, o] of all.entries()) if (Math.abs(o.x - at) > SEEN) me.done[j] = 0
+  }
   const d = doing()
   let sink: Sink
   const pen = new Pen(laysOn(lie, () => sink)), seen: Seen = { up: 0, vy: 0, crouch: 0, v: 0, danger: 0, squeak: 0, fall: 0 }
   return {
     id: 'flips.outside', at: [GATE.x, F, GATE.z], wakes: 190, sudden: true,
-    begin: () => ({ log: nums(KEPT * WHAT), x: 0, tall: 0, aside: 0, dir: 1, on: 0, stood: 0, edge: 0, edgeTall: 0, lead: 0, leadTall: 0, in: -1, from: 0, done: all.map(() => 0) }),
+    begin: () => ({ log: nums(KEPT * WHAT), on: 0, stood: 0, dir: 1, tracks: [track(), track()] }),
     step(me, s, w) {
-      const p = place(s), r = s.ride
-      if (edge(p[0], p[2]) > NOTHING || edge(p[0], p[2]) < 0 || r.kind !== 'wheel') return void (me.on = 0)
-      const near = nearest(p[0], p[2], me.x)
+      const p = place(s), r = s.ride, off = edge(p[0], p[2]), { log, tracks } = me
+      if (off > NOTHING || off < 0 || r.kind !== 'wheel') return void (me.on = 0)
+      const near = nearest(p[0], p[2], tracks[0].x)
       if (near.far > (me.on ? GONE : NEAR)) return void (me.on = 0)
-      const fresh = !me.on || me.x < 1 !== near.x < 1
+      const fresh = !me.on || tracks[0].x < 1 !== near.x < 1, along = alongIt(r.yaw, near.x)
+      if (Math.abs(along) > 0.25 || fresh) me.dir = along > 0 ? 1 : -1
+      if (fresh) for (const t of tracks) Object.assign(t, { ...track(), x: t.x })
       // So far ahead of him that one sees it; and that changes only while he rolls, and slowly.
-      const goes = Math.min(1, Math.abs(r.v) / 5), k = fresh ? 1 : 0.13 * goes
-      if (fresh || s.tick % 4 === 0) {
-        me.lead += (ahead(p, r.yaw, near.x, LOOKS.wide) - me.lead) * k
-        me.leadTall += (ahead(p, r.yaw, near.x, LOOKS.tall) - me.leadTall) * k
-      }
-      const to = near.x < 1 ? 1 : FAR - 1, runs = (x: number): number => { const left = near.x < 1 ? -x : x - FAR; return left > 0 && left < AHEAD.from ? x + Math.sign(to - x) * (AHEAD.from - left) * AHEAD.by * soft(left, 0, 1) : x }
-      const comes = near.x < 1 === me.dir > 0, wants = (lead: number): number => (comes ? runs(near.x + lead) : near.x + lead)
-      // Once it is at the edge it stays there until he is really on his way back.
-      const holds = (w_: number, edge_: number): number => (!edge_ ? w_ : near.x < 1 ? (w_ > -4 ? 1 : w_) : w_ < FAR + 4 ? FAR - 1 : w_)
-      const wide_ = holds(wants(me.lead), fresh ? 0 : me.edge), tall_ = holds(wants(me.leadTall), fresh ? 0 : me.edgeTall)
-      // Not faster than he, but for the dash to the gate: it rolls, and is never simply somewhere else.
-      const most = fresh ? Infinity : (Math.abs(r.v) * 1.9 + 3) / 60, goes_ = (was: number, to_: number): number => was + Math.min(most, Math.max(-most, to_ - was))
-      const x = goes_(me.x, limit(wide_, near.x)), tall = goes_(me.tall, limit(tall_, near.x))
-      const at = (s.tick % KEPT) * WHAT, { log } = me
-      if (fresh) {
-        for (let i = 0; i < KEPT; i++) { log.fill(0, i * WHAT, (i + 1) * WHAT); log[i * WHAT] = x; log[i * WHAT + 1] = tall }
-        Object.assign(me, { on: s.tick, stood: 0, edge: 0, edgeTall: 0, aside: 0, in: -1, dir: 1 })
-        me.done.fill(0)
-        say(s, 'scribble', 1, on(lie, x, 1), 0.5, 'chalk')
-      }
+      const k = fresh ? 1 : s.tick % 4 ? 0 : 0.13 * Math.min(1, Math.abs(r.v) / 5)
+      tracks.forEach((t, i) => goes(t, s, [p[0], p[2]], near.x, LOOKS[i]!, k, me.dir))
       const high = r.air > 3 && !s.fall ? Math.max(0, p[1] - heightAt(w.land, p[0], p[2])) : 0
-      log[at] = short(x); log[at + 1] = short(tall); log[at + 2] = short(high * 0.8); log[at + 3] = short(r.vy); log[at + 4] = short(r.crouch); log[at + 5] = short(r.v)
-      log[at + 6] = short(r.danger); log[at + 7] = s.input.squeak ? 1 : 0; log[at + 8] = short(fallOf(s))
-      me.x = x
-      me.tall = tall
-      // It looks the way he looks, if that is along the wall at all.
-      const out = outOf(x), along = Math.cos(r.yaw) * out[1] + Math.sin(r.yaw) * out[0]
-      if (Math.abs(along) > 0.25) me.dir = along > 0 ? 1 : -1
+      const now = [tracks[0].x, tracks[1].x, high * 0.8, r.vy, r.crouch, r.v * Math.sign(along), r.danger, s.input.squeak ? 1 : 0, fallOf(s), me.dir].map(short)
+      if (fresh) {
+        Object.assign(me, { on: s.tick, stood: 0 })
+        for (let i = 0; i < KEPT; i++) now.forEach((v, j) => { log[i * WHAT + j] = j < 2 || j === 9 ? v : 0 })
+        say(s, 'scribble', 1, on(lie, tracks[0].x, 1), 0.5, 'chalk')
+      }
+      now.forEach((v, j) => { log[row(s.tick) + j] = v })
       const stands = Math.abs(r.v) < 0.35 && !r.air && !s.fall && !r.crouch && !s.input.squeak
       me.stood = stands ? me.stood || s.tick : 0
-      // At the end of the wall, and it would like to go on.
-      const past = (at_: number, w_: number): boolean => (near.x < 1 ? w_ > at_ + 0.02 && at_ > -NOSE - 0.5 : w_ < at_ - 0.02 && at_ < FAR + NOSE + 0.5)
-      me.edge = past(x, wide_) ? me.edge || s.tick : 0
-      me.edgeTall = past(tall, tall_) ? me.edgeTall || s.tick : 0
-      // Nobody stands about in the mouth of a shark: it goes on to where the road is free, and is back beside him as soon as he rolls.
-      const now = log[((s.tick - LATE + KEPT * 9) % KEPT) * WHAT]!, i = inAt(now + me.aside), t = all[i]
-      if (me.stood && s.tick - me.stood > LATE + 15) {
-        const home = t && t.x + Math.sign(now + me.aside - t.x || 1) * (t.it.half * t.size + ROOM / 2) - now
-        if (home !== undefined) me.aside += Math.sign(home - me.aside) * Math.min(Math.abs(home - me.aside), 0.05)
-      } else me.aside -= Math.sign(me.aside) * Math.min(Math.abs(me.aside), 0.05)
-      if (i !== me.in) {
-        const was = all[me.in]
-        if (was && Math.sign(now + me.aside - was.x) !== me.from) me.done[me.in] = 1
-        me.in = i
-        me.from = t ? Math.sign(now + me.aside - t.x) : 0
-      }
-      // Whoever comes back finds everything whole again.
-      if (s.tick % 32 === 0) for (const [j, o] of all.entries()) if (Math.abs(o.x - x) > SEEN) me.done[j] = 0
+      tracks.forEach((t, i) => finds(t, log[row(s.tick - LATE) + i]!, me.stood > 0 && s.tick - me.stood > LATE + 15, s.tick))
     },
     draw(me, to, s, shot, w) {
       if (!me.on || s.tick < me.on) return
       sink = to
-      const n = Math.floor(s.tick / EACH), late = s.tick - LATE, { log } = me, row = (tick: number): number => ((tick + KEPT * 9) % KEPT) * WHAT
+      const { log } = me, n = Math.floor(s.tick / EACH), late = s.tick - LATE, its = row(late - (s.tick % EACH)), track = me.tracks[upright(shot)]!
       // Its place slides, and what it does changes with the picture.
-      const its = row(late - (s.tick % EACH)), x = stands(me, s.tick, upright(shot))
+      const x = stands(me, s.tick, shot), i = inAt(x), th = all[i], t = s.tick / 60, dir = log[its + 9]! < 0 ? -1 : 1
       if (!isWall(x)) return
-      const i = all.findIndex((t) => Math.abs(x - t.x) < t.it.half * t.size), th = all[i], t = s.tick / 60, { dir } = me
-      Object.assign(seen, { up: log[its + 2], vy: log[its + 3], crouch: log[its + 4], v: log[its + 5], danger: log[its + 6], squeak: log[its + 7], fall: log[its + 8] })
+      Object.assign(seen, { up: log[its + 2], vy: log[its + 3], crouch: log[its + 4], v: log[its + 5]! * dir, danger: log[its + 6], squeak: log[its + 7], fall: log[its + 8] })
       // As large as the wall is high there.
       const size = th ? th.size : sizeAt(lie, x), riders = s.load ? pileOf(w, s).map(({ a }) => a.id) : NOBODY
-      const slow = calm(d), v = seen.v * dir * Math.sign(Math.cos(s.ride.yaw) * outOf(x)[1] + Math.sin(s.ride.yaw) * outOf(x)[0] || 1), on_ = th ? ((x - th.x) / th.size) * dir : 0
-      rolls(slow, { ...seen, v }, (x * dir) / size, t)
-      const still = me.stood ? (s.tick - me.stood) / 60 - BORED.from : -1, edge_ = upright(shot) > 0.5 ? me.edgeTall : me.edge, edges = edge_ ? (s.tick - edge_ - LATE) / 60 : -1
+      const { v } = seen, on_ = th ? ((x - th.x) / th.size) * dir : 0, done = !!th && track.done[i] === 1
+      rolls(calm(d), seen, (x * dir) / size, t)
+      const still = me.stood ? (s.tick - me.stood) / 60 - BORED.from : -1, edges = track.edge ? (s.tick - track.edge - LATE) / 60 : -1
       const plain = seen.fall === 0 && seen.up < 0.12
-      const broken = !!th && me.done[i] === 1 && !!th.it.once
-      if (th && plain && !broken) th.it.rides(d, on_, dir, n)
+      if (th && plain && !(done && th.it.once)) th.it.rides(d, on_, dir, n)
       // With a tower on its head it is drawn smaller, for all of it has to go under the edge; and what still does not is pressed together (draws).
       const less = Math.max(0.55, Math.min(1, HIGH / (4.2 + tower(s.hats, riders))))
-      d.wide *= less
+      // Half way round it is thin, and looks at us.
+      const round = log[row(late - (s.tick % EACH) - TURNS) + 9]! < 0 !== dir < 0
+      if (round) d.front = true
+      d.wide *= round ? less * 0.6 : less
       d.high *= less
       pen.begin(n, 1)
       pen.left = me.on === s.tick ? 0 : (s.tick - me.on) * 1.5
@@ -203,13 +210,13 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
         pen.pop()
         pen.press = QUIET
         pen.push(th.x, 0, 0, th.size)
-        th.it.draw(pen, (x - th.x) / th.size, dir, n, me.done[i] === 1)
+        th.it.draw(pen, (x - th.x) / th.size, dir, n, done)
         pen.pop()
         pen.wiped = 0
         pen.press = 1
       }
       pen.push(x, 0, 0, dir * size, size)
-      const slows = !edge_ && Math.abs(v) - Math.abs(log[row(late + 14) + 5]!)
+      const slows = !track.edge && Math.abs(v) - Math.abs(log[row(late + 14) + 5]!)
       if (seen.fall > 0) falls(pen, d, seen.fall, t)
       else if (edges > 0) atTheEdge(d, edges)
       else if (still > 0 && !th) bored(pen, d, still)
@@ -225,11 +232,11 @@ const outside = (lie: Lie, all: readonly Stands[]): Actor<OutsideMe> => {
 }
 /** How thick the chalk is for whoever is so many metres away. */
 const bold = (far: number): number => 1 + 0.9 * between(far, 11, 34)
-/** Where it is in the picture of that tick, in a window that is held upright so much. */
-const stands = (me: OutsideMe, tick: number, tall: number): number => { const i = ((tick - LATE + KEPT * 9) % KEPT) * WHAT; return me.log[i]! + (me.log[i + 1]! - me.log[i]!) * tall + me.aside }
+/** Where it is in the picture of that tick. */
+const stands = (me: OutsideMe, tick: number, shot: Shot): number => me.log[row(tick - LATE) + upright(shot)]! + me.tracks[upright(shot)]!.aside
 const NOBODY: readonly string[] = []
-/** How much of a window held upright this is, 0 to 1. */
-const upright = ({ w, h }: Shot): number => between(-w / Math.max(1, h), -1.3, -0.8)
+/** Which of its tracks a window of this shape shows: the second is for one that is held upright. */
+const upright = ({ w, h }: Shot): 0 | 1 => (w < h * 1.05 ? 1 : 0)
 /** In which part of a fall he is, and how far through it: Seen.fall. */
 function fallOf(s: State): number {
   const f = s.fall
@@ -273,12 +280,12 @@ const boards = (lie: Lie, all: readonly Stands[]): Actor<Record<string, never>> 
     draw(_me, sink, s, shot) {
       const [ex, , ez] = shot.at, far = edge(ex, ez)
       if (far > NOTHING || far < 0) return
-      const it = s.cast['flips.outside'] as OutsideMe | undefined, eye = nearest(ex, ez, it?.x ?? 0), n = Math.floor(s.tick / EACH / 2), which = n % DRAWN
-      const x = it?.on ? stands(it, s.tick, upright(shot)) : NaN
+      const it = s.cast['flips.outside'] as OutsideMe | undefined, eye = nearest(ex, ez, it?.tracks[0].x ?? 0), n = Math.floor(s.tick / EACH / 2), which = n % DRAWN
+      const x = it?.on ? stands(it, s.tick, shot) : NaN, dir = it && it.log[row(s.tick - LATE) + 9]! < 0 ? -1 : 1
       all.forEach((t, i) => {
         const away = Math.abs(t.x - eye.x), on_ = (x - t.x) / t.size
         if (away > SEEN || t.x < 1 !== eye.x < 1 || Math.abs(on_) < t.it.half) return
-        const plain = away > PLAIN || eye.far > PLAIN, done = it?.done[i] === 1, near = Math.abs(on_) < 9, dir = it?.dir ?? 1
+        const plain = away > PLAIN || eye.far > PLAIN, done = it?.tracks[upright(shot)]!.done[i] === 1, near = Math.abs(on_) < 9
         lay(sink, near ? -1 : ((i * DRAWN + which) * 2 + (plain ? 1 : 0)) * 4 + (done ? 2 : 0) + (dir > 0 ? 1 : 0), () => {
           pen.begin(near ? n : which, i + 2).plain = plain
           pen.thick = plain ? 1.5 : 1
@@ -318,7 +325,7 @@ const bulbs = (lie: Lie): Actor<Record<string, never>> => {
       const it = s.cast['flips.outside'] as OutsideMe | undefined
       if (!it?.on) return DARK
       // From the gate outwards they lie so far apart, and all of them come nearer.
-      const each = apart * nth, near = it.x < 1, runs = ((s.tick / ticks) * apart) % each, mid = near ? -it.x : it.x - FAR, first = Math.max(0, Math.round((mid + runs) / each - 1))
+      const each = apart * nth, { x: at } = it.tracks[0], near = at < 1, runs = ((s.tick / ticks) * apart) % each, mid = near ? -at : at - FAR, first = Math.max(0, Math.round((mid + runs) / each - 1))
       pools.forEach((c, i) => {
         const d = Math.max(0.3, (first + i) * each - runs + 0.5), x = near ? Math.max(ENDS.from, -d) : Math.min(ENDS.to, FAR + d), [a, b, z] = on(lie, x, -0.4, 0.85)
         c.at = [a, b, z]
