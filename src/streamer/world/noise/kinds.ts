@@ -29,6 +29,7 @@ const KINDS: Record<string, readonly Part[]> = {
   pancake: [['sack', 1.5, 0.7], ['flap', 1, 0.7, 0.01], ['plank', 0.8, 0.6, 0.01]], peel: [['flap', 0.7, 1.4], ['creak', 0.5, 1.7, 0.08]], rounds: [['cork', 0.9, 1.1]],
   imprint: [['sack', 1.5, 0.6], ['crump', 1, 0.8, 0.01]], through: [['box', 1.3, 0.7], ['box', 1, 0.9, 0.05], ['flap', 0.8, 0.8, 0.09], ['uhoh', 0.7, 1, 0.75]],
   // ---- the alp
+  canRoll: [['can', 0.8, 0.45], ['thunder', 0.25, 1.9, 0.02]], canOut: [['can', 1.1, 0.6], ['whoosh', 0.8, 1.2, 0.03]], leafThrows: [['flap', 1, 0.7], ['boing', 0.45, 0.8, 0.03], ['whoosh', 0.8, 1.1, 0.06]], caw: [['creak', 1.1, 0.62], ['creak', 0.9, 0.58, 0.3]], drips: [['plop', 0.25, 1.9], ['plop', 0.2, 2.3, 0.09]], rustle: [['flap', 0.3, 1.9], ['hiss', 0.2, 1.7, 0.02]],
   puffs: [['hiss', 0.22, 1.5], ['whoosh', 0.4, 1.8, 0.03], ['whoosh', 0.22, 0.8, 0.25]],
   // Those who live there (alp/folk/), until each has a voice of his own.
   'frog-hops': [['whoosh', 0.35, 1.5]], 'frog-lands': [['plop', 0.7, 0.8]], ouch: [['peep', 0.5, 1.25]], grasshopper: [['hiss', 0.14, 2.2]], trout: [['whoosh', 0.3, 1.6]], nestlings: [['peep', 0.35, 1.5], ['peep', 0.3, 1.6, 0.07], ['peep', 0.35, 1.45, 0.15], ['peep', 0.3, 1.65, 0.24]],
