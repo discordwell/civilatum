@@ -193,6 +193,14 @@ A change nobody wrote down is the one thing that is not allowed. No test asserts
 - **Expect**: seconds on the average, the longest, and holes gone through, 39 chases each: beginner 76, 90, 25 holes; average 76, 84, 12; good 75, 86, 1. All get away. Whoever only holds W and never steers now mostly gets away as well, and before nobody did.
 - **What happened**:
 
+## 2026-12-30: the folder comes before the river, and there he stands and looks
+
+- **What** (`src/streamer/world/isle/cursor/chase.ts`): the road is eaten for 34 to 68 m, and the folder comes as soon as there is room for it now and will not be for the next eighteen metres (`eaten`, `fits`). Behind the folder he is held at 1.1 m/s for three seconds (`GAPES`), and the end
+  of it takes 5.4 s and not 4 (`FOLDS`). Where no road can be taken away the arrow strikes beside him all the same. Under a roof (car wash, gates, sheds) it does nothing at all (`mind.ts` `OPEN`).
+- **Why**: with a river or an ox in between, nine seconds went by with hardly an arrow in the picture; and nobody saw what had run into the folder.
+- **Expect**: seconds, holes and falls, 24 chases each: beginner 77, 0.7, 0.5; average 78, 0.3, 0.5; good 77, 0.0, 0.3. All 72 get away. On the way to the folder the arrow is out of the picture for a quarter of a second a chase.
+- **What happened**:
+
 ## 2026-12-30: the arrow comes by, and is after him
 
 - **What** (`src/streamer/world/isle/cursor/`): from the second hat on it comes about every two minutes (`mind.ts` `EVERY`), never in the first; from the fifth on, on the ring road, it is after him (`chase.ts` `ACTS`). Each sign is there 1.35 to 1.6 s before the blow (`NOTICE`),

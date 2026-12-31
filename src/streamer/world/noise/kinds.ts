@@ -54,6 +54,8 @@ const KINDS: Record<string, readonly Part[]> = {
   'runner-won': [['tadaa', 0.9, 1.1], ['cheer', 0.7, 1, 0.15]], 'runner-lost': [['uhoh', 0.8, 0.95]],
   // ---- the window over the mountain (isle/story)
   window: [['bar', 0.5, 1], ['bar', 0.45, 1.335, 0.07], ['bar', 0.4, 0.749, 0.0]], 'window-shut': [['flap', 0.35, 1.5]],
+  // ---- the black room (places/under): it hardly makes a sound
+  'cat-wakes': [['flap', 0.22, 0.6]], 'cat-soft': [['sack', 0.45, 0.7]], paw: [['sack', 0.5, 1.35]], 'paw-shoves': [['creak', 0.7, 0.62], ['creak', 0.5, 0.8, 0.7]], 'paw-off': [['whoosh', 0.9, 0.75], ['uhoh', 0.7, 1.15, 0.12]],
   // ---- the race, and the family
   pitstop: [['whoosh', 0.9, 1.25], ['creak', 0.6, 1.9, 0.02], ['cheer', 0.9, 1.1, 0.12]], 'race-go': [['cheer', 0.8, 1.1]], 'race-won': [['tadaa', 1.1], ['cheer', 1.1, 1, 0.15], ['cheer', 0.9, 1.1, 1.2], ['cheer', 0.8, 0.95, 2.3]], 'race-lost': [['cheer', 0.7], ['uhoh', 0.6, 1, 0.5]],
   shoved: [['boing', 1.1, 0.7], ['whoosh', 1.2, 0.8, 0.02], ['sigh', 0.9, 0.5, 0.9]],
@@ -75,7 +77,7 @@ const KINDS: Record<string, readonly Part[]> = {
   menu: [['tk', 1.2, 0.8], ['tape', 0.8, 1.3, 0.02]], slammed: [['plank', 1.6, 0.5], ['sign', 1, 0.6, 0.01], ['sack', 1.2, 0.6, 0.02]], line: [['tk', 1, 1.1], ['bar', 0.7, 0.9]], springs: [['boing', 1.1, 0.9], ['tadaa', 0.6, 1.1, 0.1]],
   scrolls: [['creak', 1.1, 0.6], ['whoosh', 1.3, 0.6, 0.02], ['tk', 1]], frozen: [['tock', 1.4, 0.7], ['tock', 1.2, 0.7, 0.5], ['tock', 1.1, 0.7, 1], ['tock', 1, 0.7, 1.5], ['tock', 1, 0.7, 2]], thaws: [['gasp', 1], ['tk', 1.1, 1, 0.2]],
   startled: [['tk', 0.8, 1.6], ['peep', 0.6, 0.6, 0.02]], hunts: [['whoosh', 1.7, 0.4], ['thunder', 0.6, 1.2, 0.3]], bites: [['tk', 1.3], ['bite', 1, 0.7, 0.01], ['cork', 0.5, 0.6, 0.4]], unfolds: [['flap', 1.2, 0.6], ['crump', 1, 0.8, 0.02]],
-  shuts: [['flap', 1.3, 0.5], ['plank', 1.2, 0.6, 0.24]], splat: [['sack', 1.6, 0.5], ['tape', 1, 0.6, 0.01], ['boing', 0.9, 0.55, 0.02], ['boing', 0.5, 0.7, 0.3]], escaped: [['tadaa', 1], ['cheer', 1, 1, 0.2]],
+  shuts: [['flap', 1.3, 0.5], ['plank', 1.2, 0.6, 0.24]], misses: [['tk', 1.2], ['plop', 0.5, 0.8, 0.01]], tugs: [['creak', 0.9, 0.8], ['flap', 0.6, 0.7, 0.12]], splat: [['sack', 1.6, 0.5], ['tape', 1.2, 0.5, 0.01], ['crump', 1, 0.6, 0.01], ['boing', 0.9, 0.55, 0.02], ['boing', 0.5, 0.7, 0.3]], escaped: [['tadaa', 1], ['cheer', 1, 1, 0.2]],
   // ---- the last window, and what comes of it (isle/finale)
   lastWindow: [['bar', 1.1, 0.5], ['bar', 1, 0.667, 0.07], ['bar', 1, 0.375, 0], ['bar', 0.8, 0.794, 0.16], ['whoosh', 1.2, 0.4, 0.02], ['crump', 0.9, 0.5, 0.04]], lastFolds: [['flap', 1.4, 0.5], ['whoosh', 1.6, 0.45, 0.05], ['bar', 0.9, 1, 0.2], ['bar', 0.9, 1.26, 0.3], ['bar', 0.9, 1.498, 0.4], ['bar', 1, 2, 0.52]],
   knob: [['tk', 1.1, 0.8], ['boing', 0.25, 1.5, 0.02]], squeegee: [['balloon', 0.42, 1.5]], cork: [['cork', 1.3, 0.7]], bolts: [['peep', 1.2, 0.45], ['whoosh', 1.8, 0.7, 0.02], ['whee', 0.9, 1, 0.15]], swerves: [['whoosh', 1.3, 0.9]], rolls: [['whoosh', 1.7, 0.6], ['whee', 0.9, 1.1, 0.1]],
