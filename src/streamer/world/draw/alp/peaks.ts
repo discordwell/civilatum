@@ -186,7 +186,14 @@ ${HEIGHTS}
 ${FINDS}
 void main(){
   float a=(float(half_)+uv.x)*PI_, t=mix(${FOOT},lid_(a),uv.y), r=meets(int(gl_FragCoord.x),t);
-  if(r<0.){ color=vec4(.5,.5,.5,0.); return; }
+  float over_=0.;
+  if(r<0.){
+    // The sky right over a crest has what the crest is made of: whatever lies between the two in the picture is then half a crest and no line round it.
+    float crest_=texelFetch(steepest,ivec2(int(gl_FragCoord.x),textureSize(polar,0).y-1),0).r-.0004, step_=(lid_(a)-(${FOOT}))/size.y;
+    if(t-crest_>step_*4.){ color=vec4(.5,.5,.5,0.); return; }
+    over_=1.; t=crest_; r=meets(int(gl_FragCoord.x),t);
+    if(r<0.){ color=vec4(.5,.5,.5,0.); return; }
+  }
   vec2 d=vec2(cos(a),sin(a)), p=d*r;
   float px=r*PI_/size.x, e=max(px*1.2,.0025), f0, f1, own=.5, h=t*r;
   float h0=ground_(p,px,f0);
@@ -209,7 +216,7 @@ void main(){
     stuff=mix(stuff,.015+.1*own+.055*clamp(c/.02,0.,1.),smoothstep(.15,.5,w));
   }else if(wood>.02) stuff=mix(stuff,.06+.05*soft_(p*40.)+.03*f0,smoothstep(.2,.6,wood+.3*soft_(p*22.)));
   stuff=mix(stuff,1.,snow);
-  color=vec4(n.xz*.5+.5,stuff,.5+.5*log(r/NEAR_)/LOG_);
+  color=vec4(n.xz*.5+.5,stuff,over_>.5?0.:.5+.5*log(r/NEAR_)/LOG_);
 }`
 const LIT = `
 in vec2 uv;
@@ -264,9 +271,9 @@ vec3 peaked(vec3 c, vec3 d, float px){
   float x=a/PI_, half_=min(floor(x),1.);
   vec3 q=vec3(clamp(x-half_,.5/${FINE.wide}.,1.-.5/${FINE.wide}.),v,half_);
   vec4 m=textureLod(around,q,0.), s=textureLod(sunlit,q,0.);
-  float there=smoothstep(.12,.42,m.a);
+  float there=smoothstep(.1,.4,m.a);
   if(there<=0.) return c;
-  float r=${NEAR}*exp(max(m.a*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
+  float r=${NEAR}*exp(max(max(m.a,there<1.?.8:0.)*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)}), high=t*r;
   vec3 n=vec3(m.r*2.-1.,0.,m.g*2.-1.);
   n.y=sqrt(max(1.-dot(n,n),.02));
   // What it is made of.
