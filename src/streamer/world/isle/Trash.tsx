@@ -49,18 +49,14 @@ function freeRoom(back: HTMLElement, face: Look['face']): Room | undefined {
   return best
 }
 
-/** His face stands beside a name and not on it. */
+/** His face stands beside a name and not on it, on whichever side of it is nearest: pushed past the whole of a long one, on a phone, he had stood on the mountain and was in the west (a stranger, 2026-12-31). */
 function aside(me: HTMLElement): void {
-  const isle = me.parentElement!.getBoundingClientRect()
-  const [x, y] = [isle.left + (parseFloat(me.style.left) / 100) * isle.width, isle.top + (parseFloat(me.style.top) / 100) * isle.height]
-  const size = me.offsetWidth
-  let to = x
-  for (const name of me.parentElement!.querySelectorAll('.trash-item > span')) {
-    const { left, right, top, bottom } = name.getBoundingClientRect()
-    if (left === right || y - size > bottom || y + size * 0.3 < top || to + size / 2 < left || to - size / 2 > right) continue
-    to = to < (left + right) / 2 ? left - size / 2 : right + size / 2
-  }
-  me.style.setProperty('--aside', `${Math.round(to - x)}px`)
+  const isle = me.parentElement!.getBoundingClientRect(), size = me.offsetWidth
+  const tags = [...me.parentElement!.querySelectorAll('.trash-item > span, .trash-item > .trash-hats')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)
+  // Seven tenths of its height are over the place where he is (trash.css).
+  const [[x, y]] = aparts([{ x: isle.left + (parseFloat(me.style.left) / 100) * isle.width, y: isle.top + (parseFloat(me.style.top) / 100) * isle.height - size * 0.2, half: size * 0.45 }], tags) as [[number, number]]
+  me.style.setProperty('--aside', `${Math.round(x)}px`)
+  me.style.setProperty('--over', `${Math.round(y)}px`)
 }
 
 /** Each gift, and each hat that belongs to no folder, lies where he finds it, or as near to that as there is room: on no name, no hat, no folder, not on him and not on another. */
