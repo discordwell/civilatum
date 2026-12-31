@@ -47,6 +47,15 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   // (These two have looks of their own, grove/ and grown.ts: only from afar they take the light like bark and like any leaf.)
   spruce: ['bark', 1, 'grit', 1.2, 'along', 1, 0.8, [0.05, 9, 0.12, 0]],
   grown: ['veins', 1.6, 'fibre', 0.8, 'round', 1, 0.3, [0.4, 24, 0.22, 0.95]],
+  // (And these are the wood's, all of them painted in grove/stuffs.ts.)
+  fungus: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]],
+  gill: ['fibre', 1, 'fibre', 0.4, 'along', 0.6, 0.4, [0.05, 9, 0.5, 0.8]],
+  rot: ['fibre', 1, 'grit', 1, 'along', 1, 0.8, [0.05, 9, 0.12, 0]],
+  sawn: ['fibre', 1, 'grit', 1, 'round', 1, 0.5, [0.08, 12, 0.2, 0.1]],
+  split: ['fibre', 1, 'fibre', 0.5, 'along', 1, 0.6, [0.12, 14, 0.2, 0.1]],
+  dust: ['soil', 1, 'grit', 1.4, 'round', 1, 0.8, [0.03, 8, 0.3, 0.4]],
+  resin: ['patina', 1, 'grit', 1, 'round', 0, 0, [1.6, 160, 0, 0.7]],
+  tuft: ['fibre', 1, 'fibre', 0.4, 'along', 0.5, 0.3, [0.05, 9, 0.6, 1]],
 }
 const FIRST = Math.min(...Object.values(ALP)), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...Object.values(ALP)) - FIRST + 1
 const rows = [...Array(COUNT).keys()].map((i) => ROWS[NAMES.find((n) => ALP[n] === i + FIRST)!])
