@@ -17,7 +17,7 @@ import { flowAt, waterAt } from './water'
 import { caught, flying } from './fling'
 
 // Falling is the show. He and the cheese part: it rolls on alone, leans over in a bend of its own, falls and spins down like
-// a coin; he flies, bounces, lies there, sits up, runs after it, heaves it up and hops on. A plain fall takes 1.8 seconds.
+// a coin; he flies, bounces, lies there, sits up, looks at you, runs after it, heaves it up and hops on. A plain fall takes 2.3 seconds, a second one soon after it 1.3, and so does one in which a key is pressed anew.
 //
 // `him.at` is his middle, 0.6 m above his feet; `thing.at` is the middle of the cheese. `thing.q` has its rolling in it.
 
