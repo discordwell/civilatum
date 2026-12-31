@@ -47,17 +47,20 @@ interface Stand {
   leans: number
   tilt: number
 }
+/** Low, no higher than his wheel, looking up at him; lowest where he stands and where he flies. From over his heart one had looked down on a helmet, with the horizon through the middle of every picture ("in every weak picture we look down on him", an
+ * art director, 2026-12-31). One sees as much of the way from down there (97, 95 and 93 percent of the places where he is in one second, one and a half, two and a half), and his head is before the sky twice of three times and not once of two. Lower
+ * still it has to get out of the way of every slope, and zooms. */
 const STANDS = {
-  rolls: { back: 6.3, up: 0.7, wide: 1.05, round: 0.1, over: 0.45, left: 0.24, leans: 0.15, tilt: 0.09 },
+  rolls: { back: 6.3, up: -0.15, wide: 1.05, round: 0.1, over: 0.45, left: 0.24, leans: 0.15, tilt: 0.09 },
   /** He stands about: a longer lens, and more of his cheek. */
-  waits: { back: 7.2, up: 0.5, wide: 0.95, round: 0.22, over: 0.5, left: 0.24, leans: 0.15, tilt: 0.09 },
-  fast: { back: 7.7, up: 0.35, wide: 1.2, round: 0.12, over: 0.4, left: 0.22, leans: 0.15, tilt: 0.09 },
+  waits: { back: 7.2, up: -0.7, wide: 0.95, round: 0.22, over: 0.5, left: 0.24, leans: 0.15, tilt: 0.09 },
+  fast: { back: 7.7, up: 0, wide: 1.2, round: 0.12, over: 0.4, left: 0.22, leans: 0.15, tilt: 0.09 },
   /** Off the ground: down where he has left it, and all of the sky round him. */
-  flies: { back: 6.5, up: -0.1, wide: 1.12, round: 0, over: 1, left: 0.16, leans: 0, tilt: 0 },
+  flies: { back: 6.5, up: -0.9, wide: 1.12, round: 0, over: 1, left: 0.16, leans: 0, tilt: 0 },
   /** Backwards: from far enough and high enough that one sees what he rolls into, for that lies this side of him. */
   backs: { back: 8.2, up: 4, wide: 1.16, round: -0.1, over: -5.4, left: 0.1, leans: 0.1, tilt: 0.06 },
   /** All but over: no farther round than this, or left would not be left any more. */
-  topples: { back: 4, up: 0.15, wide: 1, round: 0.38, over: 0.35, left: 0.24, leans: 0.42, tilt: 0.19 },
+  topples: { back: 4, up: -0.6, wide: 1, round: 0.38, over: 0.35, left: 0.24, leans: 0.42, tilt: 0.19 },
 } satisfies Record<string, Stand>
 type Way = Exclude<keyof typeof STANDS, 'rolls'>
 /** In which order one lies over the other. */

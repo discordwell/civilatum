@@ -113,9 +113,9 @@ function frame(yaw: number, mid: number, { ahead }: View): Frame {
 /** The side of his hats on which it opens: to their right, but not with the mountain far to the left. */
 export const sideOf = (own: Eye): 1 | -1 => (offOf(own) > 0.3 ? -1 : 1)
 /** How much of what it likes to be there is room for, but never less than one can read. */
-function sizeOf(v: View, hats: Hats, side: 1 | -1): number {
+function sizeOf(v: View, hats: Hats, side: 1 | -1, most: number): number {
   const over = narrow(v)
-  let [low, high] = [over ? LEAST.over : LEAST.beside, 1]
+  let [low, high] = [over ? LEAST.over : Math.min(LEAST.beside, most), over ? 1 : most]
   const goes = (size: number): boolean => { const wish = size * likes(v), { least, most, down } = fits(v, roomOf(v, hats, side, wish), wish, side, 0); return least <= most + 0.002 && (!over || down < NEAR * wish) }
   if (goes(high)) return high
   for (let i = 0; i < 5; i++) if (goes((low + high) / 2)) low = (low + high) / 2; else high = (low + high) / 2
@@ -124,9 +124,9 @@ function sizeOf(v: View, hats: Hats, side: 1 | -1): number {
 
 /** Its side of him, how large it is, of what it likes to be, and the room it has. view.ts keeps that as long as it is there, and lets it change only slowly. */
 export interface Held { side: 1 | -1; size: number; room: Room }
-/** What that would be if it opened just now. */
-export function heldAt(s: State, eye: Eye, shape: number, side: 1 | -1 = 1): Held {
-  const v = viewOf(eye, shape), hats = hatsOf(s, eye, v), size = sizeOf(v, hats, side)
+/** What that would be if it opened just now. `most`: as large as that beside him, a part of what it likes to be. */
+export function heldAt(s: State, eye: Eye, shape: number, side: 1 | -1 = 1, most = 1): Held {
+  const v = viewOf(eye, shape), hats = hatsOf(s, eye, v), size = sizeOf(v, hats, side, most)
   return { side, size, room: roomOf(v, hats, side, size * likes(v)) }
 }
 
@@ -143,8 +143,8 @@ export function standsAt(s: State, eye: Eye, shape: number, { side, size, room }
 export interface Turn { round: number; up: number; past: number }
 /** Not over his left shoulder and not over his right one: he has to see where he goes. */
 const MOST = 1.12, PAST = 0.5
-export function turned(s: State, own: Eye, shape: number, side: 1 | -1): Turn {
-  const past = narrow(viewOf(own, shape)) ? 0 : pastFor(s, own, shape, side), eye = looksPast(own, past), v = viewOf(eye, shape), hats = hatsOf(s, eye, v), high = sizeOf(v, hats, side) * likes(v)
+export function turned(s: State, own: Eye, shape: number, side: 1 | -1, large = 1): Turn {
+  const past = narrow(viewOf(own, shape)) ? 0 : pastFor(s, own, shape, side), eye = looksPast(own, past), v = viewOf(eye, shape), hats = hatsOf(s, eye, v), high = sizeOf(v, hats, side, large) * likes(v)
   const off = offOf(eye), { least, most, down } = fits(v, roomOf(v, hats, side, high), high, side, off), by = slides(own, 0.12), wants = off - clamp(off, Math.min(least, most) - by, Math.max(least, most) + by)
   const now = -leftOf(own, s.ride.yaw), to = clamp(now + wants, Math.min(now, -MOST), Math.max(now, MOST))
   // With the mountain behind him it does not try: from one side of him to the other it would only throw the picture about.

@@ -5,6 +5,7 @@ import { beside, locate, ROUTE, yawOf } from '../../../places/heap/way/route'
 import { asks, lifted } from '../../../places/heap/way/spots'
 import { marked } from '../../../places/plate/pointer'
 import { along, LONG, whereOn } from '../../../places/ring/road'
+import { towerHigh } from '../../../ride/hats'
 import { say } from '../../../ride/moments'
 import { newWheel } from '../../../ride/state'
 import { clamp, wrap } from '../../../ride/tuning'
@@ -34,6 +35,8 @@ import { now, secs } from './move'
 
 /** While it has him: State.held. */
 const SCRUFF = 'scruff'
+/** So high over the ground it takes hold: of whoever sits on top. It had gone right through Grandma (a stranger, 2026-12-31). */
+const grip = (s: State): number => 3.5 + towerHigh(s)
 const GRABS = 0.42, HANGS = 2.75
 
 /** The sea is before him in less than so many seconds, and he does nothing about it. */
@@ -60,12 +63,16 @@ export function dips(s: State, had: Dips = { at: [], dry: 0, sea: 0, high: 0 }):
   const again = had.dry > DIPS.dry && had.high > DIPS.high
   return { at: again ? [...had.at.filter((t) => s.tick - t < DIPS.within), s.tick] : had.at, dry: 0, sea: at[1], high: 0 }
 }
-export const drowns = (s: State, had: Dips | undefined): boolean =>
-  !!had && had.at.length >= DIPS.many && s.tick - had.at[had.at.length - DIPS.many]! < DIPS.within && idles(s) && isFreeOrSwims(s) && (s.ride as Wheel).wet > 0.4
+const drowned = (s: State, had: Dips | undefined): boolean => !!had && had.at.length >= DIPS.many && s.tick - had.at[had.at.length - DIPS.many]! < DIPS.within
+export const drowns = (s: State, had: Dips | undefined): boolean => drowned(s, had) && idles(s) && isFreeOrSwims(s) && (s.ride as Wheel).wet > 0.4
 /** Seconds between two times it fetches him: out of the water it is sooner there. */
 const AGAIN = { dry: 20, wet: 8 }
+/** Seconds: whoever has not steered for so long rolls into the sea without meaning it; and so long he may swim before it comes: the cheese rolls away under him, he falls in and has his ring. "Water is over after 0.6 s though it is lovely" (a
+ * stranger, 2026-12-31): it had come for whoever had simply gone straight on, and he had wanted to. */
+const MEANT = 12, SWIMS = 8
+export const swam = (s: State, had = 0): number => (s.ride.kind !== 'wheel' ? 0 : s.ride.wet > 0.3 ? had + 1 : Math.max(0, had - 3))
 /** Whoever holds a key to the side knows where he wants to go. */
-export function lostAt(s: State, w: World, { steered, lifted }: { steered: number; lifted: number }): boolean {
+export function lostAt(s: State, w: World, { steered, lifted, swam = 1e6 }: { steered: number; lifted: number; swam?: number }): boolean {
   if (!idles(s) || !isFreeOrSwims(s) || s.place === 'coast') return false
   const r = s.ride as Wheel, swims = r.wet > 0.5
   if (s.place === 'heap' && !swims) return false
@@ -76,7 +83,8 @@ export function lostAt(s: State, w: World, { steered, lifted }: { steered: numbe
   // The ring road leads him over its bridges by itself, and the rag road round its bends, each of which has the sea before it; and while the window is open the arrow is up there.
   // At the mountain's foot it has other things to do; but the pond there keeps whoever steers in it for half a minute.
   if (Math.hypot(r.at[0], r.at[2]) < (swims ? 78 : 120) || storyOf(s)?.show || (s.place === 'runner' && r.at[1] > 5) || (r.wet < 0.1 && Math.abs(whereOn(r.at[0], r.at[2]).side) < 4.6)) return false
-  return swims ? (r.log ?? 0) > 0.1 || s.tick - steered > 60 * 2.5 : !r.air && r.v > 2 && s.tick - steered > 60 * 1.6 && seaAhead(s, w)
+  if (swims) return swam > 60 * SWIMS && s.tick - steered > 60 * 2.5
+  return !r.air && r.v > 2 && s.tick - steered > 60 * MEANT && seaAhead(s, w)
 }
 /** On the way up, farther than its first slope, he keeps S down: for so many ticks, and it sets him down on the ring road. There was no way off the mountain but over the top, and somebody who had only held W had been led up it a second
  * time ("I do not want up now, I want to see the other side of the land", 2026-12-31). The mat takes him up again to where he was. */
@@ -122,9 +130,36 @@ const dry = (w: World, [x, y, z]: V3): boolean => !w.solid.ray([x, y + 0.5, z], 
   const g = w.solid.under(x + a!, y + 1.5, z + b!), water = waterAt(w, x + a!, z + b!)
   return !!g && Math.abs(g.y - y) < 0.8 && (water === null || water < g.y - 0.2)
 })
-/** Back on the ring road, where he is nearest to it, and on he goes the way he went. */
+/** The nearest road that is dry, whichever that is, and along it the way he was going. It had been the ring road every time, a hundred and forty metres away from the ramp he was about to jump: "here I would have closed the
+ * tab" (a stranger, 2026-12-31). */
+const BANK = 75
+function bank(s: State, w: World): { at: V3; yaw: number } | null {
+  const net = netOf(w), him = s.ride.at, of = (i: number): V3 => [net.x[i]!, net.y[i]!, net.z[i]!]
+  let [best, least] = [-1, BANK]
+  for (let i = 0; i < net.n; i++) {
+    const d = Math.hypot(net.x[i]! - him[0], net.z[i]! - him[2]) + Math.abs(net.y[i]! - him[1])
+    if (d < least && dry(w, of(i))) [best, least] = [i, d]
+  }
+  if (best < 0) return null
+  const at = of(best)
+  // Of the ways on from there: none that leads back into it.
+  let yaw = s.ride.yaw, most = -9
+  for (let k = net.from[best]!; k < net.from[best + 1]!; k++) {
+    let [i, was] = [net.to[k]!, best]
+    const way = Math.atan2(at[2] - net.z[i]!, net.x[i]! - at[0])
+    while (Math.hypot(net.x[i]! - at[0], net.z[i]! - at[2]) < 12) {
+      const on = Array.from({ length: net.from[i + 1]! - net.from[i]! }, (_, n) => net.to[net.from[i]! + n]!).filter((j) => j !== was)
+      if (!on.length) break
+      ;[was, i] = [i, on.reduce((a, b) => (Math.hypot(net.x[a]! - at[0], net.z[a]! - at[2]) > Math.hypot(net.x[b]! - at[0], net.z[b]! - at[2]) ? a : b))]
+    }
+    const good = Math.cos(way - s.ride.yaw) - (dry(w, of(i)) ? 0 : 3)
+    if (good > most) [yaw, most] = [way, good]
+  }
+  return { at: [at[0], w.solid.under(at[0], at[1] + 1.5, at[2])!.y, at[2]], yaw }
+}
+/** Out of the water to the nearest bank; and whoever falls back in there again and again, or rolls towards the sea and never steers, back on the ring road, where he is nearest to it, and on he goes the way he went. */
 function home(s: State, w: World): { at: V3; yaw: number } {
-  const there = s.aim && towards(s, w, s.aim)
+  const there = (s.aim && towards(s, w, s.aim)) || ((s.ride as Wheel).wet > 0.3 && !drowned(s, firstOf(s)?.dips) ? bank(s, w) : null)
   if (there) return there
   const on = whereOn(s.ride.at[0], s.ride.at[2]), way = Math.cos(wrap(along(on.s).yaw - s.ride.yaw)) >= -0.2 ? 1 : -1
   const p = along((on.s + 10 * way + LONG) % LONG, 0.6 * way)
@@ -133,8 +168,8 @@ function home(s: State, w: World): { at: V3; yaw: number } {
 /** From farther back, so that one sees who has him there: an arrow as high as a house. */
 export function scruffEye(s: State, own: Eye): Eye | null {
   if (s.held !== SCRUFF) return null
-  const { at } = s.ride, [dx, dz] = [own.at[0] - at[0], own.at[2] - at[2]], l = Math.hypot(dx, dz) || 1
-  return { ...own, at: [at[0] + (dx / l) * 13, at[1] + 2.2, at[2] + (dz / l) * 13], aim: [at[0], at[1] + 3.8, at[2]], up: [0, 1, 0], wide: 0.98 }
+  const { at } = s.ride, [dx, dz] = [own.at[0] - at[0], own.at[2] - at[2]], l = Math.hypot(dx, dz) || 1, tall = towerHigh(s), far = 13 + tall * 0.9
+  return { ...own, at: [at[0] + (dx / l) * far, at[1] + 2.2, at[2] + (dz / l) * far], aim: [at[0], at[1] + 3.8 + tall * 0.45, at[2]], up: [0, 1, 0], wide: 0.98 }
 }
 const from = (c: Comer): V3 => [c.yaw, c.v, c.hop]
 /** So long it holds whoever has never steered, over the edge, and swings him: until he presses A or D. And metres a second along the way up, and so long at least and at most. */
@@ -160,7 +195,7 @@ function waits(c: Comer, s: State): boolean {
   const to = refereeOf(s)!.best
   c.goes = { how: 'up', d: locate(at, 30)?.d ?? 20, to, waits: false }
   now(c, s, 'comes')
-  go(me, s, byHim(s, s.ride.v * GRABS, 0, 3.6), DOWN, GRABS)
+  go(me, s, byHim(s, s.ride.v * GRABS, 0, grip(s)), DOWN, GRABS)
   return true
 }
 
@@ -175,7 +210,7 @@ export const scruff: ComerKind = {
     }
     if (over) c.goes = { how: 'over', d: 0, to: over.to.d, waits: over.waits }
     c.does = 'comes'
-    go(cursorOf(s)!, s, byHim(s, s.ride.v * GRABS, 0, 3.6), DOWN, GRABS)
+    go(cursorOf(s)!, s, byHim(s, s.ride.v * GRABS, 0, grip(s)), DOWN, GRABS)
   },
   step(c, s, w) {
     const me = cursorOf(s)
@@ -207,7 +242,7 @@ export const scruff: ComerKind = {
       const u = ease(clamp(t / 0.5))
       r.lean = 0.3 * Math.sin(t * 3.2) * u
       r.at = [c.yaw, c.v + HELD * u, c.hop]
-      me.at = [r.at[0], r.at[1] + 3.5, r.at[2]]
+      me.at = [r.at[0], r.at[1] + grip(s), r.at[2]]
       if (t < 0.6 || Math.abs(s.input.lean) < 0.3) return true
       Object.assign(c, { v: r.at[1] })
       now(c, s, 'hangs')
@@ -221,7 +256,7 @@ export const scruff: ComerKind = {
     r.lean = 0.34 * Math.sin(t * 6.5) * (1 - k * 0.6)
     r.yaw = wrap(r.yaw + wrap((up && u < 0.8 ? Math.atan2(r.at[2] - at[2], at[0] - r.at[0]) : c.m) - r.yaw) * (up ? 0.12 : 0.05))
     r.at = at
-    me.at = [at[0], at[1] + 3.5, at[2]]
+    me.at = [at[0], at[1] + grip(s), at[2]]
     if (u < 1) return true
     s.held = null
     if (s.act?.kind === 'hang') s.act = null

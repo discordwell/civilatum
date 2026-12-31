@@ -25,7 +25,7 @@ export interface Pane { opens: number; shuts: number; du?: number; dv?: number; 
  * too near. `he`: when he understands that he is meant. */
 export interface Script { keys: readonly Key[]; panes: readonly Pane[]; long: number; ends: number; menu?: { opens: number; on: number; shuts: number }; he?: number }
 
-export type How = 'first' | 'twice' | 'waits' | 'cross' | 'three' | 'end'
+export type How = 'first' | 'twice' | 'once' | 'waits' | 'cross' | 'three' | 'end'
 export const OPENS = 0.24, FOLDS = 0.3
 /** So many seconds before it folds its button goes down. */
 export const PRESSED = 0.13
@@ -51,6 +51,12 @@ const twice: Script = {
   ],
   panes: [{ opens: 0.68, shuts: 2.82, by: 'OK' }, { opens: 3.35, shuts: 6.45, by: 'OK' }], long: 7.4, ends: 5.9,
 }
+/** The same when whoever plays has pressed that OK himself: then it stays shut. "I tap OK and the window comes back": they took it for a tap that had not counted (a stranger, 2026-12-31). */
+const once: Script = {
+  keys: [...twice.keys.slice(0, 3), { t: 3.1, at: 'gone', looks: 1, turns: 0.4, long: 0.35 }, { t: 4.7, at: 'home', long: 0.45 }], panes: [twice.panes[0]!], long: 5.3, ends: 2.3,
+}
+/** Whichever goes on in another way once he has pressed. */
+export const PRESSES: Partial<Record<How, How>> = { twice: 'once' }
 /** It is on the button, and does not press it. It goes, and leaves the window standing. */
 const waits: Script = {
   keys: [
@@ -84,7 +90,7 @@ const end: Script = {
   ],
   panes: [{ opens: 0.68, shuts: 9.6 }], long: 10.2, ends: 9.4,
 }
-export const SCRIPTS: Readonly<Record<How, Script>> = { first, twice, waits, cross, three, end }
+export const SCRIPTS: Readonly<Record<How, Script>> = { first, twice, once, waits, cross, three, end }
 
 const ease = (u: number): number => { const k = clamp(u); return k * k * (3 - 2 * k) }
 /** As a hand moves it: off it shoots, and is there. */
