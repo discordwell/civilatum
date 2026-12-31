@@ -2,7 +2,7 @@ import { atIn, box, FLOATS, hex, mix3, stamp, turned, WORLD } from '../../deadwa
 import { at, gold, ink, lathe, line, metal, oak, red, sides, tau, wheat, white } from '../../roll/props/kit'
 import { write } from '../../roll/strokes'
 import { clamp, ease } from '../../roll/math'
-import { plasters } from '../../roll/head'
+import { lidOf, local, plasters } from '../../roll/head'
 import type { Pose } from '../../roll/pose'
 import { cone } from '../../roll/props/road'
 import { golden } from '../hats/lost'
@@ -62,6 +62,14 @@ const kit: Record<CarModel, NonNullable<Gear['head']>> = {
   card: 'box', family: 'glasses', wagon: 'cowboy', stunt: 'goggles', racer: 'helmet',
 }
 
+/** Eight degrees further back than it had sat, and a little behind his brows: both are always free (an art director, 2026-12-31). When it comes down over his eyes it comes as far as ever. */
+const BACK = 0.14
+/** And when he raises his brows, or his eyes grow, they push it up in front. */
+const back = (p: Pose): number => BACK * (1 + 1.5 * clamp(p.wide * 0.75 + p.arch * 0.35 + Math.max(0, p.brow) * 0.15)) * (1 - clamp(-p.slip / 0.3))
+export const lidOn = (head: Frame, p: Pose, tips = back(p)): Frame => local(lidOf(head, p), [-0.45 * tips, 0.1 * tips, 0], 0, 0, tips)
+/** What stands on it stands upright, so high over its rim. */
+const onTop = (lid: Frame, p: Pose, x: number, y: number, tips = back(p)): Frame => at(lid, [x, y, 0], 0, 0, -tips)
+
 export function headgear(s: State) {
   return s.gear?.head ?? (s.ride.kind === 'car' ? kit[s.ride.model] : 'helmet')
 }
@@ -111,13 +119,13 @@ export function gear(m: Sink, s: State, head: Frame, lid: Frame, body: Frame, p:
   if (kind === 'box') return cardboard(m, head, s, breath, full)
   if (kind === 'cowboy') {
     stamp(m, cowboy, lid)
-    return at(lid, [0, 0.74, 0])
+    return onTop(lid, p, 0, 0.74, 0)
   }
-  if (kind === 'bare') return at(lid, [0.04, 0.26, 0])
+  if (kind === 'bare') return onTop(lid, p, 0.04, 0.26)
   if (s.gear?.dents) stamp(m, patched[Math.min(3, s.gear.dents)]!, lid, 1.02)
   if (kind === 'cone') return nudge(m, s, lid, body, p)
   if (kind === 'glasses' || kind === 'goggles') dadGlasses(m, head, p.cheeks, kind === 'goggles')
-  return at(lid, [0, 0.605, 0])
+  return onTop(lid, p, 0, 0.605)
 }
 
 /** His cheeks lift the lower rims when he has his mouth full. */

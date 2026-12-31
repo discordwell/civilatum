@@ -180,12 +180,21 @@ vec3 dome(vec3 n){
   float side=max(dot(normalize(vec3(n.x,.001,n.z)),normalize(vec3(key.x,.001,key.z))),0.)*(1.-abs(n.y));
   return shade*(.68+.32*n.y)+glow*vec3(.11,.085,.06)*side;
 }
+/** Whether a paint is a yellow or an orange one, and no brown (wood, cardboard) and no gold that is nearly grey. */
+float golden(vec3 c){
+  float most=max(c.r,max(c.g,c.b)), pure=(most-c.b)/max(most,1e-4);
+  return smoothstep(.86,.95,pure)*smoothstep(.13,.3,c.g/max(c.r,1e-4))*(1.-smoothstep(.8,1.05,c.g/max(c.r,1e-4)))*smoothstep(.05,.22,most);
+}
 /** Paint in the light. \`soft\`: how far the light goes into it, 0 stone to 1 wax. \`r\` is what stands round it. */
 vec3 painted(vec3 c, vec3 n, float sun, vec4 r, float soft){
   float l=dot(n,key);
   // It turns into the shade slowly, and the red last.
-  vec3 turn=smoothstep(vec3(-.12,-.07,-.04)-soft*vec3(.42,.26,.2),vec3(.74),vec3(l));
-  return c*(glow*turn*sun+dome(n)*r.a+r.rgb);
+  vec3 turn=smoothstep(vec3(-.12,-.07,-.04)-soft*vec3(.42,.26,.2),vec3(.74),vec3(l)), sky=dome(n)*r.a+r.rgb;
+#if !AS_GREY && !AS_OLD && !AS_CARD
+  // A blue sky makes yellow green. In the shade of something it goes to orange and down to brown, as every painter has it: a duck, a helmet, straw.
+  sky=mix(sky,bright(sky)*vec3(2.1,1.12,.5)+glow*.035,golden(c));
+#endif
+  return c*(glow*turn*sun+sky);
 }
 /**
  * What has to be read wherever it hangs (the paper of whoever says or wants something, surface.ts): it is as bright as it is painted, but in the colour of the light that is here, so that nothing of it is ever white in the
@@ -397,21 +406,40 @@ float squares(vec2 p){
   vec2 s=sin(vec2(p.x+p.y*.35,p.y-p.x*.35)*.42);
   return smoothstep(-.03,.03,s.x*s.y);
 }
-/** The shade on a road is that of a grey thing and not of ink. Only blue is taken out of it: the violet of an evening may lie there. */
-vec3 ashen(vec3 lit, float sun){ return mix(lit,bright(lit)*vec3(1.3,1.25,1.42),.62*(1.-sun)*smoothstep(1.7,3.6,lit.b/max(max(lit.r,lit.g),.0005))); }
-/** Under him it is dark, whatever the light does: an oval that lies across the way he goes, on the ground straight below him however high he flies (light.ts). And where he is in the shade it is lighter round him: his lamp
- * shines on it. */
-float underHim(vec3 p, float sun){
+/** How far a floor is from the mountain: up there the road is violet in the evening, and stays so. */
+float offTheHeap(vec3 p){ return smoothstep(88.,106.,length(p.xz)); }
+/** Tarmac is a grey thing, in whatever blue somebody had painted it: warm in the sun. \`c\` is light. What is really red or blue on it (a kerb, a line) stays. */
+vec3 tarry(vec3 c, vec3 p){
+  float most=max(c.r,max(c.g,c.b)), least=min(c.r,min(c.g,c.b));
+  float k=offTheHeap(p)*(1.-smoothstep(.75,.9,(most-least)/max(most,1e-4)))*step(c.r,c.b+.02);
+  return mix(c,bright(c)*vec3(1.22,1.12,1.03),.86*k);
+}
+/** The shade on a road is that of a grey thing and not of ink: a quarter of colour at the most, and a little lighter. On the mountain only the blue is taken out of it: the violet of an evening may lie there. */
+vec3 ashen(vec3 lit, float sun, vec3 p){
+  float b=bright(lit), most=max(lit.r,max(lit.g,lit.b)), least=min(lit.r,min(lit.g,lit.b));
+  vec3 was=mix(lit,b*vec3(1.3,1.25,1.42),.62*(1.-sun)*smoothstep(1.7,3.6,lit.b/max(max(lit.r,lit.g),.0005)));
+  // So far towards grey that the weakest of the three has eight tenths of the strongest (film.ts gives some of the colour back).
+  const float LEAST=.8;
+  float k=clamp((LEAST*most-least)/max((b-least)-LEAST*(b-most),1e-5),0.,1.);
+  vec3 grey=mix(lit,vec3(b),k)*mix(vec3(1.95,1.84,1.95),vec3(1.),sun);
+  return mix(was,grey,offTheHeap(p));
+}
+/** Under him it is dark, whatever the light does: an oval that lies across the way he goes, on the ground straight below him however high he flies (light.ts). No lamp gets in there either: ask it when all light is
+ * counted (four floodlights had left him without any, 2026-12-31). */
+float underHim(vec3 p){
   vec2 q=p.xz-touch.xz, to=vec2(cos(tide.z),-sin(tide.z));
   float down=touch.y-p.y, wide=lay.w*lantern.w;
   vec2 o=vec2(dot(q,to)/.98,dot(q,vec2(-to.y,to.x))/1.1)/wide;
   float k=max(1.-dot(o,o),0.), d=dot(q,q)/(lay.w*lay.w);
+  return 1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
+}
+/** Where he is in the shade it is lighter round him: his lamp shines on it. */
+float besideHisFeet(vec3 p, float sun){
   vec3 to_=p-foot.xyz;
-  float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.16*exp(-1.1*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
   float lamp=.65*(1.-sun)*exp(-dot(to_,to_)*.04);
   // Only where he is in the shade himself, and not in the shadow he throws.
   if(lamp>.01) lamp*=1.-texture(nearShade,(sunNear*vec4(foot.xyz+vec3(0.,2.,0.)+key*4.,1.)).xyz*.5+.5);
-  return dark*(1.+lamp);
+  return 1.+lamp;
 }
 #ifdef FRAGMENT
 /** How much of it is left out, so that one sees him behind it. */

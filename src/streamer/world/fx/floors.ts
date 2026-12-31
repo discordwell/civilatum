@@ -27,13 +27,16 @@ export const RUNS: readonly RGB[] = [hex(0xffc42e), hex(0xffb317), hex(0xffd65c)
 const GREY: readonly RGB[] = [hex(0x8d8a92), hex(0x6f6c78), hex(0xb3aeb0)]
 const hard = (dust: number, colours: readonly RGB[] = CRUMBS, bit: Bit = 'crumb'): Gives => ({ dust, bit, bits: 0.25, colours, track: 0, stays: 5 })
 
+/** What the crowd of the race and of the jumps has left on their floors. */
+export const CONFETTI: readonly RGB[] = [hex(0xff5d73), hex(0xffd23f), hex(0x35c2b0), hex(0xfff4e0), hex(0x8b6cf0)]
+
 export const GIVES: Record<Floor, Gives> = {
-  plate: { ...hard(0.42), tint: hex(0xe9e6e0) },
+  plate: { ...hard(0.42), bits: 0.5, tint: hex(0xe3d3d6) },
   grass: { dust: 0.3, tint: hex(0xe9e6bc), bit: 'blade', bits: 1.6, colours: [hex(0x8fd14a), hex(0x5fae35), hex(0xb7e066), hex(0x3f8f2f)], track: 0, stays: 7 },
   dirt: { dust: 1, bit: 'stone', bits: 0.8, colours: [mud, hex(0x9a6f4a), hex(0x4f3829), hex(0xb98a5e)], track: 0.4, stays: 8 },
   sand: { dust: 0.8, bit: 'grain', bits: 1, colours: [hex(0xf6dfa4), hex(0xe5c27e), hex(0xfff0c4)], track: 0, stays: 12 },
   mud: { dust: 0.08, bit: 'stone', bits: 1, colours: [mud, hex(0x4a3324)], track: 0, stays: 12 },
-  road: { ...hard(1.1, GREY, 'stone'), tint: hex(0xe6dccf), dark: hex(0x4c4854) },
+  road: { ...hard(1.1, GREY, 'stone'), bits: 0.7, tint: hex(0xcfd2d3), dark: hex(0x4c4854) },
   stone: { ...hard(0.7, [...GREY, ...CRUMBS], 'stone'), tint: hex(0xd8d2c6), bits: 0.5 },
   wood: { ...hard(0.42, [hex(0xd9a566), hex(0xb97f45), ...CRUMBS.slice(0, 2)], 'chip'), tint: hex(0xeed9b4) },
   metal: { ...hard(0, [hex(0xffd27a), hex(0xfff4cf), hex(0xff9a3a)], 'spark'), bits: 1 },

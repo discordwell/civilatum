@@ -7,6 +7,7 @@ export const RELIEFS = {
   wear: [9, 0.12], plastic: [4, 0.1], card: [4, 0.12], flute: [1, 1], folder: [6, 0.12], crumple: [4, 0.8], wood: [4, 0.25], end: [1, 0.4], tape: [3.2, 0.2],
   rubber: [2, 0.14],
   sand: [6, 0.4], road: [4, 0.5], metal: [4, 0.12], cloth: [1, 0.6], stone: [5, 0.8], paper: [5, 0.15],
+  broken: [4, 0.5],
 } as const satisfies Record<string, readonly [metres: number, steep: number]>
 export type Relief = keyof typeof RELIEFS
 const NAMES = Object.keys(RELIEFS) as Relief[]
@@ -249,6 +250,12 @@ const PAINTED: Record<Relief, string> = {
   return vec3(.0015*torn-.0009*scratch,
               .5+.04*rubbed-.042*spill+.023*ghost-.045*glue+.12*torn-.02*print_+.042*scratch,
               .5+.16*rubbed-.075*spill-.09*glue-.2*print_-.19*scratch); `,
+
+  // Where the edge of a floor has broken (verge.ts): no height, but the number of each piece, and how far it is to the next.
+  broken: `
+  vec2 v=vec2(hills(p,ivec2(23),5),hills(p,ivec2(23),6))-.5;
+  vec4 a=cells(p+.01*v,ivec2(8),71);
+  return vec3(0.,a.w,min(a.y*2.,1.)); `,
 }
 
 const FRAGMENT = `

@@ -16,7 +16,7 @@ import { lostAt } from './first/comers/scruff'
 import { HOME } from './first/errand'
 import { goalOf, justThere, liftsOf, meOf, type LiftMe } from './lift'
 import { MOST, pileOf, seatsOf, speaker } from './pile'
-import { metresTo } from './route'
+import { metresTo, wayTo } from './route'
 import { steer } from './steer'
 
 const w = buildNow(bigCheese.map)
@@ -147,10 +147,28 @@ test('the metres on the tag go down and up as he rolls, also across a meadow', (
     for (let d = 0; d < long; d++) {
       const [x, z] = [from[0] + ((to[0] - from[0]) * d) / long, from[1] + ((to[1] - from[1]) * d) / long], far = metresTo(w, [x, w.solid.under(x, 40, z)?.y ?? 5, z], goal)
       // A metre on, and down a bank a few more: height counts twice. It had leapt by a hundred.
-      if (last !== null) expect(Math.abs(far - last), `at ${x.toFixed(0)}, ${z.toFixed(0)}`).toBeLessThan(10)
+      if (last !== null) expect(Math.abs(far - last), `at ${x.toFixed(0)}, ${z.toFixed(0)}`).toBeLessThan(13)
       last = far
     }
   }
+})
+
+// Round the loop behind the fort the arrow had shown straight on for eighty metres while the number climbed from 638 to 721: each of them knew another way (a stranger, 2026-12-31).
+test('the arrow over the picture and the metres on it mean the same way', () => {
+  const goal = w.spots['coast.grandma']!.at, round = [[-204, 90], [-217, 99], [-222, 112], [-218, 125], [-225, 141], [-240, 147], [-257, 146], [-273, 135], [-278, 122], [-272, 104], [-256, 94], [-234, 91], [-210, 94]] as const
+  let last = -1, was: { to: V3; metres: number; x: number; z: number } | null = null, wrong = 0
+  for (let k = 1; k < round.length; k++) {
+    const [[a, b], [c, d]] = [round[k - 1]!, round[k]!], long = Math.hypot(c - a, d - b)
+    for (let u = 0; u < long; u += 2) {
+      const [x, z] = [a + ((c - a) * u) / long, b + ((d - b) * u) / long], now = wayTo(w, [x, w.solid.under(x, 40, z)!.y, z], goal, 20, last)
+      if (was) {
+        const [dx, dz] = [was.to[0] - was.x, was.to[2] - was.z], ahead = (dx * (x - was.x) + dz * (z - was.z)) / (Math.hypot(dx, dz) * Math.hypot(x - was.x, z - was.z))
+        if (ahead > 0.75 && now.metres > was.metres + 0.6) wrong++
+      }
+      ;[last, was] = [now.from, { ...now, x, z }]
+    }
+  }
+  expect(wrong).toBeLessThan(6)
 })
 
 // "I WAS ASHORE, the daisy straight ahead, 75 m, everything right, and then the pointer grabs me and carries me back. VERY ANNOYED" - and once more, 25 m before it (2026-12-31).

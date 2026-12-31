@@ -30,6 +30,19 @@ it('when the eye passes right behind him he turns his head to the other shoulder
   expect(degrees(first.x, was.x)).toBeGreaterThan(60)
 })
 
+it('his tail grows out of his back, also when he has turned round to whoever looks: it does not come up before him', () => {
+  // Standing there he shows them something, and they look at him from another side: degrees round him.
+  for (const [there, from] of [[90, 180], [210, 120], [180, 105], [150, 45]] as const) {
+    const s = example('Trot', 4, 0, 0), round = (deg: number, far: number, high: number): V3 => [far * Math.cos((deg * Math.PI) / 180), high, -far * Math.sin((deg * Math.PI) / 180)]
+    ;(s.ride as Wheel).v = 0
+    s.act = { kind: 'point', tick: s.tick - 45, at: round(there, 5, 2.5) }
+    const f = drawn(new Sink(), s, round(from, 8, 2)), chest = f[CHEST]!
+    // How far before his chest it comes, where it is near the middle of him.
+    const before = Math.max(...f.slice(21).map(({ o }) => { const d = sub(o, chest.o); return Math.abs(dot(unit(chest.z), d)) < 0.35 ? dot(unit(chest.x), d) : -1 }))
+    expect(before, `he points to ${there} and is seen from ${from}`).toBeLessThan(0.25)
+  }
+})
+
 it('his hands lie on the steering wheel the same way wherever he drives', () => {
   const grips = (at: V3) => {
     const s = example('Cone Rally', 1, 0, 0)

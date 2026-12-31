@@ -119,8 +119,16 @@ function helmet(m: Sculpt, n: number) {
   for (const d of sides) m.ball(1, c.Hem, n, [0.228, 0.061, d * 0.687], [0.044, 0.044, 0.027])
 }
 
+/** Three on each side; only which one and how far along it: the shader knows where they lie (draw/fit.ts `whisker`). */
+function whiskers(m: Sculpt) {
+  for (const d of sides) for (let j = -1; j < 2; j++) m.patch(0, c.Whisker, 1, [10, 14, 26][m.level]!, () => [0, 0, d], (u, v) => [2 * u - 1, v, j], false, () => WORLD.x)
+  m.whiskers = { start: 0, n: m.count }
+}
+
 export function* portrait(m: Sculpt) {
   const n = [7, 13, 26][m.level]!
+  whiskers(m)
+  const from = m.count
   // The through-object pass has no self depth buffer. Put the visible layers first
   // so the stencil keeps the helmet and features instead of a later body triangle.
   helmet(m, n)
@@ -139,13 +147,6 @@ export function* portrait(m: Sculpt) {
   for (const d of sides) {
     m.line(0, c.Brow, 10, n, v => [0.546 - 0.134 * v, 0.218 + 0.038 * sin(v * Math.PI),
       d * (0.245 + 0.198 * v)], v => 0.027 * Math.max(0, sin(v * Math.PI)) ** 0.48)
-    for (let j = -1; j < 2; j++) {
-      m.line(0, c.Whisker, m.level ? 5 : 3, n, v => [
-        0.681 - (0.19 + j * 0.16) * v - 0.18 * v * v,
-        -0.249 + 0.031 * j + (0.112 + j * 0.207) * v - 0.139 * v * v,
-        d * (0.249 + (0.936 - abs(j) * 0.081) * v),
-      ], v => 0.006 * (1 - v * 0.88))
-    }
     yield
   }
   for (const d of sides) lids(m, n, d)
@@ -156,5 +157,5 @@ export function* portrait(m: Sculpt) {
   yield* ears(m, n)
   m.part('ears', earStart)
   m.front(earStart)
-  m.part('portrait', 0)
+  m.part('portrait', from)
 }

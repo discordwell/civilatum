@@ -2,12 +2,16 @@ import { cubeHigh, GIANT, tumbled } from './odd'
 import { age } from './leaps'
 import { size } from './frame'
 import { grown } from './splat'
+import { lies } from './rind'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { T } from '../../roll/tuning'
 import type { State, Wheel } from '../types'
 
 export const spread = 1.16, squash = 0.45
+
+/** Radians before and after the middle of the gap from which on he is off it, seconds that takes at the least; how high his feet go; and he himself a little higher, or they would be in his belly. */
+const HOP = { wide: 0.62, lasts: 0.18, feet: 0.36, body: 0.4 }
 
 // Eight footprints in the cheese's own frame. Skip the ninth where the slice
 // is missing. During stance the same point on the rind stays under the heel.
@@ -35,11 +39,12 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   // What sticks in the gap fills it: he bounds over that as over the gap, but does not sink.
   const notch = whole || s.gifts?.in ? 0 : Math.max(0, T.wedge - dist)
   const stance = walks ? 0.25 : clamp(radius * 0.46, 0.123, 0.25)
-  // At speed he bounds over the missing slice, tucking both feet up.
+  // At speed he bounds over the missing slice, both knees up: a third of a metre, and an eighth of a second at the least, or it is no hop but a foot that hangs in the air (an art director, 2026-12-31).
   // At a standstill he can still balance across its two corners.
   // Just down from a jump his own weight holds him: both feet stay where they are, or he hovers over it.
   const sticks = r.air ? 0 : 1 - ease((age(s, 'land') - 12) / 8)
-  const hop = whole || big ? 0 : ease((0.53 - dist) / 0.49) * ease((Math.abs(r.v) - 1) / 2) * clamp(r.radius / size - 0.46) * (1 - sticks)
+  const wide = Math.max(HOP.wide, (Math.abs(r.v) / r.radius) * HOP.lasts * 0.5)
+  const hop = whole || big ? 0 : clamp(1 - (dist / wide) ** 2) * ease((Math.abs(r.v) - 1.5) / 0.5) * clamp(r.radius / size - 0.46) * (1 - sticks)
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const plant = i === weight
@@ -48,10 +53,12 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
     const high = plant ? 0 : Math.sin(Math.PI * u) * amount * (1 - 0.85 * sticks)
     const reach = 1 - 0.59 * hop - high * across * 0.24
     const angle = (a - at) * amount * reach * (backwards ? -1 : 1)
-    const lift = 0.067 + high * 0.37 + hop * 0.195
+    // On its way down to where it stands it does not go through what is there.
+    const rests = whole || big || s.gifts?.in ? null : lies(a - angle, (side * stance) / radius, backwards ? -1 : 1), stands = (1 - clamp(hop * 5)) * (1 - high)
+    const lift = 0.067 + high * 0.37 + hop * HOP.feet - (rests ? rests.down * radius * stands : 0)
     let x = radius * Math.sin(angle)
     let y = radius * (Math.cos(angle) - Math.cos(notch * 0.68))
-    let slope = -angle
+    let slope = -angle + (rests ? rests.tilt * stands : 0)
     if (walks) {
       x = Math.sin(angle) * 1.27
       y = 0.019
@@ -77,7 +84,7 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
     // Paws at his hips, and away from them.
     p.hands[i] = [0.16 - swing * 1.1, -0.1 - swing * 0.5 + hop * 0.24, side * (0.7 + hop * 0.2)]
   }
-  p.up += 0.04 * Math.sin(t * 4) + 0.125 * pace * Math.sin(Math.PI * u) + hop * 0.225
+  p.up += 0.04 * Math.sin(t * 4) + 0.125 * pace * Math.sin(Math.PI * u) + hop * HOP.body
   p.roll = -pace * (0.21 + push * 0.11)
   p.fore = 0.1 * pace
   p.nod = 0.1 - p.roll

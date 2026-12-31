@@ -5,6 +5,7 @@ import { fxOf, shadowNow, softNow, type Fx, type Lands } from '../fx/memory'
 import type { Below } from '../hero/mark'
 import type { Cone, State } from '../types'
 import { below, GOLD as LEARNS } from './below'
+import { CONED } from './cones'
 import { NEAR, type View } from './eye'
 import { bindTexture, pass, type GL, type Target } from './gpu'
 import { AIR } from './light'
@@ -14,9 +15,9 @@ import { LIGHT } from './shade'
 
 /** What it is stands in its own number, two and two: a cloud or the wind, water, a flake, light in the air, rain. */
 const KINDS = `
-const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4;
+const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4, DUST=5;
 `
-const KIND = { water: 2, flake: 4, shaft: 6, rain: 8 } as const
+const KIND = { water: 2, flake: 4, shaft: 6, rain: 8, dust: 10 } as const
 
 const VERTEX = `
 ${AIR}
@@ -32,6 +33,8 @@ out vec2 q;
 out vec4 tint;
 out vec3 lies;
 out float deep, sun, odd, big, rushes;
+out vec3 lamps; // what falls on it from above, as on the floor it comes from (cones.ts): in the stunt lot one had not seen it
+${CONED}
 void main(){
   int corner=int(nth+.5);
   q=vec2(corner&1,corner>>1)*2.-1.;
@@ -56,6 +59,7 @@ void main(){
   // It hangs over the shadow it is in: half of it is in the light all the same.
   sun=max(max(abs(s.x),abs(s.y)),abs(s.z))<.97?.45+.55*texture(nearShade,s*.5+.5):1.;
   tint=paint; deep=gl_Position.w; odd=way.w; big=where.w;
+  lamps=coned(vec3(1.),where.xyz,vec3(0.,1.,0.));
 }`
 
 const FRAGMENT = `
@@ -65,6 +69,7 @@ in vec2 q;
 in vec4 tint;
 in vec3 lies;
 in float deep, sun, odd, big, rushes;
+in vec3 lamps;
 uniform highp sampler2D depth;
 uniform sampler2DArray marks;
 uniform vec3 right, up, ahead;
@@ -141,15 +146,22 @@ void main(){
   if(r>=1.) discard;
   // Lumps of it, and never the same one twice.
   vec3 n=texture(marks,vec3(q*.17+vec2(odd*5.7,odd*3.3),${BLOTS}.)).rgb;
-  float body=1.-smoothstep(.12,.98,sqrt(r)+(n.r-.5)*.62+(n.g-.5)*.2);
+  float far_=sqrt(r)+(n.r-.5)*.62+(n.g-.5)*.2, body=1.-smoothstep(.12,.98,far_), thick=tint.a;
+  if(kind==DUST){
+    // What he throws up is lumps with an edge, and as it thins it tears from outside inwards: only paler and paler it was a spot on the lens.
+    float left_=clamp(tint.a,0.,1.);
+    far_+=(texture(marks,vec3(q*.31+vec2(odd*2.3,odd*7.1),${BLOTS}.)).r-.5)*.3;
+    body=1.-smoothstep(.66*left_-.3,.66*left_+.3,far_);
+    thick=.3+.6*left_;
+  }
   // Thin where it touches something, and right before the eye.
-  float a=min(body*tint.a,1.)*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
+  float a=min(body*thick,1.)*clamp((world-deep+.05)/(big*.7),0.,1.)*smoothstep(.6,2.2,deep);
   if(a<.004) discard;
   vec3 m=right*q.x+up*q.y-ahead*sqrt(1.-r)*.8+(n.b-.5)*.9*up;
   float l=clamp(dot(m,key)/max(length(m),.01)*.55+.5,0.,1.);
   // The sun comes through its edge from behind.
   float through=max(dot(ahead,key),0.);
-  vec3 light=glow*sun*(.34+.6*l*l+through*through*(.45+.6*(1.-body)))+shade*(.8+.28*m.y);
+  vec3 light=glow*sun*(.34+.6*l*l+through*through*(.45+.6*(1.-body)))+shade*(.8+.28*m.y)+lamps*(.7+.4*l);
   color=vec4(packed(lin(tint.rgb)*light),a);
 }`
 
@@ -263,7 +275,7 @@ export function puffs(gl: GL) {
       }
       const u = (s.tick - p.born) / p.life
       const hides = k < his ? Math.min(1, Math.max(0, (p.at[1] + p.size * 0.6 - s.ride.at[1] - FACE) * 2)) : 0
-      put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd)
+      put(p.at, p.size, p.tint, p.thick * Math.min(1, u * 9 + 0.35) * (1 - u) ** 1.4 * (1 - 0.85 * hides) * (k < his - 0.3 ? 0.62 : 1), [0, 0, 0], p.odd + KIND.dust)
     }
     const r = s.ride
     const much = s.fall || r.kind !== 'wheel' ? 0 : Math.min(1, Math.max(0, (Math.hypot(r.v, r.vy) - WIND.from) / (WIND.to - WIND.from)))

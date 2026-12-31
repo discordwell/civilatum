@@ -99,7 +99,7 @@ export const plainly = ({ eyes, to }: Face): boolean => Math.min(...eyes) > 0.75
 
 async function forty(): Promise<void> {
   const game = (await GAMES.bigCheese!())!, w = buildNow(MAPS.island!)
-  let [n, seen, clear, ticks, all, most] = [0, 0, 0, 0, 0, 0]
+  let [n, seen, clear, ticks, all, most, tails] = [0, 0, 0, 0, 0, 0, 0]
   const by = new Map<string, [seen: number, of: number]>()
   const only = process.argv[3]?.split(',')
   for (const g of Object.keys(w.spots).filter((k) => /^[^.]+\.gate$/.test(k))) {
@@ -126,6 +126,10 @@ async function forty(): Promise<void> {
       all += +yes
       most += +plain
       by.set(what, [c[0] + +yes, c[1] + 1])
+      if (face?.tail) {
+        tails++
+        if (process.env.LIST) console.log(`  ${g}, tick ${i}: his tail, ${what}${s.act ? `, ${s.act.kind}` : ''}`)
+      }
       if (i % 240) continue
       n++
       seen += +yes
@@ -133,7 +137,7 @@ async function forty(): Promise<void> {
       console.log(`${String(n).padStart(2, '0')}-${g.split('.')[0]}-${i / 60}s`.padEnd(17), plain ? 'both eyes, plainly' : yes ? 'both eyes' : face && shows(face) ? 'one' : '-', `${face ? (Math.acos(Math.min(1, face.to)) * 57.3).toFixed(0) : '?'} degrees away, eyes ${face?.eyes.map((e) => e.toFixed(1)).join(' ')}, ${what}, lean ${((s.ride.kind === 'wheel' ? s.ride.lean : 0) * 57.3).toFixed(0)}${s.act ? `, ${s.act.kind}` : ''}`)
     }
   }
-  console.log(`plainly ${clear} and ${most} ticks; both his eyes in ${seen} of ${ticks / 240} pictures, and in ${all} of ${ticks} ticks: ${[...by].sort((a, b) => b[1][1] - a[1][1]).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`)
+  console.log(`his tail before his face in ${tails} ticks; plainly ${clear} and ${most} ticks; both his eyes in ${seen} of ${ticks / 240} pictures, and in ${all} of ${ticks} ticks: ${[...by].sort((a, b) => b[1][1] - a[1][1]).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`)
 }
 
 // ---- the rides

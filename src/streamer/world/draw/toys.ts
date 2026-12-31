@@ -250,7 +250,7 @@ void main(){
     float black_=max(-worn,0.)*(.45+.75*fract(sin(f1.w*12.98+2.)*437.5));
     worn=max(worn,0.);
     vec4 skid=fleece(vec3(W.x*.42+f1.w*.31,W.y*3.4+.5*W.x+f1.w,W.z*.42+f1.w*.17),M);
-    c=mix(c,c*vec3(.2,.17,.2)+.012,.85*smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g)*step(.02,black_));
+    c=mix(c,c*vec3(.3,.19,.12)+vec3(.01,.004,.0),.85*smoothstep(.98-.62*black_,1.12-.62*black_,skid.r*.62+tuft.g*.42+.18*nap.g)*step(.02,black_));
     c=mix(c,vec3(bright(c))*1.12+.02,.16*scuff+.62*worn);
     glint=1.-.55*smoothstep(.35,.75,tuft.b)-.4*worn-.3*black_;
     // Dimples as deep as a hair is thick: they break the shine up.
@@ -525,10 +525,15 @@ ${ODD_STUFFS}${STUFFING}{ c=vec3(.75,.9,1.); shine=2.2; tight=160.; mirror_=2.; 
   if(his>.5) r.rgb=mix(r.rgb,vec3(bright(r.rgb)),.45)*.75; // whatever colour the roof over them has (surface.ts)
   r.a*=open; r.rgb*=.4+.6*open;
   vec3 lit=painted(c,n,sun,r,soft)*dull;
+  // Yellow vinyl does not go green under a blue sky where it is rubbed pale either (what is pure yellow: \`golden\` in shade.ts).
+  if(K==Rubber){
+    float warm_=smoothstep(.05,.3,(min(c.r,c.g)-c.b)/max(c.r,.01))*(1.-.7*sun);
+    lit=mix(lit,c*dot(lit/max(c,vec3(.004)),vec3(.45,.45,.1))*vec3(1.3,.95,.6),.8*warm_);
+  }
   lit*=mix(pow(max(c,vec3(.02)),vec3(.32)),vec3(1.),smoothstep(.1,.85,open));
   // Whoever sits on him stands in the lamp that is held for him, at its edge.
   if(his>.5) lit=lit*1.04+c*(glow*.2+shade*.42)*(1.-.8*sun*smoothstep(-.05,.4,l))*(.35+.65*max(dot(n,normalize(toEye+vec3(0.,.55,0.))),0.));
-  else lit*=underHim(P,sun);
+  else lit*=besideHisFeet(P,sun)*underHim(P);
   // Rubber and wax let the light in at their edges and out again on the other side.
   if(K==Rubber||K==Hard) lit+=c*c*glow*soft*(.2+.8*sun)*(.34*pow(1.-e,2.)*sat(.6-l)+.16*sat(-l));
   if(K==Blown){

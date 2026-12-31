@@ -9,13 +9,13 @@ const LIGHT: RGB = [2.6, 2.4, 1.7]
 /** Ticks in which it comes and is large; how far its long points reach, large and small. */
 const BURSTS = 16, LONG = [0.86, 0.3] as const
 
-/** `lid` is the frame his helmet sits in, `since` how many ticks he has been down all the way; below 0 he is not. */
-export function glint(m: Sink, lid: Frame, since: number, eye: V3 | undefined): void {
+/** The same star on the rind he has polished (bored.ts): `side` 0, right where `lid` is. `lid` is the frame his helmet sits in, `since` how many ticks he has been down all the way; below 0 he is not. */
+export function glint(m: Sink, lid: Frame, since: number, eye: V3 | undefined, side = 0.42): void {
   if (since < 0 || !eye) return
-  const u = clamp(since / BURSTS), long = LONG[1] + (LONG[0] - LONG[1]) * Math.sin(Math.PI * u ** 0.6) * (1 - u * 0.2) + 0.05 * Math.sin(since * 0.5) * u
+  const u = clamp(since / BURSTS), long = (side ? 1 : 0.55) * (LONG[1] + (LONG[0] - LONG[1]) * Math.sin(Math.PI * u ** 0.6) * (1 - u * 0.2) + 0.05 * Math.sin(since * 0.5) * u)
   // On whichever side of the helmet one looks at.
   const near = Math.sign((eye[0] - lid.o[0]) * lid.z[0] + (eye[1] - lid.o[1]) * lid.z[1] + (eye[2] - lid.o[2]) * lid.z[2]) || 1
-  const at = atIn(lid, [0.42, 0.34, 0.42 * near]), z = unit(sub(eye, at)), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
+  const at = side ? atIn(lid, [side, 0.34, side * near]) : lid.o, z = unit(sub(eye, at)), x = unit(cross([0, 1, 0], z)), y = cross(z, x)
   const o: V3 = [at[0] + z[0] * 0.2, at[1] + z[1] * 0.2, at[2] + z[2] * 0.2], turn = 0.35 * u
   const point = (i: number): V3 => {
     const a = (i * Math.PI) / 4 + turn, r = i % 2 ? long * 0.13 : i % 4 ? long * 0.62 : long
