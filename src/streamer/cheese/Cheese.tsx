@@ -138,7 +138,8 @@ function Play({ w, next, grown, waits, s, level, again }: { w: World; next?: Wor
   const frame = (now: number): State => {
     const m = me.current, i = m.hands?.read() ?? {}
     // The first one a quarter of a tick ahead: then one comes in each picture on a screen of 60 or of 120.
-    if (!m.time || m.time < now - 200) m.time = now - TICK / 4
+    // While everything waits a picture comes only now and then, and the eye goes over to him all the same.
+    if (!m.time || m.time < now - (waits() ? 600 : 200)) m.time = now - TICK / 4
     while (m.time + TICK <= now) {
       m.time += TICK
       if (shows.current) continue

@@ -95,7 +95,7 @@
   .cheese .cheese-buttons { right: 8px; top: 8px; gap: 5px }
   .cheese .cheese-buttons > button:not(.film-ribbon, .cheese-squeak) { width: 26px; height: 26px; border-width: 2px; border-radius: 7px; box-shadow: 0 2px 0 rgb(48 32 53 / 0.4) }
   .cheese .cheese-buttons > button:not(.film-ribbon, .cheese-squeak) svg { width: 16px; height: 16px }
-  .cheese .cheese-buttons .film-ribbon { right: 32px; top: 31px; font-size: 11px }
+  .cheese .cheese-buttons .film-ribbon { right: 32px; top: 21px; font-size: 11px }
   .cheese .isle-goal[data-points=right] { translate: -22px }
 }
 
