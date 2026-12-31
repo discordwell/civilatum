@@ -56,7 +56,7 @@ export const RAIL: Rail = (() => {
     const u = Math.min(1, far[i]! / top)
     return [x, LOW + 0.2 + (TOP.y + 0.12 - LOW - 0.2) * (0.55 * u + 0.45 * soft(u)), z]
   })
-  return { id: 'runner.belt', kind: 'lift', points, reach: 3.4, speed: 1, push: SPEED, wide: 2.3 }
+  return { id: 'runner.belt', kind: 'lift', floor: 'rubber', points, reach: 3.4, speed: 1, push: SPEED, wide: 2.3 }
 })()
 
 const end = on(LONG), late = on(LONG - 9)

@@ -373,6 +373,8 @@ export interface Rail {
   wide?: number
   /** One can get on at its end too. */
   both?: boolean
+  /** What he rolls on there. Left out: a wire, a tube, a lift and a cannon are metal, whatever else carries him is smooth as a road. */
+  floor?: Floor
 }
 
 /** Moving air in a box: a gust, a fan, a storm. */
