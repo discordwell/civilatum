@@ -28,7 +28,7 @@ const [BELOW, ROOF] = [yawOf(down), yawOf([-axis[0], 0, -axis[2]])]
 
 export function ride(site: Site): void {
   // It takes hold of him where he comes down to the water, and turns him round into the mouth of the first trunk.
-  site.rail({ id: CHANNELS, kind: 'slide', points: [[163.2, 75.85, -231], [167.6, 75.6, -232.2], [170.8, 75.3, -229.8], ...CHANNEL.map(([x, y, z]): V3 => [x, y + 0.08, z])], reach: 3, speed: 0.4, wide: 0.6, floor: 'wood' })
+  site.rail({ id: CHANNELS, kind: 'slide', points: [[163.2, 75.85, -231], [167.6, 75.6, -232.2], [170.8, 75.3, -229.8], ...CHANNEL.map(([x, y, z]): V3 => [x, y + 0.08, z])], reach: 3.8, speed: 0.4, wide: 0.6, floor: 'wood' })
   site.way({ id: 'brook.ridge', points: [onMill(0, RIDGE + 0.7, MILL.long + 1), onMill(0, RIDGE + 0.7, -MILL.long - 1)], pull: 1.8 })
   site.actor<{ splashes: number }>({
     id: CHANNELS, at: CHANNEL[5]!, wakes: 200, seen: 200,

@@ -110,6 +110,18 @@ void main(){
     p.xz+=blown*.1*up*min(1.,up);
     p.y-=up*over*over*.5;
   }
+#ifdef AS_ALP
+#if AS_ALP
+  // What grows on the alp gives, the top of it the most: to the wind, and to him as he passes.
+  if(S>=${ALP.petal}.&&S<=${ALP.stalk}.){
+    vec2 blown=windHere(o.xz), off=p.xz-foot.xz;
+    float up_=max(p.y-o.y,0.), away=length(off), k=(1.-smoothstep(.8,3.8,away))*(1.-smoothstep(3.5,6.,abs(p.y-foot.y-2.)));
+    p.xz+=(blown*.012+.02*vec2(sin(time*1.7+o.x+up_*.3),cos(time*1.3+o.z+up_*.3)))*up_*keyWind.w;
+    p.xz+=off/max(away,.4)*k*min(up_,3.)*.55;
+    p.y-=k*min(up_,3.)*.3;
+  }
+#endif
+#endif
   n=ax*n.x+ay*n.y+az*n.z;
   if(S!=2.) C*=d.rgb;
   W=length(whither(o)-eye);
