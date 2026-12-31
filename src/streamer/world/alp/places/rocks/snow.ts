@@ -35,7 +35,7 @@ function roofAt(ground: Ground, top: Ground, s: number, k: number): { p: V3; dee
   const a = aside + e.out * on, x = at.x - at.way[1] * a, z = at.z + at.way[0] * a
   const base = ground(at.x, at.z), wave = 0.5 * lump(s / 6, k / 3, 0.5, 33) - 0.25
   let y = base + high + (e.down + 0.2 * hills(s / 9, 5, 25)) * on + (0.55 * licked(s / 2.1, k * 0.85) - 0.3 + wave) * inner
-  if (k > TOP - 1) y = mix(y, top(x, z) + 0.015, rise(TOP - 1, TOP, k))
+  if (k > TOP - 1) y = Math.max(base + high - 0.25, mix(y, top(x, z) + 0.015, rise(TOP - 1, TOP, k)))
   // The hollows go into the back wall too.
   const back = inner * (1 - rise(3, 4.6, k)) * (0.6 * licked(s / 2.1, k * 0.85) - 0.3)
   return { p: [x + at.way[1] * back, y, z - at.way[0] * back], deep: clamp(deep + inner * 0.3 * (licked(s / 2.1, k * 0.85) - 0.45)) }
@@ -47,7 +47,7 @@ const icicles: readonly Prop[] = [0, 1, 2, 3, 4].map((i) => ({
 }))
 function icicle(s: Parameters<Prop['draw']>[0], i: number, segs: number, n: number): void {
   const long = [1.1, 1.8, 2.6, 3.5, 4.6][i]!, points: V3[] = Array.from({ length: n + 1 }, (_, k) => [0.022 * Math.sin(k * 0.7 + i), 0.3 - (long * k) / n, 0.022 * Math.cos(k * 0.6 + i * 2)])
-  tube(s, along(points, (u) => (0.05 + 0.062 * long) * (1 - u) ** 0.9 * (1 + 0.07 * Math.sin(u * long * 15 + i)) + 0.012), { c: [0.74, 0.86, 0.92], stuff: ALP.ice, segs, wave: (a) => 0.1 * Math.sin(a * 3 + i) })
+  tube(s, along(points, (u) => (0.045 + 0.05 * long) * (1 - u) ** 0.9 * (1 + 0.07 * Math.sin(u * long * 15 + i)) + 0.012), { c: [0.74, 0.86, 0.92], stuff: ALP.ice, segs, wave: (a) => 0.1 * Math.sin(a * 3 + i) })
 }
 /** Every icicle: metres along the path, where it hangs from, how long it is. */
 export interface Icicle { s: number; at: V3; long: number }
@@ -56,7 +56,7 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
   const ground: Ground = site.land
   // The drift and the tongue, in pieces of twelve metres.
   const D = 0.7, N = 18
-  for (let z0 = -366; z0 < -268; z0 += D * N) for (let x0 = 98; x0 < 214; x0 += D * N) {
+  for (let z0 = -366; z0 < -258; z0 += D * N) for (let x0 = 60; x0 < 274; x0 += D * N) {
     const y: number[] = [], points: V3[] = []
     let some = false
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
@@ -69,12 +69,12 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     // Over the path the roof goes on where this ends.
     const open = (x: number, z: number): boolean => { const p = PATH.near(x, z); return p.s > ROOF.from && p.s < ROOF.to ? p.aside > -0.8 : ends(x, z) }
     // And before and behind it the path is free.
-    const ends = (x: number, z: number): boolean => { const p = PATH.near(x, z); return p.aside > -7.6 && ((p.s > ROOF.from - 7 && p.s < ROOF.from) || (p.s > ROOF.to && p.s < ROOF.to + 7)) }
+    const ends = (x: number, z: number): boolean => { const p = PATH.near(x, z); return p.aside > -6 && ((p.s > ROOF.from - 7 && p.s < ROOF.from) || (p.s > ROOF.to && p.s < ROOF.to + 7)) }
     const at = (i: number, j: number): number => j * (N + 1) + i
     site.draw((s) => skin(s, points, N + 1, (p, n) => {
       const thin = 1 - rise(0.1, 1.4, p[1] - ground(p[0], p[2])), steep = 1 - rise(0.35, 0.8, n[1])
       return tinted(clamp(0.4 * steep), 1 - 0.2 * thin)
-    }, ALP.snow, { turn: true, keep: (i, j) => Math.max(y[at(i, j)]!, y[at(i + 1, j)]!, y[at(i, j + 1)]!, y[at(i + 1, j + 1)]!) > -0.3 && !open(points[at(i, j)]![0], points[at(i, j)]![2]) }), { seen: 900 })
+    }, ALP.snow, { turn: true, keep: (i, j) => Math.max(y[at(i, j)]!, y[at(i + 1, j)]!, y[at(i, j + 1)]!, y[at(i + 1, j + 1)]!) > -0.3 && !open(points[at(i, j)]![0], points[at(i, j)]![2]) && ![at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)].some((q) => ends(points[q]![0], points[q]![2])) }), { seen: 900 })
     // What one stands on is as coarse as a wheel is wide.
     site.draw((s) => skin(s, points.filter((_, q) => !(q % (N + 1) % 2) && !(Math.floor(q / (N + 1)) % 2)), N / 2 + 1, WHITE, ALP.snow, { turn: true, keep: (i, j) => (y[at(i * 2, j * 2)]! > -0.3 || y[at(i * 2 + 2, j * 2 + 2)]! > -0.3) && ![0, 2].some((a) => [0, 2].some((b) => ends(points[at(i * 2 + a, j * 2 + b)]![0], points[at(i * 2 + a, j * 2 + b)]![2]))) }), { solid: 'only', floor: 'snow' })
     yield
@@ -104,6 +104,15 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
       deep.push(mix(a.deep * 0.8, 0.05, rise(0, 0.6, u)))
     }
     skin(s, points, half + 1, (_p, _n, a, b) => tinted(deep[b * (half + 1) + a]!), ALP.snow, { turn })
+  }, { seen: 900 })
+  // And from its back wall on into the drift.
+  for (const [at_, turn] of [[ROOF.from - 0.15, false], [ROOF.to + 0.15, true]] as const) site.draw((s) => {
+    const o = PATH.at(at_), base = ground(o.x, o.z), points: V3[] = []
+    for (let j = 0; j <= 14; j++) for (let i = 0; i <= 12; i++) {
+      const [u, v] = [j / 14, i / 12], aside = mix(mix(-4.7, 0.4, u), -15, v), x = o.x - o.way[1] * aside, z = o.z + o.way[0] * aside, b = 0.5 * hills(v * 5 + u, u * 4, 29) * (1 - v)
+      points.push([x + o.way[0] * b, mix(Math.min(base, ground(x, z)) - 1, Math.max(top(x, z), v < 0.3 ? base + 9.8 : -99) + 0.02, u), z + o.way[1] * b])
+    }
+    skin(s, points, 13, (_p, _n, i, j) => tinted(clamp(0.55 * (1 - i / 9) * (1 - 0.7 * (j / 14)))), ALP.snow, { turn })
   }, { seen: 900 })
   site.draw((s) => skin(s, rows.filter((_, j) => j % 3 === 0 || j === K).flatMap((r) => r.filter((_, i) => i % 7 === 0).map((q) => q.p)), S / 7 + 1, WHITE, ALP.snow, { turn: true }), { solid: 'only', floor: 'snow', airy: true })
   yield

@@ -3,6 +3,7 @@ import { clamp, mix, rise } from '../../../land/noise'
 import { smoke } from '../../../isle/pocket/smoke'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
+import { wrap } from '../../../ride/tuning'
 import type { Body, Rail, Site, State } from '../../../types'
 import { ALP } from '../../stuff'
 import { MOUND, RUNS, SLATS, type Ground } from './plan'
@@ -10,7 +11,7 @@ import { MOUND, RUNS, SLATS, type Ground } from './plan'
 // A child's sledge that somebody has left up there in March. Whoever rolls onto it goes: over the lip, round through the powder, over the marmots, and out over the turf as far as it goes.
 
 /** Where on its way (metres) it leaves the ground over the marmots' mound, where it comes down again, and where it digs itself in; from there on he goes on alone. */
-const LEAPS = RUNS.near(MOUND.x, MOUND.z).s + 0.5, LANDS = LEAPS + 33, STOPS = RUNS.long - 13
+export const LEAPS = RUNS.near(MOUND.x, MOUND.z).s + 0.5, LANDS = LEAPS + 33, STOPS = RUNS.long - 13
 /** The bend: from where to where it throws up a wall. */
 const BEND = [50, 104] as const
 /** Bent in: how far it lies over in the bend. */
@@ -30,7 +31,7 @@ function railOver(top: Ground, land: Ground): Rail {
     const lies = LEANS * rise(BEND[0], BEND[0] + 16, s) * (1 - rise(BEND[1] - 14, BEND[1], s)), side: V3 = [p.way[1], 0, -p.way[0]]
     ups.push(unit(add([0, 1, 0], side, lies)))
   }
-  return { id: 'rocks.sledge', kind: 'slide', points, ups, reach: 2, speed: 0.8, wide: 1.5, floor: 'snow' }
+  return { id: 'rocks.sledge', kind: 'slide', points, ups, reach: 2.6, speed: 0.6, wide: 1.5, floor: 'snow' }
 }
 
 const ASH: RGB = [0.56, 0.43, 0.28], WORN: RGB = [0.62, 0.52, 0.38], IRON: RGB = [0.3, 0.28, 0.27], ROPE: RGB = [0.62, 0.55, 0.42]
@@ -62,7 +63,7 @@ function draw(s: Sink, f: Frame, t: number, fast: number): void {
 
 /** `s`: metres along its way; `v`; `off`: the tick at which he left it, 0: he has not. */
 interface Me { s: number; v: number; off: number; dug: number; ride: number }
-export function sledge(site: Site, top: Ground): void {
+export function sledge(site: Site, top: Ground): Rail {
   const rail = railOver(top, site.land), l = lineOf(rail)
   const frame = (me: Me, tick: number, aside = 0): Frame => {
     const p = onLine(l, Math.min(me.s, STOPS)), front = onLine(l, Math.min(me.s + 3.6, STOPS + 3)), back = onLine(l, Math.max(0, me.s - 3.6))
@@ -90,6 +91,12 @@ export function sledge(site: Site, top: Ground): void {
         return
       }
       if (me.ride) { me.ride = 0; me.off = s.tick }
+      // Whoever comes up behind it with no key to the side comes onto it.
+      const r = s.ride, o = l.at
+      if (!me.s && r.kind === 'wheel' && !r.air && !s.fall && !s.input.lean && r.v > 0.5) {
+        const [dx, dz] = [o[0]! - r.at[0], o[2]! - r.at[2]], far = Math.hypot(dx, dz), want = wrap(Math.atan2(-dz, dx) - r.yaw)
+        if (far < 16 && dx < 0 && Math.abs(want) < 0.9 && Math.abs(r.at[1] - o[1]!) < 3) { r.yaw += clamp(want * 0.09, -0.03, 0.03); if (r.v > 5) r.v -= (r.v - 5) * 0.05 }
+      }
       // It is back up there when nobody has seen who has pulled it.
       if (me.s > 0 && me.off && s.tick - me.off > 480 && [0, STOPS].every((at) => { const q = onLine(l, at).at; return Math.hypot(q[0] - s.ride.at[0], q[2] - s.ride.at[2]) > 48 })) Object.assign(me, { s: 0, v: 0, off: 0, dug: 0 })
     },
@@ -100,6 +107,7 @@ export function sledge(site: Site, top: Ground): void {
     },
     body: (me): Body[] => { const f = frame(me, 1e9); return me.ride ? [] : [{ shape: 'box', f: { ...f, o: add(f.o, f.y, -0.2) }, half: [4.7, 0.2, 2], floor: 'wood' }] },
   })
+  return rail
 }
 
 const POWDER: RGB = [0.95, 0.97, 1], EARTH: RGB = [0.42, 0.33, 0.24]

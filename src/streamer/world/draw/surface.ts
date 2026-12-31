@@ -617,6 +617,7 @@ void main(){
 #endif
 #if AS_ALP && !defined(HERO)
   if(alp_==ALP_SNOW) lit=firnLit(lit,c,n,P,way,far,sun,r,deep_);
+  if(alp_==ALP_SHADE){ lit=c*shade*.4; if(film.y>.5) cover=.5; else if(((int(gl_FragCoord.x)^int(gl_FragCoord.y))&1)==0) discard; }
   if(alp_==ALP_ICE){
     float body; lit=iceLit(c,n,P,way,sun,r,body);
     if(film.y>.5){ cover=max(floor(body*4.+grainy()*.9),1.)*.25; }
