@@ -39,7 +39,7 @@ export const coin: ComerKind = {
       c.at = [c.at[0] + Math.cos(c.yaw) * c.v / 60, c.at[1], c.at[2] - Math.sin(c.yaw) * c.v / 60]
       if (Math.floor(t * (6 + t * 9)) !== c.m) {
         c.m = Math.floor(t * (6 + t * 9))
-        say(s, 'clink', 1, c.at, 0.5 * (1 - t / FALLS))
+        say(s, 'tk', 1, c.at, 0.5 * (1 - t / FALLS))
       }
       if (t < FALLS) return true
       now(c, s, 'lies')
@@ -51,7 +51,8 @@ export const coin: ComerKind = {
     rolls(c, byHim(s, ahead + 3, (2.3 + (c.does === 'along' ? 2.6 : 0.4) * Math.sin(t * 3.4)) * c.side), c.does === 'comes' ? r.v + 6 : Math.max(2, (r.v + (4 - ahead) * 1.6) * 1.12), w, 0.16)
     if (Math.floor(c.hop / 2.6) !== c.m) {
       c.m = Math.floor(c.hop / 2.6)
-      say(s, 'clink', 1, c.at, 0.25)
+      // A whole coin that drops, every 2.6 metres, was one note that stood for nine seconds (2026-12-31).
+      say(s, 'tk', 1, c.at, 0.25)
     }
     if (c.does === 'along' && t > ALONG || !isFree(s) || s.tick - c.tick > 60 * 9) {
       now(c, s, 'falls')
