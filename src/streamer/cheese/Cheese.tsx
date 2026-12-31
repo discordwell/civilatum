@@ -22,6 +22,8 @@ import { speakers } from './speakers'
 import './page.css'
 
 const TICK = 1000 / 60
+/** Between two pictures on a phone, in milliseconds: sixty a second are enough where the screen can do twice as many, and it stays cool. */
+const COOL = 8.9
 /** Milliseconds between two savings. */
 const SAVES = 2000
 
@@ -116,7 +118,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
   // For a script that plays it, and for the tools.
   useEffect(() => void Object.assign(window, { cheese: { state: () => s, world: w } }), [s, w])
 
-  const mark = (name: 'film' | 'left', on: boolean): void => {
+  const mark = (name: 'film' | 'left' | 'thumbs', on: boolean): void => {
     const it = box.current!.dataset
     if (it[name] !== String(on)) it[name] = String(on)
   }
@@ -135,6 +137,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
     const { film } = rulesOf(s)
     mark('film', (!!film && !film.woke) || !!meOf(s)?.other?.opened)
     mark('left', set.left)
+    mark('thumbs', hands() === 'fingers')
     m.hands?.ask(hands() === 'fingers' && !shows.current ? asks(rulesOf(s), s) : null)
     if (now - m.saved > SAVES) {
       m.saved = now
@@ -147,7 +150,7 @@ function Play({ w, next, grown, s, level, again }: { w: World; next?: World | nu
   return <div className="cheese" ref={box}>
     <TrashFoot.Provider value={Foot}>
       <WorldView world={w} next={next} grown={grown} frame={frame} eye={(_, now, shape) => eyeOf(w, now, shape, calm, (own) => cheese.eye!(rulesOf(now), now, w, own, shape))}
-        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry
+        look={(now) => ({ style: 'trash', ...cheese.look!(rulesOf(now), now, w) })} sound={() => (shows.current ? null : loud.out())} drawn={first} hurry rests={() => (hands() === 'fingers' ? COOL : 0)}
         more={(sink, now, shot) => cheese.draw!(rulesOf(now), sink, now, w, shot)} him={(sink, now, shot) => cheese.hero!(rulesOf(now), sink, now, w, shot)}>
         {(now, shot, look) => <>
           {Over && here(rulesOf(now)) && <Suspense fallback={null}><Over r={rulesOf(now)} s={now} w={w} shot={shot} look={look} press={press} /></Suspense>}

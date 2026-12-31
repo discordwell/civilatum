@@ -236,7 +236,7 @@ export function handsOn(el: HTMLElement, wants: Wants): HandsOn {
   }
 
   const own: [EventTarget, string, EventListener][] = [
-    [window, 'keydown', down as EventListener], [window, 'keyup', up as EventListener], [window, 'blur', letGo], [el, 'pointerdown', touch as EventListener],
+    [window, 'keydown', down as EventListener], [window, 'keyup', up as EventListener], [window, 'blur', letGo], [document, 'visibilitychange', letGo], [el, 'pointerdown', touch as EventListener],
     [window, 'pointermove', drag as EventListener], [window, 'pointerup', end as EventListener], [window, 'pointercancel', end as EventListener],
     [el, 'contextmenu', never], [el, 'touchstart', never], [document, 'gesturestart', never], [el, 'dragstart', never],
   ]
