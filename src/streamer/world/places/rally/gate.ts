@@ -32,15 +32,15 @@ export function buildGate(site: Site, race: boolean): void {
   const G = race ? GATE : FINISH
   const at = (x: number, y: number, z: number): Frame => ({ ...G, o: add(add(add(G.o, G.x, x), G.y, y), G.z, z) })
   const foot = (z: number) => site.land(...ground(at(0, 0, z))) - G.o[1]
-  // Its posts go thin before him: the eye comes by close to them, and one had stood before him for two seconds while he scraped along it (a stranger, 2026-12-31).
-  for (const side of [-1, 1]) {
-    const low = foot(side * SIDE), post = (s: Sink, f: Frame): void => stackOfCones(s, f, 2.1, BEAM.top - 0.5 - low), o = at(0, low, side * SIDE).o
-    if (race) continue
-    site.put({ id: `rally.post.${side}`, seen: 500, draw: (s) => post(s, turned([0, 0, 0], 0)) }, o[0], o[2], { y: o[1], abs: true })
-    site.draw((s) => post(s, { ...G, o }), { solid: 'only', airy: true, floor: 'rubber', seen: 500 })
+  const post = (s: Sink, f: Frame, side: number): void => stackOfCones(s, f, 2.1, BEAM.top - 0.5 - foot(side * SIDE))
+  // On the island its posts go thin before him: the eye comes by close to them, and one had stood before him for two seconds while he scraped along it (a stranger, 2026-12-31).
+  if (!race) for (const side of [-1, 1]) {
+    const o = at(0, foot(side * SIDE), side * SIDE).o
+    site.put({ id: `rally.post.${side}`, seen: 500, draw: (s) => post(s, turned([0, 0, 0], 0), side) }, o[0], o[2], { y: o[1], abs: true })
+    site.draw((s) => post(s, { ...G, o }, side), { solid: 'only', airy: true, floor: 'rubber', seen: 500 })
   }
   site.draw((s) => {
-    if (race) for (const side of [-1, 1]) stackOfCones(s, at(0, foot(side * SIDE), side * SIDE), 2.1, BEAM.top - 0.5 - foot(side * SIDE))
+    if (race) for (const side of [-1, 1]) post(s, at(0, foot(side * SIDE), side * SIDE), side)
     block(s, at(0, BEAM.top - 0.3, 0), [BEAM.deep, 0.3, BEAM.half], [0.87, 0.6, 0.32], 0.07, STUFF.wood)
   }, { solid: true, floor: 'wood', seen: 500 })
   site.draw((s) => {
