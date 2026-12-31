@@ -1,6 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
+import { worn } from './alp/worn'
 import { conesOf } from './cones'
 import { herdsOf } from './crowd'
 import type { Piece } from './cuts'
@@ -425,6 +426,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     k.live.hero(cost)
     k.skin.show(set.skin, begin, true, view, height, cost, ghost, THROUGH)
+    const wheel = set.stuck && !ghost ? k.skin.wheel(view, height) : null
+    if (wheel) {
+      begin(set.stuck!)
+      k.stuck.draw(set.stuck!, wheel, cost)
+    }
     k.troupe.show(set.toy, begin, true, cost, { ghost, behind: ghost && THROUGH })
     if (!ghost) return
     gl.colorMask(true, true, true, true)
@@ -449,7 +455,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     gl.uniform2f(film.at('size'), width, height)
     gl.uniform1f(film.at('near'), NEAR)
     gl.uniform4f(film.at('lens'), ...at)
-    gl.uniform4f(film.at('has'), ...has, EDGE)
+    // On the alp he stands in the light like everything else, and nobody draws a line round him.
+    gl.uniform4f(film.at('has'), ...has, set.skin.at('fewer') ? 1 : EDGE)
     gl.uniform3f(film.at('him'), ...him)
     gl.uniform3f(film.at('rush'), ...rush)
     gl.uniformMatrix3fv(film.at('rays'), false, rays(view))
@@ -495,7 +502,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     if (style === 'alp') k.meadow.follow(w, s)
     k.map!.crown.follow(s)
     k.live.fill(live, hero)
-    k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0)
+    k.skin.fill(k.live.skins, k.live.otherSkins(), s.ride.kind === 'wheel' && !s.fall && !s.held ? s.ride.v / s.ride.radius : 0, style === 'alp' ? worn(w, s) : undefined)
+    if (style === 'alp') k.stuck.follow(s)
     goes.look(s.tick, shotOf(eye, view, width, height))
     k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
@@ -618,6 +626,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (style === 'alp') {
         yield* k.alp().load()
         yield* k.carve()
+        yield* k.skin.coats()
       }
       yield* k.map!.load()
       if (style === 'alp') yield* k.meadow.load(w)
