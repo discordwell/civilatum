@@ -68,6 +68,33 @@ describe('whoever comes along with him', () => {
     }
   })
 
+  // "Sweetest thing in the game for me" (whoever walked the island for the first time, 2026-12-31).
+  it('thinks twice before water if he is an ox, jumps in all the same, and is out of it before him', () => {
+    const w = buildNow({ ...field().map, sea: 0, land: (x) => (x < 0 ? 1.5 : Math.max(-6, 1.5 - x * 0.6)) })
+    const s = on(w, ['cowboy'], 1.5), wet = (): boolean => (s.ride as Wheel).wet > 0.4, swims = (): boolean => ox.at[1] < 0.2 && ox.at[0] > 3
+    s.saves = 99
+    run(w, s, 5, {})
+    call(s, s.ride as Wheel, 'herd')
+    const ox = s.gifts!.herd!.all[0]!
+    let [alone, together] = [0, 0]
+    for (let i = 0; i < 700 && !together; i++) {
+      run(w, s, 1)
+      if (wet() && !swims()) alone++
+      else if (wet()) together = s.tick
+    }
+    expect(alone, 'ticks he stands there while the other one swims').toBeGreaterThan(40)
+    expect(together, 'and then he is in there with him').toBeGreaterThan(0)
+    // Back to the beach.
+    Object.assign(s.ride, { yaw: Math.PI, v: 0, ring: 1 })
+    let first = 0
+    for (let i = 0; i < 900 && wet(); i++) {
+      run(w, s, 1)
+      if (ox.at[1] > 0.2 && ox.v < 0.1) first++
+    }
+    expect(wet()).toBe(false)
+    expect(first, 'ticks he has waited there for him').toBeGreaterThan(30)
+  })
+
   // Three oxen out of five mooed every 0.7 s, and a moo lasts two seconds: a hum that never stopped, louder than the band (2026-12-30).
   it('is silent most of the time, also while he stands still', () => {
     const w = field()
